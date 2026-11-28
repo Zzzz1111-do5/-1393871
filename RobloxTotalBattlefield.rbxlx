@@ -1145,6 +1145,21 @@ function AirDefs.count(s, wid)
   return (s.n and s.n[wid]) or 1
 end
 -- 按挂点名字展开预设（左右成对的挂点同名）
+-- 这套挂载里有没有核弹（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）：出击页、机库的卡片挂 ☢，出击全场响警报
+function AirDefs.loadNuke(load)
+  for _, w in pairs(load or {}) do
+    local W = type(w) == "string" and AirDefs.W[w]
+    if W and W.nuke then return true end
+  end
+  return false
+end
+-- 这一型有没有挂核弹的预设（资料卡、召唤位的机型卡片）
+function AirDefs.canNuke(d)
+  for _, pr in ipairs((d and d.presets) or {}) do
+    if AirDefs.loadNuke(AirDefs.presetLoad(d, pr.key)) then return true end
+  end
+  return false
+end
 function AirDefs.presetLoad(d, key)
   local p
   for _, x in ipairs(d.presets or {}) do if x.key == key then p = x end end
@@ -1824,7 +1839,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-28 20:32 050ea12"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-28 21:20 9677a5e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -10191,6 +10206,12 @@ add("nuke.det", "核爆", "Nuclear detonation")
 add("nuke.fallout", "辐射区：快离开", "Radiation zone: get out")
 add("nuke.feed", "核打击", "nuclear strike")
 add("nuke.tag", "☢ 爆心", "☢ Ground zero")
+-- 挂着核弹出击（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）
+add("nuke.bomberFoe", "⚠ 敌方核轰炸机升空 ⚠", "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠")
+add("nuke.bomberFoeSub", "{1} 挂着核弹 · 在它发射前打下来", "{1} is carrying a nuke · shoot it down before it launches")
+add("nuke.bomberOurs", "☢ 我方核轰炸机出动", "☢ Friendly nuclear bomber airborne")
+add("nuke.bomberOursSub", "{1} 挂着核弹 · 掩护它", "{1} is carrying a nuke · escort it")
+add("nuke.badge", "挂核弹", "Nuke")
 add("preset.sead", "防空压制", "SEAD")
 add("hangar.empty", "不挂", "Empty")
 add("hangar.pick", "点白圈选一个挂点", "Pick a hardpoint")
@@ -11340,6 +11361,10 @@ add("wta2.sum", "带 {1} / {2} 发", "{1} / {2} rounds")
 add("wta2.rack", "待发弹架 {1} 发", "ready rack {1}")
 add("wta2.less", "少带弹：弹架不容易殉爆", "fewer rounds: less ammo detonation")
 add("wta2.locked", "没研究", "not researched")
+-- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：配弹窗口的表头、战斗里弹药名牌上
+add("wta2.penHead", "穿深（0 / 500 / 1000 / 2000 米）", "Penetration (0 / 500 / 1000 / 2000 m)")
+add("wta.pen", "穿深 {1} 毫米", "Pen {1} mm")
+-- 装甲查看器（资料卡）：鼠标指着的那一块（用户 11-28 夜「载具各个面也要鼠标光标点哪显示那一块的厚度 根据公开资料做」）
 add("wta2.def", "默认", "Default")
 add("wta2.half", "带一半", "Half")
 add("wta2.close", "好了", "Done")
@@ -11731,7 +11756,7 @@ return Lang
       <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">de</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2227 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2251 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -12437,6 +12462,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   NÄCHSTER {2}",
     ["menu.xp"] = "{1} / {2} EP",
     ["nuke.arming"] = "Atomrakete wird scharf gemacht… {1}%",
+    ["nuke.badge"] = "Atom",
+    ["nuke.bomberFoe"] = "⚠ FEINDLICHER ATOMBOMBER IN DER LUFT ⚠",
+    ["nuke.bomberFoeSub"] = "{1} trägt eine Atomwaffe · vor dem Abschuss abfangen",
+    ["nuke.bomberOurs"] = "☢ Eigener Atombomber in der Luft",
+    ["nuke.bomberOursSub"] = "{1} trägt eine Atomwaffe · Geleitschutz geben",
     ["nuke.btn"] = "Feuer",
     ["nuke.cd"] = "Atomschlag verfügbar in {1} s (Team-Abklingzeit)",
     ["nuke.det"] = "Atomexplosion",
@@ -13517,6 +13547,7 @@ return {
     ["wta.p.tail"] = "Leitwerk",
     ["wta.p.wingL"] = "linke Tragfläche",
     ["wta.p.wingR"] = "rechte Tragfläche",
+    ["wta.pen"] = "Durchschl. {1} mm",
     ["wta.tCtrl"] = "Steuerung beschädigt: träge",
     ["wta.tEng"] = "Triebwerk beschädigt: weniger Schub",
     ["wta.tEngDead"] = "Triebwerk tot: Gleitflug",
@@ -13534,6 +13565,7 @@ return {
     ["wta2.less"] = "weniger Granaten: weniger Munitionsexplosionen",
     ["wta2.locked"] = "nicht erforscht",
     ["wta2.noGun"] = "Keine Granaten einstellbar",
+    ["wta2.penHead"] = "Durchschlag (0 / 500 / 1000 / 2000 m)",
     ["wta2.rack"] = "Bereitschaftsmagazin {1}",
     ["wta2.sum"] = "{1} / {2} Schuss",
     ["wta2.title"] = "Munitionsbeladung",
@@ -13639,21 +13671,29 @@ return {
     [" (done: "] = " (erforscht: ",
     [" (empty "] = " (leer ",
     [" (empty)"] = " (leer)",
+    [" (mantlet)"] = " (Blende)",
     [" (mode ×"] = " (Modus ×",
     [" (own stats)"] = " (eigene Werte)",
     [" (relaxed)"] = " (gelockert)",
     [" (researched ones apply when you deploy)"] = " (erforschte gelten beim Einsatz)",
     [" (respawns: %d)"] = " (Respawns: %d)",
+    [" (turret ring)"] = " (Turmdrehkranz)",
     [" (up to "] = " (bis ",
     [" (voted)"] = " (gewählt)",
     [" XP"] = " EP",
     [" coins"] = " Münzen",
+    [" front"] = " Front",
     [" kN (mil / AB)"] = " kN (Militär / NB)",
     [" km/h (mil / AB, 1000 m)"] = " km/h (Militär / NB, 1000 m)",
     [" min)"] = " min)",
+    [" mm"] = " mm",
     [" mods +"] = " Mods +",
     [" more rank "] = " weitere Fahrzeuge von Rang ",
+    [" rear"] = " Heck",
+    [" roof"] = " Dach",
     [" short) · Top up"] = " fehlen) · Aufladen",
+    [" side"] = " Seite",
+    [" side (front)"] = " Seite (vorn)",
     [" studs"] = " Studs",
     [" t·m² (roll/pitch/yaw)"] = " t·m² (Rollen/Nicken/Gieren)",
     [" votes"] = " Stimmen",
@@ -13661,6 +13701,7 @@ return {
     [" · AoA limit "] = " · AoA-Grenze ",
     [" · Crew"] = " · Besatzung",
     [" · backup"] = " · Reserve",
+    [" · class estimate"] = " · Schätzung nach Klasse",
     [" · contested "] = " · umkämpft ",
     [" · controls "] = " · Steuerung ",
     [" · drag ΔCD0 +"] = " · Widerstand ΔCD0 +",
@@ -13678,6 +13719,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s  gespawnt %d · %d übrig",
     ["'s model & stats"] = ": Modell & Werte",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "(Durchschlag auf 0 / 500 / 1000 / 2000 m)",
+    ["(vs HEAT)"] = "(gegen HEAT)",
+    ["(vs KE)"] = "(gegen KE)",
     [", int. fuel "] = ", int. Kraftstoff ",
     ["2nd ammo type"] = "2. Munitionsart",
     ["3rd ammo type"] = "3. Munitionsart",
@@ -13719,8 +13762,10 @@ return {
     ["Ammo detonation"] = "Munitionsexplosion",
     ["Ammo loadout"] = "Munitionsbeladung",
     ["Ammo: as loaded in the hangar"] = "Munition: wie im Hangar geladen",
+    ["Angle "] = "Winkel ",
     ["Anti-radiation"] = "Anti-Radar",
     ["Arcade"] = "Arcade",
+    ["Armor "] = "Panzerung ",
     ["Armor (mm: vs KE / vs HEAT)"] = "Panzerung (mm: gg. KE / gg. HEAT)",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "Artillerieansicht · Maus bewegt das Ziel · Rad zoomt · LMT feuert · Shift beendet · nur aufgeklärte Feinde sichtbar",
     ["At most two aircraft in the lineup"] = "Höchstens zwei Flugzeuge in der Aufstellung",
@@ -13791,7 +13836,7 @@ return {
     ["Done"] = "Fertig",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "Auf freier Fläche ziehen, um das Fahrzeug zu drehen, Rad zum Zoomen; UI AUSBLENDEN versteckt die Oberfläche. Im Fahrzeug F1 für alle Tasten.",
     ["Drag to rotate"] = "Ziehen zum Drehen",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "Ziehen zum Drehen, Rad zum Zoomen · Farbe = Panzerung an dieser Stelle",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "Ziehen zum Drehen, Mausrad zum Zoomen · Farbe = Panzerung · über eine Platte fahren für ihre Dicke",
     ["Driving"] = "Fahren",
     ["Drop tank"] = "Zusatztank",
     ["Early ballistic reticle (range drop lines)"] = "Frühe ballistische Strichplatte (Entfernungslinien)",
@@ -13862,6 +13907,7 @@ return {
     ["Horizontal drive"] = "Seitenrichtantrieb",
     ["Hover to preview, click to equip (saved right away)"] = "Hover für Vorschau, Klick zum Ausrüsten (sofort gespeichert)",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "Wie schnell sich das Mauszielkreuz bewegt (mal Gesamtwert)",
+    ["Hull"] = "Wanne",
     ["Hull front"] = "Wannenfront",
     ["Hull rear"] = "Wannenheck",
     ["Hull side"] = "Wannenseite",
@@ -13915,6 +13961,7 @@ return {
     ["Locked · research "] = "Gesperrt · erforsche ",
     ["Low"] = "Niedrig",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "Niedrig: keine Schatten, Tiefenunschärfe oder Sonnenstrahlen, halb so viele Partikel, kürzere Sichtweite; Ultra: weiter und feiner",
+    ["Lower front plate"] = "Unterer Bugpanzer",
     ["MAIN MENU"] = "HAUPTMENÜ",
     ["MBT"] = "Kampfpanzer",
     ["MBT II"] = "Kampfpanzer II",
@@ -14095,6 +14142,7 @@ return {
     ["Transmission"] = "Getriebe",
     ["Traverse "] = "Seitenrichtbereich ",
     ["Turning +6%"] = "Drehen +6 %",
+    ["Turret"] = "Turm",
     ["Turret front"] = "Turmfront",
     ["Turret rear"] = "Turmheck",
     ["Turret side"] = "Turmseite",
@@ -14107,6 +14155,7 @@ return {
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Schaltet die 2. Granate der Kanone frei",
     ["Unlocks the gun's 3rd shell"] = "Schaltet die 3. Granate der Kanone frei",
+    ["Upper front plate"] = "Obere Frontplatte",
     ["Urban grey"] = "Stadtgrau",
     ["Used up"] = "Aufgebraucht",
     ["Utility"] = "Mehrzweck",
@@ -14135,6 +14184,7 @@ return {
     ["commander"] = "Kommandant",
     ["drag"] = "Widerstand",
     ["driver"] = "Fahrer",
+    ["effective "] = "effektiv ",
     ["enemy"] = "Feind",
     ["family model"] = "Familienmodell",
     ["flip"] = "umlegen",
@@ -14178,7 +14228,7 @@ return {
       <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">es</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2244 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2268 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -14882,6 +14932,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   SIGUIENTE {2}",
     ["menu.xp"] = "{1} / {2} XP",
     ["nuke.arming"] = "Armando el misil nuclear… {1}%",
+    ["nuke.badge"] = "Nuclear",
+    ["nuke.bomberFoe"] = "⚠ BOMBARDERO NUCLEAR ENEMIGO EN EL AIRE ⚠",
+    ["nuke.bomberFoeSub"] = "{1} lleva un arma nuclear · derríbalo antes del lanzamiento",
+    ["nuke.bomberOurs"] = "☢ Bombardero nuclear aliado en el aire",
+    ["nuke.bomberOursSub"] = "{1} lleva un arma nuclear · escóltalo",
     ["nuke.btn"] = "Disparo",
     ["nuke.cd"] = "Ataque nuclear disponible en {1} s (enfriamiento del equipo)",
     ["nuke.det"] = "Detonación nuclear",
@@ -15989,6 +16044,7 @@ return {
     ["wta.p.tail"] = "cola",
     ["wta.p.wingL"] = "ala izquierda",
     ["wta.p.wingR"] = "ala derecha",
+    ["wta.pen"] = "Pen. {1} mm",
     ["wta.tCtrl"] = "Mandos dañados: lentos",
     ["wta.tEng"] = "Motor dañado: menos empuje",
     ["wta.tEngDead"] = "Motor muerto: planeando",
@@ -16006,6 +16062,7 @@ return {
     ["wta2.less"] = "menos proyectiles: menos detonaciones",
     ["wta2.locked"] = "no investigado",
     ["wta2.noGun"] = "No hay proyectiles que configurar",
+    ["wta2.penHead"] = "Penetración (0 / 500 / 1000 / 2000 m)",
     ["wta2.rack"] = "portaproyectiles listo {1}",
     ["wta2.sum"] = "{1} / {2} proyectiles",
     ["wta2.title"] = "Carga de munición",
@@ -16111,20 +16168,28 @@ return {
     [" (done: "] = " (hecho: ",
     [" (empty "] = " (vacío ",
     [" (empty)"] = " (vacío)",
+    [" (mantlet)"] = " (mantelete)",
     [" (mode ×"] = " (modo ×",
     [" (own stats)"] = " (datos propios)",
     [" (relaxed)"] = " (relajada)",
     [" (researched ones apply when you deploy)"] = " (las investigadas se aplican al desplegar)",
     [" (respawns: %d)"] = " (reapariciones: %d)",
+    [" (turret ring)"] = " (anillo de torreta)",
     [" (up to "] = " (hasta ",
     [" (voted)"] = " (votado)",
     [" coins"] = " monedas",
+    [" front"] = " frontal",
     [" kN (mil / AB)"] = " kN (militar / PC)",
     [" km/h (mil / AB, 1000 m)"] = " km/h (militar / PC, 1000 m)",
     [" min)"] = " min)",
+    [" mm"] = " mm",
     [" mods +"] = " mods +",
     [" more rank "] = " vehículo(s) más de rango ",
+    [" rear"] = " trasero",
+    [" roof"] = " techo",
     [" short) · Top up"] = " faltan) · Recargar",
+    [" side"] = " lateral",
+    [" side (front)"] = " lateral (delantero)",
     [" studs"] = " studs",
     [" t·m² (roll/pitch/yaw)"] = " t·m² (alabeo/cabeceo/guiñada)",
     [" votes"] = " votos",
@@ -16132,6 +16197,7 @@ return {
     [" · AoA limit "] = " · límite de AoA ",
     [" · Crew"] = " · tripulación",
     [" · backup"] = " · reserva",
+    [" · class estimate"] = " · estimación por clase",
     [" · contested "] = " · en disputa ",
     [" · controls "] = " · mandos ",
     [" · drag ΔCD0 +"] = " · resistencia ΔCD0 +",
@@ -16149,6 +16215,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s  salidas %d · quedan %d",
     ["'s model & stats"] = ": modelo y datos",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "(penetración a 0 / 500 / 1000 / 2000 m)",
+    ["(vs HEAT)"] = "(contra HEAT)",
+    ["(vs KE)"] = "(contra KE)",
     [", int. fuel "] = ", comb. interno ",
     ["2nd ammo type"] = "2.º tipo de munición",
     ["3rd ammo type"] = "3.er tipo de munición",
@@ -16190,8 +16258,10 @@ return {
     ["Ammo detonation"] = "Detonación de munición",
     ["Ammo loadout"] = "Carga de munición",
     ["Ammo: as loaded in the hangar"] = "Munición: como se cargó en el hangar",
+    ["Angle "] = "Ángulo ",
     ["Anti-radiation"] = "Antirradiación",
     ["Arcade"] = "Arcade",
+    ["Armor "] = "Blindaje ",
     ["Armor (mm: vs KE / vs HEAT)"] = "Blindaje (mm: contra KE / contra HEAT)",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "Vista de artillería · el ratón mueve la mira · rueda zoom · clic izq. dispara · Shift sale · solo se ven los enemigos detectados",
     ["At most two aircraft in the lineup"] = "Como máximo dos aeronaves en la alineación",
@@ -16262,7 +16332,7 @@ return {
     ["Done"] = "Listo",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "Arrastra en un espacio vacío para girar el vehículo, rueda para zoom; OCULTAR INTERFAZ la esconde. En un vehículo, F1 muestra todas las teclas.",
     ["Drag to rotate"] = "Arrastra para girar",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "Arrastra para girar, rueda para zoom · color = blindaje en ese punto",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "Arrastra para girar, rueda para zoom · color = blindaje · pasa el cursor por una placa para ver su espesor",
     ["Driving"] = "Conducción",
     ["Drop tank"] = "Tanque externo",
     ["Early ballistic reticle (range drop lines)"] = "Retícula balística temprana (líneas de distancia)",
@@ -16333,6 +16403,7 @@ return {
     ["Horizontal drive"] = "Accionamiento horizontal",
     ["Hover to preview, click to equip (saved right away)"] = "Pasa el cursor para previsualizar, haz clic para equipar (se guarda al momento)",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "Velocidad de la retícula con ratón (por el ajuste general)",
+    ["Hull"] = "Casco",
     ["Hull front"] = "Frontal del casco",
     ["Hull rear"] = "Trasera del casco",
     ["Hull side"] = "Lateral del casco",
@@ -16386,6 +16457,7 @@ return {
     ["Locked · research "] = "Bloqueado · investiga ",
     ["Low"] = "Baja",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "Baja: sin sombras, profundidad de campo ni rayos de sol, la mitad de partículas, menos alcance del paisaje; Ultra: más lejos y con más detalle",
+    ["Lower front plate"] = "Placa frontal inferior",
     ["MAIN MENU"] = "MENÚ PRINCIPAL",
     ["MBT"] = "Carros de combate",
     ["MBT II"] = "Carros de combate II",
@@ -16566,6 +16638,7 @@ return {
     ["Transmission"] = "Transmisión",
     ["Traverse "] = "Giro ",
     ["Turning +6%"] = "Giro +6%",
+    ["Turret"] = "Torreta",
     ["Turret front"] = "Frontal de torreta",
     ["Turret rear"] = "Trasera de torreta",
     ["Turret side"] = "Lateral de torreta",
@@ -16578,6 +16651,7 @@ return {
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Desbloquea el 2.º proyectil del cañón",
     ["Unlocks the gun's 3rd shell"] = "Desbloquea el 3.er proyectil del cañón",
+    ["Upper front plate"] = "Placa frontal superior",
     ["Urban grey"] = "Gris urbano",
     ["Used up"] = "Agotado",
     ["Utility"] = "Utilitarios",
@@ -16606,6 +16680,7 @@ return {
     ["commander"] = "comandante",
     ["drag"] = "resistencia",
     ["driver"] = "conductor",
+    ["effective "] = "efectivo ",
     ["enemy"] = "enemigo",
     ["family model"] = "modelo de la familia",
     ["flip"] = "conmutar",
@@ -16649,7 +16724,7 @@ return {
       <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">fr</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2242 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2266 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -17351,6 +17426,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   SUIVANT {2}",
     ["menu.xp"] = "{1} / {2} XP",
     ["nuke.arming"] = "Armement du nucléaire… {1}%",
+    ["nuke.badge"] = "Nucléaire",
+    ["nuke.bomberFoe"] = "⚠ BOMBARDIER NUCLÉAIRE ENNEMI EN VOL ⚠",
+    ["nuke.bomberFoeSub"] = "{1} transporte une arme nucléaire · abattez-le avant le tir",
+    ["nuke.bomberOurs"] = "☢ Bombardier nucléaire allié en vol",
+    ["nuke.bomberOursSub"] = "{1} transporte une arme nucléaire · escortez-le",
     ["nuke.btn"] = "Tir",
     ["nuke.cd"] = "Frappe nucléaire disponible dans {1} s (recharge d'équipe)",
     ["nuke.det"] = "Explosion nucléaire",
@@ -18455,6 +18535,7 @@ return {
     ["wta.p.tail"] = "empennage",
     ["wta.p.wingL"] = "aile gauche",
     ["wta.p.wingR"] = "aile droite",
+    ["wta.pen"] = "Pén. {1} mm",
     ["wta.tCtrl"] = "Commandes endommagées : molles",
     ["wta.tEng"] = "Moteur endommagé : moins de poussée",
     ["wta.tEngDead"] = "Moteur mort : vol plané",
@@ -18472,6 +18553,7 @@ return {
     ["wta2.less"] = "moins d'obus : moins de risque de détonation",
     ["wta2.locked"] = "non recherché",
     ["wta2.noGun"] = "Aucun obus à configurer",
+    ["wta2.penHead"] = "Pénétration (0 / 500 / 1000 / 2000 m)",
     ["wta2.rack"] = "râtelier prêt {1}",
     ["wta2.sum"] = "{1} / {2} obus",
     ["wta2.title"] = "Chargement de munitions",
@@ -18580,20 +18662,28 @@ return {
     [" (done: "] = " (fait : ",
     [" (empty "] = " (à vide ",
     [" (empty)"] = " (vide)",
+    [" (mantlet)"] = " (masque)",
     [" (mode ×"] = " (mode ×",
     [" (own stats)"] = " (données propres)",
     [" (relaxed)"] = " (relâchée)",
     [" (researched ones apply when you deploy)"] = " (les recherchées s'appliquent au déploiement)",
     [" (respawns: %d)"] = " (réapparitions : %d)",
+    [" (turret ring)"] = " (couronne de tourelle)",
     [" (up to "] = " (jusqu'à ",
     [" (voted)"] = " (voté)",
     [" coins"] = " pièces",
+    [" front"] = " avant",
     [" kN (mil / AB)"] = " kN (sec / PC)",
     [" km/h (mil / AB, 1000 m)"] = " km/h (sec / PC, 1000 m)",
     [" min)"] = " min)",
+    [" mm"] = " mm",
     [" mods +"] = " modifs +",
     [" more rank "] = " véhicule(s) de plus de rang ",
+    [" rear"] = " arrière",
+    [" roof"] = " toit",
     [" short) · Top up"] = " manquantes) · Recharger",
+    [" side"] = " flanc",
+    [" side (front)"] = " flanc (avant)",
     [" studs"] = " studs",
     [" t·m² (roll/pitch/yaw)"] = " t·m² (roulis/tangage/lacet)",
     [" votes"] = " votes",
@@ -18601,6 +18691,7 @@ return {
     [" · AoA limit "] = " · limite d'incidence ",
     [" · Crew"] = " · équipage",
     [" · backup"] = " · réserve",
+    [" · class estimate"] = " · estimation par classe",
     [" · contested "] = " · disputé ",
     [" · controls "] = " · commandes ",
     [" · drag ΔCD0 +"] = " · traînée ΔCD0 +",
@@ -18618,6 +18709,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s  sorties %d · %d restantes",
     ["'s model & stats"] = " : modèle et caractéristiques",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "(pénétration à 0 / 500 / 1000 / 2000 m)",
+    ["(vs HEAT)"] = "(contre HEAT)",
+    ["(vs KE)"] = "(contre flèche)",
     [", int. fuel "] = ", carb. interne ",
     ["2nd ammo type"] = "2e type d'obus",
     ["3rd ammo type"] = "3e type d'obus",
@@ -18659,8 +18752,10 @@ return {
     ["Ammo detonation"] = "Explosion des munitions",
     ["Ammo loadout"] = "Chargement de munitions",
     ["Ammo: as loaded in the hangar"] = "Munitions : comme chargées au hangar",
+    ["Angle "] = "Angle ",
     ["Anti-radiation"] = "Antiradar",
     ["Arcade"] = "Arcade",
+    ["Armor "] = "Blindage ",
     ["Armor (mm: vs KE / vs HEAT)"] = "Blindage (mm : contre KE / contre HEAT)",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "Vue d'artillerie · la souris déplace la visée · molette zoom · clic gauche tire · Shift quitte · seuls les ennemis repérés sont affichés",
     ["At most two aircraft in the lineup"] = "Au plus deux aéronefs dans l'équipe",
@@ -18731,7 +18826,7 @@ return {
     ["Done"] = "Terminé",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "Glissez sur un espace vide pour tourner autour du véhicule, molette pour zoomer ; MASQUER L'INTERFACE la cache. Dans un véhicule, F1 affiche toutes les touches.",
     ["Drag to rotate"] = "Glissez pour tourner",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "Glissez pour tourner, molette pour zoomer · couleur = blindage à cet endroit",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "Glisser pour tourner, molette pour zoomer · couleur = blindage · survolez une plaque pour son épaisseur",
     ["Driving"] = "Conduite",
     ["Drop tank"] = "Réservoir largable",
     ["Early ballistic reticle (range drop lines)"] = "Réticule balistique ancien (lignes de distance)",
@@ -18802,6 +18897,7 @@ return {
     ["Horizontal drive"] = "Entraînement horizontal",
     ["Hover to preview, click to equip (saved right away)"] = "Survolez pour prévisualiser, cliquez pour équiper (enregistré aussitôt)",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "Vitesse du réticule en visée souris (multipliée par le réglage global)",
+    ["Hull"] = "Caisse",
     ["Hull front"] = "Avant de caisse",
     ["Hull rear"] = "Arrière de caisse",
     ["Hull side"] = "Flanc de caisse",
@@ -18855,6 +18951,7 @@ return {
     ["Locked · research "] = "Verrouillé · recherchez ",
     ["Low"] = "Faible",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "Faible : sans ombres, profondeur de champ ni rayons de soleil, moitié moins de particules, décor moins lointain ; Ultra : plus loin et plus fin",
+    ["Lower front plate"] = "Plaque avant inférieure",
     ["MAIN MENU"] = "MENU PRINCIPAL",
     ["MBT"] = "Chars de combat",
     ["MBT II"] = "Chars de combat II",
@@ -19035,6 +19132,7 @@ return {
     ["Transmission"] = "Transmission",
     ["Traverse "] = "Débattement ",
     ["Turning +6%"] = "Virage +6 %",
+    ["Turret"] = "Tourelle",
     ["Turret front"] = "Avant de tourelle",
     ["Turret rear"] = "Arrière de tourelle",
     ["Turret side"] = "Flanc de tourelle",
@@ -19047,6 +19145,7 @@ return {
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Débloque le 2e obus du canon",
     ["Unlocks the gun's 3rd shell"] = "Débloque le 3e obus du canon",
+    ["Upper front plate"] = "Plaque frontale supérieure",
     ["Urban grey"] = "Gris urbain",
     ["Used up"] = "Épuisé",
     ["Utility"] = "Utilitaires",
@@ -19075,6 +19174,7 @@ return {
     ["commander"] = "chef de char",
     ["drag"] = "traînée",
     ["driver"] = "pilote",
+    ["effective "] = "effectif ",
     ["enemy"] = "ennemi",
     ["family model"] = "modèle de la famille",
     ["flip"] = "basculer",
@@ -19118,7 +19218,7 @@ return {
       <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">ja</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2323 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2347 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19839,6 +19939,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   次 {2}",
     ["menu.xp"] = "{1} / {2} 経験値",
     ["nuke.arming"] = "核ミサイル解除中… {1}%",
+    ["nuke.badge"] = "核搭載",
+    ["nuke.bomberFoe"] = "⚠ 敵の核爆撃機が離陸 ⚠",
+    ["nuke.bomberFoeSub"] = "{1} が核を搭載 · 発射前に撃墜せよ",
+    ["nuke.bomberOurs"] = "☢ 味方の核爆撃機が出撃",
+    ["nuke.bomberOursSub"] = "{1} が核を搭載 · 護衛せよ",
     ["nuke.btn"] = "発射キー",
     ["nuke.cd"] = "あと {1} 秒で核攻撃可能（チームごとのクールダウン）",
     ["nuke.det"] = "核爆発",
@@ -20999,6 +21104,7 @@ return {
     ["wta.p.tail"] = "尾翼",
     ["wta.p.wingL"] = "左翼",
     ["wta.p.wingR"] = "右翼",
+    ["wta.pen"] = "貫徹 {1} mm",
     ["wta.tCtrl"] = "操縦系統損傷：反応が鈍い",
     ["wta.tEng"] = "エンジン損傷：推力低下",
     ["wta.tEngDead"] = "エンジン停止：滑空のみ",
@@ -21016,6 +21122,7 @@ return {
     ["wta2.less"] = "弾を減らす：誘爆しにくくなる",
     ["wta2.locked"] = "未研究",
     ["wta2.noGun"] = "設定できる砲弾がない",
+    ["wta2.penHead"] = "貫徹力（0 / 500 / 1000 / 2000 m）",
     ["wta2.rack"] = "即応弾架 {1}",
     ["wta2.sum"] = "{1} / {2} 発",
     ["wta2.title"] = "弾薬構成",
@@ -21126,23 +21233,31 @@ return {
     [" (done: "] = " (研究済み：",
     [" (empty "] = " (空虚 ",
     [" (empty)"] = "（空）",
+    [" (mantlet)"] = "（防盾）",
     [" (mode ×"] = " (モード ×",
     [" (own stats)"] = " (本車の性能)",
     [" (relaxed)"] = " (静安定緩和)",
     [" (researched ones apply when you deploy)"] = " (研究済みのものは出撃時に適用)",
     [" (respawns: %d)"] = " (再出撃回数：%d)",
+    [" (turret ring)"] = "（ターレットリング付近）",
     [" (up to "] = " (最大 ",
     [" (voted)"] = "（投票済み）",
     [" XP"] = " 経験値",
     [" coins"] = " コイン",
+    [" front"] = "正面",
     [" kN"] = " kN",
     [" kN (mil / AB)"] = " kN（ミリタリー / AB）",
     [" km/h (mil / AB, 1000 m)"] = " km/h（ミリタリー / AB、1000 m）",
     [" min)"] = " 分)",
+    [" mm"] = " mm",
     [" mods +"] = " 改修 +",
     [" more rank "] = " 両、ランク ",
     [" ms"] = " ms",
+    [" rear"] = "後部",
+    [" roof"] = "上面",
     [" short) · Top up"] = " 不足) · チャージ",
+    [" side"] = "側面",
+    [" side (front)"] = "側面前部",
     [" studs"] = " スタッド",
     [" t·m² (roll/pitch/yaw)"] = " t·m²（ロール/ピッチ/ヨー）",
     [" votes"] = " 票",
@@ -21150,6 +21265,7 @@ return {
     [" · AoA limit "] = " · 迎角制限 ",
     [" · Crew"] = " 番 · 乗員",
     [" · backup"] = " · 予備",
+    [" · class estimate"] = " · 同クラス車両からの推定",
     [" · contested "] = " · 争奪中 ",
     [" · controls "] = " · 操縦 ",
     [" · drag ΔCD0 +"] = " · 抗力 ΔCD0 +",
@@ -21167,6 +21283,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s　出撃 %d 回 · 残り %d 回",
     ["'s model & stats"] = " のモデルと性能",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "（貫徹：0 / 500 / 1000 / 2000 m）",
+    ["(vs HEAT)"] = "（対HEAT）",
+    ["(vs KE)"] = "（対運動エネルギー弾）",
     [", int. fuel "] = "、機内燃料 ",
     ["2nd ammo type"] = "第 2 弾種",
     ["3rd ammo type"] = "第 3 弾種",
@@ -21210,8 +21328,10 @@ return {
     ["Ammo detonation"] = "弾薬誘爆",
     ["Ammo loadout"] = "弾薬構成",
     ["Ammo: as loaded in the hangar"] = "弾薬：格納庫での搭載どおり",
+    ["Angle "] = "入射角 ",
     ["Anti-radiation"] = "対レーダー",
     ["Arcade"] = "アーケード",
+    ["Armor "] = "装甲 ",
     ["Armor (mm: vs KE / vs HEAT)"] = "装甲（mm：対 KE / 対 HEAT）",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "砲兵視点 · マウスで照準移動 · ホイールで拡大縮小 · 左クリック 射撃 · Shift 終了 · 敵は発見済みのみ表示",
     ["At most two aircraft in the lineup"] = "出撃編成の航空機は最大 2 機",
@@ -21285,7 +21405,7 @@ return {
     ["Done"] = "完了",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "空いている所をドラッグで車両を回し、ホイールでズーム。「UI 非表示」でインターフェースを隠す。車内で F1 を押すと全キー。",
     ["Drag to rotate"] = "ドラッグで回転",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "ドラッグで回転、ホイールでズーム · 色はその部分の装甲厚",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "ドラッグで回転、ホイールでズーム · 色は装甲 · カーソルを当てるとその部分の厚さ",
     ["Driving"] = "操縦",
     ["Drop tank"] = "増槽",
     ["Early ballistic reticle (range drop lines)"] = "初期の弾道レティクル（距離落下線）",
@@ -21356,6 +21476,7 @@ return {
     ["Horizontal drive"] = "水平駆動",
     ["Hover to preview, click to equip (saved right away)"] = "ホバーでプレビュー、クリックで装着（即保存）",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "マウスエイム時の照準の速さ（全体感度との積）",
+    ["Hull"] = "車体",
     ["Hull front"] = "車体正面",
     ["Hull rear"] = "車体後面",
     ["Hull side"] = "車体側面",
@@ -21410,6 +21531,7 @@ return {
     ["Locked · research "] = "未解放 · あと ",
     ["Low"] = "低",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "低：影・被写界深度・光芒なし、パーティクル半分、景観の描画距離が短い／最高：より遠く、より細かく描画",
+    ["Lower front plate"] = "車体下部前面",
     ["MAIN MENU"] = "メインメニュー",
     ["MBT"] = "主力戦車",
     ["MBT II"] = "主力戦車 II",
@@ -21590,6 +21712,7 @@ return {
     ["Transmission"] = "変速機",
     ["Traverse "] = "旋回範囲 ",
     ["Turning +6%"] = "旋回 +6%",
+    ["Turret"] = "砲塔",
     ["Turret front"] = "砲塔正面",
     ["Turret rear"] = "砲塔後面",
     ["Turret side"] = "砲塔側面",
@@ -21602,6 +21725,7 @@ return {
     ["Ultra"] = "最高",
     ["Unlocks the gun's 2nd shell"] = "この砲の第 2 弾種を解放",
     ["Unlocks the gun's 3rd shell"] = "この砲の第 3 弾種を解放",
+    ["Upper front plate"] = "車体上部正面",
     ["Urban grey"] = "市街地グレー",
     ["Used up"] = "使い切った",
     ["Utility"] = "汎用",
@@ -21630,6 +21754,7 @@ return {
     ["commander"] = "車長",
     ["drag"] = "抗力",
     ["driver"] = "操縦手",
+    ["effective "] = "実質 ",
     ["enemy"] = "敵",
     ["family model"] = "同系列モデル",
     ["flip"] = "切り替え",
@@ -21674,7 +21799,7 @@ return {
       <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">ko</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2323 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2347 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -22395,6 +22520,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   다음 {2}",
     ["menu.xp"] = "{1} / {2} 경험치",
     ["nuke.arming"] = "핵미사일 준비 중… {1}%",
+    ["nuke.badge"] = "핵 탑재",
+    ["nuke.bomberFoe"] = "⚠ 적 핵폭격기 이륙 ⚠",
+    ["nuke.bomberFoeSub"] = "{1}이(가) 핵을 탑재 · 발사 전에 격추하라",
+    ["nuke.bomberOurs"] = "☢ 아군 핵폭격기 출격",
+    ["nuke.bomberOursSub"] = "{1}이(가) 핵을 탑재 · 호위하라",
     ["nuke.btn"] = "발사 키",
     ["nuke.cd"] = "{1}초 후 핵 공격 가능(팀 쿨다운)",
     ["nuke.det"] = "핵폭발",
@@ -23555,6 +23685,7 @@ return {
     ["wta.p.tail"] = "꼬리날개",
     ["wta.p.wingL"] = "좌익",
     ["wta.p.wingR"] = "우익",
+    ["wta.pen"] = "관통 {1} mm",
     ["wta.tCtrl"] = "조종 계통 손상: 반응이 둔함",
     ["wta.tEng"] = "엔진 손상: 추력 저하",
     ["wta.tEngDead"] = "엔진 정지: 활공만 가능",
@@ -23572,6 +23703,7 @@ return {
     ["wta2.less"] = "탄을 줄이면 유폭이 덜함",
     ["wta2.locked"] = "미연구",
     ["wta2.noGun"] = "설정할 포탄이 없음",
+    ["wta2.penHead"] = "관통력 (0 / 500 / 1000 / 2000 m)",
     ["wta2.rack"] = "즉용탄 {1}",
     ["wta2.sum"] = "{1} / {2}발",
     ["wta2.title"] = "탄약 구성",
@@ -23682,23 +23814,31 @@ return {
     [" (done: "] = " (연구 완료: ",
     [" (empty "] = " (공허 ",
     [" (empty)"] = " (비어 있음)",
+    [" (mantlet)"] = " (방순)",
     [" (mode ×"] = " (모드 ×",
     [" (own stats)"] = " (이 차량 성능)",
     [" (relaxed)"] = " (완화 안정)",
     [" (researched ones apply when you deploy)"] = " (연구된 것은 출격할 때 적용)",
     [" (respawns: %d)"] = " (재출격 횟수: %d)",
+    [" (turret ring)"] = " (포탑 링 부근)",
     [" (up to "] = " (최대 ",
     [" (voted)"] = " (투표함)",
     [" XP"] = " 경험치",
     [" coins"] = " 코인",
+    [" front"] = " 전면",
     [" kN"] = " kN",
     [" kN (mil / AB)"] = " kN(군용 / AB)",
     [" km/h (mil / AB, 1000 m)"] = " km/h(군용 / AB, 1000 m)",
     [" min)"] = "분)",
+    [" mm"] = " mm",
     [" mods +"] = " 개조 +",
     [" more rank "] = "대 더, 등급 ",
     [" ms"] = " ms",
+    [" rear"] = " 후면",
+    [" roof"] = " 상면",
     [" short) · Top up"] = " 부족) · 충전",
+    [" side"] = " 측면",
+    [" side (front)"] = " 측면 전방",
     [" studs"] = " 스터드",
     [" t·m² (roll/pitch/yaw)"] = " t·m²(롤/피치/요)",
     [" votes"] = " 표",
@@ -23706,6 +23846,7 @@ return {
     [" · AoA limit "] = " · 받음각 제한 ",
     [" · Crew"] = " · 승무원",
     [" · backup"] = " · 예비",
+    [" · class estimate"] = " · 동급 차량 기준 추정",
     [" · contested "] = " · 쟁탈 중 ",
     [" · controls "] = " · 조종 ",
     [" · drag ΔCD0 +"] = " · 항력 ΔCD0 +",
@@ -23723,6 +23864,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s  출격 %d회 · 남은 %d회",
     ["'s model & stats"] = "의 모델과 성능",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "(관통: 0 / 500 / 1000 / 2000 m)",
+    ["(vs HEAT)"] = "(대 HEAT)",
+    ["(vs KE)"] = "(대 운동에너지탄)",
     [", int. fuel "] = ", 내부 연료 ",
     ["2nd ammo type"] = "두 번째 탄종",
     ["3rd ammo type"] = "세 번째 탄종",
@@ -23766,8 +23909,10 @@ return {
     ["Ammo detonation"] = "탄약 유폭",
     ["Ammo loadout"] = "탄약 구성",
     ["Ammo: as loaded in the hangar"] = "탄약: 격납고에서 넣은 대로",
+    ["Angle "] = "입사각 ",
     ["Anti-radiation"] = "대레이더",
     ["Arcade"] = "아케이드",
+    ["Armor "] = "장갑 ",
     ["Armor (mm: vs KE / vs HEAT)"] = "장갑(mm: 대 KE / 대 HEAT)",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "포병 시점 · 마우스로 조준 이동 · 휠 줌 · 좌클릭 사격 · Shift 종료 · 발견된 적만 표시",
     ["At most two aircraft in the lineup"] = "출격 편성의 항공기는 최대 2대",
@@ -23841,7 +23986,7 @@ return {
     ["Done"] = "완료",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "빈 곳을 드래그해 차량을 돌리고 휠로 줌. 「UI 숨기기」로 인터페이스 숨김. 차량 안에서 F1을 누르면 모든 키.",
     ["Drag to rotate"] = "드래그로 회전",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "드래그로 회전, 휠로 줌 · 색은 그 부분의 장갑 두께",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "드래그로 회전, 휠로 확대 · 색은 장갑 · 커서를 올리면 그 부분의 두께",
     ["Driving"] = "조종",
     ["Drop tank"] = "보조 연료탱크",
     ["Early ballistic reticle (range drop lines)"] = "초기 탄도 조준선(거리 낙차선)",
@@ -23912,6 +24057,7 @@ return {
     ["Horizontal drive"] = "수평 구동",
     ["Hover to preview, click to equip (saved right away)"] = "마우스를 올려 미리보기, 클릭하면 장착(즉시 저장)",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "마우스 에임 시 조준점 속도(전체 감도와 곱)",
+    ["Hull"] = "차체",
     ["Hull front"] = "차체 정면",
     ["Hull rear"] = "차체 후면",
     ["Hull side"] = "차체 측면",
@@ -23966,6 +24112,7 @@ return {
     ["Locked · research "] = "잠김 · 앞으로 ",
     ["Low"] = "낮음",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "낮음: 그림자·피사계 심도·햇살 없음, 파티클 절반, 풍경 거리 짧음 / 최상: 더 멀리, 더 세밀하게",
+    ["Lower front plate"] = "하부 전면 장갑",
     ["MAIN MENU"] = "메인 메뉴",
     ["MBT"] = "주력 전차",
     ["MBT II"] = "주력 전차 II",
@@ -24146,6 +24293,7 @@ return {
     ["Transmission"] = "변속기",
     ["Traverse "] = "선회 범위 ",
     ["Turning +6%"] = "선회 +6%",
+    ["Turret"] = "포탑",
     ["Turret front"] = "포탑 정면",
     ["Turret rear"] = "포탑 후면",
     ["Turret side"] = "포탑 측면",
@@ -24158,6 +24306,7 @@ return {
     ["Ultra"] = "최상",
     ["Unlocks the gun's 2nd shell"] = "이 포의 두 번째 탄 해금",
     ["Unlocks the gun's 3rd shell"] = "이 포의 세 번째 탄 해금",
+    ["Upper front plate"] = "차체 상부 전면",
     ["Urban grey"] = "도시 회색",
     ["Used up"] = "모두 사용함",
     ["Utility"] = "다목적",
@@ -24186,6 +24335,7 @@ return {
     ["commander"] = "전차장",
     ["drag"] = "항력",
     ["driver"] = "조종수",
+    ["effective "] = "유효 ",
     ["enemy"] = "적",
     ["family model"] = "동계열 모델",
     ["flip"] = "전환",
@@ -24230,7 +24380,7 @@ return {
       <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">pt</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2245 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2269 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24935,6 +25085,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   PRÓXIMA {2}",
     ["menu.xp"] = "{1} / {2} XP",
     ["nuke.arming"] = "Armando o míssil nuclear… {1}%",
+    ["nuke.badge"] = "Nuclear",
+    ["nuke.bomberFoe"] = "⚠ BOMBARDEIRO NUCLEAR INIMIGO NO AR ⚠",
+    ["nuke.bomberFoeSub"] = "{1} leva uma arma nuclear · abata-o antes do lançamento",
+    ["nuke.bomberOurs"] = "☢ Bombardeiro nuclear aliado no ar",
+    ["nuke.bomberOursSub"] = "{1} leva uma arma nuclear · escolte-o",
     ["nuke.btn"] = "Disparo",
     ["nuke.cd"] = "Ataque nuclear disponível em {1} s (recarga da equipe)",
     ["nuke.det"] = "Detonação nuclear",
@@ -26042,6 +26197,7 @@ return {
     ["wta.p.tail"] = "cauda",
     ["wta.p.wingL"] = "asa esquerda",
     ["wta.p.wingR"] = "asa direita",
+    ["wta.pen"] = "Pen. {1} mm",
     ["wta.tCtrl"] = "Comandos danificados: lentos",
     ["wta.tEng"] = "Motor danificado: menos empuxo",
     ["wta.tEngDead"] = "Motor morto: planando",
@@ -26059,6 +26215,7 @@ return {
     ["wta2.less"] = "menos projéteis: menos detonações",
     ["wta2.locked"] = "não pesquisado",
     ["wta2.noGun"] = "Sem projéteis para configurar",
+    ["wta2.penHead"] = "Penetração (0 / 500 / 1000 / 2000 m)",
     ["wta2.rack"] = "rack pronto {1}",
     ["wta2.sum"] = "{1} / {2} projéteis",
     ["wta2.title"] = "Carga de munição",
@@ -26164,20 +26321,28 @@ return {
     [" (done: "] = " (feito:",
     [" (empty "] = " (vazio",
     [" (empty)"] = " (vazio)",
+    [" (mantlet)"] = " (mantelete)",
     [" (mode ×"] = " (modo ×",
     [" (own stats)"] = " (dados próprios)",
     [" (relaxed)"] = " (relaxada)",
     [" (researched ones apply when you deploy)"] = " (as pesquisadas valem ao implantar)",
     [" (respawns: %d)"] = " (renascimentos: %d)",
+    [" (turret ring)"] = " (anel da torre)",
     [" (up to "] = " (até",
     [" (voted)"] = " (votado)",
     [" coins"] = " moedas",
+    [" front"] = " frontal",
     [" kN (mil / AB)"] = " kN (militar / PC)",
     [" km/h (mil / AB, 1000 m)"] = " km/h (militar / PC, 1000 m)",
     [" min)"] = " min)",
+    [" mm"] = " mm",
     [" mods +"] = " mods +",
     [" more rank "] = " veículo(s) a mais da patente",
+    [" rear"] = " traseira",
+    [" roof"] = " teto",
     [" short) · Top up"] = " faltam) · Recarregar",
+    [" side"] = " lateral",
+    [" side (front)"] = " lateral (frente)",
     [" studs"] = " studs",
     [" t·m² (roll/pitch/yaw)"] = " t·m² (rolagem/arfagem/guinada)",
     [" votes"] = " votos",
@@ -26185,6 +26350,7 @@ return {
     [" · AoA limit "] = " · limite de AoA",
     [" · Crew"] = " · tripulação",
     [" · backup"] = " · reserva",
+    [" · class estimate"] = " · estimativa por classe",
     [" · contested "] = " · em disputa",
     [" · controls "] = " · comandos",
     [" · drag ΔCD0 +"] = " · arrasto ΔCD0 +",
@@ -26202,6 +26368,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s  surgiu %d · restam %d",
     ["'s model & stats"] = ": modelo e dados",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "(penetração a 0 / 500 / 1000 / 2000 m)",
+    ["(vs HEAT)"] = "(contra HEAT)",
+    ["(vs KE)"] = "(contra KE)",
     [", int. fuel "] = ", comb. interno",
     ["2nd ammo type"] = "2º tipo de munição",
     ["3rd ammo type"] = "3º tipo de munição",
@@ -26243,8 +26411,10 @@ return {
     ["Ammo detonation"] = "Detonação da munição",
     ["Ammo loadout"] = "Carga de munição",
     ["Ammo: as loaded in the hangar"] = "Munição: como carregada no hangar",
+    ["Angle "] = "Ângulo ",
     ["Anti-radiation"] = "Antirradiação",
     ["Arcade"] = "Arcade",
+    ["Armor "] = "Blindagem ",
     ["Armor (mm: vs KE / vs HEAT)"] = "Blindagem (mm: contra KE / contra HEAT)",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "Visão de artilharia · o mouse move a mira · roda zoom · botão esq. atira · Shift sai · só inimigos detectados aparecem",
     ["At most two aircraft in the lineup"] = "No máximo duas aeronaves na escalação",
@@ -26315,7 +26485,7 @@ return {
     ["Done"] = "Pronto",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "Arraste num espaço vazio para girar o veículo, roda para zoom; OCULTAR INTERFACE a esconde. Num veículo, F1 mostra todas as teclas.",
     ["Drag to rotate"] = "Arraste para girar",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "Arraste para girar, roda para zoom · cor = blindagem naquele ponto",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "Arraste para girar, roda para zoom · cor = blindagem · passe o cursor numa placa para ver a espessura",
     ["Driving"] = "Condução",
     ["Drop tank"] = "Tanque externo",
     ["Early ballistic reticle (range drop lines)"] = "Retículo balístico antigo (linhas de distância)",
@@ -26386,6 +26556,7 @@ return {
     ["Horizontal drive"] = "Acionamento horizontal",
     ["Hover to preview, click to equip (saved right away)"] = "Passe o mouse para ver, clique para equipar (salvo na hora)",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "Velocidade do retículo na mira pelo mouse (vezes o ajuste geral)",
+    ["Hull"] = "Casco",
     ["Hull front"] = "Frente do casco",
     ["Hull rear"] = "Traseira do casco",
     ["Hull side"] = "Lateral do casco",
@@ -26439,6 +26610,7 @@ return {
     ["Locked · research "] = "Bloqueado · pesquise",
     ["Low"] = "Baixa",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "Baixa: sem sombras, profundidade de campo ou raios de sol, metade das partículas, cenário mais curto; Ultra: mais longe e mais detalhado",
+    ["Lower front plate"] = "Placa frontal inferior",
     ["MAIN MENU"] = "MENU PRINCIPAL",
     ["MBT"] = "Carros de combate",
     ["MBT II"] = "Carros de combate II",
@@ -26619,6 +26791,7 @@ return {
     ["Transmission"] = "Transmissão",
     ["Traverse "] = "Giro",
     ["Turning +6%"] = "Curva +6%",
+    ["Turret"] = "Torre",
     ["Turret front"] = "Frente da torre",
     ["Turret rear"] = "Traseira da torre",
     ["Turret side"] = "Lateral da torre",
@@ -26631,6 +26804,7 @@ return {
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Libera o 2º projétil do canhão",
     ["Unlocks the gun's 3rd shell"] = "Libera o 3º projétil do canhão",
+    ["Upper front plate"] = "Placa frontal superior",
     ["Urban grey"] = "Cinza urbano",
     ["Used up"] = "Esgotado",
     ["Utility"] = "Utilitários",
@@ -26659,6 +26833,7 @@ return {
     ["commander"] = "comandante",
     ["drag"] = "arrasto",
     ["driver"] = "motorista",
+    ["effective "] = "efetivo ",
     ["enemy"] = "inimigo",
     ["family model"] = "modelo da família",
     ["flip"] = "alternar",
@@ -26702,7 +26877,7 @@ return {
       <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">ru</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2320 / 2414 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2344 / 2438 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -27419,6 +27594,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   ДАЛЕЕ {2}",
     ["menu.xp"] = "{1} / {2} опыта",
     ["nuke.arming"] = "Взведение ядерной ракеты… {1}%",
+    ["nuke.badge"] = "Ядерн.",
+    ["nuke.bomberFoe"] = "⚠ ВРАЖЕСКИЙ ЯДЕРНЫЙ БОМБАРДИРОВЩИК В ВОЗДУХЕ ⚠",
+    ["nuke.bomberFoeSub"] = "{1} несёт ядерный заряд · собейте его до пуска",
+    ["nuke.bomberOurs"] = "☢ Наш ядерный бомбардировщик в воздухе",
+    ["nuke.bomberOursSub"] = "{1} несёт ядерный заряд · прикройте его",
     ["nuke.btn"] = "Огонь",
     ["nuke.cd"] = "Ядерный удар доступен через {1} с (перезарядка команды)",
     ["nuke.det"] = "Ядерный взрыв",
@@ -28578,6 +28758,7 @@ return {
     ["wta.p.tail"] = "хвост",
     ["wta.p.wingL"] = "левое крыло",
     ["wta.p.wingR"] = "правое крыло",
+    ["wta.pen"] = "Пробит. {1} мм",
     ["wta.tCtrl"] = "Управление повреждено: вяло",
     ["wta.tEng"] = "Двигатель повреждён: тяга меньше",
     ["wta.tEngDead"] = "Двигатель отказал: планирование",
@@ -28595,6 +28776,7 @@ return {
     ["wta2.less"] = "меньше снарядов — меньше риск детонации",
     ["wta2.locked"] = "не исследовано",
     ["wta2.noGun"] = "Нет снарядов для настройки",
+    ["wta2.penHead"] = "Бронепробиваемость (0 / 500 / 1000 / 2000 м)",
     ["wta2.rack"] = "первая очередь {1}",
     ["wta2.sum"] = "{1} / {2} снарядов",
     ["wta2.title"] = "Боекомплект",
@@ -28705,23 +28887,31 @@ return {
     [" (done: "] = " (готово: ",
     [" (empty "] = " (пустой ",
     [" (empty)"] = " (пусто)",
+    [" (mantlet)"] = " (маска орудия)",
     [" (mode ×"] = " (режим ×",
     [" (own stats)"] = " (свои данные)",
     [" (relaxed)"] = " (ослабленная)",
     [" (researched ones apply when you deploy)"] = " (исследованные действуют при выходе в бой)",
     [" (respawns: %d)"] = " (возрождений: %d)",
+    [" (turret ring)"] = " (погон башни)",
     [" (up to "] = " (до ",
     [" (voted)"] = " (голос)",
     [" XP"] = " опыта",
     [" coins"] = " монет",
+    [" front"] = " — лоб",
     [" kN"] = " кН",
     [" kN (mil / AB)"] = " кН (макс. / форсаж)",
     [" km/h (mil / AB, 1000 m)"] = " км/ч (макс. / форсаж, 1000 м)",
     [" min)"] = " мин)",
+    [" mm"] = " мм",
     [" mods +"] = " мод. +",
     [" more rank "] = " машин(ы) ранга ",
     [" ms"] = " мс",
+    [" rear"] = " — корма",
+    [" roof"] = " — крыша",
     [" short) · Top up"] = " не хватает) · Пополнить",
+    [" side"] = " — борт",
+    [" side (front)"] = " — борт (передняя часть)",
     [" studs"] = " стадов",
     [" t·m² (roll/pitch/yaw)"] = " т·м² (крен/тангаж/рыскание)",
     [" votes"] = " голосов",
@@ -28729,6 +28919,7 @@ return {
     [" · AoA limit "] = " · огр. УА ",
     [" · Crew"] = " · экипаж",
     [" · backup"] = " · запасной",
+    [" · class estimate"] = " · оценка по классу",
     [" · contested "] = " · оспаривается ",
     [" · controls "] = " · управление ",
     [" · drag ΔCD0 +"] = " · сопротивление ΔCD0 +",
@@ -28746,6 +28937,8 @@ return {
     ["%s  spawned %d · %d left"] = "%s  выходов %d · осталось %d",
     ["'s model & stats"] = ": модель и характеристики",
     ["(pen at 0 / 500 / 1000 / 2000 m)"] = "(пробитие на 0 / 500 / 1000 / 2000 м)",
+    ["(vs HEAT)"] = "(против КС)",
+    ["(vs KE)"] = "(против БОПС)",
     [", int. fuel "] = ", внутр. топливо ",
     ["2nd ammo type"] = "2-й тип снаряда",
     ["3rd ammo type"] = "3-й тип снаряда",
@@ -28789,8 +28982,10 @@ return {
     ["Ammo detonation"] = "Детонация БК",
     ["Ammo loadout"] = "Боекомплект",
     ["Ammo: as loaded in the hangar"] = "Боекомплект: как в ангаре",
+    ["Angle "] = "Угол ",
     ["Anti-radiation"] = "Противорадиолокационная",
     ["Arcade"] = "Аркада",
+    ["Armor "] = "Броня ",
     ["Armor (mm: vs KE / vs HEAT)"] = "Броня (мм: от КЭ / от КС)",
     ["Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown"] = "Артиллерийский вид · мышь двигает прицел · колесо — зум · ЛКМ — огонь · Shift — выход · видны только обнаруженные враги",
     ["At most two aircraft in the lineup"] = "В составе не больше двух самолётов",
@@ -28864,7 +29059,7 @@ return {
     ["Done"] = "Готово",
     ["Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."] = "Тяните по пустому месту, чтобы вращать машину, колесо — зум; СКРЫТЬ ИНТЕРФЕЙС убирает интерфейс. В машине F1 — все клавиши.",
     ["Drag to rotate"] = "Тяните для поворота",
-    ["Drag to rotate, wheel to zoom · color = armor at that spot"] = "Тяните для поворота, колесо — зум · цвет = броня в этом месте",
+    ["Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness"] = "Тяните для вращения, колесо — масштаб · цвет = броня · наведите на лист, чтобы увидеть толщину",
     ["Driving"] = "Вождение",
     ["Drop tank"] = "Подвесной бак",
     ["Early ballistic reticle (range drop lines)"] = "Ранняя баллистическая сетка (линии дальности)",
@@ -28935,6 +29130,7 @@ return {
     ["Horizontal drive"] = "Горизонтальный привод",
     ["Hover to preview, click to equip (saved right away)"] = "Наведите для просмотра, нажмите для установки (сохраняется сразу)",
     ["How fast the mouse-aim reticle moves (times the overall setting)"] = "Скорость марки при наведении мышью (умножается на общую)",
+    ["Hull"] = "Корпус",
     ["Hull front"] = "Лоб корпуса",
     ["Hull rear"] = "Корма корпуса",
     ["Hull side"] = "Борт корпуса",
@@ -28989,6 +29185,7 @@ return {
     ["Locked · research "] = "Закрыто · исследуйте ещё ",
     ["Low"] = "Низкое",
     ["Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer"] = "Низкое: без теней, глубины резкости и солнечных лучей, вдвое меньше частиц, меньше дальность пейзажа; Ультра: дальше и детальнее",
+    ["Lower front plate"] = "Нижний лобовой лист",
     ["MAIN MENU"] = "ГЛАВНОЕ МЕНЮ",
     ["MBT"] = "ОБТ",
     ["MBT II"] = "ОБТ II",
@@ -29169,6 +29366,7 @@ return {
     ["Transmission"] = "Трансмиссия",
     ["Traverse "] = "Наведение по горизонту ",
     ["Turning +6%"] = "Поворот +6%",
+    ["Turret"] = "Башня",
     ["Turret front"] = "Лоб башни",
     ["Turret rear"] = "Корма башни",
     ["Turret side"] = "Борт башни",
@@ -29181,6 +29379,7 @@ return {
     ["Ultra"] = "Ультра",
     ["Unlocks the gun's 2nd shell"] = "Открывает 2-й снаряд орудия",
     ["Unlocks the gun's 3rd shell"] = "Открывает 3-й снаряд орудия",
+    ["Upper front plate"] = "Верхний лобовой лист",
     ["Urban grey"] = "Городской серый",
     ["Used up"] = "Израсходовано",
     ["Utility"] = "Многоцелевые",
@@ -29209,6 +29408,7 @@ return {
     ["commander"] = "командир",
     ["drag"] = "сопротивление",
     ["driver"] = "механик-водитель",
+    ["effective "] = "привед. ",
     ["enemy"] = "враг",
     ["family model"] = "модель семейства",
     ["flip"] = "переключить",
@@ -30105,6 +30305,11 @@ return {
     ["menu.rankLine"] = "{1}   ·   下一級 {2}",
     ["menu.xp"] = "{1} / {2} 經驗",
     ["nuke.arming"] = "核導彈解鎖中…… {1}%",
+    ["nuke.badge"] = "掛核彈",
+    ["nuke.bomberFoe"] = "⚠ 敵方核轟炸機升空 ⚠",
+    ["nuke.bomberFoeSub"] = "{1} 掛著核彈 · 在它發射前打下來",
+    ["nuke.bomberOurs"] = "☢ 我方核轟炸機出動",
+    ["nuke.bomberOursSub"] = "{1} 掛著核彈 · 掩護它",
     ["nuke.btn"] = "開火鍵",
     ["nuke.cd"] = "核打擊還要等 {1} 秒（每隊發射後要冷卻）",
     ["nuke.det"] = "核爆",
@@ -31300,6 +31505,7 @@ return {
     ["wta.p.tail"] = "尾翼",
     ["wta.p.wingL"] = "左翼",
     ["wta.p.wingR"] = "右翼",
+    ["wta.pen"] = "穿深 {1} 毫米",
     ["wta.tCtrl"] = "操縱面受損：舵不靈",
     ["wta.tEng"] = "發動機受損：推力下降",
     ["wta.tEngDead"] = "發動機壞了：只能滑翔",
@@ -31317,6 +31523,7 @@ return {
     ["wta2.less"] = "少帶彈：彈架不容易殉爆",
     ["wta2.locked"] = "沒研究",
     ["wta2.noGun"] = "這輛車沒有可配的炮彈",
+    ["wta2.penHead"] = "穿深（0 / 500 / 1000 / 2000 米）",
     ["wta2.rack"] = "待發彈架 {1} 發",
     ["wta2.sum"] = "帶 {1} / {2} 發",
     ["wta2.title"] = "配彈",
@@ -31432,6 +31639,7 @@ return {
     [" · 外挂 "] = " · 外掛 ",
     [" · 失速迎角 "] = " · 失速迎角 ",
     [" · 展弦比 "] = " · 展弦比 ",
+    [" · 按同类车估算"] = " · 按同類車估算",
     [" · 推力矢量"] = " · 推力向量",
     [" · 推重比 "] = " · 推重比 ",
     [" · 操纵 "] = " · 操縱 ",
@@ -31452,6 +31660,7 @@ return {
     [" 改装 +"] = " 改裝 +",
     [" 格"] = " 格",
     [" 毫秒"] = " 毫秒",
+    [" 毫米"] = " 毫米",
     [" 的模型和性能"] = " 的模型和效能",
     [" 票"] = " 票",
     [" 级"] = " 級",
@@ -31525,6 +31734,8 @@ return {
     ["低"] = "低",
     ["低：关阴影、景深、太阳光束，烟火粒子少一半，树和石头画得近；极高：画得更远、更细"] = "低：關陰影、景深、太陽光束，煙火粒子少一半，樹和石頭畫得近；極高：畫得更遠、更細",
     ["作战重量 "] = "作戰重量 ",
+    ["侧面"] = "側面",
+    ["侧面前部"] = "側面前部",
     ["俄罗斯"] = "俄羅斯",
     ["修车快四分之一"] = "修車快四分之一",
     ["修车时间每级 −8%"] = "修車時間每級 −8%",
@@ -31538,6 +31749,7 @@ return {
     ["兑换中……"] = "兌換中……",
     ["兑换码"] = "兌換碼",
     ["兑换码不对"] = "兌換碼不對",
+    ["入射角 "] = "入射角 ",
     ["全重 %d 千克"] = "全重 %d 千克",
     ["公路极速 "] = "公路極速 ",
     ["关闭"] = "關閉",
@@ -31583,6 +31795,7 @@ return {
     ["可以研究"] = "可以研究",
     ["右下投票选这一局的地图（准备阶段按票数定）。换系：点左上的国旗打开科技树，在科技树里点国旗。「观战」看队友。"] = "右下投票選這一局的地圖（準備階段按票數定）。換系：點左上的國旗開啟科技樹，在科技樹裡點國旗。「觀戰」看隊友。",
     ["同族模型"] = "同族模型",
+    ["后部"] = "後部",
     ["否"] = "否",
     ["回车 加入战斗 · Tab 战况"] = "回車 加入戰鬥 · Tab 戰況",
     ["固定翼"] = "固定翼",
@@ -31671,7 +31884,7 @@ return {
     ["技能树"] = "技能樹",
     ["技能点 "] = "技能點 ",
     ["拖动旋转"] = "拖動旋轉",
-    ["拖动转、滚轮缩放 · 颜色是这一处的装甲厚度"] = "拖動轉、滾輪縮放 · 顏色是這一處的裝甲厚度",
+    ["拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚"] = "拖動轉、滾輪縮放 · 顏色是這一處的裝甲厚度 · 滑鼠指哪顯示那一塊多厚",
     ["拨动"] = "撥動",
     ["拨动开关"] = "撥動開關",
     ["持续转弯 "] = "持續轉彎 ",
@@ -31751,6 +31964,7 @@ return {
     ["模型暂用同族的 "] = "模型暫用同族的 ",
     ["横风、药温、炮耳倾斜传感器：散布少 40%、弹道解算快一倍"] = "橫風、藥溫、炮耳傾斜感測器：散佈少 40%、彈道解算快一倍",
     ["正在研究"] = "正在研究",
+    ["正面"] = "正面",
     ["步兵战车"] = "步兵戰車",
     ["步兵操作"] = "步兵操作",
     ["武器"] = "武器",
@@ -31783,6 +31997,7 @@ return {
     ["灰度校正"] = "灰度校正",
     ["炮兵视角 · 鼠标挪瞄准点 · 滚轮升降 · 左键开火 · Shift 退出 · 敌车只显示全队发现的"] = "炮兵視角 · 滑鼠挪瞄準點 · 滾輪升降 · 左鍵開火 · Shift 退出 · 敵車只顯示全隊發現的",
     ["炮口基准更新（修正炮管热弯曲）"] = "炮口基準更新（修正炮管熱彎曲）",
+    ["炮塔"] = "炮塔",
     ["炮塔侧面"] = "炮塔側面",
     ["炮塔后面"] = "炮塔後面",
     ["炮塔正面"] = "炮塔正面",
@@ -31852,6 +32067,7 @@ return {
     ["第三种弹"] = "第三種彈",
     ["第二代热像仪"] = "第二代熱像儀",
     ["第二种弹"] = "第二種彈",
+    ["等效 "] = "等效 ",
     ["等级 "] = "等級 ",
     ["紧凑（85%）"] = "緊湊（85%）",
     ["纯键盘"] = "純鍵盤",
@@ -31877,6 +32093,7 @@ return {
     ["装填完毕、发现敌人、被击中……"] = "裝填完畢、發現敵人、被擊中……",
     ["装填手"] = "裝填手",
     ["装填时间每级 −4%"] = "裝填時間每級 −4%",
+    ["装甲 "] = "裝甲 ",
     ["装甲（毫米：对动能弹 / 对破甲弹）"] = "裝甲（毫米：對動能彈 / 對破甲彈）",
     ["观战"] = "觀戰",
     ["观战模式"] = "觀戰模式",
@@ -31896,9 +32113,12 @@ return {
     ["跟三成"] = "跟三成",
     ["跟随系统"] = "跟隨系統",
     ["车上装烟幕弹发射器"] = "車上裝煙幕彈發射器",
+    ["车体"] = "車體",
     ["车体侧面"] = "車體側面",
     ["车体后面"] = "車體後面",
     ["车体正面"] = "車體正面",
+    ["车体首上"] = "車體首上",
+    ["车体首下"] = "車體首下",
     ["车组语音"] = "車組語音",
     ["车长"] = "車長",
     ["车长热像仪激光测距 + 敌情报告"] = "車長熱像儀鐳射測距 + 敵情報告",
@@ -31947,6 +32167,7 @@ return {
     ["雷达锁定 %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁"] = "雷達鎖定 %s · %.1f 公里 · 炮塔自動跟蹤 · 左鍵開火 · Q 解鎖",
     ["静稳定裕度 "] = "靜穩定裕度 ",
     ["顶上"] = "頂上",
+    ["顶部"] = "頂部",
     ["预览"] = "預覽",
     ["预设方案"] = "預設方案",
     ["飞机"] = "飛機",
@@ -31963,10 +32184,14 @@ return {
     ["鼠标瞄准（战雷式）"] = "滑鼠瞄準（戰雷式）",
     ["鼠标瞄准：准星随鼠标、飞机自己追过去，按 WASD 临时直接操纵；飞行中按 M 也能换"] = "滑鼠瞄準：準星隨滑鼠、飛機自己追過去，按 WASD 臨時直接操縱；飛行中按 M 也能換",
     ["（可出到 "] = "（可出到 ",
+    ["（对动能弹）"] = "（對動能彈）",
+    ["（对破甲弹）"] = "（對破甲彈）",
     ["（已投）"] = "（已投）",
+    ["（座圈一带）"] = "（座圈一帶）",
     ["（性能是本车的）"] = "（效能是本車的）",
     ["（放宽静稳定）"] = "（放寬靜穩定）",
     ["（模式 ×"] = "（模式 ×",
+    ["（炮盾）"] = "（炮盾）",
     ["（研究完的效果出车时生效）"] = "（研究完的效果出車時生效）",
     ["（研究完："] = "（研究完：",
     ["（空重 "] = "（空重 ",
@@ -63253,6 +63478,13 @@ function Tech.init(G)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
       if not e then return end
+      -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
+      --   （客户端 Nuke.lua nukeBomber）；试驾不算
+      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play), nil)) then
+        e.nukeBomber = true
+        G.fx({ k = "nukeBomber", team = P.team, key = key, id = e.id })
+        G.nukeBomberN = (G.nukeBomberN or 0) + 1   -- 测试用
+      end
       e.treeKey = key
       e.model:SetAttribute("TreeKey", key)   -- 客户端名牌、击杀提示按科技树的名字写（借来的型号也写自己的名字）
       P.treeUsed = P.treeUsed or {}
@@ -65065,6 +65297,10 @@ end
 -- 地底只填到这里（原来 −40：整张图平地填 13 层体素——用户 11-24「沙海加载时间太长」；弹坑最深 5.5 格（Config.Battle.crater.maxDepth），16 格厚的地壳够了）
 local DESERT_BASE = -4
 local BG_BUDGET = 0.004   -- 开服以后后台铺地形：每帧最多花几秒（见下面 terrainDesert 的后台那段）
+-- 后台写地形的「这一轮」（World.bake 换一个编号，正在跑的那一轮在下一次让帧时停下）：烘焙前先停掉开服时起的后台——
+--   不然它照自己的进度（它不知道烘焙写过哪些块）往烘好的山上垫底（模拟器 terrainbake ①：烘焙时后台还在跑，垫了 3002 块）
+World.bgGen, World.bgRunning = 0, false
+local BG_STOP = "__terrain_bg_stop__"
 local function terrainDesert(T, onProgress, G, bake)
   local SR, TILE, CH = Map.SEA_R, 2048, 256
   local NT = math.floor(2 * SR / TILE)   -- 一边几个大块
@@ -65082,10 +65318,19 @@ local function terrainDesert(T, onProgress, G, bake)
   --   现在后台的平地切成 bgSide 见方一块块铺（量着每次的耗时自己调：超过 6 毫秒减半、不到 1.5 毫秒加倍，64～512 格），起伏块 16 × 16 列一份，
   --   扫描算地貌也分着算；每份之后超了 4 毫秒就让一帧。测试台的 os.clock 是模拟时钟（同一步里不走），再按份数让（8 份一让）
   local bg, bgSide, since = false, 256, 0
+  local myGen = nil   -- 后台这一轮的编号（World.bgGen 变了就停：见上面 BG_STOP）
+  local function alive()
+    if myGen and World.bgGen ~= myGen then error(BG_STOP, 0) end
+  end
   local function step()
     since += 1
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
-    if os.clock() - t0 > budget or since >= (bake and 64 or 8) then task.wait() t0 = os.clock() since = 0 end
+    if os.clock() - t0 > budget or since >= (bake and 64 or 8) then
+      task.wait()
+      t0 = os.clock()
+      since = 0
+      alive()
+    end
   end
   -- Roblox 论坛（2025-02，Roblox 员工）：Terrain 的 SmoothVoxelsUpgraded 是没做完的功能，开着时 FillBlock 慢几千到几万倍，要关着——读得到就查一下
   do
@@ -65187,6 +65432,7 @@ local function terrainDesert(T, onProgress, G, bake)
   --   后台写全之前看着是一块略低一点的雪地，写的时候整块盖掉
   local underTop = {}   -- [ckey] = 垫底那层的顶：这块起伏写全之前看得见的地面（G.terrainSeenH）
   local function underlay(x0, z0)
+    alive()
     local yTop, mat = PH, MAT.Sand
     if Map.UNDERLAY_FOLLOW then
       local hf = Map.voxelHeight or Map.height
@@ -65379,6 +65625,10 @@ local function terrainDesert(T, onProgress, G, bake)
   for _, c in ipairs(laterRelief) do queueRelief(c[1], c[2]) end
   if G then G.terrainRest, G.terrainTilesLeft = #tilesLeft + #reliefQ, #tilesLeft end
   local function bgLoop()
+    if not bake then
+      myGen = World.bgGen
+      World.bgRunning = true
+    end
     local Players = game:GetService("Players")
     -- 客户端看这个：地形还在后台写（Fly.lua 判撞地先看那里真有没有地形）；写完去掉
     if not bake then pcall(function() workspace:SetAttribute("TerrainBusy", true) end) end
@@ -65525,6 +65775,7 @@ local function terrainDesert(T, onProgress, G, bake)
     --   按每帧 4 毫秒要十几秒，这期间不看真人在哪：用户 11-28 晚截图「雪山图这一块一直加载不」，真人身边那块一直排不上）
     local hotQ, hi = {}, 1
     while true do
+      alive()
       if os.clock() >= scanAt or forceScan then
         forceScan = false
         scanAt = os.clock() + 0.5
@@ -65606,7 +65857,19 @@ local function terrainDesert(T, onProgress, G, bake)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
-  if bake then bgLoop() else task.spawn(bgLoop) end
+  if bake then
+    bgLoop()
+  else
+    task.spawn(function()
+      local okB, errB = pcall(bgLoop)
+      World.bgRunning = false
+      if not okB then
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+        if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
+        else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
+      end
+    end)
+  end
   return total, #coreRelief + #reliefQ
 end
 
@@ -65735,6 +65998,10 @@ function World.bake(mapId, onProgress)
   mapId = mapId or "snow"
   if Map.id ~= mapId and not Map.use(mapId) then error("没有这张图：" .. tostring(mapId)) end
   if not Map.TERRAIN_VER then error("这张图（" .. tostring(mapId) .. "）没有地形版本号 Map.TERRAIN_VER：不能烘焙") end
+  -- 开服时起的后台写地形还在跑（这个服务器开着）：先停下来再烘（见上面 World.bgGen）
+  World.bgGen += 1
+  local tw = os.clock()
+  while World.bgRunning and os.clock() - tw < 10 do task.wait(0.05) end
   local t0 = os.clock()
   local n, chunks = World.terrain(onProgress, nil, true)
   workspace.Terrain:SetAttribute("Baked", bakeKey())
@@ -71519,6 +71786,7 @@ local function dayNow()   -- 0 夜里 ～ 1 白天（DayNight.lua 写的钟点�
   return diaDay
 end
 local GLOW_TX = "rbxasset://textures/particles/explosion01_implosion_main.dds"   -- 白色柔边圆点（同 VfxLib 的 TX.GLOW）
+local FIRE_TX = "rbxasset://textures/particles/fire_main.dds"   -- Roblox 自带火焰的贴图：边缘不规则，转着叠起来是一圈跳动的火
 local NK, CK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
 -- 三种样子：outer / mid / core 三层（L 露出来的长占外层的几成、W 宽（占 D）、tr 满加力时的透明度、c0 喷口那头的颜色、c1 尾巴的颜色、
 --   le 叠加发光的比例、br 亮度）、glow 喷口的柔光、dia 马赫环（A / An 第一颗白天 / 夜里的不透明度、头尾颜色、W 宽、br 亮度）、
@@ -71553,6 +71821,8 @@ local PLUME_STYLE = {
 local AB_STYLE = { f22 = "blue", f35 = "blue", f15 = "blue", f16 = "blue", j20 = "blue", j35 = "blue", j36 = "blue", su57 = "blue",
   j6 = "strong", j8 = "strong", mig29 = "strong", f14 = "strong" }
 local DIA_N = 6   -- 每台发动机最多几颗马赫环
+-- 从后面看喷口里焰芯的颜色（战雷视频：歼-8II 接近过曝的白黄；先进的发动机偏蓝白）
+local REAR_CORE = { classic = RGB(255, 238, 196), strong = RGB(255, 244, 206), blue = RGB(214, 220, 255) }
 AM.PLUME_STYLE, AM.AB_STYLE, AM.DIA_N = PLUME_STYLE, AB_STYLE, DIA_N
 function AM.plumeStyle(d) return AB_STYLE[d.id] or (d.stealth and "blue") or "classic" end
 -- 一台发动机的尾焰按档摆：P 这台的整套（P.D 喷口直径、P.style、P.layers 三层光带、P.glow 喷口柔光、P.dia 马赫环）；on 开着加力；ab 0～1；
@@ -71584,6 +71854,40 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
       B.bm.LightEmission = Ls.le
       B.bm.Brightness = Ls.br
     end
+  end
+  P.on, P.fade, P.lowQ = on, fade, lowQ
+  -- 从后面看的焰盘：位置、大小、颜色按档（透明度每帧按镜头的角度，见 rearApply）
+  --   ① 焰芯：喷口出口、0.78 个喷口直径、白黄（先进的发动机蓝白），几乎不透明 ② 火圈：1.45 D、橙（这一型中层火焰的尾色）、带火焰贴图
+  --   ③ 余光：外层焰身 0.4 处、1.05 D、外层的尾色、淡
+  if P.rear then
+    local core = REAR_CORE[P.style] or REAR_CORE.classic
+    -- w：镜头和喷流轴线夹角的余弦从 w[1]（全隐）到 w[2]（全显）——喷口出口的焰芯、火圈只要喷口朝着镜头就看得见（偏 70° 以内渐显、
+    --   45° 以内全显：追尾镜头从喷口看过去偏二十八度左右）；往后那团余光离喷口远，斜着看会单独成一团，只在接近正后方时出来
+    --   v4：焰盘靠喷口里的发光圆片（热芯：边是清楚的），这里只在上面加一层柔光（小、淡，焰芯正中「过曝」）；火圈收到 1.18 D（只比喷口
+    --   大一圈：火舌从喷口边上舔出来，两个喷口不糊成一团）、铜橙色；黄的喷口柔光从后面看几乎让掉（rearApply）
+    local blue = P.style == "blue"
+    --   v6：火圈挪进喷口里（热芯圆片 -0.25 格和内壁圆片 -0.6 格之间）：正中被热芯挡住、外面被喷口壁挡住，从后面看只在
+    --   焰芯和喷口边之间露出一圈跳动的火（战雷视频里白黄焰盘外面那圈铜橙色、一道道火痕）；斜着看喷口里看得见的那部分在烧
+    local cfg = {
+      { z = D * 0.1, s = D * 0.5, c = core, t = 0.35, br = (S.core.br or 1.8) + 0.4, w = { 0.34, 0.7 } },
+      { z = -0.42, s = D * 1.0, c = blue and S.mid.c1 or RGB(255, 120, 45), t = blue and 0.35 or 0.12, br = S.mid.br or 1.5, w = { 0.3, 0.75 } },
+      { z = Lv * 0.4, s = D * 1.05, c = S.outer.c1, t = 0.72, br = S.outer.br or 1.4, w = { 0.883, 0.985 } },
+    }
+    for k, R in ipairs(P.rear) do
+      local C = cfg[k]
+      R.on = on
+      R.t, R.w = C.t, C.w
+      if on then
+        R.at.Position = V(0, 0, C.z)
+        R.pe.Size = NumberSequence.new(C.s)
+        R.pe.Color = ColorSequence.new(C.c)
+        R.pe.Brightness = C.br
+        R.pe.Rate = lowQ and ((k == 2) and 14 or 20) or ((k == 2) and 30 or 45)
+      else
+        R.pe.Enabled = false
+      end
+    end
+    P.rk = nil   -- 按档改过了：透明度重新按镜头的角度算
   end
   -- 喷口的柔光：从正后方看也亮
   local Gs, Gl = S.glow, P.glow
@@ -71620,11 +71924,55 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
   end
 end
 -- 测试 / 截图用：每台发动机尾焰现在的样子
+-- 按镜头和喷流轴线夹角的余弦 cz（1 正后方、0 正侧面）调「从后面看的焰盘」和光带、马赫环、喷口柔光的透明度（plumePose 之后、cz 变了才调）：
+--   焰盘每一团按自己的范围（R.w）渐显；光带、马赫环在接近正后方（偏 28° 以内）顺着视线缩成一条线的时候淡下去；
+--   喷口柔光（黄）在后面看时让给橙色的火圈（不然叠成一团白黄、看不出火圈）
+local function smooth01(a, b, x)
+  local t = math.clamp((x - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+end
+local function rearApply(P, cz)
+  local S = PLUME_STYLE[P.style] or PLUME_STYLE.classic
+  local fade = P.fade or 1
+  local rk = smooth01(0.883, 0.985, cz)
+  for _, R in ipairs(P.rear or {}) do
+    local k = smooth01(R.w[1], R.w[2], cz)
+    local show = R.on and k > 0.02
+    if R.pe.Enabled ~= show then R.pe.Enabled = show end
+    if show then R.pe.Transparency = NumberSequence.new(1 - (1 - R.t) * fade * k) end
+  end
+  -- 光带：镜头越靠后（追尾镜头偏三十度上下）越淡，里面两层（白黄）淡得多、外层（橙红）淡得少——顺着火焰看过去几层叠在一起，
+  --   原来叠成一根白柱子；战雷后上方看是白黄的喷口、往后是橙粉色的火舌
+  local kb = smooth01(0.5, 0.95, cz)
+  local BK = { outer = 0.25, mid = 0.5, core = 0.7 }
+  for _, name in ipairs(LAYERS) do
+    local B, Ls = P.layers[name], S[name]
+    if B.on then
+      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade * (1 - BK[name] * kb) * (1 - 0.2 * rk))
+      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色
+      B.bm.Brightness = Ls.br * (1 - 0.4 * kb)
+      -- 颜色：喷口那头往尾巴的颜色靠（从后上方看火舌是橙粉的，白黄只在喷口里）
+      local c0 = Ls.c0:Lerp(Ls.c1, 0.55 * kb)
+      B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
+    end
+  end
+  -- 马赫环：顺着火焰看过去一颗颗排成一串白团（追尾镜头）：往后看越正越淡
+  for _, dm in ipairs(P.dia) do
+    if dm.on then dm.bm.Transparency = NumberSequence.new(1 - dm.a * (1 - 0.6 * kb) * (1 - 0.3 * rk)) end
+  end
+  local Gl = P.glow
+  if Gl and P.on then
+    local t0 = 1 - (1 - S.glow.tr) * fade * (1 - 0.8 * smooth01(0.42, 0.8, cz))
+    Gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t0 + (1 - t0) * 0.3) })
+  end
+end
+AM.rearApply = rearApply   -- 测试用
+
 function AM.plumeInfo(M)
   local out = {}
   for _, P in ipairs(M.plumes or {}) do
     local o = { D = P.D, style = P.style, on = P.layers.outer.on == true, core = P.layers.core.on == true, Lv = P.Lv, src = P.src,
-      layers = P.layers, glow = P.glow, dia = {} }
+      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk }
     for _, dm in ipairs(P.dia) do
       if dm.on then table.insert(o.dia, { z = dm.z, a = dm.a, w = dm.w, wp = (dm.a0.WorldPosition + dm.a1.WorldPosition) / 2, bm = dm.bm }) end
     end
@@ -72486,6 +72834,13 @@ function AM.build(d, team, load)
           or neon(V(0.12, E.r * 1.55, E.r * 1.55), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), CYL)
         core.p.Transparency = 1
         table.insert(M.flames, core)
+        -- 喷口内壁（战雷视频：歼-8II 从正后方开加力，白黄的焰盘外面一圈喷口内壁烧成暗铜橙色，一道道火痕）：热芯后面再垫一片大一点的
+        --   铜橙色发光圆片（0.97 个喷口直径），从后面看焰盘外面露出一圈铜色的环；只在开加力时亮，从侧面看藏在喷口里
+        if d.ab and not E.cold and not E.mild and not E.flat then
+          local wall = neon(V(0.1, E.r * 1.94, E.r * 1.94), base, RGB(150, 62, 30), "ab", hotItem({ wall = true }), CYL)
+          wall.p.Transparency = 1
+          table.insert(M.flames, wall)
+        end
         if d.ab and not E.cold then
           -- 加力尾焰：几层柔边光带叠成的火、喷口的柔光、一串马赫环（见文件头「加力尾焰」）；挂在喷口出口的一个空零件上
           --   （推力矢量喷口跟着出口偏），+Z 朝后；每帧 plumePose 按档改参数（状态没变一个属性都不碰）
@@ -72528,6 +72883,30 @@ function AM.build(d, team, load)
           gl.Enabled = false
           gl.Parent = src
           P.glow = gl
+          -- 从后面看的焰盘（用户 11-28 夜「然后 整个发动机的效果 从后往前看 都不还原」「飞机发动机效果 这个是一个大工程要认真做」）：
+          --   追尾的镜头就在飞机后上方十来度，朝镜头的光带顺着视线缩成短短一截、只剩一团糊光。照战雷开发日志视频里歼-8II、单发机
+          --   从正后方开加力的样子：喷口里一个接近过曝的白黄焰盘，外面一圈比喷口大、边缘一跳一跳的橙色火圈，再往后一团淡的余光——
+          --   ① 焰芯（柔边圆点，喷口出口）② 火圈（火焰贴图、每颗随机转、一闪一闪）③ 余光（柔边圆点，焰身中段）；
+          --   只在接近正后方时出来（十度以内全显、二十八度外全隐：原来沿轴线串四团，斜着看成了一串珠子），斜看照旧靠光带——见 rearApply
+          P.rear = {}
+          for k, tx in ipairs({ GLOW_TX, FIRE_TX, GLOW_TX }) do
+            local at = Instance.new("Attachment")
+            at.Name = "AbRear" .. k
+            at.Parent = src
+            local pe = Instance.new("ParticleEmitter")
+            pe.Name = (k == 2) and "AbRearFire" or "AbRearGlow"
+            pe.Texture = tx
+            pe.LockedToPart = true
+            pe.Speed = NumberRange.new(0)
+            pe.Lifetime = (k == 2) and NumberRange.new(0.1, 0.16) or NumberRange.new(0.06, 0.1)
+            pe.Rotation = NumberRange.new(0, 360)
+            pe.RotSpeed = (k == 2) and NumberRange.new(-60, 60) or NumberRange.new(0)
+            pe.LightEmission, pe.LightInfluence = 1, 0
+            pe.Rate = 0
+            pe.Enabled = false
+            pe.Parent = at
+            P.rear[k] = { at = at, pe = pe }
+          end
           for k = 1, DIA_N do P.dia[k] = strip("AbDiamond", 0.15) end
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
@@ -73222,7 +73601,15 @@ function AM.pose(M, cf, c, now, world)
         elseif not it.cold then
           -- 军推以下暗红 → 橙；开加力烧得发橙粉色（用户 11-24 夜给的战雷米格-29 截图：从后面看喷口里是亮的橙粉色）
           tr = (ab > 0) and (0.04 + (1 - ab) * 0.18) or math.clamp(0.95 - t / 100 * 0.55, 0.4, 0.95)
-          local col = (ab > 0) and RGB(255, 150, 84):Lerp(RGB(255, 184, 160), math.min(1, ab * 1.4)) or RGB(150, 40, 20):Lerp(RGB(255, 118, 42), math.clamp(t / 100, 0, 1))
+          -- 11-28 夜：开加力是白黄（战雷视频里歼-8II 从后面看喷口里接近过曝的白黄；原来偏粉）
+          local col = (ab > 0) and RGB(255, 170, 92):Lerp(RGB(255, 232, 178), math.min(1, ab * 1.4)) or RGB(150, 40, 20):Lerp(RGB(255, 118, 42), math.clamp(t / 100, 0, 1))
+          if it.p.Color ~= col then it.p.Color = col end
+        end
+      elseif it.wall then   -- 喷口内壁（见上面建零件那段）：开加力烧成铜橙色，加力越大越亮；一闪一闪
+        out = cf * b0 * CF(0, 0, -0.6) * ALONG_Z
+        if ab > 0.01 then
+          tr = 0.12 + (1 - ab) * 0.5
+          local col = RGB(150, 58, 26):Lerp(RGB(196, 84, 36), ab):Lerp(RGB(210, 96, 40), 0.25 + 0.25 * math.sin((now or 0) * 23 + r))
           if it.p.Color ~= col then it.p.Color = col end
         end
       elseif it.haze then   -- 喷口正中的热浪：油门过三成才有、越大越多；离镜头远了、挂载编辑器里不放
@@ -73248,6 +73635,24 @@ function AM.pose(M, cf, c, now, world)
         if key ~= P.key then
           P.key = key
           plumePose(P, on, ab, dk, hk, near, lowQ)
+        end
+        -- 从后面看（追尾镜头就在后上方十来度）：按镜头和喷流轴线的夹角调焰盘、光带（rearApply）；出口零件 +Z 朝后，喷流方向 = −LookVector
+        if on and near and P.rear then
+          local camCF = workspace.CurrentCamera and workspace.CurrentCamera.CFrame
+          local cz = 0
+          if camCF then
+            local toCam = camCF.Position - out.Position
+            local dd = toCam.Magnitude
+            if dd > 0.5 then cz = (toCam / dd):Dot(-out.LookVector) end
+          end
+          cz = math.floor(cz * 100 + 0.5) / 100   -- 一度上下一档：镜头不动的时候不改属性
+          if cz ~= P.rk then
+            P.rk = cz
+            rearApply(P, cz)
+          end
+        elseif P.rear and P.rk ~= 0 then
+          P.rk = 0
+          for _, R in ipairs(P.rear) do if R.pe.Enabled then R.pe.Enabled = false end end
         end
         if on and near then   -- 近处：火舌长短抖一点（只挪尾巴那头的挂点）
           local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D) + 0.03 * math.sin((now or 0) * 61)
@@ -86432,17 +86837,20 @@ function Fx.init(G)
   end
 
   ---------------------------------------------------------------- 爆炸的各层（S：爆炸系数，125 毫米榴弹 = 1；按 1.2 倍一档建发射器）
+  -- Roblox 一颗粒子最大 100 格（再大就被截掉）：大炸弹靠更大的喷发范围、更快的速度、四周再炸开几团（boom 里的 VIS / 卫星团）显得更大
+  local function C100(x) return math.min(x, 100) end
   -- E1 白闪（战雷 Eagle's Shadow：榴弹、燃烧弹命中一下很亮的白闪）；var H：破甲弹——更白、更尖、更短
   VL.def("eFlash", function(S, v)
     local h = v == "H"
-    return { tex = TX.GLOW, life = h and { 0.05, 0.07 } or { 0.06, 0.09 }, spd = { 0, 0 }, size = h and nseq(0, 12 * S, 1, 20 * S) or nseq(0, 10 * S, 1, 18 * S),
+    return { tex = TX.GLOW, life = h and { 0.05, 0.07 } or { 0.06, 0.09 }, spd = { 0, 0 }, size = h and nseq(0, C100(12 * S), 1, C100(20 * S)) or nseq(0, C100(10 * S), 1, C100(18 * S)),
       tr = nseq(0, 0, 1, 1), col = h and cseq(RGB(255, 252, 244), RGB(255, 220, 170)) or cseq(RGB(255, 248, 230), RGB(255, 200, 130)),
       le = 1, li = 0, bright = h and 8 or 6, z = 3, prio = 1 }
   end)
   -- E2 火球：从一个球体里往外翻滚，白热 → 金黄 → 橙红 → 暗褐
   VL.def("eBall", function(S)
-    return { tex = TX.CORE, life = { 0.18, 0.32 }, spd = { 10, 30 }, spread = 180, drag = 7, acc = V(0, 8 * S, 0), rot = 90,
-      size = nseq(0, 5 * S, 0.3, 10 * S, 1, 12 * S), tr = nseq(0, 0, 0.3, 0.1, 0.7, 0.6, 1, 1),
+    return { tex = TX.CORE, life = { 0.18 + 0.03 * math.max(0, S - 2), 0.32 + 0.05 * math.max(0, S - 2) }, spd = { 10 * math.max(1, S / 2.5) ^ 0.7, 30 * math.max(1, S / 2.5) ^ 0.7 },
+      spread = 180, drag = 7, acc = V(0, 8 * S, 0), rot = 90,
+      size = nseq(0, C100(5 * S), 0.3, C100(10 * S), 1, C100(12 * S)), tr = nseq(0, 0, 0.3, 0.1, 0.7, 0.6, 1, 1),
       col = cseq(0, RGB(255, 236, 196), 0.35, RGB(255, 160, 70), 0.7, RGB(170, 70, 30), 1, RGB(70, 40, 26)),
       le = 0.85, li = 0, bright = 3, z = 2, shape = { "Sphere", "Volume", "Outward" }, box = V(4 * S, 4 * S, 4 * S), prio = 1 }
   end)
@@ -86456,17 +86864,17 @@ function Fx.init(G)
       c0, c1, c2 = c0:Lerp(gr, 0.35), c1:Lerp(gr, 0.35), c2:Lerp(gr, 0.35)
     end
     return { tex = TX.SMOKE, life = { 2.2 * P.life, 4 * P.life }, spd = { 20 * S, 45 * S }, spread = 16, drag = 1.8, acc = V(0, -14, 0), rot = 30,
-      size = nseq(0, 3 * S, 0.3, 9 * S, 1, 15 * S), tr = nseq(0, 0.15, 0.5, 0.3, 1, 1), col = cseq(0, c0, 0.4, c1, 1, c2), prio = 2 }
+      size = nseq(0, C100(3 * S), 0.3, C100(9 * S), 1, C100(15 * S)), tr = nseq(0, 0.15, 0.5, 0.3, 1, 1), col = cseq(0, c0, 0.4, c1, 1, c2), prio = 2 }
   end)
   -- E4 TNT 黑烟（贴图本身深灰，颜色填白）；var b：炸弹、导弹、残骸，留得久
   VL.def("eSoot", function(S, v)
     return { tex = TX.SOOT, life = (v == "b") and { 6, 10 } or { 3.5, 6 }, spd = { 6, 16 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 15,
-      size = nseq(0, 5 * S, 0.4, 12 * S, 1, 18 * S), tr = nseq(0, 1, 0.06, 0.1, 0.5, 0.3, 1, 1), col = cseq(RGB(255, 255, 255)), prio = 2 }
+      size = nseq(0, C100(5 * S), 0.4, C100(12 * S), 1, C100(18 * S)), tr = nseq(0, 1, 0.06, 0.1, 0.5, 0.3, 1, 1), col = cseq(RGB(255, 255, 255)), prio = 2 }
   end)
   -- E4' 破甲弹：灰烟，不是黑的
   VL.def("eGrey", function(S)
     return { tex = TX.SMOKE, life = { 3, 5 }, spd = { 6, 14 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 15,
-      size = nseq(0, 5 * S, 0.4, 11 * S, 1, 16 * S), tr = nseq(0, 1, 0.06, 0.2, 0.5, 0.4, 1, 1), col = cseq(RGB(110, 106, 100), RGB(150, 146, 140)), prio = 2 }
+      size = nseq(0, C100(5 * S), 0.4, C100(11 * S), 1, C100(16 * S)), tr = nseq(0, 1, 0.06, 0.2, 0.5, 0.4, 1, 1), col = cseq(RGB(110, 106, 100), RGB(150, 146, 140)), prio = 2 }
   end)
   -- E5 土块：白点染成土块色、顺着飞的方向拉成短线，按真重力的样子（−32 格/秒²）慢慢落；var：地面代号（+ D 脏雪块）
   VL.def("eClod", function(S, v)
@@ -86482,7 +86890,7 @@ function Fx.init(G)
     local c0, c1 = P.dust2, P.dust2:Lerp(RGB(200, 196, 188), 0.4)
     if P.snow then c0, c1 = RGB(240, 243, 248), RGB(222, 228, 238) end   -- 白色粉雪
     return { tex = TX.SMOKE, life = { 3 * P.life * lk, 6 * P.life * lk }, spd = { 25 * S ^ 0.5, 55 * S ^ 0.5 }, dir = NID.Front, spread = { 180, 4 },
-      drag = 3.5, acc = V(0, 0.8, 0), wind = true, rot = 20, size = nseq(0, 4 * S, 0.35, 12 * S, 1, 18 * S), tr = nseq(0, 0.45, 1, 1),
+      drag = 3.5, acc = V(0, 0.8, 0), wind = true, rot = 20, size = nseq(0, C100(4 * S), 0.35, C100(12 * S), 1, C100(18 * S)), tr = nseq(0, 0.45, 1, 1),
       col = cseq(c0, c1), sq = nseq(0, -0.5, 1, -0.5), prio = 2 }
   end)
   -- E7 久留尘云（Eagle's Shadow：落点升起一团尘云，慢慢沉降、顺风散开）；同时最多 8 团
@@ -86493,7 +86901,7 @@ function Fx.init(G)
     if v == "n" then c1 = P.dust2:Lerp(RGB(176, 170, 160), 0.5) end
     if P.snow then c0, c1 = RGB(232, 236, 244), RGB(214, 220, 230) end
     return { tex = TX.SMOKE, life = life, spd = { 2, 6 }, spread = 50, drag = 1, acc = V(0, 0.6, 0), wind = true, rot = 8,
-      size = nseq(0, 10 * S, 0.4, 22 * S, 1, 30 * S), tr = nseq(0, 1, 0.1, 0.55, 0.6, 0.65, 1, 1), col = cseq(c0, c1), prio = 2 }
+      size = nseq(0, C100(10 * S), 0.4, C100(22 * S), 1, C100(30 * S)), tr = nseq(0, 1, 0.1, 0.55, 0.6, 0.65, 1, 1), col = cseq(c0, c1), prio = 2 }
   end)
   -- E8 硬地火星
   VL.def("eSpark", function(S)
@@ -86529,7 +86937,7 @@ function Fx.init(G)
   VL.def("eShock", function(S)
     local r = 11.5 * S
     return { tex = TX.RING, life = { 0.35 + r / 120, 0.4 + r / 100 }, spd = { 0.05, 0.05 }, spread = 0, flat = true,
-      size = nseq(0, r * 0.4, 1, r * 4.5), tr = nseq(0, 0.25, 1, 1), col = cseq(RGB(235, 220, 195)), li = 1, prio = 3 }
+      size = nseq(0, C100(r * 0.4), 1, C100(r * 4.5)), tr = nseq(0, 0.25, 1, 1), col = cseq(RGB(235, 220, 195)), li = 1, prio = 3 }
   end)
   -- 半空炸（高炮）：一团黑烟；var b 留得久
   VL.def("eAirSoot", function(S, v)
@@ -86587,6 +86995,7 @@ function Fx.init(G)
   end, true)
 
   local KF = { nade = 0.5, shell = 0.75, rkt = 0.8, msl = 0.9, bomb = 1, flak = 0.6, wreck = 0.8 }   -- 老的火球半径 / 杀伤半径（灯、余火的大小按它）
+  local VIS = { shell = 3.8, rkt = 3.4, msl = 3.4, bomb = 4.2, nade = 1.3 }   -- 画的大小再乘几（见 boom 里的 S）
   local RMIN = { shell = 5, rkt = 6, msl = 9, bomb = 24, wreck = 10 }
   local boomT, boomN = 0, 0
   local clouds = {}   -- 久留尘云的到期时间（同时最多 8 团）
@@ -86720,7 +87129,13 @@ function Fx.init(G)
       gunBoom(p, r, hs, dv, water, air, metal, tl, K, d)
       return
     end
-    local S = (c == "shell") and math.clamp(r / 11.5, 0.5, 2) or math.clamp(r / 11.5, 0.4, 3.2)
+    -- S0：按杀伤半径的系数（声音、震屏、灯、弹坑照它）；S：画的大小——用户 11-28 夜「导弹和炮弹在地面爆炸的效果太小了 战雷山非常大的
+    --   接近一个坦克爆炸的效果了 然后当量大的空头炸弹比坦克的爆炸效果大好几倍」：原来 125 毫米榴弹的火球十几格、土柱十五格，
+    --   坦克殉爆的大火球九十来格（WreckFx）；炸弹按杀伤半径封顶 3.2，2000 磅、500 磅看着一样大。现在再乘一档（VIS）：
+    --   榴弹四十多格接近坦克殉爆，导弹三十～八十格，炸弹按当量（500 磅 / 250 公斤约 11、2000 磅约 18），一颗粒子 100 格封顶，
+    --   大的在四周再炸开几团（下面「卫星团」），整团是坦克殉爆的两三倍
+    local S0 = (c == "shell") and math.clamp(r / 11.5, 0.5, 2) or math.clamp(r / 11.5, 0.4, (c == "bomb") and 6 or 3.2)
+    local S = S0 * (VIS[c] or 1)
     local heat = am == "heat" or am == "jet" or am == "atgm"
     local mp = am == "mpat"
     local R = math.max(r * (KF[c] or 0.8), RMIN[c] or 3)
@@ -86783,6 +87198,21 @@ function Fx.init(G)
     -- E4 黑烟（破甲弹灰烟）
     if heat then VL.emit("eGrey", S, upCF(p, up), n(3.5))
     else VL.emit("eSoot", S, upCF(p, up), n(7 * (mp and 0.75 or 1)), long and "b" or nil) end
+    -- 大炸弹：四周再炸开几团（一颗粒子 100 格封顶，单靠放大一团大不过坦克殉爆的两倍）——按当量 2～6 团，散在火球边上
+    if c == "bomb" and S > 8 and tl <= 2 then
+      local ns = math.clamp(math.floor((S - 6) / 2.5) + 2, 2, 6)
+      local Rr = (S - 6) * 6 + 24   -- 2000 磅（S 17.5）九十多格开外、500 磅（S 11）五十来格
+      local Ss = math.min(S * 0.55, 6.5)
+      for i = 1, ns do
+        local a = (i / ns + math.random() * 0.15) * 2 * math.pi
+        local rr = Rr * (0.6 + 0.4 * math.random())
+        local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
+        local q = V(qx, math.max(MapM.height(qx, qz), 0) + 1.5, qz)
+        VL.emit("eBall", Ss, CFrame.new(q + V(0, 0.5 * Ss, 0)), math.max(2, n(5)))
+        VL.emit("eCol", Ss, upCF(q, up), n(10 * P.dustK), code)
+        VL.emit("eSoot", Ss, upCF(q, UP), n(4), "b")
+      end
+    end
     -- E5 土块（车、飞机被打爆：真的钢板碎块，WreckFx.lua）
     if wreck then
       if G.wreckChunks and d < 1500 then G.wreckChunks(p, R, K, 6) end
@@ -86813,7 +87243,7 @@ function Fx.init(G)
     end
     -- E9 弹坑焦痕（贴着地面，60 秒后 10 秒淡掉）
     if not wreck and tl <= 2 and p.Y - surf < 4 then
-      local D = (7 + math.random() * 2) * S * ((heat and 0.7) or (mp and 0.85) or 1)
+      local D = (7 + math.random() * 2) * S0 * 1.6 * ((heat and 0.7) or (mp and 0.85) or 1)
       VL.scorch(V(p.X, surf, p.Z), D, P.soot, P.scorch, groundNormal(p.X, p.Z))
     end
     -- 大的留一会儿余火和黑烟（弹坑、残骸在烧）
@@ -87964,7 +88394,7 @@ function Fx.init(G)
         if fs and typeof(e.a) == "Vector3" and typeof(e.d) == "Vector3" then
           fs.path, fs.pathT0, fs.pathTf, fs.lit = { e.a, e.b, e.c, e.d }, os.clock(), e.tf or 5, true
         end
-      elseif k == "nuke" or k == "nukeWarn" or k == "nukeDive" then
+      elseif k == "nuke" or k == "nukeWarn" or k == "nukeDive" or k == "nukeBomber" then
         if G.nukeEvent then (G.try_ or pcall)(G.nukeEvent, e) end
       elseif k == "shotEnd" then endShot(e.id)
       elseif k == "shotFix" then fixShot(e)
@@ -110317,9 +110747,43 @@ function Nuke.init(G)
     if N.zone then dropAll(N.zone.list) end
   end
 
+  -- 挂着核弹的飞机出击（服务器 Tech.lua deployVeh；用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）：
+  --   全场（两队、机库里的、出击页上的）都响 9 秒汽笛；顶上警报条：对面红色「⚠ 敌方核轰炸机升空 ⚠」、自己队琥珀色「☢ 我方核轰炸机出动」，几秒后收
+  local bomberUntil = 0
+  local function bomber(e)
+    local mine = e.team == myTeam()
+    local col = mine and AMBER or RED
+    local it = nil
+    pcall(function()
+      local TT = require(game:GetService("ReplicatedStorage"):WaitForChild("TechTree"))
+      it = type(e.key) == "string" and TT.byKey[e.key] or nil
+    end)
+    local nm = it and G.L(it.name, it.en) or ""
+    if #warns == 0 then
+      banner.Visible = true
+      bTitle.Text = mine and T("nuke.bomberOurs") or T("nuke.bomberFoe")
+      bTitle.TextColor3 = col
+      bSub.Text = T(mine and "nuke.bomberOursSub" or "nuke.bomberFoeSub", nm)
+      bLine.BackgroundColor3, bLine2.BackgroundColor3 = col, col
+    end
+    sirenOn(true)
+    bomberUntil = os.clock() + 9
+    local my = bomberUntil
+    task.delay(9, function()
+      if bomberUntil ~= my then return end
+      if #warns == 0 then
+        sirenOn(false)
+        banner.Visible = false
+      end
+    end)
+    if G.toast then G.toast(mine and T("nuke.bomberOurs") or T("nuke.bomberFoe"), mine and "good" or "bad") end
+  end
+  G.nukeBomberActive = function() return os.clock() < bomberUntil end   -- 测试用
+
   -- 服务器来的事件（Fx.lua 转过来）
   function G.nukeEvent(e)
-    if e.k == "nukeWarn" then warn(e)
+    if e.k == "nukeBomber" then bomber(e)
+    elseif e.k == "nukeWarn" then warn(e)
     elseif e.k == "nukeDive" then dive(e)
     elseif e.k == "nuke" then detonate(e)
     elseif e.k == "nukeIgn" then
@@ -121527,6 +121991,32 @@ function TechUI.init(G)
     return table.concat(s, ",")
   end
   G.treeAirLoad = airLoad   -- 整备的挂载页（WsArms.lua）、测试用
+  -- 这一架现在存的挂载里有没有核弹（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识」）：机库、出击页的阵容卡挂 ☢
+  G.treeNuke = function(it)
+    if not it or (it.branch ~= "air" and it.branch ~= "heli") then return false end
+    local l = airLoad(it)
+    return AD.loadNuke(l)
+  end
+  -- 核弹标识：黑底黄字「☢ 挂核弹」（核辐射警示牌的配色），卡片左上角
+  G.nukeBadge = function(parent, pos)
+    local b = Instance.new("TextLabel")
+    b.Name = "NukeBadge"
+    b.Size = UDim2.fromOffset(62, 18)
+    b.Position = pos or UDim2.fromOffset(4, 20)
+    b.BackgroundColor3 = Color3.fromRGB(14, 12, 6)
+    b.BackgroundTransparency = 0.1
+    b.BorderSizePixel = 0
+    b.Font = TH.F.bold
+    b.TextSize = TH.S.tiny
+    b.TextColor3 = Color3.fromRGB(255, 214, 40)
+    b.Text = "☢ " .. ((G.T and G.T("nuke.badge")) or "Nuke")
+    b.ZIndex = 5
+    local st = Instance.new("UIStroke")
+    st.Color, st.Thickness, st.Transparency = Color3.fromRGB(255, 214, 40), 1, 0.2
+    st.Parent = b
+    b.Parent = parent
+    return b
+  end
   -- 整备改了挂载（即时存，不设「保存」键）：先改自己这份（机库里摆的、资料卡马上按新的），再发服务器（Tech.lua treeLoad；quiet：不弹「挂载已保存」）
   --   没有预设传 false：中间夹着 nil 的参数表有空洞（同 Depot.lua）
   G.treeSaveLoad = function(key, l, p, f, quiet)
@@ -122759,6 +123249,7 @@ function TechUI.init(G)
         br.Font = TH.F.mono
         local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 1, -36), mobile and TH.S.body or TH.S.sub, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Center)
         n1.Name = "VehName"
+        if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
         n1.Font = TH.F.bold
         n1.TextStrokeTransparency = 0.5
         local spTx, spC = spState(it)
@@ -123373,6 +123864,7 @@ function TechUI.init(G)
   local function buildView(it)
     clearView()
     vpNote.Text = ""
+    av.wm, av.hl = nil, nil
     local d = VD.get(it.play)
     if not d then   -- 飞机：只看外形
       vpNote.Text = L("飞机没有分区装甲：这里只看外形", "Aircraft: no armor zones, shape only")
@@ -123406,11 +123898,86 @@ function TechUI.init(G)
         p.Color = mm and rampCol(mm) or RGB(64, 66, 70)
       end
     end
-    M.model.Parent = vp
+    -- 鼠标指哪显示那一块的厚度（用户 11-28 夜「载具各个面也要鼠标光标点哪显示那一块的厚度 根据公开资料做」）：
+    --   车模放进 WorldModel（ViewportFrame 里打射线要它），每块都能打到
+    local wm = Instance.new("WorldModel")
+    wm.Name = "ArmorWorld"
+    wm.Parent = vp
+    for _, q in ipairs(M.model:GetDescendants()) do
+      if q:IsA("BasePart") then q.CanQuery = true end
+    end
+    M.model.Parent = wm
+    av.wm = wm
+    av.hl = nil
     av.d = d
     av.dist = math.max(d.L or 20, d.W or 10) * 1.75
-    vpNote.Text = L("拖动转、滚轮缩放 · 颜色是这一处的装甲厚度", "Drag to rotate, wheel to zoom · color = armor at that spot")
+    vpNote.Text = L("拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚", "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness")
   end
+  -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 座圈一带……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
+  --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
+  local tip = frame(iCard, UDim2.fromOffset(270, 68), nil, RGB(8, 10, 12), 0.06)
+  tip.Name = "ArmorTip"
+  tip.Visible = false
+  tip.ZIndex = 20
+  local tipSt = Instance.new("UIStroke")
+  tipSt.Color, tipSt.Transparency = RGB(200, 204, 204), 0.6
+  tipSt.Parent = tip
+  local tip1 = text(tip, "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 5), 14, WHITE)
+  tip1.Name, tip1.Font = "Plate", TH.F.bold
+  local tip2 = text(tip, "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 25), 14, GOLD)
+  tip2.Name, tip2.Font = "Mm", TH.F.mono
+  local tip3 = text(tip, "", UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 46), 12, DIM)
+  tip3.Name = "Eff"
+  for _, x in ipairs({ tip1, tip2, tip3 }) do x.ZIndex = 21 end
+  local FACE_N = { f = L("正面", " front"), sf = L("侧面前部", " side (front)"), s = L("侧面", " side"), r = L("后部", " rear"), t = L("顶部", " roof") }
+  local ZONE_N = { tur = L("炮塔", "Turret"), hull = L("车体", "Hull") }
+  local function plateName(zone, face, weak)
+    if zone == "hull" and face == "f" then return (weak < 1) and L("车体首下", "Lower front plate") or L("车体首上", "Upper front plate") end
+    local nm0 = (ZONE_N[zone] or "") .. (FACE_N[face] or "")
+    if weak < 1 then
+      if zone == "tur" and weak >= 0.7 then nm0 = nm0 .. L("（炮盾）", " (mantlet)") else nm0 = nm0 .. L("（座圈一带）", " (turret ring)") end
+    end
+    return nm0
+  end
+  local function unHl()
+    if av.hl and av.hl.p and av.hl.p.Parent then av.hl.p.Color = av.hl.c end
+    av.hl = nil
+  end
+  local function hoverArmor()
+    local d = av.wm and av.d
+    if not d or av.drag or not d.id then tip.Visible = false unHl() return end
+    local m = UIS:GetMouseLocation()
+    local ap, as = vp.AbsolutePosition, vp.AbsoluteSize
+    local rx, ry = m.X - ap.X, m.Y - ap.Y
+    if as.Y < 2 or rx < 0 or ry < 0 or rx > as.X or ry > as.Y then tip.Visible = false unHl() return end
+    local tanY = math.tan(math.rad(vcam.FieldOfView) / 2)
+    local dirC = Vector3.new(((rx / as.X) * 2 - 1) * tanY * as.X / as.Y, (1 - (ry / as.Y) * 2) * tanY, -1).Unit
+    local dir = vcam.CFrame:VectorToWorldSpace(dirC)
+    local res = av.wm:Raycast(vcam.CFrame.Position, dir * 2000)
+    local part = res and res.Instance
+    if not part then tip.Visible = false unHl() return end
+    local zone, face, weak, n, _, dq = WD.where(d, res.Position, dir, 0)
+    local t = av.ce and "ce" or "ke"
+    local mm = math.floor(WD.armor(d, zone, face, t) * weak + 0.5)
+    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
+    local eff = math.floor(WD.effective(mm, ang, t) + 0.5)
+    tip1.Text = plateName(zone, face, weak)
+    tip2.Text = L("装甲 ", "Armor ") .. mm .. L(" 毫米", " mm") .. "  " .. ((t == "ce") and L("（对破甲弹）", "(vs HEAT)") or L("（对动能弹）", "(vs KE)"))
+    tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "° · " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm")
+      .. ((WD.PROF and WD.PROF[d.id]) and "" or L(" · 按同类车估算", " · class estimate"))
+    av.tip = { zone = zone, face = face, weak = weak, mm = mm, ang = ang, eff = eff }   -- 测试用
+    local cp = iCard.AbsolutePosition
+    local x = math.clamp(m.X - cp.X + 16, 0, iCard.AbsoluteSize.X - 270)
+    local y = math.clamp(m.Y - cp.Y + 14, 0, iCard.AbsoluteSize.Y - 68)
+    tip.Position = UDim2.fromOffset(x, y)
+    tip.Visible = true
+    if not (av.hl and av.hl.p == part) then
+      unHl()
+      av.hl = { p = part, c = part.Color }
+      part.Color = part.Color:Lerp(Color3.new(1, 1, 1), 0.45)
+    end
+  end
+  G.armorHover = function() hoverArmor() return av.tip, tip end   -- 测试用
   local function placeCam()
     local d = av.d
     if not d then return end
@@ -123441,6 +124008,7 @@ function TechUI.init(G)
     if not infoP.Visible then return end
     -- 不再自己慢慢转（用户 11-27「这里面飞机不要自动旋转了 改为鼠标拖动旋转吧」）：左键 / 手指拖动转、滚轮缩放
     placeCam()
+    hoverArmor()
   end)
   local function statRows(it)
     local rows = {}
@@ -136952,6 +137520,9 @@ function WtAmmo.init(G)
     if nm == "tree." .. key then nm = T("veh." .. vid) end
     text(panel, nm .. "  ·  " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
     local sumT = text(panel, "", UD2(1, -24, 0, 18), UD2(0, 12, 0, 36), 13, DIM, MED)
+    -- 穿深那一列的表头（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）
+    local ph = text(panel, T("wta2.penHead"), UD2(0, 260, 0, 14), UD2(0.42, 16, 0, 46), 11, DIM, MED)
+    ph.Name = "PenHead"
     local rows = {}
     local function redraw()
       local s = total()
@@ -136974,9 +137545,18 @@ function WtAmmo.init(G)
       -- 型号 + 弹种（按现在的语言：用户 11-28「弹种这些还是根据语言改变吧」；原来写 [SABOT] / [穿甲] 这种火控上的字，中英混着）
       local kd = BAL.kindOf and BAL.kindOf(k)
       local nm = (G.ammoInfo and select(1, G.ammoInfo(k))) or (BAL.desig and BAL.desig(k)) or a.name or k
-      text(row, nm .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.6, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
-      local pen = wa and wa.p0 and (math.floor(wa.p0) .. " mm") or ""
-      text(row, okType and pen or T("wta2.locked"), UD2(0, 90, 1, 0), UD2(0.6, -40, 0, 0), 12, okType and GOLD or BAD, MED)
+      text(row, nm .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
+      -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：0 / 500 / 1000 / 2000 米（同资料卡；破甲弹、榴弹不随距离掉）
+      local pen = ""
+      if wa and wa.p0 then
+        local ps = {}
+        for _, dm in ipairs({ 0, 500, 1000, 2000 }) do
+          local okP, pm = pcall(WD.pen, { ammo = k }, dm)
+          ps[#ps + 1] = tostring(math.floor(((okP and pm) or wa.p0) + 0.5))
+        end
+        pen = table.concat(ps, " / ") .. " mm"
+      end
+      text(row, okType and pen or T("wta2.locked"), UD2(0, 190, 1, 0), UD2(0.42, 4, 0, 0), 12, okType and GOLD or BAD, MED)
       local minus = button(row, "−", UDim2.fromOffset(30, 26), UD2(1, -112, 0, 4), okType)
       minus.Name = "Minus"
       local cnt = text(row, "0", UDim2.fromOffset(40, 34), UD2(1, -78, 0, 0), 15, WHITE, BOLD, Enum.TextXAlignment.Center)
@@ -140798,7 +141378,7 @@ function WtSpawn.init(G)
     end
     selName.Text = sel.name or it.key
     local kind = (it.branch == "air") and L("战机", "Aircraft") or (it.branch == "heli") and L("直升机", "Helicopter") or L("地面车", "Ground vehicle")
-    selSub.Text = kind .. "  ·  BR " .. (sel.br or "?")
+    selSub.Text = kind .. "  ·  BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("  ·  ☢ " .. T("nuke.badge")) or "")
     local a = (it.branch ~= "ground") and AD.get(it.play) or nil
     local y = 0
     if a and G.treeAirLoad and G.treeSaveLoad then
@@ -140808,6 +141388,7 @@ function WtSpawn.init(G)
       for _, pr in ipairs(a.presets or {}) do
         local nmp = T("preset." .. pr.key)
         if nmp == "preset." .. pr.key then nmp = pr.key end
+        if AD.loadNuke and AD.loadNuke(AD.presetLoad(a, pr.key)) then nmp = "☢ " .. nmp end   -- 挂核弹的方案
         table.insert(ch, { v = pr.key, label = nmp })
       end
       if #ch > 4 then   -- 太多放不下一排：只列前四个（其余在机库整备里换）
@@ -140824,7 +141405,7 @@ function WtSpawn.init(G)
         y = optRow(y, L("挂载", "Loadout"), ch, p, function(v)
           local _, _, f0 = G.treeAirLoad(it)
           G.treeSaveLoad(it.key, AD.presetLoad(a, v), v, f0, true)
-          fillOptions()
+          lineSig = nil   -- 卡片重画（换成 / 换掉挂核弹的方案：卡片上的 ☢ 跟着变）
         end, "Preset")
       end
       -- 燃油量（几成 · 能飞几分钟，同战雷「62%（25 分）」）
@@ -140943,6 +141524,7 @@ function WtSpawn.init(G)
         local br = text(card, c.br or "", U2.fromOffset(40, 16), U2.new(1, -44, 0, 2), TH.S.small, c.over and BAD or MUTE, TH.F.mono, Enum.TextXAlignment.Right, "Br")
         br.TextStrokeTransparency = 0.5
         text(card, "#" .. i, U2.fromOffset(24, 14), U2.new(0, 6, 1, -16), TH.S.tiny, FAINT, TH.F.mono, nil, "Slot")
+        if G.treeNuke and G.treeNuke(c.it) and G.nukeBadge then G.nukeBadge(card, U2.fromOffset(6, 20)) end   -- 挂着核弹（用户 11-28 夜「召唤界面有核弹标识」）
         text(card, c.sp or "", U2.new(1, -36, 0, 14), U2.new(0, 30, 1, -16), TH.S.tiny, c.spC or MUTE, TH.F.bold, Enum.TextXAlignment.Right, "Sp")
         local slotI = i
         card.MouseButton1Click:Connect(function()
@@ -141833,6 +142415,11 @@ function WtTank.init(G)
           if sel then
             local nm, ty = ammoInfo(sd.am)
             curName, curType = nm, ty
+            -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：名牌上类型后面写这一发 0 米的穿深（同服务器、准星穿深指示的 WtDamage.pen）
+            local okP, pm = pcall(W.pen, { ammo = sd.am, id = sd.wid }, 0)
+            if okP and type(pm) == "number" and pm > 0 then
+              curType = ((curType ~= "") and (curType .. "  ·  ") or "") .. T("wta.pen", math.floor(pm + 0.5))
+            end
           end
         else
           sel = st.wi == sd.wi
