@@ -1839,7 +1839,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-28 21:51 94a6330"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-28 23:03 3935136"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3075,7 +3075,7 @@ return {
 --     失速：一边机翼先掉（翼尖先失速）、滚转阻尼变正（自转，尾旋的起因）、大迎角航向静稳定变负（偏离）。
 --   发动机：军推 + 加力，转速有惯性（慢车到军推几秒，加力点火要一下），推力随马赫数、空气密度变；涡桨（无人机）按功率；推力矢量（喷口偏转产生力矩）。
 --   操纵（每型照真机）：
---     fbw 电传（数字 / 模拟）：拉杆 → 过载指令、压杆 → 滚转角速度指令（松杆保持坡度、小坡度自己改平），迎角限制、过载限制、偏航阻尼与协调转弯；
+--     fbw 电传（数字 / 模拟）：拉杆 → 过载指令、压杆 → 滚转角速度指令（松杆保持坡度），迎角限制、过载限制、偏航阻尼与协调转弯；
 --         舵面用动态逆（按当前动压求要多大舵偏才得到想要的角加速度）算，舵偏、舵偏速率有限，增益（带宽）按型号——重的、老的电传慢一些
 --     cas 增稳 / 控制增强（F-15、F-14、米格-29）：同上但增益低、没有硬的迎角限制（拉到最大升力系数为止）
 --     mech 机械操纵（歼-6、歼-8、A-10、苏-25、轰-6K）：杆直接对舵面（按动压排的传动比：高速满杆不至于一下拉爆，低速满杆能拉进失速），
@@ -3599,7 +3599,7 @@ local function linear(s) return s end
 ---------------------------------------------------------------- 一步
 
 -- inp：mode "stick"（sx 压杆右正、sy 拉杆正、sz 右舵正，−1 ~ 1）/ "cmd"（n 过载、p 滚转角速度 rad/s、r 偏航角速度附加 rad/s）、
---   level 没压杆时小坡度自己改平、thr 油门 0 ~ 130、brake 减速板、gear 0 ~ 1、flap 0 ~ 1
+--   levelHard 贴着跑道没压杆时机翼摆平（别的时候松杆都保持坡度）、thr 油门 0 ~ 130、brake 减速板、gear 0 ~ 1、flap 0 ~ 1
 -- env：m 质量 kg、h 高度 m、agl 离地 m（地效）、dCD0 外挂阻力系数增量、thrK 推力倍数（受伤、改装）、ctlK 舵效（受伤）、pitchK 俯仰舵效（平尾没了）、
 --   liftK 升力倍数（断翼）、Lext 额外滚转力矩系数（断翼）、nzK 过载上限倍数（重了）、out 熄火、ko 飞行员昏迷
 -- 返回这一帧的位移（世界坐标，米）
@@ -3801,7 +3801,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       need = need - Tl * sin(F.tvp)
     end
     de_c = safeDiv(need, Me, (rev >= 0) and -1 or 1)
-    -- 滚转：角速度指令（松杆保持坡度，坡度 12° 以内慢慢改平）
+    -- 滚转：角速度指令（松杆保持坡度）
     local pc
     if mode == "cmd" then
       pc = inp.p or 0
@@ -3877,6 +3877,14 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     local sx = shp(clamp(inp.sx or 0, -1, 1))
     if abs(sx) < 0.01 and inp.levelHard then sx = clamp(-phi * 2.5, -0.7, 0.7) end
     da_c = sx * daFull
+    if abs(sx) < 0.01 and not inp.levelHard then
+      -- 松杆保持坡度（用户 11-28 夜「把飞机回正取消掉」）：原来副翼回中，侧滑带来的上反力矩、螺旋稳定性让机翼慢慢自己摆平——
+      --   A-10C、苏-25 压到 60° 多松手，8 秒回到 40° 多，歼-8、轰-6K 也回十几度。现在当飞行员按住坡度：副翼顶掉上反、偏航带出来的滚转力矩，
+      --   再收住滚转角速度（最多用满杆副翼的一半）；快失速时逐渐不管（掉翼照真的来），断翼的那份不顶（照样往断的那边滚）
+      local L0 = qSb * (D.Clb * sbe + Clp * ph + D.Clr * rh)
+      local hold = safeDiv(-Ixx * 6 * p - (Iyy - Izz) * q * r - L0, La, (rev >= 0) and 1 or -1)
+      da_c = clamp(hold, -0.5 * daFull, 0.5 * daFull) * (1 - smooth(0.8 * D.aSr, D.aSr, aa))
+    end
     dr_c = -shp(clamp(inp.sz or 0, -1, 1)) * D.drr * clamp(sqrt(20000 / math.max(qb, 1)), 0.3, 1) + D.Kr * r
   end
   -- 舵机：限偏度、限速率（平尾往下打的范围小一点）
@@ -42057,7 +42065,7 @@ TM.CATS = {
   { id = "eng", slots = { "eng" } },
   { id = "cam", slots = { "cam" } },
 }
--- 用户 11-22：「坦克不要弄哪个机枪」——坦克不带机枪（VehDefs.TANK_MG）：车顶武器这一位（原装机枪 / GAU-8 加特林）也去掉
+-- 坦克带不带机枪照 VehDefs.TANK_MG（11-22 关过、11-28 夜开回来）：不带的时候车顶武器这一位（原装机枪 / GAU-8 加特林）也去掉
 local TANK_MG = false
 local VD = nil   -- 型号表（noEra、like 按它查：TM.eraOf、文件末尾的退同族）
 do
@@ -43972,9 +43980,10 @@ for _, d in pairs(D) do
   end
 end
 
--- 用户 11-22：「坦克不要弄哪个机枪」——主战坦克（cat = "tank"）不要机枪：并列机枪、车顶的遥控武器站 / 手动重机枪都去掉，只剩主炮
---   （机器人开的坦克打步兵也用主炮）；步战车、轻型车、防空车照旧。想加回来把 VehDefs.TANK_MG 改成 true
-VehDefs.TANK_MG = false
+-- 主战坦克的机枪：11-22 用户「坦克不要弄哪个机枪」时关掉过（并列机枪、车顶的遥控武器站 / 手动重机枪都去掉，只剩主炮）；
+--   11-27「坦克的机枪就用空格键触发吧」、11-28 夜「为什么没有机枪 豹2a7」——开回来：并列机枪（主炮旁边）、车顶武器站照原车，
+--   按住空格打（Drive.lua），机器人开的坦克打步兵也用（AIVeh.lua weaponsOf）。改成 false 又全去掉
+VehDefs.TANK_MG = true
 if not VehDefs.TANK_MG then
   for _, d in pairs(D) do
     if d.cat == "tank" then
@@ -44655,32 +44664,38 @@ local M = 2.8   -- 1 米 = 2.8 格
 ---------------------------------------------------------------- 装甲（毫米）：{ ke 动能弹, ce 破甲弹 }
 
 -- hull / tur：f 正面、s 侧面、r 后面、t 顶上（炮塔侧面前半截按 sf，后半截按 s）；crew 车组（角色顺序：驾驶员 drv、炮长 gnr、车长 cmd、装填手 ldr）；
---   lay 布局：w4 西方四人坦克（弹在炮塔尾舱、有泄压板）、e3 东方三人坦克（转盘式自动装弹机在车体底、没有泄压）、ifv 步战车（发动机在前）、
+--   lay 布局：w4 西方四人坦克（弹在炮塔尾舱、有泄压板）、e3 东方三人坦克（转盘式自动装弹机在车体底、没有泄压）、
+--   b3 尾舱自动装弹机的三人坦克（勒克莱尔、10 式、KPz 70：弹在炮塔尾舱、隔板 + 泄压板，车体里另有备弹）、ifv 步战车（发动机在前）、
 --   ifvr 步战车（发动机在后：BMP-3）、apc 轮式装甲车、light 轻型车、spg 自行火炮 / 防空（炮塔大、弹在炮塔里）
+--   弹药架、驾驶员照公开资料摆（用户 11-28 夜「部分车型弹药架位置放错了」）：drvX 驾驶员横向位置（× 车宽，右正：豹 1 / 豹 2 在右、
+--   59 式 / T-34 / 勒克莱尔在左，没写在正中）；hullAm 车体弹架：R 驾驶员右边（默认：T-54/55 一族的前右弹架油箱）、L 驾驶员左边
+--   （豹 1 的 42 发、豹 2 的 27 发、M60 前部两侧那组）、rear 战斗室右后（M1 车体那 6～8 发的装甲弹箱，在炮塔后面、发动机隔板前）、
+--   floor 炮塔下面车底的弹箱（T-34-85）；tAm = "ring" 炮塔里的弹在左边座圈旁（豹 1：没有尾舱弹架）；gnrR 炮长在右（勒克莱尔）；
+--   drvTur 驾驶员在炮塔里（KPz 70）
 W.PROF = {
-  m1a2 = { lay = "w4", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1a2 = { lay = "w4", hullAm = "rear", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 800, 1300 }, sf = { 300, 350 }, s = { 100, 120 }, r = { 60, 60 }, t = { 45, 45 } }, blowout = true },
-  m1a1 = { lay = "w4", hull = { f = { 520, 750 }, s = { 65, 80 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1a1 = { lay = "w4", hullAm = "rear", hull = { f = { 520, 750 }, s = { 65, 80 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 650, 1100 }, sf = { 260, 300 }, s = { 90, 110 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
   -- 11-27 拆开重叠的版本：M1 一族各自的装甲（估：同一个比例尺，按公开资料的代次——M1 第一代伯灵顿复合装甲、IPM1 炮塔正面加厚、
   --   M1A1 HA / HC 炮塔正面加贫铀、M1A2 第二代贫铀、SEP / SEPv2 第三代贫铀、SEPv3 炮塔前装甲再加厚）；弹都在炮塔尾舱、有泄压板
-  m1 = { lay = "w4", hull = { f = { 350, 600 }, s = { 60, 75 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1 = { lay = "w4", hullAm = "rear", hull = { f = { 350, 600 }, s = { 60, 75 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 380, 700 }, sf = { 200, 260 }, s = { 90, 110 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
-  m1ip = { lay = "w4", hull = { f = { 380, 650 }, s = { 60, 75 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1ip = { lay = "w4", hullAm = "rear", hull = { f = { 380, 650 }, s = { 60, 75 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 450, 800 }, sf = { 230, 280 }, s = { 90, 110 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
   -- 科技树的 M1A1（1985，11-27 审查第 1 条）：炮塔、车体同 IPM1（战雷的开发日志也写 M1A1 用的是 IPM1 的炮塔；贫铀装甲是 1988 年 M1A1 HA 才加的，估）；
   --   老的 m1a1（上面那行 650 / 1100，老模式在用）不动
-  m1a1base = { lay = "w4", hull = { f = { 380, 650 }, s = { 60, 75 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1a1base = { lay = "w4", hullAm = "rear", hull = { f = { 380, 650 }, s = { 60, 75 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 450, 800 }, sf = { 230, 280 }, s = { 90, 110 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
-  m1a1hc = { lay = "w4", hull = { f = { 540, 800 }, s = { 65, 80 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1a1hc = { lay = "w4", hullAm = "rear", hull = { f = { 540, 800 }, s = { 65, 80 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 720, 1200 }, sf = { 280, 320 }, s = { 95, 115 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
-  m1a2base = { lay = "w4", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1a2base = { lay = "w4", hullAm = "rear", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 760, 1250 }, sf = { 300, 350 }, s = { 100, 120 }, r = { 60, 60 }, t = { 45, 45 } }, blowout = true },
-  m1a2sep = { lay = "w4", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },          -- 装甲同 SEPv2（第三代贫铀是 SEP 换的）
+  m1a2sep = { lay = "w4", hullAm = "rear", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },          -- 装甲同 SEPv2（第三代贫铀是 SEP 换的）
     tur = { f = { 800, 1300 }, sf = { 300, 350 }, s = { 100, 120 }, r = { 60, 60 }, t = { 45, 45 } }, blowout = true },
-  m1a2sep3 = { lay = "w4", hull = { f = { 620, 950 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  m1a2sep3 = { lay = "w4", hullAm = "rear", hull = { f = { 620, 950 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 860, 1400 }, sf = { 330, 400 }, s = { 100, 120 }, r = { 60, 60 }, t = { 45, 45 } }, blowout = true },
-  leclerc = { lay = "e3", hull = { f = { 520, 750 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  leclerc = { lay = "b3", gnrR = true, drvX = -0.22, hull = { f = { 520, 750 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 800, 1250 }, sf = { 300, 380 }, s = { 100, 130 }, r = { 50, 50 }, t = { 40, 40 } }, blowout = true },
   t72b3 = { lay = "e3", hull = { f = { 520, 900 }, s = { 80, 140 }, r = { 40, 40 }, t = { 35, 35 } },
     tur = { f = { 650, 1150 }, sf = { 280, 400 }, s = { 120, 200 }, r = { 55, 55 }, t = { 40, 50 } } },
@@ -44722,18 +44737,18 @@ W.PROF = {
     tur = { f = { 195, 195 }, sf = { 120, 120 }, s = { 75, 75 }, r = { 50, 50 }, t = { 30, 30 } } },
   type74g = { lay = "w4", hull = { f = { 160, 160 }, s = { 45, 45 }, r = { 25, 25 }, t = { 20, 20 } },       -- 侧裙板
     tur = { f = { 195, 195 }, sf = { 120, 120 }, s = { 75, 75 }, r = { 50, 50 }, t = { 30, 30 } } },
-  leo2a6 = { lay = "w4", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },        -- 炮塔楔形附加装甲；炮塔尾舱的弹有泄压板
+  leo2a6 = { lay = "w4", drvX = 0.22, hullAm = "L", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },        -- 炮塔楔形附加装甲；炮塔尾舱的弹有泄压板
     tur = { f = { 820, 1300 }, sf = { 300, 350 }, s = { 100, 120 }, r = { 60, 60 }, t = { 45, 45 } }, blowout = true },
-  leo2a4 = { lay = "w4", hull = { f = { 450, 620 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  leo2a4 = { lay = "w4", drvX = 0.22, hullAm = "L", hull = { f = { 450, 620 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 600, 950 }, sf = { 260, 300 }, s = { 90, 110 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
-  leo2a7v = { lay = "w4", hull = { f = { 620, 900 }, s = { 90, 160 }, r = { 30, 30 }, t = { 40, 40 } },      -- 新一代模块装甲、车体两侧加挂
+  leo2a7v = { lay = "w4", drvX = 0.22, hullAm = "L", hull = { f = { 620, 900 }, s = { 90, 160 }, r = { 30, 30 }, t = { 40, 40 } },      -- 新一代模块装甲、车体两侧加挂
     tur = { f = { 900, 1400 }, sf = { 330, 420 }, s = { 120, 180 }, r = { 60, 60 }, t = { 50, 60 } }, blowout = true },
-  type10 = { lay = "e3", hull = { f = { 500, 750 }, s = { 70, 120 }, r = { 30, 30 }, t = { 30, 30 } },        -- 模块化复合装甲；尾舱自动装弹机有泄压板
+  type10 = { lay = "b3", drvX = -0.22, hull = { f = { 500, 750 }, s = { 70, 120 }, r = { 30, 30 }, t = { 30, 30 } },        -- 模块化复合装甲；尾舱自动装弹机有泄压板
     tur = { f = { 650, 1000 }, sf = { 280, 360 }, s = { 100, 150 }, r = { 50, 50 }, t = { 40, 40 } }, blowout = true },
   m551 = { lay = "w4", hull = { f = { 45, 45 }, s = { 25, 25 }, r = { 20, 20 }, t = { 15, 15 } },             -- 铝合金车体，机枪弹打得穿
     tur = { f = { 60, 60 }, sf = { 35, 35 }, s = { 25, 25 }, r = { 20, 20 }, t = { 15, 15 } } },
   -- KPz 70（11-28）：间隔装甲，车体正面约 250 毫米当量、侧面 60；炮塔正面约 300；三人车组都在炮塔里（驾驶员在可转的小舱里）、自动装弹机在炮塔尾舱
-  kpz70 = { lay = "w4", crew = 3, hull = { f = { 250, 250 }, s = { 60, 60 }, r = { 30, 30 }, t = { 25, 25 } },
+  kpz70 = { lay = "b3", crew = 3, drvTur = true, gnrR = true, hull = { f = { 250, 250 }, s = { 60, 60 }, r = { 30, 30 }, t = { 25, 25 } },
     tur = { f = { 300, 300 }, sf = { 200, 200 }, s = { 80, 80 }, r = { 40, 40 }, t = { 30, 30 } } },
   -- T-34-85（11-28）：首上 45 毫米斜 60°（约 90 毫米）、侧面 45 毫米（上半斜 40°）、后 45、顶 20；铸造炮塔正面 90、侧面 75、后 52；
   --   五人车组（车体机枪手），弹在车体底部和炮塔后壁（没有泄压板）
@@ -44741,32 +44756,32 @@ W.PROF = {
   --   「炮塔」那一块是战斗室正面连炮盾（tur：炮盾 / 战斗室前斜面 / 侧面）；四人车组按自行火炮摆（lay spg）
   su100 = { lay = "spg", crew = 4, hull = { f = { 117, 117 }, s = { 48, 48 }, r = { 60, 60 }, t = { 20, 20 } },
     tur = { f = { 130, 130 }, sf = { 117, 117 }, s = { 48, 48 }, r = { 45, 45 }, t = { 20, 20 } } },
-  t3485 = { lay = "w4", crew = 5, hull = { f = { 90, 90 }, s = { 55, 55 }, r = { 45, 45 }, t = { 20, 20 } },
+  t3485 = { lay = "w4", crew = 5, drvX = -0.22, hullAm = "floor", hull = { f = { 90, 90 }, s = { 55, 55 }, r = { 45, 45 }, t = { 20, 20 } },
     tur = { f = { 100, 100 }, sf = { 80, 80 }, s = { 75, 75 }, r = { 52, 52 }, t = { 20, 20 } } },
   -- 59 式 / 69-II 式（11-26）：首上 100 毫米斜 60°、侧面 80 毫米；铸造炮塔正面 200 毫米；四人车组、弹在炮塔后壁和车体前右（没有泄压板）
-  type59 = { lay = "w4", hull = { f = { 200, 200 }, s = { 80, 80 }, r = { 45, 45 }, t = { 30, 30 } },
+  type59 = { lay = "w4", drvX = -0.22, hull = { f = { 200, 200 }, s = { 80, 80 }, r = { 45, 45 }, t = { 30, 30 } },
     tur = { f = { 210, 210 }, sf = { 160, 160 }, s = { 125, 125 }, r = { 65, 65 }, t = { 30, 30 } } },
-  type69 = { lay = "w4", hull = { f = { 200, 200 }, s = { 80, 80 }, r = { 45, 45 }, t = { 30, 30 } },
+  type69 = { lay = "w4", drvX = -0.22, hull = { f = { 200, 200 }, s = { 80, 80 }, r = { 45, 45 }, t = { 30, 30 } },
     tur = { f = { 210, 210 }, sf = { 160, 160 }, s = { 125, 125 }, r = { 65, 65 }, t = { 30, 30 } } },
-  leo1 = { lay = "w4", hull = { f = { 140, 140 }, s = { 35, 35 }, r = { 25, 25 }, t = { 20, 20 } },          -- 首上 70 毫米斜 60°；没有泄压板
+  leo1 = { lay = "w4", drvX = 0.22, hullAm = "L", tAm = "ring", hull = { f = { 140, 140 }, s = { 35, 35 }, r = { 25, 25 }, t = { 20, 20 } },          -- 首上 70 毫米斜 60°；没有泄压板
     tur = { f = { 200, 200 }, sf = { 100, 100 }, s = { 60, 60 }, r = { 60, 60 }, t = { 30, 30 } } },
-  leo1a5 = { lay = "w4", hull = { f = { 140, 140 }, s = { 35, 35 }, r = { 25, 25 }, t = { 20, 20 } },
+  leo1a5 = { lay = "w4", drvX = 0.22, hullAm = "L", hull = { f = { 140, 140 }, s = { 35, 35 }, r = { 25, 25 }, t = { 20, 20 } },
     tur = { f = { 300, 350 }, sf = { 140, 160 }, s = { 70, 70 }, r = { 60, 60 }, t = { 30, 30 } } },         -- 炮塔加间隙装甲
-  m60a3 = { lay = "w4", hull = { f = { 250, 250 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },         -- 首上 109 毫米斜 65°、铸造炮塔
+  m60a3 = { lay = "w4", hullAm = "L", hull = { f = { 250, 250 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },         -- 首上 109 毫米斜 65°、铸造炮塔
     tur = { f = { 260, 260 }, sf = { 190, 190 }, s = { 120, 120 }, r = { 60, 60 }, t = { 40, 40 } } },
-  m60a1 = { lay = "w4", hull = { f = { 250, 250 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },
+  m60a1 = { lay = "w4", hullAm = "L", hull = { f = { 250, 250 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },
     tur = { f = { 250, 250 }, sf = { 180, 180 }, s = { 115, 115 }, r = { 60, 60 }, t = { 40, 40 } } },
   -- 11-27 拆开重叠的版本（估）：M60（1960，首上 93 毫米斜 65°、M48 式的短炮塔——长鼻子炮塔是 M60A1 才换的）、M60A1 RISE（同 M60A1）、
   --   豹 1A1A1（炮塔加了 Blohm + Voss 的间隙装甲，同豹 1A5 的炮塔；车体同豹 1）、豹 2A0（第一代复合装甲）、豹 2A5（同 2A6 的楔形附加装甲）
-  m60 = { lay = "w4", hull = { f = { 220, 220 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },
+  m60 = { lay = "w4", hullAm = "L", hull = { f = { 220, 220 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },
     tur = { f = { 200, 200 }, sf = { 160, 160 }, s = { 110, 110 }, r = { 60, 60 }, t = { 40, 40 } } },
-  m60a1rise = { lay = "w4", hull = { f = { 250, 250 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },
+  m60a1rise = { lay = "w4", hullAm = "L", hull = { f = { 250, 250 }, s = { 75, 75 }, r = { 40, 40 }, t = { 35, 35 } },
     tur = { f = { 250, 250 }, sf = { 180, 180 }, s = { 115, 115 }, r = { 60, 60 }, t = { 40, 40 } } },
-  leo1a1a1 = { lay = "w4", hull = { f = { 140, 140 }, s = { 35, 35 }, r = { 25, 25 }, t = { 20, 20 } },
+  leo1a1a1 = { lay = "w4", drvX = 0.22, hullAm = "L", tAm = "ring", hull = { f = { 140, 140 }, s = { 35, 35 }, r = { 25, 25 }, t = { 20, 20 } },
     tur = { f = { 300, 350 }, sf = { 140, 160 }, s = { 70, 70 }, r = { 60, 60 }, t = { 30, 30 } } },
-  leo2a0 = { lay = "w4", hull = { f = { 380, 550 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  leo2a0 = { lay = "w4", drvX = 0.22, hullAm = "L", hull = { f = { 380, 550 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 450, 750 }, sf = { 230, 280 }, s = { 90, 110 }, r = { 60, 60 }, t = { 40, 40 } }, blowout = true },
-  leo2a5 = { lay = "w4", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
+  leo2a5 = { lay = "w4", drvX = 0.22, hullAm = "L", hull = { f = { 560, 850 }, s = { 70, 90 }, r = { 30, 30 }, t = { 30, 30 } },
     tur = { f = { 820, 1300 }, sf = { 300, 350 }, s = { 100, 120 }, r = { 60, 60 }, t = { 45, 45 } }, blowout = true },
   bmp1 = { lay = "ifv", hull = { f = { 33, 33 }, s = { 18, 18 }, r = { 16, 16 }, t = { 6, 6 } }, tur = { f = { 23, 23 }, s = { 19, 19 }, r = { 13, 13 }, t = { 6, 6 } } },
   type86 = { lay = "ifv", hull = { f = { 33, 33 }, s = { 18, 18 }, r = { 16, 16 }, t = { 6, 6 } }, tur = { f = { 23, 23 }, s = { 19, 19 }, r = { 13, 13 }, t = { 6, 6 } } },   -- 11-27：86 式（同 BMP-1）
@@ -44987,6 +45002,8 @@ function W.layout(d)
   local bus = T and T.bustle or 0
   local lay = P.lay
   local nCrew = P.crew or ((lay == "w4") and 4 or 3)
+  local gSide = (lay == "w4" or (lay == "b3" and P.gnrR)) and 1 or -1   -- 炮长在哪一边（方向机、高低机在炮长那侧）
+  local dX = (P.drvX or 0) * Wd   -- 驾驶员横向位置
   local front, back = -L / 2, L / 2
   -- 履带 / 车轮（车外，侧面下半截）：打坏了动不了
   for s = -1, 1, 2 do
@@ -45002,7 +45019,7 @@ function W.layout(d)
     add("breech", "mod", V(gp.X - 0.7, gp.Y - 0.65, gp.Z - 0.4), V(gp.X + 0.7, gp.Y + 0.55, gp.Z + 2.6), { tur = true })
     -- 方向机（用户 11-28「方向机也要能被打坏」）：座圈前面、炮长那一侧（西方坦克炮长在右，苏式、步战车在左），
     --   电机 + 减速箱约 0.5 米见方，下半截在座圈以下（原来只有 1 格见方 ≈ 0.36 米，几乎打不着）
-    local sd = (lay == "w4") and 1 or -1
+    local sd = gSide
     local rr = math.clamp(math.min(ts.X, ts.Z) * 0.36, 1.2, Wd * 0.36)
     local tc = V(sd * rr * 0.62, -0.35, -rr * 0.74)
     add("tdrive", "mod", tc - V(0.7, 0.65, 0.7), tc + V(0.7, 0.65, 0.7), { tur = true })
@@ -45019,15 +45036,51 @@ function W.layout(d)
   -- 乘员
   local yS = fl + 1.35   -- 坐着的人中心离底板
   if lay == "w4" then
-    crew("drv", V(0, yS, front + L * 0.16))
+    crew("drv", V(dX, yS, front + L * 0.16))
     crew("gnr", V(1.35, -0.55, -0.9), true)     -- 炮长在右前（炮塔系，y 相对座圈：往下坐进车体）
     crew("cmd", V(1.5, 0.35, 0.9), true)        -- 车长在炮长后上
     crew("ldr", V(-1.45, -0.35, 0.1), true)     -- 装填手在左
-    -- 弹：炮塔尾舱（有泄压板）、车体里少量
-    add("ammo", "mod", V(-ts.X * 0.4, 0.3, ts.Z / 2 - math.max(1.5, bus)), V(ts.X * 0.4, ts.Y - 0.4, ts.Z / 2 - 0.2), { tur = true, blow = P.blowout })
-    add("ammoH", "mod", V(Wd * 0.12, fl, front + L * 0.2), V(Wd * 0.36, fl + 1.6, front + L * 0.32), {})
-    add("fuelL", "mod", V(-Wd * 0.38, fl, front + L * 0.06), V(-Wd * 0.14, hH - 0.4, front + L * 0.24))
-    add("fuelR", "mod", V(Wd * 0.14, fl, front + L * 0.06), V(Wd * 0.38, hH - 0.4, front + L * 0.2))
+    -- 炮塔里的弹：尾舱弹架（有泄压板的写 blowout）；豹 1 没有尾舱弹架，炮塔里那十几发在装填手那边的座圈旁
+    if P.tAm == "ring" then
+      add("ammo", "mod", V(-ts.X * 0.46, -1.1, -0.9), V(-ts.X * 0.2, 0.5, 1.3), { tur = true })
+    else
+      add("ammo", "mod", V(-ts.X * 0.4, 0.3, ts.Z / 2 - math.max(1.5, bus)), V(ts.X * 0.4, ts.Y - 0.4, ts.Z / 2 - 0.2), { tur = true, blow = P.blowout })
+    end
+    -- 车体里的弹（见文件头 hullAm）
+    local ha = P.hullAm or "R"
+    if ha == "L" then
+      add("ammoH", "mod", V(dX - Wd * 0.42, fl, front + L * 0.07), V(dX - Wd * 0.14, hH - 0.35, front + L * 0.27), {})
+    elseif ha == "rear" then
+      add("ammoH", "mod", V(Wd * 0.10, fl, back - L * 0.37), V(Wd * 0.38, fl + 1.5, back - L * 0.31), {})
+    elseif ha == "floor" then
+      add("ammoH", "mod", V(tp.X - Wd * 0.30, fl, tp.Z - Wd * 0.22), V(tp.X + Wd * 0.30, fl + 0.75, tp.Z + Wd * 0.30), {})
+    elseif dX ~= 0 then   -- 驾驶员不在正中（59 式这种在左前）：弹架挨着他右边一直到右侧装甲
+      add("ammoH", "mod", V(dX + Wd * 0.13, fl, front + L * 0.06), V(Wd * 0.40, hH - 0.35, front + L * 0.24), {})
+    else
+      add("ammoH", "mod", V(Wd * 0.12, fl, front + L * 0.2), V(Wd * 0.36, fl + 1.6, front + L * 0.32), {})
+    end
+    if ha == "L" then   -- 弹架占了驾驶员左边：油箱在它后面的左侧、驾驶员后面的右侧
+      add("fuelL", "mod", V(-Wd * 0.40, fl, front + L * 0.27), V(-Wd * 0.18, hH - 0.4, front + L * 0.36))
+      add("fuelR", "mod", V(dX + Wd * 0.02, fl, front + L * 0.24), V(Wd * 0.40, hH - 0.4, front + L * 0.33))
+    elseif dX < 0 then   -- 驾驶员在左前：油箱在他后面左侧、右前弹架的后面
+      add("fuelL", "mod", V(-Wd * 0.40, fl, front + L * 0.25), V(-Wd * 0.16, hH - 0.4, front + L * 0.34))
+      add("fuelR", "mod", V(Wd * 0.14, fl, front + L * 0.24), V(Wd * 0.40, hH - 0.4, front + L * 0.32))
+    else
+      add("fuelL", "mod", V(-Wd * 0.38, fl, front + L * 0.06), V(-Wd * 0.14, hH - 0.4, front + L * 0.24))
+      add("fuelR", "mod", V(Wd * 0.14, fl, front + L * 0.06), V(Wd * 0.38, hH - 0.4, front + L * 0.2))
+    end
+  elseif lay == "b3" then
+    -- 尾舱自动装弹机的三人坦克：驾驶员左前（KPz 70 坐在炮塔里的小舱），炮长、车长在炮塔里；弹在尾舱（隔板隔开、顶上泄压板），
+    --   车体里另有一组备弹在驾驶员右边（勒克莱尔 18 发的弹筒、10 式驾驶员旁边的弹架，都没有泄压）
+    if P.drvTur then crew("drv", V(-1.45, -0.45, -1.7), true)
+    else crew("drv", V(dX, yS - 0.1, front + L * 0.15)) end
+    crew("gnr", V(gSide * 1.35, -0.55, -0.6), true)
+    crew("cmd", V(-gSide * 1.40, -0.25, 0.2), true)
+    add("ammo", "mod", V(-ts.X * 0.38, 0.2, ts.Z / 2 - math.max(1.7, bus)), V(ts.X * 0.38, ts.Y - 0.45, ts.Z / 2 - 0.2), { tur = true, blow = P.blowout })
+    local hx = P.drvTur and -Wd * 0.10 or (dX + Wd * 0.13)
+    add("ammoH", "mod", V(hx, fl, front + L * 0.06), V(Wd * 0.40, hH - 0.35, front + L * 0.22), {})
+    add("fuelL", "mod", V(-Wd * 0.40, fl, front + L * 0.24), V(-Wd * 0.16, hH - 0.4, front + L * 0.34))
+    add("fuelR", "mod", V(Wd * 0.14, fl, front + L * 0.23), V(Wd * 0.40, hH - 0.4, front + L * 0.32))
   elseif lay == "e3" then
     crew("drv", V(0, yS - 0.2, front + L * 0.15))
     crew("gnr", V(-1.35, -0.7, -0.4), true)     -- 炮长在左、车长在右（坐得低，炮塔里大半在座圈以下）
@@ -45065,7 +45118,7 @@ function W.layout(d)
   -- 高低机（同上，战雷的「垂直驱动」）：炮耳后面、炮闩旁边炮长那一侧；打坏了炮管抬不起也压不下。放在模块表最后（WtM 原来那些位不挪）
   if d.gun and T then
     local gp = d.gun.pivot
-    local sd = (lay == "w4") and 1 or -1
+    local sd = gSide
     local x0, x1 = gp.X + sd * 0.78, gp.X + sd * 1.8
     add("edrive", "mod", V(math.min(x0, x1), gp.Y - 1.0, gp.Z + 0.15), V(math.max(x0, x1), gp.Y - 0.05, gp.Z + 1.45), { tur = true })
   end
@@ -68364,7 +68417,9 @@ function Wt.init(G)
   local CF = CFrame.new
   local now = os.clock
   local M = W.M
-  local CREW_DMG = { core = 160, spall = 46, blast = 90 }
+  -- 破片伤乘员：两片就重伤到不行（原来 46：三片才倒，用户 11-28 夜「会有一个坦克打穿10炮都打不死的情况」——模拟器量的豹 2A7V 平均 7.5 发、
+  --   豹 2 / M1 一族一成多十发还活着）；overpress 击穿以后车里的冲击、灼热（弹道两米以内的乘员都挨，见 inside）
+  local CREW_DMG = { core = 160, spall = 58, blast = 90, overpress = 24 }
   local MOD_DMG = { core = 130, spall = 34, blast = 70 }
   local REPLACE_T = 6     -- 关键位空了多少秒后别人顶上
   local FIX_T = 12        -- 维修要几秒
@@ -68605,8 +68660,8 @@ function Wt.init(G)
   --   aphe 穿甲爆破：钻进去一米多就炸（一团里的乘员、模块都伤，殉爆、起火多）；heat / tandem 射流：细、破片少，但油料弹药一碰就着；
   --   ac 机炮机枪：小；hesh 碎甲：不用打穿，装甲内壁崩下来一大锥碎片（没有弹芯）
   local SUBFX = {
-    fs = { core = 1.15, cd = 1.0, half = 0.8, n = 1.15, sd = 0.9, amk = 1.0, fk = 1.0 },
-    ds = { core = 0.9, cd = 1.0, half = 1.1, n = 1.0, sd = 1.0, amk = 1.0, fk = 1.0 },
+    fs = { core = 1.15, cd = 1.0, half = 1.0, n = 1.3, sd = 0.9, amk = 1.0, fk = 1.0 },     -- 11-28 夜：锥宽 0.8 → 1.0、片数 1.15 → 1.3（打穿以后伤得到人）
+    ds = { core = 0.9, cd = 1.0, half = 1.25, n = 1.1, sd = 1.0, amk = 1.0, fk = 1.0 },
     ap = { core = 0.7, cd = 1.3, half = 1.6, n = 1.25, sd = 1.15, amk = 1.1, fk = 1.0, plug = true },
     aphe = { core = 0.55, cd = 1.2, half = 1.2, n = 0.6, sd = 1.0, amk = 1.25, fk = 1.3, burst = 1.2 },
     heat = { core = 1.0, cd = 1.1, half = 0.6, n = 0.6, sd = 0.85, amk = 1.3, fk = 1.7 },
@@ -68669,7 +68724,7 @@ function Wt.init(G)
     if nSp > 0 then
       local rays = W.cone(dir, (a.spall or 18) * fx.half, nSp, seed)
       for i, rv in ipairs(rays) do
-        local len = (1.4 + (i % 4) * 0.35) * M
+        local len = (1.6 + (i % 4) * 0.4) * M   -- 破片飞多远（11-28 夜加长一成多：战斗室里四五米都伤得到）
         local hits = W.trace(d, yaw, o, rv, len, true)
         local h = hits[1]
         if h then
@@ -68699,6 +68754,20 @@ function Wt.init(G)
       for _, rv in ipairs(W.cone(dir, 175, 14, seed + 7)) do
         local h = W.trace(d, yaw, c0, rv, 1.8 * M, true)[1]
         if h then hurt(e, S.byK[h.it.k], (h.it.kind == "crew") and CREW_DMG.spall or MOD_DMG.spall, out, src) end
+      end
+    end
+    -- 击穿以后车里的冲击、灼热（战雷的「装甲后效应」：弹芯 / 射流 / 碎块冲进战斗室，旁边的人没被破片正打中也会被冲击、灼伤）——
+    --   弹道（入口往里两米、弹芯更长按弹芯）两米以内的乘员都挨一下，越近越重；几发打穿下来，没被破片打中的也扛不住
+    do
+      local Lc = math.max(coreLen, 2 * M)
+      local Ro = 2 * M
+      for _, c in ipairs(S.crew) do
+        if c.hp > 0 then
+          local cc = W.center(d, yaw, c.it)
+          local t = math.clamp((cc - o):Dot(dir), 0, Lc)
+          local dd = (cc - (o + dir * t)).Magnitude
+          if dd < Ro then hurt(e, c, CREW_DMG.overpress * (1 - 0.7 * dd / Ro), out, src) end
+        end
       end
     end
     if a.blast and a.t == "he" and not fx.scab then   -- 杀爆弹打穿了在里面炸：一团里的都伤（碎甲弹不算：它靠内壁崩落）
@@ -69078,9 +69147,10 @@ function Wt.init(G)
     st.mag = math.min(w.mag or 1, sum)
     st.reserve = sum - st.mag
     local lay = W.prof(e.def).lay
-    if lay == "e3" or lay == "w4" then
-      e.rdyCap = e.def.rdyN or ((lay == "e3") and 22 or 15)   -- 转盘自动装弹机 22 发左右；西方坦克炮塔尾舱的待发弹 15 发左右
-      e.rdyEmptyK = (lay == "e3") and 3 or 1.7                  -- 打空了：自动装弹机的车靠人从车体里拿（很慢）；装填手从车体弹架拿（慢七成）
+    if lay == "e3" or lay == "w4" or lay == "b3" then
+      local auto = lay == "e3" or lay == "b3"
+      e.rdyCap = e.def.rdyN or (auto and 22 or 15)   -- 转盘 / 尾舱自动装弹机 22 发左右（勒克莱尔 22）；西方坦克炮塔尾舱的待发弹 15 发左右
+      e.rdyEmptyK = auto and 3 or 1.7                  -- 打空了：自动装弹机的车靠人从车体里拿（很慢）；装填手从车体弹架拿（慢七成）
       e.rdy = math.min(e.rdyCap, st.reserve)
     end
     pushAmmo(e)
@@ -79275,8 +79345,15 @@ function Drive.init(G)
       -- 履带车转弯吃速度：一侧离合 + 刹车（战雷现在的转向机构），高速打满一个 90° 掉 5～10 公里 / 时（原来 0.35，一个弯掉三十多公里 / 时）
       if tracked then a -= math.abs(st.yr or 0) * v * 0.14 end
     end
-    -- 空格：刹车（战雷坦克的「急停」，比反着推油门停得还快；松开照常走）
-    if not st.airS and key(Enum.KeyCode.Space) and G.hangarActive and G.hangarActive() then
+    -- 空格：刹车（战雷坦克的「急停」，比反着推油门停得还快；松开照常走）——只给没有机枪的车（SU-100 这种）：
+    --   有机枪的车空格是机枪（用户 11-27「坦克的机枪就用空格键触发吧」；原来战雷模式（只开车）下空格一直是刹车，按了不开机枪——
+    --   11-28 夜「为什么没有机枪 豹2a7」）。刹车照旧可以反着推油门
+    local hasMg = false
+    for _, wid in ipairs(d.weapons or {}) do
+      local w0 = VD.W[wid]
+      if w0 and w0.kind == "gun" then hasMg = true break end
+    end
+    if not st.airS and not hasMg and key(Enum.KeyCode.Space) and G.hangarActive and G.hangarActive() then
       st.brkK = math.min(1, (st.brkK or 0) + dt / 0.1)
       a = -math.sign(v) * math.min(math.abs(v) / math.max(dt, 1e-3), 16.5 * math.clamp(sf.grip or 1, 0.15, 1.1) * st.brkK)
     end
@@ -80232,7 +80309,8 @@ function Drive.init(G)
       if st.aimPt then G.R.Act:FireServer("wtArty", st.aimPt) end
     elseif k == Enum.KeyCode.J and st.em and st.em:GetAttribute("Plow") ~= nil then   -- 扫雷犁（坦克改装）：放下 / 升起（升起要 11 秒）
       G.R.Drive:FireServer({ op = "plow", down = (st.em:GetAttribute("Plow") or 0) < 1 })
-    elseif k == Enum.KeyCode.Space and not (G.hangarActive and G.hangarActive()) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
+    elseif k == Enum.KeyCode.Space and (mgWeapon() ~= nil or not (G.hangarActive and G.hangarActive())) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
+      --   （战雷模式也是：原来只开车的对局里空格只是刹车，机枪按不出来；没有机枪的车空格照旧是刹车，见上面 physics）
       st.mgFiring = true
       local mw = mgWeapon()
       if mw then tryFire(mw) end
@@ -82080,7 +82158,7 @@ return FarLod
 --     （Thr、Gear、Pit、Rol、Yaw、Bay、BayS、Rpm、Ty、Gp……）摆；自己开的用本地的；被击毁的往下掉、冒火冒黑烟，落地炸一下
 --   驾驶（服务器推来的 S.veh.air）：位置在本地算，每秒 15 次报给服务器（Air.lua 查速度、查撞地）
 --     固定翼（用户 11-21：改成 WASD 控制方向、不要准心控制；飞机太灵活）：键盘就是驾驶杆——S 拉杆抬头、W 推杆低头、A / D 滚转、
---       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g，小坡度自己慢慢摆平；
+--       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g、保持坡度（不回正）；
 --       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住 Alt 鼠标自由看；
 --       滚转、俯仰角速度和最大过载收到真飞机的五六七成（AGIL）。无人机（平板上飞）照旧鼠标给方向、W / S 油门；
 --       开着光电吊舱、飞出作战区自动掉头时也是按给的方向自动飞（教官）；
@@ -83734,7 +83812,9 @@ function Fly.init(G)
       local p0 = cf.Position
       local gH = ground(p0.X, p0.Z)
       local agl = p0.Y - d.gearH - gH
-      if agl < 45 and (gH > 0.4 or AD.onDeck(Map, p0.X, p0.Z) ~= nil) then landAid = math.max(agl, 0) end
+      -- 只在往下落（进近、接地）时：刚离地往上爬时压坡度不再被摆平（用户 11-28 夜「把飞机回正取消掉」）
+      local sinking = (st.vel and st.vel.Y or 0) < 1.5 or agl < 3
+      if agl < 45 and sinking and (gH > 0.4 or AD.onDeck(Map, p0.X, p0.Z) ~= nil) then landAid = math.max(agl, 0) end
     end
     st.landAid = landAid
     -- 发动机（FlightModel.engine：转速有惯性、加力要点火）：地上滑跑、天上都按它；st.thrE 给声音、尾焰（0 ~ 130）
@@ -83786,8 +83866,29 @@ function Fly.init(G)
     local upright = upV.Y > 0.3   -- 没倒飞、没在翻筋斗
     local nCmd, rc, yc
     local stickHeld = math.abs(st.kP or 0) + math.abs(st.kR or 0) + math.abs(st.kY or 0) > 0.02
-    if G.mobile or (kb and not st.eo and (not mAim or stickHeld)) then   -- 出作战区也照旧自己飞（不再自动掉头，服务器读秒）
-      -- 驾驶杆（键盘 / 手机摇杆）：往后拉要过载、松杆 1 g，坡度 33° 以内补一点杆保高度；没压 A / D、坡度 20° 以内机翼慢慢自己摆平
+    -- 鼠标瞄准时按方向键（W / S / A / D / Q / E）直接操纵，松开以后不回正（用户 11-28 夜「把飞机回正取消掉」）：原来准星圈停在按键之前的地方，
+    --   一松键教官就把飞机拽回那里——滚了一圈又滚回来、压坡度转过去的又转回来（11-28 夜先改成 1.5 秒慢慢拽回，还是嫌回正）。
+    --   现在按着方向键时准星圈跟着航迹走，松开以后接着按杆的样子飞（电传保持坡度、1 g）、准星圈照旧跟着航迹；
+    --   鼠标再动（累计 1.5° 以上）才由教官从现在的航迹出发、照鼠标推的方向飞过去
+    local MHOLD = rad(1.5)
+    if mAim and kb and not st.eo and not st.ground and not st.bsight then
+      if stickHeld then
+        st.mHold, st.mHoldYaw, st.mHoldPitch = true, 0, 0
+      elseif st.mHold then
+        local yo, po = st.mHoldYaw or 0, st.mHoldPitch or 0
+        if yo * yo + po * po > MHOLD * MHOLD then
+          st.mHold = false
+          setAim(st.vdir or fwd)
+          st.aimYaw += yo
+          st.aimPitch = clamp(st.aimPitch + po, -1.45, 1.45)
+          st.mResume = os.clock()
+        end
+      end
+    else
+      st.mHold = false
+    end
+    if G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold)) then   -- 出作战区也照旧自己飞（不再自动掉头，服务器读秒）
+      -- 驾驶杆（键盘 / 手机摇杆）：往后拉要过载、松杆 1 g，坡度 33° 以内补一点杆保高度；松开 A / D 保持坡度（不回正）
       local pull = -pitchIn   -- 往后拉为正
       nCmd = (pull >= 0) and (1 + pull * (GMAX - 1)) or (1 + pull * 3)   -- 推杆到 −2 g
       if math.abs(pitchIn) < 0.05 and upright and not st.ground then
@@ -83795,10 +83896,9 @@ function Fly.init(G)
         nCmd = 1 + (1 / math.cos(phi) - 1) * (1 - Map.smooth(rad(33), rad(60), phi))
       end
       rc, yc = rollIn * ROLL, yawIn * rad(d.yaw) * 0.6
-      if rollIn == 0 and upright and not st.ground and math.abs(bank) < rad(20) then rc = clamp(bank * 2.5, -1, 1) * ROLL * 0.3 end
       if landAid and rollIn == 0 then rc = clamp(bank * 2.5, -1, 1) * ROLL end   -- 贴着跑道 / 甲板：机翼自动摆平
-      if kb and not mAim then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞）；
-      --   战雷式按着方向键时不动它：松开以后教官追回鼠标那里
+      if kb and (not mAim or not st.ground) then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞；
+      --   鼠标瞄准时按着方向键、松开以后鼠标没动：准星圈也跟着航迹，见上面）
       if mAim and st.ground then setAim(fwd) end   -- 地上滑跑：鼠标圈跟着机头（离地以后再交给鼠标）
     else
       local aim = autoDir()
@@ -83916,26 +84016,21 @@ function Fly.init(G)
       yc = clamp(psi * 2.2, -rad(d.yaw) * 0.6, rad(d.yaw) * 0.6) * (1 - Map.smooth(rad(6), rad(12), off)) * bankK
       if rollIn ~= 0 then rc = rollIn * ROLL end
     end
-    -- 鼠标瞄准：方向键接管完松开以后，教官不马上全力追回准星圈（用户 11-28 夜「飞机不管转弯还有滚筒 为什么都会回正呢
-    --   我觉得这回正可以有但是目前回正太明显了」）：原来一松键教官就按满滚转角速度、满过载拽回去（压着坡度松手马上整架滚回来）；
-    --   现在松开以后 1.5 秒里教官的滚转、过载从两成慢慢放到满——照样回到准星圈那里（战雷的教官也回去），只是不猛
-    if mAim and kb then
-      if stickHeld then st.ovrOn = true
-      elseif st.ovrOn then
-        st.ovrOn = false
-        st.ovrEnd = os.clock()
-      end
-      local ek = (st.ovrEnd and not stickHeld) and clamp((os.clock() - st.ovrEnd) / 1.5, 0, 1) or 1
+    -- 鼠标瞄准：方向键松开、鼠标一动，教官接手的头 0.6 秒滚转、过载从三成五放到满（不一下子猛滚）
+    if mAim and kb and st.mResume and not stickHeld and not st.mHold then
+      local ek = clamp((os.clock() - st.mResume) / 0.6, 0, 1)
       if ek < 1 then
-        local k = 0.2 + 0.8 * ek * ek
+        local k = 0.35 + 0.65 * ek
         rc = rc * k
         nCmd = 1 + (nCmd - 1) * k
+      else
+        st.mResume = nil
       end
     end
     -- 教官给的过载、滚转角速度、偏航（飞行员昏迷、断翼、平尾没了这些交给 FlightModel 按受伤算）
     st.nCmd = clamp(nCmd, -2, GMAX)
     st.yawCmd = yc
-    local stickMode = G.mobile or (kb and not st.eo and (not mAim or stickHeld))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
+    local stickMode = G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
     if st.ground then st.pr, st.rr, st.yr = 0, 0, 0 st.c.pit, st.c.rol, st.c.yaw = 0, 0, 0 end
     local pos = cf.Position
     if st.ground and st.cat then
@@ -84093,6 +84188,7 @@ function Fly.init(G)
         env.ko = wa.ko   -- 飞行员昏迷：松了杆，机头慢慢掉下去
       end
       st.airbrake = inp.brake
+      st.fmInp = inp   -- 测试看飞控这一帧拿到的输入
       local dx, dy, dz = FM.step(F, D, dt, inp, env)
       if st.trig and (st.gunAmmo or 0) > 0 then   -- 航炮的后坐：开火时掉一点速度（30 毫米炮的后坐力有几吨）
         local k = math.max(0, 1 - (5 / AD.M) * dt / math.max(F.Va, 1))
@@ -84826,6 +84922,10 @@ function Fly.init(G)
           -- 战雷式鼠标瞄准：鼠标转想去的方向（世界里的方向，可以转到身后——飞机掉头追过去）
           st.aimYaw -= md.X * SENS
           st.aimPitch = clamp(st.aimPitch - md.Y * SENS, -1.45, 1.45)
+          if st.mHold then   -- 按完方向键、准星圈跟着航迹的时候：鼠标推了多少记下来，过了 1.5° 教官照这个接手
+            st.mHoldYaw = (st.mHoldYaw or 0) - md.X * SENS
+            st.mHoldPitch = (st.mHoldPitch or 0) - md.Y * SENS
+          end
         elseif st.pilot and not st.uav then
           -- 有人开的固定翼（用户 11-21：WASD 控制方向、不要准心控制）、战雷鼠标瞄准时在地上滑跑：鼠标不管方向，鼠标直接转镜头——
           --   看世界里的一个方向（方位、俯仰），转到哪停在哪，不再被拽回机头（用户 11-28「飞机驾驶不要强制让镜头跟着机头」；
@@ -84900,7 +85000,13 @@ function Fly.init(G)
       local ceil = Map.CEIL or 2600   -- 升限按地图（雪山的角峰四千多格，上面还要留两三千格飞：Map.CEIL 7200）
       if p.Y > ceil then
         st.cf = st.cf - V(0, p.Y - ceil, 0)
-        if st.fm and st.fm.live then st.fm.vy = math.min(st.fm.vy, 0) end
+        if st.fm and st.fm.live then
+          st.fm.vy = math.min(st.fm.vy, 0)
+          -- 顶着升限：飞行物理接着算（只是高度、爬升率封住），不当成「别处改了姿态」每帧重新起步——原来每帧重启，飞控的回路接不上，
+          --   贴着升限一拉杆机头就自己一直往上翻、越拉越大（模拟器量的：松杆 5 秒机头从 9° 翻到 45°、过载 3.8 g）
+          st.vel = V(st.vel.X, math.min(st.vel.Y, 0), st.vel.Z)
+          st.fmCF, st.fmVel = st.cf, st.vel
+        end
       end
     else
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器
@@ -87217,9 +87323,10 @@ function Fx.init(G)
   end)
   -- E2 火球：从一个球体里往外翻滚，白热 → 金黄 → 橙红 → 暗褐
   VL.def("eBall", function(S)
-    return { tex = TX.CORE, life = { 0.18 + 0.03 * math.max(0, S - 2), 0.32 + 0.05 * math.max(0, S - 2) }, spd = { 10 * math.max(1, S / 2.5) ^ 0.7, 30 * math.max(1, S / 2.5) ^ 0.7 },
-      spread = 180, drag = 7, acc = V(0, 8 * S, 0), rot = 90,
-      size = nseq(0, C100(5 * S), 0.3, C100(10 * S), 1, C100(12 * S)), tr = nseq(0, 0, 0.3, 0.1, 0.7, 0.6, 1, 1),
+    -- 用户 11-28 夜「爆炸的效果……不要一下子就消失要慢慢消失」：原来 0.2～0.3 秒一闪就没，现在半秒到一秒多、翻滚着慢慢暗下去
+    return { tex = TX.CORE, life = { 0.45 + 0.04 * math.max(0, S - 2), 0.85 + 0.07 * math.max(0, S - 2) }, spd = { 10 * math.max(1, S / 2.5) ^ 0.7, 30 * math.max(1, S / 2.5) ^ 0.7 },
+      spread = 180, drag = 5, acc = V(0, 8 * S, 0), rot = 60,
+      size = nseq(0, C100(5 * S), 0.3, C100(10 * S), 1, C100(13 * S)), tr = nseq(0, 0, 0.25, 0.05, 0.55, 0.3, 0.8, 0.65, 1, 1),
       col = cseq(0, RGB(255, 236, 196), 0.35, RGB(255, 160, 70), 0.7, RGB(170, 70, 30), 1, RGB(70, 40, 26)),
       le = 0.85, li = 0, bright = 3, z = 2, shape = { "Sphere", "Volume", "Outward" }, box = V(4 * S, 4 * S, 4 * S), prio = 1 }
   end)
@@ -87232,18 +87339,31 @@ function Fx.init(G)
       local gr = RGB(140, 138, 134)
       c0, c1, c2 = c0:Lerp(gr, 0.35), c1:Lerp(gr, 0.35), c2:Lerp(gr, 0.35)
     end
-    return { tex = TX.SMOKE, life = { 2.2 * P.life, 4 * P.life }, spd = { 20 * S, 45 * S }, spread = 16, drag = 1.8, acc = V(0, -14, 0), rot = 30,
-      size = nseq(0, C100(3 * S), 0.3, C100(9 * S), 1, C100(15 * S)), tr = nseq(0, 0.15, 0.5, 0.3, 1, 1), col = cseq(0, c0, 0.4, c1, 1, c2), prio = 2 }
+    return { tex = TX.SMOKE, life = { 3 * P.life, 5.5 * P.life }, spd = { 20 * S, 45 * S }, spread = 16, drag = 1.8, acc = V(0, -14, 0), rot = 20, wup = true,
+      size = nseq(0, C100(3 * S), 0.3, C100(9 * S), 1, C100(16 * S)), tr = nseq(0, 0.15, 0.45, 0.25, 0.8, 0.65, 1, 1), col = cseq(0, c0, 0.4, c1, 1, c2), prio = 2 }
   end)
   -- E4 TNT 黑烟（贴图本身深灰，颜色填白）；var b：炸弹、导弹、残骸，留得久
   VL.def("eSoot", function(S, v)
-    return { tex = TX.SOOT, life = (v == "b") and { 6, 10 } or { 3.5, 6 }, spd = { 6, 16 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 15,
-      size = nseq(0, C100(5 * S), 0.4, C100(12 * S), 1, C100(18 * S)), tr = nseq(0, 1, 0.06, 0.1, 0.5, 0.3, 1, 1), col = cseq(RGB(255, 255, 255)), prio = 2 }
+    return { tex = TX.SOOT, life = (v == "b") and { 10, 16 } or { 6, 10 }, spd = { 6, 16 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 8, wup = true,
+      size = nseq(0, C100(5 * S), 0.4, C100(13 * S), 1, C100(20 * S)), tr = nseq(0, 1, 0.05, 0.1, 0.4, 0.22, 0.75, 0.6, 1, 1), col = cseq(RGB(255, 255, 255)), prio = 2 }
   end)
   -- E4' 破甲弹：灰烟，不是黑的
   VL.def("eGrey", function(S)
-    return { tex = TX.SMOKE, life = { 3, 5 }, spd = { 6, 14 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 15,
-      size = nseq(0, C100(5 * S), 0.4, C100(11 * S), 1, C100(16 * S)), tr = nseq(0, 1, 0.06, 0.2, 0.5, 0.4, 1, 1), col = cseq(RGB(110, 106, 100), RGB(150, 146, 140)), prio = 2 }
+    return { tex = TX.SMOKE, life = { 5, 8 }, spd = { 6, 14 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 8, wup = true,
+      size = nseq(0, C100(5 * S), 0.4, C100(12 * S), 1, C100(18 * S)), tr = nseq(0, 1, 0.05, 0.2, 0.45, 0.35, 0.8, 0.7, 1, 1), col = cseq(RGB(110, 106, 100), RGB(150, 146, 140)), prio = 2 }
+  end)
+  -- E4'' 立体翻卷的烟团（用户 11-28 夜「目前爆炸的效果你要给我做成3d的」）：原来一团烟就是从一个点喷几片大贴片，侧着、贴地看就是平的；
+  --   现在火球上方几处（boom 里随机错开前后左右高低）各翻起一团：贴图本身有明暗的黑烟团、受场景光照（向阳一面亮）、一直正着朝天，
+  --   一团团前后叠着往上翻、往外胀，看着是一大团有体积的烟；留七八秒到十几秒，后一半慢慢淡掉。var：地面代号（土色的掺一点）、b 炸弹 / 导弹留得久
+  VL.def("eBillow", function(S, v)
+    local P = GPAL[v:sub(1, 1)] or GPAL.d
+    local long = v:sub(2, 2) == "b"
+    local tint = P.dust2:Lerp(RGB(255, 255, 255), 0.55)
+    if P.snow then tint = RGB(236, 236, 238) end
+    return { tex = TX.SOOT, life = long and { 10, 16 } or { 7, 11 }, spd = { 2 * S, 6 * S }, spread = 180, drag = 1.6, acc = V(0, 1.8 + 0.35 * S, 0), wind = true,
+      rot = 6, wup = true, li = 1, le = 0,
+      size = nseq(0, C100(3.5 * S), 0.2, C100(8 * S), 1, C100(15 * S)), tr = nseq(0, 0.7, 0.04, 0.08, 0.35, 0.14, 0.7, 0.5, 1, 1),
+      col = cseq(0, RGB(255, 255, 255), 1, tint), shape = { "Sphere", "Volume", "Outward" }, box = V(2.4 * S, 2.4 * S, 2.4 * S), prio = 2 }
   end)
   -- E5 土块：白点染成土块色、顺着飞的方向拉成短线，按真重力的样子（−32 格/秒²）慢慢落；var：地面代号（+ D 脏雪块）
   VL.def("eClod", function(S, v)
@@ -87258,19 +87378,19 @@ function Fx.init(G)
     local lk = P.snow and 1.2 or ((v == "n") and 1.3 or 1)
     local c0, c1 = P.dust2, P.dust2:Lerp(RGB(200, 196, 188), 0.4)
     if P.snow then c0, c1 = RGB(240, 243, 248), RGB(222, 228, 238) end   -- 白色粉雪
-    return { tex = TX.SMOKE, life = { 3 * P.life * lk, 6 * P.life * lk }, spd = { 25 * S ^ 0.5, 55 * S ^ 0.5 }, dir = NID.Front, spread = { 180, 4 },
-      drag = 3.5, acc = V(0, 0.8, 0), wind = true, rot = 20, size = nseq(0, C100(4 * S), 0.35, C100(12 * S), 1, C100(18 * S)), tr = nseq(0, 0.45, 1, 1),
+    return { tex = TX.SMOKE, life = { 5 * P.life * lk, 9 * P.life * lk }, spd = { 25 * S ^ 0.5, 55 * S ^ 0.5 }, dir = NID.Front, spread = { 180, 4 },
+      drag = 3.2, acc = V(0, 0.8, 0), wind = true, rot = 10, size = nseq(0, C100(4 * S), 0.35, C100(13 * S), 1, C100(21 * S)), tr = nseq(0, 0.35, 0.5, 0.5, 1, 1),
       col = cseq(c0, c1), sq = nseq(0, -0.5, 1, -0.5), prio = 2 }
   end)
   -- E7 久留尘云（Eagle's Shadow：落点升起一团尘云，慢慢沉降、顺风散开）；同时最多 8 团
   VL.def("eCloud", function(S, v)
     local P = GPAL[v] or GPAL.d
-    local life = (v == "n") and { 14, 20 } or (P.snow and { 12, 18 } or { 10, 16 })
+    local life = (v == "n") and { 20, 28 } or (P.snow and { 16, 24 } or { 15, 22 })   -- 用户 11-28 夜「要有尘云」：更浓、留更久，慢慢沉、顺风散
     local c0, c1 = P.dust2:Lerp(RGB(150, 144, 134), 0.5), RGB(176, 170, 160)
     if v == "n" then c1 = P.dust2:Lerp(RGB(176, 170, 160), 0.5) end
     if P.snow then c0, c1 = RGB(232, 236, 244), RGB(214, 220, 230) end
-    return { tex = TX.SMOKE, life = life, spd = { 2, 6 }, spread = 50, drag = 1, acc = V(0, 0.6, 0), wind = true, rot = 8,
-      size = nseq(0, C100(10 * S), 0.4, C100(22 * S), 1, C100(30 * S)), tr = nseq(0, 1, 0.1, 0.55, 0.6, 0.65, 1, 1), col = cseq(c0, c1), prio = 2 }
+    return { tex = TX.SMOKE, life = life, spd = { 3, 9 }, spread = 70, drag = 0.9, acc = V(0, 0.5, 0), wind = true, rot = 5, wup = true,
+      size = nseq(0, C100(10 * S), 0.35, C100(24 * S), 1, C100(34 * S)), tr = nseq(0, 1, 0.08, 0.3, 0.5, 0.42, 0.8, 0.7, 1, 1), col = cseq(c0, c1), prio = 2 }
   end)
   -- E8 硬地火星
   VL.def("eSpark", function(S)
@@ -87306,7 +87426,7 @@ function Fx.init(G)
   VL.def("eShock", function(S)
     local r = 11.5 * S
     return { tex = TX.RING, life = { 0.35 + r / 120, 0.4 + r / 100 }, spd = { 0.05, 0.05 }, spread = 0, flat = true,
-      size = nseq(0, C100(r * 0.4), 1, C100(r * 4.5)), tr = nseq(0, 0.25, 1, 1), col = cseq(RGB(235, 220, 195)), li = 1, prio = 3 }
+      size = nseq(0, C100(r * 0.4), 1, C100(r * 4.5)), tr = nseq(0, 0.55, 1, 1), col = cseq(RGB(235, 220, 195)), li = 1, prio = 3 }
   end)
   -- 半空炸（高炮）：一团黑烟；var b 留得久
   VL.def("eAirSoot", function(S, v)
@@ -87514,7 +87634,7 @@ function Fx.init(G)
     -- E10 光：照亮四周（VfxLib.flash 只点离镜头 range + 400 格以内的——远处、开镜看远处的落点不点灯，远处靠下面的白闪看落点）；
     --   白天最多亮 1.5 倍（同殉爆的大灯：Realistic 光照下白天再乘 2.5 一大片过曝）
     local dk = G.dayK and G.dayK() or 0
-    flash(p + V(0, R * 0.5, 0), RGB(255, 170, 90), math.min(120, 30 + 4 * r), 10, long and 0.4 or 0.25, { day = VL.DAY_MUL_BIG })
+    flash(p + V(0, R * 0.5, 0), RGB(255, 170, 90), math.min(120, 30 + 4 * r), 10, long and 0.8 or 0.5, { day = VL.DAY_MUL_BIG })   -- 慢一点灭（同火球）
     if tl == 4 then   -- 很远（开镜也看着很远）：夜里闪一下；大的留两团烟（看得见落点）
       if dk < 0.5 then VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil) end
       if S >= 0.8 and not air then VL.emit(water and "wCol" or "eSoot", S, upCF(p, UP), 2) end
@@ -87567,6 +87687,18 @@ function Fx.init(G)
     -- E4 黑烟（破甲弹灰烟）
     if heat then VL.emit("eGrey", S, upCF(p, up), n(3.5))
     else VL.emit("eSoot", S, upCF(p, up), n(7 * (mp and 0.75 or 1)), long and "b" or nil) end
+    -- E4'' 立体翻卷的烟团：火球上方错开几处（前后左右高低都随机），一团团叠出有体积的一大团（见 eBillow）
+    if not wreck and tl <= 2 and S >= 0.9 then
+      local nb = math.clamp(math.floor(2 + S * 0.6), 3, (c == "bomb") and 8 or 6)
+      local Rb = 2.2 * S
+      local per = math.max(1, n((heat and 2) or 3))
+      for i = 1, nb do
+        local a = (i / nb) * 2 * math.pi + math.random() * 0.8
+        local rr = Rb * (0.25 + 0.75 * math.random())
+        local q = p + V(math.cos(a) * rr, Rb * (0.3 + 0.9 * math.random()), math.sin(a) * rr)
+        VL.emit("eBillow", S * (0.75 + 0.4 * math.random()), CFrame.new(q), per, code .. (long and "b" or "-"))
+      end
+    end
     -- 大炸弹：四周再炸开几团（一颗粒子 100 格封顶，单靠放大一团大不过坦克殉爆的两倍）——按当量 2～6 团，散在火球边上
     if c == "bomb" and S > 8 and tl <= 2 then
       local ns = math.clamp(math.floor((S - 6) / 2.5) + 2, 2, 6)
@@ -87606,8 +87738,19 @@ function Fx.init(G)
       for i = #clouds, 1, -1 do if clouds[i] < now then table.remove(clouds, i) end end
       if #clouds < 8 then
         local ck = ((heat and 0.6) or (mp and 0.8) or 1) * (P.snow and 1.3 or ((code == "n") and 1.4 or 1)) * P.dustK
-        VL.emit("eCloud", S, upCF(V(p.X, surf + 2 * S, p.Z), UP), math.max(2, n(6 * ck)), code)
-        clouds[#clouds + 1] = now + ((code == "n") and 17 or (P.snow and 15 or 13))
+        VL.emit("eCloud", S, upCF(V(p.X, surf + 2 * S, p.Z), UP), math.max(2, n(5 * ck)), code)
+        -- 四周一圈也扬起来（用户 11-28 夜「要有尘云」）：贴着地往外几处各一团，整片是一大块慢慢散的尘云
+        --   炸弹推得开（离落点三倍多 S），榴弹、导弹收紧一点（两倍多 S、小一号）：大炸弹整团照旧是榴弹的好几倍
+        local nr = (S >= 6) and 6 or 4
+        local big = c == "bomb"
+        for i = 1, nr do
+          local a = (i / nr) * 2 * math.pi + math.random() * 0.6
+          local rr = (big and 3.4 or 2.3) * S * (0.7 + 0.5 * math.random())
+          local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
+          local qy = math.max(MapM.height(qx, qz), 0)
+          VL.emit("eCloud", S * (big and 0.8 or 0.6), upCF(V(qx, qy + 1.5 * S, qz), UP), math.max(1, n(3 * ck)), code)
+        end
+        clouds[#clouds + 1] = now + ((code == "n") and 24 or (P.snow and 20 or 18))
       end
     end
     -- E9 弹坑焦痕（贴着地面，60 秒后 10 秒淡掉）
@@ -88861,6 +89004,8 @@ function Fx.init(G)
       add("eClod", 1, c)
       add("eRing", 1, c)
       add("eCloud", 1, c)
+      add("eBillow", 1, c .. "-", 3)   -- 立体烟团：一炸三四处
+      add("eBillow", 1, c .. "b", 3)
       add("acDust", 1, c)
       add("acChips", 1, c)
       for _, nm in ipairs({ "kFount", "kClod", "kRing", "kHang" }) do add(nm, 2.1, c) end
@@ -129845,6 +129990,10 @@ function VfxLib.new(G, FXF)
       pe.Orientation = Enum.ParticleOrientation.VelocityParallel
       pe.Rotation = NumberRange.new(0)
       pe.RotSpeed = NumberRange.new(0)
+    elseif o.wup then   -- 烟团：一直正着（贴图上亮的那面朝天，镜头歪着看也不跟着转）、只微微转——一团团叠出来的烟柱看着有上下、有体积
+      pe.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+      pe.Rotation = NumberRange.new(-25, 25)
+      pe.RotSpeed = NumberRange.new(-(o.rot or 6), o.rot or 6)
     else
       if o.flat then pe.Orientation = Enum.ParticleOrientation.VelocityPerpendicular end
       pe.Rotation = NumberRange.new(0, 360)
@@ -133602,8 +133751,8 @@ function WreckFx.init(G)
   end)
   VL.def("wCore", function(q)   -- A1 火球芯：从车里一个球里往外胀开
     local R = 14 * q
-    return { tex = TX.CORE, life = { 0.5, 0.9 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 6, acc = V(0, R * 0.8, 0), rot = 120,
-      size = seq(0, R * 0.6, 0.3, R * 1.3, 1, R * 1.5), tr = seq(0, 0, 0.6, 0.3, 1, 1),
+    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 5, acc = V(0, R * 0.8, 0), rot = 90,
+      size = seq(0, R * 0.6, 0.3, R * 1.3, 1, R * 1.6), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
       col = cs(0, FIRE_WHITE, 0.32, RGB(255, 238, 196), 0.55, RGB(255, 172, 72), 0.8, RGB(170, 64, 26), 1, RGB(70, 36, 22)),
       le = 0.95, li = 0, bright = 4, z = 3, shape = { "Sphere", "Volume", "Outward" }, box = V(R * 0.8, R * 0.8, R * 0.8), prio = 1 }
   end)
@@ -133621,13 +133770,13 @@ function WreckFx.init(G)
   end)
   VL.def("wSoot", function(q)   -- A3 黑烟蘑菇：从火球外面翻上去，越升越大、越淡，顺风歪
     local R = 14 * q
-    return { tex = TX.SOOT, life = { 5, 9 }, spd = { R * 0.5, R * 1.5 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 18,
-      size = seq(0, R * 0.7, 0.2, R * 1.6, 1, R * 3.2), tr = seq(0, 1, 0.05, 0.08, 0.4, 0.2, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
+    return { tex = TX.SOOT, life = { 9, 15 }, spd = { R * 0.5, R * 1.5 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
+      size = seq(0, R * 0.7, 0.2, R * 1.6, 1, R * 3.4), tr = seq(0, 1, 0.05, 0.08, 0.4, 0.18, 0.75, 0.55, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
   end)
   VL.def("wEdge", function(q)   -- A3 外沿浅一点的烟
     local R = 14 * q
-    return { tex = TX.SMOKE, life = { 5, 9 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 18,
-      size = seq(0, R * 0.8, 0.2, R * 1.8, 1, R * 3.4), tr = seq(0, 1, 0.05, 0.1, 0.4, 0.3, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
+    return { tex = TX.SMOKE, life = { 9, 15 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
+      size = seq(0, R * 0.8, 0.2, R * 1.8, 1, R * 3.6), tr = seq(0, 1, 0.05, 0.1, 0.4, 0.28, 0.75, 0.6, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
   end)
   VL.def("wSpark", function()   -- A4 火星：往四周上方撒，顺着飞的方向拉成线，带重力落
     return { tex = TX.GLOW, life = { 0.9, 2.2 }, spd = { 30, 85 }, spread = 70, drag = 0.6, acc = V(0, -28, 0),
@@ -133643,13 +133792,13 @@ function WreckFx.init(G)
   VL.def("wDust", function(q, v)   -- A8 贴地往外推的一圈土（按残骸脚下的地上色）
     local R = 14 * q
     local P = (G.groundPal and G.groundPal(v)) or { dust = RGB(132, 118, 98), dust2 = RGB(170, 160, 142), life = 1 }
-    return { tex = TX.SMOKE, life = { 1.6 * P.life, 2.8 * P.life }, spd = { R * 1.2, R * 2.4 }, dir = Enum.NormalId.Front, spread = { 180, 3 }, drag = 2,
-      acc = V(0, 1.2, 0), wind = true, rot = 25, size = seq(0, R * 0.4, 1, R * 1.6), tr = seq(0, 0.3, 1, 1), col = cs(P.dust, P.dust2), sq = seq(0, -0.5, 1, -0.5), prio = 2 }
+    return { tex = TX.SMOKE, life = { 4 * P.life, 7 * P.life }, spd = { R * 1.2, R * 2.4 }, dir = Enum.NormalId.Front, spread = { 180, 3 }, drag = 2.4,
+      acc = V(0, 1.0, 0), wind = true, rot = 10, size = seq(0, R * 0.4, 0.4, R * 1.5, 1, R * 2.2), tr = seq(0, 0.3, 0.5, 0.45, 1, 1), col = cs(P.dust, P.dust2), sq = seq(0, -0.5, 1, -0.5), prio = 2 }
   end)
   VL.def("wShock", function(q)   -- A8 贴地冲击波圈
     local R = 14 * q
     return { tex = TX.RING, life = { 0.45, 0.55 }, spd = { 0.05, 0.05 }, spread = 0, flat = true, size = seq(0, R * 0.5, 1, R * 5),
-      tr = seq(0, 0.2, 1, 1), col = cs(RGB(240, 226, 200)), li = 1, z = 0, prio = 3 }
+      tr = seq(0, 0.5, 1, 1), col = cs(RGB(240, 226, 200)), li = 1, z = 0, prio = 3 }
   end)
   -- A9 车里剩下的弹一发一发殉爆（var B：大的一下）
   VL.def("wPopFlash", function(_, v)
@@ -133801,6 +133950,20 @@ function WreckFx.init(G)
     local code = codeAt(p)
     VL.emit("wShock", R / 14, upCF(V(p.X, gy + 0.8, p.Z), UP), 1)
     VL.emit("wDust", R / 14, lookCF(V(p.X, gy + 0.8, p.Z), V(1, 0, 0)), N(16, k), code)
+    -- 用户 11-28 夜「目前爆炸的效果你要给我做成3d的 然后 不要一下子就消失要慢慢消失 而且要有尘云」：车四周扬起一圈久留的尘云（同落地爆炸 Fx.lua 的 eCloud），
+    --   火球上方错开几处翻起带光照的烟团（eBillow），一团团叠出有体积的蘑菇
+    local S = R / 11.5
+    for i = 1, 5 do
+      local a = (i / 5) * 2 * math.pi + math.random() * 0.6
+      local rr = R * (0.6 + 0.5 * math.random())
+      local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
+      VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(3, k), code)
+    end
+    for i = 1, 5 do
+      local a = (i / 5) * 2 * math.pi + math.random() * 0.8
+      local rr = R * 0.5 * (0.3 + 0.7 * math.random())
+      VL.emit("eBillow", S * (0.8 + 0.4 * math.random()), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(3, k), code .. "b")
+    end
   end
 
   -- ④ 地面烧焦：软边的黑斑（烟的贴图染黑，平铺在地上）；跟着残骸，残骸没了它也没了
@@ -137894,7 +138057,7 @@ function WtAmmo.init(G)
     local list = BAL.GUN[wid]
     local n = math.max(1, math.min(#list, nA or #list))
     local lay = WD.prof(d).lay
-    local rcap = d.rdyN or ((lay == "e3") and 22 or ((lay == "w4") and 15 or nil))
+    local rcap = d.rdyN or ((lay == "e3" or lay == "b3") and 22 or ((lay == "w4") and 15 or nil))
     -- 现在的配法：配过的照旧，没配过的按默认比例
     local cur = {}
     local prev = saved[key]
@@ -144620,8 +144783,8 @@ function XrayOwn.racksOf(A, d, lay, live)
   local lt = lay.prof.lay
   local hasH = false
   for _, it in ipairs(lay.list) do if it.k == "ammoH" then hasH = true end end
-  if hasH and (lt == "e3" or lt == "w4") and A.style == "round" then
-    local cap = math.floor(tonumber(live.rdyCap) or d.rdyN or ((lt == "e3") and 22 or 15))
+  if hasH and (lt == "e3" or lt == "w4" or lt == "b3") and A.style == "round" then
+    local cap = math.floor(tonumber(live.rdyCap) or d.rdyN or ((lt == "e3" or lt == "b3") and 22 or 15))
     local mag = math.min(w.mag or 1, total)
     local res = total - mag
     local rdy = math.clamp(math.floor(tonumber(live.rdy) or math.min(cap, res)), 0, cap)
