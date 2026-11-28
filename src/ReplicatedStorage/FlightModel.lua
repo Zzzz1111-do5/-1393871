@@ -12,6 +12,7 @@
 --   发动机：军推 + 加力，转速有惯性（慢车到军推几秒，加力点火要一下），推力随马赫数、空气密度变；涡桨（无人机）按功率；推力矢量（喷口偏转产生力矩）。
 --   操纵（每型照真机）：
 --     fbw 电传（数字 / 模拟）：拉杆 → 过载指令、压杆 → 滚转角速度指令（松杆保持坡度），迎角限制、过载限制、偏航阻尼与协调转弯；
+--     （11-28 夜起玩家按杆时机械操纵、增稳的也按这套指令律飞：没有迎角限制器、跟得慢一点——见 FM.step 的 cmdLaw）
 --         舵面用动态逆（按当前动压求要多大舵偏才得到想要的角加速度）算，舵偏、舵偏速率有限，增益（带宽）按型号——重的、老的电传慢一些
 --     cas 增稳 / 控制增强（F-15、F-14、米格-29）：同上但增益低、没有硬的迎角限制（拉到最大升力系数为止）
 --     mech 机械操纵（歼-6、歼-8、A-10、苏-25、轰-6K）：杆直接对舵面（按动压排的传动比：高速满杆不至于一下拉爆，低速满杆能拉进失速），
@@ -627,7 +628,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   local shp = inp.lin and linear or shape
   local mode = inp.mode or "stick"
   local fcs = D.fcs
-  local cmdLaw = mode == "cmd" or fcs ~= "mech"
+  -- 玩家按杆（键盘、手机摇杆）：机械操纵的老飞机也按正常律飞（用户 11-28 夜「就目前这个飞机还是有种直接律的感觉在」）——原来杆直接对舵面
+  --   （同样的杆量快了猛、慢了肉，松杆机头跟着配平慢慢飘，转弯不协调、带侧滑）；现在杆给过载、滚转角速度，松杆保持航迹、坡度，自动协调转弯。
+  --   各型的反应快慢（bw 再乘 0.75、前置滤波）、滚转上限、迎角（没有迎角限制器：满杆照样拉进失速、掉翼）照这一型。inp.law = "direct" 才走机械操纵
+  local cmdLaw = mode == "cmd" or fcs ~= "mech" or inp.law ~= "direct"
   local de_c, da_c, dr_c, tvp_c, tvy_c, tvr_c = 0, 0, 0, 0, 0, 0
   local cph, sph, cth = cos(phi), sin(phi), cos(th)
   local nzP = D.nzP * (env.nzK or 1)
@@ -645,7 +649,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   local tvY = tvc and tvc.y * RAD or 0
   if env.ko then inp = { mode = "cmd", n = 0.55, p = 0, r = 0, thr = inp.thr } mode = "cmd" cmdLaw = true end
   if cmdLaw then
-    local bw = D.bw * ((mode == "cmd" and fcs == "mech") and 0.75 or 1)
+    local bw = D.bw * ((fcs == "mech") and 0.75 or 1)   -- 机械操纵的老飞机（教官飞、正常律）跟得慢一点
     -- 俯仰：过载指令（松杆时按坡度补偿到保持航迹的过载）→ 迎角指令（不超迎角限制）→ 俯仰角速度指令 → 动态逆求升降舵（和推力矢量）
     local n0 = cth * (cph + smooth(1.05, 0.85, abs(phi)) * (1 / math.max(cph, 0.4) - cph))
     local nc
@@ -680,7 +684,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     local clReq = F.nf * m * G0 / (qS * liftK) - flCL
     local ac = clamp(CLinv(D, clReq), -D.aSN * 0.95, aMaxC)
     -- 增稳（F-15、F-14、米格-29）：杆拉到底、要的升力又超过最大升力时，硬拉过失速迎角（进失速，掉翼）
-    if fcs == "cas" and mode == "stick" and clReq >= D.CLm * 0.98 then
+    if (fcs == "cas" or fcs == "mech") and mode == "stick" and clReq >= D.CLm * 0.98 then   -- 机械操纵（11-28 夜起玩家也走正常律）同样没有迎角限制器
       ac = lerp(ac, D.aSr + 0.14, smooth(0.9, 1, abs(inp.sy or 0)))
     end
     local nAch = (CLof(D, ac, fl) * liftK) * qS / (m * G0)
