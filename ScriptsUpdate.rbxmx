@@ -1843,7 +1843,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-28 21:45 5a3ce98"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-28 21:51 94a6330"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -2381,7 +2381,7 @@ Config.Battle = {
 --   cd 一队发射以后多少秒内不能再发、first 开战多少秒后才能发；kill 致死半径、hurt 重伤半径（格，1 米约 2.8 格）、air 天上的飞机挨冲击波的半径、
 --   bld 房子全塌、scorch 焦土半径（中心 melt 以内烧成熔岩壳）、crater 弹坑；burst 离地多高空爆；speed 滑翔、dive 俯冲的速度（格 / 秒，6～7 马赫）；
 --   fallout 辐射区（半径、每秒伤害、持续秒）
-Config.Nuke = { cd = 420, first = 90, kill = 950, hurt = 2000, air = 2600, bld = 1350, scorch = 560, melt = 140, crater = 64, burst = 120,
+Config.Nuke = { vis = 2, cd = 420, first = 90, kill = 950, hurt = 2000, air = 2600, bld = 1350, scorch = 560, melt = 140, crater = 64, burst = 120,
   speed = 5800, dive = 6800, apo = 7200, drop = 0.8, life = 90,
   fallout = { r = 420, dps = 9, dur = 45 } }
 
@@ -110837,6 +110837,7 @@ function Nuke.init(G)
     table.insert(L, { id = S.EXP, vol = 3, s = { 0.3, 0.34 }, eq = { 10, 0, -12 }, echo = { 0.5, 0.42, -6 } })
     table.insert(L, { id = S.EXP, vol = 2.6, s = { 0.2, 0.23 }, eq = { 10, -4, -20 }, delay = 0.3 })
     table.insert(L, { id = S.WIND, vol = 10, s = { 0.3, 0.34 }, reg = { 1, 9 }, eq = { 10, 0, -16 }, delay = 0.45, fade = 3 })
+    table.insert(L, { id = S.EXP, vol = 2.6, s = { 0.13, 0.15 }, eq = { 10, -6, -26 }, delay = 0.9, echo = { 0.9, 0.5, -8 } })   -- 放大以后：再一层低沉的长轰鸣（云头翻滚）
     local far = clamp(d / 20000, 0, 1)
     G.sfx(L, nil, { vol = clamp(1.6 - d / 22000, 0.45, 1.6), hiCut = -26 * far, delay = math.min(d / 960, 32), must = true })
   end
@@ -110859,6 +110860,20 @@ function Nuke.init(G)
     end)
   end
 
+  -- 核爆画多大（用户 11-28 夜「核弹爆炸要有更大的效果哈」：落地爆炸放大以后 2000 磅炸弹整团已经一百多格，核爆要大得多）：
+  --   火球、云头、烟柱、底浪、冲击波推起的尘土圈、起火的范围都乘 NV（Config.Nuke.vis，默认 2）；伤害半径（kill / hurt）不变。
+  --   零件最大 2048 格：云头、红光用球形网格放大（SpecialMesh.Scale）、烟柱超过 2048 接第二段
+  local NV = NC.vis or 2
+  local function ellSize(x, m, sx, sy, sz)   -- 椭球：零件不超过 2000 格，超出的部分靠网格放大
+    local k = math.max(sx, sy, sz) / 2000
+    if k > 1 then
+      x.Size = V(sx / k, sy / k, sz / k)
+      m.Scale = V(k, k, k)
+    else
+      x.Size = V(sx, sy, sz)
+      m.Scale = V(1, 1, 1)
+    end
+  end
   local function detonate(e)
     if typeof(e.p) ~= "Vector3" then return end
     local p = e.p
@@ -110879,22 +110894,22 @@ function Nuke.init(G)
     local N = { p = p, gy = gy, t0 = os.clock(), parts = {}, d = d }
 
     -- ① 闪光、调色、模糊
-    local kf = clamp(1.15 - d / 45000, 0.3, 1) * (0.45 + 0.55 * clamp(look, 0, 1))
+    local kf = clamp(1.2 - d / (45000 * NV ^ 0.5), 0.35, 1) * (0.5 + 0.5 * clamp(look, 0, 1))
     flashF.BackgroundTransparency = 1 - kf
-    tween(flashF, 2.4, { BackgroundTransparency = 1 })
+    tween(flashF, 3.2, { BackgroundTransparency = 1 })
     local cc = Instance.new("ColorCorrectionEffect")
     cc.Name = "NukeCC"
     cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0.55 * kf, 0.25, -0.3, RGB(255, 246, 232)
     cc.Parent = Lighting
     N.cc, N.kf = cc, kf
-    if d < 9000 and look > 0.3 then
+    if d < 9000 * NV and look > 0.3 then
       local bl = Instance.new("BlurEffect")
-      bl.Size = 18 * kf
+      bl.Size = 22 * kf
       bl.Parent = Lighting
-      tween(bl, 3.5, { Size = 0 })
-      Debris:AddItem(bl, 3.6)
+      tween(bl, 4.5, { Size = 0 })
+      Debris:AddItem(bl, 4.6)
     end
-    if d < 6000 then glitch() end
+    if d < 6000 * NV then glitch() end
 
     -- ② 火球、③ 冲击波球壳、冷凝云
     local function keep(x) table.insert(N.parts, x) return x end
@@ -110910,16 +110925,17 @@ function Nuke.init(G)
       local m = Instance.new("SpecialMesh")
       m.MeshType = Enum.MeshType.Sphere
       m.Parent = x
-      return x
+      return x, m
     end
-    N.cap = ellipsoid(RGB(235, 120, 55), Enum.Material.SmoothPlastic)
-    N.capGlow = ellipsoid(RGB(255, 110, 45), Enum.Material.Neon)
+    N.cap, N.capM = ellipsoid(RGB(235, 120, 55), Enum.Material.SmoothPlastic)
+    N.capGlow, N.capGlowM = ellipsoid(RGB(255, 110, 45), Enum.Material.Neon)
+    N.stem2 = keep(part(Enum.PartType.Cylinder, V(10, 60, 60), CF(p) * CFrame.Angles(0, 0, pi / 2), dust, Enum.Material.SmoothPlastic, 1))   -- 烟柱超过 2048 格的那一段
     -- 火球里翻卷的火（粒子：发光）
     emitter(N.fb, { tex = TX.core, rate = q(10), life = { 1.2, 2.2 }, spd = { 30, 90 }, size = nseq(0, 60, 0.5, 100, 1, 90), tr = nseq(0, 0.1, 0.7, 0.4, 1, 1),
       col = cseq(RGB(255, 236, 190), RGB(220, 80, 30)), le = 1, li = 0, rot = 40, z = 2 })
     -- 云头一圈：翻卷的烟（早期被火光照成橙色）
     N.capEm = {}
-    local nCap = q(16)
+    local nCap = q(24)
     for i = 1, nCap do
       local h = keep(holder(CF(p)))
       local em = emitter(h, { rate = 3, life = { 8, 12 }, spd = { 6, 18 }, size = nseq(0, 70, 0.4, 100, 1, 100), tr = nseq(0, 0.6, 0.15, 0.25, 0.75, 0.35, 1, 1),
@@ -110927,7 +110943,7 @@ function Nuke.init(G)
       N.capEm[i] = { h = h, em = em, a = (i - 1) / nCap * 2 * pi }
     end
     N.topEm = {}
-    for i = 1, q(5) do
+    for i = 1, q(8) do
       local h = keep(holder(CF(p)))
       local em = emitter(h, { rate = 2.5, life = { 9, 13 }, spd = { 4, 12 }, size = nseq(0, 80, 0.5, 100, 1, 100), tr = nseq(0, 0.6, 0.2, 0.3, 0.8, 0.4, 1, 1),
         col = cseq(RGB(176, 120, 90), RGB(104, 92, 84)), le = 0.25, li = 0.4, drag = 0.5, rot = 5 })
@@ -110935,35 +110951,38 @@ function Nuke.init(G)
     end
     -- 烟柱上的尘烟
     N.stemEm = {}
-    for i = 1, q(6) do
+    local nStem = q(9)
+    for i = 1, nStem do
       local h = keep(holder(CF(p)))
       local em = emitter(h, { rate = 4, life = { 5, 8 }, spd = { 20, 45 }, spread = 25, size = nseq(0, 60, 1, 100), tr = nseq(0, 0.6, 0.3, 0.35, 1, 1),
         col = cseq(dust, dust:Lerp(RGB(80, 74, 70), 0.4)), li = 0.5, acc = V(0, 18, 0), rot = 10 })
       em.Enabled = false
-      N.stemEm[i] = { h = h, em = em, k = (i - 0.5) / 6 }
+      N.stemEm[i] = { h = h, em = em, k = (i - 0.5) / nStem }
     end
     -- 冲击波推起的一圈尘土（往外几公里）
     N.surge = {}
-    for i = 1, q(24) do
+    local nSurge = q(36)
+    for i = 1, nSurge do
       local h = keep(holder(CF(p)))
-      local a = (i - 1) / q(24) * 2 * pi
+      local a = (i - 1) / nSurge * 2 * pi
       local em = emitter(h, { rate = 10, life = { 2, 3 }, spd = { 10, 40 }, spread = 60, size = nseq(0, 40, 1, 100), tr = nseq(0, 0.3, 0.4, 0.4, 1, 1),
         col = cseq(dust:Lerp(WHITE, 0.15), dust), li = 0.6, acc = V(0, 10, 0), rot = 15 })
       N.surge[i] = { h = h, em = em, a = a }
     end
     -- 底浪：贴地的一大圈尘云，慢慢往外扩、留很久
     N.base = {}
-    for i = 1, q(18) do
+    local nBase = q(30)
+    for i = 1, nBase do
       local h = keep(holder(CF(p)))
-      local a = (i - 1) / q(18) * 2 * pi
+      local a = (i - 1) / nBase * 2 * pi
       local em = emitter(h, { rate = 2.2, life = { 10, 15 }, spd = { 5, 15 }, spread = 70, size = nseq(0, 80, 0.5, 100, 1, 100), tr = nseq(0, 0.7, 0.2, 0.35, 0.8, 0.45, 1, 1),
         col = cseq(dust, dust:Lerp(RGB(70, 64, 60), 0.3)), li = 0.6, drag = 0.3, rot = 5, acc = V(0, 1.5, 0) })
       em.Enabled = false
       N.base[i] = { h = h, em = em, a = a + (math.random() - 0.5) * 0.2, k = 0.7 + math.random() * 0.6 }
     end
     -- 四处起火
-    for _ = 1, q(12) do
-      local a, r = math.random() * 2 * pi, 120 + math.random() * 580
+    for _ = 1, q(20) do
+      local a, r = math.random() * 2 * pi, (120 + math.random() * 580) * NV
       local x, z = p.X + cos(a) * r, p.Z + sin(a) * r
       local h = keep(holder(CF(x, groundAt(x, z) + 2, z)))
       emitter(h, { tex = TX.fire, rate = 8, life = { 1, 2 }, spd = { 6, 16 }, spread = 25, size = nseq(0, 20, 0.4, 40, 1, 10), tr = nseq(0, 0.2, 1, 1),
@@ -110975,11 +110994,12 @@ function Nuke.init(G)
     -- ⑤ 声音、冲击波到了镜头一震
     sound(d)
     local tShock = d / 1000
-    if d < 26000 then
+    if d < 26000 * NV then
       task.delay(tShock, function()
-        local k = clamp(1.25 - d / 8000, 0.1, 1)
+        local k = clamp(1.35 - d / (8000 * NV), 0.15, 1.2)
         if G.shake then G.shake(k) end
-        task.delay(0.45, function() if G.shake then G.shake(k * 0.35) end end)
+        task.delay(0.45, function() if G.shake then G.shake(k * 0.45) end end)
+        task.delay(1.3, function() if G.shake then G.shake(k * 0.25) end end)   -- 地面的余震、云头的轰鸣
       end)
     end
     -- 辐射区（服务器那边在掉血）：画一圈淡黄绿
@@ -110995,8 +111015,8 @@ function Nuke.init(G)
   local function stepNuke(N, t)
     local p, gy = N.p, N.gy
     -- 云头的高度、半径（一分钟里升到 gy + 1790）
-    local hc = gy + 140 + 1650 * (1 - exp(-t / 20))
-    local Rc = 240 + 460 * (1 - exp(-t / 14))
+    local hc = gy + (140 + 1650 * (1 - exp(-t / 20))) * NV
+    local Rc = (240 + 460 * (1 - exp(-t / 14))) * NV
     local Hc = Rc * 0.62
     -- 火球
     if N.fb then
@@ -111004,7 +111024,7 @@ function Nuke.init(G)
         N.fb:Destroy()
         N.fb = nil
       else
-        local r = 300 * (1 - exp(-t / 0.25)) + 10 * math.max(0, t - 3)
+        local r = math.min(1000, 300 * NV * (1 - exp(-t / 0.25)) + 10 * NV * math.max(0, t - 3))
         local y = lerp(p.Y, hc, smooth(0.6, 7, t))
         N.fb.Size = V(2 * r, 2 * r, 2 * r)
         N.fb.CFrame = CF(p.X, y, p.Z)
@@ -111043,50 +111063,63 @@ function Nuke.init(G)
     end
     -- 云头、红光
     local capA = smooth(2.2, 6, t)
-    N.cap.Size = V(2 * Rc, Hc, 2 * Rc)
+    ellSize(N.cap, N.capM, 2 * Rc, Hc, 2 * Rc)
     N.cap.CFrame = CF(p.X, hc, p.Z)
     N.cap.Transparency = 1 - capA * 0.86
     local cc0 = (t < 14) and RGB(235, 120, 55):Lerp(RGB(92, 76, 66), smooth(3, 14, t)) or RGB(92, 76, 66):Lerp(RGB(112, 100, 92), smooth(14, 60, t))
     N.cap.Color = cc0
     local gA = smooth(2.2, 4, t) * (1 - smooth(6, 26, t))
-    N.capGlow.Size = V(1.56 * Rc, Hc * 0.72, 1.56 * Rc)
+    ellSize(N.capGlow, N.capGlowM, 1.56 * Rc, Hc * 0.72, 1.56 * Rc)
     N.capGlow.CFrame = CF(p.X, hc - Hc * 0.08, p.Z)
     N.capGlow.Transparency = 1 - gA * 0.65
     for _, c in ipairs(N.capEm) do
       local a = c.a + t * 0.05
       c.h.CFrame = CF(p.X + cos(a) * Rc * 0.86, hc - Hc * 0.1, p.Z + sin(a) * Rc * 0.86)
-      c.em.Enabled = t > 2 and t < 75
+      c.em.Enabled = t > 2 and t < 100
       c.em.LightEmission = 0.35 * (1 - smooth(5, 20, t))
     end
     for _, c in ipairs(N.topEm) do
       c.h.CFrame = CF(p.X + cos(c.a) * Rc * c.k, hc + Hc * 0.3, p.Z + sin(c.a) * Rc * c.k)
-      c.em.Enabled = t > 2.5 and t < 75
+      c.em.Enabled = t > 2.5 and t < 100
       c.em.LightEmission = 0.25 * (1 - smooth(5, 20, t))
     end
     -- 烟柱
     local top = hc - Hc * 0.3
-    local sr = 50 + 70 * smooth(1.5, 25, t)
+    local sr = (50 + 70 * smooth(1.5, 25, t)) * NV
     local sh = math.max(10, top - gy)
-    N.stem.Size = V(math.min(sh, 2048), 2 * sr, 2 * sr)
-    N.stem.CFrame = CF(p.X, gy + math.min(sh, 2048) / 2, p.Z) * CFrame.Angles(0, 0, pi / 2)
-    N.stem.Transparency = 1 - smooth(1.5, 5, t) * 0.72 * (1 - smooth(60, 90, t))
+    local s1 = math.min(sh, 2048)
+    local stA = 1 - smooth(1.5, 5, t) * 0.72 * (1 - smooth(80, 120, t))
+    N.stem.Size = V(s1, math.min(2 * sr, 2048), math.min(2 * sr, 2048))
+    N.stem.CFrame = CF(p.X, gy + s1 / 2, p.Z) * CFrame.Angles(0, 0, pi / 2)
+    N.stem.Transparency = stA
+    if N.stem2 then   -- 烟柱超过 2048 格：上面接一段（稍细一点，往云头收）
+      local s2 = math.min(sh - s1, 2048)
+      if s2 > 5 then
+        local r2 = math.min(2 * sr * 0.9, 2048)
+        N.stem2.Size = V(s2, r2, r2)
+        N.stem2.CFrame = CF(p.X, gy + s1 + s2 / 2, p.Z) * CFrame.Angles(0, 0, pi / 2)
+        N.stem2.Transparency = stA
+      else
+        N.stem2.Transparency = 1
+      end
+    end
     for _, c in ipairs(N.stemEm) do
       c.h.CFrame = CF(p.X, gy + sh * c.k, p.Z)
-      c.em.Enabled = t > 1.5 and t < 70
+      c.em.Enabled = t > 1.5 and t < 95
     end
     -- 冲击波推起的尘土圈
-    local rr = 1150 * t ^ 0.8
+    local rr = 1150 * NV ^ 0.6 * t ^ 0.8
     for _, c in ipairs(N.surge) do
       local x, z = p.X + cos(c.a) * rr, p.Z + sin(c.a) * rr
       c.h.CFrame = CF(x, groundAt(x, z) + 18, z)
-      c.em.Enabled = t > 0.15 and t < 4.5
+      c.em.Enabled = t > 0.15 and t < 6
     end
     -- 底浪
-    local br = 500 + 700 * smooth(1, 20, t)
+    local br = (500 + 700 * smooth(1, 20, t)) * NV
     for _, c in ipairs(N.base) do
       local x, z = p.X + cos(c.a) * br * c.k, p.Z + sin(c.a) * br * c.k
       c.h.CFrame = CF(x, groundAt(x, z) + 30, z)
-      c.em.Enabled = t > 1.2 and t < 40
+      c.em.Enabled = t > 1.2 and t < 55
     end
     -- 调色：先亮白、再偏橙，二十多秒慢慢回来
     if N.cc then
@@ -111102,7 +111135,8 @@ function Nuke.init(G)
         N.cc.TintColor = tc
       end
     end
-    return t < 95
+    N.dbg = { fb = N.fb and N.fb.Size.X / 2 or 0, Rc = Rc, hc = hc - gy, stem = sh, base = br, surge = rr }   -- 测试用：这一刻各部分多大
+    return t < 130
   end
 
   local function cleanup(N)
@@ -111157,6 +111191,7 @@ function Nuke.init(G)
     end
   end
   G.nukeActive = function() return #active, #warns end   -- 测试用
+  G.nukeDbg = function() return active[1] and active[1].dbg end   -- 测试用：正在画的那一个，各部分这一刻多大
 
   ---------------------------------------------------------------- 每帧
 
