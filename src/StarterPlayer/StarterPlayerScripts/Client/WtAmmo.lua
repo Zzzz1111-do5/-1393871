@@ -81,7 +81,7 @@ function WtAmmo.init(G)
     local list = BAL.GUN[wid]
     local n = math.max(1, math.min(#list, nA or #list))
     local lay = WD.prof(d).lay
-    local rcap = d.rdyN or ((lay == "e3") and 22 or ((lay == "w4") and 15 or nil))
+    local rcap = d.rdyN or ((lay == "e3" or lay == "b3") and 22 or ((lay == "w4") and 15 or nil))
     -- 现在的配法：配过的照旧，没配过的按默认比例
     local cur = {}
     local prev = saved[key]

@@ -793,8 +793,8 @@ function XrayOwn.racksOf(A, d, lay, live)
   local lt = lay.prof.lay
   local hasH = false
   for _, it in ipairs(lay.list) do if it.k == "ammoH" then hasH = true end end
-  if hasH and (lt == "e3" or lt == "w4") and A.style == "round" then
-    local cap = math.floor(tonumber(live.rdyCap) or d.rdyN or ((lt == "e3") and 22 or 15))
+  if hasH and (lt == "e3" or lt == "w4" or lt == "b3") and A.style == "round" then
+    local cap = math.floor(tonumber(live.rdyCap) or d.rdyN or ((lt == "e3" or lt == "b3") and 22 or 15))
     local mag = math.min(w.mag or 1, total)
     local res = total - mag
     local rdy = math.clamp(math.floor(tonumber(live.rdy) or math.min(cap, res)), 0, cap)

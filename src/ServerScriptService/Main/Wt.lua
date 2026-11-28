@@ -21,7 +21,9 @@ function Wt.init(G)
   local CF = CFrame.new
   local now = os.clock
   local M = W.M
-  local CREW_DMG = { core = 160, spall = 46, blast = 90 }
+  -- 破片伤乘员：两片就重伤到不行（原来 46：三片才倒，用户 11-28 夜「会有一个坦克打穿10炮都打不死的情况」——模拟器量的豹 2A7V 平均 7.5 发、
+  --   豹 2 / M1 一族一成多十发还活着）；overpress 击穿以后车里的冲击、灼热（弹道两米以内的乘员都挨，见 inside）
+  local CREW_DMG = { core = 160, spall = 58, blast = 90, overpress = 24 }
   local MOD_DMG = { core = 130, spall = 34, blast = 70 }
   local REPLACE_T = 6     -- 关键位空了多少秒后别人顶上
   local FIX_T = 12        -- 维修要几秒
@@ -262,8 +264,8 @@ function Wt.init(G)
   --   aphe 穿甲爆破：钻进去一米多就炸（一团里的乘员、模块都伤，殉爆、起火多）；heat / tandem 射流：细、破片少，但油料弹药一碰就着；
   --   ac 机炮机枪：小；hesh 碎甲：不用打穿，装甲内壁崩下来一大锥碎片（没有弹芯）
   local SUBFX = {
-    fs = { core = 1.15, cd = 1.0, half = 0.8, n = 1.15, sd = 0.9, amk = 1.0, fk = 1.0 },
-    ds = { core = 0.9, cd = 1.0, half = 1.1, n = 1.0, sd = 1.0, amk = 1.0, fk = 1.0 },
+    fs = { core = 1.15, cd = 1.0, half = 1.0, n = 1.3, sd = 0.9, amk = 1.0, fk = 1.0 },     -- 11-28 夜：锥宽 0.8 → 1.0、片数 1.15 → 1.3（打穿以后伤得到人）
+    ds = { core = 0.9, cd = 1.0, half = 1.25, n = 1.1, sd = 1.0, amk = 1.0, fk = 1.0 },
     ap = { core = 0.7, cd = 1.3, half = 1.6, n = 1.25, sd = 1.15, amk = 1.1, fk = 1.0, plug = true },
     aphe = { core = 0.55, cd = 1.2, half = 1.2, n = 0.6, sd = 1.0, amk = 1.25, fk = 1.3, burst = 1.2 },
     heat = { core = 1.0, cd = 1.1, half = 0.6, n = 0.6, sd = 0.85, amk = 1.3, fk = 1.7 },
@@ -326,7 +328,7 @@ function Wt.init(G)
     if nSp > 0 then
       local rays = W.cone(dir, (a.spall or 18) * fx.half, nSp, seed)
       for i, rv in ipairs(rays) do
-        local len = (1.4 + (i % 4) * 0.35) * M
+        local len = (1.6 + (i % 4) * 0.4) * M   -- 破片飞多远（11-28 夜加长一成多：战斗室里四五米都伤得到）
         local hits = W.trace(d, yaw, o, rv, len, true)
         local h = hits[1]
         if h then
@@ -356,6 +358,20 @@ function Wt.init(G)
       for _, rv in ipairs(W.cone(dir, 175, 14, seed + 7)) do
         local h = W.trace(d, yaw, c0, rv, 1.8 * M, true)[1]
         if h then hurt(e, S.byK[h.it.k], (h.it.kind == "crew") and CREW_DMG.spall or MOD_DMG.spall, out, src) end
+      end
+    end
+    -- 击穿以后车里的冲击、灼热（战雷的「装甲后效应」：弹芯 / 射流 / 碎块冲进战斗室，旁边的人没被破片正打中也会被冲击、灼伤）——
+    --   弹道（入口往里两米、弹芯更长按弹芯）两米以内的乘员都挨一下，越近越重；几发打穿下来，没被破片打中的也扛不住
+    do
+      local Lc = math.max(coreLen, 2 * M)
+      local Ro = 2 * M
+      for _, c in ipairs(S.crew) do
+        if c.hp > 0 then
+          local cc = W.center(d, yaw, c.it)
+          local t = math.clamp((cc - o):Dot(dir), 0, Lc)
+          local dd = (cc - (o + dir * t)).Magnitude
+          if dd < Ro then hurt(e, c, CREW_DMG.overpress * (1 - 0.7 * dd / Ro), out, src) end
+        end
       end
     end
     if a.blast and a.t == "he" and not fx.scab then   -- 杀爆弹打穿了在里面炸：一团里的都伤（碎甲弹不算：它靠内壁崩落）
@@ -735,9 +751,10 @@ function Wt.init(G)
     st.mag = math.min(w.mag or 1, sum)
     st.reserve = sum - st.mag
     local lay = W.prof(e.def).lay
-    if lay == "e3" or lay == "w4" then
-      e.rdyCap = e.def.rdyN or ((lay == "e3") and 22 or 15)   -- 转盘自动装弹机 22 发左右；西方坦克炮塔尾舱的待发弹 15 发左右
-      e.rdyEmptyK = (lay == "e3") and 3 or 1.7                  -- 打空了：自动装弹机的车靠人从车体里拿（很慢）；装填手从车体弹架拿（慢七成）
+    if lay == "e3" or lay == "w4" or lay == "b3" then
+      local auto = lay == "e3" or lay == "b3"
+      e.rdyCap = e.def.rdyN or (auto and 22 or 15)   -- 转盘 / 尾舱自动装弹机 22 发左右（勒克莱尔 22）；西方坦克炮塔尾舱的待发弹 15 发左右
+      e.rdyEmptyK = auto and 3 or 1.7                  -- 打空了：自动装弹机的车靠人从车体里拿（很慢）；装填手从车体弹架拿（慢七成）
       e.rdy = math.min(e.rdyCap, st.reserve)
     end
     pushAmmo(e)
