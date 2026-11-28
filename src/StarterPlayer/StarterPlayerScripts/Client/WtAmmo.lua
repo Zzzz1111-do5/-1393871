@@ -111,6 +111,9 @@ function WtAmmo.init(G)
     if nm == "tree." .. key then nm = T("veh." .. vid) end
     text(panel, nm .. "  ·  " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
     local sumT = text(panel, "", UD2(1, -24, 0, 18), UD2(0, 12, 0, 36), 13, DIM, MED)
+    -- 穿深那一列的表头（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）
+    local ph = text(panel, T("wta2.penHead"), UD2(0, 260, 0, 14), UD2(0.42, 16, 0, 46), 11, DIM, MED)
+    ph.Name = "PenHead"
     local rows = {}
     local function redraw()
       local s = total()
@@ -133,9 +136,18 @@ function WtAmmo.init(G)
       -- 型号 + 弹种（按现在的语言：用户 11-28「弹种这些还是根据语言改变吧」；原来写 [SABOT] / [穿甲] 这种火控上的字，中英混着）
       local kd = BAL.kindOf and BAL.kindOf(k)
       local nm = (G.ammoInfo and select(1, G.ammoInfo(k))) or (BAL.desig and BAL.desig(k)) or a.name or k
-      text(row, nm .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.6, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
-      local pen = wa and wa.p0 and (math.floor(wa.p0) .. " mm") or ""
-      text(row, okType and pen or T("wta2.locked"), UD2(0, 90, 1, 0), UD2(0.6, -40, 0, 0), 12, okType and GOLD or BAD, MED)
+      text(row, nm .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
+      -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：0 / 500 / 1000 / 2000 米（同资料卡；破甲弹、榴弹不随距离掉）
+      local pen = ""
+      if wa and wa.p0 then
+        local ps = {}
+        for _, dm in ipairs({ 0, 500, 1000, 2000 }) do
+          local okP, pm = pcall(WD.pen, { ammo = k }, dm)
+          ps[#ps + 1] = tostring(math.floor(((okP and pm) or wa.p0) + 0.5))
+        end
+        pen = table.concat(ps, " / ") .. " mm"
+      end
+      text(row, okType and pen or T("wta2.locked"), UD2(0, 190, 1, 0), UD2(0.42, 4, 0, 0), 12, okType and GOLD or BAD, MED)
       local minus = button(row, "−", UDim2.fromOffset(30, 26), UD2(1, -112, 0, 4), okType)
       minus.Name = "Minus"
       local cnt = text(row, "0", UDim2.fromOffset(40, 34), UD2(1, -78, 0, 0), 15, WHITE, BOLD, Enum.TextXAlignment.Center)

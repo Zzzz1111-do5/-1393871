@@ -1137,6 +1137,21 @@ function AirDefs.count(s, wid)
   return (s.n and s.n[wid]) or 1
 end
 -- 按挂点名字展开预设（左右成对的挂点同名）
+-- 这套挂载里有没有核弹（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）：出击页、机库的卡片挂 ☢，出击全场响警报
+function AirDefs.loadNuke(load)
+  for _, w in pairs(load or {}) do
+    local W = type(w) == "string" and AirDefs.W[w]
+    if W and W.nuke then return true end
+  end
+  return false
+end
+-- 这一型有没有挂核弹的预设（资料卡、召唤位的机型卡片）
+function AirDefs.canNuke(d)
+  for _, pr in ipairs((d and d.presets) or {}) do
+    if AirDefs.loadNuke(AirDefs.presetLoad(d, pr.key)) then return true end
+  end
+  return false
+end
 function AirDefs.presetLoad(d, key)
   local p
   for _, x in ipairs(d.presets or {}) do if x.key == key then p = x end end

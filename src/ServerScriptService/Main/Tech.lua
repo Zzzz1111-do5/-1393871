@@ -1317,6 +1317,13 @@ function Tech.init(G)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
       if not e then return end
+      -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
+      --   （客户端 Nuke.lua nukeBomber）；试驾不算
+      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play), nil)) then
+        e.nukeBomber = true
+        G.fx({ k = "nukeBomber", team = P.team, key = key, id = e.id })
+        G.nukeBomberN = (G.nukeBomberN or 0) + 1   -- 测试用
+      end
       e.treeKey = key
       e.model:SetAttribute("TreeKey", key)   -- 客户端名牌、击杀提示按科技树的名字写（借来的型号也写自己的名字）
       P.treeUsed = P.treeUsed or {}

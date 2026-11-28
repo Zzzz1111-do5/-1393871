@@ -46,12 +46,18 @@ local function fresh(f)
   return out
 end
 -- 几层粒子、最大的一颗多大、用了哪些贴图、有没有平躺的圈、土块（白点染色拉成线）几层、火球最大多大；新零件上的声音
-local function stats(list)
-  local n, big, tex, flat, sounds, clod, core = 0, 0, {}, false, {}, 0, 0
+local function stats(list, c0)
+  local n, big, tex, flat, sounds, clod, core, ext = 0, 0, {}, false, {}, 0, 0, 0
   for _, x in ipairs(list.log or {}) do
     n = n + 1
     tex[x.tex] = true
     if x.big > big then big = x.big end
+    -- 整团多大（一颗粒子 100 格封顶：大炸弹靠四周再炸开几团）：离爆心最远那一层的位置 + 它最大一颗的一半
+    if c0 and x.pos and not x.flat then
+      local dx, dz = x.pos.X - c0.X, x.pos.Z - c0.Z
+      local e = math.sqrt(dx * dx + dz * dz) + x.big / 2
+      if e > ext then ext = e end
+    end
     if x.flat then flat = true end
     if x.tex == "explosion01_implosion_main" and x.le <= 0.5 and x.vp then clod = clod + 1 end
     if x.tex == "explosion01_core_main" and x.big > core then core = x.big end
@@ -61,7 +67,7 @@ local function stats(list)
       if x.ClassName == "Sound" then sounds[#sounds + 1] = x end
     end
   end
-  return { n = n, big = big, tex = tex, flat = flat, sounds = sounds, clod = clod, core = core, burn = list.burn or 0 }
+  return { n = n, big = big, tex = tex, flat = flat, sounds = sounds, clod = clod, core = core, burn = list.burn or 0, ext = ext }
 end
 local function texList(t)
   local o = {}
@@ -84,14 +90,29 @@ print("① 爆炸按武器分大小")
 local S = {}
 for _, it in ipairs({ { "gun", 0.3, 0 }, { "shell", 0.5, 60 }, { "msl", 1.3, -60 }, { "bomb", 2.5, 120 } }) do
   local c, s, dx = it[1], it[2], it[3]
-  local list = fresh(function() R.as("client", function() C.boom(ground(dx, -30), s, c) end) end)
-  S[c] = stats(list)
-  print(string.format("    %-5s 粒子 %2d 组、最大一颗 %5.1f 格、贴图 %s、声音 %d 个", c, S[c].n, S[c].big, texList(S[c].tex), #S[c].sounds))
+  local at = ground(dx, -30)
+  local list = fresh(function() R.as("client", function() C.boom(at, s, c) end) end)
+  S[c] = stats(list, at)
+  print(string.format("    %-5s 粒子 %2d 组、最大一颗 %5.1f 格、整团半径 %5.1f 格、贴图 %s、声音 %d 个", c, S[c].n, S[c].big, S[c].ext, texList(S[c].tex), #S[c].sounds))
 end
 check(S.gun.n >= 2 and S.gun.big < 12 and S.gun.core <= 4, string.format("航炮弹：一点火光、几颗火星、一小团土，火最大 %.1f 格（没有大火球）", S.gun.core))
 check(S.shell.tex.explosion01_core_main and S.shell.clod > 0 and S.shell.tex.smoke_main and not S.shell.tex.SquareParticle, "炮弹：火球、土块（白点拉成线，不是方块）、尘土和烟")
-check(S.shell.big > S.gun.big and S.msl.big > S.shell.big * 1.5 and S.bomb.big > S.msl.big * 1.4,
-  string.format("一档比一档大（航炮 %.0f < 炮弹 %.0f < 导弹 %.0f < 炸弹 %.0f）", S.gun.big, S.shell.big, S.msl.big, S.bomb.big))
+check(S.shell.ext > S.gun.ext and S.msl.ext > S.shell.ext * 1.5 and S.bomb.ext > S.msl.ext * 1.4,
+  string.format("一档比一档大（整团半径：航炮 %.0f < 炮弹 %.0f < 导弹 %.0f < 炸弹 %.0f）", S.gun.ext, S.shell.ext, S.msl.ext, S.bomb.ext))
+-- 用户 11-28 夜「导弹和炮弹在地面爆炸的效果太小了 战雷山非常大的接近一个坦克爆炸的效果了 然后当量大的空头炸弹比坦克的爆炸效果大好几倍」：
+--   坦克殉爆的大火球九十来格（WreckFx，半径四十多格）——125 毫米榴弹（s 1）火球四十格以上、整团接近它；2000 磅炸弹（杀伤半径 48 格，s 4）
+--   整团半径是坦克殉爆的好几倍
+do
+  local at1 = ground(0, -90)
+  local L1 = fresh(function() R.as("client", function() C.boom(at1, 1, "shell") end) end)
+  local s125 = stats(L1, at1)
+  local at2 = ground(240, -90)
+  local L2 = fresh(function() R.as("client", function() C.boom(at2, 4, "bomb") end) end)
+  local s2000 = stats(L2, at2)
+  print(string.format("    125 毫米榴弹：火球 %.0f 格、整团半径 %.0f 格；2000 磅炸弹：整团半径 %.0f 格（%d 组）", s125.core, s125.ext, s2000.ext, s2000.n))
+  check(s125.core >= 40 and s125.ext >= 40, string.format("榴弹接近坦克殉爆（火球 %.0f 格、整团半径 %.0f 格）", s125.core, s125.ext))
+  check(s2000.ext >= 130 and s2000.ext >= s125.ext * 2.5, string.format("大炸弹大好几倍（整团半径 %.0f 格，榴弹 %.0f）", s2000.ext, s125.ext))
+end
 check(S.msl.flat and S.bomb.flat and S.bomb.tex.explosion01_shockwave_main, "导弹、炸弹在地上：贴地一圈冲击波")
 check(S.bomb.tex.fire_main or S.bomb.burn > 0, "炸弹炸完弹坑里还烧一会儿（余火池 " .. tostring(S.bomb.burn) .. " 处）")
 check(S.bomb.big >= 60, string.format("炸弹的烟尘柱够大（%.0f 格，约 %.0f 米）", S.bomb.big, S.bomb.big / 2.8))

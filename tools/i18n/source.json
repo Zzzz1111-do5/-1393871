@@ -2476,6 +2476,31 @@
 "en": "☢ Ground zero"
 },
 {
+"key": "nuke.bomberFoe",
+"zh": "⚠ 敌方核轰炸机升空 ⚠",
+"en": "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠"
+},
+{
+"key": "nuke.bomberFoeSub",
+"zh": "{1} 挂着核弹 · 在它发射前打下来",
+"en": "{1} is carrying a nuke · shoot it down before it launches"
+},
+{
+"key": "nuke.bomberOurs",
+"zh": "☢ 我方核轰炸机出动",
+"en": "☢ Friendly nuclear bomber airborne"
+},
+{
+"key": "nuke.bomberOursSub",
+"zh": "{1} 挂着核弹 · 掩护它",
+"en": "{1} is carrying a nuke · escort it"
+},
+{
+"key": "nuke.badge",
+"zh": "挂核弹",
+"en": "Nuke"
+},
+{
 "key": "preset.sead",
 "zh": "防空压制",
 "en": "SEAD"
@@ -7469,6 +7494,16 @@
 "key": "wta2.locked",
 "zh": "没研究",
 "en": "not researched"
+},
+{
+"key": "wta2.penHead",
+"zh": "穿深（0 / 500 / 1000 / 2000 米）",
+"en": "Penetration (0 / 500 / 1000 / 2000 m)"
+},
+{
+"key": "wta.pen",
+"zh": "穿深 {1} 毫米",
+"en": "Pen {1} mm"
 },
 {
 "key": "wta2.def",
@@ -13423,6 +13458,13 @@
 ]
 },
 {
+"zh": "（炮盾）",
+"en": " (mantlet)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "（模式 ×",
 "en": " (mode ×",
 "files": [
@@ -13451,6 +13493,13 @@
 ]
 },
 {
+"zh": "（座圈一带）",
+"en": " (turret ring)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "（可出到 ",
 "en": " (up to ",
 "files": [
@@ -13467,6 +13516,13 @@
 {
 "zh": " 经验",
 "en": " XP",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "正面",
+"en": " front",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13493,6 +13549,13 @@
 ]
 },
 {
+"zh": " 毫米",
+"en": " mm",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": " 改装 +",
 "en": " mods +",
 "files": [
@@ -13507,8 +13570,36 @@
 ]
 },
 {
+"zh": "后部",
+"en": " rear",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "顶部",
+"en": " roof",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "）· 充值",
 "en": " short) · Top up",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "侧面",
+"en": " side",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "侧面前部",
+"en": " side (front)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13572,6 +13663,13 @@
 {
 "zh": " · 备用",
 "en": " · backup",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": " · 按同类车估算",
+"en": " · class estimate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13661,6 +13759,20 @@
 ]
 },
 {
+"zh": "（对破甲弹）",
+"en": "(vs HEAT)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "（对动能弹）",
+"en": "(vs KE)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "）",
 "en": ")",
 "files": [
@@ -13731,8 +13843,22 @@
 ]
 },
 {
+"zh": "入射角 ",
+"en": "Angle ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "街机",
 "en": "Arcade",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "装甲 ",
+"en": "Armor ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13892,8 +14018,8 @@
 ]
 },
 {
-"zh": "拖动转、滚轮缩放 · 颜色是这一处的装甲厚度",
-"en": "Drag to rotate, wheel to zoom · color = armor at that spot",
+"zh": "拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚",
+"en": "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13971,6 +14097,13 @@
 {
 "zh": "只看车",
 "en": "Hide UI",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "车体",
+"en": "Hull",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -14093,6 +14226,13 @@
 {
 "zh": "未解锁 · 再研究 ",
 "en": "Locked · research ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "车体首下",
+"en": "Lower front plate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -14513,6 +14653,13 @@
 ]
 },
 {
+"zh": "炮塔",
+"en": "Turret",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "炮塔正面",
 "en": "Turret front",
 "files": [
@@ -14536,6 +14683,13 @@
 {
 "zh": "炮塔转速 ",
 "en": "Turret traverse ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "车体首上",
+"en": "Upper front plate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -14571,6 +14725,13 @@
 {
 "zh": "经验 ",
 "en": "XP ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "等效 ",
+"en": "effective ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15372,6 +15533,11 @@
 "Radiation zone: get out",
 "nuclear strike",
 "☢ Ground zero",
+"⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠",
+"{1} is carrying a nuke · shoot it down before it launches",
+"☢ Friendly nuclear bomber airborne",
+"{1} is carrying a nuke · escort it",
+"Nuke",
 "SEAD",
 "Empty",
 "Pick a hardpoint",
@@ -16284,6 +16450,8 @@
 "ready rack {1}",
 "fewer rounds: less ammo detonation",
 "not researched",
+"Penetration (0 / 500 / 1000 / 2000 m)",
+"Pen {1} mm",
 "Default",
 "Half",
 "Done",
@@ -17127,25 +17295,34 @@
 "  ·  voted",
 " (done: ",
 " (empty ",
+" (mantlet)",
 " (mode ×",
 " (own stats)",
 " (relaxed)",
 " (researched ones apply when you deploy)",
+" (turret ring)",
 " (up to ",
 " (voted)",
 " XP",
+" front",
 " kN",
 " kN (mil / AB)",
 " km/h (mil / AB, 1000 m)",
+" mm",
 " mods +",
 " more rank ",
+" rear",
+" roof",
 " short) · Top up",
+" side",
+" side (front)",
 " t·m² (roll/pitch/yaw)",
 " votes",
 " · AR ",
 " · AoA limit ",
 " · Crew",
 " · backup",
+" · class estimate",
 " · controls ",
 " · drag ΔCD0 +",
 " · instant. ",
@@ -17158,6 +17335,8 @@
 " · wave ",
 "'s model & stats",
 "(pen at 0 / 500 / 1000 / 2000 m)",
+"(vs HEAT)",
+"(vs KE)",
 ", int. fuel ",
 "; gun, ammo, armour and mobility are its own",
 "AIRCRAFT",
@@ -17165,7 +17344,9 @@
 "Add to lineup",
 "Aircraft ",
 "Aircraft: no armor zones, shape only",
+"Angle ",
 "Arcade",
+"Armor ",
 "Armor (mm: vs KE / vs HEAT)",
 "At most two aircraft in the lineup",
 "BR ",
@@ -17187,7 +17368,7 @@
 "Crew level ",
 "Current loadout",
 "Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys.",
-"Drag to rotate, wheel to zoom · color = armor at that spot",
+"Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness",
 "Elevation ",
 "Family model: ",
 "Flight physics",
@@ -17196,6 +17377,7 @@
 "Ground · ",
 "Help",
 "Hide UI",
+"Hull",
 "Hull front",
 "Hull rear",
 "Hull side",
@@ -17269,14 +17451,17 @@
 "Time left ",
 "Top speed ",
 "Traverse ",
+"Turret",
 "Turret rear",
 "Turret side",
 "Turret traverse ",
+"Upper front plate",
 "Used up",
 "Voted. ",
 "Weapons",
 "Wing area ",
 "XP ",
+"effective ",
 "family model",
 "fly-by-wire",
 "free RP ",

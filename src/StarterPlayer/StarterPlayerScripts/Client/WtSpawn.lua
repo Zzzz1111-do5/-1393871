@@ -197,7 +197,7 @@ function WtSpawn.init(G)
     end
     selName.Text = sel.name or it.key
     local kind = (it.branch == "air") and L("战机", "Aircraft") or (it.branch == "heli") and L("直升机", "Helicopter") or L("地面车", "Ground vehicle")
-    selSub.Text = kind .. "  ·  BR " .. (sel.br or "?")
+    selSub.Text = kind .. "  ·  BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("  ·  ☢ " .. T("nuke.badge")) or "")
     local a = (it.branch ~= "ground") and AD.get(it.play) or nil
     local y = 0
     if a and G.treeAirLoad and G.treeSaveLoad then
@@ -207,6 +207,7 @@ function WtSpawn.init(G)
       for _, pr in ipairs(a.presets or {}) do
         local nmp = T("preset." .. pr.key)
         if nmp == "preset." .. pr.key then nmp = pr.key end
+        if AD.loadNuke and AD.loadNuke(AD.presetLoad(a, pr.key)) then nmp = "☢ " .. nmp end   -- 挂核弹的方案
         table.insert(ch, { v = pr.key, label = nmp })
       end
       if #ch > 4 then   -- 太多放不下一排：只列前四个（其余在机库整备里换）
@@ -223,7 +224,7 @@ function WtSpawn.init(G)
         y = optRow(y, L("挂载", "Loadout"), ch, p, function(v)
           local _, _, f0 = G.treeAirLoad(it)
           G.treeSaveLoad(it.key, AD.presetLoad(a, v), v, f0, true)
-          fillOptions()
+          lineSig = nil   -- 卡片重画（换成 / 换掉挂核弹的方案：卡片上的 ☢ 跟着变）
         end, "Preset")
       end
       -- 燃油量（几成 · 能飞几分钟，同战雷「62%（25 分）」）
@@ -342,6 +343,7 @@ function WtSpawn.init(G)
         local br = text(card, c.br or "", U2.fromOffset(40, 16), U2.new(1, -44, 0, 2), TH.S.small, c.over and BAD or MUTE, TH.F.mono, Enum.TextXAlignment.Right, "Br")
         br.TextStrokeTransparency = 0.5
         text(card, "#" .. i, U2.fromOffset(24, 14), U2.new(0, 6, 1, -16), TH.S.tiny, FAINT, TH.F.mono, nil, "Slot")
+        if G.treeNuke and G.treeNuke(c.it) and G.nukeBadge then G.nukeBadge(card, U2.fromOffset(6, 20)) end   -- 挂着核弹（用户 11-28 夜「召唤界面有核弹标识」）
         text(card, c.sp or "", U2.new(1, -36, 0, 14), U2.new(0, 30, 1, -16), TH.S.tiny, c.spC or MUTE, TH.F.bold, Enum.TextXAlignment.Right, "Sp")
         local slotI = i
         card.MouseButton1Click:Connect(function()

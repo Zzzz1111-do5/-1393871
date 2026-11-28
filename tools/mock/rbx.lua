@@ -1523,6 +1523,11 @@ function R.pixelRay(o, x, y)
   return setmetatable({ Origin = cf.Position, Direction = d.Unit }, { __type = "Ray" })
 end
 def("WorldModel", "Model", {}, { methods = {
+  -- 只打这个 WorldModel 里的零件（同 Roblox：ViewportFrame 里放 WorldModel 才能打射线；没有地形）
+  Raycast = function(self, origin, dir, params)
+    if not isV3(origin) or not isV3(dir) then error("Raycast(Vector3, Vector3, RaycastParams)", 2) end
+    return R.castRay(origin, dir, params, self)
+  end,
   BulkMoveTo = function(_, parts, cfs, mode)
     if type(parts) ~= "table" or type(cfs) ~= "table" or #parts ~= #cfs then error("BulkMoveTo(零件表, CFrame 表) 两个表要一样长", 2) end
     for i, p in ipairs(parts) do
@@ -1640,7 +1645,7 @@ local function terrainHit(origin, dir, len, params)
   end
 end
 R.terrainHit = terrainHit
-function R.castRay(origin, dir, params)
+function R.castRay(origin, dir, params, root)   -- root：从哪里往下找零件（ViewportFrame 里的 WorldModel；没给是 Workspace，打地形）
   local len = dir.Magnitude
   if len < 1e-9 then return nil end
   local d = dir / len
@@ -1648,7 +1653,7 @@ function R.castRay(origin, dir, params)
   local bpn = nil   -- 打中零件那一面的法线
   local inc = params and params.FilterType == Enum.RaycastFilterType.Include
   local list = params and params.FilterDescendantsInstances or {}
-  for _, o in ipairs(descendants(ws, {})) do
+  for _, o in ipairs(descendants(root or ws, {})) do
     if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and o._p.CanQuery ~= false and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
       local ok = true
       if params then
@@ -1689,7 +1694,7 @@ function R.castRay(origin, dir, params)
   end
   local tmat
   -- 同 Roblox：Include 名单里有 Terrain 才打地形；Exclude 名单里有 Terrain 就不打（原来 Include 一律不打地形，Exclude 一律打）
-  local terrOK = (inc and underAny(R.terrain, list)) or (not inc and not (params and underAny(R.terrain, list)))
+  local terrOK = root == nil and ((inc and underAny(R.terrain, list)) or (not inc and not (params and underAny(R.terrain, list))))
   if terrOK and R.terrainHeight then   -- 地形：按测试给的高度函数（项目自己的 Map.height），海面 y = 0
     local t, kind = terrainHit(origin, d, bt, params)
     if t and t < bt then best, bt, bp, tmat = R.terrain, t, origin + d * t, (kind == "water") and Enum.Material.Water or Enum.Material.Grass end

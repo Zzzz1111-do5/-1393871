@@ -541,9 +541,43 @@ function Nuke.init(G)
     if N.zone then dropAll(N.zone.list) end
   end
 
+  -- 挂着核弹的飞机出击（服务器 Tech.lua deployVeh；用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）：
+  --   全场（两队、机库里的、出击页上的）都响 9 秒汽笛；顶上警报条：对面红色「⚠ 敌方核轰炸机升空 ⚠」、自己队琥珀色「☢ 我方核轰炸机出动」，几秒后收
+  local bomberUntil = 0
+  local function bomber(e)
+    local mine = e.team == myTeam()
+    local col = mine and AMBER or RED
+    local it = nil
+    pcall(function()
+      local TT = require(game:GetService("ReplicatedStorage"):WaitForChild("TechTree"))
+      it = type(e.key) == "string" and TT.byKey[e.key] or nil
+    end)
+    local nm = it and G.L(it.name, it.en) or ""
+    if #warns == 0 then
+      banner.Visible = true
+      bTitle.Text = mine and T("nuke.bomberOurs") or T("nuke.bomberFoe")
+      bTitle.TextColor3 = col
+      bSub.Text = T(mine and "nuke.bomberOursSub" or "nuke.bomberFoeSub", nm)
+      bLine.BackgroundColor3, bLine2.BackgroundColor3 = col, col
+    end
+    sirenOn(true)
+    bomberUntil = os.clock() + 9
+    local my = bomberUntil
+    task.delay(9, function()
+      if bomberUntil ~= my then return end
+      if #warns == 0 then
+        sirenOn(false)
+        banner.Visible = false
+      end
+    end)
+    if G.toast then G.toast(mine and T("nuke.bomberOurs") or T("nuke.bomberFoe"), mine and "good" or "bad") end
+  end
+  G.nukeBomberActive = function() return os.clock() < bomberUntil end   -- 测试用
+
   -- 服务器来的事件（Fx.lua 转过来）
   function G.nukeEvent(e)
-    if e.k == "nukeWarn" then warn(e)
+    if e.k == "nukeBomber" then bomber(e)
+    elseif e.k == "nukeWarn" then warn(e)
     elseif e.k == "nukeDive" then dive(e)
     elseif e.k == "nuke" then detonate(e)
     elseif e.k == "nukeIgn" then

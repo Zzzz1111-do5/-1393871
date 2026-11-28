@@ -782,6 +782,11 @@ function WtTank.init(G)
           if sel then
             local nm, ty = ammoInfo(sd.am)
             curName, curType = nm, ty
+            -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：名牌上类型后面写这一发 0 米的穿深（同服务器、准星穿深指示的 WtDamage.pen）
+            local okP, pm = pcall(W.pen, { ammo = sd.am, id = sd.wid }, 0)
+            if okP and type(pm) == "number" and pm > 0 then
+              curType = ((curType ~= "") and (curType .. "  ·  ") or "") .. T("wta.pen", math.floor(pm + 0.5))
+            end
           end
         else
           sel = st.wi == sd.wi

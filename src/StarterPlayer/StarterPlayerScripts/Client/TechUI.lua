@@ -91,6 +91,32 @@ function TechUI.init(G)
     return table.concat(s, ",")
   end
   G.treeAirLoad = airLoad   -- 整备的挂载页（WsArms.lua）、测试用
+  -- 这一架现在存的挂载里有没有核弹（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识」）：机库、出击页的阵容卡挂 ☢
+  G.treeNuke = function(it)
+    if not it or (it.branch ~= "air" and it.branch ~= "heli") then return false end
+    local l = airLoad(it)
+    return AD.loadNuke(l)
+  end
+  -- 核弹标识：黑底黄字「☢ 挂核弹」（核辐射警示牌的配色），卡片左上角
+  G.nukeBadge = function(parent, pos)
+    local b = Instance.new("TextLabel")
+    b.Name = "NukeBadge"
+    b.Size = UDim2.fromOffset(62, 18)
+    b.Position = pos or UDim2.fromOffset(4, 20)
+    b.BackgroundColor3 = Color3.fromRGB(14, 12, 6)
+    b.BackgroundTransparency = 0.1
+    b.BorderSizePixel = 0
+    b.Font = TH.F.bold
+    b.TextSize = TH.S.tiny
+    b.TextColor3 = Color3.fromRGB(255, 214, 40)
+    b.Text = "☢ " .. ((G.T and G.T("nuke.badge")) or "Nuke")
+    b.ZIndex = 5
+    local st = Instance.new("UIStroke")
+    st.Color, st.Thickness, st.Transparency = Color3.fromRGB(255, 214, 40), 1, 0.2
+    st.Parent = b
+    b.Parent = parent
+    return b
+  end
   -- 整备改了挂载（即时存，不设「保存」键）：先改自己这份（机库里摆的、资料卡马上按新的），再发服务器（Tech.lua treeLoad；quiet：不弹「挂载已保存」）
   --   没有预设传 false：中间夹着 nil 的参数表有空洞（同 Depot.lua）
   G.treeSaveLoad = function(key, l, p, f, quiet)
@@ -1323,6 +1349,7 @@ function TechUI.init(G)
         br.Font = TH.F.mono
         local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 1, -36), mobile and TH.S.body or TH.S.sub, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Center)
         n1.Name = "VehName"
+        if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
         n1.Font = TH.F.bold
         n1.TextStrokeTransparency = 0.5
         local spTx, spC = spState(it)
@@ -1937,6 +1964,7 @@ function TechUI.init(G)
   local function buildView(it)
     clearView()
     vpNote.Text = ""
+    av.wm, av.hl = nil, nil
     local d = VD.get(it.play)
     if not d then   -- 飞机：只看外形
       vpNote.Text = L("飞机没有分区装甲：这里只看外形", "Aircraft: no armor zones, shape only")
@@ -1970,11 +1998,86 @@ function TechUI.init(G)
         p.Color = mm and rampCol(mm) or RGB(64, 66, 70)
       end
     end
-    M.model.Parent = vp
+    -- 鼠标指哪显示那一块的厚度（用户 11-28 夜「载具各个面也要鼠标光标点哪显示那一块的厚度 根据公开资料做」）：
+    --   车模放进 WorldModel（ViewportFrame 里打射线要它），每块都能打到
+    local wm = Instance.new("WorldModel")
+    wm.Name = "ArmorWorld"
+    wm.Parent = vp
+    for _, q in ipairs(M.model:GetDescendants()) do
+      if q:IsA("BasePart") then q.CanQuery = true end
+    end
+    M.model.Parent = wm
+    av.wm = wm
+    av.hl = nil
     av.d = d
     av.dist = math.max(d.L or 20, d.W or 10) * 1.75
-    vpNote.Text = L("拖动转、滚轮缩放 · 颜色是这一处的装甲厚度", "Drag to rotate, wheel to zoom · color = armor at that spot")
+    vpNote.Text = L("拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚", "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness")
   end
+  -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 座圈一带……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
+  --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
+  local tip = frame(iCard, UDim2.fromOffset(270, 68), nil, RGB(8, 10, 12), 0.06)
+  tip.Name = "ArmorTip"
+  tip.Visible = false
+  tip.ZIndex = 20
+  local tipSt = Instance.new("UIStroke")
+  tipSt.Color, tipSt.Transparency = RGB(200, 204, 204), 0.6
+  tipSt.Parent = tip
+  local tip1 = text(tip, "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 5), 14, WHITE)
+  tip1.Name, tip1.Font = "Plate", TH.F.bold
+  local tip2 = text(tip, "", UDim2.new(1, -16, 0, 18), UDim2.fromOffset(8, 25), 14, GOLD)
+  tip2.Name, tip2.Font = "Mm", TH.F.mono
+  local tip3 = text(tip, "", UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 46), 12, DIM)
+  tip3.Name = "Eff"
+  for _, x in ipairs({ tip1, tip2, tip3 }) do x.ZIndex = 21 end
+  local FACE_N = { f = L("正面", " front"), sf = L("侧面前部", " side (front)"), s = L("侧面", " side"), r = L("后部", " rear"), t = L("顶部", " roof") }
+  local ZONE_N = { tur = L("炮塔", "Turret"), hull = L("车体", "Hull") }
+  local function plateName(zone, face, weak)
+    if zone == "hull" and face == "f" then return (weak < 1) and L("车体首下", "Lower front plate") or L("车体首上", "Upper front plate") end
+    local nm0 = (ZONE_N[zone] or "") .. (FACE_N[face] or "")
+    if weak < 1 then
+      if zone == "tur" and weak >= 0.7 then nm0 = nm0 .. L("（炮盾）", " (mantlet)") else nm0 = nm0 .. L("（座圈一带）", " (turret ring)") end
+    end
+    return nm0
+  end
+  local function unHl()
+    if av.hl and av.hl.p and av.hl.p.Parent then av.hl.p.Color = av.hl.c end
+    av.hl = nil
+  end
+  local function hoverArmor()
+    local d = av.wm and av.d
+    if not d or av.drag or not d.id then tip.Visible = false unHl() return end
+    local m = UIS:GetMouseLocation()
+    local ap, as = vp.AbsolutePosition, vp.AbsoluteSize
+    local rx, ry = m.X - ap.X, m.Y - ap.Y
+    if as.Y < 2 or rx < 0 or ry < 0 or rx > as.X or ry > as.Y then tip.Visible = false unHl() return end
+    local tanY = math.tan(math.rad(vcam.FieldOfView) / 2)
+    local dirC = Vector3.new(((rx / as.X) * 2 - 1) * tanY * as.X / as.Y, (1 - (ry / as.Y) * 2) * tanY, -1).Unit
+    local dir = vcam.CFrame:VectorToWorldSpace(dirC)
+    local res = av.wm:Raycast(vcam.CFrame.Position, dir * 2000)
+    local part = res and res.Instance
+    if not part then tip.Visible = false unHl() return end
+    local zone, face, weak, n, _, dq = WD.where(d, res.Position, dir, 0)
+    local t = av.ce and "ce" or "ke"
+    local mm = math.floor(WD.armor(d, zone, face, t) * weak + 0.5)
+    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
+    local eff = math.floor(WD.effective(mm, ang, t) + 0.5)
+    tip1.Text = plateName(zone, face, weak)
+    tip2.Text = L("装甲 ", "Armor ") .. mm .. L(" 毫米", " mm") .. "  " .. ((t == "ce") and L("（对破甲弹）", "(vs HEAT)") or L("（对动能弹）", "(vs KE)"))
+    tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "° · " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm")
+      .. ((WD.PROF and WD.PROF[d.id]) and "" or L(" · 按同类车估算", " · class estimate"))
+    av.tip = { zone = zone, face = face, weak = weak, mm = mm, ang = ang, eff = eff }   -- 测试用
+    local cp = iCard.AbsolutePosition
+    local x = math.clamp(m.X - cp.X + 16, 0, iCard.AbsoluteSize.X - 270)
+    local y = math.clamp(m.Y - cp.Y + 14, 0, iCard.AbsoluteSize.Y - 68)
+    tip.Position = UDim2.fromOffset(x, y)
+    tip.Visible = true
+    if not (av.hl and av.hl.p == part) then
+      unHl()
+      av.hl = { p = part, c = part.Color }
+      part.Color = part.Color:Lerp(Color3.new(1, 1, 1), 0.45)
+    end
+  end
+  G.armorHover = function() hoverArmor() return av.tip, tip end   -- 测试用
   local function placeCam()
     local d = av.d
     if not d then return end
@@ -2005,6 +2108,7 @@ function TechUI.init(G)
     if not infoP.Visible then return end
     -- 不再自己慢慢转（用户 11-27「这里面飞机不要自动旋转了 改为鼠标拖动旋转吧」）：左键 / 手指拖动转、滚轮缩放
     placeCam()
+    hoverArmor()
   end)
   local function statRows(it)
     local rows = {}
