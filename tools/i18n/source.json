@@ -3056,6 +3056,31 @@
 "en": "Hold H: back to hangar"
 },
 {
+"key": "tload.cap",
+"zh": "训练场",
+"en": "Test range"
+},
+{
+"key": "tload.terrain",
+"zh": "正在生成地形……",
+"en": "Generating terrain…"
+},
+{
+"key": "tload.stream",
+"zh": "正在加载周围……",
+"en": "Loading the area…"
+},
+{
+"key": "tload.spawn",
+"zh": "正在出车……",
+"en": "Bringing out the vehicle…"
+},
+{
+"key": "tload.settle",
+"zh": "就快好了……",
+"en": "Almost ready…"
+},
+{
 "key": "tree.backHangar",
 "zh": "回到机库",
 "en": "Back in the hangar"
@@ -15458,6 +15483,11 @@
 "Brake",
 "Hold: back to hangar",
 "Hold H: back to hangar",
+"Test range",
+"Generating terrain…",
+"Loading the area…",
+"Bringing out the vehicle…",
+"Almost ready…",
 "Back in the hangar",
 "Drive",
 "Steer",

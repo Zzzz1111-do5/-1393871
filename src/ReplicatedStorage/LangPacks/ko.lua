@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2318 / 2409 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2323 / 2414 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1165,6 +1165,11 @@ return {
     ["tech.radar.stt"] = "단일 목표 추적만(TWS 없음)",
     ["tech.radar.tws"] = "스캔 중 추적 {1}개 · 동시 교전 {2}",
     ["tech.rcs"] = "RCS(정면, 클린) 약 {1} m² · 4세대 전투기 거리의 약 {2}%에서 탐지됨",
+    ["tload.cap"] = "시험장",
+    ["tload.settle"] = "곧 준비 완료…",
+    ["tload.spawn"] = "차량 준비 중…",
+    ["tload.stream"] = "주변 불러오는 중…",
+    ["tload.terrain"] = "지형 생성 중…",
     ["touch.aim"] = "조준",
     ["touch.fire"] = "사격",
     ["touch.reload"] = "재장전",

@@ -570,12 +570,15 @@ local function terrainDesert(T, onProgress, G, bake)
     return v
   end
   -- 后台的一个起伏小块（256 格见方）：分 16 份写（64 格见方、16 × 16 列），每份之后看一眼
+  local curK = nil   -- 后台正在写的那块（分 16 份写、中间让帧：写完之前不算写全，G.terrainAreaLeft）
   local function reliefBg(x0, z0)
+    curK = x0 * 1048576 + z0
     for q = 0, 15 do
       relief(x0 + (q % 4) * 64, z0 + (q // 4) * 64, 16)
       diag.bgPieces += 1
       step()
     end
+    curK = nil
   end
   local function tileOf(x, z) return math.floor((x + SR) / TILE), math.floor((z + SR) / TILE) end
   local function ckey(x0, z0) return x0 * 1048576 + z0 end
@@ -640,6 +643,53 @@ local function terrainDesert(T, onProgress, G, bake)
       if kindOf[k] then return nil end   -- 平地：铺大块的时候就铺好了
       return underTop[k] or -2
     end
+  end
+  -- 试驾出车前先把那一片写出来（用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」「因为我在图内 你不给我加载好 看起来太别扭了」）：
+  --   Tech.lua 出车前把要看的几片（出生点一带、往靶车那一线 / 跑道、空中靶区）交给 G.terrainWant——后台马上扫一次、排在最前面
+  --   （按离出生点多远排，同真人身边那一套），这期间每帧多给一点；G.terrainAreaLeft 说这几片还剩几块没写，写完了才把人放进去
+  local forced, forceScan = {}, false   -- forced[token] = { pts = { { p = 位置, rad = 半径（块） }, ... }, ref = 按离哪儿多远排, till = 截止（os.clock） }
+  local function areaChunks(pts, f)
+    for _, w in ipairs(pts) do
+      local cx0, cz0 = math.floor(w.p.X / CH), math.floor(w.p.Z / CH)
+      local rad = w.rad or 6
+      local r2 = (rad + 0.5) ^ 2
+      for dx = -rad, rad do
+        for dz = -rad, rad do
+          if dx * dx + dz * dz <= r2 then   -- 一圈，不是方的（方的四个角多三成）
+            local x0, z0 = (cx0 + dx) * CH, (cz0 + dz) * CH
+            if math.abs(x0 + CH / 2) < SR and math.abs(z0 + CH / 2) < SR then f(x0, z0) end
+          end
+        end
+      end
+    end
+  end
+  if G then
+    G.terrainAreaLeft = function(pts)
+      local left, all, got = 0, 0, {}
+      areaChunks(pts, function(x0, z0)
+        local k = ckey(x0, z0)
+        if got[k] then return end
+        got[k] = true
+        all += 1
+        if reliefDone[k] then
+          if k == curK then left += 1 end   -- 正写着（分 16 份写，中间让帧）
+          return
+        end
+        local ix, iz = tileOf(x0 + 1, z0 + 1)
+        if not tileDone[ix * 4096 + iz] then left += 1 return end
+        if kindOf[k] then return end   -- 平地：铺大块时就铺好了
+        left += 1   -- 起伏块：只垫了底
+      end)
+      return left, all
+    end
+    local nTok = 0
+    G.terrainWant = function(pts, ref, secs)
+      nTok += 1
+      forced[nTok] = { pts = pts, ref = ref or (pts[1] and pts[1].p), till = os.clock() + (secs or 30) }
+      forceScan = true
+      return nTok
+    end
+    G.terrainUnwant = function(tok) if tok then forced[tok] = nil end end
   end
   local function tileFlat(ix, iz, onRelief)
     local tk = ix * 4096 + iz
@@ -800,11 +850,35 @@ local function terrainDesert(T, onProgress, G, bake)
       for _, c in pairs(urgentRelief) do if c[3] < 1000 then mine = true break end end
       local anyAlive = false
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
-      budget = (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
+      -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
+      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
+    end
+    -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
+    local function wantForced(F)
+      local ref = F.ref
+      local rx, rz = ref.X / CH - 0.5, ref.Z / CH - 0.5
+      areaChunks(F.pts, function(x0, z0)
+        local sc0 = (x0 / CH - rx) ^ 2 + (z0 / CH - rz) ^ 2
+        local ix, iz = tileOf(x0 + 1, z0 + 1)
+        if not tileDone[ix * 4096 + iz] then
+          local ut = urgentTiles[ix * 4096 + iz]
+          if not ut then urgentTiles[ix * 4096 + iz] = { ix, iz, sc0 } elseif sc0 < ut[3] then ut[3] = sc0 end
+        end
+        local k = ckey(x0, z0)
+        if kindOf[k] == nil then step() end
+        if not reliefDone[k] and kindAt(x0, z0) == false then
+          local u = urgentRelief[k]
+          if not u then urgentRelief[k] = { x0, z0, sc0 } elseif sc0 < u[3] then u[3] = sc0 end
+        end
+      end)
     end
     local function scan()
       table.clear(seen)
+      local tNow = os.clock()
+      for tok, F in pairs(forced) do
+        if tNow > F.till then forced[tok] = nil else wantForced(F) end
+      end
       -- 真人（和他开的车、试驾的靶子）先扫、先定预算：身边 ±6 块（一千五百格）。原来十几辆电脑车也一样 ±6 块、按实体的顺序扫——
       --   头一回扫到一块要打 81 个点定地貌，十辆车两千来块，扫完才轮到真人
       for _, pl in ipairs(Players:GetPlayers()) do
@@ -873,7 +947,8 @@ local function terrainDesert(T, onProgress, G, bake)
     --   按每帧 4 毫秒要十几秒，这期间不看真人在哪：用户 11-28 晚截图「雪山图这一块一直加载不」，真人身边那块一直排不上）
     local hotQ, hi = {}, 1
     while true do
-      if os.clock() >= scanAt then
+      if os.clock() >= scanAt or forceScan then
+        forceScan = false
         scanAt = os.clock() + 0.5
         local okS, errS = pcall(scan)   -- 扫描出错（某个实体的零件刚被删之类）不能把整个后台写地形停掉
         if not okS then warn("[地形] 插队扫描出错：" .. tostring(errS)) end

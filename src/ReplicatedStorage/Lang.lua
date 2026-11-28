@@ -769,6 +769,12 @@ add("coach.redeploy", "重新部署（目标太远，不算阵亡）", "Redeploy
 add("coach.brake", "刹车", "Brake")
 add("coach.hangar", "长按：回机库", "Hold: back to hangar")
 add("ui.holdHangar", "按住 H：回机库", "Hold H: back to hangar")
+-- 试驾出车前的加载画面（TestLoad.lua；用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」）
+add("tload.cap", "训练场", "Test range")
+add("tload.terrain", "正在生成地形……", "Generating terrain…")
+add("tload.stream", "正在加载周围……", "Loading the area…")
+add("tload.spawn", "正在出车……", "Bringing out the vehicle…")
+add("tload.settle", "就快好了……", "Almost ready…")
 add("tree.backHangar", "回到机库", "Back in the hangar")
 add("coach.drive", "前进 / 后退", "Drive")
 add("coach.steer", "转向", "Steer")

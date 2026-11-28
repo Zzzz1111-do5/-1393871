@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2222 / 2409 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2227 / 2414 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1143,6 +1143,11 @@ return {
     ["tech.radar.stt"] = "Nur Einzelzielverfolgung (kein TWS)",
     ["tech.radar.tws"] = "Verfolgen beim Suchen: {1} Ziele · bekämpft {2}",
     ["tech.rcs"] = "RCS (frontal, ohne Lasten) ~{1} m² · erfasst auf ~{2} % der Entfernung eines Jägers der 4. Generation",
+    ["tload.cap"] = "Testgelände",
+    ["tload.settle"] = "Gleich fertig…",
+    ["tload.spawn"] = "Fahrzeug wird bereitgestellt…",
+    ["tload.stream"] = "Umgebung wird geladen…",
+    ["tload.terrain"] = "Gelände wird erzeugt…",
     ["touch.aim"] = "ZIELEN",
     ["touch.fire"] = "FEUER",
     ["touch.reload"] = "NACHLADEN",

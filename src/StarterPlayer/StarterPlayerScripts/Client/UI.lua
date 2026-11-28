@@ -1090,6 +1090,10 @@ function UI.init(G)
 
   -- 服务器发来的文字：kind、编号、参数（参数里的 { k = 编号 } 也翻译）
   function G.onMsg(kind, key, ...)
+    if kind == "testLoad" then   -- 试驾出车前的加载画面（TestLoad.lua；服务器 Tech.lua prepArea）：key 是进度
+      if G.testLoadMsg then G.testLoadMsg(key, ...) end
+      return
+    end
     if kind == "hit" then
       if G.hitMarker then G.hitMarker(key) end
       return

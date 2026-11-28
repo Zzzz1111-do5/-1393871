@@ -1025,6 +1025,44 @@ function Tech.init(G)
     end
   end)
   G.on("left", function(P) testWait[P] = nil end)
+  -- 出车前先把训练场那一片加载好（用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」「因为我在图内 你不给我加载好 看起来太别扭了」）：
+  --   原来点了试驾马上把人放进去——雪山图没烘焙时地形开服以后在后台一块块写（十几二十分钟），客户端也还没收到那一片：人已经在图里了，
+  --   周围是一块块垫底的平地，山、坡一块块长出来。现在客户端盖上加载画面（TestLoad.lua「正在加载训练场 N%」），服务器：
+  --   ① 要看的那几片（坦克：出生点一圈 1500 格、每辆靶车一小圈；飞机：跑道 / 直升机坪 / 空中出生那一圈、空中靶区一小圈）
+  --      排在后台写地形的最前面（World.lua G.terrainWant），写完了再往下走——最多等 PREP_MAX 秒（还没写完的进去以后接着按离人近的先写）
+  --   ② 请 Roblox 把出生那一片送到客户端（流式加载）
+  --   ③ 出人、出车（go 里坐进车以后发「到了」，客户端看脚下的地形到了再掀开加载画面）
+  --   烘焙过的地形（World.bake）开服就全了：①一下就过
+  local PREP_MAX = 25
+  local function prepArea(P, at, pts, key)
+    local pl = P.pl
+    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key) end
+    local function gone() return G.P[pl] ~= P or P.alive end
+    say(0, "terrain")
+    local t0 = now()
+    if G.terrainWant and G.terrainAreaLeft and pts and #pts > 0 then
+      local okW, tok = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
+      local left = G.terrainAreaLeft(pts)
+      local left0 = math.max(1, left)
+      while left > 0 and now() - t0 < PREP_MAX do
+        say(0.8 * (1 - left / left0), "terrain")
+        task.wait(0.25)
+        if gone() then break end
+        P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等地形这几秒里再点一下不算
+        if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+        left = G.terrainAreaLeft(pts)
+      end
+      if okW then pcall(G.terrainUnwant, tok) end
+      G.testPrepLeft = left   -- 测试用：进去时还剩几块没写
+    end
+    if gone() then return false end
+    say(0.82, "stream")
+    if G.streamAround then G.streamAround(pl, at, 8) end
+    if gone() then return false end
+    say(0.94, "spawn")
+    G.testPrepT = now() - t0   -- 测试用：等了多久
+    return true
+  end
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or G.pve or not G.ACT.deploy then return end
@@ -1079,27 +1117,49 @@ function Tech.init(G)
       local okR, run, lifted = pcall(AD.takeoffRun, AD.get(it.play), { treeKey = it.key, thrK = fx.thr, h = spawnAt.Y })
       if okR and run and (not lifted or run > rm.runwayLeft(idx) * 0.95) then sky = true end
     end
+    local d = air and AD.get(it.play)
+    local airBase, skyAt, skyV   -- 飞机：空中靶区中心；空中出生的位置、速度
+    if air then
+      -- 飞机、直升机：靶区在挡弹墙北面（空中靶区，MapRange.AIRTGT），朝北摆靶
+      airBase = rm.airTarget()
+      -- 空中出生（上面估的跑道上滑不起来 sky、下面摆不到跑道 / 直升机坪上的兜底）：朝北、带 0.8 倍军推最大速度（客户端 Fly.lua 空中出发也按这个）；
+      --   固定翼往南退到离靶区中心 RUNIN 秒航程的地方、朝北进场——原来在靶区中心正上方出来：地面靶在正前方 0～1460 格，1200 格高、
+      --   600 格 / 秒平飞投炸弹要提前 5000 多格松手，一出来就已经飞过了靶子，轰炸机掉头半径又有好几公里；现在轰-6K 出来九秒多才到投弹点。
+      --   直升机照旧在靶区上方 140 格悬停出来
+      skyV = heli and 0 or (((d and d.vMil) or 200) * 0.8)
+      local b0 = airBase - Vector3.new(0, 0, -1) * math.min(skyV * RUNIN, 12000)
+      skyAt = Vector3.new(b0.X, G.Map.height(b0.X, b0.Z) + (heli and 140 or (W.airSpawnH or 1200)), b0.Z)
+    end
+    -- 先把要看的那几片加载好（见上面 prepArea）：坦克看出生点一圈、每辆靶车那儿；飞机看跑道 / 直升机坪（空中出生的看出生那一圈）、空中靶区
+    local view = sky and skyAt or spawnAt
+    local pts = { { p = view, rad = 6 } }
+    if air then
+      table.insert(pts, { p = airBase, rad = 3 })
+    else
+      local tg = rm.targets and (idx < rm.LANES) and rm.targets(idx % rm.LANES + 1, RANGE)   -- 雪山训练场按地形挑的靶车位置（go 里摆靶车用同一份）
+      for _, t in ipairs(tg or {}) do table.insert(pts, { p = t.pos, rad = 2 }) end
+    end
+    if not prepArea(P, view, pts, key) then
+      reserved[P] = nil
+      if G.P[P.pl] == P and not P.alive then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
+      return
+    end
+    if G.inMatch and G.inMatch(P) then   -- 等的这几秒里排进了一局：不出车
+      reserved[P] = nil
+      pcall(G.msg, P.pl, "testLoad", 1, "fail")
+      return
+    end
+    local went = false
     local function go()
-      if not P.alive or not P.char then return end
+      went = true
+      if not P.alive or not P.char then pcall(G.msg, P.pl, "testLoad", 1, "fail") return end
       testClean(P)
       local s = { P = P, idx = idx, dummies = {}, drones = {}, foe = (P.team == "atk") and "def" or "atk", air = air, rm = rm, where = where }
-      local d = air and AD.get(it.play)
-      local skyAt, skyV   -- 空中出生的位置、速度
-      if air then
-        -- 飞机、直升机：靶区在挡弹墙北面（空中靶区，MapRange.AIRTGT），朝北摆靶
-        s.base, s.dir = rm.airTarget(), Vector3.new(0, 0, -1)
-        -- 空中出生（上面估的跑道上滑不起来 sky、下面摆不到跑道 / 直升机坪上的兜底）：朝北、带 0.8 倍军推最大速度（客户端 Fly.lua 空中出发也按这个）；
-        --   固定翼往南退到离靶区中心 RUNIN 秒航程的地方、朝北进场——原来在靶区中心正上方出来：地面靶在正前方 0～1460 格，1200 格高、
-        --   600 格 / 秒平飞投炸弹要提前 5000 多格松手，一出来就已经飞过了靶子，轰炸机掉头半径又有好几公里；现在轰-6K 出来九秒多才到投弹点。
-        --   直升机照旧在靶区上方 140 格悬停出来
-        skyV = heli and 0 or (((d and d.vMil) or 200) * 0.8)
-        local b0 = s.base - s.dir * math.min(skyV * RUNIN, 12000)
-        skyAt = Vector3.new(b0.X, G.Map.height(b0.X, b0.Z) + (heli and 140 or (W.airSpawnH or 1200)), b0.Z)
-      end
+      if air then s.base, s.dir = airBase, Vector3.new(0, 0, -1) end
       -- 流式加载：先请服务器把出生那一片送过去（人在战场那边出生的，十万格外的地形、零件这时还没到客户端）——空中出生的送空中那一片
       --   （原来一直送跑道东头，离空中出生的地方一万多格）；无人机也一样：画面是无人机那边，操作员被钉在原地（Air.lua seat），不会掉下去
       if G.streamAround then G.streamAround(P.pl, sky and skyAt or spawnAt, 8) end
-      if not P.alive or not P.char then return end
+      if not P.alive or not P.char then pcall(G.msg, P.pl, "testLoad", 1, "fail") return end
       local e
       local aloft = false   -- 在空中出生的（sky、兜底）
       if air then
@@ -1116,7 +1176,7 @@ function Tech.init(G)
         s.base, s.dir = spawnAt, spawnDir
         e = G.spawnGroundVeh(P.team, it.play, CFrame.lookAt(s.base, s.base + s.dir), false, P, nil)
       end
-      if not e then reserved[P] = nil return end
+      if not e then reserved[P] = nil pcall(G.msg, P.pl, "testLoad", 1, "fail") return end
       tests[P] = s
       reserved[P] = nil   -- 登记进 tests 了：不用再占
       P.inTest = true
@@ -1165,6 +1225,7 @@ function Tech.init(G)
       elseif heli then msg = "tree.testOnPad"
       elseif air then msg = "tree.testOnAir" end
       G.msg(P.pl, "info", msg, it.name)
+      pcall(G.msg, P.pl, "testLoad", 1, "in")   -- 坐进车了：客户端看脚下的地形到了就掀开加载画面（TestLoad.lua）
     end
     P.testDeploy = true   -- Round.lua deploy：试驾不受出生点 / 准备阶段 / 兵力限制（用户 11-26「训练场目前没发试驾飞机了」）
     -- 人直接生在训练场出车的地方（11-28：训练场开服就建，战场的图还没定、没有出生点时主界面也能试驾；原来先生在战场的基地、再挪过来）
@@ -1174,6 +1235,10 @@ function Tech.init(G)
     pcall(function() P.pl:SetAttribute("TestDriveAt", workspace:GetServerTimeNow()) end)
     G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
     P.testDeploy, P.testSpawnCF = nil, nil
+    -- 出人没成（deploy 拦下了、掉线）：加载画面别一直盖着
+    task.delay(12, function()
+      if not went and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
+    end)
   end
   -- 同一个人一次只走一趟：雪山图上的靶道第一次用到要按地形现算（SnowRange，会等几帧）、出车 LoadCharacter 也要等——
   --   这中间又点了一下、或者靶场好了自动接着试（testLater）撞上，都不理（不然出两次车、占两条靶道）
