@@ -112,7 +112,7 @@ TM.CATS = {
   { id = "eng", slots = { "eng" } },
   { id = "cam", slots = { "cam" } },
 }
--- 用户 11-22：「坦克不要弄哪个机枪」——坦克不带机枪（VehDefs.TANK_MG）：车顶武器这一位（原装机枪 / GAU-8 加特林）也去掉
+-- 坦克带不带机枪照 VehDefs.TANK_MG（11-22 关过、11-28 夜开回来）：不带的时候车顶武器这一位（原装机枪 / GAU-8 加特林）也去掉
 local TANK_MG = false
 local VD = nil   -- 型号表（noEra、like 按它查：TM.eraOf、文件末尾的退同族）
 do

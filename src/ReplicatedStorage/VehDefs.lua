@@ -754,9 +754,10 @@ for _, d in pairs(D) do
   end
 end
 
--- 用户 11-22：「坦克不要弄哪个机枪」——主战坦克（cat = "tank"）不要机枪：并列机枪、车顶的遥控武器站 / 手动重机枪都去掉，只剩主炮
---   （机器人开的坦克打步兵也用主炮）；步战车、轻型车、防空车照旧。想加回来把 VehDefs.TANK_MG 改成 true
-VehDefs.TANK_MG = false
+-- 主战坦克的机枪：11-22 用户「坦克不要弄哪个机枪」时关掉过（并列机枪、车顶的遥控武器站 / 手动重机枪都去掉，只剩主炮）；
+--   11-27「坦克的机枪就用空格键触发吧」、11-28 夜「为什么没有机枪 豹2a7」——开回来：并列机枪（主炮旁边）、车顶武器站照原车，
+--   按住空格打（Drive.lua），机器人开的坦克打步兵也用（AIVeh.lua weaponsOf）。改成 false 又全去掉
+VehDefs.TANK_MG = true
 if not VehDefs.TANK_MG then
   for _, d in pairs(D) do
     if d.cat == "tank" then

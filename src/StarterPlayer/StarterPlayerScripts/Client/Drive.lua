@@ -1290,8 +1290,15 @@ function Drive.init(G)
       -- 履带车转弯吃速度：一侧离合 + 刹车（战雷现在的转向机构），高速打满一个 90° 掉 5～10 公里 / 时（原来 0.35，一个弯掉三十多公里 / 时）
       if tracked then a -= math.abs(st.yr or 0) * v * 0.14 end
     end
-    -- 空格：刹车（战雷坦克的「急停」，比反着推油门停得还快；松开照常走）
-    if not st.airS and key(Enum.KeyCode.Space) and G.hangarActive and G.hangarActive() then
+    -- 空格：刹车（战雷坦克的「急停」，比反着推油门停得还快；松开照常走）——只给没有机枪的车（SU-100 这种）：
+    --   有机枪的车空格是机枪（用户 11-27「坦克的机枪就用空格键触发吧」；原来战雷模式（只开车）下空格一直是刹车，按了不开机枪——
+    --   11-28 夜「为什么没有机枪 豹2a7」）。刹车照旧可以反着推油门
+    local hasMg = false
+    for _, wid in ipairs(d.weapons or {}) do
+      local w0 = VD.W[wid]
+      if w0 and w0.kind == "gun" then hasMg = true break end
+    end
+    if not st.airS and not hasMg and key(Enum.KeyCode.Space) and G.hangarActive and G.hangarActive() then
       st.brkK = math.min(1, (st.brkK or 0) + dt / 0.1)
       a = -math.sign(v) * math.min(math.abs(v) / math.max(dt, 1e-3), 16.5 * math.clamp(sf.grip or 1, 0.15, 1.1) * st.brkK)
     end
@@ -2247,7 +2254,8 @@ function Drive.init(G)
       if st.aimPt then G.R.Act:FireServer("wtArty", st.aimPt) end
     elseif k == Enum.KeyCode.J and st.em and st.em:GetAttribute("Plow") ~= nil then   -- 扫雷犁（坦克改装）：放下 / 升起（升起要 11 秒）
       G.R.Drive:FireServer({ op = "plow", down = (st.em:GetAttribute("Plow") or 0) < 1 })
-    elseif k == Enum.KeyCode.Space and not (G.hangarActive and G.hangarActive()) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
+    elseif k == Enum.KeyCode.Space and (mgWeapon() ~= nil or not (G.hangarActive and G.hangarActive())) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
+      --   （战雷模式也是：原来只开车的对局里空格只是刹车，机枪按不出来；没有机枪的车空格照旧是刹车，见上面 physics）
       st.mgFiring = true
       local mw = mgWeapon()
       if mw then tryFire(mw) end
