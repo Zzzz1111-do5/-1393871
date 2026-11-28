@@ -3,7 +3,7 @@
 --     （Thr、Gear、Pit、Rol、Yaw、Bay、BayS、Rpm、Ty、Gp……）摆；自己开的用本地的；被击毁的往下掉、冒火冒黑烟，落地炸一下
 --   驾驶（服务器推来的 S.veh.air）：位置在本地算，每秒 15 次报给服务器（Air.lua 查速度、查撞地）
 --     固定翼（用户 11-21：改成 WASD 控制方向、不要准心控制；飞机太灵活）：键盘就是驾驶杆——S 拉杆抬头、W 推杆低头、A / D 滚转、
---       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g，小坡度自己慢慢摆平；
+--       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g、保持坡度（不回正）；
 --       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住 Alt 鼠标自由看；
 --       滚转、俯仰角速度和最大过载收到真飞机的五六七成（AGIL）。无人机（平板上飞）照旧鼠标给方向、W / S 油门；
 --       开着光电吊舱、飞出作战区自动掉头时也是按给的方向自动飞（教官）；
@@ -1657,7 +1657,9 @@ function Fly.init(G)
       local p0 = cf.Position
       local gH = ground(p0.X, p0.Z)
       local agl = p0.Y - d.gearH - gH
-      if agl < 45 and (gH > 0.4 or AD.onDeck(Map, p0.X, p0.Z) ~= nil) then landAid = math.max(agl, 0) end
+      -- 只在往下落（进近、接地）时：刚离地往上爬时压坡度不再被摆平（用户 11-28 夜「把飞机回正取消掉」）
+      local sinking = (st.vel and st.vel.Y or 0) < 1.5 or agl < 3
+      if agl < 45 and sinking and (gH > 0.4 or AD.onDeck(Map, p0.X, p0.Z) ~= nil) then landAid = math.max(agl, 0) end
     end
     st.landAid = landAid
     -- 发动机（FlightModel.engine：转速有惯性、加力要点火）：地上滑跑、天上都按它；st.thrE 给声音、尾焰（0 ~ 130）
@@ -1709,8 +1711,29 @@ function Fly.init(G)
     local upright = upV.Y > 0.3   -- 没倒飞、没在翻筋斗
     local nCmd, rc, yc
     local stickHeld = math.abs(st.kP or 0) + math.abs(st.kR or 0) + math.abs(st.kY or 0) > 0.02
-    if G.mobile or (kb and not st.eo and (not mAim or stickHeld)) then   -- 出作战区也照旧自己飞（不再自动掉头，服务器读秒）
-      -- 驾驶杆（键盘 / 手机摇杆）：往后拉要过载、松杆 1 g，坡度 33° 以内补一点杆保高度；没压 A / D、坡度 20° 以内机翼慢慢自己摆平
+    -- 鼠标瞄准时按方向键（W / S / A / D / Q / E）直接操纵，松开以后不回正（用户 11-28 夜「把飞机回正取消掉」）：原来准星圈停在按键之前的地方，
+    --   一松键教官就把飞机拽回那里——滚了一圈又滚回来、压坡度转过去的又转回来（11-28 夜先改成 1.5 秒慢慢拽回，还是嫌回正）。
+    --   现在按着方向键时准星圈跟着航迹走，松开以后接着按杆的样子飞（电传保持坡度、1 g）、准星圈照旧跟着航迹；
+    --   鼠标再动（累计 1.5° 以上）才由教官从现在的航迹出发、照鼠标推的方向飞过去
+    local MHOLD = rad(1.5)
+    if mAim and kb and not st.eo and not st.ground and not st.bsight then
+      if stickHeld then
+        st.mHold, st.mHoldYaw, st.mHoldPitch = true, 0, 0
+      elseif st.mHold then
+        local yo, po = st.mHoldYaw or 0, st.mHoldPitch or 0
+        if yo * yo + po * po > MHOLD * MHOLD then
+          st.mHold = false
+          setAim(st.vdir or fwd)
+          st.aimYaw += yo
+          st.aimPitch = clamp(st.aimPitch + po, -1.45, 1.45)
+          st.mResume = os.clock()
+        end
+      end
+    else
+      st.mHold = false
+    end
+    if G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold)) then   -- 出作战区也照旧自己飞（不再自动掉头，服务器读秒）
+      -- 驾驶杆（键盘 / 手机摇杆）：往后拉要过载、松杆 1 g，坡度 33° 以内补一点杆保高度；松开 A / D 保持坡度（不回正）
       local pull = -pitchIn   -- 往后拉为正
       nCmd = (pull >= 0) and (1 + pull * (GMAX - 1)) or (1 + pull * 3)   -- 推杆到 −2 g
       if math.abs(pitchIn) < 0.05 and upright and not st.ground then
@@ -1718,10 +1741,9 @@ function Fly.init(G)
         nCmd = 1 + (1 / math.cos(phi) - 1) * (1 - Map.smooth(rad(33), rad(60), phi))
       end
       rc, yc = rollIn * ROLL, yawIn * rad(d.yaw) * 0.6
-      if rollIn == 0 and upright and not st.ground and math.abs(bank) < rad(20) then rc = clamp(bank * 2.5, -1, 1) * ROLL * 0.3 end
       if landAid and rollIn == 0 then rc = clamp(bank * 2.5, -1, 1) * ROLL end   -- 贴着跑道 / 甲板：机翼自动摆平
-      if kb and not mAim then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞）；
-      --   战雷式按着方向键时不动它：松开以后教官追回鼠标那里
+      if kb and (not mAim or not st.ground) then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞；
+      --   鼠标瞄准时按着方向键、松开以后鼠标没动：准星圈也跟着航迹，见上面）
       if mAim and st.ground then setAim(fwd) end   -- 地上滑跑：鼠标圈跟着机头（离地以后再交给鼠标）
     else
       local aim = autoDir()
@@ -1839,26 +1861,21 @@ function Fly.init(G)
       yc = clamp(psi * 2.2, -rad(d.yaw) * 0.6, rad(d.yaw) * 0.6) * (1 - Map.smooth(rad(6), rad(12), off)) * bankK
       if rollIn ~= 0 then rc = rollIn * ROLL end
     end
-    -- 鼠标瞄准：方向键接管完松开以后，教官不马上全力追回准星圈（用户 11-28 夜「飞机不管转弯还有滚筒 为什么都会回正呢
-    --   我觉得这回正可以有但是目前回正太明显了」）：原来一松键教官就按满滚转角速度、满过载拽回去（压着坡度松手马上整架滚回来）；
-    --   现在松开以后 1.5 秒里教官的滚转、过载从两成慢慢放到满——照样回到准星圈那里（战雷的教官也回去），只是不猛
-    if mAim and kb then
-      if stickHeld then st.ovrOn = true
-      elseif st.ovrOn then
-        st.ovrOn = false
-        st.ovrEnd = os.clock()
-      end
-      local ek = (st.ovrEnd and not stickHeld) and clamp((os.clock() - st.ovrEnd) / 1.5, 0, 1) or 1
+    -- 鼠标瞄准：方向键松开、鼠标一动，教官接手的头 0.6 秒滚转、过载从三成五放到满（不一下子猛滚）
+    if mAim and kb and st.mResume and not stickHeld and not st.mHold then
+      local ek = clamp((os.clock() - st.mResume) / 0.6, 0, 1)
       if ek < 1 then
-        local k = 0.2 + 0.8 * ek * ek
+        local k = 0.35 + 0.65 * ek
         rc = rc * k
         nCmd = 1 + (nCmd - 1) * k
+      else
+        st.mResume = nil
       end
     end
     -- 教官给的过载、滚转角速度、偏航（飞行员昏迷、断翼、平尾没了这些交给 FlightModel 按受伤算）
     st.nCmd = clamp(nCmd, -2, GMAX)
     st.yawCmd = yc
-    local stickMode = G.mobile or (kb and not st.eo and (not mAim or stickHeld))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
+    local stickMode = G.mobile or (kb and not st.eo and (not mAim or stickHeld or st.mHold))   -- 键盘 / 手机摇杆直接操纵（不然教官飞）
     if st.ground then st.pr, st.rr, st.yr = 0, 0, 0 st.c.pit, st.c.rol, st.c.yaw = 0, 0, 0 end
     local pos = cf.Position
     if st.ground and st.cat then
@@ -2016,6 +2033,7 @@ function Fly.init(G)
         env.ko = wa.ko   -- 飞行员昏迷：松了杆，机头慢慢掉下去
       end
       st.airbrake = inp.brake
+      st.fmInp = inp   -- 测试看飞控这一帧拿到的输入
       local dx, dy, dz = FM.step(F, D, dt, inp, env)
       if st.trig and (st.gunAmmo or 0) > 0 then   -- 航炮的后坐：开火时掉一点速度（30 毫米炮的后坐力有几吨）
         local k = math.max(0, 1 - (5 / AD.M) * dt / math.max(F.Va, 1))
@@ -2749,6 +2767,10 @@ function Fly.init(G)
           -- 战雷式鼠标瞄准：鼠标转想去的方向（世界里的方向，可以转到身后——飞机掉头追过去）
           st.aimYaw -= md.X * SENS
           st.aimPitch = clamp(st.aimPitch - md.Y * SENS, -1.45, 1.45)
+          if st.mHold then   -- 按完方向键、准星圈跟着航迹的时候：鼠标推了多少记下来，过了 1.5° 教官照这个接手
+            st.mHoldYaw = (st.mHoldYaw or 0) - md.X * SENS
+            st.mHoldPitch = (st.mHoldPitch or 0) - md.Y * SENS
+          end
         elseif st.pilot and not st.uav then
           -- 有人开的固定翼（用户 11-21：WASD 控制方向、不要准心控制）、战雷鼠标瞄准时在地上滑跑：鼠标不管方向，鼠标直接转镜头——
           --   看世界里的一个方向（方位、俯仰），转到哪停在哪，不再被拽回机头（用户 11-28「飞机驾驶不要强制让镜头跟着机头」；
@@ -2823,7 +2845,13 @@ function Fly.init(G)
       local ceil = Map.CEIL or 2600   -- 升限按地图（雪山的角峰四千多格，上面还要留两三千格飞：Map.CEIL 7200）
       if p.Y > ceil then
         st.cf = st.cf - V(0, p.Y - ceil, 0)
-        if st.fm and st.fm.live then st.fm.vy = math.min(st.fm.vy, 0) end
+        if st.fm and st.fm.live then
+          st.fm.vy = math.min(st.fm.vy, 0)
+          -- 顶着升限：飞行物理接着算（只是高度、爬升率封住），不当成「别处改了姿态」每帧重新起步——原来每帧重启，飞控的回路接不上，
+          --   贴着升限一拉杆机头就自己一直往上翻、越拉越大（模拟器量的：松杆 5 秒机头从 9° 翻到 45°、过载 3.8 g）
+          st.vel = V(st.vel.X, math.min(st.vel.Y, 0), st.vel.Z)
+          st.fmCF, st.fmVel = st.cf, st.vel
+        end
       end
     else
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器

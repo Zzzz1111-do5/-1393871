@@ -11,7 +11,7 @@
 --     失速：一边机翼先掉（翼尖先失速）、滚转阻尼变正（自转，尾旋的起因）、大迎角航向静稳定变负（偏离）。
 --   发动机：军推 + 加力，转速有惯性（慢车到军推几秒，加力点火要一下），推力随马赫数、空气密度变；涡桨（无人机）按功率；推力矢量（喷口偏转产生力矩）。
 --   操纵（每型照真机）：
---     fbw 电传（数字 / 模拟）：拉杆 → 过载指令、压杆 → 滚转角速度指令（松杆保持坡度、小坡度自己改平），迎角限制、过载限制、偏航阻尼与协调转弯；
+--     fbw 电传（数字 / 模拟）：拉杆 → 过载指令、压杆 → 滚转角速度指令（松杆保持坡度），迎角限制、过载限制、偏航阻尼与协调转弯；
 --         舵面用动态逆（按当前动压求要多大舵偏才得到想要的角加速度）算，舵偏、舵偏速率有限，增益（带宽）按型号——重的、老的电传慢一些
 --     cas 增稳 / 控制增强（F-15、F-14、米格-29）：同上但增益低、没有硬的迎角限制（拉到最大升力系数为止）
 --     mech 机械操纵（歼-6、歼-8、A-10、苏-25、轰-6K）：杆直接对舵面（按动压排的传动比：高速满杆不至于一下拉爆，低速满杆能拉进失速），
@@ -535,7 +535,7 @@ local function linear(s) return s end
 ---------------------------------------------------------------- 一步
 
 -- inp：mode "stick"（sx 压杆右正、sy 拉杆正、sz 右舵正，−1 ~ 1）/ "cmd"（n 过载、p 滚转角速度 rad/s、r 偏航角速度附加 rad/s）、
---   level 没压杆时小坡度自己改平、thr 油门 0 ~ 130、brake 减速板、gear 0 ~ 1、flap 0 ~ 1
+--   levelHard 贴着跑道没压杆时机翼摆平（别的时候松杆都保持坡度）、thr 油门 0 ~ 130、brake 减速板、gear 0 ~ 1、flap 0 ~ 1
 -- env：m 质量 kg、h 高度 m、agl 离地 m（地效）、dCD0 外挂阻力系数增量、thrK 推力倍数（受伤、改装）、ctlK 舵效（受伤）、pitchK 俯仰舵效（平尾没了）、
 --   liftK 升力倍数（断翼）、Lext 额外滚转力矩系数（断翼）、nzK 过载上限倍数（重了）、out 熄火、ko 飞行员昏迷
 -- 返回这一帧的位移（世界坐标，米）
@@ -737,7 +737,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       need = need - Tl * sin(F.tvp)
     end
     de_c = safeDiv(need, Me, (rev >= 0) and -1 or 1)
-    -- 滚转：角速度指令（松杆保持坡度，坡度 12° 以内慢慢改平）
+    -- 滚转：角速度指令（松杆保持坡度）
     local pc
     if mode == "cmd" then
       pc = inp.p or 0
@@ -813,6 +813,14 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     local sx = shp(clamp(inp.sx or 0, -1, 1))
     if abs(sx) < 0.01 and inp.levelHard then sx = clamp(-phi * 2.5, -0.7, 0.7) end
     da_c = sx * daFull
+    if abs(sx) < 0.01 and not inp.levelHard then
+      -- 松杆保持坡度（用户 11-28 夜「把飞机回正取消掉」）：原来副翼回中，侧滑带来的上反力矩、螺旋稳定性让机翼慢慢自己摆平——
+      --   A-10C、苏-25 压到 60° 多松手，8 秒回到 40° 多，歼-8、轰-6K 也回十几度。现在当飞行员按住坡度：副翼顶掉上反、偏航带出来的滚转力矩，
+      --   再收住滚转角速度（最多用满杆副翼的一半）；快失速时逐渐不管（掉翼照真的来），断翼的那份不顶（照样往断的那边滚）
+      local L0 = qSb * (D.Clb * sbe + Clp * ph + D.Clr * rh)
+      local hold = safeDiv(-Ixx * 6 * p - (Iyy - Izz) * q * r - L0, La, (rev >= 0) and 1 or -1)
+      da_c = clamp(hold, -0.5 * daFull, 0.5 * daFull) * (1 - smooth(0.8 * D.aSr, D.aSr, aa))
+    end
     dr_c = -shp(clamp(inp.sz or 0, -1, 1)) * D.drr * clamp(sqrt(20000 / math.max(qb, 1)), 0.3, 1) + D.Kr * r
   end
   -- 舵机：限偏度、限速率（平尾往下打的范围小一点）
