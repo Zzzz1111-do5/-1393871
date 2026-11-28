@@ -1843,7 +1843,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-28 21:20 9677a5e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-28 21:45 5a3ce98"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -4710,6 +4710,55 @@ return GD
       </Item>
       <Item class="ModuleScript" referent="19">
         <Properties>
+          <string name="Name">GroundRadars</string>
+          <ProtectedString name="Source"><![CDATA[-- 全面大战场（共用）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
+--   客户端 AaFcs.lua（防空火控：只画雷达真的探测到的、雷达开关、雷达图标）、WtFlight.lua（飞行员的告警器：开着雷达、罩着自己的敌方防空车）、
+--   服务器 GroundRadar.lua（开关、锁定转告）都按这张表
+--   数照公开资料（搜索 / 跟踪雷达对战斗机的作用距离，拿不准的标「估」）；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
+--   字段：km 搜索雷达作用距离（公里；没有搜索雷达的写 nil）、tkm 跟踪雷达（能锁）的作用距离、rwr 敌方告警器上的代号、
+--     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字
+local GR = {}
+GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格）
+
+GR.DEF = {
+  gepard1a1 = { km = 15, tkm = 15, rwr = "GEP", notch = 22, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
+  gepard1a2 = { km = 15, tkm = 15, rwr = "GEP", notch = 20, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
+  pgz07 = { km = 15, tkm = 12, rwr = "P07", notch = 22, name = "07 式自行高炮搜索 / 跟踪雷达（估）", en = "Type 07 search / tracking radar (est.)" },
+  pgl625 = { km = 12, tkm = 10, rwr = "625", notch = 22, name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
+  pantsir = { km = 36, tkm = 24, rwr = "S1", notch = 18, name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
+  ld2000 = { km = 15, tkm = 10, rwr = "LD", notch = 22, name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
+  mshorad = { km = 20, tkm = 15, rwr = "MSH", notch = 18, name = "RPS-42 半球雷达", en = "RPS-42 hemispheric radar" },
+  cram = { km = 5.5, tkm = 5, rwr = "CRM", notch = 25, name = "密集阵 Ku 波段搜索 / 跟踪雷达", en = "Phalanx Ku-band search / track radar" },
+  patriot = { km = 100, tkm = 70, rwr = "PAT", notch = 15, name = "AN/MPQ-65 相控阵雷达", en = "AN/MPQ-65 phased-array radar" },
+  m163 = { km = nil, tkm = 5, rwr = "VUL", notch = 30, name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
+}
+-- 这一型的雷达（量程换成格）；没有雷达返回 nil
+local cache = {}
+function GR.of(id)
+  if type(id) ~= "string" then return nil end
+  local c = cache[id]
+  if c ~= nil then return c or nil end
+  local d = GR.DEF[id]
+  if not d then cache[id] = false return nil end
+  c = {
+    id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm,
+    search = d.km ~= nil,
+    range = d.km and math.floor(GR.K * math.sqrt(d.km)) or 0,       -- 搜索雷达看得到多远（格）
+    track = math.floor(GR.K * math.sqrt(d.tkm or d.km or 1)),       -- 能锁多远（格）
+  }
+  c.emit = math.max(c.range, c.track)   -- 敌方告警器收得到多远（开着雷达就在发射）
+  cache[id] = c
+  return c
+end
+-- 开着没有（车模属性 RadarOn：没写 = 开着，出车默认开）
+function GR.on(m) return m ~= nil and m:GetAttribute("RadarOn") ~= false end
+
+return GR
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
           <string name="Name">GunMods</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——改枪（用户 11-20：「做一整套改枪系统，对标三角洲行动」；服务器、客户端共用）
 --   每把枪几个改装位：枪口、瞄具、前握把、弹匣、战术（狙击枪只有枪口）；每个位几样配件，配件是 Sketchfab 上 CC-BY 的原模型
@@ -5141,7 +5190,7 @@ return GM
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">HatchDefs</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——载具的舱盖、车门、跳板（用户 11-24：「坦克舱门开合动画」「你记得按照现实中不同坦克的舱门开合模式去做哈」）
@@ -5308,7 +5357,7 @@ return H
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">HitSurf</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——子弹打在什么上面（弹着点的样子、声音按它出；用户：枪打在坦克上要有火花）：
@@ -5359,7 +5408,7 @@ return HitSurf
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">HudIcons</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/hudicons.py），别手改：驾驶界面的图标——每辆地面载具的侧面全息图标（原模型正侧面拍的，灰度、带柔光晕，
@@ -5503,7 +5552,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">HudMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/hud.mjs），别手改：飞机座舱平显（光学瞄准屏）原模型的元数据
@@ -5523,7 +5572,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">ImportTurn</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——导入的原模型摆放时要补回的半圈（服务器、客户端共用）
@@ -5540,7 +5589,7 @@ return { TURN = skip and CFrame.new() or CFrame.Angles(0, math.pi, 0) }
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">ImportedAir</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/air2glb.py），别手改：网页版飞机、直升机模型原样转成的 Roblox 模型（models/air/<文件名>.glb）的元数据
@@ -5647,7 +5696,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">ImportedMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/mdl2glb.py），别手改：装备原模型（models/veh/<模型键>.glb）的元数据——网页版的模型原样转的，网页版没有的从 Sketchfab 下载（tools/models/sfveh.py）
@@ -5705,7 +5754,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">ImportedShip</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/ship2glb.py、tools/models/sfship.py），别手改：舰艇模型（models/ship/<型号>.glb）的元数据
@@ -5731,7 +5780,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">ImportedTint</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/tint.py），别手改：导入的原模型每块零件（MeshPart 的名字）的平均色——底色贴图按三角形面积取样 × 材质底色，sRGB 0–255
@@ -9549,7 +9598,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">ImportedWpn</string>
           <ProtectedString name="Source"><![CDATA[-- 导弹合集（models/wpn/missiles.glb，tools/models/wpn2glb.py 生成）：署名（主菜单「致谢」）和导入了的型号
@@ -9560,7 +9609,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Lang</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——界面文字。服务器给客户端发的是文字编号和参数，各人按自己的语言显示
@@ -10210,6 +10259,9 @@ add("nuke.det", "核爆", "Nuclear detonation")
 add("nuke.fallout", "辐射区：快离开", "Radiation zone: get out")
 add("nuke.feed", "核打击", "nuclear strike")
 add("nuke.tag", "☢ 爆心", "☢ Ground zero")
+-- 地面防空车的雷达开关（Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
+add("grad.on", "雷达打开：搜索中（开着在发射，敌机的告警器看得到你）", "Radar ON: searching (emitting — enemy RWRs can see you)")
+add("grad.off", "雷达关闭：敌机的告警器看不到你，你也看不到雷达目标", "Radar OFF: enemy RWRs can't see you, and you get no radar contacts")
 -- 挂着核弹出击（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）
 add("nuke.bomberFoe", "⚠ 敌方核轰炸机升空 ⚠", "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠")
 add("nuke.bomberFoeSub", "{1} 挂着核弹 · 在它发射前打下来", "{1} is carrying a nuke · shoot it down before it launches")
@@ -11753,14 +11805,14 @@ return Lang
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="Folder" referent="31">
+      <Item class="Folder" referent="32">
         <Properties>
           <string name="Name">LangPacks</string>
         </Properties>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">de</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2251 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2269 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -12305,6 +12357,8 @@ return {
     ["gm.unlocked"] = "Neue Teile: {1}",
     ["gm.unlocked2"] = "Neue Teile: {1}, {2}",
     ["gm.unlocked3"] = "Neue Teile: {1}, {2}, {3}",
+    ["grad.off"] = "Radar AUS: feindliche RWR sehen dich nicht, du hast aber auch keine Radarkontakte",
+    ["grad.on"] = "Radar AN: Suche (strahlt ab — feindliche RWR sehen dich)",
     ["gs.bino"] = "FERNGLAS",
     ["gs.binoHint"] = "Fernglas · Rad Zoom · R Entfernung · G aufklären · C schließen · Shift / RMT Richtschützenvisier",
     ["gs.binoR"] = "R Entfernung",
@@ -13726,6 +13780,7 @@ return {
     ["(vs HEAT)"] = "(gegen HEAT)",
     ["(vs KE)"] = "(gegen KE)",
     [", int. fuel "] = ", int. Kraftstoff ",
+    ["1RS1 search / 1RS2 tracking radar"] = "1RS1-Suchradar / 1RS2-Zielverfolgungsradar",
     ["2nd ammo type"] = "2. Munitionsart",
     ["3rd ammo type"] = "3. Munitionsart",
     ["; gun, ammo, armour and mobility are its own"] = "; Kanone, Munition, Panzerung und Mobilität sind eigene",
@@ -13746,6 +13801,8 @@ return {
     ["AN/APG-68(V)5 pulse-Doppler"] = "AN/APG-68(V)5 Puls-Doppler",
     ["AN/APG-70 pulse-Doppler"] = "AN/APG-70 Puls-Doppler",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 Puls-Doppler / Puls",
+    ["AN/MPQ-65 phased-array radar"] = "AN/MPQ-65 Phased-Array-Radar",
+    ["AN/VPS-2 ranging radar (range only)"] = "AN/VPS-2-Entfernungsradar (nur Entfernung)",
     ["AP"] = "PZ",
     ["ARM / SAFE"] = "SCHARF / GESICHERT",
     ["Above battle BR"] = "Über Gefechts-BR",
@@ -13936,6 +13993,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (Typ 1475) AESA",
     ["Keyboard"] = "Tastatur",
     ["LASE"] = "LASERN",
+    ["LD-2000 search / tracking radar (est.)"] = "LD-2000 Such- / Zielverfolgungsradar (geschätzt)",
     ["LOADER"] = "LADESCHÜTZE",
     ["LOADOUT"] = "AUSRÜSTUNG",
     ["LOCK"] = "AUFSCH.",
@@ -13970,6 +14028,8 @@ return {
     ["MBT"] = "Kampfpanzer",
     ["MBT II"] = "Kampfpanzer II",
     ["MP"] = "MZ",
+    ["MPDR 12 search / Albis tracking"] = "MPDR 12 Suche / Albis-Verfolgung",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "MPDR 12 Suche / Albis-Verfolgung (1A2-Kampfwertsteigerung)",
     ["MRS UPDATE"] = "MÜNDUNGSREFERENZ (Rohrverkrümmung)",
     ["Main"] = "Allgemein",
     ["Master volume"] = "Gesamtlautstärke",
@@ -14035,6 +14095,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Bezahlt mit Robux. Die Münzen kommen direkt nach dem Kauf und kaufen erforschte Fahrzeuge im Technologiebaum.",
     ["Parts"] = "Ersatzteile",
     ["Performance"] = "Leistung",
+    ["Phalanx Ku-band search / track radar"] = "Phalanx Ku-Band Such- / Verfolgungsradar",
     ["Pick a map"] = "Karte wählen",
     ["Pick a map above, "] = "Oben eine Karte wählen, ",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "Platz wählen, dann INS GEFECHT: Du spawnst darin an deiner Basis. Verlierst du es, kommst du hierher zurück.",
@@ -14047,6 +14108,7 @@ return {
     ["Put out fires yourself"] = "Brände selbst löschen",
     ["Put the pipper on the lead circle · Q radar lock"] = "Leg den Zielpunkt auf den Vorhaltekreis · Q Radaraufschaltung",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "RADARAUFSCHALTUNG %s · %.1f km · Turm folgt · LMT Feuer · Q lösen",
+    ["RADAR OFF"] = "RADAR AUS",
     ["RATE SELECT"] = "KADENZWAHL",
     ["READY"] = "BEREIT",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "FORSCHUNG öffnet den Technologiebaum: Verdiene Forschungspunkte im Gefecht, kaufe erforschte Fahrzeuge mit Münzen und füge sie deiner Aufstellung hinzu (bis zu 5).",
@@ -14054,7 +14116,11 @@ return {
     ["RETICLE ILLUMINATION"] = "STRICHPLATTENBELEUCHTUNG",
     ["RP "] = "FP ",
     ["RP +"] = "FP +",
+    ["RPS-42 hemispheric radar"] = "RPS-42 Halbkugelradar",
+    ["Radar is off: Alt+R to switch it on before locking"] = "Radar ist aus: Alt+R zum Einschalten vor dem Aufschalten",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar aus (feindliche RWR sehen dich nicht) · Alt+R zum Einschalten",
     ["Radiator"] = "Kühler",
+    ["Ranging radar only"] = "Nur Entfernungsradar",
     ["Rank "] = "Rang ",
     ["Realistic"] = "Realistisch",
     ["Redeem"] = "Einlösen",
@@ -14154,7 +14220,9 @@ return {
     ["Turret traverse +15%"] = "Turmschwenken +15 %",
     ["Turret traverse +4% per level"] = "Turmschwenkgeschwindigkeit +4 % pro Stufe",
     ["Turret traverse and looking around (times the overall setting)"] = "Turmschwenken und Umsehen (mal Gesamtwert)",
+    ["Type 07 search / tracking radar (est.)"] = "Typ 07 Such- / Zielverfolgungsradar (geschätzt)",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "Typ 1493 Puls-Doppler (auch als Typ 1474 genannt)",
+    ["Type 625 search / tracking radar (est.)"] = "Typ 625 Such- / Zielverfolgungsradar (geschätzt)",
     ["USA"] = "USA",
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Schaltet die 2. Granate der Kanone frei",
@@ -14222,6 +14290,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "Fahrzeugteile bewegt %d/Bild · Leuchten %d/%d",
     ["vs HEAT"] = "gg. HEAT",
     ["vs KE"] = "gg. KE",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · SUCHE (strahlt ab, verrät dich) · ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · VERFOLGUNG (feindliches RWR warnt) · ",
+    ["○ RADAR OFF · Alt+R · "] = "○ RADAR AUS · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ Zonen einnehmen und halten",
     ["☆ Support ground forces, win air superiority"] = "☆ Bodentruppen unterstützen, Luftüberlegenheit erringen",
   },
@@ -14229,10 +14300,10 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">es</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2268 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2286 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -14776,6 +14847,8 @@ return {
     ["gm.unlocked"] = "Piezas nuevas: {1}",
     ["gm.unlocked2"] = "Piezas nuevas: {1}, {2}",
     ["gm.unlocked3"] = "Piezas nuevas: {1}, {2}, {3}",
+    ["grad.off"] = "Radar APAGADO: los RWR enemigos no te ven, pero tampoco tienes contactos de radar",
+    ["grad.on"] = "Radar ENCENDIDO: buscando (emitiendo — los RWR enemigos te ven)",
     ["gs.bino"] = "PRISMÁTICOS",
     ["gs.binoHint"] = "Prismáticos · rueda zoom · R distancia · G explorar · C cerrar · Shift / clic der. mira del artillero",
     ["gs.binoR"] = "R distancia",
@@ -16222,6 +16295,7 @@ return {
     ["(vs HEAT)"] = "(contra HEAT)",
     ["(vs KE)"] = "(contra KE)",
     [", int. fuel "] = ", comb. interno ",
+    ["1RS1 search / 1RS2 tracking radar"] = "Radar de búsqueda 1RS1 / de seguimiento 1RS2",
     ["2nd ammo type"] = "2.º tipo de munición",
     ["3rd ammo type"] = "3.er tipo de munición",
     ["; gun, ammo, armour and mobility are its own"] = "; cañón, munición, blindaje y movilidad son propios",
@@ -16242,6 +16316,8 @@ return {
     ["AN/APG-68(V)5 pulse-Doppler"] = "AN/APG-68(V)5 Doppler de pulsos",
     ["AN/APG-70 pulse-Doppler"] = "AN/APG-70 Doppler de pulsos",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 Doppler de pulsos / pulsos",
+    ["AN/MPQ-65 phased-array radar"] = "Radar de matriz en fase AN/MPQ-65",
+    ["AN/VPS-2 ranging radar (range only)"] = "Radar telemétrico AN/VPS-2 (solo distancia)",
     ["AP"] = "PERF",
     ["ARM / SAFE"] = "ARMADO / SEGURO",
     ["Above battle BR"] = "Por encima del BR de la batalla",
@@ -16432,6 +16508,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (tipo 1475) AESA",
     ["Keyboard"] = "Teclado",
     ["LASE"] = "MEDIR",
+    ["LD-2000 search / tracking radar (est.)"] = "Radar de búsqueda / seguimiento LD-2000 (est.)",
     ["LOADER"] = "CARGADOR",
     ["LOADOUT"] = "EQUIPO",
     ["LOCK"] = "FIJAR",
@@ -16466,6 +16543,8 @@ return {
     ["MBT"] = "Carros de combate",
     ["MBT II"] = "Carros de combate II",
     ["MP"] = "MP",
+    ["MPDR 12 search / Albis tracking"] = "Búsqueda MPDR 12 / seguimiento Albis",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "Búsqueda MPDR 12 / seguimiento Albis (mejora 1A2)",
     ["MRS UPDATE"] = "ACTUALIZAR MRS (curvatura térmica del tubo)",
     ["Main"] = "Principal",
     ["Master volume"] = "Volumen general",
@@ -16531,6 +16610,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Se paga con Robux. Las monedas llegan justo tras la compra y sirven para comprar vehículos investigados del árbol.",
     ["Parts"] = "Piezas",
     ["Performance"] = "Prestaciones",
+    ["Phalanx Ku-band search / track radar"] = "Radar de búsqueda / seguimiento banda Ku Phalanx",
     ["Pick a map"] = "Elegir mapa",
     ["Pick a map above, "] = "Elige un mapa arriba, ",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "Elige una casilla y pulsa A LA BATALLA: apareces dentro en tu base. Si lo pierdes, vuelves aquí.",
@@ -16543,6 +16623,7 @@ return {
     ["Put out fires yourself"] = "Apagar incendios por tu cuenta",
     ["Put the pipper on the lead circle · Q radar lock"] = "Pon el punto de mira en el círculo de anticipación · Q fijación de radar",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "FIJACIÓN DE RADAR %s · %.1f km · torreta siguiendo · clic izq. fuego · Q soltar",
+    ["RADAR OFF"] = "RADAR APAGADO",
     ["RATE SELECT"] = "SELECCIÓN DE CADENCIA",
     ["READY"] = "LISTO",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "INVESTIGACIÓN abre el árbol: gana puntos de investigación en batalla, compra los vehículos investigados con monedas y añádelos a tu alineación (hasta 5).",
@@ -16550,7 +16631,11 @@ return {
     ["RETICLE ILLUMINATION"] = "ILUMINACIÓN DE LA RETÍCULA",
     ["RP "] = "PI ",
     ["RP +"] = "PI +",
+    ["RPS-42 hemispheric radar"] = "Radar hemisférico RPS-42",
+    ["Radar is off: Alt+R to switch it on before locking"] = "Radar apagado: Alt+R para encenderlo antes de fijar",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar apagado (los RWR enemigos no te ven) · Alt+R para encender",
     ["Radiator"] = "Radiador",
+    ["Ranging radar only"] = "Solo radar telemétrico",
     ["Rank "] = "Rango ",
     ["Realistic"] = "Realista",
     ["Redeem"] = "Canjear",
@@ -16650,7 +16735,9 @@ return {
     ["Turret traverse +15%"] = "Giro de torreta +15%",
     ["Turret traverse +4% per level"] = "Giro de torreta +4% por nivel",
     ["Turret traverse and looking around (times the overall setting)"] = "Giro de torreta y mirar alrededor (por el ajuste general)",
+    ["Type 07 search / tracking radar (est.)"] = "Radar de búsqueda / seguimiento Tipo 07 (est.)",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "Tipo 1493 Doppler de pulsos (también citado como tipo 1474)",
+    ["Type 625 search / tracking radar (est.)"] = "Radar de búsqueda / seguimiento Tipo 625 (est.)",
     ["USA"] = "EE. UU.",
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Desbloquea el 2.º proyectil del cañón",
@@ -16718,6 +16805,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "piezas de vehículo movidas %d/fotograma · brillos %d/%d",
     ["vs HEAT"] = "contra HEAT",
     ["vs KE"] = "contra KE",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · BÚSQUEDA (emitiendo, te delata) · ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · SEGUIMIENTO (RWR enemigo alertado) · ",
+    ["○ RADAR OFF · Alt+R · "] = "○ RADAR APAGADO · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ Captura y mantén las zonas",
     ["☆ Support ground forces, win air superiority"] = "☆ Apoya a las fuerzas terrestres, gana la superioridad aérea",
   },
@@ -16725,10 +16815,10 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">fr</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2266 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2284 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -17270,6 +17360,8 @@ return {
     ["gm.unlocked"] = "Nouvelles pièces : {1}",
     ["gm.unlocked2"] = "Nouvelles pièces : {1}, {2}",
     ["gm.unlocked3"] = "Nouvelles pièces : {1}, {2}, {3}",
+    ["grad.off"] = "Radar COUPÉ : les RWR ennemis ne vous voient pas, mais vous n'avez plus de contacts radar",
+    ["grad.on"] = "Radar ACTIVÉ : recherche (émet — les RWR ennemis vous voient)",
     ["gs.bino"] = "JUMELLES",
     ["gs.binoHint"] = "Jumelles · molette zoom · R distance · G repérer · C fermer · Shift / clic droit viseur du tireur",
     ["gs.binoR"] = "R distance",
@@ -18716,6 +18808,7 @@ return {
     ["(vs HEAT)"] = "(contre HEAT)",
     ["(vs KE)"] = "(contre flèche)",
     [", int. fuel "] = ", carb. interne ",
+    ["1RS1 search / 1RS2 tracking radar"] = "Radar de veille 1RS1 / de poursuite 1RS2",
     ["2nd ammo type"] = "2e type d'obus",
     ["3rd ammo type"] = "3e type d'obus",
     ["; gun, ammo, armour and mobility are its own"] = " ; canon, munitions, blindage et mobilité sont les siens",
@@ -18736,6 +18829,8 @@ return {
     ["AN/APG-68(V)5 pulse-Doppler"] = "AN/APG-68(V)5 Doppler à impulsions",
     ["AN/APG-70 pulse-Doppler"] = "AN/APG-70 Doppler à impulsions",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 Doppler à impulsions / impulsions",
+    ["AN/MPQ-65 phased-array radar"] = "Radar à antenne réseau AN/MPQ-65",
+    ["AN/VPS-2 ranging radar (range only)"] = "Radar de télémétrie AN/VPS-2 (distance seulement)",
     ["AP"] = "PERF",
     ["ARM / SAFE"] = "ARMÉ / SÛRETÉ",
     ["Above battle BR"] = "Au-dessus du BR de la bataille",
@@ -18926,6 +19021,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (type 1475) AESA",
     ["Keyboard"] = "Clavier",
     ["LASE"] = "TÉLÉMÉTRIE",
+    ["LD-2000 search / tracking radar (est.)"] = "Radar de veille / poursuite LD-2000 (est.)",
     ["LOADER"] = "CHARGEUR",
     ["LOADOUT"] = "ÉQUIPEMENT",
     ["LOCK"] = "VERR.",
@@ -18960,6 +19056,8 @@ return {
     ["MBT"] = "Chars de combat",
     ["MBT II"] = "Chars de combat II",
     ["MP"] = "MP",
+    ["MPDR 12 search / Albis tracking"] = "Veille MPDR 12 / poursuite Albis",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "Veille MPDR 12 / poursuite Albis (modernisation 1A2)",
     ["MRS UPDATE"] = "MISE À JOUR MRS (flexion thermique du tube)",
     ["Main"] = "Principal",
     ["Master volume"] = "Volume principal",
@@ -19025,6 +19123,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Payé en Robux. Les pièces arrivent juste après l'achat et permettent d'acheter les véhicules recherchés dans l'arbre.",
     ["Parts"] = "Pièces",
     ["Performance"] = "Performances",
+    ["Phalanx Ku-band search / track radar"] = "Radar de veille / poursuite bande Ku Phalanx",
     ["Pick a map"] = "Choisir une carte",
     ["Pick a map above, "] = "Choisissez une carte ci-dessus, ",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "Choisissez un emplacement puis AU COMBAT : vous apparaissez dedans à votre base. Perdez-le et vous revenez ici.",
@@ -19037,6 +19136,7 @@ return {
     ["Put out fires yourself"] = "Éteindre soi-même les incendies",
     ["Put the pipper on the lead circle · Q radar lock"] = "Placez le plot sur le cercle d'anticipation · Q verrouillage radar",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "VERROUILLAGE RADAR %s · %.1f km · tourelle en suivi · clic gauche feu · Q relâcher",
+    ["RADAR OFF"] = "RADAR ARRÊT",
     ["RATE SELECT"] = "SÉLECTION DE CADENCE",
     ["READY"] = "PRÊT",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "RECHERCHE ouvre l'arbre technologique : gagnez des points de recherche au combat, achetez les véhicules recherchés avec des pièces, puis ajoutez-les à votre équipe (jusqu'à 5).",
@@ -19044,7 +19144,11 @@ return {
     ["RETICLE ILLUMINATION"] = "ÉCLAIRAGE DU RÉTICULE",
     ["RP "] = "PR ",
     ["RP +"] = "PR +",
+    ["RPS-42 hemispheric radar"] = "Radar hémisphérique RPS-42",
+    ["Radar is off: Alt+R to switch it on before locking"] = "Radar coupé : Alt+R pour l'allumer avant de verrouiller",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar coupé (les RWR ennemis ne vous voient pas) · Alt+R pour allumer",
     ["Radiator"] = "Radiateur",
+    ["Ranging radar only"] = "Radar de télémétrie seul",
     ["Rank "] = "Rang ",
     ["Realistic"] = "Réaliste",
     ["Redeem"] = "Utiliser",
@@ -19144,7 +19248,9 @@ return {
     ["Turret traverse +15%"] = "Rotation de tourelle +15 %",
     ["Turret traverse +4% per level"] = "Rotation de tourelle +4 % par niveau",
     ["Turret traverse and looking around (times the overall setting)"] = "Rotation de tourelle et regard (multipliée par le réglage global)",
+    ["Type 07 search / tracking radar (est.)"] = "Radar de veille / poursuite Type 07 (est.)",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "Type 1493 Doppler à impulsions (aussi cité comme type 1474)",
+    ["Type 625 search / tracking radar (est.)"] = "Radar de veille / poursuite Type 625 (est.)",
     ["USA"] = "États-Unis",
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Débloque le 2e obus du canon",
@@ -19212,6 +19318,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "pièces de véhicule déplacées %d/image · halos %d/%d",
     ["vs HEAT"] = "contre HEAT",
     ["vs KE"] = "contre KE",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · RECHERCHE (émet, vous révèle) · ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · POURSUITE (RWR ennemi en alerte) · ",
+    ["○ RADAR OFF · Alt+R · "] = "○ RADAR COUPÉ · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ Capturez et tenez les zones",
     ["☆ Support ground forces, win air superiority"] = "☆ Soutenez les forces terrestres, gagnez la supériorité aérienne",
   },
@@ -19219,10 +19328,10 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">ja</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2347 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2365 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19772,6 +19881,8 @@ return {
     ["gm.unlocked"] = "新パーツ：{1}",
     ["gm.unlocked2"] = "新パーツ：{1}、{2}",
     ["gm.unlocked3"] = "新パーツ：{1}、{2}、{3}",
+    ["grad.off"] = "レーダーOFF：敵のRWRに探知されないが、レーダー目標も見えない",
+    ["grad.on"] = "レーダーON：捜索中（電波を出しているので敵のRWRに探知される）",
     ["gs.bino"] = "双眼鏡",
     ["gs.binoHint"] = "車長用双眼鏡 · ホイール ズーム · R 測距 · G 偵察 · C 閉じる · Shift / 右クリック 砲手照準器",
     ["gs.binoR"] = "R 測距",
@@ -21290,6 +21401,7 @@ return {
     ["(vs HEAT)"] = "（対HEAT）",
     ["(vs KE)"] = "（対運動エネルギー弾）",
     [", int. fuel "] = "、機内燃料 ",
+    ["1RS1 search / 1RS2 tracking radar"] = "1RS1 捜索 / 1RS2 追尾レーダー",
     ["2nd ammo type"] = "第 2 弾種",
     ["3rd ammo type"] = "第 3 弾種",
     ["; gun, ammo, armour and mobility are its own"] = "；砲・弾・装甲・機動性は本車のもの",
@@ -21312,6 +21424,8 @@ return {
     ["AN/APG-77 AESA"] = "AN/APG-77 AESA",
     ["AN/APG-81 AESA"] = "AN/APG-81 AESA",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 パルスドップラー / パルス",
+    ["AN/MPQ-65 phased-array radar"] = "AN/MPQ-65 フェーズドアレイレーダー",
+    ["AN/VPS-2 ranging radar (range only)"] = "AN/VPS-2 測距レーダー（測距のみ）",
     ["AP"] = "徹",
     ["ARM / SAFE"] = "武装 / 安全",
     ["Above battle BR"] = "戦闘 BR 超過",
@@ -21506,6 +21620,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5（1475 型）AESA",
     ["Keyboard"] = "キーボード",
     ["LASE"] = "レーザー測距",
+    ["LD-2000 search / tracking radar (est.)"] = "LD-2000 捜索 / 追尾レーダー（推定）",
     ["LOADER"] = "装填手",
     ["LOADOUT"] = "装備",
     ["LOCK"] = "ロック",
@@ -21540,6 +21655,8 @@ return {
     ["MBT"] = "主力戦車",
     ["MBT II"] = "主力戦車 II",
     ["MP"] = "多",
+    ["MPDR 12 search / Albis tracking"] = "MPDR 12 捜索 / アルビス追尾",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "MPDR 12 捜索 / アルビス追尾（1A2 改修）",
     ["MRS UPDATE"] = "砲口基準更新（砲身の熱曲がり補正）",
     ["Main"] = "主要",
     ["Master volume"] = "マスター音量",
@@ -21605,6 +21722,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Robux で支払い。購入後すぐにコインが届き、技術ツリーで研究済みの車両を購入できる。",
     ["Parts"] = "部品",
     ["Performance"] = "性能",
+    ["Phalanx Ku-band search / track radar"] = "ファランクス Kuバンド捜索 / 追尾レーダー",
     ["Pick a map"] = "マップを選ぶ",
     ["Pick a map above, "] = "上でマップを選び、",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "枠を選んで「出撃」：基地でその中に出現する。失うとここに戻る。",
@@ -21617,6 +21735,7 @@ return {
     ["Put out fires yourself"] = "自分で消火できる",
     ["Put the pipper on the lead circle · Q radar lock"] = "照準点を見越し円に重ねる · Q レーダーロック",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "レーダーロック %s · %.1f km · 砲塔自動追尾 · 左クリック 射撃 · Q 解除",
+    ["RADAR OFF"] = "レーダー オフ",
     ["RATE SELECT"] = "発射速度選択",
     ["READY"] = "出撃可能",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "「研究」で技術ツリーを開く：戦闘で研究ポイントを稼ぎ、研究した車両をコインで買い、出撃編成に加える（最大 5 両）。",
@@ -21624,7 +21743,11 @@ return {
     ["RETICLE ILLUMINATION"] = "レティクル照明",
     ["RP "] = "研究ポイント ",
     ["RP +"] = "研究ポイント +",
+    ["RPS-42 hemispheric radar"] = "RPS-42 半球レーダー",
+    ["Radar is off: Alt+R to switch it on before locking"] = "レーダーOFF：ロックするには Alt+R でレーダーをON",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "レーダーOFF（敵のRWRに探知されない）· Alt+R でON",
     ["Radiator"] = "ラジエーター",
+    ["Ranging radar only"] = "測距レーダーのみ",
     ["Rank "] = "ランク ",
     ["Realistic"] = "リアリスティック",
     ["Redeem"] = "交換",
@@ -21724,7 +21847,9 @@ return {
     ["Turret traverse +15%"] = "砲塔旋回 +15%",
     ["Turret traverse +4% per level"] = "砲塔旋回速度が 1 レベルごとに +4%",
     ["Turret traverse and looking around (times the overall setting)"] = "砲塔旋回と見回し（全体感度との積）",
+    ["Type 07 search / tracking radar (est.)"] = "07式 捜索 / 追尾レーダー（推定）",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "1493 型パルスドップラー（1474 型とする説も）",
+    ["Type 625 search / tracking radar (est.)"] = "625式 捜索 / 追尾レーダー（推定）",
     ["USA"] = "アメリカ",
     ["Ultra"] = "最高",
     ["Unlocks the gun's 2nd shell"] = "この砲の第 2 弾種を解放",
@@ -21793,6 +21918,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "車両パーツ移動 %d/フレーム · 発光 %d/%d",
     ["vs HEAT"] = "対 HEAT",
     ["vs KE"] = "対 KE",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ レーダー · 捜索（電波を出すと位置がばれる）· ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ レーダー · 追尾（敵のRWRが鳴っている）· ",
+    ["○ RADAR OFF · Alt+R · "] = "○ レーダーOFF · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ 拠点を占領して守り抜け",
     ["☆ Support ground forces, win air superiority"] = "☆ 地上部隊を支援し制空権を奪え",
   },
@@ -21800,10 +21928,10 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">ko</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2347 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2365 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -22353,6 +22481,8 @@ return {
     ["gm.unlocked"] = "새 부품: {1}",
     ["gm.unlocked2"] = "새 부품: {1}, {2}",
     ["gm.unlocked3"] = "새 부품: {1}, {2}, {3}",
+    ["grad.off"] = "레이더 OFF: 적 RWR에 탐지되지 않지만 레이더 표적도 안 보임",
+    ["grad.on"] = "레이더 ON: 탐색 중 (전파 방사 중 — 적 RWR에 탐지됨)",
     ["gs.bino"] = "쌍안경",
     ["gs.binoHint"] = "차장 쌍안경 · 휠 줌 · R 측거 · G 정찰 · C 닫기 · Shift / 우클릭 포수 조준경",
     ["gs.binoR"] = "R 측거",
@@ -23871,6 +24001,7 @@ return {
     ["(vs HEAT)"] = "(대 HEAT)",
     ["(vs KE)"] = "(대 운동에너지탄)",
     [", int. fuel "] = ", 내부 연료 ",
+    ["1RS1 search / 1RS2 tracking radar"] = "1RS1 탐색 / 1RS2 추적 레이더",
     ["2nd ammo type"] = "두 번째 탄종",
     ["3rd ammo type"] = "세 번째 탄종",
     ["; gun, ammo, armour and mobility are its own"] = "; 포, 탄, 장갑, 기동성은 이 차량 것",
@@ -23893,6 +24024,8 @@ return {
     ["AN/APG-77 AESA"] = "AN/APG-77 AESA",
     ["AN/APG-81 AESA"] = "AN/APG-81 AESA",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 펄스 도플러 / 펄스",
+    ["AN/MPQ-65 phased-array radar"] = "AN/MPQ-65 위상배열 레이더",
+    ["AN/VPS-2 ranging radar (range only)"] = "AN/VPS-2 거리 측정 레이더 (거리만)",
     ["AP"] = "철",
     ["ARM / SAFE"] = "무장 / 안전",
     ["Above battle BR"] = "전투 BR 초과",
@@ -24087,6 +24220,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5(1475형) AESA",
     ["Keyboard"] = "키보드",
     ["LASE"] = "레이저 측거",
+    ["LD-2000 search / tracking radar (est.)"] = "LD-2000 탐색 / 추적 레이더 (추정)",
     ["LOADER"] = "탄약수",
     ["LOADOUT"] = "장비",
     ["LOCK"] = "락온",
@@ -24121,6 +24255,8 @@ return {
     ["MBT"] = "주력 전차",
     ["MBT II"] = "주력 전차 II",
     ["MP"] = "다",
+    ["MPDR 12 search / Albis tracking"] = "MPDR 12 탐색 / 알비스 추적",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "MPDR 12 탐색 / 알비스 추적 (1A2 개량)",
     ["MRS UPDATE"] = "포구 기준 갱신(포신 열 변형 보정)",
     ["Main"] = "주요",
     ["Master volume"] = "마스터 볼륨",
@@ -24186,6 +24322,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Robux로 결제. 구매 즉시 코인이 들어오며 기술 트리에서 연구한 차량을 살 수 있습니다.",
     ["Parts"] = "부품",
     ["Performance"] = "성능",
+    ["Phalanx Ku-band search / track radar"] = "팔랑크스 Ku 밴드 탐색 / 추적 레이더",
     ["Pick a map"] = "맵 선택",
     ["Pick a map above, "] = "위에서 맵을 고르고 ",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "슬롯을 고르고 「출격」: 기지에서 그 안에 생성. 잃으면 여기로 돌아옴.",
@@ -24198,6 +24335,7 @@ return {
     ["Put out fires yourself"] = "스스로 소화 가능",
     ["Put the pipper on the lead circle · Q radar lock"] = "조준점을 리드 원에 맞춰라 · Q 레이더 락온",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "레이더 락온 %s · %.1f km · 포탑 자동 추적 · 좌클릭 사격 · Q 해제",
+    ["RADAR OFF"] = "레이더 끔",
     ["RATE SELECT"] = "발사 속도 선택",
     ["READY"] = "출격 가능",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "「연구」로 기술 트리 열기: 전투에서 연구 포인트를 벌고, 연구한 차량을 코인으로 사서 출격 편성에 추가(최대 5대).",
@@ -24205,7 +24343,11 @@ return {
     ["RETICLE ILLUMINATION"] = "조준선 조명",
     ["RP "] = "연구 포인트 ",
     ["RP +"] = "연구 포인트 +",
+    ["RPS-42 hemispheric radar"] = "RPS-42 반구형 레이더",
+    ["Radar is off: Alt+R to switch it on before locking"] = "레이더 꺼짐: 고정하려면 Alt+R로 레이더를 켜세요",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "레이더 꺼짐 (적 RWR에 탐지 안 됨) · Alt+R로 켜기",
     ["Radiator"] = "라디에이터",
+    ["Ranging radar only"] = "거리 측정 레이더만",
     ["Rank "] = "등급 ",
     ["Realistic"] = "리얼리스틱",
     ["Redeem"] = "교환",
@@ -24305,7 +24447,9 @@ return {
     ["Turret traverse +15%"] = "포탑 선회 +15%",
     ["Turret traverse +4% per level"] = "포탑 선회 속도 레벨당 +4%",
     ["Turret traverse and looking around (times the overall setting)"] = "포탑 선회와 둘러보기(전체 감도와 곱)",
+    ["Type 07 search / tracking radar (est.)"] = "07식 탐색 / 추적 레이더 (추정)",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "1493형 펄스 도플러(1474형이라는 설도)",
+    ["Type 625 search / tracking radar (est.)"] = "625식 탐색 / 추적 레이더 (추정)",
     ["USA"] = "미국",
     ["Ultra"] = "최상",
     ["Unlocks the gun's 2nd shell"] = "이 포의 두 번째 탄 해금",
@@ -24374,6 +24518,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "차량 파트 이동 %d/프레임 · 발광 %d/%d",
     ["vs HEAT"] = "대 HEAT",
     ["vs KE"] = "대 KE",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ 레이더 · 탐색 (방사 중, 위치 노출) · ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ 레이더 · 추적 (적 RWR 경보 중) · ",
+    ["○ RADAR OFF · Alt+R · "] = "○ 레이더 OFF · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ 거점을 점령하고 지켜라",
     ["☆ Support ground forces, win air superiority"] = "☆ 지상군을 지원하고 제공권을 장악하라",
   },
@@ -24381,10 +24528,10 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">pt</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2269 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2287 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24929,6 +25076,8 @@ return {
     ["gm.unlocked"] = "Peças novas: {1}",
     ["gm.unlocked2"] = "Peças novas: {1}, {2}",
     ["gm.unlocked3"] = "Peças novas: {1}, {2}, {3}",
+    ["grad.off"] = "Radar DESLIGADO: os RWR inimigos não te veem, mas você também não tem contatos de radar",
+    ["grad.on"] = "Radar LIGADO: buscando (emitindo — os RWR inimigos te veem)",
     ["gs.bino"] = "BINÓCULOS",
     ["gs.binoHint"] = "Binóculos · roda zoom · R distância · G reconhecer · C fechar · Shift / botão dir. mira do atirador",
     ["gs.binoR"] = "R distância",
@@ -26375,6 +26524,7 @@ return {
     ["(vs HEAT)"] = "(contra HEAT)",
     ["(vs KE)"] = "(contra KE)",
     [", int. fuel "] = ", comb. interno",
+    ["1RS1 search / 1RS2 tracking radar"] = "Radar de busca 1RS1 / de rastreio 1RS2",
     ["2nd ammo type"] = "2º tipo de munição",
     ["3rd ammo type"] = "3º tipo de munição",
     ["; gun, ammo, armour and mobility are its own"] = "; canhão, munição, blindagem e mobilidade são próprios",
@@ -26395,6 +26545,8 @@ return {
     ["AN/APG-68(V)5 pulse-Doppler"] = "AN/APG-68(V)5 Doppler de pulsos",
     ["AN/APG-70 pulse-Doppler"] = "AN/APG-70 Doppler de pulsos",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 Doppler de pulsos / pulsos",
+    ["AN/MPQ-65 phased-array radar"] = "Radar de varredura eletrônica AN/MPQ-65",
+    ["AN/VPS-2 ranging radar (range only)"] = "Radar de telemetria AN/VPS-2 (só distância)",
     ["AP"] = "PERF",
     ["ARM / SAFE"] = "ARMADO / SEGURO",
     ["Above battle BR"] = "Acima do BR da batalha",
@@ -26585,6 +26737,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (tipo 1475) AESA",
     ["Keyboard"] = "Teclado",
     ["LASE"] = "MEDIR",
+    ["LD-2000 search / tracking radar (est.)"] = "Radar de busca / rastreio LD-2000 (est.)",
     ["LOADER"] = "MUNICIADOR",
     ["LOADOUT"] = "EQUIPAMENTO",
     ["LOCK"] = "TRAVAR",
@@ -26619,6 +26772,8 @@ return {
     ["MBT"] = "Carros de combate",
     ["MBT II"] = "Carros de combate II",
     ["MP"] = "MP",
+    ["MPDR 12 search / Albis tracking"] = "Busca MPDR 12 / rastreio Albis",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "Busca MPDR 12 / rastreio Albis (modernização 1A2)",
     ["MRS UPDATE"] = "ATUALIZAR MRS (curvatura térmica do tubo)",
     ["Main"] = "Principal",
     ["Master volume"] = "Volume geral",
@@ -26684,6 +26839,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Pago com Robux. As moedas chegam logo após a compra e compram veículos pesquisados na árvore.",
     ["Parts"] = "Peças",
     ["Performance"] = "Desempenho",
+    ["Phalanx Ku-band search / track radar"] = "Radar de busca / rastreio banda Ku Phalanx",
     ["Pick a map"] = "Escolher mapa",
     ["Pick a map above, "] = "Escolha um mapa acima, ",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "Escolha um espaço e aperte PARA A BATALHA: você surge dentro dele na sua base. Se perdê-lo, volta para cá.",
@@ -26696,6 +26852,7 @@ return {
     ["Put out fires yourself"] = "Apagar incêndios por conta própria",
     ["Put the pipper on the lead circle · Q radar lock"] = "Ponha o ponto de mira no círculo de antecipação · Q travamento de radar",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "TRAVAMENTO DE RADAR %s · %.1f km · torre rastreando · botão esq. fogo · Q soltar",
+    ["RADAR OFF"] = "RADAR DESLIGADO",
     ["RATE SELECT"] = "SELEÇÃO DE CADÊNCIA",
     ["READY"] = "PRONTO",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "PESQUISA abre a árvore: ganhe pontos de pesquisa em batalha, compre os veículos pesquisados com moedas e adicione-os à escalação (até 5).",
@@ -26703,7 +26860,11 @@ return {
     ["RETICLE ILLUMINATION"] = "ILUMINAÇÃO DO RETÍCULO",
     ["RP "] = "PP",
     ["RP +"] = "PP +",
+    ["RPS-42 hemispheric radar"] = "Radar hemisférico RPS-42",
+    ["Radar is off: Alt+R to switch it on before locking"] = "Radar desligado: Alt+R para ligá-lo antes de travar",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar desligado (os RWR inimigos não te veem) · Alt+R para ligar",
     ["Radiator"] = "Radiador",
+    ["Ranging radar only"] = "Apenas radar de telemetria",
     ["Rank "] = "Patente",
     ["Realistic"] = "Realista",
     ["Redeem"] = "Resgatar",
@@ -26803,7 +26964,9 @@ return {
     ["Turret traverse +15%"] = "Giro da torre +15%",
     ["Turret traverse +4% per level"] = "Giro da torre +4% por nível",
     ["Turret traverse and looking around (times the overall setting)"] = "Giro da torre e olhar em volta (vezes o ajuste geral)",
+    ["Type 07 search / tracking radar (est.)"] = "Radar de busca / rastreio Tipo 07 (est.)",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "Tipo 1493 Doppler de pulsos (também citado como tipo 1474)",
+    ["Type 625 search / tracking radar (est.)"] = "Radar de busca / rastreio Tipo 625 (est.)",
     ["USA"] = "EUA",
     ["Ultra"] = "Ultra",
     ["Unlocks the gun's 2nd shell"] = "Libera o 2º projétil do canhão",
@@ -26871,6 +27034,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "peças de veículo movidas %d/quadro · brilhos %d/%d",
     ["vs HEAT"] = "contra HEAT",
     ["vs KE"] = "contra KE",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · BUSCA (emitindo, te revela) · ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · RASTREIO (RWR inimigo alertado) · ",
+    ["○ RADAR OFF · Alt+R · "] = "○ RADAR DESLIGADO · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ Capture e segure as zonas",
     ["☆ Support ground forces, win air superiority"] = "☆ Apoie as forças terrestres, conquiste a superioridade aérea",
   },
@@ -26878,10 +27044,10 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">ru</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2344 / 2438 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2362 / 2456 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -27429,6 +27595,8 @@ return {
     ["gm.unlocked"] = "Новые детали: {1}",
     ["gm.unlocked2"] = "Новые детали: {1}, {2}",
     ["gm.unlocked3"] = "Новые детали: {1}, {2}, {3}",
+    ["grad.off"] = "Радар ВЫКЛ: СПО противника вас не видят, но и целей на радаре нет",
+    ["grad.on"] = "Радар ВКЛ: поиск (излучает — вражеские СПО вас видят)",
     ["gs.bino"] = "БИНОКЛЬ",
     ["gs.binoHint"] = "Бинокль · колесо — зум · R — дальность · G — разведка · C — закрыть · Shift / ПКМ — прицел наводчика",
     ["gs.binoR"] = "R — дальность",
@@ -28944,6 +29112,7 @@ return {
     ["(vs HEAT)"] = "(против КС)",
     ["(vs KE)"] = "(против БОПС)",
     [", int. fuel "] = ", внутр. топливо ",
+    ["1RS1 search / 1RS2 tracking radar"] = "РЛС обнаружения 1РС1 / сопровождения 1РС2",
     ["2nd ammo type"] = "2-й тип снаряда",
     ["3rd ammo type"] = "3-й тип снаряда",
     ["; gun, ammo, armour and mobility are its own"] = "; орудие, снаряды, броня и подвижность — свои",
@@ -28966,6 +29135,8 @@ return {
     ["AN/APG-77 AESA"] = "AN/APG-77 АФАР",
     ["AN/APG-81 AESA"] = "AN/APG-81 АФАР",
     ["AN/AWG-9 pulse-Doppler / pulse"] = "AN/AWG-9 импульсно-доплеровская / импульсная",
+    ["AN/MPQ-65 phased-array radar"] = "РЛС с ФАР AN/MPQ-65",
+    ["AN/VPS-2 ranging radar (range only)"] = "Дальномерный радар AN/VPS-2 (только дальность)",
     ["AP"] = "ББ",
     ["ARM / SAFE"] = "БОЕВОЕ / ПРЕДОХР.",
     ["Above battle BR"] = "Выше БР боя",
@@ -29160,6 +29331,7 @@ return {
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (тип 1475) АФАР",
     ["Keyboard"] = "Клавиатура",
     ["LASE"] = "ЗАМЕР",
+    ["LD-2000 search / tracking radar (est.)"] = "РЛС обнаружения / сопровождения LD-2000 (оценка)",
     ["LOADER"] = "ЗАРЯЖАЮЩИЙ",
     ["LOADOUT"] = "СНАРЯЖЕНИЕ",
     ["LOCK"] = "ЗАХВАТ",
@@ -29194,6 +29366,8 @@ return {
     ["MBT"] = "ОБТ",
     ["MBT II"] = "ОБТ II",
     ["MP"] = "МН",
+    ["MPDR 12 search / Albis tracking"] = "Обзорный MPDR 12 / сопровождение «Альбис»",
+    ["MPDR 12 search / Albis tracking (1A2 upgrade)"] = "Обзорный MPDR 12 / сопровождение «Альбис» (модернизация 1A2)",
     ["MRS UPDATE"] = "ВЫВЕРКА ДУЛЬНОГО СРЕЗА (термоизгиб ствола)",
     ["Main"] = "Основное",
     ["Master volume"] = "Общая громкость",
@@ -29259,6 +29433,7 @@ return {
     ["Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree."] = "Оплата Robux. Монеты приходят сразу после покупки, на них можно купить исследованную технику в дереве.",
     ["Parts"] = "Запчасти",
     ["Performance"] = "Характеристики",
+    ["Phalanx Ku-band search / track radar"] = "РЛС обнаружения / сопровождения Ku-диапазона «Фаланкс»",
     ["Pick a map"] = "Выбрать карту",
     ["Pick a map above, "] = "Выберите карту выше, ",
     ["Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."] = "Выберите слот и нажмите В БОЙ: вы появитесь в нём на базе. Потеряете — вернётесь сюда.",
@@ -29271,6 +29446,7 @@ return {
     ["Put out fires yourself"] = "Тушить пожары самостоятельно",
     ["Put the pipper on the lead circle · Q radar lock"] = "Наведите марку на круг упреждения · Q — захват РЛС",
     ["RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"] = "ЗАХВАТ РЛС %s · %.1f км · башня сопровождает · ЛКМ — огонь · Q — сброс",
+    ["RADAR OFF"] = "РЛС ВЫКЛ",
     ["RATE SELECT"] = "ВЫБОР ТЕМПА",
     ["READY"] = "ГОТОВ",
     ["RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."] = "ИССЛЕДОВАНИЕ открывает дерево: зарабатывайте очки исследования в бою, покупайте исследованную технику за монеты и добавляйте её в состав (до 5).",
@@ -29278,7 +29454,11 @@ return {
     ["RETICLE ILLUMINATION"] = "ПОДСВЕТКА СЕТКИ",
     ["RP "] = "ОИ ",
     ["RP +"] = "ОИ +",
+    ["RPS-42 hemispheric radar"] = "Полусферический радар RPS-42",
+    ["Radar is off: Alt+R to switch it on before locking"] = "Радар выключен: Alt+R, чтобы включить его перед захватом",
+    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Радар выкл. (СПО противника вас не видят) · Alt+R — включить",
     ["Radiator"] = "Радиатор",
+    ["Ranging radar only"] = "Только дальномерный радар",
     ["Rank "] = "Ранг ",
     ["Realistic"] = "Реалистичный",
     ["Redeem"] = "Активировать",
@@ -29378,7 +29558,9 @@ return {
     ["Turret traverse +15%"] = "Поворот башни +15%",
     ["Turret traverse +4% per level"] = "Скорость поворота башни +4% за уровень",
     ["Turret traverse and looking around (times the overall setting)"] = "Поворот башни и обзор (умножается на общую)",
+    ["Type 07 search / tracking radar (est.)"] = "РЛС обнаружения / сопровождения Тип 07 (оценка)",
     ["Type 1493 pulse-Doppler (also reported as Type 1474)"] = "Тип 1493 импульсно-доплеровская (также упоминается как тип 1474)",
+    ["Type 625 search / tracking radar (est.)"] = "РЛС обнаружения / сопровождения Тип 625 (оценка)",
     ["USA"] = "США",
     ["Ultra"] = "Ультра",
     ["Unlocks the gun's 2nd shell"] = "Открывает 2-й снаряд орудия",
@@ -29447,6 +29629,9 @@ return {
     ["vehicle parts moved %d/frame · glows %d/%d"] = "детали техники %d/кадр · свечения %d/%d",
     ["vs HEAT"] = "от КС",
     ["vs KE"] = "от КЭ",
+    ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ РАДАР · ПОИСК (излучает, выдаёт вас) · ",
+    ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ РАДАР · СОПРОВОЖДЕНИЕ (СПО врага сработала) · ",
+    ["○ RADAR OFF · Alt+R · "] = "○ РАДАР ВЫКЛ · Alt+R · ",
     ["☆ Capture and hold the zones"] = "☆ Захватите и удержите зоны",
     ["☆ Support ground forces, win air superiority"] = "☆ Поддержите наземные силы, завоюйте господство в воздухе",
   },
@@ -29454,7 +29639,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">zh-TW</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：zh-TW 的译文（OpenCC s2twp 从简体转）
@@ -30134,6 +30319,8 @@ return {
     ["gm.unlocked3"] = "解鎖新配件：{1}、{2}、{3}",
     ["gm.x"] = "{1}×",
     ["gm.xp"] = "{1} / {2}",
+    ["grad.off"] = "雷達關閉：敵機的告警器看不到你，你也看不到雷達目標",
+    ["grad.on"] = "雷達開啟：搜尋中（開著在發射，敵機的告警器看得到你）",
     ["gs.bino"] = "望遠鏡",
     ["gs.binoHint"] = "車長望遠鏡 · 滾輪 縮放 · R 估距 · G 偵察 · C 收起 · Shift / 右鍵 進炮長瞄準鏡",
     ["gs.binoR"] = "R 估距",
@@ -31677,7 +31864,10 @@ return {
     ["%d 个挂点"] = "%d 個掛點",
     ["%d 米"] = "%d 米",
     ["%s　出了 %d 次 · 还能出 %d 次"] = "%s　出了 %d 次 · 還能出 %d 次",
+    ["07 式自行高炮搜索 / 跟踪雷达（估）"] = "07 式自行高炮搜尋 / 跟蹤雷達（估）",
     ["1493 型脉冲多普勒（也有写 1474 型）"] = "1493 型脈衝多普勒（也有寫 1474 型）",
+    ["1RS1 搜索 / 1RS2 跟踪雷达"] = "1RS1 搜尋 / 1RS2 跟蹤雷達",
+    ["625 式搜索 / 跟踪雷达（估）"] = "625 式搜尋 / 跟蹤雷達（估）",
     ["AN/APG-63 脉冲多普勒（早期）"] = "AN/APG-63 脈衝多普勒（早期）",
     ["AN/APG-63(V)1（三菱电机许可生产）"] = "AN/APG-63(V)1（三菱電機許可生產）",
     ["AN/APG-63（可编程信号处理机）"] = "AN/APG-63（可程式設計訊號處理機）",
@@ -31687,12 +31877,17 @@ return {
     ["AN/APG-77 有源相控阵"] = "AN/APG-77 有源相控陣",
     ["AN/APG-81 有源相控阵"] = "AN/APG-81 有源相控陣",
     ["AN/AWG-9 脉冲多普勒 / 脉冲"] = "AN/AWG-9 脈衝多普勒 / 脈衝",
+    ["AN/MPQ-65 相控阵雷达"] = "AN/MPQ-65 相控陣雷達",
+    ["AN/VPS-2 测距雷达（只测距、没有搜索）"] = "AN/VPS-2 測距雷達（只測距、沒有搜尋）",
     ["B / Esc 关闭"] = "B / Esc 關閉",
     ["F7 关掉这个面板"] = "F7 關掉這個面板",
     ["J/APG-1 有源相控阵"] = "J/APG-1 有源相控陣",
     ["KLJ-10A 有源相控阵（型号说法不一）"] = "KLJ-10A 有源相控陣（型號說法不一）",
     ["KLJ-3（1473 型）脉冲多普勒"] = "KLJ-3（1473 型）脈衝多普勒",
     ["KLJ-5（1475 型）有源相控阵"] = "KLJ-5（1475 型）有源相控陣",
+    ["LD-2000 搜索 / 跟踪雷达（估）"] = "LD-2000 搜尋 / 跟蹤雷達（估）",
+    ["MPDR 12 搜索 / 阿尔比斯跟踪雷达"] = "MPDR 12 搜尋 / 阿爾比斯跟蹤雷達",
+    ["MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）"] = "MPDR 12 搜尋 / 阿爾比斯跟蹤雷達（1A2 升級）",
     ["N001E「剑」脉冲多普勒（出口型）"] = "N001E「劍」脈衝多普勒（出口型）",
     ["N001VE「剑」（换了新处理机，能打 R-77）"] = "N001VE「劍」（換了新處理機，能打 R-77）",
     ["N001「剑」脉冲多普勒"] = "N001「劍」脈衝多普勒",
@@ -31701,12 +31896,16 @@ return {
     ["N035「雪豹-E」无源相控阵"] = "N035「雪豹-E」無源相控陣",
     ["N036 有源相控阵（试验型）"] = "N036 有源相控陣（試驗型）",
     ["N036「松鼠」有源相控阵（机头 + 两侧侧视阵）"] = "N036「松鼠」有源相控陣（機頭 + 兩側側視陣）",
+    ["RPS-42 半球雷达"] = "RPS-42 半球雷達",
     ["SL-8A（208A 型）单脉冲"] = "SL-8A（208A 型）單脈衝",
     ["Shift / G / T 退出观瞄 · 滚轮换视场 · 鼠标转镜子"] = "Shift / G / T 退出觀瞄 · 滾輪換視場 · 滑鼠轉鏡子",
     ["T 退出 · 鼠标转武器站 · 左键开火（12.7 毫米）· 滚轮换视场"] = "T 退出 · 滑鼠轉武器站 · 左鍵開火（12.7 毫米）· 滾輪換視場",
     ["TPD 测距瞄准镜"] = "TPD 測距瞄準鏡",
     ["TSh 光学瞄准镜"] = "TSh 光學瞄準鏡",
     ["V 出座舱 · 鼠标转头看（停 2.5 秒回正、C 立刻回正）· 滚轮变焦 · 中间小点对准屏幕边的按键左键按 · K 导演镜头 · L 座舱灯 · U 藏界面"] = "V 出座艙 · 滑鼠轉頭看（停 2.5 秒回正、C 立刻回正）· 滾輪變焦 · 中間小點對準螢幕邊的按鍵左鍵按 · K 導演鏡頭 · L 座艙燈 · U 藏介面",
+    ["◉ 雷达 · 搜索（开着会暴露位置）· "] = "◉ 雷達 · 搜尋（開著會暴露位置）· ",
+    ["◉ 雷达 · 跟踪（敌机告警器在响）· "] = "◉ 雷達 · 跟蹤（敵機告警器在響）· ",
+    ["○ 雷达关 · Alt+R 打开 · "] = "○ 雷達關 · Alt+R 開啟 · ",
     ["☆ 协助地面部队，夺取制空权"] = "☆ 協助地面部隊，奪取制空權",
     ["☆ 占领并守住据点"] = "☆ 佔領並守住據點",
     ["、"] = "、",
@@ -31795,6 +31994,7 @@ return {
     ["反辐射导弹"] = "反輻射導彈",
     ["发动机"] = "發動機",
     ["取消匹配"] = "取消匹配",
+    ["只有测距雷达"] = "只有測距雷達",
     ["只看车"] = "只看車",
     ["可以研究"] = "可以研究",
     ["右下投票选这一局的地图（准备阶段按票数定）。换系：点左上的国旗打开科技树，在科技树里点国旗。「观战」看队友。"] = "右下投票選這一局的地圖（準備階段按票數定）。換系：點左上的國旗開啟科技樹，在科技樹裡點國旗。「觀戰」看隊友。",
@@ -31823,6 +32023,7 @@ return {
     ["完成"] = "完成",
     ["实体画面"] = "實體畫面",
     ["实例 %d · 零件 %d · 会动的 %d · 接触 %d"] = "例項 %d · 零件 %d · 會動的 %d · 接觸 %d",
+    ["密集阵 Ku 波段搜索 / 跟踪雷达"] = "密集陣 Ku 波段搜尋 / 跟蹤雷達",
     ["对动能弹"] = "對動能彈",
     ["对地面目标"] = "對地面目標",
     ["对破甲弹"] = "對破甲彈",
@@ -32168,6 +32369,9 @@ return {
     ["雪山"] = "雪山",
     ["零件"] = "零件",
     ["零升阻力 "] = "零升阻力 ",
+    ["雷达关"] = "雷達關",
+    ["雷达关着（不会被敌机告警器发现）· Alt+R 打开"] = "雷達關著（不會被敵機告警器發現）· Alt+R 開啟",
+    ["雷达关着：Alt+R 打开雷达才能锁定"] = "雷達關著：Alt+R 開啟雷達才能鎖定",
     ["雷达锁定 %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁"] = "雷達鎖定 %s · %.1f 公里 · 炮塔自動跟蹤 · 左鍵開火 · Q 解鎖",
     ["静稳定裕度 "] = "靜穩定裕度 ",
     ["顶上"] = "頂上",
@@ -32212,7 +32416,7 @@ return {
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">LightLooks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——各张图白天 / 黄昏 / 清晨 / 夜里的光照（服务器、客户端共用一份数）
@@ -32381,7 +32585,7 @@ return L
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Map</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场地图（ReplicatedStorage.Map）：纯数学，服务器、客户端算出来一样（地形、小地图、出生点、据点都用它）
@@ -33065,7 +33269,7 @@ return Map
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">MapCity</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -34191,7 +34395,7 @@ return Map
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">MapPaint</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——地图的「卫星图」：按 Map.lua 的高度、材质一个像素一个像素算颜色（客户端 MapUI 用 EditableImage 画小地图、部署地图）
@@ -34368,7 +34572,7 @@ return MapPaint
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">MapRange</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -34579,7 +34783,7 @@ return R
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">MapRoads</string>
           <ProtectedString name="Source"><![CDATA[-- 路网（tools/map/roads.lua 离线算好的，别手改：改了地形重跑一遍）：Map.lua 开服时按它压平路面、换土路材质；客户端摆树、花草时避开
@@ -34599,7 +34803,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">MapSands</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -35462,7 +35666,7 @@ return Map
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">MapSnow</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -37603,11 +37807,11 @@ return Map
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="Folder" referent="48">
+      <Item class="Folder" referent="49">
         <Properties>
           <string name="Name">OpticMesh</string>
         </Properties>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">acog</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Trijicon ACOG 3.5x35 Riflescope (Low-Poly)（GoldbergR，CC-BY-4.0）的网格和底色贴图
@@ -37690,7 +37894,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">at4</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Anti-Tank Grenade Launcher | AT4 | GameReady（Pan_Ar4ik，CC-BY-4.0）的网格和底色贴图
@@ -37710,7 +37914,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">atacr</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Nightforce ATACR 7-35x56 F1（suspensy，CC-BY-4.0）的网格和底色贴图
@@ -37765,7 +37969,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">binoc</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：binoculars（TORI106，CC-BY-4.0）的网格和底色贴图
@@ -37785,7 +37989,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">c4</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Simple Old C4（Blender3D，CC-BY-4.0）的网格和底色贴图
@@ -37805,7 +38009,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">grip_afg</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly Magpul AFG（notcplkerry，CC-BY-4.0）的网格和底色贴图
@@ -37839,7 +38043,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">grip_rvg</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly Magpul RVG（notcplkerry，CC-BY-4.0）的网格和底色贴图
@@ -37866,7 +38070,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">ifak</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Tactical FIRST AID KIT（Ruslan Koschey，CC-BY-4.0）的网格和底色贴图
@@ -37886,7 +38090,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">ip_asq</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：ASQ-155 Ballistic Computer（TwilightFox，CC-BY-4.0）的网格和底色贴图
@@ -37906,7 +38110,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">ip_asq2</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：ASQ-155 Ballistic Computer（TwilightFox，CC-BY-4.0）的网格和底色贴图
@@ -37926,7 +38130,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">ip_can</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Ammuntion box（jaiharitheking，CC-BY-4.0）的网格和底色贴图
@@ -37946,7 +38150,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">ip_canopy</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：战斗机座舱盖玻璃（光滑曲面）（本项目，自制（tools/weapons/gen_canopy.mjs 程序生成：和游戏里零件拼的座舱盖同一个曲面））的网格和底色贴图
@@ -37966,7 +38170,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">ip_cdu</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Aircraft instrument/module thingy（LuddePudde，CC-BY-4.0）的网格和底色贴图
@@ -37993,7 +38197,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">ip_cdus</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：M1A2 SEPv2 车长显示单元的机壳和屏框（本项目，自制（照用户发来的钢铁猛兽截图量的比例，tools/weapons/gen_cdus.mjs 程序生成））的网格和底色贴图
@@ -38055,7 +38259,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">ip_chg125</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：GunPowder shell 125mm（dichevk，CC-BY-4.0）的网格和底色贴图
@@ -38082,7 +38286,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">ip_cvc</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Combat Vehicle Crewman (CVC) Helmet, Vietnam Era（olmopotums，CC-BY-4.0）的网格和底色贴图
@@ -38102,7 +38306,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">ip_dseat</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Driver seat "Pilot" with air suspension.（dewolfepilot，CC-BY-4.0）的网格和底色贴图
@@ -38122,7 +38326,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">ip_ext</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Fire Extinguisher（Sir Erdees，CC-BY-4.0）的网格和底色贴图
@@ -38142,7 +38346,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">ip_gauges</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Dashboard Gauges（kryoxshade，CC-BY-4.0）的网格和底色贴图
@@ -38190,7 +38394,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">ip_grip</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：F-4 Phantom II Flight Stick (Joystick)-Low Poly（alpertheronin，CC-BY-4.0）的网格和底色贴图
@@ -38210,7 +38414,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">ip_he125</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：HE shell 125mm（dichevk，CC-BY-4.0）的网格和底色贴图
@@ -38258,7 +38462,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">ip_lamp</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Industrial Bulkhead Wall Lamp Lowpoly（iwanPlays，CC-BY-4.0）的网格和底色贴图
@@ -38285,7 +38489,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">ip_lever</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Classic Shift Lever（kryoxshade，CC-BY-4.0）的网格和底色贴图
@@ -38312,7 +38516,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">ip_m829</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：M829A1 OBJ（Jeyhun1985，CC-BY-4.0）的网格和底色贴图
@@ -38388,7 +38592,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">ip_m829lo</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：M829A1 OBJ（Jeyhun1985，CC-BY-4.0）的网格和底色贴图
@@ -38464,7 +38668,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">ip_mon</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Computer Box Monitor（SUrusso613，CC-BY-4.0）的网格和底色贴图
@@ -38484,7 +38688,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">ip_pedals</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Pedals Sets（kryoxshade，CC-BY-4.0）的网格和底色贴图
@@ -38511,7 +38715,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="76">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">ip_peri</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：FV105 Sultan periscop（renalds_rs，CC-BY-4.0）的网格和底色贴图
@@ -38531,7 +38735,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="77">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">ip_r125</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Tank ammo HEAT 3BK18（VladIG_CG，CC-BY-4.0）的网格和底色贴图
@@ -38551,7 +38755,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="78">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">ip_radio</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Military Radio（curichenkow，CC-BY-4.0）的网格和底色贴图
@@ -38571,7 +38775,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="79">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">ip_radio2</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Military Radio - Low Poly（Camille Barral，CC-BY-4.0）的网格和底色贴图
@@ -38591,7 +38795,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="80">
+        <Item class="ModuleScript" referent="81">
           <Properties>
             <string name="Name">ip_stick</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：B-8 Fighter Control Stick (Low Poly)（StratoArt，CC-BY-4.0）的网格和底色贴图
@@ -38632,7 +38836,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="81">
+        <Item class="ModuleScript" referent="82">
           <Properties>
             <string name="Name">ip_sw</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Industrial Switches Apollo Command Module（ntilted，CC-BY-4.0）的网格和底色贴图
@@ -38708,7 +38912,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="82">
+        <Item class="ModuleScript" referent="83">
           <Properties>
             <string name="Name">ip_swheel</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：car bus truck steering wheel interior control（kopofx，CC-BY-4.0）的网格和底色贴图
@@ -38728,7 +38932,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="83">
+        <Item class="ModuleScript" referent="84">
           <Properties>
             <string name="Name">ip_tab</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Rugged Sci-Fi Tactical Military Tablet（3DMOAN，CC-BY-4.0）的网格和底色贴图
@@ -38748,7 +38952,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="84">
+        <Item class="ModuleScript" referent="85">
           <Properties>
             <string name="Name">ip_tsh</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Tank Helmet（denj666，CC-BY-4.0）的网格和底色贴图
@@ -38768,7 +38972,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="85">
+        <Item class="ModuleScript" referent="86">
           <Properties>
             <string name="Name">ip_yoke</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：ANIMATED KC-135 YOKE（StratoArt，CC-BY-4.0）的网格和底色贴图
@@ -38788,7 +38992,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="86">
+        <Item class="ModuleScript" referent="87">
           <Properties>
             <string name="Name">m1014</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low Poly ShotGun-M1014（BravoCastle，CC-BY-4.0）的网格和底色贴图
@@ -38808,7 +39012,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="87">
+        <Item class="ModuleScript" referent="88">
           <Properties>
             <string name="Name">m17</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：low-poly SIG Sauer M17（DU1701，CC-BY-4.0）的网格和底色贴图
@@ -38870,7 +39074,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="88">
+        <Item class="ModuleScript" referent="89">
           <Properties>
             <string name="Name">m224</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Mortar - M224（Jan Češnjevar，CC-BY-4.0）的网格和底色贴图
@@ -38897,7 +39101,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="89">
+        <Item class="ModuleScript" referent="90">
           <Properties>
             <string name="Name">m249</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：M249（ArtDmitriyK，CC-BY-4.0）的网格和底色贴图
@@ -38917,7 +39121,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="90">
+        <Item class="ModuleScript" referent="91">
           <Properties>
             <string name="Name">m40a5</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：USMC M40A5 Sniper（Urpo，CC-BY-4.0）的网格和底色贴图
@@ -38951,7 +39155,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="91">
+        <Item class="ModuleScript" referent="92">
           <Properties>
             <string name="Name">m67</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：M67（Firewarden3D，CC-BY-4.0）的网格和底色贴图
@@ -38971,7 +39175,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="92">
+        <Item class="ModuleScript" referent="93">
           <Properties>
             <string name="Name">mag_drum</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly AR-15 magazines（notcplkerry，CC-BY-4.0）的网格和底色贴图
@@ -38998,7 +39202,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="93">
+        <Item class="ModuleScript" referent="94">
           <Properties>
             <string name="Name">mag_hex30</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly AR-15 magazines（notcplkerry，CC-BY-4.0）的网格和底色贴图
@@ -39025,7 +39229,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="94">
+        <Item class="ModuleScript" referent="95">
           <Properties>
             <string name="Name">mag_pmag20</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly AR-15 magazines（notcplkerry，CC-BY-4.0）的网格和底色贴图
@@ -39045,7 +39249,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="95">
+        <Item class="ModuleScript" referent="96">
           <Properties>
             <string name="Name">mag_pmag40</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly AR-15 magazines（notcplkerry，CC-BY-4.0）的网格和底色贴图
@@ -39065,7 +39269,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="96">
+        <Item class="ModuleScript" referent="97">
           <Properties>
             <string name="Name">mp7</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly HK MP7（TastyTony，CC-BY-4.0）的网格和底色贴图
@@ -39120,7 +39324,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="97">
+        <Item class="ModuleScript" referent="98">
           <Properties>
             <string name="Name">muz_brake</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：low-poly Muzzle Device Set（DU1701，CC-BY-4.0）的网格和底色贴图
@@ -39140,7 +39344,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="98">
+        <Item class="ModuleScript" referent="99">
           <Properties>
             <string name="Name">muz_comp</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：low-poly Muzzle Device Set（DU1701，CC-BY-4.0）的网格和底色贴图
@@ -39160,7 +39364,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="99">
+        <Item class="ModuleScript" referent="100">
           <Properties>
             <string name="Name">opt_acog6</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Trijicon ACOG 6x48 BAC Riflescope (Low-Poly)（GoldbergR，CC-BY-4.0）的网格和底色贴图
@@ -39243,7 +39447,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="100">
+        <Item class="ModuleScript" referent="101">
           <Properties>
             <string name="Name">opt_holo</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：EoTech EXPS3-0 Holographic Weapon Sight Lowpoly（valterjherson1，CC-BY-4.0）的网格和底色贴图
@@ -39284,7 +39488,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="101">
+        <Item class="ModuleScript" referent="102">
           <Properties>
             <string name="Name">opt_rds</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Generic Red Dot Scope / Rifle Attachment Lowpoly（valterjherson1，CC-BY-4.0）的网格和底色贴图
@@ -39311,7 +39515,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="102">
+        <Item class="ModuleScript" referent="103">
           <Properties>
             <string name="Name">opt_romeo</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Sig Sauer Romeo3 Reflex Sight（ense7en，CC-BY-4.0）的网格和底色贴图
@@ -39359,7 +39563,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="103">
+        <Item class="ModuleScript" referent="104">
           <Properties>
             <string name="Name">qbs09</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly QBS-09（TastyTony，CC-BY-4.0）的网格和底色贴图
@@ -39407,7 +39611,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="104">
+        <Item class="ModuleScript" referent="105">
           <Properties>
             <string name="Name">qbu88</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly QBU-88（TastyTony，CC-BY-4.0）的网格和底色贴图
@@ -39476,7 +39680,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="105">
+        <Item class="ModuleScript" referent="106">
           <Properties>
             <string name="Name">qbz191</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：QBZ-191 - Free（Brahian_s_g，CC-BY-4.0）的网格和底色贴图
@@ -39503,7 +39707,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="106">
+        <Item class="ModuleScript" referent="107">
           <Properties>
             <string name="Name">qcw05</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly QCW-05 JS（TastyTony，CC-BY-4.0）的网格和底色贴图
@@ -39551,7 +39755,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="107">
+        <Item class="ModuleScript" referent="108">
           <Properties>
             <string name="Name">qjy88</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：QJY88（flyinglist1，CC-BY-4.0）的网格和底色贴图
@@ -39613,7 +39817,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="109">
           <Properties>
             <string name="Name">qsz92</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Low-Poly QSZ-92（TastyTony，CC-BY-4.0）的网格和底色贴图
@@ -39682,7 +39886,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="110">
           <Properties>
             <string name="Name">qw2</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：QW-2（会飞的购物清单，CC-BY-4.0）的网格和底色贴图
@@ -39744,7 +39948,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="111">
           <Properties>
             <string name="Name">rpg7</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：RPG-7（Tactical_Beard，CC-BY-4.0）的网格和底色贴图
@@ -39764,7 +39968,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="112">
           <Properties>
             <string name="Name">stinger</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：FIM-92 Stinger（Mortavex，CC-BY-4.0）的网格和底色贴图
@@ -39798,7 +40002,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="113">
           <Properties>
             <string name="Name">sup_socom</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Suppressors 10 Pack（TheWarVet，CC-BY-4.0）的网格和底色贴图
@@ -39818,7 +40022,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="114">
           <Properties>
             <string name="Name">sup_sr8</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Silencers Pack 1（pedrobelthori，CC-BY-4.0）的网格和底色贴图
@@ -39838,7 +40042,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="115">
           <Properties>
             <string name="Name">sup_wrap</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Suppressors 10 Pack（TheWarVet，CC-BY-4.0）的网格和底色贴图
@@ -39858,7 +40062,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="116">
           <Properties>
             <string name="Name">tac_light</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Surefire M952V Weapon Light（RedRogueXIII，CC-BY-4.0）的网格和底色贴图
@@ -39878,7 +40082,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="117">
           <Properties>
             <string name="Name">tac_peq</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：ATPIAL AN/PEQ-15 (Low-Poly)（GoldbergR，CC-BY-4.0）的网格和底色贴图
@@ -39940,7 +40144,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="118">
           <Properties>
             <string name="Name">wrench</string>
             <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：Weathered Wrench (Game Model)（Michael Makivic，CC-BY-4.0）的网格和底色贴图
@@ -39961,7 +40165,7 @@ return {
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="118">
+      <Item class="ModuleScript" referent="119">
         <Properties>
           <string name="Name">OpticsMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/weapons/optics.mjs），别手改：瞄准镜、望远镜（Sketchfab 模型原样）的元数据
@@ -40630,7 +40834,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="119">
+      <Item class="ModuleScript" referent="120">
         <Properties>
           <string name="Name">Radars</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场（共用）——机载对空雷达：每型、每个科技树版本自己的雷达（纯 Lua、不碰 Roblox API：客户端 Radar.lua / Fly.lua / WtFlight.lua / TechUI.lua、
@@ -40907,7 +41111,7 @@ return RD
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="120">
+      <Item class="ModuleScript" referent="121">
         <Properties>
           <string name="Name">SceneryMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 花草树木模型包的元数据（tools/scenery/scenery.mjs 生成，别手改）：models/scenery/scenery.glb 里每一件
@@ -40951,7 +41155,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="121">
+      <Item class="ModuleScript" referent="122">
         <Properties>
           <string name="Name">ShipDefs</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——舰艇的型号数据（服务器、客户端共用）：尺寸、速度、转向、血量、武器（主炮、副炮 / 机枪、反舰 / 对陆导弹、防空导弹、近防炮）、样子
@@ -41198,7 +41402,7 @@ return ShipDefs
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="122">
+      <Item class="ModuleScript" referent="123">
         <Properties>
           <string name="Name">SightDefs</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场（共用）——坦克炮长瞄准镜、车长望远镜的分划（用户 11-27：「坦克的开镜你直接去按照战雷的做」，发了一张截图「这个样子」，
@@ -41361,7 +41565,7 @@ return S
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="123">
+      <Item class="ModuleScript" referent="124">
         <Properties>
           <string name="Name">SnowCredits</string>
           <ProtectedString name="Source"><![CDATA[-- 雪山地图用到的 Sketchfab 模型（都是 CC-BY 4.0，http://creativecommons.org/licenses/by/4.0/）的署名：主菜单「制作人员」里列出来
@@ -41380,7 +41584,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="124">
+      <Item class="ModuleScript" referent="125">
         <Properties>
           <string name="Name">SnowMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/sfbld.py → tools/models/sfbld_meta.py），别手改：雪山的写实房子（models/bld/snow.glb，Sketchfab 上 CC-BY-4.0 的模型）的元数据
@@ -41411,7 +41615,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="125">
+      <Item class="ModuleScript" referent="126">
         <Properties>
           <string name="Name">SnowPeaks</string>
           <ProtectedString name="Source"><![CDATA[-- 雪山地图谷外的山脉：摆法（tools/snow/ranges.py 生成，别手改）——谷边一道、外面三道，一座挨一座连成山脉
@@ -41457,7 +41661,7 @@ return {
 }
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">icy</string>
             <ProtectedString name="Source"><![CDATA[-- 雪山地图谷外山体「Icy Terrain Export」（josevega，Sketchfab，CC-BY 4.0）的俯视高度图：tools/snow/layout.py data 生成，别手改
@@ -41473,7 +41677,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">rockscan</string>
             <ProtectedString name="Source"><![CDATA[-- 雪山地图谷外山体「Rock terrain with light snow」（Lassi Kaukonen，Sketchfab，CC-BY 4.0）的俯视高度图：tools/snow/layout.py data 生成，别手改
@@ -41487,7 +41691,7 @@ return {
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">wmsnow</string>
             <ProtectedString name="Source"><![CDATA[-- 雪山地图谷外山体「Snow Mountain」（hkp941111，Sketchfab，CC-BY 4.0）的俯视高度图：tools/snow/layout.py data 生成，别手改
@@ -41504,7 +41708,7 @@ return {
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="129">
+      <Item class="ModuleScript" referent="130">
         <Properties>
           <string name="Name">SnowPeaksMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 雪山地图谷外的山体（tools/snow/peaks.py 生成，别手改）：models/snow/<键>.glb 里每一块 P_<键>__c<号>
@@ -41636,7 +41840,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="130">
+      <Item class="ModuleScript" referent="131">
         <Properties>
           <string name="Name">SoundLib</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——真录音（用户 11-21：声音要逼真，「你来处理声音找音源」）
@@ -41740,7 +41944,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="131">
+      <Item class="ModuleScript" referent="132">
         <Properties>
           <string name="Name">TankMods</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——坦克改装（用户 11-19：给坦克实现爆反和主动拦截系统，像给飞机选导弹那样选装；
@@ -42287,7 +42491,7 @@ return TM
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="132">
+      <Item class="ModuleScript" referent="133">
         <Properties>
           <string name="Name">TechTree</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场（共用）——科技树（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」，发了战雷科技树的截图）
@@ -42706,7 +42910,7 @@ return TT
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="133">
+      <Item class="ModuleScript" referent="134">
         <Properties>
           <string name="Name">Theme</string>
           <ProtectedString name="Source"><![CDATA[-- 全游戏统一外观（用户 11-25：「整个游戏风格极其割裂……四不像」，定下来统一成我们自己的一套写实军事风格，不照搬别的游戏的样子）。
@@ -42971,7 +43175,7 @@ return Theme
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="134">
+      <Item class="ModuleScript" referent="135">
         <Properties>
           <string name="Name">TrackLoops</string>
           <ProtectedString name="Source"><![CDATA[-- 履带轮廓（tools/models/trackfit.py 从原模型量的，别手改）：客户端 Tracks.lua 照它套一圈会转的履带板
@@ -43013,7 +43217,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="135">
+      <Item class="ModuleScript" referent="136">
         <Properties>
           <string name="Name">VehDefs</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地面载具的型号数据（服务器、客户端共用）：尺寸、速度、炮塔、武器、车轮 / 负重轮、烟幕弹发射筒、瞄准镜
@@ -43872,7 +44076,7 @@ return VehDefs
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="136">
+      <Item class="ModuleScript" referent="137">
         <Properties>
           <string name="Name">VehPics</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/vehpics.py），别手改：科技树、机库阵容卡上的写实车图（用户 11-25「主页和科技树的载具图用实拍图吧 然后角度要像战雷那样」）——
@@ -43962,7 +44166,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="137">
+      <Item class="ModuleScript" referent="138">
         <Properties>
           <string name="Name">VillageMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/sfbld.py → tools/models/sfbld_meta.py），别手改：雪山合掌村的写实建筑（models/bld/village.glb，Sketchfab 上 CC-BY-4.0 的模型）的元数据
@@ -43982,7 +44186,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="138">
+      <Item class="ModuleScript" referent="139">
         <Properties>
           <string name="Name">WeaponModels</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——机载武器的外形（服务器、客户端共用）：按型号拼零件
@@ -44312,7 +44516,7 @@ return WM
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="139">
+      <Item class="ModuleScript" referent="140">
         <Properties>
           <string name="Name">WinterMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 冬季树包的元数据（tools/snow/winter.py 生成，别手改；格式同 SceneryMeta）：models/scenery/winter.glb 里每一件——
@@ -44355,7 +44559,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="140">
+      <Item class="ModuleScript" referent="141">
         <Properties>
           <string name="Name">WreckMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/sfbld.py → tools/models/sfbld_meta.py），别手改：雪山的写实车辆残骸（models/bld/wrecks.glb，Sketchfab 上 CC-BY-4.0 的模型）的元数据
@@ -44380,7 +44584,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="141">
+      <Item class="ModuleScript" referent="142">
         <Properties>
           <string name="Name">WtCrew</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——乘员（用户 11-25「都要做」：照战雷）：每个系的出击阵容每个位置一组乘员（换车不换人），
@@ -44437,7 +44641,7 @@ return C
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="142">
+      <Item class="ModuleScript" referent="143">
         <Properties>
           <string name="Name">WtDamage</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——战雷式的车辆伤害模型（服务器、客户端共用：服务器算伤害，客户端画 X 光命中回放、准星的穿深指示）
@@ -45043,7 +45247,7 @@ return W
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="143">
+      <Item class="ModuleScript" referent="144">
         <Properties>
           <string name="Name">WtMods</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——科技树每辆车的改装（用户 11-25「都要做」：照战雷那样，车买来是「原厂」状态，打仗挣研究点一项项研究改装）
@@ -45231,7 +45435,7 @@ return M
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="144">
+      <Item class="ModuleScript" referent="145">
         <Properties>
           <string name="Name">WtOptics</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——坦克的观瞄按年代（用户 11-26「不同时期的坦克开镜不一样……以及夜视仪这种观瞄设备」）
@@ -45337,7 +45541,7 @@ return O
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="145">
+      <Item class="ModuleScript" referent="146">
         <Properties>
           <string name="Name">WtSkins</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（共用）——涂装、贴花（用户 11-25「全部都做」⑯：战雷里每辆车能换涂装、贴战术号码和国徽）
@@ -45372,7 +45576,7 @@ return S
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="146">
+      <Item class="ModuleScript" referent="147">
         <Properties>
           <string name="Name">Zones</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——地图分区（ReplicatedStorage.Zones）：一台服务器里几块互不相连的区块，各是各的地图
@@ -45440,11 +45644,11 @@ return Z
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="147">
+    <Item class="Folder" referent="148">
       <Properties>
         <string name="Name">ServerScriptService</string>
       </Properties>
-      <Item class="Script" referent="148">
+      <Item class="Script" referent="149">
         <Properties>
           <string name="Name">Main</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——服务器主脚本（ServerScriptService.Main）
@@ -45538,7 +45742,7 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 
 -- 各模块挂到 G 上；一个出错不影响后面的（init 里不能等网络、不能久等，要等的放 task.spawn）
 G.World = require(script:WaitForChild("World"))
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Gunsmith", "Passes", "Shop", "Ents", "Rewind", "Round", "Revive", "Squads", "Weapons", "Vehicles", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Navy", "Forts", "Nav", "Bots", "AIVeh", "Tactical", "Battle", "Trees", "Pve" }) do
+for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Gunsmith", "Passes", "Shop", "Ents", "Rewind", "Round", "Revive", "Squads", "Weapons", "Vehicles", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Navy", "Forts", "Nav", "Bots", "AIVeh", "Tactical", "Battle", "Trees", "Pve" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)
@@ -45828,7 +46032,7 @@ end)
 print("[全面大战场] " .. Config.Version .. "（脚本构建 " .. tostring(Config.Build) .. "）服务器启动" .. ((#G.bootErrors > 0) and ("（有 " .. #G.bootErrors .. " 处出错，见上面的警告）") or ""))
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="149">
+        <Item class="ModuleScript" referent="150">
           <Properties>
             <string name="Name">AIVeh</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——AI 开的地面载具（用户：AI 会自己找载具开）
@@ -46618,7 +46822,7 @@ return AIVeh
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="150">
+        <Item class="ModuleScript" referent="151">
           <Properties>
             <string name="Name">Air</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——飞机、直升机（服务器）：生成（名额、挂载）、飞行同步（位置由开飞机的客户端算，服务器查速度、查撞地）、
@@ -48107,7 +48311,7 @@ return Air
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="151">
+        <Item class="ModuleScript" referent="152">
           <Properties>
             <string name="Name">Aps</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——主动防护系统（硬杀伤拦截，用户 11-19：给坦克实现主动拦截系统；用户 11-22 晚：改装体系照真实的系统做）
@@ -48245,7 +48449,7 @@ return Aps
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="152">
+        <Item class="ModuleScript" referent="153">
           <Properties>
             <string name="Name">Armor</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地面载具（坦克、装甲车、防空、火炮）：部署（名额、冷却）、开车（位置由开车的客户端算，服务器查速度、查下水）、
@@ -49071,7 +49275,7 @@ return Armor
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="153">
+        <Item class="ModuleScript" referent="154">
           <Properties>
             <string name="Name">Battle</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——战场氛围（服务器）。用户 11-18：「按照 3A 游戏的标准把这款游戏做到惊艳，自由发挥，参考战雷、战地」（夜晚照旧锁定）
@@ -49573,7 +49777,7 @@ return Battle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="154">
+        <Item class="ModuleScript" referent="155">
           <Properties>
             <string name="Name">Bots</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——机器人：真人不够时补人（每队保底 Config.Bots.minPerTeam 人，全服最多 maxTotal 个；真人多了，多出来的机器人阵亡后不再复活）
@@ -50797,7 +51001,7 @@ return Bots
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="155">
+        <Item class="ModuleScript" referent="156">
           <Properties>
             <string name="Name">CityBuild</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场：钢城（MapCity.lua）开服时盖的城——街道、楼、广场、公园、火车站、电视塔、钢厂、郊区小楼、农舍、铁路、路灯
@@ -51414,7 +51618,7 @@ return CityBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="156">
+        <Item class="ModuleScript" referent="157">
           <Properties>
             <string name="Name">Depots</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图里的载具生成点（车场、停机位）
@@ -51944,7 +52148,7 @@ return Depots
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="157">
+        <Item class="ModuleScript" referent="158">
           <Properties>
             <string name="Name">Economy</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——金币（用户 11-23：「把很多坦克飞机直升机搞成金币解锁吧 然后两边都可以用对方的载具 然后金币 pvp 或者打 pve 来……改枪配件也是需要解锁」）
@@ -52103,7 +52307,7 @@ return Economy
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="158">
+        <Item class="ModuleScript" referent="159">
           <Properties>
             <string name="Name">Ents</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——实体与伤害
@@ -52671,7 +52875,7 @@ return Ents
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="159">
+        <Item class="ModuleScript" referent="160">
           <Properties>
             <string name="Name">Era</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——爆炸反应装甲（用户 11-19：给坦克实现爆反；这些坦克都自带爆反，99A 炮塔正面原模型没有、补贴一片）
@@ -52821,7 +53025,7 @@ return Era
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="160">
+        <Item class="ModuleScript" referent="161">
           <Properties>
             <string name="Name">FOB</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——沙海两边的主基地（前进作战基地 FOB + 机场，围在一起）
@@ -54036,7 +54240,7 @@ return FOB
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="161">
+        <Item class="ModuleScript" referent="162">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（服务器）——远景替身的清单（用户 11-26「这个地图 streaming 太出戏了……很多游戏用了这种优化技术但还是很丝滑、能看到远方的场景」）
@@ -54178,7 +54382,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="162">
+        <Item class="ModuleScript" referent="163">
           <Properties>
             <string name="Name">Forts</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图自带的工事和障碍（服务器）：每局开局时系统照 FortDefs 摆好，玩家不用自己部署
@@ -55406,7 +55610,59 @@ return Forts
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="163">
+        <Item class="ModuleScript" referent="164">
+          <Properties>
+            <string name="Name">GroundRadar</string>
+            <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
+--   ① 开关（客户端 AaFcs.lua：Alt+R）：车模属性 RadarOn（没写 = 开着，出车默认开）——开着的时候在发射：敌方飞行员的告警器（WtFlight.lua）
+--      在雷达作用距离里、视线没被山挡着就看得到它（方位、代号），关了就看不到（自己的火控也没了雷达：不标框、不算提前量、锁不了）
+--   ② 雷达锁定（客户端 Q 锁着一架飞机，半秒报一次）：服务器看一眼（开着雷达、敌方的飞机、跟踪距离里）转告那架的飞行员（rwrLock，同敌机雷达锁定）：
+--      告警器上这辆车的代号变虚线、嘀嘀响
+local RS = game:GetService("ReplicatedStorage")
+
+local GroundRadar = {}
+
+function GroundRadar.init(G)
+  local GR = require(RS:WaitForChild("GroundRadars"))
+  local now = os.clock
+
+  local function myRadarVeh(P)
+    local e = P and P.vehicle
+    if not e or not e.alive or e.air or not e.model then return nil end
+    local rd = GR.of(e.def and e.def.id)
+    if not rd then return nil end
+    return e, rd
+  end
+
+  G.ACT.gRadar = function(P, on)
+    local e = myRadarVeh(P)
+    if not e then return end
+    on = on == true
+    e.radarOn = on
+    e.model:SetAttribute("RadarOn", on)
+    G.msg(P.pl, "info", on and "grad.on" or "grad.off")
+  end
+
+  G.ACT.gRadarLock = function(P, tid)
+    local e, rd = myRadarVeh(P)
+    if not e or not GR.on(e.model) then return end
+    local tg = (type(tid) == "string") and G.entById and G.entById[tid] or nil
+    if not tg or not tg.alive or not tg.air or tg.team == e.team or not tg.root or not e.root then return end
+    local t = now()
+    if t < (e.gLockPingT or 0) then return end
+    e.gLockPingT = t + 0.35
+    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > rd.track * 1.1 then return end
+    e.gLockId, e.gLockT = tg.id, t
+    G.gRadarPings = (G.gRadarPings or 0) + 1   -- 测试用
+    if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwrLock", by = e.id, full = true }) end
+  end
+end
+
+return GroundRadar
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="165">
           <Properties>
             <string name="Name">Gunsmith</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——改枪（服务器，用户 11-20：做一整套改枪系统，对标三角洲行动；数据和算法在 ReplicatedStorage.GunMods）
@@ -55613,7 +55869,7 @@ return Gunsmith
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="164">
+        <Item class="ModuleScript" referent="166">
           <Properties>
             <string name="Name">Imports</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——收导入的模型：Studio 里「导入 3D」导入 models/veh/<模型键>.glb（地面载具）、models/air/<模型键>.glb（飞机直升机）、
@@ -55755,7 +56011,7 @@ return Imports
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="165">
+        <Item class="ModuleScript" referent="167">
           <Properties>
             <string name="Name">Kit</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——坦克加装件（TankMods 的 slat / belly / eng / ew / cam，用户 11-22 晚：「要能有一整套的坦克改装体系」「用现实中的标准」）
@@ -55925,7 +56181,7 @@ return Kit
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="166">
+        <Item class="ModuleScript" referent="168">
           <Properties>
             <string name="Name">Nav</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——寻路（机器人、AI 车辆用）：陆地按 CELL 格一格做网格，每个目的地（5 个据点、守方营地）算一张流场——
@@ -56165,7 +56421,7 @@ return Nav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="167">
+        <Item class="ModuleScript" referent="169">
           <Properties>
             <string name="Name">Navy</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——舰艇（服务器）：码头和生成点、开船（位置由开船的客户端算，服务器查航速、水深、地图边）、主炮（炮弹有弹道）、
@@ -57170,7 +57426,7 @@ return Navy
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="168">
+        <Item class="ModuleScript" referent="170">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——高超音速战术核导弹（用户 11-22：「给 h6k 加一个高超音速战术核弹的挂载吧」）
@@ -57475,7 +57731,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="169">
+        <Item class="ModuleScript" referent="171">
           <Properties>
             <string name="Name">Passes</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——R 币解锁（游戏通行证 Game Pass）。用户：B-2 199 R 币、战术平板（副武器）99 R 币（歼-36 后来不做了）
@@ -57559,7 +57815,7 @@ return Passes
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="170">
+        <Item class="ModuleScript" referent="172">
           <Properties>
             <string name="Name">Places</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——一张图一个服务器（用户 11-28「能不能这样 训练场 还有各种地图单独做成一个服务器」）
@@ -57801,7 +58057,7 @@ return Places
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="171">
+        <Item class="ModuleScript" referent="173">
           <Properties>
             <string name="Name">Pve</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——PvE 关卡（用户 11-23：「金币 pvp 或者打 pve 来 你搞一些关卡吧」）
@@ -57986,7 +58242,7 @@ return Pve
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="172">
+        <Item class="ModuleScript" referent="174">
           <Properties>
             <string name="Name">Range</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——训练场（服务器）：照 MapRange 铺地形、摆靶场设施（区块 Zones.RANGE，离战场十万格，见 Zones.lua）
@@ -58258,7 +58514,7 @@ return Range
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="173">
+        <Item class="ModuleScript" referent="175">
           <Properties>
             <string name="Name">Revive</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——倒地与救援（用户 11-23：「这个游戏按你想的来弄」——补上战地那一套小队协作：被打倒不是马上死，队友能把你救起来）
@@ -58449,7 +58705,7 @@ return Revive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="174">
+        <Item class="ModuleScript" referent="176">
           <Properties>
             <string name="Name">Rewind</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——开枪的延迟补偿：服务器记下每个实体命中盒、每个真人角色最近零点八秒的位置，
@@ -58684,7 +58940,7 @@ return Rewind
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="175">
+        <Item class="ModuleScript" referent="177">
           <Properties>
             <string name="Name">Round</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——回合：分队、部署（装备栏 + 出生点）、出生与复活、据点的占领、阶段与兵力、胜负、得分、结算
@@ -60174,7 +60430,7 @@ return Round
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="176">
+        <Item class="ModuleScript" referent="178">
           <Properties>
             <string name="Name">Shop</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——金币充值（R 币买金币：开发者产品 Developer Product + ProcessReceipt）。用户 11-28「你做个金币充值界面好了收robux」
@@ -60272,7 +60528,7 @@ return Shop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="177">
+        <Item class="ModuleScript" referent="179">
           <Properties>
             <string name="Name">SnowBuild</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场：雪山（MapSnow.lua）开服时盖的东西——
@@ -61218,7 +61474,7 @@ return SnowBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="178">
+        <Item class="ModuleScript" referent="180">
           <Properties>
             <string name="Name">SnowRange</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——训练场服务器（Places.lua 的 range 地点）在雪山图上试驾：出车点、靶车摆哪儿
@@ -61425,7 +61681,7 @@ return SR
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="179">
+        <Item class="ModuleScript" referent="181">
           <Properties>
             <string name="Name">Squads</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——小队（用户 11-23「这个游戏按你想的来弄」：战地的小队——四个人一组，能在队友身边出生，倒了先找自己的小队救）
@@ -61557,7 +61813,7 @@ return Squads
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="180">
+        <Item class="ModuleScript" referent="182">
           <Properties>
             <string name="Name">Store</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——存档（DataStore）：经验、军衔、战绩、改枪、设置、金币（Economy.lua）、科技树（研究 / 购买 / 阵容 / 改装 / 乘员、兑换过的码，Tech.lua）
@@ -61929,7 +62185,7 @@ return Store
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="181">
+        <Item class="ModuleScript" referent="183">
           <Properties>
             <string name="Name">Tactical</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——单兵战术平板（服务器）。用户：增加一个单兵战术平板，可以召唤空投载具、空中打击，但必须有次数限制
@@ -62155,7 +62411,7 @@ return Tactical
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="182">
+        <Item class="ModuleScript" referent="184">
           <Properties>
             <string name="Name">Tech</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（服务器）——科技树：研究、购买、出击阵容、出击（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
@@ -63526,7 +63782,7 @@ return Tech
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="183">
+        <Item class="ModuleScript" referent="185">
           <Properties>
             <string name="Name">TerrainBake</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——烘焙地形（用户 11-28 夜「然后卡顿问题你给他想办法解决」）
@@ -63565,7 +63821,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="184">
+        <Item class="ModuleScript" referent="186">
           <Properties>
             <string name="Name">Trees</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——撞得倒、打得倒的树（服务器）：用户 11-26「要有可以撞倒的树，也可以被打倒」（钢城 MapCity.lua 的 Map.TREES）
@@ -63732,7 +63988,7 @@ return Trees
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="185">
+        <Item class="ModuleScript" referent="187">
           <Properties>
             <string name="Name">Vehicles</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——载具：登陆艇（攻方选海滩出生、机器人成班坐艇）、伞降；开载具的操作在后面的版本里接
@@ -64028,7 +64284,7 @@ return Vehicles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="186">
+        <Item class="ModuleScript" referent="188">
           <Properties>
             <string name="Name">Weapons</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——步兵武器（背包里的工具）：发武器（按兵种）、开火（服务器校验射速、弹匣、备弹、射程、拿着的是不是这把）、
@@ -64804,7 +65060,7 @@ return Weapons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="187">
+        <Item class="ModuleScript" referent="189">
           <Properties>
             <string name="Name">World</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场：地图——光影、地形（Map.lua 的高度按块写体素）、整片海水和海底、远海平面、
@@ -68081,7 +68337,7 @@ return World
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="188">
+        <Item class="ModuleScript" referent="190">
           <Properties>
             <string name="Name">Wt</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——战雷式的车辆伤害（服务器；用户 11-24「把整个游戏做成战雷」，四项全勾：乘员和模块伤害 + X 光回放也要）
@@ -68991,7 +69247,7 @@ return Wt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="189">
+        <Item class="ModuleScript" referent="191">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——战雷式飞机受伤（用户 11-24 夜「把整个游戏做成战雷」④：飞机补齐）
@@ -69260,7 +69516,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="190">
+        <Item class="ModuleScript" referent="192">
           <Properties>
             <string name="Name">WtMatch</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——战雷式对局（用户 11-24 夜「把整个游戏做成战雷」③：对局玩法）
@@ -69884,11 +70140,11 @@ return WtMatch
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="191">
+    <Item class="Folder" referent="193">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="192">
+      <Item class="LocalScript" referent="194">
         <Properties>
           <string name="Name">Client</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——客户端（StarterPlayerScripts.Client）
@@ -70094,7 +70350,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="193">
+        <Item class="ModuleScript" referent="195">
           <Properties>
             <string name="Name">AaFcs</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——防空火控显示（用户 11-22：「高射炮加一个电子屏标记点位然后打」）
@@ -70120,6 +70376,11 @@ function AaFcs.init(G)
   local function L(cn, en) return G.L(cn, en) end   -- 多语言（11-28）
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
+  -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
+  --   只画雷达真的看得到的——开着（Alt+R 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
+  --   不是贴着地面慢慢飞（悬停）的直升机（藏在地杂波里，过不了速度门）；关着雷达：不标框、不算提前量、锁不了。
+  --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标
+  local GR = require(RS:WaitForChild("GroundRadars"))
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
@@ -70165,6 +70426,7 @@ function AaFcs.init(G)
     return s
   end
 
+  local lockId, lastT, active   -- 锁定的那架、上一次调用的时间、开着没有（下面雷达开关、Q 锁定都看）
   ---------------------------------------------------------------- 目标框（四角）、屏幕边的箭头
   local boxes = {}
   local function box(i)
@@ -70233,9 +70495,50 @@ function AaFcs.init(G)
   local lockSq = frame(ppi, UD2(0, 12, 0, 12), nil, INK, 1, Vector2.new(0.5, 0.5))
   stroke(lockSq, LOCKC, 1.5)
 
+  ---------------------------------------------------------------- 雷达图标：开 / 关、搜索 / 跟踪（小圆屏上面一行）
+  local radIcon = label(gui, UD2(0, PR * 2 + 60, 0, 16), UD2(0, 22, 0.5, -PR - 22), 13, RGB(120, 255, 150), nil, FONTB)
+  radIcon.Name = "AaRadarIcon"
+  radIcon.TextXAlignment = Enum.TextXAlignment.Left
+  local radOff = label(ppi, UD2(1, -10, 0, 34), UD2(0.5, 0, 0.5, 0), 12, RGB(150, 160, 155), Vector2.new(0.5, 0.5), FONTB)
+  radOff.Name = "AaRadarOff"
+  radOff.TextWrapped = true
+  local rad = { vid = nil, em = nil, want = nil, wantT = 0, los = {}, lostT = nil }
+  local function radarOf(o) return o.vid and GR.of(o.vid) or nil end
+  local function radarOn(o)
+    if rad.want ~= nil and os.clock() - rad.wantT < 1.5 then return rad.want end   -- 刚按了开关、服务器的属性还没回来
+    return GR.on(o.em)
+  end
+  local losP = RaycastParams.new()
+  losP.FilterType = Enum.RaycastFilterType.Include
+  losP.FilterDescendantsInstances = { workspace.Terrain }
+  -- 视线（山、地形挡着看不到）：一架 0.2 秒算一次
+  local function losOk(id, a, b)
+    local c = rad.los[id]
+    local t = os.clock()
+    if c and t - c.t < 0.2 then return c.ok end
+    local dv = b - a
+    local hit = workspace:Raycast(a + V(0, 2, 0), dv, losP)
+    local ok = (hit == nil) or ((hit.Position - a).Magnitude > dv.Magnitude - 30)
+    rad.los[id] = { t = t, ok = ok }
+    return ok
+  end
+  UIS.InputBegan:Connect(function(io, gp)
+    if gp or io.KeyCode ~= Enum.KeyCode.R then return end
+    if not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then return end
+    if not active or os.clock() - lastT > 0.3 or not rad.vid or not GR.of(rad.vid) then return end
+    local v = not radarOn({ em = rad.em })
+    rad.want, rad.wantT = v, os.clock()
+    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end)
+  G.aaRadarSet = function(v)   -- 测试用（同 Alt+R）
+    rad.want, rad.wantT = v, os.clock()
+    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
+  end
+
   ---------------------------------------------------------------- 跟踪（每架飞机按位置差估速度）、锁定
   local track = {}
-  local lockId, lastT, active = nil, 0, false
+  lockId, lastT, active = nil, 0, false
   local cur = nil   -- 这一帧的指定目标
   local function hostileAir(side)
     local list = {}
@@ -70284,6 +70587,8 @@ function AaFcs.init(G)
     if lockId then
       lockId = nil
       if G.sfx then pcall(G.sfx, "uiClick") end
+    elseif cur and cur.det == false then
+      if G.toast then G.toast(L("雷达关着：Alt+R 打开雷达才能锁定", "Radar is off: Alt+R to switch it on before locking"), "info") end
     elseif cur then
       lockId = cur.id
       if G.sfx then pcall(G.sfx, "uiClick") end
@@ -70309,6 +70614,30 @@ function AaFcs.init(G)
     local vp = cam.ViewportSize
     local list = hostileAir(o.side)
     local look = o.look or cam.CFrame.LookVector
+    -- 雷达：这辆车有没有、开着没有；每架算一下看不看得到（det）
+    local rd = radarOf(o)
+    rad.vid, rad.em = o.vid, o.em
+    local rOn = rd ~= nil and radarOn(o)
+    if rad.want ~= nil and GR.on(o.em) == rad.want then rad.want = nil end
+    local Map = G.Map
+    for _, t in ipairs(list) do
+      if not rd then
+        t.det = true   -- 没有雷达表（高炮工事、没登记的车）：照旧都标
+      elseif not rOn then
+        t.det = false
+      else
+        local to = t.p - o.origin
+        local dist = to.Magnitude
+        local reach = rd.search and rd.range or rd.track
+        local ok = dist <= reach and losOk(t.id, o.origin, t.p)
+        if ok and Map and Map.height then   -- 速度门：贴着地面（地杂波里）、径向速度又慢（悬停）的看不到
+          local agl = t.p.Y - math.max(Map.height(t.p.X, t.p.Z), 0)
+          local vr = math.abs((t.v or V()):Dot(to.Unit))
+          if agl < 60 and vr < rd.notch then ok = false end
+        end
+        t.det = ok
+      end
+    end
     -- 指定目标：锁定的那架；没锁就挑准星附近 25° 里离得最近的
     local best, bestK = nil, math.huge
     local locked = nil
@@ -70317,7 +70646,7 @@ function AaFcs.init(G)
       t.dist = to.Magnitude
       t.inRange = t.dist < o.range
       if t.id == lockId then locked = t end
-      if t.inRange then
+      if t.inRange and t.det then
         local ang = math.deg(math.acos(math.clamp(to.Unit:Dot(look), -1, 1)))
         if ang < 25 then
           local k = ang * 30 + t.dist * 0.01
@@ -70325,17 +70654,29 @@ function AaFcs.init(G)
         end
       end
     end
-    if lockId and (not locked or not locked.inRange) then   -- 锁定的被打下来 / 飞出射程：解锁
+    -- 锁定的被打下来 / 飞出射程 / 雷达看不到了一秒多（躲到山后、贴地悬停、关了雷达）：解锁
+    if locked and locked.det == false then
+      rad.lostT = rad.lostT or os.clock()
+    else
+      rad.lostT = nil
+    end
+    if lockId and (not locked or not locked.inRange or (rad.lostT and os.clock() - rad.lostT > 1.2)) then
       lockId = nil
       locked = nil
+      rad.lostT = nil
       if G.toast then G.toast(L("目标丢失，锁定解除", "Track lost — lock released"), "info") end
+    end
+    -- 锁着：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
+    if locked and rd and (os.clock() - (rad.pingT or 0)) > 0.5 then
+      rad.pingT = os.clock()
+      if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
     end
     cur = locked or best
     local res = { locked = locked ~= nil }
     -- 方框、屏幕边箭头
     local nb, na = 0, 0
     for _, t in ipairs(list) do
-      if t.dist < o.range * 1.6 then
+      if t.det and t.dist < o.range * 1.6 then
         local sp, on = cam:WorldToViewportPoint(t.p)
         if on and sp.Z > 0 then
           nb += 1
@@ -70415,9 +70756,14 @@ function AaFcs.init(G)
       end
     else
       local n = 0
-      for _, t in ipairs(list) do if t.inRange then n += 1 end end
-      status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
-      status.TextColor3 = INK
+      for _, t in ipairs(list) do if t.inRange and t.det then n += 1 end end
+      if rd and not rOn then
+        status.Text = L("雷达关着（不会被敌机告警器发现）· Alt+R 打开", "Radar off (enemy RWRs can't see you) · Alt+R to switch on")
+        status.TextColor3 = RGB(170, 176, 172)
+      else
+        status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
+        status.TextColor3 = INK
+      end
     end
     -- 搜索雷达小圆屏（车头朝上）
     local hy = o.hullYaw or 0
@@ -70426,12 +70772,16 @@ function AaFcs.init(G)
     gunLine.Rotation = -math.deg((o.gunYaw or hy) - hy)
     local nd = 0
     lockSq.Visible = false
-    local R = o.range * 1.5
+    local R = (rd and rd.search) and rd.range or (o.range * 1.5)
+    local scopeOn = (not rd) or (rOn and rd.search)
+    sweep.Visible = scopeOn
+    radOff.Visible = not scopeOn
+    radOff.Text = (rd and rOn and not rd.search) and L("只有测距雷达", "Ranging radar only") or L("雷达关", "RADAR OFF")
     for _, t in ipairs(list) do
       local q = t.p - o.origin
       local flat = V(q.X, 0, q.Z)
       local dist = flat.Magnitude
-      if dist < R then
+      if scopeOn and t.det and dist < R then
         nd += 1
         local d = dot(nd)
         local a = math.atan2(-q.X, -q.Z) - hy
@@ -70447,7 +70797,26 @@ function AaFcs.init(G)
       end
     end
     for i = nd + 1, #dots do dots[i].Visible = false end
-    ppiT.Text = string.format(L("搜索雷达 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TRK %d"), R / 2.8 / 1000, nd)
+    ppiT.Text = scopeOn and string.format(L("搜索雷达 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TRK %d"), R / 2.8 / 1000, nd) or ""
+    -- 雷达图标：开（搜索 / 跟踪，绿 / 红）、关（灰）；写这部雷达的名字和开关键
+    if rd then
+      local nm = G.L(rd.name, rd.en)
+      if not rOn then
+        radIcon.Text = L("○ 雷达关 · Alt+R 打开 · ", "○ RADAR OFF · Alt+R · ") .. nm
+        radIcon.TextColor3 = RGB(150, 160, 155)
+      elseif locked then
+        radIcon.Text = L("◉ 雷达 · 跟踪（敌机告警器在响）· ", "◉ RADAR · TRACK (enemy RWR alerted) · ") .. nm
+        radIcon.TextColor3 = LOCKC
+      else
+        radIcon.Text = L("◉ 雷达 · 搜索（开着会暴露位置）· ", "◉ RADAR · SEARCH (emitting, reveals you) · ") .. nm
+        radIcon.TextColor3 = RGB(120, 255, 150)
+      end
+      radIcon.Visible = true
+    else
+      radIcon.Visible = false
+    end
+    res.radarOn, res.det = rOn, nd   -- 测试用
+    G.aaFcsLast = res
     return res
   end
 
@@ -70461,7 +70830,7 @@ return AaFcs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="194">
+        <Item class="ModuleScript" referent="196">
           <Properties>
             <string name="Name">AirAudio</string>
             <ProtectedString name="Source"><![CDATA[-- 开飞机的提示音、告警音（用户 11-24：「把开飞机的各种 ui 声音做成战雷」）
@@ -70687,7 +71056,7 @@ return M
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="195">
+        <Item class="ModuleScript" referent="197">
           <Properties>
             <string name="Name">AirFx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——飞机机动的云雾和音爆（用户：飞机机动的云雾效果和音爆）
@@ -71000,7 +71369,7 @@ return AirFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="196">
+        <Item class="ModuleScript" referent="198">
           <Properties>
             <string name="Name">AirHud</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——开飞机的界面（用户 11-19：「飞机操作界面也改成参考这个」，给了几张手机空战游戏的截图；
@@ -71660,7 +72029,7 @@ return AirHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="197">
+        <Item class="ModuleScript" referent="199">
           <Properties>
             <string name="Name">AirModels</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——飞机、直升机的零件模型和动画：按 AirDefs 的外形参数拼
@@ -73870,7 +74239,7 @@ return AM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="198">
+        <Item class="ModuleScript" referent="200">
           <Properties>
             <string name="Name">ArmorFx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——爆反起爆、主动防御拦截的特效（用户 11-19：给坦克实现爆反和主动拦截，画质要惊艳）
@@ -74068,7 +74437,7 @@ return ArmorFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="199">
+        <Item class="ModuleScript" referent="201">
           <Properties>
             <string name="Name">ArtyView</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——炮兵视角（用户 11-25：「部分远火高射形载具 更新一下要有坦克世界那种 可以把视角放到射程范围内的任何位置
@@ -74337,7 +74706,7 @@ return ArtyView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="200">
+        <Item class="ModuleScript" referent="202">
           <Properties>
             <string name="Name">Bodycam</string>
             <ProtectedString name="Source"><![CDATA[-- 步兵第一人称记录仪。瞄准时交还镜头，夜视时保留原画面，跟随 Roblox 的减少动态效果设置。
@@ -74627,7 +74996,7 @@ return Bodycam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="201">
+        <Item class="ModuleScript" referent="203">
           <Properties>
             <string name="Name">Bombsight</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式轰炸瞄准镜的画面（F7「轰炸机视角」）和 CCRP 目标点的标记
@@ -74846,7 +75215,7 @@ return Bombsight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="202">
+        <Item class="ModuleScript" referent="204">
           <Properties>
             <string name="Name">Chute</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——降落伞（客户端）：跳伞的人（服务器给角色设属性 Chute = true：飞机弹射、直升机上跳下去、伞降出生点），
@@ -75003,7 +75372,7 @@ return Chute
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="203">
+        <Item class="ModuleScript" referent="205">
           <Properties>
             <string name="Name">Coach</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——新手指导（用户：照你给的建议优化上手；不加「简单 / 真实」切换）
@@ -75592,7 +75961,7 @@ return Coach
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="204">
+        <Item class="ModuleScript" referent="206">
           <Properties>
             <string name="Name">CoinShop</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——金币充值（R 币买金币；用户 11-28「你做个金币充值界面好了收robux」，服务器 Shop.lua）
@@ -75803,7 +76172,7 @@ return CoinShop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="205">
+        <Item class="ModuleScript" referent="207">
           <Properties>
             <string name="Name">Coins</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——金币（服务器 Economy.lua；用户 11-23：载具、配件拿金币解锁，金币打 PvP、PvE 挣）
@@ -75933,7 +76302,7 @@ return Coins
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="206">
+        <Item class="ModuleScript" referent="208">
           <Properties>
             <string name="Name">DayNight</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——昼夜更替（用户：改成昼夜更替吧，一直黑天玩起来有点怪；11-18 又说把白天模式去掉、锁定晚上：Config.DayNight.lockNight；
@@ -76292,7 +76661,7 @@ return DayNight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="207">
+        <Item class="ModuleScript" referent="209">
           <Properties>
             <string name="Name">DeathFx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——阵亡效果
@@ -76651,7 +77020,7 @@ return DeathFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="208">
+        <Item class="ModuleScript" referent="210">
           <Properties>
             <string name="Name">Depot</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图里的载具生成点（客户端）：Depots.lua 摆的终端柱
@@ -77152,7 +77521,7 @@ return Depot
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="209">
+        <Item class="ModuleScript" referent="211">
           <Properties>
             <string name="Name">Downed</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——倒地与救援（服务器 Revive.lua；用户 11-23「这个游戏按你想的来弄」）
@@ -77606,7 +77975,7 @@ return Downed
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="210">
+        <Item class="ModuleScript" referent="212">
           <Properties>
             <string name="Name">Drive</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——开地面载具：位置在本地算（按地形贴地、坡太陡上不去、不会游的不下水、撞房子停），每秒 15 次报给服务器；
@@ -79831,7 +80200,7 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
-    elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距
+    elseif k == Enum.KeyCode.R and not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（Alt+R 是防空车的雷达开关，AaFcs.lua）
       if st.binoc then binoRange() else lase() end
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
@@ -80120,7 +80489,7 @@ function Drive.init(G)
         -- 地空导弹（铠甲-S1）：导弹自己追，火控不算提前量（当成飞得极快、不下坠的弹：炮塔对着飞机），Q 锁住的那架就是导弹的目标
         local sam = wa.kind == "sam"
         local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or wa.speed, g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = wa.range or 2000,
-          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z) })
+          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em })
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
     end
@@ -80277,7 +80646,7 @@ return Drive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="211">
+        <Item class="ModuleScript" referent="213">
           <Properties>
             <string name="Name">FPSView</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——第一人称持枪：镜头前一个只有自己看得见的「视图模型」（枪 + Roblox 方块手臂）
@@ -81305,7 +81674,7 @@ return FPSView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="212">
+        <Item class="ModuleScript" referent="214">
           <Properties>
             <string name="Name">Faction</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——选阵营（客户端）：进服先看这个（服务器的 S.picked 还没定）；部署界面顶上「换阵营」也能回来（没出生的时候）
@@ -81523,7 +81892,7 @@ return Faction
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="213">
+        <Item class="ModuleScript" referent="215">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——远景替身（用户 11-26「streaming 太出戏了……很多游戏用了这种优化技术但还是很丝滑、能看到远方的场景」）
@@ -81698,7 +82067,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="214">
+        <Item class="ModuleScript" referent="216">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——飞机、直升机：样子和驾驶
@@ -85200,7 +85569,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="215">
+        <Item class="ModuleScript" referent="217">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地图自带工事的样子：机枪碉堡、岸防炮、高炮、M777 榴弹炮，零件拼的；
@@ -85563,7 +85932,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="216">
+        <Item class="ModuleScript" referent="218">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——特效与音效：曳光、枪口火光、弹着点（钢甲火花、跳弹、土、沙、水）、飞行中的火箭弹 / 导弹 / 手雷（照服务器给的初速本地算弹道）、炮弹落下的呼啸、爆炸、溅水、
@@ -88529,7 +88898,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="217">
+        <Item class="ModuleScript" referent="219">
           <Properties>
             <string name="Name">Garage</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——坦克改装界面（用户 11-19：可以改坦克，像给飞机选导弹那样选装）
@@ -88939,7 +89308,7 @@ return Garage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="218">
+        <Item class="ModuleScript" referent="220">
           <Properties>
             <string name="Name">GearView</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——装备的 3D 小图（部署界面的装备格、右边的大图）
@@ -89071,7 +89440,7 @@ return GearView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="219">
+        <Item class="ModuleScript" referent="221">
           <Properties>
             <string name="Name">GunKit</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——改枪的配件（用户 11-20：做一整套改枪系统，对标三角洲行动；数据和算法在 ReplicatedStorage.GunMods）
@@ -89353,7 +89722,7 @@ return GunKit
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="220">
+        <Item class="ModuleScript" referent="222">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——坦克炮长瞄准镜里画的东西、车长望远镜（用户 11-27：「坦克的开镜你直接去按照战雷的做」+ 截图「这个样子」、
@@ -90166,7 +90535,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="221">
+        <Item class="ModuleScript" referent="223">
           <Properties>
             <string name="Name">Gunner</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——操作地图自带的工事（走到跟前按 E 接手，F 离开）
@@ -90722,7 +91091,7 @@ return Gunner
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="222">
+        <Item class="ModuleScript" referent="224">
           <Properties>
             <string name="Name">Gunsmith</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——改枪界面（用户 11-20：「做一整套改枪系统，对标三角洲行动」；数据、算法在 ReplicatedStorage.GunMods）
@@ -91673,7 +92042,7 @@ return Gunsmith
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="223">
+        <Item class="ModuleScript" referent="225">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——挂载编辑器（部署界面飞机卡片上的「改挂载」）
@@ -92191,7 +92560,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="224">
+        <Item class="ModuleScript" referent="226">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——机库背后的厂房（用户 11-25 给了两张截图：「一进入游戏的界面给我改成这样」）
@@ -93129,7 +93498,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="225">
+        <Item class="ModuleScript" referent="227">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——地面车的舱盖、车门、跳板开合，车长探出舱口，上车的人爬上车钻进舱口 / 从尾门走进去
@@ -93842,7 +94211,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="226">
+        <Item class="ModuleScript" referent="228">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战斗中的界面，照用户给的截图做，要比截图更精致、更简洁（用户：现在这个太卡通）：
@@ -94771,7 +95140,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="227">
+        <Item class="ModuleScript" referent="229">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——驾驶界面的图标（用户 11-19：「像素感太强，我要 3A 级别的 UI」「每个坦克侧面截个图，做成全息颜色的 icon，
@@ -95095,7 +95464,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="228">
+        <Item class="ModuleScript" referent="230">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——载具内饰：车里按真实布局拼出来的乘员舱，坐在乘员位上看（对标 Steel Beasts），也能拿来拍电影
@@ -97971,7 +98340,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="229">
+        <Item class="ModuleScript" referent="231">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——步战车、装甲车、突击炮、自行火炮、自行高炮、轮式车、卡车的内饰（InteriorDefs 末尾调：require(...)(Defs, 共用件)）
@@ -98685,7 +99054,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="230">
+        <Item class="ModuleScript" referent="232">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——M1A1 原模型自带的炮塔内饰搬进各车（InteriorDefs 末尾调：require(...)(Defs, 共用件)）
@@ -99229,7 +99598,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="231">
+        <Item class="ModuleScript" referent="233">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——从原车模型挖出来的内腔（tools/models/carve.py 写的 ReplicatedStorage.CavityMeta）给内饰代码查：
@@ -99381,7 +99750,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="232">
+        <Item class="ModuleScript" referent="234">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——各型载具的内饰（真实布局、真实尺寸，米）。InteriorKit 拼零件，Interior.lua 让它动起来
@@ -101515,7 +101884,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="233">
+        <Item class="ModuleScript" referent="235">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——载具内饰的零件库（Interior.lua、InteriorDefs.lua 用）
@@ -102590,7 +102959,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="234">
+        <Item class="ModuleScript" referent="236">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——内饰里各块屏幕的页面（SurfaceGui），由 Interior.lua 按实时数据刷新
@@ -105334,7 +105703,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="235">
+        <Item class="ModuleScript" referent="237">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——爽感（用户：同时想办法增加玩家体验感和爽感）
@@ -105603,7 +105972,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="236">
+        <Item class="ModuleScript" referent="238">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——命中标记、击毁确认、击毁奖励
@@ -105877,7 +106246,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="237">
+        <Item class="ModuleScript" referent="239">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——飞机的挂载表（战雷的「挂载」窗口）
@@ -106889,7 +107258,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="238">
+        <Item class="ModuleScript" referent="240">
           <Properties>
             <string name="Name">Mantle</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——翻越 / 攀爬（用户 11-23「这个游戏按你想的来弄」：沙袋、矮墙、栏杆、窗台、集装箱边不该把人挡死，跟战地一样按空格翻过去）
@@ -107051,7 +107420,7 @@ return Mantle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="239">
+        <Item class="ModuleScript" referent="241">
           <Properties>
             <string name="Name">MapPick</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——选地图（用户 11-22：「界面就不要写 switch side 了，直接写 play，然后进入界面点地图」）
@@ -107578,7 +107947,7 @@ return MapPick
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="240">
+        <Item class="ModuleScript" referent="242">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图界面：按 Map.lua 的高度画出群岛（每行相邻的同色格并成一块，几百个方块），标据点、海滩、舰队、出生点、自己、被标记的敌人
@@ -108070,7 +108439,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="241">
+        <Item class="ModuleScript" referent="243">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——炸弹落点标记（用户：飞机空投炸弹在地面要有标记，方便查看投到哪）
@@ -108249,7 +108618,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="242">
+        <Item class="ModuleScript" referent="244">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——主菜单：照用户给的第一张截图，比截图更精致、更简洁
@@ -108581,7 +108950,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="243">
+        <Item class="ModuleScript" referent="245">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——主菜单背后的场景（用户给了《坠落》主菜单的截图：「初始界面用这种背景图改一下」）：
@@ -108904,7 +109273,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="244">
+        <Item class="ModuleScript" referent="246">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——导弹视角
@@ -109192,7 +109561,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="245">
+        <Item class="ModuleScript" referent="247">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——导弹 / 火箭弹的尾焰、尾烟（用户 11-28「然后导弹尾烟不够真实」）
@@ -109460,7 +109829,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="246">
+        <Item class="ModuleScript" referent="248">
           <Properties>
             <string name="Name">Nade</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——手雷抛物线预览（用户：持枪、手雷一切这种，放开了做）
@@ -109599,7 +109968,7 @@ return Nade
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="247">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——夜视仪（客户端）：现在有昼夜更替（DayNight.lua），天黑了出生自动打开；步兵、飞行员按 N 开关夜视（手机右边一个小按钮）
@@ -110196,7 +110565,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——高超音速战术核导弹：警报、红圈、核爆（服务器 Nuke.lua；用户 11-22：「给 h6k 加一个高超音速战术核弹的挂载吧」）
@@ -110849,7 +111218,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="251">
           <Properties>
             <string name="Name">Operation</string>
             <ProtectedString name="Source"><![CDATA[-- 夜间登陆的阶段简报与据点反馈。由服务器快照驱动，补上中途入场的当前目标。
@@ -111137,7 +111506,7 @@ return Operation
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——瞄准镜、望远镜的真模型（Sketchfab 上的原模型，几何和贴图原样）：给第一人称（FPSView）用
@@ -111394,7 +111763,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——性能面板（F7）与自动画质多管的几样（用户 11-19：游戏非常卡顿）
@@ -111549,7 +111918,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——操作：武器栏（1–4、点选）、第一人称（默认；镜头前的枪和方块手臂在 FPSView，V 切到第三人称的肩后视角）、
@@ -112252,7 +112621,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式机载雷达
@@ -113290,7 +113659,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">Ride</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——坐在别人开的地面车后面当乘客（用户 11-24：「运载车步战车要真的能载人」）
@@ -113418,7 +113787,7 @@ return Ride
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">Sail</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——开船：位置在本地算（车钟定航速、舵慢慢打过去、要有航速才转得动；船头碰到浅水、码头、别的船就停），每秒 15 次报给服务器
@@ -114015,7 +114384,7 @@ return Sail
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地图上的石头：按离镜头的距离摆出来（只在本机，不挡子弹、不挡人和车）
@@ -114729,7 +115098,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Scope</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——瞄准镜（客户端）：狙击镜、ACOG、望远镜开镜后的光学效果
@@ -115676,7 +116045,7 @@ return Scope
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">ScopePip</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——瞄准镜画中画（客户端）：镜内单独放大（用户 11-21：「改成镜内单独放大」，像三角洲行动、塔科夫那样）
@@ -116475,7 +116844,7 @@ return ScopePip
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——游戏设置（用户 11-25「设置一个兑换码 在设置里」「那个设置界面不好看 重做」，又发了截图「设置界面要能这样」）
@@ -117142,7 +117511,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">ShipView</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——舰艇的样子（G.viewKind.ship，View.lua 每帧调）：按 ShipDefs 的 look 拼零件——
@@ -117894,7 +118263,7 @@ return ShipView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——震荡（用户 11-23「这个游戏按你想的来弄」：近处爆炸要有被震到的感觉，跟战地、使命召唤一样）
@@ -117982,7 +118351,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">SnowClouds</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——雪山上空的体积云
@@ -118229,7 +118598,7 @@ return SnowClouds
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">SnowLook</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——雪山地图的地面和下雪
@@ -118532,7 +118901,7 @@ return SnowLook
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">SnowPeaks</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——雪山地图谷外的山体：用户 11-26 晚「坦克交战区外你就用这几个拿去拼」「让这个地图望不到头」
@@ -118656,7 +119025,7 @@ return SnowPeaks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Soldier</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——机器人士兵：Roblox 正常小人 + 程序动画
@@ -119406,7 +119775,7 @@ return Soldier
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">SquadHud</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——小队（服务器 Squads.lua；用户 11-23「这个游戏按你想的来弄」）
@@ -119620,7 +119989,7 @@ return SquadHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——流式加载（Workspace.StreamingEnabled）的配套：用户 11-24 晚「streaming 优化」「各种 3A 游戏的那种优化」
@@ -119693,7 +120062,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——遥控无人机的战术平板（用户：无人机驾驶应该是用一个战术平板）
@@ -120148,7 +120517,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">TacPad</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——单兵战术平板（用户：增加一个单兵战术平板，可以召唤空投载具、空中打击，但必须要有次数限制）
@@ -121369,7 +121738,7 @@ return TacPad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——坦克驾驶界面的补充（用户 11-19 给了一张手机坦克游戏的截图：「坦克驾驶操作界面改成这样」）
@@ -121890,7 +122259,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——机库（出击阵容、出击）和研究（科技树）界面（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
@@ -124533,7 +124902,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——试驾的加载画面（用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」「因为我在图内 你不给我加载好 看起来太别扭了」）
@@ -124758,7 +125127,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——导入的原模型贴图没出来时的底色
@@ -124871,7 +125240,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——会转的履带（用户 11-25「坦克履带也要能动」；11-26「坦克履带动画也有 bug」重写）
@@ -125188,7 +125557,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——界面：部署（兵种卡片 + 地图上点出生点 + 出击）、战斗中的顶栏（时间、5 个据点）、血条、小地图、
@@ -126556,7 +126925,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——载具的追尾镜头（用户 11-20：「这个游戏目前所有的载具操控都不够 3A，你用虚幻引擎 5 的水平全面升级」）
@@ -126660,7 +127029,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——载具驾驶界面。用户 11-18：「坦克驾驶界面、操作系统观感不够惊艳，舰船也是……放开了做，作出一款震撼的作品」
@@ -128255,7 +128624,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">-- Roblox全面大战场（客户端）——地面载具的样子：导入了原模型就用原模型（见下），没有就按 VehDefs 的尺寸用零件拼——车体（首上装甲、侧裙、发动机舱、反应装甲块）、
@@ -129245,7 +129614,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——特效共用的底子（用户 11-27：开炮、炮弹打地、机枪打地、坦克殉爆都照战雷 Eagle's Shadow 做，「在 M3 的 Mac 上要丝滑」）
@@ -129987,7 +130356,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——实体的样子：服务器上只有一个隐形的 Root（位置）和属性（Kind 种类、Team 队伍、Hp 血量……），
@@ -131398,7 +131767,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战场氛围。用户 11-18：「按照 3A 游戏的标准把这款游戏做到惊艳，自由发挥，参考战雷、战地」（夜晚照旧锁定）
@@ -132417,7 +132786,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整备（Workshop）外壳：在机库里给选中的那一辆配挂载 / 弹药、改装、乘员、涂装、看资料
@@ -133056,7 +133425,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——车被打爆（用户 11-25「载具爆炸效果不够猛画风不够战雷」；11-27「坦克爆炸照战雷做」「M3 上要丝滑」）：照真车殉爆的录像做，写实、不卡通
@@ -133912,7 +134281,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整备的「挂载」页（飞机、直升机；外壳是 Workshop.lua，零件是 WsKit.lua）
@@ -135840,7 +136209,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整备（Workshop）共用的界面零件：面板、卡片、小块、分段键、勾选框、拖动条、对比行、引线标签、武器剪影、数字滚动
@@ -137021,7 +137390,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式飞机受伤（用户 11-24 夜「把整个游戏做成战雷」④）
@@ -137399,7 +137768,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——机库里配弹（用户 11-25「全部都做」④：战雷出车前选每种弹带几发）
@@ -137601,7 +137970,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式对局的界面（用户 11-24 夜「把整个游戏做成战雷」③：对局玩法）
@@ -138127,7 +138496,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——观战（用户 11-25「全部都做」⑮：战雷里被打掉以后能看队友）
@@ -138255,7 +138624,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地图方格、标点、无线电（用户 11-25「全部都做」⑭，B 挑刺 13）
@@ -138558,7 +138927,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="291">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式的开飞机界面
@@ -138809,6 +139178,23 @@ function WtFlight.init(G)
     rwrLines[i] = dashes
   end
   local threats = {}   -- [实体 id] = { t 最后一次, lock 锁着我到什么时候, msl 导弹打过来到什么时候 }
+  -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）：开着雷达（RadarOn）、我在它的作用距离里、
+  --   中间没有山挡着——告警器上画「▲代号」（敌机雷达不带 ▲）；它 Q 锁上我（服务器转告 rwrLock）变虚线、嘀嘀响
+  local GR = require(game:GetService("ReplicatedStorage"):WaitForChild("GroundRadars"))
+  local gLosP = RaycastParams.new()
+  gLosP.FilterType = Enum.RaycastFilterType.Include
+  gLosP.FilterDescendantsInstances = { workspace.Terrain }
+  local gLosC = {}
+  local function gLos(id, a, b)
+    local c = gLosC[id]
+    local tn = os.clock()
+    if c and tn - c.t < 0.3 then return c.ok end
+    local dv = b - a
+    local hit = workspace:Raycast(a + Vector3.new(0, 4, 0), dv, gLosP)
+    local ok = (hit == nil) or ((hit.Position - a).Magnitude > dv.Magnitude - 30)
+    gLosC[id] = { t = tn, ok = ok }
+    return ok
+  end
   function G.wtRwrEvent(op, m)   -- Fly.lua 收到服务器的 rwr / rwrLock 时转过来
     if op == "rwrLock" and m.by then
       local r = threats[m.by] or {}
@@ -139103,6 +139489,7 @@ function WtFlight.init(G)
       end
     end
     local mslOn = W.mslUntil and t < W.mslUntil
+    W.gEmit = 0
     for _, em in ipairs(ents and ents:GetChildren() or {}) do
       if ti >= #rwrTags then break end
       local mdl = em:GetAttribute("Model")
@@ -139133,6 +139520,33 @@ function WtFlight.init(G)
             place(ti, bearing, rr, code, ORG, "dash")
           else
             place(ti, bearing, rr, code, HUD, nil)
+          end
+        end
+      else
+        -- 地面防空车（GroundRadars）：开着雷达在发射，我在它的作用距离里、视线没被山挡着
+        local grd = mdl and em:GetAttribute("Kind") ~= "air" and GR.of(mdl) or nil
+        if grd and root and em:GetAttribute("Team") ~= side and (em:GetAttribute("Hp") or 1) > 0 and not em:GetAttribute("Wreck") and GR.on(em) then
+          local gp = root.Position
+          local to = pos - gp
+          local dist = to.Magnitude
+          local id = em:GetAttribute("EntId")
+          local th = id and threats[id]
+          local locking = th and th.lock and t < th.lock
+          if locking or (dist <= grd.emit and gLos(id or em.Name, gp, pos)) then
+            ti += 1
+            local rel = -to
+            local bearing = math.atan2(rel.X, -rel.Z) - myYaw
+            local missileHere = mslOn and (W.mslBy == id)
+            local rr = R0 * (missileHere and 0.42 or (locking and 0.6 or 0.8))
+            local code = "▲" .. grd.rwr
+            if missileHere then
+              place(ti, bearing, rr, ((t * 4) % 1 < 0.6) and "MSL" or "", RED, "solid")
+            elseif locking then
+              place(ti, bearing, rr, code, ORG, "dash")
+            else
+              place(ti, bearing, rr, code, HUD, nil)
+            end
+            W.gEmit = (W.gEmit or 0) + 1   -- 测试用：这一帧告警器上有几个地面雷达
           end
         end
       end
@@ -139180,7 +139594,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="294">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式伤害的界面（用户 11-24「把整个游戏做成战雷」：乘员和模块伤害 + X 光回放）
@@ -140806,7 +141220,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——M 键大地图页（用户 11-25：「交战给我改成这样的画面 按m放大地图」「按m打开地图是这样的」——
@@ -141027,7 +141441,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——机库里选涂装、贴花（用户 11-25「全部都做」⑯）
@@ -141171,7 +141585,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——局内出击页（战雷的「重生界面」）
@@ -141623,7 +142037,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式坦克界面（用户 11-24 夜「把整个游戏做成战雷」②：坦克战雷化）
@@ -142888,7 +143302,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式车辆受伤的样子（用户 11-26「很多载具自带爆反……不同部位被击中也要有不同效果，如弹药舱燃烧、
@@ -143262,7 +143676,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——车组语音（用户 11-25「全部都做」⑬：战雷的「击穿！」「跳弹」「着火了」「炮长阵亡」「装填完毕」）
@@ -143368,7 +143782,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——透视自己的车（按住 X 的 X 光）
