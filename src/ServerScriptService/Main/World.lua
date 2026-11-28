@@ -487,6 +487,10 @@ end
 -- 地底只填到这里（原来 −40：整张图平地填 13 层体素——用户 11-24「沙海加载时间太长」；弹坑最深 5.5 格（Config.Battle.crater.maxDepth），16 格厚的地壳够了）
 local DESERT_BASE = -4
 local BG_BUDGET = 0.004   -- 开服以后后台铺地形：每帧最多花几秒（见下面 terrainDesert 的后台那段）
+-- 后台写地形的「这一轮」（World.bake 换一个编号，正在跑的那一轮在下一次让帧时停下）：烘焙前先停掉开服时起的后台——
+--   不然它照自己的进度（它不知道烘焙写过哪些块）往烘好的山上垫底（模拟器 terrainbake ①：烘焙时后台还在跑，垫了 3002 块）
+World.bgGen, World.bgRunning = 0, false
+local BG_STOP = "__terrain_bg_stop__"
 local function terrainDesert(T, onProgress, G, bake)
   local SR, TILE, CH = Map.SEA_R, 2048, 256
   local NT = math.floor(2 * SR / TILE)   -- 一边几个大块
@@ -504,10 +508,19 @@ local function terrainDesert(T, onProgress, G, bake)
   --   现在后台的平地切成 bgSide 见方一块块铺（量着每次的耗时自己调：超过 6 毫秒减半、不到 1.5 毫秒加倍，64～512 格），起伏块 16 × 16 列一份，
   --   扫描算地貌也分着算；每份之后超了 4 毫秒就让一帧。测试台的 os.clock 是模拟时钟（同一步里不走），再按份数让（8 份一让）
   local bg, bgSide, since = false, 256, 0
+  local myGen = nil   -- 后台这一轮的编号（World.bgGen 变了就停：见上面 BG_STOP）
+  local function alive()
+    if myGen and World.bgGen ~= myGen then error(BG_STOP, 0) end
+  end
   local function step()
     since += 1
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
-    if os.clock() - t0 > budget or since >= (bake and 64 or 8) then task.wait() t0 = os.clock() since = 0 end
+    if os.clock() - t0 > budget or since >= (bake and 64 or 8) then
+      task.wait()
+      t0 = os.clock()
+      since = 0
+      alive()
+    end
   end
   -- Roblox 论坛（2025-02，Roblox 员工）：Terrain 的 SmoothVoxelsUpgraded 是没做完的功能，开着时 FillBlock 慢几千到几万倍，要关着——读得到就查一下
   do
@@ -609,6 +622,7 @@ local function terrainDesert(T, onProgress, G, bake)
   --   后台写全之前看着是一块略低一点的雪地，写的时候整块盖掉
   local underTop = {}   -- [ckey] = 垫底那层的顶：这块起伏写全之前看得见的地面（G.terrainSeenH）
   local function underlay(x0, z0)
+    alive()
     local yTop, mat = PH, MAT.Sand
     if Map.UNDERLAY_FOLLOW then
       local hf = Map.voxelHeight or Map.height
@@ -801,6 +815,10 @@ local function terrainDesert(T, onProgress, G, bake)
   for _, c in ipairs(laterRelief) do queueRelief(c[1], c[2]) end
   if G then G.terrainRest, G.terrainTilesLeft = #tilesLeft + #reliefQ, #tilesLeft end
   local function bgLoop()
+    if not bake then
+      myGen = World.bgGen
+      World.bgRunning = true
+    end
     local Players = game:GetService("Players")
     -- 客户端看这个：地形还在后台写（Fly.lua 判撞地先看那里真有没有地形）；写完去掉
     if not bake then pcall(function() workspace:SetAttribute("TerrainBusy", true) end) end
@@ -947,6 +965,7 @@ local function terrainDesert(T, onProgress, G, bake)
     --   按每帧 4 毫秒要十几秒，这期间不看真人在哪：用户 11-28 晚截图「雪山图这一块一直加载不」，真人身边那块一直排不上）
     local hotQ, hi = {}, 1
     while true do
+      alive()
       if os.clock() >= scanAt or forceScan then
         forceScan = false
         scanAt = os.clock() + 0.5
@@ -1028,7 +1047,19 @@ local function terrainDesert(T, onProgress, G, bake)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
-  if bake then bgLoop() else task.spawn(bgLoop) end
+  if bake then
+    bgLoop()
+  else
+    task.spawn(function()
+      local okB, errB = pcall(bgLoop)
+      World.bgRunning = false
+      if not okB then
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+        if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
+        else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
+      end
+    end)
+  end
   return total, #coreRelief + #reliefQ
 end
 
@@ -1157,6 +1188,10 @@ function World.bake(mapId, onProgress)
   mapId = mapId or "snow"
   if Map.id ~= mapId and not Map.use(mapId) then error("没有这张图：" .. tostring(mapId)) end
   if not Map.TERRAIN_VER then error("这张图（" .. tostring(mapId) .. "）没有地形版本号 Map.TERRAIN_VER：不能烘焙") end
+  -- 开服时起的后台写地形还在跑（这个服务器开着）：先停下来再烘（见上面 World.bgGen）
+  World.bgGen += 1
+  local tw = os.clock()
+  while World.bgRunning and os.clock() - tw < 10 do task.wait(0.05) end
   local t0 = os.clock()
   local n, chunks = World.terrain(onProgress, nil, true)
   workspace.Terrain:SetAttribute("Baked", bakeKey())

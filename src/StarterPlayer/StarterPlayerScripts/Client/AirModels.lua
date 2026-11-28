@@ -116,6 +116,7 @@ local function dayNow()   -- 0 夜里 ～ 1 白天（DayNight.lua 写的钟点�
   return diaDay
 end
 local GLOW_TX = "rbxasset://textures/particles/explosion01_implosion_main.dds"   -- 白色柔边圆点（同 VfxLib 的 TX.GLOW）
+local FIRE_TX = "rbxasset://textures/particles/fire_main.dds"   -- Roblox 自带火焰的贴图：边缘不规则，转着叠起来是一圈跳动的火
 local NK, CK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
 -- 三种样子：outer / mid / core 三层（L 露出来的长占外层的几成、W 宽（占 D）、tr 满加力时的透明度、c0 喷口那头的颜色、c1 尾巴的颜色、
 --   le 叠加发光的比例、br 亮度）、glow 喷口的柔光、dia 马赫环（A / An 第一颗白天 / 夜里的不透明度、头尾颜色、W 宽、br 亮度）、
@@ -150,6 +151,8 @@ local PLUME_STYLE = {
 local AB_STYLE = { f22 = "blue", f35 = "blue", f15 = "blue", f16 = "blue", j20 = "blue", j35 = "blue", j36 = "blue", su57 = "blue",
   j6 = "strong", j8 = "strong", mig29 = "strong", f14 = "strong" }
 local DIA_N = 6   -- 每台发动机最多几颗马赫环
+-- 从后面看喷口里焰芯的颜色（战雷视频：歼-8II 接近过曝的白黄；先进的发动机偏蓝白）
+local REAR_CORE = { classic = RGB(255, 238, 196), strong = RGB(255, 244, 206), blue = RGB(214, 220, 255) }
 AM.PLUME_STYLE, AM.AB_STYLE, AM.DIA_N = PLUME_STYLE, AB_STYLE, DIA_N
 function AM.plumeStyle(d) return AB_STYLE[d.id] or (d.stealth and "blue") or "classic" end
 -- 一台发动机的尾焰按档摆：P 这台的整套（P.D 喷口直径、P.style、P.layers 三层光带、P.glow 喷口柔光、P.dia 马赫环）；on 开着加力；ab 0～1；
@@ -181,6 +184,40 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
       B.bm.LightEmission = Ls.le
       B.bm.Brightness = Ls.br
     end
+  end
+  P.on, P.fade, P.lowQ = on, fade, lowQ
+  -- 从后面看的焰盘：位置、大小、颜色按档（透明度每帧按镜头的角度，见 rearApply）
+  --   ① 焰芯：喷口出口、0.78 个喷口直径、白黄（先进的发动机蓝白），几乎不透明 ② 火圈：1.45 D、橙（这一型中层火焰的尾色）、带火焰贴图
+  --   ③ 余光：外层焰身 0.4 处、1.05 D、外层的尾色、淡
+  if P.rear then
+    local core = REAR_CORE[P.style] or REAR_CORE.classic
+    -- w：镜头和喷流轴线夹角的余弦从 w[1]（全隐）到 w[2]（全显）——喷口出口的焰芯、火圈只要喷口朝着镜头就看得见（偏 70° 以内渐显、
+    --   45° 以内全显：追尾镜头从喷口看过去偏二十八度左右）；往后那团余光离喷口远，斜着看会单独成一团，只在接近正后方时出来
+    --   v4：焰盘靠喷口里的发光圆片（热芯：边是清楚的），这里只在上面加一层柔光（小、淡，焰芯正中「过曝」）；火圈收到 1.18 D（只比喷口
+    --   大一圈：火舌从喷口边上舔出来，两个喷口不糊成一团）、铜橙色；黄的喷口柔光从后面看几乎让掉（rearApply）
+    local blue = P.style == "blue"
+    --   v6：火圈挪进喷口里（热芯圆片 -0.25 格和内壁圆片 -0.6 格之间）：正中被热芯挡住、外面被喷口壁挡住，从后面看只在
+    --   焰芯和喷口边之间露出一圈跳动的火（战雷视频里白黄焰盘外面那圈铜橙色、一道道火痕）；斜着看喷口里看得见的那部分在烧
+    local cfg = {
+      { z = D * 0.1, s = D * 0.5, c = core, t = 0.35, br = (S.core.br or 1.8) + 0.4, w = { 0.34, 0.7 } },
+      { z = -0.42, s = D * 1.0, c = blue and S.mid.c1 or RGB(255, 120, 45), t = blue and 0.35 or 0.12, br = S.mid.br or 1.5, w = { 0.3, 0.75 } },
+      { z = Lv * 0.4, s = D * 1.05, c = S.outer.c1, t = 0.72, br = S.outer.br or 1.4, w = { 0.883, 0.985 } },
+    }
+    for k, R in ipairs(P.rear) do
+      local C = cfg[k]
+      R.on = on
+      R.t, R.w = C.t, C.w
+      if on then
+        R.at.Position = V(0, 0, C.z)
+        R.pe.Size = NumberSequence.new(C.s)
+        R.pe.Color = ColorSequence.new(C.c)
+        R.pe.Brightness = C.br
+        R.pe.Rate = lowQ and ((k == 2) and 14 or 20) or ((k == 2) and 30 or 45)
+      else
+        R.pe.Enabled = false
+      end
+    end
+    P.rk = nil   -- 按档改过了：透明度重新按镜头的角度算
   end
   -- 喷口的柔光：从正后方看也亮
   local Gs, Gl = S.glow, P.glow
@@ -217,11 +254,55 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
   end
 end
 -- 测试 / 截图用：每台发动机尾焰现在的样子
+-- 按镜头和喷流轴线夹角的余弦 cz（1 正后方、0 正侧面）调「从后面看的焰盘」和光带、马赫环、喷口柔光的透明度（plumePose 之后、cz 变了才调）：
+--   焰盘每一团按自己的范围（R.w）渐显；光带、马赫环在接近正后方（偏 28° 以内）顺着视线缩成一条线的时候淡下去；
+--   喷口柔光（黄）在后面看时让给橙色的火圈（不然叠成一团白黄、看不出火圈）
+local function smooth01(a, b, x)
+  local t = math.clamp((x - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+end
+local function rearApply(P, cz)
+  local S = PLUME_STYLE[P.style] or PLUME_STYLE.classic
+  local fade = P.fade or 1
+  local rk = smooth01(0.883, 0.985, cz)
+  for _, R in ipairs(P.rear or {}) do
+    local k = smooth01(R.w[1], R.w[2], cz)
+    local show = R.on and k > 0.02
+    if R.pe.Enabled ~= show then R.pe.Enabled = show end
+    if show then R.pe.Transparency = NumberSequence.new(1 - (1 - R.t) * fade * k) end
+  end
+  -- 光带：镜头越靠后（追尾镜头偏三十度上下）越淡，里面两层（白黄）淡得多、外层（橙红）淡得少——顺着火焰看过去几层叠在一起，
+  --   原来叠成一根白柱子；战雷后上方看是白黄的喷口、往后是橙粉色的火舌
+  local kb = smooth01(0.5, 0.95, cz)
+  local BK = { outer = 0.25, mid = 0.5, core = 0.7 }
+  for _, name in ipairs(LAYERS) do
+    local B, Ls = P.layers[name], S[name]
+    if B.on then
+      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade * (1 - BK[name] * kb) * (1 - 0.2 * rk))
+      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色
+      B.bm.Brightness = Ls.br * (1 - 0.4 * kb)
+      -- 颜色：喷口那头往尾巴的颜色靠（从后上方看火舌是橙粉的，白黄只在喷口里）
+      local c0 = Ls.c0:Lerp(Ls.c1, 0.55 * kb)
+      B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
+    end
+  end
+  -- 马赫环：顺着火焰看过去一颗颗排成一串白团（追尾镜头）：往后看越正越淡
+  for _, dm in ipairs(P.dia) do
+    if dm.on then dm.bm.Transparency = NumberSequence.new(1 - dm.a * (1 - 0.6 * kb) * (1 - 0.3 * rk)) end
+  end
+  local Gl = P.glow
+  if Gl and P.on then
+    local t0 = 1 - (1 - S.glow.tr) * fade * (1 - 0.8 * smooth01(0.42, 0.8, cz))
+    Gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t0 + (1 - t0) * 0.3) })
+  end
+end
+AM.rearApply = rearApply   -- 测试用
+
 function AM.plumeInfo(M)
   local out = {}
   for _, P in ipairs(M.plumes or {}) do
     local o = { D = P.D, style = P.style, on = P.layers.outer.on == true, core = P.layers.core.on == true, Lv = P.Lv, src = P.src,
-      layers = P.layers, glow = P.glow, dia = {} }
+      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk }
     for _, dm in ipairs(P.dia) do
       if dm.on then table.insert(o.dia, { z = dm.z, a = dm.a, w = dm.w, wp = (dm.a0.WorldPosition + dm.a1.WorldPosition) / 2, bm = dm.bm }) end
     end
@@ -1083,6 +1164,13 @@ function AM.build(d, team, load)
           or neon(V(0.12, E.r * 1.55, E.r * 1.55), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), CYL)
         core.p.Transparency = 1
         table.insert(M.flames, core)
+        -- 喷口内壁（战雷视频：歼-8II 从正后方开加力，白黄的焰盘外面一圈喷口内壁烧成暗铜橙色，一道道火痕）：热芯后面再垫一片大一点的
+        --   铜橙色发光圆片（0.97 个喷口直径），从后面看焰盘外面露出一圈铜色的环；只在开加力时亮，从侧面看藏在喷口里
+        if d.ab and not E.cold and not E.mild and not E.flat then
+          local wall = neon(V(0.1, E.r * 1.94, E.r * 1.94), base, RGB(150, 62, 30), "ab", hotItem({ wall = true }), CYL)
+          wall.p.Transparency = 1
+          table.insert(M.flames, wall)
+        end
         if d.ab and not E.cold then
           -- 加力尾焰：几层柔边光带叠成的火、喷口的柔光、一串马赫环（见文件头「加力尾焰」）；挂在喷口出口的一个空零件上
           --   （推力矢量喷口跟着出口偏），+Z 朝后；每帧 plumePose 按档改参数（状态没变一个属性都不碰）
@@ -1125,6 +1213,30 @@ function AM.build(d, team, load)
           gl.Enabled = false
           gl.Parent = src
           P.glow = gl
+          -- 从后面看的焰盘（用户 11-28 夜「然后 整个发动机的效果 从后往前看 都不还原」「飞机发动机效果 这个是一个大工程要认真做」）：
+          --   追尾的镜头就在飞机后上方十来度，朝镜头的光带顺着视线缩成短短一截、只剩一团糊光。照战雷开发日志视频里歼-8II、单发机
+          --   从正后方开加力的样子：喷口里一个接近过曝的白黄焰盘，外面一圈比喷口大、边缘一跳一跳的橙色火圈，再往后一团淡的余光——
+          --   ① 焰芯（柔边圆点，喷口出口）② 火圈（火焰贴图、每颗随机转、一闪一闪）③ 余光（柔边圆点，焰身中段）；
+          --   只在接近正后方时出来（十度以内全显、二十八度外全隐：原来沿轴线串四团，斜着看成了一串珠子），斜看照旧靠光带——见 rearApply
+          P.rear = {}
+          for k, tx in ipairs({ GLOW_TX, FIRE_TX, GLOW_TX }) do
+            local at = Instance.new("Attachment")
+            at.Name = "AbRear" .. k
+            at.Parent = src
+            local pe = Instance.new("ParticleEmitter")
+            pe.Name = (k == 2) and "AbRearFire" or "AbRearGlow"
+            pe.Texture = tx
+            pe.LockedToPart = true
+            pe.Speed = NumberRange.new(0)
+            pe.Lifetime = (k == 2) and NumberRange.new(0.1, 0.16) or NumberRange.new(0.06, 0.1)
+            pe.Rotation = NumberRange.new(0, 360)
+            pe.RotSpeed = (k == 2) and NumberRange.new(-60, 60) or NumberRange.new(0)
+            pe.LightEmission, pe.LightInfluence = 1, 0
+            pe.Rate = 0
+            pe.Enabled = false
+            pe.Parent = at
+            P.rear[k] = { at = at, pe = pe }
+          end
           for k = 1, DIA_N do P.dia[k] = strip("AbDiamond", 0.15) end
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
@@ -1819,7 +1931,15 @@ function AM.pose(M, cf, c, now, world)
         elseif not it.cold then
           -- 军推以下暗红 → 橙；开加力烧得发橙粉色（用户 11-24 夜给的战雷米格-29 截图：从后面看喷口里是亮的橙粉色）
           tr = (ab > 0) and (0.04 + (1 - ab) * 0.18) or math.clamp(0.95 - t / 100 * 0.55, 0.4, 0.95)
-          local col = (ab > 0) and RGB(255, 150, 84):Lerp(RGB(255, 184, 160), math.min(1, ab * 1.4)) or RGB(150, 40, 20):Lerp(RGB(255, 118, 42), math.clamp(t / 100, 0, 1))
+          -- 11-28 夜：开加力是白黄（战雷视频里歼-8II 从后面看喷口里接近过曝的白黄；原来偏粉）
+          local col = (ab > 0) and RGB(255, 170, 92):Lerp(RGB(255, 232, 178), math.min(1, ab * 1.4)) or RGB(150, 40, 20):Lerp(RGB(255, 118, 42), math.clamp(t / 100, 0, 1))
+          if it.p.Color ~= col then it.p.Color = col end
+        end
+      elseif it.wall then   -- 喷口内壁（见上面建零件那段）：开加力烧成铜橙色，加力越大越亮；一闪一闪
+        out = cf * b0 * CF(0, 0, -0.6) * ALONG_Z
+        if ab > 0.01 then
+          tr = 0.12 + (1 - ab) * 0.5
+          local col = RGB(150, 58, 26):Lerp(RGB(196, 84, 36), ab):Lerp(RGB(210, 96, 40), 0.25 + 0.25 * math.sin((now or 0) * 23 + r))
           if it.p.Color ~= col then it.p.Color = col end
         end
       elseif it.haze then   -- 喷口正中的热浪：油门过三成才有、越大越多；离镜头远了、挂载编辑器里不放
@@ -1845,6 +1965,24 @@ function AM.pose(M, cf, c, now, world)
         if key ~= P.key then
           P.key = key
           plumePose(P, on, ab, dk, hk, near, lowQ)
+        end
+        -- 从后面看（追尾镜头就在后上方十来度）：按镜头和喷流轴线的夹角调焰盘、光带（rearApply）；出口零件 +Z 朝后，喷流方向 = −LookVector
+        if on and near and P.rear then
+          local camCF = workspace.CurrentCamera and workspace.CurrentCamera.CFrame
+          local cz = 0
+          if camCF then
+            local toCam = camCF.Position - out.Position
+            local dd = toCam.Magnitude
+            if dd > 0.5 then cz = (toCam / dd):Dot(-out.LookVector) end
+          end
+          cz = math.floor(cz * 100 + 0.5) / 100   -- 一度上下一档：镜头不动的时候不改属性
+          if cz ~= P.rk then
+            P.rk = cz
+            rearApply(P, cz)
+          end
+        elseif P.rear and P.rk ~= 0 then
+          P.rk = 0
+          for _, R in ipairs(P.rear) do if R.pe.Enabled then R.pe.Enabled = false end end
         end
         if on and near then   -- 近处：火舌长短抖一点（只挪尾巴那头的挂点）
           local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D) + 0.03 * math.sin((now or 0) * 61)

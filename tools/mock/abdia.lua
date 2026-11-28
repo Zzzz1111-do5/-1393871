@@ -204,6 +204,52 @@ for _, spec in ipairs({ { "j20", false, "歼-20（零件拼的）" }, { "j20", t
   pose(M, { thr = 125, camL = V3(nz.X, nz.Y + 0.3, nz.Z + 80) })
   dump(M, id, { thr = 125, camL = V3(nz.X, nz.Y + 0.3, nz.Z + 80) }, tag .. "_ab_rear")
   check(chains(M)[1].n > 0, label .. "：镜头从正后方看也有（立体的，不用淡掉）")
+  -- ⑦ 从后面看（用户 11-28 夜「整个发动机的效果 从后往前看 都不还原」「飞机发动机效果 这个是一个大工程要认真做」）：
+  --    照战雷视频里歼-8II 从正后方开加力——喷口里白黄的焰芯，外面一圈铜橙色的喷口内壁、火圈在喷口里面跳（焰芯、喷口边之间露出来）；
+  --    追尾镜头（后上方）顺着火焰看过去：里面两层（白黄）比外层（橙红）淡得多、亮度收（不叠成白柱子）、颜色往尾巴的橙粉靠，马赫环淡；
+  --    侧面看照旧（焰盘不出来、光带不变）
+  local function alphaOf(bm) return 1 - bm.Transparency.Keypoints[1].Value end
+  pose(M, { thr = 125 })   -- 默认镜头在右后方：侧面
+  local I0 = AM.plumeInfo(M)[1]
+  local sOut, sCore, sBr = alphaOf(I0.layers.outer.bm), alphaOf(I0.layers.core.bm), I0.layers.outer.bm.Brightness
+  local sRear = 0
+  for _, Rr in ipairs(I0.rear or {}) do if Rr.pe.Enabled then sRear = sRear + 1 end end
+  local sDia = (#I0.dia > 0) and I0.dia[1].a or nil
+  local nzA = AM.nozzles(M)[1].p
+  pose(M, { thr = 125, camL = V3(nzA.X, nzA.Y + 8, nzA.Z + 30) })   -- 后上方（追尾镜头那样，偏 15°）
+  local I1 = AM.plumeInfo(M)[1]
+  local bOut, bCore, bBr = alphaOf(I1.layers.outer.bm), alphaOf(I1.layers.core.bm), I1.layers.outer.bm.Brightness
+  local rOut, rCore = bOut / math.max(sOut, 1e-6), bCore / math.max(sCore, 1e-6)
+  print(string.format("  后上方 / 侧面：外层 %.2f、焰芯 %.2f；外层亮度 %.2f → %.2f", rOut, rCore, sBr, bBr))
+  check(sRear == 0, label .. "：侧面看焰盘不出来（" .. sRear .. "）")
+  check(rCore < 0.45 and rOut > 0.5 and rCore < rOut, string.format("%s：后上方看里面两层淡得多、外层留着（焰芯 %.2f、外层 %.2f）", label, rCore, rOut))
+  check(bBr < sBr * 0.75, string.format("%s：后上方看亮度收（%.2f → %.2f，橙色不截成白）", label, sBr, bBr))
+  local cOut = I1.layers.outer.bm.Color.Keypoints[1].Value
+  local Ls = AM.PLUME_STYLE[I1.style].outer
+  check(cOut.G < Ls.c0.G - 0.05, string.format("%s：后上方看焰身颜色往尾巴的橙红靠（绿 %.2f < %.2f）", label, cOut.G, Ls.c0.G))
+  local rr = I1.rear or {}
+  check(#rr == 3 and rr[1].pe.Enabled and rr[2].pe.Enabled, label .. "：后上方看焰芯、火圈出来")
+  check(rr[2] and rr[2].at.Position.Z < 0, string.format("%s：火圈在喷口里（%.2f 格：焰芯外面、喷口边里面露出来一圈）", label, rr[2] and rr[2].at.Position.Z or 0))
+  if sDia and #I1.dia > 0 then
+    local dA = alphaOf(I1.dia[1].bm)
+    check(dA < sDia * 0.6, string.format("%s：后上方看马赫环淡（%.2f → %.2f，不排成一串白团）", label, sDia, dA))
+  end
+  if id ~= "f22" then   -- 圆喷口：喷口内壁（铜橙色的发光圆片）开加力才亮
+    local function walls()
+      local n = 0
+      for _, d in ipairs(M.model:GetDescendants()) do
+        if d:IsA("BasePart") and d.Material == R.Enum.Material.Neon and d.Transparency < 0.6 and d.Size.Y > d.Size.X * 5 then
+          local c = d.Color
+          if c.R > 0.55 and c.G > 0.18 and c.G < 0.45 and c.B < 0.25 then n = n + 1 end
+        end
+      end
+      return n
+    end
+    local nWall = walls()
+    pose(M, { thr = 100 })
+    local nWallMil = walls()
+    check(nWall >= #day and nWallMil == 0, string.format("%s：喷口内壁铜橙色，加力才亮（加力 %d 片、军推 %d 片）", label, nWall, nWallMil))
+  end
   -- ⑤ 推力矢量
   if id == "j20" and imp then
     pose(M, { thr = 125, camL = V3(40, 2, 30), pit = 0 })
