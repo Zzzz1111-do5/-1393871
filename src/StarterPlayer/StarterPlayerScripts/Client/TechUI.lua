@@ -1942,7 +1942,7 @@ function TechUI.init(G)
   local function zoneOf(d, tp, grp, pos)
     if grp == "wheel" or grp == "seg" then return nil end
     if grp == "gun" then return "tur", "f" end
-    if grp == "turret" or grp == "rws" or grp == "rwg" or grp == "kit" then
+    if grp == "turret" or grp == "rws" or grp == "rwg" or grp == "kit" or grp == "aps" then
       local ts = (d.turret and d.turret.size) or Vector3.new(7, 2, 7)
       local tz, tx = (pos.Z - tp.Z) / math.max(ts.Z / 2, 0.5), (pos.X - tp.X) / math.max(ts.X / 2, 0.5)
       if tz < -0.4 then return "tur", "f" elseif tz > 0.55 then return "tur", "r" elseif math.abs(tx) > 0.6 then return "tur", (tz < 0) and "sf" or "s" end

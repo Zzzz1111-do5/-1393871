@@ -5366,6 +5366,11 @@
 "en": "Trophy hard-kill APS"
 },
 {
+"key": "gar.opt.arenam",
+"zh": "竞技场-M 硬杀伤主动防护",
+"en": "Arena-M hard-kill APS"
+},
+{
 "key": "gar.opt.lws",
 "zh": "激光告警 + 自动烟幕",
 "en": "Laser warning + auto smoke"
@@ -5432,13 +5437,18 @@
 },
 {
 "key": "gar.d.gl5",
-"zh": "北方工业 GL5：炮塔四角四个发射单元、四部毫米波雷达，方位 360°、高低只到 20°（陡着砸下来的攻顶弹拦不了），雷达 100 米外开始跟踪、离车约 10 米把来袭弹打爆。每个单元一发，游戏里 45 秒补一发。",
-"en": "NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. One round per unit; one refill every 45 s in game."
+"zh": "北方工业 GL5：炮塔四角四个发射单元、四部毫米波雷达，方位 360°、高低只到 20°（陡着砸下来的攻顶弹拦不了），雷达 100 米外开始跟踪、离车约 10 米把来袭弹打爆。北方工业说要装 99 式（公开资料只到这一步，估）。每个单元一发，游戏里 60 秒补一发；只拦火箭弹、导弹。",
+"en": "NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. NORINCO says it is meant for the Type 99 (public sources go no further; estimated). One round per unit; one refill every 60 s in game; rockets and missiles only."
 },
 {
 "key": "gar.d.trophy",
-"zh": "拉斐尔 Trophy（美军 M1A2 SEPv2、陆战队 M1A1 装过）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，同一个发射器两发至少隔 1.5 秒。加重约 5000 磅（2.3 吨），美军试验发现炮塔失衡、转得慢（这里炮塔转速 −10%）。每个发射器带几发没公开，按 4 发算。",
-"en": "Rafael Trophy (fitted to US Army M1A2 SEPv2 and USMC M1A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 4 assumed."
+"zh": "拉斐尔 Trophy（美军 M1A2 SEPv2 / SEPv3、陆战队 M1A1、德军豹 2A7A1 装）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，拦截时发射器转过去打一锥爆炸成形弹丸，同一个发射器两发至少隔 1.5 秒。加重约 5000 磅（2.3 吨），美军试验发现炮塔失衡、转得慢（这里炮塔转速 −10%）。每个发射器带几发没公开，游戏里按 2 发、60 秒补一发；只拦火箭弹、导弹。",
+"en": "Rafael Trophy (fitted to US Army M1A2 SEPv2 / SEPv3, USMC M1A1 and German Leopard 2A7A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage; a launcher swings round and fires a cone of explosively formed pellets, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 2 per launcher in game, one refill every 60 s; rockets and missiles only."
+},
+{
+"key": "gar.d.arenam",
+"zh": "KBM 竞技场-M（T-90M、T-72B3M，2025～2026 年报道装车）：炮塔座圈一圈往外上斜的对抗弹发射盒、炮塔顶上一根桅杆雷达；来袭弹进了跟踪距离，那一扇区的对抗弹往上抛到它上方炸开、往下打。只管前方 270°（后面 90° 不管）、高低只到 20°。游戏里四个扇区各 2 发、60 秒补一发；只拦火箭弹、导弹。重约 1.3 吨（估）。",
+"en": "KBM Arena-M (T-90M, T-72B3M; reported fitted 2025–2026): a ring of outward-angled countermeasure boxes round the turret ring and a mast radar on the roof; when a threat comes in, that sector's munition is thrown above it and bursts downwards. Covers the front 270° only (not the rear 90°) and up to 20° elevation. Two rounds per sector, four sectors, one refill every 60 s in game; rockets and missiles only. About 1.3 t (est.)."
 },
 {
 "key": "gar.d.lws",
@@ -16199,6 +16209,7 @@
 "ARAT-1 + ARAT-2 (M32 stacked)",
 "GL5 hard-kill APS",
 "Trophy hard-kill APS",
+"Arena-M hard-kill APS",
 "Laser warning + auto smoke",
 "JD-3 laser warning & countermeasure",
 "Shtora-1 (IR dazzlers)",
@@ -16212,8 +16223,9 @@
 "Heavy ERA (Kontakt-5 class: thick plates that deflect and break long rods): HEAT down to ~22%, tandem missiles ~60%, APFSDS loses ~20% (Kontakt-5 official claim: ~20% penetration). About 45 kg per tile (est.).",
 "US TUSK ARAT-1: M19 reactive tiles, 65 lb each (about 29.5 kg, US Army 2020), aimed at RPGs; little effect on tandem missiles, none on APFSDS.",
 "TUSK II: a second ARAT-2 layer (M32, curved like roof tiles) over the M19s, made for tandem warheads — missiles down to 50%, rockets to 25%. Also stacked over the factory M19s. M32 weight is not public; ~22 kg per tile assumed (est.).",
-"NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. One round per unit; one refill every 45 s in game.",
-"Rafael Trophy (fitted to US Army M1A2 SEPv2 and USMC M1A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 4 assumed.",
+"NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. NORINCO says it is meant for the Type 99 (public sources go no further; estimated). One round per unit; one refill every 60 s in game; rockets and missiles only.",
+"Rafael Trophy (fitted to US Army M1A2 SEPv2 / SEPv3, USMC M1A1 and German Leopard 2A7A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage; a launcher swings round and fires a cone of explosively formed pellets, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 2 per launcher in game, one refill every 60 s; rockets and missiles only.",
+"KBM Arena-M (T-90M, T-72B3M; reported fitted 2025–2026): a ring of outward-angled countermeasure boxes round the turret ring and a mast radar on the roof; when a threat comes in, that sector's munition is thrown above it and bursts downwards. Covers the front 270° only (not the rear 90°) and up to 20° elevation. Two rounds per sector, four sectors, one refill every 60 s in game; rockets and missiles only. About 1.3 t (est.).",
 "Laser warning receivers: warn and give a bearing as soon as a laser-guided missile or bomb is aimed at you, and fire a smoke salvo automatically — the smoke hides the laser spot and the missile loses lock. About 60 kg (est.).",
 "The 99A's JD-3: laser warning + laser countermeasure (jamming the designator) + auto smoke. Little is public; in game it warns, fires smoke, and has about a 45% chance to break the missile's lock outright (est.). About 120 kg (est.).",
 "Flat steel bars about half a metre off the hull rear, rear sides (engine bay) and turret bustle: roughly half of single-charge rockets hitting them have their fuze crushed and fail to detonate (Wikipedia: about 50%); no effect on missiles or shells. About 650 kg (est.).",

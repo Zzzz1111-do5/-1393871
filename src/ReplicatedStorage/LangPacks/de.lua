@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2269 / 2456 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2271 / 2458 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -338,6 +338,7 @@ return {
     ["gar.cells"] = "ERA {1} Kacheln",
     ["gar.d.arat"] = "US-TUSK ARAT-1: M19-Reaktivkacheln zu je 65 lb (etwa 29,5 kg, US Army 2020), gegen RPGs; wenig Wirkung gegen Tandem-Lenkwaffen, keine gegen APFSDS.",
     ["gar.d.arat2"] = "TUSK II: eine zweite ARAT-2-Lage (M32, gewölbt wie Dachziegel) über den M19, gegen Tandem-Gefechtsköpfe — Lenkwaffen auf 50 %, Raketen auf 25 %. Wird auch über die werkseitigen M19 gesetzt. Das M32-Gewicht ist nicht öffentlich; ~22 kg pro Kachel angenommen (geschätzt).",
+    ["gar.d.arenam"] = "KBM Arena-M (T-90M, T-72B3M; Einbau 2025–2026 gemeldet): ein Ring nach außen und oben geneigter Abwehrmunitionsbehälter um den Turmdrehkranz und ein Mastradar auf dem Dach; nähert sich eine Bedrohung, wird die Munition dieses Sektors über sie geworfen und zerlegt sich nach unten. Deckt nur die vorderen 270° ab (nicht die hinteren 90°), bis 20° Erhöhung. Im Spiel 4 Sektoren mit je 2 Schuss, alle 60 s ein Schuss Nachschub; nur Raketen und Lenkflugkörper. Etwa 1,3 t (geschätzt).",
     ["gar.d.belly"] = "Eine durchgehende Bodenplatte: Panzerminen oder Ladungen unter der Wanne machen halben Schaden (geschätzt). Etwa 1,3 t (geschätzt).",
     ["gar.d.ep"] = "Klicke Zellen an der Wanne an, um ERA anzubringen oder zu entfernen: nichts aufs Dach, nichts über Visiere, Periskope, Scheinwerfer, Nebelwerfer oder Luken, nichts, wo der Turm oder eine abgesenkte Kanone durchschwenkt. Werkskacheln lassen sich nicht entfernen.",
     ["gar.d.era"] = "Trifft eine Rakete einen Block, zündet er und hält den Großteil des Schadens ab; schwere ERA schwächt auch Wuchtgeschosse. Verbrauchte Blöcke sind weg.",
@@ -345,7 +346,7 @@ return {
     ["gar.d.fy2"] = "ERA der 2. Generation: sehr wirksam gegen einfache Hohlladungen (RPGs) — ein Treffer auf eine Kachel macht 30 % Schaden; Tandem-Lenkwaffen überwinden sie mit der Vorladung; nutzlos gegen APFSDS. Etwa 22 kg pro Kachel (geschätzt).",
     ["gar.d.fy4"] = "Schwere ERA (Kontakt-5-Klasse: dicke Platten lenken lange Penetratoren ab und brechen sie): Hohlladungen auf ~22 %, Tandem-Lenkwaffen ~60 %, APFSDS verlieren ~20 % (offizielle Kontakt-5-Angabe: ~20 % Durchschlag). Etwa 45 kg pro Kachel (geschätzt).",
     ["gar.d.gau8"] = "Eine 30-mm-Gatling mit zwei Trommeln (2048 Schuss) auf dem Turmdach; Taste 3. Stark gegen Infanterie, leichte Panzerung, Stellungen und tief fliegende Flugzeuge. Tempo −5 %.",
-    ["gar.d.gl5"] = "NORINCO GL5: vier Werfereinheiten und vier Millimeterwellenradare an den Turmecken; 360° Azimut, aber nur 20° Elevation (kein Schutz gegen Top-Attack); verfolgt ab über 100 m und zerstört die Bedrohung etwa 10 m vor dem Fahrzeug. Ein Schuss pro Einheit; im Spiel alle 45 s einer zurück.",
+    ["gar.d.gl5"] = "NORINCO GL5: vier Starteinheiten und vier Millimeterwellen-Radare an den Turmecken; 360° Seite, aber nur 20° Höhe (kein Schutz gegen Top-Attack); verfolgt ab über 100 m und zerstört die Bedrohung etwa 10 m vor dem Fahrzeug. Laut NORINCO für den Typ 99 gedacht (öffentliche Quellen gehen nicht weiter; geschätzt). Ein Schuss je Einheit; im Spiel alle 60 s ein Schuss Nachschub; nur Raketen und Lenkflugkörper.",
     ["gar.d.hk"] = "Werfer an den Turmseiten zerstören anfliegende Raketen etwa 10 m vor dem Fahrzeug. 4 Schuss, alle 30 s kommt einer zurück; hält keine Panzergranaten und steile Top-Attacks auf. Tempo −3 %.",
     ["gar.d.jd3"] = "JD-3 des 99A: Laserwarnung + Lasergegenmaßnahme (Stören des Zielbeleuchters) + Auto-Nebel. Wenig ist öffentlich; im Spiel warnt es, nebelt und bricht mit etwa 45 % Chance die Aufschaltung der Rakete sofort (geschätzt). Etwa 120 kg (geschätzt).",
     ["gar.d.lws"] = "Laserwarnempfänger: warnen und zeigen die Richtung, sobald eine lasergelenkte Rakete oder Bombe auf dich gerichtet wird, und feuern automatisch eine Nebelsalve — der Nebel verdeckt den Laserpunkt und die Rakete verliert das Ziel. Etwa 60 kg (geschätzt).",
@@ -355,10 +356,11 @@ return {
     ["gar.d.shtora"] = "Schtora-1 des T-90A: je ein OTSchU-1-7-IR-Störstrahler neben der Kanone (das Paar roter Lampen) plus Laserwarnung. Laserbestrahlung löst Auto-Nebel aus; kommandogelenkte Lenkwaffen (TOW, HOT, Ataka…) werden ab etwa 850 m in rund der Hälfte der Fälle getäuscht.",
     ["gar.d.slat"] = "Flache Stahlstäbe etwa einen halben Meter vor Heck, hinteren Seiten (Motorraum) und Turmheck: Etwa der Hälfte der einfachen Raketen wird der Zünder zerdrückt und sie zünden nicht (Wikipedia: etwa 50 %); keine Wirkung gegen Lenkwaffen oder Granaten. Etwa 650 kg (geschätzt).",
     ["gar.d.stock"] = "Das eigene Dach-MG des Panzers.",
-    ["gar.d.trophy"] = "Rafael Trophy (an M1A2 SEPv2 der US Army und M1A1 des USMC): zwei drehbare Werfer, vier EL/M-2133-Radarpaneele für 360°, mindestens 1,5 s zwischen zwei Schüssen eines Werfers. Bringt etwa 5.000 lb (2,3 t) mehr; US-Tests zeigten Turmunwucht und langsameres Schwenken (hier −10 %). Schuss pro Werfer nicht öffentlich; 4 angenommen.",
+    ["gar.d.trophy"] = "Rafael Trophy (an M1A2 SEPv2 / SEPv3 der US Army, M1A1 des USMC und deutschen Leopard 2A7A1): zwei drehbare Werfer, vier EL/M-2133-Radarflächen für 360°-Abdeckung; ein Werfer schwenkt herum und feuert einen Kegel projektilbildender Splitter, mindestens 1,5 s zwischen zwei Schüssen eines Werfers. Rund 5.000 lb (2,3 t) Mehrgewicht; US-Tests zeigten Turmunwucht und langsameres Schwenken (hier −10 % Turmdrehung). Schuss pro Werfer nicht öffentlich; im Spiel 2 je Werfer, alle 60 s einer Nachschub; nur Raketen und Lenkflugkörper.",
     ["gar.fixed"] = "STANDARD",
     ["gar.opt.arat"] = "ARAT-1 (M19-Kacheln)",
     ["gar.opt.arat2"] = "ARAT-1 + ARAT-2 (M32 gestapelt)",
+    ["gar.opt.arenam"] = "Arena-M Hardkill-APS",
     ["gar.opt.belly"] = "Minenschutzplatte am Boden",
     ["gar.opt.era"] = "Standard (eingebaut)",
     ["gar.opt.fy2"] = "FY-2-ERA (2. Generation, leicht)",

@@ -829,6 +829,7 @@ function View.init(G)
       v.plowA = cur
     end
     local still = not plowMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and math.abs(v.speed) < 0.01
+      and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
       and sameCF(hullF, v.putH) and sameCF(tF, v.putT) and sameCF(gF, v.putG) and sameCF(rF, v.putR) and sameCF(rgF, v.putRG)
     if still then
@@ -862,6 +863,10 @@ function View.init(G)
         elseif grp == "gun" then cf = gF * off
         elseif grp == "rws" then cf = (rF or tF) * off
         elseif grp == "rwg" then cf = (rgF or rF or tF) * off
+        elseif grp == "aps" then   -- Trophy 发射器：拦截时转向来袭弹那边（ArmorFx 写 v.apsYaw[j]）
+          local j = it[4]
+          local ya = v.apsYaw and v.apsYaw[j] or 0
+          cf = tF * ((M.apsPiv and M.apsPiv[j]) or CF()) * ((ya ~= 0) and CFrame.Angles(0, ya, 0) or CF()) * off
         elseif grp == "kit" then   -- 车顶加特林：跟着炮俯仰
           if not kitF then kitF = M.kpiv and (tF * CF(M.kpiv) * CFrame.Angles(math.rad(v.gp), 0, 0)) or tF end
           cf = kitF * off

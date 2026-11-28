@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2284 / 2456 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2286 / 2458 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -335,6 +335,7 @@ return {
     ["gar.cells"] = "ERA {1} tuiles",
     ["gar.d.arat"] = "ARAT-1 du TUSK américain : tuiles réactives M19 de 65 lb chacune (environ 29,5 kg, US Army 2020), contre les RPG ; peu d'effet sur les missiles tandem, aucun sur les APFSDS.",
     ["gar.d.arat2"] = "TUSK II : une seconde couche ARAT-2 (M32, bombée comme des tuiles) par-dessus les M19, conçue contre les charges tandem — missiles réduits à 50 %, roquettes à 25 %. Se superpose aussi aux M19 d'usine. Masse des M32 non publiée ; ~22 kg par tuile supposés (estim.).",
+    ["gar.d.arenam"] = "KBM Arena-M (T-90M, T-72B3M ; installation signalée en 2025–2026) : une couronne de caissons de contre-munitions inclinés vers l’extérieur et le haut autour de l’anneau de tourelle et un radar sur mât sur le toit ; quand une menace arrive, la munition du secteur est projetée au-dessus d’elle et explose vers le bas. Couvre uniquement les 270° avant (pas les 90° arrière), jusqu’à 20° de site. En jeu : 4 secteurs de 2 munitions, une recharge toutes les 60 s ; roquettes et missiles uniquement. Environ 1,3 t (est.).",
     ["gar.d.belly"] = "Une plaque ventrale complète : mines antichars et charges sous la caisse font moitié moins de dégâts (estim.). Environ 1,3 t (estim.).",
     ["gar.d.ep"] = "Cliquez sur les cases de la caisse pour poser ou retirer l'ERA : rien sur le toit, rien sur les viseurs, périscopes, phares, lance-fumigènes ou trappes, rien là où passent la tourelle ou le canon abaissé. Les tuiles d'usine ne s'enlèvent pas.",
     ["gar.d.era"] = "Une roquette ou un missile qui touche une brique la déclenche et l'essentiel des dégâts est arrêté ; l'ERA lourde atténue aussi les projectiles cinétiques. Les briques utilisées disparaissent.",
@@ -342,7 +343,7 @@ return {
     ["gar.d.fy2"] = "ERA de 2e génération : très efficace contre les charges creuses simples (RPG) — une tuile touchée ne laisse passer que 30 % des dégâts ; les missiles à charge tandem la neutralisent avec leur précharge ; inutile contre les APFSDS. Environ 22 kg par tuile (estim.).",
     ["gar.d.fy4"] = "ERA lourde (classe Kontakt-5 : des plaques épaisses dévient et brisent les flèches) : HEAT réduits à ~22 %, missiles tandem ~60 %, APFSDS perdent ~20 % (chiffre officiel du Kontakt-5 : ~20 % de pénétration). Environ 45 kg par tuile (estim.).",
     ["gar.d.gau8"] = "Une Gatling de 30 mm avec deux tambours (2048 coups) sur le toit de la tourelle ; touche 3. Redoutable contre l'infanterie, les blindés légers, les défenses et les avions à basse altitude. Vitesse −5 %.",
-    ["gar.d.gl5"] = "NORINCO GL5 : quatre lanceurs et quatre radars à ondes millimétriques aux coins de la tourelle ; 360° en azimut mais seulement 20° en site (aucune défense contre l'attaque par le haut) ; suit la menace au-delà de 100 m et la détruit à environ 10 m. Un coup par lanceur ; un rechargé toutes les 45 s en jeu.",
+    ["gar.d.gl5"] = "NORINCO GL5 : quatre lanceurs et quatre radars à ondes millimétriques aux coins de la tourelle ; 360° en gisement mais seulement 20° en site (aucune défense contre l’attaque par le haut) ; poursuite au-delà de 100 m, destruction de la menace à environ 10 m. Selon NORINCO, destiné au Type 99 (les sources publiques ne vont pas plus loin ; estimé). Une munition par lanceur ; une recharge toutes les 60 s en jeu ; roquettes et missiles uniquement.",
     ["gar.d.hk"] = "Des lanceurs sur les flancs de la tourelle détruisent roquettes et missiles à environ 10 m. 4 coups, un rechargé toutes les 30 s ; inefficace contre les obus de char et les attaques plongeantes. Vitesse −3 %.",
     ["gar.d.jd3"] = "Le JD-3 du 99A : alerte laser + contre-mesure laser (brouillage du désignateur) + fumigènes auto. Peu d'informations publiques ; en jeu il avertit, tire la fumée et a environ 45 % de chances de casser net le verrouillage du missile (estim.). Environ 120 kg (estim.).",
     ["gar.d.lws"] = "Détecteurs d'alerte laser : avertissent et donnent le relèvement dès qu'un missile ou une bombe guidés laser vous visent, et tirent automatiquement une salve fumigène — la fumée masque la tache laser et le missile perd sa cible. Environ 60 kg (estim.).",
@@ -352,10 +353,11 @@ return {
     ["gar.d.shtora"] = "La Chtora-1 du T-90A : un brouilleur IR OTChOU-1-7 de chaque côté du canon (la paire de phares rouges) plus une alerte laser. Une illumination laser déclenche les fumigènes ; les missiles antichars à guidage par commande (TOW, HOT, Ataka…) sont leurrés une fois sur deux à moins d'environ 850 m.",
     ["gar.d.slat"] = "Des barres d'acier plates à environ un demi-mètre de l'arrière, des flancs arrière (compartiment moteur) et de la nuque de tourelle : environ la moitié des roquettes à charge simple voient leur fusée écrasée et n'explosent pas (Wikipédia : environ 50 %) ; aucun effet sur les missiles ou les obus. Environ 650 kg (estim.).",
     ["gar.d.stock"] = "La mitrailleuse de toit d'origine du char.",
-    ["gar.d.trophy"] = "Rafael Trophy (monté sur les M1A2 SEPv2 de l'US Army et les M1A1 de l'USMC) : deux lanceurs orientables, quatre panneaux radar EL/M-2133 pour une couverture à 360°, au moins 1,5 s entre deux tirs d'un même lanceur. Ajoute environ 5 000 lb (2,3 t) ; les essais américains ont relevé un déséquilibre de tourelle et une rotation plus lente (−10 % ici). Nombre de coups par lanceur non publié ; 4 supposés.",
+    ["gar.d.trophy"] = "Rafael Trophy (monté sur les M1A2 SEPv2 / SEPv3 de l’US Army, les M1A1 de l’USMC et les Leopard 2A7A1 allemands) : deux lanceurs orientables, quatre panneaux radar EL/M-2133 pour une couverture à 360° ; un lanceur pivote et tire un cône de projectiles formés par explosion, au moins 1,5 s entre deux tirs d’un même lanceur. Ajoute environ 5 000 lb (2,3 t) ; les essais américains ont relevé un déséquilibre de la tourelle et une rotation plus lente (−10 % ici). Nombre de munitions par lanceur non publié ; 2 par lanceur en jeu, une recharge toutes les 60 s ; roquettes et missiles uniquement.",
     ["gar.fixed"] = "STANDARD",
     ["gar.opt.arat"] = "ARAT-1 (tuiles M19)",
     ["gar.opt.arat2"] = "ARAT-1 + ARAT-2 (M32 superposées)",
+    ["gar.opt.arenam"] = "APS hard-kill Arena-M",
     ["gar.opt.belly"] = "Plaque antimine de ventre",
     ["gar.opt.era"] = "Standard (intégré)",
     ["gar.opt.fy2"] = "ERA FY-2 (2e génération, légère)",

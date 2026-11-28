@@ -24,6 +24,7 @@ TM.SPEC = {
   m1a1 = { t = 57, hp = 1500, vmax = 67, ammo = 40, ready = 34 },
   t90m = { t = 46.5, hp = 1130, vmax = 60, ammo = 43, ready = 22 },
   leo2a6 = { t = 62.3, hp = 1500, vmax = 68, ammo = 42, ready = 15 },   -- 豹 2A6：62.3 吨、MB 873 1500 马力、68 km/h、42 发（炮塔尾舱 15 发，有泄压板）
+  leo2a7v = { t = 66.5, hp = 1500, vmax = 68, ammo = 42, ready = 15 },  -- 豹 2A7V：66.5 吨、MB 873 1500 马力、68 km/h、42 发（尾舱 15 + 车体 27）
   leclerc = { t = 56.5, hp = 1500, vmax = 72, ammo = 40, ready = 22 },   -- 勒克莱尔：56.5 吨、V8X 1500 马力、72 km/h、40 发（尾舱自动装弹机 22 发）
   t72b3 = { t = 46, hp = 1130, vmax = 60, ammo = 45, ready = 22 },   -- T-72B3（2016 年型）：46 吨、V-92S2F 1130 马力、60 km/h、45 发（自动装弹机 22 发）
   t80u = { t = 46, hp = 1250, vmax = 70, ammo = 45, ready = 28 },   -- T-80U：46 吨、GTD-1250 燃气轮机、70 km/h、45 发（自动装弹机 28 发）   -- T-90M：46.5 吨、V-92S2F 1130 马力、60 km/h、43 发（自动装弹机 22 发）
@@ -54,12 +55,27 @@ TM.ERA = {
 --   regen 打掉的弹多久补一发（游戏里的补给，真车要乘员下车装填）、kg 重量、trav 炮塔转速倍数（加的重量让炮塔失衡）
 --   GL5（北方工业）：4 个发射单元、4 部毫米波雷达，方位 360°、高低 20°（攻顶弹拦不了），离车 10 米（±1.5 米）拦截，探测距离 100 米以上（Army Recognition、army-guide）
 --   Trophy（拉斐尔，M1A2 SEPv2 装）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，发射器再装填至少 1.5 秒；
---     加重约 5000 磅（Defense Daily），美国作战试验鉴定局：炮塔失衡、转动性能下降；每个发射器带几发没公开（估 4 发）
+--     加重约 5000 磅（Defense Daily），美国作战试验鉴定局：炮塔失衡、转动性能下降；每个发射器带几发没公开
+--   竞技场-M（KBM，T-90M、T-72B3M 2025～2026 年报道装车）：炮塔四周一圈抛射式对抗弹（原型「竞技场」22～26 发，管前方 270°、高低 −6°～20°），
+--     炮塔顶上一根桅杆雷达；对抗弹往上抛、在来袭弹上方炸开往下打；后面 90° 不管；重约 1.3 吨（估）
+--   平衡（用户 11-28 夜「跟现实一样 但是也不能破坏平衡」）：只拦火箭弹、导弹（坦克炮弹照旧拦不了），每套 4～8 发，打掉的 60 秒补一发；
+--     Trophy 每个发射器按 2 发（真车没公开，原来按 4 发），GL5 每个单元 1 发，竞技场-M 四个扇区各 2 发
 TM.APS = {
-  gl5 = { kg = 600, elev = 20, look = 280, rng = 28, gap = 0.3, regen = 45,   -- 重量估
+  gl5 = { kg = 600, elev = 20, look = 280, rng = 28, gap = 0.3, regen = 60,   -- 重量估
     launchers = { { az = -45, span = 45, n = 1 }, { az = 45, span = 45, n = 1 }, { az = -135, span = 45, n = 1 }, { az = 135, span = 45, n = 1 } } },
-  trophy = { kg = 2268, elev = 45, look = 180, rng = 30, gap = 1.5, regen = 40, trav = 0.9,   -- elev 估
-    launchers = { { az = -90, span = 95, n = 4 }, { az = 90, span = 95, n = 4 } } },
+  trophy = { kg = 2268, elev = 45, look = 180, rng = 30, gap = 1.5, regen = 60, trav = 0.9, turn = true,   -- elev 估；turn：发射器能转（拦截时转过去打）
+    launchers = { { az = -90, span = 95, n = 2 }, { az = 90, span = 95, n = 2 } } },
+  arenam = { kg = 1300, elev = 20, look = 200, rng = 26, gap = 0.4, regen = 60, up = true,   -- up：对抗弹往上抛、在来袭弹上方炸开
+    launchers = { { az = -105, span = 30, n = 2 }, { az = -37.5, span = 37.5, n = 2 }, { az = 37.5, span = 37.5, n = 2 }, { az = 105, span = 30, n = 2 } } },
+}
+-- 哪些车真的装（过）哪一套（用户 11-28 夜「部分有主动防御系统的坦克 可以选装」「跟现实一样」）——表里没有的那一型改装页不给这一项：
+--   Trophy：美国陆军 M1A2 SEPv2（驻欧部队）、SEPv3，海军陆战队 M1A1（老模式的 m1a1），德国豹 2A7A1（2A7V 改，2024 年起交 17 辆）
+--   GL5：北方工业说要装 99 式（公开资料只到这一步，估）；原来 96 式、96A 也给了，没有出处，去掉
+--   竞技场-M：T-90M（原来挂的是中国的 GL5，不对）；T-90A 没有
+TM.APSFIT = {
+  trophy = { m1a2 = true, m1a2sep3 = true, m1a1 = true, leo2a7v = true },
+  gl5 = { ztz99a = true },
+  arenam = { t90m = true },
 }
 
 ---------------------------------------------------------------- 光电对抗（软杀伤）
@@ -130,20 +146,23 @@ TM.FOR = {
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
   -- 96B（ztz96）：11-27 审查第 5 条——原来出厂 FY-2，比 2006 年的 96A（FY-4）还轻；公开资料（维基百科 Type 96：96A 车体正面 FY-4、96B 的装甲布局同 96A；
   --   globalmilitary.net：96A、96B 炮塔、首上、储物筐都是箭形 FY-4）两型都是 FY-4，出厂改成 FY-4（FY-2 留着能换）
-  ztz96 = { era = { "fy4", "fy2" }, aps = { "none", "gl5" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+  ztz96 = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
-  t90m = { era = { "fy4", "fy2" }, aps = { "none", "gl5" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+  t90m = { era = { "fy4", "fy2" }, aps = { "none", "arenam" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
   -- T-90A 出厂带「窗帘-1」（炮两边两个红外干扰灯，红色的大圆灯——T-90M 换了新炮塔、没有了）
-  t90a = { era = { "fy4", "fy2" }, aps = { "none", "gl5" }, ew = { "shtora", "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+  t90a = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "shtora", "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
   -- 11-27 拆开重叠的版本：96A 出厂就是箭形 FY-4（模型是 96B 的，上面的块按 FY-4 算）；别的照 96B（96B 也改成出厂 FY-4 以后，两套一样）
-  ztz96a = { era = { "fy4", "fy2" }, aps = { "none", "gl5" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+  ztz96a = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
   m1a2 = { era = { "arat", "arat2" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock", "gau8" } },
   m1a1 = { era = { "arat", "arat2" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock", "gau8" } },
+  -- 豹 2A7V（11-28 夜）：真车没有爆反；2A7A1 加了 Trophy——改装页只有主动防御、激光告警、栅栏、底板、扫雷犁、伪装网
+  leo2a7v = { era = { "none" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+    eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
 }
 
 -- 爆反的区（EraMeta 每格的第 17 项）：tf 炮塔正面、ts 炮塔侧面、gl 首上、sk 侧裙板前段；自选位置多给的：tb 炮塔侧面后半、sr 侧裙板后段、lf 下首
@@ -535,6 +554,19 @@ if VD and type(VD.D) == "table" then
       TM.PRESETS[id] = TM.PRESETS[id] or TM.PRESETS[like]
       TM.SPEC[id] = TM.SPEC[id] or TM.SPEC[like]
     end
+  end
+end
+-- 主动防御按真车筛（TM.APSFIT）：同族继承来的那份也筛——M1A2 一族只有 SEPv2（m1a2）、SEPv3 能选 Trophy，M1A2、SEP 没有；
+--   科技树的 M1A1 / HC（m1a1base、m1a1hc）、M1、IPM1 没有。筛出来不一样的另拷一份（同族共用的那张表不改）
+for id, F in pairs(TM.FOR) do
+  local list = { "none" }
+  for _, a in ipairs(F.aps or {}) do
+    if a ~= "none" and TM.APSFIT[a] and TM.APSFIT[a][id] then table.insert(list, a) end
+  end
+  if #list ~= #(F.aps or {}) then
+    local c = table.clone(F)
+    c.aps = list
+    TM.FOR[id] = c
   end
 end
 

@@ -651,6 +651,20 @@ function VehModels.build(d, team, mods, paint)
   mm = mm and mm.mods
   local L = TM.eraOf(d.id)
   local tp = extra.tpiv or (d.turret and d.turret.pivot) or V()
+  -- 没有爆反布局（EraMeta）、但能装改装件的（11-28 夜：豹 2A7V 的 Trophy）：按炮塔、车体的尺寸摆一份——
+  --   两侧发射器在炮塔侧面中段偏上、四角雷达板，车体 / 炮塔盒子给栅栏、伪装网那些用
+  if not L and mm and d.turret then
+    local ts = d.turret.size or V(d.W * 0.6, 2, d.L * 0.4)
+    local hb = { -d.W / 2, d.clear or 1.2, -d.L / 2, d.W / 2, d.hullH or d.H * 0.55, d.L / 2 }
+    local tb = { tp.X - ts.X / 2, tp.Y, tp.Z - ts.Z / 2, tp.X + ts.X / 2, tp.Y + ts.Y, tp.Z + ts.Z / 2 }
+    local yT = tp.Y + ts.Y * 0.72
+    local zm = tp.Z + ts.Z * 0.08
+    L = { b = {}, hb = hb, tb = tb, roof = tp.Y + ts.Y, synth = true,
+      aps = { l = { { tb[1] - 0.05, yT, zm, -1, 0, 0 }, { tb[4] + 0.05, yT, zm, 1, 0, 0 } },
+        r = { { tb[1] + 0.3, yT - 0.4, tb[3] + 1.2, -0.7, 0, -0.7 }, { tb[4] - 0.3, yT - 0.4, tb[3] + 1.2, 0.7, 0, -0.7 },
+          { tb[1] + 0.2, yT - 0.4, tb[6] - 1.0, -0.7, 0, 0.7 }, { tb[4] - 0.2, yT - 0.4, tb[6] - 1.0, 0.7, 0, 0.7 } } } }
+  end
+  local apsPiv, apsMuz = {}, {}   -- Trophy 发射器的转轴（炮塔系，拦截时转过去打：组 aps）；各发射单元的口（炮塔系，拦截特效从这里出）
   if L then
     local kit = RS:FindFirstChild("Imported") and RS.Imported:FindFirstChild("Veh") and RS.Imported.Veh:FindFirstChild("kitera")
     local brickMesh = kit and kit:FindFirstChild("V_kitera__Body_1")
@@ -731,15 +745,20 @@ function VehModels.build(d, team, mods, paint)
     local roofY = L.roof or (tb and tb[5] - 0.8) or (tp.Y + 2)
     -- 主动防护
     if mm and mm.aps == "trophy" and L.aps then
-      for _, a in ipairs(L.aps.l or {}) do   -- 两侧能转的发射器（带圆顶的弹仓、两根朝外上斜的发射管、探测窗）
+      for j, a in ipairs(L.aps.l or {}) do   -- 两侧能转的发射器（带圆顶的弹仓、两根朝外上斜的发射管、探测窗）
         local f = CF(-tp) * frameAt(V(a[1], a[2], a[3]), V(a[4], a[5], a[6]).Unit)
-        tur(V(0.5, 0.42, 1.0), f * CF(0, 0, 0.2), dark)   -- 支架
-        tur(V(1.2, 0.95, 1.55), f * CF(0, 0.05, 0.95), olive)   -- 发射器
-        tur(V(1.1, 0.48, 1.45), f * CF(0, 0.52, 0.95), olive:Lerp(RGB(0, 0, 0), 0.15), MAT.Metal, BALL)   -- 圆顶盖
+        tur(V(0.5, 0.42, 1.0), f * CF(0, 0, 0.2), dark)   -- 支架（不转）
+        -- 转的那部分（组 aps：View 按 v.apsYaw[j] 绕支架顶上的竖轴转，拦截时转向来袭弹那边打，ArmorFx）
+        local piv = f * CF(0, 0.2, 0.55)
+        apsPiv[j] = piv
+        apsMuz[j] = piv * CF(0, 0.05, 1.35)
+        local function ap(size, off, color, mat2, shape) return add("aps", size, off, color, mat2 or MAT.Metal, shape, j) end
+        ap(V(1.2, 0.95, 1.55), CF(0, -0.15, 0.4), olive)   -- 发射器
+        ap(V(1.1, 0.48, 1.45), CF(0, 0.32, 0.4), olive:Lerp(RGB(0, 0, 0), 0.15), MAT.Metal, BALL)   -- 圆顶盖
         for k = -1, 1, 2 do
-          tur(V(0.62, 0.34, 0.34), f * CF(k * 0.3, 0.2, 1.75) * CFrame.Angles(math.rad(-30), math.pi / 2, 0), dark, MAT.Metal, CYL)
+          ap(V(0.62, 0.34, 0.34), CF(k * 0.3, 0, 1.2) * CFrame.Angles(math.rad(-30), math.pi / 2, 0), dark, MAT.Metal, CYL)
         end
-        tur(V(0.5, 0.22, 0.04), f * CF(0, -0.18, 1.74), RGB(10, 12, 14), MAT.Glass)
+        ap(V(0.5, 0.22, 0.04), CF(0, -0.38, 1.19), RGB(10, 12, 14), MAT.Glass)
       end
       for _, a in ipairs(L.aps.r or {}) do   -- EL/M-2133 四块平板天线（四角各一块，斜着朝外）
         local f = CF(-tp) * frameAt(V(a[1], a[2], a[3]), V(a[4], a[5], a[6]).Unit)
@@ -747,9 +766,36 @@ function VehModels.build(d, team, mods, paint)
         tur(V(1.18, 0.8, 0.05), f * CF(0, 0, 0.24), RGB(20, 22, 24), MAT.SmoothPlastic)
         tur(V(0.3, 0.3, 0.5), f * CF(0, -0.6, -0.05), dark)
       end
+    elseif mm and mm.aps == "arenam" and tb then
+      -- 竞技场-M（T-90M）：炮塔座圈一圈往外上斜的对抗弹发射盒（前左、前右、左、右四组，各两格盖板），炮塔顶后部一根桅杆、顶上雷达头
+      local y0 = tb[2] + 0.55
+      local sets = {
+        { V(tb[1] + 0.9, y0, tb[3] + 0.5), V(-0.55, 0, -0.85) }, { V(tb[4] - 0.9, y0, tb[3] + 0.5), V(0.55, 0, -0.85) },
+        { V(tb[1] - 0.1, y0, (tb[3] + tb[6]) * 0.5 - 0.6), V(-1, 0, -0.2) }, { V(tb[4] + 0.1, y0, (tb[3] + tb[6]) * 0.5 - 0.6), V(1, 0, -0.2) },
+      }
+      -- 扇区顺序同 TM.APS.arenam.launchers（左后侧、左前、右前、右后侧）
+      local order = { 3, 1, 2, 4 }
+      for j, si in ipairs(order) do
+        local c, nrm = sets[si][1], sets[si][2].Unit
+        local f = CF(-tp) * frameAt(c, nrm)
+        tur(V(1.9, 0.55, 0.7), f * CF(0, 0, 0.2) * CFrame.Angles(math.rad(-35), 0, 0), olive)   -- 发射盒（往外上斜）
+        for k = -1, 1, 2 do
+          tur(V(0.78, 0.06, 0.5), f * CF(k * 0.45, 0.2, 0.33) * CFrame.Angles(math.rad(-35), 0, 0), olive:Lerp(RGB(0, 0, 0), 0.18), MAT.Metal)   -- 两格盖板
+        end
+        tur(V(0.3, 0.4, 0.3), f * CF(0, -0.35, 0), dark)   -- 托架
+        apsMuz[j] = f * CF(0, 0.45, 0.4)
+      end
+      local mx, mz = tb[1] + (tb[4] - tb[1]) * 0.72, tb[6] - 1.3
+      tur(V(0.22, 2.6, 0.22), CF(-tp) * CF(mx, roofY + 1.3, mz), dark, MAT.Metal)   -- 桅杆
+      tur(V(0.9, 0.7, 0.9), CF(-tp) * CF(mx, roofY + 2.85, mz), olive)                          -- 雷达头
+      for k = 0, 3 do   -- 四面雷达窗
+        local a2 = k * math.pi / 2
+        tur(V(0.62, 0.5, 0.04), CF(-tp) * CF(mx, roofY + 2.85, mz) * CFrame.Angles(0, a2, 0) * CF(0, 0, 0.47), RGB(20, 22, 24), MAT.SmoothPlastic)
+      end
     elseif mm and mm.aps == "gl5" and L.aps then
-      for _, a in ipairs(L.aps.r or {}) do   -- GL5：四角各一个方盒（前面一块毫米波雷达面、上面斜着一个发射筒）
+      for j, a in ipairs(L.aps.r or {}) do   -- GL5：四角各一个方盒（前面一块毫米波雷达面、上面斜着一个发射筒）
         local f = CF(-tp) * frameAt(V(a[1], a[2] - 0.15, a[3]), V(a[4], a[5], a[6]).Unit)
+        apsMuz[j] = f * CF(0, 0.82, 0.72)
         tur(V(1.3, 1.0, 1.1), f * CF(0, 0, 0.35), olive)
         tur(V(1.08, 0.72, 0.05), f * CF(0, 0.02, 0.92), RGB(24, 26, 28), MAT.SmoothPlastic)   -- 雷达面
         tur(V(0.9, 0.46, 0.46), f * CF(0, 0.62, 0.3) * CFrame.Angles(math.rad(-25), math.pi / 2, 0), dark, MAT.Metal, CYL)   -- 发射筒（朝外上）
@@ -918,7 +964,7 @@ function VehModels.build(d, team, mods, paint)
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
-    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm }
+    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz }
 end
 
 -- 爆反块被炸掉的样子（View 调）：砖藏起来，原地一块焦黑的底板、几片翻卷的钢皮、一圈熏黑——返回新加的零件 { 零件, 组, 相对位置 }
@@ -972,6 +1018,7 @@ function VehModels.pose(M, d)
     elseif grp == "gun" then cf = gF * off
     elseif grp == "rws" then cf = rF * off
     elseif grp == "rwg" then cf = rgF * off
+    elseif grp == "aps" then cf = tF * ((M.apsPiv and M.apsPiv[idx]) or CF()) * off   -- Trophy 发射器（不转）
     elseif grp == "kit" then cf = kF * off
     elseif grp == "wheel" then
       local w = M.wheels[idx]

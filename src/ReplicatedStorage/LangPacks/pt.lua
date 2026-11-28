@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2287 / 2456 条）
+-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2289 / 2458 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -337,6 +337,7 @@ return {
     ["gar.cells"] = "ERA {1} placas",
     ["gar.d.arat"] = "ARAT-1 do TUSK americano: placas reativas M19 de 65 lb cada (cerca de 29,5 kg, US Army 2020), contra RPG; pouco efeito em mísseis tandem, nenhum em APFSDS.",
     ["gar.d.arat2"] = "TUSK II: uma segunda camada ARAT-2 (M32, curvas como telhas) sobre as M19, feita contra ogivas tandem: mísseis a 50%, foguetes a 25%. Também vai sobre as M19 de fábrica. O peso das M32 não é público; ~22 kg por placa assumidos (est.).",
+    ["gar.d.arenam"] = "KBM Arena-M (T-90M, T-72B3M; instalação noticiada em 2025–2026): um anel de caixas de contramunição inclinadas para fora e para cima em volta do anel da torre e um radar em mastro no teto; quando chega uma ameaça, a munição daquele setor é lançada acima dela e explode para baixo. Cobre só os 270° frontais (não os 90° traseiros) e até 20° de elevação. No jogo, 4 setores com 2 cargas cada, uma recarga a cada 60 s; só foguetes e mísseis. Cerca de 1,3 t (est.).",
     ["gar.d.belly"] = "Uma placa ventral completa: minas antitanque ou cargas sob o casco causam metade do dano (est.). Cerca de 1,3 t (est.).",
     ["gar.d.ep"] = "Clique nas células do casco para colocar ou tirar ERA: nada no teto, nada sobre miras, periscópios, faróis, lança-fumaças ou escotilhas, nada onde a torre ou o canhão abaixado passam. As placas de fábrica não saem.",
     ["gar.d.era"] = "Um foguete ou míssil que atinge um bloco o detona e a maior parte do dano é contida; o ERA pesado também atenua projéteis cinéticos. Blocos usados somem.",
@@ -344,7 +345,7 @@ return {
     ["gar.d.fy2"] = "ERA de 2ª geração: muito eficaz contra HEAT de carga simples (RPG): um impacto numa placa causa 30% do dano; mísseis tandem a anulam com a pré-carga; inútil contra APFSDS. Cerca de 22 kg por placa (est.).",
     ["gar.d.fy4"] = "ERA pesado (classe Kontakt-5: placas grossas que desviam e quebram os penetradores longos): HEAT a ~22%, mísseis tandem ~60%, APFSDS perdem ~20% (dado oficial do Kontakt-5: ~20% de penetração). Cerca de 45 kg por placa (est.).",
     ["gar.d.gau8"] = "Uma Gatling de 30 mm com dois tambores (2048 tiros) no teto da torre; tecla 3. Ótima contra infantaria, blindagem leve, defesas e aviões baixos. Velocidade −5%.",
-    ["gar.d.gl5"] = "NORINCO GL5: quatro lançadores e quatro radares de ondas milimétricas nos cantos da torre; 360° em azimute mas só 20° em elevação (sem defesa contra ataque de topo); rastreia a mais de 100 m e destrói a ameaça a cerca de 10 m. Um disparo por lançador; um volta a cada 45 s no jogo.",
+    ["gar.d.gl5"] = "NORINCO GL5: quatro lançadores e quatro radares de ondas milimétricas nos cantos da torre; 360° em azimute mas só 20° de elevação (sem defesa contra ataque por cima); rastreia a partir de mais de 100 m e destrói a ameaça a cerca de 10 m. Segundo a NORINCO, destina-se ao Tipo 99 (as fontes públicas não vão além disso; estimado). Uma carga por lançador; uma recarga a cada 60 s no jogo; só foguetes e mísseis.",
     ["gar.d.hk"] = "Lançadores nas laterais da torre destroem foguetes e mísseis a cerca de 10 m. 4 disparos, um volta a cada 30 s; não para projéteis de tanque nem ataques de topo íngremes. Velocidade −3%.",
     ["gar.d.jd3"] = "O JD-3 do 99A: alerta laser + contramedida laser (bloqueia o designador) + fumaça automática. Há pouca informação pública; no jogo ele avisa, solta fumaça e tem cerca de 45% de chance de quebrar a trava do míssil na hora (est.). Cerca de 120 kg (est.).",
     ["gar.d.lws"] = "Receptores de alerta laser: avisam e dão o rumo assim que um míssil ou bomba guiados a laser miram em você, e disparam uma salva de fumaça automática: a fumaça esconde o ponto do laser e o míssil perde o alvo. Cerca de 60 kg (est.).",
@@ -354,10 +355,11 @@ return {
     ["gar.d.shtora"] = "A Shtora-1 do T-90A: um ofuscador IV OTShU-1-7 de cada lado do canhão (o par de faróis vermelhos) mais alerta laser. A iluminação laser dispara fumaça automática; mísseis antitanque guiados por comando (TOW, HOT, Ataka…) são desviados cerca de metade das vezes a menos de ~850 m.",
     ["gar.d.slat"] = "Barras de aço planas a meio metro da traseira, das laterais traseiras (compartimento do motor) e do nicho da torre: cerca de metade dos foguetes de carga simples tem a espoleta esmagada e não detona (Wikipédia: cerca de 50%); sem efeito em mísseis ou projéteis. Cerca de 650 kg (est.).",
     ["gar.d.stock"] = "A metralhadora de teto original do tanque.",
-    ["gar.d.trophy"] = "Rafael Trophy (instalado nos M1A2 SEPv2 do US Army e nos M1A1 do USMC): dois lançadores giratórios, quatro painéis de radar EL/M-2133 para cobertura de 360°, ao menos 1,5 s entre disparos do mesmo lançador. Acrescenta cerca de 5.000 lb (2,3 t); testes nos EUA viram desequilíbrio da torre e giro mais lento (−10% aqui). Disparos por lançador não são públicos; 4 assumidos.",
+    ["gar.d.trophy"] = "Rafael Trophy (instalado nos M1A2 SEPv2 / SEPv3 do Exército dos EUA, nos M1A1 do USMC e nos Leopard 2A7A1 alemães): dois lançadores giratórios, quatro painéis de radar EL/M-2133 para cobertura de 360°; o lançador gira e dispara um cone de projéteis formados por explosão, pelo menos 1,5 s entre disparos do mesmo lançador. Acrescenta cerca de 5.000 lb (2,3 t); os testes nos EUA mostraram desequilíbrio da torre e giro mais lento (aqui −10%). Cargas por lançador não divulgadas; 2 por lançador no jogo, uma recarga a cada 60 s; só foguetes e mísseis.",
     ["gar.fixed"] = "PADRÃO",
     ["gar.opt.arat"] = "ARAT-1 (placas M19)",
     ["gar.opt.arat2"] = "ARAT-1 + ARAT-2 (M32 sobrepostas)",
+    ["gar.opt.arenam"] = "APS hard-kill Arena-M",
     ["gar.opt.belly"] = "Placa antiminas ventral",
     ["gar.opt.era"] = "Padrão (embutido)",
     ["gar.opt.fy2"] = "ERA FY-2 (2ª geração, leve)",

@@ -102,6 +102,7 @@ function Garage.init(G)
       elseif grp == "gun" then cf = gF * off
       elseif grp == "rws" then cf = rF * off
       elseif grp == "rwg" then cf = rgF * off
+      elseif grp == "aps" then cf = tF * ((M.apsPiv and M.apsPiv[idx]) or CF()) * off   -- Trophy 发射器（不转）
       elseif grp == "kit" then cf = kF * off
       elseif grp == "wheel" then
         local w = M.wheels[idx]

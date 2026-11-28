@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（2286 / 2456 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2288 / 2458 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -337,6 +337,7 @@ return {
     ["gar.cells"] = "ERA {1} losetas",
     ["gar.d.arat"] = "ARAT-1 del TUSK estadounidense: losetas reactivas M19 de 65 lb cada una (unos 29,5 kg, US Army 2020), contra RPG; poco efecto contra misiles tándem, ninguno contra APFSDS.",
     ["gar.d.arat2"] = "TUSK II: una segunda capa ARAT-2 (M32, curvadas como tejas) sobre las M19, pensada contra cabezas tándem: misiles al 50%, cohetes al 25%. También se apila sobre las M19 de fábrica. El peso de las M32 no es público; se suponen ~22 kg por loseta (est.).",
+    ["gar.d.arenam"] = "KBM Arena-M (T-90M, T-72B3M; instalación informada en 2025–2026): un anillo de cajas de contramunición inclinadas hacia fuera y arriba alrededor del anillo de la torre y un radar en mástil sobre el techo; cuando llega una amenaza, la munición de ese sector se lanza por encima y estalla hacia abajo. Cubre solo los 270° delanteros (no los 90° traseros) y hasta 20° de elevación. En el juego, 4 sectores de 2 cargas, una recarga cada 60 s; solo cohetes y misiles. Unas 1,3 t (est.).",
     ["gar.d.belly"] = "Una placa ventral completa: minas antitanque o cargas bajo el casco hacen la mitad del daño (est.). Unas 1,3 t (est.).",
     ["gar.d.ep"] = "Haz clic en las celdas del casco para poner o quitar ERA: nada en el techo, nada sobre miras, periscopios, luces, lanzahumos o escotillas, nada donde barra la torreta o el cañón bajado. Las losetas de fábrica no se pueden quitar.",
     ["gar.d.era"] = "Un cohete o misil que impacta un bloque lo activa y se detiene la mayor parte del daño; el ERA pesado también frena los proyectiles cinéticos. Los bloques gastados desaparecen.",
@@ -344,7 +345,7 @@ return {
     ["gar.d.fy2"] = "ERA de 2.ª generación: muy eficaz contra HEAT de carga simple (RPG): un impacto en una loseta hace el 30% del daño; los misiles tándem la anulan con su precarga; inútil contra APFSDS. Unos 22 kg por loseta (est.).",
     ["gar.d.fy4"] = "ERA pesado (clase Kontakt-5: placas gruesas que desvían y rompen los penetradores largos): HEAT al ~22%, misiles tándem ~60%, APFSDS pierden ~20% (dato oficial del Kontakt-5: ~20% de penetración). Unos 45 kg por loseta (est.).",
     ["gar.d.gau8"] = "Una Gatling de 30 mm con dos tambores (2048 balas) en el techo de la torreta; tecla 3. Ideal contra infantería, blindaje ligero, defensas y aviones a baja altura. Velocidad −5%.",
-    ["gar.d.gl5"] = "NORINCO GL5: cuatro lanzadores y cuatro radares de ondas milimétricas en las esquinas de la torreta; 360° en acimut pero solo 20° en elevación (sin defensa contra ataque desde arriba); sigue desde más de 100 m y destruye la amenaza a unos 10 m. Un disparo por lanzador; uno se recupera cada 45 s en el juego.",
+    ["gar.d.gl5"] = "NORINCO GL5: cuatro lanzadores y cuatro radares de onda milimétrica en las esquinas de la torre; 360° en azimut pero solo 20° de elevación (sin defensa contra ataque superior); sigue la amenaza desde más de 100 m y la destruye a unos 10 m. Según NORINCO está pensado para el Tipo 99 (las fuentes públicas no dicen más; estimado). Una carga por lanzador; una recarga cada 60 s en el juego; solo cohetes y misiles.",
     ["gar.d.hk"] = "Lanzadores a los lados de la torreta destruyen cohetes y misiles a unos 10 m. 4 disparos, se recupera uno cada 30 s; no detiene proyectiles de tanque ni ataques picados desde arriba. Velocidad −3%.",
     ["gar.d.jd3"] = "El JD-3 del 99A: alerta láser + contramedida láser (perturba al designador) + humo automático. Hay poca información pública; en el juego avisa, lanza humo y tiene un 45% de probabilidad de romper directamente la fijación del misil (est.). Unos 120 kg (est.).",
     ["gar.d.lws"] = "Receptores de alerta láser: avisan y dan el rumbo en cuanto un misil o bomba guiados por láser te apuntan, y disparan una salva de humo automática: el humo oculta el punto láser y el misil pierde el objetivo. Unos 60 kg (est.).",
@@ -354,10 +355,11 @@ return {
     ["gar.d.shtora"] = "La Shtora-1 del T-90A: un perturbador IR OTShU-1-7 a cada lado del cañón (el par de faros rojos) y alerta láser. La iluminación láser dispara humo automático; los misiles antitanque guiados por mando (TOW, HOT, Ataka…) se desvían la mitad de las veces a menos de unos 850 m.",
     ["gar.d.slat"] = "Barras de acero planas a medio metro de la trasera, laterales traseros (vano motor) y nicho de la torreta: a cerca de la mitad de los cohetes de carga simple se les aplasta la espoleta y no detonan (Wikipedia: alrededor del 50%); sin efecto contra misiles o proyectiles. Unos 650 kg (est.).",
     ["gar.d.stock"] = "La ametralladora de techo original del tanque.",
-    ["gar.d.trophy"] = "Rafael Trophy (montado en los M1A2 SEPv2 del US Army y los M1A1 del USMC): dos lanzadores giratorios, cuatro paneles de radar EL/M-2133 para cobertura de 360°, al menos 1,5 s entre disparos de un mismo lanzador. Añade unas 5.000 lb (2,3 t); las pruebas de EE. UU. vieron desequilibrio de la torreta y giro más lento (−10% aquí). Disparos por lanzador no públicos; se suponen 4.",
+    ["gar.d.trophy"] = "Rafael Trophy (montado en los M1A2 SEPv2 / SEPv3 del Ejército de EE. UU., los M1A1 del USMC y los Leopard 2A7A1 alemanes): dos lanzadores giratorios, cuatro paneles de radar EL/M-2133 para cobertura de 360°; el lanzador gira y dispara un cono de proyectiles formados por explosión, al menos 1,5 s entre disparos de un mismo lanzador. Añade unas 5.000 lb (2,3 t); las pruebas en EE. UU. mostraron desequilibrio de la torre y giro más lento (aquí −10 %). Cargas por lanzador no publicadas; 2 por lanzador en el juego, una recarga cada 60 s; solo cohetes y misiles.",
     ["gar.fixed"] = "DE SERIE",
     ["gar.opt.arat"] = "ARAT-1 (losetas M19)",
     ["gar.opt.arat2"] = "ARAT-1 + ARAT-2 (M32 apiladas)",
+    ["gar.opt.arenam"] = "APS de destrucción Arena-M",
     ["gar.opt.belly"] = "Placa antiminas ventral",
     ["gar.opt.era"] = "De serie (integrado)",
     ["gar.opt.fy2"] = "ERA FY-2 (2.ª generación, ligera)",
