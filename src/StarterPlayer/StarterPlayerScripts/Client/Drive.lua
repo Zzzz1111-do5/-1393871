@@ -2220,7 +2220,7 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
-    elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距
+    elseif k == Enum.KeyCode.R and not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（Alt+R 是防空车的雷达开关，AaFcs.lua）
       if st.binoc then binoRange() else lase() end
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
@@ -2509,7 +2509,7 @@ function Drive.init(G)
         -- 地空导弹（铠甲-S1）：导弹自己追，火控不算提前量（当成飞得极快、不下坠的弹：炮塔对着飞机），Q 锁住的那架就是导弹的目标
         local sam = wa.kind == "sam"
         local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or wa.speed, g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = wa.range or 2000,
-          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z) })
+          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em })
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
     end

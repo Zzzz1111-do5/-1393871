@@ -246,6 +246,23 @@ function WtFlight.init(G)
     rwrLines[i] = dashes
   end
   local threats = {}   -- [实体 id] = { t 最后一次, lock 锁着我到什么时候, msl 导弹打过来到什么时候 }
+  -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）：开着雷达（RadarOn）、我在它的作用距离里、
+  --   中间没有山挡着——告警器上画「▲代号」（敌机雷达不带 ▲）；它 Q 锁上我（服务器转告 rwrLock）变虚线、嘀嘀响
+  local GR = require(game:GetService("ReplicatedStorage"):WaitForChild("GroundRadars"))
+  local gLosP = RaycastParams.new()
+  gLosP.FilterType = Enum.RaycastFilterType.Include
+  gLosP.FilterDescendantsInstances = { workspace.Terrain }
+  local gLosC = {}
+  local function gLos(id, a, b)
+    local c = gLosC[id]
+    local tn = os.clock()
+    if c and tn - c.t < 0.3 then return c.ok end
+    local dv = b - a
+    local hit = workspace:Raycast(a + Vector3.new(0, 4, 0), dv, gLosP)
+    local ok = (hit == nil) or ((hit.Position - a).Magnitude > dv.Magnitude - 30)
+    gLosC[id] = { t = tn, ok = ok }
+    return ok
+  end
   function G.wtRwrEvent(op, m)   -- Fly.lua 收到服务器的 rwr / rwrLock 时转过来
     if op == "rwrLock" and m.by then
       local r = threats[m.by] or {}
@@ -540,6 +557,7 @@ function WtFlight.init(G)
       end
     end
     local mslOn = W.mslUntil and t < W.mslUntil
+    W.gEmit = 0
     for _, em in ipairs(ents and ents:GetChildren() or {}) do
       if ti >= #rwrTags then break end
       local mdl = em:GetAttribute("Model")
@@ -570,6 +588,33 @@ function WtFlight.init(G)
             place(ti, bearing, rr, code, ORG, "dash")
           else
             place(ti, bearing, rr, code, HUD, nil)
+          end
+        end
+      else
+        -- 地面防空车（GroundRadars）：开着雷达在发射，我在它的作用距离里、视线没被山挡着
+        local grd = mdl and em:GetAttribute("Kind") ~= "air" and GR.of(mdl) or nil
+        if grd and root and em:GetAttribute("Team") ~= side and (em:GetAttribute("Hp") or 1) > 0 and not em:GetAttribute("Wreck") and GR.on(em) then
+          local gp = root.Position
+          local to = pos - gp
+          local dist = to.Magnitude
+          local id = em:GetAttribute("EntId")
+          local th = id and threats[id]
+          local locking = th and th.lock and t < th.lock
+          if locking or (dist <= grd.emit and gLos(id or em.Name, gp, pos)) then
+            ti += 1
+            local rel = -to
+            local bearing = math.atan2(rel.X, -rel.Z) - myYaw
+            local missileHere = mslOn and (W.mslBy == id)
+            local rr = R0 * (missileHere and 0.42 or (locking and 0.6 or 0.8))
+            local code = "▲" .. grd.rwr
+            if missileHere then
+              place(ti, bearing, rr, ((t * 4) % 1 < 0.6) and "MSL" or "", RED, "solid")
+            elseif locking then
+              place(ti, bearing, rr, code, ORG, "dash")
+            else
+              place(ti, bearing, rr, code, HUD, nil)
+            end
+            W.gEmit = (W.gEmit or 0) + 1   -- 测试用：这一帧告警器上有几个地面雷达
           end
         end
       end

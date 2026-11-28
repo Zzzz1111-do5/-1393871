@@ -645,6 +645,9 @@ add("nuke.det", "核爆", "Nuclear detonation")
 add("nuke.fallout", "辐射区：快离开", "Radiation zone: get out")
 add("nuke.feed", "核打击", "nuclear strike")
 add("nuke.tag", "☢ 爆心", "☢ Ground zero")
+-- 地面防空车的雷达开关（Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
+add("grad.on", "雷达打开：搜索中（开着在发射，敌机的告警器看得到你）", "Radar ON: searching (emitting — enemy RWRs can see you)")
+add("grad.off", "雷达关闭：敌机的告警器看不到你，你也看不到雷达目标", "Radar OFF: enemy RWRs can't see you, and you get no radar contacts")
 -- 挂着核弹出击（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）
 add("nuke.bomberFoe", "⚠ 敌方核轰炸机升空 ⚠", "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠")
 add("nuke.bomberFoeSub", "{1} 挂着核弹 · 在它发射前打下来", "{1} is carrying a nuke · shoot it down before it launches")

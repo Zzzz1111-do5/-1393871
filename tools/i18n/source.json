@@ -2476,6 +2476,16 @@
 "en": "☢ Ground zero"
 },
 {
+"key": "grad.on",
+"zh": "雷达打开：搜索中（开着在发射，敌机的告警器看得到你）",
+"en": "Radar ON: searching (emitting — enemy RWRs can see you)"
+},
+{
+"key": "grad.off",
+"zh": "雷达关闭：敌机的告警器看不到你，你也看不到雷达目标",
+"en": "Radar OFF: enemy RWRs can't see you, and you get no radar contacts"
+},
+{
 "key": "nuke.bomberFoe",
 "zh": "⚠ 敌方核轰炸机升空 ⚠",
 "en": "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠"
@@ -10823,6 +10833,76 @@
 ],
 "pairs": [
 {
+"zh": "1RS1 搜索 / 1RS2 跟踪雷达",
+"en": "1RS1 search / 1RS2 tracking radar",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "AN/MPQ-65 相控阵雷达",
+"en": "AN/MPQ-65 phased-array radar",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "AN/VPS-2 测距雷达（只测距、没有搜索）",
+"en": "AN/VPS-2 ranging radar (range only)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "LD-2000 搜索 / 跟踪雷达（估）",
+"en": "LD-2000 search / tracking radar (est.)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "MPDR 12 搜索 / 阿尔比斯跟踪雷达",
+"en": "MPDR 12 search / Albis tracking",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）",
+"en": "MPDR 12 search / Albis tracking (1A2 upgrade)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "密集阵 Ku 波段搜索 / 跟踪雷达",
+"en": "Phalanx Ku-band search / track radar",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "RPS-42 半球雷达",
+"en": "RPS-42 hemispheric radar",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "07 式自行高炮搜索 / 跟踪雷达（估）",
+"en": "Type 07 search / tracking radar (est.)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "625 式搜索 / 跟踪雷达（估）",
+"en": "Type 625 search / tracking radar (est.)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
 "zh": "有源相控阵（歼-15T，型号未公开）",
 "en": "AESA (J-15T, designation not public)",
 "files": [
@@ -11812,6 +11892,34 @@
 ]
 },
 {
+"zh": "雷达关",
+"en": "RADAR OFF",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "雷达关着：Alt+R 打开雷达才能锁定",
+"en": "Radar is off: Alt+R to switch it on before locking",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "雷达关着（不会被敌机告警器发现）· Alt+R 打开",
+"en": "Radar off (enemy RWRs can't see you) · Alt+R to switch on",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "只有测距雷达",
+"en": "Ranging radar only",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
 "zh": "搜索雷达 %.1f 公里 · 目标 %d",
 "en": "SEARCH %.1f km · TRK %d",
 "files": [
@@ -11828,6 +11936,27 @@
 {
 "zh": "目标丢失，锁定解除",
 "en": "Track lost — lock released",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "◉ 雷达 · 搜索（开着会暴露位置）· ",
+"en": "◉ RADAR · SEARCH (emitting, reveals you) · ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "◉ 雷达 · 跟踪（敌机告警器在响）· ",
+"en": "◉ RADAR · TRACK (enemy RWR alerted) · ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "○ 雷达关 · Alt+R 打开 · ",
+"en": "○ RADAR OFF · Alt+R · ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -15533,6 +15662,8 @@
 "Radiation zone: get out",
 "nuclear strike",
 "☢ Ground zero",
+"Radar ON: searching (emitting — enemy RWRs can see you)",
+"Radar OFF: enemy RWRs can't see you, and you get no radar contacts",
 "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠",
 "{1} is carrying a nuke · shoot it down before it launches",
 "☢ Friendly nuclear bomber airborne",
@@ -16955,6 +17086,16 @@
 "Inf",
 "Light",
 "Ship",
+"1RS1 search / 1RS2 tracking radar",
+"AN/MPQ-65 phased-array radar",
+"AN/VPS-2 ranging radar (range only)",
+"LD-2000 search / tracking radar (est.)",
+"MPDR 12 search / Albis tracking",
+"MPDR 12 search / Albis tracking (1A2 upgrade)",
+"Phalanx Ku-band search / track radar",
+"RPS-42 hemispheric radar",
+"Type 07 search / tracking radar (est.)",
+"Type 625 search / tracking radar (est.)",
 "AESA (J-15T, designation not public)",
 "AESA (J-16, designation not public)",
 "AESA (J-35, designation not public)",
@@ -17089,9 +17230,15 @@
 "On the lead circle: fire · Q radar lock",
 "Put the pipper on the lead circle · Q radar lock",
 "RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock",
+"Radar is off: Alt+R to switch it on before locking",
+"Radar off (enemy RWRs can't see you) · Alt+R to switch on",
+"Ranging radar only",
 "SEARCH %.1f km · TRK %d",
 "Searching: no aircraft in range",
 "Track lost — lock released",
+"◉ RADAR · SEARCH (emitting, reveals you) · ",
+"◉ RADAR · TRACK (enemy RWR alerted) · ",
+"○ RADAR OFF · Alt+R · ",
 "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown",
 "Reloading %.1f s",
 " coins",

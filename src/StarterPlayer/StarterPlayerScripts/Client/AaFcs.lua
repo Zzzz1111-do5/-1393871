@@ -21,6 +21,11 @@ function AaFcs.init(G)
   local function L(cn, en) return G.L(cn, en) end   -- 多语言（11-28）
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
+  -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
+  --   只画雷达真的看得到的——开着（Alt+R 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
+  --   不是贴着地面慢慢飞（悬停）的直升机（藏在地杂波里，过不了速度门）；关着雷达：不标框、不算提前量、锁不了。
+  --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标
+  local GR = require(RS:WaitForChild("GroundRadars"))
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
@@ -66,6 +71,7 @@ function AaFcs.init(G)
     return s
   end
 
+  local lockId, lastT, active   -- 锁定的那架、上一次调用的时间、开着没有（下面雷达开关、Q 锁定都看）
   ---------------------------------------------------------------- 目标框（四角）、屏幕边的箭头
   local boxes = {}
   local function box(i)
@@ -134,9 +140,50 @@ function AaFcs.init(G)
   local lockSq = frame(ppi, UD2(0, 12, 0, 12), nil, INK, 1, Vector2.new(0.5, 0.5))
   stroke(lockSq, LOCKC, 1.5)
 
+  ---------------------------------------------------------------- 雷达图标：开 / 关、搜索 / 跟踪（小圆屏上面一行）
+  local radIcon = label(gui, UD2(0, PR * 2 + 60, 0, 16), UD2(0, 22, 0.5, -PR - 22), 13, RGB(120, 255, 150), nil, FONTB)
+  radIcon.Name = "AaRadarIcon"
+  radIcon.TextXAlignment = Enum.TextXAlignment.Left
+  local radOff = label(ppi, UD2(1, -10, 0, 34), UD2(0.5, 0, 0.5, 0), 12, RGB(150, 160, 155), Vector2.new(0.5, 0.5), FONTB)
+  radOff.Name = "AaRadarOff"
+  radOff.TextWrapped = true
+  local rad = { vid = nil, em = nil, want = nil, wantT = 0, los = {}, lostT = nil }
+  local function radarOf(o) return o.vid and GR.of(o.vid) or nil end
+  local function radarOn(o)
+    if rad.want ~= nil and os.clock() - rad.wantT < 1.5 then return rad.want end   -- 刚按了开关、服务器的属性还没回来
+    return GR.on(o.em)
+  end
+  local losP = RaycastParams.new()
+  losP.FilterType = Enum.RaycastFilterType.Include
+  losP.FilterDescendantsInstances = { workspace.Terrain }
+  -- 视线（山、地形挡着看不到）：一架 0.2 秒算一次
+  local function losOk(id, a, b)
+    local c = rad.los[id]
+    local t = os.clock()
+    if c and t - c.t < 0.2 then return c.ok end
+    local dv = b - a
+    local hit = workspace:Raycast(a + V(0, 2, 0), dv, losP)
+    local ok = (hit == nil) or ((hit.Position - a).Magnitude > dv.Magnitude - 30)
+    rad.los[id] = { t = t, ok = ok }
+    return ok
+  end
+  UIS.InputBegan:Connect(function(io, gp)
+    if gp or io.KeyCode ~= Enum.KeyCode.R then return end
+    if not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then return end
+    if not active or os.clock() - lastT > 0.3 or not rad.vid or not GR.of(rad.vid) then return end
+    local v = not radarOn({ em = rad.em })
+    rad.want, rad.wantT = v, os.clock()
+    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end)
+  G.aaRadarSet = function(v)   -- 测试用（同 Alt+R）
+    rad.want, rad.wantT = v, os.clock()
+    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
+  end
+
   ---------------------------------------------------------------- 跟踪（每架飞机按位置差估速度）、锁定
   local track = {}
-  local lockId, lastT, active = nil, 0, false
+  lockId, lastT, active = nil, 0, false
   local cur = nil   -- 这一帧的指定目标
   local function hostileAir(side)
     local list = {}
@@ -185,6 +232,8 @@ function AaFcs.init(G)
     if lockId then
       lockId = nil
       if G.sfx then pcall(G.sfx, "uiClick") end
+    elseif cur and cur.det == false then
+      if G.toast then G.toast(L("雷达关着：Alt+R 打开雷达才能锁定", "Radar is off: Alt+R to switch it on before locking"), "info") end
     elseif cur then
       lockId = cur.id
       if G.sfx then pcall(G.sfx, "uiClick") end
@@ -210,6 +259,30 @@ function AaFcs.init(G)
     local vp = cam.ViewportSize
     local list = hostileAir(o.side)
     local look = o.look or cam.CFrame.LookVector
+    -- 雷达：这辆车有没有、开着没有；每架算一下看不看得到（det）
+    local rd = radarOf(o)
+    rad.vid, rad.em = o.vid, o.em
+    local rOn = rd ~= nil and radarOn(o)
+    if rad.want ~= nil and GR.on(o.em) == rad.want then rad.want = nil end
+    local Map = G.Map
+    for _, t in ipairs(list) do
+      if not rd then
+        t.det = true   -- 没有雷达表（高炮工事、没登记的车）：照旧都标
+      elseif not rOn then
+        t.det = false
+      else
+        local to = t.p - o.origin
+        local dist = to.Magnitude
+        local reach = rd.search and rd.range or rd.track
+        local ok = dist <= reach and losOk(t.id, o.origin, t.p)
+        if ok and Map and Map.height then   -- 速度门：贴着地面（地杂波里）、径向速度又慢（悬停）的看不到
+          local agl = t.p.Y - math.max(Map.height(t.p.X, t.p.Z), 0)
+          local vr = math.abs((t.v or V()):Dot(to.Unit))
+          if agl < 60 and vr < rd.notch then ok = false end
+        end
+        t.det = ok
+      end
+    end
     -- 指定目标：锁定的那架；没锁就挑准星附近 25° 里离得最近的
     local best, bestK = nil, math.huge
     local locked = nil
@@ -218,7 +291,7 @@ function AaFcs.init(G)
       t.dist = to.Magnitude
       t.inRange = t.dist < o.range
       if t.id == lockId then locked = t end
-      if t.inRange then
+      if t.inRange and t.det then
         local ang = math.deg(math.acos(math.clamp(to.Unit:Dot(look), -1, 1)))
         if ang < 25 then
           local k = ang * 30 + t.dist * 0.01
@@ -226,17 +299,29 @@ function AaFcs.init(G)
         end
       end
     end
-    if lockId and (not locked or not locked.inRange) then   -- 锁定的被打下来 / 飞出射程：解锁
+    -- 锁定的被打下来 / 飞出射程 / 雷达看不到了一秒多（躲到山后、贴地悬停、关了雷达）：解锁
+    if locked and locked.det == false then
+      rad.lostT = rad.lostT or os.clock()
+    else
+      rad.lostT = nil
+    end
+    if lockId and (not locked or not locked.inRange or (rad.lostT and os.clock() - rad.lostT > 1.2)) then
       lockId = nil
       locked = nil
+      rad.lostT = nil
       if G.toast then G.toast(L("目标丢失，锁定解除", "Track lost — lock released"), "info") end
+    end
+    -- 锁着：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
+    if locked and rd and (os.clock() - (rad.pingT or 0)) > 0.5 then
+      rad.pingT = os.clock()
+      if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
     end
     cur = locked or best
     local res = { locked = locked ~= nil }
     -- 方框、屏幕边箭头
     local nb, na = 0, 0
     for _, t in ipairs(list) do
-      if t.dist < o.range * 1.6 then
+      if t.det and t.dist < o.range * 1.6 then
         local sp, on = cam:WorldToViewportPoint(t.p)
         if on and sp.Z > 0 then
           nb += 1
@@ -316,9 +401,14 @@ function AaFcs.init(G)
       end
     else
       local n = 0
-      for _, t in ipairs(list) do if t.inRange then n += 1 end end
-      status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
-      status.TextColor3 = INK
+      for _, t in ipairs(list) do if t.inRange and t.det then n += 1 end end
+      if rd and not rOn then
+        status.Text = L("雷达关着（不会被敌机告警器发现）· Alt+R 打开", "Radar off (enemy RWRs can't see you) · Alt+R to switch on")
+        status.TextColor3 = RGB(170, 176, 172)
+      else
+        status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
+        status.TextColor3 = INK
+      end
     end
     -- 搜索雷达小圆屏（车头朝上）
     local hy = o.hullYaw or 0
@@ -327,12 +417,16 @@ function AaFcs.init(G)
     gunLine.Rotation = -math.deg((o.gunYaw or hy) - hy)
     local nd = 0
     lockSq.Visible = false
-    local R = o.range * 1.5
+    local R = (rd and rd.search) and rd.range or (o.range * 1.5)
+    local scopeOn = (not rd) or (rOn and rd.search)
+    sweep.Visible = scopeOn
+    radOff.Visible = not scopeOn
+    radOff.Text = (rd and rOn and not rd.search) and L("只有测距雷达", "Ranging radar only") or L("雷达关", "RADAR OFF")
     for _, t in ipairs(list) do
       local q = t.p - o.origin
       local flat = V(q.X, 0, q.Z)
       local dist = flat.Magnitude
-      if dist < R then
+      if scopeOn and t.det and dist < R then
         nd += 1
         local d = dot(nd)
         local a = math.atan2(-q.X, -q.Z) - hy
@@ -348,7 +442,26 @@ function AaFcs.init(G)
       end
     end
     for i = nd + 1, #dots do dots[i].Visible = false end
-    ppiT.Text = string.format(L("搜索雷达 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TRK %d"), R / 2.8 / 1000, nd)
+    ppiT.Text = scopeOn and string.format(L("搜索雷达 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TRK %d"), R / 2.8 / 1000, nd) or ""
+    -- 雷达图标：开（搜索 / 跟踪，绿 / 红）、关（灰）；写这部雷达的名字和开关键
+    if rd then
+      local nm = G.L(rd.name, rd.en)
+      if not rOn then
+        radIcon.Text = L("○ 雷达关 · Alt+R 打开 · ", "○ RADAR OFF · Alt+R · ") .. nm
+        radIcon.TextColor3 = RGB(150, 160, 155)
+      elseif locked then
+        radIcon.Text = L("◉ 雷达 · 跟踪（敌机告警器在响）· ", "◉ RADAR · TRACK (enemy RWR alerted) · ") .. nm
+        radIcon.TextColor3 = LOCKC
+      else
+        radIcon.Text = L("◉ 雷达 · 搜索（开着会暴露位置）· ", "◉ RADAR · SEARCH (emitting, reveals you) · ") .. nm
+        radIcon.TextColor3 = RGB(120, 255, 150)
+      end
+      radIcon.Visible = true
+    else
+      radIcon.Visible = false
+    end
+    res.radarOn, res.det = rOn, nd   -- 测试用
+    G.aaFcsLast = res
     return res
   end
 
