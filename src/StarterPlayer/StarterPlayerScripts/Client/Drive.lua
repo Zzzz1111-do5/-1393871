@@ -844,9 +844,50 @@ function Drive.init(G)
     if not on then camCutFade(0.1) end
     if G.sfx then pcall(G.sfx, "uiClick") end
   end
+  -- 开镜 / 退镜时炮不自己转（用户 11-28 夜「有的坦克开镜会自动选择炮塔」——「旋转」打成了「选择」）：第三人称时炮瞄的是镜头视线打到的那一点
+  --   （镜头在车后上方），镜里是顺着鼠标方向从炮长镜看出去——两条线不重合，近处差好几度，原来一开镜 / 一退镜炮塔就自己转过去。
+  --   现在开镜那一刻炮长镜对准原来炮瞄着的那一点；退镜时反过来解第三人称镜头的朝向，让视线还落在镜里瞄的那一点（镜头臂照上一帧的长度、抬高）
+  local function keepAim(on)
+    local d = st.d
+    local P = st.aimPt
+    if not (d and d.turret and P) then return end
+    local function setDir(v)
+      if v.Magnitude < 1e-3 then return end
+      v = v.Unit
+      st.camYaw = math.atan2(-v.X, -v.Z)
+      st.camPitch = math.clamp(math.asin(math.clamp(v.Y, -1, 1)), -0.75, 0.6)
+    end
+    -- 方位照炮现在的指向（炮长镜在炮旁边一两格，按「镜 → 那一点」对准的话，镜里炮跟镜子平行，近处照样差一两度），高低对着原来瞄的那一点
+    local base = st.root * CF(0, -d.H / 2, 0)
+    local gcf = VD.gunCF(d, base, st.ty, st.gp)
+    local gl = gcf.LookVector
+    local gh = V(gl.X, 0, gl.Z)
+    if gh.Magnitude < 1e-3 then return end
+    gh = gh.Unit
+    if on then
+      if not d.sight then return end
+      local eye = (VD.turretCF(d, base, st.ty) * CF(d.sight)).Position
+      local v = P - eye
+      local hd = math.max(V(v.X, 0, v.Z).Magnitude, 1)
+      setDir(gh * hd + V(0, v.Y, 0))
+    elseif st.cam3 then
+      -- 第三人称炮瞄的是镜头视线打到的点：取炮现在方位上、原来那一点的距离和高度的点，解镜头朝向让视线打在它上面
+      local piv = gcf.Position
+      local hd = V(P.X - piv.X, 0, P.Z - piv.Z).Magnitude
+      local Pg = V(piv.X + gh.X * hd, P.Y, piv.Z + gh.Z * hd)
+      local c3 = st.cam3
+      for _ = 1, 5 do
+        local dir = CFrame.Angles(0, st.camYaw, 0) * CFrame.Angles(st.camPitch, 0, 0)
+        local camPos = c3.c + dir:VectorToWorldSpace(V(0, 0, c3.dist)) + V(0, c3.up or 0, 0)
+        if (Pg - camPos).Magnitude < 8 then break end
+        setDir(Pg - camPos)
+      end
+    end
+  end
   local function setSight(on)
     if not st or st.sight == on then return end
     if on and st.binoc then setBinoc(false) end
+    pcall(keepAim, on)
     st.sight = on
     GS.reset(on)
     ownVisible(not on)
@@ -2494,6 +2535,7 @@ function Drive.init(G)
       st.vel3 = st.lastP3 and (p3 - st.lastP3) / math.max(dt, 1e-3) or V()
       st.lastP3 = p3
       local rough = (st.surf and st.surf.rough or 0.7) * (st.hv and 0.35 or 1) * (st.airS and 0.2 or 1)
+      st.cam3 = { c = center, dist = dist, up = up }   -- 退镜时解镜头朝向用（keepAim）
       local camCF, camShake, fov = G.vehCam({ key = "drive", pivot = center, dir = dirCam, dist = dist, up = up, vel = st.vel3, dt = dt,
         -- 战雷的坦克镜头：不跟着车身歪（侧倾 0）、视野不随车速变（原来歪两成、全速宽 7°）——画面稳，车在镜头底下晃（11-26）
         rough = rough, speedK = spd, up3 = nil, params = camParams, fov0 = G.fov3 or 70, fovK = 1.5, pushK = 0.035, maxPush = 2,
