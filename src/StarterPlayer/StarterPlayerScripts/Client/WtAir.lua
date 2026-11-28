@@ -251,8 +251,10 @@ function WtAir.init(G)
     local ok, h = pcall(function() return Map and AD.ground(Map, p.X, p.Z) end)
     return (ok and type(h) == "number") and h or -1e9
   end
-  local function spawnDebris(list, v, side)
+  -- o（可选）：vel 甩出去的速度、spin 翻滚、noSmoke 不拖烟（桨叶）
+  local function spawnDebris(list, v, side, o)
     if #list == 0 then return end
+    o = o or {}
     local cf0 = v.cf or list[1].cf
     local c = V()
     for _, x in ipairs(list) do c += x.cf.Position end
@@ -270,7 +272,7 @@ function WtAir.init(G)
       if s.X * s.Y * s.Z > bigV then big, bigV = x.p, s.X * s.Y * s.Z end
     end
     m.Parent = workspace
-    if big then   -- 断口那头拖油雾、烟（几秒后淡掉）
+    if big and not o.noSmoke then   -- 断口那头拖油雾、烟（几秒后淡掉）
       local att = Instance.new("Attachment")
       att.Parent = big
       local sx = (side == "L") and 1 or -1   -- 断口在靠机身那边
@@ -282,8 +284,8 @@ function WtAir.init(G)
       task.delay(7, function() pe2.Enabled = false end)
     end
     local sgn = (side == "L") and -1 or 1
-    local vel = (v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6
-    local spin = V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
+    local vel = o.vel or ((v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6)
+    local spin = o.spin or V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
     table.insert(debris, { m = m, plist = plist, rel = rel, cf = piv, vel = vel, spin = spin, t = 0, clist = {} })
   end
   local function stepDebris(dt)
@@ -313,6 +315,56 @@ function WtAir.init(G)
     end
   end
   G.wtaDebris = function() return #debris end   -- 测试用
+
+  -- 空中炸开（WreckFx.lua G.airBlastFx；用户 11-28 夜发的战雷 P-61 截图：机翼从中间断开、碎片四散往下掉）：
+  --   固定翼——没断过的话断一边外翼（随机一边），带着飞机的速度往外甩、翻滚着掉、断口拖烟（同断翼）；
+  --   直升机——主旋翼、尾桨的桨叶一片片沿着各自的方向甩飞（转得快的桨叶整片飞出去、翻滚），桨盘没了
+  G.airBreakApart = function(v, W)
+    local M = v.M
+    if not (M and v.def) then return end
+    local cp = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or V()
+    local pos = v.cf and v.cf.Position or cp
+    local near = (pos - cp).Magnitude < NEAR
+    local v0 = (W and W.vel) or v.vel or V()
+    if v.def.kind == "heli" then
+      local RD = v.def.rotor
+      local hub = (RD and typeof(RD.hub) == "Vector3" and v.cf) and v.cf:PointToWorldSpace(RD.hub) or (pos + (v.cf and v.cf.UpVector or V(0, 1, 0)) * ((v.def.H or 8) * 0.4))
+      for _, it in ipairs(M.blades or {}) do
+        local ok, q = pcall(function() return it.p:Clone() end)
+        if ok and q and near then
+          q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
+          q.Transparency = 0
+          local cf = it.p.CFrame
+          local out = cf.Position - hub
+          out = V(out.X, 0, out.Z)
+          out = (out.Magnitude > 0.1) and out.Unit or V(math.random() - 0.5, 0, math.random() - 0.5).Unit
+          spawnDebris({ { p = q, cf = cf } }, v, "R", {
+            vel = v0 * 0.8 + out * (35 + math.random() * 25) + V(0, 10 + math.random() * 15, 0),
+            spin = V((math.random() - 0.5) * 6, (math.random() - 0.5) * 14, (math.random() - 0.5) * 6), noSmoke = true })
+        elseif ok and q then
+          q:Destroy()
+        end
+        it.p.Transparency = 1
+        it.tr0 = 1
+      end
+      for _, it in ipairs(M.discs or {}) do it.p.Transparency = 1 it.tr0 = 1 end
+      M.blades, M.discs = {}, {}   -- AM.pose 不再按转速改它们的透明度
+      M.bladesGone = true
+    else
+      local gone = M.wingGone or {}
+      if gone.L or gone.R then return end
+      local want = v.em and v.em:GetAttribute("WtaWing")   -- 最后那一下打断的是哪边（服务器 WtAir），没有就随机一边
+      local side = (want == "L" or want == "R") and want or ((math.random() < 0.5) and "L" or "R")
+      local list = AM.breakWing(M, side)
+      if near then
+        local sgn = (side == "L") and -1 or 1
+        local cf0 = v.cf or CFrame.new()
+        spawnDebris(list, v, side, { vel = v0 * 0.85 + cf0.RightVector * sgn * 22 + cf0.UpVector * 12 })
+      else
+        for _, x in ipairs(list) do x.p:Destroy() end
+      end
+    end
+  end
 
   ---------------------------------------------------------------- 每帧
   local acc = 0

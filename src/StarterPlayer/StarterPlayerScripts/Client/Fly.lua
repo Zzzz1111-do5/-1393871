@@ -145,6 +145,29 @@ function Fly.init(G)
     light.Parent = h
     W.h, W.fire, W.smoke, W.light = h, fire, smoke, light
     W.hold = heli and CF(0, d.H * 0.18, d.L * 0.36) or CF(0, 0, d.L * 0.46)   -- 尾梁 / 尾喷口（机头是 −Z）
+    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
+    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
+    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；burn / wing / crash：照旧尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
+    local em = v.em
+    local why = em and em:GetAttribute("WreckWhy")
+    W.why = why
+    if why == "ko" then
+      fire.Enabled, smoke.Enabled, light.Enabled = false, false, false
+    elseif why == "blast" then
+      W.hold = CF(0, d.H * 0.1, 0)   -- 油箱在机身正中
+      fire.Rate = 110
+      fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(0.4, 9), NumberSequenceKeypoint.new(1, 2.5) })
+      fire.Lifetime = NumberRange.new(0.3, 0.75)
+      smoke.Rate = 40
+      smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 34) })
+      smoke.Lifetime = NumberRange.new(4, 7.5)
+      light.Range, light.Brightness = 50, 6
+      local g = ground(v.cf.Position.X, v.cf.Position.Z)
+      if v.cf.Position.Y - g > 8 and G.airBlastFx then   -- 贴着地被打爆的不在空中炸：马上落地那一下照坦克殉爆
+        local ok, err = pcall(G.airBlastFx, v, W)
+        if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
+      end
+    end
   end
   local function wreckMove(v, dt)
     local W, d = v.wreck, v.def
@@ -152,6 +175,7 @@ function Fly.init(G)
     W.t += dt
     if W.down then   -- 躺在地上烧：火慢慢小下去
       W.burn = (W.burn or 0) + dt
+      if W.big and G.airBurnStep then G.airBurnStep(W.big, W.burn) end   -- 照坦克残骸的大火、烟柱（WreckFx），72 秒停、80 秒收掉
       local k = math.max(0, 1 - W.burn / 15)
       if W.fire then W.fire.Rate = 45 * k end
       if W.smoke then W.smoke.Rate = 6 + 14 * k end
@@ -165,8 +189,19 @@ function Fly.init(G)
     if p.Y < g + 1 then   -- 砸到地上：炸开，残骸躺下、歪着
       W.down = true
       p = V(p.X, g + 1, p.Z)
-      if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
-      if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
+      -- 用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」：照坦克殉爆炸（WreckFx G.airCrashFx），残骸接着大火、浓烟烧一分多钟
+      local B = nil
+      if G.airCrashFx then
+        local ok, res = pcall(G.airCrashFx, v, p, W)
+        if ok then B = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
+        W.crashed = ok
+      end
+      W.big = B
+      W.burnMax = B and 80 or 16
+      if not W.crashed then
+        if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
+        if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
+      end
       v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(0.1, 0, W.heli and 0.5 or 0.2)
       if W.h then W.h.CFrame = v.cf * (W.heli and CF(0, 0, 0) or W.hold) end
       return
@@ -200,12 +235,24 @@ function Fly.init(G)
         if v.M then AM.pose(v.M, v.cf, v.c or {}, now) end
       end)
       local W = v.wreck
-      if not ok or not W or (W.down and (W.burn or 0) > 16) or W.t > 60 then
+      if not ok or not W or (W.down and (W.burn or 0) > (W.burnMax or 16)) or (not W.down and W.t > 60) then
         if v.model then v.model:Destroy() end
         table.remove(falling, i)
       end
     end
   end)
+
+  -- Fx.lua 的 boom：服务器 crash()（撞地、出界）、空中相撞发的那一下 c = "wreck"——这边的残骸自己会照坦克殉爆炸（空中炸开 / 落地：
+  --   WreckFx airBlastFx / airCrashFx），不再叠一个。只认刚被打掉的（还没开始掉、掉了不到 1.5 秒）
+  G.airWreckNear = function(p, r)
+    for em, v in pairs(G.views or {}) do
+      if v.kind == "air" and v.def and em.Parent ~= nil and em:GetAttribute("WreckWhy") ~= nil and (not v.wreck or v.wreck.t < 1.5) then
+        local q = (v.cf and v.cf.Position) or (v.root and v.root.CFrame.Position)
+        if q and (q - p).Magnitude < r then return true end
+      end
+    end
+    return false
+  end
 
   -- 阵亡镜头跟着自己那架往下掉的残骸（DeathFx.lua，用户 11-27「飞机被干掉后不要立马爆炸 先跟随视角」）：
   --   实体还在就是 View 里那一份，服务器收走以后在上面的 falling 里接着演
@@ -222,7 +269,7 @@ function Fly.init(G)
     importReady = function(v) return v.M ~= nil and not v.M.imported and v.def ~= nil and AM.importedFor(v.def) ~= nil end,   -- 原模型后来才复制齐：View 重建
     -- 实体被服务器收走：被击毁、还在往下掉 / 躺着烧的留下来接着演（上面的 falling），别的照常删
     remove = function(v)
-      if v.wreck and not (v.wreck.down and (v.wreck.burn or 0) > 16) then
+      if v.wreck and not (v.wreck.down and (v.wreck.burn or 0) > (v.wreck.burnMax or 16)) then
         if v.bb then v.bb:Destroy() v.bb = nil end
         table.insert(falling, v)
         return true

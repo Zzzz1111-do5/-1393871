@@ -438,7 +438,8 @@ function WreckFx.init(G)
     return t
   end
   G.wreckSmokeTrail = smokeTrail   -- 测试用
-  local function chunks(p, R, k, n, owner, wheels)
+  -- v0：带着的速度（飞机在空中炸开：碎片顺着飞机原来的速度甩出去）；nil 就是原地炸
+  local function chunks(p, R, k, n, owner, wheels, v0)
     n = N(n, k)
     local room = cap(n + (wheels or 0))
     n = math.min(n, room)
@@ -459,6 +460,9 @@ function WreckFx.init(G)
       local ang = math.random() * 6.28
       local hs = 18 + math.random() * 37
       local lv = V(math.cos(ang) * hs, 50 + math.random() * 45, math.sin(ang) * hs)
+      if v0 then   -- 空中：往四面八方炸开（不只往上半边），再加上飞机的速度
+        lv = V(math.cos(ang) * hs, (math.random() - 0.4) * 70, math.sin(ang) * hs) + v0
+      end
       local av = V((math.random() - 0.5) * 18, (math.random() - 0.5) * 18, (math.random() - 0.5) * 18)
       pcall(function() c.AssemblyLinearVelocity = lv end)
       pcall(function() c.AssemblyAngularVelocity = av end)
@@ -827,6 +831,144 @@ function WreckFx.init(G)
       if not ok then scorch(base, L, W) end
     end
   end
+
+  ---------------------------------------------------------------- 飞机、直升机被打掉（用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」）
+  -- 用户又发了战雷 P-61 那段的截图：被 20 毫米机炮打中的轰炸机一团团火球连着炸开（白热的芯、橙红翻滚的火、外面裹着黑烟），
+  --   机翼从中间断开，碎片四散、拖着一道道黑烟往下掉。服务器的 WreckWhy（Air.lua onDeath）说怎么没的：
+  --   blast 空中炸开（这里 airBlastFx）→ 残骸带着一大团火往下掉 → 砸到地上照坦克殉爆（airCrashFx）；
+  --   burn 着火掉、wing 断翼 / 旋翼没了、ko 飞行员昏迷、crash 撞地：空中不炸，落地照坦克殉爆
+  local function wingSpan(d0)
+    local w = d0.wing
+    if w and w.xt then return w.xt * 2 end
+    if d0.rotor and d0.rotor.r then return d0.rotor.r * 2 end
+    return (d0.L or 20) * 0.8
+  end
+
+  -- 空中炸开：固定翼 4～5 团、直升机 3～4 团火球，沿着机身、机翼错开，0～0.5 秒里一团团炸开（跟着飞机往前挪一点，拉成一串）；
+  --   每团是坦克殉爆那几层（白热的芯、火球芯、翻滚的火、黑烟、外沿的烟），黑烟留在空中慢慢散；四面八方一大把火星；
+  --   十来块碎片带着飞机的速度甩出去、拖黑烟；固定翼一边外翼断开翻滚着掉、直升机桨叶甩飞（WtAir.lua G.airBreakApart）
+  function G.airBlastFx(v, W)
+    local d0 = v.def or {}
+    local cf = v.cf
+    if not cf then return end
+    local p = cf.Position
+    local k, d, tl = lod(p)
+    if d > 7000 then return end
+    local heli = d0.kind == "heli"
+    local L = d0.L or 20
+    local span = wingSpan(d0)
+    local R = math.clamp(L * (heli and 0.55 or 0.45), 8, 16)   -- 一团火球的半径（格）
+    local vel = (W and W.vel) or V()
+    stat.airBlast = (stat.airBlast or 0) + 1
+    stat.lastAirBlastR = R
+    flashAt(p, R * 1.5, d)
+    thump(p, d)
+    local nb = (heli and 3 or 4) + ((math.random() < 0.5) and 1 or 0)
+    if tl >= 3 then nb = 2 end
+    stat.lastAirBlastN = nb
+    local t = 0
+    for i = 1, nb do
+      local wide = heli and (d0.W or 8) * 1.6 or span * 0.75   -- 直升机沿着机身（不按桨盘），固定翼沿着机翼
+      local off = (i == 1) and V() or cf:VectorToWorldSpace(V((math.random() - 0.5) * wide, (math.random() - 0.5) * L * 0.15, (math.random() - 0.5) * L * 0.6))
+      if i > 1 then t += 0.06 + math.random() * 0.12 end
+      local tt = t
+      local function go()
+        local q = p + off + vel * tt * 0.7
+        local m = (i == 1) and 0.8 or 0.5
+        local qq = R * ((i == 1) and 1 or (0.7 + 0.35 * math.random())) / 14
+        VL.emit("wHeart", qq, CF(q), N(3 * m, k))
+        VL.emit("wCore", qq, CF(q), N(12 * m, k))
+        VL.emit("wFire", qq, CF(q), N(20 * m, k))
+        VL.emit("wSoot", qq, CF(q), N(14 * m, k))
+        VL.emit("wEdge", qq, CF(q), N(4 * m, k))
+        if i > 1 then
+          VL.emit("wFlash", qq * 0.8, CF(q), 1)
+          if G.flash then G.flash(q, RGB(255, 186, 110), 40, 6, 0.3, DAY) end
+          pop(q, d, true)
+        end
+      end
+      if tt <= 0 then go() else task.delay(tt, go) end
+    end
+    if VL.has("eSparkA") then VL.emit("eSparkA", R / 11.5, CF(p), N(30, k)) end
+    if d < 1500 and liveBig < 3 then
+      liveBig += 1
+      task.delay(16, function() liveBig -= 1 end)
+      chunks(p, R, k, heli and 8 or 10, nil, 0, vel * 0.6)
+    end
+    if G.airBreakApart then pcall(G.airBreakApart, v, W) end
+    if G.shake then
+      local shR = 320
+      if d < shR then G.shake(0.6 * (1 - d / shR)) end
+    end
+  end
+
+  -- 砸到地上：照坦克殉爆（火球 A / B / C、闪光大灯、贴地冲击波和一圈土、四周尘云和立体烟团、碎块拖烟、机上的弹噼啪殉爆、地面烧焦、震屏），
+  --   火球半径按机长 / 翼展（直升机、战斗机二十来格，同主战坦克）；残骸接着烧（大火、浓黑烟柱，同坦克残骸；airBurnStep 按时间调小）
+  --   返回大火那一份（Fly.lua 的残骸每帧交给 airBurnStep）
+  local BURN_T = { { 25, 26, 8 }, { 55, 14, 7 }, { 72, 5, 5 } }   -- 落地后几秒以内：火、烟每秒几颗；72 秒以后停，80 秒残骸收掉
+  function G.airCrashFx(v, p, W)
+    local d0 = v.def or {}
+    local k, d, tl = lod(p)
+    if d > 7000 then return nil end
+    local L = d0.L or 20
+    local span = wingSpan(d0)
+    local R = math.clamp(math.max(L, span) * 0.55, 14, 28)   -- 直升机（机长 44 格）24 格、战斗机二十五到二十八格：同主战坦克殉爆那一档
+    local style = G.wreckStyleOverride or styleOf(v)
+    stat.airCrash = (stat.airCrash or 0) + 1
+    stat.lastAirCrashR = R
+    stat.style[style] = (stat.style[style] or 0) + 1
+    stat.last = style
+    flashAt(p, R, d)
+    if tl <= 3 then fireball(p, R, k, style, L) end
+    if tl <= 2 then groundRing(p, R, k) end
+    thump(p, d)
+    if d < 1500 and liveBig < 3 then
+      liveBig += 1
+      task.delay(16, function() liveBig -= 1 end)
+      chunks(p, R, k, 12, v.model, 0)
+    end
+    local base = CF(p) * CFrame.Angles(0, (W and W.yaw) or 0, 0)
+    if v.M and v.M.model then cookOff(v, base, L * 0.7, span * 0.5, 1.5, k, d) end
+    if G.shake then
+      local shR = 260
+      if d < shR then G.shake(0.9 * (1 - d / shR)) end
+    end
+    pcall(scorch, base, L * 0.8, span * 0.8, v.model)
+    if d > 4000 or not (v.model and v.model.Parent) then return nil end
+    -- 残骸的大火、浓烟柱（同 heavyBurn 的样子）：挂在残骸模型上，残骸收掉一起没
+    local h = holder(CFrame.lookAt(p + V(0, 1.5, 0), p + V(0, 3, 0)))
+    h.Name = "CrashBurn"
+    h.Parent = v.model
+    local f = emitter(h, { tex = TX.FIRE, rate = BURN_T[1][2], secs = 25, life = { 0.5, 1.0 }, spd = { 5, 11 }, spread = 25, dir = Enum.NormalId.Front,
+      drag = 1, acc = V(0, 7, 0), size = seq(0, 6, 0.4, 9, 1, 2), tr = seq(0, 0.05, 0.6, 0.35, 1, 1),
+      col = cs(0, FIRE_WHITE, 0.25, FIRE_PALE, 0.55, FIRE_MID, 1, FIRE_DARK), le = 0.9, li = 0, bright = 3, rot = 60, z = 1, prio = 1 })
+    local acc = V(0, 2.4, 0)
+    if VL.wind().Magnitude < 0.5 then acc = V(2.6, 2.4, 1.2) end
+    local b = emitter(h, { tex = TX.SOOT, rate = BURN_T[1][3], secs = 25, life = { 5.5, 8.5 }, spd = { 9, 15 }, spread = 12, dir = Enum.NormalId.Front,
+      drag = 0.35, acc = acc, wind = true, size = seq(0, 7, 0.25, 16, 1, 42), tr = seq(0, 0.05, 0.3, 0.1, 0.75, 0.5, 1, 1),
+      col = cs(RGB(255, 255, 255)), li = 1, rot = 12, prio = 2 })
+    local lt = Instance.new("PointLight")
+    lt.Color, lt.Range, lt.Brightness, lt.Shadows = RGB(255, 140, 60), 46, 3, false
+    lt.Parent = h
+    return { h = h, f = f, b = b, lt = lt, stage = 1 }
+  end
+  -- 落地烧了 t 秒：按 BURN_T 一档档调小（跨档才改 Rate）；火光一闪一闪
+  function G.airBurnStep(B, t)
+    if not B or not B.h.Parent then return end
+    local st = #BURN_T + 1
+    for i, row in ipairs(BURN_T) do
+      if t < row[1] then st = i break end
+    end
+    if st ~= B.stage then
+      B.stage = st
+      local row = BURN_T[st]
+      B.f.Rate = row and row[2] or 0
+      B.b.Rate = row and row[3] or 0
+    end
+    local kf = (BURN_T[st] and BURN_T[st][2] or 0) / BURN_T[1][2]
+    B.lt.Brightness = 3 * kf * (0.75 + 0.25 * math.sin(os.clock() * 13) + 0.1 * math.sin(os.clock() * 31))
+  end
+  G.airBurnRows = BURN_T   -- 测试用
 
   -- 预建（审查 12）：殉爆、掀炮塔那几层进局时分几帧建好（11-28 火球放大以后主战坦克的半径 17～24 格：q 1.2 / 1.44 两档），第一次殉爆不用现建；
   --   贴地那圈土按地面分（土、草、沙、石；雪山加雪）——地图进服以后才投出来的，换图（G.onMap）时补排新地面的（同 Fx.lua）

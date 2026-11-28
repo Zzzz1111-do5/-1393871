@@ -341,6 +341,21 @@ function Air.init(G)
       G.try("飞机被毁", function()
         self.alive = false
         self.wreck = true
+        -- 怎么没的（WreckWhy，先于 Wreck 写：客户端 Fly.lua wreckStart 一看到 Wreck 就照着画）——用户 11-28 夜「目前直升机爆炸效果也弄的
+        --   跟坦克一样吧」，又发了战雷 P-61 那段的截图（被 20 毫米机炮打中，一团团火球连着炸开、机翼断开、碎片拖着黑烟四散）：
+        --   crash 撞地 / 出界、blast 空中相撞（crash() / 相撞那里先标了）；ko 飞行员昏迷（不炸、滑下去）；wing 断翼 / 旋翼没了（已经在掉）；
+        --   blast 空中炸开：直升机除了上面几种都炸；固定翼最后一下占满血一成半以上（导弹、炮弹、机炮一串）或者烧着的（油箱）炸，
+        --   机枪一点点磨死的六成炸、四成着火往下掉（服务器定，大家看到的一样）。落地都照坦克殉爆
+        local why = self.crashWhy
+        if not why then
+          local S = self.wta
+          local bigHit = S ~= nil and S.lastT ~= nil and now() - S.lastT < 0.5 and (S.lastFrac or 0) >= 0.15
+          if S and S.koT and not bigHit then why = "ko"
+          elseif S and S.wingT and not bigHit then why = "wing"
+          elseif self.def.kind == "heli" or bigHit or (S and S.fireT) then why = "blast"
+          else why = (math.random() < 0.6) and "blast" or "burn" end
+        end
+        self.model:SetAttribute("WreckWhy", why)
         self.model:SetAttribute("Wreck", true)
         -- 天上被打下来不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」，同战雷）：客户端的残骸（Fly.lua wreckStart / wreckMove）
         --   着火冒烟往下掉、砸到地上才炸；撞地 / 出界判毁的 crash() 自己先炸过了
@@ -988,7 +1003,8 @@ function Air.init(G)
 
   local function crash(e, why)
     if not e.alive then return end
-    G.fx({ k = "boom", p = e.root.CFrame.Position, s = 2.8, c = "wreck" })
+    G.fx({ k = "boom", p = e.root.CFrame.Position, s = 2.8, c = "wreck" })   -- 客户端有这架的残骸就不画这一下（残骸自己照坦克殉爆炸：Fx.lua G.airWreckNear）
+    e.crashWhy = (why == "bounds") and "blast" or "crash"   -- 出界读完：在天上炸开；撞地：落地那一下照坦克殉爆
     -- 整架直接判毁（G.wtRaw：不走战雷式按零件分伤——原来撞地 / 出界的 1e6 被当成一发普通命中分到各个零件上，飞机不一定马上毁，
     --   常常要等断翼的计时才算打下来，摔了十几秒才回机库；用户 11-27「我坠机能不能自动返回主页」）
     G.wtRaw = true
@@ -1306,9 +1322,10 @@ function Air.init(G)
             G.airCollisions += 1
             -- 先把两边是谁记下来（先毁的那架开的人马上被清下来，后面那架就记不到他头上了）
             local hits = { { A.e, hitBy(A.e, B.e) }, { B.e, hitBy(B.e, A.e) } }
-            if gap < R * COL_HARD then   -- 正面撞上：两架都毁
+            if gap < R * COL_HARD then   -- 正面撞上：两架都毁（空中炸开：WreckWhy = blast）
               G.fx({ k = "boom", p = mid, s = 3.2, c = "wreck" })
               for _, q in ipairs(hits) do
+                q[1].crashWhy = "blast"
                 G.wtRaw = true
                 local ok, err = pcall(G.damageEnt, q[1], 1e9, q[2])
                 G.wtRaw = nil

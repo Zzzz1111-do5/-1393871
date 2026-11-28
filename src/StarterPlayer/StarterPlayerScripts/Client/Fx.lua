@@ -1543,6 +1543,8 @@ function Fx.init(G)
     if am == "can" then return end
     local metal = hs ~= nil and HitSurf.METAL[hs] == true
     if metal and am == "ap" then return end
+    -- 飞机、直升机撞地 / 相撞（服务器 crash()、空中相撞）：残骸自己照坦克殉爆炸（Fly.lua G.airWreckNear、WreckFx airCrashFx / airBlastFx）
+    if c == "wreck" and G.airWreckNear and G.airWreckNear(p, 90) then return end
     local own = (c == "wreck") and ownCookOff(p, 30)
     if c == "wreck" and wreckDup(p, own) then return end
     local d = (p - cam.CFrame.Position).Magnitude

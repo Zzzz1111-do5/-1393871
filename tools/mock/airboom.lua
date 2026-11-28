@@ -1,0 +1,159 @@
+-- 直升机、飞机被打掉照战雷炸（模拟器）：python3 tools/mock/run.py tools/mock/airboom.lua
+--   用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」，又发了战雷 P-61 那段的截图（被机炮打中一团团火球连着炸开、机翼断开、
+--   碎片拖着黑烟四散往下掉）：
+--   ① 阿帕奇在天上被一大下打爆：服务器 WreckWhy = blast；客户端空中一团团火球（3～5 团，坦克殉爆那几层）、碎片、桨叶全甩飞；
+--      残骸往下掉，砸到地上照坦克殉爆（火球半径 ≥ 20 格、贴地尘云和烟团、碎块），残骸接着大火、浓烟柱烧，30 秒还在冒、80 秒收掉
+--   ② 苏-27 在天上被打爆：空中炸开、一边外翼断开甩出去
+--   ③ 歼-10 没人开往下掉、撞地（服务器 crash）：WreckWhy = crash，空中不炸；服务器那一下 c = "wreck" 不另画（不叠两个），落地照坦克殉爆
+--   ④ 飞行员被打昏（ko）：空中不炸、不着火
+--   没有报错
+local T = dofile(MOCK_DIR .. "/common.lua")
+pcall(function() io.stdout:setvbuf("line") end)
+local R, V3 = T.R, T.V3
+local check = T.check
+
+local G = T.boot()
+G.fortsHold = true
+G.navyNoAI = true
+G.aiVehOff = true
+G.Config.Bots.minPerTeam = 0
+T.runUntil(function() return G.worldReady end, 900)
+G.botsClear()
+local me = T.join("P1", 8412, true)
+T.runUntil(function() return G.round ~= nil and G.P[me] ~= nil end, 30)
+local C = T.C
+T.leaveMenu()
+R.run(1)
+local cam = R.services.Workspace.CurrentCamera
+local Map = G.Map
+local stat = C.wreckStat or {}
+local e0 = #R.errors
+
+-- 镜头前方 dist 格、离地 up 格的一点
+local function spot(dist, up)
+  local c = cam.CFrame
+  local f = c.LookVector
+  f = V3(f.X, 0, f.Z)
+  f = (f.Magnitude > 0.1) and f.Unit or V3(0, 0, -1)
+  local p = c.Position + f * dist
+  local gy = math.max(Map.ground(p.X, p.Z), 0)
+  return V3(p.X, gy + up, p.Z), f
+end
+local function viewOf(e)
+  return C.viewById and C.viewById(e.id)
+end
+local function spawnAt(id, dist, up, spd)
+  local p, f = spot(dist, up)
+  local e = G.spawnAircraftAir("def", id, R.CFrame.lookAt(p, p + f), nil, nil, nil, spd or 0)
+  T.runUntil(function() local v = e and viewOf(e) return v ~= nil and v.M ~= nil end, 10, 1 / 30)
+  return e, e and viewOf(e)
+end
+local function logged(name)
+  local n = 0
+  for _, x in ipairs(C.vfx.log or {}) do if x.name == name then n = n + 1 end end
+  return n
+end
+local function waitDown(id, secs)
+  T.runUntil(function()
+    local w = C.airWreckView and C.airWreckView(id)
+    return w ~= nil and w.wreck ~= nil and w.wreck.down == true
+  end, secs or 30, 1 / 30)
+  return C.airWreckView and C.airWreckView(id)
+end
+
+print("① 阿帕奇在天上被一大下打爆：空中炸开、桨叶甩飞，落地照坦克殉爆，残骸烧一分多钟")
+do
+  local e, v = spawnAt("ah64e", 260, 160)
+  check(e ~= nil and v ~= nil, "天上摆了一架阿帕奇（客户端有它的样子）")
+  if e and v then
+    local id = e.id
+    local nBl = #(v.M.blades or {})
+    local ab0, ac0, ch0, db0 = stat.airBlast or 0, stat.airCrash or 0, stat.chunks or 0, C.wtaDebris and C.wtaDebris() or 0
+    C.vfx.logOn = true
+    C.vfx.log = {}
+    G.damageEnt(e, 1e9, { team = "atk", name = "测试" })
+    check(e.model:GetAttribute("WreckWhy") == "blast", "服务器：直升机被打爆 WreckWhy = blast（" .. tostring(e.model:GetAttribute("WreckWhy")) .. "）")
+    R.run(0.7, 1 / 30)
+    local nCore = logged("wCore")
+    print(string.format("   空中：火球 %d 团（每团一层火球芯）、碎片 %d 块、甩飞的桨叶 %d / %d 片", nCore, (stat.chunks or 0) - ch0, (C.wtaDebris and C.wtaDebris() or 0) - db0, nBl))
+    check((stat.airBlast or 0) == ab0 + 1 and nCore >= 3, "空中一团团火球连着炸开（" .. nCore .. " 团）")
+    check(logged("wSoot") >= 3 and logged("wHeart") >= 3, "每团都有白热的芯、裹着的黑烟（同坦克殉爆）")
+    check((stat.chunks or 0) > ch0, "碎片甩出去")
+    check(v.M.bladesGone == true and nBl > 0 and (C.wtaDebris and C.wtaDebris() or 0) >= db0 + nBl, "主旋翼、尾桨的桨叶全甩飞")
+    C.vfx.log = {}
+    local w = waitDown(id, 30)
+    check(w ~= nil, "残骸掉到地上了")
+    if w then
+      local W = w.wreck
+      print(string.format("   落地：火球半径 %.0f 格（样子 %s）、尘云 %d 团、立体烟团 %d 团", stat.lastAirCrashR or 0, tostring(stat.last), logged("eCloud"), logged("eBillow")))
+      check((stat.airCrash or 0) == ac0 + 1 and (stat.lastAirCrashR or 0) >= 20, "砸到地上照坦克殉爆炸（火球 ≥ 20 格）")
+      check(logged("wCore") >= 1 and logged("eCloud") >= 3 and logged("eBillow") >= 3, "火球、四周尘云、立体烟团都有")
+      check(W.big ~= nil and W.big.f.Rate > 0 and W.big.b.Rate > 0, "残骸烧起来：大火、浓烟柱")
+      R.run(30, 1 / 10)
+      w = C.airWreckView and C.airWreckView(id)
+      check(w ~= nil and w.wreck.big ~= nil and w.wreck.big.b.Rate > 0 and w.wreck.big.h.Parent ~= nil, "30 秒还在冒浓烟")
+      R.run(52, 1 / 10)
+      w = C.airWreckView and C.airWreckView(id)
+      check(w == nil, "80 秒以后收掉")
+    end
+    C.vfx.logOn = false
+  end
+end
+
+print("② 苏-27 在天上被打爆：空中炸开、一边外翼断开甩出去")
+do
+  local e, v = spawnAt("su27", 300, 200, 120)
+  check(e ~= nil and v ~= nil, "天上摆了一架苏-27")
+  if e and v then
+    local ab0, db0 = stat.airBlast or 0, C.wtaDebris and C.wtaDebris() or 0
+    G.damageEnt(e, 1e9, { team = "atk", name = "测试" })
+    check(e.model:GetAttribute("WreckWhy") == "blast", "服务器：一大下打爆 WreckWhy = blast（" .. tostring(e.model:GetAttribute("WreckWhy")) .. "）")
+    R.run(0.7, 1 / 30)
+    local gone = v.M.wingGone or {}
+    check((stat.airBlast or 0) == ab0 + 1, "空中炸开")
+    check((gone.L or gone.R) and (C.wtaDebris and C.wtaDebris() or 0) > db0, "一边外翼断开甩出去（" .. (gone.L and "左" or (gone.R and "右" or "没断")) .. "）")
+  end
+end
+
+print("③ 歼-10 没人开往下掉、撞地：空中不炸，服务器那一下不另画，落地照坦克殉爆")
+do
+  local e, v = spawnAt("j10", 240, 60, 60)
+  check(e ~= nil and v ~= nil, "低空摆了一架没人开的歼-10")
+  if e and v then
+    local id = e.id
+    local ab0, ac0 = stat.airBlast or 0, stat.airCrash or 0
+    C.vfx.logOn = true
+    C.vfx.log = {}
+    T.runUntil(function() return not e.alive end, 20, 1 / 30)
+    check(not e.alive and e.model:GetAttribute("WreckWhy") == "crash", "服务器判撞地 WreckWhy = crash（" .. tostring(e.model:GetAttribute("WreckWhy")) .. "）")
+    local w = waitDown(id, 15)
+    R.run(0.5, 1 / 30)
+    local eBall = logged("eBall")
+    print(string.format("   空中炸开 %d 次、坠地爆炸 %d 次、服务器那一下的普通火球 %d 层", (stat.airBlast or 0) - ab0, (stat.airCrash or 0) - ac0, eBall))
+    check((stat.airBlast or 0) == ab0, "撞地的空中不炸")
+    check(w ~= nil and (stat.airCrash or 0) == ac0 + 1, "落地照坦克殉爆炸")
+    check(eBall == 0, "服务器撞地那一下（c = wreck）没再叠一个普通爆炸")
+    C.vfx.logOn = false
+  end
+end
+
+print("④ 飞行员被打昏（ko）：空中不炸、不着火")
+do
+  local e, v = spawnAt("su27", 300, 220, 120)
+  if e and v then
+    local ab0 = stat.airBlast or 0
+    e.wta.koT = os.clock()
+    e.wta.lastT = nil
+    e.onDeath(e, { team = "atk", name = "测试" })
+    R.run(0.5, 1 / 30)
+    local W = v.wreck
+    check(e.model:GetAttribute("WreckWhy") == "ko", "服务器 WreckWhy = ko（" .. tostring(e.model:GetAttribute("WreckWhy")) .. "）")
+    check((stat.airBlast or 0) == ab0 and W ~= nil and W.fire ~= nil and W.fire.Enabled == false, "空中不炸、不着火")
+  else
+    check(false, "天上摆了一架苏-27")
+  end
+end
+
+R.run(1)
+check(#R.errors == e0, "没有报错：" .. table.concat(R.errors, " | ", e0 + 1):sub(1, 800))
+T.summary()

@@ -150,6 +150,7 @@ function WtAir.init(G)
     local frac = amt / math.max(1, S.maxHp)
     if frac < 0.004 then return end
     if src then S.src = src end
+    S.lastFrac, S.lastT = frac, now()   -- 最后一下多大（Air.lua onDeath 定 WreckWhy：一大下打爆的在空中炸开）
     local out = { parts = {}, ev = {} }
     for _, pw in ipairs(partAt(e, pos)) do hurtPart(e, pw[1], frac * 100 * K * pw[2], src, out) end
     push(e)
