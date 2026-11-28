@@ -186,6 +186,10 @@ function VfxLib.new(G, FXF)
       pe.Orientation = Enum.ParticleOrientation.VelocityParallel
       pe.Rotation = NumberRange.new(0)
       pe.RotSpeed = NumberRange.new(0)
+    elseif o.wup then   -- 烟团：一直正着（贴图上亮的那面朝天，镜头歪着看也不跟着转）、只微微转——一团团叠出来的烟柱看着有上下、有体积
+      pe.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+      pe.Rotation = NumberRange.new(-25, 25)
+      pe.RotSpeed = NumberRange.new(-(o.rot or 6), o.rot or 6)
     else
       if o.flat then pe.Orientation = Enum.ParticleOrientation.VelocityPerpendicular end
       pe.Rotation = NumberRange.new(0, 360)

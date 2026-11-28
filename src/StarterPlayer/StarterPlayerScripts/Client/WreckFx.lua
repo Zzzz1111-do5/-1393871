@@ -132,8 +132,8 @@ function WreckFx.init(G)
   end)
   VL.def("wCore", function(q)   -- A1 火球芯：从车里一个球里往外胀开
     local R = 14 * q
-    return { tex = TX.CORE, life = { 0.5, 0.9 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 6, acc = V(0, R * 0.8, 0), rot = 120,
-      size = seq(0, R * 0.6, 0.3, R * 1.3, 1, R * 1.5), tr = seq(0, 0, 0.6, 0.3, 1, 1),
+    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 5, acc = V(0, R * 0.8, 0), rot = 90,
+      size = seq(0, R * 0.6, 0.3, R * 1.3, 1, R * 1.6), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
       col = cs(0, FIRE_WHITE, 0.32, RGB(255, 238, 196), 0.55, RGB(255, 172, 72), 0.8, RGB(170, 64, 26), 1, RGB(70, 36, 22)),
       le = 0.95, li = 0, bright = 4, z = 3, shape = { "Sphere", "Volume", "Outward" }, box = V(R * 0.8, R * 0.8, R * 0.8), prio = 1 }
   end)
@@ -151,13 +151,13 @@ function WreckFx.init(G)
   end)
   VL.def("wSoot", function(q)   -- A3 黑烟蘑菇：从火球外面翻上去，越升越大、越淡，顺风歪
     local R = 14 * q
-    return { tex = TX.SOOT, life = { 5, 9 }, spd = { R * 0.5, R * 1.5 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 18,
-      size = seq(0, R * 0.7, 0.2, R * 1.6, 1, R * 3.2), tr = seq(0, 1, 0.05, 0.08, 0.4, 0.2, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
+    return { tex = TX.SOOT, life = { 9, 15 }, spd = { R * 0.5, R * 1.5 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
+      size = seq(0, R * 0.7, 0.2, R * 1.6, 1, R * 3.4), tr = seq(0, 1, 0.05, 0.08, 0.4, 0.18, 0.75, 0.55, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
   end)
   VL.def("wEdge", function(q)   -- A3 外沿浅一点的烟
     local R = 14 * q
-    return { tex = TX.SMOKE, life = { 5, 9 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 18,
-      size = seq(0, R * 0.8, 0.2, R * 1.8, 1, R * 3.4), tr = seq(0, 1, 0.05, 0.1, 0.4, 0.3, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
+    return { tex = TX.SMOKE, life = { 9, 15 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
+      size = seq(0, R * 0.8, 0.2, R * 1.8, 1, R * 3.6), tr = seq(0, 1, 0.05, 0.1, 0.4, 0.28, 0.75, 0.6, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
   end)
   VL.def("wSpark", function()   -- A4 火星：往四周上方撒，顺着飞的方向拉成线，带重力落
     return { tex = TX.GLOW, life = { 0.9, 2.2 }, spd = { 30, 85 }, spread = 70, drag = 0.6, acc = V(0, -28, 0),
@@ -173,13 +173,13 @@ function WreckFx.init(G)
   VL.def("wDust", function(q, v)   -- A8 贴地往外推的一圈土（按残骸脚下的地上色）
     local R = 14 * q
     local P = (G.groundPal and G.groundPal(v)) or { dust = RGB(132, 118, 98), dust2 = RGB(170, 160, 142), life = 1 }
-    return { tex = TX.SMOKE, life = { 1.6 * P.life, 2.8 * P.life }, spd = { R * 1.2, R * 2.4 }, dir = Enum.NormalId.Front, spread = { 180, 3 }, drag = 2,
-      acc = V(0, 1.2, 0), wind = true, rot = 25, size = seq(0, R * 0.4, 1, R * 1.6), tr = seq(0, 0.3, 1, 1), col = cs(P.dust, P.dust2), sq = seq(0, -0.5, 1, -0.5), prio = 2 }
+    return { tex = TX.SMOKE, life = { 4 * P.life, 7 * P.life }, spd = { R * 1.2, R * 2.4 }, dir = Enum.NormalId.Front, spread = { 180, 3 }, drag = 2.4,
+      acc = V(0, 1.0, 0), wind = true, rot = 10, size = seq(0, R * 0.4, 0.4, R * 1.5, 1, R * 2.2), tr = seq(0, 0.3, 0.5, 0.45, 1, 1), col = cs(P.dust, P.dust2), sq = seq(0, -0.5, 1, -0.5), prio = 2 }
   end)
   VL.def("wShock", function(q)   -- A8 贴地冲击波圈
     local R = 14 * q
     return { tex = TX.RING, life = { 0.45, 0.55 }, spd = { 0.05, 0.05 }, spread = 0, flat = true, size = seq(0, R * 0.5, 1, R * 5),
-      tr = seq(0, 0.2, 1, 1), col = cs(RGB(240, 226, 200)), li = 1, z = 0, prio = 3 }
+      tr = seq(0, 0.5, 1, 1), col = cs(RGB(240, 226, 200)), li = 1, z = 0, prio = 3 }
   end)
   -- A9 车里剩下的弹一发一发殉爆（var B：大的一下）
   VL.def("wPopFlash", function(_, v)
@@ -331,6 +331,20 @@ function WreckFx.init(G)
     local code = codeAt(p)
     VL.emit("wShock", R / 14, upCF(V(p.X, gy + 0.8, p.Z), UP), 1)
     VL.emit("wDust", R / 14, lookCF(V(p.X, gy + 0.8, p.Z), V(1, 0, 0)), N(16, k), code)
+    -- 用户 11-28 夜「目前爆炸的效果你要给我做成3d的 然后 不要一下子就消失要慢慢消失 而且要有尘云」：车四周扬起一圈久留的尘云（同落地爆炸 Fx.lua 的 eCloud），
+    --   火球上方错开几处翻起带光照的烟团（eBillow），一团团叠出有体积的蘑菇
+    local S = R / 11.5
+    for i = 1, 5 do
+      local a = (i / 5) * 2 * math.pi + math.random() * 0.6
+      local rr = R * (0.6 + 0.5 * math.random())
+      local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
+      VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(3, k), code)
+    end
+    for i = 1, 5 do
+      local a = (i / 5) * 2 * math.pi + math.random() * 0.8
+      local rr = R * 0.5 * (0.3 + 0.7 * math.random())
+      VL.emit("eBillow", S * (0.8 + 0.4 * math.random()), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(3, k), code .. "b")
+    end
   end
 
   -- ④ 地面烧焦：软边的黑斑（烟的贴图染黑，平铺在地上）；跟着残骸，残骸没了它也没了
