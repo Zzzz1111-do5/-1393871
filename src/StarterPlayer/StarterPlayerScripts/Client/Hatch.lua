@@ -21,6 +21,9 @@ local Hatch = {}
 function Hatch.init(G)
   local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
   local HD = require(RS:WaitForChild("HatchDefs"))
+  local Config = require(RS:WaitForChild("Config"))
+  -- 地面车的舱盖开不开（Config.Hatch.open，用户 11-29「坦克的盖子不要打开」：默认一直关着）
+  local function hatchOpen() local h = Config.Hatch return h ~= nil and h.open == true end
   local Kit = nil   -- InteriorKit（小人）：第一次要用时再拿
   local function clamp(x, a, b) return x < a and a or (x > b and b or x) end
   local function smooth(u) u = clamp(u, 0, 1) return u * u * (3 - 2 * u) end
@@ -578,6 +581,9 @@ function Hatch.init(G)
           end
           s.drv = drv
         end
+      elseif v.kind == "veh" and v.model and v.hullF and not hatchOpen() then
+        -- 舱盖一直关着（用户 11-29「坦克的盖子不要打开」）：看到的是原模型自己关着的舱盖，这里什么都不做（也不每帧读属性）
+        if st[em] ~= nil then drop(em) end
       elseif v.kind == "veh" and v.model and v.hullF then
         local dist = (v.hullF.Position - camPos).Magnitude
         local s = st[em]
@@ -632,6 +638,8 @@ function Hatch.init(G)
             local p1 = v.M and v.M.parts[1] and v.M.parts[1][1]
             local okL, ltm = pcall(function() return p1.LocalTransparencyModifier end)   -- 测试台里没设过的属性读不出来
             local hide = (okL and type(ltm) == "number" and ltm > 0.5) and true or false
+            -- 自己举着望远镜（车长的眼睛就在舱口上）：探出来的车长、掀开的舱盖正挡在镜头跟前——也藏
+            if G.drive and G.drive.em == em and G.drive.binoc then hide = true end
             if hide ~= s.hide then
               s.hide = hide
               for _, x in ipairs(s.folder:GetDescendants()) do

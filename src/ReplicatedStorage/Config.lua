@@ -393,6 +393,9 @@ Config.WtVoice = { off = false, voiceId = "1", volume = 1.4 }
 --   11-27：同族变型（VehDefs 的 like：M1、IPM1、科技树的 M1A1、M1A1 HC 退到 m1a1，M1A2、SEP、SEPv3 退到 m1a2——同一个模型、同一套车内）
 --   查不到自己的就看 like 那一型（Interior.lua 的 fpAllowed）；原来拆开以后这 7 项的车内整个没了
 Config.FirstPerson = { only = { m1a1 = true, m1a2 = true } }
+-- 地面车的舱盖、车门（用户 11-29「坦克的盖子不要打开」，同战雷）：一直关着——不开舱盖、车长不探身、不画爬进车的小人（Hatch.lua）；
+--   open = true 才照 HatchDefs 开合（测试 ia_hatch 打开）
+Config.Hatch = { open = false }
 Config.Wt = { on = true, noInfantry = true, sp0 = 0, spMax = 3000, perScore = 0.5, lineup = 5, lineupAir = 2, backup = 1, rise = 0.25,   -- lineupAir：阵容里飞行单位最多几个（用户 11-25）
   br0 = 4.0, brUp = 1.0, teamSize = 8, aiMax = 8,   -- aiMax 原来 5：用户 11-26「人不够就补人机」——每队补满 teamSize（AIVeh.lua）
   -- 三种模式（机库里投票，准备阶段按票数，开战定住；Tech.lua）：ab 街机（敌人都标、飞机空中出生）、rb 历史（只标近处看得见的）、

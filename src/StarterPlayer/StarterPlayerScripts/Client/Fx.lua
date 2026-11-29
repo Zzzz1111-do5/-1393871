@@ -823,10 +823,16 @@ function Fx.init(G)
 
   ---------------------------------------------------------------- 曳光、枪口火光
 
-  local TRACER = { m4 = RGB(255, 220, 140), rifle = RGB(255, 220, 140), lmg = RGB(255, 190, 110), sniper = RGB(255, 245, 210),
-    hmg = RGB(255, 96, 52), coax = RGB(255, 150, 70) }
-  -- 车载机枪（遥控武器站的 M2、并列机枪）：曳光弹粗、长、亮，外面再套一层淡的光晕，飞得慢一点看得清（用户：机枪开火子弹要明显、要有曳光弹）
-  local HEAVY = { hmg = { r = 0.32, len = 30, glow = 1.1, speed = 640 }, coax = { r = 0.24, len = 24, glow = 0.8, speed = 700 } }
+  -- 机枪曳光（用户 11-29「机枪弹到改成红色细长线条的那种吧然后移动速度快一点」）：红色的一道细长线，照真初速飞
+  --   （原来是橙黄的粗短梭子、每秒 640～900 格，慢慢飘过去）。车上的机枪自己打是武器名（coax、hmg、pkt、kpvt），别人打的服务器给 fx（lmg）
+  local MGRED = RGB(255, 44, 30)
+  local TRACER = { m4 = RGB(255, 220, 140), rifle = RGB(255, 220, 140), lmg = MGRED, sniper = RGB(255, 245, 210),
+    hmg = MGRED, coax = MGRED, pkt = MGRED, kpvt = MGRED }
+  -- r 芯的半径、len 一道多长（格）、glow 外面那层淡红光晕的粗细、speed 每秒飞多少格（2.8 格 = 1 米：7.62 毫米约 820 米 / 秒、12.7 毫米约 850、
+  --   14.5 毫米约 1000）；长度按一帧半飞的距离取，60 帧时一帧挪 38～47 格，前后两帧的线接得上、看着是一道光不是一颗颗点
+  local MG762 = { r = 0.1, len = 56, glow = 0.42, speed = 2300, mg = true }
+  local HEAVY = { lmg = MG762, coax = MG762, pkt = MG762, hmg = { r = 0.13, len = 64, glow = 0.52, speed = 2400, mg = true },
+    kpvt = { r = 0.14, len = 70, glow = 0.56, speed = 2800, mg = true } }
   -- 一卡一卡（用户 11-18）：几十个机器人一起开枪，每一发都新建曳光、枪口火、灯光、弹着点的灰——一秒几百个零件加补间。
   --   别人打的：枪口离镜头 900 格外、弹道也没从镜头 300 格内擦过的不画；350 格外的只画曳光（不点灯、没有枪口火球和弹着灰）；
   --   画全套的每秒最多 50 发（多出来的也只画曳光）。自己打的照旧全画
@@ -941,11 +947,18 @@ function Fx.init(G)
     local len = math.min(L, hv and hv.len or 14)
     local r = hv and hv.r or 0.12
     local speed = hv and hv.speed or 900
+    local rk = 1
+    if hv and hv.mg and not mine then   -- 机枪的细线离镜头远了不到一个像素：按弹道离镜头最近的距离，250 格起加粗，最多 3 倍
+      local c = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or a
+      local u = math.clamp((c - a):Dot(d) / (L * L), 0, 1)
+      rk = math.clamp((a + d * u - c).Magnitude / 250, 1, 3)
+      r *= rk
+    end
     local du0 = d.Unit
     local tk = (TRACER[id] and id or "x") .. (mine and "_me" or "")   -- 自己打的单独一组（不被别人的顶掉）
     streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, L / speed)   -- 曳光（池里的零件，每帧挪）
     if hv and not lite then   -- 光晕：同一条线上粗一圈、很淡
-      streak(tk .. "_g", V(hv.glow, hv.glow, len * 0.8), col, 0.78, a + du0 * (len / 2), du0, L - len * 0.9, L / speed)
+      streak(tk .. "_g", V(hv.glow * rk, hv.glow * rk, len * 0.8), col, 0.78, a + du0 * (len / 2), du0, L - len * 0.9, L / speed)
     end
     if not lite and not quiet and not pel then   -- 消音器：没有枪口那团火
       VL.emit((id == "hmg") and "mzH" or "mzR", 1, CFrame.new(a), 1)   -- 枪口一闪（池化的白点，原来每发一个 Neon 球零件）
@@ -1166,24 +1179,28 @@ function Fx.init(G)
     end, true)
     -- 0.5 秒内 5 格内已经扬过几处尘（机枪一梭子打在同一片）：返回少喷的系数（1、0.6、0.35）；记最近 16 处
     local dustSeen, dustI = {}, 0
-    local function dustNear(p)
+    -- 机关炮连射打一片（用户 11-29「游戏有点卡」）：一秒十几发、每发几十颗大烟团，屏幕上叠几百层半透明——打在已经扬起来的尘里的后几发
+    --   照样看不出来，按 0.8 秒内 9 格内已经扬过几处少喷（头一发照旧整团）；机枪、步枪照旧 0.5 秒 5 格
+    local function dustNear(p, ac)
       local t = os.clock()
       local n = 0
+      local win, rad = ac and 0.8 or 0.5, ac and 9 or 5
       for _, q in ipairs(dustSeen) do
-        if t - q.t < 0.5 and (q.p - p).Magnitude < 5 then n += 1 end
+        if t - q.t < win and (q.p - p).Magnitude < rad then n += 1 end
       end
       dustI = dustI % 16 + 1
       dustSeen[dustI] = { p = p, t = t }
+      if ac then return (n == 0 and 1) or (n <= 2 and 0.55) or 0.3, n end
       return (n == 0 and 1) or (n <= 2 and 0.6) or 0.35, n
     end
     -- 一处扬尘：p 弹着点、nrm 地面朝向、up 掀起来的方向（越斜越往前倒）、code 地面代号、tier 口径档、far 远处（只要尘柱、少几颗）
     function G.groundDust(p, nrm, up, code, tier, far)
       local P = GPAL[code] or GPAL.d
       if P.ice or code == "f" or code == "w" then return end
-      local k, nNear = dustNear(p)
+      local ac = tier == "3"
+      local k, nNear = dustNear(p, ac)
       local cd = nrm * 0.75 + up * 0.45
       cd = (cd.Magnitude > 1e-3) and cd.Unit or UP
-      local ac = tier == "3"
       local base = (ac and 9) or ((tier == "2") and 5) or 4   -- 机关炮原来 6 团
       local dk = P.dustK or 1
       if far then
@@ -1195,8 +1212,10 @@ function Fx.init(G)
         VL.emit("Imp_soil", 1, upCF(p + nrm * 0.2, cd), 6 * k * dk, code)
         VL.emit("kClod", 1.1, upCF(p + nrm * 0.2, cd), 7 * k, code)
         local rc = lookCF(p + nrm * 0.5, nrm:Cross(V(0, 0, 1)).Magnitude > 0.1 and nrm:Cross(V(0, 0, 1)).Unit or V(1, 0, 0))
-        VL.emit("Imp_ring", 1, rc, 10 * k * dk, code)
-        VL.emit("Imp_ringClod", 1, rc, 8 * k, code)
+        if nNear <= 2 then   -- 四周那一圈：落在已经扬起来的尘里的（这一片第四发起）看不见，不喷
+          VL.emit("Imp_ring", 1, rc, 10 * k * dk, code)
+          VL.emit("Imp_ringClod", 1, rc, 8 * k, code)
+        end
       end
       if nNear <= 2 then VL.emit("Imp_haze", 1, upCF(p + nrm * 0.4, nrm), (ac and 5 or 2) * dk, code .. tier) end
       G.groundDustN = (G.groundDustN or 0) + 1   -- 测试用

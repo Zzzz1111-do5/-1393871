@@ -38,6 +38,14 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 第三包（舱盖一直关着、望远镜不再被探出来的车长挡住、机枪曳光改成红色细长线飞得快、机炮打地面往四周炸开、坦克不再乱跳、
+    开镜打机炮不闪白圈、机炮连射少喷尘土减卡）：
+    换游戏文件（或者「三、只换脚本」），另外重导一个文件——
+    · veh/m1a1i.glb：原模型的车长舱盖做成开着的，这次转回关着（炮塔那块改名 V_m1a1i__TurretL_2）。先在命令栏粘下面这一行删掉旧的 M1A1 零件，
+      再「导入 3D」导 veh/m1a1i.glb（不重导也能玩：照旧用旧的那块，舱盖还是开着的）：
+
+local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and d.Name:match("^V_m1a1i__") then d:Destroy() n+=1 end end end print("删了 "..n.." 块旧的 M1A1 零件，可以重导 veh/m1a1i.glb 了")
+
   11-29 第二包（BMPT 两具 AG-30M 跟着瞄准转、「攻击-T」能配几发串联几发温压、温压弹的爆炸、车长 / 驾驶员各自的夜视、
     双联防空炮左右各自出弹、旁边炸的大榴弹也能引爆爆反；新车：中系 04 式履带步兵战车（改））：
     换游戏文件（或者「三、只换脚本」），另外导入两个文件——

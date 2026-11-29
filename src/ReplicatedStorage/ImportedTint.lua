@@ -3085,6 +3085,7 @@ return {
   ["V_m1a1i__RwsGun_1"] = { 16, 16, 16 },
   ["V_m1a1i__Turret_1"] = { 34, 44, 50 },
   ["V_m1a1i__Turret_2"] = { 117, 105, 79 },
+  ["V_m1a1i__TurretL_2"] = { 117, 105, 79 },   -- 11-29 车长舱盖转回关着（tools/models/lidclose.py）的那一块，同 Turret_2
   ["V_m1a1i__Turret_3"] = { 23, 24, 16 },
   ["V_m1a1i__Turret_4"] = { 78, 85, 92 },
   ["V_m1a1i__Turret_5"] = { 19, 19, 19 },
