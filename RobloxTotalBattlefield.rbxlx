@@ -1879,7 +1879,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-29 15:57 9acbce6"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-29 16:14 f9ae7af"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -87166,35 +87166,42 @@ function Fly.init(G)
       local kwT = (1 - clamp(G.camRollK or 0, 0, 1)) * clamp((0.97 - math.abs(fwd0.Y)) / 0.25, 0, 1) * (st.camLoop and clamp((upY + 0.3) / 0.6, 0, 1) or 1)
       st.camUpK = (st.camUpK or kwT) + (kwT - (st.camUpK or kwT)) * math.min(1, dt * 2.5)
       local fwd, upC = jetCamBasis()
+      -- 机头标记跟着机动小幅位移（用户 11-21：像 MWT 那样视角里有个会位移的飞机小标志）：镜头朝机头「0.1 秒前」的方向——
+      --   按机头现在转多快往后让一点（最多 3.5°），转慢了就跟上、停住正好对齐：压杆转弯时标记往转的那边挪两三度。
+      --   用户 11-29「俯仰给我一种跷跷板的感觉」「我不要回正悄悄板」「还是会啊」：原来是一阶平滑慢半拍追机头（最多差 7°）——
+      --   飞机自己停住了，镜头还在往上追，画面里的飞机、机头标记往回摆 3°～6°（离线模拟 tools/test/camsim.luau 量的），看着就是跷跷板、回正；
+      --   现在机头停住以后画面里不再往回摆（0.1° 上下）。原来更早镜头死钉在机头上，标记一动不动；再原来镜头跟着鼠标瞄准方向，标记在画面里到处跑
+      local function noseCam(noseF)
+        local lagV = st.cf.UpVector * ((st.pr or 0) * 0.1) + st.cf.RightVector * ((st.yr or 0) * 0.1)   -- 机头往上 / 往右转多快（q、r）× 0.1 秒
+        if lagV.Magnitude > rad(3.5) then lagV = lagV.Unit * rad(3.5) end
+        local c = noseF - lagV
+        return (c.Magnitude > 1e-3) and c.Unit or noseF
+      end
       local wtCam = mouseAim and not st.uav and not G.mobile and not st.ground
+      local noseK = 1   -- 镜头有几成跟着机头（下面位置的弹簧、过载甩开按这个）
       if wtCam then   -- 战雷式：镜头顺着鼠标想去的方向（飞机在画面里追过去），镜头的上方就是天上（地平线不歪）
         local a = autoDir()
-        st.camF = st.camF and st.camF:Lerp(a, 1 - math.exp(-dt * 14)) or a
-        if st.camF.Magnitude > 1e-3 then st.camF = st.camF.Unit end
+        st.camA = (st.camA or st.camF or a):Lerp(a, 1 - math.exp(-dt * 14))
+        st.camA = (st.camA.Magnitude > 1e-3) and st.camA.Unit or a
+        -- 按着方向键、松开以后鼠标还没动（准星圈跟着航迹，mHold）：镜头 0.25 秒渐变成跟着机头（同纯键盘）——原来顺着航迹，
+        --   机头停住以后航迹还在往上追、迎角退回配平那几度，画面里的飞机往回摆（同上面的跷跷板）；鼠标一动教官接手，再渐变回准星圈
+        local keysOn = math.abs(st.kP or 0) + math.abs(st.kR or 0) + math.abs(st.kY or 0) > 0.02
+        st.camNK = approach(st.camNK or 0, (keysOn or st.mHold) and 1 or 0, dt / 0.25)
+        noseK = st.camNK * st.camNK * (3 - 2 * st.camNK)
+        local dir = (noseK > 0) and st.camA:Lerp(noseCam(fwd), noseK) or st.camA
+        st.camF = (dir.Magnitude > 1e-3) and dir.Unit or st.camA
         fwd, upC = st.camF, V(0, 1, 0)
+        st.kbLook = nil   -- 离地以后交给鼠标瞄准（镜头顺着准星圈）
+      else
+        st.camA, st.camNK = nil, nil
       end
-      -- 机头标记跟着机动小幅位移（用户 11-21：像 MWT 那样视角里有个会位移的飞机小标志）：镜头的朝向慢半拍跟上机头——
-      --   一阶平滑（不会来回晃），最多偏 7°；压杆转弯时标记往转的那边挪一点，松杆回到正中。原来镜头死钉在机头上，标记一动不动；
-      --   再原来镜头跟着鼠标瞄准方向，标记在画面里到处跑（偏 229 像素、来回摆四次，用户嫌乱）
-      if wtCam then st.kbLook = nil end   -- 离地以后交给鼠标瞄准（镜头顺着准星圈）
       if not wtCam and st.kbLook then   -- 鼠标转开的镜头：停在那个方向，地平线放平（不跟着机头）
         fwd = (CFrame.Angles(0, st.kbLook.yaw, 0) * CFrame.Angles(st.kbLook.pitch, 0, 0)).LookVector
         upC = V(0, 1, 0)
         st.camF = fwd
       elseif not wtCam then
-        local noseF = fwd
-        local cf2 = noseF
-        if st.camF and st.camF:Dot(noseF) > 0.5 then
-          cf2 = st.camF:Lerp(noseF, 1 - math.exp(-dt * 4.5))
-          cf2 = (cf2.Magnitude > 1e-3) and cf2.Unit or noseF
-          local MAXA = rad(7)
-          if cf2:Dot(noseF) < math.cos(MAXA) then
-            local axis = noseF:Cross(cf2)
-            if axis.Magnitude > 1e-6 then cf2 = CFrame.fromAxisAngle(axis.Unit, MAXA):VectorToWorldSpace(noseF) end
-          end
-        end
-        st.camF = cf2
-        fwd = cf2
+        st.camF = noseCam(fwd)
+        fwd = st.camF
       end
       -- 自由视角（右键拖动）：看世界里的方向（方位、俯仰），地平线放平，跟飞机的滚转、拉杆无关；松开 0.35 秒滑回追尾。
       --   两头按方位角、俯仰角插值（往身后看也不会从机身里穿过去）
@@ -87219,9 +87226,12 @@ function Fly.init(G)
       -- 镜头的位置带弹簧慢半拍跟上，加速度把镜头往反方向甩开一点（转弯时飞机在画面里往外偏、拉起时往下沉）；大过载、加力时轻轻抖。
       --   看的方向一直是机头前方 300 格那一点（全息标记就在那里），位置怎么甩标记都在正中
       local want = -fwd * back + upC * (d.H * 0.45 + 2.5)
-      st.camOff = st.camOff and st.camOff:Lerp(want, 1 - math.exp(-dt * 7)) or want
+      -- 位置的弹簧：跟着机头时快（原来 7：机头转得快时镜头位置落后几格，停住以后飞机在画面里再往回挪几度——也是跷跷板）
+      st.camOff = st.camOff and st.camOff:Lerp(want, 1 - math.exp(-dt * (7 + 13 * noseK))) or want
       local acc = st.accV or V()
       local push = -acc * 0.014 * (1 - (st.flK or 0))   -- 自由视角：不被过载甩
+      -- 跟着机头时只留前后（加速往后退一点、减速近一点），不按升力方向甩：拉杆时飞机在画面里被甩开、松手又回来，看着一上一下
+      push = push:Lerp(fwd * push:Dot(fwd), noseK)
       if push.Magnitude > 5 then push = push.Unit * 5 end
       st.camPush = (st.camPush or push):Lerp(push, 1 - math.exp(-dt * 4))
       local camPos = pos + st.camOff + st.camPush
