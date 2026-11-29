@@ -1087,7 +1087,8 @@ local function onShip(s, K, x, z)
 end
 -- (x, z) 处能落地的面多高：地形（海上是海面 0）、甲板
 function AirDefs.ground(Map, x, z)
-  local g = Map.ground(x, z)
+  -- 11-29：雪山图谷外只算导入了的山（MapSnow.groundAir：没导入的山客户端不摆，原来飞机在那里凭空撞地）
+  local g = (Map.groundAir or Map.ground)(x, z)
   for _, s in ipairs(Map.FLEET or {}) do
     local K = AirDefs.DECKS[s.kind]
     if K and onShip(s, K, x, z) then g = math.max(g, K.top) end
@@ -1878,7 +1879,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-29 14:59 8763d07"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-29 15:21 ac89710"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -11192,6 +11193,7 @@ add("vh.era", "爆反 {1}/{2}", "ERA {1}/{2}")
 add("vh.aps", "拦截 {1}/{2}", "APS {1}/{2}")
 add("vw.ac30", "30 毫米机关炮", "30 mm autocannon")
 add("vw.ac2a42", "30 毫米机关炮（2A42）", "30 mm 2A42 autocannon")
+add("snow.peaksMissing", "雪山的山体模型没导入：{1}（那几座山不画，飞机也不会撞）", "Snow peak models not imported: {1} (those mountains are not drawn and aircraft will not hit them)")
 add("vw.ac35", "35 毫米高炮", "35 mm AA gun")
 add("vw.vulcan", "20 毫米加特林", "20 mm Gatling")
 add("vw.coax", "并列机枪", "Coaxial MG")
@@ -37177,8 +37179,8 @@ for _, I in ipairs(PEAKS) do
   if I.top + 60 > Map.MAXH then Map.MAXH = math.ceil(I.top + 60) end
 end
 -- 这一点的山有多高（没有山 nil）：附近每一座转到模型坐标（同 tools/snow/layout.py：lx = (dx cos + dz sin) / k、lz = (−dx sin + dz cos) / k），双线性取样取最高
-local function peakH(x, z)
-  local l = PGRID[pgkey(x // PG, z // PG)]
+local function peakH(x, z, only)   -- only：只看这一座（Map.groundAir 按导入了没有挑着算）
+  local l = only and { only } or PGRID[pgkey(x // PG, z // PG)]
   if not l then return nil end
   local best = nil
   for _, I in ipairs(l) do
@@ -38087,6 +38089,75 @@ local function heightAt(x, z)
 end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
+-- 飞机判撞地用的地面（AirDefs.ground：服务器 Air.lua、客户端 Fly.lua 都走它；用户 11-29「然后现在飞机还是会撞空气坠毁」）：
+--   谷外（COLL 外）的山只有客户端摆的山体模型（Client/SnowPeaks.lua），底下的体素只铺了一层平地——哪种山体模型没导入
+--   （ReplicatedStorage.Imported.Peaks.<键> 没有、或者块缺了一大半），客户端就不摆，那里是空的；原来服务器、客户端照样按山体高度图判撞地，
+--   飞机在空中凭空炸掉、显示被 ground 击杀（作战区 ±20480 里谷外有四成面积压在 27 座山的高度图底下，最高两千六百格）。
+--   现在谷外只算块导入了六成以上的山（每 3 秒看一次导入了没有）；谷里照旧（谷边山脚有体素壳，同 Map.height）
+local liveAt, liveK, liveMeta = -1e9, {}, nil
+local PK_KEYS = {}
+for _, I in ipairs(PEAKS) do PK_KEYS[I.key] = true end
+local function refreshLive()
+  local t = os.clock()
+  if t - liveAt < 3 then return end
+  liveAt = t
+  local ok = pcall(function()
+    local RS = game:GetService("ReplicatedStorage")
+    local imp = RS:FindFirstChild("Imported")
+    local pk = imp and imp:FindFirstChild("Peaks")
+    if liveMeta == nil then
+      local m = RS:FindFirstChild("SnowPeaksMeta")
+      local okM, M = pcall(function() return m and require(m) or nil end)
+      liveMeta = (okM and type(M) == "table") and M or false
+    end
+    for key in pairs(PK_KEYS) do
+      local f = pk and pk:FindFirstChild(key)
+      local live = false
+      if f then
+        local M = liveMeta and liveMeta[key]
+        if M and M.chunks and #M.chunks > 0 then
+          local have = 0
+          for _, ch in ipairs(M.chunks) do
+            if f:FindFirstChild("P_" .. key .. "__" .. ch[1]) then have += 1 end
+          end
+          live = have >= #M.chunks * 0.6
+        else
+          live = #f:GetChildren() > 0
+        end
+      end
+      liveK[key] = live
+    end
+  end)
+  if not ok then for key in pairs(PK_KEYS) do liveK[key] = true end end   -- 没有 game（测试台）：照旧全算
+end
+function Map.peakLive(key)
+  refreshLive()
+  return liveK[key] == true
+end
+local function peakHShown(x, z)
+  local l = PGRID[pgkey(x // PG, z // PG)]
+  if not l then return nil end
+  refreshLive()
+  local best = nil
+  for _, I in ipairs(l) do
+    if liveK[I.key] then
+      local dx, dz = x - I.x, z - I.z
+      if dx * dx + dz * dz < I.r2 and (not best or I.top > best) then
+        local h = peakH(x, z, I)
+        if h and (not best or h > best) then best = h end
+      end
+    end
+  end
+  return best
+end
+function Map.groundAir(x, z)
+  local C = Map.COLL
+  if C and x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1 then return heightAt(x, z) end
+  local h = floorH(x, z)
+  local p = peakHShown(x, z)
+  if p and p > h then return p end
+  return h
+end
 -- 据点的高度（同沙海、钢城都有 p.y）：原来雪山没写——服务器数圈里的人（Round.countIn、Ents.countAt）、客户端判断「在不在点里」
 --   （Operation.lua）都拿 p.y 比高度，nil 一减就报错（开坦克时每帧一次，屏幕上方红字常亮）。据点都在谷底，按谷底高（不查山体，开局不去载山的高度图）
 for _, p in ipairs(Map.POINTS) do p.y = floorH(p.x, p.z) end
@@ -65266,7 +65337,8 @@ return Tech
 --   雪山图开服前只写两边基地一带，其余四千七百多块起伏地块开服以后在后台写十几二十分钟：服务器一直占着、客户端一直在重建地形网格，
 --   没写到的地方是一块块垫底的平地。把整张地形提前写好、跟地点文件一起存下来，开服就一块都不用写（World.terrain 对 Terrain 的属性 Baked）。
 --
---   用法：在 Studio「编辑」模式（不要点「开始」）打开「视图 → 命令栏」，粘贴这一行、回车：
+--   11-29 起插件自动做（用户的命令栏打不开）：插入 ScriptsUpdate.rbxmx、插件换完脚本 3 秒后，地形没烘焙或者烘的是旧版本就自动跑这个（tools/studio/PluginTasks.lua）
+--   手动的用法：在 Studio「编辑」模式（不要点「开始」）打开「视图 → 命令栏」，粘贴这一行、回车：
 --       require(game.ServerScriptService.Main.TerrainBake)()
 --   Output 里每 5 秒报一次进度，做完写「烘焙完了」（几分钟，这期间 Studio 会有点卡），然后按 Ctrl + S 存档（地点文件会大一些）。
 --   之后换脚本请用 ScriptsUpdate.rbxmx（只换脚本，烘好的地形留着）；地形算法改了（MapSnow 的 TERRAIN_VER 换了）开服会在 Output 里提示再烘一次
@@ -121730,6 +121802,8 @@ function SnowPeaks.init(G)
       for k in pairs(missing) do table.insert(ks, k) end
       table.sort(ks)
       warn("[全面大战场] 雪山的山体模型还没导入（" .. table.concat(ks, "、") .. "）：Studio「导入 3D」导入 models/snow/ 下对应的 .glb（每个一次）")
+      -- 11-29（用户「飞机还是会撞空气坠毁」）：屏幕上也说一声——没导入的山不画，飞机判撞地也不算它（MapSnow.groundAir），谷外那片是空的
+      if G.toast and G.T then pcall(G.toast, G.T("snow.peaksMissing", table.concat(ks, ", ")), "bad") end
     end
   end
 
