@@ -95,17 +95,19 @@ function VehModels.build(d, team, mods, paint)
   -- 零件拼的车顶遥控武器站（原模型上没有机枪、或者机枪和炮塔分不开的坦克：99A2、15 式、零件拼的 M10；用户 11-19：坦克的机枪要能转，开火位置要在机枪）：
   --   座圈、武器站的罩子、光电盒子跟着底座转（rws，原点在座圈中心），12.7 毫米机枪（机匣、散热套筒、枪管、弹箱）跟着俯仰（rwg，原点在俯仰轴）；
   --   gunOff 俯仰轴相对座圈中心，muz 枪口在俯仰轴前面多远——枪口正好在服务器算的枪口上（VehDefs.muzzle 的 rws）
-  local function rwsMg(gunOff, muz)
+  local function rwsMg(gunOff, muz, keepBase)
     local GM, BL = RGB(54, 56, 52), RGB(30, 31, 30)
     local function rw(size, off, color, mat, shape) return add("rws", size, off, color or C.base, mat or MAT.Metal, shape) end
     local function rg(size, off, color, mat, shape) return add("rwg", size, off, color or GM, mat or MAT.Metal, shape) end
-    local gy, gz = gunOff.Y, gunOff.Z
-    rw(V(0.22, 1.7, 1.7), CF(0, 0.11, 0) * UPRIGHT, C.dark, MAT.Metal, CYL)   -- 座圈
-    rw(V(1.0, math.max(0.3, gy - 0.25), 1.1), CF(0, 0.22 + math.max(0.3, gy - 0.25) / 2, gz * 0.45), C.base)   -- 武器站的罩子（底座）
-    rw(V(0.2, 0.55, 0.5), CF(0.42, gy - 0.12, gz), C.base)   -- 枪架右侧板
-    rw(V(0.2, 0.55, 0.5), CF(-0.42, gy - 0.12, gz), C.base)   -- 枪架左侧板
-    rw(V(0.5, 0.42, 0.58), CF(-0.78, gy + 0.05, gz + 0.05), GM)   -- 光电盒子（左边）
-    rw(V(0.22, 0.2, 0.06), CF(-0.78, gy + 0.08, gz - 0.25), RGB(18, 22, 26), MAT.Glass)   -- 镜头
+    if not keepBase then
+      local gy, gz = gunOff.Y, gunOff.Z
+      rw(V(0.22, 1.7, 1.7), CF(0, 0.11, 0) * UPRIGHT, C.dark, MAT.Metal, CYL)   -- 座圈
+      rw(V(1.0, math.max(0.3, gy - 0.25), 1.1), CF(0, 0.22 + math.max(0.3, gy - 0.25) / 2, gz * 0.45), C.base)   -- 武器站的罩子（底座）
+      rw(V(0.2, 0.55, 0.5), CF(0.42, gy - 0.12, gz), C.base)   -- 枪架右侧板
+      rw(V(0.2, 0.55, 0.5), CF(-0.42, gy - 0.12, gz), C.base)   -- 枪架左侧板
+      rw(V(0.5, 0.42, 0.58), CF(-0.78, gy + 0.05, gz + 0.05), GM)   -- 光电盒子（左边）
+      rw(V(0.22, 0.2, 0.06), CF(-0.78, gy + 0.08, gz - 0.25), RGB(18, 22, 26), MAT.Glass)   -- 镜头
+    end
     rg(V(0.42, 0.44, 1.35), CF(0, 0, 0.35), GM)   -- 机匣
     rg(V(0.16, 0.3, 0.26), CF(0, -0.08, 1.12), BL)   -- 后部握把
     tube(rg, 0, 0.04, -0.32, -1.25, 0.26, BL)   -- 散热套筒
@@ -115,15 +117,17 @@ function VehModels.build(d, team, mods, paint)
   end
   -- 手动的车长重机枪（99A 的 QJC-88 12.7 毫米，用户 11-21 晚：照真车加回车顶机枪）：车长舱口的座圈、枪架立柱和叉架、
   --   机匣、粗枪管、枪口制退器、左边弹箱、后面两个握把、环形瞄具——没有遥控武器站的罩子和光电盒子；照样跟着瞄准转、从枪口开火
-  local function manualMg(gunOff, muz)
+  local function manualMg(gunOff, muz, keepBase)
     local GM, BL, OD = RGB(52, 54, 50), RGB(28, 29, 28), RGB(76, 82, 58)
     local function rw(size, off, color, mat, shape) return add("rws", size, off, color or C.base, mat or MAT.Metal, shape) end
     local function rg(size, off, color, mat, shape) return add("rwg", size, off, color or GM, mat or MAT.Metal, shape) end
-    local gy, gz = gunOff.Y, gunOff.Z
-    rw(V(0.16, 1.6, 1.6), CF(0, 0.08, 0) * UPRIGHT, C.dark, MAT.Metal, CYL)   -- 舱口座圈
-    local postH = math.max(0.3, gy - 0.2)
-    rw(V(0.16, postH, 0.16), CF(0, 0.16 + postH / 2, gz), GM)   -- 枪架立柱
-    rw(V(0.5, 0.1, 0.2), CF(0, gy - 0.2, gz), GM)   -- 叉架
+    if not keepBase then
+      local gy, gz = gunOff.Y, gunOff.Z
+      rw(V(0.16, 1.6, 1.6), CF(0, 0.08, 0) * UPRIGHT, C.dark, MAT.Metal, CYL)   -- 舱口座圈
+      local postH = math.max(0.3, gy - 0.2)
+      rw(V(0.16, postH, 0.16), CF(0, 0.16 + postH / 2, gz), GM)   -- 枪架立柱
+      rw(V(0.5, 0.1, 0.2), CF(0, gy - 0.2, gz), GM)   -- 叉架
+    end
     rg(V(0.34, 0.36, 1.2), CF(0, 0, 0.32), GM)   -- 机匣
     for sx = -1, 1, 2 do rg(V(0.07, 0.2, 0.07), CF(sx * 0.11, -0.08, 1.0), BL) end   -- 两个握把
     tube(rg, 0, 0.03, -0.28, -muz + 0.25, 0.16, BL)   -- 粗枪管
@@ -158,6 +162,7 @@ function VehModels.build(d, team, mods, paint)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
     local rpiv = info.rws and info.rws.p and v3(info.rws.p) or nil
     local rgpiv = info.rws and info.rws.g and v3(info.rws.g) or nil
+    local hasRoofBase, hasRoofGun
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：原模型里拆出来的机枪（RwsGun）不画，
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
@@ -250,8 +255,10 @@ function VehModels.build(d, team, mods, paint)
           wi = (p.g == "Agl1") and 1 or 2
           grp, off = "agl", CF(c - d.agl.piv[wi])
           hasAgl = true
-        elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
-        elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
+        elseif p.g == "Rws" and rpiv then
+          grp, off, hasRoofBase = "rws", CF(c - rpiv), true
+        elseif p.g == "RwsGun" and rgpiv then
+          grp, off, hasRoofGun = "rwg", CF(c - rgpiv), true
         elseif p.g == "Rws" or p.g == "RwsGun" then grp, off = "turret", CF(c - tpiv)   -- 元数据里没写转轴的车顶机枪：至少跟着炮塔转（原来落到车体上，转炮塔它不动；用户 11-29「机枪不会旋转」）
         elseif wix[p.g] then
           wi = wix[p.g]
@@ -298,11 +305,10 @@ function VehModels.build(d, team, mods, paint)
       tube(gun, 0, 0.12, -1.85, -d.gun.len, 0.17, BL)   -- 枪管
       gun(V(0.4, 0.5, 0.78), CF(-0.48, -0.06, 0.05), OD)   -- 弹箱（M2 从左边供弹）
     end
-    -- 原模型上没有机枪（或者去掉了）的坦克：元数据的 rws.mk——在座圈上拼一个遥控武器站（tools/models/vehrws.py）
-    if info.rws and info.rws.mk and rpiv and rgpiv then
-      if info.rws.mk == "manual" then manualMg(rgpiv - rpiv, info.rws.muz or 2.45) else rwsMg(rgpiv - rpiv, info.rws.muz or 2.45) end
-    elseif lkManual and rpiv and rgpiv then   -- 早期型没有 CROWS（M1A2、SEP）：车长舱口一挺手动 M2
-      manualMg(rgpiv - rpiv, (info.rws and info.rws.muz) or 2.45)
+    -- A stripped or partial import still needs a part on the roof gun's pitch joint.
+    if d.rws and rpiv and rgpiv and not hasRoofGun then
+      local buildRoof = (d.rws.mk == "manual" or (not d.rws.mk and not hasRoofBase)) and manualMg or rwsMg
+      buildRoof(rgpiv - rpiv, d.rws.len, hasRoofBase)
     end
     -- 补的小件（VariantLooks.add）：红外探照灯、激光测距机、侧裙板、导弹发射筒……按组跟着炮塔、炮、车体
     if LK and LK.add then
@@ -591,7 +597,8 @@ function VehModels.build(d, team, mods, paint)
 
   -- 零件拼的坦克（M10；还有没导入原模型时的退路）：车长位上拼一个会转的遥控武器站（VehDefs 给的 d.rws）
   if d.rws and d.rws.gun then
-    rwsMg(d.rws.gun, d.rws.len or 2.45)
+    local buildRoof = d.rws.mk == "manual" and manualMg or rwsMg
+    buildRoof(d.rws.gun, d.rws.len or 2.45)
     extra.rpiv, extra.rgpiv = d.rws.pivot, d.rws.gun
   end
   end   -- 零件拼的（没有原模型时）

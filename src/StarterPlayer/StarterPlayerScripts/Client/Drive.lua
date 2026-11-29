@@ -1700,12 +1700,28 @@ function Drive.init(G)
     return res and res.Position or (o + dir * 4000), res ~= nil
   end
 
+  local function aimRoof(dt, base, point)
+    local d = st.d
+    if not d.rws then return end
+    local yaw, pitch = VD.rwsAim(d, base, st.ty, point)
+    st.my += math.clamp(angDiff(st.my, yaw), -d.rws.trav * dt, d.rws.trav * dt)
+    st.my = (st.my + 180) % 360 - 180
+    st.mp = approach(st.mp, pitch, d.rws.rate * dt)
+  end
+
   local function aimTurret(dt)
     local d = st.d
-    local w = VD.W[d.weapons[st.wi] or ""]
+    local wid = d.weapons[st.wi]
+    local w = wid and VD.W[wid]
     local base = st.root * CF(0, -d.H / 2, 0)
     local piv = (base * CF(d.turret.pivot) * CF(d.gun.pivot)).Position
     local ap = st.aimPt or (piv + base.LookVector * 100)
+    -- Selecting the roof gun outside the commander optic gives it the aiming input.
+    if VD.mgWhich(d, wid) == "rws" and not st.rwsPt then
+      st.arcPull = nil
+      aimRoof(dt, base, ap)
+      return
+    end
     local rel = base:VectorToObjectSpace(ap - piv)
     local horiz = math.sqrt(rel.X * rel.X + rel.Z * rel.Z)
     local wantYaw = math.deg(math.atan2(rel.X, -rel.Z))
@@ -1750,14 +1766,7 @@ function Drive.init(G)
     -- 高低机打坏：炮管俯仰定住（Wt.lua WtElev）
     local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
     if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), (manual and 6 or 35) * dt) end
-    -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
-    --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
-    if d.rws then
-      local myW, mpW = VD.rwsAim(d, base, st.ty, st.rwsPt or ap)
-      st.my = st.my + math.clamp(angDiff(st.my, myW), -d.rws.trav * dt, d.rws.trav * dt)
-      st.my = (st.my + 180) % 360 - 180
-      st.mp = approach(st.mp, mpW, d.rws.rate * dt)
-    end
+    aimRoof(dt, base, st.rwsPt or ap)
   end
 
   -- 这一刻开炮，炮弹落在哪（用户 11-27「坦克准心对标战雷」）：第三人称的炮管标记、穿深指示都按它——
@@ -1768,9 +1777,10 @@ function Drive.init(G)
     local d = st.d
     if not (d.turret and d.gun) then st.gunHit = nil return end
     local base = st.root * CF(0, -d.H / 2, 0)
-    local gcf = VD.gunCF(d, base, st.ty, st.gp)
+    local wid = d.weapons[st.wi]
+    local mount = VD.mgWhich(d, wid)
+    local gcf = mount and VD.muzzle(d, base, st.ty, st.gp, mount, st.my, st.mp) or VD.gunCF(d, base, st.ty, st.gp)
     local o = gcf.Position
-    local wid = d.weapons[st.wi]   -- （weaponId 在下面才定义，这里直接取）
     local w = wid and VD.W[wid]
     local am = w and w.kind == "shell" and BAL.GUN[wid] and BAL.ammo(wid, st.fcs.am)
     local function seOf(Rm)
@@ -2152,8 +2162,11 @@ function Drive.init(G)
   end
   G.driveApplySight = function() if st then syncZooms() applyMode() end end
 
-  -- 这辆车的机枪（并列机枪、车顶机枪：VehDefs.W 里 kind = gun 的第一件）——用户 11-27「坦克的机枪就用空格键触发吧」
+  -- Space uses the selected machine gun, or the default machine gun while the main gun is selected.
   local function mgWeapon()
+    local selected = st.d.weapons[st.wi]
+    local w = selected and VD.W[selected]
+    if w and w.kind == "gun" then return selected end
     for _, wid in ipairs(st.d.weapons or {}) do
       local w = VD.W[wid]
       if w and w.kind == "gun" then return wid end

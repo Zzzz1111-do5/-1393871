@@ -4,6 +4,8 @@
 --   车都在地图里的生成点生成（Depots.lua）：守方营地车场；攻方登陆平台旁的水面——两栖的自己游，不会游的站在 726 气垫艇上连艇一起开，冲上岸放下车
 local RS = game:GetService("ReplicatedStorage")
 
+local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("MissileMotion"))
+
 local Armor = {}
 
 function Armor.init(G)
@@ -584,7 +586,7 @@ function Armor.init(G)
 
   -- 半自动有线制导（反坦克导弹、炮射导弹，⑥）：导弹往「炮长瞄准线」上靠——线从发射车的炮口顺着现在的炮管方向出去
   --   （开车的人转炮塔、俯仰炮管，服务器每次同步都收到 e.ty / e.gp）；出筒先加速，离线越远拐得越急（转弯角速度有上限）；
-  --   发射车没了、导线断了（飞出射程）就直着飞。每 0.15 秒把位置、速度发给客户端（shotFix），别人看到的弹道和服务器一样
+  --   发射车没了、导线断了（飞出射程）就失去跟踪。Ents.lua 定时同步位置和速度。
   -- 车载火箭巢的火箭弹（同飞机的 guideRocket）：无控，按四分之一重力往下沉
   function G.vehRocketStep(s, dt)
     s.age = (s.age or 0) + dt
@@ -594,9 +596,11 @@ function Armor.init(G)
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
-    local vmax = s.vmax or sp
-    sp = math.min(vmax, sp + vmax * 1.2 * dt)
-    local dir = (sp > 0.01 and s.vel.Unit) or Vector3.new(0, 0, -1)
+    local vmax = math.max(1, s.vmax or sp)
+    local dir = Motion.direction(s.vel, s.forward)
+    local thrust = math.clamp((vmax - sp) / dt, 0, vmax * 1.2)
+    local velocity = Motion.velocity(s.vel, dir, thrust, 0.025 / vmax, dt, vmax)
+    sp, dir = velocity.Magnitude, Motion.direction(velocity, dir)
     local e = s.byEnt and G.entById[s.byEnt]
     if e and e.alive and e.def and s.age > 0.2 then
       local d = e.def
@@ -612,11 +616,6 @@ function Armor.init(G)
       end
     end
     s.vel = dir * sp
-    s.fixT = (s.fixT or 0) - dt
-    if s.fixT <= 0 then
-      s.fixT = 0.15
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
-    end
     return false
   end
 

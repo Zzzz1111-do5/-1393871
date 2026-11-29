@@ -14,7 +14,12 @@ local G = T.boot()
 G.fortsHold = true
 G.navyNoAI = true
 G.Config.Bots.minPerTeam = 0
-T.runUntil(function() return G.worldReady end, 900)
+-- Simulate in open space so the snow map and its background terrain build
+-- cannot interrupt a long trajectory. Separate tests below add a wall.
+R.terrainHeight = nil
+local clock = 0
+local fx = {}
+G.fx = function(e) table.insert(fx, e) end
 local AD = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
 local w = AD.W.aim120
 check(w ~= nil and w.speed > 1000 and (w.burn or 0) > 2, string.format("AIM-120：额定 %.0f 格 / 秒、发动机 %.1f 秒", w and w.speed or -1, w and w.burn or -1))
@@ -30,29 +35,34 @@ local function alive(s)
   return false
 end
 local function spdOf(s) return s.vel.Magnitude / w.speed end
-local function run(t) T.runUntil(function() return false end, t, 1 / 30) end
+local function run(t)
+  local dt = G.Config.Tick
+  for _ = 1, math.ceil(t / dt - 1e-6) do
+    G.entsStep(dt)
+    clock = clock + dt
+  end
+end
 
 -- 海上、离地 / 海面都远（不撞东西）
-local gy = math.max(G.Map.ground(0, 0), 0)
-local LOW, HIGH = gy + 1400, gy + 7000
+local LOW, HIGH = 5000, 10000
 local fwd = V3(0, 0, -1)
 local v0 = w.speed * 0.32
 
 print("① 助推、续航、烧完了一直掉")
 local a = fire(V3(-6000, LOW, 6000), fwd * v0)
-local peak, peakT, t0 = 0, 0, R.clock()
+local peak, peakT, t0 = 0, 0, clock
 local atBurn = nil
-while R.clock() - t0 < w.burn + 6 and alive(a) do
+while clock - t0 < w.burn + 6 and alive(a) do
   run(0.1)
   local k = spdOf(a)
-  if k > peak then peak, peakT = k, R.clock() - t0 end
-  if not atBurn and R.clock() - t0 >= w.burn then atBurn = k end
+  if k > peak then peak, peakT = k, clock - t0 end
+  if not atBurn and clock - t0 >= w.burn then atBurn = k end
 end
 local after = alive(a) and spdOf(a) or 0
 check(peak > 0.85 and peak < 1.31, string.format("出手 0.32 倍，助推到最快 %.2f 倍（第 %.1f 秒）", peak, peakT))
 check(peakT > 0.5, "不是一出架就到最快（原来 0.5 秒内到顶）")
 check(atBurn ~= nil and atBurn > 0.75, string.format("续航顶住：烧完那一刻还有 %.2f 倍", atBurn or -1))
-check(after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍", after))
+check(alive(a) and after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍", after))
 a.life = 0
 
 print("② 不分高低")
@@ -106,17 +116,68 @@ pp.life = 0
 w = w0
 
 print("⑤ 没能量了：导引头放弃、一秒后自毁")
-local n0 = #R.sent
+local n0 = #fx
 local slow = fire(V3(9000, LOW, 6000), fwd * w.speed * 0.34, { age = w.burn + 0.1, aimPt = V3(9000, LOW, -40000) })
-T.runUntil(function() return not alive(slow) end, 12, 1 / 30)
+run(12)
 check(not alive(slow), "掉到 0.3 倍以下：没飞完寿命就自毁了")
 check(slow.aimPt == nil and slow.tgt == nil, "自毁前导引头先放弃")
 local boom = false
-for i = n0 + 1, #R.sent do
-  local s = R.sent[i]
-  if s.name == "Fx" and type(s.args[1]) == "table" then
-    for _, f in ipairs(s.args[1]) do if type(f) == "table" and f.k == "boom" and f.c == "msl" then boom = true end end
-  end
+for i = n0 + 1, #fx do
+  local f = fx[i]
+  if f.k == "boom" and f.c == "msl" then boom = true end
 end
 check(boom, "自毁：空中一小团")
+
+print("重力、分步碰撞与位置同步")
+local glide = fire(V3(30000, HIGH, 6000), fwd * w.speed, { age = w.burn + 0.1 })
+local start = #fx
+run(1)
+local fixes = 0
+local lastFix
+for i = start + 1, #fx do
+  local f = fx[i]
+  if f.k == "shotFix" and f.id == glide.id then
+    fixes = fixes + 1
+    lastFix = f
+  end
+end
+check(glide.vel.Y < -20 and glide.pos.Y < HIGH - 10, "平射进入滑翔后轨迹逐渐下弯")
+check(fixes >= 4 and fixes <= 6 and lastFix and lastFix.motionT <= glide.t, "按推演时间发送位置校正")
+glide.life = 0
+
+local eject = fire(V3(30000, HIGH, 6000), fwd * v0, { ejT = 0.125 })
+local count = 0
+run(0.1)
+check(eject.age == 0 and eject.vel.Y < 0, "分离期间先下落")
+start = #fx
+run(0.2)
+for i = start + 1, #fx do
+  if fx[i].k == "shotIgn" and fx[i].id == eject.id then count = count + 1 end
+end
+check(count == 1 and math.abs(eject.age - 0.175) < 1e-6, "跨过分离边界只点火一次，余下时间进入有动力飞行")
+eject.life = 0
+
+local wall = R.Instance.new("Part")
+wall.Size, wall.CFrame, wall.Anchored = V3(30, 30, 0.3), T.CF(30000, HIGH, 5930), true
+wall.Parent = R.workspace
+local hit
+local explode = G.explode
+G.explode = function(p, ...)
+  if (p - wall.Position).Magnitude < 1 then hit = p end
+  return explode(p, ...)
+end
+local fast = fire(V3(30000, HIGH, 6000), fwd * w.speed, { age = w.burn + 0.1 })
+run(0.1)
+G.explode = explode
+wall:Destroy()
+check(hit and not alive(fast) and fast.t < G.Config.Tick, "一个世界帧内扫到薄墙并停止飞行")
+
+local p0 = V3(30000, HIGH, 6000)
+local ground = G.launch({ kind = "missile", pos = p0, vel = fwd * 150, w = w, life = 4,
+  step = G.atgmStep, age = 0, vmax = 400 })
+local portable = G.launch({ kind = "missile", pos = p0, vel = fwd * 250, w = w, life = 4, target = { alive = false } })
+run(0.5)
+check(ground.motion and ground.vel.Magnitude > 250 and ground.pos.Y < HIGH - 2, "地面发射的导弹也推进并受重力影响")
+check(portable.motion and portable.vel.Y < -10 and portable.pos.Y < HIGH - 2, "便携发射器的导弹丢掉目标后继续按惯性下落")
+check(#R.errors == 0, "无运行时错误")
 T.summary()

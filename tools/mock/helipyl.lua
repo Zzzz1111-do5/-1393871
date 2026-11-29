@@ -3,7 +3,7 @@
 --   ① 成对的挂点（一左一右）弹左右对称（AH-1S 的原模型机身中线在 x = +0.5：对着它对称）
 --   ② 弹挂在 ImportedAir 的 pyl 那个位置下面（原来 AH-1S 一边挂在滑橇上、外侧挂在半空，米-24 右翼尖低了 1.9 格，米-28 内侧挂到短翼后面 7 格）
 --   ③ AH-1S 补了右边那根短翼；通用直升机拼的挂架贴着原模型的机身侧面、前后挪到原模型上；UH-60 / 直-20 不另拼（原模型自带 ESSS）
---   ④ 服务器从画着弹的地方打出去（Air.lua 的 stationWorld 照 pyl）
+--   ④ 按实际剩余数量检查服务器坐标、发射事件，以及整备界面定位
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -14,16 +14,20 @@ G.aiVehOff = true
 local RS = R.services.ReplicatedStorage
 local IA = R.require(RS:FindFirstChild("ImportedAir"))
 local AD = R.require(RS:FindFirstChild("AirDefs"))
-local IDS = { "ah1s", "ah1w", "ah64e", "ka52", "mi24", "mi28", "tiger", "uh60", "z20", "uh1n", "mi8", "z8" }
+local WM = R.require(RS:FindFirstChild("WeaponModels"))
+local IDS = { "ah1s", "ah1w", "ah64e", "ah64dj", "ka52", "mi24", "mi28", "tiger", "uh60", "z20", "uh1n", "mi8", "z8" }
 local CX = { ah1s = 0.5 }   -- 原模型机身中线（挂点对着它对称）
-local UTIL = { uh60 = { own = true }, z20 = { own = true }, uh1n = { side = 3.35, dz = -5.69 }, mi8 = { side = 3.39, dz = -8.6 }, z8 = { side = 4.6, dz = -4.85 } }
-local keyOf = {}
+local UTIL = { uh60 = { own = true }, z20 = { own = true }, uh1n = { side = 3.35 }, mi8 = { side = 3.39 }, z8 = { side = 4.6 } }
+local keyOf, imported = {}, {}
 for _, id in ipairs(IDS) do
   local d = AD.get(id)
   local k = IA.alias[id] or (d and d.like and IA.alias[d.like])
   if k then
     keyOf[id] = (k:gsub("~$", ""))
-    T.fakeImportAir(keyOf[id])
+    if not imported[keyOf[id]] then
+      T.fakeImportAir(keyOf[id])
+      imported[keyOf[id]] = true
+    end
   end
 end
 T.runUntil(function() return G.worldReady end, 900)
@@ -99,33 +103,79 @@ for _, id in ipairs(IDS) do
           if not it then for _, x in ipairs(M.items) do if x.p == p then it = x end end end
           local c = it and it.cf0.Position
           local inner = c and (math.abs(c.X) - it.p.Size.X / 2)
-          local s = d.st[(k - 1) % #d.st + 1]
-          if not c or math.abs(inner - (U.side - 0.1)) > 0.15 or math.abs(c.Z - (s.pos.Z + U.dz)) > 0.05 then
+          local anchor = M.stPos[k]
+          if not c or math.abs(inner - (U.side - 0.1)) > 0.15 or math.abs(c.Z - anchor.Z) > 0.05
+            or math.abs(c.Y - it.p.Size.Y / 2 - anchor.Y) > 0.05 or math.abs(c.X - anchor.X) > it.p.Size.X / 2 then
             ok3 = false
             print(string.format("    挂架 %d：内沿 %s，前后 %s", k, tostring(inner), c and tostring(c.Z) or "?"))
           end
         end
-        check(ok3, string.format("%s：拼的挂架贴着原模型的机身侧面（|x| %.2f）、前后挪了 %.2f 格：%d 个", id, U.side, U.dz, #M.pylons))
+        check(ok3, string.format("%s：挂架从机身延伸到实际挂点，共 %d 个", id, #M.pylons))
       end
     end
-    if M.model then M.model:Destroy() end
   end
-  -- ④ 服务器的发射点
-  local e = G.spawnAircraft("atk", id, CF(0, 3000, 0), load, nil)
+  local function visibleCenters(i)
+    local w = AD.W[load[i]]
+    local inverse = WM.offset(WM.spec(w, false)[1]):Inverse()
+    local centers = {}
+    for _, it in ipairs(M.stores[i]) do
+      if not centers[it.k] then centers[it.k] = (it.cf0 * inverse).Position end
+    end
+    return centers
+  end
+  local e = G.spawnAircraft("atk", id, CF(300, 3000, 15) * R.CFrame.Angles(0.2, 0.5, 0.1), load, nil)
   if e then
     local worst = 0
-    for i, s in ipairs(d.st or {}) do
-      local adj = adjs[i]
-      if adj and not s.bay then
-        local p = e.root.CFrame:PointToObjectSpace(G.airStationWorld(e, s).Position)
-        local want = V(adj[3], adj[1] - d.gearH - 0.4, adj[2])
-        worst = math.max(worst, (p - want).Magnitude)
+    local slotByWeapon = {}
+    for i, station in ipairs(d.st or {}) do
+      local centers = visibleCenters(i)
+      local old = e.stores[i]
+      if not slotByWeapon[load[i]] or e.stores[slotByWeapon[load[i]]] < old then
+        slotByWeapon[load[i]] = i
+      end
+      for slot, center in ipairs(centers) do
+        e.stores[i] = slot
+        local world = G.airStationWorld(e, station).Position
+        worst = math.max(worst, (world - e.root.CFrame:PointToWorldSpace(center)).Magnitude)
+        if id == "ka52" and load[i] == "vikhr" then
+          check(math.abs(center.Z - M.stPos[i].Z) < 0.05, "卡-52 六联挂架的槽位与短翼对齐")
+        end
+      end
+      e.stores[i] = old
+    end
+    check(worst < 0.05, string.format("%s：每个可见槽位与服务器坐标一致（差 %.3f 格）", id, worst))
+
+    local P = G.P[me]
+    local fired, launch = nil, G.launch
+    G.launch = function(shot) fired = shot return shot end
+    e.testDrive, e.driver, P.vehicle = true, P, e
+    for wid, i in pairs(slotByWeapon) do
+      local w = AD.W[wid]
+      if w.kind == "aam" or w.kind == "agm" or w.kind == "rkt" then
+        local count = e.stores[i]
+        local pod = w.kind == "rkt"
+        local expected = e.root.CFrame:PointToWorldSpace(visibleCenters(i)[pod and 1 or count])
+        if pod then expected = expected + e.root.CFrame.LookVector * w.shape.L * 0.45 end
+        e.nextStore, fired = 0, nil
+        G.airInput(P, { op = "fire", w = wid })
+        check(fired and (fired.pos - expected).Magnitude < 0.05 and e.stores[i] == count - 1,
+          id .. "：" .. wid .. " 从所在槽位发射并扣除库存")
       end
     end
-    check(worst < 0.05, string.format("%s：服务器从画着弹的地方打出去（差 %.2f 格）", id, worst))
+    G.launch, e.driver, P.vehicle = launch, nil, nil
     G.removeEnt(e)
   else
     check(false, id .. "：放不出来")
   end
+  M.model:Destroy()
 end
+
+local C = T.C
+R.as("client", function() C.openHangar("ka52") end)
+local panel = me.PlayerGui:FindFirstChild("Spot1", true)
+if panel then T.press(panel) end
+local H = C.hangarState()
+check(panel and H and H.sel == 1 and (H.tFocus - (H.M.stPos[1] + V(0, -0.8, 0))).Magnitude < 0.05,
+  "整备点击挂点后，镜头对准导入模型的挂点")
+check(#R.errors == 0, "无运行时错误")
 T.summary()

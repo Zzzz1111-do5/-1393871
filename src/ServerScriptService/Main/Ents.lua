@@ -3,6 +3,8 @@
 --     客户端按属性克隆模板、平滑地跟着 Root 走（View.lua）；伤害按目标类别（inf 步兵、light 轻型车、armor 装甲、air 飞机、ship 舰艇、fort 工事）乘武器的倍数
 --   飞行中的弹：火箭弹、手雷、防空导弹（追踪）、迫击炮弹、炮弹——每一步射线检测，落地 / 打中就爆炸
 --   爆炸：半径内按距离衰减，打实体和玩家角色（不伤自己人）
+local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("MissileMotion"))
+
 local Ents = {}
 
 function Ents.init(G)
@@ -325,12 +327,17 @@ function Ents.init(G)
   local shotN = 0
   function G.launch(s)
     s.t = 0
+    s.motion = s.kind == "missile" and (
+      (s.step and (s.step == G.airGuideMissile or s.step == G.atgmStep))
+      or (not s.step and s.target ~= nil)
+    )
+    s.netNext = s.motion and Config.Tick or nil
     s.p0 = s.p0 or s.pos   -- 出膛点：战雷式伤害按飞了多远算穿深（Wt.lua）
     shotN += 1
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab })   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
+      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab, motion = s.motion or nil })   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
     return s
   end
 
@@ -353,190 +360,213 @@ function Ents.init(G)
     end)
   end
 
-  local function stepShots(dt)
-    for i = #shots, 1, -1 do
-      local s = shots[i]
-      s.t += dt
-      local done = false
-      if G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
-        done = true
-      elseif s.step then   -- 自己带导引的弹（机载导弹、制导炸弹、火箭弹）：每步先由它改速度；返回 true 是已经炸了
-        G.blastDir = s.vel   -- 导引弹自己引爆时（step 里调 G.explode）爆反按这个来向找块
-        local ok, r = pcall(s.step, s, dt)
-        G.blastDir = nil
-        if not ok then G.reportError("导引", r) done = true elseif r then done = true end
-      elseif s.target then   -- 追踪：导弹朝目标拐（过载有限）
-        local tg = s.target
-        if tg.alive then
-          local want = (tg.root.CFrame.Position - s.pos).Unit * s.vel.Magnitude
+  local function stepShot(s, dt)
+    local previous = s.vel
+    s.t += dt
+    local done = false
+    if G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
+      done = true
+    elseif s.step then   -- 自己带导引的弹（机载导弹、制导炸弹、火箭弹）：每步先由它改速度；返回 true 是已经炸了
+      G.blastDir = s.vel   -- 导引弹自己引爆时（step 里调 G.explode）爆反按这个来向找块
+      local ok, r = pcall(s.step, s, dt)
+      G.blastDir = nil
+      if not ok then G.reportError("导引", r) done = true elseif r then done = true end
+    elseif s.target then   -- 便携发射器的游戏内跟踪
+      local tg = s.target
+      if s.motion then
+        local dir = Motion.direction(s.vel)
+        local speed = math.max(s.w.speed or s.vel.Magnitude, 1)
+        s.vel = Motion.velocity(s.vel, dir, 0, 0.025 / speed, dt)
+      end
+      if tg.alive then
+        local rel = tg.root.CFrame.Position - s.pos
+        if rel.Magnitude < 12 then
+          G.blastDir = s.vel
+          G.explode(s.pos, s.w, s.src)
+          G.blastDir = nil
+          done = true
+        else
+          local want = rel.Unit * s.vel.Magnitude
           s.vel = s.vel:Lerp(want, math.clamp(dt * 3.2, 0, 1))
-          if (tg.root.CFrame.Position - s.pos).Magnitude < 12 then
-            G.blastDir = s.vel
-            G.explode(s.pos, s.w, s.src)
-            G.blastDir = nil
-            done = true
-          end
         end
       end
-      if not done then
-        if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
-        -- 空气阻力（坦克炮弹，Ballistics.lua：a = −k·v·|v|，k 每格）：脱壳穿甲弹每公里掉五六十米 / 秒，破甲弹掉一百多
-        if s.drag then s.vel -= s.vel * math.min(0.5, s.drag * s.vel.Magnitude * dt) end
-        local step = s.vel * dt
-        if G.treeSeg and s.kind ~= "grenade" then G.treeSeg(s, s.pos, s.pos + step) end   -- 钢城：炮弹、火箭弹、导弹飞过树干就打断（Trees.lua）
-        params.FilterDescendantsInstances = s.ignore or {}
-        local res = workspace:Raycast(s.pos, step, params)
-        local ricE = res and s.kind == "shell" and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
-        local RIC = G.Config.Ricochet
-        local bounced = false
-        -- 战雷式伤害的车（Wt.lua）：炮弹、火箭弹、导弹直接打中——按穿深、角度判跳弹 / 未击穿 / 击穿，里面伤哪个乘员模块
-        local wtE = res and (s.kind == "shell" or s.kind == "rocket" or s.kind == "missile") and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
-        if wtE and not (wtE.wt and wtE.alive and G.wtShellHit) then wtE = nil end
-        if wtE and s.kind == "rocket" and G.kitRocket and G.kitRocket(s, res) then wtE, done = nil, true end   -- 栅栏装甲卡住火箭弹的引信：哑火（Kit.lua）
-        local wtR = nil
-        if wtE then
-          ricE = nil
-          local ok, r = pcall(G.wtShellHit, wtE, s, res)
-          if not ok then G.reportError("战雷伤害", r) else wtR = r end
+    end
+    if not done then
+      if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
+      -- 空气阻力（坦克炮弹，Ballistics.lua：a = −k·v·|v|，k 每格）：脱壳穿甲弹每公里掉五六十米 / 秒，破甲弹掉一百多
+      if s.drag then s.vel -= s.vel * math.min(0.5, s.drag * s.vel.Magnitude * dt) end
+      local step = s.motion and Motion.displacement(previous, s.vel, dt) or s.vel * dt
+      if G.treeSeg and s.kind ~= "grenade" then G.treeSeg(s, s.pos, s.pos + step) end   -- 钢城：炮弹、火箭弹、导弹飞过树干就打断（Trees.lua）
+      params.FilterDescendantsInstances = s.ignore or {}
+      local res = workspace:Raycast(s.pos, step, params)
+      local ricE = res and s.kind == "shell" and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
+      local RIC = G.Config.Ricochet
+      local bounced = false
+      -- 战雷式伤害的车（Wt.lua）：炮弹、火箭弹、导弹直接打中——按穿深、角度判跳弹 / 未击穿 / 击穿，里面伤哪个乘员模块
+      local wtE = res and (s.kind == "shell" or s.kind == "rocket" or s.kind == "missile") and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
+      if wtE and not (wtE.wt and wtE.alive and G.wtShellHit) then wtE = nil end
+      if wtE and s.kind == "rocket" and G.kitRocket and G.kitRocket(s, res) then wtE, done = nil, true end   -- 栅栏装甲卡住火箭弹的引信：哑火（Kit.lua）
+      local wtR = nil
+      if wtE then
+        ricE = nil
+        local ok, r = pcall(G.wtShellHit, wtE, s, res)
+        if not ok then G.reportError("战雷伤害", r) else wtR = r end
+      end
+      if wtR == "ric" then
+        local vd = s.vel.Unit
+        local n = res.Normal
+        local refl = vd - 2 * vd:Dot(n) * n
+        refl = (refl + V((math.random() - 0.5) * 0.16, math.random() * 0.08, (math.random() - 0.5) * 0.16)).Unit
+        s.vel = refl * s.vel.Magnitude * ((RIC and RIC.keep) or 0.5)
+        s.pos = res.Position + n * 0.5
+        s.ricocheted = true
+        s.life = s.t + ((RIC and RIC.life) or 1.2)
+        G.fx({ k = "ricochet", id = s.id, p = s.pos, v = s.vel, n = n })
+        G.ricochets = (G.ricochets or 0) + 1
+        bounced = true
+      elseif wtR then
+        -- 这一发打在车上算完了：钢甲上一团火花，溅射照样伤周围的人（不再算这辆车）
+        local hs = res.Instance and HitSurf.of(res.Instance, res.Material)
+        if hs and HitSurf.METAL[hs] then
+          G.fx({ k = "spark", p = res.Position, n = res.Normal, h = hs, s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
         end
-        if wtR == "ric" then
-          local vd = s.vel.Unit
+        -- 溅射出错也要把 wtSkip 放掉：不然这辆车之后再也不掉血
+        G.wtSkip = wtE
+        -- 打在钢甲上：爆炸带上材质、来向、弹种（客户端画「打在车上」：没有土柱、弹坑；穿甲弹不画爆炸，11-27；火箭弹、导弹按战斗部：rocketAm）
+        local mInfo = (hs and HitSurf.METAL[hs]) and { h = hs, d = s.vel.Unit, am = rocketAm(s) } or nil
+        local okE, errE = pcall(function()
+          if s.kind == "shell" then
+            s.w.splashW = s.w.splashW or { dmg = (s.w.dmg or 100) * 0.3, splash = s.w.splash, vs = s.w.vs,
+              boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }
+            G.explode(res.Position, s.w.splashW, s.src, (s.w.splash or 6) / 10, mInfo)
+          else
+            G.explode(res.Position, s.w, s.src, nil, mInfo)
+          end
+        end)
+        G.wtSkip = nil
+        if not okE then G.reportError("战雷伤害溅射", errE) end
+        done = true
+      end
+      if ricE and RIC and ricE.alive and RIC.a0[ricE.cat] then
+        -- 跳弹（用户：跳弹也做出来）：炮弹打在坦克、装甲车上，入射方向和装甲面的法线夹角越大越容易滑开（a0 度起有可能、a1 度一定）
+        local vd = s.vel.Unit
+        local ang = math.deg(math.acos(math.clamp(math.abs(vd:Dot(res.Normal)), 0, 1)))
+        local k = math.clamp((ang - RIC.a0[ricE.cat]) / math.max(1, RIC.a1[ricE.cat] - RIC.a0[ricE.cat]), 0, 1)
+        if k > 0 and math.random() < k then
           local n = res.Normal
           local refl = vd - 2 * vd:Dot(n) * n
           refl = (refl + V((math.random() - 0.5) * 0.16, math.random() * 0.08, (math.random() - 0.5) * 0.16)).Unit
-          s.vel = refl * s.vel.Magnitude * ((RIC and RIC.keep) or 0.5)
+          s.vel = refl * s.vel.Magnitude * RIC.keep
           s.pos = res.Position + n * 0.5
           s.ricocheted = true
-          s.life = s.t + ((RIC and RIC.life) or 1.2)
+          s.life = s.t + RIC.life
+          if RIC.dmg > 0 then G.damageEnt(ricE, s.w.dmg * RIC.dmg, s.src) end
           G.fx({ k = "ricochet", id = s.id, p = s.pos, v = s.vel, n = n })
-          G.ricochets = (G.ricochets or 0) + 1
+          local P = s.src and s.src.P
+          if P and P.pl then G.msg(P.pl, "ric", "hit.ric") end
+          local D = ricE.driver
+          if D and D.pl then G.msg(D.pl, "ric", "hit.ricIn") end
+          G.ricochets = (G.ricochets or 0) + 1   -- 测试用
           bounced = true
-        elseif wtR then
-          -- 这一发打在车上算完了：钢甲上一团火花，溅射照样伤周围的人（不再算这辆车）
-          local hs = res.Instance and HitSurf.of(res.Instance, res.Material)
-          if hs and HitSurf.METAL[hs] then
-            G.fx({ k = "spark", p = res.Position, n = res.Normal, h = hs, s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
-          end
-          -- 溅射出错也要把 wtSkip 放掉：不然这辆车之后再也不掉血
-          G.wtSkip = wtE
-          -- 打在钢甲上：爆炸带上材质、来向、弹种（客户端画「打在车上」：没有土柱、弹坑；穿甲弹不画爆炸，11-27；火箭弹、导弹按战斗部：rocketAm）
-          local mInfo = (hs and HitSurf.METAL[hs]) and { h = hs, d = s.vel.Unit, am = rocketAm(s) } or nil
-          local okE, errE = pcall(function()
-            if s.kind == "shell" then
-              s.w.splashW = s.w.splashW or { dmg = (s.w.dmg or 100) * 0.3, splash = s.w.splash, vs = s.w.vs,
-                boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }
-              G.explode(res.Position, s.w.splashW, s.src, (s.w.splash or 6) / 10, mInfo)
-            else
-              G.explode(res.Position, s.w, s.src, nil, mInfo)
-            end
-          end)
-          G.wtSkip = nil
-          if not okE then G.reportError("战雷伤害溅射", errE) end
-          done = true
         end
-        if ricE and RIC and ricE.alive and RIC.a0[ricE.cat] then
-          -- 跳弹（用户：跳弹也做出来）：炮弹打在坦克、装甲车上，入射方向和装甲面的法线夹角越大越容易滑开（a0 度起有可能、a1 度一定）
-          local vd = s.vel.Unit
-          local ang = math.deg(math.acos(math.clamp(math.abs(vd:Dot(res.Normal)), 0, 1)))
-          local k = math.clamp((ang - RIC.a0[ricE.cat]) / math.max(1, RIC.a1[ricE.cat] - RIC.a0[ricE.cat]), 0, 1)
-          if k > 0 and math.random() < k then
-            local n = res.Normal
-            local refl = vd - 2 * vd:Dot(n) * n
-            refl = (refl + V((math.random() - 0.5) * 0.16, math.random() * 0.08, (math.random() - 0.5) * 0.16)).Unit
-            s.vel = refl * s.vel.Magnitude * RIC.keep
-            s.pos = res.Position + n * 0.5
-            s.ricocheted = true
-            s.life = s.t + RIC.life
-            if RIC.dmg > 0 then G.damageEnt(ricE, s.w.dmg * RIC.dmg, s.src) end
-            G.fx({ k = "ricochet", id = s.id, p = s.pos, v = s.vel, n = n })
-            local P = s.src and s.src.P
-            if P and P.pl then G.msg(P.pl, "ric", "hit.ric") end
-            local D = ricE.driver
-            if D and D.pl then G.msg(D.pl, "ric", "hit.ricIn") end
-            G.ricochets = (G.ricochets or 0) + 1   -- 测试用
-            bounced = true
-          end
+      end
+      if bounced or done then
+        -- 刚跳开：位置、速度上面已经改好了（或者战雷式伤害那边已经算完了这一发）
+      elseif res and s.ricocheted then   -- 跳开过的弹：再碰到东西就没了（不炸、不伤），碰的地方迸一点火星
+        G.fx({ k = "spark", p = res.Position, n = res.Normal, h = "m", s = 1 })
+        done = true
+      elseif res and s.kind == "shell" then   -- 炮弹：直接命中算足伤害，再炸一圈（三成）
+        local hitE = res.Instance and G.eraShell and G.entOf(res.Instance)
+        local ek = hitE and G.eraShell(hitE, s, res.Position)   -- 重型爆反挡穿甲弹（Era.lua）
+        if ek then G.dmgK = { [hitE] = ek } end
+        if res.Instance and not airOneShot(s, res.Instance) then hitThing(res.Instance, s.w, s.w.dmg, s.src, 1, res.Position) end
+        -- 炮弹、航炮直接打在车、船、飞机上：钢甲上迸一团白热的火花（客户端 Fx 的 spark；大小按口径：坦克炮 2 倍，航炮 1.25 倍）
+        local hs = res.Instance and HitSurf.of(res.Instance, res.Material)
+        if hs and HitSurf.METAL[hs] then
+          G.fx({ k = "spark", p = res.Position, n = res.Normal, h = hs, s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
         end
-        if bounced or done then
-          -- 刚跳开：位置、速度上面已经改好了（或者战雷式伤害那边已经算完了这一发）
-        elseif res and s.ricocheted then   -- 跳开过的弹：再碰到东西就没了（不炸、不伤），碰的地方迸一点火星
-          G.fx({ k = "spark", p = res.Position, n = res.Normal, h = "m", s = 1 })
-          done = true
-        elseif res and s.kind == "shell" then   -- 炮弹：直接命中算足伤害，再炸一圈（三成）
-          local hitE = res.Instance and G.eraShell and G.entOf(res.Instance)
-          local ek = hitE and G.eraShell(hitE, s, res.Position)   -- 重型爆反挡穿甲弹（Era.lua）
-          if ek then G.dmgK = { [hitE] = ek } end
-          if res.Instance and not airOneShot(s, res.Instance) then hitThing(res.Instance, s.w, s.w.dmg, s.src, 1, res.Position) end
-          -- 炮弹、航炮直接打在车、船、飞机上：钢甲上迸一团白热的火花（客户端 Fx 的 spark；大小按口径：坦克炮 2 倍，航炮 1.25 倍）
-          local hs = res.Instance and HitSurf.of(res.Instance, res.Material)
-          if hs and HitSurf.METAL[hs] then
-            G.fx({ k = "spark", p = res.Position, n = res.Normal, h = hs, s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
+        s.w.splashW = s.w.splashW or { dmg = s.w.dmg * 0.3, splash = s.w.splash, vs = s.w.vs, tb = s.w.tb,
+          boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }   -- 航炮、高炮、小口径：小火光；坦克、舰炮：炮弹
+        -- 打在地上 / 房子上（不是钢甲）：用户 11-25「炮弹和导弹 子弹击中地面 不同角度不同材质不同弹种有不同效果」——
+        --   穿甲弹（动能弹，s.cls = ap）不炸：客户端 gimp 按材质、入射角掀土 / 迸火星；榴弹、破甲弹照样炸，爆炸带上材质和来向
+        local ground = not (hs and HitSurf.METAL[hs])
+        if ground and s.cls == "ap" then
+          G.fx({ k = "gimp", p = res.Position, n = res.Normal, d = s.vel.Unit, h = hs or "d", c = "ap", s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
+          local wq = s.w.splashQ
+          if not wq then
+            wq = table.clone(s.w.splashW)
+            wq.noFx = true
+            s.w.splashQ = wq
           end
-          s.w.splashW = s.w.splashW or { dmg = s.w.dmg * 0.3, splash = s.w.splash, vs = s.w.vs, tb = s.w.tb,
-            boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }   -- 航炮、高炮、小口径：小火光；坦克、舰炮：炮弹
-          -- 打在地上 / 房子上（不是钢甲）：用户 11-25「炮弹和导弹 子弹击中地面 不同角度不同材质不同弹种有不同效果」——
-          --   穿甲弹（动能弹，s.cls = ap）不炸：客户端 gimp 按材质、入射角掀土 / 迸火星；榴弹、破甲弹照样炸，爆炸带上材质和来向
-          local ground = not (hs and HitSurf.METAL[hs])
-          if ground and s.cls == "ap" then
-            G.fx({ k = "gimp", p = res.Position, n = res.Normal, d = s.vel.Unit, h = hs or "d", c = "ap", s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
-            local wq = s.w.splashQ
-            if not wq then
-              wq = table.clone(s.w.splashW)
-              wq.noFx = true
-              s.w.splashQ = wq
-            end
-            G.explode(res.Position, wq, s.src, (s.w.splash or 6) / 10)
-          else
-            G.explode(res.Position, s.w.splashW, s.src, (s.w.splash or 6) / 10, { h = hs or "d", d = s.vel.Unit, am = s.cls })   -- 钢甲上也带（11-27）
-          end
-          if ek then G.dmgK = nil end
-          done = true
-        elseif res and s.kind == "rocket" and G.kitRocket and G.kitRocket(s, res) then
-          -- 火箭弹打在坦克的栅栏装甲上、引信被卡坏：哑火（Kit.lua），不炸
-          done = true
-        elseif res and s.kind ~= "grenade" then
-          -- 火箭弹、导弹：爆反按来向找块，这一发的爆炸和直接命中都按它打折（G.dmgK 在两下之间都留着）
-          local m = G.eraBlast and G.eraBlast(res.Position, s.w, s.vel)
-          if m then G.dmgK = m end
-          if res.Instance then airOneShot(s, res.Instance) end   -- 反坦克导弹 / 火箭弹直接打中飞机、直升机：一发打下来（上面 airOneShot）
-          local hs2 = res.Instance and HitSurf.of(res.Instance, res.Material)
-          -- 按材质、来向、战斗部画（钢甲上也带：客户端画打在车上的那一套）；11-27 审查 10：带上弹种（rocketAm）——炮射导弹、反坦克导弹、
-          --   火箭筒这些破甲战斗部的客户端按破甲弹画，原来一律画成榴弹
-          local amR = rocketAm(s)
-          local info = hs2 and { h = hs2, d = s.vel.Unit, am = amR } or nil
-          if not info and amR then
-            info = groundInfo(res.Position) or {}
-            info.am = amR
-          end
-          G.explode(res.Position, s.w, s.src, nil, info)
-          if res.Instance and s.kind == "rocket" then hitThing(res.Instance, s.w, s.w.dmg * 0.3, s.src) end   -- 直接命中多一点
-          if m then G.dmgK = nil end
-          done = true
-        elseif res and s.kind == "grenade" then   -- 手雷：落地弹一下、滚一点，等引信
-          s.pos = res.Position + res.Normal * 0.6
-          s.vel = (s.vel - 1.6 * s.vel:Dot(res.Normal) * res.Normal) * 0.35
+          G.explode(res.Position, wq, s.src, (s.w.splash or 6) / 10)
         else
-          s.pos += step
+          G.explode(res.Position, s.w.splashW, s.src, (s.w.splash or 6) / 10, { h = hs or "d", d = s.vel.Unit, am = s.cls })   -- 钢甲上也带（11-27）
         end
-        if not done and s.fuse and s.t >= s.fuse then
-          G.explode(s.pos, s.w, s.src)
-          done = true
+        if ek then G.dmgK = nil end
+        done = true
+      elseif res and s.kind == "rocket" and G.kitRocket and G.kitRocket(s, res) then
+        -- 火箭弹打在坦克的栅栏装甲上、引信被卡坏：哑火（Kit.lua），不炸
+        done = true
+      elseif res and s.kind ~= "grenade" then
+        -- 火箭弹、导弹：爆反按来向找块，这一发的爆炸和直接命中都按它打折（G.dmgK 在两下之间都留着）
+        local m = G.eraBlast and G.eraBlast(res.Position, s.w, s.vel)
+        if m then G.dmgK = m end
+        if res.Instance then airOneShot(s, res.Instance) end   -- 反坦克导弹 / 火箭弹直接打中飞机、直升机：一发打下来（上面 airOneShot）
+        local hs2 = res.Instance and HitSurf.of(res.Instance, res.Material)
+        -- 按材质、来向、战斗部画（钢甲上也带：客户端画打在车上的那一套）；11-27 审查 10：带上弹种（rocketAm）——炮射导弹、反坦克导弹、
+        --   火箭筒这些破甲战斗部的客户端按破甲弹画，原来一律画成榴弹
+        local amR = rocketAm(s)
+        local info = hs2 and { h = hs2, d = s.vel.Unit, am = amR } or nil
+        if not info and amR then
+          info = groundInfo(res.Position) or {}
+          info.am = amR
         end
-        -- 炮弹飞出地图、钻到地底下（射线漏掉的）：收掉——11-26 炮弹改成飞到落地（life 60 秒），别在界外一直飞
-        if not done and s.kind == "shell" then
-          local rx, rz, zn = s.pos.X, s.pos.Z, "battle"
-          if Map.Zones then rx, rz, zn = Map.Zones.rel(s.pos.X, s.pos.Z) end
-          local lim = (Map.Zones and Map.Zones.land(zn, Map) or Map.R or 12288) * 1.3   -- 地形范围再往外三成（再往外没有地可落；训练场按它自己的）
-          if math.abs(rx) > lim or math.abs(rz) > lim or s.pos.Y < Map.height(s.pos.X, s.pos.Z) - 40 then done = true end
-        end
-        if not done and (s.t > (s.life or 8) or (s.pos.Y < -1.5 and Map.height(s.pos.X, s.pos.Z) < -1.5)) then   -- 掉进海里：水面上溅起水花（海加深以后不能等沉到海底）
-          if s.kind ~= "grenade" then G.fx({ k = "splash", p = V(s.pos.X, 0, s.pos.Z) }) end
-          done = true
-        end
+        G.explode(res.Position, s.w, s.src, nil, info)
+        if res.Instance and s.kind == "rocket" then hitThing(res.Instance, s.w, s.w.dmg * 0.3, s.src) end   -- 直接命中多一点
+        if m then G.dmgK = nil end
+        done = true
+      elseif res and s.kind == "grenade" then   -- 手雷：落地弹一下、滚一点，等引信
+        s.pos = res.Position + res.Normal * 0.6
+        s.vel = (s.vel - 1.6 * s.vel:Dot(res.Normal) * res.Normal) * 0.35
+      else
+        s.pos += step
+      end
+      if not done and s.fuse and s.t >= s.fuse then
+        G.explode(s.pos, s.w, s.src)
+        done = true
+      end
+      -- 炮弹飞出地图、钻到地底下（射线漏掉的）：收掉——11-26 炮弹改成飞到落地（life 60 秒），别在界外一直飞
+      if not done and s.kind == "shell" then
+        local rx, rz, zn = s.pos.X, s.pos.Z, "battle"
+        if Map.Zones then rx, rz, zn = Map.Zones.rel(s.pos.X, s.pos.Z) end
+        local lim = (Map.Zones and Map.Zones.land(zn, Map) or Map.R or 12288) * 1.3   -- 地形范围再往外三成（再往外没有地可落；训练场按它自己的）
+        if math.abs(rx) > lim or math.abs(rz) > lim or s.pos.Y < Map.height(s.pos.X, s.pos.Z) - 40 then done = true end
+      end
+      if not done and (s.t > (s.life or 8) or (s.pos.Y < -1.5 and Map.height(s.pos.X, s.pos.Z) < -1.5)) then   -- 掉进海里：水面上溅起水花（海加深以后不能等沉到海底）
+        if s.kind ~= "grenade" then G.fx({ k = "splash", p = V(s.pos.X, 0, s.pos.Z) }) end
+        done = true
+      end
+    end
+    return done
+  end
+
+  local function stepShots(dt)
+    for i = #shots, 1, -1 do
+      local s = shots[i]
+      -- The world runs on a coarser tick. Only missiles using the motion solver
+      -- need substeps, and each substep sweeps its own segment against the map.
+      local n = s.motion and math.clamp(math.ceil(dt / Motion.stepSize - 1e-6), 1, 12) or 1
+      local done
+      for _ = 1, n do
+        done = stepShot(s, dt / n)
+        if done then break end
       end
       if done then
         table.remove(shots, i)
         G.fx({ k = "shotEnd", id = s.id })
+      elseif s.netNext and s.t + 1e-6 >= s.netNext then
+        s.netNext = s.t + 0.16
+        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, motionT = s.t })
       end
     end
   end

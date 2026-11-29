@@ -249,15 +249,20 @@ function Hangar.init(G)
     end
   end
 
+  local function stationAnchor(i)
+    return H.M.stPos[i] or H.d.st[i].pos
+  end
+
   local function selectStation(i)
     H.sel = i
     local s = H.d.st[i]
     -- 镜头拉近到这个挂点（从它那一侧、稍微前上方看）
-    H.tFocus = s.pos + V(0, -0.8, 0)
+    local anchor = stationAnchor(i)
+    H.tFocus = anchor + V(0, -0.8, 0)
     -- 拉近到看得见这一侧机翼和机身（照飞机大小；原来按弹的长短，拉得太近，整架飞机撑出屏幕）
     local L = (H.load[i] and AD.W[H.load[i]] and AD.W[H.load[i]].shape and AD.W[H.load[i]].shape.L) or 6
     H.tDist = math.max(math.max(H.d.L, H.d.W) * 0.85, L * 2.6 + 14)
-    H.tYaw = (s.pos.X >= 0) and rad(55) or rad(-55)
+    H.tYaw = (anchor.X >= 0) and rad(55) or rad(-55)
     if s.bay then H.tPitch = rad(-22) else H.tPitch = rad(-12) end
     glow(i)
     buildList()
@@ -478,11 +483,12 @@ function Hangar.init(G)
     vcam.CFrame = camCF
     for i, b in pairs(spotBtns) do
       local s = H.d.st[i]
-      local pos = project(s.pos + V(0, -0.6, 0), camCF)
+      local anchor = stationAnchor(i)
+      local pos = project(anchor + V(0, -0.6, 0), camCF)
       -- 左右对称时一对挂点只画离镜头近的那个圈（点哪个都是一对一起换），不然机腹弹舱那几个圈挤成一团
       if pos and H.sym and H.sel ~= i then
         for j, s2 in ipairs(H.d.st) do
-          if j ~= i and s2.name == s.name and (H.sel == j or (H.sel ~= i and (s2.pos - camCF.Position).Magnitude < (s.pos - camCF.Position).Magnitude - 0.01)) then
+          if j ~= i and s2.name == s.name and (H.sel == j or ((stationAnchor(j) - camCF.Position).Magnitude < (anchor - camCF.Position).Magnitude - 0.01)) then
             pos = nil
             break
           end

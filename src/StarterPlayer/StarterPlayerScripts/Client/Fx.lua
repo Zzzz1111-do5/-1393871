@@ -16,6 +16,7 @@ function Fx.init(G)
   local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
   local me = Players.LocalPlayer
   local AD = require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))
+  local Motion = require(game:GetService("ReplicatedStorage"):WaitForChild("MissileMotion"))
   local WM = require(game:GetService("ReplicatedStorage"):WaitForChild("WeaponModels"))
   local MapM = require(game:GetService("ReplicatedStorage"):WaitForChild("Map"))
   local HitSurf = require(game:GetService("ReplicatedStorage"):WaitForChild("HitSurf"))   -- 子弹打在什么上面（弹着点按它画）
@@ -2337,12 +2338,17 @@ function Fx.init(G)
     if s.glow and not s.roar then addRoar(s, s.glow, s.p) end
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
   end
+  local function shotPose(p, velocity)
+    local forward = Motion.direction(velocity)
+    local up = math.abs(forward.Y) > 0.98 and V(0, 0, 1) or V(0, 1, 0)
+    return CFrame.lookAt(p, p + forward, up)
+  end
   local function newShot(e)
     local kind = e.kind
     local aw = e.w and AD.W[e.w]
     if kind == "shell" and e.f == "agun" and e.by and not mine(e) then G.gunLoop(e.by, e.w, e.p, true) end   -- 别人的航炮：炮口那里一个循环声
     if aw and (kind == "missile" or kind == "bomb") and typeof(e.v) == "Vector3" and e.v.Magnitude > 0.1 then   -- 机载导弹、炸弹：按型号的外形（折叠翼展开）
-      local cf = CFrame.lookAt(e.p, e.p + e.v)
+      local cf = shotPose(e.p, e.v)
       local mdl = WM.make(FXF, aw, cf, true)
       local glow = nil
       if kind == "missile" then
@@ -2351,7 +2357,7 @@ function Fx.init(G)
       end
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
-        burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e),   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）
+        motion = e.motion, motionT = e.motion and 0 or nil, burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e),   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）
         -- 指令 / 驾束制导的反坦克弹（突击、攻击、旋风……）绕纵轴顺时针转着飞（从后面看；用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
         spin = (kind == "missile" and (aw.guide == "cmd" or aw.beam == true)) and 15 or nil, roll = 0 }
       if aw.hyper and glow then   -- 高超音速（惊雷-1）：先掉一下不点火；点火后一大团白热尾焰 + 一条很长的尾迹（速度太快，一颗颗烟球连不起来）
@@ -2460,7 +2466,7 @@ function Fx.init(G)
       glow.Name = "Glow"
       glow.Parent = body
     end
-    flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w }
+    flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w, motion = e.motion, motionT = e.motion and 0 or nil }
     if (kind == "rocket" or kind == "missile") and not mine(e) then
       G.sfx((kind == "missile" and (e.w == "asm" or e.w == "sam")) and "msl" or "rkt", e.p, { vol = aw and 1 or 0.85 })
     end
@@ -2498,13 +2504,18 @@ function Fx.init(G)
   end
   local function stepShots(dt)
     for id, s in pairs(flying) do
+      local previous = s.v
       s.t += dt
       if s.g then s.v += GRAV * (s.gs or 1) * dt end
       if s.dr then s.v -= s.v * math.min(0.5, s.dr * s.v.Magnitude * dt) end   -- 空气阻力（同服务器 Ents.lua，坦克炮弹）
-      if s.gb or s.ejg then s.v += V(0, -27.5, 0) * dt end   -- 机载炸弹、还没点火的抛射弹：AirDefs.GRAV（不用 gb：Marks.lua 按它画炸弹落点）
+      if s.ejg and s.motion then
+        if not s.vT then s.v = Motion.eject(s.v, dt) end
+      elseif s.gb or s.ejg then s.v += V(0, -27.5, 0) * dt end   -- 机载炸弹、还没点火的抛射弹：AirDefs.GRAV（不用 gb：Marks.lua 按它画炸弹落点）
       if s.vT then   -- 导弹：服务器校过的速度按它最近的转弯角速度接着转（预测），本地的速度慢慢跟上去——不再一下拐个角
-        if s.om then s.vT = CFrame.fromAxisAngle(s.omAx, s.om * dt):VectorToWorldSpace(s.vT) end
-        if s.acc then s.vT = s.vT.Unit * math.max(1, s.vT.Magnitude + s.acc * dt) end
+        local predict = s.motion and math.min(dt, math.max(0, 0.28 - (s.netAge or 0))) or dt
+        if s.om then s.vT = CFrame.fromAxisAngle(s.omAx, s.om * predict):VectorToWorldSpace(s.vT) end
+        if s.acc then s.vT = Motion.direction(s.vT) * math.max(1, s.vT.Magnitude + s.acc * predict) end
+        if s.motion then s.netAge = (s.netAge or 0) + dt end
         s.v = s.v:Lerp(s.vT, 1 - math.exp(-dt * 8))
       end
       if s.pErr then   -- 位置差慢慢补（0.2 秒左右补完），不一下跳过去
@@ -2513,14 +2524,14 @@ function Fx.init(G)
         s.pErr -= c
         if s.pErr.Magnitude < 0.3 then s.pErr = nil end
       end
-      s.p += s.v * dt
+      s.p += s.motion and Motion.displacement(previous, s.v, dt) or s.v * dt
       if s.path then
         local pv, vv = pathAt(s)
         s.p = pv
         if vv.Magnitude > 1 then s.v = vv end
       end
       if s.wm then   -- 按型号拼的弹：整枚一起挪，导弹尾焰烧完就灭、尾烟跟着淡
-        local cf = CFrame.lookAt(s.p, s.p + ((s.v.Magnitude > 0.1) and s.v or V(0, -1, 0)))
+        local cf = shotPose(s.p, s.v)
         if s.spin then   -- 自转（从后面看顺时针：绕弹轴转负角）
           s.roll = (s.roll + s.spin * dt) % (math.pi * 2)
           cf = cf * CFrame.Angles(0, 0, -s.roll)
@@ -2660,13 +2671,19 @@ function Fx.init(G)
     --   急转的时候就是一段段直线连着拐角。现在：两次校正之间速度转了多少 → 转弯角速度（omAx、om）和加减速（acc），下一次校正之前照着接着转；
     --   本地的速度、位置都是慢慢跟上去（stepShots）。差太远（掉线、刚出来）才一下跳过去
     local now = os.clock()
+    local interval = (s.tFix and now - s.tFix) or 0
+    if e.motionT then
+      if s.motionT and e.motionT <= s.motionT then return end
+      interval = s.motionT and e.motionT - s.motionT or 0
+      s.motionT, s.netAge = e.motionT, 0
+    end
     if (s.p - e.p).Magnitude > 300 then
       s.p, s.v, s.pErr = e.p, e.v, nil
     else
       s.pErr = e.p - s.p
     end
-    if s.vFix and s.tFix and now - s.tFix > 0.05 and e.v.Magnitude > 1 and s.vFix.Magnitude > 1 then
-      local dtF = now - s.tFix
+    if s.vFix and interval > 0.05 and e.v.Magnitude > 1 and s.vFix.Magnitude > 1 then
+      local dtF = interval
       local c = math.clamp(s.vFix.Unit:Dot(e.v.Unit), -1, 1)
       local ax = s.vFix:Cross(e.v)
       if ax.Magnitude > 1e-6 and c < 0.99999 then

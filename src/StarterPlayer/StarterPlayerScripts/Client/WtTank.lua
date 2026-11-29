@@ -579,8 +579,9 @@ function WtTank.init(G)
         s.img.Visible, s.ic.Visible = false, false
         s.c = {}                   -- put 的缓存清掉：这一格下一帧全部重写
         s.lastN = nil
-        -- 机枪那格写「空格」（11-27 起按住空格打机枪；数字键照样能把它选成左键的武器）
-        s.key.Text = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
+        -- The roof gun shows its selection key so its independent aim mode is discoverable.
+        local space = sd.k == "w" and sd.icon == "mg" and sd.wid ~= "hmg"
+        s.key.Text = space and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
         local kw = 4.5   -- 键位框跟着字宽：等宽 12 号一个英文字母约 7.5 像素、中文约 12.5（一个数字 12 × 12）
         for _, cp in utf8.codes(s.key.Text) do kw += (cp < 128) and 7.5 or 12.5 end
         kw = math.max(KEY, math.ceil(kw))

@@ -32,6 +32,7 @@ local SKIN_ID = { h6k = RGB(196, 198, 196), b2 = RGB(66, 68, 72), a10c = RGB(112
 local GLASS, GOLD, DARK, TIRE, STEEL, RADOME = RGB(36, 52, 62), RGB(150, 122, 62), RGB(36, 38, 40), RGB(26, 26, 28), RGB(84, 86, 88), RGB(200, 202, 196)
 
 local RS = game:GetService("ReplicatedStorage")
+local Mount = require(RS:WaitForChild("AirMounts"))
 local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没出来时的底色（原贴图的平均色）
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈：摆的时候转回来
 local IA = nil   -- 原模型的元数据（tools/models/air2glb.py 生成）
@@ -337,49 +338,23 @@ local function nozVec(S, O)
     return PC * CFrame.fromAxisAngle(A:Cross(D / m).Unit, m) * PCi
   end
 end
--- 这个型号导入了原模型没有：{ key, info 元数据, folder 导入的块, plain 去掉原机涂装（我方没有模型、拿美军机代的）, O 模型坐标 → 机体坐标的平移 }
---   先找最新版（有舵面、舱门、座舱盖、起落架支柱这些活动部件，修过朝反的面，键名 <键>_v3），没导入就按 ImportedAir 的 old 表挨个找老版
---   （_v2 会动、有的面朝反了；不带后缀的一整块蒙皮、不会动）；
---   元数据里的块要全在（导入了一半、或者文件夹里是别的版本的块，就不用这一版）
-local complete = {}   -- [文件夹] = 块齐不齐（每个文件夹只查一次）
---   只记「齐了」：进服时几千块是陆续复制过来的，先看的那一下块不齐就永远当成没导入，很多飞机就一直是零件拼的（用户：很多飞机找不到建模）
---   都复制过来了（块数到了服务器记的 N）还缺几小块的照样用（原模型里有不少 0.02 格的小碎块，Studio 导入时可能丢掉特别小、退化的网格；
---   原来缺一块就整架换成零件拼的）：缺的体积不到百分之三、块数不到四分之一，输出窗口说一声缺哪几块；缺得多（导入了一半、文件夹里是别的版本的块）才不用
-local warnedMiss = {}
-local function usable(info, f, key)
-  if not (info and f) then return false end
-  if complete[f] then return true end
-  local n = f:GetAttribute("N")   -- 服务器记的块数（Imports.lua）
-  if n and #f:GetChildren() < n then return false end
-  local miss, missV, totV, total = {}, 0, 0, 0
-  for name, p in pairs(info.parts) do
-    local v = (p.s and p.s[1] * p.s[2] * p.s[3]) or 1
-    totV += v
-    total += 1
-    if not f:FindFirstChild("A_" .. key .. "__" .. name) then
-      table.insert(miss, name)
-      missV += v
-    end
-  end
-  if #miss > 0 then
-    if not n then return false end   -- 不知道服务器那边有几块：可能还在复制，等等再看
-    if #miss > total * 0.25 or missV > totV * 0.03 then return false end
-    if not warnedMiss[f] then
-      warnedMiss[f] = true
-      table.sort(miss)
-      warn("[全面大战场] 原模型 " .. key .. " 缺 " .. #miss .. " 块（照样用）：" .. table.concat(miss, "、", 1, math.min(#miss, 8)))
-    end
-  end
-  complete[f] = true
-  return true
+local function warnMissing(key, missing)
+  if not missing or #missing == 0 then return end
+  table.sort(missing)
+  warn("[全面大战场] 原模型 " .. key .. " 缺 " .. #missing .. " 块（照样用）：" .. table.concat(missing, "、", 1, math.min(#missing, 8)))
 end
 local function tvcAsset()
   local info = IA and IA.m and IA.m.tvc
   local imp = RS:FindFirstChild("Imported")
   local air = imp and imp:FindFirstChild("Air")
   local f = air and air:FindFirstChild("tvc")
-  if info and info.tvc and f and usable(info, f, "tvc") then return info, f end
-  return nil
+  if info and info.tvc then
+    local usable, missing = Mount.usable(info, f, "tvc")
+    if usable then
+      warnMissing("tvc", missing)
+      return info, f
+    end
+  end
 end
 -- 原模型里「起落架」那几块其实是机腹 / 翼下的蒙皮（转换脚本按最低的三角形挑的；这两架是按收起起落架的样子做的，机轮收在舱里、整架趴在地上）：
 --   那几块当蒙皮一直画，整架抬高 lift 格（放下起落架时机身离地的高度，真机全高减模型高），用零件拼的起落架（用户：部分飞机没有起落架）
@@ -391,13 +366,13 @@ local IMPFIX = {
 }
 -- 通用直升机（挂架是零件拼的）配原模型（用户 11-29「直升机挂载位置有问题」）：原模型的旋翼轴比 AirDefs 的 rotor.hub 靠前 5～9 格，
 --   照 AirDefs 摆的挂架和弹就落在机身后半段、离机身还有一两格（UH-1N 整个悬空；UH-60 原模型自带 ESSS 外挂架和副油箱，又在下面多拼了一套）。
---   dz：前后挪多少（原模型旋翼轴 z − AirDefs hub z）；side：挂架贴着的机身侧面 |x|（tools/models/heli_pylons.py 在 GLB 上横着打射线量的，挂架那个高度）；
+--   side 是挂架贴着的机身侧面 |x|。挂架的纵向位置和高度取同一份挂点元数据。
 --   own：原模型自带外挂架（UH-60 的 ESSS），不另拼挂架。弹的位置在 ImportedAir 的 pyl 表（照这里算好的）
 local UTILFIX = {
   uh60 = { own = true },
-  uh1n = { side = 3.35, dz = -5.69 },
-  mi8 = { side = 3.39, dz = -8.6 },
-  z8 = { side = 4.6, dz = -4.85 },
+  uh1n = { side = 3.35 },
+  mi8 = { side = 3.39 },
+  z8 = { side = 4.6 },
 }
 -- 原模型没有飞行员眼位（ImportedAir 的 pit 是 tools/models/air_anim.py 的 PIT 表生成的，这几个没量）：照原模型量的（用户 11-24：飞机座舱眼位修好）。
 --   没有 pit 时座舱退回猜的眼位 V(0, H*0.35, -L*0.3)，UH-60 那个点在机舱顶上、旋翼旁边，AH-64 比座舱盖还高，轰-6K 在机身中段——
@@ -417,27 +392,15 @@ AM.PIT_FIX = PIT_FIX
 function AM.importedFor(d)
   local imp = RS:FindFirstChild("Imported")
   local air = imp and imp:FindFirstChild("Air")
-  if not (IA and air) then return nil end
-  local list = {}
-  -- 自己的原模型（alias / old）找不到就用同族那一型的（AirDefs 的 like：AH-64DJ 借 AH-64E、CH-47J 借 CH-47）
-  for _, id in ipairs({ d.id, d.like }) do
-    if IA.alias and IA.alias[id] then table.insert(list, IA.alias[id]) end
-    local old = IA.old and IA.old[id]
-    if type(old) == "string" then table.insert(list, old)
-    elseif type(old) == "table" then for _, k in ipairs(old) do table.insert(list, k) end end
-  end
-  for _, k in ipairs(list) do
-    local plain = string.sub(k, -1) == "~"
-    local key = plain and string.sub(k, 1, -2) or k
-    local info = IA.m and IA.m[key]
-    if info and not info.pit and PIT_FIX[key] then info.pit = PIT_FIX[key] end   -- 没量眼位的补上（座舱内饰、外模型里的飞行员都按它摆）
-    local f = air:FindFirstChild(key)
-    if usable(info, f, key) then
-      local lift = NOGEAR[key]
-      return { key = key, info = info, folder = f, plain = plain, O = V(0, -d.gearH + (lift or 0), 0), noGear = lift ~= nil }   -- 模型坐标的高度 0 是停在地上时的地面
-    end
-  end
-  return nil
+  local asset, missing = Mount.imported(d, IA, air)
+  if not asset then return nil end
+  local key, info = asset.key, asset.info
+  warnMissing(key, missing)
+  if not info.pit and PIT_FIX[key] then info.pit = PIT_FIX[key] end
+  local lift = NOGEAR[key]
+  asset.O = V(0, -d.gearH + (lift or 0), 0)
+  asset.noGear = lift ~= nil
+  return asset
 end
 -- 原模型机身中线上 / 下表面在 z 处的高（模型坐标；元数据从 z0 起每格一个）
 local function profAt(I, arr, z)
@@ -498,6 +461,10 @@ function AM.build(d, team, load)
   local M = { model = m, items = items, def = d, stores = {}, stPos = {}, pylons = {}, bayItems = {}, blades = {}, discs = {}, flames = {}, strobes = {}, lamps = {}, tvc = {}, team = team }
   local imp = AM.importedFor(d)
   M.imp = imp
+  local adjs = Mount.adjustments(d, imp and imp.info)
+  for i, station in ipairs(d.st or {}) do
+    M.stPos[i] = Mount.anchor(station, adjs and adjs[i], imp and imp.O.Y)
+  end
   -- 正在拼哪一类零件（有原模型时只留下这几类，其余的是蒙皮、换成原模型）：gear 起落架、rotor 旋翼 / 螺旋桨、lamp 灯、store 挂架和弹、pilot 飞行员
   local TAG = nil
   local skin = SKIN_ID[d.id] or ((SKIN[team] or SKIN.atk)[(d.kind == "heli") and "heli" or (d.drone and "drone") or (d.stealth and "stealth") or "jet"])
@@ -603,63 +570,21 @@ function AM.build(d, team, load)
     end
     return list
   end
-  -- 一个挂点挂 n 枚的摆法（相对挂点，弹体中心）
-  local function layout(n, k, S, inBay)
-    local L, dd = S.L, S.d
-    if n == 1 then return V(0, -dd / 2, 0) end
-    if n == 2 then return V(((k == 1) and -1 or 1) * dd * 0.68, -dd / 2 - 0.15, 0) end
-    if n == 3 then
-      if k == 3 then return V(0, -dd * 1.45, 0) end
-      return V(((k == 1) and -1 or 1) * dd * 0.62, -dd / 2 - 0.1, 0)
-    end
-    if n == 4 then
-      local col, row = (k - 1) % 2, math.floor((k - 1) / 2)
-      return V((col - 0.5) * dd * 1.3, -dd / 2 - row * dd * 1.15, 0)
-    end
-    if n == 8 then   -- 旋转发射架：一圈 8 枚
-      local a = (k - 1) / 8 * math.pi * 2
-      return V(math.cos(a) * dd * 1.25, -dd * 1.4 + math.sin(a) * dd * 1.25, 0)
-    end
-    if n == 16 then   -- 前后两圈
-      local ring = math.floor((k - 1) / 8)
-      local a = ((k - 1) % 8) / 8 * math.pi * 2
-      return V(math.cos(a) * dd * 1.25, -dd * 1.4 + math.sin(a) * dd * 1.25, (ring - 0.5) * L * 1.05)
-    end
-    -- 12 枚：弹舱里 3 排 × 2 列 × 2 层
-    local i = k - 1
-    local col, row, layer = i % 2, math.floor(i / 2) % 3, math.floor(i / 6)
-    return V((col - 0.5) * dd * 1.6, -dd / 2 - layer * dd * 1.2, (row - 1) * L * 1.1)
-  end
   local function buildStores()
     local AD = require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))
     local t0 = TAG
     TAG = "store"
-    local adjs = imp and imp.info.pyl and (imp.info.pyl[d.id] or (d.like and imp.info.pyl[d.like]))
     for i, s in ipairs(d.st or {}) do
       local wid = load and load[i]
       M.stores[i] = {}
-      -- 挂点在模型里的位置（机库整备的 3D 挂点标签、镜头按它；空着的也记）：原模型挪到它的机翼下面（挂架顶，同下面 adj 的挪法）
-      do
-        local adj0 = adjs and adjs[i]
-        M.stPos[i] = adj0 and V(adj0[3], adj0[1] + imp.O.Y, adj0[2]) or s.pos
-      end
       if wid then
         local w = AD.W[wid]
         local n = AD.count(s, wid)
         local S = w.shape or { L = 5, d = 0.6 }
-        -- 原模型：挂点挪到原模型的机翼（短翼）下面——展向照型号表，前后挪到弦上，挂架顶贴着翼下表面（tools/models/air2glb.py 算好的）
-        local pos, wy = s.pos, (d.wing and d.wing.y or 0) - 0.3
         local adj = adjs and adjs[i]
-        if adj then
-          -- 挂架（连发射导轨）高：真飞机 0.3～0.5 米，弹越粗挂架越高一点；直升机的发射架直接吊在短翼下（用户：飞机导弹挂架太长了——
-          --   原来照型号表的高低差挂，进气道下的挂点吊下来三四格）
-          local S0 = w.shape or { d = 0.6 }
-          local hp = (d.kind == "heli") and math.clamp(0.2 + S0.d * 0.25, 0.25, 0.6) or math.clamp(0.35 + S0.d * 0.55, 0.6, 1.3)
-          if s.own then hp = S0.d * 0.5 + 0.08 end   -- 原模型自己的挂架 / 导轨（米格-29、苏-25、苏-35）：弹顶着挂架底挂，不另画挂架
-          local ys = adj[1] + imp.O.Y
-          pos = V(adj[3], ys - hp, adj[2])
-          wy = ys
-        end
+        local anchor = M.stPos[i]
+        local pos = Mount.attachment(d, s, anchor, adj, S)
+        local wy = adj and anchor.Y or (d.wing and d.wing.y or 0) - 0.3
         local side = (pos.X >= 0) and 1 or -1
         local fold = (d.fold and math.abs(pos.X) > d.fold) and side or nil
         local bayK = s.bay and ((s.bay == "main") and "bay" or "bayS") or nil
@@ -671,11 +596,13 @@ function AM.build(d, team, load)
           if n > 1 and w.kind ~= "rkt" then   -- 多联挂架的横梁
             box(V(S.d * 2.2, 0.3, S.L * 0.4), CF(pos.X, pos.Y - 0.15, pos.Z), skinD, MAT.Metal, fold and "f" or "b", fold and { fold = fold } or nil)
           end
+        elseif d.kind == "heli" and adj and not s.own and not (imp and UTILFIX[imp.key] and UTILFIX[imp.key].own) then
+          box(V(math.max(0.28, S.d * 0.78), wy - pos.Y, math.clamp(S.L * 0.42, 0.75, 2.6)), CF(pos.X, (wy + pos.Y) / 2, pos.Z), skinD)
         end
         local count = (w.kind == "rkt") and 1 or n
         local arm = (s.bay and s.bay ~= "main") and d.sideArm or nil
         for k = 1, count do
-          local off = layout((w.kind == "rkt") and 1 or n, k, S, s.bay ~= nil)
+          local off = Mount.offset(count, k, S, d.kind == "heli")
           local cf = CF(pos + off)
           local kind, extra = "b", nil
           if arm then   -- 侧弹舱转臂（歼-20）：弹收在舱里时发射轨朝着转轴；挂架绕转轴把弹转出舱外（舱门之后关上，见 bayDoorC）
@@ -1581,9 +1508,13 @@ function AM.build(d, team, load)
       local UF = imp and UTILFIX[imp.key]
       for i, s in ipairs(d.st or {}) do
         if load and load[i] and not (UF and UF.own) then
-          local sd = (s.pos.X >= 0) and 1 or -1
-          local x = UF and UF.side and (UF.side + 2.2) or (cw / 2 + 2.2)   -- 内沿贴着机身侧面（往里伸 0.1）
-          local p = box(V(4.6, 0.4, 2.6), CF(sd * x, s.pos.Y + 0.6, s.pos.Z + (UF and UF.dz or 0)), skinD)
+          local anchor = M.stPos[i]
+          local adj = adjs and adjs[i]
+          local inner = (UF and UF.side or cw / 2) - 0.1
+          local width = math.max(4.6, math.abs(anchor.X) + 0.2 - inner)
+          local x = (anchor.X >= 0 and 1 or -1) * (inner + width / 2)
+          local y = adj and anchor.Y + 0.2 or s.pos.Y + 0.6
+          local p = box(V(width, 0.4, 2.6), CF(x, y, anchor.Z), skinD)
           table.insert(M.pylons, p)
         end
       end

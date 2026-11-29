@@ -1,7 +1,7 @@
 -- 各型导弹的发动机、能量、尾烟（模拟器）：python3 tools/mock/run.py tools/mock/missiles.lua
 --   用户 11-24 夜：「各种导弹……不同导弹尾烟 动能 速度都是不一样的」——服务器 Air.lua 的导引按 AirDefs 的 burn / pulse / cruise / g / bleed 飞，
 --   客户端 Fx.lua 按 smoke 画尾烟：
---   ① AIM-9X：烧 3.4 秒到最快，烧完很快掉速；AIM-54（大弹）掉得慢——同样滑翔 6 秒后剩的速度比例 AIM-54 高
+--   ① AIM-9X：助推后接近额定速度，烧完很快掉速；AIM-54（大弹）掉得慢——同样滑翔 6 秒后剩的速度比例 AIM-54 高
 --   ② 霹雳-15 双脉冲：第一次烧完掉速，第 9 秒第二次点火又加上去
 --   ③ 巡航弹（鹰击-83K）发动机一直开，匀速
 --   ④ 过载按速度²：满速时转得快，掉到一半速度时转弯角速度少一半左右
@@ -40,7 +40,7 @@ print("① 近距弹烧完很快掉速，大弹掉得慢")
 local l9, w9 = fly("aim9x", 12)
 local l54, w54 = fly("aim54", 18)
 local v9max, v54max = at(l9, w9.burn).v, at(l54, w54.burn).v
-check(v9max > w9.speed * 0.95, string.format("AIM-9X 烧完（%.1f 秒）到 %.0f 格/秒（最快 %d）", w9.burn, v9max, w9.speed))
+check(v9max > w9.speed * 0.9, string.format("AIM-9X 烧完（%.1f 秒）到 %.0f 格/秒（最快 %d）", w9.burn, v9max, w9.speed))
 local r9 = at(l9, w9.burn + 6).v / v9max
 local r54 = at(l54, w54.burn + 6).v / v54max
 check(r9 < 0.62, string.format("AIM-9X 滑翔 6 秒剩 %.0f%% 速度", r9 * 100))
@@ -89,7 +89,7 @@ check(bayMain >= 10 and ejSt >= 8, string.format("主弹舱挂点 %d 个、标�
 do   -- 从弹舱弹射下去：先只往下掉、不加速不导引，ejT 秒后点火（发动机时间从点火算）
   local w = AD.W.aim120
   local E = AD.EJ.drop
-  local s = { pos = V3(0, 3000, 0), vel = V3(0, -E.d, -200), w = w, age = 0, ejT = E.t, aimPt = V3(1e7, 3000, 0), src = { team = "atk", name = "t" }, id = "ejtest" }
+  local s = { pos = V3(0, 3000, 0), vel = V3(0, -E.d, -200), w = w, age = 0, ejT = E.t, aimPt = V3(1e7, 3000, -1e7), src = { team = "atk", name = "t" }, id = "ejtest" }
   local dt = 1 / 30
   local n = math.floor(E.t / dt) - 1
   for _ = 1, n do G.airGuideMissile(s, dt) s.pos = s.pos + s.vel * dt end

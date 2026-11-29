@@ -21,6 +21,7 @@ R.run(1)
 local LIST = { "us_m2a3", "ru_bmp2", "cn_zbd04g" }
 if ONLY then LIST = {} for k in ONLY:gmatch("[%w_]+") do table.insert(LIST, k) end end
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+local atan2 = math.atan2 or math.atan
 local function angDiff(a, b) return ((a - b + 180) % 360) - 180 end
 local bad = {}
 for _, key in ipairs(LIST) do
@@ -53,9 +54,9 @@ for _, key in ipairs(LIST) do
     local err = 999
     if ap then
       local to = ap - mz.Position
-      local a1 = math.deg(math.atan2(to.X, -to.Z))
+      local a1 = math.deg(atan2(to.X, -to.Z))
       local lv = mz.LookVector
-      local a2 = math.deg(math.atan2(lv.X, -lv.Z))
+      local a2 = math.deg(atan2(lv.X, -lv.Z))
       err = math.abs(angDiff(a1, a2))
     end
     print(string.format("      机枪口朝向和瞄准点方位差 %.1f°", err))

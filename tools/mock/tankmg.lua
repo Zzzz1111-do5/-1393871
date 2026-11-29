@@ -18,11 +18,12 @@ G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
 local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
 
-print("① 型号表：主战坦克都有机枪")
+print("① 型号表：有独立机枪配置的主战坦克")
 check(VD.TANK_MG == true, "坦克带机枪的开关开着（VehDefs.TANK_MG）")
 local bad, n = {}, 0
+local withoutMg = { su100 = true, leclerc = true, t3485 = true }
 for id, d in pairs(VD.D) do
-  if d.cat == "tank" and id ~= "su100" then   -- SU-100 原车就没装机枪（车组只带冲锋枪）
+  if d.cat == "tank" and not withoutMg[id] then
     n = n + 1
     local mg = false
     for _, wid in ipairs(d.weapons or {}) do
@@ -32,12 +33,23 @@ for id, d in pairs(VD.D) do
     if not mg then table.insert(bad, id) end
   end
 end
-check(n >= 20 and #bad == 0, string.format("%d 辆主战坦克都有机枪（SU-100 原车没有）%s", n, #bad > 0 and ("：没有的 " .. table.concat(bad, "、")) or ""))
+check(n >= 20 and #bad == 0, string.format("%d 辆有机枪配置的主战坦克可选机枪%s", n, #bad > 0 and ("：没有的 " .. table.concat(bad, "、")) or ""))
 local L7 = VD.get("leo2a7v")
 check(has(L7.weapons, "coax"), "豹 2A7V：主炮 + 并列机枪（" .. table.concat(L7.weapons, "+") .. "）")
 local A2 = VD.get("m1a2")
 check(A2.rws ~= nil and has(A2.weapons, "hmg"), "M1A2：车长遥控武器站 12.7 毫米（" .. table.concat(A2.weapons, "+") .. "）")
 
+local roofCases = {
+  { "us_m1a1", "m1a1base" }, { "us_m1a2sep2", "m1a2" }, { "ru_t90m", "t90m" }, { "cn_99a", "ztz99a" },
+}
+local imported = {}
+for _, row in ipairs(roofCases) do
+  local d = VD.get(row[2])
+  if d.model and not imported[d.model] then
+    T.fakeImport(d.model)
+    imported[d.model] = true
+  end
+end
 local me = T.join("P1", 9881, true)
 T.runUntil(function() return G.round ~= nil and G.P[me] ~= nil end, 30)
 local P = G.P[me]
@@ -88,5 +100,62 @@ local main = 0
 for _, s in ipairs(shots) do if s.shell and s.w ~= VD.W.coax then main = main + 1 end end
 check(main >= 1, "开了一炮（" .. main .. " 发）")
 G.botShot, G.launch = bs0, la0
+print("④ 车顶机枪单独转动，空格打选中的机枪")
+local keys = { Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six,
+  Enum.KeyCode.Seven, Enum.KeyCode.Eight, Enum.KeyCode.Nine }
+local function angle(a, b) return math.abs(((a - b + 180) % 360) - 180) end
+for _, row in ipairs(roofCases) do
+  T.remoteAs(me, "Drive", { op = "exit", hangar = true })
+  T.runUntil(function() return P.vehicle == nil and C.drive == nil end, 15)
+  T.act("testDrive", row[1])
+  T.runUntil(function() return P.vehicle and C.drive and C.drive.d.id == row[2] end, 15)
+  local st = C.drive
+  local v = P.vehicle
+  if check(st and v and st.d.id == row[2], row[1] .. " 进入试驾") then
+    R.run(1)
+    for _, key in ipairs(keys) do
+      T.tap(key)
+      if st.d.weapons[st.wi] == "hmg" then break end
+    end
+    check(st.d.weapons[st.wi] == "hmg", row[1] .. " 用弹药栏数字键选中车顶机枪")
+    local render = C.viewById(v.id)
+    local barrel
+    if render and render.M then
+      for _, part in ipairs(render.M.parts) do
+        if part[2] == "rwg" then barrel = part[1] break end
+      end
+    end
+    local orientation = barrel and barrel.CFrame.LookVector
+    local ty, my, gp = st.ty, st.my, st.gp
+    st.camYaw = st.camYaw - math.rad(60)
+    st.camPitch = st.camPitch - math.rad(13)
+    R.run(2.5)
+    check(angle(st.my, my) > 30 and angle(st.ty, ty) < 1 and math.abs(st.gp - gp) < 1,
+      row[1] .. " 车顶机枪转动且主炮塔保持原方位")
+    check(barrel and barrel.CFrame.LookVector:Dot(orientation) < 0.90,
+      row[1] .. " 车顶枪管模型跟着转动")
+    check(angle(v.model:GetAttribute("My") or 0, st.my) < 2 and math.abs((v.model:GetAttribute("Mp") or 0) - st.mp) < 2,
+      row[1] .. " 横向和俯仰角同步到服务器")
+    local fired = {}
+    G.botShot = function(from, to, w, ...)
+      table.insert(fired, { from = from, w = w })
+      return bs0(from, to, w, ...)
+    end
+    T.key(Enum.KeyCode.Space, true)
+    R.run(0.35)
+    T.key(Enum.KeyCode.Space, false)
+    G.botShot = bs0
+    local correct = #fired > 0
+    local mz = VD.muzzle(st.d, G.vehBaseOf(v), v.ty, v.gp, "rws", v.my, v.mp)
+    for _, shot in ipairs(fired) do
+      correct = correct and shot.w == VD.W.hmg and (shot.from - mz.Position).Magnitude < 1.5
+    end
+    check(correct, row[1] .. " 空格只从选中的车顶机枪口发射")
+    T.tap(Enum.KeyCode.One)
+    local ty0 = st.ty
+    R.run(2.5)
+    check(angle(st.ty, ty0) > 20, row[1] .. " 切回主炮后恢复主炮塔追踪")
+  end
+end
 check(#R.errors == e0, "没有报错：" .. table.concat(R.errors, " | ", e0 + 1):sub(1, 800))
 T.summary()

@@ -844,13 +844,11 @@ do
           local mk = (LK and LK.rws) or info.rws.mk
           d.rws = { pivot = rp - tur, gun = rg - rp, len = info.rws.muz or 2.5, trav = 120, rate = 90, elev = { -20, 60 }, mk = mk }
           -- 手动的车长重机枪（99A 的 12.7 毫米；M1 一族、T-90 的车长机枪 keep：真车上另有一挺并列机枪）：并列机枪留着，第 3 栏是车顶重机枪
-          if mk == "manual" or info.rws.keep then
-            table.insert(d.weapons, "hmg")
-          else
-            for i, wid in ipairs(d.weapons) do
-              if wid == "coax" then d.weapons[i] = "hmg" end
-            end
+          if mk ~= "manual" and not info.rws.keep then
+            local coax = table.find(d.weapons, "coax")
+            if coax then d.weapons[coax] = "hmg" end
           end
+          if not table.find(d.weapons, "hmg") then table.insert(d.weapons, "hmg") end
         end
         d.model = key
       end

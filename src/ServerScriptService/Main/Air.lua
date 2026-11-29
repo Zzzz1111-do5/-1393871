@@ -4,6 +4,9 @@
 --   生成点在地图里（Depots.lua）：攻方直升机在两栖攻击舰甲板、固定翼在航母（舰载机）和攻方机场岛；
 --     守方直升机在营地、固定翼在主岛机场（据点 D 还在手里时）；生成后停在那里，自己走过去按 E 坐上
 local RS = game:GetService("ReplicatedStorage")
+local Mount = require(RS:WaitForChild("AirMounts"))
+
+local Motion = require(RS:WaitForChild("MissileMotion"))
 
 local Air = {}
 
@@ -495,7 +498,7 @@ function Air.init(G)
         local tgo = dist / math.max(s.vel.Magnitude, 1)
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * math.min(tgo, 6)
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, lost = true })
       end
       return
     end
@@ -519,7 +522,7 @@ function Air.init(G)
       if s.tgt == ref and s.notchT > 0.5 then
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * 0.5
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, lost = true })
       end
     end
   end
@@ -560,50 +563,39 @@ function Air.init(G)
     -- 抛射（用户 11-25「部分直升机我记得发射导弹是抛射」「或许不止直升机」）：弹舱、机身半埋挂点的中距弹被弹射器推出去，
     --   直升机的筒射防空弹（毒刺、天燕-90、针-V、西北风）先被抛射药推出发射筒——往下掉 ejT 秒、离开飞机，发动机才点火、开始制导
     if s.ejT and (s.ejAge or 0) < s.ejT then
-      s.ejAge = (s.ejAge or 0) + dt
-      s.vel += V(0, -GRAV, 0) * dt
-      s.vel = s.vel * (1 - 0.04 * dt)
-      if s.ejAge >= s.ejT then G.fx({ k = "shotIgn", id = s.id }) end   -- 客户端：这时候才喷火、拖烟
-      s.fixT = (s.fixT or 0) + dt
-      if s.fixT > 0.15 then
-        s.fixT = 0
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
-      end
-      return false
+      local ejectDt = math.min(dt, s.ejT - (s.ejAge or 0))
+      s.ejAge = (s.ejAge or 0) + ejectDt
+      s.vel = Motion.eject(s.vel, ejectDt)
+      if s.ejAge >= s.ejT then G.fx({ k = "shotIgn", id = s.id }) end
+      dt -= ejectDt
+      if dt < 1e-6 then return false end
     end
     s.age += dt
     local w = s.w
     if w.seeker == "radar" and w.act and s.ref then arhStep(s, dt) end
     local spd = s.vel.Magnitude
-    local dir = s.vel.Unit
-    -- 导弹能量（用户 11-28「导弹能量都搞一下」，照战雷；11-24 夜「不同导弹尾烟 动能 速度都是不一样的」）：
-    --   发动机按各型（AirDefs MOTOR 的 mt / dv / pulse）：助推 + 续航（前 35% 猛推、后面顶住阻力）或单推力（整段匀着推）；双脉冲第二次再加一截；
-    --     从载机的速度往上加，载机越快弹越快（最多 1.3 倍额定速度）。巡航弹一直开、稳在额定速度
-    --   阻力 ∝ v²（满速时每秒掉 bleed 成，各型不一样：大的弹掉得慢；不分高低——用户 11-28「这个不需要引入空气密度差异」）；
-    --   重力沿弹道的分量：爬升掉速、俯冲加速；转弯：能拉的过载 ∝ v²、拉得越狠掉得越多（诱导阻力，见下）；
-    --   发动机关了、掉到各型的 out（默认 0.3）倍额定速度以下：没能量了——导引头放弃，再过 1 秒自毁（战雷的「导弹能量耗尽」；原来最低 0.22 倍一直飞）
+    local dir = Motion.direction(s.vel, s.forward)
+    -- 保留各型号在游戏里的助推、续航和双脉冲参数，重力则作为独立的向下加速度。
     local burn = math.max(w.burn or 3, 0.5)
     local motor = AD.motorOn(w, s.age)
+    local thrust = 0
     if w.cruise then
-      spd = spd + math.clamp(w.speed - spd, -w.speed * 0.5 * dt, w.speed * 0.8 * dt)
-    else
-      if motor then   -- 各型自己的发动机（AirDefs MOTOR：mt、dv、pulse.dv；用户 11-28「不同导弹的数据要不一样别忘了」）
-        local aT
-        if w.pulse and s.age >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
-          aT = w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
-        elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
-          aT = w.speed * (w.dv or 0.95) / burn
-        elseif s.age < burn * 0.35 then   -- 助推：前 35% 一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-          aT = w.speed * (w.dv or 0.9) / (burn * 0.35)
-        else   -- 续航：差不多顶住九成速度时的阻力
-          aT = w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))
-        end
-        spd = spd + aT * dt
+      thrust = math.clamp((w.speed - spd) / dt, -w.speed * 0.5, w.speed * 0.8)
+    elseif motor then
+      if w.pulse and s.age >= w.pulse.at then
+        thrust = w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
+      elseif (w.mt or "bs") == "single" then
+        thrust = w.speed * (w.dv or 0.95) / burn
+      elseif s.age < burn * 0.35 then
+        thrust = w.speed * (w.dv or 0.9) / (burn * 0.35)
+      else
+        thrust = w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))
       end
-      spd = spd - (w.bleed or 0.12) * w.speed * (spd / w.speed) ^ 2 * dt
-      spd = spd - GRAV * dir.Y * dt
-      spd = math.min(spd, w.speed * 1.3)
     end
+    -- 巡航型在游戏里按原来的巡航逻辑保持高度，普通导弹则会下坠。
+    local drag = w.cruise and 0 or (w.bleed or 0.12) / w.speed
+    local velocity = Motion.velocity(s.vel, dir, thrust, drag, dt, w.speed * 1.3, w.cruise and 0 or 1)
+    spd, dir = velocity.Magnitude, Motion.direction(velocity, dir)
     s.spdK = spd / w.speed   -- 测试用：现在是额定速度的几成
     if not motor and not w.cruise and spd < w.speed * (w.out or 0.3) then   -- 各型自己的「没能量」线（大弹翼面大、低速还能飞）
       s.tgt, s.aimPt = nil, nil   -- 没能量了：导引头放弃
@@ -647,7 +639,7 @@ function Air.init(G)
       local dist = rel.Magnitude
       local tgo = dist / math.max(spd, 1)
       local lead = tp + tgtVel(t) * math.min(tgo, 4) * 0.95
-      local want = (lead - s.pos).Unit
+      local want = Motion.direction(lead - s.pos, dir)
       if dir:Dot(want) < math.cos(math.rad(75)) and s.age > 0.6 then   -- 导引头看不到了：丢失目标，直飞
         s.tgt, s.aimPt = nil, nil
       else
@@ -676,11 +668,6 @@ function Air.init(G)
       end
     end
     s.vel = dir * spd
-    s.fixT = (s.fixT or 0) + dt
-    if s.fixT > 0.3 then   -- 客户端画的弹按服务器的位置校一下
-      s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
-    end
     return false
   end
   G.airGuideMissile = guideMissile   -- 地面车的地空导弹也按这套飞（Armor.lua：铠甲-S1 的 57E6）
@@ -735,7 +722,7 @@ function Air.init(G)
         local info = IA.m[k]
         local adjs = info and info.pyl and (info.pyl[d.id] or (d.like and info.pyl[d.like]))
         if adjs and next(adjs) and air:FindFirstChild(k) then
-          local hp = (d.kind == "heli") and 0.4 or 0.8   -- 挂架高（同 AirModels：弹顶在翼下表面往下这么多）
+          local hp = 0.8   -- 挂架高（同 AirModels：弹顶在翼下表面往下这么多）
           local c = {}
           for i, a in pairs(adjs) do c[i] = V(a[3], a[1] - d.gearH - hp, a[2]) end
           impSt[d.id] = c
@@ -746,7 +733,24 @@ function Air.init(G)
     return nil
   end
   local function stationWorld(e, s)
-    local arm = e.def.sideArm
+    local d = e.def
+    if d.kind == "heli" then
+      local i = table.find(d.st, s)
+      local wid = i and e.load[i]
+      local w = wid and AD.W[wid]
+      if not w then return e.root.CFrame * CF(s.pos) end
+      local imported = RS:FindFirstChild("Imported")
+      local asset = Mount.imported(d, IA, imported and imported:FindFirstChild("Air"))
+      local adjs = Mount.adjustments(d, asset and asset.info)
+      local adj = adjs and adjs[i]
+      local shape = w.shape or { L = 5, d = 0.6 }
+      local anchor = Mount.anchor(s, adj, -d.gearH)
+      local pos = Mount.attachment(d, s, anchor, adj, shape)
+      local count = (w.kind == "rkt") and 1 or AD.count(s, wid)
+      local slot = math.clamp(e.stores[i], 1, count)
+      return e.root.CFrame * CF(pos + Mount.offset(count, slot, shape, true))
+    end
+    local arm = d.sideArm
     if arm and s.bay and s.bay ~= "main" then
       local sd = (s.pos.X >= 0) and 1 or -1
       local P = Vector3.new(sd * arm.p.X, arm.p.Y, s.pos.Z)
@@ -847,6 +851,7 @@ function Air.init(G)
     if not i then return end
     local s = e.def.st[i]
     local scf = stationWorld(e, s)
+    local heli = e.def.kind == "heli"
     local fwd = e.root.CFrame.LookVector
     local S = src(P)
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
@@ -867,7 +872,7 @@ function Air.init(G)
         step = G.nukeGuide, age = 0, hyper = H, byEnt = e.id })
       e.nextStore = t + 1
     elseif w.kind == "aam" or w.kind == "agm" then
-      local launch = scf.Position - scf.UpVector * 1.2
+      local launch = heli and scf.Position or scf.Position - scf.UpVector * 1.2
       -- 抛射（AirDefs.EJ）：弹本身标了 eject（筒射的、投放的、只用弹射挂架的），或者挂在主弹舱、弹射挂点（挂点标了 ej）；
       --   其余的（响尾蛇、霹雳-10 的导轨、侧弹舱伸出去的导轨、地狱火）照旧：在导轨上点火冲出去
       local ej = w.eject or ((s.ej or s.bay == "main") and "drop") or nil
@@ -876,7 +881,7 @@ function Air.init(G)
       local quiet = tgt ~= nil and w.seeker == "radar" and w.act ~= nil and e.radarTws ~= nil and e.radarTgt == tgt.id
       local sh = G.launch({ kind = "missile", pos = launch, vel = E and (base + fwd * E.f - scf.UpVector * E.d) or (base + fwd * 60 - scf.UpVector * 6),
         w = w, src = S, ignore = ignoreOf(e), life = (w.life or 8) + (E and E.t or 0),
-        step = guideMissile, age = 0, ejT = E and E.t or nil, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
+        step = guideMissile, age = 0, forward = fwd, ejT = E and E.t or nil, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
         search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
@@ -891,7 +896,8 @@ function Air.init(G)
       local function drop(j)
         local c2 = stationWorld(e, e.def.st[j])
         local tg = (tgt and tgt.alive) and tgt or nil
-        G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 30,
+        local launch = heli and c2.Position or c2.Position - c2.UpVector * 1.5
+        G.launch({ kind = "bomb", pos = launch, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 30,
           step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id })
         spend(e, j)
         G.fx({ k = "storeOff", id = e.id, st = j, w = wid })
@@ -911,7 +917,8 @@ function Air.init(G)
       return   -- 上面每枚都扣过数了
     elseif w.kind == "rkt" then
       local dir = (fwd + V((math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02)).Unit
-      G.launch({ kind = "rocket", pos = scf.Position + fwd * 3, vel = base + dir * w.speed, w = w, src = S, ignore = ignoreOf(e), life = w.range / w.speed + 1,
+      local exit = heli and (w.shape and w.shape.L or 5) * 0.45 or 3
+      G.launch({ kind = "rocket", pos = scf.Position + fwd * exit, vel = base + dir * w.speed, w = w, src = S, ignore = ignoreOf(e), life = w.range / w.speed + 1,
         step = guideRocket, age = 0, byEnt = e.id })
       e.nextStore = t + w.rate
     end
@@ -1022,7 +1029,7 @@ function Air.init(G)
         if (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance then   -- G.flareRoll：测试里把运气定死
           s.tgt = { decoy = true, pos = p - (e.vel or V()) * 0.15, vel = (e.vel or V()) * 0.35 + V(0, -10, 0) }
           s.tgId = nil
-          G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+          G.fx({ k = "shotFix", id = s.id, lost = true })
         end
       end
     end
