@@ -38,6 +38,14 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 第五包（共用一个模型的几型车按公开资料各自微调外观和数据）：只换游戏文件（或者「三、只换脚本」），不用导模型。
+    · M1 / IPM1 的 105 毫米炮管比 M1A1 细、略长，涂北约绿；M1A1（1985）北约绿
+    · M1A2、M1A2 SEP：没有 CROWS，车长舱口一挺手动 M2（SEPv2 起才有 CROWS）；SEPv3 北约绿
+    · 豹 2A0 / 2A4 / 2A5：L/44 炮管比 2A6 的 L/55 短一截
+    · T-72 乌拉尔 / A / B、T-80B：炮右边一盏红外探照灯（T-72B3、T-80U 没有），苏军绿
+    · 69 式：炮盾上的激光测距机；74 式改：侧裙板；BMP-2M：炮塔两侧两联「短号」发射筒；M2（1981）北约绿
+    · 机枪照真车：M1 一族、M1A2 一族、T-90A / T-90M 并列机枪 + 车顶重机枪（原来车顶机枪顶替了并列机枪）
+    · 数据对公开资料：T-72B 加速同 T-72A（840 马力 / 44.5 吨）、M2A3 公路 61 公里 / 时
   11-29 第四包（地图优化、雪地上黑色「晶体」一样的树、M1 进不了第一人称、M1 / T-90M 车顶机枪不转、重复导入）：
     1) 换游戏文件（或者「三、只换脚本」：插入 ScriptsUpdate.rbxmx，插件自动换好）
     2) 换一次插件（只这一次）：插入 ScriptsUpdate.rbxmx 以后，资源管理器的 Workspace 里多一个 Script「全面大战场插件_右键存成本地插件」——

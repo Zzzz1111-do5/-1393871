@@ -599,7 +599,8 @@ D.t72ural = variant(D.t72b3, { like = "t72b3", noEra = true, speed = 46.7, accel
 -- T-72A（1979）：41.5 吨、780 马力；2A46 炮、3BM22，TPD-K1 激光测距；炮塔正面「沙」复合装甲
 D.t72a = variant(D.t72b3, { like = "t72b3", noEra = true, speed = 46.7, accel = 4.2, rev = 3.9, weapons = { "gun125b", "coax" }, sightZoom = { day = { 8 }, th = { 5.5 } } })
 -- T-72B（1985）：44.5 吨、V-84 840 马力；2A46M 炮打 3BM42「芒果」、9K120 炮射导弹；接触-1 爆反（游戏里没挂爆反块，按装甲算进去）
-D.t72b = variant(D.t72b3, { like = "t72b3", noEra = true, speed = 46.7, accel = 4.6, rev = 3.9, weapons = { "gun125u", "coax" }, sightZoom = { day = { 8 }, th = { 5.5 } } })
+-- 11-29 对公开资料（用户「根据公开资料 对其进行微调…功能调整」）：840 马力 / 44.5 吨 = 18.9 马力 / 吨，加速同 T-72A（原来 4.6 比 B3 以外都猛）
+D.t72b = variant(D.t72b3, { like = "t72b3", noEra = true, speed = 46.7, accel = 4.2, rev = 3.9, weapons = { "gun125u", "coax" }, sightZoom = { day = { 8 }, th = { 5.5 } } })
 
 ---------------------------------------------------------------- 装甲车（履带）
 
@@ -616,7 +617,8 @@ D.bmp1 = tracked({ cat = "apc", L = 17.7, W = 8.4, H = 5.8, hullH = 4.3, clear =
 -- 86 式步兵战车（1986，11-27 拆开重叠的版本：原来写 base 借 BMP-1）：BMP-1 的国产型，13.3 吨、300 马力（估）、65 公里 / 时；
 --   86 式 73 毫米低膛压滑膛炮（仿 2A28）+ 红箭-73 反坦克导弹（仿 9M14）+ 并列机枪；没有激光测距、主动红外夜视
 D.type86 = variant(D.bmp1, { like = "bmp1", weapons = { "gun73", "hj73", "coax" } })
-D.m2a3 = tracked({ cat = "apc", L = 19, W = 9.4, H = 8.4, hullH = 5.6, clear = 1.4, speed = 51.3, accel = 4.4, rev = 15.6, turn = 40,
+-- M2A3（2000）：约 30.4 吨、VTA-903T 600 马力、公路 61 公里 / 时（同 M2A2；11-29 对公开资料：原来写的 66 公里 / 时是 M2A0 的）
+D.m2a3 = tracked({ cat = "apc", L = 19, W = 9.4, H = 8.4, hullH = 5.6, clear = 1.4, speed = 47.4, accel = 4.4, rev = 15.6, turn = 40,
   rw = { n = 6, r = 0.95, x = 3.7, z0 = -6.8, z1 = 6.8 }, skirt = true,
   turret = { pivot = V(0, 5.6, -0.4), size = V(5.0, 1.8, 5.2), style = "ifv", trav = 60, elev = { -9, 55 }, tow = true },
   gun = { pivot = V(0, 0.7, -2.4), len = 6.5, cal = 0.24 }, coax = V(0.9, 0.7, -2.5),
@@ -792,6 +794,11 @@ do
     local m = script and script.Parent and script.Parent:FindFirstChild("ImportedMeta")
     return m and require(m) or nil
   end)
+  local VL = nil   -- 同模型各型的外观微调（VariantLooks：炮管长短、车顶机枪换手动的）
+  pcall(function()
+    local m = script and script.Parent and script.Parent:FindFirstChild("VariantLooks")
+    VL = m and require(m) or nil
+  end)
   if ok and type(IM) == "table" and IM.alias and IM.m then
     for id, key in pairs(IM.alias) do
       local d, info = D[id], IM.m[key]
@@ -811,11 +818,17 @@ do
         if info.coax then d.coax = V(info.coax[1], info.coax[2], info.coax[3]) - tur end
         -- 遥控武器站（M1A2 车长位的 CROWS + M2）：底座跟着炮塔转、自己再转，M2 自己俯仰；机枪那一栏从并列机枪换成它的 12.7 毫米机枪
         --   （用户：机枪也要能转动、开火位置和枪口对上、弹道顺着枪管）
+        -- 同一个原模型的几型车各自微调（VariantLooks，用户 11-29）：炮管长短（豹 2A4 的 L/44、M1 的 105 毫米）——炮口跟着挪；
+        --   早期型没有 CROWS（M1A2、SEP）：车顶换手动 M2，并列机枪照旧
+        local LK = VL and VL.get(id)
+        if LK and LK.gun and LK.gun.len and d.gun and d.gun.len then d.gun.len = d.gun.len * LK.gun.len end
         if info.rws and info.rws.p and info.rws.g then
           local rp = V(info.rws.p[1], info.rws.p[2], info.rws.p[3])
           local rg = V(info.rws.g[1], info.rws.g[2], info.rws.g[3])
-          d.rws = { pivot = rp - tur, gun = rg - rp, len = info.rws.muz or 2.5, trav = 120, rate = 90, elev = { -20, 60 }, mk = info.rws.mk }
-          if info.rws.mk == "manual" then   -- 手动的车长重机枪（99A 的 12.7 毫米，真车上还有一挺 7.62 并列机枪）：并列机枪留着，第 3 栏是车顶重机枪
+          local mk = (LK and LK.rws) or info.rws.mk
+          d.rws = { pivot = rp - tur, gun = rg - rp, len = info.rws.muz or 2.5, trav = 120, rate = 90, elev = { -20, 60 }, mk = mk }
+          -- 手动的车长重机枪（99A 的 12.7 毫米；M1 一族、T-90 的车长机枪 keep：真车上另有一挺并列机枪）：并列机枪留着，第 3 栏是车顶重机枪
+          if mk == "manual" or info.rws.keep then
             table.insert(d.weapons, "hmg")
           else
             for i, wid in ipairs(d.weapons) do

@@ -1151,7 +1151,7 @@ def("Clouds", "Instance", { Cover = { T.number, 0.5 }, Density = { T.number, 0.7
 def("MeshPart", "BasePart", { TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
   TextureContent = { function(v) return v == nil or (type(v) == "table" and v.__content) end, nil } })
 def("SurfaceAppearance", "Instance", { ColorMap = { T.string, "" }, NormalMap = { T.string, "" }, RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" },
-  AlphaMode = { E("AlphaMode"), Enum.AlphaMode.Overlay } })
+  AlphaMode = { E("AlphaMode"), Enum.AlphaMode.Overlay }, Color = { T.Color3, newC3(1, 1, 1) } })   -- Color：贴图乘的色调（涂装、VariantLooks）
 -- 材质变体（雪山的地面雪贴图：Client/SnowLook.lua 运行时建，MaterialService:SetBaseMaterialOverride 换掉地形的材质）
 def("MaterialVariant", "Instance", { BaseMaterial = { E("Material"), Enum.Material.Plastic }, ColorMap = { T.string, "" }, NormalMap = { T.string, "" },
   RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" }, StudsPerTile = { T.number, 10 } })

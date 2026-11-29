@@ -9,6 +9,8 @@ local VehModels = {}
 -- 原模型（网页版装备模型原样转的 models/veh/<模型键>.glb，Studio 里导入后由 Imports.lua 收进 ReplicatedStorage.Imported.Veh.<模型键>）：
 --   有就整辆换成它（真实尺寸，不缩放；车体、炮塔、炮、各个车轮照元数据 ImportedMeta 摆、按各自的转轴动），没有就用下面零件拼的
 local RS = game:GetService("ReplicatedStorage")
+local VL = nil   -- 同模型各型的外观微调（VariantLooks，用户 11-29）
+pcall(function() VL = require(game:GetService("ReplicatedStorage"):WaitForChild("VariantLooks", 5)) end)
 local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没出来时的底色（原贴图的平均色）
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
@@ -146,6 +148,11 @@ function VehModels.build(d, team, mods, paint)
   local ikey, info, folder = importedFor(d)
   if ikey then
     local function v3(t) return V(t[1], t[2], t[3]) end
+    -- 同一个原模型的几型车各自的外观微调（VariantLooks：炮管长短粗细、车顶机枪换手动的、补的小件、整车色调；用户 11-29）
+    local LK = VL and VL.get(d.id) or nil
+    local lkGun = LK and LK.gun
+    local lkHide = LK and LK.hide or {}
+    local lkManual = LK and LK.rws == "manual"
     local tpiv = info.tur and v3(info.tur) or d.turret.pivot
     local gpiv = info.gun and v3(info.gun) or (tpiv + d.gun.pivot)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
@@ -155,6 +162,9 @@ function VehModels.build(d, team, mods, paint)
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
     if noMg then rpiv, rgpiv = nil, nil end
+    if lkManual and rpiv and rgpiv then   -- CROWS 换成手动机枪：原模型的武器站、机枪不画（下面照 99A 拼一挺）
+      lkHide = setmetatable({ Rws = true, RwsGun = true }, { __index = lkHide })
+    end
     -- 车轮：每个轮一个弹簧（中心、半径照原模型）；轮式车最前面 d.steer 排转向
     local wix, names = {}, {}
     for g in pairs(info.wheels or {}) do table.insert(names, g) end
@@ -207,10 +217,21 @@ function VehModels.build(d, team, mods, paint)
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
       -- k = int：原模型自带的车内（M1A1 的炮塔内饰，拆成 Int_* 十几块）不放进车模——坐进车里时内饰（InteriorAbrams）自己克隆、按组摆（炮尾后坐、握把摆）
-      if src and src:IsA("BasePart") and not (noMg and p.g == "RwsGun") and not replaced[name] and p.k ~= "int" then
+      if src and src:IsA("BasePart") and not (noMg and p.g == "RwsGun") and not replaced[name] and p.k ~= "int" and not lkHide[p.g] and not lkHide[name] then
         local mp = Tint.fix(src:Clone(), src)
         mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
         mp.Size = v3(p.s)
+        -- 炮管长短粗细（VariantLooks.gun）：只动长条的那几块（长 ≥ 宽、高的 2.5 倍），沿炮管方向从耳轴往前伸缩
+        local gunScaled = nil
+        if lkGun and (p.g == "Gun" or p.g == "Gun1" or p.g == "Gun2") then
+          local sz = v3(p.s)
+          if sz.Z >= 2.5 * math.max(sz.X, sz.Y) then
+            local kl, kd = lkGun.len or 1, lkGun.dia or 1
+            mp.Size = V(sz.X * kd, sz.Y * kd, sz.Z * kl)
+            local c0 = v3(p.c)
+            gunScaled = V(c0.X, c0.Y, gpiv.Z + (c0.Z - gpiv.Z) * kl)
+          end
+        end
         -- 原模型里这块本来就没贴图（JLTV、M270 整车都是）：照原材质的颜色上色——Studio 导入时不一定把材质颜色带过来
         local okT, tid = pcall(function() return mp.TextureID end)   -- 不是 MeshPart 的没有这个属性
         if p.col and not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "") then
@@ -218,7 +239,7 @@ function VehModels.build(d, team, mods, paint)
           mp.Material = p.met and Enum.Material.Metal or Enum.Material.SmoothPlastic
           if p.a then mp.Transparency = 1 - p.a end
         end
-        local c = v3(p.c)
+        local c = gunScaled or v3(p.c)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Gun" then grp, off = "gun", CF(c - gpiv)
@@ -280,6 +301,30 @@ function VehModels.build(d, team, mods, paint)
     -- 原模型上没有机枪（或者去掉了）的坦克：元数据的 rws.mk——在座圈上拼一个遥控武器站（tools/models/vehrws.py）
     if info.rws and info.rws.mk and rpiv and rgpiv then
       if info.rws.mk == "manual" then manualMg(rgpiv - rpiv, info.rws.muz or 2.45) else rwsMg(rgpiv - rpiv, info.rws.muz or 2.45) end
+    elseif lkManual and rpiv and rgpiv then   -- 早期型没有 CROWS（M1A2、SEP）：车长舱口一挺手动 M2
+      manualMg(rgpiv - rpiv, (info.rws and info.rws.muz) or 2.45)
+    end
+    -- 补的小件（VariantLooks.add）：红外探照灯、激光测距机、侧裙板、导弹发射筒……按组跟着炮塔、炮、车体
+    if LK and LK.add then
+      for _, a in ipairs(LK.add) do
+        local at, sz = v3(a.at), v3(a.s)
+        local col = (a.col == "dark" and C.dark) or (type(a.col) == "table" and RGB(a.col[1], a.col[2], a.col[3])) or C.base
+        local mat = (a.mat and MAT[a.mat]) or MAT.Metal
+        local shape, rot = nil, CFrame.new()
+        if a.shape == "cylz" then shape, rot = CYL, ALONG_Z elseif a.shape == "cyly" then shape, rot = CYL, UPRIGHT end
+        local g = a.g or "hull"
+        local base = (g == "turret" and (at - tpiv)) or (g == "gun" and (at - gpiv)) or at
+        local bp = add(g, sz, CF(base) * rot, col, mat, shape)
+        if a.mat == "Glass" then bp.Transparency = 0.25 end
+      end
+    end
+    -- 整车色调（VariantLooks.tint）：贴图乘一个颜色（机库里自己选了涂装的，View.lua 随后照涂装再乘一遍）
+    if LK and LK.tint then
+      local tc = RGB(LK.tint[1], LK.tint[2], LK.tint[3])
+      for _, it in ipairs(parts) do
+        local sa = it[1]:FindFirstChildOfClass("SurfaceAppearance")
+        if sa then pcall(function() sa.Color = tc end) end
+      end
     end
     extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }

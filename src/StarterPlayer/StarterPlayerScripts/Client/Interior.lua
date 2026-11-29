@@ -234,7 +234,8 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     --   原来 Shift 开的是驾驶员的热像 / 微光潜望镜——跟着车体、鼠标转不动，99A、国产装甲车的还是绿色微光。现在主镜跟着车体固定的位置（驾驶员），
     --   Shift 跟车外一样进炮长主瞄准镜（镜头在炮长镜里、鼠标 / 方向键转炮）；那个位置自己的镜子挪到 G、T
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：遥控武器站的观瞄（M1A2 车长的 CROWS）从乘员位上拿掉，T 那一位空着
-    if not spec.air and v.def.noRoofMg then
+    -- 车顶是手动机枪的（VariantLooks 的 rws = "manual"：M1A2、M1A2 SEP 还没有 CROWS）：一样没有遥控武器站的观瞄
+    if not spec.air and (v.def.noRoofMg or (v.def.rws and v.def.rws.mk == "manual")) then
       for _, sp in pairs(spec.stations or {}) do
         for slot, o in pairs(sp.optics or {}) do
           if o.rws then sp.optics[slot] = nil end
