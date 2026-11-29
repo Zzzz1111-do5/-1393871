@@ -1980,7 +1980,8 @@ R.services.RunService = service("RunService", {}, { ro = {
     if side() ~= "client" then error("RenderStepped 只能在客户端用", 3) end
     return R.RenderStepped
   end,
-}, methods = { IsStudio = function() return true end, IsServer = function() return side() == "server" end, IsClient = function() return side() == "client" end,
+}, methods = { IsStudio = function() return R.notStudio ~= true end,   -- 测试设 R.notStudio = true：当成上线的游戏
+  IsServer = function() return side() == "server" end, IsClient = function() return side() == "client" end,
   -- 同 Roblox：绑上的按优先级从小到大跑（原来按绑定先后，测不出谁先谁后的问题——记录仪晃动和后坐力的先后就是这样，用户 11-21）
   BindToRenderStep = function(_, name, prio, f)
     if side() ~= "client" then error("BindToRenderStep 只能在客户端用", 2) end

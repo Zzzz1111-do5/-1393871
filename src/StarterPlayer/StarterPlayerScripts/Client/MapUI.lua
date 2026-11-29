@@ -295,15 +295,108 @@ function MapUI.init(G)
   end
   local baseLab = nil
   local satGen = 0
+  -- 提前烘好的卫星图（用户 11-29「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」）：上线的游戏里 EditableImage 要实名 +
+  --   游戏设置 → 安全里开「允许网格 / 图像 API」，客户端还有内存上限（Studio 都没有），画不出来就是紫黑的错误贴图。
+  --   雪山的卫星图用同一套 MapPaint 提前烘成 4 × 4 张 1024² 的图（tools/snow/minimap_bake.lua → tools/snow/minimap.py → models/snow/minimap.glb，
+  --   每像素约 4.5 格，比现画的细节块还细），Studio「导入 3D」时上传成普通图片（块叫 N_msat<行><列>__Body，Imports.lua 收进 Imported.Scenery）；
+  --   这里读出贴图编号，用普通 ImageLabel 显示，不用 EditableImage。导入了就一直用它（Studio 里也是）；
+  --   没导入：Studio 照旧现画（EditableImage），上线的游戏里只用色块（不再冒出紫黑块），输出窗口提示去导入 minimap.glb
+  local BAKED = { snow = { prefix = "msat", n = 4 } }
+  local tiles, nTiles = {}, 0   -- 细节块（现画的）：[键] = { img, lab, used, sea }
+  local queue = {}              -- [键] = { tx, tz }
+  local baked = nil   -- 用着烘好的图时：{ labs = { ImageLabel… } }
+  local isStudio = false
+  pcall(function() isStudio = game:GetService("RunService"):IsStudio() end)
+  local function bakedTex(key)
+    local imp = RS:FindFirstChild("Imported")
+    local sc = imp and imp:FindFirstChild("Scenery")
+    local f = sc and sc:FindFirstChild(key)
+    local p = f and f:FindFirstChildWhichIsA("BasePart")
+    if not p then return nil end
+    local id = nil
+    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+    if sa then
+      pcall(function() id = sa.ColorMap end)
+      if (id or "") == "" then pcall(function() id = sa.ColorMapContent.Uri end) end
+    end
+    if (id or "") == "" and p:IsA("MeshPart") then
+      pcall(function() id = p.TextureID end)
+      if (id or "") == "" then pcall(function() id = p.TextureContent.Uri end) end
+    end
+    if (id or "") == "" then return nil end
+    return id
+  end
+  local function clearBaked()
+    if not baked then return end
+    for _, l in ipairs(baked.labs) do l:Destroy() end
+    baked = nil
+  end
+  -- 这张图有没有烘好的、导入了没有：全齐了就铺上（返回 true），少一张都不用
+  local function useBaked()
+    local B = BAKED[Map.id or ""]
+    if not B then return false end
+    local ids = {}
+    for r = 0, B.n - 1 do
+      for c = 0, B.n - 1 do
+        local id = bakedTex(B.prefix .. r .. c)
+        if not id then return false end
+        ids[#ids + 1] = { r = r, c = c, id = id }
+      end
+    end
+    clearBaked()
+    baked = { labs = {} }
+    local k = 1 / B.n
+    for _, t in ipairs(ids) do
+      local l = Instance.new("ImageLabel")
+      l.Name = "SatBaked"
+      l.BackgroundTransparency = 1
+      l.BorderSizePixel = 0
+      l.Image = t.id
+      l.Position = UDim2.fromScale(t.c * k, t.r * k)
+      l.Size = UDim2.fromScale(k, k)
+      l.ZIndex = 1
+      l.Parent = land
+      table.insert(baked.labs, l)
+    end
+    -- 现画的（Studio 里先画上的底图、细节块）收起来
+    if baseLab then baseLab:Destroy() baseLab = nil end
+    for key0, t in pairs(tiles) do
+      if t.lab then t.lab:Destroy() end
+      if t.img then pcall(function() t.img:Destroy() end) end
+      tiles[key0] = nil
+    end
+    nTiles = 0
+    table.clear(queue)
+    satReady = true
+    bands.Visible = false
+    return true
+  end
+  G.mapSatBaked = function() return baked ~= nil end   -- 测试用
+  local warnedBaked = false
   local function startSat(delay)
     satGen += 1
     local my = satGen
     satReady = false
     bands.Visible = true
+    clearBaked()
     if baseLab then baseLab:Destroy() baseLab = nil end
     task.spawn(function()
       task.wait(delay or 1)   -- 开局别的先跑
       if my ~= satGen then return end
+      if useBaked() then return end
+      -- 导入的块可能还在往下传（进服头几秒）：一边等一边照旧（Studio 现画、上线的游戏是色块），等到了换上
+      task.spawn(function()
+        for _ = 1, 60 do
+          task.wait(3)
+          if my ~= satGen or baked then return end
+          if useBaked() then return end
+        end
+        if not baked and BAKED[Map.id or ""] and not warnedBaked then
+          warnedBaked = true
+          warn("[全面大战场] 小地图的卫星图还没导入：Studio「导入 3D」导入 models/snow/minimap.glb（16 张图），上线的游戏里才有卫星图（没导入只有色块）")
+        end
+      end)
+      if not isStudio then return end   -- 上线的游戏不现画（EditableImage 画不出来就是紫黑块）
       local NB = 512
       local img = newImage(NB)
       local lab = img and satLabel(img, 0, 0, 1, 1)
@@ -312,7 +405,7 @@ function MapUI.init(G)
         return
       end
       baseLab = lab
-      if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen end) then
+      if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen and not baked end) and not baked then
         satReady = true
         bands.Visible = false
       end
@@ -323,12 +416,10 @@ function MapUI.init(G)
   local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
   local TPX = touch and 80 or 128
   local TILE = 800
-  local tiles, nTiles = {}, 0   -- [键] = { img, lab, used, sea }
-  local queue = {}              -- [键] = { tx, tz }
   local focusX, focusZ = nil, nil
   local function key(tx, tz) return tx * 100000 + tz end
   function G.mapFocus(x, z, radius)
-    if not satReady then return end
+    if not satReady or baked then return end   -- 用着烘好的图：不用现画细节块
     focusX, focusZ = x, z
     local R = math.min((radius or 600) * 1.5, TILE * 2.5)
     local now = os.clock()

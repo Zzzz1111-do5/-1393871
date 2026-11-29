@@ -976,3 +976,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   服务器每帧 4 毫秒；远程事件 8.5 KB/秒。真 Luau 比模拟器快几倍，脚本不是大头，卡主要在画面（三角形），所以先减面。
   场景（模拟器里没导入模型、按零件拼的）：workspace 3.5 万个实例，投影子的零件 4355、半透明 342、粒子 472、点光源 98、射灯 66——用户 F7 截图来了再看要不要动。
 
+
+### B（11-29：用户「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」「直升机挂载位置有问题」）
+
+- **小地图**：上线的游戏里 EditableImage 要账号实名 + 游戏设置开「允许网格 / 图像 API」，客户端还有内存上限（Studio、服务器都不管），
+  画不出来就是错误贴图（紫黑块）。MapUI.lua 改成优先用提前烘好的卫星图：`tools/snow/minimap_bake.lua`（模拟器里跑同一套 MapPaint，4 进程约 2 分钟）
+  → `tools/snow/minimap.py` → `models/snow/minimap.glb`（16 块 N_msat<行><列>__Body，每张 1024²，每像素约 4.5 格），导入时上传成普通图片，
+  客户端读贴图编号用普通 ImageLabel 显示。没导入：Studio 照旧现画，**上线的游戏不再建 EditableImage**（只有色块）。测试 `tools/mock/minimap.lua [live] [nobake]`。
+  **改了雪山的地形 / MapPaint 配色以后要重烘一次**（不然小地图跟地形对不上）。
+  别的模块（HudArt 的车辆全息图、弹种图、内饰道具的 OpticMesh）线上也用 EditableImage，用户没开 API 的话一样可能是紫黑块——要么开 API，要么照这里的办法烘成图。
+- **直升机挂点**：`tools/models/heli_pylons.py` 在 models/air/*.glb 上打射线量短翼、挂架（渲图对过）。air2glb.py 的 fit_pylon 有几架找歪了，
+  改在 `PYL_FIX`（air2glb.py，重新生成 ImportedAir 不会冲掉），ImportedAir.lua 的 pyl 同步改了：AH-1S（原模型只有左边一根短杆、机身中线在 x = +0.5，
+  右边那根 AirModels.lua 的 IMPFIX 补成方块）、米-24 右翼尖、卡-52 右内侧、米-28（原模型自带挂架、火箭巢、导轨：挂点对准它们）。
+  **通用直升机（style = "utility"）的原模型比 AirDefs 的坐标靠前 5～9 格**（原模型旋翼轴 z − AirDefs rotor.hub.z）：拼的挂架照 AirDefs 摆就落在机身后半段、
+  离机身悬空。AirModels.lua 的 UTILFIX（dz、side、own）把挂架挪到原模型上；UH-60 / 直-20 原模型自带 ESSS，不另拼。
+  服务器 Air.lua 的 stationWorld 改成导入了原模型就照 pyl 的位置发射（原来一律 AirDefs 的 s.pos，攻击直升机也差好几格）。测试 `tools/mock/helipyl.lua`。
+- 清理第三批（删步兵、枪械、瞄具模型）做了一半、用户说先别搞：收在 `git stash`（「清理第三批（步兵、模型）做到一半」），没提交。

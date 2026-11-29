@@ -718,6 +718,33 @@ function Air.init(G)
 
   -- 挂点的世界位置
   --   歼-20 侧弹舱（AirDefs 的 sideArm）：霹雳-10 在挂架转出舱外的位置发射（s.pos 是收在舱里的位置）
+  -- 导入了原模型的飞机：挂点挪到了原模型的机翼 / 短翼 / 挂架下面（ImportedAir 的 pyl，客户端 AirModels 照它画弹）——从画着弹的地方打出去
+  --   （原来一律照 AirDefs 的 s.pos：直升机的原模型跟 AirDefs 的坐标差好几格，火箭、导弹从挂架后面冒出来；用户 11-29「直升机挂载位置有问题」）
+  local IA = nil
+  pcall(function() IA = require(RS:WaitForChild("ImportedAir", 5)) end)
+  local impSt = {}   -- [型号] = { [挂点号] = 模型坐标 }（只记找到了的：导入的块开服时就收好了，没找到的下次再看）
+  local function impStations(d)
+    if impSt[d.id] then return impSt[d.id] end
+    local imp = RS:FindFirstChild("Imported")
+    local air = imp and imp:FindFirstChild("Air")
+    if not (IA and IA.alias and IA.m and air) then return nil end
+    for _, id in ipairs({ d.id, d.like }) do
+      local k = IA.alias[id]
+      if k then
+        k = string.gsub(k, "~$", "")
+        local info = IA.m[k]
+        local adjs = info and info.pyl and (info.pyl[d.id] or (d.like and info.pyl[d.like]))
+        if adjs and next(adjs) and air:FindFirstChild(k) then
+          local hp = (d.kind == "heli") and 0.4 or 0.8   -- 挂架高（同 AirModels：弹顶在翼下表面往下这么多）
+          local c = {}
+          for i, a in pairs(adjs) do c[i] = V(a[3], a[1] - d.gearH - hp, a[2]) end
+          impSt[d.id] = c
+          return c
+        end
+      end
+    end
+    return nil
+  end
   local function stationWorld(e, s)
     local arm = e.def.sideArm
     if arm and s.bay and s.bay ~= "main" then
@@ -725,8 +752,11 @@ function Air.init(G)
       local P = Vector3.new(sd * arm.p.X, arm.p.Y, s.pos.Z)
       return e.root.CFrame * CF((CF(P) * CFrame.Angles(0, 0, -sd * arm.A) * CF(s.pos - P)).Position)
     end
-    return e.root.CFrame * CF(s.pos)
+    local i = table.find(e.def.st or {}, s)
+    local ip = i and not s.bay and impStations(e.def)
+    return e.root.CFrame * CF((ip and ip[i]) or s.pos)
   end
+  G.airStationWorld = stationWorld   -- 测试用
   -- 选一个还有这种弹的挂点（左右交替）
   local function pickStation(e, wid)
     local d = e.def

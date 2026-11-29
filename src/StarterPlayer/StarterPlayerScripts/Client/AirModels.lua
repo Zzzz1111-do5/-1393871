@@ -385,6 +385,20 @@ end
 --   那几块当蒙皮一直画，整架抬高 lift 格（放下起落架时机身离地的高度，真机全高减模型高），用零件拼的起落架（用户：部分飞机没有起落架）
 local NOGEAR = { a10 = 2.5, a10_v2 = 2.5, a10_v3 = 2.5, b2 = 4.8, b2_v2 = 4.8, b2_v3 = 4.8 }
 AM.NOGEAR = NOGEAR
+-- 原模型缺的零件，补成方块（元数据坐标：c 中心、s 大小，col 颜色）；见 AM.build 里用它的地方
+local IMPFIX = {
+  ah1s = { { c = { 3.185, 3.9, -5.625 }, s = { 2.75, 0.15, 0.5 }, col = { 139, 144, 121 } } },   -- 右边（+X）的短翼：照左边那根镜像（机身中线 x = +0.5）
+}
+-- 通用直升机（挂架是零件拼的）配原模型（用户 11-29「直升机挂载位置有问题」）：原模型的旋翼轴比 AirDefs 的 rotor.hub 靠前 5～9 格，
+--   照 AirDefs 摆的挂架和弹就落在机身后半段、离机身还有一两格（UH-1N 整个悬空；UH-60 原模型自带 ESSS 外挂架和副油箱，又在下面多拼了一套）。
+--   dz：前后挪多少（原模型旋翼轴 z − AirDefs hub z）；side：挂架贴着的机身侧面 |x|（tools/models/heli_pylons.py 在 GLB 上横着打射线量的，挂架那个高度）；
+--   own：原模型自带外挂架（UH-60 的 ESSS），不另拼挂架。弹的位置在 ImportedAir 的 pyl 表（照这里算好的）
+local UTILFIX = {
+  uh60 = { own = true },
+  uh1n = { side = 3.35, dz = -5.69 },
+  mi8 = { side = 3.39, dz = -8.6 },
+  z8 = { side = 4.6, dz = -4.85 },
+}
 -- 原模型没有飞行员眼位（ImportedAir 的 pit 是 tools/models/air_anim.py 的 PIT 表生成的，这几个没量）：照原模型量的（用户 11-24：飞机座舱眼位修好）。
 --   没有 pit 时座舱退回猜的眼位 V(0, H*0.35, -L*0.3)，UH-60 那个点在机舱顶上、旋翼旁边，AH-64 比座舱盖还高，轰-6K 在机身中段——
 --   内饰拼在那里，屏幕被机身盖住（B 11-22 把挡屏幕的零件收起来了，但人其实坐在机舱外面）。
@@ -1564,10 +1578,12 @@ function AM.build(d, team, load)
       wheel(CF(0, -1.4, T.hub.Z - 6), 0.6, 0.4)
       -- 外挂架短翼（挂了东西才有；原模型没有短翼，这个照旧拼）
       TAG = "store"
+      local UF = imp and UTILFIX[imp.key]
       for i, s in ipairs(d.st or {}) do
-        if load and load[i] then
+        if load and load[i] and not (UF and UF.own) then
           local sd = (s.pos.X >= 0) and 1 or -1
-          local p = box(V(4.6, 0.4, 2.6), CF(sd * (cw / 2 + 2.2), s.pos.Y + 0.6, s.pos.Z), skinD)
+          local x = UF and UF.side and (UF.side + 2.2) or (cw / 2 + 2.2)   -- 内沿贴着机身侧面（往里伸 0.1）
+          local p = box(V(4.6, 0.4, 2.6), CF(sd * x, s.pos.Y + 0.6, s.pos.Z + (UF and UF.dz or 0)), skinD)
           table.insert(M.pylons, p)
         end
       end
@@ -1784,6 +1800,12 @@ function AM.build(d, team, load)
       local disc = add(newPart(m, V(0.08, (R.r or 2.5) * 2.02, (R.r or 2.5) * 2.02), RGB(40, 42, 44), MAT.Glass, CYL, 1), UPRIGHT, "r", { hub = hub, f = function() return 0 end })
       disc.p.CastShadow = false
       M.pdiscs = { disc }
+    end
+    -- 原模型缺的零件（用户 11-29「直升机挂载位置有问题」）：AH-1S 的原模型只有左边（−X）一根短翼，右边没有——右边的发射架挂在半空；
+    --   照左边那根（tools/models/heli_pylons.py 在 models/air/ah1s.glb 上量的：x −3.56～−0.81、高 3.9、前后 −5.88～−5.38；这个模型的机身中线在 x = +0.5）
+    --   镜像补一根（元数据坐标，颜色是原贴图的平均色）
+    for _, f in ipairs(IMPFIX[imp.key] or {}) do
+      box(V(f.s[1], f.s[2], f.s[3]), CF(V(f.c[1], f.c[2], f.c[3]) + O), RGB(f.col[1], f.col[2], f.col[3]), MAT.SmoothPlastic, "b")
     end
     for _, w in ipairs(I.wells or {}) do
       local wp = newPart(m, V(math.max(w.s[1] - 0.1, 0.1), math.max(w.s[2], 0.1), math.max(w.s[3] - 0.1, 0.1)), DARK, MAT.SmoothPlastic)
