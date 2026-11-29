@@ -204,7 +204,8 @@ do
   end
   f.Parent = sc
 end
-for i, key in ipairs({ "snowtex", "slushtex", "skyft", "skybk", "skylf", "skyrt", "skyup", "skydn", "moontex", "suntex" }) do
+for i, key in ipairs({ "snowtex", "slushtex", "skyft", "skybk", "skylf", "skyrt", "skyup", "skydn", "moontex", "suntex",
+  "farft", "farbk", "farlf", "farrt", "farup", "fardn" }) do   -- far??：白天的远山天空盒（tools/snow/skyfar.py，11-29）
   local f = R.Instance.new("Folder")
   f.Name = key
   local b = R.Instance.new("MeshPart")
@@ -257,7 +258,15 @@ R.workspace:SetAttribute("DayFix", 12)
 R.run(1.5)
 local fDay = sky and sky.SkyboxFt
 R.workspace:SetAttribute("DayFix", nil)
-check(fNight == "rbxassetid://103" and fDay ~= "rbxassetid://103", "夜里是银河天空盒（" .. tostring(fNight) .. "），白天换回原来的（" .. tostring(fDay) .. "）")
+check(fNight == "rbxassetid://103" and fDay == "rbxassetid://111", "夜里是银河天空盒（" .. tostring(fNight) .. "），白天是烘好的远山天空盒（" .. tostring(fDay) .. "，应为 111）")
+do   -- 远山六个面都对上（Ft 111、Bk 112、Lf 113、Rt 114、Up 115、Dn 116）
+  local okAll = sky ~= nil
+  for i, prop in ipairs({ "SkyboxFt", "SkyboxBk", "SkyboxLf", "SkyboxRt", "SkyboxUp", "SkyboxDn" }) do
+    if okAll and sky[prop] ~= "rbxassetid://" .. (110 + i) then okAll = false end
+  end
+  local _, _, farOn = C.snowSkyOn()
+  check(okAll and farOn, "白天的天空盒六个面都是远山的图（战雷 / 3A：几十公里外的山烘进天空盒）")
+end
 -- 云（11-29 用户「天上有时候还会有建模」「游戏还是卡的不行」）：只有 Roblox 地形的那层体积云——
 --   原来雪山上空几百朵透明切片拼的云（SnowClouds）、别的图几十团半透明球拼的积云（Warfx），侧着看、贴图没加载出来时是天上一块块的片和球
 do

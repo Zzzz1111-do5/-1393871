@@ -2024,6 +2024,12 @@ function Drive.init(G)
       f.man = nil
       f.leadY, f.leadP = ry, rp   -- 测距那一刻跟踪的角速度（弧度 / 秒）：提前量
       f.trk = hitM
+      st.trkMove = 0
+      -- 第一次锁上：提示一句（不知道有这个功能的，会以为镜子自己在转）
+      if hitM and not st.trkTold and G.toast then
+        st.trkTold = true
+        pcall(G.toast, T("drv.trackOn"), "info")
+      end
       if G.sfx then pcall(G.sfx, "uiClick") end
     end
     if later then return apply end
@@ -2501,10 +2507,16 @@ function Drive.init(G)
       st.camYaw -= md.X * sens
       st.camPitch = math.clamp(st.camPitch - md.Y * sens, -0.75, camPitchHi(st))
     end
-    -- 自动目标跟踪（猎歼式火控，测距锁住的车）：瞄准线自己跟着它（按炮塔最快转速）；动鼠标、退镜、目标没了就解除
+    -- 自动目标跟踪（猎歼式火控，测距锁住的车）：瞄准线自己跟着它（按炮塔最快转速）；动鼠标、按方向键、退镜、目标没了就解除
+    --   11-29 用户「开镜又开始自动旋转了」：原来鼠标一帧挪 8 以上才解除——微调瞄准时一帧才挪一两格，一直解不掉，
+    --   瞄准线被锁住的车拽着自己转。现在锁上以后鼠标累计挪 2 以上（或者按方向键）就放开
     local trk = st.fcs.trk
     if trk then
-      if not st.sight or not trk.Parent or md.Magnitude > 8 or trk:GetAttribute("Dead") then st.fcs.trk = nil
+      st.trkMove = (st.trkMove or 0) + md.Magnitude
+      local akx, aky = arrows()
+      if not st.sight or not trk.Parent or st.trkMove > 2 or akx ~= 0 or aky ~= 0 or trk:GetAttribute("Dead") then
+        st.fcs.trk = nil
+        st.trkMove = 0
       else
         local dv = trk:GetPivot().Position - cam.CFrame.Position
         local wy = math.atan2(-dv.X, -dv.Z)

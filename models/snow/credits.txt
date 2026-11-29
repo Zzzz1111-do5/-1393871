@@ -19,3 +19,7 @@
   改动：照模型的颜色画成太阳圆盘（临边昏暗、外面一圈光晕）
 
 房子见 models/bld/snow_credits.txt；树、灌木、地面雪贴图见 models/scenery/credits.txt
+
+白天的天空盒：远处海上的山（models/snow/skyfar.glb，tools/snow/skyfar.py 在 Blender 里烘、tools/snow/skyfar_pack.py 打包）：
+· 用的是上面的「Icy Terrain Export」josevega、「Snow Mountain」hkp941111 两个山体模型（CC-BY 4.0）
+  改动：转着、缩放着摆成海上几道山脉（离镜头 3.6～9.5 万格），加天空渐变、远处的大气雾，渲染成天空盒的六个面（1024²）

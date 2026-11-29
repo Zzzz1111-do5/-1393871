@@ -272,6 +272,22 @@ local look = cam.CFrame.LookVector
 local want = (tp - cam.CFrame.Position).Unit
 local off = math.deg(math.acos(clampN(look:Dot(want), -1, 1)))
 check(st.fcs.trk == tgt.model and off < 0.6, string.format("瞄准线跟着车走：偏 %.2f°", off))
+-- 11-29 用户「开镜又开始自动旋转了」：微调瞄准（鼠标一帧挪一格）也要解除——原来一帧挪 8 以上才解除，慢慢挪一直被锁住的车拽着转
+for _ = 1, 4 do
+  R.mouseDelta = R.Vector2.new(1, 0)
+  R.run(1 / 60)
+end
+check(st.fcs.trk == nil, "鼠标慢慢挪一点（一帧 1 格、挪 4 帧）：自动跟踪解除了")
+do   -- 重新对准挪过去的车（跟踪的偏差另外查）再测
+  local v2 = C.views[tgt.model]
+  settle(v2 and v2.cf and v2.cf.Position or tgt.root.CFrame.Position, 6)
+end
+lase()
+check(st.fcs.trk == tgt.model, "再测一次距：又锁上")
+T.key(T.Enum.KeyCode.Left, true)
+R.run(0.1)
+T.key(T.Enum.KeyCode.Left, false)
+check(st.fcs.trk == nil, "按方向键：自动跟踪解除")
 st.fcs.trk = nil
 G.moveEnt(tgt, tcf0)
 R.run(0.5)

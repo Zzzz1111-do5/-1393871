@@ -83,24 +83,30 @@ function SnowLook.init(G)
   --   用户 11-26 晚给的三个 Sketchfab 模型（Night Sky Visible Spectrum Monochromatic、Ganymede、The Sun）：tools/snow/sky.py 切成七张图，
   --   各贴在一块薄片上（models/snow/sky.glb：N_skyft__Body …、N_moontex__Body、N_suntex__Body），导入时上传；这里读出来设到 Lighting 的 Sky 上
   --   昼夜照旧是 DayNight.lua 走；星空天空盒只在天黑（太阳落山后、天亮前）挂上，白天换回原来的天空（不然白天也是一片黑底星空）。离开雪山时还原
+  --   白天的天空盒（11-29 用户「战雷怎么做到那么大那么精致的地图还不卡的」「那你就这么做」——战雷 / 3A 的「远山烘进天空盒」）：
+  --   海那边十几到四十公里外一道道雪山，Blender 里烘成六张图（tools/snow/skyfar.py → models/snow/skyfar.glb：N_farft__Body …），
+  --   挂在天空盒上不花一点渲染（几十公里外没有视差，画成图看不出来）；没导入 skyfar.glb 照旧是原来的天空
   local SKY = { SkyboxFt = "skyft", SkyboxBk = "skybk", SkyboxLf = "skylf", SkyboxRt = "skyrt", SkyboxUp = "skyup", SkyboxDn = "skydn",
     MoonTextureId = "moontex", SunTextureId = "suntex" }
+  local FAR = { SkyboxFt = "farft", SkyboxBk = "farbk", SkyboxLf = "farlf", SkyboxRt = "farrt", SkyboxUp = "farup", SkyboxDn = "fardn" }
   local BOX = { "SkyboxFt", "SkyboxBk", "SkyboxLf", "SkyboxRt", "SkyboxUp", "SkyboxDn" }
-  local skyOrig, skyIds, skyNight = nil, nil, nil
+  local skyOrig, skyIds, skyNight, farIds = nil, nil, nil, nil
   local function isNight()
     local h = game:GetService("Lighting").ClockTime
     return h < 5.6 or h > 18.4
   end
   -- 天黑天亮时换天空盒（每半秒看一次）
   local function skyBox()
-    if not skyOrig or not skyIds then return end
+    if not skyOrig or not (skyIds or farIds) then return end
     local n = isNight()
     if n == skyNight then return end
     skyNight = n
     local sky = game:GetService("Lighting"):FindFirstChildOfClass("Sky")
     if not sky then return end
     pcall(function()
-      for _, prop in ipairs(BOX) do sky[prop] = n and skyIds[prop] or skyOrig[prop] end
+      for _, prop in ipairs(BOX) do
+        sky[prop] = (n and skyIds and skyIds[prop]) or ((not n) and farIds and farIds[prop]) or skyOrig[prop]
+      end
     end)
   end
   local function applySky()
@@ -114,27 +120,35 @@ function SnowLook.init(G)
       end
       return true
     end
-    local ids = {}
-    for prop, key in pairs(SKY) do
-      local t = texOf(key)
-      if not t then return false end   -- 七张少一张都不换（天空盒缺一面难看）
-      ids[prop] = t.color
+    -- 一套少一张都不换（天空盒缺一面难看）：夜里的星空（七张）、白天的远山（六张）各算各的
+    local function idsOf(T)
+      local out = {}
+      for prop, key in pairs(T) do
+        local t = texOf(key)
+        if not t then return nil end
+        out[prop] = t.color
+      end
+      return out
     end
+    local ids, far = idsOf(SKY), idsOf(FAR)
+    if not ids and not far then return false end
     local ok = pcall(function()
       skyOrig = skyOrig or { StarCount = sky.StarCount, MoonAngularSize = sky.MoonAngularSize, SunAngularSize = sky.SunAngularSize }
       for prop in pairs(SKY) do skyOrig[prop] = skyOrig[prop] or sky[prop] end
-      skyIds = ids
-      sky.MoonTextureId, sky.SunTextureId = ids.MoonTextureId, ids.SunTextureId
+      skyIds, farIds = ids, far
+      if ids then
+        sky.MoonTextureId, sky.SunTextureId = ids.MoonTextureId, ids.SunTextureId
+        sky.StarCount = 1200        -- 银河星空自己有星星：Roblox 自带的星星少放一点（一闪一闪的点缀）
+        sky.MoonAngularSize = 9     -- 木卫三：大一点、看得清上面的纹路
+        sky.SunAngularSize = 14
+      end
       skyNight = nil
       skyBox()
-      sky.StarCount = 1200        -- 银河星空自己有星星：Roblox 自带的星星少放一点（一闪一闪的点缀）
-      sky.MoonAngularSize = 9     -- 木卫三：大一点、看得清上面的纹路
-      sky.SunAngularSize = 14
       sky.CelestialBodiesShown = true
     end)
     return ok
   end
-  G.snowSkyOn = function() return skyOrig ~= nil, skyNight end   -- 测试用
+  G.snowSkyOn = function() return skyOrig ~= nil, skyNight, farIds ~= nil end   -- 测试用
 
   ---------------------------------------------------------------- 下雪
 
@@ -284,11 +298,11 @@ function SnowLook.init(G)
   end
   G.onMap(onMap)
   onMap()
-  -- 进服时 winter.glb、sky.glb 的块可能还在往下传：过一会儿再试一次（只试没换上的）
+  -- 进服时 winter.glb、sky.glb、skyfar.glb 的块可能还在往下传：过一会儿再试一次（只试没换上的）
   task.delay(20, function()
     if Map.NAME ~= "snow" then return end
     if next(overridden) == nil then apply() end
-    if not skyOrig then applySky() end
+    if not (skyIds and farIds) then applySky() end   -- 星空、远山两套哪套还没换上
     buildWrecks()   -- 车模型可能刚传到：重摆一遍（用真模型）
   end)
   G.snowLookApplied = function() local n = 0 for _ in pairs(overridden) do n += 1 end return n end   -- 测试用
