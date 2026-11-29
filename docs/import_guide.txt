@@ -746,6 +746,10 @@ local SSS=game:GetService("ServerScriptService") local SS=game:GetService("Serve
 
      输出（Window → Output）里出现「脚本换好了：33 项……」就好了（项数以后可能变）：同名的旧脚本删掉、新的放到原来的位置，ScriptsUpdate 文件夹自己删掉。
   4. 保存（要上线就「发布到 Roblox」）。
+  命令栏打不开（11-29 用户 Mac 上 ⌘9、Window → Command Bar 都出不来：多半是命令栏被挪到屏幕外了）——用插件代替，装一次以后一直能用：
+    a. 资源管理器 ServerStorage 那一行右边的「+」→ Script，双击打开，全选删掉，把 tools/studio/ScriptsSwapPlugin.lua 整段贴进去。
+    b. 资源管理器里右键这个 Script →「Save as Local Plugin…」→ 保存。存好那一下插件就跑：Output 写「脚本换好了：… 项」。
+    c. 刚才那个 Script 删掉，⌘S 保存。以后再「Insert from File…」插入新的 ScriptsUpdate.rbxmx，插件半秒后自动换好，保存就行。
   注意：只有涉及「要重导模型」的更新（上面写着「第 N 包：重导 …」的）才需要另外导模型；只改脚本的更新这四步就够了。
   还有：地点文件自己的设置 ScriptsUpdate 换不了——Workspace 的流式加载（D 第五包）、Terrain 的草叶（A 第七包）要照那一包里写的在属性面板里手动设一次；
     11-27 光影：资源管理器 Lighting → 属性里 LightingStyle 选 Realistic、PrioritizeLightingQuality 取消勾选（画质往下降时先保视野距离、M3 上更顺；脚本改不了这两项）。

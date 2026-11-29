@@ -1,0 +1,52 @@
+-- 全面大战场：一键换脚本插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
+--   装法：在 Studio 里新建一个 Script（资源管理器 ServerStorage 旁边的「+」→ Script），把这整段贴进去，
+--         在资源管理器里右键这个 Script →「Save as Local Plugin…」（存成本地插件）。存好那一下插件就跑一次。
+--   作用：在编辑状态下，地点里有 ScriptsUpdate 文件夹（插在 ServerStorage、ServerScriptService、Workspace 都行）就把里面的脚本换上去——
+--         同名的旧脚本删掉、新的放到原来的位置（ReplicatedStorage、ServerScriptService、StarterPlayerScripts），导入的模型、地图不动，
+--         ScriptsUpdate 文件夹自己删掉，Output 里写「脚本换好了：… 项」。之后记得保存。
+--   插件一直留着就行：以后每次「Insert from File…」插入新的 ScriptsUpdate.rbxmx，它会自动换好（不用再找命令栏）。
+--   不想要了：Plugins 标签 →「Plugins Folder」打开插件文件夹，删掉这个插件的文件。
+local RunService = game:GetService("RunService")
+if not RunService:IsEdit() then return end   -- 测试运行中不动（那时候改的东西停下来就没了）
+
+local SSS = game:GetService("ServerScriptService")
+local SS = game:GetService("ServerStorage")
+
+local function apply()
+	local u = SSS:FindFirstChild("ScriptsUpdate") or SS:FindFirstChild("ScriptsUpdate") or workspace:FindFirstChild("ScriptsUpdate")
+	if not u then return end
+	u.Parent = SS   -- 先挪出 ServerScriptService（放在那里的服务器脚本会跟着运行）
+	for _, c in ipairs(SSS:GetChildren()) do
+		if c.Name == "ScriptsUpdate" then c:Destroy() end   -- 以前多插的几份
+	end
+	local to = {
+		ReplicatedStorage = game:GetService("ReplicatedStorage"),
+		ServerScriptService = SSS,
+		StarterPlayerScripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts"),
+	}
+	local n = 0
+	for k, svc in pairs(to) do
+		local f = u:FindFirstChild(k)
+		if f and svc then
+			for _, c in ipairs(f:GetChildren()) do
+				local old = svc:FindFirstChild(c.Name)
+				if old then old:Destroy() end
+				c.Parent = svc
+				n += 1
+			end
+		end
+	end
+	u:Destroy()
+	pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("ScriptsUpdate") end)
+	print("[全面大战场] 脚本换好了：" .. n .. " 项（导入的模型、地图都没动），记得保存（⌘S / Ctrl+S）")
+end
+
+apply()
+-- 以后插入新的 ScriptsUpdate.rbxmx：插进来半秒后自动换
+for _, root in ipairs({ SSS, SS, workspace }) do
+	root.ChildAdded:Connect(function(c)
+		if c.Name == "ScriptsUpdate" then
+			task.delay(0.5, apply)
+		end
+	end)
+end
