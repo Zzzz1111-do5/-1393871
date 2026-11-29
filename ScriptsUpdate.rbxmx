@@ -1883,7 +1883,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-29 16:14 f9ae7af"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-29 16:45 0124241"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -9999,10 +9999,10 @@ add("air.ovrTag", "迎角限制 关", "AoA LIM OFF")
 add("air.bombN1", "投弹：单投（一次一枚）", "Bombs: single")
 add("air.bombN2", "投弹：双投（两枚一起）", "Bombs: pair")
 add("air.bombN0", "投弹：齐投（这种炸弹全部，一枚接一枚）", "Bombs: salvo (all of this type, one after another)")
-add("air.poiSet", "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（Alt + 中键对着天上取消）", "Target point set: steer by the arrow, bombs release automatically over the red box (Alt+MMB at the sky clears it)")
+add("air.poiSet", "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（中键对着天上取消）", "Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)")
 add("air.poiOff", "目标点取消了", "Target point cleared")
 add("air.bsTitle", "轰炸瞄准镜", "BOMBSIGHT")
-add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向", "F7 exit · F drop · Shift+B single / pair / salvo · Alt+MMB target point (auto release) · Z zoom · mouse left/right adjusts heading")
+add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · 中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向", "F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading")
 add("air.bsAlt", "高度  {1} 米", "ALT  {1} m")
 add("air.bsSpd", "地速  {1} 千米/时", "GS  {1} km/h")
 add("air.bsFall", "落下  {1} 秒", "FALL  {1} s")
@@ -10553,7 +10553,7 @@ add("nuke.det", "核爆", "Nuclear detonation")
 add("nuke.fallout", "辐射区：快离开", "Radiation zone: get out")
 add("nuke.feed", "核打击", "nuclear strike")
 add("nuke.tag", "☢ 爆心", "☢ Ground zero")
--- 地面防空车的雷达开关（Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
+-- 地面防空车的雷达开关（0，原来 Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
 add("grad.on", "雷达打开：搜索中（开着在发射，敌机的告警器看得到你）", "Radar ON: searching (emitting — enemy RWRs can see you)")
 add("grad.off", "雷达关闭：敌机的告警器看不到你，你也看不到雷达目标", "Radar OFF: enemy RWRs can't see you, and you get no radar contacts")
 -- 挂着核弹出击（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）
@@ -10620,12 +10620,12 @@ add("air.notYet", "尚未开战", "Weapons cold")
 add("air.needLock", "未锁定", "No lock")
 add("air.needRadar", "需要雷达锁定（半主动雷达弹要自己的雷达一直照着目标）", "Radar lock required (semi-active radar missiles need your radar on the target)")
 add("air.madDog", "未锁定发射：导弹飞出去自己开导引头找前方的目标", "Fired without lock: the missile turns on its own seeker and searches ahead")
-add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Alt+F 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · Alt+R 雷达开关 · Alt+Q 雷达量程 · Alt+E 雷达模式（RWS / TWS / ACM）· Alt+Z 扫描方式 · ←/→ 雷达左右偏转 · Alt+↑↓ / Alt+滚轮 雷达天线俯仰 · Alt+C 天线回中 · Alt+T 选雷达目标 · Alt+F 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
-  "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Alt+F locks it; beaming breaks the lock) · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
-add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · Alt+R 雷达开关 · Alt+Q 雷达量程 · Alt+E 雷达模式（RWS / TWS / ACM）· Alt+Z 扫描方式 · ←/→ 雷达左右偏转 · Alt+↑↓ / Alt+滚轮 雷达天线俯仰 · Alt+C 天线回中 · Alt+T 选雷达目标 · Alt+F 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（自动投弹）· 空格 跳伞",
-  "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · Space bail out")
-add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 侧飞 · Q/E 转机头 · Alt 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E turn the nose · Alt free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
+add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
+  "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
+add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
+  "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out")
+add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 侧飞 · Q/E 转机头 · 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E turn the nose · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
 -- 飞机平显（Fly.lua）：速度、高度框的标题，右侧武器栏的热诱弹；光电吊舱（P）的画面
 add("hud.spd", "速度 km/h", "SPD km/h")
 add("hud.alt", "高度 m", "ALT m")
@@ -11776,7 +11776,7 @@ add("xr.drives", "方向机 / 高低机", "Traverse / elevation drives")
 add("xr.optics", "观瞄", "Optics")
 add("xr.era", "爆反", "ERA")
 add("xr.other", "其他", "Other")
-add("xr.altHint", "按住 Alt：用鼠标指部件看名字、状态", "Hold Alt: point at parts to see names and status")
+add("xr.altHint", "按住 Ctrl：用鼠标指部件看名字、状态", "Hold Ctrl: point at parts to see names and status")
 add("xr.hurt", "受损", "Damaged")
 add("xr.dead", "坏了 / 阵亡", "Destroyed / KIA")
 -- 11-27「x 透视不够细节」：图例多的几类、鼠标指着的部件旁边写的名字 / 状态 / 细节
@@ -11923,8 +11923,8 @@ add("wt.radarRange", "雷达量程 {1} km", "Radar range {1} km")
 add("wt.mslAct", "导弹导引头已开机", "Missile seeker active")
 add("wt.dlLost", "数据链中断", "Datalink lost")
 -- 机载雷达（Radar.lua / Fly.lua，用户 11-27「飞机雷达按型号照战雷做、能用键控制雷达方向」）：照战雷手动锁——R / Alt+T 选目标、Alt+F 锁定；模式字样用真机缩写（中英一样）
-add("rd.keys", "Alt + R 开关 · Q 量程 · E 模式 · Z 扫描", "Alt + R on/off · Q range · E mode · Z scan")   -- 屏下两行（各 316 像素宽）
-add("rd.keys2", "←→ 左右偏转 · Alt + T 选目标 · F 锁定 · ↑↓ / 滚轮 俯仰 · C 回中", "←→ slew · Alt + T target · F lock · ↑↓/wheel elev · C center")   -- 11-28：左右偏转不用按 Alt
+add("rd.keys", "0 开关 · 7 量程 · 8 模式 · 9 扫描", "0 on/off · 7 range · 8 mode · 9 scan")   -- 屏下两行（各 316 像素宽）
+add("rd.keys2", "←→ 左右偏转 · ↑↓ 俯仰 · - 回中 · R 选目标 · Y 锁定", "←→ slew · ↑↓ elev · - center · R target · Y lock")   -- 11-28：左右偏转不用按 Alt
 add("rd.scanT", "扫描 ±{1}° · {2} 行（一帧 {3} 秒）", "Scan ±{1}° · {2} bar (frame {3} s)")
 add("rd.modeT", "{1}：{2}", "{1}: {2}")
 add("rd.m.rws", "搜索（边搜索边测距）", "range-while-search")
@@ -11933,7 +11933,7 @@ add("rd.m.acm", "近战（近处第一个扫到的自动锁定）", "air combat 
 add("rd.center", "雷达天线回中", "Radar antenna centered")
 add("rd.alt", "上 {1} / 下 {2} km", "hi {1} / lo {2} km")   -- 扫描区在光标距离（量程一半）上盖住的海拔
 add("rd.noTgt", "雷达屏上没有目标", "No radar contacts")
-add("rd.isOff", "雷达关着（Alt+R 打开）", "Radar is off (Alt+R)")
+add("rd.isOff", "雷达关着（按 0 打开）", "Radar is off (press 0)")
 add("rd.cantSee", "雷达看不见这个目标", "The radar can't see that target")
 add("rd.lockFar", "太远，锁不上（{1} km 以内）", "Too far to lock (within {1} km)")
 add("rd.lockOff", "目标偏离机头太多，转过去再锁", "Target too far off the nose — turn toward it")
@@ -12153,7 +12153,7 @@ return {
     ["air.bombN2"] = "Bomben: paarweise",
     ["air.bsAlt"] = "HÖHE  {1} m",
     ["air.bsFall"] = "FALL  {1} s",
-    ["air.bsHint"] = "F7 beenden · F abwerfen · Shift+B einzeln / paarweise / Salve · Alt+MMT Zielpunkt (Auto-Abwurf) · Z Zoom · Maus links/rechts korrigiert Kurs",
+    ["air.bsHint"] = "F7 beenden · F abwerfen · Shift+B einzeln / paarweise / Salve · MMT Zielpunkt (Auto-Abwurf) · Z Zoom · Maus links/rechts korrigiert Kurs",
     ["air.bsMode0"] = "SALVE",
     ["air.bsMode1"] = "EINZELN",
     ["air.bsMode2"] = "PAAR",
@@ -12173,9 +12173,9 @@ return {
     ["air.fuelP"] = "Kraftstoff {1}%",
     ["air.gearState.down"] = "Fahrwerk ausgefahren",
     ["air.gearState.up"] = "Fahrwerk eingefahren",
-    ["air.helpHeli"] = "Das Fadenkreuz gibt die Richtung vor (wie in War Thunder): tiefer zielen kippt den Rotor nach vorn und fliegt voraus, höher zielen hebt die Nase (bremsen, steigen) · W hoch / S runter (hält die Höhe beim Loslassen) · A/D seitwärts · Q/E Nase drehen · Alt Freiblick · LMT Bordkanone · F Raketen · 1-6 wählen · R nächstes Ziel · P Behälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Tanks abwerfen · Leertaste aussteigen",
-    ["air.helpJet"] = "Maus gibt die Flugrichtung vor (War-Thunder-Mauszielen: das Flugzeug folgt) · W/S Nicken · A/D Rollen · Q/E Seitenruder (gehalten = direkte Steuerung, loslassen, um der Maus zu folgen) · RMT (oder C) halten und ziehen zum Umsehen · M Tastatursteuerung · Shift/Strg/Mausrad Schub (am Boden im Leerlauf Strg halten zum Zurückrollen) · B Luftbremse · LMT Bordkanone (feuert entlang der Nase; der kleine Kreis vor Feindflugzeugen ist der Vorhalt) · F Rakete / Bombe (Radarraketen: R wählt ein Ziel auf dem Radarschirm, Alt+F schaltet auf; Beaming bricht die Aufschaltung) · 1-6 wählen · R nächstes Ziel · Alt+R Radar an/aus · Alt+Q Radarreichweite · Alt+E Radarmodus (RWS / TWS / ACM) · Alt+Z Suchmuster · ←/→ Radar nach links / rechts schwenken · Alt+↑↓ / Alt+Rad Antennenneigung · Alt+C Antenne zentrieren · Alt+T Radarziel wählen · Alt+F Radar aufschalten / lösen · F7 Bombenvisier · Shift+B einzeln / paarweise / Salve · Alt+MMT Zielpunkt markieren (Auto-Abwurf) · P Zielbehälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Zusatztanks abwerfen · G Fahrwerk · Leertaste aussteigen",
-    ["air.helpJetKb"] = "W Nase runter · S Nase hoch · A/D Rollen · Q/E Seitenruder · Shift mehr Schub · Strg weniger Schub (am Boden im Leerlauf halten zum Zurückrollen) · RMT halten und ziehen zum Umsehen (Blick bleibt beim Manövrieren stehen) · LMT Bordkanone (feuert auf die Nasenmarke; hängt sich an Feindfahrzeuge innerhalb 6° und hält vor) · F Rakete · 1-6 wählen · R nächstes Ziel · Alt+R Radar an/aus · Alt+Q Radarreichweite · Alt+E Radarmodus (RWS / TWS / ACM) · Alt+Z Suchmuster · ←/→ Radar nach links / rechts schwenken · Alt+↑↓ / Alt+Rad Antennenneigung · Alt+C Antenne zentrieren · Alt+T Radarziel wählen · Alt+F Radar aufschalten / lösen · P Zielbehälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Zusatztanks abwerfen · G Fahrwerk · M Mauszielen (War Thunder) · F7 Bombenvisier · Shift+B einzeln / paarweise / Salve · Alt+MMT Zielpunkt markieren (Auto-Abwurf) · Leertaste aussteigen",
+    ["air.helpHeli"] = "Das Fadenkreuz gibt die Richtung vor (wie in War Thunder): tiefer zielen kippt den Rotor nach vorn und fliegt voraus, höher zielen hebt die Nase (bremsen, steigen) · W hoch / S runter (hält die Höhe beim Loslassen) · A/D seitwärts · Q/E Nase drehen · C Freiblick · LMT Bordkanone · F Raketen · 1-6 wählen · R nächstes Ziel · P Behälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Tanks abwerfen · Leertaste aussteigen",
+    ["air.helpJet"] = "Maus gibt die Flugrichtung vor (War-Thunder-Mauszielen: das Flugzeug folgt) · W/S Nicken · A/D Rollen · Q/E Seitenruder (gehalten = direkte Steuerung, loslassen, um der Maus zu folgen) · RMT (oder C) halten und ziehen zum Umsehen · M Tastatursteuerung · Shift/Strg/Mausrad Schub (am Boden im Leerlauf Strg halten zum Zurückrollen) · B Luftbremse · LMT Bordkanone (feuert entlang der Nase; der kleine Kreis vor Feindflugzeugen ist der Vorhalt) · F Rakete / Bombe (Radarraketen: R wählt ein Ziel auf dem Radarschirm, Y schaltet auf; Beaming bricht die Aufschaltung) · 1-6 wählen · R nächstes Ziel · 0 Radar an/aus · 7 Radarreichweite · 8 Radarmodus (RWS / TWS / ACM) · 9 Suchmuster · ←/→ Radar nach links / rechts schwenken · ↑/↓ Antennenneigung · - Antenne zentrieren · Y Radar aufschalten / lösen · F7 Bombenvisier · Shift+B einzeln / paarweise / Salve · MMT (mit Bomben) Zielpunkt markieren (Auto-Abwurf) · P Zielbehälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Zusatztanks abwerfen · G Fahrwerk · Leertaste aussteigen",
+    ["air.helpJetKb"] = "W Nase runter · S Nase hoch · A/D Rollen · Q/E Seitenruder · Shift mehr Schub · Strg weniger Schub (am Boden im Leerlauf halten zum Zurückrollen) · RMT halten und ziehen zum Umsehen (Blick bleibt beim Manövrieren stehen) · LMT Bordkanone (feuert auf die Nasenmarke; hängt sich an Feindfahrzeuge innerhalb 6° und hält vor) · F Rakete · 1-6 wählen · R nächstes Ziel · 0 Radar an/aus · 7 Radarreichweite · 8 Radarmodus (RWS / TWS / ACM) · 9 Suchmuster · ←/→ Radar nach links / rechts schwenken · ↑/↓ Antennenneigung · - Antenne zentrieren · Y Radar aufschalten / lösen · P Zielbehälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Zusatztanks abwerfen · G Fahrwerk · M Mauszielen (War Thunder) · F7 Bombenvisier · Shift+B einzeln / paarweise / Salve · MMT (mit Bomben) Zielpunkt markieren (Auto-Abwurf) · Leertaste aussteigen",
     ["air.helpPass"] = "Du bist Mitfahrer · Maus umsehen · Leertaste abspringen (Fallschirm in der Luft)",
     ["air.helpUav"] = "Maus lenken (Zielen) · W schneller · S langsamer · A/D rollen · LMT Bordkanone · F Rakete · 1-6 wählen · R nächstes Ziel · RMT/V Ansicht wechseln · Z Zoom (Rad zum Feinjustieren) · G Fahrwerk · Leertaste Tablet wegstecken",
     ["air.irOn"] = "Wärmebild (N: Nachtsicht → Wärmebild → aus)",
@@ -12206,7 +12206,7 @@ return {
     ["air.ovrTag"] = "AoA-BEGR. AUS",
     ["air.passenger"] = "(Passagier)",
     ["air.poiOff"] = "Zielpunkt gelöscht",
-    ["air.poiSet"] = "Zielpunkt gesetzt: nach dem Pfeil steuern, die Bomben fallen automatisch über dem roten Kasten (Alt+MMT in den Himmel löscht ihn)",
+    ["air.poiSet"] = "Zielpunkt gesetzt: nach dem Pfeil steuern, die Bomben fallen automatisch über dem roten Kasten (MMT in den Himmel löscht ihn)",
     ["air.pullup"] = "HOCHZIEHEN",
     ["air.radarClutter"] = "BODENECHO",
     ["air.radarLock"] = "Radar-Aufschaltung",
@@ -13057,9 +13057,9 @@ return {
     ["rd.cantSee"] = "Das Radar sieht dieses Ziel nicht",
     ["rd.center"] = "Radarantenne zentriert",
     ["rd.iffFriend"] = "IFF: verbündet, keine Aufschaltung",
-    ["rd.isOff"] = "Radar ist aus (Alt+R)",
-    ["rd.keys"] = "Alt + R an/aus · Q Reichweite · E Modus · Z Suche",
-    ["rd.keys2"] = "←→ schwenken · Alt + T Ziel · F aufschalten · ↑↓ / Rad Neigung · C Mitte",
+    ["rd.isOff"] = "Radar ist aus (0)",
+    ["rd.keys"] = "0 an/aus · 7 Reichweite · 8 Modus · 9 Suche",
+    ["rd.keys2"] = "←→ schwenken · ↑↓ Neigung · - Mitte · R Ziel · Y aufschalten",
     ["rd.kind.pd"] = "Puls-Doppler",
     ["rd.kind.pdp"] = "Puls-Doppler + Puls",
     ["rd.kind.pulse"] = "Puls",
@@ -14037,7 +14037,7 @@ return {
     ["wtt.rackOut"] = "Bereitschaftsmagazin leer",
     ["wtt.rkey"] = "R Entfernung",
     ["wtt.space"] = "LEER",
-    ["xr.altHint"] = "Alt halten: auf Teile zeigen, um Name und Zustand zu sehen",
+    ["xr.altHint"] = "Ctrl halten: auf Teile zeigen, um Name und Zustand zu sehen",
     ["xr.ammo"] = "Munition",
     ["xr.barrel"] = "Rohr",
     ["xr.breech"] = "Verschluss",
@@ -14478,8 +14478,8 @@ return {
     ["RP "] = "FP ",
     ["RP +"] = "FP +",
     ["RPS-42 hemispheric radar"] = "RPS-42 Halbkugelradar",
-    ["Radar is off: Alt+R to switch it on before locking"] = "Radar ist aus: Alt+R zum Einschalten vor dem Aufschalten",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar aus (feindliche RWR sehen dich nicht) · Alt+R zum Einschalten",
+    ["Radar is off: press 0 to switch it on before locking"] = "Radar ist aus: 0 zum Einschalten vor dem Aufschalten",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "Radar aus (feindliche RWR sehen dich nicht) · 0 zum Einschalten",
     ["Radiator"] = "Kühler",
     ["Ranging radar only"] = "Nur Entfernungsradar",
     ["Rank "] = "Rang ",
@@ -14654,7 +14654,7 @@ return {
     ["vs KE"] = "gg. KE",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · SUCHE (strahlt ab, verrät dich) · ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · VERFOLGUNG (feindliches RWR warnt) · ",
-    ["○ RADAR OFF · Alt+R · "] = "○ RADAR AUS · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ RADAR AUS · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ Zonen einnehmen und halten",
     ["☆ Support ground forces, win air superiority"] = "☆ Bodentruppen unterstützen, Luftüberlegenheit erringen",
   },
@@ -14677,7 +14677,7 @@ return {
     ["air.bombN1"] = "Bombas: de una en una",
     ["air.bombN2"] = "Bombas: en pareja",
     ["air.bsFall"] = "CAÍDA  {1} s",
-    ["air.bsHint"] = "F7 salir · F soltar · Shift+B una / pareja / salva · Alt+botón central punto objetivo (suelta auto) · Z zoom · ratón izq./der. corrige el rumbo",
+    ["air.bsHint"] = "F7 salir · F soltar · Shift+B una / pareja / salva · botón central punto objetivo (suelta auto) · Z zoom · ratón izq./der. corrige el rumbo",
     ["air.bsMode0"] = "SALVA",
     ["air.bsMode1"] = "UNA",
     ["air.bsMode2"] = "PAREJA",
@@ -14697,9 +14697,9 @@ return {
     ["air.fuelP"] = "Combustible {1}%",
     ["air.gearState.down"] = "Tren abajo",
     ["air.gearState.up"] = "Tren arriba",
-    ["air.helpHeli"] = "La mira fija la dirección (como en War Thunder): apunta más abajo para inclinar el rotor y avanzar, más arriba para encabritar (frenar, subir) · W subir / S bajar (mantiene la altitud al soltar) · A/D lateral · Q/E girar el morro · Alt vista libre · clic izq. cañón · F misiles/cohetes · 1-6 seleccionar · R siguiente objetivo · P contenedor · N visión nocturna / térmica · X bengalas · J soltar tanques · Espacio salir",
-    ["air.helpJet"] = "El ratón fija la dirección de vuelo (apuntado de War Thunder: el avión lo sigue) · W/S cabeceo · A/D alabeo · Q/E timón (pulsado = control directo, suéltalo para seguir al ratón) · mantén clic der. (o C) y arrastra para mirar alrededor · M vuelo con teclado · Shift/Ctrl/rueda acelerador (en tierra al ralentí mantén Ctrl para retroceder) · B aerofreno · clic izq. cañón (dispara en el eje del morro; el círculo pequeño delante de los aviones enemigos es la anticipación) · F misil / bomba (misiles de radar: R elige un objetivo en la pantalla del radar, Alt+F lo fija; volar de costado rompe la fijación) · 1-6 seleccionar · R siguiente objetivo · Alt+R radar sí/no · Alt+Q alcance del radar · Alt+E modo de radar (RWS / TWS / ACM) · Alt+Z patrón de barrido · ←/→ girar el radar a izq. / der. · Alt+↑↓ / Alt+rueda elevación de la antena · Alt+C centrar antena · Alt+T elegir objetivo de radar · Alt+F fijar / soltar radar · F7 mira de bombardeo · Shift+B una / pareja / salva · Alt+botón central punto objetivo (suelta auto) · P contenedor de designación · N visión nocturna / térmica · X bengalas · J soltar tanques · G tren · Espacio eyectarse",
-    ["air.helpJetKb"] = "W morro abajo · S morro arriba · A/D alabeo · Q/E timón · Shift más acelerador · Ctrl menos acelerador (en tierra al ralentí mantén para retroceder) · mantén clic der. y arrastra para mirar alrededor (la vista no se mueve al maniobrar) · clic izq. cañón (dispara al marcador del morro; se pega a vehículos enemigos a menos de 6° y anticipa) · F misil · 1-6 seleccionar · R siguiente objetivo · Alt+R radar sí/no · Alt+Q alcance del radar · Alt+E modo de radar (RWS / TWS / ACM) · Alt+Z patrón de barrido · ←/→ girar el radar a izq. / der. · Alt+↑↓ / Alt+rueda elevación de la antena · Alt+C centrar antena · Alt+T elegir objetivo de radar · Alt+F fijar / soltar radar · P contenedor de designación · N visión nocturna / térmica · X bengalas · J soltar tanques · G tren · M apuntado con ratón (War Thunder) · F7 mira de bombardeo · Shift+B una / pareja / salva · Alt+botón central punto objetivo (suelta auto) · Espacio eyectarse",
+    ["air.helpHeli"] = "La mira fija la dirección (como en War Thunder): apunta más abajo para inclinar el rotor y avanzar, más arriba para encabritar (frenar, subir) · W subir / S bajar (mantiene la altitud al soltar) · A/D lateral · Q/E girar el morro · C vista libre · clic izq. cañón · F misiles/cohetes · 1-6 seleccionar · R siguiente objetivo · P contenedor · N visión nocturna / térmica · X bengalas · J soltar tanques · Espacio salir",
+    ["air.helpJet"] = "El ratón fija la dirección de vuelo (apuntado de War Thunder: el avión lo sigue) · W/S cabeceo · A/D alabeo · Q/E timón (pulsado = control directo, suéltalo para seguir al ratón) · mantén clic der. (o C) y arrastra para mirar alrededor · M vuelo con teclado · Shift/Ctrl/rueda acelerador (en tierra al ralentí mantén Ctrl para retroceder) · B aerofreno · clic izq. cañón (dispara en el eje del morro; el círculo pequeño delante de los aviones enemigos es la anticipación) · F misil / bomba (misiles de radar: R elige un objetivo en la pantalla del radar, Y lo fija; volar de costado rompe la fijación) · 1-6 seleccionar · R siguiente objetivo · 0 radar sí/no · 7 alcance del radar · 8 modo de radar (RWS / TWS / ACM) · 9 patrón de barrido · ←/→ girar el radar a izq. / der. · ↑/↓ elevación de la antena · - centrar antena · Y fijar / soltar radar · F7 mira de bombardeo · Shift+B una / pareja / salva · botón central (con bombas) punto objetivo (suelta auto) · P contenedor de designación · N visión nocturna / térmica · X bengalas · J soltar tanques · G tren · Espacio eyectarse",
+    ["air.helpJetKb"] = "W morro abajo · S morro arriba · A/D alabeo · Q/E timón · Shift más acelerador · Ctrl menos acelerador (en tierra al ralentí mantén para retroceder) · mantén clic der. y arrastra para mirar alrededor (la vista no se mueve al maniobrar) · clic izq. cañón (dispara al marcador del morro; se pega a vehículos enemigos a menos de 6° y anticipa) · F misil · 1-6 seleccionar · R siguiente objetivo · 0 radar sí/no · 7 alcance del radar · 8 modo de radar (RWS / TWS / ACM) · 9 patrón de barrido · ←/→ girar el radar a izq. / der. · ↑/↓ elevación de la antena · - centrar antena · Y fijar / soltar radar · P contenedor de designación · N visión nocturna / térmica · X bengalas · J soltar tanques · G tren · M apuntado con ratón (War Thunder) · F7 mira de bombardeo · Shift+B una / pareja / salva · botón central (con bombas) punto objetivo (suelta auto) · Espacio eyectarse",
     ["air.helpPass"] = "Eres pasajero · ratón mirar · Espacio saltar (paracaídas si estás en el aire)",
     ["air.helpUav"] = "Ratón dirigir (mira) · W acelerar · S frenar · A/D alabeo · clic izq. cañón · F misil · 1-6 seleccionar · R siguiente objetivo · clic der./V cambiar vista · Z zoom (rueda para afinar) · G tren · Espacio guardar la tableta",
     ["air.irOn"] = "Térmica (N: visión nocturna → térmica → apagado)",
@@ -14730,7 +14730,7 @@ return {
     ["air.ovrTag"] = "LIM. AoA DES.",
     ["air.passenger"] = "(pasajero)",
     ["air.poiOff"] = "Punto objetivo borrado",
-    ["air.poiSet"] = "Punto objetivo fijado: sigue la flecha, las bombas se sueltan solas sobre el recuadro rojo (Alt+botón central al cielo lo borra)",
+    ["air.poiSet"] = "Punto objetivo fijado: sigue la flecha, las bombas se sueltan solas sobre el recuadro rojo (botón central al cielo lo borra)",
     ["air.pullup"] = "ARRIBA",
     ["air.radarClutter"] = "ECOS DE SUELO",
     ["air.radarLock"] = "Fijación de radar",
@@ -15583,9 +15583,9 @@ return {
     ["rd.cantSee"] = "El radar no ve ese objetivo",
     ["rd.center"] = "Antena de radar centrada",
     ["rd.iffFriend"] = "IFF: aliado, no se puede fijar",
-    ["rd.isOff"] = "El radar está apagado (Alt+R)",
-    ["rd.keys"] = "Alt + R sí/no · Q alcance · E modo · Z barrido",
-    ["rd.keys2"] = "←→ girar · Alt + T objetivo · F fijar · ↑↓ / rueda elevación · C centro",
+    ["rd.isOff"] = "El radar está apagado (0)",
+    ["rd.keys"] = "0 sí/no · 7 alcance · 8 modo · 9 barrido",
+    ["rd.keys2"] = "←→ girar · ↑↓ elevación · - centro · R objetivo · Y fijar",
     ["rd.kind.pd"] = "Doppler de pulsos",
     ["rd.kind.pdp"] = "Doppler de pulsos + pulsos",
     ["rd.kind.pulse"] = "de pulsos",
@@ -16587,7 +16587,7 @@ return {
     ["wtt.rackOut"] = "Portaproyectiles listo vacío",
     ["wtt.rkey"] = "R distancia",
     ["wtt.space"] = "ESP",
-    ["xr.altHint"] = "Mantén Alt: señala piezas para ver nombre y estado",
+    ["xr.altHint"] = "Mantén Ctrl: señala piezas para ver nombre y estado",
     ["xr.ammo"] = "Munición",
     ["xr.barrel"] = "Tubo",
     ["xr.breech"] = "Recámara",
@@ -17027,8 +17027,8 @@ return {
     ["RP "] = "PI ",
     ["RP +"] = "PI +",
     ["RPS-42 hemispheric radar"] = "Radar hemisférico RPS-42",
-    ["Radar is off: Alt+R to switch it on before locking"] = "Radar apagado: Alt+R para encenderlo antes de fijar",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar apagado (los RWR enemigos no te ven) · Alt+R para encender",
+    ["Radar is off: press 0 to switch it on before locking"] = "Radar apagado: 0 para encenderlo antes de fijar",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "Radar apagado (los RWR enemigos no te ven) · 0 para encender",
     ["Radiator"] = "Radiador",
     ["Ranging radar only"] = "Solo radar telemétrico",
     ["Rank "] = "Rango ",
@@ -17203,7 +17203,7 @@ return {
     ["vs KE"] = "contra KE",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · BÚSQUEDA (emitiendo, te delata) · ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · SEGUIMIENTO (RWR enemigo alertado) · ",
-    ["○ RADAR OFF · Alt+R · "] = "○ RADAR APAGADO · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ RADAR APAGADO · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ Captura y mantén las zonas",
     ["☆ Support ground forces, win air superiority"] = "☆ Apoya a las fuerzas terrestres, gana la superioridad aérea",
   },
@@ -17226,7 +17226,7 @@ return {
     ["air.bombN1"] = "Bombes : une par une",
     ["air.bombN2"] = "Bombes : par paire",
     ["air.bsFall"] = "CHUTE  {1} s",
-    ["air.bsHint"] = "F7 quitter · F larguer · Shift+B une / paire / salve · Alt+clic molette point cible (largage auto) · Z zoom · souris gauche/droite corrige le cap",
+    ["air.bsHint"] = "F7 quitter · F larguer · Shift+B une / paire / salve · clic molette point cible (largage auto) · Z zoom · souris gauche/droite corrige le cap",
     ["air.bsMode0"] = "SALVE",
     ["air.bsMode1"] = "UNE",
     ["air.bsMode2"] = "PAIRE",
@@ -17246,9 +17246,9 @@ return {
     ["air.fuelP"] = "Carburant {1}%",
     ["air.gearState.down"] = "Train sorti",
     ["air.gearState.up"] = "Train rentré",
-    ["air.helpHeli"] = "La visée fixe la direction (comme dans War Thunder) : visez plus bas pour incliner le rotor et avancer, plus haut pour cabrer (ralentir, monter) · W monter / S descendre (maintient l'altitude au relâchement) · A/D déplacement latéral · Q/E tourner le nez · Alt vue libre · clic gauche canon · F missiles/roquettes · 1-6 sélection · R cible suivante · P nacelle · N vision nocturne / thermique · X leurres · J larguer les réservoirs · Espace sortir",
-    ["air.helpJet"] = "La souris donne la direction de vol (visée souris de War Thunder : l'avion suit) · W/S tangage · A/D roulis · Q/E palonnier (maintenu = contrôle direct, relâchez pour suivre la souris) · maintenez clic droit (ou C) et glissez pour regarder autour · M pilotage clavier · Shift/Ctrl/molette gaz (au sol au ralenti, maintenez Ctrl pour reculer) · B aérofrein · clic gauche canon (tire dans l'axe du nez ; le petit cercle devant les avions ennemis est l'anticipation) · F missile / bombe (missiles radar : R choisit une cible sur l'écran radar, Alt+F la verrouille ; voler de travers casse le verrouillage) · 1-6 sélection · R cible suivante · Alt+R radar marche/arrêt · Alt+Q échelle radar · Alt+E mode radar (RWS / TWS / ACM) · Alt+Z balayage · ←/→ orienter le radar à gauche / droite · Alt+↑↓ / Alt+molette site de l'antenne · Alt+C centrer l'antenne · Alt+T choisir une cible radar · Alt+F verrouiller / déverrouiller · F7 viseur de bombardement · Shift+B une / paire / salve · Alt+clic molette point cible (largage auto) · P nacelle de désignation · N vision nocturne / thermique · X leurres · J larguer les réservoirs · G train · Espace s'éjecter",
-    ["air.helpJetKb"] = "W piquer · S cabrer · A/D roulis · Q/E palonnier · Shift plus de gaz · Ctrl moins de gaz (au sol au ralenti, maintenez pour reculer) · maintenez clic droit et glissez pour regarder autour (la vue reste fixe pendant les manœuvres) · clic gauche canon (tire sur le repère du nez ; s'accroche aux véhicules ennemis à moins de 6° et anticipe) · F missile · 1-6 sélection · R cible suivante · Alt+R radar marche/arrêt · Alt+Q échelle radar · Alt+E mode radar (RWS / TWS / ACM) · Alt+Z balayage · ←/→ orienter le radar à gauche / droite · Alt+↑↓ / Alt+molette site de l'antenne · Alt+C centrer l'antenne · Alt+T choisir une cible radar · Alt+F verrouiller / déverrouiller · P nacelle de désignation · N vision nocturne / thermique · X leurres · J larguer les réservoirs · G train · M visée souris (War Thunder) · F7 viseur de bombardement · Shift+B une / paire / salve · Alt+clic molette point cible (largage auto) · Espace s'éjecter",
+    ["air.helpHeli"] = "La visée fixe la direction (comme dans War Thunder) : visez plus bas pour incliner le rotor et avancer, plus haut pour cabrer (ralentir, monter) · W monter / S descendre (maintient l'altitude au relâchement) · A/D déplacement latéral · Q/E tourner le nez · C vue libre · clic gauche canon · F missiles/roquettes · 1-6 sélection · R cible suivante · P nacelle · N vision nocturne / thermique · X leurres · J larguer les réservoirs · Espace sortir",
+    ["air.helpJet"] = "La souris donne la direction de vol (visée souris de War Thunder : l'avion suit) · W/S tangage · A/D roulis · Q/E palonnier (maintenu = contrôle direct, relâchez pour suivre la souris) · maintenez clic droit (ou C) et glissez pour regarder autour · M pilotage clavier · Shift/Ctrl/molette gaz (au sol au ralenti, maintenez Ctrl pour reculer) · B aérofrein · clic gauche canon (tire dans l'axe du nez ; le petit cercle devant les avions ennemis est l'anticipation) · F missile / bombe (missiles radar : R choisit une cible sur l'écran radar, Y la verrouille ; voler de travers casse le verrouillage) · 1-6 sélection · R cible suivante · 0 radar marche/arrêt · 7 échelle radar · 8 mode radar (RWS / TWS / ACM) · 9 balayage · ←/→ orienter le radar à gauche / droite · ↑/↓ site de l'antenne · - centrer l'antenne · Y verrouiller / déverrouiller · F7 viseur de bombardement · Shift+B une / paire / salve · clic molette (bombes choisies) point cible (largage auto) · P nacelle de désignation · N vision nocturne / thermique · X leurres · J larguer les réservoirs · G train · Espace s'éjecter",
+    ["air.helpJetKb"] = "W piquer · S cabrer · A/D roulis · Q/E palonnier · Shift plus de gaz · Ctrl moins de gaz (au sol au ralenti, maintenez pour reculer) · maintenez clic droit et glissez pour regarder autour (la vue reste fixe pendant les manœuvres) · clic gauche canon (tire sur le repère du nez ; s'accroche aux véhicules ennemis à moins de 6° et anticipe) · F missile · 1-6 sélection · R cible suivante · 0 radar marche/arrêt · 7 échelle radar · 8 mode radar (RWS / TWS / ACM) · 9 balayage · ←/→ orienter le radar à gauche / droite · ↑/↓ site de l'antenne · - centrer l'antenne · Y verrouiller / déverrouiller · P nacelle de désignation · N vision nocturne / thermique · X leurres · J larguer les réservoirs · G train · M visée souris (War Thunder) · F7 viseur de bombardement · Shift+B une / paire / salve · clic molette (bombes choisies) point cible (largage auto) · Espace s'éjecter",
     ["air.helpPass"] = "Vous êtes passager · souris regarder · Espace sauter (parachute en vol)",
     ["air.helpUav"] = "Souris diriger (visée) · W accélérer · S ralentir · A/D roulis · clic gauche canon · F missile · 1-6 sélection · R cible suivante · clic droit/V changer de vue · Z zoom (molette pour affiner) · G train · Espace ranger la tablette",
     ["air.irOn"] = "Thermique (N : vision nocturne → thermique → arrêt)",
@@ -17279,7 +17279,7 @@ return {
     ["air.ovrTag"] = "LIM. INCID. OFF",
     ["air.passenger"] = "(passager)",
     ["air.poiOff"] = "Point cible effacé",
-    ["air.poiSet"] = "Point cible défini : suivez la flèche, les bombes sont larguées automatiquement au-dessus du cadre rouge (Alt+clic molette vers le ciel l'efface)",
+    ["air.poiSet"] = "Point cible défini : suivez la flèche, les bombes sont larguées automatiquement au-dessus du cadre rouge (clic molette vers le ciel l'efface)",
     ["air.pullup"] = "REMONTEZ",
     ["air.radarClutter"] = "ÉCHOS DE SOL",
     ["air.radarLock"] = "Verrouillage radar",
@@ -18127,9 +18127,9 @@ return {
     ["rd.cantSee"] = "Le radar ne voit pas cette cible",
     ["rd.center"] = "Antenne radar centrée",
     ["rd.iffFriend"] = "IFF : allié, verrouillage impossible",
-    ["rd.isOff"] = "Le radar est éteint (Alt+R)",
-    ["rd.keys"] = "Alt + R marche/arrêt · Q échelle · E mode · Z balayage",
-    ["rd.keys2"] = "←→ orienter · Alt + T cible · F verrouiller · ↑↓ / molette site · C centrer",
+    ["rd.isOff"] = "Le radar est éteint (0)",
+    ["rd.keys"] = "0 marche/arrêt · 7 échelle · 8 mode · 9 balayage",
+    ["rd.keys2"] = "←→ orienter · ↑↓ site · - centrer · R cible · Y verrouiller",
     ["rd.kind.pd"] = "Doppler à impulsions",
     ["rd.kind.pdp"] = "Doppler à impulsions + impulsions",
     ["rd.kind.pulse"] = "à impulsions",
@@ -19134,7 +19134,7 @@ return {
     ["wtt.rackOut"] = "Râtelier prêt vide",
     ["wtt.rkey"] = "R distance",
     ["wtt.space"] = "ESP",
-    ["xr.altHint"] = "Maintenez Alt : pointez une pièce pour voir son nom et son état",
+    ["xr.altHint"] = "Maintenez Ctrl : pointez une pièce pour voir son nom et son état",
     ["xr.ammo"] = "Munitions",
     ["xr.barrel"] = "Tube",
     ["xr.breech"] = "Culasse",
@@ -19574,8 +19574,8 @@ return {
     ["RP "] = "PR ",
     ["RP +"] = "PR +",
     ["RPS-42 hemispheric radar"] = "Radar hémisphérique RPS-42",
-    ["Radar is off: Alt+R to switch it on before locking"] = "Radar coupé : Alt+R pour l'allumer avant de verrouiller",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar coupé (les RWR ennemis ne vous voient pas) · Alt+R pour allumer",
+    ["Radar is off: press 0 to switch it on before locking"] = "Radar coupé : 0 pour l'allumer avant de verrouiller",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "Radar coupé (les RWR ennemis ne vous voient pas) · 0 pour allumer",
     ["Radiator"] = "Radiateur",
     ["Ranging radar only"] = "Radar de télémétrie seul",
     ["Rank "] = "Rang ",
@@ -19750,7 +19750,7 @@ return {
     ["vs KE"] = "contre KE",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · RECHERCHE (émet, vous révèle) · ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · POURSUITE (RWR ennemi en alerte) · ",
-    ["○ RADAR OFF · Alt+R · "] = "○ RADAR COUPÉ · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ RADAR COUPÉ · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ Capturez et tenez les zones",
     ["☆ Support ground forces, win air superiority"] = "☆ Soutenez les forces terrestres, gagnez la supériorité aérienne",
   },
@@ -19774,7 +19774,7 @@ return {
     ["air.bombN2"] = "投下：2 発同時",
     ["air.bsAlt"] = "高度  {1} m",
     ["air.bsFall"] = "落下  {1} 秒",
-    ["air.bsHint"] = "F7 終了 · F 投下 · Shift+B 単発 / 2 発 / 一斉 · Alt+中ボタン 目標点（自動投下）· Z ズーム · マウス左右 針路修正",
+    ["air.bsHint"] = "F7 終了 · F 投下 · Shift+B 単発 / 2 発 / 一斉 · 中ボタン 目標点（自動投下）· Z ズーム · マウス左右 針路修正",
     ["air.bsMode0"] = "一斉",
     ["air.bsMode1"] = "単発",
     ["air.bsMode2"] = "2 発",
@@ -19794,9 +19794,9 @@ return {
     ["air.fuelP"] = "燃料 {1}%",
     ["air.gearState.down"] = "降着装置 下げ",
     ["air.gearState.up"] = "降着装置 上げ",
-    ["air.helpHeli"] = "照準で方向を指定（War Thunder 同様）：下に向けるとローターが前傾して前進、上に向けると機首上げ（減速・上昇）· W 上昇 / S 下降（離すと高度維持）· A/D 横移動 · Q/E 機首旋回 · Alt 自由視点 · 左クリック 機関砲 · F ミサイル/ロケット · 1-6 選択 · R 次の目標 · P ポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · スペース 降りる",
-    ["air.helpJet"] = "マウスで飛行方向を指定（War Thunder 式マウスエイム：機体が追従）· W/S ピッチ · A/D ロール · Q/E ラダー（押している間は直接操縦、離すとマウスに追従）· 右クリック（または C）を押したままドラッグで見回し · M キーボード操縦 · Shift/Ctrl/ホイール スロットル（地上でアイドルのまま Ctrl 長押しで後退）· B エアブレーキ · 左クリック 機関砲（機首方向に撃つ。敵機の前の小円は見越し点）· F ミサイル / 爆弾（レーダーミサイル：R でレーダー画面の目標を選び、Alt+F でロック。真横に飛ばれるとロックが外れる）· 1-6 選択 · R 次の目標 · Alt+R レーダー オン/オフ · Alt+Q レーダー距離 · Alt+E レーダーモード（RWS / TWS / ACM）· Alt+Z 走査方式 · ←/→ レーダー左右偏向 · Alt+↑↓ / Alt+ホイール アンテナ俯仰 · Alt+C アンテナ中央 · Alt+T レーダー目標選択 · Alt+F レーダーロック / 解除 · F7 爆撃照準器 · Shift+B 単発 / 2 発 / 一斉 · Alt+中ボタン 目標点を指定（自動投下）· P ターゲティングポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · G 降着装置 · スペース 脱出",
-    ["air.helpJetKb"] = "W 機首下げ · S 機首上げ · A/D ロール · Q/E ラダー · Shift スロットル上げ · Ctrl スロットル下げ（地上でアイドルのまま長押しで後退）· 右クリックを押したままドラッグで見回し（機動中も視点は固定）· 左クリック 機関砲（機首マーカーへ撃つ。6° 以内の敵車両に吸い付き、見越して撃つ）· F ミサイル · 1-6 選択 · R 次の目標 · Alt+R レーダー オン/オフ · Alt+Q レーダー距離 · Alt+E レーダーモード（RWS / TWS / ACM）· Alt+Z 走査方式 · ←/→ レーダー左右偏向 · Alt+↑↓ / Alt+ホイール アンテナ俯仰 · Alt+C アンテナ中央 · Alt+T レーダー目標選択 · Alt+F レーダーロック / 解除 · P ターゲティングポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · G 降着装置 · M マウスエイム（War Thunder）· F7 爆撃照準器 · Shift+B 単発 / 2 発 / 一斉 · Alt+中ボタン 目標点を指定（自動投下）· スペース 脱出",
+    ["air.helpHeli"] = "照準で方向を指定（War Thunder 同様）：下に向けるとローターが前傾して前進、上に向けると機首上げ（減速・上昇）· W 上昇 / S 下降（離すと高度維持）· A/D 横移動 · Q/E 機首旋回 · C 自由視点 · 左クリック 機関砲 · F ミサイル/ロケット · 1-6 選択 · R 次の目標 · P ポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · スペース 降りる",
+    ["air.helpJet"] = "マウスで飛行方向を指定（War Thunder 式マウスエイム：機体が追従）· W/S ピッチ · A/D ロール · Q/E ラダー（押している間は直接操縦、離すとマウスに追従）· 右クリック（または C）を押したままドラッグで見回し · M キーボード操縦 · Shift/Ctrl/ホイール スロットル（地上でアイドルのまま Ctrl 長押しで後退）· B エアブレーキ · 左クリック 機関砲（機首方向に撃つ。敵機の前の小円は見越し点）· F ミサイル / 爆弾（レーダーミサイル：R でレーダー画面の目標を選び、Y でロック。真横に飛ばれるとロックが外れる）· 1-6 選択 · R 次の目標 · 0 レーダー オン/オフ · 7 レーダー距離 · 8 レーダーモード（RWS / TWS / ACM）· 9 走査方式 · ←/→ レーダー左右偏向 · ↑/↓ アンテナ俯仰 · - アンテナ中央 · Y レーダーロック / 解除 · F7 爆撃照準器 · Shift+B 単発 / 2 発 / 一斉 · 中ボタン（爆弾選択時） 目標点を指定（自動投下）· P ターゲティングポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · G 降着装置 · スペース 脱出",
+    ["air.helpJetKb"] = "W 機首下げ · S 機首上げ · A/D ロール · Q/E ラダー · Shift スロットル上げ · Ctrl スロットル下げ（地上でアイドルのまま長押しで後退）· 右クリックを押したままドラッグで見回し（機動中も視点は固定）· 左クリック 機関砲（機首マーカーへ撃つ。6° 以内の敵車両に吸い付き、見越して撃つ）· F ミサイル · 1-6 選択 · R 次の目標 · 0 レーダー オン/オフ · 7 レーダー距離 · 8 レーダーモード（RWS / TWS / ACM）· 9 走査方式 · ←/→ レーダー左右偏向 · ↑/↓ アンテナ俯仰 · - アンテナ中央 · Y レーダーロック / 解除 · P ターゲティングポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · G 降着装置 · M マウスエイム（War Thunder）· F7 爆撃照準器 · Shift+B 単発 / 2 発 / 一斉 · 中ボタン（爆弾選択時） 目標点を指定（自動投下）· スペース 脱出",
     ["air.helpPass"] = "同乗中 · マウス 見回し · スペース 降りる（空中ならパラシュート）",
     ["air.helpUav"] = "マウス 操縦（照準）· W 加速 · S 減速 · A/D ロール · 左クリック 機関砲 · F ミサイル · 1-6 選択 · R 次の目標 · 右クリック/V 視点切替 · Z ズーム（ホイールで微調整）· G 降着装置 · スペース タブレットをしまう",
     ["air.irOn"] = "熱線（N：暗視 → 熱線 → オフ）",
@@ -19827,7 +19827,7 @@ return {
     ["air.ovrTag"] = "迎角制限 解除",
     ["air.passenger"] = "（同乗者）",
     ["air.poiOff"] = "目標点を解除",
-    ["air.poiSet"] = "目標点を設定：矢印に従って針路を修正、着弾点が赤枠に入ると自動投下（空に向けて Alt+中ボタンで解除）",
+    ["air.poiSet"] = "目標点を設定：矢印に従って針路を修正、着弾点が赤枠に入ると自動投下（空に向けて 中ボタンで解除）",
     ["air.pullup"] = "機首上げ",
     ["air.radarClutter"] = "地上クラッター",
     ["air.radarLock"] = "レーダーロック",
@@ -20700,9 +20700,9 @@ return {
     ["rd.cantSee"] = "レーダーがその目標を捉えられない",
     ["rd.center"] = "レーダーアンテナを中央へ",
     ["rd.iffFriend"] = "IFF：味方、ロック不可",
-    ["rd.isOff"] = "レーダーがオフ（Alt+R）",
-    ["rd.keys"] = "Alt + R オン/オフ · Q 距離 · E モード · Z 走査",
-    ["rd.keys2"] = "←→ 左右偏向 · Alt + T 目標 · F ロック · ↑↓ / ホイール 俯仰 · C 中央",
+    ["rd.isOff"] = "レーダーがオフ（0）",
+    ["rd.keys"] = "0 オン/オフ · 7 距離 · 8 モード · 9 走査",
+    ["rd.keys2"] = "←→ 左右偏向 · ↑↓ 俯仰 · - 中央 · R 目標 · Y ロック",
     ["rd.kind.pd"] = "パルスドップラー",
     ["rd.kind.pdp"] = "パルスドップラー + パルス",
     ["rd.kind.pulse"] = "パルス",
@@ -21756,7 +21756,7 @@ return {
     ["wtt.rackOut"] = "即応弾架が空",
     ["wtt.rkey"] = "R 測距",
     ["wtt.space"] = "スペース",
-    ["xr.altHint"] = "Alt を押したまま：マウスで部品を指して名前と状態を表示",
+    ["xr.altHint"] = "Ctrl を押したまま：マウスで部品を指して名前と状態を表示",
     ["xr.ammo"] = "弾薬",
     ["xr.barrel"] = "砲身",
     ["xr.breech"] = "砲尾",
@@ -22207,8 +22207,8 @@ return {
     ["RP "] = "研究ポイント ",
     ["RP +"] = "研究ポイント +",
     ["RPS-42 hemispheric radar"] = "RPS-42 半球レーダー",
-    ["Radar is off: Alt+R to switch it on before locking"] = "レーダーOFF：ロックするには Alt+R でレーダーをON",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "レーダーOFF（敵のRWRに探知されない）· Alt+R でON",
+    ["Radar is off: press 0 to switch it on before locking"] = "レーダーOFF：ロックするには 0 でレーダーをON",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "レーダーOFF（敵のRWRに探知されない）· 0 でON",
     ["Radiator"] = "ラジエーター",
     ["Ranging radar only"] = "測距レーダーのみ",
     ["Rank "] = "ランク ",
@@ -22384,7 +22384,7 @@ return {
     ["vs KE"] = "対 KE",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ レーダー · 捜索（電波を出すと位置がばれる）· ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ レーダー · 追尾（敵のRWRが鳴っている）· ",
-    ["○ RADAR OFF · Alt+R · "] = "○ レーダーOFF · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ レーダーOFF · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ 拠点を占領して守り抜け",
     ["☆ Support ground forces, win air superiority"] = "☆ 地上部隊を支援し制空権を奪え",
   },
@@ -22408,7 +22408,7 @@ return {
     ["air.bombN2"] = "투하: 2발 동시",
     ["air.bsAlt"] = "고도  {1} m",
     ["air.bsFall"] = "낙하  {1}초",
-    ["air.bsHint"] = "F7 종료 · F 투하 · Shift+B 단발 / 2발 / 일제 · Alt+휠 클릭 목표 지점(자동 투하) · Z 줌 · 마우스 좌우 방향 수정",
+    ["air.bsHint"] = "F7 종료 · F 투하 · Shift+B 단발 / 2발 / 일제 · 휠 클릭 목표 지점(자동 투하) · Z 줌 · 마우스 좌우 방향 수정",
     ["air.bsMode0"] = "일제",
     ["air.bsMode1"] = "단발",
     ["air.bsMode2"] = "2발",
@@ -22428,9 +22428,9 @@ return {
     ["air.fuelP"] = "연료 {1}%",
     ["air.gearState.down"] = "착륙장치 내림",
     ["air.gearState.up"] = "착륙장치 올림",
-    ["air.helpHeli"] = "조준으로 방향 지정(워썬더와 같음): 아래로 겨누면 로터가 앞으로 기울어 전진, 위로 겨누면 기수를 들어 감속·상승 · W 상승 / S 하강(놓으면 고도 유지) · A/D 옆으로 이동 · Q/E 기수 회전 · Alt 자유 시점 · 좌클릭 기관포 · F 미사일/로켓 · 1-6 선택 · R 다음 목표 · P 포드 · N 야간 / 열상 · X 플레어 · J 연료탱크 투하 · 스페이스 하차",
-    ["air.helpJet"] = "마우스로 비행 방향 지정(워썬더식 마우스 에임: 기체가 따라감) · W/S 피치 · A/D 롤 · Q/E 러더(누르는 동안 직접 조종, 놓으면 마우스를 따라감) · 우클릭(또는 C)을 누른 채 드래그로 둘러보기 · M 키보드 조종 · Shift/Ctrl/휠 스로틀(지상에서 아이들 상태로 Ctrl을 누르고 있으면 후진) · B 에어브레이크 · 좌클릭 기관포(기수 방향 사격, 적기 앞의 작은 원은 리드) · F 미사일 / 폭탄(레이더 미사일: R로 레이더 화면의 목표 선택, Alt+F로 락온. 측면 비행하면 락온이 풀림) · 1-6 선택 · R 다음 목표 · Alt+R 레이더 켜기/끄기 · Alt+Q 레이더 거리 · Alt+E 레이더 모드(RWS / TWS / ACM) · Alt+Z 스캔 방식 · ←/→ 레이더 좌우 편향 · Alt+↑↓ / Alt+휠 레이더 안테나 고각 · Alt+C 안테나 중앙 · Alt+T 레이더 목표 선택 · Alt+F 레이더 락온 / 해제 · F7 폭격 조준기 · Shift+B 단발 / 2발 / 일제 · Alt+휠 클릭 목표 지점 지정(자동 투하) · P 타게팅 포드 · N 야간 / 열상 · X 플레어 · J 보조 연료탱크 투하 · G 착륙장치 · 스페이스 탈출",
-    ["air.helpJetKb"] = "W 기수 내림 · S 기수 올림 · A/D 롤 · Q/E 러더 · Shift 스로틀 올림 · Ctrl 스로틀 내림(지상에서 아이들 상태로 누르고 있으면 후진) · 우클릭을 누른 채 드래그로 둘러보기(기동 중에도 시점 고정) · 좌클릭 기관포(기수 마커로 사격, 6° 안의 적 차량에 붙어 리드 사격) · F 미사일 · 1-6 선택 · R 다음 목표 · Alt+R 레이더 켜기/끄기 · Alt+Q 레이더 거리 · Alt+E 레이더 모드(RWS / TWS / ACM) · Alt+Z 스캔 방식 · ←/→ 레이더 좌우 편향 · Alt+↑↓ / Alt+휠 레이더 안테나 고각 · Alt+C 안테나 중앙 · Alt+T 레이더 목표 선택 · Alt+F 레이더 락온 / 해제 · P 타게팅 포드 · N 야간 / 열상 · X 플레어 · J 보조 연료탱크 투하 · G 착륙장치 · M 마우스 에임(워썬더) · F7 폭격 조준기 · Shift+B 단발 / 2발 / 일제 · Alt+휠 클릭 목표 지점 지정(자동 투하) · 스페이스 탈출",
+    ["air.helpHeli"] = "조준으로 방향 지정(워썬더와 같음): 아래로 겨누면 로터가 앞으로 기울어 전진, 위로 겨누면 기수를 들어 감속·상승 · W 상승 / S 하강(놓으면 고도 유지) · A/D 옆으로 이동 · Q/E 기수 회전 · C 자유 시점 · 좌클릭 기관포 · F 미사일/로켓 · 1-6 선택 · R 다음 목표 · P 포드 · N 야간 / 열상 · X 플레어 · J 연료탱크 투하 · 스페이스 하차",
+    ["air.helpJet"] = "마우스로 비행 방향 지정(워썬더식 마우스 에임: 기체가 따라감) · W/S 피치 · A/D 롤 · Q/E 러더(누르는 동안 직접 조종, 놓으면 마우스를 따라감) · 우클릭(또는 C)을 누른 채 드래그로 둘러보기 · M 키보드 조종 · Shift/Ctrl/휠 스로틀(지상에서 아이들 상태로 Ctrl을 누르고 있으면 후진) · B 에어브레이크 · 좌클릭 기관포(기수 방향 사격, 적기 앞의 작은 원은 리드) · F 미사일 / 폭탄(레이더 미사일: R로 레이더 화면의 목표 선택, Y로 락온. 측면 비행하면 락온이 풀림) · 1-6 선택 · R 다음 목표 · 0 레이더 켜기/끄기 · 7 레이더 거리 · 8 레이더 모드(RWS / TWS / ACM) · 9 스캔 방식 · ←/→ 레이더 좌우 편향 · ↑/↓ 레이더 안테나 고각 · - 안테나 중앙 · Y 레이더 락온 / 해제 · F7 폭격 조준기 · Shift+B 단발 / 2발 / 일제 · 휠 클릭 (폭탄 선택 시) 목표 지점 지정(자동 투하) · P 타게팅 포드 · N 야간 / 열상 · X 플레어 · J 보조 연료탱크 투하 · G 착륙장치 · 스페이스 탈출",
+    ["air.helpJetKb"] = "W 기수 내림 · S 기수 올림 · A/D 롤 · Q/E 러더 · Shift 스로틀 올림 · Ctrl 스로틀 내림(지상에서 아이들 상태로 누르고 있으면 후진) · 우클릭을 누른 채 드래그로 둘러보기(기동 중에도 시점 고정) · 좌클릭 기관포(기수 마커로 사격, 6° 안의 적 차량에 붙어 리드 사격) · F 미사일 · 1-6 선택 · R 다음 목표 · 0 레이더 켜기/끄기 · 7 레이더 거리 · 8 레이더 모드(RWS / TWS / ACM) · 9 스캔 방식 · ←/→ 레이더 좌우 편향 · ↑/↓ 레이더 안테나 고각 · - 안테나 중앙 · Y 레이더 락온 / 해제 · P 타게팅 포드 · N 야간 / 열상 · X 플레어 · J 보조 연료탱크 투하 · G 착륙장치 · M 마우스 에임(워썬더) · F7 폭격 조준기 · Shift+B 단발 / 2발 / 일제 · 휠 클릭 (폭탄 선택 시) 목표 지점 지정(자동 투하) · 스페이스 탈출",
     ["air.helpPass"] = "승객 · 마우스 둘러보기 · 스페이스 뛰어내리기(공중이면 낙하산)",
     ["air.helpUav"] = "마우스 조종(조준) · W 가속 · S 감속 · A/D 롤 · 좌클릭 기관포 · F 미사일 · 1-6 선택 · R 다음 목표 · 우클릭/V 시점 전환 · Z 줌(휠로 미세 조정) · G 착륙장치 · 스페이스 태블릿 넣기",
     ["air.irOn"] = "열상(N: 야간 투시 → 열상 → 끔)",
@@ -22461,7 +22461,7 @@ return {
     ["air.ovrTag"] = "받음각 제한 해제",
     ["air.passenger"] = "(승객)",
     ["air.poiOff"] = "목표 지점 해제",
-    ["air.poiSet"] = "목표 지점 설정: 화살표를 따라 방향을 수정, 낙하 지점이 빨간 상자에 들어가면 자동 투하(하늘을 향해 Alt+휠 클릭으로 해제)",
+    ["air.poiSet"] = "목표 지점 설정: 화살표를 따라 방향을 수정, 낙하 지점이 빨간 상자에 들어가면 자동 투하(하늘을 향해 휠 클릭으로 해제)",
     ["air.pullup"] = "기수 올려",
     ["air.radarClutter"] = "지면 클러터",
     ["air.radarLock"] = "레이더 락온",
@@ -23334,9 +23334,9 @@ return {
     ["rd.cantSee"] = "레이더가 그 목표를 볼 수 없음",
     ["rd.center"] = "레이더 안테나 중앙",
     ["rd.iffFriend"] = "IFF: 아군, 락온 불가",
-    ["rd.isOff"] = "레이더 꺼짐(Alt+R)",
-    ["rd.keys"] = "Alt + R 켜기/끄기 · Q 거리 · E 모드 · Z 스캔",
-    ["rd.keys2"] = "←→ 좌우 편향 · Alt + T 목표 · F 락온 · ↑↓ / 휠 고각 · C 중앙",
+    ["rd.isOff"] = "레이더 꺼짐(0)",
+    ["rd.keys"] = "0 켜기/끄기 · 7 거리 · 8 모드 · 9 스캔",
+    ["rd.keys2"] = "←→ 좌우 편향 · ↑↓ 고각 · - 중앙 · R 목표 · Y 락온",
     ["rd.kind.pd"] = "펄스 도플러",
     ["rd.kind.pdp"] = "펄스 도플러 + 펄스",
     ["rd.kind.pulse"] = "펄스",
@@ -24390,7 +24390,7 @@ return {
     ["wtt.rackOut"] = "즉용탄 소진",
     ["wtt.rkey"] = "R 측거",
     ["wtt.space"] = "스페이스",
-    ["xr.altHint"] = "Alt 누른 채: 마우스로 부품을 가리켜 이름과 상태 보기",
+    ["xr.altHint"] = "Ctrl 누른 채: 마우스로 부품을 가리켜 이름과 상태 보기",
     ["xr.ammo"] = "탄약",
     ["xr.barrel"] = "포신",
     ["xr.breech"] = "포미",
@@ -24841,8 +24841,8 @@ return {
     ["RP "] = "연구 포인트 ",
     ["RP +"] = "연구 포인트 +",
     ["RPS-42 hemispheric radar"] = "RPS-42 반구형 레이더",
-    ["Radar is off: Alt+R to switch it on before locking"] = "레이더 꺼짐: 고정하려면 Alt+R로 레이더를 켜세요",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "레이더 꺼짐 (적 RWR에 탐지 안 됨) · Alt+R로 켜기",
+    ["Radar is off: press 0 to switch it on before locking"] = "레이더 꺼짐: 고정하려면 0로 레이더를 켜세요",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "레이더 꺼짐 (적 RWR에 탐지 안 됨) · 0로 켜기",
     ["Radiator"] = "라디에이터",
     ["Ranging radar only"] = "거리 측정 레이더만",
     ["Rank "] = "등급 ",
@@ -25018,7 +25018,7 @@ return {
     ["vs KE"] = "대 KE",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ 레이더 · 탐색 (방사 중, 위치 노출) · ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ 레이더 · 추적 (적 RWR 경보 중) · ",
-    ["○ RADAR OFF · Alt+R · "] = "○ 레이더 OFF · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ 레이더 OFF · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ 거점을 점령하고 지켜라",
     ["☆ Support ground forces, win air superiority"] = "☆ 지상군을 지원하고 제공권을 장악하라",
   },
@@ -25041,7 +25041,7 @@ return {
     ["air.bombN1"] = "Bombas: uma por vez",
     ["air.bombN2"] = "Bombas: em par",
     ["air.bsFall"] = "QUEDA  {1} s",
-    ["air.bsHint"] = "F7 sair · F lançar · Shift+B uma / par / salva · Alt+botão do meio ponto de alvo (lançamento auto) · Z zoom · mouse esq./dir. corrige o rumo",
+    ["air.bsHint"] = "F7 sair · F lançar · Shift+B uma / par / salva · botão do meio ponto de alvo (lançamento auto) · Z zoom · mouse esq./dir. corrige o rumo",
     ["air.bsMode0"] = "SALVA",
     ["air.bsMode1"] = "UMA",
     ["air.bsMode2"] = "PAR",
@@ -25061,9 +25061,9 @@ return {
     ["air.fuelP"] = "Combustível {1}%",
     ["air.gearState.down"] = "Trem baixado",
     ["air.gearState.up"] = "Trem recolhido",
-    ["air.helpHeli"] = "A mira define a direção (como no War Thunder): mire mais baixo para inclinar o rotor e avançar, mais alto para levantar o nariz (frear, subir) · W subir / S descer (mantém a altitude ao soltar) · A/D lateral · Q/E girar o nariz · Alt visão livre · botão esq. canhão · F mísseis/foguetes · 1-6 selecionar · R próximo alvo · P casulo · N visão noturna / térmica · X flares · J alijar tanques · Espaço sair",
-    ["air.helpJet"] = "O mouse define a direção do voo (mira do War Thunder: o avião segue) · W/S arfagem · A/D rolagem · Q/E leme (segurado = controle direto, solte para seguir o mouse) · segure o botão dir. (ou C) e arraste para olhar em volta · M voo pelo teclado · Shift/Ctrl/roda acelerador (no solo em marcha lenta segure Ctrl para dar ré) · B freio aerodinâmico · botão esq. canhão (atira no eixo do nariz; o círculo pequeno à frente dos aviões inimigos é a antecipação) · F míssil / bomba (mísseis de radar: R escolhe um alvo na tela do radar, Alt+F trava; voar de lado quebra a trava) · 1-6 selecionar · R próximo alvo · Alt+R radar liga/desliga · Alt+Q alcance do radar · Alt+E modo do radar (RWS / TWS / ACM) · Alt+Z padrão de varredura · ←/→ girar o radar para esq. / dir. · Alt+↑↓ / Alt+roda elevação da antena · Alt+C centralizar antena · Alt+T escolher alvo de radar · Alt+F travar / destravar radar · F7 mira de bombardeio · Shift+B uma / par / salva · Alt+botão do meio ponto de alvo (lançamento auto) · P casulo de designação · N visão noturna / térmica · X flares · J alijar tanques · G trem · Espaço ejetar",
-    ["air.helpJetKb"] = "W nariz para baixo · S nariz para cima · A/D rolagem · Q/E leme · Shift mais potência · Ctrl menos potência (no solo em marcha lenta segure para dar ré) · segure o botão dir. e arraste para olhar em volta (a visão fica parada nas manobras) · botão esq. canhão (atira no marcador do nariz; gruda em veículos inimigos a menos de 6° e antecipa) · F míssil · 1-6 selecionar · R próximo alvo · Alt+R radar liga/desliga · Alt+Q alcance do radar · Alt+E modo do radar (RWS / TWS / ACM) · Alt+Z padrão de varredura · ←/→ girar o radar para esq. / dir. · Alt+↑↓ / Alt+roda elevação da antena · Alt+C centralizar antena · Alt+T escolher alvo de radar · Alt+F travar / destravar radar · P casulo de designação · N visão noturna / térmica · X flares · J alijar tanques · G trem · M mira pelo mouse (War Thunder) · F7 mira de bombardeio · Shift+B uma / par / salva · Alt+botão do meio ponto de alvo (lançamento auto) · Espaço ejetar",
+    ["air.helpHeli"] = "A mira define a direção (como no War Thunder): mire mais baixo para inclinar o rotor e avançar, mais alto para levantar o nariz (frear, subir) · W subir / S descer (mantém a altitude ao soltar) · A/D lateral · Q/E girar o nariz · C visão livre · botão esq. canhão · F mísseis/foguetes · 1-6 selecionar · R próximo alvo · P casulo · N visão noturna / térmica · X flares · J alijar tanques · Espaço sair",
+    ["air.helpJet"] = "O mouse define a direção do voo (mira do War Thunder: o avião segue) · W/S arfagem · A/D rolagem · Q/E leme (segurado = controle direto, solte para seguir o mouse) · segure o botão dir. (ou C) e arraste para olhar em volta · M voo pelo teclado · Shift/Ctrl/roda acelerador (no solo em marcha lenta segure Ctrl para dar ré) · B freio aerodinâmico · botão esq. canhão (atira no eixo do nariz; o círculo pequeno à frente dos aviões inimigos é a antecipação) · F míssil / bomba (mísseis de radar: R escolhe um alvo na tela do radar, Y trava; voar de lado quebra a trava) · 1-6 selecionar · R próximo alvo · 0 radar liga/desliga · 7 alcance do radar · 8 modo do radar (RWS / TWS / ACM) · 9 padrão de varredura · ←/→ girar o radar para esq. / dir. · ↑/↓ elevação da antena · - centralizar antena · Y travar / destravar radar · F7 mira de bombardeio · Shift+B uma / par / salva · botão do meio (com bombas) ponto de alvo (lançamento auto) · P casulo de designação · N visão noturna / térmica · X flares · J alijar tanques · G trem · Espaço ejetar",
+    ["air.helpJetKb"] = "W nariz para baixo · S nariz para cima · A/D rolagem · Q/E leme · Shift mais potência · Ctrl menos potência (no solo em marcha lenta segure para dar ré) · segure o botão dir. e arraste para olhar em volta (a visão fica parada nas manobras) · botão esq. canhão (atira no marcador do nariz; gruda em veículos inimigos a menos de 6° e antecipa) · F míssil · 1-6 selecionar · R próximo alvo · 0 radar liga/desliga · 7 alcance do radar · 8 modo do radar (RWS / TWS / ACM) · 9 padrão de varredura · ←/→ girar o radar para esq. / dir. · ↑/↓ elevação da antena · - centralizar antena · Y travar / destravar radar · P casulo de designação · N visão noturna / térmica · X flares · J alijar tanques · G trem · M mira pelo mouse (War Thunder) · F7 mira de bombardeio · Shift+B uma / par / salva · botão do meio (com bombas) ponto de alvo (lançamento auto) · Espaço ejetar",
     ["air.helpPass"] = "Você é passageiro · mouse olhar · Espaço saltar (paraquedas se estiver no ar)",
     ["air.helpUav"] = "Mouse dirigir (mira) · W acelerar · S desacelerar · A/D rolagem · botão esq. canhão · F míssil · 1-6 selecionar · R próximo alvo · botão dir./V trocar vista · Z zoom (roda para ajustar) · G trem · Espaço guardar o tablet",
     ["air.irOn"] = "Térmica (N: visão noturna → térmica → desligado)",
@@ -25094,7 +25094,7 @@ return {
     ["air.ovrTag"] = "LIM. AoA DESL.",
     ["air.passenger"] = "(passageiro)",
     ["air.poiOff"] = "Ponto de alvo apagado",
-    ["air.poiSet"] = "Ponto de alvo definido: siga a seta, as bombas caem sozinhas sobre o quadro vermelho (Alt+botão do meio para o céu o apaga)",
+    ["air.poiSet"] = "Ponto de alvo definido: siga a seta, as bombas caem sozinhas sobre o quadro vermelho (botão do meio para o céu o apaga)",
     ["air.pullup"] = "ARREMETER",
     ["air.radarClutter"] = "ECOS DE SOLO",
     ["air.radarLock"] = "Travamento de radar",
@@ -25948,9 +25948,9 @@ return {
     ["rd.cantSee"] = "O radar não vê esse alvo",
     ["rd.center"] = "Antena do radar centralizada",
     ["rd.iffFriend"] = "IFF: aliado, não pode travar",
-    ["rd.isOff"] = "O radar está desligado (Alt+R)",
-    ["rd.keys"] = "Alt + R liga/desliga · Q alcance · E modo · Z varredura",
-    ["rd.keys2"] = "←→ girar · Alt + T alvo · F travar · ↑↓ / roda elevação · C centro",
+    ["rd.isOff"] = "O radar está desligado (0)",
+    ["rd.keys"] = "0 liga/desliga · 7 alcance · 8 modo · 9 varredura",
+    ["rd.keys2"] = "←→ girar · ↑↓ elevação · - centro · R alvo · Y travar",
     ["rd.kind.pd"] = "Doppler de pulsos",
     ["rd.kind.pdp"] = "Doppler de pulsos + pulsos",
     ["rd.kind.pulse"] = "de pulsos",
@@ -26952,7 +26952,7 @@ return {
     ["wtt.rackOut"] = "Rack pronto vazio",
     ["wtt.rkey"] = "R distância",
     ["wtt.space"] = "ESP",
-    ["xr.altHint"] = "Segure Alt: aponte para peças para ver nome e estado",
+    ["xr.altHint"] = "Segure Ctrl: aponte para peças para ver nome e estado",
     ["xr.ammo"] = "Munição",
     ["xr.barrel"] = "Tubo",
     ["xr.breech"] = "Culatra",
@@ -27392,8 +27392,8 @@ return {
     ["RP "] = "PP",
     ["RP +"] = "PP +",
     ["RPS-42 hemispheric radar"] = "Radar hemisférico RPS-42",
-    ["Radar is off: Alt+R to switch it on before locking"] = "Radar desligado: Alt+R para ligá-lo antes de travar",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Radar desligado (os RWR inimigos não te veem) · Alt+R para ligar",
+    ["Radar is off: press 0 to switch it on before locking"] = "Radar desligado: 0 para ligá-lo antes de travar",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "Radar desligado (os RWR inimigos não te veem) · 0 para ligar",
     ["Radiator"] = "Radiador",
     ["Ranging radar only"] = "Apenas radar de telemetria",
     ["Rank "] = "Patente",
@@ -27568,7 +27568,7 @@ return {
     ["vs KE"] = "contra KE",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ RADAR · BUSCA (emitindo, te revela) · ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ RADAR · RASTREIO (RWR inimigo alertado) · ",
-    ["○ RADAR OFF · Alt+R · "] = "○ RADAR DESLIGADO · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ RADAR DESLIGADO · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ Capture e segure as zonas",
     ["☆ Support ground forces, win air superiority"] = "☆ Apoie as forças terrestres, conquiste a superioridade aérea",
   },
@@ -27592,7 +27592,7 @@ return {
     ["air.bombN2"] = "Бомбы: парой",
     ["air.bsAlt"] = "ВЫС  {1} м",
     ["air.bsFall"] = "ПАДЕНИЕ  {1} с",
-    ["air.bsHint"] = "F7 выход · F сброс · Shift+B по одной / парой / залпом · Alt+СКМ точка цели (автосброс) · Z зум · мышь влево/вправо — курс",
+    ["air.bsHint"] = "F7 выход · F сброс · Shift+B по одной / парой / залпом · СКМ точка цели (автосброс) · Z зум · мышь влево/вправо — курс",
     ["air.bsMode0"] = "ЗАЛП",
     ["air.bsMode1"] = "ПО ОДНОЙ",
     ["air.bsMode2"] = "ПАРОЙ",
@@ -27612,9 +27612,9 @@ return {
     ["air.fuelP"] = "Топливо {1}%",
     ["air.gearState.down"] = "Шасси выпущено",
     ["air.gearState.up"] = "Шасси убрано",
-    ["air.helpHeli"] = "Прицел задаёт направление (как в War Thunder): ниже — винт наклоняется вперёд и машина летит вперёд, выше — нос вверх (торможение, подъём) · W — вверх / S — вниз (отпустите — держит высоту) · A/D — боком · Q/E — поворот носа · Alt — свободный обзор · ЛКМ — пушка · F — ракеты/НАР · 1-6 — выбор · R — следующая цель · P — контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · Пробел — выйти",
-    ["air.helpJet"] = "Мышь задаёт направление полёта (наведение как в War Thunder: самолёт следует) · W/S — тангаж · A/D — крен · Q/E — руль направления (зажато — прямое управление, отпустите, чтобы следовать за мышью) · зажмите ПКМ (или C) и тяните для обзора · M — клавиатура · Shift/Ctrl/колесо — газ (на земле на малом газе держите Ctrl, чтобы ехать назад) · B — тормозной щиток · ЛКМ — пушка (стреляет по оси носа; маленький круг перед врагом — упреждение) · F — ракета / бомба (ракеты с РЛ: R выбирает цель на экране РЛС, Alt+F захватывает; уход боком срывает захват) · 1-6 — выбор · R — следующая цель · Alt+R — РЛС вкл/выкл · Alt+Q — шкала РЛС · Alt+E — режим РЛС (RWS / TWS / ACM) · Alt+Z — схема обзора · ←/→ — поворот РЛС влево / вправо · Alt+↑↓ / Alt+колесо — угол антенны · Alt+C — антенну в центр · Alt+T — выбрать цель РЛС · Alt+F — захват / сброс РЛС · F7 — бомбовый прицел · Shift+B — по одной / парой / залпом · Alt+СКМ — точка цели (автосброс) · P — прицельный контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · G — шасси · Пробел — катапультироваться",
-    ["air.helpJetKb"] = "W — нос вниз · S — нос вверх · A/D — крен · Q/E — руль направления · Shift — газ больше · Ctrl — газ меньше (на земле на малом газе держите, чтобы ехать назад) · зажмите ПКМ и тяните для обзора (взгляд не меняется при манёврах) · ЛКМ — пушка (стреляет по метке носа; цепляется к технике врага в пределах 6° и берёт упреждение) · F — ракета · 1-6 — выбор · R — следующая цель · Alt+R — РЛС вкл/выкл · Alt+Q — шкала РЛС · Alt+E — режим РЛС (RWS / TWS / ACM) · Alt+Z — схема обзора · ←/→ — поворот РЛС влево / вправо · Alt+↑↓ / Alt+колесо — угол антенны · Alt+C — антенну в центр · Alt+T — выбрать цель РЛС · Alt+F — захват / сброс РЛС · P — прицельный контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · G — шасси · M — наведение мышью (War Thunder) · F7 — бомбовый прицел · Shift+B — по одной / парой / залпом · Alt+СКМ — точка цели (автосброс) · Пробел — катапультироваться",
+    ["air.helpHeli"] = "Прицел задаёт направление (как в War Thunder): ниже — винт наклоняется вперёд и машина летит вперёд, выше — нос вверх (торможение, подъём) · W — вверх / S — вниз (отпустите — держит высоту) · A/D — боком · Q/E — поворот носа · C — свободный обзор · ЛКМ — пушка · F — ракеты/НАР · 1-6 — выбор · R — следующая цель · P — контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · Пробел — выйти",
+    ["air.helpJet"] = "Мышь задаёт направление полёта (наведение как в War Thunder: самолёт следует) · W/S — тангаж · A/D — крен · Q/E — руль направления (зажато — прямое управление, отпустите, чтобы следовать за мышью) · зажмите ПКМ (или C) и тяните для обзора · M — клавиатура · Shift/Ctrl/колесо — газ (на земле на малом газе держите Ctrl, чтобы ехать назад) · B — тормозной щиток · ЛКМ — пушка (стреляет по оси носа; маленький круг перед врагом — упреждение) · F — ракета / бомба (ракеты с РЛ: R выбирает цель на экране РЛС, Y захватывает; уход боком срывает захват) · 1-6 — выбор · R — следующая цель · 0 — РЛС вкл/выкл · 7 — шкала РЛС · 8 — режим РЛС (RWS / TWS / ACM) · 9 — схема обзора · ←/→ — поворот РЛС влево / вправо · ↑/↓ — угол антенны · - — антенну в центр · Y — захват / сброс РЛС · F7 — бомбовый прицел · Shift+B — по одной / парой / залпом · СКМ (с бомбами) — точка цели (автосброс) · P — прицельный контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · G — шасси · Пробел — катапультироваться",
+    ["air.helpJetKb"] = "W — нос вниз · S — нос вверх · A/D — крен · Q/E — руль направления · Shift — газ больше · Ctrl — газ меньше (на земле на малом газе держите, чтобы ехать назад) · зажмите ПКМ и тяните для обзора (взгляд не меняется при манёврах) · ЛКМ — пушка (стреляет по метке носа; цепляется к технике врага в пределах 6° и берёт упреждение) · F — ракета · 1-6 — выбор · R — следующая цель · 0 — РЛС вкл/выкл · 7 — шкала РЛС · 8 — режим РЛС (RWS / TWS / ACM) · 9 — схема обзора · ←/→ — поворот РЛС влево / вправо · ↑/↓ — угол антенны · - — антенну в центр · Y — захват / сброс РЛС · P — прицельный контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · G — шасси · M — наведение мышью (War Thunder) · F7 — бомбовый прицел · Shift+B — по одной / парой / залпом · СКМ (с бомбами) — точка цели (автосброс) · Пробел — катапультироваться",
     ["air.helpPass"] = "Вы пассажир · мышь — обзор · Пробел — прыгнуть (в воздухе — парашют)",
     ["air.helpUav"] = "Мышь — курс (прицел) · W — быстрее · S — медленнее · A/D — крен · ЛКМ — пушка · F — ракета · 1-6 — выбор · R — следующая цель · ПКМ/V — вид · Z — зум (колесо — точно) · G — шасси · Пробел — убрать планшет",
     ["air.irOn"] = "Тепловизор (N: ПНВ → тепловизор → выкл)",
@@ -27645,7 +27645,7 @@ return {
     ["air.ovrTag"] = "ОГР. УА ВЫКЛ",
     ["air.passenger"] = "(пассажир)",
     ["air.poiOff"] = "Точка цели сброшена",
-    ["air.poiSet"] = "Точка цели задана: держите курс по стрелке, бомбы сбросятся сами над красной рамкой (Alt+СКМ по небу — сброс)",
+    ["air.poiSet"] = "Точка цели задана: держите курс по стрелке, бомбы сбросятся сами над красной рамкой (СКМ по небу — сброс)",
     ["air.pullup"] = "ТЯНИ",
     ["air.radarClutter"] = "ПОМЕХИ ОТ ЗЕМЛИ",
     ["air.radarLock"] = "Захват РЛС",
@@ -28513,9 +28513,9 @@ return {
     ["rd.cantSee"] = "РЛС не видит эту цель",
     ["rd.center"] = "Антенна РЛС по центру",
     ["rd.iffFriend"] = "Опознавание: свой, захват невозможен",
-    ["rd.isOff"] = "РЛС выключена (Alt+R)",
-    ["rd.keys"] = "Alt + R вкл/выкл · Q шкала · E режим · Z обзор",
-    ["rd.keys2"] = "←→ поворот · Alt + T цель · F захват · ↑↓ / колесо угол · C центр",
+    ["rd.isOff"] = "РЛС выключена (0)",
+    ["rd.keys"] = "0 вкл/выкл · 7 шкала · 8 режим · 9 обзор",
+    ["rd.keys2"] = "←→ поворот · ↑↓ угол · - центр · R цель · Y захват",
     ["rd.kind.pd"] = "импульсно-доплеровская",
     ["rd.kind.pdp"] = "импульсно-доплеровская + импульсная",
     ["rd.kind.pulse"] = "импульсная",
@@ -29569,7 +29569,7 @@ return {
     ["wtt.rackOut"] = "Первая очередь пуста",
     ["wtt.rkey"] = "R — дальность",
     ["wtt.space"] = "ПРОБ",
-    ["xr.altHint"] = "Удерживайте Alt: наведите на узел, чтобы увидеть название и состояние",
+    ["xr.altHint"] = "Удерживайте Ctrl: наведите на узел, чтобы увидеть название и состояние",
     ["xr.ammo"] = "Боеприпасы",
     ["xr.barrel"] = "Ствол",
     ["xr.breech"] = "Казённик",
@@ -30020,8 +30020,8 @@ return {
     ["RP "] = "ОИ ",
     ["RP +"] = "ОИ +",
     ["RPS-42 hemispheric radar"] = "Полусферический радар RPS-42",
-    ["Radar is off: Alt+R to switch it on before locking"] = "Радар выключен: Alt+R, чтобы включить его перед захватом",
-    ["Radar off (enemy RWRs can't see you) · Alt+R to switch on"] = "Радар выкл. (СПО противника вас не видят) · Alt+R — включить",
+    ["Radar is off: press 0 to switch it on before locking"] = "Радар выключен: 0, чтобы включить его перед захватом",
+    ["Radar off (enemy RWRs can't see you) · press 0 to switch on"] = "Радар выкл. (СПО противника вас не видят) · 0 — включить",
     ["Radiator"] = "Радиатор",
     ["Ranging radar only"] = "Только дальномерный радар",
     ["Rank "] = "Ранг ",
@@ -30197,7 +30197,7 @@ return {
     ["vs KE"] = "от КЭ",
     ["◉ RADAR · SEARCH (emitting, reveals you) · "] = "◉ РАДАР · ПОИСК (излучает, выдаёт вас) · ",
     ["◉ RADAR · TRACK (enemy RWR alerted) · "] = "◉ РАДАР · СОПРОВОЖДЕНИЕ (СПО врага сработала) · ",
-    ["○ RADAR OFF · Alt+R · "] = "○ РАДАР ВЫКЛ · Alt+R · ",
+    ["○ RADAR OFF · 0 · "] = "○ РАДАР ВЫКЛ · 0 · ",
     ["☆ Capture and hold the zones"] = "☆ Захватите и удержите зоны",
     ["☆ Support ground forces, win air superiority"] = "☆ Поддержите наземные силы, завоюйте господство в воздухе",
   },
@@ -30221,7 +30221,7 @@ return {
     ["air.bombN2"] = "投彈：雙投（兩枚一起）",
     ["air.bsAlt"] = "高度  {1} 米",
     ["air.bsFall"] = "落下  {1} 秒",
-    ["air.bsHint"] = "F7 退出 · F 投彈 · Shift+B 單投 / 雙投 / 齊投 · Alt+中鍵 標目標點（落點到了自動投）· Z 變焦 · 滑鼠左右 修航向",
+    ["air.bsHint"] = "F7 退出 · F 投彈 · Shift+B 單投 / 雙投 / 齊投 · 中鍵 標目標點（落點到了自動投）· Z 變焦 · 滑鼠左右 修航向",
     ["air.bsMode0"] = "齊投",
     ["air.bsMode1"] = "單投",
     ["air.bsMode2"] = "雙投",
@@ -30241,9 +30241,9 @@ return {
     ["air.fuelP"] = "油 {1}%",
     ["air.gearState.down"] = "起落架 放下",
     ["air.gearState.up"] = "起落架 收起",
-    ["air.helpHeli"] = "滑鼠準心 定方向（同戰雷）：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 側飛 · Q/E 轉機頭 · Alt 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 換目標 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
-    ["air.helpJet"] = "滑鼠 飛行方向（戰雷式滑鼠瞄準：飛機自己追過去）· W/S 俯仰 · A/D 滾轉 · Q/E 方向舵（按著就直接操縱，鬆開回到滑鼠）· 按住右鍵（或 C）拖動自由看 · M 切純鍵盤駕駛 · Shift 加油門 · Ctrl 收油門 · 滾輪 油門（地上收到底按住倒退）· B 減速板 · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 / 炸彈（雷達彈：R 選雷達屏上的目標、Alt+F 鎖定，對方側著飛會丟鎖） · 1-6 選彈 · R 換目標 · Alt+R 雷達開關 · Alt+Q 雷達量程 · Alt+E 雷達模式（RWS / TWS / ACM）· Alt+Z 掃描方式 · ←/→ 雷達左右偏轉 · Alt+↑↓ / Alt+滾輪 雷達天線俯仰 · Alt+C 天線回中 · Alt+T 選雷達目標 · Alt+F 雷達鎖定 / 解鎖 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · Alt+中鍵 標目標點（落點到了自動投）· P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · 空格 跳傘",
-    ["air.helpJetKb"] = "W 低頭 · S 抬頭 · A/D 滾轉 · Q/E 方向舵 · Shift 加油門 · Ctrl 收油門（地上收到底按住倒退）· 滾輪 油門 · B 減速板 · 按住右鍵拖動自由看（看的方向不跟著飛機轉，鬆開回到身後） · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 · 1-6 選彈 · R 換目標 · Alt+R 雷達開關 · Alt+Q 雷達量程 · Alt+E 雷達模式（RWS / TWS / ACM）· Alt+Z 掃描方式 · ←/→ 雷達左右偏轉 · Alt+↑↓ / Alt+滾輪 雷達天線俯仰 · Alt+C 天線回中 · Alt+T 選雷達目標 · Alt+F 雷達鎖定 / 解鎖 · P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · M 切戰雷式滑鼠瞄準 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · Alt+中鍵 標目標點（自動投彈）· 空格 跳傘",
+    ["air.helpHeli"] = "滑鼠準心 定方向（同戰雷）：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 側飛 · Q/E 轉機頭 · 按住 C 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 換目標 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
+    ["air.helpJet"] = "滑鼠 飛行方向（戰雷式滑鼠瞄準：飛機自己追過去）· W/S 俯仰 · A/D 滾轉 · Q/E 方向舵（按著就直接操縱，鬆開回到滑鼠）· 按住右鍵（或 C）拖動自由看 · M 切純鍵盤駕駛 · Shift 加油門 · Ctrl 收油門 · 滾輪 油門（地上收到底按住倒退）· B 減速板 · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 / 炸彈（雷達彈：R 選雷達屏上的目標、Y 鎖定，對方側著飛會丟鎖） · 1-6 選彈 · R 換目標 · 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（落點到了自動投）· P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · 空格 跳傘",
+    ["air.helpJetKb"] = "W 低頭 · S 抬頭 · A/D 滾轉 · Q/E 方向舵 · Shift 加油門 · Ctrl 收油門（地上收到底按住倒退）· 滾輪 油門 · B 減速板 · 按住右鍵拖動自由看（看的方向不跟著飛機轉，鬆開回到身後） · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 · 1-6 選彈 · R 換目標 · 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · M 切戰雷式滑鼠瞄準 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（自動投彈）· 空格 跳傘",
     ["air.helpPass"] = "你坐在後面 · 滑鼠 看四周 · 空格 下飛機（在天上就跳傘）",
     ["air.helpUav"] = "滑鼠 飛行方向（準心）· W 加速 · S 減速 · A/D 滾轉 · 左鍵 機炮 · F 導彈 · 1-6 選彈 · R 換目標 · 右鍵/V 切鏡頭 · Z 變焦（滾輪細調）· G 起落架 · 空格 收起平板",
     ["air.irOn"] = "熱成像（N：夜視 → 熱成像 → 關）",
@@ -30274,7 +30274,7 @@ return {
     ["air.ovrTag"] = "迎角限制 關",
     ["air.passenger"] = "（乘客）",
     ["air.poiOff"] = "目標點取消了",
-    ["air.poiSet"] = "目標點標好了：照著箭頭修航向，落點走到紅方框自動投彈（Alt + 中鍵對著天上取消）",
+    ["air.poiSet"] = "目標點標好了：照著箭頭修航向，落點走到紅方框自動投彈（中鍵對著天上取消）",
     ["air.pullup"] = "拉起",
     ["air.radarClutter"] = "地雜波",
     ["air.radarLock"] = "被雷達鎖定",
@@ -31279,9 +31279,9 @@ return {
     ["rd.cantSee"] = "雷達看不見這個目標",
     ["rd.center"] = "雷達天線回中",
     ["rd.iffFriend"] = "敵我識別：友機，不能鎖",
-    ["rd.isOff"] = "雷達關著（Alt+R 開啟）",
-    ["rd.keys"] = "Alt + R 開關 · Q 量程 · E 模式 · Z 掃描",
-    ["rd.keys2"] = "←→ 左右偏轉 · Alt + T 選目標 · F 鎖定 · ↑↓ / 滾輪 俯仰 · C 回中",
+    ["rd.isOff"] = "雷達關著（0 開啟）",
+    ["rd.keys"] = "0 開關 · 7 量程 · 8 模式 · 9 掃描",
+    ["rd.keys2"] = "←→ 左右偏轉 · ↑↓ 俯仰 · - 回中 · R 選目標 · Y 鎖定",
     ["rd.kind.pd"] = "脈衝多普勒",
     ["rd.kind.pdp"] = "脈衝多普勒 + 脈衝",
     ["rd.kind.pulse"] = "脈衝",
@@ -32374,7 +32374,7 @@ return {
     ["wtt.rkey"] = "R 測距",
     ["wtt.space"] = "空格",
     ["wtt.tagJet"] = "串聯破甲",
-    ["xr.altHint"] = "按住 Alt：用滑鼠指部件看名字、狀態",
+    ["xr.altHint"] = "按住 Ctrl：用滑鼠指部件看名字、狀態",
     ["xr.ammo"] = "彈藥",
     ["xr.barrel"] = "炮管",
     ["xr.breech"] = "炮閂",
@@ -32507,7 +32507,7 @@ return {
     ["V 出座舱 · 鼠标转头看（停 2.5 秒回正、C 立刻回正）· 滚轮变焦 · 中间小点对准屏幕边的按键左键按 · K 导演镜头 · L 座舱灯 · U 藏界面"] = "V 出座艙 · 滑鼠轉頭看（停 2.5 秒回正、C 立刻回正）· 滾輪變焦 · 中間小點對準螢幕邊的按鍵左鍵按 · K 導演鏡頭 · L 座艙燈 · U 藏介面",
     ["◉ 雷达 · 搜索（开着会暴露位置）· "] = "◉ 雷達 · 搜尋（開著會暴露位置）· ",
     ["◉ 雷达 · 跟踪（敌机告警器在响）· "] = "◉ 雷達 · 跟蹤（敵機告警器在響）· ",
-    ["○ 雷达关 · Alt+R 打开 · "] = "○ 雷達關 · Alt+R 開啟 · ",
+    ["○ 雷达关 · 0 打开 · "] = "○ 雷達關 · 0 開啟 · ",
     ["☆ 协助地面部队，夺取制空权"] = "☆ 協助地面部隊，奪取制空權",
     ["☆ 占领并守住据点"] = "☆ 佔領並守住據點",
     ["、"] = "、",
@@ -32973,8 +32973,8 @@ return {
     ["零件"] = "零件",
     ["零升阻力 "] = "零升阻力 ",
     ["雷达关"] = "雷達關",
-    ["雷达关着（不会被敌机告警器发现）· Alt+R 打开"] = "雷達關著（不會被敵機告警器發現）· Alt+R 開啟",
-    ["雷达关着：Alt+R 打开雷达才能锁定"] = "雷達關著：Alt+R 開啟雷達才能鎖定",
+    ["雷达关着（不会被敌机告警器发现）· 按 0 打开"] = "雷達關著（不會被敵機告警器發現）· 0 開啟",
+    ["雷达关着：按 0 打开雷达才能锁定"] = "雷達關著：0 開啟雷達才能鎖定",
     ["雷达锁定 %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁"] = "雷達鎖定 %s · %.1f 公里 · 炮塔自動跟蹤 · 左鍵開火 · Q 解鎖",
     ["静稳定裕度 "] = "靜穩定裕度 ",
     ["顶上"] = "頂上",
@@ -72042,7 +72042,7 @@ function AaFcs.init(G)
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
   -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
-  --   只画雷达真的看得到的——开着（Alt+R 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
+  --   只画雷达真的看得到的——开着（0 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
   --   不是贴着地面慢慢飞（悬停）的直升机（藏在地杂波里，过不了速度门）；关着雷达：不标框、不算提前量、锁不了。
   --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标
   local GR = require(RS:WaitForChild("GroundRadars"))
@@ -72187,16 +72187,16 @@ function AaFcs.init(G)
     rad.los[id] = { t = t, ok = ok }
     return ok
   end
+  -- 雷达开关：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关，开车时 0 没别的用处）
   UIS.InputBegan:Connect(function(io, gp)
-    if gp or io.KeyCode ~= Enum.KeyCode.R then return end
-    if not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then return end
+    if gp or io.KeyCode ~= Enum.KeyCode.Zero then return end
     if not active or os.clock() - lastT > 0.3 or not rad.vid or not GR.of(rad.vid) then return end
     local v = not radarOn({ em = rad.em })
     rad.want, rad.wantT = v, os.clock()
     if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
     if G.sfx then pcall(G.sfx, "uiClick") end
   end)
-  G.aaRadarSet = function(v)   -- 测试用（同 Alt+R）
+  G.aaRadarSet = function(v)   -- 测试用（同按 0）
     rad.want, rad.wantT = v, os.clock()
     if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
   end
@@ -72253,7 +72253,7 @@ function AaFcs.init(G)
       lockId = nil
       if G.sfx then pcall(G.sfx, "uiClick") end
     elseif cur and cur.det == false then
-      if G.toast then G.toast(L("雷达关着：Alt+R 打开雷达才能锁定", "Radar is off: Alt+R to switch it on before locking"), "info") end
+      if G.toast then G.toast(L("雷达关着：按 0 打开雷达才能锁定", "Radar is off: press 0 to switch it on before locking"), "info") end
     elseif cur then
       lockId = cur.id
       if G.sfx then pcall(G.sfx, "uiClick") end
@@ -72423,7 +72423,7 @@ function AaFcs.init(G)
       local n = 0
       for _, t in ipairs(list) do if t.inRange and t.det then n += 1 end end
       if rd and not rOn then
-        status.Text = L("雷达关着（不会被敌机告警器发现）· Alt+R 打开", "Radar off (enemy RWRs can't see you) · Alt+R to switch on")
+        status.Text = L("雷达关着（不会被敌机告警器发现）· 按 0 打开", "Radar off (enemy RWRs can't see you) · press 0 to switch on")
         status.TextColor3 = RGB(170, 176, 172)
       else
         status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
@@ -72467,7 +72467,7 @@ function AaFcs.init(G)
     if rd then
       local nm = G.L(rd.name, rd.en)
       if not rOn then
-        radIcon.Text = L("○ 雷达关 · Alt+R 打开 · ", "○ RADAR OFF · Alt+R · ") .. nm
+        radIcon.Text = L("○ 雷达关 · 0 打开 · ", "○ RADAR OFF · 0 · ") .. nm
         radIcon.TextColor3 = RGB(150, 160, 155)
       elseif locked then
         radIcon.Text = L("◉ 雷达 · 跟踪（敌机告警器在响）· ", "◉ RADAR · TRACK (enemy RWR alerted) · ") .. nm
@@ -76929,7 +76929,7 @@ return Bodycam
 --   ① 瞄准镜（s.on）：圆形视场（四周压黑），十字中心就是炸弹现在投下去的落点；竖线是航迹方向，竖线上的秒刻度是
 --      「地上这一点再过几秒走到十字中心」（目标滑到中心就投）；左边一列：离地高度、地速、落下时间、投弹方式和剩几枚；
 --      最下面一行按键
---   ② 目标点（战雷的「兴趣点」，Alt + 中键标的）：红方框，上面一根箭头——歪向要转的那边，旁边写还有几秒投弹、
+--   ② 目标点（战雷的「兴趣点」，中键标的：选着炸弹 / 开着瞄准镜时）：红方框，上面一根箭头——歪向要转的那边，旁边写还有几秒投弹、
 --      航向差几度；航向偏得太多变灰（这一趟不投）；在屏幕外面（比如拉起抛投时）贴着屏幕边
 local Players = game:GetService("Players")
 
@@ -82276,7 +82276,7 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
-    elseif k == Enum.KeyCode.R and not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（Alt+R 是防空车的雷达开关，AaFcs.lua）
+    elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（防空车的雷达开关是 0，AaFcs.lua；原来 Alt+R）
       if st.binoc then binoRange() else lase() end
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
@@ -82396,9 +82396,10 @@ function Drive.init(G)
     st.locked = vs.locked
     -- 镜头转动（坐在车里看的时候鼠标归内饰的镜头：Interior.lua，炮塔不跟着转）
     -- 按住 X 透视（XrayOwn.lua）：鼠标照样锁在屏幕中间、镜头照常转（用户 11-28「然后目前车上按x透视的时候鼠标会出来」：原来一按 X 就放开鼠标、
-    --   画出指针）；再按住 Alt 才放开鼠标（指针画出来，UI.lua）去指部件看名字、状态——这段时间镜头、炮塔不跟着鼠标转，松开再锁回屏幕中间
+    --   画出指针）；再按住 Ctrl 才放开鼠标（指针画出来，UI.lua）去指部件看名字、状态——这段时间镜头、炮塔不跟着鼠标转，松开再锁回屏幕中间
+    --   （原来按住 Alt，用户 11-29「不要用到alt建」；开车时 Ctrl 没别的用处）
     local xrPtr = G.ownXrayOn ~= nil and G.ownXrayOn() and UIS.MouseEnabled
-      and (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt))
+      and (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl))
     G.ownXrayPtr = xrPtr
     UIS.MouseBehavior = xrPtr and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
     -- 车里的观瞄设备（车长热像仪 / 周视镜、CROWS……）开着时也算在车里：鼠标归那个设备，炮塔守着炮长原来的准星
@@ -84177,7 +84178,7 @@ return FarLod
 --   驾驶（服务器推来的 S.veh.air）：位置在本地算，每秒 15 次报给服务器（Air.lua 查速度、查撞地）
 --     固定翼（用户 11-21：改成 WASD 控制方向、不要准心控制；飞机太灵活）：键盘就是驾驶杆——S 拉杆抬头、W 推杆低头、A / D 滚转、
 --       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g、保持坡度（不回正）；
---       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住 Alt 鼠标自由看；
+--       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住右键拖动自由看；
 --       滚转、俯仰角速度和最大过载收到真飞机的五六七成（AGIL）。无人机（平板上飞）照旧鼠标给方向、W / S 油门；
 --       开着光电吊舱、飞出作战区自动掉头时也是按给的方向自动飞（教官）；
 --       速度不够失速（机头往下掉）、爬升掉速、俯冲加速、拉杆转弯掉能量；跑道 / 甲板上：油门加速，速度够了按 S 抬头离地；
@@ -85344,7 +85345,7 @@ function Fly.init(G)
     return true
   end
   G.flyBombsight = setBS
-  -- Alt + 中键（战雷默认）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
+  -- 中键（选着炸弹 / 开着轰炸瞄准镜时，G.flyWantsPoi；原来战雷默认的 Alt + 中键）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
   local function markPoi()
     if not st or not st.pilot then return end
     local o, dir = cam.CFrame.Position, cam.CFrame.LookVector
@@ -85366,6 +85367,14 @@ function Fly.init(G)
     end
   end
   G.flyMarkPoi = markPoi
+  -- 中键归不归标目标点（用户 11-29「不要用到alt建」：原来 Alt + 中键）：开着挂炸弹的固定翼、选着炸弹（或者开着轰炸瞄准镜）——
+  --   这时中键标目标点（对着天上取消），别的时候中键照旧标记敌人给全队（WtComms.lua 看这个让开）
+  function G.flyWantsPoi()
+    if not st or not st.pilot or st.d.kind ~= "jet" or st.uav or st.eo then return false end
+    if st.bsight then return true end
+    local wid, w = curW()
+    return w ~= nil and w.kind == "bomb" and left(wid) > 0
+  end
   -- F7 归不归轰炸瞄准镜（Perf.lua 的性能面板也用 F7）：开着挂炸弹的固定翼（或者瞄准镜开着）、没按 Ctrl
   function G.flyWantsF7()
     if not st or not st.pilot or st.d.kind ~= "jet" or st.uav then return false end
@@ -85564,7 +85573,7 @@ function Fly.init(G)
   end
   G.flyFreeLook = function(on) if on then flStart("rmb") else flStop() end end   -- 测试用
   -- 战雷的投弹（用户 11-24：「……包括投弹以及各方面操作细节和手感」）：Shift + B 投弹数量（单投 → 双投 → 齐投，整局记着）；
-  --   F7 轰炸瞄准镜（战雷的「轰炸机视角」）；Alt + 中键在镜头中心对着的地面标目标点（战雷的「兴趣点」）：落点走到目标点自动投
+  --   F7 轰炸瞄准镜（战雷的「轰炸机视角」）；中键（选着炸弹时）在镜头中心对着的地面标目标点（战雷的「兴趣点」）：落点走到目标点自动投
   --   （航向偏太多这一趟不投）。画面在 Bombsight.lua，地上的红方框在 Marks.lua
   local bombSeries = 1   -- 1 单投、2 双投、0 齐投（这种炸弹全部，一枚接一枚）
   G.flyBombSeries = function(v) if v ~= nil then bombSeries = v end return bombSeries end
@@ -85649,8 +85658,8 @@ function Fly.init(G)
     end
     return best
   end
-  -- 雷达弹照战雷手动锁（用户 11-27 定的）：不再「选了雷达弹就自动锁最近的」——雷达屏上的目标 R / Alt+T 选中（st.rdSel，屏上「|—|」），
-  --   Alt+F 锁定进雷达的单目标跟踪（STT：Radar.lua 的 st.rdLock）、再按一下解锁；锁着时 R / Alt+T 换成屏上的下一个。红外弹、空地弹、炸弹照旧自动挑
+  -- 雷达弹照战雷手动锁（用户 11-27 定的）：不再「选了雷达弹就自动锁最近的」——雷达屏上的目标 R 选中（st.rdSel，屏上「|—|」），
+  --   Y 锁定进雷达的单目标跟踪（STT：Radar.lua 的 st.rdLock）、再按一下解锁；锁着时 R 换成屏上的下一个（用户 11-29 去掉 Alt 以前是 Alt+F / Alt+T）。红外弹、空地弹、炸弹照旧自动挑
   --   **雷达锁定跟所选武器脱钩**（战雷那样）：STT 是雷达自己的，选什么弹都能锁；雷达弹的锁（st.lock）就锁雷达跟踪着的那架（或者 TWS 里指定的航迹），
   --   红外弹的导引头跟着雷达指（雷达锁着的在导引头视场里就先咬它），机炮的提前量优先算雷达锁着的（gunStick）
   --   手机还没有锁定键（第 7 步加：点亮点选、按钮锁）：R 选中就锁
@@ -85676,15 +85685,16 @@ function Fly.init(G)
     end
     return true
   end
-  G.flyRadarLockOn = function(em)   -- 直接锁这一架（同 Alt+F 锁选中的；测试用）：锁上返回 true
+  G.flyRadarLockOn = function(em)   -- 直接锁这一架（同 Y 锁选中的；测试用）：锁上返回 true
     if not st or not st.rd then return false end
     return (radarLockOn(em))
   end
-  -- radarKey：Alt+T（Radar.lua 转过来）——只在雷达屏上选，不管选的什么弹；R 照旧：选着雷达弹在雷达屏上选，别的弹按导引头挑
+  -- R 换目标：选着雷达弹、或者雷达锁着（用户 11-29「不要用到alt建」以后没有 Alt+T 了：锁着时 R 把雷达锁换到屏上的下一个，不管选的什么弹）
+  --   在雷达屏上选；别的时候按导引头挑。radarKey = true：只在雷达屏上选（测试用，原来的 Alt+T）
   function G.flyNextTarget(radarKey)
     if not st then return end
     local _, w = storeW()
-    if st.rd and (radarKey == true or radarManual(w)) then
+    if st.rd and (radarKey == true or radarManual(w) or st.rdLock ~= nil) then
       local lk = st.rdLock
       local cur = (lk and lk.em) or st.rdSel
       local nx = G.radarNext and G.radarNext(st, cur)
@@ -85706,7 +85716,7 @@ function Fly.init(G)
     local c = pickTarget(w, st.lock and st.lock.id)
     st.lock, st.lockT = c, 0
   end
-  -- Alt+F（Radar.lua 转过来）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
+  -- Y（Radar.lua 转过来；原来 Alt+F）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
   function G.flyRadarLock()
     if not st or not st.pilot or not st.rd then return end
     local lk = st.rdLock
@@ -85812,9 +85822,8 @@ function Fly.init(G)
     local kb = not st.uav and not G.mobile
     local mAim = kb and mouseAim   -- 战雷式：鼠标给方向（教官飞），按方向键时直接操纵
     local up, dn
-    -- 按住 Alt 的 ↑↓ 归雷达（有雷达的飞机：Alt+↑↓ 天线俯仰；←→ 不按 Alt 就是方位偏转，Radar.lua），不动油门；Alt+Q / Alt+E 也不打舵（下面）
-    local altRd = st.rd ~= nil and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt))
-    local kUp, kDn = key(Enum.KeyCode.Up) and not altRd, key(Enum.KeyCode.Down) and not altRd
+    -- 有雷达的飞机 ↑↓ 归雷达（天线俯仰；←→ 方位偏转，Radar.lua），不动油门——用户 11-29「不要用到alt建」：原来要按住 Alt；油门照旧 Shift / Ctrl / 滚轮
+    local kUp, kDn = key(Enum.KeyCode.Up) and st.rd == nil, key(Enum.KeyCode.Down) and st.rd == nil
     if kb then
       up = key(Enum.KeyCode.LeftShift) or key(Enum.KeyCode.RightShift) or kUp or (touch and touch.up)
       dn = key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.RightControl) or kDn or (touch and touch.down)
@@ -85855,7 +85864,7 @@ function Fly.init(G)
       end
       st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.25)
       st.kR = ramp(st.kR or 0, rollIn, 0.25)
-      st.kY = ramp(st.kY or 0, altRd and 0 or ((key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)), 0.3)   -- Alt+Q 是雷达量程、Alt+E 雷达模式
+      st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end
     if G.mobile and controls then   -- 手机：摇杆直接当驾驶杆（往前推是低头）
@@ -86434,7 +86443,7 @@ function Fly.init(G)
     local lift = st.rpm >= 92
     local auto = st.out and not st.ground   -- 熄火自转下滑：还能往前飘一点，快落地时拉总距（空格）下沉慢一些
     -- 用户：桨盘对着哪里往哪飞（按受力算，要有物理引擎的感觉），准心决定机头朝向——
-    --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 Alt 自由看，机头不跟）
+    --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 C 自由看，机头不跟）
     --   准心往下 / 往上：桨盘前倾 / 后仰（往前飞 / 带杆刹车、倒飞），A / D 桨盘左右倾（侧飞）；W 升、S 降；空格下飞机
     --   拉力顺着桨盘法线：倾得越多水平推力越大、往上托的越少（猛一推杆先掉一点高度）；速度有惯性，松杆桨盘回平但人还往前冲，靠阻力慢慢停
     --   快速前飞时转机头，桨盘自动往那边压坡度（协调转弯），航迹跟着机头弯过去；侧面阻力大，侧飞快不起来
@@ -86448,7 +86457,7 @@ function Fly.init(G)
       - ((key(Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
     if not G.mobile then
       local qe = (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)
-      if qe ~= 0 then   -- Q / E：转准心的方位（按住 Alt 自由看时转机头记着的那个方位）
+      if qe ~= 0 then   -- Q / E：转准心的方位（按住 C 自由看时转机头记着的那个方位）
         local dy = -qe * rad(d.yaw) * dt
         if st.noseYaw then st.noseYaw += dy else st.camYaw = (st.camYaw or st.yaw) + dy end
       end
@@ -86484,7 +86493,7 @@ function Fly.init(G)
     -- 驾驶杆 → 桨盘想要的倾角（俯仰：负的是低头 = 往前倾）；松杆桨盘回平
     --   用户 11-22：「准心决定机头对准哪里——鼠标准心往下，螺旋桨对准前面，往前飞；准心突然往上，直升机受力往后和往上」：
     --   电脑上俯仰跟着准心（镜头的俯仰）：准心比平常那个略往下看的角度（AIM0）低多少，机头、桨盘就往前倾多少（到型号的最大倾角为止），
-    --   高多少就往后仰多少（W / S 是总距，不再前推后拉）；按住 Alt 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
+    --   高多少就往后仰多少（W / S 是总距，不再前推后拉）；按住 C 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
     local tP = -fwdIn * maxT
     if not G.mobile then
       local AIM0 = -0.15   -- 坐进来时镜头的俯仰（略往下看）：这时桨盘是平的
@@ -86573,22 +86582,18 @@ function Fly.init(G)
 
   ---------------------------------------------------------------- 输入
 
-  local RADAR_ALT = {}   -- 按住 Alt 时归雷达的键（Radar.lua：R 开关、T 选目标、F 锁定、Q 量程、E 模式、Z 扫描方式、C 回中、方向键挪天线）
-  for _, kc in ipairs({ "R", "T", "F", "Q", "E", "Z", "C", "Up", "Down", "Left", "Right" }) do RADAR_ALT[Enum.KeyCode[kc]] = true end
   UIS.InputBegan:Connect(function(io, gp)
     if gp or not st then return end
     local k = io.KeyCode
     -- 用户：空格键脱离载具（在天上就跳伞）；战雷式（不当步兵）没有跳伞、下飞机——空格是机轮刹车（地上），回机库长按 H（Hud.lua）
     if k == Enum.KeyCode.Space and not (G.hangarActive and G.hangarActive()) then G.R.Drive:FireServer({ op = "exit" }) return end
     if not st.pilot then return end
-    -- Alt 组合键只给雷达（有雷达的固定翼；战雷的默认键 Alt+R 开关、Alt+T 选目标、Alt+F 锁定，Radar.lua 接）：原来 Alt+T 同时切迎角限制、
-    --   Alt+R 同时换目标、Alt+F 同时发导弹。W / S / A / D 不拦（座舱里按住 Alt 转头时还得能拉杆）；Alt+中键标目标点按 UserInputType 判断，不受影响
-    if st.rd and RADAR_ALT[k] and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) then return end
+    -- 雷达的键（0 开关、Y 锁定、7 量程、8 模式、9 扫描、- 回中）归 Radar.lua，这里不管（用户 11-29「不要用到alt建」：原来是 Alt 组合键）
     if io.UserInputType == Enum.UserInputType.MouseButton1 then
       if G.interiorHover and G.interiorHover() then return end   -- 座舱里对着屏幕边的按键：左键是按键，不开炮（Interior.lua）
       st.firing = true
-    elseif io.UserInputType == Enum.UserInputType.MouseButton3 and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) and st.d.kind == "jet" then
-      markPoi()   -- 战雷：Alt + 中键 标目标点（兴趣点）
+    elseif io.UserInputType == Enum.UserInputType.MouseButton3 and G.flyWantsPoi() then
+      markPoi()   -- 战雷的标目标点（兴趣点）：选着炸弹、或者开着轰炸瞄准镜时中键标（原来 Alt + 中键；别的时候中键照旧全队标记，WtComms.lua）
     elseif k == Enum.KeyCode.F then   -- 发导弹 / 火箭 / 炸弹（选中的那种）
       st.missile = true
     elseif k == Enum.KeyCode.C and st.d.kind == "jet" and st.uav then   -- 无人机：准星圈回到正前方，按航迹（飞机照直飞）
@@ -86653,8 +86658,6 @@ function Fly.init(G)
     if gp or not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end
     if st.uav or st.eo then   -- 平板前视光电：滚轮细调倍率（1× ~ 12×）
       st.zoom = clamp(st.zoom * (1 + 0.18 * io.Position.Z), 1, 40)
-    elseif st.pilot and st.rd and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) then   -- Alt+滚轮归雷达（挪天线俯仰），不动油门
-      if G.radarWheel then G.radarWheel(io.Position.Z) end
     elseif st.pilot and st.d.kind == "jet" then   -- 战雷：滚轮是油门（一格 5%，推过 100% 就是加力）
       st.thr = clamp(st.thr + io.Position.Z * 5, 0, st.d.ab and 130 or 100)
     end
@@ -86975,7 +86978,7 @@ function Fly.init(G)
       st.eoYaw -= md.X * SENS
       st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.5, 0.35)
     else
-      local pitLook = key(Enum.KeyCode.LeftAlt) and G.interiorOn and G.interiorOn()   -- 座舱里按住 Alt 自由看（Interior.lua 转头）：准心不动
+      local pitLook = key(Enum.KeyCode.C) and G.interiorOn and G.interiorOn()   -- 座舱里按住 C 自由看（Interior.lua 转头）：准心不动（原来按住 Alt，用户 11-29「不要用到alt建」）
       if st.bsight and d.kind == "jet" and st.pilot then
         -- 轰炸瞄准镜里（战雷）：鼠标左右只细细地修航向（教官带着转、保持平飞），上下不管；纯键盘驾驶时鼠标不管飞
         if mouseAim and not G.mobile then
@@ -87024,8 +87027,8 @@ function Fly.init(G)
       -- 直升机：机头跟着准心转（鼠标转的就是准心）；手机没有鼠标、坐后面的人不开飞机：镜头跟着机头一起转
       if d.kind == "heli" then
         if (G.mobile or not st.pilot) and st.yawSeen then st.camYaw += angDiff(st.yawSeen, st.yaw) end
-        -- 按住 Alt 自由看：机头停在按下时的准心上；松开回到原来的准心
-        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.LeftAlt)
+        -- 按住 C 自由看（原来按住 Alt，用户 11-29「不要用到alt建」）：机头停在按下时的准心上；松开回到原来的准心
+        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.C)
         if alt and not st.freeLook then
           st.freeLook = { st.camYaw, st.camPitch }
           st.noseYaw, st.nosePitch = st.camYaw, st.camPitch   -- 机头的方位、俯仰都停在按下那一刻
@@ -87356,7 +87359,7 @@ function Fly.init(G)
         st.fireLatch = false
       end
     end
-    -- 战雷的 CCRP（Alt + 中键标的目标点）：落点顺着航迹走到目标点就自动投（按投弹数量；齐投让一串的中间落在目标上）；
+    -- 战雷的 CCRP（选着炸弹按中键标的目标点）：落点顺着航迹走到目标点就自动投（按投弹数量；齐投让一串的中间落在目标上）；
     --   航向偏得多（落点从目标旁边超过七成杀伤半径走过）这一趟不投，掉头再来。在地上、瞄准镜外面也照样算（屏幕上的箭头在 Bombsight.lua）
     st.ccrp = nil
     if st.bsight and (st.ground or st.crashed or not st.pilot) then setBS(false) end
@@ -87403,7 +87406,7 @@ function Fly.init(G)
         -- 雷达弹锁的就是雷达跟踪着的：STT，或者 TWS 里指定的航迹（不用 STT：对方告警器不报锁定，Radar.lua 每次航迹更新报一次数据链）
         local want = (rdl and rdl.em) or (G.radarTwsSel and G.radarTwsSel(st)) or nil
         if st.lock and st.lock.em ~= want then st.lock, st.lockT = nil, 0 end
-        if st.lock then st.lock.tws = rdl == nil end   -- 指定航迹上又按了 Alt+F（进了 STT）/ STT 丢了还在航迹里：同一架，换个跟法
+        if st.lock then st.lock.tws = rdl == nil end   -- 指定航迹上又按了 Y（进了 STT）/ STT 丢了还在航迹里：同一架，换个跟法
         if not st.lock and want then
           local c = candOf(w, want)
           if c and inTrack(w, c) then
@@ -87476,7 +87479,7 @@ function Fly.init(G)
         end
       end
       if not st.lock then
-        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R / Alt+T 选、Alt+F 锁），不自动挑
+        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑
         st.lockT = 0
       end
     else
@@ -100975,8 +100978,9 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       if mode == "seat" then
         local aim
         if st.d.kind == "jet" then
-          -- 按住 Alt 自由看（看下面的屏幕、按屏幕边的键）：鼠标只转头，准心不动（Fly.lua 这时不改准心）；松开头回到准心
-          if UIS:IsKeyDown(Enum.KeyCode.LeftAlt) then
+          -- 按住 C 自由看（看下面的屏幕、按屏幕边的键）：鼠标只转头，准心不动（Fly.lua 这时不改准心）；松开头回到准心
+          --   （原来按住 Alt，用户 11-29「不要用到alt建」）
+          if UIS:IsKeyDown(Enum.KeyCode.C) then
             local md = UIS:GetMouseDelta()
             local sens = 0.0035 * (look.fov / 72)
             c.fl = c.fl or { y = 0, p = 0 }
@@ -111433,7 +111437,7 @@ function Marks.init(G)
     crossA.Parent, crossB.Parent, beam.Parent = folder, folder, folder
   end
 
-  -- 目标点（战雷的「兴趣点」，开飞机时 Alt + 中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱
+  -- 目标点（战雷的「兴趣点」，开飞机时选着炸弹按中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱
   local poiParts = {}
   for i = 1, 4 do
     poiParts[i] = part(V(1, 0.5, 1), RGB(255, 60, 50), nil, 0.05)
@@ -115611,19 +115615,19 @@ return Play
 --   用户 11-24 夜：「战雷我记得不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」
 --   用户 11-27：「飞机雷达按型号照战雷做、能用键控制雷达方向」
 --   每型、每个科技树版本的雷达在 ReplicatedStorage/Radars.lua（Fly.lua 开飞时按 AirDefs.radarOf(型号, TreeKey) 取到 st.rd：F-16A 是 APG-66、苏-30SM 是 N011M）
---   ① 扫描区：各型自己的扫描方式（rd.scans：方位半宽 × 行数，第一个是默认，Alt+Z 换）；波束按真机的扫描速度（rd.rate：机械扫描约 60°/秒、相控阵快，
+--   ① 扫描区：各型自己的扫描方式（rd.scans：方位半宽 × 行数，第一个是默认，9 换）；波束按真机的扫描速度（rd.rate：机械扫描约 60°/秒、相控阵快，
 --      用户 11-27 定的）在扫描区里一行一行来回扫——扫一帧 = 行数 × 2 × 半宽 / 速度（APG-68 ±60°×2 行 4 秒、×4 行 8 秒；KLJ-5 1.6 秒）。
 --      **地平稳定**：方位按航向的水平投影、俯仰按地平线（真机给天线俯仰也是按地平线）；扫描中心可挪（「能用键控制雷达方向」）：←→ 方位
---      （|中心| ≤ 万向架 − 半宽：±60° 宽扫时挪不动，苏-35S 的转台能挪到 ±60°）、Alt+↑↓ / Alt+滚轮 俯仰、Alt+C 或双击雷达屏回中
+--      （|中心| ≤ 万向架 − 半宽：±60° 宽扫时挪不动，苏-35S 的转台能挪到 ±60°）、↑↓ 俯仰、- 或双击雷达屏回中
 --   ② 发现：**波束真扫过才算**——目标在这一帧波束扫过的那段里（方位 ± 波束半宽，俯仰离这一行不到半行 + 0.5°），再过 sees()：万向架（机体坐标
 --      ±az、+elU / −elD，扫描区挪到外面的那段看不见）、量程（窄扇区 × far；脉冲多普勒往下看 × ldK）、置零（pd：目标对地速度在视线上的分量 < notch——
 --      它侧着飞、把你放在 3 / 9 点）、地杂波（pulse：往下看、目标离地低于波束在那里的半宽 + 150 格）。扫到的亮一下，一帧多一点（RD.fade）以后暗掉
---   ③ 模式（Alt+E 循环，这部雷达没有的跳过，RD.modes）：RWS 搜索 → TWS 边扫边跟（rd.tws > 0：最多 rd.tws 批航迹，扫到就更新、两次之间按速度外推，
---      两帧没扫到就丢；AWG-9 只能用 twsScans 那两种扫描；R / Alt+T 在航迹里换指定目标；**对指定航迹打主动雷达弹不用 STT**：Fly.lua 的弹锁着指定航迹，
+--   ③ 模式（8 循环，这部雷达没有的跳过，RD.modes）：RWS 搜索 → TWS 边扫边跟（rd.tws > 0：最多 rd.tws 批航迹，扫到就更新、两次之间按速度外推，
+--      两帧没扫到就丢；AWG-9 只能用 twsScans 那两种扫描；R 在航迹里换指定目标；**对指定航迹打主动雷达弹不用 STT**：Fly.lua 的弹锁着指定航迹，
 --      每次航迹更新报一次 lockOn（带 tws = 一帧几秒），服务器的数据链等一帧、对方告警器不报锁定，导弹开导引头时才报）→ ACM 近战（rd.acm：
---      平显视场 / 竖扫 / 瞄准线 / 可挪 / 头盔，机体坐标；Alt+Z 换子模式，可挪的用 ←→ / Alt+↑↓ 挪、头盔的跟着镜头看的方向；RD.ACQ 格（真机 10 海里）
+--      平显视场 / 竖扫 / 瞄准线 / 可挪 / 头盔，机体坐标；9 换子模式，可挪的用 ←→ / ↑↓ 挪、头盔的跟着镜头看的方向；RD.ACQ 格（真机 10 海里）
 --      以内第一个扫到的自动进 STT，不管选的是什么弹）→ 回 RWS
---   ④ STT 单目标跟踪（st.rdLock）：Alt+F 锁雷达屏上选中的（照战雷手动锁，用户 11-27 定的；Fly.lua G.flyRadarLock 查锁定距离）、近战自动截获；
+--   ④ STT 单目标跟踪（st.rdLock）：Y 锁雷达屏上选中的（照战雷手动锁，用户 11-27 定的；Fly.lua G.flyRadarLock 查锁定距离）、近战自动截获；
 --      天线跟着目标（只看万向架）；看不见了（置零 / 地杂波 / 出了万向架 / 太远）先按记忆外推 RD.MEM 秒（屏上 STT MEM），还是没有就丢锁
 --      （提示置零 / 丢失）、回到原来的扫描；跟踪着每半秒报一次 lockOn（数据链、对方的告警）。换模式、关雷达就断开。
 --      **跟所选武器脱钩**：雷达弹锁它（Fly.lua）、红外弹导引头跟着它指、机炮提前量优先算它
@@ -115640,8 +115644,8 @@ return Play
 --   G.airRadarContacts()：屏上的 { em, az, dist, locked }；G.radarHas(st, em)：在不在屏上；G.radarNext(st, cur)：下一个（TWS 在航迹里轮）；
 --   G.radarStt(st, em) / G.radarUnlock(st)：进 / 出单目标跟踪；G.radarTrackOf(st, em)：TWS 航迹；G.radarTwsSel(st)：指定的航迹（Fly.lua 的雷达弹锁它）；
 --   G.radarState()：模式、扫描区、波束、一帧几秒（测试；以后同步给服务器、座舱雷达页用）；G.radarAcmZone()：近战扫描区（WtFlight 画在平显上）
---   键（只给有雷达的固定翼，Fly.lua 让出了这些 Alt 组合键）：Alt+R 开关、Alt+Q 量程、Alt+E 模式、Alt+Z 扫描方式 / 近战子模式、
---   ←→ 方位、Alt+↑↓ / Alt+滚轮 俯仰挪天线（11-28 起左右不用按 Alt）、Alt+C 回中、Alt+T 选目标（同 R）、Alt+F 锁定 / 解锁
+--   键（只给有雷达的固定翼；用户 11-29「不要用到alt建」以后全是单键，原来是战雷的 Alt 组合键）：0 开关、7 量程、8 模式、9 扫描方式 / 近战子模式、
+--   ←→ 方位、↑↓ 俯仰挪天线（有雷达的飞机 ↑↓ 不当油门）、- 回中、R 选目标（雷达锁着时换屏上的下一个）、Y 锁定 / 解锁
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 
@@ -116006,7 +116010,7 @@ function Radar.init(G)
   end
   G.radarOn = function() return S.on end
 
-  -- 进 / 出单目标跟踪（STT）。Fly.lua 的 Alt+F 先查过「在屏上、看得见、锁定距离」；近战自动截获直接进
+  -- 进 / 出单目标跟踪（STT）。Fly.lua 的 Y（锁定）先查过「在屏上、看得见、锁定距离」；近战自动截获直接进
   local function enterStt(st, em)
     local root = em and em.Parent and em:FindFirstChild("Root")
     if not root then return false end
@@ -116066,38 +116070,45 @@ function Radar.init(G)
     S.ctrAz, S.ctrEl, S.slewAz, S.slewEl = 0, 0, 0, 0
     if not quiet then toast("rd.center") end
   end
-  local function altDown() return UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt) end
   local function mine(st) return st ~= nil and st == lastSt and G.fly == st and st.pilot and st.rd ~= nil end
 
-  -- 键（战雷的默认键：Alt+R 开关、Alt+T 选目标、Alt+F 锁定；Alt+Q 量程、Alt+E 模式、Alt+Z 扫描方式、Alt+C 回中）。只在正开着这架有雷达的飞机时
-  --   （下了飞机按 Alt+R 不再改 S.on）；Fly.lua 按住 Alt 时把这些键让出来（不再串成 R 换目标、T 迎角限制、Q / E 方向舵、F 发导弹、C 自由视角）
+  -- 键（用户 11-29「不要用到alt建」：原来照战雷的默认键 Alt+R 开关、Alt+T 选目标、Alt+F 锁定、Alt+Q 量程、Alt+E 模式、Alt+Z 扫描方式、Alt+C 回中——
+  --   Mac 上 Alt 是 Option，Studio 里还被抢）：全换成不用组合的单键，跟飞机别的键不撞——
+  --   0 开关、Y 锁定 / 解锁（Fly.lua G.flyRadarLock）、7 量程、8 模式、9 扫描方式、- 天线回中；选目标就是 R（Fly.lua：雷达锁着时换屏上的下一个）；
+  --   ←→ 方位、↑↓ 俯仰（下面每帧）。只在正开着这架有雷达的飞机时；无线电菜单开着（O，数字键选无线电）时数字键让给它
+  local RADAR_KEYS = {
+    [Enum.KeyCode.Zero] = "power", [Enum.KeyCode.Y] = "lock", [Enum.KeyCode.Seven] = "range",
+    [Enum.KeyCode.Eight] = "mode", [Enum.KeyCode.Nine] = "scan", [Enum.KeyCode.Minus] = "center",
+  }
+  G.radarKeys = RADAR_KEYS   -- Fly.lua 看这些键归雷达
   UIS.InputBegan:Connect(function(io, gp)
-    if gp or not mine(lastSt) or not altDown() then return end
-    local st, rd, k = lastSt, lastSt.rd, io.KeyCode
-    if k == Enum.KeyCode.R then
+    if gp or not mine(lastSt) then return end
+    local st, rd = lastSt, lastSt.rd
+    local what = RADAR_KEYS[io.KeyCode]
+    if not what then return end
+    if what ~= "lock" and G.radioOpen and G.radioOpen() then return end
+    if what == "power" then
       S.on = not S.on
       if not S.on then
         st.rdLock = nil
         dropAll()
       end
       toast(S.on and "wt.radarOn" or "wt.radarOff")
-    elseif k == Enum.KeyCode.Q then
+    elseif what == "range" then
       S.scale = S.scale % #SCALES + 1
       local sc = rd.scans[S.scan] or rd.scans[1]
       toast("wt.radarRange", string.format("%.0f", rd.range * (sc.far or 1) * SCALES[S.scale] / AD.M / 1000))
-    elseif k == Enum.KeyCode.E then
+    elseif what == "mode" then
       nextMode(st, rd)
-    elseif k == Enum.KeyCode.Z then
+    elseif what == "scan" then
       nextScan(st, rd)
-    elseif k == Enum.KeyCode.C then
+    elseif what == "center" then
       center()
-    elseif k == Enum.KeyCode.T then
-      if G.flyNextTarget then G.flyNextTarget(true) end   -- true：只在雷达屏上选（不管选的什么弹）
-    elseif k == Enum.KeyCode.F then
+    elseif what == "lock" then
       if G.flyRadarLock then G.flyRadarLock() end
     end
   end)
-  -- Alt+滚轮（Fly.lua 交过来，不再动油门）：天线俯仰一格 SLEW.wheel 度（像真机油门杆上的天线俯仰轮）；近战「可挪」挪它的扫描区
+  -- 滚轮挪天线（原来 Alt+滚轮，现在没有键调它：滚轮一直是油门，天线俯仰按 ↑↓）：天线俯仰一格 SLEW.wheel 度；近战「可挪」挪它的扫描区
   function G.radarWheel(z)
     if not mine(lastSt) then return end
     local d = (z > 0 and 1 or (z < 0 and -1 or 0)) * SLEW.wheel
@@ -116171,7 +116182,7 @@ function Radar.init(G)
       Z.key, Z.tag, Z.body = "acm" .. S.sub, k, true
       local A, h = g.az, (g.el1 - g.el0) / 2
       local cAz, cEl = 0, (g.el0 + g.el1) / 2
-      if g.slew then   -- 可挪：←→、Alt+↑↓ / 滚轮挪（夹在万向架里）
+      if g.slew then   -- 可挪：←→、↑↓ 挪（夹在万向架里）
         S.slewAz = clamp(S.slewAz, -math.max(0, rd.az - A), math.max(0, rd.az - A))
         S.slewEl = clamp(S.slewEl, -rd.elD - g.el0, rd.elU - g.el1)
         cAz, cEl = S.slewAz, cEl + S.slewEl
@@ -116265,10 +116276,10 @@ function Radar.init(G)
     local p0 = cf.Position
     local f, r = hzBasis(cf)
     -- 挪扫描中心（近战「可挪」挪它的扫描区）：← / → 左右偏转——用户 11-28「飞机雷达偏转改成左右建控制吧」：不用再按 Alt
-    --   （开飞机时左右方向键原来没用）；俯仰照旧 Alt+↑↓ / Alt+滚轮（↑ / ↓ 不按 Alt 是油门）；聊天框里打字时不挪
+    --   （开飞机时左右方向键原来没用）；↑ / ↓ 俯仰（用户 11-29「不要用到alt建」：原来 Alt+↑↓ / Alt+滚轮，有雷达的飞机 ↑↓ 不再当油门）；聊天框里打字时不挪
     if G.fly == st and not UIS:GetFocusedTextBox() then
       local dx = (UIS:IsKeyDown(Enum.KeyCode.Right) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.Left) and 1 or 0)
-      local dy = altDown() and ((UIS:IsKeyDown(Enum.KeyCode.Up) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.Down) and 1 or 0)) or 0
+      local dy = (UIS:IsKeyDown(Enum.KeyCode.Up) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.Down) and 1 or 0)   -- ↑↓ 天线俯仰（原来 Alt+↑↓；有雷达的飞机 ↑↓ 不再当油门）
       if S.mode == "acm" then
         S.slewAz += dx * SLEW.az * dt
         S.slewEl += dy * SLEW.el * dt
@@ -116468,7 +116479,7 @@ function Radar.init(G)
           local b = blips[nBl]
           b.f.Position = U2.fromScale(xOf(sr.az), yOf(sr.dist))
           b.f.BackgroundTransparency = clamp(age / fade, 0, 0.85)
-          local sel = st.rdSel == em or (st.lock ~= nil and st.lock.em == em)   -- 选中的（R / Alt+T）、别的弹锁着的
+          local sel = st.rdSel == em or (st.lock ~= nil and st.lock.em == em)   -- 选中的（R）、别的弹锁着的
           b.l1.Visible, b.l2.Visible = sel, sel
           b.iff.Visible = sr.friend == true
           b.iff.BackgroundTransparency = b.f.BackgroundTransparency
@@ -142089,8 +142100,9 @@ function WtComms.init(G)
     local k = io.KeyCode
     -- 中键：标记准星对着的敌人给全队（用户 11-27「如果发现了敌载具可以进行全队标记 你仿照战雷就行」）——开车、开飞机、开船、炮手位都行；
     --   服务器 Weapons.lua G.ACT.vmark 从自己的车 / 飞机往准星方向一个窄锥里找看得见的敌人，全队屏幕上红菱形跟着它、小地图上红点。
-    --   Alt + 中键是飞机的标目标点（Fly.lua），这里让开
-    if io.UserInputType == Enum.UserInputType.MouseButton3 and not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then
+    --   飞机选着炸弹 / 开着轰炸瞄准镜时中键是标目标点（Fly.lua G.flyWantsPoi；原来 Alt + 中键，用户 11-29「不要用到alt建」），这里让开
+    if io.UserInputType == Enum.UserInputType.MouseButton3 then
+      if G.flyWantsPoi and G.flyWantsPoi() then return end
       if G.drive or G.fly or G.sail or G.gunner then G.R.Act:FireServer("vmark", aimPoint()) end
       return
     end
@@ -148293,7 +148305,7 @@ function XrayOwn.init(G)
     for _, k in ipairs({ "hurt", "broken", "kia", "fire" }) do
       if k ~= "kia" or c.cats.crew then n += 2 swatch(r2, k, n) end
     end
-    -- 用户 11-28「然后目前车上按x透视的时候鼠标会出来」：只按 X 鼠标不放出来（镜头照常转）；要用指针指部件看名字、状态，再按住 Alt（Drive.lua）
+    -- 用户 11-28「然后目前车上按x透视的时候鼠标会出来」：只按 X 鼠标不放出来（镜头照常转）；要用指针指部件看名字、状态，再按住 Ctrl（Drive.lua；原来 Alt，用户 11-29「不要用到alt建」）
     if UIS.MouseEnabled and not (UIS.TouchEnabled and not UIS.KeyboardEnabled) then
       local hint = label(bar0, T("xr.altHint"), TH.F.body or TH.F.bold, TH.S.tiny or TH.S.small, TH.C.MUTE, 3)
       hint.Name = "AltHint"
