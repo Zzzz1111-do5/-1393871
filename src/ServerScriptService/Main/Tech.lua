@@ -780,6 +780,7 @@ function Tech.init(G)
       m:SetAttribute("ModTurn", fx.turn * cf.drive)
       m:SetAttribute("ModTrav", fx.trav * cf.trav)
       m:SetAttribute("ModAmmo", fx.ammo)
+      m:SetAttribute("ModAtgm", fx.atgm)   -- BMPT「攻击-T」能打前几种（WtMods.EXTRA：9M120-1F 单独研究）
       m:SetAttribute("FcsGen", fx.gen)   -- 火控（WtMods.FCS）：原厂是哪一代、升级了几级——客户端 Drive.lua 开镜瞄准按它
       m:SetAttribute("ModFcs", fx.gen and fx.fcs or nil)
       m:SetAttribute("CrewRel", cf.rel)   -- 装填（服务器 Armor.lua、客户端 Drive.lua 都乘）
@@ -1185,6 +1186,7 @@ function Tech.init(G)
       e.model:SetAttribute("TreeKey", key)
       e.model:SetAttribute("TestDrive", true)
       applyFx(e, air, WM.fx(it, all), nil)   -- 试驾：改装全装上（all 在上面）
+      if G.wtAmmoInit then pcall(G.wtAmmoInit, e, P) end   -- 配弹照他在机库里配的（同战雷的试驾；11-29：BMPT「攻击-T」配的 2 串联 + 2 温压）
       local right = Vector3.new(-s.dir.Z, 0, s.dir.X)
       local function at(fwd, side) return s.base + s.dir * (fwd * M) + right * (side * M) end
       if air then

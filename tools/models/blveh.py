@@ -151,8 +151,17 @@ for o in [x for x in bpy.data.objects if x.type == 'MESH' and len(x.data.polygon
 objs = [o for o in bpy.data.objects if o.type == 'MESH']
 
 # 减面（保留 UV）
+# decimateBy [[面数上限, 比例], …]（从小到大）：没在 decimate 里点名的块按自己的面数挑比例（11-29 04 式改：一千多个节点、名字是乱码，
+#   点不过来——履带板几百块、遥控武器站的弹链一块就三万六千面）
+DEC_BY = sorted(CFG.get('decimateBy', []), key=lambda t: t[0])
 for o in objs:
     r = CFG.get('decimate', {}).get(o.name)
+    if r is None and DEC_BY:
+        nf = len(o.data.polygons)
+        for lim, rr in DEC_BY:
+            if nf <= lim:
+                r = rr if nf > 24 else None   # 十几个面的小块不减（减了就没形了）
+                break
     if r:
         m = o.modifiers.new('dec', 'DECIMATE')
         m.ratio = float(r)

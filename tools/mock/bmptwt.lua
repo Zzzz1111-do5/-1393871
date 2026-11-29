@@ -132,7 +132,8 @@ local okB2 = VD.aglAim(d, base, 2, (base * CF(0, 0, 300)).Position)
 check(not okB1 and not okB2, "正后方两具都打不到")
 shots = {}
 C.aglAimTest = (base * CF(-60, 0, -300)).Position   -- 瞄准点（Drive 每帧按镜头重算 aimPt，测试另给）
-local wiA = table.find(d.weapons, "ag30")
+local wiA = nil
+for i, w in ipairs(d.weapons) do if w == "ag30" then wiA = i end end   -- 测试脚本跑在标准 Lua 里：没有 table.find
 fireFor(0.5, wiA)
 local nG, fromL = 0, 0
 for _, s in ipairs(shots) do
@@ -164,8 +165,8 @@ local puffs = 0
 for _, m in ipairs(fxs) do if m.k == "essPuff" then puffs = puffs + 1 end end
 print(string.format("   三秒冒了 %d 团，挡视线的烟团多了 %d", puffs, #(G.smokes or {}) - sm0))
 check(puffs >= 5 and #(G.smokes or {}) - sm0 >= 5, "排气口一团团冒烟、挡视线")
-fxs = {}
-R.run(8)
+R.run(8)   -- 第一次的 10 秒放完（3 + 8 秒）
+fxs = {}   -- 从这里开始数：原来在等的那 8 秒前就清了，把第一次还在冒的烟算成了第二次的
 G.vehEss(e)
 R.run(2)
 local p2 = 0

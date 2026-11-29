@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2292 / 2480 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2302 / 2490 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -114,6 +114,7 @@ return {
     ["ammo.w.ac"] = "MK",
     ["ammo.w.he"] = "Spreng",
     ["ammo.w.mg"] = "MG",
+    ["ammo.w.rkt"] = "RAK",
     ["ammo.w.sam"] = "FlaRak",
     ["aps.blocked"] = "Vom Aktivschutz des Feindpanzers abgefangen",
     ["aps.hit"] = "Aktivschutz hat die Bedrohung abgefangen ({1} übrig)",
@@ -285,6 +286,10 @@ return {
     ["drv.hintOptic"] = "[V] Optik: {1}",
     ["drv.hintSmoke"] = "[M] Nebel ({1} übrig)",
     ["drv.noNv"] = "Dieses Fahrzeug hat keine Nachtsicht (nur Tagvisier)",
+    ["drv.noNvCmd"] = "Der Kommandant hat kein Nachtsichtgerät",
+    ["drv.noNvDrv"] = "Der Fahrer hat kein Nachtsichtgerät",
+    ["drv.nvCmd"] = "Nachtsicht Kommandant: %s",
+    ["drv.nvDrv"] = "Nachtsicht Fahrer: %s",
     ["drv.optic"] = "OPT",
     ["drv.smoke"] = "NEBEL",
     ["drv.xray"] = "RÖNTGEN",
@@ -1422,6 +1427,7 @@ return {
     ["veh.type87rcv"] = "Spähpanzer Typ 87",
     ["veh.z20"] = "Transporthubschrauber Z-20",
     ["veh.z8"] = "Transporthubschrauber Z-8",
+    ["veh.zbd04g"] = "SPz Typ 04 (mod.)",
     ["veh.zbd05"] = "Amphibischer Schützenpanzer ZBD-05",
     ["veh.zbl08g"] = "Radschützenpanzer Typ 08 (mod.)",
     ["veh.zsl92b"] = "Radschützenpanzer ZSL-92B",
@@ -1467,6 +1473,7 @@ return {
     ["vw.gun152k70"] = "152-mm-Kanonen-Startgerät XM150",
     ["vw.hj73"] = "Panzerabwehrlenkwaffe HJ-73",
     ["vw.hj73c"] = "Panzerabwehrlenkwaffe HJ-73C",
+    ["vw.hj73c4"] = "HJ-73C Panzerabwehrlenkwaffe (Vierfachkasten)",
     ["vw.hmg"] = "12,7-mm-sMG",
     ["vw.how155"] = "155-mm-Haubitze",
     ["vw.konkurs"] = "Panzerabwehrlenkwaffe 9M113 Konkurs",
@@ -1479,6 +1486,7 @@ return {
     ["vw.mlrs"] = "Raketenwerfer",
     ["vw.pkt"] = "7,62-mm-Koaxial-MG PKTM",
     ["vw.rh202"] = "20-mm-Maschinenkanone Rh 202",
+    ["vw.rkt9"] = "80-mm-Raketen (9-Rohr-Behälter)",
     ["vw.s57e6"] = "57E6-Flugabwehrrakete",
     ["vw.s9m31"] = "9M31-Flugabwehrrakete (Strela-1)",
     ["vw.sfb10"] = "FB-10A-Flugabwehrrakete",
@@ -1992,6 +2000,7 @@ return {
     ["1RS1 search / 1RS2 tracking radar"] = "1RS1-Suchradar / 1RS2-Zielverfolgungsradar",
     ["2nd ammo type"] = "2. Munitionsart",
     ["3rd ammo type"] = "3. Munitionsart",
+    ["9M120-1F thermobaric ATGM"] = "9M120-1F thermobarische Panzerabwehrlenkwaffe",
     ["; gun, ammo, armour and mobility are its own"] = "; Kanone, Munition, Panzerung und Mobilität sind eigene",
     ["AAM"] = "LL",
     ["ACTIVE IR"] = "AKTIV-IR",
@@ -2434,6 +2443,7 @@ return {
     ["Type 625 search / tracking radar (est.)"] = "Typ 625 Such- / Zielverfolgungsradar (geschätzt)",
     ["USA"] = "USA",
     ["Ultra"] = "Ultra",
+    ["Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window"] = "Schaltet die thermobarische 9M120-1F für die Ataka-T frei; im Munitionsfenster mit Tandem-Raketen mischen",
     ["Unlocks the gun's 2nd shell"] = "Schaltet die 2. Granate der Kanone frei",
     ["Unlocks the gun's 3rd shell"] = "Schaltet die 3. Granate der Kanone frei",
     ["Upper front plate"] = "Obere Frontplatte",

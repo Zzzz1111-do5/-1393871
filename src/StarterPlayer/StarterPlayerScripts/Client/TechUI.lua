@@ -594,7 +594,7 @@ function TechUI.init(G)
         if it and it.branch == "ground" and G.openAmmo then
           local md = tree.mods and tree.mods[key]
           local fx = WM.fx and WM.fx(it, md and md.done)
-          G.openAmmo(key, fx and fx.ammo)
+          G.openAmmo(key, fx)
         elseif it and G.openWorkshop and G.openWorkshop(it, "arms") then
           -- 飞机 / 直升机（用户 11-27「整个给载具配置武器的系统 做的很粗糙 我需要非常艺术经验的效果 参考战雷」）：打开整备的挂载页（Workshop.lua / WsArms.lua）——
           --   舞台就是这间停机坪，改动即时存（Tech.lua treeLoad），出击、试驾都按它

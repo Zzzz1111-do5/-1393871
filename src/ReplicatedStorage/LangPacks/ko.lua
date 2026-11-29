@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2388 / 2480 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2398 / 2490 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -114,6 +114,7 @@ return {
     ["ammo.w.ac"] = "기관포",
     ["ammo.w.he"] = "고폭탄",
     ["ammo.w.mg"] = "기관총",
+    ["ammo.w.rkt"] = "로켓",
     ["ammo.w.sam"] = "대공미사일",
     ["aps.blocked"] = "적 전차의 능동 방호에 요격됨",
     ["aps.hit"] = "능동 방호가 위협을 요격(남은 {1})",
@@ -285,6 +286,10 @@ return {
     ["drv.hintOptic"] = "[V] 광학: {1}",
     ["drv.hintSmoke"] = "[M] 연막(남은 {1})",
     ["drv.noNv"] = "이 차량에는 야간 투시가 없음(주간 조준경만)",
+    ["drv.noNvCmd"] = "전차장에게 야간투시 장비가 없습니다",
+    ["drv.noNvDrv"] = "조종수에게 야간투시 장비가 없습니다",
+    ["drv.nvCmd"] = "전차장 야간투시：%s",
+    ["drv.nvDrv"] = "조종수 야간투시：%s",
     ["drv.optic"] = "광학",
     ["drv.smoke"] = "연막",
     ["drv.xray"] = "투시",
@@ -1488,6 +1493,7 @@ return {
     ["veh.uh60ja"] = "UH-60JA 블랙호크",
     ["veh.z20"] = "Z-20 수송 헬기",
     ["veh.z8"] = "Z-8 수송 헬기",
+    ["veh.zbd04g"] = "04식 보병전투차（개）",
     ["veh.zbd05"] = "ZBD-05 수륙양용 보병전투차",
     ["veh.zbl08g"] = "08식 차륜형 보병전투차(개량)",
     ["veh.zsl92b"] = "ZSL-92B 차륜형 보병전투차",
@@ -1562,6 +1568,7 @@ return {
     ["vw.gun85"] = "85 mm ZiS-S-53 포",
     ["vw.hj73"] = "홍전-73 대전차 미사일",
     ["vw.hj73c"] = "HJ-73C 대전차 미사일",
+    ["vw.hj73c4"] = "훙젠-73C 대전차 미사일（4연장）",
     ["vw.hmg"] = "12.7 mm 중기관총",
     ["vw.how155"] = "155 mm 곡사포",
     ["vw.konkurs"] = "9M113 콘쿠르스 대전차 미사일",
@@ -1574,6 +1581,7 @@ return {
     ["vw.mlrs"] = "다연장 로켓",
     ["vw.pkt"] = "7.62mm PKTM 공축 기관총",
     ["vw.rh202"] = "20 mm Rh 202 기관포",
+    ["vw.rkt9"] = "80mm 로켓（9연장 포드）",
     ["vw.s57e6"] = "57E6 지대공 미사일",
     ["vw.s9m31"] = "9M31 지대공 미사일(스트렐라-1)",
     ["vw.sfb10"] = "FB-10A 지대공 미사일",
@@ -2094,6 +2102,7 @@ return {
     ["1RS1 search / 1RS2 tracking radar"] = "1RS1 탐색 / 1RS2 추적 레이더",
     ["2nd ammo type"] = "두 번째 탄종",
     ["3rd ammo type"] = "세 번째 탄종",
+    ["9M120-1F thermobaric ATGM"] = "9M120-1F 열압력 대전차 미사일",
     ["; gun, ammo, armour and mobility are its own"] = "; 포, 탄, 장갑, 기동성은 이 차량 것",
     ["AAM"] = "공대공",
     ["ACTIVE IR"] = "능동 적외선",
@@ -2542,6 +2551,7 @@ return {
     ["Type 625 search / tracking radar (est.)"] = "625식 탐색 / 추적 레이더 (추정)",
     ["USA"] = "미국",
     ["Ultra"] = "최상",
+    ["Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window"] = "아타카-T용 9M120-1F 열압력탄 해금. 탄약 구성 창에서 탠덤탄과 발수를 나눠 배분",
     ["Unlocks the gun's 2nd shell"] = "이 포의 두 번째 탄 해금",
     ["Unlocks the gun's 3rd shell"] = "이 포의 세 번째 탄 해금",
     ["Upper front plate"] = "차체 상부 전면",

@@ -518,7 +518,12 @@ function WtTank.init(G)
       local w = VD.W[wid]
       local list = BAL.GUN[wid]
       if list then
-        local nU = BAL.nUse and BAL.nUse(wid, nAm) or nAm   -- 原厂多给的（BMPT 的弹带原厂两种）
+        local nR = nAm
+        if BAL.resKey and BAL.resKey(wid) ~= "ammo" then   -- 这件武器看自己那项研究（BMPT「攻击-T」：ModAtgm）
+          local v = em and em:GetAttribute(BAL.RESATTR[BAL.resKey(wid)])
+          nR = (type(v) == "number") and math.max(1, v) or nil
+        end
+        local nU = BAL.nUse and BAL.nUse(wid, nR) or nR   -- 原厂多给的（BMPT 的弹带原厂两种）
         local carHere = false   -- 带弹的账（AmL）只记主炮那一门：别的（BMPT 的「攻击-T」两种弹）不按它筛
         for _, k in ipairs(list) do if car and car[k] then carHere = true break end end
         for ai, k in ipairs(list) do
@@ -531,8 +536,8 @@ function WtTank.init(G)
           end
         end
       elseif w then
-        local ic = (w.kind == "gun") and "mg" or ((w.kind == "sam" or w.kind == "atgm") and "sam" or ((w.kind == "arty" or (w.dmg or 0) >= 300) and "he" or "ac"))
-        local tg = T((w.kind == "atgm") and "ammo.s.atgm" or ("ammo.w." .. ic))   -- 机枪 / 机炮 / 防空导弹 / 榴弹：也按语言
+        local ic = (w.kind == "gun") and "mg" or ((w.kind == "sam" or w.kind == "atgm" or w.kind == "rkt") and "sam" or ((w.kind == "arty" or (w.dmg or 0) >= 300) and "he" or "ac"))
+        local tg = T((w.kind == "atgm") and "ammo.s.atgm" or ((w.kind == "rkt") and "ammo.w.rkt" or ("ammo.w." .. ic)))   -- 机枪 / 机炮 / 防空导弹 / 榴弹 / 火箭弹：也按语言
         table.insert(slotDef, { k = "w", wi = wi, wid = wid, icon = ic, tag = tg })
       end
     end

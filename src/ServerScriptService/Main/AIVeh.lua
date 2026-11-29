@@ -491,6 +491,7 @@ function AIVeh.init(G)
     if not st or t < st.next then return end
     if w and w.kind == "atgm" then return end   -- 反坦克导弹（⑥）要人一直压着十字线导引：电脑车不用
     if w and w.agl then return end   -- 车体上的榴弹发射器（BMPT）：电脑车不用（射界窄、要按瞄准点解抛物线）
+    if w and w.kind == "rkt" then return end   -- 车载火箭巢（04 式改）：电脑车不用（九枚一巢、装填 40 秒，留给真人）
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害：炮长没了、炮闩坏了
     if st.mag <= 0 then
       if st.reserve <= 0 then return end

@@ -2266,6 +2266,11 @@
 "en": "HE"
 },
 {
+"key": "ammo.w.rkt",
+"zh": "火箭弹",
+"en": "RKT"
+},
+{
 "key": "gs.sightSet",
 "zh": "表尺 {1} 米",
 "en": "Sight {1} m"
@@ -5226,6 +5231,16 @@
 "en": "HJ-73C ATGM"
 },
 {
+"key": "vw.hj73c4",
+"zh": "红箭-73C 反坦克导弹（四联箱）",
+"en": "HJ-73C ATGM (quad box)"
+},
+{
+"key": "vw.rkt9",
+"zh": "80 毫米火箭弹（九管火箭巢）",
+"en": "80 mm rockets (9-tube pod)"
+},
+{
 "key": "vw.gau8",
 "zh": "30 毫米加特林",
 "en": "30 mm Gatling"
@@ -7429,6 +7444,26 @@
 "key": "drv.noNv",
 "zh": "这辆车没有夜视（只有昼光瞄准镜）",
 "en": "This vehicle has no night vision (day sight only)"
+},
+{
+"key": "drv.noNvCmd",
+"zh": "车长没有夜视设备",
+"en": "The commander has no night vision device"
+},
+{
+"key": "drv.noNvDrv",
+"zh": "驾驶员没有夜视设备",
+"en": "The driver has no night vision device"
+},
+{
+"key": "drv.nvCmd",
+"zh": "车长夜视：%s",
+"en": "Commander night vision: %s"
+},
+{
+"key": "drv.nvDrv",
+"zh": "驾驶员夜视：%s",
+"en": "Driver night vision: %s"
 },
 {
 "key": "wt.tipAmmoFire",
@@ -10726,6 +10761,11 @@
 "en": "Z-8 Transport Helicopter"
 },
 {
+"key": "veh.zbd04g",
+"zh": "04 式履带步兵战车（改）",
+"en": "Type 04 Tracked IFV (mod.)"
+},
+{
 "key": "veh.zbd05",
 "zh": "ZBD-05 两栖步战车",
 "en": "ZBD-05 Amphibious IFV"
@@ -11468,6 +11508,13 @@
 ]
 },
 {
+"zh": "9M120-1F 温压导弹",
+"en": "9M120-1F thermobaric ATGM",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
 "zh": "加速快 5%、转向快 4%",
 "en": "Accel +5%, turning +4%",
 "files": [
@@ -11772,6 +11819,13 @@
 {
 "zh": "炮塔转得快 15%",
 "en": "Turret traverse +15%",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "解锁「攻击-T」的 9M120-1F 温压导弹（打步兵、工事、轻车）；配弹窗里跟串联破甲弹按发数配",
+"en": "Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -15751,6 +15805,7 @@
 "AC",
 "SAM",
 "HE",
+"RKT",
 "Sight {1} m",
 "Bearing {1}°",
 "R range",
@@ -16303,6 +16358,8 @@
 "9M120 Ataka-T ATGM",
 "30 mm ZPT-99 autocannon",
 "HJ-73C ATGM",
+"HJ-73C ATGM (quad box)",
+"80 mm rockets (9-tube pod)",
 "30 mm Gatling",
 "APS intercepted the threat ({1} left)",
 "Intercepted by the enemy tank's APS",
@@ -16694,6 +16751,10 @@
 "Fire is out",
 "Burst penetrations ×{1}",
 "This vehicle has no night vision (day sight only)",
+"The commander has no night vision device",
+"The driver has no night vision device",
+"Commander night vision: %s",
+"Driver night vision: %s",
 "AMMO FIRE! Press Y in {1}s",
 "Fire extinguished",
 "Repairs complete",
@@ -17205,6 +17266,7 @@
 "UH-60JA Black Hawk",
 "Z-20 Transport Helicopter",
 "Z-8 Transport Helicopter",
+"Type 04 Tracked IFV (mod.)",
 "ZBD-05 Amphibious IFV",
 "Type 08 Wheeled IFV (mod.)",
 "ZSL-92B Wheeled IFV",
@@ -17309,6 +17371,7 @@
 "Vitality",
 "2nd ammo type",
 "3rd ammo type",
+"9M120-1F thermobaric ATGM",
 "Accel +5%, turning +4%",
 "Accel +8%, top speed +2%",
 "Airframe HP +5%",
@@ -17350,6 +17413,7 @@
 "Tracks",
 "Turning +6%",
 "Turret traverse +15%",
+"Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window",
 "Unlocks the gun's 2nd shell",
 "Unlocks the gun's 3rd shell",
 "Wings repair",

@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（2309 / 2480 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2319 / 2490 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -113,6 +113,7 @@ return {
     ["ammo.w.ac"] = "Cañón auto",
     ["ammo.w.he"] = "Explosivo",
     ["ammo.w.mg"] = "Ametralladora",
+    ["ammo.w.rkt"] = "COH",
     ["ammo.w.sam"] = "SAM",
     ["aps.blocked"] = "Interceptado por la protección activa del tanque enemigo",
     ["aps.hit"] = "El sistema de protección activa interceptó la amenaza (quedan {1})",
@@ -284,6 +285,10 @@ return {
     ["drv.hintOptic"] = "[V] Óptica: {1}",
     ["drv.hintSmoke"] = "[M] Humo (quedan {1})",
     ["drv.noNv"] = "Este vehículo no tiene visión nocturna (solo mira diurna)",
+    ["drv.noNvCmd"] = "El comandante no tiene visión nocturna",
+    ["drv.noNvDrv"] = "El conductor no tiene visión nocturna",
+    ["drv.nvCmd"] = "Visión nocturna del comandante: %s",
+    ["drv.nvDrv"] = "Visión nocturna del conductor: %s",
     ["drv.optic"] = "ÓPT",
     ["drv.smoke"] = "HUMO",
     ["drv.xray"] = "RAYOS X",
@@ -1422,6 +1427,7 @@ return {
     ["veh.type87rcv"] = "Vehículo de reconocimiento Tipo 87",
     ["veh.z20"] = "Helicóptero de transporte Z-20",
     ["veh.z8"] = "Helicóptero de transporte Z-8",
+    ["veh.zbd04g"] = "VCI Tipo 04 (mod.)",
     ["veh.zbd05"] = "VCI anfibio ZBD-05",
     ["veh.zbl08g"] = "VCI de ruedas Tipo 08 (mod.)",
     ["veh.zsl92b"] = "VCI de ruedas ZSL-92B",
@@ -1492,6 +1498,7 @@ return {
     ["vw.gun85"] = "Cañón de 85 mm ZiS-S-53",
     ["vw.hj73"] = "Misil antitanque HJ-73",
     ["vw.hj73c"] = "Misil antitanque HJ-73C",
+    ["vw.hj73c4"] = "Misil antitanque HJ-73C (caja cuádruple)",
     ["vw.hmg"] = "Ametralladora pesada de 12,7 mm",
     ["vw.how155"] = "Obús de 155 mm",
     ["vw.konkurs"] = "Misil antitanque 9M113 Konkurs",
@@ -1504,6 +1511,7 @@ return {
     ["vw.mlrs"] = "Lanzacohetes múltiple",
     ["vw.pkt"] = "Ametralladora coaxial PKTM de 7,62 mm",
     ["vw.rh202"] = "Cañón automático de 20 mm Rh 202",
+    ["vw.rkt9"] = "Cohetes de 80 mm (lanzador de 9 tubos)",
     ["vw.s57e6"] = "Misil tierra-aire 57E6",
     ["vw.s9m31"] = "Misil tierra-aire 9M31 (Strela-1)",
     ["vw.sfb10"] = "Misil tierra-aire FB-10A",
@@ -2016,6 +2024,7 @@ return {
     ["1RS1 search / 1RS2 tracking radar"] = "Radar de búsqueda 1RS1 / de seguimiento 1RS2",
     ["2nd ammo type"] = "2.º tipo de munición",
     ["3rd ammo type"] = "3.er tipo de munición",
+    ["9M120-1F thermobaric ATGM"] = "Misil antitanque termobárico 9M120-1F",
     ["; gun, ammo, armour and mobility are its own"] = "; cañón, munición, blindaje y movilidad son propios",
     ["AAM"] = "AA",
     ["ACTIVE IR"] = "IR ACTIVO",
@@ -2458,6 +2467,7 @@ return {
     ["Type 625 search / tracking radar (est.)"] = "Radar de búsqueda / seguimiento Tipo 625 (est.)",
     ["USA"] = "EE. UU.",
     ["Ultra"] = "Ultra",
+    ["Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window"] = "Desbloquea el misil termobárico 9M120-1F del Ataka-T; combínalo con los tándem en la ventana de munición",
     ["Unlocks the gun's 2nd shell"] = "Desbloquea el 2.º proyectil del cañón",
     ["Unlocks the gun's 3rd shell"] = "Desbloquea el 3.er proyectil del cañón",
     ["Upper front plate"] = "Placa frontal superior",

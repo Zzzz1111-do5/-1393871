@@ -193,6 +193,7 @@ function Ents.init(G)
   -- 爆炸的样子（客户端 Fx 按它画、按它出声）：gun 航炮 / 小口径炮弹，nade 手雷、炸药，shell 炮弹、地雷，rkt 火箭弹，msl 导弹，
   --   bomb 炸弹，flak 高炮空炸；w.boom 直接指定
   local function boomKind(w)
+    if w.tb then return "tb" end   -- 温压战斗部（9M120-1F：Ballistics 的 hef）：客户端画燃料雾 + 云爆火球（Fx.lua G.fxTb）
     if w.boom then return w.boom end
     local k = w.kind
     if k == "bomb" or w.id == "pgm" or w.id == "cluster" then return "bomb" end
@@ -227,6 +228,7 @@ function Ents.init(G)
     local r = w.splash or 8
     local ownK = false
     if G.kitSlatBlast and (w.dmg or 0) >= 40 then G.kitSlatBlast(pos, r, w.dmg) end   -- 榴弹、炸弹在旁边炸：掀掉附近的栅栏段（Kit.lua）
+    if G.eraSplash then G.eraSplash(pos, w, r) end   -- 也引爆附近的爆反块（Era.lua）
     if not G.dmgK and G.eraBlast then
       local m = G.eraBlast(pos, w, G.blastDir)
       if m then G.dmgK, ownK = m, true end
@@ -470,7 +472,7 @@ function Ents.init(G)
           if hs and HitSurf.METAL[hs] then
             G.fx({ k = "spark", p = res.Position, n = res.Normal, h = hs, s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
           end
-          s.w.splashW = s.w.splashW or { dmg = s.w.dmg * 0.3, splash = s.w.splash, vs = s.w.vs,
+          s.w.splashW = s.w.splashW or { dmg = s.w.dmg * 0.3, splash = s.w.splash, vs = s.w.vs, tb = s.w.tb,
             boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }   -- 航炮、高炮、小口径：小火光；坦克、舰炮：炮弹
           -- 打在地上 / 房子上（不是钢甲）：用户 11-25「炮弹和导弹 子弹击中地面 不同角度不同材质不同弹种有不同效果」——
           --   穿甲弹（动能弹，s.cls = ap）不炸：客户端 gimp 按材质、入射角掀土 / 迸火星；榴弹、破甲弹照样炸，爆炸带上材质和来向

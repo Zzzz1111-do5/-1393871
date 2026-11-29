@@ -1675,6 +1675,100 @@ function Fx.init(G)
   --   heat / jet / atgm（破甲战斗部的炮射导弹、反坦克导弹、火箭弹）：破甲弹——闪光又白又尖、一道射流白光、火球小、土少偏灰、灰烟；
   --   mpat：在两者中间；can（霰弹）不炸；
   --   打在钢甲上：没有土柱、土块、扬尘、尘云、弹坑，火球小一点、黑烟多一点，迸一大把金属火星（穿甲弹打在钢甲上不是爆炸：spark 那边画火花）
+  ---------------------------------------------------------------- 温压弹（用户 11-29「温压的爆炸效果是啥样的」：BMPT「攻击-T」的 9M120-1F）
+  -- 现实里两段：先一小团炸药把燃料炸开成一团灰白的雾（一眨眼胀开、贴着地比高宽），零点一秒后整团同时点着——比普通高爆大一圈、
+  --   白热转橙黄、翻滚着往上升的大火球，烧一秒多（普通高爆半秒）；贴地一圈很猛的冲击波把土推出去；火球升起来拖出一根黑烟柱、
+  --   顶上散成一大团，火星一路往下掉；声音「啪」一下（扩散装药）再「轰」一声闷响（云爆）
+  VL.def("tbMist", function(S)
+    return { tex = TX.SMOKE, life = { 0.2, 0.3 }, spd = { 30 * S ^ 0.6, 60 * S ^ 0.6 }, spread = 180, drag = 9, acc = V(0, -2, 0), rot = 30,
+      size = nseq(0, C100(3 * S), 0.4, C100(9 * S), 1, C100(11 * S)), tr = nseq(0, 0.2, 0.6, 0.3, 1, 1),
+      col = cseq(RGB(218, 214, 204), RGB(184, 180, 170)), li = 1, le = 0, shape = { "Sphere", "Volume", "Outward" }, box = V(3 * S, 1.5 * S, 3 * S), prio = 1 }
+  end)
+  VL.def("tbFire", function(S)
+    return { tex = TX.CORE, life = { 0.9 + 0.05 * S, 1.5 + 0.08 * S }, spd = { 8 * S ^ 0.7, 22 * S ^ 0.7 }, spread = 180, drag = 3.5, acc = V(0, 12 * S, 0), rot = 45,
+      size = nseq(0, C100(6 * S), 0.25, C100(12 * S), 1, C100(15 * S)), tr = nseq(0, 0, 0.3, 0.04, 0.6, 0.3, 0.85, 0.65, 1, 1),
+      col = cseq(0, RGB(255, 248, 220), 0.18, RGB(255, 200, 96), 0.5, RGB(242, 122, 42), 0.8, RGB(140, 52, 24), 1, RGB(60, 34, 22)),
+      le = 0.9, li = 0, bright = 4, z = 2, shape = { "Sphere", "Volume", "Outward" }, box = V(7 * S, 3.5 * S, 7 * S), prio = 1 }
+  end)
+  VL.def("tbStem", function(S)
+    return { tex = TX.SOOT, life = { 9, 14 }, spd = { 4 * S, 9 * S }, spread = 12, drag = 0.9, acc = V(0, 4 + 0.6 * S, 0), wind = true, rot = 10, wup = true,
+      size = nseq(0, C100(4 * S), 0.3, C100(10 * S), 1, C100(18 * S)), tr = nseq(0, 1, 0.05, 0.1, 0.5, 0.25, 0.8, 0.6, 1, 1),
+      col = cseq(0, RGB(255, 186, 120), 0.12, RGB(255, 255, 255), 1, RGB(236, 236, 236)), prio = 2 }
+  end)
+  VL.def("tbEmber", function(S)
+    local r = 11.5 * S
+    return { tex = TX.GLOW, life = { 1.4, 3.2 }, spd = { r * 1.2, r * 2.6 }, spread = 75, drag = 0.6, acc = V(0, -30, 0),
+      size = nseq(0, 0.6, 1, 0.15), tr = nseq(0, 0, 0.7, 0.2, 1, 1), col = cseq(RGB(255, 222, 150), RGB(255, 120, 40)), le = 1, li = 0, bright = 3,
+      vp = true, sq = nseq(0, 1.8, 1, 1), prio = 3 }
+  end)
+  do
+    -- r：杀伤半径（格）；d：离镜头多远；air：半空炸；surf：脚下地面高；hs：打在什么上（钢甲上照样整团炸开：云雾是包着车炸的）
+    function G.fxTb(p, r, d, hs, dv, air, water, surf)
+      boomSound(p, 8, "msl", d, false, false)   -- 「啪」：扩散装药
+      task.delay(0.12, function() boomSound(p, math.max(30, r * 2), "bomb", d, water and not air, not (air or water)) end)   -- 「轰」：云爆
+      if d > 6000 then return end
+      local S0 = math.clamp(r / 11.5, 0.8, 3.2)
+      local S = S0 * 4.0
+      local shR = r * 16 + 90
+      local tl = VL.lod(p)
+      local K = VL.perfK() * ((tl == 2) and 0.5 or 1)
+      local function n(x) return math.max(1, x * K) end
+      local code = codeOf(hs)
+      local P = GPAL[code] or GPAL.d
+      local up = tiltUp(dv)
+      -- 第一段：灰白的燃料雾（远处看不清，不画）
+      flash(p, RGB(255, 246, 228), 40, 6, 0.08)
+      if tl <= 2 then
+        VL.emit("eFlash", S * 0.35, CFrame.new(p), 1)
+        VL.emit("tbMist", S, CFrame.new(p + V(0, 0.3 * S, 0)), n(10))
+      end
+      task.delay(0.12, function()
+        -- 第二段：整团点着
+        if d < shR then G.shake(math.clamp(r / 24, 0.3, 1) * (1 - d / shR)) end
+        if G.concuss then G.concuss(d, r * 1.8, "bomb") end
+        flash(p + V(0, 0.6 * S, 0), RGB(255, 176, 92), math.min(160, 50 + 6 * r), 14, 1.3, { day = VL.DAY_MUL_BIG })
+        VL.emit("eFlash", S, CFrame.new(p), 2)
+        VL.emit("tbFire", S, CFrame.new(p + V(0, 0.6 * S, 0)), (tl >= 3) and 4 or n(12))
+        if tl >= 4 then return end
+        if tl == 3 then
+          VL.emit("eSoot", S, upCF(p, UP), 3, "b")
+          return
+        end
+        -- 云雾边上几处跟着点着：一圈小火团（整团翻滚着烧的样子）
+        local nb = 5
+        for i = 1, nb do
+          local a = (i / nb) * 2 * math.pi + math.random() * 0.7
+          local rr = 2.6 * S * (0.6 + 0.4 * math.random())
+          local q = p + V(math.cos(a) * rr, S * (0.2 + 0.5 * math.random()), math.sin(a) * rr)
+          task.delay(0.03 + math.random() * 0.12, function() VL.emit("tbFire", S * 0.45, CFrame.new(q), n(3)) end)
+        end
+        VL.emit("tbEmber", S, upCF(p, up), n(18))
+        if not air and not water then
+          -- 贴地冲击波（比同样大的高爆猛：一圈冲击波 + 推出去的一整圈土）
+          VL.emit("eShock", S * 1.3, upCF(V(p.X, surf + 1.2, p.Z), UP), 1)
+          VL.emit("eRing", S * 1.15, lookCF(V(p.X, surf + 1, p.Z), V(1, 0, 0)), n(24 * P.dustK), code)
+          VL.emit("eCol", S * 0.7, upCF(p, up), n(8 * P.dustK), code .. "g")
+        elseif water then
+          VL.emit("wRing", S, upCF(V(p.X, 0.6, p.Z), UP), 1)
+          VL.emit("wMist", S, lookCF(V(p.X, 0.8, p.Z), V(1, 0, 0)), n(8))
+        end
+      end)
+      if tl >= 3 then return end
+      -- 火球升起来以后：黑烟柱 + 顶上一大团（蘑菇头），留十来秒
+      task.delay(0.6, function()
+        VL.emit("tbStem", S * 0.55, upCF(p + V(0, S, 0), UP), n(6))
+        for i = 1, 4 do
+          local a = (i / 4) * 2 * math.pi + math.random() * 0.8
+          local q = p + V(math.cos(a) * S * 0.9, S * (2.2 + 0.6 * math.random()), math.sin(a) * S * 0.9)
+          VL.emit("eBillow", S * 0.75, CFrame.new(q), n(2), code .. "b")
+        end
+      end)
+      if not air and not water and p.Y - surf < 5 then
+        VL.scorch(V(p.X, surf, p.Z), (10 + math.random() * 3) * S0 * 1.6, P.soot, P.scorch, groundNormal(p.X, p.Z))
+        VL.burn(p, math.max(6, r * 0.9), 8)   -- 地上一片余火
+      end
+    end
+  end
   local function boom(p, s, c, hs, dv, am)
     s = s or 1
     if am == "atgm" and not c then   -- 车载反坦克导弹（陶式、婴儿、短号：服务器的 boomKind 不认 atgm，杀伤半径只有 3～4 格）：
@@ -1695,6 +1789,7 @@ function Fx.init(G)
     local water = gy < 0.3 and p.Y < 5 and not metal   -- 打在船身上（吃水线附近）算打在钢甲上，不是水柱
     local surf = (gy < 0.3) and 0 or math.max(gy, 0)
     local air = c == "flak" or ((not metal) and (p.Y - surf) > math.max(6, r * 0.6))
+    if c == "tb" then return G.fxTb(p, r, d, hs, dv, air, water, surf) end   -- 温压弹：自己那一套（上面 G.fxTb）
     boomSound(p, r, c, d, water and not air, not (metal or air or water))
     if d > ((c == "gun") and 1600 or ((c == "bomb" or c == "wreck") and 9000 or 5000)) then return end
     if c ~= "gun" then   -- 离得近震一下

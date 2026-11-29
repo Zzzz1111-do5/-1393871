@@ -318,7 +318,7 @@ local VEH = {
   type59 = { "59 式中型坦克", "Type 59 Medium Tank" }, type69 = { "69-II 式中型坦克", "Type 69-II Medium Tank" },
   t3485 = { "T-34-85 中型坦克", "T-34-85 Medium Tank" }, kpz70 = { "KPz 70 主战坦克", "KPz 70 Main Battle Tank" },
   su100 = { "SU-100 歼击车", "SU-100 Tank Destroyer" }, marder1a3 = { "黄鼠狼 1A3 步兵战车", "Marder 1A3 IFV" },
-  bmpt = { "BMPT「终结者」坦克支援战车", "BMPT Terminator" }, zbl08g = { "08 式轮式步兵战车（改）", "Type 08 Wheeled IFV (mod.)" },
+  bmpt = { "BMPT「终结者」坦克支援战车", "BMPT Terminator" }, zbl08g = { "08 式轮式步兵战车（改）", "Type 08 Wheeled IFV (mod.)" }, zbd04g = { "04 式履带步兵战车（改）", "Type 04 Tracked IFV (mod.)" },
   type87rcv = { "87 式侦察警戒车", "Type 87 RCV" }, brdm2 = { "BRDM-2 装甲侦察车", "BRDM-2 Scout Car" }, strela1 = { "9K31「箭-1」防空车", "9K31 Strela-1 SAM" },
   t64a = { "T-64A 主战坦克", "T-64A MBT" }, t64b = { "T-64B 主战坦克", "T-64B MBT" }, type74 = { "74 式主战坦克", "Type 74 MBT" }, type74g = { "74 式改主战坦克", "Type 74 (G) MBT" },
   gepard1a1 = { "猎豹 1A1 自行高炮", "Gepard 1A1 SPAAG" }, gepard1a2 = { "猎豹 1A2 自行高炮", "Gepard 1A2 SPAAG" },
@@ -559,6 +559,7 @@ add("ammo.w.mg", "机枪", "MG")   -- 弹药栏里别的武器那几格（WtTank
 add("ammo.w.ac", "机炮", "AC")
 add("ammo.w.sam", "防空导弹", "SAM")
 add("ammo.w.he", "榴弹", "HE")
+add("ammo.w.rkt", "火箭弹", "RKT")   -- 11-29：04 式改的九管火箭巢
 -- 炮长瞄准镜、车长望远镜（GunSight.lua，用户 11-27 照战雷）
 add("gs.sightSet", "表尺 {1} 米", "Sight {1} m")
 add("gs.estR", "≈{1} 米", "≈{1} m")
@@ -1225,6 +1226,8 @@ add("vw.ac30x2", "双联 30 毫米机关炮（2A42 ×2）", "Twin 30 mm 2A42 aut
 add("vw.ataka", "9M120「攻击-T」反坦克导弹", "9M120 Ataka-T ATGM")
 add("vw.zpt99", "30 毫米机关炮（ZPT-99）", "30 mm ZPT-99 autocannon")
 add("vw.hj73c", "红箭-73C 反坦克导弹", "HJ-73C ATGM")
+add("vw.hj73c4", "红箭-73C 反坦克导弹（四联箱）", "HJ-73C ATGM (quad box)")
+add("vw.rkt9", "80 毫米火箭弹（九管火箭巢）", "80 mm rockets (9-tube pod)")
 add("vw.gau8", "30 毫米加特林", "30 mm Gatling")
 -- 坦克改装、爆反、主动防御（用户 11-19）
 add("aps.hit", "主动防御拦截了来袭弹（剩 {1} 发）", "APS intercepted the threat ({1} left)")
@@ -1790,6 +1793,11 @@ add("wt.swapped", "{1}已接替{2}", "{1} took the {2} seat")
 add("wt.fireOut", "火熄灭了", "Fire is out")
 add("wt.xrBurst", "连续贯穿 ×{1}", "Burst penetrations ×{1}")
 add("drv.noNv", "这辆车没有夜视（只有昼光瞄准镜）", "This vehicle has no night vision (day sight only)")
+-- 车长、驾驶员各自的夜视（用户 11-29「车长、驾驶员的夜视没有单独做」）：望远镜里按 N 是车长的，第三人称是驾驶员的
+add("drv.noNvCmd", "车长没有夜视设备", "The commander has no night vision device")
+add("drv.noNvDrv", "驾驶员没有夜视设备", "The driver has no night vision device")
+add("drv.nvCmd", "车长夜视：%s", "Commander night vision: %s")
+add("drv.nvDrv", "驾驶员夜视：%s", "Driver night vision: %s")
 add("wt.tipAmmoFire", "弹药架起火！{1} 秒内按 Y 灭火，不然殉爆", "AMMO FIRE! Press Y in {1}s")
 add("wt.extOk", "灭火成功", "Fire extinguished")
 add("wt.fixed", "维修完成", "Repairs complete")

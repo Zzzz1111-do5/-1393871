@@ -194,6 +194,11 @@ B.GUN = {
 }
 -- 原厂比「第一种」多给几种（战雷 BMPT 的弹带：默认、HEI 两条原厂就有）：能打前 nA + FREE 种
 B.FREE = { ac30x2 = 1 }
+-- 这门炮解锁弹种看哪一项研究（WtMods 效果表的键；没写的看 ammo「第二种弹 / 第三种弹」）：
+--   用户 11-29「9M120-1F 和 AP-T 弹带共用『第二种弹』那项研究」——「攻击-T」单独看 atgm（WtMods.EXTRA.bmpt 的「9M120-1F 温压导弹」），车上属性 ModAtgm
+B.RESKEY = { ataka = "atgm" }
+B.RESATTR = { atgm = "ModAtgm", ammo = "ModAmmo" }
+function B.resKey(wid) return B.RESKEY[wid] or "ammo" end
 -- 研究到能打前 nA 种（科技树改装「第二种弹」「第三种弹」，nil 不限）时这门炮能打前几种
 function B.nUse(wid, nA)
   if not nA then return nil end

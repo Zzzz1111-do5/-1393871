@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2388 / 2480 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2398 / 2490 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -114,6 +114,7 @@ return {
     ["ammo.w.ac"] = "機関砲",
     ["ammo.w.he"] = "榴弾",
     ["ammo.w.mg"] = "機銃",
+    ["ammo.w.rkt"] = "ロケット",
     ["ammo.w.sam"] = "SAM",
     ["aps.blocked"] = "敵戦車のアクティブ防護に迎撃された",
     ["aps.hit"] = "アクティブ防護が脅威を迎撃（残り {1}）",
@@ -285,6 +286,10 @@ return {
     ["drv.hintOptic"] = "[V] 光学：{1}",
     ["drv.hintSmoke"] = "[M] 発煙弾（残り {1}）",
     ["drv.noNv"] = "この車両には暗視装置がない（昼間照準器のみ）",
+    ["drv.noNvCmd"] = "車長には暗視装置がない",
+    ["drv.noNvDrv"] = "操縦手には暗視装置がない",
+    ["drv.nvCmd"] = "車長暗視装置：%s",
+    ["drv.nvDrv"] = "操縦手暗視装置：%s",
     ["drv.optic"] = "光学",
     ["drv.smoke"] = "発煙",
     ["drv.xray"] = "X 線",
@@ -1488,6 +1493,7 @@ return {
     ["veh.uh60ja"] = "UH-60JA ブラックホーク",
     ["veh.z20"] = "Z-20 輸送ヘリ",
     ["veh.z8"] = "Z-8 輸送ヘリ",
+    ["veh.zbd04g"] = "04式歩兵戦闘車（改）",
     ["veh.zbd05"] = "ZBD-05 水陸両用歩兵戦闘車",
     ["veh.zbl08g"] = "08式装輪歩兵戦闘車（改）",
     ["veh.zsl92b"] = "ZSL-92B 装輪歩兵戦闘車",
@@ -1562,6 +1568,7 @@ return {
     ["vw.gun85"] = "85 mm 砲 ZiS-S-53",
     ["vw.hj73"] = "紅箭-73 対戦車ミサイル",
     ["vw.hj73c"] = "HJ-73C 対戦車ミサイル",
+    ["vw.hj73c4"] = "紅箭-73C 対戦車ミサイル（4連装）",
     ["vw.hmg"] = "12.7 mm 重機関銃",
     ["vw.how155"] = "155 mm 榴弾砲",
     ["vw.konkurs"] = "9M113 コンクールス対戦車ミサイル",
@@ -1574,6 +1581,7 @@ return {
     ["vw.mlrs"] = "ロケット砲",
     ["vw.pkt"] = "7.62mm PKTM 同軸機銃",
     ["vw.rh202"] = "20 mm Rh 202 機関砲",
+    ["vw.rkt9"] = "80mm ロケット弾（9連装ポッド）",
     ["vw.s57e6"] = "57E6 地対空ミサイル",
     ["vw.s9m31"] = "9M31 地対空ミサイル（ストレラ-1）",
     ["vw.sfb10"] = "FB-10A 地対空ミサイル",
@@ -2094,6 +2102,7 @@ return {
     ["1RS1 search / 1RS2 tracking radar"] = "1RS1 捜索 / 1RS2 追尾レーダー",
     ["2nd ammo type"] = "第 2 弾種",
     ["3rd ammo type"] = "第 3 弾種",
+    ["9M120-1F thermobaric ATGM"] = "9M120-1F サーモバリック対戦車ミサイル",
     ["; gun, ammo, armour and mobility are its own"] = "；砲・弾・装甲・機動性は本車のもの",
     ["AAM"] = "空対空",
     ["ACTIVE IR"] = "アクティブ赤外線",
@@ -2542,6 +2551,7 @@ return {
     ["Type 625 search / tracking radar (est.)"] = "625式 捜索 / 追尾レーダー（推定）",
     ["USA"] = "アメリカ",
     ["Ultra"] = "最高",
+    ["Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window"] = "アタカ-T 用の 9M120-1F サーモバリック弾を解放。装填画面でタンデム弾と発数を振り分けられる",
     ["Unlocks the gun's 2nd shell"] = "この砲の第 2 弾種を解放",
     ["Unlocks the gun's 3rd shell"] = "この砲の第 3 弾種を解放",
     ["Upper front plate"] = "車体上部正面",

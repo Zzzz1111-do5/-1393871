@@ -23,6 +23,7 @@ function Armor.init(G)
       c.vs = table.clone(w.vs or {})
       for t, m in pairs(a.vs or {}) do c.vs[t] = (c.vs[t] or 1) * m end
       c.splash = (w.splash or 6) * (a.splash or 1)
+      c.tb = a.hef or nil   -- 温压战斗部（9M120-1F）：爆炸画成燃料雾 + 云爆火球（Ents.lua boomKind → "tb"）
       c.ammo, c.base = k, w   -- base：原来那门炮的武器表（比较是哪门炮用）
       ammoW[id] = c
     end
@@ -584,6 +585,12 @@ function Armor.init(G)
   -- 半自动有线制导（反坦克导弹、炮射导弹，⑥）：导弹往「炮长瞄准线」上靠——线从发射车的炮口顺着现在的炮管方向出去
   --   （开车的人转炮塔、俯仰炮管，服务器每次同步都收到 e.ty / e.gp）；出筒先加速，离线越远拐得越急（转弯角速度有上限）；
   --   发射车没了、导线断了（飞出射程）就直着飞。每 0.15 秒把位置、速度发给客户端（shotFix），别人看到的弹道和服务器一样
+  -- 车载火箭巢的火箭弹（同飞机的 guideRocket）：无控，按四分之一重力往下沉
+  function G.vehRocketStep(s, dt)
+    s.age = (s.age or 0) + dt
+    s.vel += Vector3.new(0, -workspace.Gravity * 0.25, 0) * dt
+    return false
+  end
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
@@ -665,7 +672,10 @@ function Armor.init(G)
       local ry, re = math.rad(yaw), math.rad(el)
       dir = base:VectorToWorldSpace(V(math.sin(ry) * math.cos(re), math.sin(re), -math.cos(ry) * math.cos(re)))
       e.aglNext[b] = t + (A.rate or 0.15)
-      local o = (base * CF(A.at[b])).Position + dir * 0.6
+      local o = VD.aglMuzzle(d, base, b, yaw, el) + dir * 0.3   -- 炮管转到这个方向时的炮口（绕转轴转，VehDefs agl.piv）
+      -- 这一具转到哪：别人的客户端照它转炮管、炮座（View 的 agl 组；用户 11-29「两具 AG-30M 模型上不会转」）
+      local ak, av = "Agl" .. b, string.format("%.0f,%.0f", yaw, el)
+      if e.model and e.model:GetAttribute(ak) ~= av then e.model:SetAttribute(ak, av) end
       G.launch({ kind = "shell", pos = o, vel = dir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model, P.char }, life = 30, cls = "he" })
       G.fx({ k = "vfire", p = o, d = dir, f = w.fx, id = e.id, r = A.rate or w.rate, c = w.cal, g = "agl" .. b })
     elseif w.kind == "shell" then
@@ -736,8 +746,13 @@ function Armor.init(G)
         local list = BAL.GUN[wid]
         local am = type(msg) == "table" and msg.am or nil
         local i = am and table.find(list, am)
-        local nU = BAL.nUse(wid, e.wtFx and e.wtFx.ammo)
+        local nU = BAL.nUse(wid, e.wtFx and e.wtFx[BAL.resKey(wid)])   -- 「攻击-T」看自己那项研究（9M120-1F）
         if not i or (nU and i > nU) then am = list[1] end
+        if G.wtAmmoTake then   -- 机库配的几发串联、几发温压：这种打光了换还有的那种
+          local got = G.wtAmmoTake(e, wid, am)
+          if got == false then return end
+          am = got
+        end
         ww = weaponOf(wid, w, am)
       end
       e.atgmSide = -(e.atgmSide or 1)
@@ -747,6 +762,20 @@ function Armor.init(G)
       G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
         step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0 })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
+    elseif w.kind == "rkt" then
+      -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
+      --   一管一管轮着出，顺着炮的指向（炮塔转、炮俯仰）加一点散布；无控，按四分之一重力往下沉（同飞机的火箭弹）
+      local R = d.rkt
+      local o = mz.Position
+      if R and R.at and #R.at > 0 then
+        e.rktI = ((e.rktI or 0) % #R.at) + 1
+        o = (VD.turretCF(d, base, e.ty) * CF(R.at[e.rktI])).Position
+      end
+      local sp = w.spread or 0.01
+      local dir = (gdir + V((math.random() - 0.5) * 2 * sp, (math.random() - 0.5) * 2 * sp, (math.random() - 0.5) * 2 * sp)).Unit
+      G.launch({ kind = "rocket", pos = o + dir * 0.6, vel = dir * w.speed, w = w, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 1,
+        step = G.vehRocketStep, age = 0, byEnt = e.id })
+      G.fx({ k = "vfire", p = o, d = dir, f = "msl", id = e.id })
     elseif w.kind == "arty" then
       if typeof(aim) ~= "Vector3" then return end
       local flat = V(aim.X - mz.Position.X, 0, aim.Z - mz.Position.Z)

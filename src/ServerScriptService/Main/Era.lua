@@ -158,6 +158,30 @@ function Era.init(G)
   end
   G.eraClass = eraClass   -- 测试用
 
+  -- 榴弹、炸弹在旁边炸（Ents.lua G.explode，用户 11-29「旁边落榴弹、炸弹不会炸掉附近的爆反块」）：离炸点够近的块被冲击波、破片引爆——
+  --   范围按爆炸半径的三成五（125 毫米榴弹约三四格、炸弹十几格），一下最多炸几块（炮弹 3 块、炸弹 8 块），离得最近的先炸；不挡伤害
+  function G.eraSplash(pos, w, r)
+    if not w or (w.dmg or 0) < 120 then return end   -- 机枪、机关炮的小榴弹不够
+    local R = math.clamp((r or w.splash or 8) * 0.35, 1.5, 14)
+    local maxN = ((w.dmg or 0) >= 900) and 8 or 3
+    for _, e in ipairs(G.vehicles or {}) do
+      local E = e.era
+      if E and e.alive and E.left > 0 and e ~= G.wtSkip and (e.root.CFrame.Position - pos).Magnitude < R + math.max(e.def.L, e.def.W) then
+        local base = baseOf(e)
+        local near = {}
+        for i, b in ipairs(E.L.b) do
+          if not E.dead[i] and not (E.off and E.off[i]) then
+            local cf = TM.blockCF(E.L, b, base, e.ty or 0, TM.own(E.L, b) and 1 or E.kind.th)
+            local dd = (cf.Position - pos).Magnitude
+            if dd < R then near[#near + 1] = { i = i, cf = cf, d = dd } end
+          end
+        end
+        table.sort(near, function(a, b) return a.d < b.d end)
+        for k = 1, math.min(#near, maxN) do detonate(e, near[k].i, near[k].cf) end
+      end
+    end
+  end
+
   -- 破甲类的爆炸（火箭弹、导弹）：炸点附近带爆反的车，顺着来向（没有就朝车中心）找块；返回 { [车] = 伤害倍数 }，没有 nil
   function G.eraBlast(pos, w, dir)
     local bk = eraClass(w)

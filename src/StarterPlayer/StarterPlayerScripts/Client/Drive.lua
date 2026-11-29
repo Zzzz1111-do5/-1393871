@@ -842,6 +842,7 @@ function Drive.init(G)
     st.binoc = on
     GS.binoShow(on, st.kit)
     if not on then camCutFade(0.1) end
+    if G.nvRecheck then G.nvRecheck() end   -- 车长、驾驶员的夜视不一样：开着的夜视 / 热像换成这个位置有的（Night.lua）
     if G.sfx then pcall(G.sfx, "uiClick") end
   end
   -- 开镜 / 退镜时炮不自己转（用户 11-28 夜「有的坦克开镜会自动选择炮塔」——「旋转」打成了「选择」）：第三人称时炮瞄的是镜头视线打到的那一点
@@ -971,7 +972,14 @@ function Drive.init(G)
     applyMode()
   end
   G.sightReapply = function() applyMode() end   -- WtVfx.lua：观瞄打坏 / 修好时重新套光电模式
-  G.driveNv = function() return st and st.kit and st.kit.nv or nil end   -- 这辆车的夜视（Night.lua 第三人称按 N 看它）
+  -- 这辆车的夜视（Night.lua 按 N 看它）：who = "cmd" 车长（望远镜）、"drv" 驾驶员（第三人称）、不给是炮长的（用户 11-29「车长、驾驶员的夜视没有单独做」）
+  G.driveNv = function(who)
+    local k = st and st.kit
+    if not k then return nil end
+    if who == "cmd" then return k.cmd or k.nv end
+    if who == "drv" then return k.drv or k.nv end
+    return k.nv
+  end
   local function smoke() G.R.Drive:FireServer({ op = "smoke" }) end
 
   local function begin(vs)
@@ -1856,7 +1864,7 @@ function Drive.init(G)
   local function ammoList(wid)
     local list = BAL.GUN[wid]
     if not list then return nil end
-    local n = st and st.em and st.em:GetAttribute("ModAmmo")
+    local n = st and st.em and st.em:GetAttribute((BAL.RESATTR and BAL.RESATTR[BAL.resKey(wid)]) or "ModAmmo")   -- 这件武器看哪项研究（「攻击-T」看 ModAtgm）
     if type(n) == "number" and BAL.nUse then n = BAL.nUse(wid, n) end   -- 原厂多给的（BMPT 的弹带原厂两种）
     if type(n) == "number" and n < #list then list = table.move(list, 1, math.max(1, n), 1, {}) end
     -- 没带的弹种不轮（用户 11-27「如果我没有携带 就不要显示了吧」；同底部弹药栏，WtTank G.wtCarried）
@@ -2192,7 +2200,7 @@ function Drive.init(G)
       st.aglI = pick
       st.aglNext[pick] = t + (A.rate or 0.15)
       G.R.Drive:FireServer({ op = "fire", w = wid, dir = dir, b = pick, ty = st.ty, gp = st.gp })
-      if G.gunSnd then G.gunSnd("me:" .. wid .. pick, "ac", (base * CF(A.at[pick])).Position, A.rate or 0.15, w.cal, true) end
+      if G.gunSnd then G.gunSnd("me:" .. wid .. pick, "ac", (base * CF(A.piv and A.piv[pick] or A.at[pick])).Position, A.rate or 0.15, w.cal, true) end
       if ammo then ammo[1] -= 1 end
       return
     end
@@ -2642,6 +2650,21 @@ function Drive.init(G)
       end
     end
     aimTurret(dt)
+    -- 车头两具 AG-30M（BMPT）：选着它的时候炮管、炮座跟着准星转（View 的 agl 组读 G.aglLocal；没选着交给服务器开火时写的属性）
+    if d.agl then
+      local wa = VD.W[d.weapons[st.wi] or ""]
+      if wa and wa.agl and (G.aglAimTest or st.aimPt) then
+        local base = st.root * CF(0, -d.H / 2, 0)
+        local L = G.aglLocal or {}
+        for i = 1, #d.agl.at do
+          local _, _, _, ya, el = VD.aglAim(d, base, i, G.aglAimTest or st.aimPt, wa)
+          L[i] = { ya or 0, el or 0 }
+        end
+        G.aglLocal = L
+      else
+        G.aglLocal = nil
+      end
+    end
     do   -- 这一发的落点：射线每秒 15 次，标记位置每帧跟炮管
       st.ghT = (st.ghT or 0) - dt
       local full = st.ghT <= 0 or st.gunHit == nil

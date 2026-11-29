@@ -17,11 +17,12 @@ GLB_DIR, OUT = sys.argv[2], sys.argv[3]
 REVIEW = sys.argv[4] if len(sys.argv) > 4 else None
 # 履带车的原模型（轮式车、牵引炮、固定阵地不要）
 KEYS = ['t72b3', 't80u', 't90m', 't64', 'ztz96', 'ztz99a2', 'm1a1', 'm1a1i', 'm1a2dc', 'leo1', 'leo2a6', 'leo2a7v', 'leclerc', 'm60a3',
-        'type74', 'type10', 'kitera', 'm551', 'm2a3', 'bmp1', 'bmp2', 'm109', 'pzh2000', 'm270', 'gepard', 'm163', 't625', 'type59', 't3485', 'mbt70', 'su100', 'marder']
+        'type74', 'type10', 'kitera', 'm551', 'm2a3', 'bmp1', 'bmp2', 'm109', 'pzh2000', 'm270', 'gepard', 'm163', 't625', 'type59', 't3485', 'mbt70', 'su100', 'marder',
+        'bmpt', 'zbd04g']   # 11-29：BMPT（原来漏了：履带不转）、04 式改
 # 个别车自动找的上沿不对：手工给（格，离车底）
-TOP_FIX = {}
+TOP_FIX = {'bmpt': 3.2}   # 11-29 BMPT：侧裙、爆反把上面一段挡住了，自动找不到上沿（同底盘 T-90 的履带上沿在主动轮顶上，约 3.2 格）
 # 上面一段量到了挡泥板 / 车体上（核对图里看的）：这几辆只画下面一段
-NO_TOP = {'m109', 'm163', 'm60a3', 't90m', 'type74'}
+NO_TOP = {'m109', 'm163', 'm60a3', 't90m', 'type74', 'bmpt'}
 
 
 def cloud(key):

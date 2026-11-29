@@ -196,6 +196,7 @@ function VehModels.build(d, team, mods, paint)
     end
     local carve = { cav = {}, glass = {}, inside = {} }
     local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
+    local hasAgl = nil     -- 车头的自动榴弹发射器单独拆出来了（BMPT 的 Agl1 / Agl2）
     -- carve.py 改过的块换了新名字（rep = 它顶替的旧块）：导入了新块就不用旧块；没重新导入的照旧用旧块
     local replaced = {}
     for name, p in pairs(info.parts) do
@@ -224,6 +225,10 @@ function VehModels.build(d, team, mods, paint)
         elseif p.g == "Gun1" or p.g == "Gun2" then   -- 双联炮单独拆出来的两根炮管（blveh.json split；BMPT）：跟着炮俯仰、各自后坐（View vehRecoil）
           grp, off, wi = "gun", CF(c - gpiv), (p.g == "Gun1") and 1 or 2
           nBarrels = math.max(nBarrels or 0, wi)
+        elseif (p.g == "Agl1" or p.g == "Agl2") and d.agl and d.agl.piv then   -- BMPT 车头两具 AG-30M 的炮管、炮座（blveh.json）：绕各自的转轴转（View 的 agl 组）
+          wi = (p.g == "Agl1") and 1 or 2
+          grp, off = "agl", CF(c - d.agl.piv[wi])
+          hasAgl = true
         elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
         elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
         elseif wix[p.g] then
@@ -275,7 +280,7 @@ function VehModels.build(d, team, mods, paint)
     if info.rws and info.rws.mk and rpiv and rgpiv then
       if info.rws.mk == "manual" then manualMg(rgpiv - rpiv, info.rws.muz or 2.45) else rwsMg(rgpiv - rpiv, info.rws.muz or 2.45) end
     end
-    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels,
+    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
@@ -499,12 +504,15 @@ function VehModels.build(d, team, mods, paint)
         tube(gun, math.cos(a) * Gd.cal * 0.55, math.sin(a) * Gd.cal * 0.55, -0.6, -Gd.len, Gd.cal * 0.32, RGB(40, 40, 42))
       end
       tube(gun, 0, 0, -0.6, -1.6, Gd.cal * 1.7, RGB(50, 50, 52))
-    elseif T.twin then   -- 双管高炮：炮塔两侧各一门
+    elseif T.twin then   -- 双管高炮：炮塔两侧各一门（零件标上第几门：开火时左右各自后坐，同 VehDefs gun.barrels 的左右交替）
       for sx = -1, 1, 2 do
-        gun(V(1.1, 1.3, 3.0), CF(sx * T.twin / 2, 0, -0.6), C.dark)
-        tube(gun, sx * T.twin / 2, 0, -2.0, -Gd.len, Gd.cal, RGB(46, 48, 50))
-        tube(gun, sx * T.twin / 2, 0, -Gd.len + 0.6, -Gd.len, Gd.cal * 1.6, RGB(46, 48, 50))
+        local bi = (sx < 0) and 1 or 2
+        local function gunB(size, off, color, mat, shape) return add("gun", size, off, color or C.base, mat or MAT.Metal, shape, bi) end
+        gunB(V(1.1, 1.3, 3.0), CF(sx * T.twin / 2, 0, -0.6), C.dark)
+        tube(gunB, sx * T.twin / 2, 0, -2.0, -Gd.len, Gd.cal, RGB(46, 48, 50))
+        tube(gunB, sx * T.twin / 2, 0, -Gd.len + 0.6, -Gd.len, Gd.cal * 1.6, RGB(46, 48, 50))
       end
+      extra.nBarrels = 2
     else
       tube(gun, 0, 0, -0.6, -Gd.len, Gd.cal, RGB(52, 54, 52))
       tube(gun, 0, 0, -0.9, -Gd.len * 0.5, Gd.cal * 1.18, C.base)   -- 热护套
@@ -966,6 +974,8 @@ function VehModels.build(d, team, mods, paint)
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
+    nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
+    agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
     era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
     slat = (next(slatParts) ~= nil) and slatParts or nil }
 end

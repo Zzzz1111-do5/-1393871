@@ -375,7 +375,7 @@ function Workshop.init(G)
       local tree = G.treeState and G.treeState()
       local md = tree and tree.mods and tree.mods[W.key]
       local fx = WM.fx(it, md and md.done)
-      G.openAmmo(W.key, fx and fx.ammo)
+      G.openAmmo(W.key, fx)
       opened = "ammo"
     elseif key == "mods" and G.openMods then
       G.openMods(it)

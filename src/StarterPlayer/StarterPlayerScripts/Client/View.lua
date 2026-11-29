@@ -924,7 +924,34 @@ function View.init(G)
       end
       v.plowA = cur
     end
-    local still = not plowMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
+    -- 车头两具 AG-30M（BMPT，模型的 Agl1 / Agl2 组；用户 11-29「两具 AG-30M 模型上不会转」）：炮管、炮座绕各自的转轴转向要打的方向——
+    --   自己开的、选着它的时候跟着准星（Drive 每帧解好写 G.aglLocal），别人的照服务器开火时写的属性（Agl1 / Agl2 = "方位,俯仰"）；每秒 90°
+    local aglMoving = false
+    if M.agl and d.agl and d.agl.piv then
+      v.aglY = v.aglY or { 0, 0 }
+      v.aglP = v.aglP or { 0, 0 }
+      local loc = own and G.aglLocal
+      for j = 1, #d.agl.piv do
+        local ty, tp = nil, nil
+        if loc and loc[j] then ty, tp = loc[j][1], loc[j][2]
+        else
+          local sa = em:GetAttribute("Agl" .. j)
+          if sa then
+            local a1, a2 = string.match(sa, "([%-%d%.]+),([%-%d%.]+)")
+            ty, tp = tonumber(a1), tonumber(a2)
+          end
+        end
+        ty, tp = ty or 0, tp or 0
+        local cy, cp = v.aglY[j] or 0, v.aglP[j] or 0
+        if math.abs(ty - cy) > 0.05 or math.abs(tp - cp) > 0.05 then
+          local stp = 90 * dt
+          v.aglY[j] = cy + math.clamp(ty - cy, -stp, stp)
+          v.aglP[j] = cp + math.clamp(tp - cp, -stp, stp)
+          aglMoving = true
+        end
+      end
+    end
+    local still = not plowMoving and not aglMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
       and sameCF(hullF, v.putH) and sameCF(tF, v.putT) and sameCF(gF, v.putG) and sameCF(rF, v.putR) and sameCF(rgF, v.putRG)
@@ -966,6 +993,9 @@ function View.init(G)
           local j = it[4]
           local ya = v.apsYaw and v.apsYaw[j] or 0
           cf = tF * ((M.apsPiv and M.apsPiv[j]) or CF()) * ((ya ~= 0) and CFrame.Angles(0, ya, 0) or CF()) * off
+        elseif grp == "agl" then   -- 车头两具 AG-30M：绕各自的转轴转（上面 aglMoving 那段算的 v.aglY / v.aglP，度）
+          local j = it[4]
+          cf = hullF * CF(d.agl.piv[j]) * CFrame.Angles(0, -math.rad(v.aglY[j] or 0), 0) * CFrame.Angles(math.rad(v.aglP[j] or 0), 0, 0) * off
         elseif grp == "kit" then   -- 车顶加特林：跟着炮俯仰
           if not kitF then kitF = M.kpiv and (tF * CF(M.kpiv) * CFrame.Angles(math.rad(v.gp), 0, 0)) or tF end
           cf = kitF * off

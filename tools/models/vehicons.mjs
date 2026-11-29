@@ -32,7 +32,7 @@ const GLB = {
   type59: 'type59', type69: 'type59',   // 11-26 E：59 式（69-II 借它的模型）
   type87rcv: 'type87rcv', brdm2: 'brdm2', strela1: 'strela1',   // 11-27：87 式侦察警戒车、BRDM-2、箭-1
   t3485: 't3485', kpz70: 'mbt70', su100: 'su100', marder1a3: 'marder',   // 11-28：T-34-85、SU-100（中系引进）、KPz 70、黄鼠狼 1A3（德系）
-  bmpt: 'bmpt', zbl08g: 'zbl08g',   // 11-29：BMPT「终结者」（俄系）、08 式轮式步兵战车改型（中系）
+  bmpt: 'bmpt', zbl08g: 'zbl08g', zbd04g: 'zbd04g',   // 11-29：BMPT「终结者」（俄系）、08 式轮式 / 04 式履带步兵战车改型（中系）
   // 11-27 拆开重叠的版本（同族的老 / 新型号拍同一个模型）：M1 一族
   m1: 'm1a1', m1ip: 'm1a1', m1a1hc: 'm1a1', m1a2base: 'm1a2dc', m1a2sep: 'm1a2dc', m1a2sep3: 'm1a2dc',
   m1a1base: 'm1a1',   // 11-27 审查：科技树的 M1A1（1985 年的弹、没有 ARAT），同 M1A1 的模型

@@ -193,6 +193,30 @@ function Night.init(G)
     end
   end
 
+  -- 开夜视的时候提示一下是谁的、什么设备（「车长：第二代热像仪」）
+  local OPTn = require(game:GetService("ReplicatedStorage"):WaitForChild("WtOptics"))
+  local function nvSay(who, nvk)
+    local n = OPTn.NV[nvk or ""]
+    if not (n and G.toast and G.T) then return end
+    G.toast(G.T((who == "cmd") and "drv.nvCmd" or "drv.nvDrv", G.L and G.L(n.zh, n.en) or n.en), "info")
+  end
+  -- 车长、驾驶员换了位置（开 / 收望远镜）：开着的夜视 / 热像换成这个位置有的——没有就关；热像换成只有微光的，切成微光
+  function G.nvRecheck()
+    if not (G.drive and not G.fly and not G.sail) then return end
+    local th = G.vehThermal and G.vehThermal()
+    if not (on or th) then return end
+    local who = G.drive.binoc and "cmd" or "drv"
+    local nvk = G.driveNv and G.driveNv(who) or "th2"
+    local thermal = nvk == "th1" or nvk == "th2" or nvk == "th3"
+    if nvk == "none" then
+      if on then setOn(false) end
+      if th then G.vehThermal(false) end
+    elseif th and not thermal then
+      G.vehThermal(false)
+      setOn(true)
+    end
+    nvSay(who, nvk)
+  end
   function G.nvgToggle()
     if G.drive and not G.fly and not G.sail and G.drive.sight then return end   -- 开着车上的瞄准镜：N 是切瞄准镜的光电档（Drive.lua）
     local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
@@ -201,11 +225,13 @@ function Night.init(G)
     if G.drive and not G.fly and not G.sail then
       -- 按这辆车真有的（WtOptics，用户 11-28「老坦克别给夜视和光电系统了」）：没有夜视的老车按 N 不理（提示一下）；
       --   只有微光夜视的只能开夜视；有热像的 夜视 → 热成像 → 关
-      local nvk = G.driveNv and G.driveNv() or "th2"
+      --   车长、驾驶员各用各的（用户 11-29「车长、驾驶员的夜视没有单独做」，WtOptics.CREW_NV）：望远镜（C）里是车长的，第三人称是驾驶员的
+      local who = G.drive.binoc and "cmd" or "drv"
+      local nvk = G.driveNv and G.driveNv(who) or "th2"
       if nvk == "none" then
         if on then setOn(false) end
         if G.vehThermal and G.vehThermal() then G.vehThermal(false) end
-        if G.toast then G.toast(G.T and G.T("drv.noNv") or "No night vision", "info") end
+        if G.toast then G.toast(G.T and G.T((who == "cmd") and "drv.noNvCmd" or "drv.noNvDrv") or "No night vision", "info") end
         return
       end
       local thermal = nvk == "th1" or nvk == "th2" or nvk == "th3"
@@ -216,6 +242,7 @@ function Night.init(G)
         G.vehThermal(false)
       else
         setOn(true)
+        nvSay(who, nvk)
       end
       return
     end

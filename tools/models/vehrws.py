@@ -31,6 +31,11 @@ SPEC = {
               'rws': {'p': [1.75, 6.55, -0.38], 'g': [1.70, 7.45, -1.90], 'muz': 3.55}},
     # 99A2：原模型车顶没有机枪——车长舱口座圈上拼一挺手动的 12.7 毫米重机枪（用户 11-21 晚：照真车加回；并列机枪也留着）
     'ztz99a2': {'rws': {'p': [1.75, 6.78, -0.30], 'g': [1.75, 7.38, -0.75], 'muz': 2.45, 'mk': 'manual'}},
+    # 04 式改（11-29）：炮塔顶右边的 12.7 毫米遥控武器站——机枪（机匣、枪管、顶盖）挪到 RwsGun，座圈、枪架、弹链、瞄准头挪到 Rws
+    #   （原模型 glTF 量的：座圈中心 (−0.575, 2.32, −0.86)、机枪俯仰轴 (−0.575, 3.0, −0.92)、枪口 z 0.41 米；按转换报告的 src 换成格）
+    'zbd04g': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [1.15, 2.07], 'y': [7.98, 8.82], 'z': [-0.80, 4.30]},
+                         {'from': 'Turret', 'to': 'Rws', 'x': [0.48, 2.68], 'y': [6.42, 9.26], 'z': [1.90, 4.30]}],   # 座圈前面那个舱盖（z 2 以前）留在炮塔上
+               'rws': {'p': [1.61, 6.49, 2.90], 'g': [1.61, 8.40, 3.07], 'muz': 3.72}},
     # 15 式：扫描模型，车顶左边的遥控武器站和炮塔顶连成一片——去掉，原处拼一个
 }
 
@@ -124,8 +129,11 @@ def write_chunk(J, out, g, name, node=None):
     nd = {'name': name, 'mesh': len(J['meshes']) - 1, 'translation': [float(x) for x in c]}
     if node is None:
         J['nodes'].append(nd)
-        J['nodes'][0].setdefault('children', []).append(len(J['nodes']) - 1)
         node = len(J['nodes']) - 1
+        if 'children' in J['nodes'][0] or 'mesh' not in J['nodes'][0]:   # mdl2glb 的：一个根节点挂着所有块
+            J['nodes'][0].setdefault('children', []).append(node)
+        else:   # blveh.py 的（11-29 04 式改）：没有根节点，场景直接列着每一块
+            J['scenes'][J.get('scene', 0)]['nodes'].append(node)
     else:
         J['nodes'][node] = nd
     return node, c, hi - lo
@@ -236,7 +244,11 @@ def run(key, log=print):
         parts[c['name']]['c'] = [round(float(x), 3) for x in cc]
         parts[c['name']]['s'] = [round(float(x), 3) for x in ss]
     if gone:
-        J['nodes'][0]['children'] = [i for i in J['nodes'][0]['children'] if 'mesh' in J['nodes'][i]]
+        if 'children' in J['nodes'][0]:
+            J['nodes'][0]['children'] = [i for i in J['nodes'][0]['children'] if 'mesh' in J['nodes'][i]]
+        else:   # blveh.py 的：场景直接列着每一块
+            sc = J['scenes'][J.get('scene', 0)]
+            sc['nodes'] = [i for i in sc['nodes'] if 'mesh' in J['nodes'][i]]
     # 拆出来的部件：按材质分块，一块不超过 TRI_MAX
     for grp, subs in moved.items():
         bym = {}

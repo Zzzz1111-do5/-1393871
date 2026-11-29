@@ -46,6 +46,24 @@ O.TREE_NV = {
   ru_t80u = "ii", ru_t80bvm = "th2", ru_bmp1 = "ir", ru_bmp2 = "ir", ru_bmp2m = "th2", ru_pantsir = "th2",
   -- 11-27 补的：BRDM-2 炮手的 PP-61AM、箭-1 的光学瞄准具都没有夜视；87 式炮长瞄准镜带微光夜视
   ru_brdm2 = "none", ru_strela1 = "none", jp_type87rcv = "ii",
+  -- 11-29：BMPT 炮长「松树-U」热像（同 T-72B3）；08 式改的炮长热像
+  ru_bmpt = "th2", cn_zbl08g = "th2", cn_zbd04g = "th2",
+}
+-- 车长、驾驶员自己的夜视（用户 11-29「车长、驾驶员的夜视没有单独做」，同战雷车辆资料卡分开写的三行）：车长 = 望远镜（C）按 N 用的，
+--   驾驶员 = 第三人称 / 驾驶员视角按 N 用的；炮长的照上面（开镜按 N 切光电档）。没写的按下面 O.kit 的推法：
+--   车长——猎歼式火控（独立热像周视镜）同炮长，别的有夜视的车给微光（TKN-3、PNK 这一类）；驾驶员——有夜视的车给微光（TVN-5、AN/VVS-2 这一类）
+O.CREW_NV = {
+  ru_bmpt = { cmd = "th2", drv = "ii" },   -- 车长「阿加特-MR」周视热像；驾驶员 TVN-5
+  ru_t90m = { cmd = "th3", drv = "ii" },   -- 车长「隼眼」周视（热像）
+  ru_t90a = { cmd = "ii", drv = "ii" }, ru_t72b3 = { cmd = "ii", drv = "ii" }, ru_t80bvm = { cmd = "ii", drv = "ii" },
+  us_m1a2 = { cmd = "th1", drv = "ii" },    -- CITV（独立热像）
+  us_m1a2sep = { cmd = "th2", drv = "th1" }, us_m1a2sep2 = { cmd = "th2", drv = "th1" },   -- 驾驶员 DVE 热像
+  us_m1a2sep3 = { cmd = "th3", drv = "th2" },
+  us_m2a3 = { cmd = "th2", drv = "th1" },   -- CIV、驾驶员 DVE
+  de_leo2a6 = { cmd = "th1", drv = "ii" }, de_leo2a7v = { cmd = "th3", drv = "th2" },
+  jp_type10 = { cmd = "th3", drv = "th2" },
+  cn_99a = { cmd = "th2", drv = "ii" }, cn_96b = { cmd = "th2", drv = "ii" },
+  cn_zbd04g = { cmd = "th2", drv = "ii" },   -- 04 式改：炮塔顶车长周视镜（模型上那个球形镜头）
 }
 -- 没走科技树的车（沙盒、电脑车）按型号
 O.VEH_NV = {
@@ -90,11 +108,17 @@ function O.kit(treeKey, vid, fcsGen, year, nat)
     g = (y < 1965 and 0) or (y < 1978 and 1) or (y < 1992 and 2) or (y < 2006 and 3) or 4
   end
   local ret = (g <= 1) and (east and "sov" or "nato") or ((g == 2) and "lrf" or ((g >= 4) and "hk" or "dig"))
+  -- 车长、驾驶员（O.CREW_NV；老车按 ir 当没有，同上）
+  local cw = (treeKey and O.CREW_NV[treeKey]) or {}
+  local cmd = cw.cmd or ((nv == "none") and "none") or ((g >= 4) and nv) or "ii"
+  local drv = cw.drv or ((nv == "none") and "none") or "ii"
+  if cmd == "ir" then cmd = "none" end
+  if drv == "ir" then drv = "none" end
   local modes = { 1 }
   if nv == "ir" then table.insert(modes, 5)
   elseif nv == "ii" then table.insert(modes, 2)
   elseif nv == "th1" or nv == "th2" or nv == "th3" then table.insert(modes, 3) table.insert(modes, 4) end
-  return { nv = nv, ret = ret, modes = modes, east = east, gen = g }
+  return { nv = nv, ret = ret, modes = modes, east = east, gen = g, cmd = cmd, drv = drv }
 end
 
 return O

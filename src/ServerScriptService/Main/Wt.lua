@@ -741,13 +741,13 @@ function Wt.init(G)
   end
   local function pushAmmo(e)
     if not e.model then return end
-    local wid = mainGun(e)
-    local L = wid and e.amL and e.amL[wid]
-    if L then
-      local bits = {}
-      for _, k in ipairs(BALs.GUN[wid]) do table.insert(bits, k .. ":" .. (L[k] or 0)) end
-      e.model:SetAttribute("AmL", table.concat(bits, ","))
+    -- 每件能换弹的武器（主炮的弹种、BMPT「攻击-T」的两种导弹）都写进 AmL（弹种的键不重复）
+    local bits = {}
+    for _, wid in ipairs(e.def.weapons or {}) do
+      local L = BALs.GUN[wid] and e.amL and e.amL[wid]
+      if L then for _, k in ipairs(BALs.GUN[wid]) do table.insert(bits, k .. ":" .. (L[k] or 0)) end end
     end
+    if #bits > 0 then e.model:SetAttribute("AmL", table.concat(bits, ",")) end
     if e.rdyCap then
       e.model:SetAttribute("Rdy", e.rdy)
       e.model:SetAttribute("RdyCap", e.rdyCap)
@@ -755,13 +755,13 @@ function Wt.init(G)
     end
   end
   -- P：出车的人（他在机库里配的弹，P.wtAmmo[科技树的键 / 型号]）；nil 按默认配
-  function G.wtAmmoInit(e, P)
-    if not e or not e.alive or not e.wst then return end
-    local wid, w, st = mainGun(e)
-    if not wid then return end
+  --   每件能换弹的武器各配一份（11-29：BMPT「攻击-T」四发里几发串联、几发温压，同战雷）；待发弹架只管主炮
+  local function ammoInitOne(e, P, wid, main)
+    local w, st = VDa.W[wid], e.wst[wid]
+    if not (w and st and BALs.GUN[wid]) then return end
     local list = BALs.GUN[wid]
     local cap = (w.mag or 1) + (w.reserve or 0)
-    local nA = BALs.nUse(wid, e.wtFx and e.wtFx.ammo)   -- 科技树改装：原厂只能打前几种（BMPT 的弹带原厂两种）
+    local nA = BALs.nUse(wid, e.wtFx and e.wtFx[BALs.resKey(wid)])   -- 科技树改装：原厂只能打前几种（BMPT 的弹带原厂两种；导弹看自己那项）
     local usable = {}
     for i, k in ipairs(list) do if not nA or i <= nA then table.insert(usable, k) end end
     local key = e.treeKey or e.def.id
@@ -789,15 +789,24 @@ function Wt.init(G)
     end
     e.amL = e.amL or {}
     e.amL[wid] = L
-    e.amL0 = table.clone(L)   -- 配好的数（据点补给按它补）
+    e.amL0 = e.amL0 or {}
+    e.amL0[wid] = table.clone(L)   -- 配好的数（据点补给按它补；每件武器一份）
     st.mag = math.min(w.mag or 1, sum)
     st.reserve = sum - st.mag
+    if not main then return end
     local lay = W.prof(e.def).lay
     if lay == "e3" or lay == "w4" or lay == "b3" then
       local auto = lay == "e3" or lay == "b3"
       e.rdyCap = e.def.rdyN or (auto and 22 or 15)   -- 转盘 / 尾舱自动装弹机 22 发左右（勒克莱尔 22）；西方坦克炮塔尾舱的待发弹 15 发左右
       e.rdyEmptyK = auto and 3 or 1.7                  -- 打空了：自动装弹机的车靠人从车体里拿（很慢）；装填手从车体弹架拿（慢七成）
       e.rdy = math.min(e.rdyCap, st.reserve)
+    end
+  end
+  function G.wtAmmoInit(e, P)
+    if not e or not e.alive or not e.wst then return end
+    local mainW = mainGun(e)
+    for _, wid in ipairs(e.def.weapons or {}) do
+      if BALs.GUN[wid] then ammoInitOne(e, P, wid, wid == mainW) end
     end
     pushAmmo(e)
   end
@@ -807,7 +816,7 @@ function Wt.init(G)
     local list = BALs.GUN[wid]
     if not L or not list then return am end
     am = am or list[1]
-    local nU = BALs.nUse(wid, nA)
+    local nU = BALs.nUse(wid, e.wtFx and e.wtFx[BALs.resKey(wid)])   -- 按这件武器自己的研究项（导弹看 atgm）
     local function usable(k) local i = table.find(list, k) return i ~= nil and (not nU or i <= nU) end
     if (L[am] or 0) <= 0 or not usable(am) then
       local alt = nil
@@ -832,13 +841,16 @@ function Wt.init(G)
   function G.wtAmmoRefill(e, wid, add)
     local L = e.amL and e.amL[wid]
     if not L then return end
-    local best, bk = -1, nil
-    for k, n in pairs(L) do
-      local cap0 = (e.amL0 and e.amL0[k]) or 0
-      if cap0 - n > best then best, bk = cap0 - n, k end
+    -- 一发一发补给离配好的数差得最多的那种（BMPT 的四枚导弹：打了一串联一温压，补回来还是一串联一温压）
+    local L0 = (e.amL0 and e.amL0[wid]) or {}
+    for _ = 1, math.max(0, math.floor(add or 0)) do
+      local best, bk = -math.huge, nil
+      for _, k in ipairs(BALs.GUN[wid]) do
+        if L[k] ~= nil and (L0[k] or 0) - L[k] > best then best, bk = (L0[k] or 0) - L[k], k end
+      end
+      bk = bk or BALs.GUN[wid][1]
+      L[bk] = (L[bk] or 0) + 1
     end
-    bk = bk or BALs.GUN[wid][1]
-    L[bk] = (L[bk] or 0) + add
     pushAmmo(e)
   end
   -- 车体弹架往待发弹架补（不开炮的时候）：据点补给那个每秒的循环里调
@@ -869,8 +881,8 @@ function Wt.init(G)
     local c = {}
     local n = 0
     for k, v in pairs(counts) do
-      if type(k) == "string" and BALs.AMMO[k] and type(v) == "number" then c[k] = math.clamp(math.floor(v), 0, 200) n += 1 end
-      if n > 8 then break end
+      if type(k) == "string" and BALs.AMMO[k] and type(v) == "number" then c[k] = math.clamp(math.floor(v), 0, 1000) n += 1 end   -- 1000：BMPT 的弹带一共 850 发
+      if n > 12 then break end
     end
     P.wtAmmo = P.wtAmmo or {}
     P.wtAmmo[key] = c
@@ -918,8 +930,9 @@ function Wt.init(G)
           local full = (w.mag or 0) + (w.reserve or 0)
           if st.mag + st.reserve < full then
             local add = (w.kind == "shell" and (w.mag or 1) <= 1) and 1 or (w.mag or 1)   -- 主炮一发一发，机枪 / 机关炮一个弹匣
+            local before = st.mag + st.reserve
             st.reserve = math.min(full - st.mag, st.reserve + add)
-            if G.wtAmmoRefill then G.wtAmmoRefill(e, wid, add) end   -- ④ 配弹：按弹种记的也补
+            if G.wtAmmoRefill then G.wtAmmoRefill(e, wid, st.mag + st.reserve - before) end   -- ④ 配弹：按弹种记的也补（补进来几发记几发）
             gotAmmo = true
           end
         end

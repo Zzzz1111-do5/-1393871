@@ -51,11 +51,15 @@ for _, w in ipairs(d and d.weapons or {}) do
     check(VD.W[w] ~= nil and C.T("vw." .. w) ~= "vw." .. w, string.format("武器 %s：%s", w, C.T("vw." .. w)))
     check(AP.w and AP.w[w] ~= nil and AP.pics[AP.w[w]] ~= nil, string.format("%s：弹药栏有图（%s）", w, tostring(AP.w and AP.w[w])))
     local a = W.ammoOf(VD.W[w])
-    check(a ~= nil and a ~= W.KIND.gun and a.p0 >= 60, string.format("%s：穿深 %d 毫米", w, a and a.p0 or 0))
+    if VD.W[w].kind == "gun" or VD.W[w].agl then   -- 同轴机枪、AG-30M 榴弹发射器：穿深本来就小，有伤害表就行
+      check(a ~= nil and a.p0 > 0, string.format("%s：伤害表有（穿深 %d 毫米）", w, a and a.p0 or 0))
+    else
+      check(a ~= nil and a ~= W.KIND.gun and a.p0 >= 60, string.format("%s：穿深 %d 毫米", w, a and a.p0 or 0))
+    end
   end
 end
 
-print("② 布局：五人车组、30 毫米弹在炮塔篮里")
+print("② 布局：五人车组、30 毫米弹在无人模块里")
 local lay = W.layout(d)
 local roles, ammo = {}, nil
 for _, x in ipairs(lay.list) do
@@ -65,7 +69,7 @@ end
 table.sort(roles)
 print("   乘员：" .. table.concat(roles, "、"))
 check(#roles == 5 and lay.nCrew == 5, "五人车组（" .. #roles .. "）")
-check(ammo ~= nil and not ammo.tur and ammo.lo.Y < (d.hullH or 4.9), "30 毫米弹在车体里、炮塔篮那里")
+check(ammo ~= nil and ammo.tur and ammo.blow, "30 毫米弹在无人模块里、跟乘员舱隔开（炸了往外泄）")
 for _, r in ipairs(roles) do check(C.T("wt.r." .. r) ~= "wt.r." .. r, "乘员名：" .. r .. " → " .. C.T("wt.r." .. r)) end
 
 print("③ 试驾：两门 30 毫米炮、攻击-T、模块俯仰")
