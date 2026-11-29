@@ -509,6 +509,125 @@ function Scenery.init(G)
   end
   G.sceneryUpdate = update
 
+  ---------------------------------------------------------------- 远景树林（用户 11-29「我能不能把视距调整到能看到远方的细节但是不卡」）
+  --   上面的格子系统只把树画到 D.far（约一千三百格），再远的山坡一片光秃秃。这里把更远的树也摆上，只用轮廓片（冬季树的 Planes，
+  --   一棵一块零件、同一种共用网格，一百来个三角形以内）——不卡的办法是不逐棵算：按 FC 格的大格子成片摆 / 收，
+  --   整格都在 D.far 以外的整格摆上；只有跨着 D.far 那一圈的格子一棵棵看（D.far 以内归上面的格子系统画）。
+  --   多远照设置里的「视距」（Settings.lua 的 G.viewDist：标准 = 不画、远 4500、很远 9000），再乘自动画质（G.perfK）；
+  --   镜头挪了 48 格以上或者过了半秒才更新一次，一次最多新摆 FAR_BUDGET 棵（飞到新的地方分几帧摆满，不一下子卡）
+  local FC, FAR_BUDGET = 512, 500
+  local farIdx = nil   -- { map = Map.TREES, cells = { [大格子键] = { cx, cz, list = { 树, … } } } }
+  local farOn = {}     -- [大格子键] = true：这一格的远景摆着（至少摆了一部分）
+  local farLast, farT, farN = nil, 0, 0
+  local function farIndex()
+    local M = G.Map
+    local TR = M and M.TREES
+    if not TR then return nil end
+    if farIdx and farIdx.map == TR then return farIdx end
+    local idx = { map = TR, cells = {} }
+    for _, t in pairs(TR) do
+      local m = type(t) == "table" and t.k and META[t.k]
+      if m and m.kind == "winter" then   -- 只有冬季树有远处的轮廓片（_p）
+        local cx, cz = math.floor(t.x / FC), math.floor(t.z / FC)
+        local key = cellKey(cx, cz)
+        local c = idx.cells[key]
+        if not c then
+          c = { cx = cx, cz = cz, list = {} }
+          idx.cells[key] = c
+        end
+        table.insert(c.list, t)
+      end
+    end
+    farIdx = idx
+    return idx
+  end
+  local function farHideCell(key)
+    local c = farIdx and farIdx.cells[key]
+    for _, t in ipairs(c and c.list or {}) do
+      if t.finst then
+        give(t.finst)
+        t.finst = nil
+        farN -= 1
+      end
+    end
+    farOn[key] = nil
+  end
+  local function farReset()
+    for key in pairs(farOn) do farHideCell(key) end
+    farIdx, farLast = nil, nil
+  end
+  local function farStep(dt)
+    farT += dt
+    local R = (G.viewDist or 0) * math.clamp(G.perfK or 1, 0.55, 1.2)
+    local near = D.far
+    local idx = (R > near) and farIndex() or nil
+    if farIdx and farIdx ~= idx then   -- 视距改成「标准」、换了地图：全收
+      farReset()
+      if not idx then return end
+      idx = farIndex()
+    end
+    if not idx then return end
+    local cp = cam.CFrame.Position + leadOf()   -- 同上面的格子系统（飞得快往前挪）
+    if farLast and (cp - farLast).Magnitude < 48 and farT < 0.5 then return end
+    farT, farLast = 0, cp
+    local fp, FR = focus and focus.p, math.clamp(maxR * 0.5, 240, 700)   -- 放大看的那一片归上面的格子系统（画细的版本）
+    local want = {}
+    local rc = math.ceil(R / FC) + 1
+    local ccx, ccz = math.floor(cp.X / FC), math.floor(cp.Z / FC)
+    for dz = -rc, rc do
+      for dx = -rc, rc do
+        local key = cellKey(ccx + dx, ccz + dz)
+        local c = idx.cells[key]
+        if c then
+          local x0, z0 = c.cx * FC, c.cz * FC
+          local ex = math.max(x0 - cp.X, 0, cp.X - (x0 + FC))
+          local ez = math.max(z0 - cp.Z, 0, cp.Z - (z0 + FC))
+          local dmin = math.sqrt(ex * ex + ez * ez)
+          if dmin < R then want[key] = dmin end
+        end
+      end
+    end
+    for key in pairs(farOn) do
+      if not want[key] then farHideCell(key) end
+    end
+    local budget = FAR_BUDGET
+    for key, dmin in pairs(want) do
+      local c = idx.cells[key]
+      local all = dmin >= near and not (fp and dmin < (fp - cp).Magnitude + FR + FC * 1.5)   -- 整格在 D.far 以外（也不挨着放大看的那片）：不用一棵棵算
+      for _, t in ipairs(c.list) do
+        local show = all
+        if not all then
+          local dx, dz, dy = t.x - cp.X, t.z - cp.Z, (t.y - cp.Y) * 0.5
+          show = (dx * dx + dz * dz + dy * dy) >= near * near
+          if show and fp and (t.x - fp.X) ^ 2 + (t.z - fp.Z) ^ 2 < FR * FR then show = false end
+        end
+        if show then
+          if not t.finst and budget > 0 then
+            local inst = take(t.k .. "_p", t.s or 1)
+            if inst then
+              queueMove(inst, G.treeItemCF and G.treeItemCF(t) or (CF(t.x, t.y, t.z) * CFrame.Angles(0, t.yaw or 0, 0)))
+              t.finst = inst
+              farN += 1
+              budget -= 1
+            end
+          end
+        elseif t.finst then
+          give(t.finst)
+          t.finst = nil
+          farN -= 1
+        end
+      end
+      farOn[key] = true
+    end
+    if budget <= 0 then farLast = nil end   -- 这一轮没摆完：下一帧接着摆
+    if #moveP > 0 then
+      workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
+      table.clear(moveP)
+      table.clear(moveC)
+    end
+  end
+  G.sceneryFar = function() return farN, (G.viewDist or 0) * math.clamp(G.perfK or 1, 0.55, 1.2) end   -- 测试用：远景摆了几棵、画到多远
+
   -- 叶片贴图加载失败（Tint 报的：导入时没传上去、还在审核）：已经摆出去的导入树全换成零件拼的——模板、对象池清掉，下一次更新重摆
   --   （不然 Tint 给叶片卡片上平均色，一棵树就是一团实心的深色卡片）
   local function resetFoliage()
@@ -756,6 +875,7 @@ function Scenery.init(G)
   if G.onMap then
     G.onMap(function()
       if Flora.reset then Flora.reset() end
+      farReset()
       resetCells()
       layersFor()
       maxR = 0
@@ -779,6 +899,7 @@ function Scenery.init(G)
       camVel = camVel:Lerp(v, math.min(1, dt * 3))
     end
     prevCp = cp
+    farStep(dt or 0)
     if (lastPos and (cp - lastPos).Magnitude < 10 and timer < 0.3) then return end
     if timer < 0.08 then return end
     timer = 0

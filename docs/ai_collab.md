@@ -995,3 +995,6 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **流式加载关了**（用户 11-29「能不能不做流式优化」）：tools/build.luau / build_rbxlx.py 写 `StreamingEnabled = false`；
   只换脚本的用户由 tools/studio/PluginTasks.lua 在编辑状态下关掉（改不动就提示手动去勾）。脚本里流式加载的配套（G.streaming 判断的那些）照旧留着，
   关着时不起作用；FarLod（远景替身）没开流式加载就不发清单。想开回来只改 build.luau 那一行。
+- **视距**（用户 11-29「能不能把视距调整到能看到远方的细节但是不卡」）：Scenery.lua 加了远景树林层（farStep）：D.far 以外、G.viewDist 以内的冬季树摆轮廓片（_p），
+  按 512 格的大格子成片摆 / 收（整格在 D.far 以外不逐棵算，只有跨 D.far 的格子逐棵看），树记录上用 `t.finst`（近处格子系统用 `it.inst`，不冲突）。
+  设置里「视距」（Settings.lua VIEW_R：std 0 / far 4500 默认 / max 9000，服务器 Store.lua 的 PREFS 也加了 view），乘 G.perfK。测试 `tools/mock/viewdist.lua`。

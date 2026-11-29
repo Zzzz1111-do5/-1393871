@@ -31,11 +31,14 @@ function Settings.init(G)
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto" }
+    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far" }
   -- 画质（用户 11-28「设置里增加一个画质调整」）：auto 按帧率自己调（Fx.lua 的自动画质，G.perfK 0.55～1.2）；别的几档把 G.perfK 定死——
   --   树林石头画多远（Scenery）、爆炸烟火的粒子数（VfxLib.perfK）、士兵画多远、远处景深 / 太阳光束（低于 0.7 关）、特效阴影（低于 0.8 关）、
   --   飞机尾焰的细节（AirModels）都跟着它；「低」另外关掉整个场景的阴影（Lighting.GlobalShadows，只在本机）
   local GFX_K = { low = 0.55, mid = 0.8, high = 1.0, ultra = 1.2 }
+  -- 视距（用户 11-29「我能不能把视距调整到能看到远方的细节但是不卡」）：远处的树林画多远（Scenery.lua 的远景层：一棵一块轮廓片，按大格子成片摆）。
+  --   标准 = 跟以前一样（树只到一千三百格左右）；远 / 很远 = 再往外画轮廓片，到 4500 / 9000 格（跟着自动画质缩）
+  local VIEW_R = { std = 0, far = 4500, max = 9000 }
   local P = {}
   for k, v in pairs(DEF) do P[k] = v end
 
@@ -121,6 +124,7 @@ function Settings.init(G)
     G.sensAirK, G.sensVehK = P.sensAir, P.sensVeh   -- 开飞机 / 开车时再乘一档（用户 11-28「玩家要能调灵敏度」）
     if G.flyMouseAim then pcall(G.flyMouseAim, G.airMouseAim, true) end
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
+    G.viewDist = VIEW_R[P.view] or VIEW_R.far
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
     if G.gfxK then G.perfK = G.gfxK end
     pcall(function()
@@ -316,6 +320,9 @@ function Settings.init(G)
         { "ultra", L("极高", "Ultra") } },
       note = L("低：关阴影、景深、太阳光束，烟火粒子少一半，树和石头画得近；极高：画得更远、更细",
         "Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer") },
+    { cat = "main", key = "view", kind = "drop", zh = "视距", en = "View distance",
+      opts = { { "std", L("标准", "Standard") }, { "far", L("远", "Far") }, { "max", L("很远", "Very far") } },
+      note = L("远处山坡上的树林画多远（远处只画轮廓片，很省）；机器吃力就选标准", "How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices") },
     { cat = "ctl", key = "sens", kind = "slider", zh = "鼠标灵敏度", en = "Mouse sensitivity", lo = 0.25, hi = 2.5, step = 0.05, fmt = mult },
     { cat = "ctl", key = "sensAir", kind = "slider", zh = "开飞机的鼠标灵敏度", en = "Aircraft mouse sensitivity", lo = 0.25, hi = 2.5, step = 0.05, fmt = mult,
       note = L("鼠标瞄准时准星走多快（再乘上面的总灵敏度）", "How fast the mouse-aim reticle moves (times the overall setting)") },

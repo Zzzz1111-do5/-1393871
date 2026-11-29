@@ -69,7 +69,8 @@ function Store.init(G)
     airAim = { s = { mouse = true, kb = true } }, camRoll = { 0, 1 }, autoGear = true,   -- 空战：操纵方式、镜头滚转、自动收起落架
     sensAir = { 0.25, 2.5 }, sensVeh = { 0.25, 2.5 },   -- 开飞机 / 开车的鼠标灵敏度（用户 11-28「玩家要能调灵敏度」）
     pv = { 1, 99 },   -- 设置的版本（Settings.lua：老存档的默认值换新默认时用）
-    gfx = { s = { auto = true, low = true, mid = true, high = true, ultra = true } } }   -- 画质（用户 11-28「设置里增加一个画质调整」）
+    gfx = { s = { auto = true, low = true, mid = true, high = true, ultra = true } },   -- 画质（用户 11-28「设置里增加一个画质调整」）
+    view = { s = { std = true, far = true, max = true } } }   -- 视距（用户 11-29）
   local function prefsAttr(P)
     local t = (P.data and P.data.prefs) or P.prefsEarly or {}
     local ok, js = pcall(function() return Http:JSONEncode(t) end)

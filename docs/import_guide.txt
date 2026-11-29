@@ -38,6 +38,12 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 B 第十包（视距：远处山坡上也有树林，不卡；用户「我能不能把视距调整到能看到远方的细节但是不卡」）：只换脚本（插入 ScriptsUpdate.rbxmx）
+    · 原来树只画到一千三百格左右，再远的山坡一片光秃秃。现在更远的树也画，只画轮廓片（一棵一块零件，同一种共用网格，很省），
+      按大格子成片摆 / 收，不一棵棵算，镜头挪动时不会多卡
+    · 设置 →「视距」：标准（跟以前一样）/ 远（默认，画到 4500 格）/ 很远（9000 格，差不多整条山谷）；机器吃力就选标准，
+      自动画质降档时也会跟着画近一点
+    · 看得多远还跟 Roblox 自己的「图形质量」有关（Esc → 设置 → 图形质量，调高画得更远、更细；Studio 里试玩用的是 Studio 设置里的渲染质量）
   11-29 B 第九包（关掉流式加载；用户「能不能不做流式优化」）：
     · 换整个游戏文件：新的 RobloxTotalBattlefield.rbxlx 里已经关着
     · 只换脚本（插入 ScriptsUpdate.rbxmx）：插件换脚本时会顺手把你地点里的 Workspace.StreamingEnabled 关掉，Output 写「流式加载关掉了」以后保存；
