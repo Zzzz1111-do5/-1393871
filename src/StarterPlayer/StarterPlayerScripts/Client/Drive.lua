@@ -638,7 +638,9 @@ function Drive.init(G)
       local h = Map.height(p.X, p.Z)
       if h > 0.5 then
         local r = workspace:Raycast(V(p.X, h + 8, p.Z), V(0, -16, 0), groundParams)
-        if r then
+        -- 比算的地面高出 2.5 格以上的不算地面（用户 11-29「坦克走到一些位置会跳起来」）：打到的是地形做的石头、土坎顶上，
+        --   原来照它整车抬上去（最多 4 格），开过去一下抬起来、一下落回去，落回去那一下被当成冲坡顶腾空，整车弹起来
+        if r and r.Position.Y - h <= 2.5 then
           sum += r.Position.Y - h
           n += 1
         end
@@ -1578,7 +1580,11 @@ function Drive.init(G)
         print(string.format("[地形] 车底下看得见的地面比算的高度%s %.2f 格：车已经按看得见的地面摆", (L > 0) and "高" or "低", math.abs(L)))
       end
     end
-    st.tLift = (st.tLift or 0) + ((st.tLiftT or 0) - (st.tLift or 0)) * math.min(1, dt * 6)
+    -- 平滑着跟，每秒最多挪 3 格（原来一下差几格就几帧跟上：车底高度一跳，下面的腾空判断当成冲坡把车弹起来）
+    do
+      local dl = ((st.tLiftT or 0) - (st.tLift or 0)) * math.min(1, dt * 6)
+      st.tLift = (st.tLift or 0) + math.clamp(dl, -3 * dt, 3 * dt)
+    end
     local base = baseAt(d, st.pos, st.yaw, false)
     st.slopeS = math.clamp(base.LookVector.Y, -1, 1)   -- 车头朝上为正（下一帧的上坡阻力）
     -- 腾空（UE5 的车冲过坡顶会飞起来）：地面只能托住车、拉不住——车照「上一刻往上的速度 + 重力」走的抛物线比地面高，就离地飞一会儿；
@@ -1598,6 +1604,12 @@ function Drive.init(G)
       end
     elseif st.gY0 and not inWater and not st.dropT then
       local gv = st.gVy or 0
+      -- 腾空只认真的冲坡（用户 11-29「坦克走到一些位置会跳起来」）：起飞时往上的速度不超过最近爬坡的速度（车速 × 坡度，
+      --   往回落得慢：冲过坡顶那一下坡度已经平了，还记着刚才爬坡的速度）多 1.5 格 / 秒——车底高度里还有真地形修正、
+      --   车底凸起抬车这些后补的量，它们一变（开过地形做的石头、弹坑边）原来也算成往上冲的速度，平地上都能弹起来
+      st.gvS = math.max((st.speed or 0) * (st.slopeS or 0), (st.gvS or 0) - 15 * dt)
+      local gvMax = math.max(0, st.gvS) + 1.5
+      if gv > gvMax then gv = gvMax end
       local fall = st.gY0 + gv * dt - 0.5 * GRAV * dt * dt
       if gY < fall - 0.06 and (gv > 2.5 or fall - gY > 1.2) and math.abs(st.speed) > 6 then
         st.airS = { y = fall, vy = gv - GRAV * dt, t = 0, p0 = st.sus and st.sus.p, r0 = st.sus and st.sus.r }
@@ -2267,10 +2279,11 @@ function Drive.init(G)
         S.vr = (S.vr or 0) + big * 0.75 * math.sin(rel)
         if not st.airS then st.speed = (st.speed or 0) - big * 1.1 * math.cos(rel) end   -- 往后一顿（很小）
       end
-      -- 镜头跟着后坐一下（追尾镜头往后上方一顿；瞄准镜里往上一跳再晃回来）、镜里一阵炮口烟（VehHud 按 fireT 画）
+      -- 镜头跟着后坐一下（追尾镜头往后上方一顿；瞄准镜里往上一跳再晃回来）、镜里一阵炮口烟（VehHud 按 hazeT 画）
       st.kickA, st.kickT = (w.dmg > 300) and 1 or 0.35, 0
       st.kick = st.kickA * 0.3
       st.fireT = t
+      st.hazeT = t   -- 炮口烟、开炮那一糊只给单发的炮（用户 11-29「开镜打机炮会闪白色圈」：机炮每发都涌一圈烟，一闪一闪）
     end
     if ammo then   -- 本地先扣（服务器的数半秒后来校正）
       ammo[1] -= 1

@@ -1125,14 +1125,20 @@ function Fx.init(G)
     VL.def("Imp_col", function(_, v)
       local P, c0, c1, D = dustCols(v)
       local h = D.h
-      return { tex = TX.SMOKE, life = { D.life[1] * P.life, D.life[2] * P.life }, spd = { 15 * h, 32 * h }, spread = 10, drag = 2.4, acc = V(0, -4, 0), wind = true,
-        rot = 25, wup = true, size = nseq(0, 0.9 * h, 0.22, 2.7 * h, 1, 4.8 * h), tr = nseq(0, 0.04, 0.3, 0.14, 0.7, 0.52, 1, 1), col = cseq(c0, c1),
-        prio = 2, cat = "imp" }
+      -- 机关炮那档（11-29「高度够了宽度不够」「烟冒起的速度快一点」）：散开角 10° → 20°、底下的团大一圈；
+      --   初速、阻力都乘 1.5（冲到顶的高度不变，冲上去快一半）
+      local ac = v:sub(2, 2) == "3"
+      local fk = ac and 1.5 or 1
+      return { tex = TX.SMOKE, life = { D.life[1] * P.life, D.life[2] * P.life }, spd = { 15 * h * fk, 32 * h * fk }, spread = ac and 20 or 10, drag = 2.4 * fk,
+        acc = V(0, -4, 0), wind = true, rot = 25, wup = true, size = nseq(0, (ac and 1.5 or 0.9) * h, 0.22, (ac and 3.3 or 2.7) * h, 1, 4.8 * h),
+        tr = nseq(0, 0.04, 0.3, 0.14, 0.7, 0.52, 1, 1), col = cseq(c0, c1), prio = 2, cat = "imp" }
     end, true)
     VL.def("Imp_haze", function(_, v)
       local P, c0, c1, D = dustCols(v)
       local h = D.h
-      return { tex = TX.SMOKE, life = { (2.6 + 0.6 * h) * P.life, (4.4 + 0.9 * h) * P.life }, spd = { 2, 4 + 3 * h }, spread = 75, drag = 1.5, acc = V(0, 0.5, 0), wind = true,
+      local ac = v:sub(2, 2) == "3"   -- 机关炮那档：尘云往上冒得快（11-29「烟冒起的速度快一点」）
+      return { tex = TX.SMOKE, life = { (2.6 + 0.6 * h) * P.life, (4.4 + 0.9 * h) * P.life }, spd = ac and { 6, 10 + 3 * h } or { 2, 4 + 3 * h }, spread = 75,
+        drag = ac and 1.2 or 1.5, acc = V(0, ac and 4 or 0.5, 0), wind = true,
         rot = 8, wup = true, size = nseq(0, 1.4 * h, 0.3, 3.8 * h, 1, 6.4 * h), tr = nseq(0, 0.3, 0.12, 0.22, 0.6, 0.5, 1, 1), col = cseq(c0:Lerp(c1, 0.4), c1),
         prio = 2, cat = "imp" }
     end, true)
@@ -1141,8 +1147,22 @@ function Fx.init(G)
       local P = GPAL[v] or GPAL.d
       local c0 = P.clod:Lerp(P.dust, 0.25)
       if P.snow then c0 = RGB(96, 86, 78):Lerp(RGB(232, 236, 242), 0.45) end   -- 脏雪：带一点翻出来的冻土
-      return { tex = TX.SMOKE, life = { 1.0, 1.7 }, spd = { 38, 75 }, spread = 9, drag = 1.4, acc = V(0, -38, 0), rot = 30, wup = true,
+      return { tex = TX.SMOKE, life = { 1.0, 1.7 }, spd = { 38, 75 }, spread = 24, drag = 1.4, acc = V(0, -38, 0), rot = 30, wup = true,
         size = nseq(0, 1.2, 0.3, 3.4, 1, 5.5), tr = nseq(0, 0, 0.4, 0.15, 1, 1), col = cseq(c0, P.dust), prio = 2, cat = "imp" }
+    end, true)
+    -- 机关炮打在地上往四周炸开（11-29「宽度不够 也要四周炸开」）：贴着地往外一整圈推出去的土（Imp_ring，同大爆炸的 eRing 那样横着一圈），
+    --   一圈土块往外甩、落地（Imp_ringClod）
+    VL.def("Imp_ring", function(_, v)
+      local P = GPAL[v] or GPAL.d
+      local c0, c1 = P.dust, P.dust2
+      if P.snow then c0, c1 = RGB(240, 243, 248), RGB(222, 228, 238) end
+      return { tex = TX.SMOKE, life = { 1.8 * P.life, 3.2 * P.life }, spd = { 20, 38 }, dir = NID.Front, spread = { 180, 6 }, drag = 3.2, acc = V(0, 1.5, 0), wind = true,
+        rot = 15, size = nseq(0, 1.4, 0.3, 4.2, 1, 7.5), tr = nseq(0, 0.15, 0.5, 0.45, 1, 1), col = cseq(c0, c1), prio = 2, cat = "imp" }
+    end, true)
+    VL.def("Imp_ringClod", function(_, v)
+      local P = GPAL[v] or GPAL.d
+      return { tex = TX.GLOW, life = { 0.7, 1.3 }, spd = { 16, 34 }, dir = NID.Front, spread = { 180, 28 }, drag = 0.4, acc = V(0, -32, 0),
+        size = nseq(0, 0.45, 1, 0.28), tr = nseq(0, 0, 0.8, 0, 1, 1), col = cseq(P.clod), li = 1, vp = true, sq = nseq(0, 1.4, 1, 0.6), prio = 3, cat = "imp" }
     end, true)
     -- 0.5 秒内 5 格内已经扬过几处尘（机枪一梭子打在同一片）：返回少喷的系数（1、0.6、0.35）；记最近 16 处
     local dustSeen, dustI = {}, 0
@@ -1171,9 +1191,12 @@ function Fx.init(G)
         return
       end
       VL.emit("Imp_col", 1, upCF(p + nrm * 0.2, cd), base * k * dk, code .. tier)
-      if ac then   -- 机关炮：一股深色的土先冲出去再往下掉，土块甩出去一把
+      if ac then   -- 机关炮：一股深色的土先冲出去再往下掉，土块甩出去一把；贴地往四周推出去一圈土、一圈土块
         VL.emit("Imp_soil", 1, upCF(p + nrm * 0.2, cd), 6 * k * dk, code)
         VL.emit("kClod", 1.1, upCF(p + nrm * 0.2, cd), 7 * k, code)
+        local rc = lookCF(p + nrm * 0.5, nrm:Cross(V(0, 0, 1)).Magnitude > 0.1 and nrm:Cross(V(0, 0, 1)).Unit or V(1, 0, 0))
+        VL.emit("Imp_ring", 1, rc, 10 * k * dk, code)
+        VL.emit("Imp_ringClod", 1, rc, 8 * k, code)
       end
       if nNear <= 2 then VL.emit("Imp_haze", 1, upCF(p + nrm * 0.4, nrm), (ac and 5 or 2) * dk, code .. tier) end
       G.groundDustN = (G.groundDustN or 0) + 1   -- 测试用

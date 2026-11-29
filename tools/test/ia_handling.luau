@@ -212,8 +212,17 @@ if tx then
 	if st then
 		H.key(def, Enum.KeyCode.W, true)
 		H.run(3)
+		-- 平地上车底高度一跳（真地形修正、车底凸起抬车，不是冲坡；11-29「坦克走到一些位置会跳起来」）：不该弹起来
+		st.gVy = 18
+		st.gvS = 0
+		st.gY0 = st.root.Position.Y - d.H / 2 - 0.02
+		local airA = st.airN or 0
+		H.run(0.05)
+		check((st.airN or 0) == airA and st.airS == nil, "平地上车底高度一跳（不是冲坡）：车不弹起来")
+		H.run(0.3)
 		-- 刚从一个往上的坡冲出来（地面往上走的速度 18 格 / 秒）：下一帧平地就接不住了
 		st.gVy = 18
+		st.gvS = 18   -- 刚才一直在爬坡（车速 × 坡度）：腾空只认真的冲坡（11-29「坦克走到一些位置会跳起来」）
 		st.gY0 = st.root.Position.Y - d.H / 2 - 0.02
 		local airN0 = st.airN or 0
 		H.run(0.05)

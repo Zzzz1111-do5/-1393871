@@ -430,7 +430,7 @@ function GunSight.new(G, sightFrame, gui)
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
-      if st.fireT and st.fireT ~= cur.lastFire then cur.lastFire, cur.fireSeen = st.fireT, now end
+      if st.hazeT and st.hazeT ~= cur.lastFire then cur.lastFire, cur.fireSeen = st.hazeT, now end   -- 单发的炮才糊一下（机炮连射不糊）
       local fs = 0
       if cur.focusT then
         local u = math.clamp((now - cur.focusT) / 0.28, 0, 1)

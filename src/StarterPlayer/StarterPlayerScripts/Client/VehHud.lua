@@ -1487,7 +1487,7 @@ function VehHud.init(G)
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
     -- 炮口烟：开炮后 0.06 秒涌上来，一秒多散掉
-    local age = os.clock() - (st.fireT or -99)
+    local age = os.clock() - (st.hazeT or -99)   -- 只有单发的炮（Drive 的 hazeT）：机炮连射不涌烟（11-29「开镜打机炮会闪白色圈」）
     local hz = (not reducedMotion and age < 2.2) and math.clamp(age / 0.06, 0, 1) * 0.62 * math.exp(-math.max(0, age - 0.06) * 2.1) or 0
     SG.haze.BackgroundTransparency = 1 - hz
     if hz > 0 then
