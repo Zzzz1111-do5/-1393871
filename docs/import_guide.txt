@@ -737,9 +737,10 @@ local S=game:GetService("ServerStorage") local f=S:FindFirstChild("ImportedModel
      ServerStorage 下面会多一个 ScriptsUpdate 文件夹（放 ServerStorage 里的脚本不会运行，不用担心）。
      一定插到 ServerStorage，别插到 ServerScriptService：放在那里面，文件夹里那份服务器脚本会跟着运行，等于游戏同时跑好几遍
      （11-22 用户截图里 ServerScriptService 下面插了 3 个——下面这一行会先把这种放错地方的删掉）。
-  3. 打开命令栏（Command Bar）：新版 Studio 是顶上菜单「Window → Script → Command Bar」，或者工具栏「Script」标签里的 Command Bar，
-     或者按 ⌘9（Mac）/ Ctrl+9（Windows）；旧版 Studio 是「视图 → 命令栏」。命令栏是窗口最下面一长条输入框，要在编辑状态下用（不是测试运行中）。
-     粘下面这一行回车：
+  3. 打开命令栏（Command Bar）：新版 Studio 点工具栏「Script」标签里的 Command Bar，或者 Mac 屏幕最上面的菜单栏「Window → Script → Command Bar」
+     （Studio 全屏时菜单栏藏着，鼠标移到屏幕最上沿才出来）；⌘9（Mac）/ Ctrl+9（Windows）只是跳到已经打开的命令栏，没打开时按了没反应
+     （11-29 用户「我按command加9没出来」）。旧版 Studio 是「视图 → 命令栏」。命令栏是窗口最下面一长条输入框，要在编辑状态下用（不是测试运行中）。
+     粘下面这一行；新版命令栏能写多行，回车可能只是换行——按 ⌘+Return / Ctrl+Return，或者点命令栏边上的运行按钮：
 
 local SSS=game:GetService("ServerScriptService") local SS=game:GetService("ServerStorage") local bad=0 for _,c in ipairs(SSS:GetChildren()) do if c.Name=="ScriptsUpdate" then c:Destroy() bad+=1 end end if bad>0 then print("删掉了放错地方（ServerScriptService 里）的 ScriptsUpdate："..bad.." 个") end local u=SS:FindFirstChild("ScriptsUpdate") or workspace:FindFirstChild("ScriptsUpdate") assert(u,"先右键 ServerStorage → Insert from File… 插入新的 ScriptsUpdate.rbxmx，再运行这一行") local to={ReplicatedStorage=game:GetService("ReplicatedStorage"),ServerScriptService=SSS,StarterPlayerScripts=game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")} local n=0 for k,svc in pairs(to) do local f=u:FindFirstChild(k) if f then for _,c in ipairs(f:GetChildren()) do local old=svc:FindFirstChild(c.Name) if old then old:Destroy() end c.Parent=svc n+=1 end end end u:Destroy() print("脚本换好了："..n.." 项（导入的模型、地图都没动），记得保存")
 
