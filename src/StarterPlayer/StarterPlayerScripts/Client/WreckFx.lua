@@ -334,16 +334,17 @@ function WreckFx.init(G)
     -- 用户 11-28 夜「目前爆炸的效果你要给我做成3d的 然后 不要一下子就消失要慢慢消失 而且要有尘云」：车四周扬起一圈久留的尘云（同落地爆炸 Fx.lua 的 eCloud），
     --   火球上方错开几处翻起带光照的烟团（eBillow），一团团叠出有体积的蘑菇
     local S = R / 11.5
+    -- 殉爆第一秒的预算（≤ 350 颗，vfxreal）：四周尘云、烟团各五处、每处两颗；烟团大小两档交替（原来随机：一炸要现建几档发射器）
     for i = 1, 5 do
       local a = (i / 5) * 2 * math.pi + math.random() * 0.6
       local rr = R * (0.6 + 0.5 * math.random())
       local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
-      VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(3, k), code)
+      VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(2, k), code)
     end
     for i = 1, 5 do
       local a = (i / 5) * 2 * math.pi + math.random() * 0.8
       local rr = R * 0.5 * (0.3 + 0.7 * math.random())
-      VL.emit("eBillow", S * (0.8 + 0.4 * math.random()), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(3, k), code .. "b")
+      VL.emit("eBillow", S * ((i % 2 == 0) and 0.85 or 1.1), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(2, k), code .. "b")
     end
   end
 

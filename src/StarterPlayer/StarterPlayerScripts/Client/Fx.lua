@@ -831,7 +831,7 @@ function Fx.init(G)
   --   别人打的：枪口离镜头 900 格外、弹道也没从镜头 300 格内擦过的不画；350 格外的只画曳光（不点灯、没有枪口火球和弹着灰）；
   --   画全套的每秒最多 50 发（多出来的也只画曳光）。自己打的照旧全画
   local gunTok, gunTokT = 50, 0
-  local impact, probeAt   -- 弹着点（下面「弹着点」一节）
+  local impact, probeAt, wallTint   -- 弹着点（下面「弹着点」一节）
   -- 曳光池（11-27 审查 14：原来每发新建一个 Neon 零件 + 补间再 Debris，机枪扫射时这是「每帧新建实例」里剩下最大的一块）：
   --   按样子（武器：颜色、粗细；光晕、跳弹各一组）分组，每组最多 TR_CAP 根零件轮着用；飞的时候每帧一起挪（BulkMoveTo），
   --   飞到了挪回地底下藏着、还回组里。零件还是 ClientFx 的直接子零件：画中画（ScopePip）照样克隆它们画曳光（一组的零件不换样子，
@@ -964,10 +964,11 @@ function Fx.init(G)
           rel, nl = hp.CFrame:PointToObjectSpace(res.Position), hp.CFrame:VectorToObjectSpace(res.Normal)
         end
         local k = IMPK[id] or 1
+        local tint = res and wallTint(res.Instance, res.Material) or nil
         task.delay(L / speed, function()
           local p, nrm = b, nil
           if hp and hp.Parent then p, nrm = hp.CFrame * rel, hp.CFrame:VectorToWorldSpace(nl) end
-          impact(p, du, h, k, nrm)
+          impact(p, du, h, k, nrm, tint)
         end)
       end
     end
@@ -1109,6 +1110,69 @@ function Fx.init(G)
         vp = o.sq > 0, sq = (o.sq > 0) and nseq(0, o.sq, 1, o.sq * 0.7) or nil, prio = 3, cat = "imp" }
     end, true)
   end
+  -- 打在房子、石头、水泥、砖、工事、木头上（用户 11-28 夜「子弹打在物体上没有那种尘土飞扬的效果」）：原来只有两颗小灰团、
+  --   半秒到一秒就散（木头一颗），墙上看不出打在哪。照战雷：一股浅色粉尘顺着墙面喷出来、散开、往下沉，留一两秒（Imp_wall）；
+  --   外面一层薄雾慢慢散，留三四秒（Imp_wallHaze）；碎屑迸出去（Imp_wallChips）。颜色按打中的零件（wallTint）：
+  --   c 水泥灰、b 砖红、p 白灰墙、k 深色石头 / 沥青、s 砂岩土黄、o 木屑；var 第二个字 L：大口径（重机枪、航炮）
+  local WALLC = {
+    c = { RGB(168, 164, 156), RGB(204, 200, 192) },
+    b = { RGB(148, 102, 82), RGB(188, 152, 132) },
+    p = { RGB(212, 208, 198), RGB(234, 232, 226) },
+    k = { RGB(96, 92, 88), RGB(142, 138, 132) },
+    s = { RGB(184, 162, 124), RGB(214, 198, 168) },
+    o = { RGB(146, 114, 80), RGB(188, 160, 124) },
+  }
+  local function wallC(v) return WALLC[(v or "c"):sub(1, 1)] or WALLC.c end
+  VL.def("Imp_wall", function(_, v)
+    local big = v ~= nil and v:sub(2, 2) == "L"
+    local C = wallC(v)
+    local zs, vs = big and 1.4 or 1, big and 1.3 or 1
+    return { tex = TX.SMOKE, life = { 1.1, 2.2 }, spd = { 7 * vs, 17 * vs }, spread = 30, drag = 3.2, acc = V(0, -3, 0), wind = true, rot = 30,
+      size = nseq(0, 0.7 * zs, 0.35, 2.4 * zs, 1, 3.8 * zs), tr = nseq(0, 0.12, 0.5, 0.45, 1, 1), col = cseq(C[1], C[2]), prio = 2, cat = "imp" }
+  end, true)
+  VL.def("Imp_wallHaze", function(_, v)
+    local big = v ~= nil and v:sub(2, 2) == "L"
+    local C = wallC(v)
+    local zs = big and 1.4 or 1
+    return { tex = TX.SMOKE, life = { 2.6, 4.2 }, spd = { 1.5, 4.5 }, spread = 55, drag = 2, acc = V(0, -0.6, 0), wind = true, rot = 12,
+      size = nseq(0, 1.4 * zs, 1, 4.8 * zs), tr = nseq(0, 0.55, 0.4, 0.7, 1, 1), col = cseq(C[2], C[2]:Lerp(RGB(230, 230, 230), 0.3)), prio = 3, cat = "imp" }
+  end, true)
+  VL.def("Imp_wallChips", function(_, v)
+    local big = v ~= nil and v:sub(2, 2) == "L"
+    local C = wallC(v)
+    local vs = big and 1.3 or 1
+    return { tex = TX.GLOW, life = { 0.35, 0.8 }, spd = { 20 * vs, 46 * vs }, spread = 34, drag = 0.5, acc = V(0, -45, 0),
+      size = nseq(0, big and 0.3 or 0.22, 1, 0.1), tr = nseq(0, 0, 0.8, 0.1, 1, 1), col = cseq(C[1]:Lerp(RGB(40, 36, 32), 0.35)), li = 1,
+      vp = true, sq = nseq(0, 1.3, 1, 0.9), prio = 3, cat = "imp" }
+  end, true)
+  -- 玻璃：一把亮晶晶的碎片
+  VL.def("Imp_glass", function()
+    return { tex = TX.GLOW, life = { 0.4, 0.9 }, spd = { 14, 34 }, spread = 40, drag = 0.6, acc = V(0, -50, 0), size = nseq(0, 0.18, 1, 0.08),
+      tr = nseq(0, 0, 0.8, 0.2, 1, 1), col = cseq(RGB(225, 240, 250)), li = 1, vp = true, sq = nseq(0, 1.6, 1, 1), prio = 3, cat = "imp" }
+  end, true)
+  -- 打中的零件（或者地形的材质）是什么颜色的墙
+  wallTint = function(inst, mat)
+    local M = Enum.Material
+    if not inst or inst:IsA("Terrain") then
+      if mat == M.Sandstone or mat == M.Sand then return "s" end
+      if mat == M.Brick then return "b" end
+      if mat == M.Asphalt or mat == M.Basalt or mat == M.Slate then return "k" end
+      return "c"
+    end
+    if not inst:IsA("BasePart") then return "c" end
+    local m = inst.Material
+    if m == M.Wood or m == M.WoodPlanks then return "o" end
+    if m == M.Brick then return "b" end
+    local c = inst.Color
+    local lum = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+    if c.R > c.G * 1.25 and c.R > c.B * 1.3 and lum < 0.62 then return "b" end   -- 红褐：砖
+    if lum > 0.68 then return "p" end
+    if lum < 0.26 then return "k" end
+    if c.R > c.B * 1.2 and c.G > c.B * 1.08 then return "s" end   -- 土黄
+    return "c"
+  end
+  G.wallTint = wallTint   -- 测试用
+
   VL.def("Imp_spout", function(_, v)
     local zs = (v == "L") and 1.35 or 1
     return { tex = TX.SMOKE, life = { 0.35, 0.7 }, spd = (v == "L") and { 24, 40 } or { 16, 26 }, spread = 6, acc = V(0, -45, 0), drag = 1, rot = 20,
@@ -1165,7 +1229,7 @@ function Fx.init(G)
 
   local impTok, impTokT = 40, 0
   -- p 弹着点、du 弹道方向、h 打在什么上面（HitSurf）、k 大小（步枪 1、重机枪 1.7、航炮 2、炮弹 3 上下）、nrm 表面朝向（没探到就当正对着打）
-  impact = function(p, du, h, k, nrm)
+  impact = function(p, du, h, k, nrm, tint)
     if not h then return end
     local _, d, de = VL.lod(p)   -- de：开镜按视场折算的远近（看上去多远）；声音按真的距离
     if de > 900 then return end
@@ -1206,6 +1270,26 @@ function Fx.init(G)
       local big = (k >= 1.5) and "L" or nil
       local cnt = big and 1.5 or 1
       local name = IMPNAME[h] or "dirt"
+      -- 房子、石头、水泥、砖、工事、木头、玻璃：粉尘顺着墙面喷出来、散开往下沉，外面一层薄雾，碎屑（见上面 Imp_wall）
+      if h == "r" or h == "c" or h == "o" or h == "g" then
+        local wc = ((h == "o") and "o" or (tint ~= "o" and tint) or "c") .. (big and "L" or "")
+        G.wallImpN = (G.wallImpN or 0) + 1   -- 测试用
+        if de > 250 then   -- 远了：一团大一点的粉尘（远处打在墙上也看得见）
+          VL.emit("Imp_wall", 1, cf, 2, wc:sub(1, 1) .. "L")
+          return
+        end
+        VL.emit("Imp_wall", 1, cf, 4 * cnt, wc)
+        if de < 220 then VL.emit("Imp_wallHaze", 1, cf, big and 2 or 1, wc) end
+        VL.emit("Imp_wallChips", 1, cf, 6 * cnt, wc)
+        if h == "g" then VL.emit("Imp_glass", 1, cf, 8 * cnt) end
+        if h == "o" then VL.emit("Imp_splinter", 1, cf, IMPB.splinter.n * cnt, big) end
+        if h == "r" or h == "c" then   -- 石头、水泥：一半迸几颗火星、三成一下白闪
+          if math.random() < 0.5 then VL.emit("Imp_spark", 1, upCF(p + nrm * 0.1, up), 3 + math.random()) end
+          if math.random() < 0.3 then VL.emit("Imp_flash", 1, upCF(p + nrm * 0.15, nrm), 1) end
+        end
+        impactSound(p, d, "thud")
+        return
+      end
       if de > 250 then   -- 远了：一颗尘
         VL.emit("Imp_" .. name, 1, cf, 1, big)
         return
@@ -1650,7 +1734,7 @@ function Fx.init(G)
         local a = (i / nb) * 2 * math.pi + math.random() * 0.8
         local rr = Rb * (0.25 + 0.75 * math.random())
         local q = p + V(math.cos(a) * rr, Rb * (0.3 + 0.9 * math.random()), math.sin(a) * rr)
-        VL.emit("eBillow", S * (0.75 + 0.4 * math.random()), CFrame.new(q), per, code .. (long and "b" or "-"))
+        VL.emit("eBillow", S * ((i % 2 == 0) and 0.8 or 1.05), CFrame.new(q), per, code .. (long and "b" or "-"))   -- 大小两档交替（原来随机：一炸要现建三四档发射器）
       end
     end
     -- 大炸弹：四周再炸开几团（一颗粒子 100 格封顶，单靠放大一团大不过坦克殉爆的两倍）——按当量 2～6 团，散在火球边上
@@ -2383,11 +2467,24 @@ function Fx.init(G)
     return { tex = TX.GLOW, life = { 0.05, 0.07 }, spd = { 0, 0 }, size = nseq(0, 5 * k, 1, 9 * k), tr = nseq(0, 0, 1, 1),
       col = cseq(RGB(255, 250, 236), RGB(255, 214, 150)), le = 1, li = 0, bright = 6, z = 3, prio = 1 }
   end)
+  -- 11-28 夜用户发了战雷「全新炮口火光效果」的截图：炮口前一大团立体的火球，比炮塔还大——黄白的芯、橙红一团团翻滚、边上裹着暗红褐的烟。
+  --   原来火球一团、0.16～0.24 秒、最大 17 格；现在大火球放大一圈（最大 22 格、0.2～0.32 秒），加白热的芯（mHeart）、
+  --   沿炮管往前错开的三团翻滚火球（mLobe），外沿一圈暗烟（mSoot，转成灰色散掉）
   VL.def("mBall", function(k)
-    return { tex = TX.CORE, life = { 0.16, 0.24 }, spd = { 8, 30 }, dir = NID.Front, spread = 35, drag = 8, rot = 120,
-      size = nseq(0, 7 * k, 0.35, 14 * k, 1, 17 * k), tr = nseq(0, 0, 0.3, 0.05, 0.7, 0.4, 1, 1),
+    return { tex = TX.CORE, life = { 0.2, 0.32 }, spd = { 10, 36 }, dir = NID.Front, spread = 40, drag = 8, rot = 120,
+      size = nseq(0, 8 * k, 0.35, 17 * k, 1, 22 * k), tr = nseq(0, 0, 0.3, 0.05, 0.7, 0.4, 1, 1),
       col = cseq(0, RGB(255, 240, 200), 0.35, RGB(255, 176, 80), 0.7, RGB(214, 92, 38), 1, RGB(108, 46, 24)),
-      le = 0.9, li = 0, bright = 3.5, z = 2, sq = nseq(0, 0, 1, -0.3), shape = { "Box", "Volume", "Outward" }, box = V(4 * k, 4 * k, 10 * k), prio = 1 }
+      le = 0.9, li = 0, bright = 3.8, z = 2, sq = nseq(0, 0, 1, -0.3), shape = { "Box", "Volume", "Outward" }, box = V(5 * k, 5 * k, 12 * k), prio = 1 }
+  end)
+  VL.def("mHeart", function(k)   -- 白热的芯：火球正中最亮的那一团（战雷截图里火球中心近乎白黄）
+    return { tex = TX.GLOW, life = { 0.1, 0.16 }, spd = { 0, 6 }, dir = NID.Front, spread = 30, size = nseq(0, 7 * k, 0.4, 11 * k, 1, 9 * k),
+      tr = nseq(0, 0.05, 0.6, 0.3, 1, 1), col = cseq(RGB(255, 255, 248), RGB(255, 236, 190)), le = 1, li = 0, bright = 6, z = 3, prio = 1 }
+  end)
+  VL.def("mLobe", function(k)   -- 一团团翻滚的火球（沿炮管往前错开三处，一团比一团大一点）
+    return { tex = TX.CORE, life = { 0.18, 0.3 }, spd = { 6, 22 }, dir = NID.Front, spread = 70, drag = 7, rot = 120,
+      size = nseq(0, 5 * k, 0.35, 11 * k, 1, 14 * k), tr = nseq(0, 0, 0.35, 0.08, 0.7, 0.45, 1, 1),
+      col = cseq(0, RGB(255, 244, 210), 0.3, RGB(255, 186, 86), 0.65, RGB(222, 96, 36), 1, RGB(96, 40, 22)),
+      le = 0.9, li = 0, bright = 3.8, z = 2, prio = 1 }
   end)
   VL.def("mTongue", function(k)
     return { tex = TX.CORE, life = { 0.06, 0.09 }, spd = { 60, 90 }, dir = NID.Front, spread = 3, drag = 10, size = nseq(0, 4 * k, 1, 8 * k),
@@ -2412,6 +2509,12 @@ function Fx.init(G)
     local add, sz = nearAdd(v)
     return { tex = TX.SMOKE, life = { 2.2, 4 }, spd = { 40, 120 }, dir = NID.Front, spread = 7, drag = 4.5, acc = V(0, 1.2, 0), wind = true, rot = 25,
       size = nseq(0, 3 * k * sz, 0.4, 9 * k * sz, 1, 13 * k * sz), tr = VL.nsAdd({ 0, 0.35, 0.3, 0.5, 1, 1 }, add), col = cseq(RGB(210, 206, 198), RGB(176, 172, 164)), prio = 2 }
+  end)
+  VL.def("mSoot", function(k, v)   -- 火球外沿的暗烟：起头暗红褐（被火光照着）、慢慢变灰散开
+    local add, sz = nearAdd(v)
+    return { tex = TX.SOOT, life = { 0.7, 1.4 }, spd = { 12, 34 }, dir = NID.Front, spread = 55, drag = 5, acc = V(0, 2, 0), wind = true, rot = 30,
+      size = nseq(0, 6 * k * sz, 0.4, 13 * k * sz, 1, 17 * k * sz), tr = VL.nsAdd({ 0, 0.35, 0.3, 0.45, 1, 1 }, add),
+      col = cseq(0, RGB(255, 236, 220), 1, RGB(255, 255, 255)), li = 1, prio = 2 }
   end)
   VL.def("mHang", function(k, v)
     local add, sz = nearAdd(v)
@@ -2575,10 +2678,21 @@ function Fx.init(G)
     -- L10 光（自己开的炮、天黑才投影子）；白天最多亮 1.5 倍（同榴弹、殉爆的大灯：白天再乘 2.5 一大片过曝）
     flash(M + dir * 5 * k, RGB(255, 178, 96), math.min(120, 60 * k), 10, 0.14, { shadow = mine and dk < 0.5, day = VL.DAY_MUL_BIG })
     if tl == 4 and dk < 0.5 then VL.emit("mFlash", k, CFrame.new(M), 1) end   -- 很远：夜里只闪一下（白天不画）
-    if tl <= 3 then   -- L1 白闪、L2 火球
+    if tl <= 3 then   -- L1 白闪、L2 火球（白热的芯 + 大火球 + 往前错开的三团）
       VL.emit("mFlash", k, CFrame.new(M), 1)
       VL.emit("mFlash", k, CFrame.new(M + dir * 4 * k), 1)
-      VL.emit("mBall", k, lookCF(M + dir * 6 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
+      VL.emit("mHeart", k, lookCF(M + dir * 5 * k, dir), (tl == 1) and 2 or 1)
+      VL.emit("mBall", k, lookCF(M + dir * 7 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
+      if tl <= 2 then
+        local bu = UP - dir * dir:Dot(UP)
+        bu = (bu.Magnitude > 1e-3) and bu.Unit or V(1, 0, 0)
+        local br = dir:Cross(bu)
+        for i, dz in ipairs({ 6, 12, 18 }) do
+          local j = (math.random() - 0.5) * 2 * k
+          local q = M + dir * dz * k + br * j + bu * ((math.random() - 0.3) * 1.5 * k)
+          VL.emit("mLobe", k, lookCF(q, dir), (tl == 1) and 3 or 2)
+        end
+      end
     end
     if tl <= 2 then
       local nk = close and 0.6 or 1
@@ -2597,6 +2711,7 @@ function Fx.init(G)
       local sK = (arty and 1.3 or 1) * pk * nk
       VL.emit("mTrail", k, look, ((tl == 1) and 14 or 4) * sK, vC)
       VL.emit("mHang", k, lookCF(M + dir * 2 * k, dir), ((tl == 1) and 6 or 2) * sK, vC)
+      VL.emit("mSoot", k, lookCF(M + dir * 9 * k, dir), ((tl == 1) and 5 or 2) * sK, vC)
       muzzleDust(M, dir, k, brake and tl == 1, tl, close, sight, ((tl == 1) and 1 or 0.4) * pk)
     elseif tl == 3 then
       VL.emit("mHang", k, look, 2)
@@ -2927,6 +3042,8 @@ function Fx.init(G)
     local list = {}
     local function add(name, s, var, n) list[#list + 1] = { name, s, var, n } end
     add("mFlash", 1, nil, 2)   -- 炮口、炮口前各一颗：两处
+    add("mHeart", 1)
+    add("mLobe", 1, nil, 3)   -- 往前错开的三团：三处
     add("mBrake", 1, nil, 2)   -- 制退器左右：两处
     for _, nm in ipairs({ "mBall", "mTongue", "mShock", "mSpark", "eBall", "eGrey", "eSpark", "eSparkA", "eIce", "eMetal", "eJet", "eShock",
       "acFlash", "acCore", "acSpark", "mzR", "mzH", "mzA", "mzAc", "hsSpark", "kSpark", "kIce", "Imp_mist", "Imp_ripple", "splash" }) do add(nm, 1) end
@@ -2935,9 +3052,22 @@ function Fx.init(G)
     for _, v in ipairs({ false, "C", "S" }) do
       add("mTrail", 1, v or nil)
       add("mHang", 1, v or nil)
+      add("mSoot", 1, v or nil)
     end
+    -- 子弹打在墙上（Imp_wall 那几层）：常见的水泥、白墙、砖、木头，大口径
+    for _, c in ipairs({ "c", "p", "b", "o", "k", "s" }) do
+      add("Imp_wall", 1, c)
+      add("Imp_wallChips", 1, c)
+    end
+    for _, c in ipairs({ "cL", "pL", "bL" }) do add("Imp_wall", 1, c) end
+    for _, c in ipairs({ "c", "p", "b" }) do add("Imp_wallHaze", 1, c) end
+    add("Imp_glass", 1)
     add("eFlash", 1)
     add("eFlash", 1, "H")
+    add("eFlash", VIS.shell)   -- 125 毫米榴弹放大以后的那一档（见下面 perCode）
+    add("eBall", VIS.shell)
+    add("eSoot", VIS.shell)
+    add("eSoot", VIS.shell, "b")
     add("eSoot", 1)
     add("eSoot", 1, "b")
     add("eAirSoot", 1)
@@ -2960,6 +3090,16 @@ function Fx.init(G)
       add("eCloud", 1, c)
       add("eBillow", 1, c .. "-", 3)   -- 立体烟团：一炸三四处
       add("eBillow", 1, c .. "b", 3)
+      -- 125 毫米榴弹（最常见）放大以后的那一档（S = VIS.shell，11-28 夜「导弹和炮弹在地面爆炸的效果太小了」放大以后原来按 S = 1 预建的用不上，
+      --   第一发现建十几个发射器——那一下卡一下）
+      local Ssh = VIS.shell
+      add("eCol", Ssh, c)
+      add("eClod", Ssh, c)
+      add("eRing", Ssh, c)
+      add("eCloud", Ssh, c)
+      add("eCloud", Ssh * 0.6, c, 4)   -- 四周一圈
+      add("eBillow", Ssh * 0.8, c .. "-", 3)
+      add("eBillow", Ssh * 1.05, c .. "-", 3)
       add("acDust", 1, c)
       add("acChips", 1, c)
       for _, nm in ipairs({ "kFount", "kClod", "kRing", "kHang" }) do add(nm, 2.1, c) end

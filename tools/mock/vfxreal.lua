@@ -1,8 +1,9 @@
 -- 特效照战雷重做（模拟器）：python3 tools/mock/run.py tools/mock/vfxreal.lua
 --   用户 11-27：「光影、炮弹爆炸、机枪打地、坦克爆炸、坦克开炮都要照战雷做」「M3 上要非常丝滑」——模拟器不渲染画面，这里只查逻辑、参数、实例数量：
 --   ① 发射器池（VfxLib）：起来了、放在 ClientFx/VfxPool；常用的弹着点层预先建好；闪光灯 8 盏挂在 Attachment 上
---   ② 坦克开炮：白闪、二次焰火球（14～20 格、0.16～0.24 秒、自己发光）、火舌、药粒火星（白点拉成线）、激波圈、推进剂烟、炮口烟团、地面扇形尘幕……
---      近处 ≤ 110 颗、1100 格内 ≤ 45 颗（没有激波圈、砂砾）、2500 格内 ≤ 12 颗、更远白天不画；开镜按视场折算；第二炮不新建发射器、不新建灯
+--   ② 坦克开炮：白闪、二次焰火球（18～26 格、0.18～0.35 秒、自己发光；11-28 夜照战雷新的炮口火光放大，加白热的芯、往前错开的三团火球、
+--      外沿暗烟）、火舌、药粒火星（白点拉成线）、激波圈、推进剂烟、炮口烟团、地面扇形尘幕……
+--      近处 ≤ 135 颗、1100 格内 ≤ 45 颗（没有激波圈、砂砾）、2500 格内 ≤ 12 颗、更远白天不画；开镜按视场折算；第二炮不新建发射器、不新建灯
 --      有制退器的（自行火炮）才往两边横喷；贴脸开炮烟尘少、小、淡；沙地尘多、石头少、水上是水雾
 --   ③ 榴弹打在土上、雪上：各层都有、颜色对（土深褐、雪是脏雪 → 白）、久留尘云 10 秒以上、焦痕 24 块轮着用、60 秒后淡掉；破甲弹、打在车上、穿甲弹打在车上
 --   ④ 机枪扫一串地：每发步枪 ≤ 12 颗、12.7 毫米 ≤ 18 颗；雪、冰、石头、水、木头各是各的；远处只一颗尘；不新建发射器
@@ -147,13 +148,13 @@ local fl1, fl2 = nil, nil
 for _, x in ipairs(L1) do if x.name == "mFlash" then if not fl1 then fl1 = x else fl2 = x end end end
 check(fl1 and fl2 and fl1.site ~= fl2.site and (fl1.pos - fl2.pos).Magnitude > 1, "同一帧在两处喷的白闪：两处各用自己的零件（不在一帧里把一个零件挪来挪去）")
 end
-for _, nm in ipairs({ "mFlash", "mBall", "mTongue", "mSpark", "mShock", "mTrail", "mHang", "gFan", "gRise", "gGrit", "gRing" }) do
+for _, nm in ipairs({ "mFlash", "mHeart", "mBall", "mLobe", "mTongue", "mSpark", "mShock", "mTrail", "mHang", "mSoot", "gFan", "gRise", "gGrit", "gRing" }) do
   check(has(L1, nm), "有 " .. nm)
 end
 check(not has(L1, "mBrake"), "120 / 125 滑膛炮没有制退器：不往两边横喷")
-check(n1 <= 110, "近处 ≤ 110 颗（" .. n1 .. "）")
+check(n1 <= 135, "近处 ≤ 135 颗（" .. n1 .. "；11-28 夜照战雷新的炮口火光加了白热的芯、往前错开的三团火球、外沿暗烟）")
 local ball = find(L1, "mBall")
-check(ball and ball.big >= 14 and ball.big <= 20 and ball.li == 0 and ball.bright >= 3 and ball.life[1] >= 0.15 and ball.life[2] <= 0.25,
+check(ball and ball.big >= 18 and ball.big <= 26 and ball.li == 0 and ball.bright >= 3 and ball.life[1] >= 0.18 and ball.life[2] <= 0.35,
   string.format("二次焰火球：最大 %.1f 格（比炮塔宽）、%.2f～%.2f 秒、不受光照、亮度 %.1f", ball and ball.big or 0, ball and ball.life[1] or 0, ball and ball.life[2] or 0, ball and ball.bright or 0))
 check(ball and near(ball.col, 255, 240, 200), "火球起头白热 " .. rgb(ball and ball.col))
 local sp = find(L1, "mSpark")
@@ -246,7 +247,7 @@ local nH, kH = sum(Hd)
 print(string.format("    土上 125 毫米榴弹：%d 颗、%d 层", nH, kH))
 check(VL.stat.made == madeH, "第一发榴弹：层都预建好了，不现建发射器（新建 " .. (VL.stat.made - madeH) .. " 个）")
 for _, nm in ipairs({ "eFlash", "eBall", "eCol", "eSoot", "eClod", "eRing", "eCloud" }) do check(has(Hd, nm), "有 " .. nm) end
-check(nH <= 120 and kH <= 9, "≤ 120 颗、≤ 9 层（" .. nH .. " 颗、" .. kH .. " 层）")
+check(nH <= 120 and kH <= 10, "≤ 120 颗、≤ 10 层（" .. nH .. " 颗、" .. kH .. " 层；11-28 夜加了立体烟团 eBillow）")
 local col = find(Hd, "eCol")
 check(col and col.col.R < 0.4 and col.li == 1, "土柱起头深褐（土块色）、受光照 " .. rgb(col and col.col))
 local soot = find(Hd, "eSoot")
@@ -254,13 +255,14 @@ check(soot and soot.tex == "explosion01_smoke_main", "黑烟用深灰的烟贴�
 local cl = find(Hd, "eCloud")
 check(cl and cl.life[1] >= 10 and cl.wind, string.format("久留尘云：%.0f～%.0f 秒、顺风飘", cl and cl.life[1] or 0, cl and cl.life[2] or 0))
 local eb = find(Hd, "eBall")
-check(eb and eb.li == 0 and eb.bright >= 3 and eb.big >= 10 and eb.big <= 14, string.format("火球自己发光（亮度 %.1f）、最大 %.1f 格", eb and eb.bright or 0, eb and eb.big or 0))
+-- 11-28 夜「导弹和炮弹在地面爆炸的效果太小了 战雷山非常大的 接近一个坦克爆炸的效果了」：榴弹画的大小再乘 3.8（Fx.lua VIS），火球四五十格
+check(eb and eb.li == 0 and eb.bright >= 3 and eb.big >= 38 and eb.big <= 60, string.format("火球自己发光（亮度 %.1f）、最大 %.1f 格（38～60）", eb and eb.bright or 0, eb and eb.big or 0))
 local ecl = find(Hd, "eClod")
 check(ecl and ecl.vp and ecl.tex == "explosion01_implosion_main" and ecl.li == 1, "土块：白点染色、顺着飞的方向拉成线、受光照")
 check(select(1, VL.scorchLive()) == sc0 + 1, "弹坑焦痕一块")
 local Hi = he("i", "he")
 local ci = find(Hi, "eCol")
-check(ci and near(ci.col, 120, 112, 104), "雪上：脏雪土柱（起头 120,112,104）" .. rgb(ci and ci.col))
+check(ci and near(ci.col, 70, 61, 53), "雪上：脏雪土柱（起头是翻出来的冻土 70,61,53；11-28 晚加深）" .. rgb(ci and ci.col))
 local ri = find(Hi, "eRing")
 check(ri and ri.col.R > 0.9 and has(Hi, "eIce") and find(Hi, "eRing").n > find(Hd, "eRing").n, "雪上：白色粉雪扬尘圈更多、冰晶")
 local dirty = false
@@ -302,7 +304,7 @@ local cloudA = find(LA, "eCloud")
 check(cloudA and cloudA.long and (cloudA.site.Position - pA).Magnitude < 12, "久留尘云也是一处一个零件")
 local soKey = sA and sA.key
 local nSoot = soKey and #VL.pools[soKey].sites or 0
-R.run(7)
+R.run(17)   -- 黑烟 6～16 秒（11-28 夜「不要一下子就消失要慢慢消失」）：等它到寿命
 local pC = hpnt + V3(0, 0, 220)
 local LCc = shot(pC, 150, function() C.boom(pC, 11.5 / 12, "shell", "d", dv, "he") end)
 local sC = find(LCc, "eSoot")
@@ -369,7 +371,8 @@ local Lh = mg("d", 1.7)
 check(has(Lh, "Imp_dirt") and find(Lh, "Imp_dirt").key == "Imp_dirtL" and sum(Lh) <= 18, "12.7 毫米：大一号的那套、≤ 18 颗（" .. sum(Lh) .. "）")
 check(find(Lh, "Imp_dirt").big > find(Ld, "Imp_dirt").big * 1.3, "12.7 毫米的尘大 1.35 倍")
 local Ls = mg("i")
-check(has(Ls, "Imp_snow") and has(Ls, "Imp_snowGlint") and not has(Ls, "Imp_chips") and near(find(Ls, "Imp_snow").col, 238, 242, 248), "雪：白色粉雪 + 冰晶，没有深色碎渣")
+-- 11-28 晚（「机枪打到地面也没有」——白雪地上看不出打在哪）：雪底下再翻出一点深色的冻土屑
+check(has(Ls, "Imp_snow") and has(Ls, "Imp_snowGlint") and has(Ls, "Imp_chips") and near(find(Ls, "Imp_snow").col, 238, 242, 248), "雪：白色粉雪 + 冰晶，再翻出一点深色冻土屑")
 local nIceSpark = 0
 for _ = 1, 10 do
   R.run(0.05)
