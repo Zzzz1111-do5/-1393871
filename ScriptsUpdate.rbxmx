@@ -1883,7 +1883,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-29 15:21 ac89710"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-29 15:57 9acbce6"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3671,6 +3671,7 @@ function FM.reset(F, rot, vx, vy, vz, q)
   F.vx, F.vy, F.vz = vx or 0, vy or 0, vz or 0
   F.de, F.da, F.dr, F.tvp, F.tvy, F.tvr = 0, 0, 0, 0, 0, 0
   F.trim, F.qf, F.nf, F.pf, F.drop, F.stallK = nil, nil, 1, 0, 0, 0
+  F.thH, F.thdC = nil, nil   -- 松杆保持的俯仰角、松手以后慢慢收的俯仰角速度（下面飞控那段；thTau、thS、thT 跟着 thdC 重算）
   F.al, F.be, F.nz, F.M, F.Va, F.T = 0, 0, 1, 0, 0, F.T or 0
   F.qw, F.qx, F.qy, F.qz = FM.quat(rot[1], rot[2], rot[3], rot[4], rot[5], rot[6], rot[7], rot[8], rot[9])
 end
@@ -3869,6 +3870,43 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       else
         qc = clamp(-2 * (al - ac), -qmx, qmx)
       end
+    end
+    -- 松杆保持俯仰姿态（用户 11-29「飞机还是会回正」「俯仰给我一种跷跷板的感觉」）：原来松杆按「保持航迹」给过载（n0 = cosθ / cosφ）——
+    --   拉起来那一下迎角冲到十来度，松手卸到 1 g，迎角退回配平、机头跟着往下落回去五六度（J-20 121 米 / 秒点 S 0.3 秒：机头先冲到 10.1°、
+    --   再落回 4.8°，俯仰角速度从 +36°/s 反过来 −11°/s）；追尾镜头跟着机头，画面一上一下像跷跷板，落回去那一下看着是「回正」。
+    --   现在照电传的俯仰角速度指令 / 姿态保持（F-35、F-22 低速那一档）：松杆让俯仰角速度慢慢收到零（机头顺着再冲一段），停住那一刻的
+    --   俯仰角记下来保持住——机头停在那儿不往回落，航迹慢慢转上来跟机头对齐（迎角自己退回配平）。坡度 30°～60° 之间渐渐换回原来的保持航迹
+    --   （大坡度转弯里保持俯仰角要拉很大的过载）；教官 / AI（cmd）、贴着跑道（levelHard）、过失速机动不走这个；
+    --   保持的俯仰角要的迎角过了限制（慢下来托不住）时下面那段「刹得住」照旧让机头往下压
+    if mode ~= "cmd" and not ovr and inp.hold ~= false and not inp.levelHard then
+      local sy = clamp(inp.sy or 0, -1, 1)
+      local wAtt = 1 - smooth(30 * RAD, 60 * RAD, abs(phi))
+      if abs(sy) > 0.02 or wAtt <= 0 or cth < 0.3 then
+        F.thH, F.thdC = nil, nil
+      else
+        -- 用户 11-29 又说「我不要回正跷跷板 反而要有点刹不住的感觉」：松手不一下刹死——松手那一刻机头转多快，要的俯仰角速度就从那儿
+        --   按 0.22 秒的时间常数慢慢收（飞机有分量：机头顺着原来的方向再冲一段、越来越慢），收到 2°/s 以下记下俯仰角保持住（不往回走）。
+        --   转得特别快（低速大迎角、F-22 / 苏-57 那种）时间常数跟着缩（指令里多冲的最多 5.5°，再加上跟随的滞后）——「有点」刹不住，不是一冲二十度
+        if F.thdC == nil then   -- 松手那一刻俯仰角变多快（θ̇ = q·cosφ − r·sinφ）
+          F.thdC = q * cph - r * sph
+          F.thTau = clamp(5.5 * RAD / math.max(abs(F.thdC), 1e-3), 0.12, 0.22)
+          F.thS = (abs(F.thdC) >= 2 * RAD) and ((F.thdC > 0) and 1 or -1) or 0   -- 往哪边冲（几乎没在转就不算）
+          F.thT = 0
+        end
+        F.thT = F.thT + h
+        if not F.thH then
+          F.thdC = F.thdC * exp(-h / F.thTau)
+          if abs(F.thdC) < 2 * RAD then F.thH = th end
+        elseif F.thS ~= 0 and F.thT < 1.5 and (th - F.thH) * F.thS > 0 then
+          -- 指令收完了机头还在顺着冲（低速平尾拉得深、转回来要时间）：保持的角度跟着往前挪，不往回拽——停在冲到的地方，不跷跷板
+          F.thH = th
+        end
+        local thd = F.thH and clamp(2.2 * (F.thH - th), -0.35, 0.35) or F.thdC
+        local qAtt = (thd + r * sph) / math.max(cph, 0.5)   -- 要 θ̇ 就给 q = (θ̇ + r·sinφ) / cosφ
+        qc = lerp(qc, clamp(qAtt, -1.5, 1.5), wAtt)
+      end
+    else
+      F.thH, F.thdC = nil, nil
     end
     -- 刹得住（电传、增稳、教官）：迎角变化率 = 俯仰角速度 − 航迹转动角速度。离要的迎角（电传、教官再加上迎角限制）还剩 dA，
     --   按平尾打满（加推力矢量）能打出的角加速度、平尾从现在的位置转到另一头要的时间（舵偏速率有限，先得转过来才刹得住），
