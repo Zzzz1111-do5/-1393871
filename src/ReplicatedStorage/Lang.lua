@@ -94,10 +94,10 @@ add("air.ovrTag", "迎角限制 关", "AoA LIM OFF")
 add("air.bombN1", "投弹：单投（一次一枚）", "Bombs: single")
 add("air.bombN2", "投弹：双投（两枚一起）", "Bombs: pair")
 add("air.bombN0", "投弹：齐投（这种炸弹全部，一枚接一枚）", "Bombs: salvo (all of this type, one after another)")
-add("air.poiSet", "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（Alt + 中键对着天上取消）", "Target point set: steer by the arrow, bombs release automatically over the red box (Alt+MMB at the sky clears it)")
+add("air.poiSet", "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（中键对着天上取消）", "Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)")
 add("air.poiOff", "目标点取消了", "Target point cleared")
 add("air.bsTitle", "轰炸瞄准镜", "BOMBSIGHT")
-add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向", "F7 exit · F drop · Shift+B single / pair / salvo · Alt+MMB target point (auto release) · Z zoom · mouse left/right adjusts heading")
+add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · 中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向", "F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading")
 add("air.bsAlt", "高度  {1} 米", "ALT  {1} m")
 add("air.bsSpd", "地速  {1} 千米/时", "GS  {1} km/h")
 add("air.bsFall", "落下  {1} 秒", "FALL  {1} s")
@@ -648,7 +648,7 @@ add("nuke.det", "核爆", "Nuclear detonation")
 add("nuke.fallout", "辐射区：快离开", "Radiation zone: get out")
 add("nuke.feed", "核打击", "nuclear strike")
 add("nuke.tag", "☢ 爆心", "☢ Ground zero")
--- 地面防空车的雷达开关（Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
+-- 地面防空车的雷达开关（0，原来 Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
 add("grad.on", "雷达打开：搜索中（开着在发射，敌机的告警器看得到你）", "Radar ON: searching (emitting — enemy RWRs can see you)")
 add("grad.off", "雷达关闭：敌机的告警器看不到你，你也看不到雷达目标", "Radar OFF: enemy RWRs can't see you, and you get no radar contacts")
 -- 挂着核弹出击（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）
@@ -715,12 +715,12 @@ add("air.notYet", "尚未开战", "Weapons cold")
 add("air.needLock", "未锁定", "No lock")
 add("air.needRadar", "需要雷达锁定（半主动雷达弹要自己的雷达一直照着目标）", "Radar lock required (semi-active radar missiles need your radar on the target)")
 add("air.madDog", "未锁定发射：导弹飞出去自己开导引头找前方的目标", "Fired without lock: the missile turns on its own seeker and searches ahead")
-add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Alt+F 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · Alt+R 雷达开关 · Alt+Q 雷达量程 · Alt+E 雷达模式（RWS / TWS / ACM）· Alt+Z 扫描方式 · ←/→ 雷达左右偏转 · Alt+↑↓ / Alt+滚轮 雷达天线俯仰 · Alt+C 天线回中 · Alt+T 选雷达目标 · Alt+F 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
-  "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Alt+F locks it; beaming breaks the lock) · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
-add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · Alt+R 雷达开关 · Alt+Q 雷达量程 · Alt+E 雷达模式（RWS / TWS / ACM）· Alt+Z 扫描方式 · ←/→ 雷达左右偏转 · Alt+↑↓ / Alt+滚轮 雷达天线俯仰 · Alt+C 天线回中 · Alt+T 选雷达目标 · Alt+F 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（自动投弹）· 空格 跳伞",
-  "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · Space bail out")
-add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 侧飞 · Q/E 转机头 · Alt 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E turn the nose · Alt free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
+add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
+  "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
+add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
+  "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out")
+add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 侧飞 · Q/E 转机头 · 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E turn the nose · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
 -- 飞机平显（Fly.lua）：速度、高度框的标题，右侧武器栏的热诱弹；光电吊舱（P）的画面
 add("hud.spd", "速度 km/h", "SPD km/h")
 add("hud.alt", "高度 m", "ALT m")
@@ -1871,7 +1871,7 @@ add("xr.drives", "方向机 / 高低机", "Traverse / elevation drives")
 add("xr.optics", "观瞄", "Optics")
 add("xr.era", "爆反", "ERA")
 add("xr.other", "其他", "Other")
-add("xr.altHint", "按住 Alt：用鼠标指部件看名字、状态", "Hold Alt: point at parts to see names and status")
+add("xr.altHint", "按住 Ctrl：用鼠标指部件看名字、状态", "Hold Ctrl: point at parts to see names and status")
 add("xr.hurt", "受损", "Damaged")
 add("xr.dead", "坏了 / 阵亡", "Destroyed / KIA")
 -- 11-27「x 透视不够细节」：图例多的几类、鼠标指着的部件旁边写的名字 / 状态 / 细节
@@ -2018,8 +2018,8 @@ add("wt.radarRange", "雷达量程 {1} km", "Radar range {1} km")
 add("wt.mslAct", "导弹导引头已开机", "Missile seeker active")
 add("wt.dlLost", "数据链中断", "Datalink lost")
 -- 机载雷达（Radar.lua / Fly.lua，用户 11-27「飞机雷达按型号照战雷做、能用键控制雷达方向」）：照战雷手动锁——R / Alt+T 选目标、Alt+F 锁定；模式字样用真机缩写（中英一样）
-add("rd.keys", "Alt + R 开关 · Q 量程 · E 模式 · Z 扫描", "Alt + R on/off · Q range · E mode · Z scan")   -- 屏下两行（各 316 像素宽）
-add("rd.keys2", "←→ 左右偏转 · Alt + T 选目标 · F 锁定 · ↑↓ / 滚轮 俯仰 · C 回中", "←→ slew · Alt + T target · F lock · ↑↓/wheel elev · C center")   -- 11-28：左右偏转不用按 Alt
+add("rd.keys", "0 开关 · 7 量程 · 8 模式 · 9 扫描", "0 on/off · 7 range · 8 mode · 9 scan")   -- 屏下两行（各 316 像素宽）
+add("rd.keys2", "←→ 左右偏转 · ↑↓ 俯仰 · - 回中 · R 选目标 · Y 锁定", "←→ slew · ↑↓ elev · - center · R target · Y lock")   -- 11-28：左右偏转不用按 Alt
 add("rd.scanT", "扫描 ±{1}° · {2} 行（一帧 {3} 秒）", "Scan ±{1}° · {2} bar (frame {3} s)")
 add("rd.modeT", "{1}：{2}", "{1}: {2}")
 add("rd.m.rws", "搜索（边搜索边测距）", "range-while-search")
@@ -2028,7 +2028,7 @@ add("rd.m.acm", "近战（近处第一个扫到的自动锁定）", "air combat 
 add("rd.center", "雷达天线回中", "Radar antenna centered")
 add("rd.alt", "上 {1} / 下 {2} km", "hi {1} / lo {2} km")   -- 扫描区在光标距离（量程一半）上盖住的海拔
 add("rd.noTgt", "雷达屏上没有目标", "No radar contacts")
-add("rd.isOff", "雷达关着（Alt+R 打开）", "Radar is off (Alt+R)")
+add("rd.isOff", "雷达关着（按 0 打开）", "Radar is off (press 0)")
 add("rd.cantSee", "雷达看不见这个目标", "The radar can't see that target")
 add("rd.lockFar", "太远，锁不上（{1} km 以内）", "Too far to lock (within {1} km)")
 add("rd.lockOff", "目标偏离机头太多，转过去再锁", "Target too far off the nose — turn toward it")

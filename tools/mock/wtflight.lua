@@ -85,21 +85,21 @@ local sc1 = rdj and rdj.scans[1]
 local zw = sc1 and string.format("%d°x%d°", 2 * math.min(sc1[1], rdj.az), math.floor(sc1[2] * 3.5 + 0.5)) or "?"   -- 战雷：宽 × 高（一行 3.5°）
 check(sc1 ~= nil and zone and zone.Text == zw, "扫描区照战雷写宽 × 高（" .. zw .. "）：" .. tostring(zone and zone.Text))
 local r0 = rng and rng.Text
+-- 雷达键（用户 11-29「不要用到alt建」以后是单键：0 开关、7 量程、8 模式、9 扫描方式、Y 锁定；原来 Alt+R / Q / E / Z / F）
+local RK = { Q = Enum.KeyCode.Seven, R = Enum.KeyCode.Zero, E = Enum.KeyCode.Eight, Z = Enum.KeyCode.Nine, F = Enum.KeyCode.Y }
 local function altKey(code)
-  T.key(Enum.KeyCode.LeftAlt, true)
-  T.tap(code)
-  T.key(Enum.KeyCode.LeftAlt, false)
+  T.tap(RK[code.Name] or code)
   R.run(0.2)
 end
 altKey(Enum.KeyCode.Q)
-check(rng and rng.Text ~= r0, "Alt+Q 换量程：" .. tostring(r0) .. " → " .. tostring(rng and rng.Text))
+check(rng and rng.Text ~= r0, "7 换量程：" .. tostring(r0) .. " → " .. tostring(rng and rng.Text))
 altKey(Enum.KeyCode.R)
-check(mode.Text == "OFF" and C.radarOn and C.radarOn() == false, "Alt+R 关雷达：写 OFF")
+check(mode.Text == "OFF" and C.radarOn and C.radarOn() == false, "0 关雷达：写 OFF")
 altKey(Enum.KeyCode.R)
 check(C.radarOn and C.radarOn() == true and mode.Text == "RWS", "再按一下又开了")
 -- Alt+E 换模式：KLJ-5 有边扫边跟、近战；近战时平显上画扫描区（歼-20 第一种近战是平显视场：一个框）
 altKey(Enum.KeyCode.E)
-check(mode.Text == "TWS", "Alt+E：TWS（边扫边跟）：" .. tostring(mode.Text))
+check(mode.Text == "TWS", "8：TWS（边扫边跟）：" .. tostring(mode.Text))
 altKey(Enum.KeyCode.E)
 local az = find("WtAcmZone")
 local nEdge = 0
@@ -108,9 +108,9 @@ check(mode.Text == "ACM HUD" and az and T.visible(az) and nEdge == 4, "再按：
 altKey(Enum.KeyCode.Z)
 nEdge = 0
 for _, d in ipairs(az and az:GetDescendants() or {}) do if d.Name == "AcmEdge" and T.visible(d) then nEdge = nEdge + 1 end end
-check(mode.Text == "ACM VS" and nEdge == 2, "Alt+Z：ACM VS（竖扫），平显上两条竖线（" .. nEdge .. " 条）")
+check(mode.Text == "ACM VS" and nEdge == 2, "9：ACM VS（竖扫），平显上两条竖线（" .. nEdge .. " 条）")
 altKey(Enum.KeyCode.E)
-check(mode.Text == "RWS" and not T.visible(az), "再按 Alt+E 回到 RWS，平显上的近战扫描区收起来")
+check(mode.Text == "RWS" and not T.visible(az), "再按 8 回到 RWS，平显上的近战扫描区收起来")
 
 print("③ 红外弹的大圈小圈：锁定前白、锁上红；锁定框")
 local fe = G.spawnAircraft("def", "f16", st.cf * CF(40, 15, -600), nil, nil)
@@ -191,13 +191,11 @@ if pl15i and fe then
     fe.root.CFrame = C.fly.cf * CF(30, 20, -3300)   -- 自己在往前飞：敌机跟着摆在前方
     if not st.lock and C.radarHas(st, fe.model) then   -- 照战雷手动锁：雷达屏上有了它，R 选中、Alt+F 锁定
       T.tap(Enum.KeyCode.R)
-      T.key(Enum.KeyCode.LeftAlt, true)
-      T.tap(Enum.KeyCode.F)
-      T.key(Enum.KeyCode.LeftAlt, false)
+      T.tap(Enum.KeyCode.Y)   -- Y 锁定（原来 Alt+F）
     end
     return st.lock ~= nil and st.lockT >= (ww.lockTime or 1)
   end, 8)
-  check(locked, "雷达锁上了前方 3300 格的敌机（R 选中、Alt+F 锁定）")
+  check(locked, "雷达锁上了前方 3300 格的敌机（R 选中、Y 锁定）")
   if locked then
     R.as("client", function() C.R.Drive:FireServer({ op = "fire", w = wid, tgt = st.lock.id, aim = st.aimPt }) end)
     local fs = nil

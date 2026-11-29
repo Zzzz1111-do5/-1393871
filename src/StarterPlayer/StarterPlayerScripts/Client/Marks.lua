@@ -113,7 +113,7 @@ function Marks.init(G)
     crossA.Parent, crossB.Parent, beam.Parent = folder, folder, folder
   end
 
-  -- 目标点（战雷的「兴趣点」，开飞机时 Alt + 中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱
+  -- 目标点（战雷的「兴趣点」，开飞机时选着炸弹按中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱
   local poiParts = {}
   for i = 1, 4 do
     poiParts[i] = part(V(1, 0.5, 1), RGB(255, 60, 50), nil, 0.05)

@@ -22,7 +22,7 @@ function AaFcs.init(G)
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
   -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
-  --   只画雷达真的看得到的——开着（Alt+R 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
+  --   只画雷达真的看得到的——开着（0 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
   --   不是贴着地面慢慢飞（悬停）的直升机（藏在地杂波里，过不了速度门）；关着雷达：不标框、不算提前量、锁不了。
   --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标
   local GR = require(RS:WaitForChild("GroundRadars"))
@@ -167,16 +167,16 @@ function AaFcs.init(G)
     rad.los[id] = { t = t, ok = ok }
     return ok
   end
+  -- 雷达开关：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关，开车时 0 没别的用处）
   UIS.InputBegan:Connect(function(io, gp)
-    if gp or io.KeyCode ~= Enum.KeyCode.R then return end
-    if not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then return end
+    if gp or io.KeyCode ~= Enum.KeyCode.Zero then return end
     if not active or os.clock() - lastT > 0.3 or not rad.vid or not GR.of(rad.vid) then return end
     local v = not radarOn({ em = rad.em })
     rad.want, rad.wantT = v, os.clock()
     if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
     if G.sfx then pcall(G.sfx, "uiClick") end
   end)
-  G.aaRadarSet = function(v)   -- 测试用（同 Alt+R）
+  G.aaRadarSet = function(v)   -- 测试用（同按 0）
     rad.want, rad.wantT = v, os.clock()
     if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
   end
@@ -233,7 +233,7 @@ function AaFcs.init(G)
       lockId = nil
       if G.sfx then pcall(G.sfx, "uiClick") end
     elseif cur and cur.det == false then
-      if G.toast then G.toast(L("雷达关着：Alt+R 打开雷达才能锁定", "Radar is off: Alt+R to switch it on before locking"), "info") end
+      if G.toast then G.toast(L("雷达关着：按 0 打开雷达才能锁定", "Radar is off: press 0 to switch it on before locking"), "info") end
     elseif cur then
       lockId = cur.id
       if G.sfx then pcall(G.sfx, "uiClick") end
@@ -403,7 +403,7 @@ function AaFcs.init(G)
       local n = 0
       for _, t in ipairs(list) do if t.inRange and t.det then n += 1 end end
       if rd and not rOn then
-        status.Text = L("雷达关着（不会被敌机告警器发现）· Alt+R 打开", "Radar off (enemy RWRs can't see you) · Alt+R to switch on")
+        status.Text = L("雷达关着（不会被敌机告警器发现）· 按 0 打开", "Radar off (enemy RWRs can't see you) · press 0 to switch on")
         status.TextColor3 = RGB(170, 176, 172)
       else
         status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
@@ -447,7 +447,7 @@ function AaFcs.init(G)
     if rd then
       local nm = G.L(rd.name, rd.en)
       if not rOn then
-        radIcon.Text = L("○ 雷达关 · Alt+R 打开 · ", "○ RADAR OFF · Alt+R · ") .. nm
+        radIcon.Text = L("○ 雷达关 · 0 打开 · ", "○ RADAR OFF · 0 · ") .. nm
         radIcon.TextColor3 = RGB(150, 160, 155)
       elseif locked then
         radIcon.Text = L("◉ 雷达 · 跟踪（敌机告警器在响）· ", "◉ RADAR · TRACK (enemy RWR alerted) · ") .. nm

@@ -2372,7 +2372,7 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
-    elseif k == Enum.KeyCode.R and not (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt)) then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（Alt+R 是防空车的雷达开关，AaFcs.lua）
+    elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（防空车的雷达开关是 0，AaFcs.lua；原来 Alt+R）
       if st.binoc then binoRange() else lase() end
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
@@ -2492,9 +2492,10 @@ function Drive.init(G)
     st.locked = vs.locked
     -- 镜头转动（坐在车里看的时候鼠标归内饰的镜头：Interior.lua，炮塔不跟着转）
     -- 按住 X 透视（XrayOwn.lua）：鼠标照样锁在屏幕中间、镜头照常转（用户 11-28「然后目前车上按x透视的时候鼠标会出来」：原来一按 X 就放开鼠标、
-    --   画出指针）；再按住 Alt 才放开鼠标（指针画出来，UI.lua）去指部件看名字、状态——这段时间镜头、炮塔不跟着鼠标转，松开再锁回屏幕中间
+    --   画出指针）；再按住 Ctrl 才放开鼠标（指针画出来，UI.lua）去指部件看名字、状态——这段时间镜头、炮塔不跟着鼠标转，松开再锁回屏幕中间
+    --   （原来按住 Alt，用户 11-29「不要用到alt建」；开车时 Ctrl 没别的用处）
     local xrPtr = G.ownXrayOn ~= nil and G.ownXrayOn() and UIS.MouseEnabled
-      and (UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt))
+      and (UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.RightControl))
     G.ownXrayPtr = xrPtr
     UIS.MouseBehavior = xrPtr and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
     -- 车里的观瞄设备（车长热像仪 / 周视镜、CROWS……）开着时也算在车里：鼠标归那个设备，炮塔守着炮长原来的准星

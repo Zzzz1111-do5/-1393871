@@ -1,21 +1,21 @@
 -- 战雷式机载雷达（模拟器）：python3 tools/mock/run.py tools/mock/radar.lua
 --   用户 11-24 夜：「战雷我记得不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」
---   用户 11-27：「飞机雷达按型号照战雷做、能用键控制雷达方向」（雷达在 Radars.lua；锁定照战雷改手动：R / Alt+T 选目标、Alt+F 锁定）
+--   用户 11-27：「飞机雷达按型号照战雷做、能用键控制雷达方向」（雷达在 Radars.lua；锁定照战雷改手动：R 选目标、Y 锁定）
 --   ① 雷达屏（B 显）：歼-20 的 KLJ-5，选着霹雳-15 也不自动锁（原来一进座舱就锁上，锁着的画成 RadarLock 不算亮点，这一项一直数出 0 个）；
 --      正对着飞过来的敌机在屏上有亮点；它侧着飞（把我放在 3 / 9 点：置零）就看不见
---   ② 霹雳-15（主动雷达弹）手动锁：屏上没有的锁不上；R 选中（「|—|」）、Alt+F 进单目标跟踪（STT）、再按解锁；锁着的那架侧着飞：
+--   ② 霹雳-15（主动雷达弹）手动锁：屏上没有的锁不上；R 选中（「|—|」）、Y 进单目标跟踪（STT）、再按解锁；锁着的那架侧着飞：
 --      先按记忆外推（屏上 STT MEM、锁还在）、2 秒还没找回来丢锁、提示置零、不自己再锁
 --   ③ 导弹：远时按发射机的雷达跟踪飞（数据链）；发射机丢了锁就往最后估的拦截点飞；近了自己开导引头——目标侧着飞（置零）超过半秒甩掉；迎头的打得中
 --   ④ 箔条：开了导引头的雷达弹会被骗（置零时更容易），数据链阶段的不会
---   ⑤ Alt 组合键只给雷达：Alt+T 不切迎角限制、Alt+R 不换目标、Alt+F 不发导弹、按住 Alt+Q 不打舵、Alt+↑ / Alt+滚轮 不动油门（不按 Alt 照旧）
+--   ⑤ 雷达是单键（用户 11-29「不要用到alt建」）：T 照旧切迎角限制、0 只开关雷达、Y 锁定不发导弹、Q 照旧打舵、7 换量程、有雷达的飞机 ↑ 挪天线不动油门、滚轮照旧油门、- 回中
 --   ⑥ 每架次重置、按科技树版本取雷达：关了雷达、换了量程，下一架照旧开着、量程最大；F-16A（TreeKey us_f16a）是 APG-66、
 --      苏-30SM（歼-16 + ru_su30sm）是 N011M、不带 TreeKey 的 F-16 是 APG-68(V)5、苏-27（借苏-35S 的模型）是 N001
 --   ⑦ 扫描区（F-16C 的 APG-68，照战雷机械扫描 120°/秒）：默认 ±60°×4 行一帧 4 秒（11-28 夜「有的飞机雷达扫描区域很窄的」：原来 2 行）；波束扫过才出亮点；扫描区外（机头上方 30°）扫一整帧也没有，
---      按住 Alt+↑ 把天线抬上去就扫到；Alt+C 回中、Alt+滚轮一格 2°、Alt+Z 换扫描方式（提示一帧几秒）；±30° 扫描按住 ←（11-28 起不用按 Alt）最多挪到 −30°、屏上两条竖线跟着；
+--      按住 ↑ 把天线抬上去就扫到；- 回中、9 换扫描方式（提示一帧几秒）；±30° 扫描按住 ←最多挪到 −30°、屏上两条竖线跟着；
 --      扫描区外、万向架里的新目标锁不上，已经 STT 的出了扫描区照旧跟着
---   ⑧ 边扫边跟（TWS）：Alt+E 进 TWS，两架都成航迹（屏上两个小方块）；Alt+T 指定一条，雷达弹不用 STT 就锁上它、对方告警器不报锁定；
---      离上次航迹更新超过 1.3 秒（老的数据链有效期）再打，数据链照旧通（等一帧）；发射时对方不报导弹、导引头开机才报；对比：Alt+F STT 了对方马上报锁定
---   ⑨ 近战（ACM）：Alt+E 进近战、Alt+Z 换竖扫（屏上写 ACM VS）；13850 格外的不自动锁；机头上方 30°、3000 格的一帧以内自动 STT（选着雷达弹也好、
+--   ⑧ 边扫边跟（TWS）：8 进 TWS，两架都成航迹（屏上两个小方块）；R 指定一条，雷达弹不用 STT 就锁上它、对方告警器不报锁定；
+--      离上次航迹更新超过 1.3 秒（老的数据链有效期）再打，数据链照旧通（等一帧）；发射时对方不报导弹、导引头开机才报；对比：Y STT 了对方马上报锁定
+--   ⑨ 近战（ACM）：8 进近战、9 换竖扫（屏上写 ACM VS）；13850 格外的不自动锁；机头上方 30°、3000 格的一帧以内自动 STT（选着雷达弹也好、
 --      什么弹都好）；雷达锁定跟武器脱钩：换红外弹，导引头先咬雷达锁着的那架（不是离机头最近的那架）
 --   ⑩ RCS：同样距离 F-22 看不见、苏-27 看得见，F-22 要近得多；侧面 RCS 大；敌我识别：友机亮点上一道横线、不轮到、锁不上
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -102,12 +102,10 @@ check(ok2 == false and why2 == "notch", "侧着飞：雷达看不见（" .. tost
 R.run(3)
 check(blipN() == 0, "过一会儿屏上的亮点暗掉了（" .. blipN() .. "）")
 
-print("② 霹雳-15 照战雷手动锁：R 选目标、Alt+F 锁定（STT）；看得见才锁得上；侧飞先记忆外推，2 秒找不回来丢锁")
-local function altKey(code)   -- 按住 Alt 点一下
-  T.key(Enum.KeyCode.LeftAlt, true)
-  T.tap(code)
-  T.key(Enum.KeyCode.LeftAlt, false)
-end
+print("② 霹雳-15 照战雷手动锁：R 选目标、Y 锁定（STT）；看得见才锁得上；侧飞先记忆外推，2 秒找不回来丢锁")
+-- 雷达键（用户 11-29「不要用到alt建」以后全是单键）：原来的 Alt+F 锁定 → Y、Alt+R 开关 → 0、Alt+Q 量程 → 7、Alt+E 模式 → 8、Alt+Z 扫描 → 9、Alt+C 回中 → -
+local RK = { F = Enum.KeyCode.Y, R = Enum.KeyCode.Zero, Q = Enum.KeyCode.Seven, E = Enum.KeyCode.Eight, Z = Enum.KeyCode.Nine, C = Enum.KeyCode.Minus, T = Enum.KeyCode.R }   -- R 选雷达目标 → R
+local function altKey(code) T.tap(RK[code.Name] or code) end
 local slot
 for i, w in ipairs(st.wl) do if AD.W[w] and AD.W[w].seeker == "radar" then slot = i end end
 check(slot ~= nil, "挂着雷达弹（" .. tostring(slot and st.wl[slot]) .. "）")
@@ -116,7 +114,7 @@ st.lock, st.lockT, st.rdSel = nil, 0, nil
 R.run(1)
 check(st.lock == nil, "侧飞的目标锁不上")
 altKey(Enum.KeyCode.F)
-check(st.lock == nil and #T.texts(C.T("rd.noTgt")) > 0, "雷达屏上没有：Alt+F 锁不上，提示「雷达屏上没有目标」")
+check(st.lock == nil and #T.texts(C.T("rd.noTgt")) > 0, "雷达屏上没有：Y 锁不上，提示「雷达屏上没有目标」")
 setFoe(p0 + V3(0, 0, -5000), V3(0, 0, 220))
 local onScope = T.runUntil(function() return C.radarHas(st, fem) end, 3)
 check(onScope, "迎头飞来：扫到了，雷达屏上有它")
@@ -129,7 +127,7 @@ local selOn = false
 for _, b in ipairs(gui:GetDescendants()) do if b.Name == "SelL" and T.visible(b) then selOn = true end end
 check(selOn, "雷达屏上选中的那个两边加竖线「|—|」")
 altKey(Enum.KeyCode.F)
-check(st.lock ~= nil and st.lock.em == fem, "Alt+F 锁定：进单目标跟踪")
+check(st.lock ~= nil and st.lock.em == fem, "Y 锁定：进单目标跟踪")
 R.run(2.6)
 local w = AD.W[st.wl[st.wi]]
 check(st.lock ~= nil and st.lockT >= (w.lockTime or 1), string.format("迎头的锁上了（进度 %.1f / %.1f 秒）", st.lockT or 0, w.lockTime or 1))
@@ -137,11 +135,11 @@ local mode = gui:FindFirstChild("RadarMode", true)
 check(mode and mode.Text == "STT", "雷达屏写 STT（单目标跟踪，真机缩写：用户 11-27 定的）：" .. tostring(mode and mode.Text))
 check(jet.radarTgt == foe.id, "服务器知道雷达跟踪着它（数据链）")
 altKey(Enum.KeyCode.F)
-check(st.lock == nil and st.rdSel == fem, "再按 Alt+F 解锁（还选着它）")
+check(st.lock == nil and st.rdSel == fem, "再按 Y 解锁（还选着它）")
 R.run(0.5)
 check(st.lock == nil, "解了锁不自己再锁上")
 altKey(Enum.KeyCode.F)
-check(st.lock ~= nil, "Alt+F 又锁上")
+check(st.lock ~= nil, "Y 又锁上")
 R.run(0.3)
 setFoe(fly.p, V3(220, 0, 0))
 R.run(0.6)
@@ -222,55 +220,47 @@ check(near.tgt ~= jet and near.tgt and near.tgt.decoy, "开了导引头的被箔
 for _, s in ipairs(G.shots) do if s == far or s == near then s.life = 0 end end
 holdV = V3()
 
-print("⑤ Alt 组合键只给雷达：不再串成 T 迎角限制、R 换目标、F 发导弹、Q 方向舵、↑ / 滚轮 油门")
+print("⑤ 雷达是单键（用户 11-29「不要用到alt建」）：0 开关、Y 锁定、7 / 8 / 9 量程 / 模式 / 扫描、- 回中，不串成 R 换目标、T 迎角限制、F 发导弹、Q 方向舵；↑↓ 挪天线不动油门")
 local UIS = R.services.UserInputService
 local nNext, nextF = 0, C.flyNextTarget
-C.flyNextTarget = function(...) nNext = nNext + 1 return nextF(...) end   -- 数一数「换目标」被调了几次（Fly.lua 的 R、Radar.lua 的 Alt+T 都走它）
+C.flyNextTarget = function(...) nNext = nNext + 1 return nextF(...) end   -- 数一数「换目标」被调了几次（Fly.lua 的 R 走它）
 local ovr0 = st.ovr
-altKey(Enum.KeyCode.T)
-check(st.ovr == ovr0 and nNext == 1, string.format("Alt+T：选雷达目标（换目标 %d 次），迎角限制没动（%s）", nNext, tostring(st.ovr)))
 T.tap(Enum.KeyCode.T)
-check(st.ovr ~= ovr0, "不按 Alt 的 T 照旧切迎角限制")
+check(st.ovr ~= ovr0 and nNext == 0, "T 照旧切迎角限制（不选目标）")
 T.tap(Enum.KeyCode.T)
-altKey(Enum.KeyCode.R)
-check(C.radarOn() == false and nNext == 1, "Alt+R：只开关雷达，不换目标（换目标 " .. nNext .. " 次）")
-altKey(Enum.KeyCode.R)
-check(C.radarOn() == true, "再按 Alt+R 雷达又开了")
+T.tap(Enum.KeyCode.Zero)
+check(C.radarOn() == false and nNext == 0, "0：只开关雷达，不换目标（换目标 " .. nNext .. " 次）")
+T.tap(Enum.KeyCode.Zero)
+check(C.radarOn() == true, "再按 0 雷达又开了")
 T.tap(Enum.KeyCode.R)
-check(nNext == 2, "不按 Alt 的 R 照旧换目标")
+check(nNext == 1, "R 照旧换目标")
 C.flyNextTarget = nextF
-T.key(Enum.KeyCode.LeftAlt, true)
-T.key(Enum.KeyCode.F, true)
-check(st.missile ~= true, "Alt+F：是雷达锁定，不发导弹")
-T.key(Enum.KeyCode.F, false)
-T.key(Enum.KeyCode.Q, true)
-R.run(0.4)
-local kyAlt = st.kY or 0
-T.key(Enum.KeyCode.Q, false)
-T.key(Enum.KeyCode.LeftAlt, false)
-R.run(0.2)
+T.key(Enum.KeyCode.Y, true)
+check(st.missile ~= true, "Y：是雷达锁定，不发导弹")
+T.key(Enum.KeyCode.Y, false)
+if st.rdLock then T.tap(Enum.KeyCode.Y) end   -- 锁上了的话解开（下面不要锁着）
 T.key(Enum.KeyCode.Q, true)
 R.run(0.4)
 local kyQ = st.kY or 0
 T.key(Enum.KeyCode.Q, false)
 R.run(0.3)
-check(math.abs(kyAlt) < 0.01 and kyQ < -0.3, string.format("按住 Alt+Q 不打舵（杆量 %.2f），只按 Q 打左舵（%.2f）", kyAlt, kyQ))
+check(kyQ < -0.3, string.format("Q 照旧打左舵（%.2f）：量程改到 7 以后不用跟 7 抢", kyQ))
+local sc0 = C.radarState().scale
+T.tap(Enum.KeyCode.Seven)
+check(C.radarState().scale ~= sc0, "7：换量程")
+T.tap(Enum.KeyCode.Seven)
+T.tap(Enum.KeyCode.Seven)
 st.thr = 60
-T.key(Enum.KeyCode.LeftAlt, true)
+local el0 = C.radarState().ctrEl
 T.key(Enum.KeyCode.Up, true)
 R.run(0.4)
-local thrAlt = st.thr
 T.key(Enum.KeyCode.Up, false)
+local thrUp = st.thr
+check(math.abs(thrUp - 60) < 0.01 and C.radarState().ctrEl > el0 + 5, string.format("有雷达的飞机按 ↑：天线抬到 %.1f°、油门没动（%.1f）", C.radarState().ctrEl, thrUp))
 R.as("client", function() UIS.InputChanged:Fire({ UserInputType = Enum.UserInputType.MouseWheel, Position = V3(0, 0, 1) }, false) end)
-local thrWheelAlt = st.thr
-T.key(Enum.KeyCode.LeftAlt, false)
-R.as("client", function() UIS.InputChanged:Fire({ UserInputType = Enum.UserInputType.MouseWheel, Position = V3(0, 0, 1) }, false) end)
-local thrWheel = st.thr
-T.key(Enum.KeyCode.Up, true)
-R.run(0.3)
-T.key(Enum.KeyCode.Up, false)
-check(math.abs(thrAlt - 60) < 0.01 and math.abs(thrWheelAlt - 60) < 0.01, string.format("按住 Alt 的 ↑、滚轮不动油门（%.1f / %.1f）", thrAlt, thrWheelAlt))
-check(thrWheel > thrWheelAlt + 4 and st.thr > thrWheel + 5, string.format("不按 Alt 照旧：滚轮 %.1f → %.1f，↑ → %.1f", thrWheelAlt, thrWheel, st.thr))
+check(st.thr > thrUp + 4, string.format("滚轮照旧是油门（%.1f → %.1f）", thrUp, st.thr))
+T.tap(Enum.KeyCode.Minus)
+check(C.radarState().ctrEl == 0 and C.radarState().ctrAz == 0, "-：天线回中")
 st.thr = 85
 
 print("⑥ 每架次重置；按科技树版本取雷达")
@@ -304,7 +294,7 @@ check(s4 and s4.rd and s4.rd.short == "APG-68(V)5", "不带 TreeKey 的 F-16：A
 local s5 = fly2("su27", nil, 320)
 check(s5 and s5.rd and s5.rd.short == "N001", "苏-27（借苏-35S 的模型）：N001（" .. tostring(s5 and s5.rd and s5.rd.short) .. "）")
 
-print("⑦ 扫描区：F-16C 的 APG-68（照战雷机械扫描 120°/秒、默认 4 行）一帧几秒、波束扫过才出亮点、Alt 键挪天线")
+print("⑦ 扫描区：F-16C 的 APG-68（照战雷机械扫描 120°/秒、默认 4 行）一帧几秒、波束扫过才出亮点、↑↓←→ 挪天线")
 local sF, jetF = fly2("f16", nil, 400)
 check(sF ~= nil and sF.rd ~= nil and sF.rd.key == "apg68", "坐进 F-16C：APG-68(V)5（" .. tostring(sF and sF.rd and sF.rd.short) .. "）")
 if not (sF and sF.rd and jetF) then T.summary() return end
@@ -370,44 +360,36 @@ local altL = gui:FindFirstChild("AltCover", true)
 local alt0 = altL.Text
 local elm = gui:FindFirstChild("AntennaEl", true)
 local elY0 = elm.Position.Y.Scale
-T.key(Enum.KeyCode.LeftAlt, true)
 T.key(Enum.KeyCode.Up, true)
 R.run(1.2)
 T.key(Enum.KeyCode.Up, false)
-T.key(Enum.KeyCode.LeftAlt, false)
-check(math.abs(RSt().ctrEl - 30) < 0.6, string.format("按住 Alt+↑ 1.2 秒：扫描中心抬到 %.1f°（25°/秒）", RSt().ctrEl))
+check(math.abs(RSt().ctrEl - 30) < 0.6, string.format("按住 ↑ 1.2 秒：扫描中心抬到 %.1f°（25°/秒）", RSt().ctrEl))
 local got2 = T.runUntil(function() return C.radarHas(sF, fem) end, 4.5)
 check(got2, "天线抬上去：一帧以内扫到上方的敌机")
 check(elm.Position.Y.Scale < elY0 - 0.15 and altL.Text ~= alt0,
   string.format("屏上天线俯仰标记往上走了（%.2f → %.2f），扫描区盖住的海拔变了（%s → %s）", elY0, elm.Position.Y.Scale, alt0, altL.Text))
 altKey(Enum.KeyCode.C)
-check(RSt().ctrEl == 0 and RSt().ctrAz == 0, "Alt+C：天线回中")
-T.key(Enum.KeyCode.LeftAlt, true)
-R.as("client", function() UIS.InputChanged:Fire({ UserInputType = Enum.UserInputType.MouseWheel, Position = V3(0, 0, 1) }, false) end)
-T.key(Enum.KeyCode.LeftAlt, false)
-check(math.abs(RSt().ctrEl - 2) < 1e-6, string.format("Alt+滚轮一格：天线俯仰 +2°（%.1f）", RSt().ctrEl))
+check(RSt().ctrEl == 0 and RSt().ctrAz == 0, "-：天线回中")
 altKey(Enum.KeyCode.Z)
-check(RSt().scan == 2 and #T.texts(C.T("rd.scanT", "60", "2", "2.0")) > 0, "Alt+Z 换扫描方式：±60° · 2 行，提示一帧 2.0 秒")
+check(RSt().scan == 2 and #T.texts(C.T("rd.scanT", "60", "2", "2.0")) > 0, "9 换扫描方式：±60° · 2 行，提示一帧 2.0 秒")
 altKey(Enum.KeyCode.Z)
--- 用户 11-28「飞机雷达偏转改成左右建控制吧」：左右偏转直接按 ← / →（不用按 Alt；↑ / ↓ 不按 Alt 还是油门）
+-- 用户 11-28「飞机雷达偏转改成左右建控制吧」：左右偏转直接按 ← / →（11-29 起 ↑ / ↓ 也直接挪天线俯仰，有雷达的飞机 ↑↓ 不当油门）
 local thrLR = sF.thr
 T.key(Enum.KeyCode.Right, true)
 R.run(0.25)
 T.key(Enum.KeyCode.Right, false)
 check(RSt().ctrAz > 8 and RSt().ctrAz < 12.5 and math.abs(sF.thr - thrLR) < 1e-6,
-  string.format("不按 Alt 按住 → 0.25 秒：扫描中心往右挪到 %.1f°（40°/秒，模拟器按帧算多一点），油门没动", RSt().ctrAz))
+  string.format("按住 → 0.25 秒：扫描中心往右挪到 %.1f°（40°/秒，模拟器按帧算多一点），油门没动", RSt().ctrAz))
 T.key(Enum.KeyCode.Left, true)
 R.run(1.5)
 T.key(Enum.KeyCode.Left, false)
 R.run(1 / 30)
 local zl, zr = gui:FindFirstChild("ScanZoneL", true), gui:FindFirstChild("ScanZoneR", true)
 check(RSt().scan == 3 and math.abs(RSt().ctrAz + 30) < 1e-6, string.format("±30° 扫描：按住 ← 1.5 秒挪到 %.0f°（40°/秒，最多 ±(60 − 30)°）", RSt().ctrAz))
-T.key(Enum.KeyCode.LeftAlt, true)
 T.key(Enum.KeyCode.Right, true)
 R.run(0.25)
 T.key(Enum.KeyCode.Right, false)
-T.key(Enum.KeyCode.LeftAlt, false)
-check(RSt().ctrAz > -22 and RSt().ctrAz < -17.5, string.format("按着 Alt 的 → 照旧能挪（%.1f°）", RSt().ctrAz))
+check(RSt().ctrAz > -22 and RSt().ctrAz < -17.5, string.format("再按 → 往回挪（%.1f°）", RSt().ctrAz))
 T.key(Enum.KeyCode.Left, true)
 R.run(0.5)
 T.key(Enum.KeyCode.Left, false)
@@ -419,7 +401,7 @@ check(T.runUntil(function() return C.radarHas(sF, fem) end, 5), "左前方 45°�
 placeFoe2(-50, 20, 6500)   -- 另一架：扫描区外（扫描区只到地平线上 9° 多，它在上面 20°）、万向架里，一直没扫到过
 altKey(Enum.KeyCode.T)
 altKey(Enum.KeyCode.F)
-check(sF.rdLock ~= nil and sF.rdLock.em == fem, "Alt+T 选中、Alt+F 锁定：STT")
+check(sF.rdLock ~= nil and sF.rdLock.em == fem, "R 选中、Y 锁定：STT")
 altKey(Enum.KeyCode.C)
 R.run(1.5)
 check(sF.rdLock ~= nil and sF.rdLock.em == fem and not sF.rdLock.mem, "扫描区回中（±30°）：−45° 的目标出了扫描区，STT 照旧跟着（只看万向架）")
@@ -442,7 +424,7 @@ local n0 = #R.sent
 altKey(Enum.KeyCode.E)
 sF.rdSel = nil   -- ⑦ 里选着的那架先不算（不然一成航迹就是指定的）
 R.run(1 / 30)
-check(RSt().mode == "tws" and mode.Text == "TWS", "Alt+E：边扫边跟（屏上 " .. tostring(mode.Text) .. "）")
+check(RSt().mode == "tws" and mode.Text == "TWS", "8：边扫边跟（屏上 " .. tostring(mode.Text) .. "）")
 placeFoe(-10, 0, 14000, 120)   -- 远一点：等锁、等数据链空档的这十几秒里它飞近了，打出去时还在导引头开机的距离（6500 格）外
 placeFoe2(20, 0, 8000, 100)
 local two = T.runUntil(function() return RSt().tracks >= 2 end, 9)
@@ -450,7 +432,7 @@ local nSq = 0
 for _, b in ipairs(gui:GetDescendants()) do if b.Name == "TwsTrack" and T.visible(b) then nSq = nSq + 1 end end
 check(two and RSt().tracks == 2 and nSq == 2, string.format("两架都成了航迹（%d 批，屏上 %d 个小方块）", RSt().tracks, nSq))
 altKey(Enum.KeyCode.T)
-check(sF.rdSel == fem and sF.rdLock == nil, "Alt+T：指定离扫描中心近的那条（没进 STT）")
+check(sF.rdSel == fem and sF.rdLock == nil, "R：指定离扫描中心近的那条（没进 STT）")
 local wR = AD.W[sF.wl[sF.wi]]
 local twsLock = T.runUntil(function() return sF.lock ~= nil and sF.lock.tws == true and sF.lockT >= (wR.lockTime or 1) end, 9)
 check(twsLock and sF.rdLock == nil, string.format("雷达弹锁上了指定航迹（不用 STT；进度 %.1f / %.1f 秒）", sF.lockT or 0, wR.lockTime or 1))
@@ -489,14 +471,14 @@ local n2 = #R.sent
 altKey(Enum.KeyCode.F)
 R.run(0.3)
 check(sF.rdLock ~= nil and sF.rdLock.em == fem and sentOps(n2, "rwrLock") >= 1 and sF.lock ~= nil and sF.lock.em == fem and sF.lock.tws == false,
-  "对比：指定航迹上按 Alt+F 进 STT，对方马上报锁定（rwrLock " .. sentOps(n2, "rwrLock") .. " 次），弹的锁改成跟着 STT")
+  "对比：指定航迹上按 Y 进 STT，对方马上报锁定（rwrLock " .. sentOps(n2, "rwrLock") .. " 次），弹的锁改成跟着 STT")
 foe.driver = nil
 
 print("⑨ 近战（ACM）：竖扫自动锁近处的；雷达锁定跟武器脱钩")
 altKey(Enum.KeyCode.E)
 altKey(Enum.KeyCode.Z)
 R.run(1 / 30)
-check(RSt().mode == "acm" and RSt().acm == "vert" and sF.rdLock == nil and mode.Text == "ACM VS", "Alt+E 进近战（断开了 STT）、Alt+Z 换竖扫：屏上 " .. tostring(mode.Text))
+check(RSt().mode == "acm" and RSt().acm == "vert" and sF.rdLock == nil and mode.Text == "ACM VS", "8 进近战（断开了 STT）、9 换竖扫：屏上 " .. tostring(mode.Text))
 placeFoe(0, 30, 16000)
 placeFoe2(12, 0, 9000)   -- 竖扫区外（方位 ±5°）
 R.run(3.5)
@@ -544,7 +526,7 @@ for _, d in ipairs(C.radarGui:GetDescendants()) do
   if d.Name == "Iff" and d:IsA("Frame") and d.Visible and d.Parent and d.Parent.Visible then iffShown = true end
 end
 check(iffShown, "雷达屏上友机的亮点上面一道横线")
-check(C.radarNext(sF, nil) ~= foe2.model, "R / Alt+T 不轮到友机")
+check(C.radarNext(sF, nil) ~= foe2.model, "R 不轮到友机")
 check(C.radarStt(sF, foe2.model) == false and sF.rdLock == nil, "友机锁不上（提示「敌我识别：友机」）")
 foe2.model:SetAttribute("Team", "def")
 hold2:Disconnect()

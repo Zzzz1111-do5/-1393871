@@ -87,9 +87,7 @@ if kind == "jet" or kind == "heli" then
       fe.root.CFrame = st2.cf * CF(70, 25, -700)
       if C.radarHas(st2, fe.model) then
         T.tap(Enum.KeyCode.R)
-        T.key(Enum.KeyCode.LeftAlt, true)
-        T.tap(Enum.KeyCode.F)
-        T.key(Enum.KeyCode.LeftAlt, false)
+        T.tap(Enum.KeyCode.Y)   -- Y 锁定（原来 Alt+F）
       end
       return st2.lock ~= nil
     end, 3)

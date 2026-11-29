@@ -2680,8 +2680,9 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       if mode == "seat" then
         local aim
         if st.d.kind == "jet" then
-          -- 按住 Alt 自由看（看下面的屏幕、按屏幕边的键）：鼠标只转头，准心不动（Fly.lua 这时不改准心）；松开头回到准心
-          if UIS:IsKeyDown(Enum.KeyCode.LeftAlt) then
+          -- 按住 C 自由看（看下面的屏幕、按屏幕边的键）：鼠标只转头，准心不动（Fly.lua 这时不改准心）；松开头回到准心
+          --   （原来按住 Alt，用户 11-29「不要用到alt建」）
+          if UIS:IsKeyDown(Enum.KeyCode.C) then
             local md = UIS:GetMouseDelta()
             local sens = 0.0035 * (look.fov / 72)
             c.fl = c.fl or { y = 0, p = 0 }

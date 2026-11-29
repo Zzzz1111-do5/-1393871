@@ -128,7 +128,7 @@ local dn = (st.yaw - st.camYaw + math.pi) % (2 * math.pi) - math.pi
 check(math.abs(dn) < 0.06 and math.abs(((st.yaw - yq0 + math.pi) % (2 * math.pi) - math.pi) - dcam) < 0.1,
   string.format("机头跟着转到那边、松开不被拽回去（还差 %.1f°）", math.deg(dn)))
 
-print("④ 准心决定机头朝向：鼠标转准心，机头跟过去（尾桨有惯性，不一下到位）；A / D 侧飞；按住 Alt 自由看")
+print("④ 准心决定机头朝向：鼠标转准心，机头跟过去（尾桨有惯性，不一下到位）；A / D 侧飞；按住 C 自由看")
 local function angd(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
 local yaw0 = st.yaw
 st.camYaw = yaw0 - 1.2   -- 鼠标往右转 69°
@@ -146,14 +146,14 @@ check(math.abs(angd(yaw2, st.yaw)) < 0.05, string.format("侧飞时机头还对�
 T.key(Enum.KeyCode.D, false)
 R.run(4)
 local yaw3, cy = st.yaw, st.camYaw
-T.key(Enum.KeyCode.LeftAlt, true)
+T.key(Enum.KeyCode.C, true)
 R.run(0.1)
-st.camYaw = cy + 1.4   -- 按着 Alt 往左看
+st.camYaw = cy + 1.4   -- 按着 C 往左看（原来按 Alt，用户 11-29「不要用到alt建」）
 R.run(2)
-check(math.abs(angd(yaw3, st.yaw)) < 0.05, string.format("按住 Alt 自由看：机头不跟着转（%.1f°）", math.deg(angd(yaw3, st.yaw))))
-T.key(Enum.KeyCode.LeftAlt, false)
+check(math.abs(angd(yaw3, st.yaw)) < 0.05, string.format("按住 C 自由看：机头不跟着转（%.1f°）", math.deg(angd(yaw3, st.yaw))))
+T.key(Enum.KeyCode.C, false)
 R.run(0.2)
-check(math.abs(angd(cy, st.camYaw)) < 0.01, "松开 Alt：准心回到原来的方向")
+check(math.abs(angd(cy, st.camYaw)) < 0.01, "松开 C：准心回到原来的方向")
 
 print("⑤ 快速前飞时转机头：桨盘自动往那边压坡度，航迹跟着机头弯过去")
 st.camPitch = AIM0 - 0.35   -- 准心往下：往前飞

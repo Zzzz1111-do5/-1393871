@@ -1246,7 +1246,7 @@ function XrayOwn.init(G)
     for _, k in ipairs({ "hurt", "broken", "kia", "fire" }) do
       if k ~= "kia" or c.cats.crew then n += 2 swatch(r2, k, n) end
     end
-    -- 用户 11-28「然后目前车上按x透视的时候鼠标会出来」：只按 X 鼠标不放出来（镜头照常转）；要用指针指部件看名字、状态，再按住 Alt（Drive.lua）
+    -- 用户 11-28「然后目前车上按x透视的时候鼠标会出来」：只按 X 鼠标不放出来（镜头照常转）；要用指针指部件看名字、状态，再按住 Ctrl（Drive.lua；原来 Alt，用户 11-29「不要用到alt建」）
     if UIS.MouseEnabled and not (UIS.TouchEnabled and not UIS.KeyboardEnabled) then
       local hint = label(bar0, T("xr.altHint"), TH.F.body or TH.F.bold, TH.S.tiny or TH.S.small, TH.C.MUTE, 3)
       hint.Name = "AltHint"

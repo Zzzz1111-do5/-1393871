@@ -3,7 +3,7 @@
 --   ① F7 轰炸瞄准镜（战雷的「轰炸机视角」）：镜头到机腹往下看、十字中心就是炸弹落点；选上炸弹；平显收起；鼠标左右修航向、教官平飞；
 --      F7 这时不开性能面板（Ctrl + F7 才开）
 --   ② Shift + B 投弹数量：单投 → 双投 → 齐投 → 单投
---   ③ Alt + 中键 标目标点（兴趣点）；落点走到目标点自动投，炸点离目标点近；屏幕上红方框 + 箭头 + 倒计时；地上红方框
+--   ③ 中键 标目标点（兴趣点；开着瞄准镜 / 选着炸弹时，原来 Alt + 中键）；落点走到目标点自动投，炸点离目标点近；屏幕上红方框 + 箭头 + 倒计时；地上红方框
 --   ④ 航向偏得多：箭头变灰、飞过去不投
 --   ⑤ 双投两枚同时出；齐投一枚接一枚把这种炸弹投完
 --   ⑥ 下飞机：瞄准镜、目标点都收掉
@@ -129,7 +129,7 @@ check(C.flyBombSeries() == 0, "再按：齐投")
 shiftB()
 check(C.flyBombSeries() == 1, "再按：回到单投")
 
-print("③ Alt + 中键 标目标点 → 落点到了自动投")
+print("③ 中键 标目标点（开着瞄准镜 / 选着炸弹）→ 落点到了自动投")
 -- ① 里鼠标往右修了十来度航向：飞行物理（11-26 晚）以后轰-6K 照真机慢慢压坡度转过去、再改平，要好几秒；还带着坡度在转的时候航迹是弯的，
 --   照「顺着现在的速度方向」放的目标点会越偏越远（落点偏出七成杀伤半径就不投）——等它转完、改平再标
 T.runUntil(function()
@@ -137,12 +137,11 @@ T.runUntil(function()
   return math.abs(math.deg(math.asin(math.max(-1, math.min(1, r.Y))))) < 0.8 and math.abs(js.rr or 0) < 0.02
 end, 15)
 R.run(1)
-T.key(Enum.KeyCode.LeftAlt, true)
+check(C.flyWantsPoi ~= nil and C.flyWantsPoi() == true, "开着瞄准镜 / 选着炸弹：中键归标目标点（不再要按 Alt）")
 T.mouse(true, 640, 360, Enum.UserInputType.MouseButton3)
 T.mouse(false, 640, 360, Enum.UserInputType.MouseButton3)
-T.key(Enum.KeyCode.LeftAlt, false)
 R.run(0.1)
-check(js.poi ~= nil, "Alt + 中键：标了目标点")
+check(js.poi ~= nil, "中键：标了目标点")
 -- 换成落点前方 3 秒的地方（地速 × 3），看自动投
 local hv = R.Vector3.new(js.vel.X, 0, js.vel.Z)
 local dir, gs = hv.Unit, hv.Magnitude

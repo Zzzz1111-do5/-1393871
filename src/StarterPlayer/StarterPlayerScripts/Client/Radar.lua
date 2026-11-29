@@ -2,19 +2,19 @@
 --   用户 11-24 夜：「战雷我记得不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」
 --   用户 11-27：「飞机雷达按型号照战雷做、能用键控制雷达方向」
 --   每型、每个科技树版本的雷达在 ReplicatedStorage/Radars.lua（Fly.lua 开飞时按 AirDefs.radarOf(型号, TreeKey) 取到 st.rd：F-16A 是 APG-66、苏-30SM 是 N011M）
---   ① 扫描区：各型自己的扫描方式（rd.scans：方位半宽 × 行数，第一个是默认，Alt+Z 换）；波束按真机的扫描速度（rd.rate：机械扫描约 60°/秒、相控阵快，
+--   ① 扫描区：各型自己的扫描方式（rd.scans：方位半宽 × 行数，第一个是默认，9 换）；波束按真机的扫描速度（rd.rate：机械扫描约 60°/秒、相控阵快，
 --      用户 11-27 定的）在扫描区里一行一行来回扫——扫一帧 = 行数 × 2 × 半宽 / 速度（APG-68 ±60°×2 行 4 秒、×4 行 8 秒；KLJ-5 1.6 秒）。
 --      **地平稳定**：方位按航向的水平投影、俯仰按地平线（真机给天线俯仰也是按地平线）；扫描中心可挪（「能用键控制雷达方向」）：←→ 方位
---      （|中心| ≤ 万向架 − 半宽：±60° 宽扫时挪不动，苏-35S 的转台能挪到 ±60°）、Alt+↑↓ / Alt+滚轮 俯仰、Alt+C 或双击雷达屏回中
+--      （|中心| ≤ 万向架 − 半宽：±60° 宽扫时挪不动，苏-35S 的转台能挪到 ±60°）、↑↓ 俯仰、- 或双击雷达屏回中
 --   ② 发现：**波束真扫过才算**——目标在这一帧波束扫过的那段里（方位 ± 波束半宽，俯仰离这一行不到半行 + 0.5°），再过 sees()：万向架（机体坐标
 --      ±az、+elU / −elD，扫描区挪到外面的那段看不见）、量程（窄扇区 × far；脉冲多普勒往下看 × ldK）、置零（pd：目标对地速度在视线上的分量 < notch——
 --      它侧着飞、把你放在 3 / 9 点）、地杂波（pulse：往下看、目标离地低于波束在那里的半宽 + 150 格）。扫到的亮一下，一帧多一点（RD.fade）以后暗掉
---   ③ 模式（Alt+E 循环，这部雷达没有的跳过，RD.modes）：RWS 搜索 → TWS 边扫边跟（rd.tws > 0：最多 rd.tws 批航迹，扫到就更新、两次之间按速度外推，
---      两帧没扫到就丢；AWG-9 只能用 twsScans 那两种扫描；R / Alt+T 在航迹里换指定目标；**对指定航迹打主动雷达弹不用 STT**：Fly.lua 的弹锁着指定航迹，
+--   ③ 模式（8 循环，这部雷达没有的跳过，RD.modes）：RWS 搜索 → TWS 边扫边跟（rd.tws > 0：最多 rd.tws 批航迹，扫到就更新、两次之间按速度外推，
+--      两帧没扫到就丢；AWG-9 只能用 twsScans 那两种扫描；R 在航迹里换指定目标；**对指定航迹打主动雷达弹不用 STT**：Fly.lua 的弹锁着指定航迹，
 --      每次航迹更新报一次 lockOn（带 tws = 一帧几秒），服务器的数据链等一帧、对方告警器不报锁定，导弹开导引头时才报）→ ACM 近战（rd.acm：
---      平显视场 / 竖扫 / 瞄准线 / 可挪 / 头盔，机体坐标；Alt+Z 换子模式，可挪的用 ←→ / Alt+↑↓ 挪、头盔的跟着镜头看的方向；RD.ACQ 格（真机 10 海里）
+--      平显视场 / 竖扫 / 瞄准线 / 可挪 / 头盔，机体坐标；9 换子模式，可挪的用 ←→ / ↑↓ 挪、头盔的跟着镜头看的方向；RD.ACQ 格（真机 10 海里）
 --      以内第一个扫到的自动进 STT，不管选的是什么弹）→ 回 RWS
---   ④ STT 单目标跟踪（st.rdLock）：Alt+F 锁雷达屏上选中的（照战雷手动锁，用户 11-27 定的；Fly.lua G.flyRadarLock 查锁定距离）、近战自动截获；
+--   ④ STT 单目标跟踪（st.rdLock）：Y 锁雷达屏上选中的（照战雷手动锁，用户 11-27 定的；Fly.lua G.flyRadarLock 查锁定距离）、近战自动截获；
 --      天线跟着目标（只看万向架）；看不见了（置零 / 地杂波 / 出了万向架 / 太远）先按记忆外推 RD.MEM 秒（屏上 STT MEM），还是没有就丢锁
 --      （提示置零 / 丢失）、回到原来的扫描；跟踪着每半秒报一次 lockOn（数据链、对方的告警）。换模式、关雷达就断开。
 --      **跟所选武器脱钩**：雷达弹锁它（Fly.lua）、红外弹导引头跟着它指、机炮提前量优先算它
@@ -31,8 +31,8 @@
 --   G.airRadarContacts()：屏上的 { em, az, dist, locked }；G.radarHas(st, em)：在不在屏上；G.radarNext(st, cur)：下一个（TWS 在航迹里轮）；
 --   G.radarStt(st, em) / G.radarUnlock(st)：进 / 出单目标跟踪；G.radarTrackOf(st, em)：TWS 航迹；G.radarTwsSel(st)：指定的航迹（Fly.lua 的雷达弹锁它）；
 --   G.radarState()：模式、扫描区、波束、一帧几秒（测试；以后同步给服务器、座舱雷达页用）；G.radarAcmZone()：近战扫描区（WtFlight 画在平显上）
---   键（只给有雷达的固定翼，Fly.lua 让出了这些 Alt 组合键）：Alt+R 开关、Alt+Q 量程、Alt+E 模式、Alt+Z 扫描方式 / 近战子模式、
---   ←→ 方位、Alt+↑↓ / Alt+滚轮 俯仰挪天线（11-28 起左右不用按 Alt）、Alt+C 回中、Alt+T 选目标（同 R）、Alt+F 锁定 / 解锁
+--   键（只给有雷达的固定翼；用户 11-29「不要用到alt建」以后全是单键，原来是战雷的 Alt 组合键）：0 开关、7 量程、8 模式、9 扫描方式 / 近战子模式、
+--   ←→ 方位、↑↓ 俯仰挪天线（有雷达的飞机 ↑↓ 不当油门）、- 回中、R 选目标（雷达锁着时换屏上的下一个）、Y 锁定 / 解锁
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 
@@ -397,7 +397,7 @@ function Radar.init(G)
   end
   G.radarOn = function() return S.on end
 
-  -- 进 / 出单目标跟踪（STT）。Fly.lua 的 Alt+F 先查过「在屏上、看得见、锁定距离」；近战自动截获直接进
+  -- 进 / 出单目标跟踪（STT）。Fly.lua 的 Y（锁定）先查过「在屏上、看得见、锁定距离」；近战自动截获直接进
   local function enterStt(st, em)
     local root = em and em.Parent and em:FindFirstChild("Root")
     if not root then return false end
@@ -457,38 +457,45 @@ function Radar.init(G)
     S.ctrAz, S.ctrEl, S.slewAz, S.slewEl = 0, 0, 0, 0
     if not quiet then toast("rd.center") end
   end
-  local function altDown() return UIS:IsKeyDown(Enum.KeyCode.LeftAlt) or UIS:IsKeyDown(Enum.KeyCode.RightAlt) end
   local function mine(st) return st ~= nil and st == lastSt and G.fly == st and st.pilot and st.rd ~= nil end
 
-  -- 键（战雷的默认键：Alt+R 开关、Alt+T 选目标、Alt+F 锁定；Alt+Q 量程、Alt+E 模式、Alt+Z 扫描方式、Alt+C 回中）。只在正开着这架有雷达的飞机时
-  --   （下了飞机按 Alt+R 不再改 S.on）；Fly.lua 按住 Alt 时把这些键让出来（不再串成 R 换目标、T 迎角限制、Q / E 方向舵、F 发导弹、C 自由视角）
+  -- 键（用户 11-29「不要用到alt建」：原来照战雷的默认键 Alt+R 开关、Alt+T 选目标、Alt+F 锁定、Alt+Q 量程、Alt+E 模式、Alt+Z 扫描方式、Alt+C 回中——
+  --   Mac 上 Alt 是 Option，Studio 里还被抢）：全换成不用组合的单键，跟飞机别的键不撞——
+  --   0 开关、Y 锁定 / 解锁（Fly.lua G.flyRadarLock）、7 量程、8 模式、9 扫描方式、- 天线回中；选目标就是 R（Fly.lua：雷达锁着时换屏上的下一个）；
+  --   ←→ 方位、↑↓ 俯仰（下面每帧）。只在正开着这架有雷达的飞机时；无线电菜单开着（O，数字键选无线电）时数字键让给它
+  local RADAR_KEYS = {
+    [Enum.KeyCode.Zero] = "power", [Enum.KeyCode.Y] = "lock", [Enum.KeyCode.Seven] = "range",
+    [Enum.KeyCode.Eight] = "mode", [Enum.KeyCode.Nine] = "scan", [Enum.KeyCode.Minus] = "center",
+  }
+  G.radarKeys = RADAR_KEYS   -- Fly.lua 看这些键归雷达
   UIS.InputBegan:Connect(function(io, gp)
-    if gp or not mine(lastSt) or not altDown() then return end
-    local st, rd, k = lastSt, lastSt.rd, io.KeyCode
-    if k == Enum.KeyCode.R then
+    if gp or not mine(lastSt) then return end
+    local st, rd = lastSt, lastSt.rd
+    local what = RADAR_KEYS[io.KeyCode]
+    if not what then return end
+    if what ~= "lock" and G.radioOpen and G.radioOpen() then return end
+    if what == "power" then
       S.on = not S.on
       if not S.on then
         st.rdLock = nil
         dropAll()
       end
       toast(S.on and "wt.radarOn" or "wt.radarOff")
-    elseif k == Enum.KeyCode.Q then
+    elseif what == "range" then
       S.scale = S.scale % #SCALES + 1
       local sc = rd.scans[S.scan] or rd.scans[1]
       toast("wt.radarRange", string.format("%.0f", rd.range * (sc.far or 1) * SCALES[S.scale] / AD.M / 1000))
-    elseif k == Enum.KeyCode.E then
+    elseif what == "mode" then
       nextMode(st, rd)
-    elseif k == Enum.KeyCode.Z then
+    elseif what == "scan" then
       nextScan(st, rd)
-    elseif k == Enum.KeyCode.C then
+    elseif what == "center" then
       center()
-    elseif k == Enum.KeyCode.T then
-      if G.flyNextTarget then G.flyNextTarget(true) end   -- true：只在雷达屏上选（不管选的什么弹）
-    elseif k == Enum.KeyCode.F then
+    elseif what == "lock" then
       if G.flyRadarLock then G.flyRadarLock() end
     end
   end)
-  -- Alt+滚轮（Fly.lua 交过来，不再动油门）：天线俯仰一格 SLEW.wheel 度（像真机油门杆上的天线俯仰轮）；近战「可挪」挪它的扫描区
+  -- 滚轮挪天线（原来 Alt+滚轮，现在没有键调它：滚轮一直是油门，天线俯仰按 ↑↓）：天线俯仰一格 SLEW.wheel 度；近战「可挪」挪它的扫描区
   function G.radarWheel(z)
     if not mine(lastSt) then return end
     local d = (z > 0 and 1 or (z < 0 and -1 or 0)) * SLEW.wheel
@@ -562,7 +569,7 @@ function Radar.init(G)
       Z.key, Z.tag, Z.body = "acm" .. S.sub, k, true
       local A, h = g.az, (g.el1 - g.el0) / 2
       local cAz, cEl = 0, (g.el0 + g.el1) / 2
-      if g.slew then   -- 可挪：←→、Alt+↑↓ / 滚轮挪（夹在万向架里）
+      if g.slew then   -- 可挪：←→、↑↓ 挪（夹在万向架里）
         S.slewAz = clamp(S.slewAz, -math.max(0, rd.az - A), math.max(0, rd.az - A))
         S.slewEl = clamp(S.slewEl, -rd.elD - g.el0, rd.elU - g.el1)
         cAz, cEl = S.slewAz, cEl + S.slewEl
@@ -656,10 +663,10 @@ function Radar.init(G)
     local p0 = cf.Position
     local f, r = hzBasis(cf)
     -- 挪扫描中心（近战「可挪」挪它的扫描区）：← / → 左右偏转——用户 11-28「飞机雷达偏转改成左右建控制吧」：不用再按 Alt
-    --   （开飞机时左右方向键原来没用）；俯仰照旧 Alt+↑↓ / Alt+滚轮（↑ / ↓ 不按 Alt 是油门）；聊天框里打字时不挪
+    --   （开飞机时左右方向键原来没用）；↑ / ↓ 俯仰（用户 11-29「不要用到alt建」：原来 Alt+↑↓ / Alt+滚轮，有雷达的飞机 ↑↓ 不再当油门）；聊天框里打字时不挪
     if G.fly == st and not UIS:GetFocusedTextBox() then
       local dx = (UIS:IsKeyDown(Enum.KeyCode.Right) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.Left) and 1 or 0)
-      local dy = altDown() and ((UIS:IsKeyDown(Enum.KeyCode.Up) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.Down) and 1 or 0)) or 0
+      local dy = (UIS:IsKeyDown(Enum.KeyCode.Up) and 1 or 0) - (UIS:IsKeyDown(Enum.KeyCode.Down) and 1 or 0)   -- ↑↓ 天线俯仰（原来 Alt+↑↓；有雷达的飞机 ↑↓ 不再当油门）
       if S.mode == "acm" then
         S.slewAz += dx * SLEW.az * dt
         S.slewEl += dy * SLEW.el * dt
@@ -859,7 +866,7 @@ function Radar.init(G)
           local b = blips[nBl]
           b.f.Position = U2.fromScale(xOf(sr.az), yOf(sr.dist))
           b.f.BackgroundTransparency = clamp(age / fade, 0, 0.85)
-          local sel = st.rdSel == em or (st.lock ~= nil and st.lock.em == em)   -- 选中的（R / Alt+T）、别的弹锁着的
+          local sel = st.rdSel == em or (st.lock ~= nil and st.lock.em == em)   -- 选中的（R）、别的弹锁着的
           b.l1.Visible, b.l2.Visible = sel, sel
           b.iff.Visible = sr.friend == true
           b.iff.BackgroundTransparency = b.f.BackgroundTransparency

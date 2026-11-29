@@ -4,7 +4,7 @@
 --   驾驶（服务器推来的 S.veh.air）：位置在本地算，每秒 15 次报给服务器（Air.lua 查速度、查撞地）
 --     固定翼（用户 11-21：改成 WASD 控制方向、不要准心控制；飞机太灵活）：键盘就是驾驶杆——S 拉杆抬头、W 推杆低头、A / D 滚转、
 --       Q / E 方向舵（杆量按住 0.25～0.3 秒匀速推满、松开回中），Shift / Ctrl 油门（推满再推进加力，↑ / ↓ 同样）；松杆 1 g、保持坡度（不回正）；
---       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住 Alt 鼠标自由看；
+--       镜头钉在机身后上方顺着机头看，机头前方的全息标记一直在屏幕正中（航炮就打那里）；按住右键拖动自由看；
 --       滚转、俯仰角速度和最大过载收到真飞机的五六七成（AGIL）。无人机（平板上飞）照旧鼠标给方向、W / S 油门；
 --       开着光电吊舱、飞出作战区自动掉头时也是按给的方向自动飞（教官）；
 --       速度不够失速（机头往下掉）、爬升掉速、俯冲加速、拉杆转弯掉能量；跑道 / 甲板上：油门加速，速度够了按 S 抬头离地；
@@ -1171,7 +1171,7 @@ function Fly.init(G)
     return true
   end
   G.flyBombsight = setBS
-  -- Alt + 中键（战雷默认）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
+  -- 中键（选着炸弹 / 开着轰炸瞄准镜时，G.flyWantsPoi；原来战雷默认的 Alt + 中键）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
   local function markPoi()
     if not st or not st.pilot then return end
     local o, dir = cam.CFrame.Position, cam.CFrame.LookVector
@@ -1193,6 +1193,14 @@ function Fly.init(G)
     end
   end
   G.flyMarkPoi = markPoi
+  -- 中键归不归标目标点（用户 11-29「不要用到alt建」：原来 Alt + 中键）：开着挂炸弹的固定翼、选着炸弹（或者开着轰炸瞄准镜）——
+  --   这时中键标目标点（对着天上取消），别的时候中键照旧标记敌人给全队（WtComms.lua 看这个让开）
+  function G.flyWantsPoi()
+    if not st or not st.pilot or st.d.kind ~= "jet" or st.uav or st.eo then return false end
+    if st.bsight then return true end
+    local wid, w = curW()
+    return w ~= nil and w.kind == "bomb" and left(wid) > 0
+  end
   -- F7 归不归轰炸瞄准镜（Perf.lua 的性能面板也用 F7）：开着挂炸弹的固定翼（或者瞄准镜开着）、没按 Ctrl
   function G.flyWantsF7()
     if not st or not st.pilot or st.d.kind ~= "jet" or st.uav then return false end
@@ -1391,7 +1399,7 @@ function Fly.init(G)
   end
   G.flyFreeLook = function(on) if on then flStart("rmb") else flStop() end end   -- 测试用
   -- 战雷的投弹（用户 11-24：「……包括投弹以及各方面操作细节和手感」）：Shift + B 投弹数量（单投 → 双投 → 齐投，整局记着）；
-  --   F7 轰炸瞄准镜（战雷的「轰炸机视角」）；Alt + 中键在镜头中心对着的地面标目标点（战雷的「兴趣点」）：落点走到目标点自动投
+  --   F7 轰炸瞄准镜（战雷的「轰炸机视角」）；中键（选着炸弹时）在镜头中心对着的地面标目标点（战雷的「兴趣点」）：落点走到目标点自动投
   --   （航向偏太多这一趟不投）。画面在 Bombsight.lua，地上的红方框在 Marks.lua
   local bombSeries = 1   -- 1 单投、2 双投、0 齐投（这种炸弹全部，一枚接一枚）
   G.flyBombSeries = function(v) if v ~= nil then bombSeries = v end return bombSeries end
@@ -1476,8 +1484,8 @@ function Fly.init(G)
     end
     return best
   end
-  -- 雷达弹照战雷手动锁（用户 11-27 定的）：不再「选了雷达弹就自动锁最近的」——雷达屏上的目标 R / Alt+T 选中（st.rdSel，屏上「|—|」），
-  --   Alt+F 锁定进雷达的单目标跟踪（STT：Radar.lua 的 st.rdLock）、再按一下解锁；锁着时 R / Alt+T 换成屏上的下一个。红外弹、空地弹、炸弹照旧自动挑
+  -- 雷达弹照战雷手动锁（用户 11-27 定的）：不再「选了雷达弹就自动锁最近的」——雷达屏上的目标 R 选中（st.rdSel，屏上「|—|」），
+  --   Y 锁定进雷达的单目标跟踪（STT：Radar.lua 的 st.rdLock）、再按一下解锁；锁着时 R 换成屏上的下一个（用户 11-29 去掉 Alt 以前是 Alt+F / Alt+T）。红外弹、空地弹、炸弹照旧自动挑
   --   **雷达锁定跟所选武器脱钩**（战雷那样）：STT 是雷达自己的，选什么弹都能锁；雷达弹的锁（st.lock）就锁雷达跟踪着的那架（或者 TWS 里指定的航迹），
   --   红外弹的导引头跟着雷达指（雷达锁着的在导引头视场里就先咬它），机炮的提前量优先算雷达锁着的（gunStick）
   --   手机还没有锁定键（第 7 步加：点亮点选、按钮锁）：R 选中就锁
@@ -1503,15 +1511,16 @@ function Fly.init(G)
     end
     return true
   end
-  G.flyRadarLockOn = function(em)   -- 直接锁这一架（同 Alt+F 锁选中的；测试用）：锁上返回 true
+  G.flyRadarLockOn = function(em)   -- 直接锁这一架（同 Y 锁选中的；测试用）：锁上返回 true
     if not st or not st.rd then return false end
     return (radarLockOn(em))
   end
-  -- radarKey：Alt+T（Radar.lua 转过来）——只在雷达屏上选，不管选的什么弹；R 照旧：选着雷达弹在雷达屏上选，别的弹按导引头挑
+  -- R 换目标：选着雷达弹、或者雷达锁着（用户 11-29「不要用到alt建」以后没有 Alt+T 了：锁着时 R 把雷达锁换到屏上的下一个，不管选的什么弹）
+  --   在雷达屏上选；别的时候按导引头挑。radarKey = true：只在雷达屏上选（测试用，原来的 Alt+T）
   function G.flyNextTarget(radarKey)
     if not st then return end
     local _, w = storeW()
-    if st.rd and (radarKey == true or radarManual(w)) then
+    if st.rd and (radarKey == true or radarManual(w) or st.rdLock ~= nil) then
       local lk = st.rdLock
       local cur = (lk and lk.em) or st.rdSel
       local nx = G.radarNext and G.radarNext(st, cur)
@@ -1533,7 +1542,7 @@ function Fly.init(G)
     local c = pickTarget(w, st.lock and st.lock.id)
     st.lock, st.lockT = c, 0
   end
-  -- Alt+F（Radar.lua 转过来）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
+  -- Y（Radar.lua 转过来；原来 Alt+F）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
   function G.flyRadarLock()
     if not st or not st.pilot or not st.rd then return end
     local lk = st.rdLock
@@ -1639,9 +1648,8 @@ function Fly.init(G)
     local kb = not st.uav and not G.mobile
     local mAim = kb and mouseAim   -- 战雷式：鼠标给方向（教官飞），按方向键时直接操纵
     local up, dn
-    -- 按住 Alt 的 ↑↓ 归雷达（有雷达的飞机：Alt+↑↓ 天线俯仰；←→ 不按 Alt 就是方位偏转，Radar.lua），不动油门；Alt+Q / Alt+E 也不打舵（下面）
-    local altRd = st.rd ~= nil and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt))
-    local kUp, kDn = key(Enum.KeyCode.Up) and not altRd, key(Enum.KeyCode.Down) and not altRd
+    -- 有雷达的飞机 ↑↓ 归雷达（天线俯仰；←→ 方位偏转，Radar.lua），不动油门——用户 11-29「不要用到alt建」：原来要按住 Alt；油门照旧 Shift / Ctrl / 滚轮
+    local kUp, kDn = key(Enum.KeyCode.Up) and st.rd == nil, key(Enum.KeyCode.Down) and st.rd == nil
     if kb then
       up = key(Enum.KeyCode.LeftShift) or key(Enum.KeyCode.RightShift) or kUp or (touch and touch.up)
       dn = key(Enum.KeyCode.LeftControl) or key(Enum.KeyCode.RightControl) or kDn or (touch and touch.down)
@@ -1682,7 +1690,7 @@ function Fly.init(G)
       end
       st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.25)
       st.kR = ramp(st.kR or 0, rollIn, 0.25)
-      st.kY = ramp(st.kY or 0, altRd and 0 or ((key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)), 0.3)   -- Alt+Q 是雷达量程、Alt+E 雷达模式
+      st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end
     if G.mobile and controls then   -- 手机：摇杆直接当驾驶杆（往前推是低头）
@@ -2261,7 +2269,7 @@ function Fly.init(G)
     local lift = st.rpm >= 92
     local auto = st.out and not st.ground   -- 熄火自转下滑：还能往前飘一点，快落地时拉总距（空格）下沉慢一些
     -- 用户：桨盘对着哪里往哪飞（按受力算，要有物理引擎的感觉），准心决定机头朝向——
-    --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 Alt 自由看，机头不跟）
+    --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 C 自由看，机头不跟）
     --   准心往下 / 往上：桨盘前倾 / 后仰（往前飞 / 带杆刹车、倒飞），A / D 桨盘左右倾（侧飞）；W 升、S 降；空格下飞机
     --   拉力顺着桨盘法线：倾得越多水平推力越大、往上托的越少（猛一推杆先掉一点高度）；速度有惯性，松杆桨盘回平但人还往前冲，靠阻力慢慢停
     --   快速前飞时转机头，桨盘自动往那边压坡度（协调转弯），航迹跟着机头弯过去；侧面阻力大，侧飞快不起来
@@ -2275,7 +2283,7 @@ function Fly.init(G)
       - ((key(Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
     if not G.mobile then
       local qe = (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)
-      if qe ~= 0 then   -- Q / E：转准心的方位（按住 Alt 自由看时转机头记着的那个方位）
+      if qe ~= 0 then   -- Q / E：转准心的方位（按住 C 自由看时转机头记着的那个方位）
         local dy = -qe * rad(d.yaw) * dt
         if st.noseYaw then st.noseYaw += dy else st.camYaw = (st.camYaw or st.yaw) + dy end
       end
@@ -2311,7 +2319,7 @@ function Fly.init(G)
     -- 驾驶杆 → 桨盘想要的倾角（俯仰：负的是低头 = 往前倾）；松杆桨盘回平
     --   用户 11-22：「准心决定机头对准哪里——鼠标准心往下，螺旋桨对准前面，往前飞；准心突然往上，直升机受力往后和往上」：
     --   电脑上俯仰跟着准心（镜头的俯仰）：准心比平常那个略往下看的角度（AIM0）低多少，机头、桨盘就往前倾多少（到型号的最大倾角为止），
-    --   高多少就往后仰多少（W / S 是总距，不再前推后拉）；按住 Alt 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
+    --   高多少就往后仰多少（W / S 是总距，不再前推后拉）；按住 C 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
     local tP = -fwdIn * maxT
     if not G.mobile then
       local AIM0 = -0.15   -- 坐进来时镜头的俯仰（略往下看）：这时桨盘是平的
@@ -2400,22 +2408,18 @@ function Fly.init(G)
 
   ---------------------------------------------------------------- 输入
 
-  local RADAR_ALT = {}   -- 按住 Alt 时归雷达的键（Radar.lua：R 开关、T 选目标、F 锁定、Q 量程、E 模式、Z 扫描方式、C 回中、方向键挪天线）
-  for _, kc in ipairs({ "R", "T", "F", "Q", "E", "Z", "C", "Up", "Down", "Left", "Right" }) do RADAR_ALT[Enum.KeyCode[kc]] = true end
   UIS.InputBegan:Connect(function(io, gp)
     if gp or not st then return end
     local k = io.KeyCode
     -- 用户：空格键脱离载具（在天上就跳伞）；战雷式（不当步兵）没有跳伞、下飞机——空格是机轮刹车（地上），回机库长按 H（Hud.lua）
     if k == Enum.KeyCode.Space and not (G.hangarActive and G.hangarActive()) then G.R.Drive:FireServer({ op = "exit" }) return end
     if not st.pilot then return end
-    -- Alt 组合键只给雷达（有雷达的固定翼；战雷的默认键 Alt+R 开关、Alt+T 选目标、Alt+F 锁定，Radar.lua 接）：原来 Alt+T 同时切迎角限制、
-    --   Alt+R 同时换目标、Alt+F 同时发导弹。W / S / A / D 不拦（座舱里按住 Alt 转头时还得能拉杆）；Alt+中键标目标点按 UserInputType 判断，不受影响
-    if st.rd and RADAR_ALT[k] and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) then return end
+    -- 雷达的键（0 开关、Y 锁定、7 量程、8 模式、9 扫描、- 回中）归 Radar.lua，这里不管（用户 11-29「不要用到alt建」：原来是 Alt 组合键）
     if io.UserInputType == Enum.UserInputType.MouseButton1 then
       if G.interiorHover and G.interiorHover() then return end   -- 座舱里对着屏幕边的按键：左键是按键，不开炮（Interior.lua）
       st.firing = true
-    elseif io.UserInputType == Enum.UserInputType.MouseButton3 and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) and st.d.kind == "jet" then
-      markPoi()   -- 战雷：Alt + 中键 标目标点（兴趣点）
+    elseif io.UserInputType == Enum.UserInputType.MouseButton3 and G.flyWantsPoi() then
+      markPoi()   -- 战雷的标目标点（兴趣点）：选着炸弹、或者开着轰炸瞄准镜时中键标（原来 Alt + 中键；别的时候中键照旧全队标记，WtComms.lua）
     elseif k == Enum.KeyCode.F then   -- 发导弹 / 火箭 / 炸弹（选中的那种）
       st.missile = true
     elseif k == Enum.KeyCode.C and st.d.kind == "jet" and st.uav then   -- 无人机：准星圈回到正前方，按航迹（飞机照直飞）
@@ -2480,8 +2484,6 @@ function Fly.init(G)
     if gp or not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end
     if st.uav or st.eo then   -- 平板前视光电：滚轮细调倍率（1× ~ 12×）
       st.zoom = clamp(st.zoom * (1 + 0.18 * io.Position.Z), 1, 40)
-    elseif st.pilot and st.rd and (key(Enum.KeyCode.LeftAlt) or key(Enum.KeyCode.RightAlt)) then   -- Alt+滚轮归雷达（挪天线俯仰），不动油门
-      if G.radarWheel then G.radarWheel(io.Position.Z) end
     elseif st.pilot and st.d.kind == "jet" then   -- 战雷：滚轮是油门（一格 5%，推过 100% 就是加力）
       st.thr = clamp(st.thr + io.Position.Z * 5, 0, st.d.ab and 130 or 100)
     end
@@ -2802,7 +2804,7 @@ function Fly.init(G)
       st.eoYaw -= md.X * SENS
       st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.5, 0.35)
     else
-      local pitLook = key(Enum.KeyCode.LeftAlt) and G.interiorOn and G.interiorOn()   -- 座舱里按住 Alt 自由看（Interior.lua 转头）：准心不动
+      local pitLook = key(Enum.KeyCode.C) and G.interiorOn and G.interiorOn()   -- 座舱里按住 C 自由看（Interior.lua 转头）：准心不动（原来按住 Alt，用户 11-29「不要用到alt建」）
       if st.bsight and d.kind == "jet" and st.pilot then
         -- 轰炸瞄准镜里（战雷）：鼠标左右只细细地修航向（教官带着转、保持平飞），上下不管；纯键盘驾驶时鼠标不管飞
         if mouseAim and not G.mobile then
@@ -2851,8 +2853,8 @@ function Fly.init(G)
       -- 直升机：机头跟着准心转（鼠标转的就是准心）；手机没有鼠标、坐后面的人不开飞机：镜头跟着机头一起转
       if d.kind == "heli" then
         if (G.mobile or not st.pilot) and st.yawSeen then st.camYaw += angDiff(st.yawSeen, st.yaw) end
-        -- 按住 Alt 自由看：机头停在按下时的准心上；松开回到原来的准心
-        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.LeftAlt)
+        -- 按住 C 自由看（原来按住 Alt，用户 11-29「不要用到alt建」）：机头停在按下时的准心上；松开回到原来的准心
+        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.C)
         if alt and not st.freeLook then
           st.freeLook = { st.camYaw, st.camPitch }
           st.noseYaw, st.nosePitch = st.camYaw, st.camPitch   -- 机头的方位、俯仰都停在按下那一刻
@@ -3183,7 +3185,7 @@ function Fly.init(G)
         st.fireLatch = false
       end
     end
-    -- 战雷的 CCRP（Alt + 中键标的目标点）：落点顺着航迹走到目标点就自动投（按投弹数量；齐投让一串的中间落在目标上）；
+    -- 战雷的 CCRP（选着炸弹按中键标的目标点）：落点顺着航迹走到目标点就自动投（按投弹数量；齐投让一串的中间落在目标上）；
     --   航向偏得多（落点从目标旁边超过七成杀伤半径走过）这一趟不投，掉头再来。在地上、瞄准镜外面也照样算（屏幕上的箭头在 Bombsight.lua）
     st.ccrp = nil
     if st.bsight and (st.ground or st.crashed or not st.pilot) then setBS(false) end
@@ -3230,7 +3232,7 @@ function Fly.init(G)
         -- 雷达弹锁的就是雷达跟踪着的：STT，或者 TWS 里指定的航迹（不用 STT：对方告警器不报锁定，Radar.lua 每次航迹更新报一次数据链）
         local want = (rdl and rdl.em) or (G.radarTwsSel and G.radarTwsSel(st)) or nil
         if st.lock and st.lock.em ~= want then st.lock, st.lockT = nil, 0 end
-        if st.lock then st.lock.tws = rdl == nil end   -- 指定航迹上又按了 Alt+F（进了 STT）/ STT 丢了还在航迹里：同一架，换个跟法
+        if st.lock then st.lock.tws = rdl == nil end   -- 指定航迹上又按了 Y（进了 STT）/ STT 丢了还在航迹里：同一架，换个跟法
         if not st.lock and want then
           local c = candOf(w, want)
           if c and inTrack(w, c) then
@@ -3303,7 +3305,7 @@ function Fly.init(G)
         end
       end
       if not st.lock then
-        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R / Alt+T 选、Alt+F 锁），不自动挑
+        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑
         st.lockT = 0
       end
     else

@@ -213,9 +213,7 @@ if js and foe then
     foe.root.CFrame = js.cf * CF(60, 20, -700)
     if not js.lock and w and w.seeker == "radar" and C.radarHas and C.radarHas(js, foe.model) then   -- 雷达弹照战雷手动锁（11-27）：屏上有了它，R 选中、Alt+F 锁定
       T.tap(Enum.KeyCode.R)
-      T.key(Enum.KeyCode.LeftAlt, true)
-      T.tap(Enum.KeyCode.F)
-      T.key(Enum.KeyCode.LeftAlt, false)
+      T.tap(Enum.KeyCode.Y)   -- Y 锁定（原来 Alt+F）
     end
     return js.lock ~= nil
   end, 4)
