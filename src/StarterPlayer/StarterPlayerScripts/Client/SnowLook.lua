@@ -84,7 +84,7 @@ function SnowLook.init(G)
   --   各贴在一块薄片上（models/snow/sky.glb：N_skyft__Body …、N_moontex__Body、N_suntex__Body），导入时上传；这里读出来设到 Lighting 的 Sky 上
   --   昼夜照旧是 DayNight.lua 走；星空天空盒只在天黑（太阳落山后、天亮前）挂上，白天换回原来的天空（不然白天也是一片黑底星空）。离开雪山时还原
   --   白天的天空盒（11-29 用户「战雷怎么做到那么大那么精致的地图还不卡的」「那你就这么做」——战雷 / 3A 的「远山烘进天空盒」）：
-  --   海那边十几到四十公里外一道道雪山，Blender 里烘成六张图（tools/snow/skyfar.py → models/snow/skyfar.glb：N_farft__Body …），
+  --   雪原那头十几到四十公里外一道道雪山，Blender 里烘成六张图（tools/snow/skyfar.py → models/snow/skyfar.glb：N_farft__Body …），
   --   挂在天空盒上不花一点渲染（几十公里外没有视差，画成图看不出来）；没导入 skyfar.glb 照旧是原来的天空
   local SKY = { SkyboxFt = "skyft", SkyboxBk = "skybk", SkyboxLf = "skylf", SkyboxRt = "skyrt", SkyboxUp = "skyup", SkyboxDn = "skydn",
     MoonTextureId = "moontex", SunTextureId = "suntex" }

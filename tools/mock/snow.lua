@@ -87,16 +87,28 @@ do
   local hd = Map.ground(Map.POINTS[4].x, Map.POINTS[4].z)
   check(hd < L.y - 15, string.format("水电站（D）在坝下（%.0f 格，湖面 %.0f）", hd, L.y))
 end
--- 海上的冰岛（用户 11-26 夜）：岛外是海，两侧往外落进海里
-check(not Map.isLand(30000, 30000) and Map.ground(30000, 30000) < 0 and Map.isLand(0, 0), "岛外是海（" .. string.format("%.0f", Map.ground(30000, 30000)) .. " 格）")
+-- 谷外是雪原（11-29 用户「把雪山地图的海改成雪吧」；原来是海上的冰岛）：两侧山麓往外落到平的雪原上
+check(Map.isLand(30000, 30000) and math.abs(Map.ground(30000, 30000) - Map.PLAIN) < 0.01 and Map.isLand(0, 0),
+  "谷外是雪原（" .. string.format("%.0f", Map.ground(30000, 30000)) .. " 格，同谷底平地）")
 do
   local k, L, M = Map.chunkKind(16384, 16384)
-  check(k == "flat" and L == 0 and M == R.Enum.Material.Water, "外海按平的海铺（海水 + 海底）")
-  local coast = nil
-  for x = 3000, 9000, 40 do
-    if not coast and Map.floorH(x, 2400) < 0 then coast = x end
+  check(k == "flat" and L == Map.PLAIN and M == R.Enum.Material.Snow, "谷外的雪原按平的雪铺（" .. tostring(k) .. "、" .. tostring(L) .. "、" .. tostring(M) .. "）")
+  local plainAt, below0 = nil, nil
+  for x = 3000, 14000, 40 do
+    local h = Map.floorH(x, 2400)
+    if h < 0 and not below0 then below0 = x end
+    if not plainAt and x > 5000 and math.abs(h - Map.PLAIN) < 0.01 and Map.material(x, 2400, h, 0) == R.Enum.Material.Snow then plainAt = x end
   end
-  check(coast ~= nil and coast < 7000, "往东走到海边（x = " .. tostring(coast) .. "）")
+  check(below0 == nil and plainAt ~= nil, "往东走：山麓落到雪原（x = " .. tostring(plainAt) .. " 起是平的雪），一路没有低过 0 的海" .. (below0 and ("（x = " .. below0 .. " 低过 0）") or ""))
+  check(Map.FAR and Map.FAR.mat == "Snow" and math.abs(Map.FAR.y - (Map.PLAIN - 0.5)) < 0.01, "客户端远处那圈平地是雪（不是海面）")
+  -- 河出了谷慢慢变浅、埋进雪原：谷外雪原上没有冰面
+  local iceOut = 0
+  for z = 14000, 24000, 500 do
+    for x = -6000, 6000, 250 do
+      if Map.onIce(x, z) and not Map.inLake(x, z) and Map.valleyD(x, z) > 1.45 then iceOut = iceOut + 1 end
+    end
+  end
+  check(iceOut == 0, "谷外的雪原上没有河的冰面（" .. iceOut .. " 处）")
 end
 -- 找一处山脚的壳：谷边、山体模型盖着、比平地高很多
 local sx, sz = nil, nil

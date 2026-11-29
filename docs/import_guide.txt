@@ -38,14 +38,16 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
-  11-29 第六包（山不再一块块棱角、天上不再有一块块「建模」、更流畅；白天海那边一道道远山；开镜自动跟踪一动鼠标就解除）：
+  11-29 第六包（山不再一块块棱角、天上不再有一块块「建模」、更流畅；谷外的海改成雪原；白天雪原那头一道道远山；开镜自动跟踪一动鼠标就解除）：
     1) 换游戏文件（或者「三、只换脚本」：插入 ScriptsUpdate.rbxmx，插件自动换好）
     2) 换一次插件：插入 ScriptsUpdate.rbxmx 以后，资源管理器 Workspace 里的「全面大战场插件_右键存成本地插件」右键 →
        「Save / Export」→「Save as Local Plugin…」，同名覆盖旧插件，再把这个 Script 删掉、保存。
        新插件把谷外雪山的网格改成 Precise（一直用最细的一级），房子、树改回 Automatic——上一版插件改成的 Performance 为了帧数牺牲外观，山才一块块棱角。
        不换插件的话这一次也会改好（更新包自带的步骤），但旧插件下次打开地点又会改回去，Output 里会提醒
-    3) 新导入一个文件（可选，强烈推荐）：snow/skyfar.glb——白天的天空盒：海那边十几到四十公里外一道道雪山（Blender 里烘成六张图，
+    3) 新导入一个文件（可选，强烈推荐）：snow/skyfar.glb——白天的天空盒：雪原那头十几到四十公里外一道道雪山（Blender 里烘成六张图，
        战雷 / 3A 的「远山烘进天空盒」：不花一点渲染）。「导入 3D」导进 Workspace，开服自动收好；没导入的话白天还是原来的天空
+    · 谷外的海改成一望无际的雪原（用户「把雪山地图的海改成雪吧」）：两侧山麓落到平的雪原上，河出了谷慢慢埋进雪里；
+      地形改了，开服会自己重写一遍（烘焙过地形的话 Output 会提示再烘焙一次）
     · 天上那些透明切片拼的云、半透明球拼的积云都去掉了（就是天上一块块的「建模」，也是最费显卡的一样），只留 Roblox 自带的体积云；
       snow/clouds.glb 不用了，导过的留着也没事
     · 开镜「自己转」：新一点的坦克（M1A2 一族、豹 2A7V 这些猎歼式火控）按 R 测距时激光打在车上会自动跟踪，瞄准线跟着那辆车转——
@@ -136,7 +138,7 @@ require(game.ServerScriptService.Main.TerrainBake)()
       没导的那几座不摆（输出窗口会说缺哪几个），地形照样在：坦克、飞机撞山照旧算
     · snow/clouds.glb：天上的体积云（Fluffy Cloud，很小）——11-29 第六包起不用了（天上只留 Roblox 自带的云），没导的不用导，导过的留着也没事
     · snow/sky.glb：夜里的银河天空、木卫三月亮、太阳（七张贴图）
-    · snow/skyfar.glb（11-29 第六包加的）：白天的天空盒，海那边一道道远山（六张贴图，tools/snow/skyfar.py 用本仓库的山体模型烘的）
+    · snow/skyfar.glb（11-29 第六包加的）：白天的天空盒，雪原那头一道道远山（六张贴图，tools/snow/skyfar.py 用本仓库的山体模型烘的）
     · bld/snow.glb：山村、小村落、农庄的 20 种房子（积雪木屋、阿尔卑斯木屋、谷仓、二战石屋……被炸毁的楼、教堂废墟、塌了的木屋，76 MB）；
       没导入的话照同样的大小用零件拼
     · scenery/winter.glb：冬季树包拆出来的 15 种树、15 种灌木，还有地面的积雪、化雪泥地两张贴图（游戏里拿来换掉地形的雪、泥地）

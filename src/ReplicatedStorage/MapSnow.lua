@@ -21,20 +21,21 @@ Map.clamp, Map.smooth, Map.lerp = clamp, smooth, lerp
 
 Map.NAME = "snow"
 Map.SNOW = true
-Map.LANDONLY = true    -- 不打登陆战（没有港口、登陆艇、舰艇）；海只是岛外面的景
-Map.SEA = true         -- 用户 11-26 夜：「你把这个设计成一个海上的冰岛吧 然后外面包裹的都是一望无际的海」——岛外一圈地形海水，再往外客户端的海面铺到天边
+Map.LANDONLY = true    -- 不打登陆战（没有港口、登陆艇、舰艇）
+-- 谷外（11-29 用户「把雪山地图的海改成雪吧」）：原来是海上的冰岛（11-26 夜「你把这个设计成一个海上的冰岛吧 然后外面包裹的都是一望无际的海」），
+--   现在两侧山脊外面落到一望无际的雪原：地形铺平的雪到 ±SEA_R（名字沿用岛图的），再往外是客户端那圈远处平地（Map.FAR，画成雪），
+--   顶面同谷底（12 格）——山体模型脚下的平地本来就按「埋进雪原」摆的（SnowPeaks 的 far 11.5）
+Map.SEA = false
 Map.GRASS = false      -- 雪地：不写 Grass（不长草叶）
 Map.NOMIDAF = true     -- 两边基地各有跑道
 local K, HK = 3, 2
 Map.K, Map.HK = K, HK
 Map.R = 12288          -- 地形铺到 ±R
 Map.PLAY = 20480       -- 飞机的作战区
-Map.SEA_R = 24576      -- 地形海水铺到 ±SEA_R（同海岛图：远海那圈平面和地形水面接得上），再往外是客户端跟着镜头的海面
+Map.SEA_R = 24576      -- 地形铺平的雪原到 ±SEA_R（名字沿用岛图的），再往外是客户端跟着镜头的雪原（Map.FAR）
 Map.SEA_LIM = 0
-Map.SEA_DEPTH = 60     -- World.writeChunk 写海底的深度上限（近岸那一圈海底按块写；离岸远的整块按平的海铺：SEA_FLOOR）
-Map.SEA_FLOOR = 26     -- 外海：玄武岩海底在水面下 26 格（World.lua 铺平的海）
-Map.WATER_COLOR = Color3.fromRGB(34, 78, 96)   -- 冷海：深灰蓝（World.lua 设 Terrain.WaterColor）
-Map.SEA_FAR_COLOR = Color3.fromRGB(24, 58, 72)  -- 客户端远处那圈海面（不透明的平面，比透过水看海底的颜色暗一点）
+Map.SEA_DEPTH = 60     -- World.writeChunk 写水的深度上限（湖、河：现在没有海了）
+Map.WATER_COLOR = Color3.fromRGB(34, 78, 96)   -- 冷水：深灰蓝（World.lua 设 Terrain.WaterColor）
 Map.SHELF = 0
 Map.MAXH = 4500        -- 最高的地形（Map.rayGround 只在这以下一步步找落点）：两座角峰四千三
 Map.RES = 4
@@ -43,22 +44,24 @@ Map.RES = 4
 Map.UNDERLAY_FOLLOW = true
 -- 地形版本（World.bake 烘焙地形 / World.terrain 开服对版本）：这张图的地形算法、参数（高度、材质、壳、河、路、铁路、弹坑战壕……）一改就换一个——
 --   烘焙过的地点文件开服时对不上就清掉现写，Output 里提示再烘焙一次
-Map.TERRAIN_VER = "1128a"
+Map.TERRAIN_VER = "1129a"   -- 11-29：海改成雪原
 Map.CEIL = 7200        -- 飞机最高飞到多高（Fly.lua、Air.lua：钢城、沙海 2600；这里角峰四千多格，上面还要留两三千格飞）
 Map.HALF = 12000
 local PLAIN = 12       -- 谷底平地（4 的倍数：FillBlock 铺出来和逐列写的一样高）
 Map.PLAIN = PLAIN
+-- 客户端远处那圈平地（Scenery.lua）：雪原，顶面比地形的雪原低半格（同钢城的草地；地形铺了的那片里沉下去）
+Map.FAR = { color = Color3.fromRGB(236, 240, 247), mat = "Snow", y = PLAIN - 0.5 }
 
 local MAT = Enum.Material
 local RGB = Color3.fromRGB
 -- 地形颜色（World.lua 写地形前 SetMaterialColor）：新雪偏一点蓝、冰川青、花岗岩深灰、路上压实的脏雪
 Map.COLORS = {
   Snow = RGB(236, 240, 247), Glacier = RGB(176, 208, 228), Ice = RGB(196, 220, 236), Rock = RGB(98, 98, 104), Slate = RGB(78, 80, 88),
-  Basalt = RGB(18, 52, 64), Ground = RGB(122, 114, 106), LeafyGrass = RGB(104, 108, 88), Mud = RGB(92, 84, 76), Sand = RGB(66, 66, 70),
+  Basalt = RGB(58, 60, 66), Ground = RGB(122, 114, 106), LeafyGrass = RGB(104, 108, 88), Mud = RGB(92, 84, 76), Sand = RGB(66, 66, 70),
   Pavement = RGB(150, 150, 152), Concrete = RGB(162, 162, 160), Asphalt = RGB(56, 58, 62), Cobblestone = RGB(120, 118, 116), Limestone = RGB(186, 184, 178),
   Sandstone = RGB(140, 124, 108), Grass = RGB(96, 112, 78),
 }
--- 岛外是海：客户端那圈远处的平面画成海（Map.FAR 不设），玄武岩染成深海底的颜色（外海的海底），沙子是冰岛那种黑沙滩
+-- 谷外是雪原（11-29，原来是海：玄武岩染成深海底的颜色、沙子是冰岛那种黑沙滩——玄武岩改回深灰的岩石色）
 
 local function rng(seed)
   local s = seed % 2147483647
@@ -273,6 +276,11 @@ local function valleyD(x, z)
   return sqrt(sqrt(s)), W + (L - W) * wz
 end
 Map.valleyD = valleyD
+-- 河出了谷慢慢变浅、埋进谷外的雪原（11-29 用户「把雪山地图的海改成雪吧」：原来一路流进海里）：1 照常的河槽，0 没有河
+local function riverK(x, z)
+  local cd = valleyD(x, z) + 0.07 * noise(x / 2600, z / 2600, 51.3) + 0.03 * noise(x / 700, z / 700, 17.9)
+  return 1 - smooth(1.2, 1.38, cd)
+end
 
 ---------------------------------------------------------------- 谷底的自然地形（不算路、房子的挖填）
 --   用户 11-26 夜「坦克交战的地方太平整了 战雷不是这样的」、11-27「战雷每座小山都是有意摆的，我们只有几个点是专门设计的，其余靠随机」——
@@ -458,10 +466,7 @@ local function natH(x, z)
   local bk = baseK(x, z)
   if bk >= 1 then return PLAIN end
   local vd = valleyD(x, z)
-  if vd > 1.48 then   -- 岛外的海：海底（同下面海岸那段，这里已经整个落进海里）
-    local cd = vd + 0.07 * noise(x / 2600, z / 2600, 51.3) + 0.03 * noise(x / 700, z / 700, 17.9)
-    return max(-26, -5 - 21 * smooth(1.3, 1.62, cd))
-  end
+  if vd > 1.48 then return PLAIN end   -- 谷外的雪原（11-29 原来是海底）：平的，整块一次铺（chunkKind 的 "flat"）
   -- 底子：缓缓的起伏（±20 格上下），扭一扭坐标
   local wx = x + 300 * noise(x / 2100, z / 2100, 31.7)
   local wz = z + 300 * noise(x / 2100 + 5.2, z / 2100, 13.3)
@@ -516,12 +521,12 @@ local function natH(x, z)
   rel += (60 * fl + 170 * smooth(0.97, 1.18, vd)) * (0.2 + 0.8 * smooth(150, 1000, rd))
   rel *= 1 - bk
   local h = PLAIN + rel + 1.8 * noise(x / 55, z / 55, 6.1) * (1 - bk)
-  -- 海岸：岛的外缘（谷边往外，vd 约 1.18～1.36）落进海里；岸线弯进弯出（海湾、岬角）
+  -- 谷外：山麓（谷边往外，vd 约 1.18～1.36）慢慢落到雪原的平地上；边线弯进弯出（11-29 原来是落进海里的海岸）
   local cd = vd + 0.07 * noise(x / 2600, z / 2600, 51.3) + 0.03 * noise(x / 700, z / 700, 17.9)
   if cd > 1.16 then
-    local sea = -5 - 21 * smooth(1.3, 1.62, cd)
-    h = lerp(h, sea, smooth(1.16, 1.36, cd))
-    if h < -26 then h = -26 end
+    local k = smooth(1.16, 1.36, cd)
+    h = lerp(h, PLAIN, k)
+    if k >= 1 then h = PLAIN end
   end
   -- 湖：高台上的水库（四周一圈岸），坝下的豁口
   local ld = lakeD(x, z)
@@ -1820,12 +1825,15 @@ local function floorH(x, z)
   -- 弹坑、战壕
   local dw = warAt(x, z)
   if dw ~= 0 then h += dw end
-  -- 河：冰面低 RIVER_D 格，两边缓坡（接到河滩上）；到了海边就是入海口（自然地形低过谷底的地方不再挖河槽）
+  -- 河：冰面低 RIVER_D 格，两边缓坡（接到河滩上）；出了谷慢慢变浅、埋进雪原（riverK；原来到海边是入海口）
   local rd = riverDist(x, z)
   if rd < RIVER_W + RIVER_BANK and h > PLAIN - 9 then
-    local ice = PLAIN - RIVER_D
-    if rd <= RIVER_W then return ice end
-    h = lerp(ice, h, smooth(RIVER_W, RIVER_W + RIVER_BANK, rd))
+    local rk = riverK(x, z)
+    if rk > 0.02 then
+      local ice = PLAIN - RIVER_D * rk
+      if rd <= RIVER_W then return ice end
+      h = lerp(ice, h, smooth(RIVER_W, RIVER_W + RIVER_BANK, rd))
+    end
   end
   return h
 end
@@ -1887,7 +1895,7 @@ end
 function Map.flatW(x, z) return inBase(x, z, 0) and 1 or 0 end
 Map.FLAT = {}
 -- 冰面上（河、湖）：坦克开上去滑一点（以后可以用；现在只给材质、脚步声）
-function Map.onIce(x, z) return riverDist(x, z) <= RIVER_W or inLake(x, z) end
+function Map.onIce(x, z) return (riverDist(x, z) <= RIVER_W and riverK(x, z) > 0.15) or inLake(x, z) end
 
 ---------------------------------------------------------------- 材质
 
@@ -1895,7 +1903,7 @@ function Map.material(x, z, y, slope)
   slope = slope or 0
   if inBase(x, z, 120) then return MAT.Snow end
   local rd = riverDist(x, z)
-  if rd <= RIVER_W then return MAT.Glacier end
+  if rd <= RIVER_W and riverK(x, z) > 0.15 then return MAT.Glacier end   -- 河出了谷埋进雪原：冰面跟着收掉
   if inLake(x, z) then return MAT.Glacier end
   local on, rk0 = onRoad(x, z, 0)
   if on then   -- 路（压实的土）；铁路的路基是碎石道砟（Slate）
@@ -1916,8 +1924,8 @@ function Map.material(x, z, y, slope)
   if slope > 1.35 then return MAT.Slate end
   if slope > 0.8 then return (noise(x / 70, z / 70, 1.9) > -0.3) and MAT.Rock or MAT.Slate end
   if slope > 0.55 and noise(x / 120, z / 120, 3.7) > 0.25 then return MAT.Rock end
-  -- 海边：黑沙滩（冰岛那样）、礁石；水下的海底
-  if y < PLAIN - 4 then return (slope > 0.6) and MAT.Slate or MAT.Sand end
+  -- 低洼的地方（河口、坑底）：陡的露石头，平的照旧是雪（11-29 原来是海边的黑沙滩、海底）
+  if y < PLAIN - 4 then return (slope > 0.6) and MAT.Slate or MAT.Snow end
   -- 河岸、湖岸：一圈石头滩
   if rd < RIVER_W + 16 or (x > LAKE.damX and lakeD(x, z) < 1.03) then return MAT.Slate end
   return MAT.Snow
@@ -1934,27 +1942,23 @@ function Map.farSeaOk() return false end
 --   · 谷和谷边（COLL：x ±6144）按真高度写——谷底崎岖的地形、谷边山体模型脚下的一层壳（坦克、步兵的碰撞；比模型表面低 4 格，藏在模型下面）
 --   · 再往外只铺一层平地（FillBlock，便宜）垫在山体模型底下：那里只有飞机，撞山按 Map.height（山体高度图）算
 local CH = 256
-Map.COLL = { x0 = -6144, x1 = 6144, z0 = -13312, z1 = 13312 }   -- 岛（谷、两侧山脊、海岸、近岸的海底）都在这里面
+Map.COLL = { x0 = -6144, x1 = 6144, z0 = -13312, z1 = 13312 }   -- 谷、两侧山脊、落到雪原的山麓都在这里面
 local function inColl(x0, z0)
   local C = Map.COLL
   return x0 + CH > C.x0 and x0 < C.x1 and z0 + CH > C.z0 and z0 < C.z1
 end
 -- 一块 256 × 256 格：9 × 9 个点高度都是平地、材质都是雪就是 "flat"（一次 FillBlock），别的逐列写
---   岛外的海：整块都是外海海底（-SEA_FLOOR）的按平的海铺（"flat"、水面 0、Water：World.lua 铺玄武岩海底 + 海水）
+--   谷外的雪原（COLL 外面）：整块按平的雪铺（11-29 原来是外海：平的海水 + 玄武岩海底）
 function Map.chunkKind(x0, z0)
-  if not inColl(x0, z0) then return "flat", 0, MAT.Water end
+  if not inColl(x0, z0) then return "flat", PLAIN, MAT.Snow end
   local step = CH / 8
-  local sea, land = true, true
   for i = 0, 8 do
     for k = 0, 8 do
       local x, z = x0 + i * step, z0 + k * step
       local h = Map.voxelHeight(x, z)
-      if h > -Map.SEA_FLOOR + 0.01 then sea = false end
-      if abs(h - PLAIN) > 0.01 or Map.material(x, z, PLAIN, 0) ~= MAT.Snow then land = false end
-      if not sea and not land then return "relief" end
+      if abs(h - PLAIN) > 0.01 or Map.material(x, z, PLAIN, 0) ~= MAT.Snow then return "relief" end
     end
   end
-  if sea then return "flat", 0, MAT.Water end
   return "flat", PLAIN, MAT.Snow
 end
 -- 这一块（256 格见方）有山体模型脚下的壳（World.lua 拆成 16 × 16 列一份写）：四个角、中间有一处山体高过平地 80 格

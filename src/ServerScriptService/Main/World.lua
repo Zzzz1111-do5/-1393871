@@ -530,7 +530,7 @@ local function terrainDesert(T, onProgress, G, bake)
     end
   end
   local function fill(x0, z0, w, d, y, mat, ybOver)
-    -- 海（雪山冰岛：岛外一圈海）：先铺一层玄武岩海底（Map.COLORS 染成深海底的颜色），上面灌 SEA_FLOOR 格海水
+    -- 平的海（chunkKind 给 Water 的块；11-29 以前雪山冰岛岛外那一圈海用）：先铺一层玄武岩海底，上面灌 SEA_FLOOR 格海水
     if mat == MAT.Water and not ybOver then
       local SF = Map.SEA_FLOOR or 26
       fill(x0, z0, w, d, y - SF, MAT.Basalt, y - SF - 4)
@@ -1090,7 +1090,7 @@ function World.terrain(onProgress, G, bake)
     pcall(function() T:SetAttribute("Baked", nil) end)
   end
   pcall(function()
-    T.WaterColor = Map.WATER_COLOR or RGB(30, 112, 136)   -- 雪山冰岛：北冰洋那种深灰蓝
+    T.WaterColor = Map.WATER_COLOR or RGB(30, 112, 136)   -- 雪山：冷水的深灰蓝
     T.WaterTransparency = 0.5
     T.WaterReflectance = 0.5
     T.WaterWaveSize = 0.15

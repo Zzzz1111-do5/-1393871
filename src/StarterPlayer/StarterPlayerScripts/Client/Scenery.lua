@@ -701,7 +701,7 @@ function Scenery.init(G)
       if far then
         p.Color, p.Material, p.Reflectance, p.Name = far.color, Enum.Material[far.mat] or Enum.Material.Grass, 0, "FarLand"
       else
-        p.Color = desert and sand or (Map.SEA_FAR_COLOR or RGB(24, 84, 102))   -- 雪山冰岛：冷海的深灰蓝
+        p.Color = desert and sand or (Map.SEA_FAR_COLOR or RGB(24, 84, 102))   -- 海（图上给了 SEA_FAR_COLOR 就用它；雪山 11-29 起是雪原，走上面 Map.FAR）
         p.Material = desert and Enum.Material.Sand or Enum.Material.SmoothPlastic
         p.Reflectance = desert and 0 or 0.22
         p.Name = desert and "FarSand" or "Sea"

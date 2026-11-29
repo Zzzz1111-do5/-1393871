@@ -1,6 +1,7 @@
-# 雪山白天的天空盒：海那边十几到四十公里外一道道雪山（战雷 / 3A 的「远山烘进天空盒」）
+# 雪山白天的天空盒：雪原那头十几到四十公里外一道道雪山（战雷 / 3A 的「远山烘进天空盒」）
 #   用户 11-29「战雷怎么做到那么大那么精致的地图还不卡的」「那你就这么做」：几十公里外的山没有视差，画成六张图挂在天空盒上，
-#   一点渲染都不花（真的山体模型一座就是几万个三角形）。冰岛外面是海：远处是冷海，海平线上一道道积雪的山脉，中间留几段空的海平线
+#   一点渲染都不花（真的山体模型一座就是几万个三角形）。谷外是一望无际的雪原（11-29 用户「把雪山地图的海改成雪吧」，原来是海）：
+#   地平线上一道道积雪的山脉，中间留几段空的雪原地平线
 #   用法（两步）：
 #     blender -b -P tools/snow/skyfar.py -- <输出目录> [面的边长，默认 1024] [采样，默认 48]   → <输出目录>/far_ft.png … far_dn.png、预览 far_sheet.png
 #     python3 tools/snow/skyfar_pack.py <输出目录> models/snow/skyfar.glb                     → 六张图各贴在一块薄片上（N_farft__Body …）
@@ -99,7 +100,7 @@ for key in ('icy', 'wmsnow'):
 for m in bpy.data.materials:
     fogify(m)
 
-# ---------------------------------------------------------------- 摆山：几道山脉（每道沿一段弧排 3～7 座），中间留空的海平线
+# ---------------------------------------------------------------- 摆山：几道山脉（每道沿一段弧排 3～7 座），中间留空的地平线
 rnd = random.Random(20261129)
 RANGES = [   # (方位角 度：Roblox 里从 −Z 往 +X 转, 弧长 度, 距离 格, 座数)；真的山体最远到约 2.1 万格，这里从 3.6 万格起
     (8, 34, 44000, 6), (58, 22, 74000, 4), (96, 30, 40000, 6), (150, 26, 60000, 5),
@@ -121,24 +122,23 @@ for az0, span, dist, cnt in RANGES:
         e = bpy.data.objects.new('mtn%d' % n, None)
         e.instance_type = 'COLLECTION'
         e.instance_collection = col
-        e.location = (x, y, -h * rnd.uniform(0.18, 0.3))   # 山脚埋进海里
+        e.location = (x, y, -h * rnd.uniform(0.18, 0.3))   # 山脚埋进雪原
         e.rotation_euler = (0, 0, rnd.uniform(0, math.tau))
         e.scale = (k, k, ky)
         scene.collection.objects.link(e)
         n += 1
 print('摆了', n, '座山')
 
-# ---------------------------------------------------------------- 海：同游戏里远处那圈海面的颜色（MapSnow 的 SEA_FAR_COLOR 24, 58, 72），有一点反光
+# ---------------------------------------------------------------- 雪原：同游戏里远处那圈平地的雪（MapSnow 的 Map.FAR 236, 240, 247）
 bpy.ops.mesh.primitive_plane_add(size=900000, location=(0, 0, 0))
-sea = bpy.context.active_object
-sm = bpy.data.materials.new('sea')
-sm.use_nodes = True
-bsdf = sm.node_tree.nodes['Principled BSDF']
-bsdf.inputs['Base Color'].default_value = (*srgb((24, 58, 72)), 1)
-# 海面只反天光，不反太阳（太阳那盏灯不进高光，见下面）：游戏里太阳会走，烘进去的亮斑不会
-bsdf.inputs['Roughness'].default_value = 0.3
-sea.data.materials.append(sm)
-fogify(sm)
+ground = bpy.context.active_object
+gm = bpy.data.materials.new('snowfield')
+gm.use_nodes = True
+bsdf = gm.node_tree.nodes['Principled BSDF']
+bsdf.inputs['Base Color'].default_value = (*srgb((236, 240, 247)), 1)
+bsdf.inputs['Roughness'].default_value = 0.85
+ground.data.materials.append(gm)
+fogify(gm)
 
 # ---------------------------------------------------------------- 天：按高度角渐变（天顶深蓝 → 海平线发白）；照明另外一盏太阳 + 天光
 world = bpy.data.worlds.new('sky')
@@ -188,7 +188,7 @@ so = bpy.data.objects.new('sun', sun)
 el, azs = math.radians(38), math.radians(225)
 dir_to_sun = Vector((math.sin(azs) * math.cos(el), math.cos(azs) * math.cos(el), math.sin(el)))
 so.rotation_euler = dir_to_sun.to_track_quat('Z', 'Y').to_euler()
-so.visible_glossy = False   # 太阳不进高光：海面上没有烘死的太阳反光（山上的雪本来也几乎没有高光）
+so.visible_glossy = False   # 太阳不进高光：地上没有烘死的一块太阳反光（游戏里太阳会走，这块亮斑不会）
 scene.collection.objects.link(so)
 
 # ---------------------------------------------------------------- 渲染设置
@@ -216,7 +216,7 @@ cam_data.clip_end = 2.0e6
 cam = bpy.data.objects.new('cam', cam_data)
 scene.collection.objects.link(cam)
 scene.camera = cam
-EYE = Vector((0, 0, 260))   # 镜头在海面上 260 格（坦克、飞机之间取个中）
+EYE = Vector((0, 0, 260))   # 镜头在雪原上 260 格（坦克、飞机之间取个中）
 
 # 天空盒六个面（同 tools/snow/sky.py）：Roblox 里 (朝向 f, 图片右 r, 图片上 u)
 FACES = {
