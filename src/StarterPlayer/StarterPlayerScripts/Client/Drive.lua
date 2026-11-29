@@ -1857,6 +1857,7 @@ function Drive.init(G)
     local list = BAL.GUN[wid]
     if not list then return nil end
     local n = st and st.em and st.em:GetAttribute("ModAmmo")
+    if type(n) == "number" and BAL.nUse then n = BAL.nUse(wid, n) end   -- 原厂多给的（BMPT 的弹带原厂两种）
     if type(n) == "number" and n < #list then list = table.move(list, 1, math.max(1, n), 1, {}) end
     -- 没带的弹种不轮（用户 11-27「如果我没有携带 就不要显示了吧」；同底部弹药栏，WtTank G.wtCarried）
     local car = G.wtCarried and st and G.wtCarried(st.em)
@@ -1867,9 +1868,34 @@ function Drive.init(G)
     end
     return list
   end
+  -- 一辆车上不止一门能换弹的（BMPT：2A42 的弹带 + 「攻击-T」的两种弹）：主炮（第一门 kind shell 的）照旧用 st.fcs.am（火控、瞄准镜、车里的面板都按它），
+  --   别的那门各记各的（st.amAlt[武器]），换了互不影响
+  local function mainBal()
+    for _, w0 in ipairs(st.d.weapons or {}) do
+      local ww = VD.W[w0]
+      if BAL.GUN[w0] and ww and ww.kind == "shell" then return w0 end
+    end
+    return nil
+  end
+  local function curAm(wid)
+    if not wid or wid == mainBal() then return st.fcs.am end
+    st.amAlt = st.amAlt or {}
+    return st.amAlt[wid]
+  end
+  G.driveCurAm = function()   -- 现在这件武器装的是哪种弹（弹药栏高亮那一格）
+    if not st then return nil end
+    local wid = weaponId()
+    return wid and BAL.GUN[wid] and curAm(wid) or (st.fcs and st.fcs.am)
+  end
   local function fcsAmmo()
     local wid = weaponId()
     if not (wid and BAL.GUN[wid]) then return nil end
+    if wid ~= mainBal() then   -- 不是主炮（「攻击-T」）：按它自己的那种算（导弹不抬炮）
+      local a, k = BAL.ammo(wid, curAm(wid))
+      st.amAlt = st.amAlt or {}
+      st.amAlt[wid] = k
+      return a, wid
+    end
     local al = ammoList(wid)
     if st.fcs.am and not table.find(al, st.fcs.am) then st.fcs.am = al[1] end
     local a, k = BAL.ammo(wid, st.fcs.am)
@@ -1996,14 +2022,20 @@ function Drive.init(G)
     local list = wid and ammoList(wid)
     if not list then return end
     local k = key
+    local cur = curAm(wid)
     if not (k and table.find(list, k)) then
-      local i = table.find(list, st.fcs.am or list[1]) or 1
+      local i = table.find(list, cur or list[1]) or 1
       k = list[i % #list + 1]
     end
-    if k == st.fcs.am then return end
-    st.fcs.am = k
+    if k == cur then return end
+    if wid == mainBal() then st.fcs.am = k else
+      st.amAlt = st.amAlt or {}
+      st.amAlt[wid] = k
+    end
     local w = VD.W[wid]
-    st.next[wid] = math.max(st.next[wid] or 0, os.clock() + (w and w.rate or 6))   -- 换弹种：膛里那发退不出来，装填手重新装一发
+    -- 换弹种：膛里那发退不出来，装填手重新装一发；机关炮换弹带（BMPT 的 2A42）要重新挂弹带（reload）
+    local sw = (w and (w.rate or 1) < 0.5 and w.kind == "shell") and (w.reload or 6) or (w and w.rate or 6)
+    st.next[wid] = math.max(st.next[wid] or 0, os.clock() + sw)
     if G.sfx then pcall(G.sfx, "uiClick") end
   end
   G.driveAmmo = function(key) if st then cycleAmmo(key) end end   -- 车里炮长控制面板的弹种键（Interior.lua）也走这里
@@ -2125,7 +2157,7 @@ function Drive.init(G)
     local crewK = (w.kind == "shell" and st.em and st.em:GetAttribute("CrewRel")) or 1   -- 乘员技能「装填」（服务器同样乘）
     local rackK = (w.kind == "shell" and BAL.GUN[wid] and st.em and st.em:GetAttribute("RdyK")) or 1   -- ④ 待发弹架空了装得慢（服务器 Wt.lua 同样乘）
     st.next[wid] = t + w.rate * rofK * crewK * rackK
-    if BAL.GUN[wid] then st.fcs.droop = math.min(0.9, st.fcs.droop + 0.07) end   -- 每打一发炮管热一点、往下弯一点（毫弧度）
+    if BAL.GUN[wid] and (w.rate or 1) >= 0.5 then st.fcs.droop = math.min(0.9, st.fcs.droop + 0.07) end   -- 每打一发炮管热一点、往下弯一点（毫弧度；坦克炮）
     local base = st.root * CF(0, -st.d.H / 2, 0)
     -- 火控的残余散布（WtMods.FCS 的 sig 密位：弹道表、横风、炮耳倾斜没修正的那点）：这一发炮管差一点点
     local P = BAL.GUN[wid] and st.fcsP
@@ -2134,7 +2166,44 @@ function Drive.init(G)
       st.gp += g() * P.sig * 0.0573
       st.ty += g() * P.sig * 0.0573
     end
-    local mz = VD.muzzle(st.d, base, st.ty, st.gp, VD.mgWhich(st.d, wid), st.my, st.mp)
+    -- 车体上的榴弹发射器（BMPT 的两具 AG-30M）：瞄准点（st.aimPt）在哪一具的射界里、那一具的射速到了就用它（左右轮流），
+    --   出膛方向按抛物线解好（VehDefs.aglAim）发给服务器；两具都打不到提示一下
+    if w.agl and st.d.agl then
+      st.next[wid] = t + w.rate
+      local A = st.d.agl
+      local tgt = G.aglAimTest or st.aimPt or (VD.muzzle(st.d, base, st.ty, st.gp).Position + VD.gunCF(st.d, base, st.ty, st.gp).LookVector * 400)   -- aglAimTest：测试用
+      st.aglNext = st.aglNext or {}
+      local pick, dir, any = nil, nil, false
+      for k = 1, #A.at do
+        local i = ((st.aglI or 0) + k - 1) % #A.at + 1
+        local okA, dv = VD.aglAim(st.d, base, i, tgt, w)
+        if okA then
+          any = true
+          if t >= (st.aglNext[i] or 0) then pick, dir = i, dv break end
+        end
+      end
+      if not pick then
+        if not any and G.toast and t > (st.aglMsg or 0) then
+          st.aglMsg = t + 2
+          G.toast(T("veh.aglArc"), "info")
+        end
+        return
+      end
+      st.aglI = pick
+      st.aglNext[pick] = t + (A.rate or 0.15)
+      G.R.Drive:FireServer({ op = "fire", w = wid, dir = dir, b = pick, ty = st.ty, gp = st.gp })
+      if G.gunSnd then G.gunSnd("me:" .. wid .. pick, "ac", (base * CF(A.at[pick])).Position, A.rate or 0.15, w.cal, true) end
+      if ammo then ammo[1] -= 1 end
+      return
+    end
+    local mzw = VD.mgWhich(st.d, wid)
+    -- 双联炮（BMPT 的两门 2A42，用户 11-29「bmpt好像是交替开火的 两个机炮」）：一发左一发右轮流，门号发给服务器（它照这一门出弹）
+    local bi = nil
+    if not mzw and w.kind == "shell" and st.d.gun and st.d.gun.barrels then
+      bi = VD.nextBarrel(st.d, st.barrelI)
+      st.barrelI = bi
+    end
+    local mz = VD.muzzle(st.d, base, st.ty, st.gp, mzw, st.my, st.mp, bi)
     -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标
     local samTgt = nil
     if w.kind == "sam" then
@@ -2147,8 +2216,8 @@ function Drive.init(G)
       end
     end
     -- 开火这一刻的炮塔、炮管、机枪塔角度一起发过去：服务器按它摆好炮管再算炮口（用户：弹道顺着枪管和炮管、开火位置和枪口对上）
-    G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp,
-      am = BAL.GUN[wid] and st.fcs.am or nil, tgt = samTgt,
+    G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp, b = bi,
+      am = BAL.GUN[wid] and curAm(wid) or nil, tgt = samTgt,
       disp = (st.arty and G.artyBloom) and G.artyBloom() or nil })   -- 炮兵视角里散布圈胀开了多少（0～1，服务器按它散落点）   -- am 坦克炮这一发是什么弹（服务器按它的初速、阻力打出去）；tgt 地空导弹的目标
     -- 声音（用户 11-28「机枪机炮的音效不太好听」，Fx.lua G.gunSnd）：自己打的本地马上放——机枪按 VehDefs 的 snd（并列机枪连发循环、
     --   大口径单发连放），连发的机关炮一发一发放 .50 真录音、按口径放慢；服务器回来的那一发跳过（机枪 by、机关炮看车的 id）
@@ -2175,7 +2244,7 @@ function Drive.init(G)
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
     if (w.kind == "shell" or w.kind == "arty") and autoGun then
-      if G.vehRecoil then G.vehRecoil(st.id) end   -- 炮管往后一缩（模型上的，不动镜头）
+      if G.vehRecoil then G.vehRecoil(st.id, bi) end   -- 炮管往后一缩（模型上的，不动镜头；双联炮是打的那一门）
       st.fireT = t
     elseif w.kind == "shell" or w.kind == "arty" then
       if G.vehRecoil then G.vehRecoil(st.id) end
@@ -2259,7 +2328,8 @@ function Drive.init(G)
   ---------------------------------------------------------------- 输入
 
   local NUMK = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
-    [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6 }   -- 战雷那样主炮几种弹一种一个数，M1A2 四种弹 + 机枪要到 5
+    [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8, [Enum.KeyCode.Nine] = 9 }
+    -- 战雷那样主炮几种弹一种一个数，M1A2 四种弹 + 机枪要到 5；BMPT 五种弹带 + 两种导弹 + 榴弹发射器 + 机枪要到 9（11-29）
   UIS.InputBegan:Connect(function(io, gp)
     if gp or not st then return end
     local k = io.KeyCode
@@ -2289,6 +2359,8 @@ function Drive.init(G)
       if not (G.wtKeySlot and G.wtKeySlot(st, i)) and st.d.weapons[i] then st.wi = i end
     elseif k == Enum.KeyCode.M then   -- 烟幕弹（用户 11-25「烟幕改成m」）
       smoke()
+    elseif k == Enum.KeyCode.U and st.d.ess and not (G.interiorOn and G.interiorOn()) then   -- 发动机烟幕（战雷的 ESS，BMPT、T-90、T-72B3、T-80U）
+      G.R.Drive:FireServer({ op = "ess" })
     elseif k == Enum.KeyCode.X then   -- 透视自己的车：按住显示、松开恢复（XrayOwn.lua；镜里、望远镜里先退到车外，车内视角不响应：xrayDown）
       xrayDown()
     elseif k == Enum.KeyCode.Y and st.em and st.em:GetAttribute("WtC") ~= nil then   -- 战雷式：着火先灭火，没着火就修车（再按一次取消修）

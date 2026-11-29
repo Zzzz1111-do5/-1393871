@@ -9,7 +9,7 @@
   models/ 最外面那些 aa.glb、tank.glb、all_units.glb……是更早的一套，零件没有 V_ / A_ 前缀，游戏不认，不用导）
 游戏本身：RobloxTotalBattlefield.rbxlx（最新的游戏，用 Roblox Studio 打开）；只想换脚本、不动自己地点里导入的模型：ScriptsUpdate.rbxmx（见下面「三、只换脚本」）
 模型一共 151 个 .glb（压缩包里在 models/ 下面；包里还有游戏文件、这份说明、载具内饰按键说明），按文件夹分：
-  1. 地面载具                  veh/      33 个（坦克、步战车、自行火炮、防空车……；kitera.glb 是坦克上补贴的爆反砖；15 式轻坦 11-19 删了；m1a1i.glb 是 11-24 换的带炮塔内饰的 M1A1；
+  1. 地面载具                  veh/      43 个（bmpt.glb / zbl08g.glb 是 11-29 加的 BMPT「终结者」、08 式轮式步兵战车（改）；坦克、步战车、自行火炮、防空车……；kitera.glb 是坦克上补贴的爆反砖；15 式轻坦 11-19 删了；m1a1i.glb 是 11-24 换的带炮塔内饰的 M1A1；
                                          t90m.glb / pantsir.glb 是 11-24 加的 T-90M、铠甲-S1；leclerc / t72b3 是 11-24 夜加的勒克莱尔、T-72B3；
                                          t80u.glb / leo2a6.glb / leo1.glb / m60a3.glb / bmp1.glb 是 11-25 加的 T-80U、豹 2A6、豹 1、M60A3、BMP-1（D）；
                                          t64.glb / type74.glb 是 11-25 D 加的 T-64A/B、74 式，gepard.glb / bmp2.glb 是 11-25 D 加的猎豹防空车、BMP-2；stryker.glb 是 M-SHORAD 防空车的车体；
@@ -38,6 +38,11 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 这一包（新车：俄系 BMPT「终结者」、中系 08 式轮式步兵战车（改）；爆反、栅栏、炮管能被打掉；机枪机炮打地扬尘）：
+    换游戏文件（或者「三、只换脚本」），另外新导入两个文件——
+    · veh/bmpt.glb：BMPT（rran81 的 Sketchfab 标准许可模型，带迷彩贴图；两门 30 毫米炮管是单独的块 V_bmpt__Gun1_1 / Gun2_1，
+      开火时左右各自后坐）；veh/zbl08g.glb：08 式改（EXcalibur117 的 Sketchfab 标准许可模型；原模型没有贴图，林地迷彩是转换时生成的）。
+      「导入 3D」导进 Workspace，块叫 V_<键>__<组>_<号>，开服自动收好；没导入的话用零件拼的车壳代替。署名：models/veh/credits.txt
   11-28 夜里这一包（卡顿：烘焙地形；飞机不再撞看不见的山；导弹锁定照战雷；雷达默认 4 行；训练场一直白天；主页不显示 SP；
     坦克开炮、炮弹打地面的声音和弹坑；主界面试驾在雪山图上；坦克炮一发打下直升机）：
     换游戏文件（或者「三、只换脚本」），不用导模型。另外强烈建议烘焙一次地形（只做一次，几分钟）——

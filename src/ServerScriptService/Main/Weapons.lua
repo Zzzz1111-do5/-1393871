@@ -758,11 +758,14 @@ function Weapons.init(G)
     G.fx({ k = "gun", w = w.fx or "rifle", a = from, b = hit, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,   -- ent：哪个小兵开的（客户端画后坐、枪口焰）
       h = surfOf(rw, res), s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil })
     if G.treeRay then G.treeRay(from, hit, w) end   -- 钢城：车上的机枪、工事打在树干上（Trees.lua）
+    G.shotDir = dir   -- 这一枪的方向（打在带爆反的车上：Era.lua G.eraChip 顺着它找打中的那块）
     if rw then
       G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      G.shotDir = nil
       return (rw.e and rw.e.root) or rw.part, rw.pos
     end
     if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
+    G.shotDir = nil
     return res and res.Instance or nil, res and res.Position or nil   -- 打中了什么、打在哪（机器人、工事用来判断是不是被墙挡着）
   end
 end

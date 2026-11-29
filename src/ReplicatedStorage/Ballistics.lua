@@ -125,6 +125,30 @@ B.AMMO = {
     vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
   dtw125b = { cls = "ap", name = "DTW-125 II", sym = "穿甲", v0 = 1760, k = 3.6e-5, bs = 1200, tr = true,
     vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
+  -- BMPT 的 2A42 30 毫米（战雷维基 ussr_bmpt，用户 11-29「你根据战雷资料把bmpt功能都实现哈」）：弹带里一发一发轮着的弹（belt 的成员）；
+  --   穿深照战雷（WtDamage.AMMO 同名）：3UBR6 风帽穿甲曳光 65 / 44 毫米（10 / 1000 米）、3UBR8 脱壳穿甲 82 / 75、榴弹 8；初速照真弹
+  ubr6 = { cls = "ap", name = "3UBR6 APBC-T", sym = "AP", v0 = 970, k = 2.7e-4, bs = 1000, tr = true,
+    vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.8 }, splash = 0.3 },
+  ubr8 = { cls = "ap", sub = "ds", name = "3UBR8 APDS", sym = "APDS", v0 = 1120, k = 6.5e-5, bs = 1200, tr = false,
+    vs = { inf = 0.5, light = 1.1, armor = 1.15, fort = 0.7 }, splash = 0.25 },
+  uof8 = { cls = "he", name = "3UOF8 HEF-I", sym = "HE", v0 = 960, k = 3.0e-4, bs = 900, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.3, air = 1.3, fort = 1.2 }, splash = 1.2 },
+  uor6 = { cls = "he", name = "3UOR6 HEF-T", sym = "HE", v0 = 960, k = 3.0e-4, bs = 900, tr = true,
+    vs = { inf = 1.3, light = 1.0, armor = 0.3, air = 1.3, fort = 1.1 }, splash = 1.1 },
+  uof8pd = { cls = "he", name = "30 mm HE-TF", sym = "HE", v0 = 960, k = 3.0e-4, bs = 900, tr = true,
+    vs = { inf = 1.6, light = 1.0, armor = 0.3, air = 1.5, fort = 1.3 }, splash = 1.35 },
+  -- 弹带（cls belt）：belt 按顺序一发一发轮（Armor.lua 开火时挑这一发是哪种）；初速、阻力照带里第一种（火控按它算超高角）
+  b30def = { cls = "belt", name = "Default", belt = { "ubr6", "uof8" }, v0 = 970, k = 2.7e-4, bs = 1000, tr = true },
+  b30hei = { cls = "belt", name = "30 mm HEI", belt = { "uof8", "uof8", "uof8", "ubr6" }, v0 = 960, k = 3.0e-4, bs = 900, tr = true },
+  b30apt = { cls = "belt", name = "30 mm AP-T", belt = { "ubr6", "ubr6", "ubr6", "uor6" }, v0 = 970, k = 2.7e-4, bs = 1000, tr = true },
+  b30heipd = { cls = "belt", name = "30 mm HEI-PD", belt = { "uof8pd", "uof8pd", "uof8pd", "uof8pd" }, v0 = 960, k = 3.0e-4, bs = 900, tr = true },
+  b30apds = { cls = "belt", name = "30 mm APDS", belt = { "ubr8", "ubr8", "ubr8", "ubr8", "uor6" }, v0 = 1120, k = 6.5e-5, bs = 1200, tr = true },
+  -- 9M120「攻击-T」（BMPT 两侧的发射筒，战雷：4 发、两发之间 0.6 秒、发射俯仰 −5°～+25°）：9M120-1 串联破甲 800 毫米；
+  --   9M120-1F 温压（ATGM-HE）：穿深 55 毫米、爆炸半径大，打步兵、工事、轻车
+  m120 = { cls = "atgm", name = "9M120-1", sym = "ATGM", v0 = 500, k = 0, bs = 1500, ce = true, range = 5800, turn = 2.0,
+    vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
+  m120f = { cls = "atgm", name = "9M120-1F", sym = "ATGM-HE", v0 = 500, k = 0, bs = 1500, range = 5800, turn = 2.0, hef = true,
+    vs = { inf = 2.0, light = 1.4, armor = 0.45, fort = 2.2 }, splash = 4.5 },
 }
 -- 每门炮能打的弹（第一个是默认），以及车里炮长控制面板上的弹种键（InteriorScreens 的 gcdp 页）对到哪种弹
 B.GUN = {
@@ -164,7 +188,17 @@ B.GUN = {
   gun125c96 = { "dtw125", "heat125", "he125", "jet125" },      -- 96 式（ZPT-98）：DTW-125 I 型
   gun125c99 = { "dtw125b", "heat125", "he125", "jet125" },     -- 96A、99 式（ZPT-98）：DTW-125 II 型
   gun125m2 = { "bm42", "bk31", "of26", "refleks", "jet125" },  -- T-90A（2A46M-2）：3BM42「芒果」、3BK31、3OF26、9M119M「反射」（3BM60 是 T-90M 的）
+  -- BMPT（11-29，战雷维基）：双联 2A42 五种弹带（默认、HEI 原厂；AP-T、HEI-PD、APDS 要研究，见 FREE）；「攻击-T」两种弹（9M120-1F 要研究）
+  ac30x2 = { "b30def", "b30hei", "b30apt", "b30heipd", "b30apds" },
+  ataka = { "m120", "m120f" },
 }
+-- 原厂比「第一种」多给几种（战雷 BMPT 的弹带：默认、HEI 两条原厂就有）：能打前 nA + FREE 种
+B.FREE = { ac30x2 = 1 }
+-- 研究到能打前 nA 种（科技树改装「第二种弹」「第三种弹」，nil 不限）时这门炮能打前几种
+function B.nUse(wid, nA)
+  if not nA then return nil end
+  return nA + (B.FREE[wid] or 0)
+end
 -- 面板上的键 → 弹种：在这门炮现在能打的弹里挑跟面板上那一发同一类（cls）的——T-90M 借 99A 的面板，「穿甲」键打 3BM60；
 --   M1 一族拆开以后各型的炮跟面板写死的 SEPv2 那几发不一样（M1 打 105 毫米 M774 / M456，SEPv3 是 M829A4 / M830A1 / M1028）
 --   list：能打的弹（Drive.lua 按研究过的 ModAmmo、出车带了的截短的那份，G.driveAmmoList）；没给就是这门炮的整张表
@@ -236,7 +270,7 @@ function B.kindOf(k)
   local a = (type(k) == "table") and k or B.AMMO[k]
   if type(a) ~= "table" then return nil end
   local c, n = a.cls, a.name or ""
-  if c == "jet" or c == "atgm" or c == "can" or c == "mpat" or c == "hesh" then return c end
+  if c == "jet" or c == "atgm" or c == "can" or c == "mpat" or c == "hesh" or c == "belt" then return c end
   if c == "he" then return "hefrag" end
   if c == "heat" then
     if a.sym == "MZ" or string.find(n, "HEAT-MP", 1, true) then return "heatmp" end

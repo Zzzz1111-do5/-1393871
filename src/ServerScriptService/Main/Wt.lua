@@ -77,19 +77,27 @@ function Wt.init(G)
     return c ~= nil and c.hp > 0
   end
   local function ok(S, k) local c = S.byK[k] return c == nil or c.hp > 0 end
+  -- 这个座位的人还在不在（Armor.lua：BMPT 的两个榴弹手管两具榴弹发射器）；没有这个座位的车算在
+  function G.wtSeatOk(e, role)
+    local S = e and e.wt
+    if not S or not S.seat[role] then return true end
+    return seatOk(S, role)
+  end
 
   -- 能不能开、能不能打主炮、炮塔转多快、装填慢多少
   local function effects(e)
     local S = e.wt
     local mob = seatOk(S, "drv") and ok(S, "engine") and ok(S, "trans") and ok(S, "trackL") and ok(S, "trackR")
-    local gun = seatOk(S, "gnr") and ok(S, "breech") and ok(S, "barrel")
+    -- 双重控制（战雷 BMPT 的 Dual control，VehDefs dualCtl）：炮长没了车长直接接着打、炮塔照常转
+    local gnrOk = seatOk(S, "gnr") or (e.def.dualCtl == true and seatOk(S, "cmd"))
+    local gun = gnrOk and ok(S, "breech") and ok(S, "barrel")
     if not S.seat.gnr then gun = ok(S, "breech") and ok(S, "barrel") and alive(S) > 0 end   -- 没有炮长位的车（轻型车）：剩人就能打
     -- 方向机、高低机（用户 11-28「方向机也要能被打坏」）：照战雷历史模式——受损（橙、红）不影响，打坏（黑）就完全不动：
     --   方向机坏了炮塔转不动（客户端、电脑开的车改成转车体瞄），高低机坏了炮管俯仰定住；修好就恢复。原来打坏了还能 1/4 速度转、受损也慢，打坏了像没坏
     local trav = 1
     local td = S.byK.tdrive
     if td and td.hp <= 0 then trav = 0 end
-    if trav > 0 and not seatOk(S, "gnr") and S.seat.gnr then trav = math.min(trav, 0.5) end
+    if trav > 0 and not gnrOk and S.seat.gnr then trav = math.min(trav, 0.5) end
     local ed = S.byK.edrive
     S.elev = not (ed and ed.hp <= 0)
     local rel = 1
@@ -461,9 +469,40 @@ function Wt.init(G)
   end
 
   -- 炮弹、火箭弹、导弹直接打在车上：返回 "ric"（调用方按原来那套弹开）、true（这一发管完了，别再按血量扣）、nil（不是这套管的车）
+  -- 炮管挨打（用户 11-29「机炮和坦克炮和导弹是能打烂炮管的 打烂炮管要有单独特效 需要维修」）：打在炮管的命中盒（Armor.lua 的 GunHit）上——
+  --   坦克炮弹、导弹、火箭弹一发打烂；20 毫米以上的机关炮弹三发上下（头一发就受损）；更小的只迸火星。烂了不能开炮（effects 的 gun）；
+  --   客户端画炮管炸开（barrelHit）、那一截焦黑撕裂、往下耷拉、冒一阵烟（View.lua 按 BarrelHitZ）；按 Y 修好（要研究「零件」）
+  function G.wtBarrelHit(e, s, res)
+    local S = e and e.wt
+    if not S or not e.alive then return false end
+    local c = S.byK.barrel
+    local w = s and s.w
+    local big = (s and (s.kind == "rocket" or s.kind == "missile")) or (w and (w.fx == "tank" or w.kind == "atgm" or (w.cal or 0) >= 0.7)) or false
+    local ac = (not big) and w ~= nil and w.kind == "shell" and (w.cal or 0) >= 0.18
+    local along = nil
+    if e.gunHit and res and typeof(res.Position) == "Vector3" then
+      local lp = e.gunHit.CFrame:PointToObjectSpace(res.Position)
+      along = math.clamp(1.2 + e.ghLen / 2 - lp.Z, 1.2, 1.2 + e.ghLen)   -- 打在离炮耳轴多远（格）
+    end
+    local out = {}
+    local was = c ~= nil and c.hp > 0
+    if was then
+      local amt = (big and c.max * 1.5) or (ac and c.max * 0.4) or 0
+      if amt > 0 then hurt(e, c, amt, out, s and s.src) end
+    end
+    local kill = was and c.hp <= 0
+    if kill and along then e.model:SetAttribute("BarrelHitZ", math.floor(along * 10 + 0.5) / 10) end
+    if #out > 0 then G.wtPush(e) end
+    G.fx({ k = "barrelHit", id = e.id, p = res and res.Position, n = res and res.Normal, kill = kill or nil, big = big or nil })
+    if s and #out > 0 then sendHit(e, s, { r = "np", dist = s.p0 and res and math.floor((s.p0 - res.Position).Magnitude / M) or nil }, out, nil) end
+    G.barrelHits = (G.barrelHits or 0) + 1   -- 测试用
+    return true
+  end
+
   function G.wtShellHit(e, s, res)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
+    if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
     local p = base:PointToObjectSpace(res.Position)
@@ -485,6 +524,9 @@ function Wt.init(G)
       ek = m and m[e] or nil
     end
     if ek then pen = pen * ((a.t == "ce" and a.tandem) and math.max(ek, 0.85) or ek) end
+    -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
+    local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
+    if sk then pen = pen * sk end
     local rr = { dist = distM, pen = pen, eff = eff, ang = ang }
     local out = {}
     local seed = math.floor((res.Position.X * 13 + res.Position.Z * 7 + now() * 97) % 100000) + 1
@@ -719,7 +761,7 @@ function Wt.init(G)
     if not wid then return end
     local list = BALs.GUN[wid]
     local cap = (w.mag or 1) + (w.reserve or 0)
-    local nA = e.wtFx and e.wtFx.ammo   -- 科技树改装：原厂只能打前几种
+    local nA = BALs.nUse(wid, e.wtFx and e.wtFx.ammo)   -- 科技树改装：原厂只能打前几种（BMPT 的弹带原厂两种）
     local usable = {}
     for i, k in ipairs(list) do if not nA or i <= nA then table.insert(usable, k) end end
     local key = e.treeKey or e.def.id
@@ -765,7 +807,8 @@ function Wt.init(G)
     local list = BALs.GUN[wid]
     if not L or not list then return am end
     am = am or list[1]
-    local function usable(k) local i = table.find(list, k) return i ~= nil and (not nA or i <= nA) end
+    local nU = BALs.nUse(wid, nA)
+    local function usable(k) local i = table.find(list, k) return i ~= nil and (not nU or i <= nU) end
     if (L[am] or 0) <= 0 or not usable(am) then
       local alt = nil
       for _, k in ipairs(list) do if usable(k) and (L[k] or 0) > 0 then alt = k break end end

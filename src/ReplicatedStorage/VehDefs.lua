@@ -95,7 +95,8 @@ VehDefs.W = {
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- BMPT「终结者」的两门 2A42 30 毫米机关炮（11-29）：同一个炮座上并排两门、一起打（高射速每门 550～800 发 / 分，两门按 1100 发 / 分算）；
   --   3UBR8 脱壳穿甲曳光弹初速约 1120 米 / 秒（1 公里约 35～45 毫米，穿深按 ac30 那一行）；车里 850 发，两条弹链各 425 发
-  ac30x2 = { kind = "shell", dmg = 60, speed = 3136, drop = 0.18, splash = 4, rate = 0.055, mag = 425, reload = 6, reserve = 425, range = 2800,
+  --   11-29（战雷维基 ussr_bmpt）：两条 425 发的弹带一共 850 发（两门交替打、一起打完，不换弹匣）；弹带五种（Ballistics.GUN.ac30x2），换弹带要 6 秒
+  ac30x2 = { kind = "shell", dmg = 60, speed = 3136, drop = 0.18, splash = 4, rate = 0.055, mag = 850, reload = 6, reserve = 0, range = 2800,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- 08 式轮式步兵战车的 ZPT-99 30 毫米机关炮（仿 2A72，11-29）：双路供弹、约 330 发 / 分；脱壳穿甲弹初速约 970 米 / 秒（1 公里约 40 毫米，
   --   穿深按 ac30 那一行，估）；炮塔里 400 发（两条弹链各 200）
@@ -158,11 +159,20 @@ VehDefs.W = {
   -- 9M120「攻击」（BMPT 的「攻击-T」：两侧各两具发射筒，11-29）：无线电指令制导、约 500 米 / 秒、5.8 公里，串联破甲约 800 毫米（爆反后）；车里 4 发
   -- 红箭-73C（08 式轮式步兵战车，11-29）：红箭-73 改进型，半自动指令、线导，约 120 米 / 秒、3 公里，串联破甲（估约 650 毫米）；车里 4 发
   hj73c = { kind = "atgm", dmg = 680, speed = 336, splash = 3, rate = 1, mag = 1, reload = 22, reserve = 3, range = 8400, fx = "msl", turn = 1.3 },
-  ataka = { kind = "atgm", dmg = 950, speed = 1400, splash = 3.5, rate = 2, mag = 2, reload = 20, reserve = 2, range = 16240, fx = "msl", turn = 2.0 },
+  --   11-29（战雷维基 ussr_bmpt）：4 发都在发射筒里（两发之间 0.6 秒），发射俯仰 −5°～+25°（elev）；两种弹（Ballistics.GUN.ataka：9M120-1 / 9M120-1F）
+  ataka = { kind = "atgm", dmg = 950, speed = 1400, splash = 3.5, rate = 0.6, mag = 4, reload = 0.6, reserve = 0, range = 16240, fx = "msl", turn = 2.0, elev = { -5, 25 } },
   milan = { kind = "atgm", dmg = 700, speed = 560, splash = 3, rate = 1, mag = 1, reload = 18, reserve = 4, range = 5600, fx = "msl", turn = 1.7 },   -- 「米兰 2」：200 米 / 秒、2 公里、线导，破甲约 530 毫米（黄鼠狼 1A3 炮塔右边的发射架，车里 4 发）
   hj73 = { kind = "atgm", dmg = 620, speed = 336, splash = 3, rate = 1, mag = 1, reload = 25, reserve = 4, range = 8400, fx = "msl", turn = 1.3 },
   -- snd：声音类别（客户端 Fx.lua G.gunSnd，用户 11-28「机枪机炮的音效不太好听」）——mg762 并列机枪：真录音连发循环 + 松开的收尾；
   --   mg127 / mg145 大口径机枪：.50 真录音单发一发一发按射速放（14.5 慢一成、更低沉）
+  -- BMPT 车头两侧挡泥板里的两具 AG-30M 30 毫米自动榴弹发射器（战雷维基 ussr_bmpt，11-29）：一共 600 发（两条 300 发），每具 400 发 / 分
+  --   （左右轮流，合起来 0.075 秒一发；一具打不到时只剩它自己的射速），VOG-30 杀伤榴弹 185 米 / 秒、真重力抛物线（drop 0.14 = 真重力）；
+  --   射界每具往外 27°、往里 5°，俯仰 −5°～+20°（d.agl）；哪个榴弹手阵亡那一具就不响（Wt.lua seat）
+  ag30 = { kind = "shell", agl = true, dmg = 40, speed = 518, drop = 0.14, splash = 9, rate = 0.075, mag = 600, reload = 6, reserve = 0, range = 4760,
+    vs = { inf = 1.8, light = 0.5, armor = 0.04, air = 0.4, ship = 0.1, fort = 0.6 }, fx = "ac", cal = 0.3 },
+  -- PKTM（BMPT 的同轴机枪，战雷维基：2000 发、250 发一条、700 发 / 分、换弹 8～10 秒）
+  pkt = { kind = "gun", dmg = 24, rate = 0.0857, mag = 250, reload = 9, reserve = 1750, range = 900, spread = 0.45,
+    vs = { inf = 1, light = 0.15, armor = 0, air = 0.1, ship = 0, fort = 0.04 }, fx = "lmg", snd = "mg762" },
   coax = { kind = "gun", dmg = 24, rate = 0.08, mag = 200, reload = 5, reserve = 2000, range = 900, spread = 0.45,
     vs = { inf = 1, light = 0.15, armor = 0, air = 0.1, ship = 0, fort = 0.04 }, fx = "lmg", snd = "mg762" },
   hmg = { kind = "gun", dmg = 40, rate = 0.11, mag = 100, reload = 5, reserve = 900, range = 1200, spread = 0.5,
@@ -298,7 +308,7 @@ D.ztz96base = variant(D.ztz96, { like = "ztz96", noEra = true, era = false, spee
 D.ztz96a = variant(D.ztz96, { like = "ztz96", speed = 50.6, accel = 4.1, weapons = { "gun125c99", "coax" } })
 -- T-90M「突破-3」（用户 11-24「没事干了就去找俄系」）：46.5 吨、V-92S2F 1130 马力、公路 60 公里 / 时；2A46M-5 125 毫米滑膛炮、转盘式自动装弹机（22 发）；
 --   三人车组：炮长左、车长右（同 99A）；炮塔正面、侧面、首上、侧裙板都是「化石」（Relikt）重型爆反；原模型 mansoorsajidp（带车内）
-D.t90m = tracked({ cat = "tank", L = 20.5, W = 10.2, H = 6.4, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.3, rev = 4.7, turn = 36,
+D.t90m = tracked({ cat = "tank", ess = true, L = 20.5, W = 10.2, H = 6.4, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.3, rev = 4.7, turn = 36,
   rw = { n = 6, r = 1.14, x = 3.93, z0 = -6.7, z1 = 5.4 }, era = true, skirt = true,
   turret = { pivot = V(0, 4.3, 0.34), size = V(7.0, 2.0, 7.4), style = "round", trav = 40, elev = { -6, 14 }, bustle = 1.6 },
   gun = { pivot = V(0, 1.28, -2.31), len = 14, cal = 0.45, fume = true }, coax = V(1.0, 0.9, -3.0),
@@ -313,7 +323,7 @@ D.t90a = variant(D.t90m, { like = "t90m", speed = 46.7, accel = 4.7, weapons = {
 -- T-80U（用户 11-25「需要模型自己找」：科技树 T-80 一族原来借 T-90M，换成真 T-80U）：46 吨、GTD-1250 燃气轮机 1250 马力、公路 70 公里 / 时
 --   （起步、加速是苏系里最快的）；2A46M-1 125 毫米滑膛炮、「篮子」式自动装弹机（28 发）、3BM42「芒果」脱壳穿甲弹；炮塔正面、首上挂「接触-5」
 --   重型爆反（原模型上就有，EraMeta）；三人车组：炮长左、车长右；原模型 javanilga
-D.t80u = tracked({ cat = "tank", turbine = true, L = 19.6, W = 10.1, H = 6.2, hullH = 3.9, clear = 1.3, speed = 54.4, accel = 6.0, rev = 8.6, turn = 38,
+D.t80u = tracked({ cat = "tank", ess = true, turbine = true, L = 19.6, W = 10.1, H = 6.2, hullH = 3.9, clear = 1.3, speed = 54.4, accel = 6.0, rev = 8.6, turn = 38,
   rw = { n = 6, r = 0.95, x = 3.95, z0 = -6.05, z1 = 5.41 }, era = true, skirt = true,
   turret = { pivot = V(0, 3.73, -0.77), size = V(7.6, 2.0, 7.2), style = "round", trav = 36, elev = { -5, 14 }, bustle = 1.2 },
   gun = { pivot = V(0, 0.65, -2.63), len = 13.7, cal = 0.45, fume = true }, coax = V(1.1, 0.65, -3.0),
@@ -383,15 +393,21 @@ D.bmp2m = variant(D.bmp2, { weapons = { "ac30", "kornet", "coax" }, sightZoom = 
 --   模块俯仰 −5°～+45°（打楼上、山坡上的目标）；车头两具 AG-17D 30 毫米自动榴弹发射器（这一版没做）；
 --   五人车组：驾驶员和两名榴弹手在车头，炮长、车长在模块下面的车体里（WtDamage lay = "bmpt"）；车体照 T-90A（接触-5、侧裙板「化石」块）；
 --   炮长「松树-U」型瞄准镜（昼光 4 / 12 倍、热像，估：同 T-90M）。尺寸、负重轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta bmpt）
-D.bmpt = tracked({ cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 4.7, turn = 36,
+-- 11-29（用户「你根据战雷资料把bmpt功能都实现哈」，战雷维基 ussr_bmpt）：前进 60、倒车 4 公里 / 时（rev 3.1）；炮长热像 4～12 倍、激光测距；
+--   双重控制（dualCtl：炮长没了车长直接接着打，Wt.lua）；发动机烟幕（ess：U 键，Armor.lua）；激光告警、附加爆反、推土铲照改装
+D.bmpt = tracked({ cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 3.1, turn = 36, dualCtl = true, ess = true,
   rw = { n = 6, r = 1.02, x = 3.77, z0 = -5.72, z1 = 5.14 }, skirt = true,
   turret = { pivot = V(0, 3.87, 0.44), size = V(6.5, 2.6, 7.6), style = "ifv", trav = 40, elev = { -5, 45 } },
-  gun = { pivot = V(0.02, 2.77, 1.78), len = 7.1, cal = 0.2 }, coax = V(0.6, 2.75, -1.6),
+  -- barrels：两门 2A42 的炮管（炮耳轴系：左右各 0.45 格、比耳轴低 0.13 格，照模型量的）——用户 11-29「bmpt好像是交替开火的 两个机炮」：
+  --   一发左一发右轮流打（合起来 2 × 550 发 / 分），炮口火光、曳光、后坐都在打的那一门（VehDefs.muzzle 的 bi、View 的 vehRecoil）
+  gun = { pivot = V(0.02, 2.77, 1.78), len = 7.1, cal = 0.2, barrels = { V(-0.46, -0.13, 0), V(0.44, -0.13, 0) } }, coax = V(0.6, 2.75, -1.6),
   sight = V(-1.3, 3.4, -1.2), cupola = V(1.3, 3.7, 0.6),
   atgmAt = V(3.2, 2.8, -1.4),   -- 右侧那两具「攻击-T」发射筒的口（模块两侧，跟着炮一起俯仰）
+  -- 两具 AG-30M（车头两侧挡泥板，车的底座系；照模型量的挡泥板前端）：arc 射界（度，往右为正）、elev 俯仰、crew 管它的榴弹手
+  agl = { at = { V(-3.3, 3.6, -8.1), V(3.3, 3.6, -8.1) }, arc = { { -27, 5 }, { -5, 27 } }, elev = { -5, 20 }, crew = { "aglL", "aglR" }, rate = 0.15 },
   smoke = { banks = { { at = V(3.0, 2.0, -1.2), yaw = 40 }, { at = V(-3.0, 2.0, -1.2), yaw = -40 } }, n = 6 },
-  sightZoom = { day = { 4, 12 }, th = { 3.7, 12 } },
-  weapons = { "ac30x2", "ataka", "coax" } })
+  sightZoom = { day = { 4, 12 }, th = { 4, 12 } },
+  weapons = { "ac30x2", "ataka", "ag30", "pkt" } })
 -- 08 式轮式步兵战车（改）（用户 11-29「做完这些再做个bmpt和中系步战车」：Sketchfab 上没被扒过的中国步战车只有 EXcalibur117 的两辆，
 --   这辆车体照真的 08 式 8×8，炮塔是作者原创的改型方案；tools/models/blveh.json zbl08g——原模型没有贴图，林地迷彩是转换时生成的）：
 --   真车 2009 年前后装备，21 吨、道依茨 BF6M1015C 440 马力、公路 100 公里 / 时，能浮渡（水上 8 公里 / 时）；
@@ -538,7 +554,7 @@ D.leclerc = tracked({ cat = "tank", L = 19.3, W = 9.7, H = 7.0, hullH = 4.6, cle
   sightZoom = { day = { 3.3, 10 }, th = { 3, 10 } },
   weapons = { "gun120", "coax" } })
 -- T-72B3（俄罗斯）：46 吨、V-92S2F 1130 马力、60 km/h、125 毫米 2A46M-5（转盘式自动装弹机 22 发）；「松树-U」炮长镜昼光 4 / 12 倍、热像 3.7 / 12 倍
-D.t72b3 = tracked({ cat = "tank", L = 19.9, W = 10.6, H = 6.4, hullH = 4.0, clear = 1.3, speed = 46.7, accel = 5.4, rev = 3.9, turn = 36,
+D.t72b3 = tracked({ cat = "tank", ess = true, L = 19.9, W = 10.6, H = 6.4, hullH = 4.0, clear = 1.3, speed = 46.7, accel = 5.4, rev = 3.9, turn = 36,
   rw = { n = 6, r = 1.1, x = 3.9, z0 = -6.6, z1 = 5.6 }, era = false, skirt = true,
   turret = { pivot = V(0, 4.01, -0.09), size = V(8.0, 2.3, 8.5), style = "round", trav = 24, elev = { -6, 14 } },
   gun = { pivot = V(0, 0.85, -3.51), len = 13.85, cal = 0.45, fume = true }, coax = V(1.0, 0.9, -3.4),
@@ -855,8 +871,8 @@ function VehDefs.rwsAim(d, base, yaw, target)
   local mp = math.deg(math.atan2(rel.Y - R.gun.Y, math.max(horiz, 1)))
   return my, math.clamp(mp, R.elev[1], R.elev[2])
 end
--- 炮口（主炮）；coax 并列机枪口；rws 遥控武器站的枪口（my、mp 是它的转角）
-function VehDefs.muzzle(d, base, yaw, pitch, which, my, mp)
+-- 炮口（主炮）；coax 并列机枪口；rws 遥控武器站的枪口（my、mp 是它的转角）；bi：双联炮（gun.barrels）第几门
+function VehDefs.muzzle(d, base, yaw, pitch, which, my, mp, bi)
   if which == "rws" and d.rws then
     return VehDefs.rwsCF(d, base, yaw, my, mp) * CFrame.new(0, 0, -d.rws.len)
   end
@@ -864,7 +880,40 @@ function VehDefs.muzzle(d, base, yaw, pitch, which, my, mp)
     local t = VehDefs.turretCF(d, base, yaw) * CFrame.new(d.coax) * CFrame.Angles(math.rad(pitch or 0), 0, 0)
     return t * CFrame.new(0, 0, -1.2)
   end
-  return VehDefs.gunCF(d, base, yaw, pitch) * CFrame.new(0, 0, -(d.gun.len > 0 and d.gun.len or 2))
+  local b = bi and d.gun.barrels and d.gun.barrels[bi]
+  local g = VehDefs.gunCF(d, base, yaw, pitch)
+  if b then g = g * CFrame.new(b) end
+  return g * CFrame.new(0, 0, -(d.gun.len > 0 and d.gun.len or 2))
+end
+-- 车体上的自动榴弹发射器（BMPT 的 AG-30M，d.agl）第 i 具打 target（世界坐标）：在射界里、打得到就返回 true、出膛方向（低伸弹道：
+--   按真重力 g = Gravity × drop 解 tanθ = (v² − √(v⁴ − g(g·x² + 2y·v²))) / (g·x)）、发射口；打不到 false
+function VehDefs.aglAim(d, base, i, target, w)
+  local A = d and d.agl
+  local at = A and A.at[i]
+  if not at or typeof(target) ~= "Vector3" then return false end
+  w = w or VehDefs.W.ag30
+  local o = (base * CFrame.new(at)).Position
+  local rel = base:VectorToObjectSpace(target - o)
+  local yaw = math.deg(math.atan2(rel.X, -rel.Z))
+  local arc = A.arc[i]
+  if yaw < arc[1] or yaw > arc[2] then return false end
+  local x = math.sqrt(rel.X * rel.X + rel.Z * rel.Z)
+  if x < 5 then return false end
+  local v, g = w.speed, workspace.Gravity * (w.drop or 0.14)
+  local disc = v ^ 4 - g * (g * x * x + 2 * rel.Y * v * v)
+  if disc < 0 then return false end
+  local th = math.atan((v * v - math.sqrt(disc)) / (g * x))
+  local el = math.deg(th)
+  if el < A.elev[1] or el > A.elev[2] then return false end
+  local ry = math.rad(yaw)
+  local dl = Vector3.new(math.sin(ry) * math.cos(th), math.sin(th), -math.cos(ry) * math.cos(th))
+  return true, base:VectorToWorldSpace(dl), o
+end
+-- 双联炮下一发用哪一门：cur 上一发是第几门（nil：第一门）；没有 barrels 的炮 nil
+function VehDefs.nextBarrel(d, cur)
+  local B = d and d.gun and d.gun.barrels
+  if not B or #B == 0 then return nil end
+  return ((cur or 0) % #B) + 1
 end
 -- 这件武器从哪个口出去：遥控站的 12.7 毫米机枪 → rws；别的机枪 → 并列机枪口；主炮 → nil
 function VehDefs.mgWhich(d, wid)

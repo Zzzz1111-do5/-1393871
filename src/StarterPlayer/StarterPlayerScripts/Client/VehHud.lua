@@ -1149,7 +1149,7 @@ function VehHud.init(G)
       -- 炮管标记画在这一刻开炮的真落点（Drive gunImpact，用户 11-27「坦克准心对标战雷」）；炮口被挡时 WtTank 画叉
       local gh = st.gunHit
       G.wtTankStep(st, { p = gh and gh.p or pt, o = gh and gh.o or gcf.Position, blocked = gh and gh.blocked or false,
-        relK = relK, ready = ready, left = left, wid = wid, w = w, am = st.fcs and st.fcs.am })
+        relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })
     else
       if w then penC, penT = penState(w, gcf.Position, pt, st.em) end
       placeTank(pt, gcf.Position, relK, ready, left, true, penC, penT, selAmmo)
@@ -1540,7 +1540,7 @@ function VehHud.init(G)
       local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
       relK, ready, left = 1 - math.clamp(l / math.max(full, 0.01), 0, 1), l <= 0, math.max(0, l)
     end
-    G.wtTankStep(st, { relK = relK, ready = ready, left = left, wid = wid, w = w, am = st.fcs and st.fcs.am })
+    G.wtTankStep(st, { relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })
   end
 
   G.frameConn("VehHud", function()

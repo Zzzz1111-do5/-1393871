@@ -195,6 +195,7 @@ function VehModels.build(d, team, mods, paint)
       for _, w in ipairs(wheels) do w.steer = w.z <= lim end
     end
     local carve = { cav = {}, glass = {}, inside = {} }
+    local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
     -- carve.py 改过的块换了新名字（rep = 它顶替的旧块）：导入了新块就不用旧块；没重新导入的照旧用旧块
     local replaced = {}
     for name, p in pairs(info.parts) do
@@ -220,6 +221,9 @@ function VehModels.build(d, team, mods, paint)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Gun" then grp, off = "gun", CF(c - gpiv)
+        elseif p.g == "Gun1" or p.g == "Gun2" then   -- 双联炮单独拆出来的两根炮管（blveh.json split；BMPT）：跟着炮俯仰、各自后坐（View vehRecoil）
+          grp, off, wi = "gun", CF(c - gpiv), (p.g == "Gun1") and 1 or 2
+          nBarrels = math.max(nBarrels or 0, wi)
         elseif p.g == "Rws" and rpiv then grp, off = "rws", CF(c - rpiv)
         elseif p.g == "RwsGun" and rgpiv then grp, off = "rwg", CF(c - rgpiv)
         elseif wix[p.g] then
@@ -271,7 +275,7 @@ function VehModels.build(d, team, mods, paint)
     if info.rws and info.rws.mk and rpiv and rgpiv then
       if info.rws.mk == "manual" then manualMg(rgpiv - rpiv, info.rws.muz or 2.45) else rwsMg(rgpiv - rpiv, info.rws.muz or 2.45) end
     end
-    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel,
+    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
@@ -647,6 +651,7 @@ function VehModels.build(d, team, mods, paint)
   --   车底防雷板：车底一整块（从侧面低处才看得到）
   --   车顶加特林（kit 组）：坦克不带机枪以后不用了，代码留着
   local era, kpiv, plowPiv = {}, nil, nil
+  local slatParts = {}   -- 栅栏每一段的零件（TankMods.slatSecs 的段号；View 按属性 SlatX 把打掉的那段藏起来）
   local mm = TM.applyDef(d, mods)
   mm = mm and mm.mods
   local L = TM.eraOf(d.id)
@@ -863,28 +868,25 @@ function VehModels.build(d, team, mods, paint)
     -- 栅栏装甲：扁钢条竖着排（间距约 0.9 格 ≈ 32 厘米），上下两道横框、几根撑杆；离车身 1.4 格（半米）
     if mm and mm.slat == "slat" and hb then
       local SC = C.base:Lerp(RGB(60, 62, 56), 0.25)
-      local function grille(group, o, along, wid, hei, depth)
+      -- 一段一段画（TankMods.slatSecs：车尾、两侧后段、炮塔尾；服务器按同一份判打中 / 打掉哪一段——用户 11-29「很多坦克带的栏栅可以被打掉的」），
+      --   每段的零件记进 slatParts[段号]，打掉了（属性 SlatX）View 把那一段藏起来、画掉下来的钢条
+      local function grille(group, o, along, wid, hei, depth, list)
         local fn = (group == "turret") and tur or hull
+        local function put(...) local p = fn(...) if p then list[#list + 1] = p end end
         local n = math.max(2, math.floor(wid / 0.9))
         for k = 0, n do
           local x = -wid / 2 + wid * k / n
-          fn(V(0.07, hei, 0.32), o * CF(along * x, 0, 0), SC, MAT.Metal)
+          put(V(0.07, hei, 0.32), o * CF(along * x, 0, 0), SC, MAT.Metal)
         end
-        for sy = -1, 1, 2 do fn(V(wid + 0.1, 0.12, 0.12), o * CF(0, sy * hei / 2, 0), SC, MAT.Metal) end
-        for k = -1, 1, 2 do fn(V(0.12, 0.12, depth), o * CF(k * wid * 0.42, hei * 0.3, -depth / 2), SC, MAT.Metal) end   -- 撑杆（往车身那边）
+        for sy = -1, 1, 2 do put(V(wid + 0.1, 0.12, 0.12), o * CF(0, sy * hei / 2, 0), SC, MAT.Metal) end
+        for k = -1, 1, 2 do put(V(0.12, 0.12, depth), o * CF(k * wid * 0.42, hei * 0.3, -depth / 2), SC, MAT.Metal) end   -- 撑杆（往车身那边）
       end
-      local rz = hb[6] + 1.4
-      local y0, y1 = 1.4, hb[5] - 0.2
-      grille("hull", CF(0, (y0 + y1) / 2, rz), 1, hb[4] - hb[1] - 0.6, y1 - y0, 1.4)   -- 车尾
-      local sl = (hb[6] - hb[3]) * 0.3
-      for sx = -1, 1, 2 do   -- 侧面后段（发动机舱外，裙板外面）
-        local x = (sx > 0) and (hb[4] + 1.2) or (hb[1] - 1.2)
-        grille("hull", CF(x, (y0 + 1.1 + y1) / 2, hb[6] - sl / 2) * CFrame.Angles(0, math.pi / 2, 0), 1, sl, y1 - y0 - 1.1, 1.2)
-      end
-      if tb then   -- 炮塔尾部后面
-        local tz = tb[6] + 1.0
-        local ty0, ty1 = tb[2] + 0.3, roofY - 0.25
-        grille("turret", CF(-tp) * CF((tb[1] + tb[4]) / 2, (ty0 + ty1) / 2, tz), 1, (tb[4] - tb[1]) * 0.78, ty1 - ty0, 1.0)
+      for i, sec in ipairs(TM.slatSecs(d, L)) do
+        local list = {}
+        local o = CF(sec.c) * CFrame.Angles(0, math.rad(sec.yaw or 0), 0)
+        if sec.g == "turret" then o = CF(-tp) * o end
+        grille(sec.g, o, 1, sec.w, sec.h, sec.dep, list)
+        slatParts[i] = list
       end
     end
     -- 车底防雷板：车底一整块，四角加强筋
@@ -964,7 +966,8 @@ function VehModels.build(d, team, mods, paint)
 
   return { model = m, parts = parts, wheels = wheels, dust = dust, exhaust = exhaust, fire = fire, black = black, def = d, lamps = lamps,
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
-    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz }
+    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
+    slat = (next(slatParts) ~= nil) and slatParts or nil }
 end
 
 -- 爆反块被炸掉的样子（View 调）：砖藏起来，原地一块焦黑的底板、几片翻卷的钢皮、一圈熏黑——返回新加的零件 { 零件, 组, 相对位置 }
@@ -988,6 +991,18 @@ function VehModels.eraBlown(M, i)
     return p
   end
   local w, h, t = e.w, e.h, e.t
+  -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——
+  --   整块罩一层焦黑炸裂的残壳（比盒子大一圈、熏黑、表面翻起几片），一眼看得出少了哪块
+  if e.own and t > 0.2 then
+    put(V(w * 1.06, h * 1.05, t * 1.08), CF(0, 0, 0.02), RGB(30, 28, 25), Enum.Material.Slate)
+    put(V(w * 1.3, h * 1.25, 0.05), CF(0, 0, -t / 2 + 0.03), RGB(22, 20, 18), Enum.Material.Slate, 0.2)
+    for k = 1, 3 do
+      local a = (i * 13 + k * 29) % 17 / 17
+      put(V(w * 0.3, h * 0.2, 0.05), CF((a - 0.5) * w * 0.7, ((k % 2) - 0.5) * h * 0.55, t / 2 + 0.06) * CFrame.Angles(math.rad(30 + 35 * a), math.rad(25 * k - 50), 0),
+        RGB(64, 60, 52), Enum.Material.CorrodedMetal)
+    end
+    return out
+  end
   -- 砖底下（贴着车身那一面）：焦黑的底板、熏黑的一圈
   put(V(w * 1.25, h * 1.25, 0.05), CF(0, 0, -t / 2 + 0.03), RGB(24, 22, 20), Enum.Material.Slate, 0.15)
   put(V(w * 0.92, h * 0.88, 0.09), CF(0, 0, -t / 2 + 0.07), RGB(40, 37, 33), Enum.Material.CorrodedMetal)

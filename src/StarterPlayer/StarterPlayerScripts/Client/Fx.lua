@@ -1110,6 +1110,61 @@ function Fx.init(G)
         vp = o.sq > 0, sq = (o.sq > 0) and nseq(0, o.sq, 1, o.sq * 0.7) or nil, prio = 3, cat = "imp" }
     end, true)
   end
+  -- 机枪、机关炮打在土、沙、雪、草上（用户 11-29「机炮和机枪打到地面要有高高大大的烟雾粉尘 要很浓」）：原来一小股土、半秒一秒就散，
+  --   远处打在哪看不出来。现在照战雷：先窜起一柱浓尘（往上冲、越往上越胀、冲到顶慢慢往下沉），底下铺一团贴地的尘云顺风散开，留三五秒；
+  --   var：地面代号 + 口径档（1 步枪弹、2 重机枪、3 机关炮）；颜色按地面（GPAL，雪地是白的粉雪）。连射打在同一片地方：后面几发少喷（dustNear）
+  do   -- 局部变量放块里：Fx.init 的局部变量到了 Luau 的 200 个上限（11-29 加尘柱时超了，整个特效模块编译不过）
+    local DCOL = { ["1"] = { h = 1, life = { 1.7, 2.8 } }, ["2"] = { h = 1.45, life = { 2.3, 3.6 } }, ["3"] = { h = 2.1, life = { 2.9, 4.6 } } }
+    local function dustCols(v)
+      local P = GPAL[v:sub(1, 1)] or GPAL.d
+      local c0, c1 = P.dust, P.dust2
+      if P.snow then c0, c1 = RGB(238, 242, 248), RGB(212, 220, 232) end
+      return P, c0, c1, DCOL[v:sub(2, 2)] or DCOL["1"]
+    end
+    VL.def("Imp_col", function(_, v)
+      local P, c0, c1, D = dustCols(v)
+      local h = D.h
+      return { tex = TX.SMOKE, life = { D.life[1] * P.life, D.life[2] * P.life }, spd = { 15 * h, 32 * h }, spread = 10, drag = 2.4, acc = V(0, -4, 0), wind = true,
+        rot = 25, wup = true, size = nseq(0, 0.9 * h, 0.22, 2.7 * h, 1, 4.8 * h), tr = nseq(0, 0.04, 0.3, 0.14, 0.7, 0.52, 1, 1), col = cseq(c0, c1),
+        prio = 2, cat = "imp" }
+    end, true)
+    VL.def("Imp_haze", function(_, v)
+      local P, c0, c1, D = dustCols(v)
+      local h = D.h
+      return { tex = TX.SMOKE, life = { (2.6 + 0.6 * h) * P.life, (4.4 + 0.9 * h) * P.life }, spd = { 2, 4 + 3 * h }, spread = 75, drag = 1.5, acc = V(0, 0.5, 0), wind = true,
+        rot = 8, wup = true, size = nseq(0, 1.4 * h, 0.3, 3.8 * h, 1, 6.4 * h), tr = nseq(0, 0.3, 0.12, 0.22, 0.6, 0.5, 1, 1), col = cseq(c0:Lerp(c1, 0.4), c1),
+        prio = 2, cat = "imp" }
+    end, true)
+    -- 0.5 秒内 5 格内已经扬过几处尘（机枪一梭子打在同一片）：返回少喷的系数（1、0.6、0.35）；记最近 16 处
+    local dustSeen, dustI = {}, 0
+    local function dustNear(p)
+      local t = os.clock()
+      local n = 0
+      for _, q in ipairs(dustSeen) do
+        if t - q.t < 0.5 and (q.p - p).Magnitude < 5 then n += 1 end
+      end
+      dustI = dustI % 16 + 1
+      dustSeen[dustI] = { p = p, t = t }
+      return (n == 0 and 1) or (n <= 2 and 0.6) or 0.35, n
+    end
+    -- 一处扬尘：p 弹着点、nrm 地面朝向、up 掀起来的方向（越斜越往前倒）、code 地面代号、tier 口径档、far 远处（只要尘柱、少几颗）
+    function G.groundDust(p, nrm, up, code, tier, far)
+      local P = GPAL[code] or GPAL.d
+      if P.ice or code == "f" or code == "w" then return end
+      local k, nNear = dustNear(p)
+      local cd = nrm * 0.75 + up * 0.45
+      cd = (cd.Magnitude > 1e-3) and cd.Unit or UP
+      local base = ((tier == "3") and 6) or ((tier == "2") and 5) or 4
+      local dk = P.dustK or 1
+      if far then
+        VL.emit("Imp_col", 1, upCF(p + nrm * 0.2, cd), math.max(1, math.floor(2 * k * dk + 0.5)), code .. tier)
+        return
+      end
+      VL.emit("Imp_col", 1, upCF(p + nrm * 0.2, cd), base * k * dk, code .. tier)
+      if nNear <= 2 then VL.emit("Imp_haze", 1, upCF(p + nrm * 0.4, nrm), ((tier == "3") and 3 or 2) * dk, code .. tier) end
+      G.groundDustN = (G.groundDustN or 0) + 1   -- 测试用
+    end
+  end
   -- 打在房子、石头、水泥、砖、工事、木头上（用户 11-28 夜「子弹打在物体上没有那种尘土飞扬的效果」）：原来只有两颗小灰团、
   --   半秒到一秒就散（木头一颗），墙上看不出打在哪。照战雷：一股浅色粉尘顺着墙面喷出来、散开、往下沉，留一两秒（Imp_wall）；
   --   外面一层薄雾慢慢散，留三四秒（Imp_wallHaze）；碎屑迸出去（Imp_wallChips）。颜色按打中的零件（wallTint）：
@@ -1290,11 +1345,14 @@ function Fx.init(G)
         impactSound(p, d, "thud")
         return
       end
-      if de > 250 then   -- 远了：一颗尘
+      local tier = (k >= 1.9 and "3") or (big and "2") or "1"
+      if de > 250 then   -- 远了：一颗尘 + 一柱高一点的尘（远处、开镜也看得出打在哪）
         VL.emit("Imp_" .. name, 1, cf, 1, big)
+        G.groundDust(p, nrm, up, codeOf(h), tier, true)
         return
       end
       VL.emit("Imp_" .. name, 1, cf, (h == "f") and 1 or IMPD[name].n * cnt, big)
+      G.groundDust(p, nrm, up, codeOf(h), tier, false)
       local bits = IMPBITS[h]
       if bits then VL.emit("Imp_" .. bits, 1, cf, IMPB[bits].n * cnt, big) end
       local bits2 = IMPBITS2[h]
@@ -1564,6 +1622,7 @@ function Fx.init(G)
         local cf = upCF(p, tiltUp(dv))
         VL.emit("acDust", s, cf, 4 * K, code)
         if tl == 1 and d < 600 then VL.emit("acChips", s, cf, 5 * K, code) end
+        G.groundDust(p, UP, tiltUp(dv), code, "3", tl == 2)   -- 用户 11-29「机炮……打到地面要有高高大大的烟雾粉尘」
       end
     end
     if d < 400 then flash(p + V(0, 2, 0), RGB(255, 190, 110), 12, 3, 0.12) end
@@ -1921,6 +1980,7 @@ function Fx.init(G)
     local function n(x) return x * K * bk end
     -- ① 喷泉：窄、高，往上冲（越斜越往前倒）
     VL.emitK("kFount", s, upCF(p + nrm * 0.2, up), n(nF), code, nil, 8 + 12 * cosI)
+    if s <= 1.5 then G.groundDust(p, nrm, up, code, "3", tl == 2) end   -- 机关炮的穿甲弹打在地上：也窜一柱浓尘（用户 11-29）
     -- ② 土块、碎石（木头是木屑、雪地是雪块、冰面是冰屑）
     if tl == 1 then VL.emit("kClod", s, upCF(p + nrm * 0.2, up), n(nC), code) end
     if P.snow and tl == 1 then VL.emit("kIce", 1, upCF(p + nrm * 0.2, up), n(8)) end

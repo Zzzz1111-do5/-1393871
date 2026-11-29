@@ -7707,7 +7707,7 @@
   }
  },
  "bmpt": {
-  "_说明": "BMPT「终结者」坦克支援战车（rran81，Sketchfab ace8ceb0985b41e89d7e15a4de6ecec2「BMPT Terminator – Russian Army (WARNO mod)」，Sketchfab 标准许可；作者为 WARNO 模组自己做的，不是从游戏里扒的；T-90 底盘的原版终结者，带 PBR 迷彩贴图）。用户 11-29「做完这些再做个bmpt」，又发了这一个的截图「bmpt用这个」。原模型按米、车头朝 +X，转 +90° 朝 −Z；尺寸就是真车（车体长 6.9、宽 3.5 米，同 T-90），不缩放。节点分好了：车体 Chassis（Object_4、Object_5）、炮塔 Tourelle_01（Object_34）、炮的俯仰轴 Axe_Canon_01（Object_36：两门 30 毫米 2A42 的炮座连两侧四具攻击-T 发射架，一起俯仰）、炮管 Canon_01（Object_38）、左右各 8 个轮（Roue_D1～D8、G1～G8：诱导轮、六个负重轮、主动轮）、履带、侧裙板；Tourelle_03 / 04 下面是 WARNO 的挂点小方块（各 25 个三角形），去掉。炮塔转轴按 Tourelle_01 节点原点、炮耳轴按 Axe_Canon_01 节点原点（原模型坐标）手给",
+  "_说明": "BMPT「终结者」坦克支援战车（rran81，Sketchfab ace8ceb0985b41e89d7e15a4de6ecec2「BMPT Terminator – Russian Army (WARNO mod)」，Sketchfab 标准许可；作者为 WARNO 模组自己做的，不是从游戏里扒的；T-90 底盘的原版终结者，带 PBR 迷彩贴图）。用户 11-29「做完这些再做个bmpt」，又发了这一个的截图「bmpt用这个」。原模型按米、车头朝 +X，转 +90° 朝 −Z；尺寸就是真车（车体长 6.9、宽 3.5 米，同 T-90），不缩放。节点分好了：车体 Chassis（Object_4、Object_5）、炮塔 Tourelle_01（Object_34）、炮的俯仰轴 Axe_Canon_01（Object_36：两门 30 毫米 2A42 的炮座连两侧四具攻击-T 发射架，一起俯仰）、炮管 Canon_01（Object_38）、左右各 8 个轮（Roue_D1～D8、G1～G8：诱导轮、六个负重轮、主动轮）、履带、侧裙板；Tourelle_03 / 04 下面是 WARNO 的挂点小方块（各 25 个三角形），去掉。炮塔转轴按 Tourelle_01 节点原点、炮耳轴按 Axe_Canon_01 节点原点（原模型坐标）手给（11-29 用户「bmpt好像是交替开火的 两个机炮」：两门 2A42 的炮管按框拆成 Gun1（左）/ Gun2（右），开火时各自后坐；框是原模型 glTF 坐标，按转换报告的 src 矩阵从车的坐标反算）",
   "uid": "ace8ceb0985b41e89d7e15a4de6ecec2",
   "title": "BMPT「终结者」坦克支援战车",
   "alias": [
@@ -7789,7 +7789,39 @@
    2.37,
    -0.211
   ],
-  "credit": "BMPT「终结者」坦克支援战车：BMPT Terminator – Russian Army (WARNO mod)，作者 rran81（https://sketchfab.com/3d-models/bmpt-terminator-russian-army-warno-mod-ace8ceb0985b41e89d7e15a4de6ecec2），Sketchfab 标准许可（Standard License）。署名见 models/veh/credits.txt"
+  "credit": "BMPT「终结者」坦克支援战车：BMPT Terminator – Russian Army (WARNO mod)，作者 rran81（https://sketchfab.com/3d-models/bmpt-terminator-russian-army-warno-mod-ace8ceb0985b41e89d7e15a4de6ecec2），Sketchfab 标准许可（Standard License）。署名见 models/veh/credits.txt",
+  "split": [
+   {
+    "from": [
+     "Object_36",
+     "Object_38"
+    ],
+    "to": "Gun1",
+    "box": [
+     0.09,
+     1.82,
+     2.27,
+     2.37,
+     -0.43,
+     -0.31
+    ]
+   },
+   {
+    "from": [
+     "Object_36",
+     "Object_38"
+    ],
+    "to": "Gun2",
+    "box": [
+     0.09,
+     1.82,
+     2.27,
+     2.37,
+     -0.105,
+     0.012
+    ]
+   }
+  ]
  },
  "zbl08g": {
   "_说明": "08 式轮式步兵战车改型（EXcalibur117，Sketchfab edc2b96dda4c4e7dbf83c50f2b4e02d8「[OD]ZBL-08AG IFV 08式改型步兵战车」，Sketchfab 标准许可；作者自己做的：车体照真的 08 式 8×8，炮塔是作者原创的改型方案）。用户 11-29「做完这些再做个bmpt和中系步战车」——Sketchfab 上能用的中国步战车（没被扒过的）只有这一辆和 04 式改。原模型 Z 上、车头朝 −y（glTF 里朝 +Z），转半圈；全长 8.4 单位 → 按车体 + 车轮缩到真车 8.0 米。按材质合并过：炮塔、炮、车体、八个车轮混在几大块网格里——按框拆：炮管和炮罩（Object_16、17 里 y −3.7～−1.0、z 2.4～2.9 的块）→ Gun，车顶炮塔座圈以上（x ±1.25、y ±1.45、z 2.25 以上，连遥控武器站、两侧发射筒）→ Turret，八个车轮（Object_6 的轮胎 + Object_17 的轮毂，两侧各四个，y 中心 −3.03 / −1.59 / 0.39 / 1.84）→ W01～W08。原模型没有贴图（材质是纯色）：车身那几种材质贴一张生成的解放军林地迷彩（camo），轮胎、玻璃、灰色金属给纯色（matColor）；大块网格减面（轮胎、车体、遥控武器站：12.6 万 → 约 7 万三角形）",

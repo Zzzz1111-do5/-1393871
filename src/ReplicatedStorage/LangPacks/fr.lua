@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2295 / 2468 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2307 / 2480 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -85,6 +85,7 @@ return {
     ["ammo.s.apfsds"] = "APFSDS",
     ["ammo.s.aphe"] = "APHE",
     ["ammo.s.atgm"] = "Missile",
+    ["ammo.s.belt"] = "BANDE",
     ["ammo.s.can"] = "Mitraille",
     ["ammo.s.heat"] = "HEAT",
     ["ammo.s.heatfs"] = "HEAT-FS",
@@ -100,6 +101,7 @@ return {
     ["ammo.t.apfsds"] = "Obus-flèche (APFSDS)",
     ["ammo.t.aphe"] = "Perforant explosif (APHE)",
     ["ammo.t.atgm"] = "Missile antichar",
+    ["ammo.t.belt"] = "Bande",
     ["ammo.t.can"] = "Mitraille",
     ["ammo.t.heat"] = "Charge creuse (HEAT)",
     ["ammo.t.heatfs"] = "Charge creuse empennée (HEAT-FS)",
@@ -141,6 +143,11 @@ return {
     ["beach.port"] = "Port (assaut du port)",
     ["beach.red"] = "Plage Rouge",
     ["beach.white"] = "Plage Blanche",
+    ["belt.b30apds"] = "Bande APDS 30 mm (APDS ×4 / HEF-T)",
+    ["belt.b30apt"] = "Bande perforante 30 mm (AP-T ×3 / HEF-T)",
+    ["belt.b30def"] = "Bande par défaut (AP-T / HEF-I)",
+    ["belt.b30hei"] = "Bande explosive 30 mm (HEF-I ×3 / AP-T)",
+    ["belt.b30heipd"] = "Bande explosive à fusée 30 mm (HE-TF)",
     ["coach.aim"] = "Viser",
     ["coach.aimSteer"] = "Direction (visée)",
     ["coach.allKeys"] = "Toutes les touches",
@@ -1340,6 +1347,8 @@ return {
     ["vcat.jet"] = "Avions",
     ["vcat.ship"] = "Navires",
     ["vcat.tank"] = "Chars",
+    ["veh.aglArc"] = "Cible hors des secteurs des lance-grenades (27° à gauche / à droite de l'avant)",
+    ["veh.atgmElev"] = "Élévation de tir du missile limitée à −5°…+25°",
     ["veh.bmp1"] = "VCI BMP-1",
     ["veh.bmp2"] = "VCI BMP-2",
     ["veh.bmp2m"] = "VCI BMP-2M",
@@ -1348,6 +1357,7 @@ return {
     ["veh.brdm2"] = "Véhicule de reconnaissance BRDM-2",
     ["veh.cg47"] = "Croiseur CG-47",
     ["veh.ddg125"] = "Destroyer DDG-125",
+    ["veh.essOn"] = "Fumée moteur : 10 s (de nouveau prête dans 45 s)",
     ["veh.gepard1a1"] = "Gepard 1A1 AA automoteur",
     ["veh.gepard1a2"] = "Gepard 1A2 AA automoteur",
     ["veh.kpz70"] = "Char KPz 70",
@@ -1438,6 +1448,7 @@ return {
     ["vw.ac30"] = "Canon automatique de 30 mm",
     ["vw.ac30x2"] = "Deux canons automatiques 2A42 de 30 mm",
     ["vw.ac35"] = "Canon antiaérien de 35 mm",
+    ["vw.ag30"] = "2 lance-grenades automatiques AG-30M de 30 mm",
     ["vw.ataka"] = "Missile antichar 9M120 Ataka-T",
     ["vw.coax"] = "Mitrailleuse coaxiale",
     ["vw.gau8"] = "Gatling de 30 mm",
@@ -1486,6 +1497,7 @@ return {
     ["vw.malyutka"] = "Missile antichar 9M14 Malyoutka",
     ["vw.milan"] = "Missile antichar MILAN",
     ["vw.mlrs"] = "Lance-roquettes",
+    ["vw.pkt"] = "Mitrailleuse coaxiale PKTM de 7,62 mm",
     ["vw.rh202"] = "Canon automatique de 20 mm Rh 202",
     ["vw.s57e6"] = "Missile sol-air 57E6",
     ["vw.s9m31"] = "Missile sol-air 9M31 (Strela-1)",

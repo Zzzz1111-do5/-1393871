@@ -33,6 +33,7 @@ TM.SPEC = {
   ztz96a = { t = 42.8, hp = 800, vmax = 65, ammo = 41, ready = 22 },     -- 96A：42.8 吨、800 马力（另说 865，估）、65 km/h
   ztz99base = { t = 53, hp = 1500, vmax = 70, ammo = 41, ready = 22 },   -- 99 式（2001）：51–54 吨（估）、150HB 1500 马力、70 km/h（估）
   t90a = { t = 46.5, hp = 1000, vmax = 60, ammo = 43, ready = 22 },      -- T-90A：46.5 吨、V-92S2 1000 马力、60 km/h、43 发（自动装弹机 22）
+  bmpt = { t = 48.2, hp = 1000, vmax = 60 },   -- BMPT（战雷维基 ussr_bmpt：48.2 吨、1000 马力、60 km/h；T-90 底盘）
 }
 
 ---------------------------------------------------------------- 爆反型号
@@ -160,6 +161,10 @@ TM.FOR = {
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock", "gau8" } },
   m1a1 = { era = { "arat", "arat2" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock", "gau8" } },
+  -- BMPT「终结者」（11-29，用户「bmpt侧面是有爆反的哈」）：首上一整片接触-5、两侧侧裙一排爆反盒，模型自带（EraMeta bmpt：侧裙按模型里的盒子登记）；
+  --   战雷改装里有「附加爆反包」「激光告警 / 激光测距」；没有硬杀伤主动防护
+  bmpt = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+    eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
   -- 豹 2A7V（11-28 夜）：真车没有爆反；2A7A1 加了 Trophy——改装页只有主动防御、激光告警、栅栏、底板、扫雷犁、伪装网
   leo2a7v = { era = { "none" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
@@ -168,7 +173,7 @@ TM.FOR = {
 -- 爆反的区（EraMeta 每格的第 17 项）：tf 炮塔正面、ts 炮塔侧面、gl 首上、sk 侧裙板前段；自选位置多给的：tb 炮塔侧面后半、sr 侧裙板后段、lf 下首
 TM.ZONES = { "tf", "ts", "tb", "gl", "lf", "sk", "sr" }
 -- 没选过时贴哪些区：艾布拉姆斯出厂只有侧裙板的 ARAT（模型自带），别的（99A、96）照原来四个区全贴
-TM.ERADEF = { m1a1 = { "sk" }, m1a2 = { "sk" } }
+TM.ERADEF = { m1a1 = { "sk" }, m1a2 = { "sk" }, bmpt = { "gl", "sk" } }
 local ZDEF = { "tf", "ts", "gl", "sk" }
 
 -- 预设（改装界面「预设」页）：照真车的几种常见搭配
@@ -197,6 +202,11 @@ TM.PRESETS = {
     { id = "front", z = { "tf", "ts", "gl", "lf", "sk" }, set = { era = "fy4", ew = "lws" } },
     { id = "urban", z = { "tf", "ts", "tb", "gl", "sk", "sr" }, set = { era = "fy4", ew = "lws", slat = "slat", belly = "belly" } },
     { id = "breach", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", eng = "plow", belly = "belly" } },
+  },
+  bmpt = {   -- 出厂：首上 + 两侧侧裙（模型自带）；城市型加激光告警、车尾栅栏、防地雷底板
+    { id = "factory", z = { "gl", "sk" }, set = { era = "fy4", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
+    { id = "urban", z = { "gl", "sk" }, set = { era = "fy4", ew = "lws", slat = "slat", belly = "belly" } },
+    { id = "breach", z = { "gl", "sk" }, set = { era = "fy4", eng = "plow", belly = "belly" } },
   },
   m1a2 = {
     { id = "factory", z = { "sk" }, set = { era = "arat", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
@@ -513,6 +523,50 @@ function TM.blockCF(L, b, base, yaw, th)
     local_ = CFrame.new(tur) * CFrame.Angles(0, -math.rad(yaw or 0), 0) * CFrame.new(-tur) * local_
   end
   return base * local_, w, h, t
+end
+
+-- 车体 / 炮塔的盒子（栅栏、伪装网那些按它摆）：有 EraMeta 的按原模型量的（L），没有的按型号尺寸估（同 VehModels）
+--   返回 hb、tb（{ x0, y0, z0, x1, y1, z1 }，车的底座系）、炮塔顶面高、炮塔转轴
+function TM.boxOf(d, L)
+  if L and L.hb then return L.hb, L.tb, L.roof, L.tur and Vector3.new(L.tur[1], L.tur[2], L.tur[3]) or nil end
+  if not d then return nil end
+  local tp = (d.turret and d.turret.pivot) or Vector3.new(0, d.hullH or d.H * 0.55, 0)
+  local ts = (d.turret and d.turret.size) or Vector3.new(d.W * 0.6, 2, d.L * 0.4)
+  local hb = { -d.W / 2, d.clear or 1.2, -d.L / 2, d.W / 2, d.hullH or d.H * 0.55, d.L / 2 }
+  local tb = d.turret and { tp.X - ts.X / 2, tp.Y, tp.Z - ts.Z / 2, tp.X + ts.X / 2, tp.Y + ts.Y, tp.Z + ts.Z / 2 } or nil
+  return hb, tb, tb and (tb[5] - 0.3) or nil, tp
+end
+-- 栅栏装甲分几段（用户 11-29「很多坦克带的栏栅可以被打掉的」）：车尾一整片、两侧后段各一片、炮塔尾部后面一片——
+--   客户端 VehModels 一段一段画、服务器 Kit.lua 按它判打中、打掉哪一段；每段 { g = "hull" / "turret", c 中心（车的底座系，炮塔转角 0）、
+--   yaw 0 或 90（侧面那两片转 90°）、w 宽、h 高、dep 撑杆往车身那边多深、zone、n 朝外、hp 耐打 }
+TM.SLAT_HP = 260
+function TM.slatSecs(d, L)
+  local hb, tb, roof, tp = TM.boxOf(d, L)
+  if not hb then return {} end
+  local V = Vector3.new
+  local out = {}
+  local y0, y1 = 1.4, hb[5] - 0.2
+  out[#out + 1] = { g = "hull", c = V(0, (y0 + y1) / 2, hb[6] + 1.4), yaw = 0, w = hb[4] - hb[1] - 0.6, h = y1 - y0, dep = 1.4, zone = "rear", n = V(0, 0, 1) }
+  local sl = (hb[6] - hb[3]) * 0.3
+  for sx = -1, 1, 2 do
+    local x = (sx > 0) and (hb[4] + 1.2) or (hb[1] - 1.2)
+    out[#out + 1] = { g = "hull", c = V(x, (y0 + 1.1 + y1) / 2, hb[6] - sl / 2), yaw = 90, w = sl, h = y1 - y0 - 1.1, dep = 1.2,
+      zone = (sx > 0) and "sideR" or "sideL", n = V(sx, 0, 0) }
+  end
+  if tb and tp then
+    local ty0, ty1 = tb[2] + 0.3, (roof or (tb[5] - 0.8)) - 0.25
+    out[#out + 1] = { g = "turret", c = V((tb[1] + tb[4]) / 2, (ty0 + ty1) / 2, tb[6] + 1.0), yaw = 0, w = (tb[4] - tb[1]) * 0.78, h = ty1 - ty0, dep = 1.0,
+      zone = "tur", n = V(0, 0, 1), tp = tp }
+  end
+  return out
+end
+-- 这一段在世界里的 CFrame（Z 朝外）：base 车底中心、yaw 炮塔转角（度，往右为正）
+function TM.slatCF(sec, base, yaw)
+  local local_ = CFrame.new(sec.c) * CFrame.Angles(0, math.rad(sec.yaw or 0), 0)
+  if sec.g == "turret" and sec.tp then
+    return base * CFrame.new(sec.tp) * CFrame.Angles(0, -math.rad(yaw or 0), 0) * CFrame.new(-sec.tp) * local_
+  end
+  return base * local_
 end
 
 -- 车顶加特林（GAU-8 附件，坦克不带机枪以后不用了）：转轴在炮塔顶左侧（装填手那边）、比顶面高 0.95 格，炮口在转轴前 KIT_MUZ 格；跟着炮俯仰

@@ -308,6 +308,7 @@ function WtTank.init(G)
     local kd = BAL.kindOf and BAL.kindOf(k)
     local ty = kd and T("ammo.t." .. kd) or ""
     local tag = kd and T("ammo.s." .. kd) or ((a and a.sym) or "")
+    if a and a.cls == "belt" then return T("belt." .. k), ty, tag end   -- 弹带（BMPT 的 2A42）：按语言写弹带名
     if a and a.cls == "jet" then   -- 游戏里的「金属射流弹」：按口径叫
       local cal = string.match(k, "%d+") or ""
       return T("wtt.jet", cal), ty, tag
@@ -517,10 +518,13 @@ function WtTank.init(G)
       local w = VD.W[wid]
       local list = BAL.GUN[wid]
       if list then
+        local nU = BAL.nUse and BAL.nUse(wid, nAm) or nAm   -- 原厂多给的（BMPT 的弹带原厂两种）
+        local carHere = false   -- 带弹的账（AmL）只记主炮那一门：别的（BMPT 的「攻击-T」两种弹）不按它筛
+        for _, k in ipairs(list) do if car and car[k] then carHere = true break end end
         for ai, k in ipairs(list) do
           local a = BAL.AMMO[k]
           local cls = a and a.cls or "ap"
-          local usable = (nAm == nil or ai <= nAm) and (car == nil or car[k] == true)
+          local usable = (nU == nil or ai <= nU) and (not carHere or car[k] == true)
           if usable then
             local _, _, tag = ammoInfo(k)
             table.insert(slotDef, { k = "am", wi = wi, wid = wid, am = k, icon = (cls == "atgm") and "sam" or cls, tag = tag })
@@ -532,8 +536,9 @@ function WtTank.init(G)
         table.insert(slotDef, { k = "w", wi = wi, wid = wid, icon = ic, tag = tg })
       end
     end
-    for i, sd in ipairs(slotDef) do sd.num = (i <= 6) and i or nil end
+    for i, sd in ipairs(slotDef) do sd.num = (i <= 9) and i or nil end   -- 1～9（BMPT 研究满了九格）
     table.insert(slotDef, { k = "smoke", icon = "smoke", keyTxt = "M" })   -- 11-25 起烟幕是 M（X 是按住透视自己的车）
+    if d.ess then table.insert(slotDef, { k = "ess", icon = "smoke", keyTxt = "U" }) end   -- 发动机烟幕（战雷的 ESS：BMPT、T-90、T-72B3、T-80U）
     table.insert(slotDef, { k = "fix", icon = "fix", keyTxt = "Y" })
     table.insert(slotDef, { k = "bino", icon = "bino", keyTxt = "C" })   -- 车长望远镜（用户 11-27，Drive / GunSight）
     if d.cat == "apc" or d.cat == "aa" then table.insert(slotDef, { k = "scout", icon = "scout", keyTxt = "G" }) end   -- 轻型车才能侦察（战雷）
@@ -808,6 +813,14 @@ function WtTank.init(G)
           fillK, timeTxt = 1 - left / 120, string.format("%ds", math.ceil(left))
         end
         cnt = bonus and ("+" .. bonus) or ""
+      elseif sd.k == "ess" then   -- 发动机烟幕：冷却（服务器时间，Armor.lua 写 EssCd）
+        local cd = st.em and st.em:GetAttribute("EssCd")
+        local left = cd and (cd - workspace:GetServerTimeNow()) or 0
+        if left > 0 then
+          cool = true
+          fillK, timeTxt = 1 - left / 45, string.format("%ds", math.ceil(left))
+        end
+        cnt = ""
       elseif sd.k == "scout" then
         cnt = ""
       elseif sd.k == "bino" then   -- 望远镜开着：这格选中

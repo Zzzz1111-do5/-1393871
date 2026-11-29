@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2298 / 2468 条）
+-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2310 / 2480 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -85,6 +85,7 @@ return {
     ["ammo.s.apfsds"] = "APFSDS",
     ["ammo.s.aphe"] = "APHE",
     ["ammo.s.atgm"] = "Míssil",
+    ["ammo.s.belt"] = "CINTA",
     ["ammo.s.can"] = "Metralha",
     ["ammo.s.heat"] = "HEAT",
     ["ammo.s.heatfs"] = "HEAT-FS",
@@ -100,6 +101,7 @@ return {
     ["ammo.t.apfsds"] = "Flecha subcalibrada (APFSDS)",
     ["ammo.t.aphe"] = "Perfurante explosivo (APHE)",
     ["ammo.t.atgm"] = "Míssil antitanque",
+    ["ammo.t.belt"] = "Cinta",
     ["ammo.t.can"] = "Metralha",
     ["ammo.t.heat"] = "Carga oca (HEAT)",
     ["ammo.t.heatfs"] = "Carga oca com aletas (HEAT-FS)",
@@ -143,6 +145,11 @@ return {
     ["beach.port"] = "Porto (assalto ao porto)",
     ["beach.red"] = "Praia Vermelha",
     ["beach.white"] = "Praia Branca",
+    ["belt.b30apds"] = "Cinta APDS de 30 mm (APDS ×4 / HEF-T)",
+    ["belt.b30apt"] = "Cinta perfurante de 30 mm (AP-T ×3 / HEF-T)",
+    ["belt.b30def"] = "Cinta padrão (AP-T / HEF-I)",
+    ["belt.b30hei"] = "Cinta explosiva de 30 mm (HEF-I ×3 / AP-T)",
+    ["belt.b30heipd"] = "Cinta explosiva com espoleta de 30 mm (HE-TF)",
     ["coach.aim"] = "Mirar",
     ["coach.aimSteer"] = "Direção (mira)",
     ["coach.allKeys"] = "Todas as teclas",
@@ -1346,6 +1353,8 @@ return {
     ["vcat.jet"] = "Jatos",
     ["vcat.ship"] = "Navios",
     ["vcat.tank"] = "Tanques",
+    ["veh.aglArc"] = "Alvo fora do setor dos lança-granadas (27° à esquerda / direita da frente)",
+    ["veh.atgmElev"] = "Elevação de lançamento do míssil limitada a −5°…+25°",
     ["veh.bmp1"] = "VCI BMP-1",
     ["veh.bmp2"] = "VCI BMP-2",
     ["veh.bmp2m"] = "VCI BMP-2M",
@@ -1354,6 +1363,7 @@ return {
     ["veh.brdm2"] = "Veículo de reconhecimento BRDM-2",
     ["veh.cg47"] = "Cruzador CG-47",
     ["veh.ddg125"] = "Contratorpedeiro DDG-125",
+    ["veh.essOn"] = "Fumaça do motor: 10 s (pronta de novo em 45 s)",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
     ["veh.kpz70"] = "Carro KPz 70",
@@ -1444,6 +1454,7 @@ return {
     ["vw.ac30"] = "Canhão automático de 30 mm",
     ["vw.ac30x2"] = "Dois canhões automáticos 2A42 de 30 mm",
     ["vw.ac35"] = "Canhão antiaéreo de 35 mm",
+    ["vw.ag30"] = "2 lança-granadas automáticos AG-30M de 30 mm",
     ["vw.ataka"] = "Míssil anticarro 9M120 Ataka-T",
     ["vw.coax"] = "Metralhadora coaxial",
     ["vw.gau8"] = "Gatling de 30 mm",
@@ -1492,6 +1503,7 @@ return {
     ["vw.malyutka"] = "Míssil antitanque 9M14 Malyutka",
     ["vw.milan"] = "Míssil antitanque MILAN",
     ["vw.mlrs"] = "Lança-foguetes múltiplo",
+    ["vw.pkt"] = "Metralhadora coaxial PKTM de 7,62 mm",
     ["vw.rh202"] = "Canhão automático de 20 mm Rh 202",
     ["vw.s57e6"] = "Míssil terra-ar 57E6",
     ["vw.s9m31"] = "Míssil terra-ar 9M31 (Strela-1)",

@@ -167,6 +167,9 @@ function Ents.init(G)
   local function hitThing(inst, w, dmg, src, headMul, hitPos)
     local e = G.entOf(inst)
     if e then
+      -- 机枪扫射久了能打掉爆反（Era.lua；炮弹那边 G.eraShell 已经算过）：G.shotDir 是这一枪的方向（Weapons.lua botShot 写的）
+      if e.era and hitPos and G.eraChip and w and w.kind ~= "shell" then G.eraChip(e, hitPos, w, dmg, G.shotDir) end
+      if e.slat and hitPos and G.kitSlatChip and w and w.kind ~= "shell" then G.kitSlatChip(e, hitPos, w, dmg, G.shotDir) end   -- 机枪扫栅栏（Kit.lua）
       local k = 1
       local hb = e.hit or e.root   -- 小兵的命中零件随姿势变（Bots.lua）
       local head = e.headTop ~= nil and hitPos ~= nil and hitPos.Y > hb.CFrame.Position.Y + hb.Size.Y / 2 - e.headTop
@@ -223,6 +226,7 @@ function Ents.init(G)
     if w and w.nuke and G.nukeAt then return G.nukeAt(pos, w, src) end   -- 核导弹撞到地面 / 房子：照样核爆（Nuke.lua）
     local r = w.splash or 8
     local ownK = false
+    if G.kitSlatBlast and (w.dmg or 0) >= 40 then G.kitSlatBlast(pos, r, w.dmg) end   -- 榴弹、炸弹在旁边炸：掀掉附近的栅栏段（Kit.lua）
     if not G.dmgK and G.eraBlast then
       local m = G.eraBlast(pos, w, G.blastDir)
       if m then G.dmgK, ownK = m, true end

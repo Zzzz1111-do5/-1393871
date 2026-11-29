@@ -490,6 +490,7 @@ function AIVeh.init(G)
     local t = now()
     if not st or t < st.next then return end
     if w and w.kind == "atgm" then return end   -- 反坦克导弹（⑥）要人一直压着十字线导引：电脑车不用
+    if w and w.agl then return end   -- 车体上的榴弹发射器（BMPT）：电脑车不用（射界窄、要按瞄准点解抛物线）
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害：炮长没了、炮闩坏了
     if st.mag <= 0 then
       if st.reserve <= 0 then return end
@@ -497,7 +498,13 @@ function AIVeh.init(G)
       st.mag, st.reserve = n, st.reserve - n
     end
     local base = G.vehBaseOf(e)
-    local mz = VD.muzzle(d, base, e.ty, e.gp, VD.mgWhich(d, wid), e.my, e.mp)
+    local mzw = VD.mgWhich(d, wid)
+    local bi = nil
+    if not mzw and w.kind == "shell" and d.gun and d.gun.barrels then   -- 双联炮：左右轮流（同 Armor.lua）
+      bi = VD.nextBarrel(d, e.barrelI)
+      e.barrelI = bi
+    end
+    local mz = VD.muzzle(d, base, e.ty, e.gp, mzw, e.my, e.mp, bi)
     local S = { team = e.team, name = e.ai.crew.name, bot = e.ai.crew }
     local optK = G.wtOptK and G.wtOptK(e) or 1   -- 观瞄受损 / 打坏（Wt.lua，11-26）：打得不准
     if w.kind == "shell" then
@@ -510,6 +517,7 @@ function AIVeh.init(G)
       A0.lastShot = t
       local ww, a = w, nil
       if G.tankWeaponOf then ww, a = G.tankWeaponOf(wid, w, e.ai.ammo) end
+      if G.beltRound then ww, a = G.beltRound(e, wid, w, ww, a) end   -- 弹带（BMPT）：一发一发轮
       if a then   -- 坦克炮：真实初速、重力、空气阻力（Ballistics.lua），带曳光
         local v0, drag, gs = BAL.launchArgs(a)
         G.launch({ kind = "shell", pos = mz.Position, vel = dir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model },
@@ -518,7 +526,7 @@ function AIVeh.init(G)
         G.launch({ kind = "shell", pos = mz.Position, vel = dir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model },
           life = math.max(w.range / w.speed + 0.5, 4000 * BAL.S / w.speed) })   -- 没有弹道表的炮（机关炮、73 毫米）：也飞 4 公里（原来射程 ÷ 初速，一公里多就没了）
       end
-      G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal })   -- r、c：机关炮的射速、口径（客户端声音按它）
+      G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
       G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
     end

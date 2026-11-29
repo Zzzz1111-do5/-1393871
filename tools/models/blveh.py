@@ -454,6 +454,8 @@ if tp:
     cy = sum(v.y for v in ring) / len(ring)
     rep['tur'] = [round(x, 3) for x in to_glb(Vector((cx, cy, zmin)))]
 gp = verts_world('Gun')
+# 双联炮拆出来的两根炮管（Gun1 / Gun2，BMPT）也算炮：炮口距离量到炮管最前面（11-29：原来只看 Gun 组，拆了炮管以后炮口缩到模块前面）
+gpAll = gp + verts_world('Gun1') + verts_world('Gun2')
 if gp:
     ymax = max(v.y for v in gp)
     ymin = min(v.y for v in gp)
@@ -462,7 +464,7 @@ if gp:
     gz = sum(v.z for v in rear) / len(rear)
     piv = Vector((gx, ymin - CFG.get('gunBack', 0.0) * S, gz))
     rep['gun'] = [round(x, 3) for x in to_glb(piv)]
-    rep['muz'] = round(ymax - piv.y, 3)
+    rep['muz'] = round(max(v.y for v in gpAll) - piv.y, 3)
 def src_pt(p):   # 原模型 glTF 坐标 → 成品坐标（Blender，格）
     return M @ (rot @ Vector((p[0], -p[2], p[1])))
 
@@ -473,7 +475,7 @@ if 'tur' in CFG:
 if 'gun' in CFG and gp:
     piv = src_pt(CFG['gun'])
     rep['gun'] = [round(x, 3) for x in to_glb(piv)]
-    rep['muz'] = round(max(v.y for v in gp) - piv.y, 3)
+    rep['muz'] = round(max(v.y for v in gpAll) - piv.y, 3)
 # 别的点（瞄准镜、乘员眼位……）：原模型 glTF 坐标 → 元数据坐标（格）
 for name, p in CFG.get('points', {}).items():
     rep.setdefault('pts', {})[name] = [round(x, 3) for x in to_glb(src_pt(p))]

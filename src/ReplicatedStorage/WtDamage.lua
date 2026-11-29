@@ -199,6 +199,18 @@ end
 -- 坦克炮弹（Ballistics.AMMO 的键）：p0 炮口处、fall 每公里掉多少（脱壳穿甲弹）、t 类型（ke 动能 / ce 聚能 / he 杀爆）、
 --   spall 破片锥半角（度）、n 破片数、core 弹芯 / 射流往里钻多远（米）、tandem 串联装药（爆反挡不住）
 W.AMMO = {
+  -- BMPT 的 2A42 弹带里的弹（Ballistics 同名；穿深照战雷维基 ussr_bmpt：10 米 / 1000 米 / 2000 米）
+  ubr6 = { p0 = 65, fall = 21, t = "ke", spall = 14, n = 4, core = 1.0 },      -- 3UBR6 风帽穿甲曳光：65 / 44 / 29
+  ubr8 = { p0 = 82, fall = 7, t = "ke", spall = 12, n = 3, core = 1.0 },       -- 3UBR8 脱壳穿甲：82 / 75 / 69
+  uof8 = { p0 = 8, t = "he", spall = 22, n = 6, core = 0, blast = 1.0 },       -- 3UOF8 榴弹燃烧
+  uor6 = { p0 = 8, t = "he", spall = 22, n = 6, core = 0, blast = 1.0 },       -- 3UOR6 榴弹曳光
+  uof8pd = { p0 = 8, fall = 2.5, t = "he", spall = 26, n = 7, core = 0, blast = 1.15 },   -- HEI-PD 弹带的 HE-TF：8 / 5 / 3
+  m120 = { p0 = 800, t = "ce", spall = 22, n = 14, core = 2.6, tandem = true },   -- 9M120-1 串联破甲（战雷 800）
+  m120f = { p0 = 55, t = "he", spall = 50, n = 26, core = 0, blast = 4.0 },       -- 9M120-1F 温压（战雷 ATGM-HE 55）
+  -- 弹带本身（机库配弹、资料卡显示穿深用：带里穿得最深的那种；真打出去的按每一发自己的，见 Armor.lua G.beltRound）
+  b30def = { p0 = 65, fall = 21, t = "ke", spall = 14, n = 4, core = 1.0 }, b30hei = { p0 = 65, fall = 21, t = "ke", spall = 14, n = 4, core = 1.0 },
+  b30apt = { p0 = 65, fall = 21, t = "ke", spall = 14, n = 4, core = 1.0 }, b30apds = { p0 = 82, fall = 7, t = "ke", spall = 12, n = 3, core = 1.0 },
+  b30heipd = { p0 = 8, fall = 2.5, t = "he", spall = 26, n = 7, core = 0, blast = 1.15 },
   refleks = { p0 = 850, t = "ce", spall = 20, n = 14, core = 2.6, tandem = true },   -- 9M119M「反射」炮射导弹
   m829a3 = { p0 = 800, fall = 30, t = "ke", spall = 16, n = 16, core = 3.2 },
   m830 = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.4 },

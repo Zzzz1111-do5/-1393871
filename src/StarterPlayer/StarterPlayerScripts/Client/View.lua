@@ -142,6 +142,76 @@ function View.init(G)
   --   击穿：焦黑的孔 + 熏黑的一圈；没击穿：灰色的坑；跳弹：顺着来向的一道亮擦痕。零件接到这辆车的零件表后面，跟着车体 / 炮塔走；
   --   每辆最多 24 个（再多就不贴了）
   local HOLE_MAX = 24
+  -- 炮管打烂了（用户 11-29「机炮和坦克炮和导弹是能打烂炮管的 打烂炮管要有单独特效 需要维修」，服务器 Wt.lua G.wtBarrelHit）：
+  --   打中的那一截（BarrelHitZ：离炮耳轴多远）罩一圈焦黑撕裂的炮管套、翻起几片钢皮，冒十来秒黑烟（往下耷拉另算，见 stepView）；
+  --   修好了（这个模块不是 0 了）拿掉。双联炮两根都画（VehDefs gun.barrels）
+  local function partsAdd(v, p, grp, off, idx)
+    p.Parent = v.M.model
+    table.insert(v.M.parts, { p, grp, off, idx })
+    v.plist[#v.plist + 1] = p
+    v.putH = nil
+  end
+  local function partsDrop(v, list)
+    local gone = {}
+    for _, p in ipairs(list) do gone[p] = true end
+    for i = #v.M.parts, 1, -1 do
+      local p = v.M.parts[i][1]
+      if gone[p] then
+        table.remove(v.M.parts, i)
+        if v.plist[i] == p then table.remove(v.plist, i) end
+        p:Destroy()
+      end
+    end
+    if v.clist then table.clear(v.clist) end
+    v.putH = nil
+  end
+  local function barrelWreck(v, em, d)
+    if not v.M or not v.plist or not v.gF then return end
+    local z = tonumber(em:GetAttribute("BarrelHitZ")) or (d.gun.len or 6) * 0.6
+    local r = math.max(0.16, (d.gun.cal or 0.3) * 0.8)
+    local list = {}
+    local function put(size, off, color, mat, cyl, idx)
+      local p = Instance.new("Part")
+      p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+      p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+      if cyl then p.Shape = Enum.PartType.Cylinder end
+      p.Size, p.Color, p.Material = size, color, mat or Enum.Material.Slate
+      p.CFrame = v.gF * off
+      partsAdd(v, p, "gun", off, idx)
+      list[#list + 1] = p
+      return p
+    end
+    local B = d.gun.barrels or { Vector3.new(0, 0, 0) }
+    for bi, b in ipairs(B) do
+      local o = CFrame.new(b.X, b.Y, -z)
+      put(Vector3.new(1.0, r * 2.7, r * 2.7), o * CFrame.Angles(0, math.pi / 2, 0), Color3.fromRGB(24, 22, 20), Enum.Material.Slate, true, d.gun.barrels and bi or nil)   -- 焦黑的一圈
+      for k = 0, 3 do   -- 撕开往外翻的钢皮
+        local a = k * math.pi / 2 + 0.4
+        put(Vector3.new(0.05, r * 1.3, 0.55), o * CFrame.Angles(0, 0, a) * CFrame.new(r * 1.25, 0, -0.25) * CFrame.Angles(math.rad(-35), 0, 0),
+          Color3.fromRGB(58, 54, 48), Enum.Material.CorrodedMetal, false, d.gun.barrels and bi or nil)
+      end
+    end
+    -- 冒烟：挂在第一截焦黑套上（跟着炮管走），十来秒以后停
+    local VLx = G.vfx
+    if list[1] and VLx and VLx.TX then
+      local pe = Instance.new("ParticleEmitter")
+      pe.Texture = VLx.TX.SOOT or VLx.TX.SMOKE
+      pe.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 2), NumberSequenceKeypoint.new(1, r * 9) })
+      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.6, 0.6), NumberSequenceKeypoint.new(1, 1) })
+      pe.Lifetime = NumberRange.new(2, 3.2)
+      pe.Rate = 7
+      pe.Speed = NumberRange.new(1.5, 3)
+      pe.SpreadAngle = Vector2.new(25, 25)
+      pe.Acceleration = Vector3.new(0, 3, 0)
+      pe.EmissionDirection = Enum.NormalId.Top
+      pe.LightInfluence = 1
+      pe.Parent = list[1]
+      task.delay(11, function() if pe.Parent then pe.Enabled = false end end)
+    end
+    v.bwreck = list
+    G.barrelWrecks = (G.barrelWrecks or 0) + 1   -- 测试用
+  end
   G.viewHole = function(e)
     local v = byId[e.id]
     if not v or not v.M or not v.hullF or not v.plist or type(e.lp) ~= "table" then return end
@@ -382,8 +452,14 @@ function View.init(G)
     return 0
   end
   G.recoilCurve = recoilCurve
-  function G.vehRecoil(id, g)   -- g：第几门炮（舰艇有前后两门的）
+  function G.vehRecoil(id, g)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
     local v = byId[id]
+    if v and v.kind == "veh" and g and v.M and v.M.nBarrels then   -- 双联炮（BMPT）：只有打的那一门往后坐（两根炮管是单独的零件组 Gun1 / Gun2）
+      v.brT = v.brT or {}
+      v.brT[g] = 0
+      v.shots = (v.shots or 0) + 1
+      return
+    end
     if v and v.kind == "veh" then
       local big = v.def.cat == "tank" or v.def.cat == "arty"
       v.recoilA, v.recoilT, v.recoilBig = big and 1.7 or 0.35, 0, big
@@ -691,11 +767,14 @@ function View.init(G)
       v.gp = v.gp + (gp - v.gp) * math.min(1, dt * 10)
     end
     -- 炮管打坏了（战雷式伤害 Wt.lua 的 barrel 模块，用户 11-26「炮管损毁……对应效果」）：炮管慢慢耷拉到俯角 5°（谁的车都这样画）
-    if G.wtModState and d.gun and G.wtModState(em, d, "barrel") == 0 then
+    local bdead = G.wtModState and d.gun and G.wtModState(em, d, "barrel") == 0
+    if bdead then
       v.droop = math.min(1, (v.droop or 0) + dt * 0.8)
       v.gp = v.gp + (-5 - v.gp) * v.droop
+      if not v.bwreck and not v.wrecked and v.gF then barrelWreck(v, em, d) end   -- 那一截焦黑撕裂、冒烟（上面 barrelWreck）
     else
       v.droop = nil
+      if v.bwreck then partsDrop(v, v.bwreck) v.bwreck = nil end   -- 修好了
     end
     if v.recoilT then
       v.recoilT += dt
@@ -703,6 +782,15 @@ function View.init(G)
       if v.recoilT > 0.7 then v.recoilT, v.recoil = nil, 0 end
     else
       v.recoil = 0
+    end
+    if v.brT then   -- 双联炮各门的后坐（机关炮的短曲线：0.02 秒坐到底、0.14 秒回来）
+      v.brR = v.brR or {}
+      local any = false
+      for j, t0 in pairs(v.brT) do
+        local t1 = t0 + dt
+        if t1 > 0.2 then v.brT[j], v.brR[j] = nil, 0 else v.brT[j], v.brR[j], any = t1, 0.3 * recoilCurve(t1, false), true end
+      end
+      v.brAny = any
     end
     -- 遥控武器站：自己开的用本地算的转角，别人的读属性再平滑跟（用户：机枪也要能转动）
     if M.rpiv then
@@ -808,6 +896,14 @@ function View.init(G)
         end
       end
     end
+    -- 栅栏被打掉的那几段（服务器 Kit.lua 写 SlatX："1,3"）：那一段的钢条藏起来（掉下来的那一下 ArmorFx 的 slatOff 画）
+    local sx = M.slat and em:GetAttribute("SlatX")
+    if sx ~= v.slatX then
+      v.slatX = sx
+      for i in string.gmatch(sx or "", "%d+") do
+        for _, p in ipairs(M.slat[tonumber(i)] or {}) do p.Transparency = 1 end
+      end
+    end
     -- 省事（用户 11-19：游戏非常卡顿）：一辆车一两百个零件，原来每帧全部重摆。停着没动的（停车场、残骸、没人开的、
     --   自己停着没转炮塔）摆好一次就不再挪；420 格外的三帧挪一次（远处看不出来）
     if v.radar == nil then
@@ -828,7 +924,7 @@ function View.init(G)
       end
       v.plowA = cur
     end
-    local still = not plowMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and math.abs(v.speed) < 0.01
+    local still = not plowMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
       and sameCF(hullF, v.putH) and sameCF(tF, v.putT) and sameCF(gF, v.putG) and sameCF(rF, v.putR) and sameCF(rgF, v.putRG)
@@ -860,7 +956,10 @@ function View.init(G)
         elseif grp == "turret" then
           cf = tF * off
           if v.radar[it[1]] then cf = cf * CFrame.Angles(0, now * 3, 0) end
-        elseif grp == "gun" then cf = gF * off
+        elseif grp == "gun" then
+          local j = it[4]   -- 双联炮的炮管（第几门）：各自后坐
+          local br = j and v.brR and v.brR[j]
+          cf = (br and br ~= 0) and (gF * CF(0, 0, br) * off) or (gF * off)
         elseif grp == "rws" then cf = (rF or tF) * off
         elseif grp == "rwg" then cf = (rgF or rF or tF) * off
         elseif grp == "aps" then   -- Trophy 发射器：拦截时转向来袭弹那边（ArmorFx 写 v.apsYaw[j]）

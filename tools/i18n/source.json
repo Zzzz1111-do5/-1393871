@@ -5021,6 +5021,66 @@
 "en": "Lock an aircraft with the radar (Q) before launching"
 },
 {
+"key": "veh.atgmElev",
+"zh": "导弹发射俯仰只有 −5°～+25°",
+"en": "ATGM launch elevation is limited to −5°…+25°"
+},
+{
+"key": "veh.essOn",
+"zh": "发动机烟幕：喷 10 秒（45 秒后才能再用）",
+"en": "Engine smoke: 10 s (ready again in 45 s)"
+},
+{
+"key": "veh.aglArc",
+"zh": "瞄准点不在榴弹发射器的射界里（车头左右各 27°）",
+"en": "Target outside the grenade launchers' arcs (27° left / right of the bow)"
+},
+{
+"key": "vw.ag30",
+"zh": "2 × 30 毫米 AG-30M 自动榴弹发射器",
+"en": "2 × 30 mm AG-30M automatic grenade launchers"
+},
+{
+"key": "vw.pkt",
+"zh": "7.62 毫米 PKTM 同轴机枪",
+"en": "7.62 mm PKTM coaxial MG"
+},
+{
+"key": "ammo.t.belt",
+"zh": "弹带",
+"en": "Belt"
+},
+{
+"key": "ammo.s.belt",
+"zh": "弹带",
+"en": "BELT"
+},
+{
+"key": "belt.b30def",
+"zh": "默认弹带（AP-T / HEF-I）",
+"en": "Default belt (AP-T/HEF-I)"
+},
+{
+"key": "belt.b30hei",
+"zh": "30 毫米榴弹弹带（HEF-I ×3 / AP-T）",
+"en": "30 mm HEI belt (HEF-I×3/AP-T)"
+},
+{
+"key": "belt.b30apt",
+"zh": "30 毫米穿甲弹带（AP-T ×3 / HEF-T）",
+"en": "30 mm AP-T belt (AP-T×3/HEF-T)"
+},
+{
+"key": "belt.b30heipd",
+"zh": "30 毫米近炸榴弹弹带（HE-TF）",
+"en": "30 mm HEI-PD belt (HE-TF)"
+},
+{
+"key": "belt.b30apds",
+"zh": "30 毫米脱壳穿甲弹带（APDS ×4 / HEF-T）",
+"en": "30 mm APDS belt (APDS×4/HEF-T)"
+},
+{
 "key": "aw.s57e6",
 "zh": "57E6 地空导弹",
 "en": "57E6 SAM"
@@ -16204,6 +16264,18 @@
 "25 mm KBA autocannon",
 "14.5 mm KPVT HMG",
 "Lock an aircraft with the radar (Q) before launching",
+"ATGM launch elevation is limited to −5°…+25°",
+"Engine smoke: 10 s (ready again in 45 s)",
+"Target outside the grenade launchers' arcs (27° left / right of the bow)",
+"2 × 30 mm AG-30M automatic grenade launchers",
+"7.62 mm PKTM coaxial MG",
+"Belt",
+"BELT",
+"Default belt (AP-T/HEF-I)",
+"30 mm HEI belt (HEF-I×3/AP-T)",
+"30 mm AP-T belt (AP-T×3/HEF-T)",
+"30 mm HEI-PD belt (HE-TF)",
+"30 mm APDS belt (APDS×4/HEF-T)",
 "120 mm gun",
 "105 mm gun",
 "125 mm 2A46M-1",

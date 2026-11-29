@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2280 / 2468 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2292 / 2480 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -86,6 +86,7 @@ return {
     ["ammo.s.apfsds"] = "APFSDS",
     ["ammo.s.aphe"] = "APHE",
     ["ammo.s.atgm"] = "PALR",
+    ["ammo.s.belt"] = "GURT",
     ["ammo.s.can"] = "Kartätsche",
     ["ammo.s.heat"] = "HEAT",
     ["ammo.s.heatfs"] = "HEAT-FS",
@@ -101,6 +102,7 @@ return {
     ["ammo.t.apfsds"] = "Pfeilgeschoss (APFSDS)",
     ["ammo.t.aphe"] = "Panzersprenggranate (APHE)",
     ["ammo.t.atgm"] = "Panzerabwehrlenkrakete",
+    ["ammo.t.belt"] = "Gurt",
     ["ammo.t.can"] = "Kartätsche",
     ["ammo.t.heat"] = "Hohlladung (HEAT)",
     ["ammo.t.heatfs"] = "Flügelstabilisierte Hohlladung (HEAT-FS)",
@@ -144,6 +146,11 @@ return {
     ["beach.port"] = "Hafen (Hafenangriff)",
     ["beach.red"] = "Roter Strand",
     ["beach.white"] = "Weißer Strand",
+    ["belt.b30apds"] = "30-mm-Treibspiegelgurt (APDS ×4 / HEF-T)",
+    ["belt.b30apt"] = "30-mm-Panzergurt (AP-T ×3 / HEF-T)",
+    ["belt.b30def"] = "Standardgurt (AP-T / HEF-I)",
+    ["belt.b30hei"] = "30-mm-Sprenggurt (HEF-I ×3 / AP-T)",
+    ["belt.b30heipd"] = "30-mm-Zeitzündergurt (HE-TF)",
     ["coach.aim"] = "Zielen",
     ["coach.aimSteer"] = "Richtung (Zielen)",
     ["coach.allKeys"] = "Alle Tasten",
@@ -1345,6 +1352,8 @@ return {
     ["vcat.jet"] = "Jets",
     ["vcat.ship"] = "Schiffe",
     ["vcat.tank"] = "Panzer",
+    ["veh.aglArc"] = "Ziel außerhalb des Schwenkbereichs der Granatwerfer (27° links / rechts vom Bug)",
+    ["veh.atgmElev"] = "Startwinkel der Lenkwaffe nur −5°…+25°",
     ["veh.bmp1"] = "Schützenpanzer BMP-1",
     ["veh.bmp2"] = "Schützenpanzer BMP-2",
     ["veh.bmp2m"] = "Schützenpanzer BMP-2M",
@@ -1353,6 +1362,7 @@ return {
     ["veh.brdm2"] = "Spähwagen BRDM-2",
     ["veh.cg47"] = "Kreuzer CG-47",
     ["veh.ddg125"] = "Zerstörer DDG-125",
+    ["veh.essOn"] = "Motornebel: 10 s (wieder bereit in 45 s)",
     ["veh.gepard1a1"] = "Flakpanzer Gepard 1A1",
     ["veh.gepard1a2"] = "Flakpanzer Gepard 1A2",
     ["veh.kpz70"] = "Kampfpanzer 70",
@@ -1443,6 +1453,7 @@ return {
     ["vw.ac30"] = "30-mm-Maschinenkanone",
     ["vw.ac30x2"] = "Zwei 30-mm-Maschinenkanonen 2A42",
     ["vw.ac35"] = "35-mm-Flak",
+    ["vw.ag30"] = "2 × 30-mm-Granatmaschinenwaffe AG-30M",
     ["vw.ataka"] = "Panzerabwehrlenkwaffe 9M120 Ataka-T",
     ["vw.coax"] = "Koaxial-MG",
     ["vw.gau8"] = "30-mm-Gatling",
@@ -1466,6 +1477,7 @@ return {
     ["vw.malyutka"] = "Panzerabwehrlenkwaffe 9M14 Maljutka",
     ["vw.milan"] = "Panzerabwehrlenkwaffe MILAN",
     ["vw.mlrs"] = "Raketenwerfer",
+    ["vw.pkt"] = "7,62-mm-Koaxial-MG PKTM",
     ["vw.rh202"] = "20-mm-Maschinenkanone Rh 202",
     ["vw.s57e6"] = "57E6-Flugabwehrrakete",
     ["vw.s9m31"] = "9M31-Flugabwehrrakete (Strela-1)",

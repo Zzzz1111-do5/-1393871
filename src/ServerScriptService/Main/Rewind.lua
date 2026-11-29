@@ -216,6 +216,8 @@ function Rewind.init(G)
       local e = rw.e
       local head = e.headTop ~= nil and rw.pos.Y > rw.cf.Position.Y + rw.size.Y / 2 - e.headTop
       local k = head and (headMul or 1) or 1
+      if e.era and G.eraChip and w and w.kind ~= "shell" then G.eraChip(e, rw.pos, w, dmg, G.shotDir) end   -- 机枪扫射久了能打掉爆反（Era.lua）
+      if e.slat and G.kitSlatChip and w and w.kind ~= "shell" then G.kitSlatChip(e, rw.pos, w, dmg, G.shotDir) end   -- 也能把栅栏打掉（Kit.lua）
       G.damageEnt(e, dmg * G.mult(w, e.cat) * k, src, head and (headMul or 1) > 1)
       return true
     elseif rw.char then

@@ -40,7 +40,7 @@ local d = VD.get("bmpt")
 local it = TT.get("ru_bmpt")
 local mk = IM.alias and IM.alias.bmpt
 check(d ~= nil and it ~= nil and it.veh == "bmpt", "VehDefs、科技树都有")
-check(it and it.rank == 6 and it.col == 4 and it.prev == "ru_bmp2m", string.format("科技树：%s 级、第 %s 列、前置 %s", tostring(it and it.rank), tostring(it and it.col), tostring(it and it.prev)))
+check(it and it.rank == 7 and it.col == 4 and it.prev == "ru_bmp2m", string.format("科技树：%s 级、第 %s 列、前置 %s", tostring(it and it.rank), tostring(it and it.col), tostring(it and it.prev)))
 check(mk == "bmpt" and IM.m and IM.m.bmpt ~= nil and IM.m.bmpt.tur ~= nil and IM.m.bmpt.gun ~= nil, "模型元数据（炮塔转轴、炮耳轴）")
 check(W.PROF.bmpt ~= nil and W.PROF.bmpt.lay == "bmpt", "装甲表、布局")
 check(C.T("veh.bmpt") ~= "veh.bmpt", "有名字：" .. C.T("veh.bmpt"))
