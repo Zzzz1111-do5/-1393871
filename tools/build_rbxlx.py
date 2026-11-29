@@ -109,7 +109,8 @@ for f in ('UnitModels',):
 #   ModelStreamingBehavior = Improved（2）；StreamOutBehavior = LowMemory（1）：只在内存紧的时候才把最小半径外的卸掉——
 #     电脑上看过的房子一直留着（用户 11-22 要视野无限远；Opportunistic 内存够也会把目标半径外的卸掉，远处的房子一转头就没了），手机内存紧了才卸；
 #   StreamingIntegrityMode = Disabled（1）：不暂停等加载——飞机一秒飞上千格，暂停会一直卡住；车、飞机贴地按 Map.height 算，不靠加载进来的地形
-services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'true'), ('int', 'StreamingMinRadius', '512'),
+# 11-29 用户「能不能不做流式优化」：StreamingEnabled 关掉（同 tools/build.luau）
+services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'false'), ('int', 'StreamingMinRadius', '512'),
                                                       ('int', 'StreamingTargetRadius', '4096'), ('token', 'ModelStreamingBehavior', '2'),
                                                       ('token', 'StreamOutBehavior', '1'), ('token', 'StreamingIntegrityMode', '1')]))
 # 同 tools/build.luau：夜战（开服时 World.lighting 还会再设一遍）；新版光照 LightingStyle = Realistic（0）、PrioritizeLightingQuality = false

@@ -7,6 +7,24 @@
 --   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
 --   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
 return function(ctx)
+	-- 11-29 B 第九包（用户「能不能不做流式优化」）：关掉流式加载。游戏脚本改不了 Workspace.StreamingEnabled，插件在编辑状态下能改；
+	--   改不动（Studio 不让）就在 Output 里提示手动去掉勾
+	do
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		local on = false
+		pcall(function() on = workspace.StreamingEnabled == true end)
+		if on and not (okR and running) then
+			pcall(function() workspace.StreamingEnabled = false end)
+			local still = true
+			pcall(function() still = workspace.StreamingEnabled == true end)
+			if still then
+				warn("[全面大战场] 流式加载没关掉：资源管理器里点 Workspace，属性面板里把 StreamingEnabled 的勾去掉，再保存（⌘S / Ctrl+S）")
+			else
+				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOff") end)
+				print("[全面大战场] 更新包：流式加载关掉了（Workspace.StreamingEnabled）。记得保存（⌘S / Ctrl+S）")
+			end
+		end
+	end
 	local FID = Enum.RenderFidelity
 	local function fix()
 		local n = 0

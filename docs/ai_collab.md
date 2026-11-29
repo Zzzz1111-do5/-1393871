@@ -992,3 +992,6 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   离机身悬空。AirModels.lua 的 UTILFIX（dz、side、own）把挂架挪到原模型上；UH-60 / 直-20 原模型自带 ESSS，不另拼。
   服务器 Air.lua 的 stationWorld 改成导入了原模型就照 pyl 的位置发射（原来一律 AirDefs 的 s.pos，攻击直升机也差好几格）。测试 `tools/mock/helipyl.lua`。
 - 清理第三批（删步兵、枪械、瞄具模型）做了一半、用户说先别搞：收在 `git stash`（「清理第三批（步兵、模型）做到一半」），没提交。
+- **流式加载关了**（用户 11-29「能不能不做流式优化」）：tools/build.luau / build_rbxlx.py 写 `StreamingEnabled = false`；
+  只换脚本的用户由 tools/studio/PluginTasks.lua 在编辑状态下关掉（改不动就提示手动去勾）。脚本里流式加载的配套（G.streaming 判断的那些）照旧留着，
+  关着时不起作用；FarLod（远景替身）没开流式加载就不发清单。想开回来只改 build.luau 那一行。

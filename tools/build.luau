@@ -114,7 +114,8 @@ if not rs:FindFirstChild("UnitModels") then
 	f.Parent = rs
 end
 local ws = game:GetService("Workspace")
-ws.StreamingEnabled = true
+-- 11-29 用户「能不能不做流式优化」：关掉（进游戏一次下载整张图，不再走到哪加载到哪）。下面几项半径之类关着时不起作用，留着——想开回来只改这一行
+ws.StreamingEnabled = false
 ws.StreamingMinRadius = 512
 ws.StreamingTargetRadius = 4096
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)

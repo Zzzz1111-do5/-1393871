@@ -38,6 +38,12 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 B 第九包（关掉流式加载；用户「能不能不做流式优化」）：
+    · 换整个游戏文件：新的 RobloxTotalBattlefield.rbxlx 里已经关着
+    · 只换脚本（插入 ScriptsUpdate.rbxmx）：插件换脚本时会顺手把你地点里的 Workspace.StreamingEnabled 关掉，Output 写「流式加载关掉了」以后保存；
+      要是 Output 写「流式加载没关掉」：资源管理器里点 Workspace，属性面板里把 StreamingEnabled 的勾去掉，再保存
+    · 关掉以后：进游戏时一次下载整张图（地形、房子、训练场），加载会慢一些、占的内存多一些，手机上更明显；
+      不会再有走到哪才加载到哪、远处的房子一块块冒出来。想开回来：同一个地方把勾打上
   11-29 B 第八包（小地图上线后变紫黑色块、直升机挂载位置不对；用户「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」「直升机挂载位置有问题」）：
     1) 换游戏文件，或者「三、只换脚本」：插入 ScriptsUpdate.rbxmx
     2) 新导入一个文件：snow/minimap.glb（4.5 MB，16 张小地图的卫星图）。「导入 3D」导进 Workspace，保存，再发布（导入时图片会上传，要等它传完）
