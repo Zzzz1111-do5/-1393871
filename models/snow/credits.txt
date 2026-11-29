@@ -1,7 +1,7 @@
 雪山地图（MapSnow）用到的模型——都是 Sketchfab 上 CC-BY 4.0 授权的（http://creativecommons.org/licenses/by/4.0/）
 
 谷外的山体（models/snow/<键>.glb，tools/snow/peaks.py 转的：合并同一种材质、按网格切成每块不超过两万个三角形的小块、贴图切成 1024² 的格子，
-不减面、不降分辨率；山体边上一圈往下收到雪原的高度，好拼在一起）：
+贴图不降分辨率；山体边上一圈往下收到雪原的高度，好拼在一起；11-29 起减了面：rockscan 留原来的两成、icy 留四成，tools/models/slim_glb.py，块和块的接缝不动）：
 · rockscan：「Rock terrain with light snow」Lassi Kaukonen，https://sketchfab.com/3d-models/rock-terrain-with-light-snow-e37252871af442e2aeb3571d1d11e65a
 · icy：「Icy Terrain Export」josevega，https://sketchfab.com/3d-models/icy-terrain-export-463eef961fc643358a1929bec9f0f18f
 · wmsnow：「Snow Mountain」hkp941111，https://sketchfab.com/3d-models/snow-mountain-e84a8e5edb2040c591be36350e2536f5

@@ -1,5 +1,6 @@
 雪山的写实车辆残骸（models/bld/wrecks.glb）——都是 Sketchfab 上 CC-BY-4.0 授权的模型（http://creativecommons.org/licenses/by/4.0/），
 改动：按真高缩放、换成 Roblox 的格、按材质切块（有的减了面）、贴图缩到最长边 1024；游戏里按地块的大小可能再整体缩放。
+11-29 又减了一次面（tools/models/slim_glb.py：每辆最多 7000 个三角形、至少留原来的三成三；名字、贴图、位置不变）——下面每辆写的「减面到多少」是这之前的数。
 
 · 废弃轿车（宝马 E30）：Abandoned Car - BMW E30 Sedan，作者 ROH3D（https://sketchfab.com/models/32498418a32d43a78d0847ce4c55fcb0），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真车全长缩放、换成 Roblox 的格、减面到 12000 个三角形、按材质切块、贴图缩到 1024
 · 棚车（铁路货车厢）：Railway Boxcar Freight Wagon | Detailed 3D Model，作者 saadthedesigner314（https://sketchfab.com/models/6cede42e50cc4042addfbedac1311551），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、原模型比例偏矮，按真高 4.2 米缩放（全长随之约 18 米，同欧洲大型棚车）、按材质切块、贴图缩到 1024
