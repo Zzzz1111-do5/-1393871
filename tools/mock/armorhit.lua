@@ -7,7 +7,7 @@
 --   ④ 爆反炸开的特效：客户端画了白闪、火团、硝烟（软贴图）、盖板飞出去
 --   ⑤ 炮管：每辆有炮的车有一根跟着炮管的命中盒；坦克炮弹打上去一发打烂（不能开炮），客户端画炸开的特效、焦黑撕裂的那一截、冒烟；
 --      修好（模块回到 60%）以后那一截拿掉、能开炮
---   ⑥ 机枪、机关炮打在土上：窜起一柱浓尘（Imp_col，留两秒以上、长到四格以上）、底下一团尘云（Imp_haze，留三秒以上）；远处也有尘柱
+--   ⑥ 机枪、机关炮打在土上：窜起一柱浓尘（Imp_col，留两秒以上、长到四格以上）、底下一团尘云（Imp_haze，留三秒以上）；机炮四周一圈尘环（Imp_ring）；远处也有尘柱
 --   没有报错
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
@@ -185,18 +185,24 @@ local function groundShot(kind, dist)
   local log = C.vfx.log
   C.vfx.log = {}
   C.vfx.logOn = false
-  local col, haze = nil, nil
+  local col, haze, ring = nil, nil, nil
   for _, x in ipairs(log) do
     if x.name == "Imp_col" then col = x end
     if x.name == "Imp_haze" then haze = x end
+    if x.name == "Imp_ring" then ring = x end
   end
-  return col, haze
+  return col, haze, ring
 end
 for _, kd in ipairs({ "lmg", "hmg", "ac" }) do
-  local col, haze = groundShot(kd, 60)
+  local col, haze, ring = groundShot(kd, 60)
   print(string.format("   %s：尘柱 %s 颗（留 %.1f～%.1f 秒）、尘云 %s", kd, col and col.n or 0, col and col.life[1] or 0, col and col.life[2] or 0, haze and haze.n or 0))
   check(col ~= nil and col.n >= 3 and col.life[1] >= 1.6, kd .. "：一柱浓尘、留得住")
   check(haze ~= nil and haze.life[1] >= 2.5, kd .. "：底下一团尘云")
+  if kd == "ac" then   -- 机炮还要四周炸开（用户 11-29「高度够了宽度不够 也要四周炸开」）：贴地往外冲的一圈尘环
+    local sx = ring and ring.spread and ring.spread.X or 0
+    print(string.format("   ac：尘环 %s 颗、散开角 %d°", ring and ring.n or 0, sx))
+    check(ring ~= nil and ring.n >= 6 and sx >= 150, "ac：四周一圈尘环往外炸开")
+  end
 end
 R.run(1)
 local colF = groundShot("lmg", 500)
