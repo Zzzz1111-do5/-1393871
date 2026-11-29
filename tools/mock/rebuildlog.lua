@@ -30,10 +30,14 @@ VM.build = function(d, ...)
   local M = b0(d, ...)
   local em = P.vehicle and P.vehicle.model
   local function a(nm) return em and tostring(em:GetAttribute(nm)) or "-" end
-  print(string.format("  build %s：imported=%s importedFor=%s；Mods=%s TreeKey=%s Camo=%s TacNo=%s Emb=%s", d.id, tostring(M and M.imported),
-    tostring(VM.importedFor(d) ~= nil), a("Mods"), a("TreeKey"), a("Camo"), a("TacNo"), a("Emb")))
+  print(string.format("  build %s：imported=%s importedFor=%s；Mods=%s TreeKey=%s Camo=%s TacNo=%s Emb=%s；车 EntId=%s P.vehicle.id=%s 时刻 %.2f", d.id, tostring(M and M.imported),
+    tostring(VM.importedFor(d) ~= nil), a("Mods"), a("TreeKey"), a("Camo"), a("TacNo"), a("Emb"), a("EntId"), tostring(P.vehicle and P.vehicle.id), os.clock()))
+  print("    " .. debug.traceback("", 2):gsub("\n", " / "):gsub("[^ ]*/src/StarterPlayer/StarterPlayerScripts/Client/", ""):sub(1, 400))
   return M
 end
+local ents = R.workspace:FindFirstChild("Ents")
+if ents then ents.ChildAdded:Connect(function(c) print(string.format("  Ents 加了 %s（EntId %s）时刻 %.2f", c.Name, tostring(c:GetAttribute("EntId")), os.clock())) end)
+  ents.ChildRemoved:Connect(function(c) print(string.format("  Ents 删了 %s（EntId %s）时刻 %.2f", c.Name, tostring(c:GetAttribute("EntId")), os.clock())) end) end
 R.run(6)
 print(string.format("准备阶段 6 秒里 VehModels.build 调了 %d 次", n))
 for k, v in pairs(seen) do print(string.format("  %3d 次  %s", v, k)) end
