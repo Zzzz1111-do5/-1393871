@@ -1114,7 +1114,8 @@ function Fx.init(G)
   --   远处打在哪看不出来。现在照战雷：先窜起一柱浓尘（往上冲、越往上越胀、冲到顶慢慢往下沉），底下铺一团贴地的尘云顺风散开，留三五秒；
   --   var：地面代号 + 口径档（1 步枪弹、2 重机枪、3 机关炮）；颜色按地面（GPAL，雪地是白的粉雪）。连射打在同一片地方：后面几发少喷（dustNear）
   do   -- 局部变量放块里：Fx.init 的局部变量到了 Luau 的 200 个上限（11-29 加尘柱时超了，整个特效模块编译不过）
-    local DCOL = { ["1"] = { h = 1, life = { 1.7, 2.8 } }, ["2"] = { h = 1.45, life = { 2.3, 3.6 } }, ["3"] = { h = 2.1, life = { 2.9, 4.6 } } }
+    -- 机关炮那档（用户 11-29「机炮打到地面效果再强一点」）：尘柱高四成、留得久一点（原来 h 2.1、2.9～4.6 秒）
+    local DCOL = { ["1"] = { h = 1, life = { 1.7, 2.8 } }, ["2"] = { h = 1.45, life = { 2.3, 3.6 } }, ["3"] = { h = 2.9, life = { 3.6, 5.6 } } }
     local function dustCols(v)
       local P = GPAL[v:sub(1, 1)] or GPAL.d
       local c0, c1 = P.dust, P.dust2
@@ -1135,6 +1136,14 @@ function Fx.init(G)
         rot = 8, wup = true, size = nseq(0, 1.4 * h, 0.3, 3.8 * h, 1, 6.4 * h), tr = nseq(0, 0.3, 0.12, 0.22, 0.6, 0.5, 1, 1), col = cseq(c0:Lerp(c1, 0.4), c1),
         prio = 2, cat = "imp" }
     end, true)
+    -- 机关炮打在地上那一下的「冲」劲（用户 11-29「机炮打到地面效果再强一点」）：一股深色的土先往上冲出去、再往下掉（土块色起头，散开变成尘色）
+    VL.def("Imp_soil", function(_, v)
+      local P = GPAL[v] or GPAL.d
+      local c0 = P.clod:Lerp(P.dust, 0.25)
+      if P.snow then c0 = RGB(96, 86, 78):Lerp(RGB(232, 236, 242), 0.45) end   -- 脏雪：带一点翻出来的冻土
+      return { tex = TX.SMOKE, life = { 1.0, 1.7 }, spd = { 38, 75 }, spread = 9, drag = 1.4, acc = V(0, -38, 0), rot = 30, wup = true,
+        size = nseq(0, 1.2, 0.3, 3.4, 1, 5.5), tr = nseq(0, 0, 0.4, 0.15, 1, 1), col = cseq(c0, P.dust), prio = 2, cat = "imp" }
+    end, true)
     -- 0.5 秒内 5 格内已经扬过几处尘（机枪一梭子打在同一片）：返回少喷的系数（1、0.6、0.35）；记最近 16 处
     local dustSeen, dustI = {}, 0
     local function dustNear(p)
@@ -1154,14 +1163,19 @@ function Fx.init(G)
       local k, nNear = dustNear(p)
       local cd = nrm * 0.75 + up * 0.45
       cd = (cd.Magnitude > 1e-3) and cd.Unit or UP
-      local base = ((tier == "3") and 6) or ((tier == "2") and 5) or 4
+      local ac = tier == "3"
+      local base = (ac and 9) or ((tier == "2") and 5) or 4   -- 机关炮原来 6 团
       local dk = P.dustK or 1
       if far then
-        VL.emit("Imp_col", 1, upCF(p + nrm * 0.2, cd), math.max(1, math.floor(2 * k * dk + 0.5)), code .. tier)
+        VL.emit("Imp_col", 1, upCF(p + nrm * 0.2, cd), math.max(1, math.floor((ac and 3 or 2) * k * dk + 0.5)), code .. tier)
         return
       end
       VL.emit("Imp_col", 1, upCF(p + nrm * 0.2, cd), base * k * dk, code .. tier)
-      if nNear <= 2 then VL.emit("Imp_haze", 1, upCF(p + nrm * 0.4, nrm), ((tier == "3") and 3 or 2) * dk, code .. tier) end
+      if ac then   -- 机关炮：一股深色的土先冲出去再往下掉，土块甩出去一把
+        VL.emit("Imp_soil", 1, upCF(p + nrm * 0.2, cd), 6 * k * dk, code)
+        VL.emit("kClod", 1.1, upCF(p + nrm * 0.2, cd), 7 * k, code)
+      end
+      if nNear <= 2 then VL.emit("Imp_haze", 1, upCF(p + nrm * 0.4, nrm), (ac and 5 or 2) * dk, code .. tier) end
       G.groundDustN = (G.groundDustN or 0) + 1   -- 测试用
     end
   end
@@ -1552,7 +1566,7 @@ function Fx.init(G)
       col = cseq(RGB(255, 240, 200), RGB(255, 186, 110)), le = 1, li = 0, bright = 5, z = 2, prio = 1 }
   end)
   VL.def("acCore", function(s)
-    return { tex = TX.CORE, life = { 0.1, 0.14 }, spd = { 2, 6 }, spread = 180, drag = 6, size = nseq(0, 1.5 * s, 1, 3 * s), tr = nseq(0, 0, 0.6, 0.3, 1, 1),
+    return { tex = TX.CORE, life = { 0.14, 0.22 }, spd = { 2, 6 }, spread = 180, drag = 6, size = nseq(0, 1.5 * s, 1, 3 * s), tr = nseq(0, 0, 0.6, 0.3, 1, 1),
       col = cseq(0, RGB(255, 236, 196), 0.5, RGB(255, 160, 70), 1, RGB(120, 60, 30)), le = 0.85, li = 0, bright = 3, z = 1, prio = 1 }
   end)
   VL.def("acSpark", function()
@@ -1609,23 +1623,25 @@ function Fx.init(G)
   end
 
   -- 航炮、小口径炮弹（机炮榴弹）：白闪、一小团火、几颗火星、按地面一小团土 + 碎渣（水里一小柱水）；400 格内照亮一下
+  -- 机关炮的榴弹炸在地上（用户 11-29「机炮打到地面效果再强一点」）：闪光、火球大三成、火球多一团留得久一点，土和碎土块多一倍，
+  --   火星多一把，灯照得更远（原来 12 格、400 格内才点）
   local function gunBoom(p, r, hs, dv, water, air, metal, tl, K, d)
     local s = r / 3.6
-    VL.emit("acFlash", s, CFrame.new(p), 1)
-    if tl <= 2 then VL.emit("acCore", s, CFrame.new(p), 2) end
-    if tl == 1 then VL.emit("acSpark", 1, upCF(p, UP), 5 * K) end
+    VL.emit("acFlash", s * 1.3, CFrame.new(p), 1)
+    if tl <= 2 then VL.emit("acCore", s * 1.3, CFrame.new(p), 3) end
+    if tl == 1 then VL.emit("acSpark", 1, upCF(p, UP), 8 * K) end
     if not air and not metal and tl <= 2 then
       if water then
         VL.emit("Imp_spout", 1, upCF(p, UP), 6 * K, "L")
       else
         local code = codeOf(hs)
         local cf = upCF(p, tiltUp(dv))
-        VL.emit("acDust", s, cf, 4 * K, code)
-        if tl == 1 and d < 600 then VL.emit("acChips", s, cf, 5 * K, code) end
+        VL.emit("acDust", s * 1.25, cf, 7 * K, code)
+        if tl == 1 and d < 900 then VL.emit("acChips", s * 1.2, cf, 10 * K, code) end
         G.groundDust(p, UP, tiltUp(dv), code, "3", tl == 2)   -- 用户 11-29「机炮……打到地面要有高高大大的烟雾粉尘」
       end
     end
-    if d < 400 then flash(p + V(0, 2, 0), RGB(255, 190, 110), 12, 3, 0.12) end
+    if d < 700 then flash(p + V(0, 2, 0), RGB(255, 190, 110), 20, 4.5, 0.15) end
   end
 
   -- 车被打爆（服务器发的 c = "wreck"）：这一下是不是附近那辆车自己的殉爆——是的话 WreckFx 照这辆车的样子画殉爆的大火球（View 看到残骸那一帧），
