@@ -2,7 +2,8 @@
 --   雪山图开服前只写两边基地一带，其余四千七百多块起伏地块开服以后在后台写十几二十分钟：服务器一直占着、客户端一直在重建地形网格，
 --   没写到的地方是一块块垫底的平地。把整张地形提前写好、跟地点文件一起存下来，开服就一块都不用写（World.terrain 对 Terrain 的属性 Baked）。
 --
---   用法：在 Studio「编辑」模式（不要点「开始」）打开「视图 → 命令栏」，粘贴这一行、回车：
+--   11-29 起插件自动做（用户的命令栏打不开）：插入 ScriptsUpdate.rbxmx、插件换完脚本 3 秒后，地形没烘焙或者烘的是旧版本就自动跑这个（tools/studio/PluginTasks.lua）
+--   手动的用法：在 Studio「编辑」模式（不要点「开始」）打开「视图 → 命令栏」，粘贴这一行、回车：
 --       require(game.ServerScriptService.Main.TerrainBake)()
 --   Output 里每 5 秒报一次进度，做完写「烘焙完了」（几分钟，这期间 Studio 会有点卡），然后按 Ctrl + S 存档（地点文件会大一些）。
 --   之后换脚本请用 ScriptsUpdate.rbxmx（只换脚本，烘好的地形留着）；地形算法改了（MapSnow 的 TERRAIN_VER 换了）开服会在 Output 里提示再烘一次

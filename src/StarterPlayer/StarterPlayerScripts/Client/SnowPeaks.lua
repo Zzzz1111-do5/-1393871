@@ -106,6 +106,8 @@ function SnowPeaks.init(G)
       for k in pairs(missing) do table.insert(ks, k) end
       table.sort(ks)
       warn("[全面大战场] 雪山的山体模型还没导入（" .. table.concat(ks, "、") .. "）：Studio「导入 3D」导入 models/snow/ 下对应的 .glb（每个一次）")
+      -- 11-29（用户「飞机还是会撞空气坠毁」）：屏幕上也说一声——没导入的山不画，飞机判撞地也不算它（MapSnow.groundAir），谷外那片是空的
+      if G.toast and G.T then pcall(G.toast, G.T("snow.peaksMissing", table.concat(ks, ", ")), "bad") end
     end
   end
 

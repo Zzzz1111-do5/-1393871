@@ -38,6 +38,14 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 第八包（飞机不再凭空撞地；地形自动烘焙，开服不再在后台写地形——飞机、坦克都不卡了）：
+    1) 插入 ScriptsUpdate.rbxmx（插件自动换好脚本）。不用导模型、不用重存插件
+    2) 换完脚本 3 秒后插件自动烘焙雪山图的地形（命令栏打不开也行）：要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；
+       出现「[烘焙地形] 烘焙完了」以后按 ⌘S 保存。之后开服不再在后台写十几二十分钟地形（原来服务器、客户端挤在一台电脑上一直卡）；
+       已经烘好这一版的不会再烘（Output 写「地形已经烘焙好了」）
+    · 飞机凭空撞地：谷外的山只有客户端摆的模型，哪种山体模型没导入就不画、原来判撞地却照样算——现在没导入的山飞机不撞，
+      游戏里也会提示缺哪几种（snow/icy.glb、snow/wmsnow.glb、snow/rockscan.glb 这些，导入方法同「一、导入」）
+  11-29 第七包（机枪口位置、机枪 / 机炮口焰、开炮火球、装填环并进鼠标圈、小十字、雪地小地图、炮声和装填声、步战车平衡）：只换脚本（插入 ScriptsUpdate.rbxmx），不用导模型
   11-29 第六包（山不再一块块棱角、天上不再有一块块「建模」、更流畅；谷外的海改成雪原；白天雪原那头一道道远山；开镜自动跟踪一动鼠标就解除）：
     1) 换游戏文件（或者「三、只换脚本」：插入 ScriptsUpdate.rbxmx，插件自动换好）
     2) 换一次插件：插入 ScriptsUpdate.rbxmx 以后，资源管理器 Workspace 里的「全面大战场插件_右键存成本地插件」右键 →

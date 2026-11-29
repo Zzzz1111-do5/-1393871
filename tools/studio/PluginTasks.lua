@@ -3,6 +3,9 @@
 --   （Roblox 这一档为了帧数会牺牲外观，山成了一块块棱角）。这里改回来：谷外的雪山 Precise、岩石扫描山和房子、树 Automatic。
 --   旧插件（没有 ver 号）换完脚本还会再跑一遍它自己的「改成 Performance」，所以这里等一秒再改；
 --   以后每次打开地点旧插件还会改回去——Output 里提醒换插件（Workspace 里「全面大战场插件_右键存成本地插件」右键存成本地插件、覆盖旧的）
+--   11-29 第八包（用户「然后现在飞机还是会撞空气坠毁 而且飞机还是卡」）：地形没烘焙、或者烘的是旧版本，换完脚本自动烘焙一次雪山图——
+--   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
+--   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
 return function(ctx)
 	local FID = Enum.RenderFidelity
 	local function fix()
@@ -32,6 +35,27 @@ return function(ctx)
 			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（谷外雪山 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
 		end
 	end
+	-- 地形自动烘焙：等插件把新脚本换上去（PluginTasks 在换之前跑）再开始；游戏在跑、没有烘焙脚本、已经烘好了这一版的都不动
+	task.delay(3, function()
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		if okR and running then return end
+		local main = ctx.SSS:FindFirstChild("Main")
+		local tb = main and main:FindFirstChild("TerrainBake")
+		local ms = ctx.RS:FindFirstChild("MapSnow")
+		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
+		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
+		if not okV or not ver then return end
+		local cur = nil
+		pcall(function() cur = workspace.Terrain:GetAttribute("Baked") end)
+		if cur == "snow|" .. tostring(ver) then
+			print("[全面大战场] 地形已经烘焙好了（" .. tostring(cur) .. "）")
+			return
+		end
+		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙雪山图（" .. tostring(ver)
+			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
+		local okB, err = pcall(function() require(tb)("snow") end)
+		if not okB then warn("[全面大战场] 烘焙地形出错：" .. tostring(err)) end
+	end)
 	if (ctx.ver or 1) < 2 then
 		task.delay(1, fix)
 		warn("[全面大战场] 插件是旧版本：请在资源管理器 Workspace 里右键「全面大战场插件_右键存成本地插件」→「Save as Local Plugin…」覆盖旧插件，"

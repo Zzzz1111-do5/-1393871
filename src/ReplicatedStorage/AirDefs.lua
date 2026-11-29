@@ -1079,7 +1079,8 @@ local function onShip(s, K, x, z)
 end
 -- (x, z) 处能落地的面多高：地形（海上是海面 0）、甲板
 function AirDefs.ground(Map, x, z)
-  local g = Map.ground(x, z)
+  -- 11-29：雪山图谷外只算导入了的山（MapSnow.groundAir：没导入的山客户端不摆，原来飞机在那里凭空撞地）
+  local g = (Map.groundAir or Map.ground)(x, z)
   for _, s in ipairs(Map.FLEET or {}) do
     local K = AirDefs.DECKS[s.kind]
     if K and onShip(s, K, x, z) then g = math.max(g, K.top) end

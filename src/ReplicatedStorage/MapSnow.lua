@@ -936,8 +936,8 @@ for _, I in ipairs(PEAKS) do
   if I.top + 60 > Map.MAXH then Map.MAXH = math.ceil(I.top + 60) end
 end
 -- 这一点的山有多高（没有山 nil）：附近每一座转到模型坐标（同 tools/snow/layout.py：lx = (dx cos + dz sin) / k、lz = (−dx sin + dz cos) / k），双线性取样取最高
-local function peakH(x, z)
-  local l = PGRID[pgkey(x // PG, z // PG)]
+local function peakH(x, z, only)   -- only：只看这一座（Map.groundAir 按导入了没有挑着算）
+  local l = only and { only } or PGRID[pgkey(x // PG, z // PG)]
   if not l then return nil end
   local best = nil
   for _, I in ipairs(l) do
@@ -1846,6 +1846,75 @@ local function heightAt(x, z)
 end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
+-- 飞机判撞地用的地面（AirDefs.ground：服务器 Air.lua、客户端 Fly.lua 都走它；用户 11-29「然后现在飞机还是会撞空气坠毁」）：
+--   谷外（COLL 外）的山只有客户端摆的山体模型（Client/SnowPeaks.lua），底下的体素只铺了一层平地——哪种山体模型没导入
+--   （ReplicatedStorage.Imported.Peaks.<键> 没有、或者块缺了一大半），客户端就不摆，那里是空的；原来服务器、客户端照样按山体高度图判撞地，
+--   飞机在空中凭空炸掉、显示被 ground 击杀（作战区 ±20480 里谷外有四成面积压在 27 座山的高度图底下，最高两千六百格）。
+--   现在谷外只算块导入了六成以上的山（每 3 秒看一次导入了没有）；谷里照旧（谷边山脚有体素壳，同 Map.height）
+local liveAt, liveK, liveMeta = -1e9, {}, nil
+local PK_KEYS = {}
+for _, I in ipairs(PEAKS) do PK_KEYS[I.key] = true end
+local function refreshLive()
+  local t = os.clock()
+  if t - liveAt < 3 then return end
+  liveAt = t
+  local ok = pcall(function()
+    local RS = game:GetService("ReplicatedStorage")
+    local imp = RS:FindFirstChild("Imported")
+    local pk = imp and imp:FindFirstChild("Peaks")
+    if liveMeta == nil then
+      local m = RS:FindFirstChild("SnowPeaksMeta")
+      local okM, M = pcall(function() return m and require(m) or nil end)
+      liveMeta = (okM and type(M) == "table") and M or false
+    end
+    for key in pairs(PK_KEYS) do
+      local f = pk and pk:FindFirstChild(key)
+      local live = false
+      if f then
+        local M = liveMeta and liveMeta[key]
+        if M and M.chunks and #M.chunks > 0 then
+          local have = 0
+          for _, ch in ipairs(M.chunks) do
+            if f:FindFirstChild("P_" .. key .. "__" .. ch[1]) then have += 1 end
+          end
+          live = have >= #M.chunks * 0.6
+        else
+          live = #f:GetChildren() > 0
+        end
+      end
+      liveK[key] = live
+    end
+  end)
+  if not ok then for key in pairs(PK_KEYS) do liveK[key] = true end end   -- 没有 game（测试台）：照旧全算
+end
+function Map.peakLive(key)
+  refreshLive()
+  return liveK[key] == true
+end
+local function peakHShown(x, z)
+  local l = PGRID[pgkey(x // PG, z // PG)]
+  if not l then return nil end
+  refreshLive()
+  local best = nil
+  for _, I in ipairs(l) do
+    if liveK[I.key] then
+      local dx, dz = x - I.x, z - I.z
+      if dx * dx + dz * dz < I.r2 and (not best or I.top > best) then
+        local h = peakH(x, z, I)
+        if h and (not best or h > best) then best = h end
+      end
+    end
+  end
+  return best
+end
+function Map.groundAir(x, z)
+  local C = Map.COLL
+  if C and x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1 then return heightAt(x, z) end
+  local h = floorH(x, z)
+  local p = peakHShown(x, z)
+  if p and p > h then return p end
+  return h
+end
 -- 据点的高度（同沙海、钢城都有 p.y）：原来雪山没写——服务器数圈里的人（Round.countIn、Ents.countAt）、客户端判断「在不在点里」
 --   （Operation.lua）都拿 p.y 比高度，nil 一减就报错（开坦克时每帧一次，屏幕上方红字常亮）。据点都在谷底，按谷底高（不查山体，开局不去载山的高度图）
 for _, p in ipairs(Map.POINTS) do p.y = floorH(p.x, p.z) end
