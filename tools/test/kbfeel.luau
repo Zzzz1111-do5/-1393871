@@ -12,8 +12,10 @@
 --      一共抬了 45°、松手后机头还自己翻了 42°；苏-27 29°）
 --   ⑤ 电传 / 增稳：点 S、按住 S 一秒过载都不超过上限（原来 F-16 在 700 公里 / 时点 0.3 秒冲到 9.8 g）；电传的迎角不冲过限制 3° 以上
 --      （机械操纵的老飞机没有过载限制，高速拉满杆能拉过头：飞行员自己管）
+--   ⑥ 点 S 0.3 秒松手：机头停在那里，不往回落（用户 11-29「飞机还是会回正」「俯仰给我一种跷跷板的感觉」：原来松杆保持航迹，
+--      迎角退回配平时机头落回去五六度——J-20 121 米 / 秒先冲到 10.1° 再落回 4.8°）：从最高点往回落不超过 1.5°
 --   比较改前：FM_PATH=旧的 FlightModel.lua 文件
---   trace：逐帧打印第一个型号中间那个速度点 S 0.3 秒的过程
+--   trace：逐帧打印第一个型号中间那个速度点 S 0.3 秒的过程（trace1 / trace3：最慢 / 最快那个速度点）
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
@@ -24,7 +26,7 @@ local G0 = FM.G
 local ids, TRACE = {}, false
 for i = 1, #process.args do
   local a = process.args[i]
-  if a == "trace" then TRACE = true else table.insert(ids, a) end
+  if a == "trace" then TRACE = 2 elseif a:match("^trace%d$") then TRACE = tonumber(a:sub(6)) else table.insert(ids, a) end
 end
 if #ids == 0 then
   for id in pairs(FM.AC) do table.insert(ids, id) end
@@ -68,7 +70,7 @@ local function run(D, m, V, axis, hold, after, trace)
   for _ = 1, 90 do local _, dy = FM.step(F, D, DT, inp, env) env.h += dy end   -- 松杆飞 1.5 秒稳住
   local phi0, th0 = bankOf(F), pitchOf(F)
   local k, t = 0, 0
-  local r = { pAt = {}, nMax = 0, aMax = 0, pMax = 0 }
+  local r = { pAt = {}, nMax = 0, aMax = 0, pMax = 0, thPk = -math.huge }
   local phiRel, thRel, thStop = nil, nil, nil
   while t < hold + after - 1e-9 do
     local want = (t < hold - 1e-9) and 1 or 0
@@ -85,6 +87,7 @@ local function run(D, m, V, axis, hold, after, trace)
     end
     if t > hold and not phiRel then phiRel, thRel = bankOf(F), pitchOf(F) end
     if thRel and not thStop and F.q <= 0.02 then thStop = pitchOf(F) end
+    if thRel then r.thPk = math.max(r.thPk, pitchOf(F)) end
     if trace and math.floor(t / DT + 0.5) % 3 == 0 then
       print(string.format("      t %.2f 杆 %.2f  过载指令 %5.2f  平尾 %6.1f°  q %6.1f°/s  过载 %5.2f  迎角 %5.1f°  俯仰 %6.1f°", t, k, F.nf, F.de * DEG,
         F.q * DEG, F.nz, F.al * DEG, (pitchOf(F) - th0) * DEG))
@@ -95,6 +98,7 @@ local function run(D, m, V, axis, hold, after, trace)
   local thEnd = thStop or pitchOf(F)
   r.thTot = (thEnd - th0) * DEG
   r.thAfter = thRel and (thEnd - thRel) * DEG or 0
+  r.thBack = thRel and math.max(0, r.thPk - pitchOf(F)) * DEG or 0   -- 从最高点往回落了多少（跷跷板）
   return r
 end
 
@@ -110,7 +114,7 @@ for _, id in ipairs(ids) do
     for j, V in ipairs(speeds) do
       local tap = run(D, m, V, "x", 0.08, 1.0)
       local hold = run(D, m, V, "x", 1.0, 1.5)
-      local s3 = run(D, m, V, "y", 0.3, 1.5, TRACE and id == ids[1] and j == 2)
+      local s3 = run(D, m, V, "y", 0.3, 3.0, TRACE == j and id == ids[1])   -- 松手再飞 3 秒（慢慢往回落的也量得到）
       local s1 = run(D, m, V, "y", 1.0, 1.0)
       local p2, p10 = (hold.pAt[0.2] or 0) * DEG, (hold.pAt[1.0] or 0) * DEG
       print(string.format("%-9s %5.0f   | %4.1f | %5.0f / %5.0f    | %6.1f        | %5.1f  %5.1f  %4.1f  %5.1f", id, V, tap.phi, p2, p10, hold.over,
@@ -124,7 +128,12 @@ for _, id in ipairs(ids) do
         check(p2 >= 0.25 * p10, tag .. string.format("按住 D 0.2 秒 %.0f°/s，按住一秒 %.0f°/s（头 0.2 秒该有 25%% 以上）", p2, p10))
       end
       check(hold.over <= 42, tag .. string.format("满速滚转松手多滚 %.0f°（该 42° 以内）", hold.over))
-      check(s3.thTot <= 18 and s3.thAfter <= 12, tag .. string.format("点 S 0.3 秒机头一共抬 %.1f°、松手后 %.1f°（该 18° / 12° 以内）", s3.thTot, s3.thAfter))
+      -- 用户 11-29「我不要回正跷跷板 反而要有点刹不住的感觉」：松手后机头顺着再冲一段才停（不是一下刹死）——最慢那一档平尾拉得深、
+      --   转回来要时间，冲得多一点（16° 以内）；快的照原来 12° 以内
+      local totLim, aftLim = (j == 1) and 21 or 18, (j == 1) and 16 or 12
+      check(s3.thTot <= totLim and s3.thAfter <= aftLim,
+        tag .. string.format("点 S 0.3 秒机头一共抬 %.1f°、松手后 %.1f°（该 %d° / %d° 以内）", s3.thTot, s3.thAfter, totLim, aftLim))
+      check(s3.thBack <= 1.5, tag .. string.format("点 S 0.3 秒松手以后机头往回落 %.1f°（该 1.5° 以内：停在松手的地方，不像跷跷板）", s3.thBack))
       if fcsLaw then
         check(s3.nMax <= D.nzP + 0.3 and s1.nMax <= D.nzP + 0.3, tag .. string.format("过载不超上限（点 %.1f g、按住 %.1f g，上限 %.1f g）", s3.nMax, s1.nMax, D.nzP))
       end

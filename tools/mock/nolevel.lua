@@ -5,6 +5,7 @@
 --   ③ 战雷鼠标瞄准、歼-11：按住 D 压坡度（方向键直接操纵）松手——不被教官拽回原来准星圈那里：5 秒坡度不往回摆、
 --      准星圈跟着航迹走（不停在按键之前的地方）
 --   ④ 接着鼠标往右推 15°：教官接手，照鼠标推的方向飞过去（从现在的航迹出发，不是回到按键之前的方向）
+--   ⑤⑥ 纯键盘歼-11、歼-8：点 S 0.3 秒松手，机头顺着再冲一段、慢慢停住，停住以后 5 秒不往回落（不跷跷板、不回正）
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
@@ -131,5 +132,32 @@ print(string.format("   准星圈在航迹右边 %.0f°", -dy))
 check(-dy > 8 and -dy < 25, string.format("准星圈 = 松键时的航迹 + 鼠标推的（右 %.0f°）", -dy))
 R.run(4, DT)
 check(ang(st.vdir, aimR) < 8, string.format("飞过去了（航迹离准星圈 %.1f°）", ang(st.vdir, aimR)))
+-- ⑤⑥ 俯仰（用户 11-29「俯仰给我一种跷跷板的感觉」「我不要回正跷跷板 反而要有点刹不住的感觉」）：
+--   点 S 0.3 秒松手——机头顺着再冲一段（刹不住的分量感）、慢慢停住，停住以后 5 秒不往回落（原来卸到 1 g 机头落回去五六度）
+local function pitchOf(st) return math.deg(math.asin(math.max(-1, math.min(1, st.cf.LookVector.Y)))) end
+local function pitchTap(st, sec)
+  T.key(Enum.KeyCode.S, true)
+  R.run(sec, DT)
+  T.key(Enum.KeyCode.S, false)
+  local pRel, pk = pitchOf(st), pitchOf(st)
+  for _ = 1, math.floor(1.5 / DT) do
+    R.run(DT, DT)
+    pk = math.max(pk, pitchOf(st))
+  end
+  local pSet = pitchOf(st)
+  R.run(5.0, DT)
+  return pRel, pk, pSet, pitchOf(st)
+end
+for i, id in ipairs({ "j11", "j8" }) do
+  print(string.format("%s 纯键盘、%s：点 S 0.3 秒松手，机头冲一段停住、不往回落", (i == 1) and "⑤" or "⑥", id))
+  st, jet = board(id)
+  C.flyMouseAim(false)
+  level(st, jet, 300)
+  local pRel, pk, pSet, pEnd = pitchTap(st, 0.3)
+  print(string.format("   松手 %.1f° → 最高 %.1f° → 停住 %.1f° → 5 秒后 %.1f°", pRel, pk, pSet, pEnd))
+  check(pk - pRel >= 1.5, string.format("松手以后机头顺着再冲 %.1f°（该 1.5° 以上：有分量、不一下刹死）", pk - pRel))
+  check(pk - pRel <= 14, string.format("冲得有限（%.1f°，该 14° 以内）", pk - pRel))
+  check(pk - pEnd <= 2.5, string.format("停住以后不往回落（最高 %.1f° → 5 秒后 %.1f°，该落 2.5° 以内）", pk, pEnd))
+end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()
