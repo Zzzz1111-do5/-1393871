@@ -12,6 +12,7 @@
 --   ⑨ 残骸照样测得到
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
+local typeof = R.typeof   -- 测试脚本跑在普通 Lua 里：没有 Roblox 的 typeof（原来第 333 行一到落地特效就报错，后面的项都没跑）
 local check = T.check
 local function clampN(x, a, b) if x < a then return a elseif x > b then return b end return x end   -- 普通 Lua 没有 math.clamp
 
