@@ -5146,6 +5146,26 @@
 "en": "9M133 Kornet ATGM"
 },
 {
+"key": "vw.ac30x2",
+"zh": "双联 30 毫米机关炮（2A42 ×2）",
+"en": "Twin 30 mm 2A42 autocannons"
+},
+{
+"key": "vw.ataka",
+"zh": "9M120「攻击-T」反坦克导弹",
+"en": "9M120 Ataka-T ATGM"
+},
+{
+"key": "vw.zpt99",
+"zh": "30 毫米机关炮（ZPT-99）",
+"en": "30 mm ZPT-99 autocannon"
+},
+{
+"key": "vw.hj73c",
+"zh": "红箭-73C 反坦克导弹",
+"en": "HJ-73C ATGM"
+},
+{
 "key": "vw.gau8",
 "zh": "30 毫米加特林",
 "en": "30 mm Gatling"
@@ -6994,6 +7014,36 @@
 "key": "wt.rs.ldr",
 "zh": "装",
 "en": "LDR"
+},
+{
+"key": "wt.r.agl",
+"zh": "榴弹手",
+"en": "Grenadier"
+},
+{
+"key": "wt.r.aglL",
+"zh": "左榴弹手",
+"en": "Left grenadier"
+},
+{
+"key": "wt.r.aglR",
+"zh": "右榴弹手",
+"en": "Right grenadier"
+},
+{
+"key": "wt.rs.agl",
+"zh": "榴",
+"en": "AGL"
+},
+{
+"key": "wt.rs.aglL",
+"zh": "榴",
+"en": "AGL"
+},
+{
+"key": "wt.rs.aglR",
+"zh": "榴",
+"en": "AGL"
 },
 {
 "key": "wt.m.engine",
@@ -10101,6 +10151,11 @@
 "en": "BMP-3 IFV"
 },
 {
+"key": "veh.bmpt",
+"zh": "BMPT「终结者」坦克支援战车",
+"en": "BMPT Terminator"
+},
+{
 "key": "veh.brdm2",
 "zh": "BRDM-2 装甲侦察车",
 "en": "BRDM-2 Scout Car"
@@ -10614,6 +10669,11 @@
 "key": "veh.zbd05",
 "zh": "ZBD-05 两栖步战车",
 "en": "ZBD-05 Amphibious IFV"
+},
+{
+"key": "veh.zbl08g",
+"zh": "08 式轮式步兵战车（改）",
+"en": "Type 08 Wheeled IFV (mod.)"
 },
 {
 "key": "veh.zsl92b",
@@ -16167,6 +16227,10 @@
 "9M14 Malyutka ATGM",
 "9M113 Konkurs ATGM",
 "9M133 Kornet ATGM",
+"Twin 30 mm 2A42 autocannons",
+"9M120 Ataka-T ATGM",
+"30 mm ZPT-99 autocannon",
+"HJ-73C ATGM",
 "30 mm Gatling",
 "APS intercepted the threat ({1} left)",
 "Intercepted by the enemy tank's APS",
@@ -16493,6 +16557,10 @@
 "GNR",
 "CDR",
 "LDR",
+"Grenadier",
+"Left grenadier",
+"Right grenadier",
+"AGL",
 "Engine",
 "Transmission",
 "Left track",
@@ -16974,6 +17042,7 @@
 "BMP-2 IFV",
 "BMP-2M IFV",
 "BMP-3 IFV",
+"BMPT Terminator",
 "BRDM-2 Scout Car",
 "CG-47 Cruiser",
 "CH-47 Chinook",
@@ -17065,6 +17134,7 @@
 "Z-20 Transport Helicopter",
 "Z-8 Transport Helicopter",
 "ZBD-05 Amphibious IFV",
+"Type 08 Wheeled IFV (mod.)",
 "ZSL-92B Wheeled IFV",
 "ZTD-05 Amphibious Assault Gun",
 "ZTZ-99A MBT",

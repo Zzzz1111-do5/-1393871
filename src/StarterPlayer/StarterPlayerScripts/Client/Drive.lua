@@ -847,6 +847,12 @@ function Drive.init(G)
   -- 开镜 / 退镜时炮不自己转（用户 11-28 夜「有的坦克开镜会自动选择炮塔」——「旋转」打成了「选择」）：第三人称时炮瞄的是镜头视线打到的那一点
   --   （镜头在车后上方），镜里是顺着鼠标方向从炮长镜看出去——两条线不重合，近处差好几度，原来一开镜 / 一退镜炮塔就自己转过去。
   --   现在开镜那一刻炮长镜对准原来炮瞄着的那一点；退镜时反过来解第三人称镜头的朝向，让视线还落在镜里瞄的那一点（镜头臂照上一帧的长度、抬高）
+  -- 镜头最多抬多高（11-29：BMPT 的模块能抬到 45°、BMP-2 的 2A42 能抬到 74°，原来一律夹在 0.6 弧度 ≈ 34°，抬不到炮能打的地方）：
+  --   按这辆车炮的最大仰角再多 5°，不低于原来的 34°、最多 72°
+  local function camPitchHi(s0)
+    local e = s0 and s0.d and s0.d.turret and s0.d.turret.elev
+    return math.clamp(math.rad((e and e[2]) or 0) + 0.08, 0.6, 1.25)
+  end
   local function keepAim(on)
     local d = st.d
     local P = st.aimPt
@@ -855,7 +861,7 @@ function Drive.init(G)
       if v.Magnitude < 1e-3 then return end
       v = v.Unit
       st.camYaw = math.atan2(-v.X, -v.Z)
-      st.camPitch = math.clamp(math.asin(math.clamp(v.Y, -1, 1)), -0.75, 0.6)
+      st.camPitch = math.clamp(math.asin(math.clamp(v.Y, -1, 1)), -0.75, camPitchHi(st))
     end
     -- 方位照炮现在的指向（炮长镜在炮旁边一两格，按「镜 → 那一点」对准的话，镜里炮跟镜子平行，近处照样差一两度），高低对着原来瞄的那一点
     local base = st.root * CF(0, -d.H / 2, 0)
@@ -2376,7 +2382,7 @@ function Drive.init(G)
         local dy = (hy - st.lastHy + math.pi) % (2 * math.pi) - math.pi
         local dp = hp - st.lastHp
         st.camYaw += dy
-        st.camPitch = math.clamp(st.camPitch + dp, -0.75, 0.6)
+        st.camPitch = math.clamp(st.camPitch + dp, -0.75, camPitchHi(st))
         if st.kAim then st.kAim.yaw += dy st.kAim.pitch += dp st.kAim.pt = nil end
       end
       st.lastHy, st.lastHp = hy, hp
@@ -2399,7 +2405,7 @@ function Drive.init(G)
     if st.arty and G.artyMouse then G.artyMouse(md, dt)   -- 炮兵视角：鼠标挪地上的瞄准点
     elseif not inside then
       st.camYaw -= md.X * sens
-      st.camPitch = math.clamp(st.camPitch - md.Y * sens, -0.75, 0.6)
+      st.camPitch = math.clamp(st.camPitch - md.Y * sens, -0.75, camPitchHi(st))
     end
     -- 自动目标跟踪（猎歼式火控，测距锁住的车）：瞄准线自己跟着它（按炮塔最快转速）；动鼠标、退镜、目标没了就解除
     local trk = st.fcs.trk
@@ -2411,7 +2417,7 @@ function Drive.init(G)
         local wp = math.atan2(dv.Y, math.sqrt(dv.X * dv.X + dv.Z * dv.Z))
         local r = math.rad(d.turret and d.turret.trav or 30) * dt
         st.camYaw += math.clamp((wy - st.camYaw + math.pi) % (2 * math.pi) - math.pi, -r, r)
-        st.camPitch = math.clamp(st.camPitch + math.clamp(wp - st.camPitch, -r * 0.6, r * 0.6), -0.75, 0.6)
+        st.camPitch = math.clamp(st.camPitch + math.clamp(wp - st.camPitch, -r * 0.6, r * 0.6), -0.75, camPitchHi(st))
       end
     end
     if st.sight and d.turret then   -- 炮长瞄准镜里（第一人称）方向键也能转炮、抬压炮（细瞄：刚按下去慢，按住 0.6 秒到全速）
@@ -2419,7 +2425,7 @@ function Drive.init(G)
       st.sightHold = (kx ~= 0 or ky ~= 0) and math.min(1, (st.sightHold or 0) + dt / 0.6) or 0
       local ramp = 0.25 + 0.75 * st.sightHold
       st.camYaw += kx * math.rad(d.turret.trav) * ramp * dt
-      st.camPitch = math.clamp(st.camPitch + ky * math.rad(10) * ramp * dt, -0.75, 0.6)
+      st.camPitch = math.clamp(st.camPitch + ky * math.rad(10) * ramp * dt, -0.75, camPitchHi(st))
     end
     -- 车
     if st.locked then   -- 在气垫艇上：跟着服务器
@@ -2474,7 +2480,7 @@ function Drive.init(G)
           local sa = math.sin(ang)
           want = (glos * math.sin(ang - MAXOFF) + want * math.sin(MAXOFF)) / sa
           st.camYaw = math.atan2(-want.X, -want.Z)
-          st.camPitch = math.clamp(math.asin(math.clamp(want.Y, -1, 1)), -0.75, 0.6)
+          st.camPitch = math.clamp(math.asin(math.clamp(want.Y, -1, 1)), -0.75, camPitchHi(st))
         end
         cam.CFrame = CFrame.lookAt(eye, eye + want)
         -- 跟踪的角速度（弧度 / 秒，平滑 0.3 秒）：测距那一下记下来算提前量

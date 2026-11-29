@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（2288 / 2458 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2297 / 2468 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1349,6 +1349,7 @@ return {
     ["veh.bmp2"] = "VCI BMP-2",
     ["veh.bmp2m"] = "VCI BMP-2M",
     ["veh.bmp3"] = "VCI BMP-3",
+    ["veh.bmpt"] = "BMPT Terminator",
     ["veh.brdm2"] = "Vehículo de reconocimiento BRDM-2",
     ["veh.cg47"] = "Crucero CG-47",
     ["veh.ddg125"] = "Destructor DDG-125",
@@ -1412,6 +1413,7 @@ return {
     ["veh.z20"] = "Helicóptero de transporte Z-20",
     ["veh.z8"] = "Helicóptero de transporte Z-8",
     ["veh.zbd05"] = "VCI anfibio ZBD-05",
+    ["veh.zbl08g"] = "VCI de ruedas Tipo 08 (mod.)",
     ["veh.zsl92b"] = "VCI de ruedas ZSL-92B",
     ["veh.ztd05"] = "Cañón de asalto anfibio ZTD-05",
     ["veh.ztz96"] = "Carro Tipo 96B",
@@ -1439,7 +1441,9 @@ return {
     ["vw.ac25"] = "Cañón automático de 25 mm KBA",
     ["vw.ac25g"] = "Cañón de 25 mm de 6 tubos",
     ["vw.ac30"] = "Cañón automático de 30 mm",
+    ["vw.ac30x2"] = "Dos cañones automáticos 2A42 de 30 mm",
     ["vw.ac35"] = "Cañón antiaéreo de 35 mm",
+    ["vw.ataka"] = "Misil antitanque 9M120 Ataka-T",
     ["vw.coax"] = "Ametralladora coaxial",
     ["vw.gau8"] = "Gatling de 30 mm",
     ["vw.gun100"] = "Cañón de 100 mm 2A70",
@@ -1476,6 +1480,7 @@ return {
     ["vw.gun73"] = "Cañón de 73 mm 2A28 Grom",
     ["vw.gun85"] = "Cañón de 85 mm ZiS-S-53",
     ["vw.hj73"] = "Misil antitanque HJ-73",
+    ["vw.hj73c"] = "Misil antitanque HJ-73C",
     ["vw.hmg"] = "Ametralladora pesada de 12,7 mm",
     ["vw.how155"] = "Obús de 155 mm",
     ["vw.konkurs"] = "Misil antitanque 9M113 Konkurs",
@@ -1493,6 +1498,7 @@ return {
     ["vw.tow1"] = "Misil antitanque I-TOW (BGM-71C)",
     ["vw.tow2"] = "Misil antitanque TOW-2",
     ["vw.vulcan"] = "Gatling de 20 mm",
+    ["vw.zpt99"] = "Cañón automático ZPT-99 de 30 mm",
     ["wcat.aam"] = "Misil aire-aire",
     ["wcat.agm"] = "Misil aire-tierra",
     ["wcat.arm"] = "Misil antirradiación",
@@ -1732,6 +1738,9 @@ return {
     ["wt.optDmg"] = "ÓPTICA DAÑADA",
     ["wt.padBusy"] = "Todas las plataformas están ocupadas, espera un momento",
     ["wt.pen"] = "PENETRACIÓN",
+    ["wt.r.agl"] = "Granadero",
+    ["wt.r.aglL"] = "Granadero izquierdo",
+    ["wt.r.aglR"] = "Granadero derecho",
     ["wt.r.cmd"] = "Comandante",
     ["wt.r.drv"] = "Conductor",
     ["wt.r.gnr"] = "Ametrallador",

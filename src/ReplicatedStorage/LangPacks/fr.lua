@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2286 / 2458 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2295 / 2468 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1344,6 +1344,7 @@ return {
     ["veh.bmp2"] = "VCI BMP-2",
     ["veh.bmp2m"] = "VCI BMP-2M",
     ["veh.bmp3"] = "VCI BMP-3",
+    ["veh.bmpt"] = "BMPT Terminator",
     ["veh.brdm2"] = "Véhicule de reconnaissance BRDM-2",
     ["veh.cg47"] = "Croiseur CG-47",
     ["veh.ddg125"] = "Destroyer DDG-125",
@@ -1407,6 +1408,7 @@ return {
     ["veh.z20"] = "Hélicoptère de transport Z-20",
     ["veh.z8"] = "Hélicoptère de transport Z-8",
     ["veh.zbd05"] = "VCI amphibie ZBD-05",
+    ["veh.zbl08g"] = "VCI à roues Type 08 (mod.)",
     ["veh.zsl92b"] = "VCI à roues ZSL-92B",
     ["veh.ztd05"] = "Canon d'assaut amphibie ZTD-05",
     ["veh.ztz96"] = "Char Type 96B",
@@ -1434,7 +1436,9 @@ return {
     ["vw.ac25"] = "Canon automatique de 25 mm KBA",
     ["vw.ac25g"] = "Canon de 25 mm à 6 tubes",
     ["vw.ac30"] = "Canon automatique de 30 mm",
+    ["vw.ac30x2"] = "Deux canons automatiques 2A42 de 30 mm",
     ["vw.ac35"] = "Canon antiaérien de 35 mm",
+    ["vw.ataka"] = "Missile antichar 9M120 Ataka-T",
     ["vw.coax"] = "Mitrailleuse coaxiale",
     ["vw.gau8"] = "Gatling de 30 mm",
     ["vw.gun100"] = "Canon de 100 mm 2A70",
@@ -1471,6 +1475,7 @@ return {
     ["vw.gun73"] = "Canon de 73 mm 2A28 Grom",
     ["vw.gun85"] = "Canon de 85 mm ZiS-S-53",
     ["vw.hj73"] = "Missile antichar HJ-73",
+    ["vw.hj73c"] = "Missile antichar HJ-73C",
     ["vw.hmg"] = "Mitrailleuse lourde de 12,7 mm",
     ["vw.how155"] = "Obusier de 155 mm",
     ["vw.konkurs"] = "Missile antichar 9M113 Konkours",
@@ -1488,6 +1493,7 @@ return {
     ["vw.tow1"] = "Missile antichar I-TOW (BGM-71C)",
     ["vw.tow2"] = "Missile antichar TOW-2",
     ["vw.vulcan"] = "Gatling de 20 mm",
+    ["vw.zpt99"] = "Canon automatique ZPT-99 de 30 mm",
     ["wcat.aam"] = "Missile air-air",
     ["wcat.agm"] = "Missile air-sol",
     ["wcat.arm"] = "Missile antiradar",
@@ -1727,6 +1733,9 @@ return {
     ["wt.optDmg"] = "OPTIQUE ENDOMMAGÉE",
     ["wt.padBusy"] = "Toutes les plateformes sont occupées, patientez",
     ["wt.pen"] = "PÉNÉTRATION",
+    ["wt.r.agl"] = "Grenadier",
+    ["wt.r.aglL"] = "Grenadier gauche",
+    ["wt.r.aglR"] = "Grenadier droit",
     ["wt.r.cmd"] = "Chef de char",
     ["wt.r.drv"] = "Pilote",
     ["wt.r.gnr"] = "Mitrailleur",

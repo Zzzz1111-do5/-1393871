@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2271 / 2458 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2280 / 2468 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1349,6 +1349,7 @@ return {
     ["veh.bmp2"] = "Schützenpanzer BMP-2",
     ["veh.bmp2m"] = "Schützenpanzer BMP-2M",
     ["veh.bmp3"] = "Schützenpanzer BMP-3",
+    ["veh.bmpt"] = "BMPT Terminator",
     ["veh.brdm2"] = "Spähwagen BRDM-2",
     ["veh.cg47"] = "Kreuzer CG-47",
     ["veh.ddg125"] = "Zerstörer DDG-125",
@@ -1412,6 +1413,7 @@ return {
     ["veh.z20"] = "Transporthubschrauber Z-20",
     ["veh.z8"] = "Transporthubschrauber Z-8",
     ["veh.zbd05"] = "Amphibischer Schützenpanzer ZBD-05",
+    ["veh.zbl08g"] = "Radschützenpanzer Typ 08 (mod.)",
     ["veh.zsl92b"] = "Radschützenpanzer ZSL-92B",
     ["veh.ztd05"] = "Amphibisches Sturmgeschütz ZTD-05",
     ["veh.ztz96"] = "Kampfpanzer Typ 96B",
@@ -1439,7 +1441,9 @@ return {
     ["vw.ac25"] = "25-mm-Maschinenkanone KBA",
     ["vw.ac25g"] = "25-mm-Sechslingskanone",
     ["vw.ac30"] = "30-mm-Maschinenkanone",
+    ["vw.ac30x2"] = "Zwei 30-mm-Maschinenkanonen 2A42",
     ["vw.ac35"] = "35-mm-Flak",
+    ["vw.ataka"] = "Panzerabwehrlenkwaffe 9M120 Ataka-T",
     ["vw.coax"] = "Koaxial-MG",
     ["vw.gau8"] = "30-mm-Gatling",
     ["vw.gun100d"] = "100 mm Typ 59 (D-10T)",
@@ -1451,6 +1455,7 @@ return {
     ["vw.gun152"] = "152-mm-Kanonen-Startgerät M81",
     ["vw.gun152k70"] = "152-mm-Kanonen-Startgerät XM150",
     ["vw.hj73"] = "Panzerabwehrlenkwaffe HJ-73",
+    ["vw.hj73c"] = "Panzerabwehrlenkwaffe HJ-73C",
     ["vw.hmg"] = "12,7-mm-sMG",
     ["vw.how155"] = "155-mm-Haubitze",
     ["vw.konkurs"] = "Panzerabwehrlenkwaffe 9M113 Konkurs",
@@ -1468,6 +1473,7 @@ return {
     ["vw.tow1"] = "Panzerabwehrlenkwaffe I-TOW (BGM-71C)",
     ["vw.tow2"] = "Panzerabwehrlenkwaffe TOW-2",
     ["vw.vulcan"] = "20-mm-Gatling",
+    ["vw.zpt99"] = "30-mm-Maschinenkanone ZPT-99",
     ["wcat.aam"] = "Luft-Luft-Rakete",
     ["wcat.agm"] = "Luft-Boden-Rakete",
     ["wcat.arm"] = "Anti-Radar-Rakete",
@@ -1707,6 +1713,9 @@ return {
     ["wt.optDmg"] = "OPTIK BESCHÄDIGT",
     ["wt.padBusy"] = "Alle Spawnfelder belegt, kurz warten",
     ["wt.pen"] = "DURCHSCHLAG",
+    ["wt.r.agl"] = "Granatschütze",
+    ["wt.r.aglL"] = "Linker Granatschütze",
+    ["wt.r.aglR"] = "Rechter Granatschütze",
     ["wt.r.cmd"] = "Kommandant",
     ["wt.r.drv"] = "Fahrer",
     ["wt.r.gnr"] = "MG-Schütze",

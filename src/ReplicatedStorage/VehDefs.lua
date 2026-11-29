@@ -93,6 +93,14 @@ VehDefs.W = {
     vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.3, ship = 0.5, fort = 1.0 }, fx = "tank", cal = 0.26 },
   ac30 = { kind = "shell", dmg = 60, speed = 1150, drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+  -- BMPT「终结者」的两门 2A42 30 毫米机关炮（11-29）：同一个炮座上并排两门、一起打（高射速每门 550～800 发 / 分，两门按 1100 发 / 分算）；
+  --   3UBR8 脱壳穿甲曳光弹初速约 1120 米 / 秒（1 公里约 35～45 毫米，穿深按 ac30 那一行）；车里 850 发，两条弹链各 425 发
+  ac30x2 = { kind = "shell", dmg = 60, speed = 3136, drop = 0.18, splash = 4, rate = 0.055, mag = 425, reload = 6, reserve = 425, range = 2800,
+    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+  -- 08 式轮式步兵战车的 ZPT-99 30 毫米机关炮（仿 2A72，11-29）：双路供弹、约 330 发 / 分；脱壳穿甲弹初速约 970 米 / 秒（1 公里约 40 毫米，
+  --   穿深按 ac30 那一行，估）；炮塔里 400 发（两条弹链各 200）
+  zpt99 = { kind = "shell", dmg = 58, speed = 2716, drop = 0.18, splash = 4, rate = 0.18, mag = 200, reload = 6, reserve = 200, range = 2800,
+    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   ac35 = { kind = "shell", dmg = 46, speed = 1300, drop = 0.15, splash = 5, rate = 0.07, mag = 120, reload = 5, reserve = 600, range = 2400,
     vs = { inf = 0.8, light = 0.8, armor = 0.1, air = 2.4, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 黄鼠狼 1A3 的莱茵金属 Rh 202 20 毫米机关炮（11-28）：双路供弹，每分钟 800～1000 发；DM63 脱壳穿甲弹初速约 1100 米 / 秒
@@ -147,6 +155,10 @@ VehDefs.W = {
   -- 11-27 拆开重叠的版本：M2（1981）的 BGM-71C 改进型陶式（单装药、不串联，约 600 毫米；278 米 / 秒、3750 米；发射箱两枚 + 车里五枚）、
   --   86 式的红箭-73（仿 9M14「婴儿」：约 425 毫米、120 米 / 秒、3 公里，炮上导轨一枚 + 车里四枚）
   tow1 = { kind = "atgm", dmg = 750, speed = 778, splash = 4, rate = 2.5, mag = 2, reload = 14, reserve = 5, range = 10500, fx = "msl", turn = 2.4 },
+  -- 9M120「攻击」（BMPT 的「攻击-T」：两侧各两具发射筒，11-29）：无线电指令制导、约 500 米 / 秒、5.8 公里，串联破甲约 800 毫米（爆反后）；车里 4 发
+  -- 红箭-73C（08 式轮式步兵战车，11-29）：红箭-73 改进型，半自动指令、线导，约 120 米 / 秒、3 公里，串联破甲（估约 650 毫米）；车里 4 发
+  hj73c = { kind = "atgm", dmg = 680, speed = 336, splash = 3, rate = 1, mag = 1, reload = 22, reserve = 3, range = 8400, fx = "msl", turn = 1.3 },
+  ataka = { kind = "atgm", dmg = 950, speed = 1400, splash = 3.5, rate = 2, mag = 2, reload = 20, reserve = 2, range = 16240, fx = "msl", turn = 2.0 },
   milan = { kind = "atgm", dmg = 700, speed = 560, splash = 3, rate = 1, mag = 1, reload = 18, reserve = 4, range = 5600, fx = "msl", turn = 1.7 },   -- 「米兰 2」：200 米 / 秒、2 公里、线导，破甲约 530 毫米（黄鼠狼 1A3 炮塔右边的发射架，车里 4 发）
   hj73 = { kind = "atgm", dmg = 620, speed = 336, splash = 3, rate = 1, mag = 1, reload = 25, reserve = 4, range = 8400, fx = "msl", turn = 1.3 },
   -- snd：声音类别（客户端 Fx.lua G.gunSnd，用户 11-28「机枪机炮的音效不太好听」）——mg762 并列机枪：真录音连发循环 + 松开的收尾；
@@ -365,6 +377,35 @@ D.bmp2 = tracked({ cat = "apc", L = 18.9, W = 8.7, H = 6.9, hullH = 5.1, clear =
   weapons = { "ac30", "konkurs", "coax" }, seats = 8 })
 -- BMP-2M（2000 年代）：「海岸」战斗模块——同一门 2A42，炮塔两侧四联装 9M133「短号」，BPK-3-42 热像瞄准镜（模型还是 BMP-2 的炮塔，科技树写「同族模型」）
 D.bmp2m = variant(D.bmp2, { weapons = { "ac30", "kornet", "coax" }, sightZoom = { day = { 4, 12 }, th = { 3.6, 12 } } })
+-- BMPT「终结者」坦克支援战车（用户 11-29「做完这些再做个bmpt」，又指定了模型「bmpt用这个」：rran81 为 WARNO 模组自己做的，
+--   tools/models/blveh.json bmpt）：T-90 底盘的原版终结者（Object 199「框架」，2011 年起少量装备）：47 吨、V-92S2 1000 马力、公路 60 公里 / 时；
+--   无人战斗模块：两门 2A42 30 毫米机关炮（共 850 发）+ 并列 PKTM 机枪、两侧四具 9M120「攻击-T」反坦克导弹（800 毫米、5.8 公里），
+--   模块俯仰 −5°～+45°（打楼上、山坡上的目标）；车头两具 AG-17D 30 毫米自动榴弹发射器（这一版没做）；
+--   五人车组：驾驶员和两名榴弹手在车头，炮长、车长在模块下面的车体里（WtDamage lay = "bmpt"）；车体照 T-90A（接触-5、侧裙板「化石」块）；
+--   炮长「松树-U」型瞄准镜（昼光 4 / 12 倍、热像，估：同 T-90M）。尺寸、负重轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta bmpt）
+D.bmpt = tracked({ cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 4.7, turn = 36,
+  rw = { n = 6, r = 1.02, x = 3.77, z0 = -5.72, z1 = 5.14 }, skirt = true,
+  turret = { pivot = V(0, 3.87, 0.44), size = V(6.5, 2.6, 7.6), style = "ifv", trav = 40, elev = { -5, 45 } },
+  gun = { pivot = V(0.02, 2.77, 1.78), len = 7.1, cal = 0.2 }, coax = V(0.6, 2.75, -1.6),
+  sight = V(-1.3, 3.4, -1.2), cupola = V(1.3, 3.7, 0.6),
+  atgmAt = V(3.2, 2.8, -1.4),   -- 右侧那两具「攻击-T」发射筒的口（模块两侧，跟着炮一起俯仰）
+  smoke = { banks = { { at = V(3.0, 2.0, -1.2), yaw = 40 }, { at = V(-3.0, 2.0, -1.2), yaw = -40 } }, n = 6 },
+  sightZoom = { day = { 4, 12 }, th = { 3.7, 12 } },
+  weapons = { "ac30x2", "ataka", "coax" } })
+-- 08 式轮式步兵战车（改）（用户 11-29「做完这些再做个bmpt和中系步战车」：Sketchfab 上没被扒过的中国步战车只有 EXcalibur117 的两辆，
+--   这辆车体照真的 08 式 8×8，炮塔是作者原创的改型方案；tools/models/blveh.json zbl08g——原模型没有贴图，林地迷彩是转换时生成的）：
+--   真车 2009 年前后装备，21 吨、道依茨 BF6M1015C 440 马力、公路 100 公里 / 时，能浮渡（水上 8 公里 / 时）；
+--   武器照真车：ZPT-99 30 毫米机关炮（400 发）+ 并列 7.62 毫米机枪 + 红箭-73C 反坦克导弹；三人车组 + 七名步兵（后门下车）；
+--   车体钢装甲（正面挡 12.7 毫米、加挂板防 25 毫米，估）。尺寸、四根轴、车轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta zbl08g）
+D.zbl08g = wheeled({ cat = "apc", L = 22.4, W = 8.6, H = 8.4, hullH = 6.0, clear = 1.1, speed = 77.8, accel = 4.3, rev = 15.6, turn = 40, amphib = true, boat = true,
+  axles = { -6.40, -2.56, 2.71, 6.57 }, steer = 2, wr = 1.63, ww = 1.28, wx = 3.43,
+  turret = { pivot = V(0, 6.03, 1.53), size = V(6.3, 2.3, 7.5), style = "ifv", trav = 40, elev = { -8, 50 } },
+  gun = { pivot = V(0, 0.99, -2.67), len = 6.9, cal = 0.2 }, coax = V(0.7, 0.9, -2.4),
+  sight = V(-1.3, 1.9, -1.8), cupola = V(1.2, 2.4, 0.4),
+  atgmAt = V(2.6, 1.9, 0.4),   -- 炮塔右侧的发射筒
+  smoke = { banks = { { at = V(2.6, 1.2, -1.6), yaw = 40 }, { at = V(-2.6, 1.2, -1.6), yaw = -40 } }, n = 4 },
+  sightZoom = { day = { 4, 12 }, th = { 4, 12 } },   -- 炮长昼光 / 热像（估）
+  weapons = { "zpt99", "hj73c", "coax" }, seats = 10 })
 -- 豹 2A6（用户 11-25「需要模型自己找」：原来借 M1A2）：59.9 吨、MTU MB 873 1500 马力、公路 72 公里 / 时；莱茵金属 Rh-120 L/55 120 毫米滑膛炮、
 --   DM53 钨合金尾翼稳定脱壳穿甲弹；炮塔正面楔形附加装甲；四人车组：炮长、车长在右，装填手在左（并列机枪在炮左边）；原模型 mansoorsajidp
 D.leo2a6 = tracked({ cat = "tank", L = 22.4, W = 10.5, H = 8.4, hullH = 5.3, clear = 1.5, speed = 56.0, accel = 5.3, rev = 24.1, turn = 36,

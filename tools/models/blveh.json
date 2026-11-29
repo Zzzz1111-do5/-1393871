@@ -7705,5 +7705,385 @@
     186
    ]
   }
+ },
+ "bmpt": {
+  "_说明": "BMPT「终结者」坦克支援战车（rran81，Sketchfab ace8ceb0985b41e89d7e15a4de6ecec2「BMPT Terminator – Russian Army (WARNO mod)」，Sketchfab 标准许可；作者为 WARNO 模组自己做的，不是从游戏里扒的；T-90 底盘的原版终结者，带 PBR 迷彩贴图）。用户 11-29「做完这些再做个bmpt」，又发了这一个的截图「bmpt用这个」。原模型按米、车头朝 +X，转 +90° 朝 −Z；尺寸就是真车（车体长 6.9、宽 3.5 米，同 T-90），不缩放。节点分好了：车体 Chassis（Object_4、Object_5）、炮塔 Tourelle_01（Object_34）、炮的俯仰轴 Axe_Canon_01（Object_36：两门 30 毫米 2A42 的炮座连两侧四具攻击-T 发射架，一起俯仰）、炮管 Canon_01（Object_38）、左右各 8 个轮（Roue_D1～D8、G1～G8：诱导轮、六个负重轮、主动轮）、履带、侧裙板；Tourelle_03 / 04 下面是 WARNO 的挂点小方块（各 25 个三角形），去掉。炮塔转轴按 Tourelle_01 节点原点、炮耳轴按 Axe_Canon_01 节点原点（原模型坐标）手给",
+  "uid": "ace8ceb0985b41e89d7e15a4de6ecec2",
+  "title": "BMPT「终结者」坦克支援战车",
+  "alias": [
+   "bmpt"
+  ],
+  "rotZ": 90,
+  "scale": 1.0,
+  "texMax": 1024,
+  "groups": {
+   "Turret": [
+    "Object_34"
+   ],
+   "Gun": [
+    "Object_36",
+    "Object_38"
+   ]
+  },
+  "wheels": [
+   [
+    "Object_23"
+   ],
+   [
+    "Object_49"
+   ],
+   [
+    "Object_52"
+   ],
+   [
+    "Object_55"
+   ],
+   [
+    "Object_58"
+   ],
+   [
+    "Object_61"
+   ],
+   [
+    "Object_64"
+   ],
+   [
+    "Object_26"
+   ],
+   [
+    "Object_29"
+   ],
+   [
+    "Object_67"
+   ],
+   [
+    "Object_70"
+   ],
+   [
+    "Object_73"
+   ],
+   [
+    "Object_76"
+   ],
+   [
+    "Object_79"
+   ],
+   [
+    "Object_82"
+   ],
+   [
+    "Object_32"
+   ]
+  ],
+  "drop": [
+   "Object_42",
+   "Object_46"
+  ],
+  "tur": [
+   -0.114,
+   1.38,
+   -0.217
+  ],
+  "gun": [
+   -0.748,
+   2.37,
+   -0.211
+  ],
+  "credit": "BMPT「终结者」坦克支援战车：BMPT Terminator – Russian Army (WARNO mod)，作者 rran81（https://sketchfab.com/3d-models/bmpt-terminator-russian-army-warno-mod-ace8ceb0985b41e89d7e15a4de6ecec2），Sketchfab 标准许可（Standard License）。署名见 models/veh/credits.txt"
+ },
+ "zbl08g": {
+  "_说明": "08 式轮式步兵战车改型（EXcalibur117，Sketchfab edc2b96dda4c4e7dbf83c50f2b4e02d8「[OD]ZBL-08AG IFV 08式改型步兵战车」，Sketchfab 标准许可；作者自己做的：车体照真的 08 式 8×8，炮塔是作者原创的改型方案）。用户 11-29「做完这些再做个bmpt和中系步战车」——Sketchfab 上能用的中国步战车（没被扒过的）只有这一辆和 04 式改。原模型 Z 上、车头朝 −y（glTF 里朝 +Z），转半圈；全长 8.4 单位 → 按车体 + 车轮缩到真车 8.0 米。按材质合并过：炮塔、炮、车体、八个车轮混在几大块网格里——按框拆：炮管和炮罩（Object_16、17 里 y −3.7～−1.0、z 2.4～2.9 的块）→ Gun，车顶炮塔座圈以上（x ±1.25、y ±1.45、z 2.25 以上，连遥控武器站、两侧发射筒）→ Turret，八个车轮（Object_6 的轮胎 + Object_17 的轮毂，两侧各四个，y 中心 −3.03 / −1.59 / 0.39 / 1.84）→ W01～W08。原模型没有贴图（材质是纯色）：车身那几种材质贴一张生成的解放军林地迷彩（camo），轮胎、玻璃、灰色金属给纯色（matColor）；大块网格减面（轮胎、车体、遥控武器站：12.6 万 → 约 7 万三角形）",
+  "uid": "edc2b96dda4c4e7dbf83c50f2b4e02d8",
+  "title": "08 式轮式步兵战车改型",
+  "alias": [
+   "zbl08g"
+  ],
+  "rotZ": 180,
+  "length": 8.0,
+  "texMax": 1024,
+  "split": [
+   {
+    "from": [
+     "Object_16",
+     "Object_17"
+    ],
+    "to": "Gun",
+    "box": [
+     -0.16,
+     0.16,
+     2.4,
+     2.9,
+     1.0,
+     3.7
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -1.25,
+     1.25,
+     2.25,
+     4.8,
+     -1.45,
+     1.45
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W01",
+    "box": [
+     0.9,
+     1.7,
+     0.0,
+     1.3,
+     2.31,
+     3.75
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W02",
+    "box": [
+     0.9,
+     1.7,
+     0.0,
+     1.3,
+     0.87,
+     2.31
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W03",
+    "box": [
+     0.9,
+     1.7,
+     0.0,
+     1.3,
+     -1.11,
+     0.33
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W04",
+    "box": [
+     0.9,
+     1.7,
+     0.0,
+     1.3,
+     -2.56,
+     -1.12
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W05",
+    "box": [
+     -1.7,
+     -0.9,
+     0.0,
+     1.3,
+     2.31,
+     3.75
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W06",
+    "box": [
+     -1.7,
+     -0.9,
+     0.0,
+     1.3,
+     0.87,
+     2.31
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W07",
+    "box": [
+     -1.7,
+     -0.9,
+     0.0,
+     1.3,
+     -1.11,
+     0.33
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_6",
+     "Object_17"
+    ],
+    "to": "W08",
+    "box": [
+     -1.7,
+     -0.9,
+     0.0,
+     1.3,
+     -2.56,
+     -1.12
+    ],
+    "center": true
+   }
+  ],
+  "wheels": [
+   [
+    "@W01"
+   ],
+   [
+    "@W02"
+   ],
+   [
+    "@W03"
+   ],
+   [
+    "@W04"
+   ],
+   [
+    "@W05"
+   ],
+   [
+    "@W06"
+   ],
+   [
+    "@W07"
+   ],
+   [
+    "@W08"
+   ]
+  ],
+  "tur": [
+   0.0,
+   2.27,
+   0.05
+  ],
+  "gun": [
+   0.0,
+   2.64,
+   1.05
+  ],
+  "camo": {
+   "mats": [
+    "material",
+    "material_12",
+    ".001_0",
+    ".004",
+    ".005"
+   ],
+   "cols": [
+    [
+     66,
+     78,
+     46
+    ],
+    [
+     44,
+     52,
+     34
+    ],
+    [
+     100,
+     94,
+     66
+    ]
+   ],
+   "share": [
+    0.45,
+    0.35,
+    0.2
+   ],
+   "tile": 4.0,
+   "size": 1024,
+   "seed": 11
+  },
+  "matColor": {
+   "material_5": [
+    38,
+    38,
+    36
+   ],
+   ".001": [
+    40,
+    40,
+    38
+   ],
+   "material_17": [
+    74,
+    78,
+    74
+   ],
+   ".001_18": [
+    74,
+    78,
+    74
+   ],
+   ".002_19": [
+    74,
+    78,
+    74
+   ],
+   "material_7": [
+    30,
+    38,
+    46
+   ],
+   ".002": [
+    30,
+    38,
+    46
+   ],
+   "material_16": [
+    30,
+    38,
+    46
+   ],
+   "material_11": [
+    96,
+    20,
+    18
+   ]
+  },
+  "credit": "08 式轮式步兵战车改型：[OD]ZBL-08AG IFV 08式改型步兵战车，作者 EXcalibur117（https://sketchfab.com/3d-models/odzbl-08ag-ifv-08-edc2b96dda4c4e7dbf83c50f2b4e02d8），Sketchfab 标准许可（Standard License）。署名见 models/veh/credits.txt",
+  "decimate": {
+   "Object_6": 0.45,
+   "Object_17": 0.55,
+   "Object_16": 0.6,
+   "Object_20": 0.6,
+   "Object_23": 0.5
+  }
  }
 }

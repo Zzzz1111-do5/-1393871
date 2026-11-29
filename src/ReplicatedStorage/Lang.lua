@@ -318,6 +318,7 @@ local VEH = {
   type59 = { "59 式中型坦克", "Type 59 Medium Tank" }, type69 = { "69-II 式中型坦克", "Type 69-II Medium Tank" },
   t3485 = { "T-34-85 中型坦克", "T-34-85 Medium Tank" }, kpz70 = { "KPz 70 主战坦克", "KPz 70 Main Battle Tank" },
   su100 = { "SU-100 歼击车", "SU-100 Tank Destroyer" }, marder1a3 = { "黄鼠狼 1A3 步兵战车", "Marder 1A3 IFV" },
+  bmpt = { "BMPT「终结者」坦克支援战车", "BMPT Terminator" }, zbl08g = { "08 式轮式步兵战车（改）", "Type 08 Wheeled IFV (mod.)" },
   type87rcv = { "87 式侦察警戒车", "Type 87 RCV" }, brdm2 = { "BRDM-2 装甲侦察车", "BRDM-2 Scout Car" }, strela1 = { "9K31「箭-1」防空车", "9K31 Strela-1 SAM" },
   t64a = { "T-64A 主战坦克", "T-64A MBT" }, t64b = { "T-64B 主战坦克", "T-64B MBT" }, type74 = { "74 式主战坦克", "Type 74 MBT" }, type74g = { "74 式改主战坦克", "Type 74 (G) MBT" },
   gepard1a1 = { "猎豹 1A1 自行高炮", "Gepard 1A1 SPAAG" }, gepard1a2 = { "猎豹 1A2 自行高炮", "Gepard 1A2 SPAAG" },
@@ -1207,6 +1208,10 @@ add("vw.tow2", "TOW-2 反坦克导弹", "TOW-2 ATGM")
 add("vw.malyutka", "9M14「婴儿」反坦克导弹", "9M14 Malyutka ATGM")
 add("vw.konkurs", "9M113「竞技」反坦克导弹", "9M113 Konkurs ATGM")
 add("vw.kornet", "9M133「短号」反坦克导弹", "9M133 Kornet ATGM")
+add("vw.ac30x2", "双联 30 毫米机关炮（2A42 ×2）", "Twin 30 mm 2A42 autocannons")
+add("vw.ataka", "9M120「攻击-T」反坦克导弹", "9M120 Ataka-T ATGM")
+add("vw.zpt99", "30 毫米机关炮（ZPT-99）", "30 mm ZPT-99 autocannon")
+add("vw.hj73c", "红箭-73C 反坦克导弹", "HJ-73C ATGM")
 add("vw.gau8", "30 毫米加特林", "30 mm Gatling")
 -- 坦克改装、爆反、主动防御（用户 11-19）
 add("aps.hit", "主动防御拦截了来袭弹（剩 {1} 发）", "APS intercepted the threat ({1} left)")
@@ -1701,6 +1706,12 @@ add("wt.rs.drv", "驾", "DRV")
 add("wt.rs.gnr", "炮", "GNR")
 add("wt.rs.cmd", "车", "CDR")
 add("wt.rs.ldr", "装", "LDR")
+add("wt.r.agl", "榴弹手", "Grenadier")   -- BMPT 车头两具 AG-17D 的射手（WtDamage lay = "bmpt"）
+add("wt.r.aglL", "左榴弹手", "Left grenadier")
+add("wt.r.aglR", "右榴弹手", "Right grenadier")
+add("wt.rs.agl", "榴", "AGL")
+add("wt.rs.aglL", "榴", "AGL")
+add("wt.rs.aglR", "榴", "AGL")
 add("wt.m.engine", "发动机", "Engine")
 add("wt.m.trans", "传动", "Transmission")
 add("wt.m.trackL", "左履带", "Left track")
