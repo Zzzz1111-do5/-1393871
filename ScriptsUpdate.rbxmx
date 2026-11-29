@@ -1843,7 +1843,7 @@ return {
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-28 23:24 ee114ef"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-29 00:01 4d6c65e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3099,6 +3099,11 @@ FM.G = G0
 --   电传 / 增稳 / 教官飞 4.5，机械操纵松杆 2（没有飞控，同样的刹车对它们收得更狠）；各型可以在自己那一行写 rollBrake 改
 local ROLL_BRAKE, ROLL_BRAKE_MECH = 4.5, 2
 FM.ROLL_BRAKE = ROLL_BRAKE
+-- 偏航跟上（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：飞控要的偏航角速度（协调转弯 + 绕速度矢量滚的那份）另加一个助力去追，
+--   同滚转刹车，不受方向舵偏度、速率限制——F-16 在 960 公里 / 时急转弯修完坡度一松手，滚转马上刹住（−226°/s 0.15 秒到 0），
+--   偏航还以 −48°/s 转着、方向舵来不及反打，侧滑反冲到 9°，机头往外甩一下再摆回来。过了失速迎角逐渐不帮（摇杆硬拉进失速：偏离、掉翼照真的来）
+local YAW_FOLLOW = 10
+FM.YAW_FOLLOW = YAW_FOLLOW
 -- 转弯机动性（用户 11-28「我指的机动性 是我飞行转向的机动性 稍微高一点」；战雷的飞机也比真机灵一点）：
 --   整条升力曲线 × lift（失速迎角不变：同一个迎角升力多一成）、诱导阻力 × ind——升力限制的那一段（拐角速度以下）瞬时转弯率、
 --   推力限制的持续盘旋率各高约一成；过载限制、极速、零升阻力不变。FM.get 建表时乘（F-14 收后掠那一套 FM.sweep 里也乘）
@@ -3718,6 +3723,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   if env.ko then inp = { mode = "cmd", n = 0.55, p = 0, r = 0, thr = inp.thr } mode = "cmd" cmdLaw = true end
   if cmdLaw then
     local bw = D.bw * ((fcs == "mech") and 0.75 or 1)   -- 机械操纵的老飞机（教官飞、正常律）跟得慢一点
+    -- 教官管着迎角（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：玩家按杆（键盘、手机摇杆：Fly.lua 给 inp.guard）急转弯拉满杆不进失速——
+    --   原来机械操纵 / 增稳的满杆能硬拉过最大升力：歼-8、米格-29 在 450～650 公里 / 时急转弯拉进失速，侧滑三五十度、机头来回甩五六次
+    --   （hardturn.luau 量的）。战雷里键盘、鼠标瞄准都有教官，不让失速；外接摇杆（没有 guard）照旧能硬拉进失速、掉翼（flight.luau ⑦）
+    local guard = fcs == "fbw" or mode == "cmd" or inp.guard == true
     -- 俯仰：过载指令（松杆时按坡度补偿到保持航迹的过载）→ 迎角指令（不超迎角限制）→ 俯仰角速度指令 → 动态逆求升降舵（和推力矢量）
     local n0 = cth * (cph + smooth(1.05, 0.85, abs(phi)) * (1 / math.max(cph, 0.4) - cph))
     local nc
@@ -3728,10 +3737,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       -- 拉杆的量按「这个速度拉得出来的过载」分（11-28 用户「有时候不该灵敏的时候过于灵敏 该灵敏的时候又有点迟钝」）：原来满杆 = 过载上限，
       --   F-16 在 450 公里 / 时只拉得出四点几 g，杆到四成就已经顶到迎角限制——键盘点 S 0.3 秒，飞控照着限制猛拉，松手以后机头还自己往上翻四十几度。
       --   现在满杆 = 迎角限制那儿的过载（快了照样封顶在过载上限）：哪个速度都是按住越久拉得越多；增稳的杆拉到底照旧能硬拉过最大升力
-      local aT = (fcs == "fbw") and (D.aLr or D.aSr * 0.92) or D.aSr * 0.97
+      local aT = (fcs == "fbw") and (D.aLr or D.aSr * 0.92) or (guard and D.aSr * 0.94 or D.aSr * 0.97)
       local nAv = (CLof(D, aT, fl) * liftK) * qS / (m * G0)
       local top = clamp(nAv, math.min(n0 + 0.5, nzP), nzP)
-      if fcs ~= "fbw" then top = lerp(top, nzP, smooth(0.9, 1, s)) end
+      if not guard then top = lerp(top, nzP, smooth(0.9, 1, s)) end   -- 摇杆拉到底：要的比拉得出来的多（硬拉进失速）
       nc = (s >= 0) and lerp(n0, top, s) or lerp(n0, nzN, -s)
     end
     nc = clamp(nc, nzN, nzP)
@@ -3747,12 +3756,13 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     -- 迎角上限：电传按限制器；增稳的杆拉到最大升力系数为止（米格-29 的限制器能硬拉过去）；教官飞的不进失速
     local aMaxC
     if fcs == "fbw" or mode == "cmd" then aMaxC = D.aLr or D.aSr * 0.92
+    elseif guard then aMaxC = D.aSr * 0.94   -- 教官：停在失速迎角前面一点（最大升力的九成七上下）
     else aMaxC = lerp(D.aSr * 0.97, D.aSr + 0.14, smooth(0.9, 1, abs(inp.sy or 0))) end   -- 增稳：杆拉到底能硬拉过最大升力、进失速
     local flCL = fl * D.flapCL
     local clReq = F.nf * m * G0 / (qS * liftK) - flCL
     local ac = clamp(CLinv(D, clReq), -D.aSN * 0.95, aMaxC)
     -- 增稳（F-15、F-14、米格-29）：杆拉到底、要的升力又超过最大升力时，硬拉过失速迎角（进失速，掉翼）
-    if (fcs == "cas" or fcs == "mech") and mode == "stick" and clReq >= D.CLm * 0.98 then   -- 机械操纵（11-28 夜起玩家也走正常律）同样没有迎角限制器
+    if (fcs == "cas" or fcs == "mech") and mode == "stick" and not guard and clReq >= D.CLm * 0.98 then   -- 机械操纵（11-28 夜起玩家也走正常律）同样没有迎角限制器
       ac = lerp(ac, D.aSr + 0.14, smooth(0.9, 1, abs(inp.sy or 0)))
     end
     local nAch = (CLof(D, ac, fl) * liftK) * qS / (m * G0)
@@ -3786,7 +3796,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       -- 平尾转过来的时间按全程算（保守：松手就刹得住）；教官、AI（cmd）按一半——它们的过载指令本来就是平滑给的，全程算拉起、卸载都慢一成多
       local kR = (mode == "cmd") and 0.5 or 1
       local tRD = math.max(0, D.der * 0.8 - F.de) / D.rder * kR   -- 平尾转到低头打满要多久
-      local top = (fcs == "fbw" or mode == "cmd") and math.min(ac, aMaxC) or ac
+      local top = guard and math.min(ac, aMaxC) or ac
       local mD = math.max(top - al, 0)
       local qcap = gd + qddD * (-tRD + sqrt(tRD * tRD + 2 * mD / qddD))   -- 先按这个角速度转 tRD 秒、再刹到零，正好停在 top
       if qc > qcap then qc = math.max(qcap, -1.5) end
@@ -3817,11 +3827,18 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       local s = shp(clamp(inp.sx or 0, -1, 1))
       -- 飞控按动压、迎角排滚转角速度上限：快到最大允许速度时收三成多（结构载荷），大迎角时收（防惯性耦合）
       local qv = 0.5 * 1.225 * D.vne * D.vne
-      local sched = (1 - 0.45 * smooth(0.55 * qv, 1.1 * qv, qb)) * (1 - 0.6 * smooth(0.5 * D.aSr, D.aSr, aa))
+      -- 大迎角收得更早、更多（原来迎角到失速迎角一半才开始收、到失速才收六成：苏-27 拉着 22° 迎角还按八成六的速度滚，偏航跟不上）
+      local sched = (1 - 0.45 * smooth(0.55 * qv, 1.1 * qv, qb)) * (1 - 0.65 * smooth(0.3 * D.aSr, 0.85 * D.aSr, aa))
       if abs(s) > 0.01 then pc = s * D.pmaxr * sched
       elseif inp.levelHard then pc = clamp(-3 * phi, -0.5 * D.pmaxr, 0.5 * D.pmaxr)   -- 贴着跑道：机翼摆平
       else pc = 0 end   -- 松杆保持坡度（电传的姿态保持；原来小坡度会自己摆平，点一下 D 压的几度又被摆回去）
     end
+    -- 绕速度矢量滚（见下面偏航那段）：机体轴的滚转角速度乘 cosα，绕速度矢量的角速度照旧是要的那么多
+    pc = pc * math.max(cos(al), 0.5)
+    -- 偏航跟不上就先缓一缓滚转（真飞机的电传大迎角滚转限速也是为这个）：绕速度矢量滚，迎角越大要的偏航角速度越多（r = p·tanα），
+    --   方向舵打满了也就那么多——苏-27 迎角 22° 修坡度方向舵满 25°，偏航还是慢了，侧滑一下到 10°。侧滑往滚转那边起来 1.5° 以上，
+    --   滚转指令按侧滑往下收（5.5° 时剩两成），等偏航追上来再放开；顺着侧滑那边滚（把侧滑滚掉）不收
+    if pc * be > 0 then pc = pc * clamp(1 - (abs(be) - 1.5 * RAD) / (4 * RAD), 0.2, 1) end
     -- 前置滤波：压杆按型号的时间常数起来；松杆（往零收、反打）快三倍——滚得起来要时间，停住要干脆（用户 11-25「松手一两帧就收住」）
     local tpe = (abs(pc) < abs(F.pf) or pc * F.pf < 0) and D.tp * 0.35 or D.tp
     if inp.lin then tpe = tpe * 0.5 end   -- 键盘：杆量本来就是匀速推的，前置滤波减半（同俯仰）
@@ -3840,20 +3857,29 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     -- 偏航：协调转弯（偏航角速度跟着坡度）+ 脚蹬要侧滑（用户待办「方向舵侧滑」：踩右舵机头偏右、飞机侧着往前滑；
     --   满舵的侧滑角按动压收：低速约 12°、快了约 4°——垂尾、机身受不了大侧滑），没踩舵就是侧滑归零
     --   过失速 + 推力矢量：脚蹬直接要偏航角速度（低速原地甩头）
+    -- 绕速度矢量滚（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：原来协调偏航只按坡度给（g/V·sinφ·cosθ），滚转绕的是机体轴——
+    --   迎角 25° 时修一下坡度，迎角就转成了侧滑（苏-27 急转弯里十来度），偏航再去追侧滑，机头左右甩。真飞机的飞控（战雷的教官也是）
+    --   滚转时带着偏航，侧滑不起来：侧滑不变要 r·cosα = p·sinα + g/V·cosθ·sinφ（大迎角 cosα 按 0.5 封底：过失速以后不发散）
+    local rCo = (p * sin(al) + G0 / Vn * sph * cth) / math.max(cos(al), 0.5)
     local rc
     if mode == "cmd" then
-      rc = G0 / Vn * sph * cth + 3 * be + (inp.r or 0)
+      rc = rCo + 3 * be + (inp.r or 0)
     else
       local ped = shp(clamp(inp.sz or 0, -1, 1))
       if ovr and tvY > 0 then
-        rc = G0 / Vn * sph * cth + ped * 0.9 + 3 * be * (1 - abs(ped))
+        rc = rCo + ped * 0.9 + 3 * be * (1 - abs(ped))
       else
         local qvd = 0.5 * 1.225 * D.vne * D.vne
         local bc = -ped * RAD * lerp(12, 4, smooth(0.25 * qvd, 0.8 * qvd, qb))
-        rc = G0 / Vn * sph * cth + 3 * (be - bc) + ped * 0.12
+        rc = rCo + 3 * (be - bc) + ped * 0.12
       end
     end
-    local Nreq = Izz * 4.5 * bw * (rc - r) - (Ixx - Iyy) * p * q
+    -- 偏航角加速度前馈：滚起来的那一下偏航跟着一起起来（rCo 怎么变就先给那么多角加速度），不等误差攒起来再追——
+    --   原来苏-27 迎角 22° 时修坡度，要的偏航角速度 −50°/s，0.2 秒只到 −8°/s，侧滑一下到 10°、松开以后机头再来回摆
+    local rFF = F.rCo0 and clamp((rCo - F.rCo0) / h, -6, 6) or 0
+    F.rCo0 = rCo
+    F.rcW = rc
+    local Nreq = Izz * (rFF + 4.5 * bw * (rc - r)) - (Ixx - Iyy) * p * q
     local N0 = qSb * (Cnb * sbe + D.Cnr * rh + D.Cnp * ph + D.Cnda * F.da)
     local needN = Nreq - N0
     if tvY > 0 and T > 1000 then
@@ -3862,6 +3888,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     end
     dr_c = safeDiv(needN, Nr, (rev >= 0) and -1 or 1)
   else
+    F.rcW = nil
     -- 机械操纵：杆直接对舵面。传动比按动压排（满杆的稳态过载约是过载上限的 1.05 倍：高速时不会一把拉爆，慢了满杆照样拉进失速）；
     --   自动配平到 1 g（慢慢跟着速度改）；有阻尼器的加上
     -- 稳态拉 n 个 g 要多大舵偏：迎角照真的升力曲线（拉不出来就是失速迎角再多 7°），加上拉起时的俯仰阻尼
@@ -3944,6 +3971,9 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       -- 接近失速迎角（八成起）就逐渐不刹：掉翼、自转照真的来（机械操纵低速拉满杆一边机翼先掉，滚过去机头才掉得下来、改得出）
       Lm = Lm - Ixx * (D.rollBrake or (cmdLaw and ROLL_BRAKE or ROLL_BRAKE_MECH)) * (1 - smooth(0.8 * D.aSr, D.aSr, aa)) * (p - pWant)
     end
+  end
+  if cmdLaw and F.rcW then
+    Nm = Nm + Izz * (D.yawFollow or YAW_FOLLOW) * (1 - smooth(D.aSr, D.aSr + 0.1, aa)) * (F.rcW - r)   -- 过了失速迎角才逐渐不帮（F-35 的迎角限制就在失速迎角上）
   end
   p = p + (Lm + (Iyy - Izz) * q * r) / Ixx * h
   q = q + (Mm + (Izz - Ixx) * p * r) / Iyy * h
@@ -47275,6 +47305,21 @@ function Air.init(G)
       G.try("飞机被毁", function()
         self.alive = false
         self.wreck = true
+        -- 怎么没的（WreckWhy，先于 Wreck 写：客户端 Fly.lua wreckStart 一看到 Wreck 就照着画）——用户 11-28 夜「目前直升机爆炸效果也弄的
+        --   跟坦克一样吧」，又发了战雷 P-61 那段的截图（被 20 毫米机炮打中，一团团火球连着炸开、机翼断开、碎片拖着黑烟四散）：
+        --   crash 撞地 / 出界、blast 空中相撞（crash() / 相撞那里先标了）；ko 飞行员昏迷（不炸、滑下去）；wing 断翼 / 旋翼没了（已经在掉）；
+        --   blast 空中炸开：直升机除了上面几种都炸；固定翼最后一下占满血一成半以上（导弹、炮弹、机炮一串）或者烧着的（油箱）炸，
+        --   机枪一点点磨死的六成炸、四成着火往下掉（服务器定，大家看到的一样）。落地都照坦克殉爆
+        local why = self.crashWhy
+        if not why then
+          local S = self.wta
+          local bigHit = S ~= nil and S.lastT ~= nil and now() - S.lastT < 0.5 and (S.lastFrac or 0) >= 0.15
+          if S and S.koT and not bigHit then why = "ko"
+          elseif S and S.wingT and not bigHit then why = "wing"
+          elseif self.def.kind == "heli" or bigHit or (S and S.fireT) then why = "blast"
+          else why = (math.random() < 0.6) and "blast" or "burn" end
+        end
+        self.model:SetAttribute("WreckWhy", why)
         self.model:SetAttribute("Wreck", true)
         -- 天上被打下来不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」，同战雷）：客户端的残骸（Fly.lua wreckStart / wreckMove）
         --   着火冒烟往下掉、砸到地上才炸；撞地 / 出界判毁的 crash() 自己先炸过了
@@ -47922,7 +47967,8 @@ function Air.init(G)
 
   local function crash(e, why)
     if not e.alive then return end
-    G.fx({ k = "boom", p = e.root.CFrame.Position, s = 2.8, c = "wreck" })
+    G.fx({ k = "boom", p = e.root.CFrame.Position, s = 2.8, c = "wreck" })   -- 客户端有这架的残骸就不画这一下（残骸自己照坦克殉爆炸：Fx.lua G.airWreckNear）
+    e.crashWhy = (why == "bounds") and "blast" or "crash"   -- 出界读完：在天上炸开；撞地：落地那一下照坦克殉爆
     -- 整架直接判毁（G.wtRaw：不走战雷式按零件分伤——原来撞地 / 出界的 1e6 被当成一发普通命中分到各个零件上，飞机不一定马上毁，
     --   常常要等断翼的计时才算打下来，摔了十几秒才回机库；用户 11-27「我坠机能不能自动返回主页」）
     G.wtRaw = true
@@ -48240,9 +48286,10 @@ function Air.init(G)
             G.airCollisions += 1
             -- 先把两边是谁记下来（先毁的那架开的人马上被清下来，后面那架就记不到他头上了）
             local hits = { { A.e, hitBy(A.e, B.e) }, { B.e, hitBy(B.e, A.e) } }
-            if gap < R * COL_HARD then   -- 正面撞上：两架都毁
+            if gap < R * COL_HARD then   -- 正面撞上：两架都毁（空中炸开：WreckWhy = blast）
               G.fx({ k = "boom", p = mid, s = 3.2, c = "wreck" })
               for _, q in ipairs(hits) do
+                q[1].crashWhy = "blast"
                 G.wtRaw = true
                 local ok, err = pcall(G.damageEnt, q[1], 1e9, q[2])
                 G.wtRaw = nil
@@ -69526,6 +69573,7 @@ function WtAir.init(G)
     local frac = amt / math.max(1, S.maxHp)
     if frac < 0.004 then return end
     if src then S.src = src end
+    S.lastFrac, S.lastT = frac, now()   -- 最后一下多大（Air.lua onDeath 定 WreckWhy：一大下打爆的在空中炸开）
     local out = { parts = {}, ev = {} }
     for _, pw in ipairs(partAt(e, pos)) do hurtPart(e, pw[1], frac * 100 * K * pw[2], src, out) end
     push(e)
@@ -82470,6 +82518,29 @@ function Fly.init(G)
     light.Parent = h
     W.h, W.fire, W.smoke, W.light = h, fire, smoke, light
     W.hold = heli and CF(0, d.H * 0.18, d.L * 0.36) or CF(0, 0, d.L * 0.46)   -- 尾梁 / 尾喷口（机头是 −Z）
+    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
+    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
+    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；burn / wing / crash：照旧尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
+    local em = v.em
+    local why = em and em:GetAttribute("WreckWhy")
+    W.why = why
+    if why == "ko" then
+      fire.Enabled, smoke.Enabled, light.Enabled = false, false, false
+    elseif why == "blast" then
+      W.hold = CF(0, d.H * 0.1, 0)   -- 油箱在机身正中
+      fire.Rate = 110
+      fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(0.4, 9), NumberSequenceKeypoint.new(1, 2.5) })
+      fire.Lifetime = NumberRange.new(0.3, 0.75)
+      smoke.Rate = 40
+      smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 34) })
+      smoke.Lifetime = NumberRange.new(4, 7.5)
+      light.Range, light.Brightness = 50, 6
+      local g = ground(v.cf.Position.X, v.cf.Position.Z)
+      if v.cf.Position.Y - g > 8 and G.airBlastFx then   -- 贴着地被打爆的不在空中炸：马上落地那一下照坦克殉爆
+        local ok, err = pcall(G.airBlastFx, v, W)
+        if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
+      end
+    end
   end
   local function wreckMove(v, dt)
     local W, d = v.wreck, v.def
@@ -82477,6 +82548,7 @@ function Fly.init(G)
     W.t += dt
     if W.down then   -- 躺在地上烧：火慢慢小下去
       W.burn = (W.burn or 0) + dt
+      if W.big and G.airBurnStep then G.airBurnStep(W.big, W.burn) end   -- 照坦克残骸的大火、烟柱（WreckFx），72 秒停、80 秒收掉
       local k = math.max(0, 1 - W.burn / 15)
       if W.fire then W.fire.Rate = 45 * k end
       if W.smoke then W.smoke.Rate = 6 + 14 * k end
@@ -82490,8 +82562,19 @@ function Fly.init(G)
     if p.Y < g + 1 then   -- 砸到地上：炸开，残骸躺下、歪着
       W.down = true
       p = V(p.X, g + 1, p.Z)
-      if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
-      if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
+      -- 用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」：照坦克殉爆炸（WreckFx G.airCrashFx），残骸接着大火、浓烟烧一分多钟
+      local B = nil
+      if G.airCrashFx then
+        local ok, res = pcall(G.airCrashFx, v, p, W)
+        if ok then B = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
+        W.crashed = ok
+      end
+      W.big = B
+      W.burnMax = B and 80 or 16
+      if not W.crashed then
+        if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
+        if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
+      end
       v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(0.1, 0, W.heli and 0.5 or 0.2)
       if W.h then W.h.CFrame = v.cf * (W.heli and CF(0, 0, 0) or W.hold) end
       return
@@ -82525,12 +82608,24 @@ function Fly.init(G)
         if v.M then AM.pose(v.M, v.cf, v.c or {}, now) end
       end)
       local W = v.wreck
-      if not ok or not W or (W.down and (W.burn or 0) > 16) or W.t > 60 then
+      if not ok or not W or (W.down and (W.burn or 0) > (W.burnMax or 16)) or (not W.down and W.t > 60) then
         if v.model then v.model:Destroy() end
         table.remove(falling, i)
       end
     end
   end)
+
+  -- Fx.lua 的 boom：服务器 crash()（撞地、出界）、空中相撞发的那一下 c = "wreck"——这边的残骸自己会照坦克殉爆炸（空中炸开 / 落地：
+  --   WreckFx airBlastFx / airCrashFx），不再叠一个。只认刚被打掉的（还没开始掉、掉了不到 1.5 秒）
+  G.airWreckNear = function(p, r)
+    for em, v in pairs(G.views or {}) do
+      if v.kind == "air" and v.def and em.Parent ~= nil and em:GetAttribute("WreckWhy") ~= nil and (not v.wreck or v.wreck.t < 1.5) then
+        local q = (v.cf and v.cf.Position) or (v.root and v.root.CFrame.Position)
+        if q and (q - p).Magnitude < r then return true end
+      end
+    end
+    return false
+  end
 
   -- 阵亡镜头跟着自己那架往下掉的残骸（DeathFx.lua，用户 11-27「飞机被干掉后不要立马爆炸 先跟随视角」）：
   --   实体还在就是 View 里那一份，服务器收走以后在上面的 falling 里接着演
@@ -82547,7 +82642,7 @@ function Fly.init(G)
     importReady = function(v) return v.M ~= nil and not v.M.imported and v.def ~= nil and AM.importedFor(v.def) ~= nil end,   -- 原模型后来才复制齐：View 重建
     -- 实体被服务器收走：被击毁、还在往下掉 / 躺着烧的留下来接着演（上面的 falling），别的照常删
     remove = function(v)
-      if v.wreck and not (v.wreck.down and (v.wreck.burn or 0) > 16) then
+      if v.wreck and not (v.wreck.down and (v.wreck.burn or 0) > (v.wreck.burnMax or 16)) then
         if v.bb then v.bb:Destroy() v.bb = nil end
         table.insert(falling, v)
         return true
@@ -84346,6 +84441,9 @@ function Fly.init(G)
         inp.level = rollIn == 0
         inp.levelHard = landAid ~= nil and rollIn == 0   -- 贴着跑道 / 甲板：机翼自动摆平
         inp.ovr = st.ovr and not landAid   -- T 解除迎角限制（过失速机动）；进近着陆时照常限制
+        -- 教官管着迎角（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：键盘、手机摇杆急转弯拉满杆不进失速（FlightModel inp.guard）；
+        --   按 T 解除限制时照旧放开
+        inp.guard = not inp.ovr
       else
         inp.mode, inp.n, inp.p, inp.r = "cmd", st.nCmd, rc, st.yawCmd
       end
@@ -85323,12 +85421,16 @@ function Fly.init(G)
       st.camPush = (st.camPush or push):Lerp(push, 1 - math.exp(-dt * 4))
       local camPos = pos + st.camOff + st.camPush
       local gl = acc.Magnitude / GR   -- 大概几个 g
-      local amp = math.clamp((gl - 3) * 0.0016, 0, 0.012) + ((st.thrE or 0) > 100 and 0.0012 or 0)
+      -- 大过载轻轻抖（用户 11-28 夜「飞机飞的还是不够稳」）：原来 3 g 起抖、9 g 时镜头高频晃半度多，急转弯一路都在晃；
+      --   现在 5 g 起、最多 0.2°（还是「大过载时有轻微抖动」）
+      local amp = math.clamp((gl - 5) * 0.0007, 0, 0.0035) + ((st.thrE or 0) > 100 and 0.0008 or 0)
       local t = os.clock()
       -- 抖振（用户 11-20：载具照 UE5 的水平升级）：迎角大（12° 以上）、快失速时机身一阵阵发抖——镜头高频抖、一层低沉的嗡嗡声
       local buf = 0
       if not st.ground then
-        local aoaK = math.clamp((math.abs(st.aoaDeg or 0) - 12) / 12, 0, 1)
+        -- 迎角到失速迎角的八成才开始抖（原来 12° 起：电传战斗机急转弯迎角二十几度，一直在抖，看着飞机不稳）
+        local aS = (st.fmD and st.fmD.aSr) and math.deg(st.fmD.aSr) or 20
+        local aoaK = math.clamp((math.abs(st.aoaDeg or 0) - aS * 0.8) / (aS * 0.2), 0, 1)
         local stallK = math.clamp((d.stall * 1.3 - st.spd) / math.max(d.stall * 0.3, 1), 0, 1)
         buf = math.max(aoaK, stallK)
       end
@@ -85344,7 +85446,7 @@ function Fly.init(G)
         st.buffetSnd.Volume = buf * 1.4
         st.buffetSnd.PlaybackSpeed = 0.32 + buf * 0.12
       end
-      local ab = buf * 0.006 * (0.6 + 0.4 * math.abs(math.noise(t * 3, 9.9)))
+      local ab = buf * 0.004 * (0.6 + 0.4 * math.abs(math.noise(t * 3, 9.9)))
       local shake = CFrame.Angles(math.noise(t * 18, 1.3) * amp + math.noise(t * 34, 2.6) * ab, math.noise(t * 18, 7.1) * amp + math.noise(t * 31, 5.3) * ab,
         math.noise(t * 29, 3.7) * ab * 0.6)
       if (st.flK or 0) > 0.5 then shake = CFrame.new() end   -- 自由视角：画面不跟着机身抖
@@ -87049,7 +87151,7 @@ function Fx.init(G)
   --   别人打的：枪口离镜头 900 格外、弹道也没从镜头 300 格内擦过的不画；350 格外的只画曳光（不点灯、没有枪口火球和弹着灰）；
   --   画全套的每秒最多 50 发（多出来的也只画曳光）。自己打的照旧全画
   local gunTok, gunTokT = 50, 0
-  local impact, probeAt   -- 弹着点（下面「弹着点」一节）
+  local impact, probeAt, wallTint   -- 弹着点（下面「弹着点」一节）
   -- 曳光池（11-27 审查 14：原来每发新建一个 Neon 零件 + 补间再 Debris，机枪扫射时这是「每帧新建实例」里剩下最大的一块）：
   --   按样子（武器：颜色、粗细；光晕、跳弹各一组）分组，每组最多 TR_CAP 根零件轮着用；飞的时候每帧一起挪（BulkMoveTo），
   --   飞到了挪回地底下藏着、还回组里。零件还是 ClientFx 的直接子零件：画中画（ScopePip）照样克隆它们画曳光（一组的零件不换样子，
@@ -87182,10 +87284,11 @@ function Fx.init(G)
           rel, nl = hp.CFrame:PointToObjectSpace(res.Position), hp.CFrame:VectorToObjectSpace(res.Normal)
         end
         local k = IMPK[id] or 1
+        local tint = res and wallTint(res.Instance, res.Material) or nil
         task.delay(L / speed, function()
           local p, nrm = b, nil
           if hp and hp.Parent then p, nrm = hp.CFrame * rel, hp.CFrame:VectorToWorldSpace(nl) end
-          impact(p, du, h, k, nrm)
+          impact(p, du, h, k, nrm, tint)
         end)
       end
     end
@@ -87327,6 +87430,69 @@ function Fx.init(G)
         vp = o.sq > 0, sq = (o.sq > 0) and nseq(0, o.sq, 1, o.sq * 0.7) or nil, prio = 3, cat = "imp" }
     end, true)
   end
+  -- 打在房子、石头、水泥、砖、工事、木头上（用户 11-28 夜「子弹打在物体上没有那种尘土飞扬的效果」）：原来只有两颗小灰团、
+  --   半秒到一秒就散（木头一颗），墙上看不出打在哪。照战雷：一股浅色粉尘顺着墙面喷出来、散开、往下沉，留一两秒（Imp_wall）；
+  --   外面一层薄雾慢慢散，留三四秒（Imp_wallHaze）；碎屑迸出去（Imp_wallChips）。颜色按打中的零件（wallTint）：
+  --   c 水泥灰、b 砖红、p 白灰墙、k 深色石头 / 沥青、s 砂岩土黄、o 木屑；var 第二个字 L：大口径（重机枪、航炮）
+  local WALLC = {
+    c = { RGB(168, 164, 156), RGB(204, 200, 192) },
+    b = { RGB(148, 102, 82), RGB(188, 152, 132) },
+    p = { RGB(212, 208, 198), RGB(234, 232, 226) },
+    k = { RGB(96, 92, 88), RGB(142, 138, 132) },
+    s = { RGB(184, 162, 124), RGB(214, 198, 168) },
+    o = { RGB(146, 114, 80), RGB(188, 160, 124) },
+  }
+  local function wallC(v) return WALLC[(v or "c"):sub(1, 1)] or WALLC.c end
+  VL.def("Imp_wall", function(_, v)
+    local big = v ~= nil and v:sub(2, 2) == "L"
+    local C = wallC(v)
+    local zs, vs = big and 1.4 or 1, big and 1.3 or 1
+    return { tex = TX.SMOKE, life = { 1.1, 2.2 }, spd = { 7 * vs, 17 * vs }, spread = 30, drag = 3.2, acc = V(0, -3, 0), wind = true, rot = 30,
+      size = nseq(0, 0.7 * zs, 0.35, 2.4 * zs, 1, 3.8 * zs), tr = nseq(0, 0.12, 0.5, 0.45, 1, 1), col = cseq(C[1], C[2]), prio = 2, cat = "imp" }
+  end, true)
+  VL.def("Imp_wallHaze", function(_, v)
+    local big = v ~= nil and v:sub(2, 2) == "L"
+    local C = wallC(v)
+    local zs = big and 1.4 or 1
+    return { tex = TX.SMOKE, life = { 2.6, 4.2 }, spd = { 1.5, 4.5 }, spread = 55, drag = 2, acc = V(0, -0.6, 0), wind = true, rot = 12,
+      size = nseq(0, 1.4 * zs, 1, 4.8 * zs), tr = nseq(0, 0.55, 0.4, 0.7, 1, 1), col = cseq(C[2], C[2]:Lerp(RGB(230, 230, 230), 0.3)), prio = 3, cat = "imp" }
+  end, true)
+  VL.def("Imp_wallChips", function(_, v)
+    local big = v ~= nil and v:sub(2, 2) == "L"
+    local C = wallC(v)
+    local vs = big and 1.3 or 1
+    return { tex = TX.GLOW, life = { 0.35, 0.8 }, spd = { 20 * vs, 46 * vs }, spread = 34, drag = 0.5, acc = V(0, -45, 0),
+      size = nseq(0, big and 0.3 or 0.22, 1, 0.1), tr = nseq(0, 0, 0.8, 0.1, 1, 1), col = cseq(C[1]:Lerp(RGB(40, 36, 32), 0.35)), li = 1,
+      vp = true, sq = nseq(0, 1.3, 1, 0.9), prio = 3, cat = "imp" }
+  end, true)
+  -- 玻璃：一把亮晶晶的碎片
+  VL.def("Imp_glass", function()
+    return { tex = TX.GLOW, life = { 0.4, 0.9 }, spd = { 14, 34 }, spread = 40, drag = 0.6, acc = V(0, -50, 0), size = nseq(0, 0.18, 1, 0.08),
+      tr = nseq(0, 0, 0.8, 0.2, 1, 1), col = cseq(RGB(225, 240, 250)), li = 1, vp = true, sq = nseq(0, 1.6, 1, 1), prio = 3, cat = "imp" }
+  end, true)
+  -- 打中的零件（或者地形的材质）是什么颜色的墙
+  wallTint = function(inst, mat)
+    local M = Enum.Material
+    if not inst or inst:IsA("Terrain") then
+      if mat == M.Sandstone or mat == M.Sand then return "s" end
+      if mat == M.Brick then return "b" end
+      if mat == M.Asphalt or mat == M.Basalt or mat == M.Slate then return "k" end
+      return "c"
+    end
+    if not inst:IsA("BasePart") then return "c" end
+    local m = inst.Material
+    if m == M.Wood or m == M.WoodPlanks then return "o" end
+    if m == M.Brick then return "b" end
+    local c = inst.Color
+    local lum = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+    if c.R > c.G * 1.25 and c.R > c.B * 1.3 and lum < 0.62 then return "b" end   -- 红褐：砖
+    if lum > 0.68 then return "p" end
+    if lum < 0.26 then return "k" end
+    if c.R > c.B * 1.2 and c.G > c.B * 1.08 then return "s" end   -- 土黄
+    return "c"
+  end
+  G.wallTint = wallTint   -- 测试用
+
   VL.def("Imp_spout", function(_, v)
     local zs = (v == "L") and 1.35 or 1
     return { tex = TX.SMOKE, life = { 0.35, 0.7 }, spd = (v == "L") and { 24, 40 } or { 16, 26 }, spread = 6, acc = V(0, -45, 0), drag = 1, rot = 20,
@@ -87383,7 +87549,7 @@ function Fx.init(G)
 
   local impTok, impTokT = 40, 0
   -- p 弹着点、du 弹道方向、h 打在什么上面（HitSurf）、k 大小（步枪 1、重机枪 1.7、航炮 2、炮弹 3 上下）、nrm 表面朝向（没探到就当正对着打）
-  impact = function(p, du, h, k, nrm)
+  impact = function(p, du, h, k, nrm, tint)
     if not h then return end
     local _, d, de = VL.lod(p)   -- de：开镜按视场折算的远近（看上去多远）；声音按真的距离
     if de > 900 then return end
@@ -87424,6 +87590,26 @@ function Fx.init(G)
       local big = (k >= 1.5) and "L" or nil
       local cnt = big and 1.5 or 1
       local name = IMPNAME[h] or "dirt"
+      -- 房子、石头、水泥、砖、工事、木头、玻璃：粉尘顺着墙面喷出来、散开往下沉，外面一层薄雾，碎屑（见上面 Imp_wall）
+      if h == "r" or h == "c" or h == "o" or h == "g" then
+        local wc = ((h == "o") and "o" or (tint ~= "o" and tint) or "c") .. (big and "L" or "")
+        G.wallImpN = (G.wallImpN or 0) + 1   -- 测试用
+        if de > 250 then   -- 远了：一团大一点的粉尘（远处打在墙上也看得见）
+          VL.emit("Imp_wall", 1, cf, 2, wc:sub(1, 1) .. "L")
+          return
+        end
+        VL.emit("Imp_wall", 1, cf, 4 * cnt, wc)
+        if de < 220 then VL.emit("Imp_wallHaze", 1, cf, big and 2 or 1, wc) end
+        VL.emit("Imp_wallChips", 1, cf, 6 * cnt, wc)
+        if h == "g" then VL.emit("Imp_glass", 1, cf, 8 * cnt) end
+        if h == "o" then VL.emit("Imp_splinter", 1, cf, IMPB.splinter.n * cnt, big) end
+        if h == "r" or h == "c" then   -- 石头、水泥：一半迸几颗火星、三成一下白闪
+          if math.random() < 0.5 then VL.emit("Imp_spark", 1, upCF(p + nrm * 0.1, up), 3 + math.random()) end
+          if math.random() < 0.3 then VL.emit("Imp_flash", 1, upCF(p + nrm * 0.15, nrm), 1) end
+        end
+        impactSound(p, d, "thud")
+        return
+      end
       if de > 250 then   -- 远了：一颗尘
         VL.emit("Imp_" .. name, 1, cf, 1, big)
         return
@@ -87761,6 +87947,8 @@ function Fx.init(G)
     if am == "can" then return end
     local metal = hs ~= nil and HitSurf.METAL[hs] == true
     if metal and am == "ap" then return end
+    -- 飞机、直升机撞地 / 相撞（服务器 crash()、空中相撞）：残骸自己照坦克殉爆炸（Fly.lua G.airWreckNear、WreckFx airCrashFx / airBlastFx）
+    if c == "wreck" and G.airWreckNear and G.airWreckNear(p, 90) then return end
     local own = (c == "wreck") and ownCookOff(p, 30)
     if c == "wreck" and wreckDup(p, own) then return end
     local d = (p - cam.CFrame.Position).Magnitude
@@ -87866,7 +88054,7 @@ function Fx.init(G)
         local a = (i / nb) * 2 * math.pi + math.random() * 0.8
         local rr = Rb * (0.25 + 0.75 * math.random())
         local q = p + V(math.cos(a) * rr, Rb * (0.3 + 0.9 * math.random()), math.sin(a) * rr)
-        VL.emit("eBillow", S * (0.75 + 0.4 * math.random()), CFrame.new(q), per, code .. (long and "b" or "-"))
+        VL.emit("eBillow", S * ((i % 2 == 0) and 0.8 or 1.05), CFrame.new(q), per, code .. (long and "b" or "-"))   -- 大小两档交替（原来随机：一炸要现建三四档发射器）
       end
     end
     -- 大炸弹：四周再炸开几团（一颗粒子 100 格封顶，单靠放大一团大不过坦克殉爆的两倍）——按当量 2～6 团，散在火球边上
@@ -88599,11 +88787,24 @@ function Fx.init(G)
     return { tex = TX.GLOW, life = { 0.05, 0.07 }, spd = { 0, 0 }, size = nseq(0, 5 * k, 1, 9 * k), tr = nseq(0, 0, 1, 1),
       col = cseq(RGB(255, 250, 236), RGB(255, 214, 150)), le = 1, li = 0, bright = 6, z = 3, prio = 1 }
   end)
+  -- 11-28 夜用户发了战雷「全新炮口火光效果」的截图：炮口前一大团立体的火球，比炮塔还大——黄白的芯、橙红一团团翻滚、边上裹着暗红褐的烟。
+  --   原来火球一团、0.16～0.24 秒、最大 17 格；现在大火球放大一圈（最大 22 格、0.2～0.32 秒），加白热的芯（mHeart）、
+  --   沿炮管往前错开的三团翻滚火球（mLobe），外沿一圈暗烟（mSoot，转成灰色散掉）
   VL.def("mBall", function(k)
-    return { tex = TX.CORE, life = { 0.16, 0.24 }, spd = { 8, 30 }, dir = NID.Front, spread = 35, drag = 8, rot = 120,
-      size = nseq(0, 7 * k, 0.35, 14 * k, 1, 17 * k), tr = nseq(0, 0, 0.3, 0.05, 0.7, 0.4, 1, 1),
+    return { tex = TX.CORE, life = { 0.2, 0.32 }, spd = { 10, 36 }, dir = NID.Front, spread = 40, drag = 8, rot = 120,
+      size = nseq(0, 8 * k, 0.35, 17 * k, 1, 22 * k), tr = nseq(0, 0, 0.3, 0.05, 0.7, 0.4, 1, 1),
       col = cseq(0, RGB(255, 240, 200), 0.35, RGB(255, 176, 80), 0.7, RGB(214, 92, 38), 1, RGB(108, 46, 24)),
-      le = 0.9, li = 0, bright = 3.5, z = 2, sq = nseq(0, 0, 1, -0.3), shape = { "Box", "Volume", "Outward" }, box = V(4 * k, 4 * k, 10 * k), prio = 1 }
+      le = 0.9, li = 0, bright = 3.8, z = 2, sq = nseq(0, 0, 1, -0.3), shape = { "Box", "Volume", "Outward" }, box = V(5 * k, 5 * k, 12 * k), prio = 1 }
+  end)
+  VL.def("mHeart", function(k)   -- 白热的芯：火球正中最亮的那一团（战雷截图里火球中心近乎白黄）
+    return { tex = TX.GLOW, life = { 0.1, 0.16 }, spd = { 0, 6 }, dir = NID.Front, spread = 30, size = nseq(0, 7 * k, 0.4, 11 * k, 1, 9 * k),
+      tr = nseq(0, 0.05, 0.6, 0.3, 1, 1), col = cseq(RGB(255, 255, 248), RGB(255, 236, 190)), le = 1, li = 0, bright = 6, z = 3, prio = 1 }
+  end)
+  VL.def("mLobe", function(k)   -- 一团团翻滚的火球（沿炮管往前错开三处，一团比一团大一点）
+    return { tex = TX.CORE, life = { 0.18, 0.3 }, spd = { 6, 22 }, dir = NID.Front, spread = 70, drag = 7, rot = 120,
+      size = nseq(0, 5 * k, 0.35, 11 * k, 1, 14 * k), tr = nseq(0, 0, 0.35, 0.08, 0.7, 0.45, 1, 1),
+      col = cseq(0, RGB(255, 244, 210), 0.3, RGB(255, 186, 86), 0.65, RGB(222, 96, 36), 1, RGB(96, 40, 22)),
+      le = 0.9, li = 0, bright = 3.8, z = 2, prio = 1 }
   end)
   VL.def("mTongue", function(k)
     return { tex = TX.CORE, life = { 0.06, 0.09 }, spd = { 60, 90 }, dir = NID.Front, spread = 3, drag = 10, size = nseq(0, 4 * k, 1, 8 * k),
@@ -88628,6 +88829,12 @@ function Fx.init(G)
     local add, sz = nearAdd(v)
     return { tex = TX.SMOKE, life = { 2.2, 4 }, spd = { 40, 120 }, dir = NID.Front, spread = 7, drag = 4.5, acc = V(0, 1.2, 0), wind = true, rot = 25,
       size = nseq(0, 3 * k * sz, 0.4, 9 * k * sz, 1, 13 * k * sz), tr = VL.nsAdd({ 0, 0.35, 0.3, 0.5, 1, 1 }, add), col = cseq(RGB(210, 206, 198), RGB(176, 172, 164)), prio = 2 }
+  end)
+  VL.def("mSoot", function(k, v)   -- 火球外沿的暗烟：起头暗红褐（被火光照着）、慢慢变灰散开
+    local add, sz = nearAdd(v)
+    return { tex = TX.SOOT, life = { 0.7, 1.4 }, spd = { 12, 34 }, dir = NID.Front, spread = 55, drag = 5, acc = V(0, 2, 0), wind = true, rot = 30,
+      size = nseq(0, 6 * k * sz, 0.4, 13 * k * sz, 1, 17 * k * sz), tr = VL.nsAdd({ 0, 0.35, 0.3, 0.45, 1, 1 }, add),
+      col = cseq(0, RGB(255, 236, 220), 1, RGB(255, 255, 255)), li = 1, prio = 2 }
   end)
   VL.def("mHang", function(k, v)
     local add, sz = nearAdd(v)
@@ -88791,10 +88998,21 @@ function Fx.init(G)
     -- L10 光（自己开的炮、天黑才投影子）；白天最多亮 1.5 倍（同榴弹、殉爆的大灯：白天再乘 2.5 一大片过曝）
     flash(M + dir * 5 * k, RGB(255, 178, 96), math.min(120, 60 * k), 10, 0.14, { shadow = mine and dk < 0.5, day = VL.DAY_MUL_BIG })
     if tl == 4 and dk < 0.5 then VL.emit("mFlash", k, CFrame.new(M), 1) end   -- 很远：夜里只闪一下（白天不画）
-    if tl <= 3 then   -- L1 白闪、L2 火球
+    if tl <= 3 then   -- L1 白闪、L2 火球（白热的芯 + 大火球 + 往前错开的三团）
       VL.emit("mFlash", k, CFrame.new(M), 1)
       VL.emit("mFlash", k, CFrame.new(M + dir * 4 * k), 1)
-      VL.emit("mBall", k, lookCF(M + dir * 6 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
+      VL.emit("mHeart", k, lookCF(M + dir * 5 * k, dir), (tl == 1) and 2 or 1)
+      VL.emit("mBall", k, lookCF(M + dir * 7 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
+      if tl <= 2 then
+        local bu = UP - dir * dir:Dot(UP)
+        bu = (bu.Magnitude > 1e-3) and bu.Unit or V(1, 0, 0)
+        local br = dir:Cross(bu)
+        for i, dz in ipairs({ 6, 12, 18 }) do
+          local j = (math.random() - 0.5) * 2 * k
+          local q = M + dir * dz * k + br * j + bu * ((math.random() - 0.3) * 1.5 * k)
+          VL.emit("mLobe", k, lookCF(q, dir), (tl == 1) and 3 or 2)
+        end
+      end
     end
     if tl <= 2 then
       local nk = close and 0.6 or 1
@@ -88813,6 +89031,7 @@ function Fx.init(G)
       local sK = (arty and 1.3 or 1) * pk * nk
       VL.emit("mTrail", k, look, ((tl == 1) and 14 or 4) * sK, vC)
       VL.emit("mHang", k, lookCF(M + dir * 2 * k, dir), ((tl == 1) and 6 or 2) * sK, vC)
+      VL.emit("mSoot", k, lookCF(M + dir * 9 * k, dir), ((tl == 1) and 5 or 2) * sK, vC)
       muzzleDust(M, dir, k, brake and tl == 1, tl, close, sight, ((tl == 1) and 1 or 0.4) * pk)
     elseif tl == 3 then
       VL.emit("mHang", k, look, 2)
@@ -89143,6 +89362,8 @@ function Fx.init(G)
     local list = {}
     local function add(name, s, var, n) list[#list + 1] = { name, s, var, n } end
     add("mFlash", 1, nil, 2)   -- 炮口、炮口前各一颗：两处
+    add("mHeart", 1)
+    add("mLobe", 1, nil, 3)   -- 往前错开的三团：三处
     add("mBrake", 1, nil, 2)   -- 制退器左右：两处
     for _, nm in ipairs({ "mBall", "mTongue", "mShock", "mSpark", "eBall", "eGrey", "eSpark", "eSparkA", "eIce", "eMetal", "eJet", "eShock",
       "acFlash", "acCore", "acSpark", "mzR", "mzH", "mzA", "mzAc", "hsSpark", "kSpark", "kIce", "Imp_mist", "Imp_ripple", "splash" }) do add(nm, 1) end
@@ -89151,9 +89372,22 @@ function Fx.init(G)
     for _, v in ipairs({ false, "C", "S" }) do
       add("mTrail", 1, v or nil)
       add("mHang", 1, v or nil)
+      add("mSoot", 1, v or nil)
     end
+    -- 子弹打在墙上（Imp_wall 那几层）：常见的水泥、白墙、砖、木头，大口径
+    for _, c in ipairs({ "c", "p", "b", "o", "k", "s" }) do
+      add("Imp_wall", 1, c)
+      add("Imp_wallChips", 1, c)
+    end
+    for _, c in ipairs({ "cL", "pL", "bL" }) do add("Imp_wall", 1, c) end
+    for _, c in ipairs({ "c", "p", "b" }) do add("Imp_wallHaze", 1, c) end
+    add("Imp_glass", 1)
     add("eFlash", 1)
     add("eFlash", 1, "H")
+    add("eFlash", VIS.shell)   -- 125 毫米榴弹放大以后的那一档（见下面 perCode）
+    add("eBall", VIS.shell)
+    add("eSoot", VIS.shell)
+    add("eSoot", VIS.shell, "b")
     add("eSoot", 1)
     add("eSoot", 1, "b")
     add("eAirSoot", 1)
@@ -89176,6 +89410,16 @@ function Fx.init(G)
       add("eCloud", 1, c)
       add("eBillow", 1, c .. "-", 3)   -- 立体烟团：一炸三四处
       add("eBillow", 1, c .. "b", 3)
+      -- 125 毫米榴弹（最常见）放大以后的那一档（S = VIS.shell，11-28 夜「导弹和炮弹在地面爆炸的效果太小了」放大以后原来按 S = 1 预建的用不上，
+      --   第一发现建十几个发射器——那一下卡一下）
+      local Ssh = VIS.shell
+      add("eCol", Ssh, c)
+      add("eClod", Ssh, c)
+      add("eRing", Ssh, c)
+      add("eCloud", Ssh, c)
+      add("eCloud", Ssh * 0.6, c, 4)   -- 四周一圈
+      add("eBillow", Ssh * 0.8, c .. "-", 3)
+      add("eBillow", Ssh * 1.05, c .. "-", 3)
       add("acDust", 1, c)
       add("acChips", 1, c)
       for _, nm in ipairs({ "kFount", "kClod", "kRing", "kHang" }) do add(nm, 2.1, c) end
@@ -134176,16 +134420,17 @@ function WreckFx.init(G)
     -- 用户 11-28 夜「目前爆炸的效果你要给我做成3d的 然后 不要一下子就消失要慢慢消失 而且要有尘云」：车四周扬起一圈久留的尘云（同落地爆炸 Fx.lua 的 eCloud），
     --   火球上方错开几处翻起带光照的烟团（eBillow），一团团叠出有体积的蘑菇
     local S = R / 11.5
+    -- 殉爆第一秒的预算（≤ 350 颗，vfxreal）：四周尘云、烟团各五处、每处两颗；烟团大小两档交替（原来随机：一炸要现建几档发射器）
     for i = 1, 5 do
       local a = (i / 5) * 2 * math.pi + math.random() * 0.6
       local rr = R * (0.6 + 0.5 * math.random())
       local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
-      VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(3, k), code)
+      VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(2, k), code)
     end
     for i = 1, 5 do
       local a = (i / 5) * 2 * math.pi + math.random() * 0.8
       local rr = R * 0.5 * (0.3 + 0.7 * math.random())
-      VL.emit("eBillow", S * (0.8 + 0.4 * math.random()), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(3, k), code .. "b")
+      VL.emit("eBillow", S * ((i % 2 == 0) and 0.85 or 1.1), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(2, k), code .. "b")
     end
   end
 
@@ -134280,7 +134525,8 @@ function WreckFx.init(G)
     return t
   end
   G.wreckSmokeTrail = smokeTrail   -- 测试用
-  local function chunks(p, R, k, n, owner, wheels)
+  -- v0：带着的速度（飞机在空中炸开：碎片顺着飞机原来的速度甩出去）；nil 就是原地炸
+  local function chunks(p, R, k, n, owner, wheels, v0)
     n = N(n, k)
     local room = cap(n + (wheels or 0))
     n = math.min(n, room)
@@ -134301,6 +134547,9 @@ function WreckFx.init(G)
       local ang = math.random() * 6.28
       local hs = 18 + math.random() * 37
       local lv = V(math.cos(ang) * hs, 50 + math.random() * 45, math.sin(ang) * hs)
+      if v0 then   -- 空中：往四面八方炸开（不只往上半边），再加上飞机的速度
+        lv = V(math.cos(ang) * hs, (math.random() - 0.4) * 70, math.sin(ang) * hs) + v0
+      end
       local av = V((math.random() - 0.5) * 18, (math.random() - 0.5) * 18, (math.random() - 0.5) * 18)
       pcall(function() c.AssemblyLinearVelocity = lv end)
       pcall(function() c.AssemblyAngularVelocity = av end)
@@ -134669,6 +134918,144 @@ function WreckFx.init(G)
       if not ok then scorch(base, L, W) end
     end
   end
+
+  ---------------------------------------------------------------- 飞机、直升机被打掉（用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」）
+  -- 用户又发了战雷 P-61 那段的截图：被 20 毫米机炮打中的轰炸机一团团火球连着炸开（白热的芯、橙红翻滚的火、外面裹着黑烟），
+  --   机翼从中间断开，碎片四散、拖着一道道黑烟往下掉。服务器的 WreckWhy（Air.lua onDeath）说怎么没的：
+  --   blast 空中炸开（这里 airBlastFx）→ 残骸带着一大团火往下掉 → 砸到地上照坦克殉爆（airCrashFx）；
+  --   burn 着火掉、wing 断翼 / 旋翼没了、ko 飞行员昏迷、crash 撞地：空中不炸，落地照坦克殉爆
+  local function wingSpan(d0)
+    local w = d0.wing
+    if w and w.xt then return w.xt * 2 end
+    if d0.rotor and d0.rotor.r then return d0.rotor.r * 2 end
+    return (d0.L or 20) * 0.8
+  end
+
+  -- 空中炸开：固定翼 4～5 团、直升机 3～4 团火球，沿着机身、机翼错开，0～0.5 秒里一团团炸开（跟着飞机往前挪一点，拉成一串）；
+  --   每团是坦克殉爆那几层（白热的芯、火球芯、翻滚的火、黑烟、外沿的烟），黑烟留在空中慢慢散；四面八方一大把火星；
+  --   十来块碎片带着飞机的速度甩出去、拖黑烟；固定翼一边外翼断开翻滚着掉、直升机桨叶甩飞（WtAir.lua G.airBreakApart）
+  function G.airBlastFx(v, W)
+    local d0 = v.def or {}
+    local cf = v.cf
+    if not cf then return end
+    local p = cf.Position
+    local k, d, tl = lod(p)
+    if d > 7000 then return end
+    local heli = d0.kind == "heli"
+    local L = d0.L or 20
+    local span = wingSpan(d0)
+    local R = math.clamp(L * (heli and 0.55 or 0.45), 8, 16)   -- 一团火球的半径（格）
+    local vel = (W and W.vel) or V()
+    stat.airBlast = (stat.airBlast or 0) + 1
+    stat.lastAirBlastR = R
+    flashAt(p, R * 1.5, d)
+    thump(p, d)
+    local nb = (heli and 3 or 4) + ((math.random() < 0.5) and 1 or 0)
+    if tl >= 3 then nb = 2 end
+    stat.lastAirBlastN = nb
+    local t = 0
+    for i = 1, nb do
+      local wide = heli and (d0.W or 8) * 1.6 or span * 0.75   -- 直升机沿着机身（不按桨盘），固定翼沿着机翼
+      local off = (i == 1) and V() or cf:VectorToWorldSpace(V((math.random() - 0.5) * wide, (math.random() - 0.5) * L * 0.15, (math.random() - 0.5) * L * 0.6))
+      if i > 1 then t += 0.06 + math.random() * 0.12 end
+      local tt = t
+      local function go()
+        local q = p + off + vel * tt * 0.7
+        local m = (i == 1) and 0.8 or 0.5
+        local qq = R * ((i == 1) and 1 or (0.7 + 0.35 * math.random())) / 14
+        VL.emit("wHeart", qq, CF(q), N(3 * m, k))
+        VL.emit("wCore", qq, CF(q), N(12 * m, k))
+        VL.emit("wFire", qq, CF(q), N(20 * m, k))
+        VL.emit("wSoot", qq, CF(q), N(14 * m, k))
+        VL.emit("wEdge", qq, CF(q), N(4 * m, k))
+        if i > 1 then
+          VL.emit("wFlash", qq * 0.8, CF(q), 1)
+          if G.flash then G.flash(q, RGB(255, 186, 110), 40, 6, 0.3, DAY) end
+          pop(q, d, true)
+        end
+      end
+      if tt <= 0 then go() else task.delay(tt, go) end
+    end
+    if VL.has("eSparkA") then VL.emit("eSparkA", R / 11.5, CF(p), N(30, k)) end
+    if d < 1500 and liveBig < 3 then
+      liveBig += 1
+      task.delay(16, function() liveBig -= 1 end)
+      chunks(p, R, k, heli and 8 or 10, nil, 0, vel * 0.6)
+    end
+    if G.airBreakApart then pcall(G.airBreakApart, v, W) end
+    if G.shake then
+      local shR = 320
+      if d < shR then G.shake(0.6 * (1 - d / shR)) end
+    end
+  end
+
+  -- 砸到地上：照坦克殉爆（火球 A / B / C、闪光大灯、贴地冲击波和一圈土、四周尘云和立体烟团、碎块拖烟、机上的弹噼啪殉爆、地面烧焦、震屏），
+  --   火球半径按机长 / 翼展（直升机、战斗机二十来格，同主战坦克）；残骸接着烧（大火、浓黑烟柱，同坦克残骸；airBurnStep 按时间调小）
+  --   返回大火那一份（Fly.lua 的残骸每帧交给 airBurnStep）
+  local BURN_T = { { 25, 26, 8 }, { 55, 14, 7 }, { 72, 5, 5 } }   -- 落地后几秒以内：火、烟每秒几颗；72 秒以后停，80 秒残骸收掉
+  function G.airCrashFx(v, p, W)
+    local d0 = v.def or {}
+    local k, d, tl = lod(p)
+    if d > 7000 then return nil end
+    local L = d0.L or 20
+    local span = wingSpan(d0)
+    local R = math.clamp(math.max(L, span) * 0.55, 14, 28)   -- 直升机（机长 44 格）24 格、战斗机二十五到二十八格：同主战坦克殉爆那一档
+    local style = G.wreckStyleOverride or styleOf(v)
+    stat.airCrash = (stat.airCrash or 0) + 1
+    stat.lastAirCrashR = R
+    stat.style[style] = (stat.style[style] or 0) + 1
+    stat.last = style
+    flashAt(p, R, d)
+    if tl <= 3 then fireball(p, R, k, style, L) end
+    if tl <= 2 then groundRing(p, R, k) end
+    thump(p, d)
+    if d < 1500 and liveBig < 3 then
+      liveBig += 1
+      task.delay(16, function() liveBig -= 1 end)
+      chunks(p, R, k, 12, v.model, 0)
+    end
+    local base = CF(p) * CFrame.Angles(0, (W and W.yaw) or 0, 0)
+    if v.M and v.M.model then cookOff(v, base, L * 0.7, span * 0.5, 1.5, k, d) end
+    if G.shake then
+      local shR = 260
+      if d < shR then G.shake(0.9 * (1 - d / shR)) end
+    end
+    pcall(scorch, base, L * 0.8, span * 0.8, v.model)
+    if d > 4000 or not (v.model and v.model.Parent) then return nil end
+    -- 残骸的大火、浓烟柱（同 heavyBurn 的样子）：挂在残骸模型上，残骸收掉一起没
+    local h = holder(CFrame.lookAt(p + V(0, 1.5, 0), p + V(0, 3, 0)))
+    h.Name = "CrashBurn"
+    h.Parent = v.model
+    local f = emitter(h, { tex = TX.FIRE, rate = BURN_T[1][2], secs = 25, life = { 0.5, 1.0 }, spd = { 5, 11 }, spread = 25, dir = Enum.NormalId.Front,
+      drag = 1, acc = V(0, 7, 0), size = seq(0, 6, 0.4, 9, 1, 2), tr = seq(0, 0.05, 0.6, 0.35, 1, 1),
+      col = cs(0, FIRE_WHITE, 0.25, FIRE_PALE, 0.55, FIRE_MID, 1, FIRE_DARK), le = 0.9, li = 0, bright = 3, rot = 60, z = 1, prio = 1 })
+    local acc = V(0, 2.4, 0)
+    if VL.wind().Magnitude < 0.5 then acc = V(2.6, 2.4, 1.2) end
+    local b = emitter(h, { tex = TX.SOOT, rate = BURN_T[1][3], secs = 25, life = { 5.5, 8.5 }, spd = { 9, 15 }, spread = 12, dir = Enum.NormalId.Front,
+      drag = 0.35, acc = acc, wind = true, size = seq(0, 7, 0.25, 16, 1, 42), tr = seq(0, 0.05, 0.3, 0.1, 0.75, 0.5, 1, 1),
+      col = cs(RGB(255, 255, 255)), li = 1, rot = 12, prio = 2 })
+    local lt = Instance.new("PointLight")
+    lt.Color, lt.Range, lt.Brightness, lt.Shadows = RGB(255, 140, 60), 46, 3, false
+    lt.Parent = h
+    return { h = h, f = f, b = b, lt = lt, stage = 1 }
+  end
+  -- 落地烧了 t 秒：按 BURN_T 一档档调小（跨档才改 Rate）；火光一闪一闪
+  function G.airBurnStep(B, t)
+    if not B or not B.h.Parent then return end
+    local st = #BURN_T + 1
+    for i, row in ipairs(BURN_T) do
+      if t < row[1] then st = i break end
+    end
+    if st ~= B.stage then
+      B.stage = st
+      local row = BURN_T[st]
+      B.f.Rate = row and row[2] or 0
+      B.b.Rate = row and row[3] or 0
+    end
+    local kf = (BURN_T[st] and BURN_T[st][2] or 0) / BURN_T[1][2]
+    B.lt.Brightness = 3 * kf * (0.75 + 0.25 * math.sin(os.clock() * 13) + 0.1 * math.sin(os.clock() * 31))
+  end
+  G.airBurnRows = BURN_T   -- 测试用
 
   -- 预建（审查 12）：殉爆、掀炮塔那几层进局时分几帧建好（11-28 火球放大以后主战坦克的半径 17～24 格：q 1.2 / 1.44 两档），第一次殉爆不用现建；
   --   贴地那圈土按地面分（土、草、沙、石；雪山加雪）——地图进服以后才投出来的，换图（G.onMap）时补排新地面的（同 Fx.lua）
@@ -138072,8 +138459,10 @@ function WtAir.init(G)
     local ok, h = pcall(function() return Map and AD.ground(Map, p.X, p.Z) end)
     return (ok and type(h) == "number") and h or -1e9
   end
-  local function spawnDebris(list, v, side)
+  -- o（可选）：vel 甩出去的速度、spin 翻滚、noSmoke 不拖烟（桨叶）
+  local function spawnDebris(list, v, side, o)
     if #list == 0 then return end
+    o = o or {}
     local cf0 = v.cf or list[1].cf
     local c = V()
     for _, x in ipairs(list) do c += x.cf.Position end
@@ -138091,7 +138480,7 @@ function WtAir.init(G)
       if s.X * s.Y * s.Z > bigV then big, bigV = x.p, s.X * s.Y * s.Z end
     end
     m.Parent = workspace
-    if big then   -- 断口那头拖油雾、烟（几秒后淡掉）
+    if big and not o.noSmoke then   -- 断口那头拖油雾、烟（几秒后淡掉）
       local att = Instance.new("Attachment")
       att.Parent = big
       local sx = (side == "L") and 1 or -1   -- 断口在靠机身那边
@@ -138103,8 +138492,8 @@ function WtAir.init(G)
       task.delay(7, function() pe2.Enabled = false end)
     end
     local sgn = (side == "L") and -1 or 1
-    local vel = (v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6
-    local spin = V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
+    local vel = o.vel or ((v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6)
+    local spin = o.spin or V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
     table.insert(debris, { m = m, plist = plist, rel = rel, cf = piv, vel = vel, spin = spin, t = 0, clist = {} })
   end
   local function stepDebris(dt)
@@ -138134,6 +138523,56 @@ function WtAir.init(G)
     end
   end
   G.wtaDebris = function() return #debris end   -- 测试用
+
+  -- 空中炸开（WreckFx.lua G.airBlastFx；用户 11-28 夜发的战雷 P-61 截图：机翼从中间断开、碎片四散往下掉）：
+  --   固定翼——没断过的话断一边外翼（随机一边），带着飞机的速度往外甩、翻滚着掉、断口拖烟（同断翼）；
+  --   直升机——主旋翼、尾桨的桨叶一片片沿着各自的方向甩飞（转得快的桨叶整片飞出去、翻滚），桨盘没了
+  G.airBreakApart = function(v, W)
+    local M = v.M
+    if not (M and v.def) then return end
+    local cp = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or V()
+    local pos = v.cf and v.cf.Position or cp
+    local near = (pos - cp).Magnitude < NEAR
+    local v0 = (W and W.vel) or v.vel or V()
+    if v.def.kind == "heli" then
+      local RD = v.def.rotor
+      local hub = (RD and typeof(RD.hub) == "Vector3" and v.cf) and v.cf:PointToWorldSpace(RD.hub) or (pos + (v.cf and v.cf.UpVector or V(0, 1, 0)) * ((v.def.H or 8) * 0.4))
+      for _, it in ipairs(M.blades or {}) do
+        local ok, q = pcall(function() return it.p:Clone() end)
+        if ok and q and near then
+          q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch = true, false, false, false
+          q.Transparency = 0
+          local cf = it.p.CFrame
+          local out = cf.Position - hub
+          out = V(out.X, 0, out.Z)
+          out = (out.Magnitude > 0.1) and out.Unit or V(math.random() - 0.5, 0, math.random() - 0.5).Unit
+          spawnDebris({ { p = q, cf = cf } }, v, "R", {
+            vel = v0 * 0.8 + out * (35 + math.random() * 25) + V(0, 10 + math.random() * 15, 0),
+            spin = V((math.random() - 0.5) * 6, (math.random() - 0.5) * 14, (math.random() - 0.5) * 6), noSmoke = true })
+        elseif ok and q then
+          q:Destroy()
+        end
+        it.p.Transparency = 1
+        it.tr0 = 1
+      end
+      for _, it in ipairs(M.discs or {}) do it.p.Transparency = 1 it.tr0 = 1 end
+      M.blades, M.discs = {}, {}   -- AM.pose 不再按转速改它们的透明度
+      M.bladesGone = true
+    else
+      local gone = M.wingGone or {}
+      if gone.L or gone.R then return end
+      local want = v.em and v.em:GetAttribute("WtaWing")   -- 最后那一下打断的是哪边（服务器 WtAir），没有就随机一边
+      local side = (want == "L" or want == "R") and want or ((math.random() < 0.5) and "L" or "R")
+      local list = AM.breakWing(M, side)
+      if near then
+        local sgn = (side == "L") and -1 or 1
+        local cf0 = v.cf or CFrame.new()
+        spawnDebris(list, v, side, { vel = v0 * 0.85 + cf0.RightVector * sgn * 22 + cf0.UpVector * 12 })
+      else
+        for _, x in ipairs(list) do x.p:Destroy() end
+      end
+    end
+  end
 
   ---------------------------------------------------------------- 每帧
   local acc = 0
