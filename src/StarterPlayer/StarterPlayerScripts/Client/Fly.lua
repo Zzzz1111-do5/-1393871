@@ -2068,6 +2068,9 @@ function Fly.init(G)
         inp.level = rollIn == 0
         inp.levelHard = landAid ~= nil and rollIn == 0   -- 贴着跑道 / 甲板：机翼自动摆平
         inp.ovr = st.ovr and not landAid   -- T 解除迎角限制（过失速机动）；进近着陆时照常限制
+        -- 教官管着迎角（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：键盘、手机摇杆急转弯拉满杆不进失速（FlightModel inp.guard）；
+        --   按 T 解除限制时照旧放开
+        inp.guard = not inp.ovr
       else
         inp.mode, inp.n, inp.p, inp.r = "cmd", st.nCmd, rc, st.yawCmd
       end
@@ -3045,12 +3048,16 @@ function Fly.init(G)
       st.camPush = (st.camPush or push):Lerp(push, 1 - math.exp(-dt * 4))
       local camPos = pos + st.camOff + st.camPush
       local gl = acc.Magnitude / GR   -- 大概几个 g
-      local amp = math.clamp((gl - 3) * 0.0016, 0, 0.012) + ((st.thrE or 0) > 100 and 0.0012 or 0)
+      -- 大过载轻轻抖（用户 11-28 夜「飞机飞的还是不够稳」）：原来 3 g 起抖、9 g 时镜头高频晃半度多，急转弯一路都在晃；
+      --   现在 5 g 起、最多 0.2°（还是「大过载时有轻微抖动」）
+      local amp = math.clamp((gl - 5) * 0.0007, 0, 0.0035) + ((st.thrE or 0) > 100 and 0.0008 or 0)
       local t = os.clock()
       -- 抖振（用户 11-20：载具照 UE5 的水平升级）：迎角大（12° 以上）、快失速时机身一阵阵发抖——镜头高频抖、一层低沉的嗡嗡声
       local buf = 0
       if not st.ground then
-        local aoaK = math.clamp((math.abs(st.aoaDeg or 0) - 12) / 12, 0, 1)
+        -- 迎角到失速迎角的八成才开始抖（原来 12° 起：电传战斗机急转弯迎角二十几度，一直在抖，看着飞机不稳）
+        local aS = (st.fmD and st.fmD.aSr) and math.deg(st.fmD.aSr) or 20
+        local aoaK = math.clamp((math.abs(st.aoaDeg or 0) - aS * 0.8) / (aS * 0.2), 0, 1)
         local stallK = math.clamp((d.stall * 1.3 - st.spd) / math.max(d.stall * 0.3, 1), 0, 1)
         buf = math.max(aoaK, stallK)
       end
@@ -3066,7 +3073,7 @@ function Fly.init(G)
         st.buffetSnd.Volume = buf * 1.4
         st.buffetSnd.PlaybackSpeed = 0.32 + buf * 0.12
       end
-      local ab = buf * 0.006 * (0.6 + 0.4 * math.abs(math.noise(t * 3, 9.9)))
+      local ab = buf * 0.004 * (0.6 + 0.4 * math.abs(math.noise(t * 3, 9.9)))
       local shake = CFrame.Angles(math.noise(t * 18, 1.3) * amp + math.noise(t * 34, 2.6) * ab, math.noise(t * 18, 7.1) * amp + math.noise(t * 31, 5.3) * ab,
         math.noise(t * 29, 3.7) * ab * 0.6)
       if (st.flK or 0) > 0.5 then shake = CFrame.new() end   -- 自由视角：画面不跟着机身抖

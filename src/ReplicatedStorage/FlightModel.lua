@@ -31,6 +31,11 @@ FM.G = G0
 --   电传 / 增稳 / 教官飞 4.5，机械操纵松杆 2（没有飞控，同样的刹车对它们收得更狠）；各型可以在自己那一行写 rollBrake 改
 local ROLL_BRAKE, ROLL_BRAKE_MECH = 4.5, 2
 FM.ROLL_BRAKE = ROLL_BRAKE
+-- 偏航跟上（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：飞控要的偏航角速度（协调转弯 + 绕速度矢量滚的那份）另加一个助力去追，
+--   同滚转刹车，不受方向舵偏度、速率限制——F-16 在 960 公里 / 时急转弯修完坡度一松手，滚转马上刹住（−226°/s 0.15 秒到 0），
+--   偏航还以 −48°/s 转着、方向舵来不及反打，侧滑反冲到 9°，机头往外甩一下再摆回来。过了失速迎角逐渐不帮（摇杆硬拉进失速：偏离、掉翼照真的来）
+local YAW_FOLLOW = 10
+FM.YAW_FOLLOW = YAW_FOLLOW
 -- 转弯机动性（用户 11-28「我指的机动性 是我飞行转向的机动性 稍微高一点」；战雷的飞机也比真机灵一点）：
 --   整条升力曲线 × lift（失速迎角不变：同一个迎角升力多一成）、诱导阻力 × ind——升力限制的那一段（拐角速度以下）瞬时转弯率、
 --   推力限制的持续盘旋率各高约一成；过载限制、极速、零升阻力不变。FM.get 建表时乘（F-14 收后掠那一套 FM.sweep 里也乘）
@@ -650,6 +655,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   if env.ko then inp = { mode = "cmd", n = 0.55, p = 0, r = 0, thr = inp.thr } mode = "cmd" cmdLaw = true end
   if cmdLaw then
     local bw = D.bw * ((fcs == "mech") and 0.75 or 1)   -- 机械操纵的老飞机（教官飞、正常律）跟得慢一点
+    -- 教官管着迎角（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：玩家按杆（键盘、手机摇杆：Fly.lua 给 inp.guard）急转弯拉满杆不进失速——
+    --   原来机械操纵 / 增稳的满杆能硬拉过最大升力：歼-8、米格-29 在 450～650 公里 / 时急转弯拉进失速，侧滑三五十度、机头来回甩五六次
+    --   （hardturn.luau 量的）。战雷里键盘、鼠标瞄准都有教官，不让失速；外接摇杆（没有 guard）照旧能硬拉进失速、掉翼（flight.luau ⑦）
+    local guard = fcs == "fbw" or mode == "cmd" or inp.guard == true
     -- 俯仰：过载指令（松杆时按坡度补偿到保持航迹的过载）→ 迎角指令（不超迎角限制）→ 俯仰角速度指令 → 动态逆求升降舵（和推力矢量）
     local n0 = cth * (cph + smooth(1.05, 0.85, abs(phi)) * (1 / math.max(cph, 0.4) - cph))
     local nc
@@ -660,10 +669,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       -- 拉杆的量按「这个速度拉得出来的过载」分（11-28 用户「有时候不该灵敏的时候过于灵敏 该灵敏的时候又有点迟钝」）：原来满杆 = 过载上限，
       --   F-16 在 450 公里 / 时只拉得出四点几 g，杆到四成就已经顶到迎角限制——键盘点 S 0.3 秒，飞控照着限制猛拉，松手以后机头还自己往上翻四十几度。
       --   现在满杆 = 迎角限制那儿的过载（快了照样封顶在过载上限）：哪个速度都是按住越久拉得越多；增稳的杆拉到底照旧能硬拉过最大升力
-      local aT = (fcs == "fbw") and (D.aLr or D.aSr * 0.92) or D.aSr * 0.97
+      local aT = (fcs == "fbw") and (D.aLr or D.aSr * 0.92) or (guard and D.aSr * 0.94 or D.aSr * 0.97)
       local nAv = (CLof(D, aT, fl) * liftK) * qS / (m * G0)
       local top = clamp(nAv, math.min(n0 + 0.5, nzP), nzP)
-      if fcs ~= "fbw" then top = lerp(top, nzP, smooth(0.9, 1, s)) end
+      if not guard then top = lerp(top, nzP, smooth(0.9, 1, s)) end   -- 摇杆拉到底：要的比拉得出来的多（硬拉进失速）
       nc = (s >= 0) and lerp(n0, top, s) or lerp(n0, nzN, -s)
     end
     nc = clamp(nc, nzN, nzP)
@@ -679,12 +688,13 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     -- 迎角上限：电传按限制器；增稳的杆拉到最大升力系数为止（米格-29 的限制器能硬拉过去）；教官飞的不进失速
     local aMaxC
     if fcs == "fbw" or mode == "cmd" then aMaxC = D.aLr or D.aSr * 0.92
+    elseif guard then aMaxC = D.aSr * 0.94   -- 教官：停在失速迎角前面一点（最大升力的九成七上下）
     else aMaxC = lerp(D.aSr * 0.97, D.aSr + 0.14, smooth(0.9, 1, abs(inp.sy or 0))) end   -- 增稳：杆拉到底能硬拉过最大升力、进失速
     local flCL = fl * D.flapCL
     local clReq = F.nf * m * G0 / (qS * liftK) - flCL
     local ac = clamp(CLinv(D, clReq), -D.aSN * 0.95, aMaxC)
     -- 增稳（F-15、F-14、米格-29）：杆拉到底、要的升力又超过最大升力时，硬拉过失速迎角（进失速，掉翼）
-    if (fcs == "cas" or fcs == "mech") and mode == "stick" and clReq >= D.CLm * 0.98 then   -- 机械操纵（11-28 夜起玩家也走正常律）同样没有迎角限制器
+    if (fcs == "cas" or fcs == "mech") and mode == "stick" and not guard and clReq >= D.CLm * 0.98 then   -- 机械操纵（11-28 夜起玩家也走正常律）同样没有迎角限制器
       ac = lerp(ac, D.aSr + 0.14, smooth(0.9, 1, abs(inp.sy or 0)))
     end
     local nAch = (CLof(D, ac, fl) * liftK) * qS / (m * G0)
@@ -718,7 +728,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       -- 平尾转过来的时间按全程算（保守：松手就刹得住）；教官、AI（cmd）按一半——它们的过载指令本来就是平滑给的，全程算拉起、卸载都慢一成多
       local kR = (mode == "cmd") and 0.5 or 1
       local tRD = math.max(0, D.der * 0.8 - F.de) / D.rder * kR   -- 平尾转到低头打满要多久
-      local top = (fcs == "fbw" or mode == "cmd") and math.min(ac, aMaxC) or ac
+      local top = guard and math.min(ac, aMaxC) or ac
       local mD = math.max(top - al, 0)
       local qcap = gd + qddD * (-tRD + sqrt(tRD * tRD + 2 * mD / qddD))   -- 先按这个角速度转 tRD 秒、再刹到零，正好停在 top
       if qc > qcap then qc = math.max(qcap, -1.5) end
@@ -749,11 +759,18 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       local s = shp(clamp(inp.sx or 0, -1, 1))
       -- 飞控按动压、迎角排滚转角速度上限：快到最大允许速度时收三成多（结构载荷），大迎角时收（防惯性耦合）
       local qv = 0.5 * 1.225 * D.vne * D.vne
-      local sched = (1 - 0.45 * smooth(0.55 * qv, 1.1 * qv, qb)) * (1 - 0.6 * smooth(0.5 * D.aSr, D.aSr, aa))
+      -- 大迎角收得更早、更多（原来迎角到失速迎角一半才开始收、到失速才收六成：苏-27 拉着 22° 迎角还按八成六的速度滚，偏航跟不上）
+      local sched = (1 - 0.45 * smooth(0.55 * qv, 1.1 * qv, qb)) * (1 - 0.65 * smooth(0.3 * D.aSr, 0.85 * D.aSr, aa))
       if abs(s) > 0.01 then pc = s * D.pmaxr * sched
       elseif inp.levelHard then pc = clamp(-3 * phi, -0.5 * D.pmaxr, 0.5 * D.pmaxr)   -- 贴着跑道：机翼摆平
       else pc = 0 end   -- 松杆保持坡度（电传的姿态保持；原来小坡度会自己摆平，点一下 D 压的几度又被摆回去）
     end
+    -- 绕速度矢量滚（见下面偏航那段）：机体轴的滚转角速度乘 cosα，绕速度矢量的角速度照旧是要的那么多
+    pc = pc * math.max(cos(al), 0.5)
+    -- 偏航跟不上就先缓一缓滚转（真飞机的电传大迎角滚转限速也是为这个）：绕速度矢量滚，迎角越大要的偏航角速度越多（r = p·tanα），
+    --   方向舵打满了也就那么多——苏-27 迎角 22° 修坡度方向舵满 25°，偏航还是慢了，侧滑一下到 10°。侧滑往滚转那边起来 1.5° 以上，
+    --   滚转指令按侧滑往下收（5.5° 时剩两成），等偏航追上来再放开；顺着侧滑那边滚（把侧滑滚掉）不收
+    if pc * be > 0 then pc = pc * clamp(1 - (abs(be) - 1.5 * RAD) / (4 * RAD), 0.2, 1) end
     -- 前置滤波：压杆按型号的时间常数起来；松杆（往零收、反打）快三倍——滚得起来要时间，停住要干脆（用户 11-25「松手一两帧就收住」）
     local tpe = (abs(pc) < abs(F.pf) or pc * F.pf < 0) and D.tp * 0.35 or D.tp
     if inp.lin then tpe = tpe * 0.5 end   -- 键盘：杆量本来就是匀速推的，前置滤波减半（同俯仰）
@@ -772,20 +789,29 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     -- 偏航：协调转弯（偏航角速度跟着坡度）+ 脚蹬要侧滑（用户待办「方向舵侧滑」：踩右舵机头偏右、飞机侧着往前滑；
     --   满舵的侧滑角按动压收：低速约 12°、快了约 4°——垂尾、机身受不了大侧滑），没踩舵就是侧滑归零
     --   过失速 + 推力矢量：脚蹬直接要偏航角速度（低速原地甩头）
+    -- 绕速度矢量滚（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：原来协调偏航只按坡度给（g/V·sinφ·cosθ），滚转绕的是机体轴——
+    --   迎角 25° 时修一下坡度，迎角就转成了侧滑（苏-27 急转弯里十来度），偏航再去追侧滑，机头左右甩。真飞机的飞控（战雷的教官也是）
+    --   滚转时带着偏航，侧滑不起来：侧滑不变要 r·cosα = p·sinα + g/V·cosθ·sinφ（大迎角 cosα 按 0.5 封底：过失速以后不发散）
+    local rCo = (p * sin(al) + G0 / Vn * sph * cth) / math.max(cos(al), 0.5)
     local rc
     if mode == "cmd" then
-      rc = G0 / Vn * sph * cth + 3 * be + (inp.r or 0)
+      rc = rCo + 3 * be + (inp.r or 0)
     else
       local ped = shp(clamp(inp.sz or 0, -1, 1))
       if ovr and tvY > 0 then
-        rc = G0 / Vn * sph * cth + ped * 0.9 + 3 * be * (1 - abs(ped))
+        rc = rCo + ped * 0.9 + 3 * be * (1 - abs(ped))
       else
         local qvd = 0.5 * 1.225 * D.vne * D.vne
         local bc = -ped * RAD * lerp(12, 4, smooth(0.25 * qvd, 0.8 * qvd, qb))
-        rc = G0 / Vn * sph * cth + 3 * (be - bc) + ped * 0.12
+        rc = rCo + 3 * (be - bc) + ped * 0.12
       end
     end
-    local Nreq = Izz * 4.5 * bw * (rc - r) - (Ixx - Iyy) * p * q
+    -- 偏航角加速度前馈：滚起来的那一下偏航跟着一起起来（rCo 怎么变就先给那么多角加速度），不等误差攒起来再追——
+    --   原来苏-27 迎角 22° 时修坡度，要的偏航角速度 −50°/s，0.2 秒只到 −8°/s，侧滑一下到 10°、松开以后机头再来回摆
+    local rFF = F.rCo0 and clamp((rCo - F.rCo0) / h, -6, 6) or 0
+    F.rCo0 = rCo
+    F.rcW = rc
+    local Nreq = Izz * (rFF + 4.5 * bw * (rc - r)) - (Ixx - Iyy) * p * q
     local N0 = qSb * (Cnb * sbe + D.Cnr * rh + D.Cnp * ph + D.Cnda * F.da)
     local needN = Nreq - N0
     if tvY > 0 and T > 1000 then
@@ -794,6 +820,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     end
     dr_c = safeDiv(needN, Nr, (rev >= 0) and -1 or 1)
   else
+    F.rcW = nil
     -- 机械操纵：杆直接对舵面。传动比按动压排（满杆的稳态过载约是过载上限的 1.05 倍：高速时不会一把拉爆，慢了满杆照样拉进失速）；
     --   自动配平到 1 g（慢慢跟着速度改）；有阻尼器的加上
     -- 稳态拉 n 个 g 要多大舵偏：迎角照真的升力曲线（拉不出来就是失速迎角再多 7°），加上拉起时的俯仰阻尼
@@ -876,6 +903,9 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       -- 接近失速迎角（八成起）就逐渐不刹：掉翼、自转照真的来（机械操纵低速拉满杆一边机翼先掉，滚过去机头才掉得下来、改得出）
       Lm = Lm - Ixx * (D.rollBrake or (cmdLaw and ROLL_BRAKE or ROLL_BRAKE_MECH)) * (1 - smooth(0.8 * D.aSr, D.aSr, aa)) * (p - pWant)
     end
+  end
+  if cmdLaw and F.rcW then
+    Nm = Nm + Izz * (D.yawFollow or YAW_FOLLOW) * (1 - smooth(D.aSr, D.aSr + 0.1, aa)) * (F.rcW - r)   -- 过了失速迎角才逐渐不帮（F-35 的迎角限制就在失速迎角上）
   end
   p = p + (Lm + (Iyy - Izz) * q * r) / Ixx * h
   q = q + (Mm + (Izz - Ixx) * p * r) / Iyy * h
