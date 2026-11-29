@@ -484,6 +484,7 @@ local ENUMS = {
   ContextActionPriority = "Low Medium Default High",
   ContextActionResult = "Sink Pass",
   LightingStyle = "Realistic Soft",   -- 新版光照（Technology 弃用后）：World.lighting 设 Realistic
+  AlphaMode = "Overlay Transparency TintMask Opaque",   -- SurfaceAppearance：叶片卡片要 Transparency 才镂空（Scenery 11-29）
 }
 local Enum = {}
 -- 有的枚举 Value 不是 0、1、2…：渲染优先级同 Roblox（First 0、Input 100、Camera 200、Character 300、Last 2000），
@@ -1149,7 +1150,8 @@ def("WedgePart", "BasePart", {})
 def("Clouds", "Instance", { Cover = { T.number, 0.5 }, Density = { T.number, 0.7 }, Color = { T.Color3, newC3(1, 1, 1) }, Enabled = { T.bool, true } })
 def("MeshPart", "BasePart", { TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
   TextureContent = { function(v) return v == nil or (type(v) == "table" and v.__content) end, nil } })
-def("SurfaceAppearance", "Instance", { ColorMap = { T.string, "" }, NormalMap = { T.string, "" }, RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" } })
+def("SurfaceAppearance", "Instance", { ColorMap = { T.string, "" }, NormalMap = { T.string, "" }, RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" },
+  AlphaMode = { E("AlphaMode"), Enum.AlphaMode.Overlay } })
 -- 材质变体（雪山的地面雪贴图：Client/SnowLook.lua 运行时建，MaterialService:SetBaseMaterialOverride 换掉地形的材质）
 def("MaterialVariant", "Instance", { BaseMaterial = { E("Material"), Enum.Material.Plastic }, ColorMap = { T.string, "" }, NormalMap = { T.string, "" },
   RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" }, StudsPerTile = { T.number, 10 } })

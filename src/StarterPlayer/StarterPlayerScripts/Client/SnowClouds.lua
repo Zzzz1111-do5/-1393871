@@ -18,7 +18,7 @@ local PART = {   -- 三块切片（模型坐标：中心、大小）
   Y = { c = Vector3.new(0, 0.069, 0), s = Vector3.new(1, 0.596, 1) },
   Z = { c = Vector3.new(0, 0, 0.004), s = Vector3.new(1, 1, 0.751) },
 }
-local VIEW = 14000     -- 离镜头多远以内才摆（格；画质低时 9000；自动画质降档时再乘 G.perfK，慢慢收）
+local VIEW = 10000     -- 离镜头多远以内才摆（格；画质低时 7000；自动画质降档时再乘 G.perfK，慢慢收）（11-29 从 14000 / 9000 收近）
 local NEAR_MOVE = 4000 -- 这么近的每帧挪、每帧调透明度（格）
 local FADE_FAR = 3000  -- 最远那 3000 格慢慢淡出
 local WIND = Vector3.new(6, 0, 2.5)   -- 高空风（格 / 秒）
@@ -85,9 +85,9 @@ function SnowClouds.init(G)
     local R = Random.new(26112)
     local span = 30000
     local low = lowGfx(G)
-    VIEW = low and 9000 or 14000
+    VIEW = low and 7000 or 10000   -- 11-29 优化（用户「地图不是很精细反而特别卡」）：原来 9000 / 14000——透明切片叠着画最费显卡，远处交给 Roblox 自带的云层
     viewS = VIEW * math.clamp(G.perfK or 1, 0.6, 1)
-    for _ = 1, (low and 60 or 150) do
+    for _ = 1, (low and 30 or 80) do   -- 11-29：原来 60 / 150 团
       -- 谷上空多一些（交战的地方），外面也有（飞出去还是有云）
       local cx, cz
       if R:NextNumber() < 0.55 then

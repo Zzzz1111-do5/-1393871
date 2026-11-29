@@ -261,11 +261,12 @@ check(fNight == "rbxassetid://103" and fDay ~= "rbxassetid://103", "夜里是银
 -- 云：这个测试里人还在机库（镜头在大厅那块，不摆云）——按镜头在岛上空走几拍
 for _ = 1, 8 do if C.snowCloudTick then C.snowCloudTick(V3(0, 900, 2000)) end end
 local cs = C.snowCloudStats and C.snowCloudStats()
-check(cs and cs.imported and cs.puffs > 400 and cs.live > 20, string.format("天上的云：%s 朵，镜头附近摆了 %s 朵（建了 %s 次、%s 拍、摆过 %s 朵，镜头 %s）", tostring(cs and cs.puffs), tostring(cs and cs.live),
+check(cs and cs.imported and cs.puffs > 200 and cs.live > 20, string.format("天上的云：%s 朵，镜头附近摆了 %s 朵（建了 %s 次、%s 拍、摆过 %s 朵，镜头 %s）", tostring(cs and cs.puffs), tostring(cs and cs.live),
   tostring(cs and cs.builds), tostring(cs and cs.ticks), tostring(cs and cs.spawned), tostring(cs and cs.cam)))
 -- 11-27 审查：最远摆到 14000 格（M3 丝滑那次改成 12000「公里」，其实是格、约 4.3 公里，开飞机看得见「云泡」的边）；
+--   11-29 优化（用户「地图不是很精细反而特别卡」）：收到 10000 格、云团从 150 减到 80（透明切片叠着画最费显卡）；
 --   机器跟不上（G.perfK 降档）摆的范围慢慢收（一拍 5%），不一拍一跳；拍子之间近处的每帧按距离调透明度（穿云不一顿一顿）
-check(cs and cs.viewMax == 14000 and math.abs((cs.view or 0) - 14000) < 1, string.format("体积云最远摆到 14000 格（现在 %s）", tostring(cs and cs.view)))
+check(cs and cs.viewMax == 10000 and math.abs((cs.view or 0) - 10000) < 1, string.format("体积云最远摆到 10000 格（现在 %s）", tostring(cs and cs.view)))
 do
   local k0 = C.perfK
   C.perfK = 0.6
@@ -273,10 +274,10 @@ do
   local v1 = C.snowCloudStats().view
   for _ = 1, 80 do C.snowCloudTick(V3(0, 900, 2000)) end
   local v2 = C.snowCloudStats().view
-  check(v1 > 13600 and v1 < 13800 and math.abs(v2 - 8400) < 200, string.format("降档到 0.6：一拍收到 %.0f（不是一下到 8400），80 拍以后 %.0f", v1, v2))
+  check(v1 > 9700 and v1 < 9850 and math.abs(v2 - 6000) < 200, string.format("降档到 0.6：一拍收到 %.0f（不是一下到 6000），80 拍以后 %.0f", v1, v2))
   C.perfK = k0
   for _ = 1, 120 do C.snowCloudTick(V3(0, 900, 2000)) end
-  check(math.abs(C.snowCloudStats().view - 14000) < 50, string.format("画质回来：又慢慢放回 14000（%.0f）", C.snowCloudStats().view))
+  check(math.abs(C.snowCloudStats().view - 10000) < 50, string.format("画质回来：又慢慢放回 10000（%.0f）", C.snowCloudStats().view))
 end
 do
   local s0 = C.snowCloudStats()

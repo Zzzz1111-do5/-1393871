@@ -53,6 +53,7 @@ function SnowBuild.build(World, root, G)
     m:SetAttribute("BldBase", base)
     m:SetAttribute("BldSize", V(w, h, d))
     m:SetAttribute("CityIdx", b.id)   -- 塌了以后电脑车的视线不再算它（Map.lineClear）
+    pcall(function() game:GetService("CollectionService"):AddTag(m, "Bld") end)   -- 客户端按距离开关影子（Perf.lua，11-29）
     atomic(m)
     m.Parent = bf
   end

@@ -1603,6 +1603,8 @@ local function building(f, key, x, z, rot, opt)
     light(m, (base * CF(math.min(4.2, w * 0.18), math.min(8.6, h * 0.45), -d / 2 - 0.7)).Position, RGB(255, 196, 132), 0.5, 16, 0.9, nil, 2)
   end
   m:SetAttribute("Imported", n > 0)
+  -- 标签 Bld：客户端（Perf.lua）按离镜头的距离开关这座的影子（远处的房子、废车不投影子，11-29 优化）
+  pcall(function() game:GetService("CollectionService"):AddTag(m, "Bld") end)
   -- 占地（Battle.lua 炸塌房子用：废墟按这个摆）
   m:SetAttribute("BldBase", base)
   m:SetAttribute("BldSize", V(w, h, d))

@@ -74,6 +74,31 @@ check(C.drive ~= nil, "坐进 99A")
 T.tap(Enum.KeyCode.F2)
 R.run(1)
 check(not (C.interiorOn and C.interiorOn()), "99A 按 F2：不进车里")
+-- 11-29（用户「m1没法切换第一人称」）：没有车内的车按 V 照旧换光电模式、不进车里
+local m0 = C.drive and C.drive.mode
+T.tap(Enum.KeyCode.V)
+R.run(0.6)
+check(not (C.interiorOn and C.interiorOn()) and C.drive and C.drive.mode ~= m0, "99A 按 V：不进车里，照旧换光电模式（" .. tostring(m0) .. " → " .. tostring(C.drive and C.drive.mode) .. "）")
+leave()
+print("②b 11-29：M1A1 按 V 进车里、再按 V 回车外（Mac 上 F2～F5 要按住 Fn）")
+local eA = ride("m1a1")
+check(C.drive ~= nil, "坐进 M1A1")
+local mA = C.drive and C.drive.mode
+T.tap(Enum.KeyCode.V)
+T.runUntil(function() return C.interiorOn and C.interiorOn() end, 6)
+check(C.interiorOn and C.interiorOn(), "M1A1 按 V：进车里")
+check(C.drive and C.drive.mode == mA, "按 V 进车里时不换光电模式")
+T.tap(Enum.KeyCode.V)
+R.run(1)
+check(not (C.interiorOn and C.interiorOn()), "再按 V：回车外")
+-- 车顶机枪（用户「机枪不会旋转」）：m1a1i 元数据补了转轴——型号表有 rws、机枪那一栏是 12.7 毫米、视图有机枪自己的转架
+local dA = VD.get("m1a1")
+check(dA and dA.rws ~= nil, "M1A1 有车顶机枪的转轴（rws）")
+local hasH = false
+for _, w in ipairs(dA and dA.weapons or {}) do if w == "hmg" then hasH = true end end
+check(hasH, "M1A1 机枪那一栏是车顶 12.7 毫米（" .. table.concat(dA and dA.weapons or {}, " ") .. "）")
+local dT = VD.get("t90m")
+check(dT and dT.rws ~= nil, "T-90M 也有车顶机枪的转轴（rws）")
 leave()
 local eM = ride("m1a2")
 check(C.drive ~= nil, "坐进 M1A2")

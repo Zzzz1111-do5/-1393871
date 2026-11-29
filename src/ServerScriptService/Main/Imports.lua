@@ -30,7 +30,19 @@ function Imports.init(G)
     W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks") }
   local n, keys, airKeys, shipKeys = 0, {}, {}, {}
   local emptied = {}
-  for _, root in ipairs({ workspace, RS, ServerStorage }) do
+  -- 同名的块导了不止一次（重新导入前没删旧的：用户 11-29 命令栏打不开，删旧零件那一行跑不了）：用最后导入的那份，旧的删掉——
+  --   不然同一辆车两套零件都收进来，客户端拼车时挑到哪份算哪份（新导的舱盖、叶片材质用不上），复制到每个人电脑上的零件也翻倍。
+  --   Studio 新导入的在 Workspace，所以按 ServerStorage → ReplicatedStorage → Workspace 的顺序收，同一处后面的（后导入的）顶替前面的
+  local dup = 0
+  local function put(d, f)
+    local old = f:FindFirstChild(d.Name)
+    if old and old ~= d then
+      old:Destroy()
+      dup += 1
+    end
+    d.Parent = f
+  end
+  for _, root in ipairs({ ServerStorage, RS, workspace }) do
     for _, d in ipairs(root:GetDescendants()) do
       if d:IsA("BasePart") and not d:IsDescendantOf(imported) then
         local kind, key = string.match(d.Name, "^([VASONWBP])_([%w_]-)__[%w_]+$")
@@ -38,25 +50,28 @@ function Imports.init(G)
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-          d.Parent = folder(imported, "FPS_M4")
+          put(d, folder(imported, "FPS_M4"))
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
         elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "P" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-          d.Parent = folder(dest[kind], key)
+          put(d, folder(dest[kind], key))
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
         elseif key then
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-          d.Parent = folder(dest[kind], key)
+          put(d, folder(dest[kind], key))
           n += 1
           if kind == "V" then keys[key] = true elseif kind == "A" then airKeys[key] = true else shipKeys[key] = true end
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
         end
       end
     end
+  end
+  if dup > 0 then
+    print("[全面大战场] 有 " .. dup .. " 块零件重复导入过：用了最后导入的那份（旧的在这次运行里去掉了，地点文件里的不动）")
   end
   -- 导入时外面包着的 Model（V_<键>、Vehicles）：里面空了就删
   for p in pairs(emptied) do
@@ -65,6 +80,35 @@ function Imports.init(G)
       local up = cur.Parent
       cur:Destroy()
       cur = up
+    end
+  end
+  -- 收完还留在 Workspace 里的导入模型（名字对不上：models/ 最外面那批老 GLB、导入时被改了名的……）：这次运行里挪进 ServerStorage，
+  --   不画、不算物理（用户 11-29「训练场天上有一堆乱七八糟的建模」「卡的要死」：导入时摆在镜头前、半空里的整车整楼一直画着）。
+  --   只挪里面全是网格零件、没有脚本 / 人物 / 出生点的；地点文件里的不动，输出窗口列出来
+  do
+    local moved = {}
+    local holder = nil
+    for _, ch in ipairs(workspace:GetChildren()) do
+      if (ch:IsA("Model") or ch:IsA("Folder")) and not ch:IsA("Terrain") then
+        local meshes, bad = 0, false
+        for _, x in ipairs(ch:GetDescendants()) do
+          if x:IsA("MeshPart") then meshes += 1
+          elseif x:IsA("LuaSourceContainer") or x:IsA("Humanoid") or x:IsA("SpawnLocation") or x:IsA("Camera") then bad = true break end
+        end
+        if meshes > 0 and not bad then
+          if not holder then
+            holder = ServerStorage:FindFirstChild("ImportLeftovers") or Instance.new("Folder")
+            holder.Name = "ImportLeftovers"
+            holder.Parent = ServerStorage
+          end
+          table.insert(moved, ch.Name .. "（" .. meshes .. " 块）")
+          ch.Parent = holder
+        end
+      end
+    end
+    if #moved > 0 then
+      warn("[全面大战场] Workspace 里这些导入的模型游戏用不上（零件名字不是 V_ / A_ / B_ … 开头），这次运行先收起来不画："
+        .. table.concat(moved, "、") .. "。在 Studio 里把它们删掉就不会再出现在天上、拖慢游戏")
     end
   end
   local function sorted(t)

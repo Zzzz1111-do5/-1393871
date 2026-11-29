@@ -144,6 +144,51 @@ function Perf.init(G)
     box.Text = table.concat(lines, "\n")
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
+  -- 远处的房子、废车不投影子（11-29，照 Roblox 官方建议、战雷 / 3A 的远景不进阴影贴图；用户「地图不是很精细反而特别卡」）：
+  --   服务器给每座建筑打了标签 Bld（World.building）。每秒按镜头距离挑一次：NEAR 以内投、FAR 以外不投，中间那段保持原样（不来回闪）；
+  --   只改状态变了的那几座。原本就不投影子的零件（碰撞盒、灯）不动
+  do
+    local CS = game:GetService("CollectionService")
+    local NEAR, FAR = 650, 760
+    local reg = {}   -- [model] = { parts = { 零件… }, pos = Vector3, on = bool }
+    local function add(m)
+      if not m:IsA("Model") or reg[m] then return end
+      local parts = {}
+      for _, d in ipairs(m:GetDescendants()) do
+        if d:IsA("BasePart") and d.CastShadow then table.insert(parts, d) end
+      end
+      local ok, pv = pcall(function() return m:GetPivot().Position end)
+      reg[m] = { parts = parts, pos = ok and pv or Vector3.zero, on = true }
+    end
+    for _, m in ipairs(CS:GetTagged("Bld")) do add(m) end
+    CS:GetInstanceAddedSignal("Bld"):Connect(function(m) task.defer(add, m) end)   -- 串流进来的：等零件都到了再记
+    CS:GetInstanceRemovedSignal("Bld"):Connect(function(m) reg[m] = nil end)
+    local acc = 0
+    G.frameConn("shadowlod", function(dt)
+      acc += dt or 0
+      if acc < 1 then return end
+      acc = 0
+      local cam = workspace.CurrentCamera
+      if not cam then return end
+      local cp = cam.CFrame.Position
+      for m, r in pairs(reg) do
+        if not m.Parent then reg[m] = nil
+        else
+          local d = (r.pos - cp).Magnitude
+          local want = (d < NEAR) or (r.on and d < FAR)
+          if want ~= r.on then
+            r.on = want
+            for _, bp in ipairs(r.parts) do bp.CastShadow = want end
+          end
+        end
+      end
+    end)
+    G.shadowLodStats = function()   -- 测试用
+      local n, on = 0, 0
+      for _, r in pairs(reg) do n += 1 if r.on then on += 1 end end
+      return { models = n, on = on }
+    end
+  end
 end
 
 return Perf

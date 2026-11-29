@@ -3,7 +3,7 @@
 --   按摆法表（ReplicatedStorage.SnowPeaks：tools/snow/layout.py 生成，一百七十来座，外圈铺到四万多格）在本机克隆、摆好：
 --   · 只在本机有（不走服务器、不受串流的半径限制，四万格外的山也看得见；服务器那边的高度按 MapSnow 的山体高度图算，飞机撞山照样算）
 --   · 不挡人、不挡射线（体素地形在下面四格托着：谷边山脚的碰撞是体素的）
---   · 离镜头近的先摆、每帧最多摆 PER_FRAME 块（几千块一下摆完会卡一下）；手摆的内圈投影子，外圈自动铺的不投（远处看不出，省显卡）
+--   · 离镜头近的先摆、每帧最多摆 PER_FRAME 块（几千块一下摆完会卡一下）；都不投影子（11-29：原来内圈投，阴影贴图里又画一遍两百万个三角形）
 --   · 换到别的地图全部收掉
 --   G.snowPeaksStats() → { want, placed, missing }（测试、性能面板看）
 local RS = game:GetService("ReplicatedStorage")
@@ -78,7 +78,8 @@ function SnowPeaks.init(G)
     p.Anchored = true
     p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
     p.Locked = true
-    p.CastShadow = not I.fill
+    -- 山体一律不投影子（11-29 优化，照战雷 / 3A：远景不进阴影贴图）：27 座山将近两百万个三角形，原来内圈全投，阴影那一遍又整个画一次
+    p.CastShadow = false
     local ky = I.ky or k   -- 竖着另外放大（山脊拉高、底下的台地埋进雪原）
     p.Size = Vector3.new(ch[5] * k, ch[6] * ky, ch[7] * k)
     -- 转角：layout 里的 yaw 是从上往下看顺时针；Roblox 的 Y 轴转角正的是逆时针 → 取负

@@ -200,6 +200,15 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     return d ~= nil and d.like ~= nil and only[d.like] == true
   end
   G.interiorAllowed = fpAllowed
+  -- 这一下 V 归不归第一人称（车外进车里 / 车里没开观瞄设备时出车外）：有车内的型号、没开瞄准镜、没开观瞄设备
+  local function fpWantsV(st)   -- optic：上面声明的「车里开着的观瞄设备」（开镜那一段赋值）
+    if not st or not st.d or st.sight or optic then return false end
+    if not fpAllowed(st.d.id) then return false end
+    local key = ALIAS[st.d.id] or ALIAS[st.d.like or ""] or st.d.id
+    return Defs[key] ~= nil
+  end
+  G.interiorWantsV = function() return fpWantsV(G.drive) end
+  local fpToastSt, fpToastDone = nil, false   -- 坐上有车内的车提示一次 V（stepInterior）
 
   local function build(st, v)
     if not fpAllowed(v.def.id) then return nil end
@@ -1400,6 +1409,15 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       return
     end
     if cur and cur.spec.air then teardown() end
+    -- 坐上有车内的型号（M1A1、M1A2）：提示一次 V 进车里（用户 11-29「m1没法切换第一人称」——原来只写在车里的提示条上，车外看不到）
+    if st ~= fpToastSt then
+      fpToastSt = st
+      if not fpToastDone and fpWantsV(st) and G.toast then
+        fpToastDone = true
+        G.toast(T("V 进车内第一人称（再按 V 回车外；F2～F5 直接坐到驾驶员 / 炮长 / 车长 / 装填手）",
+          "V: first person inside the tank (V again to leave; F2-F5 jump to a crew seat)"), "info")
+      end
+    end
     if not prewarmed and G.opticPrewarm then prewarmed = true G.opticPrewarm(IP_KEYS) end   -- 一上车就在后台把真模型部件生成好
     local v = G.viewById and G.viewById(st.id)
     if not v or not v.hullF then return end
@@ -1532,8 +1550,8 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
         table.insert(fk, "F" .. ((named and FN[k2]) or (i + 1)) .. " " .. T(lb[1], lb[2]))
       end
       local tk = (st and st.d and st.d.turret) and T("方向键转炮塔、抬压炮 · WASD 开车 · ", "arrows traverse / elevate · WASD drive · ") or ""
-      hint.Text = tk .. T("C 车外 · " .. table.concat(fk, "  ") .. " · Shift / G / T 观瞄设备 · B 导演镜头 · L 车内灯 · U 藏界面 · 滚轮变焦",
-        "C exterior · " .. table.concat(fk, "  ") .. " · Shift / G / T optics · B free cam · L lights · U hide UI · wheel zoom")
+      hint.Text = tk .. T("V 回车外 · C 换下一个乘员位 · " .. table.concat(fk, "  ") .. " · Shift / G / T 观瞄设备 · B 导演镜头 · L 车内灯 · U 藏界面 · 滚轮变焦",
+        "V exterior · C next seat · " .. table.concat(fk, "  ") .. " · Shift / G / T optics · B free cam · L lights · U hide UI · wheel zoom")
     end
   end
 
@@ -2778,6 +2796,19 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       return
     end
     local k = io.KeyCode
+    -- V：车外 ↔ 车里第一人称（用户 11-29「m1没法切换第一人称」：Mac 上 F2～F5 要按住 Fn 才算 F 键，车外的 C 又归了望远镜——
+    --   同飞机座舱、步兵，V 一键进出，坐到上次那个乘员位（没坐过：这型车第一个，坦克是炮长）；开着观瞄设备时 V 照旧换昼光 / 热像（Drive.lua）
+    if k == Enum.KeyCode.V and fpWantsV(st) then
+      if mode == nil then
+        mode, station = "seat", nil
+        if cur then enterStation(cur, lastStation[cur.key] or cur.spec.order[1]) end
+      else
+        mode = nil
+        if cur and cur.model.Parent then cur.model.Parent = nil end
+        cam.FieldOfView = 70
+      end
+      return
+    end
     if k == Enum.KeyCode.T and (mode == nil or (optic and optic.quick)) and not st.sight then
       -- T：车外直接进车长的主观瞄（用户 11-21：99A 模型上那个多边形的观瞄舱——车长周视瞄准镜，要能第一人称看出去；M1A2 是 CITV）：
       --   坐到车长位、开他的主镜（镜头在观瞄舱的位置，鼠标转镜头、炮塔不动，Z 变倍、V 换热像）；这样开的镜里再按 T：关镜、回车外

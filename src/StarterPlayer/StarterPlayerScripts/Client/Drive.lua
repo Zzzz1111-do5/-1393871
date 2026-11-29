@@ -2360,7 +2360,8 @@ function Drive.init(G)
       tryFire()
     elseif io.UserInputType == Enum.UserInputType.MouseButton2 then
       toggleSight()
-    elseif k == Enum.KeyCode.V or (k == Enum.KeyCode.N and st.sight) then   -- 光电模式：昼光 → 夜视 → 热成像白热 → 黑热（没开镜时 N 是夜视仪，Night.lua）
+    elseif (k == Enum.KeyCode.V and not (G.interiorWantsV and G.interiorWantsV())) or (k == Enum.KeyCode.N and st.sight) then   -- 光电模式：昼光 → 夜视 → 热成像白热 → 黑热（没开镜时 N 是夜视仪，Night.lua）
+      --   有车内的型号（M1A1、M1A2）没开镜时 V 归第一人称（Interior.lua，用户 11-29「m1没法切换第一人称」）
       nextMode()
     elseif k == Enum.KeyCode.Z then
       syncZooms()

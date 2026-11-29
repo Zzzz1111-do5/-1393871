@@ -38,6 +38,20 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-29 第四包（地图优化、雪地上黑色「晶体」一样的树、M1 进不了第一人称、M1 / T-90M 车顶机枪不转、重复导入）：
+    1) 换游戏文件（或者「三、只换脚本」：插入 ScriptsUpdate.rbxmx，插件自动换好）
+    2) 换一次插件（只这一次）：插入 ScriptsUpdate.rbxmx 以后，资源管理器的 Workspace 里多一个 Script「全面大战场插件_右键存成本地插件」——
+       右键它 →「Save / Export」→「Save as Local Plugin…」，同名覆盖旧插件，存好以后把这个 Script 删掉。
+       新插件多做一件事：把山体、树木石头、房子的网格改成 Performance（远处自动减面，游戏脚本改不了这一项）、冬季树的叶片改成镂空；
+       以后每次打开地点、每次导入新模型都会自动做，Output 里写「导入模型优化：… 块」。做完记得保存
+    3) 想要原模型的树叶（可选）：重新「导入 3D」一次 scenery/winter.glb（叶片材质换成了 BLEND，导进来就是镂空的）。
+       不重导也行：游戏里看到叶片画成实心时，自动换成零件拼的雪松（不会再是一团团黑色的卡片）
+    · 重新导入以前不用再跑删旧零件那一行：开服时同名的零件只留最后导入的那份。Studio 里旧的那份还在 Workspace，嫌占地方就在资源管理器里删掉旧的那个模型
+    · Workspace 里名字对不上的导入模型（models/ 最外面那批老 GLB 之类，原来摆在半空里一直画着）：开服时先收起来不画，Output 里列出名字，在 Studio 里删掉就行
+    · 第一人称：M1A1 / M1A2 坐进车里按 V（再按 V 回车外）；F2～F5 照旧（Mac 上要按住 Fn）
+    · 猎豹防空坦克原来整车粉红、BMP-2 淡紫粉（原模型没贴图，转换时留的是占位色）：换成青铜绿 / 苏军保护绿，只换游戏文件就生效（不用重导）
+    · 卡的话按 Fn+F7 开性能面板（帧率、各模块每帧用多少毫秒、渲染的 CPU / GPU 时间），截图发过来
+    · 优化做法和出处：docs/perf_research.md（战雷 / 3A 怎么做，本游戏照着改了什么）
   11-29 第三包（舱盖一直关着、望远镜不再被探出来的车长挡住、机枪曳光改成红色细长线飞得快、机炮打地面往四周炸开、坦克不再乱跳、
     开镜打机炮不闪白圈、机炮连射少喷尘土减卡）：
     换游戏文件（或者「三、只换脚本」），另外重导一个文件——

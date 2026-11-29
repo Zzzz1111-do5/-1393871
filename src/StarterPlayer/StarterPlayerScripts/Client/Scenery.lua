@@ -43,7 +43,10 @@ function Scenery.init(G)
     if n then quality = n end
   end)
   local K = 0.6 + quality * 0.05
-  local D = { near = 130 * K, mid = 210 * K, far = 1300 * K, broad = 540 * K, bush = 300 * K, rock = 480 * K, grass = 115 * K, flower = 135 * K }
+  -- wnear：雪山的冬季树多远以内画整棵（树枝几层叶片卡片），再远到 far 只画一层「Planes」（整棵树的轮廓片，一块零件）——
+  --   同战雷、3A 的植被远近分档（近处全模型、远处替身）；雪山 12500 棵树，原来一直整棵画到 far
+  local D = { near = 130 * K, mid = 210 * K, far = 1300 * K, broad = 540 * K, bush = 300 * K, rock = 480 * K, grass = 115 * K, flower = 135 * K,
+    wnear = 380 * K }
   -- 没有远景版本的针叶树：远处借身高差不多的冷杉公告板（松树 50 格高 → fir2_f，小冷杉 → fir5_f）
   local FAR_PROXY = { pine = "fir2_f", nfir = "fir5_f" }
   local LAYER_R = { tree = D.far, bush = D.bush, rock = D.rock, grass = D.grass, flower = D.flower }
@@ -65,7 +68,9 @@ function Scenery.init(G)
       -- 钢城的树（撞得倒的那些，Map.TREES）：阔叶树没有作者给的远景版本，再远到 D.far 的八成画一棵零件拼的（树干 + 一团树冠），远处的林子、行道树不会一下没了
       if kind == "broad" and G.Map and G.Map.TREES and d < D.far * 0.8 then return "broad_p" end
       return nil
-    elseif kind == "winter" then return (d < D.far) and k or nil   -- 冬天的树（雪山）：一棵一两百个三角形，不用远景版本，一直画到最远
+    elseif kind == "winter" then   -- 冬天的树（雪山）：近处整棵，再远只画轮廓片（_p），far 以外不画
+      if d < D.wnear then return k end
+      return (d < D.far) and (k .. "_p") or nil
     elseif kind == "bush" or kind == "log" then return (d < D.bush) and k or nil
     elseif kind == "rock" or kind == "outcrop" then return (d < D.rock) and k or nil
     elseif kind == "grass" then return (d < D.grass) and k or nil
@@ -153,17 +158,49 @@ function Scenery.init(G)
     end
     return list
   end
-  -- 导入的原模型：各块按元数据里的中心找回这株的原点
-  local function fromImport(k)
+  -- 树叶、灌木的叶片卡片能不能镂空（用户 11-29 截图：雪地上一团团黑的「晶体」、天上一大片——冬季树包的叶片卡片整片画成了实心）：
+  --   原模型的叶片材质是 glTF 的 MASK（镂空），Studio 导入成 SurfaceAppearance 时 AlphaMode 不是 Transparency，透明的地方照样画出来。
+  --   AlphaMode 不对先试着改成 Transparency（Roblox 文档：叶子这种硬边的镂空用 Transparency、零件 Transparency = 0——走镂空，便宜）；
+  --   改不了、或者贴图加载失败（Tint 报的）：不用导入的树，换零件拼的雪松（不难看、也不卡）。重新导入 11-29 的 winter.glb（叶片换成 BLEND）就好了
+  local FOLIAGE = { winter = true, bush = true }
+  local foliageBad, foliageWarned = false, false
+  local function foliageWarn(why)
+    if foliageWarned then return end
+    foliageWarned = true
+    warn("[全面大战场] 冬季树包（winter.glb）的叶片" .. why .. "：先用零件拼的树。重新「导入 3D」一次 models/scenery/winter.glb（11-29 版，叶片材质换成了 BLEND）就能用回原模型")
+  end
+  local function alphaOk(p)
+    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+    if sa then
+      if sa.AlphaMode ~= Enum.AlphaMode.Transparency then
+        pcall(function() sa.AlphaMode = Enum.AlphaMode.Transparency end)
+      end
+      return sa.AlphaMode == Enum.AlphaMode.Transparency
+    end
+    local ok, tid = pcall(function() return p.TextureID end)
+    return ok and (tid or "") ~= ""   -- MeshPart 的 TextureID：贴图的透明通道直接镂空
+  end
+  -- 导入的原模型：各块按元数据里的中心找回这株的原点（only：只要这一块，冬季树远处的轮廓片）
+  local function fromImport(k, only)
     local f = importedFolder()
     local src = f and f:FindFirstChild(k)
     local m = META[k]
     if not src or not m then return nil end
     local parts = {}
     for _, p in ipairs(src:GetChildren()) do
-      if p:IsA("BasePart") then table.insert(parts, p) end
+      if p:IsA("BasePart") and (not only or string.match(p.Name, "__([%w_]+)$") == only) then table.insert(parts, p) end
     end
     if #parts == 0 then return nil end
+    if FOLIAGE[m.kind] then
+      if foliageBad then return nil end
+      for _, p in ipairs(parts) do
+        if not alphaOk(p) then
+          foliageBad = true
+          foliageWarn("镂空不起作用（导入时 AlphaMode 没设成 Transparency）")
+          return nil
+        end
+      end
+    end
     -- 各块照元数据里的中心摆（相对这株的原点），再补回导入时转掉的半圈（ImportTurn.lua）——不用导入零件自己的位置和朝向
     local byName = {}
     for _, pm in ipairs(m.parts) do byName[pm.name] = pm end
@@ -183,7 +220,17 @@ function Scenery.init(G)
         trunk(t, 24, 1.6)
         ball(t, 30, V(0, 30, 0), LEAF, Enum.Material.LeafyGrass)
       else
-        t = fromImport(k) or fallback(k)
+        local base = string.match(k, "^(.-)_p$")
+        if base and META[base] and META[base].kind == "winter" then   -- 冬季树远处：只要轮廓片；没有就一团挂雪的树冠（一块零件）
+          t = fromImport(base, "Planes")
+          if not t then
+            local m = META[base]
+            t = {}
+            ball(t, m.r * 1.3, V(0, m.h * 0.58, 0), RGB(200, 204, 208), Enum.Material.Snow)
+          end
+        else
+          t = fromImport(k) or fallback(k)
+        end
       end
       templates[k] = t
     end
@@ -461,6 +508,42 @@ function Scenery.init(G)
     return changes
   end
   G.sceneryUpdate = update
+
+  -- 叶片贴图加载失败（Tint 报的：导入时没传上去、还在审核）：已经摆出去的导入树全换成零件拼的——模板、对象池清掉，下一次更新重摆
+  --   （不然 Tint 给叶片卡片上平均色，一棵树就是一团实心的深色卡片）
+  local function resetFoliage()
+    local function foliageKey(k)
+      local base = k and (string.match(k, "^(.-)_p$") or k)
+      local m = base and META[base]
+      return m ~= nil and FOLIAGE[m.kind] == true
+    end
+    for _, c in pairs(cells) do
+      for _, layer in ipairs(LAYERS) do
+        for _, it in ipairs(c[layer] or {}) do
+          if it.inst and foliageKey(it.cur) then
+            for _, p in ipairs(it.inst.parts) do p:Destroy() end
+            it.inst, it.cur = nil, nil
+            nLive -= 1
+          end
+        end
+      end
+    end
+    for key, pool in pairs(pools) do
+      if foliageKey(string.match(key, "^(.-)#")) then
+        for _, inst in ipairs(pool) do for _, p in ipairs(inst.parts) do p:Destroy() end end
+        pools[key] = nil
+      end
+    end
+    for k in pairs(templates) do if foliageKey(k) then templates[k] = nil end end
+    lastPos = nil
+  end
+  Tint.onBad(function(name)
+    if foliageBad or not string.match(name, "^N_w[ts]%d+__") then return end
+    foliageBad = true
+    foliageWarn("贴图加载失败（导入时没传上去、或者还在审核）")
+    resetFoliage()
+  end)
+  G.sceneryFoliageBad = function() return foliageBad end   -- 测试用
 
   ---------------------------------------------------------------- 倒下的树（钢城 Map.TREES；服务器 Trees.lua 记谁倒了、往哪边倒）
   --   服务器发 fx { k = "tree", id, d 往哪边倒（方位角）}：这棵从直立往那边倒下去（1.3 秒，越倒越快，落地弹一下），倒完躺着（枝叶撑着，八十多度）；

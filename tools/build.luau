@@ -214,7 +214,13 @@ for _, svcName in sorted(fs.readDir("src")) do
 	f.Parent = pack
 end
 count = count0
-local packXml = protectSource(roblox.serializeModel({ pack }, true))
+-- 11-29：更新包里另带一份插件（tools/studio/ScriptsSwapPlugin.lua：换脚本 + 导入模型优化）——插进来以后右键它「Save as Local Plugin…」覆盖旧插件
+--   （命令栏打不开的用户靠插件换脚本；旧插件只认 ScriptsUpdate 文件夹，这个 Script 在文件夹外面，不会被它删掉）。
+--   普通 Script：编辑状态下不运行；测试运行时第一行看不是编辑状态就退出
+local plug = Instance.new("Script")
+plug.Name = "全面大战场插件_右键存成本地插件"
+plug.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
+local packXml = protectSource(roblox.serializeModel({ pack, plug }, true))
 local packOut = string.gsub(out, "[^/\\]+$", "ScriptsUpdate.rbxmx")
 fs.writeFile(packOut, packXml)
 print("写好了 " .. packOut .. "（只换脚本的更新包）；构建标记 " .. stamp)
