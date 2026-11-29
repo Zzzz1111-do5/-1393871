@@ -76,6 +76,13 @@ function MapUI.init(G)
       if y < 90 then return 4 end
       return 5
     end
+    if Map.SNOW then   -- 雪山（11-29 起谷外是雪原，没有海）：谷底、谷边、山麓、高山、雪峰
+      if y < 30 then return 1 end
+      if y < 120 then return 2 end
+      if y < 400 then return 3 end
+      if y < 1200 then return 4 end
+      return 5
+    end
     if y <= 0.3 then return nil end
     if y < 4 then return 1 end
     if y < 40 then return 2 end
@@ -98,6 +105,16 @@ function MapUI.init(G)
     root.BackgroundColor3 = SEA.map
   end   -- 海是地图本身的颜色，不跟着界面改绿（用户 11-19：小地图不要黑绿、要拟真）
   sandsPalette()
+  -- 雪山（MapSnow）的色块（用户 11-29「小地图为什么是绿色的」：原来照草地配色画成了暗绿）：雪白、往高处偏灰蓝，雪峰灰白；
+  --   谷外的雪原（原来是海）是底色
+  local function snowPalette()
+    if not Map.SNOW then return end
+    BAND = { RGB(168, 174, 182), RGB(156, 163, 173), RGB(142, 150, 162), RGB(128, 134, 146), RGB(150, 156, 166), RGB(156, 163, 173) }
+    MINI = { RGB(198, 204, 212), RGB(186, 193, 203), RGB(170, 178, 190), RGB(150, 156, 168), RGB(178, 184, 194), RGB(186, 193, 203) }
+    SEA.map, SEA.mini = RGB(168, 174, 182), RGB(198, 204, 212)
+    root.BackgroundColor3 = SEA.map
+  end
+  snowPalette()
   local theme = "map"
   local landBand = {}   -- 陆地块 → 档（换配色用）
   local roads = {}
@@ -469,6 +486,7 @@ function MapUI.init(G)
     G.onMap(function()
       extent()
       sandsPalette()
+      snowPalette()
       for k, t in pairs(tiles) do
         if t.lab then t.lab:Destroy() end
         if t.img then pcall(function() t.img:Destroy() end) end

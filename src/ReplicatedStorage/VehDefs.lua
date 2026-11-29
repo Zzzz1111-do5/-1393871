@@ -93,6 +93,12 @@ VehDefs.W = {
     vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.3, ship = 0.5, fort = 1.0 }, fx = "tank", cal = 0.26 },
   ac30 = { kind = "shell", dmg = 60, speed = 1150, drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
+  -- BMP-2 / BMP-2M 的 2A42 30 毫米机关炮（11-29 用户「步战车是否平衡」查出来的：原来用上面那行 ac30——旧的游戏值，初速只有 411 米 / 秒，
+  --   同一门 2A42 在 BMPT 上 1120 米 / 秒、08 式的 ZPT-99 970 米 / 秒，BMP-2 的炮弹慢一倍多、远了很难打中）：
+  --   3UBR6 穿甲曳光弹初速 970 米 / 秒；高射速档 550 发 / 分（真炮 550～800）；双路供弹一共 500 发（穿甲弹链 160 发 + 榴弹链 340 发，
+  --   游戏里一条 160 发、打完 6 秒换下一条）。ac30 那一行留给 M-SHORAD
+  ac2a42 = { kind = "shell", dmg = 60, speed = 2716, drop = 0.18, splash = 4, rate = 0.109, mag = 160, reload = 6, reserve = 340, range = 2800,
+    vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- BMPT「终结者」的两门 2A42 30 毫米机关炮（11-29）：同一个炮座上并排两门、一起打（高射速每门 550～800 发 / 分，两门按 1100 发 / 分算）；
   --   3UBR8 脱壳穿甲曳光弹初速约 1120 米 / 秒（1 公里约 35～45 毫米，穿深按 ac30 那一行）；车里 850 发，两条弹链各 425 发
   --   11-29（战雷维基 ussr_bmpt）：两条 425 发的弹带一共 850 发（两门交替打、一起打完，不换弹匣）；弹带五种（Ballistics.GUN.ac30x2），换弹带要 6 秒
@@ -391,9 +397,9 @@ D.bmp2 = tracked({ cat = "apc", L = 18.9, W = 8.7, H = 6.9, hullH = 5.1, clear =
   sight = V(-1.0, 4.4, -1.0),
   smoke = { banks = { { at = V(2.2, 4.0, 0.8), yaw = 40 }, { at = V(-2.2, 4.0, 0.8), yaw = -40 } }, n = 3 },
   sightZoom = { day = { 6 }, th = { 5.3 } },   -- BPK-1-42 炮长瞄准镜：昼光 6 倍、夜视 5.3 倍
-  weapons = { "ac30", "konkurs", "coax" }, seats = 8 })
+  weapons = { "ac2a42", "konkurs", "coax" }, seats = 8 })
 -- BMP-2M（2000 年代）：「海岸」战斗模块——同一门 2A42，炮塔两侧四联装 9M133「短号」，BPK-3-42 热像瞄准镜（模型还是 BMP-2 的炮塔，科技树写「同族模型」）
-D.bmp2m = variant(D.bmp2, { weapons = { "ac30", "kornet", "coax" }, sightZoom = { day = { 4, 12 }, th = { 3.6, 12 } } })
+D.bmp2m = variant(D.bmp2, { weapons = { "ac2a42", "kornet", "coax" }, sightZoom = { day = { 4, 12 }, th = { 3.6, 12 } } })
 -- BMPT「终结者」坦克支援战车（用户 11-29「做完这些再做个bmpt」，又指定了模型「bmpt用这个」：rran81 为 WARNO 模组自己做的，
 --   tools/models/blveh.json bmpt）：T-90 底盘的原版终结者（Object 199「框架」，2011 年起少量装备）：47 吨、V-92S2 1000 马力、公路 60 公里 / 时；
 --   无人战斗模块：两门 2A42 30 毫米机关炮（共 850 发）+ 并列 PKTM 机枪、两侧四具 9M120「攻击-T」反坦克导弹（800 毫米、5.8 公里），
@@ -815,7 +821,17 @@ do
         end
         -- 炮长主瞄准镜、并列机枪口照原模型（用户：观瞄系统位置要对）：瞄准镜视角从模型上那个镜头看出去
         if info.sight then d.sight = V(info.sight[1], info.sight[2], info.sight[3]) - tur end
-        if info.coax then d.coax = V(info.coax[1], info.coax[2], info.coax[3]) - tur end
+        -- 并列机枪口（用户 11-29「机枪开火位置不对」）：tools/models/coaxmeasure.py 在原模型的防盾正面量的（原来手写的点没跟着原模型的炮塔挪），
+        --   枪口就在防盾面上往前一点；原模型防盾上看不到机枪的（coax = false，「有的坦克没有机枪就别弄了」）把并列机枪那一栏去掉
+        if info.coax == false then
+          d.coax = nil
+          for i = #d.weapons, 1, -1 do
+            if d.weapons[i] == "coax" then table.remove(d.weapons, i) end
+          end
+        elseif info.coax then
+          d.coax = V(info.coax[1], info.coax[2], info.coax[3]) - tur
+          d.coaxLen = 0.3
+        end
         -- 遥控武器站（M1A2 车长位的 CROWS + M2）：底座跟着炮塔转、自己再转，M2 自己俯仰；机枪那一栏从并列机枪换成它的 12.7 毫米机枪
         --   （用户：机枪也要能转动、开火位置和枪口对上、弹道顺着枪管）
         -- 同一个原模型的几型车各自微调（VariantLooks，用户 11-29）：炮管长短（豹 2A4 的 L/44、M1 的 105 毫米）——炮口跟着挪；
@@ -920,8 +936,9 @@ function VehDefs.muzzle(d, base, yaw, pitch, which, my, mp, bi)
     return VehDefs.rwsCF(d, base, yaw, my, mp) * CFrame.new(0, 0, -d.rws.len)
   end
   if which == "coax" and d.coax then
-    local t = VehDefs.turretCF(d, base, yaw) * CFrame.new(d.coax) * CFrame.Angles(math.rad(pitch or 0), 0, 0)
-    return t * CFrame.new(0, 0, -1.2)
+    -- 并列机枪装在炮上（跟炮一起绕炮耳轴俯仰）：炮耳轴的坐标系里挪到机枪口，再往前 coaxLen（原模型量的 0.3 格，手写的 1.2 格）
+    local g = VehDefs.gunCF(d, base, yaw, pitch)
+    return g * CFrame.new(d.coax - d.gun.pivot) * CFrame.new(0, 0, -(d.coaxLen or 1.2))
   end
   local b = bi and d.gun.barrels and d.gun.barrels[bi]
   local g = VehDefs.gunCF(d, base, yaw, pitch)

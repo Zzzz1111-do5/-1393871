@@ -268,6 +268,12 @@ W.WPN = {
   ac30 = { p0 = 70, fall = 25, t = "ke", spall = 18, n = 4, core = 1.2 },      -- 30 毫米（2A72 / Mk44）脱壳穿甲弹
   ac30x2 = { p0 = 70, fall = 25, t = "ke", spall = 18, n = 4, core = 1.2 },    -- BMPT 的两门 2A42（3UBR8，同上）
   zpt99 = { p0 = 66, fall = 25, t = "ke", spall = 18, n = 4, core = 1.2 },     -- 08 式的 ZPT-99 30 毫米脱壳穿甲弹（估）
+  -- 11-29（用户「步战车是否平衡」，查出来的）：这几样原来没有自己的表项，按武器种类落到通用的那一行——
+  --   黄鼠狼 1A3 的米兰导弹落到 W.KIND.gun（8 毫米！打坦克一点用没有）、Rh 202 落到 W.KIND.shell（当成 40 毫米榴弹、不随距离掉）
+  rh202 = { p0 = 55, fall = 15, t = "ke", spall = 16, n = 4, core = 1.0 },     -- Rh 202 20 毫米 DM63 脱壳穿甲弹（1 公里约 40 毫米）
+  milan = { p0 = 530, t = "ce", spall = 20, n = 12, core = 2.2 },               -- 「米兰 2」单装药破甲约 530 毫米（不是串联：爆反挡得住）
+  ac2a42 = { p0 = 70, fall = 25, t = "ke", spall = 18, n = 4, core = 1.2 },    -- BMP-2 / BMP-2M 的 2A42（3UBR6 / 3UBR8，同 ac30）
+  ag30 = { p0 = 10, t = "he", spall = 24, n = 7, core = 0, blast = 1.2 },     -- BMPT 的 AG-30M 30 毫米榴弹（原来落到通用炮弹：40 毫米穿深，掀得动坦克顶）
   hj73c = { p0 = 650, t = "ce", spall = 20, n = 12, core = 2.2, tandem = true },   -- 红箭-73C 串联破甲（估）
   hj73c4 = { p0 = 650, t = "ce", spall = 20, n = 12, core = 2.2, tandem = true },  -- 04 式改的四联箱（同红箭-73C）
   rkt9 = { p0 = 22, t = "he", spall = 40, n = 14, core = 0, blast = 2.6 },         -- 04 式改的九管火箭巢：80 毫米杀爆火箭弹（同 S-8 杀爆型，估）
@@ -309,6 +315,8 @@ W.KIND = {
   mortar = { p0 = 25, t = "he", spall = 40, n = 10, core = 0, blast = 2.0 },
   shell = { p0 = 40, t = "he", spall = 40, n = 12, core = 0, blast = 2.2 },
   gun = { p0 = 8, fall = 5, t = "ke", spall = 0, n = 0, core = 0 },
+  -- 11-29：反坦克导弹（kind = "atgm"）原来没有这一行——没写表项的导弹落到 gun（8 毫米）；兜底按单装药破甲 600 毫米
+  atgm = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.2 },
 }
 -- 这一发的穿深：返回（毫米，表项）；distM 飞了多少米
 -- 车上的武器表（VehDefs.W）没有 id 字段（飞机、舰艇、工事的有）：按表反查它在 VehDefs.W 里的键，W.WPN 才认得

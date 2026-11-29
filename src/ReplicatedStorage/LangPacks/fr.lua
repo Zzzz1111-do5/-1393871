@@ -1452,6 +1452,7 @@ return {
     ["vw.ac25"] = "Canon automatique de 25 mm KBA",
     ["vw.ac25g"] = "Canon de 25 mm à 6 tubes",
     ["vw.ac30"] = "Canon automatique de 30 mm",
+    ["vw.ac2a42"] = "Canon automatique 2A42 de 30 mm",
     ["vw.ac30x2"] = "Deux canons automatiques 2A42 de 30 mm",
     ["vw.ac35"] = "Canon antiaérien de 35 mm",
     ["vw.ag30"] = "2 lance-grenades automatiques AG-30M de 30 mm",

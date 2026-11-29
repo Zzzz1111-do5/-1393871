@@ -1,39 +1,67 @@
 -- 全面大战场——真录音（用户 11-21：声音要逼真，「你来处理声音找音源」）
 --   都是 Roblox 创作者商店里公开的音频（任何游戏都能直接用，不用自己上传），挑的是认证创作者上传、名字写清楚是什么的：
 --   · ProSoundEffects：Roblox 2022 年买下授权、免费给所有游戏用的专业音效库（步枪、爆炸、子弹呼啸、跳弹、金属撞击、音爆）
---   · Red Bear Community（认证群组）：坦克炮车外 / 车内的录音、炮弹和航弹爆炸
+--   · Red Bear Community（认证群组）：炮弹和航弹爆炸（坦克炮 11-29 换成了 ProSoundEffects 的）
 --   · 其他认证创作者：坦克发动机、喷气发动机、休伊直升机旋翼、舰船发动机、导弹发射、12.7 毫米机枪
 --   Fx.lua 开局预载：哪个载不下来（被删、被设成私有、没网）就退回原来用 Roblox 自带声音叠出来的那个，不会没声音
 --   每项：ids 几个录音（每次随机挑一个）、vol 音量、s 播放速度范围、loop 循环（true 整段循环；{ 起, 止 } 只循环这一段）、len 大概多长（秒）、src 出处
 return {
-	-- 坦克炮：车外听（别人开炮、第三人称）和车里听（自己在车内 / 炮长镜里开炮：闷、震）
-	tankGun = { ids = { 18221697746, 18245544654 }, vol = 1.8, s = { 0.82, 0.9 }, len = 4,
-		src = "Red Bear Community：88mm_cannon_body_EXT_、76mm_Cannon_Body_EXT_01" },
-	tankGunIn = { ids = { 18221692752, 18221699254 }, vol = 1.6, s = { 0.82, 0.9 }, len = 4,
-		src = "Red Bear Community：88mm_cannon_body_INT_04、88mm_cannon_body_INT" },
-	-- 坦克炮分层（用户 11-28 晚「坦克开炮声音 炮弹击中地面的声音和效果没有还原战雷」，Fx.lua tankGunSnd）：上面那条炮声本体以外再叠——
-	--   都是 ProSoundEffects（描述按 economy 接口查过）；reg：每条录音截哪一段（秒，下载 Ogg 按包络、频谱挑的：起爆前一点点到下一个声音之前）
-	--   炸裂 gunCrack：迫击炮爆炸——开头 50 毫秒一下尖的（1.6～4 千赫），紧跟一记很沉的低频（四五十赫兹，0.4～0.8 秒散完），当炮口那一下
-	--     （Mortar Explosion 4 后面又炸一下、6 跟 5 是同一条，不用）
-	gunCrack = { ids = { 9116973350, 9116973348, 9116973611, 9116973607 }, vol = 1.5, s = { 0.86, 0.94 }, len = 1.2,
-		src = "ProSoundEffects：Mortar Explosion 1、2、3、5" },
-	--   低频冲击 gunSub：压力波那一记「咚」——Big Low-End Impacts 4（0.2 秒起爆、三四十赫兹、两秒散完）、Deep Hits Big Reverberant Booms（开头那一记）
-	gunSub = { ids = { 9113436063, 9125484367 }, vol = 1.2, s = { 0.96, 1.02 }, len = 2.2,
-		reg = { [9113436063] = { 0.17, 2.3 }, [9125484367] = { 0, 1.6 } },
-		src = "ProSoundEffects：Big Low-End Impacts 4、Deep Hits Big Reverberant Booms Rumbling Tail" },
+	-- 坦克炮（用户 11-29「坦克开炮声音和装填声音目前都不号（好）」——整套重做，全换成能下载下来量过的 ProSoundEffects 录音，Fx.lua tankGunSnd）：
+	--   原来的毛病（下载 Ogg、按 1.5 千赫以上 / 160 赫兹以下两段包络量的）：炸裂层四条迫击炮爆炸里有两条（Mortar Explosion 2、5）0.34 秒后又炸一下，
+	--   高频那一下只比头一下低 3～5 分贝——一炮听着像「砰、砰」两声；低频冲击、回声截得太长，一记接一记地「咚、咚」；
+	--   车外本体那条（Red Bear Community 的录音，名字像游戏里扒的）下载不下来、量不了起爆点，跟别的层对不齐。
+	--   reg：每条录音截哪一段 { 起, 止, 最后淡出几秒 }（秒，录音自己的时间）；hit：从截取起点到最响那一下多少秒（装填声按它对时间）
+	--   本体 tankGun：巴雷特 M82 .50 单发（起爆 5 毫秒到顶，30～250 赫兹占一半多）放慢到 0.55 倍上下：炮口那一下的冲击、低频都在，
+	--     录音里 0.26～0.34 秒那一下地面反射放慢以后变成半秒上下的一声回响；只截开头 1.3～1.4 秒（后面是底噪），最后半秒淡出
+	--     （第 4 条 0.14 秒就有一下很响的反射、第 8 条 0.18 秒又是一下脆的：不用）
+	tankGun = { ids = { 9118173739, 9118173999, 9118173988 }, vol = 2.2, s = { 0.53, 0.58 }, len = 1.4,
+		reg = { [9118173739] = { 0, 1.4, 0.5 }, [9118173999] = { 0, 1.4, 0.5 }, [9118173988] = { 0, 1.3, 0.5 } },
+		src = "ProSoundEffects：Rifle Single Shots 1、2、3（Barrett M82 .50 Cal, Single Shots）" },
+	--   车里（自己在炮长镜 / 车内开炮）：同三条放得更慢、Fx 再压掉高音——闷、沉的一记「嗵」
+	tankGunIn = { ids = { 9118173739, 9118173999, 9118173988 }, vol = 2.1, s = { 0.46, 0.5 }, len = 1.4,
+		reg = { [9118173739] = { 0, 1.4, 0.6 }, [9118173999] = { 0, 1.4, 0.6 }, [9118173988] = { 0, 1.3, 0.6 } },
+		src = "ProSoundEffects：Rifle Single Shots 1、2、3" },
+	--   炸裂 gunCrack：迫击炮爆炸开头那一下尖的（1～4 千赫，50 毫秒）+ 紧跟的一记沉的（四五十赫兹）——只用只炸一下的 1、3（3 截到 0.5 秒）
+	gunCrack = { ids = { 9116973350, 9116973611 }, vol = 1.4, s = { 0.86, 0.94 }, len = 0.6,
+		reg = { [9116973350] = { 0, 0.56, 0.15 }, [9116973611] = { 0, 0.5, 0.2 } },
+		src = "ProSoundEffects：Mortar Explosion 1、3" },
+	--   低频冲击 gunSub：压力波那一记「咚」——Big Low-End Impacts 1、3、4 各截一记（起爆前一点点起、1.5 秒左右、后 0.6 秒淡出，后面再鼓起来的那几下不要）
+	gunSub = { ids = { 9113435763, 9113436052, 9113436063 }, vol = 1.3, s = { 0.95, 1.02 }, len = 1.5,
+		reg = { [9113435763] = { 0.06, 1.5, 0.6 }, [9113436052] = { 0.2, 1.6, 0.6 }, [9113436063] = { 0.15, 1.5, 0.6 } },
+		src = "ProSoundEffects：Big Low-End Impacts 1、3、4" },
 	--   回声 gunTail：炮声撞到山、楼上滚回来的一长串低沉轰隆——Thunder Distant Boom Thud Rapid Hits 13（0.5～3 秒、八九十赫兹）、
-	--     Thunder Cracks Big Rumbling Blasts Booming 2（0.25 秒起、一秒以后剩低沉的滚动）
+	--     Thunder Cracks Big Rumbling Blasts Booming 2（0.25 秒起、一秒以后剩低沉的滚动）；最后一秒淡出
 	gunTail = { ids = { 9120017668, 9120016021 }, vol = 1.3, s = { 0.92, 1.04 }, len = 3.4,
-		reg = { [9120017668] = { 0.4, 3.6 }, [9120016021] = { 0.2, 3.8 } },
+		reg = { [9120017668] = { 0.4, 3.6, 1 }, [9120016021] = { 0.2, 3.8, 1.2 } },
 		src = "ProSoundEffects：Thunder Distant Boom Thud Rapid Hits 13、Thunder Cracks Big Rumbling Blasts Booming 2" },
 	--   远处 gunFar：一两公里外听到的一记闷闷的「咚」——Artillery Distant 2 最后那一记（1.25 秒起、七八十赫兹、三秒多散完）、Artillery Distant 3 第一记
 	gunFar = { ids = { 9113169432, 9113169435 }, vol = 1.8, s = { 0.95, 1.05 }, len = 3.4,
-		reg = { [9113169432] = { 1.18, 4.6 }, [9113169435] = { 0.82, 1.36 } },
+		reg = { [9113169432] = { 1.18, 4.6, 1 }, [9113169435] = { 0.82, 1.36, 0.2 } },
 		src = "ProSoundEffects：Artillery Distant 2、Artillery Distant 3（Deep Booms, Fire and Deep Explosions）" },
-	--   车里的炮闩、抛壳 gunMech：自行火炮车里装弹的金属咔嗒（Howitzer Tank 12、9：Interior, Loading Shell, Large Metal Clunks, Springy Ring Off）
+	--   车里的炮闩、抛壳 gunMech：开炮后炮闩自己打开、药筒弹出来的金属咔嗒、叮当（Howitzer Tank 12、9：Interior, Loading Shell, Large Metal Clunks, Springy Ring Off）
 	gunMech = { ids = { 9114842503, 9114842256 }, vol = 3, s = { 0.9, 1 }, len = 1.4,
-		reg = { [9114842503] = { 0.02, 1.15 }, [9114842256] = { 0, 1.6 } },
+		reg = { [9114842503] = { 0.02, 1.15, 0.3 }, [9114842256] = { 0, 1.6, 0.4 } },
 		src = "ProSoundEffects：Howitzer Tank 12、Howitzer Tank 9" },
+	-- 装填（Fx.lua G.tankReloadSnd：自己车的主炮按装填剩下几秒放；车里响、车外第三人称轻一点）：
+	--   relOut 装填手从弹架上抽出一发（金属磕碰、闷的一下：Mortar Shells — Removed from Case, Dull, Heavy Metal Movements）
+	relOut = { ids = { 9116974551, 9116974550, 9116974042 }, vol = 1.6, s = { 0.82, 0.9 }, len = 0.8,
+		reg = { [9116974551] = { 0.13, 0.7, 0.2 }, [9116974550] = { 0.08, 0.7, 0.2 }, [9116974042] = { 0.26, 1.2, 0.3 } },
+		hit = { [9116974551] = 0.04, [9116974550] = 0.05, [9116974042] = 0.2 },
+		src = "ProSoundEffects：Mortar Shells 8、6、1" },
+	--   relRam 推弹入膛：弹往膛里一滑、到底「咚」一下（Mortar Load — Canister Drop, Metallic Slide, Barrel Impact：截滑进去那段到撞底那一下）
+	relRam = { ids = { 9116973855, 9116974047 }, vol = 1.7, s = { 0.86, 0.94 }, len = 0.9,
+		reg = { [9116973855] = { 0.38, 1.24, 0.15 }, [9116974047] = { 0.12, 1.03, 0.15 } },
+		hit = { [9116973855] = 0.53, [9116974047] = 0.5 },
+		src = "ProSoundEffects：Mortar Load 1、3" },
+	--   relClose 炮闩关上「咔—嚓」：重型闩锁机构一开一合的头一组（小的一声、一下、锁死那一下最响；放慢一点更沉）——锁死那一下对在装好的那一刻
+	relClose = { ids = { 9116545827, 9116545335, 9116545605, 9116545245 }, vol = 2, s = { 0.78, 0.86 }, len = 0.9,
+		reg = { [9116545827] = { 1.04, 1.75, 0.2 }, [9116545335] = { 1.48, 2.2, 0.2 }, [9116545605] = { 1.17, 1.8, 0.2 }, [9116545245] = { 2.12, 2.9, 0.25 } },
+		hit = { [9116545827] = 0.38, [9116545335] = 0.4, [9116545605] = 0.38, [9116545245] = 0.32 },
+		src = "ProSoundEffects：Metal Clunks Heavy Latch Mechanism 8、3、6、1（Heavy Latch Mechanism, Slight Spring Ring, Weapon Arming）" },
+	--   relMotor 自动装弹机：转盘 / 弹舱电机转一圈、停下来那一下（Hydraulic Pallet Lift 10、14：Motor Whine, Stop Impact；Servo Shut Off Giant Machine 4、1）
+	relMotor = { ids = { 9114854551, 9114854729, 9125925576, 9125925375 }, vol = 1.3, s = { 0.8, 0.9 }, len = 1.8,
+		reg = { [9114854551] = { 0.12, 2, 0.3 }, [9114854729] = { 0.08, 1.6, 0.3 }, [9125925576] = { 0.08, 2.0, 0.4 }, [9125925375] = { 0.08, 2.0, 0.4 } },
+		src = "ProSoundEffects：Hydraulic Pallet Lift 10、14，Servo Shut Off Giant Machine Mechanical Quick 4、1" },
 	-- 炮弹打在地上（Fx.lua kineticHit、boomSound）：
 	--   dirtHit 穿甲弹、钢针扎进土里：一下脆的「砰」+ 掀起来的土噼里啪啦落下（Dirt Explosion：Sharp Bang, Fallout；短的这三条）
 	dirtHit = { ids = { 9114086657, 9114086949, 9114086583 }, vol = 1.4, s = { 0.98, 1.1 }, len = 1.9,

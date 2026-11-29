@@ -113,11 +113,19 @@ function WtTank.init(G)
   stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3.4, 0.62)
   AIM.ring = round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
   AIM.ringS = stroke(AIM.ring, WHITE, 1.6, 0.02)
-  -- 小圈：炮真打到的地方（Drive gunImpact 的落点），颜色 = 打不打得穿
+  -- 小十字：炮真打到的地方（Drive gunImpact 的落点），颜色 = 打不打得穿
+  --   用户 11-29「然后最中间那个小环改成小十字吧」：原来是一个 11 像素的小圈；现在横竖两道（长 12、粗 2），底下垫一圈半透明黑（亮雪地上看得清）
   AIM.gun = frame(gui, UD2(0, 24, 0, 24), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
   AIM.gun.Name = "WtGunMark"
-  stroke(round(frame(AIM.gun, UD2(0, 11, 0, 11), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3.8, 0.55)
-  AIM.gunS = stroke(round(frame(AIM.gun, UD2(0, 11, 0, 11), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), WHITE, 2, 0.02)
+  AIM.cross = frame(AIM.gun, UD2(1, 0, 1, 0), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
+  AIM.cross.Name = "Cross"
+  for _, sz in ipairs({ UD2(0, 14, 0, 4), UD2(0, 4, 0, 14) }) do   -- 黑底
+    frame(AIM.cross, sz, UD2(0.5, 0, 0.5, 0), INK, 0.5, V2(0.5, 0.5))
+  end
+  AIM.crossH = frame(AIM.cross, UD2(0, 12, 0, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.02, V2(0.5, 0.5))
+  AIM.crossH.Name = "CrossH"
+  AIM.crossV = frame(AIM.cross, UD2(0, 2, 0, 12), UD2(0.5, 0, 0.5, 0), WHITE, 0.02, V2(0.5, 0.5))
+  AIM.crossV.Name = "CrossV"
   -- 炮口被挡（用户 11-27「坦克准心对标战雷」）：炮塔转到位了，这一发却会打在前面的坡 / 墙上——小圈上画一个红叉（Drive gunImpact 判的）
   AIM.block = frame(AIM.gun, UD2(0, 20, 0, 20), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
   AIM.block.Name = "WtGunBlocked"
@@ -126,10 +134,10 @@ function WtTank.init(G)
     local b = frame(AIM.block, UD2(0, 18, 0, 2), UD2(0.5, 0, 0.5, 0), PEN_NO, 0, V2(0.5, 0.5))
     b.Rotation = r
   end
-  -- 装填弧：圈外一道大环（用户 11-25「坦克开炮后外面那个大环装弹是顺时针从红色变成绿色」）——从正上方顺时针走满，
-  --   颜色跟着进度从红经琥珀变绿，装好那一下整圈绿亮一下再收；底下一道很淡的轨道
-  AIM.track = stroke(round(frame(AIM.root, UD2(0, 48, 0, 48), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3, 0.7)
-  AIM.rel = progRing(AIM.root, 54, 3, PEN_NO)
+  -- 装填弧（用户 11-25「坦克开炮后外面那个大环装弹是顺时针从红色变成绿色」）：从正上方顺时针走满，颜色跟着进度从红经琥珀变绿，
+  --   装好那一下整圈绿亮一下再收。用户 11-29「那个打完炮显示装弹的绿色环能不能和鼠标环合并」：原来是圈外另一道大环（54 像素），
+  --   现在就画在鼠标那个圈上（同一道线：装填时白圈压暗，进度弧盖在上面走）
+  AIM.rel = progRing(AIM.root, 32, 2, PEN_NO)
   AIM.relT = label(AIM.root, "", UD2(0, 50, 0, 14), UD2(0.5, -36, 0.5, 0), 14, AMBER, BOLD, V2(1, 0.5), RIGHT)
   AIM.rng = label(AIM.root, "", UD2(0, 70, 0, 14), UD2(0.5, 36, 0.5, 0), 14, WHITE, BOLD, V2(0, 0.5), LEFT)
   local function relColor(k)   -- 装填进度 → 红 → 琥珀 → 绿
@@ -1232,7 +1240,8 @@ function WtTank.init(G)
         local ok, c = pcall(penColor, st, I)
         if ok and c then col = c end
       end
-      AIM.gunS.Color = col
+      AIM.crossH.BackgroundColor3, AIM.crossV.BackgroundColor3 = col, col
+      AIM.cross.Visible = not (on and I.blocked == true)   -- 炮口被挡：十字换成红叉
       -- 装填：弧走着（琥珀），装好那一下圈涨一下
       local ready = I.ready ~= false
       if ready and not wasReady then
@@ -1242,7 +1251,7 @@ function WtTank.init(G)
       wasReady = ready
       local flash = ready and (t - readyT) < 0.45   -- 刚装好：整圈绿亮一下
       AIM.rel.root.Visible = (not ready) or flash
-      AIM.track.Transparency = (ready and not flash) and 1 or 0.7
+      AIM.ringS.Transparency = ready and not flash and 0.02 or 0.65   -- 装填时鼠标圈的白线压暗，进度弧盖在同一道线上
       if not ready then AIM.rel.set(I.relK or 0, relColor(I.relK)) elseif flash then AIM.rel.set(1, PEN_OK) end
       AIM.relT.TextColor3 = relColor(I.relK)
       AIM.relT.Text = ready and "" or string.format("%.1f", I.left or 0)

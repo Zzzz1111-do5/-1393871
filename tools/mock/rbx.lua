@@ -2495,7 +2495,10 @@ local function envFor(scriptInst, sd)
     warn = function(...)
       local parts = {}
       for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
-      table.insert(R.warns, table.concat(parts, " "))
+      local msg = table.concat(parts, " ")
+      table.insert(R.warns, msg)
+      -- 模块初始化失败（init 脚本 pcall 住、warn 出来的，例如 11-29 Fx.lua 局部变量超过 200 个整个编译不过）：也算报错，各测试的「没有报错」都能抓到
+      if msg:find("初始化出错", 1, true) or msg:find("模块编译失败", 1, true) or msg:find("缺少模块", 1, true) then table.insert(R.errors, "警告当报错：" .. msg) end
     end,
     error = error, assert = assert, pcall = pcall, xpcall = xpcall, setmetatable = setmetatable, getmetatable = getmetatable,
     rawget = rawget, rawset = rawset, rawequal = rawequal, unpack = table.unpack,

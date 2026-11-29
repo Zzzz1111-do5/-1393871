@@ -1458,6 +1458,7 @@ return {
     ["vw.ac25"] = "Canhão automático de 25 mm KBA",
     ["vw.ac25g"] = "Canhão de 25 mm de 6 canos",
     ["vw.ac30"] = "Canhão automático de 30 mm",
+    ["vw.ac2a42"] = "Canhão automático 2A42 de 30 mm",
     ["vw.ac30x2"] = "Dois canhões automáticos 2A42 de 30 mm",
     ["vw.ac35"] = "Canhão antiaéreo de 35 mm",
     ["vw.ag30"] = "2 lança-granadas automáticos AG-30M de 30 mm",

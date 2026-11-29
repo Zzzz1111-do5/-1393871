@@ -1457,6 +1457,7 @@ return {
     ["vw.ac25"] = "25-mm-Maschinenkanone KBA",
     ["vw.ac25g"] = "25-mm-Sechslingskanone",
     ["vw.ac30"] = "30-mm-Maschinenkanone",
+    ["vw.ac2a42"] = "30-mm-Maschinenkanone 2A42",
     ["vw.ac30x2"] = "Zwei 30-mm-Maschinenkanonen 2A42",
     ["vw.ac35"] = "35-mm-Flak",
     ["vw.ag30"] = "2 × 30-mm-Granatmaschinenwaffe AG-30M",

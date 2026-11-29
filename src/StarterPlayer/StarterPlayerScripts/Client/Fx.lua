@@ -19,6 +19,7 @@ function Fx.init(G)
   local WM = require(game:GetService("ReplicatedStorage"):WaitForChild("WeaponModels"))
   local MapM = require(game:GetService("ReplicatedStorage"):WaitForChild("Map"))
   local HitSurf = require(game:GetService("ReplicatedStorage"):WaitForChild("HitSurf"))   -- 子弹打在什么上面（弹着点按它画）
+  local VD = require(game:GetService("ReplicatedStorage"):WaitForChild("VehDefs"))   -- 车上机枪是 7.62 还是 12.7 毫米（炮口焰大小，11-29）
 
   local FXF = Instance.new("Folder")
   FXF.Name = "ClientFx"
@@ -220,7 +221,8 @@ function Fx.init(G)
     local L = { id = id, vol = (cfg.vol or 1) * (vol or 1), s = { cfg.s[1] * sp, cfg.s[2] * sp } }
     local n = tonumber(string.match(id, "%d+$"))
     local r = cfg.reg and n and cfg.reg[n]
-    if r then L.reg = { r[1], r[2] } end
+    if r then L.reg = { r[1], r[2] } L.fade = r[3] end   -- 第三个数：截到最后淡出几秒（截在一记的尾巴上不咔一下）
+    L.hit = (cfg.hit and n and cfg.hit[n]) or 0   -- 截取起点到最响那一下多少秒（装填声按它对时间）
     return L
   end
   G.realCut = realCut
@@ -400,19 +402,21 @@ function Fx.init(G)
     if o.delay and o.delay > 0.03 then task.delay(o.delay, go) else go() end
   end
 
-  -- 坦克炮的声音（用户 11-28 晚「坦克开炮声音 炮弹击中地面的声音和效果没有还原战雷」；vfire 调）：原来只放一条二战 88 炮的车外录音。
-  --   现在照战雷那样几层叠（都是真录音，SoundLib.lua）：
-  --   ① 炸裂 gunCrack：一下尖的 + 一记沉的（炮口那一下；离得越远高音吃得越多，一两公里外听不见）
-  --   ② 炮声本体 tankGun：真坦克炮的车外录音
-  --   ③ 低频冲击 gunSub：压力波那一记「咚」，近处最重
+  -- 坦克炮的声音（用户 11-28 晚「坦克开炮声音 炮弹击中地面的声音和效果没有还原战雷」、11-29「坦克开炮声音和装填声音目前都不号（好）」；vfire 调）：
+  --   照战雷那样几层叠，11-29 起全是下载下来量过包络、对过起爆点的 ProSoundEffects 录音（SoundLib.lua 写了每条截哪一段、为什么）：
+  --   ① 炮声本体 tankGun：巴雷特 .50 单发放慢到 0.55 倍上下——炮口那一下的冲击和低频，放慢以后录音里的地面反射变成半秒上下的一声回响
+  --   ② 炸裂 gunCrack：迫击炮爆炸开头一下尖的 + 一记沉的（只用只炸一下的两条；离得越远高音吃得越多，一两公里外听不见）
+  --   ③ 低频冲击 gunSub：压力波那一记「咚」，近处最重（只截一记，后面再鼓起来的不要）
   --   ④ 回声 gunTail：撞到山、楼上滚回来的一长串低沉轰隆，比本体晚 0.15～0.4 秒，离得越远占得越多（雪山河谷两边是山）
   --   ⑤ 两百米起渐渐换成远处的 gunFar，一千五百米外只剩一记闷的「咚」+ 回声
+  --   ①②③ 的最响那一下都在头 50 毫秒里（量过：本体 5 毫秒、炸裂 20～50 毫秒、低频截在起爆前一点点）：听着是一声，不是「砰、砰」
   --   口径越小放得越快越脆、越轻（k：120 / 125 毫米 = 1，105 毫米 0.86，76 毫米 0.71，57 毫米 0.62）；都按声速晚到（每秒 960 格 = 343 米）
-  --   自己在车里 / 炮长镜里开炮（inside）：车内录音 tankGunIn + 更重的低频 + 压掉高音的炸裂 + 0.3 秒后炮闩、抛壳的咔嗒 + 一点闷的回声
+  --   自己在车里 / 炮长镜里开炮（inside）：本体放得更慢、压掉高音（闷的一记「嗵」）+ 更重的低频 + 压掉高音的炸裂 + 0.3 秒后炮闩打开、
+  --     药筒弹出来的咔嗒叮当 + 一点闷的回声；装填过程另有一套（G.tankReloadSnd）
   --   真录音一条都没载上：照旧放 SFX.tankGun 叠出来的
   local function tankGunSnd(M, dd, k, inside)
     k = math.clamp(k or 1, 0.6, 1.15)
-    local sp = (1 / k) ^ 0.35
+    local sp = (1 / k) ^ 0.4
     local vk = 0.65 + 0.35 * k
     local far = math.clamp((dd - 600) / 3600, 0, 1)   -- 0 近（两百米内）→ 1 一千五百米外：一公里上下还听得见一点闷了的炸裂
     local hc = -math.min(26, dd / 55)
@@ -423,15 +427,15 @@ function Fx.init(G)
       L[#L + 1] = x
     end
     if inside then
-      add(realLayer("tankGunIn", sp, vk) or realLayer("tankGun", sp, 0.8 * vk), { hc = -10, rmin = 60, rmax = 600 })
-      add(realCut("gunSub", sp, 1.3 * vk), { rmin = 80, rmax = 600 })
-      add(realCut("gunCrack", sp, 0.55 * vk), { hc = -18, rmin = 60, rmax = 600 })
+      add(realCut("tankGunIn", sp, vk), { hc = -16, eq = { 4, -2, 0 }, rmin = 60, rmax = 600 })
+      add(realCut("gunSub", sp, 1.4 * vk), { rmin = 80, rmax = 600 })
+      add(realCut("gunCrack", sp, 0.45 * vk), { hc = -20, rmin = 60, rmax = 600 })
       add(realCut("gunMech", 1, 1), { delay = 0.3 + math.random() * 0.08, rmin = 30, rmax = 200 })
       add(realCut("gunTail", sp, 0.3), { hc = -12, delay = 0.25, rmin = 100, rmax = 800 })
     else
       if far < 1 then
-        add(realCut("gunCrack", sp, 0.85 * vk * (1 - far)), { hc = hc, rmin = 70, rmax = 3200 })
-        add(realLayer("tankGun", sp, 0.9 * vk * (1 - 0.7 * far)), { hc = hc * 0.7, rmin = 90, rmax = 4200 })
+        add(realCut("tankGun", sp, vk * (1 - 0.75 * far)), { hc = hc * 0.8, rmin = 90, rmax = 4200 })
+        add(realCut("gunCrack", sp, 0.75 * vk * (1 - far)), { hc = hc, rmin = 70, rmax = 3200 })
         add(realCut("gunSub", sp, 0.9 * vk * (1 - 0.6 * far)), { rmin = 120, rmax = 3600 })
       end
       if far > 0 then add(realCut("gunFar", sp, 1.1 * far * vk), { hc = hc * 0.4, rmin = 400, rmax = 9000 }) end
@@ -442,6 +446,80 @@ function Fx.init(G)
     G.sfx(L, M, { must = true, delay = dd / 960, rmax = 4000 })
   end
   G.tankGunSnd = tankGunSnd
+
+  -- 装填声（用户 11-29「坦克开炮声音和装填声音目前都不号（好）」；VehHud 每帧按自己车主炮装填还剩几秒调）：
+  --   战雷那样装填过程听得见，装好的那一刻炮闩关上「咔—嚓」一声（耳朵比看准星先知道装好了）：
+  --   人工装填：剩 2.1 秒装填手从弹架上抽出一发（整个装填不到 3 秒的不放）、推弹入膛（撞底那一下在剩 0.75 秒）、炮闩关上（锁死那一下正好在装好的那一刻）
+  --   自动装弹机（T-64 / 72 / 80 / 90、96 / 99 式、勒克莱尔、10 式、MBT-70、BMP-1 的 2A28）：剩 2.6 秒转盘 / 弹舱电机转一圈停下、推弹机推弹入膛、炮闩关上
+  --   每一步按录音里最响那一下离截取起点多少秒（SoundLib 的 hit）往前推着放；车里（炮长镜、车内视角）在耳边，车外第三人称在炮塔那里、轻一点
+  do
+  local AUTOLOAD = { ztz99a = true, ztz99base = true, ztz96 = true, ztz96base = true, ztz96a = true, t90m = true, t90a = true, t80u = true, t80b = true,
+    t80bvm = true, t64a = true, t64b = true, t72b3 = true, t72ural = true, t72a = true, t72b = true, leclerc = true, type10 = true, kpz70 = true,
+    bmp1 = true, type86 = true }
+  G.autoLoader = function(d) return d ~= nil and (AUTOLOAD[d.id or ""] == true or AUTOLOAD[d.like or ""] == true) end
+  local RSTEPS = {
+    man = { { "out", "relOut", 2.1, 0.9, 3.0 }, { "ram", "relRam", 0.75, 1, 1.4 }, { "close", "relClose", 0.0, 1, 0.8 } },
+    auto = { { "motor", "relMotor", 2.6, 0.8, 3.4 }, { "ram", "relRam", 0.8, 0.9, 1.4 }, { "close", "relClose", 0.0, 1, 0.8 } },
+  }   -- { 名字, SoundLib 键, 最响那一下在剩几秒, 音量, 整个装填至少多长才放 }
+  local rel = { key = nil, last = 0, full = 0, done = {}, pick = {} }
+  G.reloadSndState = rel   -- 测试用
+  function G.tankReloadSnd(st, wid, w, left, full)
+    if not (st and st.d and w and w.kind == "shell" and (w.mag or 1) == 1) then return end
+    local d = st.d
+    local key = tostring(d.id) .. "/" .. tostring(wid)
+    if key ~= rel.key or left > rel.last + 0.25 then   -- 换了车 / 炮，或者刚开了一炮（还剩几秒跳上去了）：新的一轮
+      rel.key = key
+      table.clear(rel.done)
+      table.clear(rel.pick)
+      rel.full = math.max(full or 0, left)
+    end
+    rel.last = left
+    if left <= -0.2 then return end
+    local inside = (G.interiorOn and G.interiorOn() == true) or st.sight == true
+    for _, S in ipairs(RSTEPS[G.autoLoader(d) and "auto" or "man"]) do
+      local nm = S[1]
+      if not rel.done[nm] then
+        if rel.full < S[5] then
+          rel.done[nm] = true   -- 装得比这一步还快（57 毫米那种）：这一步不放
+        else
+          local L = rel.pick[nm] or realCut(S[2], 1, S[4])
+          rel.pick[nm] = L
+          if not L then
+            rel.done[nm] = true
+          else
+            local sp = (L.s[1] + L.s[2]) / 2
+            if left <= S[3] + (L.hit or 0) / sp then
+              rel.done[nm] = true
+              if inside then
+                G.sfx({ L }, nil, { must = true })
+              else
+                local base = st.root and st.root * CFrame.new(0, -(d.H or 0) / 2, 0)
+                local p = base and ((d.turret and (base * CFrame.new(d.turret.pivot)).Position) or base.Position)
+                if p then
+                  L.vol = L.vol * 0.6
+                  G.sfx({ L }, p, { must = true, rmin = 14, rmax = 160 })
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  -- 每帧看自己开的车主炮还剩几秒装好（同 VehHud 的装填环；炮长镜、车内视角里 VehHud 那段不跑，这里自己读）
+  G.frameConn("ReloadSnd", function()
+    local st = G.myVeh
+    if not (st and st == G.drive and st.d and st.next and st.d.weapons) then return end
+    local wid = st.d.weapons[st.wi]
+    local w = wid and VD.W[wid]
+    if not w or w.kind ~= "shell" then return end
+    local l = (st.next[wid] or 0) - os.clock()
+    local vs = G.S and G.S.veh
+    local ammo = vs and vs.ammo and vs.ammo[wid]
+    local full = (ammo and ammo[1] == w.mag and l > w.rate) and (w.reload or w.rate) or w.rate
+    G.tankReloadSnd(st, wid, w, l, full)
+  end)
+  end
 
   -- 航炮：每架开火的飞机一个循环声（自己开的在耳边，别人的在炮口那里）；循环的是爆炸声起爆那一小段，一圈 = 一发（射速）
   local guns = {}
@@ -922,7 +1000,7 @@ function Fx.init(G)
   local IMPK = { hmg = 1.7, coax = 1.4, ciws = 2, agun = 2, ac = 2, sniper = 1.3, lmg = 1.1 }   -- 弹着点的大小（按口径：步枪 1）
   -- h：打在什么上面（HitSurf 代号；别人打的服务器给，nil 是什么都没打中；自己打的不给，本地探一下）
   -- pel：霰弹的其余弹丸（只画曳光和弹着点，枪口火、枪声那一发已经有了）
-  function G.gunFx(id, a, b, mine, h, quiet, pel, nosnd)   -- nosnd：声音已经放过了（车上的机枪：G.gunSnd 连发循环 / 单发连放）
+  function G.gunFx(id, a, b, mine, h, quiet, pel, nosnd, sndKey)   -- nosnd：声音已经放过了（车上的机枪：G.gunSnd 连发循环 / 单发连放）；sndKey：VehDefs 的 snd（mg127 是 12.7 毫米）
     local d = b - a
     local L = d.Magnitude
     if L < 0.5 then return end
@@ -961,8 +1039,14 @@ function Fx.init(G)
       streak(tk .. "_g", V(hv.glow * rk, hv.glow * rk, len * 0.8), col, 0.78, a + du0 * (len / 2), du0, L - len * 0.9, L / speed)
     end
     if not lite and not quiet and not pel then   -- 消音器：没有枪口那团火
-      VL.emit((id == "hmg") and "mzH" or "mzR", 1, CFrame.new(a), 1)   -- 枪口一闪（池化的白点，原来每发一个 Neon 球零件）
-      if id ~= "smgsd" and not quiet then flash(a, RGB(255, 196, 120), 14, 3.2, 0.07) end   -- 枪口焰照亮四周（消音的没有）
+      if hv and hv.mg and G.mgMuzzle then   -- 车上、工事上的机枪：星形的炮口焰 + 硝烟（用户 11-29「机枪和机炮开火要有特效」）
+        local big = id == "hmg" or id == "kpvt" or sndKey == "mg127"
+        local sight = mine and G.drive ~= nil and G.drive.sight == true
+        G.mgMuzzle(big and "h" or "r", a, du0, id .. (mine and "_me" or ""), sight)
+      else
+        VL.emit((id == "hmg") and "mzH" or "mzR", 1, CFrame.new(a), 1)   -- 枪口一闪（池化的白点，原来每发一个 Neon 球零件）
+      end
+      if id ~= "smgsd" and not quiet then flash(a, RGB(255, 196, 120), (hv and hv.mg) and 18 or 14, (hv and hv.mg) and 4 or 3.2, 0.07) end   -- 枪口焰照亮四周（消音的没有）
     end
     -- 弹着点（原来不管打中什么都是一小团灰，打到天上也有）：按打中的东西画，曳光飞到了才出；
     --   远处只画钢甲上的火花（看得见）。打中的零件记下来，飞到时按它现在的位置画（车在走，火花跟着车身）
@@ -2699,6 +2783,18 @@ function Fx.init(G)
       col = cseq(0, RGB(255, 244, 210), 0.3, RGB(255, 186, 86), 0.65, RGB(222, 96, 36), 1, RGB(96, 40, 22)),
       le = 0.9, li = 0, bright = 3.8, z = 2, prio = 1 }
   end)
+  -- 用户 11-29「你宣传片那个坦克的开炮特效游戏里能不能实现」：宣传图里炮口喷出一道很长、很亮的白热火舌，外面一大圈光晕，
+  --   炮口一亮把雪地、车身照成暖色——加 mJet（拉长的白热火舌，顺着炮管冲出去十几格）、mHalo（一大圈淡的光晕），
+  --   自己开炮那一下整个画面泛一层暖光（下面 gunPulse）；灯更亮、照得更远
+  VL.def("mJet", function(k)
+    return { tex = TX.CORE, life = { 0.07, 0.1 }, spd = { 110 * k, 150 * k }, dir = NID.Front, spread = 2, drag = 11,
+      size = nseq(0, 4 * k, 0.45, 7 * k, 1, 6 * k), sq = nseq(0, 2.4, 1, 2.8), vp = true, tr = nseq(0, 0, 0.5, 0.12, 1, 1),
+      col = cseq(0, RGB(255, 253, 244), 0.5, RGB(255, 222, 160), 1, RGB(255, 160, 80)), le = 1, li = 0, bright = 7, z = 3, prio = 1 }
+  end)
+  VL.def("mHalo", function(k)
+    return { tex = TX.GLOW, life = { 0.1, 0.14 }, spd = { 0, 0 }, size = nseq(0, 15 * k, 1, 26 * k), tr = nseq(0, 0.3, 0.5, 0.55, 1, 1),
+      col = cseq(RGB(255, 228, 184), RGB(255, 172, 96)), le = 1, li = 0, bright = 2.6, z = 4, prio = 1 }
+  end)
   VL.def("mTongue", function(k)
     return { tex = TX.CORE, life = { 0.06, 0.09 }, spd = { 60, 90 }, dir = NID.Front, spread = 3, drag = 10, size = nseq(0, 4 * k, 1, 8 * k),
       tr = nseq(0, 0, 0.6, 0.2, 1, 1), col = cseq(RGB(255, 236, 190), RGB(255, 150, 60)), le = 1, li = 0, bright = 4, z = 2, vp = true, sq = nseq(0, 1.2, 1, 1.2), prio = 1 }
@@ -2717,6 +2813,7 @@ function Fx.init(G)
       tr = nseq(0, 0.55, 1, 1), col = cseq(RGB(230, 224, 214)), li = 1, prio = 3 }
   end)
   -- 烟尘的变体：C 贴脸（镜头 40 格内：小一点、淡一点，少叠几层大的半透明），S 自己开镜（淡一点：挡视线 1.5～2.5 秒就够）
+  do
   local function nearAdd(v) return (v and v:find("C", 1, true)) and 0.15 or ((v and v:find("S", 1, true)) and 0.15 or 0), (v and v:find("C", 1, true)) and 0.8 or 1 end
   VL.def("mTrail", function(k, v)
     local add, sz = nearAdd(v)
@@ -2751,6 +2848,7 @@ function Fx.init(G)
     return { tex = TX.SMOKE, life = { 4, 7 }, spd = { 10, 28 }, spread = 45, drag = 2, acc = V(0, 2, 0), wind = true, rot = 12,
       size = nseq(0, 6 * k * sz, 0.4, 16 * k * sz, 1, 24 * k * sz), tr = VL.nsAdd({ 0, 0.5, 1, 1 }, add), col = cseq(P.dust2:Lerp(RGB(255, 255, 255), 0.12)), prio = 2 }
   end)
+  end
   VL.def("gGrit", function(_, v)   -- 9c 砂砾：土是一把深色的砂砾（fire_sparks），沙是细沙粒，雪、冰是冰晶
     local P = GPAL[v] or GPAL.d
     if P.snow or P.ice then
@@ -2801,13 +2899,91 @@ function Fx.init(G)
     return { tex = TX.CORE, life = { 0.06, 0.065 }, spd = { 0, 0 }, size = nseq(0, 1.5, 1, 3), tr = nseq(0, 0, 0.6, 0.3, 1, 1),
       col = cseq(RGB(255, 226, 170), RGB(255, 140, 60)), le = 1, li = 0, bright = 4, z = 1, prio = 1 }
   end, true)
-  G.muzzleSmall = function(kind, p, dir)   -- 测试、别的模块用：kind "r" 步枪、"h" 12.7、"a" 机炮
-    if kind == "a" then
-      VL.emit("mzA", 1, CFrame.new(p), 1)
-      VL.emit("mzAc", 1, lookCF(p + dir * 0.6, dir), 1)
-    else
-      VL.emit((kind == "h") and "mzH" or "mzR", 1, CFrame.new(p), 1)
+  -- 车上的机枪、机炮的炮口焰（用户 11-29「机枪和机炮开火要有特效」：原来每发只闪上面那个白点，0.04～0.06 秒、1～4 格，看不出在开火）——
+  --   照真机枪、机炮开火的样子：往前一道拉长的火舌 + 上下左右四根短刺（星形的炮口焰）+ 正中一团亮光；
+  --   机炮再加一小团翻滚的火球、炮口制退器往两边的喷焰、几颗火星；硝烟一团团往前飘、慢慢升起散开（连射时连成一串）；
+  --   机炮炮口离地近时掀一点尘土 / 雪（同坦克炮的 L9，小一号）。大小 k：7.62 毫米 1、12.7 / 14.5 毫米 1.6、机炮按口径 2.4～3.4
+  VL.def("mzCone", function(k)   -- 往前的火舌（顺着速度拉长）
+    return { tex = TX.CORE, life = { 0.035, 0.05 }, spd = { 26 * k, 40 * k }, dir = NID.Front, spread = 3, drag = 12,
+      size = nseq(0, 0.3 * k, 1, 0.6 * k), sq = nseq(0, 1.8, 1, 2), vp = true, tr = nseq(0, 0, 0.6, 0.25, 1, 1),
+      col = cseq(RGB(255, 250, 228), RGB(255, 172, 82)), le = 1, li = 0, bright = 5, z = 1, prio = 1 }
+  end)
+  VL.def("mzSpike", function(k)   -- 四根短刺：星形的炮口焰
+    return { tex = TX.CORE, life = { 0.028, 0.04 }, spd = { 14 * k, 22 * k }, dir = NID.Front, spread = 2, drag = 14,
+      size = nseq(0, 0.16 * k, 1, 0.34 * k), sq = nseq(0, 1.4, 1, 1.6), vp = true, tr = nseq(0, 0.05, 0.6, 0.3, 1, 1),
+      col = cseq(RGB(255, 244, 212), RGB(255, 160, 70)), le = 1, li = 0, bright = 4.5, z = 1, prio = 1 }
+  end)
+  VL.def("mzCore", function(k)   -- 正中一团亮光
+    return { tex = TX.GLOW, life = { 0.035, 0.05 }, spd = { 0, 0 }, size = nseq(0, 0.9 * k, 1, 1.5 * k), tr = nseq(0, 0.05, 1, 1),
+      col = cseq(RGB(255, 236, 190), RGB(255, 184, 104)), le = 1, li = 0, bright = 4, z = 1, prio = 1 }
+  end)
+  VL.def("mzFire", function(k)   -- 机炮：一小团翻滚的火球
+    return { tex = TX.CORE, life = { 0.06, 0.09 }, spd = { 3 * k, 8 * k }, dir = NID.Front, spread = 50, drag = 6, rot = 90,
+      size = nseq(0, 0.35 * k, 0.4, 0.75 * k, 1, 0.9 * k), tr = nseq(0, 0, 0.4, 0.15, 1, 1),
+      col = cseq(0, RGB(255, 242, 206), 0.4, RGB(255, 168, 74), 1, RGB(150, 64, 30)), le = 0.9, li = 0, bright = 3.6, z = 1, prio = 1 }
+  end)
+  VL.def("mzSmk", function(k, v)   -- 硝烟：往前飘、慢慢升起散开（开镜时淡一点，别糊住镜子）
+    local add = (v == "S") and 0.2 or 0
+    return { tex = TX.SMOKE, life = { 0.8, 1.6 }, spd = { 2 * k, 5 * k }, dir = NID.Front, spread = 25, drag = 3, acc = V(0, 1.2, 0), wind = true, rot = 20,
+      size = nseq(0, 0.3 * k, 0.4, 1.0 * k, 1, 1.6 * k), tr = VL.nsAdd({ 0, 0.55, 0.3, 0.62, 1, 1 }, add),
+      col = cseq(RGB(206, 202, 194), RGB(182, 178, 172)), prio = 2 }
+  end)
+  -- 11-29：Fx.init 的局部变量快到 200 个的上限（Luau 同样限 200，超了整个模块编译不过、什么特效都没有）——新加的几样包在 do 块里、经 G 用
+  do
+  local mzN = {}   -- [枪] = 打了几发（隔几发出一团硝烟、掀一次尘土）
+  local function mgMuzzle(kind, p, dir, key, sight)
+    local tl = VL.lod(p)
+    if tl >= 3 then return end
+    if typeof(dir) ~= "Vector3" or dir.Magnitude < 1e-3 then dir = V(0, 0, -1) else dir = dir.Unit end
+    local k = (kind == "h") and 1.6 or 1
+    local n = (mzN[key or "?"] or 0) + 1
+    mzN[key or "?"] = n
+    VL.emit("mzCore", k, CFrame.new(p), 1)
+    VL.emit("mzCone", k, lookCF(p, dir), 1)
+    if tl == 1 then   -- 星形：绕枪管的上、右各转 ±90° 喷一根短刺
+      local up = UP - dir * dir:Dot(UP)
+      up = (up.Magnitude > 1e-3) and up.Unit or V(1, 0, 0)
+      local rt = dir:Cross(up)
+      VL.emit("mzSpike", k, lookCF(p, up), 1)
+      VL.emit("mzSpike", k, lookCF(p, -up), 1)
+      VL.emit("mzSpike", k, lookCF(p, rt), 1)
+      VL.emit("mzSpike", k, lookCF(p, -rt), 1)
     end
+    if n % 2 == 0 then VL.emit("mzSmk", k, lookCF(p + dir * 0.4 * k, dir), 1, sight and "S" or nil) end
+  end
+  local function acMuzzle(p, dir, cal, key, close, sight)
+    local tl = VL.lod(p)
+    if typeof(dir) ~= "Vector3" or dir.Magnitude < 1e-3 then dir = V(0, 0, -1) else dir = dir.Unit end
+    local k = math.clamp((tonumber(cal) or 0.2) / 0.2, 0.8, 1.4) * 2.4   -- 20 毫米 2.4、30 毫米 2.9、35 毫米 3.4
+    VL.emit("mzA", 1, CFrame.new(p), 1)
+    if tl >= 3 then return end
+    local n = (mzN[key or "?"] or 0) + 1
+    mzN[key or "?"] = n
+    VL.emit("mzCore", k, CFrame.new(p), 1)
+    VL.emit("mzCone", k, lookCF(p, dir), (tl == 1) and 2 or 1)
+    VL.emit("mzFire", k, lookCF(p + dir * 0.3 * k, dir), (tl == 1) and 2 or 1)
+    if tl == 1 then
+      local up = UP - dir * dir:Dot(UP)
+      up = (up.Magnitude > 1e-3) and up.Unit or V(1, 0, 0)
+      local rt = dir:Cross(up)
+      VL.emit("mzSpike", k, lookCF(p, up), 1)
+      VL.emit("mzSpike", k, lookCF(p, -up), 1)
+      -- 炮口制退器往两边、稍往后的喷焰（同坦克炮的 L4，小一号）
+      for sx = -1, 1, 2 do
+        VL.emit("mBrake", k * 0.22, lookCF(p - dir * 0.2, CFrame.fromAxisAngle(up, sx * math.rad(95)) * dir), 1)
+      end
+      VL.emit("mSpark", 1, lookCF(p, dir), 2 * VL.perfK())
+      VL.emit("mzSmk", k, lookCF(p + dir * 0.5 * k, dir), 1, sight and "S" or nil)
+      if n % 2 == 1 and not sight and G.muzzleDustSmall then G.muzzleDustSmall(p, dir) end   -- 离地近：掀一点尘土 / 雪（隔一发一次；开镜时不掀，别挡镜子）
+    elseif n % 2 == 0 then
+      VL.emit("mzSmk", k, lookCF(p + dir * 0.5 * k, dir), 1, sight and "S" or nil)
+    end
+  end
+  G.muzzleSmall = function(kind, p, dir, key)   -- 测试、别的模块用：kind "r" 7.62 毫米、"h" 12.7 毫米、"a" 机炮
+    if kind == "a" then acMuzzle(p, dir, 0.3, key) else mgMuzzle(kind, p, dir, key) end
+  end
+  G.mgMuzzle = mgMuzzle
+  G.acMuzzle = acMuzzle
   end
 
   -- 炮的口径系数、有没有制退器（VehDefs 的 gun：cal 口径、brake 炮口制退器；自行火炮一般有制退器）
@@ -2856,18 +3032,62 @@ function Fx.init(G)
       if P.grass then VL.emit("gGrass", 1, cf, 4) end
     end
   end
+  G.muzzleDustSmall = function(p, dir) muzzleDust(p, dir, 0.3, false, 1, false, false, 0.25) end
+  -- 开炮那一下画面泛一层暖光（用户 11-29「你宣传片那个坦克的开炮特效」）：泛光（Bloom）+ 偏暖、亮一点的调色，0.3 秒涨落；
+  --   两个后期效果平时关着（不花一点渲染），开炮才开 0.3 秒
+  do
+  local gpBloom, gpGrade, gpT0, gpAmp = nil, nil, -9, 0
+  function G.gunPulse(amp)
+    local L = game:GetService("Lighting")
+    if not gpBloom or not gpBloom.Parent then
+      gpBloom = Instance.new("BloomEffect")
+      gpBloom.Name = "GunFlashBloom"
+      gpBloom.Intensity, gpBloom.Size, gpBloom.Threshold = 0, 40, 0.92
+      gpBloom.Enabled = false
+      gpBloom.Parent = L
+    end
+    if not gpGrade or not gpGrade.Parent then
+      gpGrade = Instance.new("ColorCorrectionEffect")
+      gpGrade.Name = "GunFlashGrade"
+      gpGrade.Enabled = false
+      gpGrade.Parent = L
+    end
+    gpT0, gpAmp = os.clock(), math.max(amp, (os.clock() - gpT0 < 0.3) and gpAmp or 0)
+  end
+  G.frameConn("GunFlashPulse", function()
+    if not gpBloom then return end
+    local u = (os.clock() - gpT0) / 0.3
+    if u >= 1 then
+      if gpBloom.Enabled then gpBloom.Enabled = false end
+      if gpGrade.Enabled then gpGrade.Enabled = false end
+      return
+    end
+    local e = (1 - u) ^ 2 * gpAmp
+    gpBloom.Enabled, gpGrade.Enabled = true, true
+    gpBloom.Intensity = 0.9 * e
+    gpGrade.Brightness = 0.07 * e
+    gpGrade.TintColor = Color3.new(1, 1 - 0.06 * e, 1 - 0.15 * e)
+  end)
+  end
   local function vfire(e)
     local big = e.f == "tank" or e.f == "arty"
     local dir = (typeof(e.d) == "Vector3" and e.d.Magnitude > 0.01) and e.d.Unit or V(0, 0, -1)
     local M = e.p
     if typeof(M) ~= "Vector3" then return end
     local tl, dd = VL.lod(M)
-    if not big then   -- 小口径：池化的一闪 + 灯 + 枪声
-      if tl <= 2 then
-        local f = e.f
-        G.muzzleSmall((f == "ac" or f == "agun" or f == "ciws" or f == "msl") and "a" or "h", M + dir * 0.6, dir)
+    if not big then   -- 小口径：炮口焰（机炮：火舌、火球、制退器喷焰、硝烟、尘土；机枪：星形的炮口焰、硝烟）+ 灯 + 枪声
+      local f = e.f
+      local mine0 = G.drive ~= nil and G.drive.id ~= nil and G.drive.id == e.id
+      local sight0 = mine0 and G.drive.sight == true
+      local key = tostring(e.id or "?") .. ":" .. tostring(e.g or "")
+      if f == "ac" or f == "agun" or f == "ciws" then
+        G.acMuzzle(M + dir * 0.3, dir, e.c, key, dd < 40, sight0)
+      elseif f == "msl" then
+        if tl <= 2 then G.muzzleSmall("a", M + dir * 0.6, dir, key) end
+      elseif tl <= 2 then
+        G.mgMuzzle((VD.W[e.w or ""] and VD.W[e.w or ""].snd == "mg127") and "h" or "r", M + dir * 0.3, dir, key, sight0)
       end
-      flash(M + dir, RGB(255, 190, 110), 16, 4, 0.1)
+      flash(M + dir, RGB(255, 190, 110), (f == "ac" or f == "agun") and 22 or 16, (f == "ac" or f == "agun") and 6 or 4, 0.1)
       -- 声音（用户 11-28「机枪机炮的音效不太好听」）：机关炮 / 高炮一发一发放 .50 真录音、按口径放慢（G.gunSnd，同一辆车的同一门接成一串）；
       --   自己开的车打的已经在 Drive.lua 本地放过（不等服务器那一来一回）；车上发导弹的那一声在新弹出现时放（newShot），这里不再放机枪声
       local f = e.f
@@ -2889,11 +3109,15 @@ function Fx.init(G)
     local look = lookCF(M, dir)
     local dk = G.dayK and G.dayK() or 0
     -- L10 光（自己开的炮、天黑才投影子）；白天最多亮 1.5 倍（同榴弹、殉爆的大灯：白天再乘 2.5 一大片过曝）
-    flash(M + dir * 5 * k, RGB(255, 178, 96), math.min(120, 60 * k), 10, 0.14, { shadow = mine and dk < 0.5, day = VL.DAY_MUL_BIG })
+    flash(M + dir * 5 * k, RGB(255, 178, 96), math.min(140, 80 * k), 13, 0.16, { shadow = mine and dk < 0.5, day = VL.DAY_MUL_BIG })
+    -- 自己开的炮（第三人称、车外）、离镜头 60 格内别人开的炮：画面泛一层暖光（宣传图那样，11-29）
+    if (mine and not sight and not (G.interiorOn and G.interiorOn())) or (not mine and dd < 60) then G.gunPulse(mine and 1 or (1 - dd / 60) * 0.6) end
     if tl == 4 and dk < 0.5 then VL.emit("mFlash", k, CFrame.new(M), 1) end   -- 很远：夜里只闪一下（白天不画）
     if tl <= 3 then   -- L1 白闪、L2 火球（白热的芯 + 大火球 + 往前错开的三团）
       VL.emit("mFlash", k, CFrame.new(M), 1)
       VL.emit("mFlash", k, CFrame.new(M + dir * 4 * k), 1)
+      VL.emit("mHalo", k, CFrame.new(M + dir * 8 * k), 1)   -- 一大圈光晕（宣传图那样，11-29）
+      VL.emit("mJet", k, lookCF(M + dir * 2 * k, dir), (tl == 1) and 3 or 2)   -- 顺着炮管冲出去的白热火舌
       VL.emit("mHeart", k, lookCF(M + dir * 5 * k, dir), (tl == 1) and 2 or 1)
       VL.emit("mBall", k, lookCF(M + dir * 7 * k, dir), (tl == 1 and 8) or (tl == 2 and 5) or 4)
       if tl <= 2 then
@@ -2980,8 +3204,10 @@ function Fx.init(G)
   end
 
   -- 烟幕弹：从每根发射筒飞出去（小抛物线），0.9 秒后落地起一大团烟（持续 life 秒）
+  local smokeLaunch
+  do
   local smokeN = 0
-  local function smokeLaunch(e)
+  smokeLaunch = function(e)
     for _, it in ipairs(e.list or {}) do
       local a, b = it.a, it.b
       local T0 = 0.9
@@ -2991,6 +3217,7 @@ function Fx.init(G)
       flying["sm" .. smokeN] = { body = body, p = a, v = v, g = true, gs = 1, t = 0, kind = "smoke", trailT = 0, life = T0 }
     end
     G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4)
+  end
   end
   local function smokeCloud(e)
     local holder = part(nil, V(0.2, 0.2, 0.2), CFrame.new(e.p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
@@ -3046,6 +3273,8 @@ function Fx.init(G)
 
   ---------------------------------------------------------------- 被标记的敌人
 
+  local spots
+  do
   local spotMarks = {}
   -- 被标记的敌人（用户 11-27「如果发现了敌载具可以进行全队标记 你仿照战雷就行」）：服务器每半秒发一次位置——
   --   车 / 飞机的红菱形按服务器给的实体编号挂在那辆车上（跟着它走，不再半秒一跳一跳）；远处也画（原来 2500 格外就不画了）；
@@ -3068,7 +3297,7 @@ function Fx.init(G)
     end
     return nil
   end
-  local function spots(list, ids)
+  spots = function(list, ids)
     for _, m in ipairs(spotMarks) do m:Destroy() end
     spotMarks = {}
     for i, p in ipairs(list or {}) do
@@ -3099,6 +3328,7 @@ function Fx.init(G)
       l.Parent = bb
     end
     if G.mapSpots then G.mapSpots(list) end
+  end
   end
 
   ---------------------------------------------------------------- 服务器发来的特效
@@ -3158,7 +3388,7 @@ function Fx.init(G)
           nearMiss(e)
           -- 车上、工事上的机枪（服务器 botShot 带 s = VehDefs 的 snd）：连发循环 / 单发连放（G.gunSnd），放了就不再放原来那一声
           local snd = e.s and not e.pel and typeof(e.a) == "Vector3" and G.gunSnd(nil, e.s, e.a) or nil
-          G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd)
+          G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s)
           if G.radarShot then G.radarShot(e.a, e.t, e.q) end   -- 雷达：敌人开枪的地方闪一下（Hud.lua）
         end
       elseif k == "boom" then
