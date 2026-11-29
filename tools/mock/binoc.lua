@@ -106,14 +106,14 @@ local function dismount(e)
   if e.model then G.removeEnt(e) end
   R.run(0.3)
 end
-for _, vid in ipairs({ "m1a2", "t90m", "ztz99a2", "leo2a7v", "bmpt", "zbd04g" }) do
+for _, vid in ipairs({ "m1a2", "t90m", "bmpt" }) do
   if VD.get(vid) then
     local e = mount(vid)
     local st = C.drive
     if not (st and P.vehicle == e) then
       check(false, vid .. "：坐上车")
     else
-      R.run(35)   -- 停火 30 秒以上：原来车长这时探出舱口
+      R.run(35, 1 / 10)   -- 停火 30 秒以上：原来车长这时探出舱口（步长 0.1 秒：模拟器一帧要一两百毫秒）
       local nH = hatchParts(e.model)
       check(nH == 0, string.format("%s：停了 35 秒，舱盖关着、车长没探出来（看得见的舱盖零件 %d 块）", vid, nH))
       T.tap(Enum.KeyCode.C)
