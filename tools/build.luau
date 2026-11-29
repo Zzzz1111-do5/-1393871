@@ -217,6 +217,11 @@ count = count0
 -- 11-29：更新包里另带一份插件（tools/studio/ScriptsSwapPlugin.lua：换脚本 + 导入模型优化）——插进来以后右键它「Save as Local Plugin…」覆盖旧插件
 --   （命令栏打不开的用户靠插件换脚本；旧插件只认 ScriptsUpdate 文件夹，这个 Script 在文件夹外面，不会被它删掉）。
 --   普通 Script：编辑状态下不运行；测试运行时第一行看不是编辑状态就退出
+-- 换脚本时插件先跑的额外步骤（tools/studio/PluginTasks.lua：11-29 第六包把网格精度改回来、认出旧插件就提醒换）
+local ptask = Instance.new("ModuleScript")
+ptask.Name = "PluginTasks"
+ptask.Source = fs.readFile("tools/studio/PluginTasks.lua")
+ptask.Parent = pack
 local plug = Instance.new("Script")
 plug.Name = "全面大战场插件_右键存成本地插件"
 plug.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")

@@ -5,6 +5,9 @@
 --   · 不挡人、不挡射线（体素地形在下面四格托着：谷边山脚的碰撞是体素的）
 --   · 离镜头近的先摆、每帧最多摆 PER_FRAME 块（几千块一下摆完会卡一下）；都不投影子（11-29：原来内圈投，阴影贴图里又画一遍两百万个三角形）
 --   · 换到别的地图全部收掉
+--   · 网格精度（RenderFidelity，游戏脚本改不了，克隆照原块的）：插件在 Studio 里把原块改成 Precise（岩石扫描山 Automatic），
+--     11-29 用户「这些低画质山看起来太难受了」——上一版插件改成了 Performance，山成了一块块棱角；这几座山离交战区 5～16 公里，
+--     按距离分档的 Automatic 也一直是最粗的那一级（tools/studio/ScriptsSwapPlugin.lua、PluginTasks.lua）
 --   G.snowPeaksStats() → { want, placed, missing }（测试、性能面板看）
 local RS = game:GetService("ReplicatedStorage")
 -- Studio 导入 GLB 时每块网格在自己的坐标里绕 Y 转了半圈（ImportTurn.lua）：摆的时候右乘 TURN 转回来，同载具、楼房

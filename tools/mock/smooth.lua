@@ -193,39 +193,24 @@ do
   end
 end
 
-print("⑤ 球拼的积云：重摆就上色、体积云晚到淡掉")
+print("⑤ 云：只有地形的那层（11-29 去掉了球拼的积云）；白天下过暴风雨，云回到白天的颜色")
 do
-  local banks = C.cloudBanks
-  check(banks ~= nil and #banks:GetChildren() > 100, "沙海上有球拼的积云（" .. tostring(banks and #banks:GetChildren()) .. " 块）")
-  if banks then
-    -- 正午：先拨到夜里让它上一轮夜里的色，再拨回正午、逮住分帧上色的那几帧，当场重摆
-    R.workspace:SetAttribute("DayFix", 2.3)
-    R.run(2.5)
+  local banks = R.workspace:FindFirstChild("CloudBanks", true)
+  check(banks == nil or #banks:GetChildren() == 0, "沙海上空没有球拼的积云（" .. tostring(banks and #banks:GetChildren()) .. " 块）")
+  local cl = C.nightClouds
+  check(cl ~= nil and cl.Parent ~= nil and cl.Enabled, "地形上有那层云")
+  if cl then
     R.workspace:SetAttribute("DayFix", 12.5)
-    local busy = T.runUntil(function() return C.cloudTintBusy and C.cloudTintBusy() end, 4, 1 / 60)
-    check(busy, "钟点变了：开始分帧上色")
-    R.as("client", function() C.cloudBanksRefresh() end)
-    local dark = 0
-    for _, p in ipairs(banks:GetChildren()) do if p.Color.R < 0.6 then dark = dark + 1 end end
-    check(not C.cloudTintBusy() and dark == 0, string.format("重摆当场按正午上色、那一轮分帧上色作废（还是夜里颜色的 %d 块）", dark))
-    -- 刚摆的（2 秒内）遇到体积云：直接删
-    R.as("client", function() C.snowCloudsOn = true C.cloudBanksRefresh() end)
-    check(#banks:GetChildren() == 0 and not C.cloudBanksFading(), "刚摆的球遇到体积云：直接删")
-    R.as("client", function() C.snowCloudsOn = false C.cloudBanksRefresh() end)
-    R.run(2.3)
-    local n0 = #banks:GetChildren()
-    local tr0 = 0
-    for _, p in ipairs(banks:GetChildren()) do tr0 = tr0 + p.Transparency end
-    R.as("client", function() C.snowCloudsOn = true C.cloudBanksRefresh() end)   -- 摆了 2 秒以上才来的体积云（clouds.glb 晚到）
-    check(C.cloudBanksFading() and #banks:GetChildren() == n0, "摆了一会儿的球：先不删，开始淡")
-    R.run(0.5)
-    local tr1 = 0
-    for _, p in ipairs(banks:GetChildren()) do tr1 = tr1 + p.Transparency end
-    check(#banks:GetChildren() == n0 and tr1 > tr0 + n0 * 0.08, string.format("半秒：还在、更透明了（平均透明度 %.2f → %.2f）", tr0 / math.max(1, n0), tr1 / math.max(1, n0)))
-    R.run(0.7)
-    check(#banks:GetChildren() == 0 and not C.cloudBanksFading(), "1 秒多：淡完删掉")
-    R.as("client", function() C.snowCloudsOn = false C.cloudBanksRefresh() end)
-    check(#banks:GetChildren() == n0, "体积云关了：球又摆回来")
+    R.run(2.5)
+    local day = cl.Color
+    R.workspace:SetAttribute("StormK", 1)
+    R.run(8)
+    local storm = cl.Color
+    R.workspace:SetAttribute("StormK", 0)
+    R.run(14)
+    local after = cl.Color
+    check(storm.R < day.R - 0.2 and math.abs(after.R - day.R) < 0.03 and math.abs(after.B - day.B) < 0.03,
+      string.format("正午云是白的（%.2f），暴风雨压暗（%.2f），雨停回到白的（%.2f；原来回到开局那一刻的夜色）", day.R, storm.R, after.R))
     R.workspace:SetAttribute("DayFix", nil)
   end
 end

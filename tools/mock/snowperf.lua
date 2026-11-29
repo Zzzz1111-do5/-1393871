@@ -187,9 +187,12 @@ if pick then
   check(any > 0, "树照样摆着（零件拼的，" .. any .. " 棵）")
 end
 
-print("⑤ 体积云")
-local cs = C.snowCloudStats and C.snowCloudStats()
-check(cs and cs.imported and cs.puffs > 0 and cs.puffs <= 80 * 6 and cs.viewMax <= 10000, string.format("云团 %s 朵、最远 %s 格", tostring(cs and cs.puffs), tostring(cs and cs.viewMax)))
+print("⑤ 云：不再摆模型拼的体积云（11-29：天上一块块的切片、透明的叠着画最费显卡），只留地形的那层")
+do
+  local f = R.workspace:FindFirstChild("SnowClouds")
+  local tc = R.workspace.Terrain:FindFirstChildOfClass("Clouds")
+  check(f == nil and tc ~= nil and tc.Enabled, "没有 SnowClouds 文件夹、地形的云开着")
+end
 
 R.run(1)
 check(#R.errors == e0, "没有报错：" .. table.concat(R.errors, " | ", e0 + 1):sub(1, 900))

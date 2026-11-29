@@ -258,53 +258,18 @@ R.run(1.5)
 local fDay = sky and sky.SkyboxFt
 R.workspace:SetAttribute("DayFix", nil)
 check(fNight == "rbxassetid://103" and fDay ~= "rbxassetid://103", "夜里是银河天空盒（" .. tostring(fNight) .. "），白天换回原来的（" .. tostring(fDay) .. "）")
--- 云：这个测试里人还在机库（镜头在大厅那块，不摆云）——按镜头在岛上空走几拍
-for _ = 1, 8 do if C.snowCloudTick then C.snowCloudTick(V3(0, 900, 2000)) end end
-local cs = C.snowCloudStats and C.snowCloudStats()
-check(cs and cs.imported and cs.puffs > 200 and cs.live > 20, string.format("天上的云：%s 朵，镜头附近摆了 %s 朵（建了 %s 次、%s 拍、摆过 %s 朵，镜头 %s）", tostring(cs and cs.puffs), tostring(cs and cs.live),
-  tostring(cs and cs.builds), tostring(cs and cs.ticks), tostring(cs and cs.spawned), tostring(cs and cs.cam)))
--- 11-27 审查：最远摆到 14000 格（M3 丝滑那次改成 12000「公里」，其实是格、约 4.3 公里，开飞机看得见「云泡」的边）；
---   11-29 优化（用户「地图不是很精细反而特别卡」）：收到 10000 格、云团从 150 减到 80（透明切片叠着画最费显卡）；
---   机器跟不上（G.perfK 降档）摆的范围慢慢收（一拍 5%），不一拍一跳；拍子之间近处的每帧按距离调透明度（穿云不一顿一顿）
-check(cs and cs.viewMax == 10000 and math.abs((cs.view or 0) - 10000) < 1, string.format("体积云最远摆到 10000 格（现在 %s）", tostring(cs and cs.view)))
+-- 云（11-29 用户「天上有时候还会有建模」「游戏还是卡的不行」）：只有 Roblox 地形的那层体积云——
+--   原来雪山上空几百朵透明切片拼的云（SnowClouds）、别的图几十团半透明球拼的积云（Warfx），侧着看、贴图没加载出来时是天上一块块的片和球
 do
-  local k0 = C.perfK
-  C.perfK = 0.6
-  C.snowCloudTick(V3(0, 900, 2000))
-  local v1 = C.snowCloudStats().view
-  for _ = 1, 80 do C.snowCloudTick(V3(0, 900, 2000)) end
-  local v2 = C.snowCloudStats().view
-  check(v1 > 9700 and v1 < 9850 and math.abs(v2 - 6000) < 200, string.format("降档到 0.6：一拍收到 %.0f（不是一下到 6000），80 拍以后 %.0f", v1, v2))
-  C.perfK = k0
-  for _ = 1, 120 do C.snowCloudTick(V3(0, 900, 2000)) end
-  check(math.abs(C.snowCloudStats().view - 10000) < 50, string.format("画质回来：又慢慢放回 10000（%.0f）", C.snowCloudStats().view))
-end
-do
-  local s0 = C.snowCloudStats()
-  local P = nil
-  for _, q in ipairs(s0.nearList or {}) do if q.parts and q.rel then P = q break end end
-  check(P ~= nil, "镜头附近有每帧照看的云（" .. tostring(s0.near) .. " 朵）")
-  if P then
-    C.snowCloudFrame(V3(0, 900, 2000))   -- 先挪到这一刻的风里
-    local center = (P.parts[1].CFrame * P.rel[1]:Inverse()).Position
-    local f0 = C.snowCloudStats().frameTr
-    C.snowCloudFrame(center + V3(P.r * 1.6, 0, 0))
-    local tr1 = P.parts[1].Transparency
-    C.snowCloudFrame(center + V3(P.r * 1.2, 0, 0))
-    local tr2 = P.parts[1].Transparency
-    local want1, want2 = 1 - (0.7 / 1.3), 1 - (0.3 / 1.3)
-    check(math.abs(tr1 - want1) < 0.02 and math.abs(tr2 - want2) < 0.02 and C.snowCloudStats().frameTr >= f0 + 2,
-      string.format("拍子之间往云里飞：每帧淡（离中心 1.6 倍半径透明 %.2f、1.2 倍 %.2f；算的 %.2f、%.2f）", tr1, tr2, want1, want2))
-    C.snowCloudFrame(center)
-    check(P.parts[1].Transparency == 1, "钻进去：全透明")
-    C.snowCloudTick(V3(0, 900, 2000))
+  local nMesh = 0
+  for _, d in ipairs(R.workspace:GetDescendants()) do
+    if d.Name == "SnowClouds" or d.Name == "CloudBanks" then nMesh = nMesh + #d:GetChildren() end
+    if d:IsA("BasePart") and string.match(d.Name, "^N_cloud__") then nMesh = nMesh + 1 end
   end
+  local tc = R.workspace.Terrain:FindFirstChildOfClass("Clouds")
+  check(nMesh == 0 and tc ~= nil and tc.Enabled and tc.Cover >= 0.6 and tc.Density >= 0.5,
+    string.format("天上只有地形的那层云（Cover %s、Density %s），没有模型拼的云（%d 块）", tostring(tc and tc.Cover), tostring(tc and tc.Density), nMesh))
 end
--- 有了体积云就不再摆 Warfx 那几百个半透明球拼的积云（11-27 M3 丝滑：两套云叠着，透明的一层层排序最贵）
---   已经摆了一会儿的（clouds.glb 晚到）1 秒淡掉再删（tools/mock/smooth.lua ⑤ 测）
-local banks = C.cloudBanks
-check(cs and cs.imported and C.snowCloudsOn == true and banks ~= nil and #banks:GetChildren() == 0,
-  "体积云开着：球拼的积云收掉了（还剩 " .. tostring(banks and #banks:GetChildren()) .. " 块）")
 -- 树：冬季树包的树、灌木，谷里也有（交战区里撞得倒的）
 local inValley, shrubs = 0, 0
 for _, t in ipairs(Map.TREES) do

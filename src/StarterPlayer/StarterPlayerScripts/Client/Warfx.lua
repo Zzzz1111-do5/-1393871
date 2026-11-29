@@ -283,145 +283,42 @@ function Warfx.init(G)
   G.fxExtra = G.fxExtra or {}
   G.fxExtra.illum = newIllum
 
-  ---------------------------------------------------------------- 夜空：低云
-  -- Roblox 地形的云（Terrain.Clouds）：一层压得低的深灰蓝的云，月光照着边、遮住一半星星，开飞机能钻进去；机器跟不上（G.perfK 低）就关掉
+  ---------------------------------------------------------------- 云：Roblox 地形的云（Terrain.Clouds）
+  -- 一层体积云，跟着太阳、月亮受光，开飞机能钻进去、穿出来；颜色跟着钟点（夜里月光照着的深灰蓝、白天白、日出日落染一层橙粉），
+  --   暴风雨时变厚变黑（setWeatherLook）；机器跟不上（G.perfK 低）就关掉。
+  --   11-29（用户「天上有时候还会有建模」「游戏还是卡的不行」）：原来另外摆两套模型拼的云——雪山上空几百朵透明切片拼的体积云（SnowClouds）、
+  --   别的图几十团半透明大球拼的积云（五百多个球）——侧着看、贴图没加载出来时就是天上一块块的片和球，几千层透明的叠着画也最费显卡；
+  --   两套都去掉了，只留这一层（盖得多一点、厚一点补上）
   local clouds
   pcall(function()
     local T = workspace.Terrain
     clouds = T:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-    clouds.Cover, clouds.Density, clouds.Color = 0.6, 0.5, RGB(66, 72, 88)
+    clouds.Cover, clouds.Density, clouds.Color = 0.64, 0.56, RGB(66, 72, 88)
     clouds.Parent = T
   end)
   G.nightClouds = clouds   -- 测试用
-
-  ---------------------------------------------------------------- 积云（用户 11-24：「要能在任何位置都适合打坦克战、空战，包括云朵」）
-  -- 地形的云是平平的一层；空战要一团一团的积云（能钻进去躲、穿出来）：按定死的种子在作战区上空摆几十团，每团十来个半透明的大球
-  --   挤在一起（底下一块扁的云底、上面鼓起来），夜里是月光照着的灰蓝色、越往上越亮；不碰撞、不挡射线、不投影；客户端自己的、只摆一次
-  local banks = Instance.new("Folder")
-  banks.Name = "CloudBanks"
-  banks.Parent = FXF
-  G.cloudBanks = banks   -- 测试用
-  local cloudParts = {}   -- { 零件, 上下位置 0 云底 ～ 1 云顶 }：昼夜更替跟着时间重新上色（stepCloudTint）
-  -- 云跟着时间变色（用户 11-25「给沙漠地图做个昼夜更替」）：夜里月光照着的灰蓝、白天白、日出日落染一层橙粉；
-  --   地形的那层云（clouds）也一样。亮度变了 0.02 以上才重新上色（几秒一次）
-  local C_NLOW, C_NHIGH = RGB(70, 78, 94), RGB(122, 130, 146)
-  local C_DLOW, C_DHIGH = RGB(198, 200, 206), RGB(248, 248, 246)
   local C_TW = RGB(250, 178, 140)
-  local tintK = -1        -- 上次按哪个亮度上的色
-  local tintLo, tintHi, tintI = nil, nil, 0   -- 正在重新上色（drainTint）：这一轮的云底色、云顶色，上到第几块了
-  -- 现在该是什么颜色：亮度键、云底色、云顶色、昼夜（0 夜 ～ 1 昼）、日出日落的染色
-  local function tintNow()
+  local STORM_CLOUD = RGB(40, 44, 54)
+  local cloudCol = RGB(66, 72, 88)   -- 钟点给的颜色（stepCloudTint）
+  local cloudStorm = 0               -- 暴风雨压暗多少（setWeatherLook 给）
+  -- 上色：钟点的颜色再按暴风雨压暗（原来暴风雨按开局那一刻的夜色插，白天下过一场雨云就一直是深灰蓝的）
+  local function paintClouds()
+    if clouds then clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm) end
+  end
+  local tintK = -1   -- 上次按哪个亮度上的色（变了 0.02 以上才重新上：几秒一次）
+  local function stepCloudTint()
     local dk = G.dayK and G.dayK() or 0
     local c = G.clockNow and G.clockNow() or 2.3
     local alt = math.sin((c - 6) / 12 * math.pi)
     local tw = math.clamp(1 - math.abs(alt - 0.05) / 0.25, 0, 1) * 0.55
-    return dk + tw * 3, C_NLOW:Lerp(C_DLOW, dk):Lerp(C_TW, tw), C_NHIGH:Lerp(C_DHIGH, dk):Lerp(C_TW, tw * 0.8), dk, tw
-  end
-  local fading, builtAt = nil, -99   -- fading：正在淡掉的那批球 { t0, list = { { 零件, 原来的透明度 } }, acc }；builtAt：这批是什么时候摆的
-  local function dropFading()
-    if not fading then return end
-    for _, f in ipairs(fading.list) do f[1]:Destroy() end
-    fading = nil
-  end
-  local function cloudBanks()
-    -- 雪山上导入了体积云（SnowClouds.lua 开着，G.snowCloudsOn）：不再摆这几十团半透明的球——两套云叠着，
-    --   五百多个透明大球一层层排序、填满屏幕是显卡最贵的（11-27 M3 丝滑）；没导入体积云照旧摆。
-    --   已经摆了一会儿的（clouds.glb 晚到：SnowClouds 每 3 秒查一次、最多两分钟）1 秒淡掉再删，不一下子全没；刚摆的（换图那一下）直接删
-    if G.snowCloudsOn then
-      if #cloudParts > 0 then
-        if os.clock() - builtAt > 2 then
-          dropFading()
-          local list = {}
-          for _, it in ipairs(cloudParts) do if it[1].Parent then list[#list + 1] = { it[1], it[1].Transparency } end end
-          fading = { t0 = os.clock(), list = list, acc = 0 }
-        else
-          dropFading()
-          banks:ClearAllChildren()
-        end
-        table.clear(cloudParts)
-      end
-      tintLo = nil
-      return
-    end
-    fading = nil
-    banks:ClearAllChildren()
-    table.clear(cloudParts)
-    -- 摆的时候就按现在的钟点上色（原来先摆成夜里的灰蓝，要等下一次一秒一查才重新上色；正在分帧上色的那一轮也作废，不刷到新零件上）
-    local key, LOW, HIGH, dk, tw = tintNow()
-    tintK, tintLo = key, nil
-    if clouds then clouds.Color = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw) end   -- 地形那层云同一个钟点（stepCloudTint 看到键没变就不再上）
-    builtAt = os.clock()
-    local rng = Random.new(91124)
-    local span = (MapM.PLAY or 20000) * 0.9
-    for _ = 1, 54 do
-      local cx, cz = rng:NextNumber(-span, span), rng:NextNumber(-span, span)
-      local cy = rng:NextNumber(1900, 3600)
-      local size = rng:NextNumber(280, 720)
-      local base = Instance.new("Part")
-      base.Shape = Enum.PartType.Cylinder
-      base.Size = Vector3.new(size * 0.22, size * 2.2, size * 2.2)
-      base.CFrame = CFrame.new(cx, cy, cz) * CFrame.Angles(0, 0, math.pi / 2)
-      base.Color, base.Transparency = LOW, 0.62
-      table.insert(cloudParts, { base, 0 })
-      for _, b in ipairs({ base }) do
-        b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false, false
-        b.Material = Enum.Material.SmoothPlastic
-        b.Parent = banks
-      end
-      for _ = 1, rng:NextInteger(7, 12) do
-        local r = size * rng:NextNumber(0.32, 0.62)
-        local up = rng:NextNumber(0, 1)
-        local b = Instance.new("Part")
-        b.Shape = Enum.PartType.Ball
-        b.Size = Vector3.new(r * 2, r * 2, r * 2)
-        b.CFrame = CFrame.new(cx + rng:NextNumber(-1, 1) * size * 0.9, cy + r * 0.35 + up * size * 0.32, cz + rng:NextNumber(-0.7, 0.7) * size * 0.9)
-        b.Color = LOW:Lerp(HIGH, up)
-        table.insert(cloudParts, { b, up })
-        b.Transparency = rng:NextNumber(0.5, 0.68)
-        b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false, false
-        b.Material = Enum.Material.SmoothPlastic
-        b.Parent = banks
-      end
-    end
-  end
-  pcall(cloudBanks)
-  if G.onMap then G.onMap(function() pcall(cloudBanks) end) end   -- 换地图（作战区大小变了）重摆
-  G.cloudBanksRefresh = function() pcall(cloudBanks) end   -- SnowClouds 开 / 关时调
-  -- 淡掉的那批球：一秒 20 次往透明走，1 秒后删（五百多块，每帧都写太多）
-  local function stepFading(dt)
-    local f = fading
-    if not f then return end
-    local u = (os.clock() - f.t0) / 1
-    if u >= 1 then
-      dropFading()
-      return
-    end
-    f.acc += dt or 1 / 60
-    if f.acc < 0.05 then return end
-    f.acc = 0
-    for _, it in ipairs(f.list) do it[1].Transparency = it[2] + (1 - it[2]) * u end
-  end
-  G.cloudBanksFading = function() return fading ~= nil end   -- 测试用
-  G.cloudTintBusy = function() return tintLo ~= nil end       -- 测试用：还在分帧上色
-  local function stepCloudTint()
-    local key, lo, hi, dk, tw = tintNow()
+    local key = dk + tw * 3
     if math.abs(key - tintK) < 0.02 then return end
     tintK = key
-    tintLo, tintHi, tintI = lo, hi, 0   -- 五百多块分几帧上色（drainTint），不在一帧里全改（11-27：那一帧一顿）
-    if clouds then clouds.Color = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw) end
+    cloudCol = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
+    paintClouds()
   end
-  local TINT_N = 120   -- 一帧最多上色几块
-  local function drainTint()
-    if not tintLo then return end
-    local n = #cloudParts
-    local stop = math.min(n, tintI + TINT_N)
-    for i = tintI + 1, stop do
-      local it = cloudParts[i]
-      if it[1].Parent then it[1].Color = tintLo:Lerp(tintHi, it[2]) end
-    end
-    tintI = stop
-    if tintI >= n then tintLo = nil end
-  end
+  pcall(stepCloudTint)   -- 进来就按现在的钟点上色
+  G.cloudColorNow = function() return cloudCol, cloudStorm end   -- 测试用
 
   ---------------------------------------------------------------- 探照灯
   -- 守方几处要地（指挥部、机场、港口、营地）各两盏对空探照灯：灰绿色的灯筒架在矮杆上，一道淡蓝白的光柱斜着照上天，慢慢来回扫
@@ -713,8 +610,7 @@ function Warfx.init(G)
   local bolts = 0
   G.boltCount = function() return bolts end   -- 测试用
   G.weather = { k = 0 }
-  local stormCloud = RGB(40, 44, 54)
-  local T0 = { cover = clouds and clouds.Cover or 0.6, dens = clouds and clouds.Density or 0.5, color = clouds and clouds.Color or RGB(66, 72, 88) }
+  local T0 = { cover = clouds and clouds.Cover or 0.64, dens = clouds and clouds.Density or 0.56 }
   local terr = workspace:FindFirstChildOfClass("Terrain")
   local waterSize, waterSpeed, wind
 
@@ -819,7 +715,8 @@ function Warfx.init(G)
     if clouds then
       clouds.Cover = T0.cover + (0.9 - T0.cover) * k
       clouds.Density = T0.dens + (0.82 - T0.dens) * k
-      clouds.Color = T0.color:Lerp(stormCloud, k)
+      cloudStorm = k
+      paintClouds()
     end
     if terr then
       terr.WaterWaveSize = waterSize + (0.55 - waterSize) * k
@@ -998,8 +895,6 @@ function Warfx.init(G)
       end)
       if not ok2 and G.showError then G.showError("战场氛围：" .. tostring(err2)) end
     end
-    if tintLo then pcall(drainTint) end
-    if fading then pcall(stepFading, dt) end
     bAcc += dt or 1 / 60
     if bAcc >= 1 then   -- 房子着火、废墟、云的颜色：一秒查一次
       bAcc = 0

@@ -30,7 +30,9 @@
 - **合并绘制**：同一个网格资源反复复制，引擎自动合并成一次绘制；同一个模型重复导入会拿到不同的资源编号，就合并不了。
   见 [Improve performance](https://create.roblox.com/docs/performance-optimization/improve)。
 - **阴影**：投影子开销大，远处和小零件关掉 CastShadow。
-- **网格精度**：RenderFidelity 用 Automatic 或 Performance（植被用 Performance）。
+- **网格精度**：RenderFidelity 的 Automatic 按离镜头的距离分档（250 格内最细、500 格外最粗），Precise 一直最细，
+  Performance「尽量保画质、为了帧数必要时牺牲外观」。见 [RenderFidelity](https://create.roblox.com/docs/reference/engine/enums/RenderFidelity)。
+  （11-29 第六包更正：上一版照「植被用 Performance」把山体、树、房子全改了，山成了一块块棱角，见下面「四」）
 - **半透明**：半透明零件单独算一笔开销，能少就少。
   见 [MicroProfiler 标签表](https://create.roblox.com/docs/performance-optimization/microprofiler/tag-table)。
 - **剔除**：引擎自动做视锥剔除和遮挡剔除（遮挡剔除 2024 年底上线）。
@@ -58,11 +60,26 @@
 | 远景不进阴影贴图（战雷 / 3A） | 山体一律不投影子 | 不用 |
 | 植被远近分档（3A 替身） | 冬季树近处（约 340 格）整棵，再远只画一层轮廓片，零件数少一半以上 | 不用 |
 | 叶片镂空（Roblox 文档） | 运行时把叶片的 AlphaMode 改成 Transparency；改不了、或者贴图加载失败，就换零件拼的雪松，不再画成实心的卡片 | 不用；想要原模型叶子：重导 scenery/winter.glb |
-| 少用半透明（Roblox 文档） | 体积云 150 → 80 团，最远 14000 → 10000 格 | 不用 |
-| 网格精度 Performance（Roblox 文档） | 插件在 Studio 里把山体、树、房子的网格改成 Performance（远处自动减面；游戏脚本改不了这一项） | 更新一次插件 |
+| 少用半透明（Roblox 文档） | 体积云 150 → 80 团，最远 14000 → 10000 格（第六包整个去掉了，见「四」） | 不用 |
+| 网格精度 Performance（Roblox 文档） | 插件在 Studio 里把山体、树、房子的网格改成 Performance（第六包改回来了，见「四」） | 更新一次插件 |
 | 重复资源去重（Roblox 文档） | 开服时同名零件只留最后导入的那份；名字对不上、留在 Workspace 里的导入模型先收起来不画 | 不用 |
 
 后面还能做的：
 - 把岩石扫描山减面到原来的五分之一、icy 减到四成（Blender 做，用户要重导 snow/ 下两个文件）。
 - 远山烘进天空盒。
 - 房子用 SLIM 远景（要地点发布过、开着 Team Create）。
+
+## 四、11-29 第六包：画质要高、还要更流畅
+
+用户 11-29：「这些低画质山看起来太难受了 而且天上有时候还会有建模 然后开镜又开始自动旋转了 然后游戏还是卡的不行」「我想要游戏画质更高 现在画质不咋样 然后 游戏要更流畅」。
+
+| 问题 | 原因 | 改法 |
+|---|---|---|
+| 山一块块棱角 | 上一版插件把山体网格改成 Performance（为了帧数牺牲外观）；而且这几座山离交战区 5～16 公里，就算 Automatic 也一直是最粗的一级 | 插件把谷外雪山改成 Precise（一直最细：19 座 icy 各 5.8 万、7 座 wmsnow 各 1.4 万个三角形，共约 120 万个、不投影子）；岩石扫描山（一座 77.7 万个三角形）Automatic；房子、树改回 Automatic |
+| 天上一块块的「建模」 | 雪山上空几百朵透明切片拼的云（一朵三个方向各 19 片），别的图五百多个半透明球拼的积云：侧着看、贴图没加载出来时就是一块块片和球 | 两套都去掉，只留 Roblox 自带的体积云（Terrain.Clouds，跟着太阳受光、能钻进去），盖得多一点、厚一点补上 |
+| 卡 | 透明的切片、球一层层叠着画（几千层透明的排序、填满屏幕）是显卡最贵的一样 | 同上：去掉 |
+| 白天下过暴风雨，云一直是深灰蓝 | 暴风雨按开局那一刻的夜色插颜色，雨停回到夜色 | 钟点给的颜色再按暴风雨压暗 |
+
+Studio 里测试时的画质还看 Studio 自己的设置：File → Studio Settings → Rendering 里的 Editor Quality Level（Automatic 在场景重的时候会降档：远处更粗、影子更少），
+想看最好的效果设到 Level 21，卡就往下调几档（见 [Studio 画质设置讨论](https://devforum.roblox.com/t/basic-guide-improving-view-quality-level-in-roblox-studio/436414)）。
+

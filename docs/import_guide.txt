@@ -120,7 +120,7 @@ require(game.ServerScriptService.Main.TerrainBake)()
     · snow/rockscan.glb、icy.glb、wmsnow.glb：谷边的雪山（3 种模型拼成连绵的山脊，原模型不减面，一共约 70 MB；块叫 P_<键>__c<号>，
       收进 ReplicatedStorage.Imported.Peaks）。游戏里在你自己的电脑上把它们转着拼成一百七十来座，一直铺到四十多公里外。
       没导的那几座不摆（输出窗口会说缺哪几个），地形照样在：坦克、飞机撞山照旧算
-    · snow/clouds.glb：天上的体积云（Fluffy Cloud，很小）
+    · snow/clouds.glb：天上的体积云（Fluffy Cloud，很小）——11-29 第六包起不用了（天上只留 Roblox 自带的云），没导的不用导，导过的留着也没事
     · snow/sky.glb：夜里的银河天空、木卫三月亮、太阳（七张贴图）
     · bld/snow.glb：山村、小村落、农庄的 20 种房子（积雪木屋、阿尔卑斯木屋、谷仓、二战石屋……被炸毁的楼、教堂废墟、塌了的木屋，76 MB）；
       没导入的话照同样的大小用零件拼
