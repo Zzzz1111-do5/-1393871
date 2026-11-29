@@ -95,16 +95,9 @@ function AIVeh.init(G)
 
   ---------------------------------------------------------------- 派车
 
-  -- 这一关（Config.Pve 的 ai，用户 11-24：「做关卡 越多越逼真越好」）给这一方的编成：max 同时几辆、tank 坦克占几成、ids 只从这几型里挑
-  local function levelAi(team)
-    local P = G.pve
-    return P and P.L and P.L.ai and P.L.ai[team] or nil
-  end
   local function maxFor(team)
-    local a = levelAi(team)
-    if a and a.max then return a.max end
     local W = Config.Wt or {}
-    if W.on and W.aiMax and not G.pve then   -- 战雷式（用户 11-25「都要做」）：真人不够一队 teamSize 个，电脑开车补，每队最多 aiMax 辆
+    if W.on and W.aiMax then   -- 战雷式（用户 11-25「都要做」）：真人不够一队 teamSize 个，电脑开车补，每队最多 aiMax 辆
       -- 用户 11-26「匹配一分钟后人不够就补人机」：按这一局真打的人数（WtMatch.lua G.matchPlayers：匹配进来的、半路加入的）补满 teamSize；
       --   在机库里没点开战的不算（原来按在线人数算、最少也补 2 辆）
       local real = 0
@@ -121,11 +114,10 @@ function AIVeh.init(G)
   G.aiVehUsable = usable   -- 测试用（wtreal.lua：电脑车按科技树挑得到拆出来的型号——G.treePickAi 就是拿它筛的）
   local pickTree = nil   -- 这次挑中的科技树那一项（setup 记到车上）
   local function pickModel(team)
-    local a = levelAi(team)
-    local tankK = (a and a.tank) or 0.67
+    local tankK = 0.67
     local cat = (math.random() < tankK) and "tank" or "apc"
     pickTree = nil
-    if not a and G.treePickAi and (Config.Wt or {}).on and not G.pve then   -- 战雷式：按这一局的战斗等级从科技树挑，车上写科技树里的名字
+    if G.treePickAi and (Config.Wt or {}).on then   -- 战雷式：按这一局的战斗等级从科技树挑，车上写科技树里的名字
       local it = G.treePickAi(team, cat, usable, (cat == "tank") and "apc" or "tank")
       if it then
         pickTree = it
@@ -133,16 +125,11 @@ function AIVeh.init(G)
       end
     end
     local ids = {}
-    if a and a.ids then   -- 关卡点名的型号：先挑这一类的，这一类没有就全挑
-      for _, id in ipairs(a.ids) do if usable(id) and VD.get(id).cat == cat then table.insert(ids, id) end end
-      if #ids == 0 then for _, id in ipairs(a.ids) do if usable(id) then table.insert(ids, id) end end end
-    else
-      local V0 = Config.Vehicles[team] or {}
-      for _, id in ipairs(V0[cat] or {}) do if usable(id) then table.insert(ids, id) end end
-      -- 这一类本队没有车了（11-24 红方的步战车全删了）：换另一类挑，不至于这一轮不出车
-      if #ids == 0 then
-        for _, id in ipairs(V0[(cat == "tank") and "apc" or "tank"] or {}) do if usable(id) then table.insert(ids, id) end end
-      end
+    local V0 = Config.Vehicles[team] or {}
+    for _, id in ipairs(V0[cat] or {}) do if usable(id) then table.insert(ids, id) end end
+    -- 这一类本队没有车了（11-24 红方的步战车全删了）：换另一类挑，不至于这一轮不出车
+    if #ids == 0 then
+      for _, id in ipairs(V0[(cat == "tank") and "apc" or "tank"] or {}) do if usable(id) then table.insert(ids, id) end end
     end
     if #ids == 0 then return nil end
     return ids[math.random(#ids)]

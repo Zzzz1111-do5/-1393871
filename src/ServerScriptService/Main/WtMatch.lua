@@ -18,7 +18,7 @@ function WtMatch.init(G)
   local AD = require(RS:WaitForChild("AirDefs"))
   local W = Config.Wt or {}
 
-  local function on() return W.on ~= false and not G.pve end
+  local function on() return W.on ~= false end
   -- 每人这一局的账（换了一局重新开）
   local function S(P)
     local n = G.round and G.round.n or 0
@@ -357,7 +357,7 @@ function WtMatch.init(G)
   --   也没有会开火的电脑工事」）：战雷式对局开着、玩家不当步兵（Config.Wt.noInfantry）、不是 PvE、不是测试放行步兵（G.allowInfantry）时为真。
   --   Bots.lua 不刷电脑步兵、Forts.lua 工事不开火也不摆雷区、Weapons.lua 地雷 / C4 / 望远镜用不了（电脑开的车 AIVeh 照旧，战雷里也有）
   G.wtGroundOnly = function()
-    return on() and (Config.Wt or {}).noInfantry == true and not G.pve and not G.allowInfantry
+    return on() and (Config.Wt or {}).noInfantry == true and not G.allowInfantry
   end
 
   -- 推给自己的客户端（Round.lua personal）：SP、阵容（出过几次、毁了几次）、免费那一辆还在不在

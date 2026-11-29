@@ -90,7 +90,7 @@ function Menu.init(G)
 
   -- 模型署名（「模型与授权」面板用）
   local META = {}
-  for _, k in ipairs({ "ImportedMeta", "ImportedAir", "ImportedShip" }) do
+  for _, k in ipairs({ "ImportedMeta", "ImportedAir" }) do
     local ok, r = pcall(function() return require(RS:WaitForChild(k, 3)) end)
     if ok and type(r) == "table" then META[k] = r end
   end
@@ -179,7 +179,7 @@ function Menu.init(G)
     else
       pTitle.Text = T("menu.c4.title")
       local lines = {}
-      for _, k in ipairs({ "ImportedMeta", "ImportedAir", "ImportedShip" }) do
+      for _, k in ipairs({ "ImportedMeta", "ImportedAir" }) do
         local m = META[k]
         if m and m.m then
           local keys = {}
@@ -203,8 +203,8 @@ function Menu.init(G)
       end
       local okW, WMeta = pcall(function() return require(RS:WaitForChild("ImportedWpn", 3)) end)   -- 导弹合集（CC BY-NC-SA）
       if okW and type(WMeta) == "table" and WMeta.credit then table.insert(lines, (string.gsub(WMeta.credit, "（https?://[^）]*）", ""))) end
-      -- 地图：钢城的楼、雪山的房子、合掌村、山体（元数据里各带 credit），雪山的树、云、天空（SnowCredits）
-      for _, name in ipairs({ "CityMeta", "SnowMeta", "VillageMeta", "SnowPeaksMeta" }) do
+      -- 地图：雪山的房子、合掌村、山体（元数据里各带 credit），雪山的树、云、天空（SnowCredits）
+      for _, name in ipairs({ "SnowMeta", "VillageMeta", "SnowPeaksMeta" }) do
         local ok, M = pcall(function() return require(RS:WaitForChild(name, 3)) end)
         if ok and type(M) == "table" then
           local keys = {}
@@ -244,7 +244,7 @@ function Menu.init(G)
   --   点了地图、地图生成好就快速加入；原来第二张「选择阵营」去掉（自动分队）
   local function play()
     panel.Visible = false
-    if G.showMapPick then G.showMapPick() else quick() end
+    quick()
   end
   G.menuPlay = play
   card(1, play)
@@ -282,7 +282,7 @@ function Menu.init(G)
     local live = Stage.active()
     bg.BackgroundTransparency = live and 1 or 0
     shade.BackgroundTransparency = live and 0.4 or 0
-    content.Visible = not (G.mapPickShown and G.mapPickShown())   -- 选地图开着：菜单的字先藏起来（原来从地图卡片后面透出来）
+    content.Visible = true
     if not show then return end
     local mine = S.me or {}
     who.Text = me.DisplayName

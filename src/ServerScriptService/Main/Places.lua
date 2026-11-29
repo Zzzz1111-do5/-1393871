@@ -7,7 +7,7 @@
 --   有训练场地点时，别的服务器点「试驾」把人传送过去（带着要试的那一辆，到了自动坐进去）；训练场里点「开战」/ 选图传送回去打。
 --   传送前先存档（Store.lua G.saveNow 等写进去）；传送没成功就留在这个服务器（试驾照旧在本服务器的训练场区块）。
 --   Studio 里 Roblox 不让传送：照旧一个服务器全包（投票选图、训练场区块 Zones.RANGE）；想在 Studio 里看某一种服务器，
---   给 Workspace 设属性 PlaceRole = "range" / "snow" / "city" / "sands"
+--   给 Workspace 设属性 PlaceRole = "range" / "snow"
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,8 +18,6 @@ local Places = {}
 local WORDS = {
   { "range", { "训练场", "訓練場", "试驾", "試駕", "range", "training", "testdrive", "test drive" } },
   { "snow", { "雪山", "snow" } },
-  { "city", { "钢城", "鋼城", "city" } },
-  { "sands", { "沙海", "sands" } },
 }
 function Places.roleOfName(name)
   if type(name) ~= "string" then return nil end

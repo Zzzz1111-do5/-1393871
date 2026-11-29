@@ -208,7 +208,6 @@ function Round.init(G)
 
   -- 新来的人先放到真人少的一方（临时的），进服先看选阵营界面：自己选解放军（攻）还是美军（守）
   local function pickTeam()
-    if G.pve then return "atk" end   -- PvE 关卡：真人都在攻方（Pve.lua）
     local a, d = teamCount("atk", true), teamCount("def", true)
     if a < d then return "atk" elseif d < a then return "def" end
     return (math.random() < 0.5) and "atk" or "def"
@@ -217,7 +216,6 @@ function Round.init(G)
   -- 能不能进这一队：不算自己，这一队的真人不比另一队多（人多的一边「人数已满」）
   local function canJoin(P, team)
     if team ~= "atk" and team ~= "def" then return false end
-    if G.pve then return team == "atk" end   -- PvE 关卡：只能进攻方
     local other = (team == "atk") and "def" or "atk"
     local a, b = teamCount(team, true), teamCount(other, true)
     if P.team == team then a -= 1 elseif P.team == other then b -= 1 end
@@ -834,16 +832,6 @@ function Round.init(G)
       G.switchMap(P, id)
       return
     end
-    -- 这个服务器在打 PvE 关卡（Pve.lua）：只有自己一个人 → 退出关卡、改打对战重新开一局；有别人在打 → 加入他们
-    if G.pve and G.mapId then
-      if G.pveRealN and G.pveRealN() <= 1 and G.pveExit then
-        G.pveExit()
-        G.msg(P.pl, "info", "pve.left")
-        G.roundStart()
-        return
-      end
-      G.msg(P.pl, "info", "pve.joined", G.pve.n)
-    end
     G.pushOne(P)
   end
 
@@ -1203,7 +1191,7 @@ function Round.init(G)
     --   之后照 48 分钟一天往下走；PvE 关卡（G.pve）照关卡自己的钟点（Pve.lua 的 apply 在开局前后改 DayT0 / DayFix），这里不动
     do
       local DN = Config.DayNight or {}
-      if DN.perRound and not DN.lockNight and not G.pve then
+      if DN.perRound and not DN.lockNight then
         pcall(function()
           local DC = require(game:GetService("ReplicatedStorage"):WaitForChild("DayClock"))
           workspace:SetAttribute("DayFix", nil)
@@ -1212,7 +1200,7 @@ function Round.init(G)
       end
     end
     -- ⑱ 这一局的任务：战雷式纯载具对战、沙海上按 突破 → 统治 → 征服 轮着来
-    if G.wtGroundOnly and G.wtGroundOnly() and (Map.id == "sands" or Map.id == "city" or Map.id == "snow") then
+    if G.wtGroundOnly and G.wtGroundOnly() and Map.id == "snow" then
       R.missionI = ((R.missionI or 0) % #MISSIONS) + 1
       R.mission = MISSIONS[R.missionI]
     else
@@ -1247,7 +1235,6 @@ function Round.init(G)
     R.ticketsMax = R.tickets
     if conquest() then
       R.tickets, R.ticketsDef, R.ticketsMax = TK.conquest or 800, TK.conquest or 800, TK.conquest or 800
-      if G.pveTickets then G.pveTickets(R) end   -- PvE 关卡：两边的兵力按关卡（Pve.lua）
       R.endsAt = now() + (RC.conquest or 2400)
       G.msgAll("center", "ui.conquestStart")
       G.pushAll()
@@ -1276,7 +1263,6 @@ function Round.init(G)
     R.winner = winner
     R.nextAt = now() + RC.results
     local best = nil
-    if G.pveFinish then G.try("PvE 结算", G.pveFinish, winner) end   -- PvE 关卡：打通的奖励、进度（Pve.lua），先于存档
     for _, P in pairs(G.P) do
       G.addScore(P, (P.team == winner) and Config.Score.win or Config.Score.lose)
       if not best or P.score > best.score then best = P end
@@ -1296,7 +1282,7 @@ function Round.init(G)
     -- 战雷式对局（匹配）：这一局的真人都走了（「退出战斗」、掉线）——电脑车自己打下去没人看，白占服务器（用户 11-28 晚「现在太卡了」），
     --   战场那张雪山图也一直被这一局占着、主界面试驾只能退回训练场区块（「为什么训练场现在还是没有雪山地图」，Tech.lua chooseRM）：
     --   收掉这一局（车、残骸照开局那样清掉），回到匹配中
-    if (R.phase == "prep" or R.phase == "battle") and G.matchOn and G.matchOn() and not G.pve then
+    if (R.phase == "prep" or R.phase == "battle") and G.matchOn and G.matchOn() then
       local any = false
       for _, Q in pairs(G.P) do
         if Q.match == R.n and Q.pl and Q.pl.Parent then any = true break end
@@ -1386,7 +1372,6 @@ function Round.init(G)
       -- 地图还没定（等第一个玩家选）：当成「好了」，主菜单、选地图界面才出得来；定了以后照常报生成进度
       progress = (G.worldReady or not G.mapId) and 1 or (G.worldProgress or 0),
       map = G.mapId,   -- 这个服务器在打哪张图（还没定是 nil：选地图界面上三张都能投）
-      pve = G.pve and G.pve.n or nil,   -- PvE 关卡：第几关（Pve.lua）
       mapReady = G.worldReady == true,
       vote = G.mapVoteState and G.mapVoteState() or nil,   -- 还在投票：{ n = 各张票数, left = 还剩几秒（第一票投出后才有）, voters, players }
       queue = G.queueState and G.queueState() or nil,   -- 匹配中：{ n 排了几个人, need 凑满几个, left 还剩几秒, wait }（WtMatch.lua）
@@ -1454,7 +1439,7 @@ function Round.init(G)
     setTeam(P, pickTeam())
     -- 只开车的对局（Config.Wt.noInfantry）：进服按人数自动分队，不再弹「选择阵营」那一页（两张固定装备的阵营卡跟机库的科技树对不上，
     --   用户 11-25：「整个游戏风格极其割裂……四不像」）
-    if (Config.Wt or {}).noInfantry and not G.pve then P.picked = true end
+    if (Config.Wt or {}).noInfantry then P.picked = true end
     pl.CharacterAdded:Connect(function(char) G.try("出生", onCharacter, P, char) end)
     if G.gunPublish then G.try("改枪属性", G.gunPublish, P) end   -- 改枪（Gunsmith.lua）：读档前先按默认写上，部署界面一进来就有
     if G.loadData then task.spawn(function() G.try("读档", G.loadData, P) end) end

@@ -9,12 +9,10 @@ Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存�
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
 Config.Save = { gap = 7, auto = 60, closeWait = 25 }
 Config.Tick = 0.1                     -- 推演步长（秒）：占领、AI、炮弹、导弹
--- 地图：开服以后进来的人在选地图界面投票定一张（init.server.lua；Studio 里给 Workspace 设属性 MapName 直接定）——island（棕榈岛，Map.lua）、
---   sands（海湾战争式的纯陆地沙漠「沙海」，MapSands.lua，五个阶段的突破）。原来还有 desert（「沙漠风暴」，征服）：用户 11-24 删了
+-- 地图：只有雪山（MapSnow）。岛图、沙漠风暴、沙海、钢城 11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」）；
 --   Config.Map 是现在这张；跟着地图变的数（阶段表）由 Config.useMap(id) 换（服务器、客户端换地图时都调）
--- 用户 11-26「做一个两边带机场的城市地图吧」：默认换成钢城（MapCity.lua）；沙海还在（Map.extra），测试台、Studio 设 MapName 能开
-Config.Map = "city"
-Config.MapDefault = "snow"   -- 11-28 晚：钢城先收起来（用户「城市地图暂时先不弄 先不显示这张图」），默认雪山
+Config.Map = "snow"
+Config.MapDefault = "snow"
 -- 选地图投票（用户 11-23：「三张地图改成投票制，进去投票选地图」）：进服在选地图界面投票（能改票）——第一票投出后 time 秒按票数最多的开（平票随机挑），
 --   在场的人都投了就再等 grace 秒（还能改）提前开；没人投：空服几秒、有人不投 MapWaitMax 秒后按 MapDefault 开
 Config.MapVote = { time = 25, grace = 3 }   -- 有人在却没人投：等他选（11-28 晚起不再进来二十秒就替人定，见 init.server.lua waitMap）
@@ -36,28 +34,11 @@ Config.Round = {
 Config.RespawnDelay = 6   -- 阵亡后几秒回到部署界面
 Config.MinPlayersToStart = 1
 
--- 分阶段突破（用户：玩法不够清晰、没法快速进入战局、感受不到激烈对抗）：5 个据点不再同时开，一个阶段一个阶段打——
---   同时只能占当前阶段的据点，两边的人（机器人也是）都往那里去；打下这一阶段的全部据点，战线往前推、出生点跟着走。
---   time 这一阶段限时（秒，到点守方赢；有据点正在被占就加时）；flank 侧翼据点：从这一阶段起开放，拿下给攻方补兵力，不拿也能往前推
-Config.Stages = {   -- 用户：同一时间只开一个交战区（像 Battlefield 的突破模式）——一个阶段一个据点，灯塔岛 B 不开放
-  { id = "beach", points = { "A" }, time = 7 * 60 },     -- 第一阶段：抢滩前哨岛
-  { id = "port", points = { "C" }, time = 6 * 60 },      -- 第二阶段：登陆主岛，拿下港口
-  { id = "airfield", points = { "D" }, time = 6 * 60 },  -- 第三阶段：机场
-  { id = "hq", points = { "E" }, time = 7 * 60 },        -- 第四阶段：指挥部决战
-}
--- 各张图的阶段表：沙海（没有海、没有登陆艇）五个阶段一个一个打——突破边境沙墙拿下哨所 A → 油田 B → 镇子 C → 空军基地 D → 岭上指挥部 E；
---   沙漠风暴是征服模式（Round.lua conquest：据点一直都开着），阶段表不用、留岛上的
+-- 分阶段突破（用户：玩法不够清晰、没法快速进入战局、感受不到激烈对抗）：据点不再同时开，一个阶段一个阶段打——
+--   同时只能占当前阶段的据点，两边都往那里去；打下这一阶段的全部据点，战线往前推、出生点跟着走。
+--   time 这一阶段限时（秒，到点守方赢；有据点正在被占就加时）；统治、征服见 Round.lua 的 MISSIONS
+-- 雪山（攻方从南边的主基地打进河谷：A 锯木厂 → B 西坡的雷达站 → C 山村 → D 冰湖边的水电站 → E 北边的山口检查站）
 Config.StagesByMap = {
-  island = Config.Stages,
-  -- 钢城（突破那一种任务：攻方从南边打，A 钢厂 → B 公园 → C 中央广场 → D 火车站 → E 电视塔；统治、征服见 Round.lua 的 MISSIONS）
-  city = {
-    { id = "factory", points = { "A" }, time = 6 * 60 },
-    { id = "park", points = { "B" }, time = 6 * 60 },
-    { id = "square", points = { "C" }, time = 6 * 60 },
-    { id = "station", points = { "D" }, time = 6 * 60 },
-    { id = "tower", points = { "E" }, time = 7 * 60 },
-  },
-  -- 雪山（攻方从南边的主基地打进河谷：A 锯木厂 → B 西坡的雷达站 → C 山村 → D 冰湖边的水电站 → E 北边的山口检查站）
   snow = {
     { id = "sawmill", points = { "A" }, time = 6 * 60 },
     { id = "radar", points = { "B" }, time = 6 * 60 },
@@ -65,29 +46,21 @@ Config.StagesByMap = {
     { id = "hydro", points = { "D" }, time = 6 * 60 },
     { id = "pass", points = { "E" }, time = 7 * 60 },
   },
-  sands = {
-    { id = "border", points = { "A" }, time = 6 * 60 },     -- 第一阶段：越过沙墙和反坦克壕，拿下边境哨所
-    { id = "oil", points = { "B" }, time = 6 * 60 },        -- 第二阶段：油田（油井在烧）
-    { id = "town", points = { "C" }, time = 6 * 60 },       -- 第三阶段：镇子（巷战）
-    { id = "airfield", points = { "D" }, time = 6 * 60 },   -- 第四阶段：空军基地（加固机库）
-    { id = "hq", points = { "E" }, time = 7 * 60 },         -- 第五阶段：岩岭上的指挥部
-  },
 }
 function Config.useMap(id)
-  Config.Map = id or "city"
-  Config.Stages = Config.StagesByMap[Config.Map] or Config.StagesByMap.city
+  Config.Map = id or "snow"
+  Config.Stages = Config.StagesByMap[Config.Map] or Config.StagesByMap.snow
 end
-Config.useMap("city")
-Config.FirstWave = 45   -- 只有第一波坐登陆艇抢滩：开战后这么多秒以内还能上艇，之后攻方在攻击出发阵地出生（Round.lua）
+Config.useMap("snow")
 -- 攻方兵力（门票）：攻方每阵亡一个（真人、机器人都算）扣 1，扣光了守方赢；打下一个阶段、拿下侧翼据点补兵力；人多的服多给一点
 Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraCap = 60 }   -- extraCap：阶段里拿下一个点（还没打完这一阶段）加多少秒
 -- 昼夜（客户端 DayNight.lua 画）：用户 11-18「把白天模式去掉，就锁定晚上」——lockNight = true 一直停在半夜 clock 点（夜里那套灯光、出生自动开夜视）；
 --   用户 11-25「给沙漠地图做个昼夜更替」：lockNight 关掉。钟点在 ReplicatedStorage/DayClock.lua（服务器、客户端同一套）：
 --   一圈 day + dusk + night + dawn 分钟（白天 7:00～17:00、黄昏 17:00～19:30、夜里 19:30～次日 4:30、清晨 4:30～7:00），跨局接着走；
---   start 开服时几点（下午：进去两分钟就能看到日落、五分钟入夜）；PvE 关卡按自己的 clock 开局，fixed 的钉死（夜战关卡）
+--   start 开服时几点
 --   （D 11-25 同时做过一版 period 的，合并时用 B 的 DayClock；D 的 Night.lua 天黑提示开夜视、天亮收起、白天关地图上的灯照样用 G.isNight / G.dayK）
 --   用户 11-26：「所有地图开局默认白天吧，然后一天 48 分钟这样」——一圈 28 + 4 + 12 + 4 = 48 分钟（白天 10 个钟头走 28 分钟），
---   perRound：每局开局都拨回 start 点（早上 8 点，打满 30 分钟的一局到黄昏才天黑）；PvE 关卡照旧按关卡自己的钟点（Pve.lua 在开局之后改）
+--   perRound：每局开局都拨回 start 点（早上 8 点，打满 30 分钟的一局到黄昏才天黑）
 --   用户 11-28 夜：「然后训练场改成持续百天吧」（持续白天）——rangeClock：训练场一直停在这个钟点（上午 11 点，太阳高、影子不长不短）：
 --   训练场服务器整个钉住（DayClock）；别的服务器上试驾（雪山图上、老训练场区块）客户端 DayNight 也换成这个钟点
 Config.DayNight = { lockNight = false, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 11 }
@@ -300,7 +273,7 @@ function Config.TeamVehicles(team, cat)
   return out
 end
 -- 金币（Economy.lua，用户 11-23：「把很多坦克飞机直升机搞成金币解锁……金币 pvp 或者打 pve 来……改枪配件也是需要解锁」）
---   startCoins 新玩家的金币；一局打完：得分 × perScore + 赢了 win / 输了 lose；PvE 关卡打通另有奖励（Config.Pve）
+--   startCoins 新玩家的金币；一局打完：得分 × perScore + 赢了 win / 输了 lose
 --   veh：载具价钱（每类都有几型不要钱，进服就能开）；不在表里的（舰艇）不要钱；B-2 照旧是 R 币通行证（Config.Passes）
 --   配件：没到这把枪的解锁等级也能拿金币买（attBase + attPerLv × 等级），到了等级照旧白给
 --   unlockAll：true = 载具全部直接能开（自己测试用；配件全开是 Config.GunMods.unlockAll）
@@ -332,53 +305,10 @@ Config.Economy = {
   },
   attBase = 100, attPerLv = 80,
 }
--- PvE 关卡（Pve.lua，用户 11-23：「金币 pvp 或者打 pve 来 你搞一些关卡吧」）：真人都在攻方，跟电脑打；一关一关解锁
---   map 哪张图（岛：登陆战，拿下 caps 个据点就赢；沙漠：征服，敌方兵力 tickets 扣光就赢）；enemies 敌方电脑几个、allies 友军电脑几个
---   （多一个真人敌人多 perPlayer 个、友军少一个）；skill 电脑的枪法和反应（1 是对战里的水平）；aiVeh 敌方开不开坦克、飞机；reward 打通的金币（第一次 × firstBonus）
-Config.Pve = {
-  firstBonus = 2, replay = 0.5, perPlayer = 2,   -- 第一次打通奖励 ×2、再打 ×0.5；每多一个真人敌方多 2 个电脑
-  -- ai（用户 11-24：「做关卡 越多越逼真越好」）：这一关电脑开的地面载具——def 敌方、atk 友军：max 同时几辆、tank 坦克占几成（其余步战车）、
-  --   ids 只从这几型里挑（不给就从这一方能开的里挑：友军里有 T-90M、BMP-3 这些俄系）；简报写在 Lang 的 pve.b<关号>
-  -- clock 开局几点（用户 11-25 要了昼夜更替：每关自己定时间，像战雷的任务那样；DayClock.lua）、fixed 钉死不走（夜袭镇子、夜幕坦克战一直是夜里）
-  levels = {
-    { map = "city", clock = 8.5, caps = 1, enemies = 10, allies = 5, skill = 0.6, reward = 300 },
-    { map = "city", clock = 10.0, caps = 2, enemies = 14, allies = 5, skill = 0.75, reward = 450 },
-    { map = "city", clock = 23.5, fixed = true, caps = 3, enemies = 18, allies = 5, skill = 0.9, reward = 650, aiVeh = true,
-      ai = { def = { max = 2, tank = 0, ids = { "m2a3", "jltv", "hmmwv" } }, atk = { max = 1, tank = 0 } } },
-    -- 第 4、6、8 关原来在沙漠风暴（打光兵力）、第 1、2、3、5、7、11、14 关原来在岛上；11-24 用户把两张图都删了（「全部默认沙海地图吧，登岛那个也删了」）：
-    --   十六关都在沙海、按据点算（沙海 A～E 五个阶段各一个据点，caps 最多 5）
-    { map = "city", clock = 6.0, caps = 2, enemies = 16, allies = 6, skill = 0.85, reward = 800, aiVeh = true,
-      ai = { def = { max = 2, tank = 0.5 }, atk = { max = 2, tank = 0.5 } } },
-    { map = "city", clock = 14.5, caps = 4, enemies = 22, allies = 5, skill = 1.0, reward = 1000, aiVeh = true,
-      ai = { def = { max = 3, tank = 0.67, ids = { "m1a1", "m2a3" } }, atk = { max = 2 } } },
-    { map = "city", clock = 11.5, caps = 3, enemies = 22, allies = 6, skill = 1.1, reward = 1300, aiVeh = true,
-      ai = { def = { max = 4, tank = 1, ids = { "m1a1", "m1a2" } }, atk = { max = 3, tank = 1, ids = { "t90m", "ztz99a" } } } },
-    { map = "city", clock = 16.2, caps = 5, enemies = 26, allies = 6, skill = 1.2, reward = 1700, aiVeh = true,
-      ai = { def = { max = 3 }, atk = { max = 2 } } },
-    { map = "city", clock = 13.0, caps = 5, enemies = 30, allies = 6, skill = 1.35, reward = 2500, aiVeh = true,
-      ai = { def = { max = 4, tank = 0.75, ids = { "m1a2", "m1a1", "m2a3" } }, atk = { max = 3, ids = { "t90m", "ztz99a", "ztz96" } } } },
-    -- 第 9～16 关（11-24 加）：沙海（突破，五个阶段）也有关卡；坦克战、机械化步兵、海岸防线、夜幕坦克战……
-    { map = "city", clock = 5.2, caps = 2, enemies = 20, allies = 6, skill = 1.0, reward = 1500, aiVeh = true,
-      ai = { def = { max = 2, tank = 0.3, ids = { "m2a3", "jltv", "m1a1" } }, atk = { max = 2, tank = 0.5, ids = { "ztz96", "m2a3" } } } },
-    { map = "city", clock = 9.0, caps = 3, enemies = 26, allies = 6, skill = 1.2, reward = 1600 },
-    { map = "city", clock = 17.2, caps = 3, enemies = 26, allies = 6, skill = 1.25, reward = 1800, aiVeh = true,
-      ai = { def = { max = 3, tank = 0.5, ids = { "m1a2", "m2a3", "jltv" } }, atk = { max = 2, ids = { "t90m", "ztz99a" } } } },
-    { map = "city", clock = 7.5, caps = 4, enemies = 26, allies = 7, skill = 1.3, reward = 2200, aiVeh = true,
-      ai = { def = { max = 3, tank = 0.67 }, atk = { max = 3, tank = 0.67 } } },
-    { map = "city", clock = 1.0, fixed = true, caps = 4, enemies = 24, allies = 6, skill = 1.35, reward = 2600, aiVeh = true,
-      ai = { def = { max = 5, tank = 1, ids = { "m1a2", "m1a1" } }, atk = { max = 4, tank = 1, ids = { "t90m", "ztz99a", "ztz96" } } } },
-    { map = "city", clock = 4.8, caps = 5, enemies = 30, allies = 6, skill = 1.4, reward = 3000, aiVeh = true,
-      ai = { def = { max = 4, tank = 0.5 }, atk = { max = 3 } } },
-    { map = "city", clock = 15.0, caps = 5, enemies = 32, allies = 7, skill = 1.45, reward = 3400, aiVeh = true,
-      ai = { def = { max = 4, tank = 0.75, ids = { "m1a2", "m1a1", "m2a3" } }, atk = { max = 3, ids = { "t90m", "ztz96", "ztz99a" } } } },
-    { map = "city", clock = 18.2, caps = 5, enemies = 36, allies = 7, skill = 1.6, reward = 4000, aiVeh = true,
-      ai = { def = { max = 5, tank = 0.7 }, atk = { max = 4, tank = 0.7 } } },
-  },
-}
 function Config.VehPrice(id) return Config.Economy.veh[id] end   -- nil：不用金币（舰艇、R 币通行证的 B-2）
 -- 战雷式对局（WtMatch.lua，用户 11-24 夜「把整个游戏做成战雷」）：重生点数 SP、出击阵容
 --   每局每人 SP 从 sp0 起，第一辆车免费，以后出车按 cost 花（这一局每多出过一辆贵 rise）；得分攒 SP（每分 perScore），封顶 spMax；
---   一局最多开 lineup 种车，每种出 1 + backup 次；步兵出生不要 SP；PvE 关卡不收
+--   一局最多开 lineup 种车，每种出 1 + backup 次
 -- noInfantry（用户 11-25「就跟战雷完全一样 不要让玩家作为个体活动」）：玩家不步行、不拿枪——出击界面从科技树的出击阵容里挑车，人直接坐在车里出现
 --   （Tech.lua deployVeh）；下车 = 回出击界面（这辆算没了）
 -- 战斗等级配对（Tech.lua，用户 11-25「都要做」）：一局的战斗等级 = 准备阶段在线真人出击阵容里最高的那辆（没人按 br0）；

@@ -1066,7 +1066,7 @@ function Tech.init(G)
   end
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
-    if not it or P.alive or G.pve or not G.ACT.deploy then return end
+    if not it or P.alive or not G.ACT.deploy then return end
     -- 局内（这一局算他的、准备 / 战斗阶段：机库是局内选车页，Round.lua G.inMatch）不能试驾，同战雷的出击页：TechUI 在局内选车页藏了「试驾」、
     --   科技树也不开，服务器这里也拦——原来只藏了按钮，客户端直接发 testDrive 照样能半路去训练场（试驾不看兵力、出生点：Round.lua deploy 的 P.testDeploy）
     if G.inMatch and G.inMatch(P) then return end
@@ -1289,7 +1289,7 @@ function Tech.init(G)
     local air = it.branch == "air" or it.branch == "heli"
     local heli = it.branch == "heli"
     -- 战斗等级：这一局最高能出 BR + brUp（战雷：最多碰到比自己高 1.0 的）
-    if not G.pve and it.br > G.treeBrCap() + 0.05 then
+    if it.br > G.treeBrCap() + 0.05 then
       G.msg(P.pl, "bad", "tree.brHigh", TT.brText(it.br), TT.brText(G.treeRoundBr()), TT.brText(G.treeBrCap()))
       return
     end

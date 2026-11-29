@@ -69,13 +69,6 @@ function MapUI.init(G)
 
   -- 陆地：按高度分几档颜色
   local function band(y)
-    if Map.DESERT then   -- 沙漠：盐滩、平原、沙丘 / 沙墙、台地、方山顶
-      if y < 10 then return 1 end
-      if y < 20 then return 2 end
-      if y < 50 then return 3 end
-      if y < 90 then return 4 end
-      return 5
-    end
     if Map.SNOW then   -- 雪山（11-29 起谷外是雪原，没有海）：谷底、谷边、山麓、高山、雪峰
       if y < 30 then return 1 end
       if y < 120 then return 2 end
@@ -97,14 +90,6 @@ function MapUI.init(G)
   --   （有 EditableImage 时上面盖一张 MapPaint 画的卫星图，这些色块只在用不了时看得到）
   local MINI = { RGB(146, 136, 110), RGB(76, 90, 58), RGB(68, 82, 54), RGB(92, 94, 82), RGB(100, 98, 92), RGB(60, 74, 48) }
   local SEA = { map = RGB(14, 24, 32), radar = RGB(3, 14, 8), mini = RGB(22, 36, 50) }
-  local function sandsPalette()   -- 沙海（MapSands）的色块：暗沙色（盐滩发白、台地灰、方山顶偏红褐）；换地图时（下面 G.onMap）再套一次
-    if not Map.DESERT then return end
-    BAND = { RGB(150, 146, 132), RGB(128, 110, 84), RGB(140, 118, 86), RGB(124, 116, 98), RGB(116, 88, 70), RGB(128, 110, 84) }
-    MINI = { RGB(160, 156, 142), RGB(138, 118, 90), RGB(150, 126, 92), RGB(134, 126, 106), RGB(126, 96, 76), RGB(138, 118, 90) }
-    SEA.map, SEA.mini = RGB(128, 110, 84), RGB(138, 118, 90)
-    root.BackgroundColor3 = SEA.map
-  end   -- 海是地图本身的颜色，不跟着界面改绿（用户 11-19：小地图不要黑绿、要拟真）
-  sandsPalette()
   -- 雪山（MapSnow）的色块（用户 11-29「小地图为什么是绿色的」：原来照草地配色画成了暗绿）：雪白、往高处偏灰蓝，雪峰灰白；
   --   谷外的雪原（原来是海）是底色
   local function snowPalette()
@@ -485,7 +470,6 @@ function MapUI.init(G)
   if G.onMap then
     G.onMap(function()
       extent()
-      sandsPalette()
       snowPalette()
       for k, t in pairs(tiles) do
         if t.lab then t.lab:Destroy() end

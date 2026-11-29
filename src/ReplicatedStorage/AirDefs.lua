@@ -1041,51 +1041,13 @@ for id, map in pairs(TANKS) do
   end
 end
 
--- 攻方舰队的甲板（和 World.fleet 拼的一样大：甲板面高 top）：飞机能停在上面、从上面起飞
---   航母（福建舰，用户 11-21：航母不够真）照原模型量出来的甲板轮廓（CarrierMeta.outline：舰艏窄、斜角甲板往左舷伸出去、舰尾收窄），
---   W 只是最宽处；没有元数据时退回长方形
-AirDefs.DECKS = { carrier = { L = 620, W = 160, top = 30.5 }, lhd = { L = 480, W = 94, top = 26.5 }, lst = { L = 300, W = 60, top = 18.5 } }
-local CM = nil
-pcall(function() CM = require(script.Parent:WaitForChild("CarrierMeta", 3)) end)
-AirDefs.CM = CM
--- 航母甲板在 lz 处的左舷边、右舷边（相对甲板中心，格）；不在甲板长度里返回 nil
-function AirDefs.cvEdge(lz)
-  local o = CM and CM.outline
-  if not o then
-    if math.abs(lz) > 310 then return nil end
-    return -60, 60
-  end
-  if lz < o[1][1] - 8 or lz > o[#o][1] + 6 then return nil end
-  if lz <= o[1][1] then return o[1][2], o[1][3] end
-  for i = 1, #o - 1 do
-    local a, b = o[i], o[i + 1]
-    if lz <= b[1] then
-      local t = (lz - a[1]) / (b[1] - a[1])
-      return a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t
-    end
-  end
-  return o[#o][2], o[#o][3]
-end
--- (x, z) 在不在这艘船的甲板上
-local function onShip(s, K, x, z)
-  if s.kind == "carrier" then
-    local r = s.rot or 0
-    local dx, dz = x - s.x, z - s.z
-    local lx, lz = dx * math.cos(r) - dz * math.sin(r), dx * math.sin(r) + dz * math.cos(r)   -- 转到甲板坐标（rot 绕 Y）
-    local xl, xr = AirDefs.cvEdge(lz)
-    return xl ~= nil and lx >= xl and lx <= xr
-  end
-  return math.abs(x - s.x) < K.W / 2 and math.abs(z - s.z) < K.L / 2
-end
+-- 舰队、航母（福建舰的甲板、弹射器、拦阻索）11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」：雪山没有海）；
+--   下面这几个留着空的，飞机代码里航母那几处查到 nil 就不走
+AirDefs.DECKS = {}
 -- (x, z) 处能落地的面多高：地形（海上是海面 0）、甲板
 function AirDefs.ground(Map, x, z)
   -- 11-29：雪山图谷外只算导入了的山（MapSnow.groundAir：没导入的山客户端不摆，原来飞机在那里凭空撞地）
-  local g = (Map.groundAir or Map.ground)(x, z)
-  for _, s in ipairs(Map.FLEET or {}) do
-    local K = AirDefs.DECKS[s.kind]
-    if K and onShip(s, K, x, z) then g = math.max(g, K.top) end
-  end
-  return g
+  return (Map.groundAir or Map.ground)(x, z)
 end
 -- 航母：三条弹射器（舰艏两条、舰腰一条在斜角甲板左边）、拦阻索区；坐标相对航母甲板中心（舰艏朝 −Z），a 是往左舷偏的角度
 --   照福建舰原模型（tools/models/fujian.py 量的）：舰艏两条白线就是两条弹射轨道（右边那条往外斜 5°），后端前面是偏流板；
@@ -1117,13 +1079,7 @@ function AirDefs.inWires(Map, x, z)
   return l.Z > Wd.z0 and l.Z < Wd.z1 and math.abs(l.X - xc) < (Wd.hw or 30)
 end
 -- 在不在甲板上
-function AirDefs.onDeck(Map, x, z)
-  for _, s in ipairs(Map.FLEET or {}) do
-    local K = AirDefs.DECKS[s.kind]
-    if K and onShip(s, K, x, z) then return s.kind end
-  end
-  return nil
-end
+function AirDefs.onDeck() return nil end   -- 没有舰队了（11-29）
 
 function AirDefs.get(id) return D[id] end
 -- 这一型（科技树的版本优先）的对空雷达（Radars.lua），没有返回 nil：F-16A 是 APG-66、苏-30SM 是 N011M；不退回 like（苏-27 借苏-35S 的模型，雷达照旧是 N001）

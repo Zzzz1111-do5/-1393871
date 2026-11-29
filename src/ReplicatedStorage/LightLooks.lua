@@ -68,22 +68,6 @@ local RANGE = {
   dusk = CITY.dusk, dawn = CITY.dawn, night = CITY.night,
 }
 
----------------------------------------------------------------- 沙海（规格 5.2）：沙地把光反上来（Bottom 暖）、太阳刺眼一点；坦克一两公里对射，大气不要比这再浓
-local SANDS = {}
-SANDS.day = { bright = 3.4, amb = RGB(30, 26, 22), oamb = RGB(112, 100, 84), top = RGB(255, 240, 212), bot = RGB(96, 76, 54),
-  diff = 0.55, spec = 0.7, exp = -0.12, shadow = 0.15, dens = 0.085, off = 0.12, acol = RGB(224, 206, 174), adec = RGB(178, 146, 106),
-  glare = 0.45, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = 0, ccTint = RGB(255, 246, 232) }
-SANDS.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(112, 84, 70), top = RGB(255, 150, 78), bot = RGB(96, 62, 44),
-  diff = 0.45, spec = 0.65, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(242, 152, 92), adec = RGB(152, 72, 52),
-  glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
-  ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 234, 214) }
-SANDS.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 42), top = RGB(176, 178, 204), bot = RGB(12, 10, 10),
-  diff = 0.25, spec = 0.5, exp = 0.35, shadow = 0.38, dens = 0.085, off = 0.1, acol = RGB(66, 58, 54), adec = RGB(22, 17, 14),
-  glare = 0, haze = 0.5, bloomI = 1.1, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = -0.14, ccTint = RGB(238, 232, 240) }
--- 清晨（照钢城的改法推）：沙漠的早上干冷、霾比傍晚少一点
-SANDS.dawn = with(SANDS.dusk, { top = RGB(255, 186, 140), acol = RGB(228, 182, 150), adec = RGB(136, 96, 88), glare = 0.75, haze = 0.75, ccS = 0.05 })
 
 ---------------------------------------------------------------- 雪山（规格 5.3）：雪把天光反上来（Bottom 冷蓝、影子里不发黑）；白天压一档曝光；夜里月光照雪、冷蓝
 local SNOW = {}
@@ -103,22 +87,20 @@ SNOW.night = { bright = 2.0, amb = RGB(16, 20, 30), oamb = RGB(52, 62, 90), top 
 -- 清晨（照钢城的改法推）：日出前后的粉色高山（alpenglow）
 SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, haze = 0.8, ccS = 0.06 })
 
-L.LOOK = { city = CITY, range = RANGE, sands = SANDS, snow = SNOW }
+L.LOOK = { range = RANGE, snow = SNOW }
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { city = 48, sands = 29, snow = 58, range = 40 }
+L.LAT = { snow = 58, range = 40 }
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { city = Vector3.new(5, 0, 2), sands = Vector3.new(9, 0, 3), snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2) }
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2) }
 
 -- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
 function L.keyFor(Map, p)
   local Z = Map and Map.Zones
   if p and Z and Z.inRange and Z.inRange(p.X, p.Z) then return "range" end
-  if Map and (Map.SNOW or Map.NAME == "snow") then return "snow" end
-  if Map and (Map.DESERT or Map.NAME == "sands") then return "sands" end
-  return "city"
+  return "snow"
 end
 
 local function smooth(a, b, v)

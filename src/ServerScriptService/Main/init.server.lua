@@ -89,7 +89,7 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 
 -- 各模块挂到 G 上；一个出错不影响后面的（init 里不能等网络、不能久等，要等的放 task.spawn）
 G.World = require(script:WaitForChild("World"))
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Gunsmith", "Passes", "Shop", "Ents", "Rewind", "Round", "Revive", "Squads", "Weapons", "Vehicles", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Navy", "Forts", "Nav", "Bots", "AIVeh", "Tactical", "Battle", "Trees", "Pve" }) do
+for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Gunsmith", "Passes", "Shop", "Ents", "Rewind", "Round", "Revive", "Squads", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "Bots", "AIVeh", "Tactical", "Battle", "Trees" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)
@@ -181,7 +181,7 @@ local function voteWinner()
 end
 local function waitMap()
   local t0 = os.clock()
-  -- Studio、测试台：Workspace 的属性 MapName 直接定（"island" / "sands"），不等人选
+  -- Studio、测试台：Workspace 的属性 MapName 直接定（现在只有 "snow"），不等人选
   do
     local forced
     pcall(function() forced = workspace:GetAttribute("MapName") end)
@@ -193,7 +193,7 @@ local function waitMap()
     local pm = G.placeMap and G.placeMap()
     if pm and Map.profile(pm) then G.mapId = pm end
   end
-  if not G.mapId and #Map.ids == 1 then G.mapId = Map.ids[1] end   -- 只剩一张（沙海）：不用投票，开服就建（进来的人点「开始游戏」时地图多半已经好了）
+  if not G.mapId and #Map.ids == 1 then G.mapId = Map.ids[1] end   -- 只剩一张（雪山）：不用投票，开服就建（进来的人点「开始游戏」时地图多半已经好了）
   -- 空服等多久就按默认开：Studio / 测试台 3 秒；线上服务器是第一个玩家要进来才开的，他还在加载（可能十几秒）——等 30 秒
   local emptyWait = Config.MapWaitEmpty or (game:GetService("RunService"):IsStudio() and 3 or 30)
   local grace = (Config.MapVote and Config.MapVote.grace) or 3
@@ -226,20 +226,20 @@ local function waitMap()
         allInAt = allInAt or os.clock()
         voteEnds = math.min(voteEnds, allInAt + grace)
       end
-      if os.clock() >= voteEnds then G.mapId = voteWinner() or Config.MapDefault or "sands" end
+      if os.clock() >= voteEnds then G.mapId = voteWinner() or Config.MapDefault or "snow" end
     end
     if not G.mapId and ((not anyone and not voteEnds and waited > emptyWait) or waited > (Config.MapWaitMax or 900)) then
-      G.mapId = voteWinner() or Config.MapDefault or "sands"
+      G.mapId = voteWinner() or Config.MapDefault or "snow"
     end
     task.wait(0.1)
   end
   if G.pushAll then pcall(G.pushAll) end   -- 选地图界面马上看到定了哪张
   if not Map.use(G.mapId) then
-    bootError("地图 " .. tostring(G.mapId) .. " ", "加载不了，改用沙海")
-    G.mapId = "sands"
-    Map.use("sands")
+    bootError("地图 " .. tostring(G.mapId) .. " ", "加载不了，改用雪山")
+    G.mapId = "snow"
+    Map.use("snow")
   end
-  Config.useMap(G.mapId)   -- 跟着地图变的数（沙海的五个阶段……）
+  Config.useMap(G.mapId)   -- 跟着地图变的数（雪山的五个阶段）
   local okL, Lang = pcall(function() return require(RS:WaitForChild("Lang")) end)
   if okL and type(Lang) == "table" then Lang.mapId = G.mapId end   -- 服务器发的提示也用这张图的说法（据点名……）
   RS:SetAttribute("MapId", G.mapId)

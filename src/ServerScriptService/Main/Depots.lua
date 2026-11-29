@@ -17,7 +17,6 @@ function Depots.init(G)
   local Config, Map = G.Config, G.Map
   local VD = require(RS:WaitForChild("VehDefs"))
   local AD = require(RS:WaitForChild("AirDefs"))
-  local SD = require(RS:WaitForChild("ShipDefs"))
   local V, CF, RGB, MAT = Vector3.new, CFrame.new, Color3.fromRGB, Enum.Material
   local now = os.clock
 
@@ -26,7 +25,7 @@ function Depots.init(G)
   local SOUTH, NORTH = V(0, 0, 1), V(0, 0, -1)
   local USE_R = 14   -- 离终端柱多近才能生成（按键的距离 9 格，服务器宽一点）
 
-  local function defOf(id) return VD.get(id) or AD.get(id) or SD.get(id) end
+  local function defOf(id) return VD.get(id) or AD.get(id) end
   local function models(team, cat)
     local out = {}
     for _, id in ipairs(Config.TeamVehicles(team, cat)) do   -- 两边的型号都有（Config.CrossVehicles；舰艇还是各用各的）

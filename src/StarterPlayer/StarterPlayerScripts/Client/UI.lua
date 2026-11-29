@@ -1256,7 +1256,7 @@ function UI.init(G)
   function G.refresh()
     local S = G.S
     if not S then return end
-    if G.refreshMapPick then G.refreshMapPick(S) end   -- 选地图界面（MapPick.lua）：生成地图时也要刷进度、生成好了快速加入
+    -- （选地图界面 MapPick.lua 11-29 删了：只有雪山一张）   -- 选地图界面（MapPick.lua）：生成地图时也要刷进度、生成好了快速加入
     if (S.progress or 1) < 1 then
       loading.Visible = true
       loadText.Text = T("ui.serverStarting", math.floor((S.progress or 0) * 100))

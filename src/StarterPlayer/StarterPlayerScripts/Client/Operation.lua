@@ -162,7 +162,7 @@ function Operation.init(G)
     rail.BackgroundColor3, header.TextColor3 = accent, accent
     -- 开场的名字跟着钟点（用户 11-25 昼夜更替：原来锁着晚上，一直写「夜间突击」）
     local opening = "operation.opening"
-    if G.clockNow and G.Map and G.Map.DESERT then
+    if G.clockNow then   -- 11-29：原来只有沙漠图按钟点，雪山会落回岛图那句「夜间登陆」
       local c = G.clockNow()
       opening = (c >= 4.5 and c < 7.5) and "operation.dawn" or ((c >= 7.5 and c < 17) and "operation.day" or ((c >= 17 and c < 19.5) and "operation.dusk" or "operation.night"))
     end
