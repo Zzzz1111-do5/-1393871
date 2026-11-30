@@ -330,7 +330,7 @@ check(hasOil2, "两台发动机：油温 1 / 引擎 1、油温 2 / 引擎 2")
 check(hg and hg.tape.Visible and hg.altText.Visible and hg.altText.Text:find("%d") ~= nil, "右边高度尺、现在的高度：" .. tostring(hg and hg.altText.Text))
 check(hg and hg.vsText.Visible and hg.vsText.Text:find("m/s", 1, true) ~= nil, "高度尺顶上写升降速度：" .. tostring(hg and hg.vsText.Text))
 local wOn = 0
-for _, f in ipairs(hg and hg.w or {}) do if f.Visible then wOn += 1 end end
+for _, f in ipairs(hg and hg.w or {}) do if f.Visible then wOn = wOn + 1 end end
 check(wOn == 6, "机头的 W 标记（6 段线）：" .. wOn)
 
 T.summary()
