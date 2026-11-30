@@ -998,3 +998,10 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **视距**（用户 11-29「能不能把视距调整到能看到远方的细节但是不卡」）：Scenery.lua 加了远景树林层（farStep）：D.far 以外、G.viewDist 以内的冬季树摆轮廓片（_p），
   按 512 格的大格子成片摆 / 收（整格在 D.far 以外不逐棵算，只有跨 D.far 的格子逐棵看），树记录上用 `t.finst`（近处格子系统用 `it.inst`，不冲突）。
   设置里「视距」（Settings.lua VIEW_R：std 0 / far 4500 默认 / max 9000，服务器 Store.lua 的 PREFS 也加了 view），乘 G.perfK。测试 `tools/mock/viewdist.lua`。
+
+### Codex（11-30，54 式车顶机枪）
+
+- 用户补充「type54 也需要」，已确认指 54 式车顶机枪。59 式、69-II 共用的 `type59.glb` 原来把枪身和枪架焊在 `Turret_1` 里，枪管朝 +Z 收起。`vehrws.py type59` 现在从原网格拆出 `RwsGun` 和 `Rws`，朝 −Z 归位，按 GLB 坐标补上转轴和枪口。沿用游戏既有的 `hmg` 数值，保留独立的并列机枪。
+- 更新精细模型需要在 Studio 重新导入 `models/veh/type59.glb` 一次，两款车共用。切开后的炮塔叫 `TurretMg_1`，`rep` 指向原 `Turret_1`，合并导入时会跳过旧的整块炮塔。`rws.required` 要求切开的炮塔、枪架和枪身都到齐，旧工程、复制未完成时使用带可动机枪的简化模型，块齐后 View 会重建。
+- 专项 `tools/mock/type54.lua` 覆盖旧导入、混合导入、两个转轴和枪口。`tools/mock/tankmg.lua roof=cn_59,cn_69` 覆盖弹药栏选枪、独立转动、模型姿态、服务器同步、空格开火与切回主炮。几何核对确认原三角形总数、贴图均保留，模型枪口和游戏发射点误差小于 0.01 格。
+- `varlooks.lua` 的 T-90A / T-90M 并列机枪两项断言在本次基线 `b40504d` 上也失败。54 式相关的 59 / 69 外观检查通过。

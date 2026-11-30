@@ -21,6 +21,19 @@ META = 'src/ReplicatedStorage/ImportedMeta.lua'
 TRI_MAX = 19500
 
 SPEC = {
+    # Type 54 on Type 59 / 69-II. These bounds are from this game's GLB.
+    # The source has the entire gun and pintle baked into Turret_1, pointing +Z.
+    'type59': {
+        'split': [
+            {'from': 'Turret', 'to': 'Rws', 'x': [2.0, 2.65], 'y': [6.08, 6.23], 'z': [0.35, 0.85]},
+            {'from': 'Turret', 'to': 'RwsGun', 'x': [2.04, 3.50], 'y': [6.03, 6.90], 'z': [-0.90, 3.90]},
+            {'from': 'Turret', 'to': 'Rws', 'x': [1.60, 2.65], 'y': [5.80, 7.25], 'z': [-0.65, 0.90]},
+        ],
+        'yaw': 180,
+        'rename': {'Turret_1': 'TurretMg_1'},
+        'rws': {'p': [2.325, 6.13, 0.65], 'g': [2.325, 6.535, 0.65], 'muz': 3.106,
+                'mk': 'manual', 'keep': True, 'required': ['TurretMg_1', 'Rws_1', 'RwsGun_1']},
+    },
     # M1A1：车长指挥塔（座圈、观察镜、竖着的舱盖）+ 前沿枪架上的 M2
     'm1a1': {'split': [{'from': 'Turret', 'to': 'RwsGun', 'x': [1.15, 1.95], 'y': [8.10, 9.00], 'z': [-4.75, 0.35]},
                        {'from': 'Turret', 'to': 'Rws', 'x': [0.35, 3.15], 'y': [7.25, 9.60], 'z': [-2.95, 2.65]}],
@@ -246,9 +259,14 @@ def run(key, log=print):
             gone[c['name']] = True
             continue
         g = sub(c, k)
-        _, cc, ss = write_chunk(J, out, g, 'V_%s__%s' % (key, c['name']), node=c['ni'])
-        parts[c['name']]['c'] = [round(float(x), 3) for x in cc]
-        parts[c['name']]['s'] = [round(float(x), 3) for x in ss]
+        name = sp.get('rename', {}).get(c['name'], c['name'])
+        _, cc, ss = write_chunk(J, out, g, 'V_%s__%s' % (key, name), node=c['ni'])
+        part = parts.pop(c['name'])
+        part['c'] = [round(float(x), 3) for x in cc]
+        part['s'] = [round(float(x), 3) for x in ss]
+        if name != c['name']:
+            part['rep'] = [c['name']]
+        parts[name] = part
     if gone:
         if 'children' in J['nodes'][0]:
             J['nodes'][0]['children'] = [i for i in J['nodes'][0]['children'] if 'mesh' in J['nodes'][i]]
@@ -257,6 +275,13 @@ def run(key, log=print):
             sc['nodes'] = [i for i in sc['nodes'] if 'mesh' in J['nodes'][i]]
     # 拆出来的部件：按材质分块，一块不超过 TRI_MAX
     for grp, subs in moved.items():
+        if sp.get('yaw'):
+            a = np.deg2rad(sp['yaw'])
+            rotation = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+            origin = np.array(sp['rws']['p'])
+            for piece in subs:
+                piece['P'] = (piece['P'] - origin) @ rotation.T + origin
+                piece['N'] = piece['N'] @ rotation.T
         bym = {}
         for s in subs:
             bym.setdefault(s['mat'], []).append(s)

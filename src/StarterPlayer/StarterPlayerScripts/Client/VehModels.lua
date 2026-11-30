@@ -34,6 +34,11 @@ local function importedFor(d)
     if f then
       local n = f:GetAttribute("N")   -- 服务器记的块数：还没全复制过来就先不用（View 等块齐了再重建）
       if n and #f:GetChildren() < n then return nil end
+      -- A baked roof gun needs the matching split turret and both moving groups.
+      -- Old imports use the procedural vehicle until the replacement is ready.
+      for _, part in ipairs(info.rws and info.rws.required or {}) do
+        if not f:FindFirstChild("V_" .. key .. "__" .. part) then return nil end
+      end
       return key, info, f
     end
   end

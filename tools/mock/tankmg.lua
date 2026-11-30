@@ -41,7 +41,16 @@ check(A2.rws ~= nil and has(A2.weapons, "hmg"), "M1A2：车长遥控武器站 12
 
 local roofCases = {
   { "us_m1a1", "m1a1base" }, { "us_m1a2sep2", "m1a2" }, { "ru_t90m", "t90m" }, { "cn_99a", "ztz99a" },
+  { "cn_59", "type59" }, { "cn_69", "type69" },
 }
+local onlyRoof = TEST_ARGS:match("roof=([%w_,]+)")
+if onlyRoof then
+  local selected = {}
+  for _, row in ipairs(roofCases) do
+    if string.find("," .. onlyRoof .. ",", "," .. row[1] .. ",", 1, true) then table.insert(selected, row) end
+  end
+  roofCases = selected
+end
 local imported = {}
 for _, row in ipairs(roofCases) do
   local d = VD.get(row[2])
