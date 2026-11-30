@@ -41,6 +41,15 @@ FM.YAW_FOLLOW = YAW_FOLLOW
 --   推力限制的持续盘旋率各高约一成；过载限制、极速、零升阻力不变。FM.get 建表时乘（F-14 收后掠那一套 FM.sweep 里也乘）
 local AGILE = { lift = 1.1, ind = 0.83, servo = 2 }
 FM.AGILE = AGILE
+-- 滚转灵敏度（用户 11-30「旋转灵敏度改成 3.6 秒转一圈」）：玩家压杆（键盘 / 摇杆、鼠标瞄准的教官）要的滚转角速度最多 100°/s（360° ÷ 3.6 秒）——
+--   原来照真机的最大滚转角速度（F-16 300°/s、苏-27 270°/s，一圈 1.2～1.4 秒）；比这慢的（轰炸机、无人机、A-10、苏-25、老飞机）照旧按自己的。
+--   副翼本身的效能（Clda）还按真机的最大滚转角速度算（物理不变），只是飞控 / 杆量要的滚转角速度封顶在这里
+local ROLL_CMD = 100
+FM.ROLL_CMD = ROLL_CMD
+-- 航迹跟机头（用户 11-30「我往哪拉它就得往哪飞，可以因为我拉减速，但是不可以还在往原来的方向飞」；见 FM.sub 积分那段）：
+--   迎角超过 PF_A0 的那部分按每秒 PF_K 倍把速度方向往机头转，转过去每 1 弧度掉 PF_BLEED 成速度；只给玩家开（env.pathFollow）
+local PF_A0, PF_K, PF_BLEED = 6 * RAD, 6, 0.15
+FM.PF = { a0 = PF_A0, k = PF_K, bleed = PF_BLEED }
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
 local function lerp(a, b, t) return a + (b - a) * t end
@@ -293,6 +302,7 @@ function FM.finish(D)
   D.aSr = D.aS * RAD
   D.aLr = D.aL and D.aL * RAD or nil
   D.pmaxr = D.pmax * RAD
+  D.pcmd = math.min(D.pmax, ROLL_CMD) * RAD   -- 玩家压杆要的滚转角速度上限（见上面 ROLL_CMD）
   D.der, D.dar, D.drr = D.de * RAD, D.da * RAD, D.dr * RAD
   -- 平尾、副翼的舵偏速率 × AGILE.servo（11-28 用户「有时候不该灵敏的时候过于灵敏 该灵敏的时候又有点迟钝」）：按真机的 40～120°/s，
   --   键盘一松手平尾、副翼要转零点几秒才转到另一头去刹——松手后滚转多滚、机头接着往上抬（F-16 700 公里 / 时满速滚转松手多滚 46°）。
@@ -726,7 +736,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     --   保持的俯仰角要的迎角过了限制（慢下来托不住）时下面那段「刹得住」照旧让机头往下压
     if mode ~= "cmd" and not ovr and inp.hold ~= false and not inp.levelHard then
       local sy = clamp(inp.sy or 0, -1, 1)
-      local wAtt = 1 - smooth(30 * RAD, 60 * RAD, abs(phi))
+      -- 用户 11-30「飞机不管在什么角度 做任何动作都不要回正」：原来坡度 30° 起就渐渐换回保持航迹（60° 全换），压着坡度抬头松手，
+      --   机头 6 秒从 +11° 落到 −3°（看着是机头回到地平线）；现在坡度 55° 以内都保持俯仰角（要的过载 cosθ / cosφ，55° 时 1.7 g），55°～85° 才渐渐放手
+      --   （再往上保持机头要拉五六个 g：照真的，升力朝侧面，机头往下掉是重力）
+      local wAtt = 1 - smooth(55 * RAD, 85 * RAD, abs(phi))
       if abs(sy) > 0.02 or wAtt <= 0 or cth < 0.3 then
         F.thH, F.thdC = nil, nil
       else
@@ -799,9 +812,9 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       local qv = 0.5 * 1.225 * D.vne * D.vne
       -- 大迎角收得更早、更多（原来迎角到失速迎角一半才开始收、到失速才收六成：苏-27 拉着 22° 迎角还按八成六的速度滚，偏航跟不上）
       local sched = (1 - 0.45 * smooth(0.55 * qv, 1.1 * qv, qb)) * (1 - 0.65 * smooth(0.3 * D.aSr, 0.85 * D.aSr, aa))
-      if abs(s) > 0.01 then pc = s * D.pmaxr * sched
-      elseif inp.levelHard then pc = clamp(-3 * phi, -0.5 * D.pmaxr, 0.5 * D.pmaxr)   -- 贴着跑道：机翼摆平
-      else pc = 0 end   -- 松杆保持坡度（电传的姿态保持；原来小坡度会自己摆平，点一下 D 压的几度又被摆回去）
+      if abs(s) > 0.01 then pc = s * D.pcmd * sched
+      else pc = 0 end   -- 松杆保持坡度（电传的姿态保持；原来小坡度会自己摆平，点一下 D 压的几度又被摆回去）——
+      --   用户 11-30「飞机不管在什么角度 做任何动作都不要回正」：原来贴着跑道（levelHard）松杆机翼自动摆平，也去掉了
     end
     -- 绕速度矢量滚（见下面偏航那段）：机体轴的滚转角速度乘 cosα，绕速度矢量的角速度照旧是要的那么多
     pc = pc * math.max(cos(al), 0.5)
@@ -878,11 +891,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     de_c = tgt + D.Kq * (q - F.qf)
     -- 副翼：满杆的稳态滚转角速度不超过 pmax；高速时铰链力矩大、舵偏不满（老飞机高速副翼发硬）
     local pPerDa = (D.Clda / math.max(abs(Clp), 0.05)) * (2 * Vn / D.b)
-    local daFull = math.min(D.dar * clamp(sqrt(30000 / math.max(qb, 1)), 0.35, 1), D.pmaxr / math.max(pPerDa, 1e-3))
+    local daFull = math.min(D.dar * clamp(sqrt(30000 / math.max(qb, 1)), 0.35, 1), D.pcmd / math.max(pPerDa, 1e-3))
     local sx = shp(clamp(inp.sx or 0, -1, 1))
-    if abs(sx) < 0.01 and inp.levelHard then sx = clamp(-phi * 2.5, -0.7, 0.7) end
     da_c = sx * daFull
-    if abs(sx) < 0.01 and not inp.levelHard then
+    if abs(sx) < 0.01 then   -- 贴着跑道也不摆平（用户 11-30「不管在什么角度都不要回正」）
       -- 松杆保持坡度（用户 11-28 夜「把飞机回正取消掉」）：原来副翼回中，侧滑带来的上反力矩、螺旋稳定性让机翼慢慢自己摆平——
       --   A-10C、苏-25 压到 60° 多松手，8 秒回到 40° 多，歼-8、轰-6K 也回十几度。现在当飞行员按住坡度：副翼顶掉上反、偏航带出来的滚转力矩，
       --   再收住滚转角速度（最多用满杆副翼的一半）；快失速时逐渐不管（掉翼照真的来），断翼的那份不顶（照样往断的那边滚）
@@ -925,6 +937,31 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   local ay = (rY * Fy - uY * Fz - bY * Fx) / m - G0
   local az = (rZ * Fy - uZ * Fz - bZ * Fx) / m
   Vx, Vy, Vz = Vx + ax * h, Vy + ay * h, Vz + az * h
+  -- 航迹跟机头（用户 11-30「飞机不要出现我突然往上拉，飞机还在往前飞——我往哪拉它就得往哪飞；可以因为我拉减速，但是不可以还在往原来的方向飞」）：
+  --   猛拉杆时机头抬得比航迹快，迎角一下到十几二十度，升力有限、航迹慢慢才跟上——看着是机头朝上、飞机还顺着原来的方向往前冲。
+  --   迎角超过 PF_A0 的那部分：速度方向按每秒 PF_K 倍往机头那边转（只在机体的俯仰平面里：侧滑、方向舵照旧），转过去的角度按 PF_BLEED 掉速——
+  --   拉得越猛掉得越多；平飞、小机动（迎角 8° 以内）照原来的物理。慢到快失速（1.25 倍失速速度以下）逐渐不帮：照真的失速、掉高度；
+  --   过失速机动（按 T）、倒着来流不管。只有玩家开的飞机打开（env.pathFollow，Fly.lua），AI、测试照原来的物理
+  if env.pathFollow and not inp.ovr then
+    local uF = -(bX * Vx + bY * Vy + bZ * Vz)   -- 机体前向
+    local vR = rX * Vx + rY * Vy + rZ * Vz       -- 右
+    local wD = -(uX * Vx + uY * Vy + uZ * Vz)    -- 下
+    local vP = sqrt(uF * uF + wD * wD)
+    local a1 = atan2(wD, uF)
+    local ex = abs(a1) - PF_A0
+    if ex > 0 and abs(a1) < 1.2 and vP > 20 then
+      local Vs = sqrt(2 * m * G0 / (rho * D.S * math.max(D.CLm, 0.5)))
+      local k = smooth(1.25 * Vs, 1.6 * Vs, vP)
+      local turn = math.min(ex, PF_K * ex * h) * k
+      if turn > 0 then
+        local a2 = a1 - turn * ((a1 >= 0) and 1 or -1)
+        local v2 = vP * math.max(0.5, 1 - PF_BLEED * turn)
+        uF, wD = v2 * cos(a2), v2 * sin(a2)
+        Vx, Vy, Vz = -bX * uF + rX * vR - uX * wD, -bY * uF + rY * vR - uY * wD, -bZ * uF + rZ * vR - uZ * wD
+        F.pfTurn = (F.pfTurn or 0) + turn   -- 测试用：一共帮着转了多少
+      end
+    end
+  end
   F.vx, F.vy, F.vz = Vx, Vy, Vz
   -- 收住滚转（用户 11-28「惯性的意思是 飞机滚筒做着 然后突然不做滚筒 惯性要能收住」，照战雷）：
   --   要的滚转角速度（电传 / 教官：前置滤波后的指令；机械操纵：松杆就是 0）比现在的小、或者反过来——另加一个刹车力矩把多出来的那截收掉，

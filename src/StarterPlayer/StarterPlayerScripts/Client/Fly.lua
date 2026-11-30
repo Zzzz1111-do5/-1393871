@@ -1640,7 +1640,7 @@ function Fly.init(G)
   local function jetPhysics(dt)
     local d = st.d
     local D = st.fmD
-    local ROLL, PITCH, GMAX = D.pmaxr, D.qmax, D.nzP   -- 教官用：最大滚转角速度、拉杆的俯仰角速度、过载上限（照这一型）
+    local ROLL, PITCH, GMAX = D.pcmd or D.pmaxr, D.qmax, D.nzP   -- 教官用：最大滚转角速度（玩家飞的封顶 100°/s：3.6 秒一圈，FlightModel ROLL_CMD）、拉杆的俯仰角速度、过载上限（照这一型）
     -- 用户 11-21：飞机改成 WASD 控制方向、不要准心控制（原来 11-18 是鼠标给方向的纯准心控制、W / S 油门）——
     --   有人开的固定翼键盘就是驾驶杆：W 低头、S 抬头（跟摇杆一样往前推是低头）、A / D 滚转、Q / E 方向舵；油门挪到 Shift 加、Ctrl 收（↑ / ↓ 也行），
     --   地上油门收到底按住 Ctrl 倒退。键是开关量：杆量 0.3 秒推满、松开 0.2 秒回中，不会一按就猛地一转。
@@ -1795,8 +1795,7 @@ function Fly.init(G)
         local phi = math.min(math.abs(bank), rad(75))
         nCmd = 1 + (1 / math.cos(phi) - 1) * (1 - Map.smooth(rad(33), rad(60), phi))
       end
-      rc, yc = rollIn * ROLL, yawIn * rad(d.yaw) * 0.6
-      if landAid and rollIn == 0 then rc = clamp(bank * 2.5, -1, 1) * ROLL end   -- 贴着跑道 / 甲板：机翼自动摆平
+      rc, yc = rollIn * ROLL, yawIn * rad(d.yaw) * 0.6   -- 贴着跑道 / 甲板也不再自动摆平机翼（用户 11-30「飞机不管在什么角度 做任何动作都不要回正」）
       if kb and (not mAim or not st.ground) then setAim((not st.ground and st.vdir) or fwd) end   -- 鼠标瞄准方向跟着航迹（开光电吊舱、自动掉头时从现在的航向接着飞；
       --   鼠标瞄准时按着方向键、松开以后鼠标没动：准星圈也跟着航迹，见上面）
       if mAim and st.ground then setAim(fwd) end   -- 地上滑跑：鼠标圈跟着机头（离地以后再交给鼠标）
@@ -2074,7 +2073,7 @@ function Fly.init(G)
         inp.mode, inp.sx, inp.sy, inp.sz = "stick", rollIn, -pitchIn, yawIn   -- W 推杆（低头）、S 拉杆
         inp.lin = kb and not G.mobile   -- 键盘：杆量是按住多久匀速推出来的，飞控不再过给摇杆的那道三次方（FlightModel inp.lin）
         inp.level = rollIn == 0
-        inp.levelHard = landAid ~= nil and rollIn == 0   -- 贴着跑道 / 甲板：机翼自动摆平
+        -- 贴着跑道 / 甲板原来松杆机翼自动摆平（levelHard）：用户 11-30「飞机不管在什么角度 做任何动作都不要回正」——去掉（下沉率保护照旧）
         inp.ovr = st.ovr and not landAid   -- T 解除迎角限制（过失速机动）；进近着陆时照常限制
         -- 教官管着迎角（用户 11-28 夜「我急转弯的时候 飞机乱摆头」）：键盘、手机摇杆急转弯拉满杆不进失速（FlightModel inp.guard）；
         --   按 T 解除限制时照旧放开
@@ -2083,7 +2082,8 @@ function Fly.init(G)
         inp.mode, inp.n, inp.p, inp.r = "cmd", st.nCmd, rc, st.yawCmd
       end
       local env = { m = mass, h = p0.Y / AD.M, agl = math.max(0, (p0.Y - d.gearH - math.max(gH, 0)) / AD.M), dCD0 = dCD0, thrK = thrK, out = st.out,
-        nzK = math.min(1, (D.m0 + 0.6 * D.fi + 1000) / mass) }   -- 重了过载上限按重量打折
+        nzK = math.min(1, (D.m0 + 0.6 * D.fi + 1000) / mass),   -- 重了过载上限按重量打折
+        pathFollow = true }   -- 航迹跟机头：往哪拉就往哪飞，拉得猛掉速（用户 11-30；FlightModel FM.sub 积分那段）
       if wa then
         env.ctlK = wa.ctl
         if wa.tail then env.pitchK, env.Mext = 0.25, 0.04 * math.sin(os.clock() * 2.3) end   -- 没了平尾：俯仰不受控、上下乱晃
@@ -2319,10 +2319,17 @@ function Fly.init(G)
     --   电脑上俯仰跟着准心（镜头的俯仰）：准心比平常那个略往下看的角度（AIM0）低多少，机头、桨盘就往前倾多少（到型号的最大倾角为止），
     --   高多少就往后仰多少（W / S 是总距，不再前推后拉）；按住 C 自由看时停在按下那一刻的俯仰；手机没有鼠标照旧用摇杆前后
     local tP = -fwdIn * maxT
+    local pDown, pUp = maxT, maxT   -- 机头往下 / 往上最多倾多少
     if not G.mobile then
       local AIM0 = -0.15   -- 坐进来时镜头的俯仰（略往下看）：这时桨盘是平的
       local aimP = st.nosePitch or st.camPitch or AIM0
+      -- 用户 11-30「准心往下移动机头压不下去，往上机头也上不去」：原来机头 = (准心 − AIM0) × 1.15、限在型号的最大倾角（22～26°）里——
+      --   准心往下压 40°，机头还是只低 26°，机炮、火箭打不到下面；往上也抬不过 26°（想抬头往上打导弹抬不起来）。
+      --   现在跟手的比例照旧（准心略往下看时机头平），只是上下限放开：往下最多 60°、往上最多 45°（战雷直升机的鼠标瞄准差不多）——
+      --   准心往下压 50°，机头也低 48° 左右，指着准心那一片；往上抬 30°，机头抬 44°。倾得越多水平推力越大、往上托的越少：
+      --   往下压得猛就是俯冲、掉高度（按 W 拉总距顶住），往上抬是刹车、倒飞、拉平往上顶
       tP = (aimP - AIM0) * 1.15 - fwdIn * maxT
+      pDown, pUp = math.max(maxT, rad(60)), math.max(maxT, rad(45))
     end
     local tR = sideIn * maxT * 0.8
     -- 往前飞得快时转机头：桨盘自动压坡度——要的侧向加速度 = 转弯的向心那份（速度 × 角速度）+ 消掉侧滑的那份（没按 A / D 时），
@@ -2331,7 +2338,7 @@ function Fly.init(G)
       local aLat = spd * -st.yr - ((sideIn == 0) and vr * 0.8 or 0)
       tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf)
     end
-    tP, tR = clamp(tP, -maxT, maxT), clamp(tR, -maxT, maxT)
+    tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -maxT, maxT)
     if st.ground then tP, tR = 0, 0 end
     -- 桨盘姿态：二阶弹簧（有惯性、接近临界阻尼，一秒左右到位）
     st.pR = (st.pR or 0) + ((tP - st.tiltP) * 12 - (st.pR or 0) * 6.5) * dt

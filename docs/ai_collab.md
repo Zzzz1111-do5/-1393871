@@ -1012,3 +1012,20 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   vehrws.py 现在给改过的块记下拆之前的 `c0` / `s0`；VehModels.lua 发现 Studio 里没有拆出来的 RwsGun 块（用户还没重导）就按 c0 / s0 摆旧块，不变形。
   tools/mock/tankmg.lua 原来要求每辆主战坦克都有机枪：勒克莱尔、T-34-85 的元数据 coax = false（用户 11-29「有的坦克没有机枪就别弄了」）不算。测试 `tools/mock/roofmg.lua`。
   其余烘焙着车顶机枪、还没拆的：豹 1、M551、MBT-70、T-64、59 式、T-72B3（用 tools/mg 那套投影图先看清再写框）。
+
+### B（11-30：用户「进了游戏，那个科技树里面载具图片显示不出来」「直升机准心往下机头压不下去，往上也上不去」）
+- **界面图烘成图集**：HudIcons（驾驶界面图标）、VehPics（科技树 / 机库车图）、AmmoPics（弹药栏，彩色 + 去色、2 倍 + 1 倍）原来都在客户端现解成 EditableImage，
+  上线没开 API / 没实名就解不出来。`tools/models/picatlas.py` 把三套 440 幅拼成 1024² 图集 → `models/ui/picatlas.glb`（N_uiatlas<k>__Body，平铺用的 scanTex / noiseTex 各自单独一张）
+  + `src/ReplicatedStorage/PicAtlas.lua`（[组][名字] = { 张, x, y, w, h [, 1 整张] }）。HudArt.lua：导入齐了（atlasOK，没齐 3 秒再看）就 ImageLabel.Image + ImageRectOffset / ImageRectSize，
+  G.hudIcon / G.vehPic / G.ammoPic 返回 { atlas = …, w, h }（调用的地方只用 w、h，装图都走 *On / putPic）；没导入照旧现解，解不出 warn 一次。
+  **改了 HudIcons / VehPics / AmmoPics（重拍车图、加弹种）以后要重跑 picatlas.py、用户重导 picatlas.glb**。测试 `tools/mock/picatlas.lua`（R.notStudio + R.noEditable 当成上线）。
+  模拟器的 ImageLabel 加了 ImageRectOffset / ImageRectSize。
+- **直升机俯仰**（Fly.lua heliPhysics）：机头 = (准心 − AIM0) × 1.15，原来限在 d.tilt 里；现在往下 60°、往上 45°（左右侧倾照旧 d.tilt）。heli.lua ⑥ 加了大幅压低 / 抬高两条。
+- **飞机不回正 + 滚转 3.6 秒一圈**（用户 11-30「飞机不管在什么角度 做任何动作都不要回正」「旋转灵敏度改成 3.6 秒转一圈」）：
+  FlightModel.lua 加 `ROLL_CMD = 100`（°/s），FM.get 建 `D.pcmd = min(pmax, 100)·RAD`：电传压杆的滚转指令、机械操纵满杆副翼的上限、Fly.lua 教官的 ROLL 都用它
+  （副翼效能 Clda 还按真机 pmax 算，物理不变）；去掉键盘驾驶贴着跑道松杆机翼摆平（levelHard，Fly 不再设，FM 里那两处删了）；
+  松杆保持俯仰角的范围从坡度 30°～60° 渐放改成 55°～85°。离线测试 `lune run tools/test/norecenter.luau`（坡度 45 / 80 / 135 / 180°、抬头 30°、坡度 60° + 抬头 20° 松手 6 秒），
+  flight.luau 的满杆滚转改成按 min(pmax, 100) 查。重量、推力本来就是公开资料（FM.AC 每行 m0 / fi / Tm / Ta），没改；AGILE（升力 ×1.1、诱导阻力 ×0.83）还在。
+- **航迹跟机头**（用户 11-30「我往哪拉它就得往哪飞，可以因为我拉减速，但是不可以还在往原来的方向飞」）：FM.sub 速度积分后，`env.pathFollow`（只有 Fly.lua 玩家开的飞机给）
+  且没按 T：迎角超过 PF_A0 = 6° 的那部分，速度在机体俯仰平面里按每秒 PF_K = 6 倍往机头转，转过去每弧度掉 PF_BLEED = 15% 速度；1.25～1.6 倍失速速度之间渐渐打开（快失速不帮）。
+  这份加速度不算进 F.nz（过载表、撕翼判定照气动力）。AI、离线测试不开（不传 env.pathFollow）。测试 `lune run tools/test/pullpath.luau`（开 / 关对比、平飞不受影响）。

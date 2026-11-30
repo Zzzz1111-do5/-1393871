@@ -38,6 +38,98 @@ function HudArt.init(G)
     return out
   end
 
+  ---------------------------------------------------------------- 烘好的图集（用户 11-30「进了游戏，那个科技树里面载具图片显示不出来」）
+  --   这里的三套图（驾驶界面图标 HudIcons、科技树 / 机库的写实车图 VehPics、弹药栏的弹种图 AmmoPics）原来都现解成 EditableImage——
+  --   上线的游戏里 EditableImage 要账号实名 + 游戏设置 → 安全里开「允许网格 / 图像 API」，客户端还有内存上限（Studio 都不管），
+  --   解不出来科技树就只剩白色剪影 / 空着。tools/models/picatlas.py 把三套图拼成 1024² 的图集写进 models/ui/picatlas.glb
+  --   （N_uiatlas<张>__Body，Studio「导入 3D」时贴图上传成普通图片，Imports.lua 收进 Imported.Scenery），位置表在 ReplicatedStorage.PicAtlas：
+  --   导入了就一直用它（Studio 里也是）——ImageLabel.Image = 那张图集、ImageRectOffset / ImageRectSize 截出这一幅，不建 EditableImage；
+  --   没导入：照旧现解（Studio、开了 API 的游戏能用），解不出输出窗口提示去导入 picatlas.glb
+  local atlasMap, atlasIds, atlasNext, atlasCache = nil, nil, 0, {}
+  local warnedAtlas = false
+  local function atlasTex(key)
+    local imp = RS:FindFirstChild("Imported")
+    local sc = imp and imp:FindFirstChild("Scenery")
+    local f = sc and sc:FindFirstChild(key)
+    local p = f and f:FindFirstChildWhichIsA("BasePart")
+    if not p then return nil end
+    local id = nil
+    local sa = p:FindFirstChildOfClass("SurfaceAppearance")
+    if sa then
+      pcall(function() id = sa.ColorMap end)
+      if (id or "") == "" then pcall(function() id = sa.ColorMapContent.Uri end) end
+    end
+    if (id or "") == "" and p:IsA("MeshPart") then
+      pcall(function() id = p.TextureID end)
+      if (id or "") == "" then pcall(function() id = p.TextureContent.Uri end) end
+    end
+    if (id or "") == "" then return nil end
+    return id
+  end
+  -- 图集导入齐了没有（一张不少）：齐了记住；没齐过 3 秒再看（Imported 是开局从服务器复制过来的，可能晚到）
+  local function atlasOK()
+    if atlasIds then return true end
+    if atlasIds == false and os.clock() < atlasNext then return false end
+    if not atlasMap then
+      local m = RS:FindFirstChild("PicAtlas")
+      local ok, d = pcall(function() return m and require(m) end)
+      atlasMap = (ok and type(d) == "table") and d or { n = 0 }
+    end
+    local ids = {}
+    for k = 0, (atlasMap.n or 0) - 1 do
+      local id = atlasTex("uiatlas" .. k)
+      if not id then
+        atlasIds, atlasNext = false, os.clock() + 3
+        return false
+      end
+      ids[k] = id
+    end
+    if (atlasMap.n or 0) == 0 then
+      atlasIds, atlasNext = false, math.huge
+      return false
+    end
+    atlasIds = ids
+    return true
+  end
+  G.picAtlasOK = atlasOK   -- 测试用
+  -- 图集里的一幅：{ atlas = { id, x, y, w, h, full }, w, h }；没导入 / 没这幅 nil
+  local function atlasGet(grp, name)
+    if not name or not atlasOK() then return nil end
+    local ck = grp .. "/" .. name
+    local c = atlasCache[ck]
+    if c ~= nil then return c or nil end
+    local tb = atlasMap[grp]
+    local e = tb and tb[name]
+    if not e then
+      atlasCache[ck] = false
+      return nil
+    end
+    c = { atlas = { id = atlasIds[e[1]], x = e[2], y = e[3], w = e[4], h = e[5], full = e[6] == 1 }, w = e[4], h = e[5] }
+    atlasCache[ck] = c
+    return c
+  end
+  -- 把一幅图装到 ImageLabel 上（图集里截一块，或者现解的 EditableImage）
+  local function putPic(label, pc)
+    if pc.atlas then
+      local a = pc.atlas
+      label.Image = a.id
+      if a.full then   -- 平铺用的（单独一张）：整张
+        label.ImageRectOffset, label.ImageRectSize = Vector2.zero, Vector2.zero
+      else
+        label.ImageRectOffset, label.ImageRectSize = Vector2.new(a.x, a.y), Vector2.new(a.w, a.h)
+      end
+    else
+      label.ImageRectOffset, label.ImageRectSize = Vector2.zero, Vector2.zero
+      label.ImageContent = pc.content
+    end
+  end
+  local function noAtlasWarn()
+    if warnedAtlas then return end
+    warnedAtlas = true
+    warn("[全面大战场] 界面图（科技树的车图、弹药栏的弹种图、驾驶界面的图标）用不了 EditableImage（上线的游戏要在游戏设置 → 安全里打开「允许网格 / 图像 API」），"
+      .. "也没导入烘好的图集：Studio「导入 3D」导入 models/ui/picatlas.glb，保存再发布")
+  end
+
   local cache = {}
   local broken = false   -- EditableImage 用不了：不再试
   local function decode(t)
@@ -73,6 +165,8 @@ function HudArt.init(G)
   end
 
   function G.hudIcon(name)
+    local at = atlasGet("hud", name)
+    if at then return at end
     local c = cache[name]
     if c ~= nil then return c or nil end
     if broken then return nil end
@@ -89,6 +183,7 @@ function HudArt.init(G)
     if not ok then
       broken = true
       cache[name] = false
+      noAtlasWarn()
       return nil
     end
     cache[name] = res
@@ -99,7 +194,7 @@ function HudArt.init(G)
   function G.hudIconOn(label, name)
     local ic = G.hudIcon(name)
     if not ic then return false end
-    local ok = pcall(function() label.ImageContent = ic.content end)
+    local ok = pcall(putPic, label, ic)
     if ok then label:SetAttribute("Icon", name) end   -- 测试的截图工具（tools/mock/hudshot.lua）认图用
     return ok
   end
@@ -164,14 +259,18 @@ function HudArt.init(G)
   local function picDecode(t, W, H, gray)
     return picImage(picPixels(t, W, H, gray), W, H)
   end
+  local function loadPics()   -- 型号 → 图名的对照表也在这个模块里：EditableImage 用不了（broken）也要加载（图集按图名找）
+    if picData then return end
+    local ok, d = pcall(function() return require(RS:WaitForChild("VehPics", 5)) end)
+    picData = (ok and type(d) == "table") and d or { pics = {} }
+  end
   function G.vehPic(name)
+    local at = atlasGet("veh", name)
+    if at then return at end
     local c = picCache[name]
     if c ~= nil then return c or nil end
     if broken then return nil end
-    if not picData then
-      local ok, d = pcall(function() return require(RS:WaitForChild("VehPics", 5)) end)
-      picData = (ok and type(d) == "table") and d or { pics = {} }
-    end
+    loadPics()
     local t = picData.pics and picData.pics[name]
     if not t then
       picCache[name] = false
@@ -180,6 +279,7 @@ function HudArt.init(G)
     local ok, res = pcall(picDecode, t, picData.w or 240, picData.h or 120)
     if not ok then
       picCache[name] = false
+      noAtlasWarn()
       return nil
     end
     picCache[name] = res
@@ -187,7 +287,7 @@ function HudArt.init(G)
   end
   -- 型号 → 图名（地面车 veh、飞机 / 直升机 air）
   function G.vehPicName(air, id)
-    if not picData then G.vehPic("") end
+    loadPics()
     local tb = picData and (air and picData.air or picData.veh)
     return tb and tb[id] or nil
   end
@@ -197,7 +297,7 @@ function HudArt.init(G)
       if name then pcall(function() label:SetAttribute("PicName", name) end) end   -- 界面截图预览（tools/mock/hud_render.py）按它画车图
       local pc = name and G.vehPic(name)
       if pc then
-        local ok = pcall(function() label.ImageContent = pc.content end)
+        local ok = pcall(putPic, label, pc)
         if ok then
           label.ImageColor3 = Color3.new(1, 1, 1)
           label:SetAttribute("Icon", "pic_" .. name)
@@ -240,8 +340,13 @@ function HudArt.init(G)
   -- "loading" 还在加载 / "ready" 能用 / "failed" 没有模块 / "broken" 用不了 EditableImage（游戏设置没开 Mesh / Image API）
   function G.ammoPicState()
     apStart()
-    if apState == "ready" and apBroken then return "broken" end
+    if apState == "ready" and apBroken and not atlasOK() then return "broken" end
     return apState
+  end
+  -- 图集里的弹种图：2 倍 ammo / 1 倍 ammo1（没打 1 倍的用 2 倍那幅），去色的在 …G
+  local function ammoAtlas(name, gray, k)
+    local g = gray and "G" or ""
+    return (k == 1 and atlasGet("ammo1" .. g, name)) or atlasGet("ammo" .. g, name)
   end
   function G.ammoPicName(kind, key)
     local tb = key and apState == "ready" and apData[kind]
@@ -269,12 +374,14 @@ function HudArt.init(G)
     local okI, res = pcall(picImage, buf, t.w, t.h)
     if not okI then   -- CreateEditableImage 出错：用不了（换车时再试一次）
       apBroken = true
+      noAtlasWarn()
       return
     end
     apCache[ck] = res
   end
   function G.ammoPicWant(name, gray, k)
     if not name then return end
+    if ammoAtlas(name, gray, k) then return end   -- 图集里有：不用解
     local ck = ckey(name, gray, k)
     if apCache[ck] ~= nil then return end
     for _, q in ipairs(apQueue) do if q[4] == ck then return end end
@@ -294,6 +401,8 @@ function HudArt.init(G)
   end
   function G.ammoPic(name, gray, k)
     if not name then return false end
+    local at = ammoAtlas(name, gray, k)
+    if at then return at end
     local c = apCache[ckey(name, gray, k)]
     if c == nil then return nil end
     return c
@@ -306,7 +415,7 @@ function HudArt.init(G)
   function G.ammoPicOn(label, name, gray, k)
     local pc = G.ammoPic(name, gray, k)
     if not pc then return pc end
-    local ok = pcall(function() label.ImageContent = pc.content end)
+    local ok = pcall(putPic, label, pc)
     if not ok then return false end
     label.ImageColor3 = Color3.new(1, 1, 1)
     label:SetAttribute("AmmoPic", gray and (name .. "#g") or name)   -- 界面截图预览（tools/mock/hud_render.py）按它画图

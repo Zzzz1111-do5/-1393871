@@ -209,6 +209,19 @@ local vC = fwdSpeed()
 check(st.tiltP > 0.15, string.format("准心猛往上：机头往后仰（%.0f°）", math.deg(st.tiltP)))
 check(vC < vB - 10, string.format("受力往后：前进速度 %.0f → %.0f 格 / 秒", vB, vC))
 check(vyMax > 3 and st.cf.Position.Y > yS, string.format("受力往上：升降速度最大 %.1f 格 / 秒，高度 %.0f → %.0f", vyMax, yS, st.cf.Position.Y))
+-- 用户 11-30「准心往下移动机头压不下去，往上机头也上不去」：原来机头最多倾到型号的最大倾角（这架 26°），准心再往下 / 往上也不动
+local maxT = math.rad(st.d.tilt)
+st.camPitch = base   -- 先放平稳住（上一步抬头刹车还带着往上的速度）
+R.run(3)
+st.camPitch = base - 0.85   -- 准心往下压到 57°
+local yD = st.cf.Position.Y
+R.run(2.5)
+check(st.tiltP < -(maxT + 0.25), string.format("准心往下压得多：机头跟着压下去 %.0f°（原来最多 %.0f°）", -math.deg(st.tiltP), math.deg(maxT)))
+R.run(1.5)
+check(st.cf.Position.Y < yD - 5 and st.vy < -3, string.format("压得猛就俯冲、掉高度（%.0f → %.0f，升降 %.1f 格 / 秒）", yD, st.cf.Position.Y, st.vy))
+st.camPitch = base + 0.6   -- 准心往上抬到 26°
+R.run(2.5)
+check(st.tiltP > maxT + 0.1, string.format("准心往上抬得多：机头跟着抬起来 %.0f°（原来最多 %.0f°）", math.deg(st.tiltP), math.deg(maxT)))
 st.camPitch = base
 R.run(6)
 local yawN = st.yaw

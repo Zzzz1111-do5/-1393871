@@ -1235,7 +1235,8 @@ local textProps = {
 def("TextLabel", "GuiObject", textProps)
 -- 图片（小地图的卫星图 MapUI.lua）：只记属性，不画
 def("ImageLabel", "GuiObject", { Image = { T.string, "" }, ImageColor3 = { T.Color3, newC3(1, 1, 1) }, ImageTransparency = { T.number, 0 },
-  ImageContent = { function() return true end, nil }, ScaleType = { E("ScaleType"), Enum.ScaleType.Stretch }, TileSize = { T.UDim2, newUDim2(1, 0, 1, 0) } })
+  ImageContent = { function() return true end, nil }, ScaleType = { E("ScaleType"), Enum.ScaleType.Stretch }, TileSize = { T.UDim2, newUDim2(1, 0, 1, 0) },
+  ImageRectOffset = { T.Vector2, newV2(0, 0) }, ImageRectSize = { T.Vector2, newV2(0, 0) } })   -- 图集里截一块（HudArt.lua 的 PicAtlas）
 local tb = {}
 for k, v in pairs(textProps) do tb[k] = v end
 tb.AutoButtonColor = { T.bool, true }
