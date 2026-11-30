@@ -3,7 +3,7 @@
 --   tools/models/vehrws.py 照 M1A1 / 96 式的办法拆成 RwsGun（俯仰）、Rws（跟着转），元数据写上转轴：
 --   ① 型号表：这几型（连同一个原模型的 A4、M60A1、T-80B、74G……）都有车顶机枪站，主炮、并列机枪都留着，车顶重机枪另加一栏
 --   ② 导入了新 GLB：拆出来的机枪块在 rwg 组（自己俯仰）、座圈 / 枪架在 rws 组（自己转），炮塔那几块不带机枪
---   ③ Studio 里还没重新导入（没有 RwsGun 块）：改过的炮塔块按拆之前的大小摆（元数据的 s0），不被拉成新大小变形
+--   ③ Studio 里还没重新导入（没有 RwsGun 块）：改过的炮塔块按拆之前的大小摆（元数据的 s0），不被拉成新大小变形；整块拆走的（old）照旧画
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3 = T.R, T.V3
 local check = T.check
@@ -62,6 +62,13 @@ for _, k in ipairs(KEYS) do
     if p.g == "RwsGun" then far = math.max(far, (V3(p.c[1], p.c[2], p.c[3]) - rg).Magnitude - V3(p.s[1], p.s[2], p.s[3]).Magnitude / 2) end
   end
   check(far < 0.6, string.format("%s：机枪块挨着俯仰轴（最远 %.2f 格）", k, far))
+  -- 整块拆走了的旧块（元数据标 old）：导入了新块就不画
+  local oldDrawn = 0
+  for _, it in ipairs(M and M.parts or {}) do
+    local nm = it[1].Name:match("__(.+)$")
+    if nm and info.parts[nm] and info.parts[nm].old then oldDrawn = oldDrawn + 1 end
+  end
+  check(oldDrawn == 0, string.format("%s：整块拆走的旧块不画（画了 %d 块）", k, oldDrawn))
   if M and M.model then M.model:Destroy() end
 end
 
@@ -82,19 +89,20 @@ for _, k in ipairs(KEYS) do
   local M = build(k)
   local ok, nS0, nTur = M ~= nil and M.imported == k, 0, 0
   for name, p in pairs(info.parts) do
-    if p.s0 then
+    local want = p.s0 or (p.old and p.s)   -- 改过的块按拆之前的大小；整块拆走的旧块（old）照旧画
+    if want then
       nS0 = nS0 + 1
       for _, it in ipairs(M and M.parts or {}) do
         if it[1].Name == "V_" .. k .. "__" .. name then
           nTur = nTur + 1
           local s = it[1].Size
-          if math.abs(s.X - p.s0[1]) > 1e-3 or math.abs(s.Y - p.s0[2]) > 1e-3 or math.abs(s.Z - p.s0[3]) > 1e-3 then ok = false end
+          if math.abs(s.X - want[1]) > 1e-3 or math.abs(s.Y - want[2]) > 1e-3 or math.abs(s.Z - want[3]) > 1e-3 then ok = false end
         end
       end
     end
   end
   local n = M and groups(M) or {}
-  check(ok and nS0 > 0 and nTur == nS0 and (n.rwg or 0) == 0, string.format("%s：改过的 %d 块炮塔按原大小摆、没有机枪块", k, nS0))
+  check(ok and nS0 > 0 and nTur == nS0 and (n.rwg or 0) == 0, string.format("%s：改过 / 拆走的 %d 块炮塔按原大小照画、没有机枪块", k, nS0))
   if M and M.model then M.model:Destroy() end
 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | ", 1, math.min(#R.errors, 3)))

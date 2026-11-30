@@ -266,7 +266,8 @@ def run(key, log=print):
             continue
         if not k.any():
             J['nodes'][c['ni']] = {'name': 'V_%s__%s' % (key, c['name'])}   # 空节点（下面从父节点里拿掉）
-            parts.pop(c['name'], None)
+            # 整块都拆走了：元数据里留着、标 old——用户还没在 Studio 里重新导入时这块（连着没拆的机枪）照旧画；重新导入以后 Studio 里没有这块，自然不画
+            parts[c['name']]['old'] = True
             gone[c['name']] = True
             continue
         g = sub(c, k)

@@ -223,6 +223,7 @@ function VehModels.build(d, team, mods, paint)
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
       if p.s0 and not splitIn then p = setmetatable({ s = p.s0, c = p.c0 }, { __index = p }) end
+      if p.old and splitIn then src = nil end   -- 整块拆走了的旧块（元数据标 old）：导入了拆过的新块就不画它
       -- k = int：原模型自带的车内（M1A1 的炮塔内饰，拆成 Int_* 十几块）不放进车模——坐进车里时内饰（InteriorAbrams）自己克隆、按组摆（炮尾后坐、握把摆）
       if src and src:IsA("BasePart") and not (noMg and p.g == "RwsGun") and not replaced[name] and p.k ~= "int" and not lkHide[p.g] and not lkHide[name] then
         local mp = Tint.fix(src:Clone(), src)
