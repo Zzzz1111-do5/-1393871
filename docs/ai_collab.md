@@ -1046,3 +1046,8 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **战斗机 Q/E 不回正**（用户 11-30「战斗机 qe 还是会回正」）：FlightModel 玩家（env.pathFollow、非 T 过失速）脚蹬改成要偏航角速度 rc = rCo + ped·PYAW（0.22 rad/s），
   不再要侧滑、松开侧滑归零（那是机头摆回去）；航迹跟机头加了侧向那份（侧滑 0.3° 以上每秒 PF_KB = 4 倍转到机头上，最多 PF_NB = 3 g、同样按 PF_BLEED 掉速）。
   离线 pullpath.luau ⑤（按住 E 一秒、松手 3 秒往回 ≤ 3°、侧滑 < 2°）。
+- **导弹尾烟去掉 Trail、从载机速度起步**（用户 11-30「导弹不要带一个白色的光带 而且导弹是要从 0 加速飞出去的」）：MslSmoke.lua 不再建烟带 Trail（只剩火舌一条），
+  烟全靠烟团（CLS 改成 gap 比出生大小小、Size 曲线 0.04 处胀到 1.8 倍、LIVE_MAX 1400、四千格外 ×0.15 照撒）；助推 / 续航各用自己的发射器（E.key）。
+  AirDefs.motorAcc(w, t) 是发动机推力加速度（Air.lua guideMissile 和 Fx.lua 预测共用）；fireStore 导轨发射 vel = base + fwd·4（原来 +60 −up·6），
+  EJ.tube.f 78 → 14；launch 带 ax = 机头方向：发动机开着、速度 < 0.3 额定时速度方向 = (ax·推力 + 重力垂直分量).Unit（弹体朝向不被重力扳下去）、不制导。
+  Fx.lua stepShots：服务器还没给出 acc 之前按 motorAcc 自己加速。测试 tools/mock/mslsmoke.lua 改写（没有烟带、团叠着）。

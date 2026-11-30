@@ -2502,6 +2502,15 @@ function Fx.init(G)
       if s.g then s.v += GRAV * (s.gs or 1) * dt end
       if s.dr then s.v -= s.v * math.min(0.5, s.dr * s.v.Magnitude * dt) end   -- 空气阻力（同服务器 Ents.lua，坦克炮弹）
       if s.gb or s.ejg then s.v += V(0, -27.5, 0) * dt end   -- 机载炸弹、还没点火的抛射弹：AirDefs.GRAV（不用 gb：Marks.lua 按它画炸弹落点）
+      -- 刚打出去、服务器的校正还没给出加减速（头两次校正之前）：照 AirDefs.motorAcc 自己往上加——弹离开挂架时是载机的速度，
+      --   全靠发动机加上去（用户 11-30「导弹是要从 0 加速飞出去的」），不先按出架那一刻的速度匀速飘一截再被拽着追
+      if s.aw and s.kind == "missile" and not s.acc and not s.ejUntil and not s.hyper and not s.path then
+        local am = AD.motorAcc(s.aw, s.t - (s.ejDur or 0))
+        if am > 0 and s.v.Magnitude > 0.01 then
+          s.v = s.v.Unit * (s.v.Magnitude + am * dt)
+          if s.vT then s.vT = s.vT.Unit * (s.vT.Magnitude + am * dt) end
+        end
+      end
       if s.vT then   -- 导弹：服务器校过的速度按它最近的转弯角速度接着转（预测），本地的速度慢慢跟上去——不再一下拐个角
         if s.aT then   -- 服务器给了加速度：照它弯（只改方向，速度大小下面照加减速算）
           local sp = s.vT.Magnitude

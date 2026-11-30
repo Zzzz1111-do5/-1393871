@@ -6,6 +6,8 @@
 --   ③ 助推 → 续航：另起一条烟带（细一点、淡一点），旧的那条多开一帧接上
 --   ④ 发动机一关：火舌灭、烟带不长了、不再撒；⑤ 弹没了：烟留到散完才收（小零件过几秒才删）
 --   用户 11-28「尾烟还是不像战雷」：浓烟挂二十来秒、一般的十几秒；烟带两层（里浓外淡、外层宽一倍）叠出虚的边
+--   用户 11-30「导弹不要带一个白色的光带」：不再画烟带（Trail 平带子），整条烟都是烟团——只剩火舌一条 Trail；
+--   ⑦ 团和团叠着：出生的大小比间隔大（连成一条软边的烟，不是一颗颗珠子）
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -53,21 +55,15 @@ local s = {}
 local e0, em0 = M.stat.emitted, M.stat.emitters
 local p1, frames, hit = fly(s, 1680, 3, "heavy", 1)
 local n = M.stat.emitted - e0
-print(string.format("   撒了 %d 团（%d 帧里 %d 帧撒到）；发射器 %d 个；烟带 %d 条", n, frames, hit, M.stat.emitters - em0, count("Trail")))
-check(s.sm ~= nil and count("Trail") >= 2, "有烟带、火舌两条 Trail")
+print(string.format("   撒了 %d 团（%d 帧里 %d 帧撒到）；发射器 %d 个；Trail %d 条", n, frames, hit, M.stat.emitters - em0, count("Trail")))
+check(s.sm ~= nil and count("Trail") == 1, "没有烟带（白色的光带），只剩火舌一条 Trail（" .. count("Trail") .. "）")
 check(hit >= frames - 2, "几乎每一帧都撒到（连着的，不再隔几十格一颗球）")
-check(n >= 200 and n <= 700, "撒的总数有上限（" .. n .. "；烟团大、活得久，撒得稀：11-28「开飞机太卡了」又收了一半多）")
+check(n >= 600 and n <= 1700, "撒得密、总数有上限（" .. n .. "）")
 check(M.stat.emitters - em0 >= 8, "飞过 500 格换一个发射器（" .. (M.stat.emitters - em0) .. " 个）")
 local E = s.sm and s.sm.E
 check(E ~= nil and math.abs(E.h.Size.Z - 28) < 1.5, string.format("发射器的小零件拉成这一帧那一段（%.1f 格）", E and E.h.Size.Z or -1))
-local tr = s.sm and s.sm.trails["heavy_1"]
-check(tr ~= nil and tr.Lifetime >= 18 and tr.LightInfluence == 1, string.format("浓烟的烟带挂 %.0f 秒（战雷那样看得清整条弹道）、受光照（夜里不自己发白）", tr and tr.Lifetime or 0))
-local hl = s.sm and s.sm.halos and s.sm.halos["heavy_1"]
-local wC = tr and (tr.Attachment1.Position - tr.Attachment0.Position).Magnitude or 0
-local wH = hl and (hl.Attachment1.Position - hl.Attachment0.Position).Magnitude or 0
-local tC = tr and tr.Transparency.Keypoints[1].Value or 1
-local tH = hl and hl.Transparency.Keypoints[2].Value or 0
-check(hl ~= nil and hl.Enabled and wH > wC * 1.6 and tH > tC + 0.3, string.format("外面一层宽、淡的烟（%.1f / %.1f 格，透明度 %.2f / %.2f）：里浓外淡、边是虚的", wH, wC, tH, tC))
+local pe = E and E.pe
+check(pe ~= nil and pe.Lifetime.Min >= 9 and pe.LightInfluence == 1 and pe.LightEmission == 0, string.format("浓烟的烟团挂 %.0f 秒以上、受光照、不自己发光", pe and pe.Lifetime.Min or 0))
 local fl = s.sm and s.sm.flame
 check(fl ~= nil and fl.MaxLength > 0 and fl.MaxLength < 12 and fl.LightEmission == 1, "火舌最长几格（不随速度拖长）、自己发光")
 
@@ -76,46 +72,53 @@ local s2 = {}
 local e1 = M.stat.emitted
 fly(s2, 1680, 3, "low", 1, true, V3(0, 600, 0))
 local n2 = M.stat.emitted - e1
-local tl = s2.sm and s2.sm.trails["low_1"]
-check(tl ~= nil and tl.Lifetime < tr.Lifetime and tl.Transparency.Keypoints[1].Value > tr.Transparency.Keypoints[1].Value, string.format("烟带留得短（%.0f 秒）、更淡", tl and tl.Lifetime or 0))
-check(n2 < n * 0.5, string.format("撒得少（%d 团 / 浓烟 %d 团）", n2, n))
+local pl = s2.sm and s2.sm.E and s2.sm.E.pe
+check(pl ~= nil and pl.Lifetime.Max < pe.Lifetime.Min and pl.Transparency.Keypoints[1].Value > pe.Transparency.Keypoints[1].Value, string.format("留得短（%.1f 秒）、更淡", pl and pl.Lifetime.Max or 0))
+local lifeL, lifeH = (M.CLS.low.pl[1] + M.CLS.low.pl[2]) / 2, (M.CLS.heavy.pl[1] + M.CLS.heavy.pl[2]) / 2
+check(n2 * lifeL < n * lifeH * 0.4, string.format("烟少（%d 团 × %.1f 秒 / 浓烟 %d 团 × %.1f 秒）", n2, lifeL, n, lifeH))
 
 print("③ 助推 → 续航")
 local s3 = {}
 local p3 = fly(s3, 1200, 0.6, "med", "boost", true, V3(0, 900, 0))
-fly(s3, 1200, 1 / 60, "med", "sus", true, p3)
-local tb, ts = s3.sm.trails["med_boost"], s3.sm.trails["med_sus"]
-check(tb ~= nil and ts ~= nil, "续航段另起一条烟带")
-check(tb and tb.Enabled and ts and ts.Enabled, "换段那一帧两条都开着（接上，不断一截）")
-fly(s3, 1200, 2 / 60, "med", "sus", true, p3 + V3(40, 0, 0))
-check(tb and not tb.Enabled and ts.Enabled, "下一帧旧的关掉")
-local wB = (tb.Attachment1.Position - tb.Attachment0.Position).Magnitude
-local wS = (ts.Attachment1.Position - ts.Attachment0.Position).Magnitude
-check(wS < wB and ts.Transparency.Keypoints[1].Value > tb.Transparency.Keypoints[1].Value, string.format("续航段细一点（%.2f / %.2f 格）、淡一点", wS, wB))
+local Eb = s3.sm.E
+fly(s3, 1200, 2 / 60, "med", "sus", true, p3)
+local Es = s3.sm.E
+check(Eb ~= nil and Es ~= nil and Eb ~= Es, "续航段换一个发射器")
+local sb, ss = Eb.pe.Size.Keypoints[1].Value, Es.pe.Size.Keypoints[1].Value
+check(ss < sb and Es.pe.Transparency.Keypoints[1].Value > Eb.pe.Transparency.Keypoints[1].Value, string.format("续航段的烟团小一点（%.2f / %.2f 格）、淡一点", ss, sb))
 
 print("④ 发动机一关")
 local e2 = M.stat.emitted
 fly(s, 1680, 0.5, "heavy", 1, false, p1)
 check(M.stat.emitted == e2, "不再撒烟团")
-check(not fl.Enabled and not tr.Enabled and not hl.Enabled, "火舌灭了、烟带（两层）不再长")
+check(not fl.Enabled, "火舌灭了")
 
-print("⑥ 四千格外：只剩烟带，不撒烟团（11-28「开飞机太卡了」：远处的烟团小得看不清、白画）")
+print("⑥ 四千格外：少撒（远处一团几个像素），照样有一条")
 do
   local s6 = {}
   camFix = CF(V3(0, 1200, 0))
   local e6 = M.stat.emitted
   fly(s6, 1200, 0.5, "heavy", 1, true, V3(9000, 1200, 0))
   camFix = nil
-  local tr6 = s6.sm and s6.sm.trails["heavy_1"]
-  check(M.stat.emitted == e6 and tr6 ~= nil and tr6.Enabled, string.format("离镜头九千格的浓烟弹：烟带照画、烟团一团没撒（%d）", M.stat.emitted - e6))
+  local n6 = M.stat.emitted - e6
+  check(n6 > 0 and n6 < 40, string.format("离镜头九千格的浓烟弹：半秒撒 %d 团（少，但不是没有）", n6))
   M.stop(s6)
 end
-print("⑤ 弹没了：烟留到散完才收")
-local h = s.sm and s.sm.h
+
+print("⑦ 团和团叠着：出生的大小比间隔大")
+for _, cls in ipairs({ "low", "med", "heavy" }) do
+  local c = M.CLS[cls]
+  check(c.ps[1] > c.gap * 0.35 and c.ps[1] * 1.8 > c.gap, string.format("%s：出生 %.1f 格、一会儿胀到 %.1f 格，间隔 %.1f 格", cls, c.ps[1], c.ps[1] * 1.8, c.gap))
+end
+
+print("⑤ 弹没了：烟团留到散完才收")
+local Ek = s.sm and s.sm.E
+local lastE = nil
+for _, d in ipairs(folder:GetChildren()) do if d.Name == "MslSmokeE" then lastE = d end end
 M.stop(s)
-check(s.sm == nil and h ~= nil and h.Parent ~= nil, "零件先留着（烟还在飘）")
+check(s.sm == nil and lastE ~= nil and lastE.Parent ~= nil, "发射器先留着（烟还在飘）")
 R.run(8)
-check(h.Parent ~= nil, "八秒后还在（烟挂得久）")
-R.run(17)
-check(h.Parent == nil, "过了烟的寿命收掉")
+check(lastE.Parent ~= nil, "八秒后还在（烟挂得久）")
+R.run(10)
+check(lastE.Parent == nil, "过了烟的寿命收掉")
 T.summary()

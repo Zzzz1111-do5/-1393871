@@ -582,23 +582,12 @@ function Air.init(G)
     --   阻力 ∝ v²（满速时每秒掉 bleed 成，各型不一样：大的弹掉得慢；不分高低——用户 11-28「这个不需要引入空气密度差异」）；
     --   重力沿弹道的分量：爬升掉速、俯冲加速；转弯：能拉的过载 ∝ v²、拉得越狠掉得越多（诱导阻力，见下）；
     --   发动机关了、掉到各型的 out（默认 0.3）倍额定速度以下：没能量了——导引头放弃，再过 1 秒自毁（战雷的「导弹能量耗尽」；原来最低 0.22 倍一直飞）
-    local burn = math.max(w.burn or 3, 0.5)
     local motor = AD.motorOn(w, s.age)
     if w.cruise then
       spd = spd + math.clamp(w.speed - spd, -w.speed * 0.5 * dt, w.speed * 0.8 * dt)
     else
-      if motor then   -- 各型自己的发动机（AirDefs MOTOR：mt、dv、pulse.dv；用户 11-28「不同导弹的数据要不一样别忘了」）
-        local aT
-        if w.pulse and s.age >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
-          aT = w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
-        elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
-          aT = w.speed * (w.dv or 0.95) / burn
-        elseif s.age < burn * 0.35 then   -- 助推：前 35% 一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-          aT = w.speed * (w.dv or 0.9) / (burn * 0.35)
-        else   -- 续航：差不多顶住九成速度时的阻力
-          aT = w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))
-        end
-        spd = spd + aT * dt
+      if motor then   -- 各型自己的发动机（AirDefs.motorAcc：mt、dv、pulse.dv；用户 11-28「不同导弹的数据要不一样别忘了」）
+        spd = spd + AD.motorAcc(w, s.age) * dt
       end
       spd = spd - (w.bleed or 0.12) * w.speed * (spd / w.speed) ^ 2 * dt
       spd = spd - GRAV * dir.Y * dt
@@ -673,6 +662,11 @@ function Air.init(G)
       return true
     end
     local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    -- 刚点火、还慢（不到额定速度三成；用户 11-30「导弹是要从 0 加速飞出去的」——悬停的直升机打出去就是从 0 开始）：
+    --   弹体还朝着发射时的方向（这么慢没有气流把它扳过来），推力顺着弹体推，重力只让弹道垂一点（推力十几 g 对 1 g：垂三五度）——
+    --   不按「速度方向 = 弹体」算（那样几格每秒的时候重力一帧就把弹头扳下去好几度，悬停打出去直接栽地上）；这段也不制导（拉不动）
+    local hold = s.ax ~= nil and motor and spd < w.speed * 0.3
+    if s.ax and not hold then s.ax = nil end
     local kStab = (s.age < 0.25) and 0.4 or 1   -- 刚出架先稳一下
     local tv = tgtVel(t)
     local N = w.pn or 4
@@ -683,10 +677,12 @@ function Air.init(G)
     local aUsed = V()
     for i = 1, SUB do
       local tsub = (i - 1) * h   -- 这一小步时目标走到哪了
-      local d1 = vel.Unit
+      local d1 = hold and s.ax or vel.Unit
       local gPerp = V(0, -GRAV, 0) - d1 * (-GRAV * d1.Y)   -- 重力垂直于弹体的那份（沿弹体的那份已经算在速度里）
       local aLat = V()
-      if tp then
+      if hold then
+        vel = (s.ax * math.max(AD.motorAcc(w, s.age), GRAV) + gPerp).Unit * vel.Magnitude   -- 顺着推力 + 重力的合力走
+      elseif tp then
         local r = tp + tv * tsub - pos
         local vr = tv - vel
         local Om = r:Cross(vr) / math.max(r:Dot(r), 1)   -- 视线的转动角速度
@@ -708,7 +704,7 @@ function Air.init(G)
         local cap = aMax * kStab
         if aLat.Magnitude > cap then aLat = aLat.Unit * cap end
       end
-      local acc = aLat + gPerp
+      local acc = hold and V() or (aLat + gPerp)
       local sp = vel.Magnitude
       vel = vel + acc * h
       vel = vel.Unit * sp   -- 横向的力只改方向（速度大小上面按能量算好了）
@@ -916,13 +912,14 @@ function Air.init(G)
       local launch = scf.Position - scf.UpVector * 1.2
       -- 抛射（AirDefs.EJ）：弹本身标了 eject（筒射的、投放的、只用弹射挂架的），或者挂在主弹舱、弹射挂点（挂点标了 ej）；
       --   其余的（响尾蛇、霹雳-10 的导轨、侧弹舱伸出去的导轨、地狱火）照旧：在导轨上点火冲出去
+      --   用户 11-30「导弹是要从 0 加速飞出去的」：离开导轨时就是载机的速度（原来多给 60 格 / 秒、一出来就窜出去），全靠发动机加上去（AD.motorAcc）
       local ej = w.eject or ((s.ej or s.bay == "main") and "drop") or nil
       local E = ej and (type(ej) == "table" and ej or AD.EJ[ej]) or nil
       -- 对边扫边跟的航迹打主动雷达弹（没有 STT，客户端报的 lockOn 带 tws）：对方的告警器这时不报，等导引头开机（arhStep）
       local quiet = tgt ~= nil and w.seeker == "radar" and w.act ~= nil and e.radarTws ~= nil and e.radarTgt == tgt.id
-      local sh = G.launch({ kind = "missile", pos = launch, vel = E and (base + fwd * E.f - scf.UpVector * E.d) or (base + fwd * 60 - scf.UpVector * 6),
+      local sh = G.launch({ kind = "missile", pos = launch, vel = E and (base + fwd * E.f - scf.UpVector * E.d) or (base + fwd * 4),
         w = w, src = S, ignore = ignoreOf(e), life = (w.life or 8) + (E and E.t or 0),
-        step = guideMissile, age = 0, ejT = E and E.t or nil, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
+        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
         search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,

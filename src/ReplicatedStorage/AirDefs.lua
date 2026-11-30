@@ -17,7 +17,7 @@ AirDefs.GRAV = 27.5   -- 飞行用的重力（格 / 秒²，9.8 米 / 秒²）
 --   把弹往下推开约 7.6 米 / 秒，掉出气流再点火；cruise 涡喷巡航弹（鹰击-83K、KD-88）从挂架上投下，发动机起动要一会儿
 --   f 往前推的速度、d 往下推的速度（格 / 秒，1 米 = 2.8 格）；挂点也能标 ej = true（那个挂点的弹一律弹射下落）
 AirDefs.EJ = {
-  tube = { t = 0.3, f = 78, d = 0 },
+  tube = { t = 0.3, f = 14, d = 0 },   -- 用户 11-30「导弹是要从 0 加速飞出去的」：抛射药只把弹推出筒（5 米 / 秒），点火以后发动机从这儿往上加
   drop = { t = 0.45, f = 0, d = 21 },
   cruise = { t = 0.9, f = 0, d = 10 },
 }
@@ -252,6 +252,20 @@ function AirDefs.motorOn(w, t)
   if t < (w.burn or 3) then return true end
   local p = w.pulse
   return p ~= nil and t >= p.at and t < p.at + p.t
+end
+-- 发动机这一刻往前推多少（格 / 秒²；不算阻力、重力）：服务器 Air.lua 的导弹、客户端 Fx.lua 开头没收到校正之前的预测都按它
+--   用户 11-30「导弹是要从 0 加速飞出去的」：弹离开挂架时是载机的速度，全靠发动机加上去（原来出轨就多给 60 格 / 秒）
+function AirDefs.motorAcc(w, t)
+  if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
+  local burn = math.max(w.burn or 3, 0.5)
+  if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
+    return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
+  elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
+    return w.speed * (w.dv or 0.95) / burn
+  elseif t < burn * 0.35 then   -- 助推：前 35% 一共加 dv 倍额定速度（地上发射的防空弹也够得到）
+    return w.speed * (w.dv or 0.9) / (burn * 0.35)
+  end
+  return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
 end
 -- 尾烟浓不浓（low / med / heavy）：巡航弹起飞那一下是助推器的浓烟
 function AirDefs.smokeOf(w, t)

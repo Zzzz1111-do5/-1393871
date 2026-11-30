@@ -17,6 +17,12 @@
 --   · 粗：出来就一两米、头一两秒胀开，浓烟挂到最后十来米粗（原来不到一米、最多三米——一两公里外看只剩一根发丝）
 --   · 烟带两层（同一条中线）：里层浓、窄，外层宽、淡——里浓外淡叠出虚的边（原来一条硬边的平带子）
 --   · 烟团大一点、活得跟烟带一样久，撒在烟带四周，一团团慢慢胀开、转、往上飘一点：烟带外面一层翻滚的毛边
+--   用户 11-30「导弹不要带一个白色的光带」：烟带（Trail）是引擎画的一条面向镜头的平带子——边是硬的、宽窄浓淡一样、被太阳照着发白，
+--   从发射一直拉到目标，看着就是一条白光带，不像烟。现在不画烟带了，整条烟都是烟团：
+--   · 撒得密：一团出生就比相邻两团的间隔大（低烟 / 一般 / 浓烟 5 / 4.5 / 5 格一团，出生 3.6 / 5 / 7 格），一出来就胀开（0.3 秒胀到 1.8 倍），
+--     团和团叠着连成一条软边的烟——不是一颗颗珠子，也不是一条带子
+--   · 助推段浓、粗，续航段淡、细（各用自己的发射器）；喷口那一点暖色（火光映的），越老越灰
+--   · 不卡：同时在飘的烟团上限 1400（多了按比例少撒），离镜头一千六百格外少撒六成、四千格外只撒一成半；画质低再少一半
 --   贴图只用 Roblox 自带的（VfxLib.TX.SMOKE），不上传图片
 local MslSmoke = {}
 
@@ -28,15 +34,13 @@ function MslSmoke.new(G, FXF, VL)
   local SMOKE_TEX = (VL and VL.TX and VL.TX.SMOKE) or "rbxasset://textures/particles/smoke_main.dds"
   M.stat = { trails = 0, emitters = 0, emitted = 0, live = 0, holders = 0 }
 
-  -- 三档（格；1 米 = 2.8 格）：w 烟带刚出来多宽、life 烟带留多久、tr0 刚出来的透明度、grow 老了胀到几倍宽；
-  --   gap 每飞几格撒一团、nps 每秒最多几团、pl 烟团寿命、ps 烟团 出生 / 一会儿 / 最后 多大、ptr 烟团起始透明度（贴图本身 alpha 只到 0.33）；
-  --   flame 火舌多长（× 弹径系数）
-  --   用户 11-28「然后现在开飞机太卡了」：烟团又大又活十几秒，空战里一堆导弹同时冒烟，满屏几千团半透明的大烟团（显卡一层层叠着画）——
-  --   烟团撒得稀一半多（整条烟的形状靠烟带，烟团只是外面一层毛边），同时在飘的上限 2600 → 900，远处的少撒、四千格外只剩烟带
+  -- 三档（格；1 米 = 2.8 格）：w 烟多粗（发射器的小零件横截面）、gap 每飞几格撒一团（比出生的大小小：团和团叠着连起来）、
+  --   nps 每秒最多几团、pl 烟团寿命、ps 烟团 出生 / 一会儿 / 最后 多大、ptr 烟团起始透明度（贴图本身 alpha 只到 0.33）；flame 火舌多长（× 弹径系数）
+  --   低烟发动机（AIM-120、霹雳-15、AIM-9X）细、淡、两三秒就散；一般的（R-27、反坦克导弹）挂七八秒；浓烟（老式发动机、助推器）挂十几秒
   local CLS = {
-    low = { w = 1.8, life = 5, tr0 = 0.52, grow = 4, gap = 40, nps = 8, pl = { 3, 5 }, ps = { 2.4, 8, 16 }, ptr = 0.45, flame = 2.4 },
-    med = { w = 3.2, life = 14, tr0 = 0.16, grow = 6, gap = 16, nps = 34, pl = { 8, 12 }, ps = { 4, 15, 34 }, ptr = 0.22, flame = 3.4 },
-    heavy = { w = 4.5, life = 22, tr0 = 0.05, grow = 7, gap = 12, nps = 48, pl = { 14, 20 }, ps = { 5, 20, 46 }, ptr = 0.12, flame = 4.4 },
+    low = { w = 1.4, gap = 5, nps = 200, pl = { 2, 3.5 }, ps = { 3.6, 7.5, 12 }, ptr = 0.62, flame = 2.4 },
+    med = { w = 2.4, gap = 4.5, nps = 330, pl = { 6, 9 }, ps = { 5, 13, 28 }, ptr = 0.22, flame = 3.4 },
+    heavy = { w = 3.2, gap = 5, nps = 330, pl = { 10, 14 }, ps = { 7, 18, 38 }, ptr = 0.12, flame = 4.4 },
   }
   M.CLS = CLS
   local WARM, FRESH, MID, OLD = RGB(255, 226, 190), RGB(244, 244, 240), RGB(228, 228, 226), RGB(196, 198, 204)   -- 老了偏灰、带一点冷色
@@ -68,39 +72,7 @@ function MslSmoke.new(G, FXF, VL)
     return ColorSequence.new(kp)
   end
 
-  -- 一条烟带：c 档、k 宽度倍数、tk 透明度往上加（续航段淡一点）；返回里层、外层两条
-  local function smokeTrail(S, c, k, tk)
-    local half = c.w * k / 2
-    local a0, a1 = attachPair(S.h, half)
-    local tr = Instance.new("Trail")
-    tr.Attachment0, tr.Attachment1 = a0, a1
-    tr.FaceCamera = true
-    tr.Lifetime = c.life
-    tr.MinLength = 0.4
-    local t0 = math.min(0.95, c.tr0 + (tk or 0))
-    tr.Transparency = nsq(0, t0, 0.3, t0 + (1 - t0) * 0.35, 0.75, t0 + (1 - t0) * 0.78, 1, 1)
-    tr.WidthScale = nsq(0, 0.45, 0.04, 1, 0.25, 1 + (c.grow - 1) * 0.55, 1, c.grow)   -- 头一两秒胀得最快（真的烟出来就翻开），后面慢慢胀
-    tr.Color = csq(0, WARM, 0.05, FRESH, 0.45, MID, 1, OLD)
-    tr.LightEmission, tr.LightInfluence = 0, 1   -- 烟受光照（夜里不自己发白）
-    tr.Parent = S.h
-    -- 外层：同一条中线、宽一倍、淡得多，活得稍短——里浓外淡叠出虚的边（一条硬边的平带子不像烟）
-    local b0, b1 = attachPair(S.h, half * 1.9)
-    local hl = Instance.new("Trail")
-    hl.Name = "MslSmokeHalo"
-    hl.Attachment0, hl.Attachment1 = b0, b1
-    hl.FaceCamera = true
-    hl.Lifetime = c.life * 0.9
-    hl.MinLength = 0.4
-    local th = math.min(0.97, 0.7 + 0.25 * t0)
-    hl.Transparency = nsq(0, 1, 0.06, th, 0.5, th + (1 - th) * 0.45, 1, 1)
-    hl.WidthScale = nsq(0, 0.45, 0.06, 1, 0.25, 1 + (c.grow * 1.25 - 1) * 0.55, 1, c.grow * 1.25)
-    hl.Color = csq(0, FRESH, 0.5, MID, 1, OLD)
-    hl.LightEmission, hl.LightInfluence = 0, 1
-    hl.Parent = S.h
-    M.stat.trails += 2
-    return tr, hl
-  end
-  -- 火舌：喷口往后一截，最长 len 格，宽 fw
+  -- 火舌：喷口往后一截，最长 len 格，宽 fw（橙黄的火，不是白的：喷口那一点亮的是 Fx 的发光球）
   local function flameTrail(S, len, fw)
     local a0, a1 = attachPair(S.h, fw / 2)
     local tr = Instance.new("Trail")
@@ -109,33 +81,35 @@ function MslSmoke.new(G, FXF, VL)
     tr.Lifetime = 0.12
     tr.MinLength = 0.1
     tr.MaxLength = len
-    tr.Transparency = nsq(0, 0, 0.45, 0.18, 1, 1)
+    tr.Transparency = nsq(0, 0.05, 0.45, 0.3, 1, 1)
     tr.WidthScale = nsq(0, 1, 1, 0.22)
-    tr.Color = csq(0, RGB(255, 252, 240), 0.35, RGB(255, 214, 130), 1, RGB(255, 128, 52))
+    tr.Color = csq(0, RGB(255, 236, 190), 0.35, RGB(255, 190, 100), 1, RGB(255, 120, 48))
     tr.LightEmission, tr.LightInfluence = 1, 0
-    pcall(function() tr.Brightness = 3 end)
     tr.Parent = S.h
+    M.stat.trails += 1
     return tr
   end
-  -- 烟团发射器（一个只在一段路上撒）：c 档
-  local function puffEmitter(c)
+  -- 烟团发射器（一个只在一段路上撒）：c 档、k 粗细倍数、tk 透明度往上加（续航段淡一点）
+  local function puffEmitter(c, key, k, tk)
     local h = holder("MslSmokeE")
     local pe = Instance.new("ParticleEmitter")
     pe.Texture = SMOKE_TEX
     pe.Rate = 0
     pe.Lifetime = NumberRange.new(c.pl[1], c.pl[2])
-    pe.Speed = NumberRange.new(0.6, 2.4)
+    pe.Speed = NumberRange.new(0.4, 1.8)
     pe.SpreadAngle = Vector2.new(180, 180)
     pe.Drag = 0.8   -- 往外胀一点就停住（活十几秒也不会飘远）
     local acc = V(0, 0.5, 0)   -- 热烟往上浮一点
     if VL and VL.wind and VL.wind().Magnitude < 0.5 then acc += V(1.2, 0, 0.6) end   -- 地图没设风：补一点水平的
     pe.Acceleration = acc
-    pe.Size = nsq(0, c.ps[1], 0.25, c.ps[2], 1, c.ps[3])
-    pe.Transparency = nsq(0, c.ptr, 0.5, c.ptr + (1 - c.ptr) * 0.42, 1, 1)
-    pe.Color = csq(0, RGB(244, 242, 238), 1, RGB(206, 206, 204))
+    local s0, s1, s2 = c.ps[1] * k, c.ps[2] * k, c.ps[3] * k
+    pe.Size = nsq(0, s0, 0.04, s0 * 1.8, 0.3, s1, 1, s2)   -- 一出来就胀开（真的烟出喷口就翻开）：相邻两团马上叠上
+    local t0 = math.min(0.95, c.ptr + (tk or 0))
+    pe.Transparency = nsq(0, t0, 0.5, t0 + (1 - t0) * 0.45, 1, 1)
+    pe.Color = csq(0, WARM, 0.03, FRESH, 0.45, MID, 1, OLD)
     pe.Rotation = NumberRange.new(0, 360)
     pe.RotSpeed = NumberRange.new(-8, 8)
-    pe.LightEmission, pe.LightInfluence = 0, 1
+    pe.LightEmission, pe.LightInfluence = 0, 1   -- 烟受光照（夜里不自己发白）
     pe.EmissionDirection = Enum.NormalId.Top
     pcall(function()
       pe.Shape = Enum.ParticleEmitterShape.Box
@@ -144,7 +118,7 @@ function MslSmoke.new(G, FXF, VL)
     pcall(function() pe.WindAffectsDrag = true end)
     pe.Parent = h
     M.stat.emitters += 1
-    return { h = h, pe = pe, t0 = os.clock(), path = 0, c = c }
+    return { h = h, pe = pe, t0 = os.clock(), path = 0, c = c, key = key, k = k }
   end
   local function retireEmitter(E)
     if not E then return end
@@ -152,7 +126,8 @@ function MslSmoke.new(G, FXF, VL)
   end
 
   -- 同时在飘的烟团（估个数：每帧按平均寿命衰减）——多了少撒
-  local live, LIVE_MAX = 0, 900
+  local live, LIVE_MAX = 0, 1400
+  M.LIVE_MAX = LIVE_MAX
   local cam = workspace.CurrentCamera
 
   -- s：Fx 的一枚弹（flying 项）；cf 弹的 CFrame（朝飞的方向）；back 弹尾离 cf 多远；on 发动机开着；cls 档；ph 1 一般 / "boost" / "sus"；
@@ -162,43 +137,19 @@ function MslSmoke.new(G, FXF, VL)
     local S = s.sm
     if not S then
       if not on then return end
-      S = { h = holder("MslSmokeT"), trails = {}, halos = {}, last = nil }
+      S = { h = holder("MslSmokeT"), last = nil }
       s.sm = S
     end
     local p = cf.Position - cf.LookVector * back
     S.h.CFrame = CFrame.new(p)
-    live = live * math.exp(-dt / 10)   -- 烟团活十几秒
+    live = live * math.exp(-dt / 8)   -- 烟团活几秒到十几秒
     M.stat.live = live
-    -- 发动机关了：火舌灭、烟带不再长，已经冒出去的慢慢散
+    -- 发动机关了：火舌灭、不再冒烟，已经冒出去的慢慢散
     if not on then
       if S.flame then S.flame.Enabled = false end
-      for _, tr in pairs(S.trails) do tr.Enabled = false end
-      for _, hl in pairs(S.halos) do hl.Enabled = false end
       if S.E then retireEmitter(S.E) S.E = nil end
-      S.last, S.key, S.retire = nil, nil, nil
+      S.last = nil
       return
-    end
-    local key = cls .. "_" .. tostring(ph or 1)
-    local tr = S.trails[key]
-    if not tr then
-      local hl
-      tr, hl = smokeTrail(S, c, (ph == "boost") and 1.15 or ((ph == "sus") and 0.7 or 1), (ph == "sus") and 0.18 or 0)
-      S.trails[key], S.halos[key] = tr, hl
-    end
-    -- 换段（助推 → 续航、第二次点火）：旧的那条多开一帧再关（这一帧它也画到现在这一点，新旧两条接上，不断一截）
-    if S.retire then
-      S.retire.Enabled = false
-      for k, t2 in pairs(S.trails) do if t2 == S.retire and S.halos[k] then S.halos[k].Enabled = false end end
-      S.retire = nil
-    end
-    if S.key and S.key ~= key and S.trails[S.key] then S.retire = S.trails[S.key] end
-    S.key = key
-    -- 外层那条宽的淡烟（虚边）：画质低（自动降档、设置里选低）不画——一条一两米宽、几十米长的半透明带子贴着镜头时整屏都是它
-    local halo = (G.perfK or 1) >= 0.8
-    for k, t2 in pairs(S.trails) do
-      local on2 = (k == key) or (t2 == S.retire)
-      t2.Enabled = on2
-      if S.halos[k] then S.halos[k].Enabled = on2 and halo end
     end
     local fk = (ph == "boost") and 1.3 or ((ph == "sus") and 0.7 or 1)
     local dk = math.clamp((d or 0.8) / 0.8, 0.6, 2.2)
@@ -210,26 +161,27 @@ function MslSmoke.new(G, FXF, VL)
       local seg = p - S.last
       local L = seg.Magnitude
       if L > 0.05 then
+        local key = cls .. "_" .. tostring(ph or 1)
         local E = S.E
-        if not E or E.c ~= c or E.path > 500 or os.clock() - E.t0 > 1.2 then   -- 换一个新的发射器（旧的停在原地）
+        if not E or E.key ~= key or E.path > 500 or os.clock() - E.t0 > 1.2 then   -- 换一个新的发射器（旧的停在原地）；助推 → 续航换一个细的、淡的
           retireEmitter(E)
-          E = puffEmitter(c)
+          E = puffEmitter(c, key, (ph == "boost") and 1.15 or ((ph == "sus") and 0.75 or 1), (ph == "sus") and 0.15 or 0)
           S.E = E
         end
         E.path += L
-        local want = L / (c.gap / ((ph == "boost") and 1.35 or ((ph == "sus") and 0.75 or 1)))
+        local want = L / (c.gap * E.k)   -- 细的续航段团小，间隔跟着小（照样连着）
         local pk = G.perfK or 1
         local k = math.clamp(pk, 0.4, 1.2) * ((pk < 0.7) and 0.5 or 1)   -- 画质低（自动降档、设置里选「低」）：再少一半
         if cam then
           local dist = (cam.CFrame.Position - p).Magnitude
-          if dist > 4000 then k = 0 elseif dist > 1600 then k *= 0.4 end   -- 四千格外只剩烟带（烟团小得看不清，白画）
+          if dist > 4000 then k *= 0.15 elseif dist > 1600 then k *= 0.4 end   -- 远处一团只有几个像素：少撒，照样看得见一条
         end
         if live > LIVE_MAX then k *= LIVE_MAX / live end
         S.carry = (S.carry or 0) + math.min(want, c.nps * dt * 1.5 + 1) * k
         local n = math.floor(S.carry)
         if n > 0 then
           S.carry -= n
-          local wb = c.w * 0.8
+          local wb = c.w * E.k
           E.h.Size = V(wb, wb, math.max(L, 0.2))
           E.h.CFrame = CFrame.lookAt(S.last + seg / 2, p)
           E.pe:Emit(n)
@@ -241,19 +193,13 @@ function MslSmoke.new(G, FXF, VL)
     S.last = p
   end
 
-  -- 弹没了（打中、自毁、出了范围）：不再冒烟，烟带、烟团留到散完再收
+  -- 弹没了（打中、自毁、出了范围）：不再冒烟，烟团留到散完再收（发射器的小零件按烟团寿命收）
   function M.stop(s)
     local S = s.sm
     if not S then return end
     s.sm = nil
     if S.flame then S.flame.Enabled = false end
-    local life = 0
-    for _, tr in pairs(S.trails) do
-      tr.Enabled = false
-      life = math.max(life, tr.Lifetime)
-    end
-    for _, hl in pairs(S.halos or {}) do hl.Enabled = false end
-    Debris:AddItem(S.h, life + 0.5)
+    Debris:AddItem(S.h, 0.5)
     retireEmitter(S.E)
   end
   return M
