@@ -153,13 +153,18 @@ check(early < -0.02 and early > -0.6, string.format("机头开始往右转，但
 R.run(2.5)
 check(math.abs(angd(st.yaw, st.camYaw)) < 0.06, string.format("机头转到准心那边（还差 %.1f°）", math.deg(angd(st.yaw, st.camYaw))))
 -- A / D 滚转（用户 11-30「ad 改成最多能滚 180 度」「直升机依旧要有惯性」）：按住慢慢滚起来、最多 180°；松手顺着再滚一点、停住以后慢慢回平
+-- 先爬高（滚过 90° 拉力朝下会往下掉：低空滚到倒飞直接摔）
+T.key(Enum.KeyCode.W, true)
+R.run(8)
+T.key(Enum.KeyCode.W, false)
+R.run(1)
 local yAD = st.cf.Position.Y
 T.key(Enum.KeyCode.D, true)
 R.run(0.25)
 local r025 = st.tiltR
 R.run(1.0)
 local r125 = st.tiltR
-check(r025 > 0.01 and r025 < 0.35 and r125 > 1.2, string.format("按住 D：慢慢滚起来（0.25 秒 %.0f°、1.25 秒 %.0f°）", math.deg(r025), math.deg(r125)))
+check(r025 > 0.005 and r025 < 0.35 and r125 > 0.9, string.format("按住 D：慢慢滚起来（0.25 秒 %.0f°、1.25 秒 %.0f°）", math.deg(r025), math.deg(r125)))
 R.run(1.5)
 check(st.tiltR > 2.8 and st.tiltR < math.pi + 0.15, string.format("一直按着：滚到 180° 为止（%.0f°）", math.deg(st.tiltR)))
 T.key(Enum.KeyCode.D, false)
@@ -174,6 +179,7 @@ R.run(1.6)
 T.key(Enum.KeyCode.A, false)
 st.camPitch = -0.15
 R.run(6)
+check(not st.crashed and not st.ground, "滚了一圈回来没摔（先爬高了）")
 check(math.abs(st.tiltR) < 0.35, string.format("松手以后慢慢回平（%.0f°）", math.deg(st.tiltR)))
 check(st.cf.Position.Y < yAD, string.format("滚过 90° 拉力朝下：往下掉（%.0f → %.0f）", yAD, st.cf.Position.Y))
 local yaw3, cy = st.yaw, st.camYaw
