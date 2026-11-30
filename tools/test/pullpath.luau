@@ -91,6 +91,29 @@ local function roll(D, m, V)
   end
   return p2 * DEG, p12 * DEG
 end
+-- ⑤ 方向舵：按住 E 1 秒，松手再飞 3 秒（用户 11-30「战斗机 qe 还是会回正」）
+local function hdgOf(F)
+  local _, _, _, _, _, _, fX, fY, fZ = FM.axes(F)
+  return math.atan2(fX, -fZ)
+end
+local function rudder(D, m, V)
+  local F, env, inp = start(D, m, V, true)
+  local h0 = hdgOf(F)
+  local k, t = 0, 0
+  while t < 1 do
+    k = approach(k, 1, DT / 0.3)
+    inp.sz = k
+    local _, dy = FM.step(F, D, DT, inp, env) env.h += dy
+    t += DT
+  end
+  while k > 0 do k = approach(k, 0, DT / 0.05) inp.sz = k local _, dy = FM.step(F, D, DT, inp, env) env.h += dy end
+  for _ = 1, 15 do local _, dy = FM.step(F, D, DT, inp, env) env.h += dy end   -- 松手顺着的那一下
+  local h1 = hdgOf(F)
+  for _ = 1, 180 do local _, dy = FM.step(F, D, DT, inp, env) env.h += dy end
+  local h2 = hdgOf(F)
+  local function w(a) while a > math.pi do a -= 2 * math.pi end while a < -math.pi do a += 2 * math.pi end return a end
+  return math.abs(w(h1 - h0)) * DEG, w(h2 - h1) * DEG * ((w(h1 - h0) >= 0) and 1 or -1), math.abs(F.be) * DEG
+end
 local function level(D, m, V, pf)
   local F, env, inp = start(D, m, V, pf)
   local h0 = env.h
@@ -121,6 +144,8 @@ for _, id in ipairs(ids) do
       if D.pmax >= 150 then
         check(p2 < p12 * 0.4 and p12 > 80, tag .. string.format("滚转要有个滚起来的过程：0.2 秒 %.0f°/s、1.2 秒 %.0f°/s", p2, p12))
       end
+      local turned, back, beEnd = rudder(D, m, V)
+      check(turned > 6 and back > -3 and beEnd < 2, tag .. string.format("按住 E 一秒机头转 %.0f°，松手 3 秒往回摆 %.1f°（该 3° 以内）、侧滑剩 %.1f°", turned, -back, beEnd))
       local dh1, v1 = level(D, m, V, true)
       local dh0, v0 = level(D, m, V, false)
       check(math.abs(dh1 - dh0) < 5 and math.abs(v1 - v0) < 2, tag .. string.format("平飞不受影响（高度差 %.1f 米、速度差 %.1f）", dh1 - dh0, v1 - v0))

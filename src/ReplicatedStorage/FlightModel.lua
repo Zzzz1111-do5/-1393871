@@ -58,6 +58,9 @@ FM.PF = { a0 = PF_A0, k = PF_K, bleed = PF_BLEED }
 --   按住多久机头就匀速抬多久；松杆照旧保持俯仰角，快失速时迎角保护照旧刹住
 local PQ_K = 1.3
 FM.PQ_K = PQ_K
+-- 玩家脚蹬（Q / E）满舵要的偏航角速度（rad/s），松开停住、不回正（用户 11-30「战斗机 qe 还是会回正」）；侧滑由航迹跟机头的侧向那份消（PF_KB 每秒、最多 PF_NB 个 g）
+local PYAW, PF_KB, PF_NB = 0.22, 4, 3
+FM.PYAW = PYAW
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
 local function lerp(a, b, t) return a + (b - a) * t end
@@ -867,6 +870,11 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       local ped = shp(clamp(inp.sz or 0, -1, 1))
       if ovr and tvY > 0 then
         rc = rCo + ped * 0.9 + 3 * be * (1 - abs(ped))
+      elseif env.pathFollow then
+        -- 玩家的飞机（用户 11-30「战斗机 qe 还是会回正」）：脚蹬要偏航角速度（满舵 PYAW），松开就停——机头停在那儿；
+        --   原来脚蹬要侧滑、松开侧滑归零：侧滑是靠把机头转回速度方向消的，看着就是机头摆回来（回正）。
+        --   现在侧滑由下面「航迹跟机头」把速度方向转到机头上消掉（侧向那份也帮，同样按过载封顶、转得猛掉速）
+        rc = rCo + ped * PYAW
       else
         local qvd = 0.5 * 1.225 * D.vne * D.vne
         local bc = -ped * RAD * lerp(12, 4, smooth(0.25 * qvd, 0.8 * qvd, qb))
@@ -982,6 +990,24 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
         Vx, Vy, Vz = -bX * uF + rX * vR - uX * wD, -bY * uF + rY * vR - uY * wD, -bZ * uF + rZ * vR - uZ * wD
         F.pfTurn = (F.pfTurn or 0) + turn   -- 测试用：一共帮着转了多少
         pfN = turn / h * v2 / G0 * ((a1 >= 0) and 1 or -1)   -- 帮着转的那份也是过载（算进 F.nz：过载表、撕翼照它）
+      end
+    end
+    -- 侧向：侧滑按每秒 PF_KB 倍转到机头上（脚蹬转的机头、滚转带出来的侧滑，航迹跟过去，不靠机头摆回来），最多 PF_NB 个 g、同样掉速
+    uF = -(bX * Vx + bY * Vy + bZ * Vz)
+    vR = rX * Vx + rY * Vy + rZ * Vz
+    wD = -(uX * Vx + uY * Vy + uZ * Vz)
+    local vH = sqrt(uF * uF + vR * vR)
+    local b1 = atan2(vR, uF)
+    local exB = abs(b1) - 0.3 * RAD
+    if exB > 0 and abs(b1) < 1.2 and uF > 15 then
+      local Vs = sqrt(2 * m * G0 / (rho * D.S * math.max(D.CLm, 0.5)))
+      local tb = math.min(exB, PF_KB * exB * h) * smooth(0.55 * Vs, 0.85 * Vs, vH)
+      tb = math.min(tb, PF_NB * G0 * h / math.max(vH, 1))
+      if tb > 0 then
+        local b2 = b1 - tb * ((b1 >= 0) and 1 or -1)
+        local h2 = vH * math.max(0.5, 1 - PF_BLEED * tb)
+        uF, vR = h2 * cos(b2), h2 * sin(b2)
+        Vx, Vy, Vz = -bX * uF + rX * vR - uX * wD, -bY * uF + rY * vR - uY * wD, -bZ * uF + rZ * vR - uZ * wD
       end
     end
   end

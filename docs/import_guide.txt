@@ -38,6 +38,10 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
+  11-30 B 第十五包（战斗机 Q / E 不回正；用户「战斗机 qe 还是会回正」）：只换脚本
+    · 原来 Q / E 方向舵让机身侧滑，一松手侧滑归零——是靠把机头转回原来的飞行方向消的，看着就是机头摆回去。
+      现在（玩家开的飞机）Q / E 直接让机头左右转（满舵约 11°/s），松手机头停在那儿；侧滑由飞行方向转过去对上机头消掉
+      （跟拉杆的「往哪拉往哪飞」一样：最多 3 g、转得猛掉一点速）。按住 E 一秒机头转 11°，松手 3 秒往回最多 0.8°
   11-30 B 第十四包（直升机 Q/E 不回正、平显照战雷的意思摆；飞机鼠标瞄准急转弯撕翼的 bug；用户「直升机的 qe 不要有回正」
       「这个准心不是随着机头移动的，你要根据战雷去解读这个准心各个 icon 的意义」）：只换脚本
     · Q / E 转机头：松开停在那儿（原来转回准心）；还是以准心的方位为准、最多偏 90°，按反方向转回来
