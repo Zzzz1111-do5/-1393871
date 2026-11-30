@@ -306,8 +306,11 @@ function WtFlight.init(G)
   local selS = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -132 or -100), 14, TXT, SANS)
   selW.Name, selS.Name = "WtSelWeapon", "WtSeeker"
 
-  ---------------------------------------------------------------- 直升机：机头 W 标记、速度矢量、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图）
-  --   照截图的布局，图都是线段、字拼的：机头一个「—\/\/—」（跟着机身滚转转）、速度方向一个小圈带三根短线（飞机往哪飘）、
+  ---------------------------------------------------------------- 直升机：姿态指示 W、武器瞄准圈、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图；
+  --   又说「这个准心不是随着机头移动的，你要根据战雷去解读这个准心各个 icon 的意义」）——照战雷直升机平显各个图标的意思：
+  --   · 「—\/\/—」：姿态指示（小飞机符号），钉在画面正中、不跟着机头跑——跟着机身滚转倾斜、按俯仰上下挪（机头往下压，它就往下沉）
+  --   · 小圆圈（带三根短线）：武器瞄准点——机炮 / 炮塔现在指着哪（炮塔跟着准心转，还没转到位时落后；固定的武器就是机头指向）
+  --   图都是线段、字拼的：
   --   画面中间偏右一根竖的高度尺（每 10 米一格、50 米一个数，跟着高度上下走；正中间一根横线、左边写现在的高度「117 米」），
   --   尺子顶上写升降速度「8.3 m/s」、尺子右边一个小块按升降速度上下挪（往上爬在中线上面）
   local HG = { w = {}, vv = nil, tape = nil }
@@ -471,21 +474,25 @@ function WtFlight.init(G)
     if heliOn then
       local rv, uv = cf.RightVector, cf.UpVector
       local roll = math.atan2(-rv.Y, uv.Y)   -- 往右滚为正
-      local cx, cy = bp.X.Offset + cam.ViewportSize.X * bp.X.Scale, bp.Y.Offset + cam.ViewportSize.Y * bp.Y.Scale
+      local pitch = math.asin(clamp(cf.LookVector.Y, -1, 1))
+      -- 姿态指示钉在画面正中：滚转倾斜、俯仰上下挪（1° 3 像素，最多上下 120 像素）
+      local cx = cam.ViewportSize.X * 0.5
+      local cy = cam.ViewportSize.Y * 0.5 + clamp(-deg(pitch) * 3, -120, 120)
       local cr, sr = math.cos(roll), math.sin(roll)
       local PTS = { { -38, 0 }, { -16, 0 }, { -8, 8 }, { 0, 0 }, { 8, 8 }, { 16, 0 }, { 38, 0 } }
       for i = 1, 6 do
         local a0, b0 = PTS[i], PTS[i + 1]
         local x0, y0 = a0[1] * cr - a0[2] * sr, a0[1] * sr + a0[2] * cr
         local x1, y1 = b0[1] * cr - b0[2] * sr, b0[1] * sr + b0[2] * cr
-        if bon then setSeg(HG.w[i], cx + x0, cy + y0, cx + x1, cy + y1) else HG.w[i].Visible = false end
+        setSeg(HG.w[i], cx + x0, cy + y0, cx + x1, cy + y1)
       end
       local v = st.vel
-      if v.Magnitude > 4 then
-        local vp, von = proj(pos + v.Unit * 600)
-        HG.vv.Position, HG.vv.Visible = vp, von
+      -- 武器瞄准点：炮现在指着哪（Fly.lua 算好的 G.hitMarkerAt：炮塔跟着准心、固定的顺着机头）；没有炮的照机头
+      local ap = G.hitMarkerAt
+      if typeof(ap) == "UDim2" then
+        HG.vv.Position, HG.vv.Visible = ap, true
       else
-        HG.vv.Visible = false
+        HG.vv.Position, HG.vv.Visible = bp, bon
       end
       -- 高度尺（雷达高：离地多高，米）
       local altM = math.max(0, info.agl or 0)

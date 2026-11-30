@@ -971,6 +971,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       local Vs = sqrt(2 * m * G0 / (rho * D.S * math.max(D.CLm, 0.5)))
       local k = smooth(0.55 * Vs, 0.85 * Vs, vP)
       local turn = math.min(ex, PF_K * ex * h) * k
+      -- 帮着转的那份加上气动力拉出来的，总过载不超这一型的上限（11-30 晚：鼠标瞄准的教官照样拉满 9 g，再叠上帮的那份转出了 25 g、把机翼撕了）
+      local nzA = math.max(0, -Fz / (m * G0) * ((a1 >= 0) and 1 or -1))
+      local room = math.max(0, nzP - nzA) * G0 * h / math.max(vP, 1)
+      turn = math.min(turn, room)
       if turn > 0 then
         local a2 = a1 - turn * ((a1 >= 0) and 1 or -1)
         local v2 = vP * math.max(0.5, 1 - PF_BLEED * turn)

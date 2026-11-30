@@ -2299,7 +2299,7 @@ function Fly.init(G)
       -- 用户 11-30「eq 改成机头朝右朝左倾斜」「ad 改成最多能滚 180 度，但是直升机不要引入飞机那个操作系统」（原来 11-29 起 A / D、Q / E 都是侧飞）：
       --   A / D 滚转：按住桨盘一直往那边滚，最多滚到 180°（倒过来），松开慢慢回平——还是直升机自己这套（拉力顺着桨盘，歪得越多往上托的越少，
       --     滚过 90° 拉力朝下、往下掉），不是固定翼的飞控；
-      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开转回准心的方位
+      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开停在那儿（不回正）
       --   悬停时：A / D 桨盘往左 / 右倾（照型号的倾角，高度照样定住：往旁边平移），W / S 桨盘前倾 / 后仰（往前 / 往后飞），鼠标只管机头方位
       local lr = (kd(K.rollR, Enum.KeyCode.D) and 1 or 0) - (kd(K.rollL, Enum.KeyCode.A) and 1 or 0)
       if hov then
@@ -2333,8 +2333,12 @@ function Fly.init(G)
     if G.mobile then
       yrWant = -yawIn * maxR
     else
-      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开收回 0（机头转回准心的方位）。往右（E）是方位角减小
-      st.yawOff = approach(st.yawOff or 0, -(st.qeIn or 0) * math.pi / 2, maxR * dt)
+      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开停在那儿（用户 11-30「直升机的 qe 不要有回正」：原来松开收回 0、机头转回准心）。
+      --   往右（E）是方位角减小；在地上不转
+      if (st.qeIn or 0) ~= 0 and not st.ground then
+        st.yawOff = clamp((st.yawOff or 0) - st.qeIn * maxR * dt, -math.pi / 2, math.pi / 2)
+      end
+      st.yawOff = st.yawOff or 0
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
     if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去

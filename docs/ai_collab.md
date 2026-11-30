@@ -1040,3 +1040,6 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   短按（< 0.35 秒）切换，长按照旧 Hud.lua 回机库。按键全部走 G.heliKeys（Settings.lua 新分类「直升机按键」，kind = "key" 的改键行；DEF 里 hk*；Store.lua PREFS 的 { k = true } 收键名）。
 - **直升机仪表**（WtFlight.lua）：heliMode 时参数表挪到 (0.5, −430, 0.5, −60)、全绿、头三行转速 / 总距 / 速度、双发编号、燃油量放最后；W.heli（W 标记 6 段、速度矢量、高度尺 HeliAlt、HeliAltText、HeliVsText），
   直升机的锁定框 W.heliLock（WtHeliLock：长方形 + 四根刻度 + 中心圈 + 距离，锁上红、跟踪白闪）。测试 tools/mock/heli.lua ⑦⑧。
+- **11-30 晚再改**：直升机 Q/E 偏角 st.yawOff 松开不回 0（只在按着时变，±90°）；WtFlight 直升机的 W 姿态指示钉在画面正中（滚转倾斜、俯仰 3 像素 / 度上下挪），
+  小圈改成武器瞄准点（G.hitMarkerAt：炮塔跟准心、固定武器顺机头）。FlightModel 航迹跟机头的那份按「气动过载 + 帮的 ≤ nzP」封顶
+  （wtfeel ⑤ 鼠标瞄准满过载盘旋原来转出 25 g、WtAir 撕翼，后面几项全是 0）。

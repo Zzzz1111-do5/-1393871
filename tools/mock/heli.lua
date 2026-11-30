@@ -128,7 +128,7 @@ T.key(Enum.KeyCode.W, false)
 check(math.abs(st.tiltP) < 0.12 and math.abs(st.tiltP - tw0) < 0.05,
   string.format("按 W 不再前推杆（W 是升降）：桨盘 %.1f° → %.1f°", math.deg(tw0), math.deg(st.tiltP)))
 R.run(6)
--- Q / E 转机头（用户 11-30「eq 改成机头朝右朝左倾斜」）：机头在准心的方位上往右偏，最多 90°；松开转回准心
+-- Q / E 转机头（用户 11-30「eq 改成机头朝右朝左倾斜」「qe 不要有回正」）：机头在准心的方位上往右偏，最多 90°；松开停在那儿
 local function angq(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
 local cq0 = st.camYaw
 T.key(Enum.KeyCode.E, true)
@@ -141,7 +141,13 @@ check(qOff < -1.4 and qOff > -1.62, string.format("按住 E：机头往右偏到
 check(math.abs(angq(cq0, st.camYaw)) < 0.01, "准心不跟着转（还在原来的方向）")
 T.key(Enum.KeyCode.E, false)
 R.run(4)
-check(math.abs(angq(st.camYaw, st.yaw)) < 0.08, string.format("松开 E：机头转回准心（还差 %.1f°）", math.deg(angq(st.camYaw, st.yaw))))
+local qStay = angq(st.camYaw, st.yaw)
+check(qStay < -1.4, string.format("松开 E：机头停在那儿、不回正（用户 11-30「qe 不要有回正」：还偏着 %.0f°）", -math.deg(qStay)))
+T.key(Enum.KeyCode.Q, true)   -- 按 Q 转回来（后面几段按机头对着准心测）
+R.run(3.4)
+T.key(Enum.KeyCode.Q, false)
+R.run(3)
+check(math.abs(angq(st.camYaw, st.yaw)) < 0.1, string.format("按 Q 转回准心（还差 %.1f°）", math.deg(angq(st.camYaw, st.yaw))))
 
 print("④ 准心决定机头朝向：鼠标转准心，机头跟过去（尾桨有惯性，不一下到位）；A / D 滚转；按住 C 自由看")
 local function angd(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
