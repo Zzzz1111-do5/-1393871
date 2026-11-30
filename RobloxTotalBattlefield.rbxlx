@@ -1801,7 +1801,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-30 22:08 1a4e8fa"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-30 22:16 d237ec9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3973,6 +3973,10 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       local Vs = sqrt(2 * m * G0 / (rho * D.S * math.max(D.CLm, 0.5)))
       local k = smooth(0.55 * Vs, 0.85 * Vs, vP)
       local turn = math.min(ex, PF_K * ex * h) * k
+      -- 帮着转的那份加上气动力拉出来的，总过载不超这一型的上限（11-30 晚：鼠标瞄准的教官照样拉满 9 g，再叠上帮的那份转出了 25 g、把机翼撕了）
+      local nzA = math.max(0, -Fz / (m * G0) * ((a1 >= 0) and 1 or -1))
+      local room = math.max(0, nzP - nzA) * G0 * h / math.max(vP, 1)
+      turn = math.min(turn, room)
       if turn > 0 then
         local a2 = a1 - turn * ((a1 >= 0) and 1 or -1)
         local v2 = vP * math.max(0.5, 1 - PF_BLEED * turn)
@@ -10202,8 +10206,8 @@ add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己�
   "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
 add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
   "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out")
-add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开转回准心）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, returns to aim) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
+add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
 -- 飞机平显（Fly.lua）：速度、高度框的标题，右侧武器栏的热诱弹；光电吊舱（P）的画面
 add("hud.spd", "速度 km/h", "SPD km/h")
 add("hud.alt", "高度 m", "ALT m")
@@ -28954,7 +28958,7 @@ return {
     ["air.fuelP"] = "油 {1}%",
     ["air.gearState.down"] = "起落架 放下",
     ["air.gearState.up"] = "起落架 收起",
-    ["air.helpHeli"] = "滑鼠準心 定方向（同戰雷）：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 左右滾轉（最多 180°，放開慢慢回平）· Q/E 轉機頭（最多偏 90°，放開轉回準心）· H 懸停（開著時 Shift 升、Z 降，A/D 定高左右傾斜，W/S 前後）· 按住 C 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 換目標 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
+    ["air.helpHeli"] = "滑鼠準心 定方向（同戰雷）：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 左右滾轉（最多 180°，放開慢慢回平）· Q/E 轉機頭（最多偏 90°，放開停在那兒）· H 懸停（開著時 Shift 升、Z 降，A/D 定高左右傾斜，W/S 前後）· 按住 C 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 換目標 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
     ["air.helpJet"] = "滑鼠 飛行方向（戰雷式滑鼠瞄準：飛機自己追過去）· W/S 俯仰 · A/D 滾轉 · Q/E 方向舵（按著就直接操縱，鬆開回到滑鼠）· 按住右鍵（或 C）拖動自由看 · M 切純鍵盤駕駛 · Shift 加油門 · Ctrl 收油門 · 滾輪 油門（地上收到底按住倒退）· B 減速板 · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 / 炸彈（雷達彈：R 選雷達屏上的目標、Y 鎖定，對方側著飛會丟鎖） · 1-6 選彈 · R 換目標 · 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（落點到了自動投）· P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · 空格 跳傘",
     ["air.helpJetKb"] = "W 低頭 · S 抬頭 · A/D 滾轉 · Q/E 方向舵 · Shift 加油門 · Ctrl 收油門（地上收到底按住倒退）· 滾輪 油門 · B 減速板 · 按住右鍵拖動自由看（看的方向不跟著飛機轉，鬆開回到身後） · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 · 1-6 選彈 · R 換目標 · 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · M 切戰雷式滑鼠瞄準 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（自動投彈）· 空格 跳傘",
     ["air.helpPass"] = "你坐在後面 · 滑鼠 看四周 · 空格 下飛機（在天上就跳傘）",
@@ -78580,7 +78584,7 @@ function Fly.init(G)
       -- 用户 11-30「eq 改成机头朝右朝左倾斜」「ad 改成最多能滚 180 度，但是直升机不要引入飞机那个操作系统」（原来 11-29 起 A / D、Q / E 都是侧飞）：
       --   A / D 滚转：按住桨盘一直往那边滚，最多滚到 180°（倒过来），松开慢慢回平——还是直升机自己这套（拉力顺着桨盘，歪得越多往上托的越少，
       --     滚过 90° 拉力朝下、往下掉），不是固定翼的飞控；
-      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开转回准心的方位
+      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开停在那儿（不回正）
       --   悬停时：A / D 桨盘往左 / 右倾（照型号的倾角，高度照样定住：往旁边平移），W / S 桨盘前倾 / 后仰（往前 / 往后飞），鼠标只管机头方位
       local lr = (kd(K.rollR, Enum.KeyCode.D) and 1 or 0) - (kd(K.rollL, Enum.KeyCode.A) and 1 or 0)
       if hov then
@@ -78614,8 +78618,12 @@ function Fly.init(G)
     if G.mobile then
       yrWant = -yawIn * maxR
     else
-      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开收回 0（机头转回准心的方位）。往右（E）是方位角减小
-      st.yawOff = approach(st.yawOff or 0, -(st.qeIn or 0) * math.pi / 2, maxR * dt)
+      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开停在那儿（用户 11-30「直升机的 qe 不要有回正」：原来松开收回 0、机头转回准心）。
+      --   往右（E）是方位角减小；在地上不转
+      if (st.qeIn or 0) ~= 0 and not st.ground then
+        st.yawOff = clamp((st.yawOff or 0) - st.qeIn * maxR * dt, -math.pi / 2, math.pi / 2)
+      end
+      st.yawOff = st.yawOff or 0
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
     if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
@@ -132514,8 +132522,11 @@ function WtFlight.init(G)
   local selS = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -132 or -100), 14, TXT, SANS)
   selW.Name, selS.Name = "WtSelWeapon", "WtSeeker"
 
-  ---------------------------------------------------------------- 直升机：机头 W 标记、速度矢量、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图）
-  --   照截图的布局，图都是线段、字拼的：机头一个「—\/\/—」（跟着机身滚转转）、速度方向一个小圈带三根短线（飞机往哪飘）、
+  ---------------------------------------------------------------- 直升机：姿态指示 W、武器瞄准圈、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图；
+  --   又说「这个准心不是随着机头移动的，你要根据战雷去解读这个准心各个 icon 的意义」）——照战雷直升机平显各个图标的意思：
+  --   · 「—\/\/—」：姿态指示（小飞机符号），钉在画面正中、不跟着机头跑——跟着机身滚转倾斜、按俯仰上下挪（机头往下压，它就往下沉）
+  --   · 小圆圈（带三根短线）：武器瞄准点——机炮 / 炮塔现在指着哪（炮塔跟着准心转，还没转到位时落后；固定的武器就是机头指向）
+  --   图都是线段、字拼的：
   --   画面中间偏右一根竖的高度尺（每 10 米一格、50 米一个数，跟着高度上下走；正中间一根横线、左边写现在的高度「117 米」），
   --   尺子顶上写升降速度「8.3 m/s」、尺子右边一个小块按升降速度上下挪（往上爬在中线上面）
   local HG = { w = {}, vv = nil, tape = nil }
@@ -132679,21 +132690,25 @@ function WtFlight.init(G)
     if heliOn then
       local rv, uv = cf.RightVector, cf.UpVector
       local roll = math.atan2(-rv.Y, uv.Y)   -- 往右滚为正
-      local cx, cy = bp.X.Offset + cam.ViewportSize.X * bp.X.Scale, bp.Y.Offset + cam.ViewportSize.Y * bp.Y.Scale
+      local pitch = math.asin(clamp(cf.LookVector.Y, -1, 1))
+      -- 姿态指示钉在画面正中：滚转倾斜、俯仰上下挪（1° 3 像素，最多上下 120 像素）
+      local cx = cam.ViewportSize.X * 0.5
+      local cy = cam.ViewportSize.Y * 0.5 + clamp(-deg(pitch) * 3, -120, 120)
       local cr, sr = math.cos(roll), math.sin(roll)
       local PTS = { { -38, 0 }, { -16, 0 }, { -8, 8 }, { 0, 0 }, { 8, 8 }, { 16, 0 }, { 38, 0 } }
       for i = 1, 6 do
         local a0, b0 = PTS[i], PTS[i + 1]
         local x0, y0 = a0[1] * cr - a0[2] * sr, a0[1] * sr + a0[2] * cr
         local x1, y1 = b0[1] * cr - b0[2] * sr, b0[1] * sr + b0[2] * cr
-        if bon then setSeg(HG.w[i], cx + x0, cy + y0, cx + x1, cy + y1) else HG.w[i].Visible = false end
+        setSeg(HG.w[i], cx + x0, cy + y0, cx + x1, cy + y1)
       end
       local v = st.vel
-      if v.Magnitude > 4 then
-        local vp, von = proj(pos + v.Unit * 600)
-        HG.vv.Position, HG.vv.Visible = vp, von
+      -- 武器瞄准点：炮现在指着哪（Fly.lua 算好的 G.hitMarkerAt：炮塔跟着准心、固定的顺着机头）；没有炮的照机头
+      local ap = G.hitMarkerAt
+      if typeof(ap) == "UDim2" then
+        HG.vv.Position, HG.vv.Visible = ap, true
       else
-        HG.vv.Visible = false
+        HG.vv.Position, HG.vv.Visible = bp, bon
       end
       -- 高度尺（雷达高：离地多高，米）
       local altM = math.max(0, info.agl or 0)
