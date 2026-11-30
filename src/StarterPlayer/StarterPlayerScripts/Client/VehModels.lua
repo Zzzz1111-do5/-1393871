@@ -214,8 +214,15 @@ function VehModels.build(d, team, mods, paint)
         for _, old in ipairs(p.rep) do replaced[old] = true end
       end
     end
+    -- 车顶机枪拆出来了（tools/models/vehrws.py，元数据里改过的块带着拆之前的 c0 / s0）：Studio 里还没重新导入这个 GLB（找不到拆出来的 RwsGun 块）
+    --   就按拆之前的中心、大小摆旧块（不然旧块被拉成新块的大小、变形）；机枪还是焊在炮塔上，等重新导入
+    local splitIn = false
+    for name, p in pairs(info.parts) do
+      if p.g == "RwsGun" and folder:FindFirstChild("V_" .. ikey .. "__" .. name) then splitIn = true break end
+    end
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.s0 and not splitIn then p = setmetatable({ s = p.s0, c = p.c0 }, { __index = p }) end
       -- k = int：原模型自带的车内（M1A1 的炮塔内饰，拆成 Int_* 十几块）不放进车模——坐进车里时内饰（InteriorAbrams）自己克隆、按组摆（炮尾后坐、握把摆）
       if src and src:IsA("BasePart") and not (noMg and p.g == "RwsGun") and not replaced[name] and p.k ~= "int" and not lkHide[p.g] and not lkHide[name] then
         local mp = Tint.fix(src:Clone(), src)

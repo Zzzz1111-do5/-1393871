@@ -2503,9 +2503,13 @@ function Fx.init(G)
       if s.dr then s.v -= s.v * math.min(0.5, s.dr * s.v.Magnitude * dt) end   -- 空气阻力（同服务器 Ents.lua，坦克炮弹）
       if s.gb or s.ejg then s.v += V(0, -27.5, 0) * dt end   -- 机载炸弹、还没点火的抛射弹：AirDefs.GRAV（不用 gb：Marks.lua 按它画炸弹落点）
       if s.vT then   -- 导弹：服务器校过的速度按它最近的转弯角速度接着转（预测），本地的速度慢慢跟上去——不再一下拐个角
-        if s.om then s.vT = CFrame.fromAxisAngle(s.omAx, s.om * dt):VectorToWorldSpace(s.vT) end
+        if s.aT then   -- 服务器给了加速度：照它弯（只改方向，速度大小下面照加减速算）
+          local sp = s.vT.Magnitude
+          local nv = s.vT + s.aT * dt
+          if nv.Magnitude > 1e-3 then s.vT = nv.Unit * sp end
+        elseif s.om then s.vT = CFrame.fromAxisAngle(s.omAx, s.om * dt):VectorToWorldSpace(s.vT) end
         if s.acc then s.vT = s.vT.Unit * math.max(1, s.vT.Magnitude + s.acc * dt) end
-        s.v = s.v:Lerp(s.vT, 1 - math.exp(-dt * 8))
+        s.v = s.v:Lerp(s.vT, 1 - math.exp(-dt * (s.aT and 14 or 8)))   -- 有加速度预测得准：跟得紧一点
       end
       if s.pErr then   -- 位置差慢慢补（0.2 秒左右补完），不一下跳过去
         local c = s.pErr * (1 - math.exp(-dt * 7))
@@ -2677,6 +2681,8 @@ function Fx.init(G)
       s.acc = math.clamp((e.v.Magnitude - s.vFix.Magnitude) / dtF, -2000, 2000)
     end
     s.vFix, s.tFix, s.vT = e.v, now, e.v
+    -- 服务器按物理飞（11-29）：带来这一刻的加速度（横向过载 + 重力压下来的那份），下一次校正之前照它接着弯——比两次校正之间估的角速度准
+    s.aT = (typeof(e.a) == "Vector3") and e.a or nil
   end
   -- 热诱弹：一串亮点往后下方撒开，拖着白烟
   local function flares(e)   -- 一组几发（按住 X 连续放：服务器每 0.25 秒一组 2 发）

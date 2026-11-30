@@ -212,11 +212,37 @@ function View.init(G)
     v.bwreck = list
     G.barrelWrecks = (G.barrelWrecks or 0) + 1   -- 测试用
   end
+  -- 弹孔贴到真模型的面上（用户 11-29「坦克实体建模和模型位置不一致导致被击中弹孔浮在空气上」）：服务器的命中点是按命中盒（方块）算的，
+  --   原模型比方块小、形状也不一样（炮塔是斜的、车体前后收窄）——孔就挂在半空。这里从命中点往来向退回去一截，顺着弹道往车里打一条射线，
+  --   只打这辆车自己的模型零件：打中哪儿贴哪儿（法线也用模型的面），按打中的那块在车体还是炮塔上跟着走；打不着就不贴（从方块的角上擦过去了）
+  local holeRay = RaycastParams.new()
+  holeRay.FilterType = Enum.RaycastFilterType.Include
+  local function onModel(v, frame, P, d)
+    local grpOf, list = {}, {}
+    for _, it in ipairs(v.M.parts) do
+      local p = it[1]
+      if p and p.Parent and p.Name ~= "Hole" and p.Transparency < 0.5 then
+        grpOf[p] = it[2]
+        list[#list + 1] = p
+      end
+    end
+    if #list == 0 then return nil end
+    holeRay.FilterDescendantsInstances = list
+    local Pw, dw = frame:PointToWorldSpace(P), frame:VectorToWorldSpace(d)
+    if dw.Magnitude < 0.1 then return nil end
+    dw = dw.Unit
+    -- 画车的零件平时都关着 CanQuery（不挡别的射线、省开销）：关着的零件射线打不到（Roblox 规定）——打这一下前开一下、打完关回去
+    for _, p in ipairs(list) do p.CanQuery = true end
+    local res = workspace:Raycast(Pw - dw * 8, dw * 22, holeRay)
+    for _, p in ipairs(list) do p.CanQuery = false end
+    if not res then return nil end
+    return res.Position, res.Normal, grpOf[res.Instance]
+  end
+  G.viewHoleRay = onModel   -- 测试用
   G.viewHole = function(e)
     local v = byId[e.id]
     if not v or not v.M or not v.hullF or not v.plist or type(e.lp) ~= "table" then return end
     if (v.nHoles or 0) >= HOLE_MAX then return end
-    v.nHoles = (v.nHoles or 0) + 1
     local M = v.M
     local function v3(t, dflt) return (type(t) == "table" and #t == 3) and Vector3.new(t[1], t[2], t[3]) or dflt end
     local P = v3(e.lp, Vector3.new())
@@ -224,12 +250,30 @@ function View.init(G)
     n = (n.Magnitude > 0.1) and n.Unit or Vector3.new(0, 1, 0)
     local grp = (e.z and v.tF) and "turret" or "hull"
     local frame = (grp == "turret") and v.tF or v.hullF
+    do   -- 挪到真模型的面上（见上面 onModel）；没有来向就顺着法线往里打
+      local d = v3(e.ld, nil)
+      if not d or d.Magnitude < 0.1 then d = -n end
+      local wp, wn, g2 = onModel(v, frame, P, d)
+      if not wp then
+        G.holesSkipped = (G.holesSkipped or 0) + 1   -- 测试用
+        return
+      end
+      local dW = frame:VectorToWorldSpace(d)   -- 换了车体 / 炮塔的坐标系：来向跟着换
+      if g2 == "turret" and v.tF then grp, frame = "turret", v.tF
+      elseif g2 then grp, frame = "hull", v.hullF end
+      P = frame:PointToObjectSpace(wp)
+      if typeof(wn) == "Vector3" and wn.Magnitude > 0.1 then n = frame:VectorToObjectSpace(wn).Unit end
+      local dL = frame:VectorToObjectSpace(dW)
+      e.ld = { dL.X, dL.Y, dL.Z }
+    end
+    v.nHoles = (v.nHoles or 0) + 1
     local function put(size, off, color, tr, cyl)   -- off：在车体 / 炮塔坐标系里
       local p = Instance.new("Part")
       p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
       p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
       if cyl then p.Shape = Enum.PartType.Cylinder end
       p.Size, p.Color, p.Material, p.Transparency = size, color, Enum.Material.SmoothPlastic, tr or 0
+      p.Name = "Hole"
       p.CFrame = frame * off
       p.Parent = M.model
       table.insert(M.parts, { p, grp, off })

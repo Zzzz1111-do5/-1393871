@@ -54,9 +54,21 @@ check(#T.texts("^" .. (C.T("coach.spool"):gsub("%p", "%%%0")) .. "$") > 0, "旋�
 check(C.coachCard and C.coachCard() == "heli" and #T.texts((C.T("coach.card.heli.2"):gsub("%p", "%%%0"))) > 0, "第一次开直升机：左边弹出三步卡（第二步写着 W 升、S 降）")
 T.runUntil(function() return st.rpm and st.rpm >= 95 end, 15)
 check(st.rpm >= 95, string.format("旋翼转起来了（%.0f%%）", st.rpm))
+do   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：鼠标往旁边转，机头不跟；按 Q / E 也不动
+  local gy0, gp0 = st.yaw, st.cf.Position
+  local cy0 = st.camYaw
+  st.camYaw = (st.camYaw or st.yaw) - 1.0
+  T.key(Enum.KeyCode.Q, true)
+  R.run(2)
+  T.key(Enum.KeyCode.Q, false)
+  local dgy = (st.yaw - gy0 + math.pi) % (2 * math.pi) - math.pi
+  check(st.ground and math.abs(dgy) < 0.01 and (st.cf.Position - gp0).Magnitude < 0.5,
+    string.format("停在地上：鼠标转了、按着 Q，机头不转（%.2f°）、也不挪（%.2f 格）", math.deg(dgy), (st.cf.Position - gp0).Magnitude))
+  st.camYaw = cy0
+end
 R.run(0.2)
 check(keyShown("W/S") and keyShown("A/D") and keyShown("Q/E") and not keyShown("E/Q") and #T.texts("^" .. C.T("coach.updown") .. "$") > 0,
-  "能飞了：最下面一排换成 鼠标 机头朝向、W/S 升降、A/D 侧飞、Q/E 转机头……（同战雷）")
+  "能飞了：最下面一排换成 鼠标 机头朝向、W/S 升降、A/D 侧飞、Q/E 侧飞……（同战雷）")
 T.tap(Enum.KeyCode.Return)
 R.run(0.2)
 check(C.coachCard() == nil and me:GetAttribute("Seen") and me:GetAttribute("Seen"):find("heli", 1, true), "回车关上三步卡；服务器记下看过了（" .. tostring(me:GetAttribute("Seen")) .. "）")
@@ -116,17 +128,19 @@ T.key(Enum.KeyCode.W, false)
 check(math.abs(st.tiltP) < 0.12 and math.abs(st.tiltP - tw0) < 0.05,
   string.format("按 W 不再前推杆（W 是升降）：桨盘 %.1f° → %.1f°", math.deg(tw0), math.deg(st.tiltP)))
 R.run(6)
--- Q / E 转机头（转准心，机头跟过去；松开不被拽回去）
+-- Q / E 侧飞（用户 11-29「直升机 qe 应该对应侧位移而不是机头旋转」）：桨盘往那边倾、往旁边平移，机头、准心都不转
 local yq0, cq0 = st.yaw, st.camYaw
+local rq = V3(math.cos(st.yaw), 0, -math.sin(st.yaw))
+local vq0 = st.hv:Dot(rq)
 T.key(Enum.KeyCode.E, true)
-R.run(1)
+R.run(2.5)
+local vq1 = st.hv:Dot(rq)
+check(st.tiltR > 0.1 and vq1 > vq0 + 10, string.format("按住 E：桨盘往右倾（%.0f°），往右平移（%.0f → %.0f 格 / 秒）", math.deg(st.tiltR), vq0, vq1))
 T.key(Enum.KeyCode.E, false)
 local dcam = (st.camYaw - cq0 + math.pi) % (2 * math.pi) - math.pi
-check(dcam < -0.3, string.format("按住 E：准心往右转（%.0f°）", -math.deg(dcam)))
-R.run(2.5)
-local dn = (st.yaw - st.camYaw + math.pi) % (2 * math.pi) - math.pi
-check(math.abs(dn) < 0.06 and math.abs(((st.yaw - yq0 + math.pi) % (2 * math.pi) - math.pi) - dcam) < 0.1,
-  string.format("机头跟着转到那边、松开不被拽回去（还差 %.1f°）", math.deg(dn)))
+local dyaw = (st.yaw - yq0 + math.pi) % (2 * math.pi) - math.pi
+check(math.abs(dcam) < 0.01 and math.abs(dyaw) < 0.05, string.format("Q / E 不转机头、不转准心（机头 %.1f°、准心 %.1f°）", math.deg(dyaw), math.deg(dcam)))
+R.run(4)
 
 print("④ 准心决定机头朝向：鼠标转准心，机头跟过去（尾桨有惯性，不一下到位）；A / D 侧飞；按住 C 自由看")
 local function angd(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
@@ -212,7 +226,7 @@ R.run(0.2)
 local panel = me.PlayerGui:FindFirstChild("CoachPanel", true)
 local qd = C.T("air.helpHeli"):match("W ([^·]-)%s*·")   -- 「升 / S 降（松开自动定高）」：W 那一格的动作
 check(panel and T.visible(panel) and keyShown("W") and keyShown("A/D") and keyShown("Q/E") and keyShown("F") and qd and #T.texts("^" .. qd:gsub("%p", "%%%0") .. "$") > 0,
-  "F1：全部按键面板（W 升 / S 降、A/D 侧飞、Q/E 转机头、F 导弹……）")
+  "F1：全部按键面板（W 升 / S 降、A/D 侧飞、Q/E 侧飞、F 导弹……）")
 T.tap(Enum.KeyCode.F1)
 R.run(0.2)
 check(not T.visible(panel), "再按 F1 关上")

@@ -21,8 +21,12 @@ local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
 print("① 型号表：主战坦克都有机枪")
 check(VD.TANK_MG == true, "坦克带机枪的开关开着（VehDefs.TANK_MG）")
 local bad, n = {}, 0
+local IM = R.require(R.services.ReplicatedStorage:FindFirstChild("ImportedMeta"))
 for id, d in pairs(VD.D) do
-  if d.cat == "tank" and id ~= "su100" then   -- SU-100 原车就没装机枪（车组只带冲锋枪）
+  -- SU-100 原车就没装机枪（车组只带冲锋枪）；原模型防盾上看不到机枪的（元数据 coax = false：勒克莱尔、T-34-85）按用户 11-29「有的坦克没有机枪就别弄了」去掉
+  local info = IM.alias and IM.m and IM.alias[id] and IM.m[IM.alias[id]]
+  local noMg = id == "su100" or (info and info.coax == false)
+  if d.cat == "tank" and not noMg then
     n = n + 1
     local mg = false
     for _, wid in ipairs(d.weapons or {}) do
@@ -32,7 +36,7 @@ for id, d in pairs(VD.D) do
     if not mg then table.insert(bad, id) end
   end
 end
-check(n >= 20 and #bad == 0, string.format("%d 辆主战坦克都有机枪（SU-100 原车没有）%s", n, #bad > 0 and ("：没有的 " .. table.concat(bad, "、")) or ""))
+check(n >= 20 and #bad == 0, string.format("%d 辆主战坦克都有机枪（SU-100 原车没有；原模型上看不到机枪的不算）%s", n, #bad > 0 and ("：没有的 " .. table.concat(bad, "、")) or ""))
 local L7 = VD.get("leo2a7v")
 check(has(L7.weapons, "coax"), "豹 2A7V：主炮 + 并列机枪（" .. table.concat(L7.weapons, "+") .. "）")
 local A2 = VD.get("m1a2")

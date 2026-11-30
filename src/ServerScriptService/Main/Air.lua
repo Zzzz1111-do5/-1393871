@@ -642,44 +642,90 @@ function Air.init(G)
       s.tgt, t = nil, nil
       tp = s.aimPt
     end
+    -- 按物理飞（用户 11-29「导弹运动不连贯 缺乏物理引擎」「玩家利用物理特征让直升机抬头，导弹根据物理轨迹运动」）：
+    --   速度沿弹体（上面已经按推力、阻力、重力沿弹道那份算好 spd）；方向不再直接「转向目标」——
+    --   重力垂直于弹体的那份一直把弹道往下压（没导引的弹就是一条下坠的弧线），导引头算出的横向过载（比例导引 N = 4，外加托住重力的那份）
+    --   把它拉回来，过载有上限（∝ v²，掉了速拉不动）；一步 0.1 秒切成几小步积分，弹道是顺的曲线、不再一段段折线。
+    --   出筒 / 弹射的方向、速度本来就跟着载机的姿态（fireStore）：直升机抬头打，弹就往上飞，再按物理弧下来找目标
+    local lost = false
+    local fuseHit = nil
     if tp then
       local rel = tp - s.pos
       local dist = rel.Magnitude
-      local tgo = dist / math.max(spd, 1)
-      local lead = tp + tgtVel(t) * math.min(tgo, 4) * 0.95
-      local want = (lead - s.pos).Unit
-      if dir:Dot(want) < math.cos(math.rad(75)) and s.age > 0.6 then   -- 导引头看不到了：丢失目标，直飞
-        s.tgt, s.aimPt = nil, nil
+      if dir:Dot(rel.Unit) < math.cos(math.rad(75)) and s.age > 0.6 then   -- 导引头看不到了：丢失目标（之后只剩重力，按弧线掉下去）
+        s.tgt, s.aimPt, t, tp = nil, nil, nil, nil
+        lost = true
       else
-        local k = (s.age < 0.25) and 0.4 or 1   -- 刚出架先稳一下
-        -- 能拉多少过载按速度² 算（满速时 w.g 个 g）：后段掉了速的弹转不动——战雷里「拖到导弹没能量再急转」躲得掉；
-        --   转弯也掉能量（诱导阻力）
-        local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
-        local wMax = math.min(math.rad(w.turn), aMax / math.max(spd, 1))
-        local nd = turnToward(dir, want, wMax * dt * k)
-        local used = math.acos(math.clamp(nd:Dot(dir), -1, 1)) / math.max(dt, 1e-3)
-        -- 诱导阻力：满过载转弯时每秒掉 0.15 × 满过载（30 g 的弹约 4.5 g 的减速；原来 0.04 几乎不掉，用户 11-28「导弹能量」）
-        spd = math.max(1, spd - 0.15 * (used * spd) ^ 2 / ((w.g or 30) * GRAV) * dt)
-        dir = nd
-      end
-      local fuse = 8 + ((t and not t.decoy and t.root) and math.min(14, t.root.Size.Magnitude * 0.18) or 0)
-      -- 这一步里离目标最近是多远（导弹、目标都在动）：C 11-25 ⑩ 导弹按真实速度飞（一步四五十格），只看步头会从近炸圈里穿过去
-      local dvR = dir * spd - tgtVel(t)
-      local rel = s.pos - tp
-      local tt = math.clamp(-rel:Dot(dvR) / math.max(dvR:Dot(dvR), 1e-6), 0, dt)
-      local dmin = (rel + dvR * tt).Magnitude
-      if dist < fuse or dmin < fuse then
-        local bp = (dist < fuse) and s.pos or (s.pos + dir * spd * tt)
-        if t and t.decoy then G.fx({ k = "boom", p = bp, s = 0.6, c = "msl" }) return true end
-        G.explode(bp, w, s.src)
-        return true
+        local fuse = 8 + ((t and not t.decoy and t.root) and math.min(14, t.root.Size.Magnitude * 0.18) or 0)
+        -- 这一步里离目标最近是多远（导弹、目标都在动）：导弹一步四五十格，只看步头会从近炸圈里穿过去
+        local dvR = dir * spd - tgtVel(t)
+        local relM = s.pos - tp
+        local tt = math.clamp(-relM:Dot(dvR) / math.max(dvR:Dot(dvR), 1e-6), 0, dt)
+        local dmin = (relM + dvR * tt).Magnitude
+        if dist < fuse or dmin < fuse then
+          fuseHit = (dist < fuse) and s.pos or (s.pos + dir * spd * tt)
+        end
       end
     end
-    s.vel = dir * spd
+    if fuseHit then
+      if t and t.decoy then G.fx({ k = "boom", p = fuseHit, s = 0.6, c = "msl" }) return true end
+      G.explode(fuseHit, w, s.src)
+      return true
+    end
+    local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    local kStab = (s.age < 0.25) and 0.4 or 1   -- 刚出架先稳一下
+    local tv = tgtVel(t)
+    local N = w.pn or 4
+    local SUB = 4
+    local h = dt / SUB
+    local vel = dir * spd
+    local pos = s.pos
+    local aUsed = V()
+    for i = 1, SUB do
+      local tsub = (i - 1) * h   -- 这一小步时目标走到哪了
+      local d1 = vel.Unit
+      local gPerp = V(0, -GRAV, 0) - d1 * (-GRAV * d1.Y)   -- 重力垂直于弹体的那份（沿弹体的那份已经算在速度里）
+      local aLat = V()
+      if tp then
+        local r = tp + tv * tsub - pos
+        local vr = tv - vel
+        local Om = r:Cross(vr) / math.max(r:Dot(r), 1)   -- 视线的转动角速度
+        aLat = Om:Cross(vel) * N - gPerp                 -- 比例导引 + 托住重力
+        -- 偏得多（出筒方向离目标十几度以上：直升机抬着头打、目标在侧面）：比例导引只认视线转得多快，远处的目标视线几乎不转、
+        --   弹会懒得拐（2.5 秒才拐二十来度）——这时按「离提前量点偏了多少度」再加一份往那边拉的：偏 10° 以上按满的拉（还是受上面过载上限管，
+        --   刚出筒速度低拉不动），2° 以内只剩比例导引。提前量点 = 目标照现在的速度飞到相遇那时的位置（最多算 4 秒），跟比例导引不打架
+        local clos = math.max((vel - tv):Dot(r.Unit), spd * 0.3)
+        local lead = r + tv * (math.min(r.Magnitude / clos, 4) * 0.95)
+        local lu = lead.Unit
+        local cosL = math.clamp(d1:Dot(lu), -1, 1)
+        local ang = math.acos(cosL)
+        local wP = math.clamp((ang - math.rad(2)) / math.rad(8), 0, 1)
+        if wP > 0 then
+          local side = lu - d1 * cosL
+          if side.Magnitude > 1e-4 then aLat = aLat + side.Unit * (spd * 2 * ang * wP) end
+        end
+        aLat = aLat - d1 * aLat:Dot(d1)                  -- 只要垂直于弹体的（不管推力）
+        local cap = aMax * kStab
+        if aLat.Magnitude > cap then aLat = aLat.Unit * cap end
+      end
+      local acc = aLat + gPerp
+      local sp = vel.Magnitude
+      vel = vel + acc * h
+      vel = vel.Unit * sp   -- 横向的力只改方向（速度大小上面按能量算好了）
+      pos = pos + vel * h
+      aUsed = acc
+    end
+    -- 诱导阻力：拉过载也掉能量（满过载转弯时每秒掉 0.15 × 满过载；用户 11-28「导弹能量」）
+    local aL = aUsed.Magnitude
+    if tp then spd = math.max(1, spd - 0.15 * aL * aL / ((w.g or 30) * GRAV) * dt) end
+    s.vel = vel.Unit * spd
+    s.acc = aUsed   -- 客户端按它接着预测（shotFix 带过去）
+    if lost then G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true }) end
+    -- 客户端画的弹按服务器的位置校一下：每 0.1 秒（原来 0.3 秒，中间猜错了就一顿一顿往回拽），带上加速度（客户端照它接着弯）
     s.fixT = (s.fixT or 0) + dt
-    if s.fixT > 0.3 then   -- 客户端画的弹按服务器的位置校一下
+    if s.fixT >= 0.099 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, a = s.acc })
     end
     return false
   end

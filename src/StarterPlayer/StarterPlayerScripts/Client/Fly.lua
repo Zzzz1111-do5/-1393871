@@ -2275,18 +2275,16 @@ function Fly.init(G)
     --   快速前飞时转机头，桨盘自动往那边压坡度（协调转弯），航迹跟着机头弯过去；侧面阻力大，侧飞快不起来
     -- 照战雷的鼠标瞄准（用户 11-28「直升机……反正就弄成和战雷一样就行」；战雷开发日志：鼠标定直升机要去的方向，
     --   教官管周期变距和脚蹬，总距玩家自己管）：W / S 总距（升 / 降，松开自动定高）、鼠标准心定方向（往下前倾往前飞、往上后仰减速）、
-    --   A / D 侧飞、Q / E 转机头（直接转准心，机头跟过去、不会被拽回去）。原来 E / Q 升降、W / S 前推后拉
+    --   A / D、Q / E 侧飞（11-29 起 Q / E 也是侧飞，原来是转机头）。原来 E / Q 升降、W / S 前推后拉
     local fwdIn = 0
     local sideIn = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
     local yawIn = 0
     local upIn = ((key(Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
       - ((key(Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
     if not G.mobile then
+      -- Q / E 侧飞（用户 11-29「直升机 qe 应该对应侧位移而不是机头旋转」）：跟 A / D 一样把桨盘往那边倾，往旁边平移；机头只跟着鼠标转
       local qe = (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)
-      if qe ~= 0 then   -- Q / E：转准心的方位（按住 C 自由看时转机头记着的那个方位）
-        local dy = -qe * rad(d.yaw) * dt
-        if st.noseYaw then st.noseYaw += dy else st.camYaw = (st.camYaw or st.yaw) + dy end
-      end
+      if qe ~= 0 then sideIn = clamp(sideIn + qe, -1, 1) end
     end
     if G.mobile and controls then
       local ok, mv = pcall(function() return controls:GetMoveVector() end)
@@ -2313,7 +2311,7 @@ function Fly.init(G)
     else
       yrWant = clamp(angDiff(st.yaw, st.noseYaw or st.camYaw) * 3.2, -maxR, maxR)
     end
-    if st.ground then yrWant *= (lift and 0.3 or 0) end
+    if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
     st.yr = approach(st.yr or 0, yrWant, maxR * 2.6 * dt)
     st.yaw += st.yr * dt
     -- 驾驶杆 → 桨盘想要的倾角（俯仰：负的是低头 = 往前倾）；松杆桨盘回平

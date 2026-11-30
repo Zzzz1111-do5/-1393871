@@ -998,3 +998,17 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **视距**（用户 11-29「能不能把视距调整到能看到远方的细节但是不卡」）：Scenery.lua 加了远景树林层（farStep）：D.far 以外、G.viewDist 以内的冬季树摆轮廓片（_p），
   按 512 格的大格子成片摆 / 收（整格在 D.far 以外不逐棵算，只有跨 D.far 的格子逐棵看），树记录上用 `t.finst`（近处格子系统用 `it.inst`，不冲突）。
   设置里「视距」（Settings.lua VIEW_R：std 0 / far 4500 默认 / max 9000，服务器 Store.lua 的 PREFS 也加了 view），乘 G.perfK。测试 `tools/mock/viewdist.lua`。
+
+### B（11-30：用户 11-29「导弹运动不连贯 缺乏物理引擎」「弹孔浮在空气上」「直升机 QE 应该对应侧位移」「部分坦克机枪动不了」）
+- **导弹按物理飞**（Air.lua guideMissile 的导引段）：速度大小照旧按推力 / 阻力 / 重力沿弹道算，方向不再 turnToward：一步 0.1 秒切 4 小步积分，
+  每小步：重力垂直于弹体的那份往下压 + 比例导引（N = w.pn 或 4，Ω = r × v_r / |r|²，a = N Ω × V）+ 托住重力 + 离提前量点偏 2°～10° 以上渐加的「往那边拉」
+  （偏得多时比例导引对远处目标几乎不拐），横向过载上限还是 w.g × GRAV × (v / 额定)²；诱导阻力照旧。丢目标（偏出 75°）以后只剩重力，按弧线掉下去。
+  s.acc 随 shotFix 每 0.1 秒发给客户端（Fx.lua 有 aT 就按它接着弯，插值收得更快）。出筒 / 弹射仍照 fireStore 用载机姿态（直升机抬头打就往上飞）。
+  tools/mock/missiles.lua 的 2 处（AIM-9X 4.4 秒 2088 < 2128、「点火以后加速、往目标拐」）、mslenergy.lua 的 2 处 + 第 64 行 format 报错**在 HEAD 上一样**，不是这次的。
+- **弹孔贴模型**（View.lua G.viewHole）：服务器的 wtHole 是按命中盒算的点；客户端从命中点顺着来向退 8 格、往里打 22 格射线，只打这辆车的模型零件
+  （画车的零件平时 CanQuery 关着，打这一下前临时打开再关回），贴到打中的面上，按那块在车体 / 炮塔上跟着走；没打中就不贴（G.holesSkipped）。测试 `tools/mock/holes.lua`。
+- **直升机 Q/E 侧飞**（Fly.lua heliPhysics）：Q/E 并进 sideIn，跟 A/D 一样；`st.ground` 时 yrWant = 0（地上转不了身）。各语言的 air.helpHeli / coach.card.heli.2 同步改了。测试 `tools/mock/heli.lua`。
+- **车顶机枪拆出来**（tools/models/vehrws.py 的 SPEC 加了 leo2a6、leo2a7v、m60a3、t80u、type10、type74，都 keep）：GLB 和 ImportedMeta 已改。
+  vehrws.py 现在给改过的块记下拆之前的 `c0` / `s0`；VehModels.lua 发现 Studio 里没有拆出来的 RwsGun 块（用户还没重导）就按 c0 / s0 摆旧块，不变形。
+  tools/mock/tankmg.lua 原来要求每辆主战坦克都有机枪：勒克莱尔、T-34-85 的元数据 coax = false（用户 11-29「有的坦克没有机枪就别弄了」）不算。测试 `tools/mock/roofmg.lua`。
+  其余烘焙着车顶机枪、还没拆的：豹 1、M551、MBT-70、T-64、59 式、T-72B3（用 tools/mg 那套投影图先看清再写框）。
