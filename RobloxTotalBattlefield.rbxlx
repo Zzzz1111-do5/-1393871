@@ -1801,7 +1801,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "11-30 21:45 84a8aa7"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "11-30 22:08 1a4e8fa"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3050,8 +3050,16 @@ local ROLL_CMD = 100
 FM.ROLL_CMD = ROLL_CMD
 -- 航迹跟机头（用户 11-30「我往哪拉它就得往哪飞，可以因为我拉减速，但是不可以还在往原来的方向飞」；见 FM.sub 积分那段）：
 --   迎角超过 PF_A0 的那部分按每秒 PF_K 倍把速度方向往机头转，转过去每 1 弧度掉 PF_BLEED 成速度；只给玩家开（env.pathFollow）
-local PF_A0, PF_K, PF_BLEED = 6 * RAD, 6, 0.15
+--   11-30 晚「拉到机头朝上的时候飞机还是往前飞」：4° 起帮、每秒 10 倍；原来 1.25～1.6 倍失速速度以下就不帮（拉到机头朝上、速度一掉航迹就不跟了），
+--   现在帮到 0.55～0.85 倍失速速度（再慢就是真失速：照样掉下来）
+local PF_A0, PF_K, PF_BLEED = 4 * RAD, 10, 0.15
 FM.PF = { a0 = PF_A0, k = PF_K, bleed = PF_BLEED }
+-- 玩家键盘拉杆要俯仰角速度（用户 11-30 晚「飞机往上拉的时候还是可以感觉到有个反作用力跟我作对」「抬头机动稍微有一点点灵敏」）：
+--   原来拉杆要过载（按这个速度拉得出来的过载分），拉着拉着掉了速、拉得出来的过载变小，机头越抬越慢——像有股力往回顶。
+--   现在（env.pathFollow 的玩家飞机）满杆要的俯仰角速度 = 这一型的 qmax × PQ_K，高速时按过载上限封顶（9 g、200 米 / 秒约 25°/s），
+--   按住多久机头就匀速抬多久；松杆照旧保持俯仰角，快失速时迎角保护照旧刹住
+local PQ_K = 1.3
+FM.PQ_K = PQ_K
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
 local function lerp(a, b, t) return a + (b - a) * t end
@@ -3720,6 +3728,13 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     --   飞控不再管迎角、过载——拉满杆机头仰过 90° 再推回来是眼镜蛇，有推力矢量的低速一直拉着能翻一整圈（库尔比特）；
     --   松杆：飞控把迎角拉回到配平（在限制以内），不会一直挂在大迎角上；能拉多快看真的力矩（平尾在分离气流里没劲，推力矢量顶上）
     local ovr = inp.ovr and mode == "stick"
+    if env.pathFollow and mode == "stick" and not ovr then   -- 玩家键盘：拉杆要俯仰角速度（见上面 PQ_K）
+      local sP = shp(clamp(inp.sy or 0, -1, 1))
+      if abs(sP) > 0.02 then
+        local qP = D.qmax * PQ_K
+        if sP >= 0 then qc = sP * math.min(qP, nzP * G0 / Vn) else qc = sP * math.min(qP * 0.6, abs(nzN) * G0 / Vn) end
+      end
+    end
     if ovr then
       local s = shp(clamp(inp.sy or 0, -1, 1))
       local qmx = tvc and 1.6 or 1.0
@@ -3826,7 +3841,8 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     if pc * be > 0 then pc = pc * clamp(1 - (abs(be) - 1.5 * RAD) / (4 * RAD), 0.2, 1) end
     -- 前置滤波：压杆按型号的时间常数起来；松杆（往零收、反打）快三倍——滚得起来要时间，停住要干脆（用户 11-25「松手一两帧就收住」）
     local tpe = (abs(pc) < abs(F.pf) or pc * F.pf < 0) and D.tp * 0.35 or D.tp
-    if inp.lin then tpe = tpe * 0.5 end   -- 键盘：杆量本来就是匀速推的，前置滤波减半（同俯仰）
+    -- 键盘：杆量本来就是匀速推的，原来前置滤波减半；用户 11-30 晚「滚筒有些灵敏，要有个开始滚的过程」：玩家的飞机（pathFollow）不减半
+    if inp.lin and not env.pathFollow then tpe = tpe * 0.5 end
     F.pf = F.pf + (pc - F.pf) * (1 - exp(-h / tpe))
     local kp = lerp(10, 13, qk) * bw
     local Lreq = Ixx * kp * (F.pf - p) - (Iyy - Izz) * q * r
@@ -3902,7 +3918,8 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       --   再收住滚转角速度（最多用满杆副翼的一半）；快失速时逐渐不管（掉翼照真的来），断翼的那份不顶（照样往断的那边滚）
       local L0 = qSb * (D.Clb * sbe + Clp * ph + D.Clr * rh)
       local hold = safeDiv(-Ixx * 6 * p - (Iyy - Izz) * q * r - L0, La, (rev >= 0) and 1 or -1)
-      da_c = clamp(hold, -0.5 * daFull, 0.5 * daFull) * (1 - smooth(0.8 * D.aSr, D.aSr, aa))
+      -- 11-30「不管在什么角度都不要回正」：最多用满杆副翼的八成（原来一半：A-10、轰-6K 压到 80° 松手 6 秒还往回走 3° 多）
+      da_c = clamp(hold, -0.8 * daFull, 0.8 * daFull) * (1 - smooth(0.8 * D.aSr, D.aSr, aa))
     end
     dr_c = -shp(clamp(inp.sz or 0, -1, 1)) * D.drr * clamp(sqrt(20000 / math.max(qb, 1)), 0.3, 1) + D.Kr * r
   end
@@ -3944,6 +3961,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   --   迎角超过 PF_A0 的那部分：速度方向按每秒 PF_K 倍往机头那边转（只在机体的俯仰平面里：侧滑、方向舵照旧），转过去的角度按 PF_BLEED 掉速——
   --   拉得越猛掉得越多；平飞、小机动（迎角 8° 以内）照原来的物理。慢到快失速（1.25 倍失速速度以下）逐渐不帮：照真的失速、掉高度；
   --   过失速机动（按 T）、倒着来流不管。只有玩家开的飞机打开（env.pathFollow，Fly.lua），AI、测试照原来的物理
+  local pfN = 0
   if env.pathFollow and not inp.ovr then
     local uF = -(bX * Vx + bY * Vy + bZ * Vz)   -- 机体前向
     local vR = rX * Vx + rY * Vy + rZ * Vz       -- 右
@@ -3951,9 +3969,9 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     local vP = sqrt(uF * uF + wD * wD)
     local a1 = atan2(wD, uF)
     local ex = abs(a1) - PF_A0
-    if ex > 0 and abs(a1) < 1.2 and vP > 20 then
+    if ex > 0 and abs(a1) < 1.4 and vP > 15 then
       local Vs = sqrt(2 * m * G0 / (rho * D.S * math.max(D.CLm, 0.5)))
-      local k = smooth(1.25 * Vs, 1.6 * Vs, vP)
+      local k = smooth(0.55 * Vs, 0.85 * Vs, vP)
       local turn = math.min(ex, PF_K * ex * h) * k
       if turn > 0 then
         local a2 = a1 - turn * ((a1 >= 0) and 1 or -1)
@@ -3961,6 +3979,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
         uF, wD = v2 * cos(a2), v2 * sin(a2)
         Vx, Vy, Vz = -bX * uF + rX * vR - uX * wD, -bY * uF + rY * vR - uY * wD, -bZ * uF + rZ * vR - uZ * wD
         F.pfTurn = (F.pfTurn or 0) + turn   -- 测试用：一共帮着转了多少
+        pfN = turn / h * v2 / G0 * ((a1 >= 0) and 1 or -1)   -- 帮着转的那份也是过载（算进 F.nz：过载表、撕翼照它）
       end
     end
   end
@@ -3998,7 +4017,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   local nq = sqrt(w * w + x * x + y * y + z * z)
   F.qw, F.qx, F.qy, F.qz = w / nq, x / nq, y / nq, z / nq
   F.al, F.be, F.M, F.Va, F.T, F.qb = al, be, M, Va, T, qb
-  F.nz = -Fz / (m * G0)
+  F.nz = -Fz / (m * G0) + pfN
   F.phi, F.th = phi, th
   F.ax, F.ay, F.az = ax, ay + G0, az   -- 不含重力的加速度（镜头用）
   return Vx * h, Vy * h, Vz * h
@@ -10183,8 +10202,8 @@ add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己�
   "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
 add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
   "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out")
-add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 侧飞 · Q/E 侧飞 · 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E sidestep · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
+add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开转回准心）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, returns to aim) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
 -- 飞机平显（Fly.lua）：速度、高度框的标题，右侧武器栏的热诱弹；光电吊舱（P）的画面
 add("hud.spd", "速度 km/h", "SPD km/h")
 add("hud.alt", "高度 m", "ALT m")
@@ -10293,6 +10312,7 @@ add("juice.streak", "连续击杀 {1}", "{1} kill streak")
 add("coach.cyclic", "前倾 / 刹车", "Tilt fwd / brake")
 add("coach.strafe", "侧飞", "Sidestep")
 add("coach.yawNose", "转机头", "Turn nose")
+add("coach.bank", "左右滚转", "Roll")
 add("coach.rockets", "火箭 / 导弹", "Rockets / missiles")
 add("coach.stowPad", "收起平板", "Close tablet")
 add("coach.telegraph", "车钟（一档一档加减速）", "Engine order")
@@ -10333,7 +10353,7 @@ add("coach.card.jet.1", "Shift 推油门（推满进加力），A / D 在跑道�
 add("coach.card.jet.2", "速度到 {1} km/h 按住 S 抬头离地，起落架会自动收起；W 低头、S 抬头、A / D 滚转，压坡度再拉 S 就转弯", "At {1} km/h hold S to lift off — the gear retracts by itself. W nose down, S nose up, A / D roll; bank and pull S to turn")
 add("coach.card.jet.3", "左键机炮（打机头标记那里），F 导弹（1–6 换挂载，先锁定），X 热诱弹；回去降落：G 放起落架、Ctrl 收油门、机头对着跑道，停稳就补弹修理", "LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them), F missile (1–6 stores, lock first), X flares. To land: G gear down, Ctrl throttle down, point the nose at the runway, stop to rearm and repair")
 add("coach.card.heli.1", "先等旋翼转起来（平显上的转速到 100%）", "Wait for the rotor to spin up (RPM 100% on the HUD)")
-add("coach.card.heli.2", "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D、Q / E 侧飞（停在地上不能原地转）", "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D, Q / E sidestep (no turning in place on the ground)")
+add("coach.card.heli.2", "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）", "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)")
 add("coach.card.heli.3", "速度有惯性：不会马上停，准心往上一抬机头后仰刹车。左键机炮，F 火箭 / 导弹，空格下飞机", "It keeps its momentum: aim higher to flare and brake. LMB gun, F rockets / missiles, Space to get out")
 add("coach.card.uav.1", "你端着平板遥控无人机，人还站在原地——当心被打", "You fly the drone from a tablet while standing where you are — stay covered")
 add("coach.card.uav.2", "鼠标管方向，W / S 加速减速，A / D 滚转", "The mouse steers, W / S speed, A / D roll")
@@ -11382,6 +11402,12 @@ add("wta.tCtrl", "操纵面受损：舵不灵", "Controls damaged: sluggish")
 ---------------------------------------------------------------- 战雷式的开飞机界面（WtFlight.lua、Radar.lua；用户 11-24 夜发了战雷的截图）
 add("wt.thr", "节流阀", "Throttle")
 add("wt.rotor", "旋翼转速", "Rotor")
+add("wt.hRotor", "转　速", "RPM")   -- 直升机平显（WtFlight 的直升机版式，用户 11-30）
+add("wt.coll", "总　距", "Collective")
+add("wt.hover", "悬　停", "Hover")
+add("wt.hoverOn", "定高", "ALT HOLD")
+add("air.hoverOn", "悬停：开（Shift 升、Z 降，A / D 左右倾斜，W / S 前后，高度定住）", "Hover ON (Shift up, Z down, A / D bank, W / S fore-aft, altitude held)")
+add("air.hoverOff", "悬停：关", "Hover OFF")
 add("wt.ab", "加力", "WEP")
 add("wt.ias", "表　速", "IAS")
 add("wt.tas", "速　度", "TAS")
@@ -11664,7 +11690,7 @@ return {
     ["air.fuelP"] = "Kraftstoff {1}%",
     ["air.gearState.down"] = "Fahrwerk ausgefahren",
     ["air.gearState.up"] = "Fahrwerk eingefahren",
-    ["air.helpHeli"] = "Das Fadenkreuz gibt die Richtung vor (wie in War Thunder): tiefer zielen kippt den Rotor nach vorn und fliegt voraus, höher zielen hebt die Nase (bremsen, steigen) · W hoch / S runter (hält die Höhe beim Loslassen) · A/D seitwärts · Q/E seitwärts · C Freiblick · LMT Bordkanone · F Raketen · 1-6 wählen · R nächstes Ziel · P Behälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Tanks abwerfen · Leertaste aussteigen",
+    ["air.helpHeli"] = "Das Fadenkreuz gibt die Richtung vor (wie in War Thunder): tiefer zielen kippt den Rotor nach vorn und fliegt voraus, höher zielen hebt die Nase (bremsen, steigen) · W hoch / S runter (hält die Höhe beim Loslassen) · A/D rollen (bis 180°) · Q/E Nase drehen (bis 90°) · H Schweben (Shift hoch, Z runter, A/D neigen, W/S vor / zurück) · C Freiblick · LMT Bordkanone · F Raketen · 1-6 wählen · R nächstes Ziel · P Behälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Tanks abwerfen · Leertaste aussteigen",
     ["air.helpJet"] = "Maus gibt die Flugrichtung vor (War-Thunder-Mauszielen: das Flugzeug folgt) · W/S Nicken · A/D Rollen · Q/E Seitenruder (gehalten = direkte Steuerung, loslassen, um der Maus zu folgen) · RMT (oder C) halten und ziehen zum Umsehen · M Tastatursteuerung · Shift/Strg/Mausrad Schub (am Boden im Leerlauf Strg halten zum Zurückrollen) · B Luftbremse · LMT Bordkanone (feuert entlang der Nase; der kleine Kreis vor Feindflugzeugen ist der Vorhalt) · F Rakete / Bombe (Radarraketen: R wählt ein Ziel auf dem Radarschirm, Y schaltet auf; Beaming bricht die Aufschaltung) · 1-6 wählen · R nächstes Ziel · 0 Radar an/aus · 7 Radarreichweite · 8 Radarmodus (RWS / TWS / ACM) · 9 Suchmuster · ←/→ Radar nach links / rechts schwenken · ↑/↓ Antennenneigung · - Antenne zentrieren · Y Radar aufschalten / lösen · F7 Bombenvisier · Shift+B einzeln / paarweise / Salve · MMT (mit Bomben) Zielpunkt markieren (Auto-Abwurf) · P Zielbehälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Zusatztanks abwerfen · G Fahrwerk · Leertaste aussteigen",
     ["air.helpJetKb"] = "W Nase runter · S Nase hoch · A/D Rollen · Q/E Seitenruder · Shift mehr Schub · Strg weniger Schub (am Boden im Leerlauf halten zum Zurückrollen) · RMT halten und ziehen zum Umsehen (Blick bleibt beim Manövrieren stehen) · LMT Bordkanone (feuert auf die Nasenmarke; hängt sich an Feindfahrzeuge innerhalb 6° und hält vor) · F Rakete · 1-6 wählen · R nächstes Ziel · 0 Radar an/aus · 7 Radarreichweite · 8 Radarmodus (RWS / TWS / ACM) · 9 Suchmuster · ←/→ Radar nach links / rechts schwenken · ↑/↓ Antennenneigung · - Antenne zentrieren · Y Radar aufschalten / lösen · P Zielbehälter · N Nachtsicht / Wärmebild · X Täuschkörper · J Zusatztanks abwerfen · G Fahrwerk · M Mauszielen (War Thunder) · F7 Bombenvisier · Shift+B einzeln / paarweise / Salve · MMT (mit Bomben) Zielpunkt markieren (Auto-Abwurf) · Leertaste aussteigen",
     ["air.helpPass"] = "Du bist Mitfahrer · Maus umsehen · Leertaste abspringen (Fallschirm in der Luft)",
@@ -11799,7 +11825,7 @@ return {
     ["coach.card.fort.2"] = "RMT / V Visier, Rad zum Zoomen",
     ["coach.card.fort.3"] = "Leertaste zum Verlassen der Stellung",
     ["coach.card.heli.1"] = "Warte, bis der Rotor hochgelaufen ist (Drehzahl 100 % im HUD)",
-    ["coach.card.heli.2"] = "W halten zum Steigen, S zum Sinken (wie in War Thunder); tiefer zielen senkt die Nase und fliegt voraus, höher zielen hebt sie und bremst; A / D, Q / E seitwärts (am Boden kein Drehen auf der Stelle)",
+    ["coach.card.heli.2"] = "W halten zum Steigen, S zum Sinken (wie in War Thunder); tiefer zielen senkt die Nase und fliegt voraus, höher zielen hebt sie und bremst; A / D rollen (bis 180°), Q / E Nase drehen (bis 90°) (am Boden kein Drehen auf der Stelle)",
     ["coach.card.heli.3"] = "Es behält seinen Schwung: höher zielen zum Abfangen und Bremsen. LMT Bordkanone, F Raketen, Leertaste aussteigen",
     ["coach.card.jet.1"] = "Shift Schub erhöhen (voll = Nachbrenner); A / D auf der Piste lenken; im Leerlauf Strg halten zum Zurückrollen",
     ["coach.card.jet.2"] = "Bei {1} km/h S halten zum Abheben — das Fahrwerk fährt von selbst ein. W Nase runter, S Nase hoch, A / D rollen; in die Kurve legen und S ziehen",
@@ -11873,6 +11899,7 @@ return {
     ["coach.turn"] = "Drehen",
     ["coach.updown"] = "Hoch / runter",
     ["coach.yawNose"] = "Nase drehen",
+    ["coach.bank"] = "Rollen",
     ["coach.zoom"] = "Zoom",
     ["death.by"] = "Getötet von {1} · {2} m",
     ["death.byNear"] = "Getötet von {1}",
@@ -13262,6 +13289,12 @@ return {
     ["wt.ric"] = "ABPRALLER",
     ["wt.rkt"] = "Raketen",
     ["wt.rotor"] = "Rotor",
+    ["wt.hRotor"] = "Drehzahl",
+    ["wt.coll"] = "Kollektiv",
+    ["wt.hover"] = "Schweben",
+    ["wt.hoverOn"] = "HÖHE HALTEN",
+    ["air.hoverOn"] = "Schweben AN (Shift hoch, Z runter, A / D neigen, W / S vor / zurück, Höhe gehalten)",
+    ["air.hoverOff"] = "Schweben AUS",
     ["wt.rs.cmd"] = "KDT",
     ["wt.rs.drv"] = "FAH",
     ["wt.rs.gnr"] = "RICH",
@@ -14069,7 +14102,7 @@ return {
     ["air.fuelP"] = "Combustible {1}%",
     ["air.gearState.down"] = "Tren abajo",
     ["air.gearState.up"] = "Tren arriba",
-    ["air.helpHeli"] = "La mira fija la dirección (como en War Thunder): apunta más abajo para inclinar el rotor y avanzar, más arriba para encabritar (frenar, subir) · W subir / S bajar (mantiene la altitud al soltar) · A/D lateral · Q/E lateral · C vista libre · clic izq. cañón · F misiles/cohetes · 1-6 seleccionar · R siguiente objetivo · P contenedor · N visión nocturna / térmica · X bengalas · J soltar tanques · Espacio salir",
+    ["air.helpHeli"] = "La mira fija la dirección (como en War Thunder): apunta más abajo para inclinar el rotor y avanzar, más arriba para encabritar (frenar, subir) · W subir / S bajar (mantiene la altitud al soltar) · A/D alabear (hasta 180°) · Q/E girar el morro (hasta 90°) · H estacionario (Shift subir, Z bajar, A/D alabear, W/S adelante / atrás) · C vista libre · clic izq. cañón · F misiles/cohetes · 1-6 seleccionar · R siguiente objetivo · P contenedor · N visión nocturna / térmica · X bengalas · J soltar tanques · Espacio salir",
     ["air.helpJet"] = "El ratón fija la dirección de vuelo (apuntado de War Thunder: el avión lo sigue) · W/S cabeceo · A/D alabeo · Q/E timón (pulsado = control directo, suéltalo para seguir al ratón) · mantén clic der. (o C) y arrastra para mirar alrededor · M vuelo con teclado · Shift/Ctrl/rueda acelerador (en tierra al ralentí mantén Ctrl para retroceder) · B aerofreno · clic izq. cañón (dispara en el eje del morro; el círculo pequeño delante de los aviones enemigos es la anticipación) · F misil / bomba (misiles de radar: R elige un objetivo en la pantalla del radar, Y lo fija; volar de costado rompe la fijación) · 1-6 seleccionar · R siguiente objetivo · 0 radar sí/no · 7 alcance del radar · 8 modo de radar (RWS / TWS / ACM) · 9 patrón de barrido · ←/→ girar el radar a izq. / der. · ↑/↓ elevación de la antena · - centrar antena · Y fijar / soltar radar · F7 mira de bombardeo · Shift+B una / pareja / salva · botón central (con bombas) punto objetivo (suelta auto) · P contenedor de designación · N visión nocturna / térmica · X bengalas · J soltar tanques · G tren · Espacio eyectarse",
     ["air.helpJetKb"] = "W morro abajo · S morro arriba · A/D alabeo · Q/E timón · Shift más acelerador · Ctrl menos acelerador (en tierra al ralentí mantén para retroceder) · mantén clic der. y arrastra para mirar alrededor (la vista no se mueve al maniobrar) · clic izq. cañón (dispara al marcador del morro; se pega a vehículos enemigos a menos de 6° y anticipa) · F misil · 1-6 seleccionar · R siguiente objetivo · 0 radar sí/no · 7 alcance del radar · 8 modo de radar (RWS / TWS / ACM) · 9 patrón de barrido · ←/→ girar el radar a izq. / der. · ↑/↓ elevación de la antena · - centrar antena · Y fijar / soltar radar · P contenedor de designación · N visión nocturna / térmica · X bengalas · J soltar tanques · G tren · M apuntado con ratón (War Thunder) · F7 mira de bombardeo · Shift+B una / pareja / salva · botón central (con bombas) punto objetivo (suelta auto) · Espacio eyectarse",
     ["air.helpPass"] = "Eres pasajero · ratón mirar · Espacio saltar (paracaídas si estás en el aire)",
@@ -14204,7 +14237,7 @@ return {
     ["coach.card.fort.2"] = "Clic der. / V mira, rueda para zoom",
     ["coach.card.fort.3"] = "Espacio para dejar la posición",
     ["coach.card.heli.1"] = "Espera a que el rotor gire (RPM 100% en el HUD)",
-    ["coach.card.heli.2"] = "Mantén W para subir, S para bajar (como en War Thunder); apunta más abajo para bajar el morro y avanzar, más arriba para encabritar y frenar; A / D, Q / E lateral (no gira en el sitio en tierra)",
+    ["coach.card.heli.2"] = "Mantén W para subir, S para bajar (como en War Thunder); apunta más abajo para bajar el morro y avanzar, más arriba para encabritar y frenar; A / D alabear (hasta 180°), Q / E girar el morro (hasta 90°) (no gira en el sitio en tierra)",
     ["coach.card.heli.3"] = "Conserva la inercia: apunta más arriba para encabritar y frenar. Clic izq. cañón, F cohetes / misiles, Espacio para salir",
     ["coach.card.jet.1"] = "Shift más acelerador (a fondo = poscombustión); A / D girar en la pista; al ralentí mantén Ctrl para retroceder",
     ["coach.card.jet.2"] = "A {1} km/h mantén S para despegar: el tren se recoge solo. W morro abajo, S morro arriba, A / D alabeo; inclina y tira de S para girar",
@@ -14278,6 +14311,7 @@ return {
     ["coach.turn"] = "Girar",
     ["coach.updown"] = "Subir / bajar",
     ["coach.yawNose"] = "Girar el morro",
+    ["coach.bank"] = "Alabear",
     ["coach.zoom"] = "Zoom",
     ["death.by"] = "Abatido por {1} · {2} m",
     ["death.byNear"] = "Abatido por {1}",
@@ -15690,6 +15724,12 @@ return {
     ["wt.ric"] = "REBOTE",
     ["wt.rkt"] = "Cohetes",
     ["wt.rotor"] = "Rotor",
+    ["wt.hRotor"] = "RPM",
+    ["wt.coll"] = "Colectivo",
+    ["wt.hover"] = "Estacionario",
+    ["wt.hoverOn"] = "ALT FIJA",
+    ["air.hoverOn"] = "Estacionario ON (Shift subir, Z bajar, A / D alabear, W / S adelante / atrás, altura fija)",
+    ["air.hoverOff"] = "Estacionario OFF",
     ["wt.rs.cmd"] = "JEF",
     ["wt.rs.drv"] = "CON",
     ["wt.rs.gnr"] = "ART",
@@ -16496,7 +16536,7 @@ return {
     ["air.fuelP"] = "Carburant {1}%",
     ["air.gearState.down"] = "Train sorti",
     ["air.gearState.up"] = "Train rentré",
-    ["air.helpHeli"] = "La visée fixe la direction (comme dans War Thunder) : visez plus bas pour incliner le rotor et avancer, plus haut pour cabrer (ralentir, monter) · W monter / S descendre (maintient l'altitude au relâchement) · A/D déplacement latéral · Q/E déplacement latéral · C vue libre · clic gauche canon · F missiles/roquettes · 1-6 sélection · R cible suivante · P nacelle · N vision nocturne / thermique · X leurres · J larguer les réservoirs · Espace sortir",
+    ["air.helpHeli"] = "La visée fixe la direction (comme dans War Thunder) : visez plus bas pour incliner le rotor et avancer, plus haut pour cabrer (ralentir, monter) · W monter / S descendre (maintient l'altitude au relâchement) · A/D roulis (jusqu’à 180°) · Q/E tourner le nez (jusqu’à 90°) · H stationnaire (Shift monter, Z descendre, A/D incliner, W/S avant / arrière) · C vue libre · clic gauche canon · F missiles/roquettes · 1-6 sélection · R cible suivante · P nacelle · N vision nocturne / thermique · X leurres · J larguer les réservoirs · Espace sortir",
     ["air.helpJet"] = "La souris donne la direction de vol (visée souris de War Thunder : l'avion suit) · W/S tangage · A/D roulis · Q/E palonnier (maintenu = contrôle direct, relâchez pour suivre la souris) · maintenez clic droit (ou C) et glissez pour regarder autour · M pilotage clavier · Shift/Ctrl/molette gaz (au sol au ralenti, maintenez Ctrl pour reculer) · B aérofrein · clic gauche canon (tire dans l'axe du nez ; le petit cercle devant les avions ennemis est l'anticipation) · F missile / bombe (missiles radar : R choisit une cible sur l'écran radar, Y la verrouille ; voler de travers casse le verrouillage) · 1-6 sélection · R cible suivante · 0 radar marche/arrêt · 7 échelle radar · 8 mode radar (RWS / TWS / ACM) · 9 balayage · ←/→ orienter le radar à gauche / droite · ↑/↓ site de l'antenne · - centrer l'antenne · Y verrouiller / déverrouiller · F7 viseur de bombardement · Shift+B une / paire / salve · clic molette (bombes choisies) point cible (largage auto) · P nacelle de désignation · N vision nocturne / thermique · X leurres · J larguer les réservoirs · G train · Espace s'éjecter",
     ["air.helpJetKb"] = "W piquer · S cabrer · A/D roulis · Q/E palonnier · Shift plus de gaz · Ctrl moins de gaz (au sol au ralenti, maintenez pour reculer) · maintenez clic droit et glissez pour regarder autour (la vue reste fixe pendant les manœuvres) · clic gauche canon (tire sur le repère du nez ; s'accroche aux véhicules ennemis à moins de 6° et anticipe) · F missile · 1-6 sélection · R cible suivante · 0 radar marche/arrêt · 7 échelle radar · 8 mode radar (RWS / TWS / ACM) · 9 balayage · ←/→ orienter le radar à gauche / droite · ↑/↓ site de l'antenne · - centrer l'antenne · Y verrouiller / déverrouiller · P nacelle de désignation · N vision nocturne / thermique · X leurres · J larguer les réservoirs · G train · M visée souris (War Thunder) · F7 viseur de bombardement · Shift+B une / paire / salve · clic molette (bombes choisies) point cible (largage auto) · Espace s'éjecter",
     ["air.helpPass"] = "Vous êtes passager · souris regarder · Espace sauter (parachute en vol)",
@@ -16629,7 +16669,7 @@ return {
     ["coach.card.fort.2"] = "Clic droit / V viseur, molette pour zoomer",
     ["coach.card.fort.3"] = "Espace pour quitter le poste",
     ["coach.card.heli.1"] = "Attendez que le rotor soit lancé (régime 100 % sur le HUD)",
-    ["coach.card.heli.2"] = "Maintenez W pour monter, S pour descendre (comme dans War Thunder) ; visez plus bas pour baisser le nez et avancer, plus haut pour cabrer et ralentir ; A / D, Q / E latéral (pas de rotation sur place au sol)",
+    ["coach.card.heli.2"] = "Maintenez W pour monter, S pour descendre (comme dans War Thunder) ; visez plus bas pour baisser le nez et avancer, plus haut pour cabrer et ralentir ; A / D roulis (jusqu’à 180°), Q / E tourner le nez (jusqu’à 90°) (pas de rotation sur place au sol)",
     ["coach.card.heli.3"] = "Il garde son élan : visez plus haut pour cabrer et freiner. Clic gauche canon, F roquettes / missiles, Espace pour sortir",
     ["coach.card.jet.1"] = "Shift pour mettre les gaz (plein = postcombustion) ; A / D pour diriger sur la piste ; au ralenti, maintenez Ctrl pour reculer",
     ["coach.card.jet.2"] = "À {1} km/h, maintenez S pour décoller — le train se rentre seul. W piquer, S cabrer, A / D roulis ; inclinez et tirez S pour virer",
@@ -16703,6 +16743,7 @@ return {
     ["coach.turn"] = "Tourner",
     ["coach.updown"] = "Monter / descendre",
     ["coach.yawNose"] = "Tourner le nez",
+    ["coach.bank"] = "Roulis",
     ["coach.zoom"] = "Zoom",
     ["death.by"] = "Tué par {1} · {2} m",
     ["death.byNear"] = "Tué par {1}",
@@ -18115,6 +18156,12 @@ return {
     ["wt.ric"] = "RICOCHET",
     ["wt.rkt"] = "Roquettes",
     ["wt.rotor"] = "Rotor",
+    ["wt.hRotor"] = "Régime",
+    ["wt.coll"] = "Collectif",
+    ["wt.hover"] = "Stationnaire",
+    ["wt.hoverOn"] = "ALT TENUE",
+    ["air.hoverOn"] = "Stationnaire ON (Shift monter, Z descendre, A / D incliner, W / S avant / arrière, altitude tenue)",
+    ["air.hoverOff"] = "Stationnaire OFF",
     ["wt.rs.cmd"] = "CDC",
     ["wt.rs.drv"] = "PIL",
     ["wt.rs.gnr"] = "TIR",
@@ -18925,7 +18972,7 @@ return {
     ["air.fuelP"] = "燃料 {1}%",
     ["air.gearState.down"] = "降着装置 下げ",
     ["air.gearState.up"] = "降着装置 上げ",
-    ["air.helpHeli"] = "照準で方向を指定（War Thunder 同様）：下に向けるとローターが前傾して前進、上に向けると機首上げ（減速・上昇）· W 上昇 / S 下降（離すと高度維持）· A/D 横移動 · Q/E 横移動 · C 自由視点 · 左クリック 機関砲 · F ミサイル/ロケット · 1-6 選択 · R 次の目標 · P ポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · スペース 降りる",
+    ["air.helpHeli"] = "照準で方向を指定（War Thunder 同様）：下に向けるとローターが前傾して前進、上に向けると機首上げ（減速・上昇）· W 上昇 / S 下降（離すと高度維持）· A/D 左右ロール（最大 180°）· Q/E 機首旋回（最大 90°）· H ホバー（Shift 上昇、Z 下降、A/D 傾斜、W/S 前後）· C 自由視点 · 左クリック 機関砲 · F ミサイル/ロケット · 1-6 選択 · R 次の目標 · P ポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · スペース 降りる",
     ["air.helpJet"] = "マウスで飛行方向を指定（War Thunder 式マウスエイム：機体が追従）· W/S ピッチ · A/D ロール · Q/E ラダー（押している間は直接操縦、離すとマウスに追従）· 右クリック（または C）を押したままドラッグで見回し · M キーボード操縦 · Shift/Ctrl/ホイール スロットル（地上でアイドルのまま Ctrl 長押しで後退）· B エアブレーキ · 左クリック 機関砲（機首方向に撃つ。敵機の前の小円は見越し点）· F ミサイル / 爆弾（レーダーミサイル：R でレーダー画面の目標を選び、Y でロック。真横に飛ばれるとロックが外れる）· 1-6 選択 · R 次の目標 · 0 レーダー オン/オフ · 7 レーダー距離 · 8 レーダーモード（RWS / TWS / ACM）· 9 走査方式 · ←/→ レーダー左右偏向 · ↑/↓ アンテナ俯仰 · - アンテナ中央 · Y レーダーロック / 解除 · F7 爆撃照準器 · Shift+B 単発 / 2 発 / 一斉 · 中ボタン（爆弾選択時） 目標点を指定（自動投下）· P ターゲティングポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · G 降着装置 · スペース 脱出",
     ["air.helpJetKb"] = "W 機首下げ · S 機首上げ · A/D ロール · Q/E ラダー · Shift スロットル上げ · Ctrl スロットル下げ（地上でアイドルのまま長押しで後退）· 右クリックを押したままドラッグで見回し（機動中も視点は固定）· 左クリック 機関砲（機首マーカーへ撃つ。6° 以内の敵車両に吸い付き、見越して撃つ）· F ミサイル · 1-6 選択 · R 次の目標 · 0 レーダー オン/オフ · 7 レーダー距離 · 8 レーダーモード（RWS / TWS / ACM）· 9 走査方式 · ←/→ レーダー左右偏向 · ↑/↓ アンテナ俯仰 · - アンテナ中央 · Y レーダーロック / 解除 · P ターゲティングポッド · N 暗視 / 熱線 · X フレア · J 増槽投棄 · G 降着装置 · M マウスエイム（War Thunder）· F7 爆撃照準器 · Shift+B 単発 / 2 発 / 一斉 · 中ボタン（爆弾選択時） 目標点を指定（自動投下）· スペース 脱出",
     ["air.helpPass"] = "同乗中 · マウス 見回し · スペース 降りる（空中ならパラシュート）",
@@ -19060,7 +19107,7 @@ return {
     ["coach.card.fort.2"] = "右クリック / V 照準器、ホイールで倍率",
     ["coach.card.fort.3"] = "スペースで砲座を離れる",
     ["coach.card.heli.1"] = "ローターが回るまで待つ（HUD の回転数 100%）",
-    ["coach.card.heli.2"] = "W 長押しで上昇、S で下降（War Thunder 同様）。照準を下げると機首が下がって前進、上げると機首上げで減速。A / D・Q / E 横移動（地上では旋回不可）",
+    ["coach.card.heli.2"] = "W 長押しで上昇、S で下降（War Thunder 同様）。照準を下げると機首が下がって前進、上げると機首上げで減速。A / D 左右ロール（最大 180°）、Q / E 機首旋回（最大 90°）（地上では旋回不可）",
     ["coach.card.heli.3"] = "慣性がある：すぐには止まらない。照準を上げて機首を起こしブレーキ。左クリック 機関砲、F ロケット / ミサイル、スペースで降りる",
     ["coach.card.jet.1"] = "Shift でスロットル上げ（最大でアフターバーナー）。A / D で滑走路上を操舵、アイドルで Ctrl 長押しで後退",
     ["coach.card.jet.2"] = "{1} km/h に達したら S 長押しで離陸 — 降着装置は自動で上がる。W 機首下げ、S 機首上げ、A / D ロール。バンクして S を引くと旋回",
@@ -19134,6 +19181,7 @@ return {
     ["coach.turn"] = "旋回",
     ["coach.updown"] = "上昇 / 下降",
     ["coach.yawNose"] = "機首旋回",
+    ["coach.bank"] = "ロール",
     ["coach.zoom"] = "拡大",
     ["death.by"] = "{1} に撃破された · {2} m",
     ["death.byNear"] = "{1} に撃破された",
@@ -20613,6 +20661,12 @@ return {
     ["wt.ric"] = "跳弾",
     ["wt.rkt"] = "ロケット弾",
     ["wt.rotor"] = "ローター回転",
+    ["wt.hRotor"] = "回転数",
+    ["wt.coll"] = "コレクティブ",
+    ["wt.hover"] = "ホバー",
+    ["wt.hoverOn"] = "高度保持",
+    ["air.hoverOn"] = "ホバー ON（Shift 上昇、Z 下降、A / D 左右傾斜、W / S 前後、高度保持）",
+    ["air.hoverOff"] = "ホバー OFF",
     ["wt.rs.cmd"] = "車",
     ["wt.rs.drv"] = "操",
     ["wt.rs.gnr"] = "砲",
@@ -21435,7 +21489,7 @@ return {
     ["air.fuelP"] = "연료 {1}%",
     ["air.gearState.down"] = "착륙장치 내림",
     ["air.gearState.up"] = "착륙장치 올림",
-    ["air.helpHeli"] = "조준으로 방향 지정(워썬더와 같음): 아래로 겨누면 로터가 앞으로 기울어 전진, 위로 겨누면 기수를 들어 감속·상승 · W 상승 / S 하강(놓으면 고도 유지) · A/D 옆으로 이동 · Q/E 옆으로 이동 · C 자유 시점 · 좌클릭 기관포 · F 미사일/로켓 · 1-6 선택 · R 다음 목표 · P 포드 · N 야간 / 열상 · X 플레어 · J 연료탱크 투하 · 스페이스 하차",
+    ["air.helpHeli"] = "조준으로 방향 지정(워썬더와 같음): 아래로 겨누면 로터가 앞으로 기울어 전진, 위로 겨누면 기수를 들어 감속·상승 · W 상승 / S 하강(놓으면 고도 유지) · A/D 좌우 롤(최대 180°) · Q/E 기수 회전(최대 90°) · H 호버(Shift 상승, Z 하강, A/D 기울이기, W/S 전후) · C 자유 시점 · 좌클릭 기관포 · F 미사일/로켓 · 1-6 선택 · R 다음 목표 · P 포드 · N 야간 / 열상 · X 플레어 · J 연료탱크 투하 · 스페이스 하차",
     ["air.helpJet"] = "마우스로 비행 방향 지정(워썬더식 마우스 에임: 기체가 따라감) · W/S 피치 · A/D 롤 · Q/E 러더(누르는 동안 직접 조종, 놓으면 마우스를 따라감) · 우클릭(또는 C)을 누른 채 드래그로 둘러보기 · M 키보드 조종 · Shift/Ctrl/휠 스로틀(지상에서 아이들 상태로 Ctrl을 누르고 있으면 후진) · B 에어브레이크 · 좌클릭 기관포(기수 방향 사격, 적기 앞의 작은 원은 리드) · F 미사일 / 폭탄(레이더 미사일: R로 레이더 화면의 목표 선택, Y로 락온. 측면 비행하면 락온이 풀림) · 1-6 선택 · R 다음 목표 · 0 레이더 켜기/끄기 · 7 레이더 거리 · 8 레이더 모드(RWS / TWS / ACM) · 9 스캔 방식 · ←/→ 레이더 좌우 편향 · ↑/↓ 레이더 안테나 고각 · - 안테나 중앙 · Y 레이더 락온 / 해제 · F7 폭격 조준기 · Shift+B 단발 / 2발 / 일제 · 휠 클릭 (폭탄 선택 시) 목표 지점 지정(자동 투하) · P 타게팅 포드 · N 야간 / 열상 · X 플레어 · J 보조 연료탱크 투하 · G 착륙장치 · 스페이스 탈출",
     ["air.helpJetKb"] = "W 기수 내림 · S 기수 올림 · A/D 롤 · Q/E 러더 · Shift 스로틀 올림 · Ctrl 스로틀 내림(지상에서 아이들 상태로 누르고 있으면 후진) · 우클릭을 누른 채 드래그로 둘러보기(기동 중에도 시점 고정) · 좌클릭 기관포(기수 마커로 사격, 6° 안의 적 차량에 붙어 리드 사격) · F 미사일 · 1-6 선택 · R 다음 목표 · 0 레이더 켜기/끄기 · 7 레이더 거리 · 8 레이더 모드(RWS / TWS / ACM) · 9 스캔 방식 · ←/→ 레이더 좌우 편향 · ↑/↓ 레이더 안테나 고각 · - 안테나 중앙 · Y 레이더 락온 / 해제 · P 타게팅 포드 · N 야간 / 열상 · X 플레어 · J 보조 연료탱크 투하 · G 착륙장치 · M 마우스 에임(워썬더) · F7 폭격 조준기 · Shift+B 단발 / 2발 / 일제 · 휠 클릭 (폭탄 선택 시) 목표 지점 지정(자동 투하) · 스페이스 탈출",
     ["air.helpPass"] = "승객 · 마우스 둘러보기 · 스페이스 뛰어내리기(공중이면 낙하산)",
@@ -21570,7 +21624,7 @@ return {
     ["coach.card.fort.2"] = "우클릭 / V 조준경, 휠로 배율",
     ["coach.card.fort.3"] = "스페이스로 포좌 이탈",
     ["coach.card.heli.1"] = "로터가 돌 때까지 대기(HUD 회전수 100%)",
-    ["coach.card.heli.2"] = "W를 누르고 있으면 상승, S 하강(워썬더와 같음). 조준을 내리면 기수가 숙여져 전진, 올리면 기수를 들어 감속. A / D·Q / E 옆으로 이동 (지상에서는 제자리 회전 불가)",
+    ["coach.card.heli.2"] = "W를 누르고 있으면 상승, S 하강(워썬더와 같음). 조준을 내리면 기수가 숙여져 전진, 올리면 기수를 들어 감속. A / D 좌우 롤(최대 180°), Q / E 기수 회전(최대 90°) (지상에서는 제자리 회전 불가)",
     ["coach.card.heli.3"] = "관성이 있다: 바로 멈추지 않음. 조준을 올려 기수를 들어 제동. 좌클릭 기관포, F 로켓 / 미사일, 스페이스 하차",
     ["coach.card.jet.1"] = "Shift 스로틀 올림(최대 = 애프터버너). A / D 활주로에서 조향, 아이들에서 Ctrl을 누르고 있으면 후진",
     ["coach.card.jet.2"] = "{1} km/h에서 S를 누르고 있으면 이륙 — 착륙장치는 자동으로 올라감. W 기수 내림, S 기수 올림, A / D 롤. 경사를 주고 S를 당기면 선회",
@@ -21644,6 +21698,7 @@ return {
     ["coach.turn"] = "선회",
     ["coach.updown"] = "상승 / 하강",
     ["coach.yawNose"] = "기수 회전",
+    ["coach.bank"] = "롤",
     ["coach.zoom"] = "확대",
     ["death.by"] = "{1}에게 사살됨 · {2} m",
     ["death.byNear"] = "{1}에게 사살됨",
@@ -23123,6 +23178,12 @@ return {
     ["wt.ric"] = "도탄",
     ["wt.rkt"] = "로켓",
     ["wt.rotor"] = "로터 회전",
+    ["wt.hRotor"] = "회전수",
+    ["wt.coll"] = "콜렉티브",
+    ["wt.hover"] = "호버",
+    ["wt.hoverOn"] = "고도 유지",
+    ["air.hoverOn"] = "호버 ON (Shift 상승, Z 하강, A / D 기울이기, W / S 전후, 고도 유지)",
+    ["air.hoverOff"] = "호버 OFF",
     ["wt.rs.cmd"] = "장",
     ["wt.rs.drv"] = "조",
     ["wt.rs.gnr"] = "포",
@@ -23944,7 +24005,7 @@ return {
     ["air.fuelP"] = "Combustível {1}%",
     ["air.gearState.down"] = "Trem baixado",
     ["air.gearState.up"] = "Trem recolhido",
-    ["air.helpHeli"] = "A mira define a direção (como no War Thunder): mire mais baixo para inclinar o rotor e avançar, mais alto para levantar o nariz (frear, subir) · W subir / S descer (mantém a altitude ao soltar) · A/D lateral · Q/E lateral · C visão livre · botão esq. canhão · F mísseis/foguetes · 1-6 selecionar · R próximo alvo · P casulo · N visão noturna / térmica · X flares · J alijar tanques · Espaço sair",
+    ["air.helpHeli"] = "A mira define a direção (como no War Thunder): mire mais baixo para inclinar o rotor e avançar, mais alto para levantar o nariz (frear, subir) · W subir / S descer (mantém a altitude ao soltar) · A/D rolar (até 180°) · Q/E girar o nariz (até 90°) · H pairar (Shift subir, Z descer, A/D inclinar, W/S frente / trás) · C visão livre · botão esq. canhão · F mísseis/foguetes · 1-6 selecionar · R próximo alvo · P casulo · N visão noturna / térmica · X flares · J alijar tanques · Espaço sair",
     ["air.helpJet"] = "O mouse define a direção do voo (mira do War Thunder: o avião segue) · W/S arfagem · A/D rolagem · Q/E leme (segurado = controle direto, solte para seguir o mouse) · segure o botão dir. (ou C) e arraste para olhar em volta · M voo pelo teclado · Shift/Ctrl/roda acelerador (no solo em marcha lenta segure Ctrl para dar ré) · B freio aerodinâmico · botão esq. canhão (atira no eixo do nariz; o círculo pequeno à frente dos aviões inimigos é a antecipação) · F míssil / bomba (mísseis de radar: R escolhe um alvo na tela do radar, Y trava; voar de lado quebra a trava) · 1-6 selecionar · R próximo alvo · 0 radar liga/desliga · 7 alcance do radar · 8 modo do radar (RWS / TWS / ACM) · 9 padrão de varredura · ←/→ girar o radar para esq. / dir. · ↑/↓ elevação da antena · - centralizar antena · Y travar / destravar radar · F7 mira de bombardeio · Shift+B uma / par / salva · botão do meio (com bombas) ponto de alvo (lançamento auto) · P casulo de designação · N visão noturna / térmica · X flares · J alijar tanques · G trem · Espaço ejetar",
     ["air.helpJetKb"] = "W nariz para baixo · S nariz para cima · A/D rolagem · Q/E leme · Shift mais potência · Ctrl menos potência (no solo em marcha lenta segure para dar ré) · segure o botão dir. e arraste para olhar em volta (a visão fica parada nas manobras) · botão esq. canhão (atira no marcador do nariz; gruda em veículos inimigos a menos de 6° e antecipa) · F míssil · 1-6 selecionar · R próximo alvo · 0 radar liga/desliga · 7 alcance do radar · 8 modo do radar (RWS / TWS / ACM) · 9 padrão de varredura · ←/→ girar o radar para esq. / dir. · ↑/↓ elevação da antena · - centralizar antena · Y travar / destravar radar · P casulo de designação · N visão noturna / térmica · X flares · J alijar tanques · G trem · M mira pelo mouse (War Thunder) · F7 mira de bombardeio · Shift+B uma / par / salva · botão do meio (com bombas) ponto de alvo (lançamento auto) · Espaço ejetar",
     ["air.helpPass"] = "Você é passageiro · mouse olhar · Espaço saltar (paraquedas se estiver no ar)",
@@ -24079,7 +24140,7 @@ return {
     ["coach.card.fort.2"] = "Botão dir. / V mira, roda para zoom",
     ["coach.card.fort.3"] = "Espaço para sair da posição",
     ["coach.card.heli.1"] = "Espere o rotor acelerar (RPM 100% no HUD)",
-    ["coach.card.heli.2"] = "Segure W para subir, S para descer (como no War Thunder); mire mais baixo para baixar o nariz e avançar, mais alto para levantá-lo e frear; A / D, Q / E lateral (não gira no lugar no chão)",
+    ["coach.card.heli.2"] = "Segure W para subir, S para descer (como no War Thunder); mire mais baixo para baixar o nariz e avançar, mais alto para levantá-lo e frear; A / D rolar (até 180°), Q / E girar o nariz (até 90°) (não gira no lugar no chão)",
     ["coach.card.heli.3"] = "Mantém a inércia: mire mais alto para levantar o nariz e frear. Botão esq. canhão, F foguetes / mísseis, Espaço para sair",
     ["coach.card.jet.1"] = "Shift mais potência (máxima = pós-combustão); A / D dirigir na pista; em marcha lenta segure Ctrl para dar ré",
     ["coach.card.jet.2"] = "A {1} km/h segure S para decolar: o trem recolhe sozinho. W nariz para baixo, S nariz para cima, A / D rolagem; incline e puxe S para curvar",
@@ -24153,6 +24214,7 @@ return {
     ["coach.turn"] = "Virar",
     ["coach.updown"] = "Subir / descer",
     ["coach.yawNose"] = "Girar o nariz",
+    ["coach.bank"] = "Rolar",
     ["coach.zoom"] = "Zoom",
     ["death.by"] = "Abatido por {1} · {2} m",
     ["death.byNear"] = "Abatido por {1}",
@@ -25566,6 +25628,12 @@ return {
     ["wt.ric"] = "RICOCHETE",
     ["wt.rkt"] = "Foguetes",
     ["wt.rotor"] = "Rotor",
+    ["wt.hRotor"] = "RPM",
+    ["wt.coll"] = "Coletivo",
+    ["wt.hover"] = "Pairar",
+    ["wt.hoverOn"] = "ALT FIXA",
+    ["air.hoverOn"] = "Pairar ON (Shift subir, Z descer, A / D inclinar, W / S frente / trás, altitude fixa)",
+    ["air.hoverOff"] = "Pairar OFF",
     ["wt.rs.cmd"] = "CMD",
     ["wt.rs.drv"] = "MOT",
     ["wt.rs.gnr"] = "ATI",
@@ -26373,7 +26441,7 @@ return {
     ["air.fuelP"] = "Топливо {1}%",
     ["air.gearState.down"] = "Шасси выпущено",
     ["air.gearState.up"] = "Шасси убрано",
-    ["air.helpHeli"] = "Прицел задаёт направление (как в War Thunder): ниже — винт наклоняется вперёд и машина летит вперёд, выше — нос вверх (торможение, подъём) · W — вверх / S — вниз (отпустите — держит высоту) · A/D — боком · Q/E — боком · C — свободный обзор · ЛКМ — пушка · F — ракеты/НАР · 1-6 — выбор · R — следующая цель · P — контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · Пробел — выйти",
+    ["air.helpHeli"] = "Прицел задаёт направление (как в War Thunder): ниже — винт наклоняется вперёд и машина летит вперёд, выше — нос вверх (торможение, подъём) · W — вверх / S — вниз (отпустите — держит высоту) · A/D — крен (до 180°) · Q/E — поворот носа (до 90°) · H — висение (Shift вверх, Z вниз, A/D крен, W/S вперёд / назад) · C — свободный обзор · ЛКМ — пушка · F — ракеты/НАР · 1-6 — выбор · R — следующая цель · P — контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · Пробел — выйти",
     ["air.helpJet"] = "Мышь задаёт направление полёта (наведение как в War Thunder: самолёт следует) · W/S — тангаж · A/D — крен · Q/E — руль направления (зажато — прямое управление, отпустите, чтобы следовать за мышью) · зажмите ПКМ (или C) и тяните для обзора · M — клавиатура · Shift/Ctrl/колесо — газ (на земле на малом газе держите Ctrl, чтобы ехать назад) · B — тормозной щиток · ЛКМ — пушка (стреляет по оси носа; маленький круг перед врагом — упреждение) · F — ракета / бомба (ракеты с РЛ: R выбирает цель на экране РЛС, Y захватывает; уход боком срывает захват) · 1-6 — выбор · R — следующая цель · 0 — РЛС вкл/выкл · 7 — шкала РЛС · 8 — режим РЛС (RWS / TWS / ACM) · 9 — схема обзора · ←/→ — поворот РЛС влево / вправо · ↑/↓ — угол антенны · - — антенну в центр · Y — захват / сброс РЛС · F7 — бомбовый прицел · Shift+B — по одной / парой / залпом · СКМ (с бомбами) — точка цели (автосброс) · P — прицельный контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · G — шасси · Пробел — катапультироваться",
     ["air.helpJetKb"] = "W — нос вниз · S — нос вверх · A/D — крен · Q/E — руль направления · Shift — газ больше · Ctrl — газ меньше (на земле на малом газе держите, чтобы ехать назад) · зажмите ПКМ и тяните для обзора (взгляд не меняется при манёврах) · ЛКМ — пушка (стреляет по метке носа; цепляется к технике врага в пределах 6° и берёт упреждение) · F — ракета · 1-6 — выбор · R — следующая цель · 0 — РЛС вкл/выкл · 7 — шкала РЛС · 8 — режим РЛС (RWS / TWS / ACM) · 9 — схема обзора · ←/→ — поворот РЛС влево / вправо · ↑/↓ — угол антенны · - — антенну в центр · Y — захват / сброс РЛС · P — прицельный контейнер · N — ПНВ / тепловизор · X — ловушки · J — сброс баков · G — шасси · M — наведение мышью (War Thunder) · F7 — бомбовый прицел · Shift+B — по одной / парой / залпом · СКМ (с бомбами) — точка цели (автосброс) · Пробел — катапультироваться",
     ["air.helpPass"] = "Вы пассажир · мышь — обзор · Пробел — прыгнуть (в воздухе — парашют)",
@@ -26508,7 +26576,7 @@ return {
     ["coach.card.fort.2"] = "ПКМ / V — прицел, колесо — кратность",
     ["coach.card.fort.3"] = "Пробел — покинуть позицию",
     ["coach.card.heli.1"] = "Дождитесь раскрутки винта (обороты 100% на ИЛС)",
-    ["coach.card.heli.2"] = "Держите W для подъёма, S для снижения (как в War Thunder); целитесь ниже — нос вниз и полёт вперёд, выше — нос вверх и торможение; A / D, Q / E — боком (на земле на месте не развернуться)",
+    ["coach.card.heli.2"] = "Держите W для подъёма, S для снижения (как в War Thunder); целитесь ниже — нос вниз и полёт вперёд, выше — нос вверх и торможение; A / D — крен (до 180°), Q / E — поворот носа (до 90°) (на земле на месте не развернуться)",
     ["coach.card.heli.3"] = "Есть инерция: целитесь выше, чтобы задрать нос и затормозить. ЛКМ — пушка, F — НАР / ракеты, Пробел — выйти",
     ["coach.card.jet.1"] = "Shift — газ вперёд (максимум = форсаж); A / D — руление по полосе; на малом газе держите Ctrl, чтобы ехать назад",
     ["coach.card.jet.2"] = "На {1} км/ч держите S для отрыва — шасси уберётся само. W — нос вниз, S — нос вверх, A / D — крен; накрените и тяните S для поворота",
@@ -26582,6 +26650,7 @@ return {
     ["coach.turn"] = "Поворот",
     ["coach.updown"] = "Вверх / вниз",
     ["coach.yawNose"] = "Поворот носа",
+    ["coach.bank"] = "Крен",
     ["coach.zoom"] = "Зум",
     ["death.by"] = "Вас убил {1} · {2} м",
     ["death.byNear"] = "Вас убил {1}",
@@ -28057,6 +28126,12 @@ return {
     ["wt.ric"] = "РИКОШЕТ",
     ["wt.rkt"] = "НАР",
     ["wt.rotor"] = "Винт",
+    ["wt.hRotor"] = "Обороты",
+    ["wt.coll"] = "Шаг-газ",
+    ["wt.hover"] = "Висение",
+    ["wt.hoverOn"] = "ВЫСОТА",
+    ["air.hoverOn"] = "Висение ВКЛ (Shift вверх, Z вниз, A / D крен, W / S вперёд / назад, высота держится)",
+    ["air.hoverOff"] = "Висение ВЫКЛ",
     ["wt.rs.cmd"] = "КОМ",
     ["wt.rs.drv"] = "МВ",
     ["wt.rs.gnr"] = "НАВ",
@@ -28879,7 +28954,7 @@ return {
     ["air.fuelP"] = "油 {1}%",
     ["air.gearState.down"] = "起落架 放下",
     ["air.gearState.up"] = "起落架 收起",
-    ["air.helpHeli"] = "滑鼠準心 定方向（同戰雷）：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 側飛 · Q/E 側飛 · 按住 C 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 換目標 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
+    ["air.helpHeli"] = "滑鼠準心 定方向（同戰雷）：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 左右滾轉（最多 180°，放開慢慢回平）· Q/E 轉機頭（最多偏 90°，放開轉回準心）· H 懸停（開著時 Shift 升、Z 降，A/D 定高左右傾斜，W/S 前後）· 按住 C 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 換目標 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
     ["air.helpJet"] = "滑鼠 飛行方向（戰雷式滑鼠瞄準：飛機自己追過去）· W/S 俯仰 · A/D 滾轉 · Q/E 方向舵（按著就直接操縱，鬆開回到滑鼠）· 按住右鍵（或 C）拖動自由看 · M 切純鍵盤駕駛 · Shift 加油門 · Ctrl 收油門 · 滾輪 油門（地上收到底按住倒退）· B 減速板 · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 / 炸彈（雷達彈：R 選雷達屏上的目標、Y 鎖定，對方側著飛會丟鎖） · 1-6 選彈 · R 換目標 · 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（落點到了自動投）· P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · 空格 跳傘",
     ["air.helpJetKb"] = "W 低頭 · S 抬頭 · A/D 滾轉 · Q/E 方向舵 · Shift 加油門 · Ctrl 收油門（地上收到底按住倒退）· 滾輪 油門 · B 減速板 · 按住右鍵拖動自由看（看的方向不跟著飛機轉，鬆開回到身後） · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 · 1-6 選彈 · R 換目標 · 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · M 切戰雷式滑鼠瞄準 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（自動投彈）· 空格 跳傘",
     ["air.helpPass"] = "你坐在後面 · 滑鼠 看四周 · 空格 下飛機（在天上就跳傘）",
@@ -29126,7 +29201,7 @@ return {
     ["coach.card.fort.2"] = "右鍵 / V 瞄準鏡，滾輪調倍率",
     ["coach.card.fort.3"] = "空格離開炮位",
     ["coach.card.heli.1"] = "先等旋翼轉起來（平顯上的轉速到 100%）",
-    ["coach.card.heli.2"] = "按住 W 升、S 降（同戰雷）；準心往下機頭前傾往前飛，準心往上往後仰減速；A / D、Q / E 側飛（停在地上不能原地轉）",
+    ["coach.card.heli.2"] = "按住 W 升、S 降（同戰雷）；準心往下機頭前傾往前飛，準心往上往後仰減速；A / D 左右滾轉（最多 180°），Q / E 轉機頭（最多偏 90°）（停在地上不能原地轉）",
     ["coach.card.heli.3"] = "速度有慣性：不會馬上停，準心往上一抬機頭後仰剎車。左鍵機炮，F 火箭 / 導彈，空格下飛機",
     ["coach.card.jet.1"] = "Shift 推油門（推滿進加力），A / D 在跑道上轉向，油門收到底按住 Ctrl 倒退",
     ["coach.card.jet.2"] = "速度到 {1} km/h 按住 S 抬頭離地，起落架會自動收起；W 低頭、S 抬頭、A / D 滾轉，壓坡度再拉 S 就轉彎",
@@ -29200,6 +29275,7 @@ return {
     ["coach.turn"] = "轉向",
     ["coach.updown"] = "升 / 降",
     ["coach.yawNose"] = "轉機頭",
+    ["coach.bank"] = "左右滾轉",
     ["coach.zoom"] = "放大",
     ["death.by"] = "被 {1} 擊殺 · {2} 米",
     ["death.byNear"] = "被 {1} 擊殺",
@@ -30732,6 +30808,12 @@ return {
     ["wt.right"] = "右",
     ["wt.rkt"] = "火箭彈",
     ["wt.rotor"] = "旋翼轉速",
+    ["wt.hRotor"] = "轉　速",
+    ["wt.coll"] = "總　距",
+    ["wt.hover"] = "懸　停",
+    ["wt.hoverOn"] = "定高",
+    ["air.hoverOn"] = "懸停：開（Shift 升、Z 降，A / D 左右傾斜，W / S 前後，高度定住）",
+    ["air.hoverOff"] = "懸停：關",
     ["wt.rs.agl"] = "榴",
     ["wt.rs.aglL"] = "榴",
     ["wt.rs.aglR"] = "榴",
@@ -57882,7 +57964,10 @@ function Store.init(G)
     sensAir = { 0.25, 2.5 }, sensVeh = { 0.25, 2.5 },   -- 开飞机 / 开车的鼠标灵敏度（用户 11-28「玩家要能调灵敏度」）
     pv = { 1, 99 },   -- 设置的版本（Settings.lua：老存档的默认值换新默认时用）
     gfx = { s = { auto = true, low = true, mid = true, high = true, ultra = true } },   -- 画质（用户 11-28「设置里增加一个画质调整」）
-    view = { s = { std = true, far = true, max = true } } }   -- 视距（用户 11-29）
+    view = { s = { std = true, far = true, max = true } },   -- 视距（用户 11-29）
+    -- 直升机按键（用户 11-30「设置里要能调这些」）：Enum.KeyCode 的名字（字母数字，客户端认不得就用默认）
+    hkHover = { k = true }, hkUp = { k = true }, hkDown = { k = true }, hkRollL = { k = true }, hkRollR = { k = true }, hkFwd = { k = true },
+    hkBack = { k = true }, hkYawL = { k = true }, hkYawR = { k = true }, hkColUp = { k = true }, hkColDown = { k = true } }
   local function prefsAttr(P)
     local t = (P.data and P.data.prefs) or P.prefsEarly or {}
     local ok, js = pcall(function() return Http:JSONEncode(t) end)
@@ -57897,6 +57982,8 @@ function Store.init(G)
         if type(v) == "boolean" then out[k] = v end
       elseif rule.s then   -- 几个字里挑一个
         if type(v) == "string" and rule.s[v] then out[k] = v end
+      elseif rule.k then   -- 按键名（字母数字，24 个字以内）
+        if type(v) == "string" and #v <= 24 and string.match(v, "^%w+$") then out[k] = v end
       elseif type(v) == "number" and v == v then
         out[k] = math.clamp(v, rule[1], rule[2])
       end
@@ -69940,7 +70027,7 @@ function Coach.init(G)
     jet = { { "W/S", "coach.pitch" }, { "A/D", "coach.roll" }, { "Shift/Ctrl", "coach.throttle" }, { "LMB", "coach.gun" }, { "F", "coach.missile" } },
     jetLand = { { "G", "coach.gearDown" }, { "Ctrl", "coach.throttleDown" } },
     heliSpool = { { nil, "coach.spool" } },
-    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.strafe" }, { "Q/E", "coach.strafe" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）
+    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.bank" }, { "Q/E", "coach.yawNose" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）；11-30 A/D 左右滚转（最多 180°）、Q/E 转机头（最多偏 90°）
     uav = { { "Mouse", "coach.aimSteer" }, { "W/S", "coach.speed" }, { "A/D", "coach.roll" }, { "LMB", "coach.gun" }, { "F", "coach.missile" }, { "Space", "coach.stowPad" } },
     ship = { { "W/S", "coach.telegraph" }, { "A/D", "coach.rudder" }, { "LMB", "coach.fire" }, { "2", "coach.asm" }, { "Space", "coach.leaveShip" } },
     fort = { { "Mouse", "coach.aim" }, { "LMB", "coach.fire" }, { "RMB", "coach.sight" }, { "Space", "coach.leave" } },
@@ -77882,8 +77969,10 @@ function Fly.init(G)
         end
         return approach(cur, want, dt / 0.05)
       end
-      st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.25)
-      st.kR = ramp(st.kR or 0, rollIn, 0.25)
+      -- 用户 11-30 晚「滚筒有些灵敏 要有个开始滚的过程」「飞机抬头机动稍微有一点点灵敏」：滚转 0.25 → 0.7 秒推满（按住慢慢滚起来，一秒后到 100°/s），
+      --   俯仰 0.25 → 0.35 秒
+      st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.35)
+      st.kR = ramp(st.kR or 0, rollIn, 0.7)
       st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end
@@ -78277,7 +78366,9 @@ function Fly.init(G)
       end
       local env = { m = mass, h = p0.Y / AD.M, agl = math.max(0, (p0.Y - d.gearH - math.max(gH, 0)) / AD.M), dCD0 = dCD0, thrK = thrK, out = st.out,
         nzK = math.min(1, (D.m0 + 0.6 * D.fi + 1000) / mass),   -- 重了过载上限按重量打折
-        pathFollow = true }   -- 航迹跟机头：往哪拉就往哪飞，拉得猛掉速（用户 11-30；FlightModel FM.sub 积分那段）
+        -- 航迹跟机头 + 拉杆要俯仰角速度：往哪拉就往哪飞，拉得猛掉速（用户 11-30；FlightModel FM.sub）。起落架放着（进近、着陆、起飞）不开：
+        --   降落照真的物理（不然进近时被托着飘、落点往后拉长）
+        pathFollow = (st.gear or 0) < 0.5 }
       if wa then
         env.ctlK = wa.ctl
         if wa.tail then env.pitchK, env.Mext = 0.25, 0.04 * math.sin(os.clock() * 2.3) end   -- 没了平尾：俯仰不受控、上下乱晃
@@ -78471,14 +78562,34 @@ function Fly.init(G)
     --   教官管周期变距和脚蹬，总距玩家自己管）：W / S 总距（升 / 降，松开自动定高）、鼠标准心定方向（往下前倾往前飞、往上后仰减速）、
     --   A / D、Q / E 侧飞（11-29 起 Q / E 也是侧飞，原来是转机头）。原来 E / Q 升降、W / S 前推后拉
     local fwdIn = 0
-    local sideIn = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
+    local sideIn, adIn = 0, 0
     local yawIn = 0
-    local upIn = ((key(Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
-      - ((key(Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
+    -- 按键都在设置里能改（用户 11-30「设置里要能调这些」：Settings.lua 的「直升机按键」，G.heliKeys）
+    local K = G.heliKeys or {}
+    local function kd(kc, dflt) return key(kc or dflt) end
+    local hov = st.hover == true and not G.mobile
+    local upIn
+    if hov then
+      -- 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后」）：松开升降键就定住这个高度
+      upIn = (kd(K.up, Enum.KeyCode.LeftShift) and 1 or 0) - (kd(K.down, Enum.KeyCode.Z) and 1 or 0)
+    else
+      upIn = ((kd(K.colUp, Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
+        - ((kd(K.colDown, Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
+    end
     if not G.mobile then
-      -- Q / E 侧飞（用户 11-29「直升机 qe 应该对应侧位移而不是机头旋转」）：跟 A / D 一样把桨盘往那边倾，往旁边平移；机头只跟着鼠标转
-      local qe = (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)
-      if qe ~= 0 then sideIn = clamp(sideIn + qe, -1, 1) end
+      -- 用户 11-30「eq 改成机头朝右朝左倾斜」「ad 改成最多能滚 180 度，但是直升机不要引入飞机那个操作系统」（原来 11-29 起 A / D、Q / E 都是侧飞）：
+      --   A / D 滚转：按住桨盘一直往那边滚，最多滚到 180°（倒过来），松开慢慢回平——还是直升机自己这套（拉力顺着桨盘，歪得越多往上托的越少，
+      --     滚过 90° 拉力朝下、往下掉），不是固定翼的飞控；
+      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开转回准心的方位
+      --   悬停时：A / D 桨盘往左 / 右倾（照型号的倾角，高度照样定住：往旁边平移），W / S 桨盘前倾 / 后仰（往前 / 往后飞），鼠标只管机头方位
+      local lr = (kd(K.rollR, Enum.KeyCode.D) and 1 or 0) - (kd(K.rollL, Enum.KeyCode.A) and 1 or 0)
+      if hov then
+        sideIn = lr
+        fwdIn = (kd(K.fwd, Enum.KeyCode.W) and 1 or 0) - (kd(K.back, Enum.KeyCode.S) and 1 or 0)
+      else
+        adIn = lr
+      end
+      st.qeIn = (kd(K.yawR, Enum.KeyCode.E) and 1 or 0) - (kd(K.yawL, Enum.KeyCode.Q) and 1 or 0)
     end
     if G.mobile and controls then
       local ok, mv = pcall(function() return controls:GetMoveVector() end)
@@ -78503,7 +78614,9 @@ function Fly.init(G)
     if G.mobile then
       yrWant = -yawIn * maxR
     else
-      yrWant = clamp(angDiff(st.yaw, st.noseYaw or st.camYaw) * 3.2, -maxR, maxR)
+      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开收回 0（机头转回准心的方位）。往右（E）是方位角减小
+      st.yawOff = approach(st.yawOff or 0, -(st.qeIn or 0) * math.pi / 2, maxR * dt)
+      yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
     if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
     st.yr = approach(st.yr or 0, yrWant, maxR * 2.6 * dt)
@@ -78517,6 +78630,7 @@ function Fly.init(G)
     if not G.mobile then
       local AIM0 = -0.15   -- 坐进来时镜头的俯仰（略往下看）：这时桨盘是平的
       local aimP = st.nosePitch or st.camPitch or AIM0
+      if hov then aimP = AIM0 end   -- 悬停：前后归 W / S，鼠标上下不管桨盘
       -- 用户 11-30「准心往下移动机头压不下去，往上机头也上不去」：原来机头 = (准心 − AIM0) × 1.15、限在型号的最大倾角（22～26°）里——
       --   准心往下压 40°，机头还是只低 26°，机炮、火箭打不到下面；往上也抬不过 26°（想抬头往上打导弹抬不起来）。
       --   现在跟手的比例照旧（准心略往下看时机头平），只是上下限放开：往下最多 60°、往上最多 45°（战雷直升机的鼠标瞄准差不多）——
@@ -78525,14 +78639,25 @@ function Fly.init(G)
       tP = (aimP - AIM0) * 1.15 - fwdIn * maxT
       pDown, pUp = math.max(maxT, rad(60)), math.max(maxT, rad(45))
     end
-    local tR = sideIn * maxT * 0.8
+    -- A / D 滚转（见上），有惯性（用户 11-30「直升机依旧要有惯性」）：滚转角速度按 ROLLA 的角加速度慢慢起来（约半秒到 ROLLR），
+    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。下面桨盘姿态的二阶弹簧再滞后一点
+    local ROLLR, ROLLA = rad(110), rad(240)
+    if st.ground then
+      st.rollV, st.rollT = 0, 0
+    else
+      st.rollV = approach(st.rollV or 0, adIn * ROLLR, ROLLA * dt)
+      st.rollT = (st.rollT or 0) + st.rollV * dt
+      if math.abs(st.rollT) >= math.pi then st.rollT, st.rollV = clamp(st.rollT, -math.pi, math.pi), 0 end
+      if adIn == 0 and math.abs(st.rollV) < 1e-3 then st.rollT = approach(st.rollT, 0, ROLLR * 0.5 * dt) end
+    end
+    local tR = sideIn * maxT + st.rollT
     -- 往前飞得快时转机头：桨盘自动压坡度——要的侧向加速度 = 转弯的向心那份（速度 × 角速度）+ 消掉侧滑的那份（没按 A / D 时），
     --   tan 坡度 = 侧向加速度 / g；坡度给的侧向力把航迹拉着跟机头弯过去（压不过来的那一截就是侧滑，靠侧面阻力慢慢吃掉）
-    if not st.ground then
-      local aLat = spd * -st.yr - ((sideIn == 0) and vr * 0.8 or 0)
-      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf)
+    if not st.ground and math.abs(st.rollT) < maxT then   -- 自动压坡度（协调转弯）只在没自己滚的时候
+      local aLat = spd * -st.yr - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
+      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
     end
-    tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -maxT, maxT)
+    tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -math.pi, math.pi)
     if st.ground then tP, tR = 0, 0 end
     -- 桨盘姿态：二阶弹簧（有惯性、接近临界阻尼，一秒左右到位）
     st.pR = (st.pR or 0) + ((tP - st.tiltP) * 12 - (st.pR or 0) * 6.5) * dt
@@ -78542,6 +78667,18 @@ function Fly.init(G)
     -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
     local colWant = upIn
     if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
+    if hov then
+      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去，桨盘倾斜少托的那份提前补上（倾斜着平移也不掉高度）
+      local kC = d.climb * 0.6 / GS / heavy
+      local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
+      local ff = (1 / math.max(tiltY, 0.5) - 1) / math.max(kC, 0.05)
+      if upIn ~= 0 or not st.hoverAlt then
+        st.hoverAlt = st.cf.Position.Y
+        colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
+      else
+        colWant = clamp((st.hoverAlt - st.cf.Position.Y) * 0.06 - st.vy * 0.18 + ff, -0.8, 1)
+      end
+    end
     if st.ground and upIn <= 0 then colWant = -0.5 end
     if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
     st.col = approach(st.col or 0, colWant, dt * 1.6)
@@ -78673,7 +78810,24 @@ function Fly.init(G)
       end
     end
   end)
+  -- 直升机悬停（用户 11-30「h 键改成悬停」，键在设置里能改）：短按（0.35 秒以内松开）开 / 关；长按照旧是回机库（Hud.lua）
+  UIS.InputBegan:Connect(function(io, gp)
+    if gp or not st or not st.pilot or st.d.kind ~= "heli" or G.mobile then return end
+    local hk = (G.heliKeys and G.heliKeys.hover) or Enum.KeyCode.H
+    if io.KeyCode == hk then st.hoverDownT = os.clock() end
+  end)
   UIS.InputEnded:Connect(function(io)
+    if st and st.pilot and st.d.kind == "heli" and st.hoverDownT then
+      local hk = (G.heliKeys and G.heliKeys.hover) or Enum.KeyCode.H
+      if io.KeyCode == hk then
+        if os.clock() - st.hoverDownT < 0.35 then
+          st.hover = not st.hover
+          st.hoverAlt = st.cf.Position.Y
+          if G.toast then G.toast(T(st.hover and "air.hoverOn" or "air.hoverOff"), "info") end
+        end
+        st.hoverDownT = nil
+      end
+    end
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end
@@ -110758,7 +110912,13 @@ function Settings.init(G)
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far" }
+    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far",
+    -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
+    hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
+    hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
+  -- 直升机按键：设置项的键 → Fly.lua 用的名字
+  local HELI_KEYS = { hover = "hkHover", up = "hkUp", down = "hkDown", rollL = "hkRollL", rollR = "hkRollR", fwd = "hkFwd", back = "hkBack",
+    yawL = "hkYawL", yawR = "hkYawR", colUp = "hkColUp", colDown = "hkColDown" }
   -- 画质（用户 11-28「设置里增加一个画质调整」）：auto 按帧率自己调（Fx.lua 的自动画质，G.perfK 0.55～1.2）；别的几档把 G.perfK 定死——
   --   树林石头画多远（Scenery）、爆炸烟火的粒子数（VfxLib.perfK）、士兵画多远、远处景深 / 太阳光束（低于 0.7 关）、特效阴影（低于 0.8 关）、
   --   飞机尾焰的细节（AirModels）都跟着它；「低」另外关掉整个场景的阴影（Lighting.GlobalShadows，只在本机）
@@ -110850,6 +111010,14 @@ function Settings.init(G)
     G.airMouseAim, G.camRollK, G.autoGearOff = P.airAim ~= "kb", P.camRoll, P.autoGear == false
     G.sensAirK, G.sensVehK = P.sensAir, P.sensVeh   -- 开飞机 / 开车时再乘一档（用户 11-28「玩家要能调灵敏度」）
     if G.flyMouseAim then pcall(G.flyMouseAim, G.airMouseAim, true) end
+    -- 直升机按键（名字不认得就用默认的）
+    local hk = {}
+    for name, pk in pairs(HELI_KEYS) do
+      local ok, kc = pcall(function() return Enum.KeyCode[P[pk]] end)
+      if not ok or kc == nil then kc = Enum.KeyCode[DEF[pk]] end
+      hk[name] = kc
+    end
+    G.heliKeys = hk
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
@@ -111017,6 +111185,7 @@ function Settings.init(G)
     { key = "ctl", zh = "操作设置", en = "Controls" },
     { key = "ground", zh = "陆战设置", en = "Ground battles" },
     { key = "air", zh = "空战设置", en = "Air battles" },
+    { key = "heli", zh = "直升机按键", en = "Helicopter keys" },
     { key = "snd", zh = "声音", en = "Sound" },
     { key = "code", zh = "兑换码", en = "Redeem code" },
   }
@@ -111069,6 +111238,18 @@ function Settings.init(G)
       note = L("鼠标瞄准时地平线一直是平的", "With mouse aim the horizon always stays level") },
     { cat = "air", key = "autoGear", kind = "check", zh = "起飞后自动收起落架", en = "Auto-retract landing gear after takeoff",
       note = L("战雷里要自己按 G；襟翼照战雷自动", "War Thunder leaves gear to you (G); flaps are automatic") },
+    -- 直升机按键（点一下再按一个键改；Esc 取消；右下「恢复默认」恢复这一页）
+    { cat = "heli", key = "hkHover", kind = "key", zh = "悬停（开 / 关）", en = "Hover (toggle)", note = L("短按切换；长按照旧是回机库", "Tap to toggle; hold still returns to hangar") },
+    { cat = "heli", key = "hkUp", kind = "key", zh = "悬停时：上升", en = "Hover: climb" },
+    { cat = "heli", key = "hkDown", kind = "key", zh = "悬停时：下降", en = "Hover: descend" },
+    { cat = "heli", key = "hkFwd", kind = "key", zh = "悬停时：往前", en = "Hover: forward" },
+    { cat = "heli", key = "hkBack", kind = "key", zh = "悬停时：往后", en = "Hover: back" },
+    { cat = "heli", key = "hkColUp", kind = "key", zh = "平时：升（总距）", en = "Collective up" },
+    { cat = "heli", key = "hkColDown", kind = "key", zh = "平时：降（总距）", en = "Collective down" },
+    { cat = "heli", key = "hkRollL", kind = "key", zh = "往左滚 / 悬停时往左倾斜", en = "Roll left / hover: bank left" },
+    { cat = "heli", key = "hkRollR", kind = "key", zh = "往右滚 / 悬停时往右倾斜", en = "Roll right / hover: bank right" },
+    { cat = "heli", key = "hkYawL", kind = "key", zh = "机头往左", en = "Nose left" },
+    { cat = "heli", key = "hkYawR", kind = "key", zh = "机头往右", en = "Nose right" },
     { cat = "snd", key = "vol", kind = "slider", zh = "总音量", en = "Master volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
     { cat = "snd", key = "voice", kind = "check", zh = "车组语音", en = "Crew voice", note = L("装填完毕、发现敌人、被击中……", "Loaded, enemy spotted, hit…") },
     { cat = "code", key = "code", kind = "code", zh = "兑换码", en = "Redeem code" },
@@ -111192,6 +111373,42 @@ function Settings.init(G)
         openDrop = list
       end)
       return function() b.Text = label() end
+    elseif it.kind == "key" then   -- 改键：点一下按钮写「按一个键……」，下一个按下的键盘键就是它；Esc 取消
+      local b = btn(r, "", UD2(0, 150, 0, 28), UD2(0, CX, 0, 2), TH.S.body)
+      b.Name = "Key_" .. key
+      b.Font = TH.F.mono
+      local waiting = false
+      local function keyName(n)
+        local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space") }
+        return NICE[n] or n
+      end
+      local function refresh()
+        if waiting then
+          b.Text = L("按一个键……", "Press a key…")
+          b.TextColor3 = TH.C.WARN
+        else
+          b.Text = keyName(P[key])
+          b.TextColor3 = TH.C.TEXT
+        end
+      end
+      b.MouseButton1Click:Connect(function()
+        waiting = true
+        refresh()
+        local conn
+        conn = UIS.InputBegan:Connect(function(io)
+          if io.UserInputType ~= Enum.UserInputType.Keyboard then return end
+          conn:Disconnect()
+          waiting = false
+          if io.KeyCode ~= Enum.KeyCode.Escape and io.KeyCode ~= Enum.KeyCode.Unknown then
+            P[key] = io.KeyCode.Name
+            changed()
+          end
+          refresh()
+        end)
+      end)
+      G.settingsKeyBtn = G.settingsKeyBtn or {}
+      G.settingsKeyBtn[key] = b   -- 测试用
+      return refresh
     elseif it.kind == "code" then
       r.Size = UD2(1, 0, 0, 120)
       local box = Instance.new("TextBox")
@@ -132098,11 +132315,14 @@ function WtFlight.init(G)
     return r
   end
   local nRows = 0
+  local heliMode = false   -- 直升机：参数表挪到画面中间偏左、一律绿色（用户 11-30 照战雷直升机的截图）
   local function put(mk, lab, val, ext, labCol, valCol)
     nRows += 1
     local r = row(nRows)
     r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = mk or "", lab or "", val or "", ext or ""
-    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or LAB, valCol or TXT, valCol or TXT
+    local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
+    if heliMode and valCol == TXT then valCol = nil end
+    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or dl, valCol or dv, valCol or dv
     r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = true, true, true, true
   end
   local function gap()
@@ -132182,6 +132402,29 @@ function WtFlight.init(G)
     r.p, r.t, r.v = p, t, r.v or V()
     return r.v
   end
+
+  -- 直升机的锁定框（用户 11-30「直升机锁定改成这样」，战雷卡-50 的截图）：长方形框、四边中间各伸出一根短刻度、正中一个小圈；
+  --   锁上了红色，导引头 / 雷达还在跟踪时白色一闪一闪；右边写距离
+  local hbox = frame(gui, UDim2.fromOffset(104, 64), UD2(), INK, 1, V2(0.5, 0.5))
+  hbox.Name = "WtHeliLock"
+  local hboxS = Instance.new("UIStroke")
+  hboxS.Color, hboxS.Thickness = RED, 1.8
+  hboxS.Parent = hbox
+  local hparts = { hboxS }
+  for _, t0 in ipairs({ { 0.5, 0, 1.8, 10, V2(0.5, 1) }, { 0.5, 1, 1.8, 10, V2(0.5, 0) }, { 0, 0.5, 10, 1.8, V2(1, 0.5) }, { 1, 0.5, 10, 1.8, V2(0, 0.5) } }) do
+    local tk = frame(hbox, UDim2.fromOffset(t0[3], t0[4]), UD2(t0[1], 0, t0[2], 0), RED, 0, t0[5])
+    tk.Name = "Tick"
+    table.insert(hparts, tk)
+  end
+  local hcirc, hcircS = ringOf(hbox, 16, RED, 1.6)
+  hcirc.Name = "Center"
+  table.insert(hparts, hcircS)
+  local hDist = label(hbox, UDim2.fromOffset(90, 15), UD2(1, 8, 0, 0), 13, RED, MONO)
+  hDist.Name = "Range"
+  hDist.TextStrokeTransparency = 0.3
+  table.insert(hparts, hDist)
+  hbox.Visible = false
+  W.heliLock = hbox   -- 测试用
 
   ---------------------------------------------------------------- 顶上：航向罗盘
   local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
@@ -132271,6 +132514,47 @@ function WtFlight.init(G)
   local selS = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -132 or -100), 14, TXT, SANS)
   selW.Name, selS.Name = "WtSelWeapon", "WtSeeker"
 
+  ---------------------------------------------------------------- 直升机：机头 W 标记、速度矢量、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图）
+  --   照截图的布局，图都是线段、字拼的：机头一个「—\/\/—」（跟着机身滚转转）、速度方向一个小圈带三根短线（飞机往哪飘）、
+  --   画面中间偏右一根竖的高度尺（每 10 米一格、50 米一个数，跟着高度上下走；正中间一根横线、左边写现在的高度「117 米」），
+  --   尺子顶上写升降速度「8.3 m/s」、尺子右边一个小块按升降速度上下挪（往上爬在中线上面）
+  local HG = { w = {}, vv = nil, tape = nil }
+  for i = 1, 6 do HG.w[i] = seg(gui, HUD, 1.6) end
+  HG.vv = frame(gui, UDim2.fromOffset(40, 40), UD2(), INK, 1, V2(0.5, 0.5))
+  HG.vv.Name = "HeliVV"
+  do
+    local f = ringOf(HG.vv, 12, HUD, 1.4)
+    f.Name = "Ring"
+    for _, d0 in ipairs({ { -14, 0, 8, 1.4 }, { 14, 0, 8, 1.4 }, { 0, -12, 1.4, 7 } }) do
+      frame(HG.vv, UDim2.fromOffset(d0[3], d0[4]), UD2(0.5, d0[1], 0.5, d0[2]), HUD, 0, V2(0.5, 0.5))
+    end
+  end
+  local TAPE_H, TAPE_PX = 240, 2   -- 尺子高 240 像素，1 米 2 像素（上下各看得到 60 米）
+  HG.tape = frame(gui, UDim2.fromOffset(70, TAPE_H), UD2(0.5, 230, 0.5, -10), INK, 1, V2(0, 0.5))
+  HG.tape.Name = "HeliAlt"
+  HG.tape.ClipsDescendants = true
+  frame(HG.tape, UDim2.fromOffset(1.6, TAPE_H), UD2(0, 0, 0, 0), HUD, 0)   -- 竖线
+  HG.ticks = {}
+  for i = 1, 16 do
+    local tk = frame(HG.tape, UDim2.fromOffset(8, 1.4), UD2(), HUD, 0, V2(0, 0.5))
+    local tl = label(HG.tape, UDim2.fromOffset(40, 14), UD2(), 12, HUD, MONO, V2(0, 0.5))
+    HG.ticks[i] = { tk = tk, tl = tl }
+  end
+  HG.vsMark = frame(gui, UDim2.fromOffset(10, 4), UD2(), HUD, 0, V2(0, 0.5))   -- 升降速度的小块（尺子右边）
+  HG.vsBar = frame(gui, UDim2.fromOffset(1.6, 2), UD2(), HUD, 0.3, V2(0.5, 0))
+  HG.altLine = frame(gui, UDim2.fromOffset(22, 1.6), UD2(), HUD, 0, V2(1, 0.5))   -- 尺子正中的横线（现在的高度）
+  HG.altText = label(gui, UDim2.fromOffset(90, 18), UD2(), 15, HUD, MONO, V2(1, 0.5), Enum.TextXAlignment.Right)
+  HG.altText.Name = "HeliAltText"
+  HG.vsText = label(gui, UDim2.fromOffset(90, 16), UD2(), 13, HUD, MONO, V2(0, 1))
+  HG.vsText.Name = "HeliVsText"
+  local function heliShow(on)
+    for _, f in ipairs(HG.w) do if not on then f.Visible = false end end
+    HG.vv.Visible, HG.tape.Visible, HG.vsMark.Visible, HG.vsBar.Visible, HG.altLine.Visible, HG.altText.Visible, HG.vsText.Visible =
+      on, on, on, on, on, on, on
+  end
+  heliShow(false)
+  W.heli = HG   -- 测试用
+
   ---------------------------------------------------------------- 每帧
   local lastT = -9
   local function px(degs)   -- 离轴角 → 屏幕上离画面中心多少像素（按镜头视场）
@@ -132296,23 +132580,32 @@ function WtFlight.init(G)
     local pos = cf.Position
     local jet = d.kind == "jet"
 
-    -- ① 左上参数表
+    -- ① 左上参数表（直升机：画面中间偏左、全绿，转速 / 总距 / 速度，用户 11-30 的截图）
     nRows = 0
-    local thr = st.thr or 0
-    if jet then
-      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED)
-      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5))) end
+    heliMode = not jet
+    if heliMode then
+      list.Position = UD2(0.5, -430, 0.5, -60)
     else
-      put(nil, T("wt.rotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
+      list.Position = UD2(0, LIST_X, 0, mobile and 64 or 58)
     end
+    local thr = st.thr or 0
     local hM = pos.Y / AD.M
     local rho, a = atmo(hM)
     local tas = st.vel.Magnitude / AD.M
-    put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)))
-    put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
-    put(nil, T("wt.mach"), string.format("%.2f", tas / a))
-    put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)))
-    put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)))
+    if jet then
+      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED)
+      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5))) end
+      put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)))
+      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      put(nil, T("wt.mach"), string.format("%.2f", tas / a))
+      put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)))
+      put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)))
+    else
+      put(nil, T("wt.hRotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
+      put(nil, T("wt.coll"), string.format("%d %%", math.floor(50 + 50 * clamp((st.c and st.c.col) or st.col or 0, -1, 1) + 0.5)))
+      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      if st.hover then put(nil, T("wt.hover"), T("wt.hoverOn")) end   -- 悬停开着（H）：定高
+    end
     gap()
     -- 挂的弹：一种一行（机炮放最后），选中的前面「›」
     local items = info.wl or {}
@@ -132336,8 +132629,10 @@ function WtFlight.init(G)
     if gunIt then
       put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gunIt.n or 0), T("aw." .. gunIt.wid), nil, ((gunIt.n or 0) > 0) and TXT or RED)
     end
-    put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT)
-    gap()
+    if jet then
+      put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT)
+      gap()
+    end
     -- 发动机：每台一组油温、引擎温度——跟着发动机真实的状态走（用户 11-26「飞机发动机有 bug」）：
     --   原来开加力一分钟油温过 105 °C 就挂一个橙色的「还能撑多久」倒计时，可油温最高只到 116 °C，倒计时永远停在 0:33 走不完
     --   （喷气机在这里不会过热坏掉，战雷的喷气机也不过热）——倒计时去掉；
@@ -132361,11 +132656,15 @@ function WtFlight.init(G)
     local nEng = (d.eng and #d.eng > 0) and #d.eng or 1
     local hurt = not dead and engK < 1
     local col = (dead and RED) or (hurt and ORG) or TXT
-    for _ = 1, math.min(nEng, 3) do
-      put("", T("wt.oil"), string.format("%d°C", math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col)
-      put("", T("wt.eng"), dead and string.format("%d°C %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format("%d°C", math.floor(eng.egt + 0.5)),
+    -- 直升机都是双发（截图：油温 1、引擎 1、油温 2、引擎 2），燃油量放最后
+    local nShow = jet and math.min(nEng, 3) or 2
+    for ei = 1, nShow do
+      local sfx = jet and "" or (" " .. ei)
+      put("", T("wt.oil") .. sfx, string.format("%d°C", math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col)
+      put("", T("wt.eng") .. sfx, dead and string.format("%d°C %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format("%d°C", math.floor(eng.egt + 0.5)),
         nil, (dead or hurt) and col or nil, col)
     end
+    if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
       r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = false, false, false, false
@@ -132373,7 +132672,57 @@ function WtFlight.init(G)
 
     -- ② 机头 ⊕、导弹的大圈小圈
     local bp, bon = proj(pos + cf.LookVector * 600)
-    bore.Position, bore.Visible = bp, bon and not st.eo and not st.bsight
+    bore.Position, bore.Visible = bp, bon and not st.eo and not st.bsight and jet
+    -- 直升机：机头 W 标记（跟着机身滚转转）、速度矢量、右边高度尺
+    local heliOn = not jet and not st.eo and not st.bsight
+    heliShow(heliOn)
+    if heliOn then
+      local rv, uv = cf.RightVector, cf.UpVector
+      local roll = math.atan2(-rv.Y, uv.Y)   -- 往右滚为正
+      local cx, cy = bp.X.Offset + cam.ViewportSize.X * bp.X.Scale, bp.Y.Offset + cam.ViewportSize.Y * bp.Y.Scale
+      local cr, sr = math.cos(roll), math.sin(roll)
+      local PTS = { { -38, 0 }, { -16, 0 }, { -8, 8 }, { 0, 0 }, { 8, 8 }, { 16, 0 }, { 38, 0 } }
+      for i = 1, 6 do
+        local a0, b0 = PTS[i], PTS[i + 1]
+        local x0, y0 = a0[1] * cr - a0[2] * sr, a0[1] * sr + a0[2] * cr
+        local x1, y1 = b0[1] * cr - b0[2] * sr, b0[1] * sr + b0[2] * cr
+        if bon then setSeg(HG.w[i], cx + x0, cy + y0, cx + x1, cy + y1) else HG.w[i].Visible = false end
+      end
+      local v = st.vel
+      if v.Magnitude > 4 then
+        local vp, von = proj(pos + v.Unit * 600)
+        HG.vv.Position, HG.vv.Visible = vp, von
+      else
+        HG.vv.Visible = false
+      end
+      -- 高度尺（雷达高：离地多高，米）
+      local altM = math.max(0, info.agl or 0)
+      local base = math.floor(altM / 10) * 10
+      for i, tkI in ipairs(HG.ticks) do
+        local mark = base + (i - 8) * 10
+        local y = TAPE_H / 2 - (mark - altM) * TAPE_PX
+        local big = mark % 50 == 0
+        tkI.tk.Visible = mark >= 0
+        tkI.tk.Size = UDim2.fromOffset(big and 14 or 7, 1.4)
+        tkI.tk.Position = UD2(0, 0, 0, y)
+        tkI.tl.Visible = big and mark >= 0
+        tkI.tl.Text = tostring(mark)
+        tkI.tl.Position = UD2(0, 18, 0, y)
+      end
+      local tp = HG.tape.Position
+      local tx = cam.ViewportSize.X * 0.5 + tp.X.Offset
+      local ty = cam.ViewportSize.Y * 0.5 + tp.Y.Offset
+      HG.altLine.Position = UDim2.fromOffset(tx, ty)
+      HG.altText.Position = UDim2.fromOffset(tx - 26, ty)
+      HG.altText.Text = T("wt.m", math.floor(altM + 0.5))
+      local vsM = v.Y / AD.M
+      local off = clamp(vsM, -15, 15) * 7   -- 1 m/s 7 像素，最多上下 105
+      HG.vsMark.Position = UDim2.fromOffset(tx + 4, ty - off)
+      HG.vsBar.Position = UDim2.fromOffset(tx + 9, ty - math.max(off, 0))
+      HG.vsBar.Size = UDim2.fromOffset(1.6, math.max(1, math.abs(off)))
+      HG.vsText.Position = UDim2.fromOffset(tx + 6, ty - TAPE_H / 2 - 2)
+      HG.vsText.Text = string.format("%.1f m/s", vsM)
+    end
     local w = info.w
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
     if missile and bon and not st.eo and not st.bsight then
@@ -132455,7 +132804,22 @@ function WtFlight.init(G)
       local rp, ron = proj(st.rdLock.p)
       if ron then blk, tgt = { on = true, p = rp, dist = st.rdLock.dist }, st.rdLock end
     end
-    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
+    hbox.Visible = false
+    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight and not jet then   -- 直升机：截图那种红框
+      box.Visible = false
+      hbox.Visible = true
+      hbox.Position = blk.p
+      local locked = blk.locked == true or (tgt == st.rdLock)
+      local col = locked and RED or WHITE
+      local blink = locked or (math.floor(t * 4) % 2 == 0)
+      for _, o in ipairs(hparts) do
+        if o:IsA("UIStroke") then o.Color, o.Transparency = col, blink and 0 or 0.7
+        elseif o:IsA("TextLabel") then o.TextColor3 = col
+        else o.BackgroundColor3, o.BackgroundTransparency = col, blink and 0 or 0.7 end
+      end
+      local m = (blk.dist or 0) / AD.M
+      hDist.Text = (m >= 1000) and string.format("%.2f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+    elseif blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
       box.Visible = true
       box.Position = blk.p
       local m = (blk.dist or 0) / AD.M
@@ -132642,6 +133006,8 @@ function WtFlight.init(G)
 
   function G.wtFlightOff()
     gui.Enabled = false
+    heliShow(false)
+    hbox.Visible = false
   end
   G.wtFlightGui = gui   -- 测试用
   G.frameConn("WtFlight", function()
