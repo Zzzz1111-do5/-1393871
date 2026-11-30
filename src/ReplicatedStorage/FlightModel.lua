@@ -48,8 +48,16 @@ local ROLL_CMD = 100
 FM.ROLL_CMD = ROLL_CMD
 -- 航迹跟机头（用户 11-30「我往哪拉它就得往哪飞，可以因为我拉减速，但是不可以还在往原来的方向飞」；见 FM.sub 积分那段）：
 --   迎角超过 PF_A0 的那部分按每秒 PF_K 倍把速度方向往机头转，转过去每 1 弧度掉 PF_BLEED 成速度；只给玩家开（env.pathFollow）
-local PF_A0, PF_K, PF_BLEED = 6 * RAD, 6, 0.15
+--   11-30 晚「拉到机头朝上的时候飞机还是往前飞」：4° 起帮、每秒 10 倍；原来 1.25～1.6 倍失速速度以下就不帮（拉到机头朝上、速度一掉航迹就不跟了），
+--   现在帮到 0.55～0.85 倍失速速度（再慢就是真失速：照样掉下来）
+local PF_A0, PF_K, PF_BLEED = 4 * RAD, 10, 0.15
 FM.PF = { a0 = PF_A0, k = PF_K, bleed = PF_BLEED }
+-- 玩家键盘拉杆要俯仰角速度（用户 11-30 晚「飞机往上拉的时候还是可以感觉到有个反作用力跟我作对」「抬头机动稍微有一点点灵敏」）：
+--   原来拉杆要过载（按这个速度拉得出来的过载分），拉着拉着掉了速、拉得出来的过载变小，机头越抬越慢——像有股力往回顶。
+--   现在（env.pathFollow 的玩家飞机）满杆要的俯仰角速度 = 这一型的 qmax × PQ_K，高速时按过载上限封顶（9 g、200 米 / 秒约 25°/s），
+--   按住多久机头就匀速抬多久；松杆照旧保持俯仰角，快失速时迎角保护照旧刹住
+local PQ_K = 1.3
+FM.PQ_K = PQ_K
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
 local function lerp(a, b, t) return a + (b - a) * t end
@@ -718,6 +726,13 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     --   飞控不再管迎角、过载——拉满杆机头仰过 90° 再推回来是眼镜蛇，有推力矢量的低速一直拉着能翻一整圈（库尔比特）；
     --   松杆：飞控把迎角拉回到配平（在限制以内），不会一直挂在大迎角上；能拉多快看真的力矩（平尾在分离气流里没劲，推力矢量顶上）
     local ovr = inp.ovr and mode == "stick"
+    if env.pathFollow and mode == "stick" and not ovr then   -- 玩家键盘：拉杆要俯仰角速度（见上面 PQ_K）
+      local sP = shp(clamp(inp.sy or 0, -1, 1))
+      if abs(sP) > 0.02 then
+        local qP = D.qmax * PQ_K
+        if sP >= 0 then qc = sP * math.min(qP, nzP * G0 / Vn) else qc = sP * math.min(qP * 0.6, abs(nzN) * G0 / Vn) end
+      end
+    end
     if ovr then
       local s = shp(clamp(inp.sy or 0, -1, 1))
       local qmx = tvc and 1.6 or 1.0
@@ -824,7 +839,8 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     if pc * be > 0 then pc = pc * clamp(1 - (abs(be) - 1.5 * RAD) / (4 * RAD), 0.2, 1) end
     -- 前置滤波：压杆按型号的时间常数起来；松杆（往零收、反打）快三倍——滚得起来要时间，停住要干脆（用户 11-25「松手一两帧就收住」）
     local tpe = (abs(pc) < abs(F.pf) or pc * F.pf < 0) and D.tp * 0.35 or D.tp
-    if inp.lin then tpe = tpe * 0.5 end   -- 键盘：杆量本来就是匀速推的，前置滤波减半（同俯仰）
+    -- 键盘：杆量本来就是匀速推的，原来前置滤波减半；用户 11-30 晚「滚筒有些灵敏，要有个开始滚的过程」：玩家的飞机（pathFollow）不减半
+    if inp.lin and not env.pathFollow then tpe = tpe * 0.5 end
     F.pf = F.pf + (pc - F.pf) * (1 - exp(-h / tpe))
     local kp = lerp(10, 13, qk) * bw
     local Lreq = Ixx * kp * (F.pf - p) - (Iyy - Izz) * q * r
@@ -900,7 +916,8 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
       --   再收住滚转角速度（最多用满杆副翼的一半）；快失速时逐渐不管（掉翼照真的来），断翼的那份不顶（照样往断的那边滚）
       local L0 = qSb * (D.Clb * sbe + Clp * ph + D.Clr * rh)
       local hold = safeDiv(-Ixx * 6 * p - (Iyy - Izz) * q * r - L0, La, (rev >= 0) and 1 or -1)
-      da_c = clamp(hold, -0.5 * daFull, 0.5 * daFull) * (1 - smooth(0.8 * D.aSr, D.aSr, aa))
+      -- 11-30「不管在什么角度都不要回正」：最多用满杆副翼的八成（原来一半：A-10、轰-6K 压到 80° 松手 6 秒还往回走 3° 多）
+      da_c = clamp(hold, -0.8 * daFull, 0.8 * daFull) * (1 - smooth(0.8 * D.aSr, D.aSr, aa))
     end
     dr_c = -shp(clamp(inp.sz or 0, -1, 1)) * D.drr * clamp(sqrt(20000 / math.max(qb, 1)), 0.3, 1) + D.Kr * r
   end
@@ -942,6 +959,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   --   迎角超过 PF_A0 的那部分：速度方向按每秒 PF_K 倍往机头那边转（只在机体的俯仰平面里：侧滑、方向舵照旧），转过去的角度按 PF_BLEED 掉速——
   --   拉得越猛掉得越多；平飞、小机动（迎角 8° 以内）照原来的物理。慢到快失速（1.25 倍失速速度以下）逐渐不帮：照真的失速、掉高度；
   --   过失速机动（按 T）、倒着来流不管。只有玩家开的飞机打开（env.pathFollow，Fly.lua），AI、测试照原来的物理
+  local pfN = 0
   if env.pathFollow and not inp.ovr then
     local uF = -(bX * Vx + bY * Vy + bZ * Vz)   -- 机体前向
     local vR = rX * Vx + rY * Vy + rZ * Vz       -- 右
@@ -949,9 +967,9 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     local vP = sqrt(uF * uF + wD * wD)
     local a1 = atan2(wD, uF)
     local ex = abs(a1) - PF_A0
-    if ex > 0 and abs(a1) < 1.2 and vP > 20 then
+    if ex > 0 and abs(a1) < 1.4 and vP > 15 then
       local Vs = sqrt(2 * m * G0 / (rho * D.S * math.max(D.CLm, 0.5)))
-      local k = smooth(1.25 * Vs, 1.6 * Vs, vP)
+      local k = smooth(0.55 * Vs, 0.85 * Vs, vP)
       local turn = math.min(ex, PF_K * ex * h) * k
       if turn > 0 then
         local a2 = a1 - turn * ((a1 >= 0) and 1 or -1)
@@ -959,6 +977,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
         uF, wD = v2 * cos(a2), v2 * sin(a2)
         Vx, Vy, Vz = -bX * uF + rX * vR - uX * wD, -bY * uF + rY * vR - uY * wD, -bZ * uF + rZ * vR - uZ * wD
         F.pfTurn = (F.pfTurn or 0) + turn   -- 测试用：一共帮着转了多少
+        pfN = turn / h * v2 / G0 * ((a1 >= 0) and 1 or -1)   -- 帮着转的那份也是过载（算进 F.nz：过载表、撕翼照它）
       end
     end
   end
@@ -996,7 +1015,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
   local nq = sqrt(w * w + x * x + y * y + z * z)
   F.qw, F.qx, F.qy, F.qz = w / nq, x / nq, y / nq, z / nq
   F.al, F.be, F.M, F.Va, F.T, F.qb = al, be, M, Va, T, qb
-  F.nz = -Fz / (m * G0)
+  F.nz = -Fz / (m * G0) + pfN
   F.phi, F.th = phi, th
   F.ax, F.ay, F.az = ax, ay + G0, az   -- 不含重力的加速度（镜头用）
   return Vx * h, Vy * h, Vz * h

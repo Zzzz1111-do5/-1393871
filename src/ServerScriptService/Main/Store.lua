@@ -70,7 +70,10 @@ function Store.init(G)
     sensAir = { 0.25, 2.5 }, sensVeh = { 0.25, 2.5 },   -- 开飞机 / 开车的鼠标灵敏度（用户 11-28「玩家要能调灵敏度」）
     pv = { 1, 99 },   -- 设置的版本（Settings.lua：老存档的默认值换新默认时用）
     gfx = { s = { auto = true, low = true, mid = true, high = true, ultra = true } },   -- 画质（用户 11-28「设置里增加一个画质调整」）
-    view = { s = { std = true, far = true, max = true } } }   -- 视距（用户 11-29）
+    view = { s = { std = true, far = true, max = true } },   -- 视距（用户 11-29）
+    -- 直升机按键（用户 11-30「设置里要能调这些」）：Enum.KeyCode 的名字（字母数字，客户端认不得就用默认）
+    hkHover = { k = true }, hkUp = { k = true }, hkDown = { k = true }, hkRollL = { k = true }, hkRollR = { k = true }, hkFwd = { k = true },
+    hkBack = { k = true }, hkYawL = { k = true }, hkYawR = { k = true }, hkColUp = { k = true }, hkColDown = { k = true } }
   local function prefsAttr(P)
     local t = (P.data and P.data.prefs) or P.prefsEarly or {}
     local ok, js = pcall(function() return Http:JSONEncode(t) end)
@@ -85,6 +88,8 @@ function Store.init(G)
         if type(v) == "boolean" then out[k] = v end
       elseif rule.s then   -- 几个字里挑一个
         if type(v) == "string" and rule.s[v] then out[k] = v end
+      elseif rule.k then   -- 按键名（字母数字，24 个字以内）
+        if type(v) == "string" and #v <= 24 and string.match(v, "^%w+$") then out[k] = v end
       elseif type(v) == "number" and v == v then
         out[k] = math.clamp(v, rule[1], rule[2])
       end

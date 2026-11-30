@@ -1029,3 +1029,14 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **航迹跟机头**（用户 11-30「我往哪拉它就得往哪飞，可以因为我拉减速，但是不可以还在往原来的方向飞」）：FM.sub 速度积分后，`env.pathFollow`（只有 Fly.lua 玩家开的飞机给）
   且没按 T：迎角超过 PF_A0 = 6° 的那部分，速度在机体俯仰平面里按每秒 PF_K = 6 倍往机头转，转过去每弧度掉 PF_BLEED = 15% 速度；1.25～1.6 倍失速速度之间渐渐打开（快失速不帮）。
   这份加速度不算进 F.nz（过载表、撕翼判定照气动力）。AI、离线测试不开（不传 env.pathFollow）。测试 `lune run tools/test/pullpath.luau`（开 / 关对比、平飞不受影响）。
+
+### B（11-30 晚：飞机拉杆手感、直升机操纵 / 悬停 / 改键 / 仪表 / 锁定框）
+- **飞机**：FlightModel 加 PQ_K = 1.3：玩家（env.pathFollow）的键盘拉杆要俯仰角速度 = qmax × 1.3，按 nzP·g/V 封顶（不再是过载指令，掉速不越拉越慢）；
+  航迹跟机头改成 PF_A0 = 4°、PF_K = 10、0.55～0.85 倍失速速度渐开、迎角 80° 以内；帮着转的那份加速度算进 F.nz（过载表、撕翼照它）；
+  玩家的飞机键盘滚转前置滤波不再减半；Fly.lua 键盘滚转杆量 0.7 秒推满、俯仰 0.35 秒；起落架放着不开 pathFollow。离线 `tools/test/pullpath.luau` 改写（满杆 4 秒的
+  机头角速度不衰减、机头竖起时航迹跟上、滚转有起转、平飞不受影响），norecenter.luau 按玩家配置跑（env.pathFollow = true）。
+- **直升机操纵**（Fly.lua heliPhysics，还是直升机自己的物理）：A / D 滚转（st.rollV 角加速度 240°/s²、最快 110°/s、最多 ±180°，松手停住后回平），
+  Q / E 机头偏角（st.yawOff ±90°，按尾桨转速），H 悬停（st.hover：Shift / Z 升降，松手定高 st.hoverAlt + 桨盘倾斜补偿；A / D 桨盘侧倾 ±tilt、W / S 前后、鼠标上下不管桨盘），
+  短按（< 0.35 秒）切换，长按照旧 Hud.lua 回机库。按键全部走 G.heliKeys（Settings.lua 新分类「直升机按键」，kind = "key" 的改键行；DEF 里 hk*；Store.lua PREFS 的 { k = true } 收键名）。
+- **直升机仪表**（WtFlight.lua）：heliMode 时参数表挪到 (0.5, −430, 0.5, −60)、全绿、头三行转速 / 总距 / 速度、双发编号、燃油量放最后；W.heli（W 标记 6 段、速度矢量、高度尺 HeliAlt、HeliAltText、HeliVsText），
+  直升机的锁定框 W.heliLock（WtHeliLock：长方形 + 四根刻度 + 中心圈 + 距离，锁上红、跟踪白闪）。测试 tools/mock/heli.lua ⑦⑧。

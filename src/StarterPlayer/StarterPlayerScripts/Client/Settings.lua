@@ -31,7 +31,13 @@ function Settings.init(G)
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far" }
+    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far",
+    -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
+    hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
+    hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
+  -- 直升机按键：设置项的键 → Fly.lua 用的名字
+  local HELI_KEYS = { hover = "hkHover", up = "hkUp", down = "hkDown", rollL = "hkRollL", rollR = "hkRollR", fwd = "hkFwd", back = "hkBack",
+    yawL = "hkYawL", yawR = "hkYawR", colUp = "hkColUp", colDown = "hkColDown" }
   -- 画质（用户 11-28「设置里增加一个画质调整」）：auto 按帧率自己调（Fx.lua 的自动画质，G.perfK 0.55～1.2）；别的几档把 G.perfK 定死——
   --   树林石头画多远（Scenery）、爆炸烟火的粒子数（VfxLib.perfK）、士兵画多远、远处景深 / 太阳光束（低于 0.7 关）、特效阴影（低于 0.8 关）、
   --   飞机尾焰的细节（AirModels）都跟着它；「低」另外关掉整个场景的阴影（Lighting.GlobalShadows，只在本机）
@@ -123,6 +129,14 @@ function Settings.init(G)
     G.airMouseAim, G.camRollK, G.autoGearOff = P.airAim ~= "kb", P.camRoll, P.autoGear == false
     G.sensAirK, G.sensVehK = P.sensAir, P.sensVeh   -- 开飞机 / 开车时再乘一档（用户 11-28「玩家要能调灵敏度」）
     if G.flyMouseAim then pcall(G.flyMouseAim, G.airMouseAim, true) end
+    -- 直升机按键（名字不认得就用默认的）
+    local hk = {}
+    for name, pk in pairs(HELI_KEYS) do
+      local ok, kc = pcall(function() return Enum.KeyCode[P[pk]] end)
+      if not ok or kc == nil then kc = Enum.KeyCode[DEF[pk]] end
+      hk[name] = kc
+    end
+    G.heliKeys = hk
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
@@ -290,6 +304,7 @@ function Settings.init(G)
     { key = "ctl", zh = "操作设置", en = "Controls" },
     { key = "ground", zh = "陆战设置", en = "Ground battles" },
     { key = "air", zh = "空战设置", en = "Air battles" },
+    { key = "heli", zh = "直升机按键", en = "Helicopter keys" },
     { key = "snd", zh = "声音", en = "Sound" },
     { key = "code", zh = "兑换码", en = "Redeem code" },
   }
@@ -342,6 +357,18 @@ function Settings.init(G)
       note = L("鼠标瞄准时地平线一直是平的", "With mouse aim the horizon always stays level") },
     { cat = "air", key = "autoGear", kind = "check", zh = "起飞后自动收起落架", en = "Auto-retract landing gear after takeoff",
       note = L("战雷里要自己按 G；襟翼照战雷自动", "War Thunder leaves gear to you (G); flaps are automatic") },
+    -- 直升机按键（点一下再按一个键改；Esc 取消；右下「恢复默认」恢复这一页）
+    { cat = "heli", key = "hkHover", kind = "key", zh = "悬停（开 / 关）", en = "Hover (toggle)", note = L("短按切换；长按照旧是回机库", "Tap to toggle; hold still returns to hangar") },
+    { cat = "heli", key = "hkUp", kind = "key", zh = "悬停时：上升", en = "Hover: climb" },
+    { cat = "heli", key = "hkDown", kind = "key", zh = "悬停时：下降", en = "Hover: descend" },
+    { cat = "heli", key = "hkFwd", kind = "key", zh = "悬停时：往前", en = "Hover: forward" },
+    { cat = "heli", key = "hkBack", kind = "key", zh = "悬停时：往后", en = "Hover: back" },
+    { cat = "heli", key = "hkColUp", kind = "key", zh = "平时：升（总距）", en = "Collective up" },
+    { cat = "heli", key = "hkColDown", kind = "key", zh = "平时：降（总距）", en = "Collective down" },
+    { cat = "heli", key = "hkRollL", kind = "key", zh = "往左滚 / 悬停时往左倾斜", en = "Roll left / hover: bank left" },
+    { cat = "heli", key = "hkRollR", kind = "key", zh = "往右滚 / 悬停时往右倾斜", en = "Roll right / hover: bank right" },
+    { cat = "heli", key = "hkYawL", kind = "key", zh = "机头往左", en = "Nose left" },
+    { cat = "heli", key = "hkYawR", kind = "key", zh = "机头往右", en = "Nose right" },
     { cat = "snd", key = "vol", kind = "slider", zh = "总音量", en = "Master volume", lo = 0, hi = 1, step = 0.05, fmt = pct },
     { cat = "snd", key = "voice", kind = "check", zh = "车组语音", en = "Crew voice", note = L("装填完毕、发现敌人、被击中……", "Loaded, enemy spotted, hit…") },
     { cat = "code", key = "code", kind = "code", zh = "兑换码", en = "Redeem code" },
@@ -465,6 +492,42 @@ function Settings.init(G)
         openDrop = list
       end)
       return function() b.Text = label() end
+    elseif it.kind == "key" then   -- 改键：点一下按钮写「按一个键……」，下一个按下的键盘键就是它；Esc 取消
+      local b = btn(r, "", UD2(0, 150, 0, 28), UD2(0, CX, 0, 2), TH.S.body)
+      b.Name = "Key_" .. key
+      b.Font = TH.F.mono
+      local waiting = false
+      local function keyName(n)
+        local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space") }
+        return NICE[n] or n
+      end
+      local function refresh()
+        if waiting then
+          b.Text = L("按一个键……", "Press a key…")
+          b.TextColor3 = TH.C.WARN
+        else
+          b.Text = keyName(P[key])
+          b.TextColor3 = TH.C.TEXT
+        end
+      end
+      b.MouseButton1Click:Connect(function()
+        waiting = true
+        refresh()
+        local conn
+        conn = UIS.InputBegan:Connect(function(io)
+          if io.UserInputType ~= Enum.UserInputType.Keyboard then return end
+          conn:Disconnect()
+          waiting = false
+          if io.KeyCode ~= Enum.KeyCode.Escape and io.KeyCode ~= Enum.KeyCode.Unknown then
+            P[key] = io.KeyCode.Name
+            changed()
+          end
+          refresh()
+        end)
+      end)
+      G.settingsKeyBtn = G.settingsKeyBtn or {}
+      G.settingsKeyBtn[key] = b   -- 测试用
+      return refresh
     elseif it.kind == "code" then
       r.Size = UD2(1, 0, 0, 120)
       local box = Instance.new("TextBox")

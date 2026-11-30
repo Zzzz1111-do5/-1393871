@@ -1688,8 +1688,10 @@ function Fly.init(G)
         end
         return approach(cur, want, dt / 0.05)
       end
-      st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.25)
-      st.kR = ramp(st.kR or 0, rollIn, 0.25)
+      -- 用户 11-30 晚「滚筒有些灵敏 要有个开始滚的过程」「飞机抬头机动稍微有一点点灵敏」：滚转 0.25 → 0.7 秒推满（按住慢慢滚起来，一秒后到 100°/s），
+      --   俯仰 0.25 → 0.35 秒
+      st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.35)
+      st.kR = ramp(st.kR or 0, rollIn, 0.7)
       st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end
@@ -2083,7 +2085,9 @@ function Fly.init(G)
       end
       local env = { m = mass, h = p0.Y / AD.M, agl = math.max(0, (p0.Y - d.gearH - math.max(gH, 0)) / AD.M), dCD0 = dCD0, thrK = thrK, out = st.out,
         nzK = math.min(1, (D.m0 + 0.6 * D.fi + 1000) / mass),   -- 重了过载上限按重量打折
-        pathFollow = true }   -- 航迹跟机头：往哪拉就往哪飞，拉得猛掉速（用户 11-30；FlightModel FM.sub 积分那段）
+        -- 航迹跟机头 + 拉杆要俯仰角速度：往哪拉就往哪飞，拉得猛掉速（用户 11-30；FlightModel FM.sub）。起落架放着（进近、着陆、起飞）不开：
+        --   降落照真的物理（不然进近时被托着飘、落点往后拉长）
+        pathFollow = (st.gear or 0) < 0.5 }
       if wa then
         env.ctlK = wa.ctl
         if wa.tail then env.pitchK, env.Mext = 0.25, 0.04 * math.sin(os.clock() * 2.3) end   -- 没了平尾：俯仰不受控、上下乱晃
@@ -2277,14 +2281,34 @@ function Fly.init(G)
     --   教官管周期变距和脚蹬，总距玩家自己管）：W / S 总距（升 / 降，松开自动定高）、鼠标准心定方向（往下前倾往前飞、往上后仰减速）、
     --   A / D、Q / E 侧飞（11-29 起 Q / E 也是侧飞，原来是转机头）。原来 E / Q 升降、W / S 前推后拉
     local fwdIn = 0
-    local sideIn = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
+    local sideIn, adIn = 0, 0
     local yawIn = 0
-    local upIn = ((key(Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
-      - ((key(Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
+    -- 按键都在设置里能改（用户 11-30「设置里要能调这些」：Settings.lua 的「直升机按键」，G.heliKeys）
+    local K = G.heliKeys or {}
+    local function kd(kc, dflt) return key(kc or dflt) end
+    local hov = st.hover == true and not G.mobile
+    local upIn
+    if hov then
+      -- 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后」）：松开升降键就定住这个高度
+      upIn = (kd(K.up, Enum.KeyCode.LeftShift) and 1 or 0) - (kd(K.down, Enum.KeyCode.Z) and 1 or 0)
+    else
+      upIn = ((kd(K.colUp, Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
+        - ((kd(K.colDown, Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
+    end
     if not G.mobile then
-      -- Q / E 侧飞（用户 11-29「直升机 qe 应该对应侧位移而不是机头旋转」）：跟 A / D 一样把桨盘往那边倾，往旁边平移；机头只跟着鼠标转
-      local qe = (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0)
-      if qe ~= 0 then sideIn = clamp(sideIn + qe, -1, 1) end
+      -- 用户 11-30「eq 改成机头朝右朝左倾斜」「ad 改成最多能滚 180 度，但是直升机不要引入飞机那个操作系统」（原来 11-29 起 A / D、Q / E 都是侧飞）：
+      --   A / D 滚转：按住桨盘一直往那边滚，最多滚到 180°（倒过来），松开慢慢回平——还是直升机自己这套（拉力顺着桨盘，歪得越多往上托的越少，
+      --     滚过 90° 拉力朝下、往下掉），不是固定翼的飞控；
+      --   Q / E 脚蹬：机头在准心的方位上再往左 / 右偏，按住一直转、最多偏 90°（尾桨的转速），松开转回准心的方位
+      --   悬停时：A / D 桨盘往左 / 右倾（照型号的倾角，高度照样定住：往旁边平移），W / S 桨盘前倾 / 后仰（往前 / 往后飞），鼠标只管机头方位
+      local lr = (kd(K.rollR, Enum.KeyCode.D) and 1 or 0) - (kd(K.rollL, Enum.KeyCode.A) and 1 or 0)
+      if hov then
+        sideIn = lr
+        fwdIn = (kd(K.fwd, Enum.KeyCode.W) and 1 or 0) - (kd(K.back, Enum.KeyCode.S) and 1 or 0)
+      else
+        adIn = lr
+      end
+      st.qeIn = (kd(K.yawR, Enum.KeyCode.E) and 1 or 0) - (kd(K.yawL, Enum.KeyCode.Q) and 1 or 0)
     end
     if G.mobile and controls then
       local ok, mv = pcall(function() return controls:GetMoveVector() end)
@@ -2309,7 +2333,9 @@ function Fly.init(G)
     if G.mobile then
       yrWant = -yawIn * maxR
     else
-      yrWant = clamp(angDiff(st.yaw, st.noseYaw or st.camYaw) * 3.2, -maxR, maxR)
+      -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开收回 0（机头转回准心的方位）。往右（E）是方位角减小
+      st.yawOff = approach(st.yawOff or 0, -(st.qeIn or 0) * math.pi / 2, maxR * dt)
+      yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
     if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
     st.yr = approach(st.yr or 0, yrWant, maxR * 2.6 * dt)
@@ -2323,6 +2349,7 @@ function Fly.init(G)
     if not G.mobile then
       local AIM0 = -0.15   -- 坐进来时镜头的俯仰（略往下看）：这时桨盘是平的
       local aimP = st.nosePitch or st.camPitch or AIM0
+      if hov then aimP = AIM0 end   -- 悬停：前后归 W / S，鼠标上下不管桨盘
       -- 用户 11-30「准心往下移动机头压不下去，往上机头也上不去」：原来机头 = (准心 − AIM0) × 1.15、限在型号的最大倾角（22～26°）里——
       --   准心往下压 40°，机头还是只低 26°，机炮、火箭打不到下面；往上也抬不过 26°（想抬头往上打导弹抬不起来）。
       --   现在跟手的比例照旧（准心略往下看时机头平），只是上下限放开：往下最多 60°、往上最多 45°（战雷直升机的鼠标瞄准差不多）——
@@ -2331,14 +2358,25 @@ function Fly.init(G)
       tP = (aimP - AIM0) * 1.15 - fwdIn * maxT
       pDown, pUp = math.max(maxT, rad(60)), math.max(maxT, rad(45))
     end
-    local tR = sideIn * maxT * 0.8
+    -- A / D 滚转（见上），有惯性（用户 11-30「直升机依旧要有惯性」）：滚转角速度按 ROLLA 的角加速度慢慢起来（约半秒到 ROLLR），
+    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。下面桨盘姿态的二阶弹簧再滞后一点
+    local ROLLR, ROLLA = rad(110), rad(240)
+    if st.ground then
+      st.rollV, st.rollT = 0, 0
+    else
+      st.rollV = approach(st.rollV or 0, adIn * ROLLR, ROLLA * dt)
+      st.rollT = (st.rollT or 0) + st.rollV * dt
+      if math.abs(st.rollT) >= math.pi then st.rollT, st.rollV = clamp(st.rollT, -math.pi, math.pi), 0 end
+      if adIn == 0 and math.abs(st.rollV) < 1e-3 then st.rollT = approach(st.rollT, 0, ROLLR * 0.5 * dt) end
+    end
+    local tR = sideIn * maxT + st.rollT
     -- 往前飞得快时转机头：桨盘自动压坡度——要的侧向加速度 = 转弯的向心那份（速度 × 角速度）+ 消掉侧滑的那份（没按 A / D 时），
     --   tan 坡度 = 侧向加速度 / g；坡度给的侧向力把航迹拉着跟机头弯过去（压不过来的那一截就是侧滑，靠侧面阻力慢慢吃掉）
-    if not st.ground then
-      local aLat = spd * -st.yr - ((sideIn == 0) and vr * 0.8 or 0)
-      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf)
+    if not st.ground and math.abs(st.rollT) < maxT then   -- 自动压坡度（协调转弯）只在没自己滚的时候
+      local aLat = spd * -st.yr - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
+      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
     end
-    tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -maxT, maxT)
+    tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -math.pi, math.pi)
     if st.ground then tP, tR = 0, 0 end
     -- 桨盘姿态：二阶弹簧（有惯性、接近临界阻尼，一秒左右到位）
     st.pR = (st.pR or 0) + ((tP - st.tiltP) * 12 - (st.pR or 0) * 6.5) * dt
@@ -2348,6 +2386,18 @@ function Fly.init(G)
     -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
     local colWant = upIn
     if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
+    if hov then
+      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去，桨盘倾斜少托的那份提前补上（倾斜着平移也不掉高度）
+      local kC = d.climb * 0.6 / GS / heavy
+      local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
+      local ff = (1 / math.max(tiltY, 0.5) - 1) / math.max(kC, 0.05)
+      if upIn ~= 0 or not st.hoverAlt then
+        st.hoverAlt = st.cf.Position.Y
+        colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
+      else
+        colWant = clamp((st.hoverAlt - st.cf.Position.Y) * 0.06 - st.vy * 0.18 + ff, -0.8, 1)
+      end
+    end
     if st.ground and upIn <= 0 then colWant = -0.5 end
     if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
     st.col = approach(st.col or 0, colWant, dt * 1.6)
@@ -2479,7 +2529,24 @@ function Fly.init(G)
       end
     end
   end)
+  -- 直升机悬停（用户 11-30「h 键改成悬停」，键在设置里能改）：短按（0.35 秒以内松开）开 / 关；长按照旧是回机库（Hud.lua）
+  UIS.InputBegan:Connect(function(io, gp)
+    if gp or not st or not st.pilot or st.d.kind ~= "heli" or G.mobile then return end
+    local hk = (G.heliKeys and G.heliKeys.hover) or Enum.KeyCode.H
+    if io.KeyCode == hk then st.hoverDownT = os.clock() end
+  end)
   UIS.InputEnded:Connect(function(io)
+    if st and st.pilot and st.d.kind == "heli" and st.hoverDownT then
+      local hk = (G.heliKeys and G.heliKeys.hover) or Enum.KeyCode.H
+      if io.KeyCode == hk then
+        if os.clock() - st.hoverDownT < 0.35 then
+          st.hover = not st.hover
+          st.hoverAlt = st.cf.Position.Y
+          if G.toast then G.toast(T(st.hover and "air.hoverOn" or "air.hoverOff"), "info") end
+        end
+        st.hoverDownT = nil
+      end
+    end
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end

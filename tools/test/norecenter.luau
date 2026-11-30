@@ -47,7 +47,7 @@ local function run(D, m, V, bankT, pitchT, after)
   local a = FM.trimLevel(D, m, V, (FM.atmo(h)))
   local c, s = math.cos(a), math.sin(a)
   local F = FM.new(D, { 1, 0, 0, 0, c, -s, 0, s, c }, 0, 0, -V, 100)
-  local env = { m = m, h = h }
+  local env = { m = m, h = h, pathFollow = true }   -- 玩家的飞机（Fly.lua）：拉杆要俯仰角速度、航迹跟机头
   local inp = { mode = "stick", sx = 0, sy = 0, sz = 0, thr = 100, lin = true, level = true }
   local function step() local _, dy = FM.step(F, D, DT, inp, env) env.h += dy end
   for _ = 1, 90 do step() end
@@ -59,7 +59,7 @@ local function run(D, m, V, bankT, pitchT, after)
       local b = bankOf(F) * DEG
       local remain = (bankT >= 180) and (180 - math.abs(b)) * ((b < 0 and math.abs(b) > 90) and -1 or 1) or (bankT - b)
       if bankT >= 180 and b < 0 and math.abs(b) > 150 then remain = 0 end
-      if remain <= math.max(2, math.abs(F.p) * DEG * 0.12) then break end
+      if remain <= math.max(2, math.abs(F.p) * DEG * 0.3) then break end   -- 松手以后还会顺着滚一段（滚转刹车、0.7 秒的杆量回中）
       kx = approach(kx, 1, DT / 0.25)
       inp.sx, inp.level = kx, false
       step()
@@ -108,7 +108,8 @@ for _, id in ipairs(ids) do
       else back = math.abs(r.b0) - math.abs(r.b1) end
       local pBack = r.p0 - r.p1
       print(string.format("%-8s %5.0f | %-18s | %6.1f / %5.1f → %6.1f / %5.1f | %6.1f  %6.1f", id, V, cs[1], r.b0, r.p0, r.b1, r.p1, back, pBack))
-      check(back <= 3, string.format("%s %s：坡度往回走了 %.1f°", id, cs[1], back))
+      -- 大坡度里机头往下掉（重力）时，欧拉坡度角跟着几何上变一点（滚转角速度是零）：80° 那档放到 4°
+      check(back <= ((cs[2] >= 70 and cs[2] < 135) and 4 or 3), string.format("%s %s：坡度往回走了 %.1f°", id, cs[1], back))
       -- 俯仰：坡度 50° 以内电传保持俯仰角（3.5° 以内）；55°～85° 渐渐放手，60° 那档松一点（10° 以内）；再大的坡度、倒飞升力不朝上，
       --   机头往下掉是重力，不查。机械操纵的老飞机（歼-6、A-10……）没有姿态保持，按自己的稳定性飞，照真机，不查俯仰
       local lost = math.max(0, (r.v0 - r.v1) / r.v0)

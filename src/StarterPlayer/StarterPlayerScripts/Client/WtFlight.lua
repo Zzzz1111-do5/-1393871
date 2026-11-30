@@ -107,11 +107,14 @@ function WtFlight.init(G)
     return r
   end
   local nRows = 0
+  local heliMode = false   -- 直升机：参数表挪到画面中间偏左、一律绿色（用户 11-30 照战雷直升机的截图）
   local function put(mk, lab, val, ext, labCol, valCol)
     nRows += 1
     local r = row(nRows)
     r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = mk or "", lab or "", val or "", ext or ""
-    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or LAB, valCol or TXT, valCol or TXT
+    local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
+    if heliMode and valCol == TXT then valCol = nil end
+    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or dl, valCol or dv, valCol or dv
     r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = true, true, true, true
   end
   local function gap()
@@ -191,6 +194,29 @@ function WtFlight.init(G)
     r.p, r.t, r.v = p, t, r.v or V()
     return r.v
   end
+
+  -- 直升机的锁定框（用户 11-30「直升机锁定改成这样」，战雷卡-50 的截图）：长方形框、四边中间各伸出一根短刻度、正中一个小圈；
+  --   锁上了红色，导引头 / 雷达还在跟踪时白色一闪一闪；右边写距离
+  local hbox = frame(gui, UDim2.fromOffset(104, 64), UD2(), INK, 1, V2(0.5, 0.5))
+  hbox.Name = "WtHeliLock"
+  local hboxS = Instance.new("UIStroke")
+  hboxS.Color, hboxS.Thickness = RED, 1.8
+  hboxS.Parent = hbox
+  local hparts = { hboxS }
+  for _, t0 in ipairs({ { 0.5, 0, 1.8, 10, V2(0.5, 1) }, { 0.5, 1, 1.8, 10, V2(0.5, 0) }, { 0, 0.5, 10, 1.8, V2(1, 0.5) }, { 1, 0.5, 10, 1.8, V2(0, 0.5) } }) do
+    local tk = frame(hbox, UDim2.fromOffset(t0[3], t0[4]), UD2(t0[1], 0, t0[2], 0), RED, 0, t0[5])
+    tk.Name = "Tick"
+    table.insert(hparts, tk)
+  end
+  local hcirc, hcircS = ringOf(hbox, 16, RED, 1.6)
+  hcirc.Name = "Center"
+  table.insert(hparts, hcircS)
+  local hDist = label(hbox, UDim2.fromOffset(90, 15), UD2(1, 8, 0, 0), 13, RED, MONO)
+  hDist.Name = "Range"
+  hDist.TextStrokeTransparency = 0.3
+  table.insert(hparts, hDist)
+  hbox.Visible = false
+  W.heliLock = hbox   -- 测试用
 
   ---------------------------------------------------------------- 顶上：航向罗盘
   local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
@@ -280,6 +306,47 @@ function WtFlight.init(G)
   local selS = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -132 or -100), 14, TXT, SANS)
   selW.Name, selS.Name = "WtSelWeapon", "WtSeeker"
 
+  ---------------------------------------------------------------- 直升机：机头 W 标记、速度矢量、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图）
+  --   照截图的布局，图都是线段、字拼的：机头一个「—\/\/—」（跟着机身滚转转）、速度方向一个小圈带三根短线（飞机往哪飘）、
+  --   画面中间偏右一根竖的高度尺（每 10 米一格、50 米一个数，跟着高度上下走；正中间一根横线、左边写现在的高度「117 米」），
+  --   尺子顶上写升降速度「8.3 m/s」、尺子右边一个小块按升降速度上下挪（往上爬在中线上面）
+  local HG = { w = {}, vv = nil, tape = nil }
+  for i = 1, 6 do HG.w[i] = seg(gui, HUD, 1.6) end
+  HG.vv = frame(gui, UDim2.fromOffset(40, 40), UD2(), INK, 1, V2(0.5, 0.5))
+  HG.vv.Name = "HeliVV"
+  do
+    local f = ringOf(HG.vv, 12, HUD, 1.4)
+    f.Name = "Ring"
+    for _, d0 in ipairs({ { -14, 0, 8, 1.4 }, { 14, 0, 8, 1.4 }, { 0, -12, 1.4, 7 } }) do
+      frame(HG.vv, UDim2.fromOffset(d0[3], d0[4]), UD2(0.5, d0[1], 0.5, d0[2]), HUD, 0, V2(0.5, 0.5))
+    end
+  end
+  local TAPE_H, TAPE_PX = 240, 2   -- 尺子高 240 像素，1 米 2 像素（上下各看得到 60 米）
+  HG.tape = frame(gui, UDim2.fromOffset(70, TAPE_H), UD2(0.5, 230, 0.5, -10), INK, 1, V2(0, 0.5))
+  HG.tape.Name = "HeliAlt"
+  HG.tape.ClipsDescendants = true
+  frame(HG.tape, UDim2.fromOffset(1.6, TAPE_H), UD2(0, 0, 0, 0), HUD, 0)   -- 竖线
+  HG.ticks = {}
+  for i = 1, 16 do
+    local tk = frame(HG.tape, UDim2.fromOffset(8, 1.4), UD2(), HUD, 0, V2(0, 0.5))
+    local tl = label(HG.tape, UDim2.fromOffset(40, 14), UD2(), 12, HUD, MONO, V2(0, 0.5))
+    HG.ticks[i] = { tk = tk, tl = tl }
+  end
+  HG.vsMark = frame(gui, UDim2.fromOffset(10, 4), UD2(), HUD, 0, V2(0, 0.5))   -- 升降速度的小块（尺子右边）
+  HG.vsBar = frame(gui, UDim2.fromOffset(1.6, 2), UD2(), HUD, 0.3, V2(0.5, 0))
+  HG.altLine = frame(gui, UDim2.fromOffset(22, 1.6), UD2(), HUD, 0, V2(1, 0.5))   -- 尺子正中的横线（现在的高度）
+  HG.altText = label(gui, UDim2.fromOffset(90, 18), UD2(), 15, HUD, MONO, V2(1, 0.5), Enum.TextXAlignment.Right)
+  HG.altText.Name = "HeliAltText"
+  HG.vsText = label(gui, UDim2.fromOffset(90, 16), UD2(), 13, HUD, MONO, V2(0, 1))
+  HG.vsText.Name = "HeliVsText"
+  local function heliShow(on)
+    for _, f in ipairs(HG.w) do if not on then f.Visible = false end end
+    HG.vv.Visible, HG.tape.Visible, HG.vsMark.Visible, HG.vsBar.Visible, HG.altLine.Visible, HG.altText.Visible, HG.vsText.Visible =
+      on, on, on, on, on, on, on
+  end
+  heliShow(false)
+  W.heli = HG   -- 测试用
+
   ---------------------------------------------------------------- 每帧
   local lastT = -9
   local function px(degs)   -- 离轴角 → 屏幕上离画面中心多少像素（按镜头视场）
@@ -305,23 +372,32 @@ function WtFlight.init(G)
     local pos = cf.Position
     local jet = d.kind == "jet"
 
-    -- ① 左上参数表
+    -- ① 左上参数表（直升机：画面中间偏左、全绿，转速 / 总距 / 速度，用户 11-30 的截图）
     nRows = 0
-    local thr = st.thr or 0
-    if jet then
-      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED)
-      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5))) end
+    heliMode = not jet
+    if heliMode then
+      list.Position = UD2(0.5, -430, 0.5, -60)
     else
-      put(nil, T("wt.rotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
+      list.Position = UD2(0, LIST_X, 0, mobile and 64 or 58)
     end
+    local thr = st.thr or 0
     local hM = pos.Y / AD.M
     local rho, a = atmo(hM)
     local tas = st.vel.Magnitude / AD.M
-    put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)))
-    put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
-    put(nil, T("wt.mach"), string.format("%.2f", tas / a))
-    put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)))
-    put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)))
+    if jet then
+      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED)
+      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5))) end
+      put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)))
+      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      put(nil, T("wt.mach"), string.format("%.2f", tas / a))
+      put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)))
+      put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)))
+    else
+      put(nil, T("wt.hRotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
+      put(nil, T("wt.coll"), string.format("%d %%", math.floor(50 + 50 * clamp((st.c and st.c.col) or st.col or 0, -1, 1) + 0.5)))
+      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      if st.hover then put(nil, T("wt.hover"), T("wt.hoverOn")) end   -- 悬停开着（H）：定高
+    end
     gap()
     -- 挂的弹：一种一行（机炮放最后），选中的前面「›」
     local items = info.wl or {}
@@ -345,8 +421,10 @@ function WtFlight.init(G)
     if gunIt then
       put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gunIt.n or 0), T("aw." .. gunIt.wid), nil, ((gunIt.n or 0) > 0) and TXT or RED)
     end
-    put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT)
-    gap()
+    if jet then
+      put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT)
+      gap()
+    end
     -- 发动机：每台一组油温、引擎温度——跟着发动机真实的状态走（用户 11-26「飞机发动机有 bug」）：
     --   原来开加力一分钟油温过 105 °C 就挂一个橙色的「还能撑多久」倒计时，可油温最高只到 116 °C，倒计时永远停在 0:33 走不完
     --   （喷气机在这里不会过热坏掉，战雷的喷气机也不过热）——倒计时去掉；
@@ -370,11 +448,15 @@ function WtFlight.init(G)
     local nEng = (d.eng and #d.eng > 0) and #d.eng or 1
     local hurt = not dead and engK < 1
     local col = (dead and RED) or (hurt and ORG) or TXT
-    for _ = 1, math.min(nEng, 3) do
-      put("", T("wt.oil"), string.format("%d°C", math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col)
-      put("", T("wt.eng"), dead and string.format("%d°C %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format("%d°C", math.floor(eng.egt + 0.5)),
+    -- 直升机都是双发（截图：油温 1、引擎 1、油温 2、引擎 2），燃油量放最后
+    local nShow = jet and math.min(nEng, 3) or 2
+    for ei = 1, nShow do
+      local sfx = jet and "" or (" " .. ei)
+      put("", T("wt.oil") .. sfx, string.format("%d°C", math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col)
+      put("", T("wt.eng") .. sfx, dead and string.format("%d°C %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format("%d°C", math.floor(eng.egt + 0.5)),
         nil, (dead or hurt) and col or nil, col)
     end
+    if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
       r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = false, false, false, false
@@ -382,7 +464,57 @@ function WtFlight.init(G)
 
     -- ② 机头 ⊕、导弹的大圈小圈
     local bp, bon = proj(pos + cf.LookVector * 600)
-    bore.Position, bore.Visible = bp, bon and not st.eo and not st.bsight
+    bore.Position, bore.Visible = bp, bon and not st.eo and not st.bsight and jet
+    -- 直升机：机头 W 标记（跟着机身滚转转）、速度矢量、右边高度尺
+    local heliOn = not jet and not st.eo and not st.bsight
+    heliShow(heliOn)
+    if heliOn then
+      local rv, uv = cf.RightVector, cf.UpVector
+      local roll = math.atan2(-rv.Y, uv.Y)   -- 往右滚为正
+      local cx, cy = bp.X.Offset + cam.ViewportSize.X * bp.X.Scale, bp.Y.Offset + cam.ViewportSize.Y * bp.Y.Scale
+      local cr, sr = math.cos(roll), math.sin(roll)
+      local PTS = { { -38, 0 }, { -16, 0 }, { -8, 8 }, { 0, 0 }, { 8, 8 }, { 16, 0 }, { 38, 0 } }
+      for i = 1, 6 do
+        local a0, b0 = PTS[i], PTS[i + 1]
+        local x0, y0 = a0[1] * cr - a0[2] * sr, a0[1] * sr + a0[2] * cr
+        local x1, y1 = b0[1] * cr - b0[2] * sr, b0[1] * sr + b0[2] * cr
+        if bon then setSeg(HG.w[i], cx + x0, cy + y0, cx + x1, cy + y1) else HG.w[i].Visible = false end
+      end
+      local v = st.vel
+      if v.Magnitude > 4 then
+        local vp, von = proj(pos + v.Unit * 600)
+        HG.vv.Position, HG.vv.Visible = vp, von
+      else
+        HG.vv.Visible = false
+      end
+      -- 高度尺（雷达高：离地多高，米）
+      local altM = math.max(0, info.agl or 0)
+      local base = math.floor(altM / 10) * 10
+      for i, tkI in ipairs(HG.ticks) do
+        local mark = base + (i - 8) * 10
+        local y = TAPE_H / 2 - (mark - altM) * TAPE_PX
+        local big = mark % 50 == 0
+        tkI.tk.Visible = mark >= 0
+        tkI.tk.Size = UDim2.fromOffset(big and 14 or 7, 1.4)
+        tkI.tk.Position = UD2(0, 0, 0, y)
+        tkI.tl.Visible = big and mark >= 0
+        tkI.tl.Text = tostring(mark)
+        tkI.tl.Position = UD2(0, 18, 0, y)
+      end
+      local tp = HG.tape.Position
+      local tx = cam.ViewportSize.X * 0.5 + tp.X.Offset
+      local ty = cam.ViewportSize.Y * 0.5 + tp.Y.Offset
+      HG.altLine.Position = UDim2.fromOffset(tx, ty)
+      HG.altText.Position = UDim2.fromOffset(tx - 26, ty)
+      HG.altText.Text = T("wt.m", math.floor(altM + 0.5))
+      local vsM = v.Y / AD.M
+      local off = clamp(vsM, -15, 15) * 7   -- 1 m/s 7 像素，最多上下 105
+      HG.vsMark.Position = UDim2.fromOffset(tx + 4, ty - off)
+      HG.vsBar.Position = UDim2.fromOffset(tx + 9, ty - math.max(off, 0))
+      HG.vsBar.Size = UDim2.fromOffset(1.6, math.max(1, math.abs(off)))
+      HG.vsText.Position = UDim2.fromOffset(tx + 6, ty - TAPE_H / 2 - 2)
+      HG.vsText.Text = string.format("%.1f m/s", vsM)
+    end
     local w = info.w
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
     if missile and bon and not st.eo and not st.bsight then
@@ -464,7 +596,22 @@ function WtFlight.init(G)
       local rp, ron = proj(st.rdLock.p)
       if ron then blk, tgt = { on = true, p = rp, dist = st.rdLock.dist }, st.rdLock end
     end
-    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
+    hbox.Visible = false
+    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight and not jet then   -- 直升机：截图那种红框
+      box.Visible = false
+      hbox.Visible = true
+      hbox.Position = blk.p
+      local locked = blk.locked == true or (tgt == st.rdLock)
+      local col = locked and RED or WHITE
+      local blink = locked or (math.floor(t * 4) % 2 == 0)
+      for _, o in ipairs(hparts) do
+        if o:IsA("UIStroke") then o.Color, o.Transparency = col, blink and 0 or 0.7
+        elseif o:IsA("TextLabel") then o.TextColor3 = col
+        else o.BackgroundColor3, o.BackgroundTransparency = col, blink and 0 or 0.7 end
+      end
+      local m = (blk.dist or 0) / AD.M
+      hDist.Text = (m >= 1000) and string.format("%.2f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+    elseif blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
       box.Visible = true
       box.Position = blk.p
       local m = (blk.dist or 0) / AD.M
@@ -651,6 +798,8 @@ function WtFlight.init(G)
 
   function G.wtFlightOff()
     gui.Enabled = false
+    heliShow(false)
+    hbox.Visible = false
   end
   G.wtFlightGui = gui   -- 测试用
   G.frameConn("WtFlight", function()

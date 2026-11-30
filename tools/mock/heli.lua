@@ -68,7 +68,7 @@ do   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身
 end
 R.run(0.2)
 check(keyShown("W/S") and keyShown("A/D") and keyShown("Q/E") and not keyShown("E/Q") and #T.texts("^" .. C.T("coach.updown") .. "$") > 0,
-  "能飞了：最下面一排换成 鼠标 机头朝向、W/S 升降、A/D 侧飞、Q/E 侧飞……（同战雷）")
+  "能飞了：最下面一排换成 鼠标 机头朝向、W/S 升降、A/D 滚转、Q/E 转机头……（同战雷）")
 T.tap(Enum.KeyCode.Return)
 R.run(0.2)
 check(C.coachCard() == nil and me:GetAttribute("Seen") and me:GetAttribute("Seen"):find("heli", 1, true), "回车关上三步卡；服务器记下看过了（" .. tostring(me:GetAttribute("Seen")) .. "）")
@@ -128,21 +128,22 @@ T.key(Enum.KeyCode.W, false)
 check(math.abs(st.tiltP) < 0.12 and math.abs(st.tiltP - tw0) < 0.05,
   string.format("按 W 不再前推杆（W 是升降）：桨盘 %.1f° → %.1f°", math.deg(tw0), math.deg(st.tiltP)))
 R.run(6)
--- Q / E 侧飞（用户 11-29「直升机 qe 应该对应侧位移而不是机头旋转」）：桨盘往那边倾、往旁边平移，机头、准心都不转
-local yq0, cq0 = st.yaw, st.camYaw
-local rq = V3(math.cos(st.yaw), 0, -math.sin(st.yaw))
-local vq0 = st.hv:Dot(rq)
+-- Q / E 转机头（用户 11-30「eq 改成机头朝右朝左倾斜」）：机头在准心的方位上往右偏，最多 90°；松开转回准心
+local function angq(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
+local cq0 = st.camYaw
 T.key(Enum.KeyCode.E, true)
-R.run(2.5)
-local vq1 = st.hv:Dot(rq)
-check(st.tiltR > 0.1 and vq1 > vq0 + 10, string.format("按住 E：桨盘往右倾（%.0f°），往右平移（%.0f → %.0f 格 / 秒）", math.deg(st.tiltR), vq0, vq1))
+R.run(0.4)
+local qEarly = angq(cq0, st.yaw)
+R.run(3)
+local qOff = angq(cq0, st.yaw)
+check(qEarly < -0.03 and qEarly > -0.8, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
+check(qOff < -1.4 and qOff > -1.62, string.format("按住 E：机头往右偏到 90° 为止（%.0f°）", -math.deg(qOff)))
+check(math.abs(angq(cq0, st.camYaw)) < 0.01, "准心不跟着转（还在原来的方向）")
 T.key(Enum.KeyCode.E, false)
-local dcam = (st.camYaw - cq0 + math.pi) % (2 * math.pi) - math.pi
-local dyaw = (st.yaw - yq0 + math.pi) % (2 * math.pi) - math.pi
-check(math.abs(dcam) < 0.01 and math.abs(dyaw) < 0.05, string.format("Q / E 不转机头、不转准心（机头 %.1f°、准心 %.1f°）", math.deg(dyaw), math.deg(dcam)))
 R.run(4)
+check(math.abs(angq(st.camYaw, st.yaw)) < 0.08, string.format("松开 E：机头转回准心（还差 %.1f°）", math.deg(angq(st.camYaw, st.yaw))))
 
-print("④ 准心决定机头朝向：鼠标转准心，机头跟过去（尾桨有惯性，不一下到位）；A / D 侧飞；按住 C 自由看")
+print("④ 准心决定机头朝向：鼠标转准心，机头跟过去（尾桨有惯性，不一下到位）；A / D 滚转；按住 C 自由看")
 local function angd(a, b) return (b - a + math.pi) % (2 * math.pi) - math.pi end
 local yaw0 = st.yaw
 st.camYaw = yaw0 - 1.2   -- 鼠标往右转 69°
@@ -151,14 +152,30 @@ local early = angd(yaw0, st.yaw)
 check(early < -0.02 and early > -0.6, string.format("机头开始往右转，但不是一下子到位（0.25 秒转了 %.0f°）", -math.deg(early)))
 R.run(2.5)
 check(math.abs(angd(st.yaw, st.camYaw)) < 0.06, string.format("机头转到准心那边（还差 %.1f°）", math.deg(angd(st.yaw, st.camYaw))))
-local yaw2 = st.yaw
+-- A / D 滚转（用户 11-30「ad 改成最多能滚 180 度」「直升机依旧要有惯性」）：按住慢慢滚起来、最多 180°；松手顺着再滚一点、停住以后慢慢回平
+local yAD = st.cf.Position.Y
 T.key(Enum.KeyCode.D, true)
-R.run(3)
-local vs = sideSpeed()
-check(st.tiltR > 0.1 and vs > 10, string.format("按 D：桨盘往右倾（%.0f°），往右侧飞（%.0f 格 / 秒）", math.deg(st.tiltR), vs))
-check(math.abs(angd(yaw2, st.yaw)) < 0.05, string.format("侧飞时机头还对着准心（%.1f°）", math.deg(angd(yaw2, st.yaw))))
+R.run(0.25)
+local r025 = st.tiltR
+R.run(1.0)
+local r125 = st.tiltR
+check(r025 > 0.01 and r025 < 0.35 and r125 > 1.2, string.format("按住 D：慢慢滚起来（0.25 秒 %.0f°、1.25 秒 %.0f°）", math.deg(r025), math.deg(r125)))
+R.run(1.5)
+check(st.tiltR > 2.8 and st.tiltR < math.pi + 0.15, string.format("一直按着：滚到 180° 为止（%.0f°）", math.deg(st.tiltR)))
 T.key(Enum.KeyCode.D, false)
-R.run(4)
+R.run(0.3)
+check(st.tiltR > 2.8, string.format("松手：没有一下回平（%.0f°）", math.deg(st.tiltR)))
+R.run(1)
+local vs = sideSpeed()
+local trel = st.tiltR
+-- 再按 A 滚回来，飞稳
+T.key(Enum.KeyCode.A, true)
+R.run(1.6)
+T.key(Enum.KeyCode.A, false)
+st.camPitch = -0.15
+R.run(6)
+check(math.abs(st.tiltR) < 0.35, string.format("松手以后慢慢回平（%.0f°）", math.deg(st.tiltR)))
+check(st.cf.Position.Y < yAD, string.format("滚过 90° 拉力朝下：往下掉（%.0f → %.0f）", yAD, st.cf.Position.Y))
 local yaw3, cy = st.yaw, st.camYaw
 T.key(Enum.KeyCode.C, true)
 R.run(0.1)
@@ -239,9 +256,81 @@ R.run(0.2)
 local panel = me.PlayerGui:FindFirstChild("CoachPanel", true)
 local qd = C.T("air.helpHeli"):match("W ([^·]-)%s*·")   -- 「升 / S 降（松开自动定高）」：W 那一格的动作
 check(panel and T.visible(panel) and keyShown("W") and keyShown("A/D") and keyShown("Q/E") and keyShown("F") and qd and #T.texts("^" .. qd:gsub("%p", "%%%0") .. "$") > 0,
-  "F1：全部按键面板（W 升 / S 降、A/D 侧飞、Q/E 侧飞、F 导弹……）")
+  "F1：全部按键面板（W 升 / S 降、A/D 滚转、Q/E 转机头、F 导弹……）")
 T.tap(Enum.KeyCode.F1)
 R.run(0.2)
 check(not T.visible(panel), "再按 F1 关上")
+
+print("⑧ 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后，设置里要能调这些」）")
+st.camPitch = -0.15
+R.run(3)
+T.tap(Enum.KeyCode.H)
+R.run(0.2)
+check(st.hover == true, "短按 H：悬停开了")
+R.run(4)
+local yH = st.cf.Position.Y
+T.key(Enum.KeyCode.LeftShift, true)
+R.run(2)
+T.key(Enum.KeyCode.LeftShift, false)
+local yU = st.cf.Position.Y
+check(yU > yH + 8, string.format("按住 Shift 往上（%.0f → %.0f）", yH, yU))
+R.run(3)
+local yS = st.cf.Position.Y
+T.key(Enum.KeyCode.Z, true)
+R.run(2)
+T.key(Enum.KeyCode.Z, false)
+check(st.cf.Position.Y < yS - 8, string.format("按住 Z 往下（%.0f → %.0f）", yS, st.cf.Position.Y))
+R.run(4)
+local yA = st.cf.Position.Y
+local rH = V3(math.cos(st.yaw), 0, -math.sin(st.yaw))
+T.key(Enum.KeyCode.D, true)
+R.run(3)
+local tiltH, sideV = st.tiltR, st.hv:Dot(rH)
+T.key(Enum.KeyCode.D, false)
+check(tiltH > 0.2 and tiltH < math.rad(st.d.tilt) + 0.1 and sideV > 8, string.format("悬停按 D：往右倾斜（%.0f°）、往右平移（%.0f 格 / 秒），不滚过头", math.deg(tiltH), sideV))
+check(math.abs(st.cf.Position.Y - yA) < 6, string.format("倾斜着平移高度定住（%.0f → %.0f）", yA, st.cf.Position.Y))
+R.run(4)
+local fH = V3(-math.sin(st.yaw), 0, -math.cos(st.yaw))
+local yW = st.cf.Position.Y
+T.key(Enum.KeyCode.W, true)
+R.run(3)
+local fwdV = st.hv:Dot(fH)
+T.key(Enum.KeyCode.W, false)
+check(st.tiltP < -0.15 and fwdV > 10 and math.abs(st.cf.Position.Y - yW) < 8, string.format("悬停按 W：往前飞（%.0f 格 / 秒），高度定住（%.0f → %.0f）", fwdV, yW, st.cf.Position.Y))
+R.run(4)
+-- 设置里改键：悬停改成 J
+C.setPref("hkHover", "J")
+R.run(0.6)
+T.tap(Enum.KeyCode.H)
+R.run(0.2)
+check(st.hover == true, "改键以后 H 不再管悬停")
+T.tap(Enum.KeyCode.J)
+R.run(0.2)
+check(st.hover == false, "按改成的 J：悬停关了")
+C.setPref("hkHover", "H")
+R.run(0.6)
+check(C.heliKeys and C.heliKeys.hover == Enum.KeyCode.H, "改回 H")
+
+print("⑦ 直升机仪表（用户 11-30「直升机操作 ui 改成这样」，战雷直升机平显的截图）：参数表在画面中间偏左、全绿，转速 / 总距 / 速度打头；机头 W 标记、高度尺、升降速度")
+R.run(0.3)
+local WF = C.wtFlight
+local hg = WF and WF.heli
+local r1 = WF and WF.rows and WF.rows[1]
+local r2 = WF and WF.rows and WF.rows[2]
+local r3 = WF and WF.rows and WF.rows[3]
+check(r1 and r1.lab.Text == C.T("wt.hRotor") and r2 and r2.lab.Text == C.T("wt.coll") and r3 and r3.lab.Text == C.T("wt.tas"),
+  "参数表头三行：转速、总距、速度（" .. tostring(r1 and r1.lab.Text) .. " / " .. tostring(r2 and r2.lab.Text) .. " / " .. tostring(r3 and r3.lab.Text) .. "）")
+local list = r1 and r1.lab.Parent
+local lp = list and list.Position
+check(lp and lp.X.Scale == 0.5 and lp.X.Offset < -200 and lp.Y.Scale == 0.5, "参数表挪到画面中间偏左")
+check(r1 and r1.lab.TextColor3 == r1.val.TextColor3 and r1.val.TextColor3.G > r1.val.TextColor3.R, "参数表全是绿的")
+local hasOil2 = false
+for _, r in ipairs(WF.rows) do if r.lab.Visible and r.lab.Text == C.T("wt.oil") .. " 2" then hasOil2 = true end end
+check(hasOil2, "两台发动机：油温 1 / 引擎 1、油温 2 / 引擎 2")
+check(hg and hg.tape.Visible and hg.altText.Visible and hg.altText.Text:find("%d") ~= nil, "右边高度尺、现在的高度：" .. tostring(hg and hg.altText.Text))
+check(hg and hg.vsText.Visible and hg.vsText.Text:find("m/s", 1, true) ~= nil, "高度尺顶上写升降速度：" .. tostring(hg and hg.vsText.Text))
+local wOn = 0
+for _, f in ipairs(hg and hg.w or {}) do if f.Visible then wOn += 1 end end
+check(wOn == 6, "机头的 W 标记（6 段线）：" .. wOn)
 
 T.summary()
