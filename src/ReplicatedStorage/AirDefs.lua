@@ -187,12 +187,46 @@ AirDefs.W = {
     shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   type91 = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM, -- 91 式便携防空导弹（OH-1）
     shape = { L = 4.0, d = 0.2, fin = 0.5 } },
+
+  -- 12-01 挂载照战雷（用户「包括部分飞机的挂载导弹是否超时代了 我需要完全按照战雷的规则来」）：战雷里那一型、那一版挂的弹，表里没有的补上
+  --   （数值同上面各弹一个比例尺：射程约 360 × √公里、速度按马赫数，发动机、过载、尾烟在下面 MOTOR）
+  --   AIM-9L（1977）：2.85 米、0.127 米、85 公斤，全向红外（制冷锑化铟导引头），射程约 18 公里；F-16A、F-15A、F-14A、A-10A、F-15J、AH-1W 挂
+  aim9l = { kind = "aam", seeker = "ir", dmg = 480, splash = 13, speed = 600, range = 1500, lockTime = 1.0, cone = 30, turn = 60, burn = 3, life = 6, vs = VS_AAM,
+    shape = { L = 8.0, d = 0.36, fin = 1.0 } },
+  --   AIM-9M（1982）：同 9L 的弹体，导引头加了抗红外干扰、发动机少烟；F-16C、F-15C / E、F-15J、F-2A、A-10C 挂
+  aim9m = { kind = "aam", seeker = "ir", dmg = 480, splash = 13, speed = 610, range = 1550, lockTime = 0.9, cone = 30, turn = 62, burn = 3, life = 6.2, vs = VS_AAM,
+    shape = { L = 8.0, d = 0.36, fin = 1.0 } },
+  --   AIM-7F「麻雀」（1976）：半主动雷达（靠发射机的雷达一直照着：没有 act），3.66 米、0.203 米、231 公斤，射程约 50 公里；F-14A 挂
+  aim7f = { kind = "aam", seeker = "radar", dmg = 620, splash = 17, speed = 680, range = 2400, lockTime = 1.9, cone = 18, turn = 38, burn = 4.5, life = 8, vs = VS_AAM,
+    shape = { L = 10.25, d = 0.57, fin = 1.3 } },
+  --   AIM-7M（1982）：单脉冲半主动导引头、射程约 70 公里；F-15A / C / E、F-16C、F-15J、F-2A 挂
+  aim7m = { kind = "aam", seeker = "radar", dmg = 620, splash = 17, speed = 700, range = 2600, lockTime = 1.8, cone = 20, turn = 40, burn = 4.5, life = 8.5, vs = VS_AAM,
+    shape = { L = 10.25, d = 0.57, fin = 1.3 } },
+  --   阿斯派德-1A（意大利照 AIM-7E 改的半主动雷达弹，中国仿制叫霹雳-11）：3.7 米、0.203 米、220 公斤；歼-8II（战雷的歼-8B）挂
+  aspide = { kind = "aam", seeker = "radar", dmg = 600, splash = 17, speed = 690, range = 2500, lockTime = 1.9, cone = 20, turn = 40, burn = 4.5, life = 8, vs = VS_AAM,
+    shape = { L = 10.4, d = 0.57, fin = 1.25 } },
+  --   霹雳-8B（「怪蛇」3 国产型）：2.95 米、0.16 米、120 公斤，全向红外、导引头能随动 ±35°，射程约 15 公里；
+  --   战雷的歼-10A / C、歼-11B、歼-16、歼-15T 的红外弹都是它（没有霹雳-10）
+  pl8 = { kind = "aam", seeker = "ir", dmg = 500, splash = 14, speed = 600, range = 1500, lockTime = 0.9, cone = 35, turn = 70, burn = 3, life = 6, vs = VS_AAM,
+    shape = { L = 8.3, d = 0.45, fin = 1.1 } },
+  --   霹雳-5B：2.89 米、0.127 米、84 公斤，红外（后半球为主），射程约 14 公里；歼-8II（战雷的歼-8B）、歼-10A 挂
+  pl5 = { kind = "aam", seeker = "ir", seekR = 4, dmg = 400, splash = 12, speed = 560, range = 1300, lockTime = 1.1, cone = 25, turn = 55, burn = 2.6, life = 5.5, vs = VS_AAM,
+    shape = { L = 8.1, d = 0.36, fin = 1.0 } },
+  --   FAB-500M-62：500 公斤低阻航弹，2.47 米、0.4 米，装药约 200 公斤；米格-29、苏-27 / 30、苏-25、歼-11、卡-52 挂（俄式飞机原来挂的是中国的 250-2）
+  fab500 = { kind = "bomb", dmg = 1900, splash = 40, vs = VS_BOMB, shape = { L = 6.9, d = 1.12, fin = 1.0 } },
+  --   Mk 84：2000 磅（925 公斤）低阻航弹，3.28 米、0.458 米；F-16、F-15、A-10、F-14、F-2A 挂
+  mk84 = { kind = "bomb", dmg = 2600, splash = 48, vs = VS_BOMB, shape = { L = 9.2, d = 1.28, fin = 1.0 } },
+  --   250-3：中国的低阻 250 公斤航弹（250-2 的后继，外形同 Mk 82 一类）；歼-8II、歼-10A / C、歼-11B、歼-16、歼-15T 挂（250-2 留给歼-6、轰-6K）
+  b2503 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.9, d = 0.84, fin = 1.0 } },
+  --   FFAR「巨鼠」（Mk 4 70 毫米折叠尾翼火箭，LAU-3 / LAU-61 十九管巢）：九头蛇的前身，战斗部小一点；F-16A、F-2A、AH-1W / S、虎式、UH-1N 挂
+  ffar = { kind = "rkt", dmg = 200, splash = 11, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
-  kd88 = "tv", agm65 = "tv", yj83k = "radar", yj91 = "arm", agm88 = "arm", ls6 = "gps", gbu31 = "gps", gbu32 = "gps", gbu38 = "gps", gbu39 = "gps", gbu12 = "laser", lt2 = "laser" }
+  kd88 = "tv", agm65 = "tv", yj83k = "radar", yj91 = "arm", agm88 = "arm", ls6 = "gps", gbu31 = "gps", gbu32 = "gps", gbu38 = "gps", gbu39 = "gps", gbu12 = "laser", lt2 = "laser",
+  aim9l = "ir", aim9m = "ir", pl8 = "ir", pl5 = "ir", aim7f = "radar", aim7m = "radar", aspide = "radar" }
 for id, w in pairs(AirDefs.W) do
   w.id = id
   w.guide = GUIDE[id] or ((w.kind == "gun") and "gun" or "none")
@@ -253,6 +287,14 @@ local MOTOR = {
   yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "low" },
   yj91 = { burn = 8, g = 12, bleed = 0.05, smoke = "med" },
   agm88 = { burn = 7, g = 15, bleed = 0.05, smoke = "med" },
+  -- 12-01 补的（同战雷那几型）：AIM-9L 的 Mk 36 发动机尾烟明显、9M 换了少烟药；AIM-7 / 阿斯派德的 Mk 58 双推力；霹雳-8B 同「怪蛇」3（制冷单色）、霹雳-5B 非制冷
+  aim9l = { burn = 3.0, g = 35, bleed = 0.19, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
+  aim9m = { burn = 3.0, g = 38, bleed = 0.18, smoke = "low", mt = "single", dv = 0.95, out = 0.3, band = "2" },
+  aim7f = { burn = 5.5, g = 22, bleed = 0.11, smoke = "med", mt = "bs", dv = 0.85, out = 0.28 },
+  aim7m = { burn = 5.5, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.88, out = 0.28 },
+  aspide = { burn = 5.5, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.87, out = 0.28 },
+  pl8 = { burn = 3.0, g = 38, bleed = 0.18, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
+  pl5 = { burn = 2.6, g = 30, bleed = 0.2, smoke = "med", mt = "single", dv = 0.9, out = 0.34, band = "1" },
 }
 for wid, m in pairs(MOTOR) do
   local w = AirDefs.W[wid]
@@ -337,14 +379,14 @@ D.z20 = { kind = "heli", cat = "heli", L = 44, W = 7.8, H = 14.2, gearH = 4.6, h
   rotor = { hub = V(0, 7.4, -1.2), r = 23, blades = 5, rpm = 258, dir = 1, chord = 1.6 }, tail = { hub = V(-1.6, 5.8, 23.5), r = 4.7, blades = 4, rpm = 1190, axis = "x", cant = 20 },
   style = "utility", cabin = { w = 7.4, h = 6.4, len = 18 }, sideDoor = true,
   stub = { x = 4.4, span = 4.8, y = 0.6, z = 0.4 },
-  st = mirror({ { name = "stub", pos = V(7.0, -0.4, 0.5), opts = { "fl90" } } }),
+  st = mirror({ { name = "stub", pos = V(7.0, -0.4, 0.5), opts = { "fl90", "tkh" } } }),
   presets = { preset("none", {}), preset("rkt", { stub = "fl90" }) } }
 D.uh60 = { kind = "heli", cat = "heli", L = 44, W = 7.4, H = 14.2, gearH = 4.6, hp = 900, vMax = 88, climb = 30, yaw = 60, tilt = 22, accel = 24,
   seats = 4, transport = true, flares = 30, gun = "m134", gunAmmo = 1500, door = { x = 3.7, y = 0.8, z = -4.8 },
   rotor = { hub = V(0, 7.2, -1.0), r = 23, blades = 4, rpm = 258, dir = -1, chord = 1.6 }, tail = { hub = V(-1.5, 5.6, 23.3), r = 4.6, blades = 4, rpm = 1190, axis = "x", cant = 20 },
   style = "utility", cabin = { w = 7.0, h = 6.2, len = 17 }, sideDoor = true,
   stub = { x = 4.2, span = 4.8, y = 0.6, z = 0.4 },
-  st = mirror({ { name = "stub", pos = V(6.8, -0.4, 0.5), opts = { "hydra", "agm114" }, n = N({ agm114 = 4 }) } }),
+  st = mirror({ { name = "stub", pos = V(6.8, -0.4, 0.5), opts = { "hydra", "agm114", "tk230" }, n = N({ agm114 = 4 }) } }),
   presets = { preset("none", {}), preset("rkt", { stub = "hydra" }), preset("dap", { stub = "agm114" }) } }
 D.ch47 = { kind = "heli", cat = "heli", L = 44, W = 10.6, H = 16, gearH = 4.8, hp = 1300, vMax = 90, climb = 26, yaw = 45, tilt = 18, accel = 20,
   seats = 4, transport = true, flares = 40, gun = "m134", gunAmmo = 1500, door = { x = 5.2, y = 1.2, z = -10 },
@@ -365,20 +407,24 @@ D.mi24 = { kind = "heli", ircm = true, cat = "heli", L = 49, W = 18, H = 16, gea
   rotor = { hub = V(0, 7.0, -1.5), r = 24.2, blades = 5, rpm = 240, dir = -1, chord = 1.6 }, tail = { hub = V(1.6, 5.6, 25), r = 5.4, blades = 3, rpm = 1100, axis = "x" },
   style = "attackheli", tandem = true, tw = 5.0, boom = 18,
   stub = { x = 4.0, span = 6.0, y = -0.8, z = 0.5 },
+  -- 12-01 照战雷的米-24V：翼尖挂架只挂突击（每边 2 枚；攻击是米-28N / 米-35M 的弹）、中间挂架火箭巢或 R-60（每边 1～2 枚）、
+  --   内侧挂架火箭巢或 500 公斤炸弹
   st = mirror({
-    { name = "tip", pos = V(9.6, -1.4, 0.5), opts = { "shturm", "ataka" }, n = N({ shturm = 2, ataka = 2 }) },
-    { name = "outer", pos = V(7.4, -2.2, 0.5), opts = { "s8", "shturm" }, n = N({ shturm = 2 }) },
-    { name = "inner", pos = V(5.2, -2.2, 0.5), opts = { "s8" } },
+    { name = "tip", pos = V(9.6, -1.4, 0.5), opts = { "shturm" }, n = N({ shturm = 2 }) },
+    { name = "outer", pos = V(7.4, -2.2, 0.5), opts = { "s8", "r60" }, n = N({ r60 = 2 }) },
+    { name = "inner", pos = V(5.2, -2.2, 0.5), opts = { "s8", "fab500" } },
   }),
-  presets = { preset("at", { tip = "shturm", outer = "shturm", inner = "s8" }), preset("rkt", { tip = "shturm", outer = "s8", inner = "s8" }) } }
+  presets = { preset("at", { tip = "shturm", outer = "s8", inner = "s8" }), preset("aa", { tip = "shturm", outer = "r60", inner = "s8" }),
+    preset("bomb", { tip = "shturm", outer = "s8", inner = "fab500" }) } }
 D.mi28 = { kind = "heli", ircm = true, cat = "heli", L = 47, W = 13.5, H = 13.5, gearH = 4.6, hp = 1250, vMax = 97, climb = 30, yaw = 60, tilt = 24, accel = 26,   -- 米-28N 浩劫：机头 2A42 炮塔
   seats = 2, flares = 40, gun = "a42", gunAmmo = 250, gunPos = V(0, -3.4, -16),
   rotor = { hub = V(0, 6.6, -1.0), r = 24.1, blades = 5, rpm = 242, dir = -1, chord = 1.6 }, tail = { hub = V(1.4, 4.8, 23), r = 5.4, blades = 4, rpm = 1100, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 4.6, boom = 17,
   stub = { x = 3.6, span = 5.0, y = -0.6, z = 0.3 },
+  -- 12-01 照战雷的米-28N：外侧挂架攻击（每边 4～8 枚）或针（每边 4 枚）或火箭巢，内侧只挂火箭巢
   st = mirror({
-    { name = "outer", pos = V(7.6, -2.0, 0.4), opts = { "ataka", "igla", "s8" }, n = N({ ataka = 8, igla = 2 }) },
-    { name = "inner", pos = V(5.0, -2.0, 0.4), opts = { "s8", "ataka" }, n = N({ ataka = 8 }) },
+    { name = "outer", pos = V(7.6, -2.0, 0.4), opts = { "ataka", "igla", "s8" }, n = N({ ataka = 8, igla = 4 }) },
+    { name = "inner", pos = V(5.0, -2.0, 0.4), opts = { "s8" } },
   }),
   presets = { preset("at", { outer = "ataka", inner = "s8" }), preset("aa", { outer = "igla", inner = "s8" }), preset("rkt", { outer = "s8", inner = "s8" }) } }
 D.ka52 = { kind = "heli", ircm = true, cat = "heli", L = 38, W = 20.6, H = 13.8, gearH = 4.4, hp = 1150, vMax = 97, climb = 32, yaw = 85, tilt = 26, accel = 28,   -- 卡-52 短吻鳄：共轴双旋翼、没有尾桨，并列双座
@@ -386,42 +432,47 @@ D.ka52 = { kind = "heli", ircm = true, cat = "heli", L = 38, W = 20.6, H = 13.8,
   rotor = { hub = V(0, 6.0, -0.5), r = 20.3, blades = 3, rpm = 270, dir = 1, chord = 1.4 }, rotor2 = { hub = V(0, 8.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = -1, chord = 1.4 },
   style = "attackheli", tandem = false, tw = 5.2, boom = 14,
   stub = { x = 3.4, span = 6.0, y = -0.4, z = 0.2 },
+  -- 12-01 照战雷的卡-52：外侧挂架旋风 / 攻击（每边 6 枚）、针（每边 4 枚；战雷挂在翼尖，这个模型翼尖没有挂点，挂外侧）、火箭巢；
+  --   内侧挂架火箭巢或 500 公斤炸弹
   st = mirror({
-    { name = "outer", pos = V(8.8, -1.4, 0.3), opts = { "vikhr", "igla" }, n = N({ vikhr = 6, igla = 2 }) },
-    { name = "inner", pos = V(5.6, -1.8, 0.3), opts = { "s8", "vikhr" }, n = N({ vikhr = 6 }) },
+    { name = "outer", pos = V(8.8, -1.4, 0.3), opts = { "vikhr", "ataka", "igla", "s8" }, n = N({ vikhr = 6, ataka = 6, igla = 4 }) },
+    { name = "inner", pos = V(5.6, -1.8, 0.3), opts = { "s8", "fab500" } },
   }),
-  presets = { preset("at", { outer = "vikhr", inner = "s8" }), preset("aa", { outer = "igla", inner = "vikhr" }), preset("rkt", { outer = "vikhr", inner = "s8" }) } }
+  presets = { preset("at", { outer = "vikhr", inner = "s8" }), preset("aa", { outer = "igla", inner = "s8" }), preset("rkt", { outer = "s8", inner = "s8" }) } }
 D.tiger = { kind = "heli", cat = "heli", L = 39, W = 12.0, H = 11.8, gearH = 4.2, hp = 950, vMax = 94, climb = 32, yaw = 75, tilt = 26, accel = 28,   -- 虎式 UHT（德国陆军）：没有机炮，桅顶瞄准具
   seats = 2, flares = 40,
   rotor = { hub = V(0, 5.6, -0.6), r = 18.2, blades = 4, rpm = 350, dir = -1, chord = 1.2 }, tail = { hub = V(1.2, 4.2, 18.6), r = 3.8, blades = 3, rpm = 1650, axis = "x" },
   style = "attackheli", tandem = true, tw = 4.0, boom = 14, longbow = true,
   stub = { x = 3.0, span = 4.4, y = -0.4, z = 0.3 },
+  -- 12-01 照战雷的虎式 UHT：外侧挂架只挂毒刺（每边 2 枚），内侧挂架 HOT 3（每边 4 枚）或 FFAR 火箭巢
   st = mirror({
-    { name = "outer", pos = V(6.6, -1.6, 0.3), opts = { "hot3", "aim92", "hydra" }, n = N({ hot3 = 4, aim92 = 2 }) },
-    { name = "inner", pos = V(4.6, -1.8, 0.3), opts = { "hot3", "hydra" }, n = N({ hot3 = 4 }) },
+    { name = "outer", pos = V(6.6, -1.6, 0.3), opts = { "aim92" }, n = N({ aim92 = 2 }) },
+    { name = "inner", pos = V(4.6, -1.8, 0.3), opts = { "hot3", "ffar" }, n = N({ hot3 = 4 }) },
   }),
-  presets = { preset("at", { outer = "hot3", inner = "hot3" }), preset("mix", { outer = "aim92", inner = "hot3" }), preset("rkt", { outer = "hydra", inner = "hydra" }) } }
+  presets = { preset("at", { outer = "aim92", inner = "hot3" }), preset("rkt", { outer = "aim92", inner = "ffar" }) } }
 D.ah1w = { kind = "heli", cat = "heli", L = 39, W = 13.2, H = 12.2, gearH = 4.0, hp = 1000, vMax = 91, climb = 30, yaw = 70, tilt = 26, accel = 28,   -- AH-1W 超级眼镜蛇（美国海军陆战队）：双发、两片桨，M197 三管炮
   seats = 2, flares = 40, gun = "m197", gunAmmo = 750, gunPos = V(0, -2.8, -13.5),
   rotor = { hub = V(0, 5.4, -0.5), r = 20.5, blades = 2, rpm = 324, dir = 1, chord = 2.1 }, tail = { hub = V(-1.2, 4.6, 21.5), r = 4.2, blades = 2, rpm = 1660, axis = "x" },
   style = "attackheli", tandem = true, tw = 3.4, boom = 16,
   stub = { x = 2.8, span = 5.2, y = -0.4, z = 0.2 },
+  -- 12-01 照战雷的 AH-1W：外侧挂架地狱火 / 陶式（每边 4 枚）、FFAR 火箭巢，内侧只挂火箭巢；空空弹是 AIM-9L（原来的 AIM-9X、毒刺它不挂）
   st = mirror({
-    { name = "tip", pos = V(8.2, -0.6, 0.3), opts = { "aim9x", "aim92" }, n = N({ aim9x = 1, aim92 = 2 }) },
-    { name = "outer", pos = V(6.4, -1.6, 0.3), opts = { "agm114", "tow", "hydra" }, n = N({ agm114 = 4, tow = 4 }) },
-    { name = "inner", pos = V(4.0, -1.6, 0.3), opts = { "agm114", "hydra" }, n = N({ agm114 = 4 }) },
+    { name = "tip", pos = V(8.2, -0.6, 0.3), opts = { "aim9l" } },
+    { name = "outer", pos = V(6.4, -1.6, 0.3), opts = { "agm114", "tow", "ffar" }, n = N({ agm114 = 4, tow = 4 }) },
+    { name = "inner", pos = V(4.0, -1.6, 0.3), opts = { "ffar" } },
   }),
-  presets = { preset("at", { tip = "aim9x", outer = "agm114", inner = "agm114" }), preset("mix", { tip = "aim9x", outer = "tow", inner = "hydra" }),
-    preset("rkt", { outer = "hydra", inner = "hydra" }) } }
+  presets = { preset("at", { tip = "aim9l", outer = "agm114", inner = "ffar" }), preset("mix", { tip = "aim9l", outer = "tow", inner = "ffar" }),
+    preset("rkt", { outer = "ffar", inner = "ffar" }) } }
 D.ah1s = hv(D.ah1w, { L = 38, W = 9.0, hp = 820, vMax = 89, yaw = 65,   -- AH-1S（陆上自卫队）：单发、两片桨、陶式
   gunAmmo = 750, rotor = { hub = V(0, 5.2, -0.5), r = 18.8, blades = 2, rpm = 324, dir = 1, chord = 1.6 },
   tail = { hub = V(-1.2, 4.4, 21), r = 3.6, blades = 2, rpm = 1660, axis = "x" },
   stub = { x = 2.6, span = 4.0, y = -0.4, z = 0.2 },
+  -- 12-01 照战雷的 AH-1S（日本）：外侧挂架陶式（每边 4 枚）或 FFAR 火箭巢，内侧只挂火箭巢（九头蛇是后来的，它挂 FFAR）
   st = mirror({
-    { name = "outer", pos = V(5.8, -1.6, 0.3), opts = { "tow", "hydra" }, n = N({ tow = 4 }) },
-    { name = "inner", pos = V(3.8, -1.6, 0.3), opts = { "hydra", "tow" }, n = N({ tow = 4 }) },
+    { name = "outer", pos = V(5.8, -1.6, 0.3), opts = { "tow", "ffar" }, n = N({ tow = 4 }) },
+    { name = "inner", pos = V(3.8, -1.6, 0.3), opts = { "ffar" } },
   }),
-  presets = { preset("at", { outer = "tow", inner = "hydra" }), preset("rkt", { outer = "hydra", inner = "hydra" }) } })
+  presets = { preset("at", { outer = "tow", inner = "ffar" }), preset("rkt", { outer = "ffar", inner = "ffar" }) } })
 D.oh1 = { kind = "heli", cat = "heli", L = 34, W = 9.0, H = 10.8, gearH = 3.8, hp = 720, vMax = 90, climb = 34, yaw = 85, tilt = 28, accel = 30,   -- OH-1 忍者（川崎）：侦察直升机，涵道尾桨
   seats = 2, flares = 30,
   rotor = { hub = V(0, 4.8, -0.4), r = 16.2, blades = 4, rpm = 380, dir = 1, chord = 1.0 }, tail = { hub = V(-0.4, 3.2, 16.4), r = 1.8, blades = 8, rpm = 3000, axis = "x" },
@@ -448,8 +499,8 @@ D.uh1n = { kind = "heli", cat = "heli", L = 36, W = 8.0, H = 12.2, gearH = 4.0, 
   rotor = { hub = V(0, 6.4, -1.0), r = 20.6, blades = 2, rpm = 324, dir = 1, chord = 1.6 }, tail = { hub = V(-1.2, 5.4, 21.5), r = 3.6, blades = 2, rpm = 1660, axis = "x" },
   style = "utility", cabin = { w = 6.8, h = 5.6, len = 14 }, sideDoor = true,
   stub = { x = 3.6, span = 2.6, y = 0.2, z = 0.0 },
-  st = mirror({ { name = "stub", pos = V(5.8, -0.6, 0.0), opts = { "hydra" } } }),
-  presets = { preset("none", {}), preset("rkt", { stub = "hydra" }) } }
+  st = mirror({ { name = "stub", pos = V(5.8, -0.6, 0.0), opts = { "ffar" } } }),   -- 12-01：1971 年的双休伊挂 FFAR 火箭巢（九头蛇是八十年代以后的）
+  presets = { preset("none", {}), preset("rkt", { stub = "ffar" }) } }
 D.z8 = { kind = "heli", cat = "heli", L = 56, W = 14, H = 18.6, gearH = 5.0, hp = 1350, vMax = 85, climb = 22, yaw = 40, tilt = 18, accel = 18,   -- 直-8（昌河，超黄蜂的路子）：六片桨，大运输舱
   seats = 4, transport = true, flares = 40, gun = "m134", gunAmmo = 1500, door = { x = 4.6, y = 1.0, z = -12 },
   rotor = { hub = V(0, 9.4, -2.0), r = 26.5, blades = 6, rpm = 210, dir = -1, chord = 1.8 }, tail = { hub = V(1.8, 8.2, 31.5), r = 5.6, blades = 5, rpm = 990, axis = "x" },
@@ -464,18 +515,20 @@ D.z9w = { kind = "heli", cat = "heli", L = 34, W = 11.0, H = 10.4, gearH = 3.8, 
   rotor = { hub = V(0, 6.0, -1.0), r = 16.7, blades = 4, rpm = 350, dir = -1, chord = 1.1 }, tail = { hub = V(0, 1.2, 14.8), r = 1.45, blades = 11, rpm = 3600, axis = "x" },
   style = "utility", cabin = { w = 5.4, h = 4.6, len = 12 },
   stub = { x = 2.8, span = 3.4, y = -0.8, z = -1.0 },
-  st = mirror({
-    { name = "outer", pos = V(5.4, -1.6, -1.0), opts = { "hj8", "fl90" }, n = N({ hj8 = 2 }) },
-    { name = "inner", pos = V(3.8, -1.6, -1.0), opts = { "fl90", "hj8" }, n = N({ hj8 = 2 }) },
-  }),
-  presets = { preset("at", { outer = "hj8", inner = "fl90" }), preset("rkt", { outer = "fl90", inner = "fl90" }) } }
--- 直-9WA（夜战型，2005 年）：机头下面一个红外 / 电视转塔、激光测距，外侧还能挂天燕-90 空空导弹；借直-9W 的原模型
-D.z9wa = hv(D.z9w, { hp = 850, vMax = 92, like = "z9w", flares = 40,
+  -- 12-01 照战雷的直-9W：外侧红箭-8（每边 2 枚）、天燕-90（每边 2 枚）或 90-1 火箭巢，内侧只挂火箭巢
   st = mirror({
     { name = "outer", pos = V(5.4, -1.6, -1.0), opts = { "hj8", "ty90", "fl90" }, n = N({ hj8 = 2, ty90 = 2 }) },
-    { name = "inner", pos = V(3.8, -1.6, -1.0), opts = { "fl90", "hj8" }, n = N({ hj8 = 2 }) },
+    { name = "inner", pos = V(3.8, -1.6, -1.0), opts = { "fl90" } },
   }),
-  presets = { preset("at", { outer = "hj8", inner = "fl90" }), preset("mix", { outer = "ty90", inner = "hj8" }), preset("rkt", { outer = "fl90", inner = "fl90" }) } })
+  presets = { preset("at", { outer = "hj8", inner = "fl90" }), preset("aa", { outer = "ty90", inner = "fl90" }), preset("rkt", { outer = "fl90", inner = "fl90" }) } }
+-- 直-9WA（夜战型，2005 年）：机头下面一个红外 / 电视转塔、激光测距，外侧还能挂天燕-90 空空导弹；借直-9W 的原模型
+D.z9wa = hv(D.z9w, { hp = 850, vMax = 92, like = "z9w", flares = 40,
+  -- 12-01 照战雷的直-9WA：外侧红箭-8E（每边 4 枚）、天燕-90（每边 4 枚）或火箭巢，内侧只挂火箭巢
+  st = mirror({
+    { name = "outer", pos = V(5.4, -1.6, -1.0), opts = { "hj8", "ty90", "fl90" }, n = N({ hj8 = 4, ty90 = 4 }) },
+    { name = "inner", pos = V(3.8, -1.6, -1.0), opts = { "fl90" } },
+  }),
+  presets = { preset("at", { outer = "hj8", inner = "fl90" }), preset("aa", { outer = "ty90", inner = "fl90" }), preset("rkt", { outer = "fl90", inner = "fl90" }) } })
 -- 直-10（12-01 用户「然后做完去给中系补直升机」，模型是用户给的文件）：串列双座、五片桨、剪刀式四片尾桨（右边），机头 23 毫米炮塔；
 --   短翼两边各两个挂点：AKD-10 激光反坦克导弹、天燕-90 空空导弹、火箭巢
 D.z10 = { kind = "heli", ircm = true, cat = "heli", L = 40, W = 12.4, H = 11.0, gearH = 4.0, hp = 1000, vMax = 95, climb = 32, yaw = 75, tilt = 26, accel = 28,
@@ -483,11 +536,12 @@ D.z10 = { kind = "heli", ircm = true, cat = "heli", L = 40, W = 12.4, H = 11.0, 
   rotor = { hub = V(0, 6.2, -1.0), r = 18.2, blades = 5, rpm = 300, dir = -1, chord = 1.3 }, tail = { hub = V(1.6, 4.6, 19.5), r = 3.9, blades = 4, rpm = 1500, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 3.6, boom = 16,
   stub = { x = 2.8, span = 4.6, y = -0.6, z = 0.2 },
+  -- 12-01 照战雷的直-10：AKD-10 只挂外侧（每边 4 枚），天燕-90 内外都能挂（每边 4 枚）；战雷里它的火箭是 FS70 / 57-1（表里没有），不挂 90-1
   st = mirror({
-    { name = "outer", pos = V(6.2, -1.6, 0.3), opts = { "akd10", "ty90", "fl90" }, n = N({ akd10 = 4, ty90 = 2 }) },
-    { name = "inner", pos = V(4.0, -1.6, 0.3), opts = { "fl90", "akd10" }, n = N({ akd10 = 4 }) },
+    { name = "outer", pos = V(6.2, -1.6, 0.3), opts = { "akd10", "ty90" }, n = N({ akd10 = 4, ty90 = 4 }) },
+    { name = "inner", pos = V(4.0, -1.6, 0.3), opts = { "ty90" }, n = N({ ty90 = 4 }) },
   }),
-  presets = { preset("at", { outer = "akd10", inner = "akd10" }), preset("mix", { outer = "ty90", inner = "akd10" }), preset("rkt", { outer = "akd10", inner = "fl90" }) } }
+  presets = { preset("at", { outer = "akd10" }), preset("mix", { outer = "akd10", inner = "ty90" }), preset("aa", { outer = "ty90", inner = "ty90" }) } }
 -- 直-10W（用户给的另一个文件，自己的模型）：同直-10，结实一点
 D.z10w = hv(D.z10, { hp = 1050, vMax = 96 })
 -- 直-21（aidenblakeordonez 的模型，用户 12-01 说认识作者、是他自己做的）：新一代攻击直升机，同直-10 的布局，五片桨、尾桨在左边
@@ -503,7 +557,10 @@ D.ka58 = hv(D.ka52, { L = 41, W = 20.0, H = 16.0, gearH = 4.4, hp = 1200, vMax =
   gunPos = V(0, -2.8, -17),
   rotor = { hub = V(0, 6.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = 1, chord = 1.4 }, rotor2 = { hub = V(0, 9.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = -1, chord = 1.4 } })
 D.ch47j = hv(D.ch47, { like = "ch47" })   -- CH-47J（陆上自卫队）：借 CH-47 的原模型
-D.uh60ja = hv(D.uh60, { like = "uh60" })   -- UH-60JA（陆上自卫队）：借 UH-60 的原模型
+-- UH-60JA（陆上自卫队）：借 UH-60 的原模型；12-01 照真机——陆自的 UH-60JA 不挂火箭巢、地狱火，短翼只挂外挂油箱（挂点位置同 UH-60）
+D.uh60ja = hv(D.uh60, { like = "uh60",
+  st = mirror({ { name = "stub", pos = V(6.8, -0.4, 0.5), opts = { "tk230" } } }),
+  presets = { preset("none", {}), preset("tank", { stub = "tk230" }) } })
 
 ---------------------------------------------------------------- 固定翼
 
@@ -531,7 +588,7 @@ D.j20 = { kind = "jet", cat = "jet", L = 57, W = 36, H = 12.5, gearH = 6.4, hp =
     { name = "bayM1", pos = V(0.55, -1.51, -0.42), bay = "main", opts = { "pl15", "ls6" } },
     { name = "bayM2", pos = V(1.55, -1.51, 0.12), bay = "main", opts = { "pl15", "ls6" } },
     { name = "bayS", pos = V(3.493, -0.6915, -0.476), bay = "sideR", opts = { "pl10" } },
-    { name = "wing", pos = V(9.5, -1.0, 7.5), opts = { "pl15", "pl10", "kd88", "ls6", "lt2" } },
+    { name = "wing", pos = V(9.5, -1.0, 7.5), opts = { "pl15", "pl10", "kd88", "ls6", "lt2", "tk800" } },
   }),
   presets = { preset("aa", { bayM1 = "pl15", bayM2 = "pl15", bayS = "pl10" }), preset("ag", { bayM1 = "ls6", bayM2 = "pl15", bayS = "pl10" }),
     preset("beast", { bayM1 = "pl15", bayM2 = "pl15", bayS = "pl10", wing = "kd88" }) } }
@@ -548,7 +605,7 @@ D.j35 = { kind = "jet", cat = "jet", L = 48, W = 32, H = 13, gearH = 6.6, hp = 6
   st = mirror({
     { name = "bay1", pos = V(1.1, -2.2, 1.5), bay = "main", opts = { "pl15", "pl10", "ls6" } },
     { name = "bay2", pos = V(2.9, -1.9, 1.5), bay = "main", opts = { "pl15", "pl10", "ls6" } },
-    { name = "wingI", pos = V(7.2, -1.1, 5.5), opts = { "pl15", "kd88", "ls6", "lt2" } },
+    { name = "wingI", pos = V(7.2, -1.1, 5.5), opts = { "pl15", "kd88", "ls6", "lt2", "tk800" } },
     { name = "wingO", pos = V(11.5, -0.9, 8.0), opts = { "pl10", "pl15", "pl12" } },
   }),
   presets = { preset("aa", { bay1 = "pl15", bay2 = "pl15" }), preset("ag", { bay1 = "ls6", bay2 = "pl15" }),
@@ -563,18 +620,20 @@ D.j15t = { kind = "jet", cat = "jet", L = 61, W = 41, H = 16.5, gearH = 7.2, hp 
   vt = { x = 3.3, zr0 = 13, zr1 = 23.5, zt0 = 21, zt1 = 25, h = 10, cant = 0 },
   eng = { { x = 2.8, y = -0.2, z = 28.5, r = 1.5 }, { x = -2.8, y = -0.2, z = 28.5, r = 1.5 } },
   gear = { nose = { z = -14, len = 6.0 }, main = { x = 3.6, z = 3.5, len = 5.6 }, r = 1.25, hook = 24 },
+  -- 12-01 照战雷的歼-15T：红外弹是霹雳-8B（翼尖、外侧、中段），雷达弹是霹雳-12（中段、内侧、进气道下）；战雷里它没有霹雳-10 / 15、
+  --   雷霆-2、副油箱；KD-88、鹰击-83K、鹰击-91 挂中段 / 内侧，250-3、雷石-6 挂外侧到进气道下
   st = mirror({
-    { name = "tip", pos = V(20.6, -0.1, 11.5), opts = { "pl10" } },
-    { name = "outer", pos = V(16, -1.1, 8.5), opts = { "pl10", "pl15", "pl12" } },
-    { name = "mid", pos = V(12, -1.3, 6.0), opts = { "pl15", "pl12", "kd88", "yj83k", "yj91", "ls6", "lt2", "b250" }, n = N({ b250 = 2 }) },
-    { name = "inner", pos = V(7.8, -1.5, 4.0), opts = { "pl15", "pl12", "kd88", "yj83k", "yj91", "ls6", "lt2", "b250" }, n = N({ b250 = 2 }) },
-    { name = "duct", pos = V(2.8, -3.6, 3.0), opts = { "pl15", "pl12", "ls6" }, ej = true },
+    { name = "tip", pos = V(20.6, -0.1, 11.5), opts = { "pl8" } },
+    { name = "outer", pos = V(16, -1.1, 8.5), opts = { "pl8", "ls6", "b2503" } },
+    { name = "mid", pos = V(12, -1.3, 6.0), opts = { "pl8", "pl12", "kd88", "yj83k", "yj91", "ls6", "b2503", "fl90" } },
+    { name = "inner", pos = V(7.8, -1.5, 4.0), opts = { "pl12", "kd88", "yj83k", "yj91", "ls6", "b2503" } },
+    { name = "duct", pos = V(2.8, -3.6, 3.0), opts = { "pl12", "ls6", "b2503" }, ej = true },
   }),
-  presets = { preset("aa", { tip = "pl10", outer = "pl10", mid = "pl15", inner = "pl15", duct = "pl15" }),
-    preset("antiship", { tip = "pl10", outer = "pl12", mid = "pl15", inner = "yj83k", duct = "pl15" }),   -- 两枚鹰击-83K（原模型的挂法）
-    preset("ag", { tip = "pl10", outer = "pl15", mid = "kd88", inner = "ls6", duct = "ls6" }),
-    preset("strike", { tip = "pl10", mid = "b250", inner = "b250", duct = "ls6" }),
-    preset("sead", { tip = "pl10", outer = "pl12", mid = "yj91", inner = "lt2", duct = "pl15" }) } }
+  presets = { preset("aa", { tip = "pl8", outer = "pl8", mid = "pl12", inner = "pl12", duct = "pl12" }),
+    preset("antiship", { tip = "pl8", outer = "pl8", mid = "pl12", inner = "yj83k", duct = "pl12" }),   -- 两枚鹰击-83K（原模型的挂法）
+    preset("ag", { tip = "pl8", outer = "ls6", mid = "kd88", inner = "ls6", duct = "pl12" }),
+    preset("strike", { tip = "pl8", outer = "b2503", mid = "b2503", inner = "b2503", duct = "ls6" }),
+    preset("sead", { tip = "pl8", outer = "pl8", mid = "yj91", inner = "pl12", duct = "pl12" }) } }
 D.j16 = { kind = "jet", cat = "jet", L = 61, W = 41, H = 16.5, gearH = 7.2, hp = 780, stall = 100, vMil = 335, vAB = 450, accel = 46, abAccel = 36,
   pitch = 44, roll = 190, yaw = 18, g = 8.5, flares = 48, gun = "gsh30", gunAmmo = 150, gunPos = V(3.0, 1.2, -16), ab = true,
   fus = { len = 58, w = 5.2, h = 4.6, y = 0 }, nose = 11, canopy = { z = -16.5, len = 10.5, w = 2.8, h = 2.5, y = 2.6 }, twoSeat = true,
@@ -584,17 +643,20 @@ D.j16 = { kind = "jet", cat = "jet", L = 61, W = 41, H = 16.5, gearH = 7.2, hp =
   vt = { x = 3.3, zr0 = 13, zr1 = 23.5, zt0 = 21, zt1 = 25, h = 10, cant = 0 },
   eng = { { x = 2.8, y = -0.2, z = 28.5, r = 1.5 }, { x = -2.8, y = -0.2, z = 28.5, r = 1.5 } },
   gear = { nose = { z = -14, len = 6.0 }, main = { x = 3.6, z = 3.5, len = 5.6 }, r = 1.25 },
+  -- 12-01 照战雷的歼-16：红外弹霹雳-8B（翼尖、外侧、中段）、雷达弹霹雳-12（外侧到进气道下）；KD-88、鹰击-83K 只挂中段 / 内侧，
+  --   鹰击-91、雷石-6、雷霆-2、250-3 挂中段到进气道下；战雷里它没有霹雳-10 / 15、没有副油箱。苏-30SM（借这个模型）见 VER.ru_su30sm
   st = mirror({
-    { name = "tip", pos = V(20.6, -0.1, 11.5), opts = { "pl10" } },
-    { name = "outer", pos = V(16, -1.1, 8.5), opts = { "pl10", "pl15", "pl12" } },
-    { name = "mid", pos = V(12, -1.3, 6.0), opts = { "pl15", "pl12", "kd88", "yj91", "ls6", "lt2", "b250" }, n = N({ b250 = 2 }) },
-    { name = "inner", pos = V(7.8, -1.5, 4.0), opts = { "pl15", "pl12", "kd88", "yj91", "ls6", "lt2", "b250" }, n = N({ b250 = 2 }) },
-    { name = "duct", pos = V(2.8, -3.6, 3.0), opts = { "pl15", "pl12", "ls6", "kd88" }, ej = true },
+    { name = "tip", pos = V(20.6, -0.1, 11.5), opts = { "pl8" } },
+    { name = "outer", pos = V(16, -1.1, 8.5), opts = { "pl8", "pl12", "ls6", "b2503" } },
+    { name = "mid", pos = V(12, -1.3, 6.0), opts = { "pl8", "pl12", "kd88", "yj91", "yj83k", "ls6", "lt2", "b2503", "fl90" } },
+    { name = "inner", pos = V(7.8, -1.5, 4.0), opts = { "pl12", "kd88", "yj91", "yj83k", "ls6", "lt2", "b2503" } },
+    { name = "duct", pos = V(2.8, -3.6, 3.0), opts = { "pl12", "ls6", "b2503" }, ej = true },
   }),
-  presets = { preset("aa", { tip = "pl10", outer = "pl10", mid = "pl15", inner = "pl15", duct = "pl15" }),
-    preset("ag", { tip = "pl10", outer = "pl15", mid = "kd88", inner = "kd88", duct = "ls6" }),
-    preset("strike", { tip = "pl10", outer = "pl15", mid = "b250", inner = "b250", duct = "ls6" }),
-    preset("sead", { tip = "pl10", outer = "pl12", mid = "yj91", inner = "yj91", duct = "pl15" }) } }
+  presets = { preset("aa", { tip = "pl8", outer = "pl8", mid = "pl12", inner = "pl12", duct = "pl12" }),
+    preset("ag", { tip = "pl8", outer = "pl12", mid = "kd88", inner = "kd88", duct = "ls6" }),
+    preset("antiship", { tip = "pl8", outer = "pl12", mid = "yj83k", inner = "yj83k", duct = "pl12" }),
+    preset("strike", { tip = "pl8", outer = "b2503", mid = "b2503", inner = "b2503", duct = "ls6" }),
+    preset("sead", { tip = "pl8", outer = "pl12", mid = "yj91", inner = "yj91", duct = "pl12" }) } }
 -- 歼-11B（用户 11-22：「sketchfeb 有个 j36 j10 j11……全部下载下来做进去」）：沈飞照苏-27 做的单座重型战斗机；原模型 Rhine_Lab_Muelsyse 的「Shenyang J-11」
 --   （CC-BY，models/air/j11.glb，tools/models/sf_air.py）：全长 21.9 米、翼展 14.7 米、全高 5.9 米；全动平尾、襟副翼、双垂尾方向舵、背上的大减速板、
 --   起落架舱门是原模型的（放起落架时打开），支柱、机轮用零件拼的（原模型是收着起落架的飞行状态）；普通喷口，没有推力矢量
@@ -607,16 +669,19 @@ D.j11 = { kind = "jet", cat = "jet", L = 61, W = 39, H = 14, gearH = 10, hp = 76
   vt = { x = 5.5, zr0 = 12, zr1 = 23, zt0 = 19, zt1 = 23.5, h = 9.5, cant = 0 },
   eng = { { x = 2.4, y = -0.1, z = 27.7, r = 1.65 }, { x = -2.4, y = -0.1, z = 27.7, r = 1.65 } },
   gear = { nose = { z = -11.5, len = 7.8 }, main = { x = 5.3, z = 6.0, len = 8.2 }, r = 1.45 },
+  -- 12-01 照战雷的歼-11B：红外弹霹雳-8B（翼尖、外侧、中段）、雷达弹霹雳-12（中段、进气道下、机腹）；雷石-6、250-3 挂外侧 / 中段，
+  --   雷霆-2（战雷的 GB500 同类）、鹰击-91、90-1 火箭巢挂中段；战雷里它没有霹雳-10 / 15、KD-88。早期的歼-11（俄式弹）见 VER.cn_j11
   st = mirror({
-    { name = "tip", pos = V(19.3, -0.2, 11.5), opts = { "pl10" } },
-    { name = "outer", pos = V(14.5, -1.0, 8.0), opts = { "pl10", "pl12" } },
-    { name = "mid", pos = V(10.5, -1.2, 5.0), opts = { "pl12", "pl15", "kd88", "ls6", "lt2", "b250" }, n = N({ b250 = 2 }) },
-    { name = "duct", pos = V(2.6, -3.0, 2.0), opts = { "pl12", "pl15" }, ej = true },
-    { name = "ctr", pos = V(0, -2.6, -3.0), opts = { "pl12", "pl15", "ls6", "b250" }, n = N({ b250 = 2 }), ej = true },
+    { name = "tip", pos = V(19.3, -0.2, 11.5), opts = { "pl8" } },
+    { name = "outer", pos = V(14.5, -1.0, 8.0), opts = { "pl8", "ls6", "b2503" } },
+    { name = "mid", pos = V(10.5, -1.2, 5.0), opts = { "pl8", "pl12", "ls6", "lt2", "yj91", "fl90", "b2503" } },
+    { name = "duct", pos = V(2.6, -3.0, 2.0), opts = { "pl12" }, ej = true },
+    { name = "ctr", pos = V(0, -2.6, -3.0), opts = { "pl12", "b2503" }, ej = true },
   }),
-  presets = { preset("aa", { tip = "pl10", outer = "pl10", mid = "pl12", duct = "pl12", ctr = "pl15" }),
-    preset("ag", { tip = "pl10", outer = "pl12", mid = "kd88", duct = "pl12", ctr = "ls6" }),
-    preset("strike", { tip = "pl10", outer = "pl12", mid = "b250", duct = "pl12", ctr = "b250" }) } }
+  presets = { preset("aa", { tip = "pl8", outer = "pl8", mid = "pl12", duct = "pl12", ctr = "pl12" }),
+    preset("ag", { tip = "pl8", outer = "ls6", mid = "lt2", duct = "pl12", ctr = "b2503" }),
+    preset("sead", { tip = "pl8", outer = "pl8", mid = "yj91", duct = "pl12", ctr = "pl12" }),
+    preset("strike", { tip = "pl8", outer = "b2503", mid = "b2503", duct = "pl12", ctr = "b2503" }) } }
 -- 歼-10C：成飞的单发鸭式三角翼多用途战斗机；原模型 andertan 的「Chengdu J10 "Vigorous Dragon"」（CC-BY，models/air/j10.glb）：
 --   全长 16.9 米、翼展 9.8 米、全高 5.43 米；全动鸭翼、内外两段升降副翼、方向舵、座舱盖（前风挡不动）；腹部进气道、单个喷口（不带推力矢量）；
 --   原模型是飞行状态，起落架用零件拼的
@@ -629,17 +694,19 @@ D.j10 = { kind = "jet", cat = "jet", L = 47, W = 28, H = 13, gearH = 6.4, hp = 6
   vt = { x = 0, zr0 = 11, zr1 = 23.5, zt0 = 20.5, zt1 = 24, h = 9.4, cant = 0 },
   eng = { { x = 0, y = -2.5, z = 22.1, r = 1.48 } },
   gear = { nose = { z = -9, len = 5.8 }, main = { x = 4.0, z = 6.5, len = 6.0 }, r = 1.1 },
+  -- 12-01 照战雷的歼-10C：红外弹霹雳-8B（外 / 中 / 内三个翼下挂点）、雷达弹霹雳-12（中段、内侧；机腹中线双联挂两枚）；
+  --   KD-88、鹰击-91 只挂中段；机身两侧的挂点只挂 250-3、雷石-6；机腹中线 800 升副油箱。战雷里它没有霹雳-10 / 15。歼-10A 见 VER.cn_j10a
   st = mirror({
-    { name = "outer", pos = V(11.0, -2.8, 9.5), opts = { "pl10", "pl12" } },
-    { name = "mid", pos = V(8.0, -2.9, 7.0), opts = { "pl10", "pl12", "pl15", "ls6", "lt2", "b250", "yj91" } },
-    { name = "inner", pos = V(5.0, -3.0, 5.0), opts = { "pl12", "pl15", "ls6", "lt2", "b250", "kd88" } },
-    { name = "body", pos = V(2.0, -3.8, 3.0), opts = { "pl12", "pl15" } },
-    { name = "ctr", pos = V(0, -4.2, 0), opts = { "pl15", "ls6", "b250" } },
+    { name = "outer", pos = V(11.0, -2.8, 9.5), opts = { "pl8" } },
+    { name = "mid", pos = V(8.0, -2.9, 7.0), opts = { "pl8", "pl12", "kd88", "yj91", "ls6", "lt2", "b2503", "fl90" } },
+    { name = "inner", pos = V(5.0, -3.0, 5.0), opts = { "pl8", "pl12", "ls6", "lt2", "b2503" } },
+    { name = "body", pos = V(2.0, -3.8, 3.0), opts = { "b2503", "ls6" } },
+    { name = "ctr", pos = V(0, -4.2, 0), opts = { "tk800", "pl12", "b2503" }, n = N({ pl12 = 2 }) },
   }),
-  presets = { preset("aa", { outer = "pl10", mid = "pl12", inner = "pl15", body = "pl15", ctr = "pl15" }),
-    preset("ag", { outer = "pl10", mid = "ls6", inner = "kd88", body = "pl12", ctr = "ls6" }),
-    preset("sead", { outer = "pl10", mid = "yj91", inner = "pl15", body = "pl12", ctr = "pl15" }),
-    preset("strike", { outer = "pl10", mid = "b250", inner = "b250", body = "pl12", ctr = "b250" }) } }
+  presets = { preset("aa", { outer = "pl8", mid = "pl12", inner = "pl12", ctr = "pl12" }),
+    preset("ag", { outer = "pl8", mid = "kd88", inner = "ls6", body = "b2503", ctr = "tk800" }),
+    preset("sead", { outer = "pl8", mid = "yj91", inner = "pl12", ctr = "tk800" }),
+    preset("strike", { outer = "pl8", mid = "b2503", inner = "b2503", body = "b2503", ctr = "b2503" }) } }
 -- 歼-36：成飞的三发无尾「双三角 / 菱形翼」第六代战斗机（2024 年 12 月首飞）；原模型 positivevubez4eva 的「J36 v2」（CC-BY，models/air/j36.glb）：
 --   全长 23 米、翼展 24 米（模型）、全高约 4.2 米；没有垂尾——后缘三段升降副翼（最外一段兼管偏航）；两侧 DSI 进气道加机背一个进气口、
 --   三个喷口藏在机背的槽里；主弹舱 7.2 米长（两扇门）、两边侧弹舱各一扇门；小车式主起落架（一边前后两个轮）往前收、双轮前起落架往后收；只挂内弹舱
@@ -672,11 +739,13 @@ D.j6 = { kind = "jet", cat = "jet", L = 35.1, W = 24.5, H = 10.9, gearH = 4.7, h
   vt = { x = 0, zr0 = 4, zr1 = 14, zt0 = 13.2, zt1 = 17.5, h = 6.2, cant = 0 },
   eng = { { x = 0.5, y = 0, z = 12.8, r = 0.5 }, { x = -0.5, y = 0, z = 12.8, r = 0.5 } },
   gear = { nose = { z = -10.8, len = 3.7 }, main = { x = 5.8, z = 1.0, len = 3.5 }, r = 0.95 },
+  -- 12-01（照战雷的 F-6C：外侧挂副油箱 / 250-2 炸弹、内侧挂红外弹）：原来两对挂架都能挂 90-1 火箭巢——那是九十年代的火箭，
+  --   歼-6 那时挂 57 毫米火箭（表里没有），去掉
   st = mirror({
-    { name = "outer", pos = V(6.92, -2.25, 1.2), opts = { "tk800", "b250", "fl90" } },   -- 翼刀下面那对挂架：副油箱 / 炸弹 / 火箭巢
-    { name = "inner", pos = V(3.67, -1.45, -3.8), opts = { "pl2", "fl90" } },            -- 内侧挂架：霹雳-2 / 火箭巢
+    { name = "outer", pos = V(6.92, -2.25, 1.2), opts = { "tk800", "b250" } },   -- 翼刀下面那对挂架：副油箱 / 炸弹
+    { name = "inner", pos = V(3.67, -1.45, -3.8), opts = { "pl2" } },            -- 内侧挂架：霹雳-2
   }),
-  presets = { preset("aa", { outer = "tk800", inner = "pl2" }), preset("ag", { outer = "b250", inner = "fl90" }), preset("strike", { outer = "fl90", inner = "fl90" }) } }
+  presets = { preset("aa", { outer = "tk800", inner = "pl2" }), preset("ag", { outer = "b250", inner = "pl2" }) } }
 -- 歼-8II（用户 11-23：「你再把 j8 和 f16 f15 f14 都做进去」）：沈飞的双发高空高速截击机（1984 年首飞），机头雷达罩 + 两侧进气道、
 --   60° 三角翼、全动平尾、单垂尾加一片机腹折叠腹鳍；原模型 Rhine_Lab_Muelsyse 的「Shenyang J-8II/B」（CC-BY，models/air/j8.glb）：
 --   全长 21.59 米、翼展 9.34 米、全高 5.41 米；副翼、襟翼、全动平尾、方向舵、座舱盖、起落架都是原模型单独的节点；
@@ -690,14 +759,16 @@ D.j8 = { kind = "jet", cat = "jet", L = 60, W = 26, H = 15, gearH = 6.6, hp = 64
   vt = { x = 0, zr0 = 12, zr1 = 26, zt0 = 23, zt1 = 28, h = 9.6, cant = 0 },
   eng = { { x = 1.25, y = -0.2, z = 30, r = 1.05 }, { x = -1.25, y = -0.2, z = 30, r = 1.05 } },
   gear = { nose = { z = -16, len = 5.6 }, main = { x = 5.2, z = 6, len = 5.4 }, r = 1.15 },
+  -- 12-01 照战雷的歼-8B（就是歼-8II 的量产型）：外侧挂 90-1 火箭巢 / 800 升副油箱，中段挂霹雳-5B、阿斯派德、火箭巢、250-3，内侧只挂霹雳-5B，
+  --   机腹中线副油箱或 6 枚 250-3（原来的霹雳-10 / 12 是二十多年以后的弹：霹雳-12 要到歼-8F 才挂）
   st = mirror({
-    { name = "outer", pos = V(10.8, -1.4, 13), opts = { "pl10" } },
-    { name = "mid", pos = V(8.0, -1.6, 10), opts = { "pl10", "pl12", "fl90", "b250" } },
-    { name = "inner", pos = V(5.2, -1.8, 7.5), opts = { "pl12", "b250", "fl90", "tk800" } },
-    { name = "ctr", pos = V(0, -2.9, 2), opts = { "tk800", "b250" } },
+    { name = "outer", pos = V(10.8, -1.4, 13), opts = { "fl90", "tk800" } },
+    { name = "mid", pos = V(8.0, -1.6, 10), opts = { "pl5", "aspide", "fl90", "b2503" } },
+    { name = "inner", pos = V(5.2, -1.8, 7.5), opts = { "pl5" } },
+    { name = "ctr", pos = V(0, -2.9, 2), opts = { "tk800", "b2503" }, n = N({ b2503 = 6 }) },
   }),
-  presets = { preset("aa", { outer = "pl10", mid = "pl12", inner = "pl12", ctr = "tk800" }), preset("ag", { outer = "pl10", mid = "fl90", inner = "b250", ctr = "tk800" }),
-    preset("strike", { outer = "pl10", mid = "b250", inner = "b250", ctr = "b250" }) } }
+  presets = { preset("aa", { mid = "aspide", inner = "pl5", ctr = "tk800" }), preset("ag", { outer = "fl90", mid = "b2503", inner = "pl5", ctr = "tk800" }),
+    preset("strike", { mid = "b2503", inner = "pl5", ctr = "b2503" }) } }
 -- 苏-15TM（北约「细嘴瓶-F」；12-01 用户发的 Sketchfab 模型「这个也做进去」：Tim Samedov 的「Sukhoi Su-15TM」，CC-BY，models/air/su15.glb）：
 --   苏联国土防空军的双发截击机（1971 年服役）：机头雷达罩 + 两侧进气道、双三角翼、全动平尾、单垂尾；两台 R-13F-300（加力各 6600 公斤力）。
 --   数据照战雷（wiki.warthunder.com/unit/su_15tm：VI 级、9.7；全长 21.5 米、翼展 9.4 米；11000 米高空 2232 km/h、爬升 180 m/s、盘旋一圈 30 秒、
@@ -754,7 +825,7 @@ D.gj2 = { kind = "jet", cat = "jet", L = 31, W = 57, H = 11, gearH = 5.8, hp = 3
   eng = { { x = 0, y = 0, z = 15.2, r = 0.6, prop = 3.4 } },
   gear = { nose = { z = -10, len = 3.8 }, main = { x = 3.0, z = 1.5, len = 4.4, fixed = true }, r = 0.9 },
   st = mirror({
-    { name = "inner", pos = V(5.5, 0.4, 0.8), opts = { "akd10", "ls6" }, n = N({ akd10 = 1 }) },
+    { name = "inner", pos = V(5.5, 0.4, 0.8), opts = { "akd10", "ls6", "tk800" }, n = N({ akd10 = 1 }) },
     { name = "mid", pos = V(9.5, 0.6, 0.8), opts = { "akd10", "ls6" } },
     { name = "outer", pos = V(13.5, 0.8, 0.8), opts = { "akd10", "ty90" } },
   }),
@@ -770,14 +841,17 @@ D.a10c = { kind = "jet", cat = "jet", L = 46, W = 49, H = 12.5, gearH = 6.0, hp 
   pods = { { x = 3.4, y = 3.2, z = 9, len = 9, r = 1.9 } }, eng = { { x = 3.4, y = 3.2, z = 14, r = 1.4, fan = 9.6, mild = true }, { x = -3.4, y = 3.2, z = 14, r = 1.4, fan = 9.6, mild = true } },
   fanEng = true,
   gear = { nose = { z = -17, len = 4.5 }, main = { x = 8.5, z = -2.5, len = 4.5, pod = true }, r = 1.25 },
+  -- 12-01 照战雷的 A-10C：翼尖双联挂架 AIM-9L / M（每边 2 枚；战雷里它没有 AIM-9X），外侧挂 Mk 82、GBU-12、九头蛇火箭巢，
+  --   中段小牛（三联）、Mk 82 / GBU-12（三联）、Mk 84、联合直接攻击弹药、小直径炸弹（四联），内侧同中段（没有小牛）+ 600 加仑副油箱；
+  --   没有 GBU-32。A-10A 见 VER.us_a10a
   st = mirror({
-    { name = "tip", pos = V(22, -2.3, -0.2), opts = { "aim9x" }, n = N({ aim9x = 2 }) },
-    { name = "outer", pos = V(17.5, -2.3, -0.4), opts = { "agm65", "hydra", "mk82", "gbu38" }, n = N({ agm65 = 1, mk82 = 1 }) },
-    { name = "mid", pos = V(13, -2.3, -0.6), opts = { "agm65", "gbu12", "mk82", "gbu38", "hydra" }, n = N({ agm65 = 3 }) },
-    { name = "inner", pos = V(8.6, -2.6, -0.8), opts = { "gbu12", "mk82", "gbu31", "gbu32", "gbu38" } },
+    { name = "tip", pos = V(22, -2.3, -0.2), opts = { "aim9m", "aim9l" }, n = N({ aim9l = 2, aim9m = 2 }) },
+    { name = "outer", pos = V(17.5, -2.3, -0.4), opts = { "hydra", "mk82", "gbu12" } },
+    { name = "mid", pos = V(13, -2.3, -0.6), opts = { "agm65", "gbu12", "mk82", "mk84", "gbu38", "gbu31", "gbu39", "hydra" }, n = N({ agm65 = 3, mk82 = 3, gbu12 = 3, gbu39 = 4 }) },
+    { name = "inner", pos = V(8.6, -2.6, -0.8), opts = { "gbu12", "mk82", "mk84", "gbu31", "gbu38", "gbu39", "tk370" }, n = N({ mk82 = 3, gbu12 = 3, gbu39 = 4 }) },
   }),
-  presets = { preset("cas", { tip = "aim9x", outer = "hydra", mid = "agm65", inner = "gbu12" }), preset("bomb", { tip = "aim9x", outer = "mk82", mid = "mk82", inner = "gbu31" }),
-    preset("jdam", { tip = "aim9x", outer = "gbu38", mid = "gbu38", inner = "gbu32" }) } }
+  presets = { preset("cas", { tip = "aim9m", outer = "hydra", mid = "agm65", inner = "gbu12" }), preset("bomb", { tip = "aim9m", outer = "mk82", mid = "mk82", inner = "mk84" }),
+    preset("jdam", { tip = "aim9m", outer = "gbu12", mid = "gbu38", inner = "gbu31" }) } }
 D.f35 = { kind = "jet", cat = "jet", L = 44, W = 30, H = 12.3, gearH = 6.2, hp = 650, stall = 98, vMil = 340, vAB = 445, accel = 48, abAccel = 32,
   pitch = 48, roll = 210, yaw = 18, g = 9, flares = 30, gun = "gau22", gunAmmo = 180, gunPos = V(-2.4, 1.6, -6), ab = true, stealth = true,
   fus = { len = 42, w = 6.6, h = 5.0, y = 0 }, nose = 9, canopy = { z = -11.5, len = 8, w = 3.0, h = 2.4, y = 2.6 },
@@ -788,14 +862,16 @@ D.f35 = { kind = "jet", cat = "jet", L = 44, W = 30, H = 12.3, gearH = 6.2, hp =
   eng = { { x = 0, y = 0, z = 22, r = 1.55 } },
   gear = { nose = { z = -11, len = 5.4 }, main = { x = 3.3, z = 4.0, len = 5.0 }, r = 1.1 },
   bays = { main = { z0 = -4, z1 = 6, w = 5.2, split = true } },
+  -- 12-01（战雷里没有 F-35A，照真机 Block 3F 的弹药清单）：内弹舱 AIM-120C、GBU-31 / 32、GBU-12、小直径炸弹，翼下 AIM-120、炸弹，
+  --   最外侧 AIM-9X；原来翼下的 AGM-88（F-35 没有接装哈姆）、GBU-38、副油箱（F-35A 不挂）去掉
   st = mirror({
-    { name = "bayO", pos = V(2.4, -2.3, 1.0), bay = "main", opts = { "gbu31", "gbu32", "gbu38", "gbu12", "gbu39", "aim120" }, n = N({ gbu39 = 4 }) },
+    { name = "bayO", pos = V(2.4, -2.3, 1.0), bay = "main", opts = { "gbu31", "gbu32", "gbu12", "gbu39", "aim120" }, n = N({ gbu39 = 4 }) },
     { name = "bayI", pos = V(1.0, -1.9, 1.0), bay = "main", opts = { "aim120" } },
-    { name = "wingI", pos = V(7.0, -1.2, 5.0), opts = { "aim120", "gbu31", "gbu32", "gbu38", "gbu12", "agm88" } },
+    { name = "wingI", pos = V(7.0, -1.2, 5.0), opts = { "aim120", "gbu31", "gbu32", "gbu12" } },
     { name = "wingO", pos = V(11.5, -1.0, 7.5), opts = { "aim9x", "aim120" } },
   }),
   presets = { preset("aa", { bayO = "aim120", bayI = "aim120" }), preset("ag", { bayO = "gbu31", bayI = "aim120" }),
-    preset("sdb", { bayO = "gbu39", bayI = "aim120" }), preset("sead", { bayO = "aim120", bayI = "aim120", wingI = "agm88", wingO = "aim9x" }),
+    preset("sdb", { bayO = "gbu39", bayI = "aim120" }),
     preset("beast", { bayO = "gbu31", bayI = "aim120", wingI = "gbu12", wingO = "aim9x" }) } }
 D.f22 = { kind = "jet", cat = "jet", L = 53, W = 38, H = 14, gearH = 6.6, hp = 700, stall = 100, vMil = 380, vAB = 480, accel = 56, abAccel = 34,
   pitch = 52, roll = 220, yaw = 20, g = 9, flares = 32, gun = "m61", gunAmmo = 480, gunPos = V(4.6, 1.6, -7), ab = true, stealth = true, tvc = true,
@@ -807,15 +883,17 @@ D.f22 = { kind = "jet", cat = "jet", L = 53, W = 38, H = 14, gearH = 6.6, hp = 7
   eng = { { x = 2.3, y = 0, z = 26, r = 1.4, flat = true }, { x = -2.3, y = 0, z = 26, r = 1.4, flat = true } },
   gear = { nose = { z = -14, len = 5.4 }, main = { x = 3.6, z = 4.0, len = 5.2 }, r = 1.15 },
   bays = { main = { z0 = -4, z1 = 8, w = 5.2 }, sideR = { x = 4.5, z0 = -8, z1 = -3, w = 1.3 } },
+  -- 12-01（战雷里没有 F-22A，照真机）：主弹舱 AIM-120C、GBU-32（1000 磅；2000 磅的 GBU-31 塞不进）、小直径炸弹，侧弹舱 AIM-9M
+  --   （AIM-9X 是 2017 年以后的升级，科技树这一架是 2005 年服役的）
   st = mirror({
-    { name = "bayM1", pos = V(0.9, -2.2, 2.0), bay = "main", opts = { "aim120", "gbu31", "gbu32", "gbu39" }, n = N({ gbu39 = 4 }) },
+    { name = "bayM1", pos = V(0.9, -2.2, 2.0), bay = "main", opts = { "aim120", "gbu32", "gbu39" }, n = N({ gbu39 = 4 }) },
     { name = "bayM2", pos = V(2.0, -2.0, 2.0), bay = "main", opts = { "aim120" } },
     { name = "bayM3", pos = V(3.1, -1.8, 2.0), bay = "main", opts = { "aim120" } },
-    { name = "bayS", pos = V(4.5, -1.5, -5.5), bay = "sideR", opts = { "aim9x" } },
+    { name = "bayS", pos = V(4.5, -1.5, -5.5), bay = "sideR", opts = { "aim9m" } },
   }),
-  presets = { preset("aa", { bayM1 = "aim120", bayM2 = "aim120", bayM3 = "aim120", bayS = "aim9x" }),
-    preset("ag", { bayM1 = "gbu31", bayM2 = "aim120", bayM3 = "aim120", bayS = "aim9x" }),
-    preset("sdb", { bayM1 = "gbu39", bayM2 = "aim120", bayM3 = "aim120", bayS = "aim9x" }) } }
+  presets = { preset("aa", { bayM1 = "aim120", bayM2 = "aim120", bayM3 = "aim120", bayS = "aim9m" }),
+    preset("ag", { bayM1 = "gbu32", bayM2 = "aim120", bayM3 = "aim120", bayS = "aim9m" }),
+    preset("sdb", { bayM1 = "gbu39", bayM2 = "aim120", bayM3 = "aim120", bayS = "aim9m" }) } }
 -- F-16C Block 50/52「战隼」（用户 11-23 加的 F-16、F-15、F-14）：单发轻型多用途战斗机，机腹进气道、边条翼、单垂尾、两片腹鳍、右侧杆；
 --   原模型 rave.Ar4ik 的「F-16 Fighting Falcon | NATO | GameReady」（CC-BY，models/air/f16.glb）——自带整套座舱（平显、正前方控制板、
 --   两块 4 英寸多功能显示器、弹射座椅、侧杆、油门），座舱里看到的就是原模型的座舱，屏幕上贴我们的实时画面；
@@ -829,17 +907,21 @@ D.f16 = { kind = "jet", cat = "jet", L = 42, W = 27, H = 13.7, gearH = 4.8, hp =
   vt = { x = 0, zr0 = 9, zr1 = 19, zt0 = 16, zt1 = 19.5, h = 8.0, cant = 0 },
   eng = { { x = 0, y = 0, z = 21.2, r = 1.3 } },
   gear = { nose = { z = -8.5, len = 4.6 }, main = { x = 3.3, z = 2.0, len = 4.4 }, r = 1.0 },
+  -- 12-01 照战雷的 F-16C（战雷里是 F-16CM Block 50）：翼尖、外侧、中段 AIM-9L / M、AIM-120（战雷里它没有 AIM-9X），中段另有 AIM-7M、
+  --   小牛（三联）、九头蛇、哈姆、Mk 82（三联）、Mk 84、GBU-12 / 38（双联）、GBU-31、小直径炸弹（四联），内侧 370 加仑副油箱、
+  --   Mk 82（六联）和炸弹；机腹中线副油箱。F-16A、F-2A（借这个模型）见 VER.us_f16a / VER.jp_f2a
   st = mirror({
-    { name = "tip", pos = V(13.3, 0.0, 7.5), opts = { "aim9x", "aim120" } },
-    { name = "outer", pos = V(10.6, -0.8, 6.5), opts = { "aim9x", "aim120" } },
-    { name = "mid", pos = V(7.8, -1.1, 4.5), opts = { "aim120", "agm65", "agm88", "gbu12", "gbu38", "gbu31", "mk82" } },
-    { name = "inner", pos = V(5.2, -1.3, 3.0), opts = { "tk370", "gbu12", "gbu31", "gbu38", "mk82", "agm65" } },
+    { name = "tip", pos = V(13.3, 0.0, 7.5), opts = { "aim9m", "aim9l", "aim120" } },
+    { name = "outer", pos = V(10.6, -0.8, 6.5), opts = { "aim9m", "aim9l", "aim120" } },
+    { name = "mid", pos = V(7.8, -1.1, 4.5), opts = { "aim120", "aim9m", "aim9l", "aim7m", "agm65", "agm88", "hydra", "mk82", "mk84", "gbu12", "gbu38", "gbu31", "gbu39" },
+      n = N({ agm65 = 3, mk82 = 3, gbu12 = 2, gbu38 = 2, gbu39 = 4 }) },
+    { name = "inner", pos = V(5.2, -1.3, 3.0), opts = { "tk370", "mk82", "mk84", "gbu12", "gbu31", "gbu38", "agm65", "agm88" }, n = N({ mk82 = 6 }) },
     { name = "ctr", pos = V(0, -2.7, 0), opts = { "tk370" } },
   }),
-  presets = { preset("aa", { tip = "aim120", outer = "aim9x", mid = "aim120", inner = "tk370" }),
-    preset("cas", { tip = "aim9x", outer = "aim120", mid = "agm65", inner = "gbu12", ctr = "tk370" }),
-    preset("sead", { tip = "aim120", outer = "aim9x", mid = "agm88", inner = "tk370" }),
-    preset("strike", { tip = "aim9x", outer = "aim120", mid = "gbu31", inner = "tk370", ctr = "tk370" }) } }
+  presets = { preset("aa", { tip = "aim120", outer = "aim9m", mid = "aim120", inner = "tk370" }),
+    preset("cas", { tip = "aim9m", outer = "aim120", mid = "agm65", inner = "gbu12", ctr = "tk370" }),
+    preset("sead", { tip = "aim120", outer = "aim9m", mid = "agm88", inner = "tk370" }),
+    preset("strike", { tip = "aim9m", outer = "aim120", mid = "gbu31", inner = "tk370", ctr = "tk370" }) } }
 -- F-15C「鹰」：双发重型制空战斗机；原模型 mgg8 的「F-15A Eagle — USAF 76-0020, Duxford」（CC0，models/air/f15.glb，没有座舱内饰——
 --   座舱用零件按 F-15C 的座舱拼：左上雷达垂直态势显示器 VSD、右上雷达告警 TEWS、左下武器控制面板，其余是机械表）；
 --   全长 19.43 米、翼展 13.05 米、全高 5.63 米；M61A1 20 毫米炮 940 发（右翼根）；机身四角四个半埋挂点（AIM-120）、两个翼下挂架（两侧导轨各一枚）
@@ -852,17 +934,20 @@ D.f15 = { kind = "jet", cat = "jet", L = 54, W = 36.5, H = 15.8, gearH = 6.4, hp
   vt = { x = 3.3, zr0 = 15, zr1 = 25, zt0 = 22.5, zt1 = 26, h = 8.4, cant = 0 },
   eng = { { x = 1.6, y = 0, z = 27, r = 1.35 }, { x = -1.6, y = 0, z = 27, r = 1.35 } },
   gear = { nose = { z = -14, len = 5.6 }, main = { x = 3.9, z = 4, len = 5.4 }, r = 1.25 },
+  -- 12-01 照战雷的 F-15C MSIP II：翼下两侧导轨 AIM-9L / M、AIM-120（战雷里它没有 AIM-9X），机身四个半埋挂点 AIM-7M / AIM-120，
+  --   翼下挂架和机腹中线 610 加仑副油箱、Mk 82（六联）、Mk 84、GBU-31 / 38，翼下另能挂小直径炸弹（四联）。
+  --   F-15A / E、F-15J / J（M）（同一个模型）见 VER.us_f15a / us_f15e / jp_f15j / jp_f15jm
   st = mirror({
-    { name = "railO", pos = V(10.6, -1.7, 4.5), opts = { "aim9x", "aim120" } },
-    { name = "railI", pos = V(8.2, -1.7, 4.5), opts = { "aim120", "aim9x" } },
-    { name = "pylon", pos = V(9.4, -2.6, 3.0), opts = { "tk370", "gbu12", "gbu31", "mk82" } },
-    { name = "fusF", pos = V(3.9, -2.6, -5), opts = { "aim120" }, ej = true },   -- 机身半埋挂点：LAU-106 弹射挂架
-    { name = "fusA", pos = V(3.9, -2.6, 9), opts = { "aim120" }, ej = true },
-    { name = "ctr", pos = V(0, -3.2, 2), opts = { "tk370" } },
+    { name = "railO", pos = V(10.6, -1.7, 4.5), opts = { "aim9m", "aim9l", "aim120" } },
+    { name = "railI", pos = V(8.2, -1.7, 4.5), opts = { "aim120", "aim9m", "aim9l" } },
+    { name = "pylon", pos = V(9.4, -2.6, 3.0), opts = { "tk370", "mk82", "mk84", "gbu31", "gbu38", "gbu39" }, n = N({ mk82 = 6, gbu39 = 4 }) },
+    { name = "fusF", pos = V(3.9, -2.6, -5), opts = { "aim120", "aim7m" }, ej = true },   -- 机身半埋挂点：LAU-106 弹射挂架
+    { name = "fusA", pos = V(3.9, -2.6, 9), opts = { "aim120", "aim7m" }, ej = true },
+    { name = "ctr", pos = V(0, -3.2, 2), opts = { "tk370", "mk82", "mk84", "gbu31", "gbu38" }, n = N({ mk82 = 6 }) },
   }),
-  presets = { preset("aa", { railO = "aim9x", railI = "aim120", fusF = "aim120", fusA = "aim120", ctr = "tk370" }),
-    preset("beast", { railO = "aim9x", railI = "aim120", pylon = "tk370", fusF = "aim120", fusA = "aim120", ctr = "tk370" }),
-    preset("strike", { railO = "aim9x", railI = "aim120", pylon = "gbu31", fusF = "aim120", fusA = "aim120" }) } }
+  presets = { preset("aa", { railO = "aim9m", railI = "aim120", fusF = "aim120", fusA = "aim120", ctr = "tk370" }),
+    preset("beast", { railO = "aim9m", railI = "aim120", pylon = "tk370", fusF = "aim120", fusA = "aim120", ctr = "tk370" }),
+    preset("strike", { railO = "aim9m", railI = "aim120", pylon = "gbu31", fusF = "aim7m", fusA = "aim7m", ctr = "tk370" }) } }
 -- F-14A「雄猫」：格鲁曼的双发双座变后掠翼舰载截击机（前座飞行员、后座雷达截击官 RIO）；原模型 Novia556 的「F-14A Tomcat」
 --   （CC-BY，models/air/f14.glb，在飞行沙盒里用零件拼的，没有座舱内饰——座舱用零件按 F-14A 拼：前座平显、垂直显示器 VDI、水平态势 HSD，
 --   后座一块圆的战术信息显示器 TID）；全长 19.1 米、翼展 19.55 米（展开）、全高 4.88 米；M61A1 20 毫米炮 675 发（机头左下）；
@@ -876,16 +961,18 @@ D.f14 = { kind = "jet", cat = "jet", L = 53.5, W = 54.7, H = 13.7, gearH = 6.0, 
   vt = { x = 3.8, zr0 = 14, zr1 = 24, zt0 = 22, zt1 = 25.5, h = 8.4, cant = 5 },
   eng = { { x = 2.8, y = 0, z = 26.5, r = 1.35 }, { x = -2.8, y = 0, z = 26.5, r = 1.35 } },
   gear = { nose = { z = -15, len = 5.4 }, main = { x = 7.0, z = 3.5, len = 5.2 }, r = 1.2, hook = 22 },
+  -- 12-01 照战雷的 F-14A（早期型）：翼套上面导轨 AIM-9L（原来的 AIM-9X 晚了三十年），翼套下面和机腹通道 AIM-54A、AIM-7F（F-14 从来不挂 AIM-120），
+  --   机腹通道还能挂 Mk 82 / Mk 84（激光制导炸弹是九十年代 F-14B / D 加了蓝盾吊舱以后的事），进气道下副油箱
   st = mirror({
-    { name = "gloveO", pos = V(6.6, -0.6, -1.0), opts = { "aim9x" } },
-    { name = "gloveI", pos = V(5.6, -1.7, 0.5), opts = { "aim54", "aim120" } },
-    { name = "tunF", pos = V(1.6, -2.7, -6), opts = { "aim54", "aim120", "gbu12", "mk82" }, ej = true },   -- 机腹通道托架：LAU-93 / LAU-92 弹射
-    { name = "tunA", pos = V(1.6, -2.7, 6), opts = { "aim54", "aim120", "gbu12", "mk82" }, ej = true },
+    { name = "gloveO", pos = V(6.6, -0.6, -1.0), opts = { "aim9l" } },
+    { name = "gloveI", pos = V(5.6, -1.7, 0.5), opts = { "aim54", "aim7f" } },
+    { name = "tunF", pos = V(1.6, -2.7, -6), opts = { "aim54", "aim7f", "mk82", "mk84" }, ej = true },   -- 机腹通道托架：LAU-93 / LAU-92 弹射
+    { name = "tunA", pos = V(1.6, -2.7, 6), opts = { "aim54", "aim7f", "mk82", "mk84" }, ej = true },
     { name = "duct", pos = V(4.2, -3.4, 2), opts = { "tk370" } },
   }),
-  presets = { preset("phoenix", { gloveO = "aim9x", gloveI = "aim54", tunF = "aim54", tunA = "aim54" }),
-    preset("aa", { gloveO = "aim9x", gloveI = "aim54", tunF = "aim120", tunA = "aim120", duct = "tk370" }),
-    preset("strike", { gloveO = "aim9x", gloveI = "aim120", tunF = "gbu12", tunA = "gbu12", duct = "tk370" }) } }
+  presets = { preset("phoenix", { gloveO = "aim9l", gloveI = "aim54", tunF = "aim54", tunA = "aim54" }),
+    preset("aa", { gloveO = "aim9l", gloveI = "aim54", tunF = "aim7f", tunA = "aim7f", duct = "tk370" }),
+    preset("strike", { gloveO = "aim9l", gloveI = "aim7f", tunF = "mk82", tunA = "mk84", duct = "tk370" }) } }
 D.mq9 = { kind = "jet", cat = "jet", L = 31, W = 56, H = 10.6, gearH = 5.4, hp = 360, stall = 48, vMil = 125, accel = 18, pitch = 24, roll = 65, yaw = 12, g = 3.5,
   flares = 0, drone = true, prop = true,
   fus = { len = 30, w = 3.4, h = 3.6, y = 0 }, nose = 5, sat = true,
@@ -894,7 +981,7 @@ D.mq9 = { kind = "jet", cat = "jet", L = 31, W = 56, H = 10.6, gearH = 5.4, hp =
   eng = { { x = 0, y = 0, z = 15.2, r = 0.5, prop = 3.0 } },
   gear = { nose = { z = -10, len = 3.4 }, main = { x = 3.2, z = 1.0, len = 4.0 }, r = 0.8 },
   st = mirror({
-    { name = "inner", pos = V(5.5, 0.0, 0.6), opts = { "gbu12", "gbu38", "agm114" }, n = N({ agm114 = 2 }) },
+    { name = "inner", pos = V(5.5, 0.0, 0.6), opts = { "gbu12", "gbu38", "agm114", "tk370" }, n = N({ agm114 = 2 }) },
     { name = "outer", pos = V(10.5, 0.2, 0.6), opts = { "agm114", "gbu12", "gbu38" }, n = N({ agm114 = 2 }) },
   }),
   presets = { preset("hk", { inner = "gbu12", outer = "agm114" }), preset("at", { inner = "agm114", outer = "agm114" }) } }
@@ -945,6 +1032,11 @@ do
   end
   D.t50 = cp(D.su57)
   D.t50.hp = 740
+  -- 12-01（战雷里没有 T-50，照真机）：原型机试射的是 R-77 / R-73——K-77M、R-74M2 是 2020 年以后给量产型的弹
+  for _, s in ipairs(D.t50.st) do
+    s.opts = (s.bay == "sideR" or s.bay == "sideL") and { "r73" } or ((s.name == "wing") and { "r77", "r73" } or { "r77" })
+  end
+  D.t50.presets = { preset("aa", { bayF = "r77", bayR = "r77", bayS = "r73" }), preset("beast", { bayF = "r77", bayR = "r77", bayS = "r73", wing = "r77" }) }
 end
 -- 米格-29（9.12，1983 年服役）：长 17.32 米（含空速管）、翼展 11.36 米、高 4.73 米、翼面积 38 平方米；空重 11 吨、正常起飞 15.3 吨、最大 18 吨；
 --   两台 RD-33：军推 49.4 千牛、加力 81.4 千牛（正常起飞重量下推重比约 1.08）；最大速度 2.25 马赫（高空约 2400 公里 / 时）、海平面约 1500 公里 / 时，
@@ -962,11 +1054,14 @@ D.mig29 = { kind = "jet", cat = "jet", L = 48.5, W = 31.8, H = 13.2, gearH = 6.3
   st = mirror({
     -- own：挂在原模型自己的发射导轨 / 挂架下面（模型里有 APU-470 / APU-73 导轨、外侧挂架），不另画挂架；位置照模型量的（内侧导轨 |y| 2.37 米、
     --   中间 3.10 米、外侧挂架 3.76 米，前后在导轨中间）
-    { name = "inner", pos = V(6.62, -2.0, 5.6), opts = { "r27r", "r73" }, own = true },
-    { name = "mid", pos = V(8.68, -2.0, 7.48), opts = { "r73", "r27r" }, own = true },
-    { name = "outer", pos = V(10.53, -1.9, 8.53), opts = { "r73" }, own = true },
+    -- 12-01 照战雷的米格-29（9.12）：六个挂点都挂 R-60M（战雷里 9.12 没有 R-73，那是米格-29G / 9.13 的），内侧另挂 R-27R / ER、
+    --   中段、内侧挂 S-8 火箭巢、FAB-500。米格-29G（同一个模型）见 VER.de_mig29g
+    { name = "inner", pos = V(6.62, -2.0, 5.6), opts = { "r27r", "r27er", "r60", "fab500", "s8" }, own = true },
+    { name = "mid", pos = V(8.68, -2.0, 7.48), opts = { "r60", "fab500", "s8" }, own = true },
+    { name = "outer", pos = V(10.53, -1.9, 8.53), opts = { "r60" }, own = true },
   }),
-  presets = { preset("aa", { inner = "r27r", mid = "r73", outer = "r73" }), preset("wvr", { inner = "r73", mid = "r73", outer = "r73" }) } }
+  presets = { preset("aa", { inner = "r27er", mid = "r60", outer = "r60" }), preset("wvr", { inner = "r60", mid = "r60", outer = "r60" }),
+    preset("ag", { inner = "fab500", mid = "s8", outer = "r60" }) } }
 
 -- 苏-35S（2014 年服役；用户 11-26 给的 bohmerang「Sukhoi Su-35 - Fighter Jet - Free」，原来借歼-11 的模型和性能）：长 21.9 米、翼展 15.3 米（带翼尖吊舱）、高 5.9 米、
 --   翼面积 62 平方米；空重 19 吨、正常起飞 25.3 吨、最大 34.5 吨；两台 AL-41F1S（117S）：军推 86.3 千牛、加力 142 千牛（推重比约 1.15），推力矢量 ±15°（两个喷口的偏转面斜着装）；
@@ -983,13 +1078,15 @@ D.su35 = { kind = "jet", cat = "jet", L = 61.3, W = 42.8, H = 16.5, gearH = 7.6,
   gear = { nose = { z = -7.8, len = 7.3 }, main = { x = 6.1, z = 8.2, len = 7.3 }, r = 1.3 },
   st = mirror({
     -- 机翼下三个挂架是原模型自己的（own，|y| 3.50 / 4.63 / 6.29 米、前后在挂架中间）；翼尖是「希比内」电子战吊舱（模型自带），不挂弹
-    { name = "outer", pos = V(17.6, -1.0, 12.3), opts = { "r73", "r74" }, own = true },
-    { name = "mid", pos = V(12.96, -1.2, 8.7), opts = { "r77", "r27er", "r73", "kh29", "b250" }, n = N({ b250 = 2 }), own = true },
-    { name = "inner", pos = V(9.8, -1.2, 7.28), opts = { "r77", "r27er", "kh29", "b250" }, n = N({ b250 = 2 }), own = true },
+    -- 12-01（战雷里没有苏-35S，照真机）：R-74M2 是 2020 年以后苏-57 弹舱用的，2014 年的苏-35S 挂 R-73；炸弹换成俄式的 FAB-500（原来挂的是中国的 250-2）
+    { name = "outer", pos = V(17.6, -1.0, 12.3), opts = { "r73" }, own = true },
+    { name = "mid", pos = V(12.96, -1.2, 8.7), opts = { "r77", "r27er", "r73", "kh29", "fab500" }, own = true },
+    { name = "inner", pos = V(9.8, -1.2, 7.28), opts = { "r77", "r27er", "kh29", "fab500" }, own = true },
     { name = "duct", pos = V(2.6, -3.0, 2.0), opts = { "r77", "r27er" }, ej = true },
-    { name = "ctr", pos = V(0, -2.6, -3.0), opts = { "r77", "b250" }, n = N({ b250 = 2 }), ej = true },
+    { name = "ctr", pos = V(0, -2.6, -3.0), opts = { "r77", "fab500" }, ej = true },
   }),
-  presets = { preset("aa", { outer = "r74", mid = "r27er", inner = "r77", duct = "r77", ctr = "r77" }), preset("ag", { outer = "r74", mid = "kh29", inner = "kh29", duct = "r77", ctr = "b250" }) } }
+  presets = { preset("aa", { outer = "r73", mid = "r27er", inner = "r77", duct = "r77", ctr = "r77" }), preset("ag", { outer = "r73", mid = "kh29", inner = "kh29", duct = "r77", ctr = "fab500" }),
+    preset("strike", { outer = "r73", mid = "fab500", inner = "fab500", duct = "r77", ctr = "fab500" }) } }
 -- 苏-25（1981 年服役，「白嘴鸦」）：用户 11-26 给的 Immersive3A「[PBR] Sukhoi Su-25」（CC-BY）：长 15.53 米、翼展 14.36 米、高 4.8 米、翼面积 30.1 平方米；
 --   空重 9.8 吨、正常起飞 14.6 吨、最大 17.6 吨；两台 R-95Sh 涡喷（各 40.2 千牛，不带加力；推重比约 0.56）；最大速度约 950 公里 / 时（0.82 马赫），
 --   升限 7000 米（空载 1 万米），过载 +6.5；座舱钛合金装甲浴盆；GSh-30-2 双管 30 毫米炮 250 发；翼下 10 个挂点（S-8 火箭、炸弹、Kh-25 / Kh-29、外侧 R-60M 自卫）；
@@ -1003,29 +1100,132 @@ D.su25 = { kind = "jet", cat = "jet", L = 43.5, W = 40.2, H = 13.4, gearH = 5.5,
   vt = { x = 0, zr0 = 9.7, zr1 = 18.0, zt0 = 15.5, zt1 = 18.0, h = 7.4, cant = 0 },
   eng = { { x = 2.35, y = 0.4, z = 7.3, r = 0.9 }, { x = -2.35, y = 0.4, z = 7.3, r = 0.9 } },
   gear = { nose = { z = -8.4, len = 2.0 }, main = { x = 3.5, z = 1.4, len = 2.2 }, r = 1.1 },
+  -- 12-01 照战雷的苏-25：最外侧 R-60M，Kh-29L 只挂最内侧那一对，其余四对挂 S-8 火箭巢、FAB-500（原来挂的是中国的 250-2）
   st = mirror({
-    { name = "p1", pos = V(5.7, -0.8, -0.1), opts = { "kh29", "b250", "s8" }, own = true },
-    { name = "p2", pos = V(8.0, -0.8, 0.6), opts = { "b250", "s8", "kh29" }, own = true },
-    { name = "p3", pos = V(10.2, -0.8, 1.1), opts = { "s8", "b250" }, own = true },
-    { name = "p4", pos = V(12.4, -0.8, 1.9), opts = { "s8", "b250" }, own = true },
+    { name = "p1", pos = V(5.7, -0.8, -0.1), opts = { "kh29", "fab500", "s8" }, own = true },
+    { name = "p2", pos = V(8.0, -0.8, 0.6), opts = { "fab500", "s8" }, own = true },
+    { name = "p3", pos = V(10.2, -0.8, 1.1), opts = { "s8", "fab500" }, own = true },
+    { name = "p4", pos = V(12.4, -0.8, 1.9), opts = { "s8", "fab500" }, own = true },
     { name = "p5", pos = V(14.4, -0.8, 3.1), opts = { "r60" }, own = true },
   }),
-  presets = { preset("cas", { p1 = "kh29", p2 = "b250", p3 = "s8", p4 = "s8", p5 = "r60" }), preset("bomb", { p1 = "b250", p2 = "b250", p3 = "b250", p4 = "b250", p5 = "r60" }) } }
+  presets = { preset("cas", { p1 = "kh29", p2 = "fab500", p3 = "s8", p4 = "s8", p5 = "r60" }), preset("bomb", { p1 = "fab500", p2 = "fab500", p3 = "fab500", p4 = "fab500", p5 = "r60" }) } }
 
 -- 苏-27S（1985 年服役）：歼-11 就是照苏-27SK 造的，性能照抄歼-11（两台 AL-31F：军推 76.2 千牛、加力 122.6 千牛；正常起飞 23 吨；2.35 马赫；+9 g），
 --   挂俄式的弹（R-73 / R-27R / R-27ER）、N001「剑」雷达；原模型借苏-35S 的（like：俄罗斯涂装和机徽；用户 11-26「为什么俄罗斯的飞机上会有中国的图标」——
 --   原来借歼-11 的模型）。苏-35S 的模型喷口能偏，苏-27 没有推力矢量：AirModels 按 tvc 不偏（调节片照旧开合）
 D.su27 = hv(D.j11, { like = "su35", flares = 96,
+  -- 12-01 照战雷的苏-27：翼尖、外侧 R-73，中段 R-73 / R-27R / ER、S-8 火箭巢、FAB-500，内侧、进气道下 R-27R / ER（内侧还能挂 FAB-500），
+  --   机腹中线只挂炸弹（原来挂的是中国的 250-2）。苏-27SM 见 VER.ru_su27sm
   st = mirror({
     { name = "tip", pos = V(19.3, -0.2, 11.5), opts = { "r73" } },
-    { name = "outer", pos = V(17.6, -1.0, 12.3), opts = { "r73", "r27r" }, own = true },
-    { name = "mid", pos = V(12.96, -1.2, 8.7), opts = { "r27r", "r27er", "r73", "b250" }, n = N({ b250 = 2 }), own = true },
-    { name = "inner", pos = V(9.8, -1.2, 7.28), opts = { "r27er", "r27r", "b250" }, n = N({ b250 = 2 }), own = true },
+    { name = "outer", pos = V(17.6, -1.0, 12.3), opts = { "r73" }, own = true },
+    { name = "mid", pos = V(12.96, -1.2, 8.7), opts = { "r27r", "r27er", "r73", "fab500", "s8" }, own = true },
+    { name = "inner", pos = V(9.8, -1.2, 7.28), opts = { "r27er", "r27r", "fab500" }, own = true },
     { name = "duct", pos = V(2.6, -3.0, 2.0), opts = { "r27r", "r27er" }, ej = true },
-    { name = "ctr", pos = V(0, -2.6, -3.0), opts = { "r27er", "b250" }, n = N({ b250 = 2 }), ej = true },
+    { name = "ctr", pos = V(0, -2.6, -3.0), opts = { "fab500" }, ej = true },
   }),
-  presets = { preset("aa", { tip = "r73", outer = "r73", mid = "r27r", inner = "r27er", duct = "r27r", ctr = "r27er" }),
-    preset("strike", { tip = "r73", outer = "r73", mid = "b250", inner = "b250", duct = "r27r", ctr = "b250" }) } })
+  presets = { preset("aa", { tip = "r73", outer = "r73", mid = "r27er", inner = "r27er", duct = "r27r" }),
+    preset("strike", { tip = "r73", outer = "r73", mid = "fab500", inner = "fab500", duct = "r27r", ctr = "fab500" }),
+    preset("rkt", { tip = "r73", outer = "r73", mid = "s8", inner = "r27er", duct = "r27r" }) } })
+
+---------------------------------------------------------------- 同一型号的不同版本（科技树的键）
+
+-- 12-01（用户「包括部分飞机的挂载导弹是否超时代了 我需要完全按照战雷的规则来」）：科技树里开同一个型号的几个版本（F-16A 借 F-16C 的型号、
+--   苏-30SM 借歼-16、米格-29G 开俄系的米格-29……）原来挂载一模一样——F-16A 挂 AIM-120 / AIM-9X、歼-10A 挂霹雳-15、米格-29G 挂 R-60M。
+--   现在每一版照战雷那一版能挂什么（wiki.warthunder.com/unit/<型号> 的「List of available weapons」，2.61 版；表里没有的弹不挂，
+--   名字不一样、同一类同一代的弹用表里有的那种，注释里写了）：
+--   VER[科技树的键] = { base = 型号, opts = { [挂点名] = { 能挂的…… } }, n = { [挂点名] = { [弹] = 几枚 } }, presets = { 预设…… } }
+--   · 挂点（位置、个数、顺序）不动——原模型的挂架位置（ImportedAir 的 pyl）、存档里的挂载都按挂点的序号对上；opts 里没写的挂点这一版不挂东西
+--   · n：这一版才挂的弹在多联挂架上挂几枚，并进型号的挂点表（同一个挂点、同一种弹各版本一样多：服务器补弹、飞行物理都按型号的挂点数）
+--   · AirDefs.get(型号, 科技树的键) 取这一版；没写 VER 的键（F-16C、歼-10C……型号本身那一版）取型号自己的挂点表
+--   · 服务器出生时（Air.lua newAircraft）AirDefs.cleanLoad(型号) 按这一型所有版本的并集（stAny）放行；存挂载时按这一版严格查（Tech.lua cleanTreeLoad）
+local VER = {}
+AirDefs.VER = VER
+-- F-16A（Block 10，1978）：战雷里只有 AIM-9J / L 红外弹（AIM-120、AIM-9X 都是十几年以后的），中段小牛三联、FFAR 火箭巢、Mk 82 三联、Mk 84，
+--   内侧 370 加仑副油箱、Mk 82 六联、Mk 84，机腹 300 加仑副油箱（表里是 370 加仑那一种）或一枚 Mk 82
+VER.us_f16a = { base = "f16",
+  opts = { tip = { "aim9l" }, outer = { "aim9l" }, mid = { "aim9l", "agm65", "ffar", "mk82", "mk84" }, inner = { "tk370", "mk82", "mk84" }, ctr = { "tk370", "mk82" } },
+  presets = { preset("aa", { tip = "aim9l", outer = "aim9l", mid = "aim9l", inner = "tk370", ctr = "tk370" }),
+    preset("cas", { tip = "aim9l", outer = "aim9l", mid = "agm65", inner = "mk82", ctr = "tk370" }),
+    preset("rkt", { tip = "aim9l", outer = "aim9l", mid = "ffar", inner = "tk370", ctr = "tk370" }),
+    preset("strike", { tip = "aim9l", outer = "aim9l", mid = "mk84", inner = "mk84", ctr = "tk370" }) } }
+-- F-2A（借 F-16 的模型）：翼尖、外侧 AIM-9L / M（战雷里还有 AAM-3，表里没有），中段、内侧 AIM-7M（AAM-4 没有）、Mk 84、联合直接攻击弹药，
+--   中段另有 FFAR 火箭巢、Mk 82 三联；内侧 600 加仑、机腹 300 加仑副油箱（表里是 370 加仑那一种）
+VER.jp_f2a = { base = "f16",
+  opts = { tip = { "aim9m", "aim9l" }, outer = { "aim9m", "aim9l" }, mid = { "aim7m", "ffar", "mk82", "mk84", "gbu38", "gbu31" },
+    inner = { "aim7m", "mk84", "gbu31", "gbu38", "tk370" }, ctr = { "tk370" } },
+  presets = { preset("aa", { tip = "aim9m", outer = "aim9l", mid = "aim7m", inner = "aim7m", ctr = "tk370" }),
+    preset("strike", { tip = "aim9m", outer = "aim9m", mid = "mk82", inner = "mk84", ctr = "tk370" }),
+    preset("jdam", { tip = "aim9m", outer = "aim9m", mid = "gbu38", inner = "gbu31", ctr = "tk370" }) } }
+-- F-15A（1976）：导轨 AIM-9L / M，机身四个半埋挂点 AIM-7M（没有 AIM-120），翼下挂架、机腹中线 610 加仑副油箱、Mk 82 六联、Mk 84
+VER.us_f15a = { base = "f15",
+  opts = { railO = { "aim9l", "aim9m" }, railI = { "aim9l", "aim9m" }, pylon = { "tk370", "mk82", "mk84" }, fusF = { "aim7m" }, fusA = { "aim7m" },
+    ctr = { "tk370", "mk82" } },
+  presets = { preset("aa", { railO = "aim9l", railI = "aim9l", fusF = "aim7m", fusA = "aim7m", ctr = "tk370" }),
+    preset("strike", { railO = "aim9l", railI = "aim9l", pylon = "mk82", fusF = "aim7m", fusA = "aim7m", ctr = "tk370" }) } }
+-- F-15E：导轨 AIM-9M、AIM-120；翼下挂架小牛三联、GBU-12、联合直接攻击弹药、小直径炸弹四联、Mk 82 / 84、副油箱；
+--   保形油箱上的挂点（这个模型是 F-15C，没有保形油箱：借机身的四个半埋挂点）AIM-7M / AIM-120、Mk 82 三联、GBU-12 双联、GBU-38 三联；
+--   机腹中线副油箱、Mk 84、GBU-31、小直径炸弹四联
+VER.us_f15e = { base = "f15",
+  opts = { railO = { "aim9m", "aim120" }, railI = { "aim120", "aim9m" }, pylon = { "tk370", "agm65", "gbu12", "gbu31", "gbu38", "gbu39", "mk82", "mk84" },
+    fusF = { "aim120", "aim7m", "gbu12", "gbu38", "mk82" }, fusA = { "aim120", "aim7m", "gbu12", "gbu38", "mk82" }, ctr = { "tk370", "mk84", "gbu31", "gbu39" } },
+  n = { pylon = { agm65 = 3 }, fusF = { mk82 = 3, gbu12 = 2, gbu38 = 3 }, fusA = { mk82 = 3, gbu12 = 2, gbu38 = 3 }, ctr = { gbu39 = 4 } },
+  presets = { preset("aa", { railO = "aim9m", railI = "aim120", fusF = "aim120", fusA = "aim120", ctr = "tk370" }),
+    preset("strike", { railO = "aim9m", railI = "aim120", pylon = "gbu31", fusF = "gbu12", fusA = "gbu12", ctr = "tk370" }),
+    preset("cas", { railO = "aim9m", railI = "aim120", pylon = "agm65", fusF = "mk82", fusA = "mk82", ctr = "tk370" }) } }
+-- F-15J（1981）：导轨 AIM-9L / M（战雷里还有 AAM-3，表里没有），机身 AIM-7M，翼下 / 机腹副油箱、Mk 82 六联、Mk 84
+VER.jp_f15j = { base = "f15",
+  opts = { railO = { "aim9m", "aim9l" }, railI = { "aim9m", "aim9l" }, pylon = { "tk370", "mk82", "mk84" }, fusF = { "aim7m" }, fusA = { "aim7m" },
+    ctr = { "tk370", "mk82" } },
+  presets = { preset("aa", { railO = "aim9m", railI = "aim9l", fusF = "aim7m", fusA = "aim7m", ctr = "tk370" }),
+    preset("strike", { railO = "aim9m", railI = "aim9m", pylon = "mk82", fusF = "aim7m", fusA = "aim7m", ctr = "tk370" }) } }
+-- F-15J（M）：同 F-15J，导轨和机身多了 AIM-120（战雷里还有 AAM-4，表里没有）
+VER.jp_f15jm = { base = "f15",
+  opts = { railO = { "aim9m", "aim9l", "aim120" }, railI = { "aim120", "aim9m", "aim9l" }, pylon = { "tk370", "mk82", "mk84" }, fusF = { "aim120", "aim7m" },
+    fusA = { "aim120", "aim7m" }, ctr = { "tk370", "mk82" } },
+  presets = { preset("aa", { railO = "aim9m", railI = "aim120", fusF = "aim120", fusA = "aim120", ctr = "tk370" }),
+    preset("strike", { railO = "aim9m", railI = "aim120", pylon = "mk82", fusF = "aim120", fusA = "aim120", ctr = "tk370" }) } }
+-- A-10A（战雷的 A-10A 后期型）：翼尖双联 AIM-9L，外侧九头蛇、Mk 82，中段小牛三联、Mk 82 三联、Mk 84，内侧 Mk 82 三联、Mk 84；
+--   没有联合直接攻击弹药、GBU-12、副油箱（都是 A-10C 的）
+VER.us_a10a = { base = "a10c",
+  opts = { tip = { "aim9l" }, outer = { "hydra", "mk82" }, mid = { "agm65", "mk82", "mk84", "hydra" }, inner = { "mk82", "mk84" } },
+  presets = { preset("cas", { tip = "aim9l", outer = "hydra", mid = "agm65", inner = "mk82" }),
+    preset("bomb", { tip = "aim9l", outer = "mk82", mid = "mk82", inner = "mk84" }) } }
+-- 歼-10A（2004）：外侧霹雳-8B / 霹雳-5B，中段、内侧霹雳-8B、霹雳-12、雷石-6、雷霆-2（战雷的 GB500 同类）、250-3，中段 90-1 火箭巢；
+--   机身两侧 250-3，机腹 800 升副油箱 / 250-3；没有 KD-88、鹰击-91、霹雳-15（都是歼-10C 的、或者根本不挂）
+VER.cn_j10a = { base = "j10",
+  opts = { outer = { "pl8", "pl5" }, mid = { "pl8", "pl12", "ls6", "lt2", "b2503", "fl90" }, inner = { "pl8", "pl12", "ls6", "lt2", "b2503" }, body = { "b2503" },
+    ctr = { "tk800", "b2503" } },
+  presets = { preset("aa", { outer = "pl8", mid = "pl12", inner = "pl12", ctr = "tk800" }),
+    preset("ag", { outer = "pl8", mid = "lt2", inner = "ls6", body = "b2503", ctr = "tk800" }),
+    preset("rkt", { outer = "pl8", mid = "fl90", inner = "pl12", ctr = "tk800" }),
+    preset("strike", { outer = "pl8", mid = "b2503", inner = "b2503", body = "b2503", ctr = "b2503" }) } }
+-- 歼-11（1998，苏-27SK 的许可证生产型）：俄式弹——翼尖、外侧 R-73，中段 R-73 / R-27R / ER、S-8 火箭巢、FAB-500，进气道下、机腹 R-27R / ER
+--   （机腹还能挂 FAB-500）；歼-11B 的霹雳-8B / 12 是 2007 年以后的
+VER.cn_j11 = { base = "j11",
+  opts = { tip = { "r73" }, outer = { "r73" }, mid = { "r27er", "r27r", "r73", "fab500", "s8" }, duct = { "r27r", "r27er" }, ctr = { "r27er", "r27r", "fab500" } },
+  presets = { preset("aa", { tip = "r73", outer = "r73", mid = "r27er", duct = "r27r", ctr = "r27er" }),
+    preset("strike", { tip = "r73", outer = "r73", mid = "fab500", duct = "r27r", ctr = "fab500" }),
+    preset("rkt", { tip = "r73", outer = "r73", mid = "s8", duct = "r27r", ctr = "r27er" }) } }
+-- 苏-27SM（2004）：同苏-27，多了 R-77（中段、内侧、进气道下）、Kh-29（战雷是电视制导的 Kh-29TD，表里是激光的 Kh-29L，同一族）
+VER.ru_su27sm = { base = "su27",
+  opts = { tip = { "r73" }, outer = { "r73" }, mid = { "r77", "r27er", "r27r", "r73", "kh29", "fab500", "s8" }, inner = { "r77", "r27er", "r27r", "kh29", "fab500" },
+    duct = { "r77", "r27er", "r27r" }, ctr = { "fab500" } },
+  presets = { preset("aa", { tip = "r73", outer = "r73", mid = "r77", inner = "r77", duct = "r27er" }),
+    preset("ag", { tip = "r73", outer = "r73", mid = "kh29", inner = "kh29", duct = "r77" }),
+    preset("strike", { tip = "r73", outer = "r73", mid = "fab500", inner = "fab500", duct = "r77", ctr = "fab500" }) } }
+-- 苏-30SM（借歼-16 的模型）：俄式弹——翼尖、外侧、中段 R-73，外侧到进气道下 R-27ER、R-77-1，中段 / 内侧 Kh-29、FAB-500，中段 S-8 火箭巢
+VER.ru_su30sm = { base = "j16",
+  opts = { tip = { "r73" }, outer = { "r73", "r77", "r27er" }, mid = { "r77", "r27er", "r73", "kh29", "fab500", "s8" }, inner = { "r77", "r27er", "kh29", "fab500" },
+    duct = { "r77", "r27er" } },
+  presets = { preset("aa", { tip = "r73", outer = "r73", mid = "r27er", inner = "r77", duct = "r77" }),
+    preset("ag", { tip = "r73", outer = "r77", mid = "kh29", inner = "kh29", duct = "r77" }),
+    preset("strike", { tip = "r73", outer = "r77", mid = "fab500", inner = "fab500", duct = "r77" }) } }
+-- 米格-29G（德国，开俄系米格-29 的型号）：六个挂点都挂 R-73E，内侧 R-27R1 / ER1，中段、内侧 S-8 火箭巢、FAB-500
+VER.de_mig29g = { base = "mig29",
+  opts = { inner = { "r27r", "r27er", "r73", "fab500", "s8" }, mid = { "r73", "fab500", "s8" }, outer = { "r73" } },
+  presets = { preset("aa", { inner = "r27er", mid = "r73", outer = "r73" }), preset("wvr", { inner = "r73", mid = "r73", outer = "r73" }),
+    preset("ag", { inner = "fab500", mid = "s8", outer = "r73" }) } }
 
 ---------------------------------------------------------------- 补默认值
 
@@ -1126,16 +1326,73 @@ for id, d in pairs(D) do
   d.hitbox = (d.kind == "heli") and V(math.max(d.W, 8), d.H * 0.8, d.L * 0.8) or V(d.W * 0.7, d.H * 0.75, d.L * 0.9)
   for i, s in ipairs(d.st or {}) do s.i = i end
 end
--- 能挂副油箱的挂点（照真飞机：侧卫系、A-10 机翼内侧，歼-20 / 歼-35 / F-35 翼下，察打无人机内侧，直升机短翼）；左右成对的挂点共用一张 opts 表，只加一次
-local TANKS = { j15t = { inner = "tk800" }, j16 = { inner = "tk800" }, j20 = { wing = "tk800" }, j35 = { wingI = "tk800" }, gj2 = { inner = "tk800" },
-  a10c = { inner = "tk370" }, f35 = { wingI = "tk370" }, mq9 = { inner = "tk370" }, z20 = { stub = "tkh" }, ah64e = { inner = "tk230" }, uh60 = { stub = "tk230" } }
-for id, map in pairs(TANKS) do
-  local d = D[id]
-  for _, st in ipairs((d and d.st) or {}) do
-    local wid = map[st.name]
-    if wid and st.opts and not table.find(st.opts, wid) then table.insert(st.opts, wid) end
+-- 副油箱（用户：可以选择挂载副油箱）12-01 起直接写在各型的挂点表里（照战雷那一版能不能挂：歼-16、歼-15T、F-35A、AH-64 不挂）
+
+-- 版本（上面 VER）：n 并进型号的挂点表、stAny = 这一型所有版本能挂的并集；写错的（没有这个型号 / 挂点、同一种弹枚数和型号不一样）记在 VER_BAD（测试查）
+AirDefs.VER_BAD = {}
+for key, v in pairs(VER) do
+  local d = D[v.base]
+  if not d then
+    table.insert(AirDefs.VER_BAD, key .. "：没有型号 " .. tostring(v.base))
+  else
+    for nm in pairs(v.opts or {}) do
+      local has = false
+      for _, s in ipairs(d.st or {}) do if s.name == nm then has = true end end
+      if not has then table.insert(AirDefs.VER_BAD, key .. "：" .. v.base .. " 没有挂点 " .. nm) end
+    end
+    local shared = {}
+    for _, s in ipairs(d.st or {}) do
+      local add = v.n and v.n[s.name]
+      if add then
+        if not s.n then   -- 左右成对的挂点共用一张 n 表（同 mirror 复制出来的）
+          shared[s.name] = shared[s.name] or {}
+          s.n = shared[s.name]
+        end
+        for w, c in pairs(add) do
+          if s.n[w] ~= nil and s.n[w] ~= c then table.insert(AirDefs.VER_BAD, key .. " " .. s.name .. " " .. w .. " 枚数和型号不一样") end
+          s.n[w] = c
+        end
+      end
+    end
+    d.stAny = d.stAny or {}
+    for i, s in ipairs(d.st or {}) do
+      local u = d.stAny[i] or table.clone(s.opts)
+      for _, w in ipairs((v.opts and v.opts[s.name]) or {}) do
+        if not table.find(u, w) then table.insert(u, w) end
+      end
+      d.stAny[i] = u
+    end
+    for _, p in ipairs(v.presets or {}) do
+      for nm, w in pairs(p.map) do
+        if not table.find((v.opts and v.opts[nm]) or {}, w) then table.insert(AirDefs.VER_BAD, key .. " 预设 " .. p.key .. "：" .. nm .. " 挂不了 " .. w) end
+      end
+    end
   end
 end
+-- 这一版的型号表：照抄型号（同一份飞行性能、外形、挂点位置），挂点只换 opts、预设换成这一版的；没有 stAny（存挂载时严格查）
+local verCache = {}
+local function verOf(d, key)
+  local ck = d.id .. "|" .. key
+  local o = verCache[ck]
+  if o then return o end
+  local v = VER[key]
+  o = {}
+  for k, x in pairs(d) do o[k] = x end
+  o.stAny = nil
+  o.ver = (key ~= "") and key or nil
+  if v then
+    o.st = {}
+    for i, s in ipairs(d.st or {}) do
+      local c = table.clone(s)
+      c.opts = (v.opts and v.opts[s.name]) or {}
+      o.st[i] = c
+    end
+    o.presets = v.presets
+  end
+  verCache[ck] = o
+  return o
+end
+AirDefs.verOf = function(id, key) return D[id] and verOf(D[id], key or "") or nil end
 
 -- 舰队、航母（福建舰的甲板、弹射器、拦阻索）11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」：雪山没有海）；
 --   下面这几个留着空的，飞机代码里航母那几处查到 nil 就不走
@@ -1177,7 +1434,14 @@ end
 -- 在不在甲板上
 function AirDefs.onDeck() return nil end   -- 没有舰队了（11-29）
 
-function AirDefs.get(id) return D[id] end
+-- 型号表；给了科技树的键（12-01 起）：那一版的挂点表、预设（上面 VER；型号本身那一版也是一份不带 stAny 的副本：存挂载时严格查）。
+--   挂载相关的地方（机库、整备、挂载表、出击页、服务器存挂载）都要带键取；只看飞行性能、外形的照旧只给型号
+function AirDefs.get(id, treeKey)
+  local d = D[id]
+  if not d or type(treeKey) ~= "string" or not d.stAny then return d end
+  local v = VER[treeKey]
+  return verOf(d, (v and v.base == id) and treeKey or "")
+end
 -- 这一型（科技树的版本优先）的对空雷达（Radars.lua），没有返回 nil：F-16A 是 APG-66、苏-30SM 是 N011M；不退回 like（苏-27 借苏-35S 的模型，雷达照旧是 N001）
 function AirDefs.radarOf(id, treeKey) return RDm and RDm.of(id, treeKey) or nil end
 function AirDefs.isAir(id) return D[id] ~= nil end
@@ -1216,12 +1480,15 @@ function AirDefs.presetLoad(d, key)
   end
   return out
 end
--- 检查客户端发来的挂载：每个挂点只能挂它能挂的；不对的换成空
+-- 检查客户端发来的挂载：每个挂点只能挂它能挂的；不对的换成空。
+--   型号本身（AirDefs.get 不带键：服务器出生时 Air.lua newAircraft）按这一型所有版本的并集放行（存挂载时已经按那一版查过了）；
+--   带键取的那一版按它自己的挂点表
 function AirDefs.cleanLoad(d, load)
   local out = {}
   for i, s in ipairs(d.st or {}) do
     local w = (type(load) == "table") and load[i] or nil
-    out[i] = (type(w) == "string" and table.find(s.opts, w)) and w or false
+    local opts = (d.stAny and d.stAny[i]) or s.opts
+    out[i] = (type(w) == "string" and table.find(opts, w)) and w or false
   end
   return out
 end

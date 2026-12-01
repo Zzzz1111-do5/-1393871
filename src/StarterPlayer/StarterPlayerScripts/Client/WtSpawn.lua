@@ -198,7 +198,7 @@ function WtSpawn.init(G)
     selName.Text = sel.name or it.key
     local kind = (it.branch == "air") and L("战机", "Aircraft") or (it.branch == "heli") and L("直升机", "Helicopter") or L("地面车", "Ground vehicle")
     selSub.Text = kind .. "  ·  BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("  ·  ☢ " .. T("nuke.badge")) or "")
-    local a = (it.branch ~= "ground") and AD.get(it.play) or nil
+    local a = (it.branch ~= "ground") and AD.get(it.play, it.key) or nil
     local y = 0
     if a and G.treeAirLoad and G.treeSaveLoad then
       local l, p, f = G.treeAirLoad(it)
@@ -208,8 +208,16 @@ function WtSpawn.init(G)
         local nmp = T("preset." .. pr.key)
         if nmp == "preset." .. pr.key then nmp = pr.key end
         if AD.loadNuke and AD.loadNuke(AD.presetLoad(a, pr.key)) then nmp = "☢ " .. nmp end   -- 挂核弹的方案
-        table.insert(ch, { v = pr.key, label = nmp })
+        local fav = G.treeFav and G.treeFav(it.key, pr.key)
+        table.insert(ch, { v = pr.key, label = (fav and "★ " or "") .. nmp, fav = fav })
       end
+      -- 收藏标记（12-01，挂载表的「添加收藏标记」，同战雷）：收藏的方案排前面（下面只列得下四个）
+      local ord = {}
+      for i, c in ipairs(ch) do ord[c] = i end
+      table.sort(ch, function(x, y)
+        if (x.fav and true or false) ~= (y.fav and true or false) then return x.fav == true end
+        return ord[x] < ord[y]
+      end)
       if #ch > 4 then   -- 太多放不下一排：只列前四个（其余在机库整备里换）
         local keep = {}
         for i = 1, 4 do keep[i] = ch[i] end

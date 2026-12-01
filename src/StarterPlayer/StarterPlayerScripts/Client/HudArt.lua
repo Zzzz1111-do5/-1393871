@@ -422,6 +422,70 @@ function HudArt.init(G)
     label:SetAttribute("AmmoPicK", (k == 1) and 1 or 2)             -- 哪一套（1 倍 / 2 倍）
     return true
   end
+
+  ---------------------------------------------------------------- 挂载表的写实挂弹图（用户 12-01「主页飞机挂载ui复刻这个 导弹也要用这个角度 实拍图」）
+  --   ReplicatedStorage.StorePics（tools/models/storepics.py）：每种挂弹一张 Blender 按真弹尺寸建模渲的圆形小图（弹头迎着镜头、略偏一点），
+  --   编码同弹种图（调色板 + 透明串 + 重复码）。图集是单独一张 models/ui/storepics.glb（N_uistore0__Body，不动原来的 picatlas.glb：
+  --   没重新导入的老图集照样对得上）：导入了就截图集，没导入现解成 EditableImage；都不行返回 nil（挂载表退回方块拼的正面图）
+  --   G.storePic(武器型号) → { atlas | content, w, h }；G.storePicOn(ImageLabel, 武器型号) → 装上了 true
+  local spData, spCache, spAtlasId, spAtlasNext = nil, {}, nil, 0
+  local function spLoad()
+    if spData then return spData end
+    local ok, d = pcall(function() return require(RS:WaitForChild("StorePics", 5)) end)
+    spData = (ok and type(d) == "table" and type(d.pics) == "table") and d or { pics = {}, w = {}, atlas = {} }
+    return spData
+  end
+  -- 图集导入了没有（没导入过 3 秒再看：Imported 是开局从服务器复制过来的，可能晚到）
+  local function spAtlas()
+    if spAtlasId then return spAtlasId end
+    if os.clock() < spAtlasNext then return nil end
+    local id = atlasTex(spLoad().sheet or "uistore0")
+    if id then spAtlasId = id else spAtlasNext = os.clock() + 3 end
+    return id
+  end
+  function G.storePicName(wid)
+    local d = spLoad()
+    return wid and d.w and d.w[wid] or nil
+  end
+  function G.storePic(wid)
+    local d = spLoad()
+    local name = G.storePicName(wid)
+    if not name then return nil end
+    local S = d.size or 64
+    local at = d.atlas and d.atlas[name]
+    local aid = at and spAtlas()
+    if aid then return { atlas = { id = aid, x = at[1], y = at[2], w = S, h = S }, w = S, h = S } end
+    local c = spCache[name]
+    if c ~= nil then return c or nil end
+    if broken then return nil end
+    local t = d.pics[name]
+    if not t then
+      spCache[name] = false
+      return nil
+    end
+    local okP, buf = pcall(picPixels, t, S, S, false)
+    if not okP then
+      spCache[name] = false
+      return nil
+    end
+    local okI, res = pcall(picImage, buf, S, S)
+    if not okI then   -- EditableImage 用不了（上线的游戏没开权限）：不再试，提示去导入图集
+      broken = true
+      noAtlasWarn()
+      return nil
+    end
+    spCache[name] = res
+    return res
+  end
+  function G.storePicOn(label, wid)
+    local pc = G.storePic(wid)
+    if not pc then return false end
+    local ok = pcall(putPic, label, pc)
+    if not ok then return false end
+    label.ImageColor3 = Color3.new(1, 1, 1)
+    label:SetAttribute("StorePic", G.storePicName(wid))   -- 测试、界面截图预览认图用
+    return true
+  end
 end
 
 return HudArt

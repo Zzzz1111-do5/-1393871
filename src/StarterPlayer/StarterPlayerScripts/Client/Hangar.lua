@@ -331,7 +331,7 @@ function Hangar.init(G)
 
   -- opts.confirm：右下按钮的文字键（生成点打开时是「生成」）；opts.fuel：上次选的内油（几成）；保存时 onSave(挂载, 预设键, 内油)
   function G.openHangar(id, load, onSave, presetKey, opts)
-    local d = AD.get(id)
+    local d = AD.get(id, opts and opts.key)   -- 12-01：带科技树的键就按那一版的挂点（AirDefs.VER）
     if not d then return end
     if H then close() end
     local size = math.max(d.L, d.W)

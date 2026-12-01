@@ -1807,7 +1807,7 @@ function WsArms.new(G, ws)
   ---------------------------------------------------------------- 打开 / 关上 / 每帧
 
   function P.open(it)
-    local d = AD.get(it.play)
+    local d = AD.get(it.play, it.key)   -- 12-01：科技树那一版的挂点、预设（AirDefs.VER）
     if not d then return false end
     local load, pk, fuel = nil, nil, 1
     if G.treeAirLoad then load, pk, fuel = G.treeAirLoad(it) end
