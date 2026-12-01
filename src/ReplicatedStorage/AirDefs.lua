@@ -39,6 +39,7 @@ AirDefs.W = {
   gau22 = { kind = "gun", rate = 0.018, dmg = 15, speed = 2100, range = 1800, splash = 2.5, vs = VS_GUN, cal = 0.17 },  -- GAU-22/A 25 毫米
   gsh23 = { kind = "gun", rate = 0.018, dmg = 15, speed = 1900, range = 1700, splash = 2.5, vs = VS_GUN, cal = 0.17 },  -- 23-3 型双管 23 毫米（歼-8II 机腹）
   gsh302 = { kind = "gun", rate = 0.02, dmg = 30, speed = 2000, range = 1900, splash = 3, vs = VS_GUN, cal = 0.2 },   -- GSh-30-2 双管 30 毫米（苏-25：250 发，每分钟约 3000 发）
+  gsh23l = { kind = "gun", rate = 0.009, dmg = 15, speed = 1900, range = 1700, splash = 2.5, vs = VS_GUN, cal = 0.17 },  -- 两个 UPK-23-250 炮舱（各一门 GSh-23L 双管 23 毫米、250 发；苏-15TM 机腹，12-01）：两门一起打，每分钟六千多发
   nr30 = { kind = "gun", rate = 0.024, dmg = 30, speed = 1900, range = 1700, splash = 3, vs = VS_GUN, cal = 0.2 },     -- 30-1 型（НР-30）30 毫米 ×3（歼-6：两门在翼根、一门在机头右下，合起来每分钟两千五百发）
   gau8 = { kind = "gun", rate = 0.017, dmg = 22, speed = 1900, range = 2000, splash = 3, cal = 0.22,                      -- GAU-8 30 毫米贫铀穿甲弹
     vs = { inf = 1, light = 1.2, armor = 0.55, air = 1.4, ship = 0.5, fort = 0.7 } },
@@ -91,6 +92,13 @@ AirDefs.W = {
   --   R-60M：老式红外近距弹，2.14 米、0.12 米、44 公斤，射程约 8 公里（苏-25 最外侧挂两枚自卫）
   r60 = { kind = "aam", seeker = "ir", seekR = 5.5, dmg = 380, splash = 11, speed = 560, range = 1100, lockTime = 1.0, cone = 25, turn = 70, burn = 2.5, life = 5, vs = VS_AAM,
     shape = { L = 6.0, d = 0.34, fin = 0.8 } },
+  --   R-98（K-98，北约 AA-3「阿纳布」；苏-15TM 专用，12-01 用户给的苏-15TM 模型）：六十年代的大个头截击弹，一枚 290 多公斤、战斗部 40 公斤，
+  --   速度约 2 马赫、过载小（战雷 14 G）——打轰炸机的，追不上会拉的战斗机。R-98MR 半主动雷达（4.27 米，迎头也能打，射程约 23 公里），
+  --   R-98MT 红外（4.14 米，老式导引头：只咬尾、容易被热焰弹骗）；弹径 0.28 米、翼展 1.3 米。真机一边挂一种（左红外右雷达），游戏里两边挂同一种
+  r98mr = { kind = "aam", seeker = "radar", dmg = 620, splash = 17, speed = 600, range = 2200, lockTime = 2.2, cone = 18, turn = 26, burn = 5, life = 9, vs = VS_AAM,
+    shape = { L = 12.0, d = 0.78, fin = 1.9 } },
+  r98mt = { kind = "aam", seeker = "ir", seekR = 5, dmg = 620, splash = 17, speed = 600, range = 1500, lockTime = 1.6, cone = 20, turn = 26, burn = 5, life = 9, vs = VS_AAM,
+    shape = { L = 11.6, d = 0.78, fin = 1.9 } },
   --   Kh-29L：激光半主动空地导弹，3.9 米、0.38 米、657 公斤（战斗部 320 公斤），射程约 10 公里
   kh29 = { kind = "agm", dmg = 1400, splash = 26, speed = 330, range = 2200, lockTime = 1.5, cone = 20, turn = 18, burn = 6, life = 10, vs = VS_AGM,
     shape = { L = 10.9, d = 1.06, fin = 1.6 } },
@@ -182,7 +190,7 @@ AirDefs.W = {
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
-  r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", kh29 = "laser",
+  r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
   kd88 = "tv", agm65 = "tv", yj83k = "radar", yj91 = "arm", agm88 = "arm", ls6 = "gps", gbu31 = "gps", gbu32 = "gps", gbu38 = "gps", gbu39 = "gps", gbu12 = "laser", lt2 = "laser" }
 for id, w in pairs(AirDefs.W) do
@@ -226,6 +234,8 @@ local MOTOR = {
   r27er = { burn = 7, g = 25, bleed = 0.09, smoke = "med", mt = "bs", dv = 1.0, out = 0.25 },
   r77 = { burn = 6, g = 32, bleed = 0.1, smoke = "low", mt = "single", dv = 0.95, out = 0.28 },
   r60 = { burn = 2.4, g = 40, bleed = 0.2, smoke = "med", mt = "single", dv = 0.85, out = 0.35, band = "1" },
+  r98mr = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32 },   -- 老式固体发动机：烟大；过载 14 G（战雷）
+  r98mt = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32, band = "1" },
   kh29 = { burn = 6, g = 10, bleed = 0.05, smoke = "heavy" },
   s57e6 = { burn = 2.0, speed = 1100, g = 32, bleed = 0.045, smoke = "heavy" },   -- 两级：助推器烧完扔掉，弹体（没有发动机）高速滑翔、阻力小
   akd10 = { burn = 3.5, g = 15, bleed = 0.06, smoke = "med" },
@@ -688,6 +698,27 @@ D.j8 = { kind = "jet", cat = "jet", L = 60, W = 26, H = 15, gearH = 6.6, hp = 64
   }),
   presets = { preset("aa", { outer = "pl10", mid = "pl12", inner = "pl12", ctr = "tk800" }), preset("ag", { outer = "pl10", mid = "fl90", inner = "b250", ctr = "tk800" }),
     preset("strike", { outer = "pl10", mid = "b250", inner = "b250", ctr = "b250" }) } }
+-- 苏-15TM（北约「细嘴瓶-F」；12-01 用户发的 Sketchfab 模型「这个也做进去」：Tim Samedov 的「Sukhoi Su-15TM」，CC-BY，models/air/su15.glb）：
+--   苏联国土防空军的双发截击机（1971 年服役）：机头雷达罩 + 两侧进气道、双三角翼、全动平尾、单垂尾；两台 R-13F-300（加力各 6600 公斤力）。
+--   数据照战雷（wiki.warthunder.com/unit/su_15tm：VI 级、9.7；全长 21.5 米、翼展 9.4 米；11000 米高空 2232 km/h、爬升 180 m/s、盘旋一圈 30 秒、
+--   空重 10.88 吨、内油 5.61 吨；过载限制约 9 G；没有热焰弹 / 箔条）：飞得快、爬得快、转得笨（翼载 450 公斤 / 平方米）。
+--   武器照战雷：翼下一对 R-98MR / R-98MT（这架专用）、一对 R-60；机腹两个 UPK-23-250 炮舱（原模型自带，游戏里当固定机炮：两门 GSh-23L、各 250 发）；
+--   R-98 的挂架也能换 250 公斤炸弹。飞行物理先借歼-8II 的（like：同是 R-13 一族的双发高空高速截击机，推力、尺寸、重量差不到一成）
+D.su15 = { kind = "jet", cat = "jet", L = 61.7, W = 26.4, H = 13.1, gearH = 5.6, hp = 640, stall = 112, vMil = 315, vAB = 455, accel = 40, abAccel = 36,
+  pitch = 32, roll = 150, yaw = 13, g = 7, flares = 0, gun = "gsh23l", gunAmmo = 500, gunPos = V(0, -3.1, 2.5), ab = true, like = "j8",
+  fus = { len = 55, w = 5.9, h = 5.5, y = 0 }, nose = 9, canopy = { z = -9.2, len = 5.0, w = 2.2, h = 1.3, y = 3.1 },
+  intake = "box", intakeZ = -6, intakeW = 2.4, nacelle = { x = 1.9, w = 2.6, h = 3.2 },
+  wing = { xr = 2.9, zr0 = -4.2, zr1 = 16.8, xt = 13.2, zt0 = 14.4, zt1 = 16.8, y = -1.3 },
+  htail = { xr = 2.9, zr0 = 21.3, zr1 = 26.6, xt = 7.3, zt0 = 28.3, zt1 = 30, y = -1.9 },
+  vt = { x = 0, zr0 = 14, zr1 = 28, zt0 = 26.3, zt1 = 30.9, h = 6.5, cant = 0 },
+  eng = { { x = 1.52, y = -1.37, z = 26.7, r = 1.27 }, { x = -1.52, y = -1.37, z = 26.7, r = 1.27 } },
+  gear = { nose = { z = -7.8, len = 4.6 }, main = { x = 6.3, z = 9.5, len = 4.4 }, r = 1.15 },
+  st = mirror({
+    -- own：挂在原模型自己的挂架下面，位置照模型量的——内侧挂架（|y| 1.55 米，长 2.6 米）原模型就挂着 R-98；外侧那对（3.08 米）挂 R-60
+    { name = "inner", pos = V(4.34, -2.0, 3.6), opts = { "r98mr", "r98mt", "b250" }, own = true },
+    { name = "outer", pos = V(8.62, -2.4, 11.6), opts = { "r60" }, own = true },
+  }),
+  presets = { preset("aa", { inner = "r98mr", outer = "r60" }), preset("ir", { inner = "r98mt", outer = "r60" }), preset("ag", { inner = "b250", outer = "r60" }) } }
 -- 歼-50 11-22 删掉了（用户：j50 删掉）
 D.h6k = { kind = "jet", cat = "jet", L = 97, W = 92, H = 29, gearH = 10.5, hp = 1150, stall = 85, vMil = 240, accel = 22, pitch = 16, roll = 50, yaw = 10, g = 3,
   flares = 60, bomber = true,
@@ -1209,7 +1240,7 @@ end
 
 -- 内油：按「军用推力（油门 100、不开加力）一直开能飞几秒」算，直升机按满速爬升算（一局 30 分钟：战斗机满内油军推八九分钟、
 --   一直开加力四分钟、巡航十七分钟上下，一局里要回去加一两次油；侧卫系、F-35 内油多一点，无人机、轰炸机能飞一整局）
-local FUEL = { j20 = 520, j35 = 480, j15t = 540, j16 = 600, j11 = 640, j10 = 460, j36 = 760, j8 = 520, j6 = 380, f22 = 500, f35 = 500, f16 = 460, f15 = 620, f14 = 700,
+local FUEL = { j20 = 520, j35 = 480, j15t = 540, j16 = 600, j11 = 640, j10 = 460, j36 = 760, j8 = 520, su15 = 660, j6 = 380, f22 = 500, f35 = 500, f16 = 460, f15 = 620, f14 = 700,
   a10c = 600, h6k = 1300, b2 = 1600,
   gj11 = 1200, gj2 = 2400, mq9 = 2400, ah64e = 600, z20 = 720, uh60 = 720, ch47 = 900 }
 function AirDefs.fuelCap(d) return d.fuel or FUEL[d.id] or 360 end

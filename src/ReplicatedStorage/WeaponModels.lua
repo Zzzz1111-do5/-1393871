@@ -40,6 +40,9 @@ local D = {
   r27er = { nose = "radar", col = WHITE, bands = { { 0.16, 0.02, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 1.5 }, mid = { at = 0.28, c = 0.14, s = 2.1 } },
   r77 = { nose = "radar", col = WHITE, bands = { { 0.22, 0.02, YELLOW } }, tail = { at = 0.95, c = 0.05, s = 1.6, grid = true }, mid = { at = 0.5, c = 0.3, s = 0.5, strake = 1 } },
   r60 = { nose = "ir", col = LGREY, bands = { { 0.24, 0.03, YELLOW } }, tail = { at = 0.88, c = 0.13, s = 1.8 }, can = { at = 0.1, c = 0.06, s = 1.3 } },
+  -- R-98（苏-15TM，12-01）：又粗又长的白弹体，尾部四片大三角翼（翼展 1.3 米）、弹体前部四片小舵；MR 是尖的雷达头，MT 是圆的红外头
+  r98mr = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW } }, tail = { at = 0.84, c = 0.26, s = 2.3 }, can = { at = 0.2, c = 0.06, s = 1.1 } },
+  r98mt = { nose = "ir", col = WHITE, bands = { { 0.2, 0.02, YELLOW } }, tail = { at = 0.84, c = 0.26, s = 2.3 }, can = { at = 0.2, c = 0.06, s = 1.1 } },
   kh29 = { nose = "laser", col = LGREY, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.14, s = 1.5 }, can = { at = 0.18, c = 0.08, s = 1.2 } },
   pl10 = { nose = "ir", col = LGREY, bands = { { 0.22, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.11, s = 0.75 }, mid = { at = 0.28, c = 0.05, s = 0.9, strake = 0.5 } },
   aim9x = { nose = "ir", col = GREY, bands = { { 0.2, 0.025, YELLOW }, { 0.3, 0.025, BROWN } }, tail = { at = 0.93, c = 0.09, s = 2.4 }, mid = { at = 0.24, c = 0.035, s = 1.2 } },

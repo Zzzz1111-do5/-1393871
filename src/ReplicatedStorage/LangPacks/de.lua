@@ -1344,6 +1344,7 @@ return {
     ["veh.z10w"] = "Kampfhubschrauber Z-10W",
     ["veh.z21"] = "Kampfhubschrauber Z-21",
     ["veh.ka58"] = "Ka-58 Black Ghost",
+    ["veh.su15"] = "Su-15TM",
     ["veh.zbd04g"] = "SPz Typ 04 (mod.)",
     ["veh.zbd05"] = "Amphibischer Schützenpanzer ZBD-05",
     ["veh.zbl08g"] = "Radschützenpanzer Typ 08 (mod.)",

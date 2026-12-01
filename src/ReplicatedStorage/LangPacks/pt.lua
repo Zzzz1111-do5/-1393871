@@ -1342,6 +1342,7 @@ return {
     ["veh.z10w"] = "Helicóptero de ataque Z-10W",
     ["veh.z21"] = "Helicóptero de ataque Z-21",
     ["veh.ka58"] = "Ka-58 Black Ghost",
+    ["veh.su15"] = "Su-15TM",
     ["veh.zbd04g"] = "VCI Tipo 04 (mod.)",
     ["veh.zbd05"] = "VCI anfíbio ZBD-05",
     ["veh.zbl08g"] = "VBCI sobre rodas Tipo 08 (mod.)",
