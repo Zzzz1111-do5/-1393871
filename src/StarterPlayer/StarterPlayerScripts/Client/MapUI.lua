@@ -15,10 +15,12 @@ function MapUI.init(G)
   -- 地图范围（世界坐标）：所有岛和舰队都在里面
   -- 范围按当前地图（换了地图以后 rebuild 重算）：沙海按 Map.UIBOX（战区那一片，整张图太大，看不清据点）
   local X0, X1, Z0, Z1, SPAN
+  local airView = false   -- 开飞机时看整张图（Map.AIRBOX，阿哈加尔 65 × 65 公里）；12-01 用户「我要65x65」
   local function extent()
     local K = Map.K or 1   -- 地图放大的倍数（Map.lua）
-    if Map.UIBOX then
-      X0, X1, Z0, Z1 = Map.UIBOX.x0, Map.UIBOX.x1, Map.UIBOX.z0, Map.UIBOX.z1
+    local box = (airView and Map.AIRBOX) or Map.UIBOX
+    if box then
+      X0, X1, Z0, Z1 = box.x0, box.x1, box.z0, box.z1
     else
       X0, X1, Z0, Z1 = -3000 * K, 3000 * K, -2500 * K, 3600 * K
     end
@@ -565,22 +567,30 @@ function MapUI.init(G)
   end
   G.mapThemeNow = function() return theme end   -- 测试用
   -- 换了地图（选地图界面选了沙漠，init.client.lua 的 G.onMap）：范围、色块、据点、卫星图都重来
-  if G.onMap then
-    G.onMap(function()
-      extent()
-      snowPalette()
-      for k, t in pairs(tiles) do
-        if t.lab then t.lab:Destroy() end
-        if t.img then pcall(function() t.img:Destroy() end) end
-        tiles[k] = nil
-      end
-      nTiles = 0
-      table.clear(queue)
-      drawBase()
-      drawMarks()
-      startSat(0.2)
-    end)
+  local function rebuildAll()
+    extent()
+    snowPalette()
+    for k, t in pairs(tiles) do
+      if t.lab then t.lab:Destroy() end
+      if t.img then pcall(function() t.img:Destroy() end) end
+      tiles[k] = nil
+    end
+    nTiles = 0
+    table.clear(queue)
+    drawBase()
+    drawMarks()
+    startSat(0.2)
   end
+  if G.onMap then G.onMap(rebuildAll) end
+  -- 上了飞机 / 下了飞机：地图范围在整张图和坦克那一块之间换
+  game:GetService("RunService").Heartbeat:Connect(function()
+    local want = (G.fly ~= nil) and Map.AIRBOX ~= nil
+    if want ~= airView then
+      airView = want
+      rebuildAll()
+    end
+  end)
+  G.mapAirView = function() return airView end   -- 测试用
 end
 
 return MapUI

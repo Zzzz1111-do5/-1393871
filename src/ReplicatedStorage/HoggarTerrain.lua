@@ -183,7 +183,13 @@ local function crescent(x, z, lam, seed)
   else
     y = 1 - ((t - 0.89) / 0.11) ^ 0.8
   end
-  local seg = clamp(0.62 + 0.6 * noise(across / (lam * 1.3), fl * 0.37, seed + 4.4), 0.2, 1)
+  -- 一道道沙丘顺着脊一段段高低（像连在一起的新月）；小沙丘（几百格）连成片的波纹，不断成一个个圆包（盲评：像泡泡纸）
+  local seg
+  if lam < 700 then
+    seg = clamp(0.82 + 0.3 * noise(across / (lam * 2.2), fl * 0.37, seed + 4.4), 0.5, 1)
+  else
+    seg = clamp(0.62 + 0.6 * noise(across / (lam * 1.3), fl * 0.37, seed + 4.4), 0.2, 1)
+  end
   return (y ^ 1.25) * seg
 end
 -- 纵向沙垄（顺着风的长脊，两边对称、脊尖）
@@ -759,7 +765,9 @@ local function bigField(x, z, lod, dB)
   return top, 0, cr, H
 end
 local function rockField(x, z, lod, dens)
-  local th = 0.72 - 0.68 * dens
+  -- 这一带岩石多高（0 矮 ～ 1 高）：矮的石头城稀稀拉拉几块，高大的才连成片（12-01：矮的连成一大片圆包，像泡泡纸）
+  local hf = smooth(-0.25, 0.35, noise(x / 950, z / 950, 156.6))
+  local th = 0.72 - 0.68 * dens * (0.35 + 0.65 * hf)
   local wx = 70 * noise(x / 320, z / 320, 151.1)
   local wz = 70 * noise(x / 320, z / 320, 152.2)
   local X, Z = x + wx, z + wz
@@ -769,7 +777,7 @@ local function rockField(x, z, lod, dens)
   if lod < 40 then F += 0.18 * noise(X / 48, Z / 48, 155.5) end
   local t = (F - th) / 0.3
   if t <= -0.28 then return nil end
-  local H = (16 + 74 * smooth(-0.25, 0.35, noise(x / 950, z / 950, 156.6))) * (0.55 + 0.45 * min(1, dens * 1.4))
+  local H = (22 + 70 * hf) * (0.55 + 0.45 * min(1, dens * 1.4))
   if t < 0 then
     -- 沙坡：岩脚一圈堆上来的沙
     local a = 1 + t / 0.28
@@ -860,7 +868,7 @@ local function ground(x, z, lod)
   -- 台地、断崖、峡谷
   local se = escS(x, z)
   if se > -5200 then
-    local e = se + 950 * noise(x / 6800, z / 6800, 7.1) + 380 * noise(x / 2400, z / 2400, 7.7) + 150 * noise(x / 760, z / 760, 2.3)
+    local e = se + 950 * noise(x / 6800, z / 6800, 7.1) + 520 * noise(x / 2400, z / 2400, 7.7) + 200 * noise(x / 1100, z / 1100, 7.9) + 150 * noise(x / 760, z / 760, 2.3)
     if lod < 120 then e += 46 * noise(x / 230, z / 230, 9.1) end
     local baseC = b
     local cdist, ca, cQ = canyonNear(x, z)

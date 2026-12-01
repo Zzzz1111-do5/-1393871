@@ -60,7 +60,7 @@ local RANGES = {
   { "bloomT", "day", 1.2, 1.35 }, { "bloomT", "dusk", 1.0, 1.1 }, { "bloomT", "night", 0.9, 1.0 },
   { "bloomI", "day", 0.4, 0.6 }, { "bloomI", "night", 0.9, 1.2 },
   { "rays", "day", 0.03, 0.08 }, { "rays", "dusk", 0.12, 0.18 }, { "rays", "night", 0, 0 },
-  { "diff", "day", 0.5, 0.95 }, { "diff", "night", 0.2, 0.35 }, { "spec", "day", 0.65, 1 },
+  { "diff", "day", 0.45, 0.95 }, { "diff", "night", 0.2, 0.35 }, { "spec", "day", 0.3, 1 },   -- 阿哈加尔 12-01「塑料感」：哑光的沙、岩，反射压到 0.35
   { "ccS", "night", -0.17, -0.09 }, { "ccC", "day", 0.08, 0.15 },
 }
 local bad = {}

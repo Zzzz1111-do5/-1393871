@@ -52,7 +52,7 @@ Map.HALF = 12000
 local PLAIN = 12       -- 谷底平地（4 的倍数：FillBlock 铺出来和逐列写的一样高）
 Map.PLAIN = PLAIN
 -- 客户端远处那圈平地（Scenery.lua）：沙原，顶面比地形的沙原低半格
-Map.FAR = { color = Color3.fromRGB(222, 172, 98), mat = "Sand", y = PLAIN - 16 }
+Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
 Map.FAR_N = 14   -- 那圈平地：镜头外 ±14 块（三万格）   -- 地形网格外面（±91000 以外）垫底的平地：沉在网格底下
 Map.BUILD = "HoggarBuild"   -- 开服时盖房子、摆东西的模块（ServerScriptService.Main.HoggarBuild，World.build 调）
 
@@ -1505,6 +1505,8 @@ for _, p in ipairs(Map.POINTS) do table.insert(Map.HOTS, { x = p.x, z = p.z, r =
 table.insert(Map.HOTS, { x = 0, z = 0, r = 4200 })
 function Map.landBoxes() return { { HT.CORE.x0, HT.CORE.z0, HT.CORE.x1, HT.CORE.z1 } } end
 Map.UIBOX = { x0 = -5200, z0 = -9200, x1 = 5200, z1 = 9200 }
+-- 开飞机时的地图（M 图、小地图）：整张 65 × 65 公里（照战雷：飞机看整个空域，坦克只看坦克那一块）
+Map.AIRBOX = { x0 = -91000, z0 = -91000, x1 = 91000, z1 = 91000 }
 Map.NAVBOX = { x0 = -4608, z0 = -8448, x1 = 4608, z1 = 8448 }
 Map.NAVCELL = 64
 

@@ -26,7 +26,8 @@ function HoggarFar.init(G)
 
   local TILE, NQ = 2048, 64        -- 一块 2048 格；一份网格最多 64 × 64 格
   local HMAX = 131072              -- 最远画到 ±HMAX（图是 ±91000）
-  local RMAX = 30720               -- 最高的地形画到离镜头多远（Scenery 那圈平地铺到 ±14 块 ≈ 三万格：不出现悬空的山）
+  local RMAX = 49152               -- 高的地形（台地、火山高原、火山颈）的网格画到离镜头多远
+  local RFAR = 61440               -- 再往外（和没画网格的块）：一块块平的色块（这一片的平均高度、平均颜色），飞得高时整张 65 公里的图都看得到
   local st = {
     gen = 0, tiles = {}, queue = {}, ok = nil, warned = false, busyJob = false,
     K = 64, R0 = 20480, budget = 0.004, nParts = 0, nTris = 0, built = 0, fails = 0, budgetHit = 0,
@@ -37,7 +38,10 @@ function HoggarFar.init(G)
     local cfg = workspace:GetAttribute("FarMeshCfg")
     if type(cfg) == "string" then
       local k, r0, rm = cfg:match("^(%d+),(%d+),(%d+)$")
-      if k then st.K, st.R0, RMAX = tonumber(k), tonumber(r0), tonumber(rm) end
+      if k then
+        st.K, st.R0, RMAX = tonumber(k), tonumber(r0), tonumber(rm)
+        RFAR = RMAX + 6144
+      end
     end
   end
   local folder = nil
@@ -98,7 +102,7 @@ function HoggarFar.init(G)
     local W = n + 3                 -- 多一圈：法线、坡度、凹凸用到外面的点
     local NI = n + 1
     local sample, material = HT.sample, HT.material
-    local far = s >= 128
+    local far = s >= 256
     local o = s / 3
     local hs = table.create(W * W, 0)
     local KD, EX, CR, RK, RG, RH, AX = table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI)
@@ -143,7 +147,11 @@ function HoggarFar.init(G)
         NX[id], NY[id], NZ[id] = -dx / nl, 1 / nl, -dz / nl
         local y = h
         if sink then y = min(h, hl, hr, hu, hd) - sink end
-        PX[id], PY[id], PZ[id] = x - cx, y, z - cz
+        -- 最外一圈点往里收 0.01 格：一份网格最宽 2047.98 格（Roblox 上限 2048，正好卡在线上的话可能建不出来）；缝隙比一个像素小得多，裙边也盖着
+        local px, pz = x - cx, z - cz
+        if i == 1 then px += 0.01 elseif i == n + 1 then px -= 0.01 end
+        if k == 1 then pz += 0.01 elseif k == n + 1 then pz -= 0.01 end
+        PX[id], PY[id], PZ[id] = px, y, pz
         local name = material(x, z, h, slope, KD[id], EX[id], CR[id], RK[id], RG[id], RH[id], AX[id])
         MATN[id] = name
         local col = COL[name] or COL.Sand
@@ -161,14 +169,14 @@ function HoggarFar.init(G)
           end
           r, g, b = r / 5, g / 5, b / 5
         end
-        -- 明暗：大片的斑驳、岩石的裂缝发暗、岩脚一圈深一点
-        local v = 0.93 + 0.045 * noise(x / 53, z / 53, 2.7) + 0.025 * noise(x / 13, z / 13, 8.1)
-        local crk = CR[id] or 0
-        if crk > 0 then v *= 1 - min(0.4, crk / 10) end
-        if s <= 16 then   -- 近处：颜色在 MeshPart.Color（按材质分开），顶点色只带明暗
-          colR[id], colG[id], colB[id] = v, v, v
+        -- 颜色和坦克那一块的体素一样（同一套材质、同一张颜色表，不加随机的斑驳：不然交界一眼看得出，12-01「地图有接缝」）；
+        --   只加环境光遮蔽：比四周低的地方（岩缝、岩脚、沟底）暗一点——有体积，不像一层塑料（12-01「现在有点塑料感」）
+        local avg = (hl + hr + hu + hd + hs[c - W - 1] + hs[c - W + 1] + hs[c + W - 1] + hs[c + W + 1]) / 8
+        local ao = 1 - 0.42 * math.clamp((avg - h) / (1.2 * s + 4), 0, 1) ^ 0.8
+        if s <= 128 then   -- 近、中景：颜色在 MeshPart.Color（按材质分开），顶点色只带遮蔽
+          colR[id], colG[id], colB[id] = ao, ao, ao
         else
-          colR[id], colG[id], colB[id] = r * v, g * v, b * v
+          colR[id], colG[id], colB[id] = r * ao, g * ao, b * ao
         end
       end
       if k % 8 == 0 then tick() end
@@ -232,7 +240,7 @@ function HoggarFar.init(G)
         if ok then break end
       end
     end
-    local nearMat = s <= 16
+    local nearMat = s <= 128
     local groups, order = {}, {}
     local function grp(key, mat)
       local g = groups[key]
@@ -368,7 +376,7 @@ function HoggarFar.init(G)
         mp.Name = "Far_" .. g.mat
         mp.Anchored = true
         mp.CanCollide, mp.CanQuery, mp.CanTouch = false, false, false
-        mp.CastShadow = nearMat
+        mp.CastShadow = s <= 16
         if nearMat then
           mp.Material = MATE[g.mat] or Enum.Material.Sand
           local c = COL[g.mat] or COL.Sand
@@ -420,8 +428,39 @@ function HoggarFar.init(G)
   local function dropTile(T)
     if T.root then freeNode(T.root) T.root = nil end
   end
+  -- 远处的色块：一块 2048 见方、顶面在这一片的平均高度、颜色是这一片材质的平均色，往下一直伸到外圈平地底下（高低不同的两块之间没有缝）
+  st.nBlk = 0
+  local function blockOf(T, on)
+    if on and T.stats and not T.core then
+      if not T.blk then
+        local p = Instance.new("Part")
+        p.Name = "FarBlock"
+        p.Anchored = true
+        p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+        p.CastShadow = false
+        p.Material = MATE[T.mat or "Sand"] or Enum.Material.Sand
+        p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+        local top = T.mean or PLAIN
+        local bot = min(PLAIN - 20, T.lo - 10)
+        local hgt = math.clamp(top - bot, 4, 2040)
+        p.Size = V(TILE - 0.02, hgt, TILE - 0.02)
+        p.CFrame = CF(T.x0 + TILE / 2, top - hgt / 2, T.z0 + TILE / 2)
+        p.Color = C3(T.cr or 0.9, T.cg or 0.75, T.cb or 0.45)
+        p.Parent = folder
+        T.blk = p
+        st.nBlk += 1
+      end
+    elseif T.blk then
+      T.blk:Destroy()
+      T.blk = nil
+      st.nBlk -= 1
+    end
+  end
   local function dropAll()
-    for _, T in pairs(st.tiles) do dropTile(T) end
+    for _, T in pairs(st.tiles) do
+      dropTile(T)
+      blockOf(T, false)
+    end
     table.clear(st.tiles)
     table.clear(st.queue)
   end
@@ -505,9 +544,9 @@ function HoggarFar.init(G)
   local function plan()
     local list = {}
     local pY = P.Y
-    local R0 = st.R0 + max(0, pY - PLAIN) * 0.6
+    local R0 = st.R0 + max(0, pY - PLAIN) * 0.8
     local cix, ciz = floor(P.X / TILE), floor(P.Z / TILE)
-    local reach = math.ceil(RMAX / TILE) + 1
+    local reach = math.ceil(RFAR / TILE) + 1
     local busyCore = st.coreOn
     local hole = false
     for ix = cix - reach, cix + reach do
@@ -517,22 +556,24 @@ function HoggarFar.init(G)
           local dx = max(x0 - P.X, 0, P.X - (x0 + TILE))
           local dz = max(z0 - P.Z, 0, P.Z - (z0 + TILE))
           local d2 = sqrt(dx * dx + dz * dz)
-          if d2 <= RMAX + 4096 then
-            local key = tkey(ix, iz)
-            local T = st.tiles[key]
+          local key = tkey(ix, iz)
+          local T = st.tiles[key]
+          if d2 > RFAR + 4096 then
+            if T and T.blk then blockOf(T, false) end
+          else
             local core = isCore(ix, iz)
             if core and not busyCore then
               if T and T.root and not T.busy then dropTile(T) end
             elseif not T or not T.stats then
-              if d2 < RMAX then
+              if d2 < RFAR then
                 if not T then
                   T = { ix = ix, iz = iz, x0 = x0, z0 = z0, lo = PLAIN, hi = PLAIN + 100, core = core, stats = false }
                   st.tiles[key] = T
                 end
-                if not T.busy then addJob(list, { k = "stats", T = T, pri = d2 * 0.5 }) end
+                if not T.busy then addJob(list, { k = "stats", T = T, pri = (d2 < RMAX) and (d2 * 0.5) or (d2 + 40000) }) end
               end
             else
-              local R = min(RMAX, R0 + 14 * max(0, T.hi - PLAIN - 40) + 60000 * (T.cdiff or 0))
+              local R = min(RMAX, R0 + 14 * max(0, T.hi - PLAIN - 40))
               local nearCore = core and d2 < 1600   -- 坦克战场的替身：离得近的不画（体素已经在了或者马上就写）
               if T.root then
                 if (d2 > R + 3000 or nearCore) and not T.busy then
@@ -546,6 +587,8 @@ function HoggarFar.init(G)
                 addJob(list, { k = "create", T = T, s = s, pri = d2 - 1e6 })
                 if d2 < 16384 then hole = true end
               end
+              -- 没有网格的块（远处的、网格还没算好的）摆色块；有了网格就收掉
+              blockOf(T, (not T.root) and d2 < RFAR)
             end
           end
         end
@@ -561,22 +604,28 @@ function HoggarFar.init(G)
   local function tileStats(T)
     local lo, hi = 1e9, -1e9
     local r, g, b, nc = 0, 0, 0, 0
+    local sumH, mcount = 0, {}
     for i = 0, 8 do
       for k = 0, 8 do
         local x, z = T.x0 + i * 256, T.z0 + k * 256
         local h, kind, ex, cr, rk, reg, rh, aux = HT.sample(x, z, 512)
         if h < lo then lo = h end
         if h > hi then hi = h end
+        sumH += h
         if i % 2 == 0 and k % 2 == 0 then
-          local c = COL[HT.material(x, z, h, 0, kind, ex, cr, rk, reg, rh, aux)] or COL.Sand
+          local nm = HT.material(x, z, h, 0, kind, ex, cr, rk, reg, rh, aux)
+          local c = COL[nm] or COL.Sand
           r, g, b, nc = r + c[1], g + c[2], b + c[3], nc + 1
+          mcount[nm] = (mcount[nm] or 0) + 1
         end
       end
     end
     T.lo, T.hi = lo - 20, hi + 60   -- 九点量不到的尖顶：留点余量
-    -- 和外面那圈平地（沙色）差多少：深色的砾石平原、发白的盐沼画得远一点（不然从天上看，到了半径那里颜色一刀切）
-    local S = COL.Sand
-    T.cdiff = (abs(r / nc - S[1]) + abs(g / nc - S[2]) + abs(b / nc - S[3])) / 3
+    T.mean = sumH / 81
+    T.cr, T.cg, T.cb = r / nc, g / nc, b / nc
+    local best, bn = "Sand", -1
+    for nm, c in pairs(mcount) do if c > bn then best, bn = nm, c end end
+    T.mat = best
     T.stats = true
   end
   local function runJob(job)
@@ -601,6 +650,7 @@ function HoggarFar.init(G)
         nd.lo, nd.hi = nd.mesh.lo, nd.mesh.hi
         show(nd.mesh)
         T.root = nd
+        blockOf(T, false)
       elseif job.k == "relod" then
         local nd = job.nd
         local m = mk(nd.x0, nd.z0, nd.S, job.s)
@@ -651,6 +701,7 @@ function HoggarFar.init(G)
       st.K = max(24, st.K * 0.75)
       st.R0 = max(12288, st.R0 * 0.85)
       RMAX = max(24576, RMAX * 0.85)
+      RFAR = max(RMAX + 8192, RFAR * 0.9)
       say("内存预算不够（" .. msg .. "），格点放稀、画近一点")
     elseif st.fails >= 6 and not st.ok then
       st.ok = false
@@ -685,6 +736,8 @@ function HoggarFar.init(G)
       local okM, m = pcall(function() return Enum.Material[name] end)
       MATE[name] = okM and m or Enum.Material.Sand
     end
+    -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石（贴着地看像石板路），换成零件的 Pebble（一地小圆石子）
+    pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     folder = Instance.new("Folder")
     folder.Name = "HoggarFar"
     folder.Parent = workspace
@@ -742,7 +795,7 @@ function HoggarFar.init(G)
       end
     end
     return { tiles = nT, nodes = nNodes, parts = st.nParts, tris = st.nTris, queue = #st.queue + (st.busyN or 0), built = st.built, fails = st.fails,
-      budgetHit = st.budgetHit, K = st.K, R0 = st.R0, ok = st.ok }
+      budgetHit = st.budgetHit, K = st.K, R0 = st.R0, ok = st.ok, blocks = st.nBlk }
   end
   G.hoggarFarPlan = function() plan() return st.queue end
 end

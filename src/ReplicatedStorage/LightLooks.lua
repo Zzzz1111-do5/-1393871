@@ -91,12 +91,14 @@ SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192
 --   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
 local HOGGAR = {}
 -- 12-01 照用户给的战雷 Mi-28 截图：天是偏蓝的灰（地平线发白、一层淡淡的灰蓝霾，不是赭黄），沙子是饱和的金黄、岩石浅赭
-HOGGAR.day = { bright = 3.4, amb = RGB(30, 27, 24), oamb = RGB(112, 104, 94), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
-  diff = 0.55, spec = 0.7, exp = -0.12, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+-- 12-01 用户「现在有点塑料感」：沙子、岩石是哑光的——环境反射（EnvironmentSpecularScale）0.7 → 0.35，原来地面、岩面泛一层天光的亮，像塑料；
+--   天光（OutdoorAmbient、EnvironmentDiffuseScale）低一点、调色对比高一点：背光面、岩缝暗下去，有体积
+HOGGAR.day = { bright = 3.4, amb = RGB(28, 25, 22), oamb = RGB(104, 96, 86), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
+  diff = 0.48, spec = 0.35, exp = -0.1, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
   glare = 0.4, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = 0.02, ccTint = RGB(255, 245, 228) }
+  ccB = 0, ccC = 0.15, ccS = 0.06, ccTint = RGB(255, 245, 228) }
 HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
-  diff = 0.45, spec = 0.65, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  diff = 0.45, spec = 0.35, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
   glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
   ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
 HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),

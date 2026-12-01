@@ -58,6 +58,15 @@ for _, p in ipairs(f and f:GetChildren() or {}) do
   local c = p.CFrame.Position
   if c.X > HT.CORE.x0 + 1 and c.X < HT.CORE.x1 - 1 and c.Z > HT.CORE.z0 + 1 and c.Z < HT.CORE.z1 - 1 and not R.workspace:GetAttribute("TerrainBusy") then nearCore = nearCore + 1 end
 end
+local nb, badB = 0, 0
+for _, p in ipairs(f and f:GetChildren() or {}) do
+  if p.Name == "FarBlock" then
+    nb = nb + 1
+    if p.Size.X > 2048 or p.Size.Y > 2048 or p.Size.Z > 2048 or p.CanCollide or p.CanQuery then badB = badB + 1 end
+  end
+end
+n = n - nb
+check((s.blocks or 0) > 0 and nb == s.blocks and badB == 0, string.format("网格外面一圈远处的色块（%d 块；不合格 %d）：飞得高也看得到整张图", nb, badB))
 check(n == s.parts and n > 0, string.format("零件数对得上（%d / %d）", n, s.parts))
 check(bad == 0, "每块都不超过 2048 格、不碰撞、不挡射线、锚住（不合格 " .. bad .. "）")
 check(nearCore == 0, "体素写完了：坦克战场那一块里没有网格（" .. nearCore .. "）")
@@ -76,8 +85,10 @@ check(s.nodes > s.tiles, string.format("脚下的块拆成了小块（网格 %d 
 local mats, shadow = {}, 0
 f = folder()
 for _, p in ipairs(f and f:GetChildren() or {}) do
-  mats[p.Material.Name] = (mats[p.Material.Name] or 0) + 1
-  if p.CastShadow then shadow = shadow + 1 end
+  if p.Name ~= "FarBlock" then
+    mats[p.Material.Name] = (mats[p.Material.Name] or 0) + 1
+    if p.CastShadow then shadow = shadow + 1 end
+  end
 end
 local ml = {}
 for k, v in pairs(mats) do table.insert(ml, k .. " " .. v) end
@@ -101,7 +112,7 @@ for step = 1, 20 do
   local any = false
   for _, p in ipairs(folder() and folder():GetChildren() or {}) do
     local c, sz = p.CFrame.Position, p.Size
-    if math.abs(c.X - gx) <= sz.X / 2 + 1 and math.abs(c.Z - gz) <= sz.Z / 2 + 1 then any = true break end
+    if p.Name ~= "FarBlock" and math.abs(c.X - gx) <= sz.X / 2 + 1 and math.abs(c.Z - gz) <= sz.Z / 2 + 1 then any = true break end
   end
   if not any then holes = holes + 1 end
 end
