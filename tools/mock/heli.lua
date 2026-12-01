@@ -361,7 +361,9 @@ for _, f in ipairs(hg and hg.w or {}) do
   if f.Visible then wOn = wOn + 1 end
 end
 check(wOn == 6, "W 形小飞机符号（6 段线）：" .. wOn)
--- 12-01 用户「直升机准心那俩横杠不应该动 而是那个w形动」：两边的横杠钉在画面正中、是平的；W 跟着机身滚转、俯仰走
+-- 12-01 用户「直升机准心那俩横杠不应该动 而是那个w形动」：两边的横杠钉在画面正中、是平的；W 跟着机身滚转转。
+--   紧接着「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」：W 只在原地转、不上下挪；
+--   往哪飞看速度箭头（下面那段：越快越长）
 local function hzFixed()
   local n, ok = 0, true
   for _, f in ipairs(hg and hg.hz or {}) do
@@ -392,9 +394,17 @@ do
   local _, _, r1, dy1 = wPose()
   check(hzFixed(), "往右滚 20°：两根横杠照样不动、是平的")
   check(math.abs(r1 - 20) < 2.5 and dy1 > 10, string.format("往右滚 20°：W 跟着顺时针转 20°、右边往下（转了 %.1f°，右头比左头低 %.0f 像素）", r1, dy1))
+  check(math.abs(x0 - vpw / 2) < 2 and math.abs(y0 - vph / 2) < 2, string.format("平着：W 在画面正中（偏 %.0f, %.0f）", x0 - vpw / 2, y0 - vph / 2))
+  setAtt(20, 0)
+  local x1, y1 = wPose()
+  check(math.abs(x1 - x0) < 2 and math.abs(y1 - y0) < 2, string.format("往右滚 20°：W 只转、中心不挪（挪了 %.1f, %.1f）", x1 - x0, y1 - y0))
   setAtt(0, 10)
-  local x2, y2 = wPose()
-  check(math.abs((y0 - y2) - 30) < 5 and math.abs(x2 - x0) < 3 and hzFixed(), string.format("机头抬 10°：W 往上走 30 像素（走了 %.0f），横杠不动", y0 - y2))
+  local x2, y2, r2 = wPose()
+  check(math.abs(y2 - y0) < 2 and math.abs(x2 - x0) < 2 and math.abs(r2) < 2.5 and hzFixed(),
+    string.format("机头抬 10°：W 不上下挪（挪了 %.1f 像素）、不转，横杠不动", y0 - y2))
+  setAtt(0, -25)
+  local _, y3 = wPose()
+  check(math.abs(y3 - y0) < 2, string.format("机头压 25°：W 照样在正中（挪了 %.1f 像素）", y0 - y3))
   st.tiltP, st.tiltR, st.pR, st.rR = p0, r0, 0, 0
   R.run(0.1)
 end
@@ -407,13 +417,18 @@ do
   T.tap(Enum.KeyCode.H)   -- 悬停开着：W 是往前（关着时 W 是总距）
   R.run(0.3)
   T.key(Enum.KeyCode.W, true)
-  R.run(2.5)
-  for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
+  R.run(1.0)
   local a1 = hg and hg.arr[1]
+  local len1, spd1 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
+  R.run(1.5)
+  for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
   if a1 and a1.Visible then up = a1.Position.Y.Offset < vph / 2 end
+  local len2, spd2 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
   T.key(Enum.KeyCode.W, false)
   T.tap(Enum.KeyCode.H)
   check(arrOn == 3 and up, "往前飞：中间伸出带箭头的速度矢量、朝上（" .. arrOn .. " 段）")
+  -- 用户 12-01「飞机飞的方向我记得是那个小箭头指引 越快越长」
+  check(spd2 > spd1 + 3 and len2 > len1 + 2, string.format("越快越长：%.0f 格 / 秒时 %.0f 像素，%.0f 格 / 秒时 %.0f 像素", spd1, len1, spd2, len2))
 end
 
 T.summary()

@@ -283,6 +283,7 @@ return {
     ["coach.fwdBack"] = "Adelante / atrás",
     ["coach.gearAuto"] = "Tren recogido",
     ["sys.unbaked"] = "Terreno sin precalcular: el servidor lo genera en segundo plano; habrá tirones y terreno apareciendo unos minutos. Detén el juego, espera «烘焙完了» en Output y guarda (Cmd+S).",
+    ["sys.perfAuto"] = "Pocos FPS: a la izquierda está el panel de rendimiento (F7 lo oculta). Una captura muestra dónde se va el tiempo.",
     ["coach.gearDown"] = "Tren abajo",
     ["coach.gotIt"] = "ENTENDIDO",
     ["coach.gun"] = "Cañón",

@@ -849,6 +849,7 @@ add("coach.card.arty.3", "右键放大看落点，空格离开", "RMB to zoom in
 add("coach.gearAuto", "起落架已自动收起", "Gear retracted")
 -- 地形没烘焙的提示（只在 Studio 里出：Client/Stream.lua；用户 12-01「然后就是游戏现在非常的卡」）
 add("sys.unbaked", "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了", "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).")
+add("sys.perfAuto", "帧率低：左边是性能面板（按 F7 关，Mac 上是 Fn+F7）——截个图就知道卡在哪", "Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes.")
 -- 导弹视角小窗（MslCam.lua）
 add("mcam.title", "导弹视角 · {1}", "WEAPON CAM · {1}")
 add("mcam.hit", "命中", "HIT")

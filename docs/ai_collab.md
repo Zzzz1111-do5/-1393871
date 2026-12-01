@@ -1124,7 +1124,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     真 Roblox 的射线打得到「全透明 + 不碰撞」的零件，模拟器的 R.castRay 会跳过，所以另写了这个清单）、各级远处地形的高度沿两边召唤点到战场都够不着出生高度、
     服务器的速度上限（vMax × 1.6）平飞也碰不到；tools/mock/airlong.lua（[ab=1] [ai=1] [far=1] [side=def]）不碰杆从召唤点飞到战场上空没死。
     **还没复现用户说的那堵墙**：下次用户再报，先问死的那一下屏幕中间 / 击杀栏写的什么
-  - 直升机平显（用户「直升机准心那俩横杠不应该动 而是那个w形动」）：WtFlight.lua 两道横杠钉在屏幕正中，W 形绕 (cx, cy − 俯仰 × 3 像素 / 度) 按滚转转；heli.lua 的平显那段改了
+  - 直升机平显（用户「直升机准心那俩横杠不应该动 而是那个w形动」，紧接着「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」）：
+    WtFlight.lua 两道横杠钉在屏幕正中，W 形在正中只按滚转转、不跟俯仰上下挪（中间做过一版会上下挪的，不对）；速度箭头 HG.arr 原来就有（1 m/s 1.27 像素、最长 150）。
+    heli.lua 的平显那段：W 中心不挪、箭头越快越长
+  - 性能面板（Client/Perf.lua，F7）：多了服务器每帧毫秒（init.server.lua 每秒写 workspace 属性 SrvMs / SrvMax）、TerrainBusy、SceneDrawcallCount / SceneTriangleCount /
+    ShadowsDrawcallCount（读得到的话）、远处地形零件 / 排队 / 最细圈、流式加载开关 / 地图实例 / 在淡入、景物件数；HoggarFar 的 Heartbeat 用 G.perfWrap("farTerrain") 记时。
+    Studio 里帧率连着 6 秒 < 30（镜头不在大厅、不是 G.perfFixed）面板自己弹出来 + toast sys.perfAuto，三分钟内不重复。测试 tools/mock/perfauto.lua（[live=1]）
   - 远处地形来回重拼（「游戏现在非常的卡」里查到的一处）：HoggarFar.lua st.air 原来是「离地 150 格」一条线，直升机贴着飞就来回翻、每翻一次第五圈在体素那一块里的替身
     （两千多个零件）全拆全拼——改成 220 / 90 两条线 + 5 秒内不再翻；最细一圈 wantLevel 加滞回（要粗得超出三成）。
     模拟器量的（tools/mock/perf_hoggar.lua，阿哈加尔带加力飞）：远处地形 26256 个零件（其中 7 千多个是 4096 格以上用 SpecialMesh 放大的楔形），

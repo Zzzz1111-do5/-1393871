@@ -71,6 +71,9 @@ function Perf.init(G)
   --   原来自动画质卡了关草、流畅了再开也一起去掉了（同样改不了）
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
+  local lowT, autoAt = 0, -1e9
+  local studio = false
+  pcall(function() studio = RunService:IsStudio() end)
   RunService.RenderStepped:Connect(function(dt)
     frames += 1
     acc += dt or 0
@@ -84,6 +87,20 @@ function Perf.init(G)
     local puts = G.viewPuts or 0
     local dPuts = puts - puts0
     puts0 = puts
+    -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
+    --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
+    if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
+      local fpsNow = n / math.max(a, 1e-3)
+      local cam = workspace.CurrentCamera
+      local zn = cam and G.Map and G.Map.Zones and G.Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"
+      if fpsNow < 30 and zn ~= "lobby" then lowT += a else lowT = 0 end
+      if lowT >= 6 and os.clock() - autoAt > 180 then
+        autoAt, lowT = os.clock(), 0
+        gui.Enabled = true
+        G.perfAutoShown = (G.perfAutoShown or 0) + 1   -- 测试用
+        if G.toast and G.T then G.toast(G.T("sys.perfAuto"), "info") end
+      end
+    end
     if not gui.Enabled then return end
     local lines = {}
     lines[#lines + 1] = string.format(L("帧率 %d · 最慢一帧 %d 毫秒 · 自动画质 %.2f", "FPS %d · worst %d ms · quality %.2f"),
@@ -137,9 +154,31 @@ function Perf.init(G)
       local function ms(x) return f1((x or 0) < 1 and (x or 0) * 1000 or (x or 0)) end
       lines[#lines + 1] = string.format(L("渲染 CPU %s 毫秒 · GPU %s 毫秒", "render CPU %s ms · GPU %s ms"), ms(rc), ms(rg))
     end
+    -- 画了多少（读得到的话）：绘制调用、三角形、影子那一遍的绘制调用——卡在显卡 / 渲染线程时看这一行
+    local dc, tri, sdc = stat("SceneDrawcallCount"), stat("SceneTriangleCount"), stat("ShadowsDrawcallCount")
+    if dc or tri then
+      lines[#lines + 1] = zh and string.format("绘制调用 %d · 三角形 %d 万 · 影子的绘制调用 %d", dc or 0, math.floor((tri or 0) / 10000 + 0.5), sdc or 0)
+        or string.format("draw calls %d · triangles %dk · shadow draw calls %d", dc or 0, math.floor((tri or 0) / 1000 + 0.5), sdc or 0)
+    end
+    -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
+    local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
+    if type(sm) == "number" then
+      lines[#lines + 1] = string.format(L("服务器 %s 毫秒/帧 · 最慢 %d 毫秒%s", "server %s ms/frame · worst %d ms%s"), f1(sm), tonumber(sx) or 0,
+        (workspace:GetAttribute("TerrainBusy") == true) and L(" · 后台在写地形（没烘焙）", " · writing terrain (not baked)") or "")
+    end
     -- 本游戏自己的
     lines[#lines + 1] = string.format(L("载具摆零件 %d/帧 · 光晕亮着 %d/%d", "vehicle parts moved %d/frame · glows %d/%d"),
       math.floor(dPuts / n + 0.5), G.glowLit or 0, G.glowCount and G.glowCount() or 0)
+    do   -- 远处地形（阿哈加尔）、流式加载、本机摆的景物
+      local fs = G.hoggarFarStats and G.hoggarFarStats()
+      local ss = G.streamStats and G.streamStats()
+      local sc = G.sceneryStats
+      local bits = {}
+      if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
+      if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
+      for _, b in ipairs(bits) do lines[#lines + 1] = b end
+    end
     lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
     box.Text = table.concat(lines, "\n")
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)

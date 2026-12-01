@@ -283,6 +283,7 @@ return {
     ["coach.fwdBack"] = "Frente / trás",
     ["coach.gearAuto"] = "Trem recolhido",
     ["sys.unbaked"] = "Terreno não pré-gerado: o servidor está gerando em segundo plano; espere travadas e terreno surgindo por alguns minutos. Pare o jogo, aguarde «烘焙完了» no Output e salve (Cmd+S).",
+    ["sys.perfAuto"] = "FPS baixo: o painel de desempenho está à esquerda (F7 oculta). Uma captura mostra onde o tempo é gasto.",
     ["coach.gearDown"] = "Trem baixado",
     ["coach.gotIt"] = "ENTENDI",
     ["coach.gun"] = "Canhão",

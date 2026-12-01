@@ -545,18 +545,17 @@ function WtFlight.init(G)
     if heliOn then
       local rv, uv = cf.RightVector, cf.UpVector
       local roll = math.atan2(-rv.Y, uv.Y)   -- 往右滚为正
-      local pitch = math.asin(clamp(cf.LookVector.Y, -1, 1))
       local vw, vh = cam.ViewportSize.X, cam.ViewportSize.Y
       local cx, cy = vw * 0.5, vh * 0.5
-      -- 用户 12-01（发了截图）「直升机准心那俩横杠不应该动 而是那个w形动」：两边那两根横杠是固定的地平线基准——钉在画面正中、
-      --   永远是平的；动的是中间的 W 形小飞机符号：跟着机身滚转倾斜（往右滚，右边往下沉）、机头抬起来往上走（1° 3 像素，最多 170）。
-      --   （原来反过来：W 钉着不动、两根横杠跟着滚转反着歪）
+      -- 用户 12-01（发了截图）「直升机准心那俩横杠不应该动 而是那个w形动」：两边那两根横杠是固定的基准——钉在画面正中、永远是平的；
+      --   动的是中间的 W 形小飞机符号。紧接着又说「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」：
+      --   W 只在原地转（跟着机身滚转倾斜：往右滚，右边往下沉），不上下挪——不表示俯仰；往哪飞、飞多快看下面那根速度箭头（越快越长）。
+      --   （最早是反过来的：W 钉着不动、两根横杠跟着滚转反着歪；中间一版 W 还跟着俯仰上下走，也不对）
       local R0, R1 = 62, 175
       setSeg(HG.hz[1], cx - R1, cy, cx - R0, cy)
       setSeg(HG.hz[2], cx + R0, cy, cx + R1, cy)
       local cr, sr = math.cos(roll), math.sin(roll)
-      local off = clamp(deg(pitch) * 3, -170, 170)
-      local wx, wy = cx, cy - off
+      local wx, wy = cx, cy
       local PTS = { { -34, 0 }, { -14, 0 }, { -7, 8 }, { 0, 0 }, { 7, 8 }, { 14, 0 }, { 34, 0 } }
       for i = 1, 6 do
         local a0, b0 = PTS[i], PTS[i + 1]

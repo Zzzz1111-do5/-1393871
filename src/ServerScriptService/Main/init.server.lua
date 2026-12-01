@@ -347,6 +347,24 @@ end
 
 ---------------------------------------------------------------- 循环
 
+-- 服务器这一秒平均一帧多少毫秒、最慢的一帧多少毫秒（workspace 属性 SrvMs / SrvMax，客户端性能面板 F7 看；12-01 用户「游戏现在非常的卡」：
+--   Studio 里服务器、客户端在同一台电脑上，服务器慢了——后台写地形、电脑车——客户端跟着卡，原来面板上看不出是谁）
+do
+  local sAcc, sN, sMax = 0, 0, 0
+  RunService.Heartbeat:Connect(function(dt)
+    sAcc += dt
+    sN += 1
+    if dt > sMax then sMax = dt end
+    if sAcc >= 1 then
+      pcall(function()
+        workspace:SetAttribute("SrvMs", math.floor(sAcc / sN * 10000 + 0.5) / 10)
+        workspace:SetAttribute("SrvMax", math.floor(sMax * 1000 + 0.5))
+      end)
+      sAcc, sN, sMax = 0, 0, 0
+    end
+  end)
+end
+
 -- 推演：每 Config.Tick 秒一步（占领、AI、炮弹、导弹、登陆艇）
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)

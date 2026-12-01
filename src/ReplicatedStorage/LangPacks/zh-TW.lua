@@ -414,6 +414,7 @@ return {
     ["coach.fwdBack"] = "前 / 後",
     ["coach.gearAuto"] = "起落架已自動收起",
     ["sys.unbaked"] = "地形還沒烘焙：伺服器正在背景產生地形，這幾分鐘會卡、地面一塊塊出現。停止遊戲，等輸出視窗出現「烘焙完了」後儲存（⌘S），之後就不會了",
+    ["sys.perfAuto"] = "幀率低：左邊是效能面板（按 F7 關，Mac 上是 Fn+F7）——截個圖就知道卡在哪",
     ["coach.gearDown"] = "放起落架",
     ["coach.gotIt"] = "知道了",
     ["coach.gun"] = "機炮",

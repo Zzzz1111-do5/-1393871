@@ -651,7 +651,7 @@ function HoggarFar.init(G)
   end
 
   local zoneT = 0
-  RunService.Heartbeat:Connect(function()
+  RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("farTerrain", function()
     if not running then   -- 这一块没有远处地形（没有高度函数）：半秒看一次镜头换没换块（进了训练场 / 回了战场再开）
       local t = now()
       if t - zoneT > 0.5 and not workspace:GetAttribute("FarMeshOff") then
@@ -669,7 +669,7 @@ function HoggarFar.init(G)
       if not ok then say(err) end
     end
     work()
-  end)
+  end))
 
   G.onMap(function() start() end)
   start()
