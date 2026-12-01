@@ -1566,12 +1566,12 @@ function Fx.init(G)
       le = 0.85, li = 0, bright = 3, z = 2, shape = { "Sphere", "Volume", "Outward" }, box = V(4 * S, 4 * S, 4 * S), prio = 1 }
   end)
   -- E2' 落地炸的火（12-01 用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：火球（上面 eBall，往四面八方胀开）只留给半空炸；
-  --   打在地上的是从地面一片扁扁的范围里往上喷的一股火——往上冲、两边张开（40°），被土柱、黑烟裹着，很快暗下去变成褐色的烟
+  --   打在地上的是从地面一片扁扁的范围里往上喷的一股火——往上冲、两边张开（32°），被土柱、黑烟裹着，很快暗下去变成褐色的烟
   --   一颗颗火比火球小（最大 7.5 S，火球 13 S）、往上冲得快、阻力小：飞出去的距离比自己大好几倍，整股火是竖着的一束，不糊成一个圆团；
   --   跟火球一样留半秒到一秒多、慢慢暗下去（11-28 夜「不要一下子就消失要慢慢消失」）
   VL.def("eBurst", function(S)
     return { tex = TX.CORE, life = { 0.45 + 0.04 * math.max(0, S - 2), 0.85 + 0.07 * math.max(0, S - 2) }, spd = { 25 * S ^ 0.6, 70 * S ^ 0.6 },
-      spread = 40, drag = 3, acc = V(0, 9 * S, 0), rot = 50,
+      spread = 32, drag = 3, acc = V(0, 9 * S, 0), rot = 50,
       size = nseq(0, C100(2.5 * S), 0.3, C100(6 * S), 1, C100(7.5 * S)), tr = nseq(0, 0, 0.25, 0.08, 0.6, 0.4, 1, 1),
       col = cseq(0, RGB(255, 236, 196), 0.3, RGB(255, 160, 70), 0.65, RGB(150, 62, 28), 1, RGB(62, 38, 26)),
       le = 0.85, li = 0, bright = 3, z = 2, box = V(3 * S, 0.5 * S, 3 * S), prio = 1 }
@@ -2046,7 +2046,8 @@ function Fx.init(G)
     -- E3 土柱（车、飞机被打爆没有）、射流、火星、冰晶
     if not wreck then
       VL.emit("eCol", S, upCF(p, up), n(21 * ((heat and 0.6) or (mp and 0.8) or 1) * P.dustK), code .. ((heat or mp) and "g" or ""))
-      if tl <= 2 then VL.emit("eSpray", S, upCF(p, up), n((12 + r / 2) * ((heat and 0.6) or (mp and 0.8) or 1) * math.min(P.dustK, 1.2)), code) end
+      -- 土的喷溅：近处才画（远了看不出一条条）；破甲弹不画（射流往前，掀起的土少，粒子预算留给射流）
+      if tl == 1 and not heat then VL.emit("eSpray", S, upCF(p, up), n((12 + r / 2) * ((mp and 0.8) or 1) * math.min(P.dustK, 1.2)), code) end
       if heat or mp then VL.emit("eJet", S, upCF(p, dirU), n(heat and 7 or 4)) end
       if P.spark and d < 1500 then VL.emit("eSpark", S, upCF(p, up), n(8 + r / 2)) end
       if P.snow then

@@ -126,7 +126,7 @@ function WreckFx.init(G)
 
   ---------------------------------------------------------------- 爆炸的各层（q = 火球半径 R / 14，主战坦克 1 上下；按 1.2 倍一档建发射器）
   -- 12-01（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：车上炸开的火不再是往四面八方胀的一个球——
-  --   火球芯、翻滚的火从车身上扁扁的一片里往上冲（两边张开 50～55°），黑烟往上翻成一根烟柱、越高越大（蘑菇头）；
+  --   火球芯、翻滚的火从车身上扁扁的一片里往上冲（两边张开 42～45°，阻力小、冲得高），黑烟往上翻成一根烟柱、越高越大（蘑菇头）；
   --   飞机、直升机在半空炸开（airBlastFx）照旧往四面八方（var "A"）；闪光小一圈
   VL.def("wFlash", function(q)   -- A0 闪光
     local R = 14 * q
@@ -136,9 +136,10 @@ function WreckFx.init(G)
   VL.def("wCore", function(q, v)   -- A1 火球芯：从车身上往上冲（var A：半空炸开，往四面八方胀）
     local R = 14 * q
     local a = v == "A"
-    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = a and { R * 0.6, R * 1.6 } or { R * 0.9, R * 2.2 }, spread = a and 180 or 55, drag = 5,
-      acc = V(0, R * (a and 0.8 or 1.2), 0), rot = 90,
-      size = seq(0, R * 0.6, 0.3, R * 1.2, 1, R * 1.45), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
+    -- 车上往上冲：阻力小一点、往上快一点，火冲出去的高度比一团火大，看着是一根往上冒的火柱（不是一个胀开的球）
+    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = a and { R * 0.6, R * 1.6 } or { R * 1.0, R * 2.6 }, spread = a and 180 or 45, drag = a and 5 or 2.6,
+      acc = V(0, R * (a and 0.8 or 1.4), 0), rot = 90,
+      size = a and seq(0, R * 0.6, 0.3, R * 1.2, 1, R * 1.45) or seq(0, R * 0.5, 0.3, R * 1.0, 1, R * 1.25), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
       col = cs(0, FIRE_WHITE, 0.32, RGB(255, 238, 196), 0.55, RGB(255, 172, 72), 0.8, RGB(170, 64, 26), 1, RGB(70, 36, 22)),
       le = 0.95, li = 0, bright = 4, z = 3, shape = a and { "Sphere", "Volume", "Outward" } or nil,
       box = a and V(R * 0.8, R * 0.8, R * 0.8) or V(R * 0.9, R * 0.3, R * 0.9), prio = 1 }
@@ -152,7 +153,7 @@ function WreckFx.init(G)
   VL.def("wFire", function(q, v)   -- A2 翻滚的火：往上冲、被空气挡住、往上卷（var A：半空，往四面八方）
     local R = 14 * q
     local a = v == "A"
-    return { tex = TX.FIRE, life = { 1.0, 2.0 }, spd = a and { R * 0.8, R * 2.4 } or { R * 1.0, R * 2.8 }, spread = a and 180 or 50, drag = 4,
+    return { tex = TX.FIRE, life = { 1.0, 2.0 }, spd = a and { R * 0.8, R * 2.4 } or { R * 1.1, R * 3.0 }, spread = a and 180 or 42, drag = a and 4 or 2.8,
       acc = V(0, R * (a and 1.1 or 1.4), 0), rot = 70, box = (not a) and V(R * 0.9, R * 0.3, R * 0.9) or nil,
       size = seq(0, R * 0.5, 0.25, R * 1.1, 1, R * 0.7), tr = seq(0, 0.05, 0.5, 0.25, 1, 1), col = cs(0, FIRE_WHITE, 0.2, FIRE_PALE, 0.5, FIRE_MID, 1, FIRE_DARK),
       le = 0.9, li = 0, bright = 3.5, z = 2, prio = 1 }

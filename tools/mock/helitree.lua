@@ -1,6 +1,6 @@
 -- 直升机科技树（用户 11-25「直升机也做一下各个国家的」）：python3 tools/mock/run.py tools/mock/helitree.lua
 --   ① 五国都有直升机树：每一架型号是直升机、有名字，挂的武器、机炮都有定义和名字
---   ② 车少的树不锁死：各国最老、级别最低的那架白送；德国虎式、日本 AH-1S 前面隔着空级也能研究；研究完一架就开下一级
+--   ② 车少的树不锁死：直升机树没有白送的（11-28 用户「送就只送1级载具 飞机要拿金币买」）；德国虎式、日本 AH-1S 前面隔着空级也能研究；研究完一架就开下一级
 --     （11-26 用户「很多运输型直升机可以去掉了 实战没有意义」：纯运输的 CH-47、CH-47J、NH90 删了，挂火箭的多用途机留着）
 --   ③ 出击：直升机停在本队的直升机坪上（不是跑道），落在地上
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -58,9 +58,12 @@ check(AD.get("ka52").rotor2 ~= nil and AD.get("ka52").tail == nil, "卡-52 共�
 
 print("② 车少的树不锁死")
 local save = { res = {}, own = {}, rp = {}, cur = {} }
--- 12-01 中系补了直升机：多用途那一列打头的是米-171（四级），白送的从直-8 换成它
-local freeAll = TT.get("us_uh1n").free and TT.get("ru_mi8").free and TT.get("cn_mi171").free and TT.get("de_tiger").free and TT.get("jp_ah1s").free
-check(freeAll, "每国最老、级别最低的那架白送：UH-1N、米-8MT、米-171、虎式、AH-1S")
+-- 11-28（用户「送就只送1级载具 飞机要拿金币买」）起直升机树没有白送的：要研究、拿金币买
+local freeHeli = {}
+for _, nat in ipairs(TT.NATIONS) do
+  for _, it in ipairs(TT.list[nat].heli or {}) do if it.free then table.insert(freeHeli, it.key) end end
+end
+check(#freeHeli == 0, "直升机树没有白送的（" .. table.concat(freeHeli, " ") .. "）")
 do   -- 12-01：中国攻击直升机一列、俄罗斯卡-58
   local okCn = TT.get("cn_z9w") and TT.get("cn_z9wa") and TT.get("cn_z10") and TT.get("cn_z10w") and TT.get("cn_z21") and TT.get("ru_ka58")
   check(okCn ~= nil and AD.get("ka58").rotor2 ~= nil and AD.get("ka58").tail == nil and AD.get("z9wa").like == "z9w" and AD.get("mi171").like == "mi8",
@@ -72,7 +75,9 @@ do
   check(not before and TT.canResearch(save, "us_ah1w") == true, "美国：研究完三级的 UH-60 才开四级的 AH-1W（白送的 UH-1N 在二级）")
   save.res.us_uh60 = nil
 end
-check(TT.rankOpen(save, "jp", "heli", 5) == true and TT.canResearch(save, "jp_uh60ja") == true, "日本：四级一架都没有，五级照样开（隔着空级不锁死）；UH-60JA 能直接研究")
+save.res.jp_ah1s = true
+check(TT.rankOpen(save, "jp", "heli", 5) == true and TT.canResearch(save, "jp_uh60ja") == true, "日本：研究完三级的 AH-1S，四级一架都没有，五级照样开（隔着空级不锁死）；UH-60JA 能直接研究")
+save.res.jp_ah1s = nil
 local okMi28 = TT.canResearch(save, "ru_mi28")
 save.res.ru_mi24 = true
 check(not okMi28 and TT.canResearch(save, "ru_mi28") == true, "研究完米-24（三级），隔着空级的米-28（六级）才开")
@@ -91,6 +96,10 @@ T.leaveMenu()
 R.run(1)
 T.act("treeNat", "us")
 R.run(0.3)
+do   -- 直升机要研究、买下才能上阵容（11-28 起不白送）：这里直接记成研究完、买下
+  local t = G.treeOf(P)
+  t.res.us_uh1n, t.own.us_uh1n = true, true
+end
 T.act("treeLineup", "us", { "us_uh1n" })
 R.run(0.3)
 check(G.treeLineup(P)[1] == "us_uh1n", "阵容里是 UH-1N（" .. tostring(G.treeLineup(P)[1]) .. "）")

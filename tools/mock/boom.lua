@@ -111,7 +111,15 @@ do
   local L2 = fresh(function() R.as("client", function() C.boom(at2, 4, "bomb") end) end)
   local s2000 = stats(L2, at2)
   print(string.format("    125 毫米榴弹：火球 %.0f 格、整团半径 %.0f 格；2000 磅炸弹：整团半径 %.0f 格（%d 组）", s125.core, s125.ext, s2000.ext, s2000.n))
-  check(s125.core >= 40 and s125.ext >= 40, string.format("榴弹接近坦克殉爆（火球 %.0f 格、整团半径 %.0f 格）", s125.core, s125.ext))
+  -- 12-01（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：落地的火是往上喷的一股（一颗颗小一点、飞得远），整团照样接近坦克殉爆
+  check(s125.core >= 24 and s125.ext >= 40, string.format("榴弹接近坦克殉爆（往上喷的火一颗最大 %.0f 格、整团半径 %.0f 格）", s125.core, s125.ext))
+  local burst, ball = nil, false
+  for _, x in ipairs(L1 and L1.log or {}) do
+    if x.name == "eBurst" then burst = x end
+    if x.name == "eBall" then ball = true end
+  end
+  check(burst ~= nil and not ball and burst.spread and burst.spread.X <= 45,
+    string.format("落地的火往上喷（张开 %s°），不是往四面八方胀的火球", tostring(burst and burst.spread and burst.spread.X)))
   check(s2000.ext >= 130 and s2000.ext >= s125.ext * 2.5, string.format("大炸弹大好几倍（整团半径 %.0f 格，榴弹 %.0f）", s2000.ext, s125.ext))
 end
 check(S.msl.flat and S.bomb.flat and S.bomb.tex.explosion01_shockwave_main, "导弹、炸弹在地上：贴地一圈冲击波")

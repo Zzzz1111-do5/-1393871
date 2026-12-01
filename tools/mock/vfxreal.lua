@@ -621,7 +621,7 @@ for _, id in ipairs({ "bmp2", "hmmwv" }) do
   local Ll, _, bigL, tossed = legacyKill(id, lx, lz)
   local nFl = 0
   for _, x in ipairs(Ll) do if x.name == "eFlash" then nFl = nFl + 1 end end
-  check(has(Ll, "eBurst") and nFl == 1 and bigL == 1,
+  check((has(Ll, "eBurst") or has(Ll, "eBall")) and nFl == 1 and bigL == 1,   -- 12-01：贴地的是往上喷的火（eBurst），车身离地高的算半空（火球 eBall）
     string.format("老式扣血判毁的 %s：有爆炸（火球），服务器的两个 wreck 只画一个（白闪 %d 次），大灯只亮一盏（%d 盏；掀炮塔 %d 次）", id, nFl, bigL, tossed))
   lx = lx + 45
 end

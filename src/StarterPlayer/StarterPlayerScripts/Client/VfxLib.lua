@@ -750,7 +750,7 @@ function VfxLib.new(G, FXF)
     L.stat.haze = (L.stat.haze or 0) + 1
     h.pos = r.pos + V(math.cos(a) * d, R * (0.3 + 0.4 * math.random()), math.sin(a) * d)
     h.vy = R * (0.35 + 0.3 * math.random()) + 4
-    h.size = R * (0.35 + 0.3 * math.random())
+    h.size = math.min(R * (0.35 + 0.3 * math.random()), 7)   -- 一团不超过 7 格：大炸弹上面一个个大玻璃团看着像泡泡（12-01「像一个球型」）
     h.ph, h.fq = math.random() * 6.28, 3 + math.random() * 3
     h.tr0 = 0.86 + 0.05 * math.random()
     h.drift = V((math.random() - 0.5) * 3, 0, (math.random() - 0.5) * 3)

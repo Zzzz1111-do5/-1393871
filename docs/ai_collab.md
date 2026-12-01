@@ -1062,9 +1062,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   原模型短翼下自带的导弹架 tools/models/heli_strip.py 用 Blender 按框删（跟短翼焊在一起，按连通块挑不出来）；直-10W 原文件是 OBJ，tools/models/obj2glb_z10w.py 转 GLB。
   直-9W 机舱横梁零件拼（AirModels UTILFIX z9w、air2glb PYL_FIX z9w）。用户 12-01 还发过直-10 / 直-10W / 直-19（KojfDiscord「War Thunder」）/ 米-24V（Rhine_Lab_Muelsyse，CC BY-NC）的 Sketchfab 页：
   直-19 是战雷扒的、米-24V 禁止商用（游戏卖金币），都没用。
-- **12-01 F：爆炸不再是一个球**（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：Fx.lua 落地 / 打车的火 eBall（Sphere 往外 180°）换成 eBurst（扁的一片往上 40°、颗小飞得远），
+- **12-01 F：爆炸不再是一个球**（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：Fx.lua 落地 / 打车的火 eBall（Sphere 往外 180°）换成 eBurst（扁的一片往上 32°、颗小飞得远），
   eBall 只留给半空炸；新层 eSpray（一道道深色的土，vp 拉成条、带重力）；eBillow 往上 30°、boom 里按高度叠成一根烟柱；eSoot 收到 24°；eFlash 小一圈。
-  WreckFx wCore / wFire / wSoot / wEdge 默认往上（55° / 50° / 32° / 40°，扁盒子出生），var "A"（airBlastFx 半空炸开）照旧 180°；wFlash 小一圈；殉爆的烟团叠成烟柱。
-  VfxLib 热浪只剩 hazeRise（玻璃团往上飘；alive 回调、离镜头 1600 格外不发），hazeShock（往外胀的玻璃球）删了。测试 vfxreal / boom3d / boom 跟着改。
+  WreckFx wCore / wFire / wSoot / wEdge 默认往上（45° / 42° / 32° / 40°，扁盒子出生、阻力小冲得高），var "A"（airBlastFx 半空炸开）照旧 180°；wFlash 小一圈；殉爆的烟团叠成烟柱。
+  VfxLib 热浪只剩 hazeRise（玻璃团往上飘、一团不超过 7 格；alive 回调、离镜头 1600 格外不发），hazeShock（往外胀的玻璃球）删了。测试 vfxreal / boom3d / boom 跟着改。
 - **12-01 F：按 P 光电视角**（用户「按p的视野和功能也没有实现」）：Fly.lua setEO 一进去 EO_Z0 = 4 倍；Z 档 4 / 8 / 16 / 30、滚轮 2～40；Y eoTrackToggle（st.eoTrack = { em } 跟车 / { pt } 钉地面点）、
   eoTrackStep 每帧把 eoYaw / eoPitch 对过去（鼠标一甩超过 40 解开跟车）；直升机悬停时 Z 不当下降键；tgpStep 直升机模式不写激光编码那几行。测试 tools/mock/eoview.lua。
