@@ -305,9 +305,10 @@ function WreckFx.init(G)
   local function fireball(p, R, k, style, L)
     local q = R / 14
     local function blast(at, m)
+      -- 12-01：火往上冲得远，颗数少一点也是一整股（殉爆第一秒的预算 ≤ 350 颗留出余量）
       VL.emit("wHeart", q, CF(at + V(0, R * 0.15, 0)), N(4 * m, k))
-      VL.emit("wCore", q, CF(at), N(12 * m, k))
-      VL.emit("wFire", q, CF(at), N(22 * m, k))
+      VL.emit("wCore", q, CF(at), N(10 * m, k))
+      VL.emit("wFire", q, CF(at), N(19 * m, k))
       VL.emit("wSoot", q, CF(at + V(0, R * 0.2, 0)), N(18 * m, k))
       VL.emit("wEdge", q, CF(at + V(0, R * 0.2, 0)), N(5 * m, k))
     end
@@ -331,7 +332,7 @@ function WreckFx.init(G)
     else
       blast(p, 1)
     end
-    VL.emit("wSpark", 1, upCF(p, UP), N(32, k))
+    VL.emit("wSpark", 1, upCF(p, UP), N(28, k))
   end
 
   -- ④ 地上：贴地冲击波圈、扬起一圈土
