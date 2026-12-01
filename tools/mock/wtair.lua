@@ -112,6 +112,10 @@ do
   local g0 = e.def.gun
   e.def.gun = g0 or "gsh30"   -- 歼-20 真机没有机炮：测试里临时挂一门 GSh-30（同苏-27 一族）
   e.gunAmmo = 5000
+  -- 飞机停在地上：真把 30 毫米榴弹打出去，弹落在跟前的地上，溅射十几秒就把自己炸了（后面打座舱那条也跟着不对）——这里只测热量、卡壳，弹不真飞
+  local launch0 = G.launch
+  G.launch = function(s) return s end
+  print(string.format("   开火前：活着 %s、有人开 %s、阶段 %s", tostring(e.alive), tostring(e.driver ~= nil), tostring(G.round and G.round.phase)))
   e.trig = true
   local jammed, hot, ammoAtJam = false, false, nil
   for _ = 1, 140 do   -- 最多连着打 14 秒
@@ -131,6 +135,7 @@ do
   end
   e.trig = false
   e.def.gun = g0
+  G.launch = launch0
   R.run(0.2)
 end
 e.hp = e.wta.maxHp

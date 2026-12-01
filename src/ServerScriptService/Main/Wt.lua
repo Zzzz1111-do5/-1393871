@@ -1132,11 +1132,24 @@ function Wt.init(G)
     end
     return c.role
   end
+  -- 车上属性 WtRearm = 1：正停在自己的据点里、弹还没补满（客户端 WtTank 底下一直写「补给中」；12-01 夜：原来只在补进来那一下弹一行提示）
+  local function setRearm(e, on)
+    local m = e.model
+    if m and (m:GetAttribute("WtRearm") == 1) ~= on then m:SetAttribute("WtRearm", on and 1 or nil) end
+  end
+  local function ammoShort(e)
+    for wid, st in pairs(e.wst or {}) do
+      local w = VDs.W[wid]
+      if w and st.mag + st.reserve < (w.mag or 0) + (w.reserve or 0) then return true end
+    end
+    return false
+  end
   local function supplyStep(e)
     local p = e.root.CFrame.Position
     local moved = e.supP and (p - e.supP).Magnitude or 99
     e.supP = p
-    if moved > SUP.still or not inOwnPoint(e, p) then e.supA, e.supC = nil, nil return end
+    if moved > SUP.still or not inOwnPoint(e, p) then e.supA, e.supC = nil, nil setRearm(e, false) return end
+    setRearm(e, ammoShort(e))
     local t = now()
     e.supA = e.supA or (t + SUP.ammoT)
     e.supC = e.supC or (t + SUP.crewT)
@@ -1181,6 +1194,7 @@ function Wt.init(G)
       task.wait(1)
       local battle = G.round and G.round.phase == "battle" and G.points
       for _, e in ipairs(G.ents) do
+        if not battle and e.model and e.model:GetAttribute("WtRearm") ~= nil then e.model:SetAttribute("WtRearm", nil) end   -- 不在开战阶段了：补给提示收掉
         if (battle or e.testDrive) and e.alive and e.wst and e.root and not e.air and not e.sea and (e.cat == "armor" or e.cat == "light") then
           if battle then
             local okS, err = pcall(supplyStep, e)
