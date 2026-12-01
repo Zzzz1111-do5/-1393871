@@ -1484,6 +1484,7 @@ function Fly.init(G)
   PD.ray.FilterType = Enum.RaycastFilterType.Exclude
   function PD.eye()   -- 吊舱 / 光电球在哪（同吊舱画面的镜头位置）
     local dd = st.d
+    if dd.eoPos then return (st.cf * CFrame.new(dd.eoPos)).Position end   -- 型号表写了瞄准具位置的（OH-58D 桅顶瞄准球在旋翼上面：躲在山脊后面露个球就能看）
     if dd.kind == "jet" then return (st.cf * CFrame.new(0, -dd.H * 0.5 - 0.6, -dd.L * 0.12)).Position end
     return (st.cf * CFrame.new(0, -dd.H * 0.3, -dd.L * 0.5 - 0.8)).Position
   end

@@ -16,6 +16,9 @@ cap = int(opts["cap"]) if "cap" in opts else None
 ratio = float(opts["ratio"]) if "ratio" in opts else None
 floor = float(opts.get("min", 0))   # 最少留几成（零件多、玻璃多的车减太狠会碎成三角块）
 planar = float(opts.get("planar", 0))   # 先把共面（夹角小于这么多度）的三角形合并：墙、屋顶上的碎三角形合掉形状不变；贴图接缝、材质分界、硬边不动
+# uvlock=1：开口边上的顶点也锁住（glTF 导进来贴图接缝两边是两份顶点 = 开口边；不锁的话接缝被合并、贴图坐标挤歪——
+#   12-01 OH-58D 减面：尾翼上面那块一减就从深灰变成一大块棕色）。房子、废车照旧不锁（零件本来就不封口，锁了减不动）
+uvlock = opts.get("uvlock") == "1"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -71,6 +74,15 @@ for key, lst in sorted(groups.items()):
             continue
     for o in lst:
         lock = set()
+        if uvlock:
+            import bmesh
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            for e in bm.edges:
+                if e.is_boundary:
+                    lock.add(e.verts[0].index)
+                    lock.add(e.verts[1].index)
+            bm.free()
         if len(lst) > 1:
             mw = o.matrix_world
             for v in o.data.vertices:

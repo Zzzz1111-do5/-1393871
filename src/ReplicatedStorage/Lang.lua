@@ -279,6 +279,8 @@ local VEH = {
   mi24 = { "米-24V 雌鹿", "Mi-24V Hind" }, mi28 = { "米-28N 浩劫", "Mi-28N Havoc" }, ka52 = { "卡-52 短吻鳄", "Ka-52 Alligator" }, mi8 = { "米-8MT", "Mi-8MT" },
   tiger = { "虎式 UHT", "Tiger UHT" }, nh90 = { "NH90 TTH", "NH90 TTH" }, ah1w = { "AH-1W 超级眼镜蛇", "AH-1W SuperCobra" }, uh1n = { "UH-1N 双休伊", "UH-1N Twin Huey" },
   ah1s = { "AH-1S 眼镜蛇", "AH-1S Cobra" }, oh1 = { "OH-1 忍者", "OH-1 Ninja" }, ah64dj = { "AH-64DJ 阿帕奇", "AH-64DJ Apache" },
+  ah1z = { "AH-1Z 蝰蛇", "AH-1Z Viper" }, oh58d = { "OH-58D 基奥瓦勇士", "OH-58D Kiowa Warrior" }, rah66 = { "RAH-66 科曼奇", "RAH-66 Comanche" },
+  mh60l = { "MH-60L DAP 武装黑鹰", "MH-60L DAP" }, ah64a = { "AH-64A 阿帕奇", "AH-64A Apache" }, ah64d = { "AH-64D 长弓阿帕奇", "AH-64D Apache Longbow" },
   ch47j = { "CH-47J 支奴干", "CH-47J Chinook" }, uh60ja = { "UH-60JA 黑鹰", "UH-60JA Black Hawk" }, z8 = { "直-8 运输直升机", "Z-8 Transport Helicopter" },
   j15t = { "歼-15T", "J-15T" }, j35 = { "歼-35", "J-35" }, j20 = { "歼-20", "J-20" }, j16 = { "歼-16", "J-16" }, j11 = { "歼-11B", "J-11B" }, j10 = { "歼-10C", "J-10C" }, j36 = { "歼-36", "J-36" }, j8 = { "歼-8II", "J-8II" }, j6 = { "歼-6", "J-6" },
   h6k = { "轰-6K", "H-6K" }, gj11 = { "攻击-11", "GJ-11" }, gj2 = { "攻击-2", "GJ-2" },
@@ -559,6 +561,7 @@ local AW = {
   gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1" }, gsh23 = { "23-3", "23-3" }, nr30 = { "NR-30 ×3", "NR-30 ×3" }, gau22 = { "GAU-22/A", "GAU-22/A" }, gau8 = { "GAU-8/A", "GAU-8/A" },
   m230 = { "M230", "M230" }, m134 = { "M134", "M134" },
   a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" },
+  m230e = { "M230", "M230" }, m296 = { "M296", "M296" }, xm301 = { "XM301", "XM301" }, hydra7 = { "Hydra 70 ×7", "Hydra 70 ×7" },
   ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" },
   hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" }, s8 = { "S-8", "S-8" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" },
   r73 = { "R-73", "R-73" }, r74 = { "R-74M2", "R-74M2" }, r27r = { "R-27R", "R-27R" }, k77m = { "K-77M", "K-77M" },
@@ -2111,6 +2114,7 @@ for k, v in pairs({ gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1"
   b250 = { "250-2", "250-2" }, hydra = { "Hydra 70", "Hydra 70" }, fl90 = { "FFAR-90", "FFAR-90" }, s8 = { "S-8", "S-8" }, yj91 = { "YJ-91", "YJ-91" },
   yj83k = { "YJ-83K", "YJ-83K" }, agm88 = { "AGM-88", "AGM-88" }, tk800 = { "800 升", "800 L tank" }, tk370 = { "370 加仑", "370 gal tank" },
   tkh = { "外挂油箱", "Aux tank" }, tk230 = { "230 加仑", "230 gal tank" }, a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" },
+  m230e = { "M230", "M230" }, m296 = { "M296", "M296" }, xm301 = { "XM301", "XM301" }, hydra7 = { "Hydra 70", "Hydra 70" },
   ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" }, hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" },
   igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" } }) do add("aws." .. k, v[1], v[2]) end
 

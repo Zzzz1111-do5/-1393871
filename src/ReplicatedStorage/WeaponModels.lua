@@ -80,6 +80,7 @@ local D = {
   type91 = { nose = "ir", col = GREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.4 }, can = { at = 0.12, c = 0.05, s = 1.4 } },
   -- 火箭巢
   hydra = { pod = true, col = OLIVE },
+  hydra7 = { pod = true, col = OLIVE },   -- LAU-68 七管（OH-58D）
   s8 = { pod = true, col = DGREEN },
   fl90 = { pod = true, col = DGREEN },
   -- 副油箱：浅灰（解放军 800 升，尾部三片小安定面）、美军灰、直升机墨绿 / 橄榄绿
