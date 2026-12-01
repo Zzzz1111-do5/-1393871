@@ -3,7 +3,7 @@
 --     A「大火球」：白热闪光 → 翻滚的大火球（白热的芯、橙红的火）→ 裹着它往上翻的煤黑浓烟（蘑菇），一大把火星
 --     B「座圈火柱」：火球小一点，一根火柱从炮塔座圈直冲上去
 --     C「连爆」：两三下接连炸开（隔 0.15～0.3 秒，位置在车里错开）
---   之后：十来块真的钢板碎块（会落地、会弹的零件；抵掉一部分重力，能飞二三十格高、几十格远），拖着火和黑烟，落地 4 秒后定住、留到残骸没了
+--   之后：十来块真的钢板碎块（会落地、会弹的零件；抵掉一部分重力，能飞二三十格高、几十格远），烧红的一点亮、拖着黑烟（12-01 起不拖火尾），落地 4 秒后定住、留到残骸没了
 --     （全局最多 40 块，满了先收最早定住的）；履带车再甩出一两个负重轮，在地上滚；地上一圈冲击波、贴地往外推的一圈土；地面烧焦一大块；
 --     八九秒里车里剩下的弹一发一发殉爆（一闪、火星、一小团火、噼啪响，越来越稀）；舱口往外蹿火；车身大火、浓黑的烟柱顺风歪过去
 --     （View.lua 的 fire / black 发射器：这里调粗调黑；烧四十秒火小下去、七十秒只剩一缕烟，见 View.lua）
@@ -440,9 +440,10 @@ function WreckFx.init(G)
     t.FaceCamera = true
     t.Lifetime = big and 3.4 or 2.6
     t.MinLength = 0.2
-    t.WidthScale = seq(0, big and 1.3 or 0.9, 0.3, big and 2.6 or 1.8, 1, big and 5 or 3.6)
-    t.Transparency = seq(0, 0.2, 0.08, 0.04, 0.6, 0.35, 1, 1)
-    t.Color = cs(0, RGB(255, 236, 200), 0.04, RGB(34, 31, 28), 0.5, RGB(52, 48, 44), 1, RGB(92, 88, 84))   -- 头上一点被火照亮
+    -- 12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：烟带头上不再是一截亮橙白（看着像拖着一道火），从头到尾都是黑灰的烟，细一点、起头淡一点
+    t.WidthScale = seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0)
+    t.Transparency = seq(0, 0.35, 0.1, 0.2, 0.6, 0.45, 1, 1)
+    t.Color = cs(0, RGB(36, 33, 30), 0.5, RGB(56, 52, 48), 1, RGB(96, 92, 88))
     t.LightEmission, t.LightInfluence = 0, 1
     t.Parent = c
     stat.trails = (stat.trails or 0) + 1
@@ -484,8 +485,12 @@ function WreckFx.init(G)
       -- 11-28 晚：原来大块 + 小块各 55% 的机会——运气不好十块里只有三块冒烟（殉爆改成一打中就炸以后测试里正好抽到这一回）；
       --   现在保底：大块、隔一块的小块一定烧，其余三成机会（十块里六七块拖着烟带甩出去）
       if big or i % 2 == 0 or math.random() < 0.3 then
-        f = emitter(c, { tex = TX.FIRE, rate = big and 8 or 5, secs = burnT, life = { 0.25, 0.5 }, spd = { 0.5, 2 }, spread = 40, acc = V(0, 6, 0),
-          size = seq(0, big and 2.2 or 1.4, 1, 0.3), tr = seq(0, 0.1, 1, 1), col = cs(0, FIRE_WHITE, 0.35, FIRE_PALE, 1, FIRE_DARK), le = 0.9, li = 0, bright = 3, prio = 2 })
+        -- 12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：原来碎块身上挂一团火，火的颗粒留在原地，飞起来拖成一条火尾巴（像流星）——
+        --   改成钢板烧红的一点亮（颗粒跟着碎块走：LockedToPart，不拖尾），一两秒就暗；黑烟带照旧拖
+        f = emitter(c, { tex = TX.GLOW, rate = big and 6 or 4, secs = math.min(burnT, 2), life = { 0.12, 0.22 }, spd = { 0, 0.3 }, spread = 0,
+          size = seq(0, big and 0.9 or 0.55, 1, big and 0.5 or 0.3), tr = seq(0, 0.15, 1, 1), col = cs(RGB(255, 196, 120), RGB(255, 120, 50)),
+          le = 1, li = 0, bright = 2.5, prio = 2 })
+        pcall(function() f.LockedToPart = true end)
         sm = emitter(c, { tex = TX.SOOT, rate = big and 2 or 1, secs = 11, life = { 1.4, 2.6 }, spd = { 0.5, 2 }, spread = 30, acc = V(0, 3, 0), drag = 0.8, wind = true,
           size = seq(0, big and 1.6 or 1, 1, big and 6 or 4), tr = seq(0, 0.1, 1, 1), col = cs(RGB(255, 255, 255)), rot = 20, prio = 2 })
         tr = smokeTrail(c, big)

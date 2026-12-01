@@ -580,23 +580,11 @@ function View.init(G)
     G.tossCount += 1
     G.tossVy = vy   -- 测试用
     tossFx(tF.Position, v.def.cat == "tank")
-    -- 炮塔身上挂着火和黑烟一起飞（2.5 秒；落地 1 秒后关）：审查 5——火 30 → 12、烟 10 → 4 颗 / 秒，记进 VfxLib 的全局预算（粒子太多时再少喷）
+    -- 炮塔身上挂着黑烟一起飞（2.5 秒；落地 1 秒后关），4 颗 / 秒，记进 VfxLib 的全局预算（粒子太多时再少喷）。
+    --   12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：原来还挂一团火，飞起来拖成一条火尾巴——去掉；火只在座圈冲上去那一柱（tossFx）
     if G.fxPart then
       local th = G.fxPart(nil, V(0.4, 0.4, 0.4), tF, RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
-      local kb = (G.vfx and G.vfx.rateK) and G.vfx.rateK(16, 3, 3, 2) or 1
-      local tf = Instance.new("ParticleEmitter")
-      tf.Texture = "rbxasset://textures/particles/fire_main.dds"
-      tf.Rate = 12 * kb
-      tf.Lifetime = NumberRange.new(0.35, 0.7)
-      tf.Speed = NumberRange.new(1, 4)
-      tf.SpreadAngle = Vector2.new(40, 40)
-      tf.Acceleration = V(0, 8, 0)
-      tf.LightEmission, tf.LightInfluence, tf.Brightness = 0.9, 0, 3
-      tf.Rotation, tf.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-60, 60)
-      tf.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.4, 3.6), NumberSequenceKeypoint.new(1, 0.8) })
-      tf.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-      tf.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 226, 170)), ColorSequenceKeypoint.new(0.4, RGB(255, 150, 60)), ColorSequenceKeypoint.new(1, RGB(140, 50, 22)) })
-      tf.Parent = th
+      local kb = (G.vfx and G.vfx.rateK) and G.vfx.rateK(4, 3, 3, 2) or 1
       local ts = Instance.new("ParticleEmitter")
       ts.Texture = "rbxasset://textures/particles/explosion01_smoke_main.dds"
       ts.Rate = 4 * kb
@@ -613,7 +601,7 @@ function View.init(G)
       ts.Color = ColorSequence.new(RGB(255, 255, 255))
       ts.Parent = th
       v.toss.fxH = th
-      task.delay(2.5, function() tf.Enabled, ts.Enabled = false, false end)
+      task.delay(2.5, function() ts.Enabled = false end)
       Debris:AddItem(th, 7)
     end
   end
