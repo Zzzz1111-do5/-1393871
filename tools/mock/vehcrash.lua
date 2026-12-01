@@ -358,8 +358,13 @@ if spot then
   T.remoteAs(me, "Drive", { op = "fire", w = main, dir = V3(0, 0, -1), ty = st.ty, gp = st.gp })   -- 绕过客户端直接发：服务器也不认
   frames(0.5)
   check(e.wst[main].mag + e.wst[main].reserve == mag0, "打不了（客户端不发、服务器也不认）")
+  -- 「车翻了！」有两处：上方的弹出提示（只有这一句）和挂着的那一块（这一句 + 怎么办：按 F 下车 / 有机库时按住 H 回机库）——找挂着的那块
   local note = T.texts(C.T("veh.flipped"))
-  check(#note > 0 and string.find(note[1], C.T("veh.flipExit"), 1, true) ~= nil, "画面上写着「车翻了」和怎么办：" .. tostring(note[1]))
+  local how = nil
+  for _, s in ipairs(note) do
+    if string.find(s, C.T("veh.flipExit"), 1, true) or string.find(s, C.T("veh.flipHangar"), 1, true) then how = s end
+  end
+  check(how ~= nil, "画面上写着「车翻了」和怎么办：" .. tostring(how or note[1]))
 end
 
 R.run(1)

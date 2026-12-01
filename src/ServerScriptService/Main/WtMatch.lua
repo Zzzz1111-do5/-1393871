@@ -280,6 +280,92 @@ function WtMatch.init(G)
     if P and P.wtm then P.wtm.streak = 0 end
   end)
 
+  ---------------------------------------------------------------- 据点补弹（战雷：地面车停在自己队占着的据点里，弹一发发补回来）
+  --   用户 12-01 晚「坦克对战机制不够还原」：原来地面车打光了弹只能回机库换车。现在：车停着（速度 < 1.5 米 / 秒）、
+  --   在自己队占着的据点圈里（Map.POINT_R 再宽 20 格）、几秒没开炮——主炮每 RE.t 秒补一发（先补弹匣、再补备弹），
+  --   机枪、机炮每 RE.mgT 秒补一个弹匣；正在补的车属性 WtRearm = 1（客户端 WtHud 写「补给中」），补满了清掉
+  local RE = W.rearm or { t = 4, mgT = 2.5, still = 1.5, quiet = 5 }
+  local function pointOf(e)
+    local pts = G.points
+    if not pts or not e.root then return nil end
+    local p = e.root.CFrame.Position
+    local Map = G.Map
+    local r = ((Map and Map.POINT_R) or 90) + 20
+    for _, s in pairs(pts) do
+      if s.owner == e.team and not s.off and s.x and s.z then
+        local dx, dz = p.X - s.x, p.Z - s.z
+        if dx * dx + dz * dz < r * r then return s end
+      end
+    end
+    return nil
+  end
+  local function needs(e)
+    for wid, st in pairs(e.wst or {}) do
+      local w = VD.W[wid]
+      if w and (st.mag < (w.mag or 0) or st.reserve < (w.reserve or 0)) then return true end
+    end
+    return false
+  end
+  local reAcc = 0
+  G.onFrame(function(dt)
+    reAcc += dt or 0
+    if reAcc < 0.5 then return end
+    local step = reAcc
+    reAcc = 0
+    if not on() then return end
+    local R = G.round
+    if not R or R.phase ~= "battle" then return end
+    local t = now()
+    for _, e in ipairs(G.ents or {}) do
+      if e.alive and e.wst and e.wt and not e.air and e.driver then
+        -- 停着：客户端报上来的车速（Armor.lua sync 的 e.syncV）；一秒多没报（没在动）也算停着
+        local still = (t - (e.syncVT or -1e9) > 1.2) or (e.syncV or 0) < RE.still * 2.8
+        local ok = still and t - (e.firedT or -1e9) > RE.quiet and needs(e) and pointOf(e) ~= nil
+        if ok then
+          e.reAcc = (e.reAcc or 0) + step
+          e.reMg = (e.reMg or 0) + step
+          for wid, st in pairs(e.wst) do
+            local w = VD.W[wid]
+            if w then
+              local big = w.kind == "shell" or w.kind == "atgm" or w.kind == "sam"
+              local per = big and RE.t or RE.mgT
+              local acc = big and e.reAcc or e.reMg
+              if acc >= per then
+                local n = big and 1 or (w.mag or 1)
+                if st.mag < (w.mag or 0) then
+                  st.mag = math.min(w.mag, st.mag + n)
+                elseif st.reserve < (w.reserve or 0) then
+                  st.reserve = math.min(w.reserve, st.reserve + n)
+                end
+              end
+            end
+          end
+          if e.reAcc >= RE.t then e.reAcc -= RE.t end
+          if e.reMg >= RE.mgT then e.reMg -= RE.mgT end
+          if e.model:GetAttribute("WtRearm") ~= 1 then e.model:SetAttribute("WtRearm", 1) end
+        else
+          e.reAcc, e.reMg = 0, 0
+          if e.model:GetAttribute("WtRearm") ~= nil then e.model:SetAttribute("WtRearm", nil) end
+        end
+      end
+    end
+  end)
+
+  ---------------------------------------------------------------- 误伤打掉了自己人（Ents.lua：G.ffOk）
+  --   战雷：误伤扣奖励、打掉自己人扣分、多了会被踢。这里：不记击毁（entDied 那边本来就按两边队伍不同才记），扣 ffSp 点 SP，
+  --   打的人、被打掉的人各一条提示
+  G.on("teamKill", function(e, src)
+    local K = src and src.P
+    if not (K and K.pl and G.P[K.pl] == K) then return end
+    local s = S(K)
+    local lose = math.min(s.sp, W.ffSp or 200)
+    s.sp -= lose
+    K.wtTk = (K.wtTk or 0) + 1
+    G.msg(K.pl, "bad", "wt.ffKill", { k = "veh." .. (e.def and e.def.id or "") }, lose)
+    local V = e.driver or e.wtLastDriver
+    if V and V.pl and V ~= K then G.msg(V.pl, "bad", "wt.ffKilledBy", K.pl.DisplayName) end
+  end)
+
   ---------------------------------------------------------------- 车被打掉
   --   车主那一型记一笔「已毁」；打掉它的人记击毁地面 / 击落空中；侦察到的车被打掉，侦察的人有助攻；
   --   全服一条战雷式击杀信息（左边那一栏，客户端 WtBattle.lua）

@@ -287,6 +287,7 @@ function Wt.init(G)
   }
   local FX0 = { core = 1, cd = 1, half = 1, n = 1, sd = 1, amk = 1, fk = 1 }
   G.wtSubFx = SUBFX   -- 测试用
+  G.wtAmmoOf = W.ammoOf   -- Ents.lua：跳开的弹是不是穿甲弹（弹跳陷阱）
 
   -- 一个零件被打到：弹药架殉爆 / 起火、发动机油箱起火的机会（k 这一下多狠、fk 起火倍数、amk 殉爆倍数；同弹种的 SUBFX）
   --   原来是 inside 里的小函数 hitAmmo；12-01 挪出来，近炸的破片（nearBlast）也用
@@ -555,6 +556,8 @@ function Wt.init(G)
   function G.wtShellHit(e, s, res)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
+    -- 自己人的车（电脑打的、误伤关着：G.ffOk）：弹打在车上停住（不穿过去），不伤——原来照样伤乘员、模块，只是判不了毁（车组死光的车还在跑）
+    if s.src and s.src.team == e.team and not (G.ffOk and G.ffOk(e, s.src)) then return true end
     if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
@@ -571,6 +574,7 @@ function Wt.init(G)
     local p = H.p
     local distM = ((s.p0 or res.Position) - res.Position).Magnitude / M
     local pen, a = W.pen(s.w, distM)
+    if s.penK then pen = pen * s.penK end   -- 跳开过的穿甲弹（Ents.lua 弹跳陷阱）：按剩下的速度降
     local zone, face = H.zone, H.face
     local ang, mm, eff = H.ang, H.mm, H.eff   -- 碎甲弹的倾角影响小得多：hitPlate 按弹种（sub = hesh）算好了
     local sub = xrSub(a)

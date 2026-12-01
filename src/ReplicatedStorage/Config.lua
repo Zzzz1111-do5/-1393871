@@ -335,6 +335,7 @@ Config.FirstPerson = { only = { m1a1 = true, m1a2 = true } }
 --   open = true 才照 HatchDefs 开合（测试 ia_hatch 打开）
 Config.Hatch = { open = false }
 Config.Wt = { on = true, noInfantry = true, sp0 = 0, spMax = 3000, perScore = 0.5, lineup = 5, lineupAir = 2, backup = 1, rise = 0.25,   -- lineupAir：阵容里飞行单位最多几个（用户 11-25）
+  ff = true, ffSp = 200,   -- 误伤（战雷有；12-01 晚「坦克对战机制不够还原」）：真人打得坏自己人，打掉一辆扣 ffSp 点 SP（Ents.lua G.ffOk、WtMatch teamKill）
   br0 = 4.0, brUp = 1.0, teamSize = 8, aiMax = 8,   -- aiMax 原来 5：用户 11-26「人不够就补人机」——每队补满 teamSize（AIVeh.lua）
   -- 三种模式（机库里投票，准备阶段按票数，开战定住；Tech.lua）：ab 街机（敌人都标、飞机空中出生）、rb 历史（只标近处看得见的）、
   --   （全真 sb 用户 11-27「把全真模式去掉」删了）；研究点、乘员经验按 modeK 乘
