@@ -59,7 +59,7 @@ do
   local rp = tank.root.CFrame.Position
   local bottom = rp.Y - tank.root.Size.Y / 2
   local hg = Map.height(rp.X, rp.Z)
-  if hg + 0.5 > bottom then tank.model:PivotTo(tank.model:GetPivot() + V3(0, hg + 0.5 - bottom, 0)) end
+  if hg + 0.5 > bottom then tank.root.CFrame = tank.root.CFrame + V3(0, hg + 0.5 - bottom, 0) end   -- 直接挪判定盒（同服务器 G.moveEnt；模拟器的 Model:GetPivot 给的是原点）
 end
 local tp0 = tank.root.CFrame.Position
 
@@ -176,7 +176,7 @@ T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "按 Y：锁车跟踪（POINT）")
 local tmov = tank.root.CFrame.Position + V3(60, 0, 0)
-tank.model:PivotTo(tank.model:GetPivot() + V3(60, 0, 0))
+tank.root.CFrame = tank.root.CFrame + V3(60, 0, 0)   -- 直接挪判定盒（同服务器 G.moveEnt）
 R.run(0.3)
 check(js.tgp ~= nil and js.tgp.em == tank.model and (js.tgp.p - tank.root.CFrame.Position).Magnitude < 2 and (js.tgp.p - tmov).Magnitude < 6,
   "车往东挪了 60 格：瞄准点跟着车走")
