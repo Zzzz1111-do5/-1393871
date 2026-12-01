@@ -52,7 +52,13 @@ function Imports.init(G)
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
           put(d, folder(imported, "FPS_M4"))
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
-        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "P" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
+        elseif kind == "P" then   -- 雪山的山体（12-01 雪山图删了）：不再放进 ReplicatedStorage（几千块网格不往每个人电脑上传），收进 ServerStorage 搁着
+          local parent = d.Parent
+          d.Anchored = true
+          d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+          put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key))
+          if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
+        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false

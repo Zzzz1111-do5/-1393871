@@ -12,7 +12,7 @@ local PART = tonumber(TEST_ARGS:match("part=(%d)") or "1") or 1
 -- 开服前（脚本还没装进模拟的游戏里）：地形版本号照源文件读
 local VER
 do
-  local f = assert(io.open(SRC_DIR .. "/ReplicatedStorage/MapSnow.lua"))
+  local f = assert(io.open(SRC_DIR .. "/ReplicatedStorage/MapHoggar.lua"))
   VER = f:read("a"):match('Map%.TERRAIN_VER = "([^"]+)"')
   f:close()
 end
@@ -25,7 +25,7 @@ local function mapVoxelWrites(from)
   return n
 end
 
-T.mapName = "snow"
+T.mapName = "hoggar"
 if PART == 2 or PART == 3 then
   -- 地点文件里已经有烘好的地形（存档带着 Terrain 的属性）：照 MapSnow 的版本号写，第三部分写个旧的
   local key = "snow|" .. tostring(VER)
@@ -52,7 +52,7 @@ if PART == 1 then
   local done, chunks = false, 0
   R.as("server", function()
     R.task.spawn(function()
-      local _, c = World.bake("snow")
+      local _, c = World.bake("hoggar")
       chunks = c or 0
       done = true
     end)

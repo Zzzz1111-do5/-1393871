@@ -11,7 +11,7 @@ pcall(function() io.stdout:setvbuf("line") end)
 local R, V3 = T.R, T.V3
 local check = T.check
 
-T.mapName = "snow"
+T.mapName = "hoggar"
 T.wtMode = true
 T.matchMode = true
 local G = T.boot()

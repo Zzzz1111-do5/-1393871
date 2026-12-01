@@ -1,5 +1,5 @@
 -- 全面大战场地图（ReplicatedStorage.Map）：纯数学，服务器、客户端算出来一样（地形、小地图、出生点、据点都用它）
---   坐标：X 东西（东为正），Z 南北（北是 −Z）；每张图的数学在自己的模块里（现在只有雪山 MapSnow；训练场那一块是 MapRange，按 Zones 分区）
+--   坐标：X 东西（东为正），Z 南北（北是 −Z）；每张图的数学在自己的模块里（现在只有阿哈加尔 MapHoggar；训练场那一块是 MapRange，按 Zones 分区）
 --   用户 11-29：「你把目前游戏里用不到的代码和模型都删了」——岛图（原来这个文件上半截的数学、MapRoads）、沙漠风暴、沙海、钢城都删了，
 --   这里只剩：几个通用小函数、射线找地面（rayGround）、换图（Map.use）和训练场分区
 local Map = {}
@@ -55,11 +55,11 @@ end
 --   Map.use(id)：把那张图的字段、函数就地换进 Map 表（各模块手里拿着的 Map 表不用重新 require）；服务器开服时定一张（init.server.lua 等第一个玩家选），
 --   客户端看 ReplicatedStorage 的 MapId 属性跟着换（init.client.lua）
 Map.id = nil
-Map.ids = { "snow" }   -- 用户 11-28 起只剩雪山；11-29 把钢城、沙海、岛图的代码都删了
+Map.ids = { "hoggar" }   -- 用户 12-01：雪山太卡删了，换成阿哈加尔（11-29 已经删了钢城、沙海、岛图）
 Map.extra = {}
 -- 地图的尺寸（公里）、模式
 Map.info = {
-  snow = { km = 24.6, mode = "assault", sea = false },    -- 「雪山」（MapSnow）：高山河谷，两头主基地带跑道，谷外 Sketchfab 的雪峰望不到头
+  hoggar = { km = 40, mode = "assault", sea = false },   -- 「阿哈加尔」（MapHoggar）：撒哈拉的火山山地，坦克打一条宽谷，飞机 40 × 40 公里
 }
 local KEEP = { use = true, profile = true, ids = true, extra = true, id = true, info = true, clamp = true, smooth = true, lerp = true, rayGround = true,
   Zones = true, Range = true, zoneOf = true }
@@ -69,7 +69,7 @@ function Map.profile(id)
   if PROFILES[id] == nil then
     local ok, mod = pcall(function()
       local name = "Map" .. string.upper(string.sub(id, 1, 1)) .. string.sub(id, 2)
-      -- 客户端一进游戏就 require Map：ReplicatedStorage 里几千块导入的网格还在往下传，MapSnow 可能还没到——等久一点
+      -- 客户端一进游戏就 require Map：ReplicatedStorage 里的东西还在往下传，地图模块可能还没到——等久一点
       local mod = script.Parent:WaitForChild(name, 60)
       if not mod then error("等了 60 秒还没有 ReplicatedStorage." .. name) end
       return require(mod)
@@ -133,7 +133,7 @@ function Map.use(id)
   return true
 end
 
--- 一载入就换成雪山（各模块 require 到的 Map 一开始就是它）
-Map.use("snow")
+-- 一载入就换成阿哈加尔（各模块 require 到的 Map 一开始就是它）
+Map.use("hoggar")
 
 return Map

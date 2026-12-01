@@ -51,10 +51,10 @@ if PART ~= 2 then
   local me2 = T.join("P2", 9922, false)
   local P2 = G.P[me2]
   R.run(2)
-  T.actAs(me2, "pickMap", "snow")
+  T.actAs(me2, "pickMap", "hoggar")
   R.run(1)
   local tp2 = R.teleports[2]
-  check(tp2 ~= nil and tp2.place == 9002 and tp2.data and tp2.data.map == "snow", "选雪山：传送到雪山地点")
+  check(tp2 ~= nil and tp2.place == 9002 and tp2.data and tp2.data.map == "hoggar", "选雪山：传送到雪山地点")
   local me3 = T.join("P3", 9923, false)
   local P3 = G.P[me3]
   R.run(2)
@@ -84,7 +84,7 @@ local G = T.boot()
 T.runUntil(function() return G.placesReady end, 15)
 check(G.placeRole == "range", "这个服务器是训练场（PlaceRole = range）")
 T.runUntil(function() return G.worldReady end, 1200)
-check(G.mapId == "snow", "开的是雪山图（" .. tostring(G.mapId) .. "）")
+check(G.mapId == "hoggar", "开的是雪山图（" .. tostring(G.mapId) .. "）")
 check(G.rangeFolder == nil, "不建训练场区块（雪山图上试驾）")
 T.runUntil(function() return G.rangeReady == true end, 60)
 check(G.testRange ~= nil and G.rangeReady == true, "雪山图上的靶道算好了")

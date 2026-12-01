@@ -536,12 +536,12 @@ function WtMatch.init(G)
     --   点「开战」= 投自己在「这一局」那块选过的那张（没选过：默认那张），先排上；图建好、开局（匹配中）时接着倒计时（下面 roundStart）
     if R.phase == "boot" then
       if not G.mapId and G.voteMap then   -- 先投图（这辆车排不上也照样开图：Tech.lua 自己说为什么排不上）
-        local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "snow")
-        if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "snow") end
+        local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "hoggar")
+        if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "hoggar") end
       end
       if G.treeCanQueue and not G.treeCanQueue(P, key) then G.pushAll() return end
       P.queued = key
-      G.msg(P.pl, "info", "map.buildThenMatch", { k = "map." .. tostring(G.mapId or (G.mapVotes and G.mapVotes[P.pl]) or Config.MapDefault or "snow") .. ".name" })
+      G.msg(P.pl, "info", "map.buildThenMatch", { k = "map." .. tostring(G.mapId or (G.mapVotes and G.mapVotes[P.pl]) or Config.MapDefault or "hoggar") .. ".name" })
       G.pushAll()
       return
     end

@@ -87,20 +87,39 @@ SNOW.night = { bright = 2.0, amb = RGB(16, 20, 30), oamb = RGB(52, 62, 90), top 
 -- 清晨（照钢城的改法推）：日出前后的粉色高山（alpenglow）
 SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, haze = 0.8, ccS = 0.06 })
 
-L.LOOK = { range = RANGE, snow = SNOW }
+---------------------------------------------------------------- 阿哈加尔（12-01，撒哈拉腹地的火山山地）：照原来沙海那套（规格 5.2）——沙砾把光反上来（Bottom 暖）、
+--   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
+local HOGGAR = {}
+HOGGAR.day = { bright = 3.4, amb = RGB(30, 26, 22), oamb = RGB(114, 100, 84), top = RGB(255, 240, 210), bot = RGB(102, 78, 54),
+  diff = 0.55, spec = 0.7, exp = -0.14, shadow = 0.14, dens = 0.09, off = 0.12, acol = RGB(226, 204, 168), adec = RGB(184, 146, 100),
+  glare = 0.5, haze = 1.15, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
+  ccB = 0, ccC = 0.1, ccS = 0.02, ccTint = RGB(255, 245, 228) }
+HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
+  diff = 0.45, spec = 0.65, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  glare = 1.0, haze = 0.9, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
+  ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
+HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),
+  diff = 0.25, spec = 0.5, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
+  glare = 0, haze = 0.45, bloomI = 1.1, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.1, ccS = -0.14, ccTint = RGB(236, 232, 244) }
+HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 186, 138), acol = RGB(230, 184, 150), adec = RGB(138, 96, 86), glare = 0.75, haze = 0.85, ccS = 0.05 })
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR }
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40 }
+L.LAT = { snow = 58, range = 40, hoggar = 27 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2) }
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
 
 -- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
 function L.keyFor(Map, p)
   local Z = Map and Map.Zones
   if p and Z and Z.inRange and Z.inRange(p.X, p.Z) then return "range" end
-  return "snow"
+  local id = Map and (Map.NAME or Map.id)
+  if id and L.LOOK[id] then return id end
+  return "hoggar"
 end
 
 local function smooth(a, b, v)

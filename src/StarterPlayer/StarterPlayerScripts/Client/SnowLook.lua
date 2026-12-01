@@ -113,7 +113,7 @@ function SnowLook.init(G)
     local L = game:GetService("Lighting")
     local sky = L:FindFirstChildOfClass("Sky")
     if not sky then return false end
-    if Map.NAME ~= "snow" then
+    if Map.NAME ~= "snow" and Map.NAME ~= "hoggar" then
       if skyOrig then
         for prop, v in pairs(skyOrig) do pcall(function() sky[prop] = v end) end
         skyOrig, skyIds, skyNight = nil, nil, nil
@@ -130,7 +130,7 @@ function SnowLook.init(G)
       end
       return out
     end
-    local ids, far = idsOf(SKY), idsOf(FAR)
+    local ids, far = idsOf(SKY), (Map.NAME == "snow") and idsOf(FAR) or nil   -- 白天的雪山远景天空盒只给雪山；夜空（银河）阿哈加尔也用
     if not ids and not far then return false end
     local ok = pcall(function()
       skyOrig = skyOrig or { StarCount = sky.StarCount, MoonAngularSize = sky.MoonAngularSize, SunAngularSize = sky.SunAngularSize }
@@ -231,7 +231,7 @@ function SnowLook.init(G)
   pcall(function() TURN = require(RS:WaitForChild("ImportTurn", 5)).TURN end)
   local function buildWrecks()
     if wreckF then wreckF:Destroy() wreckF = nil end
-    if Map.NAME ~= "snow" or not (Map.PROPS and Map.PROPS.wreck) then return end
+    if not (Map.PROPS and Map.PROPS.wreck) then return end
     local okM, IM = pcall(function() return require(RS:WaitForChild("ImportedMeta", 5)) end)
     local imp = RS:FindFirstChild("Imported")
     local vf = imp and imp:FindFirstChild("Veh")
@@ -300,8 +300,8 @@ function SnowLook.init(G)
   onMap()
   -- 进服时 winter.glb、sky.glb、skyfar.glb 的块可能还在往下传：过一会儿再试一次（只试没换上的）
   task.delay(20, function()
-    if Map.NAME ~= "snow" then return end
-    if next(overridden) == nil then apply() end
+    if Map.NAME ~= "snow" and Map.NAME ~= "hoggar" then return end
+    if Map.NAME == "snow" and next(overridden) == nil then apply() end
     if not (skyIds and farIds) then applySky() end   -- 星空、远山两套哪套还没换上
     buildWrecks()   -- 车模型可能刚传到：重摆一遍（用真模型）
   end)

@@ -683,7 +683,7 @@ function TechUI.init(G)
       local function fillList()
         clear(list)
         local Map = G.Map
-        local ids = (Map and Map.ids) or { "snow" }
+        local ids = (Map and Map.ids) or { "hoggar" }
         local S = G.S or {}
         local cur = S.map or S.myVote   -- 高亮：本局那张；还没定就是自己投的那张
         for i, id in ipairs(ids) do
@@ -958,7 +958,7 @@ function TechUI.init(G)
   local function refreshMode()
     -- 11-25「把那个选择真实度的图改成选地图吧」：顶上这一局那块写地图（点了投下一局的图）；模式照旧按服务器的（默认历史）
     local S = G.S or {}
-    local mid = S.map or S.myVote or (G.Map and G.Map.id) or "snow"
+    local mid = S.map or S.myVote or (G.Map and G.Map.id) or "hoggar"
     local mname = (G.T and G.T("map." .. mid .. ".name")) or mid
     if mname == ("map." .. mid .. ".name") then mname = mid end
     if not S.map then mname = S.myVote and (mname .. L("（已投）", " (voted)")) or L("选地图", "Pick a map") end   -- 图还没定：等人选（11-28 晚）

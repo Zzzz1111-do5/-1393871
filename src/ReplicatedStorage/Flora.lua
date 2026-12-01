@@ -127,7 +127,11 @@ local function desertCell(cx, cz, layer)
 end
 
 function Flora.cell(cx, cz, layer)
-  if Map.DESERT then return desertCell(cx, cz, layer) end
+  -- 沙漠图：撒枯灌木、石头；阿哈加尔另有撞得倒的树（Map.TREES：椰枣树、金合欢、枯树）
+  if Map.DESERT then
+    if layer == "tree" then return (Map.treesInCell and Map.treesInCell(cx, cz)) or {} end
+    return desertCell(cx, cz, layer)
+  end
   -- 钢城（用户 11-26「要有可以撞倒的树」）：树按 Map.TREES 摆（服务器、客户端同一张表，谁撞倒了哪一棵按编号同步，Trees.lua）；
   --   平地（城、郊区、农田、基地）上不撒石头、灌木、草丛，城外丘陵照旧撒石头
   --   雪山（Map.SNOW）同样按 Map.TREES（雪松、冬季灌木）；谷里撒石头（坡陡的冲沟、岩石包上）

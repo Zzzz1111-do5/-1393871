@@ -13,7 +13,7 @@ local R = T.R
 local check = T.check
 local KEY, AIR = "de_leo2a6", "cn_j6"
 
-T.mapName = "snow"
+T.mapName = "hoggar"
 T.wtMode = true
 T.matchMode = true
 local G = T.boot()

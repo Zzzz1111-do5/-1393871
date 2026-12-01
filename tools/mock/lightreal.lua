@@ -391,8 +391,8 @@ Map.use("sands")
 for _, f in ipairs(hooks) do f("sands") end
 tick(1)
 local evSands = L.ExposureCompensation
-Map.use("snow")
-for _, f in ipairs(hooks) do f("snow") end
+Map.use("hoggar")
+for _, f in ipairs(hooks) do f("hoggar") end
 tick(1)
 CG.nvLight = nil
 tick(1)
@@ -456,8 +456,8 @@ for i = nw3 + 1, #R.warns do if R.warns[i]:find("纬度 29", 1, true) and R.warn
 check(CG.lightLook().lat == LL.LAT0 and L.GeographicLatitude == LL.LAT0 and w17,
   string.format("按季节走的太阳 17 点还有 %.0f° 高：17 点就退回 23 度、打提示（不等到 18 点日落那一刻才跳）", math.deg(math.asin(seasonal(17, 29)))))
 sunModel, R.sunDir = nil, nil
-Map.use("snow")
-for _, f in ipairs(hooks) do f("snow") end
+Map.use("hoggar")
+for _, f in ipairs(hooks) do f("hoggar") end
 R.workspace:SetAttribute("DayFix", 23)
 tick(1)
 

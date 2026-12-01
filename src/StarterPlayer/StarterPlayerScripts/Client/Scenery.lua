@@ -20,9 +20,11 @@ function Scenery.init(G)
   local META = require(RS:WaitForChild("SceneryMeta"))
   -- 冬季树包（雪山地图：WinterMeta，models/scenery/winter.glb）：同样的格式，并进来（键 wt*、ws*、snowtex、slushtex 不和原来的重名）
   pcall(function()
-    local wm = require(RS:WaitForChild("WinterMeta", 10))
+    local wm = require(RS:WaitForChild("WinterMeta", 2))
     for k, v in pairs(wm) do if META[k] == nil then META[k] = v end end
   end)
+  -- 椰枣树（阿哈加尔，12-01）：没有导入的模型，零件拼（树干三截、微微弯，一圈下垂的羽状叶，中间一团芽）；远处换两块零件的替身（palm_p）
+  META.palm = META.palm or { kind = "palm", h = 38, r = 10, parts = {} }
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -47,6 +49,15 @@ function Scenery.init(G)
   --   同战雷、3A 的植被远近分档（近处全模型、远处替身）；雪山 12500 棵树，原来一直整棵画到 far
   local D = { near = 130 * K, mid = 210 * K, far = 1300 * K, broad = 540 * K, bush = 300 * K, rock = 480 * K, grass = 115 * K, flower = 135 * K,
     wnear = 380 * K }
+  -- 沙漠图（阿哈加尔）树少（一千来棵）：远处的替身画到两千多格（用户 12-01「我从远到近看居然会看出来区别」：开飞机远远看过去绿洲就有椰枣林，
+  --   飞近了不是一片空地上突然冒出来），近处整棵也画得远一点
+  do
+    local MapX = G.Map or require(RS:WaitForChild("Map"))
+    if MapX and MapX.DESERT then
+      D.far = 2600 * K
+      D.broad = 760 * K
+    end
+  end
   -- 没有远景版本的针叶树：远处借身高差不多的冷杉公告板（松树 50 格高 → fir2_f，小冷杉 → fir5_f）
   local FAR_PROXY = { pine = "fir2_f", nfir = "fir5_f" }
   local LAYER_R = { tree = D.far, bush = D.bush, rock = D.rock, grass = D.grass, flower = D.flower }
@@ -74,7 +85,11 @@ function Scenery.init(G)
     elseif kind == "bush" or kind == "log" then return (d < D.bush) and k or nil
     elseif kind == "rock" or kind == "outcrop" then return (d < D.rock) and k or nil
     elseif kind == "grass" then return (d < D.grass) and k or nil
-    elseif kind == "flower" then return (d < D.flower) and k or nil end
+    elseif kind == "flower" then return (d < D.flower) and k or nil
+    elseif kind == "palm" then
+      if d < D.broad then return k end
+      return (d < D.far) and "palm_p" or nil
+    end
     return nil
   end
 
@@ -149,6 +164,32 @@ function Scenery.init(G)
         p.Color, p.Material = ROCK, Enum.Material.Rock
         table.insert(list, { p = p, rel = CF((i - 1) * r * 0.5, h * 0.4, (i % 2) * r * 0.3) * CFrame.Angles(0.2 * i, i, 0.15) })
       end
+    elseif kind == "palm" then
+      -- 树干：三截，一截比一截歪一点（椰枣树的干是弯的），往上细一点
+      local seg = h * 0.3
+      local x, y = 0, 0
+      for i = 1, 3 do
+        local lean = 0.06 * i
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(seg + 0.6, 1.6 - i * 0.14, 1.6 - i * 0.14)
+        p.Color, p.Material = RGB(112, 88, 64), Enum.Material.Wood
+        table.insert(list, { p = p, rel = CF(x + math.sin(lean) * seg / 2, y + seg / 2, 0) * CFrame.Angles(0, 0, math.pi / 2 - lean) })
+        x += math.sin(lean) * seg
+        y += math.cos(lean) * seg
+      end
+      -- 叶冠：一圈九片羽状叶（又长又窄的薄片，往外伸、往下垂），中间一团芽
+      local top = V(x, y, 0)
+      for i = 1, 9 do
+        local a = i / 9 * math.pi * 2
+        local L = r * 1.1
+        local p = Instance.new("Part")
+        p.Size = V(L, 0.3, 2.2)
+        p.Color = (i % 2 == 0) and RGB(70, 96, 46) or RGB(88, 110, 54)
+        p.Material = Enum.Material.Grass
+        table.insert(list, { p = p, rel = CF(top) * CFrame.Angles(0, a, 0) * CFrame.Angles(0, 0, -0.45 - (i % 3) * 0.12) * CF(L / 2, 0, 0) })
+      end
+      ball(list, 2.8, top + V(0, 0.4, 0), RGB(74, 86, 44), Enum.Material.Grass)
     elseif kind == "flower" and k == "flowers" then
       for i = 1, 6 do
         ball(list, 0.55, V(math.cos(i * 1.7) * r * 0.5, 0.7, math.sin(i * 2.3) * r * 0.5), RGB(236, 204, 40), Enum.Material.SmoothPlastic)
@@ -219,6 +260,14 @@ function Scenery.init(G)
         t = {}
         trunk(t, 24, 1.6)
         ball(t, 30, V(0, 30, 0), LEAF, Enum.Material.LeafyGrass)
+      elseif k == "palm_p" then   -- 远处的椰枣树：树干 + 一块扁的叶冠（两块零件）
+        t = {}
+        trunk(t, 33, 1.3, RGB(112, 88, 64))
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(4, 20, 20)
+        p.Color, p.Material = RGB(80, 102, 50), Enum.Material.Grass
+        table.insert(t, { p = p, rel = CF(0, 33, 0) * CFrame.Angles(0, 0, math.pi / 2) })
       else
         local base = string.match(k, "^(.-)_p$")
         if base and META[base] and META[base].kind == "winter" then   -- 冬季树远处：只要轮廓片；没有就一团挂雪的树冠（一块零件）

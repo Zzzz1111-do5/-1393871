@@ -15,7 +15,7 @@ local RS = R.services.ReplicatedStorage
 local function near(a, b, e) return type(a) == "number" and type(b) == "number" and math.abs(a - b) <= (e or 0.03) end
 
 if PART == 1 then
-  T.mapName = "snow"
+  T.mapName = "hoggar"
   T.wtMode = true
   T.matchMode = true
   local G = T.boot()

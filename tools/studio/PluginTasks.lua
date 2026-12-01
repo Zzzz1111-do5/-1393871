@@ -59,19 +59,19 @@ return function(ctx)
 		if okR and running then return end
 		local main = ctx.SSS:FindFirstChild("Main")
 		local tb = main and main:FindFirstChild("TerrainBake")
-		local ms = ctx.RS:FindFirstChild("MapSnow")
+		local ms = ctx.RS:FindFirstChild("MapHoggar")
 		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
 		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
 		if not okV or not ver then return end
 		local cur = nil
 		pcall(function() cur = workspace.Terrain:GetAttribute("Baked") end)
-		if cur == "snow|" .. tostring(ver) then
+		if cur == "hoggar|" .. tostring(ver) then
 			print("[全面大战场] 地形已经烘焙好了（" .. tostring(cur) .. "）")
 			return
 		end
-		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙雪山图（" .. tostring(ver)
+		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙阿哈加尔图（" .. tostring(ver)
 			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
-		local okB, err = pcall(function() require(tb)("snow") end)
+		local okB, err = pcall(function() require(tb)("hoggar") end)
 		if not okB then warn("[全面大战场] 烘焙地形出错：" .. tostring(err)) end
 	end)
 	if (ctx.ver or 1) < 2 then

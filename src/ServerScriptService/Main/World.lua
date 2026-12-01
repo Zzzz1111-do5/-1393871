@@ -155,7 +155,7 @@ function World.lighting()
     end
   end)
   -- 这一局的战场那套（训练场那块由客户端按镜头换）；LightLooks 没换进来（脚本没换全）就用上面的兜底那套
-  local LL, v, key, clock = nil, nil, "snow", 2.3
+  local LL, v, key, clock = nil, nil, "hoggar", 2.3
   local okL, errL = pcall(function()
     local DC = require(RS:WaitForChild("DayClock"))
     clock = DC.clock()
@@ -635,7 +635,7 @@ local function terrainDesert(T, onProgress, G, bake)
       if lo > 2 and lo < 1e6 then
         yTop = math.floor((lo - 3) / 4) * 4
         mat = Map.material(x0 + CH / 2, z0 + CH / 2, lo, 0)
-        if mat == MAT.Water or mat == MAT.Air then mat = MAT.Snow end
+        if mat == MAT.Water or mat == MAT.Air then mat = Map.UNDER_MAT or MAT.Sand end
       end
     end
     T:FillBlock(CF(x0 + CH / 2, yTop - 2, z0 + CH / 2), V(CH, 4, CH), mat)
@@ -1130,7 +1130,7 @@ end
 -- 烘焙地形（Studio 编辑模式的命令栏：require(game.ServerScriptService.Main.TerrainBake)() ，见 TerrainBake.lua）：清掉 Terrain，
 --   整张图一口气写全（同开服前 + 后台那一套，不垫底、不看人，每 0.1 秒让一帧），写完记下 Baked = 「图 | 地形版本」；存档以后开服就不再写
 function World.bake(mapId, onProgress)
-  mapId = mapId or "snow"
+  mapId = mapId or "hoggar"
   if Map.id ~= mapId and not Map.use(mapId) then error("没有这张图：" .. tostring(mapId)) end
   if not Map.TERRAIN_VER then error("这张图（" .. tostring(mapId) .. "）没有地形版本号 Map.TERRAIN_VER：不能烘焙") end
   -- 开服时起的后台写地形还在跑（这个服务器开着）：先停下来再烘（见上面 World.bgGen）
@@ -1664,7 +1664,9 @@ function World.build(G)
   for _, side in ipairs({ "atk", "def" }) do
     G.try("主基地 " .. side, function() G.fobParts[side] = FOB.build(World, deco, side) end)
   end
-  G.try("雪山", function() require(script.Parent:WaitForChild("SnowBuild")).build(World, deco, G) end)
+  -- 这张图自己的房子、据点设施、打过仗的痕迹（阿哈加尔：HoggarBuild.lua）
+  local bname = Map.BUILD or "HoggarBuild"
+  G.try(bname, function() require(script.Parent:WaitForChild(bname)).build(World, deco, G) end)
   G.pointModels = World.points(folder("Points", root))
   G.shadowTrim = World.trimShadows(root)
   G.worldReady = true

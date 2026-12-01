@@ -843,7 +843,7 @@ function Tech.init(G)
     if G.placeRole == "range" then return false end
     local id = G.mapId
     if not id and G.Map.ids and #G.Map.ids == 1 then id = G.Map.ids[1] end
-    return id ~= nil and id == (Config.RangeMap or "snow")
+    return id ~= nil and id == (Config.RangeMap or "hoggar")
   end
   G.testBattleSnow = battleSnow
   local function chooseRM()   -- 靶场、哪一种（"range" 训练场服务器 / "battle" 战场的雪山图 / "zone" 训练场区块）、好了没有

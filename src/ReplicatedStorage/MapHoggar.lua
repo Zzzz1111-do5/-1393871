@@ -1,15 +1,17 @@
 --!native
--- 全面大战场地图「雪山」（ReplicatedStorage.MapSnow，地图 id "snow"）：一条高山河谷，纯数学，服务器、客户端算出来一样
---   用户 11-26 晚：「我要求你做一个雪山地图 一定要做到极高质量 一定要比我截图发你这个好 你直接下载这个当作地图就行 我要做一个惊艳的地图」
---   （截图是 Sketchfab 上 99.Miles 的 Low Poly Winter Tree Pack，CC-BY：树用它，tools/snow/winter.py 拆成 models/scenery/winter.glb 里的 wt1～wt15、ws1～ws15）
---   · 南北一条河谷（坦克的战场约 2 公里宽、5 公里长），两头各一座带跑道的主基地（同钢城：FOB.lua 建），出车开到据点一两分钟
---   · 东西两侧是雪峰：山脊用山脊形分形噪声（ridged multifractal）+ 坐标扭曲，山尖、山脊、冲沟像真的雪山；最高的离谷底 2200 格（约 780 米）；
---     陡坡露出岩石（Rock / Slate / Basalt），缓坡积雪，高处冰川（Glacier）；山脊外面落到一块高原（客户端那圈远处平地托着）
---   · 谷里一条冰封的河斜着穿过战场（浅河槽、冰面，坦克开得过去，但站在冰上就是活靶子），东边一个冰湖；三座桥
---   · 据点：A 南边的锯木厂、B 西边山坡上的雷达站（高处）、C 河边的山村（教堂、石桥）、D 冰湖边的水电站、E 北边的山口检查站
---   · 谷底大部分是平的（开服时 FillBlock 一块块铺雪，几秒钟），河槽、湖岸、小山包、谷边的坡逐列写体素；两侧大山是远景，开服后后台慢慢铺
---   · 树（Map.TREES）：雪松林长在谷边和山坡下半截（林线以上光秃秃），谷里零星几棵，山村里、路边几排；车撞得倒、炮弹炸得倒（同钢城）
---   同钢城一样的接口（height / ground / material / POINTS / BASES / FOB / chunkKind / ……），Map.use("snow") 换进 Map 表
+-- 全面大战场地图「阿哈加尔」（ReplicatedStorage.MapHoggar，地图 id "hoggar"）：阿尔及利亚南部撒哈拉腹地的阿哈加尔山（Hoggar / Ahaggar），纯数学，服务器、客户端算出来一样
+--   用户 12-01：「目前这个雪山图太卡了 删掉」「然后根据阿哈加尔山做一个坦克战的地图吧」——
+--   · 坦克战场：南北一条宽谷（约 2.4 公里宽、5 公里长；照原来那套打法：三条路、一道道横梁、两边对称的制高点、冲沟暗道），
+--     两头各一座带跑道的主基地（FOB.lua），出车开到据点一两分钟
+--   · 地貌照阿哈加尔：谷里是红褐色的砾石荒漠（reg）和一片片沙，一条干河床（wadi：沙底、两岸陡坎，车开得过去，下到河床里就是一条暗道）、
+--     西边一块玄武岩台地（阿塞克雷姆）、到处是黑色的火山岩包；谷两侧是一级级的玄武岩台阶（台地的崖），
+--     再往外是平的沙砾荒原，荒原上一座座几百米高的火山岩柱（phonolite 火山颈）和平顶的方山（客户端零件拼：Client/HoggarFar.lua）
+--   · 据点：A 南边的绿洲村（椰枣林、土坯房、菜园）、B 西边台地上的隐修所和气象雷达站、C 谷中间的土堡村（ksar：清真寺、宣礼塔、集市广场）、
+--     D 东边干涸水库的大坝（坝下泵房）、E 北边山口的法式老堡（bordj：四面土墙、四角堡楼）
+--   · 省（雪山图太卡）：不导入山体模型（雪山的一百七十座山体网格、谷边的体素壳都没了）、树一千来棵（雪山一万两千多）、
+--     房子都是零件拼的平顶土坯房、路不铺零件（地形材质画路）、谷外只铺一层平的沙（一次 FillBlock）
+--   · 空域：作战区 ±56000 格（40 × 40 公里，1 米 = 2.8 格），升限 22400 格（8 公里）
+--   接口同原来的雪山（height / ground / material / POINTS / BASES / FOB / chunkKind / ……），Map.use("hoggar") 换进 Map 表
 local Map = {}
 local exp, abs, sin, cos, sqrt, max, min, floor = math.exp, math.abs, math.sin, math.cos, math.sqrt, math.max, math.min, math.floor
 local noise = math.noise
@@ -19,49 +21,46 @@ local function smooth(a, b, v) local t = clamp((v - a) / (b - a), 0, 1) return t
 local function lerp(a, b, t) return a + (b - a) * t end
 Map.clamp, Map.smooth, Map.lerp = clamp, smooth, lerp
 
-Map.NAME = "snow"
-Map.SNOW = true
+Map.NAME = "hoggar"
+Map.DESERT = true      -- 沙漠图：Flora 撒枯灌木、石头，Scenery 远处那圈平地画成沙，弹着点扬沙
+Map.HOGGAR = true
 Map.LANDONLY = true    -- 不打登陆战（没有港口、登陆艇、舰艇）
--- 谷外（11-29 用户「把雪山地图的海改成雪吧」）：原来是海上的冰岛（11-26 夜「你把这个设计成一个海上的冰岛吧 然后外面包裹的都是一望无际的海」），
---   现在两侧山脊外面落到一望无际的雪原：地形铺平的雪到 ±SEA_R（名字沿用岛图的），再往外是客户端那圈远处平地（Map.FAR，画成雪），
---   顶面同谷底（12 格）——山体模型脚下的平地本来就按「埋进雪原」摆的（SnowPeaks 的 far 11.5）
 Map.SEA = false
-Map.GRASS = false      -- 雪地：不写 Grass（不长草叶）
+Map.GRASS = false      -- 不写 Grass（不长草叶）
 Map.NOMIDAF = true     -- 两边基地各有跑道
 local K, HK = 3, 2
 Map.K, Map.HK = K, HK
 Map.R = 12288          -- 地形铺到 ±R
-Map.PLAY = 20480       -- 飞机的作战区
-Map.SEA_R = 24576      -- 地形铺平的雪原到 ±SEA_R（名字沿用岛图的），再往外是客户端跟着镜头的雪原（Map.FAR）
+Map.PLAY = 56000       -- 飞机的作战区：40 × 40 公里（12-01 用户发来的方案：战雷那样的大空域，雷达、导弹不用压缩射程）
+Map.SEA_R = 24576      -- 平的沙原铺到 ±SEA_R（名字沿用岛图的），再往外是客户端跟着镜头的那圈平地（Map.FAR）
 Map.SEA_LIM = 0
-Map.SEA_DEPTH = 60     -- World.writeChunk 写水的深度上限（湖、河：现在没有海了）
-Map.WATER_COLOR = Color3.fromRGB(34, 78, 96)   -- 冷水：深灰蓝（World.lua 设 Terrain.WaterColor）
+Map.SEA_DEPTH = 60
+Map.WATER_COLOR = Color3.fromRGB(52, 92, 84)   -- 岩石水潭的绿水（现在图上没有水：水库是干的）
 Map.SHELF = 0
-Map.MAXH = 4500        -- 最高的地形（Map.rayGround 只在这以下一步步找落点）：两座角峰四千三
+Map.MAXH = 900         -- 最高的地形（Map.rayGround 只在这以下一步步找落点）：火山岩柱摆好以后按最高的那座再抬
 Map.RES = 4
--- 后台还没写到的起伏块先垫的那层薄底（World.lua terrainDesert 的 underlay）：按这一块最低的地面往下 3 格、用雪铺（原来一律在平地往下 8 格铺沙——
---   这张图的「沙」是黑沙滩的深灰，没写到的一块块成了深灰的大坑，用户 11-28 晚截图「雪山图这一块一直加载不」）
+-- 后台还没写到的起伏块先垫的那层薄底（World.lua terrainDesert 的 underlay）：按这一块最低的地面往下 3 格、用这块中间的地面材质铺
 Map.UNDERLAY_FOLLOW = true
--- 地形版本（World.bake 烘焙地形 / World.terrain 开服对版本）：这张图的地形算法、参数（高度、材质、壳、河、路、铁路、弹坑战壕……）一改就换一个——
---   烘焙过的地点文件开服时对不上就清掉现写，Output 里提示再烘焙一次
-Map.TERRAIN_VER = "1129a"   -- 11-29：海改成雪原
-Map.CEIL = 7200        -- 飞机最高飞到多高（Fly.lua、Air.lua：钢城、沙海 2600；这里角峰四千多格，上面还要留两三千格飞）
+Map.UNDER_MAT = Enum.Material.Sand
+-- 地形版本（World.bake 烘焙地形 / World.terrain 开服对版本）：地形算法、参数一改就换一个
+Map.TERRAIN_VER = "1201h"
+Map.CEIL = 22400       -- 飞机最高飞到多高（8 公里）
 Map.HALF = 12000
 local PLAIN = 12       -- 谷底平地（4 的倍数：FillBlock 铺出来和逐列写的一样高）
 Map.PLAIN = PLAIN
--- 客户端远处那圈平地（Scenery.lua）：雪原，顶面比地形的雪原低半格（同钢城的草地；地形铺了的那片里沉下去）
-Map.FAR = { color = Color3.fromRGB(236, 240, 247), mat = "Snow", y = PLAIN - 0.5 }
+-- 客户端远处那圈平地（Scenery.lua）：沙原，顶面比地形的沙原低半格
+Map.FAR = { color = Color3.fromRGB(198, 152, 102), mat = "Sand", y = PLAIN - 0.5 }
+Map.BUILD = "HoggarBuild"   -- 开服时盖房子、摆东西的模块（ServerScriptService.Main.HoggarBuild，World.build 调）
 
 local MAT = Enum.Material
 local RGB = Color3.fromRGB
--- 地形颜色（World.lua 写地形前 SetMaterialColor）：新雪偏一点蓝、冰川青、花岗岩深灰、路上压实的脏雪
+-- 地形颜色（World.lua 写地形前 SetMaterialColor）：撒哈拉的赭黄沙、红褐色砾石、黑玄武岩、粉红砂岩、发白的干泥
 Map.COLORS = {
-  Snow = RGB(236, 240, 247), Glacier = RGB(176, 208, 228), Ice = RGB(196, 220, 236), Rock = RGB(98, 98, 104), Slate = RGB(78, 80, 88),
-  Basalt = RGB(58, 60, 66), Ground = RGB(122, 114, 106), LeafyGrass = RGB(104, 108, 88), Mud = RGB(92, 84, 76), Sand = RGB(66, 66, 70),
-  Pavement = RGB(150, 150, 152), Concrete = RGB(162, 162, 160), Asphalt = RGB(56, 58, 62), Cobblestone = RGB(120, 118, 116), Limestone = RGB(186, 184, 178),
-  Sandstone = RGB(140, 124, 108), Grass = RGB(96, 112, 78),
+  Sand = RGB(198, 152, 102), Ground = RGB(136, 98, 70), Rock = RGB(110, 80, 62), Basalt = RGB(50, 44, 42), Slate = RGB(72, 60, 54),
+  Sandstone = RGB(168, 116, 80), Salt = RGB(212, 194, 164), Mud = RGB(118, 90, 68), Limestone = RGB(184, 158, 122),
+  Pavement = RGB(150, 140, 128), Concrete = RGB(166, 158, 146), Asphalt = RGB(56, 54, 54), Cobblestone = RGB(130, 110, 92),
+  LeafyGrass = RGB(96, 106, 54), Grass = RGB(108, 114, 58), Snow = RGB(232, 226, 216), Glacier = RGB(200, 196, 186), Ice = RGB(200, 196, 186),
 }
--- 谷外是雪原（11-29，原来是海：玄武岩染成深海底的颜色、沙子是冰岛那种黑沙滩——玄武岩改回深灰的岩石色）
 
 local function rng(seed)
   local s = seed % 2147483647
@@ -135,11 +134,11 @@ Map.inBase = inBase
 
 ---------------------------------------------------------------- 据点
 
-local P_A = { id = "A", x = -1150, z = 3300, name = "sawmill" }     -- 南边：锯木厂（攻方先打的）
-local P_B = { id = "B", x = -2000, z = 900, name = "radar" }        -- 西边台地上的雷达站（高处，看得远）；和 D 关于山村中心对称（统治模式两边一样远）
-local P_C = { id = "C", x = 0, z = 0, name = "village" }            -- 河边的山村：教堂、广场
-local P_D = { id = "D", x = 2300, z = -900, name = "hydro" }        -- 冰湖坝下的水电站
-local P_E = { id = "E", x = 900, z = -3400, name = "pass" }         -- 北边的山口检查站（守方最后一道）
+local P_A = { id = "A", x = -1150, z = 3300, name = "oasis" }       -- 南边：绿洲村（椰枣林、土坯房；攻方先打的）
+local P_B = { id = "B", x = -2000, z = 900, name = "assekrem" }     -- 西边玄武岩台地上的隐修所、气象雷达站（高处，看得远）；和 D 关于土堡村中心对称
+local P_C = { id = "C", x = 0, z = 0, name = "ksar" }               -- 干河床边的土堡村（ksar）：清真寺、宣礼塔、集市广场
+local P_D = { id = "D", x = 2300, z = -900, name = "dam" }          -- 干涸水库的大坝（坝下泵房）
+local P_E = { id = "E", x = 900, z = -3400, name = "bordj" }        -- 北边山口的法式老堡和检查站（守方最后一道）
 Map.POINTS = { P_A, P_B, P_C, P_D, P_E }
 Map.POINT_R = 90
 Map.TOWN = { x = 0, z = 0, y = PLAIN }
@@ -521,6 +520,17 @@ local function natH(x, z)
   rel += (60 * fl + 170 * smooth(0.97, 1.18, vd)) * (0.2 + 0.8 * smooth(150, 1000, rd))
   rel *= 1 - bk
   local h = PLAIN + rel + 1.8 * noise(x / 55, z / 55, 6.1) * (1 - bk)
+  -- 阿哈加尔：谷边的山麓切成一级级玄武岩台阶（台地的崖：一级三十来格，平台 + 陡崖）
+  do
+    local ring = smooth(0.9, 1.04, vd)
+    if ring > 0 and h > PLAIN + 20 then
+      local st = 34 + 8 * noise(x / 1500, z / 1500, 44.1)
+      local q = (h - PLAIN) / st
+      local f = q - floor(q)
+      local tq = (floor(q) + smooth(0.5, 0.92, f)) * st
+      h = lerp(h, PLAIN + tq, ring * 0.9)
+    end
+  end
   -- 谷外：山麓（谷边往外，vd 约 1.18～1.36）慢慢落到雪原的平地上；边线弯进弯出（11-29 原来是落进海里的海岸）
   local cd = vd + 0.07 * noise(x / 2600, z / 2600, 51.3) + 0.03 * noise(x / 700, z / 700, 17.9)
   if cd > 1.16 then
@@ -576,18 +586,9 @@ do
   poly({ { -900, 2200 }, { 600, 2300 }, { 1900, 1900 }, { 2300, 700 }, { 2120, -450 }, { 2300, -900 } }, 22, "side")
   -- 山口往西去雷达站背后
   poly({ { 900, -3400 }, { -400, -2900 }, { -1700, -1500 }, { -2250, -200 }, { -2000, 900 } }, 20, "side")
-  -- 铁路（用户 11-28「剩下你自己设计参考战雷地图冰风谷」：照冰封山口——两军争一个山口，西南有一条铁路穿山）：谷的西边南北一条单线，
-  --   南头在南基地西边、北头在北基地西边；坡不超过 3.5%（火车爬不了陡坡），遇到小山挖路堑、遇到洼地填路堤（坦克的掩体：堤后面藏车、堑里走车）；
-  --   挖得深的几段（北基地门前那道梁、锯木厂西南的小山包、南基地西北的坡）盖混凝土防雪棚（坦克能从棚里穿过去，就是图上那条「隧道」，SnowBuild.lua 建）；
-  --   山村西边一个车站（三股道的站场：Map.RAIL_YARD，停着废弃的车皮、机车）；山村西南过河一座钢桁架桥；和两条支路平交（道口）
-  --   11-28 晚：北段原来从西边几座 150 格高的山包上翻（x -2400 一线），3.5% 的坡跟不上，路堤填到 46 格还不够、坡度破了上限——
-  --   改走东边那条低谷（x -1700 一线，自然地面 30～75 格），只在北边那道东西向的梁（z 4400）和锯木厂西边的小山包上挖路堑
-  poly({ { -2700, 7400 }, { -2650, 6300 }, { -2350, 5400 }, { -1850, 4500 }, { -1700, 3700 }, { -1580, 3000 }, { -1700, 2300 }, { -1750, 1700 }, { -1380, 920 }, { -1180, 380 } }, 18, "rail")
-  poly({ { -1180, 380 }, { -1150, -260 } }, 62, "yard")
-  poly({ { -1150, -260 }, { -1150, -700 }, { -1250, -1500 }, { -1300, -2450 }, { -880, -3300 }, { -900, -4300 }, { -1550, -5250 }, { -2550, -6200 }, { -2800, -7400 } }, 18, "rail")
 end
 Map.SEGS = SEGS
-Map.RAIL_YARD = { ax = -1180, az = 380, bx = -1150, bz = -260, tracks = { -20, 0, 20 } }   -- 站场：三股道（离中线的偏移，格）
+Map.RAIL_YARD = nil   -- 没有铁路
 local RCELL = 64
 local rgrid = {}
 local function rkey(gx, gz) return (gx + 2048) * 4096 + gz + 2048 end
@@ -847,215 +848,103 @@ end
 table.sort(Map.GALLERIES, function(a2, b2) return (a2.m1 - a2.m0) > (b2.m1 - b2.m0) end)
 while #Map.GALLERIES > 4 do table.remove(Map.GALLERIES) end
 
----------------------------------------------------------------- 谷外的山体（Sketchfab 的山体模型拼的：tools/snow，数据在 ReplicatedStorage.SnowPeaks）
---   用户 11-26 晚：「坦克交战区外你就用这几个拿去拼」「让这个地图望不到头」——一百七十来座山体（6 个 CC-BY 模型转着摆、外圈自动铺到四万多格），
---   客户端在本机摆模型（Client/SnowPeaks.lua：不受串流影响，远处也看得见）；这里只给高度：每个模型一张俯视高度图（u16，1/16 格），
---   查一点有多高时转到附近每一座的模型坐标里双线性取样，取最高的。飞机撞山、炮弹落点、AI、谷边写体素都照它
-local PEAKS_FAR = PLAIN - 0.5
-local peaksData   -- (名字) → 数据模块（名字 nil 是摆法表）；测试台（Lune）里用 SNOWPEAKS_LOAD
+---------------------------------------------------------------- 谷外的火山岩柱、方山（阿哈加尔的地标：phonolite 火山颈，平地上拔起来几百米的岩柱；还有一座座平顶的玄武岩方山）
+--   不写体素（谷外只铺一层平的沙原，便宜），客户端用零件拼（Client/HoggarFar.lua：一层层同心圆柱，越往上越细；本机摆，不受串流影响，远处也看得见）；
+--   这里给高度（飞机撞山、炮弹落点、激光测距、AI 都照它）：每座是几层同心圆柱 { r 半径, top 顶高 }，一点的高 = 盖住它的最高那层（和零件一样大）
+--   摆法：谷（COLL）外面一圈到三万格；两头机场的进近走廊（|x| < 3600、|z| < 21000）不摆
+local SPIRES = {}
+Map.SPIRES = SPIRES
+local SG, SGC = {}, 2048
+local function sgk(gx, gz) return (gx + 512) * 1024 + gz + 512 end
 do
-  local holder = nil
-  peaksData = function(name)
-    if SNOWPEAKS_LOAD then return SNOWPEAKS_LOAD(name) end
-    if not holder then holder = script.Parent:WaitForChild("SnowPeaks", 10) end
-    if not holder then return nil end
-    if name == nil then return require(holder) end
-    return require(holder:WaitForChild(name, 10))
+  local R = rng(20291)
+  local CX0, CX1, CZ0, CZ1 = -6144, 6144, -13312, 13312   -- 同下面 Map.COLL
+  local function okAt(x, z, r)
+    if x + r > CX0 - 600 and x - r < CX1 + 600 and z + r > CZ0 - 600 and z - r < CZ1 + 600 then return false end
+    if abs(x) < 3600 + r and abs(z) < 21000 then return false end
+    for _, S in ipairs(SPIRES) do
+      if (S.x - x) ^ 2 + (S.z - z) ^ 2 < (S.r + r + 500) ^ 2 then return false end
+    end
+    return true
   end
-end
-local B64 = {}
-do
-  local abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-  for i = 1, 64 do B64[string.byte(abc, i)] = i - 1 end
-end
--- base64 → buffer（一段 65536 个字符；4 个字符一组）
-local function b64decode(parts)
-  local n = 0
-  for _, p in ipairs(parts) do n += #p end
-  local last = parts[#parts] or ""
-  local pad = (string.sub(last, -2) == "==") and 2 or ((string.sub(last, -1) == "=") and 1 or 0)
-  local len = n // 4 * 3 - pad
-  local out = buffer.create(len)
-  local o = 0
-  for _, p in ipairs(parts) do
-    for i = 1, #p, 4 do
-      local a, b, c, d = string.byte(p, i, i + 3)
-      local v = B64[a] * 262144 + B64[b] * 4096 + (B64[c] or 0) * 64 + (B64[d] or 0)
-      buffer.writeu8(out, o, v // 65536)
-      if o + 1 < len then buffer.writeu8(out, o + 1, (v // 256) % 256) end
-      if o + 2 < len then buffer.writeu8(out, o + 2, v % 256) end
-      o += 3
+  local function add(S)
+    table.insert(SPIRES, S)
+    for gx = floor((S.x - S.r) / SGC), floor((S.x + S.r) / SGC) do
+      for gz = floor((S.z - S.r) / SGC), floor((S.z + S.r) / SGC) do
+        local k = sgk(gx, gz)
+        SG[k] = SG[k] or {}
+        table.insert(SG[k], S)
+      end
     end
   end
-  return out
-end
-local pkModels = {}
-local function pkModel(key)
-  local m = pkModels[key]
-  if m ~= nil then return m or nil end
-  local ok, d = pcall(peaksData, key)
-  if not ok or type(d) ~= "table" or not d.b64 then
-    pkModels[key] = false
-    return nil
-  end
-  m = { nx = d.nx, nz = d.nz, cell = d.cell, x0 = d.x0, z0 = d.z0, buf = b64decode(d.b64) }
-  pkModels[key] = m
-  return m
-end
-Map.peakModel = pkModel
-local PEAKS = {}      -- 每座：{ key, x, z, c, s, k, y, r2, fill }
-local PGRID, PG = {}, 4096
-local function pgkey(gx, gz) return (gx + 512) * 1024 + gz + 512 end
-do
-  local ok, P = pcall(peaksData, nil)
-  if ok and type(P) == "table" and P.inst then
-    PEAKS_FAR = P.far or PEAKS_FAR
-    for _, I in ipairs(P.inst) do
-      local key, x, z, yaw, k, y = I[1], I[2], I[3], I[4], I[5], I[6]
-      local ky = I[8] or k   -- 竖着的放大（没有就同 k）
-      local sz = P.size and P.size[key] or { 12000, 2000, 12000 }
-      local a = math.rad(yaw)
-      local r = 0.5 * math.sqrt(sz[1] * sz[1] + sz[3] * sz[3]) * k
-      local inst = { key = key, x = x, z = z, c = cos(a), s = sin(a), k = k, ky = ky, y = y, top = y + sz[2] * ky, r2 = r * r, fill = I[7] == true }
-      table.insert(PEAKS, inst)
-      for gx = floor((x - r) / PG), floor((x + r) / PG) do
-        for gz = floor((z - r) / PG), floor((z + r) / PG) do
-          local key2 = pgkey(gx, gz)
-          local l = PGRID[key2]
-          if not l then l = {} PGRID[key2] = l end
-          table.insert(l, inst)
-        end
+  local nP, nM, tries = 0, 0, 0
+  while (nP < 30 or nM < 14) and tries < 6000 do
+    tries += 1
+    local a = R() * math.pi * 2
+    local d = 7600 + R() ^ 0.8 * 24000
+    local x, z = cos(a) * d * 1.05, sin(a) * d
+    if nP < 30 and (nM >= 14 or R() < 0.68) then
+      -- 火山颈：底下两层矮圆台（碎石坡），中间的岩柱（两层，越往上越细），顶上一个小尖
+      local hgt = 420 + R() * 1100
+      if d < 11000 then hgt *= 0.7 end
+      local rc = 90 + R() * 130
+      local rt = rc * (2.3 + R() * 0.8)
+      if okAt(x, z, rt) then
+        add({ x = x, z = z, r = rt, k = "plug", top = PLAIN + hgt, sd = floor(R() * 1e6), tiers = {
+          { rt, PLAIN + hgt * 0.12 }, { rt * 0.72, PLAIN + hgt * 0.24 }, { rc, PLAIN + hgt * 0.78 }, { rc * 0.74, PLAIN + hgt * 0.93 }, { rc * 0.4, PLAIN + hgt } } })
+        nP += 1
+      end
+    elseif nM < 14 then
+      -- 方山：一块平顶的台（两三层：崖脚的碎石坡、崖、顶上那层盖岩）；零件最大 2048 格，半径不超过一千
+      local rm = 520 + R() * 460
+      local hgt = 140 + R() * 220
+      if okAt(x, z, rm) then
+        add({ x = x, z = z, r = rm, k = "mesa", top = PLAIN + hgt, sd = floor(R() * 1e6), tiers = {
+          { rm, PLAIN + hgt * 0.55 }, { rm * 0.86, PLAIN + hgt * 0.85 }, { rm * 0.8, PLAIN + hgt } } })
+        nM += 1
       end
     end
   end
 end
-Map.PEAKS = PEAKS
-Map.PEAKS_FAR = PEAKS_FAR
--- 最高的山顶（Map.rayGround 从这往下找落点；飞机的升限按它留够）
-for _, I in ipairs(PEAKS) do
-  if I.top + 60 > Map.MAXH then Map.MAXH = math.ceil(I.top + 60) end
+for _, S in ipairs(SPIRES) do
+  if S.top + 60 > Map.MAXH then Map.MAXH = math.ceil(S.top + 60) end
 end
--- 这一点的山有多高（没有山 nil）：附近每一座转到模型坐标（同 tools/snow/layout.py：lx = (dx cos + dz sin) / k、lz = (−dx sin + dz cos) / k），双线性取样取最高
-local function peakH(x, z, only)   -- only：只看这一座（Map.groundAir 按导入了没有挑着算）
-  local l = only and { only } or PGRID[pgkey(x // PG, z // PG)]
+-- 这一点的岩柱 / 方山有多高（没有 nil）
+local function peakH(x, z)
+  local l = SG[sgk(x // SGC, z // SGC)]
   if not l then return nil end
   local best = nil
-  for _, I in ipairs(l) do
-    local dx, dz = x - I.x, z - I.z
-    if dx * dx + dz * dz < I.r2 and (not best or I.top > best) then
-      local m = pkModel(I.key)
-      if m then
-        local lx = (dx * I.c + dz * I.s) / I.k
-        local lz = (-dx * I.s + dz * I.c) / I.k
-        local fx = (lx - m.x0) / m.cell - 0.5
-        local fz = (lz - m.z0) / m.cell - 0.5
-        local nx, nz = m.nx, m.nz
-        if fx >= 0 and fz >= 0 and fx <= nx - 1 and fz <= nz - 1 then
-          local ix, iz = floor(fx), floor(fz)
-          if ix > nx - 2 then ix = nx - 2 end
-          if iz > nz - 2 then iz = nz - 2 end
-          local ux, uz = fx - ix, fz - iz
-          local b, o = m.buf, (iz * nx + ix) * 2
-          local h00, h10 = buffer.readu16(b, o), buffer.readu16(b, o + 2)
-          local o2 = o + nx * 2
-          local h01, h11 = buffer.readu16(b, o2), buffer.readu16(b, o2 + 2)
-          if h00 > 0 and h10 > 0 and h01 > 0 and h11 > 0 then
-            local h = ((h00 * (1 - ux) + h10 * ux) * (1 - uz) + (h01 * (1 - ux) + h11 * ux) * uz - 1) / 16 * I.ky + I.y
-            if not best or h > best then best = h end
-          end
-        end
+  for _, S in ipairs(l) do
+    local d2 = (x - S.x) ^ 2 + (z - S.z) ^ 2
+    if d2 < S.r * S.r then
+      for _, T in ipairs(S.tiers) do
+        if d2 < T[1] * T[1] and (not best or T[2] > best) then best = T[2] end
       end
     end
   end
   return best
 end
 Map.peakH = peakH
+Map.PEAKS = {}
 
----------------------------------------------------------------- 楼（Map.BLD）：山村、几个小村落、农庄、锯木厂、雷达站、水电站、检查站（SnowBuild.lua 照这张表盖）
---   用户 11-26 晚：「多搞点房屋 你自己去sketchfeb找 再加点坏掉的屋子这样」——房子用 Sketchfab 上 CC-BY 的写实模型（models/bld/snow.glb，
---   元数据 SnowMeta：tools/models/sfbld.py 转的）：积雪木屋、阿尔卑斯木屋、木板房、老木楼、原木屋、谷仓、二战石屋……
---   被打坏的：炸毁的楼、会堂、教堂、塌了的木房、烧剩的空壳——山村三成多是废墟（打过仗的样子；废墟也挡车、挡子弹）。
---   每座按模型转过、缩放过的外接矩形登记（k = "model"：碰撞、寻路、视线、炸塌都照它）；没导入 snow.glb 时 SnowBuild 照同样的长宽高用零件拼，
---   所以服务器、客户端、导没导入，哪里能走、哪里挡视线都一样（同钢城）
---   { x, z 中心, w 东西宽, d 南北深, h 高, k 种类（model / mill / plant / hut……）, model 模型键, rot 转角（0 / ½π / π / 1½π）, scale, sd 种子, id }
-
+---------------------------------------------------------------- 楼（Map.BLD）：土堡村、绿洲村、小村落、路边人家、隐修所、气象站、大坝泵房、老堡（HoggarBuild.lua 照这张表用零件盖）
+--   阿哈加尔一带的房子：土坯（泥砖）墙、平顶、女儿墙，墙上几个小窗；打过仗的三成是废墟（塌了的半截墙，没顶）
+--   { x, z 中心, w 东西宽, d 南北深, h 高, k 种类, sd 种子, id }：k = adobe 民房 / ruin 废墟 / mosque 清真寺 / minaret 宣礼塔 / chapel 隐修所 /
+--   hut 小屋 / pump 泵房 / wall 堡墙 / tower 堡楼 / tent 帐篷；碰撞、寻路、视线、炸塌都照这个外接矩形
 local BLD = {}
 Map.BLD = BLD
--- 各模型的宽（东西）、深（南北）、高（格；照 tools/models/sfbld_snow_meta.json 抄的，转模型时一起改）：房子怎么摆只看这张表——
---   不等 SnowMeta（客户端进服时 ReplicatedStorage 的东西是陆续到的，等不到就会摆得和服务器不一样：高度、视线都对不上）
-local SDIM = {
-  chalet_snow = { 26.685, 26.381, 22.4 }, chalet_alp = { 53.153, 48.944, 26.6 }, house_wood = { 32.817, 21.738, 23.8 },
-  house_old = { 28.396, 20.07, 36.4 }, cabin_log = { 23.298, 23.374, 18.2 }, cabin_scan = { 25.962, 21.953, 16.8 }, barn_red = { 62.301, 37.19, 25.2 },
-  barn_old = { 27.069, 16.332, 19.6 }, house_ab1 = { 34.27, 30.527, 26.6 }, house_ab2 = { 48.363, 32.422, 23.8 }, house_ww2 = { 29.656, 30.442, 28 },
-  ruin_bld2 = { 42.491, 26.203, 42.028 }, ruin_bld = { 53.553, 46.539, 30.817 }, ruin_hall = { 58.817, 33.385, 42.07 },
-  ruin_church = { 65.695, 41.275, 47.611 }, ruin_wood = { 25.594, 22.384, 21 }, ruin_house1 = { 51.337, 48.709, 18.2 },
-  ruin_house2 = { 34.949, 28.826, 16.8 }, ruin_shell = { 27.235, 23.54, 19.6 }, ruin_house3 = { 53.554, 49.011, 18.2 }
-}
--- 看不见的碰撞盒（World.building 的 coll：{ 中心 x、y、z, 大小 x、y、z }，都按模型的宽、高、深的几成）：废墟的碎渣撒得开，
---   只挡还立着的那一块（车能压到碎渣边上，炮弹从塌了的上半截飞过去）；寻路、视线按最大的那个盒子（Map.bldAt）
-local SCOLL = {
-  ruin_bld2 = { { 0, 0.4, 0, 0.9, 0.8, 0.85 } },
-  ruin_bld = { { 0, 0.3, 0, 0.75, 0.6, 0.75 } },
-  ruin_hall = { { 0, 0.4, 0, 0.85, 0.8, 0.85 } },
-  ruin_church = { { 0, 0.35, 0, 0.85, 0.7, 0.85 } },
-  ruin_wood = { { 0, 0.35, 0, 0.75, 0.7, 0.75 } },
-  ruin_house1 = { { 0, 0.3, 0, 0.45, 0.6, 0.45 } },
-  ruin_house2 = { { 0, 0.4, 0, 0.55, 0.8, 0.55 } },
-  ruin_shell = { { 0, 0.4, 0, 0.9, 0.8, 0.9 } },
-  ruin_house3 = { { 0, 0.4, 0, 0.45, 0.8, 0.45 } },
-}
-Map.SNOW_COLL = SCOLL
-local function dims(key)
-  local g = SDIM[key] or { 30, 30, 24 }
-  return g[1], g[2], g[3]
-end
--- 模型挑法：完好的民房、废墟、谷仓、小屋、大楼（村中心）
-local POOL = {
-  home = { "chalet_snow", "chalet_alp", "house_wood", "cabin_scan", "house_old", "house_ab1", "cabin_log", "house_ab2", "chalet_snow", "house_ww2" },
-  ruin = { "ruin_wood", "ruin_house1", "ruin_house2", "ruin_shell", "ruin_house3", "ruin_bld" },
-  barn = { "barn_red", "barn_old", "barn_red" },
-  hut = { "cabin_log", "cabin_scan", "chalet_snow" },
-  big = { "house_ww2", "house_old", "ruin_bld2", "ruin_hall" },
-}
 local function addB(x, z, w, d, h, k, sd)
   local b = { id = #BLD + 1, x = x, z = z, w = w, d = d, h = h, k = k, sd = sd or #BLD * 7 + 3, fl = max(1, floor(h / 11)) }
   table.insert(BLD, b)
   return b
 end
--- 一座模型房子：转角 q × 90°（外接矩形不斜：碰撞、视线按轴对齐的矩形算）、缩放 s；返回登记好的那座
-local function modelB(x, z, key, q, s, sd)
-  local w, d, h = dims(key)
-  -- 有自己的碰撞盒的（废墟）：登记的外接矩形按碰撞盒（寻路、视线、别的房子离它多远）
-  local C = SCOLL[key]
-  if C then
-    local fx, fz, fy = 0, 0, 0
-    for _, c in ipairs(C) do
-      fx = max(fx, abs(c[1]) + c[4] / 2)
-      fz = max(fz, abs(c[3]) + c[6] / 2)
-      fy = max(fy, c[2] + c[5] / 2)
-    end
-    w, d, h = w * fx * 2, d * fz * 2, h * fy
-  end
-  q = q % 4
-  if q % 2 == 1 then w, d = d, w end
-  local b = addB(x, z, w * s, d * s, h * s, "model", sd)
-  b.model, b.rot, b.scale = key, q * math.pi / 2, s
-  b.ruin = string.sub(key, 1, 5) == "ruin_"
-  return b
-end
-Map.modelDims = dims
--- 放得下吗：不压路、不压河、不压别的房子（留 gap 格）
+-- 放得下吗：不压路、不压河床、不压别的房子（留 gap 格）、不在陡坡上
 local function freeAt(x, z, w, d, gap)
   if riverDist(x, z) < RIVER_W + RIVER_BANK + max(w, d) * 0.5 + 20 then return false end
-  -- 山体模型脚下不摆（房子会埋进山里）：四个角、中间都还在谷底
-  for _, o in ipairs({ { 0, 0 }, { -0.6, -0.6 }, { 0.6, -0.6 }, { -0.6, 0.6 }, { 0.6, 0.6 } }) do
-    local p = peakH(x + o[1] * w, z + o[2] * d)
-    if p and p > PLAIN + 2 then return false end
-  end
   if onRoad(x, z, max(w, d) * 0.6 + 10) then return false end
   if lakeD(x, z) < 1.4 then return false end
   if inBase(x, z, 300) then return false end
-  -- 坡太陡的不盖（脚下的平台挖填太多，看着像插在坡上）：四个角、中间的自然高度差不超过 10 格 + 边长的一成
+  if valleyD(x, z) > 0.93 then return false end
   do
     local h0 = natH(x, z)
     local lo, hi = h0, h0
@@ -1071,79 +960,87 @@ local function freeAt(x, z, w, d, gap)
   end
   return true
 end
+Map.bldFree = freeAt
 do
   local R = rng(40517)
-  local function pick(list) return list[1 + floor(R() * #list)] end
-  -- 正面（−Z 转过的方向）朝着 (tx, tz)：挑最接近的 90° 档
-  local function faceQ(x, z, tx, tz)
-    local a = math.atan2(-(tx - x), -(tz - z))   -- 转 a 以后 −Z 朝向目标（Roblox：绕 Y 转 a，−Z → (−sin a, −cos a)）
-    return floor((a / (math.pi / 2)) + 0.5) % 4
+  -- 一座民房：一层 / 两层，ruinP 的几率是废墟（塌了一截）
+  local function house(x, z, ruinP, gap, big)
+    local two = R() < (big and 0.55 or 0.3)
+    local w = (big and 24 or 16) + R() * 14
+    local d = (big and 20 or 14) + R() * 12
+    local h = two and (19 + R() * 4) or (10 + R() * 3)
+    local ruin = R() < ruinP
+    if ruin then h = h * (0.55 + R() * 0.3) end
+    if not freeAt(x, z, w, d, gap) then return nil end
+    local b = addB(x, z, w, d, h, ruin and "ruin" or "adobe")
+    b.ruin = ruin or nil
+    b.two = two or nil
+    return b
   end
-  -- 试着在 (x, z) 附近摆一座 key：转角朝 (tx, tz)，按 s 缩放；摆不下返回 nil
-  local function tryModel(x, z, key, s, tx, tz, gap)
-    local q = faceQ(x, z, tx or 0, tz or 0)
-    local w, d = dims(key)
-    if q % 2 == 1 then w, d = d, w end
-    if not freeAt(x, z, w * s, d * s, gap or 22) then return nil end
-    return modelB(x, z, key, q, s)
-  end
-  -- 山村（C）：教堂废墟在广场北边，广场四周两三层的楼（有的炸塌了），往外沿路一圈圈散开的木屋
-  modelB(30, -170, "ruin_church", 0, 1.25)                  -- 教堂（炸毁的：钟楼还立着半截）
-  modelB(-170, 120, "house_ww2", 0, 1.15)                   -- 广场西南：客栈（石砌）
-  modelB(175, 115, "ruin_bld2", 0, 1.0)                     -- 广场东南：被炸的四层楼（原来的旅馆）
-  modelB(-185, -105, "house_old", 1, 1.1)
-  modelB(190, -120, "ruin_hall", 1, 0.9)                    -- 镇公所（炸毁的会堂）
-  modelB(-20, 230, "house_ab1", 2, 1.0)
-  -- 用户 11-28「多搞一些房子」：山村再密一些（原来 40 户的名额）
-  for i = 1, 64 do
-    for _ = 1, 40 do
+  -- 土堡村（C）：中间一块集市广场（半径 90 留空），西北清真寺 + 宣礼塔；四周挤得很密的土坯房（巷子窄，坦克开不进去），越往外越稀、废墟越多
+  addB(-80, -150, 46, 40, 17, "mosque")
+  addB(-112, -183, 11, 11, 54, "minaret")
+  for _ = 1, 150 do
+    for _ = 1, 30 do
       local a = R() * math.pi * 2
-      local r = 270 + R() * 620
+      local r = 95 + R() ^ 1.4 * 620
       local x, z = cos(a) * r, sin(a) * r * 0.85
-      local key = (R() < 0.36) and pick(POOL.ruin) or pick(POOL.home)
-      if r > 700 and R() < 0.3 then key = pick(POOL.barn) end
-      if tryModel(x, z, key, 0.95 + R() * 0.2, 0, 0, 24) then break end
+      if house(x, z, 0.18 + 0.3 * smooth(250, 700, r), (r < 330) and 7 or 16, r < 330) then break end
     end
   end
-  -- 几个小村落（谷里散着，每个四五户，有的炸了）：给坦克一路上的掩体、步兵的据守点
-  --   11-28 多七个（南边主路旁、东边、雷达北丘下、山口前、东北、北门前、东南）
-  for hi, c in ipairs({ { -2700, -2500 }, { 2500, 3700 }, { -2300, 4700 }, { 2300, -4600 }, { -3000, 1900 }, { 1500, -2200 },
-    { -350, 4750 }, { 2950, 1650 }, { -1750, -950 }, { 450, -2750 }, { 2800, -3600 }, { -650, -5250 }, { 1350, 5500 } }) do
-    local n = 4 + floor(R() * 4)
-    for _ = 1, n do
-      for _ = 1, 30 do
-        local a, r = R() * math.pi * 2, 40 + R() * 260
-        local x, z = c[1] + cos(a) * r, c[2] + sin(a) * r
-        local key = (R() < 0.4) and pick(POOL.ruin) or ((R() < 0.25) and pick(POOL.barn) or pick(POOL.home))
-        if valleyD(x, z) < 0.9 and tryModel(x, z, key, 0.95 + R() * 0.2, c[1], c[2], 20) then break end
+  -- 绿洲村（A）：椰枣林边上的十几户（树在下面 Map.TREES），有的带土墙围的菜园
+  for _ = 1, 18 do
+    for _ = 1, 30 do
+      local a, r = R() * math.pi * 2, 90 + R() * 380
+      local b = house(P_A.x + cos(a) * r, P_A.z + sin(a) * r, 0.25, 14)
+      if b then
+        if R() < 0.35 then b.garden = true end
+        break
       end
     end
   end
-  -- 锯木厂（A）：大工棚（零件拼，木料堆 SnowBuild 摆）、旧木棚、办公小楼
-  addB(P_A.x - 160, P_A.z - 40, 120, 60, 30, "mill")
-  modelB(P_A.x + 150, P_A.z + 60, "barn_old", 1, 1.3)
-  modelB(P_A.x + 150, P_A.z - 75, "barn_old", 1, 1.3)
-  modelB(P_A.x - 30, P_A.z + 175, "cabin_scan", 2, 1.1)
-  modelB(P_A.x + 40, P_A.z - 190, "ruin_shell", 0, 1.0)
-  -- 雷达站（B）：营房、发电机房（雷达塔、天线 SnowBuild 另建）
-  addB(P_B.x - 120, P_B.z + 60, 60, 26, 16, "hut")
-  addB(P_B.x + 110, P_B.z + 90, 30, 24, 14, "hut")
-  -- 水电站（D）：厂房在坝下游（西边）
-  addB(P_D.x - 210, P_D.z + 40, 96, 52, 34, "plant")
-  addB(P_D.x - 140, P_D.z - 120, 40, 30, 20, "hut")
-  modelB(P_D.x - 330, P_D.z - 130, "ruin_house2", 0, 1.0)
-  -- 山口检查站（E）：岗楼、营房
-  addB(P_E.x - 120, P_E.z + 40, 56, 24, 16, "hut")
-  addB(P_E.x + 120, P_E.z - 30, 40, 26, 18, "hut")
-  modelB(P_E.x - 40, P_E.z + 210, "cabin_log", 0, 1.1)
-  -- 车站（铁路站场 Map.RAIL_YARD 东边）：石砌的二层站房，正面朝着股道
-  do
-    local Y = Map.RAIL_YARD
-    local cx, cz = (Y.ax + Y.bx) / 2 + 84, (Y.az + Y.bz) / 2 - 40
-    local w, d = dims("house_ww2")
-    if freeAt(cx, cz, d * 1.1, w * 1.1, 6) then Map.STATION = modelB(cx, cz, "house_ww2", 1, 1.1) end
+  -- 小村落（谷里散着，每个三五户，有的炸了）：坦克一路上的掩体
+  for _, c in ipairs({ { -2700, -2500 }, { 2500, 3700 }, { -2300, 4700 }, { 2300, -4600 }, { -3000, 1900 }, { 1500, -2200 },
+    { -350, 4750 }, { 2950, 1650 }, { -1750, -950 }, { 450, -2750 }, { 2800, -3600 }, { -650, -5250 }, { 1350, 5500 } }) do
+    local n = 3 + floor(R() * 3)
+    for _ = 1, n do
+      for _ = 1, 30 do
+        local a, r = R() * math.pi * 2, 30 + R() * 200
+        local b = house(c[1] + cos(a) * r, c[2] + sin(a) * r, 0.4, 14)
+        if b then
+          if R() < 0.3 then b.garden = true end
+          break
+        end
+      end
+    end
   end
-  -- 主路边一户户人家（用户 11-28「多搞一些房子」）：每四百多格一户，两边轮着，离路中线六七十格；有的炸了，有的边上一间棚子
+  -- 隐修所（B，阿塞克雷姆台地上）：石砌的小礼拜堂、两间避难小屋（气象雷达塔 HoggarBuild 另建）
+  addB(P_B.x - 110, P_B.z + 70, 22, 15, 13, "chapel")
+  addB(P_B.x + 100, P_B.z + 95, 30, 20, 11, "hut")
+  addB(P_B.x - 40, P_B.z + 150, 24, 16, 10, "hut")
+  -- 大坝（D）：坝下的泵房、小屋、一座塌了的
+  addB(P_D.x - 210, P_D.z + 40, 70, 40, 24, "pump")
+  addB(P_D.x - 140, P_D.z - 120, 34, 24, 12, "hut")
+  house(P_D.x - 330, P_D.z - 130, 1, 10)
+  -- 老堡（E，bordj）：路东边一座方堡（四面土墙、四角堡楼，南墙中间一道门：坦克开得进院子），院里靠北墙一排营房
+  do
+    local cx, cz = P_E.x + 260, P_E.z + 20
+    local S, T, H = 150, 6, 16
+    local gate = 30
+    local half = S / 2
+    addB(cx, cz - half, S, T, H, "wall")
+    addB(cx - half, cz, T, S, H, "wall")
+    addB(cx + half, cz, T, S, H, "wall")
+    local sw = (S - gate) / 2
+    addB(cx - half + sw / 2, cz + half, sw, T, H, "wall")
+    addB(cx + half - sw / 2, cz + half, sw, T, H, "wall")
+    for _, o in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do addB(cx + o[1] * half, cz + o[2] * half, 16, 16, 24, "tower") end
+    addB(cx, cz - half + 22, 70, 26, 13, "adobe")
+    Map.BORDJ = { x = cx, z = cz, s = S, gate = gate }
+  end
+  addB(P_E.x - 120, P_E.z + 40, 30, 20, 11, "hut")
+  addB(P_E.x - 90, P_E.z - 70, 20, 16, 10, "hut")
+  -- 主路边一户户人家：每六百来格一户，两边轮着，离路中线六七十格
   do
     local side = 1
     for _, sg in ipairs(SEGS) do
@@ -1151,24 +1048,25 @@ do
         local ax, az, bx, bz = sg[1], sg[2], sg[3], sg[4]
         local L = sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
         local ux, uz = (bx - ax) / L, (bz - az) / L
-        for t = 150, L - 100, 430 do
+        for t = 200, L - 100, 600 do
           side = -side
           local off = 62 + R() * 30
-          local x, z = ax + ux * t - uz * off * side, az + uz * t + ux * off * side
-          local key = (R() < 0.3) and pick(POOL.ruin) or pick(POOL.home)
-          local b = tryModel(x, z, key, 0.95 + R() * 0.15, ax + ux * t, az + uz * t, 18)
-          if b and R() < 0.45 then tryModel(x + ux * 46, z + uz * 46, pick(POOL.hut), 0.9, ax + ux * t, az + uz * t, 10) end
+          house(ax + ux * t - uz * off * side, az + uz * t + ux * off * side, 0.3, 18)
         end
       end
     end
   end
-  -- 路边零星的农庄：住房 + 谷仓（有的被炸了）；11-28 多八处
+  -- 路边零星的院子：土坯房 + 土墙围的菜园
   for _, p in ipairs({ { -1900, 4200 }, { 1500, 4300 }, { 2100, 2700 }, { -2400, 2500 }, { -1500, -2700 }, { 1900, -2600 }, { -800, -4200 },
-    { -3300, -800 }, { 3300, 900 }, { -900, 5600 }, { 800, -5600 },
-    { 600, 4900 }, { -2900, 3300 }, { 1100, 1500 }, { 3200, -1900 }, { -2900, -1700 }, { 1700, -4000 }, { -1600, -4600 }, { 2400, 5300 } }) do
-    local home = (R() < 0.3) and pick(POOL.ruin) or pick(POOL.home)
-    if tryModel(p[1], p[2], home, 1.0, p[1] + 200, p[2], 20) then
-      tryModel(p[1] + 70, p[2] + 24, pick(POOL.barn), 1.0, p[1], p[2], 16)
+    { -3300, -800 }, { 3300, 900 }, { -900, 5600 }, { 800, -5600 }, { 600, 4900 }, { -2900, 3300 }, { 1100, 1500 }, { 3200, -1900 } }) do
+    local b = house(p[1], p[2], 0.3, 20)
+    if b then b.garden = true end
+  end
+  -- 图阿雷格人的帐篷（皮革顶的矮帐篷）：几处空地上一两顶
+  for _, p in ipairs({ { -2600, -400 }, { 2700, 2300 }, { -1000, -2300 }, { 1800, 4200 }, { -2900, 4000 }, { 2400, -3000 } }) do
+    for q = 0, 1 do
+      local x, z = p[1] + q * 34, p[2] + (R() - 0.5) * 40
+      if freeAt(x, z, 22, 14, 10) then addB(x, z, 22, 14, 7, "tent") end
     end
   end
 end
@@ -1492,7 +1390,7 @@ do
   end
   -- 农庄：一圈木篱笆（有的地方倒了、断了）、木料堆、干草垛
   for _, b in ipairs(BLD) do
-    if b.model and string.sub(b.model, 1, 5) == "barn_" then
+    if b.garden then
       local cx, cz = b.x - 35, b.z - 10
       local hw, hd = 110 + R() * 30, 80 + R() * 20
       local cs = { { cx - hw, cz - hd }, { cx + hw, cz - hd }, { cx + hw, cz + hd }, { cx - hw, cz + hd }, { cx - hw, cz - hd } }
@@ -1639,44 +1537,6 @@ do
     end
     return nil
   end
-  -- ① 铁路站场：三股道上停着没人管的车皮（西股棚车、东股煤斗车），正线上一台 М62 机车拖着两节棚车；有一节出了轨、歪在路基边上
-  do
-    local Y = Map.RAIL_YARD
-    local dx, dz = Y.bx - Y.ax, Y.bz - Y.az
-    local L = sqrt(dx * dx + dz * dz)
-    local ux, uz = dx / L, dz / L
-    local a = math.atan2(-uz, ux)
-    local function onTrack(off, m, k, o)
-      local x, z = Y.ax + ux * m - uz * off, Y.az + uz * m + ux * off
-      return tryAdd(x, z, a, k, o, true)
-    end
-    for i = 0, 3 do onTrack(Y.tracks[1], 90 + i * 53, "wk_boxcar") end
-    for i = 0, 3 do onTrack(Y.tracks[3], 150 + i * 43, "wk_hopper") end
-    onTrack(Y.tracks[2], 330, "wk_loco")
-    onTrack(Y.tracks[2], 385, "wk_boxcar")
-    onTrack(Y.tracks[2], 438, "wk_boxcar", { r = 0.22, p = 0.03 })   -- 一头掉下轨道，歪着
-    -- 站台边：一辆客车、两辆小车（来接站的，扔下了）
-    local sx, sz = (Y.ax + Y.bx) / 2 + 54, (Y.az + Y.bz) / 2 + 60
-    tryAdd(sx, sz, a, "wk_bus")
-    tryAdd(sx + 18, sz - 70, a + 0.4, pick(CARS))
-    tryAdd(sx + 22, sz + 60, a - 0.3, pick(CARS))
-  end
-  -- ② 铁路正线：防雪棚口外一节翻倒的棚车、一节侧翻的煤斗车（出轨甩下路堤），路堤边几节被炸坏的车皮
-  for gi, Gq in ipairs(Map.GALLERIES) do
-    local m = (gi % 2 == 1) and (Gq.m0 - 70) or (Gq.m1 + 70)
-    local x, z, ux, uz = polyPoint(Gq.P, clamp(m, 0, Gq.P.L))
-    local nx, nz = -uz, ux
-    tryAdd(x + nx * 26, z + nz * 26, math.atan2(-uz, ux) + 0.35, (gi == 1) and "wk_boxcar" or "wk_hopper", { r = 1.45, y = -1.5 })
-  end
-  for _, P in ipairs(POLYS) do
-    if P.k == "rail" then
-      for m = 600, P.L - 600, 1900 do
-        local x, z, ux, uz = polyPoint(P, m)
-        local side = (R() < 0.5) and 1 or -1
-        tryAdd(x - uz * side * 22, z + ux * side * 22, math.atan2(-uz, ux) + (R() - 0.5) * 0.5, (R() < 0.5) and "wk_boxcar" or "wk_hopper", { r = side * (0.25 + R() * 0.3), y = -1 })
-      end
-    end
-  end
   -- ③ 山村：街上、房前扔下的小车（有的烧了），广场边一辆客车（车站那辆之外）
   for _ = 1, 26 do
     local sg = SEGS[1 + floor(R() * #SEGS)]
@@ -1704,14 +1564,14 @@ do
   end
   -- ⑤ 农庄：谷仓边一台拖拉机（有的翻在沟里），院子里一辆旧车
   for _, b in ipairs(BLD) do
-    if b.model and string.sub(b.model, 1, 5) == "barn_" and R() < 0.75 then
+    if b.garden and R() < 0.75 then
       tryAdd(b.x + b.w * 0.5 + 16, b.z + (R() - 0.5) * b.d, R() * math.pi * 2, "wk_tractor", { r = (R() < 0.15) and 0.4 or 0 })
       if R() < 0.5 then tryAdd(b.x - b.w * 0.5 - 18, b.z + (R() - 0.5) * b.d, R() * math.pi * 2, pick(CARS)) end
     end
   end
   -- ⑥ 小村落、路边人家门口：一两辆车
   for _, b in ipairs(BLD) do
-    if b.model and not b.ruin and string.sub(b.model, 1, 5) ~= "barn_" and (b.x * b.x + b.z * b.z) > 950 * 950 and R() < 0.35 then
+    if b.k == "adobe" and not b.garden and (b.x * b.x + b.z * b.z) > 950 * 950 and R() < 0.35 then
       local a = R() * math.pi * 2
       tryAdd(b.x + cos(a) * (b.w * 0.5 + 16), b.z + sin(a) * (b.d * 0.5 + 16), R() * math.pi * 2, pick(CARS))
     end
@@ -1846,111 +1706,35 @@ local function heightAt(x, z)
 end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
--- 飞机判撞地用的地面（AirDefs.ground：服务器 Air.lua、客户端 Fly.lua 都走它；用户 11-29「然后现在飞机还是会撞空气坠毁」）：
---   谷外（COLL 外）的山只有客户端摆的山体模型（Client/SnowPeaks.lua），底下的体素只铺了一层平地——哪种山体模型没导入
---   （ReplicatedStorage.Imported.Peaks.<键> 没有、或者块缺了一大半），客户端就不摆，那里是空的；原来服务器、客户端照样按山体高度图判撞地，
---   飞机在空中凭空炸掉、显示被 ground 击杀（作战区 ±20480 里谷外有四成面积压在 27 座山的高度图底下，最高两千六百格）。
---   现在谷外只算块导入了六成以上的山（每 3 秒看一次导入了没有）；谷里照旧（谷边山脚有体素壳，同 Map.height）
-local liveAt, liveK, liveMeta = -1e9, {}, nil
-local PK_KEYS = {}
-for _, I in ipairs(PEAKS) do PK_KEYS[I.key] = true end
-local function refreshLive()
-  local t = os.clock()
-  if t - liveAt < 3 then return end
-  liveAt = t
-  local ok = pcall(function()
-    local RS = game:GetService("ReplicatedStorage")
-    local imp = RS:FindFirstChild("Imported")
-    local pk = imp and imp:FindFirstChild("Peaks")
-    if liveMeta == nil then
-      local m = RS:FindFirstChild("SnowPeaksMeta")
-      local okM, M = pcall(function() return m and require(m) or nil end)
-      liveMeta = (okM and type(M) == "table") and M or false
-    end
-    for key in pairs(PK_KEYS) do
-      local f = pk and pk:FindFirstChild(key)
-      local live = false
-      if f then
-        local M = liveMeta and liveMeta[key]
-        if M and M.chunks and #M.chunks > 0 then
-          local have = 0
-          for _, ch in ipairs(M.chunks) do
-            if f:FindFirstChild("P_" .. key .. "__" .. ch[1]) then have += 1 end
-          end
-          live = have >= #M.chunks * 0.6
-        else
-          live = #f:GetChildren() > 0
-        end
-      end
-      liveK[key] = live
-    end
-  end)
-  if not ok then for key in pairs(PK_KEYS) do liveK[key] = true end end   -- 没有 game（测试台）：照旧全算
-end
-function Map.peakLive(key)
-  refreshLive()
-  return liveK[key] == true
-end
-local function peakHShown(x, z)
-  local l = PGRID[pgkey(x // PG, z // PG)]
-  if not l then return nil end
-  refreshLive()
-  local best = nil
-  for _, I in ipairs(l) do
-    if liveK[I.key] then
-      local dx, dz = x - I.x, z - I.z
-      if dx * dx + dz * dz < I.r2 and (not best or I.top > best) then
-        local h = peakH(x, z, I)
-        if h and (not best or h > best) then best = h end
-      end
-    end
-  end
-  return best
-end
-function Map.groundAir(x, z)
-  local C = Map.COLL
-  if C and x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1 then return heightAt(x, z) end
-  local h = floorH(x, z)
-  local p = peakHShown(x, z)
-  if p and p > h then return p end
-  return h
-end
--- 据点的高度（同沙海、钢城都有 p.y）：原来雪山没写——服务器数圈里的人（Round.countIn、Ents.countAt）、客户端判断「在不在点里」
---   （Operation.lua）都拿 p.y 比高度，nil 一减就报错（开坦克时每帧一次，屏幕上方红字常亮）。据点都在谷底，按谷底高（不查山体，开局不去载山的高度图）
+-- 飞机判撞地用的地面（AirDefs.ground）：同 Map.height（火山岩柱、方山的高度和客户端拼的零件一样大）
+function Map.groundAir(x, z) return heightAt(x, z) end
+function Map.peakLive() return true end
+-- 据点的高度（服务器数圈里的人、客户端判断在不在点里都拿 p.y 比）
 for _, p in ipairs(Map.POINTS) do p.y = floorH(p.x, p.z) end
--- 写一块地形时（World.lua writeChunk 前后 Map.colCache(true / false)）：每一列的谷底高、山体高只算一次（定高度、定材质、判断壳都要）
-local CCF, CCP = nil, nil
+-- 写一块地形时（World.lua writeChunk 前后 Map.colCache(true / false)）：每一列的高只算一次（定高度、定材质都要）
+local CCF = nil
 local function colInfo(x, z)
   if CCF then
     local key = (x + 65536) * 262144 + (z + 65536)
     local f = CCF[key]
-    if f then return f, CCP[key] end
-    local fh, ph = floorH(x, z), peakH(x, z) or false
-    CCF[key], CCP[key] = fh, ph
-    return fh, ph
+    if f then return f end
+    f = floorH(x, z)
+    CCF[key] = f
+    return f
   end
-  return floorH(x, z), peakH(x, z) or false
+  return floorH(x, z)
 end
 function Map.colCache(on)
   if on then
-    CCF, CCP = CCF or {}, CCP or {}
+    CCF = CCF or {}
   else
-    if CCF then table.clear(CCF) table.clear(CCP) end
-    CCF, CCP = nil, nil
+    if CCF then table.clear(CCF) end
+    CCF = nil
   end
 end
--- 写体素用的高（World.lua writeChunk）：山体模型底下的体素比模型表面低 4 格（不从模型表面穿出来；坦克压在体素上，看着车轮陷进山脚一点）
-function Map.voxelHeight(x, z)
-  local h, p = colInfo(x, z)
-  if p and p - 4 > h then return p - 4 end
-  return h
-end
--- 这一列写成壳（World.lua writeChunk：只写地面往下一层，底下空着）：山体模型盖着的、比谷底平地高 60 格以上的山脚
-function Map.shellCol(x, z, h)
-  if h < PLAIN + 60 then return false end
-  local fh, p = colInfo(x, z)
-  return p ~= false and p - 4 > fh + 8
-end
+-- 写体素用的高：火山岩柱、方山不写体素（都在谷外，客户端零件拼）
+function Map.voxelHeight(x, z) return (colInfo(x, z)) end
+function Map.shellCol() return false end
 function Map.isLand(x, z)
   if x == nil then return true end
   return heightAt(x, z) > 0.3
@@ -1963,46 +1747,44 @@ function Map.slope(x, z)
 end
 function Map.flatW(x, z) return inBase(x, z, 0) and 1 or 0 end
 Map.FLAT = {}
--- 冰面上（河、湖）：坦克开上去滑一点（以后可以用；现在只给材质、脚步声）
-function Map.onIce(x, z) return (riverDist(x, z) <= RIVER_W and riverK(x, z) > 0.15) or inLake(x, z) end
+function Map.onIce() return false end
 
 ---------------------------------------------------------------- 材质
-
+--   红褐色的砾石荒漠（Ground）、低洼处和干河床的沙（Sand）、粉红的砂岩（Sandstone）、陡坡和岩包的玄武岩（Basalt）/ 岩石（Rock）、
+--   台地顶上的深色碎石（Slate）、干涸水库底发白的龟裂泥（Salt）、绿洲的菜园（LeafyGrass）、主路柏油（Asphalt）、土路（Ground）
 function Map.material(x, z, y, slope)
   slope = slope or 0
-  if inBase(x, z, 120) then return MAT.Snow end
+  if inBase(x, z, 120) then return MAT.Ground end
   local rd = riverDist(x, z)
-  if rd <= RIVER_W and riverK(x, z) > 0.15 then return MAT.Glacier end   -- 河出了谷埋进雪原：冰面跟着收掉
-  if inLake(x, z) then return MAT.Glacier end
+  if rd <= RIVER_W + 6 and riverK(x, z) > 0.15 then return MAT.Sand end   -- 干河床：沙底
+  if inLake(x, z) then return MAT.Salt end                                 -- 干涸的水库底
   local on, rk0 = onRoad(x, z, 0)
-  if on then   -- 路（压实的土）；铁路的路基是碎石道砟（Slate）
-    if rk0 == "rail" or rk0 == "yard" then return MAT.Slate end
-    return MAT.Ground
-  end
-  -- 摆的岩石（硬掩体）、弹坑和战壕里露出来的泥
+  if on then return (rk0 == "main") and MAT.Asphalt or MAT.Ground end
   local _, rk = featH(x, z)
-  if rk then return (noise(x / 40, z / 40, 2.9) > -0.2) and MAT.Rock or MAT.Slate end
+  if rk then return (noise(x / 40, z / 40, 2.9) > -0.15) and MAT.Basalt or MAT.Rock end
   local _, mud, soot = warAt(x, z)
   if mud then return MAT.Ground end
-  if soot then return MAT.Slate end
+  if soot then return MAT.Basalt end
   if onTrack(x, z) then return MAT.Ground end
-  -- 山体模型底下（谷边的山脚）：体素藏在模型下面，偶尔从缝里露出来也是雪
-  local fh, p = colInfo(x, z)
-  if p and p - 4 > fh then return MAT.Snow end
-  -- 谷底：陡的岩石包、冲沟两壁露出岩石（越陡越深）；风吹光的梁顶一点碎石
-  if slope > 1.35 then return MAT.Slate end
-  if slope > 0.8 then return (noise(x / 70, z / 70, 1.9) > -0.3) and MAT.Rock or MAT.Slate end
-  if slope > 0.55 and noise(x / 120, z / 120, 3.7) > 0.25 then return MAT.Rock end
-  -- 低洼的地方（河口、坑底）：陡的露石头，平的照旧是雪（11-29 原来是海边的黑沙滩、海底）
-  if y < PLAIN - 4 then return (slope > 0.6) and MAT.Slate or MAT.Snow end
-  -- 河岸、湖岸：一圈石头滩
-  if rd < RIVER_W + 16 or (x > LAKE.damX and lakeD(x, z) < 1.03) then return MAT.Slate end
-  return MAT.Snow
+  if slope > 1.2 then return MAT.Basalt end
+  if slope > 0.75 then return (noise(x / 70, z / 70, 1.9) > -0.25) and MAT.Rock or MAT.Basalt end
+  if slope > 0.5 and noise(x / 120, z / 120, 3.7) > 0.15 then return MAT.Rock end
+  local vd = valleyD(x, z)
+  if vd > 1.3 and y <= PLAIN + 0.5 then return MAT.Sand end                -- 谷外平的沙原（整块 FillBlock）
+  if vd > 0.97 and y > PLAIN + 70 then return (noise(x / 160, z / 160, 8.1) > -0.1) and MAT.Slate or MAT.Basalt end   -- 台地顶上
+  if rd < RIVER_W + 40 then return MAT.Sand end
+  if x > LAKE.damX - 40 and lakeD(x, z) < 1.06 then return MAT.Sandstone end
+  local dA = (x - P_A.x) ^ 2 + (z - P_A.z) ^ 2
+  if dA < 470 * 470 and noise(x / 90, z / 90, 4.4) > 0.05 then return MAT.LeafyGrass end   -- 绿洲的菜园
+  local n = noise(x / 420, z / 420, 5.5) + 0.5 * noise(x / 130, z / 130, 9.2)
+  if n > 0.5 or (y < PLAIN + 16 and n > 0.12) then return MAT.Sand end
+  if n < -0.6 then return MAT.Sandstone end
+  return MAT.Ground
 end
 function Map.underMat(top)
-  if top == MAT.Glacier then return MAT.Glacier end
   if top == MAT.Rock or top == MAT.Slate or top == MAT.Basalt then return MAT.Rock end
-  return MAT.Snow
+  if top == MAT.Sand or top == MAT.Salt then return MAT.Sand end
+  return MAT.Ground
 end
 function Map.farSeaOk() return false end
 
@@ -2019,25 +1801,22 @@ end
 -- 一块 256 × 256 格：9 × 9 个点高度都是平地、材质都是雪就是 "flat"（一次 FillBlock），别的逐列写
 --   谷外的雪原（COLL 外面）：整块按平的雪铺（11-29 原来是外海：平的海水 + 玄武岩海底）
 function Map.chunkKind(x0, z0)
-  if not inColl(x0, z0) then return "flat", PLAIN, MAT.Snow end
+  if not inColl(x0, z0) then return "flat", PLAIN, MAT.Sand end
   local step = CH / 8
+  local m0 = nil
   for i = 0, 8 do
     for k = 0, 8 do
       local x, z = x0 + i * step, z0 + k * step
       local h = Map.voxelHeight(x, z)
-      if abs(h - PLAIN) > 0.01 or Map.material(x, z, PLAIN, 0) ~= MAT.Snow then return "relief" end
+      if abs(h - PLAIN) > 0.01 then return "relief" end
+      local m = Map.material(x, z, PLAIN, 0)
+      if m0 == nil then m0 = m elseif m ~= m0 then return "relief" end
     end
   end
-  return "flat", PLAIN, MAT.Snow
+  return "flat", PLAIN, m0 or MAT.Sand
 end
--- 这一块（256 格见方）有山体模型脚下的壳（World.lua 拆成 16 × 16 列一份写）：四个角、中间有一处山体高过平地 80 格
-function Map.hollowAt(x0, z0)
-  for _, o in ipairs({ { 0.5, 0.5 }, { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-    local p = peakH(x0 + o[1] * CH, z0 + o[2] * CH)
-    if p and p > PLAIN + 80 then return true end
-  end
-  return false
-end
+-- 没有山体模型脚下的壳
+function Map.hollowAt() return false end
 -- 开服先写两边基地一带，再据点、谷底；谷边的山脚在后台
 Map.CORE = { x = 0, z = 0, r = 4000 }
 Map.CORES = {}
@@ -2066,37 +1845,26 @@ function Map.lineClear(a, b, step)
   return true
 end
 
----------------------------------------------------------------- 树（Map.TREES）：99.Miles 的冬季树包（Scenery 包里的 wt1～wt15、灌木 ws1～ws15；没导入时 Scenery 用零件拼）
---   { id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记
-
+---------------------------------------------------------------- 树（Map.TREES）：椰枣树（绿洲、土堡村的园子、河床边）、金合欢（借 Scenery 的 oak 缩小：伞一样的树冠）、枯树、灌木——
+--   撞得倒、炸得倒（Trees.lua）。{ id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记。
+--   一共一千来棵（雪山一万两千多：沙漠本来就稀，也省）
 local TREES = {}
 Map.TREES = TREES
 local TCELL = 64
 Map.TREE_CELL = TCELL
 local tgrid = {}
 local function tkey(gx, gz) return (gx + 1024) * 4096 + (gz + 1024) end
--- 冬季树包（tools/snow/winter.py 拆的，models/scenery/winter.glb）：15 棵冬天的树、15 丛灌木；1 倍时的高（格，照 WinterMeta 抄的：
---   树长在哪要服务器、客户端算得一样，不等 WinterMeta 到）
-local WT, WS = {}, {}
-local TH = {
-  wt1 = 42.8, wt2 = 42.8, wt3 = 42.8, wt4 = 42.4, wt5 = 42.4, wt6 = 42.4, wt7 = 34, wt8 = 34, wt9 = 30.5, wt10 = 30.5, wt11 = 30.3, wt12 = 25.6, wt13 = 29.1,
-  wt14 = 23.6, wt15 = 21.1, ws1 = 19.6, ws2 = 21, ws3 = 21.6, ws4 = 20.1, ws5 = 18.5, ws6 = 19.8, ws7 = 17.1, ws8 = 20, ws9 = 12.3, ws10 = 12.3, ws11 = 14.2,
-  ws12 = 16.5, ws13 = 14.2, ws14 = 12.3, ws15 = 13.4,
-}
-for i = 1, 15 do table.insert(WT, "wt" .. i) table.insert(WS, "ws" .. i) end
-Map.TREE_KEYS = WT
+local TH = { palm = 38, oak = 47.7, deadfir = 45.07, dshrub = 10.82, cshrub = 15.35 }
+Map.TREE_KEYS = { "palm", "oak", "deadfir" }
 local function treeOk(x, z)
   if inBase(x, z, 160) then return false end
   if onRoad(x, z, 10) then return false end
   if bldAt(x, z, 14) then return false end
   if civAt(x, z, 8) then return false end
-  if riverDist(x, z) < RIVER_W + 24 or (x > LAKE.damX and lakeD(x, z) < 1.05) then return false end
+  if riverDist(x, z) < RIVER_W + 14 or (x > LAKE.damX and lakeD(x, z) < 1.05) then return false end
   for _, p in ipairs(Map.POINTS) do
     local dx, dz = x - p.x, z - p.z
     if dx * dx + dz * dz < (Map.POINT_R + 30) ^ 2 then return false end
-  end
-  for _, B in ipairs(Map.BRIDGES) do
-    if (x - B.x) ^ 2 + (z - B.z) ^ 2 < 120 * 120 then return false end
   end
   local _, mud = warAt(x, z)
   if mud then return false end
@@ -2130,58 +1898,64 @@ local function nearTree(x, z, r)
 end
 do
   local R = rng(73311)
-  -- 用户 11-26 晚：「交战区要有足够多的可以交互的植物 一定要非常精细」——树、灌木都撞得倒、炸得倒（Trees.lua），冬季树包一棵一两百个三角形，可以多种：
-  --   · 谷边、山脚、山坡下半截：成片的林子（林线：谷底以上 900 格；坡太陡的不长）
-  --   · 谷里：山梁上一小片一小片的树丛（坦克的遮蔽），冲沟里、河边长灌木（步兵的隐蔽），平地上零零星星
-  -- 先按便宜的（谷里谷外、噪声）掷一次，中了再算高度、坡度（算高度贵：山体模型要查高度图）
-  local function density0(x, z)
-    local vd = valleyD(x, z)
-    if vd > 1.3 then return 0, 0 end
-    local edge = smooth(0.72, 1.0, vd) * (1 - smooth(1.0, 1.25, vd) * 0.6)   -- 谷边最密（墙外山麓上的少一些：名额留给作战区）
-    local n = noise(x / 1300, z / 1300, 12.7) * 0.7 + noise(x / 420, z / 420, 3.1) * 0.3
-    -- 谷里的小树丛：一小片一小片（约占谷底两成），中间留开阔地（坦克要有对射的空间，树丛是遮蔽和伏击点）
-    local grove = smooth(0.27, 0.46, noise(x / 360, z / 360, 17.3)) * (1 - smooth(0.85, 1.0, vd))
-    local d = edge * smooth(-0.15, 0.35, n) + 0.05 * smooth(0.25, 0.6, n) + 0.55 * grove
-    local bush = 0.09 + 0.16 * smooth(0.0, 0.5, noise(x / 220, z / 220, 23.9))   -- 灌木：哪里都有一点，有的地方成片
-    -- 用户 11-27「树稀稀拉拉」：摆的林子（锯木厂后山、雷达北丘、北林山）成片的密林；河滩、河岸一条树带（也挡住顺着河看的视线）
-    local _, _, forest = featH(x, z)
-    if forest then d += 0.6 end
-    local rd = riverDist(x, z)
-    if rd > RIVER_W + RIVER_BANK + 8 and rd < 330 then
-      d += 0.22 * (1 - smooth(200, 330, rd))
-      bush += 0.3 * (1 - smooth(160, 330, rd))
-    end
-    return d, bush * (1 - smooth(0.95, 1.15, vd))
+  local function slopeAt(x, z)
+    local e = 6
+    return sqrt(((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e)) ^ 2 + ((heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)) ^ 2)
   end
-  local tries = 0
-  local x0, x1, z0, z1 = -6600, 6600, -9800, 9800
-  while #TREES < 12500 and tries < 300000 do
-    tries += 1
-    local x, z = x0 + R() * (x1 - x0), z0 + R() * (z1 - z0)
-    local dT, dB = density0(x, z)
-    local roll = R()
-    local kind = (roll < dT) and "t" or ((roll < dT + dB) and "s" or nil)
-    if kind and treeOk(x, z) then
-      local h = heightAt(x, z)
-      local hgt = h - PLAIN
-      local e = 6
-      local sl = sqrt(((heightAt(x + e, z) - heightAt(x - e, z)) / (2 * e)) ^ 2 + ((heightAt(x, z + e) - heightAt(x, z - e)) / (2 * e)) ^ 2)
-      if sl < 0.68 and hgt < 900 and R() < 1 - smooth(600, 900, hgt) then
-        if kind == "t" then
-          local s = 0.75 + R() * 0.55
-          if not nearTree(x, z, 13 * s) then addTree(x, z, WT[1 + floor(R() * #WT)], s, R() * math.pi * 2) end
-        else
-          local s = 0.8 + R() * 0.5
-          if not nearTree(x, z, 9 * s) then addTree(x, z, WS[1 + floor(R() * #WS)], s, R() * math.pi * 2) end
+  local function try(x, z, k, s, gap)
+    if not treeOk(x, z) or nearTree(x, z, gap) then return false end
+    if slopeAt(x, z) > 0.55 then return false end
+    addTree(x, z, k, s, R() * math.pi * 2)
+    return true
+  end
+  -- ① 绿洲（A）：一大片椰枣林（村子西边、南边）
+  for _ = 1, 1200 do
+    if #TREES >= 170 then break end
+    local a, r = R() * math.pi * 2, 60 + R() ^ 0.7 * 520
+    try(P_A.x - 120 + cos(a) * r, P_A.z + 60 + sin(a) * r * 0.8, "palm", 0.8 + R() * 0.45, 15)
+  end
+  -- ② 土堡村（C）外面一圈的园子（河床边）：椰枣树
+  local n2 = #TREES + 70
+  for _ = 1, 900 do
+    if #TREES >= n2 then break end
+    local a, r = R() * math.pi * 2, 380 + R() * 500
+    try(cos(a) * r, sin(a) * r * 0.85 + 120, "palm", 0.75 + R() * 0.45, 16)
+  end
+  -- ③ 干河床两岸：金合欢、灌木（柽柳）、零星的椰枣树——稀稀拉拉的一条树带（顺着河床看出去不远就被挡住）
+  for i = 1, #RPTS - 1, 3 do
+    local p, q = RPTS[i], RPTS[i + 1]
+    if abs(p[1]) < 6000 and abs(p[2]) < 9000 then
+      local tx, tz = q[1] - p[1], q[2] - p[2]
+      local tl = max(sqrt(tx * tx + tz * tz), 1e-6)
+      for _ = 1, 2 do
+        local side = (R() < 0.5) and 1 or -1
+        local off = RIVER_W + RIVER_BANK + 10 + R() * 220
+        local x, z = p[1] - tz / tl * off * side + (R() - 0.5) * 40, p[2] + tx / tl * off * side + (R() - 0.5) * 40
+        local roll = R()
+        if valleyD(x, z) < 0.95 then
+          if roll < 0.35 then try(x, z, "oak", 0.4 + R() * 0.16, 22)
+          elseif roll < 0.45 then try(x, z, "palm", 0.7 + R() * 0.4, 14)
+          else try(x, z, (R() < 0.6) and "dshrub" or "cshrub", 0.8 + R() * 0.5, 9) end
         end
       end
     end
   end
-  -- 山村、锯木厂边上几棵孤树
-  for _ = 1, 160 do
-    local a, r = R() * math.pi * 2, 200 + R() * 700
-    local x, z = cos(a) * r, sin(a) * r
-    if treeOk(x, z) and not nearTree(x, z, 24) then addTree(x, z, WT[1 + floor(R() * #WT)], 0.8 + R() * 0.4, R() * math.pi * 2) end
+  -- ④ 谷里零零散散：金合欢、枯树、灌木
+  local tries = 0
+  local nWant = #TREES + 760
+  while #TREES < nWant and tries < 60000 do
+    tries += 1
+    local x, z = -3600 + R() * 7200, -6200 + R() * 12400
+    if valleyD(x, z) < 0.94 then
+      local roll = R()
+      if roll < 0.12 then try(x, z, "oak", 0.38 + R() * 0.18, 26)
+      elseif roll < 0.2 then try(x, z, "deadfir", 0.38 + R() * 0.2, 26)
+      else try(x, z, (R() < 0.7) and "dshrub" or "cshrub", 0.7 + R() * 0.6, 10) end
+    end
+  end
+  -- ⑤ 大坝（D）下面几棵椰枣树
+  for _ = 1, 60 do
+    try(P_D.x - 260 + (R() - 0.5) * 300, P_D.z + (R() - 0.5) * 300, "palm", 0.8 + R() * 0.3, 16)
   end
 end
 Map.TREE_N = #TREES

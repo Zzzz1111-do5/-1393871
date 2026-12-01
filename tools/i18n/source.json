@@ -191,116 +191,6 @@
 "en": "M4 and a medkit that heals nearby teammates and quickly revives downed ones"
 },
 {
-"key": "pve.tabPvp",
-"zh": "对战 PVP",
-"en": "PVP"
-},
-{
-"key": "pve.tabPve",
-"zh": "关卡 PVE",
-"en": "PVE MISSIONS"
-},
-{
-"key": "pve.title",
-"zh": "关卡",
-"en": "MISSIONS"
-},
-{
-"key": "pve.sub",
-"zh": "跟电脑打，一关一关解锁；打通拿金币（第一次翻倍），金币解锁载具和配件",
-"en": "Fight the AI and unlock missions one by one; clears pay coins (double the first time) for vehicles and attachments"
-},
-{
-"key": "pve.level",
-"zh": "第 {1} 关",
-"en": "MISSION {1}"
-},
-{
-"key": "pve.n1",
-"zh": "越过沙墙",
-"en": "Over the Berm"
-},
-{
-"key": "pve.n2",
-"zh": "夺取油田",
-"en": "Seize the Oilfield"
-},
-{
-"key": "pve.n3",
-"zh": "夜袭镇子",
-"en": "Night Raid on the Town"
-},
-{
-"key": "pve.n4",
-"zh": "沙海遭遇",
-"en": "Desert Encounter"
-},
-{
-"key": "pve.n5",
-"zh": "纵深突破",
-"en": "Breakthrough"
-},
-{
-"key": "pve.n6",
-"zh": "钢铁洪流",
-"en": "Steel Tide"
-},
-{
-"key": "pve.n7",
-"zh": "全线攻略",
-"en": "Full Sweep"
-},
-{
-"key": "pve.n8",
-"zh": "沙漠风暴",
-"en": "Desert Storm"
-},
-{
-"key": "pve.n9",
-"zh": "沙海突破",
-"en": "Breaching the Sand Sea"
-},
-{
-"key": "pve.n10",
-"zh": "无车之战",
-"en": "Infantry Only"
-},
-{
-"key": "pve.n11",
-"zh": "边境防线",
-"en": "Border Line"
-},
-{
-"key": "pve.n12",
-"zh": "沙海纵深",
-"en": "Deep in the Sand Sea"
-},
-{
-"key": "pve.n13",
-"zh": "夜幕坦克战",
-"en": "Night Tank Battle"
-},
-{
-"key": "pve.n14",
-"zh": "铁锤行动",
-"en": "Operation Hammer"
-},
-{
-"key": "pve.n15",
-"zh": "沙海决战",
-"en": "Sand Sea Showdown"
-},
-{
-"key": "pve.n16",
-"zh": "最终决战",
-"en": "Final Battle"
-},
-{
-"key": "pve.brief",
-"zh": "作战简报",
-"en": "BRIEFING"
-},
-{
 "key": "air.mouseAimOn",
 "zh": "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（M 切换）",
 "en": "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)"
@@ -352,8 +242,8 @@
 },
 {
 "key": "air.poiSet",
-"zh": "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（Alt + 中键对着天上取消）",
-"en": "Target point set: steer by the arrow, bombs release automatically over the red box (Alt+MMB at the sky clears it)"
+"zh": "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（中键对着天上取消）",
+"en": "Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)"
 },
 {
 "key": "air.poiOff",
@@ -367,8 +257,8 @@
 },
 {
 "key": "air.bsHint",
-"zh": "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向",
-"en": "F7 exit · F drop · Shift+B single / pair / salvo · Alt+MMB target point (auto release) · Z zoom · mouse left/right adjusts heading"
+"zh": "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · 中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向",
+"en": "F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading"
 },
 {
 "key": "air.bsAlt",
@@ -449,196 +339,6 @@
 "key": "air.radarLostNotch",
 "zh": "目标置零（侧着飞），雷达丢失锁定",
 "en": "Target notched (beaming) — radar lock lost"
-},
-{
-"key": "pve.b1",
-"zh": "敌一个加强排守边境哨所，没有装甲。任务：越过沙墙和反坦克壕，拿下 A 边境哨所。",
-"en": "An enemy reinforced platoon holds the border post, no armour. Cross the berm and the anti-tank ditch and take objective A."
-},
-{
-"key": "pve.b2",
-"zh": "敌两个排守边境哨所和油田，有机枪阵地。任务：拿下边境哨所、油田两个据点。",
-"en": "Two enemy platoons hold the border post and the oilfield with MG nests. Take both objectives."
-},
-{
-"key": "pve.b3",
-"zh": "敌机械化连守镇子一线，布雷德利、斯特赖克、JLTV 巡逻。任务：夜色掩护下连续拿下三个据点；带上反坦克武器。",
-"en": "A mechanised company holds the line up to the town with Bradleys, Strykers and JLTVs. Take three objectives under cover of night; bring anti-tank weapons."
-},
-{
-"key": "pve.b4",
-"zh": "两军在沙海遭遇，双方都有少量坦克和步战车。任务：突破边境沙墙、拿下油田，两个据点。",
-"en": "Meeting engagement in the Sand Sea, a few tanks and IFVs on both sides. Break the border berm and take the oilfield: two objectives."
-},
-{
-"key": "pve.b5",
-"zh": "敌防御纵深有 M1A1 坦克和布雷德利步战车。任务：连续拿下四个据点，撕开防线。",
-"en": "M1A1 tanks and Bradleys defend in depth. Take four objectives in a row and tear the line open."
-},
-{
-"key": "pve.b6",
-"zh": "坦克对决：敌 M1A1、M1A2 坦克连，我方 T-90M、99A。任务：在沙海连续拿下三个据点。",
-"en": "Tank duel: an M1A1/M1A2 company against our T-90Ms and Type 99As. Take three objectives in a row across the Sand Sea."
-},
-{
-"key": "pve.b7",
-"zh": "敌主力退守岩岭一线，五个据点层层设防。任务：打通沙海全部五个阶段。",
-"en": "The enemy main body falls back to the ridge, five objectives in layered defence. Break through all five stages."
-},
-{
-"key": "pve.b8",
-"zh": "敌重兵集团：M1A2、M1A1、布雷德利；我方 T-90M、99A、BMP-3 协同。任务：打通沙海全部五个阶段。",
-"en": "Heavy enemy group of M1A2s, M1A1s and Bradleys; our T-90Ms, Type 99As and BMP-3s attack together. Break through all five stages of the Sand Sea."
-},
-{
-"key": "pve.b9",
-"zh": "沙海前沿：敌摩步连有布雷德利、斯特赖克和少量 M1A1。任务：BMP-3 机步营突破两道沙墙阵地。",
-"en": "Sand Sea front: a motorised company with Bradleys, Strykers and a few M1A1s. Our BMP-3 battalion breaches two berm lines."
-},
-{
-"key": "pve.b10",
-"zh": "敌方是精锐步兵，没有车辆支援；地形开阔、狙击手多。任务：拿下沙海前三个据点。",
-"en": "Elite enemy infantry with no vehicles; open ground and many snipers. Take the first three objectives of the Sand Sea."
-},
-{
-"key": "pve.b11",
-"zh": "敌在边境构筑防线：M1A2、布雷德利、M1150 扫雷车。任务：T-90M、BMP-3 掩护步兵拿下三个据点。",
-"en": "A border defence line with M1A2s, Bradleys and M1150 breachers. T-90Ms and BMP-3s cover the infantry onto three objectives."
-},
-{
-"key": "pve.b12",
-"zh": "突破以后向纵深发展，敌坦克、步战车混编反冲击。任务：连续拿下四个阶段的据点。",
-"en": "Exploit the breach: enemy tanks and IFVs counter-attack together. Take the objectives of four stages in a row."
-},
-{
-"key": "pve.b13",
-"zh": "夜里沙海坦克战：敌 5 辆 M1A2、M1A1，我方 4 辆 T-90M、99A、96 式。用热像，先敌开火。任务：拿下四个阶段的据点。",
-"en": "Night tank battle in the Sand Sea: five M1A2/M1A1s against our four T-90Ms, Type 99As and Type 96s. Use thermals and shoot first. Take the objectives of four stages."
-},
-{
-"key": "pve.b14",
-"zh": "全线总攻：敌 30 人、4 辆装甲车顽抗。任务：拿下全部五个据点。",
-"en": "All-out assault: 30 enemies and 4 armoured vehicles hold out. Take all five objectives."
-},
-{
-"key": "pve.b15",
-"zh": "敌最后的装甲预备队：M1A2、M1A1、布雷德利。任务：打通沙海全部五个阶段。",
-"en": "The enemy's last armoured reserve of M1A2s, M1A1s and Bradleys. Break through all five stages of the Sand Sea."
-},
-{
-"key": "pve.b16",
-"zh": "敌全部兵力 36 人、5 辆装甲车最后一搏。任务：打通沙海全部五个阶段，拿下岭上指挥部。",
-"en": "Everything the enemy has left: 36 troops and 5 armoured vehicles. Break through all five stages of the Sand Sea and take the ridge command post."
-},
-{
-"key": "pve.goalCaps",
-"zh": "拿下 {1} 个据点",
-"en": "Capture {1} objectives"
-},
-{
-"key": "pve.goalTickets",
-"zh": "打光敌人的 {1} 兵力",
-"en": "Deplete the enemy's {1} tickets"
-},
-{
-"key": "pve.forces",
-"zh": "敌军 {1} · 友军 {2}",
-"en": "Enemies {1} · Allies {2}"
-},
-{
-"key": "pve.reward",
-"zh": "奖励 {1} 金币（第一次翻倍）",
-"en": "Reward {1} coins (doubled first time)"
-},
-{
-"key": "pve.rewardFirst",
-"zh": "首次通关奖励 ◉ {1}",
-"en": "First clear reward ◉ {1}"
-},
-{
-"key": "pve.rewardReplay",
-"zh": "再次通关奖励 ◉ {1}",
-"en": "Replay reward ◉ {1}"
-},
-{
-"key": "pve.locked",
-"zh": "先打通第 {1} 关",
-"en": "Clear mission {1} first"
-},
-{
-"key": "pve.cleared",
-"zh": "✓ 已通关",
-"en": "✓ CLEARED"
-},
-{
-"key": "pve.start",
-"zh": "开始",
-"en": "START"
-},
-{
-"key": "pve.hud",
-"zh": "PvE 第 {1} 关 · {2} · {3}",
-"en": "PvE {1} · {2} · {3}"
-},
-{
-"key": "pve.win",
-"zh": "关卡完成",
-"en": "Mission complete"
-},
-{
-"key": "pve.next",
-"zh": "下一局：第 {1} 关",
-"en": "Next round: mission {1}"
-},
-{
-"key": "pve.nextMap",
-"zh": "下一关换地图了：回主菜单「开始游戏 → 关卡」选第 {1} 关",
-"en": "The next mission is on another map: open PLAY → MISSIONS and pick mission {1}"
-},
-{
-"key": "pve.allClear",
-"zh": "全部关卡都打通了",
-"en": "All missions cleared"
-},
-{
-"key": "pve.retry",
-"zh": "没打下来，再来一次第 {1} 关",
-"en": "Mission failed — retrying mission {1}"
-},
-{
-"key": "pve.needNew",
-"zh": "这个服务器在打别的：在 Studio 里请重新开始测试再选关卡",
-"en": "This server is busy with another mode — restart the test in Studio to pick a mission"
-},
-{
-"key": "pve.teleport",
-"zh": "正在带你去新的关卡服务器……",
-"en": "Taking you to a new mission server…"
-},
-{
-"key": "pve.lockedMsg",
-"zh": "这一关还没解锁（先打通第 {1} 关）",
-"en": "That mission is locked (clear mission {1} first)"
-},
-{
-"key": "pve.botTeam",
-"zh": "PvE：真人都在进攻方",
-"en": "PvE: all players are on the attacking side"
-},
-{
-"key": "pve.nowPve",
-"zh": "这个服务器在打 PvE 第 {1} 关 · {2}",
-"en": "This server is playing PvE mission {1} · {2}"
-},
-{
-"key": "pve.joined",
-"zh": "这个服务器有人在打 PvE 第 {1} 关：你加入了他们（进攻方）",
-"en": "Other players are on PvE mission {1} here — you joined them on the attacking side"
-},
-{
-"key": "pve.left",
-"zh": "退出关卡：这个服务器改打对战",
-"en": "Mission ended — this server is back to PvP"
 },
 {
 "key": "eco.coins",
@@ -1742,23 +1442,23 @@
 },
 {
 "key": "tree.snowBusy",
-"zh": "雪山图还在生成（刚开服），好了自动开始试驾",
-"en": "The Snow Peaks map is still being generated (server just started) — your test drive starts by itself when it's ready"
+"zh": "阿哈加尔图还在生成（刚开服），好了自动开始试驾",
+"en": "The Ahaggar map is still being generated (server just started) — your test drive starts by itself when it's ready"
 },
 {
 "key": "tree.rangeMatch",
-"zh": "雪山图上正在打一局：这次在训练场试驾",
-"en": "A battle is on the Snow Peaks map right now: this test drive is on the test range"
+"zh": "阿哈加尔图上正在打一局：这次在训练场试驾",
+"en": "A battle is on the Ahaggar map right now: this test drive is on the test range"
 },
 {
 "key": "tree.testMatch",
-"zh": "雪山图要开打一局了：试驾结束，回到机库",
-"en": "A battle is starting on the Snow Peaks map: test drive over, back to the hangar"
+"zh": "阿哈加尔图要开打一局了：试驾结束，回到机库",
+"en": "A battle is starting on the Ahaggar map: test drive over, back to the hangar"
 },
 {
 "key": "tree.testOnSnow",
-"zh": "雪山图上试驾：{1}（改装全装上；靶道前面几百米到一两公里摆着靶车，两辆在跑；天上三架靶机；都不还手；下车回机库）",
-"en": "Test drive on Snow Peaks: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)"
+"zh": "阿哈加尔图上试驾：{1}（改装全装上；靶道前面几百米到一两公里摆着靶车，两辆在跑；天上三架靶机；都不还手；下车回机库）",
+"en": "Test drive on Ahaggar: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)"
 },
 {
 "key": "wt.needParts",
@@ -2197,8 +1897,8 @@
 },
 {
 "key": "place.here.range",
-"zh": "训练场服务器 · 雪山",
-"en": "Test range server · Snow Peaks"
+"zh": "训练场服务器 · 阿哈加尔",
+"en": "Test range server · Ahaggar"
 },
 {
 "key": "map.goto",
@@ -2319,6 +2019,11 @@
 "key": "drv.xrayInside",
 "zh": "车内视角看不了透视：先回到车外",
 "en": "X-ray isn't available from inside the vehicle: go outside first"
+},
+{
+"key": "drv.trackOn",
+"zh": "自动目标跟踪：激光锁住了这辆车，瞄准线跟着它转（动一下鼠标就解除）",
+"en": "Auto-tracker: the laser locked this vehicle and the sight follows it (move the mouse to release)"
 },
 {
 "key": "ui.enterVeh",
@@ -2807,18 +2512,18 @@
 },
 {
 "key": "air.helpJet",
-"zh": "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Alt+F 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · Alt+R 雷达开关 · Alt+Q 雷达量程 · Alt+E 雷达模式（RWS / TWS / ACM）· Alt+Z 扫描方式 · ←/→ 雷达左右偏转 · Alt+↑↓ / Alt+滚轮 雷达天线俯仰 · Alt+C 天线回中 · Alt+T 选雷达目标 · Alt+F 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
-"en": "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Alt+F locks it; beaming breaks the lock) · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out"
+"zh": "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
+"en": "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out"
 },
 {
 "key": "air.helpJetKb",
-"zh": "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · Alt+R 雷达开关 · Alt+Q 雷达量程 · Alt+E 雷达模式（RWS / TWS / ACM）· Alt+Z 扫描方式 · ←/→ 雷达左右偏转 · Alt+↑↓ / Alt+滚轮 雷达天线俯仰 · Alt+C 天线回中 · Alt+T 选雷达目标 · Alt+F 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（自动投弹）· 空格 跳伞",
-"en": "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · Space bail out"
+"zh": "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
+"en": "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out"
 },
 {
 "key": "air.helpHeli",
-"zh": "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 侧飞 · Q/E 转机头 · Alt 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-"en": "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E turn the nose · Alt free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit"
+"zh": "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+"en": "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit"
 },
 {
 "key": "hud.spd",
@@ -3321,6 +3026,11 @@
 "en": "Turn nose"
 },
 {
+"key": "coach.bank",
+"zh": "左右滚转",
+"en": "Roll"
+},
+{
 "key": "coach.rockets",
 "zh": "火箭 / 导弹",
 "en": "Rockets / missiles"
@@ -3517,8 +3227,8 @@
 },
 {
 "key": "coach.card.heli.2",
-"zh": "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 侧飞、Q / E 转机头",
-"en": "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D sidestep, Q / E turn"
+"zh": "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）",
+"en": "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)"
 },
 {
 "key": "coach.card.heli.3",
@@ -5721,6 +5431,16 @@
 "en": "30 mm autocannon"
 },
 {
+"key": "vw.ac2a42",
+"zh": "30 毫米机关炮（2A42）",
+"en": "30 mm 2A42 autocannon"
+},
+{
+"key": "snow.peaksMissing",
+"zh": "雪山的山体模型没导入：{1}（那几座山不画，飞机也不会撞）",
+"en": "Snow peak models not imported: {1} (those mountains are not drawn and aircraft will not hit them)"
+},
+{
 "key": "vw.ac35",
 "zh": "35 毫米高炮",
 "en": "35 mm AA gun"
@@ -6521,171 +6241,6 @@
 "en": "Visible laser: far better hip-fire, but enemies see the beam"
 },
 {
-"key": "faction.sub@city",
-"zh": "钢城 · 城市装甲战",
-"en": "STEEL CITY · URBAN ARMOR"
-},
-{
-"key": "faction.atk.role@city",
-"zh": "进攻  ·  从南边打进城",
-"en": "ATTACK  ·  PUSH IN FROM THE SOUTH"
-},
-{
-"key": "faction.def.role@city",
-"zh": "防守  ·  守住城区",
-"en": "DEFEND  ·  HOLD THE CITY"
-},
-{
-"key": "faction.atk.desc@city",
-"zh": "从南边的主基地出发（车场、直升机坪、跑道都在基地里）：先拿下钢厂 A，再打公园 B、中央广场 C、火车站 D，最后攻下北边的电视塔 E。街道窄、楼挡视线，注意转角和楼缝；树撞得倒，炮弹打得塌楼。",
-"en": "Roll out of the southern main base (motor pool, helipads and runway are all inside): take Steel Works A, then the Park B, Central Square C and the Rail Station D, and finally the TV Tower E in the north. Narrow streets and buildings block sight: watch corners and gaps. Trees fall when rammed; shells can bring buildings down."
-},
-{
-"key": "point.A@city",
-"zh": "A 钢厂",
-"en": "A Steel Works"
-},
-{
-"key": "point.B@city",
-"zh": "B 公园",
-"en": "B Park"
-},
-{
-"key": "point.C@city",
-"zh": "C 中央广场",
-"en": "C Central Square"
-},
-{
-"key": "point.D@city",
-"zh": "D 火车站",
-"en": "D Rail Station"
-},
-{
-"key": "point.E@city",
-"zh": "E 电视塔",
-"en": "E TV Tower"
-},
-{
-"key": "spawn.redbase@city",
-"zh": "攻方主基地（营区、车场、直升机）",
-"en": "Main Base (camp, motor pool, helos)"
-},
-{
-"key": "spawn.af2@city",
-"zh": "攻方主基地机场（固定翼）",
-"en": "Main Base Airfield (jets)"
-},
-{
-"key": "spawn.camp@city",
-"zh": "守方主基地（营区、车场、直升机）",
-"en": "Main Base (camp, motor pool, helos)"
-},
-{
-"key": "operation.day@city",
-"zh": "钢城突击",
-"en": "STEEL CITY ASSAULT"
-},
-{
-"key": "stage.factory@city",
-"zh": "拿下钢厂",
-"en": "TAKE THE STEEL WORKS"
-},
-{
-"key": "stage.factory.atk@city",
-"zh": "冲进南边的厂区，拿下钢厂 A",
-"en": "Break into the works yard and take A"
-},
-{
-"key": "stage.factory.def@city",
-"zh": "守住钢厂 A，别让敌人进城",
-"en": "Hold the Steel Works A, keep them out of the city"
-},
-{
-"key": "stage.factory.short@city",
-"zh": "钢厂",
-"en": "WORKS"
-},
-{
-"key": "stage.park@city",
-"zh": "夺取公园",
-"en": "TAKE THE PARK"
-},
-{
-"key": "stage.park.atk@city",
-"zh": "穿过树林，拿下公园 B（树撞得倒）",
-"en": "Push through the trees and take Park B (trees fall when rammed)"
-},
-{
-"key": "stage.park.def@city",
-"zh": "守住公园 B",
-"en": "Hold Park B"
-},
-{
-"key": "stage.park.short@city",
-"zh": "公园",
-"en": "PARK"
-},
-{
-"key": "stage.square@city",
-"zh": "攻占中央广场",
-"en": "TAKE THE SQUARE"
-},
-{
-"key": "stage.square.atk@city",
-"zh": "打到城中心，拿下中央广场 C",
-"en": "Fight to the center and take Central Square C"
-},
-{
-"key": "stage.square.def@city",
-"zh": "守住中央广场 C，巷战拖住敌人",
-"en": "Hold Central Square C street by street"
-},
-{
-"key": "stage.square.short@city",
-"zh": "广场",
-"en": "SQUARE"
-},
-{
-"key": "stage.station@city",
-"zh": "夺取火车站",
-"en": "TAKE THE STATION"
-},
-{
-"key": "stage.station.atk@city",
-"zh": "拿下火车站 D（货车厢后面能藏车）",
-"en": "Take the Rail Station D (wagons give cover)"
-},
-{
-"key": "stage.station.def@city",
-"zh": "守住火车站 D",
-"en": "Hold the Rail Station D"
-},
-{
-"key": "stage.station.short@city",
-"zh": "车站",
-"en": "STATION"
-},
-{
-"key": "stage.tower@city",
-"zh": "攻下电视塔",
-"en": "TAKE THE TV TOWER"
-},
-{
-"key": "stage.tower.atk@city",
-"zh": "最后一个：拿下北边的电视塔 E，结束战斗",
-"en": "Last one: take the TV Tower E in the north to win"
-},
-{
-"key": "stage.tower.def@city",
-"zh": "最后一道防线：死守电视塔 E",
-"en": "Last line: hold the TV Tower E at all costs"
-},
-{
-"key": "stage.tower.short@city",
-"zh": "电视塔",
-"en": "TOWER"
-},
-{
 "key": "map.snow.name",
 "zh": "雪山",
 "en": "SNOW PEAKS"
@@ -6871,84 +6426,199 @@
 "en": "PASS"
 },
 {
-"key": "faction.sub@sands",
-"zh": "海湾风暴 · 沙漠装甲突击",
-"en": "SEA OF SAND · ARMORED ASSAULT"
+"key": "map.hoggar.name",
+"zh": "阿哈加尔",
+"en": "AHAGGAR"
 },
 {
-"key": "faction.atk.role@sands",
-"zh": "进攻  ·  装甲突击",
-"en": "ATTACK  ·  ARMORED ASSAULT"
+"key": "map.hoggar.mode",
+"zh": "沙漠突破",
+"en": "DESERT BREAKTHROUGH"
 },
 {
-"key": "faction.def.role@sands",
-"zh": "防守  ·  纵深防御",
-"en": "DEFEND  ·  DEFENSE IN DEPTH"
+"key": "map.hoggar.desc",
+"zh": "撒哈拉腹地的阿哈加尔火山山地：一条宽谷（约 2.4 × 5 公里）里是砾石荒漠、干河床、玄武岩台地和黑色的火山岩包，谷外一座座几百米高的火山岩柱和方山；两头主基地带跑道，飞机的空域 40 × 40 公里 · 树撞得倒，房子炸得塌",
+"en": "The volcanic Ahaggar massif deep in the Sahara: a wide valley (about 2.4 × 5 km) of gravel desert, a dry wadi, a basalt plateau and black lava outcrops, ringed by volcanic spires and mesas hundreds of metres high; each main base has a runway and the airspace is 40 × 40 km · trees fall, houses collapse"
 },
 {
-"key": "faction.atk.desc@sands",
-"zh": "从南边的前进基地、前进机场北上：越过边境沙墙拿下哨所 A，再打油田 B、镇子 C、空军基地 D，最后攻下岩岭上的指挥部 E。每个阶段都能在目标前面的攻击出发阵地出生。每阵亡一人兵力少 1，兵力打光就输。",
-"en": "Push north from the forward base and airstrip: breach the border berm and take Outpost A, then the Oilfield B, Town C and Airbase D, and finally Command E on the ridge. Spawn at the assault position in front of each objective. Every death costs one reinforcement; run out and you lose."
+"key": "faction.sub@hoggar",
+"zh": "阿哈加尔 · 沙漠装甲战",
+"en": "AHAGGAR · DESERT ARMOR"
 },
 {
-"key": "point.A@sands",
-"zh": "A 边境哨所",
-"en": "A Border Post"
+"key": "faction.atk.role@hoggar",
+"zh": "进攻  ·  从南边打进河谷",
+"en": "ATTACK  ·  PUSH UP THE VALLEY"
 },
 {
-"key": "point.B@sands",
-"zh": "B 油田",
-"en": "B Oilfield"
+"key": "faction.def.role@hoggar",
+"zh": "防守  ·  守住北边的老堡",
+"en": "DEFEND  ·  HOLD THE OLD FORT"
 },
 {
-"key": "point.C@sands",
-"zh": "C 镇子",
-"en": "C Town"
+"key": "faction.atk.desc@hoggar",
+"zh": "从南边的主基地出发（车场、直升机坪、跑道都在基地里）：先拿下绿洲村 A，再打西边台地上的阿塞克雷姆 B、谷中间的土堡村 C、干涸水库的大坝 D，最后攻下北边山口的老堡 E。谷里到处是火山岩梁和冲沟：车体藏在梁后面打，干河床是一条绕侧翼的暗道。",
+"en": "Roll out of the southern main base (motor pool, helipads and runway are all inside): take the Oasis A, then Assekrem B on the western plateau, the Ksar C in the middle of the valley, the Dam D of the dried-up reservoir, and finally the Old Fort E at the northern pass. The valley is full of lava ridges and gullies: fight hull-down behind the crests — the dry wadi is a hidden flanking route."
 },
 {
-"key": "point.D@sands",
-"zh": "D 空军基地",
-"en": "D Airbase"
+"key": "faction.def.desc@hoggar",
+"zh": "守住宽谷：绿洲村 A、阿塞克雷姆 B、土堡村 C、大坝 D、老堡 E 一个一个守。占着高处（阿塞克雷姆台地、山口两边的山肩）往下打，土堡村的巷子和废墟里能藏车。",
+"en": "Hold the valley point by point: Oasis A, Assekrem B, Ksar C, the Dam D and the Old Fort E. Fight from the high ground (the Assekrem plateau, the shoulders of the pass); the ksar's alleys and ruins can hide a tank."
 },
 {
-"key": "point.E@sands",
-"zh": "E 岭上指挥部",
-"en": "E Ridge Command"
+"key": "point.A@hoggar",
+"zh": "A 绿洲村",
+"en": "A Oasis"
 },
 {
-"key": "spawn.redbase@sands",
+"key": "point.B@hoggar",
+"zh": "B 阿塞克雷姆",
+"en": "B Assekrem"
+},
+{
+"key": "point.C@hoggar",
+"zh": "C 土堡村",
+"en": "C Ksar"
+},
+{
+"key": "point.D@hoggar",
+"zh": "D 大坝",
+"en": "D Dam"
+},
+{
+"key": "point.E@hoggar",
+"zh": "E 老堡",
+"en": "E Old Fort"
+},
+{
+"key": "spawn.redbase@hoggar",
 "zh": "攻方主基地（营区、车场、直升机）",
 "en": "Main Base (camp, motor pool, helos)"
 },
 {
-"key": "spawn.af2@sands",
+"key": "spawn.af2@hoggar",
 "zh": "攻方主基地机场（固定翼）",
 "en": "Main Base Airfield (jets)"
 },
 {
-"key": "spawn.camp@sands",
+"key": "spawn.camp@hoggar",
 "zh": "守方主基地（营区、车场、直升机）",
 "en": "Main Base (camp, motor pool, helos)"
+},
+{
+"key": "operation.day@hoggar",
+"zh": "阿哈加尔突破",
+"en": "AHAGGAR BREAKTHROUGH"
+},
+{
+"key": "stage.oasis@hoggar",
+"zh": "拿下绿洲村",
+"en": "TAKE THE OASIS"
+},
+{
+"key": "stage.oasis.atk@hoggar",
+"zh": "冲进南边的绿洲村，拿下 A（椰枣林里能藏车）",
+"en": "Storm the oasis in the south and take A (the palm grove hides tanks)"
+},
+{
+"key": "stage.oasis.def@hoggar",
+"zh": "守住绿洲村 A，别让敌人进谷",
+"en": "Hold the Oasis A, keep them out of the valley"
+},
+{
+"key": "stage.oasis.short@hoggar",
+"zh": "绿洲",
+"en": "OASIS"
+},
+{
+"key": "stage.assekrem@hoggar",
+"zh": "夺取阿塞克雷姆",
+"en": "TAKE ASSEKREM"
+},
+{
+"key": "stage.assekrem.atk@hoggar",
+"zh": "爬上西边的玄武岩台地，拿下阿塞克雷姆 B",
+"en": "Climb the western basalt plateau and take Assekrem B"
+},
+{
+"key": "stage.assekrem.def@hoggar",
+"zh": "守住阿塞克雷姆 B：台地上看得远，压住谷底",
+"en": "Hold Assekrem B: the plateau overlooks the valley floor"
+},
+{
+"key": "stage.assekrem.short@hoggar",
+"zh": "阿塞克雷姆",
+"en": "ASSEKREM"
+},
+{
+"key": "stage.ksar@hoggar",
+"zh": "攻占土堡村",
+"en": "TAKE THE KSAR"
+},
+{
+"key": "stage.ksar.atk@hoggar",
+"zh": "过干河床打进土堡村，拿下 C（巷子里小心伏击）",
+"en": "Cross the dry wadi and take the Ksar C (watch for ambushes in the alleys)"
+},
+{
+"key": "stage.ksar.def@hoggar",
+"zh": "守住土堡村 C，在巷子和废墟里打",
+"en": "Hold the Ksar C among the alleys and ruins"
+},
+{
+"key": "stage.ksar.short@hoggar",
+"zh": "土堡村",
+"en": "KSAR"
+},
+{
+"key": "stage.dam@hoggar",
+"zh": "夺取大坝",
+"en": "TAKE THE DAM"
+},
+{
+"key": "stage.dam.atk@hoggar",
+"zh": "绕过干涸的水库，拿下大坝 D（库底没有掩护）",
+"en": "Skirt the dried-up reservoir and take the Dam D (no cover on the lake bed)"
+},
+{
+"key": "stage.dam.def@hoggar",
+"zh": "守住大坝 D",
+"en": "Hold the Dam D"
+},
+{
+"key": "stage.dam.short@hoggar",
+"zh": "大坝",
+"en": "DAM"
+},
+{
+"key": "stage.bordj@hoggar",
+"zh": "攻下老堡",
+"en": "TAKE THE OLD FORT"
+},
+{
+"key": "stage.bordj.atk@hoggar",
+"zh": "最后一个：拿下北边山口的老堡 E，结束战斗",
+"en": "Last one: take the Old Fort E at the northern pass to win"
+},
+{
+"key": "stage.bordj.def@hoggar",
+"zh": "最后一道防线：死守老堡 E（两边山肩居高临下）",
+"en": "Last line: hold the Old Fort E — the shoulders on both sides look down on the road"
+},
+{
+"key": "stage.bordj.short@hoggar",
+"zh": "老堡",
+"en": "FORT"
+},
+{
+"key": "place.hoggar",
+"zh": "阿哈加尔",
+"en": "Ahaggar"
 },
 {
 "key": "spawn.af3",
 "zh": "守方主基地机场（固定翼）",
 "en": "Main Base Airfield (jets)"
-},
-{
-"key": "spawn.afield@sands",
-"zh": "空军基地（战斗机）",
-"en": "Airbase (jets)"
-},
-{
-"key": "hud.tip.3@sands",
-"zh": "地图上的载具生成点按 E 生成坦克、装甲车、直升机和飞机，走过去按 E 上车。",
-"en": "Press E at a vehicle pad to spawn tanks, APCs, helicopters and jets; walk up and press E to get in."
-},
-{
-"key": "operation.opening@sands",
-"zh": "夜间突击",
-"en": "NIGHT ASSAULT"
 },
 {
 "key": "operation.dawn",
@@ -6957,8 +6627,8 @@
 },
 {
 "key": "operation.day",
-"zh": "沙海突击",
-"en": "DESERT ASSAULT"
+"zh": "白昼突击",
+"en": "DAYLIGHT ASSAULT"
 },
 {
 "key": "operation.dusk",
@@ -6969,86 +6639,6 @@
 "key": "operation.night",
 "zh": "夜间突击",
 "en": "NIGHT ASSAULT"
-},
-{
-"key": "stage.border@sands",
-"zh": "突破边境",
-"en": "BREACH THE BORDER"
-},
-{
-"key": "stage.border.atk@sands",
-"zh": "越过沙墙和反坦克壕，拿下边境哨所 A",
-"en": "Cross the berm and the tank ditch, take Border Post A"
-},
-{
-"key": "stage.border.def@sands",
-"zh": "守住边境哨所 A，把敌人挡在沙墙外",
-"en": "Hold Border Post A and stop them at the berm"
-},
-{
-"key": "stage.border.short@sands",
-"zh": "边境",
-"en": "BORDER"
-},
-{
-"key": "stage.oil@sands",
-"zh": "夺取油田",
-"en": "TAKE THE OILFIELD"
-},
-{
-"key": "stage.oil.atk@sands",
-"zh": "拿下油田 B（油井在烧，小心烟里的敌人）",
-"en": "Take Oilfield B (wells burning: watch the smoke)"
-},
-{
-"key": "stage.oil.def@sands",
-"zh": "守住油田 B",
-"en": "Hold Oilfield B"
-},
-{
-"key": "stage.oil.short@sands",
-"zh": "油田",
-"en": "OILFIELD"
-},
-{
-"key": "stage.town@sands",
-"zh": "攻入镇子",
-"en": "TAKE THE TOWN"
-},
-{
-"key": "stage.town.atk@sands",
-"zh": "打进镇子，拿下据点 C",
-"en": "Fight into the town and take C"
-},
-{
-"key": "stage.town.def@sands",
-"zh": "守住镇子 C，巷战拖住敌人",
-"en": "Hold Town C street by street"
-},
-{
-"key": "stage.town.short@sands",
-"zh": "镇子",
-"en": "TOWN"
-},
-{
-"key": "stage.airfield.atk@sands",
-"zh": "拿下空军基地 D",
-"en": "Take Airbase D"
-},
-{
-"key": "stage.airfield.def@sands",
-"zh": "守住空军基地 D",
-"en": "Hold Airbase D"
-},
-{
-"key": "stage.hq.atk@sands",
-"zh": "翻上岩岭，攻下指挥部 E，结束战斗",
-"en": "Climb the ridge and take Command E to win"
-},
-{
-"key": "stage.hq.def@sands",
-"zh": "最后一道防线：死守岭上指挥部 E",
-"en": "Last line: hold Ridge Command E at all costs"
 },
 {
 "key": "wt.r.drv",
@@ -7797,8 +7387,8 @@
 },
 {
 "key": "xr.altHint",
-"zh": "按住 Alt：用鼠标指部件看名字、状态",
-"en": "Hold Alt: point at parts to see names and status"
+"zh": "按住 Ctrl：用鼠标指部件看名字、状态",
+"en": "Hold Ctrl: point at parts to see names and status"
 },
 {
 "key": "xr.hurt",
@@ -8346,6 +7936,76 @@
 "en": "Rotor"
 },
 {
+"key": "wt.hRotor",
+"zh": "转　速",
+"en": "RPM"
+},
+{
+"key": "wt.coll",
+"zh": "总　距",
+"en": "Collective"
+},
+{
+"key": "wt.hover",
+"zh": "悬　停",
+"en": "Hover"
+},
+{
+"key": "wt.hoverOn",
+"zh": "定高",
+"en": "ALT HOLD"
+},
+{
+"key": "wt.ccip",
+"zh": "命中计算",
+"en": "CCIP"
+},
+{
+"key": "wt.chaffH",
+"zh": "干扰弹",
+"en": "Chaff"
+},
+{
+"key": "wt.gunH",
+"zh": "机　炮",
+"en": "Cannon"
+},
+{
+"key": "wt.auto",
+"zh": "自动",
+"en": "AUTO"
+},
+{
+"key": "wt.ircm",
+"zh": "红外对抗",
+"en": "IR jammer"
+},
+{
+"key": "wt.on",
+"zh": "开",
+"en": "ON"
+},
+{
+"key": "wt.rof",
+"zh": "射　速",
+"en": "Rate"
+},
+{
+"key": "wt.rofHi",
+"zh": "高",
+"en": "HIGH"
+},
+{
+"key": "air.hoverOn",
+"zh": "悬停：开（Shift 升、Z 降，A / D 左右倾斜，W / S 前后，高度定住）",
+"en": "Hover ON (Shift up, Z down, A / D bank, W / S fore-aft, altitude held)"
+},
+{
+"key": "air.hoverOff",
+"zh": "悬停：关",
+"en": "Hover OFF"
+},
+{
 "key": "wt.ab",
 "zh": "加力",
 "en": "WEP"
@@ -8502,13 +8162,13 @@
 },
 {
 "key": "rd.keys",
-"zh": "Alt + R 开关 · Q 量程 · E 模式 · Z 扫描",
-"en": "Alt + R on/off · Q range · E mode · Z scan"
+"zh": "0 开关 · 7 量程 · 8 模式 · 9 扫描",
+"en": "0 on/off · 7 range · 8 mode · 9 scan"
 },
 {
 "key": "rd.keys2",
-"zh": "←→ 左右偏转 · Alt + T 选目标 · F 锁定 · ↑↓ / 滚轮 俯仰 · C 回中",
-"en": "←→ slew · Alt + T target · F lock · ↑↓/wheel elev · C center"
+"zh": "←→ 左右偏转 · ↑↓ 俯仰 · - 回中 · R 选目标 · Y 锁定",
+"en": "←→ slew · ↑↓ elev · - center · R target · Y lock"
 },
 {
 "key": "rd.scanT",
@@ -8552,8 +8212,8 @@
 },
 {
 "key": "rd.isOff",
-"zh": "雷达关着（Alt+R 打开）",
-"en": "Radar is off (Alt+R)"
+"zh": "雷达关着（按 0 打开）",
+"en": "Radar is off (press 0)"
 },
 {
 "key": "rd.cantSee",
@@ -12006,20 +11666,6 @@
 ]
 },
 {
-"zh": "沙海",
-"en": "sands",
-"files": [
-"ServerScriptService/Main/Places.lua"
-]
-},
-{
-"zh": "雪山",
-"en": "snow",
-"files": [
-"ServerScriptService/Main/Places.lua"
-]
-},
-{
 "zh": "射程内敌机 %d 架 · 准星转过去",
 "en": "%d hostile aircraft in range · swing toward them",
 "files": [
@@ -12083,15 +11729,15 @@
 ]
 },
 {
-"zh": "雷达关着：Alt+R 打开雷达才能锁定",
-"en": "Radar is off: Alt+R to switch it on before locking",
+"zh": "雷达关着：按 0 打开雷达才能锁定",
+"en": "Radar is off: press 0 to switch it on before locking",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "雷达关着（不会被敌机告警器发现）· Alt+R 打开",
-"en": "Radar off (enemy RWRs can't see you) · Alt+R to switch on",
+"zh": "雷达关着（不会被敌机告警器发现）· 按 0 打开",
+"en": "Radar off (enemy RWRs can't see you) · press 0 to switch on",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12139,8 +11785,8 @@
 ]
 },
 {
-"zh": "○ 雷达关 · Alt+R 打开 · ",
-"en": "○ RADAR OFF · Alt+R · ",
+"zh": "○ 雷达关 · 0 打开 · ",
+"en": "○ RADAR OFF · 0 · ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12347,6 +11993,13 @@
 {
 "zh": "V 出座舱 · 鼠标转头看（停 2.5 秒回正、C 立刻回正）· 滚轮变焦 · 中间小点对准屏幕边的按键左键按 · K 导演镜头 · L 座舱灯 · U 藏界面",
 "en": "V exit cockpit · mouse turns your head (recenters after 2.5 s, C at once) · wheel zoom · dot on a bezel key + click · K free cam · L lights · U hide UI",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Interior.lua"
+]
+},
+{
+"zh": "V 进车内第一人称（再按 V 回车外；F2～F5 直接坐到驾驶员 / 炮长 / 车长 / 装填手）",
+"en": "V: first person inside the tank (V again to leave; F2-F5 jump to a crew seat)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Interior.lua"
 ]
@@ -13322,6 +12975,20 @@
 ]
 },
 {
+"zh": "平时：降（总距）",
+"en": "Collective down",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "平时：升（总距）",
+"en": "Collective up",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "紧凑（85%）",
 "en": "Compact (85%)",
 "files": [
@@ -13378,6 +13045,13 @@
 ]
 },
 {
+"zh": "远",
+"en": "Far",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "完全跟着机身",
 "en": "Full",
 "files": [
@@ -13413,8 +13087,57 @@
 ]
 },
 {
+"zh": "直升机按键",
+"en": "Helicopter keys",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "高",
 "en": "High",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "悬停（开 / 关）",
+"en": "Hover (toggle)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "悬停时：往后",
+"en": "Hover: back",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "悬停时：上升",
+"en": "Hover: climb",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "悬停时：下降",
+"en": "Hover: descend",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "悬停时：往前",
+"en": "Hover: forward",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "远处山坡上的树林画多远（远处只画轮廓片，很省）；机器吃力就选标准",
+"en": "How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -13560,6 +13283,20 @@
 ]
 },
 {
+"zh": "机头往左",
+"en": "Nose left",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "机头往右",
+"en": "Nose right",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "否",
 "en": "Off",
 "files": [
@@ -13569,6 +13306,13 @@
 {
 "zh": "是",
 "en": "On",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "按一个键……",
+"en": "Press a key…",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -13602,6 +13346,20 @@
 ]
 },
 {
+"zh": "往左滚 / 悬停时往左倾斜",
+"en": "Roll left / hover: bank left",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "往右滚 / 悬停时往右倾斜",
+"en": "Roll right / hover: bank right",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "机库、科技树、设置整体放大，字更清楚",
 "en": "Scales the hangar, tech tree and settings",
 "files": [
@@ -13623,6 +13381,20 @@
 ]
 },
 {
+"zh": "空格",
+"en": "Space",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "标准",
+"en": "Standard",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "标准（100%）",
 "en": "Standard (100%)",
 "files": [
@@ -13632,6 +13404,13 @@
 {
 "zh": "跟随系统",
 "en": "System",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "短按切换；长按照旧是回机库",
+"en": "Tap to toggle; hold still returns to hangar",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -13660,6 +13439,20 @@
 {
 "zh": "开车的鼠标灵敏度",
 "en": "Vehicle mouse sensitivity",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "很远",
+"en": "Very far",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "视距",
+"en": "View distance",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -15419,28 +15212,6 @@
 "Rocket launcher against tanks, APCs and bunkers",
 "Shoulder SAM that locks onto helicopters and jets",
 "M4 and a medkit that heals nearby teammates and quickly revives downed ones",
-"PVP",
-"PVE MISSIONS",
-"MISSIONS",
-"Fight the AI and unlock missions one by one; clears pay coins (double the first time) for vehicles and attachments",
-"MISSION {1}",
-"Over the Berm",
-"Seize the Oilfield",
-"Night Raid on the Town",
-"Desert Encounter",
-"Breakthrough",
-"Steel Tide",
-"Full Sweep",
-"Desert Storm",
-"Breaching the Sand Sea",
-"Infantry Only",
-"Border Line",
-"Deep in the Sand Sea",
-"Night Tank Battle",
-"Operation Hammer",
-"Sand Sea Showdown",
-"Final Battle",
-"BRIEFING",
 "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)",
 "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (M toggles)",
 "AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)",
@@ -15451,10 +15222,10 @@
 "Bombs: single",
 "Bombs: pair",
 "Bombs: salvo (all of this type, one after another)",
-"Target point set: steer by the arrow, bombs release automatically over the red box (Alt+MMB at the sky clears it)",
+"Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)",
 "Target point cleared",
 "BOMBSIGHT",
-"F7 exit · F drop · Shift+B single / pair / salvo · Alt+MMB target point (auto release) · Z zoom · mouse left/right adjusts heading",
+"F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading",
 "ALT  {1} m",
 "GS  {1} km/h",
 "FALL  {1} s",
@@ -15471,44 +15242,6 @@
 "CLUTTER",
 "Radar lost the target",
 "Target notched (beaming) — radar lock lost",
-"An enemy reinforced platoon holds the border post, no armour. Cross the berm and the anti-tank ditch and take objective A.",
-"Two enemy platoons hold the border post and the oilfield with MG nests. Take both objectives.",
-"A mechanised company holds the line up to the town with Bradleys, Strykers and JLTVs. Take three objectives under cover of night; bring anti-tank weapons.",
-"Meeting engagement in the Sand Sea, a few tanks and IFVs on both sides. Break the border berm and take the oilfield: two objectives.",
-"M1A1 tanks and Bradleys defend in depth. Take four objectives in a row and tear the line open.",
-"Tank duel: an M1A1/M1A2 company against our T-90Ms and Type 99As. Take three objectives in a row across the Sand Sea.",
-"The enemy main body falls back to the ridge, five objectives in layered defence. Break through all five stages.",
-"Heavy enemy group of M1A2s, M1A1s and Bradleys; our T-90Ms, Type 99As and BMP-3s attack together. Break through all five stages of the Sand Sea.",
-"Sand Sea front: a motorised company with Bradleys, Strykers and a few M1A1s. Our BMP-3 battalion breaches two berm lines.",
-"Elite enemy infantry with no vehicles; open ground and many snipers. Take the first three objectives of the Sand Sea.",
-"A border defence line with M1A2s, Bradleys and M1150 breachers. T-90Ms and BMP-3s cover the infantry onto three objectives.",
-"Exploit the breach: enemy tanks and IFVs counter-attack together. Take the objectives of four stages in a row.",
-"Night tank battle in the Sand Sea: five M1A2/M1A1s against our four T-90Ms, Type 99As and Type 96s. Use thermals and shoot first. Take the objectives of four stages.",
-"All-out assault: 30 enemies and 4 armoured vehicles hold out. Take all five objectives.",
-"The enemy's last armoured reserve of M1A2s, M1A1s and Bradleys. Break through all five stages of the Sand Sea.",
-"Everything the enemy has left: 36 troops and 5 armoured vehicles. Break through all five stages of the Sand Sea and take the ridge command post.",
-"Capture {1} objectives",
-"Deplete the enemy's {1} tickets",
-"Enemies {1} · Allies {2}",
-"Reward {1} coins (doubled first time)",
-"First clear reward ◉ {1}",
-"Replay reward ◉ {1}",
-"Clear mission {1} first",
-"✓ CLEARED",
-"START",
-"PvE {1} · {2} · {3}",
-"Mission complete",
-"Next round: mission {1}",
-"The next mission is on another map: open PLAY → MISSIONS and pick mission {1}",
-"All missions cleared",
-"Mission failed — retrying mission {1}",
-"This server is busy with another mode — restart the test in Studio to pick a mission",
-"Taking you to a new mission server…",
-"That mission is locked (clear mission {1} first)",
-"PvE: all players are on the attacking side",
-"This server is playing PvE mission {1} · {2}",
-"Other players are on PvE mission {1} here — you joined them on the attacking side",
-"Mission ended — this server is back to PvP",
 "{1} coins",
 "+{1} coins this round",
 "Level reward +{1} coins",
@@ -15720,10 +15453,10 @@
 "Test flight: {1} (all modifications; there was no room on the runway / helipad, so you start in the air with the target area ahead; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)",
 "Test flight: {1} (all modifications; you start on the test range helipad, raise the collective to lift off; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)",
 "The test range is still being set up (server just started) — your test drive starts by itself when it's ready",
-"The Snow Peaks map is still being generated (server just started) — your test drive starts by itself when it's ready",
-"A battle is on the Snow Peaks map right now: this test drive is on the test range",
-"A battle is starting on the Snow Peaks map: test drive over, back to the hangar",
-"Test drive on Snow Peaks: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)",
+"The Ahaggar map is still being generated (server just started) — your test drive starts by itself when it's ready",
+"A battle is on the Ahaggar map right now: this test drive is on the test range",
+"A battle is starting on the Ahaggar map: test drive over, back to the hangar",
+"Test drive on Ahaggar: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)",
 "Can't repair: research the \"Parts\" modification first",
 "No extinguisher: research the \"FPE\" modification first",
 "Killed {1}",
@@ -15791,7 +15524,7 @@
 "Steel City",
 "Snow Peaks",
 "Sea of Sand",
-"Test range server · Snow Peaks",
+"Test range server · Ahaggar",
 "Go to",
 "This map has its own server — you'll be teleported",
 "PREPARATION · HOLD POSITION",
@@ -15815,6 +15548,7 @@
 "SMK",
 "X-RAY",
 "X-ray isn't available from inside the vehicle: go outside first",
+"Auto-tracker: the laser locked this vehicle and the sight follows it (move the mouse to release)",
 "Press F to enter",
 "Port lost",
 "Alongside the pier: missiles reloaded, repairing",
@@ -15908,9 +15642,9 @@
 "No lock",
 "Radar lock required (semi-active radar missiles need your radar on the target)",
 "Fired without lock: the missile turns on its own seeker and searches ahead",
-"Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Alt+F locks it; beaming breaks the lock) · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out",
-"W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · Alt+R radar on/off · Alt+Q radar range · Alt+E radar mode (RWS / TWS / ACM) · Alt+Z scan pattern · ←/→ slew the radar left / right · Alt+↑↓ / Alt+wheel radar antenna elevation · Alt+C center antenna · Alt+T select radar target · Alt+F radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · Space bail out",
-"Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D sidestep · Q/E turn the nose · Alt free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit",
+"Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out",
+"W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out",
+"Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit",
 "SPD km/h",
 "ALT m",
 "Flares",
@@ -16042,7 +15776,7 @@
 "At {1} km/h hold S to lift off — the gear retracts by itself. W nose down, S nose up, A / D roll; bank and pull S to turn",
 "LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them), F missile (1–6 stores, lock first), X flares. To land: G gear down, Ctrl throttle down, point the nose at the runway, stop to rearm and repair",
 "Wait for the rotor to spin up (RPM 100% on the HUD)",
-"Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D sidestep, Q / E turn",
+"Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)",
 "It keeps its momentum: aim higher to flare and brake. LMB gun, F rockets / missiles, Space to get out",
 "You fly the drone from a tablet while standing where you are — stay covered",
 "The mouse steers, W / S speed, A / D roll",
@@ -16450,6 +16184,8 @@
 "ERA {1}/{2}",
 "APS {1}/{2}",
 "30 mm autocannon",
+"30 mm 2A42 autocannon",
+"Snow peak models not imported: {1} (those mountains are not drawn and aircraft will not hit them)",
 "35 mm AA gun",
 "20 mm Gatling",
 "Coaxial MG",
@@ -16583,38 +16319,6 @@
 "60-round drum: suppressing fire, heavy and slow",
 "Weapon light: lights the way at night; steadier hip-fire",
 "Visible laser: far better hip-fire, but enemies see the beam",
-"STEEL CITY · URBAN ARMOR",
-"ATTACK  ·  PUSH IN FROM THE SOUTH",
-"DEFEND  ·  HOLD THE CITY",
-"Roll out of the southern main base (motor pool, helipads and runway are all inside): take Steel Works A, then the Park B, Central Square C and the Rail Station D, and finally the TV Tower E in the north. Narrow streets and buildings block sight: watch corners and gaps. Trees fall when rammed; shells can bring buildings down.",
-"A Steel Works",
-"B Park",
-"C Central Square",
-"D Rail Station",
-"E TV Tower",
-"Main Base (camp, motor pool, helos)",
-"Main Base Airfield (jets)",
-"STEEL CITY ASSAULT",
-"TAKE THE STEEL WORKS",
-"Break into the works yard and take A",
-"Hold the Steel Works A, keep them out of the city",
-"WORKS",
-"TAKE THE PARK",
-"Push through the trees and take Park B (trees fall when rammed)",
-"Hold Park B",
-"PARK",
-"TAKE THE SQUARE",
-"Fight to the center and take Central Square C",
-"Hold Central Square C street by street",
-"SQUARE",
-"TAKE THE STATION",
-"Take the Rail Station D (wagons give cover)",
-"Hold the Rail Station D",
-"STATION",
-"TAKE THE TV TOWER",
-"Last one: take the TV Tower E in the north to win",
-"Last line: hold the TV Tower E at all costs",
-"TOWER",
 "SNOW PEAKS",
 "ALPINE BREAKTHROUGH",
 "A frozen alpine valley (about 7 × 18 km) with a runway at each main base and snow peaks as far as the eye can see: ridges, gullies and rock outcrops, a war-torn village, a sawmill, a hillside radar station, a hydro plant by the ice lake and the mountain pass · trees fall, houses collapse",
@@ -16628,6 +16332,8 @@
 "C Village",
 "D Hydro Plant",
 "E Mountain Pass",
+"Main Base (camp, motor pool, helos)",
+"Main Base Airfield (jets)",
 "SNOW PEAKS BREAKTHROUGH",
 "TAKE THE SAWMILL",
 "Storm the sawmill in the south and take A (log piles give cover)",
@@ -16649,36 +16355,44 @@
 "Last one: take the Mountain Pass E in the north to win",
 "Last line: hold the Pass E — the shoulders on both sides look down on the road",
 "PASS",
-"SEA OF SAND · ARMORED ASSAULT",
-"ATTACK  ·  ARMORED ASSAULT",
-"DEFEND  ·  DEFENSE IN DEPTH",
-"Push north from the forward base and airstrip: breach the border berm and take Outpost A, then the Oilfield B, Town C and Airbase D, and finally Command E on the ridge. Spawn at the assault position in front of each objective. Every death costs one reinforcement; run out and you lose.",
-"A Border Post",
-"B Oilfield",
-"C Town",
-"D Airbase",
-"E Ridge Command",
-"Press E at a vehicle pad to spawn tanks, APCs, helicopters and jets; walk up and press E to get in.",
-"NIGHT ASSAULT",
+"AHAGGAR",
+"DESERT BREAKTHROUGH",
+"The volcanic Ahaggar massif deep in the Sahara: a wide valley (about 2.4 × 5 km) of gravel desert, a dry wadi, a basalt plateau and black lava outcrops, ringed by volcanic spires and mesas hundreds of metres high; each main base has a runway and the airspace is 40 × 40 km · trees fall, houses collapse",
+"AHAGGAR · DESERT ARMOR",
+"DEFEND  ·  HOLD THE OLD FORT",
+"Roll out of the southern main base (motor pool, helipads and runway are all inside): take the Oasis A, then Assekrem B on the western plateau, the Ksar C in the middle of the valley, the Dam D of the dried-up reservoir, and finally the Old Fort E at the northern pass. The valley is full of lava ridges and gullies: fight hull-down behind the crests — the dry wadi is a hidden flanking route.",
+"Hold the valley point by point: Oasis A, Assekrem B, Ksar C, the Dam D and the Old Fort E. Fight from the high ground (the Assekrem plateau, the shoulders of the pass); the ksar's alleys and ruins can hide a tank.",
+"A Oasis",
+"B Assekrem",
+"C Ksar",
+"D Dam",
+"E Old Fort",
+"AHAGGAR BREAKTHROUGH",
+"TAKE THE OASIS",
+"Storm the oasis in the south and take A (the palm grove hides tanks)",
+"Hold the Oasis A, keep them out of the valley",
+"OASIS",
+"TAKE ASSEKREM",
+"Climb the western basalt plateau and take Assekrem B",
+"Hold Assekrem B: the plateau overlooks the valley floor",
+"ASSEKREM",
+"TAKE THE KSAR",
+"Cross the dry wadi and take the Ksar C (watch for ambushes in the alleys)",
+"Hold the Ksar C among the alleys and ruins",
+"KSAR",
+"TAKE THE DAM",
+"Skirt the dried-up reservoir and take the Dam D (no cover on the lake bed)",
+"Hold the Dam D",
+"DAM",
+"TAKE THE OLD FORT",
+"Last one: take the Old Fort E at the northern pass to win",
+"Last line: hold the Old Fort E — the shoulders on both sides look down on the road",
+"FORT",
+"Ahaggar",
 "DAWN ASSAULT",
-"DESERT ASSAULT",
+"DAYLIGHT ASSAULT",
 "DUSK ASSAULT",
-"BREACH THE BORDER",
-"Cross the berm and the tank ditch, take Border Post A",
-"Hold Border Post A and stop them at the berm",
-"BORDER",
-"TAKE THE OILFIELD",
-"Take Oilfield B (wells burning: watch the smoke)",
-"Hold Oilfield B",
-"OILFIELD",
-"TAKE THE TOWN",
-"Fight into the town and take C",
-"Hold Town C street by street",
-"TOWN",
-"Take Airbase D",
-"Hold Airbase D",
-"Climb the ridge and take Command E to win",
-"Last line: hold Ridge Command E at all costs",
+"NIGHT ASSAULT",
 "Driver",
 "Commander",
 "Loader",
@@ -16812,7 +16526,7 @@
 "Traverse / elevation drives",
 "ERA",
 "Other",
-"Hold Alt: point at parts to see names and status",
+"Hold Ctrl: point at parts to see names and status",
 "Damaged",
 "Destroyed / KIA",
 "Tracks / wheels",
@@ -16907,6 +16621,18 @@
 "Tail rotor lost: spinning",
 "Controls damaged: sluggish",
 "Rotor",
+"RPM",
+"Collective",
+"Hover",
+"ALT HOLD",
+"CCIP",
+"Chaff",
+"IR jammer",
+"ON",
+"Rate",
+"HIGH",
+"Hover ON (Shift up, Z down, A / D bank, W / S fore-aft, altitude held)",
+"Hover OFF",
 "WEP",
 "IAS",
 "TAS",
@@ -16918,7 +16644,6 @@
 "Bombs",
 "Rockets",
 "Tracking",
-"Chaff",
 "Cannon auto",
 "Oil",
 "Selected weapon: {1} {2}",
@@ -16931,8 +16656,8 @@
 "Radar range {1} km",
 "Missile seeker active",
 "Datalink lost",
-"Alt + R on/off · Q range · E mode · Z scan",
-"←→ slew · Alt + T target · F lock · ↑↓/wheel elev · C center",
+"0 on/off · 7 range · 8 mode · 9 scan",
+"←→ slew · ↑↓ elev · - center · R target · Y lock",
 "Scan ±{1}° · {2} bar (frame {3} s)",
 "range-while-search",
 "track-while-scan (fire Fox-3 at the selected track without a lock)",
@@ -16940,7 +16665,7 @@
 "Radar antenna centered",
 "hi {1} / lo {2} km",
 "No radar contacts",
-"Radar is off (Alt+R)",
+"Radar is off (press 0)",
 "The radar can't see that target",
 "Too far to lock (within {1} km)",
 "Target too far off the nose — turn toward it",
@@ -17438,8 +17163,6 @@
 "Urban grey",
 "Winter",
 "Woodland",
-"sands",
-"snow",
 "%d hostile aircraft in range · swing toward them",
 "AIR",
 "HELO",
@@ -17448,15 +17171,15 @@
 "On the lead circle: fire · Q radar lock",
 "Put the pipper on the lead circle · Q radar lock",
 "RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock",
-"Radar is off: Alt+R to switch it on before locking",
-"Radar off (enemy RWRs can't see you) · Alt+R to switch on",
+"Radar is off: press 0 to switch it on before locking",
+"Radar off (enemy RWRs can't see you) · press 0 to switch on",
 "Ranging radar only",
 "SEARCH %.1f km · TRK %d",
 "Searching: no aircraft in range",
 "Track lost — lock released",
 "◉ RADAR · SEARCH (emitting, reveals you) · ",
 "◉ RADAR · TRACK (enemy RWR alerted) · ",
-"○ RADAR OFF · Alt+R · ",
+"○ RADAR OFF · 0 · ",
 "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown",
 "Reloading %.1f s",
 " coins",
@@ -17479,6 +17202,7 @@
 "T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV",
 "TROOP",
 "V exit cockpit · mouse turns your head (recenters after 2.5 s, C at once) · wheel zoom · dot on a bezel key + click · K free cam · L lights · U hide UI",
+"V: first person inside the tank (V again to leave; F2-F5 jump to a crew seat)",
 "WSO",
 "arrows traverse / elevate · WASD drive · ",
 "click: ",
@@ -17599,6 +17323,8 @@
 "Chase camera FOV (aircraft)",
 "Chase camera FOV (vehicles)",
 "Codes from events and updates (not case sensitive); rewards go straight to your profile.",
+"Collective down",
+"Collective up",
 "Compact (85%)",
 "Controls",
 "Crew voice",
@@ -17607,11 +17333,19 @@
 "Explosions, gunfire, rough ground",
 "Extra factor in sights and pods",
 "Extra large (130%)",
+"Far",
 "Full",
 "Game settings",
 "Graphics quality",
 "Ground battles",
+"Helicopter keys",
 "High",
+"Hover (toggle)",
+"Hover: back",
+"Hover: climb",
+"Hover: descend",
+"Hover: forward",
+"How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices",
 "How fast the mouse-aim reticle moves (times the overall setting)",
 "Interface scale",
 "Invert mouse Y",
@@ -17631,21 +17365,29 @@
 "Navigation",
 "No matches",
 "None (level horizon)",
+"Nose left",
+"Nose right",
 "Off",
 "On",
+"Press a key…",
 "Redeem",
 "Redeem code",
 "Redeeming…",
 "Reset to default",
+"Roll left / hover: bank left",
+"Roll right / hover: bank right",
 "Scales the hangar, tech tree and settings",
 "Search settings…",
 "Sound",
 "Standard (100%)",
 "System",
+"Tap to toggle; hold still returns to hangar",
 "Too fast — wait two seconds",
 "Turret traverse and looking around (times the overall setting)",
 "Ultra",
 "Vehicle mouse sensitivity",
+"Very far",
+"View distance",
 "War Thunder leaves gear to you (G); flaps are automatic",
 "With mouse aim the horizon always stays level",
 "You already have everything from this code",

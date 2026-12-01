@@ -17,7 +17,7 @@ local Places = {}
 -- 地点名里的字 → 哪一种（先认训练场：「雪山训练场」是训练场）
 local WORDS = {
   { "range", { "训练场", "訓練場", "试驾", "試駕", "range", "training", "testdrive", "test drive" } },
-  { "snow", { "雪山", "snow" } },
+  { "hoggar", { "阿哈加尔", "哈加尔", "hoggar", "ahaggar", "雪山", "snow" } },   -- 原来叫「雪山」的地点照样开这张（12-01 雪山换成阿哈加尔）
 }
 function Places.roleOfName(name)
   if type(name) ~= "string" then return nil end
@@ -112,7 +112,7 @@ function Places.init(G)
   -- 这一种服务器开哪张图（nil = 投票）
   function G.placeMap()
     local r = G.placeRole
-    if r == "range" then return Config.RangeMap or "snow" end
+    if r == "range" then return Config.RangeMap or "hoggar" end
     if r ~= "all" and Map.profile(r) then return r end
     return nil
   end

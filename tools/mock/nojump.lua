@@ -11,7 +11,7 @@ local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
 
 T.wtMode = true
-T.mapName = "snow"
+T.mapName = "hoggar"
 local G = T.boot()
 G.fortsHold = true
 G.navyNoAI = true

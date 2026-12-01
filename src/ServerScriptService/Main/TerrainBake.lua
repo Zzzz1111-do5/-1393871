@@ -6,7 +6,7 @@
 --   手动的用法：在 Studio「编辑」模式（不要点「开始」）打开「视图 → 命令栏」，粘贴这一行、回车：
 --       require(game.ServerScriptService.Main.TerrainBake)()
 --   Output 里每 5 秒报一次进度，做完写「烘焙完了」（几分钟，这期间 Studio 会有点卡），然后按 Ctrl + S 存档（地点文件会大一些）。
---   之后换脚本请用 ScriptsUpdate.rbxmx（只换脚本，烘好的地形留着）；地形算法改了（MapSnow 的 TERRAIN_VER 换了）开服会在 Output 里提示再烘一次
+--   之后换脚本请用 ScriptsUpdate.rbxmx（只换脚本，烘好的地形留着）；地形算法改了（MapHoggar 的 TERRAIN_VER 换了）开服会在 Output 里提示再烘一次
 return function(mapId)
   local RunService = game:GetService("RunService")
   local okR, running = pcall(function() return RunService:IsRunning() end)
@@ -15,7 +15,7 @@ return function(mapId)
     return
   end
   local World = require(script.Parent:WaitForChild("World"))
-  mapId = mapId or "snow"
+  mapId = mapId or "hoggar"
   print("[烘焙地形] 开始：" .. mapId .. "（要几分钟，每 5 秒报一次进度；做完会说「烘焙完了」）")
   -- 烘焙这一大片地形不进撤销记录（Ctrl + Z 撤不回整张图，记着反而占内存）；做完重新打开、记一笔，Studio 知道地点改了要存
   local CHS = game:GetService("ChangeHistoryService")

@@ -69,7 +69,7 @@ function MapUI.init(G)
 
   -- 陆地：按高度分几档颜色
   local function band(y)
-    if Map.SNOW then   -- 雪山（11-29 起谷外是雪原，没有海）：谷底、谷边、山麓、高山、雪峰
+    if Map.SNOW or Map.HOGGAR then   -- 雪山 / 阿哈加尔（没有海）：谷底、谷边、山麓、高处、山尖
       if y < 30 then return 1 end
       if y < 120 then return 2 end
       if y < 400 then return 3 end
@@ -93,6 +93,13 @@ function MapUI.init(G)
   -- 雪山（MapSnow）的色块（用户 11-29「小地图为什么是绿色的」：原来照草地配色画成了暗绿）：雪白、往高处偏灰蓝，雪峰灰白；
   --   谷外的雪原（原来是海）是底色
   local function snowPalette()
+    if Map.HOGGAR then   -- 阿哈加尔：赭黄的沙原、红褐的谷底、往高处越来越深的玄武岩（12-01）
+      BAND = { RGB(150, 116, 80), RGB(138, 104, 74), RGB(118, 90, 66), RGB(86, 70, 60), RGB(66, 56, 52), RGB(138, 104, 74) }
+      MINI = { RGB(184, 146, 102), RGB(170, 132, 94), RGB(146, 114, 84), RGB(108, 90, 76), RGB(84, 72, 66), RGB(170, 132, 94) }
+      SEA.map, SEA.mini = RGB(156, 120, 82), RGB(186, 148, 104)
+      root.BackgroundColor3 = SEA.map
+      return
+    end
     if not Map.SNOW then return end
     BAND = { RGB(168, 174, 182), RGB(156, 163, 173), RGB(142, 150, 162), RGB(128, 134, 146), RGB(150, 156, 166), RGB(156, 163, 173) }
     MINI = { RGB(198, 204, 212), RGB(186, 193, 203), RGB(170, 178, 190), RGB(150, 156, 168), RGB(178, 184, 194), RGB(186, 193, 203) }
