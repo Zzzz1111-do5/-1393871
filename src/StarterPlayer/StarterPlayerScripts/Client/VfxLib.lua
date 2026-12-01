@@ -61,6 +61,30 @@ function VfxLib.new(G, FXF)
     for i = 1, #a, 2 do kp[#kp + 1] = CSK(a[i], a[i + 1]) end
     return ColorSequence.new(kp)
   end
+  -- 大小带起伏的曲线（12-01 用户「爆炸需要战雷那种不规则的烟雾和火焰」）：每颗粒子在「值 ± 起伏」里随机——一团团火、烟有大有小，
+  --   不是一样大的圆团；nsE(t0, v0, e0, t1, v1, e1, …)；起伏不超过值的 0.45；值 + 起伏不超过 100 格（Roblox 一颗粒子最大 100 格：
+  --   到顶的那几档不再起伏，靠摆放错开）
+  function L.nsE(...)
+    local a = { ... }
+    local kp = {}
+    for i = 1, #a, 3 do
+      local v = min(a[i + 1], 100)
+      local e = max(0, min(a[i + 2], v * 0.45, 100 - v))
+      kp[#kp + 1] = NSK(a[i], v, e)
+    end
+    return NumberSequence.new(kp)
+  end
+  -- 特效自己的随机数（12-01：爆炸的几团火、几道土、几团烟往哪边歪、离多远）：不动 math.random 的序列（别的模块、模拟测试按它抽的结果
+  --   不跟着特效的改动变）；按开局那一刻的时钟起头，每局不一样
+  local RNG = Random.new(floor((os.clock() % 997) * 1e4) + 17)
+  function L.rand(a, b) return RNG:NextNumber(a or 0, b or 1) end
+  -- 方向 u 往随机一侧歪 0～deg 度（几团火、几道土各朝各的方向：不是一个对称的锥）
+  function L.jitter(u, deg)
+    local sd = u:Cross((abs(u.Y) < 0.95) and V(0, 1, 0) or V(1, 0, 0)).Unit
+    local fw = sd:Cross(u)
+    local a, t = RNG:NextNumber(0, 2 * math.pi), math.rad(deg) * math.sqrt(RNG:NextNumber(0, 1))
+    return (u * math.cos(t) + (sd * math.cos(a) + fw * math.sin(a)) * math.sin(t)).Unit
+  end
   -- 透明度曲线整体加一点（贴脸、开镜时淡一点）：(t, v) 对的表
   function L.nsAdd(pairs_, add)
     local kp = {}
@@ -129,7 +153,10 @@ function VfxLib.new(G, FXF)
   local DEFS = {}      -- 层名 → { f = function(档的大小倍数, 变体) → 配置, fixed = 不分档 }
   local POOLS = {}     -- 键 → 层 { name, key, ti, var, o, sites = { 一处 = { h 小零件, pe 发射器, cf, t 上次喷, till 占到什么时候 } } }
   local nEm = 0
-  L.MAX_EM = 420   -- 发射器（处）一共最多几个（测试可以临时调小）
+  -- 发射器（处）一共最多几个（测试可以临时调小）。12-01 420 → 520：爆炸画的大小按爆炸半径以后（Fx.lua boom），炸弹、导弹、炮兵各是各的档，
+  --   一档十几层、一炸在几处喷；进局预建就占三百五十个左右，420 的话打几种不同的弹池子就满了，要借别的档、收别的层（回头又现建、卡一下）。
+  --   多出来的一百个是不喷的时候 Rate 0、没有粒子的发射器 + 一个看不见的小零件，几乎不花每帧的时间；真正花时间的粒子数照旧按 SOFT / HARD 管
+  L.MAX_EM = 520
   local SITE_LONG, SITE_SHORT = 8, 6   -- 一层最多几处：长寿命的烟尘 8 处（同时 8 处在飘），别的 6 处（一帧里在 6 个地方喷：犁沟的一串土团）
   local LONG = 3          -- 寿命上限 ≥ 3 秒的（碎屑火星除外）：每处借一处，粒子没灭完不挪走
   local NEAR_R = 10       -- 离上一处不到 10 格：照用那一处

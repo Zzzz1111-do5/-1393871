@@ -126,6 +126,94 @@ check(S.msl.flat and S.bomb.flat and S.bomb.tex.explosion01_shockwave_main, "导
 check(S.bomb.tex.fire_main or S.bomb.burn > 0, "炸弹炸完弹坑里还烧一会儿（余火池 " .. tostring(S.bomb.burn) .. " 处）")
 check(S.bomb.big >= 60, string.format("炸弹的烟尘柱够大（%.0f 格，约 %.0f 米）", S.bomb.big, S.bomb.big / 2.8))
 
+-- 12-01（用户「然后 根据爆炸半径做特效 爆炸需要战雷那种不规则的烟雾和火焰 内心是白色的」）：
+--   ⑴ 画的大小按服务器发的真的爆炸半径 r（Ents.lua G.explode 多发一个 r，下面 ③ 查）：同样的 r，炮弹、导弹画出来一样大（原来炮弹 × 3.8、导弹 × 3.4，
+--      s 的算法也不一样）；r 大的各层、整团都大；手雷、高炮弹的半径是玩法上的（杀伤步兵、近炸引信），画小
+--   ⑵ 正中一团白热的芯（eCore：起头白色、自己发光），外面的火团起头白黄、转橙红
+--   ⑶ 落地的火分几团、各朝各的方向，加几道火舌；土分几道喷；整团往一边歪；大的火边上晚几帧又鼓出来几团
+print("①' 按爆炸半径画；火、烟不规则；正中白热的芯")
+do
+  local BI = C.boomInfo
+  -- 下面的 L 是 fresh() 的结果：喷的记录在 L.log（数组部分是新出来的零件）
+  local function big(L, name)
+    local b = 0
+    for _, x in ipairs(L.log) do if x.name == name and x.big > b then b = x.big end end
+    return b
+  end
+  local function first(L, name) for _, x in ipairs(L.log) do if x.name == name then return x end end end
+  local function ups(L, name)
+    local nn, ang, u0 = 0, 0, nil
+    for _, x in ipairs(L.log) do
+      if x.name == name then
+        nn = nn + 1
+        if not u0 then u0 = x.up else ang = math.max(ang, math.deg(math.acos(math.max(-1, math.min(1, x.up:Dot(u0)))))) end
+      end
+    end
+    return nn, ang
+  end
+  local function at(dx, dz)
+    local p = ground(dx, dz)
+    cam.CFrame = R.CFrame.lookAt(p + V3(0, 30, 120), p)
+    return p
+  end
+  local a1 = at(-150, -260)
+  local Ls = fresh(function() R.as("client", function() C.boom(a1, 0.96, "shell", "d", nil, "he", 9.6) end) end)
+  local rvS, SS, leanS = BI.rv, BI.S, BI.lean
+  local a2 = at(-60, -260)
+  local Lm = fresh(function() R.as("client", function() C.boom(a2, 0.8, "msl", "d", nil, nil, 9.6) end) end)
+  local rvM, SM = BI.rv, BI.S
+  check(rvS == 9.6 and rvM == 9.6 and math.abs(SS - SM) < 1e-6 and big(Ls, "eBurst") == big(Lm, "eBurst") and big(Ls, "eCore") == big(Lm, "eCore"),
+    string.format("同样 r 9.6：炮弹、导弹画一样大（S %.2f / %.2f；火团 %.1f / %.1f 格、白芯 %.1f / %.1f 格）", SS or -1, SM or -1, big(Ls, "eBurst"), big(Lm, "eBurst"), big(Ls, "eCore"), big(Lm, "eCore")))
+  -- 大的火边上的后几团晚几帧才喷（boom 里 task.delay）：每炸一个先跑半秒，别让上一个晚到的几团记进下一个
+  R.run(0.5)
+  local a3 = at(60, -300)
+  local L5 = fresh(function() R.as("client", function() C.boom(a3, 2.5, "bomb", "d", nil, nil, 30) end) end)
+  local s5 = stats(L5, a3)
+  R.run(0.5)
+  local a4 = at(330, -300)
+  local L20 = fresh(function() R.as("client", function() C.boom(a4, 4.2, "bomb", "d", nil, nil, 50) end) end)
+  local s20 = stats(L20, a4)
+  R.run(0.5)
+  print(string.format("    500 磅（r 30）：白芯 %.0f 格、火团 %.0f 格、整团半径 %.0f 格（%d 组）；2000 磅（r 50）：白芯 %.0f、火团 %.0f、整团半径 %.0f（%d 组）",
+    big(L5, "eCore"), big(L5, "eBurst"), s5.ext, s5.n, big(L20, "eCore"), big(L20, "eBurst"), s20.ext, s20.n))
+  -- 整团半径 = 摆得最远的那团 + 它一半大（尘云一颗 100 格封顶：两个都加 50 格，比例比 50 / 30 小）
+  check(big(L20, "eCore") >= big(L5, "eCore") * 1.3 and big(L5, "eCore") >= big(Ls, "eCore") * 2.5 and s20.ext >= s5.ext * 1.2,
+    "按半径放大：2000 磅的白芯比 500 磅大三成以上、整团大两成以上，500 磅的白芯是榴弹的两倍半以上")
+  local a5 = at(-240, -260)
+  R.as("client", function() C.boom(a5, 14 / 12, "nade", "d", nil, nil, 14) end)
+  local rvN = BI.rv
+  local sky = base + V3(0, 260, 0)
+  cam.CFrame = R.CFrame.lookAt(sky + V3(0, 0, 150), sky)
+  R.as("client", function() C.boom(sky, 0.7, "flak", nil, nil, nil, 11) end)
+  local rvF = BI.rv
+  check(rvN < 5 and rvF < 3, string.format("手雷（r 14）、高炮弹（r 11）的半径是玩法上的：画的时候按 %.1f / %.1f 格", rvN or -1, rvF or -1))
+  -- ⑵ 白热的芯
+  for _, it in ipairs({ { Ls, "榴弹" }, { L5, "500 磅" } }) do
+    local core, fire = first(it[1], "eCore"), first(it[1], "eBurst")
+    check(core and core.col.R > 0.98 and core.col.G > 0.98 and core.col.B > 0.95 and core.le >= 1 and core.li == 0 and core.bright >= 5
+      and fire and fire.col.R > 0.98 and fire.col.G > 0.9,
+      string.format("%s：正中白热的芯（起头 %.2f,%.2f,%.2f、亮度 %s），火团起头白黄", it[2], core and core.col.R or 0, core and core.col.G or 0, core and core.col.B or 0, tostring(core and core.bright)))
+  end
+  -- ⑶ 不规则
+  local nF, aF = ups(Ls, "eBurst")
+  local nJ, aJ = ups(Ls, "eSpray")
+  check(nF >= 3 and aF >= 10, string.format("落地的火分几团、各朝各的方向（%d 团，朝向最多差 %.0f°）", nF, aF))
+  check(nJ >= 2 and aJ >= 5, string.format("土分几道喷（%d 道，朝向最多差 %.0f°）", nJ, aJ))
+  local tg = first(Ls, "eTongue")
+  check(tg and tg.vp and tg.tex == "fire_main" and tg.li == 0, "火舌：细丝状的火顺着飞的方向拉长、自己发光")
+  check(leanS and leanS.Magnitude >= 0.12, string.format("整团往一边歪（%.2f）", leanS and leanS.Magnitude or 0))
+  local a6 = at(600, -300)
+  C.vfx.logOn = true
+  C.vfx.log = {}
+  R.as("client", function() C.boom(a6, 2.5, "bomb", "d", nil, nil, 30) end)
+  R.run(0.4)
+  local nLate = 0
+  for _, x in ipairs(C.vfx.log) do if x.name == "eBurst" then nLate = nLate + 1 end end
+  C.vfx.log = {}
+  check(nLate >= 5, string.format("500 磅的火：主团 + 边上四团（后两团晚几帧拱出来），一共 %d 团", nLate))
+  cam.CFrame = R.CFrame.lookAt(base + V3(0, 30, 120), base)
+end
+
 -- 声音：近处的不晚到，按大小变调（炸弹低沉两层、航炮弹脆）
 local function speeds(list)
   local o = {}
@@ -181,6 +269,15 @@ local kinds = {}
 for _, e in ipairs(got) do kinds[#kinds + 1] = tostring(e.c) end
 local ks = table.concat(kinds, ",")
 check(ks:find("bomb") and ks:find("msl") and ks:find("shell") and ks:find("gun"), "客户端收到的爆炸带类别：" .. ks)
+-- 12-01（用户「根据爆炸半径做特效」）：还带真的爆炸半径 r（就是算伤害的 splash；s 照旧给声音、震屏）
+do
+  local want, rs, okR = { bomb = 30, msl = 10, shell = 6, gun = 3 }, {}, #got >= 4
+  for _, e in ipairs(got) do
+    rs[#rs + 1] = tostring(e.c) .. "=" .. tostring(e.r)
+    if want[e.c] and e.r ~= want[e.c] then okR = false end
+  end
+  check(okR, "客户端收到的爆炸带真的爆炸半径：" .. table.concat(rs, ","))
+end
 C.onFx = onFx0
 
 print("④ 自己开飞机：航炮按住响、松开停；火箭弹、导弹各一种声音")
