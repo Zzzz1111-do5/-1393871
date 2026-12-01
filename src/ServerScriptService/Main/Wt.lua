@@ -335,9 +335,39 @@ function Wt.init(G)
     local fx = SUBFX[sub or ""] or FX0
     local hitAmmo = function(c, k, fk) rollAmmo(e, c, k, fk or fx.fk, fx.amk, flags) end
     local r = PH.run({ d = d, yaw = yaw, p = p, dir = dir, sub = sub, a = a, fx = fx, pen = pen, eff = eff, v = vImp, seed = seed })
+    -- 舱和舱之间的隔板（动力舱 / 战斗室、炮塔尾舱……；12-01 和超压那边合）：车里的空间是一整块，破片会从动力舱一路飞进战斗室——
+    --   一条路径第一下打到的东西在哪个舱，这条路径就只伤这个舱里的（弹芯、射流照样穿过隔板）；车里炸开那一团只伤炸点那个舱的
+    --   （炸点那个舱 = 主弹芯第一下打到的那件的舱；没有就按离炸点最近的那件）。超压只算这些舱（reach）
+    local firstComp, burstComp = {}, nil
+    do
+      local hs = table.clone(r.hits)
+      table.sort(hs, function(x, y) return (x.t or 0) < (y.t or 0) end)
+      for _, h in ipairs(hs) do
+        local cp = h.it.comp
+        if h.pid and cp and cp ~= "ext" and not firstComp[h.pid] then firstComp[h.pid] = cp end
+      end
+      if r.main and firstComp[r.main] then burstComp = firstComp[r.main] end
+      if not burstComp and r.burst and r.burst.p then
+        local best = math.huge
+        for _, h in ipairs(hs) do
+          if h.cls == "blast" and h.it.comp and h.it.comp ~= "ext" then
+            local dd = (W.center(d, yaw, h.it) - r.burst.p).Magnitude
+            if dd < best then best, burstComp = dd, h.it.comp end
+          end
+        end
+      end
+    end
+    local function sameComp(h)
+      local cp = h.it.comp
+      if not cp or cp == "ext" then return true end
+      if h.cls == "blast" then return burstComp == nil or cp == burstComp end
+      if h.cls == "core" or h.cls == "jet" or h.cls == "press" then return true end
+      local f = h.pid and firstComp[h.pid]
+      return f == nil or f == cp
+    end
     for _, h in ipairs(r.hits) do
       local c = S.byK[h.it.k]
-      if c and c.hp > 0 then
+      if c and c.hp > 0 and sameComp(h) then
         local crew = h.it.kind == "crew"
         if h.cls == "blast" then
           -- 车里炸开的那一团（穿甲爆破弹、杀爆弹）：越近越重；穿甲爆破弹伤人照原来 × 1.6；弹药架、油箱离得近的容易着
