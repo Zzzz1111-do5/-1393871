@@ -2078,6 +2078,12 @@ return {
     ["wt.pl.sight"] = "照準器ハウジング",
     ["wt.pl.trk"] = "履帯",
     ["wt.plTrk"] = " · 履帯越し（空間装甲）",
+    ["veh.flipped"] = "車両が横転！",
+    ["veh.flipHangar"] = "走行・砲塔旋回・射撃不能 — H 長押しで格納庫へ戻る",
+    ["veh.flipExit"] = "走行・砲塔旋回・射撃不能 — F で降車",
+    ["wt.ram"] = "衝突",
+    ["wt.youRam"] = "衝突",
+    ["wt.youFall"] = "落下の衝撃",
   },
   p = {
     ["   ·   Researching: "] = "   ·   研究中：",

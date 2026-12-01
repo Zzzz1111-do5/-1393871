@@ -12,6 +12,7 @@ function Armor.init(G)
   local FD = require(RS:WaitForChild("FortDefs"))
   local BAL = require(RS:WaitForChild("Ballistics"))
   local AD = require(RS:WaitForChild("AirDefs"))   -- 地空导弹（铠甲-S1 的 57E6）的飞行参数、外形
+  local VC = require(RS:WaitForChild("VehCollide"))   -- 撞车、翻车、摔落（用户「把123做掉」③）
   -- 坦克炮按弹种的一份武器表（伤害倍数、爆炸半径按弹种改；Ballistics.AMMO 的 vs / splash）
   local ammoW = {}
   local function weaponOf(wid, w, key)
@@ -592,12 +593,14 @@ function Armor.init(G)
     end
     e.syncBudget = math.max(0, e.syncBudget - flat)
     G.moveEnt(e, cf)
+    G.vehNote(e, flat / dt, p1.Y)   -- 撞车、摔落验的时候看：最近开得多快、这几秒到过多高
     oobStep(e, P, oobOut)
     if not e.alive then return end
     if e.lcac then   -- 站在气垫艇上：艇跟着车走；开上岸了把车放下
       if e.lcac.alive then G.moveEnt(e.lcac, lcacUnder(cf * CF(0, -e.def.H / 2, 0))) end
       if h > 0.8 then dropOff(e) end
     end
+    if e.flip then return end   -- 翻了（用户「把123做掉」③）：炮塔、炮管、机枪塔不认客户端报的转角（转不了）
     local d0 = e.def
     if type(d.ty) == "number" and d.ty == d.ty then e.ty = VD.arcYaw(d0, d.ty % 360) end   -- 没有炮塔的车：炮夹在射界里（VehDefs turret.arc）
     if type(d.gp) == "number" and d.gp == d.gp then e.gp = math.clamp(d.gp, d0.turret.elev[1], d0.turret.elev[2]) end
@@ -669,6 +672,7 @@ function Armor.init(G)
   local function fire(P, e, wid, dir, aim, msg)
     -- 没开战不能打；试驾（训练场，Tech.lua e.testDrive）除外：真游戏开着匹配，机库里试驾时这一局还在「匹配中」，原来打不了靶车
     if (G.round.phase ~= "battle" and not e.testDrive) or e.locked then return end
+    if e.flip then return end   -- 翻了打不了（用户「把123做掉」③）
     local d = e.def
     if type(wid) ~= "string" or not table.find(d.weapons, wid) then return end
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害（Wt.lua）：炮长没了、炮闩 / 炮管坏了、正在修车
@@ -940,6 +944,153 @@ function Armor.init(G)
     elseif d.op == "exit" then unseat(P, e, true) end
   end
 
+  ---------------------------------------------------------------- 撞车、摔落、翻车（用户「把123做掉」③：照战雷——车挡车、残骸挡车，撞得猛两辆都伤；摔下来伤；侧坡上翻车）
+  --   怎么挡由开车的客户端算（Drive.lua，按 VehCollide 的盒子），这里验它报来的：撞车（ACT.vehRam）、摔落（ACT.vehFall）、翻车（ACT.vehFlip）；
+  --   电脑车自己撞上的 AIVeh.lua 直接调 G.vehRamHit。伤法在 Wt.lua 的 G.wtImpact（战雷式伤害：行走部分、传动、发动机、乘员震伤）
+
+  -- 车最近开得多快（格 / 秒：一秒里最快的那一下）、这几秒到过多高（Root 的高度：每 0.25 秒记一笔，记 7 秒）——sync 每次报位置、电脑车每一步记
+  function G.vehNote(e, sp, y)
+    local t = now()
+    if sp ~= sp then sp = 0 end
+    if sp >= (e.vPk or 0) or t - (e.vPkT or -9) > 1 then e.vPk, e.vPkT = sp, t end
+    local H = e.yHist
+    if not H then
+      H = {}
+      e.yHist = H
+    end
+    local last = H[#H]
+    if not last or t - last.t >= 0.25 then
+      table.insert(H, { t = t, y = y })
+      if #H > 28 then table.remove(H, 1) end
+    elseif y > last.y then
+      last.y = y
+    end
+  end
+  local function speedPk(e)
+    if not e.alive or now() - (e.vPkT or -9) > 1.5 then return 0 end   -- 残骸、一阵子没报位置的：停着
+    return e.vPk or 0
+  end
+  local function yTop(e, win)
+    local t = now()
+    local top = e.root.CFrame.Position.Y
+    for _, s in ipairs(e.yHist or {}) do
+      if t - s.t <= win and s.y > top then top = s.y end
+    end
+    return top
+  end
+  -- 撞车算谁「打的」：开车的真人；电脑车组（AIVeh 记分）；没人开的车按它那一队
+  local function srcOf(e)
+    local D = e.driver
+    if D and D.pl then return { P = D, team = e.team, name = D.pl.DisplayName } end
+    if e.ai and e.ai.crew then return { team = e.team, name = e.ai.crew.name, bot = e.ai.crew } end
+    return { team = e.team, name = "?" }
+  end
+
+  -- 两车相撞（下面 ACT.vehRam 验过的；电脑车自己撞上的 AIVeh.lua 直接调）：closing 接近速度（格 / 秒）——按两车质量分速度变化
+  --   （VehCollide.ramDv），两辆都按战雷式伤害伤（Wt.lua G.wtImpact）；同一对车 RAM_CD 秒只算一次（两边的客户端都会报）。
+  --   同一队不伤（同 Ents.damageEnt：自己人不伤自己人）；撞残骸是自己撞的（同摔落，不算谁打的），残骸算 WRECK_K 倍重、它自己不再伤
+  local ramCd = {}
+  function G.vehRamHit(a, b, closing, pos)
+    if not (a and b and a.def and b.def) or a == b or not a.alive then return false end
+    local t = now()
+    local key = (a.id < b.id) and (a.id .. "|" .. b.id) or (b.id .. "|" .. a.id)
+    if t < (ramCd[key] or 0) then return false end
+    ramCd[key] = t + VC.RAM_CD
+    G.vehRams = (G.vehRams or 0) + 1   -- 测试用：验过、算了的撞车
+    local wreck = not b.alive
+    if not wreck and a.team == b.team then return true end
+    local mA, mB = VC.mass(a.def), VC.mass(b.def)
+    if wreck then mB = mB * VC.WRECK_K end
+    local dvA, dvB = VC.ramDv(closing, mA, mB)
+    G.vehRamLast = { a = a.id, b = b.id, v = closing, dvA = dvA, dvB = dvB }   -- 测试用
+    if not G.wtImpact then return true end
+    local p = pos or (a.root.CFrame.Position + b.root.CFrame.Position) / 2
+    local srcA, srcB = (not wreck) and srcOf(b) or nil, srcOf(a)   -- 先记下来：撞毁了车里的人就下车了
+    G.try("撞车", G.wtImpact, a, dvA, srcA, "ram", p)
+    if not wreck and b.alive then G.try("撞车", G.wtImpact, b, dvB, srcB, "ram", p) end
+    return true
+  end
+
+  -- 客户端报的撞车（Drive.lua：撞上别的车、残骸那一下两车接近的速度，格 / 秒）：两辆车都在、离得够近（两个盒子的缝不超过 3 格 +
+  --   接近速度 × 0.35 秒：客户端看到的别人的车比服务器晚一点，它自己报位置也晚一点）、速度不比两车最近一秒跑过的最快速度之和快
+  --   （超了按上限算——卡一下时位置报得晚，不整个不认），才算
+  function G.ACT.vehRam(P, otherId, closing)
+    local e = P.vehicle
+    if not e or e.driver ~= P or not e.alive or not e.def or e.lcac or e.flip then return end
+    if type(closing) ~= "number" or closing ~= closing or closing < VC.RAM_MIN * 0.9 then return end
+    local o = type(otherId) == "string" and G.entById[otherId] or nil
+    if not o or o == e or o.kind ~= "veh" or not o.def or o.lcac or not (o.alive or o.wreck) then return end
+    local ba, bb = VC.box(e.root.CFrame, e.root.Size), VC.box(o.root.CFrame, o.root.Size)
+    if -VC.sat(ba, bb) > 3 + closing * 0.35 or VC.yOver(ba, bb) < -2 then
+      G.vehRamBad = (G.vehRamBad or 0) + 1   -- 测试用：没认的
+      return
+    end
+    local cap = speedPk(e) + speedPk(o) + 6
+    local hard = ((e.def.speed or 40) + (o.alive and (o.def.speed or 40) or 0)) * 1.3
+    G.vehRamHit(e, o, math.min(closing, cap, hard))
+  end
+
+  -- 摔落（Drive.lua 落地那一下报的：顺着地面法线砸下来的速度，格 / 秒）：按这几秒车到过多高验（VehCollide.fallMax：从那么高掉下来最快多快，
+  --   再加车速顺着坡面的那一份），超了按上限算；一秒最多报一次。伤法同撞车（Wt.lua G.wtImpact，kind = "fall"；不算谁打的）
+  function G.ACT.vehFall(P, imp)
+    local e = P.vehicle
+    if not e or e.driver ~= P or not e.alive or not e.def or e.lcac then return end
+    if type(imp) ~= "number" or imp ~= imp or imp <= 0 then return end
+    local t = now()
+    if t - (e.fallT or -9) < 0.8 then return end
+    e.fallT = t
+    local p = e.root.CFrame.Position
+    local rest = Map.ground(p.X, p.Z) + e.def.H / 2   -- 落地以后 Root 大概在多高
+    local v = math.min(imp, VC.fallMax(yTop(e, 7) - rest, speedPk(e)))
+    e.fallV = v / VC.M   -- 测试用（米 / 秒）
+    G.vehFalls = (G.vehFalls or 0) + 1
+    if G.wtImpact then G.try("摔落", G.wtImpact, e, v / VC.M, nil, "fall", p) end
+  end
+
+  -- 翻车（Drive.lua 判的：侧坡上过了横向稳定角撑够一会儿、落地时侧倾差太多）：看一眼车身真的歪得厉害（最近报的姿态歪了 20° 以上，
+  --   或者这块地按服务器算也歪到稳定角的七成半）、或者刚报过落地，就记下翻了——实体属性 Flip（±1：往右 / 左翻；别人的画面上侧躺着，View.lua），
+  --   打不了炮、炮塔不转（上面 fire、sync 不认）；回机库照常（长按 H，Tech.lua treeLeave），能下车的模式照常下车
+  function G.ACT.vehFlip(P, side, why)
+    local e = P.vehicle
+    if not e or e.driver ~= P or not e.alive or not e.def or e.flip or e.lcac or e.locked then return end
+    if side ~= 1 and side ~= -1 then return end
+    local cf = e.root.CFrame
+    local ok = VC.tiltDeg(cf) >= 20 or now() - (e.fallT or -9) <= 2
+    if not ok then
+      local p, lv = cf.Position, cf.LookVector
+      ok = VC.tiltAt(Map, e.def, p.X, p.Z, math.atan2(-lv.X, -lv.Z)) >= VC.tipDeg(e.def) * 0.75
+    end
+    if not ok then
+      G.vehFlipBad = (G.vehFlipBad or 0) + 1   -- 测试用：没认的
+      return
+    end
+    e.flip, e.flipAt = side, cf.Position
+    e.model:SetAttribute("Flip", side)
+    e.model:SetAttribute("Sp", 0)   -- 车轮不转了（sync 翻了以后不再写车速）
+    G.vehFlips = (G.vehFlips or 0) + 1
+    local _ = why
+  end
+
+  -- 电脑车挡车（AIVeh.lua）：pos 附近 r 格以内的地面载具（活的、残骸）和停在地上的飞机、直升机——盒子、叠着时这边让多少
+  --   （按质量分；残骸、飞机全让），e 这一辆自己不算
+  function G.vehObsNear(e, pos, r)
+    local out = {}
+    local mine = VC.mass(e.def)
+    for _, x in ipairs(G.ents) do
+      if x ~= e and x.root and x.root.Parent and not x.lcac
+        and ((x.kind == "veh" and (x.alive or x.wreck)) or (x.air and x.alive and x.onGround)) then
+        local q = x.root.CFrame.Position
+        local rr = r + x.root.Size.Magnitude * 0.5
+        local dx, dz = q.X - pos.X, q.Z - pos.Z
+        if dx * dx + dz * dz < rr * rr then
+          local m = x.air and 9 or VC.mass(x.def)
+          table.insert(out, { box = VC.box(x.root.CFrame, x.root.Size), share = (x.alive and not x.air) and m / (m + mine) or 1, e = x })
+        end
+      end
+    end
+    return out
+  end
+
   ---------------------------------------------------------------- 每帧：车组跟着车走；空车放久了收走
 
   G.onFrame(function(dt)
@@ -1011,6 +1162,7 @@ function Armor.init(G)
     G.vehicles = vehicles
     pending = { atk = {}, def = {} }
     table.clear(smokes)
+    table.clear(ramCd)   -- 撞车的冷却（上一局的车都收了）
     for _, P in pairs(G.P) do if not P.inTest then P.vehicle = nil end end
   end)
 end

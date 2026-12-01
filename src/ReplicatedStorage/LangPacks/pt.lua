@@ -2006,6 +2006,12 @@ return {
     ["wt.pl.sight"] = "Alojamento da mira",
     ["wt.pl.trk"] = "Lagarta",
     ["wt.plTrk"] = " · atrás da lagarta (blindagem espaçada)",
+    ["veh.flipped"] = "VEÍCULO CAPOTADO!",
+    ["veh.flipHangar"] = "Não dá para dirigir, girar a torre nem atirar — segure H para voltar ao hangar",
+    ["veh.flipExit"] = "Não dá para dirigir, girar a torre nem atirar — aperte F para abandonar o veículo",
+    ["wt.ram"] = "ABALROAMENTO",
+    ["wt.youRam"] = "Colisão",
+    ["wt.youFall"] = "Aterrissagem brusca",
   },
   p = {
     ["   ·   Researching: "] = "   ·   Pesquisando:",

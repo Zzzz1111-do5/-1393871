@@ -2284,6 +2284,12 @@ return {
     ["wt.pl.sight"] = "瞄準鏡座",
     ["wt.pl.trk"] = "履帶",
     ["wt.plTrk"] = " · 隔著履帶（間隔裝甲）",
+    ["veh.flipped"] = "車翻了！",
+    ["veh.flipHangar"] = "開不了、轉不了炮塔、打不了炮——按住 H 回機庫",
+    ["veh.flipExit"] = "開不了、轉不了炮塔、打不了炮——按 F 下車",
+    ["wt.ram"] = "撞擊",
+    ["wt.youRam"] = "撞車",
+    ["wt.youFall"] = "摔落",
   },
   p = {
     ["   ·   正在研究："] = "   ·   正在研究：",

@@ -754,6 +754,62 @@ function Wt.init(G)
     if frac >= 1.2 and e.alive then destroy(e, src, "crew") end   -- 一下打满一个多满血（重磅炸弹直接砸中）：整车完
   end
 
+  -- 撞车、摔落（用户「把123做掉」③，Armor.lua 验过以后调）：这一下车身的速度变化 dv（米 / 秒）按 VehCollide.impactPlan 伤——
+  --   行走部分（履带、负重轮、悬挂：侧面撞的只伤那一边，正面 / 后面撞两边各七成，摔下来两边一样）、传动、发动机、每个乘员震伤（0.7～1.3 倍随机）；
+  --   乘员剩不到一半（after）、或者 dv 过了 kill 就整车完。kind："ram" / "fall"；src：撞它的那一边（摔落、撞残骸是 nil）；pos：撞在哪（世界坐标）
+  --   给车里的人发 wtHurt（r = ram / fall：「撞车：左履带损毁 · 驾驶员重伤」）；撞车的那一方（真人）发 wtHit（命中提示「撞击」）
+  local VCm = require(RS:WaitForChild("VehCollide"))
+  function G.wtImpact(e, dv, src, kind, pos)
+    if not e or not e.alive or type(dv) ~= "number" or dv ~= dv or dv <= 0 then return nil end
+    local plan = VCm.impactPlan(kind, dv)
+    local S = e.wt
+    if not S then   -- 不是战雷式伤害的车：按满血的几成扣（乘员那一项当整车）
+      local cat = Config.VehicleCats[e.def and e.def.cat or ""]
+      local amt = (plan.kill and 1e6) or ((plan.cr + plan.tx * 0.5) / 100 * ((cat and cat.hp) or 1000) * 0.5)
+      if amt > 0 then
+        G.wtRaw = true
+        pcall(G.damageEnt, e, amt, src)
+        G.wtRaw = false
+      end
+      return nil
+    end
+    local out = {}
+    if plan.tr > 0 then
+      local side = nil
+      if kind == "ram" and typeof(pos) == "Vector3" then   -- 撞在侧面（不在车头、车尾那一截）：只伤那一边
+        local lp = baseOf(e):PointToObjectSpace(pos)
+        if math.abs(lp.Z) < e.def.L * 0.3 and math.abs(lp.X) > e.def.W * 0.25 then side = (lp.X > 0) and "trackR" or "trackL" end
+      end
+      if side then hurt(e, S.byK[side], plan.tr, out, src)
+      else
+        local k = (kind == "ram") and 0.7 or 1
+        hurt(e, S.byK.trackL, plan.tr * k, out, src)
+        hurt(e, S.byK.trackR, plan.tr * k, out, src)
+      end
+    end
+    if plan.tx > 0 then hurt(e, S.byK.trans, plan.tx, out, src) end
+    if plan.en > 0 then hurt(e, S.byK.engine, plan.en, out, src) end
+    if plan.cr > 0 then
+      for _, c in ipairs(S.crew) do hurt(e, c, plan.cr * (0.7 + 0.6 * math.random()), out, src) end
+    end
+    local res = { r = kind }
+    -- 车里的人先知道（撞毁了车里的人就下车了：Armor.lua 的 onDeath）
+    if #out > 0 then msgTo(e, { op = "wtHurt", r = kind, parts = out }) end
+    if plan.kill then
+      res.kill, res.why = true, "crew"
+      destroy(e, src, "crew")
+    else
+      after(e, src, res, {})   -- 乘员剩不到一半整车完；状态写回属性、关键位空了换人
+    end
+    local P = src and src.P
+    if kind == "ram" and P and P.pl and G.P[P.pl] == P and (#out > 0 or res.kill) then
+      G.R.Drive:FireClient(P.pl, { op = "wtHit", id = e.id, veh = e.def.id, r = "ram", kill = res.kill, why = res.why, parts = out, tk = e.treeKey })
+    end
+    G.wtImpacts = (G.wtImpacts or 0) + 1   -- 测试用
+    G.wtImpactLast = { id = e.id, kind = kind, dv = dv, parts = out, kill = res.kill }
+    return out, res
+  end
+
   ---------------------------------------------------------------- 每 0.25 秒：起火、维修、换位
 
   local acc = 0

@@ -2005,6 +2005,12 @@ return {
     ["wt.pl.sight"] = "Alojamiento de la mira",
     ["wt.pl.trk"] = "Oruga",
     ["wt.plTrk"] = " · tras la oruga (blindaje espaciado)",
+    ["veh.flipped"] = "¡VEHÍCULO VOLCADO!",
+    ["veh.flipHangar"] = "No puedes conducir, girar la torreta ni disparar — mantén H para volver al hangar",
+    ["veh.flipExit"] = "No puedes conducir, girar la torreta ni disparar — pulsa F para abandonar el vehículo",
+    ["wt.ram"] = "EMBESTIDA",
+    ["wt.youRam"] = "Colisión",
+    ["wt.youFall"] = "Aterrizaje brusco",
   },
   p = {
     ["   ·   Researching: "] = "   ·   Investigando: ",

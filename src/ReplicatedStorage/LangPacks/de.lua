@@ -1983,6 +1983,12 @@ return {
     ["wt.pl.sight"] = "Visiergehäuse",
     ["wt.pl.trk"] = "Kette",
     ["wt.plTrk"] = " · hinter der Kette (Schottpanzerung)",
+    ["veh.flipped"] = "FAHRZEUG UMGEKIPPT!",
+    ["veh.flipHangar"] = "Fahren, Turm drehen und Feuern unmöglich — H halten: zurück in den Hangar",
+    ["veh.flipExit"] = "Fahren, Turm drehen und Feuern unmöglich — F: aussteigen",
+    ["wt.ram"] = "RAMMSTOSS",
+    ["wt.youRam"] = "Kollision",
+    ["wt.youFall"] = "Harte Landung",
   },
   p = {
     ["   ·   Researching: "] = "   ·   In Forschung: ",

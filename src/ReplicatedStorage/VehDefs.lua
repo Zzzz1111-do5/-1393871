@@ -783,9 +783,34 @@ local NO_LRF = { leo1 = true, m60a1 = true, bmp1 = true, t64a = true,   -- T-64A
   brdm2 = true, strela1 = true, type87rcv = true,   -- 11-27 补的：BRDM-2 的 PP-61AM、箭-1 的光学瞄准具、87 式的潜望瞄准镜都没有激光测距
   m60 = true, m60a1rise = true, leo1a1a1 = true,   -- 11-27 拆出来的：M60 / M60A1 RISE 合像测距仪、豹 1A1A1 体视测距仪
   type86 = true, m2a0 = true, m2a2 = true }   -- 86 式（同 BMP-1）、M2 / M2A2 的 ISU 都没有激光测距
+-- 战斗全重（吨；用户「把123做掉」③ 撞车、翻车：VehCollide.lua 按它分撞击的速度变化——重车撞轻车，轻车的车组撞晕、重车几乎没事）：
+--   上面各型注释里写过的照公开资料抄过来，没查到准数的标「估」（同底盘、同代的车比着估）
+local MASS = {
+  -- 中国：99A（估，公开 55～58）、99 式（估，见上）、96B / 96 / 96A、59 式、69-II（估）、04 式改、08 式改、PGZ-07（估）、PGL-625（估：6×6 卡车底盘）、
+  --   LD-2000（估：8×8 卡车底盘）、PLZ（估：155 毫米履带自行榴弹炮）
+  ztz99a = 55, ztz99base = 53, ztz96 = 43, ztz96base = 41, ztz96a = 42.8, type59 = 36, type69 = 37, zbd04g = 24.5, zbl08g = 21,
+  pgz07 = 32, pgl625 = 23, ld2000 = 30, plz07 = 30,
+  -- 苏 / 俄：T-90M / T-90A、T-80U / T-80B / T-80BVM、T-64A / T-64B、T-72B3 / 乌拉尔 / T-72A / T-72B、BMPT、BMP-1 / BMP-2 / BMP-2M（估）、
+  --   BRDM-2、箭-1、铠甲-S1（估：KamAZ-6560 底盘满载 30 吨上下）、T-34-85、SU-100
+  t90m = 46.5, t90a = 46.5, t80u = 46, t80b = 42.5, t80bvm = 46, t64a = 38, t64b = 39, t72b3 = 46, t72ural = 41, t72a = 41.5, t72b = 44.5,
+  bmpt = 47, bmp1 = 13.3, type86 = 13.3, bmp2 = 14.3, bmp2m = 15, brdm2 = 7, strela1 = 7, pantsir = 30, t3485 = 32, su100 = 31.6,
+  -- 德国：豹 2A6 / 2A7V / 2A4 / 2A0（估）/ 2A5（估）、豹 1 / 1A1A1 / 1A5、猎豹（1A2 同 1A1）、黄鼠狼 1A3、KPz 70
+  leo2a6 = 59.9, leo2a7v = 66.5, leo2a4 = 55, leo2a0 = 55.2, leo2a5 = 59.5, leo1 = 40, leo1a1a1 = 42.4, leo1a5 = 42.4,
+  gepard1a1 = 47.5, gepard1a2 = 47.5, marder1a3 = 35, kpz70 = 50,
+  -- 美国：M1 / IPM1 / M1A1（1985）/ M1A1 HC（估）/ M1A2（估）/ SEP（估）/ SEPv3；老的 m1a1（带 ARAT、TUSK：按 M1A1 SA 估 63）、m1a2（SEPv2：估 64.6）；
+  --   M60 / M60A1 / RISE（估）/ M60A3、M551、M2 / M2A2（估）/ M2A3、悍马（估：M1151 加装甲 4.4）、JLTV（估：6.4）、M163（估：M113 底盘 12.3）、
+  --   M-SHORAD（估：斯特赖克 A1 20 吨上下）、C-RAM（估：陆基密集阵 + 卡车）、M109A7（估）、M270、爱国者（估：M901 发射车连牵引车）
+  m1 = 54.4, m1ip = 55.7, m1a1base = 57.2, m1a1hc = 61, m1a2base = 62.5, m1a2sep = 63, m1a2sep3 = 66.8, m1a1 = 63, m1a2 = 64.6,
+  m60 = 46.3, m60a1 = 49.7, m60a1rise = 50.5, m60a3 = 52.6, m551 = 15.2, m2a0 = 22.6, m2a2 = 30, m2a3 = 30.4, hmmwv = 4.4, jltv = 6.4,
+  m163 = 12.3, mshorad = 20, cram = 24, m109a7 = 35.4, m270 = 24.8, patriot = 32,
+  -- 法国、日本：勒克莱尔、10 式、74 式 / 74 式改、87 式侦察警戒车
+  leclerc = 56.5, type10 = 44, type74 = 38, type74g = 38.7, type87rcv = 15,
+}
+VehDefs.MASS = MASS
 -- 每个型号补上默认值、名字
 for id, d in pairs(D) do
   d.id = id
+  d.mass = d.mass or MASS[id] or (({ tank = 45, apc = 18, aa = 25, arty = 30 })[d.cat] or 20)   -- 没登记的新车：按类别估
   d.lrf = not NO_LRF[id]
   d.seats = d.seats or 1
   d.travel = d.travel or ((d.arch == "wheeled") and 0.75 or 0.55)   -- 悬架行程（上下各多少格）

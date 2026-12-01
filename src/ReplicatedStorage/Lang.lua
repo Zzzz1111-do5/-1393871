@@ -2309,4 +2309,12 @@ do
   end
 end
 
+-- 撞车、翻车、摔落（用户「把123做掉」③：Drive.lua 翻车的提示、WtHud 的撞车 / 摔落提示）
+add("veh.flipped", "车翻了！", "VEHICLE OVERTURNED!")
+add("veh.flipHangar", "开不了、转不了炮塔、打不了炮——按住 H 回机库", "Can't drive, traverse or fire — hold H to return to the hangar")
+add("veh.flipExit", "开不了、转不了炮塔、打不了炮——按 F 下车", "Can't drive, traverse or fire — press F to bail out")
+add("wt.ram", "撞击", "RAM")
+add("wt.youRam", "撞车", "Collision")
+add("wt.youFall", "摔落", "Hard landing")
+
 return Lang
