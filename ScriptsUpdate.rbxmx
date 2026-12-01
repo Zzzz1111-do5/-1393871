@@ -2829,7 +2829,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 22:05 230bd3a"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 22:47 dbf6b74"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -11690,6 +11690,11 @@ add("tload.terrain", "正在生成地形……", "Generating terrain…")
 add("tload.stream", "正在加载周围……", "Loading the area…")
 add("tload.spawn", "正在出车……", "Bringing out the vehicle…")
 add("tload.settle", "就快好了……", "Almost ready…")
+-- 进图前先加载（12-01 深夜用户「我进地图前 先让地图预加载好再进去」）：局内出击也盖这个画面（左下角写地图名，没有名字的写「战场」）；
+--   服务器写完地形以后等客户端把出生点一带铺好的那几秒，下面一行写在等什么
+add("tload.capBattle", "战场", "Battlefield")
+add("tload.far", "正在铺出生点一带的地形……", "Building the terrain around the spawn…")
+add("tload.assets", "正在加载模型……", "Loading models…")
 add("tree.backHangar", "回到机库", "Back in the hangar")
 add("coach.drive", "前进 / 后退", "Drive")
 add("coach.steer", "转向", "Steer")
@@ -13268,7 +13273,7 @@ return Lang
         <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">de</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2191 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2191 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -14351,7 +14356,10 @@ return {
     ["tech.radar.stt"] = "Nur Einzelzielverfolgung (kein TWS)",
     ["tech.radar.tws"] = "Verfolgen beim Suchen: {1} Ziele · bekämpft {2}",
     ["tech.rcs"] = "RCS (frontal, ohne Lasten) ~{1} m² · erfasst auf ~{2} % der Entfernung eines Jägers der 4. Generation",
+    ["tload.assets"] = "Modelle werden geladen…",
     ["tload.cap"] = "Testgelände",
+    ["tload.capBattle"] = "Schlachtfeld",
+    ["tload.far"] = "Gelände um den Startpunkt wird aufgebaut…",
     ["tload.settle"] = "Gleich fertig…",
     ["tload.spawn"] = "Fahrzeug wird bereitgestellt…",
     ["tload.stream"] = "Umgebung wird geladen…",
@@ -15694,7 +15702,7 @@ return {
         <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">es</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2205 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2205 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -16775,7 +16783,10 @@ return {
     ["tech.radar.stt"] = "Solo seguimiento de un objetivo (sin TWS)",
     ["tech.radar.tws"] = "Seguimiento en barrido: {1} objetivos · ataca {2}",
     ["tech.rcs"] = "RCS (frontal, limpio) ~{1} m² · detectado a ~{2}% de la distancia de un caza de 4.ª generación",
+    ["tload.assets"] = "Cargando modelos…",
     ["tload.cap"] = "Campo de pruebas",
+    ["tload.capBattle"] = "Campo de batalla",
+    ["tload.far"] = "Construyendo el terreno alrededor del punto de aparición…",
     ["tload.settle"] = "Casi listo…",
     ["tload.spawn"] = "Sacando el vehículo…",
     ["tload.stream"] = "Cargando la zona…",
@@ -18141,7 +18152,7 @@ return {
         <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">fr</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2206 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2206 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19220,7 +19231,10 @@ return {
     ["tech.radar.stt"] = "Poursuite d'une seule cible (pas de TWS)",
     ["tech.radar.tws"] = "Poursuite pendant balayage : {1} cibles · engage {2}",
     ["tech.rcs"] = "SER (de face, lisse) ~{1} m² · détecté à ~{2} % de la distance d'un chasseur de 4e génération",
+    ["tload.assets"] = "Chargement des modèles…",
     ["tload.cap"] = "Terrain d'essai",
+    ["tload.capBattle"] = "Champ de bataille",
+    ["tload.far"] = "Construction du terrain autour du point d’apparition…",
     ["tload.settle"] = "Presque prêt…",
     ["tload.spawn"] = "Sortie du véhicule…",
     ["tload.stream"] = "Chargement de la zone…",
@@ -20589,7 +20603,7 @@ return {
         <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">ja</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -21689,7 +21703,10 @@ return {
     ["tech.radar.stt"] = "単一目標追尾のみ（TWS なし）",
     ["tech.radar.tws"] = "走査中追尾 {1} 目標 · 同時交戦 {2}",
     ["tech.rcs"] = "RCS（正面、クリーン）約 {1} m² · 第 4 世代戦闘機の約 {2}% の距離で探知される",
+    ["tload.assets"] = "モデルを読み込み中…",
     ["tload.cap"] = "試験場",
+    ["tload.capBattle"] = "戦場",
+    ["tload.far"] = "出撃地点周辺の地形を構築中…",
     ["tload.settle"] = "まもなく準備完了…",
     ["tload.spawn"] = "車両を準備中…",
     ["tload.stream"] = "周辺を読み込み中…",
@@ -23124,7 +23141,7 @@ return {
         <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">ko</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2282 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2282 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24224,7 +24241,10 @@ return {
     ["tech.radar.stt"] = "단일 목표 추적만(TWS 없음)",
     ["tech.radar.tws"] = "스캔 중 추적 {1}개 · 동시 교전 {2}",
     ["tech.rcs"] = "RCS(정면, 클린) 약 {1} m² · 4세대 전투기 거리의 약 {2}%에서 탐지됨",
+    ["tload.assets"] = "모델을 불러오는 중…",
     ["tload.cap"] = "시험장",
+    ["tload.capBattle"] = "전장",
+    ["tload.far"] = "출격 지점 주변 지형을 구성하는 중…",
     ["tload.settle"] = "곧 준비 완료…",
     ["tload.spawn"] = "차량 준비 중…",
     ["tload.stream"] = "주변 불러오는 중…",
@@ -25659,7 +25679,7 @@ return {
         <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">pt</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2206 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（2206 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -26741,7 +26761,10 @@ return {
     ["tech.radar.stt"] = "Só rastreio de alvo único (sem TWS)",
     ["tech.radar.tws"] = "Rastreio na varredura: {1} alvos · engaja {2}",
     ["tech.rcs"] = "RCS (frontal, limpo) ~{1} m² · detectado a ~{2}% da distância de um caça de 4ª geração",
+    ["tload.assets"] = "Carregando modelos…",
     ["tload.cap"] = "Campo de testes",
+    ["tload.capBattle"] = "Campo de batalha",
+    ["tload.far"] = "Construindo o terreno ao redor do ponto de surgimento…",
     ["tload.settle"] = "Quase pronto…",
     ["tload.spawn"] = "Preparando o veículo…",
     ["tload.stream"] = "Carregando a área…",
@@ -28107,7 +28130,7 @@ return {
         <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">ru</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2280 / 2604 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2280 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -29203,7 +29226,10 @@ return {
     ["tech.radar.stt"] = "Только одиночное сопровождение (без TWS)",
     ["tech.radar.tws"] = "Сопровождение на проходе: {1} целей · одновременно {2}",
     ["tech.rcs"] = "ЭПР (в лоб, без подвесок) ~{1} м² · обнаруживается на ~{2}% дальности для истребителя 4-го поколения",
+    ["tload.assets"] = "Загрузка моделей…",
     ["tload.cap"] = "Полигон",
+    ["tload.capBattle"] = "Поле боя",
+    ["tload.far"] = "Строим местность вокруг точки появления…",
     ["tload.settle"] = "Почти готово…",
     ["tload.spawn"] = "Выводим технику…",
     ["tload.stream"] = "Загрузка окрестностей…",
@@ -32028,7 +32054,10 @@ return {
     ["tech.radar.tws"] = "邊掃邊跟 {1} 批 · 同時攻擊 {2} 個",
     ["tech.radar.type"] = "{1} · {2}",
     ["tech.rcs"] = "RCS（迎頭、乾淨構型）約 {1} m² · 被雷達發現的距離約為三代機的 {2}%",
+    ["tload.assets"] = "正在載入模型……",
     ["tload.cap"] = "訓練場",
+    ["tload.capBattle"] = "戰場",
+    ["tload.far"] = "正在鋪出生點一帶的地形……",
     ["tload.settle"] = "就快好了……",
     ["tload.spawn"] = "正在出車……",
     ["tload.stream"] = "正在載入周圍……",
@@ -32996,6 +33025,7 @@ return {
     [" · 最大滚转 "] = " · 最大滾轉 ",
     [" · 未开放"] = " · 未開放",
     [" · 波阻峰值 "] = " · 波阻峰值 ",
+    [" · 画着 %d 块"] = " · 畫著 %d 塊",
     [" · 瞬时转弯 "] = " · 瞬時轉彎 ",
     [" · 翼载 "] = " · 翼載 ",
     [" · 诱导阻力因子 "] = " · 誘導阻力因子 ",
@@ -33166,6 +33196,7 @@ return {
     ["回转时间"] = "迴轉時間",
     ["固定翼"] = "固定翼",
     ["固定翼操纵"] = "固定翼操縱",
+    ["圆球（没导入 rocks.glb）"] = "圓球（沒匯入 rocks.glb）",
     ["地图"] = "地圖",
     ["地图生成中 "] = "地圖生成中 ",
     ["地面车"] = "地面車",
@@ -33179,6 +33210,7 @@ return {
     ["多"] = "多",
     ["多数界面重新进入游戏后才换"] = "多數介面重新進入遊戲後才換",
     ["多用途 / 火力支援"] = "多用途 / 火力支援",
+    ["大石头："] = "大石頭：",
     ["大（115%）"] = "大（115%）",
     ["太快了，等两秒再试"] = "太快了，等兩秒再試",
     ["失速速度 "] = "失速速度 ",
@@ -33345,6 +33377,7 @@ return {
     ["标准"] = "標準",
     ["标准（100%）"] = "標準（100%）",
     ["榴"] = "榴",
+    ["模型"] = "模型",
     ["模型暂用同族的 "] = "模型暫用同族的 ",
     ["横风、药温、炮耳倾斜传感器：散布少 40%、弹道解算快一倍"] = "橫風、藥溫、炮耳傾斜感測器：散佈少 40%、彈道解算快一倍",
     ["正在研究"] = "正在研究",
@@ -33355,6 +33388,8 @@ return {
     ["武器总开关"] = "武器總開關",
     ["武器选择"] = "武器選擇",
     ["比不挂 · 满内油、1000 米；寄生阻力按 1 千克力 / 平方米 的动压算"] = "比不掛 · 滿內油、1000 米；寄生阻力按 1 千克力 / 平方米 的動壓算",
+    ["沙丘网格：没用上——"] = "沙丘網格：沒用上——",
+    ["沙丘网格：用上了，摆着 %d 块（排着 %d）%s"] = "沙丘網格：用上了，擺著 %d 塊（排著 %d）%s",
     ["沙漠"] = "沙漠",
     ["没有可以锁定的目标（准星对准敌机附近）"] = "沒有可以鎖定的目標（準星對準敵機附近）",
     ["没有找到"] = "沒有找到",
@@ -49830,7 +49865,8 @@ function Armory.init(G)
         table.insert(pts, { p = p, rad = 2 })
       end
     end
-    if G.testPrep and not G.testPrep(P, F.start.Position, pts, "armory") then
+    -- 第五个参数：客户端的镜头先摆到人站的地方（进图前先加载，Tech.lua prepArea ④）
+    if G.testPrep and not G.testPrep(P, F.start.Position, pts, "armory", { cf = (typeof(F.start) == "CFrame") and F.start or nil, where = "test" }) then
       if G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
       return
     end
@@ -51372,6 +51408,37 @@ function Depots.init(G)
   end
 
   local airStartN = 0   -- 空中出生的第几架（左右错开）
+  -- 固定翼空中出生的第 n 架出在哪（阿哈加尔 12-01「算了不要机场了」「飞机召唤状态直接飞过来就行」）：自己一侧后方 AS.back 格、离地 AS.h 格
+  --   （轰炸机 AS.hBomber；12-01「召唤的位置离战场太近了」挪远、抬高，见 MapHoggar.lua；按海拔给的照海拔：12-01 夜 1600 米），
+  --   机头朝战场、带 0.8 倍军推最大速度（同试驾的空中出生），几架一起出时左右错开。返回 位置、朝哪边（±1）、速度
+  local function airStart(team, d, n)
+    local AS = Map.AIR_START
+    local B = Map.BASES[team]
+    local face = B.face or 1
+    local bx = B.x + ((n % 5) - 2) * (AS.spread or 600)
+    local bz = B.z - face * (AS.back or 14000)
+    local h = (d and d.bomber and AS.hBomber) or AS.h or 1800
+    local gy = Map.height(bx, bz)
+    local alt = (d and d.bomber and AS.altBomber) or AS.alt   -- 按海拔给的；没给的照旧离地 h
+    return V(bx, alt and math.max(alt, gy + 1200) or (gy + h), bz), face, ((d and d.vMil) or 200) * 0.8
+  end
+  local function airStartOk(P, p, d)
+    return Map.AIR_START ~= nil and Map.BASES ~= nil and Map.BASES[P.team] ~= nil and not p.heli and not (d and d.heli) and G.spawnAircraftAir ~= nil
+  end
+  -- 这个出车位下一辆 vid 出在哪、朝哪、带多快、是不是在空中（进图前先加载：Tech.lua deployVeh 把这个地方告诉客户端，
+  --   它盖着加载画面先把那一带铺好——用户 12-01 深夜「我进地图前 先让地图预加载好再进去」）；同下面 spawnAt 真出车时的算法
+  function G.padSpawnView(P, p, vid)
+    local d = defOf(vid or p.vid)
+    if p.kind == "air" then
+      if airStartOk(P, p, d) then
+        local pos, face, spd = airStart(P.team, d, (airStartN or 0) + 1)
+        return pos, V(0, 0, face), spd, true
+      end
+      local c = p.base.Position
+      return V(c.X, surface(c.X, c.Z) + ((d and d.gearH) or 5), c.Z), p.base.LookVector, 0, false
+    end
+    return p.base.Position, p.base.LookVector, 0, false
+  end
   local function spawnAt(P, p, load, vid, fuel, mods)
     -- R 币解锁的机型（B-2 199 R 币；Config.Passes）：没买的不给生成（客户端列表里画着锁、点了是购买框）
     local want = vid or p.vid
@@ -51393,21 +51460,10 @@ function Depots.init(G)
     P.padT = now() + 2
     local e
     if p.kind == "air" then
-      local AS = Map.AIR_START
-      local B = Map.BASES and Map.BASES[P.team]
-      if AS and B and not p.heli and not (d and d.heli) and G.spawnAircraftAir then
-        -- 固定翼直接在空中出来（阿哈加尔 12-01「算了不要机场了」「飞机召唤状态直接飞过来就行」）：自己一侧后方 AS.back 格、离地 AS.h 格
-        --   （轰炸机 AS.hBomber；12-01「召唤的位置离战场太近了」挪远、抬高，见 MapHoggar.lua），
-        --   机头朝战场、带 0.8 倍军推最大速度（同试驾的空中出生），几架一起出时左右错开
+      if airStartOk(P, p, d) then
+        -- 固定翼直接在空中出来（见上面 airStart）
         airStartN = (airStartN or 0) + 1
-        local face = B.face or 1
-        local bx = B.x + ((airStartN % 5) - 2) * (AS.spread or 600)
-        local bz = B.z - face * (AS.back or 14000)
-        local h = (d and d.bomber and AS.hBomber) or AS.h or 1800
-        local gy = Map.height(bx, bz)
-        local alt = (d and d.bomber and AS.altBomber) or AS.alt   -- 按海拔给的（阿哈加尔 12-01 夜：1600 米）；没给的照旧离地 h
-        local pos = V(bx, alt and math.max(alt, gy + 1200) or (gy + h), bz)
-        local spd = ((d and d.vMil) or 200) * 0.8
+        local pos, face, spd = airStart(P.team, d, airStartN)
         e = G.spawnAircraftAir(P.team, vid, CFrame.lookAt(pos, pos + V(0, 0, face)), load, P, fuel, spd)
       else
         local c = p.base.Position
@@ -60651,37 +60707,106 @@ function Tech.init(G)
   --   ② 请 Roblox 把出生那一片送到客户端（流式加载）
   --   ③ 出人、出车（go 里坐进车以后发「到了」，客户端看脚下的地形到了再掀开加载画面）
   --   烘焙过的地形（World.bake）开服就全了：①一下就过
-  local PREP_MAX = 25
-  local function prepArea(P, at, pts, key)
+  --   12-01 深夜（用户「你改成 我进地图前 先让地图预加载好再进去」）：上面只等了服务器这边的体素。客户端那边远处的地形、石头、石子
+  --   是照镜头铺的，镜头还在机库，人进去以后才开始铺——掀开加载画面时身边还是一块块往外长（没导入光滑网格 / 没烘焙时更明显）。现在：
+  --   ④ 第一条消息就带上出生的地方（info：cf 镜头摆哪、spd 出来时多快、tok 这一趟的编号、where 试驾 test / 局内出击 battle）——
+  --      客户端盖上加载画面、镜头先挪到那里，照镜头铺的东西都铺起来（Client/TestLoad.lua）；这边同时在写体素，两边不互相等
+  --   ⑤ 开了 streaming：出生点放一个看不见的小零件当这个人的加载中心（G.streamFocus）——光 RequestStreamAroundAsync 送过去的那一片，
+  --      离人（还没出生）太远、StreamOutBehavior 是 Opportunistic，转头就可能被卸掉；出车以后 PREP_FOCUS 秒收掉（那时人已经在那儿了）
+  --   ⑥ 写完、送完以后发 "client"、等客户端回 preReady（G.ACT.preReady：它那边都铺好了）再往下走：最多等 CLIENT_MAX 秒；
+  --      客户端压根没应声（没开始铺：HELLO_MAX 秒内没回 "start"）就不等。局内出击（下面 deployVeh）也走这一套
+  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 25, 30, 3, 12
+  G.ACT.preReady = function(P, tok, what)
+    if type(tok) ~= "number" or tok ~= P.prepTok then return end
+    if what == "start" then P.preSeen = tok else P.preSeen, P.preReady = tok, tok end
+  end
+  local function prepArea(P, at, pts, key, opt)
     local pl = P.pl
-    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key) end
+    opt = opt or {}
+    P.prepTok = (P.prepTok or 0) + 1
+    local tok = P.prepTok
+    P.preSeen, P.preReady = nil, nil
+    local info = { tok = tok, cf = (typeof(opt.cf) == "CFrame") and opt.cf or CFrame.new(at), spd = tonumber(opt.spd) or 0, where = opt.where or "test" }
+    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key, info) end
     local function gone() return G.P[pl] ~= P or P.alive end
+    local function hold()
+      P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等的这几秒里再点一下不算
+      if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+      if opt.hold then opt.hold() end
+    end
+    -- ⑤ 加载中心
+    local focus = nil
+    if G.streaming and G.streamFocus then
+      pcall(function()
+        focus = Instance.new("Part")
+        focus.Name = "PrepFocus"
+        focus.Anchored, focus.CanCollide, focus.CanQuery, focus.CanTouch = true, false, false, false
+        focus.Transparency = 1
+        focus.Size = Vector3.new(1, 1, 1)
+        focus.CFrame = CFrame.new(at)
+        focus.Parent = workspace
+        G.streamFocus(pl, focus, true)
+      end)
+    end
+    local function unfocus(after)
+      local f = focus
+      focus = nil
+      if not f then return end
+      task.delay(after or 0, function()
+        pcall(function() G.streamFocus(pl, f, false) end)
+        pcall(function() f:Destroy() end)
+      end)
+    end
     say(0, "terrain")
     local t0 = now()
     if G.terrainWant and G.terrainAreaLeft and pts and #pts > 0 then
-      local okW, tok = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
+      local okW, tok2 = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
       local left = G.terrainAreaLeft(pts)
       local left0 = math.max(1, left)
       while left > 0 and now() - t0 < PREP_MAX do
         say(0.8 * (1 - left / left0), "terrain")
         task.wait(0.25)
         if gone() then break end
-        P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等地形这几秒里再点一下不算
-        if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+        hold()
         left = G.terrainAreaLeft(pts)
       end
-      if okW then pcall(G.terrainUnwant, tok) end
+      if okW then pcall(G.terrainUnwant, tok2) end
       G.testPrepLeft = left   -- 测试用：进去时还剩几块没写
     end
-    if gone() then return false end
+    if gone() then unfocus() return false end
     say(0.82, "stream")
     if G.streamAround then G.streamAround(pl, at, 8) end
-    if gone() then return false end
+    if gone() then unfocus() return false end
+    -- ⑥ 等客户端把出生点一带铺好
+    local t1, lastSay = now(), -1
+    G.testPrepClient = nil
+    while P.preReady ~= tok do
+      local w = now() - t1
+      if w > CLIENT_MAX or (P.preSeen ~= tok and w > HELLO_MAX) then break end
+      if w - lastSay >= 1 then   -- 一秒说一次（客户端刚好没收到上一条、或者 45 秒没消息自己收了加载画面）
+        lastSay = w
+        say(0.86, "client")
+      end
+      task.wait(0.1)
+      if gone() then unfocus() return false end
+      hold()
+    end
+    G.testPrepClient = (P.preReady == tok) and (now() - t1) or -1   -- 测试用：客户端铺了多久才说好（-1：没等到）
     say(0.94, "spawn")
     G.testPrepT = now() - t0   -- 测试用：等了多久
+    unfocus(PREP_FOCUS)
     return true
   end
   G.testPrep = prepArea   -- 武器测试场（Armory.lua）进场前也先把那一片写好、送过来（同一个加载画面）
+  -- 进图前客户端的镜头先摆哪（prepArea 的 info.cf）：空中出生的就在出生点、朝机头；地面车 / 直升机在出车的地方后上方、朝车头
+  --   （差不多就是坐进去以后追着车的那个镜头：到时候镜头只挪几十格，照镜头铺好的东西不用重铺）
+  local function viewCF(pos, dir, aloft)
+    dir = (typeof(dir) == "Vector3" and dir.Magnitude > 1e-3) and dir.Unit or Vector3.new(0, 0, -1)
+    if aloft then return CFrame.lookAt(pos, pos + dir) end
+    local flat = Vector3.new(dir.X, 0, dir.Z)
+    flat = (flat.Magnitude > 1e-3) and flat.Unit or Vector3.new(0, 0, -1)
+    return CFrame.lookAt(pos - flat * 36 + Vector3.new(0, 14, 0), pos + flat * 80 + Vector3.new(0, 4, 0))
+  end
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or not G.ACT.deploy then return end
@@ -60766,7 +60891,7 @@ function Tech.init(G)
       local tg = rm.targets and (idx < rm.LANES) and rm.targets(idx % rm.LANES + 1, RANGE)   -- 雪山训练场按地形挑的靶车位置（go 里摆靶车用同一份）
       for _, t in ipairs(tg or {}) do table.insert(pts, { p = t.pos, rad = 2 }) end
     end
-    if not prepArea(P, view, pts, key) then
+    if not prepArea(P, view, pts, key, { cf = viewCF(view, sky and Vector3.new(0, 0, -1) or spawnDir, sky), spd = sky and skyV or 0, where = "test" }) then
       reserved[P] = nil
       if G.P[P.pl] == P and not P.alive then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
       return
@@ -60928,8 +61053,16 @@ function Tech.init(G)
     P.wtKey = nil
     if not okSp then return end
     if R0 and (R0.phase == "prep" or R0.phase == "battle") then P.match = R0.n end   -- 这一局真打的人（AIVeh 按每队的人数补电脑车）
+    -- 进图前先加载好（12-01 深夜用户「你改成 我进地图前 先让地图预加载好再进去」）：人还在机库 / 局内选车页（没出生）的时候点了出击——
+    --   先走一遍试驾那套 prepArea（上面）：客户端盖上加载画面、镜头先到出车的地方把那一带铺好，这边把那一片的体素写出来、送过去，
+    --   客户端说好了才出人出车（下面 covered = 盖着加载画面：出没出成都要告诉客户端一声，不然一直盖着）
+    local covered, went = false, false
+    local function sayFail()
+      if covered and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
+    end
     local function go()
-      if not P.alive or not P.char or P.vehicle then return end
+      went = true
+      if not P.alive or not P.char or P.vehicle then sayFail() return end
       -- 人挪到召唤台边上（召唤台按「人在终端旁边」查），再按召唤台生成、坐进去
       local hrp = P.char:FindFirstChild("HumanoidRootPart")
       if hrp then P.char:PivotTo(CFrame.new(p.term + Vector3.new(0, 3, 0))) end
@@ -60944,7 +61077,7 @@ function Tech.init(G)
       okS, e = pcall(function() return G.padSpawnAt and G.padSpawnAt(P, p, tl, vid, tf) end)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
-      if not e then return end
+      if not e then sayFail() return end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
       if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
@@ -60967,6 +61100,7 @@ function Tech.init(G)
       if P.vehicle ~= e then   -- 没坐上（召唤位上有东西挡着之类）：车留着，人在旁边
         G.msg(P.pl, "info", "tree.walkIn")
       end
+      if covered then pcall(G.msg, P.pl, "testLoad", 1, "in") end   -- 坐进车了：客户端掀开加载画面（TestLoad.lua）
     end
     if P.alive and P.char then
       go()
@@ -60985,7 +61119,29 @@ function Tech.init(G)
         return
       end
       P.treeQueued = nil
+      if P.prepBusy and now() - P.prepBusy < 5 then return end   -- 正盖着加载画面等（又点了一下 / 开局自动出击撞上）：不走第二趟
+      if G.padSpawnView and not G.noEnterPrep then
+        local okV, pos, dir, spd, aloft = pcall(G.padSpawnView, P, p, vid)
+        if okV and typeof(pos) == "Vector3" then
+          P.prepBusy = now()
+          covered = true
+          -- 空中出生的（固定翼：自己一侧后方四万格、海拔一千六百米）脚下没有体素：不等服务器写地形，只等客户端铺远处的
+          local pts = aloft and {} or { { p = pos, rad = 6 } }
+          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle",
+            hold = function() P.prepBusy = now() end })
+          P.prepBusy = nil
+          if not okP then warn("[科技树] 进图前加载出错：" .. tostring(res)) end
+          if not (okP and res) then sayFail() return end
+        end
+      end
       G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
+      -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着
+      if covered and not went and P.after ~= go then sayFail() end
+      if covered then
+        task.delay(12, function()
+          if not went and G.P[P.pl] == P then sayFail() end
+        end)
+      end
     end
   end
 end
@@ -72140,7 +72296,8 @@ function BigRocks.init(G)
       end
     end
     local n = 0
-    while #queue > 0 and n < PER_FRAME do
+    local per = G.preload and PER_FRAME * 6 or PER_FRAME   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
+    while #queue > 0 and n < per do
       local r = table.remove(queue)
       if r.want and r.want ~= r.tag then place(r, r.want) end
       r.want = nil
@@ -77609,6 +77766,7 @@ function DuneTiles.init(G)
       local p = cam.CFrame.Position
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
       local show = zn == "battle" and usable()
+      state.want = show   -- 进图前先加载（TestLoad.lua）看：镜头这一带用不用网格铺（不用的不等）
       if show ~= not hidden then
         hidden = not show
         folder.Parent = show and workspace or nil
@@ -77620,7 +77778,8 @@ function DuneTiles.init(G)
       end
     end
     local n = 0
-    while #queue > 0 and n < PER_FRAME do
+    local per = G.preload and PER_FRAME * 6 or PER_FRAME   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
+    while #queue > 0 and n < per do
       local c = table.remove(queue)
       if cells[ck(c.i, c.k)] == c then
         if c.next then
@@ -90036,6 +90195,10 @@ function HoggarFar.init(G)
     end
     st.lastP = p
     P = p
+    -- 进图前先加载（Client/TestLoad.lua：盖着加载画面、镜头先摆到出生点，12-01 深夜用户「我进地图前 先让地图预加载好再进去」）：
+    --   照出来时的速度定铺多细——镜头这时不动（速度是 0），按 0 铺细了，一出来（喷气机一秒上千格）马上又得换粗一档，细的那几圈白铺
+    local pre = G.preload
+    if pre and (pre.spd or 0) > st.spd then st.spd = pre.spd end
     if inBattle == st.hidden then
       st.hidden = not inBattle
       if folder then folder.Parent = inBattle and workspace or nil end
@@ -90187,6 +90350,7 @@ function HoggarFar.init(G)
     local fk = clamp((st.frameDt or 0.0167) / 0.0167, 1, 2)
     local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or 0.002) * pk * fk
     if st.hidden then budget = 0.004 end
+    if G.preload then budget = max(budget, 0.012) end   -- 进图前先加载（盖着加载画面）：这几秒只管快铺完，每帧给 12 毫秒
     -- 测试台（workspace 属性 FarWorkCap = 2 毫秒拼得出几格）：模拟器的时钟不走，按时间的预算拦不住——照真机器的速度数格子，量队列排多长
     local cap, done = st.workCap and (st.workCap * budget / 0.002) or nil, 0
     while #q > 0 and now() - t0 < budget and (not cap or done < cap) do
@@ -90334,6 +90498,20 @@ function HoggarFar.init(G)
       end
     end
     return nil
+  end
+
+  -- 进图前先加载（Client/TestLoad.lua）问：p 这一带铺好了没有——照这个位置排过了、还没拼出来的格子清了、最细那一圈到位了。
+  --   返回 好了没有、还剩多少格（圈还没细到位的每圈按 600 格算）。只是重摆 / 重新上色的（已经拼出来的）不算：太阳一转就会排一批
+  G.hoggarFarReady = function(p)
+    if not running or not folder or not HT then return true, 0 end
+    if st.hidden then return false, 600 end   -- 镜头刚进这一块、还没轮到排
+    local lp = st.lastP
+    if p and (not lp or abs(lp.X - p.X) + abs(lp.Z - p.Z) > 64) then return false, 600 end
+    local left = max(0, st.act - st.target) * 600
+    for _, cell in ipairs(st.queue) do
+      if not cell.built and not cell.dead then left += 1 end
+    end
+    return left == 0, left
   end
 
   -- 测试、性能面板看
@@ -104660,7 +104838,7 @@ function Menu.init(G)
 
   ---------------------------------------------------------------- 刷新
 
-  function G.stepMenu(dt) if stageOn then Stage.step(dt) end end
+  function G.stepMenu(dt) if stageOn and not G.preload then Stage.step(dt) end end   -- G.preload：进图前先加载，镜头在出生点（TestLoad.lua）
   function G.refreshMenu(S)
     if not S then return end
     -- 只开车的对局（机库）：服务器进服就自动分好队（S.picked 一开始就是真）。用户 11-25「把游戏界面开头那个 play 啥的界面删了 进去直接到那个工厂吧」：
@@ -107329,6 +107507,7 @@ function Pebbles.init(G)
     if folder.Parent == nil then return end
     -- 每帧最多 1.5 毫秒（画质低的时候少一点）
     local budget = 0.0015 * math.clamp(G.perfK or 1, 0.5, 1.2)
+    if G.preload then budget = 0.006 end   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
     local t0 = now()
     while #queue > 0 and now() - t0 < budget do
       local c = table.remove(queue)
@@ -114097,8 +114276,9 @@ function TechUI.init(G)
   end
   -- 厂房的镜头每帧摆（坐进车以后镜头归驾驶的）
   do
+    -- G.preload：进图前先加载（TestLoad.lua，盖着加载画面）——镜头先摆到出生点让那一带铺起来，这几秒机库不摆镜头
     local function stepStage(dt)
-      if Stage and hangar.Visible and not G.drive then Stage.step(dt or 0.016) end
+      if Stage and hangar.Visible and not G.drive and not G.preload then Stage.step(dt or 0.016) end
     end
     if G.frameConn then G.frameConn("hangarStage", stepStage) else RunService.RenderStepped:Connect(stepStage) end
   end
@@ -115109,6 +115289,15 @@ return TechUI
 --   ② 坐进车（"in"）以后再看一眼脚下、周围的地形真的到了客户端（往下打几条只打地形的射线），至少 0.5 秒（镜头到位、近处的地形画出来），
 --      最多再等 4 秒，淡开
 --   ③ 出车没成（"fail"）马上收；45 秒没有新消息也收（别一直盖着）
+--   12-01 深夜（用户「你改成 我进地图前 先让地图预加载好再进去」）：上面那一套只等服务器把那一片的体素写出来——客户端这边远处的地形
+--   （Client/HoggarFar.lua 零件拼的 / Client/DuneTiles.lua 光滑网格）、石头、石子是照镜头铺的，镜头还在机库，人进去以后才开始铺：
+--   掀开加载画面时身边还是一块块往外长。现在进图（试驾、武器测试场、局内出击都走这一套）前：
+--   ④ 服务器第一条消息带着出生的地方（info：cf 镜头摆哪、spd 出来时多快、tok 这一趟的编号、where 试驾 / 战场）：这里盖上加载画面，
+--      镜头先挪到出生点（盖着看不见；机库 / 主菜单这时不摆镜头，TechUI.lua / Menu.lua 看 G.preload）——照镜头铺的东西都照那里铺起来，
+--      远处地形按出来时的速度定铺多细（HoggarFar 看 G.preload.spd）、每帧多给时间；模型、网格先下载（ContentProvider:PreloadAsync）
+--   ⑤ 服务器写完地形、送过来以后问一声（"client"）：这边远处地形排的活清了、最细那一圈到位了、网格 / 石头 / 石子摆完了、脚下的体素到了、
+--      模型下完了（连着 PRE_HOLD 秒都好着；最多等 PRE_MAX 秒）才回 preReady，服务器这才出人出车
+--   ⑥ 坐进车：镜头就在出生点旁边，周围早铺好了，照 ② 掀开
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -115117,6 +115306,9 @@ local RS = game:GetService("ReplicatedStorage")
 local TestLoad = {}
 
 local SETTLE_MIN, SETTLE_MAX, QUIET_MAX = 0.5, 4, 45
+-- 进图前先加载：镜头到出生点以后至少 PRE_MIN 秒（各模块看见镜头换了地方、把活排上）；都好了连着 PRE_HOLD 秒才算；
+--   服务器问了以后最多再等 PRE_MAX 秒（铺不完也进：别一直盖着）；模型下载最多等 ASSET_MAX 秒
+local PRE_MIN, PRE_HOLD, PRE_MAX, ASSET_MAX = 0.8, 0.4, 25, 12
 
 function TestLoad.init(G)
   local T = G.T or function(k) return k end
@@ -115124,6 +115316,14 @@ function TestLoad.init(G)
   local player = Players.LocalPlayer
   local RGB = Color3.fromRGB
   local okTT, TT = pcall(function() return require(RS:WaitForChild("TechTree", 10)) end)
+  local Map = nil
+  pcall(function() Map = require(RS:WaitForChild("Map", 10)) end)
+  local CP = nil
+  pcall(function() CP = game:GetService("ContentProvider") end)
+  local function act(...)
+    local args = table.pack(...)
+    pcall(function() G.R.Act:FireServer(table.unpack(args, 1, args.n)) end)
+  end
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "TestLoad"
@@ -115194,7 +115394,9 @@ function TestLoad.init(G)
   local texts = { cap, title, status, pct, tip }
 
   -- targets：武器测试场（服务器 Armory.lua）出人以后摆三排靶子（几十辆车、飞机一起出来，客户端搭模型那几秒盖着）
-  local ST_KEY = { terrain = "tload.terrain", stream = "tload.stream", spawn = "tload.spawn", targets = "tload.targets", ["in"] = "tload.settle" }
+  -- client：服务器写完地形、送过来了，在等这边把出生点一带铺好（见文件头 ⑤）——这时下面一行写这边还在等什么（WHAT_KEY）
+  local ST_KEY = { terrain = "tload.terrain", stream = "tload.stream", client = "tload.far", spawn = "tload.spawn", targets = "tload.targets", ["in"] = "tload.settle" }
+  local WHAT_KEY = { far = "tload.far", ground = "tload.stream", assets = "tload.assets" }
   local S = {
     on = false,     -- 盖着
     k = 0,          -- 服务器说的进度
@@ -115205,6 +115407,7 @@ function TestLoad.init(G)
     fading = false,
     probeAt = 0,
     ground = false, -- 脚下、周围的地形到了
+    pre = nil,      -- 进图前先加载（镜头先到出生点）：{ cf, spd, tok, t0, ask 服务器问了, sent 回过了, okAt 从什么时候起都好着, k 本机铺了多少, what 在等什么 }
   }
   G.testLoadState = S   -- 测试用
 
@@ -115219,13 +115422,124 @@ function TestLoad.init(G)
     track.BackgroundTransparency = TH.A.line + (1 - TH.A.line) * a
     fill.BackgroundTransparency = a
   end
-  local function show(key)
+  -- 坐进车 / 飞机了（本机认出来了：镜头归开车的那一套）
+  local function seated()
+    local d, f = G.drive, G.fly
+    return (d ~= nil and d.em ~= nil) or (f ~= nil and f.em ~= nil)
+  end
+  -- 镜头有人接手了：坐进车了，或者进了武器测试场（Client/Armory.lua 自己的自由镜头）
+  local function taken()
+    return seated() or (G.armoryOn ~= nil and G.armoryOn() == true)
+  end
+
+  ---------------------------------------------------------------- 进图前先加载：镜头先到出生点
+  -- 模型、网格先下载好（不然掀开以后一块块冒出来）：沙丘地块的三档网格、大石头的三档、这一辆的导入模型
+  local function assetsStart(pre, key)
+    local A = { done = false, n = 0 }
+    pre.assets = A
+    local list = {}
+    local function add(inst) if typeof(inst) == "Instance" then list[#list + 1] = inst end end
+    pcall(function()
+      local dt = G.duneTiles
+      for _, set in pairs((dt and dt.sets) or {}) do
+        if type(set) == "table" then
+          for _, rec in pairs(set) do if type(rec) == "table" then add(rec.part) end end
+        end
+      end
+    end)
+    pcall(function()
+      local imp = RS:FindFirstChild("Imported")
+      if not imp then return end
+      add(imp:FindFirstChild("Rocks"))
+      local it = okTT and TT and TT.byKey and type(key) == "string" and TT.byKey[key] or nil
+      local id = it and it.play
+      if type(id) == "string" then
+        for _, kind in ipairs({ "Veh", "Air" }) do
+          local f = imp:FindFirstChild(kind)
+          if f then
+            add(f:FindFirstChild(id))
+            add(f:FindFirstChild(id .. "_v3"))
+          end
+        end
+      end
+    end)
+    A.all = #list
+    if not CP or #list == 0 then A.done = true return end
+    task.spawn(function()
+      pcall(function() CP:PreloadAsync(list, function() A.n += 1 end) end)
+      A.done = true
+    end)
+  end
+  local function camPut(pre)
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
+    if cam.FieldOfView ~= 70 then cam.FieldOfView = 70 end
+    cam.CFrame = pre.cf
+    pcall(function() cam.Focus = pre.cf end)
+  end
+  local function preStart(info, key)
+    if typeof(info.cf) ~= "CFrame" or type(info.tok) ~= "number" then return end
+    local pre = S.pre
+    if pre and pre.tok == info.tok then return end
+    local cam = workspace.CurrentCamera
+    pre = { cf = info.cf, spd = math.max(0, tonumber(info.spd) or 0), tok = info.tok, t0 = os.clock(), ask = false, sent = false,
+      okAt = nil, k = 0, peak = 1, what = nil,
+      cam0 = cam and { cf = cam.CFrame, type = cam.CameraType, fov = cam.FieldOfView } or nil }   -- 没进成时镜头还回这里
+    S.pre = pre
+    G.preload = pre   -- 别的模块看：HoggarFar（出来时的速度、多给时间）、DuneTiles / BigRocks / Pebbles（多给时间）、TechUI / Menu（这时不摆镜头）
+    camPut(pre)
+    act("preReady", pre.tok, "start")   -- 告诉服务器这边开始铺了：它等这边铺完再出车（没听到这一声的只多等 3 秒）
+    assetsStart(pre, key)
+  end
+  -- 加载完了 / 没进成：别的模块不用再照「加载中」多给时间。镜头——坐进车了归开车的；机库开着它每帧自己摆，武器测试场也是。
+  --   过一下看还有没有人动镜头，没人动的话：人已经出生了（没坐上车，在外面走着）还给默认镜头；人没出生（没进成，
+  --   这时开着的可能是局内出击页：它不摆镜头）还回加载之前的样子
+  local function preStop()
+    local pre = S.pre
+    if not pre then return end
+    S.pre = nil
+    G.preload = nil
+    if taken() then return end
+    local at, cam0 = pre.cf.Position, pre.cam0
+    task.delay(0.1, function()
+      if S.pre or taken() then return end
+      local c = workspace.CurrentCamera
+      if not c or c.CameraType ~= Enum.CameraType.Scriptable or (c.CFrame.Position - at).Magnitude >= 0.05 then return end
+      local ch = player.Character
+      if ch and ch:FindFirstChildOfClass("Humanoid") then
+        c.CameraType = Enum.CameraType.Custom
+      elseif cam0 then
+        c.CameraType, c.FieldOfView, c.CFrame = cam0.type, cam0.fov, cam0.cf
+      end
+    end)
+  end
+  do
+    local function camStep()
+      local pre = S.pre
+      if pre and not taken() then camPut(pre) end
+    end
+    if G.frameConn then G.frameConn("preloadCam", camStep) else RunService.RenderStepped:Connect(camStep) end
+    -- 再在「最后」之后摆一次：阵亡镜头（DeathFx）、击杀镜头（Warfx）这些是按渲染优先级挂的，万一还没收，也压得住
+    pcall(function() RunService:BindToRenderStep("IAPreloadCam", Enum.RenderPriority.Last.Value + 200, camStep) end)
+  end
+
+  local function show(key, info)
     stopTweens()
     S.on, S.fading = true, false
     S.inAt, S.ground = nil, false
+    S.preK = nil
     setAlpha(0)
     gui.Enabled = true
-    cap.Text = T("tload.cap")
+    -- 左下角小字：试驾 / 武器测试场写「训练场」；局内出击写这张图的名字
+    local capText = T("tload.cap")
+    if type(info) == "table" and info.where == "battle" then
+      local id = Map and Map.NAME
+      local k = "map." .. tostring(id) .. ".name"
+      local name = id and T(k) or k
+      capText = (name ~= k) and name or T("tload.capBattle")
+    end
+    cap.Text = capText
     local it = okTT and TT and TT.byKey and type(key) == "string" and TT.byKey[key] or nil
     title.Text = it and G.L(it.name, it.en) or ((key == "armory") and T("arm.title") or "")   -- 武器测试场（Armory.lua）：没有车名
     tip.Text = T("ui.holdHangar")
@@ -115233,6 +115547,7 @@ function TestLoad.init(G)
   local function hide(now)
     if not S.on then return end
     S.on = false
+    preStop()
     if now then
       stopTweens()
       gui.Enabled = false
@@ -115255,21 +115570,25 @@ function TestLoad.init(G)
   end
   G.testLoadHide = hide
 
-  -- 服务器（Tech.lua prepArea / go）：k 进度 0～1，stage = terrain / stream / spawn / in / fail，key 哪辆车
-  function G.testLoadMsg(k, stage, key)
+  -- 服务器（Tech.lua prepArea / go）：k 进度 0～1，stage = terrain / stream / client / spawn / targets / in / fail，key 哪辆车，
+  --   info = { cf, spd, tok, where }（进图前先加载：出生的地方，见文件头 ④）
+  function G.testLoadMsg(k, stage, key, info)
     S.last = os.clock()
-    if stage == "fail" then hide(true) return end
+    if stage == "fail" then hide(true) preStop() return end
     if not S.on then
       if stage == "in" then return end   -- 没盖着（比如上一条丢了）：坐进车了就不再盖
-      show(key)
+      show(key, info)
       S.shown = 0
     elseif type(key) == "string" and title.Text == "" then
       local it = okTT and TT and TT.byKey and TT.byKey[key] or nil
       if it then title.Text = G.L(it.name, it.en) end
     end
+    if type(info) == "table" and stage ~= "in" then preStart(info, key) end
     S.k = math.clamp(tonumber(k) or 0, 0, 1)
     S.stage = stage
-    status.Text = T(ST_KEY[stage] or "tload.terrain")
+    local pre = S.pre
+    if stage == "client" and pre and not pre.ask then pre.ask, pre.askAt = true, os.clock() end
+    status.Text = T((stage == "client" and pre and WHAT_KEY[pre.what or ""]) or ST_KEY[stage] or "tload.terrain")
     if stage == "in" and not S.inAt then S.inAt = os.clock() end
   end
 
@@ -115292,17 +115611,79 @@ function TestLoad.init(G)
     end
     return true
   end
+  -- 这一点该不该有体素地形：在写体素的那一块里（阿哈加尔只有坦克战场那一块 ±Map.SEA_R；训练场 ±Zones.RANGE.R）、离地面不远
+  --   （飞机在一千多米高空出生：脚下看到的是客户端画的远处地形，不等体素）
+  local function voxelExpected(p)
+    if not Map or type(Map.height) ~= "function" then return false end
+    local okH, h = pcall(Map.height, p.X, p.Z)
+    if not okH or type(h) ~= "number" or p.Y - h > 1200 then return false end
+    local Z = Map.Zones
+    local zn = Z and Z.of(p.X, p.Z) or "battle"
+    if zn == "lobby" then return false end
+    local half = (zn == "range" and Z and Z.RANGE and Z.RANGE.R) or Map.SEA_R or Map.R or 12288
+    local rx, rz = p.X, p.Z
+    if Z and Z.rel then rx, rz = Z.rel(p.X, p.Z) end
+    return math.max(math.abs(rx), math.abs(rz)) < half - 500
+  end
+  -- 本机还剩多少没铺好（0 = 都好了）、在等什么（far 远处的地形 / 石头 / 石子，ground 脚下的体素，assets 模型下载）
+  local function localLeft(pre)
+    local p = pre.cf.Position
+    local left, what = 0, nil
+    local function need(n, w)
+      left += math.max(1, n or 1)
+      what = what or w
+    end
+    if G.hoggarFarReady then   -- 零件拼的远处地形（Client/HoggarFar.lua）：排的活清了、最细那一圈到位了
+      local ok, ready, n = pcall(G.hoggarFarReady, p)
+      if ok and not ready then need(n, "far") end
+    end
+    local dt = G.duneTiles     -- 光滑网格（Client/DuneTiles.lua）
+    if dt and dt.on and dt.want ~= false and (dt.center == nil or (dt.queue or 0) > 0) then need(dt.queue, "far") end
+    local br = G.bigRocks      -- 大石头（Client/BigRocks.lua）
+    if br and br.on and (br.queue or 0) > 0 then need(br.queue, "far") end
+    if G.pebbleStats then      -- 石子（Client/Pebbles.lua）
+      local ok, ps = pcall(G.pebbleStats)
+      if ok and ps and (ps.queue or 0) > 0 then need(ps.queue, "far") end
+    end
+    if pre.voxel == nil then pre.voxel = voxelExpected(p) end
+    if pre.voxel and not groundHere() then need(40, "ground") end
+    local A = pre.assets
+    if A and not A.done and os.clock() - pre.t0 < ASSET_MAX then need(20, "assets") end
+    return left, what
+  end
+  G.testLoadLeft = function() return S.pre and localLeft(S.pre) or 0 end   -- 测试用
 
   RunService.Heartbeat:Connect(function(dt)
     if not S.on then return end
     local now = os.clock()
     if now - S.last > QUIET_MAX then hide(true) return end
+    local pre = S.pre
+    if pre and taken() then   -- 坐进去了：镜头归开车的，各模块不用再照「加载中」多给时间
+      preStop()
+      pre = nil
+    end
+    if pre and not pre.sent and now >= (pre.probeAt or 0) then
+      pre.probeAt = now + 0.1
+      local left, what = localLeft(pre)
+      pre.peak = math.max(pre.peak, left)
+      pre.k = math.max(pre.k, 1 - left / pre.peak)
+      pre.what = what
+      if left == 0 and now - pre.t0 >= PRE_MIN then pre.okAt = pre.okAt or now else pre.okAt = nil end
+      if S.stage == "client" then status.Text = T(WHAT_KEY[what or ""] or ST_KEY.client) end
+      -- 服务器问了（它那边写完、送完了）：这边都好着连着 PRE_HOLD 秒——回一声，它出人出车；铺不完最多等 PRE_MAX 秒
+      if pre.ask and ((pre.okAt and now - pre.okAt >= PRE_HOLD) or now - (pre.askAt or now) > PRE_MAX) then
+        pre.sent = true
+        pre.late = not pre.okAt or nil   -- 测试用：没铺完、到点进的
+        pre.took = now - pre.t0
+        act("preReady", pre.tok)
+      end
+    end
     local target = S.k
     if S.inAt then
-      -- 坐进车了：车在客户端也认出来了（G.inTestDrive）、脚下的地形到了，至少 SETTLE_MIN 秒；最多 SETTLE_MAX 秒
+      -- 坐进车了：车在客户端也认出来了、脚下的地形到了，至少 SETTLE_MIN 秒；最多 SETTLE_MAX 秒
       if now >= S.probeAt then
         S.probeAt = now + 0.2
-        local inCar = (not G.inTestDrive) or G.inTestDrive() == true
+        local inCar = seated() or (G.inTestDrive ~= nil and G.inTestDrive() == true)
         S.ground = inCar and groundHere()
       end
       local waited = now - S.inAt
@@ -115314,6 +115695,11 @@ function TestLoad.init(G)
         return
       end
       target = 0.97
+    elseif pre or S.preK then
+      -- 进度条：服务器那边（写地形、送过来）占一半，本机铺出生点一带占一半——两边同时在做；出车、摆靶子照服务器说的
+      if pre then S.preK = pre.k end
+      if S.stage == "spawn" or S.stage == "targets" then target = math.max(S.k, 0.94)
+      else target = 0.04 + 0.48 * math.clamp(S.k / 0.82, 0, 1) + 0.42 * (S.preK or 0) end
     end
     S.shown = math.max(S.shown, S.shown + (target - S.shown) * math.min(1, dt * 5))
     fill.Size = UDim2.fromScale(S.shown, 1)
@@ -129075,7 +129461,7 @@ function WtCam.init(G)
     local alive = S and S.alive
     local hangar = G.hangarActive and G.hangarActive() and not alive and S and (S.phase == "battle" or S.phase == "prep")
       and not (G.deathFxOn and G.deathFxOn())
-    if on and (alive or not hangar) then stop() end
+    if on and (alive or not hangar or G.preload) then stop() end   -- G.preload：进图前先加载（TestLoad.lua），镜头要摆到出生点
     specBtn.Visible = (hangar and not on and not G.hangarHasSpec) == true   -- 开局还没有 S 时 hangar 是 nil（给 Visible 赋 nil 会报错）；机库顶上有「观战」就不画这个
     backBtn.Visible = on
     info.Visible = on
