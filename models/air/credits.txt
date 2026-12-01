@@ -47,3 +47,4 @@ Roblox全面大战场的飞机、直升机模型（models/air/<模型键>.glb）
 - 直-21（z21.glb）：直-21：Mw_z-21，作者 aidenblakeordonez（https://sketchfab.com/3d-models/mw-z-21-c91788d672d84eb2bc283eaca25e93ae），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 docs/credits.md（用户 12-01 说认识作者、模型是他自己做的）
 - 卡-58 黑色幽灵（ka58.glb）：卡-58 黑色幽灵：KA 58 BLACK GHOST，作者 aidenblakeordonez（https://sketchfab.com/3d-models/ka-58-black-ghost-5305ff140fb34391b1a521b3597f9c3d），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 docs/credits.md（用户 12-01 说认识作者、模型是他自己做的）
 - 苏-15TM（su15.glb）：苏-15TM：Sukhoi Su-15TM，作者 Tim Samedov（https://sketchfab.com/3d-models/sukhoi-su-15tm-3403b6f0f47d428eb2dd098f864d9ae1），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 docs/credits.md（改动：转成 Roblox 坐标，去掉自带的两枚导弹和前起落架舱门，舵面、起落架拆成会动的块）
+- 发动机后段（尾喷口、加力筒、火焰稳定器、涡轮）：本项目自己建的模型（tools/models/aft_engine.py 程序生成，照公开的真机照片建，没有用别人的模型和贴图）（aft.glb）

@@ -1084,3 +1084,18 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   Fx.lua 被发现敌人的 SpotGlyph + SpotDist、Coach.lua 自己人车辆头顶 MateVeh（TagGlyph + 名字）、TechUI.lua 科技树卡片 / 阵容卡片 ClassGlyph。
   颜色不用战雷的蓝（Theme：自己人绿）。Air.lua 激光弹 laseLast：照射点丢了 0.6 秒内照上一个点。测试 tools/mock/icons.lua；tgp.lua 投弹前对着车飞、离车 3300 格内投。
 - **12-01 F 并入 B 的吊舱瞄准**（用户「把另一个ai的提交也并入」）：Fly.lua 两边都改了光电视角——以 B 的 PD / st.tgp 为准；F 的 eoTrackToggle / eoTrackStep / eoEye / G.flyEoTrack / st.eoTrack 删掉（Y 归 PD.lock：POINT ↔ AREA），留下 F 的倍率档位（EO_Z0 = 4、Z 档 4 / 8 / 16 / 30、滚轮 2～40）、悬停时 Z 不当下降键、直升机右栏只写武器和弹数；提示 eo.hint 的 Z 那段写成 4 / 8 / 16 / 30 倍；eo.sayTrack 词条删了。init.client 模块表 = F 的（HoggarFar / Pebbles / Armory）+ WtIcons。
+- **12-01 F：发动机后段的精细模型 + 热浪**（用户「发动机不要加那个红色的贴片了 非常出戏」「你需要把他当成一个非常精细的建模去做」「小件不够细节」
+  「加热里面的纹路其实是发动机出火的位置以及部件被烧红的位置造成的」「我这版里面没有热浪」）：models/air/aft.glb（tools/models/aft_engine.py 程序生成 + aft_paint.py 画图集，
+  35 块 1.9 万三角形；预览 tools/models/aft_render.py，Cycles）、元数据 ImportedAir.m.aft（aft = { r 外罩半径、front、exit、u0、A、oA 外片转角表、petals 铰链、
+  core 喷口里面那一套的块、spin = "Turbine"、zb、rl、zfh、hot 烧红的块的颜色 / 浓淡、fire 稳定器的圈、haze 热浪的锥体 }）。AirModels.lua：aftAsset()、
+  AM.build 里 aftClone / aftBuild(org, k, kr, kz, o)——TVC_ON / NOZ_ONLY 的机型装整套喷口（代替 tvc.glb；没导入 aft 的照旧 tvc），别的喷气机只换喷口里面
+  （kr = 0.9 r0 / rl，原模型喷口里有东西挡着的按 deep 顺轴压短）；用了 aft 的发动机不建 core / wall 发光圆片、不拼零件涡轮，改成一个 "ab" 零件 AftHot
+  （it.aft：烧红的块 HolderGlow / ConeGlow / LinerGlow 的透明度和颜色、PointLight AftLight、两个 Disc 环形出生的 ParticleEmitter AftFlame），pose 里按档改；
+  plumePose 的 P.aft：从后面看的焰芯柔光收小调淡、火圈不画。热浪：HeatHaze（Haze_1 那只锥体，Glass + Transparency > 1 + 里面一个全透明的 Highlight——
+  DevForum「Hidden Glass Distortion Effect」的做法，透明度越大扭得越厉害，AM.HAZE_TR = { lo, mil, ab }），it.ghaze：油门过三成才有、绕喷流的轴转；
+  开着加力接在火舌后面（1.35 Lv），镜头在正后方（余弦 > 0.78）收掉——玻璃后面的光带 / 粒子 Roblox 不画。没有 aft 的照旧 HeatShimmer 粒子。
+  测试 tools/mock/aftnoz.lua（airnoz / abdia / ia_import_air 不导入 aft，走老路，照旧过）。
+- **12-01 F 挑刺（已改）**：WtFlight.lua 吊舱瞄准点那段 `tgpL.Visible = lasing and …`——没照过激光时 G.flyTgp() 的第二个返回值是 nil，给 Visible 赋 nil 每帧报错、
+  后面的平显都不画（开过一次吊舱、退出来就中）；改成 `lasing == true and …`。eoview.lua 能测出来。
+- **12-01 F：卡-52 挂载**（用户「ka52挂载bug也修复了嘛」）：AirModels 的 layout(n, k, S, inBay, cluster)——一个挂点 6 枚原来落到「弹舱 3 排 × 2 列」的摆法，
+  卡-52 的旋风（8 格长）前后排三排、悬在机头和尾梁旁边；现在导弹 6 枚 = 三列两层一束，炸弹 6 枚（F-16 / F-15 的 Mk 82、歼-8 的 250 公斤）= 前后两组每组三枚。

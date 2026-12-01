@@ -633,7 +633,7 @@ function WtFlight.init(G)
           tgpTxt.Position = UDim2.fromOffset(sp.X, sp.Y + 12)
           tgpTxt.Text = string.format("%.1f km", (tg.p - cam.CFrame.Position).Magnitude / AD.M / 1000)
           tgpL.Position = UDim2.fromOffset(sp.X + 12, sp.Y)
-          tgpL.Visible = lasing and (os.clock() % 0.5) < 0.32
+          tgpL.Visible = lasing == true and (os.clock() % 0.5) < 0.32   -- 没照过激光时 lasing 是 nil：给 Visible 赋 nil 会报错（每帧报、后面的平显都不画了）
         end
       end
       tgpMk.Visible, tgpTxt.Visible = show, show
