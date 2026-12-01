@@ -91,6 +91,11 @@ hitAt(0, 0, 0, 0.1)
 local leak = e.model:GetAttribute("WtaLeak")
 check(leak ~= nil and leak > 0, "油箱打漏：每秒多漏 " .. tostring(leak))
 e.hp = e.wta.maxHp
+-- ② 打断的左翼接回去：断翼 4 秒还没摔就算打下来（WtAir），后面 ⑤⑥ 要十几秒——原来 ⑥ 开火没几秒飞机就被这条判没了，机炮热不起来、打座舱也打不着
+e.wta.p.wingL = 100
+e.wta.wing, e.wta.wingT = nil, nil   -- 接回去的那一条（落地修好时清）在修理里，这个测试关了修理（G.wtaNoRepair）：直接清
+R.run(0.3)
+check(e.alive, "左翼接回去了（后面几项要十几秒，别让断翼那条先把飞机判没了）")
 print("⑤ 双发：打坏左发还剩一半推力")
 e.wta.p.engL, e.wta.p.engR = 100, 100
 for _ = 1, 8 do

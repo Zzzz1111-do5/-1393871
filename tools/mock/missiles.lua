@@ -40,7 +40,7 @@ print("① 近距弹烧完很快掉速，大弹掉得慢")
 local l9, w9 = fly("aim9x", 12)
 local l54, w54 = fly("aim54", AD.W.aim54.burn + 7)   -- 烧完再滑 6 秒（12-01 夜起 AIM-54 烧 18 秒：原来只飞 18 秒，烧完 + 6 秒取不到）
 local v9max, v54max = at(l9, w9.burn).v, at(l54, w54.burn).v
-check(v9max > w9.speed * 0.95, string.format("AIM-9X 烧完（%.1f 秒）到 %.0f 格/秒（最快 %d）", w9.burn, v9max, w9.speed))
+check(v9max > w9.speed * 0.95, string.format("AIM-9X 烧完（%.1f 秒）到 %.0f 格/秒（最快 %.0f）", w9.burn, v9max, w9.speed))
 local r9 = at(l9, w9.burn + 6).v / v9max
 local r54 = at(l54, w54.burn + 6).v / v54max
 check(r9 < 0.62, string.format("AIM-9X 滑翔 6 秒剩 %.0f%% 速度", r9 * 100))
@@ -54,7 +54,7 @@ check(vC > vB * 1.15, string.format("第二次点火又加上去：%.0f 格/秒"
 
 print("③ 巡航弹匀速")
 local l83, w83 = fly("yj83k", 14)
-check(math.abs(at(l83, 12).v - w83.speed) < w83.speed * 0.03, string.format("鹰击-83K 第 12 秒还是 %.0f 格/秒（%d）", at(l83, 12).v, w83.speed))
+check(math.abs(at(l83, 12).v - w83.speed) < w83.speed * 0.03, string.format("鹰击-83K 第 12 秒还是 %.0f 格/秒（%.0f）", at(l83, 12).v, w83.speed))
 
 print("④ 过载按速度²")
 local function turnRate(wid, vK)

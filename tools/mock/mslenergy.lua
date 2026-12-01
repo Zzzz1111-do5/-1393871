@@ -39,7 +39,7 @@ local fwd = V3(0, 0, -1)
 local v0 = w.speed * 0.32
 
 print("① 助推、续航、烧完了一直掉")
-local a = fire(V3(-6000, LOW, 6000), fwd * v0)
+local a = fire(V3(-6000, HIGH, 6000), fwd * v0)   -- 高处：低空一路飞三十多公里会撞上外面的山（原来撞没了 0.00 倍也算「掉了」）
 local peak, peakT, t0 = 0, 0, R.clock()
 local atBurn = nil
 while R.clock() - t0 < w.burn + 6 and alive(a) do
@@ -52,7 +52,7 @@ local after = alive(a) and spdOf(a) or 0
 check(peak > 0.85 and peak < 1.31, string.format("出手 0.32 倍，助推到最快 %.2f 倍（第 %.1f 秒）", peak, peakT))
 check(peakT > 0.5, "不是一出架就到最快（原来 0.5 秒内到顶）")
 check(atBurn ~= nil and atBurn > 0.75, string.format("续航顶住：烧完那一刻还有 %.2f 倍", atBurn or -1))
-check(after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍", after))
+check(alive(a) and after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍（还在飞）", after))
 a.life = 0
 
 print("② 不分高低")
@@ -61,7 +61,7 @@ local hi = fire(V3(-1000, HIGH, 6000), fwd * w.speed)
 lo.age, hi.age = w.burn + 0.1, w.burn + 0.1   -- 发动机都已经关了：只看滑翔
 run(6)
 local kl, kh = spdOf(lo), spdOf(hi)
-check(math.abs(kh - kl) < 0.01, string.format("同样满速出手滑 6 秒：低处 %.2f 倍、高处（%d 格）%.2f 倍", kl, HIGH, kh))
+check(math.abs(kh - kl) < 0.01, string.format("同样满速出手滑 6 秒：低处 %.2f 倍、高处（%.0f 格）%.2f 倍", kl, HIGH, kh))
 lo.life, hi.life = 0, 0
 
 print("③ 爬升掉速")
