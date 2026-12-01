@@ -242,6 +242,23 @@ function WtFlight.init(G)
   hbox.Visible = false
   W.heliLock = hbox   -- 测试用
 
+  -- 吊舱瞄准点（用户 12-01「把吊舱瞄准给做了」；Fly.lua 的 st.tgp）：出了吊舱画面也在平显上标着——小菱形、下面写多远；
+  --   激光在照时右边一个「L」闪；吊舱看不到它（转角 / 被挡住 / 太远）变橙色
+  local tgpMk = frame(gui, UDim2.fromOffset(14, 14), UD2(), INK, 1, V2(0.5, 0.5))
+  tgpMk.Name = "WtTgpMark"
+  tgpMk.Rotation = 45
+  local tgpS = Instance.new("UIStroke")
+  tgpS.Color, tgpS.Thickness = HUD, 1.6
+  tgpS.Parent = tgpMk
+  local tgpTxt = label(gui, UDim2.fromOffset(90, 15), UD2(), 13, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+  tgpTxt.Name = "WtTgpRange"
+  tgpTxt.TextStrokeTransparency = 0.35
+  local tgpL = label(gui, UDim2.fromOffset(16, 15), UD2(), 14, RED, MONO, V2(0, 0.5))
+  tgpL.Name = "WtTgpLase"
+  tgpL.Text = "L"
+  tgpMk.Visible, tgpTxt.Visible, tgpL.Visible = false, false, false
+  W.tgpMark = tgpMk   -- 测试用
+
   ---------------------------------------------------------------- 顶上：航向罗盘
   local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
   local tape = frame(gui, UDim2.fromOffset(TAPE_W, 34), UD2(0.5, 0, 0, mobile and 40 or 6), INK, 1, V2(0.5, 0))
@@ -599,6 +616,28 @@ function WtFlight.init(G)
       setSeg(HG.tri[3], tx + 15, yT + 7, tx + 4, yT)
       HG.vsText.Position = UDim2.fromOffset(tx + 22, yT)
       HG.vsText.Text = string.format("%.1f m/s", vsM)
+    end
+    -- 吊舱瞄准点（出了吊舱也画）
+    do
+      local tg, lasing = nil, false
+      if G.flyTgp then tg, lasing = G.flyTgp() end
+      local show = false
+      if tg and tg.p and not st.eo and not st.bsight then
+        local sp, on = cam:WorldToViewportPoint(tg.p)
+        if on and sp.Z > 0 then
+          show = true
+          local col = tg.mask and ORG or HUD
+          tgpMk.Position = UDim2.fromOffset(sp.X, sp.Y)
+          tgpS.Color = col
+          tgpTxt.TextColor3 = col
+          tgpTxt.Position = UDim2.fromOffset(sp.X, sp.Y + 12)
+          tgpTxt.Text = string.format("%.1f km", (tg.p - cam.CFrame.Position).Magnitude / AD.M / 1000)
+          tgpL.Position = UDim2.fromOffset(sp.X + 12, sp.Y)
+          tgpL.Visible = lasing and (os.clock() % 0.5) < 0.32
+        end
+      end
+      tgpMk.Visible, tgpTxt.Visible = show, show
+      if not show then tgpL.Visible = false end
     end
     local w = info.w
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0

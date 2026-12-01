@@ -1055,3 +1055,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   直升机 list 在 (0.17, 0, 0.46, 0)、不空行；新行 wt.ccip / wt.chaffH / wt.gunH / wt.auto / wt.ircm / wt.on / wt.rof / wt.rofHi（Lang + 8 个语言包）；
   AirDefs 直升机 ircm = true（米-24、米-8、米-28、卡-52、AH-64E，只显示）。W.heli：w（W 符号钉正中不转）、hz（两根地平线）、arr（速度矢量 + 箭头）、
   tri（升降速度三角）、tape（横向 67%、刻度朝左）、altText、vsText；RWR 直升机挪到 (0.82, 0.78)。测试 tools/mock/heli.lua ⑦ 改写。
+- **吊舱瞄准**（用户 12-01「把吊舱瞄准给做了」「自己查战雷数据」；战雷开发日志 10063「aiming points」、论坛的转角限制贴）：Fly.lua 新表 PD（Fly.new 的局部变量到了
+  200 上限，新的都挂在 PD 上）：PD.eye（吊舱位置）、PD.limit（机体系转角：固定翼仰 ≤ 20°；直升机方位 ±115°、仰 25° / 俯 75°）、PD.sees（遮挡射线）、
+  PD.lock（Y / 右键：POINT ↔ AREA）。st.tgp = { p, em, id, mask = gimbal / los / range, maskT }：开吊舱、挪鼠标时按十字的地面点定，镜头每帧对着 tgp.p
+  （转不过去夹在边上、st.eoGim）；POINT 跟 em 的 Root，挡住 2 秒退 AREA。每 0.1 秒：选着激光弹（guide = "laser"）或自己的激光弹在飞
+  （G.flyingShots 里 my + aw.guide）→ op = "lase"（p、id）报给服务器，st.lasing；没 tgp 时照 st.lock。fireStore：gps 打 tgp.p / poi / 锁的车的位置、
+  不带 tgt；laser 没在照时 toast。锁定段：吊舱 POINT 的车优先当 st.lock（电视 / 指令弹交接）。G.flyWantsPoi 在吊舱里有 tgp 时为真（中键 → poi = tgp.p）。
+  Air.lua：lase(e, p, id)（离飞机 26000 格内、地形射线每 0.3 秒查一次）→ e.lase；laseOf(s)（0.35 秒内有效，报了车按车的真位置）；
+  guideMissile / guideBomb 的激光弹每步按 laseOf 定 tgt / aimPt（导弹照射点到后面 75° 外、炸弹弹速 70° 外不认）；fireStore：gps → aimPt = 坐标、tgt = nil；
+  laser → tgt = nil、aimPt = 当时的照射点。WtFlight：W.tgpMark（平显上的吊舱瞄准点菱形 + 距离 + L）。测试 tools/mock/tgp.lua。

@@ -143,8 +143,12 @@ T.key(Enum.KeyCode.E, false)
 R.run(4)
 local qStay = angq(st.camYaw, st.yaw)
 check(qStay < -1.4, string.format("松开 E：机头停在那儿、不回正（用户 11-30「qe 不要有回正」：还偏着 %.0f°）", -math.deg(qStay)))
-T.key(Enum.KeyCode.Q, true)   -- 按 Q 转回来（后面几段按机头对着准心测）
-R.run(3.4)
+T.key(Enum.KeyCode.Q, true)   -- 按 Q 转回来（后面几段按机头对着准心测）：转回准心就松手——不回正，按久了会一直转到另一边的 90°
+local tq = 0
+while tq < 3 and (st.yawOff or 0) < -0.03 do
+  R.run(0.05)
+  tq = tq + 0.05
+end
 T.key(Enum.KeyCode.Q, false)
 R.run(3)
 check(math.abs(angq(st.camYaw, st.yaw)) < 0.1, string.format("按 Q 转回准心（还差 %.1f°）", math.deg(angq(st.camYaw, st.yaw))))
