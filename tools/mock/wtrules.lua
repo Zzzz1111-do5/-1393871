@@ -165,7 +165,8 @@ do
     T.act("enterVeh", e.id)
     R.run(1)
     check(e.driver == P, "坐进了据点里的车")
-    G.round.phase = "battle"
+    T.runUntil(function() return G.round and G.round.phase == "battle" end, 180)   -- 补弹只在开战以后（对局自己走到开战，别硬改阶段：状态机会改回去）
+    check(G.round.phase == "battle", "开战了")
     local wid = def.weapons[1]
     local st = e.wst[wid]
     local full = VD.W[wid].mag + (VD.W[wid].reserve or 0)
