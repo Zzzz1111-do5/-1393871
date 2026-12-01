@@ -125,6 +125,12 @@ function WtHud.init(G)
     if m.kill then G.wtKillShownAt = os.clock() end   -- Hud.lua 的 G.pop 看到就不再弹第二条「击毁 XX」（屏幕中间只留一处）
     local sub = details(m)
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
+    -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
+    if type(m.lb) == "string" then
+      local pk = "wt.pl." .. m.lb
+      local pn = T(pk)
+      if pn ~= pk then sub = pn .. ((sub ~= "") and (" · " .. sub) or "") end
+    end
     hitSub.Text = sub
     hitShown(m.kill and 3 or ((m.r == "pen") and 2 or 1))
     hitUntil = os.clock() + (m.kill and 3.6 or 2.6)
@@ -460,6 +466,15 @@ function WtHud.init(G)
     A.rg.Transparency = (ti < 1.2) and 0.32 or lerp(0.32, 0.72, math.clamp((ti - 1.2) / 1.8, 0, 1))
   end
 
+  -- 打中那块装甲板朝外的法线（底座系）：服务器给了（xr.nv，12-01 真外形 WtDamage.hitPlate 的那块板）就用它；老的回放没给，顺着来向在命中点前后找那块板
+  --   （W.where：炮塔上的法线按炮塔系，换回底座系）
+  local function xrNormal(x, d, p0, dv, yaw)
+    if x and type(x.nv) == "table" and #x.nv == 3 then return V3(x.nv[1], x.nv[2], x.nv[3]) end
+    local zone, _, _, n = W.where(d, p0, dv, yaw)
+    if zone == "tur" and n then n = W.fromTur(d, n, yaw) - W.fromTur(d, V3(), yaw) end
+    return n
+  end
+
   local function xaBuild(m, x, d, yaw, p0, dv, hitP)
     local big = x.big == true
     local M = W.M
@@ -468,9 +483,8 @@ function WtHud.init(G)
     local A = { t0 = os.clock(), p0 = p0, dv = dv, core = core, big = big, hitP = hitP }
     A.shell = nb(V3(0.24, 0.24, 1.2), CF(p0 - dv * 12), RGB(255, 205, 130))
     A.trail = nb(V3(0.08, 0.08, 0.1), CF(p0 - dv * 12), RGB(255, 120, 40))
-    -- 装甲面的法线（冲击波贴着它扩开）：炮塔上的按炮塔转角换回底座系
-    local zone, _, _, n = W.where(d, p0, dv, yaw)
-    if zone == "tur" and n then n = W.fromTur(d, n, yaw) - W.fromTur(d, V3(), yaw) end
+    -- 装甲面的法线（冲击波贴着它扩开）
+    local n = xrNormal(x, d, p0, dv, yaw)
     if not n or n.Magnitude < 0.5 then n = -dv end
     n = n.Unit
     A.flash = nb(V3(1, 1, 1), CF(p0), RGB(255, 255, 255), Enum.PartType.Ball)
@@ -799,8 +813,7 @@ function WtHud.init(G)
     local A = { t0 = os.clock(), p0 = p0, dv = dv, K = K, sub = sub, hitP = hitP, TI = K.TI, P = K.P, frags = {}, back = {} }
     A.step = nil   -- 下面赋值（xkStep 在后面定义）
     A.core = math.max((x.core or 0) * M, K.small and 0.6 or 1.0)
-    local zone, _, _, n = W.where(d, p0, dv, yaw)
-    if zone == "tur" and n then n = W.fromTur(d, n, yaw) - W.fromTur(d, V3(), yaw) end
+    local n = xrNormal(x, d, p0, dv, yaw)
     if not n or n.Magnitude < 0.5 then n = -dv end
     n = n.Unit
     A.n = n
@@ -1309,8 +1322,7 @@ function WtHud.init(G)
     else
       staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
       if m.r == "ric" then   -- 跳弹：照装甲面的法线反射，弹开的那一截（渐淡的橙线）
-        local zone, _, _, nn = W.where(d, p0, dv, yaw)
-        if zone == "tur" and nn then nn = W.fromTur(d, nn, yaw) - W.fromTur(d, V3(), yaw) end
+        local nn = xrNormal(x, d, p0, dv, yaw)
         if nn and nn.Magnitude > 0.5 then
           nn = nn.Unit
           local rv = dv - nn * 2 * dv:Dot(nn)

@@ -2150,6 +2150,27 @@ for k, v in pairs({ gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1"
   ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" }, hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" },
   hj8 = { "HJ-8E", "HJ-8E" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" } }) do add("aws." .. k, v[1], v[2]) end
 
+-- 12-01 真外形（WtDamage.hitPlate）：打在哪块装甲板上——资料卡的装甲查看器（鼠标指哪显示哪块）、命中提示、X 光回放写这一块的名字
+add("wt.pl.ufp", "首上", "Upper front plate")
+add("wt.pl.lfp", "首下", "Lower front plate")
+add("wt.pl.drv", "驾驶员窗口一带", "Driver's hatch area")
+add("wt.pl.hside", "车体侧面", "Hull side")
+add("wt.pl.hsideTrk", "侧面（履带）", "Hull side (behind track)")
+add("wt.pl.hrear", "车体后部", "Hull rear")
+add("wt.pl.hroof", "车体顶部", "Hull roof")
+add("wt.pl.belly", "车底", "Belly")
+add("wt.pl.tf", "炮塔正面", "Turret front")
+add("wt.pl.mant", "炮盾", "Gun mantlet")
+add("wt.pl.ring", "座圈", "Turret ring")
+add("wt.pl.ts", "炮塔侧面", "Turret side")
+add("wt.pl.tsf", "炮塔侧面前部", "Turret side (front)")
+add("wt.pl.tr", "炮塔后部", "Turret rear")
+add("wt.pl.tt", "炮塔顶部", "Turret roof")
+add("wt.pl.cup", "车长塔", "Commander's cupola")
+add("wt.pl.sight", "瞄准镜座", "Sight housing")
+add("wt.pl.trk", "履带", "Track")
+add("wt.plTrk", " · 隔着履带（间隔装甲）", " · behind the track (spaced armour)")
+
 -- 科技树每一辆的名字（TechTree.lua）：tree.<键>——名牌、击毁提示、驾驶界面写科技树里的名字（借来的型号也写自己的名字）
 do
   local ok, TT = pcall(function() return require(script.Parent:WaitForChild("TechTree", 3)) end)

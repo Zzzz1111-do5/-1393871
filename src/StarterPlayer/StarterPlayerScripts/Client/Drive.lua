@@ -2264,7 +2264,9 @@ function Drive.init(G)
       local dir = mz.LookVector
       local ex = rayEx()
       aimParams.FilterDescendantsInstances = ex
-      local res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams)
+      -- 战雷式的车按真外形（12-01，同服务器）：命中盒里的空当曳光接着往后飞（WtTank 的 G.rayThrough）；打空了照旧按地形补
+      local res = G.rayThrough and G.rayThrough(mz.Position, dir * (w.range or 900), aimParams, ex) or nil
+      if not res then res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams) end
       G.gunFx(wid, mz.Position, res and res.Position or (mz.Position + dir * (w.range or 900)), true, nil, nil, nil, snd)
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
