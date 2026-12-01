@@ -115,11 +115,12 @@ if not rs:FindFirstChild("UnitModels") then
 end
 local ws = game:GetService("Workspace")
 -- 11-29 用户「能不能不做流式优化」：关掉（进游戏一次下载整张图，不再走到哪加载到哪）。下面几项半径之类关着时不起作用，留着——想开回来只改这一行
-ws.StreamingEnabled = false
-ws.StreamingMinRadius = 512
-ws.StreamingTargetRadius = 4096
+-- 12-01 用户「把流逝加载开开 然后范围调大」：重新打开（11-29 关过），最小 2048 格、目标 8192 格（同 tools/studio/PluginTasks.lua）
+ws.StreamingEnabled = true
+ws.StreamingMinRadius = 2048
+ws.StreamingTargetRadius = 8192
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)
-pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.LowMemory end)   -- 内存紧了才卸（同 tools/build_rbxlx.py）
+pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.Opportunistic end)   -- 出了目标半径的就卸：身边留着的东西有上限（同 tools/build_rbxlx.py）
 pcall(function() ws.StreamingIntegrityMode = roblox.Enum.StreamingIntegrityMode.Disabled end)   -- 不暂停等加载
 -- 地形草叶（用户 11-24 发截图：「这个 roblox 的这种草你给海岛地图加上吧」）：Terrain.Decoration、GrassLength 脚本改不了，只能写进地点文件——
 --   草叶只长在 Grass 材质上（海岛图写地形时草地照写 Grass：Map.GRASS）；草长 1 = Roblox 最长（截图那样），嫌高在 Studio 里 Workspace → Terrain 调小

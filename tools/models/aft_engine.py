@@ -21,7 +21,7 @@
 #       贴着稳定器的槽（火就贴在槽后面烧：最亮）、尾锥（锥尖最热）、隔热屏（一圈圈暗红，每圈深浅不一样）各一层薄壳，各是各的块——
 #       游戏里各给各的颜色和浓淡，只在开加力时淡入（AirModels.lua）；不烧时全透明，喷口里看到的是带贴图的金属件。
 #       调节片内壁不另贴发光壳：游戏里喷口里放一盏橙色的灯，照亮真的那一面（近处亮、往喷口边暗下去）
-#     · 热浪用的凹凸锥体（Haze，见下面「热浪」那段）：游戏里设成玻璃材质，折射背后的画面
+#     · 热浪不做（用户 12-01「算了热浪不做了你把那个去掉吧」）：试过出一只凹凸的锥体、游戏里设成透明度大于 1 的玻璃只留折射，撤了
 #   坐标：飞机的模型坐标（X 右、Y 上、+Z 朝后＝喷口朝外），单位格（1 米 = 2.8 格）；原点在内调节片铰链那一圈的中心（同原来的 tvc.glb），
 #     外罩半径 2.1 格（0.75 米），游戏里按每架飞机原来的喷口半径整体缩放。调节片照「停机 / 慢车」的开度（U_REF）建，每片记铰链点和轴，
 #     游戏里按油门绕铰链转（内片转角和开度成正比，外片按表插值——它的后缘跟着内片的后缘走）
@@ -820,45 +820,6 @@ def build_liner_glow():
     return m
 
 
-# ---------------------------------------------------------------- 热浪（用户 12-01「我这版里面没有热浪」）
-#   Roblox 没有自定义着色器，能折射背后画面的只有玻璃（Glass）材质。做法（DevForum「Hidden Glass Distortion Effect」「Help with Heatwave Blurs
-#   for Airplane Engine」里飞机发动机热浪的做法——「a cone with bumps」）：一只表面凹凸不平的锥体，材质玻璃、透明度大于 1（玻璃本身看不见，
-#   只剩折射，数越大扭得越厉害）、里面放一个填充和描边都全透明的 Highlight（不放的话透明度大于 1 的零件不画）；绕轴转起来，凹凸一挪背后的画面就一晃一晃。
-#   这里只出那只锥体：轴朝后（+Z），前头在 z = 0（塞在喷口里一点），长 HAZE_L；半径是「喷口半径 = 1」的倍数，游戏里按喷口半径、要多长分别缩放
-HAZE_L, HAZE_NA, HAZE_NZ = 8.0, 20, 18
-HAZE_WAVES = [(2, 1.0, 0.115, 0.3), (3, -2.0, 0.095, 1.7), (5, 3.0, 0.075, 4.1), (4, -4.5, 0.06, 2.6), (7, 6.0, 0.045, 5.3)]   # 绕几瓣、沿轴几个来回、幅度、相位
-
-
-def haze_r(t):
-    """基本半径（t = 0 喷口那头 ～ 1 尾巴）：0.80 → 中段 1.5 → 尾巴收到 0.55"""
-    def sm(a, b, x):
-        u = min(max((x - a) / (b - a), 0.0), 1.0)
-        return u * u * (3 - 2 * u)
-    return 0.80 + 0.70 * sm(0.0, 0.5, t) - 0.95 * sm(0.55, 1.0, t)
-
-
-def build_haze():
-    m = Mesh('Haze_1', 'Haze', 'haze', glow=True)
-    m.col, m.alpha = (255, 255, 255), 1.0
-    zero = (0.0, 0.0)
-    P = []
-    for i in range(HAZE_NA + 1):
-        th = 2 * math.pi * (i % HAZE_NA) / HAZE_NA
-        row = []
-        for j in range(HAZE_NZ + 1):
-            t = j / HAZE_NZ
-            env = min(t * 5.0, 1.0)            # 喷口那头是圆的（藏在喷口里），往后才鼓包
-            b = sum(a * math.sin(mt * th + 2 * math.pi * nz * t + ph) for (mt, nz, a, ph) in HAZE_WAVES)
-            row.append(cyl(haze_r(t) * (1.0 + b * env), th, t * HAZE_L))
-        P.append(row)
-    m.grid(P, [[zero] * (HAZE_NZ + 1) for _ in range(HAZE_NA + 1)], from_axis, closed=True)
-    for (j, zc, want) in ((0, -0.12, -EZ), (HAZE_NZ, HAZE_L + 0.35, EZ)):      # 两头封上（前头一个浅盖，尾巴一个尖）
-        c = np.array([0.0, 0.0, zc])
-        for i in range(HAZE_NA):
-            m.tri([P[i][j], P[i + 1][j], c], [zero, zero, zero], want)
-    return m
-
-
 def fire_layout():
     """火长在哪（游戏里顺着这些摆柔边的火带）：圈 { r 半径, z, w 槽的半宽 }，辐条 { a = 一头, b = 另一头, w }"""
     rings, bars = holder_layout()
@@ -873,7 +834,6 @@ def build_all():
     parts += [build_inner_petal(k) for k in range(N)]
     parts += [build_liner(), build_flameholder(), build_spray(), build_cone(), build_struts(), build_turbine()]
     parts += [build_holder_glow(), build_cone_glow(), build_liner_glow()]
-    parts.append(build_haze())
     return parts
 
 
@@ -992,8 +952,6 @@ def metadata(parts, info):
                     'core': core, 'spin': 'Turbine', 'zb': -Z_BACK, 'rl': R_L, 'zfh': -Z_FH,
                     # 烧红的块各自的颜色、最浓到几成（只在开加力时淡入）；fire：火长在哪（圈、辐条；z 是离铰链那一圈往前多远）
                     'hot': {m.group: {'col': [int(x) for x in m.col], 'a': round(float(m.alpha), 2)} for m in parts if m.glow and m.kind == 'cglow'},
-                    # 热浪那只锥体：哪一块、前头在哪（z，离铰链那一圈）、多长；半径按「喷口半径 = 1」建的
-                    'haze': {'g': 'Haze', 'len': HAZE_L, 'r': 1.0},
                     'fire': fire_layout(),
                     # 各开度出口、喉道的内切半径和离铰链多远（游戏里摆喷口里的光、算尾焰多粗用）
                     'ex': [[round(kin(u)['ae'], 3), round(kin(u)['ze'], 3)] for u in us], 'th': [[round(kin(u)['at'], 3), round(kin(u)['zt'], 3)] for u in us]}}
@@ -1037,7 +995,7 @@ def main(argv):
     info, size = write_glb(parts, tex, out)
     tris = sum(m.tris() for m in parts)
     print('写好了 %s：%d 块、%d 个三角形、%.2f MB' % (out, len(parts), tris, size / 1e6))
-    for kind in ('noz', 'out', 'in', 'core', 'spin', 'cglow', 'haze'):
+    for kind in ('noz', 'out', 'in', 'core', 'spin', 'cglow'):
         ms = [m for m in parts if m.kind == kind]
         print('  %-6s %2d 块 %5d 个三角形' % (kind, len(ms), sum(m.tris() for m in ms)))
     for u in (0.0, 0.15, U_REF, 1.0):

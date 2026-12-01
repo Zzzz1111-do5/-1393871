@@ -283,6 +283,7 @@ return {
     ["coach.free"] = "조종 가능",
     ["coach.fwdBack"] = "앞 / 뒤",
     ["coach.gearAuto"] = "착륙장치 올림",
+    ["sys.unbaked"] = "지형이 베이크되지 않았습니다: 서버가 백그라운드에서 생성 중이라 몇 분간 끊기고 지형이 조각조각 나타납니다. 게임을 멈추고 Output에 「烘焙完了」가 뜨면 저장(⌘S)하세요.",
     ["coach.gearDown"] = "착륙장치 내림",
     ["coach.gotIt"] = "알겠습니다",
     ["coach.gun"] = "기관포",

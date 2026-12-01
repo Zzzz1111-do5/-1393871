@@ -280,6 +280,7 @@ return {
     ["coach.free"] = "Libre",
     ["coach.fwdBack"] = "Avant / arrière",
     ["coach.gearAuto"] = "Train rentré",
+    ["sys.unbaked"] = "Terrain non précalculé : le serveur le génère en arrière-plan, attendez-vous à des saccades et à du terrain qui apparaît pendant quelques minutes. Arrêtez le jeu, attendez « 烘焙完了 » dans Output, puis enregistrez (Cmd+S).",
     ["coach.gearDown"] = "Train sorti",
     ["coach.gotIt"] = "COMPRIS",
     ["coach.gun"] = "Canon",

@@ -390,17 +390,15 @@ local function tvcAsset()
 end
 -- 发动机后段的精细模型（models/air/aft.glb，tools/models/aft_engine.py 程序生成，元数据 ImportedAir.m.aft）——用户 12-01
 --   「发动机不要加那个红色的贴片了 非常出戏」「你需要把他当成一个非常精细的建模去做」「小件不够细节」
---   「他这个加热里面的纹路其实是发动机出火的位置以及部件被烧红的位置造成的」「我这版里面没有热浪」：
+--   「他这个加热里面的纹路其实是发动机出火的位置以及部件被烧红的位置造成的」：
 --   · 喷口：外罩 + 外调节片 12 片 + 内调节片 12 片（收敛 / 扩张两段），都带厚度，按油门绕各自的铰链开合（内片转角和开度成正比，外片按表）
 --   · 喷口里面：一节节搭接的隔热屏、火焰稳定器（一圈 V 形槽 + 径向槽）、喷油杆、尾锥、支板、末级涡轮（跟着转速转）——带贴图的金属件，
 --     不烧的时候看到的就是它们（原来是一片发红的圆片 + 十几个方块）
 --   · 开加力：火贴着稳定器的槽烧——槽上一层黄白的发光壳（点着那一下烧白）、槽后面两圈往后拖的火（环形出生的柔光粒子）；
 --     尾锥、隔热屏各一层烧红的壳（各是各的颜色和浓淡）；喷口里一盏橙色的灯照亮调节片的内壁（近处亮、往喷口边暗）。
 --     军推以下只有尾锥一点暗红，别的都是冷的金属
---   · 热浪：喷口后面一只凹凸不平的玻璃锥体（见 aft_engine.py「热浪」那段：玻璃材质、透明度大于 1、里面一个全透明的 Highlight——
---     玻璃本身看不见，只剩折射；透明度的数越大扭得越厉害），绕喷流的轴转，背后的画面一晃一晃。油门过三成才有。
---     玻璃后面的半透明东西（光带、粒子）Roblox 不画，所以开着加力时锥体接在火舌后面，镜头在正后方一带（会隔着它看火）时收掉；
---     画质 7 档以下 Roblox 不算玻璃折射（看不见，也不碍事）
+--   · 热浪不做（用户 12-01「算了热浪不做了你把那个去掉吧」）：试过喷口后面放一只透明度大于 1 的玻璃锥体 + 全透明的 Highlight 只留折射，
+--     撤了；模型里那只锥体（Haze）也不再生成。喷口正中照旧只有原来那一小股淡淡的热气（HeatShimmer）
 --   哪些机型装整套喷口（TVC_ON / NOZ_ONLY：圆喷口、原模型的喷口是死的），别的只换喷口里面那一套（按原模型喷口的内径、深度缩放，塞进原模型的喷口里）；
 --   没导入 aft.glb 的照旧（tvc.glb 的喷口 + 零件拼的涡轮）
 local function aftAsset()
@@ -411,9 +409,6 @@ local function aftAsset()
   if info and info.aft and f and usable(info, f, "aft") then return info, f end
   return nil
 end
--- 热浪扭得多厉害（玻璃的透明度，大于 1；1 就是不扭）：慢车 → 军推、开加力
-local HAZE_TR = { lo = 1.9, mil = 3.0, ab = 3.4 }
-AM.HAZE_TR = HAZE_TR
 -- 原模型里「起落架」那几块其实是机腹 / 翼下的蒙皮（转换脚本按最低的三角形挑的；这两架是按收起起落架的样子做的，机轮收在舱里、整架趴在地上）：
 --   那几块当蒙皮一直画，整架抬高 lift 格（放下起落架时机身离地的高度，真机全高减模型高），用零件拼的起落架（用户：部分飞机没有起落架）
 local NOGEAR = { a10 = 2.5, a10_v2 = 2.5, a10_v3 = 2.5, b2 = 4.8, b2_v2 = 4.8, b2_v3 = 4.8 }
@@ -1119,14 +1114,13 @@ function AM.build(d, team, load)
       for _, h in ipairs(AT.petals) do hinge[h.g] = h end
       for _, g in ipairs(AT.core) do isCore[g] = true end
       local A = { hot = {}, org = org, kr = kr, kz = kz, ph = math.random() * 6.28 }
-      local hazeG = AT.haze and AT.haze.g
       local vec = o.vec
       local oA = AT.oA
       local t0 = TAG
       for name, p in pairs(AI.parts) do
         local g = p.g
-        if g == hazeG then
-          A.hazeName = name   -- 热浪那只锥体：建尾焰的时候再建
+        if g == "Haze" then
+          -- 老的 aft.glb 里那只热浪锥体（12-01 撤了，新的模型里没有）：不建
         elseif isCore[g] then
           local H = AT.hot[g]
           local skip = (not o.ab and (g == "Holder" or g == "HolderGlow" or g == "Spray" or g == "LinerGlow"))
@@ -1487,25 +1481,7 @@ function AM.build(d, team, load)
           if aft then aft.plume = P end
         end
         -- 喷口正中一小股热浪（见文件头「发动机中心还有小小的热浪」）：顺着气流拉长的细丝，很淡；开不开加力都有
-        if aft and aft.hazeName and not E.cold then
-          -- 热浪（见 aftAsset 那段说明）：凹凸的玻璃锥体，透明度大于 1 时只剩折射；大小、位置、扭多少 pose 里 ghaze 那段按油门改
-          local hi = AI.parts[aft.hazeName]
-          local hz = aftClone(aft.hazeName, V(hi.s[1], hi.s[2], hi.s[3]))
-          if hz then
-            aftPlain(hz)
-            hz.Name = "HeatHaze"
-            hz.Material, hz.Color, hz.Reflectance, hz.Transparency = MAT.Glass, RGB(255, 255, 255), 0, 1
-            local hl = Instance.new("Highlight")   -- 填充、描边都全透明：只为了让透明度大于 1 的玻璃照样画（折射）
-            hl.Name = "HazeHL"
-            hl.FillTransparency, hl.OutlineTransparency = 1, 1
-            hl.Adornee = hz
-            hl.Enabled = false
-            hl.Parent = hz
-            local D0 = E.r * 2
-            add(hz, base, "ab", hotItem({ ghaze = { hl = hl, s = V(hi.s[1], hi.s[2], hi.s[3]), c = V(hi.c[1], hi.c[2], hi.c[3]), len = AT.haze.len, D = D0,
-              plume = aft.plume, ph = math.random() * 6.28 } }))
-          end
-        elseif not E.cold then
+        if not E.cold then
           local hp = newPart(m, V(0.2, 0.2, 0.2), RGB(255, 255, 255), MAT.SmoothPlastic, nil, 1)
           hp.Name = "HeatSrc"
           hp.CastShadow = false
@@ -2273,45 +2249,6 @@ function AM.pose(M, cf, c, now, world)
           end
         end
         tr = 1
-      elseif it.ghaze then   -- 热浪：凹凸的玻璃锥体绕喷流的轴转（见 aftAsset 那段说明）；透明度大于 1 = 只剩折射，数越大扭得越厉害
-        local Hz = it.ghaze
-        local hb = cf * b0
-        local want = (M.near == true) and t > 30 and not AM.lowQ()
-        local z0, len = 0, 0
-        if want then
-          if ab > 0.02 then
-            -- 开着加力：接在火舌后面。玻璃后面的光带、粒子 Roblox 不画——镜头在正后方一带（隔着它看火）时收掉
-            local camCF = workspace.CurrentCamera and workspace.CurrentCamera.CFrame
-            if camCF then
-              local toCam = camCF.Position - hb.Position
-              local dd = toCam.Magnitude
-              if dd > 0.5 and (toCam / dd):Dot(-hb.LookVector) > 0.78 then want = false end
-            end
-            z0 = ((Hz.plume and Hz.plume.Lv) or Hz.D * 4) * 1.35
-            len = Hz.D * 5
-            tr = HAZE_TR.ab
-          else
-            local kq = math.floor(math.clamp((t - 30) / 70, 0, 1) * 10 + 0.5) / 10
-            z0 = -Hz.D * 0.08   -- 前头塞在喷口里一点
-            len = Hz.D * (2.6 + 3 * kq)
-            tr = HAZE_TR.lo + (HAZE_TR.mil - HAZE_TR.lo) * kq
-          end
-        end
-        if Hz.hl.Enabled ~= want then Hz.hl.Enabled = want end
-        if want then
-          local kR, kL = Hz.D / 2, len / Hz.len
-          local skey = math.floor(kL * 200 + 0.5)
-          if skey ~= Hz.skey then
-            Hz.skey = skey
-            it.p.Size = V(Hz.s.X * kR, Hz.s.Y * kR, Hz.s.Z * kL)
-          end
-          local tn = now or 0
-          tr = tr + 0.25 * math.floor(math.sin(tn * 17 + Hz.ph) * 2 + 0.5) / 2   -- 扭得一阵强一阵弱
-          out = hb * CFrame.Angles(0, 0, tn * 2.6 + Hz.ph) * CF(Hz.c.X * kR, Hz.c.Y * kR, z0 + Hz.c.Z * kL) * TURN
-        else
-          out = hb * TURN
-          tr = 1
-        end
       elseif it.haze then   -- 喷口正中的热浪：油门过三成才有、越大越多；离镜头远了、挂载编辑器里不放
         out = cf * b0 * CF(0, 0, it.hazeD * 0.15)
         local want = (M.near == true) and t > 30 and not AM.lowQ()   -- 发动机打坏、没油：Fly.lua 把油门当 0；画质低不放

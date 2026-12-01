@@ -283,6 +283,7 @@ return {
     ["coach.free"] = "操縦可能",
     ["coach.fwdBack"] = "前 / 後",
     ["coach.gearAuto"] = "降着装置を格納した",
+    ["sys.unbaked"] = "地形が未ベイクです：サーバーがバックグラウンドで生成中のため、数分間カクつき、地面が少しずつ現れます。ゲームを停止し、Output に「烘焙完了」と出たら保存（⌘S）してください。",
     ["coach.gearDown"] = "降着装置 下げ",
     ["coach.gotIt"] = "了解",
     ["coach.gun"] = "機関砲",

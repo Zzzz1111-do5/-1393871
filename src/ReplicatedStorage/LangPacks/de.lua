@@ -283,6 +283,7 @@ return {
     ["coach.free"] = "Frei",
     ["coach.fwdBack"] = "Vor / zurück",
     ["coach.gearAuto"] = "Fahrwerk eingefahren",
+    ["sys.unbaked"] = "Gelände nicht vorberechnet: Der Server erzeugt es im Hintergrund, einige Minuten Ruckeln und aufpoppendes Gelände. Spiel stoppen, auf „烘焙完了“ im Output warten, dann speichern (Cmd+S).",
     ["coach.gearDown"] = "Fahrwerk ausgefahren",
     ["coach.gotIt"] = "VERSTANDEN",
     ["coach.gun"] = "Kanone",

@@ -282,6 +282,7 @@ return {
     ["coach.free"] = "Libre",
     ["coach.fwdBack"] = "Adelante / atrás",
     ["coach.gearAuto"] = "Tren recogido",
+    ["sys.unbaked"] = "Terreno sin precalcular: el servidor lo genera en segundo plano; habrá tirones y terreno apareciendo unos minutos. Detén el juego, espera «烘焙完了» en Output y guarda (Cmd+S).",
     ["coach.gearDown"] = "Tren abajo",
     ["coach.gotIt"] = "ENTENDIDO",
     ["coach.gun"] = "Cañón",

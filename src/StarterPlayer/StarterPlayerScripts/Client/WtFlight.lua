@@ -355,7 +355,8 @@ function WtFlight.init(G)
   --   画面中间偏右一根竖的高度尺（每 10 米一格、50 米一个数，跟着高度上下走；正中间一根横线、左边写现在的高度「117 米」），
   --   尺子顶上写升降速度「8.3 m/s」、尺子右边一个小块按升降速度上下挪（往上爬在中线上面）
   --   用户 11-30 又发了米-24 的截图「直升机 ui 没有按照游戏那样还原」——照那张摆：
-  --   · 「—\/\—」小飞机符号钉在画面正中、不动（它就是机身）；两边各一根地平线：跟着滚转反着倾斜、机头抬起来往下沉（1° 3 像素）
+  --   · 两边各一根横杠：固定的地平线基准，钉在画面正中不动；中间「—\/\—」W 形小飞机符号跟着机身滚转倾斜、机头抬起来往上走（1° 3 像素）
+  --     （12-01 用户「直升机准心那俩横杠不应该动 而是那个w形动」；11-30 那版做反了：W 不动、横杠动）
   --   · 从中间伸出去一根带箭头的线：水平速度矢量（往前飞朝上、横着漂朝左右，240 公里 / 时约 85 像素长；悬停不动时缩没了）
   --   · 右边（画面横向 67%）一根竖的高度尺：刻度往左伸（每 10 米一格、50 米长一格），跟着雷达高度上下走，左边写现在的高度「31 米」；
   --     尺子右边一个往左指的三角按升降速度上下挪（往上爬在中线上面，1 m/s 7 像素），三角右边写「0.3 m/s」
@@ -547,20 +548,21 @@ function WtFlight.init(G)
       local pitch = math.asin(clamp(cf.LookVector.Y, -1, 1))
       local vw, vh = cam.ViewportSize.X, cam.ViewportSize.Y
       local cx, cy = vw * 0.5, vh * 0.5
-      -- 小飞机符号：钉在正中、不转（它就是机身）
+      -- 用户 12-01（发了截图）「直升机准心那俩横杠不应该动 而是那个w形动」：两边那两根横杠是固定的地平线基准——钉在画面正中、
+      --   永远是平的；动的是中间的 W 形小飞机符号：跟着机身滚转倾斜（往右滚，右边往下沉）、机头抬起来往上走（1° 3 像素，最多 170）。
+      --   （原来反过来：W 钉着不动、两根横杠跟着滚转反着歪）
+      local R0, R1 = 62, 175
+      setSeg(HG.hz[1], cx - R1, cy, cx - R0, cy)
+      setSeg(HG.hz[2], cx + R0, cy, cx + R1, cy)
+      local cr, sr = math.cos(roll), math.sin(roll)
+      local off = clamp(deg(pitch) * 3, -170, 170)
+      local wx, wy = cx, cy - off
       local PTS = { { -34, 0 }, { -14, 0 }, { -7, 8 }, { 0, 0 }, { 7, 8 }, { 14, 0 }, { 34, 0 } }
       for i = 1, 6 do
         local a0, b0 = PTS[i], PTS[i + 1]
-        setSeg(HG.w[i], cx + a0[1], cy + a0[2], cx + b0[1], cy + b0[2])
+        -- 屏幕坐标 y 朝下：正的滚转角顺时针转（右边往下）
+        setSeg(HG.w[i], wx + a0[1] * cr - a0[2] * sr, wy + a0[1] * sr + a0[2] * cr, wx + b0[1] * cr - b0[2] * sr, wy + b0[1] * sr + b0[2] * cr)
       end
-      -- 地平线：两边各一根，跟着滚转反着倾斜（往右滚，地平线往左歪），机头抬起来往下沉
-      local ux, uy = math.cos(roll), -math.sin(roll)   -- 地平线方向（屏幕坐标，y 朝下）
-      local nx, ny = -uy, ux                           -- 垂直于地平线、朝「下」
-      local off = clamp(deg(pitch) * 3, -170, 170)
-      local hx, hy = cx + nx * off, cy + ny * off
-      local R0, R1 = 62, 175
-      setSeg(HG.hz[1], hx - ux * R1, hy - uy * R1, hx - ux * R0, hy - uy * R0)
-      setSeg(HG.hz[2], hx + ux * R0, hy + uy * R0, hx + ux * R1, hy + uy * R1)
       local v = st.vel
       -- 水平速度矢量：机身前后、左右的分量（米 / 秒），往前朝上，1 m/s 1.27 像素（240 公里 / 时约 85 像素），最长 150
       local lv = cf.LookVector

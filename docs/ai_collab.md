@@ -1099,3 +1099,28 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   后面的平显都不画（开过一次吊舱、退出来就中）；改成 `lasing == true and …`。eoview.lua 能测出来。
 - **12-01 F：卡-52 挂载**（用户「ka52挂载bug也修复了嘛」）：AirModels 的 layout(n, k, S, inBay, cluster)——一个挂点 6 枚原来落到「弹舱 3 排 × 2 列」的摆法，
   卡-52 的旋风（8 格长）前后排三排、悬在机头和尾梁旁边；现在导弹 6 枚 = 三列两层一束，炸弹 6 枚（F-16 / F-15 的 Mk 82、歼-8 的 250 公斤）= 前后两组每组三枚。
+- **12-01 F 第二十八包：流式加载重新打开 + 淡入；热浪撤了；超速判定；直升机平显；远处地形滞回**
+  - 流式加载（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：11-29 B 关掉的重新打开——
+    tools/studio/PluginTasks.lua（插件在编辑状态下改 Workspace：StreamingEnabled 开、StreamingMinRadius 2048、StreamingTargetRadius 8192、
+    ModelStreamingBehavior Improved、StreamOutBehavior Opportunistic、StreamingIntegrityMode Disabled）、tools/build.luau / build_rbxlx.py 同样的值。
+    Client/Stream.lua「平滑出现」：workspace.Map.DescendantAdded 的 BasePart / Decal（Transparency < 0.98、没有 NoFade 属性、进服 6 秒以后到的）
+    先 LocalTransparencyModifier = 1，同一拍（0.12 秒内）到的算一批，FADE_T = 0.9 秒里分 6 步淡到 0（不是每帧改）；G.streamFadeT、G.streamStats().faded / fading、
+    G.streamFadeNow()（测试用）。Client/FarLod.lua：真楼到了（InstanceAdded）替身等 G.streamFadeT + 0.1 秒再收（e.seq 防半道上又流出去的误收）。
+    Client/HoggarFar.lua：开着 streaming 时 VOX_D / VOX_D_GROUND = 1500 / 2500（体素没送到的地方替身垫着；关着时 3000 / 7000）。
+    只在 Studio：workspace 属性 TerrainBusy 开着（地形没烘焙、服务器在后台写）时进了战场每 90 秒 toast 一次 sys.unbaked（新 Lang 键，九种语言）。
+    测试 tools/mock/streamfade.lua（[off=1]）、farlod.lua（替身等淡入）。**没试过的**：真 Roblox 里高速飞行时体素地形跟不跟得上（模拟器没有真的流式加载）
+  - 热浪撤了（用户「算了热浪不做了你把那个去掉吧」）：AirModels 里 HeatHaze / HazeHL / it.ghaze / AM.HAZE_TR 都删了（中途写过一版没导入时用的玻璃椭球 it.gblob，
+    也没留）；aft_engine.py 不再出 Haze_1，aft.glb 34 块、元数据没有 haze（老的 35 块那版导过的照用：AirModels 见到组名 Haze 的不建）。
+    喷口正中还是原来的 HeatShimmer 粒子。爆炸 / 残骸上的热气（VfxLib.hazeRise）没动
+  - 「我召唤飞机后开一会就会死」：Fly.lua 撕翼原来拿真空速跟 D.vne × 1.03 比。FlightModel.lua 新加 FM.vneLim(D, 有没有加力, 自己给的门槛) → 表速门槛（不低于
+    海平面开加力平飞极速 × 1.10）、马赫数上限（D.mmo 或 2.6），FM.overK(门槛, 马赫上限, 真空速, 高度) → 占几成、表速。Fly.lua：st.vneI / st.machLim / st.overK / st.ias，
+    超速保护（0.93 收到军推、0.97 收到慢车）所有操纵方式都有（原来只有鼠标瞄准）。测试 tools/test/vnelim.luau（26 型：平飞极速最多占 0.91；20 型带加力俯冲还是会超）。
+    用户说「不是 现在飞机召唤点往前开应该是空气墙」——查过没有找到墙：tools/mock/airwall.lua（workspace.Map 里 CanQuery 开着、顶在半空的零件：没有；
+    真 Roblox 的射线打得到「全透明 + 不碰撞」的零件，模拟器的 R.castRay 会跳过，所以另写了这个清单）、各级远处地形的高度沿两边召唤点到战场都够不着出生高度、
+    服务器的速度上限（vMax × 1.6）平飞也碰不到；tools/mock/airlong.lua（[ab=1] [ai=1] [far=1] [side=def]）不碰杆从召唤点飞到战场上空没死。
+    **还没复现用户说的那堵墙**：下次用户再报，先问死的那一下屏幕中间 / 击杀栏写的什么
+  - 直升机平显（用户「直升机准心那俩横杠不应该动 而是那个w形动」）：WtFlight.lua 两道横杠钉在屏幕正中，W 形绕 (cx, cy − 俯仰 × 3 像素 / 度) 按滚转转；heli.lua 的平显那段改了
+  - 远处地形来回重拼（「游戏现在非常的卡」里查到的一处）：HoggarFar.lua st.air 原来是「离地 150 格」一条线，直升机贴着飞就来回翻、每翻一次第五圈在体素那一块里的替身
+    （两千多个零件）全拆全拼——改成 220 / 90 两条线 + 5 秒内不再翻；最细一圈 wantLevel 加滞回（要粗得超出三成）。
+    模拟器量的（tools/mock/perf_hoggar.lua，阿哈加尔带加力飞）：远处地形 26256 个零件（其中 7 千多个是 4096 格以上用 SpecialMesh 放大的楔形），
+    每帧挪 100～165 个；客户端别的每帧开销没有特别大的。卡的主因没有定位到（没有真机的性能数据）——嫌疑：地形没烘焙时后台写地形、远处地形零件太多

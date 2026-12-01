@@ -1016,6 +1016,10 @@ function Fly.init(G)
     if d.kind == "jet" then
       local tk = em:GetAttribute("TreeKey")
       st.fmD = FM.get(d.id, tk) or FM.get(d.like or "") or FM.get(d.prop and "mq9" or ((d.g or 9) < 4 and "h6k" or "f16"))
+      -- 极限速度（撕翼的门槛：表速 m/s、马赫数上限；说明见 FlightModel 的 FM.vneLim——12-01 用户「我召唤飞机后开一会就会死」：
+      --   原来拿真空速直接跟海平面的 vne 比，高空开着加力平飞就超、机翼被撕掉）。AirDefs 里另给的 d.vne 是格 / 秒
+      st.vneI, st.machLim = FM.vneLim(st.fmD, d.ab == true, d.vne and d.vne / AD.M or nil)
+      st.overK = 0
       local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
       st.fm = FM.new(st.fmD, { r00, r01, r02, r10, r11, r12, r20, r21, r22 }, st.vel.X / AD.M, st.vel.Y / AD.M, st.vel.Z / AD.M, st.thr)
       st.fm.live = false
@@ -1759,12 +1763,15 @@ function Fly.init(G)
     if st.ground and G.wtHold and G.wtHold() then st.thr = 0 end
     -- 超速保护（用户 11-27「j6为什么这么容易坠机」：歼-6 低空加力平飞就快到撕翼速度，带着加力一俯冲就超、机翼被撕掉）：
     --   鼠标瞄准（教官飞）时，到了极限速度九成三先把加力关掉、九成七收到慢车，降回八成八再放开——玩家自己再推油门照样能推上去（下一帧又收）
-    if mAim and not st.ground and st.fmD and st.fmD.vne then
-      local vneG = d.vne or (st.fmD.vne * AD.M * 1.03)
-      if st.spd > vneG * 0.97 then st.vneCut = 0
-      elseif st.spd > vneG * 0.93 then st.vneCut = math.min(st.vneCut or 100, 100)
-      elseif st.vneCut and st.spd < vneG * 0.88 then st.vneCut = nil end
+    --   12-01：键盘操作（现在的默认）也有——原来只有鼠标瞄准有，键盘带着加力一俯冲就撕翼；按 st.overK（表速 / 马赫数占撕翼门槛的几成）算
+    if not st.ground and st.vneI then
+      local ok = st.overK or 0
+      if ok > 0.97 then st.vneCut = 0
+      elseif ok > 0.93 then st.vneCut = math.min(st.vneCut or 100, 100)
+      elseif st.vneCut and ok < 0.88 then st.vneCut = nil end
       if st.vneCut then st.thr = math.min(st.thr, st.vneCut) end
+    elseif st.vneCut then
+      st.vneCut = nil
     end
     -- 自动收油门（真飞机拉平时自动油门收到慢车）：接地太快贴着跑道飘的时候不按 W 就自己往回收（按住 W 是复飞）
     if not up and os.clock() - (st.floatT or -9) < 0.3 then st.thr = math.max(0, st.thr - 55 * dt) end
@@ -2244,22 +2251,25 @@ function Fly.init(G)
       local spd = st.spd
       -- 超速 / 过载撕翼（用户 11-25「全部都做」⑪：战雷里超过极限速度、过载撕掉机翼）：超过这一型的海平面最大允许速度（FlightModel 的 vne）
       --   或过载门槛（设计过载的 1.45 倍：破坏载荷）连着 0.8 秒——报服务器（WtAir.lua G.ACT.wtaOver，一边机翼撕掉）；快到了屏幕上警告
+      --   极限速度按表速、马赫数算（门槛 st.vneI / st.machLim，进飞机时定的；FM.vneLim / FM.overK）
       do
-        local vne = d.vne or (D.vne * AD.M * 1.03)
+        local overK, iasM = FM.overK(st.vneI or (D.vne * 1.03), st.machLim or 2.6, spd / AD.M, pos.Y / AD.M)
+        st.ias, st.overK = iasM * AD.M, overK
+        local fast = overK > 1
         local gLim = d.gLim or math.max(3.5, D.nzP * 1.45)
-        local over = spd > vne or n > gLim
+        local over = fast or n > gLim
         if over and not st.ground then
           st.overT = (st.overT or 0) + dt
-          if st.overT > ((spd > vne) and 1.5 or 0.8) and not st.overSent then   -- 超速给 1.5 秒（过载照旧 0.8 秒）
+          if st.overT > (fast and 1.5 or 0.8) and not st.overSent then   -- 超速给 1.5 秒（过载照旧 0.8 秒）
             st.overSent = true
-            G.R.Act:FireServer("wtaOver", (spd > vne) and "speed" or "g")
+            G.R.Act:FireServer("wtaOver", fast and "speed" or "g")
           end
         else
           st.overT = math.max(0, (st.overT or 0) - dt * 2)
         end
-        if (spd > vne * 0.92 or n > gLim * 0.9) and os.clock() > (st.overWarnT or 0) and G.toast then   -- 九成二就警告（原来九成五，来不及）
+        if (overK > 0.92 or n > gLim * 0.9) and os.clock() > (st.overWarnT or 0) and G.toast then   -- 九成二就警告（原来九成五，来不及）
           st.overWarnT = os.clock() + 2
-          G.toast(T((spd > vne * 0.92) and "wta.warnSpeed" or "wta.warnG"), "bad")
+          G.toast(T((overK > 0.92) and "wta.warnSpeed" or "wta.warnG"), "bad")
         end
       end
       st.sink = 0

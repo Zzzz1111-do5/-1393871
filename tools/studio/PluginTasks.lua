@@ -7,21 +7,40 @@
 --   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
 --   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
 return function(ctx)
-	-- 11-29 B 第九包（用户「能不能不做流式优化」）：关掉流式加载。游戏脚本改不了 Workspace.StreamingEnabled，插件在编辑状态下能改；
-	--   改不动（Studio 不让）就在 Output 里提示手动去掉勾
+	-- 12-01（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：流式加载重新打开、范围调大。
+	--   11-29「能不能不做流式优化」那次插件把它关了；现在一张图 65 公里、东西多，全收到本机太卡。
+	--   这几项游戏脚本改不了，插件在编辑状态下能改：
+	--   · StreamingEnabled 开；最小半径 2048 格（这一圈以内一定先送到）、目标半径 8192 格（约 2.9 公里；关掉以前是 512 / 4096）
+	--   · 出了目标半径的才卸（Opportunistic：身边留着的东西有个上限，不会越飞越多）；不暂停等加载（飞机一秒飞上千格，暂停会一直卡住）
+	--   平滑：新流进来的东西在客户端淡入、远处先有简化的替身垫着（Client/Stream.lua、Client/FarLod.lua）。改不动（Studio 不让）就在 Output 里提示手动改
 	do
 		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		local on = false
-		pcall(function() on = workspace.StreamingEnabled == true end)
-		if on and not (okR and running) then
-			pcall(function() workspace.StreamingEnabled = false end)
-			local still = true
-			pcall(function() still = workspace.StreamingEnabled == true end)
-			if still then
-				warn("[全面大战场] 流式加载没关掉：资源管理器里点 Workspace，属性面板里把 StreamingEnabled 的勾去掉，再保存（⌘S / Ctrl+S）")
-			else
-				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOff") end)
-				print("[全面大战场] 更新包：流式加载关掉了（Workspace.StreamingEnabled）。记得保存（⌘S / Ctrl+S）")
+		if not (okR and running) then
+			local changed, failed = {}, {}
+			local function set(k, v, show)
+				local cur = nil
+				local okG = pcall(function() cur = workspace[k] end)
+				if okG and cur == v then return end
+				pcall(function() workspace[k] = v end)
+				local now = nil
+				pcall(function() now = workspace[k] end)
+				if now == v then table.insert(changed, k) else table.insert(failed, k .. " = " .. show) end
+			end
+			set("StreamingEnabled", true, "勾上")
+			set("StreamingMinRadius", 2048, "2048")
+			set("StreamingTargetRadius", 8192, "8192")
+			for _, kv in ipairs({ { "ModelStreamingBehavior", "Improved" }, { "StreamOutBehavior", "Opportunistic" }, { "StreamingIntegrityMode", "Disabled" } }) do
+				local okE, e = pcall(function() return Enum[kv[1]][kv[2]] end)
+				if okE and e then set(kv[1], e, kv[2]) end
+			end
+			if #failed > 0 then
+				warn("[全面大战场] 流式加载这几项没改动：资源管理器里点 Workspace，属性面板里改成 " .. table.concat(failed, "、") .. "，再保存（⌘S / Ctrl+S）")
+			end
+			if #changed > 0 then
+				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOn") end)
+				print("[全面大战场] 更新包：流式加载打开了（最小半径 2048 格、目标半径 8192 格；改了 " .. table.concat(changed, "、") .. "）。记得保存（⌘S / Ctrl+S）")
+			elseif #failed == 0 then
+				print("[全面大战场] 流式加载已经开着（最小半径 2048 格、目标半径 8192 格）")
 			end
 		end
 	end

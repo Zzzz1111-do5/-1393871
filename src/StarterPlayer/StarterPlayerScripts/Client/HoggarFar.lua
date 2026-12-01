@@ -45,6 +45,9 @@ function HoggarFar.init(G)
   local BLEND_C = 128            -- 格子不小于这个的：颜色按周围五个点平均（一大片的平均色，不会一格格地闪）；细的按这一点自己的材质色
   local AO_K = 0.2               -- 环境光遮蔽（凹处暗多少）：体素那边没有，只淡淡一点（12-01「战区和战区外的颜色风格也要统一」）
   local VOX_D, VOX_D_GROUND = 3000, 7000   -- 体素那一块里拼替身：这一圈的内圈离镜头至少多远（飞着 / 镜头贴地）
+  -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
+  --   最小半径外面的那一圈可能还没到——替身从更近的地方就垫上（体素到了盖住它，没到的时候不露窟窿）
+  if G.streaming then VOX_D, VOX_D_GROUND = 1500, 2500 end
   -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数"）：调小了跑得快
   do
     local cfg = workspace:GetAttribute("FarMeshCfg")
@@ -452,11 +455,12 @@ function HoggarFar.init(G)
     return p, true, "battle"
   end
   -- 最细拼到哪一圈：离地越高、飞得越快越粗（格子 ≥ 离地 / 12、≥ 每秒飞过的 / 11）
-  local function wantLevel(p, spd)
+  --   k：把要的格子除以 k 再算（滞回用：见下面 step 里「最细一圈」）
+  local function wantLevel(p, spd, k)
     local g = sample(p.X, p.Z, 512)
     local agl = max(0, p.Y - g)
-    local cw = max(C0, agl / 12, spd / 11)
-    local L = floor(math.log(cw / C0, 2) + 1e-6) + 1
+    local cw = max(C0, agl / 12, spd / 11) / (k or 1)
+    local L = floor(math.log(max(cw, C0) / C0, 2) + 1e-6) + 1
     return clamp(L, 1, max(1, NL - 3))
   end
 
@@ -497,14 +501,27 @@ function HoggarFar.init(G)
       st.busy = busy
       changed = true
     end
-    -- 飞着（离地 150 格以上）：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）
-    local air = inBattle and (p.Y - sample(p.X, p.Z, 512)) > 150
-    if air ~= st.air then
-      st.air = air
+    -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
+    --   12-01（用户「然后就是游戏现在非常的卡」）：原来一条线——离地 150 格以上算飞着。直升机正好贴着这个高度飞、地面一起一伏，
+    --   「飞着 / 贴地」每零点几秒翻一次，翻一次第五圈在体素那一块里的几百格替身（两千多个零件）就全拆 / 全拼一遍，一直在卡。
+    --   现在两条线：离地 220 格以上才算飞着、落回 90 格以下才算贴地，翻过一次 5 秒内不再翻
+    local aglC = p.Y - sample(p.X, p.Z, 512)
+    local air = st.air == true
+    if not inBattle then air = false
+    elseif air then air = aglC >= 90
+    else air = aglC > 220 end
+    if air ~= (st.air == true) and (not inBattle or t - (st.airT or -1e9) > 5) then
+      st.air, st.airT = air, t
       changed = true
+    elseif st.air == nil then
+      st.air = false
     end
-    -- 最细一圈：要细的时候等手上的活都拼完再细一圈；要粗马上粗
-    local tg = wantLevel(p, st.spd)
+    -- 最细一圈：要细的时候等手上的活都拼完再细一圈；要粗马上粗。
+    --   12-01（卡顿）：高度、速度正好压在两档的线上时一会儿粗一会儿细，每翻一次最细那一圈七百多格（三千来个零件）拆了又拼——
+    --   加滞回：按现在的高度、速度该比手上这一档细才往细里走；要粗得超出这一档的线三成才往粗里走，中间那一段保持不动
+    local tgFine, tgCoarse = wantLevel(p, st.spd), wantLevel(p, st.spd, 1.3)
+    local tg = st.target
+    if tgCoarse > tg then tg = tgCoarse elseif tgFine < tg then tg = tgFine end
     if tg ~= st.target then
       if t - st.targetT > 0.6 or abs(tg - st.target) >= 2 then
         st.target, st.targetT = tg, t

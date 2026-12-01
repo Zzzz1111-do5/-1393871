@@ -413,6 +413,7 @@ return {
     ["coach.free"] = "可駕駛",
     ["coach.fwdBack"] = "前 / 後",
     ["coach.gearAuto"] = "起落架已自動收起",
+    ["sys.unbaked"] = "地形還沒烘焙：伺服器正在背景產生地形，這幾分鐘會卡、地面一塊塊出現。停止遊戲，等輸出視窗出現「烘焙完了」後儲存（⌘S），之後就不會了",
     ["coach.gearDown"] = "放起落架",
     ["coach.gotIt"] = "知道了",
     ["coach.gun"] = "機炮",

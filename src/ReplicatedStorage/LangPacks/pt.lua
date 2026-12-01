@@ -282,6 +282,7 @@ return {
     ["coach.free"] = "Livre",
     ["coach.fwdBack"] = "Frente / trás",
     ["coach.gearAuto"] = "Trem recolhido",
+    ["sys.unbaked"] = "Terreno não pré-gerado: o servidor está gerando em segundo plano; espere travadas e terreno surgindo por alguns minutos. Pare o jogo, aguarde «烘焙完了» no Output e salve (Cmd+S).",
     ["coach.gearDown"] = "Trem baixado",
     ["coach.gotIt"] = "ENTENDI",
     ["coach.gun"] = "Canhão",

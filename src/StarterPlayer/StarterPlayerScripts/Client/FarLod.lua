@@ -94,15 +94,33 @@ function FarLod.init(G)
     local par = want and folder or nil
     if e.m.Parent ~= par then e.m.Parent = par end
   end
+  local loaded, ready = false, false   -- loaded：清单收全了开始摆；ready：摆完了
+  -- 真楼到了：替身等它淡入完再收（Client/Stream.lua 让新流进来的东西 G.streamFadeT 秒里淡入，用户 12-01「我需要平滑的streaming」——
+  --   原来真楼一到替身马上收，真楼又是从全透明淡进来的，中间那一下什么都没有）；真楼又流出去了替身马上摆回来
   local function realIn(inst)
     local id = inst:GetAttribute("FarId")
     local e = id and proxies[id]
-    if e then e.real = true show(id) end
+    if not e then return end
+    e.real = true
+    local wait = ready and (G.streamFadeT or 0) or 0
+    if wait > 0 then
+      e.seq = (e.seq or 0) + 1
+      local seq = e.seq
+      task.delay(wait + 0.1, function()
+        if e.seq == seq and e.real then show(id) end
+      end)
+    else
+      show(id)
+    end
   end
   local function realOut(inst)
     local id = inst:GetAttribute("FarId")
     local e = id and proxies[id]
-    if e then e.real = false show(id) end
+    if e then
+      e.real = false
+      e.seq = (e.seq or 0) + 1
+      show(id)
+    end
   end
   local function readGone(v)
     for s in string.gmatch(v.Value or "", "(%d+),") do
@@ -116,7 +134,6 @@ function FarLod.init(G)
     end
   end
 
-  local loaded, ready = false, false   -- loaded：清单收全了开始摆；ready：摆完了
   local function load(holder)
     if loaded then return end
     local n = holder:GetAttribute("N")

@@ -77,7 +77,21 @@ if px and px.Parent then
 end
 R.as("client", function() CS:GetInstanceAddedSignal("FarLod"):Fire(m) end)
 R.run(0.1)
-check(C.farLodStats().shown == 0 and (px == nil or px.Parent == nil), "流回来：替身又藏起来")
+-- 12-01（用户「我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：真楼是淡进来的（Client/Stream.lua），替身等它淡入完再收
+check(C.streamFadeT > 0.5 and C.farLodStats().shown == 1 and px ~= nil and px.Parent ~= nil, "流回来：真楼还在淡入，替身先留着（不露空）")
+R.run(C.streamFadeT + 0.3)
+check(C.farLodStats().shown == 0 and (px == nil or px.Parent == nil), "真楼淡入完了：替身收起来")
+-- 淡入的半道上又流出去：替身一直在，不会被那次迟到的「收」误收
+R.as("client", function() CS:GetInstanceRemovedSignal("FarLod"):Fire(m) end)
+R.run(0.1)
+R.as("client", function() CS:GetInstanceAddedSignal("FarLod"):Fire(m) end)
+R.run(0.3)
+R.as("client", function() CS:GetInstanceRemovedSignal("FarLod"):Fire(m) end)
+R.run(C.streamFadeT + 0.5)
+check(C.farLodStats().shown == 1 and px ~= nil and px.Parent ~= nil, "淡入半道上又流出去：替身还在")
+R.as("client", function() CS:GetInstanceAddedSignal("FarLod"):Fire(m) end)
+R.run(C.streamFadeT + 0.3)
+check(C.farLodStats().shown == 0, "再流回来、淡入完：替身收起来")
 -- 导入的写实楼：替身照原网格摆
 local meshOk, meshN = nil, 0
 for _, x in ipairs(tagged) do

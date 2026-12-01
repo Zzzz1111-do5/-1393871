@@ -1156,6 +1156,27 @@ function FM.vTop(D, m, thr, h, dCD0)
   return lo
 end
 
+-- 极限速度（撕翼的门槛；Fly.lua 用，tools/test/vnelim.luau 查）——12-01 用户「我召唤飞机后开一会就会死」：
+--   每型的 vne 是海平面的最大允许速度（动压限制）。原来 Fly.lua 拿真空速直接跟它比：高空空气稀，同样的动压真空速大得多——
+--   开着加力平飞，歼-11 一千米就超、3 公里以上大半机型、6 公里以上几乎全部超过它（B-2 海平面军推就超），1.5 秒后一边机翼被撕掉、4 秒后算坠毁；
+--   空中出生以后一路开着加力飞向战场，飞一会就死。现在照真飞机（战雷也是）：
+--   · 拿表速（真空速 × √(当地空气密度 / 海平面密度)）跟门槛比，另有一条马赫数上限（这一型的 mmo，没写的 2.6）
+--   · 门槛 = vne × 1.03，但不低于这一型海平面开加力（没有加力的军推）平飞极速的 1.10 倍：平飞怎么飞都撕不掉、
+--     也碰不到 Fly.lua 超速保护收油门的九成三——带着加力俯冲才会
+-- FM.vneLim(D, 有没有加力, 型号表里另给的门槛 m/s) → 表速门槛 m/s、马赫数上限
+function FM.vneLim(D, ab, own)
+  local lim = own or (D.vne or 400) * 1.03
+  local ok, vTop = pcall(FM.vTop, D, (D.m0 or 10000) + 0.3 * (D.fi or 0), ab and 130 or 100, 0)
+  if ok and type(vTop) == "number" then lim = math.max(lim, vTop * 1.10) end
+  return lim, D.mmo or 2.6
+end
+-- FM.overK(表速门槛, 马赫数上限, 真空速 m/s, 高度 m) → 占门槛的几成（超过 1 就该撕翼）、表速 m/s
+function FM.overK(lim, mmo, V, h)
+  local rho, sos = FM.atmo(h)
+  local ias = V * sqrt(rho / 1.225)
+  return math.max(ias / lim, V / sos / mmo), ias
+end
+
 -- 一型的性能摘要（机库信息卡、测试）：海平面附近（1000 米）、一半内油 + 两枚中距弹；
 --   给了 m、dCD0（FM.loadout 算的这一套挂载）就按那套算。roc 最大爬升率 m/s（全加力、剩余功率 = 剩余推力 × 速度 / 重量）、rocV 在哪个速度
 function FM.card(D, m, dCD0)

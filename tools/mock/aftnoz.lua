@@ -8,7 +8,7 @@
 --   ② 只换喷口里面那一套的机型（米格-29、苏-57、歼-6）：没有外罩 / 调节片；同样塞在原模型喷口里
 --   ③ 没有加力的（轰-6K、A-10C）：没有火焰稳定器、喷油杆；原模型自己有尾锥的（轰-6K）不另画尾锥
 --   ④ 烧红的块：军推以下稳定器、筒壁全透明，尾锥一点暗红；开加力稳定器黄白、筒壁 / 尾锥烧红，喷口里的灯亮、两圈火在发粒子
---   ⑤ 热浪：油门过三成是玻璃材质、透明度大于 1（只剩折射）、Highlight 开着，绕轴在转；开加力时接在火舌后面，镜头在正后方时收掉
+--   ⑤ 热浪撤了（用户 12-01「算了热浪不做了你把那个去掉吧」）：飞机上没有玻璃零件、没有 Highlight，只有原来喷口正中那一小股热气的粒子
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -101,7 +101,7 @@ for _, id in ipairs(IDS) do
       local SIDE, REAR = V3(60, 6, 4), V3(0.5, 2, 70)
       pose(95, SIDE)
       -- 收集后段模型的块
-      local got, old, haze, ctl = {}, {}, {}, {}
+      local got, old, haze, ctl, shim = {}, {}, {}, {}, {}
       for _, it in ipairs(M.items) do
         local n = tostring(it.p and it.p.Name or "")
         local g = n:match("^A_aft__(%a+)%d*_%d+$")
@@ -112,7 +112,8 @@ for _, id in ipairs(IDS) do
         if it.core then old[#old + 1] = "热芯圆片" end
         if it.wall then old[#old + 1] = "内壁圆片" end
         if it.holder then old[#old + 1] = "零件拼的稳定器" end
-        if it.ghaze then haze[#haze + 1] = it end
+        if it.ghaze or it.gblob then haze[#haze + 1] = it end
+        if it.haze then shim[#shim + 1] = it end
         if it.aft then ctl[#ctl + 1] = it end
       end
       local function cnt(g) return got[g] and #got[g] or 0 end
@@ -195,29 +196,15 @@ for _, id in ipairs(IDS) do
         local A = ctl[1].aft
         check(A.light == nil and A.rings == nil, id .. "：没有加力——没有灯、火圈")
       end
-      -- ⑤ 热浪
-      if d.kind == "jet" then
-        check(#haze == nEng, string.format("%s：每个喷口一只热浪的锥体（%d）", id, #haze))
-        local hz = haze[1]
-        if hz then
-          local Hz = hz.ghaze
-          pose(10, SIDE)
-          check(hz.p.Transparency == 1 and not Hz.hl.Enabled, id .. "：油门三成以下没有热浪")
-          pose(80, SIDE)
-          local c0 = M.clist and M.clist[1] and nil
-          check(hz.p.Material == R.Enum.Material.Glass and hz.p.Transparency > 1.5 and Hz.hl.Enabled and Hz.hl.FillTransparency == 1 and Hz.hl.OutlineTransparency == 1,
-            string.format("%s：八成油门——玻璃锥体只剩折射（透明度 %.2f），Highlight 开着", id, hz.p.Transparency))
-          local len80 = hz.p.Size.Z
-          check(len80 > nozs[1].r * 2 * 3 and hz.p.Size.X < nozs[1].r * 2 * 2.2, string.format("%s：热浪长 %.1f 格、粗 %.1f 格（喷口直径 %.1f）", id, len80, hz.p.Size.X, nozs[1].r * 2))
-          if not NOAB[id] then
-            pose(130, SIDE)
-            check(hz.p.Transparency > 2.5 and Hz.hl.Enabled, string.format("%s：开加力从侧面看——热浪还在（透明度 %.2f）", id, hz.p.Transparency))
-            pose(130, REAR)
-            check(hz.p.Transparency == 1 and not Hz.hl.Enabled, id .. "：开加力从正后方看——热浪收掉（不挡着火）")
-            pose(80, REAR)
-            check(hz.p.Transparency > 1.5 and Hz.hl.Enabled, id .. "：不开加力从正后方看——热浪照旧")
-          end
+      -- ⑤ 热浪撤了（用户 12-01「算了热浪不做了你把那个去掉吧」）：没有玻璃零件、没有 Highlight；只剩原来喷口正中那一小股淡淡的热气（粒子）
+      do
+        local nGlass, nHL = 0, 0
+        for _, o in ipairs(M.model:GetDescendants()) do
+          if o:IsA("Highlight") then nHL = nHL + 1 end
+          if o:IsA("BasePart") and o.Material == R.Enum.Material.Glass and (o.Name:find("Haze") or o.Transparency > 1) then nGlass = nGlass + 1 end
         end
+        check(#haze == 0 and nGlass == 0 and nHL == 0, string.format("%s：没有玻璃热浪（玻璃块 %d、Highlight %d）", id, nGlass, nHL))
+        if d.kind == "jet" then check(#shim == nEng, string.format("%s：每个喷口一小股热气的粒子（%d）", id, #shim)) end
       end
     end
     if e and e.model then

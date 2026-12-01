@@ -357,17 +357,47 @@ check(hg and hg.vsText.Visible and hg.vsText.Text:find("m/s", 1, true) ~= nil, "
 local wOn = 0
 local vpw, vph = 1280, 720
 do local cam0 = R.services.Workspace.CurrentCamera if cam0 then vpw, vph = cam0.ViewportSize.X, cam0.ViewportSize.Y end end
-local midOk = true
 for _, f in ipairs(hg and hg.w or {}) do
-  if f.Visible then
-    wOn = wOn + 1
-    if math.abs(f.Position.X.Offset - vpw / 2) > 40 or math.abs(f.Position.Y.Offset - vph / 2) > 10 or math.abs(f.Rotation) > 60 then midOk = false end
-  end
+  if f.Visible then wOn = wOn + 1 end
 end
-check(wOn == 6 and midOk, "小飞机符号 —\\/\\— 钉在画面正中（6 段线）：" .. wOn)
-local hzOn = 0
-for _, f in ipairs(hg and hg.hz or {}) do if f.Visible then hzOn = hzOn + 1 end end
-check(hzOn == 2, "两边各一根地平线：" .. hzOn)
+check(wOn == 6, "W 形小飞机符号（6 段线）：" .. wOn)
+-- 12-01 用户「直升机准心那俩横杠不应该动 而是那个w形动」：两边的横杠钉在画面正中、是平的；W 跟着机身滚转、俯仰走
+local function hzFixed()
+  local n, ok = 0, true
+  for _, f in ipairs(hg and hg.hz or {}) do
+    if f.Visible then
+      n = n + 1
+      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 118.5) > 2 then ok = false end
+    end
+  end
+  return n == 2 and ok, n
+end
+local function wPose()   -- W 最外面两段（左、右那两根短横）的中点和转角
+  local a, b = hg.w[1], hg.w[6]
+  return (a.Position.X.Offset + b.Position.X.Offset) / 2, (a.Position.Y.Offset + b.Position.Y.Offset) / 2, a.Rotation, b.Position.Y.Offset - a.Position.Y.Offset
+end
+do
+  local okH, nH = hzFixed()
+  check(okH, "两边各一根横杠，钉在画面正中、是平的（" .. nH .. " 根）")
+  local st = C.fly
+  local p0, r0 = st.tiltP, st.tiltR
+  -- 摆一个姿态（直升机的姿态是桨盘的俯仰 tiltP、滚转 tiltR：往右滚、机头抬为正），走一帧让平显照它画（一帧里弹簧只拉回千分之一弧度）
+  local function setAtt(rollDeg, pitchDeg)
+    st.tiltP, st.tiltR, st.pR, st.rR = math.rad(pitchDeg), math.rad(rollDeg), 0, 0
+    R.run(1 / 60)
+  end
+  setAtt(0, 0)
+  local x0, y0 = wPose()
+  setAtt(20, 0)
+  local _, _, r1, dy1 = wPose()
+  check(hzFixed(), "往右滚 20°：两根横杠照样不动、是平的")
+  check(math.abs(r1 - 20) < 2.5 and dy1 > 10, string.format("往右滚 20°：W 跟着顺时针转 20°、右边往下（转了 %.1f°，右头比左头低 %.0f 像素）", r1, dy1))
+  setAtt(0, 10)
+  local x2, y2 = wPose()
+  check(math.abs((y0 - y2) - 30) < 5 and math.abs(x2 - x0) < 3 and hzFixed(), string.format("机头抬 10°：W 往上走 30 像素（走了 %.0f），横杠不动", y0 - y2))
+  st.tiltP, st.tiltR, st.pR, st.rR = p0, r0, 0, 0
+  R.run(0.1)
+end
 local triOn = 0
 for _, f in ipairs(hg and hg.tri or {}) do if f.Visible then triOn = triOn + 1 end end
 check(triOn == 3, "高度尺右边升降速度的三角（3 段线）：" .. triOn)
