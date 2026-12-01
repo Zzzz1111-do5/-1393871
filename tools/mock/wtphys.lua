@@ -256,5 +256,44 @@ do
   check(tot / 40 > 60, "M829A3 打穿 T-72B3 侧面：乘员平均共掉 60 血以上")
 end
 
+print("⑩ 客户端 X 光按 xr.ph 重建的输入和服务器算伤害的一样（Wt.lua inside / WtHud physOf）")
+do
+  -- 服务器：a 是整行弹药表、fx 是整行 SUBFX；客户端只拿到 xr 里那几个数（n、half、bl、ph.p0 / t / fn / fh / pen / eff / v）
+  local SUBFX = { fs = { core = 1.15, cd = 1.0, half = 1.0, n = 1.3, sd = 0.9, amk = 1.0, fk = 1.0 },
+    heat = { core = 1.0, cd = 1.1, half = 0.6, n = 0.6, sd = 0.85, amk = 1.3, fk = 1.7 },
+    aphe = { core = 0.55, cd = 1.2, half = 1.2, n = 0.6, sd = 1.0, amk = 1.25, fk = 1.3, burst = 1.2 },
+    hesh = { core = 0, cd = 0, half = 2.4, n = 1.6, sd = 1.25, amk = 0.9, fk = 1.0, scab = true },
+    he = { core = 1, cd = 1, half = 1, n = 1, sd = 1, amk = 1, fk = 1.3 } }
+  local cases = {
+    { "t72b3", W.AMMO.m829a3, "fs", 800, 120 }, { "leo2a6", W.AMMO.heat125, "heat", 550, 120 },
+    { "bmp2", { p0 = 140, fall = 40, t = "ke", spall = 18, n = 8, core = 2.0 }, "aphe", 140, 25 },
+    { "m60a3", { p0 = 120, t = "hesh", spall = 50, n = 16, core = 0 }, "hesh", 120, 100 }, { "bmp1", W.AMMO.he125, "he", 45, 20 },
+  }
+  local allSame = true
+  for i, c in ipairs(cases) do
+    local d = VD.get(c[1])
+    local p = sideMid(d) + V(0, 0.123, -0.456)
+    local dir = V(0.97, -0.05, 0.21)   -- 不是单位向量也行：两边都原样传进去
+    local a, fx = c[2], SUBFX[c[3]]
+    local srv = PH.run({ d = d, yaw = 12.5, p = p, dir = dir, sub = c[3], a = a, fx = fx, pen = c[4], eff = c[5], v = 1234.5, seed = 9000 + i })
+    local x = { n = a.n or 0, half = a.spall or 18, bl = a.blast, ph = { pen = c[4], eff = c[5], v = 1234.5, fn = fx.n, fh = fx.half, p0 = a.p0, t = a.t } }
+    local cli = PH.run({ d = d, yaw = 12.5, p = V(p.X, p.Y, p.Z), dir = V(dir.X, dir.Y, dir.Z), sub = c[3],
+      a = { n = x.n, spall = x.half, blast = x.bl, p0 = x.ph.p0, t = x.ph.t }, fx = { n = x.ph.fn, half = x.ph.fh },
+      pen = x.ph.pen, eff = x.ph.eff, v = x.ph.v, seed = 9000 + i })
+    local same = #srv.hits == #cli.hits and #srv.paths == #cli.paths and srv.main == cli.main
+    for j = 1, math.min(#srv.hits, #cli.hits) do
+      local A, B = srv.hits[j], cli.hits[j]
+      if A.it ~= B.it or A.cls ~= B.cls or A.dE ~= B.dE or A.t ~= B.t then same = false end
+    end
+    for j = 1, math.min(#srv.paths, #cli.paths) do
+      local A, B = srv.paths[j], cli.paths[j]
+      if A.fin ~= B.fin or #A.pts ~= #B.pts then same = false
+      else for k = 1, #A.pts do if A.pts[k] ~= B.pts[k] then same = false end end end
+    end
+    if not same then allSame = false print("    不一样：" .. c[1] .. " " .. c[3]) end
+  end
+  check(allSame, "五种弹（长杆、破甲、穿甲爆破、碎甲、杀爆）客户端重算出来的命中、路径和服务器的逐位相同")
+end
+
 print(fails == 0 and "\n全部通过" or ("\n" .. fails .. " 项不对"))
 TEST_CODE = (fails == 0) and 0 or 1

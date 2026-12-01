@@ -18,6 +18,8 @@ local WtHud = {}
 function WtHud.init(G)
   local W = require(RS:WaitForChild("WtDamage"))
   local VD = require(RS:WaitForChild("VehDefs"))
+  local okPH, PH = pcall(function() return require(RS:WaitForChild("WtPhys", 10)) end)   -- 车里的物理（12-01，X 光按它画弹芯、破片的真路径）
+  if not okPH then PH = nil end
   local XO = nil   -- X 透视（XrayOwn.lua）的共用形状：X 光回放里的乘员也画成零件拼的人
   do
     local ms = script.Parent and script.Parent:FindFirstChild("XrayOwn")
@@ -460,6 +462,41 @@ function WtHud.init(G)
     A.rg.Transparency = (ti < 1.2) and 0.32 or lerp(0.32, 0.72, math.clamp((ti - 1.2) / 1.8, 0, 1))
   end
 
+  -- 车里的物理（WtPhys.lua，用户 12-01「给炮弹 导弹 机炮引入物理引擎在打到坦克内部的时候」）：服务器在 xr.ph 里给了它算伤害时的输入，
+  --   这里按同样的输入（命中点、来向原样不归一、种子）重算一遍——弹芯 / 射流 / 破片真走的折线（弹开、拐弯、穿出去、撞碎、炸开）、
+  --   打到谁、什么时候到，和服务器算伤害用的是同一套（各平台三角 / 对数函数的末位偶尔差一点，极少数擦边的地方画法会不一样；
+  --   伤了谁、伤成什么样以服务器发来的为准）。老的回放数据（没有 ph）照原来按锥形射线画
+  local function physOf(x, d, yaw, sub)
+    local ph = x and x.ph
+    if not (PH and ph and ph.pen and x.p and x.d) then return nil end
+    local ok, r = pcall(PH.run, { d = d, yaw = yaw, p = V3(x.p[1], x.p[2], x.p[3]), dir = V3(x.d[1], x.d[2], x.d[3]), sub = sub or x.sub,
+      a = { n = x.n, spall = x.half, blast = x.bl, p0 = ph.p0, t = ph.t },
+      fx = { n = ph.fn or 1, half = ph.fh or 1 }, pen = ph.pen, eff = ph.eff, v = ph.v, seed = x.seed })
+    return ok and r or nil
+  end
+  -- 物理的时间（毫秒：车里真的只有几毫秒）放慢到回放的秒：每毫秒 0.12 秒，最多拉长到 1.6 秒
+  local PHS = 0.12
+  local function phT(base, ms) return base + math.min(math.max(ms, 0) * PHS, 1.6) end
+  -- 物理路径拆成一段段直线：{ o 起点, rv 方向, len 长, t0 / t1 这一段开始 / 走完的物理时间（毫秒）, k 种类, m 质量, hot 烫的, last 最后一段, fin 怎么结束 }
+  local function physSegs(r, want)
+    local out = {}
+    for pid, P in ipairs(r.paths) do
+      if want[P.k] and pid ~= r.main then
+        for i = 1, #P.pts - 1 do
+          local a, b = P.pts[i], P.pts[i + 1]
+          local L = (b - a).Magnitude
+          if L > 0.05 then
+            table.insert(out, { o = a, rv = (b - a) / L, len = L, t0 = P.ts[i], t1 = P.ts[i + 1], k = P.k, m = P.m, hot = P.hot,
+              last = (i == #P.pts - 1), fin = P.fin, pid = pid })
+          end
+        end
+      end
+    end
+    return out
+  end
+  -- 破片粗细按质量（克）：几克的细、上百克的碎甲片粗
+  local function physTh(m) return math.clamp(0.035 + ((m or 0.02) * 1000) ^ (1 / 3) * 0.012, 0.04, 0.14) end
+
   local function xaBuild(m, x, d, yaw, p0, dv, hitP)
     local big = x.big == true
     local M = W.M
@@ -500,13 +537,36 @@ function WtHud.init(G)
     local function mark(it, tt)
       for _, H in ipairs(hitP) do if H.it == it and (not H.at or tt < H.at) then H.at = tt end end
     end
+    local r = physOf(x, d, yaw, x.sub)
+    A.spall = {}
+    if r then
+      -- 车里的物理（12-01）：射流沿路打到的（按射流头经过的时刻）、碎屑真走的折线（打到内壁弹开的拐个弯）、打到谁什么时候到
+      local jT = function(dist) return TI + JD * (1 - (1 - math.clamp(dist / core, 0, 1)) ^ (1 / 2.4)) end
+      for _, h in ipairs(r.hits) do
+        if h.cls == "jet" and h.pid == r.main then
+          local th = jT((h.p - p0).Magnitude)
+          mark(h.it, th)
+          addDot(A, h.p, th)
+        elseif h.cls ~= "press" and h.cls ~= "blast" then
+          local th = phT(TI + 0.14, h.t)
+          mark(h.it, th)
+          addDot(A, h.p, th)
+        end
+      end
+      redGlow(A, p0 + dv * 0.35, big)
+      for _, sg in ipairs(physSegs(r, { frag = true, plug = true, shard = true, bfrag = true, scab = true })) do
+        local t1 = phT(TI + 0.14, sg.t0)
+        table.insert(A.spall, { p = nb(V3(0.06, 0.06, 0.1), CF(sg.o), SPALL), tip = nb(V3(0.26, 0.26, 0.26), CF(sg.o), RGB(255, 255, 255), Enum.PartType.Ball),
+          o = sg.o, rv = sg.rv, len = sg.len, t = t1, d = math.max(0.06, phT(TI + 0.14, sg.t1) - t1), th = physTh(sg.m), hot = sg.hot })
+      end
+    end
+    if not r then
     for _, h in ipairs(W.trace(d, yaw, p0 + dv * 0.1, dv, core, true)) do
       local th = TI + JD * (1 - (1 - math.clamp(h.t / core, 0, 1)) ^ (1 / 2.4))
       mark(h.it, th)
       addDot(A, p0 + dv * (0.1 + h.t), th)
     end
     redGlow(A, p0 + dv * 0.35, big)
-    A.spall = {}
     local cone = W.cone(dv, x.half or 18, x.n or 0, x.seed)
     for i, rv in ipairs(cone) do
       local len = (1.4 + (i % 4) * 0.35) * M
@@ -521,6 +581,7 @@ function WtHud.init(G)
         addDot(A, p0 + dv * 0.1 + rv * hits[1].t, t1 + dur * 0.45)
       end
     end
+    end   -- 没有物理数据的老回放
     for _, H in ipairs(hitP) do
       if not H.at then H.at = W.inside(d, yaw, p0, H.it, 0.6) and TI or (TI + JD * 0.8) end   -- 车外的零件（履带、炮管）：打上那一下
     end
@@ -645,10 +706,11 @@ function WtHud.init(G)
       if st >= 0 then
         local q = st / Sx.d
         local cur = Sx.len * ease(q)
-        if seg(Sx.p, p0, p0 + Sx.rv * math.max(cur, 0.06), 0.06) then
+        local o = Sx.o or p0   -- 物理的折线：每一段从它自己的起点（拐弯的地方）长出去
+        if seg(Sx.p, o, o + Sx.rv * math.max(cur, 0.06), Sx.th or 0.06) then
           if q < 1 then
-            Sx.p.Color, Sx.p.Transparency = SPALL, 0
-            Sx.tip.CFrame, Sx.tip.Transparency = CF(p0 + Sx.rv * cur), 0
+            Sx.p.Color, Sx.p.Transparency = Sx.hot and RGB(255, 196, 120) or SPALL, 0
+            Sx.tip.CFrame, Sx.tip.Transparency = CF(o + Sx.rv * cur), 0
           else
             local fq = math.clamp((st - Sx.d) / 1.2, 0, 1)
             Sx.p.Color, Sx.p.Transparency = SPALL:Lerp(RGB(150, 156, 164), fq), lerp(0, 0.4, fq)
@@ -818,13 +880,34 @@ function WtHud.init(G)
     end
     local half = x.half or 18
     local nF = math.max(4, x.n or 10)
+    -- 车里的物理（12-01）：有 ph 就照它画——破片、装甲塞子、撞碎的弹芯块、弹体碎片、碎甲片真走的折线（内壁上弹开的拐弯），
+    --   打到谁按它真到的那一刻（物理的毫秒放慢成回放的秒）；没有 ph（老回放）照原来的锥形射线
+    local r = physOf(x, d, yaw, sub)
+    local function physFrags(base, want, col)
+      for _, sg in ipairs(physSegs(r, want)) do
+        local t1 = phT(base, sg.t0)
+        frag(A.frags, sg.o, sg.rv, sg.len, t1, math.max(0.06, phT(base, sg.t1) - t1), physTh(sg.m), col)
+      end
+    end
+    local function physMarks(base, tMain)
+      for _, h in ipairs(r.hits) do
+        if h.cls ~= "press" then
+          local th = (tMain and h.pid == r.main) and tMain(h) or phT(base, h.t)
+          mark(h.it, th)
+          if h.cls ~= "blast" then addDot(A, h.p, th) end   -- 超压是一团，不点红点
+        end
+      end
+    end
     if K.blast then
       -- 杀爆：车外炸开（火球半个露在外面）、烟往上冒，破片往外飞；打穿了（薄皮车）几片钻进来
       A.fbR = math.max((x.bl or 2.2) * M * 0.45, 2.4)
       A.fb = nb(V3(1, 1, 1), CF(p0 + n * 0.4), WHITE, Enum.PartType.Ball)
       A.smoke = nb(V3(1, 1, 1), CF(p0 + n * 1.2), RGB(92, 90, 86), Enum.PartType.Ball)
       for _ = 1, 16 do frag(A.frags, p0 + n * 0.2, coneDir(R, n, 78), (1.6 + R() * 1.8) * M, K.TI + R() * 0.06, 0.32 + R() * 0.2, 0.07, RGB(255, 220, 130)) end
-      if m.r == "pen" or m.kill then
+      if r then   -- 打穿了在里面炸：弹体碎片从炸点四散（物理）
+        physMarks(K.TI + 0.06)
+        physFrags(K.TI + 0.06, { bfrag = true, frag = true }, RGB(255, 220, 130))
+      elseif m.r == "pen" or m.kill then
         for _ = 1, 6 do
           local rv = coneDir(R, dv, 35)
           local len = (0.8 + R() * 0.8) * M
@@ -845,7 +928,11 @@ function WtHud.init(G)
       local inner = p0 + dv * 0.3 * M
       A.inner = inner
       A.scab = nb(V3(0.16, 1.3, 1.3), CFrame.lookAt(inner, inner + dv) * CFrame.Angles(0, math.pi / 2, 0), ORANGE, Enum.PartType.Cylinder)
-      for _ = 1, math.floor(nF * 1.6 + 0.5) do
+      if r then   -- 碎甲片（物理）：慢而重，拍上去 0.4 秒以后从内壁崩出来
+        physMarks(K.TI + 0.42)
+        physFrags(K.TI + 0.42, { scab = true }, nil)
+      end
+      for _ = 1, (r and 0 or math.floor(nF * 1.6 + 0.5)) do
         local rv = coneDir(R, dv, half * 2.4)
         local len = (1.0 + R() * 1.3) * M
         local hits = W.trace(d, yaw, inner, rv, len, true)
@@ -863,16 +950,49 @@ function WtHud.init(G)
       A.chan = nb(V3(K.w, K.w, 0.1), CF(p0), RGB(255, 200, 120))
       A.chanGlow = nb(V3(K.w, K.w, 0.1), CF(p0), RGB(255, 140, 60))
       if K.plug then A.plug = nb(V3(0.14, 1.0, 1.0), CF(p0), RGB(255, 160, 80), Enum.PartType.Cylinder) end
-      local deep = A.core * (K.deep or 1)
+      -- 有物理：孔道就画到弹芯真走的第一段的尽头（服务器算的 x.core），不再按弹种乘个系数
+      local deep = r and A.core or A.core * (K.deep or 1)
       A.deep = deep
       local function tOf(dist) return K.TI + K.P * (1 - (1 - math.clamp(dist / deep, 0, 1)) ^ (1 / 2.4)) end
-      for _, h in ipairs(W.trace(d, yaw, p0 + dv * 0.1, dv, deep, true)) do
+      if r then
+        local mp = r.main and r.paths[r.main]
+        local tEnd1 = (mp and mp.ts[2]) or 0   -- 弹芯第一段走完的物理时间（毫秒）
+        local function tAfter(ms) return tOf(deep) + math.min(math.max(ms - tEnd1, 0) * PHS, 1.2) end
+        physMarks(K.TI + 0.06, function(h)
+          if h.t <= tEnd1 + 1e-6 then return tOf((h.p - p0).Magnitude) end
+          return tAfter(h.t)
+        end)
+        -- 弹芯拐弯以后：在内壁上弹开的那一截、撞碎前、从对面穿出去的那截，接着孔道画
+        if mp then
+          for i = 2, #mp.pts - 1 do
+            local a, b = mp.pts[i], mp.pts[i + 1]
+            local L = (b - a).Magnitude
+            if L > 0.05 then
+              local t1, t2 = tAfter(mp.ts[i]), tAfter(mp.ts[i + 1])
+              frag(A.frags, a, (b - a) / L, L, t1, math.max(0.08, t2 - t1), K.w * 0.7, K.col)
+            end
+          end
+        end
+        physFrags(K.TI + 0.06, { frag = true, plug = true }, nil)
+        physFrags(K.TI + 0.06, { shard = true }, K.col)   -- 撞碎的弹芯块：弹芯的颜色
+        if r.burst then   -- 穿甲爆破弹：在物理算的那一点、那一刻炸开，弹体碎片四散
+          A.bp = r.burst.p
+          A.tb = (r.burst.t <= tEnd1 + 1e-6) and tOf((A.bp - p0).Magnitude) or tAfter(r.burst.t)
+          A.fb = nb(V3(1, 1, 1), CF(A.bp), WHITE, Enum.PartType.Ball)
+          for _, sg in ipairs(physSegs(r, { bfrag = true })) do
+            local t1 = A.tb + math.max(sg.t0 - r.burst.t, 0) * PHS
+            frag(A.frags, sg.o, sg.rv, sg.len, t1, math.max(0.06, (sg.t1 - sg.t0) * PHS), physTh(sg.m), RGB(255, 220, 130))
+          end
+        end
+      end
+      for _, h in ipairs(r and {} or W.trace(d, yaw, p0 + dv * 0.1, dv, deep, true)) do
         mark(h.it, tOf(h.t))
         addDot(A, p0 + dv * (0.1 + h.t), tOf(h.t))
       end
       local ex = p0 + dv * (K.small and 0.15 or 0.35)
       local nS = K.wide and math.floor(nF * 1.25 + 0.5) or nF
       if sub == "aphe" then nS = math.floor(nF * 0.6 + 0.5) end
+      if r then nS = 0 end   -- 有物理：上面已经按真路径画了
       for i = 1, nS do
         local rv = coneDir(R, dv, half * (K.wide and 1.6 or (sub == "fs" and 0.8 or 1.1)))
         local len = (1.2 + R() * 1.3) * M * (K.small and 0.5 or 1)
@@ -886,7 +1006,7 @@ function WtHud.init(G)
           addDot(A, ex + rv * hits[1].t, t1 + dur * 0.45)
         end
       end
-      if K.burst then
+      if K.burst and not r then
         local bd = math.min(deep, K.burst * M)
         A.bp, A.tb = p0 + dv * bd, tOf(bd)
         A.fb = nb(V3(1, 1, 1), CF(A.bp), WHITE, Enum.PartType.Ball)
@@ -1121,6 +1241,22 @@ function WtHud.init(G)
   end
   local function staticShot(d, yaw, p0, dv, x, pen)
     line(p0 - dv * 9, p0, RGB(255, 120, 40), 0.16)
+    local r = pen and physOf(x, d, yaw, x.sub) or nil
+    if r then
+      -- 车里的物理（12-01）：弹芯 / 射流、破片真走的折线一段段画出来，打到的地方一个红点
+      for pid, P in ipairs(r.paths) do
+        local main = pid == r.main
+        for i = 1, #P.pts - 1 do
+          line(P.pts[i], P.pts[i + 1], main and RGB(255, 150, 50) or (P.hot and RGB(255, 196, 120) or SPALL), main and 0.2 or physTh(P.m))
+        end
+      end
+      for _, h in ipairs(r.hits) do
+        if h.cls ~= "press" and h.cls ~= "blast" then ball(h.p, 0.36, FRAG) end
+      end
+      if r.burst then ball(r.burst.p, 1.2, RGB(255, 220, 130), 0.35) end
+      ball(p0 + dv * 0.3, 1.9, RGB(255, 46, 36), 0.4)
+      pen = false   -- 下面老的那套不画了
+    end
     if pen then
       local core = (x.core or 0) * W.M
       if core > 0 then
