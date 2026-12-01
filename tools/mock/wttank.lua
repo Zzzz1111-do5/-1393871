@@ -181,12 +181,19 @@ local function colFor(am)
   local c = ringColor()
   return c and string.format("%d,%d,%d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)) or "?"
 end
-C.wtPenLast = nil
-local cAP = colFor(gl and gl[1])
--- 12-01 真外形：客户端穿深指示按的那块板（hitPlate 的结果表每帧复用，马上抄下来）
-local hC = C.wtPenLast
-local pc = hC and { label = hC.label, eff = hC.eff, rp = hC.rp, mm = hC.mm, ang = hC.ang } or nil
-local cHE = colFor(gl and gl[#gl])
+-- 车体正面从下往上几个高度挨个试，取头一处两种弹颜色不一样的（12-01 夜：阿哈加尔第三版整张图是沙丘，敌车停在坡上会仰 / 俯，
+--   原来固定往车体中间下 0.5 格瞄，在坡上瞄到了首下——两种弹都打得穿，颜色一样）
+local cAP, cHE, pc
+for _, dy in ipairs({ -0.5, 0.3, 1.0, -1.0, 1.6 }) do
+  tgt = e2.root.Position + V3(0, dy, d2.L / 2 - 1)
+  C.wtPenLast = nil
+  cAP = colFor(gl and gl[1])
+  -- 12-01 真外形：客户端穿深指示按的那块板（hitPlate 的结果表每帧复用，马上抄下来）
+  local hC = C.wtPenLast
+  pc = hC and { label = hC.label, eff = hC.eff, rp = hC.rp, mm = hC.mm, ang = hC.ang } or nil
+  cHE = colFor(gl and gl[#gl])
+  if cAP ~= cHE then break end
+end
 print("  " .. tostring(gl and gl[1]) .. "：" .. cAP .. "   " .. tostring(gl and gl[#gl]) .. "：" .. cHE)
 check(cAP ~= "240,244,244", "穿甲弹对着敌车不是白的")
 check(cAP ~= cHE, "穿甲弹、" .. tostring(gl and gl[#gl]) .. " 颜色不一样")

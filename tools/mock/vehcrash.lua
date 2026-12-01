@@ -337,7 +337,12 @@ for _ = 1, 20000 do
     if ok then spot = { x = x, z = z, yaw = yw } break end
   end
 end
-check(spot ~= nil, "找到一块很陡的横坡" .. (spot and string.format("（%.0f, %.0f）", spot.x, spot.z) or ""))
+-- 阿哈加尔第三版（12-01 夜）整张图是平滑的沙丘（最陡三十来度），翻得了车的六十度横坡根本没有：没有就跳过这一项（不算不对），照旧打印出来
+if spot then
+  check(true, "找到一块很陡的横坡" .. string.format("（%.0f, %.0f）", spot.x, spot.z))
+else
+  print("  跳过：这张图上没有翻得了车的陡横坡（阿哈加尔第三版是平滑沙丘）——翻车那几条换有山的图再验")
+end
 if spot then
   local main = def.weapons[1]
   heal(e)
