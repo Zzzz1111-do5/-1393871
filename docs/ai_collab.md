@@ -1070,3 +1070,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   用在：Hud.lua 小地图 shape(…, cls)（radarShown 带 cls）、UI.lua 击杀栏 feedVeh（ui.killedVeh / killedVeh2 → FeedRow + FeedGlyph；新 Lang ui.feedKill）、
   Fx.lua 被发现敌人的 SpotGlyph + SpotDist、Coach.lua 自己人车辆头顶 MateVeh（TagGlyph + 名字）、TechUI.lua 科技树卡片 / 阵容卡片 ClassGlyph。
   颜色不用战雷的蓝（Theme：自己人绿）。Air.lua 激光弹 laseLast：照射点丢了 0.6 秒内照上一个点。测试 tools/mock/icons.lua；tgp.lua 投弹前对着车飞、离车 3300 格内投。
+- **B 第二十一包（12-01）**：PD.near(p)（吊舱跟踪门：Ents 里判定盒离瞄准点最近、6 格 + 每公里 1 格以内的车；PD.lock 十字没打中实体时用它）。
+  直升机悬停定高的前馈 ff 把平移升力 etl、地效 ige 也算进去（etl / ige 挪到悬停那段前面算，原来只补桨盘倾斜，平移 3 秒飘高 6 格）。
+  WtFlight 直升机参数表 rh ≥ 17、字号 ≥ 14（比飞机 13 大一号）。tgp.lua：seat(dx, dz) 挪车后车底贴模拟器地形；④ 投弹前把飞机放到
+  车南边「0.8 × 速度 × 落地时间 + 3.5 秒」、离车高 3200 格（原来前几项飞完已经到车跟前，炸弹导引减不下那么多速度）；③ 加跟踪门一项。

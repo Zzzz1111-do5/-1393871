@@ -1527,6 +1527,7 @@ function Fly.init(G)
       return true
     end
     local em = st.aimEnt
+    if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end   -- 跟踪门：十字落在车旁几格（半截在坡后）也锁这辆
     if em and em.Parent then
       local root = em:FindFirstChild("Root")
       st.tgp = { p = root and root.Position or st.aimPt, em = em, id = em:GetAttribute("EntId"), maskT = 0 }
@@ -1538,6 +1539,22 @@ function Fly.init(G)
     return true
   end
   G.flyPodLock = PD.lock
+  -- 跟踪门（同战雷吊舱的跟踪框有个大小）：瞄准点离哪辆车的判定盒最近、在门里（6 格 + 每公里 1 格），按 Y 就锁那辆
+  function PD.near(p)
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return nil end
+    local best, bd = nil, 6 + (p - workspace.CurrentCamera.CFrame.Position).Magnitude * 0.001
+    for _, m in ipairs(f:GetChildren()) do
+      local r = m ~= st.em and m:GetAttribute("EntId") ~= nil and not m:GetAttribute("Wreck") and m:FindFirstChild("Root")
+      if r and r:IsA("BasePart") then
+        local lp = r.CFrame:PointToObjectSpace(p)
+        local h = r.Size / 2
+        local dd = (lp - Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))).Magnitude
+        if dd < bd then best, bd = m, dd end
+      end
+    end
+    return best
+  end
   function PD.laserW(w) return w ~= nil and w.guide == "laser" end
   function PD.laserFlying()   -- 自己打出去的激光弹还在飞
     for _, s2 in pairs(G.flyingShots or {}) do
@@ -2486,11 +2503,14 @@ function Fly.init(G)
     -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
     local colWant = upIn
     if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
+    local etl = 1 + 0.08 * smooth(16, 36, spd)   -- 平移升力：速度上来旋翼多托一点
+    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))   -- 地效
     if hov then
-      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去，桨盘倾斜少托的那份提前补上（倾斜着平移也不掉高度）
+      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去；
+      --   桨盘倾斜少托的、平移升力 / 地效多托的那份提前补上（倾斜着平移也不掉高、不飘高）
       local kC = d.climb * 0.6 / GS / heavy
       local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
-      local ff = (1 / math.max(tiltY, 0.5) - 1) / math.max(kC, 0.05)
+      local ff = (1 / (math.max(tiltY, 0.5) * etl * ige) - 1) / math.max(kC, 0.05)
       if upIn ~= 0 or not st.hoverAlt then
         st.hoverAlt = st.cf.Position.Y
         colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
@@ -2502,8 +2522,6 @@ function Fly.init(G)
     if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
     st.col = approach(st.col or 0, colWant, dt * 1.6)
     local k = d.climb * 0.6 / GS / heavy   -- 满总距的爬升率 ≈ 型号表 climb
-    local etl = 1 + 0.08 * smooth(16, 36, spd)
-    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))
     local Tm
     if auto then Tm = GS * (0.74 + 0.3 * math.max(upIn, 0))
     elseif not lift then Tm = GS * (st.rpm / 100) * 0.8
