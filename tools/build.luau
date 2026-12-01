@@ -187,6 +187,25 @@ local function protectSource(xml)
 	table.insert(parts, string.sub(xml, pos))
 	return table.concat(parts), fixed
 end
+-- 12-01 夜（用户「你发我游戏文件不要script」：现在发的是整个游戏文件，不再往自己的地点里插更新包）：
+--   游戏文件里也带一个只装着 PluginTasks 的 ScriptsUpdate 文件夹（放在 ServerStorage）——装着一键换脚本插件的 Studio 一打开这个文件，
+--   插件就照 PluginTasks 做那几件游戏脚本做不了的事：没烘焙的地形自动烘焙（画面上方有进度）、导入的地形 / 石头网格精度改成 Precise、
+--   提醒还有哪个模型没导入；做完这个文件夹自己删掉（里面没有脚本可换）。没装插件：这个文件夹就搁着，什么也不做。
+--   旁边再放一份插件本体（右键 →「Save as Local Plugin…」就装上了；ServerStorage 里的脚本不运行）
+do
+	local SS = game:GetService("ServerStorage")
+	local upd = Instance.new("Folder")
+	upd.Name = "ScriptsUpdate"
+	local pt = Instance.new("ModuleScript")
+	pt.Name = "PluginTasks"
+	pt.Source = fs.readFile("tools/studio/PluginTasks.lua")
+	pt.Parent = upd
+	upd.Parent = SS
+	local plug0 = Instance.new("Script")
+	plug0.Name = "全面大战场插件_右键存成本地插件"
+	plug0.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
+	plug0.Parent = SS
+end
 local xml, fixed = protectSource(roblox.serializePlace(game, true))
 if not terrainSV or not string.find(xml, '"SmoothVoxelsUpgraded"', 1, true) then   -- Lune 的属性表里没有它：照 Roblox 地点文件的写法补进 Terrain 的 Properties
 	local a = string.find(xml, '<Item class="Terrain"', 1, true)

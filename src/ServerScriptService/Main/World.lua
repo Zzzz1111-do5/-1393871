@@ -515,7 +515,7 @@ local function terrainDesert(T, onProgress, G, bake)
   local function step()
     since += 1
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
-    if os.clock() - t0 > budget or since >= (bake and 64 or 8) then
+    if os.clock() - t0 > budget or since >= (bake and 64 or 24) then   -- 12-01 夜：8 → 24 份（整片沙丘都是壳，一份才几千个体素：按 8 份一让用不满每帧的预算）
       task.wait()
       t0 = os.clock()
       since = 0

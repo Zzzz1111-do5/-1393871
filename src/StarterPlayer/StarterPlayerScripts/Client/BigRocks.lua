@@ -67,6 +67,7 @@ function BigRocks.init(G)
       p.Anchored = true
       p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
       pcall(function() p.Locked = true end)
+      pcall(function() p.DoubleSided = true end)   -- 减过面的石头、削掉的底面：从哪边看都不透
     end
     local L = rec.lod
     local size = V(L.s[1], L.s[2], L.s[3]) * q.s

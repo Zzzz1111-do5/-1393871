@@ -1174,7 +1174,15 @@ function Tech.init(G)
       --   600 格 / 秒平飞投炸弹要提前 5000 多格松手，一出来就已经飞过了靶子，轰炸机掉头半径又有好几公里；现在轰-6K 出来九秒多才到投弹点。
       --   直升机照旧在靶区上方 140 格悬停出来
       skyV = heli and 0 or (((d and d.vMil) or 200) * 0.8)
-      local b0 = airBase - Vector3.new(0, 0, -1) * math.min(skyV * RUNIN, 12000)
+      -- 12-01 夜：出生高度改成海拔 1600 米（4480 格）以后炸弹要落六七秒、往前带出去四五千格——原来的 RUNIN 秒航程只剩不到两秒就到投弹点；
+      --   再多退「炸弹落地这段时间飞过的距离」（按出生海拔减靶区地面估），最多退 20000 格
+      local fallT = 0
+      do
+        local AS1 = (not heli) and G.Map.AIR_START or nil
+        local drop = AS1 and AS1.alt and (AS1.alt - G.Map.height(airBase.X, airBase.Z)) or 0
+        if drop > 1200 then fallT = math.sqrt(2 * drop / math.max(workspace.Gravity, 1)) - math.sqrt(2 * 1200 / math.max(workspace.Gravity, 1)) end
+      end
+      local b0 = airBase - Vector3.new(0, 0, -1) * math.min(skyV * (RUNIN + fallT), 20000)
       -- 高度：离脚下地面 airSpawnH 格；这张图给了出生海拔的（阿哈加尔 AIR_START.alt：1600 米，12-01 夜用户「在1600米 能够看到全部的景象」）
       --   固定翼按那个海拔出来——四周的沙丘、山都在脚下，一出来整片地形都看得见，也不会平飞着撞上前面的山
       local gy0 = G.Map.height(b0.X, b0.Z)

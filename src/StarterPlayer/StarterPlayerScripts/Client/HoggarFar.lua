@@ -1108,6 +1108,16 @@ function HoggarFar.init(G)
         if cell and cell.built and not cell.sunk then return cellH(cell, x, z) end
       end
     end
+    -- 再往外是远场的平板：照那一格的平面
+    local F = lv[FL]
+    if F.ox then
+      local c = F.c
+      local cell = F.cells[ck(floor(x / c), floor(z / c))]
+      if cell and cell.built and not cell.sunk then
+        local hc, sx, sz = farPlane(cell)
+        return hc + sx * (x - (cell.i + 0.5) * c) + sz * (z - (cell.k + 0.5) * c)
+      end
+    end
     return nil
   end
 

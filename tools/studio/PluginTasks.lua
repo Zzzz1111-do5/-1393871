@@ -69,7 +69,7 @@ return function(ctx)
 		end
 		if n > 0 then
 			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("FidelityFix") end)
-			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（谷外雪山 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
+			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（地形网格、大石头 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
 		end
 	end
 	-- 地形自动烘焙：等插件把新脚本换上去（PluginTasks 在换之前跑）再开始；游戏在跑、没有烘焙脚本、已经烘好了这一版的都不动
@@ -133,6 +133,50 @@ return function(ctx)
 			say("全面大战场：地形没烘完（看 Output）——不要保存，重新打开地点再插入一次更新包", Color3.fromRGB(255, 120, 110))
 			task.delay(30, function() if gui then pcall(function() gui:Destroy() end) end end)
 		end
+	end)
+	-- 12-01 夜（阿哈加尔第三版）：远处地形的光滑网格（models/terrain/dune_arrakis.glb，零件 P_dune__…）、交战区的大石头
+	--   （models/rocks/rocks.glb，零件 P_rk…）要在 Studio 里「导入 3D」各导一次——没导入的在 Output 里说一声、画面上方挂一行字
+	--   （没导入也能玩：远处地形用零件拼、有棱角，石头用圆球代替）
+	task.delay(6, function()
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		if okR and running then return end
+		local haveDune, haveRock = false, false
+		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("MeshPart") then
+					if string.sub(d.Name, 1, 8) == "P_dune__" then haveDune = true
+					elseif string.sub(d.Name, 1, 4) == "P_rk" then haveRock = true end
+				end
+			end
+			if haveDune and haveRock then break end
+		end
+		local miss = {}
+		if not haveDune then table.insert(miss, "远处地形的光滑网格 models/terrain/dune_arrakis.glb（不导的话远处是零件拼的，有棱角）") end
+		if not haveRock then table.insert(miss, "交战区的大石头 models/rocks/rocks.glb（不导的话用圆球代替）") end
+		if #miss == 0 then
+			print("[全面大战场] 远处地形的光滑网格、大石头的模型都导入了")
+			return
+		end
+		warn("[全面大战场] 还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")
+		pcall(function()
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "TotalWarImportHint"
+			gui.DisplayOrder = 999
+			local label = Instance.new("TextLabel")
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.new(0.5, 0, 0, 76)
+			label.Size = UDim2.fromOffset(860, 30 + 22 * #miss)
+			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+			label.BackgroundTransparency = 0.15
+			label.TextColor3 = Color3.fromRGB(255, 214, 120)
+			label.Font = Enum.Font.GothamMedium
+			label.TextSize = 15
+			label.TextWrapped = true
+			label.Text = "全面大战场：还没「导入 3D」——" .. table.concat(miss, "；")
+			label.Parent = gui
+			gui.Parent = game:GetService("CoreGui")
+			task.delay(90, function() pcall(function() gui:Destroy() end) end)
+		end)
 	end)
 	if (ctx.ver or 1) < 2 then
 		task.delay(1, fix)

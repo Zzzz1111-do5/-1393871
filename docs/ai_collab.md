@@ -1171,3 +1171,42 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   fastStop：循环停、放最后一发起到回声完的那截，放完连挂它的零件一起收。录音没载上照旧走老的循环（g.snd）。G.gunLoopState()、G.gunFastPlan 测试用。
   慢的航炮（≥ 0.045 秒：M230、2A42、M197……）照旧 G.gunClock 一发一发放 .50 单发。测试 tools/mock/gunsnd.lua ⑤b；模拟器的 Sound 加了 IsPlaying。
   **还没做**：喷气发动机的声音（轰鸣 / 啸叫 / 加力 / 座舱里 / 飞过）——候选录音的 id 在本文件上面「声音素材」那段和 scratchpad snd/roar.txt
+
+- **12-01 F 第三十包：阿哈加尔第三版——整张图纯沙丘、远处全光滑网格、交战区摆石头 / 仙人掌 / 枯树**（用户「你就把这个地形当成8x8平方公里
+  然后 复制套用得了」「总之在能渲染非常远的基础上我不想看到任何棱角」「两边交战的地图我觉得也是从简…仙人掌和枯木…从sketch找一些大石头」
+  「我想驾驶坦克的时候 能够渲染出整个战区的石头」；这一段用户只要做地图：「目前别的不想专心做地图这个」）
+  - **地形**：HoggarTerrain.lua 重写成几十行——整张图 = 沙丘地块平铺（DuneTile.lua：Rostenbach「Dune - Arrakis」取的 256 × 256 高度表，
+    周期 Catmull-Rom，22528 格一块；D.OPX / OPZ = 5, 7：地图 (0, 0) 落在地块第 5 列第 7 行那块的角上，tools/models/dune_layout.py 量过 121 种摆法）。
+    原来 1200 多行雕刻（台地、火山、干河、岩石格子……）全删了，接口留着（sample 八个返回值、natural、material、COLORS、CORE、MAXH）。
+    **交战区里的地形一点不改**（不收平、不挖路）：远处网格、体素、Map.height 是同一张面——要是改了，网格就得另出一套
+  - **MapHoggar.lua 重写**（1700 行 → 400 行）：没有路、河、房子、废车、战壕（SEGS / ROADS / BLD / CIV / PROPS 都是空表，roadNear / bldAt 返回 nil）；
+    BASES（atk (436, 7516)、def (−532, −7724)）、POINTS A～E 是在地块上挑的平缓处；FOB 的车位 / 直升机位挪近了（都在 320 格以内）。
+    Map.ROCKS（807 块，{ id, x, y, z, k, s, yaw, r, h, top, gy }）+ Map.rockAt / navBlocked / segBlocked / lineClear；
+    Map.TREES（2304 棵：cactus1/2/3、deadtree1/2、deadbush）。**摆石头、种树一律按固定顺序走（ipairs），别用 pairs**——
+    12-01 夜出过一回：pairs 走两个出生点，顺序不保证，随机数先后一岔，服务器的碰撞体和客户端画的石头不是同一批
+    （tools/mock/hoggarmap.lua ⑤ 记着校验数，改了摆法要一起改）
+  - **体素**：只写交战区（±10240），写成壳（Map.shellCol / hollowAt 都返回 true，Map.SHELL = 24；World.lua 的 SHELL 改成按图给）——
+    沙丘到八百多格高，实心要几十亿体素。TERRAIN_VER 1201p
+  - **远处地形（客户端）**：Client/DuneTiles.lua——导入的 P_dune__H / L / X 三档（24 / 8 / 4 格一块），按镜头在哪一格铺到 ±5 / ±14 / ±36 块，
+    交战区里的块沉 5 格垫在体素底下；摆法 = CF(格子中心, 基准高 + cy) × TURN、Size = (2048, sy, 2048)（同 Scenery / VehModels：
+    不看导入零件的位置朝向大小——中间做过一版照四个记朝向的小方块推朝向的，要是导入时整体转了半圈反而会多转一次，删了）。
+    等 Imported.Terrain.dune 的属性 N 块都传到了才用；G.duneTiles = { on, covers, center, edge, n, queue, why }。
+    HoggarFar.lua：网格铺着时 planLevel / planFar 里 covers 的格子都不拼（各圈 0 格），只剩远场最外面几排平板，
+    收口从「网格外沿 + 一格」起抬（贴着网格的那排不抬，不露缝），池子里闲着的楔形零件删到 400 块。没导入：照旧七圈楔形（有棱角）
+  - **石头**：tools/models/rocks.py（Blender）把 7 个 Sketchfab CC BY 模型做成三档 → models/rocks/rocks.glb、RockMeta.lua；
+    服务器 HoggarBuild.lua（重写，只剩石头和四周的墙）拿中档当碰撞体（全透明，workspace 属性 HoggarRocks = "mesh"；没导入用 Ball，"ball"）；
+    客户端 BigRocks.lua 整个战区一直画着（H < 700 格、M < 2600、L 再远，换档有滞回）。MapPaint 把石头画成深色的点
+  - **仙人掌 / 枯树**：Scenery.lua 加 kind = "cactus" / "deadtree"（零件拼，圆柱 + 球），远处 <键>_p 一两块零件；Flora 在 Map.SIMPLE 的图上
+    不再按坡度撒小石头 / 枯灌木
+  - **零件名都用 P_ 开头**（P_dune__…、P_rk…__…）：用户 Studio 里装着的旧插件见了 P_ 开头（不是 rockscan）就把 RenderFidelity 强制改成 Precise——
+    三档是自己做的，不要引擎再减面。Imports.lua：P_dune → Imported.Terrain.dune，P_rk* → Imported.Rocks.<键>，别的 P_ 照旧收进 ServerStorage
+  - **打包**：tools/build.luau 往游戏文件的 ServerStorage 里放一个只装 PluginTasks 的 ScriptsUpdate 文件夹 + 插件本体——
+    用户现在只要游戏文件（「你发我游戏文件不要script」），装着插件的 Studio 一打开就自动烘焙、改精度、提醒没导入的模型（PluginTasks 新加的那段）
+  - **别的**：LightLooks 阿哈加尔用距离雾（LEGACY_FOG，DayNight 把 Atmosphere 摘掉）；Warfx 的云不再跟着自动画质关；
+    试驾 / 空中出生海拔 1600 米（Tech.lua 往南多退「炸弹多落的那几秒」）；Fly.lua 坠毁写原因；据点、阵营文案（Lang.lua + tools/i18n/tr/hoggar3.tsv）
+  - **预览工具**（没有真 Roblox 时看得见东西）：tools/mock/farview.lua [tiles=1] + farview_render.py（高空看远处地形）、
+    tools/mock/hoggarclient.lua dump=… + groundview_render.py（地面上看石头 / 仙人掌 / 坦克）
+  - **测试**：hoggarmap.lua（数据）、hoggar.lua [rocks=1]（开服）、hoggarclient.lua [noimp=1]（客户端）；farlod / streamfade / vehtip / rangefar / wttestair 按新图改了；
+    hoggarband.lua、hoggarbld.lua 删了。**没过、和这一包无关的**：mapswitch.lua（还按好几张图投票写的）、heli.lua 一条字号、lightreal.lua
+  - **没试过的**：真 Roblox 里网格导入后的朝向（照 ImportTurn 的老规矩补半圈）、Precise 有没有生效、五千多块 MeshPart 的帧率、
+    体素壳在远处减面后会不会露洞（底下垫着网格）、自带云层的高度（脚本调不了，论坛说 Y = 7000 上下就没了）。训练场（Zones.RANGE）远处还是楔形

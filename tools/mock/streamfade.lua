@@ -147,6 +147,12 @@ do
   local base = cam.CFrame.Position
   for i = 1, 8 do
     local p = base + V3(700 * i, 0, 500 * i)
+    -- 阿哈加尔第三版（纯沙丘）：不按坡度撒小石头了，本机摆的是 Map.TREES 里的仙人掌 / 枯树——挪到一棵树旁边去
+    local TR = G.Map.TREES
+    if TR and #TR > 0 then
+      local t = TR[1 + (i * 97) % #TR]
+      p = V3(t.x + 40, 0, t.z + 30)
+    end
     local gy = G.Map.height(p.X, p.Z)
     R.as("client", function() cam.CFrame = CF(p.X, math.max(gy, 0) + 30, p.Z) end)
     local nNew = 0
@@ -154,7 +160,7 @@ do
     local v1, f1 = count()
     if nNew > 0 and v1 > 0 then
       got = true
-      check(f1 > 0, string.format("挪到 %d 格外：新摆出来的在淡入（摆着 %d 块、在淡 %d 块）", 860 * i, v1, f1))
+      check(f1 > 0, string.format("挪到第 %d 处：新摆出来的在淡入（摆着 %d 块、在淡 %d 块）", i, v1, f1))
       settle()
       R.run(1.6)
       local v2, f2 = count()
@@ -162,7 +168,7 @@ do
       break
     end
   end
-  check(got, "挪了几处总有一处摆出了新的石头")
+  check(got, "挪了几处总有一处摆出了新的石头 / 仙人掌")
 end
 
 local errs = R.errors or {}

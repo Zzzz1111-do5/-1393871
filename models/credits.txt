@@ -101,5 +101,5 @@
   改动：换了单位（米 → 格）、方向和原点，同一种材质的零件并成一块；合集里只取用到的那一件（消音器、枪口件、弹匣），红点瞄具去掉了前镜片（游戏里看得穿镜筒）；GLB 贴图最长边缩到 1024，游戏内嵌的版本贴图再缩小并压成 256 色；别的几何、材质都没改
   沙丘地块（terrain/dune_arrakis.glb、terrain/dune_arrakis_src.glb；游戏里战场外面的地形高度也取自它：src/ReplicatedStorage/DuneTileA.lua / DuneTileB.lua）：
     「Dune - Arrakis (WIP)」，作者 Rostenbach，CC-BY-4.0 https://sketchfab.com/3d-models/dune-arrakis-wip-58bd8be249944f1b892a52eb52e06024
-    改动：取成高度图、四条边修成首尾相接（一块 8 公里见方，一块接一块平铺）、竖直按 0.75 缩、重新划成 11 × 11 块光滑网格（细、粗两档，带裙边）；
+    改动：取成高度图、四条边修成首尾相接（一块 8 公里见方，一块接一块平铺）、竖直按 0.75 缩、重新划成 11 × 11 块光滑网格（细、粗、最粗三档，带裙边）；
     原模型原样留在 terrain/dune_arrakis_src.glb（tools/models/dune_tile.py 从它生成）

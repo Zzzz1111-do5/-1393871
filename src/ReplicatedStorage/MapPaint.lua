@@ -147,6 +147,8 @@ function MapPaint.paint(Map, P, r0, r1, buf)
           if P.detail and Map.flatW and m ~= "Sand" and not Map.DESERT and not Map.SNOW and Map.flatW(x, z) > 0.92 then c = PAD end
         end
         R, Gc, B = c[1], c[2], c[3]
+        -- 摆上去的大石头（阿哈加尔第三版 Map.ROCKS）：地图上画成深色的点——开坦克看地图找得到掩体
+        if Map.rockAt and Map.rockAt(x, z, step * 0.5) then R, Gc, B = R * 0.52, Gc * 0.47, B * 0.44 end
         if c == COL.Grass or c == COL.LeafyGrass then   -- 高处的草偏灰
           local k = smooth(60, 420, y) * 0.4
           R, Gc, B = R + (HIGH[1] - R) * k, Gc + (HIGH[2] - Gc) * k, B + (HIGH[3] - B) * k

@@ -21,7 +21,7 @@ G.fortsHold = true
 G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
-R.workspace:SetAttribute("FarMeshCfg", "7,6,10")   -- 12-01 夜：圈数最多 7（一个零件最大 2048 格），第三个数是远场半边格数
+R.workspace:SetAttribute("FarMeshCfg", "7,6,18")   -- 12-01 夜：圈数最多 7（一个零件最大 2048 格），第三个数是远场半边格数
 T.runUntil(function() return G.worldReady end, 900)
 local me = T.join("P1", 9171, true)
 local C = T.C

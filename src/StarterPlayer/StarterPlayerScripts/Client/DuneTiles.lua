@@ -116,6 +116,7 @@ function DuneTiles.init(G)
       p.Material = Enum.Material.Sand
       p.Size = rec.size
       pcall(function() p.Locked = true end)
+      pcall(function() p.DoubleSided = true end)   -- 裙边从两边都看得见（档和档的接缝靠它挡）
     end
     if p.Color ~= SANDC then p.Color = SANDC end
     local inCore = c.i >= CI0 and c.i <= CI1 and c.k >= CK0 and c.k <= CK1

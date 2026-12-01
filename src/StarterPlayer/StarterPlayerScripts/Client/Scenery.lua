@@ -138,6 +138,12 @@ function Scenery.init(G)
     p.Material = Enum.Material.Wood
     table.insert(list, { p = p, rel = CF(0, h / 2, 0) * CFrame.Angles(0, 0, math.pi / 2) })
   end
+  -- 圆柱的轴是零件的 X：中心在 mid、轴朝 dir（单位向量）。自己拿叉积配另外两根轴——不用 CFrame.lookAt：朝正上方看时它和默认的「上」平行，结果不保证
+  local function alongX(mid, dir)
+    local ref = (math.abs(dir.Y) > 0.9) and V(1, 0, 0) or V(0, 1, 0)
+    local zAxis = dir:Cross(ref).Unit
+    return CFrame.fromMatrix(mid, dir, zAxis:Cross(dir), zAxis)
+  end
   local function fallback(k)
     local base = string.gsub(k, "_[mf]$", "")
     local m = META[base] or META[k]
@@ -215,7 +221,7 @@ function Scenery.init(G)
         p.Color, p.Material = color or GREEN, Enum.Material.Grass
         p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
         local mid = base + dir * (len / 2)
-        table.insert(list, { p = p, rel = CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, math.pi / 2, 0) })
+        table.insert(list, { p = p, rel = alongX(mid, dir) })
         ball(list, dia, base + dir * len, color or GREEN, Enum.Material.Grass)
       end
       local UPV = V(0, 1, 0)
@@ -231,7 +237,7 @@ function Scenery.init(G)
           p.Size = V(reach, 2.3, 2.3)
           p.Color, p.Material = GREEN2, Enum.Material.Grass
           local mid = V(0, y0, 0) + out * (reach / 2)
-          table.insert(list, { p = p, rel = CFrame.lookAt(mid, mid + out) * CFrame.Angles(0, math.pi / 2, 0) })
+          table.insert(list, { p = p, rel = alongX(mid, out) })
           ball(list, 2.3, V(0, y0, 0) + out * reach, GREEN2, Enum.Material.Grass)
           col(V(0, y0, 0) + out * reach, UPV, h * a[3], 2.3, GREEN2)
         end
@@ -256,7 +262,7 @@ function Scenery.init(G)
         p.Size = V(len, dia, dia)
         p.Color, p.Material = color or BARK, Enum.Material.Wood
         local mid = base + dir * (len / 2)
-        table.insert(list, { p = p, rel = CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, math.pi / 2, 0) })
+        table.insert(list, { p = p, rel = alongX(mid, dir) })
         return base + dir * len
       end
       local function dirOf(az, up) return V(math.cos(az) * math.cos(up), math.sin(up), math.sin(az) * math.cos(up)) end

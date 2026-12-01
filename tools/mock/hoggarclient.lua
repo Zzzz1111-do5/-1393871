@@ -159,6 +159,37 @@ if #near > 0 then
   check(down[t1.id] ~= nil, "服务器说倒了一棵：本机跟着倒（" .. tostring(t1.k) .. "）")
 end
 
+-- dump=<文件>：镜头、车、本机画的石头（哪一种、哪一档、在哪）、仙人掌 / 枯树的每块零件——tools/mock/groundview_render.py 画成图（地面上看过去的样子）
+local DUMP = TEST_ARGS:match("dump=(%S+)")
+if DUMP then
+  local f = assert(io.open(DUMP, "w"))
+  local cf = cam.CFrame
+  local lv = cf.LookVector
+  f:write(string.format("cam %.2f %.2f %.2f %.4f %.4f %.4f\n", cp.X, cp.Y, cp.Z, lv.X, lv.Y, lv.Z))
+  local e = P.vehicle
+  if e and e.root then
+    local c = { e.root.CFrame:GetComponents() }
+    f:write("veh " .. table.concat(c, " ") .. string.format(" %.2f %.2f %.2f\n", e.root.Size.X, e.root.Size.Y, e.root.Size.Z))
+  end
+  if br and br.on then
+    local tagOf = {}
+    -- BigRocks 自己记着每块用的哪一档：照镜头的距离算一遍（同它的规则，不带滞回）
+    for _, q in ipairs(Map.ROCKS) do
+      local d = (V3(q.x, q.gy, q.z) - cp).Magnitude - q.r
+      f:write(string.format("rock %s %s %.2f %.2f %.2f %.4f %.3f\n", q.k, (d < 700) and "H" or ((d < 2600) and "M" or "L"), q.x, q.y, q.z, q.yaw, q.s))
+    end
+  end
+  for _, p in ipairs(sf and sf:GetChildren() or {}) do
+    if p.CFrame.Position.Y > -5000 then
+      local c = { p.CFrame:GetComponents() }
+      local shape = (p.Shape == R.Enum.PartType.Cylinder) and "cyl" or ((p.Shape == R.Enum.PartType.Ball) and "ball" or "box")
+      f:write("sc " .. shape .. " " .. table.concat(c, " ") .. string.format(" %.3f %.3f %.3f %.3f %.3f %.3f\n", p.Size.X, p.Size.Y, p.Size.Z, p.Color.R, p.Color.G, p.Color.B))
+    end
+  end
+  f:close()
+  print("   写了 " .. DUMP)
+end
+
 print("④ 报错")
 local errs = R.errors or {}
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 600)) or ""))

@@ -60,7 +60,8 @@ local function findHidden()
         -- 飞机要飞过的那一段（块中间往 +X 一百格）上最低的山
         local lo = math.huge
         for dx = -70, 50, 20 do lo = math.min(lo, Map.height(cx + dx, cz)) end
-        if lo - sh > 90 and (not best or lo - sh > best.gap) then best = { x0 = x0, z0 = z0, sh = sh, h = Map.height(cx, cz), lo = lo, gap = lo - sh } end
+        -- 阿哈加尔第三版（沙丘）：垫的那层跟着这一块最低的地面走，一块 256 格里沙丘高出它四五十格的就算（原来的石头山高出九十格以上）
+        if lo - sh > 44 and (not best or lo - sh > best.gap) then best = { x0 = x0, z0 = z0, sh = sh, h = Map.height(cx, cz), lo = lo, gap = lo - sh } end
       end
     end
   end

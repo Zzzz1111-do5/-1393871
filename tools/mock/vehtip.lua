@@ -54,6 +54,30 @@ end
 local ROADS = {}
 for _, s in ipairs(Map.SEGS) do ROADS[#ROADS + 1] = { { s[1], s[2] }, { s[3], s[4] } } end
 local TRACKS = Map.TRACKS
+-- 阿哈加尔第三版（12-01 夜：纯沙丘，没有路、没有画好的坦克辙）：① 的「路」换成车真会走的几条线——两边出生点到各据点、据点到据点
+--   （只量脚下的坡不超过 0.6 的地方：沙丘的落沙坡不是「正常开」的地方）；② ③ 的越野路线照出生点、据点、交战区里随机的点两两连
+local NOROADS = #ROADS == 0
+if NOROADS then
+  local pts = {}
+  for _, side in ipairs({ "atk", "def" }) do pts[#pts + 1] = { Map.BASES[side].x, Map.BASES[side].z } end
+  for _, p in ipairs(Map.POINTS) do pts[#pts + 1] = { p.x, p.z } end
+  for i = 1, #pts do
+    for j = i + 1, #pts do ROADS[#ROADS + 1] = { pts[i], pts[j] } end
+  end
+end
+if not TRACKS then
+  TRACKS = {}
+  local sd = 20261201
+  local function rnd()
+    sd = (sd * 48271) % 2147483647
+    return sd / 2147483647
+  end
+  local Z = (Map.ZONE or 8400) - 400
+  for i = 1, 70 do
+    local a = (i % 2 == 0) and Map.POINTS[1 + i % #Map.POINTS] or Map.BASES[(i % 4 == 1) and "atk" or "def"]
+    TRACKS[i] = { { a.x, a.z }, { (rnd() * 2 - 1) * Z, (rnd() * 2 - 1) * Z } }
+  end
+end
 check(#ROADS >= 20 and #TRACKS >= 50, string.format("%d 段路、%d 条坦克辙", #ROADS, #TRACKS))
 -- 按车的长宽量的整套（量过的记着：同一个长宽只量一次）
 local cache = {}
@@ -101,8 +125,9 @@ end
 
 print("① 路上：每一型都从来没歪到稳定角（多慢开、停在哪儿都不翻）")
 do
-  local refR = profiles(REF, ROADS, false)
-  local refMax = maxTilt(refR, math.huge)
+  local RMAXS = NOROADS and 0.6 or math.huge   -- 没有路的图：只量脚下的坡 ≤ 0.6 的地方
+  local refR = profiles(REF, ROADS, NOROADS)
+  local refMax = maxTilt(refR, RMAXS)
   local bad, own = {}, 0
   local worst, worstId = -math.huge, nil
   for _, id in ipairs(ids) do
@@ -111,7 +136,7 @@ do
     local mx, at = refMax, nil
     if refMax >= tip then   -- 按最窄的量歪到了：按它自己的长宽再量
       own = own + 1
-      mx, at = maxTilt(profiles(d, ROADS, false), math.huge)
+      mx, at = maxTilt(profiles(d, ROADS, NOROADS), RMAXS)
       if mx >= tip then bad[#bad + 1] = string.format("%s（%.1f°）在 (%.0f, %.0f) 歪 %.1f°", id, tip, at.x, at.z, mx) end
     end
     if mx - tip > worst then worst, worstId = mx - tip, id end
@@ -176,7 +201,12 @@ do
       if all then spots[#spots + 1] = string.format("(%.0f, %.0f) 歪 %.0f°", x, z, (VC.tiltAt(Map, REF, x, z, yaw))) end
     end
   end
-  check(#spots >= 3, string.format("找到 %d 处横坡上每一型都过了稳定角：%s", #spots, table.concat(spots, "、")))
+  -- 阿哈加尔第三版（纯沙丘）：最陡的落沙坡四十来度，没有 63° 以上的崖——这张图上找不到这么陡的地方就不查（翻车的规矩本身在 tools/test 里另查）
+  if #spots == 0 and NOROADS then
+    print("  （这张图是纯沙丘：没有 63° 以上的陡面，跳过）")
+  else
+    check(#spots >= 3, string.format("找到 %d 处横坡上每一型都过了稳定角：%s", #spots, table.concat(spots, "、")))
+  end
 end
 
 print(string.format("（量地形一共 %.0f 秒）", os.clock() - t0))
