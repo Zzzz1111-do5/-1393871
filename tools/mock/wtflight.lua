@@ -113,7 +113,8 @@ altKey(Enum.KeyCode.E)
 check(mode.Text == "RWS" and not T.visible(az), "再按 8 回到 RWS，平显上的近战扫描区收起来")
 
 print("③ 红外弹的大圈小圈：锁定前白、锁上红；锁定框")
-local fe = G.spawnAircraft("def", "f16", st.cf * CF(40, 15, -600), nil, nil)
+-- 靶机放在前面 3000 格（原来 600 格：歼-20 现在七百多格 / 秒，等界面那零点几秒就飞到它旁边了——离我 78 格、离轴 39°，导引头的圈里早没它了）
+local fe = G.spawnAircraft("def", "f16", st.cf * CF(40, 15, -3000), nil, nil)
 R.run(0.3)
 for i, wid in ipairs(st.wl) do
   local w = AD.W[wid]

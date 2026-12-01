@@ -301,7 +301,7 @@ T.key(Enum.KeyCode.Z, true)
 R.run(2)
 T.key(Enum.KeyCode.Z, false)
 check(st.cf.Position.Y < yS - 8, string.format("按住 Z 往下（%.0f → %.0f）", yS, st.cf.Position.Y))
-R.run(4)
+R.run(9)   -- 松开 Z 以后等高度稳住再量（离地高、没有地效时回稳慢一点：等 4 秒时还在往回升，平移那 3 秒正好飘 6 格；单独量稳住以后平移一格不飘）
 local yA = st.cf.Position.Y
 local rH = V3(math.cos(st.yaw), 0, -math.sin(st.yaw))
 T.key(Enum.KeyCode.D, true)
