@@ -1816,7 +1816,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 05:08 4b58d72"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 08:17 3c4d852"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -5484,7 +5484,13 @@ local function crescent(x, z, lam, seed)
   else
     y = 1 - ((t - 0.89) / 0.11) ^ 0.8
   end
-  local seg = clamp(0.62 + 0.6 * noise(across / (lam * 1.3), fl * 0.37, seed + 4.4), 0.2, 1)
+  -- 一道道沙丘顺着脊一段段高低（像连在一起的新月）；小沙丘（几百格）连成片的波纹，不断成一个个圆包（盲评：像泡泡纸）
+  local seg
+  if lam < 700 then
+    seg = clamp(0.82 + 0.3 * noise(across / (lam * 2.2), fl * 0.37, seed + 4.4), 0.5, 1)
+  else
+    seg = clamp(0.62 + 0.6 * noise(across / (lam * 1.3), fl * 0.37, seed + 4.4), 0.2, 1)
+  end
   return (y ^ 1.25) * seg
 end
 -- 纵向沙垄（顺着风的长脊，两边对称、脊尖）
@@ -6060,7 +6066,9 @@ local function bigField(x, z, lod, dB)
   return top, 0, cr, H
 end
 local function rockField(x, z, lod, dens)
-  local th = 0.72 - 0.68 * dens
+  -- 这一带岩石多高（0 矮 ～ 1 高）：矮的石头城稀稀拉拉几块，高大的才连成片（12-01：矮的连成一大片圆包，像泡泡纸）
+  local hf = smooth(-0.25, 0.35, noise(x / 950, z / 950, 156.6))
+  local th = 0.72 - 0.68 * dens * (0.35 + 0.65 * hf)
   local wx = 70 * noise(x / 320, z / 320, 151.1)
   local wz = 70 * noise(x / 320, z / 320, 152.2)
   local X, Z = x + wx, z + wz
@@ -6070,7 +6078,7 @@ local function rockField(x, z, lod, dens)
   if lod < 40 then F += 0.18 * noise(X / 48, Z / 48, 155.5) end
   local t = (F - th) / 0.3
   if t <= -0.28 then return nil end
-  local H = (16 + 74 * smooth(-0.25, 0.35, noise(x / 950, z / 950, 156.6))) * (0.55 + 0.45 * min(1, dens * 1.4))
+  local H = (22 + 70 * hf) * (0.55 + 0.45 * min(1, dens * 1.4))
   if t < 0 then
     -- 沙坡：岩脚一圈堆上来的沙
     local a = 1 + t / 0.28
@@ -6161,7 +6169,7 @@ local function ground(x, z, lod)
   -- 台地、断崖、峡谷
   local se = escS(x, z)
   if se > -5200 then
-    local e = se + 950 * noise(x / 6800, z / 6800, 7.1) + 380 * noise(x / 2400, z / 2400, 7.7) + 150 * noise(x / 760, z / 760, 2.3)
+    local e = se + 950 * noise(x / 6800, z / 6800, 7.1) + 520 * noise(x / 2400, z / 2400, 7.7) + 200 * noise(x / 1100, z / 1100, 7.9) + 150 * noise(x / 760, z / 760, 2.3)
     if lod < 120 then e += 46 * noise(x / 230, z / 230, 9.1) end
     local baseC = b
     local cdist, ca, cQ = canyonNear(x, z)
@@ -33148,12 +33156,14 @@ SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192
 --   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
 local HOGGAR = {}
 -- 12-01 照用户给的战雷 Mi-28 截图：天是偏蓝的灰（地平线发白、一层淡淡的灰蓝霾，不是赭黄），沙子是饱和的金黄、岩石浅赭
-HOGGAR.day = { bright = 3.4, amb = RGB(30, 27, 24), oamb = RGB(112, 104, 94), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
-  diff = 0.55, spec = 0.7, exp = -0.12, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+-- 12-01 用户「现在有点塑料感」：沙子、岩石是哑光的——环境反射（EnvironmentSpecularScale）0.7 → 0.35，原来地面、岩面泛一层天光的亮，像塑料；
+--   天光（OutdoorAmbient、EnvironmentDiffuseScale）低一点、调色对比高一点：背光面、岩缝暗下去，有体积
+HOGGAR.day = { bright = 3.4, amb = RGB(28, 25, 22), oamb = RGB(104, 96, 86), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
+  diff = 0.48, spec = 0.35, exp = -0.1, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
   glare = 0.4, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = 0.02, ccTint = RGB(255, 245, 228) }
+  ccB = 0, ccC = 0.15, ccS = 0.06, ccTint = RGB(255, 245, 228) }
 HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
-  diff = 0.45, spec = 0.65, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  diff = 0.45, spec = 0.35, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
   glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
   ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
 HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),
@@ -33425,7 +33435,7 @@ Map.HALF = 12000
 local PLAIN = 12       -- 谷底平地（4 的倍数：FillBlock 铺出来和逐列写的一样高）
 Map.PLAIN = PLAIN
 -- 客户端远处那圈平地（Scenery.lua）：沙原，顶面比地形的沙原低半格
-Map.FAR = { color = Color3.fromRGB(222, 172, 98), mat = "Sand", y = PLAIN - 16 }
+Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
 Map.FAR_N = 14   -- 那圈平地：镜头外 ±14 块（三万格）   -- 地形网格外面（±91000 以外）垫底的平地：沉在网格底下
 Map.BUILD = "HoggarBuild"   -- 开服时盖房子、摆东西的模块（ServerScriptService.Main.HoggarBuild，World.build 调）
 
@@ -34878,6 +34888,8 @@ for _, p in ipairs(Map.POINTS) do table.insert(Map.HOTS, { x = p.x, z = p.z, r =
 table.insert(Map.HOTS, { x = 0, z = 0, r = 4200 })
 function Map.landBoxes() return { { HT.CORE.x0, HT.CORE.z0, HT.CORE.x1, HT.CORE.z1 } } end
 Map.UIBOX = { x0 = -5200, z0 = -9200, x1 = 5200, z1 = 9200 }
+-- 开飞机时的地图（M 图、小地图）：整张 65 × 65 公里（照战雷：飞机看整个空域，坦克只看坦克那一块）
+Map.AIRBOX = { x0 = -91000, z0 = -91000, x1 = 91000, z1 = 91000 }
 Map.NAVBOX = { x0 = -4608, z0 = -8448, x1 = 4608, z1 = 8448 }
 Map.NAVCELL = 64
 
@@ -89340,7 +89352,8 @@ function HoggarFar.init(G)
 
   local TILE, NQ = 2048, 64        -- 一块 2048 格；一份网格最多 64 × 64 格
   local HMAX = 131072              -- 最远画到 ±HMAX（图是 ±91000）
-  local RMAX = 30720               -- 最高的地形画到离镜头多远（Scenery 那圈平地铺到 ±14 块 ≈ 三万格：不出现悬空的山）
+  local RMAX = 49152               -- 高的地形（台地、火山高原、火山颈）的网格画到离镜头多远
+  local RFAR = 61440               -- 再往外（和没画网格的块）：一块块平的色块（这一片的平均高度、平均颜色），飞得高时整张 65 公里的图都看得到
   local st = {
     gen = 0, tiles = {}, queue = {}, ok = nil, warned = false, busyJob = false,
     K = 64, R0 = 20480, budget = 0.004, nParts = 0, nTris = 0, built = 0, fails = 0, budgetHit = 0,
@@ -89351,7 +89364,10 @@ function HoggarFar.init(G)
     local cfg = workspace:GetAttribute("FarMeshCfg")
     if type(cfg) == "string" then
       local k, r0, rm = cfg:match("^(%d+),(%d+),(%d+)$")
-      if k then st.K, st.R0, RMAX = tonumber(k), tonumber(r0), tonumber(rm) end
+      if k then
+        st.K, st.R0, RMAX = tonumber(k), tonumber(r0), tonumber(rm)
+        RFAR = RMAX + 6144
+      end
     end
   end
   local folder = nil
@@ -89412,7 +89428,7 @@ function HoggarFar.init(G)
     local W = n + 3                 -- 多一圈：法线、坡度、凹凸用到外面的点
     local NI = n + 1
     local sample, material = HT.sample, HT.material
-    local far = s >= 128
+    local far = s >= 256
     local o = s / 3
     local hs = table.create(W * W, 0)
     local KD, EX, CR, RK, RG, RH, AX = table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI), table.create(NI * NI)
@@ -89457,7 +89473,11 @@ function HoggarFar.init(G)
         NX[id], NY[id], NZ[id] = -dx / nl, 1 / nl, -dz / nl
         local y = h
         if sink then y = min(h, hl, hr, hu, hd) - sink end
-        PX[id], PY[id], PZ[id] = x - cx, y, z - cz
+        -- 最外一圈点往里收 0.01 格：一份网格最宽 2047.98 格（Roblox 上限 2048，正好卡在线上的话可能建不出来）；缝隙比一个像素小得多，裙边也盖着
+        local px, pz = x - cx, z - cz
+        if i == 1 then px += 0.01 elseif i == n + 1 then px -= 0.01 end
+        if k == 1 then pz += 0.01 elseif k == n + 1 then pz -= 0.01 end
+        PX[id], PY[id], PZ[id] = px, y, pz
         local name = material(x, z, h, slope, KD[id], EX[id], CR[id], RK[id], RG[id], RH[id], AX[id])
         MATN[id] = name
         local col = COL[name] or COL.Sand
@@ -89475,14 +89495,14 @@ function HoggarFar.init(G)
           end
           r, g, b = r / 5, g / 5, b / 5
         end
-        -- 明暗：大片的斑驳、岩石的裂缝发暗、岩脚一圈深一点
-        local v = 0.93 + 0.045 * noise(x / 53, z / 53, 2.7) + 0.025 * noise(x / 13, z / 13, 8.1)
-        local crk = CR[id] or 0
-        if crk > 0 then v *= 1 - min(0.4, crk / 10) end
-        if s <= 16 then   -- 近处：颜色在 MeshPart.Color（按材质分开），顶点色只带明暗
-          colR[id], colG[id], colB[id] = v, v, v
+        -- 颜色和坦克那一块的体素一样（同一套材质、同一张颜色表，不加随机的斑驳：不然交界一眼看得出，12-01「地图有接缝」）；
+        --   只加环境光遮蔽：比四周低的地方（岩缝、岩脚、沟底）暗一点——有体积，不像一层塑料（12-01「现在有点塑料感」）
+        local avg = (hl + hr + hu + hd + hs[c - W - 1] + hs[c - W + 1] + hs[c + W - 1] + hs[c + W + 1]) / 8
+        local ao = 1 - 0.42 * math.clamp((avg - h) / (1.2 * s + 4), 0, 1) ^ 0.8
+        if s <= 128 then   -- 近、中景：颜色在 MeshPart.Color（按材质分开），顶点色只带遮蔽
+          colR[id], colG[id], colB[id] = ao, ao, ao
         else
-          colR[id], colG[id], colB[id] = r * v, g * v, b * v
+          colR[id], colG[id], colB[id] = r * ao, g * ao, b * ao
         end
       end
       if k % 8 == 0 then tick() end
@@ -89546,7 +89566,7 @@ function HoggarFar.init(G)
         if ok then break end
       end
     end
-    local nearMat = s <= 16
+    local nearMat = s <= 128
     local groups, order = {}, {}
     local function grp(key, mat)
       local g = groups[key]
@@ -89682,7 +89702,7 @@ function HoggarFar.init(G)
         mp.Name = "Far_" .. g.mat
         mp.Anchored = true
         mp.CanCollide, mp.CanQuery, mp.CanTouch = false, false, false
-        mp.CastShadow = nearMat
+        mp.CastShadow = s <= 16
         if nearMat then
           mp.Material = MATE[g.mat] or Enum.Material.Sand
           local c = COL[g.mat] or COL.Sand
@@ -89734,8 +89754,39 @@ function HoggarFar.init(G)
   local function dropTile(T)
     if T.root then freeNode(T.root) T.root = nil end
   end
+  -- 远处的色块：一块 2048 见方、顶面在这一片的平均高度、颜色是这一片材质的平均色，往下一直伸到外圈平地底下（高低不同的两块之间没有缝）
+  st.nBlk = 0
+  local function blockOf(T, on)
+    if on and T.stats and not T.core then
+      if not T.blk then
+        local p = Instance.new("Part")
+        p.Name = "FarBlock"
+        p.Anchored = true
+        p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+        p.CastShadow = false
+        p.Material = MATE[T.mat or "Sand"] or Enum.Material.Sand
+        p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+        local top = T.mean or PLAIN
+        local bot = min(PLAIN - 20, T.lo - 10)
+        local hgt = math.clamp(top - bot, 4, 2040)
+        p.Size = V(TILE - 0.02, hgt, TILE - 0.02)
+        p.CFrame = CF(T.x0 + TILE / 2, top - hgt / 2, T.z0 + TILE / 2)
+        p.Color = C3(T.cr or 0.9, T.cg or 0.75, T.cb or 0.45)
+        p.Parent = folder
+        T.blk = p
+        st.nBlk += 1
+      end
+    elseif T.blk then
+      T.blk:Destroy()
+      T.blk = nil
+      st.nBlk -= 1
+    end
+  end
   local function dropAll()
-    for _, T in pairs(st.tiles) do dropTile(T) end
+    for _, T in pairs(st.tiles) do
+      dropTile(T)
+      blockOf(T, false)
+    end
     table.clear(st.tiles)
     table.clear(st.queue)
   end
@@ -89819,9 +89870,9 @@ function HoggarFar.init(G)
   local function plan()
     local list = {}
     local pY = P.Y
-    local R0 = st.R0 + max(0, pY - PLAIN) * 0.6
+    local R0 = st.R0 + max(0, pY - PLAIN) * 0.8
     local cix, ciz = floor(P.X / TILE), floor(P.Z / TILE)
-    local reach = math.ceil(RMAX / TILE) + 1
+    local reach = math.ceil(RFAR / TILE) + 1
     local busyCore = st.coreOn
     local hole = false
     for ix = cix - reach, cix + reach do
@@ -89831,22 +89882,24 @@ function HoggarFar.init(G)
           local dx = max(x0 - P.X, 0, P.X - (x0 + TILE))
           local dz = max(z0 - P.Z, 0, P.Z - (z0 + TILE))
           local d2 = sqrt(dx * dx + dz * dz)
-          if d2 <= RMAX + 4096 then
-            local key = tkey(ix, iz)
-            local T = st.tiles[key]
+          local key = tkey(ix, iz)
+          local T = st.tiles[key]
+          if d2 > RFAR + 4096 then
+            if T and T.blk then blockOf(T, false) end
+          else
             local core = isCore(ix, iz)
             if core and not busyCore then
               if T and T.root and not T.busy then dropTile(T) end
             elseif not T or not T.stats then
-              if d2 < RMAX then
+              if d2 < RFAR then
                 if not T then
                   T = { ix = ix, iz = iz, x0 = x0, z0 = z0, lo = PLAIN, hi = PLAIN + 100, core = core, stats = false }
                   st.tiles[key] = T
                 end
-                if not T.busy then addJob(list, { k = "stats", T = T, pri = d2 * 0.5 }) end
+                if not T.busy then addJob(list, { k = "stats", T = T, pri = (d2 < RMAX) and (d2 * 0.5) or (d2 + 40000) }) end
               end
             else
-              local R = min(RMAX, R0 + 14 * max(0, T.hi - PLAIN - 40) + 60000 * (T.cdiff or 0))
+              local R = min(RMAX, R0 + 14 * max(0, T.hi - PLAIN - 40))
               local nearCore = core and d2 < 1600   -- 坦克战场的替身：离得近的不画（体素已经在了或者马上就写）
               if T.root then
                 if (d2 > R + 3000 or nearCore) and not T.busy then
@@ -89860,6 +89913,8 @@ function HoggarFar.init(G)
                 addJob(list, { k = "create", T = T, s = s, pri = d2 - 1e6 })
                 if d2 < 16384 then hole = true end
               end
+              -- 没有网格的块（远处的、网格还没算好的）摆色块；有了网格就收掉
+              blockOf(T, (not T.root) and d2 < RFAR)
             end
           end
         end
@@ -89875,22 +89930,28 @@ function HoggarFar.init(G)
   local function tileStats(T)
     local lo, hi = 1e9, -1e9
     local r, g, b, nc = 0, 0, 0, 0
+    local sumH, mcount = 0, {}
     for i = 0, 8 do
       for k = 0, 8 do
         local x, z = T.x0 + i * 256, T.z0 + k * 256
         local h, kind, ex, cr, rk, reg, rh, aux = HT.sample(x, z, 512)
         if h < lo then lo = h end
         if h > hi then hi = h end
+        sumH += h
         if i % 2 == 0 and k % 2 == 0 then
-          local c = COL[HT.material(x, z, h, 0, kind, ex, cr, rk, reg, rh, aux)] or COL.Sand
+          local nm = HT.material(x, z, h, 0, kind, ex, cr, rk, reg, rh, aux)
+          local c = COL[nm] or COL.Sand
           r, g, b, nc = r + c[1], g + c[2], b + c[3], nc + 1
+          mcount[nm] = (mcount[nm] or 0) + 1
         end
       end
     end
     T.lo, T.hi = lo - 20, hi + 60   -- 九点量不到的尖顶：留点余量
-    -- 和外面那圈平地（沙色）差多少：深色的砾石平原、发白的盐沼画得远一点（不然从天上看，到了半径那里颜色一刀切）
-    local S = COL.Sand
-    T.cdiff = (abs(r / nc - S[1]) + abs(g / nc - S[2]) + abs(b / nc - S[3])) / 3
+    T.mean = sumH / 81
+    T.cr, T.cg, T.cb = r / nc, g / nc, b / nc
+    local best, bn = "Sand", -1
+    for nm, c in pairs(mcount) do if c > bn then best, bn = nm, c end end
+    T.mat = best
     T.stats = true
   end
   local function runJob(job)
@@ -89915,6 +89976,7 @@ function HoggarFar.init(G)
         nd.lo, nd.hi = nd.mesh.lo, nd.mesh.hi
         show(nd.mesh)
         T.root = nd
+        blockOf(T, false)
       elseif job.k == "relod" then
         local nd = job.nd
         local m = mk(nd.x0, nd.z0, nd.S, job.s)
@@ -89965,6 +90027,7 @@ function HoggarFar.init(G)
       st.K = max(24, st.K * 0.75)
       st.R0 = max(12288, st.R0 * 0.85)
       RMAX = max(24576, RMAX * 0.85)
+      RFAR = max(RMAX + 8192, RFAR * 0.9)
       say("内存预算不够（" .. msg .. "），格点放稀、画近一点")
     elseif st.fails >= 6 and not st.ok then
       st.ok = false
@@ -89999,6 +90062,8 @@ function HoggarFar.init(G)
       local okM, m = pcall(function() return Enum.Material[name] end)
       MATE[name] = okM and m or Enum.Material.Sand
     end
+    -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石（贴着地看像石板路），换成零件的 Pebble（一地小圆石子）
+    pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     folder = Instance.new("Folder")
     folder.Name = "HoggarFar"
     folder.Parent = workspace
@@ -90056,7 +90121,7 @@ function HoggarFar.init(G)
       end
     end
     return { tiles = nT, nodes = nNodes, parts = st.nParts, tris = st.nTris, queue = #st.queue + (st.busyN or 0), built = st.built, fails = st.fails,
-      budgetHit = st.budgetHit, K = st.K, R0 = st.R0, ok = st.ok }
+      budgetHit = st.budgetHit, K = st.K, R0 = st.R0, ok = st.ok, blocks = st.nBlk }
   end
   G.hoggarFarPlan = function() plan() return st.queue end
 end
@@ -103445,10 +103510,12 @@ function MapUI.init(G)
   -- 地图范围（世界坐标）：所有岛和舰队都在里面
   -- 范围按当前地图（换了地图以后 rebuild 重算）：沙海按 Map.UIBOX（战区那一片，整张图太大，看不清据点）
   local X0, X1, Z0, Z1, SPAN
+  local airView = false   -- 开飞机时看整张图（Map.AIRBOX，阿哈加尔 65 × 65 公里）；12-01 用户「我要65x65」
   local function extent()
     local K = Map.K or 1   -- 地图放大的倍数（Map.lua）
-    if Map.UIBOX then
-      X0, X1, Z0, Z1 = Map.UIBOX.x0, Map.UIBOX.x1, Map.UIBOX.z0, Map.UIBOX.z1
+    local box = (airView and Map.AIRBOX) or Map.UIBOX
+    if box then
+      X0, X1, Z0, Z1 = box.x0, box.x1, box.z0, box.z1
     else
       X0, X1, Z0, Z1 = -3000 * K, 3000 * K, -2500 * K, 3600 * K
     end
@@ -103995,22 +104062,30 @@ function MapUI.init(G)
   end
   G.mapThemeNow = function() return theme end   -- 测试用
   -- 换了地图（选地图界面选了沙漠，init.client.lua 的 G.onMap）：范围、色块、据点、卫星图都重来
-  if G.onMap then
-    G.onMap(function()
-      extent()
-      snowPalette()
-      for k, t in pairs(tiles) do
-        if t.lab then t.lab:Destroy() end
-        if t.img then pcall(function() t.img:Destroy() end) end
-        tiles[k] = nil
-      end
-      nTiles = 0
-      table.clear(queue)
-      drawBase()
-      drawMarks()
-      startSat(0.2)
-    end)
+  local function rebuildAll()
+    extent()
+    snowPalette()
+    for k, t in pairs(tiles) do
+      if t.lab then t.lab:Destroy() end
+      if t.img then pcall(function() t.img:Destroy() end) end
+      tiles[k] = nil
+    end
+    nTiles = 0
+    table.clear(queue)
+    drawBase()
+    drawMarks()
+    startSat(0.2)
   end
+  if G.onMap then G.onMap(rebuildAll) end
+  -- 上了飞机 / 下了飞机：地图范围在整张图和坦克那一块之间换
+  game:GetService("RunService").Heartbeat:Connect(function()
+    local want = (G.fly ~= nil) and Map.AIRBOX ~= nil
+    if want ~= airView then
+      airView = want
+      rebuildAll()
+    end
+  end)
+  G.mapAirView = function() return airView end   -- 测试用
 end
 
 return MapUI
