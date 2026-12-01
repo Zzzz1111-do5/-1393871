@@ -54,13 +54,14 @@ if not spot then T.summary() return end
 local TGT = "t72b"
 local tank = G.newVehicle("def", TGT, G.vehBaseAt(VD.get(TGT), spot.x, spot.z, V3(0, 0, 1)))
 check(tank ~= nil and tank.root ~= nil, "放了一辆靶车 " .. TGT)
--- 模拟器的地形按 Map.height 打射线，摆车按地面探测：差几格时车半截埋在「地」里，吊舱的线先打到车前的地——把车抬到模拟器地形上面
-do
-  local rp = tank.root.CFrame.Position
-  local bottom = rp.Y - tank.root.Size.Y / 2
-  local hg = Map.height(rp.X, rp.Z)
-  if hg + 0.5 > bottom then tank.root.CFrame = tank.root.CFrame + V3(0, hg + 0.5 - bottom, 0) end   -- 直接挪判定盒（同服务器 G.moveEnt；模拟器的 Model:GetPivot 给的是原点）
+-- 模拟器的地形按 Map.height 打射线，摆车按地面探测：差几格时车半截埋在「地」里，吊舱的线先打到车前的地——把车摆到模拟器地形上面
+--   （挪车也一样：往东挪 60 格那里地高几格，车又埋半截，十字对着车打到的是车前的地，按 Y 锁不上——第 8 遍「又锁上车」就是这么没过的）
+local function seat(dx, dz)   -- 直接挪判定盒（同服务器 G.moveEnt；模拟器的 Model:GetPivot 给的是原点），车底贴着地形高半格
+  local rp = tank.root.CFrame.Position + V3(dx or 0, 0, dz or 0)
+  local want = Map.height(rp.X, rp.Z) + 0.5 + tank.root.Size.Y / 2
+  tank.root.CFrame = tank.root.CFrame + V3(dx or 0, want - rp.Y, dz or 0)
 end
+seat()
 local tp0 = tank.root.CFrame.Position
 
 -- 服务器投出来的弹、炸点
@@ -175,8 +176,8 @@ check(js.aimEnt == tank.model, "十字对着靶车")
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "按 Y：锁车跟踪（POINT）")
-local tmov = tank.root.CFrame.Position + V3(60, 0, 0)
-tank.root.CFrame = tank.root.CFrame + V3(60, 0, 0)   -- 直接挪判定盒（同服务器 G.moveEnt）
+seat(60, 0)
+local tmov = tank.root.CFrame.Position
 R.run(0.3)
 check(js.tgp ~= nil and js.tgp.em == tank.model and (js.tgp.p - tank.root.CFrame.Position).Magnitude < 2 and (js.tgp.p - tmov).Magnitude < 6,
   "车往东挪了 60 格：瞄准点跟着车走")
@@ -186,8 +187,9 @@ check(js.tgp ~= nil and js.tgp.em == nil, "再按 Y：回到地面点（AREA）"
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "又锁上车")
-js.tgpSlew = true
-js.eoYaw = js.eoYaw + 0.01
+R.mouseDelta = R.Vector2.new(4, 0)   -- 真挪一下鼠标（走 Fly.lua 鼠标那段：挪吊舱 + 放开锁的车；原来只设了 tgpSlew，车没放开）
+R.run(1 / 30)
+R.mouseDelta = R.Vector2.new(0, 0)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == nil, "挪一下鼠标：放开车，瞄准点照新的地方（AREA）")
 lookAt(tankTop())
@@ -195,14 +197,32 @@ R.run(0.2)
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "重新锁上车")
+-- 跟踪门：十字落在车侧面外 4 格的地上（没打中车），按 Y 也锁上这辆车
+T.tap(Enum.KeyCode.Y)
+R.run(0.1)
+do
+  local rc = tank.root.CFrame
+  local side = rc.Position + rc.RightVector * (tank.root.Size.X / 2 + 4)
+  lookAt(V3(side.X, Map.height(side.X, side.Z), side.Z))
+end
+R.run(0.2)
+local onGround = js.aimEnt == nil and js.aimHit
+T.tap(Enum.KeyCode.Y)
+R.run(0.1)
+check(onGround and js.tgp ~= nil and js.tgp.em == tank.model, string.format("十字落在车旁 4 格的地上（打中%s）：按 Y 也锁上这辆车（跟踪门）",
+  onGround and "地面" or tostring(js.aimEnt and js.aimEnt.Name or "天上")))
 
 print("④ 激光弹：吊舱一直照着，服务器按照射点修正")
 check(selW("lt2"), "选上雷石-2")
 R.run(0.4)
 check(js.lasing == true, "选着激光弹：吊舱在照（LASE）")
 local L = jet.lase
-check(L ~= nil and L.tgt == tank and os.clock() - L.t < 0.35, "服务器记着照射点、照的是那辆车")
--- 投弹距离：自动驾驶会加速到七百格 / 秒，太近了导引也减不下那么多速度、会投远
+-- 时间按模拟器的钟（R.clock，同游戏里的 os.clock）：测试脚本自己的 os.clock 是真的 CPU 时间，原来拿它比，这一项一直不对
+check(L ~= nil and L.tgt == tank and R.clock() - L.t < 0.35, string.format("服务器记着照射点、照的是那辆车（%s）",
+  L and string.format("照射点离车 %.0f 格、%.2f 秒前", (L.p - tank.root.CFrame.Position).Magnitude, R.clock() - L.t) or "没记着"))
+-- 投弹起点：前面几项飞了六七秒（六百多格 / 秒），飞机已经到车跟前了——这时候投，炸弹要往前飞六七千格才落地，导引一秒最多改 26 格 / 秒的
+--   水平速度，减不下来，从车头顶上飞过去（第 7、8 遍落在车旁 1351、6463 格）。真打的时候按投弹提示在几公里外投；
+--   这里把飞机放回车南边、比投弹距离再远 3.5 秒的地方（离车高 3200 格，往下看 17° 以上，车前的小坡挡不住），对着车飞过去再投
 local function hd() local a, b = jet.root.CFrame.Position, tank.root.CFrame.Position return (V3(a.X, 0, a.Z) - V3(b.X, 0, b.Z)).Magnitude end
 -- 对着车飞（开着吊舱是自动驾驶按 aimYaw 平飞：前面几项飞下来航迹可能偏到车旁边去，炸弹横着修不了那么远）
 local function steer()
@@ -216,6 +236,26 @@ local function relDist()
   local t = math.sqrt(2 * math.max(h, 100) / 27.5)
   local v = js.vel and V3(js.vel.X, 0, js.vel.Z).Magnitude or 300
   return v * t * 0.8
+end
+do
+  local tpos = tank.root.CFrame.Position
+  local alt = math.min(tpos.Y + 3200, (Map.CEIL or 2600) - 150)
+  local v = math.max(js.vel and js.vel.Magnitude or 600, 400)
+  local t = math.sqrt(2 * (alt - tpos.Y) / 27.5)
+  local back = v * t * 0.8 + v * 3.5
+  local start = V3(tpos.X, alt, tpos.Z + back)
+  js.cf = R.CFrame.lookAt(start, V3(tpos.X, alt, tpos.Z - 10000))
+  js.vel = js.cf.LookVector * v
+  js.vdir = js.cf.LookVector
+  -- 服务器那边一起挪（同 aircam.lua）：只挪客户端的话，服务器当成瞬移、把飞机拉回原处（第 9 遍投弹时飞机还在车跟前、高度也没变）
+  G.moveEnt(jet, js.cf)
+  jet.vel = js.vel
+  jet.syncT, jet.syncSlack = R.clock(), 160
+  js.aimYaw, js.aimPitch = math.atan2(-js.cf.LookVector.X, -js.cf.LookVector.Z), 0
+  R.run(0.5)
+  local jp = jet.root.CFrame.Position
+  print(string.format("   飞机放到车南边 %.0f 格、高 %.0f 格（速度 %.0f；服务器那边离车 %.0f 格、高 %.0f）；吊舱还锁着车 %s、照着 %s", back, alt - tpos.Y, v,
+    (V3(jp.X, 0, jp.Z) - V3(tpos.X, 0, tpos.Z)).Magnitude, jp.Y - tpos.Y, tostring(js.tgp ~= nil and js.tgp.em == tank.model), tostring(js.lasing)))
 end
 local tSteer = 0
 T.runUntil(function()

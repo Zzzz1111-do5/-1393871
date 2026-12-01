@@ -14,9 +14,10 @@ G.aiVehOff = true
 local RS = R.services.ReplicatedStorage
 local IA = R.require(RS:FindFirstChild("ImportedAir"))
 local AD = R.require(RS:FindFirstChild("AirDefs"))
-local IDS = { "ah1s", "ah1w", "ah64e", "ka52", "mi24", "mi28", "tiger", "uh60", "z20", "uh1n", "mi8", "z8" }
+local IDS = { "ah1s", "ah1w", "ah64e", "ka52", "mi24", "mi28", "tiger", "uh60", "z20", "uh1n", "mi8", "z8",
+  "ah1z", "oh58d", "rah66", "mh60l", "ah64a", "ah64d" }   -- 12-01 美国直升机
 local CX = { ah1s = 0.5 }   -- 原模型机身中线（挂点对着它对称）
-local UTIL = { uh60 = { own = true }, z20 = { own = true }, uh1n = { side = 3.35, dz = -5.69 }, mi8 = { side = 3.39, dz = -8.6 }, z8 = { side = 4.6, dz = -4.85 } }
+local UTIL = { uh60 = { own = true }, z20 = { own = true }, mh60l = { own = true }, uh1n = { side = 3.35, dz = -5.69 }, mi8 = { side = 3.39, dz = -8.6 }, z8 = { side = 4.6, dz = -4.85 } }
 local keyOf = {}
 for _, id in ipairs(IDS) do
   local d = AD.get(id)
@@ -66,7 +67,11 @@ for _, id in ipairs(IDS) do
         end
       end
     end
-    check(pairsN > 0 and bad == nil, string.format("%s：%d 对挂点左右对称%s", id, pairsN, bad and ("——不对称：" .. bad) or ""))
+    if #(d.st or {}) == 1 then   -- 只有一个挂点（OH-58D：右挂架挂弹，左挂架固定挂 M296 机枪吊舱）：没有成对的
+      check(bad == nil, id .. "：只有一个挂点（不成对）")
+    else
+      check(pairsN > 0 and bad == nil, string.format("%s：%d 对挂点左右对称%s", id, pairsN, bad and ("——不对称：" .. bad) or ""))
+    end
     -- ② 挂在 pyl 的位置下面
     local far = nil
     for i, a in pairs(avg) do

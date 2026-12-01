@@ -170,6 +170,15 @@ AirDefs.W = {
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
   zh23 = { kind = "gun", rate = 0.08, dmg = 36, speed = 1550, range = 1600, splash = 3, cal = 0.18, turret = true,   -- 直-10 / 直-21 机头 23 毫米炮塔（12-01）
     vs = { inf = 1, light = 1.1, armor = 0.22, air = 1.2, ship = 0.28, fort = 0.55 } },
+  -- 12-01 美国直升机（用户「给美再做些直升机」「黑鹰也做一下」）：MH-60L DAP 短翼上的 M230（固定朝前，同机炮的打法：顺着机头打、准心 12° 内黏住目标）、
+  --   OH-58D 左挂架的 M296 点五〇机枪吊舱（固定朝前）、RAH-66 机头 XM301 三管 20 毫米炮塔（比 M197 轻、射速高一点、弹少）
+  m230e = { kind = "gun", rate = 0.095, dmg = 42, speed = 1500, range = 1600, splash = 4, cal = 0.2,
+    vs = { inf = 1, light = 1.1, armor = 0.25, air = 1.2, ship = 0.3, fort = 0.6 } },
+  m296 = { kind = "gun", rate = 0.07, dmg = 15, speed = 1700, range = 1400, splash = 0.5, cal = 0.12,
+    vs = { inf = 1, light = 0.65, armor = 0.04, air = 0.95, ship = 0.06, fort = 0.18 } },
+  xm301 = { kind = "gun", rate = 0.05, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
+    vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
+  hydra7 = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
     shape = { L = 6.1, d = 0.45, fin = 0.7 } },
   shturm = { kind = "agm", eject = "tube", dmg = 800, splash = 9, speed = 350, range = 2000, lockTime = 1.4, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,   -- 9M114 突击（米-24V）
@@ -463,6 +472,29 @@ D.ah1w = { kind = "heli", cat = "heli", L = 39, W = 13.2, H = 12.2, gearH = 4.0,
   }),
   presets = { preset("at", { tip = "aim9l", outer = "agm114", inner = "ffar" }), preset("mix", { tip = "aim9l", outer = "tow", inner = "ffar" }),
     preset("rkt", { outer = "ffar", inner = "ffar" }) } }
+-- AH-1Z 蝰蛇（美国海军陆战队，2010；用户 12-01「给美再做些直升机」）：AH-1W 改四片复合材料桨叶、加长的短翼（每边两个挂架 + 翼尖导轨，最多 16 枚地狱火），
+--   机头 M197、目标瞄准系统 TSS。原模型 DevPoly3D 的（tools/models/sf_air.py ah1z）
+D.ah1z = { kind = "heli", cat = "heli", L = 42, W = 12.6, H = 13.0, gearH = 4.0, hp = 1050, vMax = 97, climb = 32, yaw = 72, tilt = 26, accel = 28,
+  seats = 2, flares = 40, gun = "m197", gunAmmo = 750, gunPos = V(0, -2.1, -15.6),
+  rotor = { hub = V(0, 7.5, -5.3), r = 20.5, blades = 4, rpm = 293, dir = 1, chord = 1.9 }, tail = { hub = V(-1.7, 4.65, 19.4), r = 4.1, blades = 4, rpm = 1600, axis = "x" },
+  style = "attackheli", tandem = true, tw = 3.4, boom = 16,
+  stub = { x = 1.3, span = 4.4, y = -0.6, z = -5.0 },
+  st = mirror({
+    { name = "tip", pos = V(6.0, 0.23, -4.9), opts = { "aim9x", "aim92" }, n = N({ aim9x = 1, aim92 = 2 }) },   -- 位置同原模型量的（ImportedAir pyl，体坐标 = 离地 − gearH）
+    { name = "outer", pos = V(5.0, -0.14, -5.2), opts = { "agm114", "hydra" }, n = N({ agm114 = 4 }) },
+    { name = "inner", pos = V(3.9, -0.2, -5.2), opts = { "agm114", "hydra" }, n = N({ agm114 = 4 }) },
+  }),
+  presets = { preset("at", { tip = "aim9x", outer = "agm114", inner = "agm114" }), preset("mix", { tip = "aim9x", outer = "agm114", inner = "hydra" }),
+    preset("rkt", { tip = "aim9x", outer = "hydra", inner = "hydra" }) } }
+-- OH-58D 基奥瓦勇士（美国陆军武装侦察直升机，1991）：桅顶瞄准具（旋翼上面的球，吊舱从那里看：eoPos）、并列双座、两边各一个通用挂架——
+--   左边固定挂 M296 点五〇机枪吊舱（原模型就挂着），右边挂两枚地狱火 / 七管火箭巢 / 两枚毒刺。原模型 Sujal Patil 的
+D.oh58d = { kind = "heli", cat = "heli", L = 28, W = 9.0, H = 11.0, gearH = 3.6, hp = 700, vMax = 76, climb = 28, yaw = 85, tilt = 28, accel = 30,
+  seats = 2, flares = 20, gun = "m296", gunAmmo = 500, gunPos = V(-3.8, -1.5, -9.9),   -- 机枪口（左挂架上那个吊舱的枪口，原模型量的）
+  rotor = { hub = V(0, 4.27, -5.8), r = 14.9, blades = 4, rpm = 395, dir = 1, chord = 0.9 }, tail = { hub = V(-1.14, 1.65, 10.8), r = 2.7, blades = 2, rpm = 2400, axis = "x" },
+  style = "attackheli", tandem = false, tw = 3.0, boom = 13, eoPos = V(0, 6.4, -5.84),   -- 桅顶瞄准球的球心
+  stub = { x = 2.2, span = 2.4, y = -1.6, z = -6.5 },
+  st = { { name = "pylR", pos = V(3.8, -1.65, -6.54), opts = { "agm114", "hydra7", "aim92" }, n = N({ agm114 = 2, aim92 = 2 }) } },
+  presets = { preset("at", { pylR = "agm114" }), preset("rkt", { pylR = "hydra7" }), preset("aa", { pylR = "aim92" }) } }
 D.ah1s = hv(D.ah1w, { L = 38, W = 9.0, hp = 820, vMax = 89, yaw = 65,   -- AH-1S（陆上自卫队）：单发、两片桨、陶式
   gunAmmo = 750, rotor = { hub = V(0, 5.2, -0.5), r = 18.8, blades = 2, rpm = 324, dir = 1, chord = 1.6 },
   tail = { hub = V(-1.2, 4.4, 21), r = 3.6, blades = 2, rpm = 1660, axis = "x" },
@@ -481,6 +513,27 @@ D.oh1 = { kind = "heli", cat = "heli", L = 34, W = 9.0, H = 10.8, gearH = 3.8, h
   st = mirror({ { name = "stub", pos = V(5.0, -1.2, 0.2), opts = { "type91" }, n = N({ type91 = 2 }) } }),
   presets = { preset("aa", { stub = "type91" }), preset("none", {}) } }
 D.ah64dj = hv(D.ah64e, { hp = 980, like = "ah64e" })   -- AH-64DJ（陆上自卫队）：长弓阿帕奇，借 AH-64E 的原模型（like：没有自己的模型就用这一型的，挂点也照它）
+-- 12-01 美国直升机（用户「给美再做些直升机」「黑鹰也做一下」）：
+--   AH-64A：第一代阿帕奇（1986），没有长弓雷达，地狱火要激光一直照着；AH-64D 长弓（1997）：同 AH-64DJ。都借 AH-64E 的原模型（模型本身就是 AH-64D）
+D.ah64a = hv(D.ah64e, { like = "ah64e", hp = 950, vMax = 89, ircm = false, longbow = false })
+D.ah64d = hv(D.ah64e, { like = "ah64e", hp = 980, vMax = 90 })
+--   MH-60L DAP（直接行动渗透者，美国陆军第 160 特种作战航空团）：黑鹰的武装型——左边短翼靠机身那段下面一门 M230 30 毫米链式炮（固定朝前，
+--   原模型没有：addParts 补画炮舱和炮管，元数据坐标），ESSS 两个内侧挂架挂地狱火 / 火箭巢 / 毒刺（外侧挂架上是原模型自带的副油箱）。借 UH-60 的原模型
+D.mh60l = hv(D.uh60, { like = "uh60", hp = 950, vMax = 86, transport = false,
+  gun = "m230e", gunAmmo = 1100, gunPos = V(-4.6, -0.2, -16.2),
+  addParts = { { c = { -4.6, 4.75, -11.6 }, s = { 0.8, 0.8, 2.9 }, col = { 52, 54, 50 } }, { c = { -4.6, 4.55, -14.6 }, s = { 0.24, 0.24, 3.2 }, col = { 40, 41, 40 } },
+    { c = { -4.6, 5.7, -11.6 }, s = { 0.3, 1.1, 0.7 }, col = { 52, 54, 50 } } },
+  st = mirror({ { name = "stub", pos = V(6.2, 0.46, -11.5), opts = { "agm114", "hydra", "aim92" }, n = N({ agm114 = 4, aim92 = 2 }) } }),
+  presets = { preset("dap", { stub = "agm114" }), preset("rkt", { stub = "hydra" }), preset("aa", { stub = "aim92" }) } })
+--   RAH-66 科曼奇（波音—西科斯基，1996 年首飞的隐身武装侦察直升机，2004 年下马）：五片桨、涵道尾桨、机头 XM301 三管 20 毫米炮塔，
+--   外挂短翼两头各 4 枚地狱火（原模型的内弹舱门是打开的姿态，照留）；雷达截面很小（Radars.lua RCS）。原模型 Muhamad Mirza Arrafi 的
+D.rah66 = { kind = "heli", cat = "heli", L = 37.4, W = 12.3, H = 11.9, gearH = 3.6, hp = 950, vMax = 104, climb = 30, yaw = 80, tilt = 28, accel = 30,
+  seats = 2, flares = 30, gun = "xm301", gunAmmo = 500, gunPos = V(0, -1.6, -15.05),
+  rotor = { hub = V(0, 5.0, -4.33), r = 16.7, blades = 5, rpm = 355, dir = 1, chord = 1.1 }, tail = { hub = V(0.29, 0.28, 14.13), r = 1.9, blades = 8, rpm = 3000, axis = "x" },
+  style = "attackheli", tandem = true, tw = 3.2, boom = 14,
+  stub = { x = 2.6, span = 3.4, y = 0.6, z = -4.85 },
+  st = mirror({ { name = "stub", pos = V(4.9, 0.62, -4.85), opts = { "agm114", "hydra", "aim92" }, n = N({ agm114 = 4, aim92 = 2 }) } }),
+  presets = { preset("at", { stub = "agm114" }), preset("rkt", { stub = "hydra" }), preset("aa", { stub = "aim92" }) } }
 D.mi8 = { kind = "heli", ircm = true, cat = "heli", L = 51, W = 9.0, H = 15.8, gearH = 4.8, hp = 1300, vMax = 81, climb = 24, yaw = 45, tilt = 20, accel = 20,   -- 米-8MT：运输，B-8V20 火箭巢
   seats = 4, transport = true, flares = 40, gun = "m134", gunAmmo = 1500, door = { x = 4.2, y = 0.8, z = -10 },
   rotor = { hub = V(0, 8.0, -1.5), r = 29.8, blades = 5, rpm = 192, dir = -1, chord = 1.6 }, tail = { hub = V(1.6, 6.4, 29.5), r = 5.4, blades = 3, rpm = 1124, axis = "x" },

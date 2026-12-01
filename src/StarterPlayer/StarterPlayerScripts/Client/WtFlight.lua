@@ -121,8 +121,8 @@ function WtFlight.init(G)
     if key == layKey then return end
     layKey = key
     if heli then
-      local rh = math.floor(clamp(vh * 0.0215, 16, 26) + 0.5)
-      local fs = math.floor(clamp(rh * 0.76, 13, 20) + 0.5)
+      local rh = math.floor(clamp(vh * 0.0215, 17, 26) + 0.5)
+      local fs = math.floor(clamp(rh * 0.78, 14, 20) + 0.5)   -- 比飞机（13）至少大一号
       LAY.rh, LAY.fs, LAY.c1 = rh, fs, math.floor(fs * 5.4)
       LAY.c2 = LAY.c1 + math.floor(fs * 8.4)
     else

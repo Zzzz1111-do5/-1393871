@@ -592,6 +592,47 @@ SPEC = {
         'pit': [[2.95, 0.0, 2.98]],   # 飞行员头：座舱盖玻璃 x 2.47～3.5、顶 3.30，头靠在后面
         'noz': [[-9.523, 0.542, 1.51, 0.455]],   # nozray.py 量的：出口、内径（两台 R-13 并排）
     },
+    # AH-1Z 蝰蛇（DevPoly3D 的「AH-1Z Viper Attack Helicopter – Military Gunship」，CC-BY；用户 12-01「给美再做些直升机」）：
+    #   机头朝 +z；四片桨的主旋翼一个网格（Cube.007）、桨毂和旋翼轴一个（Cylinder.004）；尾桨在左边（pCube98.001）；
+    #   短翼和挂着的地狱火、火箭巢、翼尖导轨是一个网格（Cylinder.092，254 块）：只留四块翼板（左右跨 1.5 米的），横截面小于 1 米的弹、挂架都去掉（游戏按挂载自己画）；
+    #   左翼尖还有一个单独的发射架（Cylinder.003）也去掉。机头 M197：炮塔座（Cylinder.094）只转方位，炮管（Cylinder.095、Cube.021）方位 + 俯仰
+    'ah1z': {
+        'ids': ['ah1z'],
+        'credit': credit('AH-1Z', 'AH-1Z Viper Attack Helicopter – Military Gunship', 'DevPoly3D', '5dcf02be61c44d6badfca44f71765958', 'ah-1z-viper-attack-helicopter-military-gunship'),
+        'fwd': '+z', 'up': '+y', 'scale': 6.35,   # 旋翼直径 14.63 米（原模型 2.304 单位）；带旋翼全长 17.7 米（真机 17.8）
+        'drop': [r'^Cylinder\.003$'],
+        'nodes': {r'^Cube\.007$': ('Rotor', 'rotor'), r'^Cylinder\.004$': ('Rotor', 'rotor'), r'^pCube98\.001$': ('TRotor', 'trotor')},
+        'comp': [{'node': r'^Cylinder\.092$', 'sel': {'ay': [0.2, 3.0], 'wmax': 1.0}, 'drop': True}],
+        'gunsplit': {'gun': {'x': [5.5, 7.3], 'y': 0.25, 'z': [0.55, 0.85]}, 'yaw': {'x': [4.2, 5.35], 'y': 0.6, 'z': [0.4, 0.9]},
+                     'p': [5.24, 0.0, 0.68], 'py': [4.80, 0.0, 0.62]},
+    },
+    # OH-58D 基奥瓦勇士（Sujal Patil 的「Bell OH-58D Kiowa Warrior」，CC-BY）：机头朝 +z；比例按旋翼直径 10.67 米（桅顶瞄准球顶高 3.9 米，真机 3.93）。
+    #   主旋翼：四片桨叶 pCube47～50、桨叶夹头 pCube43～46、桨毂板和螺栓、变距拉杆（下面的正则）；桅顶瞄准球（polySurface102 / 105 / 107 / 108）和
+    #   中间那根不转的支柱（polySurface72）留在机身上。尾桨在左边：两片桨叶 pCube23 / 24 + 桨毂小零件。
+    #   左边挂架上原模型挂着 M296 点五〇机枪吊舱（Gun 材质那一组）：留着当固定机枪（AirDefs gun = "m296"），右边挂架给玩家挂弹
+    'oh58d': {
+        'ids': ['oh58d'],
+        'credit': credit('OH-58D', 'Bell OH-58D Kiowa Warrior', 'Sujal Patil', '81c02919782f4b6d986eb76c11d0e5fd', 'bell-oh-58d-kiowa-warrior'),
+        'fwd': '+z', 'up': '+y', 'scale': 18.8,
+        'drop': [r'^polySurface(12[4-9]|13[0-6])$'],   # 右挂架上原模型挂的七管火箭巢和管口（玩家自己挂弹；挂架留着）
+        'nodes': {r'^(pCube(39|4[1-9]|50)|pCylinder(3[3-9]|4[0-9]|5[0-7]|6[0-9]|7[0-4])|polySurface(7[3-8]|8[0-8]))$': ('Rotor', 'rotor'),
+                  r'^(pCube(2[3-9]|3[01])|pCylinder2[2-5]|pPlane[24])$': ('TRotor', 'trotor')},
+    },
+    # RAH-66 科曼奇（Muhamad Mirza Arrafi 的「Boeing-Sikorsky RAH-66 Comanche」，CC-BY；AH-64 / UH-60 / CH-47 也是他的）：机头朝 −z，单位就是米（旋翼直径 11.9 米）。
+    #   导出时按材质合并成了 21 个网格（一个网格里混着旋翼、起落架、弹舱零件）：旋翼按位置挑（2.6～4.2 米高：五片桨叶、桨毂整流罩、桨毂板和螺栓，跟着转）；
+    #   涵道尾桨 8 片桨叶（Object_13 里尾部那几块）；机头 XM301 三根炮管（方位 + 俯仰）和炮身（只转方位）。
+    #   弹（rockets 三种材质 = Object_8 / 17 / 20：外挂短翼两头各 4 枚地狱火、打开的内弹舱门上的弹）去掉，游戏按挂载自己画；打开的弹舱门照原模型留着
+    'rah66': {
+        'ids': ['rah66'],
+        'credit': credit('RAH-66', 'Boeing-Sikorsky RAH-66 Comanche', 'Muhamad Mirza Arrafi', '7c0f4ce77e794d029e8f574419f35e98', 'boeing-sikorsky-rah-66-comanche'),
+        'fwd': '-z', 'up': '+y', 'scale': 0.957,
+        'drop': [r'^Object_(8|17|20)$'],
+        # 机头炮按原始连通块挑（同 AH-1S；gunsplit 在合并后的网格上挑，炮管跟炮身焊成一大块，只挑得到炮口）：炮管（方位 + 俯仰）、炮身（只转方位）
+        'comp': [{'node': '.', 'sel': {'x': [-4.5, 7.5], 'z': [2.6, 4.2]}, 'g': 'Rotor', 'k': 'rotor'},
+                 {'node': r'^Object_13$', 'sel': {'x': [-6.4, -4.8], 'ay': [0, 0.2], 'z': [0.8, 1.8]}, 'g': 'TRotor', 'k': 'trotor'},
+                 {'node': '.', 'sel': {'x': [4.75, 6.2], 'ay': [0, 0.15], 'z': [0.5, 0.7]}, 'g': 'Gun', 'k': 'gun', 'extra': {'p': [4.8, 0.0, 0.72]}},
+                 {'node': '.', 'sel': {'x': [4.1, 4.75], 'ay': [0, 0.4], 'z': [0.4, 0.75]}, 'g': 'GunY', 'k': 'gunyaw', 'extra': {'p': [4.5, 0.0, 0.68]}}],
+    },
     'z8': {
         'ids': ['z8'],
         'credit': credit('直-8（超黄蜂）', 'Aérospatiale SA 321 Super Frelon', 'helijah', '941cbf9f814f460aa97d653f7d637378', 'aerospatiale-sa-321-super-frelon'),

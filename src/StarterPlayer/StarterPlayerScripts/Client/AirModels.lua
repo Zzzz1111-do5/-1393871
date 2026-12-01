@@ -2033,6 +2033,10 @@ function AM.build(d, team, load)
     for _, f in ipairs(IMPFIX[imp.key] or {}) do
       box(V(f.s[1], f.s[2], f.s[3]), CF(V(f.c[1], f.c[2], f.c[3]) + O), RGB(f.col[1], f.col[2], f.col[3]), MAT.SmoothPlastic, "b")
     end
+    -- 按型号补的（借别的型号原模型、多了点东西的；12-01 MH-60L DAP 左边短翼下的 M230 炮舱、炮管）：AirDefs 的 addParts，元数据坐标
+    for _, f in ipairs(d.addParts or {}) do
+      box(V(f.s[1], f.s[2], f.s[3]), CF(V(f.c[1], f.c[2], f.c[3]) + O), RGB(f.col[1], f.col[2], f.col[3]), MAT.Metal, "b")
+    end
     for _, w in ipairs(I.wells or {}) do
       local wp = newPart(m, V(math.max(w.s[1] - 0.1, 0.1), math.max(w.s[2], 0.1), math.max(w.s[3] - 0.1, 0.1)), DARK, MAT.SmoothPlastic)
       wp.CastShadow = false

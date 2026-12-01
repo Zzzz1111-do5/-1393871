@@ -47,6 +47,7 @@ function HudArt.init(G)
   --   没导入：照旧现解（Studio、开了 API 的游戏能用），解不出输出窗口提示去导入 picatlas.glb
   local atlasMap, atlasIds, atlasNext, atlasCache = nil, nil, 0, {}
   local warnedAtlas = false
+  local warnedStale, atlasStaleT = false, nil
   local function atlasTex(key)
     local imp = RS:FindFirstChild("Imported")
     local sc = imp and imp:FindFirstChild("Scenery")
@@ -83,6 +84,23 @@ function HudArt.init(G)
         return false
       end
       ids[k] = id
+    end
+    -- 导入的图集是不是位置表这一版（12-01 夜）：picatlas.py 每次重排，各幅图的位置都变——地点里留着上一版导入的图集，照新位置表
+    --   截出来的就是别的图（科技树里车图串位）。位置表带一个记号 sig，图集里多一小块 N_uiatlassig<sig>__Body（Imports.lua 收成
+    --   Imported.Scenery.uiatlassig<sig>）：图集到齐了却没有这一块 = 旧图集，当没导入（Studio 里照旧现解），过一会儿提示重导
+    if atlasMap.sig and (atlasMap.n or 0) > 0 then
+      local imp = RS:FindFirstChild("Imported")
+      local sc = imp and imp:FindFirstChild("Scenery")
+      if not (sc and sc:FindFirstChild("uiatlassig" .. tostring(atlasMap.sig))) then
+        atlasStaleT = atlasStaleT or os.clock()
+        if not warnedStale and os.clock() - atlasStaleT > 8 then   -- 晚到几秒的不算（Imported 是开局从服务器复制过来的）
+          warnedStale = true
+          warn("[全面大战场] 地点里导入的界面图集（picatlas.glb）是旧的，和这一版脚本的位置表对不上——先不用它（不然科技树的车图、图标会串位）。"
+            .. "在 Studio 里重新「导入 3D」导入 models/ui/picatlas.glb（导进 Workspace），保存再发布")
+        end
+        atlasIds, atlasNext = false, os.clock() + 3
+        return false
+      end
     end
     if (atlasMap.n or 0) == 0 then
       atlasIds, atlasNext = false, math.huge

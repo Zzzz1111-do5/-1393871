@@ -1149,7 +1149,7 @@ function Fly.init(G)
     if G.bombImpact then return G.bombImpact(p0, v0) end
     local h = p0.Y - math.max(ground(p0.X, p0.Z), 0)
     local vy = -v0.Y
-    local tf = (vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
+    local tf = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR   -- h = vy·t + ½g·t²（vy 往下为正）
     local hit = p0 + V(v0.X, 0, v0.Z) * tf * 0.97
     return V(hit.X, math.max(ground(hit.X, hit.Z), 0), hit.Z), tf
   end
@@ -1489,6 +1489,7 @@ function Fly.init(G)
   PD.ray.FilterType = Enum.RaycastFilterType.Exclude
   function PD.eye()   -- 吊舱 / 光电球在哪（同吊舱画面的镜头位置）
     local dd = st.d
+    if dd.eoPos then return (st.cf * CFrame.new(dd.eoPos)).Position end   -- 型号表写了瞄准具位置的（OH-58D 桅顶瞄准球在旋翼上面：躲在山脊后面露个球就能看）
     if dd.kind == "jet" then return (st.cf * CFrame.new(0, -dd.H * 0.5 - 0.6, -dd.L * 0.12)).Position end
     return (st.cf * CFrame.new(0, -dd.H * 0.3, -dd.L * 0.5 - 0.8)).Position
   end
@@ -1532,6 +1533,7 @@ function Fly.init(G)
       return true
     end
     local em = st.aimEnt
+    if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end   -- 跟踪门：十字落在车旁几格（半截在坡后）也锁这辆
     if em and em.Parent then
       local root = em:FindFirstChild("Root")
       st.tgp = { p = root and root.Position or st.aimPt, em = em, id = em:GetAttribute("EntId"), maskT = 0 }
@@ -1543,6 +1545,22 @@ function Fly.init(G)
     return true
   end
   G.flyPodLock = PD.lock
+  -- 跟踪门（同战雷吊舱的跟踪框有个大小）：瞄准点离哪辆车的判定盒最近、在门里（6 格 + 每公里 1 格），按 Y 就锁那辆
+  function PD.near(p)
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return nil end
+    local best, bd = nil, 6 + (p - workspace.CurrentCamera.CFrame.Position).Magnitude * 0.001
+    for _, m in ipairs(f:GetChildren()) do
+      local r = m ~= st.em and m:GetAttribute("EntId") ~= nil and not m:GetAttribute("Wreck") and m:FindFirstChild("Root")
+      if r and r:IsA("BasePart") then
+        local lp = r.CFrame:PointToObjectSpace(p)
+        local h = r.Size / 2
+        local dd = (lp - Vector3.new(math.clamp(lp.X, -h.X, h.X), math.clamp(lp.Y, -h.Y, h.Y), math.clamp(lp.Z, -h.Z, h.Z))).Magnitude
+        if dd < bd then best, bd = m, dd end
+      end
+    end
+    return best
+  end
   function PD.laserW(w) return w ~= nil and w.guide == "laser" end
   function PD.laserFlying()   -- 自己打出去的激光弹还在飞
     for _, s2 in pairs(G.flyingShots or {}) do
@@ -2513,11 +2531,14 @@ function Fly.init(G)
     -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
     local colWant = upIn
     if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
+    local etl = 1 + 0.08 * smooth(16, 36, spd)   -- 平移升力：速度上来旋翼多托一点
+    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))   -- 地效
     if hov then
-      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去，桨盘倾斜少托的那份提前补上（倾斜着平移也不掉高度）
+      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去；
+      --   桨盘倾斜少托的、平移升力 / 地效多托的那份提前补上（倾斜着平移也不掉高、不飘高）
       local kC = d.climb * 0.6 / GS / heavy
       local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
-      local ff = (1 / math.max(tiltY, 0.5) - 1) / math.max(kC, 0.05)
+      local ff = (1 / (math.max(tiltY, 0.5) * etl * ige) - 1) / math.max(kC, 0.05)
       if upIn ~= 0 or not st.hoverAlt then
         st.hoverAlt = st.cf.Position.Y
         colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
@@ -2529,8 +2550,6 @@ function Fly.init(G)
     if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
     st.col = approach(st.col or 0, colWant, dt * 1.6)
     local k = d.climb * 0.6 / GS / heavy   -- 满总距的爬升率 ≈ 型号表 climb
-    local etl = 1 + 0.08 * smooth(16, 36, spd)
-    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))
     local Tm
     if auto then Tm = GS * (0.74 + 0.3 * math.max(upIn, 0))
     elseif not lift then Tm = GS * (st.rpm / 100) * 0.8
@@ -2956,7 +2975,7 @@ function Fly.init(G)
       if w and w.kind == "bomb" then
         local h = pos.Y - math.max(ground(pos.X, pos.Z), 0)
         local vy = -st.vel.Y
-        tti = (vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
+        tti = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
       elseif w and (w.kind == "agm" or w.kind == "rkt") then
         tti = slant * AD.M / math.max(w.speed or 300, 1)
       end

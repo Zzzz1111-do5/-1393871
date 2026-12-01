@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2596 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2604 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1294,6 +1294,9 @@ return {
     ["veh.aglArc"] = "目標がグレネードランチャーの射界外（車首の左右 27°）",
     ["veh.ah1s"] = "AH-1S コブラ",
     ["veh.ah1w"] = "AH-1W スーパーコブラ",
+    ["veh.ah1z"] = "AH-1Z ヴァイパー",
+    ["veh.ah64a"] = "AH-64A アパッチ",
+    ["veh.ah64d"] = "AH-64D アパッチ・ロングボウ",
     ["veh.ah64dj"] = "AH-64DJ アパッチ",
     ["veh.ah64e"] = "AH-64E アパッチ",
     ["veh.atgmElev"] = "ミサイルの発射俯仰角は −5°～+25° まで",
@@ -1360,6 +1363,7 @@ return {
     ["veh.mig29"] = "MiG-29",
     ["veh.mq9"] = "MQ-9 リーパー",
     ["veh.oh1"] = "OH-1 ニンジャ",
+    ["veh.oh58d"] = "OH-58D カイオワ・ウォリアー",
     ["veh.pantsir"] = "パーンツィリ-S1 自走対空複合システム",
     ["veh.patriot"] = "パトリオット",
     ["veh.pbr"] = "PBR 哨戒艇",
@@ -1367,6 +1371,7 @@ return {
     ["veh.pgz07"] = "PGZ-07 自走対空砲",
     ["veh.plz07"] = "PLZ-07 自走榴弾砲",
     ["veh.ptl02"] = "PTL-02 突撃砲",
+    ["veh.rah66"] = "RAH-66 コマンチ",
     ["veh.samNeedLock"] = "発射前にレーダー（Q）で航空機をロック",
     ["veh.strela1"] = "9K31 ストレラ-1 地対空ミサイル車",
     ["veh.stryker"] = "ストライカー",

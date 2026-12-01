@@ -98,6 +98,7 @@ local D = {
   -- 火箭巢
   hydra = { pod = true, col = OLIVE },
   ffar = { pod = true, col = OLIVE },   -- LAU-3 / LAU-61 十九管巢装 FFAR（12-01）：同九头蛇的巢
+  hydra7 = { pod = true, col = OLIVE },   -- LAU-68 七管（OH-58D）
   s8 = { pod = true, col = DGREEN },
   fl90 = { pod = true, col = DGREEN },
   -- 副油箱：浅灰（解放军 800 升，尾部三片小安定面）、美军灰、直升机墨绿 / 橄榄绿

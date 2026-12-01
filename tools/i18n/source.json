@@ -9836,6 +9836,11 @@
 "en": "Hydra 70"
 },
 {
+"key": "aw.hydra7",
+"zh": "Hydra 70 ×7",
+"en": "Hydra 70 ×7"
+},
+{
 "key": "aw.igla",
 "zh": "9K38",
 "en": "9K38"
@@ -9879,6 +9884,16 @@
 "key": "aw.m230",
 "zh": "M230",
 "en": "M230"
+},
+{
+"key": "aw.m230e",
+"zh": "M230",
+"en": "M230"
+},
+{
+"key": "aw.m296",
+"zh": "M296",
+"en": "M296"
 },
 {
 "key": "aw.m61",
@@ -9999,6 +10014,11 @@
 "key": "aw.vikhr",
 "zh": "9K121",
 "en": "9K121"
+},
+{
+"key": "aw.xm301",
+"zh": "XM301",
+"en": "XM301"
 },
 {
 "key": "aw.yakb",
@@ -10196,6 +10216,11 @@
 "en": "Hydra 70"
 },
 {
+"key": "aws.hydra7",
+"zh": "Hydra 70",
+"en": "Hydra 70"
+},
+{
 "key": "aws.igla",
 "zh": "9K38",
 "en": "9K38"
@@ -10239,6 +10264,16 @@
 "key": "aws.m230",
 "zh": "M230",
 "en": "M230"
+},
+{
+"key": "aws.m230e",
+"zh": "M230",
+"en": "M230"
+},
+{
+"key": "aws.m296",
+"zh": "M296",
+"en": "M296"
 },
 {
 "key": "aws.m61",
@@ -10379,6 +10414,11 @@
 "key": "aws.vikhr",
 "zh": "9K121",
 "en": "9K121"
+},
+{
+"key": "aws.xm301",
+"zh": "XM301",
+"en": "XM301"
 },
 {
 "key": "aws.yakb",
@@ -10736,6 +10776,21 @@
 "en": "AH-1W SuperCobra"
 },
 {
+"key": "veh.ah1z",
+"zh": "AH-1Z 蝰蛇",
+"en": "AH-1Z Viper"
+},
+{
+"key": "veh.ah64a",
+"zh": "AH-64A 阿帕奇",
+"en": "AH-64A Apache"
+},
+{
+"key": "veh.ah64d",
+"zh": "AH-64D 长弓阿帕奇",
+"en": "AH-64D Apache Longbow"
+},
+{
 "key": "veh.ah64dj",
 "zh": "AH-64DJ 阿帕奇",
 "en": "AH-64DJ Apache"
@@ -11046,6 +11101,11 @@
 "en": "Marder 1A3 IFV"
 },
 {
+"key": "veh.mh60l",
+"zh": "MH-60L DAP 武装黑鹰",
+"en": "MH-60L DAP"
+},
+{
 "key": "veh.mi171",
 "zh": "米-171",
 "en": "Mi-171"
@@ -11091,6 +11151,11 @@
 "en": "OH-1 Ninja"
 },
 {
+"key": "veh.oh58d",
+"zh": "OH-58D 基奥瓦勇士",
+"en": "OH-58D Kiowa Warrior"
+},
+{
 "key": "veh.pantsir",
 "zh": "铠甲-S1 弹炮合一防空车",
 "en": "Pantsir-S1 SPAAGM"
@@ -11124,6 +11189,11 @@
 "key": "veh.ptl02",
 "zh": "PTL-02 突击炮",
 "en": "PTL-02 Assault Gun"
+},
+{
+"key": "veh.rah66",
+"zh": "RAH-66 科曼奇",
+"en": "RAH-66 Comanche"
 },
 {
 "key": "veh.strela1",
@@ -17908,6 +17978,7 @@
 "HN-1",
 "HOT 3",
 "Hydra 70",
+"Hydra 70 ×7",
 "KD-88",
 "Kh-29L",
 "LS-6",
@@ -17927,6 +17998,7 @@
 "BGM-71",
 "TY-90",
 "Type 91",
+"XM301",
 "YakB-12.7",
 "YJ-83K",
 "YJ-91",
@@ -17997,6 +18069,9 @@
 "A-10C Thunderbolt",
 "AH-1S Cobra",
 "AH-1W SuperCobra",
+"AH-1Z Viper",
+"AH-64A Apache",
+"AH-64D Apache Longbow",
 "AH-64DJ Apache",
 "AH-64E Apache",
 "BMP-1 IFV",
@@ -18046,6 +18121,7 @@
 "M60A1 MBT",
 "M60A3 TTS MBT",
 "Marder 1A3 IFV",
+"MH-60L DAP",
 "Mi-171",
 "Mi-24V Hind",
 "Mi-28N Havoc",
@@ -18055,6 +18131,7 @@
 "M-SHORAD",
 "NH90 TTH",
 "OH-1 Ninja",
+"OH-58D Kiowa Warrior",
 "Pantsir-S1 SPAAGM",
 "Patriot",
 "PBR Patrol Boat",
@@ -18062,6 +18139,7 @@
 "PGZ-07 SPAAG",
 "PLZ-07 SPH",
 "PTL-02 Assault Gun",
+"RAH-66 Comanche",
 "9K31 Strela-1 SAM",
 "Stryker",
 "SU-100 Tank Destroyer",

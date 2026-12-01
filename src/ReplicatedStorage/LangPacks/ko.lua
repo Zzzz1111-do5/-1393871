@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2282 / 2596 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2282 / 2604 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1294,6 +1294,9 @@ return {
     ["veh.aglArc"] = "목표가 유탄발사기 사계 밖에 있음(차체 앞 좌우 27°)",
     ["veh.ah1s"] = "AH-1S 코브라",
     ["veh.ah1w"] = "AH-1W 슈퍼코브라",
+    ["veh.ah1z"] = "AH-1Z 바이퍼",
+    ["veh.ah64a"] = "AH-64A 아파치",
+    ["veh.ah64d"] = "AH-64D 아파치 롱보우",
     ["veh.ah64dj"] = "AH-64DJ 아파치",
     ["veh.ah64e"] = "AH-64E 아파치",
     ["veh.atgmElev"] = "미사일 발사 고저각은 −5°～+25°까지",
@@ -1360,6 +1363,7 @@ return {
     ["veh.mig29"] = "MiG-29",
     ["veh.mq9"] = "MQ-9 리퍼",
     ["veh.oh1"] = "OH-1 닌자",
+    ["veh.oh58d"] = "OH-58D 카이오와 워리어",
     ["veh.pantsir"] = "판치르-S1 복합 대공 차량",
     ["veh.patriot"] = "패트리어트",
     ["veh.pbr"] = "PBR 초계정",
@@ -1367,6 +1371,7 @@ return {
     ["veh.pgz07"] = "PGZ-07 대공 자주포",
     ["veh.plz07"] = "PLZ-07 자주 곡사포",
     ["veh.ptl02"] = "PTL-02 돌격포",
+    ["veh.rah66"] = "RAH-66 코만치",
     ["veh.samNeedLock"] = "발사 전에 레이더(Q)로 항공기를 락온",
     ["veh.strela1"] = "9K31 스트렐라-1 지대공 차량",
     ["veh.stryker"] = "스트라이커",

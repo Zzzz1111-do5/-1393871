@@ -177,11 +177,19 @@ local LIST = {
       { "us_a10c", "A-10C 雷电II", "A-10C Thunderbolt II", 2007, 6, 3, 11.3, veh = "a10c" },
       { "us_mq9", "MQ-9 死神", "MQ-9 Reaper", 2007, 6, 3, 11.0, veh = "mq9" },
     },
-    [H] = {   -- 美国：AH-1W、AH-64E（攻击）；UH-1N、UH-60（多用途：火箭巢 / 地狱火）。CH-47 纯运输，11-26 删了（用户：运输直升机实战没有意义）
+    [H] = {   -- 美国：AH-1W、AH-64A / D / E、RAH-66、AH-1Z（攻击）；UH-1N、UH-60、OH-58D、MH-60L DAP（多用途 / 火力支援）。CH-47 纯运输，11-26 删了（用户：运输直升机实战没有意义）
       { "us_ah1w", "AH-1W 超级眼镜蛇", "AH-1W SuperCobra", 1986, 4, 1, 9.3, veh = "ah1w" },
+      -- 12-01（用户「给美再做些直升机」「黑鹰也做一下」）：攻击列补 AH-64A、RAH-66、AH-64D、AH-1Z（AH-64A / D 借 AH-64E 的原模型），
+      --   多用途列补 OH-58D、MH-60L DAP（DAP 借 UH-60 的原模型）
+      { "us_ah64a", "AH-64A 阿帕奇", "AH-64A Apache", 1986, 4, 1, 9.7, veh = "ah64a", model = "ah64e" },
+      { "us_rah66", "RAH-66 科曼奇", "RAH-66 Comanche", 1996, 5, 1, 10.7, veh = "rah66" },
+      { "us_ah64d", "AH-64D 长弓阿帕奇", "AH-64D Apache Longbow", 1997, 5, 1, 10.7, veh = "ah64d", model = "ah64e" },
+      { "us_ah1z", "AH-1Z 蝰蛇", "AH-1Z Viper", 2010, 6, 1, 10.7, veh = "ah1z" },
       { "us_ah64e", "AH-64E 阿帕奇", "AH-64E Apache", 2012, 6, 1, 11.0, veh = "ah64e" },
       { "us_uh1n", "UH-1N 双休伊", "UH-1N Twin Huey", 1971, 2, 2, 7.0, veh = "uh1n" },
       { "us_uh60", "UH-60 黑鹰", "UH-60 Black Hawk", 1979, 3, 2, 8.0, veh = "uh60" },
+      { "us_oh58d", "OH-58D 基奥瓦勇士", "OH-58D Kiowa Warrior", 1991, 4, 2, 8.7, veh = "oh58d" },
+      { "us_mh60l", "MH-60L DAP 武装黑鹰", "MH-60L DAP", 1990, 4, 2, 9.3, veh = "mh60l", model = "uh60" },
     },
   },
   jp = {
