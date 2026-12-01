@@ -1820,7 +1820,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 13:07 c99073c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 13:13 68b0766"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -45134,7 +45134,11 @@ function Air.init(G)
     if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
       local sp, stg = laseOf(s)
       if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
-      s.tgt, s.aimPt = stg, (not stg) and sp or nil
+      if sp then
+        s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒（同炸弹），再没有才不修正
+        s.tgt, s.aimPt = nil, nil
+      end
       s.laseOn = sp ~= nil
     end
     local t = s.tgt
@@ -45252,7 +45256,12 @@ function Air.init(G)
       local sp = laseOf(s)
       local dv0 = sp and (sp - s.pos)
       local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
-      s.tgt, s.aimPt = nil, sees and sp or nil
+      if sees then
+        s.aimPt, s.laseLast = sp, s.age
+      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下（漏了一次报告、遮挡判断闪一下）先按上一个照射点飞 0.6 秒，再没有才按抛物线掉
+        s.aimPt = nil
+      end
+      s.tgt = nil
       s.laseOn = sees
     end
     local tp = tgtPos(s.tgt) or s.aimPt
@@ -64815,7 +64824,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "GunKit", "Fx", "VehCam", "MapUI", "UI", "Faction", "Menu", "Play", "View", "Soldier", "Drive", "Ride", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "TacPad", "FortView", "Gunner", "AaFcs", "Optics", "FPSView", "GearView", "ScopePip", "Scope", "Scenery", "SnowPeaks", "SnowLook", "Hud", "Operation", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "Bodycam", "Nade", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "WtFlight", "Marks", "Gunsmith", "Interior", "Downed", "Shock", "DeathFx", "Mantle", "SquadHud", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "GunKit", "Fx", "VehCam", "MapUI", "UI", "Faction", "Menu", "Play", "View", "Soldier", "Drive", "Ride", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "TacPad", "FortView", "Gunner", "AaFcs", "Optics", "FPSView", "GearView", "ScopePip", "Scope", "Scenery", "SnowPeaks", "SnowLook", "Hud", "Operation", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "Bodycam", "Nade", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "WtFlight", "Marks", "Gunsmith", "Interior", "Downed", "Shock", "DeathFx", "Mantle", "SquadHud", "Coins", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -70658,6 +70667,24 @@ function Coach.init(G)
   local function rootOf(model)
     return model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChild("Root")) or nil
   end
+  -- 自己人的车、飞机头顶（用户 12-01「头顶标记也和战雷对齐」，照战雷的友军名牌）：绿色兵种图标（WtIcons.lua）+ 开它的人的名字
+  local vehTags = {}
+  local function vehTag(i)
+    local m = vehTags[i]
+    if m then return m end
+    local bb = billboard("MateVeh", 140, 34)
+    local gl = G.unitGlyph and G.unitGlyph(bb, "mt", 16, WHITE, "TagGlyph") or nil
+    if gl then
+      gl.AnchorPoint = V2(0.5, 0)
+      gl.Position = UDim2.new(0.5, 0, 0, 0)
+    end
+    local l = ui.label(bb, "", UDim2.new(1, 0, 0, 14), UDim2.new(0.5, 0, 0, 18), 11, TEXT, Enum.Font.BuilderSansMedium, V2(0.5, 0))
+    l.TextWrapped = false
+    l.TextStrokeTransparency = 0.45
+    m = { bb = bb, gl = gl, l = l, cls = "mt" }
+    vehTags[i] = m
+    return m
+  end
   local markT = 0
   local function stepMarks(dt, show)
     markT -= dt
@@ -70687,6 +70714,37 @@ function Coach.init(G)
       end
     end
     for i = n + 1, #mates do mates[i].bb.Enabled = false end
+    -- 自己人的车、飞机：1500 格以内最近的 10 个
+    local nv = 0
+    if show and G.radarContacts and G.unitGlyph then
+      local vl = {}
+      for _, c in ipairs(G.radarContacts()) do
+        if c.team == mine and c.kind ~= "inf" and c.model then
+          local d = (c.pos - cp).Magnitude
+          if d > 25 and d < 1500 then table.insert(vl, { c = c, d = d }) end
+        end
+      end
+      table.sort(vl, function(a, b) return a.d < b.d end)
+      for i = 1, math.min(10, #vl) do
+        local c = vl[i].c
+        local r = rootOf(c.model)
+        if r then
+          nv += 1
+          local m = vehTag(nv)
+          local cls = G.unitClass and G.unitClass(c.model) or "mt"
+          if m.gl and cls ~= m.cls then G.unitGlyphSet(m.gl, cls, 16, col) m.cls = cls end
+          if m.gl then G.unitGlyphColor(m.gl, col, (vl[i].d > 800) and 0.35 or 0) end
+          local uid = c.model:GetAttribute("Driver") or c.model:GetAttribute("Pilot")
+          local pl = (type(uid) == "number" and uid > 0) and Players:GetPlayerByUserId(uid) or nil
+          m.l.Text = pl and pl.DisplayName or ""
+          m.l.TextColor3 = col
+          m.bb.Adornee = r
+          m.bb.StudsOffsetWorldSpace = V3(0, ((r.Size and r.Size.Y) or 6) * 0.6 + 3, 0)
+          m.bb.Enabled = true
+        end
+      end
+    end
+    for i = nv + 1, #vehTags do vehTags[i].bb.Enabled = false end
     -- 能开的空车：自己队的、没人开的、没被毁的；离自己 40～420 格（再近就有「E 上车」提示）；最近的 6 辆
     local k = 0
     local ch = me.Character
@@ -84097,9 +84155,10 @@ function Fx.init(G)
   spots = function(list, ids)
     for _, m in ipairs(spotMarks) do m:Destroy() end
     spotMarks = {}
+    local camP = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position
     for i, p in ipairs(list or {}) do
       local bb = Instance.new("BillboardGui")
-      bb.Size = UDim2.fromOffset(16, 16)
+      bb.Size = UDim2.fromOffset(40, 34)
       bb.AlwaysOnTop = true
       bb.MaxDistance = 1e5
       local root, host = hostFor(ids and ids[i] or nil)
@@ -84115,14 +84174,46 @@ function Fx.init(G)
         bb.Parent = a
         table.insert(spotMarks, a)
       end
-      local l = Instance.new("TextLabel")
-      l.Size = UDim2.fromScale(1, 1)
-      l.BackgroundTransparency = 1
-      l.Text = "◆"
-      l.TextScaled = true
-      l.TextColor3 = RGB(255, 60, 50)
-      l.TextStrokeTransparency = 0.5
-      l.Parent = bb
+      -- 战雷那样（用户 12-01「头顶标记也和战雷对齐」）：被发现的敌人头顶一个红色的兵种图标（WtIcons.lua：轻坦 / 中坦 / 防空车 / 飞机……），
+      --   下面写多远；人（没有兵种）还是红菱形
+      -- 兵种按服务器实体（workspace.Ents 里带 Model 属性的那个；客户端的外观模型没有这个属性）
+      local em = nil
+      local ents = ids and ids[i] and workspace:FindFirstChild("Ents")
+      if ents then
+        for _, m in ipairs(ents:GetChildren()) do
+          if m:GetAttribute("EntId") == ids[i] then em = m break end
+        end
+      end
+      local cls = em and G.unitClass and G.unitClass(em) or nil
+      if cls and cls ~= "inf" and G.unitGlyph then
+        local gl = G.unitGlyph(bb, cls, 20, RGB(255, 60, 50), "SpotGlyph")
+        gl.AnchorPoint = Vector2.new(0.5, 0)
+        gl.Position = UDim2.new(0.5, 0, 0, 0)
+      else
+        local l = Instance.new("TextLabel")
+        l.Size = UDim2.fromOffset(16, 16)
+        l.Position = UDim2.new(0.5, -8, 0, 2)
+        l.BackgroundTransparency = 1
+        l.Text = "◆"
+        l.TextScaled = true
+        l.TextColor3 = RGB(255, 60, 50)
+        l.TextStrokeTransparency = 0.5
+        l.Parent = bb
+      end
+      if camP then
+        local dl = Instance.new("TextLabel")
+        dl.Name = "SpotDist"
+        dl.Size = UDim2.new(1, 0, 0, 12)
+        dl.Position = UDim2.new(0, 0, 0, 21)
+        dl.BackgroundTransparency = 1
+        dl.Font = Enum.Font.RobotoMono
+        dl.TextSize = 11
+        dl.TextColor3 = RGB(255, 110, 100)
+        dl.TextStrokeTransparency = 0.4
+        local m = (((root and root.Position) or p) - camP).Magnitude / 2.8
+        dl.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+        dl.Parent = bb
+      end
     end
     if G.mapSpots then G.mapSpots(list) end
   end
@@ -89588,8 +89679,22 @@ function Hud.init(G)
     b.f.Visible = true
     return b
   end
-  local function shape(b, kind, col, alpha)
+  -- 战雷式的兵种图标（WtIcons.lua，用户 12-01「图标也和战雷对其」）：车、飞机、直升机、船按兵种画剪影（轻坦 / 中坦 / 歼击车 / 防空车、
+  --   战斗机 / 攻击机 / 轰炸机、直升机、船），颜色按敌我；不跟着车头转（战雷的小地图也是这样）。步兵照旧小圆点，开枪的红圈照旧
+  local GLYPH = 13
+  local function shape(b, kind, col, alpha, cls)
     local f = b.f
+    if cls and kind ~= "inf" and kind ~= "ping" and G.unitGlyph then
+      f.Size = UDim2.fromOffset(GLYPH, GLYPH)
+      f.Rotation = 0
+      f.BackgroundTransparency = 1
+      b.st.Transparency = 1
+      if b.g then G.unitGlyphSet(b.g, cls, GLYPH, col) else b.g = G.unitGlyph(f, cls, GLYPH, col, "Glyph") end
+      G.unitGlyphColor(b.g, col, alpha)
+      b.g.Visible = true
+      return
+    end
+    if b.g then b.g.Visible = false end
     if kind == "ping" then
       f.Size = UDim2.fromOffset(12, 12)
       f.Rotation = 0
@@ -90010,9 +90115,10 @@ function Hud.init(G)
       else show = RC.allEnemies or c.kind ~= "inf" or seenMe end
       if show then
         local b = blip()
-        shape(b, c.kind, enemy and FOE or FRIEND, enemy and pulse or 0.12)
+        local cls = c.kind ~= "inf" and c.model and G.unitClass and G.unitClass(c.model) or nil
+        shape(b, c.kind, enemy and FOE or FRIEND, enemy and pulse or 0.12, cls)
         place(b, c.pos)
-        table.insert(G.radarShown, { team = c.team, kind = c.kind, enemy = enemy })
+        table.insert(G.radarShown, { team = c.team, kind = c.kind, enemy = enemy, cls = cls })
       end
     end
     for i = #pings, 1, -1 do
@@ -117151,6 +117257,11 @@ function TechUI.init(G)
         end
         local no = text(card, tostring(i), UDim2.new(0, 14, 0, 14), UDim2.new(0, 7, 0, 4), TH.S.tiny, FAINT)
         no.Font = TH.F.mono
+        if G.unitGlyph and G.unitClass then   -- 兵种图标（战雷的阵容卡片：编号旁边）
+          local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 13, on and TH.C.TEXT or TH.C.MUTE, "ClassGlyph")
+          gl.AnchorPoint = Vector2.new(1, 0)
+          gl.Position = UDim2.new(1, -52, 0, 4)
+        end
         if it.stand then   -- 还没有自己的模型：借的是哪一型写在右边和科技树详情里
           text(card, L("暂用模型", "stand-in"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 22, 0, 4), 10, GOLD)
         elseif it.model then   -- 性能是自己的，模型借同族的
@@ -118347,6 +118458,14 @@ function TechUI.init(G)
       brTag.Font = TH.F.cond
       brTag.ZIndex = 4
       brL.ZIndex = 4
+      -- 兵种图标（战雷的科技树卡片：BR 左边一个兵种小图标；WtIcons.lua，同小地图、击杀栏）
+      if G.unitGlyph and G.unitClass then
+        local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 14, lock and FAINT or DIM, "ClassGlyph")
+        gl.AnchorPoint = Vector2.new(1, 1)
+        gl.Position = UDim2.new(1, -84, 1, -4)
+        gl.ZIndex = 4
+        for _, f in ipairs(gl:GetChildren()) do if f:IsA("GuiObject") then f.ZIndex = 4 end end
+      end
       if stt == "cur" or (tree.rp[it.key] or 0) > 0 then   -- 研究进度：卡片底边一道琥珀
         local bg = frame(card, UDim2.new(1, -4, 0, 3), UDim2.new(0, 2, 1, -4), RGB(30, 30, 30), 0)
         bg.ZIndex = 5
@@ -120193,15 +120312,85 @@ function UI.init(G)
     center.TextTransparency = 0
     centerT = os.clock()
   end
+  local function feedTrim()
+    local kids = {}
+    for _, c in ipairs(feed:GetChildren()) do if c:IsA("GuiObject") then table.insert(kids, c) end end
+    if #kids > 6 then table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end) kids[1]:Destroy() end
+  end
   local function feedAdd(text)
     order += 1
     local l = label(feed, text, UDim2.fromOffset(340, 22), nil, 14, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Right)
     l.TextStrokeTransparency = 0.4
     l.LayoutOrder = order
-    local kids = {}
-    for _, c in ipairs(feed:GetChildren()) do if c:IsA("TextLabel") then table.insert(kids, c) end end
-    if #kids > 6 then table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end) kids[1]:Destroy() end
+    feedTrim()
     task.delay(8, function() l:Destroy() end)
+  end
+  -- 击杀栏里击毁车的那几条（用户 12-01「头顶标记和击杀提示也和战雷对齐」，照战雷的战斗记录）：
+  --   「名字 [兵种图标] 车名  击毁  [兵种图标] 车名  名字」，名字按敌我上色（自己白、自己人绿、敌人红；电脑兵按名字找不到人就灰白），
+  --   兵种图标同小地图（WtIcons.lua）
+  local function relCol(name)
+    if name == player.DisplayName then return Color3.new(1, 1, 1) end
+    for _, pl in ipairs(Players:GetPlayers()) do
+      if pl.DisplayName == name then
+        return (pl:GetAttribute("Side") == player:GetAttribute("Side")) and TH.C.GOOD or TH.C.BAD
+      end
+    end
+    return TEXT
+  end
+  local function treeKey(ref) return (type(ref) == "table" and type(ref.k) == "string") and (ref.k:match("^tree%.(.+)$")) or nil end
+  local function feedRich(parts)
+    order += 1
+    local row = frame(feed, UDim2.fromOffset(340, 22), nil, PANEL, 1)
+    row.Name = "FeedRow"
+    row.LayoutOrder = order
+    local ll = Instance.new("UIListLayout")
+    ll.FillDirection = Enum.FillDirection.Horizontal
+    ll.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    ll.VerticalAlignment = Enum.VerticalAlignment.Center
+    ll.Padding = UDim.new(0, 4)
+    ll.SortOrder = Enum.SortOrder.LayoutOrder
+    ll.Parent = row
+    for i, p in ipairs(parts) do
+      local el
+      if p.g then
+        el = G.unitGlyph(row, p.g, 16, p.col or TEXT, "FeedGlyph")
+      else
+        el = label(row, p.t, UDim2.fromOffset(0, 22), nil, p.ts or 14, p.col or TEXT, p.f or Enum.Font.BuilderSansMedium)
+        el.TextWrapped = false   -- 宽度按字自己撑开（换行的话宽 0 会挤成一竖条）
+        el.AutomaticSize = Enum.AutomaticSize.X
+        el.TextStrokeTransparency = 0.4
+      end
+      el.LayoutOrder = i
+    end
+    feedTrim()
+    task.delay(8, function() row:Destroy() end)
+    return row
+  end
+  G.feedRich = feedRich   -- 测试用
+  -- 能画成图标那样就画，返回 true；不认识的照旧一行字
+  local function feedVeh(key, ...)
+    if not G.unitGlyph or not G.unitClass then return false end
+    local a = { ... }
+    local kname, kref, vname, vref
+    if key == "ui.killedVeh" then kname, kref, vname, vref = a[1], a[2], a[3], a[4]
+    elseif key == "ui.killedVeh2" then kname, vname, vref = a[1], a[2], a[3]
+    else return false end
+    if type(kname) ~= "string" or type(vname) ~= "string" then return false end
+    local kc, vc = relCol(kname), relCol(vname)
+    local parts = { { t = kname, col = kc } }
+    local kk, vk = treeKey(kref), treeKey(vref)
+    if kk then
+      table.insert(parts, { g = G.unitClass(kk) or "mt", col = kc })
+      table.insert(parts, { t = T(kref.k), col = MUTE, ts = 13 })
+    end
+    table.insert(parts, { t = T("ui.feedKill"), col = MUTE, ts = 13 })
+    if vk then
+      table.insert(parts, { g = G.unitClass(vk) or "mt", col = vc })
+      table.insert(parts, { t = T(vref.k), col = MUTE, ts = 13 })
+    end
+    table.insert(parts, { t = vname, col = vc })
+    feedRich(parts)
+    return true
   end
 
   -- 服务器发来的文字：kind、编号、参数（参数里的 { k = 编号 } 也翻译）
@@ -120244,7 +120433,8 @@ function UI.init(G)
     -- 击杀、自己占下据点：准星下面弹一行（Hud.lua G.pop），右上角照样留一条
     if G.pop and (kind == "kill" or key == "ui.capturedYou") then G.pop(text, kind) end
     if kind == "center" then G.centerMsg(text)
-    elseif kind == "feed" then feedAdd(text)
+    elseif kind == "feed" then
+      if not feedVeh(key, ...) then feedAdd(text) end
     elseif kind == "kill" then   -- 击杀：准星下面那一行（或开车时命中结果的「已击毁」）+ 左边击杀栏已经有了，不再在下面弹第三条（统一外观：一件事只报一处）
     else G.toast(text, kind) end
   end
@@ -135196,6 +135386,176 @@ return WtHud
         </Item>
         <Item class="ModuleScript" referent="280">
           <Properties>
+            <string name="Name">WtIcons</string>
+            <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式的兵种图标（用户 12-01「然后你把图标也和战雷对其」：吊舱 / 平显瞄准标记、地图上的载具图标、头顶标记和击杀提示、
+--   武器栏 / 弹药 / 科技树都要）。战雷全游戏用同一套小图标表示兵种——科技树卡片、小地图、头顶标记、击杀栏、出击页都是它
+--   （战雷的类名：轻型坦克、中型坦克、重型坦克、坦克歼击车、自行防空炮，战斗机、攻击机、轰炸机，直升机，舰船）。
+--   这里自己画（线段、方块拼的，不上传图片）：地面车侧面剪影朝右（中坦 = 现代主战坦克；轻坦 = 步战车、侦察车、轻坦；歼击车没有炮塔、炮从车体伸出去；
+--   防空车两根炮管斜着朝天；自行火炮一根长炮管抬起来），飞机俯视剪影机头朝上（战斗机后掠翼、攻击机平直翼带外挂、轰炸机大翼展四台发动机），
+--   直升机侧面（旋翼、尾梁），船侧面，步兵一个小圆点，工事一个方框。
+--   颜色按敌我（统一外观：自己白、自己人绿、敌人红——用户 11-21 不要蓝色，所以不照战雷的蓝）。
+--   G.unitClass(型号或实体模型) → 兵种键；G.unitGlyph(父, 兵种键, 边长像素, 颜色) → 画好的框；G.unitGlyphColor(框, 颜色) 换色
+local RS = game:GetService("ReplicatedStorage")
+
+local WtIcons = {}
+
+function WtIcons.init(G)
+  local VD = require(RS:WaitForChild("VehDefs"))
+  local AD = require(RS:WaitForChild("AirDefs"))
+  local TT = require(RS:WaitForChild("TechTree"))
+
+  -- 兵种（战雷的类名对应的键）
+  local TD = { su100 = true }                 -- 没有炮塔、炮从车体伸出去的
+  local LIGHT = { m551 = true, bmpt = true }  -- 战雷算轻型坦克的坦克
+  local cache = {}
+  local function clsOfId(id)
+    if type(id) ~= "string" or id == "" then return nil end
+    if cache[id] ~= nil then return cache[id] or nil end
+    local c = nil
+    local vd = VD.get and VD.get(id)
+    if vd then
+      local cat = vd.cat
+      if cat == "aa" then c = "spaa"
+      elseif cat == "arty" then c = "arty"
+      elseif cat == "apc" then c = "lt"
+      elseif TD[id] then c = "td"
+      elseif LIGHT[id] then c = "lt"
+      else
+        local it = TT.byVeh and TT.byVeh[id]
+        c = (it and it.col == 3 and not (vd.L and vd.L > 21)) and "lt" or "mt"   -- 科技树「轻型 / 歼击车」那一列的小车算轻坦
+      end
+    else
+      local ad = AD.get and AD.get(id)
+      if ad then
+        if ad.kind == "heli" then c = "heli"
+        elseif ad.bomber then c = "bomber"
+        else
+          local it = TT.byVeh and TT.byVeh[id]
+          c = (it and it.col == 3) and "attacker" or "fighter"   -- 科技树「攻击机 / 轰炸机」那一列
+        end
+      end
+    end
+    cache[id] = c or false
+    return c
+  end
+  -- 型号 id、科技树键（tree.xxx 的 xxx）、或者 workspace.Ents 里的实体模型
+  function G.unitClass(x)
+    if typeof(x) == "Instance" then
+      local id = x:GetAttribute("Model")
+      local c = clsOfId(id)
+      if c then return c end
+      local cat = x:GetAttribute("Cat")
+      if cat == "inf" then return "inf" end
+      if cat == "ship" then return "ship" end
+      if cat == "air" then return "fighter" end
+      if cat == "fort" then return "fort" end
+      return "mt"
+    end
+    if type(x) == "string" then
+      local c = clsOfId(x)
+      if c then return c end
+      local it = TT.byKey and TT.byKey[x]
+      if it then return clsOfId(it.play or it.veh or it.base or it.model) end
+    end
+    return nil
+  end
+
+  -- 图形：每种一组方块 { x, y, w, h, 转角, 圆角 }（框里的比例，0～1；转角度数绕方块中心）
+  local SH = {
+    mt = {   -- 中型坦克（主战坦克）：履带、车体、炮塔、炮管
+      { 0.06, 0.62, 0.88, 0.15, 0, 0.5 }, { 0.10, 0.49, 0.80, 0.14 }, { 0.30, 0.36, 0.34, 0.14 }, { 0.62, 0.405, 0.36, 0.05 },
+    },
+    ht = {   -- 重型坦克：高车体、大炮塔、粗炮管
+      { 0.04, 0.63, 0.92, 0.16, 0, 0.5 }, { 0.06, 0.45, 0.88, 0.19 }, { 0.24, 0.29, 0.42, 0.17 }, { 0.64, 0.35, 0.34, 0.065 },
+    },
+    lt = {   -- 轻型坦克（步战车、侦察车也算）：小车体、小炮塔、短炮
+      { 0.14, 0.64, 0.72, 0.13, 0, 0.5 }, { 0.18, 0.52, 0.64, 0.13 }, { 0.36, 0.42, 0.24, 0.11 }, { 0.58, 0.455, 0.24, 0.04 },
+    },
+    td = {   -- 坦克歼击车：没炮塔，车体前面斜着收、长炮从车体伸出去
+      { 0.06, 0.62, 0.88, 0.15, 0, 0.5 }, { 0.10, 0.43, 0.62, 0.20 }, { 0.62, 0.47, 0.18, 0.16, -38 }, { 0.66, 0.465, 0.34, 0.05 },
+    },
+    spaa = {   -- 自行防空炮：两根炮管斜着朝天
+      { 0.10, 0.64, 0.80, 0.14, 0, 0.5 }, { 0.14, 0.51, 0.72, 0.14 }, { 0.34, 0.38, 0.30, 0.14 },
+      { 0.50, 0.25, 0.34, 0.045, -42 }, { 0.54, 0.31, 0.34, 0.045, -42 },
+    },
+    arty = {   -- 自行火炮：大方炮塔、长炮管抬起来
+      { 0.06, 0.64, 0.88, 0.14, 0, 0.5 }, { 0.10, 0.51, 0.80, 0.14 }, { 0.22, 0.34, 0.40, 0.18 }, { 0.52, 0.27, 0.44, 0.05, -26 },
+    },
+    fighter = {   -- 战斗机（俯视，机头朝上）：机身、后掠的主翼、平尾
+      { 0.46, 0.06, 0.08, 0.86, 0, 0.5 }, { 0.17, 0.44, 0.36, 0.09, 26 }, { 0.47, 0.44, 0.36, 0.09, -26 },
+      { 0.31, 0.80, 0.18, 0.06, 18 }, { 0.51, 0.80, 0.18, 0.06, -18 },
+    },
+    attacker = {   -- 攻击机：平直的主翼，翼下挂弹
+      { 0.455, 0.08, 0.09, 0.84, 0, 0.5 }, { 0.06, 0.38, 0.88, 0.10 }, { 0.30, 0.80, 0.40, 0.07 },
+      { 0.20, 0.50, 0.06, 0.10, 0, 0.5 }, { 0.74, 0.50, 0.06, 0.10, 0, 0.5 },
+    },
+    bomber = {   -- 轰炸机：粗机身、大翼展、四台发动机
+      { 0.44, 0.05, 0.12, 0.90, 0, 0.5 }, { 0.02, 0.36, 0.96, 0.11 }, { 0.28, 0.82, 0.44, 0.07 },
+      { 0.15, 0.30, 0.06, 0.13 }, { 0.30, 0.30, 0.06, 0.13 }, { 0.64, 0.30, 0.06, 0.13 }, { 0.79, 0.30, 0.06, 0.13 },
+    },
+    heli = {   -- 直升机（侧面，机头朝右）：旋翼、机身、尾梁、尾桨
+      { 0.04, 0.26, 0.86, 0.04 }, { 0.45, 0.28, 0.04, 0.12 }, { 0.30, 0.38, 0.40, 0.24, 0, 0.45 },
+      { 0.06, 0.45, 0.30, 0.06 }, { 0.04, 0.34, 0.05, 0.18 }, { 0.32, 0.68, 0.36, 0.03 },
+    },
+    ship = {   -- 舰船（侧面）：船体、舰桥、桅杆
+      { 0.06, 0.56, 0.84, 0.14 }, { 0.84, 0.52, 0.14, 0.12, 30 }, { 0.36, 0.40, 0.26, 0.16 }, { 0.47, 0.22, 0.04, 0.20 },
+    },
+    inf = { { 0.32, 0.32, 0.36, 0.36, 0, 1 } },
+    fort = { { 0.22, 0.30, 0.56, 0.40 } },
+  }
+  G.unitShapes = SH   -- 测试用
+  local function block(parent, b, px, col)
+    local f = Instance.new("Frame")
+    f.Name = "G"
+    f.BorderSizePixel = 0
+    f.BackgroundColor3 = col
+    f.AnchorPoint = Vector2.new(0.5, 0.5)
+    f.Position = UDim2.fromScale(b[1] + b[3] / 2, b[2] + b[4] / 2)
+    f.Size = UDim2.fromOffset(math.max(1, b[3] * px), math.max(1, b[4] * px))
+    f.Rotation = b[5] or 0
+    if b[6] then
+      local c = Instance.new("UICorner")
+      c.CornerRadius = UDim.new(b[6] >= 1 and 0.5 or b[6] * 0.5, 0)
+      c.Parent = f
+    end
+    f.Parent = parent
+    return f
+  end
+  function G.unitGlyph(parent, cls, px, col, name)
+    local box = Instance.new("Frame")
+    box.Name = name or "UnitGlyph"
+    box.BackgroundTransparency = 1
+    box.BorderSizePixel = 0
+    box.Size = UDim2.fromOffset(px, px)
+    box:SetAttribute("Cls", cls)
+    for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
+    box.Parent = parent
+    return box
+  end
+  function G.unitGlyphColor(box, col, tr)
+    for _, f in ipairs(box:GetChildren()) do
+      if f:IsA("Frame") then
+        f.BackgroundColor3 = col
+        if tr then f.BackgroundTransparency = tr end
+      end
+    end
+  end
+  -- 换兵种（小地图的点一直留着，车换了兵种就重画）
+  function G.unitGlyphSet(box, cls, px, col)
+    if box:GetAttribute("Cls") == cls then return box end
+    for _, f in ipairs(box:GetChildren()) do f:Destroy() end
+    box:SetAttribute("Cls", cls)
+    for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
+    return box
+  end
+end
+
+return WtIcons
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="281">
+          <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——M 键大地图页（用户 11-25：「交战给我改成这样的画面 按m放大地图」「按m打开地图是这样的」——
 --   战雷那张图：左边一栏这一局的情况、出击阵容、任务目标；右边一张带网格坐标的大地图）
@@ -135415,7 +135775,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——机库里选涂装、贴花（用户 11-25「全部都做」⑯）
@@ -135559,7 +135919,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——局内出击页（战雷的「重生界面」）
@@ -136011,7 +136371,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式坦克界面（用户 11-24 夜「把整个游戏做成战雷」②：坦克战雷化）
@@ -137303,7 +137663,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式车辆受伤的样子（用户 11-26「很多载具自带爆反……不同部位被击中也要有不同效果，如弹药舱燃烧、
@@ -137677,7 +138037,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——车组语音（用户 11-25「全部都做」⑬：战雷的「击穿！」「跳弹」「着火了」「炮长阵亡」「装填完毕」）
@@ -137783,7 +138143,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——透视自己的车（按住 X 的 X 光）
@@ -139578,7 +139938,7 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="287">
+    <Item class="ModuleScript" referent="288">
       <Properties>
         <string name="Name">PluginTasks</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -139669,7 +140029,7 @@ end
       </Properties>
     </Item>
   </Item>
-  <Item class="Script" referent="288">
+  <Item class="Script" referent="289">
     <Properties>
       <string name="Name">全面大战场插件_右键存成本地插件</string>
       <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
