@@ -412,7 +412,7 @@ function Wt.init(G)
     end
     local payload = { op = "wtHit", id = e.id, veh = e.def.id, r = res.r, kill = res.kill, why = res.why, fire = res.fire, blow = res.blow,
       parts = out, pen = res.pen and math.floor(res.pen) or nil, arm = res.eff and math.floor(res.eff) or nil, ang = res.ang and math.floor(res.ang) or nil,
-      dist = res.dist and math.floor(res.dist) or nil, xr = extra, tk = e.treeKey }   -- tk：科技树出的车（界面写科技树里的名字）
+      dist = res.dist and math.floor(res.dist) or nil, xr = extra, tk = e.treeKey, lb = res.lb }   -- tk：科技树出的车（界面写科技树里的名字）；lb 打在哪块板上（Lang 的 wt.pl.<lb>）
     if P and P.pl and G.P[P.pl] == P then G.R.Drive:FireClient(P.pl, payload) end
     if not res.kill then
       msgTo(e, { op = "wtHurt", r = res.r, parts = out, fire = res.fire, from = s.src and s.src.name, xr = extra })
@@ -449,23 +449,17 @@ function Wt.init(G)
   -- X 光回放的弹种（客户端 WtHud 按它放不同的慢放；用户待办「不同弹种击中的 X 光效果不一样」）：表里写了 sub 就用它，没写按参数推：
   --   heat 破甲 / tandem 串联破甲 / he 杀爆 / hesh 碎甲 / ac 机炮机枪的小弹 / ds 脱壳穿甲（每公里掉 50 毫米以上的老弹）/
   --   fs 长杆尾翼稳定脱壳穿甲（弹芯长）/ ap 全口径穿甲 / aphe 穿甲爆破（带炸药，穿进去延时爆）
-  local SUB_KEY = { br412d = "aphe" }   -- 59 式的钝头穿甲弹：苏式 BR-412 一族带炸药
-  local ammoKey = nil
-  local function xrSub(a)
-    if a.sub then return a.sub end
-    if not ammoKey then
-      ammoKey = {}
-      for k, v in pairs(W.AMMO or {}) do ammoKey[v] = k end
-      for k, v in pairs(W.WPN or {}) do ammoKey[v] = k end
-    end
-    local key = ammoKey[a]
-    if key and SUB_KEY[key] then return SUB_KEY[key] end
-    if a.t == "ce" then return a.tandem and "tandem" or "heat" end
-    if a.t == "he" or a.t == "hesh" then return a.t end
-    if (a.p0 or 0) < 120 then return "ac" end
-    if (a.fall or 0) >= 50 then return "ds" end
-    if (a.core or 0) >= 2.8 then return "fs" end
-    return "ap"
+  --   12-01 挪到 WtDamage.subOf（客户端的穿深指示也按它定跳弹门槛，两边要一样）
+  local xrSub = W.subOf
+
+  -- 真外形（12-01，WtDamage.hitPlate）：一段弹道（世界坐标：起点、整段向量；extra 往后再多看几格）打这辆车的哪块装甲板，没打着装甲（命中盒里的空当）nil。
+  --   w：这一发的武器表（按它的弹种算板厚、跳弹门槛）；返回的板另外带 wp / wn：打中的点、板朝外的法线（世界坐标）
+  --   （同客户端的穿深指示：都走 WtDamage.plateWorld）
+  function G.wtShapeRay(e, origin, vec, w, extra)
+    local d = e and e.def
+    if not d or not e.root then return nil end
+    local a = W.ammoOf(w)
+    return W.plateWorld(d, e.root.CFrame, e.ty or 0, origin, vec, a.t, xrSub(a), nil, extra)
   end
 
   -- 炮弹、火箭弹、导弹直接打在车上：返回 "ric"（调用方按原来那套弹开）、true（这一发管完了，别再按血量扣）、nil（不是这套管的车）
@@ -499,25 +493,41 @@ function Wt.init(G)
     return true
   end
 
+  -- 12-01（真外形）：打在哪块板上按 WtDamage.hitPlate——Ents.lua stepShots 顺着这一步的弹道算好了（res.plate：位置、法线就是那块板的）；
+  --   直接调的（测试、老代码只给了打中的点）顺着来向在那一点前后找；那一条线上没有装甲（盒子里的空当）返回 nil（不归这里管）。
+  --   板厚、入射角、等效厚度、跳弹机会都是那块真板子的（WtDamage 文件头：平着正对打过来还是表里那个数）；先穿过了履带的按间隔装甲扣穿深（W.spaced）；
+  --   只打在履带上（车底下、贴着履带擦过去）：履带挨一下，这一发就停在那里，不算击穿
   function G.wtShellHit(e, s, res)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
     if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
-    local p = base:PointToObjectSpace(res.Position)
     local vel = s.vel.Magnitude > 1e-3 and s.vel.Unit or (e.root.CFrame.Position - res.Position).Unit
     local dir = base:VectorToObjectSpace(vel)
     local yaw = e.ty or 0
+    local H = res.plate
+    if not H then
+      local R = math.max(d.L, d.W, d.H) + 4
+      H = G.wtShapeRay(e, res.Position - vel * R, vel * (R * 2), s.w)
+      if not H then return nil end
+      res = { Instance = res.Instance, Position = H.wp, Normal = H.wn, Material = res.Material, plate = H }
+    end
+    local p = H.p
     local distM = ((s.p0 or res.Position) - res.Position).Magnitude / M
     local pen, a = W.pen(s.w, distM)
-    local zone, face, weak, n, _, dq = W.where(d, p, dir, yaw)
-    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
-    local mm = W.armor(d, zone, face, a.t) * weak
-    local eff = W.effective(mm, ang, a.t)
+    local zone, face = H.zone, H.face
+    local ang, mm, eff = H.ang, H.mm, H.eff   -- 碎甲弹的倾角影响小得多：hitPlate 按弹种（sub = hesh）算好了
     local sub = xrSub(a)
-    -- 碎甲弹：炸药饼拍在装甲上起爆，靠冲击波崩内壁——倾角影响小得多（斜着打也拍得开），能崩下来就算「打穿」（没有弹芯，只有内壁碎片）
-    if sub == "hesh" then eff = mm * (1 + 0.35 * (1 / math.max(math.cos(math.rad(math.min(ang, 80))), 0.17) - 1)) end
+    if zone == "trk" then
+      local out = {}
+      external(e, p, (a.t == "he") and 60 or 45, out, s.src)
+      hole(e, res, vel, "np", "hull")
+      local rr = { r = "np", dist = distM, pen = pen, eff = eff, ang = ang }
+      sendHit(e, s, rr, out, nil)
+      after(e, s.src, rr, {})
+      return true
+    end
     local ek = (s.kind == "shell") and G.eraShell and G.eraShell(e, s, res.Position)   -- 爆反挡了这一发（Era.lua 已经引爆了那块）
     if not ek and s.kind ~= "shell" and G.eraBlast then   -- 火箭弹、导弹：顺着来向找爆反块
       local m = G.eraBlast(res.Position, s.w, s.vel)
@@ -527,12 +537,18 @@ function Wt.init(G)
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end
-    local rr = { dist = distM, pen = pen, eff = eff, ang = ang }
     local out = {}
+    -- 先穿过了履带（间隔装甲，WtDamage.spaced）：履带挨一下；动能弹掉履带那几毫米，破甲弹在履带上就起爆、隔着空当打侧面
+    if H.trk then
+      external(e, H.trkP, 45, out, s.src)
+      pen = W.spaced(H, pen, a.t)
+    end
+    local rr = { dist = distM, pen = pen, eff = eff, ang = ang, lb = H.label }
     local seed = math.floor((res.Position.X * 13 + res.Position.Z * 7 + now() * 97) % 100000) + 1
     local xr = { p = { p.X, p.Y, p.Z }, d = { dir.X, dir.Y, dir.Z }, ty = yaw, seed = seed, half = a.spall or 18, n = a.n or 0,
-      core = 0, zone = zone, face = face, sub = sub, tan = a.tandem or nil, bl = a.blast }
-    local rp = W.ricochet(a.t, ang)
+      core = 0, zone = zone, face = face, sub = sub, tan = a.tandem or nil, bl = a.blast,
+      nv = { math.floor(H.n.X * 1000) / 1000, math.floor(H.n.Y * 1000) / 1000, math.floor(H.n.Z * 1000) / 1000 }, lb = H.label, trk = H.trk or nil }
+    local rp = H.rp
     if rp > 0 and math.random() < rp then
       hole(e, res, vel, a.t == "ce" and "np" or "ric", zone)
       if a.t == "ce" then   -- 破甲弹太斜：引信不发火 / 射流打不进
