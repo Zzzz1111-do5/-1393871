@@ -135,10 +135,16 @@ do
     print(string.format("     %s %4.1f %-7s 到顶 %.2f 马赫  %s %.2f  射程 %4.1f 公里  过载 %2d%s  第 1 秒 %4.1f G", cls(id), brOf[id], id, r.peak,
       (cls(id) == "雷达") and "8 公里处" or "3 公里处", (cls(id) == "雷达") and r.m8 or r.m3, r.reach, w.g, w.tvc and ("+" .. w.tvc) or "   ", r.g1))
   end
+  -- 真弹本来就强、问题在挂它的那一型分级偏低的：不改导弹数据，单独列出来（告诉用户，要不要调那一型的分级用户定）
+  local BR_NOTE = {
+    ["aim92>igla"] = "OH-58D 基奥瓦勇士（8.7，12-01 另一个对话加的）挂毒刺：毒刺真弹就比针-V 快（750 / 570 米每秒）、射程远——是这架的分级偏低，不是导弹数据",
+  }
   local bad = {}
   for _, a in ipairs(rows) do
     for _, b in ipairs(rows) do
-      if cls(a) == cls(b) and brOf[b] - brOf[a] >= 0.65 then   -- a 低一档以上、b 高
+      if cls(a) == cls(b) and brOf[b] - brOf[a] >= 0.65 and BR_NOTE[a .. ">" .. b] then
+        print("     提醒：" .. a .. "（" .. brOf[a] .. "）全面压过 " .. b .. "（" .. brOf[b] .. "）——" .. BR_NOTE[a .. ">" .. b])
+      elseif cls(a) == cls(b) and brOf[b] - brOf[a] >= 0.65 then   -- a 低一档以上、b 高
         local ra, rb = R0[a], R0[b]
         local mid = (cls(a) == "雷达") and "m8" or "m3"
         local ga, gb = aam[a].g + (aam[a].tvc or 0), aam[b].g + (aam[b].tvc or 0)
