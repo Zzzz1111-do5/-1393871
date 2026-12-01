@@ -120,6 +120,8 @@ services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled
 services.append(Item('Lighting', 'Lighting', props=[('float', 'Brightness', '2.2'), ('float', 'ClockTime', '2.3'), ('float', 'EnvironmentDiffuseScale', '1'),
                                                     ('float', 'EnvironmentSpecularScale', '1'), ('bool', 'GlobalShadows', 'true'),
                                                     ('token', 'LightingStyle', '0'), ('bool', 'PrioritizeLightingQuality', 'false')]))
+# 新版（2022）材质（同 tools/build.luau 的说明：没写就是旧版材质，体素地形的自定义沙色发白、和外面零件拼的地形对不上）
+services.append(Item('MaterialService', 'MaterialService', props=[('bool', 'Use2022MaterialsXml', 'true')]))
 # 导入过一次的原模型（models/imported/*.rbxm）：tools/build.luau 会塞进 ServerStorage.ImportedModels；这里读不了二进制 rbxm，有的话提示用 Lune 打包
 imp_dir = os.path.join(ROOT, 'models', 'imported')
 if os.path.isdir(imp_dir) and any(n.endswith(('.rbxm', '.rbxmx')) for n in os.listdir(imp_dir)):

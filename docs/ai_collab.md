@@ -814,6 +814,23 @@
 
 ## 合并记录
 
+- **12-01 深夜 F 第三十四包：交战区沙色、飞机的目标标记和一键锁定**
+  - **沙色**（用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：体素地形和零件 / 网格给的是同一个 HoggarTerrain.COLORS.Sand、同一种材质，
+    真机里体素发白。地点文件里从来没写过 MaterialService.Use2022Materials（没写 = 旧版材质）；旧版地形的自定义颜色是在原贴图上偏
+    （默认沙色 (143,126,95)，我们给 (238,192,112)）。**tools/build.luau / build_rbxlx.py 现在写 Use2022Materials = true**
+    （存档里的属性名是 Use2022MaterialsXml；游戏脚本、插件都改不了这一项）。**没法在这里确认新版材质下两边是不是真的对上了**——
+    兜底：Settings.lua 新滑条 sand（「交战区沙色」，−50～+20%）：只动本机 Terrain 的 Sand 材质色（往深里调时蓝、绿多减一点），两秒重设一次
+    （服务器换图会盖掉）。别的 AI 以后调地形颜色记得现在是新版材质
+  - **目标标记**（用户「我要能清晰看见几公里外的目标 并且锁定 目前飞机我不知道怎么 那个雷达跟摆设一样」）：新模块 Client/AirMarks.lua——
+    开飞机 / 直升机时画面上标敌方实体：敌机 ≤ 28000 格且 Map.rayGround 不被地形挡（一个目标一秒查一次）红菱形 + 公里数；
+    G.airRadarContacts() 里的（雷达扫到的，更远的也算）绿菱形；地面 veh / fort / lcm / lcac / ship ≤ 14000 格红方框。
+    准星（G.flyAimDir，Fly.lua 新导出 = lookDir()）5° 里最近的那个框大一号、写型号（tree.<键> / veh.<型号>）；有雷达、没锁着、G.radarSees 过的
+    下面写「Y 锁定」。st.rdLock 的那架不画；st.eo / st.bsight 时整个不画（**没碰吊舱那套**）。G.airMarks() 给测试 / 别的界面看
+  - **Y 一键锁**：Radar.lua 新 G.radarAcquire(st, dir, cone)——dir 附近 cone 度里 sees() 过的（万向架 / 量程 / 置零 / 地杂波 / RCS 照旧）、
+    不是友机的、离 dir 最近的那架，当场记进 seen（屏上出亮点）并返回；没有返回 nil + 最近那架看不见的原因。
+    Fly.lua G.flyRadarLock：先 radarAcquire(5°) → 屏上选中的 → radarNext → radarAcquire(12°)；都没有按原因提示
+    （rd.whyFov / whyRange / whyNotch / whyClutter，新文字）。锁定距离、STT、雷达弹那套没动
+  - 测试 tools/mock/airmarks.lua（新）；radar.lua 等回归见提交说明
 - **12-01 深夜 F 第三十三包：进图前先把地图加载好**（用户「你改成 我进地图前 先让地图预加载好再进去」）
   - 原来试驾（Tech.lua prepArea，11-28）只等服务器把出生点一带的体素写出来；客户端照镜头铺的东西（HoggarFar 零件远景 / DuneTiles 网格 /
     BigRocks / Pebbles）镜头还在机库、进去以后才铺；局内出击（deployVeh）没有加载画面

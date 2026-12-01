@@ -113,8 +113,13 @@ st.wi = slot
 st.lock, st.lockT, st.rdSel = nil, 0, nil
 R.run(1)
 check(st.lock == nil, "侧飞的目标锁不上")
+-- 12-01 深夜（用户「那个雷达跟摆设一样」）：Y 先锁准星附近雷达看得见的（Radar.lua G.radarAcquire），不用等波束扫到、不用先按 R——
+--   所以这里把它摆回正前方、照旧横着飞（视线上的速度是 0：置零，雷达真看不见）：锁不上，提示也说是侧着飞被滤掉了
+--   （原来它已经横着飞出去十来度、视线上有了速度，雷达其实看得见，只是亮点暗掉了，提示「雷达屏上没有目标」）
+setFoe(p0 + V3(0, 0, -5000), V3(220, 0, 0))
+T.runUntil(function() return C.radarSees(st, fem) == false end, 1)
 altKey(Enum.KeyCode.F)
-check(st.lock == nil and #T.texts(C.T("rd.noTgt")) > 0, "雷达屏上没有：Y 锁不上，提示「雷达屏上没有目标」")
+check(st.lock == nil and st.rdLock == nil and #T.texts(C.T("rd.whyNotch")) > 0, "正前方侧着飞（置零）：Y 锁不上，提示侧着飞被雷达滤掉了")
 setFoe(p0 + V3(0, 0, -5000), V3(0, 0, 220))
 local onScope = T.runUntil(function() return C.radarHas(st, fem) end, 3)
 check(onScope, "迎头飞来：扫到了，雷达屏上有它")

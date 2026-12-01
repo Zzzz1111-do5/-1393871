@@ -157,6 +157,17 @@ L.GlobalShadows = true
 L.EnvironmentDiffuseScale = 1
 L.EnvironmentSpecularScale = 1
 
+-- 新版（2022）材质（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格，
+--   两边给的是同一个沙色（HoggarTerrain.COLORS.Sand）、同一种材质，可是这个地点文件一直没写 MaterialService.Use2022Materials——没写就是旧版材质：
+--   旧版地形的自定义颜色是「在原贴图上按（给的颜色 − 默认颜色）偏」，默认沙色 (143,126,95) 很暗、我们给的 (238,192,112) 亮得多，
+--   本来就浅的沙子贴图被推得发白；零件那边是「颜色 × 细节纹」，出来就是给的那个赭黄——所以交战区比外面白。
+--   新版材质的地形默认沙色是 (207,203,167)（Roblox 文档 Materials 页的默认颜色表），地形和零件按同一套办法上色（Roblox 发新版材质时说的：
+--   地形和零件要能对上颜色）。游戏脚本改不了这一项（Roblox 脚本权限），只能写进地点文件；在 Studio 里是 MaterialService 的属性 Use2022Materials
+--   （存档里的名字是 Use2022MaterialsXml）。还差一点的话设置里有「交战区沙色」滑条（Client/Settings.lua）
+if not pcall(function() game:GetService("MaterialService").Use2022Materials = true end) then
+	print("注意：这个 Lune 写不了 MaterialService.Use2022Materials——在 Studio 里选中 MaterialService，把 Use2022Materials 勾上")
+end
+
 -- Lune 把 Source 写成 <string>，Studio 认的是 <ProtectedString>：逐个改过来（CDATA 里的内容不动）
 local function protectSource(xml)
 	local parts, pos, fixed = {}, 1, 0

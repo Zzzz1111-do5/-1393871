@@ -647,6 +647,49 @@ function Radar.init(G)
   end
   local tmpA = {}
 
+  -- 准星附近直接截获（12-01 深夜用户「我要能清晰看见几公里外的目标 并且锁定 目前飞机我不知道怎么 那个雷达跟摆设一样」）：
+  --   原来要锁一架得先等波束扫到它（±60° × 4 行一帧要好几秒）、屏上出了亮点、按 R 选中、再按 Y——新手根本走不到这一步。
+  --   现在 Y 先看准星（dir）附近 cone 度里：雷达看得见的（万向架、量程、置零、地杂波、RCS 照旧算；友机不要）离准星最近的那架，
+  --   当场记一笔「扫到了」（屏上马上有亮点）、返回它，Fly.lua 接着照老规矩查锁定距离、进单目标跟踪。
+  --   没有：返回 nil、离准星最近的那架为什么看不见（off / fov / range / notch / clutter；附近压根没有敌机是 nil）
+  function G.radarAcquire(st, dir, cone)
+    if not st or st ~= lastSt or not st.rd or typeof(dir) ~= "Vector3" then return nil end
+    if not S.on then return nil, "off" end
+    local cosC = math.cos(rad(cone or 8))
+    local p0 = st.cf.Position
+    local best, bd, bDist = nil, -2, 0
+    local why1, d1 = nil, -2
+    for _, em in ipairs(hostiles(st)) do
+      local root = em:FindFirstChild("Root")
+      if root and friend[em] ~= true then
+        local to = root.CFrame.Position - p0
+        local dist = to.Magnitude
+        if dist > 1 then
+          local dd = dir:Dot(to / dist)
+          if dd > cosC then
+            local ok, why = sees(st, em)
+            if ok then
+              if dd > bd then best, bd, bDist = em, dd, dist end
+            elseif dd > d1 then
+              why1, d1 = why, dd
+            end
+          end
+        end
+      end
+    end
+    if not best then return nil, why1 end
+    local root = best:FindFirstChild("Root")
+    local f, r = hzBasis(st.cf)
+    local a = angles(tmpA, st.cf, f, r, root.CFrame.Position)
+    local sr = seen[best]
+    if not sr then
+      sr = {}
+      seen[best] = sr
+    end
+    sr.t, sr.az, sr.dist, sr.friend = os.clock(), a.hAz, bDist, false
+    return best
+  end
+
   ---------------------------------------------------------------- 每帧
 
   function G.radarStep(st, dt)

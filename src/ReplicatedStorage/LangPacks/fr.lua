@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2206 / 2613 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2208 / 2621 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -73,6 +73,9 @@ return {
     ["air.restWait"] = "En attente · équipe au sol dans {1} s",
     ["air.stall"] = "DÉCROCHAGE",
     ["air.tooFast"] = "TROP RAPIDE · RÉDUISEZ LES GAZ",
+    ["am.fireKey"] = "F  TIR",
+    ["am.lockKey"] = "Y  VERROUILLER",
+    ["am.locked"] = "VERROUILLÉ",
     ["ammo.s.ap"] = "AP",
     ["ammo.s.apbc"] = "APBC",
     ["ammo.s.apcr"] = "APCR",
@@ -862,6 +865,10 @@ return {
     ["rd.noTgt"] = "Aucun contact radar",
     ["rd.scanT"] = "Balayage ±{1}° · {2} barres (trame {3} s)",
     ["rd.unlock"] = "Verrouillage radar relâché",
+    ["rd.whyClutter"] = "Cette cible est noyée dans le fouillis de sol",
+    ["rd.whyFov"] = "Cette cible est hors du champ du radar : tournez vers elle",
+    ["rd.whyNotch"] = "Cette cible vole en travers et est filtrée (notch)",
+    ["rd.whyRange"] = "Cette cible est hors de portée du radar",
     ["redeem.bad"] = "Code invalide",
     ["redeem.none"] = "Tout le contenu de ce code est déjà débloqué",
     ["redeem.ok"] = "Code utilisé : {1} véhicules débloqués",
@@ -2007,6 +2014,7 @@ return {
     ["Balance "] = "Solde ",
     ["Ballistic telescope"] = "Lunette balistique",
     ["Battle"] = "Combat",
+    ["Battle-zone sand tone"] = "Teinte du sable de la zone de combat",
     ["Bomb"] = "Bombe",
     ["Bombs"] = "Bombes",
     ["Bonus +"] = "Bonus +",
@@ -2137,6 +2145,7 @@ return {
     ["Hunter-killer digital reticle (auto-track)"] = "Réticule numérique chasseur-tueur (suivi auto)",
     ["IFV"] = "VCI",
     ["II NIGHT"] = "INTENSIFICATION",
+    ["If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)"] = "Si le sable de la zone de combat paraît plus clair ou plus sombre que le terrain autour : gauche = plus soutenu, droite = plus pâle (local)",
     ["Image intensifier"] = "Intensificateur de lumière",
     ["Improved parts"] = "Pièces améliorées",
     ["In battle"] = "Au combat",

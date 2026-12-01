@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（2205 / 2613 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2207 / 2621 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -73,6 +73,9 @@ return {
     ["air.restWait"] = "Esperando · personal de tierra en {1} s",
     ["air.stall"] = "PÉRDIDA",
     ["air.tooFast"] = "DEMASIADO RÁPIDO · REDUCE GASES",
+    ["am.fireKey"] = "F  DISPARAR",
+    ["am.lockKey"] = "Y  FIJAR",
+    ["am.locked"] = "FIJADO",
     ["ammo.s.ap"] = "AP",
     ["ammo.s.apbc"] = "APBC",
     ["ammo.s.apcr"] = "APCR",
@@ -864,6 +867,10 @@ return {
     ["rd.noTgt"] = "Sin contactos de radar",
     ["rd.scanT"] = "Barrido ±{1}° · {2} barras (cuadro {3} s)",
     ["rd.unlock"] = "Fijación de radar liberada",
+    ["rd.whyClutter"] = "Ese objetivo se pierde en el eco del terreno",
+    ["rd.whyFov"] = "Ese objetivo está fuera del campo del radar: gira hacia él",
+    ["rd.whyNotch"] = "Ese objetivo vuela de través y queda filtrado (notch)",
+    ["rd.whyRange"] = "Ese objetivo está fuera del alcance del radar",
     ["redeem.bad"] = "Código no válido",
     ["redeem.none"] = "Todo lo de este código ya está desbloqueado",
     ["redeem.ok"] = "Código canjeado: {1} vehículos desbloqueados",
@@ -2006,6 +2013,7 @@ return {
     ["Balance "] = "Saldo ",
     ["Ballistic telescope"] = "Telescopio balístico",
     ["Battle"] = "Batalla",
+    ["Battle-zone sand tone"] = "Tono de la arena en la zona de combate",
     ["Bomb"] = "Bomba",
     ["Bombs"] = "Bombas",
     ["Bonus +"] = "Bonificación +",
@@ -2136,6 +2144,7 @@ return {
     ["Hunter-killer digital reticle (auto-track)"] = "Retícula digital cazador-asesino (seguimiento automático)",
     ["IFV"] = "VCI",
     ["II NIGHT"] = "INTENSIFICADOR",
+    ["If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)"] = "Si la arena de la zona de combate se ve más clara u oscura que el terreno de alrededor: izquierda = más intensa, derecha = más pálida (solo local)",
     ["Image intensifier"] = "Intensificador de imagen",
     ["Improved parts"] = "Piezas mejoradas",
     ["In battle"] = "En combate",

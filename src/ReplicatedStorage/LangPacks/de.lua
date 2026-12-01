@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（2191 / 2613 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（2193 / 2621 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -74,6 +74,9 @@ return {
     ["air.restWait"] = "Warten · Bodenpersonal in {1} s",
     ["air.stall"] = "STRÖMUNGSABRISS",
     ["air.tooFast"] = "ZU SCHNELL · GAS RAUS",
+    ["am.fireKey"] = "F  FEUER",
+    ["am.lockKey"] = "Y  AUFSCHALTEN",
+    ["am.locked"] = "AUFGESCHALTET",
     ["ammo.s.ap"] = "AP",
     ["ammo.s.apbc"] = "APBC",
     ["ammo.s.apcr"] = "APCR",
@@ -866,6 +869,10 @@ return {
     ["rd.noTgt"] = "Keine Radarkontakte",
     ["rd.scanT"] = "Suche ±{1}° · {2} Zeilen (Bild {3} s)",
     ["rd.unlock"] = "Radaraufschaltung gelöst",
+    ["rd.whyClutter"] = "Das Ziel verschwindet im Bodenclutter",
+    ["rd.whyFov"] = "Das Ziel liegt außerhalb des Radarsichtfelds: Nase darauf richten",
+    ["rd.whyNotch"] = "Das Ziel fliegt quer und wird herausgefiltert (Notch)",
+    ["rd.whyRange"] = "Das Ziel liegt außerhalb der Radarreichweite",
     ["redeem.bad"] = "Ungültiger Code",
     ["redeem.none"] = "Alles aus diesem Code ist bereits freigeschaltet",
     ["redeem.ok"] = "Code eingelöst: {1} Fahrzeuge freigeschaltet",
@@ -1985,6 +1992,7 @@ return {
     ["Balance "] = "Guthaben ",
     ["Ballistic telescope"] = "Ballistisches Zielfernrohr",
     ["Battle"] = "Gefecht",
+    ["Battle-zone sand tone"] = "Sandton im Kampfgebiet",
     ["Bomb"] = "Bombe",
     ["Bombs"] = "Bomben",
     ["Bonus +"] = "Bonus +",
@@ -2115,6 +2123,7 @@ return {
     ["Hunter-killer digital reticle (auto-track)"] = "Hunter-Killer-Digitalstrichplatte (Zielverfolgung)",
     ["IFV"] = "Schützenpanzer",
     ["II NIGHT"] = "RESTLICHT",
+    ["If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)"] = "Wenn der Sand im Kampfgebiet heller oder dunkler als das Umland wirkt: links = kräftiger, rechts = blasser (nur lokal)",
     ["Image intensifier"] = "Restlichtverstärker",
     ["Improved parts"] = "Verbesserte Teile",
     ["In battle"] = "Im Gefecht",

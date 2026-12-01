@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2613 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2284 / 2621 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -74,6 +74,9 @@ return {
     ["air.restWait"] = "停止中 · {1} 秒後に地上要員が補給",
     ["air.stall"] = "失速",
     ["air.tooFast"] = "速すぎ · スロットルを絞れ",
+    ["am.fireKey"] = "F 発射",
+    ["am.lockKey"] = "Y ロック",
+    ["am.locked"] = "ロック中",
     ["ammo.s.ap"] = "AP",
     ["ammo.s.apbc"] = "APBC",
     ["ammo.s.apcr"] = "APCR",
@@ -883,6 +886,10 @@ return {
     ["rd.noTgt"] = "レーダー目標なし",
     ["rd.scanT"] = "走査 ±{1}° · {2} バー（1 フレーム {3} 秒）",
     ["rd.unlock"] = "レーダーロック解除",
+    ["rd.whyClutter"] = "照準付近の目標は地表すれすれで、グラウンドクラッターに埋もれています",
+    ["rd.whyFov"] = "照準付近の目標はレーダーの視野外です：機首を向けてください",
+    ["rd.whyNotch"] = "照準付近の目標は横行しており、レーダーに除去されています（ノッチ）",
+    ["rd.whyRange"] = "照準付近の目標は遠すぎてレーダーに映りません",
     ["redeem.bad"] = "無効なコード",
     ["redeem.none"] = "このコードの車両はすべて解放済み",
     ["redeem.ok"] = "コード交換成功：車両 {1} 両を解放",
@@ -2090,6 +2097,7 @@ return {
     ["Balance "] = "所持 ",
     ["Ballistic telescope"] = "弾道目盛り望遠照準器",
     ["Battle"] = "交戦中",
+    ["Battle-zone sand tone"] = "交戦区域の砂の色合い",
     ["Bomb"] = "爆弾",
     ["Bombs"] = "爆弾",
     ["Bonus +"] = "ボーナス +",
@@ -2222,6 +2230,7 @@ return {
     ["Hunter-killer digital reticle (auto-track)"] = "ハンターキラー式デジタルレティクル（自動追尾）",
     ["IFV"] = "歩兵戦闘車",
     ["II NIGHT"] = "微光暗視",
+    ["If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)"] = "交戦区域の砂が周囲の地形より明るい／暗いときに調整：左で濃く、右で淡く（自分の画面のみ）",
     ["Image intensifier"] = "イメージインテンシファイア",
     ["Improved parts"] = "改良部品",
     ["In battle"] = "交戦中",

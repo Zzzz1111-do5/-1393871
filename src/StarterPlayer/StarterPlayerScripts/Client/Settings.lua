@@ -30,8 +30,9 @@ function Settings.init(G)
   -- airAim 固定翼操纵（mouse 战雷鼠标瞄准 / kb 纯键盘）、camRoll 纯键盘时镜头跟着机身滚转几成（0 地平线水平）
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
+  -- sand：交战区沙色（见下面 sandTone）
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far",
+    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far", sand = 0,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
@@ -115,6 +116,40 @@ function Settings.init(G)
     end
   end
 
+  -- 交战区沙色（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格——
+  --   同一个色值（HoggarTerrain.COLORS.Sand）两套上色办法，画出来不一定一样深。地点文件里已经换成新版材质（tools/build.luau：
+  --   Use2022Materials，地形和零件按同一套办法上色）；还差一点的话这里调：只动本机体素地形的沙色（外面的零件 / 网格不动），
+  --   往负里调更深、更黄（红 × (1 + s)、绿 × (1 + 1.15 s)、蓝 × (1 + 1.5 s)：发白就是蓝、绿偏多），往正里调更浅；0 = 不动。
+  --   服务器开服、换图时会重设地形颜色（复制过来把本机改的盖掉）：两秒看一次，不一样就再设一遍
+  local function sandTone()
+    local s = (tonumber(P.sand) or 0) / 100
+    local Map = G.Map
+    if not Map then
+      local okM, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)
+      Map = okM and m or nil
+    end
+    local c = Map and Map.COLORS and Map.COLORS.Sand
+    if typeof(c) ~= "Color3" then return end
+    if s == 0 and not G.sandToned then return end   -- 从来没调过：不碰地形
+    local kr, kg, kb = 1 + s, 1 + s * ((s < 0) and 1.15 or 1), 1 + s * ((s < 0) and 1.5 or 1)
+    local want = Color3.new(math.clamp(c.R * kr, 0, 1), math.clamp(c.G * kg, 0, 1), math.clamp(c.B * kb, 0, 1))
+    pcall(function()
+      local T = workspace.Terrain
+      local cur = T:GetMaterialColor(Enum.Material.Sand)
+      if math.abs(cur.R - want.R) + math.abs(cur.G - want.G) + math.abs(cur.B - want.B) > 0.004 then
+        T:SetMaterialColor(Enum.Material.Sand, want)
+      end
+      G.sandToned = true
+    end)
+  end
+  G.sandToneNow = sandTone   -- 测试用
+  task.spawn(function()
+    while true do
+      task.wait(2)
+      pcall(sandTone)
+    end
+  end)
+
   G.uiRefit = G.uiRefit or {}   -- 界面比例变了要重新排的（TechUI 的机库、这一页）
   local function apply()
     G.sensK, G.aimSensK, G.invertY = P.sens, P.aim, P.invY == true
@@ -149,6 +184,7 @@ function Settings.init(G)
       G.uiScaleK = P.ui
       for _, f in ipairs(G.uiRefit) do pcall(f) end
     end
+    pcall(sandTone)
   end
   apply()
   -- 鼠标这一帧挪了多少（已经乘过灵敏度、开镜灵敏度，反转了 Y）
@@ -330,6 +366,9 @@ function Settings.init(G)
       opts = { { 0.85, L("紧凑（85%）", "Compact (85%)") }, { 1, L("标准（100%）", "Standard (100%)") }, { 1.15, L("大（115%）", "Large (115%)") }, { 1.3, L("特大（130%）", "Extra large (130%)") } },
       note = L("机库、科技树、设置整体放大，字更清楚", "Scales the hangar, tech tree and settings") },
     { cat = "main", key = "gamma", kind = "slider", zh = "灰度校正", en = "Brightness", lo = -0.1, hi = 0.1, step = 0.01, fmt = function(v) return string.format("%+.2f", v) end },
+    { cat = "main", key = "sand", kind = "slider", zh = "交战区沙色", en = "Battle-zone sand tone", lo = -50, hi = 20, step = 2,
+      fmt = function(v) return string.format("%+d%%", v) end,
+      note = L("交战区的沙子和外面深浅不一样时调：往左更深更黄，往右更浅；只改你自己看到的", "If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)") },
     { cat = "main", key = "gfx", kind = "drop", zh = "画质", en = "Graphics quality",
       opts = { { "auto", L("自动（按帧率调）", "Auto (follows frame rate)") }, { "low", L("低", "Low") }, { "mid", L("中", "Medium") }, { "high", L("高", "High") },
         { "ultra", L("极高", "Ultra") } },

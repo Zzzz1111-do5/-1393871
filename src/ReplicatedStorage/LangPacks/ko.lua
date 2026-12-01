@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2282 / 2613 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2284 / 2621 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -74,6 +74,9 @@ return {
     ["air.restWait"] = "정지 중 · {1}초 후 지상 요원 보급",
     ["air.stall"] = "실속",
     ["air.tooFast"] = "너무 빠름 · 스로틀을 줄여라",
+    ["am.fireKey"] = "F 발사",
+    ["am.lockKey"] = "Y 락온",
+    ["am.locked"] = "락온됨",
     ["ammo.s.ap"] = "AP",
     ["ammo.s.apbc"] = "APBC",
     ["ammo.s.apcr"] = "APCR",
@@ -883,6 +886,10 @@ return {
     ["rd.noTgt"] = "레이더 목표 없음",
     ["rd.scanT"] = "스캔 ±{1}° · {2}바(1프레임 {3}초)",
     ["rd.unlock"] = "레이더 락온 해제",
+    ["rd.whyClutter"] = "조준점 근처의 목표가 지면에 붙어 지면 클러터에 묻혔습니다",
+    ["rd.whyFov"] = "조준점 근처의 목표가 레이더 시야 밖에 있습니다: 기수를 돌리세요",
+    ["rd.whyNotch"] = "조준점 근처의 목표가 옆으로 비행해 레이더에서 걸러졌습니다(노치)",
+    ["rd.whyRange"] = "조준점 근처의 목표가 너무 멀어 레이더에 잡히지 않습니다",
     ["redeem.bad"] = "잘못된 코드",
     ["redeem.none"] = "이 코드의 차량은 모두 이미 해금되었습니다",
     ["redeem.ok"] = "코드 교환 성공: 차량 {1}대 해금",
@@ -2090,6 +2097,7 @@ return {
     ["Balance "] = "보유 ",
     ["Ballistic telescope"] = "탄도 눈금 망원 조준경",
     ["Battle"] = "교전 중",
+    ["Battle-zone sand tone"] = "교전 구역 모래 색조",
     ["Bomb"] = "폭탄",
     ["Bombs"] = "폭탄",
     ["Bonus +"] = "보너스 +",
@@ -2222,6 +2230,7 @@ return {
     ["Hunter-killer digital reticle (auto-track)"] = "헌터킬러 디지털 조준선(자동 추적)",
     ["IFV"] = "보병전투차",
     ["II NIGHT"] = "미광 야간",
+    ["If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)"] = "교전 구역 모래가 주변 지형보다 밝거나 어두울 때 조정: 왼쪽은 진하게, 오른쪽은 연하게(내 화면만)",
     ["Image intensifier"] = "영상 증폭기",
     ["Improved parts"] = "개량 부품",
     ["In battle"] = "교전 중",

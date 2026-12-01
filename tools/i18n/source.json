@@ -8331,6 +8331,41 @@
 "en": "Too far to lock (within {1} km)"
 },
 {
+"key": "rd.whyFov",
+"zh": "准星附近的目标出了雷达的视场：把机头转过去",
+"en": "That target is outside the radar's field of view: turn toward it"
+},
+{
+"key": "rd.whyRange",
+"zh": "准星附近的目标太远，雷达还看不见",
+"en": "That target is beyond radar range"
+},
+{
+"key": "rd.whyNotch",
+"zh": "准星附近的目标侧着飞，被雷达滤掉了（置零）",
+"en": "That target is flying across you and is filtered out (notch)"
+},
+{
+"key": "rd.whyClutter",
+"zh": "准星附近的目标贴着地面，埋在地杂波里",
+"en": "That target is hidden in ground clutter"
+},
+{
+"key": "am.lockKey",
+"zh": "Y 锁定",
+"en": "Y  LOCK"
+},
+{
+"key": "am.locked",
+"zh": "已锁定",
+"en": "LOCKED"
+},
+{
+"key": "am.fireKey",
+"zh": "F 发射",
+"en": "F  FIRE"
+},
+{
 "key": "rd.lockOff",
 "zh": "目标偏离机头太多，转过去再锁",
 "en": "Target too far off the nose — turn toward it"
@@ -14076,6 +14111,13 @@
 ]
 },
 {
+"zh": "交战区沙色",
+"en": "Battle-zone sand tone",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "灰度校正",
 "en": "Brightness",
 "files": [
@@ -14296,6 +14338,13 @@
 {
 "zh": "鼠标瞄准时准星走多快（再乘上面的总灵敏度）",
 "en": "How fast the mouse-aim reticle moves (times the overall setting)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "交战区的沙子和外面深浅不一样时调：往左更深更黄，往右更浅；只改你自己看到的",
+"en": "If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -17772,6 +17821,12 @@
 "Radar is off (press 0)",
 "The radar can't see that target",
 "Too far to lock (within {1} km)",
+"That target is outside the radar's field of view: turn toward it",
+"That target is beyond radar range",
+"That target is flying across you and is filtered out (notch)",
+"That target is hidden in ground clutter",
+"Y  LOCK",
+"F  FIRE",
 "Target too far off the nose — turn toward it",
 "Radar lock released",
 "mechanically scanned",
@@ -18587,6 +18642,7 @@
 "Aircraft mouse sensitivity",
 "Auto (follows frame rate)",
 "Auto-retract landing gear after takeoff",
+"Battle-zone sand tone",
 "Brightness",
 "Camera roll (keyboard)",
 "Camera shake",
@@ -18617,6 +18673,7 @@
 "Hover: forward",
 "How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices",
 "How fast the mouse-aim reticle moves (times the overall setting)",
+"If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)",
 "Interface scale",
 "Invert mouse Y",
 "Keyboard",

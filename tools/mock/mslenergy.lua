@@ -61,7 +61,7 @@ local hi = fire(V3(-1000, HIGH, 6000), fwd * w.speed)
 lo.age, hi.age = w.burn + 0.1, w.burn + 0.1   -- 发动机都已经关了：只看滑翔
 run(6)
 local kl, kh = spdOf(lo), spdOf(hi)
-check(math.abs(kh - kl) < 0.01, string.format("同样满速出手滑 6 秒：低处 %.2f 倍、高处（%d 格）%.2f 倍", kl, HIGH, kh))
+check(math.abs(kh - kl) < 0.01, string.format("同样满速出手滑 6 秒：低处 %.2f 倍、高处（%.0f 格）%.2f 倍", kl, HIGH, kh))
 lo.life, hi.life = 0, 0
 
 print("③ 爬升掉速")

@@ -1690,12 +1690,30 @@ function Fly.init(G)
       toastT("rd.unlock")
       return
     end
-    local em = st.rdSel or (G.radarNext and G.radarNext(st, nil))
-    if not em then toastT((G.radarOn and not G.radarOn()) and "rd.isOff" or "rd.noTgt") return end
+    -- 先挑准星附近的（12-01 深夜用户「我要能清晰看见几公里外的目标 并且锁定……那个雷达跟摆设一样」，Radar.lua G.radarAcquire）：
+    --   准星 5° 以内有雷达看得见的敌机——就锁它（不用等波束扫到、不用先按 R 选）；没有再照老规矩锁屏上选中的 / 离扫描中心最近的；
+    --   屏上也没有：把圈放宽到 12° 再找一次。都没有：说为什么（雷达关着 / 准星附近那架出了万向架、太远、侧着飞被滤掉、贴地）
+    local aimD = lookDir()
+    local em, whyA = nil, nil
+    if G.radarAcquire then em, whyA = G.radarAcquire(st, aimD, 5) end
+    if not em and st.rdSel and G.radarHas and G.radarHas(st, st.rdSel) then em = st.rdSel end
+    if not em and G.radarNext then em = G.radarNext(st, nil) end
+    if not em and G.radarAcquire then
+      local w2
+      em, w2 = G.radarAcquire(st, aimD, 12)
+      whyA = whyA or w2
+    end
+    if not em then
+      local WHY = { off = "rd.isOff", fov = "rd.whyFov", range = "rd.whyRange", notch = "rd.whyNotch", clutter = "rd.whyClutter" }
+      toastT(((G.radarOn and not G.radarOn()) and "rd.isOff") or WHY[whyA or ""] or "rd.noTgt")
+      return
+    end
     st.rdSel = em
     local ok, why, arg = radarLockOn(em)
     if not ok then toastT(why, arg) end
   end
+  -- 平显上的目标标记（Client/AirMarks.lua）问：现在按 Y 会锁谁（准星 5° 里雷达看得见的那架；不记「扫到了」，只是看一眼）
+  G.flyAimDir = function() return st and lookDir() or nil end
   -- 选中这一架（手机点雷达屏上的亮点用，第 7 步接）：要在雷达屏上
   function G.flyPickTarget(em)
     if not st or not st.rd or not (G.radarHas and G.radarHas(st, em)) then return false end
