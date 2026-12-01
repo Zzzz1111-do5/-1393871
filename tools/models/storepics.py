@@ -25,7 +25,7 @@ SHEET_W, SHEET_H = 1024, 512
 # 同一个外形（正面看分不出来）的几种弹共用一张：AIM-9M = AIM-9L、AIM-7F / 阿斯派德 = AIM-7M、R-74M2 = R-73、R-27ER = R-27R、
 #   9M114 = 9M120（同一种发射筒弹）、雷霆-2 = GBU-12（宝石路一类）、GBU-32 / 38 = GBU-31（联合直接攻击弹药，只差粗细）、FFAR 火箭巢 = 九头蛇（同一种 19 管巢）
 ALIAS = {'aim9m': 'aim9l', 'aim7f': 'aim7m', 'aspide': 'aim7m', 'r74': 'r73', 'r27er': 'r27r', 'shturm': 'ataka', 'lt2': 'gbu12',
-         'gbu32': 'gbu31', 'gbu38': 'gbu31', 'ffar': 'hydra'}
+         'gbu32': 'gbu31', 'gbu38': 'gbu31', 'ffar': 'hydra', 'hydra7': 'hydra'}
 
 
 def w_keys():

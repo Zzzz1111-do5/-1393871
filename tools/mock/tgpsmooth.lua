@@ -8,6 +8,9 @@ R.runScript = function(script, ...)
   local terrain = R.services.ReplicatedStorage:FindFirstChild("MapHoggar")
   if terrain and not terrain:GetAttribute("CameraFixture") then
     local source, count = terrain.Source:gsub("local function natH%(x, z%)", "local function natH(x, z) do return PLAIN end", 1)
+    if count == 0 then   -- 阿哈加尔第三版（12-01 夜）：高度函数换了名字（整张图一张面：heightAt）
+      source, count = terrain.Source:gsub("local function heightAt%(x, z%)", "local function heightAt(x, z) do return PLAIN end", 1)
+    end
     assert(count == 1)
     terrain.Source = source
     terrain:SetAttribute("CameraFixture", true)

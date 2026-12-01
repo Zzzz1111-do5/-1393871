@@ -104,8 +104,29 @@ if troot then
 end
 
 print("④ 地面点（AREA）")
-local gp = V3(x + 300, 0, z - 900)
-gp = V3(gp.X, G.Map.ground(gp.X, gp.Z), gp.Z)
+-- 挑一块从直升机上看得见的空地（12-01 夜：第三版地图是三百米高的沙丘，固定挑「右前方九百格」那一点可能在丘背后——
+--   十字对着它打到的是前面的坡；也别挑在石头上）
+local gp = nil
+do
+  local eye = st.cf.Position
+  local function clear(b)
+    for i = 1, 30 do
+      local q = eye + (b - eye) * (i / 31)
+      if G.Map.height(q.X, q.Z) > q.Y - 4 then return false end
+    end
+    return true
+  end
+  for _, o in ipairs({ { 300, -900 }, { 200, -700 }, { -300, -800 }, { 400, -600 }, { 0, -600 }, { -200, -500 }, { 150, -400 }, { -150, -350 }, { 0, -300 } }) do
+    local gx, gz = x + o[1], z + o[2]
+    local c = V3(gx, G.Map.ground(gx, gz), gz)
+    if clear(c) and not (G.Map.rockAt and G.Map.rockAt(gx, gz, 60)) then
+      gp = c
+      break
+    end
+  end
+end
+check(gp ~= nil, "找到一块看得见的空地")
+if not gp then gp = V3(x + 300, G.Map.ground(x + 300, z - 900), z - 900) end
 lookAt(gp)
 R.run(0.3)
 lookAt(gp)

@@ -278,6 +278,11 @@ R.run(0.2)
 check(not T.visible(panel), "再按 F1 关上")
 
 print("⑧ 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后，设置里要能调这些」）")
+-- 先爬到离地两百六十格以上（12-01 夜：第三版地图是三百米高的沙丘——前面几项飞下来离地只剩三四十格，悬停着往旁边平移、按 Z 降一点
+--   就落到坡上了，落了地按 W 当然不往前飞，后面仪表那几项的速度也全是 0）
+T.key(Enum.KeyCode.W, true)
+T.runUntil(function() return st.cf.Position.Y - G.Map.height(st.cf.Position.X, st.cf.Position.Z) > 260 end, 40)
+T.key(Enum.KeyCode.W, false)
 st.camPitch = -0.15
 R.run(3)
 T.tap(Enum.KeyCode.H)

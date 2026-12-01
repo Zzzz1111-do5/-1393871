@@ -84,7 +84,9 @@ check(js.bsight == true, "按 F7：开轰炸瞄准镜")
 check(perf == nil or perf.Enabled ~= true, "同一下 F7 没开性能面板")
 check(js.wl[js.wi] == "b250", "选上了炸弹（" .. tostring(js.wl[js.wi]) .. "）")
 local lk = cam.CFrame.LookVector
-check(lk.Y < -0.3, string.format("镜头往下看（视线 y %.2f）", lk.Y))
+-- （往下看多少跟地形有关：离地 700 格平飞、六百多格 / 秒，炸弹落在前面四千格，视线 y ≈ −0.16；原来的图出生点在高处、前面的地低得多，
+--   所以以前写的是 −0.3——12-01 夜第三版地图出生点和前面的沙丘差不多高。十字是不是对着落点由下一条查）
+check(lk.Y < -0.1, string.format("镜头往下看（视线 y %.2f）", lk.Y))
 local imp = js.bsImp
 local sp = imp and cam:WorldToViewportPoint(imp)
 local vs = cam.ViewportSize

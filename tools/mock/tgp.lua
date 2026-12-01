@@ -41,7 +41,24 @@ for _, pp in ipairs(Map.POINTS) do
     for k = 0, 23 do
       local a = k / 24 * math.pi * 2
       local sx, sz = x + math.cos(a) * 300, z + math.sin(a) * 300
-      if Map.isLand(sx, sz) and Map.slope(sx, sz) < 0.15 and not (Map.bldAt and Map.bldAt(sx, sz, 40)) then
+      -- （12-01 夜并进第三版地图：据点四周摆了一圈大石头——靶车旁边、往东挪 60 格的地方、南边镜头看过来的线上都不能有石头，
+      --   不然十字对着车打到的是石头）
+      local rockNear = false
+      if Map.rockAt then
+        for _, o in ipairs({ { 0, 0 }, { 60, 0 }, { 0, 150 }, { 60, 150 }, { 0, 300 }, { 30, -150 } }) do
+          if Map.rockAt(sx + o[1], sz + o[2], 110) then rockNear = true end
+        end
+      end
+      -- 南边 7000 格、高 2200 格的飞机看得见这里（第三版的沙丘有三百米高：中间别隔着丘顶）
+      local seen = true
+      do
+        local h0 = Map.height(sx, sz)
+        for i = 1, 40 do
+          local t = i / 40
+          if Map.height(sx, sz + 7000 * t) > h0 + 3 + 2200 * t - 12 then seen = false end
+        end
+      end
+      if Map.isLand(sx, sz) and Map.slope(sx, sz) < 0.15 and Map.slope(sx + 60, sz) < 0.2 and not rockNear and seen and not (Map.bldAt and Map.bldAt(sx, sz, 40)) then
         spot = { x = sx, z = sz }
         break
       end
