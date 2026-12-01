@@ -4,6 +4,13 @@
 --   · 疏密按地面：砾石平原、火山高原最密，石头城附近（落下来的碎块）密，开阔的沙地稀，沙海里几乎没有；路、基地、盐沼、菜园里没有
 --   · 大多是深褐发黑的（太阳晒黑的沙漆），一成多是砂岩色的；方块、楔形、角锥混着摆，半埋在沙里
 --   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线、不投影子
+--   12-01 晚 用户「碎石子可以做流体优化」——照流式加载那一套做（同一天另一个对话给房子、本机摆的石头做了「平滑的 streaming」）：
+--   · 镜头走一两格只补走进圈的那几条、收走出圈的那几条（原来每过一格把三千来格整个重扫一遍、重排队）；一下子换了地方才整圈重扫
+--   · 新摆出来的那一格淡入（Client/Stream.lua 的 G.fadeIn），不一颗颗蹦出来；进场时身边那一圈一次摆满，不淡
+--   · 石子落在真画出来的地面上：体素那一块里按射线打地形（坑、车辙、炸塌的地方都贴着，原来按地形函数，体素四格一格、坡上会悬空或埋掉），
+--     外面按远处地形画出来的那一层
+--   · 交战区外是沙海（12-01 晚「交战区外都弄成这种崎岖的沙地」）：不撒，一格只看一眼在不在交战区里（不再取地形、材质）
+--   · 机器跟不上（自动画质 G.perfK 低）：半径缩到六成（160 → 96 格），每帧给的时间也少
 local Pebbles = {}
 
 function Pebbles.init(G)
@@ -14,6 +21,9 @@ function Pebbles.init(G)
   local now = os.clock
 
   local CELL, RAD, POOL = 7, 160, 2600
+  local rad = RAD          -- 现在的半径（格；按 G.perfK 缩）
+  local fadeOn = false     -- 头一遍（身边那一圈一次摆满）不淡，之后新摆出来的淡入
+  local nFull, nInc, nFaded, nOut = 0, 0, 0, 0   -- 整圈重扫几次、只补边上几次、淡入了几颗、交战区外跳过几格（测试、性能面板看）
   local PARK = CF(0, -60000, 0)
   local folder = nil
   local pool, free = {}, {}
@@ -83,24 +93,45 @@ function Pebbles.init(G)
     return 0
   end
 
-  -- 地面多高：坦克战场外面按远处地形画出来的那一层（HoggarFar 的 G.farGround：楔形拼的三角形，和地形函数差一点），石子不会悬空、埋掉
-  local function gh(x, z)
+  -- 地面多高：体素那一块里按射线打真地形（打不着——还没写到、没流进来——按地形函数）；外面按远处地形画出来的那一层
+  --   （HoggarFar 的 G.farGround：楔形拼的三角形，和地形函数差一点）——石子不会悬空、埋掉
+  local rayP = RaycastParams.new()
+  rayP.FilterType = Enum.RaycastFilterType.Include
+  rayP.FilterDescendantsInstances = { workspace.Terrain }
+  local function inCore(x, z)
+    local C = Map.HT and Map.HT.CORE
+    return C ~= nil and x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1
+  end
+  local function gh(x, z, hint)
+    if inCore(x, z) then
+      local y0 = (hint or Map.height(x, z)) + 40
+      local r = workspace:Raycast(V(x, y0, z), V(0, -120, 0), rayP)
+      if r then return r.Position.Y end
+      return Map.height(x, z)
+    end
     local f = G.farGround and G.farGround(x, z)
     return f or Map.height(x, z)
   end
-  local function fill(i, k)
+  -- 交战区外（沙海）：不撒
+  local function outside(x, z)
+    local HT = Map.HT
+    return HT ~= nil and HT.outK ~= nil and HT.outK(x, z) > 0.6
+  end
+  local function fill(i, k, fade)
     local list = false
     local x0, z0 = i * CELL, k * CELL
     local cx, cz = x0 + CELL * (0.15 + 0.7 * rnd(i, k, 3)), z0 + CELL * (0.15 + 0.7 * rnd(i, k, 4))
-    local h = gh(cx, cz)
-    local m = Map.material(cx, cz, h, 0)
-    local d = density(cx, cz, m)
+    local out = outside(cx, cz)
+    if out then nOut += 1 end
+    local h = (not out) and gh(cx, cz) or 0
+    local m = (not out) and Map.material(cx, cz, h, 0) or nil
+    local d = m and density(cx, cz, m) or 0
     if d > 0.005 then
       for q = 0, 2 do
         if rnd(i, k, 10 + q) < d * (1 / (1 + q * 1.4)) then
           local x = x0 + CELL * rnd(i, k, 20 + q)
           local z = z0 + CELL * rnd(i, k, 30 + q)
-          local y = (q == 0) and h or gh(x, z)
+          local y = (q == 0) and h or gh(x, z, h)
           local u = rnd(i, k, 40 + q)
           local s = 0.45 + 1.7 * u ^ 2.2
           if m ~= MAT.Sand and rnd(i, k, 45 + q) < 0.12 then s *= 1.8 end
@@ -123,7 +154,13 @@ function Pebbles.init(G)
     end
     cells[key(i, k)] = list
     nCells += 1
-    if list then nShown += #list end
+    if list then
+      nShown += #list
+      if fade and G.fadeIn then
+        G.fadeIn(list)
+        nFaded += #list
+      end
+    end
   end
   local function release(kk)
     local list = cells[kk]
@@ -139,37 +176,85 @@ function Pebbles.init(G)
     flush()
   end
 
-  local lastScan, ci0, ck0 = 0, nil, nil
-  local queue = {}
+  -- 一行（格子号 k）落在圆（中心 c0i、c0k，半径平方 r2）里的 i 区间（不在：nil）
+  local function rowSpan(k, c0i, c0k, r2)
+    local dk = k - c0k
+    local s = r2 - dk * dk
+    if s < 0 then return nil end
+    local w = floor(sqrt(s))
+    return c0i - w, c0i + w
+  end
+  local lastScan, ci0, ck0, R0 = 0, nil, nil, nil
+  local queue = {}   -- { i, k, 淡不淡 }：从尾巴上拿（近的在后面）
+  local function sortQueue(ci, ck)
+    for _, c in ipairs(queue) do c[4] = (c[1] - ci) ^ 2 + (c[2] - ck) ^ 2 end
+    table.sort(queue, function(a, b) return a[4] > b[4] end)
+  end
   local function scan(p)
     local ci, ck = floor(p.X / CELL), floor(p.Z / CELL)
-    if ci == ci0 and ck == ck0 then return end
-    ci0, ck0 = ci, ck
-    local R = math.ceil(RAD / CELL)
-    local R2 = (R + 0.5) ^ 2
-    -- 远了的格子收回来
-    for kk, _ in pairs(cells) do
-      local i = kk // 131072 - 65536
-      local k = kk % 131072 - 65536
-      if (i - ci) ^ 2 + (k - ck) ^ 2 > (R + 2) ^ 2 then release(kk) end
-    end
-    -- 没摆的格子排队：近的先
-    table.clear(queue)
-    for di = -R, R do
-      for dk = -R, R do
-        local d2 = di * di + dk * dk
-        if d2 <= R2 and cells[key(ci + di, ck + dk)] == nil then
-          queue[#queue + 1] = { ci + di, ck + dk, d2 }
+    local R = math.ceil(rad / CELL)
+    if ci == ci0 and ck == ck0 and R == R0 then return end
+    local R2, RK2 = (R + 0.5) ^ 2, (R + 2.5) ^ 2   -- 摆的圈、收的圈（多留两格：在边上来回晃不反复收了又摆）
+    if ci0 and R == R0 and math.abs(ci - ci0) <= 2 and math.abs(ck - ck0) <= 2 then
+      -- 走了一两格：只看两个圆不重合的那几条
+      nInc += 1
+      local RK = R + 3
+      -- 一行里 [a, b] 去掉 [c, d] 剩下的（最多两段）逐个格子交给 f
+      local function minus(a, b, c, d, k, f)
+        if not c then
+          for i = a, b do f(i, k) end
+          return
+        end
+        for i = a, math.min(b, c - 1) do f(i, k) end
+        for i = math.max(a, d + 1), b do f(i, k) end
+      end
+      local function drop(i, k)
+        local kk = key(i, k)
+        if cells[kk] ~= nil then release(kk) end
+      end
+      local function add(i, k)
+        if cells[key(i, k)] == nil then queue[#queue + 1] = { i, k, fadeOn, 0 } end
+      end
+      for k = ck0 - RK, ck0 + RK do   -- 收：旧的收圈里、新的收圈外
+        local a0, b0 = rowSpan(k, ci0, ck0, RK2)
+        if a0 then
+          local a1, b1 = rowSpan(k, ci, ck, RK2)
+          minus(a0, b0, a1, b1, k, drop)
+        end
+      end
+      for k = ck - R - 1, ck + R + 1 do   -- 摆：新的摆圈里、旧的摆圈外（旧圈里没摆完的还在队里）
+        local a1, b1 = rowSpan(k, ci, ck, R2)
+        if a1 then
+          local a0, b0 = rowSpan(k, ci0, ck0, R2)
+          minus(a1, b1, a0, b0, k, add)
+        end
+      end
+    else
+      -- 一下子换了地方、半径变了：整圈重扫
+      nFull += 1
+      for kk, _ in pairs(cells) do
+        local i = kk // 131072 - 65536
+        local k = kk % 131072 - 65536
+        if (i - ci) ^ 2 + (k - ck) ^ 2 > RK2 then release(kk) end
+      end
+      table.clear(queue)
+      for di = -R, R do
+        for dk = -R, R do
+          if di * di + dk * dk <= R2 and cells[key(ci + di, ck + dk)] == nil then
+            queue[#queue + 1] = { ci + di, ck + dk, fadeOn, 0 }
+          end
         end
       end
     end
-    table.sort(queue, function(a, b) return a[3] > b[3] end)   -- 从尾巴上拿：近的在后面
+    ci0, ck0, R0 = ci, ck, R
+    sortQueue(ci, ck)
   end
 
   local function start()
     clearAll()
     table.clear(queue)
-    ci0, ck0 = nil, nil
+    ci0, ck0, R0 = nil, nil, nil
+    fadeOn = false
     on = (Map.HT ~= nil) and not workspace:GetAttribute("FarMeshOff")
     if on and not folder then
       folder = Instance.new("Folder")
@@ -192,6 +277,9 @@ function Pebbles.init(G)
       local want = g ~= nil and (p.Y - g) < 400
       if (folder.Parent ~= nil) ~= want then folder.Parent = want and workspace or nil end
       if not want then return end
+      -- 机器跟不上：半径按自动画质缩（六成到原样，按一成一档，免得来回整圈重扫）
+      local k = math.floor(math.clamp(G.perfK or 1, 0.6, 1) * 10 + 0.5) / 10
+      rad = RAD * k
       scan(p)
     end
     if folder.Parent == nil then return end
@@ -199,16 +287,21 @@ function Pebbles.init(G)
     local budget = 0.0015 * math.clamp(G.perfK or 1, 0.5, 1.2)
     if G.preload then budget = 0.006 end   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
     local t0 = now()
+    local R2 = ((R0 or 0) + 0.5) ^ 2
     while #queue > 0 and now() - t0 < budget do
       local c = table.remove(queue)
-      if cells[key(c[1], c[2])] == nil then fill(c[1], c[2]) end
+      -- 排着的时候镜头已经走开了（不在圈里了）：不摆
+      if cells[key(c[1], c[2])] == nil and ci0 and (c[1] - ci0) ^ 2 + (c[2] - ck0) ^ 2 <= R2 then fill(c[1], c[2], c[3]) end
     end
+    if #queue == 0 then fadeOn = true end   -- 身边那一圈摆满了：之后新摆的淡入
     flush()
   end)
 
   G.onMap(function() start() end)
   start()
-  G.pebbleStats = function() return { cells = nCells, shown = nShown, pool = #pool, queue = #queue } end
+  G.pebbleStats = function()
+    return { cells = nCells, shown = nShown, pool = #pool, queue = #queue, full = nFull, inc = nInc, faded = nFaded, out = nOut, rad = rad }
+  end
 end
 
 return Pebbles
