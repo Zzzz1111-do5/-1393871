@@ -75696,9 +75696,13 @@ function Coach.init(G)
     local nv = 0
     if show and G.radarContacts and G.unitGlyph then
       local vl = {}
+      -- 离自己（人 / 开着的车）多远；都没有才按镜头
+      local chr = me.Character
+      local hp0 = chr and chr:FindFirstChild("HumanoidRootPart")
+      local myP = (G.drive and G.drive.em and G.drive.em.PrimaryPart and G.drive.em.PrimaryPart.Position) or (hp0 and hp0.Position) or cp
       for _, c in ipairs(G.radarContacts()) do
         if c.team == mine and c.kind ~= "inf" and c.model then
-          local d = (c.pos - cp).Magnitude
+          local d = (c.pos - myP).Magnitude
           if d > 25 and d < 1500 then table.insert(vl, { c = c, d = d }) end
         end
       end
