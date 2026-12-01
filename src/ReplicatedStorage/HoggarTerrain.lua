@@ -225,30 +225,58 @@ local function star(x, z, lam, seed)
   return env ^ 1.6 * (0.62 + 0.38 * min(1, arms))
 end
 -- 沙面的起伏（不算台地、火山）：kv 0 是交战的谷里（沙丘矮，车开得过、车体能藏）
+T.duneFns = { crescent = crescent, seif = seif, star = star }   -- 测试用（tools/mock/hoggarband.lua 量各层沙丘的平均高）
+
+-- 带限（用户 12-01「把远景做到以假乱真」）：远处地形（HoggarFar）的格子比这层沙丘的波长还粗时，按格子去取会一会儿取到峰、
+--   一会儿取到谷——远看一道道斜纹、摩尔纹（混叠），粗圈按五点取最高还把它放大，三角面之间明暗乱跳，就是「一块块」的假。
+--   这里按「波长 / 采样间距」平滑地淡出：三倍多照原样，两倍以下换成这一层的平均高（tools/mock/hoggarband.lua 量的：
+--   新月形小的 0.348、几百格以上的 0.262，纵向沙垄 0.227，星状沙山 0.188；噪声那层平均 0）——平均高不变，远处整体不会抬高、压低。
+--   坦克战场的体素、Map.height（撞地、寻路）采样间距只有几格，比值远大于三倍，完全不变
+local function band(lam, lod) if not lod or lod <= 0 then return 1 end return smooth(2, 3.2, lam / lod) end
+local function cres(x, z, lam, seed, lod)
+  local f = band(lam, lod)
+  local mu = (lam < 700) and 0.348 or 0.262
+  if f >= 1 then return crescent(x, z, lam, seed) end
+  if f <= 0 then return mu end
+  return mu + f * (crescent(x, z, lam, seed) - mu)
+end
+local function seifB(x, z, lam, seed, lod)
+  local f = band(lam, lod)
+  if f >= 1 then return seif(x, z, lam, seed) end
+  if f <= 0 then return 0.227 end
+  return 0.227 + f * (seif(x, z, lam, seed) - 0.227)
+end
+local function starB(x, z, lam, seed, lod)
+  local f = band(lam, lod)
+  if f >= 1 then return star(x, z, lam, seed) end
+  if f <= 0 then return 0.188 end
+  return 0.188 + f * (star(x, z, lam, seed) - 0.188)
+end
+
 local function duneH(x, z, vd, erg, reg, X, Z, lod)
   local kv = smooth(0.86, 1.06, vd)
   local mod = 0.55 + 0.45 * noise(x / 6000, z / 6000, 9.9)
   local a1 = (5 + 5 * kv) * (1 - 0.85 * reg)
   local a2 = (8 + 20 * kv) * (1 - reg) * mod
   local h = 0
-  if lod < 160 then h += a1 * (crescent(x, z, 330, 1.1) - 0.3) end
-  if lod < 300 then h += (6 + 4 * kv) * (1 - reg) * (crescent(x, z, 640, 1.6) - 0.3) * (0.4 + 0.6 * mod) end
-  h += a2 * (crescent(x, z, 1250, 2.2) - 0.35)
-  h += (4 + 10 * kv) * noise(x / 4300, z / 4300, 5.5)
+  if lod < 160 then h += a1 * (cres(x, z, 330, 1.1, lod) - 0.3) end
+  if lod < 300 then h += (6 + 4 * kv) * (1 - reg) * (cres(x, z, 640, 1.6, lod) - 0.3) * (0.4 + 0.6 * mod) end
+  h += a2 * (cres(x, z, 1250, 2.2, lod) - 0.35)
+  h += (4 + 10 * kv) * noise(x / 4300, z / 4300, 5.5) * band(4300, lod)
   -- 沙海边上：一片片新月形沙丘往盆地里爬
   local edge = erg * (1 - erg) * 4
-  if edge > 0.02 then h += 26 * edge * crescent(x, z, 560, 6.1) * smooth(-0.1, 0.4, noise(x / 2600, z / 2600, 6.2)) end
+  if edge > 0.02 then h += 26 * edge * cres(x, z, 560, 6.1, lod) * smooth(-0.1, 0.4, noise(x / 2600, z / 2600, 6.2)) end
   if erg > 0.01 then
     local wStar = smooth(0.05, 0.45, noise(X / 26000, Z / 26000, 7.1)) * smooth(0.55, 0.95, erg)
     local wSeif = smooth(0.0, 0.4, noise(X / 22000, Z / 22000, 8.2)) * (1 - wStar)
     local wCres = max(0, 1 - wStar - wSeif)
     local A = 400 * erg * (0.62 + 0.38 * noise(x / 21000, z / 21000, 6.6))
     local big = 0
-    if wCres > 0 then big += wCres * crescent(x, z, 2300, 3.3) end
-    if wSeif > 0 then big += wSeif * 0.8 * seif(x, z, 1700, 3.9) end
-    if wStar > 0 then big += wStar * 1.25 * star(x, z, 3600, 4.4) end
+    if wCres > 0 then big += wCres * cres(x, z, 2300, 3.3, lod) end
+    if wSeif > 0 then big += wSeif * 0.8 * seifB(x, z, 1700, 3.9, lod) end
+    if wStar > 0 then big += wStar * 1.25 * starB(x, z, 3600, 4.4, lod) end
     h += A * big
-    if lod < 200 then h += 30 * erg * (crescent(x, z, 420, 7.7) - 0.3) end
+    if lod < 200 then h += 30 * erg * (cres(x, z, 420, 7.7, lod) - 0.3) end
   end
   return h
 end
@@ -1012,6 +1040,29 @@ local function ground(x, z, lod)
 end
 sampleNoRock = function(x, z) return (ground(x, z, 0)) end
 T.ground = ground
+
+-- 远处地形的大尺度深浅、冷暖（用户 12-01「把远景做到以假乱真」；只给客户端 HoggarFar 用，服务器写的体素不用）：
+--   真沙漠从天上看不是一种颜色——一大片一大片深浅不一样（地表砾石、风化层、沙子薄厚不同），顺着风还有一道道拉长的沙纹
+--   （和沙丘、沙垄同一个风向 WX / WZ）；原来同一种材质几十公里一个颜色，远看像一块块平涂的色块。
+--   返回 b 深浅（约 −0.6～0.6）、w 冷暖（约 −0.5～0.5）；离坦克战场越远越足：战场边上 400 格以内是 0（和体素接得上，用户 12-01
+--   「战区和战区外的颜色风格也要统一」），再往外 3000 格里慢慢加满。都是很平缓的噪声（八公里、两公里半、七百米三层），
+--   不是一块块的斑——原来按噪声一片片铺沙子被说过「像迷彩」，所以只改深浅、幅度很小（HoggarFar 乘 ±6% 上下）
+do
+  --   lod：取色的格子（同 sample）——细的那两层也按格子淡出（同下面沙丘的带限：格子比它粗还硬取，颜色一样会混叠成花斑）
+  function T.macro(x, z, lod)
+    local dx = max(CX0 - x, 0, x - CX1)
+    local dz = max(CZ0 - z, 0, z - CZ1)
+    local w = clamp((sqrt(dx * dx + dz * dz) - 400) / 3000, 0, 1)
+    if w <= 0 then return 0, 0 end
+    local along, across = x * WX + z * WZ, -x * WZ + z * WX
+    local lo = lod or 0
+    local f3 = (lo > 0) and smooth(2, 3.2, 1900 / lo) or 1
+    local f4 = (lo > 0) and smooth(2, 3.2, 700 / lo) or 1
+    local b = 0.5 * noise(x / 23000, z / 23000, 211.3) + 0.3 * noise(x / 7000, z / 7000, 212.7)
+      + 0.15 * f3 * noise(x / 1900, z / 1900, 213.1) + 0.25 * f4 * noise(along / 9000, across / 700, 214.9)
+    return b * w, noise(x / 15000, z / 15000, 215.5) * w
+  end
+end
 
 -- 地面高 h、种类、岩石露出多高、裂缝深、哪种岩石、砾石平原（0～1）、那块岩石多高、aux
 function T.sample(x, z, lod)

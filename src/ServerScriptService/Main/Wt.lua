@@ -16,6 +16,7 @@ local Wt = {}
 
 function Wt.init(G)
   local W = require(RS:WaitForChild("WtDamage"))
+  local PH = require(RS:WaitForChild("WtPhys"))   -- 车里的物理（12-01）：击穿以后弹芯、射流、破片怎么走、伤谁（见 inside）
   local Config = G.Config
   local V = Vector3.new
   local CF = CFrame.new
@@ -318,103 +319,51 @@ function Wt.init(G)
     if comps and it and it.comp and it.comp ~= "ext" and it.k ~= "breech" then comps[it.comp] = true end
   end
 
-  -- 击穿以后：弹芯 / 射流 + 一锥破片；HE 在里面炸。p、dir 底座系；sub 弹种（xrSub）
-  --   comps（12-01）：给了就记下弹芯、破片、炸开打到了哪几个舱（超压用）；heCrew：这一发的乘员伤亡由超压算（装药知道的杀爆弹），
-  --   下面「杀爆弹打穿了在里面炸一团」那一段就不再按固定半径伤人（只伤模块），免得算两遍、也不会隔着舱伤人
-  --   返回：穿甲爆破弹炸开的那一点（底座系；没炸 nil）
-  local function inside(e, a, p, dir, resid, out, flags, src, seed, sub, comps, heCrew)
+  -- 击穿以后：车里按物理走（WtPhys.lua，用户 12-01「给炮弹 导弹 机炮引入物理引擎在打到坦克内部的时候」）——
+  --   弹芯 / 射流 / 破片 / 装甲塞子 / 弹体碎片 / 碎甲片各按质量、速度一段段飞，穿过乘员、模块按留下的动能伤它
+  --   （发动机、炮闩这种实心的会把破片吃掉），打到内壁穿出去 / 弹开 / 嵌住 / 撞碎往回崩；穿甲爆破弹飞够延时距离炸开，
+  --   杀爆弹打穿了在里面炸。原来那套（写死长度的直线弹芯 + 一锥固定长度、只伤第一个碰到的破片射线）去掉了；
+  --   各弹种的伤害倍数（SUBFX 的 cd 弹芯 / sd 破片 / amk 殉爆 / fk 起火、n 片数 / half 锥角）照旧乘。
+  --   p、dir 底座系；pen 打到时的穿深、eff 这块板的等效厚度（毫米）；vImp 撞击速度（米 / 秒）；sub 弹种（xrSub）；返回 WtPhys 的结果
+  --   （r.burst.p：穿甲爆破弹 / 杀爆弹在车里炸开的那一点，底座系）
+  --   comps（同另一边 12-01 的超压）：给了就记下弹芯、破片、炸开打到了哪几个舱（超压只算这些舱）；heCrew：这一发的乘员伤亡由超压算
+  --   （装药知道的杀爆弹）——车里炸开那一团就不再伤人（只伤模块），免得算两遍、也不会隔着舱伤人；破片照样伤人
+  local function inside(e, a, p, dir, pen, eff, vImp, out, flags, src, seed, sub, comps, heCrew)
     local d, S = e.def, e.wt
     local yaw = e.ty or 0
     local fx = SUBFX[sub or ""] or FX0
-    local burstAt = nil
     local hitAmmo = function(c, k, fk) rollAmmo(e, c, k, fk or fx.fk, fx.amk, flags) end
-    -- 碎甲弹：从装甲内壁（命中点往里一点）崩出来
-    local o = p + dir * (fx.scab and 0.25 * M or 0.1)
-    local coreLen = (a.core or 0) * M * math.clamp(0.55 + resid / 350, 0.55, 1.5) * fx.core
-    local paths = { core = {}, spall = {} }
-    if coreLen > 0 then
-      local hits = W.trace(d, yaw, o, dir, coreLen, true)
-      for _, h in ipairs(hits) do
-        local c = S.byK[h.it.k]
-        hurt(e, c, ((h.it.kind == "crew") and CREW_DMG.core or MOD_DMG.core) * fx.cd, out, src)
-        hitAmmo(c, 0.7)
-        reach(comps, h.it)
-      end
-      paths.core = { coreLen }
-      -- 全口径穿甲弹顶进来的装甲塞子：跟着弹头走一小段，撞上的第一个吃一大下
-      if fx.plug then
-        local ph = W.trace(d, yaw, o, dir, math.min(coreLen, 1.2 * M), true)[1]
-        if ph then hurt(e, S.byK[ph.it.k], ((ph.it.kind == "crew") and CREW_DMG.core or MOD_DMG.core) * 0.6, out, src) reach(comps, ph.it) end
-      end
-    end
-    local nSp = math.floor((a.n or 0) * fx.n + 0.5)
-    if nSp > 0 then
-      local rays = W.cone(dir, (a.spall or 18) * fx.half, nSp, seed)
-      for i, rv in ipairs(rays) do
-        local len = (1.6 + (i % 4) * 0.4) * M   -- 破片飞多远（11-28 夜加长一成多：战斗室里四五米都伤得到）
-        local hits = W.trace(d, yaw, o, rv, len, true)
-        local h = hits[1]
-        if h then
-          local c = S.byK[h.it.k]
-          hurt(e, c, ((h.it.kind == "crew") and CREW_DMG.spall or MOD_DMG.spall) * fx.sd, out, src)
-          hitAmmo(c, 0.4)   -- 破片打进弹架：11-28 晚 0.22 → 0.4（「打穿关键部位要直接爆」）
-          reach(comps, h.it)
-          if hits[2] and math.random() < 0.35 then   -- 有的破片穿过第一个还能伤后面一个
-            local c2 = S.byK[hits[2].it.k]
-            hurt(e, c2, ((hits[2].it.kind == "crew") and CREW_DMG.spall or MOD_DMG.spall) * 0.5 * fx.sd, out, src)
-            reach(comps, hits[2].it)
+    local r = PH.run({ d = d, yaw = yaw, p = p, dir = dir, sub = sub, a = a, fx = fx, pen = pen, eff = eff, v = vImp, seed = seed })
+    for _, h in ipairs(r.hits) do
+      local c = S.byK[h.it.k]
+      if c and c.hp > 0 then
+        local crew = h.it.kind == "crew"
+        if h.cls == "blast" then
+          -- 车里炸开的那一团（穿甲爆破弹、杀爆弹）：越近越重；穿甲爆破弹伤人照原来 × 1.6；弹药架、油箱离得近的容易着
+          --   装药知道的杀爆弹（heCrew）：人交给超压（按舱、按压力），这里只伤模块
+          if not (crew and heCrew) then
+            hurt(e, c, (crew and CREW_DMG.blast * ((sub == "aphe") and 1.6 or 1) or MOD_DMG.blast) * h.k, out, src)
           end
+          if not crew then hitAmmo(c, (sub == "aphe") and 0.45 or 0.5) end
+          reach(comps, h.it)
+        elseif h.cls == "press" then
+          -- 击穿以后车里的冲击、灼热（战雷的「装甲后效应」）：主弹芯 / 射流走过的那条折线两米以内的乘员都挨一下
+          if crew then hurt(e, c, CREW_DMG.overpress * h.k, out, src) end
+        else
+          local main = (h.cls == "core" or h.cls == "jet")
+          hurt(e, c, (crew and PH.crewDmg(h.dE) or PH.modDmg(h.dE)) * (main and fx.cd or fx.sd), out, src)
+          if not crew then
+            -- 打进弹药架、油箱、发动机：按留下的动能——弹芯 / 射流留下的够量（≥ 15 千焦）照旧一定殉爆（用户 11-28 晚「打穿关键部位要直接爆」）；
+            --   破片 6 千焦上下约 0.4（同原来每片的 0.4），越大越容易；射流后面那些烫的碎屑更容易点着
+            local k = (main and PH.detK(h.dE) >= 1) and 0.7 or math.min(0.69, PH.detK(h.dE))
+            local hot = h.pid and r.paths[h.pid] and r.paths[h.pid].hot
+            hitAmmo(c, k, hot and fx.fk * 1.3 or nil)
+          end
+          reach(comps, h.it)
         end
       end
     end
-    -- 穿甲爆破弹：钻进去 burst 米（弹芯没那么长就在弹芯头上）炸开——一团里的乘员、模块都伤，弹药架、油箱离得近的容易着
-    if fx.burst and coreLen > 0 then
-      local R = 1.6 * M
-      local c0 = o + dir * math.min(coreLen, fx.burst * M)
-      burstAt = c0
-      for _, c in ipairs(S.crew) do
-        local dd = (W.center(d, yaw, c.it) - c0).Magnitude
-        if dd < R then hurt(e, c, CREW_DMG.blast * 1.6 * (1 - 0.5 * dd / R), out, src) reach(comps, c.it) end
-      end
-      for _, c in ipairs(S.mods) do
-        local dd = (W.center(d, yaw, c.it) - c0).Magnitude
-        if dd < R and not c.it.ext then hurt(e, c, MOD_DMG.blast * (1 - 0.5 * dd / R), out, src) hitAmmo(c, 0.45) reach(comps, c.it) end
-      end
-      -- 弹体炸成破片，四面八方（同客户端 X 光那一圈）
-      for _, rv in ipairs(W.cone(dir, 175, 14, seed + 7)) do
-        local h = W.trace(d, yaw, c0, rv, 1.8 * M, true)[1]
-        if h then hurt(e, S.byK[h.it.k], (h.it.kind == "crew") and CREW_DMG.spall or MOD_DMG.spall, out, src) reach(comps, h.it) end
-      end
-    end
-    -- 击穿以后车里的冲击、灼热（战雷的「装甲后效应」：弹芯 / 射流 / 碎块冲进战斗室，旁边的人没被破片正打中也会被冲击、灼伤）——
-    --   弹道（入口往里两米、弹芯更长按弹芯）两米以内的乘员都挨一下，越近越重；几发打穿下来，没被破片打中的也扛不住
-    do
-      local Lc = math.max(coreLen, 2 * M)
-      local Ro = 2 * M
-      for _, c in ipairs(S.crew) do
-        if c.hp > 0 then
-          local cc = W.center(d, yaw, c.it)
-          local t = math.clamp((cc - o):Dot(dir), 0, Lc)
-          local dd = (cc - (o + dir * t)).Magnitude
-          if dd < Ro then hurt(e, c, CREW_DMG.overpress * (1 - 0.7 * dd / Ro), out, src) end
-        end
-      end
-    end
-    if a.blast and a.t == "he" and not fx.scab then   -- 杀爆弹打穿了在里面炸：一团里的都伤（碎甲弹不算：它靠内壁崩落）
-      local R = a.blast * M * 0.6
-      local c0 = o + dir * 0.8 * M
-      if not heCrew then   -- 装药知道的（12-01）：人由超压按舱、按压力算（wtShellHit 接着调 overpress），这里只炸模块
-        for _, c in ipairs(S.crew) do
-          local dd = (W.center(d, yaw, c.it) - c0).Magnitude
-          if dd < R then hurt(e, c, CREW_DMG.blast * (1 - 0.6 * dd / R), out, src) end
-        end
-      end
-      for _, c in ipairs(S.mods) do
-        local dd = (W.center(d, yaw, c.it) - c0).Magnitude
-        if dd < R then hurt(e, c, MOD_DMG.blast * (1 - 0.6 * dd / R), out, src) hitAmmo(c, 0.5) reach(comps, c.it) end
-      end
-    end
-    return burstAt
+    return r
   end
 
   -- 车外的零件（履带、炮管）：没击穿也能打坏——打中的点在它盒子里（稍放宽）
@@ -518,7 +467,7 @@ function Wt.init(G)
     end
     local payload = { op = "wtHit", id = e.id, veh = e.def.id, r = res.r, kill = res.kill, why = res.why, fire = res.fire, blow = res.blow,
       parts = out, pen = res.pen and math.floor(res.pen) or nil, arm = res.eff and math.floor(res.eff) or nil, ang = res.ang and math.floor(res.ang) or nil,
-      dist = res.dist and math.floor(res.dist) or nil, xr = extra, tk = e.treeKey, ovp = res.ovp or nil }   -- tk：科技树出的车（界面写科技树里的名字）；ovp：这一发有人挨了超压（12-01）
+      dist = res.dist and math.floor(res.dist) or nil, xr = extra, tk = e.treeKey, ovp = res.ovp or nil, lb = res.lb }   -- tk：科技树出的车（界面写科技树里的名字）；ovp：这一发有人挨了超压（12-01）；lb 打在哪块板上（Lang 的 wt.pl.<lb>）
     if P and P.pl and G.P[P.pl] == P then G.R.Drive:FireClient(P.pl, payload) end
     if not res.kill then
       msgTo(e, { op = "wtHurt", r = res.r, parts = out, fire = res.fire, from = s.src and s.src.name, xr = extra, ovp = res.ovp or nil })
@@ -555,23 +504,17 @@ function Wt.init(G)
   -- X 光回放的弹种（客户端 WtHud 按它放不同的慢放；用户待办「不同弹种击中的 X 光效果不一样」）：表里写了 sub 就用它，没写按参数推：
   --   heat 破甲 / tandem 串联破甲 / he 杀爆 / hesh 碎甲 / ac 机炮机枪的小弹 / ds 脱壳穿甲（每公里掉 50 毫米以上的老弹）/
   --   fs 长杆尾翼稳定脱壳穿甲（弹芯长）/ ap 全口径穿甲 / aphe 穿甲爆破（带炸药，穿进去延时爆）
-  local SUB_KEY = { br412d = "aphe" }   -- 59 式的钝头穿甲弹：苏式 BR-412 一族带炸药
-  local ammoKey = nil
-  local function xrSub(a)
-    if a.sub then return a.sub end
-    if not ammoKey then
-      ammoKey = {}
-      for k, v in pairs(W.AMMO or {}) do ammoKey[v] = k end
-      for k, v in pairs(W.WPN or {}) do ammoKey[v] = k end
-    end
-    local key = ammoKey[a]
-    if key and SUB_KEY[key] then return SUB_KEY[key] end
-    if a.t == "ce" then return a.tandem and "tandem" or "heat" end
-    if a.t == "he" or a.t == "hesh" then return a.t end
-    if (a.p0 or 0) < 120 then return "ac" end
-    if (a.fall or 0) >= 50 then return "ds" end
-    if (a.core or 0) >= 2.8 then return "fs" end
-    return "ap"
+  --   12-01 挪到 WtDamage.subOf（客户端的穿深指示也按它定跳弹门槛，两边要一样）
+  local xrSub = W.subOf
+
+  -- 真外形（12-01，WtDamage.hitPlate）：一段弹道（世界坐标：起点、整段向量；extra 往后再多看几格）打这辆车的哪块装甲板，没打着装甲（命中盒里的空当）nil。
+  --   w：这一发的武器表（按它的弹种算板厚、跳弹门槛）；返回的板另外带 wp / wn：打中的点、板朝外的法线（世界坐标）
+  --   （同客户端的穿深指示：都走 WtDamage.plateWorld）
+  function G.wtShapeRay(e, origin, vec, w, extra)
+    local d = e and e.def
+    if not d or not e.root then return nil end
+    local a = W.ammoOf(w)
+    return W.plateWorld(d, e.root.CFrame, e.ty or 0, origin, vec, a.t, xrSub(a), nil, extra)
   end
 
   -- 炮弹、火箭弹、导弹直接打在车上：返回 "ric"（调用方按原来那套弹开）、true（这一发管完了，别再按血量扣）、nil（不是这套管的车）
@@ -605,31 +548,47 @@ function Wt.init(G)
     return true
   end
 
+  -- 12-01（真外形）：打在哪块板上按 WtDamage.hitPlate——Ents.lua stepShots 顺着这一步的弹道算好了（res.plate：位置、法线就是那块板的）；
+  --   直接调的（测试、老代码只给了打中的点）顺着来向在那一点前后找；那一条线上没有装甲（盒子里的空当）返回 nil（不归这里管）。
+  --   板厚、入射角、等效厚度、跳弹机会都是那块真板子的（WtDamage 文件头：平着正对打过来还是表里那个数）；先穿过了履带的按间隔装甲扣穿深（W.spaced）；
+  --   只打在履带上（车底下、贴着履带擦过去）：履带挨一下，这一发就停在那里，不算击穿
   function G.wtShellHit(e, s, res)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
     if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
-    local p = base:PointToObjectSpace(res.Position)
     local vel = s.vel.Magnitude > 1e-3 and s.vel.Unit or (e.root.CFrame.Position - res.Position).Unit
     local dir = base:VectorToObjectSpace(vel)
     local yaw = e.ty or 0
+    local H = res.plate
+    if not H then
+      local R = math.max(d.L, d.W, d.H) + 4
+      H = G.wtShapeRay(e, res.Position - vel * R, vel * (R * 2), s.w)
+      if not H then return nil end
+      res = { Instance = res.Instance, Position = H.wp, Normal = H.wn, Material = res.Material, plate = H }
+    end
+    local p = H.p
     local distM = ((s.p0 or res.Position) - res.Position).Magnitude / M
     local pen, a = W.pen(s.w, distM)
-    local zone, face, weak, n, _, dq = W.where(d, p, dir, yaw)
-    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
-    local mm = W.armor(d, zone, face, a.t) * weak
-    local eff = W.effective(mm, ang, a.t)
+    local zone, face = H.zone, H.face
+    local ang, mm, eff = H.ang, H.mm, H.eff   -- 碎甲弹的倾角影响小得多：hitPlate 按弹种（sub = hesh）算好了
     local sub = xrSub(a)
-    -- 碎甲弹：炸药饼拍在装甲上起爆，靠冲击波崩内壁——倾角影响小得多（斜着打也拍得开），能崩下来就算「打穿」（没有弹芯，只有内壁碎片）
-    if sub == "hesh" then eff = mm * (1 + 0.35 * (1 / math.max(math.cos(math.rad(math.min(ang, 80))), 0.17) - 1)) end
     -- 装药（12-01 超压，WtDamage「杀爆、超压」）：杀爆弹（碎甲弹不算：它靠内壁崩落）贴着装甲炸——高爆穿深比这一面的厚度（W.effective 对 he 不看入射角），
     --   破片打得穿的薄皮也算炸进去了（小口径榴弹的破片比高爆效应钻得深）；破甲弹、穿甲爆破弹的装药另算（下面击穿那段）
     local tnt = W.tntOf(s.w)
     if tnt and tnt <= 0 then tnt = nil end
     local heOn = tnt ~= nil and a.t == "he" and sub ~= "hesh"
     if heOn then pen = math.max(pen, W.fragPen(tnt, 0)) end
+    if zone == "trk" then
+      local out = {}
+      external(e, p, (a.t == "he") and 60 or 45, out, s.src)
+      hole(e, res, vel, "np", "hull")
+      local rr = { r = "np", dist = distM, pen = pen, eff = eff, ang = ang }
+      sendHit(e, s, rr, out, nil)
+      after(e, s.src, rr, {})
+      return true
+    end
     local ek = (s.kind == "shell") and G.eraShell and G.eraShell(e, s, res.Position)   -- 爆反挡了这一发（Era.lua 已经引爆了那块）
     if not ek and s.kind ~= "shell" and G.eraBlast then   -- 火箭弹、导弹：顺着来向找爆反块
       local m = G.eraBlast(res.Position, s.w, s.vel)
@@ -639,12 +598,18 @@ function Wt.init(G)
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end
-    local rr = { dist = distM, pen = pen, eff = eff, ang = ang }
     local out = {}
+    -- 先穿过了履带（间隔装甲，WtDamage.spaced）：履带挨一下；动能弹掉履带那几毫米，破甲弹在履带上就起爆、隔着空当打侧面
+    if H.trk then
+      external(e, H.trkP, 45, out, s.src)
+      pen = W.spaced(H, pen, a.t)
+    end
+    local rr = { dist = distM, pen = pen, eff = eff, ang = ang, lb = H.label }
     local seed = math.floor((res.Position.X * 13 + res.Position.Z * 7 + now() * 97) % 100000) + 1
     local xr = { p = { p.X, p.Y, p.Z }, d = { dir.X, dir.Y, dir.Z }, ty = yaw, seed = seed, half = a.spall or 18, n = a.n or 0,
-      core = 0, zone = zone, face = face, sub = sub, tan = a.tandem or nil, bl = a.blast }
-    local rp = W.ricochet(a.t, ang)
+      core = 0, zone = zone, face = face, sub = sub, tan = a.tandem or nil, bl = a.blast,
+      nv = { math.floor(H.n.X * 1000) / 1000, math.floor(H.n.Y * 1000) / 1000, math.floor(H.n.Z * 1000) / 1000 }, lb = H.label, trk = H.trk or nil }
+    local rp = H.rp
     if rp > 0 and math.random() < rp then
       hole(e, res, vel, a.t == "ce" and "np" or "ric", zone)
       if a.t == "ce" then   -- 破甲弹太斜：引信不发火 / 射流打不进
@@ -685,8 +650,11 @@ function Wt.init(G)
     hole(e, res, vel, "pen", zone)
     external(e, p, 60, out, s.src)
     local flags = {}
+    local vImp = (s.vel and s.vel.Magnitude or 0) / M   -- 撞击速度（米 / 秒，飞了一路掉过速的）
+    local fxs = SUBFX[sub] or FX0
     local comps = tnt and {} or nil   -- 弹芯 / 破片 / 炸开打到了哪几个舱（超压只算这些舱）
-    local burstAt = inside(e, a, p, dir, pen - eff, out, flags, s.src, seed, sub, comps, heOn)
+    local ph = inside(e, a, p, dir, pen, eff, vImp, out, flags, s.src, seed, sub, comps, heOn)
+    local burstAt = (sub == "aphe") and ph and ph.burst and ph.burst.p or nil   -- 穿甲爆破弹在车里炸开的那一点（底座系）
     -- 超压（12-01，战雷：只有炸药的高爆效应算）：杀爆弹炸开了这块装甲——炸点就是命中点；破甲弹的装药也炸得开这块（薄皮车：高爆穿深 ≥ 这一面）——同样；
     --   穿甲爆破弹在车里炸开、装药够 170 克 TNT——炸点在车里。都不是的：敞篷车外面露着的人照样挨（车外炸）
     local ovpAt = nil
@@ -697,7 +665,11 @@ function Wt.init(G)
       local at = ovpAt or p
       if overpress(e, tnt, at, ovpAt and comps or nil, out, s.src) > 0 then flags.ovp, rr.ovp, xr.ovp = true, true, ovpInfo(tnt, at) end
     end
-    xr.core = (a.core or 0) * math.clamp(0.55 + (pen - eff) / 350, 0.55, 1.5) * (SUBFX[sub] or FX0).core
+    xr.core = (a.core or 0) * math.clamp(0.55 + (pen - eff) / 350, 0.55, 1.5) * fxs.core
+    -- 车里的物理（WtPhys）：客户端 X 光按同样的输入重算一遍，画出来的弹芯、破片路径和这里算伤害的一模一样（数照原样给，不取整）
+    xr.ph = { pen = pen, eff = eff, v = vImp, fn = fxs.n, fh = fxs.half, p0 = a.p0, t = a.t }
+    local mp = ph and ph.main and ph.paths[ph.main]
+    if mp and #mp.pts >= 2 then xr.core = (mp.pts[2] - mp.pts[1]).Magnitude / M end   -- 弹芯 / 射流真走的第一段有多长（米）
     if a.t == "ce" then   -- 金属射流：从命中点顺着来向钻进车里（客户端 WtHud 画一道白热的射流、一圈火花；X 光里画成亮青白线）
       xr.jet = true
       xr.big = a.jet or nil   -- 专门的金属射流弹：X 光动画里射流更粗、熔珠更多
@@ -780,6 +752,62 @@ function Wt.init(G)
       msgTo(e, { op = "wtHurt", r = "blast", parts = out })
     end
     if frac >= 1.2 and e.alive then destroy(e, src, "crew") end   -- 一下打满一个多满血（重磅炸弹直接砸中）：整车完
+  end
+
+  -- 撞车、摔落（用户「把123做掉」③，Armor.lua 验过以后调）：这一下车身的速度变化 dv（米 / 秒）按 VehCollide.impactPlan 伤——
+  --   行走部分（履带、负重轮、悬挂：侧面撞的只伤那一边，正面 / 后面撞两边各七成，摔下来两边一样）、传动、发动机、每个乘员震伤（0.7～1.3 倍随机）；
+  --   乘员剩不到一半（after）、或者 dv 过了 kill 就整车完。kind："ram" / "fall"；src：撞它的那一边（摔落、撞残骸是 nil）；pos：撞在哪（世界坐标）
+  --   给车里的人发 wtHurt（r = ram / fall：「撞车：左履带损毁 · 驾驶员重伤」）；撞车的那一方（真人）发 wtHit（命中提示「撞击」）
+  local VCm = require(RS:WaitForChild("VehCollide"))
+  function G.wtImpact(e, dv, src, kind, pos)
+    if not e or not e.alive or type(dv) ~= "number" or dv ~= dv or dv <= 0 then return nil end
+    local plan = VCm.impactPlan(kind, dv)
+    local S = e.wt
+    if not S then   -- 不是战雷式伤害的车：按满血的几成扣（乘员那一项当整车）
+      local cat = Config.VehicleCats[e.def and e.def.cat or ""]
+      local amt = (plan.kill and 1e6) or ((plan.cr + plan.tx * 0.5) / 100 * ((cat and cat.hp) or 1000) * 0.5)
+      if amt > 0 then
+        G.wtRaw = true
+        pcall(G.damageEnt, e, amt, src)
+        G.wtRaw = false
+      end
+      return nil
+    end
+    local out = {}
+    if plan.tr > 0 then
+      local side = nil
+      if kind == "ram" and typeof(pos) == "Vector3" then   -- 撞在侧面（不在车头、车尾那一截）：只伤那一边
+        local lp = baseOf(e):PointToObjectSpace(pos)
+        if math.abs(lp.Z) < e.def.L * 0.3 and math.abs(lp.X) > e.def.W * 0.25 then side = (lp.X > 0) and "trackR" or "trackL" end
+      end
+      if side then hurt(e, S.byK[side], plan.tr, out, src)
+      else
+        local k = (kind == "ram") and 0.7 or 1
+        hurt(e, S.byK.trackL, plan.tr * k, out, src)
+        hurt(e, S.byK.trackR, plan.tr * k, out, src)
+      end
+    end
+    if plan.tx > 0 then hurt(e, S.byK.trans, plan.tx, out, src) end
+    if plan.en > 0 then hurt(e, S.byK.engine, plan.en, out, src) end
+    if plan.cr > 0 then
+      for _, c in ipairs(S.crew) do hurt(e, c, plan.cr * (0.7 + 0.6 * math.random()), out, src) end
+    end
+    local res = { r = kind }
+    -- 车里的人先知道（撞毁了车里的人就下车了：Armor.lua 的 onDeath）
+    if #out > 0 then msgTo(e, { op = "wtHurt", r = kind, parts = out }) end
+    if plan.kill then
+      res.kill, res.why = true, "crew"
+      destroy(e, src, "crew")
+    else
+      after(e, src, res, {})   -- 乘员剩不到一半整车完；状态写回属性、关键位空了换人
+    end
+    local P = src and src.P
+    if kind == "ram" and P and P.pl and G.P[P.pl] == P and (#out > 0 or res.kill) then
+      G.R.Drive:FireClient(P.pl, { op = "wtHit", id = e.id, veh = e.def.id, r = "ram", kill = res.kill, why = res.why, parts = out, tk = e.treeKey })
+    end
+    G.wtImpacts = (G.wtImpacts or 0) + 1   -- 测试用
+    G.wtImpactLast = { id = e.id, kind = kind, dv = dv, parts = out, kill = res.kill }
+    return out, res
   end
 
   ---------------------------------------------------------------- 每 0.25 秒：起火、维修、换位

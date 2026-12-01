@@ -772,6 +772,9 @@ function View.init(G)
       end
     end
     local own = G.myVeh and G.myVeh.em == em and G.myVeh
+    -- 翻了的车（用户「把123做掉」③：服务器的实体属性 Flip，开车的客户端 Drive.lua 判的）：Root 本来就是侧躺着的（谁的画面上都是），
+    --   这里只管车轮、悬挂——不贴地了：负重轮、车轮垂到底（悬挂伸到头），车身不跟着轮子晃，不扬尘、不留履带印
+    local flip = (own and own.flip ~= nil) or em:GetAttribute("Flip") ~= nil
     local target = own and own.root or v.root.CFrame
     -- 位置：自己开的直接用本地算的；别人的平滑跟
     if own then v.cf = target else v.cf = G.follow(v, target) end
@@ -855,7 +858,8 @@ function View.init(G)
     -- 真地形（用户 11-22：坦克半截身子卡在地里）：别人的车（服务器按 Map.height 放的）0.2 秒左右量一次车底的真地面（Drive.lua 的 terrainLift），
     --   平滑着抬高 / 放低；自己开的车 Drive 已经算进去了。轮子、履带印也按同一个地面
     local lift = 0
-    if own then lift = own.tLift or 0
+    if flip then lift = 0
+    elseif own then lift = own.tLift or 0
     elseif not v.wrecked then
       v.tpT = (v.tpT or 0) - dt
       if v.tpT <= 0 then
@@ -874,7 +878,7 @@ function View.init(G)
         local gy = Map.height(wp.X, wp.Z) + lift
         local tgt
         local trv = M.travel or d.travel   -- 原模型的履带车：履带是死的，负重轮只能动一点
-        if gy < -0.5 and onWater then tgt = -trv   -- 在水里：轮子垂下去
+        if flip or (gy < -0.5 and onWater) then tgt = -trv   -- 在水里、翻了：轮子垂下去
         else tgt = math.clamp(math.max(gy, -0.5) + bump(wp.X, wp.Z) * rough - wp.Y, -trv, trv) end
         local dy
         dy, w.vy = spring(w.dy, w.vy, tgt, 420, 26, dt)
@@ -889,10 +893,11 @@ function View.init(G)
     local wb = math.max(4, (W[#W] and math.abs(W[#W].z - W[1].z)) or d.L * 0.7)
     local trk = math.max(3, d.W * 0.8)
     -- 车体：跟着轮子上下、俯仰、侧倾（弹簧）；起步抬头、刹车点头
-    local tBob = sum / n * 0.55
+    local tBob = flip and 0 or sum / n * 0.55
     -- 起步抬头、刹车点头（战雷那样明显一点）
     local tPitch = ((nF > 0 and sF / nF or 0) - (nB > 0 and sB / nB or 0)) / wb * 0.7 + math.clamp((v.accel or 0) * 0.0022, -0.06, 0.06)
     local tRoll = ((nR > 0 and sR / nR or 0) - (nL > 0 and sL / nL or 0)) / trk * 0.7 + math.clamp(v.steer * v.speed * 0.0006, -0.04, 0.04)
+    if flip then tPitch, tRoll = 0, 0 end
     v.bob, v.bobV = spring(v.bob, v.bobV, tBob, 160, 14, dt)
     -- 车身俯仰、侧倾：战雷那样约 1.3 赫兹、阻尼小一点（一刹车车头往下一点头、停住往回弹一下再稳住，1.5～2 秒晃完）——
     --   原来 1.7 赫兹、阻尼大，车身硬邦邦的没分量（用户 11-26「坦克驾驶感跟战雷还是有差别」）
@@ -1060,8 +1065,8 @@ function View.init(G)
       v.anchor.CFrame = hullF * CF(0, d.H + 1, 0)
       G.viewPuts = (G.viewPuts or 0) + #plist   -- 测试、性能面板用：一共摆了多少个零件
     end
-    -- 扬尘：在陆地上开得快才有
-    local land = not onWater
+    -- 扬尘：在陆地上开得快才有（翻了的车履带、车轮不着地）
+    local land = not onWater and not flip
     if v.fireLight and v.fireLight.Enabled then   -- 残骸的火光一闪一闪：每秒改 10 次（11-27：原来每帧都改）
       v.flT = (v.flT or 0) + dt
       if v.flT >= 0.1 then

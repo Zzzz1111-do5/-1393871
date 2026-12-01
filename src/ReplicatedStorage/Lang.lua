@@ -2281,6 +2281,27 @@ add("arm.noAim", "没有落点", "No impact point")
 add("arm.walk", "走", "Walk")
 add("arm.fly", "飞", "Fly")
 
+-- 12-01 真外形（WtDamage.hitPlate）：打在哪块装甲板上——资料卡的装甲查看器（鼠标指哪显示哪块）、命中提示、X 光回放写这一块的名字
+add("wt.pl.ufp", "首上", "Upper front plate")
+add("wt.pl.lfp", "首下", "Lower front plate")
+add("wt.pl.drv", "驾驶员窗口一带", "Driver's hatch area")
+add("wt.pl.hside", "车体侧面", "Hull side")
+add("wt.pl.hsideTrk", "侧面（履带）", "Hull side (behind track)")
+add("wt.pl.hrear", "车体后部", "Hull rear")
+add("wt.pl.hroof", "车体顶部", "Hull roof")
+add("wt.pl.belly", "车底", "Belly")
+add("wt.pl.tf", "炮塔正面", "Turret front")
+add("wt.pl.mant", "炮盾", "Gun mantlet")
+add("wt.pl.ring", "座圈", "Turret ring")
+add("wt.pl.ts", "炮塔侧面", "Turret side")
+add("wt.pl.tsf", "炮塔侧面前部", "Turret side (front)")
+add("wt.pl.tr", "炮塔后部", "Turret rear")
+add("wt.pl.tt", "炮塔顶部", "Turret roof")
+add("wt.pl.cup", "车长塔", "Commander's cupola")
+add("wt.pl.sight", "瞄准镜座", "Sight housing")
+add("wt.pl.trk", "履带", "Track")
+add("wt.plTrk", " · 隔着履带（间隔装甲）", " · behind the track (spaced armour)")
+
 -- 科技树每一辆的名字（TechTree.lua）：tree.<键>——名牌、击毁提示、驾驶界面写科技树里的名字（借来的型号也写自己的名字）
 do
   local ok, TT = pcall(function() return require(script.Parent:WaitForChild("TechTree", 3)) end)
@@ -2288,5 +2309,13 @@ do
     for k, it in pairs(TT.byKey) do add("tree." .. k, it.name, it.en) end
   end
 end
+
+-- 撞车、翻车、摔落（用户「把123做掉」③：Drive.lua 翻车的提示、WtHud 的撞车 / 摔落提示）
+add("veh.flipped", "车翻了！", "VEHICLE OVERTURNED!")
+add("veh.flipHangar", "开不了、转不了炮塔、打不了炮——按住 H 回机库", "Can't drive, traverse or fire — hold H to return to the hangar")
+add("veh.flipExit", "开不了、转不了炮塔、打不了炮——按 F 下车", "Can't drive, traverse or fire — press F to bail out")
+add("wt.ram", "撞击", "RAM")
+add("wt.youRam", "撞车", "Collision")
+add("wt.youFall", "摔落", "Hard landing")
 
 return Lang

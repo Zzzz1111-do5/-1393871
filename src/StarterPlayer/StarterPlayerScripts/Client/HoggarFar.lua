@@ -43,6 +43,7 @@ function HoggarFar.init(G)
   local BIG = 4096               -- 格子到这么大：零件放不下（2048 上限），用 SpecialMesh 放大
   local SHADOW_C = 64            -- 格子不超过这个的投影子
   local BLEND_C = 128            -- 格子不小于这个的：颜色按周围五个点平均（一大片的平均色，不会一格格地闪）；细的按这一点自己的材质色
+  local MACRO_K = 0.12            -- 大尺度深浅的幅度（× HoggarTerrain.macro 的 −0.6～0.6：±7% 上下）
   local AO_K = 0.2               -- 环境光遮蔽（凹处暗多少）：体素那边没有，只淡淡一点（12-01「战区和战区外的颜色风格也要统一」）
   local VOX_D, VOX_D_GROUND = 3000, 7000   -- 体素那一块里拼替身：这一圈的内圈离镜头至少多远（飞着 / 镜头贴地）
   -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
@@ -181,7 +182,12 @@ function HoggarFar.init(G)
     local avg = (h1 + h2 + h3 + h4) * 0.25
     local ao = 1 - AO_K * clamp((avg - h) / (1.2 * o + 4), 0, 1) ^ 0.8
     local s = ao / nAvg
-    v = { h = hv, r = r * s, g = g * s, b = b * s, m = m0 }
+    -- 大尺度深浅、冷暖（HoggarTerrain.macro，12-01「把远景做到以假乱真」）：一大片一大片深浅不一、顺风的沙纹，离坦克战场越远越足；
+    --   幅度只有 ±7% 上下（不是一块块的斑：原来按噪声铺沙子被说过像迷彩）；冷暖只动一点红、蓝
+    local mb, mw = 0, 0
+    if HT.macro then mb, mw = HT.macro(x, z, c) end
+    local kb = 1 + MACRO_K * mb
+    v = { h = hv, r = r * s * kb * (1 + 0.035 * mw), g = g * s * kb, b = b * s * kb * (1 - 0.06 * mw), m = m0 }
     lev.vc[key] = v
     lev.nv += 1
     return v
@@ -454,6 +460,20 @@ function HoggarFar.init(G)
     if zn ~= "battle" then return V(0, 400, 0), false, "battle" end
     return p, true, "battle"
   end
+  -- 飞得高、最细的几圈不拼的时候（最细生效的是第 4 圈或更粗：前面省下三圈以上的零件），把省下的给最细生效的那三圈加宽
+  --   （用户 12-01「把远景做到以假乱真」）：原来三公里高往外看，五公里开外就是一两公里一个的大三角形，平面明暗一块块的；
+  --   现在这三圈半边加宽，飞得越高（跳过的细圈越多、省下的越多）加得越多：跳过 3 圈 +6 / 4 / 4 格，4 圈 +8 / 6 / 6，5 圈以上 +10 / 8 / 8——
+  --   中间几公里到十几公里都是细一档的格子。每一档都按圈算过：零件总数都比所有圈都拼的时候少（跳过 3 / 4 / 5 圈：少两千三、一千一、六百多块）
+  local BONUS = { [3] = { 6, 4, 4 }, [4] = { 8, 6, 6 }, [5] = { 10, 8, 8 } }
+  local function applyWidth()
+    local bs = BONUS[math.min(st.act - 1, 5)]
+    for L = 1, NL do
+      local d = L - st.act + 1
+      lv[L].n = NHALF[L] + ((bs and d >= 1 and d <= 3) and bs[d] or 0)
+    end
+  end
+  G.farWidth = function() local t = {} for L = 1, NL do t[L] = lv[L].n end return t end   -- 测试用
+
   -- 最细拼到哪一圈：离地越高、飞得越快越粗（格子 ≥ 离地 / 12、≥ 每秒飞过的 / 11）
   --   k：把要的格子除以 k 再算（滞回用：见下面 step 里「最细一圈」）
   local function wantLevel(p, spd, k)
@@ -547,6 +567,7 @@ function HoggarFar.init(G)
       end
     end
     if changed then
+      applyWidth()
       planAll()
     else
       for L = 1, NL do
@@ -646,6 +667,7 @@ function HoggarFar.init(G)
     folder.Parent = workspace
     st.hidden = false
     st.act, st.target = max(1, NL - 2), max(1, NL - 2)
+    applyWidth()
     st.lastP = nil
     running = true
   end

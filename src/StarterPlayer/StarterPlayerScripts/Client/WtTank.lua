@@ -20,7 +20,6 @@ function WtTank.init(G)
   local BAL = require(RS:WaitForChild("Ballistics"))
   local TM = require(RS:WaitForChild("TankMods"))   -- 爆反种类（穿深指示扣爆反，同服务器 Era.lua）
   local V2, UD2 = Vector2.new, UDim2.new
-  local CF = CFrame.new
   local RGB = Color3.fromRGB
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
@@ -156,6 +155,44 @@ function WtTank.init(G)
     return (inst and inst.Parent == ents) and inst or nil
   end
   local wq = {}   -- 给 WtDamage 查弹的：{ ammo 弹种键, id 武器号, kind }（同服务器那份武器表认弹的办法）
+  -- 真外形（12-01，WtDamage.hitPlate，同服务器 Ents.lua G.castThrough）：射线碰到战雷式的车（Ents 里有 WtC 的）的命中盒（Root、车体 / 炮塔命中盒）
+  --   不算——按这辆车的真外形看打没打着装甲板；没打着（盒子里的空当）这辆车的这几个盒子都不算（炮管的 GunHit 照算），接着往后找。
+  --   返回 RaycastResult，或者打在板上的 { Instance, Position, Normal, Material, plate, em, d }（Position / Normal 是那块板的）
+  --   t、sub：弹的类型（W.pen 的 .t）、弹种（W.subOf），板厚、跳弹按它算；out：hitPlate 的结果表（每帧复用）
+  local castP = RaycastParams.new()
+  castP.FilterType = Enum.RaycastFilterType.Exclude
+  local function vehOf(em)
+    local d = em and em:GetAttribute("WtC") and VD.get(em:GetAttribute("Model") or "")
+    local root = em and em:FindFirstChild("Root")
+    if not d or not root then return nil end
+    return d, root
+  end
+  function G.rayThrough(o, v, params, ex, t, sub, out)
+    local res = workspace:Raycast(o, v, params)
+    if v.Magnitude < 1e-6 then return res end
+    local skip = nil
+    for _ = 1, 6 do
+      local em = res and res.Instance and res.Instance.Name ~= "GunHit" and entOf(res.Instance)
+      if not em then return res end
+      local d, root = vehOf(em)
+      if not d then return res end
+      local H = W.plateWorld(d, root.CFrame, em:GetAttribute("Ty") or 0, o, v, t or "ke", sub, out)   -- 同服务器 Wt.lua G.wtShapeRay
+      if H then
+        return { Instance = res.Instance, Position = H.wp, Normal = H.wn, Material = res.Material, plate = H, em = em, d = d }
+      end
+      skip = skip or table.clone(ex or {})
+      table.insert(skip, root)
+      for _, nm in ipairs({ "HullHit", "TurHit" }) do
+        local q = em:FindFirstChild(nm)
+        if q then table.insert(skip, q) end
+      end
+      castP.FilterDescendantsInstances = skip
+      res = workspace:Raycast(o, v, castP)
+    end
+    return res
+  end
+  local hp = {}   -- hitPlate 的结果表（每帧复用）
+  local eraCF = nil
   local function penColor(st, I)
     local dir = I.p - I.o
     if dir.Magnitude < 1 then return nil end
@@ -163,32 +200,38 @@ function WtTank.init(G)
     if me.Character then table.insert(ex, me.Character) end
     if G.viewFolder then table.insert(ex, G.viewFolder) end
     rayP.FilterDescendantsInstances = ex
-    local res = workspace:Raycast(I.o, dir.Unit * (dir.Magnitude + 6), rayP)
-    local em = res and entOf(res.Instance)
+    wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
+    local _, a0 = W.pen(wq, 0)
+    local res = G.rayThrough(I.o, dir.Unit * (dir.Magnitude + 6), rayP, ex, a0.t, W.subOf(a0), hp)
+    local H = res and res.plate
+    local em = H and res.em
     if not em or em:GetAttribute("Wreck") or (em:GetAttribute("Hp") or 1) <= 0 then return nil end
     local tm = em:GetAttribute("Team")
     if tm == nil or tm == me:GetAttribute("Side") then return nil end
-    local d = em:GetAttribute("WtC") and VD.get(em:GetAttribute("Model") or "")
-    local root = em:FindFirstChild("Root")
-    if not d or not root then return nil end
-    local base = root.CFrame * CF(0, -d.H / 2, 0)
-    local p = base:PointToObjectSpace(res.Position)
-    local dv = base:VectorToObjectSpace(dir.Unit)
-    local yaw = em:GetAttribute("Ty") or 0
-    wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
+    local d = res.d
     local pen, a = W.pen(wq, (res.Position - I.o).Magnitude / W.M)
     if a.t == "he" and a.sub ~= "hesh" and W.tntOf then   -- 杀爆（12-01，同服务器 Wt.lua）：比这一面的厚度、不看入射角（W.effective），破片打得穿的薄皮也算
       local tnt = W.tntOf(wq)
       if tnt and tnt > 0 then pen = math.max(pen, W.fragPen(tnt, 0)) end
     end
     -- 打在还没炸的爆反块上（用户 11-27 挑刺：客户端穿深没算爆反，T-72B3、T-90M 会把破甲弹显示成能打穿）：按这辆车的爆反种类打折，同服务器 Era.lua G.eraShell
+    --   12-01：照服务器的找法——顺着弹道、从打中那块板前 1.5 格往后 14 格，穿过哪一块还没炸的爆反块（原来比 res.Instance，射线不打车模，从来没对上过）
     local v = G.views and G.views[em]
     local era = v and v.M and v.M.era
     if era then
       local onBlock = false
+      local du = dir.Unit
+      local o2 = res.Position - du * 1.5
       for _, blk in ipairs(era) do
         if not blk.blown then
-          for _, q in ipairs(blk.parts or {}) do if q == res.Instance then onBlock = true break end end
+          for _, q in ipairs(blk.parts or {}) do
+            if q:IsA("BasePart") then
+              eraCF = q.CFrame
+              local lo, ld = eraCF:PointToObjectSpace(o2), eraCF:VectorToObjectSpace(du)
+              local hs = q.Size / 2
+              if W.rayBox(-hs.X, -hs.Y, -hs.Z, hs.X, hs.Y, hs.Z, lo.X, lo.Y, lo.Z, ld.X, ld.Y, ld.Z, 14) then onBlock = true break end
+            end
+          end
         end
         if onBlock then break end
       end
@@ -207,10 +250,11 @@ function WtTank.init(G)
         if mult and mult < 1 then pen = pen * ((a.t == "ce" and a.tandem) and math.max(mult, 0.85) or mult) end
       end
     end
-    local zone, face, weak, n, _, dq = W.where(d, p, dv, yaw)
-    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
-    local eff = W.effective(W.armor(d, zone, face, a.t) * weak, ang, a.t)
-    local rp = W.ricochet(a.t, ang)
+    -- 板厚、入射角、等效厚度、跳弹机会：打着的那块真板子（同服务器 Wt.lua G.wtShellHit）；先穿过履带的按间隔装甲扣穿深；只打在履带上的打不进车里
+    if H.zone == "trk" then return PEN_NO end
+    pen = W.spaced(H, pen, a.t)
+    local eff, rp = H.eff, H.rp
+    G.wtPenLast = H   -- 测试用：这一帧的穿深指示按的是哪块板
     if pen < eff * 0.92 or rp >= 0.6 then return PEN_NO end
     if pen >= eff * 1.12 and rp < 0.15 then return PEN_OK end
     return PEN_MAYBE

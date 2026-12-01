@@ -8,6 +8,8 @@
 --   · 击穿以后弹芯 / 金属射流顺着弹道往里钻、一锥破片散开：打到哪个乘员、哪个模块就伤哪个——
 --     乘员（驾驶员、炮长、车长、装填手）各自有血，模块（发动机、传动、履带、炮管、炮闩、炮塔驱动、弹药架、油箱）各自有血；
 --     乘员剩不到一半、或者弹药架殉爆，车就算被击毁（照战雷：四人车组剩一个、三人车组剩一个就完了）
+--   · 12-01（用户「把123做掉」）：弹打在车的真外形上（ArmorMeta：按原模型拟合的车体 / 炮塔凸多面体、履带、车长塔），
+--     打在哪块板上、这块板多厚多斜都按真板子算（W.hitPlate，服务器、客户端同一套）；平着正对打的等效厚度还是表里那个数——见下面「真外形」那一节
 --   坐标：车的「底座」系（同 VehDefs：底面中心、y 朝上、−z 朝前，格）；炮塔上的零件在炮塔系（转轴处、跟炮塔转）
 local W = {}
 local V = Vector3.new
@@ -820,8 +822,9 @@ function W.fromTur(d, q, yaw)
   return tp + V(q.X * c - q.Z * s, q.Y, q.X * s + q.Z * c)
 end
 
--- 打中的点（底座系）、来向（底座系，单位向量）、炮塔转角 → 区域 zone（hull / tur）、面 face（f / s / r / t）、弱点系数、法线
-function W.where(d, p, dir, yaw)
+-- 老的盒子判法（11-24 起一直用的：整车一个盒子、车体 / 炮塔各一个，按来向哪个分量大定哪一面）：现在只在 W.where 沿线找不到装甲板时退回用
+--   打中的点（底座系）、来向（底座系，单位向量）、炮塔转角 → 区域 zone（hull / tur）、面 face（f / s / r / t）、弱点系数、法线
+function W.whereBox(d, p, dir, yaw)
   local lay = W.layout(d)
   local hH = lay.hH
   local T = d.turret
@@ -862,14 +865,17 @@ function W.where(d, p, dir, yaw)
   return "hull", face, weak, n, p, dir
 end
 
--- 这一面的装甲（毫米）：ce 破甲弹用化学能那个数；face "ring" 炮塔座圈（W.ringOf）、"b" 车底（按车顶，W.blastAt 的近炸用）
+-- 这一面的装甲（毫米）：ce 破甲弹用化学能那个数；face "ring" 炮塔座圈（W.ringOf）；"b" 车底按车顶的数（估：主战坦克车底、车顶都是二三十毫米；
+--   W.blastAt 的近炸也用），炮塔底按侧面
 function W.armor(d, zone, face, t)
   if face == "ring" then
     local r = W.ringOf(d)
     if r then return (t == "ce") and (r[2] or r[1]) or r[1] end
     face = "s"
   end
-  if face == "b" then zone, face = "hull", "t" end
+  if face == "b" then
+    if zone == "tur" then face = "s" else zone, face = "hull", "t" end
+  end
   local P = W.prof(d)
   local z = (zone == "tur" and P.tur) or P.hull
   local a = z[face] or z.s or z.f
@@ -877,18 +883,478 @@ function W.armor(d, zone, face, t)
   return (t == "ce") and (a[2] or a[1]) or a[1]
 end
 
--- 入射角（度，和法线的夹角）下：等效厚度、会不会跳弹
+-- 入射角（度，和法线的夹角）的余弦（85° 封顶、不小于 0.12）：等效厚度、下面按真板子算厚度都用这同一个
+local function cosA(ang)
+  return math.max(math.cos(math.rad(math.min(ang, 85))), 0.12)
+end
+W.cosA = cosA
+-- 入射角下的等效厚度
 function W.effective(mm, ang, t)
   if t == "he" then return mm end   -- 杀爆（12-01 照战雷）：高爆效应正对着炸点拍在装甲上，跟入射角无关——比这一面的厚度（见上面「杀爆、超压」①）
-  local c = math.max(math.cos(math.rad(math.min(ang, 85))), 0.12)
+  local c = cosA(ang)
   local eff = mm / c
   if t == "ke" then eff = mm / (c ^ 0.82) end   -- 长杆弹斜着打，转正一点
   return eff
 end
-function W.ricochet(t, ang)
+-- 跳弹的机会（0～1）：入射角从 a0 度起有可能、a1 度一定。sub（W.subOf 的弹种，服务器、客户端一样）细分（12-01，估，照战雷的手感）：
+--   长杆尾翼稳定脱壳穿甲弹（fs）最不容易跳：78°～88°——M1、豹 2 那种 80° 上下的首上平着打过去一半左右滑开（原来 74°～82° 一律跳）；
+--   老的脱壳穿甲弹（ds）76°～86°；全口径穿甲弹 / 穿甲爆破弹（ap / aphe）、机关炮弹（ac）钝，70°～80° / 72°～82°；
+--   破甲弹太斜引信不发火 80°～86°（heat / tandem）；榴弹 68°～80°、碎甲弹 72°～84°；不知道弹种的照原来的（动能 74°～82°、破甲 78°～84°、别的 66°～78°）
+W.RIC = { fs = { 78, 88 }, ds = { 76, 86 }, ap = { 70, 80 }, aphe = { 70, 80 }, ac = { 72, 82 }, heat = { 80, 86 }, tandem = { 80, 86 },
+  he = { 68, 80 }, hesh = { 72, 84 } }
+function W.ricochet(t, ang, sub)
+  local r = sub and W.RIC[sub]
   local a0, a1
-  if t == "ke" then a0, a1 = 74, 82 elseif t == "ce" then a0, a1 = 78, 84 else a0, a1 = 66, 78 end
+  if r then a0, a1 = r[1], r[2]
+  elseif t == "ke" then a0, a1 = 74, 82 elseif t == "ce" then a0, a1 = 78, 84 else a0, a1 = 66, 78 end
   return math.clamp((ang - a0) / (a1 - a0), 0, 1)
+end
+
+-- 这一发是哪一类弹（X 光回放、各弹种打进车里的效果、跳弹门槛都按它；原来在服务器 Wt.lua 的 xrSub，挪到这里给客户端的穿深指示一起用）：
+--   表里写了 sub 就用它，没写按参数推：heat 破甲 / tandem 串联破甲 / he 杀爆 / hesh 碎甲 / ac 机炮机枪的小弹 / ds 脱壳穿甲（每公里掉 50 毫米以上的老弹）/
+--   fs 长杆尾翼稳定脱壳穿甲（弹芯长）/ ap 全口径穿甲 / aphe 穿甲爆破（带炸药，穿进去延时爆）
+local SUB_KEY = { br412d = "aphe" }   -- 59 式的钝头穿甲弹：苏式 BR-412 一族带炸药
+local ammoKey = nil
+function W.subOf(a)
+  if not a then return nil end
+  if a.sub then return a.sub end
+  if not ammoKey then
+    ammoKey = {}
+    for k, v in pairs(W.AMMO) do ammoKey[v] = k end
+    for k, v in pairs(W.WPN) do ammoKey[v] = k end
+  end
+  local key = ammoKey[a]
+  if key and SUB_KEY[key] then return SUB_KEY[key] end
+  if a.t == "ce" then return a.tandem and "tandem" or "heat" end
+  if a.t == "he" or a.t == "hesh" then return a.t end
+  if (a.p0 or 0) < 120 then return "ac" end
+  if (a.fall or 0) >= 50 then return "ds" end
+  if (a.core or 0) >= 2.8 then return "fs" end
+  return "ap"
+end
+
+---------------------------------------------------------------- 真外形（12-01，用户「把123做掉」：炮弹打在车的真外形上、装甲是一块块斜着的板）
+-- 每型的外形在 ArmorMeta（tools/models/armorfit.py 按原模型拟合的）：车体 1～2 块凸多面体（底座系）、炮塔一块（炮塔系，跟着炮塔转）、
+--   炮塔顶上的车长塔 / 镜座小盒子、两侧履带（连侧裙）的盒子；没有的型号按型号表尺寸现拼一个（paramShape）。
+-- 每块板的厚度照 W.PROF（视线厚度表，平着正对打过来的那一发）：板的法线和它那一类的基准方向（正面 −Z、后面 +Z、侧面 ±X、顶 +Y、底 −Y）
+--   夹 θ 度，板厚 = 表里的数 × cos θ^0.82（动能弹；别的弹 × cos θ）——平着正对那一类打过来，入射角正好是 θ，等效厚度还是表里那个数（原来的平衡不变）；
+--   斜着打、从上往下打、车体斜着摆、炮塔颊板、圆炮塔这些就按真板子的角度算了。
+-- 弱点照旧（系数不变）：首下 0.55、座圈一带 0.55、炮盾 0.75；新加车长塔 / 炮塔顶的镜座（小盒子，厚度见 cupMm）、驾驶员窗口一带 0.7（估）
+local CLS = { "f", "s", "r", "t", "b", "int" }
+W.CLS = CLS
+W.WEAK = { lfp = 0.55, ring = 0.55, mant = 0.75, drv = 0.7 }
+W.RING_BAND = 0.45   -- 座圈那一圈（另一边的 W.RING 是每型的座圈厚度表）：炮塔多面体最低处往上多少格（同原来炮塔系 y < 0.45）
+-- 履带当间隔装甲（12-01）：动能弹穿过履带掉 trkMm 毫米（打得斜就多：÷ 入射角余弦，最多 ÷ 0.35）；破甲 / 聚能弹在履带外面就起爆，
+--   先掉同样的毫米数，射流隔着空当（履带外沿到车体侧面板，米）每米再掉 45%（最多掉到三成）——估，照战雷「间隔装甲挡破甲弹」的手感
+W.TRK_MM = { tank = 20, apc = 15, aa = 12, arty = 12 }
+W.GAP_K = 0.45
+
+local AM = nil   -- ArmorMeta（懒加载：没有这个模块也照样能跑，全按参数化外形）
+local function armorMeta()
+  if AM == nil then
+    AM = false
+    pcall(function()
+      local m = script and script.Parent and script.Parent:FindFirstChild("ArmorMeta")
+      if m then AM = require(m) end
+    end)
+  end
+  return AM or nil
+end
+
+-- 一块凸多面体：P 平面串（每个平面 6 个数：法线 x y z、d、类、面积），n 平面数；平面法线再归一化一遍（文件里只写了 3 位小数）
+local function mkPoly(P, tur)
+  local n = math.floor(#P / 6)
+  local Q = table.create and table.create(n * 6) or {}
+  for i = 0, n - 1 do
+    local b = i * 6
+    local x, y, z = P[b + 1], P[b + 2], P[b + 3]
+    local m = math.sqrt(x * x + y * y + z * z)
+    if m < 1e-6 then m = 1 end
+    Q[b + 1], Q[b + 2], Q[b + 3], Q[b + 4], Q[b + 5], Q[b + 6] = x / m, y / m, z / m, P[b + 4], P[b + 5], P[b + 6]
+  end
+  return { P = Q, n = n, tur = tur or false }
+end
+-- 平面串（按 { 法线, d, 类 } 写起来方便）
+local function plane(list, nx, ny, nz, px, py, pz, c)
+  local m = math.sqrt(nx * nx + ny * ny + nz * nz)
+  nx, ny, nz = nx / m, ny / m, nz / m
+  local k = #list
+  list[k + 1], list[k + 2], list[k + 3], list[k + 4], list[k + 5], list[k + 6] = nx, ny, nz, nx * px + ny * py + nz * pz, c, 0
+end
+
+-- 按型号表尺寸现拼的外形（ArmorMeta 里没有的型号：PGZ-07、LD-2000、零件拼的车；模型姿势不对的 M270、爱国者、C-RAM）：
+--   同 VehModels 零件拼的车：履带车上车体全宽（翼子板那一层往上）、下车体在两条履带中间（宽 W − 2 × 履带宽 max(1.2, W × 0.16)），
+--   首上按布局斜（坦克 70°、步战车 60°、别的 50°，估）、首下往后下斜 50°；轮式车一块，前后斜一点；
+--   炮塔：转轴往上 size.Y 高、size.X 宽、size.Z 长的盒子（楔形炮塔正面两块颊板 45°、圆炮塔四个角切掉），没有炮塔、炮在车体正面的（turret.arc）只算炮盾那一块
+local function paramShape(d)
+  local P = W.prof(d)
+  local L, Wd, H = d.L or 20, d.W or 9, d.H or 7
+  local hH = d.hullH or H * 0.55
+  local cl = d.clear or 1.2
+  local x2, z2 = Wd / 2, L / 2
+  local lay = P.lay
+  local up = (lay == "w4" or lay == "e3" or lay == "b3" or lay == "bmpt") and 70 or ((lay == "ifv" or lay == "ifvr") and 60 or 50)
+  local sh = { polys = {}, boxes = {}, param = true }
+  if d.arch == "tracked" then
+    local tw = math.max(1.2, Wd * 0.16)
+    local xin = x2 - tw
+    local ys = math.min(hH - 0.8, cl + (hH - cl) * 0.55)
+    sh.ys = ys
+    local yn = ys + 0.25   -- 车头（首上、首下的交线）
+    local run = math.min((hH - yn) * math.tan(math.rad(up)), L * 0.3)
+    local U = {}
+    plane(U, 1, 0, 0, x2, 0, 0, 2) plane(U, -1, 0, 0, -x2, 0, 0, 2)
+    plane(U, 0, 1, 0, 0, hH, 0, 4) plane(U, 0, -1, 0, 0, ys, 0, 5)
+    plane(U, 0, 0, 1, 0, 0, z2, 3) plane(U, 0, 0, -1, 0, 0, -z2, 1)
+    plane(U, 0, run, -(hH - yn), 0, yn, -z2, 1)   -- 首上
+    table.insert(sh.polys, mkPoly(U))
+    local Lw = {}
+    local back = math.min((ys - cl) * math.tan(math.rad(50)), L * 0.2)
+    plane(Lw, 1, 0, 0, xin, 0, 0, 2) plane(Lw, -1, 0, 0, -xin, 0, 0, 2)
+    plane(Lw, 0, 1, 0, 0, ys, 0, 6) plane(Lw, 0, -1, 0, 0, cl, 0, 5)
+    plane(Lw, 0, 0, 1, 0, 0, z2 * 0.97, 3) plane(Lw, 0, 0, -1, 0, 0, -z2, 1)
+    plane(Lw, 0, -back, -(ys - cl), 0, ys, -z2, 1)   -- 首下
+    table.insert(sh.polys, mkPoly(Lw))
+    sh.trk = { { xin, x2, 0, ys, -z2 + 0.5, z2 - 0.5 }, { xin, x2, 0, ys, -z2 + 0.5, z2 - 0.5 } }
+  else
+    local Hh = {}
+    local yb = cl
+    plane(Hh, 1, 0, 0, x2 - 0.2, 0, 0, 2) plane(Hh, -1, 0, 0, -(x2 - 0.2), 0, 0, 2)
+    plane(Hh, 0, 1, 0, 0, hH, 0, 4) plane(Hh, 0, -1, 0, 0, yb, 0, 5)
+    plane(Hh, 0, 0, 1, 0, 0, z2, 3) plane(Hh, 0, 0, -1, 0, 0, -z2, 1)
+    local run = math.min((hH - yb) * 0.5 * math.tan(math.rad(up)), L * 0.2)
+    plane(Hh, 0, run, -(hH - yb) * 0.5, 0, (hH + yb) / 2, -z2, 1)   -- 车头上半截斜
+    table.insert(sh.polys, mkPoly(Hh))
+  end
+  local T = d.turret
+  if T then
+    local ts = T.size or V(Wd * 0.6, 2, L * 0.4)
+    local Tp = {}
+    if T.arc then   -- 没有炮塔（SU-100 这种）：炮盾一块，转轴就是球形炮盾的中心
+      plane(Tp, 1, 0, 0, 1.1, 0, 0, 2) plane(Tp, -1, 0, 0, -1.1, 0, 0, 2)
+      plane(Tp, 0, 1, 0, 0, 1.0, 0, 4) plane(Tp, 0, -1, 0, 0, -1.0, 0, 5)
+      plane(Tp, 0, 0, 1, 0, 0, 0.6, 3) plane(Tp, 0, 0, -1, 0, 0, -1.2, 1)
+      sh.mant = { -1.1, -1.0, -1.2, 1.1, 1.0, 0.6 }
+    else
+      local tx, tz, ty = ts.X / 2, ts.Z / 2, ts.Y
+      plane(Tp, 1, 0, 0, tx, 0, 0, 2) plane(Tp, -1, 0, 0, -tx, 0, 0, 2)
+      plane(Tp, 0, 1, 0, 0, ty, 0, 4) plane(Tp, 0, -1, 0, 0, 0, 0, 5)
+      plane(Tp, 0, 0, 1, 0, 0, tz, 3) plane(Tp, 0, 0, -1, 0, 0, -tz, 1)
+      if T.style == "wedge" then   -- 楔形：正面两块 45° 的颊板
+        plane(Tp, 1, 0, -1, tx * 0.45, 0, -tz, 1) plane(Tp, -1, 0, -1, -tx * 0.45, 0, -tz, 1)
+      elseif T.style == "round" or T.style == "abrams" then   -- 圆炮塔 / 艾布拉姆斯：四个角切掉、正面上沿斜
+        plane(Tp, 1, 0, -1, tx * 0.7, 0, -tz, 1) plane(Tp, -1, 0, -1, -tx * 0.7, 0, -tz, 1)
+        plane(Tp, 1, 0, 1, tx * 0.7, 0, tz, 3) plane(Tp, -1, 0, 1, -tx * 0.7, 0, tz, 3)
+        plane(Tp, 0, 1, -1, 0, ty, -tz * 0.6, 1)
+      end
+      local gp = d.gun and d.gun.pivot
+      local gy = gp and gp.Y or ty * 0.5
+      sh.mant = { -1.1, gy - 0.7, -tz - 1.0, 1.1, gy + 0.7, -tz + 1.0 }
+      if d.cupola and (d.cat == "tank") then
+        local c = d.cupola
+        table.insert(sh.boxes, { c.X - 0.75, ty, c.Z - 0.75, c.X + 0.75, ty + 0.6, c.Z + 0.75, "cup" })
+      end
+    end
+    table.insert(sh.polys, mkPoly(Tp, true))
+    sh.tb = T.arc and -1.0 or 0
+  end
+  return sh
+end
+W.paramShape = paramShape
+
+local shapes = {}
+local shapeOf = setmetatable({}, { __mode = "k" })   -- 按型号表（d）直接查：客户端每帧都要，不拼字符串
+-- 这一型的外形（缓存）：ArmorMeta 里有这个模型（d.model，VehDefs 按 ImportedMeta 的 alias 写的）就用拟合的，没有按型号表拼
+function W.shape(d)
+  local hit = shapeOf[d]
+  if hit then return hit end
+  local ck = (d.id or "?") .. "|" .. (d.model or "")
+  hit = shapes[ck]
+  if hit then
+    shapeOf[d] = hit
+    return hit
+  end
+  local A = armorMeta()
+  local m = A and d.model and A[d.model]
+  local sh
+  if m and m.h then
+    sh = { polys = {}, boxes = {}, key = d.model }
+    for _, P in ipairs(m.h) do table.insert(sh.polys, mkPoly(P, false)) end
+    if m.t and d.turret then table.insert(sh.polys, mkPoly(m.t, true)) end
+    for i, b in ipairs(m.c or {}) do
+      table.insert(sh.boxes, { b[1], b[2], b[3], b[4], b[5], b[6], (i == 1 and d.cat == "tank") and "cup" or "sight" })
+    end
+    sh.ys, sh.tb, sh.mant, sh.trk, sh.hb, sh.tbb = m.ys, m.tb or 0, m.m, m.k, m.hb, m.tbb
+  else
+    sh = paramShape(d)
+  end
+  -- 弱点要的数：首下按高度认的那一条（老规矩：离地 cl + (车体高 − cl) × 0.42 以下）、驾驶员窗口一带（坦克：驾驶员前上方、车体顶前沿那一截）
+  local lay = W.layout(d)
+  local cl = d.clear or 1.2
+  sh.lfpY = cl + (lay.hH - cl) * 0.42
+  local P = lay.prof
+  if d.cat == "tank" and (P.lay == "w4" or P.lay == "e3" or P.lay == "b3" or P.lay == "bmpt") and not P.drvTur then
+    local dX = (P.drvX or 0) * d.W
+    sh.drv = { dX - 0.9, dX + 0.9, -d.L / 2 + d.L * 0.06, -d.L / 2 + d.L * 0.26, lay.hH - 0.9 }
+  end
+  sh.trkMm = W.TRK_MM[d.cat or ""] or 12
+  shapes[ck] = sh
+  shapeOf[d] = sh
+  return sh
+end
+
+-- 射线打一块凸多面体（平面 n·p ≤ d 在里面）：起点 (ox,oy,oz)、方向 (dx,dy,dz)、tmax 以内——返回进去的距离、从第几个平面进去的；
+--   起点已经在里面（或者打不着）返回 nil
+local function rayPoly(P, n, ox, oy, oz, dx, dy, dz, tmax)
+  local tin, tout, kin = -1e30, tmax, 0
+  for i = 0, n - 1 do
+    local b = i * 6
+    local nx, ny, nz = P[b + 1], P[b + 2], P[b + 3]
+    local den = nx * dx + ny * dy + nz * dz
+    local dist = P[b + 4] - (nx * ox + ny * oy + nz * oz)
+    if den < -1e-9 then
+      local t = dist / den
+      if t > tin then tin, kin = t, i end
+    elseif den > 1e-9 then
+      local t = dist / den
+      if t < tout then tout = t end
+    elseif dist < 0 then
+      return nil
+    end
+    if tin > tout then return nil end
+  end
+  if kin < 0 or tin < 0 or tin == -1e30 then return nil end
+  return tin, kin
+end
+W.rayPoly = rayPoly
+-- 射线打轴对齐的盒子：进去的距离、从哪一面进去（1 −X 2 +X 3 −Y 4 +Y 5 −Z 6 +Z），出来的距离（三个轴一个一个夹，不建表）
+local function slab1(o, dd, lo, hi, tin, tout, face, a)
+  if math.abs(dd) < 1e-9 then
+    if o < lo or o > hi then return nil end
+    return tin, tout, face
+  end
+  local t0, t1 = (lo - o) / dd, (hi - o) / dd
+  local f = a * 2 - 1
+  if t0 > t1 then t0, t1, f = t1, t0, a * 2 end
+  if t0 > tin then tin, face = t0, f end
+  if t1 < tout then tout = t1 end
+  if tin > tout then return nil end
+  return tin, tout, face
+end
+local function rayBox(x0, y0, z0, x1, y1, z1, ox, oy, oz, dx, dy, dz, tmax)
+  local tin, tout, face = slab1(ox, dx, x0, x1, -1e30, tmax, 0, 1)
+  if not tin then return nil end
+  tin, tout, face = slab1(oy, dy, y0, y1, tin, tout, face, 2)
+  if not tin then return nil end
+  tin, tout, face = slab1(oz, dz, z0, z1, tin, tout, face, 3)
+  if not tin or tin < 0 or face == 0 then return nil end
+  return tin, face, tout
+end
+W.rayBox = rayBox
+local BOXN = { { -1, 0, 0 }, { 1, 0, 0 }, { 0, -1, 0 }, { 0, 1, 0 }, { 0, 0, -1 }, { 0, 0, 1 } }
+local BOXC = { 2, 2, 5, 4, 1, 3 }   -- 盒子各面的类（−X / +X 侧、−Y 底、+Y 顶、−Z 正面、+Z 后面）
+
+-- 车长塔 / 镜座的装甲（毫米，估）：铸钢的小塔，比炮塔顶厚、比炮塔正面薄得多——max(炮塔顶 × 1.5, 炮塔正面 × 0.25)
+function W.cupMm(d, t)
+  local P = W.prof(d)
+  local z = P.tur or P.hull
+  local top = z.t or z.s or { 10, 10 }
+  local fr = z.f or top
+  local i = (t == "ce") and 2 or 1
+  return math.max((top[i] or top[1]) * 1.5, (fr[i] or fr[1]) * 0.25)
+end
+
+-- 一发弹（底座系起点 o、单位方向 dir、最远 len 格）打这辆车（炮塔转角 yaw 度）：先碰到的那块装甲板，没打着装甲返回 nil
+--   t：弹的类型（ke / ce / he / hesh，W.pen 返回的表项 .t），sub：W.subOf 的弹种（跳弹门槛按它细分，可以不给）；
+--   out：给了就填它（客户端每帧都算，省得每次新建表）。返回的表：
+--     zone（hull 车体 / tur 炮塔 / trk 只打在履带上）、face（f / s / sf / r / t / b）、cls（ArmorMeta 的类号）、label（板的名字：Lang 的 wt.pl.<label>）、
+--     weak 弱点系数、dist 离起点多远、p 打中的点（底座系）、n 板朝外的法线（底座系）、q 炮塔系的点（打在炮塔上时）、
+--     ke / ce 这块板两种弹的厚度（毫米，已乘弱点）、mm 这一发按的厚度、ang 入射角（度）、eff 等效厚度、rp 跳弹机会、
+--     trk 先穿过了履带（间隔装甲）、trkMm 履带掉多少、gap 履带外沿到这块板多远（米）——穿深按 W.spaced 扣
+function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
+  t = t or "ke"
+  local sh = W.shape(d)
+  local ox, oy, oz = o.X, o.Y, o.Z
+  local dx, dy, dz = dir.X, dir.Y, dir.Z
+  local tp = d.turret and d.turret.pivot
+  local a = math.rad(yaw or 0)
+  local c, s = math.cos(a), math.sin(a)
+  -- 炮塔系的射线（同 W.toTur / W.toTurDir）
+  local qx, qy, qz, ex, ey, ez = 0, 0, 0, 0, 0, 0
+  if tp then
+    local px, pz = ox - tp.X, oz - tp.Z
+    qx, qy, qz = px * c + pz * s, oy - tp.Y, -px * s + pz * c
+    ex, ey, ez = dx * c + dz * s, dy, -dx * s + dz * c
+  end
+  local bestT, bestPoly, bestK, bestBox = len, nil, nil, nil
+  for _, poly in ipairs(sh.polys) do
+    local tt, k
+    if poly.tur then
+      if tp then tt, k = rayPoly(poly.P, poly.n, qx, qy, qz, ex, ey, ez, bestT) end
+    else
+      tt, k = rayPoly(poly.P, poly.n, ox, oy, oz, dx, dy, dz, bestT)
+    end
+    if tt and tt < bestT and poly.P[k * 6 + 5] ~= 6 then bestT, bestPoly, bestK, bestBox = tt, poly, k, nil end
+  end
+  if tp then
+    for _, b in ipairs(sh.boxes) do
+      local tt, f = rayBox(b[1], b[2], b[3], b[4], b[5], b[6], qx, qy, qz, ex, ey, ez, bestT)
+      if tt and tt < bestT then bestT, bestPoly, bestK, bestBox = tt, nil, f, b end
+    end
+  end
+  -- 履带（间隔装甲）：在打着的那块板前面先穿过哪一边的履带
+  local trkT, trkF, trkS = nil, nil, nil
+  if sh.trk then
+    for i, k in ipairs(sh.trk) do
+      local sg = (i == 1) and -1 or 1
+      local x0, x1 = k[1] * sg, k[2] * sg
+      if x0 > x1 then x0, x1 = x1, x0 end
+      local tt, f = rayBox(x0, k[3], k[5], x1, k[4], k[6], ox, oy, oz, dx, dy, dz, len)
+      if tt and tt < bestT and (not trkT or tt < trkT) then trkT, trkF, trkS = tt, f, sg end
+    end
+  end
+  if not bestPoly and not bestBox and not trkT then return nil end
+  out = out or {}
+  local P = W.prof(d)
+  local zone, face, cls, nx, ny, nz, label, weak
+  local T = bestT
+  if bestPoly or bestBox then
+    if bestPoly then
+      local b = bestK * 6
+      nx, ny, nz, cls = bestPoly.P[b + 1], bestPoly.P[b + 2], bestPoly.P[b + 3], bestPoly.P[b + 5]
+      zone = bestPoly.tur and "tur" or "hull"
+    else
+      local bn = BOXN[bestK]
+      nx, ny, nz, cls = bn[1], bn[2], bn[3], BOXC[bestK]
+      zone = "tur"
+    end
+    face = CLS[cls] or "s"
+  else   -- 只打在履带上（车底下、贴着履带擦过去）：没碰到车体装甲
+    T = trkT
+    local bn = BOXN[trkF]
+    nx, ny, nz = bn[1], bn[2], bn[3]
+    zone, face, cls, label = "trk", "s", 2, "trk"
+  end
+  local px, py, pz = ox + dx * T, oy + dy * T, oz + dz * T
+  local hx, hy, hz = 0, 0, 0   -- 炮塔系的点
+  if zone == "tur" then
+    hx, hy, hz = qx + ex * T, qy + ey * T, qz + ez * T
+  end
+  -- 板朝外的法线：炮塔上的在炮塔系，换回底座系（同 W.fromTur 的转法）
+  local wx, wy, wz = nx, ny, nz
+  if zone == "tur" then wx, wz = nx * c - nz * s, nx * s + nz * c end
+  -- 这一类的基准方向（正面 −Z、后面 +Z、侧面 ±X、顶 +Y、底 −Y），板的法线和它夹多少度（在板自己的坐标系里算：炮塔的板按炮塔系）
+  local refc
+  if face == "f" then refc = -nz elseif face == "r" then refc = nz elseif face == "t" then refc = ny elseif face == "b" then refc = -ny
+  else refc = math.abs(nx) end
+  local theta = math.deg(math.acos(math.clamp(refc, -1, 1)))
+  weak = 1
+  if zone == "hull" then
+    if face == "f" then
+      if ny < -0.05 or (ny <= 0.2 and py < sh.lfpY) then label, weak = "lfp", W.WEAK.lfp else label = "ufp" end
+    elseif face == "s" then label = trkT and "hsideTrk" or "hside"
+    elseif face == "r" then label = "hrear"
+    elseif face == "t" then label = "hroof"
+    else label = "belly" end
+    local dv = sh.drv
+    if dv and (label == "ufp" or label == "hroof") and px > dv[1] and px < dv[2] and pz > dv[3] and pz < dv[4] and py > dv[5] then
+      label, weak = "drv", W.WEAK.drv
+    end
+  elseif zone == "tur" then
+    if bestBox then
+      label = bestBox[7] or "sight"
+    else
+      local ring = (sh.tb or 0) + W.RING_BAND
+      local m = sh.mant
+      if face == "f" and m and hx > m[1] and hx < m[4] and hy > m[2] and hy < m[5] then label, weak = "mant", W.WEAK.mant
+      elseif face == "f" then label = "tf"
+      elseif face == "s" then label = (hz < 0 and P.tur and P.tur.sf) and "tsf" or "ts"
+      elseif face == "r" then label = "tr"
+      elseif face == "t" then label = "tt"
+      else label = "ring" end
+      if face ~= "t" and hy < ring and label ~= "mant" then
+        -- 座圈（另一边 12-01「坦克盖子和车体中间的缝隙要设置单独的穿深度」）：这一型有座圈那一区（W.RING / W.ringOf）就按它自己的厚度，
+        --   面叫 "ring"（W.armor 查座圈表）；没有的照原来按这一面打 0.55 折
+        if W.ringOf(d) then label, face, weak = "ring", "ring", 1 else label, weak = "ring", math.min(weak, W.WEAK.ring) end
+      end
+      if face == "s" and hz < 0 and P.tur and P.tur.sf then face = "sf" end
+    end
+  end
+  -- 板厚：表里那一类的数 × 弱点 × cos θ^0.82（动能弹）/ cos θ（别的）；车长塔 / 镜座按 cupMm；只打在履带上按履带厚
+  local ke, ce
+  if label == "cup" or label == "sight" then
+    ke, ce = W.cupMm(d, "ke"), W.cupMm(d, "ce")
+  elseif zone == "trk" then
+    ke, ce = sh.trkMm, sh.trkMm
+  else
+    local cth = cosA(theta)
+    ke = W.armor(d, zone, face, "ke") * weak * (cth ^ 0.82)
+    ce = W.armor(d, zone, face, "ce") * weak * cth
+  end
+  local ang = math.deg(math.acos(math.clamp(-(dx * wx + dy * wy + dz * wz), -1, 1)))
+  local mm = (t == "ce") and ce or ke
+  if t ~= "ke" and t ~= "ce" and zone ~= "trk" and label ~= "cup" and label ~= "sight" then
+    mm = W.armor(d, zone, face, t) * weak * cosA(theta)   -- 榴弹这类按 cos θ（等效厚度那边也是 ÷ cos）
+  end
+  local eff
+  if sub == "hesh" then   -- 碎甲弹：炸药饼拍在装甲上起爆、靠冲击波崩内壁——倾角影响小得多（同原来 Wt.lua）
+    eff = mm * (1 + 0.35 * (1 / math.max(math.cos(math.rad(math.min(ang, 80))), 0.17) - 1))
+  else
+    eff = W.effective(mm, ang, t)
+  end
+  out.zone, out.face, out.cls, out.label, out.weak = zone, face, cls, label, weak
+  out.dist, out.p, out.n = T, V(px, py, pz), V(wx, wy, wz)
+  out.q = (zone == "tur") and V(hx, hy, hz) or nil
+  out.qn = (zone == "tur") and V(nx, ny, nz) or nil
+  out.ke, out.ce, out.mm, out.ang, out.eff, out.theta = ke, ce, mm, ang, eff, theta
+  out.rp = W.ricochet(t, ang, sub)
+  -- 间隔装甲：先穿过了履带（打在车体侧面板上之前）
+  out.trk, out.trkMm, out.gap, out.trkSide = nil, nil, nil, nil
+  if trkT and zone ~= "trk" then
+    local bn = BOXN[trkF]
+    local ci = math.max(math.abs(bn[1] * dx + bn[2] * dy + bn[3] * dz), 0.35)
+    out.trk, out.trkMm, out.gap, out.trkSide = true, sh.trkMm / ci, (T - trkT) / M, trkS
+    out.trkP = V(ox + dx * trkT, oy + dy * trkT, oz + dz * trkT)
+  else
+    out.trkP = nil
+  end
+  return out
+end
+
+-- 世界坐标的一段射线（起点 o、整段向量 v；extra 往后再多看几格）打这辆车（rootCF：服务器命中盒 Root 的 CFrame——车底中心往上 H/2，yaw 炮塔转角）：
+--   服务器 Wt.lua 的 G.wtShapeRay（炮弹、机枪弹按真外形挨打）、客户端的穿深指示（WtTank）都走这一个，同一条射线两边算出来一样。
+--   返回 hitPlate 的表，另外带 wp / wn（打中的点、板朝外的法线，世界坐标）、trkWp（先穿过的履带那一点）
+function W.plateWorld(d, rootCF, yaw, o, v, t, sub, out, extra)
+  local L = v.Magnitude
+  if L < 1e-6 then return nil end
+  local base = rootCF * CFrame.new(0, -d.H / 2, 0)
+  local H = W.hitPlate(d, yaw, base:PointToObjectSpace(o), base:VectorToObjectSpace(v / L), L + (extra or 0), t, sub, out)
+  if H then
+    H.wp = base:PointToWorldSpace(H.p)
+    H.wn = base:VectorToWorldSpace(H.n)
+    H.trkWp = H.trkP and base:PointToWorldSpace(H.trkP) or nil
+  end
+  return H
+end
+
+-- 穿过间隔装甲（履带）以后还剩多少穿深：动能弹掉履带那几毫米；破甲 / 聚能弹在履带上起爆，掉同样的毫米数，射流隔着空当每米再掉 GAP_K（最多掉到三成）
+function W.spaced(H, pen, t)
+  if not (H and H.trk) then return pen end
+  local p = math.max(0, pen - (H.trkMm or 0))
+  if t == "ce" then p = p * math.max(0.3, 1 - W.GAP_K * (H.gap or 0)) end
+  return p
+end
+
+-- 打中的点（底座系）、来向（底座系，单位向量）、炮塔转角 → 区域 zone（hull / tur）、面 face（f / s / sf / r / t / b）、弱点系数、法线、点、来向——
+--   老接口（X 光回放、老测试在用）：顺着来向在这一点前后各 R 格找真外形上那块板（炮塔上的法线、点、来向按炮塔系，同原来）；找不到退回老的盒子判法
+function W.where(d, p, dir, yaw)
+  local R = math.max(d.L or 20, d.W or 9, d.H or 7) + 4
+  local H = W.hitPlate(d, yaw, p - dir * R, dir, R * 2, "ke")
+  if not H or H.zone == "trk" then return W.whereBox(d, p, dir, yaw) end
+  if H.zone == "tur" then
+    return "tur", H.face, H.weak, H.qn, H.q, W.toTurDir(dir, yaw)
+  end
+  return "hull", H.face, H.weak, H.n, H.p, dir
 end
 
 -- 一根射线（底座系起点、方向、长度）穿过的零件：{ { it, t 进入时离起点多远 }, … } 按远近

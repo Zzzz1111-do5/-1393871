@@ -20,6 +20,7 @@ function Drive.init(G)
   local WM = require(RS:WaitForChild("WtMods"))   -- 科技树改装：火控计算机哪一代、升级了几级（WtMods.FCS）
   local OPT = require(RS:WaitForChild("WtOptics"))   -- 观瞄按年代（用户 11-26）：夜视是哪一种、分划是哪一套、能切哪几种通道
   local TTr = require(RS:WaitForChild("TechTree"))
+  local VC = require(RS:WaitForChild("VehCollide"))   -- 撞车、翻车、摔落的数学（用户「把123做掉」③）
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -56,6 +57,12 @@ function Drive.init(G)
   local gunMark = ui.label(gui, "+", UDim2.fromOffset(26, 26), UDim2.fromScale(0.5, 0.5), 26, RGB(255, 210, 80), Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
   gunMark.TextStrokeTransparency = 0.3
   gunMark.Visible = false
+  -- 车翻了（用户「把123做掉」③）：画面上方正中一直挂着「车翻了」和怎么办——战雷式（不当步兵）按住 H 回机库，能下车的模式按 F 下车
+  local flipNote = ui.label(gui, "", UDim2.fromOffset(680, 56), UDim2.new(0.5, 0, 0.3, 0), 20, RGB(255, 128, 96), Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0.5))
+  flipNote.Name = "FlipNote"
+  flipNote.TextStrokeTransparency = 0.3
+  flipNote.TextWrapped = true
+  flipNote.Visible = false
 
   -- 瞄准镜：圆形目镜（昼光、夜视）或者长方形屏幕（热成像）；分划、测距、模式、倍率；夜视 / 热成像的颗粒
   local sight = Instance.new("Frame")
@@ -895,6 +902,7 @@ function Drive.init(G)
   end
   local function setSight(on)
     if not st or st.sight == on then return end
+    if on and st.flip then return end   -- 车翻了：进不了瞄准镜（用户「把123做掉」③）
     if on and st.binoc then setBinoc(false) end
     pcall(keepAim, on)
     st.sight = on
@@ -1008,6 +1016,9 @@ function Drive.init(G)
       --   没写（沙盒、老模式的车）按原来那样：有激光就马上测、测距那一下算提前量
       fcsP = em:GetAttribute("FcsGen") and WM.fcsParams(em:GetAttribute("FcsGen"), em:GetAttribute("ModFcs") or 0) or nil,
       stab = not d.noStab, retLvl = 0, symLvl = 0, retNight = false, thGain = 2, thLevel = 2 }   -- 稳定器（VehDefs 的 noStab：M60 没有稳定器，开局就是关的）、分划亮度、符号亮度、分划夜间照明、热像增益、电平
+    st.tipDeg = VC.tipDeg(d)   -- 横向稳定角（翻车，VehCollide；用户「把123做掉」③）
+    local fl0 = em:GetAttribute("Flip")
+    if fl0 then st.flip = { side = fl0, hold = root, down = true } end   -- 坐进一辆已经翻了的车：照它现在的样子侧躺着
     -- 观瞄按年代（WtOptics，用户 11-26）：这辆车有哪几种光电通道、夜视是哪一种、分划是哪一套；
     --   默认档：记着的（这辆车有才用）→ 天黑用这辆车最好的夜视（热像 > 微光 > 主动红外）→ 昼光
     do
@@ -1074,6 +1085,7 @@ function Drive.init(G)
     cam.FieldOfView = 70
     if UIS.MouseBehavior == Enum.MouseBehavior.LockCenter then UIS.MouseBehavior = Enum.MouseBehavior.Default end
     panel.Visible, cross.Visible, gunMark.Visible = false, false, false
+    flipNote.Visible = false
     if G.touchDriveUI then for _, f in ipairs(G.touchDriveUI) do f.Visible = false end end
   end
 
@@ -1193,8 +1205,192 @@ function Drive.init(G)
     if G.sfx then G.sfx("vehHit", nil, { vol = 0.4 + 0.9 * k }) end
   end
 
+  ---------------------------------------------------------------- 撞车、翻车、摔落（用户「把123做掉」③：坦克互相穿过去、穿过残骸，没有撞击伤害、不会翻车、不会摔坏）
+
+  -- 挡车的东西：别的地面载具（活的、残骸）和停在地上的飞机、直升机——都是 workspace.Ents 里实体的 Root 盒子（服务器复制过来的最新位置；
+  --   车的盒子 W × H × L，侧翻的、俯仰的按转过的样子投到地上，VehCollide.box）。0.25 秒扫一遍挑出来，每帧只算附近的；
+  --   步兵、机器人、气垫艇、自己这辆不算。别的车只挡我、我不去推它们（别的玩家的车归他自己的客户端；电脑车、残骸当推不动的）
+  local obsList, obsT = {}, 0
+  local obsVel = {}   -- [Root] = { p, t, vx, vz }：按 Root 位置的变化估它往哪开、多快（算两车接近的速度）
+  local function obsRefresh()
+    table.clear(obsList)
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return end
+    for _, em in ipairs(f:GetChildren()) do
+      local kind = em:GetAttribute("Kind")
+      if em ~= st.em and (kind == "veh" or kind == "air") and not em:GetAttribute("Lcac") then
+        local root = em:FindFirstChild("Root")
+        local wreck = em:GetAttribute("Wreck") == true
+        if root and not (kind == "air" and wreck) then   -- 飞机的残骸自己往下掉（Fly.lua），地上的不挡
+          local d2 = (kind == "veh") and VD.get(em:GetAttribute("Model") or "") or nil
+          table.insert(obsList, { em = em, root = root, air = kind == "air", wreck = wreck, id = em:GetAttribute("EntId"),
+            mass = (kind == "air") and 9 or VC.mass(d2) })
+        end
+      end
+    end
+    for r in pairs(obsVel) do if not r.Parent then obsVel[r] = nil end end
+  end
+  -- 这一帧离 p 不到 reach（再加上它自己的半个对角线）的障碍：盒子、速度、叠着的时候我让多少（按质量分；残骸、飞机我全让）
+  local function obsNear(p, reach)
+    local out = {}
+    local t = os.clock()
+    local mine = VC.mass(st.d)
+    for _, o in ipairs(obsList) do
+      local root = o.root
+      if root.Parent then
+        local cf = root.CFrame
+        local q = cf.Position
+        local dx, dz = q.X - p.X, q.Z - p.Z
+        local r = reach + root.Size.Magnitude * 0.5
+        -- 飞机、直升机只算停在地上的（盒子底离地不到 4 格）
+        if dx * dx + dz * dz < r * r and (not o.air or q.Y - root.Size.Y * 0.5 - Map.ground(q.X, q.Z) < 4) then
+          local vr = obsVel[root]
+          if not vr then
+            vr = { p = q, t = t, vx = 0, vz = 0 }
+            obsVel[root] = vr
+          elseif (q - vr.p).Magnitude > 1e-3 then
+            local gap = t - vr.t
+            if gap > 1e-3 and gap < 1 then
+              vr.vx += ((q.X - vr.p.X) / gap - vr.vx) * 0.6
+              vr.vz += ((q.Z - vr.p.Z) / gap - vr.vz) * 0.6
+            end
+            vr.p, vr.t = q, t
+          elseif t - vr.t > 0.5 then
+            vr.vx, vr.vz = 0, 0   -- 好一阵没动了：停着
+          end
+          o.box = VC.box(cf, root.Size)
+          o.vx, o.vz = (o.wreck and 0) or vr.vx, (o.wreck and 0) or vr.vz
+          o.share = (o.wreck or o.air) and 1 or o.mass / (o.mass + mine)
+          table.insert(out, o)
+        end
+      end
+    end
+    return out
+  end
+  G.driveObs = function() return obsList end   -- 测试用
+
+  -- 挪完这一步以后挡车（p0、yaw0：这一帧开始时的位置、朝向）：撞进去的推回到刚好碰着——正面顶上停住、往回弹一点，斜着蹭上去顺着它的边滑过去、
+  --   掉速；一开始就叠着的（刚出生、被拉回、别人开进来）只许往外走、慢慢分开。新撞上的：按两车接近的速度震一下、响一声；
+  --   够快（VehCollide.RAM_MIN）就报给服务器算撞击伤害（Armor.lua ACT.vehRam 验过以后两辆车都伤，同一对车 1.5 秒算一次）
+  local function vehCollide(dt, p0, yaw0)
+    local t = os.clock()
+    if t >= obsT then
+      obsT = t + 0.25
+      obsRefresh()
+    end
+    if #obsList == 0 then return end
+    local d = st.d
+    local obs = obsNear(st.pos, d.L * 0.6 + math.abs(st.speed or 0) * dt + 4)
+    if #obs == 0 then return end
+    local nx, nz, hits = VC.resolve({ x = st.pos.X, y = st.pos.Y, z = st.pos.Z, yaw = st.yaw }, { x = p0.X, y = p0.Y, z = p0.Z, yaw = yaw0 }, d, obs, dt)
+    st.pos = V(nx, st.pos.Y, nz)
+    if #hits == 0 then return end
+    st.vehHitT = t
+    local tr = st.travel or st.yaw
+    local vx, vz = -math.sin(tr) * st.speed, -math.cos(tr) * st.speed
+    for _, h in ipairs(hits) do
+      local into = -(vx * h.nx + vz * h.nz)                           -- 我往它里面开的速度
+      local close = -((vx - h.o.vx) * h.nx + (vz - h.o.vz) * h.nz)    -- 两车接近的速度
+      if into > 0.05 and math.abs(st.speed) > 0.05 then
+        local head = into / math.abs(st.speed)                         -- 1 = 正面顶上
+        if head > 0.72 then
+          st.speed = -st.speed * 0.1   -- 顶住了：往回弹一点（同撞房子）
+          st.travel = st.yaw
+        else
+          -- 擦着蹭过去：掉速，去向顺着它的边（车身稍微被它掰过去一点：几十吨的车不会一下子扭过来）
+          st.speed -= st.speed * math.min(1, (0.3 + 1.6 * head) * dt)
+          local sg = (st.speed >= 0) and 1 or -1
+          local fx, fz = -math.sin(tr) * sg, -math.cos(tr) * sg
+          local dn = fx * h.nx + fz * h.nz
+          local ex, ez = fx - h.nx * dn, fz - h.nz * dn
+          local m = math.sqrt(ex * ex + ez * ez)
+          if m > 0.05 then
+            ex, ez = ex / m * sg, ez / m * sg
+            local ty = math.atan2(-ex, -ez)
+            st.travel = ty
+            st.yaw += angR(st.yaw, ty) * math.min(1, dt * 1.2)
+          end
+        end
+      end
+      if h.pre then
+        -- 一开始就叠着（别的车开进来了：它那边的客户端晚一点才挡住）：按它开进来的速度震一下（同一辆半秒内只算一次）
+        st.preSeen = st.preSeen or {}
+        local id = h.o.id or h.o
+        if close > 0 and t - (st.preSeen[id] or -9) > 0.5 then bump(close) end
+        st.preSeen[id] = t
+      elseif h.fresh and close > 0 then
+        bump(close)
+        -- 撞得够快：报给服务器（它按两边最近的位置、速度验过才算）；同一辆本地也隔 1.5 秒才报一次
+        if close >= VC.RAM_MIN and h.o.id and not h.o.air then
+          st.ramCd = st.ramCd or {}
+          if t >= (st.ramCd[h.o.id] or 0) then
+            st.ramCd[h.o.id] = t + VC.RAM_CD
+            st.ramN = (st.ramN or 0) + 1   -- 测试用
+            st.ramLast = { id = h.o.id, v = close }
+            G.R.Act:FireServer("vehRam", h.o.id, math.floor(close * 100 + 0.5) / 100)
+          end
+        end
+      end
+    end
+  end
+
+  -- 翻车：地面把车身歪过横向稳定角（VehCollide.tipDeg，按车宽、重心高估的）撑够 TIP_HOLD 秒、或者落地时车身和地面差的侧倾太大，
+  --   就往低的那一侧翻过去（0.9 秒，绕那一侧的车底边转到侧躺）；翻了开不了、转不了炮塔、打不了炮（服务器也不认），
+  --   画面上挂着「车翻了」和怎么办。服务器写实体属性 Flip，别人的画面上也是侧躺着的（View.lua：车轮垂着、不贴地）
+  local function startFlip(side, why, phi0)
+    if st.flip then return end
+    local d = st.d
+    st.flip = { side = side, t = 0, phi0 = math.clamp(phi0 or 0, 0, math.pi / 2), base0 = baseAt(d, st.pos, st.yaw, false), why = why }
+    st.speed, st.yr, st.slL, st.airS, st.accel = 0, 0, 0, nil, 0
+    st.firing, st.mgFiring = false, false
+    pcall(setSight, false)   -- 翻了：退出瞄准镜（炮塔动不了、打不了，镜里看天也没用）
+    G.R.Act:FireServer("vehFlip", side, why)
+    if G.toast then G.toast(T("veh.flipped"), "bad") end
+    if G.sfx then G.sfx("vehHit", nil, { vol = 1.2 }) end
+  end
+  -- 翻着：照翻的那一下摆（翻完就一直侧躺着）
+  local function flipStep(dt)
+    local F = st.flip
+    local d = st.d
+    if F.hold then
+      st.root = F.hold
+    else
+      F.t += dt
+      local k = math.clamp(F.t / VC.FLIP_T, 0, 1)
+      local phi = F.phi0 + (math.pi / 2 - F.phi0) * k * k   -- 越倒越快（重力矩越来越大）
+      local base = VC.flipCF(F.base0, d, F.side, phi)
+      st.root = base * CF(0, d.H / 2, 0)
+      if k >= 1 and not F.down then   -- 砸在地上那一下：震一下、扬一团土
+        F.down = true
+        if G.shake then G.shake(0.45) end
+        local v = G.views and G.views[st.em]
+        if v and v.M and v.M.dust then
+          for _, pe in ipairs(v.M.dust) do pcall(function() pe:Emit(18) end) end
+        end
+      end
+    end
+    st.pos = (st.root * CF(0, -d.H / 2, 0)).Position
+    st.speed, st.accel, st.steer, st.yr = 0, 0, 0, 0
+    st.sus = nil
+  end
+  G.driveFlip = function(side, why, phi0) if st then startFlip(side or 1, why or "test", phi0) end end   -- 测试用
+
+  -- 落地（physics 里腾空结束那一下）：顺着地面法线砸下来的速度够快就报摔落（服务器按这几秒到过多高验过、按战雷那套伤履带 / 悬挂 /
+  --   传动、震伤乘员、太高整车摔毁）；车身和地面差的侧倾太大就翻
+  local function landHit(impN, relRoll)
+    local ms = impN / VC.M
+    st.lastImp = ms   -- 测试用（米 / 秒）
+    local tip = VC.landTip(st.d, math.deg(relRoll or 0), ms)
+    if ms >= 6 or tip then   -- 6 米 / 秒以下的落地伤不了（VehCollide.IMPACT.fall 从 8 起伤）：不报；落地翻车的要报（服务器按它认翻车）
+      st.fallN = (st.fallN or 0) + 1
+      G.R.Act:FireServer("vehFall", math.floor(impN * 100 + 0.5) / 100)
+    end
+    if tip then startFlip((relRoll > 0) and -1 or 1, "land", math.abs(relRoll)) end
+  end
+
   local function physics(dt)
     local d = st.d
+    if st.flip then flipStep(dt) return end   -- 翻了：侧躺着，开不了（用户「把123做掉」③）
     local key = function(k) return UIS:IsKeyDown(k) end
     local thr = (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0)
     local str = (key(Enum.KeyCode.D) and 1 or 0) - (key(Enum.KeyCode.A) and 1 or 0)
@@ -1223,6 +1419,7 @@ function Drive.init(G)
       st.dropFrom, st.dropT, st.dropAt = st.root and (st.root * CF(0, -d.H / 2, 0)).Position.Y, 0, st.pos
       st.hv = nil
     end
+    local p0, yaw0 = st.pos, st.yaw   -- 这一帧开始时在哪、朝哪（挪完以后挡车：vehCollide）
     -- 科技树改装（WtMods，服务器出车时写的 ModSpd / ModAcc / ModTurn）：发动机、传动、空滤、悬挂、履带
     local em0 = st.em
     local mSpd, mAcc, mTurn = (em0 and em0:GetAttribute("ModSpd")) or 1, (em0 and em0:GetAttribute("ModAcc")) or 1, (em0 and em0:GetAttribute("ModTurn")) or 1
@@ -1569,6 +1766,8 @@ function Drive.init(G)
         end
       end
     end
+    -- 别的车、残骸挡着（用户「把123做掉」③：原来坦克互相穿过去、穿过残骸）：挪完这一步再推出来（不动也要算：原地转向、别人开进来、刚出生叠着）
+    vehCollide(dt, p0, yaw0)
     -- 真地形（terrainLift）：0.15 秒量一次，平滑着跟（量一下差太多就在 Output 说一声，好对照）
     st.tProbeT = (st.tProbeT or 0) - dt
     if st.tProbeT <= 0 then
@@ -1599,6 +1798,13 @@ function Drive.init(G)
         st.airS = nil
         st.gVy = 0
         land(math.max(0, -A.vy))
+        -- 摔落、落地翻车（用户「把123做掉」③）：顺着地面法线砸下来的速度（往前开的那一份顺着坡面滑走了，不算）；
+        --   车身在天上的侧倾（起飞时那样，A.r0）和落地这块地的侧倾差多少
+        local trv = st.travel or st.yaw
+        local vel = V(-math.sin(trv) * st.speed, A.vy, -math.cos(trv) * st.speed)
+        local rG = math.asin(math.clamp(base.RightVector.Y, -1, 1))
+        landHit(math.max(0, -vel:Dot(base.UpVector)), (A.r0 or rG) - rG)
+        if st.flip then flipStep(0) return end
       else
         base = base + V(0, A.y - gY, 0)
       end
@@ -1620,6 +1826,24 @@ function Drive.init(G)
       end
     end
     st.gY0 = gY
+    -- 翻车（用户「把123做掉」③）：每 0.1 秒量一次车压在地上歪多少（VehCollide.tiltAt：左右各三个着地点的平均），
+    --   过了这型车的横向稳定角（st.tipDeg）撑够 TIP_HOLD 秒就往低的那一侧翻；在天上、在水里、从艇上下来那一下不算
+    if not st.airS and not inWater and not st.dropT then
+      st.tipAcc = (st.tipAcc or 0) + dt
+      if st.tipAcc >= 0.1 then
+        local tilt, side = VC.tiltAt(Map, d, st.pos.X, st.pos.Z, st.yaw)
+        st.tilt = tilt   -- 测试用
+        if tilt >= (st.tipDeg or VC.tipDeg(d)) then st.tipT = (st.tipT or 0) + st.tipAcc else st.tipT = 0 end
+        st.tipAcc = 0
+        if st.tipT >= VC.TIP_HOLD then
+          startFlip(side, "slope", 0)
+          flipStep(0)
+          return
+        end
+      end
+    else
+      st.tipT, st.tipAcc = 0, 0
+    end
     if st.dropT then   -- 从艇上开下来：车底从甲板高度顺下来
       st.dropT += dt
       local k = math.clamp(st.dropT / 0.6, 0, 1)
@@ -2165,6 +2389,14 @@ function Drive.init(G)
     local wid = widOverride or weaponId()
     local w = wid and VD.W[wid]
     if not w or st.locked then return end
+    if st.flip then   -- 车翻了：打不了（服务器也不认，Armor.lua fire）
+      local t0 = os.clock()
+      if t0 > (st.flipMsg or 0) and G.toast then
+        st.flipMsg = t0 + 1.5
+        G.toast(T("veh.flipped"), "bad")
+      end
+      return
+    end
     if st.safe then return end   -- 武器总开关拨在保险（布雷德利炮长面板上的 ARM / SAFE，Interior.lua）
     if (w.kind == "shell" or w.kind == "arty" or w.kind == "sam" or w.kind == "atgm") and st.em and st.em:GetAttribute("WtGun") == false then   -- 战雷式伤害：炮长没了、炮闩 / 炮管坏了、正在修
       local t0 = os.clock()
@@ -2264,7 +2496,9 @@ function Drive.init(G)
       local dir = mz.LookVector
       local ex = rayEx()
       aimParams.FilterDescendantsInstances = ex
-      local res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams)
+      -- 战雷式的车按真外形（12-01，同服务器）：命中盒里的空当曳光接着往后飞（WtTank 的 G.rayThrough）；打空了照旧按地形补
+      local res = G.rayThrough and G.rayThrough(mz.Position, dir * (w.range or 900), aimParams, ex) or nil
+      if not res then res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams) end
       G.gunFx(wid, mz.Position, res and res.Position or (mz.Position + dir * (w.range or 900)), true, nil, nil, nil, snd)
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
@@ -2676,7 +2910,7 @@ function Drive.init(G)
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
     end
-    aimTurret(dt)
+    if not st.flip then aimTurret(dt) end   -- 车翻了：炮塔转不了（用户「把123做掉」③）
     -- 车头两具 AG-30M（BMPT）：选着它的时候炮管、炮座跟着准星转（View 的 agl 组读 G.aglLocal；没选着交给服务器开火时写的属性）
     if d.agl then
       local wa = VD.W[d.weapons[st.wi] or ""]
@@ -2745,7 +2979,7 @@ function Drive.init(G)
     -- 报给服务器（每秒 15 次）
     st.sendT -= dt
     if st.sendT <= 0 and not st.locked then
-      st.sendT = 1 / 15
+      st.sendT = (st.flip and st.flip.down) and 0.5 or (1 / 15)   -- 翻完侧躺着不动了：半秒报一次就够
       G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil })
     end
     -- 炮现在指着哪（追尾镜头里画一个黄十字）
@@ -2756,6 +2990,11 @@ function Drive.init(G)
     gunMark.Visible = on and not st.sight and not st.binoc and not G.vehHudOn and not inside
     gunMark.Position = UDim2.fromOffset(sp.X, sp.Y)
     cross.Visible = not st.sight and not st.binoc and not G.vehHudOn and not inside
+    -- 车翻了：画面上方挂着「车翻了」+ 怎么办（战雷式：按住 H 回机库，Hud.lua；能下车的模式：按 F 下车）
+    flipNote.Visible = st.flip ~= nil
+    if st.flip then
+      flipNote.Text = T("veh.flipped") .. "\n" .. T((G.hangarActive and G.hangarActive()) and "veh.flipHangar" or "veh.flipExit")
+    end
     -- 仪表
     local em = st.em
     local hp, mx = em:GetAttribute("Hp") or 1, em:GetAttribute("MaxHp") or 1
