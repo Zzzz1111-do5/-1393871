@@ -89,7 +89,8 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 
 -- 各模块挂到 G 上；一个出错不影响后面的（init 里不能等网络、不能久等，要等的放 task.spawn）
 G.World = require(script:WaitForChild("World"))
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Gunsmith", "Passes", "Shop", "Ents", "Rewind", "Round", "Revive", "Squads", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "Bots", "AIVeh", "Tactical", "Battle", "Trees" }) do
+-- 12-01 用户「删」：步兵那一套（Gunsmith 改枪、Revive 倒地救援、Squads 小队、Bots 电脑步兵、Tactical 单兵平板）纯载具对战里用不到，删了
+for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "Battle", "Trees" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)

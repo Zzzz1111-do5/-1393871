@@ -27,6 +27,19 @@
 
 ## 正在做
 
+- G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
+  · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
+    ScopePip、Scope、SnowLook、Faction、Soldier；服务器 5 个：Bots、Revive、Squads、Tactical、Gunsmith；数据：FPSAnim、FPSMesh。
+    纯载具对战（Config.Wt.noInfantry、只有阿哈加尔一张图）里都走不到；两个入口的加载清单、每帧表跟着删了。
+  · **名字像步兵、其实载具在用的留着**：Weapons（G.botShot：坦克车载机枪、电脑车开枪的命中）、Stream（G.rayFar：开车 / 开飞机 / 测距的远距离射线）、
+    MapUI（小地图、标点的底层）、Optics（M1 车内座舱的模型）、Play（每帧循环里的命中标记、移动端判断）、Hangar（科技树「改挂载」）、
+    Tablet（无人机驾驶）、Forts（出车位置检查、扫雷犁）、Chute（飞行员跳伞）、Shock（车里也有震荡）、SnowRange（训练场 / 战场试驾的靶道）、
+    FortView（工事当掩体画出来）、GunMods / GearDefs / WeaponModels / OpticsMeta（上面这些还在用）。
+  · 存档：改枪（Gunsmith）删了以后 Store.lua 把存档里原来的 guns / gxp 原样带着存回去（存档是整份 P.data 写回去的，不带就清掉了）。
+  · 测试：只测这些功能的删了（bots、fps、gunsmith、mantle、revive、soldier、squads、recoil、pipdesert、pipperf、flow，
+    11-29 就删了 PvE 还留着的 pve / pve_ai；tools/test 的 ia_bots、ia_ride、ia_flow）；别的测试开头的 G.botsClear() 改成有才调。
+  · 合并提醒：别的分支改过这些文件的，合过来以后直接删掉（它们已经没人加载）；改过两个入口加载清单的，冲突时按这边的清单再加上自己新加的模块。
+
 - G（12-01，用户：「给炮弹 导弹 机炮引入物理引擎在打到坦克内部的时候」）——**车里的物理（ReplicatedStorage/WtPhys.lua）的规矩（别互相覆盖）**：
   · 击穿以后车里怎么走、伤谁**只由 WtPhys.run 算**（服务器 Wt.lua inside 调它、客户端 WtHud 的 X 光 physOf 按 xr.ph 重算同一套）：
     弹芯（长杆 / 脱壳 / 全口径 / 机炮弹）打穿以后的剩余速度按 Lambert–Jonas（穿深随速度 1.43 次方），穿过乘员、模块按 WtPhys.ABS

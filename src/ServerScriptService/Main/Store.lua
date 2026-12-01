@@ -308,6 +308,10 @@ function Store.init(G)
     if G.gunsFromSave then
       P.data.guns, P.data.gxp = G.gunsFromSave(d)
       G.gunsMergeEarly(P)
+    else
+      -- 改枪（步兵）12-01 删掉了：存档里原来的改枪数据原样带着存回去，不清掉（存档是整份 P.data 写回去的）
+      if type(d.guns) == "table" then P.data.guns = d.guns end
+      if type(d.gxp) == "table" then P.data.gxp = d.gxp end
     end
     -- 新手三步操作卡看过哪几种（Coach.lua）：只留认得的名字；读档前这一次进服已经看过的也并进来
     if type(d.seen) == "table" then
