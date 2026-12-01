@@ -461,6 +461,24 @@ function Coach.init(G)
   local function rootOf(model)
     return model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChild("Root")) or nil
   end
+  -- 自己人的车、飞机头顶（用户 12-01「头顶标记也和战雷对齐」，照战雷的友军名牌）：绿色兵种图标（WtIcons.lua）+ 开它的人的名字
+  local vehTags = {}
+  local function vehTag(i)
+    local m = vehTags[i]
+    if m then return m end
+    local bb = billboard("MateVeh", 140, 34)
+    local gl = G.unitGlyph and G.unitGlyph(bb, "mt", 16, WHITE, "TagGlyph") or nil
+    if gl then
+      gl.AnchorPoint = V2(0.5, 0)
+      gl.Position = UDim2.new(0.5, 0, 0, 0)
+    end
+    local l = ui.label(bb, "", UDim2.new(1, 0, 0, 14), UDim2.new(0.5, 0, 0, 18), 11, TEXT, Enum.Font.BuilderSansMedium, V2(0.5, 0))
+    l.TextWrapped = false
+    l.TextStrokeTransparency = 0.45
+    m = { bb = bb, gl = gl, l = l, cls = "mt" }
+    vehTags[i] = m
+    return m
+  end
   local markT = 0
   local function stepMarks(dt, show)
     markT -= dt
@@ -490,6 +508,37 @@ function Coach.init(G)
       end
     end
     for i = n + 1, #mates do mates[i].bb.Enabled = false end
+    -- 自己人的车、飞机：1500 格以内最近的 10 个
+    local nv = 0
+    if show and G.radarContacts and G.unitGlyph then
+      local vl = {}
+      for _, c in ipairs(G.radarContacts()) do
+        if c.team == mine and c.kind ~= "inf" and c.model then
+          local d = (c.pos - cp).Magnitude
+          if d > 25 and d < 1500 then table.insert(vl, { c = c, d = d }) end
+        end
+      end
+      table.sort(vl, function(a, b) return a.d < b.d end)
+      for i = 1, math.min(10, #vl) do
+        local c = vl[i].c
+        local r = rootOf(c.model)
+        if r then
+          nv += 1
+          local m = vehTag(nv)
+          local cls = G.unitClass and G.unitClass(c.model) or "mt"
+          if m.gl and cls ~= m.cls then G.unitGlyphSet(m.gl, cls, 16, col) m.cls = cls end
+          if m.gl then G.unitGlyphColor(m.gl, col, (vl[i].d > 800) and 0.35 or 0) end
+          local uid = c.model:GetAttribute("Driver") or c.model:GetAttribute("Pilot")
+          local pl = (type(uid) == "number" and uid > 0) and Players:GetPlayerByUserId(uid) or nil
+          m.l.Text = pl and pl.DisplayName or ""
+          m.l.TextColor3 = col
+          m.bb.Adornee = r
+          m.bb.StudsOffsetWorldSpace = V3(0, ((r.Size and r.Size.Y) or 6) * 0.6 + 3, 0)
+          m.bb.Enabled = true
+        end
+      end
+    end
+    for i = nv + 1, #vehTags do vehTags[i].bb.Enabled = false end
     -- 能开的空车：自己队的、没人开的、没被毁的；离自己 40～420 格（再近就有「E 上车」提示）；最近的 6 辆
     local k = 0
     local ch = me.Character

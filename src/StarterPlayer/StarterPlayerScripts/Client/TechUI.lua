@@ -1339,6 +1339,11 @@ function TechUI.init(G)
         end
         local no = text(card, tostring(i), UDim2.new(0, 14, 0, 14), UDim2.new(0, 7, 0, 4), TH.S.tiny, FAINT)
         no.Font = TH.F.mono
+        if G.unitGlyph and G.unitClass then   -- 兵种图标（战雷的阵容卡片：编号旁边）
+          local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 13, on and TH.C.TEXT or TH.C.MUTE, "ClassGlyph")
+          gl.AnchorPoint = Vector2.new(1, 0)
+          gl.Position = UDim2.new(1, -52, 0, 4)
+        end
         if it.stand then   -- 还没有自己的模型：借的是哪一型写在右边和科技树详情里
           text(card, L("暂用模型", "stand-in"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 22, 0, 4), 10, GOLD)
         elseif it.model then   -- 性能是自己的，模型借同族的
@@ -2535,6 +2540,14 @@ function TechUI.init(G)
       brTag.Font = TH.F.cond
       brTag.ZIndex = 4
       brL.ZIndex = 4
+      -- 兵种图标（战雷的科技树卡片：BR 左边一个兵种小图标；WtIcons.lua，同小地图、击杀栏）
+      if G.unitGlyph and G.unitClass then
+        local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 14, lock and FAINT or DIM, "ClassGlyph")
+        gl.AnchorPoint = Vector2.new(1, 1)
+        gl.Position = UDim2.new(1, -84, 1, -4)
+        gl.ZIndex = 4
+        for _, f in ipairs(gl:GetChildren()) do if f:IsA("GuiObject") then f.ZIndex = 4 end end
+      end
       if stt == "cur" or (tree.rp[it.key] or 0) > 0 then   -- 研究进度：卡片底边一道琥珀
         local bg = frame(card, UDim2.new(1, -4, 0, 3), UDim2.new(0, 2, 1, -4), RGB(30, 30, 30), 0)
         bg.ZIndex = 5

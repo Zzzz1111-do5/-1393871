@@ -659,7 +659,11 @@ function Air.init(G)
     if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
       local sp, stg = laseOf(s)
       if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
-      s.tgt, s.aimPt = stg, (not stg) and sp or nil
+      if sp then
+        s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒（同炸弹），再没有才不修正
+        s.tgt, s.aimPt = nil, nil
+      end
       s.laseOn = sp ~= nil
     end
     local t = s.tgt
@@ -777,7 +781,12 @@ function Air.init(G)
       local sp = laseOf(s)
       local dv0 = sp and (sp - s.pos)
       local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
-      s.tgt, s.aimPt = nil, sees and sp or nil
+      if sees then
+        s.aimPt, s.laseLast = sp, s.age
+      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下（漏了一次报告、遮挡判断闪一下）先按上一个照射点飞 0.6 秒，再没有才按抛物线掉
+        s.aimPt = nil
+      end
+      s.tgt = nil
       s.laseOn = sees
     end
     local tp = tgtPos(s.tgt) or s.aimPt

@@ -1064,3 +1064,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   Air.lua：lase(e, p, id)（离飞机 26000 格内、地形射线每 0.3 秒查一次）→ e.lase；laseOf(s)（0.35 秒内有效，报了车按车的真位置）；
   guideMissile / guideBomb 的激光弹每步按 laseOf 定 tgt / aimPt（导弹照射点到后面 75° 外、炸弹弹速 70° 外不认）；fireStore：gps → aimPt = 坐标、tgt = nil；
   laser → tgt = nil、aimPt = 当时的照射点。WtFlight：W.tgpMark（平显上的吊舱瞄准点菱形 + 距离 + L）。测试 tools/mock/tgp.lua。
+- **战雷式兵种图标**（用户 12-01「图标也和战雷对其」）：新模块 Client/WtIcons.lua（init.client 模块表里 HudArt 后面）：G.unitClass（型号 id / 科技树键 / Ents 模型的
+  Model 属性 → mt / lt / td / spaa / arty / fighter / attacker / bomber / heli / ship / inf / fort；坦克按科技树「轻型 / 歼击车」列和 TD / LIGHT 名单，飞机按 bomber 和
+  「攻击机 / 轰炸机」列）、G.unitGlyph(父, 兵种, 像素, 颜色)（G.unitShapes 里每种一组 {x, y, w, h, 转角, 圆角}）、G.unitGlyphColor、G.unitGlyphSet。
+  用在：Hud.lua 小地图 shape(…, cls)（radarShown 带 cls）、UI.lua 击杀栏 feedVeh（ui.killedVeh / killedVeh2 → FeedRow + FeedGlyph；新 Lang ui.feedKill）、
+  Fx.lua 被发现敌人的 SpotGlyph + SpotDist、Coach.lua 自己人车辆头顶 MateVeh（TagGlyph + 名字）、TechUI.lua 科技树卡片 / 阵容卡片 ClassGlyph。
+  颜色不用战雷的蓝（Theme：自己人绿）。Air.lua 激光弹 laseLast：照射点丢了 0.6 秒内照上一个点。测试 tools/mock/icons.lua；tgp.lua 投弹前对着车飞、离车 3300 格内投。
