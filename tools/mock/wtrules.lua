@@ -2,8 +2,9 @@
 --   用户 12-01 晚「坦克对战机制不够还原 你来做一下」：
 --   ① 误伤（战雷有）：真人的炮弹打穿自己人的车——乘员、模块照样伤，打到车组不够就判毁（原来伤了也判不了毁：车组死光的车还在跑）；
 --      打的人收到「误伤友军」、打掉了扣 SP（Config.Wt.ffSp）、不记击毁；电脑车的炮弹打到自己人：停在车上、不伤
---   ② 弹跳陷阱：穿甲弹跳开以后接着飞、还能再打中（s.trapOk），穿深按剩下的速度降（s.penK）；破甲弹跳开不再伤
---   ③ 据点补弹：车停在自己队占着的据点里、几秒没开炮——弹一发发补回来，车上属性 WtRearm = 1；刚开过炮不补
+--   ② 弹跳陷阱：穿甲弹跳开以后接着飞、还能再打中（s.trapOk），穿深按剩下的速度降（s.penK）；破甲弹太斜引信不发火、停住不伤
+--   ③ 据点补给（11-25 起服务器 Wt.lua supplyStep；12-01 夜加了车上属性 WtRearm）：车停在自己队占着的据点里——弹一发发补回来（每 4 秒一发），
+--      车上属性 WtRearm = 1（客户端一直写「补给中」）；开动了不补、据点丢了不补，提示收掉
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF = T.R, T.V3, T.CF
@@ -122,14 +123,19 @@ do
   local tgt = newTank("atk", bx, bz + 120)
   local found = nil
   local c0 = tgt.root.CFrame.Position
-  -- 四面八方、高低几个角度往车上打（射线就是服务器炮弹走的那一套 G.wtShapeRay）：找一条打在板上一定跳开的（跳弹机会 1，不是履带）
+  -- 四面八方、高低几个角度往车上打：找一条打在板上一定跳开的（跳弹机会 1，不是履带）。射线用服务器炮弹每一步走的那一套 G.castThrough
+  --   （先碰到车的命中盒、再按真外形找板；原来只按 G.wtShapeRay 找，板子伸出命中盒外面的那条线，真打的时候碰不到车，一直不跳）
+  local cp = R.RaycastParams.new()
+  cp.FilterType = R.Enum.RaycastFilterType.Exclude
+  cp.FilterDescendantsInstances = {}
   for _, el in ipairs({ 0, 10, 20, 30, -10 }) do
     for az = 0, 350, 10 do
       for _, off in ipairs({ V3(0, 0, 0), V3(0, 1.5, 0), V3(0, 3, 0), V3(2, 1, 0), V3(-2, 1, 0), V3(0, 1, 4), V3(0, 1, -4) }) do
         local d = V3(math.cos(math.rad(el)) * math.sin(math.rad(az)), math.sin(math.rad(el)), math.cos(math.rad(el)) * math.cos(math.rad(az)))
         local o = c0 + off - d * 80
-        local H = G.wtShapeRay(tgt, o, d * 160, { ammo = "bm60", kind = "shell" })
-        if H and H.zone ~= "trk" and (H.rp or 0) >= 0.999 then found = { o = o, d = d, lb = H.label } break end
+        local res = G.castThrough(o, d * 160, cp, {}, { ammo = "bm60", kind = "shell" }, {})
+        local H = res and res.plate
+        if H and G.entOf(res.Instance) == tgt and H.zone ~= "trk" and not H.trk and (H.rp or 0) >= 0.999 then found = { o = o, d = d, lb = H.label } break end
       end
       if found then break end
     end
@@ -140,14 +146,16 @@ do
     local function fireTrap(am)
       local s = G.launch({ kind = "shell", pos = found.o, vel = found.d * 1500, grav = false, w = { ammo = am, kind = "shell", dmg = 600, cal = 0.3 },
         src = { P = P, team = "def", name = "P1" }, ignore = {}, life = 3 })
-      T.runUntil(function() return s.ricocheted or s.done end, 2, 1 / 120)
+      local function flying() for _, x in ipairs(G.shots or {}) do if x == s then return true end end return false end
+      T.runUntil(function() return s.ricocheted or not flying() end, 2, 1 / 120)
+      s.gone = not flying()
       return s
     end
     local s1 = fireTrap("bm60")
     print(string.format("   穿甲弹：跳开 %s、还能再打中 %s、穿深剩 %.2f、跳了 %s 次", tostring(s1.ricocheted), tostring(s1.trapOk), s1.penK or -1, tostring(s1.ricN)))
     check(s1.ricocheted and s1.trapOk == true and s1.penK and math.abs(s1.penK - 0.5 ^ 1.43) < 0.01 and s1.ricN == 1, "穿甲弹跳开以后接着飞、还能再打中（穿深 × 0.37）")
     local s2 = fireTrap("heat125")
-    check(s2.ricocheted and s2.trapOk == false, "破甲弹跳开：不再伤（引信没发火）")
+    check(s2.gone and not s2.ricocheted and not s2.trapOk, "破甲弹打在这么斜的板上：引信不发火、停在那里（不跳开接着飞、不再伤）")
   end
   if tgt.alive then G.removeEnt(tgt) end
 end
@@ -175,12 +183,21 @@ do
     R.run(11)
     local n1 = st.mag + st.reserve
     print(string.format("   主炮：%d → %d 发（满 %d）、属性 WtRearm %s", n0, n1, full, tostring(e.model:GetAttribute("WtRearm"))))
-    check(n1 >= n0 + 2 and n1 <= n0 + 3, "停在自己的据点里：主炮四秒左右补一发")
+    check(n1 >= n0 + 2 and n1 <= n0 + 3, "停在自己的据点里：主炮四秒左右补一发（只有一套补给在补：原来两套叠着、11 秒补了 4 发）")
     check(e.model:GetAttribute("WtRearm") == 1, "车上写着正在补给（WtRearm）")
-    e.firedT = R.clock()
+    -- 开动了不补：另放一辆没人开的（没有客户端同步来回拽位置），服务器上每秒挪 6 格（补给按一秒挪不到 3 格算停着）
+    local e2 = newTank("def", pt.x - 12, pt.z + 8)
+    local st2 = e2.wst[wid]
+    st2.mag, st2.reserve = 0, 2
+    for _ = 1, 6 do
+      G.moveEnt(e2, e2.root.CFrame * CF(6, 0, 0))
+      R.run(1)
+    end
+    check(st2.mag + st2.reserve == 2 and e2.model:GetAttribute("WtRearm") == nil, "开动了：不补，补给提示收掉")
+    R.run(6)
+    check(st2.mag + st2.reserve >= 3 and e2.model:GetAttribute("WtRearm") == 1, "停下来几秒：接着补")
+    if e2.alive then G.removeEnt(e2) end
     local n2 = st.mag + st.reserve
-    R.run(3)
-    check(st.mag + st.reserve == n2, "刚开过炮：不补")
     -- 据点丢了：不补
     pt.owner = "atk"
     R.run(6)

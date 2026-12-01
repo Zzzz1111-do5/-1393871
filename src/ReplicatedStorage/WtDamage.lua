@@ -224,10 +224,14 @@ function W.ringOf(d)
   if r[1] <= 0 then return nil end
   return r
 end
--- 座圈那一条在底座系里的高度：炮塔从车体顶冒出来的地方（转轴比车体顶低的车——勒克莱尔、KPz 70——按车体顶）
+-- 座圈那一条在底座系里的高度：炮塔从车体顶冒出来的地方（转轴比车体顶低的车——勒克莱尔、KPz 70——按车体顶）。
+--   有真外形的（ArmorMeta 拟合了炮塔多面体）按炮塔多面体的最低处（12-01 夜：两边合起来以后真外形那套按多面体底边往上 W.RING_BAND 认座圈，
+--   这里还按车体顶高——M1A2 差了 0.34 格，打在「座圈那一条」上的弹实际打在炮盾上）
 function W.ringY(d)
-  local hH = d.hullH or d.H * 0.55
   local tp = d.turret and d.turret.pivot
+  local sh = tp and W.shape and W.shape(d)
+  if sh and sh.key and sh.tb then return tp.Y + sh.tb end
+  local hH = d.hullH or d.H * 0.55
   return math.max(hH, tp and tp.Y or hH)
 end
 
@@ -1276,7 +1280,17 @@ function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
       if face ~= "t" and hy < ring and (label ~= "mant" or W.ringOf(d)) then
         -- 座圈（另一边 12-01「坦克盖子和车体中间的缝隙要设置单独的穿深度」）：这一型有座圈那一区（W.RING / W.ringOf）就按它自己的厚度，
         --   面叫 "ring"（W.armor 查座圈表）；没有的照原来按这一面打 0.55 折
-        if W.ringOf(d) then label, face, weak = "ring", "ring", 1 else label, weak = "ring", math.min(weak, W.WEAK.ring) end
+        if W.ringOf(d) then
+          label, face, weak = "ring", "ring", 1
+          -- 座圈是竖着的一圈（战雷的座圈厚度是平着量的）：板的法线按水平的算、表里的数就是板厚——平着正对打过来等效就是表里那个数
+          --   （原来按炮塔多面体那一面的倾角打折：M1A2 炮塔正面下沿斜 58°，72 毫米的座圈只剩 42）
+          local hl = math.sqrt(nx * nx + nz * nz)
+          if hl > 1e-3 then
+            nx, ny, nz = nx / hl, 0, nz / hl
+            wx, wy, wz = nx * c - nz * s, 0, nx * s + nz * c
+          end
+          theta = 0
+        else label, weak = "ring", math.min(weak, W.WEAK.ring) end
       end
       if face == "s" and hz < 0 and P.tur and P.tur.sf then face = "sf" end
     end

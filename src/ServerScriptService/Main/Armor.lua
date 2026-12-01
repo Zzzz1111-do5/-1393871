@@ -594,7 +594,6 @@ function Armor.init(G)
     e.syncBudget = math.max(0, e.syncBudget - flat)
     G.moveEnt(e, cf)
     G.vehNote(e, flat / dt, p1.Y)   -- 撞车、摔落验的时候看：最近开得多快、这几秒到过多高
-    e.syncV, e.syncVT = flat / dt, t   -- 车速（格 / 秒）：据点补弹（WtMatch.lua）要停着
     oobStep(e, P, oobOut)
     if not e.alive then return end
     if e.lcac then   -- 站在气垫艇上：艇跟着车走；开上岸了把车放下
@@ -846,7 +845,6 @@ function Armor.init(G)
     if w.kind == "shell" and e.crewRel then rk *= e.crewRel end   -- 乘员技能「装填」（WtCrew，Tech.lua 出车时写的）
     if w.kind == "shell" and BAL.GUN[wid] and G.wtRackK then rk *= G.wtRackK(e) end   -- ④ 待发弹架空了：从车体弹架里拿，装得慢
     st.next = t + w.rate * rk
-    e.firedT = t   -- 据点补弹（WtMatch.lua）：开过炮的几秒里不补
     if st.mag <= 0 and st.reserve > 0 then   -- 弹匣打空：换弹
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
