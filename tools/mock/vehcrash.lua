@@ -234,13 +234,18 @@ took("④")
 
 print("⑤ 正常的路、一般的侧坡上开：不翻")
 do
-  local seg = Map.SEGS[1]
-  local mid = { (seg[1] + seg[3]) / 2, (seg[2] + seg[4]) / 2 }
-  local yaw = math.atan2(-(seg[3] - seg[1]), -(seg[4] - seg[2]))
+  local seg = Map.SEGS and Map.SEGS[1]
+  local mid, yaw
+  if seg then
+    mid = { (seg[1] + seg[3]) / 2, (seg[2] + seg[4]) / 2 }
+    yaw = math.atan2(-(seg[3] - seg[1]), -(seg[4] - seg[2]))
+  else   -- 阿哈加尔第三版整张图是沙丘、没有路：在出生点边上的沙地上顺着开
+    mid, yaw = { fx, fz }, 0
+  end
   place(mid[1], mid[2], yaw)
   frames(0.5)
   drive(3, {})
-  check(st.flip == nil, string.format("沿主路开 3 秒：没翻（侧倾 %.1f°）", st.tilt or -1))
+  check(st.flip == nil, string.format("沿%s开 3 秒：没翻（侧倾 %.1f°）", seg and "主路" or "沙地", st.tilt or -1))
   -- 一般的侧坡：横坡 20～32°（车头顺着等高线）
   local spot
   math.randomseed(5)

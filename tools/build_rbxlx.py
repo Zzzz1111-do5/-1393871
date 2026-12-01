@@ -54,9 +54,27 @@ class Item:
         return '\n'.join(lines)
 
 
+# 构建标记（同 tools/build.luau；用户 11-22：不知道新脚本换没换上）：Config.lua 里的 Config.Build = "dev" 换成「月-日 时:分 提交号」，
+#   只改打出来的包，不改源文件（主菜单右下、开服时的输出窗口都写着）
+def _stamp():
+    import subprocess, time
+    st = time.strftime('%m-%d %H:%M')
+    try:
+        h = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True, timeout=10)
+        if h.returncode == 0 and h.stdout.strip():
+            st += ' ' + h.stdout.strip()
+    except Exception:
+        pass
+    return st
+STAMP = _stamp()
+
+
 def read(path):
     with open(path, encoding='utf-8') as f:
-        return f.read()
+        src = f.read()
+    if path.replace(os.sep, '/').endswith('ReplicatedStorage/Config.lua'):
+        src = src.replace('Config.Build = "dev"', 'Config.Build = "' + STAMP + '"', 1)
+    return src
 
 
 def build(d, parent):
