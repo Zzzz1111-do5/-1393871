@@ -83,11 +83,16 @@ function Pebbles.init(G)
     return 0
   end
 
+  -- 地面多高：坦克战场外面按远处地形画出来的那一层（HoggarFar 的 G.farGround：楔形拼的三角形，和地形函数差一点），石子不会悬空、埋掉
+  local function gh(x, z)
+    local f = G.farGround and G.farGround(x, z)
+    return f or Map.height(x, z)
+  end
   local function fill(i, k)
     local list = false
     local x0, z0 = i * CELL, k * CELL
     local cx, cz = x0 + CELL * (0.15 + 0.7 * rnd(i, k, 3)), z0 + CELL * (0.15 + 0.7 * rnd(i, k, 4))
-    local h = Map.height(cx, cz)
+    local h = gh(cx, cz)
     local m = Map.material(cx, cz, h, 0)
     local d = density(cx, cz, m)
     if d > 0.005 then
@@ -95,7 +100,7 @@ function Pebbles.init(G)
         if rnd(i, k, 10 + q) < d * (1 / (1 + q * 1.4)) then
           local x = x0 + CELL * rnd(i, k, 20 + q)
           local z = z0 + CELL * rnd(i, k, 30 + q)
-          local y = (q == 0) and h or Map.height(x, z)
+          local y = (q == 0) and h or gh(x, z)
           local u = rnd(i, k, 40 + q)
           local s = 0.45 + 1.7 * u ^ 2.2
           if m ~= MAT.Sand and rnd(i, k, 45 + q) < 0.12 then s *= 1.8 end

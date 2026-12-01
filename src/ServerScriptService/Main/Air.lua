@@ -1158,6 +1158,9 @@ function Air.init(G)
       return
     end
     local g = seenSurface(p1.X, p1.Z)
+    -- 阿哈加尔坦克战场外面：客户端按远处地形画出来的那一层判撞地（楔形拼的三角形，和地形函数差一点）——这里放宽一点，
+    --   看不见的小岩尖不会把飞机判撞（12-01「天上有空气墙会撞死飞机」）；真撞上画出来的地面客户端会报（op = crash）
+    if Map.farTol then g -= Map.farTol(p1.X, p1.Z) end
     if p1.Y < math.max(g, -2) + def.gearH * 0.25 - 2 then   -- 机身插进地里 / 海里（地形还没写到的地方按看得见的那层）
       G.moveEnt(e, cf)
       crash(e, "ground")

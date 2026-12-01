@@ -659,10 +659,12 @@ function HoggarBuild.build(World, root, G)
 
   ---------------------------------------------------------------- 交战区四周看不见的墙：只挡人、车（飞机是锚住的、子弹炮弹是射线，都过得去）
   --   用户 11-27「河谷可能成狙击走廊」：墙沿着谷边（valleyD = 0.97）围一圈——谷两侧抬起来的山麓在墙外面，车开不上去居高临下打整个谷
+  --   12-01：交战区 6 × 6 公里（±8400 格上下）；墙只立到离地一千来格（−60～1140：里面最高的台地、山包两百格出头）——
+  --   天上什么都没有（「天上有空气墙会撞死飞机」：飞机本来就穿得过，跳伞的人也不会挂在半空的墙上）
   local wf = folder("Bounds", sf)
   do
     local VB = Map.BOUND or 0.97
-    local top = 2400
+    local top = 0
     local function wallSeg(a, b2)
       local mid = (a + b2) / 2
       local L = (b2 - a).Magnitude
@@ -676,7 +678,7 @@ function HoggarBuild.build(World, root, G)
     end
     -- 边界线：按 z 一段段找谷边（左右两边各二分查 valleyD = VB）
     local function edgeX(z, sgn)
-      local lo, hi = 0, 9000
+      local lo, hi = 0, 12000
       local cx = Map.valleyX(z)
       for _ = 1, 22 do
         local mid = (lo + hi) / 2

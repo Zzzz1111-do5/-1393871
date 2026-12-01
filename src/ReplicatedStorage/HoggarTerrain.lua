@@ -31,7 +31,8 @@ local PLAIN = 12
 T.PLAIN = PLAIN
 T.HALF = 91000
 -- 体素那一块（坦克的宽谷 + 四周的石头城、沙丘）：x ±6144、z ±14336（2048 的倍数：客户端远处那圈平地按 2048 一块对齐）
-T.CORE = { x0 = -6144, x1 = 6144, z0 = -14336, z1 = 14336 }
+-- 体素那一块：6 × 6 公里的坦克交战区（±8400，12-01 用户「坦克交战区做到6km x6km」）外面再留 1840 格，按 2048 对齐（远处地形一圈圈的格线正好落在边上）
+T.CORE = { x0 = -10240, x1 = 10240, z0 = -10240, z1 = 10240 }
 local CX0, CX1, CZ0, CZ1 = T.CORE.x0, T.CORE.x1, T.CORE.z0, T.CORE.z1
 
 -- 种类（T.sample 的 kind）
@@ -115,22 +116,21 @@ local function spline(pts, step)
   return out
 end
 
----------------------------------------------------------------- 坦克的宽谷（交战区：四周看不见的墙在 valleyD = 0.97，HoggarBuild 立）
-local function valleyHalf(z)
-  local a = abs(z)
-  local w = 3350 + 450 * smooth(3000, 6000, a) - 250 * exp(-((z + 600) / 2600) ^ 2)
-  return w + 220 * noise(z / 1900, 1.7, 0.4)
-end
-local function valleyX(z) return 900 * sin(z / 5200 + 0.4) * (1 - smooth(4300, 6800, abs(z))) end
+---------------------------------------------------------------- 坦克的交战区（四周看不见的墙在 valleyD = 0.97，HoggarBuild 立）
+--   12-01 用户「坦克交战区做到6km x6km目前这个地图坦克交战区太小了」：原来南北一条 2.4 × 6.4 公里的谷，现在 6 × 6 公里的一块
+--   （圆角方形：墙在 ±8400 格上下，边上缓缓地弯一点，不是尺子画的直线）；谷边一圈石头城、大沙丘照旧（天然的屏障）
+local ZONE_R = 8660   -- valleyD = 1 的地方（墙在 0.97：±8400）
+local function valleyHalf(z) return ZONE_R + 160 * noise(z / 1900, 1.7, 0.4) end
+local function valleyX(z) return 0 end
 local function valleyD(x, z)
   local W = valleyHalf(z)
-  local L = 9150 + 420 * noise(x / 2600, 5.1, 0.3)
-  local u, v = (x - valleyX(z)) / W, z / L
+  local L = ZONE_R + 160 * noise(x / 2600, 5.1, 0.3)
+  local u, v = x / W, z / L
   local u2, v2 = u * u, v * v
-  local u4, v4 = u2 * u2, v2 * v2
-  local s = u4 + v4
-  local wz = v4 / max(s, 1e-9)
-  return sqrt(sqrt(s)), W + (L - W) * wz
+  local u6, v6 = u2 * u2 * u2, v2 * v2 * v2
+  local s = u6 + v6
+  local wz = v6 / max(s, 1e-9)
+  return s ^ (1 / 6), W + (L - W) * wz
 end
 T.valleyHalf, T.valleyX, T.valleyD = valleyHalf, valleyX, valleyD
 
@@ -254,10 +254,13 @@ local function duneH(x, z, vd, erg, reg, X, Z, lod)
 end
 
 ---------------------------------------------------------------- 西边：塔西利砂岩台地（从北到南的大断崖；东边是盆地，西边是台地）
+-- 两头一直延到 ±17 万格（交战区 ±88000 最边上往外看也是连着的断崖，不是到了图边就成了一级级台阶）
 local ESC = polyNew({
+  { -21000, -172000 }, { -15500, -150000 }, { -19500, -128000 }, { -14800, -110000 },
   { -16500, -95000 }, { -15000, -74000 }, { -19500, -61000 }, { -14500, -47000 }, { -11800, -35000 }, { -14200, -24000 },
   { -12600, -15000 }, { -15400, -5200 }, { -13800, 4800 }, { -16800, 14000 }, { -14600, 23500 }, { -19800, 33000 },
   { -24500, 44000 }, { -22600, 55000 }, { -29000, 66000 }, { -34500, 79000 }, { -38000, 95000 },
+  { -36500, 112000 }, { -41500, 130000 }, { -39000, 150000 }, { -44000, 172000 },
 }, 2048, 5400)
 T.ESC = ESC
 local ESIDE = {}
@@ -575,7 +578,7 @@ function DOME.dens(x, z, cd, vd)
   local d = (0.025 + 0.72 * cluster(x, z)) * k
   if cd <= 0 then
     -- 交战的谷里少一些（有开阔的沙地对射）；谷边一圈石头城（谷的边界是一道天然的屏障，不是空地上一堵看不见的墙）
-    local rim = smooth(0.9, 1.0, vd) * (1 - smooth(1.18, 1.4, vd))
+    local rim = smooth(0.9, 1.0, vd) * (1 - smooth(1.05, 1.14, vd))   -- 体素那一块的边上 valleyD ≥ 1.16：这之前收完（接得上外面）
     d = d * (0.55 + 0.45 * smooth(0.86, 1.04, vd)) + 0.55 * rim
     if EXCL then d *= EXCL(x, z) end
   end
@@ -716,12 +719,44 @@ local function joints(x, z, J, H, seed)
   local cr = H * (0.28 + 0.22 * rb) * e ^ 1.6
   return step + tilt - cr, cr
 end
+---------------------------------------------------------------- 交战区里的起伏（12-01「坦克交战区做到6km x6km」：六公里见方一整片平沙地没法打）
+--   · 一道道东西向的矮梁（隔 2050 格上下一道，约七百米；高 26～56 格，宽四五百格，两边缓坡五到十度），梁上一段段有豁口（车从这儿过），
+--     梁顶一溜岩石（石头城的密度加上去）：攻守双方一道梁一道梁地推，梁后面是反斜面（车体藏在梁后只露炮塔）
+--   · 大片的缓起伏（两三公里、一公里两层，正负十几格）：远一点就有车体掩蔽的地方，不是一张平桌子
+--   · 靠墙那一圈（valleyD 0.86～1.02）淡出去：墙外照原来的地形（体素那一块的边上接得上外面）
+local ZR_P = 2050
+local function ridgeAt(x, z)
+  local zw = z + 340 * noise(x / 2600, z / 2600, 51.7) + 110 * noise(x / 820, z / 820, 52.9)
+  local p = zw / ZR_P + 0.5
+  local k = floor(p)
+  local d = abs(p - k - 0.5) * ZR_P
+  local hk = smooth(-0.3, 0.3, noise(x / 1500, k * 1.37 + 0.3, 53.3) + 0.25 * noise(x / 520, k * 2.11, 54.4))
+  local w = 240 + 90 * noise(x / 1900, k * 0.71, 55.5)
+  return 1 - smooth(0, w, d), hk
+end
+local function zoneRelief(x, z, vd)
+  local fade = 1 - smooth(0.86, 1.02, vd)
+  if fade <= 0 then return 0 end
+  local prof, hk = ridgeAt(x, z)
+  local hgt = 26 + 30 * clamp(noise(x / 3000, z / 3000, 56.6) + 0.3, 0, 1)
+  local roll = 30 * noise(x / 2700, z / 2700, 57.7) + 12 * noise(x / 1150, z / 1150, 58.8)
+  return fade * (hgt * hk * prof ^ 1.4 + roll)
+end
+T.zoneRelief = zoneRelief
+-- 梁顶（0～1）：石头城的密度加在这儿
+local function zoneCrest(x, z, vd)
+  local fade = 1 - smooth(0.86, 1.02, vd)
+  if fade <= 0 then return 0 end
+  local prof, hk = ridgeAt(x, z)
+  return fade * hk * smooth(0.55, 0.9, prof)
+end
 local function fieldDens(x, z, cd, vd, erg, reg)
   local c = cluster(x, z)
   local d = (0.03 + 0.97 * c) * (1 - 0.92 * erg) * (1 - 0.55 * reg)
   if cd <= 0 then
-    local rim = smooth(0.9, 1.0, vd) * (1 - smooth(1.2, 1.45, vd))
-    d = d * (0.42 + 0.58 * smooth(0.86, 1.04, vd)) + 0.5 * rim
+    local rim = smooth(0.9, 1.0, vd) * (1 - smooth(1.05, 1.14, vd))   -- 体素那一块的边上 valleyD ≥ 1.16：这之前收完（接得上外面）
+    -- 交战区里：一片片石头城（比原来窄谷里多一点：六公里见方要有掩体）+ 矮梁的梁顶一溜岩石（硬掩体）
+    d = d * (0.55 + 0.45 * smooth(0.86, 1.04, vd)) + 0.5 * rim + 0.5 * zoneCrest(x, z, vd)
     if EXCL then d *= EXCL(x, z) end
   end
   return d
@@ -730,7 +765,7 @@ local function bigDens(x, z, cd, vd, erg, reg)
   local m = smooth(-0.05, 0.4, noise(x / 7000, z / 7000, 174.4) + 0.35 * noise(x / 2600, z / 2600, 175.5))
   local d = m * (1 - 0.95 * erg) * (1 - 0.5 * reg)
   if cd <= 0 then
-    d *= 0.12 + 0.88 * smooth(0.95, 1.12, vd)
+    d *= 0.3 + 0.7 * smooth(0.95, 1.12, vd)   -- 交战区里也有几座大鲸背岩丘（大掩体、制高点）
     if EXCL then d *= EXCL(x, z) end
   end
   return d
@@ -855,6 +890,7 @@ local function ground(x, z, lod)
   local erg = ergOf(X, Z)
   local reg = regOf(X, Z, erg)
   local sand = b + duneH(x, z, vd, erg, reg, X, Z, lod)
+  if cd <= 0 then sand += zoneRelief(x, z, vd) end   -- 交战区里的矮梁、缓起伏
   local h, kind, aux = sand, K_SAND, 0
   -- 砾石平原上顺着风的一条条沙带（深色砾石里夹着金黄的沙）
   if reg > 0.05 then
@@ -1031,7 +1067,7 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
     if r > 0.66 + 0.12 * n and n > -0.25 then return "Mud" end              -- 灰褐的盐壳（带着泥）
     return (n > 0.62) and "Sand" or "Salt"
   end
-  if kind == K_WADI then return (noise(x / 140, z / 140, 5.1) > 0.55) and "Ground" or "Sand" end
+  if kind == K_WADI then return "Sand" end   -- 河床：沙（原来夹着一块块深色的土，远看成了方块斑点）
   if kind == K_ROCK then
     if rk == RK_INSEL then
       if cr > 1.5 then return "Rock" end   -- 裂缝里深色
@@ -1044,7 +1080,7 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
       return "Rock"
     end
     -- 参考图那样：整块是浅赭的砂岩，只有裂缝里深（原来陡的侧面、岩脚一圈也是深褐色：侧面一道道锯齿条纹，矮的岩丘整块成了深褐色的饼）
-    if cr > max(1.3, (rh or 0) * 0.13) then return "Rock" end
+    if cr > max(2, (rh or 0) * 0.2) then return "Rock" end   -- 只有缝的最深处是深色（细细一道，不成一片片深色方块）
     if ex < 3 then return "Sand" end   -- 刚冒出沙面的一点：还盖着沙
     return "Sandstone"
   end
@@ -1060,7 +1096,7 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
     if band == 0 and slope > 1.6 then return "Rock" end   -- 一层深色的（硬一点、突出来的那层）
     return (band == 2) and "Limestone" or "Sandstone"
   end
-  if kind == K_TALUS then return (noise(x / 60, z / 60, 2.2) > -0.1) and "Ground" or "Rock" end
+  if kind == K_TALUS then return (slope > 0.62) and "Rock" or "Ground" end   -- 碎石坡：陡的是岩块，缓的是碎石土（原来按 60 格的噪声一点点交错）
   if kind == K_PLAT then
     -- 台地顶：峡谷里是沙；台面上是发黑的砂岩（沙漆），一片片浅色的新鲜岩面
     if aux > 0.3 then return (slope > 0.9) and "Rock" or "Sand" end

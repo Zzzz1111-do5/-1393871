@@ -653,7 +653,7 @@ return {
     ["map.decided"] = "VOTACIÓN TERMINADA: {1}",
     ["map.goto"] = "Ir a",
     ["map.gotoNote"] = "Este mapa tiene su propio servidor: te teletransportaremos",
-    ["map.hoggar.desc"] = "Ahaggar, en pleno Sahara: 65 × 65 km de desierto — al este un mar de arena dorada con dunas en media luna y en estrella, al oeste el gran escarpe de arenisca y las ciudades de piedra del Tassili, al norte el macizo volcánico del Atakor y sus agujas, al sur llanuras de grava y un salar; los tanques combaten en la cuenca central (unos 4 × 10 km), cada base principal tiene pista · los árboles caen, las casas se derrumban",
+    ["map.hoggar.desc"] = "Ahaggar, en pleno Sahara: 65 × 65 km de desierto — al este un mar de arena dorada con dunas en media luna y en estrella, al oeste el gran escarpe de arenisca y las ciudades de piedra del Tassili, al norte el macizo volcánico del Atakor y sus agujas, al sur llanuras de grava y un salar; los tanques combaten en una zona central de 6 × 6 km (lomas bajas, ciudades de piedra, un uadi), sin bases: los aviones entran directamente en vuelo · los árboles caen, las casas se derrumban",
     ["map.hoggar.mode"] = "RUPTURA EN EL DESIERTO",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "UNIRSE",

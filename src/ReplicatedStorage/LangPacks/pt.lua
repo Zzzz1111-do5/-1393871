@@ -654,7 +654,7 @@ return {
     ["map.decided"] = "VOTAÇÃO ENCERRADA: {1}",
     ["map.goto"] = "Ir para",
     ["map.gotoNote"] = "Este mapa tem servidor próprio — você será teletransportado",
-    ["map.hoggar.desc"] = "Ahaggar, no coração do Saara: 65 × 65 km de deserto — a leste um mar de areia dourada com dunas em crescente e em estrela, a oeste a grande escarpa de arenito e as cidades de pedra do Tassili, ao norte o maciço vulcânico do Atakor e suas agulhas, ao sul planícies de cascalho e um salar; os tanques lutam na bacia central (cerca de 4 × 10 km), cada base principal tem pista · árvores caem, casas desabam",
+    ["map.hoggar.desc"] = "Ahaggar, no coração do Saara: 65 × 65 km de deserto — a leste um mar de areia dourada com dunas em crescente e em estrela, a oeste a grande escarpa de arenito e as cidades de pedra do Tassili, ao norte o maciço vulcânico do Atakor e suas agulhas, ao sul planícies de cascalho e um salar; os tanques lutam numa zona central de 6 × 6 km (cristas baixas, cidades de pedra, um uádi), sem bases: os aviões entram direto em voo · árvores caem, casas desabam",
     ["map.hoggar.mode"] = "RUPTURA NO DESERTO",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "ENTRAR",

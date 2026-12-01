@@ -16,7 +16,8 @@ T.runUntil(function() return G.worldReady end, 900)
 local Map = G.Map
 print("① 开服")
 check(G.mapId == "hoggar" and Map.HOGGAR == true, "开的是阿哈加尔（" .. tostring(G.mapId) .. "）")
-check(G.fobParts and G.fobParts.atk ~= nil and G.fobParts.def ~= nil, "两边主基地（带跑道）都建了")
+-- 12-01「不要搞军事基地了」「算了不要机场了」：两边什么都不盖
+check(G.fobParts and (G.fobParts.atk or 0) == 0 and (G.fobParts.def or 0) == 0, "两边不盖基地、跑道（零件 " .. tostring(G.fobParts and G.fobParts.atk) .. " / " .. tostring(G.fobParts and G.fobParts.def) .. "）")
 local sc = R.workspace:FindFirstChild("Map") and R.workspace.Map:FindFirstChild("Scenery")
 local sf = sc and sc:FindFirstChild("Hoggar")
 check(sf ~= nil, "阿哈加尔的东西都在 Map.Scenery.Hoggar 里")
@@ -61,7 +62,54 @@ local sd = math.sqrt(math.max(0, s2 / n - (s / n) ^ 2))
 check(sd > 40 and lo > -30 and hi < Map.MAXH, string.format("全图 900 个点：高 %.0f～%.0f，起伏（标准差）%.0f 格", lo, hi, sd))
 check(Map.chunkKind(30000, 30000) == "none", "体素那一块外面的块不写（客户端网格）")
 check(Map.chunkKind(-1024, 2048) ~= "none", "坦克战场里的块写体素")
-check(Map.inCore(0, 0) and not Map.inCore(7000, 0) and not Map.inCore(0, 15000), "体素那一块：x ±6144、z ±14336")
+check(Map.inCore(0, 0) and Map.inCore(9000, -9000) and not Map.inCore(11000, 0) and not Map.inCore(0, 11000), "体素那一块：±10240")
+-- 12-01「坦克交战区做到6km x6km」：墙围成 6 × 6 公里（±8400 上下）；出生点、据点、路都在墙里
+print("③b 交战区 6 × 6 公里")
+local bx0, bx1, bz0, bz1 = 1e9, -1e9, 1e9, -1e9
+local wf = sf and sf:FindFirstChild("Bounds")
+local nW = 0
+for _, w in ipairs(wf and wf:GetChildren() or {}) do
+  local p = w.CFrame.Position
+  nW = nW + 1
+  bx0, bx1, bz0, bz1 = math.min(bx0, p.X), math.max(bx1, p.X), math.min(bz0, p.Z), math.max(bz1, p.Z)
+end
+print(string.format("   墙 %d 段：x %.0f～%.0f、z %.0f～%.0f（%.1f × %.1f 公里）", nW, bx0, bx1, bz0, bz1, (bx1 - bx0) / 2800, (bz1 - bz0) / 2800))
+check(nW > 40 and bx1 - bx0 > 16000 and bx1 - bx0 < 17600 and bz1 - bz0 > 16000 and bz1 - bz0 < 17600, "四周的墙围成 6 × 6 公里上下")
+local topY = -1e9
+for _, w in ipairs(wf and wf:GetChildren() or {}) do topY = math.max(topY, w.CFrame.Position.Y + w.Size.Y / 2) end
+check(topY < 1300, string.format("墙只到离地一千来格（顶 %.0f）：天上没有墙", topY))
+local function inZone(x, z) return Map.valleyD(x, z) < 0.95 end
+local allIn = true
+for _, B in pairs(Map.BASES) do
+  for _, q in ipairs({ B.spawn, B.motor, B.heli, B.airSpawn }) do
+    if not inZone(q.x, q.z) then allIn = false print("   墙外：基地 " .. B.side .. string.format(" (%.0f, %.0f)", q.x, q.z)) end
+  end
+end
+for _, pt in ipairs(Map.POINTS) do if not inZone(pt.x, pt.z) then allIn = false print("   墙外：据点 " .. pt.id) end end
+for _, sg in ipairs(Map.SEGS) do
+  if not inZone(sg[1], sg[2]) or not inZone(sg[3], sg[4]) then allIn = false print(string.format("   墙外：路 (%.0f, %.0f)", sg[1], sg[2])) end
+end
+check(allIn, "出生点、据点、路都在墙里")
+local spanX, spanZ = 0, 0
+for _, a in ipairs(Map.POINTS) do
+  for _, b in ipairs(Map.POINTS) do
+    spanX, spanZ = math.max(spanX, math.abs(a.x - b.x)), math.max(spanZ, math.abs(a.z - b.z))
+  end
+end
+check(spanX > 7000 and spanZ > 6000, string.format("据点摊开了（东西 %.0f、南北 %.0f 格）", spanX, spanZ))
+check(math.abs(Map.BASES.atk.z - Map.BASES.def.z) > 14000, "两边出生点相距五公里以上（" .. math.abs(Map.BASES.atk.z - Map.BASES.def.z) .. " 格）")
+-- 交战区里不是一张平桌子：矮梁、缓起伏（每 200 格一个点，高差的标准差、最高最低）
+local zs, zs2, zn, zlo, zhi = 0, 0, 0, 1e9, -1e9
+for x = -7000, 7000, 200 do
+  for z = -6000, 6000, 200 do
+    local h = Map.height(x, z)
+    zs, zs2, zn = zs + h, zs2 + h * h, zn + 1
+    zlo, zhi = math.min(zlo, h), math.max(zhi, h)
+  end
+end
+local zsd = math.sqrt(math.max(0, zs2 / zn - (zs / zn) ^ 2))
+print(string.format("   交战区里：高 %.0f～%.0f，起伏（标准差）%.1f 格", zlo, zhi, zsd))
+check(zsd > 8 and zhi - zlo > 60, "交战区里有起伏（矮梁、缓坡、山包）")
 print("④ 材质")
 local m1 = Map.material(0, 300, Map.height(0, 300), 0)
 print("   河床那一点的材质：" .. tostring(m1))

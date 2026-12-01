@@ -1585,7 +1585,7 @@ add("stage.pass.short@snow", "山口", "PASS")
 ---------------------------------------------------------------- 阿哈加尔（MapHoggar.lua，地图 id hoggar；用户 12-01「目前这个雪山图太卡了 删掉」「根据阿哈加尔山做一个坦克战的地图吧」）
 add("map.hoggar.name", "阿哈加尔", "AHAGGAR")
 add("map.hoggar.mode", "沙漠突破", "DESERT BREAKTHROUGH")
-add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙漠——东边是金黄的沙海（新月丘、星丘），西边是塔西利砂岩台地的大断崖和石头城，北边是阿塔科尔火山高原和一根根火山颈，南边是砾石平原和盐沼；坦克在中间的盆地里打（约 4 × 10 公里），两头主基地带跑道 · 树撞得倒，房子炸得塌",
+add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙漠——东边是金黄的沙海（新月丘、星丘），西边是塔西利砂岩台地的大断崖和石头城，北边是阿塔科尔火山高原和一根根火山颈，南边是砾石平原和盐沼；坦克在中间 6 × 6 公里的交战区里打（一道道矮梁、石头城、干河），两边不设基地，飞机从空中直接进场 · 树撞得倒，房子炸得塌",
   "Ahaggar, deep in the Sahara: 65 × 65 km of desert — a golden sand sea of crescent and star dunes to the east, the great sandstone escarpment and rock cities of the Tassili to the west, the Atakor volcanic massif and its needles to the north, gravel plains and a salt flat to the south; tanks fight in the central basin (about 4 × 10 km), each main base has a runway · trees fall, houses collapse")
 add("faction.sub@hoggar", "阿哈加尔 · 沙漠装甲战", "AHAGGAR · DESERT ARMOR")
 add("faction.atk.role@hoggar", "进攻  ·  从南边打进河谷", "ATTACK  ·  PUSH UP THE VALLEY")

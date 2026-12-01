@@ -2168,7 +2168,10 @@ function Fly.init(G)
       st.sink = 0
       -- 撞地 / 落地
       local g = ground(pos.X, pos.Z)
-      if pos.Y - d.gearH <= g + 0.3 then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
+      -- 阿哈加尔坦克战场外面：按远处地形画出来的那一层（HoggarFar 楔形拼的三角形，和地形函数差一点）——看得见的地面就是撞的地面
+      --   （12-01「天上有空气墙会撞死飞机」）；里面（体素）、别的图照旧
+      local fg = G.farGround and G.farGround(pos.X, pos.Z)
+      if fg then g = fg elseif pos.Y - d.gearH <= g + 0.3 then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
       if pos.Y - d.gearH <= g + 0.3 then
         local fw = cf.LookVector
         local bank = math.abs(deg(math.asin(clamp(cf.RightVector.Y, -1, 1))))
@@ -2445,7 +2448,8 @@ function Fly.init(G)
     end
     local pos = st.cf.Position + (st.hv + V(0, st.vy, 0)) * dt
     local g = ground(pos.X, pos.Z)
-    if pos.Y - d.gearH <= g then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
+    local fg = G.farGround and G.farGround(pos.X, pos.Z)   -- 阿哈加尔坦克战场外面：按画出来的地面（同上）
+    if fg then g = fg elseif pos.Y - d.gearH <= g then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
     if pos.Y - d.gearH <= g then
       local overSea = g <= 0.4 and not AD.onDeck(Map, pos.X, pos.Z)
       if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash() end

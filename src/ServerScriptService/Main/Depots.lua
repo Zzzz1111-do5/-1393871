@@ -437,6 +437,7 @@ function Depots.init(G)
     return true, d
   end
 
+  local airStartN = 0   -- 空中出生的第几架（左右错开）
   local function spawnAt(P, p, load, vid, fuel, mods)
     -- R 币解锁的机型（B-2 199 R 币；Config.Passes）：没买的不给生成（客户端列表里画着锁、点了是购买框）
     local want = vid or p.vid
@@ -458,9 +459,23 @@ function Depots.init(G)
     P.padT = now() + 2
     local e
     if p.kind == "air" then
-      local c = p.base.Position
-      local pos = V(c.X, surface(c.X, c.Z) + d.gearH, c.Z)
-      e = G.spawnAircraft and G.spawnAircraft(P.team, vid, CFrame.lookAt(pos, pos + p.base.LookVector), load, P, fuel)
+      local AS = Map.AIR_START
+      local B = Map.BASES and Map.BASES[P.team]
+      if AS and B and not p.heli and not (d and d.heli) and G.spawnAircraftAir then
+        -- 固定翼直接在空中出来（阿哈加尔 12-01「算了不要机场了」「飞机召唤状态直接飞过来就行」）：自己一侧后方、离地 AS.h 格，
+        --   机头朝战场、带 0.8 倍军推最大速度（同试驾的空中出生），几架一起出时左右错开
+        airStartN = (airStartN or 0) + 1
+        local face = B.face or 1
+        local bx = B.x + ((airStartN % 5) - 2) * (AS.spread or 600)
+        local bz = B.z - face * (AS.back or 14000)
+        local pos = V(bx, (Map.height(bx, bz)) + (AS.h or 1800), bz)
+        local spd = ((d and d.vMil) or 200) * 0.8
+        e = G.spawnAircraftAir(P.team, vid, CFrame.lookAt(pos, pos + V(0, 0, face)), load, P, fuel, spd)
+      else
+        local c = p.base.Position
+        local pos = V(c.X, surface(c.X, c.Z) + d.gearH, c.Z)
+        e = G.spawnAircraft and G.spawnAircraft(P.team, vid, CFrame.lookAt(pos, pos + p.base.LookVector), load, P, fuel)
+      end
     elseif p.kind == "ship" then
       e = G.spawnShip and G.spawnShip(P.team, p.vid, p.base, P)
     else
