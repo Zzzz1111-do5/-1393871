@@ -114,9 +114,30 @@ function Ents.init(G)
 
   -- 打实体：amt 已经乘过倍数；src = { P, name, team }；head：打在小兵头上
   --   给开枪的真人的命中提示（客户端的命中叉、加分、连杀）：hit / head、打死 kill / headkill、打掉车船 vkill、工事 fkill
+  -- 误伤（用户 12-01 晚「坦克对战机制不够还原」：战雷里自己人也打得坏——打坏、打掉自己人扣分、扣 SP；Config.Wt.ff 开关）：
+  --   只算真人打的（电脑车开炮不看前面有没有自己人，让它误伤只会乱）；自己打不着自己；试驾场的靶车、无敌的不算。
+  --   原来一律不伤，可是炮弹直接打中自己人的车（Wt.lua）照样伤乘员、模块、只是判不了毁——车组死光的车还在跑；现在两边一致
+  function G.ffOk(e, src)
+    local W = G.Config.Wt
+    if not (W and W.on and W.ff) then return false end
+    local P = src and src.P
+    if not (P and P.pl and G.P[P.pl] == P) then return false end
+    if not e or e == P.vehicle or e.driver == P or e.noScore or e.invuln then return false end
+    return true
+  end
+  local ffSaid = {}   -- 误伤提示：每人 3 秒最多一条
   function G.damageEnt(e, amt, src, head)
     if not e or not e.alive or amt <= 0 then return end
-    if src and src.team == e.team then return end
+    local ff = false
+    if src and src.team == e.team then
+      if not G.ffOk(e, src) then return end
+      ff = true
+      local pl = src.P.pl
+      if os.clock() - (ffSaid[pl] or -1e9) > 3 then
+        ffSaid[pl] = os.clock()
+        G.msg(pl, "bad", "wt.ffHit")
+      end
+    end
     if e.invuln then return end
     if src then e.lastHitT = os.clock() end   -- 回机库（Tech.lua treeLeave）：刚挨过打的不让悄悄走，照判毁算（打的人拿分）
     local dk = G.dmgK and G.dmgK[e]   -- 爆反挡下的这一发（Era.lua）：直接命中、爆炸都只剩几成
@@ -153,7 +174,8 @@ function Ents.init(G)
       --   乘员打光、烧毁的不炸——客户端 WreckFx 画窜火、冒烟（11-25「载具爆炸效果不够猛画风不够战雷」：不再每辆都一样地炸一下）
       --   飞机、直升机也不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」）：客户端的残骸（Fly.lua wreckMove）着火往下掉、砸到地上才炸
       if e.cat ~= "inf" and e.cat ~= "air" and not e.wtWhy then G.fx({ k = "boom", p = e.root.CFrame.Position, s = (e.cat == "ship") and 3 or 2, c = "wreck" }) end
-      if src and src.P and G.P[src.P.pl] == src.P and e.cat ~= "inf" and e.cat ~= "fort" and not e.noScore then G.addScore(src.P, Config.Score.vehicleKill) end   -- 试驾场的靶车（Tech.lua）不给分
+      if src and src.P and G.P[src.P.pl] == src.P and e.cat ~= "inf" and e.cat ~= "fort" and not e.noScore and not ff then G.addScore(src.P, Config.Score.vehicleKill) end
+      if ff then G.emit("teamKill", e, src) end   -- 误伤打掉了自己人：WtMatch 扣 SP、两边各一条提示   -- 试驾场的靶车（Tech.lua）不给分
       G.emit("entDied", e, src)   -- 战雷式对局（WtMatch.lua）：车主的阵容记「已毁」、打掉它的人记击毁 / 击落
       if e.onDeath then G.try("被毁", e.onDeath, e, src) else G.removeEnt(e) end
     end
@@ -322,7 +344,7 @@ function Ents.init(G)
   local function airOneShot(s, inst)
     local e = inst and G.entOf(inst)
     if not (e and e.alive and e.air) or not heavyOnAir(s) then return false end
-    if s.src and s.src.team == e.team then return false end   -- 自己人：照旧不伤（damageEnt 也拦）
+    if s.src and s.src.team == e.team and not G.ffOk(e, s.src) then return false end   -- 自己人：误伤关着 / 电脑打的不伤（damageEnt 也拦）
     G.wtRaw = true   -- 直接判毁（不再走 WtAir 的部件、机身血）
     local ok, err = pcall(G.damageEnt, e, 1e9, s.src)
     G.wtRaw = nil
@@ -463,7 +485,8 @@ function Ents.init(G)
         local RIC = G.Config.Ricochet
         local bounced = false
         -- 战雷式伤害的车（Wt.lua）：炮弹、火箭弹、导弹直接打中——按穿深、角度判跳弹 / 未击穿 / 击穿，里面伤哪个乘员模块
-        local wtE = res and (s.kind == "shell" or s.kind == "rocket" or s.kind == "missile") and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
+        -- 跳开过的穿甲弹（s.trapOk）照样能再打中（弹跳陷阱：炮盾下沿滑进车顶、首上弹到炮塔座圈、弹到旁边的车）
+        local wtE = res and (s.kind == "shell" or s.kind == "rocket" or s.kind == "missile") and (not s.ricocheted or s.trapOk) and res.Instance and G.entOf(res.Instance) or nil
         if wtE and not (wtE.wt and wtE.alive and G.wtShellHit) then wtE = nil end
         if wtE and s.kind == "rocket" and G.kitRocket and G.kitRocket(s, res) then wtE, done = nil, true end   -- 栅栏装甲卡住火箭弹的引信：哑火（Kit.lua）
         local wtR = nil
@@ -477,10 +500,17 @@ function Ents.init(G)
           local n = res.Normal
           local refl = vd - 2 * vd:Dot(n) * n
           refl = (refl + V((math.random() - 0.5) * 0.16, math.random() * 0.08, (math.random() - 0.5) * 0.16)).Unit
-          s.vel = refl * s.vel.Magnitude * ((RIC and RIC.keep) or 0.5)
+          local keep = (RIC and RIC.keep) or 0.5
+          s.vel = refl * s.vel.Magnitude * keep
           s.pos = res.Position + n * 0.5
           s.ricocheted = true
           s.life = s.t + ((RIC and RIC.life) or 1.2)
+          -- 弹跳陷阱（用户 12-01 晚「坦克对战机制不够还原」：战雷里跳开的弹接着飞，还能打穿别处）：穿甲弹（动能）跳开以后照样能打中，
+          --   穿深按剩下的速度降（德马尔公式：穿深 ∝ 速度^1.43；剩一半速度 → 三成七）；最多跳两次。破甲弹、榴弹跳开是引信没发火 / 擦过去，不再伤
+          s.ricN = (s.ricN or 0) + 1
+          local am = G.wtAmmoOf and G.wtAmmoOf(s.w)
+          s.trapOk = s.kind == "shell" and am ~= nil and am.t == "ke" and s.ricN <= 2
+          s.penK = (s.penK or 1) * keep ^ 1.43
           -- 跳开的弹还在这辆车的命中盒里（下一步射线碰不到它的盒子）：记着它，从首上滑开撞到炮塔上的照样算碰到
           if s.wtPend and not table.find(s.wtPend, wtE) then table.insert(s.wtPend, wtE) end
           G.fx({ k = "ricochet", id = s.id, p = s.pos, v = s.vel, n = n })
