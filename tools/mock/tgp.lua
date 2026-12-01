@@ -87,7 +87,8 @@ for i, s in ipairs(d.st) do
 end
 -- 起点在靶车南边 7000 格：前面几项飞六七秒，自动驾驶还会加速，投弹时还在车前面两三千格（激光弹的导引头只看得见前下方，飞过头了就照不到）
 local gy = math.max(Map.ground(spot.x, spot.z + 7000), 0)
-local acf = R.CFrame.lookAt(V3(spot.x, math.max(gy, tp0.Y) + 900, spot.z + 7000), V3(spot.x, math.max(gy, tp0.Y) + 900, spot.z - 10000))
+-- 高度离车 2200 格（约 780 米）：七千格外往下看 17° 以上——只高 900 格时斜着看 10° 不到，车前面一点小坡就把车挡住了（吊舱照样看不见，这是对的）
+local acf = R.CFrame.lookAt(V3(spot.x, math.max(gy, tp0.Y) + 2200, spot.z + 7000), V3(spot.x, math.max(gy, tp0.Y) + 2200, spot.z - 10000))
 local jet = G.spawnAircraft("atk", "j35", acf, load, P)
 me.Character:PivotTo(acf * CF(4, 0, 0))
 T.act("enterVeh", jet.id)
@@ -183,7 +184,7 @@ R.run(0.4)
 check(js.lasing == true, "选着激光弹：吊舱在照（LASE）")
 local L = jet.lase
 check(L ~= nil and L.tgt == tank and os.clock() - L.t < 0.35, "服务器记着照射点、照的是那辆车")
--- 投弹距离：离车 3300 格以内再投（自动驾驶的速度 400～500 格 / 秒、离地 900 格，炸弹落下来要 8 秒：太近了导引也减不下那么多速度、会投远）
+-- 投弹距离：离车 5000 格以内再投（自动驾驶的速度 400～500 格 / 秒、离地 2200 格，炸弹落下来要 12 秒多：太近了导引也减不下那么多速度、会投远）
 local function hd() local a, b = jet.root.CFrame.Position, tank.root.CFrame.Position return (V3(a.X, 0, a.Z) - V3(b.X, 0, b.Z)).Magnitude end
 -- 对着车飞（开着吊舱是自动驾驶按 aimYaw 平飞：前面几项飞下来航迹可能偏到车旁边去，炸弹横着修不了那么远）
 local function steer()
@@ -191,7 +192,7 @@ local function steer()
   local dd = V3(b.X - a.X, 0, b.Z - a.Z)
   if dd.Magnitude > 1 then js.aimYaw = math.atan2(-dd.X, -dd.Z) end
 end
-T.runUntil(function() steer() return hd() <= 3300 end, 25)
+T.runUntil(function() steer() return hd() <= 5000 end, 25)
 do
   local a, b = jet.root.CFrame.Position, tank.root.CFrame.Position
   local v = js.vel and V3(js.vel.X, 0, js.vel.Z) or V3(0, 0, -1)
