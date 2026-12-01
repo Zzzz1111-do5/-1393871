@@ -518,6 +518,14 @@ def parts(key, vd, info):
         c.kind = 'iso'
     dropped += iso
     hullc = [c for c in hullc if c.kind != 'iso']
+    # 整块都在车体顶 / 座圈往上半格以上的车体组零件：是炮塔上的东西放错了组（猎豹的跟踪雷达、搜索雷达）、车顶上的杂物，不算车体
+    tur0 = info.get('tur') or vd.get('pivot') or [0, 0, 0]
+    yTop = max(vd.get('hullH') or 0, tur0[1]) + 0.5
+    for c in hullc:
+        if c.lo[1] > yTop:
+            c.kind = 'above'
+            dropped.append(c)
+    hullc = [c for c in hullc if c.kind != 'above']
     out = {'tracked': tracked, 'dropped': dropped, 'wheels': wheels, 'G': G}
     skirt = {}
     if tracked:
