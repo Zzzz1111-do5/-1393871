@@ -362,6 +362,7 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local RES, N, D = MP.RES or 4, n or 64, MP.SEA_DEPTH or 30
   local hfun = MP.voxelHeight or MP.height   -- 雪山：体素比山体模型表面低 4 格（藏在模型下面）
   local shellCol = MP.shellCol
+  local SHELL = MP.SHELL or SHELL   -- 阿哈加尔第三版（整片沙丘都是壳）：24 格厚
   if shellCol and N > 16 and MP.hollowAt and MP.hollowAt(x0, z0) then
     -- 大块里有壳：拆成 16 × 16 列一份写（一份上下跨度小，空气体素少）
     local v = 0

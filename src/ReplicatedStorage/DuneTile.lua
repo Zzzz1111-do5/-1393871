@@ -5,6 +5,9 @@
 --   同一份数切出来的光滑网格（models/terrain/dune_arrakis.glb，Client/DuneTiles.lua 摆）每个顶点就在这张面上：看见的沙丘就是撞得到的沙丘。
 --   D.h(x, z, lod)：这一点比地块最低处高多少格（0～RELIEF）。lod 是取样的间距（远处地形的格子）：比两格高度表还粗的换抹平过的那几层
 --   （一道沙丘只取到一两个点会一峰一谷地乱跳）
+--   地块怎么对着地图（12-01 夜，整张图都是它）：地图正中 (0, 0) 落在地块里第 OPX 列、第 OPZ 行那一块的西北角——挑的是这样摆
+--   两边出生的地方都在平缓的洼地里、一样高（差两格），中间隔着几道沙丘互相看不见，6 × 6 公里的交战区里从最低处到最高的丘顶都有
+--   （tools/models/dune_layout.py 把 121 种摆法都量了一遍）。D.OPX / D.OPZ：网格那边（DuneTiles.lua）按它找哪一格用哪一块
 local D = {}
 local M = require(script.Parent:WaitForChild("ImportedDune"))
 local N = 256
@@ -12,6 +15,9 @@ local RELIEF = M.RELIEF
 D.L, D.N, D.RELIEF, D.PN, D.PS = M.L, N, RELIEF, M.PN, M.PS
 local CELL = M.L / N
 local floor = math.floor
+local OPX, OPZ = 5, 7
+local OX, OZ = OPX * M.PS, OPZ * M.PS
+D.OPX, D.OPZ, D.OX, D.OZ = OPX, OPZ, OX, OZ
 
 local H = table.create(N * N, 0)   -- H[i * N + j + 1]：i 沿 X、j 沿 Z
 do
@@ -86,6 +92,8 @@ local function linear(P, n, u, v)
   return a + (b - a) * t
 end
 function D.h(x, z, lod)
+  x += OX
+  z += OZ
   if lod and lod > 180 then
     local m = (lod > 1500) and 4 or ((lod > 750) and 3 or ((lod > 380) and 2 or 1))
     local k = 2 ^ m
@@ -96,6 +104,8 @@ function D.h(x, z, lod)
 end
 -- 这一点的坡度（往 +X、+Z 每格升多少）
 function D.grad(x, z)
+  x += OX
+  z += OZ
   local e = 6
   return (cubic((x + e) / CELL, z / CELL) - cubic((x - e) / CELL, z / CELL)) / (2 * e),
     (cubic(x / CELL, (z + e) / CELL) - cubic(x / CELL, (z - e) / CELL)) / (2 * e)

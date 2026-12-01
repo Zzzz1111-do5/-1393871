@@ -1381,6 +1381,11 @@
 "en": "{1} destroyed {2} ({3})"
 },
 {
+"key": "ui.feedKill",
+"zh": "击毁",
+"en": "destroyed"
+},
+{
 "key": "tree.brHigh",
 "zh": "这一辆战斗等级 {1}：这一局是 {2}，最高能出 {3}",
 "en": "This vehicle is BR {1}: this battle is BR {2}, up to {3}"
@@ -1417,13 +1422,8 @@
 },
 {
 "key": "tree.testOnAir",
-"zh": "训练场试飞：{1}（改装全装上；在训练场跑道上，推油门起飞；北边靶区三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）",
-"en": "Test flight: {1} (all modifications; you start on the test range runway; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)"
-},
-{
-"key": "tree.testOnSky",
-"zh": "训练场试飞：{1}（改装全装上；满油满弹在训练场的跑道上滑不起来，直接在空中出发：在靶区南边朝北飞，靶区就在正前方；三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）",
-"en": "Test flight: {1} (all modifications; fully loaded it can't get off the test range runway, so you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)"
+"zh": "训练场试飞：{1}（改装全装上；在空中出发：在靶区南边朝北飞，靶区就在正前方；三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）",
+"en": "Test flight: {1} (all modifications; you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)"
 },
 {
 "key": "tree.testInAir",
@@ -2562,18 +2562,68 @@
 },
 {
 "key": "eo.sayHold",
-"zh": "弹已投出，吊舱一直对着目标。",
-"en": "Weapon away. Keep the pod on the target."
+"zh": "弹已投出：吊舱一直对着目标，激光弹要照到落地。",
+"en": "Weapon away. Keep the pod on target until impact."
 },
 {
 "key": "eo.sayPoint",
-"zh": "已跟踪目标，左键投放。",
-"en": "Target tracked. Click to release."
+"zh": "已锁车跟踪（POINT），左键投放；Y 放开。",
+"en": "Point track. Click to release; Y to drop the track."
 },
 {
 "key": "eo.sayArea",
-"zh": "移动鼠标搜索目标，滚轮放大。",
+"zh": "瞄准点定在地面上（AREA）。十字对着车按 Y 锁车。",
+"en": "Area track on the ground. Put the cross on a vehicle and press Y."
+},
+{
+"key": "eo.saySearch",
+"zh": "移动鼠标找目标，滚轮放大。",
 "en": "Slew to search. Wheel to zoom."
+},
+{
+"key": "eo.sayMask",
+"zh": "吊舱看不到瞄准点：激光照不到，激光弹会飞丢——转回来。",
+"en": "Pod can't see the point: no laser, laser weapons will go stupid. Turn back."
+},
+{
+"key": "eo.w.gimbal",
+"zh": "GIMBAL",
+"en": "GIMBAL"
+},
+{
+"key": "eo.w.los",
+"zh": "MASK",
+"en": "MASK"
+},
+{
+"key": "eo.w.range",
+"zh": "RANGE",
+"en": "RANGE"
+},
+{
+"key": "eo.point",
+"zh": "吊舱：锁车跟踪",
+"en": "Pod: point track"
+},
+{
+"key": "eo.area",
+"zh": "吊舱：地面点跟踪",
+"en": "Pod: area track"
+},
+{
+"key": "eo.noPoint",
+"zh": "十字下面没有车：瞄准点定在地面上",
+"en": "No vehicle under the cross: area track on the ground"
+},
+{
+"key": "eo.lost",
+"zh": "吊舱跟丢了目标：退回地面点",
+"en": "Pod lost the track: back to area track"
+},
+{
+"key": "eo.noLase",
+"zh": "没有激光照射：激光弹会按抛物线掉下去（先用吊舱 P 对准，或者锁定目标）",
+"en": "No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)"
 },
 {
 "key": "eo.range",
@@ -2582,8 +2632,8 @@
 },
 {
 "key": "eo.hint",
-"zh": "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Z] 宽 / 窄视场 · [V] 白热 / 黑热 / 电视\n[R] 换目标 · 左键 投放 / 开火 · 飞机自动保持平飞",
-"en": "[P] exit pod · mouse slew · wheel zoom\n[Z] wide / narrow · [V] white-hot / black-hot / TV\n[R] next target · click release / fire · autopilot holds level"
+"zh": "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Y] / 右键 锁车 ↔ 地面点 · 中键 标兴趣点\n[Z] 4 / 8 / 16 / 30 倍 · [V] 白热 / 黑热 / 电视\n左键 投放 / 开火 · 飞机自动保持平飞",
+"en": "[P] exit pod · mouse slew · wheel zoom\n[Y] / RMB point ↔ area track · MMB set POI\n[Z] 4 / 8 / 16 / 30× · [V] white-hot / black-hot / TV\nclick release / fire · autopilot holds level"
 },
 {
 "key": "air.fuel",
@@ -3299,6 +3349,16 @@
 "key": "coach.gearAuto",
 "zh": "起落架已自动收起",
 "en": "Gear retracted"
+},
+{
+"key": "sys.unbaked",
+"zh": "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了",
+"en": "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S)."
+},
+{
+"key": "sys.perfAuto",
+"zh": "帧率低：左边是性能面板（按 F7 关，Mac 上是 Fn+F7）——截个图就知道卡在哪",
+"en": "Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes."
 },
 {
 "key": "mcam.title",
@@ -6437,73 +6497,73 @@
 },
 {
 "key": "map.hoggar.desc",
-"zh": "撒哈拉腹地的阿哈加尔火山山地：一条宽谷（约 2.4 × 5 公里）里是砾石荒漠、干河床、玄武岩台地和黑色的火山岩包，谷外一座座几百米高的火山岩柱和方山；两头主基地带跑道，飞机的空域 40 × 40 公里 · 树撞得倒，房子炸得塌",
-"en": "The volcanic Ahaggar massif deep in the Sahara: a wide valley (about 2.4 × 5 km) of gravel desert, a dry wadi, a basalt plateau and black lava outcrops, ringed by volcanic spires and mesas hundreds of metres high; each main base has a runway and the airspace is 40 × 40 km · trees fall, houses collapse"
+"zh": "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 6 × 6 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒",
+"en": "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down"
 },
 {
 "key": "faction.sub@hoggar",
-"zh": "阿哈加尔 · 沙漠装甲战",
-"en": "AHAGGAR · DESERT ARMOR"
+"zh": "阿哈加尔 · 沙丘海装甲战",
+"en": "AHAGGAR · DUNE SEA ARMOR"
 },
 {
 "key": "faction.atk.role@hoggar",
-"zh": "进攻  ·  从南边打进河谷",
-"en": "ATTACK  ·  PUSH UP THE VALLEY"
+"zh": "进攻  ·  从南边打进沙丘海",
+"en": "ATTACK  ·  PUSH NORTH ACROSS THE DUNES"
 },
 {
 "key": "faction.def.role@hoggar",
-"zh": "防守  ·  守住北边的老堡",
-"en": "DEFEND  ·  HOLD THE OLD FORT"
+"zh": "防守  ·  守住北边的沙丘",
+"en": "DEFEND  ·  HOLD THE NORTHERN DUNES"
 },
 {
 "key": "faction.atk.desc@hoggar",
-"zh": "从南边的主基地出发（车场、直升机坪、跑道都在基地里）：先拿下绿洲村 A，再打西边台地上的阿塞克雷姆 B、谷中间的土堡村 C、干涸水库的大坝 D，最后攻下北边山口的老堡 E。谷里到处是火山岩梁和冲沟：车体藏在梁后面打，干河床是一条绕侧翼的暗道。",
-"en": "Roll out of the southern main base (motor pool, helipads and runway are all inside): take the Oasis A, then Assekrem B on the western plateau, the Ksar C in the middle of the valley, the Dam D of the dried-up reservoir, and finally the Old Fort E at the northern pass. The valley is full of lava ridges and gullies: fight hull-down behind the crests — the dry wadi is a hidden flanking route."
+"zh": "从南边的洼地出发：先拿下南洼地 A，再打西边的高丘 B、中间的丘顶 C、东边的深洼 D，最后是北丘肩 E。沙丘之间互相看不见：车体藏在丘顶后面打，大石头是打不穿的掩体；固定翼在空中出生。",
+"en": "Start from the southern basin: take South Basin A, then West Heights B, Central Crest C, East Hollow D, and finally North Shoulder E. The dunes block line of sight: fight hull-down behind the crests and use the big rocks, which no shell goes through. Fixed-wing aircraft spawn in the air."
 },
 {
 "key": "faction.def.desc@hoggar",
-"zh": "守住宽谷：绿洲村 A、阿塞克雷姆 B、土堡村 C、大坝 D、老堡 E 一个一个守。占着高处（阿塞克雷姆台地、山口两边的山肩）往下打，土堡村的巷子和废墟里能藏车。",
-"en": "Hold the valley point by point: Oasis A, Assekrem B, Ksar C, the Dam D and the Old Fort E. Fight from the high ground (the Assekrem plateau, the shoulders of the pass); the ksar's alleys and ruins can hide a tank."
+"zh": "守住沙丘海：南洼地 A、西高丘 B、中央丘顶 C、东深洼 D、北丘肩 E 一个一个守。占着丘顶往下打，大石头后面能藏车。",
+"en": "Hold the dune sea point by point: South Basin A, West Heights B, Central Crest C, East Hollow D and North Shoulder E. Fire down from the crests; the big rocks can hide a tank."
 },
 {
 "key": "point.A@hoggar",
-"zh": "A 绿洲村",
-"en": "A Oasis"
+"zh": "A 南洼地",
+"en": "A South Basin"
 },
 {
 "key": "point.B@hoggar",
-"zh": "B 阿塞克雷姆",
-"en": "B Assekrem"
+"zh": "B 西高丘",
+"en": "B West Heights"
 },
 {
 "key": "point.C@hoggar",
-"zh": "C 土堡村",
-"en": "C Ksar"
+"zh": "C 中央丘顶",
+"en": "C Central Crest"
 },
 {
 "key": "point.D@hoggar",
-"zh": "D 大坝",
-"en": "D Dam"
+"zh": "D 东深洼",
+"en": "D East Hollow"
 },
 {
 "key": "point.E@hoggar",
-"zh": "E 老堡",
-"en": "E Old Fort"
+"zh": "E 北丘肩",
+"en": "E North Shoulder"
 },
 {
 "key": "spawn.redbase@hoggar",
-"zh": "攻方主基地（营区、车场、直升机）",
-"en": "Main Base (camp, motor pool, helos)"
+"zh": "攻方出生点（车、直升机）",
+"en": "Attacker spawn (vehicles, helos)"
 },
 {
 "key": "spawn.af2@hoggar",
-"zh": "攻方主基地机场（固定翼）",
-"en": "Main Base Airfield (jets)"
+"zh": "攻方固定翼（空中出生）",
+"en": "Attacker jets (air spawn)"
 },
 {
 "key": "spawn.camp@hoggar",
-"zh": "守方主基地（营区、车场、直升机）",
-"en": "Main Base (camp, motor pool, helos)"
+"zh": "守方出生点（车、直升机）",
+"en": "Defender spawn (vehicles, helos)"
 },
 {
 "key": "operation.day@hoggar",
@@ -6512,103 +6572,103 @@
 },
 {
 "key": "stage.oasis@hoggar",
-"zh": "拿下绿洲村",
-"en": "TAKE THE OASIS"
+"zh": "拿下南洼地",
+"en": "TAKE THE SOUTH BASIN"
 },
 {
 "key": "stage.oasis.atk@hoggar",
-"zh": "冲进南边的绿洲村，拿下 A（椰枣林里能藏车）",
-"en": "Storm the oasis in the south and take A (the palm grove hides tanks)"
+"zh": "下到南边的洼地里，拿下 A（四周的石头堆能藏车）",
+"en": "Drop into the southern basin and take A (the rock piles around it hide tanks)"
 },
 {
 "key": "stage.oasis.def@hoggar",
-"zh": "守住绿洲村 A，别让敌人进谷",
-"en": "Hold the Oasis A, keep them out of the valley"
+"zh": "守住南洼地 A，别让敌人翻过第一道沙丘",
+"en": "Hold South Basin A, keep them from crossing the first dune line"
 },
 {
 "key": "stage.oasis.short@hoggar",
-"zh": "绿洲",
-"en": "OASIS"
+"zh": "南洼地",
+"en": "S. BASIN"
 },
 {
 "key": "stage.assekrem@hoggar",
-"zh": "夺取阿塞克雷姆",
-"en": "TAKE ASSEKREM"
+"zh": "夺取西高丘",
+"en": "TAKE THE WEST HEIGHTS"
 },
 {
 "key": "stage.assekrem.atk@hoggar",
-"zh": "爬上西边的玄武岩台地，拿下阿塞克雷姆 B",
-"en": "Climb the western basalt plateau and take Assekrem B"
+"zh": "爬上西边的高丘，拿下 B",
+"en": "Climb the western heights and take B"
 },
 {
 "key": "stage.assekrem.def@hoggar",
-"zh": "守住阿塞克雷姆 B：台地上看得远，压住谷底",
-"en": "Hold Assekrem B: the plateau overlooks the valley floor"
+"zh": "守住西高丘 B：丘顶上看得远，压住南边的洼地",
+"en": "Hold West Heights B: the crest overlooks the basin to the south"
 },
 {
 "key": "stage.assekrem.short@hoggar",
-"zh": "阿塞克雷姆",
-"en": "ASSEKREM"
+"zh": "西高丘",
+"en": "W. HEIGHTS"
 },
 {
 "key": "stage.ksar@hoggar",
-"zh": "攻占土堡村",
-"en": "TAKE THE KSAR"
+"zh": "攻占中央丘顶",
+"en": "TAKE THE CENTRAL CREST"
 },
 {
 "key": "stage.ksar.atk@hoggar",
-"zh": "过干河床打进土堡村，拿下 C（巷子里小心伏击）",
-"en": "Cross the dry wadi and take the Ksar C (watch for ambushes in the alleys)"
+"zh": "翻上中间的丘顶，拿下 C（丘顶开阔，靠石头掩护）",
+"en": "Push up the central crest and take C (it is open up there, use the rocks)"
 },
 {
 "key": "stage.ksar.def@hoggar",
-"zh": "守住土堡村 C，在巷子和废墟里打",
-"en": "Hold the Ksar C among the alleys and ruins"
+"zh": "守住中央丘顶 C，在石头后面打",
+"en": "Hold Central Crest C from behind the rocks"
 },
 {
 "key": "stage.ksar.short@hoggar",
-"zh": "土堡村",
-"en": "KSAR"
+"zh": "中央丘顶",
+"en": "CREST"
 },
 {
 "key": "stage.dam@hoggar",
-"zh": "夺取大坝",
-"en": "TAKE THE DAM"
+"zh": "夺取东深洼",
+"en": "TAKE THE EAST HOLLOW"
 },
 {
 "key": "stage.dam.atk@hoggar",
-"zh": "绕过干涸的水库，拿下大坝 D（库底没有掩护）",
-"en": "Skirt the dried-up reservoir and take the Dam D (no cover on the lake bed)"
+"zh": "下到东边的深洼里，拿下 D（四面坡上都可能有人往下打）",
+"en": "Descend into the eastern hollow and take D (expect fire from every slope above)"
 },
 {
 "key": "stage.dam.def@hoggar",
-"zh": "守住大坝 D",
-"en": "Hold the Dam D"
+"zh": "守住东深洼 D",
+"en": "Hold East Hollow D"
 },
 {
 "key": "stage.dam.short@hoggar",
-"zh": "大坝",
-"en": "DAM"
+"zh": "东深洼",
+"en": "E. HOLLOW"
 },
 {
 "key": "stage.bordj@hoggar",
-"zh": "攻下老堡",
-"en": "TAKE THE OLD FORT"
+"zh": "攻下北丘肩",
+"en": "TAKE THE NORTH SHOULDER"
 },
 {
 "key": "stage.bordj.atk@hoggar",
-"zh": "最后一个：拿下北边山口的老堡 E，结束战斗",
-"en": "Last one: take the Old Fort E at the northern pass to win"
+"zh": "最后一个：拿下北边的丘肩 E，结束战斗",
+"en": "Last one: take North Shoulder E to win"
 },
 {
 "key": "stage.bordj.def@hoggar",
-"zh": "最后一道防线：死守老堡 E（两边山肩居高临下）",
-"en": "Last line: hold the Old Fort E — the shoulders on both sides look down on the road"
+"zh": "最后一道防线：死守北丘肩 E",
+"en": "Last line: hold North Shoulder E"
 },
 {
 "key": "stage.bordj.short@hoggar",
-"zh": "老堡",
-"en": "FORT"
+"zh": "北丘肩",
+"en": "N. SHOULDER"
 },
 {
 "key": "place.hoggar",
@@ -6876,6 +6936,11 @@
 "en": "set on fire"
 },
 {
+"key": "wt.ovp",
+"zh": "超压",
+"en": "overpressure"
+},
+{
 "key": "wt.kill",
 "zh": "已击毁",
 "en": "Target destroyed"
@@ -6889,6 +6954,11 @@
 "key": "wt.killFire",
 "zh": "已击毁——烧毁",
 "en": "DESTROYED — BURNED OUT"
+},
+{
+"key": "wt.killOvp",
+"zh": "已击毁——超压",
+"en": "Destroyed — overpressure"
 },
 {
 "key": "wt.pen",
@@ -7011,6 +7081,11 @@
 "en": "Hit by blast"
 },
 {
+"key": "wt.youOvp",
+"zh": "挨了冲击波",
+"en": "Caught by the blast"
+},
+{
 "key": "wt.swap",
 "zh": "{1} {3} 秒后接替{2}",
 "en": "{1} takes the {2} seat in {3} s"
@@ -7029,6 +7104,16 @@
 "key": "wt.xrBurst",
 "zh": "连续贯穿 ×{1}",
 "en": "Burst penetrations ×{1}"
+},
+{
+"key": "wt.xrOvp",
+"zh": "超压：100 千帕 {1} 米 · 30 千帕 {2} 米",
+"en": "Overpressure: 100 kPa {1} m · 30 kPa {2} m"
+},
+{
+"key": "wt.ringHit",
+"zh": "炮塔座圈",
+"en": "turret ring"
 },
 {
 "key": "drv.noNv",
@@ -7694,6 +7779,11 @@
 "key": "wtm.burned",
 "zh": "烧毁",
 "en": "burned"
+},
+{
+"key": "wtm.ovp",
+"zh": "超压击毁",
+"en": "overpressured"
 },
 {
 "key": "wtm.awardPts",
@@ -8971,6 +9061,606 @@
 "en": " · tanks {1} kg"
 },
 {
+"key": "arm.btn",
+"zh": "武器测试场",
+"en": "Weapons range"
+},
+{
+"key": "arm.title",
+"zh": "武器测试场",
+"en": "WEAPONS RANGE"
+},
+{
+"key": "tload.targets",
+"zh": "正在摆靶子……",
+"en": "Placing the targets…"
+},
+{
+"key": "arm.back",
+"zh": "回到机库",
+"en": "Back in the hangar"
+},
+{
+"key": "arm.queued",
+"zh": "正在排队匹配：先取消匹配再进武器测试场",
+"en": "You are queued for a match: cancel it before entering the weapons range"
+},
+{
+"key": "arm.busyZone",
+"zh": "训练场还在准备（刚开服），好了自动进武器测试场",
+"en": "The test range is still being set up (server just started) — you enter the weapons range by yourself when it's ready"
+},
+{
+"key": "arm.busySnow",
+"zh": "战场的图还在生成（刚开服），好了自动进武器测试场",
+"en": "The battle map is still being generated (server just started) — you enter the weapons range by yourself when it's ready"
+},
+{
+"key": "arm.inZone",
+"zh": "战场上正在打一局：这次在训练场摆靶子",
+"en": "A battle is on the battle map: the targets are set up on the test range this time"
+},
+{
+"key": "arm.moved",
+"zh": "武器测试场换到了别处：回到机库，再点一次就去新的靶场",
+"en": "The weapons range moved: back in the hangar, click it again to go to the new one"
+},
+{
+"key": "arm.match",
+"zh": "战场要开打一局了：武器测试场结束，回到机库",
+"en": "A battle is starting: weapons range closed, back to the hangar"
+},
+{
+"key": "arm.building",
+"zh": "第一次进：正在找地方、摆三排靶子",
+"en": "First visit: finding a spot and lining up three rows of targets"
+},
+{
+"key": "arm.on",
+"zh": "武器测试场：{1} 辆地面车、{2} 架固定翼、{3} 架直升机排成三排。准星打出去，Tab 换武器，按住 H 回机库",
+"en": "Weapons range: {1} ground vehicles, {2} jets and {3} helicopters in three rows. Fire at the crosshair, Tab to pick a weapon, hold H for the hangar"
+},
+{
+"key": "arm.reset",
+"zh": "重摆了 {1} 个靶子",
+"en": "Reset {1} targets"
+},
+{
+"key": "arm.needGround",
+"zh": "这一种要瞄着地面（准星下没有落点）",
+"en": "This one needs a point on the ground under the crosshair"
+},
+{
+"key": "arm.nukeNo",
+"zh": "核武器只能在没有对战的服务器上试",
+"en": "Nuclear weapons can only be tried on a server with no battle running"
+},
+{
+"key": "arm.where.battle",
+"zh": "{1}（现在没在打仗）",
+"en": "{1} (no battle running)"
+},
+{
+"key": "arm.where.zone",
+"zh": "训练场（战场上正在打一局）",
+"en": "Test range (a battle is running)"
+},
+{
+"key": "arm.where.range",
+"zh": "训练场服务器",
+"en": "Range server"
+},
+{
+"key": "arm.rows",
+"zh": "地面 {1} · 固定翼 {2} · 直升机 {3}",
+"en": "Ground {1} · Jets {2} · Helicopters {3}"
+},
+{
+"key": "arm.modeLine",
+"zh": "朝向：{1} · 转 {2}° · 炮塔 {3}°",
+"en": "Facing: {1} · turned {2}° · turrets {3}°"
+},
+{
+"key": "arm.mode.stagger",
+"zh": "错开（每辆多转 30°）",
+"en": "Staggered (+30° each)"
+},
+{
+"key": "arm.mode.front",
+"zh": "正面朝我",
+"en": "Front to me"
+},
+{
+"key": "arm.mode.side",
+"zh": "侧面朝我",
+"en": "Side to me"
+},
+{
+"key": "arm.mode.rear",
+"zh": "尾部朝我",
+"en": "Rear to me"
+},
+{
+"key": "arm.placing",
+"zh": "正在摆靶子 {1} / {2}",
+"en": "Placing targets {1} / {2}"
+},
+{
+"key": "arm.g.tank",
+"zh": "坦克炮弹",
+"en": "Tank rounds"
+},
+{
+"key": "arm.g.ac",
+"zh": "机炮 · 机枪",
+"en": "Cannons · MGs"
+},
+{
+"key": "arm.g.atgm",
+"zh": "反坦克导弹",
+"en": "ATGMs"
+},
+{
+"key": "arm.g.rkt",
+"zh": "火箭弹",
+"en": "Rockets"
+},
+{
+"key": "arm.g.aam",
+"zh": "空空导弹",
+"en": "Air-to-air"
+},
+{
+"key": "arm.g.agm",
+"zh": "空地导弹",
+"en": "Air-to-ground"
+},
+{
+"key": "arm.g.bomb",
+"zh": "炸弹",
+"en": "Bombs"
+},
+{
+"key": "arm.g.sam",
+"zh": "防空导弹",
+"en": "SAMs"
+},
+{
+"key": "arm.g.arty",
+"zh": "火炮",
+"en": "Artillery"
+},
+{
+"key": "arm.g.strike",
+"zh": "空中支援",
+"en": "Air strikes"
+},
+{
+"key": "arm.g.inf",
+"zh": "步兵武器",
+"en": "Infantry"
+},
+{
+"key": "arm.g.nuke",
+"zh": "核武器",
+"en": "Nuclear"
+},
+{
+"key": "arm.w.binoc",
+"zh": "望远镜呼叫炮火",
+"en": "Binocular artillery call"
+},
+{
+"key": "arm.w.wtarty",
+"zh": "坦克呼叫火炮支援",
+"en": "Tank artillery call"
+},
+{
+"key": "arm.fort",
+"zh": "地图工事",
+"en": "Map emplacement"
+},
+{
+"key": "arm.infantry",
+"zh": "步兵",
+"en": "Infantry"
+},
+{
+"key": "arm.gd.ir",
+"zh": "红外导引",
+"en": "Infrared homing"
+},
+{
+"key": "arm.gd.radar",
+"zh": "雷达导引",
+"en": "Radar homing"
+},
+{
+"key": "arm.gd.laser",
+"zh": "激光制导",
+"en": "Laser guided"
+},
+{
+"key": "arm.gd.gps",
+"zh": "卫星制导",
+"en": "Satellite guided"
+},
+{
+"key": "arm.gd.tv",
+"zh": "电视 / 红外成像制导",
+"en": "TV / imaging IR guided"
+},
+{
+"key": "arm.gd.arm",
+"zh": "反辐射",
+"en": "Anti-radiation"
+},
+{
+"key": "arm.gd.cmd",
+"zh": "指令制导",
+"en": "Command guided"
+},
+{
+"key": "arm.gd.line",
+"zh": "半自动指令：跟着准星飞",
+"en": "SACLOS: flies along the crosshair"
+},
+{
+"key": "arm.pen",
+"zh": "穿深 {1} 毫米",
+"en": "Pen {1} mm"
+},
+{
+"key": "arm.pen2",
+"zh": "穿深 {1} / {2} 毫米（0 / 1000 米）",
+"en": "Pen {1} / {2} mm (0 / 1000 m)"
+},
+{
+"key": "arm.v0",
+"zh": "初速 {1} 米/秒",
+"en": "{1} m/s"
+},
+{
+"key": "arm.auto",
+"zh": "按住连发 {1} 发/分",
+"en": "Hold: {1} rpm"
+},
+{
+"key": "arm.single",
+"zh": "单发",
+"en": "Single shot"
+},
+{
+"key": "arm.gl",
+"zh": "跟准星",
+"en": "Follows the crosshair"
+},
+{
+"key": "arm.gh",
+"zh": "追准星下的靶子",
+"en": "Homes on the target"
+},
+{
+"key": "arm.gp",
+"zh": "追踪准星下的靶子",
+"en": "Pursues the target"
+},
+{
+"key": "arm.k.move",
+"zh": "WASD 移动",
+"en": "WASD move"
+},
+{
+"key": "arm.k.up",
+"zh": "E / 空格 上升 · Q 下降",
+"en": "E / Space up · Q down"
+},
+{
+"key": "arm.k.fast",
+"zh": "Shift 加速",
+"en": "Shift faster"
+},
+{
+"key": "arm.k.walk",
+"zh": "G 走 / 飞",
+"en": "G walk / fly"
+},
+{
+"key": "arm.k.fire",
+"zh": "左键 发射（连发的按住）",
+"en": "LMB fire (hold for automatic)"
+},
+{
+"key": "arm.k.zoom",
+"zh": "滚轮 / 右键 放大 · Z 还原",
+"en": "Wheel / RMB zoom · Z reset"
+},
+{
+"key": "arm.k.pick",
+"zh": "Tab 选武器（能搜）",
+"en": "Tab weapons (searchable)"
+},
+{
+"key": "arm.k.grp",
+"zh": "1～0 换组 · [ ] 组里换",
+"en": "1–0 groups · [ ] cycle"
+},
+{
+"key": "arm.k.reset",
+"zh": "R 重摆打过的靶子",
+"en": "R reset hit targets"
+},
+{
+"key": "arm.k.mode",
+"zh": "Y 朝向（错开 / 正 / 侧 / 尾）",
+"en": "Y facing (staggered / front / side / rear)"
+},
+{
+"key": "arm.k.rot",
+"zh": "T 靶子转 30°（Shift 反转）",
+"en": "T turn targets 30° (Shift: back)"
+},
+{
+"key": "arm.k.tur",
+"zh": "U 炮塔转 45°",
+"en": "U turn turrets 45°"
+},
+{
+"key": "arm.k.fcs",
+"zh": "B 弹道修正 开 / 关",
+"en": "B ballistic correction on / off"
+},
+{
+"key": "arm.k.back",
+"zh": "按住 H 回机库",
+"en": "Hold H: back to hangar"
+},
+{
+"key": "arm.pick",
+"zh": "选择武器",
+"en": "SELECT WEAPON"
+},
+{
+"key": "arm.search",
+"zh": "搜索（名字、型号）",
+"en": "Search (name, model)"
+},
+{
+"key": "arm.none",
+"zh": "没有找到",
+"en": "Nothing found"
+},
+{
+"key": "arm.fcsOn",
+"zh": "弹道修正：开",
+"en": "Ballistic correction: on"
+},
+{
+"key": "arm.fcsOff",
+"zh": "弹道修正：关",
+"en": "Ballistic correction: off"
+},
+{
+"key": "arm.nukeOn",
+"zh": "核武器：显示",
+"en": "Nuclear: shown"
+},
+{
+"key": "arm.nukeOff",
+"zh": "核武器：隐藏",
+"en": "Nuclear: hidden"
+},
+{
+"key": "arm.noWeapon",
+"zh": "没选武器",
+"en": "No weapon"
+},
+{
+"key": "arm.h.hold",
+"zh": "按住左键连发",
+"en": "Hold LMB to fire"
+},
+{
+"key": "arm.h.click",
+"zh": "左键发射",
+"en": "LMB to fire"
+},
+{
+"key": "arm.h.ground",
+"zh": "瞄着地面，左键呼叫",
+"en": "Aim at the ground, LMB to call it in"
+},
+{
+"key": "arm.b.pick",
+"zh": "换武器",
+"en": "Weapons"
+},
+{
+"key": "arm.b.reset",
+"zh": "重摆靶子",
+"en": "Reset"
+},
+{
+"key": "arm.b.mode",
+"zh": "朝向",
+"en": "Facing"
+},
+{
+"key": "arm.b.rot",
+"zh": "转 30°",
+"en": "Turn 30°"
+},
+{
+"key": "arm.b.tur",
+"zh": "转炮塔",
+"en": "Turrets"
+},
+{
+"key": "arm.b.back",
+"zh": "返回机库",
+"en": "To hangar"
+},
+{
+"key": "arm.fire",
+"zh": "开火",
+"en": "FIRE"
+},
+{
+"key": "arm.tagBr",
+"zh": "战斗等级 {1} · {2}",
+"en": "BR {1} · {2}"
+},
+{
+"key": "arm.tagExtra",
+"zh": "科技树外",
+"en": "Not in the tech tree"
+},
+{
+"key": "arm.dist",
+"zh": "{1} 米",
+"en": "{1} m"
+},
+{
+"key": "arm.noAim",
+"zh": "没有落点",
+"en": "No impact point"
+},
+{
+"key": "arm.walk",
+"zh": "走",
+"en": "Walk"
+},
+{
+"key": "arm.fly",
+"zh": "飞",
+"en": "Fly"
+},
+{
+"key": "wt.pl.ufp",
+"zh": "首上",
+"en": "Upper front plate"
+},
+{
+"key": "wt.pl.lfp",
+"zh": "首下",
+"en": "Lower front plate"
+},
+{
+"key": "wt.pl.drv",
+"zh": "驾驶员窗口一带",
+"en": "Driver's hatch area"
+},
+{
+"key": "wt.pl.hside",
+"zh": "车体侧面",
+"en": "Hull side"
+},
+{
+"key": "wt.pl.hsideTrk",
+"zh": "侧面（履带）",
+"en": "Hull side (behind track)"
+},
+{
+"key": "wt.pl.hrear",
+"zh": "车体后部",
+"en": "Hull rear"
+},
+{
+"key": "wt.pl.hroof",
+"zh": "车体顶部",
+"en": "Hull roof"
+},
+{
+"key": "wt.pl.belly",
+"zh": "车底",
+"en": "Belly"
+},
+{
+"key": "wt.pl.tf",
+"zh": "炮塔正面",
+"en": "Turret front"
+},
+{
+"key": "wt.pl.mant",
+"zh": "炮盾",
+"en": "Gun mantlet"
+},
+{
+"key": "wt.pl.ring",
+"zh": "座圈",
+"en": "Turret ring"
+},
+{
+"key": "wt.pl.ts",
+"zh": "炮塔侧面",
+"en": "Turret side"
+},
+{
+"key": "wt.pl.tsf",
+"zh": "炮塔侧面前部",
+"en": "Turret side (front)"
+},
+{
+"key": "wt.pl.tr",
+"zh": "炮塔后部",
+"en": "Turret rear"
+},
+{
+"key": "wt.pl.tt",
+"zh": "炮塔顶部",
+"en": "Turret roof"
+},
+{
+"key": "wt.pl.cup",
+"zh": "车长塔",
+"en": "Commander's cupola"
+},
+{
+"key": "wt.pl.sight",
+"zh": "瞄准镜座",
+"en": "Sight housing"
+},
+{
+"key": "wt.pl.trk",
+"zh": "履带",
+"en": "Track"
+},
+{
+"key": "wt.plTrk",
+"zh": " · 隔着履带（间隔装甲）",
+"en": " · behind the track (spaced armour)"
+},
+{
+"key": "veh.flipped",
+"zh": "车翻了！",
+"en": "VEHICLE OVERTURNED!"
+},
+{
+"key": "veh.flipHangar",
+"zh": "开不了、转不了炮塔、打不了炮——按住 H 回机库",
+"en": "Can't drive, traverse or fire — hold H to return to the hangar"
+},
+{
+"key": "veh.flipExit",
+"zh": "开不了、转不了炮塔、打不了炮——按 F 下车",
+"en": "Can't drive, traverse or fire — press F to bail out"
+},
+{
+"key": "wt.ram",
+"zh": "撞击",
+"en": "RAM"
+},
+{
+"key": "wt.youRam",
+"zh": "撞车",
+"en": "Collision"
+},
+{
+"key": "wt.youFall",
+"zh": "摔落",
+"en": "Hard landing"
+},
+{
 "key": "aw.a42",
 "zh": "2A42",
 "en": "2A42"
@@ -9001,9 +9691,29 @@
 "en": "AIM-54"
 },
 {
+"key": "aw.aim7f",
+"zh": "AIM-7F",
+"en": "AIM-7F"
+},
+{
+"key": "aw.aim7m",
+"zh": "AIM-7M",
+"en": "AIM-7M"
+},
+{
 "key": "aw.aim92",
 "zh": "AIM-92",
 "en": "AIM-92"
+},
+{
+"key": "aw.aim9l",
+"zh": "AIM-9L",
+"en": "AIM-9L"
+},
+{
+"key": "aw.aim9m",
+"zh": "AIM-9M",
+"en": "AIM-9M"
 },
 {
 "key": "aw.aim9x",
@@ -9016,6 +9726,11 @@
 "en": "AKD-10"
 },
 {
+"key": "aw.aspide",
+"zh": "Aspide-1A",
+"en": "Aspide-1A"
+},
+{
 "key": "aw.ataka",
 "zh": "9M120",
 "en": "9M120"
@@ -9026,9 +9741,24 @@
 "en": "250-2"
 },
 {
+"key": "aw.b2503",
+"zh": "250-3",
+"en": "250-3"
+},
+{
+"key": "aw.fab500",
+"zh": "FAB-500M-62",
+"en": "FAB-500M-62"
+},
+{
+"key": "aw.ffar",
+"zh": "FFAR",
+"en": "FFAR"
+},
+{
 "key": "aw.fl90",
-"zh": "FFAR-90",
-"en": "FFAR-90"
+"zh": "90-1",
+"en": "Type 90-1"
 },
 {
 "key": "aw.gau22",
@@ -9071,6 +9801,11 @@
 "en": "23-3"
 },
 {
+"key": "aw.gsh23l",
+"zh": "UPK-23-250 ×2",
+"en": "UPK-23-250 ×2"
+},
+{
 "key": "aw.gsh30",
 "zh": "GSh-30-1",
 "en": "GSh-30-1"
@@ -9079,6 +9814,11 @@
 "key": "aw.gsh302",
 "zh": "GSh-30-2",
 "en": "GSh-30-2"
+},
+{
+"key": "aw.hj8",
+"zh": "HJ-8E",
+"en": "HJ-8E"
 },
 {
 "key": "aw.hn1",
@@ -9151,6 +9891,11 @@
 "en": "Mk 82"
 },
 {
+"key": "aw.mk84",
+"zh": "Mk 84",
+"en": "Mk 84"
+},
+{
 "key": "aw.nr30",
 "zh": "NR-30 ×3",
 "en": "NR-30 ×3"
@@ -9174,6 +9919,16 @@
 "key": "aw.pl2",
 "zh": "PL-2",
 "en": "PL-2"
+},
+{
+"key": "aw.pl5",
+"zh": "PL-5B",
+"en": "PL-5B"
+},
+{
+"key": "aw.pl8",
+"zh": "PL-8B",
+"en": "PL-8B"
 },
 {
 "key": "aw.r27er",
@@ -9204,6 +9959,16 @@
 "key": "aw.r77",
 "zh": "R-77-1",
 "en": "R-77-1"
+},
+{
+"key": "aw.r98mr",
+"zh": "R-98MR",
+"en": "R-98MR"
+},
+{
+"key": "aw.r98mt",
+"zh": "R-98MT",
+"en": "R-98MT"
 },
 {
 "key": "aw.s8",
@@ -9251,6 +10016,11 @@
 "en": "YJ-91"
 },
 {
+"key": "aw.zh23",
+"zh": "23 mm",
+"en": "23 mm"
+},
+{
 "key": "aws.a42",
 "zh": "2A42",
 "en": "2A42"
@@ -9281,9 +10051,29 @@
 "en": "AIM-54"
 },
 {
+"key": "aws.aim7f",
+"zh": "AIM-7F",
+"en": "AIM-7F"
+},
+{
+"key": "aws.aim7m",
+"zh": "AIM-7M",
+"en": "AIM-7M"
+},
+{
 "key": "aws.aim92",
 "zh": "AIM-92",
 "en": "AIM-92"
+},
+{
+"key": "aws.aim9l",
+"zh": "AIM-9L",
+"en": "AIM-9L"
+},
+{
+"key": "aws.aim9m",
+"zh": "AIM-9M",
+"en": "AIM-9M"
 },
 {
 "key": "aws.aim9x",
@@ -9296,6 +10086,11 @@
 "en": "AKD-10"
 },
 {
+"key": "aws.aspide",
+"zh": "Aspide",
+"en": "Aspide"
+},
+{
 "key": "aws.ataka",
 "zh": "9M120",
 "en": "9M120"
@@ -9306,9 +10101,24 @@
 "en": "250-2"
 },
 {
+"key": "aws.b2503",
+"zh": "250-3",
+"en": "250-3"
+},
+{
+"key": "aws.fab500",
+"zh": "FAB-500",
+"en": "FAB-500"
+},
+{
+"key": "aws.ffar",
+"zh": "FFAR",
+"en": "FFAR"
+},
+{
 "key": "aws.fl90",
-"zh": "FFAR-90",
-"en": "FFAR-90"
+"zh": "90-1",
+"en": "Type 90-1"
 },
 {
 "key": "aws.gau22",
@@ -9351,6 +10161,11 @@
 "en": "23-3"
 },
 {
+"key": "aws.gsh23l",
+"zh": "UPK-23",
+"en": "UPK-23"
+},
+{
 "key": "aws.gsh30",
 "zh": "GSh-30-1",
 "en": "GSh-30-1"
@@ -9359,6 +10174,11 @@
 "key": "aws.gsh302",
 "zh": "GSh-30-2",
 "en": "GSh-30-2"
+},
+{
+"key": "aws.hj8",
+"zh": "HJ-8E",
+"en": "HJ-8E"
 },
 {
 "key": "aws.hn1",
@@ -9431,6 +10251,11 @@
 "en": "Mk 82"
 },
 {
+"key": "aws.mk84",
+"zh": "Mk 84",
+"en": "Mk 84"
+},
+{
 "key": "aws.nr30",
 "zh": "NR-30",
 "en": "NR-30"
@@ -9454,6 +10279,16 @@
 "key": "aws.pl2",
 "zh": "PL-2",
 "en": "PL-2"
+},
+{
+"key": "aws.pl5",
+"zh": "PL-5B",
+"en": "PL-5B"
+},
+{
+"key": "aws.pl8",
+"zh": "PL-8B",
+"en": "PL-8B"
 },
 {
 "key": "aws.r27er",
@@ -9484,6 +10319,16 @@
 "key": "aws.r77",
 "zh": "R-77-1",
 "en": "R-77-1"
+},
+{
+"key": "aws.r98mr",
+"zh": "R-98MR",
+"en": "R-98MR"
+},
+{
+"key": "aws.r98mt",
+"zh": "R-98MT",
+"en": "R-98MT"
 },
 {
 "key": "aws.s8",
@@ -9549,6 +10394,11 @@
 "key": "aws.yj91",
 "zh": "YJ-91",
 "en": "YJ-91"
+},
+{
+"key": "aws.zh23",
+"zh": "23 mm",
+"en": "23 mm"
 },
 {
 "key": "gds.arm",
@@ -9641,6 +10491,11 @@
 "en": "Hunter-killer"
 },
 {
+"key": "preset.ir",
+"zh": "红外弹",
+"en": "IR missiles"
+},
+{
 "key": "preset.jdam",
 "zh": "联合直接攻击弹药",
 "en": "JDAM"
@@ -9684,6 +10539,16 @@
 "key": "preset.strike",
 "zh": "轰炸",
 "en": "Strike"
+},
+{
+"key": "preset.tank",
+"zh": "副油箱",
+"en": "Drop tanks"
+},
+{
+"key": "preset.wvr",
+"zh": "近距格斗",
+"en": "Dogfight"
 },
 {
 "key": "rank.1",
@@ -10051,6 +10916,11 @@
 "en": "Ka-52 Alligator"
 },
 {
+"key": "veh.ka58",
+"zh": "卡-58 黑色幽灵",
+"en": "Ka-58 Black Ghost"
+},
+{
 "key": "veh.kpz70",
 "zh": "KPz 70 主战坦克",
 "en": "KPz 70 Main Battle Tank"
@@ -10176,6 +11046,11 @@
 "en": "Marder 1A3 IFV"
 },
 {
+"key": "veh.mi171",
+"zh": "米-171",
+"en": "Mi-171"
+},
+{
 "key": "veh.mi24",
 "zh": "米-24V 雌鹿",
 "en": "Mi-24V Hind"
@@ -10264,6 +11139,11 @@
 "key": "veh.su100",
 "zh": "SU-100 歼击车",
 "en": "SU-100 Tank Destroyer"
+},
+{
+"key": "veh.su15",
+"zh": "苏-15TM",
+"en": "Su-15TM"
 },
 {
 "key": "veh.su25",
@@ -10411,14 +11291,39 @@
 "en": "UH-60JA Black Hawk"
 },
 {
+"key": "veh.z10",
+"zh": "直-10 武装直升机",
+"en": "Z-10 Attack Helicopter"
+},
+{
+"key": "veh.z10w",
+"zh": "直-10W 武装直升机",
+"en": "Z-10W Attack Helicopter"
+},
+{
 "key": "veh.z20",
 "zh": "直-20 运输直升机",
 "en": "Z-20 Transport Helicopter"
 },
 {
+"key": "veh.z21",
+"zh": "直-21 武装直升机",
+"en": "Z-21 Attack Helicopter"
+},
+{
 "key": "veh.z8",
 "zh": "直-8 运输直升机",
 "en": "Z-8 Transport Helicopter"
+},
+{
+"key": "veh.z9w",
+"zh": "直-9W 武装直升机",
+"en": "Z-9W Armed Helicopter"
+},
+{
+"key": "veh.z9wa",
+"zh": "直-9WA 武装直升机",
+"en": "Z-9WA Armed Helicopter"
 },
 {
 "key": "veh.zbd04g",
@@ -10903,6 +11808,13 @@
 {
 "zh": "N036「松鼠」有源相控阵（机头 + 两侧侧视阵）",
 "en": "N036 Byelka AESA (nose + side arrays)",
+"files": [
+"ReplicatedStorage/Radars.lua"
+]
+},
+{
+"zh": "RP-26「台风-M」脉冲",
+"en": "RP-26 Taifun-M pulse",
 "files": [
 "ReplicatedStorage/Radars.lua"
 ]
@@ -12342,23 +13254,15 @@
 ]
 },
 {
-"zh": " 级",
-"en": "",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（空）",
-"en": " (empty)",
+"zh": "%d 个挂点",
+"en": "%d hardpoints",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "%d 个挂点",
-"en": "%d hardpoints",
+"zh": "＋ 新建自定义方案",
+"en": "+ New custom preset",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12378,8 +13282,29 @@
 ]
 },
 {
+"zh": "添加收藏标记",
+"en": "Add favorite mark",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "对空中目标",
 "en": "Air targets",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "空空导弹",
+"en": "Air-to-air missiles",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "空地导弹",
+"en": "Air-to-ground missiles",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12392,8 +13317,36 @@
 ]
 },
 {
+"zh": "返回",
+"en": "Back",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "炸弹",
 "en": "Bomb",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "炸弹",
+"en": "Bombs",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "中",
+"en": "C",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "性能参数变化",
+"en": "Changes in flight performance",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12406,22 +13359,36 @@
 ]
 },
 {
-"zh": "不挂（空挂）",
-"en": "Clean (no stores)",
+"zh": "爬升速率",
+"en": "Climb rate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "点一下：把现在这一套存成这个方案",
-"en": "Click to save the current loadout here",
+"zh": "已复制到自定义方案 #%d",
+"en": "Copied to custom preset #%d",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "创建 / 细调（整备）",
-"en": "Create / fine-tune",
+"zh": "复制",
+"en": "Copy",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "复制选中的方案，或者在整备里一个挂点一个挂点配",
+"en": "Copy the selected preset, or set it up pylon by pylon in the workshop",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "创建",
+"en": "Create",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12431,6 +13398,14 @@
 "en": "Current (customised)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "当前挂载",
+"en": "Current loadout",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -12448,8 +13423,15 @@
 ]
 },
 {
-"zh": "完成",
-"en": "Done",
+"zh": "自定义方案满了（三个）：先在整备里清掉一个",
+"en": "Custom presets are full (3): clear one in the workshop first",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "双击一行直接换上",
+"en": "Double-click a row to equip it",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12469,8 +13451,29 @@
 ]
 },
 {
-"zh": "整备里一个挂点一个挂点改的",
-"en": "Edited per pylon in the workshop",
+"zh": "副油箱",
+"en": "Drop tanks",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "空重",
+"en": "Empty weight",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "收藏",
+"en": "Favorites",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "筛选",
+"en": "Filter",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12497,13 +13500,6 @@
 ]
 },
 {
-"zh": "机炮  ",
-"en": "Gun  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
 "zh": "机炮吊舱",
 "en": "Gun pod",
 "files": [
@@ -12519,22 +13515,8 @@
 ]
 },
 {
-"zh": "悬停一行先预览，点一下换成这一套（即时保存）",
-"en": "Hover to preview, click to equip (saved right away)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "当前挂载",
-"en": "LOADOUT",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "按这一套挂载、满内油实时算",
-"en": "Live, full internal fuel",
+"zh": "直升机：只算重量和阻力",
+"en": "Helicopter: weight and drag only",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12547,15 +13529,15 @@
 ]
 },
 {
-"zh": "导弹",
-"en": "Missile",
+"zh": "最大速度",
+"en": "Max speed",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "这一型没有飞行物理数据",
-"en": "No flight data for this type",
+"zh": "导弹",
+"en": "Missile",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12568,57 +13550,57 @@
 ]
 },
 {
-"zh": "还没存",
-"en": "Not saved yet",
+"zh": "没有符合筛选的方案",
+"en": "No presets match the filter",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "预设方案",
-"en": "PRESETS",
+"zh": "寄生阻力",
+"en": "Parasitic drag",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "预览",
-"en": "PREVIEW",
+"zh": "方案",
+"en": "Preset",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "火箭",
+"zh": "取消收藏标记",
+"en": "Remove favorite mark",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "火箭弹",
 "en": "Rockets",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "性能变化 · 比空挂",
-"en": "VS CLEAN",
+"zh": "选择",
+"en": "Select",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "爬升率",
-"en": "climb rate",
+"zh": "回转时间",
+"en": "Turn time",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "阻力",
-"en": "drag",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "全重 %d 千克",
-"en": "gross %d kg",
+"zh": "比不挂 · 满内油、1000 米；寄生阻力按 1 千克力 / 平方米 的动压算",
+"en": "Versus clean · full internal fuel, 1,000 m; drag at 1 kgf/m² dynamic pressure",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -12631,6 +13613,20 @@
 ]
 },
 {
+"zh": "千克力",
+"en": "kgf",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "米 / 秒",
+"en": "m/s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "秒",
 "en": "s",
 "files": [
@@ -12638,29 +13634,15 @@
 ]
 },
 {
-"zh": "外挂重量",
-"en": "stores weight",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "最大速度",
-"en": "top speed",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "盘旋一圈",
-"en": "turn time",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
 "zh": " 毫秒",
 "en": " ms",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": " · 后台在写地形（没烘焙）",
+"en": " · writing terrain (not baked)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -12710,6 +13692,13 @@
 {
 "zh": "开车",
 "en": "drive",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）",
+"en": "far terrain %d parts (queue %d, finest ring %d)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -12778,6 +13767,20 @@
 ]
 },
 {
+"zh": "关",
+"en": "off",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "开",
+"en": "on",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "战役",
 "en": "operation",
 "files": [
@@ -12820,6 +13823,13 @@
 ]
 },
 {
+"zh": "景物 %d 件",
+"en": "scenery %d",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "脚本 %s 毫秒/帧：",
 "en": "scripts %s ms/frame:",
 "files": [
@@ -12827,8 +13837,22 @@
 ]
 },
 {
+"zh": "服务器 %s 毫秒/帧 · 最慢 %d 毫秒%s",
+"en": "server %s ms/frame · worst %d ms%s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "单次最长 ",
 "en": "spikes ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "流式加载%s · 地图实例 %d · 在淡入 %d",
+"en": "streaming %s · map instances %d · fading %d",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -13479,6 +14503,13 @@
 ]
 },
 {
+"zh": " 级",
+"en": "",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "   ·   正在研究：",
 "en": "   ·   Researching: ",
 "files": [
@@ -13564,13 +14595,6 @@
 ]
 },
 {
-"zh": "（炮盾）",
-"en": " (mantlet)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "（模式 ×",
 "en": " (mode ×",
 "files": [
@@ -13599,13 +14623,6 @@
 ]
 },
 {
-"zh": "（座圈一带）",
-"en": " (turret ring)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "（可出到 ",
 "en": " (up to ",
 "files": [
@@ -13622,13 +14639,6 @@
 {
 "zh": " 经验",
 "en": " XP",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "正面",
-"en": " front",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13676,36 +14686,8 @@
 ]
 },
 {
-"zh": "后部",
-"en": " rear",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "顶部",
-"en": " roof",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "）· 充值",
 "en": " short) · Top up",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "侧面",
-"en": " side",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "侧面前部",
-"en": " side (front)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -13811,6 +14793,13 @@
 {
 "zh": " · 这一级暂无载具",
 "en": " · no vehicles",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": " · 座圈厚度是估的",
+"en": " · ring value estimated",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -14110,13 +15099,6 @@
 ]
 },
 {
-"zh": "当前挂载",
-"en": "Current loadout",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "按住空白处拖动转着看车，滚轮拉近拉远；「只看车」把界面藏起来。进了车按 F1 看全部按键。",
 "en": "Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys.",
 "files": [
@@ -14203,13 +15185,6 @@
 {
 "zh": "只看车",
 "en": "Hide UI",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "车体",
-"en": "Hull",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -14332,13 +15307,6 @@
 {
 "zh": "未解锁 · 再研究 ",
 "en": "Locked · research ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "车体首下",
-"en": "Lower front plate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -14759,13 +15727,6 @@
 ]
 },
 {
-"zh": "炮塔",
-"en": "Turret",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "炮塔正面",
 "en": "Turret front",
 "files": [
@@ -14789,13 +15750,6 @@
 {
 "zh": "炮塔转速 ",
 "en": "Turret traverse ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "车体首上",
-"en": "Upper front plate",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15441,6 +16395,7 @@
 "{1} killed {2}",
 "{1} ({2}) destroyed {3} ({4})",
 "{1} destroyed {2} ({3})",
+"destroyed",
 "This vehicle is BR {1}: this battle is BR {2}, up to {3}",
 "{1}: modification \"{2}\" researched and installed",
 "Locked: research two modifications of the previous tier first",
@@ -15448,8 +16403,7 @@
 "Not enough skill points",
 "Deploying in {1} s",
 "Test range: {1} (all modifications; seven target vehicles down your lane at 300-2000 m, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)",
-"Test flight: {1} (all modifications; you start on the test range runway; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)",
-"Test flight: {1} (all modifications; fully loaded it can't get off the test range runway, so you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)",
+"Test flight: {1} (all modifications; you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)",
 "Test flight: {1} (all modifications; there was no room on the runway / helipad, so you start in the air with the target area ahead; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)",
 "Test flight: {1} (all modifications; you start on the test range helipad, raise the collective to lift off; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)",
 "The test range is still being set up (server just started) — your test drive starts by itself when it's ready",
@@ -15652,11 +16606,21 @@
 "CCD",
 "WHOT",
 "BHOT",
-"Weapon away. Keep the pod on the target.",
-"Target tracked. Click to release.",
+"Weapon away. Keep the pod on target until impact.",
+"Point track. Click to release; Y to drop the track.",
+"Area track on the ground. Put the cross on a vehicle and press Y.",
 "Slew to search. Wheel to zoom.",
+"Pod can't see the point: no laser, laser weapons will go stupid. Turn back.",
+"GIMBAL",
+"MASK",
+"RANGE",
+"Pod: point track",
+"Pod: area track",
+"No vehicle under the cross: area track on the ground",
+"Pod lost the track: back to area track",
+"No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)",
 "RNG",
-"[P] exit pod · mouse slew · wheel zoom\n[Z] wide / narrow · [V] white-hot / black-hot / TV\n[R] next target · click release / fire · autopilot holds level",
+"[P] exit pod · mouse slew · wheel zoom\n[Y] / RMB point ↔ area track · MMB set POI\n[Z] 4 / 8 / 16 / 30× · [V] white-hot / black-hot / TV\nclick release / fire · autopilot holds level",
 "FUEL {1}%",
 "Fuel {1}%",
 "BINGO FUEL",
@@ -15791,6 +16755,8 @@
 "LMB fires — shells take a few seconds to land",
 "RMB to zoom in, Space to leave",
 "Gear retracted",
+"Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).",
+"Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes.",
 "WEAPON CAM · {1}",
 "HIT",
 "MISS",
@@ -15831,7 +16797,6 @@
 "EQUIPPED",
 "DAMAGE",
 "FIRE RATE",
-"RANGE",
 "ACCURACY",
 "BLAST",
 "AMMO",
@@ -16357,37 +17322,41 @@
 "PASS",
 "AHAGGAR",
 "DESERT BREAKTHROUGH",
-"The volcanic Ahaggar massif deep in the Sahara: a wide valley (about 2.4 × 5 km) of gravel desert, a dry wadi, a basalt plateau and black lava outcrops, ringed by volcanic spires and mesas hundreds of metres high; each main base has a runway and the airspace is 40 × 40 km · trees fall, houses collapse",
-"AHAGGAR · DESERT ARMOR",
-"DEFEND  ·  HOLD THE OLD FORT",
-"Roll out of the southern main base (motor pool, helipads and runway are all inside): take the Oasis A, then Assekrem B on the western plateau, the Ksar C in the middle of the valley, the Dam D of the dried-up reservoir, and finally the Old Fort E at the northern pass. The valley is full of lava ridges and gullies: fight hull-down behind the crests — the dry wadi is a hidden flanking route.",
-"Hold the valley point by point: Oasis A, Assekrem B, Ksar C, the Dam D and the Old Fort E. Fight from the high ground (the Assekrem plateau, the shoulders of the pass); the ksar's alleys and ruins can hide a tank.",
-"A Oasis",
-"B Assekrem",
-"C Ksar",
-"D Dam",
-"E Old Fort",
+"Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down",
+"AHAGGAR · DUNE SEA ARMOR",
+"ATTACK  ·  PUSH NORTH ACROSS THE DUNES",
+"DEFEND  ·  HOLD THE NORTHERN DUNES",
+"Start from the southern basin: take South Basin A, then West Heights B, Central Crest C, East Hollow D, and finally North Shoulder E. The dunes block line of sight: fight hull-down behind the crests and use the big rocks, which no shell goes through. Fixed-wing aircraft spawn in the air.",
+"Hold the dune sea point by point: South Basin A, West Heights B, Central Crest C, East Hollow D and North Shoulder E. Fire down from the crests; the big rocks can hide a tank.",
+"A South Basin",
+"B West Heights",
+"C Central Crest",
+"D East Hollow",
+"E North Shoulder",
+"Attacker spawn (vehicles, helos)",
+"Attacker jets (air spawn)",
+"Defender spawn (vehicles, helos)",
 "AHAGGAR BREAKTHROUGH",
-"TAKE THE OASIS",
-"Storm the oasis in the south and take A (the palm grove hides tanks)",
-"Hold the Oasis A, keep them out of the valley",
-"OASIS",
-"TAKE ASSEKREM",
-"Climb the western basalt plateau and take Assekrem B",
-"Hold Assekrem B: the plateau overlooks the valley floor",
-"ASSEKREM",
-"TAKE THE KSAR",
-"Cross the dry wadi and take the Ksar C (watch for ambushes in the alleys)",
-"Hold the Ksar C among the alleys and ruins",
-"KSAR",
-"TAKE THE DAM",
-"Skirt the dried-up reservoir and take the Dam D (no cover on the lake bed)",
-"Hold the Dam D",
-"DAM",
-"TAKE THE OLD FORT",
-"Last one: take the Old Fort E at the northern pass to win",
-"Last line: hold the Old Fort E — the shoulders on both sides look down on the road",
-"FORT",
+"TAKE THE SOUTH BASIN",
+"Drop into the southern basin and take A (the rock piles around it hide tanks)",
+"Hold South Basin A, keep them from crossing the first dune line",
+"S. BASIN",
+"TAKE THE WEST HEIGHTS",
+"Climb the western heights and take B",
+"Hold West Heights B: the crest overlooks the basin to the south",
+"W. HEIGHTS",
+"TAKE THE CENTRAL CREST",
+"Push up the central crest and take C (it is open up there, use the rocks)",
+"Hold Central Crest C from behind the rocks",
+"CREST",
+"TAKE THE EAST HOLLOW",
+"Descend into the eastern hollow and take D (expect fire from every slope above)",
+"Hold East Hollow D",
+"E. HOLLOW",
+"TAKE THE NORTH SHOULDER",
+"Last one: take North Shoulder E to win",
+"Last line: hold North Shoulder E",
+"N. SHOULDER",
 "Ahaggar",
 "DAWN ASSAULT",
 "DAYLIGHT ASSAULT",
@@ -16437,9 +17406,11 @@
 " damaged",
 "bustle ammo cooked off (blow-out panels)",
 "set on fire",
+"overpressure",
 "Target destroyed",
 "Destroyed — ammo detonation",
 "DESTROYED — BURNED OUT",
+"Destroyed — overpressure",
 "NON-PENETRATION",
 "armour {1} mm / penetration {2} mm",
 "METAL JET · pen {1} / eff {2} mm",
@@ -16460,10 +17431,13 @@
 "Enemy shell ricocheted",
 "Armour held",
 "Hit by blast",
+"Caught by the blast",
 "{1} takes the {2} seat in {3} s",
 "{1} took the {2} seat",
 "Fire is out",
 "Burst penetrations ×{1}",
+"Overpressure: 100 kPa {1} m · 30 kPa {2} m",
+"turret ring",
 "This vehicle has no night vision (day sight only)",
 "The commander has no night vision device",
 "The driver has no night vision device",
@@ -16573,10 +17547,10 @@
 "Destroyed by {1}'s {2}",
 "Destroyed by {1}",
 "AI",
-"destroyed",
 "shot down",
 "ammo-racked",
 "burned",
+"overpressured",
 "+{1} pts",
 "To battle: pick a vehicle to spawn in it",
 "No spawn pad for this vehicle at your base",
@@ -16796,15 +17770,130 @@
 "tanks +{1} min",
 "Internal {1} kg",
 " · tanks {1} kg",
+"Weapons range",
+"WEAPONS RANGE",
+"Placing the targets…",
+"You are queued for a match: cancel it before entering the weapons range",
+"The test range is still being set up (server just started) — you enter the weapons range by yourself when it's ready",
+"The battle map is still being generated (server just started) — you enter the weapons range by yourself when it's ready",
+"A battle is on the battle map: the targets are set up on the test range this time",
+"The weapons range moved: back in the hangar, click it again to go to the new one",
+"A battle is starting: weapons range closed, back to the hangar",
+"First visit: finding a spot and lining up three rows of targets",
+"Weapons range: {1} ground vehicles, {2} jets and {3} helicopters in three rows. Fire at the crosshair, Tab to pick a weapon, hold H for the hangar",
+"Reset {1} targets",
+"This one needs a point on the ground under the crosshair",
+"Nuclear weapons can only be tried on a server with no battle running",
+"{1} (no battle running)",
+"Test range (a battle is running)",
+"Range server",
+"Ground {1} · Jets {2} · Helicopters {3}",
+"Facing: {1} · turned {2}° · turrets {3}°",
+"Staggered (+30° each)",
+"Front to me",
+"Side to me",
+"Rear to me",
+"Placing targets {1} / {2}",
+"Tank rounds",
+"Cannons · MGs",
+"ATGMs",
+"Air-to-air",
+"Air-to-ground",
+"SAMs",
+"Air strikes",
+"Infantry",
+"Nuclear",
+"Binocular artillery call",
+"Tank artillery call",
+"Map emplacement",
+"Infrared homing",
+"Radar homing",
+"Laser guided",
+"Satellite guided",
+"TV / imaging IR guided",
+"Anti-radiation",
+"Command guided",
+"SACLOS: flies along the crosshair",
+"Pen {1} / {2} mm (0 / 1000 m)",
+"Hold: {1} rpm",
+"Single shot",
+"Follows the crosshair",
+"Homes on the target",
+"Pursues the target",
+"WASD move",
+"E / Space up · Q down",
+"Shift faster",
+"G walk / fly",
+"LMB fire (hold for automatic)",
+"Wheel / RMB zoom · Z reset",
+"Tab weapons (searchable)",
+"1–0 groups · [ ] cycle",
+"R reset hit targets",
+"Y facing (staggered / front / side / rear)",
+"T turn targets 30° (Shift: back)",
+"U turn turrets 45°",
+"B ballistic correction on / off",
+"SELECT WEAPON",
+"Search (name, model)",
+"Nothing found",
+"Ballistic correction: on",
+"Ballistic correction: off",
+"Nuclear: shown",
+"Nuclear: hidden",
+"No weapon",
+"Hold LMB to fire",
+"LMB to fire",
+"Aim at the ground, LMB to call it in",
+"Weapons",
+"Reset",
+"Facing",
+"Turn 30°",
+"Turrets",
+"To hangar",
+"BR {1} · {2}",
+"Not in the tech tree",
+"No impact point",
+"Walk",
+"Fly",
+"Upper front plate",
+"Driver's hatch area",
+"Hull side",
+"Hull side (behind track)",
+"Hull rear",
+"Hull roof",
+"Belly",
+"Gun mantlet",
+"Turret ring",
+"Turret side",
+"Turret side (front)",
+"Turret rear",
+"Turret roof",
+"Commander's cupola",
+"Sight housing",
+"Track",
+" · behind the track (spaced armour)",
+"VEHICLE OVERTURNED!",
+"Can't drive, traverse or fire — hold H to return to the hangar",
+"Can't drive, traverse or fire — press F to bail out",
+"RAM",
+"Collision",
+"Hard landing",
 "AGM-114",
 "AGM-65",
 "AGM-88",
 "AIM-120",
 "AIM-54",
+"AIM-7F",
+"AIM-7M",
 "AIM-92",
+"AIM-9L",
+"AIM-9M",
 "AIM-9X",
 "AKD-10",
-"FFAR-90",
+"Aspide-1A",
+"FAB-500M-62",
+"FFAR",
+"Type 90-1",
 "GAU-22/A",
 "GAU-8/A",
 "GBU-12",
@@ -16812,8 +17901,10 @@
 "GBU-32",
 "GBU-38",
 "GBU-39",
+"UPK-23-250 ×2",
 "GSh-30-1",
 "GSh-30-2",
+"HJ-8E",
 "HN-1",
 "HOT 3",
 "Hydra 70",
@@ -16822,18 +17913,27 @@
 "LS-6",
 "LT-2",
 "Mk 82",
+"Mk 84",
 "NR-30 ×3",
 "PL-10",
 "PL-12",
 "PL-15",
 "PL-2",
+"PL-5B",
+"PL-8B",
 "R-27ER",
+"R-98MR",
+"R-98MT",
 "BGM-71",
 "TY-90",
 "Type 91",
 "YakB-12.7",
 "YJ-83K",
 "YJ-91",
+"23 mm",
+"Aspide",
+"FAB-500",
+"UPK-23",
 "NR-30",
 "230 gal tank",
 "370 gal tank",
@@ -16851,6 +17951,7 @@
 "Close air support",
 "Gunship",
 "Hunter-killer",
+"IR missiles",
 "JDAM",
 "KD-88 standoff",
 "Mixed",
@@ -16858,6 +17959,8 @@
 "Nuclear strike",
 "Six Phoenix",
 "Strike",
+"Drop tanks",
+"Dogfight",
 "Private",
 "Lieutenant Colonel",
 "Colonel",
@@ -16919,6 +18022,7 @@
 "J-8II",
 "JLTV",
 "Ka-52 Alligator",
+"Ka-58 Black Ghost",
 "KPz 70 Main Battle Tank",
 "Type 726 LCAC",
 "Landing Craft",
@@ -16942,6 +18046,7 @@
 "M60A1 MBT",
 "M60A3 TTS MBT",
 "Marder 1A3 IFV",
+"Mi-171",
 "Mi-24V Hind",
 "Mi-28N Havoc",
 "Mi-8MT",
@@ -16960,6 +18065,7 @@
 "9K31 Strela-1 SAM",
 "Stryker",
 "SU-100 Tank Destroyer",
+"Su-15TM",
 "Su-25",
 "Su-27",
 "Su-35S",
@@ -16989,15 +18095,19 @@
 "UH-1N Twin Huey",
 "UH-60 Black Hawk",
 "UH-60JA Black Hawk",
+"Z-10 Attack Helicopter",
+"Z-10W Attack Helicopter",
 "Z-20 Transport Helicopter",
+"Z-21 Attack Helicopter",
 "Z-8 Transport Helicopter",
+"Z-9W Armed Helicopter",
+"Z-9WA Armed Helicopter",
 "Type 04 Tracked IFV (mod.)",
 "ZBD-05 Amphibious IFV",
 "Type 08 Wheeled IFV (mod.)",
 "ZSL-92B Wheeled IFV",
 "ZTD-05 Amphibious Assault Gun",
 "ZTZ-99A MBT",
-"Anti-radiation",
 "Guided bomb",
 "Rocket pod",
 "Drop tank",
@@ -17062,6 +18172,7 @@
 "N035 Irbis-E PESA",
 "N036 AESA (prototype)",
 "N036 Byelka AESA (nose + side arrays)",
+"RP-26 Taifun-M pulse",
 "SL-8A (Type 208A) monopulse",
 "Type 1493 pulse-Doppler (also reported as Type 1474)",
 "Ballistic telescope",
@@ -17250,37 +18361,47 @@
 "One-shot",
 "Research · at round end",
 "SHOT DOWN",
-" (empty)",
 "%d hardpoints",
+"+ New custom preset",
+"Add favorite mark",
 "Air targets",
-"Clean (no stores)",
-"Click to save the current loadout here",
-"Create / fine-tune",
+"Air-to-air missiles",
+"Air-to-ground missiles",
+"Back",
+"Changes in flight performance",
+"Climb rate",
+"Copied to custom preset #%d",
+"Copy",
+"Copy the selected preset, or set it up pylon by pylon in the workshop",
+"Create",
 "Current (customised)",
+"Current loadout",
 "Custom #%d",
+"Custom presets are full (3): clear one in the workshop first",
+"Double-click a row to equip it",
 "Drag to rotate",
-"Edited per pylon in the workshop",
+"Empty weight",
+"Favorites",
+"Filter",
 "Fixed-wing",
 "Ground targets",
-"Gun  ",
 "Gun pod",
 "Helicopter",
-"Hover to preview, click to equip (saved right away)",
-"Live, full internal fuel",
+"Helicopter: weight and drag only",
 "Loadout - ",
-"No flight data for this type",
+"Max speed",
 "No hardpoints on this aircraft",
-"Not saved yet",
-"PREVIEW",
-"VS CLEAN",
-"climb rate",
-"drag",
-"gross %d kg",
+"No presets match the filter",
+"Parasitic drag",
+"Preset",
+"Remove favorite mark",
+"Select",
+"Turn time",
+"Versus clean · full internal fuel, 1,000 m; drag at 1 kgf/m² dynamic pressure",
 "kg",
-"stores weight",
-"top speed",
-"turn time",
+"kgf",
 " ms",
+" · writing terrain (not baked)",
 "F7 hides this panel",
 "FPS %d · worst %d ms · quality %.2f",
 "airfx",
@@ -17288,6 +18409,7 @@
 "coach",
 "daynight",
 "drive",
+"far terrain %d parts (queue %d, finest ring %d)",
 "fly",
 "forts",
 "fx",
@@ -17297,14 +18419,18 @@
 "menu",
 "mslcam",
 "network in %s KB/s · out %s KB/s",
+"off",
 "operation",
 "physics %s ms · heartbeat %s ms · memory %d MB",
 "play",
 "render CPU %s ms · GPU %s ms",
 "sail",
 "scenery",
+"scenery %d",
 "scripts %s ms/frame:",
+"server %s ms/frame · worst %d ms%s",
 "spikes ",
+"streaming %s · map instances %d · fading %d",
 "tablet",
 "tacpad",
 "ui",
@@ -17402,27 +18528,20 @@
 "  ·  voted",
 " (done: ",
 " (empty ",
-" (mantlet)",
 " (mode ×",
 " (own stats)",
 " (relaxed)",
 " (researched ones apply when you deploy)",
-" (turret ring)",
 " (up to ",
 " (voted)",
 " XP",
-" front",
 " kN",
 " kN (mil / AB)",
 " km/h (mil / AB, 1000 m)",
 " mm",
 " mods +",
 " more rank ",
-" rear",
-" roof",
 " short) · Top up",
-" side",
-" side (front)",
 " t·m² (roll/pitch/yaw)",
 " votes",
 " · AR ",
@@ -17435,6 +18554,7 @@
 " · instant. ",
 " · loading ",
 " · no vehicles",
+" · ring value estimated",
 " · roll ",
 " · stall AoA ",
 " · stores ",
@@ -17473,7 +18593,6 @@
 "Cost ",
 "Crew XP +",
 "Crew level ",
-"Current loadout",
 "Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys.",
 "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness",
 "Elevation ",
@@ -17484,10 +18603,7 @@
 "Ground · ",
 "Help",
 "Hide UI",
-"Hull",
 "Hull front",
-"Hull rear",
-"Hull side",
 "Inertia ",
 "Installed",
 "Installed ",
@@ -17558,14 +18674,9 @@
 "Time left ",
 "Top speed ",
 "Traverse ",
-"Turret",
-"Turret rear",
-"Turret side",
 "Turret traverse ",
-"Upper front plate",
 "Used up",
 "Voted. ",
-"Weapons",
 "Wing area ",
 "XP ",
 "effective ",

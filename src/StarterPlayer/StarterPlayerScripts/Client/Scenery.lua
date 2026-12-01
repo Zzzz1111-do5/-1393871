@@ -25,6 +25,14 @@ function Scenery.init(G)
   end)
   -- 椰枣树（阿哈加尔，12-01）：没有导入的模型，零件拼（树干三截、微微弯，一圈下垂的羽状叶，中间一团芽）；远处换两块零件的替身（palm_p）
   META.palm = META.palm or { kind = "palm", h = 38, r = 10, parts = {} }
+  -- 仙人掌、枯树、枯灌木（阿哈加尔第三版，12-01 夜，用户「有点可以交互的仙人掌和枯木就行」）：零件拼——圆柱和球（引擎自己就是光滑的面，没有棱角），
+  --   不用导入模型；撞得倒、炸得倒、打得断（Map.TREES + Trees.lua）。远处换一两块零件的替身（<键>_p）。高同 MapHoggar 的 TH
+  META.cactus1 = META.cactus1 or { kind = "cactus", h = 30, r = 6, parts = {} }      -- 柱状的大仙人掌：一根主干、两三条往上拐的臂
+  META.cactus2 = META.cactus2 or { kind = "cactus", h = 24, r = 6, parts = {} }      -- 从根上分出来的一丛柱子
+  META.cactus3 = META.cactus3 or { kind = "cactus", h = 9, r = 5, parts = {} }       -- 一丛矮胖的圆筒
+  META.deadtree1 = META.deadtree1 or { kind = "deadtree", h = 22, r = 9, parts = {} }
+  META.deadtree2 = META.deadtree2 or { kind = "deadtree", h = 16, r = 7, parts = {} }
+  META.deadbush = META.deadbush or { kind = "deadtree", h = 6, r = 4, parts = {} }
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -92,6 +100,10 @@ function Scenery.init(G)
     elseif kind == "palm" then
       if d < D.broad then return k end
       return (d < D.far) and "palm_p" or nil
+    elseif kind == "cactus" or kind == "deadtree" then
+      if d < D.broad then return k end
+      if k == "deadbush" then return nil end
+      return (d < D.far) and (k .. "_p") or nil
     end
     return nil
   end
@@ -193,6 +205,78 @@ function Scenery.init(G)
         table.insert(list, { p = p, rel = CF(top) * CFrame.Angles(0, a, 0) * CFrame.Angles(0, 0, -0.45 - (i % 3) * 0.12) * CF(L / 2, 0, 0) })
       end
       ball(list, 2.8, top + V(0, 0.4, 0), RGB(74, 86, 44), Enum.Material.Grass)
+    elseif kind == "cactus" then
+      local GREEN, GREEN2 = RGB(92, 124, 72), RGB(80, 112, 66)
+      -- 一根竖着的柱子（圆柱 + 顶上一个球）：底在 base、往 dir（单位向量）长 len
+      local function col(base, dir, len, dia, color)
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(len, dia, dia)
+        p.Color, p.Material = color or GREEN, Enum.Material.Grass
+        p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+        local mid = base + dir * (len / 2)
+        table.insert(list, { p = p, rel = CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, math.pi / 2, 0) })
+        ball(list, dia, base + dir * len, color or GREEN, Enum.Material.Grass)
+      end
+      local UPV = V(0, 1, 0)
+      if k == "cactus1" then
+        col(V(0, 0, 0), UPV, h - 1.5, 3.2)
+        -- 臂：从主干横着伸出去一小截，拐个弯（一个球）往上长
+        for i, a in ipairs({ { 0.4, 0.42, 0.34 }, { 3.4, 0.55, 0.28 }, { 1.9, 0.3, 0.2 } }) do
+          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
+          local y0 = h * a[2]
+          local reach = 4.2 + i * 0.5
+          local p = Instance.new("Part")
+          p.Shape = Enum.PartType.Cylinder
+          p.Size = V(reach, 2.3, 2.3)
+          p.Color, p.Material = GREEN2, Enum.Material.Grass
+          local mid = V(0, y0, 0) + out * (reach / 2)
+          table.insert(list, { p = p, rel = CFrame.lookAt(mid, mid + out) * CFrame.Angles(0, math.pi / 2, 0) })
+          ball(list, 2.3, V(0, y0, 0) + out * reach, GREEN2, Enum.Material.Grass)
+          col(V(0, y0, 0) + out * reach, UPV, h * a[3], 2.3, GREEN2)
+        end
+      elseif k == "cactus2" then
+        for i, a in ipairs({ { 0, 0, 1.0 }, { 0.9, 2.6, 0.78 }, { 2.7, 2.9, 0.62 }, { 4.3, 2.4, 0.86 }, { 5.4, 3.2, 0.5 } }) do
+          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
+          local dir = (UPV + out * ((i == 1) and 0 or 0.16)).Unit
+          col(out * a[2] * ((i == 1) and 0 or 1), dir, h * a[3] - 1.2, 2.5, (i % 2 == 0) and GREEN2 or GREEN)
+        end
+      else
+        for i, a in ipairs({ { 0, 0, 1.0, 5.2 }, { 1.2, 4.6, 0.7, 4.4 }, { 3.3, 4.2, 0.82, 4.8 }, { 4.9, 5.0, 0.55, 4.0 } }) do
+          local out = V(math.cos(a[1]), 0, math.sin(a[1]))
+          col(out * a[2] * ((i == 1) and 0 or 1), UPV, math.max(1.5, h * a[3] - a[4] / 2), a[4], (i % 2 == 0) and GREEN2 or GREEN)
+        end
+      end
+    elseif kind == "deadtree" then
+      local BARK, BARK2 = RGB(118, 100, 82), RGB(100, 86, 72)
+      -- 一截枝：从 base 往 dir 长 len，粗 dia
+      local function limb(base, dir, len, dia, color)
+        local p = Instance.new("Part")
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(len, dia, dia)
+        p.Color, p.Material = color or BARK, Enum.Material.Wood
+        local mid = base + dir * (len / 2)
+        table.insert(list, { p = p, rel = CFrame.lookAt(mid, mid + dir) * CFrame.Angles(0, math.pi / 2, 0) })
+        return base + dir * len
+      end
+      local function dirOf(az, up) return V(math.cos(az) * math.cos(up), math.sin(up), math.sin(az) * math.cos(up)) end
+      if k == "deadbush" then
+        for i = 1, 7 do
+          limb(V(0, 0, 0), dirOf(i * 0.9 + (i % 3) * 0.3, 0.55 + (i % 4) * 0.2), h * (0.75 + (i % 3) * 0.14), 0.4, (i % 2 == 0) and BARK2 or BARK)
+        end
+      else
+        -- 主干两截（歪一点、上面细），顶上分两三杈，每杈再分小枝
+        local lean = (k == "deadtree1") and 0.1 or 0.22
+        local top1 = limb(V(0, -0.5, 0), dirOf(0.7, math.pi / 2 - lean), h * 0.42, math.max(1.3, h * 0.085))
+        local top2 = limb(top1, dirOf(2.6, math.pi / 2 - lean * 1.6), h * 0.24, math.max(1.0, h * 0.06))
+        local forks = (k == "deadtree1") and { { 0.3, 0.75, 0.36 }, { 2.3, 0.6, 0.34 }, { 4.4, 0.85, 0.3 } } or { { 1.0, 0.55, 0.42 }, { 3.9, 0.7, 0.38 } }
+        for i, f in ipairs(forks) do
+          local tip = limb(top2, dirOf(f[1], f[2]), h * f[3], 0.75, BARK2)
+          limb(tip, dirOf(f[1] + 0.7, f[2] - 0.25), h * 0.2, 0.42, BARK2)
+          limb(tip, dirOf(f[1] - 0.6, f[2] + 0.2), h * 0.17, 0.4, BARK)
+          if i == 1 then limb(top1, dirOf(f[1] + 2.2, 0.5), h * 0.26, 0.6, BARK2) end
+        end
+      end
     elseif kind == "flower" and k == "flowers" then
       for i = 1, 6 do
         ball(list, 0.55, V(math.cos(i * 1.7) * r * 0.5, 0.7, math.sin(i * 2.3) * r * 0.5), RGB(236, 204, 40), Enum.Material.SmoothPlastic)
@@ -271,6 +355,22 @@ function Scenery.init(G)
         p.Size = V(4, 20, 20)
         p.Color, p.Material = RGB(80, 102, 50), Enum.Material.Grass
         table.insert(t, { p = p, rel = CF(0, 33, 0) * CFrame.Angles(0, 0, math.pi / 2) })
+      elseif string.match(k, "^(.-)_p$") and META[string.match(k, "^(.-)_p$")] and (META[string.match(k, "^(.-)_p$")].kind == "cactus"
+        or META[string.match(k, "^(.-)_p$")].kind == "deadtree") then
+        -- 远处的仙人掌 / 枯树：一根柱子（仙人掌矮的那种一个扁球），枯树再加一根斜枝
+        local m = META[string.match(k, "^(.-)_p$")]
+        t = {}
+        if m.kind == "cactus" then
+          if m.h < 12 then ball(t, m.h * 1.1, V(0, m.h * 0.4, 0), RGB(88, 118, 70), Enum.Material.Grass)
+          else trunk(t, m.h, 3.4, RGB(88, 118, 70)) end
+        else
+          trunk(t, m.h * 0.8, math.max(1.2, m.h * 0.07), RGB(112, 96, 80))
+          local p = Instance.new("Part")
+          p.Shape = Enum.PartType.Cylinder
+          p.Size = V(m.h * 0.45, 0.8, 0.8)
+          p.Color, p.Material = RGB(104, 90, 76), Enum.Material.Wood
+          table.insert(t, { p = p, rel = CF(m.h * 0.14, m.h * 0.72, 0) * CFrame.Angles(0, 0, 0.9) })
+        end
       else
         local base = string.match(k, "^(.-)_p$")
         if base and META[base] and META[base].kind == "winter" then   -- 冬季树远处：只要轮廓片；没有就一团挂雪的树冠（一块零件）
@@ -301,7 +401,7 @@ function Scenery.init(G)
     if not t then return nil end
     local s = 0.45 + b * 0.1
     local kind = META[k] and META[k].kind or ""
-    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop") and quality >= 7
+    local shadow = (kind == "conifer" or kind == "broad" or kind == "winter" or kind == "rock" or kind == "outcrop" or kind == "cactus" or kind == "deadtree") and quality >= 7
     local inst = { k = k, b = b, parts = {}, rels = {} }
     for i, it in ipairs(t) do
       local p = Tint.fix(it.p:Clone(), it.p)

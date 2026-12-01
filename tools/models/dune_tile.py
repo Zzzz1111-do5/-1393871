@@ -4,9 +4,10 @@
 #   ① 取成高度图（1024 × 1024），四条边修成接得上（对边差的那一截在两边各 20% 宽里摊掉、接缝两侧再抹一下）——整块可以一块接一块平铺
 #   ② 降成 256 × 256 的高度表（一格 88 格，原模型的顶点间距差不多就是这么大），16 位量化，写成两个 Lua 数据模块
 #      src/ReplicatedStorage/DuneTileA.lua / DuneTileB.lua（每个不到 10 万字符；采样在 DuneTile.lua：周期的 Catmull-Rom）
-#   ③ 切成 11 × 11 块、每块 2048 格见方的光滑网格（Roblox 一个零件最大 2048 格），两档：细 24 × 24 格、粗 8 × 8 格，带法线、顶点色、
-#      四周一圈往下的裙边（两档接缝不露缝）→ models/terrain/dune_arrakis.glb（零件叫 T_dune__H_<列>_<行> / T_dune__L_<列>_<行>，
-#      另有三个小方块 T_dune__AxisO / AxisX / AxisZ：导进 Studio 以后游戏按它们认导入时的朝向、比例）
+#   ③ 切成 11 × 11 块、每块 2048 格见方的光滑网格（Roblox 一个零件最大 2048 格），三档：H 细 24 × 24 格、L 粗 8 × 8 格、X 最粗 4 × 4 格
+#      （镜头周围用 H，往外 L，十公里开外 X——整张图一直铺到雾里，三角形总数五十多万），带光滑的法线、四周一圈往下的裙边（档和档接缝不露缝）
+#      → models/terrain/dune_arrakis.glb（零件叫 P_dune__H_<列>_<行> / P_dune__L_… / P_dune__X_…：P_ 开头的网格 Studio 里的插件
+#      自动改成 Precise——三档是自己做的，不要 Roblox 再按距离减面；游戏摆的时候不看导入的位置、朝向、大小，照 ImportedDune 的数重新摆）
 #   ④ 每块的包围盒中心高、高度 → src/ReplicatedStorage/ImportedDune.lua（客户端摆零件用）
 #   水平 22528 格（11 × 2048，约 8.05 公里）；竖直按水平比例的 0.75（原比例最陡处 38°，比沙子的休止角还陡；0.75 以后 99% 的坡在 31° 以内）
 import json, math, os, struct, sys
@@ -27,7 +28,7 @@ HALF = 100.0         # 模型里取 ±100 单位这一块（模型 ±101.3，边
 VK = 0.75            # 竖直比例
 FINE = 1024
 SKIRT = 260.0        # 裙边往下多少格（细 / 粗两档接缝、和里面用零件拼的那一圈接缝：差的那一截靠它挡）
-QH, QL = 24, 8       # 细 / 粗每块几格
+QH, QL, QX = 24, 8, 4   # 细 / 粗 / 最粗每块几格
 SAND = np.array([238, 192, 112]) / 255.0
 
 # ---------------------------------------------------------------- 读 GLB
@@ -181,12 +182,12 @@ def piece(pi, pk, q):
     t = np.arange(n) / q * PS
     X, Z = np.meshgrid(pi * PS + t, pk * PS + t, indexing='ij')
     H = sample(X, Z)
-    gx_, gz_ = grad(X, Z)
+    # 法线：坡度按这一档格子的一半宽取（粗的档取的是这一带的平均坡，不是丘脊上那一个点的——远处不会一格亮一格暗）；
+    #   同一个函数算的：相邻两块、两档在边上法线一样，接缝上明暗不断
+    gx_, gz_ = grad(X, Z, e=max(6.0, PS / q / 2))
     nrm = np.stack([-gx_, np.ones_like(gx_), -gz_], -1)
     nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
-    # 顶点色（相对的深浅，乘在零件颜色上）：丘顶亮一点、洼里暗一点
-    k = 1 + 0.07 * np.tanh((H - big_at(X, Z)) / 70.0)
-    col = np.clip(np.repeat(k[..., None], 3, -1) / 1.07, 0, 1)
+    col = np.ones(H.shape + (3,))
     pos = np.stack([X, H, Z], -1).reshape(-1, 3)
     nor = nrm.reshape(-1, 3)
     col = col.reshape(-1, 3)
@@ -259,11 +260,11 @@ class Glb:
 
 MS = 0.28   # GLB 里的单位：米（Roblox 导入按 1 格 0.28 米；导进来多大都没关系，游戏里按 ImportedDune 的尺寸重新摆）
 glb = Glb()
-meta = {'H': {}, 'L': {}}
+meta = {'H': {}, 'L': {}, 'X': {}}
 prev = {'v': [], 'f': [], 'c': []}
 vbase = 0
-tris = {'H': 0, 'L': 0}
-for lod, q in (('H', QH), ('L', QL)):
+tris = {'H': 0, 'L': 0, 'X': 0}
+for lod, q in (('H', QH), ('L', QL), ('X', QX)):
     for pi in range(PN):
         for pk in range(PN):
             pos, nor, col, idx, h0, h1 = piece(pi, pk, q)
@@ -272,34 +273,25 @@ for lod, q in (('H', QH), ('L', QL)):
             y0, y1 = h0 - SKIRT, h1
             cx, cy, cz = (pi + 0.5) * PS, (y0 + y1) * 0.5, (pk + 0.5) * PS
             loc = pos - np.array([cx, cy, cz])
-            glb.mesh('T_dune__%s_%d_%d' % (lod, pi, pk), loc * MS, nor, col, idx, (cx * MS, cy * MS, cz * MS))
+            glb.mesh('P_dune__%s_%d_%d' % (lod, pi, pk), loc * MS, nor, None, idx, (cx * MS, cy * MS, cz * MS))
             meta[lod][(pi, pk)] = (cy, y1 - y0)
             tris[lod] += len(idx)
             if lod == 'H' and 'preview' in opt:
                 prev['v'].append(pos); prev['f'].append(idx + vbase); prev['c'].append(col * SAND * 1.07); vbase += len(pos)
-# 三个记朝向的小方块（原点、+X 1000 格、+Z 1000 格处，都在地块底下 400 格）
-def cube(s):
-    v = np.array([[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], dtype=np.float64) * s
-    f = np.array([[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [2, 3, 7], [2, 7, 6], [1, 2, 6], [1, 6, 5], [0, 4, 7], [0, 7, 3]])
-    n = v / np.linalg.norm(v, axis=1, keepdims=True)
-    return v, n, f
-cv, cn, cf = cube(8.0)
-for name, at in (('AxisO', (0, -400, 0)), ('AxisX', (1000, -400, 0)), ('AxisZ', (0, -400, 1000)), ('AxisY', (0, 600, 0))):
-    glb.mesh('T_dune__' + name, cv * MS, cn, None, cf, (at[0] * MS, at[1] * MS, at[2] * MS))
 glb.save(OUT_GLB, {'title': 'Dune tile (11 x 11 pieces, two LODs) derived from "Dune - Arrakis (WIP)"',
                    'author': 'Rostenbach (https://sketchfab.com/Rostenbach)', 'license': 'CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)',
                    'source': 'https://sketchfab.com/3d-models/dune-arrakis-wip-58bd8be249944f1b892a52eb52e06024',
-                   'changes': 'resampled to a seamless periodic heightfield, vertical scale 0.75, cut into 2048-stud pieces'})
-print('写了', os.path.relpath(OUT_GLB, ROOT), '%.1f MB：%d 个网格（细 %d 片三角形、粗 %d 片）' % (os.path.getsize(OUT_GLB) / 1e6, len(glb.meshes), tris['H'], tris['L']))
+                   'changes': 'resampled to a seamless periodic heightfield, vertical scale 0.75, cut into 2048-stud pieces at three levels of detail'})
+print('写了', os.path.relpath(OUT_GLB, ROOT), '%.1f MB：%d 个网格（H %d 片三角形、L %d 片、X %d 片）' % (os.path.getsize(OUT_GLB) / 1e6, len(glb.meshes), tris['H'], tris['L'], tris['X']))
 
 # ---------------------------------------------------------------- ④ ImportedDune.lua
 lines = ['-- 沙丘地块切出来的网格（models/terrain/dune_arrakis.glb）每块的包围盒：tools/models/dune_tile.py 生成，别手改',
-         '--   HI 细（%d × %d 格一块，零件名 T_dune__H_列_行）、LO 粗（%d × %d，T_dune__L_列_行）；每块 { 包围盒中心高（地块最低处算 0）, 包围盒多高 }，键 = 列 * %d + 行（列沿 X、行沿 Z，从 0 起）' % (QH, QH, QL, QL, PN),
+         '--   HI 细（%d × %d 格一块，零件名 P_dune__H_列_行）、LO 粗（%d × %d，P_dune__L_列_行）、XL 最粗（%d × %d，P_dune__X_列_行）；' % (QH, QH, QL, QL, QX, QX),
+         '--   每块 { 包围盒中心高（地块最低处算 0）, 包围盒多高 }，键 = 列 * %d + 行（列沿 X、行沿 Z，从 0 起）' % PN,
          'return {',
-         '  L = %d, PN = %d, PS = %d, RELIEF = %d, SKIRT = %d, QH = %d, QL = %d,' % (L, PN, PS, RELIEF, SKIRT, QH, QL),
-         '  AXIS = { O = { 0, -400, 0 }, X = { 1000, -400, 0 }, Z = { 0, -400, 1000 }, Y = { 0, 600, 0 } },']
-for lod in ('H', 'L'):
-    lines.append('  %s = {' % {'H': 'HI', 'L': 'LO'}[lod])
+         '  L = %d, PN = %d, PS = %d, RELIEF = %d, SKIRT = %d, QH = %d, QL = %d, QX = %d,' % (L, PN, PS, RELIEF, SKIRT, QH, QL, QX)]
+for lod in ('H', 'L', 'X'):
+    lines.append('  %s = {' % {'H': 'HI', 'L': 'LO', 'X': 'XL'}[lod])
     row = []
     for pi in range(PN):
         for pk in range(PN):

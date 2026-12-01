@@ -25,6 +25,8 @@ function T.boot()
   R.workspace:SetAttribute("FarMeshOff", not T.farMesh)
   -- 一张图一个服务器（Places.lua，11-28）：测某一种服务器（训练场 range、某张图）的测试在 boot 前设 T.placeRole
   if T.placeRole then R.workspace:SetAttribute("PlaceRole", T.placeRole) end
+  -- 开服脚本跑之前先摆点东西（假装导入过的模型：tools/mock/hoggar.lua rocks=1）：测试在 boot 前设 T.preBoot = function() … end
+  if T.preBoot then T.preBoot() end
   for _, s in ipairs(T.scripts.server) do R.runScript(s, "server") end
   R.run(0.5)
   T.G = R.Gs.server

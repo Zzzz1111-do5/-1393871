@@ -44,7 +44,8 @@ end
 local cam = R.workspace.CurrentCamera
 local G = { Map = Map, streaming = STREAM, onMap = function() end, perfK = 1 }
 -- tiles=1：假装导入过沙丘地块的网格（models/terrain/dune_arrakis.glb）——零件照导入以后的样子摆进 ReplicatedStorage.Imported.Terrain.dune
---   （tilesrot=<度>：假装导入时整个模型绕竖轴转过这么多度、缩到一半大：查 DuneTiles 照那四个小方块认得出朝向）
+--   （tilesrot=<度>：假装导入时整个模型绕竖轴转过这么多度、缩到一半大：DuneTiles 不看导入的位置、朝向、大小，摆出来应该一样）
+--   tcfg=H,L,X：三档各铺到镜头外几块（默认照游戏里的 5,14,36）
 local TILES = TEST_ARGS:match("tiles=1") ~= nil
 if TILES then
   local META = R.require(RS:FindFirstChild("ImportedDune"))
@@ -53,22 +54,26 @@ if TILES then
   local dune = R.Instance.new("Folder") dune.Name = "dune" dune.Parent = ter
   local rot = CF.Angles(0, math.rad(arg("tilesrot", 0)), 0)
   local sc = (arg("tilesrot", 0) ~= 0) and 0.5 or 1
+  local n = 0
   local function put(name, pos, size)
     local p = R.Instance.new("Part")
     p.Name = name
     p.Size = size * sc
     p.CFrame = CF.new(rot * (pos * sc)) * rot
     p.Parent = dune
+    n = n + 1
   end
-  for name, a in pairs(META.AXIS) do put("T_dune__Axis" .. name, V3(a[1], a[2], a[3]), V3(16, 16, 16)) end
-  for set, tag in pairs({ HI = "H", LO = "L" }) do
+  for set, tag in pairs({ HI = "H", LO = "L", XL = "X" }) do
     for pi = 0, META.PN - 1 do
       for pk = 0, META.PN - 1 do
         local m = META[set][pi * META.PN + pk]
-        put("T_dune__" .. tag .. "_" .. pi .. "_" .. pk, V3((pi + 0.5) * META.PS, m[1], (pk + 0.5) * META.PS), V3(META.PS, m[2], META.PS))
+        put("P_dune__" .. tag .. "_" .. pi .. "_" .. pk, V3((pi + 0.5) * META.PS, m[1], (pk + 0.5) * META.PS), V3(META.PS, m[2], META.PS))
       end
     end
   end
+  dune:SetAttribute("N", n)
+  local tcfg = TEST_ARGS:match("tcfg=(%d+,%d+,%d+)")
+  if tcfg then R.workspace:SetAttribute("DuneTilesCfg", tcfg) end
 end
 local DTm = nil
 R.as("client", function()
@@ -85,7 +90,7 @@ local function settle(maxSteps)
     R.run(0.12, 1 / 30)
     local s = stats()
     local tq = (G.duneTiles and G.duneTiles.queue) or 0
-    if s.queue == 0 and s.act <= s.target and i > 12 and tq == 0 then return i end
+    if s.queue == 0 and s.act <= s.target and i > 12 and tq == 0 and (not TILES or (G.duneTiles and G.duneTiles.on and G.duneTiles.center)) then return i end
   end
   return maxSteps
 end
@@ -167,29 +172,31 @@ local folder = R.workspace:FindFirstChild("HoggarFar")
 local f = assert(io.open(OUT, "w"))
 f:write(string.format("cam %.3f %.3f %.3f %.6f %.6f\n", p.X, p.Y, p.Z, yaw, pitch))
 f:write(string.format("core %.1f %.1f %.1f %.1f\n", CORE.x0, CORE.x1, CORE.z0, CORE.z1))
--- 沙丘地块的网格：摆了哪些格、哪一档（渲染那边照同一张高度表把网格建出来）
+-- 沙丘地块的网格：摆了哪些格、哪一档、沉了多少（渲染那边照同一张高度表把网格建出来）
 if G.duneTiles and G.duneTiles.on then
-  local nH, nL, bad = 0, 0, 0
+  local cnt, bad = { HI = 0, LO = 0, XL = 0 }, 0
   local META = R.require(RS:FindFirstChild("ImportedDune"))
+  local DT = HT.DUNE
+  local TURN = R.require(RS:FindFirstChild("ImportTurn")).TURN
   for _, c in pairs(G.duneTiles.cells) do
     if c.part then
-      f:write(string.format("t %d %d %s\n", c.i, c.k, c.set))
-      if c.set == "HI" then nH = nH + 1 else nL = nL + 1 end
-      local m = META[c.set][(c.i % META.PN) * META.PN + (c.k % META.PN)]
-      local want = V3((c.i + 0.5) * META.PS, HT.DUNE_BASE + m[1], (c.k + 0.5) * META.PS)
+      cnt[c.set] = cnt[c.set] + 1
+      local m = META[c.set][((c.i + DT.OPX) % META.PN) * META.PN + ((c.k + DT.OPZ) % META.PN)]
+      local inCore = (c.i * META.PS >= CORE.x0) and ((c.i + 1) * META.PS <= CORE.x1) and (c.k * META.PS >= CORE.z0) and ((c.k + 1) * META.PS <= CORE.z1)
       local cf = c.part.CFrame
       local sz = c.part.Size
-      -- 摆出来的包围盒（世界里）= 这一格该在的地方、该有的大小；零件里的网格转回了「模型的轴 = 世界的轴」
-      local ex = cf:VectorToWorldSpace(V3(sz.X, 0, 0))
-      local ey = cf:VectorToWorldSpace(V3(0, sz.Y, 0))
-      local ez = cf:VectorToWorldSpace(V3(0, 0, sz.Z))
-      local wx = math.abs(ex.X) + math.abs(ey.X) + math.abs(ez.X)
-      local wy = math.abs(ex.Y) + math.abs(ey.Y) + math.abs(ez.Y)
-      local wz = math.abs(ex.Z) + math.abs(ey.Z) + math.abs(ez.Z)
-      if (cf.Position - want).Magnitude > 0.5 or math.abs(wx - META.PS) > 0.5 or math.abs(wz - META.PS) > 0.5 or math.abs(wy - m[2]) > 0.5 then bad = bad + 1 end
+      local sink = HT.DUNE_BASE + m[1] - cf.Position.Y
+      f:write(string.format("t %d %d %s %.2f\n", c.i, c.k, c.set, sink))
+      -- 位置（体素那一块里沉 5 格）、大小、朝向（只补导入转掉的半圈）
+      local okPos = math.abs(cf.Position.X - (c.i + 0.5) * META.PS) < 0.5 and math.abs(cf.Position.Z - (c.k + 0.5) * META.PS) < 0.5
+        and math.abs(sink - (inCore and 5 or 0)) < 0.01
+      local okSize = math.abs(sz.X - META.PS) < 0.5 and math.abs(sz.Z - META.PS) < 0.5 and math.abs(sz.Y - m[2]) < 0.5
+      local okRot = ((cf - cf.Position):Inverse() * TURN).LookVector:Dot(V3(0, 0, -1)) > 0.9999
+      -- 网格的顶点就在地形函数上：这一块西北角（网格的角）的高 = 函数在那一点的高
+      if not (okPos and okSize and okRot) then bad = bad + 1 end
     end
   end
-  print(string.format("沙丘地块的网格：摆了细的 %d 块、粗的 %d 块（位置 / 大小不对的 %d 块）；%s", nH, nL, bad, tostring(G.duneTiles.why)))
+  print(string.format("沙丘地块的网格：摆了 H %d 块、L %d 块、X %d 块（位置 / 大小 / 朝向不对的 %d 块）；%s", cnt.HI, cnt.LO, cnt.XL, bad, tostring(G.duneTiles.why)))
 elseif TILES then
   print("沙丘地块的网格没用上：" .. tostring(G.duneTiles and G.duneTiles.why))
 end

@@ -903,8 +903,17 @@ function HoggarFar.init(G)
     local fR = fn * FAR.c
     local rimY, r1 = nil, fR
     if inBattle then
-      rimY = p.Y - 0.004 * fR
+      rimY = p.Y - 0.0006 * fR   -- 比镜头低一丝（约 0.03°：不到一个像素），地平线底下不留缝
       r1 = clamp(fR - 5 * max(aglC, 300), 0.4 * fR, 0.85 * fR)
+      -- 光滑网格铺着的时候（Client/DuneTiles.lua，铺到镜头外 edge 格）：网格不抬，收口从网格外沿那一圈起抬——
+      --   里面全是光滑的沙丘，外面这几排平板在雾里（八成多）只管把地平线封住
+      local dtl = G.duneTiles
+      --   （网格按镜头在哪一格铺、远场按两格对齐：从远场中心量，网格最远伸到 edge 再多一格——从那儿起抬，贴着网格的那排板不抬、不露缝）
+      if dtl and dtl.on and dtl.center and (dtl.edge or 0) > 0 then
+        fn = max(fn, math.ceil((dtl.edge + 5 * FAR.c) / FAR.c))
+        fR = fn * FAR.c
+        r1 = clamp(dtl.edge + FAR.c, 0.4 * fR, fR - 2 * FAR.c)
+      end
     end
     local farCh = fn ~= FAR.n or (rimY == nil) ~= (FAR.rimY == nil)
     if rimY and FAR.rimY and abs(rimY - FAR.rimY) > max(80, 0.06 * aglC) then farCh = true end
@@ -924,6 +933,7 @@ function HoggarFar.init(G)
       FAR.n, FAR.rimY, FAR.r1 = fn, rimY, r1
       FAR.seq += 1
     end
+    st.trim = st.duneKey ~= -1   -- 网格铺着：手上没活的时候把池子里闲着的楔形零件删掉大半（work 里）
     if changed then
       applyWidth()
       planAll()
@@ -942,6 +952,14 @@ function HoggarFar.init(G)
     local q = st.queue
     if #q == 0 then
       reap(true)
+      -- 光滑网格用上以后一圈圈的楔形都不拼了：网格传到之前先拼的那一万多块还躺在池子里——一次删一批，留几百块备用
+      if st.trim and st.nDying <= 0 and #poolW > 400 then
+        for _ = 1, math.min(600, #poolW - 400) do
+          local p = table.remove(poolW)
+          p:Destroy()
+          st.nParts -= 1
+        end
+      end
       return
     end
     if not st.sorted then
@@ -1015,6 +1033,7 @@ function HoggarFar.init(G)
     sample, material = HT.sample, HT.material
     CX0, CX1, CZ0, CZ1 = HT.CORE.x0, HT.CORE.x1, HT.CORE.z0, HT.CORE.z1
     DUNE1 = (zone ~= "range") and HT.DUNE1 or nil
+    if DUNE1 and DUNE1 <= 0 then DUNE1 = nil end   -- 第三版：整张图都是沙丘地块，没有那条边线
     table.clear(COL)
     table.clear(MATE)
     for name, c in pairs(HT.COLORS) do

@@ -27,9 +27,13 @@ function Imports.init(G)
   -- V 地面载具、A 飞机直升机、S 舰艇、O 瞄准镜望远镜和手持装备（models/optics/<键>.glb，块叫 O_<键>__<块名>）、
   --   W 机载导弹炸弹（models/wpn/missiles.glb，块叫 W_<型号>__Body_1；WeaponModels 有就用它）
   local dest = { V = folder(imported, "Veh"), A = folder(imported, "Air"), S = folder(imported, "Ship"), O = folder(imported, "Optics"), N = folder(imported, "Scenery"),
-    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain") }
-  -- T 地形网格（12-01：models/terrain/dune_arrakis.glb 沙丘地块切的 11 × 11 块、两档，块叫 T_dune__H_<列>_<行> / T_dune__L_<列>_<行>，
-  --   另有 T_dune__AxisO / AxisX / AxisY / AxisZ 四个记朝向的小方块；收进 Imported.Terrain.dune，客户端 DuneTiles.lua 在本机一块块摆）
+    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain"), R = folder(imported, "Rocks") }
+  -- 阿哈加尔第三版（12-01 夜）的两样，零件都是 P_ 开头（Studio 里的插件见了 P_ 开头的网格自动把精度改成 Precise：这两样各档是自己做的，
+  --   不要 Roblox 再按距离减面）：
+  --   · 地形网格 models/terrain/dune_arrakis.glb：沙丘地块切的 11 × 11 块、三档，块叫 P_dune__H_<列>_<行> / __L_… / __X_…
+  --     → Imported.Terrain.dune（客户端 DuneTiles.lua 在本机一块块摆）
+  --   · 大石头 models/rocks/rocks.glb：七种、每种三档，块叫 P_rk<键>__H / __M / __L → Imported.Rocks.rk<键>
+  --     （服务器 HoggarBuild.lua 拿中档当碰撞体，客户端 BigRocks.lua 画）
   local n, keys, airKeys, shipKeys = 0, {}, {}, {}
   local emptied = {}
   -- 同名的块导了不止一次（重新导入前没删旧的：用户 11-29 命令栏打不开，删旧零件那一行跑不了）：用最后导入的那份，旧的删掉——
@@ -58,7 +62,9 @@ function Imports.init(G)
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
-          put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key))
+          if key == "dune" then put(d, folder(dest.T, key))
+          elseif string.sub(key, 1, 2) == "rk" then put(d, folder(dest.R, key))
+          else put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key)) end
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
         elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "T" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
           local parent = d.Parent
@@ -128,7 +134,7 @@ function Imports.init(G)
   G.importedVeh, G.importedAir, G.importedShip = sorted(keys), sorted(airKeys), sorted(shipKeys)
   -- 每个模型的文件夹记下有几块（属性 N）：进服时几千块是陆续复制到客户端的，客户端等这些块都到了再用，
   --   不然先到的半架飞机 / 半辆车会一直缺块，或者一直当成「没导入」用零件拼的（用户：很多飞机找不到建模）
-  for _, root in ipairs({ dest.V, dest.A, dest.S, dest.O, dest.N, dest.P, imported:FindFirstChild("FPS_M4") }) do
+  for _, root in ipairs({ dest.V, dest.A, dest.S, dest.O, dest.N, dest.P, dest.T, dest.R, imported:FindFirstChild("FPS_M4") }) do
     if root then
       if root.Name == "FPS_M4" then root:SetAttribute("N", #root:GetChildren())
       else for _, f in ipairs(root:GetChildren()) do if f:IsA("Folder") then f:SetAttribute("N", #f:GetChildren()) end end end

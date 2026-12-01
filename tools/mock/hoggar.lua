@@ -1,12 +1,36 @@
--- 阿哈加尔（MapHoggar.lua，用户 12-01「根据阿哈加尔山做一个坦克战的地图」）：python3 tools/mock/run.py tools/mock/hoggar.lua
---   ① 开服定阿哈加尔：两边主基地、房子（编号齐）、交战区四周的墙；② 树、岩柱、据点高度；③ 高度：谷外岩柱有高、谷里没有；④ 没有报错
+-- 阿哈加尔第三版（纯沙丘 + 摆上去的大石头、仙人掌、枯树；12-01 夜）开服：python3 tools/mock/run.py tools/mock/hoggar.lua [rocks=1 假装导入过 rocks.glb]
+--   ① 开服定阿哈加尔：两边什么都不盖、没有房子；交战区四周的墙围成 6 × 6 公里、只立到两千多格
+--   ② 大石头：每块都有碰撞体（没导入模型是圆球、看得见；导入了是中档的网格、全透明），挡车、挡射线
+--   ③ 仙人掌、枯树撞得倒（Trees.lua）；④ 体素只写交战区那一块、写成一层壳、和地形函数同一张面；⑤ 没有报错
+--   地图数据本身（出生点 / 据点的坡度、石头 / 树的分布）在 tools/mock/hoggarmap.lua（不开服，几秒）
 local T = dofile(MOCK_DIR .. "/common.lua")
+pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
 local check = T.check
+local V3 = R.Vector3.new
+local ROCKS = TEST_ARGS:match("rocks=1") ~= nil
 
 T.wtMode = true
 T.mapName = "hoggar"
 R.voxelLog = {}
+if ROCKS then
+  -- 假装导入过 models/rocks/rocks.glb：零件放在 Workspace（开服时 Imports.lua 收进 ReplicatedStorage.Imported.Rocks.<键>）
+  local RSx = R.services.ReplicatedStorage
+  T.preBoot = function()
+    local RM = R.require(RSx:FindFirstChild("RockMeta"))
+    local m = R.Instance.new("Model")
+    m.Name = "rocks"
+    for _, d in pairs(RM) do
+      for tag, L in pairs(d.lods) do
+        local p = R.Instance.new("MeshPart")
+        p.Name = "P_" .. d.key .. "__" .. tag
+        p.Size = V3(L.s[1], L.s[2], L.s[3]) * 0.28
+        p.Parent = m
+      end
+    end
+    m.Parent = R.workspace
+  end
+end
 local G = T.boot()
 G.fortsHold = true
 G.navyNoAI = true
@@ -15,102 +39,96 @@ G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
 local Map = G.Map
 print("① 开服")
-check(G.mapId == "hoggar" and Map.HOGGAR == true, "开的是阿哈加尔（" .. tostring(G.mapId) .. "）")
--- 12-01「不要搞军事基地了」「算了不要机场了」：两边什么都不盖
-check(G.fobParts and (G.fobParts.atk or 0) == 0 and (G.fobParts.def or 0) == 0, "两边不盖基地、跑道（零件 " .. tostring(G.fobParts and G.fobParts.atk) .. " / " .. tostring(G.fobParts and G.fobParts.def) .. "）")
+check(G.mapId == "hoggar" and Map.HOGGAR == true and Map.SIMPLE == true, "开的是阿哈加尔（" .. tostring(G.mapId) .. "）")
+check(G.fobParts and (G.fobParts.atk or 0) == 0 and (G.fobParts.def or 0) == 0, "两边不盖基地、跑道")
 local sc = R.workspace:FindFirstChild("Map") and R.workspace.Map:FindFirstChild("Scenery")
 local sf = sc and sc:FindFirstChild("Hoggar")
 check(sf ~= nil, "阿哈加尔的东西都在 Map.Scenery.Hoggar 里")
-local nb = 0
-if sf and sf:FindFirstChild("Buildings") then
-  for _, m in ipairs(sf.Buildings:GetChildren()) do
-    if m:GetAttribute("CityIdx") then nb = nb + 1 end
-  end
-end
-local kinds = {}
-for _, b in ipairs(Map.BLD) do kinds[b.k] = (kinds[b.k] or 0) + 1 end
-local ks = {}
-for k, n in pairs(kinds) do table.insert(ks, k .. " " .. n) end
-table.sort(ks)
-print("   房子：" .. table.concat(ks, "、"))
-check(#Map.BLD > 80 and nb == #Map.BLD, string.format("房子都盖了、都带编号（%d / %d 座）", nb, #Map.BLD))
-check((kinds.mosque or 0) == 1 and (kinds.minaret or 0) == 1 and (kinds.wall or 0) == 5 and (kinds.tower or 0) == 4, "清真寺、宣礼塔、老堡的墙和堡楼都在")
-print("② 树、岩柱、据点")
-local tk = {}
-for _, t in ipairs(Map.TREES) do tk[t.k] = (tk[t.k] or 0) + 1 end
-print(string.format("   树 %d 棵（椰枣 %d、金合欢 %d、枯树 %d、灌木 %d）", #Map.TREES, tk.palm or 0, tk.oak or 0, tk.deadfir or 0, (tk.dshrub or 0) + (tk.cshrub or 0)))
-check(#Map.TREES > 700 and #Map.TREES < 2500 and (tk.palm or 0) > 150, "树一千来棵、椰枣树成林")
-check(Map.HT ~= nil and Map.HT.MAXH > 600, "65 公里雕刻地形（HoggarTerrain）在，最高 " .. tostring(Map.HT and Map.HT.MAXH))
-for _, p in ipairs(Map.POINTS) do
-  check(type(p.y) == "number" and p.y > 0 and p.y < 300, string.format("据点 %s（%s）地面高 %.1f", p.id, p.name, p.y or -1))
-end
-print("③ 高度")
-check(Map.MAXH >= Map.HT.MAXH, "最高地形（MAXH " .. Map.MAXH .. "）")
-local inValley = Map.height(0, 0)
-check(inValley > 0 and inValley < 120, string.format("土堡村地面 %.1f", inValley))
--- 外面（客户端网格那一片）有起伏：沙丘、台地、火山高原……不是一片平地
-local s, s2, n, lo, hi = 0, 0, 0, 1e9, -1e9
-for i = 0, 29 do
-  for k = 0, 29 do
-    local x, z = -87000 + i * 6000 + 1234, -87000 + k * 6000 + 777
-    local h = Map.height(x, z)
-    s, s2, n = s + h, s2 + h * h, n + 1
-    lo, hi = math.min(lo, h), math.max(hi, h)
-  end
-end
-local sd = math.sqrt(math.max(0, s2 / n - (s / n) ^ 2))
-check(sd > 40 and lo > -30 and hi < Map.MAXH, string.format("全图 900 个点：高 %.0f～%.0f，起伏（标准差）%.0f 格", lo, hi, sd))
-check(Map.chunkKind(30000, 30000) == "none", "体素那一块外面的块不写（客户端网格）")
-check(Map.chunkKind(-1024, 2048) ~= "none", "坦克战场里的块写体素")
-check(Map.inCore(0, 0) and Map.inCore(9000, -9000) and not Map.inCore(11000, 0) and not Map.inCore(0, 11000), "体素那一块：±10240")
--- 12-01「坦克交战区做到6km x6km」：墙围成 6 × 6 公里（±8400 上下）；出生点、据点、路都在墙里
-print("③b 交战区 6 × 6 公里")
-local bx0, bx1, bz0, bz1 = 1e9, -1e9, 1e9, -1e9
+check(#Map.BLD == 0 and (sf == nil or sf:FindFirstChild("Buildings") == nil), "没有房子")
 local wf = sf and sf:FindFirstChild("Bounds")
-local nW = 0
+local nW, bx0, bx1, bz0, bz1, topY = 0, 1e9, -1e9, 1e9, -1e9, -1e9
 for _, w in ipairs(wf and wf:GetChildren() or {}) do
   local p = w.CFrame.Position
   nW = nW + 1
   bx0, bx1, bz0, bz1 = math.min(bx0, p.X), math.max(bx1, p.X), math.min(bz0, p.Z), math.max(bz1, p.Z)
+  topY = math.max(topY, p.Y + w.Size.Y / 2)
 end
-print(string.format("   墙 %d 段：x %.0f～%.0f、z %.0f～%.0f（%.1f × %.1f 公里）", nW, bx0, bx1, bz0, bz1, (bx1 - bx0) / 2800, (bz1 - bz0) / 2800))
-check(nW > 40 and bx1 - bx0 > 16000 and bx1 - bx0 < 17600 and bz1 - bz0 > 16000 and bz1 - bz0 < 17600, "四周的墙围成 6 × 6 公里上下")
-local topY = -1e9
-for _, w in ipairs(wf and wf:GetChildren() or {}) do topY = math.max(topY, w.CFrame.Position.Y + w.Size.Y / 2) end
-check(topY < 1300, string.format("墙只到离地一千来格（顶 %.0f）：天上没有墙", topY))
-local function inZone(x, z) return Map.valleyD(x, z) < 0.95 end
-local allIn = true
-for _, B in pairs(Map.BASES) do
-  for _, q in ipairs({ B.spawn, B.motor, B.heli, B.airSpawn }) do
-    if not inZone(q.x, q.z) then allIn = false print("   墙外：基地 " .. B.side .. string.format(" (%.0f, %.0f)", q.x, q.z)) end
+print(string.format("   墙 %d 段：x %.0f～%.0f、z %.0f～%.0f（%.1f × %.1f 公里），顶 %.0f", nW, bx0, bx1, bz0, bz1, (bx1 - bx0) / 2800, (bz1 - bz0) / 2800, topY))
+check(nW >= 40 and math.abs((bx1 - bx0) - 16800) < 10 and math.abs((bz1 - bz0) - 16800) < 10, "四周的墙围成 6 × 6 公里")
+check(topY < 2400 and topY > Map.MAXH + 800, "墙比最高的丘顶高一千多格、再往上没有（天上没有墙）")
+
+print("② 大石头")
+local rf = sf and sf:FindFirstChild("Rocks")
+local st = G.hoggarRocks and G.hoggarRocks() or {}
+local nP, solid, vis = 0, 0, 0
+local byId = {}
+for _, p in ipairs(rf and rf:GetChildren() or {}) do
+  nP = nP + 1
+  if p.CanCollide and p.Anchored then solid = solid + 1 end
+  if p.Transparency < 0.5 then vis = vis + 1 end
+  local id = tonumber(p.Name:match("^Rock_(%d+)$"))
+  if id then byId[id] = p end
+end
+local have = 0
+for _, q in ipairs(Map.ROCKS) do if byId[q.id] then have = have + 1 end end
+check(have == #Map.ROCKS and solid == nP, string.format("每块石头都有碰撞体（%d / %d，零件 %d 块都挡车）", have, #Map.ROCKS, nP))
+if ROCKS then
+  check(st.mesh == #Map.ROCKS and st.ball == 0 and vis == 0, string.format("导入了模型：碰撞体是网格、全透明（网格 %s、圆球 %s、看得见的 %d）", tostring(st.mesh), tostring(st.ball), vis))
+  check(R.workspace:GetAttribute("HoggarRocks") == "mesh", "告诉客户端：石头要它画（HoggarRocks = mesh）")
+  -- 大小、位置照 RockMeta：包围盒中心 = 石头的位置 + 转过以后的偏移
+  local RM = R.require(R.services.ReplicatedStorage:FindFirstChild("RockMeta"))
+  local bad = 0
+  for _, q in ipairs(Map.ROCKS) do
+    local p = byId[q.id]
+    local L = RM[q.k].lods.M
+    local want = (R.CFrame.new(q.x, q.y, q.z) * R.CFrame.Angles(0, q.yaw, 0)):PointToWorldSpace(V3(L.c[1], L.c[2], L.c[3]) * q.s)
+    if (p.CFrame.Position - want).Magnitude > 0.05 or math.abs(p.Size.X - L.s[1] * q.s) > 0.05 or math.abs(p.Size.Y - L.s[2] * q.s) > 0.05 then bad = bad + 1 end
+  end
+  check(bad == 0, "碰撞体的位置、大小照 RockMeta（不对的 " .. bad .. " 块）")
+else
+  check(st.ball == #Map.ROCKS and st.mesh == 0 and vis >= #Map.ROCKS, string.format("没导入模型：圆球代替、看得见（圆球 %s、看得见的 %d）", tostring(st.ball), vis))
+  check(R.workspace:GetAttribute("HoggarRocks") == "ball", "告诉客户端：不用它画（HoggarRocks = ball）")
+end
+do
+  -- 一块大的：从旁边水平打一条射线过去，被挡住
+  local big = nil
+  for _, q in ipairs(Map.ROCKS) do if q.k == "butte" and q.s > 1.2 then big = q break end end
+  if big then
+    local o = V3(big.x - big.r - 200, big.gy + math.min(12, big.h * 0.4), big.z)
+    local hit = R.castRay and R.castRay(o, V3(big.r * 2 + 400, 0, 0))
+    check(hit ~= nil and hit.Instance ~= nil and tostring(hit.Instance.Name):match("^Rock_") ~= nil, "射线打得到石头（" .. tostring(hit and hit.Instance and hit.Instance.Name) .. "）")
   end
 end
-for _, pt in ipairs(Map.POINTS) do if not inZone(pt.x, pt.z) then allIn = false print("   墙外：据点 " .. pt.id) end end
-for _, sg in ipairs(Map.SEGS) do
-  if not inZone(sg[1], sg[2]) or not inZone(sg[3], sg[4]) then allIn = false print(string.format("   墙外：路 (%.0f, %.0f)", sg[1], sg[2])) end
+
+print("③ 仙人掌、枯树")
+check(#Map.TREES > 500, "有 " .. #Map.TREES .. " 棵")
+do
+  local t1 = Map.TREES[1]
+  check(G.treeFell ~= nil and G.treeFell(t1, 1, 0, "test") == true and G.treeIsDown(t1.id), "撞得倒（G.treeFell → treeIsDown）")
 end
-check(allIn, "出生点、据点、路都在墙里")
-local spanX, spanZ = 0, 0
-for _, a in ipairs(Map.POINTS) do
-  for _, b in ipairs(Map.POINTS) do
-    spanX, spanZ = math.max(spanX, math.abs(a.x - b.x)), math.max(spanZ, math.abs(a.z - b.z))
+
+print("④ 体素")
+check(Map.chunkKind(30000, 30000) == "none" and Map.chunkKind(-1024, 2048) == "relief", "只写交战区那一块（±10240）")
+do
+  local n, lo, hi = 0, 1e9, -1e9
+  for _, v in ipairs(R.voxelLog or {}) do
+    n = n + 1
+    if v.y0 then lo, hi = math.min(lo, v.y0), math.max(hi, v.y1 or v.y0) end
   end
-end
-check(spanX > 7000 and spanZ > 6000, string.format("据点摊开了（东西 %.0f、南北 %.0f 格）", spanX, spanZ))
-check(math.abs(Map.BASES.atk.z - Map.BASES.def.z) > 14000, "两边出生点相距五公里以上（" .. math.abs(Map.BASES.atk.z - Map.BASES.def.z) .. " 格）")
--- 交战区里不是一张平桌子：矮梁、缓起伏（每 200 格一个点，高差的标准差、最高最低）
-local zs, zs2, zn, zlo, zhi = 0, 0, 0, 1e9, -1e9
-for x = -7000, 7000, 200 do
-  for z = -6000, 6000, 200 do
-    local h = Map.height(x, z)
-    zs, zs2, zn = zs + h, zs2 + h * h, zn + 1
-    zlo, zhi = math.min(zlo, h), math.max(zhi, h)
+  print(string.format("   开服前写了 %d 次体素", n))
+  local bad = 0
+  for i = 1, 200 do
+    local x, z = (i * 7919 % 16000) - 8000, (i * 104729 % 16000) - 8000
+    if math.abs(Map.voxelHeight(x, z) - Map.HT.natural(x, z, 0)) > 1e-6 then bad = bad + 1 end
   end
+  check(bad == 0, "体素的高度就是地形函数（沙丘地块）")
 end
-local zsd = math.sqrt(math.max(0, zs2 / zn - (zs / zn) ^ 2))
-print(string.format("   交战区里：高 %.0f～%.0f，起伏（标准差）%.1f 格", zlo, zhi, zsd))
-check(zsd > 8 and zhi - zlo > 60, "交战区里有起伏（矮梁、缓坡、山包）")
-print("④ 材质")
-local m1 = Map.material(0, 300, Map.height(0, 300), 0)
-print("   河床那一点的材质：" .. tostring(m1))
-local ok = T.summary and T.summary() or nil
+for _, p in ipairs(Map.POINTS) do
+  check(type(p.y) == "number" and math.abs(p.y - Map.height(p.x, p.z)) < 1e-6, string.format("据点 %s 地面高 %.1f", p.id, p.y or -1))
+end
+
+print("⑤ 报错")
+local errs = R.errors or {}
+check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 500)) or ""))
+if T.fails > 0 then TEST_CODE = 1 end
+print(T.fails == 0 and "全部通过" or ("不对 " .. T.fails .. " 条"))

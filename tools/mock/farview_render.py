@@ -15,7 +15,7 @@ W, H = int(opt.get("w", 1280)), int(opt.get("h", 720))
 SPP = int(opt.get("spp", 12))
 SUN_EL, SUN_AZ = math.radians(float(opt.get("sunel", 52))), math.radians(float(opt.get("sunaz", 215)))
 VOID = (0.16, 0.42, 0.62)       # 没有东西的地方
-HAZE = np.array([0.80, 0.84, 0.86])
+HAZE = np.array([198, 211, 224]) / 255.0 if "foge" in opt else np.array([0.80, 0.84, 0.86])
 SKY_TOP, SKY_HOR = np.array([0.30, 0.52, 0.86]), np.array([0.80, 0.86, 0.92])
 
 cam = None
@@ -37,7 +37,7 @@ with open(SRC) as f:
         elif t[0] == "b":
             boxes.append([float(v) for v in t[1:]])
         elif t[0] == "t":
-            tiles.append((int(t[1]), int(t[2]), t[3]))
+            tiles.append((int(t[1]), int(t[2]), t[3], float(t[4]) if len(t) > 4 else 0.0))
 A = np.array(rows, dtype=np.float64)
 B = np.array(boxes, dtype=np.float64)
 n = len(A)
@@ -159,8 +159,9 @@ if tiles and opt.get("tile"):
     base_y = float(opt.get("dunebase", 12))
     def cr_w(t):
         return (((-t + 2) * t - 1) * t * 0.5, ((3 * t - 5) * t * t + 2) * 0.5, ((-3 * t + 4) * t + 1) * t * 0.5, (t - 1) * t * t * 0.5)
+    toff = [int(v) for v in opt.get("toff", "5,7").split(",")]   # 地块对着地图：同 DuneTile.lua 的 OPX、OPZ
     def dsample(x, z):
-        u, v = x / (Lt / Nt), z / (Lt / Nt)
+        u, v = (x + toff[0] * PSt) / (Lt / Nt), (z + toff[1] * PSt) / (Lt / Nt)
         i0, j0 = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
         wu, wv = cr_w(u - i0), cr_w(v - j0)
         h = 0.0
@@ -172,13 +173,13 @@ if tiles and opt.get("tile"):
         return h
     vs, fs, ns, cs2 = [], [], [], []
     vb = 0
-    for (ti, tk, st_) in tiles:
-        q = 24 if st_ == "HI" else 8
+    for (ti, tk, st_, sink_) in tiles:
+        q = {"HI": 24, "LO": 8, "XL": 4}.get(st_, 8)
         n_ = q + 1
         tt = np.arange(n_) / q * PSt
         X, Z = np.meshgrid(ti * PSt + tt, tk * PSt + tt, indexing="ij")
-        Hh = dsample(X, Z)
-        e = 6.0
+        Hh = dsample(X, Z) - sink_
+        e = max(6.0, PSt / q / 2)
         gx_ = (dsample(X + e, Z) - dsample(X - e, Z)) / (2 * e)
         gz_ = (dsample(X, Z + e) - dsample(X, Z - e)) / (2 * e)
         nr = np.stack([-gx_, np.ones_like(gx_), -gz_], -1)
@@ -355,6 +356,8 @@ bgc = np.where(el[..., None] >= 0, sky, np.array(VOID)[None, None, :])
 # 霾：按视线上的距离（深度是沿视线方向的距离）
 dist = np.where(alpha[..., 0] > 0.5, zb, 0.0)
 fog = (1 - np.exp(-dist / FOG))[..., None]
+if "foge" in opt:   # 游戏里阿哈加尔用的距离雾（线性：fogs 起、foge 满；LightLooks：1200～88000）
+    fog = np.clip((dist - float(opt.get("fogs", 1200))) / (float(opt["foge"]) - float(opt.get("fogs", 1200))), 0, 1)[..., None]
 lit = colr / np.maximum(alpha, 1e-4)
 lit = lit * (1 - fog) + HAZE * fog
 out = lit * alpha + bgc * (1 - alpha)
