@@ -2624,11 +2624,77 @@ function Fx.init(G)
     end
   end
   -- 抛射的弹点火（服务器 shotIgn，或者时候到了还没收到）：发动机声、尾焰从这里开始，发动机的时间（双脉冲、助推段）从这里算
+  -- 导弹尾焰（用户 12-01 晚「发射导弹……主要在视觉效果上」跟战雷区别很大；11-28 尾焰说过「发光的实心球太卡通」）：
+  --   原来喷口是一颗实心的发光球。现在照战雷：喷口一个很亮的白芯（柔边光点，GLOW 贴图的粒子锁在喷口，一直对着镜头）+ 外面一圈暖色光晕，
+  --   火舌照旧是 MslSmoke 的那截（白黄 → 橙）；那颗球只当挂灯光、声音、粒子的架子（不画）。
+  --   点火那一下（导轨上发射：一出来；抛射的：掉一下以后）：一闪——大一圈的白光一瞬间收回去、灯光猛一亮，喷口往后喷一团烟（挂架、机翼底下罩一下）
+  local GLOW_TX, SMOKE_TX = VL.TX.GLOW, VL.TX.SMOKE
+  local function flameFx(holder, d)
+    d = math.max(0.35, d or 0.6)
+    local function em(size, col, tr, rate, life, le)
+      local pe = Instance.new("ParticleEmitter")
+      pe.Texture = GLOW_TX
+      pe.LockedToPart = true
+      pe.Speed = NumberRange.new(0)
+      pe.Lifetime = NumberRange.new(life, life * 1.3)
+      pe.Rate = rate
+      pe.Size = NumberSequence.new(size)
+      pe.Color = ColorSequence.new(col)
+      pe.Transparency = NumberSequence.new(tr)
+      pe.LightEmission, pe.LightInfluence = le, 0
+      pe.ZOffset = 0.5
+      pe.Enabled = false
+      pe.Parent = holder
+      return pe
+    end
+    return {
+      core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯
+      halo = em(d * 6.5, RGB(255, 172, 92), 0.55, 30, 0.08, 0.9),     -- 暖色光晕
+      flash = em(d * 16, RGB(255, 232, 200), 0.15, 0, 0.16, 1),       -- 点火那一闪（只 Emit 一下）
+      fsz = d * 16,
+    }
+  end
+  local function flameOn(s, on)
+    local f = s.flame
+    if not f or s.flameShown == on then return end
+    s.flameShown = on
+    f.core.Enabled, f.halo.Enabled = on, on
+  end
+  local function igniteFlash(s)
+    local f = s.flame
+    if not f then return end
+    f.flash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, f.fsz), NumberSequenceKeypoint.new(1, f.fsz * 0.35) })   -- 一闪：大一圈、一瞬间收回去
+    f.flash:Emit(1)
+    local pl = s.glow and s.glow:FindFirstChildOfClass("PointLight")
+    if pl then
+      pl.Brightness = 12
+      tween(pl, 0.35, { Brightness = 4 })
+    end
+    -- 喷口往后一团烟（发射的那一下挂架、机翼底下罩一下：战雷里导轨上一出来就是一团白烟）
+    if s.glow and s.v.Magnitude > 1 then
+      local pe = Instance.new("ParticleEmitter")
+      pe.Texture = SMOKE_TX
+      pe.Lifetime = NumberRange.new(1.2, 2.4)
+      pe.Speed = NumberRange.new(6, 14)
+      pe.SpreadAngle = Vector2.new(35, 35)
+      pe.Drag = 3
+      pe.EmissionDirection = Enum.NormalId.Back
+      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, (s.d or 0.6) * 3), NumberSequenceKeypoint.new(1, (s.d or 0.6) * 9) })
+      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+      pe.Color = ColorSequence.new(RGB(232, 230, 226))
+      pe.LightInfluence = 1
+      pe.Rate = 0
+      pe.Parent = s.glow
+      pe:Emit(7)
+      task.delay(2.6, function() pe:Destroy() end)
+    end
+  end
   local function ejIgnite(s)
     if not s.ejUntil then return end
     s.ejDur, s.ejUntil, s.ejg = s.t, nil, nil
     if s.glow and not s.roar then addRoar(s, s.glow, s.p) end
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
+    igniteFlash(s)
   end
   local function newShot(e)
     local kind = e.kind
@@ -2642,13 +2708,17 @@ function Fx.init(G)
     if aw and (kind == "missile" or kind == "bomb") and typeof(e.v) == "Vector3" and e.v.Magnitude > 0.1 then   -- 机载导弹、炸弹：按型号的外形（折叠翼展开）
       local cf = CFrame.lookAt(e.p, e.p + e.v)
       local mdl = WM.make(FXF, aw, cf, true)
-      local glow = nil
+      local glow, flame = nil, nil
       if kind == "missile" then
         glow = part(BALL, V(1.1, 1.1, 1.1) * math.max(1, aw.shape and aw.shape.d * 1.6 or 1), CFrame.new(e.p), RGB(255, 200, 120), Enum.Material.Neon, 0)
         glowOn(glow, RGB(255, 180, 100), 22, 4)   -- 尾焰照亮弹体和周围
+        if not aw.hyper then   -- 喷口的亮光：柔边光点（见 flameFx），球本身不画
+          glow.Transparency = 1
+          flame = flameFx(glow, aw.shape and aw.shape.d)
+        end
       end
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
-      flying[e.id] = { wm = mdl, glow = glow, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
+      flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e),   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）
         -- 指令 / 驾束制导的反坦克弹（突击、攻击、旋风……）绕纵轴顺时针转着飞（从后面看；用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
         spin = (kind == "missile" and (aw.guide == "cmd" or aw.beam == true)) and 15 or nil, roll = 0 }
@@ -2678,7 +2748,10 @@ function Fx.init(G)
         fs.ejUntil = os.clock() + e.ej + 0.25   -- 服务器的 shotIgn 丢了也照样点火
         fs.ejg = true
         if glow then glow.Transparency = 1 end
-      elseif glow then addRoar(flying[e.id], glow, e.p) end
+      elseif glow then
+        addRoar(flying[e.id], glow, e.p)
+        igniteFlash(flying[e.id])   -- 导轨上发射：一出来就点火，一闪
+      end
       if mine(e) and G.onMyShot then G.onMyShot(e) end   -- 自己打出去的：按 L 跟踪（MslCam.lua）
       return
     end
@@ -2846,7 +2919,7 @@ function Fx.init(G)
         if not burning and s.roar then stopRoar(s) end
         if s.glow then
           s.glow.CFrame = cf * CFrame.new(0, 0, s.half + (s.hyper and 2.5 or 0.5))
-          s.glow.Transparency = burning and 0 or 1
+          if s.flame then flameOn(s, burning) else s.glow.Transparency = burning and 0 or 1 end
         end
         if s.hyper then   -- 高超音速：尾迹交给 Trail；俯冲时弹头烧得发红（等离子体）
           if s.trail then s.trail.Enabled = s.lit end
