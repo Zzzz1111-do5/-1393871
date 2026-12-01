@@ -89,7 +89,8 @@ function TestLoad.init(G)
   tip.Name = "Tip"
   local texts = { cap, title, status, pct, tip }
 
-  local ST_KEY = { terrain = "tload.terrain", stream = "tload.stream", spawn = "tload.spawn", ["in"] = "tload.settle" }
+  -- targets：武器测试场（服务器 Armory.lua）出人以后摆三排靶子（几十辆车、飞机一起出来，客户端搭模型那几秒盖着）
+  local ST_KEY = { terrain = "tload.terrain", stream = "tload.stream", spawn = "tload.spawn", targets = "tload.targets", ["in"] = "tload.settle" }
   local S = {
     on = false,     -- 盖着
     k = 0,          -- 服务器说的进度
@@ -122,7 +123,7 @@ function TestLoad.init(G)
     gui.Enabled = true
     cap.Text = T("tload.cap")
     local it = okTT and TT and TT.byKey and type(key) == "string" and TT.byKey[key] or nil
-    title.Text = it and G.L(it.name, it.en) or ""
+    title.Text = it and G.L(it.name, it.en) or ((key == "armory") and T("arm.title") or "")   -- 武器测试场（Armory.lua）：没有车名
     tip.Text = T("ui.holdHangar")
   end
   local function hide(now)

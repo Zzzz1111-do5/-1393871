@@ -37,7 +37,8 @@ function Tech.init(G)
   --   crew[系]["位置"] = { xp = 乘员经验, sk = { 技能 = 级 } }（位置写成字符串：JSON 不认有空洞的数组）
   --   load[车] = { p = 预设, l = { 每个挂点的武器或 false }, f = 内油 }、ammo[车] = { 弹种 = 几发 }、skin[车] = { c, n, e }（见文件头「整备」）
   --   sets[车] = { ["1"～"3"] = { l, f } }：整备挂载页的三个「我的方案」（键写成字符串：JSON 不认有空洞的数组）
-  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {} } end
+  --   fav[车] = { [预设键 或 "c1"～"c3"] = true }：挂载表里加了收藏标记的方案（12-01，战雷挂载窗口的「添加收藏标记」；出击页的挂载方案收藏的排前面）
+  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {} } end
   local function T(P)
     local d = P.data
     if not d then return nil end
@@ -79,13 +80,21 @@ function Tech.init(G)
   -- 挂载：只收科技树里的飞机 / 直升机、有挂点的；每个挂点只能挂它能挂的（AD.cleanLoad，不对的清成空），内油 0.25～1（AD.cleanFuel）；
   --   p 是照哪套预设改的（认得的预设才记；改过几个挂点照样记着，界面写「（已改）」）。没给 l 只给了 p：按那套预设展开
   local function cleanTreeLoad(it, v)
-    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play)
+    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play, it.key)   -- 12-01：按科技树的版本查（F-16A 挂不了 AIM-120）
     if not d or not d.st or #d.st == 0 or type(v) ~= "table" then return nil end
     local p = nil
     if type(v.p) == "string" then
       for _, x in ipairs(d.presets or {}) do if x.key == v.p then p = v.p end end
     end
     local l = (type(v.l) == "table") and AD.cleanLoad(d, v.l) or AD.presetLoad(d, p)
+    -- 12-01 挂载照战雷以后，旧存档里这一版挂不了的弹（F-16A 的 AIM-120、歼-16 的霹雳-15……）清掉了：照它记的那套预设把那个挂点补上
+    --   （原来就空着的挂点不动；没记预设的就空着）
+    if type(v.l) == "table" and p then
+      local pl = AD.presetLoad(d, p)
+      for i in ipairs(l) do
+        if l[i] == false and type(v.l[i]) == "string" then l[i] = pl[i] end
+      end
+    end
     return { p = p, l = l, f = AD.cleanFuel(v.f) }
   end
   -- 配弹：认得的弹种、0～200 发、最多 8 种（同 Wt.lua wtAmmoSet）
@@ -117,6 +126,26 @@ function Tech.init(G)
       local o = (type(x) == "table") and cleanTreeLoad(it, { l = x.l, f = x.f }) or nil
       if o and type(x.l) == "table" then
         out[tostring(i)] = { l = o.l, f = o.f }
+        n += 1
+      end
+    end
+    return (n > 0) and out or nil
+  end
+  -- 收藏标记（12-01，挂载表的「添加收藏标记」）：只认这一架（科技树那一版）的预设键、"c1"～"c3"（三个「我的方案」），最多 FAV_MAX 个；一个都没有返回 nil
+  local FAV_MAX = 12
+  local function favKeyOk(it, k)
+    if type(k) ~= "string" then return false end
+    if k == "c1" or k == "c2" or k == "c3" then return true end
+    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play, it.key)
+    for _, p in ipairs((d and d.presets) or {}) do if p.key == k then return true end end
+    return false
+  end
+  local function cleanTreeFav(it, v)
+    if type(v) ~= "table" then return nil end
+    local out, n = {}, 0
+    for k, on in pairs(v) do
+      if on == true and n < FAV_MAX and favKeyOk(it, k) then
+        out[k] = true
         n += 1
       end
     end
@@ -163,6 +192,25 @@ function Tech.init(G)
       cur[tostring(slot)] = { l = o.l, f = o.f }
     end
     t.sets[key] = next(cur) and cur or nil
+    publish(P)
+    save(P)
+  end
+  -- 收藏标记：pk 预设键或 "c1"～"c3"，on 加 / 去
+  G.ACT.treeLoadFav = function(P, key, pk, on)
+    local t = T(P)
+    local it = type(key) == "string" and TT.byKey[key] or nil
+    if not t or not it or not favKeyOk(it, pk) then return end
+    t.fav = t.fav or {}
+    local cur = t.fav[key] or {}
+    if on == true then
+      local n = 0
+      for _ in pairs(cur) do n += 1 end
+      if n >= FAV_MAX and not cur[pk] then return end
+      cur[pk] = true
+    else
+      cur[pk] = nil
+    end
+    t.fav[key] = next(cur) and cur or nil
     publish(P)
     save(P)
   end
@@ -312,7 +360,7 @@ function Tech.init(G)
       end
     end
     -- 整备：挂载、配弹、涂装——只留认得的车，内容按上面 cleanTree* 再过一遍（改过挂点、弹种、涂装表以后，旧档里不对的清掉）
-    for f, clean in pairs({ load = cleanTreeLoad, ammo = cleanTreeAmmo, skin = cleanTreeSkin, sets = cleanTreeSets }) do
+    for f, clean in pairs({ load = cleanTreeLoad, ammo = cleanTreeAmmo, skin = cleanTreeSkin, sets = cleanTreeSets, fav = cleanTreeFav }) do
       for k, v in pairs(type(src[f]) == "table" and src[f] or {}) do
         local it = type(k) == "string" and TT.byKey[k] or nil
         local o = it and clean(it, v)
@@ -852,6 +900,7 @@ function Tech.init(G)
     return RangeMap, "zone", G.rangeReady == true
   end
   G.testWhere = function() local _, w, ok = chooseRM() return w, ok end   -- 测试用
+  G.testRM = chooseRM   -- 武器测试场（Armory.lua，用户 12-01）在哪摆靶子：跟试驾同一套挑法
   local function RM(s) return (s and s.rm) or G.testRange or RangeMap end
   -- 两个人几乎同时点试驾（用户 11-28「如果这个游戏里有两个人同时选择开始试驾怎么办」）：靶道号原来在点的那一刻算、人生出来（零点几秒，
   --   远处还要等流式加载几秒）以后才登记进 tests——这中间第二个人点，两个人分到同一条靶道，两辆车生在一起。现在点的那一刻先占着（reserved），
@@ -1064,6 +1113,7 @@ function Tech.init(G)
     G.testPrepT = now() - t0   -- 测试用：等了多久
     return true
   end
+  G.testPrep = prepArea   -- 武器测试场（Armory.lua）进场前也先把那一片写好、送过来（同一个加载画面）
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or not G.ACT.deploy then return end
@@ -1317,7 +1367,7 @@ function Tech.init(G)
       if not e then return end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
-      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play), nil)) then
+      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
         e.nukeBomber = true
         G.fx({ k = "nukeBomber", team = P.team, key = key, id = e.id })
         G.nukeBomberN = (G.nukeBomberN or 0) + 1   -- 测试用

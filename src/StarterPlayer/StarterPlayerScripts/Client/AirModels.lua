@@ -1559,10 +1559,12 @@ function AM.build(d, team, load)
         box(V(0.2, ch * 0.75, 5.6), CF(s * (cw / 2 + 0.15), -0.2, -3.2), skinD, MAT.Metal, "m",
           { f = function(c) return CF(0, 0, (c.door or 0) * 5.4) end })
         box(V(0.08, 1.4, 1.6), CF(s * (cw / 2 + 0.26), 0.8, -3.2), GLASS, MAT.Glass, "m", { f = function(c) return CF(0, 0, (c.door or 0) * 5.4) end })   -- 门上的窗
-        -- 舱门机枪
-        local gpz = d.door.z
-        box(V(0.25, 0.25, 3.6), CF(s * (cw / 2 + 0.9), 0.4, gpz) * CFrame.Angles(0, s * rad(90), 0), DARK, MAT.Metal)
-        box(V(0.4, 1.4, 0.4), CF(s * (cw / 2 + 0.5), -0.3, gpz), STEEL, MAT.Metal)
+        -- 舱门机枪（没有舱门机枪的不画：直-9W / 9WA 的 AirDefs 没写 door——原来照样取 d.door.z，零件拼的直-9 一搭就报错；武器测试场每一型都摆出来才看到）
+        if d.door then
+          local gpz = d.door.z
+          box(V(0.25, 0.25, 3.6), CF(s * (cw / 2 + 0.9), 0.4, gpz) * CFrame.Angles(0, s * rad(90), 0), DARK, MAT.Metal)
+          box(V(0.4, 1.4, 0.4), CF(s * (cw / 2 + 0.5), -0.3, gpz), STEEL, MAT.Metal)
+        end
       end
       local tz = cl * 0.35
       local T = d.tail

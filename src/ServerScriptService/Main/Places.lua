@@ -224,6 +224,8 @@ function Places.init(G)
       G.try("传送来试驾", G.ACT.testDrive, P, td.td)
     elseif type(td.battle) == "string" and G.ACT.matchJoin then
       G.try("传送来开战", G.ACT.matchJoin, P, td.battle)
+    elseif td.arm == true and G.ACT.armoryEnter then   -- 武器测试场（Armory.lua）
+      G.try("传送来武器测试场", G.ACT.armoryEnter, P)
     end
   end
   Players.PlayerAdded:Connect(function(pl) task.spawn(arrived, pl) end)
