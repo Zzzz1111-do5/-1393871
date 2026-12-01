@@ -1820,7 +1820,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 01:55 7f6ec43"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 02:19 09e451e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -70448,6 +70448,9 @@ function Coach.init(G)
     local ang = math.atan2(dy, dx)
     if rel.Z > 0 and math.abs(rel.X) < rel.Z * 0.25 then ang = math.pi / 2 end   -- 正后方：放在下沿
     local rx, ry = vs.X * 0.42, vs.Y * 0.36
+    -- 开飞机时下半圈收高一点（用户 12-01「飞机的观瞄锁定 有一些重叠」）：原来正后方的据点箭头落在屏幕高的 86% 处，
+    --   正好压在平显底下中间「已选武器 / 导引头」两行字上（WtFlight）——收到 74%，在那两行字上面
+    if G.fly and math.sin(ang) > 0 then ry = vs.Y * 0.24 end
     arrow.Position = UDim2.fromOffset(vs.X / 2 + math.cos(ang) * rx, vs.Y / 2 + math.sin(ang) * ry)
     aGlyph.Rotation = math.deg(ang) + 90   -- ▲ 本来朝上（−90°）
     local mine = (G.S and G.S.team) or "atk"
@@ -78079,9 +78082,10 @@ function Fly.init(G)
         return approach(cur, want, dt / 0.05)
       end
       -- 用户 11-30 晚「滚筒有些灵敏 要有个开始滚的过程」「飞机抬头机动稍微有一点点灵敏」：滚转 0.25 → 0.7 秒推满（按住慢慢滚起来，一秒后到 100°/s），
-      --   俯仰 0.25 → 0.35 秒
+      --   俯仰 0.25 → 0.35 秒。12-01「滚筒的机动稍微有那么一点点的迟钝 加一丁点的灵敏度就行」：滚转 0.7 → 0.5 秒推满
+      --   （滚起来快一点；最快照旧 100°/s，3.6 秒一圈是用户 11-30 定的，FlightModel ROLL_CMD）
       st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.35)
-      st.kR = ramp(st.kR or 0, rollIn, 0.7)
+      st.kR = ramp(st.kR or 0, rollIn, 0.5)
       st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end
@@ -132877,19 +132881,23 @@ function WtFlight.init(G)
       HG.vsText.Text = string.format("%.1f m/s", vsM)
     end
     local w = info.w
+    local seekD, seekP = nil, nil   -- 导弹小圈这一帧画多大、在哪（锁定框按它让开）
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
     if missile and bon and not st.eo and not st.bsight then
       local sk = info.seek   -- 空空弹的导引头（Fly.lua，用户 11-28 夜「锁定圈貌似比战雷小」）
       local locked = (sk and sk.state == "lock") or (not sk and lk and lk.on and lk.locked)
       local col = locked and RED or WHITE
-      local r0 = px(w.cone) * 2
-      -- 大圈：导引头能转到的范围（万向架）；旧式不能离轴的红外弹只有一个圈（战雷的 AIM-9B 那样）
+      -- 大圈：导引头能转到的范围（万向架）；旧式不能离轴的红外弹只有一个圈（战雷的 AIM-9B 那样）。
+      --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
+      --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
+      local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
       bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged)
       bigS.Color = col
       if sk then
         -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——
         --   红外弹没锁上时在机头前（随动雷达在雷达锁着的那架上、有头盔的在看着的方向），锁上了跟着目标；雷达弹雷达锁着谁就在谁身上
         local d0 = math.max(px(sk.r) * 2, 28)
+        seekD, seekP = d0, sk.on and sk.p or bp   -- 锁定框按它让开（下面 ③）
         smallC.Position, smallC.Visible = sk.on and sk.p or bp, true
         smallC.Size = UDim2.fromOffset(d0, d0)
         smallS.Color = col
@@ -132903,6 +132911,7 @@ function WtFlight.init(G)
         end
         smallC.Position, smallC.Visible = sp, true
         smallC.Size = UDim2.fromOffset(locked and 22 or 26, locked and 22 or 26)
+        seekD, seekP = locked and 22 or 26, sp
         smallS.Color = col
         smallS.Thickness = 1.6
       end
@@ -132975,6 +132984,25 @@ function WtFlight.init(G)
     elseif blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
       box.Visible = true
       box.Position = blk.p
+      -- 用户 12-01「飞机的观瞄锁定 有一些重叠 完全按照战雷的来」：原来导弹小圈（红）比锁定框（绿，30 像素）大一圈、两个缠在一起，
+      --   高度差压在框左下、敌机靠近机头时字压着 ⊕。照战雷：小圈在同一个目标上时框套在小圈外面（同心，留 7 像素），
+      --   距离 / 接近速度 / 高度差三行竖着写在框外、离画面中心远的那一边；目标往哪飞的小圈在框下面
+      local bs = 30
+      if seekD and seekP and smallC.Visible then
+        local dxy = Vector2.new(seekP.X.Offset - blk.p.X.Offset, seekP.Y.Offset - blk.p.Y.Offset)
+        if dxy.Magnitude < 12 then bs = math.max(bs, seekD + 14) end
+      end
+      box.Size = UDim2.fromOffset(bs, bs)
+      local leftSide = blk.p.X.Offset < cam.ViewportSize.X * 0.5 - 4
+      local ax = leftSide and 1 or 0
+      local ox = leftSide and -7 or 7
+      local al = leftSide and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
+      for i, l in ipairs({ bDist, bVc, bAlt }) do
+        l.AnchorPoint = V2(ax, 0)
+        l.Position = UD2(leftSide and 0 or 1, ox, 0, -3 + (i - 1) * 15)
+        l.TextXAlignment = al
+      end
+      asp.Position = UD2(0.5, 0, 1, 16)
       local m = (blk.dist or 0) / AD.M
       bDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
       bVc.Text = blk.vc and string.format("%d m/s", math.floor(blk.vc + 0.5)) or ""
