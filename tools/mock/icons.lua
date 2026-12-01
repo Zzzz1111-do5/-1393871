@@ -42,14 +42,14 @@ check(#wrong == 0, "型号 → 兵种都对" .. ((#wrong > 0) and ("：" .. tabl
 check(C.unitClass("cn_h6k") == "bomber" and C.unitClass("us_a10c") == "attacker", "科技树键也认得（cn_h6k 轰炸机、us_a10c 攻击机）")
 
 print("② 画出来")
-local holder = Instance.new("Frame")
+local holder = R.Instance.new("Frame")
 holder.Parent = me.PlayerGui
-local g = C.unitGlyph(holder, "spaa", 20, Color3.new(1, 0, 0))
+local g = C.unitGlyph(holder, "spaa", 20, R.Color3.new(1, 0, 0))
 local n0 = #g:GetChildren()
 check(n0 == #C.unitShapes.spaa and g:GetAttribute("Cls") == "spaa", "防空车图标：" .. n0 .. " 块")
-C.unitGlyphColor(g, Color3.new(0, 1, 0))
-check(g:GetChildren()[1].BackgroundColor3 == Color3.new(0, 1, 0), "换颜色")
-C.unitGlyphSet(g, "heli", 20, Color3.new(1, 1, 1))
+C.unitGlyphColor(g, R.Color3.new(0, 1, 0))
+check(g:GetChildren()[1].BackgroundColor3 == R.Color3.new(0, 1, 0), "换颜色")
+C.unitGlyphSet(g, "heli", 20, R.Color3.new(1, 1, 1))
 check(#g:GetChildren() == #C.unitShapes.heli and g:GetAttribute("Cls") == "heli", "同一个框换成直升机重画")
 
 print("③ 小地图：自己人的坦克画成兵种图标")
