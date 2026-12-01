@@ -2096,6 +2096,10 @@ R.services.UserInputService = service("UserInputService", { MouseBehavior = { E(
     GetMouseDelta = function()
       return R.frameDelta or newV2(0, 0)
     end,
+    -- 鼠标键按着没有（测试给 R.mouseHeld[Enum.UserInputType.MouseButton2] = true）
+    IsMouseButtonPressed = function(_, ut)
+      return (R.mouseHeld and R.mouseHeld[ut]) == true
+    end,
     GetFocusedTextBox = function() return nil end,
   },
 })
