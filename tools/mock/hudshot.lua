@@ -3,7 +3,7 @@
 --     tools/weapons/gunrender.mjs ads=… 拍同一个开镜画面的 3D 背景，hud_render.py 叠上去
 --   kind=jet / heli：开飞机（空中出发，前方一架敌机、地上一辆敌车）[id=j20] [alt=700]——看开飞机的界面（AirHud，用户 11-19 照 MWT 截图改）
 --     [lock=0.5]：锁定画到一半（菱形顺时针画了一半）；[outcone=1]：锁上以后把敌机挪到导弹离轴角外（菱形变黄）；[ir=1]：开热成像；
---     [roll=25]：带坡度；[clean=1]：截图前收起新手卡、作战简报；[bs=1]：开轰炸瞄准镜（F7）；[poi=1.5]：落点前方 1.5 秒处标目标点
+--     [roll=25]：带坡度；[clean=1]：截图前收起新手卡、作战简报；[bs=1]：开轰炸瞄准镜（F7）；[poi=1.5]：落点前方 1.5 秒处标目标点；[eo=1]：按 P 进光电视角
 --   [states=1]：弹药栏的打空 / 冷却（<out>_s1.json）、主炮损坏（<out>）各截一张，平时的截在 <out>_base.json；[vp=1920x1080] 按这个屏幕大小排版
 --   用户：开坦克要是 MWT 那套驾驶界面（截图），不要叠着旧界面。坐进一辆车、前方放一辆敌车开一会，
 --   把所有显示着的界面元素按 Roblox 的排版算出屏幕上的方框（1280×720，UDim2 + AnchorPoint + UIListLayout + UIScale 的近似），
@@ -142,6 +142,12 @@ if kind == "jet" or kind == "heli" then
   if roll and st2 then   -- 带一点坡度（看机头全息准心跟着机身滚转、有透视）
     st2.cf = st2.cf * R.CFrame.Angles(0, 0, math.rad(-roll))
     R.run(1 / 60)
+  end
+  -- eo=1：按 P 进光电视角（直升机 / 固定翼；看进去以后屏幕上画了什么）
+  if TEST_ARGS:find("eo=1", 1, true) and C.flyEO then
+    C.flyEO(true)
+    R.run(0.5)
+    check(st2 ~= nil and st2.eo == true, "按 P 进了光电视角")
   end
   if TEST_ARGS:find("ir=1", 1, true) and C.airThermal then
     C.airThermal(true)

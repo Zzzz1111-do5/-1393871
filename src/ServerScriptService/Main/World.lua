@@ -1198,6 +1198,15 @@ pcall(function()
     for k, v in pairs(vm) do if BM[k] == nil then BM[k] = v end end
   end
 end)
+-- 阿哈加尔的沙漠村落（DesertMeta，models/bld/desert.glb；12-01 用户「交战区的各种你从sketchfeb找模型换上吧」）：
+--   泥砖 / 水泥民房 ds_h* ds_c*、抹灰平房、石楼、塌了的泥砖房、清真寺、残破的宣礼塔、图阿雷格帐篷，同上并进来（HoggarBuild.lua 按占地挑、缩放）
+pcall(function()
+  local dm = RS:FindFirstChild("DesertMeta") and require(RS.DesertMeta)
+  if type(dm) == "table" then
+    BM = BM or {}
+    for k, v in pairs(dm) do if BM[k] == nil then BM[k] = v end end
+  end
+end)
 pcall(function() TURN = require(RS:WaitForChild("ImportTurn", 5)).TURN end)
 World.BM = BM
 

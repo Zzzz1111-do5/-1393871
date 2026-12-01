@@ -263,15 +263,76 @@ function HoggarBuild.build(World, root, G)
     tag(m, b, base, w, h, d, "hog_tent")
   end
   local BUILDERS = { adobe = adobe, ruin = ruin, mosque = mosque, minaret = minaret, chapel = chapel, hut = hut, pump = pump, wall = wall, tower = tower, tent = tent }
+
+  ---------------------------------------------------------------- 导入了 models/bld/desert.glb：摆 Sketchfab 上的写实模型（12-01 用户「交战区的各种你从sketchfeb找模型换上吧」）
+  --   土坯房（一层 / 两层）、小屋、废墟、帐篷、清真寺：按这座的占地挑一个比例最合适的（缩放不出 0.7～1.5 倍，门窗不会大得离谱），长边对齐、
+  --   随机掉个头；World.building 照 DesertMeta 拼原模型、加看不见的碰撞盒（挡人、挡车、挡子弹），炸多了照样塌（BldBase / BldSize）。
+  --   没导入（Studio 里还没「导入 3D」这个文件）照旧零件拼。清真寺的模型自带一座方形宣礼塔：用了它就不再另立宣礼塔
+  local DPOOL = {
+    one = { "ds_h3", "ds_h4", "ds_h5", "ds_c4", "ds_c5", "ds_arab1", "ds_arab2", "ds_deco", "ds_mud" },
+    two = { "ds_h1", "ds_h2", "ds_h6", "ds_c1", "ds_c2", "ds_stone", "ds_balc" },
+    ruin = { "ds_ruin" }, tent = { "ds_tent" }, mosque = { "ds_mosque" },
+  }
+  local BM = World.BM or {}
+  local mosqueModel = false
+  local nImp = 0
+  local function poolOf(b)
+    if b.k == "adobe" then return b.two and DPOOL.two or DPOOL.one end
+    if b.k == "hut" then return DPOOL.one end
+    return DPOOL[b.k]
+  end
+  local function imported(b)
+    local pool = poolOf(b)
+    if not pool or not World.importedBld then return false end
+    local L, S = math.max(b.w, b.d), math.min(b.w, b.d)
+    local cands = {}
+    for _, key in ipairs(pool) do
+      local info = BM[key]
+      if info and World.importedBld(key) then
+        local sc = math.min(L / info.w, S / info.d)
+        if b.k == "mosque" or b.k == "tent" or b.k == "ruin" then sc = math.clamp(sc, 0.4, 1.6) end
+        if sc >= 0.7 and sc <= 1.5 or b.k == "mosque" or b.k == "tent" or b.k == "ruin" then
+          -- 比例越接近 1、高越接近这座定的高越好
+          local cost = math.abs(math.log(sc)) + 0.5 * math.abs(math.log(info.h * sc / math.max(b.h, 1)))
+          table.insert(cands, { key = key, sc = sc, cost = cost })
+        end
+      end
+    end
+    if #cands == 0 then return false end
+    table.sort(cands, function(a, c) return a.cost < c.cost end)
+    local pick = cands[1 + math.floor(rnd(b, 61) * math.min(3, #cands)) % math.min(3, #cands)]
+    -- 长边对齐（模型的长边在 X 上），一半掉个头
+    local rot = (b.w >= b.d) and 0 or math.pi / 2
+    if rnd(b, 62) < 0.5 then rot += math.pi end
+    local lit = (b.k ~= "ruin" and b.k ~= "tent") and rnd(b, 63) < 0.18   -- 夜里五六户里一户门口亮着灯
+    local ok, base, m = pcall(World.building, bf, pick.key, b.x, b.z, rot, { scale = pick.sc, noLight = not lit })
+    if not ok or not m then return false end
+    if not m:GetAttribute("Imported") then
+      m:Destroy()
+      return false
+    end
+    m.Name = "Bld_hog_" .. b.id
+    m:SetAttribute("CityIdx", b.id)   -- 塌了以后电脑车的视线不再算它（Map.lineClear）
+    m:SetAttribute("DesertModel", pick.key)
+    if b.k == "mosque" then mosqueModel = true end
+    nImp += 1
+    return true
+  end
   local nB = 0
   for _, b in ipairs(Map.BLD) do
-    local ok, err = pcall(function() (BUILDERS[b.k] or adobe)(b) end)
+    local ok, err = pcall(function()
+      if b.k == "minaret" and mosqueModel then return end   -- 清真寺的模型自带宣礼塔
+      if imported(b) then return end
+      (BUILDERS[b.k] or adobe)(b)
+    end)
     if not ok then warn("[阿哈加尔] 第 " .. b.id .. " 座（" .. tostring(b.k) .. "）出错：" .. tostring(err)) end
     nB += 1
     if nB % 12 == 0 then task.wait() end
   end
   local nModel = 0
   G.hoggarBuilt = function() return nB end   -- 测试用
+  G.hoggarImported = function() return nImp, mosqueModel end   -- 测试用：几座摆的是导入的写实模型
+  if nImp > 0 then print(string.format("[阿哈加尔] 房子里 %d 座摆的是导入的写实模型（models/bld/desert.glb）", nImp)) end
 
   ---------------------------------------------------------------- 绿洲（A）：一口井（石砌井台、木架辘轳）、几处灌溉渠的土埂
 

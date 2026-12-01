@@ -37,6 +37,11 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-01 F 第二十六包（阿哈加尔的房子换成写实模型；用户「交战区的各种你从sketchfeb找模型换上吧」）：要导入一个新文件
+    · 「导入 3D」导入 models/bld/desert.glb（21 MB，20 种：泥砖 / 水泥平房、两层民房、抹灰平房、拱门土坯房、带阳台的楼、石楼、塌了的泥砖房（沙袋墙）、
+      清真寺（方形宣礼塔）、图阿雷格帐篷……都是 Sketchfab 上 CC-BY 的，带贴图，署名在 bld/desert_credits.txt），导进 Workspace 就行，保存地点。
+      块叫 B_ds_<键>__Body_<号>，开服自动收进 ReplicatedStorage.Imported.Bld；阿哈加尔的土堡村、绿洲、散村的房子（两百七十多座）按占地挑型号、缩放摆上，
+      都带看不见的碰撞盒（挡人、挡车、挡子弹），炸多了照样塌。没导入的话照旧用零件拼（位置、大小一样）
   （11 月 24 日起 A、B、D、E 几个 AI 会话各自编号：A 第一～八包、B 第二～六包、D 第四～八包、E 第一～七包，新的在上面）
   12-01 B 第十七包（直升机仪表照米-24 的截图重摆；用户「直升机 ui 没有按照游戏那样还原」）：只换脚本
     · 参数表挪到画面横向 17%、从屏高 46% 往下排，字跟着屏幕放大（1080p 约 18 号字）；一行接一行：
