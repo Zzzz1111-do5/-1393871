@@ -187,8 +187,9 @@ check(js.tgp ~= nil and js.tgp.em == nil, "再按 Y：回到地面点（AREA）"
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "又锁上车")
-js.tgpSlew = true
-js.eoYaw = js.eoYaw + 0.01
+R.mouseDelta = R.Vector2.new(4, 0)   -- 真挪一下鼠标（走 Fly.lua 鼠标那段：挪吊舱 + 放开锁的车；原来只设了 tgpSlew，车没放开）
+R.run(1 / 30)
+R.mouseDelta = R.Vector2.new(0, 0)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == nil, "挪一下鼠标：放开车，瞄准点照新的地方（AREA）")
 lookAt(tankTop())
@@ -216,7 +217,9 @@ check(selW("lt2"), "选上雷石-2")
 R.run(0.4)
 check(js.lasing == true, "选着激光弹：吊舱在照（LASE）")
 local L = jet.lase
-check(L ~= nil and L.tgt == tank and os.clock() - L.t < 0.35, "服务器记着照射点、照的是那辆车")
+-- 时间按模拟器的钟（R.clock，同游戏里的 os.clock）：测试脚本自己的 os.clock 是真的 CPU 时间，原来拿它比，这一项一直不对
+check(L ~= nil and L.tgt == tank and R.clock() - L.t < 0.35, string.format("服务器记着照射点、照的是那辆车（%s）",
+  L and string.format("照射点离车 %.0f 格、%.2f 秒前", (L.p - tank.root.CFrame.Position).Magnitude, R.clock() - L.t) or "没记着"))
 -- 投弹起点：前面几项飞了六七秒（六百多格 / 秒），飞机已经到车跟前了——这时候投，炸弹要往前飞六七千格才落地，导引一秒最多改 26 格 / 秒的
 --   水平速度，减不下来，从车头顶上飞过去（第 7、8 遍落在车旁 1351、6463 格）。真打的时候按投弹提示在几公里外投；
 --   这里把飞机放回车南边、比投弹距离再远 3.5 秒的地方（离车高 3200 格，往下看 17° 以上，车前的小坡挡不住），对着车飞过去再投
@@ -244,10 +247,15 @@ do
   js.cf = R.CFrame.lookAt(start, V3(tpos.X, alt, tpos.Z - 10000))
   js.vel = js.cf.LookVector * v
   js.vdir = js.cf.LookVector
+  -- 服务器那边一起挪（同 aircam.lua）：只挪客户端的话，服务器当成瞬移、把飞机拉回原处（第 9 遍投弹时飞机还在车跟前、高度也没变）
+  G.moveEnt(jet, js.cf)
+  jet.vel = js.vel
+  jet.syncT, jet.syncSlack = R.clock(), 160
   js.aimYaw, js.aimPitch = math.atan2(-js.cf.LookVector.X, -js.cf.LookVector.Z), 0
   R.run(0.5)
-  print(string.format("   飞机放到车南边 %.0f 格、高 %.0f 格（速度 %.0f）；吊舱还锁着车 %s、照着 %s", back, alt - tpos.Y, v,
-    tostring(js.tgp ~= nil and js.tgp.em == tank.model), tostring(js.lasing)))
+  local jp = jet.root.CFrame.Position
+  print(string.format("   飞机放到车南边 %.0f 格、高 %.0f 格（速度 %.0f；服务器那边离车 %.0f 格、高 %.0f）；吊舱还锁着车 %s、照着 %s", back, alt - tpos.Y, v,
+    (V3(jp.X, 0, jp.Z) - V3(tpos.X, 0, tpos.Z)).Magnitude, jp.Y - tpos.Y, tostring(js.tgp ~= nil and js.tgp.em == tank.model), tostring(js.lasing)))
 end
 local tSteer = 0
 T.runUntil(function()

@@ -1144,7 +1144,7 @@ function Fly.init(G)
     if G.bombImpact then return G.bombImpact(p0, v0) end
     local h = p0.Y - math.max(ground(p0.X, p0.Z), 0)
     local vy = -v0.Y
-    local tf = (vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
+    local tf = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR   -- h = vy·t + ½g·t²（vy 往下为正）
     local hit = p0 + V(v0.X, 0, v0.Z) * tf * 0.97
     return V(hit.X, math.max(ground(hit.X, hit.Z), 0), hit.Z), tf
   end
@@ -2942,7 +2942,7 @@ function Fly.init(G)
       if w and w.kind == "bomb" then
         local h = pos.Y - math.max(ground(pos.X, pos.Z), 0)
         local vy = -st.vel.Y
-        tti = (vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
+        tti = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GR * math.max(h, 0)))) / GR
       elseif w and (w.kind == "agm" or w.kind == "rkt") then
         tti = slant * AD.M / math.max(w.speed or 300, 1)
       end

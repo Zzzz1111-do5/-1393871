@@ -793,7 +793,9 @@ function Air.init(G)
     if s.w.guided and tp and s.age > 0.4 then
       local h = s.pos.Y - tp.Y
       local vy = -s.vel.Y
-      local tFall = (vy + math.sqrt(math.max(0, vy * vy + 2 * GRAV * math.max(h, 0)))) / GRAV
+      -- 落地时间：h = vy·t + ½g·t²（vy 往下为正）→ t = (−vy + √(vy² + 2gh)) / g。原来写成 (+vy + …)：往下掉得越快多算越多（掉到后半段多算二十几秒），
+      --   导引以为时间还多、一直减横向速度，激光弹 / 卫星弹都投近（测试 tgp.lua：离车 7936 格投，落在车前 1883 格）
+      local tFall = (-vy + math.sqrt(math.max(0, vy * vy + 2 * GRAV * math.max(h, 0)))) / GRAV
       tFall = math.max(tFall, 0.3)
       local need = V(tp.X - s.pos.X, 0, tp.Z - s.pos.Z) / tFall
       local cur = V(s.vel.X, 0, s.vel.Z)
