@@ -329,7 +329,9 @@ function HoggarFar.init(G)
     end
     local p00, p10, p01, p11 = V(x0, h00, z0), V(x1, h10, z0), V(x0, h01, z1), V(x1, h11, z1)
     local d = (abs(h00 - h11) <= abs(h10 - h01)) and 0 or 1
-    local t = 1 + 0.12 * c
+    -- 板厚（12-01 晚用户截图：远处一道道蓝的横条——两圈接缝的地方外圈比里圈高、高出的比外圈的板还厚，从缝里看到了地底下的天）：
+    --   0.12 格子 → 0.35 格子（1024 格的圈板厚 360 格），两圈高低差多少都盖得住；板顺着三角形的法线往下长，坡缓于 45° 不会从下面的坡里戳出来
+    local t = 1 + 0.35 * c
     local big = c >= BIG
     local w = cell.w
     if not w then
@@ -471,13 +473,37 @@ function HoggarFar.init(G)
     for L = 1, NL do planLevel(L) end
   end
   -- 收掉要死的格子（新的都拼好了，或者等了太久）
+  -- 这一格盖着的那片，别的圈拼好了没有：细一圈的 2 × 2（有的那几格都拼好了），或者粗一圈的那一格拼好了——
+  --   12-01 晚用户截图（远处一道道透出天的横条）：飞得快、活多的时候，原来要收的格子等 0.8 秒就收，新的还没拼到——露窟窿。
+  --   现在没盖住的不收（最多等 6 秒）
+  local function fineCovers(cell)
+    if cell.L <= 1 then return false end
+    local fc = lv[cell.L - 1].cells
+    local any = false
+    for di = 0, 1 do
+      for dk = 0, 1 do
+        local f = fc[ck(cell.i * 2 + di, cell.k * 2 + dk)]
+        if f then
+          if f.dying or not f.built then return false end
+          any = true
+        end
+      end
+    end
+    return any
+  end
+  local function coarseCovers(cell)
+    if cell.L >= NL then return false end
+    local cc = lv[cell.L + 1].cells[ck(cell.i // 2, cell.k // 2)]
+    return cc ~= nil and cc.built == true and not cc.dying
+  end
   local function reap(force)
     if st.nDying <= 0 then return end
     local t = now()
     for L = 1, NL do
       local cells = lv[L].cells
       for key, cell in pairs(cells) do
-        if cell.dying and (force or t - cell.dying > 0.8) then
+        local age = cell.dying and (t - cell.dying)
+        if age and (force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell)))) then
           if cell.queued then cell.dead = true end
           cellRelease(cell)
           cells[key] = nil
@@ -630,7 +656,8 @@ function HoggarFar.init(G)
       st.sorted = true
     end
     local pk = clamp(G.perfK or 1, 0.5, 1.3)
-    local budget = ((st.target < st.act or #q > 300) and 0.006 or 0.002) * pk
+    -- 活多（飞得快：前头一直有新的格子）给的时间跟着多（2 → 6 毫秒；原来 300 格以下一律 2 毫秒，排着的越积越多）
+    local budget = ((st.target < st.act) and 0.006 or (0.002 + 0.004 * min(#q, 300) / 300)) * pk
     if st.hidden then budget = 0.004 end
     local t0 = now()
     while #q > 0 and now() - t0 < budget do
