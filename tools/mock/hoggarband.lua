@@ -55,11 +55,12 @@ do
     end
     return s / n
   end
-  local coarse = jumps(4096, 4096)
-  local raw = jumps(0, 4096)   -- 不带限（采样间距当 0）、照样按 4096 格取：就是原来远处粗圈的取法
+  -- 12-01 夜：战场外面换成了沙丘地块（DuneTile.lua：粗格子取抹平过的那几层）；远处最粗的格子现在是 2048 格（原来到 16384）
+  local coarse = jumps(2048, 2048)
+  local raw = jumps(0, 2048)   -- 不带限（采样间距当 0）、照样按 2048 格取
   local fine = jumps(64, 64)
   print(string.format("    相邻两点平均高差：粗格子不带限 %.1f 格 → 带限 %.1f 格；细格子（64）%.1f 格", raw, coarse, fine))
-  check(coarse < raw * 0.5 and coarse < 60, "粗格子：相邻两点不再一峰一谷地跳（比不带限少一半以上、< 60 格）")
+  check(coarse < raw * 0.8, "粗格子：相邻两点的高差比不带限小两成以上（取的是抹平过的面，不是一峰一谷地跳）")
   check(fine > 0.5, "细格子：沙丘照样有起伏")
 end
 

@@ -470,7 +470,9 @@ function Depots.init(G)
         local bx = B.x + ((airStartN % 5) - 2) * (AS.spread or 600)
         local bz = B.z - face * (AS.back or 14000)
         local h = (d and d.bomber and AS.hBomber) or AS.h or 1800
-        local pos = V(bx, (Map.height(bx, bz)) + h, bz)
+        local gy = Map.height(bx, bz)
+        local alt = (d and d.bomber and AS.altBomber) or AS.alt   -- 按海拔给的（阿哈加尔 12-01 夜：1600 米）；没给的照旧离地 h
+        local pos = V(bx, alt and math.max(alt, gy + 1200) or (gy + h), bz)
         local spd = ((d and d.vMil) or 200) * 0.8
         e = G.spawnAircraftAir(P.team, vid, CFrame.lookAt(pos, pos + V(0, 0, face)), load, P, fuel, spd)
       else

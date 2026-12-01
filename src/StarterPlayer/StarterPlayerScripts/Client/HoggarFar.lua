@@ -5,18 +5,23 @@
 --   你那边根本建不出来：Roblox 要在游戏设置里开「Allow Mesh / Image APIs」、要实名，开了每台机器也只给八份左右的内存预算
 --   （几千块远处网格远远不够），建 MeshPart 一次还要卡二十多毫秒。
 --   现在不用 EditableMesh：三角形一片片用楔形零件（WedgePart，两块拼一个任意三角形）拼——Studio、上线、哪台机器都一样，没有预算
---   · 一圈套一圈（clipmap）：镜头脚下格子 32 格，往外每圈格子翻倍（64、128……16384），近的六圈 28 × 28 格、远的四圈 24 × 24 格，
---     最外一圈到镜头 ±20 万格：飞机交战区（±88000）哪儿往外看都还有地形，看不到图的边
+--   · 一圈套一圈（clipmap）：镜头脚下格子 32 格，往外每圈格子翻倍（64、128……2048），七圈、每圈 28 × 28 格（到镜头 ±2.9 万格）；
+--     再往外是「远场」：2048 格一块的斜板（一格一个普通零件，照这一格四个角的高度摆平面），飞着铺到 ±8.2 万格（29 公里）、贴地 ±4.9 万格；
+--     远场最外面一段慢慢抬到镜头的高度收口（像一只很浅的碗）：从天上往外看，地一直铺到地平线，底下不露天空盒下半截的蓝
+--     （12-01 用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）。
+--     全是普通零件（楔形、方块，每块不超过 2048 格）：原来 4096 格以上的三圈用 SpecialMesh 把楔形放大——新版 Studio 按零件自己的
+--     包围盒裁剪 / 遮挡剔除，放大出来的那部分常常被整块裁掉（论坛 2024-12～2025-09 好几个帖子，官方认了是包围盒对不上）
 --   · 每圈跟着镜头挪：只拼挪进来的那两行 / 两列，挪出去的等新的拼好了再收（不出窟窿）
---   · 圈和圈的接缝：每片三角形底下是一块有厚度的板（格子越大越厚），粗细两圈高低差一点时板的侧面挡着，看不到缝
+--   · 圈和圈的接缝（12-01 重做，用户截图「地形一层层错开、露着蓝缝」）：细的那圈最外面一排格子的外沿顶点不用自己的高度，
+--     直接落在粗一圈的面上（粗圈的顶点照它的高度，粗圈一条边的中点取两头的平均）——两圈在接缝上是同一条折线，没有高低差、没有缝；
+--     原来靠板的厚度遮（粗圈取周围最高、细圈取这一点，沙丘 / 山地里两边常差一两百格，板厚盖不住，从天上看一层层台阶、缝里露天）
 --   · 飞得高、飞得快：最细的几圈不拼（看不出来，还省零件）；一下子换了地方（出生、复活）先拼粗的、再一圈圈往细里补
 --   · 坦克战场那一块是体素：整格在里面的不拼；骑在边上的（只有最粗的几圈）沉下去一点、让体素盖着
 --     服务器还在写体素时（workspace 属性 TerrainBusy）里面也拼一份沉下去的，写完收掉
 --   · 离镜头远的那几圈（内圈半边 ≥ VOX_D）在体素那一块里也拼一份「替身」（12-01 用户「这个目前远处地型裁剪的太狠了看起来很出戏」）：
 --     Roblox 的体素地形离镜头远了按画质就不画了（画质档越低越近），远处那片原来就是个窟窿、露出天；替身的点取周围九个点里最低的、
 --     再沉下去一点——体素画着时盖住替身，体素没画时替身顶上。飞着的时候从 VOX_D 起就拼，地面上（坦克）从 VOX_D_GROUND 起
---   · 一个零件最大 2048 格（Roblox 上限）：4096 格以上的三圈用 SpecialMesh 的楔形放大
---   · 高度：最细一圈按地形函数的点；粗的取周围五个点里最高的（画面上的地只会比地形函数高一点，不会把山尖削掉）
+--   · 高度：最细一圈按地形函数的点；粗的在「这一点」和「周围五个点里最高的」中间取一半（山尖、岩顶不至于被削平，也不把整圈抬高一截）
 --   · 判撞地：坦克战场外面按这里画出来的地面（G.farGround：Fly.lua 撞地、Pebbles 摆石子）——看得见的地面就是撞的地面
 --     （12-01「天上有空气墙会撞死飞机」）
 --   · 颜色、材质和坦克战场的体素是同一套（12-01「战区和战区外的颜色风格也要统一」）：每片三角形用那里的地形材质（沙、砂岩、岩石、
@@ -38,9 +43,20 @@ function HoggarFar.init(G)
 
   ---------------------------------------------------------------- 一圈套一圈
   local C0 = 32                  -- 最细一圈的格子
-  local NL = 10                  -- 圈数：格子 32 × 2^(L-1)，到 16384
-  local NHALF = { 14, 14, 14, 14, 14, 14, 12, 12, 12, 12 }   -- 每圈半边几格（偶数）
-  local BIG = 4096               -- 格子到这么大：零件放不下（2048 上限），用 SpecialMesh 放大
+  local NL = 7                   -- 圈数：格子 32 × 2^(L-1)，到 2048（一个零件最大 2048 格）
+  local NHALF = { 14, 14, 14, 14, 14, 14, 14, 14, 14, 14 }   -- 每圈半边几格（偶数）
+  local BIG = math.huge          -- 不再用 SpecialMesh 放大（见上面）
+  local NF_AIR, NF_GROUND = 40, 32   -- 远场半边几格（格子同最粗那一圈）：飞着 8.2 万格（距离雾 8.8 万格雾满：LightLooks 阿哈加尔）/ 贴地 6.6 万格
+  local PEAK_K = 0.5             -- 粗的圈：这一点和周围最高之间取多少（0 就这一点、1 取最高）
+  -- 明暗修匀（12-01 用户截图：一片片三角面各亮各的，「低模」的样子）：零件是平面，引擎按每片自己的朝向打光，一格里两片三角形朝向差一点
+  --   亮度就差一截，满地锯齿似的明暗。这里照太阳方向把每片的颜色乘一个数，让它打完光的亮度等于「光滑曲面在这一点该有的亮度」
+  --   （光滑的法线：三个顶点处地形函数的坡度平均）：亮度 ∝ 环境光 + 直射 × max(0, 法线·太阳)，SHADE_A 是环境光比直射（估：照阿哈加尔白天的
+  --   光照设置，背光面大约是受光面的四成多）。估得不准也只是修得不够 / 略过一点，不会比不修更花
+  local SHADE_A = 0.65
+  do
+    local a = workspace:GetAttribute("FarShadeA")
+    if type(a) == "number" then SHADE_A = a end
+  end
   local SHADOW_C = 64            -- 格子不超过这个的投影子
   local BLEND_C = 128            -- 格子不小于这个的：颜色按周围五个点平均（一大片的平均色，不会一格格地闪）；细的按这一点自己的材质色
   local MACRO_K = 0.12            -- 大尺度深浅的幅度（× HoggarTerrain.macro 的 −0.6～0.6：±7% 上下）
@@ -49,14 +65,15 @@ function HoggarFar.init(G)
   -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
   --   最小半径外面的那一圈可能还没到——替身从更近的地方就垫上（体素到了盖住它，没到的时候不露窟窿）
   if G.streaming then VOX_D, VOX_D_GROUND = 1500, 2500 end
-  -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数"）：调小了跑得快
+  -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数[,远场半边格数]"）：调小了跑得快
   do
     local cfg = workspace:GetAttribute("FarMeshCfg")
     if type(cfg) == "string" then
-      local a, b = cfg:match("^(%d+),(%d+)$")
+      local a, b, f = cfg:match("^(%d+),(%d+),?(%d*)$")
       if a then
-        NL = tonumber(a)
+        NL = math.clamp(tonumber(a), 1, 7)
         for L = 1, NL do NHALF[L] = tonumber(b) end
+        if f ~= "" then NF_AIR, NF_GROUND = tonumber(f), tonumber(f) end
       end
     end
   end
@@ -65,14 +82,43 @@ function HoggarFar.init(G)
   for L = 1, NL do
     lv[L] = { L = L, c = C0 * 2 ^ (L - 1), n = NHALF[L], ox = nil, oz = nil, cells = {}, vc = {}, nv = 0, moved = false }
   end
+  -- 远场：记成第 NL + 1 层（格子和最粗那一圈一样大、同一套格线），一格一块斜板
+  local FL = NL + 1
+  lv[FL] = { L = FL, c = lv[NL].c, n = NF_GROUND, ox = nil, oz = nil, cells = {}, vc = {}, nv = 0, moved = false, far = true }
+  local FAR = lv[FL]
+  FAR.rimY, FAR.r1, FAR.seq = nil, 0, 0   -- 收口：最外沿抬到多高、从离中心多远起抬、变过几次（格子记着它拼的时候是第几次）
   local st = {
     act = NL, target = NL, targetT = 0, queue = {}, sorted = true, built = 0, nParts = 0, nDying = 0,
     lastPlan = 0, busy = false, hidden = false, lastP = nil, spd = 0, lastT = now(), errs = 0,
+    sun = nil, shadeSeq = 0, sweepL = 1, sweepKey = nil,
   }
+  local Lighting = game:GetService("Lighting")
+  -- 现在照着地面的那盏灯（太阳；落山以后是月亮）朝哪：明暗修匀用。转过 4° 以上记一个新版本（step 里慢慢把老版本的格子重新上色）
+  local function sunNow()
+    local d
+    local a = workspace:GetAttribute("FarSunDir")   -- 预览 / 测试：定死
+    if typeof(a) == "Vector3" and a.Magnitude > 0.1 then
+      d = a.Unit
+    else
+      local ok, s = pcall(function() return Lighting:GetSunDirection() end)
+      if ok and typeof(s) == "Vector3" and s.Y > 0.04 then
+        d = s
+      else
+        local okM, m = pcall(function() return Lighting:GetMoonDirection() end)
+        if okM and typeof(m) == "Vector3" and m.Y > 0.04 then d = m end
+      end
+    end
+    local old = st.sun
+    if (d == nil) ~= (old == nil) or (d and old and d:Dot(old) < 0.9976) then
+      st.sun = d
+      st.shadeSeq += 1
+    end
+  end
   local folder = nil
   local HT, sample, material = nil, nil, nil
   local cur = nil   -- 现在拼的是哪一块的地形："battle"（这一局的战场：Map.HT）/ "range"（训练场：Map.Range.FAR_T）
   local CX0, CX1, CZ0, CZ1 = 0, 0, 0, 0
+  local DUNE1 = nil   -- 这张图的沙丘地块从离中心多远起是「纯」的（HoggarTerrain.DUNE1；没有的图 nil）
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
 
@@ -84,7 +130,7 @@ function HoggarFar.init(G)
 
   ---------------------------------------------------------------- 零件池
   local PARK = CF(0, -60000, 0)
-  local poolW, poolS = {}, {}     -- 空着的楔形零件、SpecialMesh 楔形
+  local poolW, poolS, poolB = {}, {}, {}     -- 空着的楔形零件、SpecialMesh 楔形（不用了）、远场的方块
   local moveL, moveCF = {}, {}
   local function flush()
     if #moveL > 0 then
@@ -123,6 +169,26 @@ function HoggarFar.init(G)
     moveCF[#moveCF + 1] = PARK
     table.insert(big and poolS or poolW, p)
   end
+  local function takeB()
+    local p = table.remove(poolB)
+    if p then return p end
+    p = Instance.new("Part")
+    p.Anchored = true
+    p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+    p.CastShadow = false
+    p.Locked = true
+    p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+    p.Material = Enum.Material.Sand
+    p.CFrame = PARK
+    p.Parent = folder
+    st.nParts += 1
+    return p
+  end
+  local function giveB(p)
+    moveL[#moveL + 1] = p
+    moveCF[#moveCF + 1] = PARK
+    table.insert(poolB, p)
+  end
 
   ---------------------------------------------------------------- 顶点：高、颜色、材质
   local function ck(i, k) return (i + 1048576) * 2097152 + (k + 1048576) end
@@ -156,8 +222,11 @@ function HoggarFar.init(G)
       if c > 32 then
         hv = min(hv, (sample(x, z, 32)), (sample(x + o, z, 32)), (sample(x - o, z, 32)), (sample(x, z + o, 32)), (sample(x, z - o, 32)))
       end
+    elseif DUNE1 and (abs(x) == DUNE1 or abs(z) == DUNE1) and abs(x) <= DUNE1 and abs(z) <= DUNE1 then
+      -- 正好在「纯沙丘」那一片的边线上：外面可能是沙丘地块的网格（Client/DuneTiles.lua）——按不抹平的面取，和网格的边对得上
+      hv = (sample(x, z, 0))
     elseif L > 1 and not onCoreEdge(x, z) then
-      hv = max(h, h1, h2, h3, h4)
+      hv = h + (max(h, h1, h2, h3, h4) - h) * PEAK_K
     end
     -- 材质、颜色和坦克战场的体素是同一套（HoggarTerrain.material、HoggarTerrain.COLORS = World.lua 的 SetMaterialColor）：
     --   近的（格子 32、64）按这一点自己的材质色；粗的按周围五个点平均（一大片的平均色，远看体素也是这样混在一起的）
@@ -187,7 +256,7 @@ function HoggarFar.init(G)
     local mb, mw = 0, 0
     if HT.macro then mb, mw = HT.macro(x, z, c) end
     local kb = 1 + MACRO_K * mb
-    v = { h = hv, r = r * s * kb * (1 + 0.035 * mw), g = g * s * kb, b = b * s * kb * (1 - 0.06 * mw), m = m0 }
+    v = { h = hv, r = r * s * kb * (1 + 0.035 * mw), g = g * s * kb, b = b * s * kb * (1 - 0.06 * mw), m = m0, gx = dx, gz = dz }
     lev.vc[key] = v
     lev.nv += 1
     return v
@@ -253,14 +322,35 @@ function HoggarFar.init(G)
   -- cell = { L, i, k, sunk, w = { 四块 }, h = { h00, h10, h01, h11 }, d = 对角线（0：00—11，1：10—01）, built, dying, queued }
   local function cellRelease(cell)
     if cell.w then
-      local big = lv[cell.L].c >= BIG
-      for _, p in ipairs(cell.w) do give(p, big) end
+      if cell.L == FL then
+        for _, p in ipairs(cell.w) do giveB(p) end
+      else
+        local big = lv[cell.L].c >= BIG
+        for _, p in ipairs(cell.w) do give(p, big) end
+      end
       cell.w = nil
     end
     cell.built = false
   end
-  local function triColor(va, vb, vc)
-    return Color3.new(min(1, (va.r + vb.r + vc.r) / 3), min(1, (va.g + vb.g + vc.g) / 3), min(1, (va.b + vb.b + vc.b) / 3))
+  -- 这一片（法线 nf，朝上）的颜色该乘多少：光滑法线取几个顶点坡度的平均（gx、gz 的和、几个顶点）
+  local function shadeK(nf, gx, gz, nv)
+    local sun = st.sun
+    if not sun or SHADE_A <= 0 then return 1 end
+    local ns = V(-gx / nv, 1, -gz / nv).Unit
+    local k = (SHADE_A + max(0, ns:Dot(sun))) / (SHADE_A + max(0, nf:Dot(sun)))
+    return clamp(k, 0.55, 1.7) ^ 0.4545   -- 颜色是 sRGB 的数，亮度按线性算：开 2.2 次方
+  end
+  local function triColor(va, vb, vc, pa, pb, pc)
+    local g = 1
+    if pa and st.sun then
+      local n = (pb - pa):Cross(pc - pa)
+      local m = n.Magnitude
+      if m > 1e-6 then
+        n = (n.Y >= 0) and n / m or n / -m
+        g = shadeK(n, va.gx + vb.gx + vc.gx, va.gz + vb.gz + vc.gz, 3)
+      end
+    end
+    return Color3.new(min(1, (va.r + vb.r + vc.r) / 3 * g), min(1, (va.g + vb.g + vc.g) / 3 * g), min(1, (va.b + vb.b + vc.b) / 3 * g))
   end
   local SAND = Enum.Material.Sand
   -- 一片三角形的材质：三个点里多数的那种（和体素一样的纹理：沙、砂岩、岩石、玄武岩……）
@@ -273,6 +363,142 @@ function HoggarFar.init(G)
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = PARK
   end
+
+  ---------------------------------------------------------------- 远场：一格一块斜板（照四个角的高度摆的平面），最外面一段抬到镜头的高度收口
+  local FAR_T = 420   -- 板厚：相邻两块不共面，高低差靠侧面挡着（远场离镜头至少一万格，从哪看都是擦着地面的角度）
+  -- 收口：离远场中心 r1 以外的点，往最外沿的高度 rimY 抬（平滑），最外沿正好到 rimY（比镜头低一点点：地平线底下只留一丝）
+  local function farLift(x, z, h)
+    local rimY = FAR.rimY
+    if not rimY or rimY <= h then return h end
+    local c = FAR.c
+    local d = max(abs(x - FAR.ox * c), abs(z - FAR.oz * c))
+    local r1 = FAR.r1
+    if d <= r1 then return h end
+    local w = clamp((d - r1) / max(1, FAR.n * c - r1), 0, 1)
+    w = w * w * (3 - 2 * w)
+    return h + (rimY - h) * w
+  end
+  -- 这一格的平面：中心高、往 +X / +Z 每格升多少（四个角的最小二乘平面）
+  local function farPlane(cell)
+    local pl = cell.pl
+    if pl and cell.plSeq == FAR.seq then return pl[1], pl[2], pl[3] end
+    local c = FAR.c
+    local i, k = cell.i, cell.k
+    local x0, z0 = i * c, k * c
+    local h00, h10, h01, h11 = vtx(FL, i, k).h, vtx(FL, i + 1, k).h, vtx(FL, i, k + 1).h, vtx(FL, i + 1, k + 1).h
+    if cell.sunk then   -- 压着坦克战场（体素）那一块的：替身，沉下去一点（离镜头这么远体素不画；万一画着，体素盖住它）
+      local s = 6 + c * 0.04
+      h00, h10, h01, h11 = h00 - s, h10 - s, h01 - s, h11 - s
+    end
+    h00, h10, h01, h11 = farLift(x0, z0, h00), farLift(x0 + c, z0, h10), farLift(x0, z0 + c, h01), farLift(x0 + c, z0 + c, h11)
+    local hc = (h00 + h10 + h01 + h11) * 0.25
+    local sx = ((h10 + h11) - (h00 + h01)) / (2 * c)
+    local sz = ((h01 + h11) - (h00 + h10)) / (2 * c)
+    cell.pl, cell.plSeq = { hc, sx, sz }, FAR.seq
+    return hc, sx, sz
+  end
+  -- 这一格的板在它的角 (vi, vk) 上多高
+  local function farCornerH(cell, vi, vk)
+    local hc, sx, sz = farPlane(cell)
+    local c = FAR.c
+    return hc + sx * c * ((vi - cell.i) - 0.5) + sz * c * ((vk - cell.k) - 0.5)
+  end
+  local function cellBuildFar(cell)
+    local c = FAR.c
+    local hc, sx, sz = farPlane(cell)
+    local i, k = cell.i, cell.k
+    local tx = sqrt(1 + sx * sx)
+    local ex = V(1 / tx, sx / tx, 0)
+    local nrm = V(-sx, 1, -sz).Unit
+    local ez = ex:Cross(nrm)
+    -- 两个方向都有坡时这一格在斜面上是个平行四边形：板（长方形）按包住它算，再按 2048 封顶（陡的地方板短一点，留一道缝——擦着地面看过去看到的是后面那块板的侧面）
+    local sh = sx * sz / tx
+    local lx = min(2048, c * (tx + abs(sh)) * 1.004)
+    local lz = min(2048, c * sqrt(max(1e-6, 1 + sz * sz - sh * sh)) * 1.004)
+    local w = cell.w
+    if not w then
+      w = { takeB() }
+      cell.w = w
+    end
+    local p = w[1]
+    local size = V(lx, FAR_T, lz)
+    if p.Size ~= size then p.Size = size end
+    moveL[#moveL + 1] = p
+    moveCF[#moveCF + 1] = fromMatrix(V((i + 0.5) * c, hc, (k + 0.5) * c) - nrm * (FAR_T * 0.5), ex, nrm, ez)
+    local v00, v10, v01, v11 = vtx(FL, i, k), vtx(FL, i + 1, k), vtx(FL, i, k + 1), vtx(FL, i + 1, k + 1)
+    local gk = shadeK(nrm, v00.gx + v10.gx + v01.gx + v11.gx, v00.gz + v10.gz + v01.gz + v11.gz, 4)   -- 收口抬起来的那一截照没抬的地面的亮度
+    local col = Color3.new(min(1, (v00.r + v10.r + v01.r + v11.r) * 0.25 * gk), min(1, (v00.g + v10.g + v01.g + v11.g) * 0.25 * gk),
+      min(1, (v00.b + v10.b + v01.b + v11.b) * 0.25 * gk))
+    if p.Color ~= col then p.Color = col end
+    local m = v00.m
+    if v10.m == v01.m or v10.m == v11.m then m = v10.m elseif v01.m == v11.m then m = v01.m end
+    local mat = MATE[m] or Enum.Material.Sand
+    if p.Material ~= mat then p.Material = mat end
+    -- 这次拼的时候带没带收口的抬高（收口变了、圈挪了：planFar 把带着的、该带的重拼）
+    local d = max(abs((i + 0.5) * c - FAR.ox * c), abs((k + 0.5) * c - FAR.oz * c)) + c * 0.5
+    cell.lifted = FAR.rimY ~= nil and d > FAR.r1
+    cell.seq = FAR.seq
+    cell.h = nil
+    cell.shSeq = st.shadeSeq
+    cell.built = true
+  end
+
+  ---------------------------------------------------------------- 接缝：细圈外沿上的顶点落到粗一圈的面上
+  -- 粗一圈（P 层；最粗那一圈外面是远场）的格子 (ip, kp) 画出来的面，在它的顶点 (vi, vk) 多高；那一格不在计划里返回 nil
+  local function parentVH(P, ip, kp, vi, vk)
+    local lev = lv[P]
+    local cell = lev.cells[ck(ip, kp)]
+    if not cell or cell.dying then return nil end
+    if P == FL then return farCornerH(cell, vi, vk) end
+    local h = vtx(P, vi, vk).h
+    local sk = cell.sunk
+    if sk == "far" then
+      local c = lev.c
+      local x, z = vi * c, vk * c
+      if x > CX0 and x < CX1 and z > CZ0 and z < CZ1 then h -= 4 + c * 0.02 end
+    elseif sk then
+      h -= 6 + lev.c * 0.04
+    end
+    return h
+  end
+  -- 第 L 圈的顶点 (iv, kv) 在这一圈的外沿上：返回粗一圈在这一点的高度（没有粗圈的格子可以接：原样）
+  --   粗圈的格子是这一圈的两倍：这一点要么正好是粗圈的顶点，要么是粗圈一条边的中点（取两头的平均——粗圈那条边上就是这么高）；
+  --   远场和最粗那一圈同一套格线，都是顶点
+  local function snapH(L, iv, kv, hOwn, bi0, bi1, bk0, bk1)
+    local P = L + 1
+    if P > FL then return hOwn end
+    local half = P ~= FL
+    local onI = iv == bi0 or iv == bi1
+    local onK = kv == bk0 or kv == bk1
+    if onI then
+      local pi = half and iv // 2 or iv
+      local ip = (iv == bi1) and pi or pi - 1
+      if half and kv % 2 ~= 0 then
+        local kp = (kv - 1) // 2
+        local a, b = parentVH(P, ip, kp, pi, kp), parentVH(P, ip, kp, pi, kp + 1)
+        if a and b then return (a + b) * 0.5 end
+      else
+        local pk = half and kv // 2 or kv
+        local h = parentVH(P, ip, pk, pi, pk) or parentVH(P, ip, pk - 1, pi, pk)
+        if h then return h end
+      end
+    end
+    if onK then
+      local pk = half and kv // 2 or kv
+      local kp = (kv == bk1) and pk or pk - 1
+      if half and iv % 2 ~= 0 then
+        local ip = (iv - 1) // 2
+        local a, b = parentVH(P, ip, kp, ip, pk), parentVH(P, ip, kp, ip + 1, pk)
+        if a and b then return (a + b) * 0.5 end
+      else
+        local pi = half and iv // 2 or iv
+        local h = parentVH(P, pi, kp, pi, pk) or parentVH(P, pi - 1, kp, pi, pk)
+        if h then return h end
+      end
+    end
+    return hOwn
+  end
+
   local function cellBuild(cell)
     local L = cell.L
     local c = lv[L].c
@@ -292,9 +518,20 @@ function HoggarFar.init(G)
       local s = 6 + c * 0.04
       h00, h10, h01, h11 = h00 - s, h10 - s, h01 - s, h11 - s
     end
+    -- 接缝：这一格在这一圈最外面一排（cell.mb，planLevel 记的）——在外沿上的顶点落到粗一圈的面上
+    if (cell.mb or 0) ~= 0 then
+      local lev = lv[L]
+      local bi0, bi1, bk0, bk1 = lev.ox - lev.n, lev.ox + lev.n, lev.oz - lev.n, lev.oz + lev.n
+      if i == bi0 or k == bk0 then h00 = snapH(L, i, k, h00, bi0, bi1, bk0, bk1) end
+      if i + 1 == bi1 or k == bk0 then h10 = snapH(L, i + 1, k, h10, bi0, bi1, bk0, bk1) end
+      if i == bi0 or k + 1 == bk1 then h01 = snapH(L, i, k + 1, h01, bi0, bi1, bk0, bk1) end
+      if i + 1 == bi1 or k + 1 == bk1 then h11 = snapH(L, i + 1, k + 1, h11, bi0, bi1, bk0, bk1) end
+    end
     local p00, p10, p01, p11 = V(x0, h00, z0), V(x1, h10, z0), V(x0, h01, z1), V(x1, h11, z1)
     local d = (abs(h00 - h11) <= abs(h10 - h01)) and 0 or 1
     local t = 1 + 0.12 * c
+    -- 贴着沙丘地块网格的那一排（一条边在「纯沙丘」的边线上）：板加厚——网格的边顺着沙丘起伏、这里是一条直线，高出来的那一截底下不露空
+    if DUNE1 and (abs(x0) == DUNE1 or abs(x1) == DUNE1 or abs(z0) == DUNE1 or abs(z1) == DUNE1) then t = max(t, min(2000, 300 + 0.1 * c)) end
     local big = c >= BIG
     local w = cell.w
     if not w then
@@ -304,11 +541,11 @@ function HoggarFar.init(G)
     local A, B, Cc, D, E, F, ca, cb, ma, mb
     if d == 0 then
       A, B, Cc, D, E, F = p00, p10, p11, p00, p11, p01
-      ca, cb = triColor(v00, v10, v11), triColor(v00, v11, v01)
+      ca, cb = triColor(v00, v10, v11, p00, p10, p11), triColor(v00, v11, v01, p00, p11, p01)
       ma, mb = triMat(v00, v10, v11), triMat(v00, v11, v01)
     else
       A, B, Cc, D, E, F = p00, p10, p01, p10, p11, p01
-      ca, cb = triColor(v00, v10, v01), triColor(v10, v11, v01)
+      ca, cb = triColor(v00, v10, v01, p00, p10, p01), triColor(v10, v11, v01, p10, p11, p01)
       ma, mb = triMat(v00, v10, v01), triMat(v10, v11, v01)
     end
     local sh = (c <= SHADOW_C) and not cell.sunk
@@ -337,6 +574,7 @@ function HoggarFar.init(G)
     end
     cell.h = { h00, h10, h01, h11 }
     cell.d = d
+    cell.shSeq = st.shadeSeq
     cell.built = true
   end
 
@@ -362,7 +600,9 @@ function HoggarFar.init(G)
   end
 
   -- 这一圈现在该有哪些格子：和已有的比，多的排上、少的等新的拼好了再收
-  local function planLevel(L)
+  --   mb：这一格在这一圈最外面一排的哪几边（西 1、东 2、北 4、南 8；0 不在最外面一排）——外沿上的顶点要落到粗一圈的面上（cellBuild），
+  --   圈挪了以后原来在最外面的不在了、新到最外面的都要重拼；force：整个重排（粗圈哪些格子沉下去可能变了），最外面一排都重拼
+  local function planLevel(L, force)
     local lev = lv[L]
     if not lev.ox then return end
     local n, c = lev.n, lev.c
@@ -385,6 +625,8 @@ function HoggarFar.init(G)
       farIn = f.n * f.c >= (st.air and VOX_D or VOX_D_GROUND)
     end
     local want = {}
+    local dt = (cur == "battle") and G.duneTiles or nil   -- 沙丘地块导入了网格（Client/DuneTiles.lua）：归它画的格子这里不拼
+    if dt and not dt.on then dt = nil end
     for i = lev.ox - n, lev.ox + n - 1 do
       local x0 = i * c
       local x1 = x0 + c
@@ -395,15 +637,27 @@ function HoggarFar.init(G)
         if not (holeI and k >= hk0 and k <= hk1) then
           local z0 = k * c
           local z1 = z0 + c
-          if inX and z0 >= CZ0 and z1 <= CZ1 then
-            if busy then want[ck(i, k)] = true   -- 体素还在写：沉下去的替身
-            elseif farIn then want[ck(i, k)] = "far" end   -- 离镜头远：体素可能不画了，拼一份替身垫着
+          if dt and dt.covers(x0, z0, x1, z1) then
+            -- 网格画
+          elseif inX and z0 >= CZ0 and z1 <= CZ1 then
+            -- 体素还在写（没烘焙）/ 离镜头远（体素可能不画了）：拼一份替身垫着——里面的点取周围最低、再沉一点，战场边线上的点不动
+            --   （12-01 夜：原来体素还在写时整格一起沉，战场四周一圈台阶，从天上看是一道黑线）
+            if busy or farIn then want[ck(i, k)] = "far" end
           else
             local ride = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去（远的几圈按替身拼）
             want[ck(i, k)] = ride and (farIn and "far" or true) or false
           end
         end
       end
+    end
+    local bi0, bi1, bk0, bk1 = lev.ox - n, lev.ox + n, lev.oz - n, lev.oz + n
+    local function maskOf(i, k)
+      local m = 0
+      if i == bi0 then m += 1 end
+      if i + 1 == bi1 then m += 2 end
+      if k == bk0 then m += 4 end
+      if k + 1 == bk1 then m += 8 end
+      return m
     end
     for key, cell in pairs(cells) do
       local w = want[key]
@@ -414,8 +668,10 @@ function HoggarFar.init(G)
           cell.dying = nil
           st.nDying -= 1
         end
-        if w ~= cell.sunk then
+        local mb = maskOf(cell.i, cell.k)
+        if w ~= cell.sunk or mb ~= (cell.mb or 0) or (force and mb ~= 0) then
           cell.sunk = w
+          cell.mb = mb
           enqueue(cell)
         end
         want[key] = nil
@@ -423,22 +679,78 @@ function HoggarFar.init(G)
     end
     for key, w in pairs(want) do
       local cell = { L = L, i = key // 2097152 - 1048576, k = key % 2097152 - 1048576, sunk = w, built = false }
+      cell.mb = maskOf(cell.i, cell.k)
       cells[key] = cell
       enqueue(cell)
     end
     trimVerts(lev)
   end
+  -- 远场该有哪些格子：最粗那一圈外面一直到 ±FAR.n 格；压着坦克战场那一块的按替身（沉下去）；
+  --   收口的参数变了（FAR.seq）：带着抬高的、现在该带的重拼
+  local function planFar()
+    local base = lv[NL]
+    if not base.ox then return end
+    local c = FAR.c
+    FAR.ox, FAR.oz = base.ox, base.oz
+    local n = FAR.n
+    local hi0, hi1 = base.ox - base.n, base.ox + base.n - 1
+    local hk0, hk1 = base.oz - base.n, base.oz + base.n - 1
+    local cells = FAR.cells
+    local want = {}
+    local dt = (cur == "battle") and G.duneTiles or nil
+    if dt and not dt.on then dt = nil end
+    for i = FAR.ox - n, FAR.ox + n - 1 do
+      local x0 = i * c
+      local tX = x0 + c > CX0 and x0 < CX1
+      local holeI = i >= hi0 and i <= hi1
+      for k = FAR.oz - n, FAR.oz + n - 1 do
+        if not (holeI and k >= hk0 and k <= hk1) then
+          local z0 = k * c
+          if not (dt and dt.covers(x0, z0, x0 + c, z0 + c)) then
+            want[ck(i, k)] = tX and z0 + c > CZ0 and z0 < CZ1
+          end
+        end
+      end
+    end
+    local seq, r1, lifting = FAR.seq, FAR.r1, FAR.rimY ~= nil
+    local cx, cz = FAR.ox * c, FAR.oz * c
+    for key, cell in pairs(cells) do
+      local w = want[key]
+      if w == nil then
+        kill(cell)
+      else
+        if cell.dying then
+          cell.dying = nil
+          st.nDying -= 1
+        end
+        local liftNow = lifting and max(abs((cell.i + 0.5) * c - cx), abs((cell.k + 0.5) * c - cz)) + c * 0.5 > r1
+        if w ~= cell.sunk or ((liftNow or cell.lifted) and cell.seq ~= seq) then
+          cell.sunk = w
+          enqueue(cell)
+        end
+        want[key] = nil
+      end
+    end
+    for key, w in pairs(want) do
+      local cell = { L = FL, i = key // 2097152 - 1048576, k = key % 2097152 - 1048576, sunk = w, built = false }
+      cells[key] = cell
+      enqueue(cell)
+    end
+    trimVerts(FAR)
+  end
+  -- 先粗后细：细的那圈最外面一排要看粗一圈现在有哪些格子、沉没沉
   local function planAll()
-    for L = 1, NL do planLevel(L) end
+    planFar()
+    for L = NL, 1, -1 do planLevel(L, true) end
   end
   -- 收掉要死的格子（新的都拼好了，或者等了太久）
   local function reap(force)
     if st.nDying <= 0 then return end
     local t = now()
-    for L = 1, NL do
+    for L = 1, FL do
       local cells = lv[L].cells
       for key, cell in pairs(cells) do
-        if cell.dying and (force or t - cell.dying > 0.8) then
+        if cell.dying and (force or t - cell.dying > 2.5) then
           if cell.queued then cell.dead = true end
           cellRelease(cell)
           cells[key] = nil
@@ -481,7 +793,7 @@ function HoggarFar.init(G)
     local agl = max(0, p.Y - g)
     local cw = max(C0, agl / 12, spd / 11) / (k or 1)
     local L = floor(math.log(max(cw, C0) / C0, 2) + 1e-6) + 1
-    return clamp(L, 1, max(1, NL - 3))
+    return clamp(L, 1, max(1, NL - 2))
   end
 
   local start
@@ -494,6 +806,24 @@ function HoggarFar.init(G)
     local t = now()
     local dt = max(1e-3, t - st.lastT)
     st.lastT = t
+    sunNow()
+    -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
+    if #st.queue == 0 then
+      local L, key = st.sweepL, st.sweepKey
+      local cells = lv[L].cells
+      if key ~= nil and cells[key] == nil then key = nil end
+      for _ = 1, 240 do
+        local cell
+        key, cell = next(cells, key)
+        if key == nil then
+          L = (L % FL) + 1
+          cells = lv[L].cells
+          break
+        end
+        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell) end
+      end
+      st.sweepL, st.sweepKey = L, key
+    end
     local changed = false
     if st.lastP then
       local mv = (p - st.lastP).Magnitude
@@ -566,11 +896,40 @@ function HoggarFar.init(G)
         lev.moved = true
       end
     end
+    -- 远场：飞着铺得远、贴地近一点；收口——最外沿抬到比镜头低一点点（0.4% 半边长：约 0.23°），从离中心 r1 起慢慢抬
+    --   （离地越高抬得越早：坡度大约五分之一，再高也不早于四成半边长）；只抬比它低的地方（farLift）——坦克在平地上镜头比远处的地还低，
+    --   什么都不抬；开上山头、飞起来，远处才跟着抬到地平线。镜头高度变了不到 6%（至少 80 格）不动——每动一次外面那一截板都要重摆
+    local fn = (st.air and inBattle) and NF_AIR or NF_GROUND
+    local fR = fn * FAR.c
+    local rimY, r1 = nil, fR
+    if inBattle then
+      rimY = p.Y - 0.004 * fR
+      r1 = clamp(fR - 5 * max(aglC, 300), 0.4 * fR, 0.85 * fR)
+    end
+    local farCh = fn ~= FAR.n or (rimY == nil) ~= (FAR.rimY == nil)
+    if rimY and FAR.rimY and abs(rimY - FAR.rimY) > max(80, 0.06 * aglC) then farCh = true end
+    local base = lv[NL]
+    if base.moved and (FAR.rimY ~= nil or rimY ~= nil) then farCh = true end
+    -- 沙丘地块的网格（Client/DuneTiles.lua）铺的那一片挪了 / 刚摆出来 / 收了：哪些格子归它画变了，整个重排
+    do
+      local dt = G.duneTiles
+      local key = (dt and dt.on and dt.center) and (dt.center[1] * 8192 + dt.center[2]) or -1
+      if key ~= st.duneKey then
+        st.duneKey = key
+        changed = true
+        farCh = true
+      end
+    end
+    if farCh then
+      FAR.n, FAR.rimY, FAR.r1 = fn, rimY, r1
+      FAR.seq += 1
+    end
     if changed then
       applyWidth()
       planAll()
     else
-      for L = 1, NL do
+      if base.moved or farCh then planFar() end
+      for L = NL, 1, -1 do
         local lev = lv[L]
         if lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
       end
@@ -586,19 +945,26 @@ function HoggarFar.init(G)
       return
     end
     if not st.sorted then
-      for _, cell in ipairs(q) do cell.pri = cellDist(cell) end
+      local nNew = 0
+      for _, cell in ipairs(q) do
+        cell.pri = cellDist(cell)
+        if not cell.built then nNew += 1 end
+      end
       table.sort(q, function(a, b) return a.pri > b.pri end)   -- 从尾巴拿：近的在后面
       st.sorted = true
+      st.qNew = nNew
     end
     local pk = clamp(G.perfK or 1, 0.5, 1.3)
-    local budget = ((st.target < st.act or #q > 300) and 0.006 or 0.002) * pk
+    -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（收口、接缝那一排）：慢慢来
+    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or 0.002) * pk
     if st.hidden then budget = 0.004 end
     local t0 = now()
     while #q > 0 and now() - t0 < budget do
       local cell = table.remove(q)
       cell.queued = false
       if not cell.dead and lv[cell.L].cells[ck(cell.i, cell.k)] == cell then
-        local ok, err = pcall(cellBuild, cell)
+        if not cell.built then st.qNew = (st.qNew or 1) - 1 end
+        local ok, err = pcall((cell.L == FL) and cellBuildFar or cellBuild, cell)
         if ok then
           st.built += 1
         else
@@ -612,7 +978,9 @@ function HoggarFar.init(G)
 
   local running = false
   local function clearAll()
-    for L = 1, NL do
+    FAR.rimY, FAR.r1, FAR.n = nil, 0, NF_GROUND
+    FAR.seq += 1
+    for L = 1, FL do
       local lev = lv[L]
       for key, cell in pairs(lev.cells) do
         cellRelease(cell)
@@ -646,6 +1014,7 @@ function HoggarFar.init(G)
     end
     sample, material = HT.sample, HT.material
     CX0, CX1, CZ0, CZ1 = HT.CORE.x0, HT.CORE.x1, HT.CORE.z0, HT.CORE.z1
+    DUNE1 = (zone ~= "range") and HT.DUNE1 or nil
     table.clear(COL)
     table.clear(MATE)
     for name, c in pairs(HT.COLORS) do
@@ -734,8 +1103,12 @@ function HoggarFar.init(G)
       per[L] = n
       nC += n
     end
-    return { cells = nC, parts = st.nParts, free = #poolW + #poolS, queue = #st.queue, built = st.built, act = st.act, target = st.target,
-      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur }
+    local nF = 0
+    for _, cell in pairs(FAR.cells) do
+      if cell.built and not cell.dying then nF += 1 end
+    end
+    return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
+      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1 }
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end

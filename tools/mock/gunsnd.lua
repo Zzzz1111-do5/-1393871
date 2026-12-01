@@ -60,6 +60,8 @@ for _, id in ipairs(SL.bmg50.ids) do BMG[#BMG + 1] = "rbxassetid://" .. id end
 local function loaded()
   REAL.mg762 = { MG }
   REAL.bmg50 = { BMG[1], BMG[2], BMG[3], BMG[4] }
+  REAL.minigun = {}   -- 高射速航炮的加特林录音（⑤b）
+  for _, id in ipairs(SL.minigun.ids) do REAL.minigun[#REAL.minigun + 1] = "rbxassetid://" .. id end
 end
 loaded()
 local function onFx(list) R.as("client", function() C.onFx(list) end) end
@@ -179,23 +181,30 @@ R.run(1 / 30)
 check(gc ~= nil and not gc.on and gc.tails == 1, "松开空格马上收尾（不等超时）")
 R.run(1)
 sent = {}
-for i, w in ipairs(def.weapons) do if w == "ac30" then st.wi = i end end   -- 主武器选 2A42（宿主 Lua 没有 table.find）
+-- 主武器选 2A42（11-29 起 BMP-2 的炮是 VehDefs 的 ac2a42，不再是旧的 ac30；宿主 Lua 没有 table.find）：车上第一门连发的机关炮
+local ACID = nil
+for i, w in ipairs(def.weapons) do
+  local ww = VD.W[w]
+  if not ACID and ww and ww.kind == "shell" and (ww.rate or 1) < 0.5 and ww.fx == "ac" then ACID, st.wi = w, i end
+end
+check(ACID ~= nil, "BMP-2 有一门连发的机关炮（" .. tostring(ACID) .. "）")
+local ACW = VD.W[ACID or "ac2a42"]
 T.mouse(true)
 R.run(1)
 T.mouse(false)
 R.run(0.4)
-local ga = find("shot", "ac", "me:ac30")
+local ga = find("shot", "ac", "me:" .. tostring(ACID))
 local nv, rc = 0, 0
 for _, ev in ipairs(sent) do
   if ev.k == "vfire" then
     nv = nv + 1
-    if ev.r == VD.W.ac30.rate and ev.c == VD.W.ac30.cal then rc = rc + 1 end
+    if ev.r == ACW.rate and ev.c == ACW.cal then rc = rc + 1 end
   end
 end
-check(ga ~= nil and ga.shots >= 4 and ga.own, "左键 2A42：本地一发一发放（me:ac30，" .. tostring(ga and ga.shots) .. " 发）")
+check(ga ~= nil and ga.shots >= 4 and ga.own, "左键 2A42：本地一发一发放（me:" .. tostring(ACID) .. "，" .. tostring(ga and ga.shots) .. " 发）")
 check(nv > 0 and rc == nv, string.format("服务器的 vfire 带射速、口径（%d / %d 发）", rc, nv))
 check(find("shot", "ac", "v" .. tostring(e.id) .. ":") == nil, "服务器回来的 vfire 不再响（自己车的不多一串）")
-check(ga ~= nil and n0 >= 0 and math.abs(ga.sp - C.gunShotTone("ac", VD.W.ac30.cal)) < 1e-6, string.format("30 毫米按口径放慢（%.2f 倍）", ga and ga.sp or 0))
+check(ga ~= nil and n0 >= 0 and math.abs(ga.sp - C.gunShotTone("ac", ACW.cal)) < 1e-6, string.format("30 毫米按口径放慢（%.2f 倍）", ga and ga.sp or 0))
 
 print("⑤ 慢的航炮（M230）：按射速一发一发打拍子；快的（M61）照旧循环")
 local H = cam.CFrame.Position + V3(0, 80, 200)

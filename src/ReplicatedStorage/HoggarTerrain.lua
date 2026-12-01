@@ -29,6 +29,22 @@ T.clamp, T.smooth, T.lerp = clamp, smooth, lerp
 
 local PLAIN = 12
 T.PLAIN = PLAIN
+-- 沙丘地块（12-01 夜，用户「你就把这个地形当成8x8平方公里 然后 复制套用得了」：Rostenbach 的「Dune - Arrakis」，见 DuneTile.lua）：
+--   坦克交战区（±8400）里还是原来雕的那片宽谷（矮梁、石头城、干河……车要开、房子要摆）；从 DUNE0 起往外慢慢换成沙丘地块，
+--   DUNE1（12288 = 6 × 2048）以外整片都是它一块接一块平铺——台地、火山高原、盐沼这些原来雕在外面的都不要了。
+--   地块最低处落在 DUNE_BASE：谷底在十几到几十格，四周是一两百米高的沙丘（最高 875 格），像一片沙丘海中间的洼地
+local DT = require(script.Parent:WaitForChild("DuneTile"))
+T.DUNE = DT
+local DUNE0, DUNE1, DUNE_BASE = 8800, 12288, PLAIN
+T.DUNE0, T.DUNE1, T.DUNE_BASE = DUNE0, DUNE1, DUNE_BASE
+local function duneW(x, z)
+  local d = max(abs(x), abs(z))
+  if d <= DUNE0 then return 0 end
+  if d >= DUNE1 then return 1 end
+  local t = (d - DUNE0) / (DUNE1 - DUNE0)
+  return t * t * (3 - 2 * t)
+end
+T.duneW = duneW
 T.HALF = 91000
 -- 体素那一块（坦克的宽谷 + 四周的石头城、沙丘）：x ±6144、z ±14336（2048 的倍数：客户端远处那圈平地按 2048 一块对齐）
 -- 体素那一块：6 × 6 公里的坦克交战区（±8400，12-01 用户「坦克交战区做到6km x6km」）外面再留 1840 格，按 2048 对齐（远处地形一圈圈的格线正好落在边上）
@@ -253,16 +269,20 @@ local function starB(x, z, lam, seed, lod)
   return 0.188 + f * (star(x, z, lam, seed) - 0.188)
 end
 
+-- 12-01 夜（用户发了一张沙丘海的照片：「多弄点凹凸不平的丘想这样」）：坦克宽谷外面的沙地原来只有十来格高的缓起伏（最大的一层 28 格、
+--   四百多米一道），从天上看一马平川。谷外面三层沙丘都加高：一百多米一道的 10 → 16 格、两百多米一道的 10 → 38 格、四百多米一道的 28 → 72 格
+--   （二十多米高的沙丘，背风坡十几二十度），再加一层一公里半的大起伏；谷里（坦克开的地方）只高一点点（5 / 6 / 8 → 6 / 8 / 12 格）：
+--   车照样开得过、车体藏得住，房子、路不会被埋
 local function duneH(x, z, vd, erg, reg, X, Z, lod)
   local kv = smooth(0.86, 1.06, vd)
   local mod = 0.55 + 0.45 * noise(x / 6000, z / 6000, 9.9)
-  local a1 = (5 + 5 * kv) * (1 - 0.85 * reg)
-  local a2 = (8 + 20 * kv) * (1 - reg) * mod
+  local a1 = (6 + 10 * kv) * (1 - 0.85 * reg)
+  local a2 = (12 + 60 * kv) * (1 - reg) * mod
   local h = 0
   if lod < 160 then h += a1 * (cres(x, z, 330, 1.1, lod) - 0.3) end
-  if lod < 300 then h += (6 + 4 * kv) * (1 - reg) * (cres(x, z, 640, 1.6, lod) - 0.3) * (0.4 + 0.6 * mod) end
+  if lod < 300 then h += (8 + 30 * kv) * (1 - reg) * (cres(x, z, 640, 1.6, lod) - 0.3) * (0.4 + 0.6 * mod) end
   h += a2 * (cres(x, z, 1250, 2.2, lod) - 0.35)
-  h += (4 + 10 * kv) * noise(x / 4300, z / 4300, 5.5) * band(4300, lod)
+  h += (5 + 24 * kv) * noise(x / 4300, z / 4300, 5.5) * band(4300, lod)
   -- 沙海边上：一片片新月形沙丘往盆地里爬
   local edge = erg * (1 - erg) * 4
   if edge > 0.02 then h += 26 * edge * cres(x, z, 560, 6.1, lod) * smooth(-0.1, 0.4, noise(x / 2600, z / 2600, 6.2)) end
@@ -911,6 +931,8 @@ T.rocksAt = rocksAt
 ---------------------------------------------------------------- 合起来
 -- 不算岩石的地面：h、种类、砾石平原、aux（台地顶：峡谷深 0～1；火山高原：谷 0～1；沙地：顺风沙带 0～1）
 local function ground(x, z, lod)
+  local dw = duneW(x, z)
+  if dw >= 1 then return DUNE_BASE + DT.h(x, z, lod), K_SAND, 0, 0, 0 end   -- 外面：整片是沙丘地块
   local cd = coreDist(x, z)
   local b = baseLevel(x, z, cd)
   local vd = (cd <= 0) and valleyD(x, z) or 9
@@ -1036,6 +1058,11 @@ local function ground(x, z, lod)
     h = lerp(h, lv, sk)
     if sk > 0.6 then kind = K_SEBKHA end
   end
+  if dw > 0 then   -- 交战区外面一圈：往沙丘地块过渡
+    h += (DUNE_BASE + DT.h(x, z, lod) - h) * dw
+    reg *= 1 - dw
+    if dw > 0.55 then kind, aux = K_SAND, 0 end
+  end
   return h, kind, reg, aux, erg
 end
 sampleNoRock = function(x, z) return (ground(x, z, 0)) end
@@ -1068,6 +1095,8 @@ end
 function T.sample(x, z, lod)
   lod = lod or 0
   local h, kind, reg, aux, erg = ground(x, z, lod)
+  local dw = duneW(x, z)
+  if dw >= 1 then return h, K_SAND, 0, 0, 0, 0, 0, 0 end   -- 沙丘地块：没有岩石
   if kind == K_SEBKHA or kind == K_WADI then return h, kind, 0, 0, 0, reg, 0, aux end
   local top, cr, rk, sandAdd, rh = rocksAt(x, z, lod)
   -- 石头城（只在沙地、碎石坡上）
@@ -1093,8 +1122,10 @@ function T.sample(x, z, lod)
       end
     end
   end
+  if dw > 0 then sandAdd *= 1 - dw end
   if sandAdd > 0 and (kind == K_SAND or kind == K_PLAT) then h += sandAdd end
-  if top > h then
+  if dw > 0 and top > h then top = h + (top - h) * (1 - dw) end   -- 过渡那一圈：岩石慢慢埋进沙里
+  if top > h + ((dw > 0) and 1.5 or 0) then
     return top, K_ROCK, top - h, cr, rk, reg, rh, aux
   end
   return h, kind, 0, 0, 0, reg, 0, aux
@@ -1169,12 +1200,15 @@ end
 -- 材质的颜色（World.lua 写地形前 SetMaterialColor、客户端远处的地形网格用同一套）：撒哈拉的金黄沙、浅赭的砂岩、深红褐的沙漆岩面和裂缝、
 --   黑玄武岩、深褐的砾石、发白的盐壳、盐沼边的湿泥
 -- 12-01 盲评：沙要更亮更黄（参考图近处 248,200,114）、岩石比沙暗两三成（188,140,92）、裂缝深褐、玄武岩是灰褐（不发黑）
+-- 12-01 夜（用户截图 + 「你把这泛黑的地方也改成黄色吧」）：岩石、玄武岩、砾石、裸地原来是深褐 / 灰黑（Rock 100,72,52、Basalt 98,86,78……），
+--   背光的面打出来发黑，和金黄的沙子差得太多、一块块的。都提到黄 / 赭黄一路（还留一点深浅：岩石比沙子暗两成左右）；
+--   坦克战场的体素（World.lua SetMaterialColor）和远处地形（Client/HoggarFar.lua）用的是同一张表，一起变
 T.COLORS = {
-  Sand = { 238, 192, 112 }, Sandstone = { 190, 142, 96 }, Rock = { 100, 72, 52 }, Basalt = { 98, 86, 78 }, Slate = { 124, 106, 92 },
-  Ground = { 146, 108, 74 }, Salt = { 228, 216, 194 }, Mud = { 132, 104, 78 }, LeafyGrass = { 102, 110, 56 }, Grass = { 112, 116, 60 },
-  Asphalt = { 60, 58, 56 }, Limestone = { 204, 164, 116 }, Cobblestone = { 150, 112, 80 }, Concrete = { 168, 160, 148 },
+  Sand = { 238, 192, 112 }, Sandstone = { 216, 170, 104 }, Rock = { 190, 148, 94 }, Basalt = { 168, 136, 92 }, Slate = { 182, 146, 98 },
+  Ground = { 208, 164, 102 }, Salt = { 228, 216, 194 }, Mud = { 196, 156, 102 }, LeafyGrass = { 102, 110, 56 }, Grass = { 112, 116, 60 },
+  Asphalt = { 60, 58, 56 }, Limestone = { 224, 182, 116 }, Cobblestone = { 202, 160, 104 }, Concrete = { 168, 160, 148 },
   Pavement = { 150, 140, 128 }, Snow = { 232, 226, 216 }, Glacier = { 200, 196, 186 }, Ice = { 200, 196, 186 }, Brick = { 150, 96, 70 },
-  WoodPlanks = { 130, 96, 66 }, CrackedLava = { 70, 52, 44 },
+  WoodPlanks = { 130, 96, 66 }, CrackedLava = { 150, 118, 82 },
 }
 
 -- 最高的地形（Map.rayGround 在这以下一步步找落点）：火山颈的顶、火山高原的顶
@@ -1191,6 +1225,7 @@ do
       if h > hi then hi = h end
     end
   end
+  hi = max(hi, DUNE_BASE + DT.RELIEF)   -- 沙丘地块的丘顶
   T.MAXH = math.ceil(hi + 160)
 end
 

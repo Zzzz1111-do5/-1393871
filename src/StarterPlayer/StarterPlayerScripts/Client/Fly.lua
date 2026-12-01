@@ -1719,11 +1719,21 @@ function Fly.init(G)
   ---------------------------------------------------------------- 物理：固定翼
 
   local function key(k) return UIS:IsKeyDown(k) end
-  local function crash()
+  -- why：谁判的（ground 机身碰到地面 / hit 顺着速度方向的射线撞到东西 / heli 直升机砸地），info：那一刻的数。
+  --   12-01 用户「现在飞机测试驾驶开一下就会坠机」在我这边复现不出来：Studio 里把原因写在屏幕上、Output 里（截图就看得到是哪一条判的）
+  local function crash(why, info)
     if st.crashed then return end
     st.crashed = true
-    G.R.Drive:FireServer({ op = "crash", hit = true })
+    st.crashWhy, st.crashInfo = why, info
+    G.lastCrash = { why = why, info = info, t = os.clock() }
+    G.R.Drive:FireServer({ op = "crash", hit = true, why = why })
     if G.shake then G.shake(1) end
+    local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
+    if okS and studio then
+      local msg = "坠毁原因（调试）：" .. tostring(why) .. ((info and info ~= "") and ("——" .. tostring(info)) or "")
+      print("[全面大战场] " .. msg)
+      if G.toast and not G.perfFixed then G.toast(msg, "bad") end
+    end
   end
 
   -- 质量（kg）和外挂的阻力系数增量：空重 + 内油（st.fuel 几成）+ 副油箱里的油（st.fuelX，按内油的几成）+ 挂着的弹 / 副油箱（按外形估的重量）；
@@ -2316,7 +2326,8 @@ function Fly.init(G)
             if G.shake then G.shake(0.5) end
           end
         else
-          crash()
+          crash("ground", string.format("机身高 %.0f、地面 %.0f（%s）、速度 %.0f、下沉 %.0f、坡度 %.0f°、俯仰 %.0f°、起落架 %.1f",
+            pos.Y, g, fg and "画出来的远处地形" or "地形函数", st.spd or 0, -(st.vel and st.vel.Y or 0), bank, pitch, st.gear or 0))
         end
       end
     end
@@ -2560,7 +2571,7 @@ function Fly.init(G)
     if fg then g = fg elseif pos.Y - d.gearH <= g then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
     if pos.Y - d.gearH <= g then
       local overSea = g <= 0.4 and not AD.onDeck(Map, pos.X, pos.Z)
-      if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash() end
+      if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash("heli", string.format("下沉 %.0f%s", -(st.vy or 0), overSea and "、落在水面" or "")) end
       if not st.ground and not st.crashed and st.vy < -5 then touchdown(-st.vy, false) end
       pos = V(pos.X, g + d.gearH, pos.Z)
       st.vy = math.max(st.vy, 0)
@@ -3094,7 +3105,10 @@ function Fly.init(G)
       local stepV = st.vel * dt * 1.6
       if stepV.Magnitude > 0.5 and not st.ground then
         local res = workspace:Raycast(st.cf.Position, stepV + stepV.Unit * d.L * 0.4, mapParams)
-        if res and res.Normal.Y < 0.6 then crash() end
+        if res and res.Normal.Y < 0.6 then
+          local okN, nm = pcall(function() return res.Instance:GetFullName() end)
+          crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y))
+        end
       end
       -- 飞出作战区（±Map.PLAY，约 5 公里）：自动掉头（喷气机掉头半径七八百格）；再往外硬拦住（服务器在 Map.PLAY + 1200 以外不认）
       local p = st.cf.Position

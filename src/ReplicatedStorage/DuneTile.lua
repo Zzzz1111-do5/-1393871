@@ -1,0 +1,105 @@
+--!native
+-- 全面大战场——沙丘地块（用户 12-01：Sketchfab 上 Rostenbach 的「Dune - Arrakis (WIP)」，CC BY 4.0——
+--   「你就把这个地形当成8x8平方公里 然后 复制套用得了」）：一块 22528 格见方（11 × 2048，约 8 公里）的沙丘，四条边修成接得上，一块接一块平铺。
+--   高度表 256 × 256（DuneTileA / DuneTileB，tools/models/dune_tile.py 从原模型取的），这里按周期的 Catmull-Rom 取任意一点的高——
+--   同一份数切出来的光滑网格（models/terrain/dune_arrakis.glb，Client/DuneTiles.lua 摆）每个顶点就在这张面上：看见的沙丘就是撞得到的沙丘。
+--   D.h(x, z, lod)：这一点比地块最低处高多少格（0～RELIEF）。lod 是取样的间距（远处地形的格子）：比两格高度表还粗的换抹平过的那几层
+--   （一道沙丘只取到一两个点会一峰一谷地乱跳）
+local D = {}
+local M = require(script.Parent:WaitForChild("ImportedDune"))
+local N = 256
+local RELIEF = M.RELIEF
+D.L, D.N, D.RELIEF, D.PN, D.PS = M.L, N, RELIEF, M.PN, M.PS
+local CELL = M.L / N
+local floor = math.floor
+
+local H = table.create(N * N, 0)   -- H[i * N + j + 1]：i 沿 X、j 沿 Z
+do
+  local AL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  local val = {}
+  for i = 1, 64 do val[string.byte(AL, i)] = i - 1 end
+  local byte = string.byte
+  local k = 0
+  for _, name in ipairs({ "DuneTileA", "DuneTileB" }) do
+    local s = require(script.Parent:WaitForChild(name))
+    for p = 1, #s, 3 do
+      local a, b, c = byte(s, p, p + 2)
+      k += 1
+      H[k] = (val[a] * 4096 + val[b] * 64 + val[c]) / 65535 * RELIEF
+    end
+  end
+  if k ~= N * N then error("沙丘地块的高度表不全（" .. k .. " / " .. N * N .. "）：DuneTileA / DuneTileB 没换全？") end
+end
+-- 抹平过的几层：每层把上一层 2 × 2 取平均（第 m 层一格 = 2^m 格高度表，结点在那 2^m 个点的正中）
+local MIP, MN = {}, {}
+do
+  local src, n = H, N
+  for m = 1, 4 do
+    local hn = n // 2
+    local dst = table.create(hn * hn, 0)
+    for i = 0, hn - 1 do
+      for j = 0, hn - 1 do
+        local a = (2 * i) * n + 2 * j + 1
+        dst[i * hn + j + 1] = (src[a] + src[a + 1] + src[a + n] + src[a + n + 1]) * 0.25
+      end
+    end
+    MIP[m], MN[m] = dst, hn
+    src, n = dst, hn
+  end
+end
+local mean = 0
+for i = 1, N * N do mean += H[i] end
+D.MEAN = mean / (N * N)
+
+local function cubic(u, v)
+  local i0, j0 = floor(u), floor(v)
+  local t, s = u - i0, v - j0
+  local t2, s2 = t * t, s * s
+  local a0 = ((-t + 2) * t - 1) * t * 0.5
+  local a1 = ((3 * t - 5) * t2 + 2) * 0.5
+  local a2 = ((-3 * t + 4) * t + 1) * t * 0.5
+  local a3 = (t - 1) * t2 * 0.5
+  local b0 = ((-s + 2) * s - 1) * s * 0.5
+  local b1 = ((3 * s - 5) * s2 + 2) * 0.5
+  local b2 = ((-3 * s + 4) * s + 1) * s * 0.5
+  local b3 = (s - 1) * s2 * 0.5
+  local j1 = j0 % N
+  local jm, j2, j3 = (j1 - 1) % N + 1, (j1 + 1) % N + 1, (j1 + 2) % N + 1
+  j1 += 1
+  local i1 = i0 % N
+  local r0 = ((i1 - 1) % N) * N
+  local r1 = i1 * N
+  local r2 = ((i1 + 1) % N) * N
+  local r3 = ((i1 + 2) % N) * N
+  return a0 * (H[r0 + jm] * b0 + H[r0 + j1] * b1 + H[r0 + j2] * b2 + H[r0 + j3] * b3)
+    + a1 * (H[r1 + jm] * b0 + H[r1 + j1] * b1 + H[r1 + j2] * b2 + H[r1 + j3] * b3)
+    + a2 * (H[r2 + jm] * b0 + H[r2 + j1] * b1 + H[r2 + j2] * b2 + H[r2 + j3] * b3)
+    + a3 * (H[r3 + jm] * b0 + H[r3 + j1] * b1 + H[r3 + j2] * b2 + H[r3 + j3] * b3)
+end
+local function linear(P, n, u, v)
+  local i0, j0 = floor(u), floor(v)
+  local t, s = u - i0, v - j0
+  local i1, j1 = i0 % n, j0 % n
+  local i2, j2 = (i1 + 1) % n, (j1 + 1) % n
+  local a = P[i1 * n + j1 + 1] * (1 - s) + P[i1 * n + j2 + 1] * s
+  local b = P[i2 * n + j1 + 1] * (1 - s) + P[i2 * n + j2 + 1] * s
+  return a + (b - a) * t
+end
+function D.h(x, z, lod)
+  if lod and lod > 180 then
+    local m = (lod > 1500) and 4 or ((lod > 750) and 3 or ((lod > 380) and 2 or 1))
+    local k = 2 ^ m
+    local o = (k - 1) * 0.5
+    return linear(MIP[m], MN[m], (x / CELL - o) / k, (z / CELL - o) / k)
+  end
+  return cubic(x / CELL, z / CELL)
+end
+-- 这一点的坡度（往 +X、+Z 每格升多少）
+function D.grad(x, z)
+  local e = 6
+  return (cubic((x + e) / CELL, z / CELL) - cubic((x - e) / CELL, z / CELL)) / (2 * e),
+    (cubic(x / CELL, (z + e) / CELL) - cubic(x / CELL, (z - e) / CELL)) / (2 * e)
+end
+D.CREDIT = "Dune - Arrakis (WIP) by Rostenbach (sketchfab.com/Rostenbach), CC BY 4.0 — resampled, made seamless, vertical scale 0.75"
+
+return D

@@ -1175,7 +1175,11 @@ function Tech.init(G)
       --   直升机照旧在靶区上方 140 格悬停出来
       skyV = heli and 0 or (((d and d.vMil) or 200) * 0.8)
       local b0 = airBase - Vector3.new(0, 0, -1) * math.min(skyV * RUNIN, 12000)
-      skyAt = Vector3.new(b0.X, G.Map.height(b0.X, b0.Z) + (heli and 140 or (W.airSpawnH or 1200)), b0.Z)
+      -- 高度：离脚下地面 airSpawnH 格；这张图给了出生海拔的（阿哈加尔 AIR_START.alt：1600 米，12-01 夜用户「在1600米 能够看到全部的景象」）
+      --   固定翼按那个海拔出来——四周的沙丘、山都在脚下，一出来整片地形都看得见，也不会平飞着撞上前面的山
+      local gy0 = G.Map.height(b0.X, b0.Z)
+      local AS0 = (not heli) and G.Map.AIR_START or nil
+      skyAt = Vector3.new(b0.X, heli and (gy0 + 140) or math.max(gy0 + (W.airSpawnH or 1200), (AS0 and AS0.alt) or 0), b0.Z)
     end
     -- 先把要看的那几片加载好（见上面 prepArea）：坦克看出生点一圈、每辆靶车那儿；飞机看跑道 / 直升机坪（空中出生的看出生那一圈）、空中靶区
     local view = sky and skyAt or spawnAt

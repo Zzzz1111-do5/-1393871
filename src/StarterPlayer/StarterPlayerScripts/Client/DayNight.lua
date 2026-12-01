@@ -38,6 +38,7 @@ function DayNight.init(G)
   --   月光照到的开阔地夜视里暗一点点；开夜视时这两样也按夜里的程度（1 − dayK）往改之前的数（各图都是 2.2 / 0.35）插回去
   local NV_BRIGHT, NV_DIFF = 2.2, 0.35
   local look = nil   -- 现在用哪一套（LightLooks.LOOK 的键）
+  local atmKept = nil   -- 收到一边的 Atmosphere（阿哈加尔用 Lighting 的距离雾：见 LightLooks.LEGACY_FOG）
   local function nvEv()
     local P = LL.LOOK[look] or LL.LOOK.city
     return (NV_EV[look] or NV_EV.city) - P.night.exp
@@ -258,12 +259,29 @@ function DayNight.init(G)
       put(Lighting, "EnvironmentSpecularScale", v.spec)
       -- 影子：白天收紧（边缘清楚又不抖）、黄昏软一点、夜里（月光、灯光）更软
       put(Lighting, "ShadowSoftness", v.shadow)
-      -- 老式的雾放到十万格（有 Atmosphere 时 Roblox 按大气算远处，这个基本不起作用；没有大气的时候也别挡）
-      put(Lighting, "FogColor", v.acol)
-      put(Lighting, "FogEnd", 100000 * (1 - 0.7 * wk))
+      -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
+      --   阿哈加尔（LL.LEGACY_FOG）把 Atmosphere 拿掉、就靠它——飞得高雾推远一点、暴风雨拉近
+      put(Lighting, "FogColor", v.fogc or v.acol)
+      put(Lighting, "FogStart", v.fogs or 900)
+      put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk))
     end)
     pcall(function()
+      -- 这张图用不用 Atmosphere：不用的（阿哈加尔）先收到一边（本机；服务器那份不动），换到别的图 / 区块再放回来
+      local legacy = LL.LEGACY_FOG and LL.LEGACY_FOG[key] == true
       local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+      if legacy then
+        if atm then
+          atmKept = atm
+          atm.Parent = nil
+        end
+        G.fogLegacy = true
+        return
+      end
+      G.fogLegacy = false
+      if not atm and atmKept then
+        atmKept.Parent = Lighting
+        atm = atmKept
+      end
       if not atm then return end
       local dens = v.dens * (1 - 0.5 * hk)
       if nv then dens = math.max(0.035, dens * 0.6) end

@@ -18,7 +18,7 @@ G.fortsHold = true
 G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
-R.workspace:SetAttribute("FarMeshCfg", "7,8")
+R.workspace:SetAttribute("FarMeshCfg", "7,8,12")   -- 第三个数：远场半边格数（12-01 夜：远场改成一格一块斜板，正式是 40 / 32 格）
 T.runUntil(function() return G.worldReady end, 900)
 local me = T.join("P1", 9101, true)
 local C = T.C

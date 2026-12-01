@@ -888,10 +888,8 @@ function Warfx.init(G)
         stepLights()
         stepRumble()
         stepBurn()
-        if clouds then
-          local enabled = (G.perfK or 1) >= 0.7
-          if clouds.Enabled ~= enabled then clouds.Enabled = enabled end
-        end
+        -- 云一直开着（12-01 夜，用户「还有云」：原来机器跟不上、自动画质降到七成以下就把云关了——地形没烘焙的时候一直卡，云也就一直没有）
+        if clouds and not clouds.Enabled then clouds.Enabled = true end
       end)
       if not ok2 and G.showError then G.showError("战场氛围：" .. tostring(err2)) end
     end
