@@ -374,13 +374,15 @@ function WtPhys.run(spec)
     table.insert(out.hits, { it = it, cls = cls, dE = dE, t = t, p = p, pid = pid, k = k })
   end
 
-  -- 炸开：超压（盒子离炸点 r 以内的乘员、模块，越近越重）+ 四面八方的碎片（往前偏一点）
+  -- 炸开：超压（盒子离炸点 r 以内的乘员、模块，越近越重）+ 四面八方的碎片（往前偏一点）；
+  --   在封闭的车厢里炸，冲击波在战斗室里来回反射——r 外到 2r 的乘员也挨一下（拖尾，最多四成，越远越轻；模块不算）
   local function burst(c, t, fwd, n, mbar, vr, rM)
     local rS = rM * M
     out.burst = { p = c, t = t, r = rS }
     for _, it in ipairs(items) do
       local dd = boxDist(d, yaw, c, it)
-      if dd < rS then hit(it, "blast", 0, t, c, nil, 1 - 0.6 * dd / rS) end
+      if dd < rS then hit(it, "blast", 0, t, c, nil, 1 - 0.6 * dd / rS)
+      elseif it.kind == "crew" and dd < 2 * rS then hit(it, "blast", 0, t, c, nil, 0.4 * (1 - (dd - rS) / rS)) end
     end
     for _ = 1, n do
       local u = (sphereDir(R) + fwd * 0.6).Unit
