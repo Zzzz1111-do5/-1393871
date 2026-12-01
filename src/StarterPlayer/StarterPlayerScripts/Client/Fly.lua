@@ -340,7 +340,8 @@ function Fly.init(G)
       -- 远的少摆几次（一架几百个零件）
       v.frame += 1
       local dist = (v.cf.Position - camPos).Magnitude
-      local every = (own or dist < 1500) and 1 or ((dist < 4000) and 2 or 4)
+      local tracked = st and st.eo and st.tgp and st.tgp.em == em
+      local every = (own or tracked or dist < 1500) and 1 or ((dist < 4000) and 2 or 4)
       if v.frame % every == 0 then AM.pose(M, v.cf, c, os.clock()) end
       if G.aeroStep then G.aeroStep(v, dt, own or nil, camPos) end   -- 机翼凝结雾、翼尖涡流、蒸汽锥、音爆（Aero.lua）
       -- 旋翼下洗（用户 11-20：载具照 UE5 的水平升级）：直升机离地 / 水面 70 格以内，正下方往四周吹起一圈尘土（陆地）或水雾（海面），越低越浓
@@ -1523,20 +1524,44 @@ function Fly.init(G)
     local res = G.rayFar and G.rayFar(eye, to, PD.ray) or workspace:Raycast(eye, to, PD.ray)
     return res == nil or (res.Position - p).Magnitude < 14
   end
+  function PD.area(tg)
+    tg.p = tg.viewP or tg.p
+    tg.em, tg.id, tg.viewP = nil, nil, nil
+  end
+  function PD.camera()
+    local eye = PD.eye()
+    local dir = eoDir()
+    if st.tgp and not st.tgpSlew then
+      local to = (st.tgp.viewP or st.tgp.p) - eye
+      if to.Magnitude > 1 then dir = to.Unit end
+    end
+    local ok, limited = PD.limit(dir)
+    st.eoGim = not ok
+    if not ok then dir = limited end
+    PD.setDir(dir)
+    cam.CFrame = CFrame.lookAt(eye, eye + dir * 100)
+  end
   -- Y / 右键（开着吊舱）：锁车跟踪 ↔ 地面点
   function PD.lock()
     if not st or not st.eo then return false end
     local tg = st.tgp
     if tg and tg.em then
-      tg.em, tg.id = nil, nil
+      PD.area(tg)
       if G.toast then G.toast(T("eo.area"), "info") end
       return true
     end
     local em = st.aimEnt
+    -- The cursor is over the rendered vehicle, which can trail its network root.
+    if G.viewRay then
+      local p, visible = G.viewRay(cam.CFrame.Position, cam.CFrame.LookVector, PD.R)
+      if visible and PD.sees(PD.eye(), p, visible) then em = visible end
+    end
     if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end   -- 跟踪门：十字落在车旁几格（半截在坡后）也锁这辆
     if em and em.Parent then
       local root = em:FindFirstChild("Root")
-      st.tgp = { p = root and root.Position or st.aimPt, em = em, id = em:GetAttribute("EntId"), maskT = 0 }
+      local view = G.views and G.views[em]
+      st.tgp = { p = root and root.Position or st.aimPt, viewP = view and view.cf and view.cf.Position,
+        em = em, id = em:GetAttribute("EntId"), maskT = 0 }
       if G.toast then G.toast(T("eo.point"), "info") end
     else
       if st.aimPt and st.aimHit then st.tgp = { p = st.aimPt, maskT = 0 } end
@@ -2924,12 +2949,12 @@ function Fly.init(G)
     local tgp = st.tgp
     local hover = false
     if tgp then
-      local sp, on = cam:WorldToViewportPoint(tgp.p)
+      local sp, on = cam:WorldToViewportPoint(tgp.viewP or tgp.p)
       local lx, ly = sp.X - (vs.X - dispW) / 2, sp.Y - (vs.Y - dispH) / 2
       if on and lx > 0 and lx < dispW and ly > 0 and ly < dispH then bx, by = lx, ly end
       if tgp.em and tgp.em.Parent then
         point = true
-        bs = sizeOf(tgp.em, tgp.p)
+        bs = sizeOf(tgp.em, tgp.viewP or tgp.p)
       end
     elseif st.aimEnt and st.aimEnt.Parent then
       hover = true
@@ -3049,7 +3074,7 @@ function Fly.init(G)
     if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）
       if md.X ~= 0 or md.Y ~= 0 then   -- 挪吊舱：瞄准点跟着挪（下面按新的方向重新找地面点），锁着车就放开
         st.tgpSlew = true
-        if st.tgp then st.tgp.em, st.tgp.id = nil, nil end
+        if st.tgp then PD.area(st.tgp) end
       end
       st.eoYaw -= md.X * SENS
       st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.56, 0.35)
@@ -3199,19 +3224,7 @@ function Fly.init(G)
     --   两边都在每帧写镜头，谁后写谁赢：原来飞行镜头在 RenderStepped 里后写，跟踪导弹的镜头一闪就被盖掉
     local mslHold = (G.mslFollowing ~= nil and G.mslFollowing()) and { cam.CFrame, cam.FieldOfView } or nil
     if st.eo then
-      -- 光电吊舱：机腹下面（固定翼）/ 机头下面的光电球（直升机），不画镜头抖动。瞄准点稳定在地面上（吊舱瞄准：AREA / POINT）——
-      --   没在挪鼠标就一直对着那一点（飞机飞过去吊舱跟着转）；转不过去（转角限制）就停在边上
-      local eye = PD.eye()
-      local dir = eoDir()
-      if st.tgp and not st.tgpSlew then
-        local to = st.tgp.p - eye
-        if to.Magnitude > 1 then dir = to.Unit end
-      end
-      local okG, dirG = PD.limit(dir)
-      st.eoGim = not okG
-      if not okG then dir = dirG end
-      PD.setDir(dir)
-      cam.CFrame = CFrame.lookAt(eye, eye + dir * 100)
+      PD.camera()
     elseif st.uav and st.dcam == "nose" then
       -- 无人机前视光电（机头下面的光电球）：顺着鼠标想去的方向看（手机上就是机头方向），不画镜头抖动
       local eye = (st.cf * CF(0, -d.H * 0.22, -d.L * 0.5 - 0.8)).Position
@@ -3421,7 +3434,7 @@ function Fly.init(G)
       if root then
         tg.p = root.Position
       else
-        tg.em, tg.id = nil, nil   -- 车没了：瞄准点留在它最后的位置
+        PD.area(tg)   -- 车没了：定在最后看到的位置
       end
     end
     st.tgpChk = (st.tgpChk or 0) - dt
@@ -3437,7 +3450,7 @@ function Fly.init(G)
       if tg.mask and tg.em then
         tg.maskT = (tg.maskT or 0) + dt
         if tg.maskT > 2 then   -- 锁车跟踪挡住 / 转不过去 2 秒：跟丢了，退回地面点
-          tg.em, tg.id = nil, nil
+          PD.area(tg)
           if G.toast then G.toast(T("eo.lost"), "info") end
         end
       else
@@ -3739,7 +3752,7 @@ function Fly.init(G)
       local cw, cww = curW()
       info.wid, info.w, info.cnt = cw, cww, cw and left(cw) or 0
       -- 光电画面的字：模式、倍率、目标距离、吊舱相对机头的方位 / 俯仰
-      if st.eo then tgpStep(pos, wid, w) end
+      -- The pod overlay is drawn after View has posed the locked vehicle.
       if st.eo or (st.uav and st.dcam == "nose") then
         aimRing.Visible = false   -- 光电 / 前视光电：镜头就是瞄准方向，画十字线
       elseif d.kind == "jet" and not G.mobile and st.uav then   -- 无人机：小十字是机头（bore），圆圈是鼠标瞄准（飞机往圆圈那边转）
@@ -3914,6 +3927,24 @@ function Fly.init(G)
       end
       G.try_(G.bsDraw, s2)
     end
+  end
+
+  -- Finalize the pod after View. The camera and its frame use the same rendered
+  -- pose, while tgp.p remains the current simulation point used by the server.
+  function G.stepFlyView()
+    if not st or not st.eo then return end
+    local tg = st.tgp
+    if tg and tg.em then
+      if not tg.em.Parent or tg.em:GetAttribute("Wreck") then
+        PD.area(tg)
+      else
+        local view = G.views and G.views[tg.em]
+        tg.viewP = view and view.cf and view.cf.Position or tg.p
+      end
+      if not (G.mslFollowing and G.mslFollowing()) then PD.camera() end
+    end
+    local wid, w = storeW()
+    tgpStep(st.cf.Position, wid, w)
   end
 
   -- 被击毁 / 跳伞：服务器推来 alive = false 或 veh = nil，下一帧 stop()

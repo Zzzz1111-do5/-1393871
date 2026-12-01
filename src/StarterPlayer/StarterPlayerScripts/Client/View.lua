@@ -842,6 +842,8 @@ function View.init(G)
     --   开镜时只多摆镜子里那几辆；视野外、没放大的照旧按距离。扬尘、排气、真地形照旧按距离（far）
     local farPut = far
     if far and viewK < 1 and viewLook and (pos - camPos):Dot(viewLook) > camD * viewCos then farPut = camD * viewK > 420 end
+    local fly = G.fly
+    if fly and fly.eo and fly.tgp and fly.tgp.em == em then farPut = false end
     v.farPut = farPut   -- 测试看
     -- 小零件的影子（见 add）：自己的车、120 格以内投，160 格外不投；变了才成批改
     if v.smallSh then

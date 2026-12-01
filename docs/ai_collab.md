@@ -814,6 +814,19 @@
 
 ## 合并记录
 
+- 12-01 夜 F 合 G（adf2632）、B（到 f354536：第二十一、二十二包）、Codex（6cb9055 吊舱跟踪平滑）——用户「做完去合并其他ai的内容哈」：
+  · **G 的「交战区外改沙地、远处抹圆」和 F 的第三版（纯沙丘 + 光滑网格）改的是同一处：地形按第三版**（HoggarTerrain、HoggarFar 的明暗修匀 shadeK / PEAK_K
+    都用 F 的；G 的「按太阳往平地亮度拉 + 太阳动了重新上色」是同一件事的另一种做法，没叠加）。G 的两处并进来了：远的圈环境光遮蔽淡一点、
+    MapHoggar.farTol 墙外按这一点比 512 格那一档高多少再放宽（量过：全图平均 64 格、最大 127 格）。hoggarband.lua 已删（第三版没有那些地貌）。
+    **G 以后改阿哈加尔的地形 / 远景先看 F 的第三十包那条**（上面「正在做 / 说明」里）
+  · B：冲突都是两边各加了新飞机，两边都留（AirDefs、Lang、WeaponModels、HudIcons、VehPics、ImportedAir、sf_air.py、vehicons.mjs、credits）；
+    AH-1W 的挂载方案按 F 照战雷改过的（aim9l / ffar）。**界面图集重新生成了**（两边的新飞机都在里面，460 幅）——位置表加了记号 PicAtlas.sig、
+    图集里多一块 N_uiatlassig<sig>__Body，HudArt 找不到这一块就当图集没导入、提示重导（地点里留着旧图集时照新位置表截出来的是别的图）。
+    **B 以后重跑 picatlas.py 照旧就行（记号自动带上）**。B 直接写在日 / 韩 / 俄语言包里的六个名字挪进了 tools/i18n/tr/b22_usheli.tsv
+    （语言包是 build.py 生成的，手写的那几行下次重跑就没了——以后加译文请写 tsv）
+  · Codex：Fly.lua PD.lock 里两边各加了一段（Codex：十字下画出来的那辆车优先；B：跟踪门），两段都留——先看十字下的，没有再用跟踪门
+  · Codex 11-29 / 30 那两个旧提交（codex/vehicle-simulation-fixes：导弹运动重写、59 式车顶机枪）照旧没并（会盖掉后来重做的导弹能量）
+
 - 11-25 晚 C 合 D（69ab3be，里面有 E 的 2b89190）→ a5ca3d9：冲突只有 init.client 模块清单、TechUI 阵容卡片（用 D 照截图做的新机库；C 原来加在卡片上的「弹药」「涂装」不要了，
   D 的顶栏图标键接了 G.openAmmo，涂装从配弹面板里的「涂装 · 贴花」进 G.openSkin）。C 的⑫（历史 / 全真空中出生）按 D 那边用户的话变成跑道起飞，⑮ 击杀镜头用 D 的新阵亡画面。
   C 合并前做完的：⑯ 涂装贴花（WtSkins.lua、WtSkin.lua、View.lua 按属性 Camo / TacNo / Emb 画）、⑱ 每局换任务（Round.lua R.mission：突破 → 统治 B/C/D → 征服 C，
@@ -1227,3 +1240,6 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   addParts：AirModels 按型号补的方块，元数据坐标）；新武器 m230e（固定朝前的 M230）、m296、xm301、hydra7（七管巢，WeaponModels pod）。
   TechTree 美国直升机树 + 6；Lang / 四个语言包 veh.*、aw.* / aws.*；Radars RCS；vehicons.mjs AIR 表 + vehpics --merge + hudicons（增量）+ picatlas；
   AirHud 左上侧影：借模型的型号退回 d.like 的图。测试 tools/mock/usheli.lua（新）、helipyl.lua 加了这六型。
+- **12-01 Codex 吊舱跟踪平滑**：镜头和锁框在 View 更新后读取同一帧的插值位置 `tgp.viewP`。锁定中的远处目标每帧摆放。
+  `tgp.p` 仍存当前模拟位置。解锁或丢失目标时，画面停在最后可见的位置。锁定优先读取屏幕上的车模位置。
+  `tools/mock/tgpsmooth.lua` 用简化场景检查 30、60、120 帧下的 30 倍镜、载具启停转弯和不等间隔更新。

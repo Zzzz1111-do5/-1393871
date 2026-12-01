@@ -164,6 +164,7 @@ G.R.Board.OnClientEvent:Connect(safe(function(d) G.onBoard(d) end))
 
 local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function(dt) if G.stepFly then G.stepFly(dt) end end },
   { "sail", function(dt) if G.stepSail then G.stepSail(dt) end end }, { "view", function(dt) G.stepView(dt) end },
+  { "pod", function() if G.stepFlyView then G.stepFlyView() end end },
   { "interior", function(dt) if G.stepInterior then G.stepInterior(dt) end end },   -- 载具内饰：要用 View 这一帧算好的车体、炮塔姿态，镜头最后定
   { "hatch", function(dt) if G.stepHatches then G.stepHatches(dt) end end },   -- 舱盖、车门开合，车长探身，上车的小人（Hatch.lua）：跟着 View 这一帧摆好的车
   { "xray", function(dt) if G.stepOwnXray then G.stepOwnXray(dt) end end },   -- 按住 X 透视自己的车（XrayOwn.lua）：零件跟 View 这一帧摆好的车（不晚一帧）
