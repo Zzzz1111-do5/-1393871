@@ -2057,20 +2057,17 @@ function TechUI.init(G)
   local tip3 = text(tip, "", UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 46), 12, DIM)
   tip3.Name = "Eff"
   for _, x in ipairs({ tip1, tip2, tip3 }) do x.ZIndex = 21 end
-  local FACE_N = { f = L("正面", " front"), sf = L("侧面前部", " side (front)"), s = L("侧面", " side"), r = L("后部", " rear"), t = L("顶部", " roof") }
-  local ZONE_N = { tur = L("炮塔", "Turret"), hull = L("车体", "Hull") }
-  local function plateName(zone, face, weak)
-    -- 炮塔座圈（用户 12-01「坦克盖子和车体中间的缝隙要设置单独的穿深度」）：单独一区、每型自己的厚度（WtDamage.RING），原来按炮塔正面 / 侧面 0.55 折、写「座圈一带」
-    if face == "ring" then return L("炮塔座圈", "Turret ring") end
-    if zone == "hull" and face == "f" then return (weak < 1) and L("车体首下", "Lower front plate") or L("车体首上", "Upper front plate") end
-    local nm0 = (ZONE_N[zone] or "") .. (FACE_N[face] or "")
-    if zone == "tur" and weak < 1 then nm0 = nm0 .. L("（炮盾）", " (mantlet)") end
-    return nm0
+  -- 12-01（真外形，WtDamage.hitPlate）：板的名字按打着的那块真板子（Lang 的 wt.pl.<名>：首上 / 首下 / 炮塔正面 / 炮盾 / 座圈 / 车长塔 / 侧面（履带）……）
+  local function plateName(label)
+    local k = "wt.pl." .. tostring(label)
+    local s = G.T and G.T(k)
+    return (s and s ~= k) and s or tostring(label)
   end
   local function unHl()
     if av.hl and av.hl.p and av.hl.p.Parent then av.hl.p.Color = av.hl.c end
     av.hl = nil
   end
+  local hpT = {}   -- hitPlate 的结果表（每帧复用）
   local function hoverArmor()
     local d = av.wm and av.d
     if not d or av.drag or not d.id then tip.Visible = false unHl() return end
@@ -2081,27 +2078,32 @@ function TechUI.init(G)
     local tanY = math.tan(math.rad(vcam.FieldOfView) / 2)
     local dirC = Vector3.new(((rx / as.X) * 2 - 1) * tanY * as.X / as.Y, (1 - (ry / as.Y) * 2) * tanY, -1).Unit
     local dir = vcam.CFrame:VectorToWorldSpace(dirC)
+    -- 鼠标那条线打在哪块装甲板上：同实战判定（服务器 Wt.lua、准星的穿深指示都按 WtDamage.hitPlate；查看器里的车摆在原点、炮塔朝前，就是车的底座系）；
+    --   车模只拿来提亮指着的那一块
+    local t = av.ce and "ce" or "ke"
+    local H = WD.hitPlate(d, 0, vcam.CFrame.Position, dir, 2000, t, nil, hpT)
+    if not H then tip.Visible = false unHl() return end
     local res = av.wm:Raycast(vcam.CFrame.Position, dir * 2000)
     local part = res and res.Instance
-    if not part then tip.Visible = false unHl() return end
-    local zone, face, weak, n, _, dq = WD.where(d, res.Position, dir, 0)
-    local t = av.ce and "ce" or "ke"
-    local mm = math.floor(WD.armor(d, zone, face, t) * weak + 0.5)
-    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
-    local eff = math.floor(WD.effective(mm, ang, t) + 0.5)
-    tip1.Text = plateName(zone, face, weak)
+    local mm = math.floor(H.mm + 0.5)
+    local ang = H.ang
+    local eff = math.floor(H.eff + 0.5)
+    tip1.Text = plateName(H.label)
     tip2.Text = L("装甲 ", "Armor ") .. mm .. L(" 毫米", " mm") .. "  " .. ((t == "ce") and L("（对破甲弹）", "(vs HEAT)") or L("（对动能弹）", "(vs KE)"))
     local est = ""
     if not (WD.PROF and WD.PROF[d.id]) then est = L(" · 按同类车估算", " · class estimate")
-    elseif face == "ring" and not (WD.RING_WT and WD.RING_WT[d.id]) then est = L(" · 座圈厚度是估的", " · ring value estimated") end   -- 只有 M1 一族是战雷原样
-    tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "° · " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm") .. est
-    av.tip = { zone = zone, face = face, weak = weak, mm = mm, ang = ang, eff = eff }   -- 测试用
+    elseif H.face == "ring" and not (WD.RING_WT and WD.RING_WT[d.id]) then est = L(" · 座圈厚度是估的", " · ring value estimated") end   -- 只有 M1 一族是战雷原样
+    tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "° · " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm")
+      .. (H.trk and ((G.T and G.T("wt.plTrk")) or "") or "") .. est
+    av.tip = { zone = H.zone, face = H.face, weak = H.weak, mm = mm, ang = ang, eff = eff, label = H.label, theta = H.theta, trk = H.trk }   -- 测试用
     local cp = iCard.AbsolutePosition
     local x = math.clamp(m.X - cp.X + 16, 0, iCard.AbsoluteSize.X - 270)
     local y = math.clamp(m.Y - cp.Y + 14, 0, iCard.AbsoluteSize.Y - 68)
     tip.Position = UDim2.fromOffset(x, y)
     tip.Visible = true
-    if not (av.hl and av.hl.p == part) then
+    if not part then
+      unHl()
+    elseif not (av.hl and av.hl.p == part) then
       unHl()
       av.hl = { p = part, c = part.Color }
       part.Color = part.Color:Lerp(Color3.new(1, 1, 1), 0.45)

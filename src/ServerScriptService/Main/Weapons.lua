@@ -331,6 +331,12 @@ function Weapons.init(G)
 
   local params = RaycastParams.new()
   params.FilterType = Enum.RaycastFilterType.Exclude
+  -- 枪弹、车上的机枪（直射判定）：打战雷式的车照真外形（12-01，Ents.lua G.castThrough）——车的命中盒里的空当（炮塔旁边、车体顶上……）
+  --   子弹接着往后飞，打得着后面的人；打在装甲板上的位置是那块板的（爆反、栅栏按它找）。params 的排除表调用的地方先设好
+  local function cast(o, v, ignore, w)
+    if G.castThrough then return G.castThrough(o, v, params, ignore, w) end
+    return workspace:Raycast(o, v, params)
+  end
 
   local function src(P) return { P = P, team = P.team, name = P.pl.DisplayName } end
 
@@ -423,7 +429,7 @@ function Weapons.init(G)
       s0.wid = id
       for _ = 2, w.pellets do
         local d2 = spreadDir(aimDir, w.spread * (mode == "ads" and (w.adsK or 1) or 1))
-        local r2 = workspace:Raycast(origin, d2 * w.range, params)
+        local r2 = cast(origin, d2 * w.range, { char }, w)
         local rw2 = G.rewindShot and G.rewindShot(P, origin, d2, w.range, r2)
         local h2 = (rw2 and rw2.pos) or (r2 and r2.Position) or (origin + d2 * w.range)
         G.fx({ k = "gun", w = id, a = muzzleOf(tool, head), b = h2, by = P.pl.UserId, q = w.quiet, t = P.team, h = surfOf(rw2, r2), pel = true })
@@ -432,7 +438,8 @@ function Weapons.init(G)
         elseif r2 and r2.Instance then G.hitThing(r2.Instance, w, dmg2, s0, w.head, r2.Position) end
       end
     end
-    local res = workspace:Raycast(origin, dir * w.range, params)
+    params.FilterDescendantsInstances = { char }
+    local res = cast(origin, dir * w.range, { char }, w)
     -- 按现在的位置没打中人 / 车：按他屏幕上那一刻的位置再判一次（Rewind.lua，延迟补偿）
     local rw = G.rewindShot and G.rewindShot(P, origin, dir, w.range, res)
     local hit = (rw and rw.pos) or (res and res.Position) or (origin + dir * w.range)
@@ -747,7 +754,7 @@ function Weapons.init(G)
     if dir.Magnitude < 1 then return end
     dir = spreadDir(dir.Unit, deg or w.spread)
     params.FilterDescendantsInstances = ignore or {}
-    local res = workspace:Raycast(from, dir * (w.range or 500), params)
+    local res = cast(from, dir * (w.range or 500), ignore, w)
     -- 真人在操作（车上的机枪、工事、舰炮）：和步枪一样做延迟补偿（Rewind.lua）；机器人、没人管的工事照旧
     local P = srcInfo and srcInfo.P
     local rw = P and G.rewindShot and G.rewindShot(P, from, dir, w.range or 500, res)

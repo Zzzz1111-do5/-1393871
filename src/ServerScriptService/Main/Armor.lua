@@ -265,15 +265,60 @@ function Armor.init(G)
   -- 炮管的命中盒（用户 11-29「机炮和坦克炮和导弹是能打烂炮管的」）：车的命中盒是车体那么大的一个方块，伸出车体的那截炮管原来打不着——
   --   每辆有炮的车另放一根细长的方块顺着炮管（炮耳轴前 1.2 格到炮口；双联炮两根都包住），每帧跟着车、炮塔转角、炮管俯仰摆（G.onFrame）；
   --   打在它上面的炮弹、导弹交给 Wt.lua G.wtBarrelHit
+  -- 12-01（真外形，WtDamage.hitPlate）：车体（连履带、侧裙）伸出 Root 的另放一个车体命中盒 HullHit（WtDamage 外形的 hb），
+  --   炮塔转到侧面时尾舱、炮塔伸出 Root 的另放一个跟着炮塔转的 TurHit（炮塔外形连车长塔的包围盒 tbb）——都不挡人、只给射线碰，
+  --   碰到了照样按真外形算打没打着（Ents.lua）；Root 的大小别处拿来算车撞车，不动它
   local function placeGunHit(e)
-    local gh = e.gunHit
-    if not gh or not gh.Parent then return end
     local cf = e.root.CFrame
     if e.ghCF == cf and e.ghTy == e.ty and e.ghGp == e.gp then return end
     e.ghCF, e.ghTy, e.ghGp = cf, e.ty, e.gp
-    gh.CFrame = VD.gunCF(e.def, cf * CF(0, -e.def.H / 2, 0), e.ty, e.gp) * CF(0, 0, -(1.2 + e.ghLen / 2))
+    local base = cf * CF(0, -e.def.H / 2, 0)
+    local gh = e.gunHit
+    if gh and gh.Parent then gh.CFrame = VD.gunCF(e.def, base, e.ty, e.gp) * CF(0, 0, -(1.2 + e.ghLen / 2)) end
+    local hh = e.hullHit
+    if hh and hh.Parent then hh.CFrame = base * CF(e.hhOff) end
+    local th = e.turHit
+    if th and th.Parent then th.CFrame = VD.turretCF(e.def, base, e.ty) * CF(e.thOff) end
   end
   G.placeGunHit = placeGunHit   -- 测试用
+  local WDm = require(RS:WaitForChild("WtDamage"))
+  local function queryPart(e, name, size)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Size = size
+    p.Transparency, p.CanCollide, p.CanTouch, p.CanQuery, p.Anchored, p.CastShadow = 1, false, false, true, true, false
+    p.Parent = e.model
+    return p
+  end
+  local function addShapeHits(e, d)
+    if not (d.cat == "tank" or d.cat == "apc" or d.cat == "aa" or d.cat == "arty") then return end
+    local sh = WDm.shape(d)
+    local b = sh.hb
+    if b then
+      e.hullHit = queryPart(e, "HullHit", V(b[4] - b[1], b[5] - b[2], b[6] - b[3]))
+      e.hhOff = V((b[1] + b[4]) / 2, (b[2] + b[5]) / 2, (b[3] + b[6]) / 2)
+    end
+    local t = sh.tbb
+    if t and d.turret then
+      -- 炮塔转一圈扫过的范围（转轴为圆心、包围盒最远的角为半径）伸出 Root 才放
+      local tp = d.turret.pivot
+      local r = 0
+      for _, x in ipairs({ t[1], t[4] }) do
+        for _, z in ipairs({ t[3], t[6] }) do r = math.max(r, math.sqrt(x * x + z * z)) end
+      end
+      if math.abs(tp.X) + r > d.W / 2 + 0.3 or math.abs(tp.Z) + r > d.L / 2 + 0.3 or tp.Y + t[5] > d.H + 0.3 then
+        e.turHit = queryPart(e, "TurHit", V(t[4] - t[1], t[5] - t[2], t[6] - t[3]))
+        e.thOff = V((t[1] + t[4]) / 2, (t[2] + t[5]) / 2, (t[3] + t[6]) / 2)
+      end
+    end
+  end
+  -- 这辆车给射线碰的几个盒子（Root、车体命中盒、炮塔命中盒；炮管的 GunHit 不算：它另按炮管挨打算）
+  function G.vehHitParts(e)
+    local out = { e.root }
+    if e.hullHit then out[#out + 1] = e.hullHit end
+    if e.turHit then out[#out + 1] = e.turHit end
+    return out
+  end
   local function addGunHit(e, d)
     if not (d.gun and d.turret and (d.gun.len or 0) > 2) then return end
     local gh = Instance.new("Part")
@@ -286,7 +331,6 @@ function Armor.init(G)
     gh.Transparency, gh.CanCollide, gh.CanTouch, gh.CanQuery, gh.Anchored, gh.CastShadow = 1, false, false, true, true, false
     gh.Parent = e.model
     e.gunHit = gh
-    placeGunHit(e)
   end
 
   local function newVehicle(team, id, base, P, mods)
@@ -313,6 +357,8 @@ function Armor.init(G)
     end
     e.lastSync = now()
     addGunHit(e, d)
+    addShapeHits(e, d)
+    placeGunHit(e)
     if G.eraSetup then G.try("爆反", G.eraSetup, e) end   -- Era.lua：原模型上的爆反块
     if G.kitSlatOf then G.try("栅栏", G.kitSlatOf, e) end   -- Kit.lua：栅栏装甲分段（能被一段段打掉）
     if d.kit and d.kit.plow then e.model:SetAttribute("Plow", 0) end   -- 扫雷犁（Kit.lua）：0 收着、1 放下、0.5 正在升
@@ -900,7 +946,7 @@ function Armor.init(G)
     stepLcacs(dt)
     local t = now()
     for _, e in ipairs(table.clone(vehicles)) do
-      if e.gunHit then placeGunHit(e) end
+      if e.gunHit or e.hullHit or e.turHit then placeGunHit(e) end
       if e.essUntil then essStep(e, t) end
       local D = e.driver
       if D then

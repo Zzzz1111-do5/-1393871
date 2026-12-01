@@ -332,6 +332,63 @@ function Ents.init(G)
   end
   G.airOneShot = airOneShot
 
+  -- 战雷式的车（Wt.lua，有 e.wt；打爆了的残骸也算）按真外形挨打（12-01，WtDamage.hitPlate）：射线先碰到车的命中盒（Root、车体 / 炮塔命中盒 HullHit / TurHit）
+  --   不算打中——顺着这一段弹道看打没打着装甲板：
+  --   · 打着了：返回一份「打在那块板上」的结果（Position / Normal 是那块板的，plate 带着这块板给 Wt.lua 用）；
+  --   · 没打着（盒子里的空当：车体顶上炮塔旁边、首上前面、炮塔颊板旁边……）：这辆车的这几个盒子都不算（炮管的 GunHit 照算），这一段剩下的路接着往后找；
+  --   · 慢的弹（火箭弹、导弹一步才几格）这一步停在盒子里、板还在前面：记着这辆车（s.wtPend）——下一步起点在盒子里，射线碰不到它的盒子了，先按真外形查它。
+  --   ignore：本来就不算的（开炮的自己）；w：这一发的武器表（按弹种算板厚、跳弹门槛）
+  local castP = RaycastParams.new()
+  castP.FilterType = Enum.RaycastFilterType.Exclude
+  castP.IgnoreWater = false
+  local function wtVeh(inst)
+    if not inst or inst.Name == "GunHit" then return nil end
+    local e = G.entOf(inst)
+    return (e and e.wt and e.def and G.wtShapeRay and G.vehHitParts) and e or nil
+  end
+  local function reach(e) return math.max(e.def.L, e.def.W, e.def.H) * 1.5 + 6 end
+  local function plateRes(e, H, inst, mat)
+    return { Instance = inst or e.root, Position = H.wp, Normal = H.wn, Material = mat or Enum.Material.Metal, plate = H, Distance = H.dist }
+  end
+  function G.castThrough(origin, vec, params, ignore, w, pend)
+    local res = workspace:Raycast(origin, vec, params)
+    local best, bestE = nil, nil
+    if pend then
+      for i = #pend, 1, -1 do
+        local e = pend[i]
+        local H = (e.model and e.model.Parent) and G.wtShapeRay(e, origin, vec, w) or nil
+        if H then
+          if not best or H.dist < best.dist then best, bestE = H, e end
+        elseif not (e.model and e.model.Parent and G.wtShapeRay(e, origin, vec, w, reach(e))) then
+          table.remove(pend, i)   -- 出了它的盒子、前面也没有它的板了
+        end
+      end
+    end
+    local skip = nil
+    for _ = 1, 8 do
+      if not res or not res.Instance then break end
+      if best and (res.Position - origin).Magnitude > best.dist then break end   -- 记着的那辆车的板更近
+      local e = wtVeh(res.Instance)
+      if not e then break end
+      local H = G.wtShapeRay(e, origin, vec, w)
+      if H then
+        res = plateRes(e, H, res.Instance, res.Material)
+        break
+      end
+      if pend and G.wtShapeRay(e, origin, vec, w, reach(e)) and not table.find(pend, e) then table.insert(pend, e) end
+      skip = skip or table.clone(ignore or {})
+      for _, q in ipairs(G.vehHitParts(e)) do table.insert(skip, q) end
+      castP.FilterDescendantsInstances = skip
+      res = workspace:Raycast(origin, vec, castP)
+    end
+    -- 记着的那辆车的板和这一段射线打着的东西，哪个近算哪个
+    if best then
+      local dr = res and (res.plate and res.plate.dist or (res.Position - origin).Magnitude)
+      if not dr or best.dist < dr then res = plateRes(bestE, best) end
+    end
+    return res
+  end
+
   local shotN = 0
   function G.launch(s)
     s.t = 0
@@ -395,7 +452,13 @@ function Ents.init(G)
         local step = s.vel * dt
         if G.treeSeg and s.kind ~= "grenade" then G.treeSeg(s, s.pos, s.pos + step) end   -- 钢城：炮弹、火箭弹、导弹飞过树干就打断（Trees.lua）
         params.FilterDescendantsInstances = s.ignore or {}
-        local res = workspace:Raycast(s.pos, step, params)
+        local res
+        if s.kind == "grenade" or not G.castThrough then
+          res = workspace:Raycast(s.pos, step, params)
+        else   -- 战雷式的车按真外形：命中盒里的空当穿过去（G.castThrough，上面）
+          s.wtPend = s.wtPend or {}
+          res = G.castThrough(s.pos, step, params, s.ignore, s.w, s.wtPend)
+        end
         local ricE = res and s.kind == "shell" and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
         local RIC = G.Config.Ricochet
         local bounced = false
@@ -418,6 +481,8 @@ function Ents.init(G)
           s.pos = res.Position + n * 0.5
           s.ricocheted = true
           s.life = s.t + ((RIC and RIC.life) or 1.2)
+          -- 跳开的弹还在这辆车的命中盒里（下一步射线碰不到它的盒子）：记着它，从首上滑开撞到炮塔上的照样算碰到
+          if s.wtPend and not table.find(s.wtPend, wtE) then table.insert(s.wtPend, wtE) end
           G.fx({ k = "ricochet", id = s.id, p = s.pos, v = s.vel, n = n })
           G.ricochets = (G.ricochets or 0) + 1
           bounced = true
