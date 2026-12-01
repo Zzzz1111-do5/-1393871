@@ -488,7 +488,14 @@ function WtFlight.init(G)
       if heliMode then   -- 截图：「机炮  自动 / 命中计算 396」
         put(gunIt.sel and ">" or "", T("wt.gunH"), T("wt.auto") .. "/" .. T("wt.ccip") .. " " .. gn, nil, nil, (gn > 0) and TXT or RED)
       else
-        put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gn), T("aw." .. gunIt.wid), nil, (gn > 0) and TXT or RED)
+        -- 机炮过热、卡壳（服务器 Air.lua：连着打太久卡壳几秒）：后面写「过热」（橙）/「卡壳 N 秒」（红）
+        local pm = st.em or (st.e and st.e.model)
+        local jam, hot = pm and pm:GetAttribute("GunJam"), pm and pm:GetAttribute("GunHot")
+        local ext = T("aw." .. gunIt.wid)
+        local col = (gn > 0) and TXT or RED
+        if jam then ext, col = T("air.gunJamT", jam), RED
+        elseif hot and hot >= 1 then ext, col = T("air.gunHot"), ORG end
+        put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gn), ext, nil, col)
       end
     end
     if heliMode then
