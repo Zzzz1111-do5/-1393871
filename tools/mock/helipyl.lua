@@ -67,7 +67,11 @@ for _, id in ipairs(IDS) do
         end
       end
     end
-    check(pairsN > 0 and bad == nil, string.format("%s：%d 对挂点左右对称%s", id, pairsN, bad and ("——不对称：" .. bad) or ""))
+    if #(d.st or {}) == 1 then   -- 只有一个挂点（OH-58D：右挂架挂弹，左挂架固定挂 M296 机枪吊舱）：没有成对的
+      check(bad == nil, id .. "：只有一个挂点（不成对）")
+    else
+      check(pairsN > 0 and bad == nil, string.format("%s：%d 对挂点左右对称%s", id, pairsN, bad and ("——不对称：" .. bad) or ""))
+    end
     -- ② 挂在 pyl 的位置下面
     local far = nil
     for i, a in pairs(avg) do

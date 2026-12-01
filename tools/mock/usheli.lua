@@ -89,6 +89,7 @@ print("③ 出击、开炮、打弹")
 local shots = {}
 local launch0 = G.launch
 G.launch = function(s)
+  s.pos0, s.vel0 = s.pos, s.vel   -- 发射那一刻的位置、速度（检查的时候炮弹早飞出去几百格了）
   table.insert(shots, s)
   return launch0(s)
 end
@@ -110,7 +111,8 @@ for n, id in ipairs(IDS) do
     check(P.vehicle == e and st ~= nil and st.d.id == id, id .. "：坐进去了")
     if st then
       -- 机炮：按住扳机 0.5 秒
-      e.testDrive = true
+      e.testDrive = true   -- 试驾（没开战也能打：服务器看 testDrive，客户端看模型的 TestDrive 属性）
+      e.model:SetAttribute("TestDrive", true)
       local n0 = #shots
       e.aim = (e.root.CFrame * CF(0, -6, -400)).Position
       e.trig = true
@@ -122,14 +124,15 @@ for n, id in ipairs(IDS) do
       if #gs > 0 then
         local s = gs[1]
         local fwd = e.root.CFrame.LookVector
-        local dir = s.vel.Unit
+        local dir = s.vel0.Unit
         local w = AD.W[d.gun]
-        local lo = e.root.CFrame:PointToObjectSpace(s.pos - dir * 2)   -- 出膛的位置（机体坐标）
+        local o = s.pos0 - dir * 2   -- 出膛的位置（服务器从炮口往前 2 格放第一发）
+        local lo = e.root.CFrame:PointToObjectSpace(o)
         if not w.turret then
           check(dir:Dot(fwd) > 0.97, string.format("%s：固定炮顺着机头打（偏 %.1f°）", id, math.deg(math.acos(math.min(1, dir:Dot(fwd))))))
           check((lo - d.gunPos).Magnitude < 4, string.format("%s：从 %s 那里出膛（离炮口 %.1f 格）", id, id == "mh60l" and "左边短翼下的炮舱" or "挂架上的机枪吊舱", (lo - d.gunPos).Magnitude))
         else
-          local want = (e.aim - s.pos).Unit
+          local want = (e.aim - o).Unit
           check(dir:Dot(want) > 0.98, string.format("%s：炮塔朝准心打（偏 %.1f°）", id, math.deg(math.acos(math.min(1, dir:Dot(want))))))
         end
       end
