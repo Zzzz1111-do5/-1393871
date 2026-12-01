@@ -102,7 +102,7 @@ js.ground = false
 js.spd = js.d.vMil * 0.7
 js.vel = js.cf.LookVector * js.spd
 js.vdir = js.cf.LookVector
-js.thr, js.gearWant, js.gear = 80, 0, 0
+js.thr, js.gearWant, js.gear = 30, 0, 0   -- 油门小一点：开着吊舱的自动驾驶会一直加速（80% 油门飞到七百格 / 秒），投弹前来不及对准车
 local f0 = js.cf.LookVector
 js.aimYaw, js.aimPitch = math.atan2(-f0.X, -f0.Z), 0
 R.run(0.5)
@@ -217,7 +217,12 @@ local function relDist()
   local v = js.vel and V3(js.vel.X, 0, js.vel.Z).Magnitude or 300
   return v * t * 0.8
 end
-T.runUntil(function() steer() return hd() <= relDist() end, 25)
+local tSteer = 0
+T.runUntil(function()
+  steer()
+  tSteer = tSteer + 1 / 30
+  return tSteer > 3 and hd() <= relDist()
+end, 30)
 do
   local a, b = jet.root.CFrame.Position, tank.root.CFrame.Position
   local v = js.vel and V3(js.vel.X, 0, js.vel.Z) or V3(0, 0, -1)
