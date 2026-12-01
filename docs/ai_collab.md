@@ -1051,3 +1051,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   AirDefs.motorAcc(w, t) 是发动机推力加速度（Air.lua guideMissile 和 Fx.lua 预测共用）；fireStore 导轨发射 vel = base + fwd·4（原来 +60 −up·6），
   EJ.tube.f 78 → 14；launch 带 ax = 机头方向：发动机开着、速度 < 0.3 额定时速度方向 = (ax·推力 + 重力垂直分量).Unit（弹体朝向不被重力扳下去）、不制导。
   Fx.lua stepShots：服务器还没给出 acc 之前按 motorAcc 自己加速。测试 tools/mock/mslsmoke.lua 改写（没有烟带、团叠着）。
+- **直升机仪表照米-24 截图**（用户 11-30「直升机 ui 没有按照游戏那样还原」）：WtFlight.lua 参数表的行距 / 字号 / 列宽走 LAY + layoutRows(heliMode, 屏高)，
+  直升机 list 在 (0.17, 0, 0.46, 0)、不空行；新行 wt.ccip / wt.chaffH / wt.gunH / wt.auto / wt.ircm / wt.on / wt.rof / wt.rofHi（Lang + 8 个语言包）；
+  AirDefs 直升机 ircm = true（米-24、米-8、米-28、卡-52、AH-64E，只显示）。W.heli：w（W 符号钉正中不转）、hz（两根地平线）、arr（速度矢量 + 箭头）、
+  tri（升降速度三角）、tape（横向 67%、刻度朝左）、altText、vsText；RWR 直升机挪到 (0.82, 0.78)。测试 tools/mock/heli.lua ⑦ 改写。

@@ -303,8 +303,9 @@ local function preset(key, map) return { key = key, map = map } end
 
 -- rotor：主旋翼（hub 桨毂位置、r 半径、blades 片数、rpm 每分钟转数、dir 1 逆时针（俯视）/ −1 顺时针），tail 尾桨（同上，axis "x" 横着装）
 -- 直升机速度：vMax 最大平飞、climb 爬升 / 下降、yaw 偏航（度 / 秒）、tilt 最大俯仰 / 滚转（度）
+--   ircm：带红外干扰机（米-24 的「利帕」、AH-64 的 ALQ-144 那种）——只在仪表上写「红外对抗 开」（用户 11-30 米-24 的截图），不影响导弹
 --   直-10 11-27 删了（原模型是从《战地 3》扒的，Sketchfab 上找不到能收的直-10）
-D.ah64e ={ kind = "heli", cat = "heli", L = 44, W = 7.4, H = 12.2, gearH = 4.4, hp = 1000, vMax = 92, climb = 32, yaw = 70, tilt = 26, accel = 28,
+D.ah64e ={ kind = "heli", ircm = true, cat = "heli", L = 44, W = 7.4, H = 12.2, gearH = 4.4, hp = 1000, vMax = 92, climb = 32, yaw = 70, tilt = 26, accel = 28,
   seats = 2, flares = 30, gun = "m230", gunAmmo = 600, gunPos = V(0, -3.3, -10.5),
   rotor = { hub = V(0, 6.0, -0.5), r = 20.4, blades = 4, rpm = 289, dir = -1, chord = 1.5 }, tail = { hub = V(-1.4, 4.4, 21.6), r = 3.9, blades = 4, rpm = 1400, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 4.8, boom = 16, tads = true, longbow = true,
@@ -344,7 +345,7 @@ local function hv(base, over)   -- 同族的变型：照抄一份再改几项
   for k, v in pairs(over) do t[k] = v end
   return t
 end
-D.mi24 = { kind = "heli", cat = "heli", L = 49, W = 18, H = 16, gearH = 5.0, hp = 1300, vMax = 108, climb = 26, yaw = 50, tilt = 22, accel = 24,   -- 米-24V：重装甲，带一个能坐 8 人的货舱
+D.mi24 = { kind = "heli", ircm = true, cat = "heli", L = 49, W = 18, H = 16, gearH = 5.0, hp = 1300, vMax = 108, climb = 26, yaw = 50, tilt = 22, accel = 24,   -- 米-24V：重装甲，带一个能坐 8 人的货舱
   seats = 2, flares = 40, gun = "yakb", gunAmmo = 1470, gunPos = V(0, -3.6, -19),
   rotor = { hub = V(0, 7.0, -1.5), r = 24.2, blades = 5, rpm = 240, dir = -1, chord = 1.6 }, tail = { hub = V(1.6, 5.6, 25), r = 5.4, blades = 3, rpm = 1100, axis = "x" },
   style = "attackheli", tandem = true, tw = 5.0, boom = 18,
@@ -355,7 +356,7 @@ D.mi24 = { kind = "heli", cat = "heli", L = 49, W = 18, H = 16, gearH = 5.0, hp 
     { name = "inner", pos = V(5.2, -2.2, 0.5), opts = { "s8" } },
   }),
   presets = { preset("at", { tip = "shturm", outer = "shturm", inner = "s8" }), preset("rkt", { tip = "shturm", outer = "s8", inner = "s8" }) } }
-D.mi28 = { kind = "heli", cat = "heli", L = 47, W = 13.5, H = 13.5, gearH = 4.6, hp = 1250, vMax = 97, climb = 30, yaw = 60, tilt = 24, accel = 26,   -- 米-28N 浩劫：机头 2A42 炮塔
+D.mi28 = { kind = "heli", ircm = true, cat = "heli", L = 47, W = 13.5, H = 13.5, gearH = 4.6, hp = 1250, vMax = 97, climb = 30, yaw = 60, tilt = 24, accel = 26,   -- 米-28N 浩劫：机头 2A42 炮塔
   seats = 2, flares = 40, gun = "a42", gunAmmo = 250, gunPos = V(0, -3.4, -16),
   rotor = { hub = V(0, 6.6, -1.0), r = 24.1, blades = 5, rpm = 242, dir = -1, chord = 1.6 }, tail = { hub = V(1.4, 4.8, 23), r = 5.4, blades = 4, rpm = 1100, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 4.6, boom = 17,
@@ -365,7 +366,7 @@ D.mi28 = { kind = "heli", cat = "heli", L = 47, W = 13.5, H = 13.5, gearH = 4.6,
     { name = "inner", pos = V(5.0, -2.0, 0.4), opts = { "s8", "ataka" }, n = N({ ataka = 8 }) },
   }),
   presets = { preset("at", { outer = "ataka", inner = "s8" }), preset("aa", { outer = "igla", inner = "s8" }), preset("rkt", { outer = "s8", inner = "s8" }) } }
-D.ka52 = { kind = "heli", cat = "heli", L = 38, W = 20.6, H = 13.8, gearH = 4.4, hp = 1150, vMax = 97, climb = 32, yaw = 85, tilt = 26, accel = 28,   -- 卡-52 短吻鳄：共轴双旋翼、没有尾桨，并列双座
+D.ka52 = { kind = "heli", ircm = true, cat = "heli", L = 38, W = 20.6, H = 13.8, gearH = 4.4, hp = 1150, vMax = 97, climb = 32, yaw = 85, tilt = 26, accel = 28,   -- 卡-52 短吻鳄：共轴双旋翼、没有尾桨，并列双座
   seats = 2, flares = 40, gun = "a42", gunAmmo = 460, gunPos = V(1.4, -1.6, -6),
   rotor = { hub = V(0, 6.0, -0.5), r = 20.3, blades = 3, rpm = 270, dir = 1, chord = 1.4 }, rotor2 = { hub = V(0, 8.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = -1, chord = 1.4 },
   style = "attackheli", tandem = false, tw = 5.2, boom = 14,
@@ -414,7 +415,7 @@ D.oh1 = { kind = "heli", cat = "heli", L = 34, W = 9.0, H = 10.8, gearH = 3.8, h
   st = mirror({ { name = "stub", pos = V(5.0, -1.2, 0.2), opts = { "type91" }, n = N({ type91 = 2 }) } }),
   presets = { preset("aa", { stub = "type91" }), preset("none", {}) } }
 D.ah64dj = hv(D.ah64e, { hp = 980, like = "ah64e" })   -- AH-64DJ（陆上自卫队）：长弓阿帕奇，借 AH-64E 的原模型（like：没有自己的模型就用这一型的，挂点也照它）
-D.mi8 = { kind = "heli", cat = "heli", L = 51, W = 9.0, H = 15.8, gearH = 4.8, hp = 1300, vMax = 81, climb = 24, yaw = 45, tilt = 20, accel = 20,   -- 米-8MT：运输，B-8V20 火箭巢
+D.mi8 = { kind = "heli", ircm = true, cat = "heli", L = 51, W = 9.0, H = 15.8, gearH = 4.8, hp = 1300, vMax = 81, climb = 24, yaw = 45, tilt = 20, accel = 20,   -- 米-8MT：运输，B-8V20 火箭巢
   seats = 4, transport = true, flares = 40, gun = "m134", gunAmmo = 1500, door = { x = 4.2, y = 0.8, z = -10 },
   rotor = { hub = V(0, 8.0, -1.5), r = 29.8, blades = 5, rpm = 192, dir = -1, chord = 1.6 }, tail = { hub = V(1.6, 6.4, 29.5), r = 5.4, blades = 3, rpm = 1124, axis = "x" },
   style = "utility", cabin = { w = 7.8, h = 6.6, len = 26 }, sideDoor = true,

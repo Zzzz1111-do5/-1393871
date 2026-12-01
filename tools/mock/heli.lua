@@ -334,7 +334,16 @@ check(r1 and r1.lab.Text == C.T("wt.hRotor") and r2 and r2.lab.Text == C.T("wt.c
   "参数表头三行：转速、总距、速度（" .. tostring(r1 and r1.lab.Text) .. " / " .. tostring(r2 and r2.lab.Text) .. " / " .. tostring(r3 and r3.lab.Text) .. "）")
 local list = r1 and r1.lab.Parent
 local lp = list and list.Position
-check(lp and lp.X.Scale == 0.5 and lp.X.Offset < -200 and lp.Y.Scale == 0.5, "参数表挪到画面中间偏左")
+-- 11-30 米-24 截图：参数表在画面横向 17%、从屏高 46% 往下排，字大（按屏高放大）
+check(lp and math.abs(lp.X.Scale - 0.17) < 0.01 and math.abs(lp.Y.Scale - 0.46) < 0.01, "参数表在画面横向 17%、屏高 46% 往下（米-24 截图）")
+check(r1 and r1.lab.TextSize >= 14, "直升机的参数表字大一号（" .. tostring(r1 and r1.lab.TextSize) .. "）")
+local labs = {}
+for _, r in ipairs(WF.rows) do if r.lab.Visible then labs[r.lab.Text] = r end end
+local rof, ircm, gunR, chH = labs[C.T("wt.rof")], labs[C.T("wt.ircm")], labs[C.T("wt.gunH")], labs[C.T("wt.chaffH")]
+check(ircm ~= nil and ircm.val.Text == C.T("wt.on"), "阿帕奇带红外干扰机：「红外对抗 开」")
+check(rof ~= nil and rof.val.Text == C.T("wt.rofHi"), "机炮射速一行：「射速 高」")
+check(gunR ~= nil and gunR.val.Text:find(C.T("wt.ccip"), 1, true) ~= nil, "机炮一行：自动 / 命中计算 + 弹数（" .. tostring(gunR and gunR.val.Text) .. "）")
+check(chH ~= nil and chH.val.Text == "0" and chH.val.TextColor3.R > chH.val.TextColor3.G, "干扰弹 0（红的：直升机不带干扰箔）")
 check(r1 and r1.lab.TextColor3 == r1.val.TextColor3 and r1.val.TextColor3.G > r1.val.TextColor3.R, "参数表全是绿的")
 local hasOil2 = false
 for _, r in ipairs(WF.rows) do if r.lab.Visible and r.lab.Text == C.T("wt.oil") .. " 2" then hasOil2 = true end end
@@ -342,7 +351,35 @@ check(hasOil2, "两台发动机：油温 1 / 引擎 1、油温 2 / 引擎 2")
 check(hg and hg.tape.Visible and hg.altText.Visible and hg.altText.Text:find("%d") ~= nil, "右边高度尺、现在的高度：" .. tostring(hg and hg.altText.Text))
 check(hg and hg.vsText.Visible and hg.vsText.Text:find("m/s", 1, true) ~= nil, "高度尺顶上写升降速度：" .. tostring(hg and hg.vsText.Text))
 local wOn = 0
-for _, f in ipairs(hg and hg.w or {}) do if f.Visible then wOn = wOn + 1 end end
-check(wOn == 6, "机头的 W 标记（6 段线）：" .. wOn)
+local vpw, vph = 1280, 720
+do local cam0 = R.services.Workspace.CurrentCamera if cam0 then vpw, vph = cam0.ViewportSize.X, cam0.ViewportSize.Y end end
+local midOk = true
+for _, f in ipairs(hg and hg.w or {}) do
+  if f.Visible then
+    wOn = wOn + 1
+    if math.abs(f.Position.X.Offset - vpw / 2) > 40 or math.abs(f.Position.Y.Offset - vph / 2) > 10 or math.abs(f.Rotation) > 60 then midOk = false end
+  end
+end
+check(wOn == 6 and midOk, "小飞机符号 —\\/\\— 钉在画面正中（6 段线）：" .. wOn)
+local hzOn = 0
+for _, f in ipairs(hg and hg.hz or {}) do if f.Visible then hzOn = hzOn + 1 end end
+check(hzOn == 2, "两边各一根地平线：" .. hzOn)
+local triOn = 0
+for _, f in ipairs(hg and hg.tri or {}) do if f.Visible then triOn = triOn + 1 end end
+check(triOn == 3, "高度尺右边升降速度的三角（3 段线）：" .. triOn)
+-- 往前飞一下：中间伸出速度矢量的箭头，朝上
+do
+  local arrOn, up = 0, false
+  T.tap(Enum.KeyCode.H)   -- 悬停开着：W 是往前（关着时 W 是总距）
+  R.run(0.3)
+  T.key(Enum.KeyCode.W, true)
+  R.run(2.5)
+  for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
+  local a1 = hg and hg.arr[1]
+  if a1 and a1.Visible then up = a1.Position.Y.Offset < vph / 2 end
+  T.key(Enum.KeyCode.W, false)
+  T.tap(Enum.KeyCode.H)
+  check(arrOn == 3 and up, "往前飞：中间伸出带箭头的速度矢量、朝上（" .. arrOn .. " 段）")
+end
 
 T.summary()
