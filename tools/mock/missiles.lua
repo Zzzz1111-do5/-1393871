@@ -38,7 +38,7 @@ end
 
 print("① 近距弹烧完很快掉速，大弹掉得慢")
 local l9, w9 = fly("aim9x", 12)
-local l54, w54 = fly("aim54", 18)
+local l54, w54 = fly("aim54", AD.W.aim54.burn + 7)   -- 烧完再滑 6 秒（12-01 夜起 AIM-54 烧 18 秒：原来只飞 18 秒，烧完 + 6 秒取不到）
 local v9max, v54max = at(l9, w9.burn).v, at(l54, w54.burn).v
 check(v9max > w9.speed * 0.95, string.format("AIM-9X 烧完（%.1f 秒）到 %.0f 格/秒（最快 %d）", w9.burn, v9max, w9.speed))
 local r9 = at(l9, w9.burn + 6).v / v9max
