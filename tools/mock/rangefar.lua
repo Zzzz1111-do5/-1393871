@@ -83,7 +83,9 @@ print("③ 体素那片外面一直有地面")
 local miss = 0
 for _, d in ipairs({ 14000, 20000, 30000 }) do
   for _, dir in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 0.7, 0.7 } }) do
-    if C.farGround(cx + dir[1] * d, cz + dir[2] * d) == nil then
+    local qx, qz = cx + dir[1] * d, cz + dir[2] * d
+    local inVox = qx > CO.x0 and qx < CO.x1 and qz > CO.z0 and qz < CO.z1   -- 斜着一万四还在体素那片里（那里是体素、不拼）：不算
+    if not inVox and C.farGround(qx, qz) == nil then
       miss = miss + 1
       print(string.format("   没有地面：(%.0f, %.0f)（离训练场中心 %d 格）", dir[1] * d, dir[2] * d, d))
     end

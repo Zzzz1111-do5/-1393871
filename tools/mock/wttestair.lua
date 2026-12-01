@@ -37,8 +37,11 @@ T.leaveMenu()
 T.runUntil(function() return G.rangeReady == true and T.findNamed("HangarGo") ~= nil end, 120, 1 / 10)
 R.run(1)
 check(G.round.phase == "queue" and not (C.S and C.S.pick), "在匹配中的机库（还没进局）：" .. tostring(G.round.phase))
-local RM = G.Map.Range
-local A = RM.airfield()
+-- 试驾实际用的靶场（Tech.lua chooseRM）：战场是阿哈加尔、没在打的时候就在这张图上试（SnowRange：G.battleRange），
+--   别的时候在训练场区块（MapRange）——跑道、直升机坪、空中靶区都按实际用的那个查（12-01：原来一律按训练场区块查，换图以后对不上）
+local RM = (G.testWhere and G.testWhere() == "battle" and G.battleRange) or G.Map.Range
+local A = (RM.airfield and RM.airfield()) or (G.Map.BASES and G.Map.BASES.atk and G.Map.BASES.atk.airfield)
+print("   试驾在：" .. tostring(G.testWhere and G.testWhere()))
 
 -- 服务器发给客户端的「拉回去」（Air.lua sync 不认客户端报的位置）
 local fixSeen = #R.sent
@@ -350,7 +353,13 @@ if eb and eb.air and C.fly then
   check(lead ~= nil and lead > 4, string.format("现在投弹落在靶区中心南边 %s 格：还要飞 %s 秒才到投弹点（原来一出来就过了）",
     imp and string.format("%.0f", imp.Z - tgt.Z) or "?", lead and string.format("%.1f", lead) or "?"))
   check(testMsg(n0) == "tree.testOnAir", "提示：在空中出发、靶区在正前方（" .. tostring(testMsg(n0)) .. "）")
-  check(streamNear(p, 2500) and not streamNear(RM.runwayStart(0), 3000), "先送过来的是空中出生那一片（试驾审查后续 2：原来是跑道东头，离这儿一万多格）")
+  -- 先送过来的是空中出生那一片（试驾审查后续 2：原来送的是跑道东头，在训练场区块上离空中出生的地方一万多格）。
+  --   在战场那张图上试驾时（阿哈加尔）靶区、空中出生点离基地的跑道本来就不远：这时不要求「没送跑道那一片」
+  local rw = RM.runwayStart(0)
+  local function hd(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
+  local rwFar = hd(rw, p) > 6000 and hd(rw, tgt) > 6000
+  check(streamNear(p, 2500) and (not rwFar or not streamNear(rw, 3000)),
+    string.format("先送过来的是空中出生那一片（跑道离出生点 %.0f 格、离靶区 %.0f 格）", hd(rw, p), hd(rw, tgt)))
   keepsFlying(eb, 4, "")
 end
 backToHangar()

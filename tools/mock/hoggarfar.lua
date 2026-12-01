@@ -67,6 +67,16 @@ check(n == s.parts and n > 0, string.format("零件数对得上（%d / %d）", n
 check(bad == 0, "每块都不超过 2048 格、不碰撞、不挡射线、锚住（不合格 " .. bad .. "）")
 -- 坦克战场里（体素）：近处的几圈不拼；离镜头远的几圈拼一份替身（12-01：Roblox 远了不画体素，原来那片是窟窿）——
 --   替身只在远的几圈（内圈半边 ≥ 3000 格），而且不冒出地面（替身格子的顶点都不比地形函数高）
+-- 服务器还在后台写体素时（workspace 属性 TerrainBusy）那一块里整片是沉下去的垫底；这里查的是写完以后：等它写完
+--   （模拟器里后台写得慢，两分钟还没写完就直接算写完——客户端每帧看这个属性）
+if R.workspace:GetAttribute("TerrainBusy") then
+  T.runUntil(function() return not R.workspace:GetAttribute("TerrainBusy") end, 120)
+  if R.workspace:GetAttribute("TerrainBusy") then R.workspace:SetAttribute("TerrainBusy", nil) end
+  R.run(1, 1 / 30)
+  T.runUntil(function() local x = C.hoggarFarStats() return x.queue == 0 and x.act <= x.target end, 900)
+  line, s = stats()
+  print("   体素写完以后：" .. line)
+end
 local inCore, standIn, poke = 0, 0, 0
 for L = 1, s.NL do
   local lev = C.hoggarFarLevel(L)
