@@ -26,8 +26,9 @@ function Imports.init(G)
   local imported = folder(RS, "Imported")
   -- V 地面载具、A 飞机直升机、S 舰艇、O 瞄准镜望远镜和手持装备（models/optics/<键>.glb，块叫 O_<键>__<块名>）、
   --   W 机载导弹炸弹（models/wpn/missiles.glb，块叫 W_<型号>__Body_1；WeaponModels 有就用它）
+  --   X 真弹 3D 模型（models/stores/stores.glb，tools/models/stores2glb.py；块叫 X_<型号>__<材质>_<号>，收进 Imported.Stores.<型号>；WeaponModels 按 StoreMeta 拼）
   local dest = { V = folder(imported, "Veh"), A = folder(imported, "Air"), S = folder(imported, "Ship"), O = folder(imported, "Optics"), N = folder(imported, "Scenery"),
-    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain"), R = folder(imported, "Rocks") }
+    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain"), R = folder(imported, "Rocks"), X = folder(imported, "Stores") }
   -- 阿哈加尔第三版（12-01 夜）的两样，零件都是 P_ 开头（Studio 里的插件见了 P_ 开头的网格自动把精度改成 Precise：这两样各档是自己做的，
   --   不要 Roblox 再按距离减面）：
   --   · 地形网格 models/terrain/dune_arrakis.glb：沙丘地块切的 11 × 11 块、三档，块叫 P_dune__H_<列>_<行> / __L_… / __X_…
@@ -51,7 +52,7 @@ function Imports.init(G)
   for _, root in ipairs({ ServerStorage, RS, workspace }) do
     for _, d in ipairs(root:GetDescendants()) do
       if d:IsA("BasePart") and not d:IsDescendantOf(imported) then
-        local kind, key = string.match(d.Name, "^([VASONWBPT])_([%w_]-)__[%w_]+$")
+        local kind, key = string.match(d.Name, "^([VASONWBPTX])_([%w_]-)__[%w_]+$")
         if not kind and string.match(d.Name, "^FPS_M4_%w+$") then   -- 第一人称的 M4（models/fps_m4.glb）：收进 Imported.FPS_M4（FPSView 在那里找）
           local parent = d.Parent
           d.Anchored = true
@@ -66,7 +67,7 @@ function Imports.init(G)
           elseif string.sub(key, 1, 2) == "rk" then put(d, folder(dest.R, key))
           else put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key)) end
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
-        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "T" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
+        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "T" or kind == "X" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false

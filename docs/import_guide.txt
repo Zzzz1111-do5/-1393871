@@ -18,6 +18,9 @@
   2. 飞机直升机                air/      50 个（12-01 加了直-9W、直-10、直-10W、直-21、卡-58、苏-15TM（z9w z10 z10w z21 ka58 su15）、B 的 AH-1Z、OH-58D、RAH-66（ah1z oh58d rah66）、发动机后段 aft.glb；11-25 D 第十包加了 10 架各国直升机和 F-15、F-14：mi24 mi28 ka52 mi8 tiger nh90 ah1w ah1s uh1n z8 f15 f14；11-25 起固定翼的机翼外段切成单独的块（断翼时掉下去），文件名不变、里面的零件换了新版本号；j50.glb 删了；j6.glb 是 11-25 加的歼-6（科技树里原来借歼-8II 的样子）；f16.glb、j8.glb 是 11-24 加的 F-16C、歼-8II；文件名不带版本号，里面的零件是最新版：j20.glb 里是 A_j20_v5__…、ah64.glb / z10w.glb 里是 A_ah64_v2__… / A_z10w_v2__…、别的固定翼是 A_<键>_v3__…；
                                          f22a.glb 是新换的 F-22、j15t.glb 是歼-15T、j11.glb / j10.glb / j36.glb 是 11-22 加的歼-11B / 歼-10C / 歼-36（11-23 起 j36.glb 里是 A_j36_v2__…）、tvc.glb 是战斗机尾喷口上的推力矢量喷口）
      导弹炸弹                  wpn/      missiles.glb 一个文件（GBU-31/32/38、GBU-12、AGM-65、AIM-9X、天燕-90、地狱火、AKD-10）
+                               stores/   stores.glb 一个文件（12-01 晚加：其余 52 种机载导弹、炸弹、火箭巢、副油箱的真 3D 模型，按真弹尺寸建的，
+                                         tools/models/stores2glb.py；导进来的块叫 X_<型号>__<材质>_<号>，挂在飞机上、飞出去、导弹视角里都换成它；
+                                         没导入照旧零件拼；同一型 wpn/missiles.glb 里有的先用那份）
   3. 舰艇、装备、花草          ship/     8 艘舰艇（fujian.glb 是 11 月 21 日加的攻方航母福建舰）
                                optics/   70 件：14 件手持装备、瞄准镜、望远镜（含 M4 上的 ACOG：acog.glb）+ 9 把各兵种的枪（11-24：qbz191、qjy88、qcw05、qbs09、qsz92、m249、m1014、m17、mp7）
                                          + 17 件改枪配件（opt_ 瞄具、sup_ 消音器、muz_ 枪口件、grip_ 握把、mag_ 弹匣、tac_ 战术件）
