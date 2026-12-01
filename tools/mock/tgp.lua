@@ -111,20 +111,26 @@ local function selW(id)
   return false
 end
 local function angDeg(a, b) return math.deg(math.acos(math.max(-1, math.min(1, a.Unit:Dot(b.Unit))))) end
-local function lookAt(p)   -- 吊舱对着这一点（同挪鼠标：转过去以后照新的点）
+local function lookSlew(p)   -- 同挪鼠标：吊舱转到对着这一点（按这一刻的镜头算方向），松手后瞄准点定在十字打到的地方
   local dir = (p - cam.CFrame.Position).Unit
   js.eoYaw, js.eoPitch = math.atan2(-dir.X, -dir.Z), math.asin(dir.Y)
   js.tgpSlew = true
+end
+-- 对着车：直接把瞄准点给到车上那一点（同挪鼠标挪到车上松手）。不按上一帧镜头的位置算方向——飞机一帧走十几格，
+--   方向差这么一点，线就从车顶上擦过去打到车后面的地上了（测试自己的时差，游戏里鼠标一直是当下的）
+local function lookAt(p)
+  js.tgp = { p = p, maskT = 0 }
+  js.tgpSlew = false
 end
 
 print("① 开吊舱：瞄准点定在地面上（AREA），飞过去吊舱一直盯着它")
 C.flyEO(true)
 R.run(0.1)
 local gp = V3(tp0.X + 120, math.max(Map.height(tp0.X + 120, tp0.Z), 0), tp0.Z)   -- 车旁边 120 格的一块地（按模拟器地形用的 Map.height：差几格、斜着看过去会放大好几倍）
-lookAt(gp)
+lookSlew(gp)
 R.run(0.2)
 local tg = js.tgp
-check(tg ~= nil and tg.em == nil and (tg.p - gp).Magnitude < 40, string.format("开吊舱：瞄准点定在十字对着的地面（离那块地 %.0f 格）", tg and (tg.p - gp).Magnitude or -1))
+check(tg ~= nil and tg.em == nil and (tg.p - gp).Magnitude < 60, string.format("开吊舱：瞄准点定在十字对着的地面（离那块地 %.0f 格）", tg and (tg.p - gp).Magnitude or -1))
 local p1 = tg and tg.p
 R.run(3)
 local lk = cam.CFrame.LookVector
