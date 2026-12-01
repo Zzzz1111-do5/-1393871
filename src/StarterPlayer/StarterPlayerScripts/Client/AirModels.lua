@@ -1,5 +1,5 @@
 -- Roblox全面大战场（客户端）——飞机、直升机的零件模型和动画：按 AirDefs 的外形参数拼
---   固定翼：机身（椭球拼的前机身、中机身、尾锥、雷达罩）、座舱盖（玻璃，停机时打开）和飞行员、进气道、发动机舱、尾喷口（调节片随加力张开）
+--   固定翼：机身（椭球拼的前机身、中机身、尾锥、雷达罩）、座舱盖（玻璃，全程关着）和飞行员、进气道、发动机舱、尾喷口（调节片随加力张开）
 --     和加力火焰（长度跟油门、带马赫环）、机翼（梯形，三角形楔块拼）、鸭翼 / 平尾（全动）、垂尾（全动或方向舵）、副翼、襟翼、升降副翼、
 --     起落架（支柱、机轮、舱门，收放有动画）、尾钩、弹舱门（两扇向下打开）、侧弹舱（挂架连弹推出舱外）、折叠机翼（舰载机停在甲板上折起）、
 --     挂架和挂的弹（导弹、炸弹、火箭巢，多联挂架按枚数摆；打掉一枚少一枚）、航行灯（左红右绿、尾白、防撞灯闪）、国籍标志、螺旋桨（无人机）
@@ -67,7 +67,9 @@ local SURF_F = {
   bay = function(c, _, A) return (c.bay or 0) * A end,
   bayS = function(c, _, A) return (c.bayS or 0) * A end,
   bayC = function(c, _, A) return bayDoorC(c.bayS or 0) * A end,   -- 侧弹舱「闭门」：开门、挂架转出、关门（歼-20）
-  canopy = function(c, _, A) return (c.can or 0) * A end,
+  -- 座舱盖全程关着（用户 12-01「然后飞机座舱盖不要打开 全部全程关闭」「所有飞机的座舱都要全程关闭」）：在模型这一层锁死——
+  --   不管谁传 can 进来（自己飞的、别人的、没人开的、机库里摆的、挂载界面的预览）都不掀；弹射时照旧整块抛掉（AM.eject）
+  canopy = function() return 0 end,
   gear = function(c, _, A) return (1 - (c.gear or 1)) * A end,
   -- 起落架舱门（原模型蒙皮上切出来的，歼-20 j20_v4）：放起落架的前 1/4 先开门（之后支柱才放下，kf 关键帧照同一个节奏），收起的最后 1/4 才关上
   gdh = function(c, _, A) return math.clamp((c.gear or 1) * 4, 0, 1) * A end,
@@ -974,11 +976,11 @@ function AM.build(d, team, load)
         if not d.stealth then cylZ(2.2, 0.18, CF(0, y0 - h * 0.05, noseZ - 0.6), STEEL, MAT.Metal) end   -- 空速管
       end
     end
-    -- 座舱盖（停机打开：后铰链）、飞行员
+    -- 座舱盖（全程关着；后铰链留着给弹射抛盖用）、飞行员
     local Cn = d.canopy
     if Cn then
       local hinge = V(0, Cn.y + Cn.h * 0.15, Cn.z + Cn.len * 0.5)
-      local canF = function(c) return (c.can or 0) * 0.85 end   -- 绕后铰链往上掀
+      local canF = function() return 0 end   -- 座舱盖全程关着（用户 12-01；原来停机时绕后铰链往上掀 0.85 弧度）
       local ex = { hp = hinge, ax = V(1, 0, 0), f = canF, canopy = true }   -- canopy：弹射时抛掉
       ball(V(Cn.w, Cn.h * 1.7, Cn.len), CF(0, Cn.y, Cn.z), glass, MAT.Glass, "h", table.clone(ex), 0.35)
       box(V(Cn.w * 0.9, 0.18, 0.35), CF(0, Cn.y + Cn.h * 0.62, Cn.z + Cn.len * 0.1), skinD, MAT.Metal, "h", table.clone(ex))   -- 盖框

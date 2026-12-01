@@ -313,13 +313,11 @@ function Fly.init(G)
       local engK = em:GetAttribute("WtaEng")
       local engDead = (engK ~= nil and engK <= 0) or em:GetAttribute("Fuel") == 0 or em:GetAttribute("Wreck") == true
       if engDead then c.thr = 0 end
-      v.canS = approach(v.canS or c.can, c.can, dt * 0.7)   -- 座舱盖开关是 0 / 1：显示时一秒多一点慢慢掀开、合上
-      c.can = v.canS
+      c.can = 0   -- 座舱盖全程关着（用户 12-01「全部全程关闭」）：自己的、别人的、没人开的飞机都一样，不看服务器发来的 Can
       v.foldS = approach(v.foldS or c.fold, c.fold, dt / 4.5)   -- 折叠机翼（用户：折叠机翼没有动画）：也是 0 / 1，显示时四秒多慢慢折起、展开
       c.fold = v.foldS
       local onGround = c.gear > 0.9 and (v.cf.Position.Y - ground(v.cf.Position.X, v.cf.Position.Z) - d.gearH) < 1.5
-      c.door = (d.sideDoor and onGround) and 1 or 0
-      c.ramp = (d.ramp and onGround) and 1 or 0
+      c.door, c.ramp = 0, 0   -- 直升机的滑门、后跳板也全程关着（用户 12-01「所有飞机的座舱都要全程关闭」；原来落地就打开）
       -- 旋翼、螺旋桨转（看着慢一点，免得一格一格跳）
       local rpm = c.rpm or 0
       if d.rotor then v.spin1 = spinStep(v.spin1, rpm / 100 * d.rotor.rpm / 60 * math.pi * 2 * 0.3, d.rotor.blades or 4, dt) end
@@ -2313,7 +2311,7 @@ function Fly.init(G)
     elseif not st.ground and d.kind == "jet" and (st.gLoad or 1) > 2.5 and st.spd < d.stall * 2.2 then wantFlap = 0.33 end
     st.c.flap = wantFlap
     st.flapK = approach(st.flapK or 0, st.c.flap, dt / 2)   -- 襟翼放下 / 收起要两秒（升力、阻力按它）
-    st.c.can = (st.ground and st.thr < 5 and st.spd < 3) and 1 or 0
+    st.c.can = 0   -- 座舱盖全程关着（用户 12-01「然后飞机座舱盖不要打开 全部全程关闭」；原来停稳、收了油门就掀开）
     -- 折翼（用户：飞机机翼折叠没有动画）：原来直接 0 / 1 一下就折好；现在约 4 秒折起 / 展开（真机十几秒，游戏里缩短），
     --   一上来就停在甲板上的直接是折着的；推油门就开始展开，展开完才能弹射
     local foldWant = (d.fold and st.ground and st.thr < 5 and st.spd < 3 and AD.onDeck(Map, pos.X, pos.Z)) and 1 or 0
