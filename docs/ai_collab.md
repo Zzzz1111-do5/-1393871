@@ -814,6 +814,32 @@
 
 ## 合并记录
 
+- **12-01 深夜 F 第三十三包：进图前先把地图加载好**（用户「你改成 我进地图前 先让地图预加载好再进去」）
+  - 原来试驾（Tech.lua prepArea，11-28）只等服务器把出生点一带的体素写出来；客户端照镜头铺的东西（HoggarFar 零件远景 / DuneTiles 网格 /
+    BigRocks / Pebbles）镜头还在机库、进去以后才铺；局内出击（deployVeh）没有加载画面
+  - **现在一套流程，试驾 / 武器测试场 / 局内出击都走**（Tech.lua prepArea(P, at, pts, key, opt)，G.testPrep 同名导出）：
+    ① 服务器每条 testLoad 消息带 info = { tok, cf, spd, where }（cf：镜头先摆哪——viewCF：空中出生就在出生点朝机头，地面在车后上方；
+       spd：出来时多快；where："test" / "battle"）
+    ② 客户端 TestLoad.lua 收到就盖加载画面、G.preload = { cf, spd, … }、回一声 act("preReady", tok, "start")，每帧把镜头摆到 cf
+       （RenderStepped + 渲染优先级 Last + 200 各摆一次）。**别的模块看 G.preload**：TechUI stepStage / Menu G.stepMenu / WtCam 这时不摆镜头；
+       HoggarFar 把 st.spd 提到 pre.spd（照出来时的速度定最细哪一圈）、每帧预算 12 毫秒；DuneTiles / BigRocks 每帧 × 6、Pebbles 6 毫秒
+    ③ 服务器照旧 terrainWant 写体素 → streamAround → 发 "client"（一秒一次）等 P.preReady == tok：最多 CLIENT_MAX = 30 秒；
+       客户端 HELLO_MAX = 3 秒内没回 "start"（没客户端的测试玩家、老客户端）就不等。开着 streaming 时出生点放一个 PrepFocus 小零件当加载中心
+       （Opportunistic 会把离人远的那一片卸掉），出车 12 秒后收
+    ④ 客户端每 0.1 秒算「还剩多少」（TestLoad localLeft）：G.hoggarFarReady(p)（新：照这个位置排过了、没拼出来的格子清了、最细一圈到位；
+       只是重摆 / 重新上色的不算）、G.duneTiles（新字段 want）、G.bigRocks.queue、G.pebbleStats().queue、脚下体素打得到（只在写体素的那一块、
+       离地 1200 格以内才等）、ContentProvider:PreloadAsync（沙丘三档、石头、这辆车的导入模型，最多等 12 秒）。都是 0 连着 0.4 秒
+       （且镜头到位满 0.8 秒）才回 preReady；服务器问了以后最多 25 秒也回（pre.late）
+    ⑤ 服务器出人出车 → "in" → 客户端坐进车后照旧看脚下地形、最少 0.5 秒掀开。没出成发 "fail"：马上收，镜头还回去
+       （机库开着它自己摆；局内出击页不摆镜头——还回加载前的 CFrame / 类型 / 视场角；人已经出生没坐上车：还给默认镜头）
+  - 局内出击：Depots.lua 新 G.padSpawnView(P, pad, vid) → 位置、朝向、速度、是不是空中（固定翼空中出生的位置算法抽成 airStart，
+    和真出车共用；空中出生不等体素 pts = {}）。deployVeh 里 P.prepBusy 防连点；covered / went / sayFail 保证没出成也收加载画面。
+    **G.noEnterPrep = true 可以关掉局内出击这一段**（测试里不想等的时候用）
+  - 模拟器：rbx.lua 加了 ContentProvider（PreloadAsync 只查参数、记 R.preloadLog）。测试 tools/mock/enterload.lua（新：远景开着，
+    坦克 / 固定翼 / 没出成 / 加载中心）、tdload.lua 加了镜头和「等客户端」两条。量到的：坦克出击等 3.3 秒（远景最多 4313 格待拼），
+    固定翼 2.3 秒（3870 格、按 701 格 / 秒定到第 4 圈，进去后三秒不换档）
+  - **没法在这里确认的**：真机上铺这四千来格要几秒（模拟器按「2 毫秒 25 格」算）、PreloadAsync 对 363 块 MeshPart 的耗时、
+    RenderStepped 和 BindToRenderStep 的先后（所以两处都摆了）
 - **12-01 夜 F 第三十二包：没导入光滑网格 / 没烘焙时不再卡死**（用户 Studio 截图：歼击机 1453 米、1366 公里 / 时，13 帧；F7 面板
   「farTerrain 24.9 ms」「far terrain 39272 parts (queue 13371, finest ring 3)」「server 159.2 ms/frame · writing terrain (not baked)」，地面是两千格一块的大平板）
   - 模拟器里重现了（tools/mock/farjet.lua：镜头 1063 格 / 秒、13 帧、workspace 属性 FarWorkCap = 25 模拟真机 2 毫秒拼 25 格）：各层每秒排

@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2604 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2282 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1098,7 +1098,10 @@ return {
     ["tech.radar.stt"] = "単一目標追尾のみ（TWS なし）",
     ["tech.radar.tws"] = "走査中追尾 {1} 目標 · 同時交戦 {2}",
     ["tech.rcs"] = "RCS（正面、クリーン）約 {1} m² · 第 4 世代戦闘機の約 {2}% の距離で探知される",
+    ["tload.assets"] = "モデルを読み込み中…",
     ["tload.cap"] = "試験場",
+    ["tload.capBattle"] = "戦場",
+    ["tload.far"] = "出撃地点周辺の地形を構築中…",
     ["tload.settle"] = "まもなく準備完了…",
     ["tload.spawn"] = "車両を準備中…",
     ["tload.stream"] = "周辺を読み込み中…",

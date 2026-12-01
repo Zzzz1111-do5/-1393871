@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（2205 / 2604 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（2205 / 2613 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1079,7 +1079,10 @@ return {
     ["tech.radar.stt"] = "Solo seguimiento de un objetivo (sin TWS)",
     ["tech.radar.tws"] = "Seguimiento en barrido: {1} objetivos · ataca {2}",
     ["tech.rcs"] = "RCS (frontal, limpio) ~{1} m² · detectado a ~{2}% de la distancia de un caza de 4.ª generación",
+    ["tload.assets"] = "Cargando modelos…",
     ["tload.cap"] = "Campo de pruebas",
+    ["tload.capBattle"] = "Campo de batalla",
+    ["tload.far"] = "Construyendo el terreno alrededor del punto de aparición…",
     ["tload.settle"] = "Casi listo…",
     ["tload.spawn"] = "Sacando el vehículo…",
     ["tload.stream"] = "Cargando la zona…",

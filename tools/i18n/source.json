@@ -2876,6 +2876,21 @@
 "en": "Almost ready…"
 },
 {
+"key": "tload.capBattle",
+"zh": "战场",
+"en": "Battlefield"
+},
+{
+"key": "tload.far",
+"zh": "正在铺出生点一带的地形……",
+"en": "Building the terrain around the spawn…"
+},
+{
+"key": "tload.assets",
+"zh": "正在加载模型……",
+"en": "Loading models…"
+},
+{
 "key": "tree.backHangar",
 "zh": "回到机库",
 "en": "Back in the hangar"
@@ -13711,6 +13726,13 @@
 ]
 },
 {
+"zh": " · 画着 %d 块",
+"en": " · %d drawn",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": " · 后台在写地形（没烘焙）",
 "en": " · writing terrain (not baked)",
 "files": [
@@ -13739,6 +13761,13 @@
 ]
 },
 {
+"zh": "圆球（没导入 rocks.glb）",
+"en": "balls (rocks.glb not imported)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "伞",
 "en": "chute",
 "files": [
@@ -13762,6 +13791,20 @@
 {
 "zh": "开车",
 "en": "drive",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "沙丘网格：没用上——",
+"en": "dune meshes: OFF — ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "沙丘网格：用上了，摆着 %d 块（排着 %d）%s",
+"en": "dune meshes: ON, %d placed (queue %d)%s",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -13823,6 +13866,13 @@
 ]
 },
 {
+"zh": "模型",
+"en": "models",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "导弹小窗",
 "en": "mslcam",
 "files": [
@@ -13874,6 +13924,13 @@
 {
 "zh": "渲染 CPU %s 毫秒 · GPU %s 毫秒",
 "en": "render CPU %s ms · GPU %s ms",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "大石头：",
+"en": "rocks: ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -16738,6 +16795,9 @@
 "Loading the area…",
 "Bringing out the vehicle…",
 "Almost ready…",
+"Battlefield",
+"Building the terrain around the spawn…",
+"Loading models…",
 "Back in the hangar",
 "Drive",
 "Steer",
@@ -18479,14 +18539,18 @@
 "kg",
 "kgf",
 " ms",
+" · %d drawn",
 " · writing terrain (not baked)",
 "F7 hides this panel",
 "FPS %d · worst %d ms · quality %.2f",
 "airfx",
+"balls (rocks.glb not imported)",
 "chute",
 "coach",
 "daynight",
 "drive",
+"dune meshes: OFF — ",
+"dune meshes: ON, %d placed (queue %d)%s",
 "far terrain %d parts (queue %d, finest ring %d)",
 "fly",
 "forts",
@@ -18495,6 +18559,7 @@
 "instances %d · parts %d · moving %d · contacts %d",
 "map",
 "menu",
+"models",
 "mslcam",
 "network in %s KB/s · out %s KB/s",
 "off",
@@ -18502,6 +18567,7 @@
 "physics %s ms · heartbeat %s ms · memory %d MB",
 "play",
 "render CPU %s ms · GPU %s ms",
+"rocks: ",
 "sail",
 "scenery",
 "scenery %d",

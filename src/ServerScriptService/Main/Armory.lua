@@ -465,7 +465,8 @@ function Armory.init(G)
         table.insert(pts, { p = p, rad = 2 })
       end
     end
-    if G.testPrep and not G.testPrep(P, F.start.Position, pts, "armory") then
+    -- 第五个参数：客户端的镜头先摆到人站的地方（进图前先加载，Tech.lua prepArea ④）
+    if G.testPrep and not G.testPrep(P, F.start.Position, pts, "armory", { cf = (typeof(F.start) == "CFrame") and F.start or nil, where = "test" }) then
       if G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
       return
     end

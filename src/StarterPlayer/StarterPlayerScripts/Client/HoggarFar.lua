@@ -929,6 +929,10 @@ function HoggarFar.init(G)
     end
     st.lastP = p
     P = p
+    -- 进图前先加载（Client/TestLoad.lua：盖着加载画面、镜头先摆到出生点，12-01 深夜用户「我进地图前 先让地图预加载好再进去」）：
+    --   照出来时的速度定铺多细——镜头这时不动（速度是 0），按 0 铺细了，一出来（喷气机一秒上千格）马上又得换粗一档，细的那几圈白铺
+    local pre = G.preload
+    if pre and (pre.spd or 0) > st.spd then st.spd = pre.spd end
     if inBattle == st.hidden then
       st.hidden = not inBattle
       if folder then folder.Parent = inBattle and workspace or nil end
@@ -1080,6 +1084,7 @@ function HoggarFar.init(G)
     local fk = clamp((st.frameDt or 0.0167) / 0.0167, 1, 2)
     local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or 0.002) * pk * fk
     if st.hidden then budget = 0.004 end
+    if G.preload then budget = max(budget, 0.012) end   -- 进图前先加载（盖着加载画面）：这几秒只管快铺完，每帧给 12 毫秒
     -- 测试台（workspace 属性 FarWorkCap = 2 毫秒拼得出几格）：模拟器的时钟不走，按时间的预算拦不住——照真机器的速度数格子，量队列排多长
     local cap, done = st.workCap and (st.workCap * budget / 0.002) or nil, 0
     while #q > 0 and now() - t0 < budget and (not cap or done < cap) do
@@ -1227,6 +1232,20 @@ function HoggarFar.init(G)
       end
     end
     return nil
+  end
+
+  -- 进图前先加载（Client/TestLoad.lua）问：p 这一带铺好了没有——照这个位置排过了、还没拼出来的格子清了、最细那一圈到位了。
+  --   返回 好了没有、还剩多少格（圈还没细到位的每圈按 600 格算）。只是重摆 / 重新上色的（已经拼出来的）不算：太阳一转就会排一批
+  G.hoggarFarReady = function(p)
+    if not running or not folder or not HT then return true, 0 end
+    if st.hidden then return false, 600 end   -- 镜头刚进这一块、还没轮到排
+    local lp = st.lastP
+    if p and (not lp or abs(lp.X - p.X) + abs(lp.Z - p.Z) > 64) then return false, 600 end
+    local left = max(0, st.act - st.target) * 600
+    for _, cell in ipairs(st.queue) do
+      if not cell.built and not cell.dead then left += 1 end
+    end
+    return left == 0, left
   end
 
   -- 测试、性能面板看

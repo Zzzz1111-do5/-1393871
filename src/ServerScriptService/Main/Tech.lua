@@ -1083,37 +1083,106 @@ function Tech.init(G)
   --   ② 请 Roblox 把出生那一片送到客户端（流式加载）
   --   ③ 出人、出车（go 里坐进车以后发「到了」，客户端看脚下的地形到了再掀开加载画面）
   --   烘焙过的地形（World.bake）开服就全了：①一下就过
-  local PREP_MAX = 25
-  local function prepArea(P, at, pts, key)
+  --   12-01 深夜（用户「你改成 我进地图前 先让地图预加载好再进去」）：上面只等了服务器这边的体素。客户端那边远处的地形、石头、石子
+  --   是照镜头铺的，镜头还在机库，人进去以后才开始铺——掀开加载画面时身边还是一块块往外长（没导入光滑网格 / 没烘焙时更明显）。现在：
+  --   ④ 第一条消息就带上出生的地方（info：cf 镜头摆哪、spd 出来时多快、tok 这一趟的编号、where 试驾 test / 局内出击 battle）——
+  --      客户端盖上加载画面、镜头先挪到那里，照镜头铺的东西都铺起来（Client/TestLoad.lua）；这边同时在写体素，两边不互相等
+  --   ⑤ 开了 streaming：出生点放一个看不见的小零件当这个人的加载中心（G.streamFocus）——光 RequestStreamAroundAsync 送过去的那一片，
+  --      离人（还没出生）太远、StreamOutBehavior 是 Opportunistic，转头就可能被卸掉；出车以后 PREP_FOCUS 秒收掉（那时人已经在那儿了）
+  --   ⑥ 写完、送完以后发 "client"、等客户端回 preReady（G.ACT.preReady：它那边都铺好了）再往下走：最多等 CLIENT_MAX 秒；
+  --      客户端压根没应声（没开始铺：HELLO_MAX 秒内没回 "start"）就不等。局内出击（下面 deployVeh）也走这一套
+  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 25, 30, 3, 12
+  G.ACT.preReady = function(P, tok, what)
+    if type(tok) ~= "number" or tok ~= P.prepTok then return end
+    if what == "start" then P.preSeen = tok else P.preSeen, P.preReady = tok, tok end
+  end
+  local function prepArea(P, at, pts, key, opt)
     local pl = P.pl
-    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key) end
+    opt = opt or {}
+    P.prepTok = (P.prepTok or 0) + 1
+    local tok = P.prepTok
+    P.preSeen, P.preReady = nil, nil
+    local info = { tok = tok, cf = (typeof(opt.cf) == "CFrame") and opt.cf or CFrame.new(at), spd = tonumber(opt.spd) or 0, where = opt.where or "test" }
+    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key, info) end
     local function gone() return G.P[pl] ~= P or P.alive end
+    local function hold()
+      P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等的这几秒里再点一下不算
+      if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+      if opt.hold then opt.hold() end
+    end
+    -- ⑤ 加载中心
+    local focus = nil
+    if G.streaming and G.streamFocus then
+      pcall(function()
+        focus = Instance.new("Part")
+        focus.Name = "PrepFocus"
+        focus.Anchored, focus.CanCollide, focus.CanQuery, focus.CanTouch = true, false, false, false
+        focus.Transparency = 1
+        focus.Size = Vector3.new(1, 1, 1)
+        focus.CFrame = CFrame.new(at)
+        focus.Parent = workspace
+        G.streamFocus(pl, focus, true)
+      end)
+    end
+    local function unfocus(after)
+      local f = focus
+      focus = nil
+      if not f then return end
+      task.delay(after or 0, function()
+        pcall(function() G.streamFocus(pl, f, false) end)
+        pcall(function() f:Destroy() end)
+      end)
+    end
     say(0, "terrain")
     local t0 = now()
     if G.terrainWant and G.terrainAreaLeft and pts and #pts > 0 then
-      local okW, tok = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
+      local okW, tok2 = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
       local left = G.terrainAreaLeft(pts)
       local left0 = math.max(1, left)
       while left > 0 and now() - t0 < PREP_MAX do
         say(0.8 * (1 - left / left0), "terrain")
         task.wait(0.25)
         if gone() then break end
-        P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等地形这几秒里再点一下不算
-        if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+        hold()
         left = G.terrainAreaLeft(pts)
       end
-      if okW then pcall(G.terrainUnwant, tok) end
+      if okW then pcall(G.terrainUnwant, tok2) end
       G.testPrepLeft = left   -- 测试用：进去时还剩几块没写
     end
-    if gone() then return false end
+    if gone() then unfocus() return false end
     say(0.82, "stream")
     if G.streamAround then G.streamAround(pl, at, 8) end
-    if gone() then return false end
+    if gone() then unfocus() return false end
+    -- ⑥ 等客户端把出生点一带铺好
+    local t1, lastSay = now(), -1
+    G.testPrepClient = nil
+    while P.preReady ~= tok do
+      local w = now() - t1
+      if w > CLIENT_MAX or (P.preSeen ~= tok and w > HELLO_MAX) then break end
+      if w - lastSay >= 1 then   -- 一秒说一次（客户端刚好没收到上一条、或者 45 秒没消息自己收了加载画面）
+        lastSay = w
+        say(0.86, "client")
+      end
+      task.wait(0.1)
+      if gone() then unfocus() return false end
+      hold()
+    end
+    G.testPrepClient = (P.preReady == tok) and (now() - t1) or -1   -- 测试用：客户端铺了多久才说好（-1：没等到）
     say(0.94, "spawn")
     G.testPrepT = now() - t0   -- 测试用：等了多久
+    unfocus(PREP_FOCUS)
     return true
   end
   G.testPrep = prepArea   -- 武器测试场（Armory.lua）进场前也先把那一片写好、送过来（同一个加载画面）
+  -- 进图前客户端的镜头先摆哪（prepArea 的 info.cf）：空中出生的就在出生点、朝机头；地面车 / 直升机在出车的地方后上方、朝车头
+  --   （差不多就是坐进去以后追着车的那个镜头：到时候镜头只挪几十格，照镜头铺好的东西不用重铺）
+  local function viewCF(pos, dir, aloft)
+    dir = (typeof(dir) == "Vector3" and dir.Magnitude > 1e-3) and dir.Unit or Vector3.new(0, 0, -1)
+    if aloft then return CFrame.lookAt(pos, pos + dir) end
+    local flat = Vector3.new(dir.X, 0, dir.Z)
+    flat = (flat.Magnitude > 1e-3) and flat.Unit or Vector3.new(0, 0, -1)
+    return CFrame.lookAt(pos - flat * 36 + Vector3.new(0, 14, 0), pos + flat * 80 + Vector3.new(0, 4, 0))
+  end
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or not G.ACT.deploy then return end
@@ -1198,7 +1267,7 @@ function Tech.init(G)
       local tg = rm.targets and (idx < rm.LANES) and rm.targets(idx % rm.LANES + 1, RANGE)   -- 雪山训练场按地形挑的靶车位置（go 里摆靶车用同一份）
       for _, t in ipairs(tg or {}) do table.insert(pts, { p = t.pos, rad = 2 }) end
     end
-    if not prepArea(P, view, pts, key) then
+    if not prepArea(P, view, pts, key, { cf = viewCF(view, sky and Vector3.new(0, 0, -1) or spawnDir, sky), spd = sky and skyV or 0, where = "test" }) then
       reserved[P] = nil
       if G.P[P.pl] == P and not P.alive then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
       return
@@ -1360,8 +1429,16 @@ function Tech.init(G)
     P.wtKey = nil
     if not okSp then return end
     if R0 and (R0.phase == "prep" or R0.phase == "battle") then P.match = R0.n end   -- 这一局真打的人（AIVeh 按每队的人数补电脑车）
+    -- 进图前先加载好（12-01 深夜用户「你改成 我进地图前 先让地图预加载好再进去」）：人还在机库 / 局内选车页（没出生）的时候点了出击——
+    --   先走一遍试驾那套 prepArea（上面）：客户端盖上加载画面、镜头先到出车的地方把那一带铺好，这边把那一片的体素写出来、送过去，
+    --   客户端说好了才出人出车（下面 covered = 盖着加载画面：出没出成都要告诉客户端一声，不然一直盖着）
+    local covered, went = false, false
+    local function sayFail()
+      if covered and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
+    end
     local function go()
-      if not P.alive or not P.char or P.vehicle then return end
+      went = true
+      if not P.alive or not P.char or P.vehicle then sayFail() return end
       -- 人挪到召唤台边上（召唤台按「人在终端旁边」查），再按召唤台生成、坐进去
       local hrp = P.char:FindFirstChild("HumanoidRootPart")
       if hrp then P.char:PivotTo(CFrame.new(p.term + Vector3.new(0, 3, 0))) end
@@ -1376,7 +1453,7 @@ function Tech.init(G)
       okS, e = pcall(function() return G.padSpawnAt and G.padSpawnAt(P, p, tl, vid, tf) end)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
-      if not e then return end
+      if not e then sayFail() return end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
       if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
@@ -1399,6 +1476,7 @@ function Tech.init(G)
       if P.vehicle ~= e then   -- 没坐上（召唤位上有东西挡着之类）：车留着，人在旁边
         G.msg(P.pl, "info", "tree.walkIn")
       end
+      if covered then pcall(G.msg, P.pl, "testLoad", 1, "in") end   -- 坐进车了：客户端掀开加载画面（TestLoad.lua）
     end
     if P.alive and P.char then
       go()
@@ -1417,7 +1495,29 @@ function Tech.init(G)
         return
       end
       P.treeQueued = nil
+      if P.prepBusy and now() - P.prepBusy < 5 then return end   -- 正盖着加载画面等（又点了一下 / 开局自动出击撞上）：不走第二趟
+      if G.padSpawnView and not G.noEnterPrep then
+        local okV, pos, dir, spd, aloft = pcall(G.padSpawnView, P, p, vid)
+        if okV and typeof(pos) == "Vector3" then
+          P.prepBusy = now()
+          covered = true
+          -- 空中出生的（固定翼：自己一侧后方四万格、海拔一千六百米）脚下没有体素：不等服务器写地形，只等客户端铺远处的
+          local pts = aloft and {} or { { p = pos, rad = 6 } }
+          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle",
+            hold = function() P.prepBusy = now() end })
+          P.prepBusy = nil
+          if not okP then warn("[科技树] 进图前加载出错：" .. tostring(res)) end
+          if not (okP and res) then sayFail() return end
+        end
+      end
       G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
+      -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着
+      if covered and not went and P.after ~= go then sayFail() end
+      if covered then
+        task.delay(12, function()
+          if not went and G.P[P.pl] == P then sayFail() end
+        end)
+      end
     end
   end
 end

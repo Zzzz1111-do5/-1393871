@@ -2029,6 +2029,20 @@ R.services.RunService = service("RunService", {}, { ro = {
     if R.boundSteps then R.boundSteps[name] = nil end
   end,
 } })
+-- 模型、网格、声音先下载（ContentProvider:PreloadAsync）：模拟器里没有下载这回事，只检查参数、记一笔（R.preloadLog：测试看进图前有没有先下），
+--   每一项回调一次（真机第二个参数是 Enum.AssetFetchStatus；这里不给）
+R.services.ContentProvider = service("ContentProvider", { RequestQueueSize = { T.number, 0 } }, { methods = {
+  PreloadAsync = function(_, list, cb)
+    if type(list) ~= "table" then error("PreloadAsync(表, 回调) 第一个参数要一张表", 2) end
+    if cb ~= nil and type(cb) ~= "function" then error("PreloadAsync 的回调要是函数", 2) end
+    R.preloadLog = R.preloadLog or {}
+    for _, it in ipairs(list) do
+      if typeof(it) ~= "Instance" and type(it) ~= "string" then error("PreloadAsync 的表里只能放 Instance / 内容地址", 2) end
+      table.insert(R.preloadLog, it)
+      if cb then cb(typeof(it) == "Instance" and it.Name or it, nil) end
+    end
+  end,
+} })
 R.services.Debris = service("Debris", {}, { methods = { AddItem = function(_, inst, t)
   if typeof(inst) ~= "Instance" or type(t) ~= "number" then error("Debris:AddItem(Instance, 秒数)", 2) end
   task.delay(t, function() base.Destroy(inst) end)

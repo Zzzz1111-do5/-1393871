@@ -197,6 +197,7 @@ function Pebbles.init(G)
     if folder.Parent == nil then return end
     -- 每帧最多 1.5 毫秒（画质低的时候少一点）
     local budget = 0.0015 * math.clamp(G.perfK or 1, 0.5, 1.2)
+    if G.preload then budget = 0.006 end   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
     local t0 = now()
     while #queue > 0 and now() - t0 < budget do
       local c = table.remove(queue)

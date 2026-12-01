@@ -752,6 +752,11 @@ add("tload.terrain", "正在生成地形……", "Generating terrain…")
 add("tload.stream", "正在加载周围……", "Loading the area…")
 add("tload.spawn", "正在出车……", "Bringing out the vehicle…")
 add("tload.settle", "就快好了……", "Almost ready…")
+-- 进图前先加载（12-01 深夜用户「我进地图前 先让地图预加载好再进去」）：局内出击也盖这个画面（左下角写地图名，没有名字的写「战场」）；
+--   服务器写完地形以后等客户端把出生点一带铺好的那几秒，下面一行写在等什么
+add("tload.capBattle", "战场", "Battlefield")
+add("tload.far", "正在铺出生点一带的地形……", "Building the terrain around the spawn…")
+add("tload.assets", "正在加载模型……", "Loading models…")
 add("tree.backHangar", "回到机库", "Back in the hangar")
 add("coach.drive", "前进 / 后退", "Drive")
 add("coach.steer", "转向", "Steer")

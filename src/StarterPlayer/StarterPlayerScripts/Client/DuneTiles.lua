@@ -284,6 +284,7 @@ function DuneTiles.init(G)
       local p = cam.CFrame.Position
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
       local show = zn == "battle" and usable()
+      state.want = show   -- 进图前先加载（TestLoad.lua）看：镜头这一带用不用网格铺（不用的不等）
       if show ~= not hidden then
         hidden = not show
         folder.Parent = show and workspace or nil
@@ -295,7 +296,8 @@ function DuneTiles.init(G)
       end
     end
     local n = 0
-    while #queue > 0 and n < PER_FRAME do
+    local per = G.preload and PER_FRAME * 6 or PER_FRAME   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
+    while #queue > 0 and n < per do
       local c = table.remove(queue)
       if cells[ck(c.i, c.k)] == c then
         if c.next then

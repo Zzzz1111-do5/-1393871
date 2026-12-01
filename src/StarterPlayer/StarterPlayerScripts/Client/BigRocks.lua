@@ -163,7 +163,8 @@ function BigRocks.init(G)
       end
     end
     local n = 0
-    while #queue > 0 and n < PER_FRAME do
+    local per = G.preload and PER_FRAME * 6 or PER_FRAME   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
+    while #queue > 0 and n < per do
       local r = table.remove(queue)
       if r.want and r.want ~= r.tag then place(r, r.want) end
       r.want = nil

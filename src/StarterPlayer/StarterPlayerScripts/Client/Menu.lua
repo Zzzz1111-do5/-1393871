@@ -263,7 +263,7 @@ function Menu.init(G)
 
   ---------------------------------------------------------------- 刷新
 
-  function G.stepMenu(dt) if stageOn then Stage.step(dt) end end
+  function G.stepMenu(dt) if stageOn and not G.preload then Stage.step(dt) end end   -- G.preload：进图前先加载，镜头在出生点（TestLoad.lua）
   function G.refreshMenu(S)
     if not S then return end
     -- 只开车的对局（机库）：服务器进服就自动分好队（S.picked 一开始就是真）。用户 11-25「把游戏界面开头那个 play 啥的界面删了 进去直接到那个工厂吧」：

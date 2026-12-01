@@ -1676,8 +1676,9 @@ function TechUI.init(G)
   end
   -- 厂房的镜头每帧摆（坐进车以后镜头归驾驶的）
   do
+    -- G.preload：进图前先加载（TestLoad.lua，盖着加载画面）——镜头先摆到出生点让那一带铺起来，这几秒机库不摆镜头
     local function stepStage(dt)
-      if Stage and hangar.Visible and not G.drive then Stage.step(dt or 0.016) end
+      if Stage and hangar.Visible and not G.drive and not G.preload then Stage.step(dt or 0.016) end
     end
     if G.frameConn then G.frameConn("hangarStage", stepStage) else RunService.RenderStepped:Connect(stepStage) end
   end
