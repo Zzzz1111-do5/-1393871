@@ -1816,7 +1816,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 01:55 7f6ec43"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 13:07 c99073c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -9955,6 +9955,7 @@ add("ui.rankUp", "晋升：{1}", "Promoted: {1}")
 add("ui.killed", "{1} 击毙了 {2}", "{1} killed {2}")
 add("ui.killedVeh", "{1}（{2}）击毁了 {3}（{4}）", "{1} ({2}) destroyed {3} ({4})")
 add("ui.killedVeh2", "{1} 击毁了 {2}（{3}）", "{1} destroyed {2} ({3})")
+add("ui.feedKill", "击毁", "destroyed")   -- 击杀栏图标那一条中间的字（UI.lua feedVeh）
 add("tree.brHigh", "这一辆战斗等级 {1}：这一局是 {2}，最高能出 {3}", "This vehicle is BR {1}: this battle is BR {2}, up to {3}")
 add("tree.modDone", "{1}：改装「{2}」研究完了，已经装上", "{1}: modification \"{2}\" researched and installed")
 add("tree.modLocked", "这项改装还没开：上一级先研究完两项", "Locked: research two modifications of the previous tier first")
@@ -10257,12 +10258,22 @@ add("eo.title", "光电吊舱", "EO POD")
 add("eo.tv", "CCD", "CCD")   -- 吊舱页面左上的模式字（跟真的瞄准吊舱一样用英文缩写：电视 CCD、热成像白热 WHOT、黑热 BHOT）
 add("eo.whot", "WHOT", "WHOT")
 add("eo.bhot", "BHOT", "BHOT")
-add("eo.sayHold", "弹已投出，吊舱一直对着目标。", "Weapon away. Keep the pod on the target.")
-add("eo.sayPoint", "已跟踪目标，左键投放。", "Target tracked. Click to release.")
-add("eo.sayArea", "移动鼠标搜索目标，滚轮放大。", "Slew to search. Wheel to zoom.")
+add("eo.sayHold", "弹已投出：吊舱一直对着目标，激光弹要照到落地。", "Weapon away. Keep the pod on target until impact.")
+add("eo.sayPoint", "已锁车跟踪（POINT），左键投放；Y 放开。", "Point track. Click to release; Y to drop the track.")
+add("eo.sayArea", "瞄准点定在地面上（AREA）。十字对着车按 Y 锁车。", "Area track on the ground. Put the cross on a vehicle and press Y.")
+add("eo.saySearch", "移动鼠标找目标，滚轮放大。", "Slew to search. Wheel to zoom.")
+add("eo.sayMask", "吊舱看不到瞄准点：激光照不到，激光弹会飞丢——转回来。", "Pod can't see the point: no laser, laser weapons will go stupid. Turn back.")
+add("eo.w.gimbal", "GIMBAL", "GIMBAL")   -- 吊舱瞄准的警告（照真的吊舱用英文缩写）：转不过去 / 被挡住 / 太远
+add("eo.w.los", "MASK", "MASK")
+add("eo.w.range", "RANGE", "RANGE")
+add("eo.point", "吊舱：锁车跟踪", "Pod: point track")
+add("eo.area", "吊舱：地面点跟踪", "Pod: area track")
+add("eo.noPoint", "十字下面没有车：瞄准点定在地面上", "No vehicle under the cross: area track on the ground")
+add("eo.lost", "吊舱跟丢了目标：退回地面点", "Pod lost the track: back to area track")
+add("eo.noLase", "没有激光照射：激光弹会按抛物线掉下去（先用吊舱 P 对准，或者锁定目标）", "No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)")
 add("eo.range", "距离", "RNG")
-add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Z] 宽 / 窄视场 · [V] 白热 / 黑热 / 电视\n[R] 换目标 · 左键 投放 / 开火 · 飞机自动保持平飞",
-  "[P] exit pod · mouse slew · wheel zoom\n[Z] wide / narrow · [V] white-hot / black-hot / TV\n[R] next target · click release / fire · autopilot holds level")
+add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Y] / 右键 锁车 ↔ 地面点 · 中键 标兴趣点\n[Z] 宽 / 窄视场 · [V] 白热 / 黑热 / 电视\n左键 投放 / 开火 · 飞机自动保持平飞",
+  "[P] exit pod · mouse slew · wheel zoom\n[Y] / RMB point ↔ area track · MMB set POI\n[Z] wide / narrow · [V] white-hot / black-hot / TV\nclick release / fire · autopilot holds level")
 -- 油量、副油箱（用户：增加油量这个东西并且可以选择挂载副油箱）
 add("air.fuel", "油 {1}%", "FUEL {1}%")
 add("air.fuelP", "油 {1}%", "Fuel {1}%")
@@ -12018,11 +12029,21 @@ return {
     ["eco.poor"] = "Nicht genug Münzen (es fehlen {1})",
     ["eco.pve"] = "Missionsbelohnung +{1} Münzen",
     ["eco.round"] = "+{1} Münzen in dieser Runde",
-    ["eo.hint"] = "[P] Behälter verlassen · Maus schwenken · Rad Zoom\n[Z] weit / eng · [V] weiß-heiß / schwarz-heiß / TV\n[R] nächstes Ziel · Klick auslösen / feuern · Autopilot hält Horizontalflug",
+    ["eo.hint"] = "[P] Pod verlassen · Maus schwenken · Mausrad Zoom\n[Y] / RMT Ziel ↔ Bodenpunkt · MMT Interessenpunkt\n[Z] weit / eng · [V] weiß-heiß / schwarz-heiß / TV\nKlick auslösen / feuern · Autopilot hält die Lage",
     ["eo.range"] = "ENTF",
-    ["eo.sayArea"] = "Schwenken zum Suchen, Rad zum Zoomen.",
-    ["eo.sayHold"] = "Waffe ab. Halte den Behälter auf dem Ziel.",
-    ["eo.sayPoint"] = "Ziel verfolgt. Klicken zum Auslösen.",
+    ["eo.sayArea"] = "Bodenpunkt (AREA). Kreuz auf ein Fahrzeug und Y drücken.",
+    ["eo.sayHold"] = "Waffe frei. Pod bis zum Einschlag auf dem Ziel halten.",
+    ["eo.noLase"] = "Keine Laserbeleuchtung: die Waffe fällt ungelenkt (Pod mit P ausrichten oder Ziel aufschalten)",
+    ["eo.lost"] = "Pod hat das Ziel verloren: Bodenpunkt",
+    ["eo.noPoint"] = "Kein Fahrzeug unter dem Kreuz: Bodenpunkt",
+    ["eo.area"] = "Pod: Bodenpunkt",
+    ["eo.point"] = "Pod: Punktverfolgung",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "Pod sieht den Punkt nicht: kein Laser, Lenkwaffe verliert das Ziel – zurückdrehen.",
+    ["eo.saySearch"] = "Maus zum Suchen, Mausrad zum Zoomen.",
+    ["eo.sayPoint"] = "Punktverfolgung. Klick zum Auslösen; Y zum Lösen.",
     ["eo.title"] = "EO-BEHÄLTER",
     ["faction.atk.desc"] = "Kämpft euch vom Meer aus vor: Stürmt Außenposten A, landet auf der Hauptinsel, nehmt Hafen C und Flugplatz D und erobert dann Kommando E. Einmal an Land, spawnt ihr an der Angriffsposition vor jedem Ziel. Jeder Tod kostet eine Verstärkung; gehen sie aus, habt ihr verloren.",
     ["faction.atk.desc@snow"] = "Rollt aus der südlichen Hauptbasis (Fahrzeugpark, Hubschrauberlandeplätze und Piste liegen darin): nehmt Sägewerk A, dann die Radarstation B am Westhang, das Dorf C am Fluss, das Wasserkraftwerk D am Eissee und schließlich den Pass E im Norden. Das Tal steckt voller Grate und Rinnen: Kämpft in Hull-down-Stellung hinter den Kämmen — auf dem Eis gibt es keine Deckung.",
@@ -12866,6 +12887,7 @@ return {
     ["ui.killedBy"] = "Getötet von {1}",
     ["ui.killedVeh"] = "{1} ({2}) hat {3} ({4}) zerstört",
     ["ui.killedVeh2"] = "{1} hat {2} ({3}) zerstört",
+    ["ui.feedKill"] = "zerstörte",
     ["ui.kills"] = "Kills",
     ["ui.landing"] = "Landungsboot fährt zum Strand…",
     ["ui.lcac"] = "Das Luftkissenboot bringt dein Fahrzeug an Land...",
@@ -14438,11 +14460,21 @@ return {
     ["eco.poor"] = "No tienes suficientes monedas (faltan {1})",
     ["eco.pve"] = "Recompensa de misión +{1} monedas",
     ["eco.round"] = "+{1} monedas esta ronda",
-    ["eo.hint"] = "[P] salir del contenedor · ratón girar · rueda zoom\n[Z] amplio / estrecho · [V] blanco caliente / negro caliente / TV\n[R] siguiente objetivo · clic soltar / disparar · el piloto automático mantiene el vuelo nivelado",
+    ["eo.hint"] = "[P] salir · ratón mover · rueda zoom\n[Y] / clic der. blanco ↔ punto · clic central punto de interés\n[Z] amplio / estrecho · [V] blanco / negro / TV\nclic lanzar / disparar · piloto automático nivelado",
     ["eo.range"] = "DIST",
-    ["eo.sayArea"] = "Mueve para buscar, rueda para hacer zoom.",
-    ["eo.sayHold"] = "Arma fuera. Mantén el contenedor en el objetivo.",
-    ["eo.sayPoint"] = "Objetivo seguido. Haz clic para soltar.",
+    ["eo.sayArea"] = "Punto en el suelo (AREA). Cruz sobre un vehículo y Y.",
+    ["eo.sayHold"] = "Arma lanzada. Mantén el pod en el blanco hasta el impacto.",
+    ["eo.noLase"] = "Sin designación láser: el arma caerá sin guía (apunta el pod con P o fija un blanco)",
+    ["eo.lost"] = "El pod perdió el blanco: punto en el suelo",
+    ["eo.noPoint"] = "No hay vehículo bajo la cruz: punto en el suelo",
+    ["eo.area"] = "Pod: punto en el suelo",
+    ["eo.point"] = "Pod: siguiendo blanco",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "El pod no ve el punto: sin láser, el arma pierde la guía — vuelve.",
+    ["eo.saySearch"] = "Ratón para buscar, rueda para zoom.",
+    ["eo.sayPoint"] = "Siguiendo el blanco. Clic para lanzar; Y para soltar.",
     ["eo.title"] = "CONTENEDOR EO",
     ["faction.atk.desc"] = "Ábrete paso desde el mar: asalta el puesto avanzado A, desembarca en la isla principal para tomar el puerto C y el aeródromo D, y luego captura el mando E. Ya en tierra, reaparece en la posición de asalto frente a cada objetivo. Cada muerte cuesta un refuerzo; si se acaban, pierdes.",
     ["faction.atk.desc@snow"] = "Sal de la base principal del sur (parque de vehículos, helipuertos y pista dentro): toma el aserradero A, luego la estación de radar B en la ladera oeste, el pueblo C junto al río, la central D junto al lago helado y por último el paso E al norte. El valle está lleno de crestas y barrancos: combate con el casco oculto tras las crestas; en el hielo no hay cobertura.",
@@ -15284,6 +15316,7 @@ return {
     ["ui.killedBy"] = "Abatido por {1}",
     ["ui.killedVeh"] = "{1} ({2}) destruyó a {3} ({4})",
     ["ui.killedVeh2"] = "{1} destruyó a {2} ({3})",
+    ["ui.feedKill"] = "destruyó",
     ["ui.kills"] = "Bajas",
     ["ui.landing"] = "La lancha de desembarco va hacia la playa…",
     ["ui.lcac"] = "El aerodeslizador lleva tu vehículo a la orilla...",
@@ -16878,11 +16911,21 @@ return {
     ["eco.poor"] = "Pas assez de pièces (il en manque {1})",
     ["eco.pve"] = "Récompense de mission +{1} pièces",
     ["eco.round"] = "+{1} pièces cette manche",
-    ["eo.hint"] = "[P] quitter la nacelle · souris orienter · molette zoom\n[Z] large / étroit · [V] blanc chaud / noir chaud / TV\n[R] cible suivante · clic larguer / tirer · le pilote automatique maintient le vol en palier",
+    ["eo.hint"] = "[P] quitter · souris orienter · molette zoom\n[Y] / clic droit cible ↔ point · clic molette point d’intérêt\n[Z] large / étroit · [V] blanc / noir / TV\nclic larguer / tirer · pilote auto à plat",
     ["eo.range"] = "DIST",
-    ["eo.sayArea"] = "Orientez pour chercher, molette pour zoomer.",
-    ["eo.sayHold"] = "Arme larguée. Gardez la nacelle sur la cible.",
-    ["eo.sayPoint"] = "Cible suivie. Cliquez pour larguer.",
+    ["eo.sayArea"] = "Point au sol (AREA). Croix sur un véhicule et touche Y.",
+    ["eo.sayHold"] = "Arme larguée. Gardez la nacelle sur la cible jusqu’à l’impact.",
+    ["eo.noLase"] = "Pas de désignation laser : l’arme tombera sans guidage (visez avec la nacelle P ou verrouillez une cible)",
+    ["eo.lost"] = "La nacelle a perdu la cible : point au sol",
+    ["eo.noPoint"] = "Pas de véhicule sous la croix : point au sol",
+    ["eo.area"] = "Nacelle : point au sol",
+    ["eo.point"] = "Nacelle : poursuite de cible",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "La nacelle ne voit plus le point : pas de laser, l’arme part dans le décor — revenez.",
+    ["eo.saySearch"] = "Souris pour chercher, molette pour zoomer.",
+    ["eo.sayPoint"] = "Poursuite de cible. Clic pour larguer ; Y pour relâcher.",
     ["eo.title"] = "NACELLE EO",
     ["faction.atk.desc"] = "Frayez-vous un chemin depuis la mer : prenez l'avant-poste A, débarquez sur l'île principale pour prendre le port C et l'aérodrome D, puis emparez-vous du commandement E. Une fois à terre, réapparaissez à la position d'assaut devant chaque objectif. Chaque mort coûte un renfort ; à court de renforts, vous perdez.",
     ["faction.atk.desc@snow"] = "Partez de la base principale au sud (parc de véhicules, héliports et piste à l'intérieur) : prenez la scierie A, puis la station radar B sur le versant ouest, le village C au bord de la rivière, la centrale D près du lac gelé et enfin le col E au nord. La vallée regorge de crêtes et de ravines : combattez caisse masquée derrière les crêtes — aucun abri sur la glace.",
@@ -17724,6 +17767,7 @@ return {
     ["ui.killedBy"] = "Tué par {1}",
     ["ui.killedVeh"] = "{1} ({2}) a détruit {3} ({4})",
     ["ui.killedVeh2"] = "{1} a détruit {2} ({3})",
+    ["ui.feedKill"] = "a détruit",
     ["ui.kills"] = "Éliminations",
     ["ui.landing"] = "La barge de débarquement fonce vers la plage…",
     ["ui.lcac"] = "L'aéroglisseur amène votre véhicule à terre...",
@@ -19324,11 +19368,21 @@ return {
     ["eco.poor"] = "コインが足りません（あと {1}）",
     ["eco.pve"] = "ミッション報酬 +{1} コイン",
     ["eco.round"] = "このラウンド +{1} コイン",
-    ["eo.hint"] = "[P] ポッド終了 · マウス 旋回 · ホイール ズーム\n[Z] 広角 / 狭角 · [V] 白熱 / 黒熱 / TV\n[R] 次の目標 · クリック 投下 / 射撃 · 自動操縦が水平飛行を維持",
+    ["eo.hint"] = "[P] ポッド終了 · マウス 旋回 · ホイール ズーム\n[Y] / 右クリック 目標 ↔ 地上点 · 中クリック 注目点\n[Z] 広 / 狭 · [V] 白熱 / 黒熱 / TV\n左クリック 投下 / 射撃 · 自動で水平飛行",
     ["eo.range"] = "距離",
-    ["eo.sayArea"] = "マウスで捜索、ホイールでズーム。",
-    ["eo.sayHold"] = "投下済み。ポッドを目標に向け続けろ。",
-    ["eo.sayPoint"] = "目標を追尾中。クリックで投下。",
+    ["eo.sayArea"] = "地上の点を追尾（AREA）。十字を車両に合わせて Y。",
+    ["eo.sayHold"] = "投下済み：着弾までポッドを目標に向け続けてください。",
+    ["eo.noLase"] = "レーザー照射なし：誘導されずに落ちます（P でポッドを向けるか目標をロック）",
+    ["eo.lost"] = "ポッドが目標を見失いました：地上点に戻ります",
+    ["eo.noPoint"] = "十字の下に車両なし：地上点を追尾",
+    ["eo.area"] = "ポッド：地上点追尾",
+    ["eo.point"] = "ポッド：目標追尾",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "ポッドから照準点が見えません：レーザーが届かず誘導が外れます。向きを戻してください。",
+    ["eo.saySearch"] = "マウスで捜索、ホイールでズーム。",
+    ["eo.sayPoint"] = "目標追尾中（POINT）。左クリックで投下、Y で解除。",
     ["eo.title"] = "光学ポッド",
     ["faction.atk.desc"] = "海から攻め上がれ：まず前哨島 A を強襲し、本島に上陸して港 C と飛行場 D を奪い、最後に司令部 E を攻略する。上陸後は各目標の前にある攻撃発起位置から出撃できる。戦死するたびに兵力が 1 減り、尽きたら敗北。",
     ["faction.atk.desc@snow"] = "南の本拠地から出撃（車両置き場・ヘリパッド・滑走路はすべて基地内）：まず製材所 A、次に西斜面のレーダー基地 B、川沿いの山村 C、氷湖畔の水力発電所 D、最後に北の峠 E を奪う。谷は尾根とガリーだらけ：稜線の陰でハルダウンして戦え — 氷上には遮蔽物がない。",
@@ -20189,6 +20243,7 @@ return {
     ["ui.killedBy"] = "{1} に撃破された",
     ["ui.killedVeh"] = "{1}（{2}）が {3}（{4}）を撃破",
     ["ui.killedVeh2"] = "{1} が {2}（{3}）を撃破",
+    ["ui.feedKill"] = "撃破",
     ["ui.kills"] = "撃破",
     ["ui.landing"] = "上陸艇がビーチへ向かっている…",
     ["ui.lcac"] = "ホバークラフトが車両を陸揚げ中…",
@@ -21849,11 +21904,21 @@ return {
     ["eco.poor"] = "코인이 부족합니다({1} 부족)",
     ["eco.pve"] = "미션 보상 +{1} 코인",
     ["eco.round"] = "이번 라운드 +{1} 코인",
-    ["eo.hint"] = "[P] 포드 종료 · 마우스 회전 · 휠 줌\n[Z] 광각 / 협각 · [V] 백열 / 흑열 / TV\n[R] 다음 목표 · 클릭 투하 / 사격 · 자동조종이 수평 비행 유지",
+    ["eo.hint"] = "[P] 포드 종료 · 마우스 회전 · 휠 확대\n[Y] / 우클릭 목표 ↔ 지면 · 휠클릭 관심 지점\n[Z] 넓게 / 좁게 · [V] 백열 / 흑열 / TV\n클릭 투하 / 사격 · 자동 수평 비행",
     ["eo.range"] = "거리",
-    ["eo.sayArea"] = "마우스로 탐색, 휠로 줌.",
-    ["eo.sayHold"] = "투하 완료. 포드를 계속 목표에 유지하라.",
-    ["eo.sayPoint"] = "목표 추적 중. 클릭하면 투하.",
+    ["eo.sayArea"] = "지면 지점 추적(AREA). 십자를 차량에 맞추고 Y.",
+    ["eo.sayHold"] = "투하 완료: 명중할 때까지 포드를 목표에 유지하세요.",
+    ["eo.noLase"] = "레이저 조사 없음: 무유도로 떨어집니다(P로 포드를 맞추거나 목표를 고정)",
+    ["eo.lost"] = "포드가 목표를 놓침: 지면 지점으로",
+    ["eo.noPoint"] = "십자 아래 차량 없음: 지면 지점 추적",
+    ["eo.area"] = "포드: 지면 지점 추적",
+    ["eo.point"] = "포드: 목표 추적",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "포드가 조준점을 볼 수 없음: 레이저가 닿지 않아 유도가 풀립니다. 다시 돌리세요.",
+    ["eo.saySearch"] = "마우스로 탐색, 휠로 확대.",
+    ["eo.sayPoint"] = "목표 추적 중(POINT). 클릭으로 투하, Y로 해제.",
     ["eo.title"] = "광학 포드",
     ["faction.atk.desc"] = "바다에서부터 밀고 올라가라: 먼저 전초 섬 A를 강습하고, 본섬에 상륙해 항구 C와 비행장 D를 점령한 뒤 마지막으로 사령부 E를 함락하라. 상륙 후에는 각 목표 앞의 공격 개시 지점에서 출격할 수 있다. 전사할 때마다 병력이 1 줄고, 바닥나면 패배.",
     ["faction.atk.desc@snow"] = "남쪽 본진에서 출격(차량 정비장·헬기장·활주로 모두 기지 안): 먼저 제재소 A, 이어서 서쪽 비탈의 레이더 기지 B, 강가의 산촌 C, 얼음 호숫가의 수력 발전소 D, 마지막으로 북쪽 고개 E를 점령. 계곡은 능선과 협곡투성이: 능선 뒤에서 차체를 숨기고 싸워라 — 얼음 위에는 엄폐물이 없다.",
@@ -22714,6 +22779,7 @@ return {
     ["ui.killedBy"] = "{1}에게 사살됨",
     ["ui.killedVeh"] = "{1}({2})이(가) {3}({4}) 격파",
     ["ui.killedVeh2"] = "{1}이(가) {2}({3}) 격파",
+    ["ui.feedKill"] = "격파",
     ["ui.kills"] = "처치",
     ["ui.landing"] = "상륙정이 해변으로 향하는 중…",
     ["ui.lcac"] = "호버크래프트가 차량을 해안으로 운송 중...",
@@ -24373,11 +24439,21 @@ return {
     ["eco.poor"] = "Moedas insuficientes (faltam {1})",
     ["eco.pve"] = "Recompensa da missão +{1} moedas",
     ["eco.round"] = "+{1} moedas nesta rodada",
-    ["eo.hint"] = "[P] sair do casulo · mouse girar · roda zoom\n[Z] amplo / estreito · [V] branco quente / preto quente / TV\n[R] próximo alvo · clique lançar / atirar · o piloto automático mantém o voo nivelado",
+    ["eo.hint"] = "[P] sair · mouse mover · roda zoom\n[Y] / botão dir. alvo ↔ ponto · botão do meio ponto de interesse\n[Z] amplo / estreito · [V] branco / preto / TV\nclique lançar / atirar · piloto automático nivelado",
     ["eo.range"] = "DIST",
-    ["eo.sayArea"] = "Mova para procurar, roda para zoom.",
-    ["eo.sayHold"] = "Arma lançada. Mantenha o casulo no alvo.",
-    ["eo.sayPoint"] = "Alvo rastreado. Clique para lançar.",
+    ["eo.sayArea"] = "Ponto no chão (AREA). Cruz sobre um veículo e Y.",
+    ["eo.sayHold"] = "Arma lançada. Mantenha o pod no alvo até o impacto.",
+    ["eo.noLase"] = "Sem designação laser: a arma cai sem guiagem (aponte o pod com P ou trave um alvo)",
+    ["eo.lost"] = "O pod perdeu o alvo: ponto no chão",
+    ["eo.noPoint"] = "Nenhum veículo sob a cruz: ponto no chão",
+    ["eo.area"] = "Pod: ponto no chão",
+    ["eo.point"] = "Pod: rastreando alvo",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "O pod não vê o ponto: sem laser, a arma perde a guiagem — volte.",
+    ["eo.saySearch"] = "Mouse para procurar, roda para zoom.",
+    ["eo.sayPoint"] = "Rastreando o alvo. Clique para lançar; Y para soltar.",
     ["eo.title"] = "CASULO EO",
     ["faction.atk.desc"] = "Abra caminho a partir do mar: tome o posto avançado A, desembarque na ilha principal para capturar o porto C e o aeródromo D e então conquiste o comando E. Já em terra, renasça na posição de assalto diante de cada objetivo. Cada morte custa um reforço; se acabarem, você perde.",
     ["faction.atk.desc@snow"] = "Saia da base principal ao sul (pátio de veículos, helipontos e pista ficam dentro): tome a serraria A, depois a estação de radar B na encosta oeste, a aldeia C junto ao rio, a hidrelétrica D junto ao lago gelado e por fim o passo E ao norte. O vale é cheio de cristas e ravinas: lute com o casco escondido atrás das cristas; no gelo não há cobertura.",
@@ -25220,6 +25296,7 @@ return {
     ["ui.killedBy"] = "Abatido por {1}",
     ["ui.killedVeh"] = "{1} ({2}) destruiu {3} ({4})",
     ["ui.killedVeh2"] = "{1} destruiu {2} ({3})",
+    ["ui.feedKill"] = "destruiu",
     ["ui.kills"] = "Abates",
     ["ui.landing"] = "A lancha de desembarque segue para a praia…",
     ["ui.lcac"] = "O hovercraft está levando seu veículo à praia...",
@@ -26817,11 +26894,21 @@ return {
     ["eco.poor"] = "Не хватает монет (ещё {1})",
     ["eco.pve"] = "Награда за миссию +{1} монет",
     ["eco.round"] = "+{1} монет за раунд",
-    ["eo.hint"] = "[P] — выйти · мышь — поворот · колесо — зум\n[Z] — широкое / узкое поле · [V] — белый / чёрный горячий / ТВ\n[R] — следующая цель · щелчок — пуск / огонь · автопилот держит горизонт",
+    ["eo.hint"] = "[P] — выйти · мышь — поворот · колесо — зум\n[Y] / ПКМ — цель ↔ точка · СКМ — точка интереса\n[Z] — широкое / узкое поле · [V] — белый / чёрный / ТВ\nЛКМ — сброс / огонь · автопилот держит горизонт",
     ["eo.range"] = "ДАЛЬН",
-    ["eo.sayArea"] = "Ведите мышью для поиска, колесо — зум.",
-    ["eo.sayHold"] = "Оружие сброшено. Держите контейнер на цели.",
-    ["eo.sayPoint"] = "Цель сопровождается. Щёлкните для пуска.",
+    ["eo.sayArea"] = "Точка на земле (AREA). Наведите перекрестие на технику и нажмите Y.",
+    ["eo.sayHold"] = "Оружие сброшено. Держите контейнер на цели до попадания.",
+    ["eo.noLase"] = "Нет лазерной подсветки: боеприпас упадёт неуправляемым (наведите контейнер P или захватите цель)",
+    ["eo.lost"] = "Контейнер потерял цель: точка на земле",
+    ["eo.noPoint"] = "Под перекрестием нет техники: точка на земле",
+    ["eo.area"] = "Контейнер: точка на земле",
+    ["eo.point"] = "Контейнер: сопровождение цели",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "Контейнер не видит точку: лазер не светит, ракета/бомба уйдёт — довернитесь.",
+    ["eo.saySearch"] = "Ведите мышью для поиска, колесо — зум.",
+    ["eo.sayPoint"] = "Сопровождение цели (POINT). ЛКМ — сброс; Y — отпустить.",
     ["eo.title"] = "ОЭ КОНТЕЙНЕР",
     ["faction.atk.desc"] = "Пробивайтесь с моря: штурмуйте аванпост A, высадитесь на главный остров, захватите порт C и аэродром D, затем возьмите штаб E. После высадки можно возрождаться на исходной позиции перед каждой целью. Каждая смерть стоит одного подкрепления; закончатся — поражение.",
     ["faction.atk.desc@snow"] = "Выезжайте с южной главной базы (автопарк, вертолётные площадки и полоса внутри): возьмите лесопилку A, затем РЛС B на западном склоне, деревню C у реки, ГЭС D у ледяного озера и наконец перевал E на севере. В долине полно хребтов и оврагов: воюйте из-за гребней, укрыв корпус, — на льду укрытий нет.",
@@ -27678,6 +27765,7 @@ return {
     ["ui.killedBy"] = "Вас убил {1}",
     ["ui.killedVeh"] = "{1} ({2}) уничтожил {3} ({4})",
     ["ui.killedVeh2"] = "{1} уничтожил {2} ({3})",
+    ["ui.feedKill"] = "уничтожил",
     ["ui.kills"] = "Убийства",
     ["ui.landing"] = "Десантный катер идёт к берегу…",
     ["ui.lcac"] = "Судно на воздушной подушке доставляет вашу машину на берег...",
@@ -29456,11 +29544,21 @@ return {
     ["eco.pve"] = "關卡獎勵 +{1} 金幣",
     ["eco.round"] = "這一局 +{1} 金幣",
     ["eo.bhot"] = "BHOT",
-    ["eo.hint"] = "[P] 退出吊艙 · 滑鼠 轉動 · 滾輪 變焦\n[Z] 寬 / 窄視場 · [V] 白熱 / 黑熱 / 電視\n[R] 換目標 · 左鍵 投放 / 開火 · 飛機自動保持平飛",
+    ["eo.hint"] = "[P] 退出吊艙 · 滑鼠 轉動 · 滾輪 變焦\n[Y] / 右鍵 鎖車 ↔ 地面點 · 中鍵 標興趣點\n[Z] 寬 / 窄視場 · [V] 白熱 / 黑熱 / 電視\n左鍵 投放 / 開火 · 飛機自動保持平飛",
     ["eo.range"] = "距離",
-    ["eo.sayArea"] = "移動滑鼠搜尋目標，滾輪放大。",
-    ["eo.sayHold"] = "彈已投出，吊艙一直對著目標。",
-    ["eo.sayPoint"] = "已跟蹤目標，左鍵投放。",
+    ["eo.sayArea"] = "瞄準點定在地面上（AREA）。十字對著車按 Y 鎖車。",
+    ["eo.sayHold"] = "彈已投出：吊艙一直對著目標，雷射彈要照到落地。",
+    ["eo.noLase"] = "沒有雷射照射：雷射彈會按拋物線掉下去（先用吊艙 P 對準，或者鎖定目標）",
+    ["eo.lost"] = "吊艙跟丟了目標：退回地面點",
+    ["eo.noPoint"] = "十字下面沒有車：瞄準點定在地面上",
+    ["eo.area"] = "吊艙：地面點追蹤",
+    ["eo.point"] = "吊艙：鎖車追蹤",
+    ["eo.w.range"] = "RANGE",
+    ["eo.w.los"] = "MASK",
+    ["eo.w.gimbal"] = "GIMBAL",
+    ["eo.sayMask"] = "吊艙看不到瞄準點：雷射照不到，雷射彈會飛丟——轉回來。",
+    ["eo.saySearch"] = "移動滑鼠找目標，滾輪放大。",
+    ["eo.sayPoint"] = "已鎖車追蹤（POINT），左鍵投放；Y 放開。",
     ["eo.title"] = "光電吊艙",
     ["eo.tv"] = "CCD",
     ["eo.whot"] = "WHOT",
@@ -30339,6 +30437,7 @@ return {
     ["ui.killedBy"] = "你被 {1} 擊斃",
     ["ui.killedVeh"] = "{1}（{2}）擊毀了 {3}（{4}）",
     ["ui.killedVeh2"] = "{1} 擊毀了 {2}（{3}）",
+    ["ui.feedKill"] = "擊毀",
     ["ui.kills"] = "擊殺",
     ["ui.landing"] = "登陸艇正在衝灘……",
     ["ui.lang"] = "中文 / EN",
@@ -44846,6 +44945,42 @@ function Air.init(G)
     if t and t.decoy then return t.vel end
     return (t and t.vel) or V()
   end
+  -- 激光照射（用户 12-01「把吊舱瞄准给做了」，照战雷：激光弹要吊舱一直照着）：开飞机的客户端每 0.1 秒报一次照射点（Fly.lua 吊舱瞄准：
+  --   吊舱锁着的车 / 地面点，或者没开吊舱时锁着的目标；转角、遮挡、距离客户端先查过）。服务器再查一遍：离飞机 LASE_R 以内、中间没有地形挡着；
+  --   报了车的 id 就按服务器上车的真位置照（车在动也照得准）。0.35 秒没再报 = 不照了。激光弹（guide = "laser"）只往这一点飞（laseOf）
+  local LASE_R = 26000
+  local laseRay = RaycastParams.new()
+  laseRay.FilterType = Enum.RaycastFilterType.Include
+  laseRay.FilterDescendantsInstances = { workspace.Terrain }
+  local function lase(e, p, id)
+    if typeof(p) ~= "Vector3" or p.X ~= p.X or p.Magnitude > 1e6 then
+      e.lase = nil
+      return
+    end
+    local o = e.root.CFrame.Position
+    local to = p - o
+    if to.Magnitude > LASE_R then e.lase = nil return end
+    local tg = (type(id) == "string") and G.entById[id] or nil
+    if tg and (not tg.alive or not tg.root or (tg.root.CFrame.Position - p).Magnitude > 90) then tg = nil end
+    local tn = now()
+    -- 地形挡着：每 0.3 秒查一次（一条射线），挡着就不认
+    if not e.lase or tn - (e.laseLos or 0) > 0.3 then
+      e.laseLos = tn
+      local hit = workspace:Raycast(o, to, laseRay)
+      e.laseBlocked = hit ~= nil and (hit.Position - p).Magnitude > 20
+    end
+    if e.laseBlocked then e.lase = nil return end
+    e.lase = { p = p, tgt = tg, t = tn }
+  end
+  -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
+  local function laseOf(s)
+    local e = s.byEnt and G.entById[s.byEnt]
+    local L = e and e.alive and e.lase
+    if not L or now() - L.t > 0.35 then return nil end
+    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then return L.tgt.root.CFrame.Position, L.tgt end
+    return L.p, nil
+  end
+  G.airLaseOf = laseOf   -- 测试用
 
   -- 导弹：助推到额定速度、之后慢慢减速；比例导引（带提前量）、过载有限；导引头看不到目标就丢失；近炸
   -- 主动雷达弹（霹雳-15、AIM-120……；战雷式，用户 11-24 夜：「雷达扫描图……为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」）：
@@ -44997,6 +45132,12 @@ function Air.init(G)
         end
       end
     end
+    if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
+      local sp, stg = laseOf(s)
+      if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
+      s.tgt, s.aimPt = stg, (not stg) and sp or nil
+      s.laseOn = sp ~= nil
+    end
     local t = s.tgt
     if t and t.decoy then t.pos += t.vel * dt t.vel += V(0, -GRAV * 0.4, 0) * dt end
     local tp = tgtPos(t)
@@ -45108,6 +45249,13 @@ function Air.init(G)
     s.age += dt
     s.vel += V(0, -GRAV, 0) * dt
     s.vel = s.vel * (1 - 0.02 * dt)
+    if s.w.guide == "laser" then   -- 激光制导炸弹（GBU-12、雷石-2）：导引头看得见的照射点才跟（弹速方向 70° 以内），照不到就按抛物线掉
+      local sp = laseOf(s)
+      local dv0 = sp and (sp - s.pos)
+      local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
+      s.tgt, s.aimPt = nil, sees and sp or nil
+      s.laseOn = sees
+    end
     local tp = tgtPos(s.tgt) or s.aimPt
     if s.w.guided and tp and s.age > 0.4 then
       local h = s.pos.Y - tp.Y
@@ -45270,6 +45418,15 @@ function Air.init(G)
     local S = src(P)
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
     local aimPt = (typeof(aim) == "Vector3" and aim.Magnitude < 1e6) and aim or nil
+    -- 吊舱瞄准：卫星 / 惯性制导的打坐标（投的那一刻的瞄准点；给了车就按车那一刻的位置），不追着车跑；
+    --   激光弹不带锁的车：飞的时候按发射机的激光照射点（laseOf），一开始就照着的话从那一点开始
+    if w.guide == "gps" then
+      aimPt = aimPt or (tgt and tgtPos(tgt))
+      tgt = nil
+    elseif w.guide == "laser" then
+      local L = e.lase
+      tgt, aimPt = nil, (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+    end
     local base = e.vel or V()
     if w.nuke then   -- 「惊雷-1」高超音速战术核导弹（Nuke.lua）：先看这一队能不能发（冷却、开战多久），再按空射弹道导弹的弹道飞
       local ok, why, n = true, nil, nil
@@ -45614,6 +45771,7 @@ function Air.init(G)
       e.stick = d.stk == true
     elseif d.op == "fire" then fireStore(P, e, d.w, d.tgt, d.aim, d.n, d.rip)
     elseif d.op == "lockOn" then lockOn(e, d.tgt, d.full, d.tws)
+    elseif d.op == "lase" then lase(e, d.p, d.id)   -- 吊舱 / 光电球的激光照射点（Fly.lua 每 0.1 秒；不带 p = 不照了）
     elseif d.op == "flare" then flare(P, e)
     elseif d.op == "jettison" then dropTanks(e, false)
     elseif d.op == "crash" then
@@ -77045,6 +77203,9 @@ function Fly.init(G)
   TG.boxStroke = ui.stroke(TG.box, MFD, 1.5, 0)
   TG.track = mfd("AREA", UDim2.new(0.5, 0, 0.5, MOB and 52 or 78), nil, TS - 2, MFD_DIM)
   TG.track.Name = "TrackMode"
+  -- 吊舱瞄准的警告（转不过去 GIMBAL、被挡住 MASK、太远 RANGE）：十字上面，橙色闪
+  TG.warn = mfd("", UDim2.new(0.5, 0, 0.5, -(MOB and 56 or 84)), nil, TS + 2, RGB(255, 176, 64))
+  TG.warn.Name = "TgpWarn"
   -- 下面正中：目标距离（公里）、激光编码
   TG.rng = mfd("D --", UDim2.new(0.5, 0, 1, -(MOB and 46 or 72)), nil, TS + 6)
   TG.laser = mfd("LSR 1688", UDim2.new(0.5, 0, 1, -(MOB and 26 or 44)), nil, TS - 2, MFD_DIM)
@@ -77569,6 +77730,11 @@ function Fly.init(G)
   -- 中键（选着炸弹 / 开着轰炸瞄准镜时，G.flyWantsPoi；原来战雷默认的 Alt + 中键）：在镜头中心对着的地面标目标点（兴趣点）；对着天上按就取消
   local function markPoi()
     if not st or not st.pilot then return end
+    if st.eo and st.tgp then   -- 开着吊舱：兴趣点标在吊舱的瞄准点（战雷：吊舱定兴趣点）
+      st.poi, st.ccrpArm, st.ccrpRelT = st.tgp.p, nil, nil
+      G.toast(T("air.poiSet"), "info")
+      return
+    end
     local o, dir = cam.CFrame.Position, cam.CFrame.LookVector
     local res = workspace:Raycast(o, dir * 12000, aimParams)
     local p = res and res.Position
@@ -77583,7 +77749,7 @@ function Fly.init(G)
       st.poi, st.ccrpArm, st.ccrpRelT = p, nil, nil
       G.toast(T("air.poiSet"), "info")
     else
-      st.poi = nil
+      st.poi, st.tgp = nil, nil   -- 对着天上按：兴趣点、吊舱瞄准点一起取消
       G.toast(T("air.poiOff"), "info")
     end
   end
@@ -77591,6 +77757,7 @@ function Fly.init(G)
   -- 中键归不归标目标点（用户 11-29「不要用到alt建」：原来 Alt + 中键）：开着挂炸弹的固定翼、选着炸弹（或者开着轰炸瞄准镜）——
   --   这时中键标目标点（对着天上取消），别的时候中键照旧标记敌人给全队（WtComms.lua 看这个让开）
   function G.flyWantsPoi()
+    if st and st.pilot and st.eo then return st.tgp ~= nil end   -- 吊舱里：中键把兴趣点标在吊舱的瞄准点（直升机也行）
     if not st or not st.pilot or st.d.kind ~= "jet" or st.uav or st.eo then return false end
     if st.bsight then return true end
     local wid, w = curW()
@@ -77854,6 +78021,84 @@ function Fly.init(G)
   -- 光电吊舱看着的方向（世界方向，鼠标转）；瞄准、挑目标用的方向：开着光电就是吊舱，不然是鼠标瞄准方向
   local function eoDir() return (CFrame.Angles(0, st.eoYaw or 0, 0) * CFrame.Angles(st.eoPitch or 0, 0, 0)).LookVector end
   local function lookDir() return st.eo and eoDir() or aimDirNow() end
+  -- 吊舱瞄准（用户 12-01「把吊舱瞄准给做了」「自己查战雷数据」）——照战雷的瞄准吊舱：
+  --   · 稳定在地面点（AREA）：挪鼠标时瞄准点跟着挪，松开鼠标吊舱一直盯着那个地面点（飞机飞过去它跟着转）——原来只稳定方向，地面一直往后滑
+  --   · 锁车跟踪（POINT）：十字对着车 / 船 / 飞机按 Y（或右键），框套住它、跟着它走；再按一下回到 AREA；一挪鼠标也回到 AREA（按新的点）
+  --   · 转角限制：固定翼机腹的吊舱看不到机翼平面往上 20° 以外（压大坡度背着目标、拉起来就被机身挡住）；直升机机头的光电球左右 ±115°、上 25°、下 75°。
+  --     超了画面停在边上、写 GIMBAL；中间被山 / 房子挡住写 MASK；太远（8.5 公里外）写 RANGE——这时激光照不到；锁车跟踪丢了 2 秒退回 AREA
+  --   · 激光照射（战雷：激光弹要吊舱一直照着）：选着激光制导弹、或者自己的激光弹在飞时，每 0.1 秒把照射点报给服务器（Air.lua op = "lase"）；
+  --     激光弹（GBU-12、雷石-2、地狱火、AKD-10、旋风）只往照射点飞，照不到就不再修正——战雷那样转弯出了转角、被山挡住弹就飞丢
+  --   · 卫星制导（JDAM、SDB、雷石-6）：投的那一刻按吊舱的瞄准点（没有就按兴趣点、准心）的坐标飞，不追着车跑；
+  --     电视 / 红外成像弹（AGM-65、KD-88）和指令弹：吊舱锁着车，导引头 / 瞄准具就咬它（交接）
+  --   · 没开吊舱、锁着目标（选激光弹时自动锁的那个）也照：吊舱 / 光电球自己对着它照（直升机打地狱火不开吊舱照样能用，只是同样受转角、遮挡管）
+  -- 吊舱的这些都放在一张表里（Fly.new 这个大函数的局部变量快到 Luau 的 200 个上限了）
+  local PD = { R = 24000,   -- 激光照射 / 吊舱跟踪最远（格，约 8.5 公里；同吊舱画面看得到的距离）
+    UPJ = math.rad(20), AZH = math.rad(115), UPH = math.rad(25), DNH = math.rad(-75), ray = RaycastParams.new() }
+  PD.ray.FilterType = Enum.RaycastFilterType.Exclude
+  function PD.eye()   -- 吊舱 / 光电球在哪（同吊舱画面的镜头位置）
+    local dd = st.d
+    if dd.kind == "jet" then return (st.cf * CFrame.new(0, -dd.H * 0.5 - 0.6, -dd.L * 0.12)).Position end
+    return (st.cf * CFrame.new(0, -dd.H * 0.3, -dd.L * 0.5 - 0.8)).Position
+  end
+  -- 这个方向吊舱转得过去不：转得过去返回 true、原方向；转不过去返回 false、停在边上的方向（机体坐标里夹方位、俯仰）
+  function PD.limit(dir)
+    local l = st.cf:VectorToObjectSpace(dir)
+    local el = math.asin(clamp(l.Y, -1, 1))
+    local az = math.atan2(l.X, -l.Z)
+    local el2, az2 = el, az
+    if st.d.kind == "jet" then
+      el2 = math.min(el, PD.UPJ)
+    else
+      el2 = clamp(el, PD.DNH, PD.UPH)
+      az2 = clamp(az, -PD.AZH, PD.AZH)
+    end
+    if el2 == el and az2 == az then return true, dir end
+    local c = math.cos(el2)
+    return false, st.cf:VectorToWorldSpace(V(c * math.sin(az2), math.sin(el2), -c * math.cos(az2)))
+  end
+  function PD.setDir(dir)   -- 吊舱方向记成鼠标转的角度（接着从这儿挪）
+    st.eoYaw = math.atan2(-dir.X, -dir.Z)
+    st.eoPitch = clamp(math.asin(clamp(dir.Y, -1, 1)), -1.56, 0.35)
+  end
+  function PD.sees(eye, p, em)   -- 吊舱看得见这一点不（中间没被地形、房子挡住；车、飞机不算挡）
+    local ex = { G.viewFolder, st.em }
+    if me.Character then table.insert(ex, me.Character) end
+    if em then table.insert(ex, em) end
+    PD.ray.FilterDescendantsInstances = ex
+    local to = p - eye
+    if to.Magnitude < 1 then return true end
+    local res = G.rayFar and G.rayFar(eye, to, PD.ray) or workspace:Raycast(eye, to, PD.ray)
+    return res == nil or (res.Position - p).Magnitude < 14
+  end
+  -- Y / 右键（开着吊舱）：锁车跟踪 ↔ 地面点
+  function PD.lock()
+    if not st or not st.eo then return false end
+    local tg = st.tgp
+    if tg and tg.em then
+      tg.em, tg.id = nil, nil
+      if G.toast then G.toast(T("eo.area"), "info") end
+      return true
+    end
+    local em = st.aimEnt
+    if em and em.Parent then
+      local root = em:FindFirstChild("Root")
+      st.tgp = { p = root and root.Position or st.aimPt, em = em, id = em:GetAttribute("EntId"), maskT = 0 }
+      if G.toast then G.toast(T("eo.point"), "info") end
+    else
+      if st.aimPt and st.aimHit then st.tgp = { p = st.aimPt, maskT = 0 } end
+      if G.toast then G.toast(T("eo.noPoint"), "info") end
+    end
+    return true
+  end
+  G.flyPodLock = PD.lock
+  function PD.laserW(w) return w ~= nil and w.guide == "laser" end
+  function PD.laserFlying()   -- 自己打出去的激光弹还在飞
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.aw and s2.aw.guide == "laser" then return true end
+    end
+    return false
+  end
+  G.flyTgp = function() return st and st.tgp, st and st.lasing end   -- 平显（WtFlight.lua）画吊舱瞄准点用
   local function pickTarget(w, skip)
     local best, bs = nil, math.huge
     if irAam(w) then   -- 红外空空弹：只截获导引头小圈里的（导引头指哪看哪；没随动雷达、没头盔的要先把机头前的小圈压到目标上）
@@ -77939,6 +78184,7 @@ function Fly.init(G)
   end
   -- Y（Radar.lua 转过来；原来 Alt+F）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
   function G.flyRadarLock()
+    if st and st.eo then PD.lock() return end   -- 开着吊舱：Y 是吊舱的锁车跟踪（战雷一样）
     if not st or not st.pilot or not st.rd then return end
     local lk = st.rdLock
     if lk then
@@ -77997,7 +78243,15 @@ function Fly.init(G)
     if w.kind == "bomb" then n = (bombSeries == 0) and left(wid) or math.min(bombSeries, left(wid)) end
     local rip = w.kind == "bomb" and bombSeries == 0 and n > 1
     st.nextFire = t + ((w.kind == "rkt") and (w.rate or 0.12) or 0.4) + (rip and (n - 1) * SERIES_GAP or 0)
-    G.R.Drive:FireServer({ op = "fire", w = wid, tgt = locked and st.lock.id or nil, aim = aimAt or st.aimPt, n = (n > 1) and n or nil, rip = rip or nil })
+    -- 吊舱瞄准：卫星制导的打坐标（吊舱瞄准点 → 兴趣点 → 准心），不带锁的车；激光弹照着哪飞哪（服务器按吊舱报的照射点），没在照就提醒一句
+    local aim, tid = aimAt or st.aimPt, locked and st.lock.id or nil
+    if w.guide == "gps" then
+      aim = aimAt or (st.tgp and st.tgp.p) or st.poi or (locked and st.lock.pos) or st.aimPt
+      tid = nil
+    elseif w.guide == "laser" and not st.lasing and G.toast then
+      G.toast(T("eo.noLase"), "info")
+    end
+    G.R.Drive:FireServer({ op = "fire", w = wid, tgt = tid, aim = aim, n = (n > 1) and n or nil, rip = rip or nil })
     local need = w.nuke and 0 or n   -- 本地先扣（服务器的数随后推过来）；核导弹不先扣（冷却中服务器不发，数不会推回来）
     for i in ipairs(st.d.st or {}) do
       while need > 0 and st.load[i] == wid and (st.stores[i] or 0) > 0 do
@@ -78912,6 +79166,8 @@ function Fly.init(G)
       G.flyNextTarget()
     elseif k == Enum.KeyCode.P then   -- 光电吊舱视角
       setEO(not st.eo)
+    elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
+      PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
     elseif st.eo and k == Enum.KeyCode.V then   -- 光电：电视 → 热成像白热 → 黑热
       st.eoMode = (st.eoMode or 1) % #EO_MODES + 1
       eoApply()
@@ -79166,24 +79422,41 @@ function Fly.init(G)
       local f = (vs.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
       return clamp(sz / dist * f * 1.15, MOB and 20 or 28, MOB and 90 or 150)
     end
-    if st.aimEnt and st.aimEnt.Parent then
-      point = true
+    -- 吊舱瞄准（podLock）：锁着车 POINT（框套住车、跟着走）；地面点 AREA（小框在瞄准点上，转角到头时不在正中）；十字下面有车、还没锁：细框
+    local tgp = st.tgp
+    local hover = false
+    if tgp then
+      local sp, on = cam:WorldToViewportPoint(tgp.p)
+      local lx, ly = sp.X - (vs.X - dispW) / 2, sp.Y - (vs.Y - dispH) / 2
+      if on and lx > 0 and lx < dispW and ly > 0 and ly < dispH then bx, by = lx, ly end
+      if tgp.em and tgp.em.Parent then
+        point = true
+        bs = sizeOf(tgp.em, tgp.p)
+      end
+    elseif st.aimEnt and st.aimEnt.Parent then
+      hover = true
       local root = st.aimEnt:FindFirstChild("Root")
       bs = sizeOf(st.aimEnt, root and root.CFrame.Position or st.aimPt)
-    elseif st.lock and st.lock.pos then
-      local sp, on = cam:WorldToViewportPoint(st.lock.pos)
-      local lx, ly = sp.X - (vs.X - dispW) / 2, sp.Y - (vs.Y - dispH) / 2
-      if on and lx > 0 and lx < dispW and ly > 0 and ly < dispH then
-        point, bx, by = true, lx, ly
-        bs = sizeOf(st.lock.em, st.lock.pos)
-      end
+    end
+    if not point and not hover and tgp and st.aimEnt and st.aimEnt.Parent then   -- 地面点上正好有车：细框框住它（按 Y 锁）
+      hover = true
+      bs = sizeOf(st.aimEnt, st.aimPt)
     end
     TG.box.Position = UDim2.fromOffset(bx, by)
     TG.box.Size = UDim2.fromOffset(bs, bs)
-    TG.boxStroke.Thickness = point and 1.5 or 1
-    TG.track.Text = point and "POINT" or "AREA"
+    TG.boxStroke.Thickness = point and 2 or 1
+    TG.boxStroke.Transparency = (hover and not point) and 0.45 or 0
+    TG.track.Text = point and "POINT" or (tgp and "AREA" or "")
+    -- 警告：转不过去 / 被挡住 / 太远（照不到），一秒闪两下
+    local wk = (tgp and tgp.mask) or (st.eoGim and "gimbal") or nil
+    local blinkOn = (os.clock() % 0.5) < 0.32
+    TG.warn.Text = wk and T("eo.w." .. wk) or ""
+    TG.warn.Visible = wk ~= nil and blinkOn
+    TG.laser.Text = st.lasing and (blinkOn and "LASE  1688" or "      1688") or "LSR  1688"
+    TG.laser.TextColor3 = st.lasing and RGB(255, 120, 96) or MFD_DIM
     -- 目标距离（公里）、高度（米）、指北（照战雷用公制；原来照 F-16 写海里、英尺）
-    local slant = (st.aimPt - camP).Magnitude / AD.M
+    local tgtP = (tgp and tgp.p) or st.aimPt   -- 激光测距：瞄准点有就量瞄准点
+    local slant = (tgtP - camP).Magnitude / AD.M
     TG.rng.Text = string.format("D %.2f km", slant / 1000)
     TG.alt.Text = string.format("ALT %d m", math.floor(pos.Y / AD.M + 0.5))
     local lv = cam.CFrame.LookVector
@@ -79196,7 +79469,7 @@ function Fly.init(G)
       end
     end
     if live then
-      tti = (st.aimPt - live.p).Magnitude / math.max(live.v.Magnitude, 1)
+      tti = (tgtP - live.p).Magnitude / math.max(live.v.Magnitude, 1)
       live.tti0 = live.tti0 or math.max(tti, 0.1)
       TG.bar.Size = UDim2.fromScale(clamp(1 - tti / live.tti0, 0, 1), 1)
     else
@@ -79215,10 +79488,11 @@ function Fly.init(G)
     local nm = wid and T("aw." .. wid) or "--"
     TG.rel.Text = (REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm
     TG.away.Text = live and (nm .. "  AWAY") or ""
-    local laser = w ~= nil and (w.kind == "bomb" or w.kind == "agm")
-    TG.arm.Text = laser and "LASER ARM" or ""
-    TG.lst.Text = live and string.format("LST %d s  ·  1688", math.max(0, math.floor((tti or 0) - 8))) or (laser and "LST  ·  1688" or "")
-    TG.say.Text = live and T("eo.sayHold") or (point and T("eo.sayPoint") or T("eo.sayArea"))
+    local laser = PD.laserW(w)
+    TG.arm.Text = laser and "LASER ARM" or ((w and w.guide == "gps") and "GPS  COORD" or "")
+    TG.lst.Text = st.lasing and "LASING  ·  1688" or (laser and "LSR STBY  ·  1688" or "")
+    -- 提示一句：弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
+    TG.say.Text = (wk and T("eo.sayMask")) or (live and T("eo.sayHold")) or (point and T("eo.sayPoint")) or (tgp and T("eo.sayArea")) or T("eo.saySearch")
     eoHint.Text = T("eo.hint")
   end
 
@@ -79272,8 +79546,12 @@ function Fly.init(G)
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
     if st.uav or st.eo then md = md / st.zoomS end
     if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）
+      if md.X ~= 0 or md.Y ~= 0 then   -- 挪吊舱：瞄准点跟着挪（下面按新的方向重新找地面点），锁着车就放开
+        st.tgpSlew = true
+        if st.tgp then st.tgp.em, st.tgp.id = nil, nil end
+      end
       st.eoYaw -= md.X * SENS
-      st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.5, 0.35)
+      st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.56, 0.35)
     else
       local pitLook = key(Enum.KeyCode.C) and G.interiorOn and G.interiorOn()   -- 座舱里按住 C 自由看（Interior.lua 转头）：准心不动（原来按住 Alt，用户 11-29「不要用到alt建」）
       if st.bsight and d.kind == "jet" and st.pilot then
@@ -79417,9 +79695,19 @@ function Fly.init(G)
     --   两边都在每帧写镜头，谁后写谁赢：原来飞行镜头在 RenderStepped 里后写，跟踪导弹的镜头一闪就被盖掉
     local mslHold = (G.mslFollowing ~= nil and G.mslFollowing()) and { cam.CFrame, cam.FieldOfView } or nil
     if st.eo then
-      -- 光电吊舱：机腹下面（固定翼）/ 机头下面的光电球（直升机），视线稳定在世界方向上，不画镜头抖动
-      local eye = (d.kind == "jet") and (st.cf * CF(0, -d.H * 0.5 - 0.6, -d.L * 0.12)).Position or (st.cf * CF(0, -d.H * 0.3, -d.L * 0.5 - 0.8)).Position
-      cam.CFrame = CFrame.lookAt(eye, eye + eoDir() * 100)
+      -- 光电吊舱：机腹下面（固定翼）/ 机头下面的光电球（直升机），不画镜头抖动。瞄准点稳定在地面上（吊舱瞄准：AREA / POINT）——
+      --   没在挪鼠标就一直对着那一点（飞机飞过去吊舱跟着转）；转不过去（转角限制）就停在边上
+      local eye = PD.eye()
+      local dir = eoDir()
+      if st.tgp and not st.tgpSlew then
+        local to = st.tgp.p - eye
+        if to.Magnitude > 1 then dir = to.Unit end
+      end
+      local okG, dirG = PD.limit(dir)
+      st.eoGim = not okG
+      if not okG then dir = dirG end
+      PD.setDir(dir)
+      cam.CFrame = CFrame.lookAt(eye, eye + dir * 100)
     elseif st.uav and st.dcam == "nose" then
       -- 无人机前视光电（机头下面的光电球）：顺着鼠标想去的方向看（手机上就是机头方向），不画镜头抖动
       local eye = (st.cf * CF(0, -d.H * 0.22, -d.L * 0.5 - 0.8)).Position
@@ -79593,6 +79881,7 @@ function Fly.init(G)
     local far = (st.eo or st.uav) and 24000 or 9000   -- 光电吊舱、前视光电看得远（八公里多）
     local res = G.rayFar(o + adir * (d.L * 0.6), adir * far, aimParams)   -- 光电吊舱看八公里外：远处没加载的地形按高度算（Stream.lua）
     st.aimPt = res and res.Position or (o + adir * far)
+    st.aimHit = res ~= nil
     if d.kind == "jet" and st.pilot and not st.uav and not st.eo and not st.crashed then
       if WT_GUNS then   -- 战雷：机炮顺着机头打，只画敌机的提前量圈（st.lead；keep 用 st.stick 那一套，这里存在 st.lead）
         local keep0 = st.stick
@@ -79610,6 +79899,68 @@ function Fly.init(G)
     do   -- 瞄准点打在哪个实体上（吊舱页面的 POINT 跟踪框）
       local hm = res and res.Instance and res.Instance:FindFirstAncestorOfClass("Model")
       st.aimEnt = (hm and hm ~= st.em and hm:GetAttribute("EntId") ~= nil) and hm or nil
+    end
+    -- 吊舱瞄准（上面 podLock 那段的说明）：挪鼠标 / 刚开吊舱 → 瞄准点定在十字对着的地面；锁着车 → 跟着车走；
+    --   每 0.1 秒查一次转角、遮挡、距离；激光（选着激光弹 / 自己的激光弹在飞）把照射点报给服务器
+    if st.eo and (st.tgpSlew or not st.tgp) then
+      if st.aimHit then
+        st.tgp = st.tgp or { maskT = 0 }
+        st.tgp.p = st.aimPt
+      elseif st.tgpSlew then
+        st.tgp = nil   -- 挪到天上去了：没有瞄准点
+      end
+    end
+    st.tgpSlew = false
+    local tg = st.tgp
+    if tg and tg.em then
+      local root = tg.em.Parent and not tg.em:GetAttribute("Wreck") and tg.em:FindFirstChild("Root")
+      if root then
+        tg.p = root.Position
+      else
+        tg.em, tg.id = nil, nil   -- 车没了：瞄准点留在它最后的位置
+      end
+    end
+    st.tgpChk = (st.tgpChk or 0) - dt
+    local chk = st.tgpChk <= 0
+    if chk then st.tgpChk = 0.1 end
+    if tg and chk then
+      local eye = PD.eye()
+      local to = tg.p - eye
+      local okG = to.Magnitude > 1 and (PD.limit(to.Unit))
+      tg.mask = ((to.Magnitude > PD.R) and "range") or ((not okG) and "gimbal") or ((not PD.sees(eye, tg.p, tg.em)) and "los") or nil
+    end
+    if tg then
+      if tg.mask and tg.em then
+        tg.maskT = (tg.maskT or 0) + dt
+        if tg.maskT > 2 then   -- 锁车跟踪挡住 / 转不过去 2 秒：跟丢了，退回地面点
+          tg.em, tg.id = nil, nil
+          if G.toast then G.toast(T("eo.lost"), "info") end
+        end
+      else
+        tg.maskT = 0
+      end
+    end
+    if chk then
+      local _, sw = storeW()
+      local spot, sid = nil, nil
+      if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
+        if tg then
+          if not tg.mask then spot, sid = tg.p, tg.id end
+        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent then   -- 没开吊舱瞄准、锁着目标：吊舱 / 光电球对着锁着的那个照
+          local eye = PD.eye()
+          local to = st.lock.pos - eye
+          if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
+            spot, sid = st.lock.pos, st.lock.id
+          end
+        end
+      end
+      if spot then
+        G.R.Drive:FireServer({ op = "lase", p = spot, id = sid })
+        st.lasing = true
+      elseif st.lasing then
+        G.R.Drive:FireServer({ op = "lase" })
+        st.lasing = false
+      end
     end
     -- 机头炮塔：跟着瞄准点转（鼠标瞄）
     local gid, gw = gunW()
@@ -79718,6 +80069,12 @@ function Fly.init(G)
           c.slaved = true
           st.lock, st.lockT = c, 0
         end
+      end
+      -- 吊舱锁着车（POINT）：空地弹、制导炸弹的锁就是它（电视 / 红外成像弹的导引头、指令弹的瞄准具从吊舱接过来）
+      local ptg = st.tgp and st.tgp.em
+      if ptg and w.kind ~= "aam" and not (st.lock and st.lock.em == ptg) then
+        local c = candOf(w, ptg)
+        if c and inCone(w, c) then st.lock, st.lockT = c, 0 end
       end
       if st.lock and (not st.lock.em.Parent or st.lock.em:GetAttribute("Wreck")) then st.lock = nil end
       if st.lock then
@@ -132523,6 +132880,23 @@ function WtFlight.init(G)
   hbox.Visible = false
   W.heliLock = hbox   -- 测试用
 
+  -- 吊舱瞄准点（用户 12-01「把吊舱瞄准给做了」；Fly.lua 的 st.tgp）：出了吊舱画面也在平显上标着——小菱形、下面写多远；
+  --   激光在照时右边一个「L」闪；吊舱看不到它（转角 / 被挡住 / 太远）变橙色
+  local tgpMk = frame(gui, UDim2.fromOffset(14, 14), UD2(), INK, 1, V2(0.5, 0.5))
+  tgpMk.Name = "WtTgpMark"
+  tgpMk.Rotation = 45
+  local tgpS = Instance.new("UIStroke")
+  tgpS.Color, tgpS.Thickness = HUD, 1.6
+  tgpS.Parent = tgpMk
+  local tgpTxt = label(gui, UDim2.fromOffset(90, 15), UD2(), 13, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+  tgpTxt.Name = "WtTgpRange"
+  tgpTxt.TextStrokeTransparency = 0.35
+  local tgpL = label(gui, UDim2.fromOffset(16, 15), UD2(), 14, RED, MONO, V2(0, 0.5))
+  tgpL.Name = "WtTgpLase"
+  tgpL.Text = "L"
+  tgpMk.Visible, tgpTxt.Visible, tgpL.Visible = false, false, false
+  W.tgpMark = tgpMk   -- 测试用
+
   ---------------------------------------------------------------- 顶上：航向罗盘
   local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
   local tape = frame(gui, UDim2.fromOffset(TAPE_W, 34), UD2(0.5, 0, 0, mobile and 40 or 6), INK, 1, V2(0.5, 0))
@@ -132880,6 +133254,28 @@ function WtFlight.init(G)
       setSeg(HG.tri[3], tx + 15, yT + 7, tx + 4, yT)
       HG.vsText.Position = UDim2.fromOffset(tx + 22, yT)
       HG.vsText.Text = string.format("%.1f m/s", vsM)
+    end
+    -- 吊舱瞄准点（出了吊舱也画）
+    do
+      local tg, lasing = nil, false
+      if G.flyTgp then tg, lasing = G.flyTgp() end
+      local show = false
+      if tg and tg.p and not st.eo and not st.bsight then
+        local sp, on = cam:WorldToViewportPoint(tg.p)
+        if on and sp.Z > 0 then
+          show = true
+          local col = tg.mask and ORG or HUD
+          tgpMk.Position = UDim2.fromOffset(sp.X, sp.Y)
+          tgpS.Color = col
+          tgpTxt.TextColor3 = col
+          tgpTxt.Position = UDim2.fromOffset(sp.X, sp.Y + 12)
+          tgpTxt.Text = string.format("%.1f km", (tg.p - cam.CFrame.Position).Magnitude / AD.M / 1000)
+          tgpL.Position = UDim2.fromOffset(sp.X + 12, sp.Y)
+          tgpL.Visible = lasing and (os.clock() % 0.5) < 0.32
+        end
+      end
+      tgpMk.Visible, tgpTxt.Visible = show, show
+      if not show then tgpL.Visible = false end
     end
     local w = info.w
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
