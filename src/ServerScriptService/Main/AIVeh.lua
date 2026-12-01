@@ -372,6 +372,7 @@ function AIVeh.init(G)
     end
     local want, nl = 0, look
     local jam = false   -- 想走、前面两边都挡着
+    local far = false   -- 目标还远（不在跟前）
     if mob and goalPos then
       local to = flat(goalPos - p)
       local dist = to.Magnitude
@@ -379,7 +380,9 @@ function AIVeh.init(G)
         local hdg = back and -to.Unit or to.Unit
         local slowK = 1
         if not back and #obs > 0 then hdg, slowK = clearHeading(e, p, hdg, obs, dist) end
-        jam = slowK == 0
+        -- 前面、两边都挡着：目标还远就算顶死了（等一会儿倒车绕开）；目标就在跟前（守的地方被残骸、别的车占了）就停在这儿，不来回折腾
+        far = dist > d.L * 1.5 + 10
+        jam = slowK == 0 and far
         local ang = math.atan2(look:Cross(hdg).Y, look:Dot(hdg))
         local maxT = math.rad(d.turn or 36) * dt
         nl = CFrame.Angles(0, math.clamp(ang, -maxT, maxT), 0) * look
@@ -440,8 +443,8 @@ function AIVeh.init(G)
       local stopped
       np, stopped = blockMove(e, p, look, np, nl, v, obs, dt)
       if stopped then
-        A0.v, A0.stopT = 0, t
-        A0.blockT = A0.blockT or t
+        A0.v = 0
+        if far then A0.stopT, A0.blockT = t, A0.blockT or t end
       end
       nb = G.vehBaseAt(d, np.X, np.Z, nl)
     end
