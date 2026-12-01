@@ -213,6 +213,67 @@ R.run(0.6)
 check(gh ~= nil and gh.shots == s1, "0.25 秒没再收到就停了（停在 " .. tostring(s1) .. " 发）")
 R.as("client", function() C.gunLoop("tstJet", "m61", H, true) end)
 check(find("shot", "ac", "tstJet") == nil, "M61（一秒 80 多发）照旧循环声")
+-- 12-01 用户「航炮声音也不一样」：高射速的航炮放真的加特林连发录音（SoundLib.minigun），按射速叠几份、口径大的放慢，松开放收尾
+do
+  print("⑤b 高射速航炮：真的连发录音循环")
+  local GL = C.gunLoopState()
+  local MG = SL.minigun
+  local function idOf(v) return tonumber(string.match(v.SoundId, "%d+$")) end
+  local g = GL.tstJet
+  check(g ~= nil and g.real == true and #g.voices == 2, string.format("M61：用真录音、叠 %s 份", tostring(g and g.voices and #g.voices)))
+  if g and g.real then
+    local okAll, rate = true, 0
+    for _, v in ipairs(g.voices) do
+      local cut = MG.cut[idOf(v)]
+      if not (cut and v.Looped and v.PlaybackRegionsEnabled and v.IsPlaying and math.abs(v.LoopRegion.Min - cut.loop[1]) < 1e-4 and math.abs(v.LoopRegion.Max - cut.loop[2]) < 1e-4) then okAll = false end
+      rate = rate + (MG.rps[idOf(v)] or 0) * v.PlaybackSpeed
+    end
+    check(okAll, "每一份都是加特林录音、循环录音里整数发的那一段")
+    check(math.abs(rate - 1 / AD.W.m61.rate) < 4, string.format("两份合起来一秒 %.1f 发（M61 %.1f 发）", rate, 1 / AD.W.m61.rate))
+    check(g.voices[1].TimePosition < 0.05 and g.voices[2].TimePosition > MG.cut[idOf(g.voices[2])].loop[1], "第一份从头放（自然的起头），第二份从循环段里错开半发")
+    check(g.voices[1].Parent == g.holder and (g.holder.Position - H).Magnitude < 0.1, "别人的：声音在炮口那里")
+    local v1, hold = g.voices[1], g.holder
+    local sp61 = v1.PlaybackSpeed
+    R.as("client", function() C.gunLoop("tstJet", nil, nil, false) end)
+    local cut1 = MG.cut[idOf(v1)]
+    check(GL.tstJet == nil and v1.IsPlaying and not v1.Looped and math.abs(v1.PlaybackRegion.Min - cut1.tail) < 1e-4, "松开：循环停，放最后一发起到回声完的那截")
+    R.run((cut1.len - cut1.tail) / sp61 + 0.6)
+    check(v1.Parent == nil and hold.Parent == nil, "回声放完：声音、挂它的零件都收掉")
+    -- GAU-8：两份、放得慢（更低沉）、低音比 M61 多
+    R.as("client", function() C.gunLoop("tstHog", "gau8", H, true) end)
+    local g8 = GL.tstHog
+    local lowOf = function(x) local e = x.voices[1]:FindFirstChildOfClass("EqualizerSoundEffect") return e and e.LowGain or 0 end
+    check(g8 ~= nil and g8.real and #g8.voices == 2 and g8.voices[1].PlaybackSpeed < sp61 - 0.15 and lowOf(g8) > 3,
+      string.format("GAU-8：两份、%.2f 倍速（M61 %.2f）、低音 +%.1f 分贝", g8 and g8.voices[1].PlaybackSpeed or 0, sp61, g8 and lowOf(g8) or 0))
+    -- 别人的 0.25 秒没再收到炮弹就停
+    R.run(0.5)
+    check(GL.tstHog == nil, "别人的：0.25 秒没再收到就停")
+    -- 自己的：在耳边（不挂零件），按住一直响
+    R.as("client", function() C.gunLoop("me", "gsh30", nil, true) end)
+    local gm2 = GL.me
+    R.run(1.0)
+    check(gm2 ~= nil and gm2.real and #gm2.voices == 1 and gm2.holder == nil and gm2.voices[1].IsPlaying and GL.me == gm2,
+      string.format("自己的 GSh-30-1：一份、%.2f 倍速，在耳边，按住一直响", gm2 and gm2.voices[1].PlaybackSpeed or 0))
+    R.as("client", function() C.gunLoop("me", nil, nil, false) end)
+    check(GL.me == nil, "自己松开：停")
+    -- 每门高射速航炮：叠出来的射速和这门炮差不到两成
+    local okR, bad = true, {}
+    for id, w in pairs(AD.W) do
+      if w.kind == "gun" and (w.rate or 1) < 0.045 then
+        local n, sp = C.gunFastPlan(w)
+        local r = n * 44.5 * sp
+        if math.abs(r * w.rate - 1) > 0.2 or sp < 0.55 or sp > 1.3 then okR = false bad[#bad + 1] = id end
+      end
+    end
+    check(okR, "每门高射速航炮叠出来的射速和这门炮差不到两成、放速 0.55～1.3" .. ((#bad > 0) and ("（不对：" .. table.concat(bad, "、") .. "）") or ""))
+    -- 录音没载上：照旧循环自带的爆炸声
+    local keep = REAL.minigun
+    REAL.minigun = nil
+    R.as("client", function() C.gunLoop("tstJet", "m61", H, true) end)
+    check(GL.tstJet ~= nil and GL.tstJet.real == nil and GL.tstJet.snd ~= nil, "加特林录音没载上：照旧循环自带爆炸声的那一小段")
+    REAL.minigun = keep
+  end
+end
 R.as("client", function() C.gunLoop("tstJet", nil, nil, false) end)
 R.as("client", function() C.gunLoop("me", "m230", nil, true) end)
 R.run(0.5)

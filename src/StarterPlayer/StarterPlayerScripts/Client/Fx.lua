@@ -521,13 +521,88 @@ function Fx.init(G)
   end)
   end
 
-  -- 航炮：每架开火的飞机一个循环声（自己开的在耳边，别人的在炮口那里）；循环的是爆炸声起爆那一小段，一圈 = 一发（射速）
+  -- 航炮：每架开火的飞机一个循环声（自己开的在耳边，别人的在炮口那里）。
+  --   12-01（用户「航炮声音也不一样」，照战雷）：高射速的（一秒 22 发以上：M61、GAU-8、GSh-6-23、GSh-30-2、加特林机枪……）放真的加特林连发录音
+  --   （SoundLib.minigun：一秒 44 发上下）——按住循环录音里整数发的那一段，松开接着放最后一发起到回声完的那截；
+  --   · 按这门炮的射速叠 1～3 份、各用一条录音、错开相位（M61 一秒 83 发 = 两份各 41 发；GSh-6-23 一秒 111 发 = 三份）
+  --   · 口径大的放慢（更低沉：30 毫米的 GAU-8 两份、0.66 倍速；7.62 的加特林原速），低音多给一点
+  --   录音没载上（没联网、被屏蔽）照旧：循环 Roblox 自带爆炸声起爆的那一小段，一圈 = 一发
   local guns = {}
   local function gunLayer(w)
     local per = w.rate or 0.05
     local sp = math.clamp(0.05 / per, 0.9, 2.6)   -- 射速快的放快一点：一圈里能装下起爆的那一下（M61 尖、GAU-8 粗、链式炮一下一下）
     local a = 0.044   -- 采样里起爆前一点点
     return { id = EXP, vol = 1, s = { sp, sp }, loop = { a, a + per * sp }, eq = { (per > 0.03) and 7 or 4, 0, (per < 0.02) and 2 or -3 } }
+  end
+  -- 这门炮用真录音怎么放：叠几份、放多快、低音加几分贝。录音一秒 44.5 发：n 份、每份 sp 倍速 → 一秒 n × 44.5 × sp 发；
+  --   口径定「想要的速度」（20 毫米原速，30 毫米 0.72，机枪口径 1.08），在 1～3 份里挑放出来最接近这个速度的
+  local MG_RPS = 44.5
+  local function fastPlan(w)
+    local rps = 1 / math.max(w.rate or 0.02, 0.005)
+    local cal = w.cal or 0.16
+    local want = math.clamp(1 - (cal - 0.16) * 6.5, 0.72, 1.08)
+    local n, best = 1, math.huge
+    for k = 1, 3 do
+      local e = math.abs(math.log(rps / (k * MG_RPS) / want))
+      if e < best - 1e-9 then n, best = k, e end
+    end
+    local sp = math.clamp(rps / (n * MG_RPS), math.max(0.58, want * 0.8), want * 1.2)
+    return n, sp, math.clamp((cal - 0.14) * 60, 0, 6)
+  end
+  G.gunFastPlan = fastPlan   -- 测试用
+  local function fastStart(w, p)   -- 开真录音的循环；录音没载上返回 nil
+    local ids, cfg = REAL.minigun, SL.minigun
+    if not ids or #ids == 0 or not cfg or not cfg.cut then return nil end
+    local n, sp, low = fastPlan(w)
+    local holder = p and part(nil, V(0.2, 0.2, 0.2), CFrame.new(p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1) or nil
+    if holder then holder.Name = "GunLoop" end
+    local g = { real = true, holder = holder, voices = {}, sp = sp, n = n, low = low, vol = (holder and 1.0 or 0.5) / math.sqrt(n) }
+    local r0 = math.random(#ids)
+    for k = 1, n do
+      local rid = ids[(r0 + k - 2) % #ids + 1]
+      local cut = cfg.cut[tonumber(string.match(rid, "%d+$")) or 0]
+      if not cut then
+        for _, v in ipairs(g.voices) do v:Destroy() end
+        if holder then holder:Destroy() end
+        return nil
+      end
+      local v = Instance.new("Sound")
+      v.Name = "GunLoop"
+      v.SoundId = rid
+      v.RollOffMinDistance, v.RollOffMaxDistance = 60, 3000
+      v.PlaybackRegionsEnabled = true
+      v.PlaybackRegion = NumberRange.new(0, cut.len)
+      v.LoopRegion = NumberRange.new(cut.loop[1], cut.loop[2])
+      v.Looped = true
+      v.PlaybackSpeed = sp
+      v.Volume = g.vol
+      local eq = Instance.new("EqualizerSoundEffect")
+      eq.LowGain, eq.MidGain, eq.HighGain = low, 0, holder and -2 or 0
+      eq.Parent = v
+      v.Parent = holder or SoundService
+      -- 第一份从头放（录音开头是自然的头两发）；后面几份从循环段里错开 1/n 发的地方起
+      local per = (cut.loop[2] - cut.loop[1]) / math.max(1, math.floor((cut.loop[2] - cut.loop[1]) * MG_RPS + 0.5))
+      v.TimePosition = (k == 1) and 0 or (cut.loop[1] + per * (k - 1) / n)
+      v:Play()
+      g.voices[k] = v
+      if k == 1 then g.rid, g.cut = rid, cut end
+    end
+    return g
+  end
+  local function fastStop(g)   -- 松开：循环停，放最后一发起到回声完的那截，放完连同挂它的零件一起收掉
+    local tl = g.voices[1]
+    for k = 2, #g.voices do g.voices[k]:Destroy() end
+    tl:Stop()
+    tl.Looped = false
+    tl.PlaybackRegion = NumberRange.new(g.cut.tail, g.cut.len)
+    tl.Volume = g.vol * math.sqrt(g.n)
+    tl.TimePosition = g.cut.tail
+    tl:Play()
+    local holder = g.holder
+    task.delay((g.cut.len - g.cut.tail) / g.sp + 0.3, function()
+      tl:Destroy()
+      if holder then holder:Destroy() end
+    end)
   end
   function G.gunLoop(key, gid, p, on)
     local w0 = AD.W[gid or ""]
@@ -538,23 +613,32 @@ function Fx.init(G)
     end
     local g = guns[key]
     if g and (not on or g.gid ~= gid) then
-      g.snd:Destroy()
-      if g.holder then g.holder:Destroy() end
+      if g.real then
+        fastStop(g)
+      else
+        g.snd:Destroy()
+        if g.holder then g.holder:Destroy() end
+      end
       guns[key], g = nil, nil
     end
     if not on then return end
     local w = AD.W[gid or ""]
     if not w then return end
     if not g then
-      local holder = p and part(nil, V(0.2, 0.2, 0.2), CFrame.new(p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1) or nil
-      local snd = makeSound(gunLayer(w), holder or SoundService, { vol = holder and 0.9 or 0.42, rmin = 60, rmax = 3000 })
-      g = { snd = snd, holder = holder, gid = gid }
+      g = fastStart(w, p)
+      if not g then
+        local holder = p and part(nil, V(0.2, 0.2, 0.2), CFrame.new(p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1) or nil
+        local snd = makeSound(gunLayer(w), holder or SoundService, { vol = holder and 0.9 or 0.42, rmin = 60, rmax = 3000 })
+        g = { snd = snd, holder = holder }
+      end
+      g.gid = gid
       guns[key] = g
     elseif p and g.holder then
       g.holder.CFrame = CFrame.new(p)
     end
     g.till = (key == "me") and math.huge or (os.clock() + 0.25)   -- 别人的：0.25 秒没再收到炮弹就停（服务器每 0.1 秒发一发）
   end
+  G.gunLoopState = function() return guns end   -- 测试用
   local function stepGuns()
     local t = os.clock()
     for k, g in pairs(guns) do

@@ -23,10 +23,33 @@ local pg = me:FindFirstChildOfClass("PlayerGui")
 local panel = pg and pg:FindFirstChild("PerfPanel")
 check(panel ~= nil and panel.Enabled == false, "有性能面板，一开始关着")
 check(type(R.workspace:GetAttribute("SrvMs")) == "number", "服务器报了自己一帧多少毫秒（SrvMs = " .. tostring(R.workspace:GetAttribute("SrvMs")) .. "）")
--- 镜头放到战场上
-local cam = R.workspace.CurrentCamera
-R.as("client", function() cam.CFrame = CF(0, 600, 3000) end)
+-- 人在大厅（机库）里帧率低不弹：先查这一条
 C.perfFixed = false   -- 测试台默认当帧率是假的：这里要看自动弹出
+for _ = 1, 10 * 8 do R.step(1 / 10) end
+check(panel.Enabled == false and (C.perfAutoShown or 0) == 0, "人在机库里卡 8 秒：不弹（只在战场上弹）")
+C.perfFixed = true
+-- 进战场：照出击界面的路子出一辆车（同 airlong.lua）
+T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 60)
+local P = G.P[me]
+P.team = "atk"
+me.Team = G.TEAM.atk
+me.Neutral = false
+me:SetAttribute("Side", "atk")
+G.pushOne(P)
+T.leaveMenu()
+T.runUntil(function() return G.round.phase == "battle" end, 200, 1 / 10)
+R.run(1)
+local s = G.wtState(P)
+s.ground, s.sp = true, 99999
+G.treeBrCap = function() return 99 end
+T.act("deployVeh", G.treeLineup(P)[1])
+T.runUntil(function() return P.alive and P.vehicle ~= nil end, 20)
+check(P.vehicle ~= nil, "出了一辆车，人在战场上")
+R.run(2)
+local cam = R.workspace.CurrentCamera
+local cp = cam.CFrame.Position
+check(G.Map.Zones.of(cp.X, cp.Z) == "battle", "镜头在战场那一块")
+C.perfFixed = false
 
 print("③ 帧率正常：不弹")
 for _ = 1, 60 * 8 do R.step(1 / 60) end
