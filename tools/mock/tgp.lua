@@ -184,7 +184,7 @@ R.run(0.4)
 check(js.lasing == true, "选着激光弹：吊舱在照（LASE）")
 local L = jet.lase
 check(L ~= nil and L.tgt == tank and os.clock() - L.t < 0.35, "服务器记着照射点、照的是那辆车")
--- 投弹距离：离车 5000 格以内再投（自动驾驶的速度 400～500 格 / 秒、离地 2200 格，炸弹落下来要 12 秒多：太近了导引也减不下那么多速度、会投远）
+-- 投弹距离：自动驾驶会加速到七百格 / 秒，太近了导引也减不下那么多速度、会投远
 local function hd() local a, b = jet.root.CFrame.Position, tank.root.CFrame.Position return (V3(a.X, 0, a.Z) - V3(b.X, 0, b.Z)).Magnitude end
 -- 对着车飞（开着吊舱是自动驾驶按 aimYaw 平飞：前面几项飞下来航迹可能偏到车旁边去，炸弹横着修不了那么远）
 local function steer()
@@ -192,7 +192,14 @@ local function steer()
   local dd = V3(b.X - a.X, 0, b.Z - a.Z)
   if dd.Magnitude > 1 then js.aimYaw = math.atan2(-dd.X, -dd.Z) end
 end
-T.runUntil(function() steer() return hd() <= 5000 end, 25)
+-- 投弹点按速度、高度算（同 CCRP 的意思）：炸弹落地要 t 秒，飞机这么快，离车 0.8 × 速度 × t 以内投（制导再把速度减下来一点）
+local function relDist()
+  local h = jet.root.CFrame.Position.Y - tank.root.CFrame.Position.Y
+  local t = math.sqrt(2 * math.max(h, 100) / 27.5)
+  local v = js.vel and V3(js.vel.X, 0, js.vel.Z).Magnitude or 300
+  return v * t * 0.8
+end
+T.runUntil(function() steer() return hd() <= relDist() end, 25)
 do
   local a, b = jet.root.CFrame.Position, tank.root.CFrame.Position
   local v = js.vel and V3(js.vel.X, 0, js.vel.Z) or V3(0, 0, -1)

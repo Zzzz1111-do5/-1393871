@@ -77,6 +77,13 @@ local tag = nil
 for _, d2 in ipairs(me.PlayerGui:GetDescendants()) do
   if d2.Name == "MateVeh" and d2.Enabled and d2.Adornee and d2.Adornee:IsDescendantOf(tank.model) then tag = d2 end
 end
+if not tag then
+  local n = 0
+  for _, d2 in ipairs(me.PlayerGui:GetDescendants()) do if d2.Name == "MateVeh" then n = n + 1 end end
+  local hp = C.hudParts and C.hudParts.hud
+  print(string.format("   （MateVeh %d 个；hud 显示 %s；活着 %s；菜单 %s；雷达里自己人的车 %d）", n, tostring(hp and hp.Visible), tostring(C.S and C.S.alive),
+    tostring(C.menuOpen and C.menuOpen()), (function() local k = 0 for _, c in ipairs(C.radarContacts and C.radarContacts() or {}) do if c.kind ~= "inf" and c.team == "atk" then k = k + 1 end end return k end)()))
+end
 check(tag ~= nil and tag:FindFirstChild("TagGlyph") ~= nil, "自己人的车头顶一个兵种图标")
 
 T.summary()
