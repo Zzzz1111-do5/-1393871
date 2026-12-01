@@ -572,15 +572,25 @@ function WtPhys.run(spec)
   -- 击穿以后车里的冲击、灼热（战雷的「装甲后效应」）：主弹芯 / 射流那条路两米以内的乘员挨一下，越近越重；
   --   原来按一条直线算，现在按它真走的折线（弹开了就跟着拐）
   local mp = out.main and out.paths[out.main]
-  if mp and #mp.pts >= 2 then
+  if mp and #mp.pts >= 1 then
     local Ro = 2 * M
+    -- 冲击沿的那条折线至少两米（同原来）：弹芯走不到两米就停 / 炸了（穿甲爆破弹 1.2 米就炸），顺着最后的方向补够两米——
+    --   冲进来的碎块、灼热的气浪不会在弹芯停下的地方一刀切断
+    local line = { table.unpack(mp.pts) }
+    local total = 0
+    for i = 1, #line - 1 do total += (line[i + 1] - line[i]).Magnitude end
+    if total < Ro then
+      local last = line[#line]
+      local dirL = (#line >= 2 and (last - line[#line - 1]).Magnitude > 1e-6) and (last - line[#line - 1]).Unit or dv0
+      table.insert(line, last + dirL * (Ro - total))
+    end
     for _, it in ipairs(items) do
       if it.kind == "crew" then
         local c = (it.lo + it.hi) / 2
         if it.tur then c = W.fromTur(d, c, yaw) end
         local best = math.huge
-        for i = 1, #mp.pts - 1 do
-          local A, B = mp.pts[i], mp.pts[i + 1]
+        for i = 1, #line - 1 do
+          local A, B = line[i], line[i + 1]
           local ab = B - A
           local L2 = ab:Dot(ab)
           local u = (L2 > 1e-9) and math.clamp((c - A):Dot(ab) / L2, 0, 1) or 0
