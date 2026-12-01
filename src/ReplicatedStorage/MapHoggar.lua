@@ -41,7 +41,10 @@ Map.AIR_START = { back = 40000, h = 2800, hBomber = 4200, spread = 900, alt = 12
 function Map.farTol(x, z)
   local C = HT.CORE
   if x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1 then return 0 end
-  return 60
+  -- 12-01 晚（G 加的，第三版照用）：没导入光滑网格时，远处粗的圈按格子大小抹平过的高度画——飞机俯冲下来、
+  --   细的圈还没拼好的那一会儿，画出来的地面在大沙丘顶上能比地形函数低一两百格。按这一点比「512 格那一档」高出多少再放宽
+  --   （导入了光滑网格的：身边五块用的是最细那一档，和地形函数是同一张面，放宽了也只是服务器这道保险松一点，客户端照画出来的判）
+  return 60 + math.max(0, HT.natural(x, z, 0) - HT.natural(x, z, 512))
 end
 local K, HK = 3, 2
 Map.K, Map.HK = K, HK

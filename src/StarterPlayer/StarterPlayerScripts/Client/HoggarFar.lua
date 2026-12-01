@@ -40,6 +40,7 @@ function HoggarFar.init(G)
   local floor, max, min, abs, sqrt = math.floor, math.max, math.min, math.abs, math.sqrt
   local clamp = math.clamp
   local now = os.clock
+  local function smoothstep(a, b, v) local q = clamp((v - a) / (b - a), 0, 1) return q * q * (3 - 2 * q) end
 
   ---------------------------------------------------------------- 一圈套一圈
   local C0 = 32                  -- 最细一圈的格子
@@ -249,7 +250,8 @@ function HoggarFar.init(G)
     end
     -- 环境光遮蔽：比四周低的地方（沟底、崖脚）淡淡暗一点
     local avg = (h1 + h2 + h3 + h4) * 0.25
-    local ao = 1 - AO_K * clamp((avg - h) / (1.2 * o + 4), 0, 1) ^ 0.8
+    -- （远的圈淡一点：一个点一个暗度，大三角形上平均下来反倒一片片花，像多面体——G 12-01 晚加的）
+    local ao = 1 - AO_K * (1 - 0.7 * smoothstep(256, 2048, c)) * clamp((avg - h) / (1.2 * o + 4), 0, 1) ^ 0.8
     local s = ao / nAvg
     -- 大尺度深浅、冷暖（HoggarTerrain.macro，12-01「把远景做到以假乱真」）：一大片一大片深浅不一、顺风的沙纹，离坦克战场越远越足；
     --   幅度只有 ±7% 上下（不是一块块的斑：原来按噪声铺沙子被说过像迷彩）；冷暖只动一点红、蓝
