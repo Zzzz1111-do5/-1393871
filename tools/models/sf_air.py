@@ -599,6 +599,20 @@ SPEC = {
         'dropmat': [r'^DefaultWhite_(adi|alt|asi|ils|oil-temp|panel|pedestal|rpm|torque|vsi)'],
         'nodes': {r'^Object_1[0-5]$': ('Rotor', 'rotor'), r'^Object_21$': ('TRotor', 'trotor')},
     },
+    # F-2A（bohmerang 的「Mitsubishi F-2 - Fighter Jet - Free」，CC BY-NC-SA：作者写明只许个人用、不许商用——用户 12-01 发的 Sketchfab 页
+    #   「f2换成他」；原来科技树的 F-2A 借 F-16C 的模型）：同作者苏-57、苏-35、米格-29 一样的结构——机身一个网格（舵面是单独的连通块）、座舱盖、座舱、
+    #   平显、仪表玻璃（instrGlass）、翼尖 / 翼下的发射导轨和挂架（rails）；起落架两套（landingOn 放下的 + 打开的舱门、landingOff 关好的门板）
+    'f2': {
+        'ids': ['f2'],
+        'credit': 'F-2A：Mitsubishi F-2 - Fighter Jet - Free，作者 bohmerang（https://sketchfab.com/3d-models/mitsubishi-f-2-fighter-jet-free-d3d7244554974f499b106e6c11fe3aaf），'
+                  'CC BY-NC-SA 4.0（署名—非商业—相同方式共享；作者注明只许个人使用、不许用于商业作品）。'
+                  '（改动：转成 Roblox 坐标、按机轮摆平，舵面、起落架、舱门拆成会动的块）',
+        'fwd': '+x', 'up': '+y', 'len': 15.52, 'selg': True,   # 全长 15.52 米（翼展缩出来 11.12 米，真机 11.13）
+        'gear': [r'^F-2-landingOn_6$'],
+        'gearon': [r'^F-2-landingOn_6$', r'^F-2-landingOnLight_7$'], 'gearoff': [r'^F-2-landingOff_5$'],
+        'pitnode': [r'^F-2-cockpit_2$'], 'pithud': [r'^F-2-hud_3$'],
+        'nodes': {},
+    },
 }
 
 
