@@ -2825,7 +2825,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 21:31 1174050"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 22:05 230bd3a"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -62507,11 +62507,25 @@ local function terrainDesert(T, onProgress, G, bake)
   local function alive()
     if myGen and World.bgGen ~= myGen then error(BG_STOP, 0) end
   end
+  -- 后台一帧写几份（bgK）：照服务器这一帧实际多长自己调。12-01 夜用户截图（没烘焙，Studio 里服务器 159 毫秒 / 帧、最慢 318，客户端 13 帧）：
+  --   那天把「8 份一让」改成了 24 份——脚本这边一份只要零点几毫秒，可是每写一份引擎都要重建那一片地形的网格、碰撞、再发给客户端，
+  --   这些不在脚本的计时里；一帧写 24 份，引擎一帧要花一百多毫秒收拾。现在量「让出去到下一帧回来」这一整帧多长：
+  --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
+  --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
+  local bgK, bgMinK, bgRush = 6, 1, false
   local function step()
     since += 1
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
-    if os.clock() - t0 > budget or since >= (bake and 64 or 24) then   -- 12-01 夜：8 → 24 份（整片沙丘都是壳，一份才几千个体素：按 8 份一让用不满每帧的预算）
+    if os.clock() - t0 > budget or since >= (bake and 64 or (bgRush and 24 or math.max(bgK, bgMinK))) then
+      local w0 = os.clock()
       task.wait()
+      if not bake then
+        local fr = os.clock() - w0
+        if fr > 0.040 then bgK = math.max(1, math.floor(bgK * 0.6))
+        elseif fr < 0.022 then bgK = math.min(24, bgK + 1) end
+        diag.bgK, diag.bgFrame = bgK, fr
+        if G then G.terrainBgK = bgK end
+      end
       t0 = os.clock()
       since = 0
       alive()
@@ -62869,6 +62883,8 @@ local function terrainDesert(T, onProgress, G, bake)
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
       -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
       budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
+      bgRush = next(forced) ~= nil
+      bgMinK = (mine and 3) or ((not anyAlive) and 8) or 1
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
     end
     -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
@@ -62901,7 +62917,19 @@ local function terrainDesert(T, onProgress, G, bake)
       for _, pl in ipairs(Players:GetPlayers()) do
         local ch = pl.Character
         local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-        if hrp then want(hrp.CFrame.Position, 0) end
+        if hrp then
+          -- 12-01 夜：开着飞机在高处的不插队——他脚下看到的是远处地形（零件 / 光滑网格），飞机撞地也不靠体素；
+          --   原来喷气机飞到哪、哪里 ±6 块（一千五百格见方）就排到最前面写，一秒换一片，服务器一直按「真人等着」的档写、一直卡
+          local p = hrp.CFrame.Position
+          local Q = G and G.P and G.P[pl]
+          local e = Q and Q.vehicle
+          local high = false
+          if e and e.air then
+            local okH, h = pcall(Map.height, p.X, p.Z)
+            high = okH and type(h) == "number" and p.Y > h + 400
+          end
+          if not high then want(p, 0) end
+        end
       end
       local others = {}
       for _, e in ipairs(G and G.ents or {}) do   -- 机器人、车、飞机（飞得高的不管：底下没铺好看着是远景，不会掉下去）
@@ -77350,24 +77378,41 @@ function DuneTiles.init(G)
     local nWant = d:GetAttribute("N")
     if type(nWant) == "number" and #d:GetChildren() < nWant then return nil, "还在传（" .. #d:GetChildren() .. " / " .. nWant .. "）" end
     local sets = {}
-    local miss = 0
+    local have, full = {}, {}
     for _, st in ipairs(SETS) do
       local name, tag = st[1], st[2]
       sets[name] = {}
+      local n = 0
       for pi = 0, PN - 1 do
         for pk = 0, PN - 1 do
           local p = d:FindFirstChild("P_dune__" .. tag .. "_" .. pi .. "_" .. pk)
           local m = META[name] and META[name][pi * PN + pk]
           if p and p:IsA("BasePart") and m then
             sets[name][pi * PN + pk] = { part = p, size = V(PS, m[2], PS), cy = m[1], pool = {} }
-          else
-            miss += 1
+            n += 1
           end
         end
       end
+      have[tag] = n
+      full[name] = n == PN * PN
     end
-    if miss > 0 then return nil, "少了 " .. miss .. " 块（重新导入一遍 models/terrain/dune_arrakis.glb）" end
-    return sets
+    state.have = have
+    local cnt = string.format("细 %d / 中 %d / 粗 %d，各该 %d 块", have.H or 0, have.L or 0, have.X or 0, PN * PN)
+    -- 12-01 夜：原来 363 块少一块就整个不用（一下子退回零件拼的）。导入时 Studio 要一块块上传，中途断了、漏了几块是常事——
+    --   现在三档里只要有一档齐了就用：缺的那一档拿齐的顶（细的缺了用中的，中的缺了用粗的，粗的缺了用中的）
+    if not (full.HI or full.LO or full.XL) then
+      return nil, "导入的不全（" .. cnt .. "）——重新导入一遍 models/terrain/dune_arrakis.glb"
+    end
+    local use = {
+      HI = (full.HI and "HI") or (full.LO and "LO") or "XL",
+      LO = (full.LO and "LO") or (full.XL and "XL") or "HI",
+      XL = (full.XL and "XL") or (full.LO and "LO") or "HI",
+    }
+    local out = { HI = sets[use.HI], LO = sets[use.LO], XL = sets[use.XL] }
+    local part = not (full.HI and full.LO and full.XL)
+    -- 只有细的那一档：远处也用它的话六百万片三角形——铺的范围收到 ±18 块（3.7 万格，再远的归 HoggarFar 的平板）
+    out.onlyFine = use.XL == "HI"
+    return out, nil, part and ("只导入了一部分（" .. cnt .. "）：缺的那一档拿别的档顶着，重新导入一遍就全了") or nil
   end
 
   local sets = nil
@@ -77504,12 +77549,21 @@ function DuneTiles.init(G)
       l.Parent = gui
       gui.Parent = pg
       hintGui = gui
-      task.delay(40, function() if hintGui == gui then gui:Destroy() hintGui = nil end end)
+      -- 40 秒以后缩成一小行留着（12-01 夜：原来 40 秒就收了，用户进游戏晚一点、被别的面板挡一下就没看见）
+      task.delay(40, function()
+        if hintGui ~= gui then return end
+        l.Position = UDim2.new(0.5, 0, 0, 30)
+        l.Size = UDim2.fromOffset(760, 20)
+        l.TextSize = 12
+        l.BackgroundTransparency = 0.55
+        l.TextTransparency = 0.15
+      end)
     end)
   end
 
   local function start()
     setup()
+    if sets.onlyFine then R_LO, R_XL = math.min(R_LO, 10), math.min(R_XL, 18) end
     folder = Instance.new("Folder")
     folder.Name = "DuneTiles"
     folder.Parent = nil
@@ -77537,15 +77591,19 @@ function DuneTiles.init(G)
       scanT = 0
       scanN += 1
       if not usable() then return end
-      local s, why = scan()
-      state.why = why or "好了"
+      local s, why, note = scan()
+      state.why = why or note or "好了"
       if s then
         sets = s
         start()
-      elseif scanN == 4 and why == "没导入" then
-        hint("远处地形的光滑网格还没导入：现在远处是零件拼的（有棱角）。在 Studio 里「导入 3D」导入 models/terrain/dune_arrakis.glb，保存后再开")
-      elseif scanN == 6 and why ~= "没导入" then
-        warn("[全面大战场] 沙丘地形的网格用不了：" .. tostring(why))
+        hint(note and ("远处地形的光滑网格" .. note) or nil)
+        if note then warn("[全面大战场] 沙丘地形的网格" .. note) end
+      elseif scanN == 4 or (scanN > 4 and why ~= state.hinted) then
+        -- 没导入 / 还在传 / 不全：屏幕上方一直留一行（只在 Studio 里），原因变了跟着改
+        state.hinted = why
+        hint("远处地形的光滑网格没用上（" .. tostring(why) .. "）：现在远处是零件拼的，有棱角。"
+          .. "在 Studio 里「导入 3D」导入 models/terrain/dune_arrakis.glb（导进 Workspace），保存后再点开始")
+        if scanN >= 4 and why ~= "没导入" then warn("[全面大战场] 沙丘地形的网格用不了：" .. tostring(why)) end
       end
       return
     end
@@ -89101,7 +89159,9 @@ function HoggarFar.init(G)
   local NL = 7                   -- 圈数：格子 32 × 2^(L-1)，到 2048（一个零件最大 2048 格）
   local NHALF = { 14, 14, 14, 14, 14, 14, 14, 14, 14, 14 }   -- 每圈半边几格（偶数）
   local BIG = math.huge          -- 不再用 SpecialMesh 放大（见上面）
-  local NF_AIR, NF_GROUND = 40, 32   -- 远场半边几格（格子同最粗那一圈）：飞着 8.2 万格（距离雾 8.8 万格雾满：LightLooks 阿哈加尔）/ 贴地 6.6 万格
+  -- 远场半边几格（格子同最粗那一圈）：44 格 = 9 万格——最外沿离镜头至少 43 格（88064 格），阿哈加尔的距离雾 88000 格雾满（LightLooks），
+  --   最外面那一圈「幕」（见下面 curtain）整个在雾里。12-01 夜以前飞着 40 格、贴地 32 格，最外面一截靠把板抬起来收口（见 curtain 那段的说明）
+  local NF_AIR, NF_GROUND = 44, 44
   local PEAK_K = 0.5             -- 粗的圈：这一点和周围最高之间取多少（0 就这一点、1 取最高）
   -- 明暗修匀（12-01 用户截图：一片片三角面各亮各的，「低模」的样子）：零件是平面，引擎按每片自己的朝向打光，一格里两片三角形朝向差一点
   --   亮度就差一截，满地锯齿似的明暗。这里照太阳方向把每片的颜色乘一个数，让它打完光的亮度等于「光滑曲面在这一点该有的亮度」
@@ -89133,6 +89193,7 @@ function HoggarFar.init(G)
     end
   end
 
+  local WORK_CAP = tonumber(workspace:GetAttribute("FarWorkCap"))
   local lv = {}
   for L = 1, NL do
     lv[L] = { L = L, c = C0 * 2 ^ (L - 1), n = NHALF[L], ox = nil, oz = nil, cells = {}, vc = {}, nv = 0, moved = false }
@@ -89141,11 +89202,11 @@ function HoggarFar.init(G)
   local FL = NL + 1
   lv[FL] = { L = FL, c = lv[NL].c, n = NF_GROUND, ox = nil, oz = nil, cells = {}, vc = {}, nv = 0, moved = false, far = true }
   local FAR = lv[FL]
-  FAR.rimY, FAR.r1, FAR.seq = nil, 0, 0   -- 收口：最外沿抬到多高、从离中心多远起抬、变过几次（格子记着它拼的时候是第几次）
+  FAR.rimY, FAR.r1, FAR.seq = nil, 0, 0   -- 收口：幕顶多高（rimY）；r1、seq 是原来「抬板」那套留下的（seq 现在只在整个重来时加）
   local st = {
     act = NL, target = NL, targetT = 0, queue = {}, sorted = true, built = 0, nParts = 0, nDying = 0,
     lastPlan = 0, busy = false, hidden = false, lastP = nil, spd = 0, lastT = now(), errs = 0,
-    sun = nil, shadeSeq = 0, sweepL = 1, sweepKey = nil,
+    sun = nil, shadeSeq = 0, sweepL = 1, sweepKey = nil, enq = {}, sorts = 0, sortN = 0, workCap = WORK_CAP,
   }
   local Lighting = game:GetService("Lighting")
   -- 现在照着地面的那盏灯（太阳；落山以后是月亮）朝哪：明暗修匀用。转过 4° 以上记一个新版本（step 里慢慢把老版本的格子重新上色）
@@ -89422,18 +89483,9 @@ function HoggarFar.init(G)
 
   ---------------------------------------------------------------- 远场：一格一块斜板（照四个角的高度摆的平面），最外面一段抬到镜头的高度收口
   local FAR_T = 420   -- 板厚：相邻两块不共面，高低差靠侧面挡着（远场离镜头至少一万格，从哪看都是擦着地面的角度）
-  -- 收口：离远场中心 r1 以外的点，往最外沿的高度 rimY 抬（平滑），最外沿正好到 rimY（比镜头低一点点：地平线底下只留一丝）
-  local function farLift(x, z, h)
-    local rimY = FAR.rimY
-    if not rimY or rimY <= h then return h end
-    local c = FAR.c
-    local d = max(abs(x - FAR.ox * c), abs(z - FAR.oz * c))
-    local r1 = FAR.r1
-    if d <= r1 then return h end
-    local w = clamp((d - r1) / max(1, FAR.n * c - r1), 0, 1)
-    w = w * w * (3 - 2 * w)
-    return h + (rimY - h) * w
-  end
+  -- （12-01 夜以前：离远场中心 r1 以外的板往镜头的高度抬着收口。远场中心每挪一次（喷气机三四秒一次），抬着的那一大圈板——几千块——
+  --   全都要按新的中心重摆；一秒拼不完几百块，队列越排越长，近处该拼的反倒排不上（用户截图：39272 块零件、排着 13371 格、13 帧）。
+  --   现在板一律不抬，地平线由最外面一圈「幕」封（见下面 curtain）：远场的板摆上以后就不再动）
   -- 这一格的平面：中心高、往 +X / +Z 每格升多少（四个角的最小二乘平面）
   local function farPlane(cell)
     local pl = cell.pl
@@ -89446,7 +89498,6 @@ function HoggarFar.init(G)
       local s = 6 + c * 0.04
       h00, h10, h01, h11 = h00 - s, h10 - s, h01 - s, h11 - s
     end
-    h00, h10, h01, h11 = farLift(x0, z0, h00), farLift(x0 + c, z0, h10), farLift(x0, z0 + c, h01), farLift(x0 + c, z0 + c, h11)
     local hc = (h00 + h10 + h01 + h11) * 0.25
     local sx = ((h10 + h11) - (h00 + h01)) / (2 * c)
     local sz = ((h01 + h11) - (h00 + h10)) / (2 * c)
@@ -89482,7 +89533,7 @@ function HoggarFar.init(G)
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = fromMatrix(V((i + 0.5) * c, hc, (k + 0.5) * c) - nrm * (FAR_T * 0.5), ex, nrm, ez)
     local v00, v10, v01, v11 = vtx(FL, i, k), vtx(FL, i + 1, k), vtx(FL, i, k + 1), vtx(FL, i + 1, k + 1)
-    local gk = shadeK(nrm, v00.gx + v10.gx + v01.gx + v11.gx, v00.gz + v10.gz + v01.gz + v11.gz, 4)   -- 收口抬起来的那一截照没抬的地面的亮度
+    local gk = shadeK(nrm, v00.gx + v10.gx + v01.gx + v11.gx, v00.gz + v10.gz + v01.gz + v11.gz, 4)
     local col = Color3.new(min(1, (v00.r + v10.r + v01.r + v11.r) * 0.25 * gk), min(1, (v00.g + v10.g + v01.g + v11.g) * 0.25 * gk),
       min(1, (v00.b + v10.b + v01.b + v11.b) * 0.25 * gk))
     if p.Color ~= col then p.Color = col end
@@ -89490,9 +89541,6 @@ function HoggarFar.init(G)
     if v10.m == v01.m or v10.m == v11.m then m = v10.m elseif v01.m == v11.m then m = v01.m end
     local mat = MATE[m] or Enum.Material.Sand
     if p.Material ~= mat then p.Material = mat end
-    -- 这次拼的时候带没带收口的抬高（收口变了、圈挪了：planFar 把带着的、该带的重拼）
-    local d = max(abs((i + 0.5) * c - FAR.ox * c), abs((k + 0.5) * c - FAR.oz * c)) + c * 0.5
-    cell.lifted = FAR.rimY ~= nil and d > FAR.r1
     cell.seq = FAR.seq
     cell.h = nil
     cell.shSeq = st.shadeSeq
@@ -89641,6 +89689,7 @@ function HoggarFar.init(G)
     local q = st.queue
     q[#q + 1] = cell
     st.sorted = false
+    st.enq[cell.L] = (st.enq[cell.L] or 0) + 1   -- 各层排过多少格（性能面板、测试看：哪一层在反复重拼）
   end
   local function cellDist(cell)
     local c = lv[cell.L].c
@@ -89683,25 +89732,34 @@ function HoggarFar.init(G)
     local want = {}
     local dt = (cur == "battle") and G.duneTiles or nil   -- 沙丘地块导入了网格（Client/DuneTiles.lua）：归它画的格子这里不拼
     if dt and not dt.on then dt = nil end
+    -- 最细那一圈自己：飞得高 / 快时它是第 5、6 圈（格子 512、1024，半边七千到一万四千格）——圈里离镜头远的那一大片，体素一样可能不画。
+    --   12-01 夜以前最细那一圈在体素那一块里一律不垫（那时它最多是 128 格的格子、半边不到两千格，都在体素画得到的范围里）；
+    --   现在按格子看：这一格离圈中心（最近的那条边）够远就垫替身（预览图里飞机前下方一道蓝缝就是这里）
+    local vd = st.air and VOX_D or VOX_D_GROUND
+    local own = (L == st.act) and not farIn
+    local cxr, czr = lev.ox * c, lev.oz * c
     for i = lev.ox - n, lev.ox + n - 1 do
       local x0 = i * c
       local x1 = x0 + c
       local inX = x0 >= CX0 and x1 <= CX1
       local tX = x1 > CX0 and x0 < CX1
       local holeI = i >= hi0 and i <= hi1
+      local dxr = own and max(x0 - cxr, cxr - x1, 0) or 0
       for k = lev.oz - n, lev.oz + n - 1 do
         if not (holeI and k >= hk0 and k <= hk1) then
           local z0 = k * c
           local z1 = z0 + c
+          local fi = farIn
+          if own and max(dxr, z0 - czr, czr - z1) >= vd then fi = true end
           if dt and dt.covers(x0, z0, x1, z1) then
             -- 网格画
           elseif inX and z0 >= CZ0 and z1 <= CZ1 then
             -- 体素还在写（没烘焙）/ 离镜头远（体素可能不画了）：拼一份替身垫着——里面的点取周围最低、再沉一点，战场边线上的点不动
             --   （12-01 夜：原来体素还在写时整格一起沉，战场四周一圈台阶，从天上看是一道黑线）
-            if busy or farIn then want[ck(i, k)] = "far" end
+            if busy or fi then want[ck(i, k)] = "far" end
           else
             local ride = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去（远的几圈按替身拼）
-            want[ck(i, k)] = ride and (farIn and "far" or true) or false
+            want[ck(i, k)] = ride and (fi and "far" or true) or false
           end
         end
       end
@@ -89741,8 +89799,7 @@ function HoggarFar.init(G)
     end
     trimVerts(lev)
   end
-  -- 远场该有哪些格子：最粗那一圈外面一直到 ±FAR.n 格；压着坦克战场那一块的按替身（沉下去）；
-  --   收口的参数变了（FAR.seq）：带着抬高的、现在该带的重拼
+  -- 远场该有哪些格子：最粗那一圈外面一直到 ±FAR.n 格；压着坦克战场那一块的按替身（沉下去）。板摆上以后不再动
   local function planFar()
     local base = lv[NL]
     if not base.ox then return end
@@ -89768,8 +89825,6 @@ function HoggarFar.init(G)
         end
       end
     end
-    local seq, r1, lifting = FAR.seq, FAR.r1, FAR.rimY ~= nil
-    local cx, cz = FAR.ox * c, FAR.oz * c
     for key, cell in pairs(cells) do
       local w = want[key]
       if w == nil then
@@ -89779,8 +89834,7 @@ function HoggarFar.init(G)
           cell.dying = nil
           st.nDying -= 1
         end
-        local liftNow = lifting and max(abs((cell.i + 0.5) * c - cx), abs((cell.k + 0.5) * c - cz)) + c * 0.5 > r1
-        if w ~= cell.sunk or ((liftNow or cell.lifted) and cell.seq ~= seq) then
+        if w ~= cell.sunk then
           cell.sunk = w
           enqueue(cell)
         end
@@ -89794,6 +89848,88 @@ function HoggarFar.init(G)
     end
     trimVerts(FAR)
   end
+  ---------------------------------------------------------------- 地平线的收口：远场最外沿立一圈「幕」
+  -- 地是平的、没有曲率：铺得再远，最外沿到地平线之间总剩一条缝（离地 4000 格、铺到 9 万格：2.5°），缝里露的是天。
+  --   远场最外沿立一圈竖着的板，从地面以下立到比镜头低一丝，缝就封上了。板离镜头 ≥ 88064 格——阿哈加尔的距离雾 88000 格雾满，
+  --   整圈都在雾里，看上去就是地平线那一抹霾；雾近的图（训练场）是一片平的远地。
+  --   每段宽一格（2048）、高 2048，不够高就往下叠（飞到一万米叠十几层；最下面那层伸到地底下）：只挪位置、不改大小。
+  --   远场中心挪了、镜头高度变了 30 格以上才重摆——几百块，BulkMoveTo 一次摆完
+  local CUR = { parts = {}, key = nil, n = 0 }
+  local ROT90 = CFrame.Angles(0, math.pi / 2, 0)
+  local function curtainHide()
+    if not CUR.key then return end
+    for _, q in ipairs(CUR.parts) do
+      moveL[#moveL + 1] = q
+      moveCF[#moveCF + 1] = PARK
+    end
+    CUR.key, CUR.n = nil, 0
+  end
+  local function curtainUpdate()
+    local rimY = FAR.rimY
+    if not rimY or not FAR.ox or st.hidden or not HT then
+      curtainHide()
+      return
+    end
+    local c, n = FAR.c, FAR.n
+    local yBot = (HT.PLAIN or 0) - 400
+    local hgt = rimY - yBot
+    if hgt < 8 then
+      curtainHide()
+      return
+    end
+    local ns = clamp(math.ceil(hgt / 2048), 1, 16)
+    local key = string.format("%d,%d,%d,%d,%d", FAR.ox, FAR.oz, n, ns, floor(rimY / 30 + 0.5))
+    if key == CUR.key then return end
+    CUR.key = key
+    local parts = CUR.parts
+    local need = 8 * n * ns
+    if #parts < need then
+      local sc = COL.Sand or { 0.93, 0.75, 0.44 }
+      local col = Color3.new(sc[1], sc[2], sc[3])
+      local size = V(min(2048, c), 2048, 8)   -- 零件最大 2048 格：一段正好一格宽，相邻两段边挨边
+      for _ = #parts + 1, need do
+        local q = Instance.new("Part")
+        q.Name = "Rim"
+        q.Anchored = true
+        q.CanCollide, q.CanQuery, q.CanTouch = false, false, false
+        q.CastShadow = false
+        q.Locked = true
+        q.TopSurface, q.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+        q.Material = Enum.Material.Sand
+        q.Color = col
+        q.Size = size
+        q.CFrame = PARK
+        q.Parent = folder
+        st.nParts += 1
+        parts[#parts + 1] = q
+      end
+    end
+    local x0, z0 = (FAR.ox - n) * c, (FAR.oz - n) * c
+    local x1, z1 = (FAR.ox + n) * c, (FAR.oz + n) * c
+    local idx = 0
+    for sI = 0, ns - 1 do
+      local y = rimY - 1024 - sI * 2048
+      for j = 0, 2 * n - 1 do
+        local a = (j + 0.5) * c
+        moveL[#moveL + 1] = parts[idx + 1]
+        moveCF[#moveCF + 1] = CF(x0 + a, y, z0)
+        moveL[#moveL + 1] = parts[idx + 2]
+        moveCF[#moveCF + 1] = CF(x0 + a, y, z1)
+        moveL[#moveL + 1] = parts[idx + 3]
+        moveCF[#moveCF + 1] = CF(x0, y, z0 + a) * ROT90
+        moveL[#moveL + 1] = parts[idx + 4]
+        moveCF[#moveCF + 1] = CF(x1, y, z0 + a) * ROT90
+        idx += 4
+      end
+    end
+    for i = idx + 1, #parts do
+      moveL[#moveL + 1] = parts[i]
+      moveCF[#moveCF + 1] = PARK
+    end
+    CUR.n = idx
+    flush()
+  end
+
   -- 先粗后细：细的那圈最外面一排要看粗一圈现在有哪些格子、沉没沉
   local function planAll()
     planFar()
@@ -89834,7 +89970,9 @@ function HoggarFar.init(G)
   --   中间几公里到十几公里都是细一档的格子。每一档都按圈算过：零件总数都比所有圈都拼的时候少（跳过 3 / 4 / 5 圈：少两千三、一千一、六百多块）
   local BONUS = { [3] = { 6, 4, 4 }, [4] = { 8, 6, 6 }, [5] = { 10, 8, 8 } }
   local function applyWidth()
-    local bs = BONUS[math.min(st.act - 1, 5)]
+    -- 飞得快（喷气机）不加宽：圈越宽、每挪一次要重拼的越多，快的时候正是拼不过来的时候（450 格 / 秒以上不加，慢回 250 以下再加）
+    if st.spd > 450 then st.fast = true elseif st.spd < 250 then st.fast = false end
+    local bs = (not st.fast) and BONUS[math.min(st.act - 1, 5)] or nil
     for L = 1, NL do
       local d = L - st.act + 1
       lv[L].n = NHALF[L] + ((bs and d >= 1 and d <= 3) and bs[d] or 0)
@@ -89842,12 +89980,17 @@ function HoggarFar.init(G)
   end
   G.farWidth = function() local t = {} for L = 1, NL do t[L] = lv[L].n end return t end   -- 测试用
 
-  -- 最细拼到哪一圈：离地越高、飞得越快越粗（格子 ≥ 离地 / 12、≥ 每秒飞过的 / 11）
-  --   k：把要的格子除以 k 再算（滞回用：见下面 step 里「最细一圈」）
+  -- 最细拼到哪一圈：离地越高、飞得越快越粗（格子 ≥ 离地 / 12、≥ 每秒飞过的一半）
+  --   速度那一项 12-01 夜以前是 / 11：喷气机 1063 格 / 秒、离地三千多格时最细拼到第 3 圈（128 格的格子）——这一圈按 256 格对齐，
+  --   一秒挪四次、每次两排连接缝重拼一百多格，光这一圈一秒就要拼三四百格，再加上粗的几圈一秒七八百格；真机一帧拼二三十格，
+  --   帧率一低就拼不完、越排越多（用户截图：排着 13371 格，脚下只剩远场的大平板）。现在一圈一秒最多挪一次上下：
+  --   1063 格 / 秒拼到第 5 圈（512 格），一秒两百来格，13 帧也拼得完；直升机、坦克照旧（速度那一项不起作用）
+  --   k：滞回用（见下面 step 里「最细一圈」）。不给 k = 「可以细到哪一圈」，给 k = 「非粗到哪一圈不可」：
+  --     离地那一项除以 k（要粗得超出三成）；速度那一项是硬门槛——该粗马上粗（不然队列马上排起来），要细回去得慢下来三成
   local function wantLevel(p, spd, k)
     local g = sample(p.X, p.Z, 512)
     local agl = max(0, p.Y - g)
-    local cw = max(C0, agl / 12, spd / 11) / (k or 1)
+    local cw = max(C0, agl / 12 / (k or 1), spd / 2 * (k and 1 or 1.3))
     local L = floor(math.log(max(cw, C0) / C0, 2) + 1e-6) + 1
     return clamp(L, 1, max(1, NL - 2))
   end
@@ -89935,6 +90078,19 @@ function HoggarFar.init(G)
     else
       st.targetT = t
     end
+    if (st.spd > 450 and not st.fast) or (st.spd < 250 and st.fast) then changed = true end   -- 快慢换了档：圈的宽度跟着变（applyWidth）
+    -- 拼不过来（新格子排着两千以上、已经两秒）：最细那一圈先不拼——宁可粗一档，不能露着窟窿越排越长；等队列清了再照上面的规矩细回去
+    if (st.qNew or 0) > 2000 and #st.queue > 2000 then
+      st.jamT = st.jamT or t
+      if t - st.jamT > 2 and st.act < NL - 1 then
+        st.jam = max(st.jam or 0, st.act + 1)
+        st.jamT = t
+      end
+    else
+      st.jamT = nil
+      if #st.queue == 0 then st.jam = nil end
+    end
+    if st.jam and st.target < st.jam then st.target = st.jam end
     if st.target > st.act then
       st.act = st.target
       changed = true
@@ -89952,29 +90108,16 @@ function HoggarFar.init(G)
         lev.moved = true
       end
     end
-    -- 远场：飞着铺得远、贴地近一点；收口——最外沿抬到比镜头低一点点（0.4% 半边长：约 0.23°），从离中心 r1 起慢慢抬
-    --   （离地越高抬得越早：坡度大约五分之一，再高也不早于四成半边长）；只抬比它低的地方（farLift）——坦克在平地上镜头比远处的地还低，
-    --   什么都不抬；开上山头、飞起来，远处才跟着抬到地平线。镜头高度变了不到 6%（至少 80 格）不动——每动一次外面那一截板都要重摆
+    -- 远场铺到 ±FAR.n 格；最外沿立一圈「幕」封到地平线（curtain）：幕顶比镜头低一丝（约 0.03°：不到一个像素）。板不抬、摆上就不动
     local fn = (st.air and inBattle) and NF_AIR or NF_GROUND
-    local fR = fn * FAR.c
-    local rimY, r1 = nil, fR
-    if inBattle then
-      rimY = p.Y - 0.0006 * fR   -- 比镜头低一丝（约 0.03°：不到一个像素），地平线底下不留缝
-      r1 = clamp(fR - 5 * max(aglC, 300), 0.4 * fR, 0.85 * fR)
-      -- 光滑网格铺着的时候（Client/DuneTiles.lua，铺到镜头外 edge 格）：网格不抬，收口从网格外沿那一圈起抬——
-      --   里面全是光滑的沙丘，外面这几排平板在雾里（八成多）只管把地平线封住
-      local dtl = G.duneTiles
-      --   （网格按镜头在哪一格铺、远场按两格对齐：从远场中心量，网格最远伸到 edge 再多一格——从那儿起抬，贴着网格的那排板不抬、不露缝）
-      if dtl and dtl.on and dtl.center and (dtl.edge or 0) > 0 then
-        fn = max(fn, math.ceil((dtl.edge + 5 * FAR.c) / FAR.c))
-        fR = fn * FAR.c
-        r1 = clamp(dtl.edge + FAR.c, 0.4 * fR, fR - 2 * FAR.c)
-      end
-    end
-    local farCh = fn ~= FAR.n or (rimY == nil) ~= (FAR.rimY == nil)
-    if rimY and FAR.rimY and abs(rimY - FAR.rimY) > max(80, 0.06 * aglC) then farCh = true end
+    -- 光滑网格铺着的时候（Client/DuneTiles.lua，铺到镜头外 edge 格）：远场至少比它多出去 8 格（网格外面还有几排平板、幕在雾里）
+    local dtl = G.duneTiles
+    --   （等网格那边定了铺哪一片——center——再算：不然它刚认到零件、还没排的那一拍，这里会把整片远场七千多块板先排上，下一拍又收掉）
+    if inBattle and dtl and dtl.on and dtl.center and (dtl.edge or 0) > 0 then fn = max(fn, math.ceil(dtl.edge / FAR.c) + 8) end
+    local rimY = nil
+    if inBattle then rimY = p.Y - 0.0006 * fn * FAR.c end
+    local farCh = fn ~= FAR.n
     local base = lv[NL]
-    if base.moved and (FAR.rimY ~= nil or rimY ~= nil) then farCh = true end
     -- 沙丘地块的网格（Client/DuneTiles.lua）铺的那一片挪了 / 刚摆出来 / 收了：哪些格子归它画变了，整个重排
     do
       local dt = G.duneTiles
@@ -89985,10 +90128,8 @@ function HoggarFar.init(G)
         farCh = true
       end
     end
-    if farCh then
-      FAR.n, FAR.rimY, FAR.r1 = fn, rimY, r1
-      FAR.seq += 1
-    end
+    if farCh then FAR.n = fn end
+    FAR.rimY = rimY
     st.trim = st.duneKey ~= -1   -- 网格铺着：手上没活的时候把池子里闲着的楔形零件删掉大半（work 里）
     if changed then
       applyWidth()
@@ -90001,6 +90142,7 @@ function HoggarFar.init(G)
       end
     end
     for L = 1, NL do lv[L].moved = false end
+    curtainUpdate()
   end
 
   -- 每帧拼一点：近的先；在补细的、活多的时候多给一点时间
@@ -90008,17 +90150,30 @@ function HoggarFar.init(G)
     local q = st.queue
     if #q == 0 then
       reap(true)
-      -- 光滑网格用上以后一圈圈的楔形都不拼了：网格传到之前先拼的那一万多块还躺在池子里——一次删一批，留几百块备用
-      if st.trim and st.nDying <= 0 and #poolW > 400 then
-        for _ = 1, math.min(600, #poolW - 400) do
+      -- 光滑网格用上以后一圈圈的楔形都不拼了：网格传到之前先拼的那一万多块还躺在池子里——一次删一批，留几百块备用；
+      --   没用上网格：从地面飞到高空以后细的几圈收了，也是上万块闲着——留六千块（落回地面时不用现造），多的删
+      local keepW = st.trim and 400 or 6000
+      if st.nDying <= 0 and #poolW > keepW then
+        for _ = 1, math.min(600, #poolW - keepW) do
           local p = table.remove(poolW)
+          p:Destroy()
+          st.nParts -= 1
+        end
+      end
+      -- 远场闲着的平板也一样（网格用上以后远场从七千块变成两千多块）：留 600 块
+      if st.nDying <= 0 and #poolB > 600 then
+        for _ = 1, math.min(600, #poolB - 600) do
+          local p = table.remove(poolB)
           p:Destroy()
           st.nParts -= 1
         end
       end
       return
     end
-    if not st.sorted then
+    -- 排序（近的先拼）：队列长的时候不每帧排——12-01 夜用户截图那一局，一万多项的队列每帧都因为新进来几格重排一遍，
+    --   光排序一秒就是一百多毫秒。现在队列超过 400 项时最多 0.4 秒排一次（新进来的排在尾巴上，先拼：它们本来就是刚挪进视野的）
+    local t0 = now()
+    if not st.sorted and (#q <= 400 or t0 - (st.sortT or -1e9) >= 0.4) then
       local nNew = 0
       for _, cell in ipairs(q) do
         cell.pri = cellDist(cell)
@@ -90026,17 +90181,24 @@ function HoggarFar.init(G)
       end
       table.sort(q, function(a, b) return a.pri > b.pri end)   -- 从尾巴拿：近的在后面
       st.sorted = true
+      st.sortT = t0
       st.qNew = nNew
+      st.sorts += 1
+      st.sortN += #q
     end
     local pk = clamp(G.perfK or 1, 0.5, 1.3)
-    -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（收口、接缝那一排）：慢慢来
-    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or 0.002) * pk
+    -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（接缝那一排）：慢慢来。
+    --   帧率低的时候一帧多拼一点（每秒拼的不能跟着帧率掉：13 帧时还按一帧 2 毫秒，一秒只拼得出三百格）：按这一帧多长放大，最多两倍
+    local fk = clamp((st.frameDt or 0.0167) / 0.0167, 1, 2)
+    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or 0.002) * pk * fk
     if st.hidden then budget = 0.004 end
-    local t0 = now()
-    while #q > 0 and now() - t0 < budget do
+    -- 测试台（workspace 属性 FarWorkCap = 2 毫秒拼得出几格）：模拟器的时钟不走，按时间的预算拦不住——照真机器的速度数格子，量队列排多长
+    local cap, done = st.workCap and (st.workCap * budget / 0.002) or nil, 0
+    while #q > 0 and now() - t0 < budget and (not cap or done < cap) do
       local cell = table.remove(q)
       cell.queued = false
       if not cell.dead and lv[cell.L].cells[ck(cell.i, cell.k)] == cell then
+        done += 1
         if not cell.built then st.qNew = (st.qNew or 1) - 1 end
         local ok, err = pcall((cell.L == FL) and cellBuildFar or cellBuild, cell)
         if ok then
@@ -90054,6 +90216,7 @@ function HoggarFar.init(G)
   local function clearAll()
     FAR.rimY, FAR.r1, FAR.n = nil, 0, NF_GROUND
     FAR.seq += 1
+    curtainHide()
     for L = 1, FL do
       local lev = lv[L]
       for key, cell in pairs(lev.cells) do
@@ -90117,7 +90280,8 @@ function HoggarFar.init(G)
   end
 
   local zoneT = 0
-  RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("farTerrain", function()
+  RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("farTerrain", function(hdt)
+    if type(hdt) == "number" then st.frameDt = (st.frameDt or hdt) + (hdt - (st.frameDt or hdt)) * 0.2 end
     if not running then   -- 这一块没有远处地形（没有高度函数）：半秒看一次镜头换没换块（进了训练场 / 回了战场再开）
       local t = now()
       if t - zoneT > 0.5 and not workspace:GetAttribute("FarMeshOff") then
@@ -90193,7 +90357,8 @@ function HoggarFar.init(G)
       if cell.built and not cell.dying then nF += 1 end
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
-      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1 }
+      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1,
+      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n }
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end
@@ -107366,6 +107531,19 @@ function Perf.init(G)
       local sc = G.sceneryStats
       local bits = {}
       if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      -- 光滑的沙丘网格、大石头的模型用上没有（12-01 夜：截图里看这两行就知道是没导入、导入不全，还是导入了没生效）
+      local dtl = G.duneTiles
+      if dtl and G.Map and G.Map.NAME == "hoggar" then
+        if dtl.on then
+          bits[#bits + 1] = string.format(L("沙丘网格：用上了，摆着 %d 块（排着 %d）%s", "dune meshes: ON, %d placed (queue %d)%s"), dtl.n or 0, dtl.queue or 0,
+            (dtl.why and dtl.why ~= "好了") and (" · " .. tostring(dtl.why)) or "")
+        else
+          bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
+        end
+        local br, ra = G.bigRocks, workspace:GetAttribute("HoggarRocks")
+        bits[#bits + 1] = L("大石头：", "rocks: ") .. ((ra == "mesh") and L("模型", "models") or ((ra == "ball") and L("圆球（没导入 rocks.glb）", "balls (rocks.glb not imported)") or "?"))
+          .. ((br and br.on) and string.format(L(" · 画着 %d 块", " · %d drawn"), br.n or 0) or ((br and br.why and ra == "mesh") and (" · " .. tostring(br.why)) or ""))
+      end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end
