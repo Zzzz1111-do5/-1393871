@@ -62,7 +62,7 @@ for _, it in ipairs({ { "shell", 1, "榴弹 125 毫米", 0 }, { "msl", 1.3, "导
       if (x.li or 0) < 0.99 then lit = false end
     elseif x.name == "eCloud" then
       table.insert(cloud, x.pos)
-    elseif x.name == "eBall" then
+    elseif x.name == "eBall" or x.name == "eBurst" then   -- 12-01：落地的火是往上喷的 eBurst
       ballLife = math.min(ballLife, x.life[1])
     end
     if x.name == "eBillow" or x.name == "eSoot" or x.name == "eCloud" then

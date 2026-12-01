@@ -1551,7 +1551,8 @@ function Fx.init(G)
   -- E1 白闪（战雷 Eagle's Shadow：榴弹、燃烧弹命中一下很亮的白闪）；var H：破甲弹——更白、更尖、更短
   VL.def("eFlash", function(S, v)
     local h = v == "H"
-    return { tex = TX.GLOW, life = h and { 0.05, 0.07 } or { 0.06, 0.09 }, spd = { 0, 0 }, size = h and nseq(0, C100(12 * S), 1, C100(20 * S)) or nseq(0, C100(10 * S), 1, C100(18 * S)),
+    -- 12-01（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：白闪小一圈（原来比火球还大的一整团圆光）
+    return { tex = TX.GLOW, life = h and { 0.05, 0.07 } or { 0.06, 0.09 }, spd = { 0, 0 }, size = h and nseq(0, C100(8 * S), 1, C100(13 * S)) or nseq(0, C100(6.5 * S), 1, C100(11 * S)),
       tr = nseq(0, 0, 1, 1), col = h and cseq(RGB(255, 252, 244), RGB(255, 220, 170)) or cseq(RGB(255, 248, 230), RGB(255, 200, 130)),
       le = 1, li = 0, bright = h and 8 or 6, z = 3, prio = 1 }
   end)
@@ -1563,6 +1564,17 @@ function Fx.init(G)
       size = nseq(0, C100(5 * S), 0.3, C100(10 * S), 1, C100(13 * S)), tr = nseq(0, 0, 0.25, 0.05, 0.55, 0.3, 0.8, 0.65, 1, 1),
       col = cseq(0, RGB(255, 236, 196), 0.35, RGB(255, 160, 70), 0.7, RGB(170, 70, 30), 1, RGB(70, 40, 26)),
       le = 0.85, li = 0, bright = 3, z = 2, shape = { "Sphere", "Volume", "Outward" }, box = V(4 * S, 4 * S, 4 * S), prio = 1 }
+  end)
+  -- E2' 落地炸的火（12-01 用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：火球（上面 eBall，往四面八方胀开）只留给半空炸；
+  --   打在地上的是从地面一片扁扁的范围里往上喷的一股火——往上冲、两边张开（40°），被土柱、黑烟裹着，很快暗下去变成褐色的烟
+  --   一颗颗火比火球小（最大 7.5 S，火球 13 S）、往上冲得快、阻力小：飞出去的距离比自己大好几倍，整股火是竖着的一束，不糊成一个圆团；
+  --   跟火球一样留半秒到一秒多、慢慢暗下去（11-28 夜「不要一下子就消失要慢慢消失」）
+  VL.def("eBurst", function(S)
+    return { tex = TX.CORE, life = { 0.45 + 0.04 * math.max(0, S - 2), 0.85 + 0.07 * math.max(0, S - 2) }, spd = { 25 * S ^ 0.6, 70 * S ^ 0.6 },
+      spread = 40, drag = 3, acc = V(0, 9 * S, 0), rot = 50,
+      size = nseq(0, C100(2.5 * S), 0.3, C100(6 * S), 1, C100(7.5 * S)), tr = nseq(0, 0, 0.25, 0.08, 0.6, 0.4, 1, 1),
+      col = cseq(0, RGB(255, 236, 196), 0.3, RGB(255, 160, 70), 0.65, RGB(150, 62, 28), 1, RGB(62, 38, 26)),
+      le = 0.85, li = 0, bright = 3, z = 2, box = V(3 * S, 0.5 * S, 3 * S), prio = 1 }
   end)
   -- E3 黑褐土柱：土块色混一点尘土色起头（深），散开变浅；var：地面代号（+ g 偏灰：破甲弹）
   VL.def("eCol", function(S, v)
@@ -1578,7 +1590,7 @@ function Fx.init(G)
   end)
   -- E4 TNT 黑烟（贴图本身深灰，颜色填白）；var b：炸弹、导弹、残骸，留得久
   VL.def("eSoot", function(S, v)
-    return { tex = TX.SOOT, life = (v == "b") and { 10, 16 } or { 6, 10 }, spd = { 6, 16 }, spread = 35, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 8, wup = true,
+    return { tex = TX.SOOT, life = (v == "b") and { 10, 16 } or { 6, 10 }, spd = { 6, 16 }, spread = 24, drag = 1.2, acc = V(0, 3, 0), wind = true, rot = 8, wup = true,
       size = nseq(0, C100(5 * S), 0.4, C100(13 * S), 1, C100(20 * S)), tr = nseq(0, 1, 0.05, 0.1, 0.4, 0.22, 0.75, 0.6, 1, 1), col = cseq(RGB(255, 255, 255)), prio = 2 }
   end)
   -- E4' 破甲弹：灰烟，不是黑的
@@ -1594,10 +1606,11 @@ function Fx.init(G)
     local long = v:sub(2, 2) == "b"
     local tint = P.dust2:Lerp(RGB(255, 255, 255), 0.55)
     if P.snow then tint = RGB(236, 236, 238) end
-    return { tex = TX.SOOT, life = long and { 10, 16 } or { 7, 11 }, spd = { 2 * S, 6 * S }, spread = 180, drag = 1.6, acc = V(0, 1.8 + 0.35 * S, 0), wind = true,
+    -- 12-01：烟团往上翻（30°），出生的范围扁一点；原来从一个球里往四面八方 180° 胀开，整团烟看着是个球
+    return { tex = TX.SOOT, life = long and { 10, 16 } or { 7, 11 }, spd = { 2 * S, 6 * S }, spread = 30, drag = 1.6, acc = V(0, 1.8 + 0.35 * S, 0), wind = true,
       rot = 6, wup = true, li = 1, le = 0,
       size = nseq(0, C100(3.5 * S), 0.2, C100(8 * S), 1, C100(15 * S)), tr = nseq(0, 0.7, 0.04, 0.08, 0.35, 0.14, 0.7, 0.5, 1, 1),
-      col = cseq(0, RGB(255, 255, 255), 1, tint), shape = { "Sphere", "Volume", "Outward" }, box = V(2.4 * S, 2.4 * S, 2.4 * S), prio = 2 }
+      col = cseq(0, RGB(255, 255, 255), 1, tint), box = V(2.4 * S, 1.2 * S, 2.4 * S), prio = 2 }
   end)
   -- E5 土块：白点染成土块色、顺着飞的方向拉成短线，按真重力的样子（−32 格/秒²）慢慢落；var：地面代号（+ D 脏雪块）
   VL.def("eClod", function(S, v)
@@ -1605,6 +1618,16 @@ function Fx.init(G)
     local col = (v:sub(2, 2) == "D") and RGB(58, 50, 44) or P.clod
     return { tex = TX.GLOW, life = { 1.8, 3.6 }, spd = { 26 * S ^ 0.5, 60 * S ^ 0.5 }, spread = 25, drag = 0.3, acc = V(0, -32, 0),
       size = nseq(0, 0.9 * S, 1, 0.5 * S), tr = nseq(0, 0, 0.85, 0, 1, 1), col = cseq(col), li = 1, vp = true, sq = nseq(0, 1.6, 1, 0.6), prio = 3 }
+  end)
+  -- E5' 土的喷溅（12-01）：战雷落地爆炸最显眼的是一道道深色的土往上、往外甩开（像一把张开的扇子 / 一圈冠），顺着飞的方向拉成条、落回地上；
+  --   var：地面代号
+  VL.def("eSpray", function(S, v)
+    local P = GPAL[v:sub(1, 1)] or GPAL.d
+    local c0 = P.clod:Lerp(RGB(34, 30, 26), 0.3)
+    if P.snow then c0 = RGB(92, 84, 78) end
+    return { tex = TX.SMOKE, life = { 0.9, 1.8 }, spd = { 38 * S ^ 0.5, 92 * S ^ 0.5 }, spread = 26, drag = 0.9, acc = V(0, -36, 0),
+      size = nseq(0, C100(1.3 * S), 0.35, C100(2.6 * S), 1, C100(3.4 * S)), tr = nseq(0, 0.05, 0.55, 0.25, 1, 1), col = cseq(c0, P.dust), li = 1,
+      vp = true, sq = nseq(0, 2.4, 1, 1.4), prio = 2 }
   end)
   -- E6 冲击扬尘圈：贴地一整圈往外推（Sons of Attila 那层）、又宽又扁
   VL.def("eRing", function(S, v)
@@ -1870,6 +1893,9 @@ function Fx.init(G)
         if G.concuss then G.concuss(d, r * 1.8, "bomb") end
         flash(p + V(0, 0.6 * S, 0), RGB(255, 176, 92), math.min(160, 50 + 6 * r), 14, 1.3, { day = VL.DAY_MUL_BIG })
         VL.emit("eFlash", S, CFrame.new(p), 2)
+        if tl <= 2 and d < 2600 then   -- 热浪：火球烧着的时候上面一大片热气
+          VL.hazeRise(p + V(0, 0.6 * S, 0), 3 * S, 2.8, 9)
+        end
         VL.emit("tbFire", S, CFrame.new(p + V(0, 0.6 * S, 0)), (tl >= 3) and 4 or n(12))
         if tl >= 4 then return end
         if tl == 3 then
@@ -1976,9 +2002,19 @@ function Fx.init(G)
     end
     -- E1 白闪、E2 火球
     VL.emit("eFlash", S, CFrame.new(p), 2, heat and "H" or nil)
+    -- E1' 热浪（12-01「目前的爆炸特效很一般也没有热浪」）：火上方一阵一晃一晃的热气（VfxLib 玻璃折射；原来还有一个往外胀的玻璃球冲击波——
+    --   用户同一天说爆炸「像一个球型」，去掉了）
+    if tl <= 2 and d < 2600 and (not water or air) then
+      VL.hazeRise(p + V(0, 0.8 * S, 0), 2 * S, long and 2.6 or 1.3, long and 7 or 5)
+    end
     local bk = ((heat and 0.75) or (mp and 0.85) or (metal and 0.8) or 1) * ((water and not air) and 0.6 or 1)
-    VL.emit("eBall", S * bk, CFrame.new(p + V(0, 0.5 * S, 0)), (tl == 3) and 4 or math.max(3, n(8 * ((heat and 0.75) or 1))))
     local up = tiltUp(dv)
+    local nf = (tl == 3) and 4 or math.max(3, n(8 * ((heat and 0.75) or 1)))
+    if air then   -- 半空炸：一团火球（高炮、导弹在空中炸本来就是一团）
+      VL.emit("eBall", S * bk, CFrame.new(p + V(0, 0.5 * S, 0)), nf)
+    else          -- 落地、打在车上：从地面往上喷的一股火（12-01：不再是一个火球）
+      VL.emit("eBurst", S * bk, upCF(p + V(0, 0.2 * S, 0), metal and dirU or up), nf)
+    end
     local code = codeOf(hs)
     local P = GPAL[code]
     if tl == 3 then   -- 中远：闪光、火球、几团烟
@@ -2010,6 +2046,7 @@ function Fx.init(G)
     -- E3 土柱（车、飞机被打爆没有）、射流、火星、冰晶
     if not wreck then
       VL.emit("eCol", S, upCF(p, up), n(21 * ((heat and 0.6) or (mp and 0.8) or 1) * P.dustK), code .. ((heat or mp) and "g" or ""))
+      if tl <= 2 then VL.emit("eSpray", S, upCF(p, up), n((12 + r / 2) * ((heat and 0.6) or (mp and 0.8) or 1) * math.min(P.dustK, 1.2)), code) end
       if heat or mp then VL.emit("eJet", S, upCF(p, dirU), n(heat and 7 or 4)) end
       if P.spark and d < 1500 then VL.emit("eSpark", S, upCF(p, up), n(8 + r / 2)) end
       if P.snow then
@@ -2026,11 +2063,12 @@ function Fx.init(G)
       local nb = math.clamp(math.floor(2 + S * 0.6), 3, (c == "bomb") and 8 or 6)
       local Rb = 2.2 * S
       local per = math.max(1, n((heat and 2) or 3))
+      -- 12-01：一团团叠成一根往上的烟柱（越高越靠中间、越往上越大），原来在火球四周随机一圈、看着是个球
       for i = 1, nb do
         local a = (i / nb) * 2 * math.pi + math.random() * 0.8
-        local rr = Rb * (0.25 + 0.75 * math.random())
-        local q = p + V(math.cos(a) * rr, Rb * (0.3 + 0.9 * math.random()), math.sin(a) * rr)
-        VL.emit("eBillow", S * ((i % 2 == 0) and 0.8 or 1.05), CFrame.new(q), per, code .. (long and "b" or "-"))   -- 大小两档交替（原来随机：一炸要现建三四档发射器）
+        local rr = Rb * 0.45 * (0.5 + 0.5 * math.random()) * (1 - 0.4 * i / nb)
+        local q = p + V(math.cos(a) * rr, Rb * (0.6 + 1.5 * (i - 1) / math.max(1, nb - 1) + 0.3 * math.random()), math.sin(a) * rr)
+        VL.emit("eBillow", S * ((i % 2 == 0) and 0.8 or 1.05), upCF(q, UP), per, code .. (long and "b" or "-"))   -- 大小两档交替（原来随机：一炸要现建三四档发射器）
       end
     end
     -- 大炸弹：四周再炸开几团（一颗粒子 100 格封顶，单靠放大一团大不过坦克殉爆的两倍）——按当量 2～6 团，散在火球边上
@@ -2043,7 +2081,7 @@ function Fx.init(G)
         local rr = Rr * (0.6 + 0.4 * math.random())
         local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
         local q = V(qx, math.max(MapM.height(qx, qz), 0) + 1.5, qz)
-        VL.emit("eBall", Ss, CFrame.new(q + V(0, 0.5 * Ss, 0)), math.max(2, n(5)))
+        VL.emit("eBurst", Ss, upCF(q + V(0, 0.2 * Ss, 0), UP), math.max(2, n(5)))
         VL.emit("eCol", Ss, upCF(q, up), n(10 * P.dustK), code)
         VL.emit("eSoot", Ss, upCF(q, UP), n(4), "b")
       end
@@ -3524,6 +3562,8 @@ function Fx.init(G)
     add("eFlash", 1, "H")
     add("eFlash", VIS.shell)   -- 125 毫米榴弹放大以后的那一档（见下面 perCode）
     add("eBall", VIS.shell)
+    add("eBurst", 1)
+    add("eBurst", VIS.shell)
     add("eSoot", VIS.shell)
     add("eSoot", VIS.shell, "b")
     add("eSoot", 1)
@@ -3553,6 +3593,8 @@ function Fx.init(G)
       local Ssh = VIS.shell
       add("eCol", Ssh, c)
       add("eClod", Ssh, c)
+      add("eSpray", 1, c)
+      add("eSpray", Ssh, c)
       add("eRing", Ssh, c)
       add("eCloud", Ssh, c)
       add("eCloud", Ssh * 0.6, c, 4)   -- 四周一圈

@@ -95,7 +95,8 @@ for _, it in ipairs({ { "gun", 0.3, 0 }, { "shell", 0.5, 60 }, { "msl", 1.3, -60
   S[c] = stats(list, at)
   print(string.format("    %-5s 粒子 %2d 组、最大一颗 %5.1f 格、整团半径 %5.1f 格、贴图 %s、声音 %d 个", c, S[c].n, S[c].big, S[c].ext, texList(S[c].tex), #S[c].sounds))
 end
-check(S.gun.n >= 2 and S.gun.big < 12 and S.gun.core <= 4, string.format("航炮弹：一点火光、几颗火星、一小团土，火最大 %.1f 格（没有大火球）", S.gun.core))
+-- 11-29 起机炮弹落地扬的土又高又大（扬尘最大一颗 18～20 格）：这里只看火——火最大不超过 4 格、整团不超过 24 格
+check(S.gun.n >= 2 and S.gun.big < 24 and S.gun.core <= 4, string.format("航炮弹：一点火光、几颗火星、一团土，火最大 %.1f 格（没有大火球）", S.gun.core))
 check(S.shell.tex.explosion01_core_main and S.shell.clod > 0 and S.shell.tex.smoke_main and not S.shell.tex.SquareParticle, "炮弹：火球、土块（白点拉成线，不是方块）、尘土和烟")
 check(S.shell.ext > S.gun.ext and S.msl.ext > S.shell.ext * 1.5 and S.bomb.ext > S.msl.ext * 1.4,
   string.format("一档比一档大（整团半径：航炮 %.0f < 炮弹 %.0f < 导弹 %.0f < 炸弹 %.0f）", S.gun.ext, S.shell.ext, S.msl.ext, S.bomb.ext))

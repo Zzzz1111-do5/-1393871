@@ -160,6 +160,8 @@ AirDefs.W = {
     vs = { inf = 1, light = 0.6, armor = 0.03, air = 0.9, ship = 0.05, fort = 0.15 } },
   m197 = { kind = "gun", rate = 0.06, dmg = 30, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,  -- AH-1 M197 20 毫米三管炮塔
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
+  zh23 = { kind = "gun", rate = 0.08, dmg = 36, speed = 1550, range = 1600, splash = 3, cal = 0.18, turret = true,   -- 直-10 / 直-21 机头 23 毫米炮塔（12-01）
+    vs = { inf = 1, light = 1.1, armor = 0.22, air = 1.2, ship = 0.28, fort = 0.55 } },
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
     shape = { L = 6.1, d = 0.45, fin = 0.7 } },
   shturm = { kind = "agm", eject = "tube", dmg = 800, splash = 9, speed = 350, range = 2000, lockTime = 1.4, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,   -- 9M114 突击（米-24V）
@@ -170,6 +172,8 @@ AirDefs.W = {
     shape = { L = 3.6, d = 0.5, fin = 0.8 } },
   tow = { kind = "agm", eject = { t = 0.18, f = 188, d = 0 }, dmg = 800, splash = 9, speed = 290, range = 1700, lockTime = 1.3, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,      -- BGM-71 陶式（AH-1S）：有线指令
     shape = { L = 3.3, d = 0.45, fin = 0.8 } },
+  hj8 = { kind = "agm", eject = { t = 0.18, f = 188, d = 0 }, dmg = 820, splash = 9, speed = 250, range = 1900, lockTime = 1.3, cone = 22, turn = 30, burn = 5, life = 10, vs = VS_AGM,   -- 红箭-8E（直-9W / 直-9WA）：有线指令、发射筒
+    shape = { L = 3.5, d = 0.5, fin = 0.8 } },
   s8 = { kind = "rkt", dmg = 250, splash = 13, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
   igla = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM,   -- 9K38 针-V
     shape = { L = 4.4, d = 0.2, fin = 0.5 } },
@@ -177,7 +181,7 @@ AirDefs.W = {
     shape = { L = 4.0, d = 0.2, fin = 0.5 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
-local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", vikhr = "laser",
+local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
   kd88 = "tv", agm65 = "tv", yj83k = "radar", yj91 = "arm", agm88 = "arm", ls6 = "gps", gbu31 = "gps", gbu32 = "gps", gbu38 = "gps", gbu39 = "gps", gbu12 = "laser", lt2 = "laser" }
@@ -231,6 +235,7 @@ local MOTOR = {
   vikhr = { burn = 3.5, g = 16, bleed = 0.05, smoke = "med" },
   hot3 = { burn = 2.5, g = 12, bleed = 0.08, smoke = "heavy" },
   tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "heavy" },
+  hj8 = { burn = 2.2, g = 12, bleed = 0.08, smoke = "heavy" },
   igla = { burn = 2.2, g = 22, bleed = 0.22, smoke = "med", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
   type91 = { burn = 2.2, g = 24, bleed = 0.21, smoke = "low", mt = "bs", dv = 0.85, out = 0.35, band = "img" },
   agm65 = { burn = 4.5, g = 12, bleed = 0.06, smoke = "med" },
@@ -442,6 +447,51 @@ D.z8 = { kind = "heli", cat = "heli", L = 56, W = 14, H = 18.6, gearH = 5.0, hp 
   stub = { x = 4.8, span = 2.4, y = -1.6, z = -2.0 },
   st = mirror({ { name = "stub", pos = V(6.8, -2.2, -2.0), opts = { "fl90" } } }),
   presets = { preset("none", {}), preset("rkt", { stub = "fl90" }) } }
+-- 直-9W（哈飞，12-01 用户「然后做完去给中系补直升机」）：国产的海豚 2（AS365N，同一个外形），机舱两边一根横梁挂武器——
+--   每边外侧 2 枚红箭-8（有线指令，机舱顶上的光学瞄准具）或火箭巢 / 天燕-90、内侧火箭巢；没有固定机炮。11 片涵道尾桨
+D.z9w = { kind = "heli", cat = "heli", L = 34, W = 11.0, H = 10.4, gearH = 3.8, hp = 820, vMax = 90, climb = 30, yaw = 80, tilt = 26, accel = 28,
+  seats = 2, flares = 30,
+  rotor = { hub = V(0, 6.0, -1.0), r = 16.7, blades = 4, rpm = 350, dir = -1, chord = 1.1 }, tail = { hub = V(0, 1.2, 14.8), r = 1.45, blades = 11, rpm = 3600, axis = "x" },
+  style = "utility", cabin = { w = 5.4, h = 4.6, len = 12 },
+  stub = { x = 2.8, span = 3.4, y = -0.8, z = -1.0 },
+  st = mirror({
+    { name = "outer", pos = V(5.4, -1.6, -1.0), opts = { "hj8", "fl90" }, n = N({ hj8 = 2 }) },
+    { name = "inner", pos = V(3.8, -1.6, -1.0), opts = { "fl90", "hj8" }, n = N({ hj8 = 2 }) },
+  }),
+  presets = { preset("at", { outer = "hj8", inner = "fl90" }), preset("rkt", { outer = "fl90", inner = "fl90" }) } }
+-- 直-9WA（夜战型，2005 年）：机头下面一个红外 / 电视转塔、激光测距，外侧还能挂天燕-90 空空导弹；借直-9W 的原模型
+D.z9wa = hv(D.z9w, { hp = 850, vMax = 92, like = "z9w", flares = 40,
+  st = mirror({
+    { name = "outer", pos = V(5.4, -1.6, -1.0), opts = { "hj8", "ty90", "fl90" }, n = N({ hj8 = 2, ty90 = 2 }) },
+    { name = "inner", pos = V(3.8, -1.6, -1.0), opts = { "fl90", "hj8" }, n = N({ hj8 = 2 }) },
+  }),
+  presets = { preset("at", { outer = "hj8", inner = "fl90" }), preset("mix", { outer = "ty90", inner = "hj8" }), preset("rkt", { outer = "fl90", inner = "fl90" }) } })
+-- 直-10（12-01 用户「然后做完去给中系补直升机」，模型是用户给的文件）：串列双座、五片桨、剪刀式四片尾桨（右边），机头 23 毫米炮塔；
+--   短翼两边各两个挂点：AKD-10 激光反坦克导弹、天燕-90 空空导弹、火箭巢
+D.z10 = { kind = "heli", ircm = true, cat = "heli", L = 40, W = 12.4, H = 11.0, gearH = 4.0, hp = 1000, vMax = 95, climb = 32, yaw = 75, tilt = 26, accel = 28,
+  seats = 2, flares = 40, gun = "zh23", gunAmmo = 500, gunPos = V(0, -2.6, -14.5),
+  rotor = { hub = V(0, 6.2, -1.0), r = 18.2, blades = 5, rpm = 300, dir = -1, chord = 1.3 }, tail = { hub = V(1.6, 4.6, 19.5), r = 3.9, blades = 4, rpm = 1500, axis = "x", scissor = true },
+  style = "attackheli", tandem = true, tw = 3.6, boom = 16,
+  stub = { x = 2.8, span = 4.6, y = -0.6, z = 0.2 },
+  st = mirror({
+    { name = "outer", pos = V(6.2, -1.6, 0.3), opts = { "akd10", "ty90", "fl90" }, n = N({ akd10 = 4, ty90 = 2 }) },
+    { name = "inner", pos = V(4.0, -1.6, 0.3), opts = { "fl90", "akd10" }, n = N({ akd10 = 4 }) },
+  }),
+  presets = { preset("at", { outer = "akd10", inner = "akd10" }), preset("mix", { outer = "ty90", inner = "akd10" }), preset("rkt", { outer = "akd10", inner = "fl90" }) } }
+-- 直-10W（用户给的另一个文件，自己的模型）：同直-10，结实一点
+D.z10w = hv(D.z10, { hp = 1050, vMax = 96 })
+-- 直-21（aidenblakeordonez 的模型，用户 12-01 说认识作者、是他自己做的）：新一代攻击直升机，同直-10 的布局，五片桨、尾桨在左边
+D.z21 = hv(D.z10, { hp = 1100, vMax = 100, yaw = 80, accel = 30, flares = 48,
+  rotor = { hub = V(0, 6.0, -2.0), r = 15.7, blades = 5, rpm = 330, dir = -1, chord = 1.2 }, tail = { hub = V(-1.4, 4.4, 19.0), r = 3.8, blades = 4, rpm = 1700, axis = "x" } })
+-- 米-171（中国陆军航空兵买的米-8 出口型，大量装备）：五片桨、两边短翼挂火箭巢；外形同米-8MT，借它的原模型
+D.mi171 = hv(D.mi8, { like = "mi8", hp = 1300, vMax = 83,
+  st = mirror({ { name = "stub", pos = V(7.2, -0.6, -2.0), opts = { "fl90", "s8" } } }),
+  presets = { preset("none", {}), preset("rkt", { stub = "fl90" }) } })
+-- 卡-58「黑色幽灵」（卡莫夫的隐身攻击直升机方案，aidenblakeordonez 的模型，用户 12-01 说认识作者、是他自己做的）：
+--   共轴双旋翼、没有尾桨，机头 2A42 炮塔、短翼挂旋风 / 针，隐身外形（雷达不容易看到）
+D.ka58 = hv(D.ka52, { L = 41, W = 20.0, H = 16.0, gearH = 4.4, hp = 1200, vMax = 105, yaw = 85, accel = 30, stealth = true,
+  gunPos = V(0, -2.8, -17),
+  rotor = { hub = V(0, 6.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = 1, chord = 1.4 }, rotor2 = { hub = V(0, 9.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = -1, chord = 1.4 } })
 D.ch47j = hv(D.ch47, { like = "ch47" })   -- CH-47J（陆上自卫队）：借 CH-47 的原模型
 D.uh60ja = hv(D.uh60, { like = "uh60" })   -- UH-60JA（陆上自卫队）：借 UH-60 的原模型
 

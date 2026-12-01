@@ -58,8 +58,14 @@ check(AD.get("ka52").rotor2 ~= nil and AD.get("ka52").tail == nil, "卡-52 共�
 
 print("② 车少的树不锁死")
 local save = { res = {}, own = {}, rp = {}, cur = {} }
-local freeAll = TT.get("us_uh1n").free and TT.get("ru_mi8").free and TT.get("cn_z8").free and TT.get("de_tiger").free and TT.get("jp_ah1s").free
-check(freeAll, "每国最老、级别最低的那架白送：UH-1N、米-8MT、直-8、虎式、AH-1S")
+-- 12-01 中系补了直升机：多用途那一列打头的是米-171（四级），白送的从直-8 换成它
+local freeAll = TT.get("us_uh1n").free and TT.get("ru_mi8").free and TT.get("cn_mi171").free and TT.get("de_tiger").free and TT.get("jp_ah1s").free
+check(freeAll, "每国最老、级别最低的那架白送：UH-1N、米-8MT、米-171、虎式、AH-1S")
+do   -- 12-01：中国攻击直升机一列、俄罗斯卡-58
+  local okCn = TT.get("cn_z9w") and TT.get("cn_z9wa") and TT.get("cn_z10") and TT.get("cn_z10w") and TT.get("cn_z21") and TT.get("ru_ka58")
+  check(okCn ~= nil and AD.get("ka58").rotor2 ~= nil and AD.get("ka58").tail == nil and AD.get("z9wa").like == "z9w" and AD.get("mi171").like == "mi8",
+    "中国：直-9W → 直-9WA → 直-10 → 直-10W → 直-21、米-171 → 直-8；俄罗斯：卡-58（共轴双旋翼）")
+end
 do
   local before = TT.canResearch(save, "us_ah1w")
   save.res.us_uh60 = true

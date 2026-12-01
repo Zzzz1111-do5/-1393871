@@ -280,6 +280,9 @@ local VEH = {
   tiger = { "虎式 UHT", "Tiger UHT" }, nh90 = { "NH90 TTH", "NH90 TTH" }, ah1w = { "AH-1W 超级眼镜蛇", "AH-1W SuperCobra" }, uh1n = { "UH-1N 双休伊", "UH-1N Twin Huey" },
   ah1s = { "AH-1S 眼镜蛇", "AH-1S Cobra" }, oh1 = { "OH-1 忍者", "OH-1 Ninja" }, ah64dj = { "AH-64DJ 阿帕奇", "AH-64DJ Apache" },
   ch47j = { "CH-47J 支奴干", "CH-47J Chinook" }, uh60ja = { "UH-60JA 黑鹰", "UH-60JA Black Hawk" }, z8 = { "直-8 运输直升机", "Z-8 Transport Helicopter" },
+  z9w = { "直-9W 武装直升机", "Z-9W Armed Helicopter" }, z9wa = { "直-9WA 武装直升机", "Z-9WA Armed Helicopter" }, mi171 = { "米-171", "Mi-171" },
+  z10 = { "直-10 武装直升机", "Z-10 Attack Helicopter" }, z10w = { "直-10W 武装直升机", "Z-10W Attack Helicopter" }, z21 = { "直-21 武装直升机", "Z-21 Attack Helicopter" },
+  ka58 = { "卡-58 黑色幽灵", "Ka-58 Black Ghost" },
   j15t = { "歼-15T", "J-15T" }, j35 = { "歼-35", "J-35" }, j20 = { "歼-20", "J-20" }, j16 = { "歼-16", "J-16" }, j11 = { "歼-11B", "J-11B" }, j10 = { "歼-10C", "J-10C" }, j36 = { "歼-36", "J-36" }, j8 = { "歼-8II", "J-8II" }, j6 = { "歼-6", "J-6" },
   h6k = { "轰-6K", "H-6K" }, gj11 = { "攻击-11", "GJ-11" }, gj2 = { "攻击-2", "GJ-2" },
   su57 = { "苏-57", "Su-57" }, t50 = { "T-50（苏-57 原型机）", "T-50 (Su-57 prototype)" }, mig29 = { "米格-29", "MiG-29" }, su35 = { "苏-35S", "Su-35S" },
@@ -557,9 +560,9 @@ for k, v in pairs(PRESET) do add("preset." .. k, v[1], v[2]) end
 local AW = {
   gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1" }, gsh23 = { "23-3", "23-3" }, nr30 = { "NR-30 ×3", "NR-30 ×3" }, gau22 = { "GAU-22/A", "GAU-22/A" }, gau8 = { "GAU-8/A", "GAU-8/A" },
   m230 = { "M230", "M230" }, m134 = { "M134", "M134" },
-  a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" },
+  a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" }, zh23 = { "23 mm", "23 mm" },
   ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" },
-  hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" }, s8 = { "S-8", "S-8" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" },
+  hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" }, hj8 = { "HJ-8E", "HJ-8E" }, s8 = { "S-8", "S-8" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" },
   r73 = { "R-73", "R-73" }, r74 = { "R-74M2", "R-74M2" }, r27r = { "R-27R", "R-27R" }, k77m = { "K-77M", "K-77M" },
   r27er = { "R-27ER", "R-27ER" }, r77 = { "R-77-1", "R-77-1" }, r60 = { "R-60M", "R-60M" }, kh29 = { "Kh-29L", "Kh-29L" }, gsh302 = { "GSh-30-2", "GSh-30-2" },
   pl2 = { "PL-2", "PL-2" }, pl10 = { "PL-10", "PL-10" }, pl15 = { "PL-15", "PL-15" }, aim9x = { "AIM-9X", "AIM-9X" }, aim120 = { "AIM-120", "AIM-120" }, aim54 = { "AIM-54", "AIM-54" },
@@ -672,9 +675,10 @@ add("eo.bhot", "BHOT", "BHOT")
 add("eo.sayHold", "弹已投出，吊舱一直对着目标。", "Weapon away. Keep the pod on the target.")
 add("eo.sayPoint", "已跟踪目标，左键投放。", "Target tracked. Click to release.")
 add("eo.sayArea", "移动鼠标搜索目标，滚轮放大。", "Slew to search. Wheel to zoom.")
+add("eo.sayTrack", "已锁定跟踪：镜头一直盯着它，左键开火；再按 Y 解锁。", "Tracking: the sight stays on it. Click to fire; Y to release.")
 add("eo.range", "距离", "RNG")
-add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Z] 宽 / 窄视场 · [V] 白热 / 黑热 / 电视\n[R] 换目标 · 左键 投放 / 开火 · 飞机自动保持平飞",
-  "[P] exit pod · mouse slew · wheel zoom\n[Z] wide / narrow · [V] white-hot / black-hot / TV\n[R] next target · click release / fire · autopilot holds level")
+add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Z] 4 / 8 / 16 / 30 倍 · [V] 白热 / 黑热 / 电视\n[Y] 锁定跟踪 / 解锁 · [R] 换目标\n左键 投放 / 开火 · 飞机自动保持平飞",
+  "[P] exit pod · mouse slew · wheel zoom\n[Z] 4 / 8 / 16 / 30× · [V] white-hot / black-hot / TV\n[Y] track / release · [R] next target\nclick release / fire · autopilot holds level")
 -- 油量、副油箱（用户：增加油量这个东西并且可以选择挂载副油箱）
 add("air.fuel", "油 {1}%", "FUEL {1}%")
 add("air.fuelP", "油 {1}%", "Fuel {1}%")
@@ -2142,9 +2146,9 @@ for k, v in pairs({ gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1"
   gbu32 = { "GBU-32", "GBU-32" }, gbu38 = { "GBU-38", "GBU-38" }, gbu39 = { "GBU-39", "GBU-39" }, lt2 = { "LT-2", "LT-2" }, mk82 = { "Mk 82", "Mk 82" },
   b250 = { "250-2", "250-2" }, hydra = { "Hydra 70", "Hydra 70" }, fl90 = { "FFAR-90", "FFAR-90" }, s8 = { "S-8", "S-8" }, yj91 = { "YJ-91", "YJ-91" },
   yj83k = { "YJ-83K", "YJ-83K" }, agm88 = { "AGM-88", "AGM-88" }, tk800 = { "800 升", "800 L tank" }, tk370 = { "370 加仑", "370 gal tank" },
-  tkh = { "外挂油箱", "Aux tank" }, tk230 = { "230 加仑", "230 gal tank" }, a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" },
+  tkh = { "外挂油箱", "Aux tank" }, tk230 = { "230 加仑", "230 gal tank" }, a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" }, zh23 = { "23 mm", "23 mm" },
   ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" }, hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" },
-  igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" } }) do add("aws." .. k, v[1], v[2]) end
+  hj8 = { "HJ-8E", "HJ-8E" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" } }) do add("aws." .. k, v[1], v[2]) end
 
 -- 科技树每一辆的名字（TechTree.lua）：tree.<键>——名牌、击毁提示、驾驶界面写科技树里的名字（借来的型号也写自己的名字）
 do

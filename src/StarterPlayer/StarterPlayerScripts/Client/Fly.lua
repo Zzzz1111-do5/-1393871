@@ -897,6 +897,67 @@ function Fly.init(G)
       eoHl.Adornee = G.viewFolder
     end
   end
+  -- 光电视角的倍率：一进去 EO_Z0 倍，Z 一档档跳（EO_ZS），滚轮在 EO_ZMIN ～ EO_ZMAX 之间细调
+  local EO_Z0, EO_ZS, EO_ZMIN, EO_ZMAX = 4, { 4, 8, 16, 30 }, 2, 40
+  -- 锁定跟踪（Y，12-01）：十字中间是车 / 飞机就跟着它（它跑到哪镜头跟到哪），没有就钉住地上那一点（直升机怎么飞镜头都看着那里）；
+  --   鼠标还能细调那一点（锁着车时推得猛就松开）；再按 Y 解锁。武器照旧朝十字中间（跟踪的那一点）打
+  local function eoEye()
+    local d = st.d
+    return (d.kind == "jet") and (st.cf * CF(0, -d.H * 0.5 - 0.6, -d.L * 0.12)).Position or (st.cf * CF(0, -d.H * 0.3, -d.L * 0.5 - 0.8)).Position
+  end
+  local function eoTrackToggle()
+    if not st or not st.eo then return end
+    if st.eoTrack then
+      st.eoTrack = nil
+      if G.playSound then G.playSound("quiet", nil, 1.1) end
+      return
+    end
+    if st.aimEnt and st.aimEnt.Parent and st.aimEnt:FindFirstChild("Root") then
+      st.eoTrack = { em = st.aimEnt }
+    elseif st.aimPt then
+      st.eoTrack = { pt = st.aimPt }
+    end
+    if st.eoTrack and G.playSound then G.playSound("quiet", nil, 1.6) end
+  end
+  G.flyEoTrack = eoTrackToggle   -- 测试用
+  -- 每帧：跟踪着的话把吊舱转过去对着它
+  local function eoTrackStep(md)
+    local tr = st.eoTrack
+    if not tr then return false end
+    local tp
+    if tr.em then
+      local root = tr.em.Parent and tr.em:FindFirstChild("Root")
+      if not root or tr.em:GetAttribute("Wreck") then   -- 目标没了 / 打掉了：钉住它最后在的那一点
+        tr.pt, tr.em = tr.last, nil
+      else
+        tp = root.Position
+        tr.last = tp
+        if md.Magnitude > 40 then   -- 鼠标猛推：松开，照鼠标转
+          st.eoTrack = nil
+          return false
+        end
+      end
+    end
+    if not tp then
+      if not tr.pt then st.eoTrack = nil return false end
+      -- 地上那一点：鼠标细调（按现在的视场换算成地面上挪多少）
+      if md.Magnitude > 0 then
+        local camCF = cam.CFrame
+        local dist = (tr.pt - camCF.Position).Magnitude
+        local k = dist * math.tan(math.rad(cam.FieldOfView / 2)) / math.max(cam.ViewportSize.Y / 2, 1)
+        local mv = camCF.RightVector * (md.X * k) - camCF.UpVector * (md.Y * k)
+        local np = tr.pt + mv * 0.6
+        tr.pt = V(np.X, math.max(ground(np.X, np.Z), np.Y - 50), np.Z)
+      end
+      tp = tr.pt
+    end
+    local dir = tp - eoEye()
+    if dir.Magnitude < 1 then return true end
+    dir = dir.Unit
+    st.eoYaw = math.atan2(-dir.X, -dir.Z)
+    st.eoPitch = clamp(math.asin(clamp(dir.Y, -1, 1)), -1.5, 0.35)
+    return true
+  end
   -- P：进出光电吊舱（用户：飞机驾驶按 P 也要能切换光电视角）。鼠标只转吊舱（稳定在世界方向上），飞机自己保持平飞（固定翼按住进吊舱时的航向、
   --   航迹拉平；直升机机头不跟着转、不低头）；Z / 滚轮变焦，V 电视 / 白热 / 黑热；画面里的瞄准点就是吊舱看着的地方（对地弹、机头炮塔都朝那里）
   local function setEO(on)
@@ -911,7 +972,8 @@ function Fly.init(G)
       st.eoYaw = math.atan2(-look.X, -look.Z)
       st.eoPitch = clamp(math.asin(clamp(look.Y, -1, 1)) - 0.15, -1.5, 0.35)
       st.eoMode = st.eoMode or 1
-      st.zoom = 1
+      -- 一进去就是瞄准镜的最小倍率（12-01 用户「按p的视野和功能也没有实现」：原来 1 倍 = 画面没变、只叠了一层字）
+      st.zoom, st.eoTrack = EO_Z0, nil
       if st.d.kind == "jet" then   -- 自动驾驶：按现在的航向平飞
         local v = (st.vel.Magnitude > 1) and st.vel.Unit or st.cf.LookVector
         st.aimYaw = math.atan2(-v.X, -v.Z)
@@ -920,7 +982,7 @@ function Fly.init(G)
         st.camPitch, st.camYaw = -0.12, st.yaw
       end
     else
-      st.zoom = 1
+      st.zoom, st.eoTrack = 1, nil
     end
     ownHide(on)
     eoApply()
@@ -1544,7 +1606,7 @@ function Fly.init(G)
   end
   -- Y（Radar.lua 转过来；原来 Alt+F）：雷达锁着就解锁（还选着它），没锁就锁选中的（没选中的挑屏上离扫描中心最近的）
   function G.flyRadarLock()
-    if not st or not st.pilot or not st.rd then return end
+    if not st or not st.pilot or not st.rd or st.eo then return end   -- 光电视角里 Y 是锁定跟踪（eoTrackToggle）
     local lk = st.rdLock
     if lk then
       st.rdSel = lk.em
@@ -2294,7 +2356,8 @@ function Fly.init(G)
     local upIn
     if hov then
       -- 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后」）：松开升降键就定住这个高度
-      upIn = (kd(K.up, Enum.KeyCode.LeftShift) and 1 or 0) - (kd(K.down, Enum.KeyCode.Z) and 1 or 0)
+      local dk = K.down or Enum.KeyCode.Z
+      upIn = (kd(K.up, Enum.KeyCode.LeftShift) and 1 or 0) - ((key(dk) and not (st.eo and dk == Enum.KeyCode.Z)) and 1 or 0)   -- 光电里 Z 是变焦
     else
       upIn = ((kd(K.colUp, Enum.KeyCode.W) or (touch and touch.up)) and 1 or 0)
         - ((kd(K.colDown, Enum.KeyCode.S) or (touch and touch.down)) and 1 or 0)
@@ -2527,7 +2590,13 @@ function Fly.init(G)
       eoApply()
     elseif st.uav and (k == Enum.KeyCode.V or io.UserInputType == Enum.UserInputType.MouseButton2) then   -- 平板：前视光电 ↔ 外部视角
       st.dcam = (st.dcam == "nose") and "chase" or "nose"
-    elseif (st.uav or st.eo) and k == Enum.KeyCode.Z then   -- 变焦一档一档跳：1× → 3× → 8× → 1×
+    elseif st.eo and k == Enum.KeyCode.Y then   -- 光电：锁定跟踪 / 解锁（12-01）
+      eoTrackToggle()
+    elseif st.eo and k == Enum.KeyCode.Z then   -- 光电变焦一档一档跳：4× → 8× → 16× → 30× → 4×
+      local nx = EO_ZS[1]
+      for _, z in ipairs(EO_ZS) do if st.zoom < z - 0.1 then nx = z break end end
+      st.zoom = nx
+    elseif st.uav and k == Enum.KeyCode.Z then   -- 平板前视光电：1× → 4× → 12× → 30× → 1×
       st.zoom = (st.zoom < 3.9) and 4 or ((st.zoom < 11.9) and 12 or ((st.zoom < 29.9) and 30 or 1))   -- 用户：光电要看得远一点（最大 30 倍）
     else
       local n = ({ [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6 })[k]
@@ -2563,8 +2632,8 @@ function Fly.init(G)
   end)
   UIS.InputChanged:Connect(function(io, gp)
     if gp or not st or io.UserInputType ~= Enum.UserInputType.MouseWheel then return end
-    if st.uav or st.eo then   -- 平板前视光电：滚轮细调倍率（1× ~ 12×）
-      st.zoom = clamp(st.zoom * (1 + 0.18 * io.Position.Z), 1, 40)
+    if st.uav or st.eo then   -- 平板前视光电：滚轮细调倍率（1× ~ 40×；光电吊舱 2× ~ 40×）
+      st.zoom = clamp(st.zoom * (1 + 0.18 * io.Position.Z), st.eo and EO_ZMIN or 1, st.eo and EO_ZMAX or 40)
     elseif st.pilot and st.d.kind == "jet" then   -- 战雷：滚轮是油门（一格 5%，推过 100% 就是加力）
       st.thr = clamp(st.thr + io.Position.Z * 5, 0, st.d.ab and 130 or 100)
     end
@@ -2776,7 +2845,15 @@ function Fly.init(G)
       local f = (vs.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
       return clamp(sz / dist * f * 1.15, MOB and 20 or 28, MOB and 90 or 150)
     end
-    if st.aimEnt and st.aimEnt.Parent then
+    local trk = st.eoTrack
+    if trk and trk.em and trk.em.Parent then   -- 锁定跟踪着一辆车 / 一架飞机：框在它身上
+      local root = trk.em:FindFirstChild("Root")
+      local sp, on = cam:WorldToViewportPoint(root and root.Position or st.aimPt)
+      if on then
+        point, bx, by = true, sp.X - (vs.X - dispW) / 2, sp.Y - (vs.Y - dispH) / 2
+        bs = sizeOf(trk.em, root and root.Position or st.aimPt)
+      end
+    elseif st.aimEnt and st.aimEnt.Parent then
       point = true
       local root = st.aimEnt:FindFirstChild("Root")
       bs = sizeOf(st.aimEnt, root and root.CFrame.Position or st.aimPt)
@@ -2790,8 +2867,8 @@ function Fly.init(G)
     end
     TG.box.Position = UDim2.fromOffset(bx, by)
     TG.box.Size = UDim2.fromOffset(bs, bs)
-    TG.boxStroke.Thickness = point and 1.5 or 1
-    TG.track.Text = point and "POINT" or "AREA"
+    TG.boxStroke.Thickness = (trk and 2.2) or (point and 1.5) or 1
+    TG.track.Text = trk and (trk.em and "TRACK · POINT" or "TRACK · AREA") or (point and "POINT" or "AREA")
     -- 目标距离（公里）、高度（米）、指北（照战雷用公制；原来照 F-16 写海里、英尺）
     local slant = (st.aimPt - camP).Magnitude / AD.M
     TG.rng.Text = string.format("D %.2f km", slant / 1000)
@@ -2821,14 +2898,18 @@ function Fly.init(G)
     end
     TG.tti.Text = "TTI " .. fmtT(tti)
     TG.ttiBig.Text = fmtT(tti)
-    -- 右栏
+    -- 右栏（直升机的瞄准镜没有激光编码、投弹方式那几行：只写武器、弹数、飞行时间）
+    local heli = st.d.kind ~= "jet"
     local nm = wid and T("aw." .. wid) or "--"
-    TG.rel.Text = (REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm
+    local cnt = 0
+    if wid then for i, x in ipairs(st.load or {}) do if x == wid then cnt += (st.stores and st.stores[i]) or 0 end end end
+    TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm)
     TG.away.Text = live and (nm .. "  AWAY") or ""
-    local laser = w ~= nil and (w.kind == "bomb" or w.kind == "agm")
+    local laser = not heli and w ~= nil and (w.kind == "bomb" or w.kind == "agm")
     TG.arm.Text = laser and "LASER ARM" or ""
-    TG.lst.Text = live and string.format("LST %d s  ·  1688", math.max(0, math.floor((tti or 0) - 8))) or (laser and "LST  ·  1688" or "")
-    TG.say.Text = live and T("eo.sayHold") or (point and T("eo.sayPoint") or T("eo.sayArea"))
+    TG.lst.Text = heli and "" or (live and string.format("LST %d s  ·  1688", math.max(0, math.floor((tti or 0) - 8))) or (laser and "LST  ·  1688" or ""))
+    TG.laser.Visible = not heli
+    TG.say.Text = live and T("eo.sayHold") or (trk and T("eo.sayTrack")) or (point and T("eo.sayPoint") or T("eo.sayArea"))
     eoHint.Text = T("eo.hint")
   end
 
@@ -2881,9 +2962,11 @@ function Fly.init(G)
     -- 平板前视光电变焦：倍率越大鼠标越慢（准星在画面上走得一样快）
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
     if st.uav or st.eo then md = md / st.zoomS end
-    if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）
-      st.eoYaw -= md.X * SENS
-      st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.5, 0.35)
+    if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）；锁定跟踪着：吊舱自己对着目标，鼠标细调
+      if not eoTrackStep(md * (st.zoomS or 1)) then
+        st.eoYaw -= md.X * SENS
+        st.eoPitch = clamp(st.eoPitch - md.Y * SENS, -1.5, 0.35)
+      end
     else
       local pitLook = key(Enum.KeyCode.C) and G.interiorOn and G.interiorOn()   -- 座舱里按住 C 自由看（Interior.lua 转头）：准心不动（原来按住 Alt，用户 11-29「不要用到alt建」）
       if st.bsight and d.kind == "jet" and st.pilot then
@@ -3028,7 +3111,7 @@ function Fly.init(G)
     local mslHold = (G.mslFollowing ~= nil and G.mslFollowing()) and { cam.CFrame, cam.FieldOfView } or nil
     if st.eo then
       -- 光电吊舱：机腹下面（固定翼）/ 机头下面的光电球（直升机），视线稳定在世界方向上，不画镜头抖动
-      local eye = (d.kind == "jet") and (st.cf * CF(0, -d.H * 0.5 - 0.6, -d.L * 0.12)).Position or (st.cf * CF(0, -d.H * 0.3, -d.L * 0.5 - 0.8)).Position
+      local eye = eoEye()
       cam.CFrame = CFrame.lookAt(eye, eye + eoDir() * 100)
     elseif st.uav and st.dcam == "nose" then
       -- 无人机前视光电（机头下面的光电球）：顺着鼠标想去的方向看（手机上就是机头方向），不画镜头抖动

@@ -76,6 +76,8 @@ local D = {
   vikhr = { nose = "laser", col = OLIVE2, bands = { { 0.22, 0.025, YELLOW } }, tail = { at = 0.9, c = 0.08, s = 1.6 }, can = { at = 0.1, c = 0.05, s = 1.3 } },
   hot3 = { nose = "laser", col = OLIVE, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.82, c = 0.16, s = 2.0 } },
   tow = { nose = "laser", col = OLIVE, bands = { { 0.32, 0.03, YELLOW }, { 0.6, 0.03, BROWN } }, tail = { at = 0.8, c = 0.16, s = 2.1 }, mid = { at = 0.45, c = 0.12, s = 1.8 } },
+  -- 红箭-8E（直-9W）：短粗、四片前翼 + 四片尾翼，橄榄绿（12-01）
+  hj8 = { nose = "laser", col = OLIVE2, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.84, c = 0.15, s = 2.0 }, mid = { at = 0.42, c = 0.1, s = 1.6 } },
   igla = { nose = "ir", col = OLIVE2, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.4 }, can = { at = 0.12, c = 0.05, s = 1.4 } },
   type91 = { nose = "ir", col = GREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.4 }, can = { at = 0.12, c = 0.05, s = 1.4 } },
   -- 火箭巢

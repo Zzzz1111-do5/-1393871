@@ -516,6 +516,49 @@ SPEC = {
                  {'node': '.', 'sel': {'x': [4.6, 6.2], 'ay': [0, 0.35], 'z': [0.35, 0.7]}, 'g': 'Gun', 'k': 'gun', 'extra': {'p': [4.49, 0.0, 0.52]}},
                  {'node': '.', 'sel': {'x': [4.1, 4.6], 'ay': [0, 0.35], 'z': [0.62, 0.9]}, 'g': 'GunY', 'k': 'gunyaw', 'extra': {'p': [4.49, 0.0, 0.69]}}],
     },
+    # 直-9W（12-01 用户「然后做完去给中系补直升机」）：直-9 是哈飞按许可证造的海豚 2（AS365N），外形同一个——用 helijah 的海豚（同直-8、虎式、UH-1N 一个作者）。
+    #   主旋翼四片（Object_6）、11 片涵道尾桨（Object_3，尾梁末端的薄圆盘）；座舱仪表是 FlightGear 公用的仪表贴图、仪表玻璃：去掉
+    'z9w': {
+        'ids': ['z9w'],
+        'credit': credit('直-9W（海豚 2）', 'Airbus-Helicopter S365 Dauphin', 'helijah', '43d8641e790c45cbb698773cbc9ad51c', 'airbus-helicopter-s365-dauphin') + '（改动：原来法国海军的涂装换成陆航橄榄绿、红五星，tools/models/z9w_livery.py）',
+        'fwd': '-x', 'up': '+y', 'scale': 1.0,   # 旋翼直径 11.94 米（同真机）
+        'dropmat': [r'^DefaultWhite_(?!texture|interior|mainrotor|seats)', r'^transparent_NONE$'],
+        'nodes': {r'^Object_6$': ('Rotor', 'rotor'), r'^Object_3$': ('TRotor', 'trotor')},
+    },
+    # 直-10、直-10W（12-01）：模型文件是用户给的，用户说已经拿到使用授权——原上传者 42manako 在 Sketchfab 上写的是从游戏里提取的
+    #   （直-10：《闪点行动：龙腾》；直-10W：材质路径是《战地 4》的数据包），署名照实写上来源和用户的说明
+    #   直-10：三个网格——机身（Mesh_0198）、尾桨（Mesh_0199，右边）、主旋翼（Mesh_0200，五片桨）；机头朝 +z，长度单位约 3 厘米
+    'z10': {
+        'ids': ['z10'],
+        'credit': '直-10：Changhe Z-10，原上传者 42manako（https://sketchfab.com/3d-models/changhe-z-10-519df675d6c9482f8caae4b9ed6fa90a，'
+                  '页面标 CC-BY，简介写着从《闪点行动：龙腾》提取）；模型文件是用户 12-01 给的（changhe-z-10.zip），用户说明已取得使用授权',
+        'fwd': '+z', 'up': '+y', 'scale': 0.0312,   # 机身 14.2 米（真机 14.15）
+        'nodes': {r'^Mesh_0200$': ('Rotor', 'rotor'), r'^Mesh_0199$': ('TRotor', 'trotor')},
+        # 短翼外侧挂点下自带的四联装导弹架：tools/models/heli_strip.py 先用 Blender 删掉（跟短翼焊在一起，按连通块挑不出来），游戏按选的挂载另画
+    },
+    #   直-10W：OBJ + 一张贴图（tools/models/obj2glb_z10w.py 用 Blender 转成 GLB，去掉模糊桨盘、贴花）；单位是英寸；
+    #   主旋翼桨叶 Z10_M009 + 桨毂 Z10_M011、尾桨叶 Z10_M012 + 尾桨毂 Z10_M010
+    'z10w': {
+        'ids': ['z10w'],
+        'credit': '直-10W：Changhe Z-10W，原上传者 42manako（https://sketchfab.com/3d-models/changhe-z-10w-617cb4a91dfd4eaaa59161e06691df7f，'
+                  '页面标 CC-BY，简介写着从《战地 3》提取，材质路径是《战地 4》的数据包）；模型文件是用户 12-01 给的（changhe-z-10w.zip），用户说明已取得使用授权',
+        'fwd': '+z', 'up': '+y', 'scale': 0.0254,   # 机身 14.05 米（真机 14.15）、旋翼直径 13.4 米
+        'nodes': {r'^Z10_M0(09|11)': ('Rotor', 'rotor'), r'^Z10_M01[02]': ('TRotor', 'trotor')},
+    },
+    # 直-21、卡-58「黑色幽灵」（12-01）：aidenblakeordonez 的模型（CC-BY），用户说认识作者、两个都是他自己做的
+    'z21': {
+        'ids': ['z21'],
+        'credit': credit('直-21', 'Mw_z-21', 'aidenblakeordonez', 'c91788d672d84eb2bc283eaca25e93ae', 'mw-z-21') + '（用户 12-01 说认识作者、模型是他自己做的）',
+        'fwd': '-x', 'up': '+y', 'scale': 450.0,   # 机身 15.4 米
+        'nodes': {r'^Z21_(Rotor|Blades)_01': ('Rotor', 'rotor'), r'^Z21_(Rotor|Blades)_02': ('TRotor', 'trotor')},
+    },
+    'ka58': {
+        'ids': ['ka58'],
+        'credit': credit('卡-58 黑色幽灵', 'KA 58 BLACK GHOST', 'aidenblakeordonez', '5305ff140fb34391b1a521b3597f9c3d', 'ka-58-black-ghost') + '（用户 12-01 说认识作者、模型是他自己做的）',
+        'fwd': '-x', 'up': '+y', 'scale': 611.0,   # 旋翼直径 14.5 米（同卡-52）、机身 15 米
+        # 共轴双旋翼：上面那副 Rotor2、下面那副 Rotor（反着转，AirDefs 的 dir）
+        'nodes': {r'^KA58Stealth_(Rotor|Blades)_01': ('Rotor2', 'rotor'), r'^KA58Stealth_(Rotor|Blades)_02': ('Rotor', 'rotor')},
+    },
     'z8': {
         'ids': ['z8'],
         'credit': credit('直-8（超黄蜂）', 'Aérospatiale SA 321 Super Frelon', 'helijah', '941cbf9f814f460aa97d653f7d637378', 'aerospatiale-sa-321-super-frelon'),

@@ -125,17 +125,23 @@ function WreckFx.init(G)
   end
 
   ---------------------------------------------------------------- 爆炸的各层（q = 火球半径 R / 14，主战坦克 1 上下；按 1.2 倍一档建发射器）
+  -- 12-01（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：车上炸开的火不再是往四面八方胀的一个球——
+  --   火球芯、翻滚的火从车身上扁扁的一片里往上冲（两边张开 50～55°），黑烟往上翻成一根烟柱、越高越大（蘑菇头）；
+  --   飞机、直升机在半空炸开（airBlastFx）照旧往四面八方（var "A"）；闪光小一圈
   VL.def("wFlash", function(q)   -- A0 闪光
     local R = 14 * q
-    return { tex = TX.GLOW, life = { 0.14, 0.2 }, spd = { 0, 0 }, size = seq(0, R * 2, 1, R * 3.6), tr = seq(0, 0, 1, 1),
+    return { tex = TX.GLOW, life = { 0.14, 0.2 }, spd = { 0, 0 }, size = seq(0, R * 1.4, 1, R * 2.5), tr = seq(0, 0, 1, 1),
       col = cs(RGB(255, 250, 236), RGB(255, 200, 140)), le = 1, li = 0, bright = 6, z = 4, prio = 1 }
   end)
-  VL.def("wCore", function(q)   -- A1 火球芯：从车里一个球里往外胀开
+  VL.def("wCore", function(q, v)   -- A1 火球芯：从车身上往上冲（var A：半空炸开，往四面八方胀）
     local R = 14 * q
-    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 5, acc = V(0, R * 0.8, 0), rot = 90,
-      size = seq(0, R * 0.6, 0.3, R * 1.3, 1, R * 1.6), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
+    local a = v == "A"
+    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = a and { R * 0.6, R * 1.6 } or { R * 0.9, R * 2.2 }, spread = a and 180 or 55, drag = 5,
+      acc = V(0, R * (a and 0.8 or 1.2), 0), rot = 90,
+      size = seq(0, R * 0.6, 0.3, R * 1.2, 1, R * 1.45), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
       col = cs(0, FIRE_WHITE, 0.32, RGB(255, 238, 196), 0.55, RGB(255, 172, 72), 0.8, RGB(170, 64, 26), 1, RGB(70, 36, 22)),
-      le = 0.95, li = 0, bright = 4, z = 3, shape = { "Sphere", "Volume", "Outward" }, box = V(R * 0.8, R * 0.8, R * 0.8), prio = 1 }
+      le = 0.95, li = 0, bright = 4, z = 3, shape = a and { "Sphere", "Volume", "Outward" } or nil,
+      box = a and V(R * 0.8, R * 0.8, R * 0.8) or V(R * 0.9, R * 0.3, R * 0.9), prio = 1 }
   end)
   VL.def("wHeart", function(q)   -- A1′ 白热的芯（用户 11-28「战雷的火中心偏白」）：火球正中几团叠加发光的白光，比火球芯活得久一点，慢慢转金黄、淡掉
     local R = 14 * q
@@ -143,20 +149,22 @@ function WreckFx.init(G)
       size = seq(0, R * 0.8, 0.35, R * 1.35, 1, R * 1.1), tr = seq(0, 0.15, 0.55, 0.4, 1, 1),
       col = cs(0, RGB(255, 255, 250), 0.5, RGB(255, 244, 214), 1, RGB(255, 200, 120)), le = 1, li = 0, bright = 4, z = 3, prio = 1 }
   end)
-  VL.def("wFire", function(q)   -- A2 翻滚的火：往外滚、被空气挡住、往上卷
+  VL.def("wFire", function(q, v)   -- A2 翻滚的火：往上冲、被空气挡住、往上卷（var A：半空，往四面八方）
     local R = 14 * q
-    return { tex = TX.FIRE, life = { 1.0, 2.0 }, spd = { R * 0.8, R * 2.4 }, spread = 180, drag = 4, acc = V(0, R * 1.1, 0), rot = 70,
+    local a = v == "A"
+    return { tex = TX.FIRE, life = { 1.0, 2.0 }, spd = a and { R * 0.8, R * 2.4 } or { R * 1.0, R * 2.8 }, spread = a and 180 or 50, drag = 4,
+      acc = V(0, R * (a and 1.1 or 1.4), 0), rot = 70, box = (not a) and V(R * 0.9, R * 0.3, R * 0.9) or nil,
       size = seq(0, R * 0.5, 0.25, R * 1.1, 1, R * 0.7), tr = seq(0, 0.05, 0.5, 0.25, 1, 1), col = cs(0, FIRE_WHITE, 0.2, FIRE_PALE, 0.5, FIRE_MID, 1, FIRE_DARK),
       le = 0.9, li = 0, bright = 3.5, z = 2, prio = 1 }
   end)
-  VL.def("wSoot", function(q)   -- A3 黑烟蘑菇：从火球外面翻上去，越升越大、越淡，顺风歪
+  VL.def("wSoot", function(q, v)   -- A3 黑烟蘑菇：从火上面翻上去，越升越大、越淡，顺风歪（var A：半空，往四面八方）
     local R = 14 * q
-    return { tex = TX.SOOT, life = { 9, 15 }, spd = { R * 0.5, R * 1.5 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
+    return { tex = TX.SOOT, life = { 9, 15 }, spd = { R * 0.5, R * 1.5 }, spread = (v == "A") and 180 or 32, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
       size = seq(0, R * 0.7, 0.2, R * 1.6, 1, R * 3.4), tr = seq(0, 1, 0.05, 0.08, 0.4, 0.18, 0.75, 0.55, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
   end)
-  VL.def("wEdge", function(q)   -- A3 外沿浅一点的烟
+  VL.def("wEdge", function(q, v)   -- A3 外沿浅一点的烟
     local R = 14 * q
-    return { tex = TX.SMOKE, life = { 9, 15 }, spd = { R * 0.6, R * 1.6 }, spread = 180, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
+    return { tex = TX.SMOKE, life = { 9, 15 }, spd = { R * 0.6, R * 1.6 }, spread = (v == "A") and 180 or 40, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
       size = seq(0, R * 0.8, 0.2, R * 1.8, 1, R * 3.6), tr = seq(0, 1, 0.05, 0.1, 0.4, 0.28, 0.75, 0.6, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
   end)
   VL.def("wSpark", function()   -- A4 火星：往四周上方撒，顺着飞的方向拉成线，带重力落
@@ -341,10 +349,10 @@ function WreckFx.init(G)
       local qx, qz = p.X + math.cos(a) * rr, p.Z + math.sin(a) * rr
       VL.emit("eCloud", S * 0.9, upCF(V(qx, groundAt(V(qx, p.Y, qz)) + 1.5 * S, qz), UP), N(2, k), code)
     end
-    for i = 1, 5 do
+    for i = 1, 5 do   -- 12-01：一团团往上叠成一根烟柱（原来在火球四周随机一圈）
       local a = (i / 5) * 2 * math.pi + math.random() * 0.8
-      local rr = R * 0.5 * (0.3 + 0.7 * math.random())
-      VL.emit("eBillow", S * ((i % 2 == 0) and 0.85 or 1.1), CF(p + V(math.cos(a) * rr, R * (0.4 + 0.8 * math.random()), math.sin(a) * rr)), N(2, k), code .. "b")
+      local rr = R * 0.25 * (0.3 + 0.7 * math.random())
+      VL.emit("eBillow", S * ((i % 2 == 0) and 0.85 or 1.1), upCF(p + V(math.cos(a) * rr, R * (0.5 + 0.45 * (i - 1) + 0.2 * math.random()), math.sin(a) * rr), UP), N(2, k), code .. "b")
     end
   end
 
@@ -826,6 +834,18 @@ function WreckFx.init(G)
       VL.emit("wCrewSmoke", 1, upCF(p, UP), N(6, k))
       heavyBurn(M, false)
     end
+    -- 热气（12-01 用户「也没有热浪」）：烧着的车壳上方一晃一晃——头 60 秒大火浓，60～150 秒火小一半（View.lua 残骸烧的三段）、热气也少一半；
+    --   车壳没了就停
+    if (ammo or why == "fire") and VL.hazeRise then
+      local model = M.model
+      local function alive() return model == nil or model.Parent ~= nil end
+      local hp = base.Position + V(0, H * 1.1, 0)
+      local hr = math.clamp(math.max(L, W) * 0.45, 5, 12)
+      VL.hazeRise(hp, hr, 60, ammo and 4.5 or 3.5, alive)
+      task.delay(60, function()
+        if alive() then VL.hazeRise(hp, hr * 0.8, 90, 2, alive) end
+      end)
+    end
     -- 地面烧焦（殉爆、烧毁的）：跟着残骸的模型，残骸没了一起没
     if (ammo or why == "fire") and M.model then
       local ok = pcall(scorch, base, L, W, M.model)
@@ -878,10 +898,10 @@ function WreckFx.init(G)
         local m = (i == 1) and 0.8 or 0.5
         local qq = R * ((i == 1) and 1 or (0.7 + 0.35 * math.random())) / 14
         VL.emit("wHeart", qq, CF(q), N(3 * m, k))
-        VL.emit("wCore", qq, CF(q), N(12 * m, k))
-        VL.emit("wFire", qq, CF(q), N(20 * m, k))
-        VL.emit("wSoot", qq, CF(q), N(14 * m, k))
-        VL.emit("wEdge", qq, CF(q), N(4 * m, k))
+        VL.emit("wCore", qq, CF(q), N(12 * m, k), "A")
+        VL.emit("wFire", qq, CF(q), N(20 * m, k), "A")
+        VL.emit("wSoot", qq, CF(q), N(14 * m, k), "A")
+        VL.emit("wEdge", qq, CF(q), N(4 * m, k), "A")
         if i > 1 then
           VL.emit("wFlash", qq * 0.8, CF(q), 1)
           if G.flash then G.flash(q, RGB(255, 186, 110), 40, 6, 0.3, DAY) end
