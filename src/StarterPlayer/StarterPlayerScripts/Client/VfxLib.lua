@@ -714,7 +714,6 @@ function VfxLib.new(G, FXF)
     s.f.Rate, s.k.Rate = 12 * kb, 3 * kb
     s.t0, s.till, s.free = now, now + secs, now + secs + 6
     L.stat.burners += 1
-    if L.hazeRise then L.hazeRise(pos, math.max(4, R * 0.5), secs, 1.6 + R * 0.04) end   -- 坑里的火上面一晃一晃的热气
     return s
   end
   function L.burnersLive()
@@ -723,106 +722,11 @@ function VfxLib.new(G, FXF)
     return n, #BU
   end
 
-  ---------------------------------------------------------------- 热浪（12-01 用户「目前的爆炸特效很一般也没有热浪」）
-  --   Roblox 没有自定义着色器；玻璃（Glass）材质的半透明零件会把它背后的画面折射一下——拿它做热浪：
-  --   L.hazeRise：火上方、燃烧的地方一串玻璃团慢慢往上飘、大小一抖一抖地变——背后的东西一晃一晃（热气）
-  --   （原来爆炸那一下还有一个往外胀的玻璃球冲击波：用户 12-01 说爆炸「像一个球型」，去掉了）
-  --   同时最多 HZ_MAX 团（满了最旧的让位）；画质低（perfK < 0.6）少画
-  local HZ, HZ_MAX = {}, 56
-  local hzOn = 0
-  local function hzNew()
-    local p = Instance.new("Part")
-    p.Name = "Haze"
-    p.Shape = Enum.PartType.Ball
-    p.Material = Enum.Material.Glass
-    p.Reflectance = 0
-    p.Color = RGB(255, 250, 244)
-    p.Transparency = 1
-    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-    p.Size = V(1, 1, 1)
-    p.CFrame = HIDE
-    p.Parent = POOL
-    return { p = p, on = false, t0 = 0 }
-  end
-  local function hzTake()
-    local now = os.clock()
-    local old = nil
-    for _, h in ipairs(HZ) do
-      if not h.on then return h end
-      if not old or h.t0 < old.t0 then old = h end
-    end
-    if #HZ < HZ_MAX then
-      local h = hzNew()
-      HZ[#HZ + 1] = h
-      return h
-    end
-    return old   -- 满了：最旧的让位
-  end
-  -- 热气：pos 火的中心、R 火有多大（格）、secs 冒多久、rate 每秒几团；alive（可不给）返回 false 就停（残骸没了）
-  --   离镜头 HZ_FAR 格以外的不发（玻璃团远了也看不出扭）；同时冒热气的地方多了，每处照样发、池子满了最旧的让位
-  local RISERS = {}
-  local HZ_FAR = 1600
-  function L.hazeRise(pos, R, secs, rate, alive)
-    local k = math.clamp(G.perfK or 1, 0.3, 1.2)
-    if k < 0.6 then rate *= 0.4 end
-    RISERS[#RISERS + 1] = { pos = pos, R = R, till = os.clock() + secs, rate = rate * k, acc = 0, alive = alive }
-  end
-  local function hzRiseOne(r)
-    local h = hzTake()
-    if not h.on then hzOn += 1 end
-    local R = r.R
-    local a = math.random() * math.pi * 2
-    local d = R * 0.45 * math.random()
-    h.on, h.t0, h.dur = true, os.clock(), 1.3 + math.random() * 1.0
-    L.stat.haze = (L.stat.haze or 0) + 1
-    h.pos = r.pos + V(math.cos(a) * d, R * (0.3 + 0.4 * math.random()), math.sin(a) * d)
-    h.vy = R * (0.35 + 0.3 * math.random()) + 4
-    h.size = math.min(R * (0.35 + 0.3 * math.random()), 7)   -- 一团不超过 7 格：大炸弹上面一个个大玻璃团看着像泡泡（12-01「像一个球型」）
-    h.ph, h.fq = math.random() * 6.28, 3 + math.random() * 3
-    h.tr0 = 0.86 + 0.05 * math.random()
-    h.drift = V((math.random() - 0.5) * 3, 0, (math.random() - 0.5) * 3)
-  end
-  local function hzStep(dt, now)
-    -- 发热气
-    local cam = workspace.CurrentCamera
-    local cp = cam and cam.CFrame.Position
-    for i = #RISERS, 1, -1 do
-      local r = RISERS[i]
-      if now > r.till or (r.alive and not r.alive()) then
-        table.remove(RISERS, i)
-      elseif cp and (r.pos - cp).Magnitude > HZ_FAR then
-        r.acc = 0
-      else
-        r.acc += dt * r.rate
-        while r.acc >= 1 do
-          r.acc -= 1
-          hzRiseOne(r)
-        end
-      end
-    end
-    if hzOn <= 0 then return end
-    for _, h in ipairs(HZ) do
-      if h.on then
-        local u = (now - h.t0) / h.dur
-        if u >= 1 then
-          h.on = false
-          hzOn -= 1
-          h.p.Transparency = 1
-          h.p.CFrame = HIDE
-        else
-          local age = now - h.t0
-          local wob = 1 + 0.16 * math.sin(h.ph + age * h.fq * 6.28) + 0.08 * math.sin(h.ph * 1.7 + age * h.fq * 11)
-          local sz = h.size * (0.7 + 0.6 * u) * wob
-          h.p.Size = V(sz * (1 + 0.1 * math.sin(age * 9 + h.ph)), sz * 1.25, sz)
-          h.p.CFrame = CFrame.new(h.pos + V(0, h.vy * age, 0) + h.drift * age)
-          -- 淡入、淡出（中间最扭）
-          local f = math.min(1, u / 0.15) * math.min(1, (1 - u) / 0.35)
-          h.p.Transparency = 1 - (1 - h.tr0) * f
-        end
-      end
-    end
-  end
-  function L.hazeLive() return hzOn, #HZ, #RISERS end
+  ---------------------------------------------------------------- 热浪：不做
+  --   12-01 做过一版（用户「目前的爆炸特效很一般也没有热浪」）：火上方一串玻璃（Glass）材质的半透明团往上飘、大小一抖一抖，
+  --   拿玻璃的折射当热气。同一天用户「坦克爆炸目前是在冒泡泡」「算了热浪不做了你把那个去掉吧」——看着就是一串泡泡，整套拆了
+  --   （L.hazeRise、玻璃团的池子、每帧那段；爆炸、弹坑的火、烧着的残骸都不再调）。
+  --   Roblox 没有自定义着色器，能折射画面的只有玻璃零件，零件有边、有形状，做出来就是泡泡（11-18 飞机喷口那次也是）：别再用玻璃零件做热浪
 
   ---------------------------------------------------------------- 每帧（Fx 的 stepFx 调）
   local slowT = 0
@@ -838,7 +742,6 @@ function VfxLib.new(G, FXF)
       end
     end
     for _, f in ipairs(stepHooks) do f(dt or 1 / 60, now) end
-    hzStep(dt or 1 / 60, now)
     stepWarm()
     slowT += dt or 0
     if slowT < 0.25 then return end

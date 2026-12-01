@@ -1950,9 +1950,6 @@ function Fx.init(G)
         if G.concuss then G.concuss(d, r * 1.8, "bomb") end
         flash(p + V(0, 0.6 * S, 0), RGB(255, 176, 92), math.min(160, 50 + 6 * r), 14, 1.3, { day = VL.DAY_MUL_BIG })
         VL.emit("eFlash", S, CFrame.new(p), 2)
-        if tl <= 2 and d < 2600 then   -- 热浪：火球烧着的时候上面一大片热气
-          VL.hazeRise(p + V(0, 0.6 * S, 0), 3 * S, 2.8, 9)
-        end
         VL.emit("tbFire", S, CFrame.new(p + V(0, 0.6 * S, 0)), (tl >= 3) and 4 or n(12))
         if tl >= 4 then return end
         if tl == 3 then
@@ -2078,11 +2075,7 @@ function Fx.init(G)
     -- E1 白闪、E1' 白热的芯（12-01「内心是白色的」：一闪之后正中还亮着零点几秒的一团白，外面是火）
     VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil)
     VL.emit("eCore", S, upCF(air and p or (p + up * (0.12 * rv)), UP), (tl == 3) and 2 or math.max(2, n(math.min(6, 3 + rv / 12))))
-    -- E1'' 热浪（12-01「目前的爆炸特效很一般也没有热浪」）：火上方一阵一晃一晃的热气（VfxLib 玻璃折射；原来还有一个往外胀的玻璃球冲击波——
-    --   用户同一天说爆炸「像一个球型」，去掉了）
-    if tl <= 2 and d < 2600 and (not water or air) then
-      VL.hazeRise(p + V(0, 0.8 * S, 0), 2 * S, long and 2.6 or 1.3, long and 7 or 5)
-    end
+    -- （热浪不做：12-01 做过一版玻璃团，用户「坦克爆炸目前是在冒泡泡」，拆了——见 VfxLib.lua「热浪：不做」）
     -- E2 火：几团错开、各朝各的方向（12-01「爆炸需要战雷那种不规则的烟雾和火焰」；原来落地是一股 32° 往上喷的火、半空是一个火球）
     local bk = ((heat and 0.75) or (mp and 0.85) or (metal and 0.8) or 1) * ((water and not air) and 0.6 or 1)
     local nf = (tl == 3) and 4 or math.max(3, n(4 * ((heat and 0.75) or 1)))   -- 主团几颗

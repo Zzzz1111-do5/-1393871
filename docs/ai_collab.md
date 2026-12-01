@@ -1111,7 +1111,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     测试 tools/mock/streamfade.lua（[off=1]）、farlod.lua（替身等淡入）。**没试过的**：真 Roblox 里高速飞行时体素地形跟不跟得上（模拟器没有真的流式加载）
   - 热浪撤了（用户「算了热浪不做了你把那个去掉吧」）：AirModels 里 HeatHaze / HazeHL / it.ghaze / AM.HAZE_TR 都删了（中途写过一版没导入时用的玻璃椭球 it.gblob，
     也没留）；aft_engine.py 不再出 Haze_1，aft.glb 34 块、元数据没有 haze（老的 35 块那版导过的照用：AirModels 见到组名 Haze 的不建）。
-    喷口正中还是原来的 HeatShimmer 粒子。爆炸 / 残骸上的热气（VfxLib.hazeRise）没动
+    喷口正中还是原来的 HeatShimmer 粒子。爆炸 / 残骸上的热气（VfxLib.hazeRise，玻璃团往上飘）跟着也拆了——用户紧接着说「坦克爆炸目前是在冒泡泡」：
+    VfxLib 里 L.hazeRise / L.hazeLive / 玻璃团的池子 / hzStep 都删，Fx.lua 爆炸两处、弹坑的火（L.burn）、WreckFx 烧着的残骸不再调。
+    **别再用玻璃零件做热浪**（11-18 喷口、12-01 爆炸和喷口，三次都被说成泡泡）
+  - 本机摆的东西也淡入：Client/Scenery.lua 从没有到有的石头 / 灌木 / 椰枣树 G.fadeIn(inst.parts)（头一遍摆满以前不淡；换远近版本的不淡）；
+    沙漠图 D.rock 720 K、D.bush 450 K（原来 480 / 300）
+  - 烘焙地形的进度写在 Studio 画面上：PluginTasks.lua 在 CoreGui 放一行大字（TerrainBake 多一个进度回调）
   - 「我召唤飞机后开一会就会死」：Fly.lua 撕翼原来拿真空速跟 D.vne × 1.03 比。FlightModel.lua 新加 FM.vneLim(D, 有没有加力, 自己给的门槛) → 表速门槛（不低于
     海平面开加力平飞极速 × 1.10）、马赫数上限（D.mmo 或 2.6），FM.overK(门槛, 马赫上限, 真空速, 高度) → 占几成、表速。Fly.lua：st.vneI / st.machLim / st.overK / st.ias，
     超速保护（0.93 收到军推、0.97 收到慢车）所有操纵方式都有（原来只有鼠标瞄准）。测试 tools/test/vnelim.luau（26 型：平飞极速最多占 0.91；20 型带加力俯冲还是会超）。

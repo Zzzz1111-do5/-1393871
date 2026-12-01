@@ -855,18 +855,7 @@ function WreckFx.init(G)
       VL.emit("wCrewSmoke", 1, upCF(p, UP), N(6, k))
       heavyBurn(M, false)
     end
-    -- 热气（12-01 用户「也没有热浪」）：烧着的车壳上方一晃一晃——头 60 秒大火浓，60～150 秒火小一半（View.lua 残骸烧的三段）、热气也少一半；
-    --   车壳没了就停
-    if (ammo or why == "fire") and VL.hazeRise then
-      local model = M.model
-      local function alive() return model == nil or model.Parent ~= nil end
-      local hp = base.Position + V(0, H * 1.1, 0)
-      local hr = math.clamp(math.max(L, W) * 0.45, 5, 12)
-      VL.hazeRise(hp, hr, 60, ammo and 4.5 or 3.5, alive)
-      task.delay(60, function()
-        if alive() then VL.hazeRise(hp, hr * 0.8, 90, 2, alive) end
-      end)
-    end
+    -- （烧着的车壳上方的热气不做：12-01 做过一版玻璃团往上飘，用户「坦克爆炸目前是在冒泡泡」，拆了——见 VfxLib.lua「热浪：不做」）
     -- 地面烧焦（殉爆、烧毁的）：跟着残骸的模型，残骸没了一起没
     if (ammo or why == "fire") and M.model then
       local ok = pcall(scorch, base, L, W, M.model)
