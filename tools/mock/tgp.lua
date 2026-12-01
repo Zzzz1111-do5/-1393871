@@ -12,7 +12,7 @@ local check = T.check
 
 local G = T.boot()
 G.fortsHold = true
-G.aiVehOff = true   -- 靶车别让电脑开走（测试里挪它、抬它都按 PivotTo）
+G.aiVehOff = true   -- 靶车别让电脑开走（测试里直接挪它的判定盒）
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 120)
 local me = T.join("P1", 6302, true)
