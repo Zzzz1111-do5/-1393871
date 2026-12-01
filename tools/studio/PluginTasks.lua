@@ -90,8 +90,49 @@ return function(ctx)
 		end
 		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙阿哈加尔图（" .. tostring(ver)
 			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
-		local okB, err = pcall(function() require(tb)("hoggar") end)
+		-- 12-01（用户「然后就是游戏现在非常的卡」）：烘焙要几分钟，原来只在 Output 里报进度——没看 Output 就点了「开始」的话，
+		--   这一局的地形是半截的、服务器还要在后台重写一遍（很卡、地面一块块冒出来）。在 Studio 的画面正上方写一行大字：正在烘焙、到百分之几、完了提醒保存
+		local gui, label = nil, nil
+		pcall(function()
+			gui = Instance.new("ScreenGui")
+			gui.Name = "TotalWarBake"
+			gui.DisplayOrder = 1000
+			label = Instance.new("TextLabel")
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.new(0.5, 0, 0, 12)
+			label.Size = UDim2.fromOffset(760, 56)
+			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+			label.BackgroundTransparency = 0.15
+			label.TextColor3 = Color3.fromRGB(255, 214, 120)
+			label.Font = Enum.Font.GothamBold
+			label.TextSize = 18
+			label.TextWrapped = true
+			label.Text = "全面大战场：正在烘焙地形 0%（要几分钟）——烘完以前先不要点「开始」"
+			label.Parent = gui
+			gui.Parent = game:GetService("CoreGui")
+		end)
+		local function say(text, col)
+			if label then pcall(function() label.Text = text if col then label.TextColor3 = col end end) end
+		end
+		local done = false
+		local phase, last = 1, 0   -- 进度分两段报（先基地一带、再整张图，各从 0 到 1）：拼成一个不回头的百分比（前一段算三成）
+		local okB, err = pcall(function()
+			done = require(tb)("hoggar", function(k)
+				k = math.clamp(tonumber(k) or 0, 0, 1)
+				if k < last - 0.5 then phase = 2 end
+				last = k
+				local pct = (phase == 1) and (k * 30) or (30 + k * 70)
+				say(string.format("全面大战场：正在烘焙地形 %d%%（要几分钟）——烘完以前先不要点「开始」", math.floor(pct)))
+			end) == true
+		end)
 		if not okB then warn("[全面大战场] 烘焙地形出错：" .. tostring(err)) end
+		if okB and done then
+			say("全面大战场：地形烘焙完了——现在按 ⌘S（Ctrl+S）保存，然后再点「开始」", Color3.fromRGB(140, 230, 150))
+			task.delay(45, function() if gui then pcall(function() gui:Destroy() end) end end)
+		else
+			say("全面大战场：地形没烘完（看 Output）——不要保存，重新打开地点再插入一次更新包", Color3.fromRGB(255, 120, 110))
+			task.delay(30, function() if gui then pcall(function() gui:Destroy() end) end end)
+		end
 	end)
 	if (ctx.ver or 1) < 2 then
 		task.delay(1, fix)
