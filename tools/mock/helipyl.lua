@@ -14,9 +14,10 @@ G.aiVehOff = true
 local RS = R.services.ReplicatedStorage
 local IA = R.require(RS:FindFirstChild("ImportedAir"))
 local AD = R.require(RS:FindFirstChild("AirDefs"))
-local IDS = { "ah1s", "ah1w", "ah64e", "ka52", "mi24", "mi28", "tiger", "uh60", "z20", "uh1n", "mi8", "z8" }
+local IDS = { "ah1s", "ah1w", "ah64e", "ka52", "mi24", "mi28", "tiger", "uh60", "z20", "uh1n", "mi8", "z8",
+  "ah1z", "oh58d", "rah66", "mh60l", "ah64a", "ah64d" }   -- 12-01 美国直升机
 local CX = { ah1s = 0.5 }   -- 原模型机身中线（挂点对着它对称）
-local UTIL = { uh60 = { own = true }, z20 = { own = true }, uh1n = { side = 3.35, dz = -5.69 }, mi8 = { side = 3.39, dz = -8.6 }, z8 = { side = 4.6, dz = -4.85 } }
+local UTIL = { uh60 = { own = true }, z20 = { own = true }, mh60l = { own = true }, uh1n = { side = 3.35, dz = -5.69 }, mi8 = { side = 3.39, dz = -8.6 }, z8 = { side = 4.6, dz = -4.85 } }
 local keyOf = {}
 for _, id in ipairs(IDS) do
   local d = AD.get(id)

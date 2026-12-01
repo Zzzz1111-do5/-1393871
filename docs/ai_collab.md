@@ -1074,3 +1074,16 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   直升机悬停定高的前馈 ff 把平移升力 etl、地效 ige 也算进去（etl / ige 挪到悬停那段前面算，原来只补桨盘倾斜，平移 3 秒飘高 6 格）。
   WtFlight 直升机参数表 rh ≥ 17、字号 ≥ 14（比飞机 13 大一号）。tgp.lua：seat(dx, dz) 挪车后车底贴模拟器地形；④ 投弹前把飞机放到
   车南边「0.8 × 速度 × 落地时间 + 3.5 秒」、离车高 3200 格（原来前几项飞完已经到车跟前，炸弹导引减不下那么多速度）；③ 加跟踪门一项。
+- **制导炸弹落地时间（12-01）**：Air.lua guideBomb、Fly.lua bombNow / 吊舱页 tti 原来 t = (vy + √(vy² + 2gh)) / g（vy 往下为正），符号反了——
+  往下掉得越快多算越多，导引一直减横向速度，激光 / 卫星弹投近；改成 (−vy + √…) / g。tgp.lua 全过（离车 7936 格投，落在车旁 5 格）。
+  tgp.lua 还改了：挪鼠标走 R.mouseDelta（真走 Fly.lua 鼠标那段）、服务器那边的时间比 R.clock()（测试脚本的 os.clock 是 CPU 时间）、
+  投弹前挪飞机同 aircam.lua（G.moveEnt + jet.syncT，不然服务器当成瞬移拉回去）。
+- **B 第二十二包：美国直升机**（用户 12-01「给美再做些直升机」「黑鹰也做一下」）：sf_air.py 加 ah1z（DevPoly3D，短翼网格按连通块只留翼板：wmax）、
+  oh58d（Sujal Patil，旋翼按节点正则、桅顶瞄准球和支柱留机身；右挂架原模型的火箭巢 drop；**32 万面→14 万**：slim_glb.py cap=140000,uvlock=1
+  ——新加的 uvlock 锁开口边（glTF 导进来贴图接缝两边是两份顶点），不锁尾翼贴图会歪；**贴图 25→9.5 MB**：新工具 tools/models/texslim.py，颜色 1024、
+  法线 / 金属粗糙度 512）、rah66（Mirza Arrafi，按材质合并的网格：旋翼 / 涵道尾桨 / 炮都按位置用 comp 挑；炮用 comp 的 g = Gun / GunY，
+  gunsplit 在合并后的网格上挑会把炮管和炮身焊成一块）。air2glb PYL_FIX 加 ah1z（翼尖导轨在翼板外头）、oh58d（右挂架）。
+  AirDefs：ah1z、oh58d（eoPos：吊舱镜头位置，Fly.lua PD.eye 优先用它）、rah66、ah64a / ah64d（hv ah64e、like）、mh60l（hv uh60、like；
+  addParts：AirModels 按型号补的方块，元数据坐标）；新武器 m230e（固定朝前的 M230）、m296、xm301、hydra7（七管巢，WeaponModels pod）。
+  TechTree 美国直升机树 + 6；Lang / 四个语言包 veh.*、aw.* / aws.*；Radars RCS；vehicons.mjs AIR 表 + vehpics --merge + hudicons（增量）+ picatlas；
+  AirHud 左上侧影：借模型的型号退回 d.like 的图。测试 tools/mock/usheli.lua（新）、helipyl.lua 加了这六型。
