@@ -16,6 +16,7 @@
 --   HudArt 驾驶界面的抗锯齿图标（HudIcons：每辆车侧面的全息图、六边形、炮弹……）解成 EditableImage
 --   Shock 震荡（近处爆炸：耳鸣、别的声音发闷、画面一白一糊）
 --   Coins 左上角的金币牌子（菜单里一直显示，打仗时金币变了亮几秒）
+--   Armory 武器测试场（机库「武器测试场」：自己飞 / 走的镜头、准星打出游戏里所有能打的东西，三排靶子；服务器 Main/Armory.lua）
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local LocalizationService = game:GetService("LocalizationService")
@@ -120,7 +121,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")

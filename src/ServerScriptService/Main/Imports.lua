@@ -178,6 +178,28 @@ function Imports.init(G)
         if not any and #keys > 0 then table.insert(none, id .. "（" .. file(keys[1]) .. "）") end
       end
     end
+    -- 发动机后段的精细模型（models/air/aft.glb，12-01）：不是哪一型飞机的蒙皮，上面那张表里没有——单独说一声用没用上
+    --   （用户 12-01 换了脚本说「跟之前的发动机建模和尾焰也没变啊」：没导入这个文件的话喷口照旧，要让人一眼看得出来）
+    local aftInfo = IA.m.aft
+    if aftInfo and aftInfo.parts then
+      local f = dest.A:FindFirstChild("aft")
+      local total, miss, lost = 0, 0, {}
+      for name in pairs(aftInfo.parts) do
+        total += 1
+        if not (f and f:FindFirstChild("A_aft__" .. name)) then
+          miss += 1
+          if #lost < 6 then table.insert(lost, name) end
+        end
+      end
+      if not f then
+        warn("[全面大战场] 发动机后段的新模型还没导入：喷口、喷口里面都还是老样子——Studio「导入 3D」导入 models/air/aft.glb（导进 Workspace 就行），保存，再开始游戏")
+      elseif miss > 0 then
+        warn(string.format("[全面大战场] 发动机后段的模型 aft.glb 缺 %d / %d 块（%s%s）：%s", miss, total, table.concat(lost, "、"), (miss > #lost) and "……" or "",
+          (miss > total * 0.25) and "缺得太多，游戏不用它——删掉这些 A_aft__ 开头的零件重新导入一次" or "缺得不多，照样用"))
+      else
+        print("[全面大战场] 发动机后段的新模型用上了（aft.glb，" .. total .. " 块）：圆喷口的战斗机换整套喷口，别的喷气机换喷口里面")
+      end
+    end
     if #none > 0 then print("[全面大战场] 这些飞机还没导入原模型，用零件拼的：" .. table.concat(none, "、") .. "——Studio「导入 3D」导入 models/air/ 下对应的文件") end
     if #partial > 0 then warn("[全面大战场] 这些飞机的原模型缺块太多，用零件拼的（重新导入一次）：" .. table.concat(partial, "、")) end
   end

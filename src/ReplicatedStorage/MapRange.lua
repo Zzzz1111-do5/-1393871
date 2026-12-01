@@ -6,7 +6,10 @@
 --   · 西边一条 3600 格（约 1.3 公里）的跑道（东西向），北边停机坪、机库、塔台：试飞的飞机停在跑道东头，朝西起飞
 --   · 挡弹墙北面是空中靶区：对地的靶车、靶机绕着它飞
 --   · 射击线东头直升机坪
---   · 四周几座丘陵（远景，也挡一挡视线），再往外一圈平地铺到 ±12288，更外面是客户端跟着镜头的平地（Scenery.lua）
+--   · 四周几座丘陵（远景，也挡一挡视线），再往外一圈平地铺到 ±12288（体素到这儿为止）
+--   · ±12288 外面接着有起伏（12-01 用户「这个目前远处地型裁剪的太狠了看起来很出戏」：原来外面是一圈跟着镜头的平地，
+--     镜头外三万格就没了，试飞一升高十来公里外地就断了、露出天）：作战区里缓缓的丘陵，再往外一圈山，一直铺到天边——
+--     客户端照这里的高度函数用楔形零件拼（Client/HoggarFar.lua，同阿哈加尔的远处地形；R.FAR_T）
 --   地形不比战场：大部分是平地（开服时 FillBlock 一大块一大块铺，几秒钟），只有挡弹墙、丘陵按高度逐列写体素
 local Zones = require(script.Parent:WaitForChild("Zones"))
 
@@ -81,9 +84,26 @@ local function relief(u, w)
   end
   return max(h, 0)
 end
--- 平地就是平的（开服时整片 FillBlock 铺在 PLAIN，按高度函数逐列写的只有挡弹墙和丘陵：高度函数要和真地形对得上，车、靶子摆得平）
+-- ±R（体素铺到的地方）外面的起伏：±R 以内是 0（体素那片照旧），出了 ±R 慢慢长出来，接缝处和体素一样高
+--   · 作战区（±PLAY）里：缓丘，一两百格高、坡缓——客户端楔形拼的三角形和这个函数差得不多，服务器判撞地放宽的 60 格（MapHoggar.farTol）够
+--   · 作战区再往外六千格起：一圈山（最高两千多格，约 900 米），飞机掉头的那圈里还矮，再往外才高起来；远远看过去天边是连着的山
+local function farRelief(u, w)
+  local cheb = max(abs(u), abs(w))
+  local d = cheb - R.R
+  if d <= 0 then return 0 end
+  local h = 170 * smooth(0, 3200, d) * clamp(0.5 + 0.9 * noise(u / 4600, w / 4600, 11.3) + 0.3 * noise(u / 1700, w / 1700, 23.7), 0, 1.5)
+  local km = smooth(R.PLAY + 6000, R.PLAY + 26000, cheb)
+  if km > 0 then
+    local r = 1 - abs(noise(u / 9500, w / 9500, 5.1))
+    h += 2600 * km * (0.3 + 0.7 * r * r) * (0.75 + 0.25 * noise(u / 2900, w / 2900, 7.7))
+  end
+  return h
+end
+R.farRelief = farRelief
+-- 平地就是平的（开服时整片 FillBlock 铺在 PLAIN，按高度函数逐列写的只有挡弹墙和丘陵：高度函数要和真地形对得上，车、靶子摆得平）；
+--   ±R 外面加上远处的起伏（farRelief：体素那片里是 0）
 function R.heightLocal(u, w)
-  return PLAIN + relief(u, w)
+  return PLAIN + relief(u, w) + farRelief(u, w)
 end
 function R.height(x, z) return R.heightLocal(x - RX, z - RZ), 1e9 end
 function R.ground(x, z) return R.heightLocal(x - RX, z - RZ) end
@@ -154,8 +174,33 @@ function R.navBlocked() return false end
 function R.segBlocked() return false end
 function R.roadDist() return 1e9 end
 
--- 客户端跟着镜头铺的远处平地（Scenery.lua）：草地，顶面和平地一样高
-R.FAR = { color = Color3.fromRGB(80, 108, 56), mat = "Grass", y = PLAIN - 0.5 }
+-- 客户端跟着镜头铺的远处平地（Scenery.lua）：草地，沉在平地底下 6 格——上面是体素（±R 以内）、远处地形的楔形（±R 外面），
+--   它只在这两样还没出来的地方垫着（原来顶面正好和平地一样高，和体素平地抢深度）
+R.FAR = { color = Color3.fromRGB(112, 116, 60), mat = "Grass", y = PLAIN - 6.5 }
+
+-- 远处地形（客户端 HoggarFar.lua 照这个拼；同阿哈加尔的 HoggarTerrain：CORE 里是体素不拼、sample 高度、material 材质名、COLORS 颜色）
+--   材质：草地、几片深草、裸土；陡的地方土、更陡的岩石；山上高处土和岩石
+function R.farMat(u, w, h, slope)
+  slope = slope or 0
+  if slope > 0.75 then return "Rock" end
+  if slope > 0.45 then return "Ground" end
+  local hm = h - PLAIN
+  if hm > 1300 then return (slope > 0.28) and "Rock" or "Ground" end
+  if hm > 650 and slope > 0.22 then return "Ground" end
+  local n = noise(u / 700, w / 700, 4.4)
+  if n > 0.42 then return "LeafyGrass" end
+  if n < -0.5 and slope < 0.2 then return "Ground" end
+  return "Grass"
+end
+R.FAR_T = {
+  name = "range",
+  CORE = { x0 = RX - R.R, x1 = RX + R.R, z0 = RZ - R.R, z1 = RZ + R.R },
+  sample = function(x, z) return R.heightLocal(x - RX, z - RZ) end,
+  material = function(x, z, h, slope) return R.farMat(x - RX, z - RZ, h, slope) end,
+  -- 体素地形的材质颜色（阿哈加尔开服设的那套：World.lua SetMaterialColor ← HoggarTerrain.COLORS）；客户端开拼时照地形当时的颜色再取一遍（liveColors）
+  COLORS = { Grass = { 112, 116, 60 }, LeafyGrass = { 102, 110, 56 }, Ground = { 146, 108, 74 }, Rock = { 100, 72, 52 } },
+  liveColors = true,
+}
 
 ---------------------------------------------------------------- 试驾用的位置（世界坐标）
 
@@ -179,8 +224,6 @@ function R.runwayStart(k)
   local x, z = R.toWorld(startU(k), R.RWY.w + ((k % 2 == 0) and -18 or 18))
   return Vector3.new(x, R.ground(x, z), z), Vector3.new(-1, 0, 0)
 end
--- 第 k 个起飞位朝西到跑道西头还剩多长（格；第 0 个 3440）：试驾按它挑在跑道上起飞还是空中出生（Tech.lua，AirDefs.takeoffRun 估的滑跑距离）
-function R.runwayLeft(k) return startU(k or 0) - R.RWY.u0 end
 -- 第 k 个起飞位旁边、跑道南边离跑道边 60 格的草地上：试驾无人机的操作员站这儿拿平板遥控（Tech.lua）——
 --   站在起飞位上挡着前面几个起飞位的滑跑线；跑道北边是停机坪、机库、塔台。并排的两个起飞位（k、k + 1 同一个 startU）左右错开 16 格
 function R.runwaySide(k)

@@ -1063,7 +1063,7 @@ function K.weaponArt(box, wid, w, h, o)
   return art
 end
 -- 机炮（航炮固定卡）：机匣、一根或几根炮管、炮口、供弹槽；几管按型号
-local GUN_BARRELS = { m61 = 3, gau8 = 3, gau22 = 3, m134 = 3, yakb = 3, m197 = 3, gsh23 = 2, gsh302 = 2 }
+local GUN_BARRELS = { m61 = 3, gau8 = 3, gau22 = 3, m134 = 3, yakb = 3, m197 = 3, gsh23 = 2, gsh23l = 2, gsh302 = 2 }
 function K.gunArt(box, gid, w, h, o)
   o = o or {}
   for _, c in ipairs(box:GetChildren()) do if c.Name == "Art" then c:Destroy() end end

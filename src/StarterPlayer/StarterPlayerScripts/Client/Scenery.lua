@@ -56,6 +56,9 @@ function Scenery.init(G)
     if MapX and MapX.DESERT then
       D.far = 2600 * K
       D.broad = 760 * K
+      -- 12-01 用户「然后范围调大」：沙漠上没有遮挡，石头 430 格、枯灌木 270 格才摆出来太近（坦克开过去、直升机飞过去一路都在冒）——各放远五成
+      D.rock = 720 * K
+      D.bush = 450 * K
     end
   end
   -- 没有远景版本的针叶树：远处借身高差不多的冷杉公告板（松树 50 格高 → fir2_f，小冷杉 → fir5_f）
@@ -422,6 +425,7 @@ function Scenery.init(G)
   end
 
   -- 一次更新：镜头附近的格子按距离挑版本；超出范围的收回池里
+  local fadeOn = false   -- 头一遍（进场时身边的一圈一次摆满）不淡，之后新摆出来的才淡入
   local function update(budgetMs)
     local cp = cam.CFrame.Position + leadOf()
     local t0 = os.clock()
@@ -508,6 +512,9 @@ function Scenery.init(G)
                     if inst then
                       queueMove(inst, G.treeItemCF and G.treeItemCF(it) or (CF(it.x, it.y, it.z) * CFrame.Angles(0, it.yaw, 0)))
                       it.inst = inst
+                      -- 从没有到有（走到跟前才摆出来的）：淡入，不整个蹦出来（用户 12-01「我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」；
+                      --   Client/Stream.lua 的 G.fadeIn）；换远近版本的（原来就画着）不淡——不然中间闪一下
+                      if it.cur == nil and fadeOn and G.fadeIn then G.fadeIn(inst.parts) end
                     end
                   end
                   it.cur = w
@@ -554,6 +561,7 @@ function Scenery.init(G)
       end
     end
     stats.byKey, stats.tris = byKey, tris
+    if changes == 0 then fadeOn = true end   -- 身边这一圈摆齐了：之后再摆出来的是走过去才进范围的
     return changes
   end
   G.sceneryUpdate = update

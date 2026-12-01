@@ -469,6 +469,42 @@ function Air.init(G)
     if t and t.decoy then return t.vel end
     return (t and t.vel) or V()
   end
+  -- 激光照射（用户 12-01「把吊舱瞄准给做了」，照战雷：激光弹要吊舱一直照着）：开飞机的客户端每 0.1 秒报一次照射点（Fly.lua 吊舱瞄准：
+  --   吊舱锁着的车 / 地面点，或者没开吊舱时锁着的目标；转角、遮挡、距离客户端先查过）。服务器再查一遍：离飞机 LASE_R 以内、中间没有地形挡着；
+  --   报了车的 id 就按服务器上车的真位置照（车在动也照得准）。0.35 秒没再报 = 不照了。激光弹（guide = "laser"）只往这一点飞（laseOf）
+  local LASE_R = 26000
+  local laseRay = RaycastParams.new()
+  laseRay.FilterType = Enum.RaycastFilterType.Include
+  laseRay.FilterDescendantsInstances = { workspace.Terrain }
+  local function lase(e, p, id)
+    if typeof(p) ~= "Vector3" or p.X ~= p.X or p.Magnitude > 1e6 then
+      e.lase = nil
+      return
+    end
+    local o = e.root.CFrame.Position
+    local to = p - o
+    if to.Magnitude > LASE_R then e.lase = nil return end
+    local tg = (type(id) == "string") and G.entById[id] or nil
+    if tg and (not tg.alive or not tg.root or (tg.root.CFrame.Position - p).Magnitude > 90) then tg = nil end
+    local tn = now()
+    -- 地形挡着：每 0.3 秒查一次（一条射线），挡着就不认
+    if not e.lase or tn - (e.laseLos or 0) > 0.3 then
+      e.laseLos = tn
+      local hit = workspace:Raycast(o, to, laseRay)
+      e.laseBlocked = hit ~= nil and (hit.Position - p).Magnitude > 20
+    end
+    if e.laseBlocked then e.lase = nil return end
+    e.lase = { p = p, tgt = tg, t = tn }
+  end
+  -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
+  local function laseOf(s)
+    local e = s.byEnt and G.entById[s.byEnt]
+    local L = e and e.alive and e.lase
+    if not L or now() - L.t > 0.35 then return nil end
+    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then return L.tgt.root.CFrame.Position, L.tgt end
+    return L.p, nil
+  end
+  G.airLaseOf = laseOf   -- 测试用
 
   -- 导弹：助推到额定速度、之后慢慢减速；比例导引（带提前量）、过载有限；导引头看不到目标就丢失；近炸
   -- 主动雷达弹（霹雳-15、AIM-120……；战雷式，用户 11-24 夜：「雷达扫描图……为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」）：
@@ -620,6 +656,16 @@ function Air.init(G)
         end
       end
     end
+    if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
+      local sp, stg = laseOf(s)
+      if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
+      if sp then
+        s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒（同炸弹），再没有才不修正
+        s.tgt, s.aimPt = nil, nil
+      end
+      s.laseOn = sp ~= nil
+    end
     local t = s.tgt
     if t and t.decoy then t.pos += t.vel * dt t.vel += V(0, -GRAV * 0.4, 0) * dt end
     local tp = tgtPos(t)
@@ -731,6 +777,18 @@ function Air.init(G)
     s.age += dt
     s.vel += V(0, -GRAV, 0) * dt
     s.vel = s.vel * (1 - 0.02 * dt)
+    if s.w.guide == "laser" then   -- 激光制导炸弹（GBU-12、雷石-2）：导引头看得见的照射点才跟（弹速方向 70° 以内），照不到就按抛物线掉
+      local sp = laseOf(s)
+      local dv0 = sp and (sp - s.pos)
+      local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
+      if sees then
+        s.aimPt, s.laseLast = sp, s.age
+      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下（漏了一次报告、遮挡判断闪一下）先按上一个照射点飞 0.6 秒，再没有才按抛物线掉
+        s.aimPt = nil
+      end
+      s.tgt = nil
+      s.laseOn = sees
+    end
     local tp = tgtPos(s.tgt) or s.aimPt
     if s.w.guided and tp and s.age > 0.4 then
       local h = s.pos.Y - tp.Y
@@ -893,6 +951,15 @@ function Air.init(G)
     local S = src(P)
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
     local aimPt = (typeof(aim) == "Vector3" and aim.Magnitude < 1e6) and aim or nil
+    -- 吊舱瞄准：卫星 / 惯性制导的打坐标（投的那一刻的瞄准点；给了车就按车那一刻的位置），不追着车跑；
+    --   激光弹不带锁的车：飞的时候按发射机的激光照射点（laseOf），一开始就照着的话从那一点开始
+    if w.guide == "gps" then
+      aimPt = aimPt or (tgt and tgtPos(tgt))
+      tgt = nil
+    elseif w.guide == "laser" then
+      local L = e.lase
+      tgt, aimPt = nil, (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+    end
     local base = e.vel or V()
     if w.nuke then   -- 「惊雷-1」高超音速战术核导弹（Nuke.lua）：先看这一队能不能发（冷却、开战多久），再按空射弹道导弹的弹道飞
       local ok, why, n = true, nil, nil
@@ -1240,6 +1307,7 @@ function Air.init(G)
       e.stick = d.stk == true
     elseif d.op == "fire" then fireStore(P, e, d.w, d.tgt, d.aim, d.n, d.rip)
     elseif d.op == "lockOn" then lockOn(e, d.tgt, d.full, d.tws)
+    elseif d.op == "lase" then lase(e, d.p, d.id)   -- 吊舱 / 光电球的激光照射点（Fly.lua 每 0.1 秒；不带 p = 不照了）
     elseif d.op == "flare" then flare(P, e)
     elseif d.op == "jettison" then dropTanks(e, false)
     elseif d.op == "crash" then

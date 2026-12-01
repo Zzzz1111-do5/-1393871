@@ -50,6 +50,7 @@ const AIR = {
   mi24: 'mi24', mi28: 'mi28', ka52: 'ka52', mi8: 'mi8', tiger: 'tiger', nh90: 'nh90', ah1w: 'ah1w', ah1s: 'ah1s', uh1n: 'uh1n', z8: 'z8',   // 11-25 各国直升机
   z9w: 'z9w', z9wa: 'z9w', mi171: 'mi8',   // 12-01 中系补的直升机（直-9WA 借直-9W、米-171 借米-8MT 的模型）
   z10: 'z10', z10w: 'z10w', z21: 'z21', ka58: 'ka58',   // 12-01 直-10、直-10W、直-21、卡-58
+  su15: 'su15',   // 12-01 苏-15TM（用户发的 Tim Samedov 的模型）
 };
 // 舰艇（ShipDefs 的型号）→ models/ship 的原模型（文件名同型号）
 const SHIP = { t055: 't055', t054a: 't054a', t022: 't022', ddg125: 'ddg125', cg47: 'cg47', lcs2: 'lcs2', pbr: 'pbr' };

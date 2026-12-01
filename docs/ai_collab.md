@@ -1097,3 +1097,64 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   VfxLib 热浪只剩 hazeRise（玻璃团往上飘、一团不超过 7 格；alive 回调、离镜头 1600 格外不发），hazeShock（往外胀的玻璃球）删了。测试 vfxreal / boom3d / boom 跟着改。
 - **12-01 F：按 P 光电视角**（用户「按p的视野和功能也没有实现」）：Fly.lua setEO 一进去 EO_Z0 = 4 倍；Z 档 4 / 8 / 16 / 30、滚轮 2～40；Y eoTrackToggle（st.eoTrack = { em } 跟车 / { pt } 钉地面点）、
   eoTrackStep 每帧把 eoYaw / eoPitch 对过去（鼠标一甩超过 40 解开跟车）；直升机悬停时 Z 不当下降键；tgpStep 直升机模式不写激光编码那几行。测试 tools/mock/eoview.lua。
+- **吊舱瞄准**（用户 12-01「把吊舱瞄准给做了」「自己查战雷数据」；战雷开发日志 10063「aiming points」、论坛的转角限制贴）：Fly.lua 新表 PD（Fly.new 的局部变量到了
+  200 上限，新的都挂在 PD 上）：PD.eye（吊舱位置）、PD.limit（机体系转角：固定翼仰 ≤ 20°；直升机方位 ±115°、仰 25° / 俯 75°）、PD.sees（遮挡射线）、
+  PD.lock（Y / 右键：POINT ↔ AREA）。st.tgp = { p, em, id, mask = gimbal / los / range, maskT }：开吊舱、挪鼠标时按十字的地面点定，镜头每帧对着 tgp.p
+  （转不过去夹在边上、st.eoGim）；POINT 跟 em 的 Root，挡住 2 秒退 AREA。每 0.1 秒：选着激光弹（guide = "laser"）或自己的激光弹在飞
+  （G.flyingShots 里 my + aw.guide）→ op = "lase"（p、id）报给服务器，st.lasing；没 tgp 时照 st.lock。fireStore：gps 打 tgp.p / poi / 锁的车的位置、
+  不带 tgt；laser 没在照时 toast。锁定段：吊舱 POINT 的车优先当 st.lock（电视 / 指令弹交接）。G.flyWantsPoi 在吊舱里有 tgp 时为真（中键 → poi = tgp.p）。
+  Air.lua：lase(e, p, id)（离飞机 26000 格内、地形射线每 0.3 秒查一次）→ e.lase；laseOf(s)（0.35 秒内有效，报了车按车的真位置）；
+  guideMissile / guideBomb 的激光弹每步按 laseOf 定 tgt / aimPt（导弹照射点到后面 75° 外、炸弹弹速 70° 外不认）；fireStore：gps → aimPt = 坐标、tgt = nil；
+  laser → tgt = nil、aimPt = 当时的照射点。WtFlight：W.tgpMark（平显上的吊舱瞄准点菱形 + 距离 + L）。测试 tools/mock/tgp.lua。
+- **战雷式兵种图标**（用户 12-01「图标也和战雷对其」）：新模块 Client/WtIcons.lua（init.client 模块表里 HudArt 后面）：G.unitClass（型号 id / 科技树键 / Ents 模型的
+  Model 属性 → mt / lt / td / spaa / arty / fighter / attacker / bomber / heli / ship / inf / fort；坦克按科技树「轻型 / 歼击车」列和 TD / LIGHT 名单，飞机按 bomber 和
+  「攻击机 / 轰炸机」列）、G.unitGlyph(父, 兵种, 像素, 颜色)（G.unitShapes 里每种一组 {x, y, w, h, 转角, 圆角}）、G.unitGlyphColor、G.unitGlyphSet。
+  用在：Hud.lua 小地图 shape(…, cls)（radarShown 带 cls）、UI.lua 击杀栏 feedVeh（ui.killedVeh / killedVeh2 → FeedRow + FeedGlyph；新 Lang ui.feedKill）、
+  Fx.lua 被发现敌人的 SpotGlyph + SpotDist、Coach.lua 自己人车辆头顶 MateVeh（TagGlyph + 名字）、TechUI.lua 科技树卡片 / 阵容卡片 ClassGlyph。
+  颜色不用战雷的蓝（Theme：自己人绿）。Air.lua 激光弹 laseLast：照射点丢了 0.6 秒内照上一个点。测试 tools/mock/icons.lua；tgp.lua 投弹前对着车飞、离车 3300 格内投。
+- **12-01 F 并入 B 的吊舱瞄准**（用户「把另一个ai的提交也并入」）：Fly.lua 两边都改了光电视角——以 B 的 PD / st.tgp 为准；F 的 eoTrackToggle / eoTrackStep / eoEye / G.flyEoTrack / st.eoTrack 删掉（Y 归 PD.lock：POINT ↔ AREA），留下 F 的倍率档位（EO_Z0 = 4、Z 档 4 / 8 / 16 / 30、滚轮 2～40）、悬停时 Z 不当下降键、直升机右栏只写武器和弹数；提示 eo.hint 的 Z 那段写成 4 / 8 / 16 / 30 倍；eo.sayTrack 词条删了。init.client 模块表 = F 的（HoggarFar / Pebbles / Armory）+ WtIcons。
+- **12-01 F：发动机后段的精细模型 + 热浪**（用户「发动机不要加那个红色的贴片了 非常出戏」「你需要把他当成一个非常精细的建模去做」「小件不够细节」
+  「加热里面的纹路其实是发动机出火的位置以及部件被烧红的位置造成的」「我这版里面没有热浪」）：models/air/aft.glb（tools/models/aft_engine.py 程序生成 + aft_paint.py 画图集，
+  35 块 1.9 万三角形；预览 tools/models/aft_render.py，Cycles）、元数据 ImportedAir.m.aft（aft = { r 外罩半径、front、exit、u0、A、oA 外片转角表、petals 铰链、
+  core 喷口里面那一套的块、spin = "Turbine"、zb、rl、zfh、hot 烧红的块的颜色 / 浓淡、fire 稳定器的圈、haze 热浪的锥体 }）。AirModels.lua：aftAsset()、
+  AM.build 里 aftClone / aftBuild(org, k, kr, kz, o)——TVC_ON / NOZ_ONLY 的机型装整套喷口（代替 tvc.glb；没导入 aft 的照旧 tvc），别的喷气机只换喷口里面
+  （kr = 0.9 r0 / rl，原模型喷口里有东西挡着的按 deep 顺轴压短）；用了 aft 的发动机不建 core / wall 发光圆片、不拼零件涡轮，改成一个 "ab" 零件 AftHot
+  （it.aft：烧红的块 HolderGlow / ConeGlow / LinerGlow 的透明度和颜色、PointLight AftLight、两个 Disc 环形出生的 ParticleEmitter AftFlame），pose 里按档改；
+  plumePose 的 P.aft：从后面看的焰芯柔光收小调淡、火圈不画。热浪：HeatHaze（Haze_1 那只锥体，Glass + Transparency > 1 + 里面一个全透明的 Highlight——
+  DevForum「Hidden Glass Distortion Effect」的做法，透明度越大扭得越厉害，AM.HAZE_TR = { lo, mil, ab }），it.ghaze：油门过三成才有、绕喷流的轴转；
+  开着加力接在火舌后面（1.35 Lv），镜头在正后方（余弦 > 0.78）收掉——玻璃后面的光带 / 粒子 Roblox 不画。没有 aft 的照旧 HeatShimmer 粒子。
+  测试 tools/mock/aftnoz.lua（airnoz / abdia / ia_import_air 不导入 aft，走老路，照旧过）。
+- **12-01 F 挑刺（已改）**：WtFlight.lua 吊舱瞄准点那段 `tgpL.Visible = lasing and …`——没照过激光时 G.flyTgp() 的第二个返回值是 nil，给 Visible 赋 nil 每帧报错、
+  后面的平显都不画（开过一次吊舱、退出来就中）；改成 `lasing == true and …`。eoview.lua 能测出来。
+- **12-01 F：卡-52 挂载**（用户「ka52挂载bug也修复了嘛」）：AirModels 的 layout(n, k, S, inBay, cluster)——一个挂点 6 枚原来落到「弹舱 3 排 × 2 列」的摆法，
+  卡-52 的旋风（8 格长）前后排三排、悬在机头和尾梁旁边；现在导弹 6 枚 = 三列两层一束，炸弹 6 枚（F-16 / F-15 的 Mk 82、歼-8 的 250 公斤）= 前后两组每组三枚。
+- **12-01 F 第二十八包：流式加载重新打开 + 淡入；热浪撤了；超速判定；直升机平显；远处地形滞回**
+  - 流式加载（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：11-29 B 关掉的重新打开——
+    tools/studio/PluginTasks.lua（插件在编辑状态下改 Workspace：StreamingEnabled 开、StreamingMinRadius 2048、StreamingTargetRadius 8192、
+    ModelStreamingBehavior Improved、StreamOutBehavior Opportunistic、StreamingIntegrityMode Disabled）、tools/build.luau / build_rbxlx.py 同样的值。
+    Client/Stream.lua「平滑出现」：workspace.Map.DescendantAdded 的 BasePart / Decal（Transparency < 0.98、没有 NoFade 属性、进服 6 秒以后到的）
+    先 LocalTransparencyModifier = 1，同一拍（0.12 秒内）到的算一批，FADE_T = 0.9 秒里分 6 步淡到 0（不是每帧改）；G.streamFadeT、G.streamStats().faded / fading、
+    G.streamFadeNow()（测试用）。Client/FarLod.lua：真楼到了（InstanceAdded）替身等 G.streamFadeT + 0.1 秒再收（e.seq 防半道上又流出去的误收）。
+    Client/HoggarFar.lua：开着 streaming 时 VOX_D / VOX_D_GROUND = 1500 / 2500（体素没送到的地方替身垫着；关着时 3000 / 7000）。
+    只在 Studio：workspace 属性 TerrainBusy 开着（地形没烘焙、服务器在后台写）时进了战场每 90 秒 toast 一次 sys.unbaked（新 Lang 键，九种语言）。
+    测试 tools/mock/streamfade.lua（[off=1]）、farlod.lua（替身等淡入）。**没试过的**：真 Roblox 里高速飞行时体素地形跟不跟得上（模拟器没有真的流式加载）
+  - 热浪撤了（用户「算了热浪不做了你把那个去掉吧」）：AirModels 里 HeatHaze / HazeHL / it.ghaze / AM.HAZE_TR 都删了（中途写过一版没导入时用的玻璃椭球 it.gblob，
+    也没留）；aft_engine.py 不再出 Haze_1，aft.glb 34 块、元数据没有 haze（老的 35 块那版导过的照用：AirModels 见到组名 Haze 的不建）。
+    喷口正中还是原来的 HeatShimmer 粒子。爆炸 / 残骸上的热气（VfxLib.hazeRise，玻璃团往上飘）跟着也拆了——用户紧接着说「坦克爆炸目前是在冒泡泡」：
+    VfxLib 里 L.hazeRise / L.hazeLive / 玻璃团的池子 / hzStep 都删，Fx.lua 爆炸两处、弹坑的火（L.burn）、WreckFx 烧着的残骸不再调。
+    **别再用玻璃零件做热浪**（11-18 喷口、12-01 爆炸和喷口，三次都被说成泡泡）
+  - 本机摆的东西也淡入：Client/Scenery.lua 从没有到有的石头 / 灌木 / 椰枣树 G.fadeIn(inst.parts)（头一遍摆满以前不淡；换远近版本的不淡）；
+    沙漠图 D.rock 720 K、D.bush 450 K（原来 480 / 300）
+  - 烘焙地形的进度写在 Studio 画面上：PluginTasks.lua 在 CoreGui 放一行大字（TerrainBake 多一个进度回调）
+  - 「我召唤飞机后开一会就会死」：Fly.lua 撕翼原来拿真空速跟 D.vne × 1.03 比。FlightModel.lua 新加 FM.vneLim(D, 有没有加力, 自己给的门槛) → 表速门槛（不低于
+    海平面开加力平飞极速 × 1.10）、马赫数上限（D.mmo 或 2.6），FM.overK(门槛, 马赫上限, 真空速, 高度) → 占几成、表速。Fly.lua：st.vneI / st.machLim / st.overK / st.ias，
+    超速保护（0.93 收到军推、0.97 收到慢车）所有操纵方式都有（原来只有鼠标瞄准）。测试 tools/test/vnelim.luau（26 型：平飞极速最多占 0.91；20 型带加力俯冲还是会超）。
+    用户说「不是 现在飞机召唤点往前开应该是空气墙」——查过没有找到墙：tools/mock/airwall.lua（workspace.Map 里 CanQuery 开着、顶在半空的零件：没有；
+    真 Roblox 的射线打得到「全透明 + 不碰撞」的零件，模拟器的 R.castRay 会跳过，所以另写了这个清单）、各级远处地形的高度沿两边召唤点到战场都够不着出生高度、
+    服务器的速度上限（vMax × 1.6）平飞也碰不到；tools/mock/airlong.lua（[ab=1] [ai=1] [far=1] [side=def]）不碰杆从召唤点飞到战场上空没死。
+    **还没复现用户说的那堵墙**：下次用户再报，先问死的那一下屏幕中间 / 击杀栏写的什么
+  - 直升机平显（用户「直升机准心那俩横杠不应该动 而是那个w形动」）：WtFlight.lua 两道横杠钉在屏幕正中，W 形绕 (cx, cy − 俯仰 × 3 像素 / 度) 按滚转转；heli.lua 的平显那段改了
+  - 远处地形来回重拼（「游戏现在非常的卡」里查到的一处）：HoggarFar.lua st.air 原来是「离地 150 格」一条线，直升机贴着飞就来回翻、每翻一次第五圈在体素那一块里的替身
+    （两千多个零件）全拆全拼——改成 220 / 90 两条线 + 5 秒内不再翻；最细一圈 wantLevel 加滞回（要粗得超出三成）。
+    模拟器量的（tools/mock/perf_hoggar.lua，阿哈加尔带加力飞）：远处地形 26256 个零件（其中 7 千多个是 4096 格以上用 SpecialMesh 放大的楔形），
+    每帧挪 100～165 个；客户端别的每帧开销没有特别大的。卡的主因没有定位到（没有真机的性能数据）——嫌疑：地形没烘焙时后台写地形、远处地形零件太多

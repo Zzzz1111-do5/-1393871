@@ -255,6 +255,13 @@ function WtMatch.init(G)
         char:PivotTo(CFrame.new(p.term.X + 1.5, y + 3, p.term.Z + 1.5))
         P2.padT = 0
         local e = G.padSpawnAt and G.padSpawnAt(P2, p, nil, vid)
+        if e and e.root and e.air and not e.onGround then
+          -- 空中出生的固定翼（阿哈加尔，Depots.lua AIR_START）：马上坐进去——没人开的飞机在天上往下掉（Air.lua），等零点几秒
+          --   它已经飞出去几十格，人挪过去再坐就够不着了（同 Tech.lua deployVeh：挪到机身上直接坐）
+          char:PivotTo(e.root.CFrame * CFrame.new(0, 2, 0))
+          G.ACT.enterVeh(P2, e.id)
+          return
+        end
         if e and e.root then
           task.wait(0.15)
           char:PivotTo(e.root.CFrame * CFrame.new((e.def.W or 8) / 2 + 3, 2, 0))

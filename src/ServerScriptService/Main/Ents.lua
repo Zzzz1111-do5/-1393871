@@ -235,7 +235,9 @@ function Ents.init(G)
     end
     if not w.noFx then   -- noFx：只算伤害（穿甲弹打在地上：客户端画 gimp，不是爆炸）
       if not info then info = groundInfo(pos) end
-      G.fx({ k = "boom", p = pos, s = scale or (r / 12), c = boomKind(w), h = info and info.h or nil, d = info and info.d or nil, am = info and info.am or nil })
+      -- r：真的爆炸半径（格，就是上面算伤害的这个）——客户端按它画火、烟、土的大小（用户 12-01「根据爆炸半径做特效」）；
+      --   s 照旧（声音、震屏按它；s 跟半径不是一个比例：没给 scale 的 r / 12，炮弹 splash / 10，地雷、高炮、空袭各给各的）
+      G.fx({ k = "boom", p = pos, s = scale or (r / 12), r = r, c = boomKind(w), h = info and info.h or nil, d = info and info.d or nil, am = info and info.am or nil })
     end
     for _, P in pairs(G.P) do
       local char = P.char
@@ -249,24 +251,32 @@ function Ents.init(G)
         end
       end
     end
-    for _, e in ipairs(table.clone(ents)) do
-      if e.alive then
-        local d
-        if e.ship then   -- 长条的舰艇：按到船体方块的距离（按中心减四成长度算的话，船头外一百多格的落点也算炸着）
-          local l = e.root.CFrame:PointToObjectSpace(pos)
-          local hs = e.root.Size / 2
-          local dx, dy, dz = math.max(0, math.abs(l.X) - hs.X), math.max(0, math.abs(l.Y) - hs.Y), math.max(0, math.abs(l.Z) - hs.Z)
-          d = math.sqrt(dx * dx + dy * dy + dz * dz)
-        else
-          d = (e.root.CFrame.Position - pos).Magnitude - math.max(e.root.Size.X, e.root.Size.Z) * 0.4
-        end
-        if d < r then
-          G.wtPos = pos   -- 战雷式伤害按炸点离哪个零件近（Wt.lua）
-          G.damageEnt(e, w.dmg * mult(w, e.cat) * (1 - 0.7 * math.max(0, d) / r), src)
-          G.wtPos = nil
+    -- 战雷式伤害的车（Wt.lua，用户 12-01「加一个战雷那种的负压系统」）：这一次爆炸的装药（TNT 当量，G.wtBlastOf）——
+    --   G.wtGeneric 按它算高爆效应、破片、超压；算完放回原来的（出错也放回：不然后面别的伤害会被当成这次爆炸）
+    local B0 = G.wtBlast
+    G.wtBlast = G.wtBlastOf and G.wtBlastOf(w) or nil
+    local okE, errE = pcall(function()
+      for _, e in ipairs(table.clone(ents)) do
+        if e.alive then
+          local d
+          if e.ship then   -- 长条的舰艇：按到船体方块的距离（按中心减四成长度算的话，船头外一百多格的落点也算炸着）
+            local l = e.root.CFrame:PointToObjectSpace(pos)
+            local hs = e.root.Size / 2
+            local dx, dy, dz = math.max(0, math.abs(l.X) - hs.X), math.max(0, math.abs(l.Y) - hs.Y), math.max(0, math.abs(l.Z) - hs.Z)
+            d = math.sqrt(dx * dx + dy * dy + dz * dz)
+          else
+            d = (e.root.CFrame.Position - pos).Magnitude - math.max(e.root.Size.X, e.root.Size.Z) * 0.4
+          end
+          if d < r then
+            G.wtPos = pos   -- 战雷式伤害按炸点离哪个零件近（Wt.lua）
+            G.damageEnt(e, w.dmg * mult(w, e.cat) * (1 - 0.7 * math.max(0, d) / r), src)
+            G.wtPos = nil
+          end
         end
       end
-    end
+    end)
+    G.wtBlast = B0
+    if not okE then error(errE, 0) end
     if G.onExplode then G.onExplode(pos, w, src) end
     if ownK then G.dmgK = nil end
   end
@@ -424,7 +434,7 @@ function Ents.init(G)
           local okE, errE = pcall(function()
             if s.kind == "shell" then
               s.w.splashW = s.w.splashW or { dmg = (s.w.dmg or 100) * 0.3, splash = s.w.splash, vs = s.w.vs,
-                boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }
+                boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell", he = s.w }   -- he：原来那一发（超压按它的装药，12-01）
               G.explode(res.Position, s.w.splashW, s.src, (s.w.splash or 6) / 10, mInfo)
             else
               G.explode(res.Position, s.w, s.src, nil, mInfo)
@@ -473,7 +483,7 @@ function Ents.init(G)
             G.fx({ k = "spark", p = res.Position, n = res.Normal, h = hs, s = math.clamp((s.w.cal or 0.25) * 5, 1, 3) })
           end
           s.w.splashW = s.w.splashW or { dmg = s.w.dmg * 0.3, splash = s.w.splash, vs = s.w.vs, tb = s.w.tb,
-            boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell" }   -- 航炮、高炮、小口径：小火光；坦克、舰炮：炮弹
+            boom = (s.w.fx == "agun" or s.w.fx == "ac" or s.w.fx == "lmg") and "gun" or "shell", he = s.w }   -- 航炮、高炮、小口径：小火光；坦克、舰炮：炮弹（he：超压按原来那一发的装药）
           -- 打在地上 / 房子上（不是钢甲）：用户 11-25「炮弹和导弹 子弹击中地面 不同角度不同材质不同弹种有不同效果」——
           --   穿甲弹（动能弹，s.cls = ap）不炸：客户端 gimp 按材质、入射角掀土 / 迸火星；榴弹、破甲弹照样炸，爆炸带上材质和来向
           local ground = not (hs and HitSurf.METAL[hs])

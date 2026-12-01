@@ -559,12 +559,59 @@ SPEC = {
         # 共轴双旋翼：上面那副 Rotor2、下面那副 Rotor（反着转，AirDefs 的 dir）
         'nodes': {r'^KA58Stealth_(Rotor|Blades)_01': ('Rotor2', 'rotor'), r'^KA58Stealth_(Rotor|Blades)_02': ('Rotor', 'rotor')},
     },
+    # 苏-15TM（Tim Samedov 的「Sukhoi Su-15TM」，CC-BY；12-01 用户发的 Sketchfab 页面「这个也做进去」）：原模型按材质分块（nab 机身蒙皮上的零碎和起落架支柱、
+    #   body 机身机翼尾翼和机轮、green 雷达罩、glass 座舱玻璃、int_cab / panel / pribor 座舱里面、upk 机腹两个 UPK-23-250 炮舱、roket 翼下两枚 R-98），
+    #   机翼、平尾、垂尾和机身是一整块，舵面没分开——照贴图上画的铰链线切（襟翼、副翼、方向舵沿后缘切，全动平尾在翼根切一刀）；
+    #   起落架放着，支柱、机轮、挂在支柱上的门都是单独的连通块：按连通块挑出来，前起落架往前收、主起落架往里收（真机也是），收到底藏起来；
+    #   前起落架舱那两扇挂着的门去掉（蒙皮上没开舱口，收起来以后门还挂在外面不对）；翼下的 R-98 连它的喷口堵盖去掉（游戏按挂载另画），
+    #   翼下的挂架（内侧 |y| 1.55 米挂 R-98 的、外侧 3.08 米的）和机腹的炮舱留着。座舱盖真机是往后滑的，这里不做开合
+    #   下面的范围都是网页版坐标（x 前、y 左、z 上，米）、离地高度（selg：z 从机轮最低点量）
+    'su15': {
+        'ids': ['su15'],
+        'credit': credit('苏-15TM', 'Sukhoi Su-15TM', 'Tim Samedov', '3403b6f0f47d428eb2dd098f864d9ae1', 'sukhoi-su-15tm')
+                  + '（改动：转成 Roblox 坐标，去掉自带的两枚导弹和前起落架舱门，舵面、起落架拆成会动的块）',
+        'fwd': '+z', 'up': '+y', 'len': 22.03, 'ground': True, 'selg': True,   # 全长 22.03 米（连空速管；战雷写 21.5 米），翼展 9.34 米
+        'drop': [r'roket', r'Material #7281'],
+        'nodes': {},
+        'comp': [
+            {'node': r'plastik', 'sel': {'x': [-3.7, -3.4], 'ay': [1.4, 1.7], 'z': [0.9, 1.25]}, 'drop': True},    # R-98 尾喷口的堵盖
+            {'node': r'nab|body', 'sel': {'x': [3.15, 4.65], 'ay': [0.15, 0.45], 'z': [1.2, 1.7]}, 'drop': True},  # 前起落架舱挂着的两扇门
+            {'node': r'nab|body', 'sel': {'x': [2.4, 3.3], 'ay': [0, 0.45], 'z': [0, 1.74]}, 'gear': True},         # 前起落架：双轮、支柱
+            {'node': r'nab|body', 'sel': {'x': [-4.0, -2.8], 'ay': [2.1, 2.55], 'z': [0, 1.66]}, 'gear': True},     # 主起落架：机轮、支柱、挂在支柱外侧的门
+        ],
+        'gear_mode': {'nx': 0.0, 'n': 'f', 'm': 'in', 'A': 1.5, 'hi': 0.99},
+        'surf': [
+            # 襟翼（翼根到 |y| 2.52，铰链在 x −4.96）、副翼（2.56～4.30，铰链线照贴图：内端 −5.47、外端 −5.70）
+            {'g': 'Flp', 'k': 'flap', 't': 'te', 'r': [1.13, 2.52], 'x': [-6.3, -4.3], 'w': [1.25, 1.95], 'h': [[-4.96, 1.13], [-4.96, 2.52]], 'hz': 1.5},
+            {'g': 'Ail', 'k': 'ail', 't': 'te', 'r': [2.56, 4.30], 'x': [-6.3, -5.0], 'w': [1.2, 1.8], 'h': [[-5.47, 2.56], [-5.70, 4.30]], 'hz': 1.43},
+            # 全动平尾：翼根 |y| 1.1 处切开，转轴在 x −9.1
+            {'g': 'Stab', 'k': 'stab', 't': 'box', 'r': [1.1, 2.75], 'x': [-10.95, -7.3], 'w': [1.0, 1.62], 'cut': True, 'px': -9.1, 'pz': 1.33},
+            # 方向舵：垂尾后缘往前弦长的 22%（贴图上的铰链线：下端 x −8.66、上端 −10.56）
+            {'g': 'Rud', 'k': 'rud', 't': 'te', 'sp': 'z', 'mir': False, 'r': [2.78, 4.42], 'x': [-11.2, -4.6], 'w': [-0.15, 0.15], 'f': 0.225},
+        ],
+        'pit': [[2.95, 0.0, 2.98]],   # 飞行员头：座舱盖玻璃 x 2.47～3.5、顶 3.30，头靠在后面
+        'noz': [[-9.523, 0.542, 1.51, 0.455]],   # nozray.py 量的：出口、内径（两台 R-13 并排）
+    },
     'z8': {
         'ids': ['z8'],
         'credit': credit('直-8（超黄蜂）', 'Aérospatiale SA 321 Super Frelon', 'helijah', '941cbf9f814f460aa97d653f7d637378', 'aerospatiale-sa-321-super-frelon'),
         'fwd': '-x', 'up': '+y', 'scale': 0.958,   # 机身 19.4 米（直-8 就是国产的超黄蜂）
         'dropmat': [r'^DefaultWhite_(adi|alt|asi|ils|oil-temp|panel|pedestal|rpm|torque|vsi)'],
         'nodes': {r'^Object_1[0-5]$': ('Rotor', 'rotor'), r'^Object_21$': ('TRotor', 'trotor')},
+    },
+    # F-2A（bohmerang 的「Mitsubishi F-2 - Fighter Jet - Free」，CC BY-NC-SA：作者写明只许个人用、不许商用——用户 12-01 发的 Sketchfab 页
+    #   「f2换成他」；原来科技树的 F-2A 借 F-16C 的模型）：同作者苏-57、苏-35、米格-29 一样的结构——机身一个网格（舵面是单独的连通块）、座舱盖、座舱、
+    #   平显、仪表玻璃（instrGlass）、翼尖 / 翼下的发射导轨和挂架（rails）；起落架两套（landingOn 放下的 + 打开的舱门、landingOff 关好的门板）
+    'f2': {
+        'ids': ['f2'],
+        'credit': 'F-2A：Mitsubishi F-2 - Fighter Jet - Free，作者 bohmerang（https://sketchfab.com/3d-models/mitsubishi-f-2-fighter-jet-free-d3d7244554974f499b106e6c11fe3aaf），'
+                  'CC BY-NC-SA 4.0（署名—非商业—相同方式共享；作者注明只许个人使用、不许用于商业作品）。'
+                  '（改动：转成 Roblox 坐标、按机轮摆平，舵面、起落架、舱门拆成会动的块）',
+        'fwd': '+x', 'up': '+y', 'len': 15.52, 'selg': True,   # 全长 15.52 米（翼展缩出来 11.12 米，真机 11.13）
+        'gear': [r'^F-2-landingOn_6$'],
+        'gearon': [r'^F-2-landingOn_6$', r'^F-2-landingOnLight_7$'], 'gearoff': [r'^F-2-landingOff_5$'],
+        'pitnode': [r'^F-2-cockpit_2$'], 'pithud': [r'^F-2-hud_3$'],
+        'nodes': {},
     },
 }
 

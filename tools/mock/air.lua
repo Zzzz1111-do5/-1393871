@@ -173,8 +173,9 @@ if e and e.def.id == "j20" then
     check(inMain == 4, "主弹舱：四枚弹都在舱里（" .. inMain .. " 枚）")
     check(sideIn and math.abs(sideIn.X) < 3.7, "侧弹舱：霹雳-10 收在舱里（x " .. fmt(sideIn and sideIn.X) .. "）")
     check(sideOut and math.abs(sideOut.X) > 4.0, "侧弹舱：挂架把霹雳-10 转到机身外面（x " .. fmt(sideOut and sideOut.X) .. "）")
+    -- 座舱盖全程关着（用户 12-01「所有飞机的座舱都要全程关闭」）：传 can = 1 进来也不动
     local cn = dy("Canopy", { can = 1 })
-    check(cn and cn > 1, "停机掀座舱盖：往上掀（" .. fmt(cn) .. " 格）")
+    check(cn == nil or math.abs(cn) < 0.01, "座舱盖全程关着：传 can = 1 也不掀（" .. fmt(cn or 0) .. " 格）")
     local rz = 0
     for _, it in ipairs(byGroup.FinR or {}) do
       local cf1 = it.H * R.CFrame.fromAxisAngle(it.ax, it.f({ yaw = 1 })) * it.off

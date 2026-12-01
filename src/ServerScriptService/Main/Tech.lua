@@ -37,7 +37,8 @@ function Tech.init(G)
   --   crew[系]["位置"] = { xp = 乘员经验, sk = { 技能 = 级 } }（位置写成字符串：JSON 不认有空洞的数组）
   --   load[车] = { p = 预设, l = { 每个挂点的武器或 false }, f = 内油 }、ammo[车] = { 弹种 = 几发 }、skin[车] = { c, n, e }（见文件头「整备」）
   --   sets[车] = { ["1"～"3"] = { l, f } }：整备挂载页的三个「我的方案」（键写成字符串：JSON 不认有空洞的数组）
-  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {} } end
+  --   fav[车] = { [预设键 或 "c1"～"c3"] = true }：挂载表里加了收藏标记的方案（12-01，战雷挂载窗口的「添加收藏标记」；出击页的挂载方案收藏的排前面）
+  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {} } end
   local function T(P)
     local d = P.data
     if not d then return nil end
@@ -79,13 +80,21 @@ function Tech.init(G)
   -- 挂载：只收科技树里的飞机 / 直升机、有挂点的；每个挂点只能挂它能挂的（AD.cleanLoad，不对的清成空），内油 0.25～1（AD.cleanFuel）；
   --   p 是照哪套预设改的（认得的预设才记；改过几个挂点照样记着，界面写「（已改）」）。没给 l 只给了 p：按那套预设展开
   local function cleanTreeLoad(it, v)
-    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play)
+    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play, it.key)   -- 12-01：按科技树的版本查（F-16A 挂不了 AIM-120）
     if not d or not d.st or #d.st == 0 or type(v) ~= "table" then return nil end
     local p = nil
     if type(v.p) == "string" then
       for _, x in ipairs(d.presets or {}) do if x.key == v.p then p = v.p end end
     end
     local l = (type(v.l) == "table") and AD.cleanLoad(d, v.l) or AD.presetLoad(d, p)
+    -- 12-01 挂载照战雷以后，旧存档里这一版挂不了的弹（F-16A 的 AIM-120、歼-16 的霹雳-15……）清掉了：照它记的那套预设把那个挂点补上
+    --   （原来就空着的挂点不动；没记预设的就空着）
+    if type(v.l) == "table" and p then
+      local pl = AD.presetLoad(d, p)
+      for i in ipairs(l) do
+        if l[i] == false and type(v.l[i]) == "string" then l[i] = pl[i] end
+      end
+    end
     return { p = p, l = l, f = AD.cleanFuel(v.f) }
   end
   -- 配弹：认得的弹种、0～200 发、最多 8 种（同 Wt.lua wtAmmoSet）
@@ -117,6 +126,26 @@ function Tech.init(G)
       local o = (type(x) == "table") and cleanTreeLoad(it, { l = x.l, f = x.f }) or nil
       if o and type(x.l) == "table" then
         out[tostring(i)] = { l = o.l, f = o.f }
+        n += 1
+      end
+    end
+    return (n > 0) and out or nil
+  end
+  -- 收藏标记（12-01，挂载表的「添加收藏标记」）：只认这一架（科技树那一版）的预设键、"c1"～"c3"（三个「我的方案」），最多 FAV_MAX 个；一个都没有返回 nil
+  local FAV_MAX = 12
+  local function favKeyOk(it, k)
+    if type(k) ~= "string" then return false end
+    if k == "c1" or k == "c2" or k == "c3" then return true end
+    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play, it.key)
+    for _, p in ipairs((d and d.presets) or {}) do if p.key == k then return true end end
+    return false
+  end
+  local function cleanTreeFav(it, v)
+    if type(v) ~= "table" then return nil end
+    local out, n = {}, 0
+    for k, on in pairs(v) do
+      if on == true and n < FAV_MAX and favKeyOk(it, k) then
+        out[k] = true
         n += 1
       end
     end
@@ -163,6 +192,25 @@ function Tech.init(G)
       cur[tostring(slot)] = { l = o.l, f = o.f }
     end
     t.sets[key] = next(cur) and cur or nil
+    publish(P)
+    save(P)
+  end
+  -- 收藏标记：pk 预设键或 "c1"～"c3"，on 加 / 去
+  G.ACT.treeLoadFav = function(P, key, pk, on)
+    local t = T(P)
+    local it = type(key) == "string" and TT.byKey[key] or nil
+    if not t or not it or not favKeyOk(it, pk) then return end
+    t.fav = t.fav or {}
+    local cur = t.fav[key] or {}
+    if on == true then
+      local n = 0
+      for _ in pairs(cur) do n += 1 end
+      if n >= FAV_MAX and not cur[pk] then return end
+      cur[pk] = true
+    else
+      cur[pk] = nil
+    end
+    t.fav[key] = next(cur) and cur or nil
     publish(P)
     save(P)
   end
@@ -312,7 +360,7 @@ function Tech.init(G)
       end
     end
     -- 整备：挂载、配弹、涂装——只留认得的车，内容按上面 cleanTree* 再过一遍（改过挂点、弹种、涂装表以后，旧档里不对的清掉）
-    for f, clean in pairs({ load = cleanTreeLoad, ammo = cleanTreeAmmo, skin = cleanTreeSkin, sets = cleanTreeSets }) do
+    for f, clean in pairs({ load = cleanTreeLoad, ammo = cleanTreeAmmo, skin = cleanTreeSkin, sets = cleanTreeSets, fav = cleanTreeFav }) do
       for k, v in pairs(type(src[f]) == "table" and src[f] or {}) do
         local it = type(k) == "string" and TT.byKey[k] or nil
         local o = it and clean(it, v)
@@ -852,6 +900,7 @@ function Tech.init(G)
     return RangeMap, "zone", G.rangeReady == true
   end
   G.testWhere = function() local _, w, ok = chooseRM() return w, ok end   -- 测试用
+  G.testRM = chooseRM   -- 武器测试场（Armory.lua，用户 12-01）在哪摆靶子：跟试驾同一套挑法
   local function RM(s) return (s and s.rm) or G.testRange or RangeMap end
   -- 两个人几乎同时点试驾（用户 11-28「如果这个游戏里有两个人同时选择开始试驾怎么办」）：靶道号原来在点的那一刻算、人生出来（零点几秒，
   --   远处还要等流式加载几秒）以后才登记进 tests——这中间第二个人点，两个人分到同一条靶道，两辆车生在一起。现在点的那一刻先占着（reserved），
@@ -1064,6 +1113,7 @@ function Tech.init(G)
     G.testPrepT = now() - t0   -- 测试用：等了多久
     return true
   end
+  G.testPrep = prepArea   -- 武器测试场（Armory.lua）进场前也先把那一片写好、送过来（同一个加载画面）
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
     if not it or P.alive or not G.ACT.deploy then return end
@@ -1101,7 +1151,8 @@ function Tech.init(G)
     if where == "zone" and battleSnow() then G.msg(P.pl, "info", "tree.rangeMatch") end   -- 雪山图上正在打一局：这次在训练场区块试
     local idx = testIndex(P)
     reserved[P] = { i = idx, t = now() }   -- 先占着（见 testIndex）
-    -- 出车的地方：车在第 idx 条靶道的射击线上、飞机在跑道东头、直升机在直升机坪
+    -- 出车的地方：车在第 idx 条靶道的射击线上、直升机在直升机坪；固定翼在空中（下面 skyAt），这里的跑道东头只是人先生出来的地方
+    --   （无人机的操作员站在旁边跑道南边的地上遥控）
     local spawnAt, spawnDir
     if heli then spawnAt, spawnDir = rm.heliPad(idx)
     elseif air then spawnAt, spawnDir = rm.runwayStart(idx)
@@ -1109,15 +1160,10 @@ function Tech.init(G)
     local all = {}   -- 试驾：改装全装上（下面 applyFx）
     for _, m in ipairs(WM.list(it)) do all[m.key] = true end
     local fx = WM.fx(it, all)
-    -- 跑道上滑不起来的固定翼直接在空中出生（用户 11-27「飞机试驾不了」：满油满弹的轰-6K、B-2 推满油门照样冲出训练场 3600 格的跑道，
-    --   B-2 冲到训练场铺的地形外面才离地）。不按型号列名单：按飞行物理静态估一下离地要滑多远（AirDefs.takeoffRun，照客户端 Fly.lua 地上那段
-    --   推满油门、到抬头速度拉杆；满油、默认挂载、改装全装的推力），比起飞位往西剩下的跑道（RangeMap.runwayLeft）的九成五还长
-    --   （留一点：拉杆晚一两秒也不冲出去）就不摆在跑道上，同下面「摆不到跑道上」那条在空中出来。估不出来的（没有飞行物理）照旧在跑道上
-    local sky = false
-    if air and not heli then
-      local okR, run, lifted = pcall(AD.takeoffRun, AD.get(it.play), { treeKey = it.key, thrK = fx.thr, h = spawnAt.Y })
-      if okR and run and (not lifted or run > rm.runwayLeft(idx) * 0.95) then sky = true end
-    end
+    -- 固定翼一律在空中出生（12-01 用户「飞机不是从天上召唤来的 还是在地面上走」；同战场上的空中出生、同战雷的试飞）：
+    --   原来摆在训练场跑道东头、自己推油门滑跑起飞，只有估出来满油满弹滑不起来的（轰-6K、B-2）才在空中出来。
+    --   现在都在靶区南边朝北进场（下面 skyAt），直升机照旧停在直升机坪上
+    local sky = air and not heli
     local d = air and AD.get(it.play)
     local airBase, skyAt, skyV   -- 飞机：空中靶区中心；空中出生的位置、速度
     if air then
@@ -1185,7 +1231,7 @@ function Tech.init(G)
       e.testDrive, e.noScore, e.treeKey = true, true, key
       e.model:SetAttribute("TreeKey", key)
       e.model:SetAttribute("TestDrive", true)
-      applyFx(e, air, WM.fx(it, all), nil)   -- 试驾：改装全装上（all 在上面）
+      applyFx(e, air, fx, nil)   -- 试驾：改装全装上（all、fx 在上面）
       if G.wtAmmoInit then pcall(G.wtAmmoInit, e, P) end   -- 配弹照他在机库里配的（同战雷的试驾；11-29：BMPT「攻击-T」配的 2 串联 + 2 温压）
       local right = Vector3.new(-s.dir.Z, 0, s.dir.X)
       local function at(fwd, side) return s.base + s.dir * (fwd * M) + right * (side * M) end
@@ -1220,12 +1266,12 @@ function Tech.init(G)
         local op = rm.runwaySide(idx) + Vector3.new(0, 3, 0)
         P.char:PivotTo(CFrame.lookAt(op, op + Vector3.new(0, 0, -1)))
       end
-      -- 提示在哪出来：空中出生分两种原因——估出来跑道上滑不起来（sky：testOnSky）、摆不到跑道 / 直升机坪上的兜底（testInAir；原来兜底也说
-      --   「满油满弹滑不起来」）；直升机停在直升机坪上（testOnPad；原来和固定翼一样说「在跑道上，推油门起飞」）
+      -- 提示在哪出来：固定翼都在空中出发（testOnAir：靶区南边朝北飞）；直升机停在直升机坪上（testOnPad），
+      --   直升机坪上摆不下的兜底在空中出来（testInAir）
       local msg = (where ~= "zone") and "tree.testOnSnow" or "tree.testOn"   -- 雪山图上：靶车按地形摆，多在几百米内（SnowRange）
-      if aloft then msg = sky and "tree.testOnSky" or "tree.testInAir"
-      elseif heli then msg = "tree.testOnPad"
-      elseif air then msg = "tree.testOnAir" end
+      if air and not heli then msg = "tree.testOnAir"
+      elseif aloft then msg = "tree.testInAir"
+      elseif heli then msg = "tree.testOnPad" end
       G.msg(P.pl, "info", msg, it.name)
       pcall(G.msg, P.pl, "testLoad", 1, "in")   -- 坐进车了：客户端看脚下的地形到了就掀开加载画面（TestLoad.lua）
     end
@@ -1321,7 +1367,7 @@ function Tech.init(G)
       if not e then return end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
-      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play), nil)) then
+      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
         e.nukeBomber = true
         G.fx({ k = "nukeBomber", team = P.team, key = key, id = e.id })
         G.nukeBomberN = (G.nukeBomberN or 0) + 1   -- 测试用

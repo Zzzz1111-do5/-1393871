@@ -7,7 +7,8 @@
 --       require(game.ServerScriptService.Main.TerrainBake)()
 --   Output 里每 5 秒报一次进度，做完写「烘焙完了」（几分钟，这期间 Studio 会有点卡），然后按 Ctrl + S 存档（地点文件会大一些）。
 --   之后换脚本请用 ScriptsUpdate.rbxmx（只换脚本，烘好的地形留着）；地形算法改了（MapHoggar 的 TERRAIN_VER 换了）开服会在 Output 里提示再烘一次
-return function(mapId)
+--   onProgress(0～1)：进度（插件拿去在 Studio 的画面上写「正在烘焙 NN%」，tools/studio/PluginTasks.lua，12-01）
+return function(mapId, onProgress)
   local RunService = game:GetService("RunService")
   local okR, running = pcall(function() return RunService:IsRunning() end)
   if okR and running then
@@ -20,7 +21,7 @@ return function(mapId)
   -- 烘焙这一大片地形不进撤销记录（Ctrl + Z 撤不回整张图，记着反而占内存）；做完重新打开、记一笔，Studio 知道地点改了要存
   local CHS = game:GetService("ChangeHistoryService")
   local chsOff = pcall(function() CHS:SetEnabled(false) end)
-  local ok, n, chunks, secs = pcall(World.bake, mapId)
+  local ok, n, chunks, secs = pcall(World.bake, mapId, onProgress)
   if chsOff then
     pcall(function() CHS:SetEnabled(true) end)
     pcall(function() CHS:SetWaypoint("烘焙地形") end)
@@ -31,4 +32,5 @@ return function(mapId)
   end
   print(string.format("[烘焙地形] 烘焙完了：%s，%d 块起伏地形，用了 %.0f 秒。按 Ctrl + S 存档（地点文件会大一些）；之后开服不再写地形",
     tostring(workspace.Terrain:GetAttribute("Baked")), chunks or 0, secs or 0))
+  return true
 end

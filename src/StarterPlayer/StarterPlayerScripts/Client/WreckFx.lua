@@ -37,6 +37,9 @@ function WreckFx.init(G)
   local upCF, lookCF = VL.upCF, VL.lookCF
   local UP = V(0, 1, 0)
   local DAY = { day = VL.DAY_MUL_BIG }   -- 殉爆的灯白天最多亮 1.5 倍
+  -- 火团往哪边歪、边上那团摆哪（12-01「不规则的烟雾和火焰」）用特效自己的随机数（VfxLib：不动 math.random 的序列——殉爆的样子、
+  --   碎块按它抽，模拟测试按它抽的结果不跟着变）；jit：方向往随机一侧歪 0～deg 度
+  local xr, jit = VL.rand, VL.jitter
   -- 写实的颜色：火是白热 → 金黄 → 橙红，烟是煤黑 → 灰褐（不要纯黑、不要发紫）
   local FIRE_MID, FIRE_DARK = RGB(255, 158, 64), RGB(150, 52, 22)
   -- 火的中心偏白（用户 11-28「战雷的火中心偏白」）：刚喷出来（在火团中心）近乎白热，往外飘、变老才转金黄 → 橙 → 暗红
@@ -306,11 +309,22 @@ function WreckFx.init(G)
     local q = R / 14
     local function blast(at, m)
       -- 12-01：火往上冲得远，颗数少一点也是一整股（殉爆第一秒的预算 ≤ 350 颗留出余量）
+      -- 12-01 晚（用户「爆炸需要战雷那种不规则的烟雾和火焰 内心是白色的」）：火球芯、翻滚的火分成两团——主团（六成五）在座圈上往一边歪一点，
+      --   边上一团（三成五）离开 0.3～0.5 R、往外歪，整团火一边鼓出来（原来从一点往正上方冲，一个对称的锥）；黑烟顺着主团歪的方向翻；
+      --   白热的芯（wHeart）照旧在正中。颗数跟原来一样（分两处喷）
+      local la = xr(0, 2 * math.pi)
+      local up = jit((UP + V(math.cos(la), 0, math.sin(la)) * xr(0.1, 0.25)).Unit, 8)
+      local sa = la + xr(1.6, 4.7)   -- 边上那团摆在主团歪的那边以外
+      local out = V(math.cos(sa), 0, math.sin(sa))
+      local side = at + out * (R * xr(0.3, 0.5)) + V(0, R * xr(0, 0.15), 0)
+      local sup = jit((UP + out * 0.6).Unit, 12)
       VL.emit("wHeart", q, CF(at + V(0, R * 0.15, 0)), N(4 * m, k))
-      VL.emit("wCore", q, CF(at), N(10 * m, k))
-      VL.emit("wFire", q, CF(at), N(19 * m, k))
-      VL.emit("wSoot", q, CF(at + V(0, R * 0.2, 0)), N(18 * m, k))
-      VL.emit("wEdge", q, CF(at + V(0, R * 0.2, 0)), N(5 * m, k))
+      VL.emit("wCore", q, upCF(at, up), N(6.5 * m, k))
+      VL.emit("wCore", q, upCF(side, sup), N(3.5 * m, k))
+      VL.emit("wFire", q, upCF(at, up), N(12.5 * m, k))
+      VL.emit("wFire", q, upCF(side, sup), N(6.5 * m, k))
+      VL.emit("wSoot", q, upCF(at + V(0, R * 0.2, 0), up), N(18 * m, k))
+      VL.emit("wEdge", q, upCF(at + V(0, R * 0.2, 0), up), N(5 * m, k))
     end
     if style == "C" then   -- 连爆：两三下，隔 0.15～0.3 秒，位置在车里错开（后几下的闪光不另点大灯：一盏小的）
       local nb = G.wreckBlastsOverride or (2 + ((math.random() < 0.5) and 1 or 0))
@@ -841,18 +855,7 @@ function WreckFx.init(G)
       VL.emit("wCrewSmoke", 1, upCF(p, UP), N(6, k))
       heavyBurn(M, false)
     end
-    -- 热气（12-01 用户「也没有热浪」）：烧着的车壳上方一晃一晃——头 60 秒大火浓，60～150 秒火小一半（View.lua 残骸烧的三段）、热气也少一半；
-    --   车壳没了就停
-    if (ammo or why == "fire") and VL.hazeRise then
-      local model = M.model
-      local function alive() return model == nil or model.Parent ~= nil end
-      local hp = base.Position + V(0, H * 1.1, 0)
-      local hr = math.clamp(math.max(L, W) * 0.45, 5, 12)
-      VL.hazeRise(hp, hr, 60, ammo and 4.5 or 3.5, alive)
-      task.delay(60, function()
-        if alive() then VL.hazeRise(hp, hr * 0.8, 90, 2, alive) end
-      end)
-    end
+    -- （烧着的车壳上方的热气不做：12-01 做过一版玻璃团往上飘，用户「坦克爆炸目前是在冒泡泡」，拆了——见 VfxLib.lua「热浪：不做」）
     -- 地面烧焦（殉爆、烧毁的）：跟着残骸的模型，残骸没了一起没
     if (ammo or why == "fire") and M.model then
       local ok = pcall(scorch, base, L, W, M.model)
@@ -1011,7 +1014,9 @@ function WreckFx.init(G)
     end
     local function mapCodes() return Map.NAME == "snow" and { "d", "v", "r", "i" } or { "d", "v", "n", "r" } end
     for _, q in ipairs({ 1.2, 1.44 }) do
-      for _, nm in ipairs({ "wFlash", "wHeart", "wCore", "wFire", "wSoot", "wEdge", "wPillar", "wShock" }) do list[#list + 1] = { nm, q } end
+      for _, nm in ipairs({ "wFlash", "wHeart", "wSoot", "wEdge", "wPillar", "wShock" }) do list[#list + 1] = { nm, q } end
+      list[#list + 1] = { "wCore", q, nil, 2 }   -- 12-01：火分主团、边上一团，同一帧两处喷
+      list[#list + 1] = { "wFire", q, nil, 2 }
     end
     list[#list + 1] = { "wFlash", 1 }   -- 连爆后几下的小闪光（q × 0.7）
     for _, nm in ipairs({ "wSpark", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end

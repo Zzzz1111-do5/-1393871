@@ -290,8 +290,22 @@ function Hud.init(G)
     b.f.Visible = true
     return b
   end
-  local function shape(b, kind, col, alpha)
+  -- 战雷式的兵种图标（WtIcons.lua，用户 12-01「图标也和战雷对其」）：车、飞机、直升机、船按兵种画剪影（轻坦 / 中坦 / 歼击车 / 防空车、
+  --   战斗机 / 攻击机 / 轰炸机、直升机、船），颜色按敌我；不跟着车头转（战雷的小地图也是这样）。步兵照旧小圆点，开枪的红圈照旧
+  local GLYPH = 13
+  local function shape(b, kind, col, alpha, cls)
     local f = b.f
+    if cls and kind ~= "inf" and kind ~= "ping" and G.unitGlyph then
+      f.Size = UDim2.fromOffset(GLYPH, GLYPH)
+      f.Rotation = 0
+      f.BackgroundTransparency = 1
+      b.st.Transparency = 1
+      if b.g then G.unitGlyphSet(b.g, cls, GLYPH, col) else b.g = G.unitGlyph(f, cls, GLYPH, col, "Glyph") end
+      G.unitGlyphColor(b.g, col, alpha)
+      b.g.Visible = true
+      return
+    end
+    if b.g then b.g.Visible = false end
     if kind == "ping" then
       f.Size = UDim2.fromOffset(12, 12)
       f.Rotation = 0
@@ -712,9 +726,10 @@ function Hud.init(G)
       else show = RC.allEnemies or c.kind ~= "inf" or seenMe end
       if show then
         local b = blip()
-        shape(b, c.kind, enemy and FOE or FRIEND, enemy and pulse or 0.12)
+        local cls = c.kind ~= "inf" and c.model and G.unitClass and G.unitClass(c.model) or nil
+        shape(b, c.kind, enemy and FOE or FRIEND, enemy and pulse or 0.12, cls)
         place(b, c.pos)
-        table.insert(G.radarShown, { team = c.team, kind = c.kind, enemy = enemy })
+        table.insert(G.radarShown, { team = c.team, kind = c.kind, enemy = enemy, cls = cls })
       end
     end
     for i = #pings, 1, -1 do

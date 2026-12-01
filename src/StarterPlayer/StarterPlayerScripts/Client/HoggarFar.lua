@@ -12,13 +12,19 @@
 --   · 飞得高、飞得快：最细的几圈不拼（看不出来，还省零件）；一下子换了地方（出生、复活）先拼粗的、再一圈圈往细里补
 --   · 坦克战场那一块是体素：整格在里面的不拼；骑在边上的（只有最粗的几圈）沉下去一点、让体素盖着
 --     服务器还在写体素时（workspace 属性 TerrainBusy）里面也拼一份沉下去的，写完收掉
+--   · 离镜头远的那几圈（内圈半边 ≥ VOX_D）在体素那一块里也拼一份「替身」（12-01 用户「这个目前远处地型裁剪的太狠了看起来很出戏」）：
+--     Roblox 的体素地形离镜头远了按画质就不画了（画质档越低越近），远处那片原来就是个窟窿、露出天；替身的点取周围九个点里最低的、
+--     再沉下去一点——体素画着时盖住替身，体素没画时替身顶上。飞着的时候从 VOX_D 起就拼，地面上（坦克）从 VOX_D_GROUND 起
 --   · 一个零件最大 2048 格（Roblox 上限）：4096 格以上的三圈用 SpecialMesh 的楔形放大
 --   · 高度：最细一圈按地形函数的点；粗的取周围五个点里最高的（画面上的地只会比地形函数高一点，不会把山尖削掉）
 --   · 判撞地：坦克战场外面按这里画出来的地面（G.farGround：Fly.lua 撞地、Pebbles 摆石子）——看得见的地面就是撞的地面
 --     （12-01「天上有空气墙会撞死飞机」）
 --   · 颜色、材质和坦克战场的体素是同一套（12-01「战区和战区外的颜色风格也要统一」）：每片三角形用那里的地形材质（沙、砂岩、岩石、
 --     玄武岩……同一种 Roblox 材质纹理）、同一张颜色表；凹的地方只淡淡暗一点；近的两圈投影子
---   不挡人、不挡射线、不碰撞。镜头在大厅、训练场时收起来（照战场中间先拼好，出生时周围已经有了）
+--   不挡人、不挡射线、不碰撞。镜头在大厅时收起来（照战场中间先拼好，出生时周围已经有了）
+--   训练场（Zones.RANGE）也用这一套（12-01 用户「这个目前远处地型裁剪的太狠了看起来很出戏」：训练场的体素只到 ±12288，外面原来是一圈
+--     跟着镜头的平地、镜头外三万格就没了，试飞一升高十来公里外地就断了）：镜头进了训练场就换成训练场的高度函数（MapRange.FAR_T：
+--     缓丘、再往外一圈山），体素那片（±12288）里不拼；回大厅、回战场再换回来
 local HoggarFar = {}
 
 function HoggarFar.init(G)
@@ -39,6 +45,10 @@ function HoggarFar.init(G)
   local BLEND_C = 128            -- 格子不小于这个的：颜色按周围五个点平均（一大片的平均色，不会一格格地闪）；细的按这一点自己的材质色
   local MACRO_K = 0.12            -- 大尺度深浅的幅度（× HoggarTerrain.macro 的 −0.6～0.6：±7% 上下）
   local AO_K = 0.2               -- 环境光遮蔽（凹处暗多少）：体素那边没有，只淡淡一点（12-01「战区和战区外的颜色风格也要统一」）
+  local VOX_D, VOX_D_GROUND = 3000, 7000   -- 体素那一块里拼替身：这一圈的内圈离镜头至少多远（飞着 / 镜头贴地）
+  -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
+  --   最小半径外面的那一圈可能还没到——替身从更近的地方就垫上（体素到了盖住它，没到的时候不露窟窿）
+  if G.streaming then VOX_D, VOX_D_GROUND = 1500, 2500 end
   -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数"）：调小了跑得快
   do
     local cfg = workspace:GetAttribute("FarMeshCfg")
@@ -61,6 +71,7 @@ function HoggarFar.init(G)
   }
   local folder = nil
   local HT, sample, material = nil, nil, nil
+  local cur = nil   -- 现在拼的是哪一块的地形："battle"（这一局的战场：Map.HT）/ "range"（训练场：Map.Range.FAR_T）
   local CX0, CX1, CZ0, CZ1 = 0, 0, 0, 0
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
@@ -137,7 +148,17 @@ function HoggarFar.init(G)
     local slope = sqrt(dx * dx + dz * dz)
     local hv = h
     -- 粗的圈取周围五个点里最高的：山尖、岩顶不会被削低；坦克战场边上的点照体素（不取最高）：和体素接得上
-    if L > 1 and not onCoreEdge(x, z) then hv = max(h, h1, h2, h3, h4) end
+    if x > CX0 and x < CX1 and z > CZ0 and z < CZ1 then
+      -- 体素那一块里面的点（只给替身、沉下去的格子用）：取周围九个点里最低的，替身不会冒出体素的地面
+      hv = min(h, h1, h2, h3, h4, sample(x + o, z + o, c), sample(x - o, z + o, c), sample(x + o, z - o, c), sample(x - o, z - o, c))
+      -- 粗的圈 sample 给的是按格子大小抹平过的高度：这一点正好在一条深沟（干河谷、弹坑）里时，抹平的九个点都比真的地面高——
+      --   再按最细的那一档（就是体素的高度）取这一点和四周四个点，替身才不会把沟填平冒出来（12-01 模拟测试量到最多冒出几十格）
+      if c > 32 then
+        hv = min(hv, (sample(x, z, 32)), (sample(x + o, z, 32)), (sample(x - o, z, 32)), (sample(x, z + o, 32)), (sample(x, z - o, 32)))
+      end
+    elseif L > 1 and not onCoreEdge(x, z) then
+      hv = max(h, h1, h2, h3, h4)
+    end
     -- 材质、颜色和坦克战场的体素是同一套（HoggarTerrain.material、HoggarTerrain.COLORS = World.lua 的 SetMaterialColor）：
     --   近的（格子 32、64）按这一点自己的材质色；粗的按周围五个点平均（一大片的平均色，远看体素也是这样混在一起的）
     local m0 = material(x, z, h, slope, kind, ex, cr, rk, reg, rh, aux)
@@ -258,12 +279,19 @@ function HoggarFar.init(G)
     local i, k = cell.i, cell.k
     local v00, v10, v01, v11 = vtx(L, i, k), vtx(L, i + 1, k), vtx(L, i, k + 1), vtx(L, i + 1, k + 1)
     local h00, h10, h01, h11 = v00.h, v10.h, v01.h, v11.h
-    if cell.sunk then
+    local x0, z0 = i * c, k * c
+    local x1, z1 = x0 + c, z0 + c
+    if cell.sunk == "far" then   -- 替身：体素那一块里面的点再沉一点（外面的点照常，不会在战场四周压出一圈沟）
+      local s = 4 + c * 0.02
+      local function inC(x, z) return x > CX0 and x < CX1 and z > CZ0 and z < CZ1 end
+      if inC(x0, z0) then h00 -= s end
+      if inC(x1, z0) then h10 -= s end
+      if inC(x0, z1) then h01 -= s end
+      if inC(x1, z1) then h11 -= s end
+    elseif cell.sunk then
       local s = 6 + c * 0.04
       h00, h10, h01, h11 = h00 - s, h10 - s, h01 - s, h11 - s
     end
-    local x0, z0 = i * c, k * c
-    local x1, z1 = x0 + c, z0 + c
     local p00, p10, p01, p11 = V(x0, h00, z0), V(x1, h10, z0), V(x0, h01, z1), V(x1, h11, z1)
     local d = (abs(h00 - h11) <= abs(h10 - h01)) and 0 or 1
     local t = 1 + 0.12 * c
@@ -350,6 +378,12 @@ function HoggarFar.init(G)
       hk0, hk1 = (f.oz - f.n) // 2, (f.oz + f.n) // 2 - 1
     end
     local busy = st.busy
+    -- 这一圈离镜头够远（内圈半边 ≥ VOX_D：体素可能不画了）：体素那一块里也拼替身；骑在边上的也按替身拼（不整格沉下去）
+    local farIn = false
+    if L > st.act then
+      local f = lv[L - 1]
+      farIn = f.n * f.c >= (st.air and VOX_D or VOX_D_GROUND)
+    end
     local want = {}
     for i = lev.ox - n, lev.ox + n - 1 do
       local x0 = i * c
@@ -362,9 +396,11 @@ function HoggarFar.init(G)
           local z0 = k * c
           local z1 = z0 + c
           if inX and z0 >= CZ0 and z1 <= CZ1 then
-            if busy then want[ck(i, k)] = true end   -- 体素还在写：沉下去的替身
+            if busy then want[ck(i, k)] = true   -- 体素还在写：沉下去的替身
+            elseif farIn then want[ck(i, k)] = "far" end   -- 离镜头远：体素可能不画了，拼一份替身垫着
           else
-            want[ck(i, k)] = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去
+            local ride = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去（远的几圈按替身拼）
+            want[ck(i, k)] = ride and (farIn and "far" or true) or false
           end
         end
       end
@@ -414,16 +450,15 @@ function HoggarFar.init(G)
   end
 
   ---------------------------------------------------------------- 主循环
+  -- 镜头在哪、画不画、该拼哪一块：战场照镜头拼；训练场照镜头拼训练场那一套；大厅收起来、照战场中间先拼着（出生时周围已经有了）
   local function camNow()
     local c = workspace.CurrentCamera
-    if not c then return V(0, 400, 0), false end
+    if not c then return V(0, 400, 0), false, "battle" end
     local p = c.CFrame.Position
     local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
-    if zn ~= "battle" then
-      -- 大厅、训练场：收起来；照战场中间先拼着，出生时周围已经有了
-      return V(0, 400, 0), false
-    end
-    return p, true
+    if zn == "range" then return p, true, "range" end
+    if zn ~= "battle" then return V(0, 400, 0), false, "battle" end
+    return p, true, "battle"
   end
   -- 飞得高、最细的几圈不拼的时候（最细生效的是第 4 圈或更粗：前面省下三圈以上的零件），把省下的给最细生效的那三圈加宽
   --   （用户 12-01「把远景做到以假乱真」）：原来三公里高往外看，五公里开外就是一两公里一个的大三角形，平面明暗一块块的；
@@ -440,16 +475,22 @@ function HoggarFar.init(G)
   G.farWidth = function() local t = {} for L = 1, NL do t[L] = lv[L].n end return t end   -- 测试用
 
   -- 最细拼到哪一圈：离地越高、飞得越快越粗（格子 ≥ 离地 / 12、≥ 每秒飞过的 / 11）
-  local function wantLevel(p, spd)
+  --   k：把要的格子除以 k 再算（滞回用：见下面 step 里「最细一圈」）
+  local function wantLevel(p, spd, k)
     local g = sample(p.X, p.Z, 512)
     local agl = max(0, p.Y - g)
-    local cw = max(C0, agl / 12, spd / 11)
-    local L = floor(math.log(cw / C0, 2) + 1e-6) + 1
+    local cw = max(C0, agl / 12, spd / 11) / (k or 1)
+    local L = floor(math.log(max(cw, C0) / C0, 2) + 1e-6) + 1
     return clamp(L, 1, max(1, NL - 3))
   end
 
+  local start
   local function step()
-    local p, inBattle = camNow()
+    local p, inBattle, zone = camNow()
+    if zone ~= cur then   -- 换了一块（进训练场、回大厅 / 战场）：整套换成那一块的地形，下一拍接着拼
+      start(zone)
+      return
+    end
     local t = now()
     local dt = max(1e-3, t - st.lastT)
     st.lastT = t
@@ -475,13 +516,32 @@ function HoggarFar.init(G)
       st.hidden = not inBattle
       if folder then folder.Parent = inBattle and workspace or nil end
     end
-    local busy = workspace:GetAttribute("TerrainBusy") == true
+    local busy = cur == "battle" and workspace:GetAttribute("TerrainBusy") == true   -- 服务器在写战场的体素（训练场不看这个）
     if busy ~= st.busy then
       st.busy = busy
       changed = true
     end
-    -- 最细一圈：要细的时候等手上的活都拼完再细一圈；要粗马上粗
-    local tg = wantLevel(p, st.spd)
+    -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
+    --   12-01（用户「然后就是游戏现在非常的卡」）：原来一条线——离地 150 格以上算飞着。直升机正好贴着这个高度飞、地面一起一伏，
+    --   「飞着 / 贴地」每零点几秒翻一次，翻一次第五圈在体素那一块里的几百格替身（两千多个零件）就全拆 / 全拼一遍，一直在卡。
+    --   现在两条线：离地 220 格以上才算飞着、落回 90 格以下才算贴地，翻过一次 5 秒内不再翻
+    local aglC = p.Y - sample(p.X, p.Z, 512)
+    local air = st.air == true
+    if not inBattle then air = false
+    elseif air then air = aglC >= 90
+    else air = aglC > 220 end
+    if air ~= (st.air == true) and (not inBattle or t - (st.airT or -1e9) > 5) then
+      st.air, st.airT = air, t
+      changed = true
+    elseif st.air == nil then
+      st.air = false
+    end
+    -- 最细一圈：要细的时候等手上的活都拼完再细一圈；要粗马上粗。
+    --   12-01（卡顿）：高度、速度正好压在两档的线上时一会儿粗一会儿细，每翻一次最细那一圈七百多格（三千来个零件）拆了又拼——
+    --   加滞回：按现在的高度、速度该比手上这一档细才往细里走；要粗得超出这一档的线三成才往粗里走，中间那一段保持不动
+    local tgFine, tgCoarse = wantLevel(p, st.spd), wantLevel(p, st.spd, 1.3)
+    local tg = st.target
+    if tgCoarse > tg then tg = tgCoarse elseif tgFine < tg then tg = tgFine end
     if tg ~= st.target then
       if t - st.targetT > 0.6 or abs(tg - st.target) >= 2 then
         st.target, st.targetT = tg, t
@@ -566,9 +626,19 @@ function HoggarFar.init(G)
     st.nDying = 0
     flush()
   end
-  local function start()
+  -- 这一块的地形（高度、材质、颜色、体素那片的范围）：战场是这一局地图的 HT（阿哈加尔），训练场是 MapRange.FAR_T
+  local function provider(zone)
+    if zone == "range" then return Map.Range and Map.Range.FAR_T or nil end
+    return Map.HT
+  end
+  function start(zone)
     clearAll()
-    HT = Map.HT
+    if zone == nil then
+      local _, _, zn = camNow()
+      zone = zn
+    end
+    cur = zone
+    HT = provider(zone)
     if not HT or workspace:GetAttribute("FarMeshOff") then
       if folder then folder.Parent = nil end
       running = false
@@ -576,10 +646,17 @@ function HoggarFar.init(G)
     end
     sample, material = HT.sample, HT.material
     CX0, CX1, CZ0, CZ1 = HT.CORE.x0, HT.CORE.x1, HT.CORE.z0, HT.CORE.z1
+    table.clear(COL)
+    table.clear(MATE)
     for name, c in pairs(HT.COLORS) do
       COL[name] = { c[1] / 255, c[2] / 255, c[3] / 255 }
       local okM, m = pcall(function() return Enum.Material[name] end)
       MATE[name] = okM and m or SAND
+      -- 训练场：照体素地形当时的材质颜色（服务器开服 SetMaterialColor 设的那套），和体素那片接得上
+      if HT.liveColors and okM and m then
+        local okC, cc = pcall(function() return workspace.Terrain:GetMaterialColor(m) end)
+        if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
+      end
     end
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
@@ -595,8 +672,18 @@ function HoggarFar.init(G)
     running = true
   end
 
+  local zoneT = 0
   RunService.Heartbeat:Connect(function()
-    if not running or not folder then return end
+    if not running then   -- 这一块没有远处地形（没有高度函数）：半秒看一次镜头换没换块（进了训练场 / 回了战场再开）
+      local t = now()
+      if t - zoneT > 0.5 and not workspace:GetAttribute("FarMeshOff") then
+        zoneT = t
+        local _, _, zone = camNow()
+        if zone ~= cur then start(zone) end
+      end
+      return
+    end
+    if not folder then return end
     local t = now()
     if t - st.lastPlan >= 0.1 then
       st.lastPlan = t
@@ -648,7 +735,7 @@ function HoggarFar.init(G)
       nC += n
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS, queue = #st.queue, built = st.built, act = st.act, target = st.target,
-      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL }
+      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur }
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end

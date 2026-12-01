@@ -65,17 +65,49 @@ for _, p in ipairs(f and f:GetChildren() or {}) do
 end
 check(n == s.parts and n > 0, string.format("零件数对得上（%d / %d）", n, s.parts))
 check(bad == 0, "每块都不超过 2048 格、不碰撞、不挡射线、锚住（不合格 " .. bad .. "）")
--- 坦克战场里（体素）不拼：整格在里面的格子没有（体素写完以后）
-local inCore = 0
+-- 坦克战场里（体素）：近处的几圈不拼；离镜头远的几圈拼一份替身（12-01：Roblox 远了不画体素，原来那片是窟窿）——
+--   替身只在远的几圈（内圈半边 ≥ 3000 格），而且不冒出地面（替身格子的顶点都不比地形函数高）
+-- 服务器还在后台写体素时（workspace 属性 TerrainBusy）那一块里整片是沉下去的垫底；这里查的是写完以后：等它写完
+--   （模拟器里后台写得慢，两分钟还没写完就直接算写完——客户端每帧看这个属性）
+if R.workspace:GetAttribute("TerrainBusy") then
+  T.runUntil(function() return not R.workspace:GetAttribute("TerrainBusy") end, 120)
+  if R.workspace:GetAttribute("TerrainBusy") then R.workspace:SetAttribute("TerrainBusy", nil) end
+  R.run(1, 1 / 30)
+  T.runUntil(function() local x = C.hoggarFarStats() return x.queue == 0 and x.act <= x.target end, 900)
+  line, s = stats()
+  print("   体素写完以后：" .. line)
+end
+local inCore, standIn, poke = 0, 0, 0
+local pokeMax = 0
 for L = 1, s.NL do
   local lev = C.hoggarFarLevel(L)
+  local inner = (L > 1) and (C.hoggarFarLevel(L - 1).n * C.hoggarFarLevel(L - 1).c) or 0
   for _, cell in pairs(lev.cells) do
     local c = lev.c
     local x0, z0 = cell.i * c, cell.k * c
-    if not cell.dying and x0 >= CORE.x0 and x0 + c <= CORE.x1 and z0 >= CORE.z0 and z0 + c <= CORE.z1 and not R.workspace:GetAttribute("TerrainBusy") then inCore = inCore + 1 end
+    if not cell.dying and x0 >= CORE.x0 and x0 + c <= CORE.x1 and z0 >= CORE.z0 and z0 + c <= CORE.z1 and not R.workspace:GetAttribute("TerrainBusy") then
+      if cell.sunk == "far" and inner >= 3000 then
+        standIn = standIn + 1
+        if cell.built and cell.h then
+          local hs = { { x0, z0 }, { x0 + c, z0 }, { x0, z0 + c }, { x0 + c, z0 + c } }
+          for j = 1, 4 do
+            -- 正好在体素那一块边线上的顶点不沉（跟外面的格子共用、要接得上：那儿本来就是体素和远处网格的交界），不算
+            local onEdge = hs[j][1] <= CORE.x0 or hs[j][1] >= CORE.x1 or hs[j][2] <= CORE.z0 or hs[j][2] >= CORE.z1
+            local over = cell.h[j] - C.Map.height(hs[j][1], hs[j][2])
+            if not onEdge and over > 0.5 then
+              poke = poke + 1
+              pokeMax = math.max(pokeMax, over)
+            end
+          end
+        end
+      else
+        inCore = inCore + 1
+      end
+    end
   end
 end
-check(inCore == 0, "体素那一块里不拼（" .. inCore .. "）")
+check(inCore == 0, "体素那一块里近处的几圈不拼（" .. inCore .. "）")
+check(standIn > 0 and poke == 0, string.format("远处的几圈在体素那一块里拼了替身（%d 格），都不冒出地面（冒出来的顶点 %d 个，最多高出 %.1f 格）", standIn, poke, pokeMax))
 -- 远处：镜头往外看几万格都有地面
 local farMiss = 0
 for _, d in ipairs({ 4000, 9000, 14000 }) do

@@ -120,7 +120,8 @@ local function tilesAt()
   return y, name, n
 end
 local y1, n1, c1 = tilesAt()
-check(y1 and math.abs(y1 - (RM.PLAIN - 0.5)) < 0.01 and n1 == "FarLand" and c1 > 0, string.format("镜头在训练场：远处平地在 %s 格高（%s，%d 块露着）", tostring(y1), tostring(n1), c1))
+-- 12-01 起这圈平地沉在平地底下 6 格（上面是体素、远处地形的楔形，它只在这两样还没出来的地方垫着；原来顶面和体素平地一样高、抢深度）
+check(y1 and math.abs(y1 - RM.FAR.y) < 0.01 and RM.FAR.y < RM.PLAIN - 5 and n1 == "FarLand" and c1 > 0, string.format("镜头在训练场：远处平地在 %s 格高（%s，%d 块露着）", tostring(y1), tostring(n1), c1))
 -- 第二个人：第 2 条靶道
 G.ACT.testDrive(P2, "de_leo2a6")
 T.runUntil(function() return P2.alive and P2.vehicle ~= nil end, 20)
@@ -136,7 +137,7 @@ T.remoteAs(me, "Drive", { op = "exit", hangar = true })
 T.runUntil(function() return not P.alive end, 15)
 R.run(9)
 
-print("④ 飞机试驾：训练场跑道，出界按训练场中心读秒")
+print("④ 飞机试驾：在空中出发，出界按训练场中心读秒")
 T.act("testDrive", "cn_j6")
 T.runUntil(function() return P.alive and P.vehicle ~= nil and P.vehicle.air end, 20)
 local ea = P.vehicle
@@ -145,10 +146,12 @@ local C = T.C
 local st = C.fly
 check(ea ~= nil and ea.air and st ~= nil and st.pilot, "坐进了试驾的飞机")
 if ea and st then
+  -- 12-01 起固定翼试驾一律在空中出发（用户「飞机不是从天上召唤来的 还是在地面上走」；原来停在训练场跑道东头、机头朝西）：
+  --   离地几百格以上、带着速度、朝北飞（靶区在正前方；在哪块靶场上空看 Tech.lua chooseRM，这里只查是在天上）
   local pa = ea.root.CFrame.Position
-  local A = RM.airfield()
-  check(math.abs(pa.Z - A.z) < A.wid / 2 and math.abs(pa.X - A.x) < A.len / 2, string.format("停在训练场跑道上（离跑道中心 %.0f, %.0f）", pa.X - A.x, pa.Z - A.z))
-  check(st.ground == true and st.cf.LookVector.X < -0.95, "在地上、机头朝西（顺着跑道）")
+  local agl = pa.Y - G.Map.height(pa.X, pa.Z)
+  check(st.ground == false and ea.onGround == false and agl > 600, string.format("在空中出发（离地 %.0f 格，没摆在跑道上）", agl))
+  check(st.cf.LookVector.Z < -0.95 and st.spd > st.d.stall, string.format("朝北、带着速度（机头 %.2f，%.0f 格 / 秒）", st.cf.LookVector.Z, st.spd))
   -- 摆到训练场上空：不算出界；再摆到训练场作战区外：掉头朝训练场中心
   local function place(x, z, look)
     local p = V3(x, RM.PLAIN + 1500, z)
