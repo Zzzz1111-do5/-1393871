@@ -142,6 +142,16 @@ local function coreDist(x, z)
 end
 T.coreDist = coreDist
 
+-- 交战区外（用户 12-01「你干脆把交战区外都弄成这种崎岖的沙地吧 搞那么多岩石站显存」）：0 交战区里 ～ 1 墙外（墙在 valleyD 0.97）。
+--   墙外一千来格（valleyD 0.98～1.10，都在体素那一块里）岩石、台地、火山、方山、干河、盐沼、砾石平原一层层淡掉，换成沙丘；
+--   再往外整片是沙海：大沙丘、星状沙山、纵向沙垄按区域换，从体素那一块的边上往外四五公里慢慢长高（见 ground、duneH）
+local function outK(x, z, cd)
+  cd = cd or coreDist(x, z)
+  if cd > 0 then return 1 end
+  return smooth(0.98, 1.10, valleyD(x, z))
+end
+T.outK = outK
+
 ---------------------------------------------------------------- 大区：扭过的坐标（三层：30 / 11 / 3.6 公里的弯）→ 沙海（东、东北）、砾石平原（南）
 local function macroWarp(x, z)
   local wx = 9000 * noise(x / 30000, z / 30000, 101.1) + 3500 * noise(x / 11000, z / 11000, 102.2) + 1200 * noise(x / 3600, z / 3600, 103.3)
@@ -170,7 +180,9 @@ end
 ---------------------------------------------------------------- 沙丘（风往西南吹：东北信风）
 local WX, WZ = -0.7071, 0.7071
 -- 新月形 / 横向沙丘：相位顺着风走——迎风坡缓（七成）、背风坡陡（三成，滑落面）；每道沙丘顺着脊一段段高低（像连在一起的新月）
-local function crescent(x, z, lam, seed)
+--   slip：背风坡占一个波长的几成（默认 0.11）。几百米高的大沙丘要宽一点：滑落面三十来度（沙的休止角），原来 0.11 在四百格高的大沙丘上
+--   陡到五六十度，远看一道道「岩壁」（还按陡坡上了砂岩色）
+local function crescent(x, z, lam, seed, slip)
   local along = x * WX + z * WZ
   local across = -x * WZ + z * WX
   local ph = along / lam + 0.55 * noise(across / (lam * 3.1), along / (lam * 6), seed) + 0.16 * noise(x / (lam * 0.9), z / (lam * 0.9), seed + 1.7)
@@ -178,10 +190,12 @@ local function crescent(x, z, lam, seed)
   local t = ph - fl
   local y
   -- 迎风坡缓（九成）、背风坡陡（一成：滑落面三十来度），脊尖
-  if t < 0.89 then
-    y = smooth(0, 0.89, t) ^ 1.15
+  local sl = slip or 0.11
+  local pk = 1 - sl
+  if t < pk then
+    y = smooth(0, pk, t) ^ 1.15
   else
-    y = 1 - ((t - 0.89) / 0.11) ^ 0.8
+    y = 1 - ((t - pk) / sl) ^ 0.8
   end
   -- 一道道沙丘顺着脊一段段高低（像连在一起的新月）；小沙丘（几百格）连成片的波纹，不断成一个个圆包（盲评：像泡泡纸）
   local seg
@@ -232,13 +246,18 @@ T.duneFns = { crescent = crescent, seif = seif, star = star }   -- 测试用（t
 --   这里按「波长 / 采样间距」平滑地淡出：三倍多照原样，两倍以下换成这一层的平均高（tools/mock/hoggarband.lua 量的：
 --   新月形小的 0.348、几百格以上的 0.262，纵向沙垄 0.227，星状沙山 0.188；噪声那层平均 0）——平均高不变，远处整体不会抬高、压低。
 --   坦克战场的体素、Map.height（撞地、寻路）采样间距只有几格，比值远大于三倍，完全不变
-local function band(lam, lod) if not lod or lod <= 0 then return 1 end return smooth(2, 3.2, lam / lod) end
-local function cres(x, z, lam, seed, lod)
+--   12-01 晚（用户「我不想看到远处的沙漠是这样的多面体 我想看到圆润平滑」）：门槛从 2～3.2 倍提到 3～7 倍——一个波长里至少七个点才照原样画，
+--   三四个点的那种（一个沙丘只有两三片三角形：尖顶、平坡，就是「多面体」）淡成平均高；采样间距 ≤ 40 格（体素、最细两圈）各层照旧
+local BAND0, BAND1 = 3, 7
+T.BAND = { BAND0, BAND1 }   -- 测试用
+local function band(lam, lod) if not lod or lod <= 0 then return 1 end return smooth(BAND0, BAND1, lam / lod) end
+T.band = band
+local function cres(x, z, lam, seed, lod, slip, mu)
   local f = band(lam, lod)
-  local mu = (lam < 700) and 0.348 or 0.262
-  if f >= 1 then return crescent(x, z, lam, seed) end
+  mu = mu or ((lam < 700) and 0.348 or 0.262)
+  if f >= 1 then return crescent(x, z, lam, seed, slip) end
   if f <= 0 then return mu end
-  return mu + f * (crescent(x, z, lam, seed) - mu)
+  return mu + f * (crescent(x, z, lam, seed, slip) - mu)
 end
 local function seifB(x, z, lam, seed, lod)
   local f = band(lam, lod)
@@ -272,7 +291,7 @@ local function duneH(x, z, vd, erg, reg, X, Z, lod)
     local wCres = max(0, 1 - wStar - wSeif)
     local A = 400 * erg * (0.62 + 0.38 * noise(x / 21000, z / 21000, 6.6))
     local big = 0
-    if wCres > 0 then big += wCres * cres(x, z, 2300, 3.3, lod) end
+    if wCres > 0 then big += wCres * cres(x, z, 2300, 3.3, lod, 0.3, 0.257) end   -- 大沙丘：滑落面宽三成（三十来度，见 crescent）
     if wSeif > 0 then big += wSeif * 0.8 * seifB(x, z, 1700, 3.9, lod) end
     if wStar > 0 then big += wStar * 1.25 * starB(x, z, 3600, 4.4, lod) end
     h += A * big
@@ -676,6 +695,7 @@ local function rockCell(S, si, i, k)
     local cd = coreDist(x, z)
     local vd = (cd <= 0) and valleyD(x, z) or 9
     local d = S.dens(x, z, cd, vd)
+    if d > 0 then d *= (cd > 0) and 0 or (1 - smooth(0.98, 1.10, vd)) end   -- 墙外没有岩石（outK）
     if d > 0 and rnd(i, k, sd + 2) < d then
       local r3, r4, r5, r6, r7 = rnd(i, k, sd + 3), rnd(i, k, sd + 4), rnd(i, k, sd + 5), rnd(i, k, sd + 6), rnd(i, k, sd + 7)
       local R = S.rmin + (S.rmax - S.rmin) * r3 ^ 1.6
@@ -910,13 +930,18 @@ T.rocksAt = rocksAt
 
 ---------------------------------------------------------------- 合起来
 -- 不算岩石的地面：h、种类、砾石平原、aux（台地顶：峡谷深 0～1；火山高原：谷 0～1；沙地：顺风沙带 0～1）
+--   第六个返回 wi：交战区里 1 ～ 墙外 0（岩石、台地这些按它淡掉，见 outK）
 local function ground(x, z, lod)
   local cd = coreDist(x, z)
   local b = baseLevel(x, z, cd)
   local vd = (cd <= 0) and valleyD(x, z) or 9
+  local wo = (cd > 0) and 1 or smooth(0.98, 1.10, vd)
+  local wi = 1 - wo
   local X, Z = macroWarp(x, z)
   local erg = ergOf(X, Z)
-  local reg = regOf(X, Z, erg)
+  local reg = regOf(X, Z, erg) * wi   -- 砾石平原只在交战区里
+  -- 墙外是沙海：从体素那一块的边上往外四五公里，大沙丘、星状沙山一路长到原来东边沙海那么高（墙外一圈先是几十格高的，像一道天然的屏障）
+  if wo > 0 then erg = max(erg, wo * smooth(-1500, 4500, cd)) end
   local sand = b + duneH(x, z, vd, erg, reg, X, Z, lod)
   if cd <= 0 then sand += zoneRelief(x, z, vd) end   -- 交战区里的矮梁、缓起伏
   local h, kind, aux = sand, K_SAND, 0
@@ -929,6 +954,8 @@ local function ground(x, z, lod)
     sand += 4 * aux * reg
     h = sand
   end
+  if wi <= 0 then return h, kind, reg, aux, erg, 0 end   -- 墙外：只有沙丘（没有台地、火山、方山、干河、盐沼）
+  local h0 = h   -- 沙面：下面的台地、火山、干河这些在墙外那一圈里按 wi 淡回沙面
   -- 台地、断崖、峡谷
   local se = escS(x, z)
   if se > -5200 then
@@ -1036,7 +1063,11 @@ local function ground(x, z, lod)
     h = lerp(h, lv, sk)
     if sk > 0.6 then kind = K_SEBKHA end
   end
-  return h, kind, reg, aux, erg
+  if wi < 1 then
+    h = h0 + (h - h0) * wi
+    if wi < 0.5 and kind ~= K_SAND then kind, aux = K_SAND, 0 end
+  end
+  return h, kind, reg, aux, erg, wi
 end
 sampleNoRock = function(x, z) return (ground(x, z, 0)) end
 T.ground = ground
@@ -1056,8 +1087,8 @@ do
     if w <= 0 then return 0, 0 end
     local along, across = x * WX + z * WZ, -x * WZ + z * WX
     local lo = lod or 0
-    local f3 = (lo > 0) and smooth(2, 3.2, 1900 / lo) or 1
-    local f4 = (lo > 0) and smooth(2, 3.2, 700 / lo) or 1
+    local f3 = band(1900, lo)
+    local f4 = band(700, lo)
     local b = 0.5 * noise(x / 23000, z / 23000, 211.3) + 0.3 * noise(x / 7000, z / 7000, 212.7)
       + 0.15 * f3 * noise(x / 1900, z / 1900, 213.1) + 0.25 * f4 * noise(along / 9000, across / 700, 214.9)
     return b * w, noise(x / 15000, z / 15000, 215.5) * w
@@ -1067,14 +1098,15 @@ end
 -- 地面高 h、种类、岩石露出多高、裂缝深、哪种岩石、砾石平原（0～1）、那块岩石多高、aux
 function T.sample(x, z, lod)
   lod = lod or 0
-  local h, kind, reg, aux, erg = ground(x, z, lod)
+  local h, kind, reg, aux, erg, wi = ground(x, z, lod)
   if kind == K_SEBKHA or kind == K_WADI then return h, kind, 0, 0, 0, reg, 0, aux end
+  if wi <= 0 then return h, kind, 0, 0, 0, reg, 0, aux end   -- 墙外：没有岩石（12-01「搞那么多岩石站显存」）
   local top, cr, rk, sandAdd, rh = rocksAt(x, z, lod)
   -- 石头城（只在沙地、碎石坡上）
   if (kind == K_SAND or kind == K_TALUS) and lod < 300 then
     local cd = coreDist(x, z)
     local vd = (cd <= 0) and valleyD(x, z) or 9
-    local dens = fieldDens(x, z, cd, vd, erg, reg)
+    local dens = fieldDens(x, z, cd, vd, erg, reg) * wi
     if dens > 0.03 then
       local ft, ap, fcr, fH = rockField(x, z, lod, dens)
       if ft then
@@ -1083,7 +1115,7 @@ function T.sample(x, z, lod)
         sandAdd = ap
       end
     end
-    local dB = bigDens(x, z, cd, vd, erg, reg)
+    local dB = bigDens(x, z, cd, vd, erg, reg) * wi
     if dB > 0.05 then
       local bt, ap, bcr, bH = bigField(x, z, lod, dB)
       if bt then
@@ -1156,8 +1188,8 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
     if n > 0.38 then return "Sand" end
     return (n > 0.1) and "Sandstone" or "Rock"
   end
-  -- 沙地：砾石平原上一片片深色的砾石（中间夹着顺风的沙带）；沙丘的陡坡照样是沙
-  if slope > 1.15 then return "Sandstone" end
+  -- 沙地：砾石平原上一片片深色的砾石（中间夹着顺风的沙带）；沙丘的陡坡照样是沙；墙外（12-01「交战区外都弄成这种崎岖的沙地」）全是沙
+  if slope > 1.15 and outK(x, z) < 0.5 then return "Sandstone" end
   -- 砾石平原：一整片砾石（不再东一块西一块，原来像迷彩），只在顺风的沙带（aux）、平原边上过渡的那一圈是沙
   if reg > 0.12 and aux < 0.45 + 0.22 * noise(x / 46, z / 46, 6.8) then
     local n = 0.6 * noise(x / 2600, z / 2600, 6.4) + 0.25 * noise(x / 700, z / 700, 6.1)

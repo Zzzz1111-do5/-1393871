@@ -42,7 +42,9 @@ Map.AIR_START = { back = 40000, h = 2800, hBomber = 4200, spread = 900 }
 function Map.farTol(x, z)
   local C = HT.CORE
   if x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1 then return 0 end
-  return 60
+  -- 12-01 晚（墙外全是沙丘，远处按格子抹圆）：粗的圈把比格子细的沙丘淡成平均高、顶点按周围五个点平均——飞机俯冲下来、
+  --   细的圈还没拼好的那一会儿，画出来的地面在大沙丘顶上能比地形函数低一两百格。按这一点比「512 格那一档」高出多少再放宽
+  return 60 + math.max(0, HT.natural(x, z, 0) - HT.natural(x, z, 512))
 end
 local K, HK = 3, 2
 Map.K, Map.HK = K, HK

@@ -16,7 +16,9 @@
 --     Roblox 的体素地形离镜头远了按画质就不画了（画质档越低越近），远处那片原来就是个窟窿、露出天；替身的点取周围九个点里最低的、
 --     再沉下去一点——体素画着时盖住替身，体素没画时替身顶上。飞着的时候从 VOX_D 起就拼，地面上（坦克）从 VOX_D_GROUND 起
 --   · 一个零件最大 2048 格（Roblox 上限）：4096 格以上的三圈用 SpecialMesh 的楔形放大
---   · 高度：最细一圈按地形函数的点；粗的取周围五个点里最高的（画面上的地只会比地形函数高一点，不会把山尖削掉）
+--   · 高度：最细一圈按地形函数的点；粗的取周围五个点的加权平均（12-01 晚「我不想看到远处的沙漠是这样的多面体 我想看到圆润平滑」：
+--     墙外全是沙丘了，没有岩尖要保——原来取五个点里最高的，顶上一个个尖、坡上一道道折）
+--   · 远处的明暗：一片三角形一个亮度（Roblox 零件平面着色），远的圈按太阳方向把每一片往「平地的亮度」拉一部分，片和片之间不再一跳一跳（见 shadeK）
 --   · 判撞地：坦克战场外面按这里画出来的地面（G.farGround：Fly.lua 撞地、Pebbles 摆石子）——看得见的地面就是撞的地面
 --     （12-01「天上有空气墙会撞死飞机」）
 --   · 颜色、材质和坦克战场的体素是同一套（12-01「战区和战区外的颜色风格也要统一」）：每片三角形用那里的地形材质（沙、砂岩、岩石、
@@ -35,6 +37,7 @@ function HoggarFar.init(G)
   local floor, max, min, abs, sqrt = math.floor, math.max, math.min, math.abs, math.sqrt
   local clamp = math.clamp
   local now = os.clock
+  local function smoothstep(a, b, v) local q = clamp((v - a) / (b - a), 0, 1) return q * q * (3 - 2 * q) end
 
   ---------------------------------------------------------------- 一圈套一圈
   local C0 = 32                  -- 最细一圈的格子
@@ -157,7 +160,8 @@ function HoggarFar.init(G)
         hv = min(hv, (sample(x, z, 32)), (sample(x + o, z, 32)), (sample(x - o, z, 32)), (sample(x, z + o, 32)), (sample(x, z - o, 32)))
       end
     elseif L > 1 and not onCoreEdge(x, z) then
-      hv = max(h, h1, h2, h3, h4)
+      -- 粗的圈：周围五个点加权平均（中间一半、四周各八分之一）——比格子还细的起伏抹圆，顶不是一个个尖（12-01 晚「圆润平滑」）
+      hv = 0.5 * h + 0.125 * (h1 + h2 + h3 + h4)
     end
     -- 材质、颜色和坦克战场的体素是同一套（HoggarTerrain.material、HoggarTerrain.COLORS = World.lua 的 SetMaterialColor）：
     --   近的（格子 32、64）按这一点自己的材质色；粗的按周围五个点平均（一大片的平均色，远看体素也是这样混在一起的）
@@ -180,7 +184,8 @@ function HoggarFar.init(G)
     end
     -- 环境光遮蔽：比四周低的地方（沟底、崖脚）淡淡暗一点
     local avg = (h1 + h2 + h3 + h4) * 0.25
-    local ao = 1 - AO_K * clamp((avg - h) / (1.2 * o + 4), 0, 1) ^ 0.8
+    -- （远的圈淡一点：一个点一个暗度，大三角形上平均下来反倒一片片花，像多面体）
+    local ao = 1 - AO_K * (1 - 0.7 * smoothstep(256, 2048, c)) * clamp((avg - h) / (1.2 * o + 4), 0, 1) ^ 0.8
     local s = ao / nAvg
     -- 大尺度深浅、冷暖（HoggarTerrain.macro，12-01「把远景做到以假乱真」）：一大片一大片深浅不一、顺风的沙纹，离坦克战场越远越足；
     --   幅度只有 ±7% 上下（不是一块块的斑：原来按噪声铺沙子被说过像迷彩）；冷暖只动一点红、蓝
@@ -260,7 +265,37 @@ function HoggarFar.init(G)
     cell.built = false
   end
   local function triColor(va, vb, vc)
-    return Color3.new(min(1, (va.r + vb.r + vc.r) / 3), min(1, (va.g + vb.g + vc.g) / 3), min(1, (va.b + vb.b + vc.b) / 3))
+    return { (va.r + vb.r + vc.r) / 3, (va.g + vb.g + vc.g) / 3, (va.b + vb.b + vc.b) / 3 }
+  end
+
+  ---------------------------------------------------------------- 远处的明暗（12-01 晚「我不想看到远处的沙漠是这样的多面体 我想看到圆润平滑」）
+  -- Roblox 的零件一片一个法线（平面着色）：远处一片三角形几百上千格大，一片一个亮度，相邻两片明暗一跳——看着就是多面体。
+  --   这里按太阳的方向估一下这一片被照得多亮（环境光 + 太阳 × 入射角的余弦），远的圈把它往「平地被照的亮度」拉一部分
+  --   （颜色 × 平地亮度 ÷ 这一片的亮度，拉 shadeA 成）：片和片之间的明暗跳变小了，大的起伏照样看得出来（只拉一部分）；
+  --   近的两圈不拉（有影子、看得清细节，体素那边也是真的明暗）。太阳转过 1.5°（一圈 48 分钟的昼夜：二十来秒）分几帧重新上色；
+  --   太阳落下去（月光）不拉
+  local SH_A1, SH_C0, SH_C1 = 0.45, 96, 1024   -- 拉几成：格子 96 格以下 0 → 1024 格以上 0.45
+  local SH = { L = V(0.35, 0.75, 0.55).Unit, amb = 1, sun = 0, n = 0 }
+  local function shadeA(c) return SH_A1 * smoothstep(SH_C0, SH_C1, c) end
+  local function shadeK(n, a)
+    if a <= 0 or SH.sun <= 0 or not n then return 1 end
+    local L = SH.L
+    local s = SH.amb + SH.sun * max(0, L:Dot(n))
+    local s0 = SH.amb + SH.sun * max(0, L.Y)
+    return clamp(1 + (s0 / s - 1) * a, 0.72, 1.4)
+  end
+  local function shade(cc, n, a)
+    local k = shadeK(n, a)
+    return Color3.new(min(1, cc[1] * k), min(1, cc[2] * k), min(1, cc[3] * k))
+  end
+  -- 三角形朝上的单位法线
+  local function upN(a, b, c)
+    local n = (b - a):Cross(c - a)
+    local m = n.Magnitude
+    if m < 1e-9 then return nil end
+    n = n / m
+    if n.Y < 0 then n = -n end
+    return n
   end
   local SAND = Enum.Material.Sand
   -- 一片三角形的材质：三个点里多数的那种（和体素一样的纹理：沙、砂岩、岩石、玄武岩……）
@@ -312,6 +347,10 @@ function HoggarFar.init(G)
       ma, mb = triMat(v00, v10, v01), triMat(v10, v11, v01)
     end
     local sh = (c <= SHADOW_C) and not cell.sunk
+    local na, nb = upN(A, B, Cc), upN(D, E, F)
+    local sa = shadeA(c)
+    cell.sc = { ca, cb, na, nb, sa }   -- 太阳动了重新上色用（recolor）
+    ca, cb = shade(ca, na, sa), shade(cb, nb, sa)
     local cf1, hh, l1, cf2, l2 = tri(A, B, Cc, t)
     if cf1 then
       setW(w[1], big, cf1, t, hh, l1)
@@ -610,6 +649,48 @@ function HoggarFar.init(G)
     reap(#q == 0)
   end
 
+  ---------------------------------------------------------------- 太阳动了：远的圈重新上色（见上面 shadeK；分几帧，一帧最多 0.6 毫秒）
+  local Lighting = game:GetService("Lighting")
+  local function recolor(cell)
+    local sc, w = cell.sc, cell.w
+    if not (sc and w and cell.built) then return end
+    local ca, cb = shade(sc[1], sc[3], sc[5]), shade(sc[2], sc[4], sc[5])
+    for j = 1, 4 do
+      local p = w[j]
+      local col = (j <= 2) and ca or cb
+      if p.Color ~= col then p.Color = col end
+    end
+  end
+  local function sunCheck()
+    local ok, d = pcall(function() return Lighting:GetSunDirection() end)
+    if not ok or typeof(d) ~= "Vector3" or d.Magnitude < 0.5 then return end
+    d = d.Unit
+    local sun = 2.2 * smoothstep(-0.03, 0.2, d.Y)   -- 太阳落到地平线下：没有直射了（月光照的夜里不拉）
+    if SH.n > 0 and d:Dot(SH.L) > 0.99966 and abs(sun - SH.sun) < 0.05 then return end   -- 转了不到 1.5°
+    SH.L, SH.sun, SH.n = d, sun, SH.n + 1
+    local q = {}
+    for L = 1, NL do
+      if shadeA(lv[L].c) > 0 then
+        for _, cell in pairs(lv[L].cells) do
+          if cell.built and cell.sc then q[#q + 1] = cell end
+        end
+      end
+    end
+    st.recolor, st.recolorI = q, 1
+  end
+  local function recolorStep()
+    local q = st.recolor
+    if not q then return end
+    local i, t1 = st.recolorI, now()
+    while i <= #q and now() - t1 < 0.0006 do
+      recolor(q[i])
+      i += 1
+    end
+    st.recolorI = i
+    if i > #q then st.recolor = nil end
+  end
+  G.hoggarFarShade = function() return SH, shadeA, shadeK end   -- 测试用
+
   local running = false
   local function clearAll()
     for L = 1, NL do
@@ -624,6 +705,7 @@ function HoggarFar.init(G)
     end
     table.clear(st.queue)
     st.nDying = 0
+    st.recolor = nil
     flush()
   end
   -- 这一块的地形（高度、材质、颜色、体素那片的范围）：战场是这一局地图的 HT（阿哈加尔），训练场是 MapRange.FAR_T
@@ -690,7 +772,12 @@ function HoggarFar.init(G)
       local ok, err = pcall(step)
       if not ok then say(err) end
     end
+    if t - (st.sunT or -1e9) >= 0.5 then
+      st.sunT = t
+      sunCheck()
+    end
     work()
+    recolorStep()
   end)
 
   G.onMap(function() start() end)
@@ -735,7 +822,8 @@ function HoggarFar.init(G)
       nC += n
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS, queue = #st.queue, built = st.built, act = st.act, target = st.target,
-      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur }
+      dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, recolor = st.recolor and (#st.recolor - st.recolorI + 1) or 0,
+      sunN = SH.n }
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end

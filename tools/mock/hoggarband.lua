@@ -4,6 +4,8 @@
 --   ② 远处粗格子（4096 格）去取沙海：相邻两个点的高度不再一峰一谷乱跳（混叠）；细格子（64 格）照样有沙丘
 --   ③ 带限只动远处：采样间距 16 格以内（体素、Map.height）各层沙丘都是原样（淡出系数 = 1）
 --   ④ 大尺度深浅 macro：坦克战场里和边上 400 格以内是 0（和体素接得上）；远处有、不超过 ±0.8；同一点每次一样；粗格子时细的两层淡掉
+--   ⑤ 交战区外（用户 12-01 晚「你干脆把交战区外都弄成这种崎岖的沙地吧 搞那么多岩石站显存」）：墙外全是沙（种类 sand、材质 Sand、没有岩石），
+--      交战区里照旧有岩石；墙外是起伏的沙丘（不是平地），最高的也在 T.MAXH 以下；大沙丘的滑落面不陡过四十来度（原来五六十度像岩壁）
 local R = dofile(MOCK_DIR .. "/rbx.lua")
 dofile(MOCK_DIR .. "/load.lua")(R, SRC_DIR)
 local HT = R.require(R.services.ReplicatedStorage:FindFirstChild("HoggarTerrain"))
@@ -65,13 +67,14 @@ end
 
 print("③ 近处原样")
 do
-  -- 带限的淡出系数 smooth(2, 3.2, 波长 / 采样间距)：最短的一层沙丘 280 格，采样间距 16 格时比值 17.5——系数 1
-  local smooth = HT.smooth
+  -- 带限的淡出系数 smooth(BAND[1], BAND[2], 波长 / 采样间距)（12-01 晚：3～7 倍）：最短的一层沙丘 280 格，采样间距 16 格时比值 17.5——系数 1
   local worst = 1
   for _, lam in ipairs({ 280, 330, 420, 560, 640, 1250, 1700, 2300, 3600, 4300 }) do
-    for _, lod in ipairs({ 1, 4, 8, 16 }) do worst = math.min(worst, smooth(2, 3.2, lam / lod)) end
+    for _, lod in ipairs({ 1, 4, 8, 16 }) do worst = math.min(worst, HT.band(lam, lod)) end
   end
   check(worst == 1, "采样间距 ≤ 16 格（体素、Map.height）：各层沙丘的淡出系数都是 1（原样）")
+  check(HT.band(330, 32) == 1 and HT.band(640, 64) == 1, "最细两圈（32、64 格）：几百格的沙丘照原样")
+  check(HT.band(1250, 512) == 0 and HT.band(3600, 512) == 1, "512 格的圈：千把格的沙丘淡成平均高（一个波长两三个点画出来就是多面体），三千多格的照画")
 end
 
 print("④ 大尺度深浅")
@@ -95,6 +98,55 @@ do
   local x, z = 60000, 30000
   local bf, bc = HT.macro(x, z, 32), HT.macro(x, z, 4096)
   check(bf ~= bc, string.format("粗格子（4096）和细格子（32）取到的不一样（细的两层淡掉了：%.3f / %.3f）", bc, bf))
+end
+
+print("⑤ 交战区外全是沙丘")
+do
+  local kinds, mats, rocks, n, hmax, rough = {}, {}, 0, 0, -1e9, 0
+  for i = -86, 86, 4 do
+    for k = -86, 86, 4 do
+      local x, z = i * 1000 + 137, k * 1000 - 71
+      if HT.coreDist(x, z) > 0 then
+        local h, kind, ex = HT.sample(x, z, 0)
+        local h2 = HT.sample(x + 300, z + 170, 0)
+        rough = rough + math.abs(h2 - h)
+        n = n + 1
+        kinds[kind] = true
+        mats[HT.material(x, z)] = true
+        if (ex or 0) > 0 then rocks = rocks + 1 end
+        hmax = math.max(hmax, h)
+      end
+    end
+  end
+  local kl, ml = {}, {}
+  for k in pairs(kinds) do kl[#kl + 1] = tostring(k) end
+  for m in pairs(mats) do ml[#ml + 1] = m end
+  print(string.format("    墙外 %d 个点：种类 %s、材质 %s、岩石 %d、最高 %.0f（MAXH %d）、隔 340 格平均高差 %.1f", n, table.concat(kl, ","), table.concat(ml, ","), rocks, hmax, HT.MAXH, rough / n))
+  check(#kl == 1 and kl[1] == tostring(HT.K.sand) and #ml == 1 and ml[1] == "Sand" and rocks == 0, "墙外：只有沙（没有台地、火山、岩石、砾石、盐沼）")
+  check(rough / n > 8, "墙外是起伏的沙丘，不是一张平地")
+  check(hmax < HT.MAXH - 100, "最高的沙山在 T.MAXH 以下（Map.rayGround 从那里往下找）")
+  -- 交战区里照旧有岩石（只动墙外）
+  local inRock = 0
+  for i = -40, 40 do
+    for k = -40, 40 do
+      local x, z = i * 190 + 11, k * 190 - 7
+      if HT.valleyD(x, z) < 0.9 then
+        local _, kind = HT.sample(x, z, 0)
+        if kind == HT.K.rock then inRock = inRock + 1 end
+      end
+    end
+  end
+  check(inRock > 50, "交战区里照旧有岩石（" .. inRock .. " 个点）")
+  -- 大沙丘的滑落面：墙外沙丘坡度超过 0.9（42°）的不到 2%
+  local steep, tot = 0, 0
+  for q = 1, 3000 do
+    local x, z = 15000 + (q * 7919) % 60000, -40000 + (q * 104729) % 80000
+    local dx = (HT.sample(x + 2, z, 0) - HT.sample(x - 2, z, 0)) / 4
+    local dz = (HT.sample(x, z + 2, 0) - HT.sample(x, z - 2, 0)) / 4
+    tot = tot + 1
+    if math.sqrt(dx * dx + dz * dz) > 0.9 then steep = steep + 1 end
+  end
+  check(steep / tot < 0.02, string.format("墙外沙丘坡度超过 42° 的 %d / %d（< 2%%）", steep, tot))
 end
 
 print(fails == 0 and "\n全部通过" or ("\n" .. fails .. " 项不对"))
