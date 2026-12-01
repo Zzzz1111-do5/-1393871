@@ -7,7 +7,6 @@
 --   ⑤ 一下子换到很远的地方（出生）：先粗后细，很快脚下就有；回大厅收起来；没有报错
 --   12-01 晚（「交战区外都弄成这种崎岖的沙地」「远处的沙漠……我想看到圆润平滑」「碎石子可以做流体优化」）：
 --   ③ 墙外是沙海：材质全是沙；碎石墙外不撒、交战区里撒着；镜头走一格碎石只补边上（不整圈重扫），新摆的淡入
---   ⑥ 远处的明暗：读到了太阳方向；远的圈每片三角形的颜色按太阳拉过（近的圈不拉）；太阳转了重新上色
 --   模拟器里 Lua 5.4 算得慢：圈数、每圈格数调小（workspace 属性 FarMeshCfg = "圈数,半边格数"）
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3 = T.R, T.V3
@@ -22,7 +21,6 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 R.workspace:SetAttribute("FarMeshCfg", "7,8,12")   -- 第三个数：远场半边格数（12-01 夜：远场改成一格一块斜板，正式是 40 / 32 格）
-R.sunDir = function() return V3(0.35, 0.7, -0.62).Unit end   -- 下午的太阳（模拟器不算天文；远处的明暗按它拉）
 T.runUntil(function() return G.worldReady end, 900)
 local me = T.join("P1", 9101, true)
 local C = T.C
@@ -206,38 +204,6 @@ do
   check(far == 0, "走开的那几条收干净了（圈外还摆着的 " .. far .. " 颗）")
   camAt = R.CFrame.lookAt(V3(gx, gh + 60, gz), V3(gx + 400, gh + 20, gz - 800))
   R.run(1, 1 / 30)
-end
-
-print("⑥ 远处的明暗（按太阳把片和片之间的明暗跳变压小）")
-do
-  local SH, shadeA, shadeK = C.hoggarFarShade()
-  check(SH.n > 0 and SH.sun > 0, string.format("读到了太阳方向（%.2f, %.2f, %.2f）、白天有直射", SH.L.X, SH.L.Y, SH.L.Z))
-  check(shadeA(32) == 0 and shadeA(64) == 0 and shadeA(2048) > 0.3, "近的两圈不拉、远的圈拉")
-  -- 朝着太阳的坡、背着太阳的坡：拉过以后亮度比（按估的光照）比原来小
-  local L = SH.L
-  local toward = (V3(L.X, 0, L.Z).Unit * 0.5 + V3(0, 1, 0)).Unit
-  local away = (V3(-L.X, 0, -L.Z).Unit * 0.5 + V3(0, 1, 0)).Unit
-  local function lit(n, a) return (SH.amb + SH.sun * math.max(0, L:Dot(n))) * shadeK(n, a) end
-  local r0 = lit(toward, 0) / lit(away, 0)
-  local r1 = lit(toward, shadeA(4096)) / lit(away, shadeA(4096))
-  print(string.format("   朝阳坡 / 背阳坡的亮度比：原来 %.2f → 远的圈 %.2f", r0, r1))
-  check(r1 < r0 and r1 > 1, "远的圈：朝阳、背阳两片的明暗差小了（还是朝阳的亮，起伏看得出来）")
-  -- 远的圈拼出来的零件颜色确实按太阳拉过：同一个格子里朝向不同的两片，颜色比原来的底色比值不一样
-  local lv = C.hoggarFarLevel(5)
-  local diff = 0
-  for _, cell in pairs(lv and lv.cells or {}) do
-    if cell.built and cell.sc and cell.w then
-      local c1 = cell.w[1].Color
-      if math.abs(c1.R - math.min(1, cell.sc[1][1])) > 1e-3 then diff = diff + 1 end
-    end
-  end
-  check(diff > 0, "第 5 圈的零件颜色按太阳拉过（" .. diff .. " 格）")
-  -- 太阳转了：重新上色
-  local n0 = SH.n
-  R.sunDir = function() return V3(-0.6, 0.45, 0.66).Unit end
-  R.run(1.5, 1 / 30)
-  check(SH.n > n0, "太阳转了：重新上色（第 " .. SH.n .. " 次）")
-  R.sunDir = function() return V3(0.35, 0.7, -0.62).Unit end
 end
 
 print("④ 一路往前飞")

@@ -112,10 +112,13 @@ function Pebbles.init(G)
     local f = G.farGround and G.farGround(x, z)
     return f or Map.height(x, z)
   end
-  -- 交战区外（沙海）：不撒
+  -- 交战区外（沙海）：不撒。阿哈加尔第三版（整张图纯沙丘）：四周看不见的墙在 ±Map.ZONE（6 × 6 公里的方框），墙外不撒；
+  --   第二版的地形有 HT.outK（交战区里 0 ～ 墙外 1 的过渡）就按它
   local function outside(x, z)
     local HT = Map.HT
-    return HT ~= nil and HT.outK ~= nil and HT.outK(x, z) > 0.6
+    if HT ~= nil and HT.outK ~= nil then return HT.outK(x, z) > 0.6 end
+    local Z = Map.ZONE or (HT and HT.ZONE)
+    return Z ~= nil and (math.abs(x) > Z + 64 or math.abs(z) > Z + 64)
   end
   local function fill(i, k, fade)
     local list = false
