@@ -147,6 +147,11 @@ function HoggarFar.init(G)
     if x > CX0 and x < CX1 and z > CZ0 and z < CZ1 then
       -- 体素那一块里面的点（只给替身、沉下去的格子用）：取周围九个点里最低的，替身不会冒出体素的地面
       hv = min(h, h1, h2, h3, h4, sample(x + o, z + o, c), sample(x - o, z + o, c), sample(x + o, z - o, c), sample(x - o, z - o, c))
+      -- 粗的圈 sample 给的是按格子大小抹平过的高度：这一点正好在一条深沟（干河谷、弹坑）里时，抹平的九个点都比真的地面高——
+      --   再按最细的那一档（就是体素的高度）取这一点和四周四个点，替身才不会把沟填平冒出来（12-01 模拟测试量到最多冒出几十格）
+      if c > 32 then
+        hv = min(hv, (sample(x, z, 32)), (sample(x + o, z, 32)), (sample(x - o, z, 32)), (sample(x, z + o, 32)), (sample(x, z - o, 32)))
+      end
     elseif L > 1 and not onCoreEdge(x, z) then
       hv = max(h, h1, h2, h3, h4)
     end

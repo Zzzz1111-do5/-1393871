@@ -78,6 +78,7 @@ if R.workspace:GetAttribute("TerrainBusy") then
   print("   体素写完以后：" .. line)
 end
 local inCore, standIn, poke = 0, 0, 0
+local pokeMax = 0
 for L = 1, s.NL do
   local lev = C.hoggarFarLevel(L)
   local inner = (L > 1) and (C.hoggarFarLevel(L - 1).n * C.hoggarFarLevel(L - 1).c) or 0
@@ -90,7 +91,13 @@ for L = 1, s.NL do
         if cell.built and cell.h then
           local hs = { { x0, z0 }, { x0 + c, z0 }, { x0, z0 + c }, { x0 + c, z0 + c } }
           for j = 1, 4 do
-            if cell.h[j] > C.Map.height(hs[j][1], hs[j][2]) + 0.5 then poke = poke + 1 end
+            -- 正好在体素那一块边线上的顶点不沉（跟外面的格子共用、要接得上：那儿本来就是体素和远处网格的交界），不算
+            local onEdge = hs[j][1] <= CORE.x0 or hs[j][1] >= CORE.x1 or hs[j][2] <= CORE.z0 or hs[j][2] >= CORE.z1
+            local over = cell.h[j] - C.Map.height(hs[j][1], hs[j][2])
+            if not onEdge and over > 0.5 then
+              poke = poke + 1
+              pokeMax = math.max(pokeMax, over)
+            end
           end
         end
       else
@@ -100,7 +107,7 @@ for L = 1, s.NL do
   end
 end
 check(inCore == 0, "体素那一块里近处的几圈不拼（" .. inCore .. "）")
-check(standIn > 0 and poke == 0, string.format("远处的几圈在体素那一块里拼了替身（%d 格），都不冒出地面（冒出来的顶点 %d 个）", standIn, poke))
+check(standIn > 0 and poke == 0, string.format("远处的几圈在体素那一块里拼了替身（%d 格），都不冒出地面（冒出来的顶点 %d 个，最多高出 %.1f 格）", standIn, poke, pokeMax))
 -- 远处：镜头往外看几万格都有地面
 local farMiss = 0
 for _, d in ipairs({ 4000, 9000, 14000 }) do
