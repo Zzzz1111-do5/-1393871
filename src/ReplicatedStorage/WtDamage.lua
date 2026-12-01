@@ -1272,7 +1272,8 @@ function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
       elseif face == "r" then label = "tr"
       elseif face == "t" then label = "tt"
       else label = "ring" end
-      if face ~= "t" and hy < ring and label ~= "mant" then
+      -- 座圈那一条（炮塔最下面一圈）比炮盾优先（有座圈表的车：炮盾的盒子往下盖到了座圈也按座圈——战雷的座圈是炮塔和车体中间那条缝）
+      if face ~= "t" and hy < ring and (label ~= "mant" or W.ringOf(d)) then
         -- 座圈（另一边 12-01「坦克盖子和车体中间的缝隙要设置单独的穿深度」）：这一型有座圈那一区（W.RING / W.ringOf）就按它自己的厚度，
         --   面叫 "ring"（W.armor 查座圈表）；没有的照原来按这一面打 0.55 折
         if W.ringOf(d) then label, face, weak = "ring", "ring", 1 else label, weak = "ring", math.min(weak, W.WEAK.ring) end
