@@ -121,19 +121,21 @@ do
   -- 真的打一发擦着炮塔侧面过去（入射角大到一定跳开）：跳开以后 trapOk、penK；破甲弹跳开不再伤
   local tgt = newTank("atk", bx, bz + 120)
   local found = nil
-  local base = tgt.root.CFrame * CF(0, -def.H / 2, 0)
-  for _, hk in ipairs({ 1.05, 1.15, 1.25, 0.95 }) do
-    for _, ang in ipairs({ 84, 85, 86, 83 }) do
-      local a = math.rad(ang)
-      local dirL = V3(-math.cos(a), 0, -math.sin(a))
-      local hit = V3(def.W * 0.42, (def.hullH or def.H * 0.55) * hk, 0)
-      local o = base:PointToWorldSpace(hit - dirL * 80)
-      local H = G.wtShapeRay(tgt, o, base:VectorToWorldSpace(dirL) * 160, { ammo = "bm60", kind = "shell" })
-      if H and H.zone ~= "trk" and (H.rp or 0) >= 0.999 then found = { o = o, d = base:VectorToWorldSpace(dirL) } break end
+  local c0 = tgt.root.CFrame.Position
+  -- 四面八方、高低几个角度往车上打（射线就是服务器炮弹走的那一套 G.wtShapeRay）：找一条打在板上一定跳开的（跳弹机会 1，不是履带）
+  for _, el in ipairs({ 0, 10, 20, 30, -10 }) do
+    for az = 0, 350, 10 do
+      for _, off in ipairs({ V3(0, 0, 0), V3(0, 1.5, 0), V3(0, 3, 0), V3(2, 1, 0), V3(-2, 1, 0), V3(0, 1, 4), V3(0, 1, -4) }) do
+        local d = V3(math.cos(math.rad(el)) * math.sin(math.rad(az)), math.sin(math.rad(el)), math.cos(math.rad(el)) * math.cos(math.rad(az)))
+        local o = c0 + off - d * 80
+        local H = G.wtShapeRay(tgt, o, d * 160, { ammo = "bm60", kind = "shell" })
+        if H and H.zone ~= "trk" and (H.rp or 0) >= 0.999 then found = { o = o, d = d, lb = H.label } break end
+      end
+      if found then break end
     end
     if found then break end
   end
-  check(found ~= nil, "找到一条一定跳开的擦边弹道")
+  check(found ~= nil, "找到一条一定跳开的擦边弹道（打在 " .. tostring(found and found.lb) .. "）")
   if found then
     local function fireTrap(am)
       local s = G.launch({ kind = "shell", pos = found.o, vel = found.d * 1500, grav = false, w = { ammo = am, kind = "shell", dmg = 600, cal = 0.3 },

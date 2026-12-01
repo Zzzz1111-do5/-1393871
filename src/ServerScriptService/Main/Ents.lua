@@ -126,17 +126,21 @@ function Ents.init(G)
     return true
   end
   local ffSaid = {}   -- 误伤提示：每人 3 秒最多一条
+  function G.ffNote(src)
+    local pl = src and src.P and src.P.pl
+    if not pl then return end
+    if os.clock() - (ffSaid[pl] or -1e9) > 3 then
+      ffSaid[pl] = os.clock()
+      G.msg(pl, "bad", "wt.ffHit")
+    end
+  end
   function G.damageEnt(e, amt, src, head)
     if not e or not e.alive or amt <= 0 then return end
     local ff = false
     if src and src.team == e.team then
       if not G.ffOk(e, src) then return end
       ff = true
-      local pl = src.P.pl
-      if os.clock() - (ffSaid[pl] or -1e9) > 3 then
-        ffSaid[pl] = os.clock()
-        G.msg(pl, "bad", "wt.ffHit")
-      end
+      G.ffNote(src)
     end
     if e.invuln then return end
     if src then e.lastHitT = os.clock() end   -- 回机库（Tech.lua treeLeave）：刚挨过打的不让悄悄走，照判毁算（打的人拿分）

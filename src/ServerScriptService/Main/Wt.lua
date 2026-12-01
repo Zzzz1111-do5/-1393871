@@ -557,7 +557,10 @@ function Wt.init(G)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
     -- 自己人的车（电脑打的、误伤关着：G.ffOk）：弹打在车上停住（不穿过去），不伤——原来照样伤乘员、模块，只是判不了毁（车组死光的车还在跑）
-    if s.src and s.src.team == e.team and not (G.ffOk and G.ffOk(e, s.src)) then return true end
+    if s.src and s.src.team == e.team then
+      if not (G.ffOk and G.ffOk(e, s.src)) then return true end
+      if G.ffNote then G.ffNote(s.src) end   -- 误伤：打的人看「误伤友军」（乘员、模块是这里直接伤的，不走 damageEnt）
+    end
     if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
