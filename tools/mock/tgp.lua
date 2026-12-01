@@ -118,7 +118,7 @@ end
 print("① 开吊舱：瞄准点定在地面上（AREA），飞过去吊舱一直盯着它")
 C.flyEO(true)
 R.run(0.1)
-local gp = V3(tp0.X + 120, math.max(Map.ground(tp0.X + 120, tp0.Z), 0), tp0.Z)   -- 车旁边 120 格的一块地
+local gp = V3(tp0.X + 120, math.max(Map.height(tp0.X + 120, tp0.Z), 0), tp0.Z)   -- 车旁边 120 格的一块地（按模拟器地形用的 Map.height：差几格、斜着看过去会放大好几倍）
 lookAt(gp)
 R.run(0.2)
 local tg = js.tgp
