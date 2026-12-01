@@ -272,25 +272,26 @@ end
 --   红外导引头 band（用户 11-28「双波段的 可以单独搞一下」，服务器 Air.lua flare 按它算被热诱弹骗走的几率）：
 --     1 老式单色非制冷（霹雳-2、R-60：最好骗）/ 1c 单色制冷（R-73）/ 2 双色（红外 + 紫外或两个红外波段：毒刺、针、天燕-90、R-74M）/
 --     img 红外成像（AIM-9X、霹雳-10、91 式改：看得出诱饵的形状，几乎不上当）
+--   12-01 夜起空空弹的发动机、能量、过载都在下面 BAL（真实单位、按公开数据和分级平衡）：这里只剩空空弹的尾烟、红外导引头分代
 local MOTOR = {
-  pl2 = { burn = 2.2, g = 11, bleed = 0.24, smoke = "heavy", mt = "single", dv = 0.85, out = 0.35, band = "1" },
-  pl10 = { burn = 3.0, g = 55, bleed = 0.17, smoke = "low", mt = "single", dv = 1.0, out = 0.3, band = "img" },
-  aim9x = { burn = 3.4, g = 55, bleed = 0.16, smoke = "low", mt = "single", dv = 1.0, out = 0.3, band = "img" },
-  ty90 = { burn = 2.2, g = 25, bleed = 0.22, smoke = "med", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
-  aim92 = { burn = 2.4, g = 25, bleed = 0.2, smoke = "low", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
-  pl12 = { burn = 5.5, g = 32, bleed = 0.11, smoke = "med", mt = "bs", dv = 0.9, out = 0.28 },
-  aim120 = { burn = 6.5, g = 32, bleed = 0.095, smoke = "low", mt = "bs", dv = 0.95, out = 0.27 },
-  pl15 = { burn = 5.0, pulse = { at = 9, t = 4.5, dv = 0.45 }, speed = 820, g = 30, bleed = 0.08, smoke = "low", mt = "bs", dv = 0.95, out = 0.25 },
-  aim54 = { burn = 9, g = 18, bleed = 0.07, smoke = "heavy", mt = "single", dv = 0.95, out = 0.22 },
-  r73 = { burn = 3.0, g = 50, bleed = 0.17, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
-  r74 = { burn = 3.2, g = 55, bleed = 0.16, smoke = "low", mt = "single", dv = 1.0, out = 0.3, band = "2" },
-  r27r = { burn = 6, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.85, out = 0.28 },
-  k77m = { burn = 5.5, pulse = { at = 10, t = 4, dv = 0.4 }, speed = 840, g = 32, bleed = 0.08, smoke = "low", mt = "bs", dv = 0.95, out = 0.25 },   -- 双脉冲（同霹雳-15）
-  r27er = { burn = 7, g = 25, bleed = 0.09, smoke = "med", mt = "bs", dv = 1.0, out = 0.25 },
-  r77 = { burn = 6, g = 32, bleed = 0.1, smoke = "low", mt = "single", dv = 0.95, out = 0.28 },
-  r60 = { burn = 2.4, g = 40, bleed = 0.2, smoke = "med", mt = "single", dv = 0.85, out = 0.35, band = "1" },
-  r98mr = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32 },   -- 老式固体发动机：烟大；过载 14 G（战雷）
-  r98mt = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32, band = "1" },
+  pl2 = { smoke = "heavy", band = "1" },
+  pl10 = { smoke = "low", band = "img" },
+  aim9x = { smoke = "low", band = "img" },
+  ty90 = { smoke = "med", band = "2" },
+  aim92 = { smoke = "low", band = "2" },
+  pl12 = { smoke = "med" },
+  aim120 = { smoke = "low" },
+  pl15 = { smoke = "low" },
+  aim54 = { smoke = "heavy" },
+  r73 = { smoke = "med", band = "1c" },
+  r74 = { smoke = "low", band = "2" },
+  r27r = { smoke = "med" },
+  k77m = { smoke = "low" },   -- 双脉冲（同霹雳-15）
+  r27er = { smoke = "med" },
+  r77 = { smoke = "low" },
+  r60 = { smoke = "med", band = "1" },
+  r98mr = { smoke = "heavy" },   -- 老式固体发动机：烟大；过载 14 G（战雷）
+  r98mt = { smoke = "heavy", band = "1" },
   kh29 = { burn = 6, g = 10, bleed = 0.05, smoke = "heavy" },
   s57e6 = { burn = 2.0, speed = 1100, g = 32, bleed = 0.045, smoke = "heavy" },   -- 两级：助推器烧完扔掉，弹体（没有发动机）高速滑翔、阻力小
   akd10 = { burn = 3.5, g = 15, bleed = 0.06, smoke = "med" },
@@ -301,21 +302,21 @@ local MOTOR = {
   hot3 = { burn = 2.5, g = 12, bleed = 0.08, smoke = "heavy" },
   tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "heavy" },
   hj8 = { burn = 2.2, g = 12, bleed = 0.08, smoke = "heavy" },
-  igla = { burn = 2.2, g = 22, bleed = 0.22, smoke = "med", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
-  type91 = { burn = 2.2, g = 24, bleed = 0.21, smoke = "low", mt = "bs", dv = 0.85, out = 0.35, band = "img" },
+  igla = { smoke = "med", band = "2" },
+  type91 = { smoke = "low", band = "img" },
   agm65 = { burn = 4.5, g = 12, bleed = 0.06, smoke = "med" },
   kd88 = { cruise = true, boost = 1.5, g = 6, smoke = "low" },
   yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "low" },
   yj91 = { burn = 8, g = 12, bleed = 0.05, smoke = "med" },
   agm88 = { burn = 7, g = 15, bleed = 0.05, smoke = "med" },
   -- 12-01 补的（同战雷那几型）：AIM-9L 的 Mk 36 发动机尾烟明显、9M 换了少烟药；AIM-7 / 阿斯派德的 Mk 58 双推力；霹雳-8B 同「怪蛇」3（制冷单色）、霹雳-5B 非制冷
-  aim9l = { burn = 3.0, g = 35, bleed = 0.19, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
-  aim9m = { burn = 3.0, g = 38, bleed = 0.18, smoke = "low", mt = "single", dv = 0.95, out = 0.3, band = "2" },
-  aim7f = { burn = 5.5, g = 22, bleed = 0.11, smoke = "med", mt = "bs", dv = 0.85, out = 0.28 },
-  aim7m = { burn = 5.5, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.88, out = 0.28 },
-  aspide = { burn = 5.5, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.87, out = 0.28 },
-  pl8 = { burn = 3.0, g = 38, bleed = 0.18, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
-  pl5 = { burn = 2.6, g = 30, bleed = 0.2, smoke = "med", mt = "single", dv = 0.9, out = 0.34, band = "1" },
+  aim9l = { smoke = "med", band = "1c" },
+  aim9m = { smoke = "low", band = "2" },
+  aim7f = { smoke = "med" },
+  aim7m = { smoke = "med" },
+  aspide = { smoke = "med" },
+  pl8 = { smoke = "med", band = "1c" },
+  pl5 = { smoke = "med", band = "1" },
 }
 for wid, m in pairs(MOTOR) do
   local w = AirDefs.W[wid]
@@ -336,12 +337,13 @@ end
 function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
   local burn = math.max(w.burn or 3, 0.5)
+  local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
   if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
     return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
   elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
     return w.speed * (w.dv or 0.95) / burn
-  elseif t < burn * 0.35 then   -- 助推：前 35% 一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-    return w.speed * (w.dv or 0.9) / (burn * 0.35)
+  elseif t < burn * bf then   -- 助推：前 bf（默认 35%）一共加 dv 倍额定速度（地上发射的防空弹也够得到）
+    return w.speed * (w.dv or 0.9) / (burn * bf)
   end
   return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
 end
@@ -1346,6 +1348,67 @@ do
     elseif w.kind == "rkt" then
       w.speed = w.speed * K.rkt
       w.range = w.range * K.rkt
+    end
+  end
+end
+
+-- 空空弹能量、机动按公开数据和分级平衡（用户 12-01 夜「给导弹机动性和能量配合现实中的数据和游戏分级做一个平衡」）——只管飞行性能
+--   （发动机烧几秒、加多少速、掉速、过载、推力矢量），导引头、锁定、抗干扰、制导都不动；上面 W / MOTOR / REAL 里的这几项按这张表覆盖，单位是真的：
+--   M 额定速度（马赫，按低空：真弹资料上的最大马赫多是高空的，低空打出去到顶大约是它的九成）；burn 发动机烧几秒；
+--   bf 助推段占整段的几成（bs 助推 + 续航：AIM-120 约 2 秒助推 + 5.5 秒续航、R-27ER 2 + 7、AIM-7F 4.5 + 续航；默认 0.35）；
+--   dv 助推（单推力是整段）一共加几倍额定速度——按「0.9 马赫平飞打出去，到顶是多少马赫」反推的（目标见各行注释）；
+--   bleed 烧完以后满速时每秒掉几成（弹越粗、翼面越大、越轻掉得越快；红外弹整体比雷达弹掉得快：游戏里射程按 √公里 压缩，近距弹压得更狠）；
+--   g 满速时最大过载（慢了按速度² 少）；tvc 推力矢量（燃气舵）在发动机烧着时额外能拉几 G——不靠气流，刚出架很慢也拉得动（离轴发射）；
+--   out 掉到几成额定速度以下算没能量。
+--   数据来源：公开资料（维基百科、厂家公开指标）+ 战雷资料卡（wiki.warthunder.com）：过载 AIM-9L / 9M、R-60M、霹雳-5B 30 G，R-73 40 G
+--   （燃气舵烧着的时候约 60），霹雳-8B 40 G，AIM-9X、R-74M 50 G，AIM-120A 35 G，霹雳-12 38 G，R-77 50 G（专利），R-27R / ER 30 G（俄方手册；战雷 35），
+--   AIM-54A 17 G，AIM-7F 25 G；发动机：AIM-9L / 9M 的 Mk 36 约 5.2 秒（9M 换了少烟药、冲量略小）、R-60 约 3 秒、AIM-9B（霹雳-2 仿的）约 2.2 秒，
+--   AIM-7F 的 Mk 58 助推 4.5 秒 + 续航 11 秒（1977 年的技术文件）、AIM-54A 的 Mk 47 约 30 秒、AIM-120 助推 1.4–2 秒 + 续航 5–6 秒。
+--   很长的续航按游戏的射程比例缩短（游戏里中距弹射程约真的三分之一）：AIM-7F 续航 11 秒 → 6.5 秒、AIM-54 30 秒 → 18 秒；助推照真的。
+--   查不到的（霹雳-5B、霹雳-8、霹雳-10、R-74、霹雳-15、K-77M 的发动机时间，霹雳-15 / K-77M 的过载）按同代同级的估。
+--   分级（tools/mock/mslbalance.lua 逐条查）：同一类弹按最早挂它的那一型的分级排——分级高的不比分级低的整体差：
+--     红外 霹雳-2（8.0）< R-60（8.7）< 霹雳-5B（10.7）< AIM-9L / 9M（10.7–12.3）≤ 霹雳-8B、R-73（12.0）< AIM-9X、霹雳-10、R-74（14.0–14.3）；
+--     雷达 R-98（9.7）< 阿斯派德（10.7）≤ AIM-7F / 7M、R-27R（12.0）< 霹雳-12（12.0，主动）< AIM-120（12.7）；
+--     R-27ER（12.0）能量比 AIM-120 足（大弹、真的就是这样）但过载小、要一直照着；AIM-54（12.0）射程最远、过载只有 17、起步慢；
+--     R-77（13.0）格栅舵过载大（50）、掉速快、射程比 AIM-120 近；霹雳-15、K-77M（14.0–14.3）双脉冲，远处还有能量
+local BAL = {
+  -- 红外（目标：0.9 马赫打出去到顶）
+  pl2 = { M = 1.90, burn = 2.2, mt = "single", dv = 0.81, bleed = 0.24, g = 11, out = 0.36 },     -- 到顶 1.85：AIM-9B 那一代，钝头导引头罩阻力大
+  r60 = { M = 2.10, burn = 3.0, mt = "single", dv = 0.95, bleed = 0.23, g = 30, out = 0.36 },     -- 2.05：44 公斤的小弹，加速快、掉得也快、射程最近
+  pl5 = { M = 2.15, burn = 4.5, mt = "single", dv = 1.15, bleed = 0.20, g = 30, out = 0.34 },     -- 2.15（战雷 2.5 马赫、30 G）：同分级的 AIM-9L 一个尺寸，射程略近
+  aim9l = { M = 2.25, burn = 5.2, mt = "single", dv = 1.21, bleed = 0.20, g = 30, out = 0.32 },   -- 2.2
+  aim9m = { M = 2.25, burn = 5.2, mt = "single", dv = 1.19, bleed = 0.20, g = 30, out = 0.32 },   -- 2.18：同 9L 的弹体、发动机，少烟药冲量略小
+  pl8 = { M = 2.35, burn = 4.5, mt = "single", dv = 1.08, bleed = 0.185, g = 40, out = 0.32 },    -- 2.3：「怪蛇」3（公开资料 3.5 马赫），弹粗一点
+  r73 = { M = 2.30, burn = 5.0, mt = "single", dv = 1.14, bleed = 0.185, g = 40, tvc = 20, out = 0.32 },   -- 2.25（战雷 2.5 马赫）：燃气舵
+  aim9x = { M = 2.40, burn = 5.2, mt = "single", dv = 1.09, bleed = 0.15, g = 50, tvc = 20, out = 0.30 },  -- 2.4：9M 的发动机、小翼面低阻弹体、燃气舵
+  r74 = { M = 2.40, burn = 5.0, mt = "single", dv = 1.13, bleed = 0.17, g = 50, tvc = 20, out = 0.30 },    -- 2.4
+  pl10 = { M = 2.45, burn = 5.0, mt = "single", dv = 1.10, bleed = 0.16, g = 50, tvc = 20, out = 0.30 },   -- 2.45
+  -- 直升机的近程红外弹（便携防空弹改的；目标：悬停打出去到顶）：针 570 米 / 秒、91 式、天燕-90 约 2 马赫、毒刺 750 米 / 秒
+  igla = { M = 1.70, burn = 2.6, mt = "bs", dv = 0.98, bleed = 0.22, g = 20, out = 0.35 },        -- 1.65
+  type91 = { M = 1.80, burn = 2.6, mt = "bs", dv = 0.98, bleed = 0.21, g = 22, out = 0.35 },      -- 1.75
+  ty90 = { M = 1.85, burn = 2.8, mt = "bs", dv = 0.99, bleed = 0.22, g = 18, out = 0.35 },        -- 1.8：比针快、过载小（直-9W 8.7 级就挂，不能整体压过 10.3 级的针）
+  aim92 = { M = 2.05, burn = 2.9, mt = "bs", dv = 1.00, bleed = 0.20, g = 24, out = 0.35 },       -- 2.0
+  -- 雷达（R-98MT 是 R-98 的红外型，同一个弹体：半球形红外罩比雷达罩阻力大一点）
+  r98mr = { M = 2.25, burn = 6.0, mt = "bs", dv = 0.76, bleed = 0.12, g = 14, out = 0.32 },       -- 2.3：老式固体发动机
+  r98mt = { M = 2.25, burn = 6.0, mt = "bs", dv = 0.76, bleed = 0.125, g = 14, out = 0.32 },
+  aspide = { M = 2.60, burn = 9.0, bf = 0.50, mt = "bs", dv = 0.84, bleed = 0.10, g = 25, out = 0.28 },   -- 2.5：照 AIM-7E 改的，续航短一些
+  aim7f = { M = 2.60, burn = 11.0, bf = 0.41, mt = "bs", dv = 0.92, bleed = 0.10, g = 25, out = 0.28 },   -- 2.65：Mk 58 助推 4.5 秒 + 长续航
+  aim7m = { M = 2.60, burn = 11.0, bf = 0.41, mt = "bs", dv = 0.92, bleed = 0.10, g = 25, out = 0.28, same = "aim7f" },   -- 同 7F 的发动机、弹体（改的是导引头）
+  r27r = { M = 2.65, burn = 6.5, bf = 0.31, mt = "bs", dv = 0.89, bleed = 0.105, g = 30, out = 0.28 },    -- 2.9：助推 2 秒，翼面大
+  r27er = { M = 2.85, burn = 9.0, bf = 0.25, mt = "bs", dv = 0.97, bleed = 0.095, g = 30, out = 0.25 },   -- 3.3：大发动机（助推 2 + 续航 7）
+  pl12 = { M = 2.80, burn = 7.0, bf = 0.30, mt = "bs", dv = 0.91, bleed = 0.10, g = 38, out = 0.27 },     -- 3.1（设计师说加速量 3 马赫以上）
+  aim120 = { M = 2.85, burn = 7.5, bf = 0.27, mt = "bs", dv = 0.94, bleed = 0.092, g = 35, out = 0.27 },  -- 3.25（战雷 4 马赫是高空）
+  r77 = { M = 2.85, burn = 6.5, bf = 0.30, mt = "bs", dv = 0.94, bleed = 0.115, g = 50, out = 0.29 },     -- 3.2：格栅舵——过载大、阻力大
+  aim54 = { M = 3.00, burn = 18.0, mt = "single", dv = 1.16, bleed = 0.075, g = 17, out = 0.22 },         -- 2.55（烧完那一刻）：450 公斤，起步慢、烧得久
+  pl15 = { M = 3.00, burn = 6.5, bf = 0.30, mt = "bs", dv = 0.94, bleed = 0.08, g = 40, out = 0.25, pulse = { at = 9, t = 4.5, dv = 0.45 } },   -- 3.45 + 第二脉冲
+  k77m = { M = 3.05, burn = 6.0, bf = 0.30, mt = "bs", dv = 0.93, bleed = 0.08, g = 42, out = 0.25, pulse = { at = 10, t = 4, dv = 0.42 } },   -- 3.5 + 第二脉冲
+}
+AirDefs.BAL = BAL
+for wid, b in pairs(BAL) do
+  local w = AirDefs.W[wid]
+  if w then
+    for k, v in pairs(b) do
+      if k == "M" then w.speed = v * 340 * AirDefs.M else w[k] = v end
     end
   end
 end
@@ -2829,7 +2892,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 23:11 be71e22"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-01 23:44 53d9231"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3161,6 +3224,7 @@ Config.FirstPerson = { only = { m1a1 = true, m1a2 = true } }
 --   open = true 才照 HatchDefs 开合（测试 ia_hatch 打开）
 Config.Hatch = { open = false }
 Config.Wt = { on = true, noInfantry = true, sp0 = 0, spMax = 3000, perScore = 0.5, lineup = 5, lineupAir = 2, backup = 1, rise = 0.25,   -- lineupAir：阵容里飞行单位最多几个（用户 11-25）
+  ff = true, ffSp = 200,   -- 误伤（战雷有；12-01 晚「坦克对战机制不够还原」）：真人打得坏自己人，打掉一辆扣 ffSp 点 SP（Ents.lua G.ffOk、WtMatch teamKill）
   br0 = 4.0, brUp = 1.0, teamSize = 8, aiMax = 8,   -- aiMax 原来 5：用户 11-26「人不够就补人机」——每队补满 teamSize（AIVeh.lua）
   -- 三种模式（机库里投票，准备阶段按票数，开战定住；Tech.lua）：ab 街机（敌人都标、飞机空中出生）、rb 历史（只标近处看得见的）、
   --   （全真 sb 用户 11-27「把全真模式去掉」删了）；研究点、乘员经验按 modeK 乘
@@ -12813,6 +12877,13 @@ add("wt.noScout", "只有轻型车（步战车、装甲车、防空车）能侦�
 add("wt.scoutNone", "准星附近没有看得见的敌方车辆", "No visible enemy vehicle near your crosshair")
 add("wt.scoutAgain", "这辆车刚被侦察过（{1} 秒后才能再侦察）", "That vehicle was just scouted (again in {1}s)")
 add("wt.scouted", "{1} 侦察到了 {2}", "{1} scouted a {2}")
+add("wt.tipRearm", "补给中：停在据点里，弹一发发补回来", "Resupplying: hold still in the zone")
+add("air.gunJam", "机炮过热卡壳：{1} 秒后才能再打", "Cannon jammed from overheating: {1} s to clear")
+add("air.gunJamT", "卡壳 {1} 秒", "JAMMED {1}s")
+add("air.gunHot", "过热", "OVERHEAT")
+add("wt.ffHit", "误伤友军！", "Friendly fire!")
+add("wt.ffKill", "你击毁了友军的 {1}：扣 {2} SP", "You destroyed an allied {1}: -{2} SP")
+add("wt.ffKilledBy", "你被友军 {1} 误伤击毁", "You were destroyed by friendly fire from {1}")
 add("wt.scoutKill", "侦察助攻：你侦察的 {1} 被击毁（多一次火炮支援）", "Scout assist: the {1} you scouted was destroyed (+1 artillery strike)")
 add("wt.artyNo", "防空车不能呼叫火炮支援", "SPAA cannot call artillery")
 add("wt.artyFar", "太远了（最远 {1} 米）", "Too far (max {1} m)")
@@ -12844,6 +12915,10 @@ add("wta.p.wingL", "左翼", "left wing")
 add("wta.p.wingR", "右翼", "right wing")
 add("wta.p.tail", "尾翼", "tail")
 add("wta.p.eng", "发动机", "engine")
+add("wta.p.engL", "左发", "left engine")
+add("wta.p.engR", "右发", "right engine")
+add("wta.e.engLOff", "左发打坏", "left engine destroyed")
+add("wta.e.engROff", "右发打坏", "right engine destroyed")
 add("wta.p.fuel", "油箱", "fuel tank")
 add("wta.p.pilot", "飞行员", "pilot")
 add("wta.p.ctrl", "操纵面", "control surfaces")
@@ -12870,6 +12945,10 @@ add("wta.tWing", "断翼——飞机要掉了", "Wing lost — going down")
 add("wta.tRotor", "旋翼打断", "Rotor lost")
 add("wta.tEngDead", "发动机坏了：只能滑翔", "Engine dead: gliding")
 add("wta.tEng", "发动机受损：推力下降", "Engine damaged: less thrust")
+add("wta.tEngLDead", "左发打坏：剩一半推力", "Left engine dead: half thrust")
+add("wta.tEngRDead", "右发打坏：剩一半推力", "Right engine dead: half thrust")
+add("wta.tEngL", "左发受损", "Left engine damaged")
+add("wta.tEngR", "右发受损", "Right engine damaged")
 add("wta.tTail", "尾翼打断：俯仰失控", "Tail lost: no pitch control")
 add("wta.tTailRotor", "尾桨打断：机身打转", "Tail rotor lost: spinning")
 add("wta.tCtrl", "操纵面受损：舵不灵", "Controls damaged: sluggish")
@@ -13245,7 +13324,7 @@ add("wt.pl.hroof", "车体顶部", "Hull roof")
 add("wt.pl.belly", "车底", "Belly")
 add("wt.pl.tf", "炮塔正面", "Turret front")
 add("wt.pl.mant", "炮盾", "Gun mantlet")
-add("wt.pl.ring", "座圈", "Turret ring")
+add("wt.pl.ring", "炮塔座圈", "Turret ring")
 add("wt.pl.ts", "炮塔侧面", "Turret side")
 add("wt.pl.tsf", "炮塔侧面前部", "Turret side (front)")
 add("wt.pl.tr", "炮塔后部", "Turret rear")
@@ -39284,6 +39363,70 @@ return {
       </Item>
       <Item class="ModuleScript" referent="128">
         <Properties>
+          <string name="Name">StoreMeta</string>
+          <ProtectedString name="Source"><![CDATA[-- 机载弹药的真 3D 模型的上色、摆法（tools/models/stores2glb.py 生成，别手改）：models/stores/stores.glb 导入以后，
+--   Imports.lua 把 X_<型号>__<块> 收进 ReplicatedStorage.Imported.Stores.<型号>；WeaponModels 按这张表把各块摆回弹体里、上色。
+--   L 弹长、d 最粗处（格，真实尺寸）；parts 每块：n 块名（MeshPart 的名字去掉前缀）、o 这块的中心（弹体系：弹头 −Z、+Y 朝上）、
+--   c 颜色（sRGB）、m Roblox 材质
+return {
+  agm114 = { L = 4.586, d = 0.679, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.291 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 2.282 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "LaserGlass_3", o = { 0.000, 0.000, -2.221 }, c = { 90, 70, 34 }, m = "Glass" }, { n = "OD2_4", o = { 0.000, 0.000, 0.059 }, c = { 98, 104, 78 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -1.551 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  agm65 = { L = 6.994, d = 1.442, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.916 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 0.229 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OD2_3", o = { 0.000, 0.000, 0.224 }, c = { 98, 104, 78 }, m = "SmoothPlastic" }, { n = "TvGlass_4", o = { 0.000, 0.000, -3.261 }, c = { 34, 34, 30 }, m = "Glass" }, { n = "Yellow_5", o = { 0.000, 0.000, -2.260 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  agm88 = { L = 11.698, d = 2.244, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.179 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 5.838 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "RadomeGrey_3", o = { 0.000, 0.000, -4.785 }, c = { 150, 152, 150 }, m = "SmoothPlastic" }, { n = "White_4", o = { 0.000, 0.000, 1.053 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -2.979 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  aim120 = { L = 10.242, d = 0.912, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.860 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 5.110 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_3", o = { 0.000, 0.000, -4.449 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "White_4", o = { 0.000, 0.000, 0.661 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -2.540 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  aim54 = { L = 11.222, d = 1.839, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.207 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 5.600 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_3", o = { 0.000, 0.000, -4.547 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "White_4", o = { 0.000, 0.000, 1.053 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -2.587 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  aim7m = { L = 10.270, d = 2.010, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.865 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 5.124 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_3", o = { 0.000, 0.000, -4.533 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "White_4", o = { 0.000, 0.000, 0.591 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -2.937 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  aim92 = { L = 4.278, d = 0.431, parts = { { n = "Brown_1", o = { 0.000, 0.000, -0.538 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 2.128 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "DkGreen_3", o = { 0.000, 0.000, 0.019 }, c = { 63, 77, 61 }, m = "SmoothPlastic" }, { n = "IrDome_4", o = { 0.000, 0.000, -2.107 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "Yellow_5", o = { 0.000, 0.000, -1.378 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  aim9l = { L = 8.008, d = 1.300, parts = { { n = "Brown_1", o = { 0.000, 0.000, -1.708 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 3.920 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_3", o = { 0.000, 0.000, -3.947 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "UsGrey_4", o = { 0.000, 0.000, 0.041 }, c = { 168, 172, 172 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -3.024 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  aim9x = { L = 8.478, d = 0.725, parts = { { n = "Brown_1", o = { 0.000, 0.000, -2.061 }, c = { 118, 83, 51 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 4.228 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_3", o = { 0.000, 0.000, -4.183 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "UsGrey_4", o = { 0.000, 0.000, 0.044 }, c = { 168, 172, 172 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -3.265 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  akd10 = { L = 5.062, d = 0.679, parts = { { n = "Dark_1", o = { 0.000, 0.000, 2.520 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "DkGreen_2", o = { 0.000, 0.000, 0.063 }, c = { 63, 77, 61 }, m = "SmoothPlastic" }, { n = "LaserGlass_3", o = { 0.000, 0.000, -2.455 }, c = { 90, 70, 34 }, m = "Glass" }, { n = "Yellow_4", o = { 0.000, 0.000, -1.733 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  ataka = { L = 5.146, d = 0.824, parts = { { n = "Dark_1", o = { 0.000, 0.000, 2.562 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "DkGreen_2", o = { 0.000, 0.000, -0.011 }, c = { 63, 77, 61 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -1.809 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  b250 = { L = 4.598, d = 0.910, parts = { { n = "DkGreen_1", o = { 0.000, 0.000, 0.059 }, c = { 63, 77, 61 }, m = "SmoothPlastic" }, { n = "Fuze_2", o = { 0.000, 0.000, -2.234 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "Yellow_3", o = { 0.000, 0.000, -1.285 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  b2503 = { L = 5.998, d = 0.885, parts = { { n = "Fuze_1", o = { 0.000, 0.000, -2.934 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "RuBomb_2", o = { 0.000, 0.000, 0.059 }, c = { 126, 134, 123 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -1.896 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  fab500 = { L = 7.034, d = 1.299, parts = { { n = "Fuze_1", o = { 0.000, 0.000, -3.452 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "RuBomb_2", o = { 0.000, 0.000, 0.059 }, c = { 126, 134, 123 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -1.663 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  fl90 = { L = 5.365, d = 1.260, parts = { { n = "Alu_1", o = { -0.012, 0.000, -2.646 }, c = { 184, 186, 190 }, m = "Metal" }, { n = "Dark_2", o = { 0.000, 0.000, -2.643 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "DkGreen_3", o = { 0.000, 0.000, 0.022 }, c = { 63, 77, 61 }, m = "SmoothPlastic" }, { n = "Hole_4", o = { -0.012, 0.000, -2.653 }, c = { 10, 10, 10 }, m = "SmoothPlastic" }, { n = "RktTip_5", o = { -0.012, 0.000, -2.666 }, c = { 120, 124, 109 }, m = "SmoothPlastic" } } },
+  gbu12 = { L = 7.504, d = 1.423, parts = { { n = "Dark_1", o = { 0.000, 0.000, -3.507 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "LaserGlass_2", o = { 0.000, 0.000, -3.668 }, c = { 90, 70, 34 }, m = "Glass" }, { n = "OD_3", o = { 0.000, 0.000, 0.224 }, c = { 88, 92, 64 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -1.470 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  gbu31 = { L = 10.982, d = 1.565, parts = { { n = "Fuze_1", o = { 0.000, 0.000, -5.426 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "OD_2", o = { 0.000, 0.000, 0.059 }, c = { 88, 92, 64 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -3.945 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  gbu39 = { L = 5.040, d = 0.633, parts = { { n = "Dark_1", o = { 0.000, 0.275, -0.252 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "UsGrey_2", o = { 0.000, 0.000, 0.000 }, c = { 168, 172, 172 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, -0.005, -1.106 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  hj8 = { L = 2.864, d = 0.846, parts = { { n = "Dark_1", o = { 0.000, 0.000, 0.000 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OD2_2", o = { 0.000, 0.000, 0.185 }, c = { 98, 104, 78 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -0.620 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  hn1 = { L = 19.622, d = 3.017, parts = { { n = "Dark_1", o = { 0.000, 0.000, 0.000 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Red_2", o = { 0.000, 0.000, -4.883 }, c = { 163, 49, 42 }, m = "SmoothPlastic" }, { n = "White_3", o = { 0.000, 0.000, 2.789 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -4.043 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  hot3 = { L = 3.662, d = 0.629, parts = { { n = "Dark_1", o = { 0.000, 0.000, 1.820 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OD2_2", o = { 0.000, 0.000, -0.011 }, c = { 98, 104, 78 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -1.322 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  hydra = { L = 4.749, d = 1.120, parts = { { n = "Alu_1", o = { 0.000, 0.000, -2.338 }, c = { 184, 186, 190 }, m = "Metal" }, { n = "Dark_2", o = { 0.000, 0.000, -2.335 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Hole_3", o = { 0.000, 0.000, -2.345 }, c = { 10, 10, 10 }, m = "SmoothPlastic" }, { n = "OD_4", o = { 0.000, 0.000, 0.022 }, c = { 88, 92, 64 }, m = "SmoothPlastic" }, { n = "RktTip_5", o = { 0.000, 0.000, -2.358 }, c = { 120, 124, 109 }, m = "SmoothPlastic" } } },
+  igla = { L = 4.878, d = 0.426, parts = { { n = "Dark_1", o = { 0.000, 0.000, 0.000 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "DkGreen_2", o = { 0.000, 0.000, 0.244 }, c = { 63, 77, 61 }, m = "SmoothPlastic" }, { n = "IrDome_3", o = { 0.000, 0.000, -1.958 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "Yellow_4", o = { 0.000, 0.000, -1.232 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  k77m = { L = 10.382, d = 0.892, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.180 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_2", o = { 0.000, 0.000, -4.407 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.773 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.470 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  kd88 = { L = 13.462, d = 2.366, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 0.251 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 0.256 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Hole_3", o = { 0.000, -0.616, -0.588 }, c = { 10, 10, 10 }, m = "SmoothPlastic" }, { n = "TvGlass_4", o = { 0.000, 0.000, -6.468 }, c = { 34, 34, 30 }, m = "Glass" }, { n = "Yellow_5", o = { 0.000, 0.000, -4.141 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  kh29 = { L = 10.872, d = 2.214, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.425 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "LaserGlass_2", o = { 0.000, 0.000, -5.270 }, c = { 90, 70, 34 }, m = "Glass" }, { n = "RuBomb_3", o = { 0.000, 0.000, 0.153 }, c = { 126, 134, 123 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -3.406 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  ls6 = { L = 10.198, d = 1.298, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 0.059 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.545, -0.781 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Fuze_3", o = { 0.000, -0.009, -5.034 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "Yellow_4", o = { 0.000, -0.009, -3.651 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  mk82 = { L = 6.334, d = 0.808, parts = { { n = "Fuze_1", o = { 0.000, 0.000, -3.102 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "OD_2", o = { 0.000, 0.000, 0.059 }, c = { 88, 92, 64 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -2.055 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  mk84 = { L = 9.302, d = 1.339, parts = { { n = "Fuze_1", o = { 0.000, 0.000, -4.586 }, c = { 150, 140, 110 }, m = "Metal" }, { n = "OD_2", o = { 0.000, 0.000, 0.059 }, c = { 88, 92, 64 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -2.937 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  pl10 = { L = 8.422, d = 0.731, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 0.058 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 4.200 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_3", o = { 0.000, 0.000, -4.140 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "Yellow_4", o = { 0.000, 0.000, -3.153 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  pl12 = { L = 10.802, d = 1.333, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.390 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_2", o = { 0.000, 0.000, -4.701 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "White_3", o = { 0.000, 0.000, 0.689 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.820 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  pl15 = { L = 11.222, d = 0.819, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.600 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_2", o = { 0.000, 0.000, -4.827 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "White_3", o = { 0.000, 0.000, 0.773 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.862 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  pl2 = { L = 7.862, d = 1.061, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 0.044 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 3.920 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_3", o = { 0.000, 0.000, -3.875 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.957 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  pl5 = { L = 8.114, d = 1.319, parts = { { n = "Dark_1", o = { 0.000, 0.000, 4.046 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_2", o = { 0.000, 0.000, -4.001 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "White_3", o = { 0.000, 0.000, 0.044 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -3.055 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  pl8 = { L = 8.282, d = 1.724, parts = { { n = "Dark_1", o = { 0.000, 0.000, 4.130 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_2", o = { 0.000, 0.000, -4.070 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "White_3", o = { 0.000, 0.000, 0.058 }, c = { 214, 216, 212 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -3.161 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  r27r = { L = 11.446, d = 1.947, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.712 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_2", o = { 0.000, 0.000, -4.995 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.717 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -1.733 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  r60 = { L = 5.874, d = 0.787, parts = { { n = "Dark_1", o = { 0.000, 0.000, 2.926 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_2", o = { 0.000, 0.000, -2.884 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.041 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.055 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  r73 = { L = 8.142, d = 1.031, parts = { { n = "Dark_1", o = { 0.000, 0.000, 4.060 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_2", o = { 0.000, 0.000, -3.996 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.063 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.839 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  r77 = { L = 10.410, d = 1.728, parts = { { n = "Dark_1", o = { -0.000, 0.000, 5.194 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_2", o = { -0.000, 0.000, -4.449 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.745 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { -0.000, 0.000, -2.484 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  r98mr = { L = 11.978, d = 2.604, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.978 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OffWhite_2", o = { 0.000, 0.000, -5.121 }, c = { 196, 194, 185 }, m = "SmoothPlastic" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.857 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.279 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  r98mt = { L = 11.222, d = 2.604, parts = { { n = "Dark_1", o = { 0.000, 0.000, 5.600 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_2", o = { 0.000, 0.000, -5.488 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "RuGrey_3", o = { 0.000, 0.000, 0.110 }, c = { 182, 186, 186 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -2.461 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  s8 = { L = 7.773, d = 1.456, parts = { { n = "Alu_1", o = { 0.000, 0.000, 0.000 }, c = { 184, 186, 190 }, m = "Metal" }, { n = "Dark_2", o = { 0.000, 0.000, -3.847 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Hole_3", o = { 0.000, 0.000, -3.857 }, c = { 10, 10, 10 }, m = "SmoothPlastic" }, { n = "RktTip_4", o = { 0.000, 0.000, -3.870 }, c = { 120, 124, 109 }, m = "SmoothPlastic" } } },
+  tk230 = { L = 8.120, d = 1.764, parts = { { n = "OD_1", o = { 0.000, 0.000, 0.000 }, c = { 88, 92, 64 }, m = "SmoothPlastic" } } },
+  tk370 = { L = 13.720, d = 1.904, parts = { { n = "TankGrey_1", o = { 0.000, 0.000, 0.000 }, c = { 152, 158, 160 }, m = "SmoothPlastic" } } },
+  tk800 = { L = 12.600, d = 2.199, parts = { { n = "TankLt_1", o = { 0.000, 0.000, 0.000 }, c = { 172, 176, 176 }, m = "SmoothPlastic" } } },
+  tkh = { L = 7.000, d = 1.680, parts = { { n = "DkGreen_1", o = { 0.000, 0.000, 0.000 }, c = { 63, 77, 61 }, m = "SmoothPlastic" } } },
+  tow = { L = 4.264, d = 0.927, parts = { { n = "Dark_1", o = { 0.000, 0.000, 0.000 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "OD2_2", o = { 0.000, 0.000, 0.052 }, c = { 98, 104, 78 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -0.771 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  ty90 = { L = 5.236, d = 0.507, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 0.028 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 2.607 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_3", o = { 0.000, 0.000, -2.578 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "Yellow_4", o = { 0.000, 0.000, -1.798 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  type91 = { L = 4.026, d = 0.470, parts = { { n = "Dark_1", o = { 0.000, 0.000, 2.002 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "IrDome_2", o = { 0.000, 0.000, -1.977 }, c = { 40, 38, 44 }, m = "Glass" }, { n = "UsGrey_3", o = { 0.000, 0.000, 0.024 }, c = { 168, 172, 172 }, m = "SmoothPlastic" }, { n = "Yellow_4", o = { 0.000, 0.000, -1.282 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  vikhr = { L = 7.722, d = 0.767, parts = { { n = "Dark_1", o = { 0.000, 0.000, 3.850 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Khaki_2", o = { 0.000, 0.000, -0.011 }, c = { 119, 116, 86 }, m = "SmoothPlastic" }, { n = "Yellow_3", o = { 0.000, 0.000, -2.901 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  yj83k = { L = 13.462, d = 2.366, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 0.969 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 6.720 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Hole_3", o = { 0.000, -0.658, -0.056 }, c = { 10, 10, 10 }, m = "SmoothPlastic" }, { n = "RadomeGrey_4", o = { 0.000, 0.000, -5.751 }, c = { 150, 152, 150 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -3.581 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+  yj91 = { L = 13.182, d = 2.352, parts = { { n = "CnGrey_1", o = { 0.000, 0.000, 1.249 }, c = { 190, 194, 194 }, m = "SmoothPlastic" }, { n = "Dark_2", o = { 0.000, 0.000, 6.580 }, c = { 52, 54, 56 }, m = "SmoothPlastic" }, { n = "Hole_3", o = { -0.000, -0.000, -0.563 }, c = { 10, 10, 10 }, m = "SmoothPlastic" }, { n = "RadomeGrey_4", o = { 0.000, 0.000, -5.331 }, c = { 150, 152, 150 }, m = "SmoothPlastic" }, { n = "Yellow_5", o = { 0.000, 0.000, -3.161 }, c = { 218, 180, 53 }, m = "SmoothPlastic" } } },
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="129">
+        <Properties>
           <string name="Name">StorePics</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/storepics.py），别手改：挂载表的写实挂弹图（用户 12-01「主页飞机挂载ui复刻这个 导弹也要用这个角度 实拍图」）——
 --   Blender 按真弹的尺寸建模渲的（tools/models/storepics_blender.py）：弹头迎着镜头、略偏一点（右 6°、上 5°），透视，每一枚塞满一个圆；
@@ -39357,7 +39500,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="129">
+      <Item class="ModuleScript" referent="130">
         <Properties>
           <string name="Name">TankMods</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——坦克改装（用户 11-19：给坦克实现爆反和主动拦截系统，像给飞机选导弹那样选装；
@@ -39990,7 +40133,7 @@ return TM
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="130">
+      <Item class="ModuleScript" referent="131">
         <Properties>
           <string name="Name">TechTree</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场（共用）——科技树（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」，发了战雷科技树的截图）
@@ -40435,7 +40578,7 @@ return TT
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="131">
+      <Item class="ModuleScript" referent="132">
         <Properties>
           <string name="Name">Theme</string>
           <ProtectedString name="Source"><![CDATA[-- 全游戏统一外观（用户 11-25：「整个游戏风格极其割裂……四不像」，定下来统一成我们自己的一套写实军事风格，不照搬别的游戏的样子）。
@@ -40700,7 +40843,7 @@ return Theme
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="132">
+      <Item class="ModuleScript" referent="133">
         <Properties>
           <string name="Name">TrackLoops</string>
           <ProtectedString name="Source"><![CDATA[-- 履带轮廓（tools/models/trackfit.py 从原模型量的，别手改）：客户端 Tracks.lua 照它套一圈会转的履带板
@@ -40744,7 +40887,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="133">
+      <Item class="ModuleScript" referent="134">
         <Properties>
           <string name="Name">VariantLooks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——同一个原模型的几型车，按公开资料各自微调外观（用户 11-29「很多载具用了同一建模 根据公开资料 对其进行微调建模微调 功能调整」）
@@ -40829,7 +40972,7 @@ return { get = function(id) return L[id] end, all = L }
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="134">
+      <Item class="ModuleScript" referent="135">
         <Properties>
           <string name="Name">VehCollide</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地面载具相撞、翻车、摔落的数学（服务器、客户端共用；用户「把123做掉」第 3 项：坦克互相穿过去、穿过残骸，
@@ -41087,7 +41230,7 @@ return C
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="135">
+      <Item class="ModuleScript" referent="136">
         <Properties>
           <string name="Name">VehDefs</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地面载具的型号数据（服务器、客户端共用）：尺寸、速度、炮塔、武器、车轮 / 负重轮、烟幕弹发射筒、瞄准镜
@@ -42132,7 +42275,7 @@ return VehDefs
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="136">
+      <Item class="ModuleScript" referent="137">
         <Properties>
           <string name="Name">VehPics</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/vehpics.py），别手改：科技树、机库阵容卡上的写实车图（用户 11-25「主页和科技树的载具图用实拍图吧 然后角度要像战雷那样」）——
@@ -42234,7 +42377,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="137">
+      <Item class="ModuleScript" referent="138">
         <Properties>
           <string name="Name">VillageMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/sfbld.py → tools/models/sfbld_meta.py），别手改：雪山合掌村的写实建筑（models/bld/village.glb，Sketchfab 上 CC-BY-4.0 的模型）的元数据
@@ -42254,7 +42397,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="138">
+      <Item class="ModuleScript" referent="139">
         <Properties>
           <string name="Name">WeaponModels</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——机载武器的外形（服务器、客户端共用）：按型号拼零件
@@ -42384,6 +42527,32 @@ local function impMesh(id)
   return nil
 end
 WM.impMesh = impMesh
+-- 真弹 3D 模型（用户 12-01 晚「挂弹和发射导弹和观察导弹视角……主要在视觉效果上」跟战雷区别很大）：tools/models/stores2glb.py 按真弹尺寸
+--   建的模（同挂载表的写实小图那一套）导出 models/stores/stores.glb，导入以后 Imports 收进 ReplicatedStorage.Imported.Stores.<型号>，
+--   每枚几块（按材质分：弹体、色带、导引头玻璃罩、弹翼……），StoreMeta.lua 记着各块摆在弹体里哪儿、什么颜色材质。
+--   上面那份合集（Sketchfab，带贴图）有的型号先用它；都没有照旧零件拼。同族没单独建模的借一个（按弹长等比缩放）
+local okSM, SM = pcall(function() return require(script.Parent:WaitForChild("StoreMeta", 5)) end)
+if not okSM or type(SM) ~= "table" then SM = {} end
+local STORE_ALIAS = { aim7f = "aim7m", aspide = "aim7m", aim9m = "aim9l", r27er = "r27r", r74 = "r73", shturm = "ataka", ffar = "hydra", lt2 = "gbu12" }
+WM.STORE_ALIAS = STORE_ALIAS
+-- 这一型的真模型：返回 表上那一条, { { mp = MeshPart, p = 那一块 } … }；没导入、块不全 nil
+local function impStore(id)
+  local key = (id and SM[id]) and id or STORE_ALIAS[id or ""]
+  local meta = key and SM[key]
+  if not meta then return nil end
+  local f = game:GetService("ReplicatedStorage"):FindFirstChild("Imported")
+  f = f and f:FindFirstChild("Stores")
+  f = f and f:FindFirstChild(key)
+  if not f then return nil end
+  local list = {}
+  for _, p in ipairs(meta.parts) do
+    local mp = f:FindFirstChild("X_" .. key .. "__" .. p.n)
+    if not (mp and mp:IsA("MeshPart")) then return nil end
+    table.insert(list, { mp = mp, p = p })
+  end
+  return meta, list
+end
+WM.impStore = impStore
 -- flight：飞出去的样子（折叠翼展开）；挂在飞机上是折着的
 function WM.spec(w, flight)
   local tpl = impMesh(w.id)
@@ -42393,6 +42562,22 @@ function WM.spec(w, flight)
     if c and c[1].src == tpl then return c end
     local L = (w.shape and w.shape.L) or tpl.Size.Z
     c = { { t = "mesh", src = tpl, size = tpl.Size * (L / math.max(tpl.Size.Z, 0.01)), cf = TURN } }
+    cache[mk] = c
+    return c
+  end
+  local meta, list = impStore(w.id)
+  if meta then
+    local mk = (w.id or "?") .. "X"
+    local c = cache[mk]
+    if c and c[1] and c[1].src == list[1].mp then return c end
+    local k = ((w.shape and w.shape.L) or meta.L) / math.max(meta.L, 0.01)   -- 按游戏里这一型的弹长等比缩放（挂点、弹舱照它摆的）
+    c = {}
+    for _, it in ipairs(list) do
+      local p = it.p
+      local ok, mat = pcall(function() return Enum.Material[p.m] end)
+      table.insert(c, { t = "mesh", src = it.mp, size = it.mp.Size * k, cf = CFrame.new(p.o[1] * k, p.o[2] * k, p.o[3] * k) * TURN,
+        col = Color3.fromRGB(p.c[1], p.c[2], p.c[3]), mat = ok and mat or MAT.SmoothPlastic, glass = p.m == "Glass" })
+    end
     cache[mk] = c
     return c
   end
@@ -42557,6 +42742,12 @@ function WM.part(e, parent)
     p = e.src:Clone()
     p.Size = e.size
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    if e.col then   -- 真弹模型（StoreMeta）：导入的网格没有颜色，照表上色；导入时自带的表面外观去掉（不然盖住颜色）
+      for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+      pcall(function() p.TextureID = "" end)
+      p.Color, p.Material = e.col, e.mat or MAT.SmoothPlastic
+      if e.glass then p.Transparency, p.Reflectance = 0.15, 0.25 end
+    end
     p.Parent = parent
     return p
   elseif e.t == "wedge" then
@@ -42603,7 +42794,7 @@ return WM
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="139">
+      <Item class="ModuleScript" referent="140">
         <Properties>
           <string name="Name">WinterMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 冬季树包的元数据（tools/snow/winter.py 生成，别手改；格式同 SceneryMeta）：models/scenery/winter.glb 里每一件——
@@ -42646,7 +42837,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="140">
+      <Item class="ModuleScript" referent="141">
         <Properties>
           <string name="Name">WreckMeta</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/models/sfbld.py → tools/models/sfbld_meta.py），别手改：雪山的写实车辆残骸（models/bld/wrecks.glb，Sketchfab 上 CC-BY-4.0 的模型）的元数据
@@ -42671,7 +42862,7 @@ return {
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="141">
+      <Item class="ModuleScript" referent="142">
         <Properties>
           <string name="Name">WtCrew</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——乘员（用户 11-25「都要做」：照战雷）：每个系的出击阵容每个位置一组乘员（换车不换人），
@@ -42728,7 +42919,7 @@ return C
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="142">
+      <Item class="ModuleScript" referent="143">
         <Properties>
           <string name="Name">WtDamage</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——战雷式的车辆伤害模型（服务器、客户端共用：服务器算伤害，客户端画 X 光命中回放、准星的穿深指示）
@@ -42957,10 +43148,14 @@ function W.ringOf(d)
   if r[1] <= 0 then return nil end
   return r
 end
--- 座圈那一条在底座系里的高度：炮塔从车体顶冒出来的地方（转轴比车体顶低的车——勒克莱尔、KPz 70——按车体顶）
+-- 座圈那一条在底座系里的高度：炮塔从车体顶冒出来的地方（转轴比车体顶低的车——勒克莱尔、KPz 70——按车体顶）。
+--   有真外形的（ArmorMeta 拟合了炮塔多面体）按炮塔多面体的最低处（12-01 夜：两边合起来以后真外形那套按多面体底边往上 W.RING_BAND 认座圈，
+--   这里还按车体顶高——M1A2 差了 0.34 格，打在「座圈那一条」上的弹实际打在炮盾上）
 function W.ringY(d)
-  local hH = d.hullH or d.H * 0.55
   local tp = d.turret and d.turret.pivot
+  local sh = tp and W.shape and W.shape(d)
+  if sh and sh.key and sh.tb then return tp.Y + sh.tb end
+  local hH = d.hullH or d.H * 0.55
   return math.max(hH, tp and tp.Y or hH)
 end
 
@@ -44005,10 +44200,21 @@ function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
       elseif face == "r" then label = "tr"
       elseif face == "t" then label = "tt"
       else label = "ring" end
-      if face ~= "t" and hy < ring and label ~= "mant" then
+      -- 座圈那一条（炮塔最下面一圈）比炮盾优先（有座圈表的车：炮盾的盒子往下盖到了座圈也按座圈——战雷的座圈是炮塔和车体中间那条缝）
+      if face ~= "t" and hy < ring and (label ~= "mant" or W.ringOf(d)) then
         -- 座圈（另一边 12-01「坦克盖子和车体中间的缝隙要设置单独的穿深度」）：这一型有座圈那一区（W.RING / W.ringOf）就按它自己的厚度，
         --   面叫 "ring"（W.armor 查座圈表）；没有的照原来按这一面打 0.55 折
-        if W.ringOf(d) then label, face, weak = "ring", "ring", 1 else label, weak = "ring", math.min(weak, W.WEAK.ring) end
+        if W.ringOf(d) then
+          label, face, weak = "ring", "ring", 1
+          -- 座圈是竖着的一圈（战雷的座圈厚度是平着量的）：板的法线按水平的算、表里的数就是板厚——平着正对打过来等效就是表里那个数
+          --   （原来按炮塔多面体那一面的倾角打折：M1A2 炮塔正面下沿斜 58°，72 毫米的座圈只剩 42）
+          local hl = math.sqrt(nx * nx + nz * nz)
+          if hl > 1e-3 then
+            nx, ny, nz = nx / hl, 0, nz / hl
+            wx, wy, wz = nx * c - nz * s, 0, nx * s + nz * c
+          end
+          theta = 0
+        else label, weak = "ring", math.min(weak, W.WEAK.ring) end
       end
       if face == "s" and hz < 0 and P.tur and P.tur.sf then face = "sf" end
     end
@@ -44156,7 +44362,7 @@ return W
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="143">
+      <Item class="ModuleScript" referent="144">
         <Properties>
           <string name="Name">WtMods</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——科技树每辆车的改装（用户 11-25「都要做」：照战雷那样，车买来是「原厂」状态，打仗挣研究点一项项研究改装）
@@ -44355,7 +44561,7 @@ return M
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="144">
+      <Item class="ModuleScript" referent="145">
         <Properties>
           <string name="Name">WtOptics</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——坦克的观瞄按年代（用户 11-26「不同时期的坦克开镜不一样……以及夜视仪这种观瞄设备」）
@@ -44485,7 +44691,7 @@ return O
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="145">
+      <Item class="ModuleScript" referent="146">
         <Properties>
           <string name="Name">WtPhys</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场（服务器、客户端共用）——炮弹、导弹、机炮打进车里以后的物理（WtPhys）
@@ -45117,7 +45323,7 @@ return WtPhys
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="146">
+      <Item class="ModuleScript" referent="147">
         <Properties>
           <string name="Name">WtSkins</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（共用）——涂装、贴花（用户 11-25「全部都做」⑯：战雷里每辆车能换涂装、贴战术号码和国徽）
@@ -45152,7 +45358,7 @@ return S
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="147">
+      <Item class="ModuleScript" referent="148">
         <Properties>
           <string name="Name">Zones</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场——地图分区（ReplicatedStorage.Zones）：一台服务器里几块互不相连的区块，各是各的地图
@@ -45220,11 +45426,11 @@ return Z
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="148">
+    <Item class="Folder" referent="149">
       <Properties>
         <string name="Name">ServerScriptService</string>
       </Properties>
-      <Item class="Script" referent="149">
+      <Item class="Script" referent="150">
         <Properties>
           <string name="Name">Main</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——服务器主脚本（ServerScriptService.Main）
@@ -45628,7 +45834,7 @@ end)
 print("[全面大战场] " .. Config.Version .. "（脚本构建 " .. tostring(Config.Build) .. "）服务器启动" .. ((#G.bootErrors > 0) and ("（有 " .. #G.bootErrors .. " 处出错，见上面的警告）") or ""))
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="150">
+        <Item class="ModuleScript" referent="151">
           <Properties>
             <string name="Name">AIVeh</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——AI 开的地面载具（用户：AI 会自己找载具开）
@@ -46510,7 +46716,7 @@ return AIVeh
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="151">
+        <Item class="ModuleScript" referent="152">
           <Properties>
             <string name="Name">Air</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——飞机、直升机（服务器）：生成（名额、挂载）、飞行同步（位置由开飞机的客户端算，服务器查速度、查撞地）、
@@ -47223,6 +47429,8 @@ function Air.init(G)
       return true
     end
     local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    -- 推力矢量（燃气舵：R-73、R-74、AIM-9X、霹雳-10；12-01 夜「导弹机动性……平衡」）：发动机烧着的时候额外 tvc G，不靠气流——刚出架还慢也拉得动；烧完就没了
+    if w.tvc and motor then aMax = aMax + w.tvc * GRAV end
     -- 刚点火、还慢（不到额定速度三成；用户 11-30「导弹是要从 0 加速飞出去的」——悬停的直升机打出去就是从 0 开始）：
     --   弹体还朝着发射时的方向（这么慢没有气流把它扳过来），推力顺着弹体推，重力只让弹道垂一点（推力十几 g 对 1 g：垂三五度）——
     --   不按「速度方向 = 弹体」算（那样几格每秒的时候重力一帧就把弹头扳下去好几度，悬停打出去直接栽地上）；这段也不制导（拉不动）
@@ -47590,13 +47798,29 @@ function Air.init(G)
   -- 航炮：每发单独打（原来一步里几发合成一发、方向一样，看着像一道激光；用户：飞机机炮要有散布、后坐力和打击感）——
   --   散布按真炮的量级（标准差约 4.5 毫弧度：200 米外一发偏一米左右），连着打越久越散（炮管、机体振动，打满 2 秒到将近两倍），门炮再大一些；
   --   同一步里的几发沿弹道错开（射速间隔 × 弹速），不叠在一个点上
+  -- 机炮过热卡壳（战雷：连着打太久炮管过热、卡壳，凉一会儿才能再打；用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」）：
+  --   热量按连着打了几秒算（停火每秒凉 1.5 秒的量）；过了 HOT_T 秒开始有机会卡（每秒（热 − HOT_T）/ 4 × 0.6），卡了 JAM_T 秒打不了。
+  --   飞机属性 GunHot（热度，1 = 到了会卡的门槛）、GunJam（卡壳还剩几秒）给平显写字（WtFlight：「过热」「卡壳 N 秒」）
+  local HOT_T, HEAT_MAX, JAM_T = 4, 8, 6
+  local function gunAttrs(e)
+    local hot = math.floor(math.clamp((e.gunHeat or 0) / HOT_T, 0, 2) * 10 + 0.5) / 10
+    if e.model:GetAttribute("GunHot") ~= hot then e.model:SetAttribute("GunHot", (hot > 0) and hot or nil) end
+    local left = e.gunJam and math.max(0, math.ceil(e.gunJam - now())) or nil
+    if left == 0 then left = nil end
+    if e.model:GetAttribute("GunJam") ~= left then e.model:SetAttribute("GunJam", left) end
+  end
   local function stepGuns(dt)
     for _, e in ipairs(aircraft) do
-      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
+      if e.gunJam and now() >= e.gunJam then e.gunJam = nil end
+      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
         local w = AD.W[e.def.gun or ""]
         if w then
           e.gunT += dt
-          e.gunHeat = math.min(3, (e.gunHeat or 0) + dt)
+          e.gunHeat = math.min(HEAT_MAX, (e.gunHeat or 0) + dt)
+          if e.gunHeat > HOT_T and math.random() < (e.gunHeat - HOT_T) / 4 * 0.6 * dt then
+            e.gunJam = now() + JAM_T
+            if e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
+          end
           local nShots = math.min(e.gunAmmo, math.floor(e.gunT / w.rate))
           if nShots > 0 then
             e.gunT -= nShots * w.rate
@@ -47619,6 +47843,7 @@ function Air.init(G)
         e.gunT = 0
         e.gunHeat = math.max(0, (e.gunHeat or 0) - dt * 1.5)
       end
+      if e.alive and e.model then gunAttrs(e) end
     end
   end
 
@@ -48162,7 +48387,7 @@ return Air
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="152">
+        <Item class="ModuleScript" referent="153">
           <Properties>
             <string name="Name">Aps</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——主动防护系统（硬杀伤拦截，用户 11-19：给坦克实现主动拦截系统；用户 11-22 晚：改装体系照真实的系统做）
@@ -48300,7 +48525,7 @@ return Aps
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="153">
+        <Item class="ModuleScript" referent="154">
           <Properties>
             <string name="Name">Armor</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地面载具（坦克、装甲车、防空、火炮）：部署（名额、冷却）、开车（位置由开车的客户端算，服务器查速度、查下水）、
@@ -49476,7 +49701,7 @@ return Armor
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="154">
+        <Item class="ModuleScript" referent="155">
           <Properties>
             <string name="Name">Armory</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（服务器）——武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物
@@ -50544,7 +50769,7 @@ return Armory
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="155">
+        <Item class="ModuleScript" referent="156">
           <Properties>
             <string name="Name">Battle</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——战场氛围（服务器）。用户 11-18：「按照 3A 游戏的标准把这款游戏做到惊艳，自由发挥，参考战雷、战地」（夜晚照旧锁定）
@@ -51046,7 +51271,7 @@ return Battle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="156">
+        <Item class="ModuleScript" referent="157">
           <Properties>
             <string name="Name">Depots</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图里的载具生成点（车场、停机位）
@@ -51614,7 +51839,7 @@ return Depots
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="157">
+        <Item class="ModuleScript" referent="158">
           <Properties>
             <string name="Name">Economy</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——金币（用户 11-23：「把很多坦克飞机直升机搞成金币解锁吧 然后两边都可以用对方的载具 然后金币 pvp 或者打 pve 来……改枪配件也是需要解锁」）
@@ -51773,7 +51998,7 @@ return Economy
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="158">
+        <Item class="ModuleScript" referent="159">
           <Properties>
             <string name="Name">Ents</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——实体与伤害
@@ -51892,9 +52117,34 @@ function Ents.init(G)
 
   -- 打实体：amt 已经乘过倍数；src = { P, name, team }；head：打在小兵头上
   --   给开枪的真人的命中提示（客户端的命中叉、加分、连杀）：hit / head、打死 kill / headkill、打掉车船 vkill、工事 fkill
+  -- 误伤（用户 12-01 晚「坦克对战机制不够还原」：战雷里自己人也打得坏——打坏、打掉自己人扣分、扣 SP；Config.Wt.ff 开关）：
+  --   只算真人打的（电脑车开炮不看前面有没有自己人，让它误伤只会乱）；自己打不着自己；试驾场的靶车、无敌的不算。
+  --   原来一律不伤，可是炮弹直接打中自己人的车（Wt.lua）照样伤乘员、模块、只是判不了毁——车组死光的车还在跑；现在两边一致
+  function G.ffOk(e, src)
+    local W = G.Config.Wt
+    if not (W and W.on and W.ff) then return false end
+    local P = src and src.P
+    if not (P and P.pl and G.P[P.pl] == P) then return false end
+    if not e or e == P.vehicle or e.driver == P or e.noScore or e.invuln then return false end
+    return true
+  end
+  local ffSaid = {}   -- 误伤提示：每人 3 秒最多一条
+  function G.ffNote(src)
+    local pl = src and src.P and src.P.pl
+    if not pl then return end
+    if os.clock() - (ffSaid[pl] or -1e9) > 3 then
+      ffSaid[pl] = os.clock()
+      G.msg(pl, "bad", "wt.ffHit")
+    end
+  end
   function G.damageEnt(e, amt, src, head)
     if not e or not e.alive or amt <= 0 then return end
-    if src and src.team == e.team then return end
+    local ff = false
+    if src and src.team == e.team then
+      if not G.ffOk(e, src) then return end
+      ff = true
+      G.ffNote(src)
+    end
     if e.invuln then return end
     if src then e.lastHitT = os.clock() end   -- 回机库（Tech.lua treeLeave）：刚挨过打的不让悄悄走，照判毁算（打的人拿分）
     local dk = G.dmgK and G.dmgK[e]   -- 爆反挡下的这一发（Era.lua）：直接命中、爆炸都只剩几成
@@ -51931,7 +52181,8 @@ function Ents.init(G)
       --   乘员打光、烧毁的不炸——客户端 WreckFx 画窜火、冒烟（11-25「载具爆炸效果不够猛画风不够战雷」：不再每辆都一样地炸一下）
       --   飞机、直升机也不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」）：客户端的残骸（Fly.lua wreckMove）着火往下掉、砸到地上才炸
       if e.cat ~= "inf" and e.cat ~= "air" and not e.wtWhy then G.fx({ k = "boom", p = e.root.CFrame.Position, s = (e.cat == "ship") and 3 or 2, c = "wreck" }) end
-      if src and src.P and G.P[src.P.pl] == src.P and e.cat ~= "inf" and e.cat ~= "fort" and not e.noScore then G.addScore(src.P, Config.Score.vehicleKill) end   -- 试驾场的靶车（Tech.lua）不给分
+      if src and src.P and G.P[src.P.pl] == src.P and e.cat ~= "inf" and e.cat ~= "fort" and not e.noScore and not ff then G.addScore(src.P, Config.Score.vehicleKill) end
+      if ff then G.emit("teamKill", e, src) end   -- 误伤打掉了自己人：WtMatch 扣 SP、两边各一条提示   -- 试驾场的靶车（Tech.lua）不给分
       G.emit("entDied", e, src)   -- 战雷式对局（WtMatch.lua）：车主的阵容记「已毁」、打掉它的人记击毁 / 击落
       if e.onDeath then G.try("被毁", e.onDeath, e, src) else G.removeEnt(e) end
     end
@@ -52100,7 +52351,7 @@ function Ents.init(G)
   local function airOneShot(s, inst)
     local e = inst and G.entOf(inst)
     if not (e and e.alive and e.air) or not heavyOnAir(s) then return false end
-    if s.src and s.src.team == e.team then return false end   -- 自己人：照旧不伤（damageEnt 也拦）
+    if s.src and s.src.team == e.team and not G.ffOk(e, s.src) then return false end   -- 自己人：误伤关着 / 电脑打的不伤（damageEnt 也拦）
     G.wtRaw = true   -- 直接判毁（不再走 WtAir 的部件、机身血）
     local ok, err = pcall(G.damageEnt, e, 1e9, s.src)
     G.wtRaw = nil
@@ -52241,7 +52492,8 @@ function Ents.init(G)
         local RIC = G.Config.Ricochet
         local bounced = false
         -- 战雷式伤害的车（Wt.lua）：炮弹、火箭弹、导弹直接打中——按穿深、角度判跳弹 / 未击穿 / 击穿，里面伤哪个乘员模块
-        local wtE = res and (s.kind == "shell" or s.kind == "rocket" or s.kind == "missile") and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
+        -- 跳开过的穿甲弹（s.trapOk）照样能再打中（弹跳陷阱：炮盾下沿滑进车顶、首上弹到炮塔座圈、弹到旁边的车）
+        local wtE = res and (s.kind == "shell" or s.kind == "rocket" or s.kind == "missile") and (not s.ricocheted or s.trapOk) and res.Instance and G.entOf(res.Instance) or nil
         if wtE and not (wtE.wt and wtE.alive and G.wtShellHit) then wtE = nil end
         if wtE and s.kind == "rocket" and G.kitRocket and G.kitRocket(s, res) then wtE, done = nil, true end   -- 栅栏装甲卡住火箭弹的引信：哑火（Kit.lua）
         local wtR = nil
@@ -52255,10 +52507,17 @@ function Ents.init(G)
           local n = res.Normal
           local refl = vd - 2 * vd:Dot(n) * n
           refl = (refl + V((math.random() - 0.5) * 0.16, math.random() * 0.08, (math.random() - 0.5) * 0.16)).Unit
-          s.vel = refl * s.vel.Magnitude * ((RIC and RIC.keep) or 0.5)
+          local keep = (RIC and RIC.keep) or 0.5
+          s.vel = refl * s.vel.Magnitude * keep
           s.pos = res.Position + n * 0.5
           s.ricocheted = true
           s.life = s.t + ((RIC and RIC.life) or 1.2)
+          -- 弹跳陷阱（用户 12-01 晚「坦克对战机制不够还原」：战雷里跳开的弹接着飞，还能打穿别处）：穿甲弹（动能）跳开以后照样能打中，
+          --   穿深按剩下的速度降（德马尔公式：穿深 ∝ 速度^1.43；剩一半速度 → 三成七）；最多跳两次。破甲弹、榴弹跳开是引信没发火 / 擦过去，不再伤
+          s.ricN = (s.ricN or 0) + 1
+          local am = G.wtAmmoOf and G.wtAmmoOf(s.w)
+          s.trapOk = s.kind == "shell" and am ~= nil and am.t == "ke" and s.ricN <= 2
+          s.penK = (s.penK or 1) * keep ^ 1.43
           -- 跳开的弹还在这辆车的命中盒里（下一步射线碰不到它的盒子）：记着它，从首上滑开撞到炮塔上的照样算碰到
           if s.wtPend and not table.find(s.wtPend, wtE) then table.insert(s.wtPend, wtE) end
           G.fx({ k = "ricochet", id = s.id, p = s.pos, v = s.vel, n = n })
@@ -52422,7 +52681,7 @@ return Ents
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="159">
+        <Item class="ModuleScript" referent="160">
           <Properties>
             <string name="Name">Era</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——爆炸反应装甲（用户 11-19：给坦克实现爆反；这些坦克都自带爆反，99A 炮塔正面原模型没有、补贴一片）
@@ -52640,7 +52899,7 @@ return Era
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="160">
+        <Item class="ModuleScript" referent="161">
           <Properties>
             <string name="Name">FOB</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——沙海两边的主基地（前进作战基地 FOB + 机场，围在一起）
@@ -53866,7 +54125,7 @@ return FOB
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="161">
+        <Item class="ModuleScript" referent="162">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（服务器）——远景替身的清单（用户 11-26「这个地图 streaming 太出戏了……很多游戏用了这种优化技术但还是很丝滑、能看到远方的场景」）
@@ -54009,7 +54268,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="162">
+        <Item class="ModuleScript" referent="163">
           <Properties>
             <string name="Name">Forts</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图自带的工事和障碍（服务器）：每局开局时系统照 FortDefs 摆好，玩家不用自己部署
@@ -55238,7 +55497,7 @@ return Forts
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="163">
+        <Item class="ModuleScript" referent="164">
           <Properties>
             <string name="Name">GroundRadar</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
@@ -55290,7 +55549,7 @@ return GroundRadar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="164">
+        <Item class="ModuleScript" referent="165">
           <Properties>
             <string name="Name">HoggarBuild</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场：阿哈加尔（MapHoggar.lua）开服时摆的东西——第三版（12-01 夜）：纯沙丘，只有大石头和交战区四周看不见的墙
@@ -55431,7 +55690,7 @@ return HoggarBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="165">
+        <Item class="ModuleScript" referent="166">
           <Properties>
             <string name="Name">Imports</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——收导入的模型：Studio 里「导入 3D」导入 models/veh/<模型键>.glb（地面载具）、models/air/<模型键>.glb（飞机直升机）、
@@ -55462,8 +55721,9 @@ function Imports.init(G)
   local imported = folder(RS, "Imported")
   -- V 地面载具、A 飞机直升机、S 舰艇、O 瞄准镜望远镜和手持装备（models/optics/<键>.glb，块叫 O_<键>__<块名>）、
   --   W 机载导弹炸弹（models/wpn/missiles.glb，块叫 W_<型号>__Body_1；WeaponModels 有就用它）
+  --   X 真弹 3D 模型（models/stores/stores.glb，tools/models/stores2glb.py；块叫 X_<型号>__<材质>_<号>，收进 Imported.Stores.<型号>；WeaponModels 按 StoreMeta 拼）
   local dest = { V = folder(imported, "Veh"), A = folder(imported, "Air"), S = folder(imported, "Ship"), O = folder(imported, "Optics"), N = folder(imported, "Scenery"),
-    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain"), R = folder(imported, "Rocks") }
+    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain"), R = folder(imported, "Rocks"), X = folder(imported, "Stores") }
   -- 阿哈加尔第三版（12-01 夜）的两样，零件都是 P_ 开头（Studio 里的插件见了 P_ 开头的网格自动把精度改成 Precise：这两样各档是自己做的，
   --   不要 Roblox 再按距离减面）：
   --   · 地形网格 models/terrain/dune_arrakis.glb：沙丘地块切的 11 × 11 块、三档，块叫 P_dune__H_<列>_<行> / __L_… / __X_…
@@ -55487,7 +55747,7 @@ function Imports.init(G)
   for _, root in ipairs({ ServerStorage, RS, workspace }) do
     for _, d in ipairs(root:GetDescendants()) do
       if d:IsA("BasePart") and not d:IsDescendantOf(imported) then
-        local kind, key = string.match(d.Name, "^([VASONWBPT])_([%w_]-)__[%w_]+$")
+        local kind, key = string.match(d.Name, "^([VASONWBPTX])_([%w_]-)__[%w_]+$")
         if not kind and string.match(d.Name, "^FPS_M4_%w+$") then   -- 第一人称的 M4（models/fps_m4.glb）：收进 Imported.FPS_M4（FPSView 在那里找）
           local parent = d.Parent
           d.Anchored = true
@@ -55502,7 +55762,7 @@ function Imports.init(G)
           elseif string.sub(key, 1, 2) == "rk" then put(d, folder(dest.R, key))
           else put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key)) end
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
-        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "T" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
+        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "T" or kind == "X" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
@@ -55653,7 +55913,7 @@ return Imports
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="166">
+        <Item class="ModuleScript" referent="167">
           <Properties>
             <string name="Name">Kit</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——坦克加装件（TankMods 的 slat / belly / eng / ew / cam，用户 11-22 晚：「要能有一整套的坦克改装体系」「用现实中的标准」）
@@ -55924,7 +56184,7 @@ return Kit
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="167">
+        <Item class="ModuleScript" referent="168">
           <Properties>
             <string name="Name">Nav</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——寻路（机器人、AI 车辆用）：陆地按 CELL 格一格做网格，每个目的地（5 个据点、守方营地）算一张流场——
@@ -56164,7 +56424,7 @@ return Nav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="168">
+        <Item class="ModuleScript" referent="169">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——高超音速战术核导弹（用户 11-22：「给 h6k 加一个高超音速战术核弹的挂载吧」）
@@ -56469,7 +56729,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="169">
+        <Item class="ModuleScript" referent="170">
           <Properties>
             <string name="Name">Passes</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——R 币解锁（游戏通行证 Game Pass）。用户：B-2 199 R 币、战术平板（副武器）99 R 币（歼-36 后来不做了）
@@ -56553,7 +56813,7 @@ return Passes
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="170">
+        <Item class="ModuleScript" referent="171">
           <Properties>
             <string name="Name">Places</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——一张图一个服务器（用户 11-28「能不能这样 训练场 还有各种地图单独做成一个服务器」）
@@ -56795,7 +57055,7 @@ return Places
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="171">
+        <Item class="ModuleScript" referent="172">
           <Properties>
             <string name="Name">Range</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——训练场（服务器）：照 MapRange 铺地形、摆靶场设施（区块 Zones.RANGE，离战场十万格，见 Zones.lua）
@@ -57067,7 +57327,7 @@ return Range
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="172">
+        <Item class="ModuleScript" referent="173">
           <Properties>
             <string name="Name">Rewind</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——开枪的延迟补偿：服务器记下每个实体命中盒、每个真人角色最近零点八秒的位置，
@@ -57312,7 +57572,7 @@ return Rewind
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="173">
+        <Item class="ModuleScript" referent="174">
           <Properties>
             <string name="Name">Round</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——回合：分队、部署（装备栏 + 出生点）、出生与复活、据点的占领、阶段与兵力、胜负、得分、结算
@@ -58787,7 +59047,7 @@ return Round
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="174">
+        <Item class="ModuleScript" referent="175">
           <Properties>
             <string name="Name">Shop</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——金币充值（R 币买金币：开发者产品 Developer Product + ProcessReceipt）。用户 11-28「你做个金币充值界面好了收robux」
@@ -58885,7 +59145,7 @@ return Shop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="175">
+        <Item class="ModuleScript" referent="176">
           <Properties>
             <string name="Name">SnowRange</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——训练场服务器（Places.lua 的 range 地点）在雪山图上试驾：出车点、靶车摆哪儿
@@ -59091,7 +59351,7 @@ return SR
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="176">
+        <Item class="ModuleScript" referent="177">
           <Properties>
             <string name="Name">Store</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——存档（DataStore）：经验、军衔、战绩、改枪、设置、金币（Economy.lua）、科技树（研究 / 购买 / 阵容 / 改装 / 乘员、兑换过的码，Tech.lua）
@@ -59473,7 +59733,7 @@ return Store
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="177">
+        <Item class="ModuleScript" referent="178">
           <Properties>
             <string name="Name">Tactical</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——单兵战术平板（服务器）。用户：增加一个单兵战术平板，可以召唤空投载具、空中打击，但必须有次数限制
@@ -59700,7 +59960,7 @@ return Tactical
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="178">
+        <Item class="ModuleScript" referent="179">
           <Properties>
             <string name="Name">Tech</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（服务器）——科技树：研究、购买、出击阵容、出击（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
@@ -61231,7 +61491,7 @@ return Tech
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="179">
+        <Item class="ModuleScript" referent="180">
           <Properties>
             <string name="Name">TerrainBake</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——烘焙地形（用户 11-28 夜「然后卡顿问题你给他想办法解决」）
@@ -61273,7 +61533,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="180">
+        <Item class="ModuleScript" referent="181">
           <Properties>
             <string name="Name">Trees</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场——撞得倒、打得倒的树（服务器）：用户 11-26「要有可以撞倒的树，也可以被打倒」（钢城 MapCity.lua 的 Map.TREES）
@@ -61440,7 +61700,7 @@ return Trees
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="181">
+        <Item class="ModuleScript" referent="182">
           <Properties>
             <string name="Name">Weapons</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——步兵武器（背包里的工具）：发武器（按兵种）、开火（服务器校验射速、弹匣、备弹、射程、拿着的是不是这把）、
@@ -62226,7 +62486,7 @@ return Weapons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="182">
+        <Item class="ModuleScript" referent="183">
           <Properties>
             <string name="Name">World</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场：地图——光影、地形（Map.lua 的高度按块写体素）、整片海水和海底、远海平面、
@@ -63949,7 +64209,7 @@ return World
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="183">
+        <Item class="ModuleScript" referent="184">
           <Properties>
             <string name="Name">Wt</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——战雷式的车辆伤害（服务器；用户 11-24「把整个游戏做成战雷」，四项全勾：乘员和模块伤害 + X 光回放也要）
@@ -64241,6 +64501,7 @@ function Wt.init(G)
   }
   local FX0 = { core = 1, cd = 1, half = 1, n = 1, sd = 1, amk = 1, fk = 1 }
   G.wtSubFx = SUBFX   -- 测试用
+  G.wtAmmoOf = W.ammoOf   -- Ents.lua：跳开的弹是不是穿甲弹（弹跳陷阱）
 
   -- 一个零件被打到：弹药架殉爆 / 起火、发动机油箱起火的机会（k 这一下多狠、fk 起火倍数、amk 殉爆倍数；同弹种的 SUBFX）
   --   原来是 inside 里的小函数 hitAmmo；12-01 挪出来，近炸的破片（nearBlast）也用
@@ -64288,9 +64549,39 @@ function Wt.init(G)
     local fx = SUBFX[sub or ""] or FX0
     local hitAmmo = function(c, k, fk) rollAmmo(e, c, k, fk or fx.fk, fx.amk, flags) end
     local r = PH.run({ d = d, yaw = yaw, p = p, dir = dir, sub = sub, a = a, fx = fx, pen = pen, eff = eff, v = vImp, seed = seed })
+    -- 舱和舱之间的隔板（动力舱 / 战斗室、炮塔尾舱……；12-01 和超压那边合）：车里的空间是一整块，破片会从动力舱一路飞进战斗室——
+    --   一条路径第一下打到的东西在哪个舱，这条路径就只伤这个舱里的（弹芯、射流照样穿过隔板）；车里炸开那一团只伤炸点那个舱的
+    --   （炸点那个舱 = 主弹芯第一下打到的那件的舱；没有就按离炸点最近的那件）。超压只算这些舱（reach）
+    local firstComp, burstComp = {}, nil
+    do
+      local hs = table.clone(r.hits)
+      table.sort(hs, function(x, y) return (x.t or 0) < (y.t or 0) end)
+      for _, h in ipairs(hs) do
+        local cp = h.it.comp
+        if h.pid and cp and cp ~= "ext" and not firstComp[h.pid] then firstComp[h.pid] = cp end
+      end
+      if r.main and firstComp[r.main] then burstComp = firstComp[r.main] end
+      if not burstComp and r.burst and r.burst.p then
+        local best = math.huge
+        for _, h in ipairs(hs) do
+          if h.cls == "blast" and h.it.comp and h.it.comp ~= "ext" then
+            local dd = (W.center(d, yaw, h.it) - r.burst.p).Magnitude
+            if dd < best then best, burstComp = dd, h.it.comp end
+          end
+        end
+      end
+    end
+    local function sameComp(h)
+      local cp = h.it.comp
+      if not cp or cp == "ext" then return true end
+      if h.cls == "blast" then return burstComp == nil or cp == burstComp end
+      if h.cls == "core" or h.cls == "jet" or h.cls == "press" then return true end
+      local f = h.pid and firstComp[h.pid]
+      return f == nil or f == cp
+    end
     for _, h in ipairs(r.hits) do
       local c = S.byK[h.it.k]
-      if c and c.hp > 0 then
+      if c and c.hp > 0 and sameComp(h) then
         local crew = h.it.kind == "crew"
         if h.cls == "blast" then
           -- 车里炸开的那一团（穿甲爆破弹、杀爆弹）：越近越重；穿甲爆破弹伤人照原来 × 1.6；弹药架、油箱离得近的容易着
@@ -64509,6 +64800,11 @@ function Wt.init(G)
   function G.wtShellHit(e, s, res)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
+    -- 自己人的车（电脑打的、误伤关着：G.ffOk）：弹打在车上停住（不穿过去），不伤——原来照样伤乘员、模块，只是判不了毁（车组死光的车还在跑）
+    if s.src and s.src.team == e.team then
+      if not (G.ffOk and G.ffOk(e, s.src)) then return true end
+      if G.ffNote then G.ffNote(s.src) end   -- 误伤：打的人看「误伤友军」（乘员、模块是这里直接伤的，不走 damageEnt）
+    end
     if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
@@ -64525,6 +64821,7 @@ function Wt.init(G)
     local p = H.p
     local distM = ((s.p0 or res.Position) - res.Position).Magnitude / M
     local pen, a = W.pen(s.w, distM)
+    if s.penK then pen = pen * s.penK end   -- 跳开过的穿甲弹（Ents.lua 弹跳陷阱）：按剩下的速度降
     local zone, face = H.zone, H.face
     local ang, mm, eff = H.ang, H.mm, H.eff   -- 碎甲弹的倾角影响小得多：hitPlate 按弹种（sub = hesh）算好了
     local sub = xrSub(a)
@@ -65049,11 +65346,24 @@ function Wt.init(G)
     end
     return c.role
   end
+  -- 车上属性 WtRearm = 1：正停在自己的据点里、弹还没补满（客户端 WtTank 底下一直写「补给中」；12-01 夜：原来只在补进来那一下弹一行提示）
+  local function setRearm(e, on)
+    local m = e.model
+    if m and (m:GetAttribute("WtRearm") == 1) ~= on then m:SetAttribute("WtRearm", on and 1 or nil) end
+  end
+  local function ammoShort(e)
+    for wid, st in pairs(e.wst or {}) do
+      local w = VDs.W[wid]
+      if w and st.mag + st.reserve < (w.mag or 0) + (w.reserve or 0) then return true end
+    end
+    return false
+  end
   local function supplyStep(e)
     local p = e.root.CFrame.Position
     local moved = e.supP and (p - e.supP).Magnitude or 99
     e.supP = p
-    if moved > SUP.still or not inOwnPoint(e, p) then e.supA, e.supC = nil, nil return end
+    if moved > SUP.still or not inOwnPoint(e, p) then e.supA, e.supC = nil, nil setRearm(e, false) return end
+    setRearm(e, ammoShort(e))
     local t = now()
     e.supA = e.supA or (t + SUP.ammoT)
     e.supC = e.supC or (t + SUP.crewT)
@@ -65098,6 +65408,7 @@ function Wt.init(G)
       task.wait(1)
       local battle = G.round and G.round.phase == "battle" and G.points
       for _, e in ipairs(G.ents) do
+        if not battle and e.model and e.model:GetAttribute("WtRearm") ~= nil then e.model:SetAttribute("WtRearm", nil) end   -- 不在开战阶段了：补给提示收掉
         if (battle or e.testDrive) and e.alive and e.wst and e.root and not e.air and not e.sea and (e.cat == "armor" or e.cat == "light") then
           if battle then
             local okS, err = pcall(supplyStep, e)
@@ -65114,7 +65425,7 @@ return Wt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="184">
+        <Item class="ModuleScript" referent="185">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——战雷式飞机受伤（用户 11-24 夜「把整个游戏做成战雷」④：飞机补齐）
@@ -65135,11 +65446,32 @@ function WtAir.init(G)
   local now = os.clock
   local JET = { "wingL", "wingR", "tail", "eng", "fuel", "pilot", "ctrl" }
   local HELI = { "rotor", "tail", "eng", "fuel", "pilot", "ctrl" }
+  -- 双发（用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」：战雷里两台发动机各挨各的——打坏一台还剩一半推力，
+  --   起火也是那一台起火）：左右两台各一块血，推力系数取两台的平均；喷口的烟、火按那一边的发动机（客户端 WtAir.lua）
+  local JET2 = { "wingL", "wingR", "tail", "engL", "engR", "fuel", "pilot", "ctrl" }
+  -- 双发：AirDefs 的喷口左右都有（F-15、苏-27、米格-29、F-14、F/A-18……）
+  local function twin(d)
+    local l, r = false, false
+    for _, n in ipairs(d and d.eng or {}) do
+      if (n.x or 0) < -0.2 then l = true elseif (n.x or 0) > 0.2 then r = true end
+    end
+    return l and r
+  end
   local K = 2.4   -- 这一下占机身满血的几成 × 100 × K = 部件掉的血：打掉四成机身血的一发能把那块打断
   local FIRE_DPS = 0.03
   local planes = {}
 
-  local function partsOf(e) return (e.def and e.def.kind == "heli") and HELI or JET end
+  local function partsOf(e)
+    if e.def and e.def.kind == "heli" then return HELI end
+    return twin(e.def) and JET2 or JET
+  end
+  -- 发动机那块的血 → 推力系数（70 以上满推力，打坏 0）
+  local function engK(v) return (v <= 0) and 0 or ((v >= 70) and 1 or (0.3 + 0.7 * v / 70)) end
+  -- 打在发动机那一段：双发按打在左边还是右边（u 是横向位置，负的在左）
+  local function engKey(e, u)
+    if e.wta and e.wta.p.engL then return ((u or (math.random() - 0.5)) < 0) and "engL" or "engR" end
+    return "eng"
+  end
 
   local function push(e)
     local S = e.wta
@@ -65148,8 +65480,12 @@ function WtAir.init(G)
     local ds = {}
     for _, k in ipairs(S.list) do table.insert(ds, tostring(math.clamp(math.ceil(S.p[k] / 11), 0, 9))) end
     m:SetAttribute("WtaP", table.concat(ds))
-    local eng = S.p.eng
-    m:SetAttribute("WtaEng", (eng <= 0) and 0 or ((eng >= 70) and 1 or (0.3 + 0.7 * eng / 70)))
+    if S.p.engL then
+      m:SetAttribute("WtaEng", (engK(S.p.engL) + engK(S.p.engR)) / 2)   -- 一台打坏：一半推力
+    else
+      m:SetAttribute("WtaEng", engK(S.p.eng))
+    end
+    m:SetAttribute("WtaFireE", S.fireT and S.fireE or nil)   -- 双发：哪一台在烧（L / R；客户端只在那一边的喷口画火）
     m:SetAttribute("WtaCtl", math.clamp(0.4 + 0.6 * S.p.ctrl / 100, 0.4, 1))
     m:SetAttribute("WtaWing", S.wing)
     m:SetAttribute("WtaTail", S.p.tail <= 0)
@@ -65179,7 +65515,7 @@ function WtAir.init(G)
         elseif r < 0.8 then return { { "tail", 1 } } elseif r < 0.9 then return { { "ctrl", 1 } } else return { { "pilot", 1 } } end
       end
       if r < 0.3 then return { { (r < 0.15) and "wingL" or "wingR", 1 } } elseif r < 0.55 then return { { "fuel", 1 } }
-      elseif r < 0.75 then return { { "eng", 1 } } elseif r < 0.88 then return { { "tail", 1 } } elseif r < 0.95 then return { { "ctrl", 1 } } end
+      elseif r < 0.75 then return { { engKey(e), 1 } } elseif r < 0.88 then return { { "tail", 1 } } elseif r < 0.95 then return { { "ctrl", 1 } } end
       return { { "pilot", 1 } }
     end
     local l = e.root.CFrame:PointToObjectSpace(pos)
@@ -65194,8 +65530,8 @@ function WtAir.init(G)
     if math.abs(u) > 0.3 then return { { (u < 0) and "wingL" or "wingR", 1 }, { "ctrl", 0.3 }, { "fuel", 0.15 } } end
     if v > 0.55 then return { { "tail", 1 }, { "ctrl", 0.4 } } end
     if v < -0.5 then return { { "pilot", 1.6 }, { "ctrl", 0.3 } } end   -- 人比铝皮脆：座舱挨一发炮弹基本就昏了
-    if v > 0.1 then return { { "eng", 1 }, { "fuel", 0.3 } } end
-    return { { "fuel", 1 }, { "eng", 0.25 } }
+    if v > 0.1 then return { { engKey(e, u), 1 }, { "fuel", 0.3 } } end
+    return { { "fuel", 1 }, { engKey(e, u), 0.25 } }
   end
 
   local function destroy(e, src)
@@ -65233,12 +65569,18 @@ function WtAir.init(G)
       end
     end
     -- 起火、漏油
-    if k == "eng" and math.random() < 0.35 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then table.insert(out.ev, "fire") end
+    if (k == "eng" or k == "engL" or k == "engR") and math.random() < 0.35 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then
+      S.fireE = (k == "engL") and "L" or ((k == "engR") and "R" or nil)
+      table.insert(out.ev, "fire")
+    end
     if k == "fuel" then
       local was = S.leak
       S.leak = math.min(0.02, S.leak + 0.002 + dmg / 100 * 0.01)
       if was <= 0 then table.insert(out.ev, "leak") end
-      if math.random() < 0.25 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then table.insert(out.ev, "fire") end
+      if math.random() < 0.25 * math.clamp(dmg / 20, 0.3, 1) and ignite(e, src) then
+        S.fireE = nil
+        table.insert(out.ev, "fire")
+      end
     end
   end
 
@@ -65362,7 +65704,13 @@ function WtAir.init(G)
             dirty = true
             if e.driver and e.driver.pl then G.R.Drive:FireClient(e.driver.pl, { op = "wtaHurt", parts = {}, ev = { "fireOut" } }) end
           else
-            local burn = (S.p.eng > 0 and S.p.eng < 100) and "eng" or "fuel"
+            -- 烧的那一块：双发烧的是起火的那一台（WtaFireE）；单发发动机伤着就烧发动机，不然烧油箱
+            local burn
+            if S.p.engL then
+              burn = (S.fireE == "L") and "engL" or ((S.fireE == "R") and "engR" or "fuel")
+            else
+              burn = (S.p.eng > 0 and S.p.eng < 100) and "eng" or "fuel"
+            end
             S.p[burn] = math.max(0, S.p[burn] - 2 * step)
             G.wtRaw = true
             local ok, err = pcall(G.damageEnt, e, S.maxHp * FIRE_DPS * step, S.fireSrc or S.src)
@@ -65384,7 +65732,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="185">
+        <Item class="ModuleScript" referent="186">
           <Properties>
             <string name="Name">WtMatch</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（服务器）——战雷式对局（用户 11-24 夜「把整个游戏做成战雷」③：对局玩法）
@@ -65667,6 +66015,21 @@ function WtMatch.init(G)
   -- 自己阵亡：连杀断了
   G.on("died", function(P)
     if P and P.wtm then P.wtm.streak = 0 end
+  end)
+
+  ---------------------------------------------------------------- 误伤打掉了自己人（Ents.lua：G.ffOk）
+  --   战雷：误伤扣奖励、打掉自己人扣分、多了会被踢。这里：不记击毁（entDied 那边本来就按两边队伍不同才记），扣 ffSp 点 SP，
+  --   打的人、被打掉的人各一条提示
+  G.on("teamKill", function(e, src)
+    local K = src and src.P
+    if not (K and K.pl and G.P[K.pl] == K) then return end
+    local s = S(K)
+    local lose = math.min(s.sp, W.ffSp or 200)
+    s.sp -= lose
+    K.wtTk = (K.wtTk or 0) + 1
+    G.msg(K.pl, "bad", "wt.ffKill", { k = "veh." .. (e.def and e.def.id or "") }, lose)
+    local V = e.driver or e.wtLastDriver
+    if V and V.pl and V ~= K then G.msg(V.pl, "bad", "wt.ffKilledBy", K.pl.DisplayName) end
   end)
 
   ---------------------------------------------------------------- 车被打掉
@@ -66015,11 +66378,11 @@ return WtMatch
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="186">
+    <Item class="Folder" referent="187">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="187">
+      <Item class="LocalScript" referent="188">
         <Properties>
           <string name="Name">Client</string>
           <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——客户端（StarterPlayerScripts.Client）
@@ -66217,7 +66580,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="188">
+        <Item class="ModuleScript" referent="189">
           <Properties>
             <string name="Name">AaFcs</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——防空火控显示（用户 11-22：「高射炮加一个电子屏标记点位然后打」）
@@ -66697,7 +67060,7 @@ return AaFcs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="189">
+        <Item class="ModuleScript" referent="190">
           <Properties>
             <string name="Name">AirAudio</string>
             <ProtectedString name="Source"><![CDATA[-- 开飞机的提示音、告警音（用户 11-24：「把开飞机的各种 ui 声音做成战雷」）
@@ -66923,7 +67286,7 @@ return M
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="190">
+        <Item class="ModuleScript" referent="191">
           <Properties>
             <string name="Name">AirFx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——飞机机动的云雾和音爆（用户：飞机机动的云雾效果和音爆）
@@ -67236,7 +67599,7 @@ return AirFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="191">
+        <Item class="ModuleScript" referent="192">
           <Properties>
             <string name="Name">AirHud</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——开飞机的界面（用户 11-19：「飞机操作界面也改成参考这个」，给了几张手机空战游戏的截图；
@@ -67899,7 +68262,7 @@ return AirHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="192">
+        <Item class="ModuleScript" referent="193">
           <Properties>
             <string name="Name">AirMarks</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——开飞机时远处目标的标记
@@ -68154,7 +68517,7 @@ return AirMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="193">
+        <Item class="ModuleScript" referent="194">
           <Properties>
             <string name="Name">AirModels</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——飞机、直升机的零件模型和动画：按 AirDefs 的外形参数拼
@@ -70675,7 +71038,7 @@ return AM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="194">
+        <Item class="ModuleScript" referent="195">
           <Properties>
             <string name="Name">ArmorFx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——爆反起爆、主动防御拦截的特效（用户 11-19：给坦克实现爆反和主动拦截，画质要惊艳）
@@ -71132,7 +71495,7 @@ return ArmorFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="195">
+        <Item class="ModuleScript" referent="196">
           <Properties>
             <string name="Name">Armory</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物 然后所有坦克 飞机 直升机排成三排
@@ -72195,7 +72558,7 @@ return Armory
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="196">
+        <Item class="ModuleScript" referent="197">
           <Properties>
             <string name="Name">ArtyView</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——炮兵视角（用户 11-25：「部分远火高射形载具 更新一下要有坦克世界那种 可以把视角放到射程范围内的任何位置
@@ -72464,7 +72827,7 @@ return ArtyView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="197">
+        <Item class="ModuleScript" referent="198">
           <Properties>
             <string name="Name">BigRocks</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——阿哈加尔交战区里的大石头：画面（碰撞在服务器：HoggarBuild.lua 摆的看不见的碰撞体）
@@ -72648,7 +73011,7 @@ return BigRocks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="198">
+        <Item class="ModuleScript" referent="199">
           <Properties>
             <string name="Name">Bombsight</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式轰炸瞄准镜的画面（F7「轰炸机视角」）和 CCRP 目标点的标记
@@ -72867,7 +73230,7 @@ return Bombsight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="199">
+        <Item class="ModuleScript" referent="200">
           <Properties>
             <string name="Name">Chute</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——降落伞（客户端）：跳伞的人（服务器给角色设属性 Chute = true：飞机弹射、直升机上跳下去、伞降出生点），
@@ -73024,7 +73387,7 @@ return Chute
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="200">
+        <Item class="ModuleScript" referent="201">
           <Properties>
             <string name="Name">Coach</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——新手指导（用户：照你给的建议优化上手；不加「简单 / 真实」切换）
@@ -73669,7 +74032,7 @@ return Coach
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="201">
+        <Item class="ModuleScript" referent="202">
           <Properties>
             <string name="Name">CoinShop</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——金币充值（R 币买金币；用户 11-28「你做个金币充值界面好了收robux」，服务器 Shop.lua）
@@ -73880,7 +74243,7 @@ return CoinShop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="202">
+        <Item class="ModuleScript" referent="203">
           <Properties>
             <string name="Name">Coins</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——金币（服务器 Economy.lua；用户 11-23：载具、配件拿金币解锁，金币打 PvP、PvE 挣）
@@ -73989,7 +74352,7 @@ return Coins
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="203">
+        <Item class="ModuleScript" referent="204">
           <Properties>
             <string name="Name">DayNight</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——昼夜更替（用户：改成昼夜更替吧，一直黑天玩起来有点怪；11-18 又说把白天模式去掉、锁定晚上：Config.DayNight.lockNight；
@@ -74366,7 +74729,7 @@ return DayNight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="204">
+        <Item class="ModuleScript" referent="205">
           <Properties>
             <string name="Name">DeathFx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——阵亡效果
@@ -74725,7 +75088,7 @@ return DeathFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="205">
+        <Item class="ModuleScript" referent="206">
           <Properties>
             <string name="Name">Drive</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——开地面载具：位置在本地算（按地形贴地、坡太陡上不去、不会游的不下水、撞房子停），每秒 15 次报给服务器；
@@ -77813,7 +78176,7 @@ return Drive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="206">
+        <Item class="ModuleScript" referent="207">
           <Properties>
             <string name="Name">DuneTiles</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整张图的远处地形：沙丘地块的光滑网格
@@ -78144,7 +78507,7 @@ return DuneTiles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="207">
+        <Item class="ModuleScript" referent="208">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——远景替身（用户 11-26「streaming 太出戏了……很多游戏用了这种优化技术但还是很丝滑、能看到远方的场景」）
@@ -78336,7 +78699,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="208">
+        <Item class="ModuleScript" referent="209">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——飞机、直升机：样子和驾驶
@@ -82313,7 +82676,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="209">
+        <Item class="ModuleScript" referent="210">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地图自带工事的样子：机枪碉堡、岸防炮、高炮、M777 榴弹炮，零件拼的；
@@ -82676,7 +83039,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="210">
+        <Item class="ModuleScript" referent="211">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——特效与音效：曳光、枪口火光、弹着点（钢甲火花、跳弹、土、沙、水）、飞行中的火箭弹 / 导弹 / 手雷（照服务器给的初速本地算弹道）、炮弹落下的呼啸、爆炸、溅水、
@@ -82810,14 +83173,15 @@ function Fx.init(G)
     hit = { TICK, 0.5, 2.5, 2.7 }, killding = { TICK, 0.7, 1.7, 1.8 }, heal = { TICK, 0.5, 1.6, 1.7 }, capture = { TICK, 0.9, 1.3, 1.3 },
     hurt = { "rbxasset://sounds/ouch.ogg", 0.45, 1, 1.1 }, splash = { "rbxasset://sounds/action_jump_land.mp3", 0.6, 0.5, 0.6 },
   }
-  local soundT, soundN = 0, 0
+  -- 几处声音「一秒最多响几下」的计数（RT.xxT 那一秒从哪开始、RT.xxN 这一秒响了几下）：并成一张表——Fx.init 的局部变量快 200 个了（Lua / Luau 的上限）
+  local RT = { soundT = 0, soundN = 0, sfxT = 0, sfxN = 0, impSndT = 0, impSndN = 0, ricT = 0, ricN = 0, boomT = 0, boomN = 0, kinT = 0, kinN = 0 }
   function G.playSound(name, pos, speed)
     local def = SND[name]
     if not def then return end
     local t = os.clock()
-    if t - soundT > 0.1 then soundT, soundN = t, 0 end
-    soundN += 1
-    if soundN > 8 then return end
+    if t - RT.soundT > 0.1 then RT.soundT, RT.soundN = t, 0 end
+    RT.soundN += 1
+    if RT.soundN > 8 then return end
     if pos and (pos - cam.CFrame.Position).Magnitude > 1800 then return end
     local snd = Instance.new("Sound")
     local rm = SNDREAL[name]
@@ -83049,7 +83413,6 @@ function Fx.init(G)
   G.makeSound = makeSound
 
   -- 放一个叠层的声音：def 是 SFX 的名字或层表；pos 是世界坐标（nil：耳边）；o：vol 音量倍数、speed、delay 晚几秒、hiCut 高音衰减、rmax 传多远
-  local sfxT, sfxN = 0, 0
   function G.sfx(def, pos, o)
     if type(def) == "string" then
       local rm = SFXREAL[def]
@@ -83063,9 +83426,9 @@ function Fx.init(G)
     if not def then return end
     o = o or {}
     local t = os.clock()
-    if t - sfxT > 0.1 then sfxT, sfxN = t, 0 end
-    if sfxN >= 10 and not o.must then return end
-    sfxN += 1
+    if t - RT.sfxT > 0.1 then RT.sfxT, RT.sfxN = t, 0 end
+    if RT.sfxN >= 10 and not o.must then return end
+    RT.sfxN += 1
     local function go()
       local holder = pos and part(nil, V(0.2, 0.2, 0.2), CFrame.new(pos), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1) or nil
       local longest = 0
@@ -84160,23 +84523,21 @@ function Fx.init(G)
     return workspace:Raycast(b - du * 3, du * 6, probe)
   end
 
-  local impSndT, impSndN = 0, 0
   local function impactSound(p, d, kind, vol)
     if d > ((kind == "thud") and 90 or 260) then return end
     local t = os.clock()
-    if t - impSndT > 0.25 then impSndT, impSndN = t, 0 end
-    if impSndN >= 4 then return end
-    impSndN += 1
+    if t - RT.impSndT > 0.25 then RT.impSndT, RT.impSndN = t, 0 end
+    if RT.impSndN >= 4 then return end
+    RT.impSndN += 1
     G.sfx(kind, p, { vol = math.max(0.25, 1 - d / 320) * (vol or 1), rmin = 10, rmax = 320 })
   end
 
   -- 跳弹：一小段曳光从弹着点斜着飞走（每秒最多 12 道）
-  local ricT, ricN = 0, 0
   local function ricochet(p, refl, k, d)
     local t = os.clock()
-    if t - ricT > 1 then ricT, ricN = t, 0 end
-    if ricN >= 12 then return end
-    ricN += 1
+    if t - RT.ricT > 1 then RT.ricT, RT.ricN = t, 0 end
+    if RT.ricN >= 12 then return end
+    RT.ricN += 1
     local rd = refl + V((math.random() - 0.5) * 0.9, math.random() * 0.5, (math.random() - 0.5) * 0.9)
     rd = (rd.Magnitude > 1e-3) and rd.Unit or refl
     local len = 2.6 * math.min(k, 1.6)
@@ -84565,7 +84926,6 @@ function Fx.init(G)
     if S <= 5.5 then return S end
     return 1.44 ^ math.floor(math.log(S) / math.log(1.44) + 0.5)
   end
-  local boomT, boomN = 0, 0
   local clouds = {}   -- 久留尘云的到期时间（同时最多 8 团）
   -- 斜着打进地里的弹：土柱往哪边掀（垂直落下的朝天，越斜越顺着来弹方向往前倒）
   local function tiltUp(dv)
@@ -84798,11 +85158,11 @@ function Fx.init(G)
     -- 车殉爆（服务器 Wt.lua 殉爆那一下 s 4.2～4.6、老式判毁的坦克 s 2～2.4）：WreckFx.lua 照车的样子画火球、碎块、黑烟，这里只出声、震屏（见 ownCookOff）
     if own then return end
     local t = os.clock()
-    if t - boomT > 0.25 then boomT, boomN = t, 0 end
-    boomN += 1
+    if t - RT.boomT > 0.25 then RT.boomT, RT.boomN = t, 0 end
+    RT.boomN += 1
     if c == "gun" then
       local tlg = VL.lod(p)
-      gunBoom(p, rs, hs, dv, water, air, metal, tlg, VL.perfK() * ((boomN > 6) and 0.5 or 1) * ((tlg == 2) and 0.5 or 1), d)
+      gunBoom(p, rs, hs, dv, water, air, metal, tlg, VL.perfK() * ((RT.boomN > 6) and 0.5 or 1) * ((tlg == 2) and 0.5 or 1), d)
       return
     end
     local wreck = c == "wreck"
@@ -84824,7 +85184,7 @@ function Fx.init(G)
     local _, _, de = VL.lod(p)
     local g = wreck and 1 or math.clamp(math.sqrt(rv / 10), 0.75, 2.2)
     local tl = (de <= 400 * g and 1) or (de <= 1100 * g and 2) or (de <= 2500 * g and 3) or 4
-    local K = VL.perfK() * ((boomN > 6) and 0.5 or 1) * ((tl == 2) and 0.5 or 1)
+    local K = VL.perfK() * ((RT.boomN > 6) and 0.5 or 1) * ((tl == 2) and 0.5 or 1)
     local function n(x) return x * K end
     if tl == 4 then   -- 很远（开镜也看着很远）：夜里闪一下；大的留两团烟（看得见落点）
       if dk < 0.5 then VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil) end
@@ -85122,7 +85482,6 @@ function Fx.init(G)
     return { tex = TX.SMOKE, life = { 0.9, 1.6 }, spd = { 6 * s, 12 * s }, dir = NID.Front, spread = { 180, 10 }, drag = 1.6, wind = true,
       size = nseq(0, 0.8 * s, 1, 3.2 * s), tr = nseq(0, 0.3, 1, 1), col = cseq(RGB(238, 244, 248)), prio = 2 }
   end)
-  local kinT, kinN = 0, 0
   -- 穿甲弹、钢针扎进地里的声音（用户 11-28 晚「炮弹击中地面的声音和效果没有还原战雷」）：一下脆的「砰」+ 掀起来的土噼里啪啦落下
   --   （真录音 dirtHit，口径大的沉一点；雪地闷一点），五十多米内再落一阵碎土（debrisRain）；石头上一声跳弹、冰面叮一声；
   --   一公里内都听得见，远的按声速晚到、吃掉高音——原来只是 Roblox 自带的爆炸声截一小段拉快（又薄又尖），250 米外就没声了。
@@ -85153,9 +85512,9 @@ function Fx.init(G)
     s = math.clamp(tonumber(s) or 2, 1, 3)
     local tl, d, de = VL.lod(p)
     local t = os.clock()
-    if t - kinT > 0.25 then kinT, kinN = t, 0 end
-    kinN += 1
-    if kinN > 10 then return end   -- 一齐打过来的太多：后面的不画
+    if t - RT.kinT > 0.25 then RT.kinT, RT.kinN = t, 0 end
+    RT.kinN += 1
+    if RT.kinN > 10 then return end   -- 一齐打过来的太多：后面的不画
     nrm = (typeof(nrm) == "Vector3" and nrm.Magnitude > 0.5) and nrm.Unit or UP
     local du = (typeof(dv) == "Vector3" and dv.Magnitude > 0.5) and dv.Unit or -nrm
     local code = (hs == "w") and "w" or codeOf(hs)
@@ -85167,7 +85526,7 @@ function Fx.init(G)
       end
       return
     end
-    local K = VL.perfK() * ((kinN > 4) and 0.5 or 1) * ((tl == 2) and 0.5 or 1)
+    local K = VL.perfK() * ((RT.kinN > 4) and 0.5 or 1) * ((tl == 2) and 0.5 or 1)
     if code == "w" then   -- 水面：一柱又细又高的水 + 一圈水雾
       VL.emit("kWCol", s, upCF(p, UP), (8 + 4 * s) * K)
       VL.emit("kWRing", s, lookCF(p + V(0, 0.5, 0), V(1, 0, 0)), (6 + 2 * s) * K)
@@ -85305,11 +85664,77 @@ function Fx.init(G)
     end
   end
   -- 抛射的弹点火（服务器 shotIgn，或者时候到了还没收到）：发动机声、尾焰从这里开始，发动机的时间（双脉冲、助推段）从这里算
+  -- 导弹尾焰（用户 12-01 晚「发射导弹……主要在视觉效果上」跟战雷区别很大；11-28 尾焰说过「发光的实心球太卡通」）：
+  --   原来喷口是一颗实心的发光球。现在照战雷：喷口一个很亮的白芯（柔边光点，GLOW 贴图的粒子锁在喷口，一直对着镜头）+ 外面一圈暖色光晕，
+  --   火舌照旧是 MslSmoke 的那截（白黄 → 橙）；那颗球只当挂灯光、声音、粒子的架子（不画）。
+  --   点火那一下（导轨上发射：一出来；抛射的：掉一下以后）：一闪——大一圈的白光一瞬间收回去、灯光猛一亮，喷口往后喷一团烟（挂架、机翼底下罩一下）
+  local FL = {}   -- 导弹尾焰（柔边光点 + 点火一闪）：收成一张表，Fx.init 的局部变量快 200 个了
+  function FL.fx(holder, d)
+    d = math.max(0.35, d or 0.6)
+    local function em(size, col, tr, rate, life, le)
+      local pe = Instance.new("ParticleEmitter")
+      pe.Texture = VL.TX.GLOW
+      pe.LockedToPart = true
+      pe.Speed = NumberRange.new(0)
+      pe.Lifetime = NumberRange.new(life, life * 1.3)
+      pe.Rate = rate
+      pe.Size = NumberSequence.new(size)
+      pe.Color = ColorSequence.new(col)
+      pe.Transparency = NumberSequence.new(tr)
+      pe.LightEmission, pe.LightInfluence = le, 0
+      pe.ZOffset = 0.5
+      pe.Enabled = false
+      pe.Parent = holder
+      return pe
+    end
+    return {
+      core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯
+      halo = em(d * 6.5, RGB(255, 172, 92), 0.55, 30, 0.08, 0.9),     -- 暖色光晕
+      flash = em(d * 16, RGB(255, 232, 200), 0.15, 0, 0.16, 1),       -- 点火那一闪（只 Emit 一下）
+      fsz = d * 16,
+    }
+  end
+  function FL.on(s, on)
+    local f = s.flame
+    if not f or s.flameShown == on then return end
+    s.flameShown = on
+    f.core.Enabled, f.halo.Enabled = on, on
+  end
+  function FL.ignite(s)
+    local f = s.flame
+    if not f then return end
+    f.flash.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, f.fsz), NumberSequenceKeypoint.new(1, f.fsz * 0.35) })   -- 一闪：大一圈、一瞬间收回去
+    f.flash:Emit(1)
+    local pl = s.glow and s.glow:FindFirstChildOfClass("PointLight")
+    if pl then
+      pl.Brightness = 12
+      tween(pl, 0.35, { Brightness = 4 })
+    end
+    -- 喷口往后一团烟（发射的那一下挂架、机翼底下罩一下：战雷里导轨上一出来就是一团白烟）
+    if s.glow and s.v.Magnitude > 1 then
+      local pe = Instance.new("ParticleEmitter")
+      pe.Texture = VL.TX.SMOKE
+      pe.Lifetime = NumberRange.new(1.2, 2.4)
+      pe.Speed = NumberRange.new(6, 14)
+      pe.SpreadAngle = Vector2.new(35, 35)
+      pe.Drag = 3
+      pe.EmissionDirection = Enum.NormalId.Back
+      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, (s.d or 0.6) * 3), NumberSequenceKeypoint.new(1, (s.d or 0.6) * 9) })
+      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+      pe.Color = ColorSequence.new(RGB(232, 230, 226))
+      pe.LightInfluence = 1
+      pe.Rate = 0
+      pe.Parent = s.glow
+      pe:Emit(7)
+      task.delay(2.6, function() pe:Destroy() end)
+    end
+  end
   local function ejIgnite(s)
     if not s.ejUntil then return end
     s.ejDur, s.ejUntil, s.ejg = s.t, nil, nil
     if s.glow and not s.roar then addRoar(s, s.glow, s.p) end
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
+    FL.ignite(s)
   end
   local function newShot(e)
     local kind = e.kind
@@ -85323,13 +85748,17 @@ function Fx.init(G)
     if aw and (kind == "missile" or kind == "bomb") and typeof(e.v) == "Vector3" and e.v.Magnitude > 0.1 then   -- 机载导弹、炸弹：按型号的外形（折叠翼展开）
       local cf = CFrame.lookAt(e.p, e.p + e.v)
       local mdl = WM.make(FXF, aw, cf, true)
-      local glow = nil
+      local glow, flame = nil, nil
       if kind == "missile" then
         glow = part(BALL, V(1.1, 1.1, 1.1) * math.max(1, aw.shape and aw.shape.d * 1.6 or 1), CFrame.new(e.p), RGB(255, 200, 120), Enum.Material.Neon, 0)
         glowOn(glow, RGB(255, 180, 100), 22, 4)   -- 尾焰照亮弹体和周围
+        if not aw.hyper then   -- 喷口的亮光：柔边光点（见 FL.fx），球本身不画
+          glow.Transparency = 1
+          flame = FL.fx(glow, aw.shape and aw.shape.d)
+        end
       end
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
-      flying[e.id] = { wm = mdl, glow = glow, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
+      flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e),   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）
         -- 指令 / 驾束制导的反坦克弹（突击、攻击、旋风……）绕纵轴顺时针转着飞（从后面看；用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
         spin = (kind == "missile" and (aw.guide == "cmd" or aw.beam == true)) and 15 or nil, roll = 0 }
@@ -85359,7 +85788,10 @@ function Fx.init(G)
         fs.ejUntil = os.clock() + e.ej + 0.25   -- 服务器的 shotIgn 丢了也照样点火
         fs.ejg = true
         if glow then glow.Transparency = 1 end
-      elseif glow then addRoar(flying[e.id], glow, e.p) end
+      elseif glow then
+        addRoar(flying[e.id], glow, e.p)
+        FL.ignite(flying[e.id])   -- 导轨上发射：一出来就点火，一闪
+      end
       if mine(e) and G.onMyShot then G.onMyShot(e) end   -- 自己打出去的：按 L 跟踪（MslCam.lua）
       return
     end
@@ -85527,7 +85959,7 @@ function Fx.init(G)
         if not burning and s.roar then stopRoar(s) end
         if s.glow then
           s.glow.CFrame = cf * CFrame.new(0, 0, s.half + (s.hyper and 2.5 or 0.5))
-          s.glow.Transparency = burning and 0 or 1
+          if s.flame then FL.on(s, burning) else s.glow.Transparency = burning and 0 or 1 end
         end
         if s.hyper then   -- 高超音速：尾迹交给 Trail；俯冲时弹头烧得发红（等离子体）
           if s.trail then s.trail.Enabled = s.lit end
@@ -86625,7 +87057,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="211">
+        <Item class="ModuleScript" referent="212">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——坦克炮长瞄准镜里画的东西、车长望远镜（用户 11-27：「坦克的开镜你直接去按照战雷的做」+ 截图「这个样子」、
@@ -87438,7 +87870,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="212">
+        <Item class="ModuleScript" referent="213">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——挂载编辑器（部署界面飞机卡片上的「改挂载」）
@@ -87956,7 +88388,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="213">
+        <Item class="ModuleScript" referent="214">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——机库背后的厂房（用户 11-25 给了两张截图：「一进入游戏的界面给我改成这样」）
@@ -88894,7 +89326,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="214">
+        <Item class="ModuleScript" referent="215">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——地面车的舱盖、车门、跳板开合，车长探出舱口，上车的人爬上车钻进舱口 / 从尾门走进去
@@ -89615,7 +90047,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="215">
+        <Item class="ModuleScript" referent="216">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -90141,7 +90573,9 @@ function HoggarFar.init(G)
     end
     local p00, p10, p01, p11 = V(x0, h00, z0), V(x1, h10, z0), V(x0, h01, z1), V(x1, h11, z1)
     local d = (abs(h00 - h11) <= abs(h10 - h01)) and 0 or 1
-    local t = 1 + 0.12 * c
+    -- 板厚（12-01 晚用户截图：远处一道道蓝的横条——两圈接缝的地方外圈比里圈高、高出的比外圈的板还厚，从缝里看到了地底下的天）：
+    --   0.12 格子 → 0.35 格子（1024 格的圈板厚 360 格），两圈高低差多少都盖得住；板顺着三角形的法线往下长，坡缓于 45° 不会从下面的坡里戳出来
+    local t = 1 + 0.35 * c
     -- 贴着沙丘地块网格的那一排（一条边在「纯沙丘」的边线上）：板加厚——网格的边顺着沙丘起伏、这里是一条直线，高出来的那一截底下不露空
     if DUNE1 and (abs(x0) == DUNE1 or abs(x1) == DUNE1 or abs(z0) == DUNE1 or abs(z1) == DUNE1) then t = max(t, min(2000, 300 + 0.1 * c)) end
     local big = c >= BIG
@@ -90444,13 +90878,37 @@ function HoggarFar.init(G)
     for L = NL, 1, -1 do planLevel(L, true) end
   end
   -- 收掉要死的格子（新的都拼好了，或者等了太久）
+  -- 这一格盖着的那片，别的圈拼好了没有：细一圈的 2 × 2（有的那几格都拼好了），或者粗一圈的那一格拼好了——
+  --   12-01 晚用户截图（远处一道道透出天的横条）：飞得快、活多的时候，原来要收的格子等 0.8 秒就收，新的还没拼到——露窟窿。
+  --   现在没盖住的不收（最多等 6 秒）
+  local function fineCovers(cell)
+    if cell.L <= 1 then return false end
+    local fc = lv[cell.L - 1].cells
+    local any = false
+    for di = 0, 1 do
+      for dk = 0, 1 do
+        local f = fc[ck(cell.i * 2 + di, cell.k * 2 + dk)]
+        if f then
+          if f.dying or not f.built then return false end
+          any = true
+        end
+      end
+    end
+    return any
+  end
+  local function coarseCovers(cell)
+    if cell.L >= NL then return false end
+    local cc = lv[cell.L + 1].cells[ck(cell.i // 2, cell.k // 2)]
+    return cc ~= nil and cc.built == true and not cc.dying
+  end
   local function reap(force)
     if st.nDying <= 0 then return end
     local t = now()
     for L = 1, FL do
       local cells = lv[L].cells
       for key, cell in pairs(cells) do
-        if cell.dying and (force or t - cell.dying > 2.5) then
+        local age = cell.dying and (t - cell.dying)
+        if age and (force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell)))) then
           if cell.queued then cell.dead = true end
           cellRelease(cell)
           cells[key] = nil
@@ -90699,10 +91157,10 @@ function HoggarFar.init(G)
       st.sortN += #q
     end
     local pk = clamp(G.perfK or 1, 0.5, 1.3)
-    -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（接缝那一排）：慢慢来。
+    -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（接缝那一排）：按排着的多少给（2 → 6 毫秒，飞得快前头一直有新格子）。
     --   帧率低的时候一帧多拼一点（每秒拼的不能跟着帧率掉：13 帧时还按一帧 2 毫秒，一秒只拼得出三百格）：按这一帧多长放大，最多两倍
     local fk = clamp((st.frameDt or 0.0167) / 0.0167, 1, 2)
-    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or 0.002) * pk * fk
+    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or (0.002 + 0.004 * min(#q, 300) / 300)) * pk * fk
     if st.hidden then budget = 0.004 end
     if G.preload then budget = max(budget, 0.012) end   -- 进图前先加载（盖着加载画面）：这几秒只管快铺完，每帧给 12 毫秒
     -- 测试台（workspace 属性 FarWorkCap = 2 毫秒拼得出几格）：模拟器的时钟不走，按时间的预算拦不住——照真机器的速度数格子，量队列排多长
@@ -90894,7 +91352,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="216">
+        <Item class="ModuleScript" referent="217">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战斗中的界面，照用户给的截图做，要比截图更精致、更简洁（用户：现在这个太卡通）：
@@ -91838,7 +92296,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="217">
+        <Item class="ModuleScript" referent="218">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——驾驶界面的图标（用户 11-19：「像素感太强，我要 3A 级别的 UI」「每个坦克侧面截个图，做成全息颜色的 icon，
@@ -92353,7 +92811,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="218">
+        <Item class="ModuleScript" referent="219">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——载具内饰：车里按真实布局拼出来的乘员舱，坐在乘员位上看（对标 Steel Beasts），也能拿来拍电影
@@ -95271,7 +95729,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="219">
+        <Item class="ModuleScript" referent="220">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——步战车、装甲车、突击炮、自行火炮、自行高炮、轮式车、卡车的内饰（InteriorDefs 末尾调：require(...)(Defs, 共用件)）
@@ -95985,7 +96443,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="220">
+        <Item class="ModuleScript" referent="221">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——M1A1 原模型自带的炮塔内饰搬进各车（InteriorDefs 末尾调：require(...)(Defs, 共用件)）
@@ -96529,7 +96987,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="221">
+        <Item class="ModuleScript" referent="222">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——从原车模型挖出来的内腔（tools/models/carve.py 写的 ReplicatedStorage.CavityMeta）给内饰代码查：
@@ -96681,7 +97139,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="222">
+        <Item class="ModuleScript" referent="223">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——各型载具的内饰（真实布局、真实尺寸，米）。InteriorKit 拼零件，Interior.lua 让它动起来
@@ -98815,7 +99273,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="223">
+        <Item class="ModuleScript" referent="224">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——载具内饰的零件库（Interior.lua、InteriorDefs.lua 用）
@@ -99890,7 +100348,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="224">
+        <Item class="ModuleScript" referent="225">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——内饰里各块屏幕的页面（SurfaceGui），由 Interior.lua 按实时数据刷新
@@ -102634,7 +103092,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="225">
+        <Item class="ModuleScript" referent="226">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——爽感（用户：同时想办法增加玩家体验感和爽感）
@@ -102903,7 +103361,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="226">
+        <Item class="ModuleScript" referent="227">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——命中标记、击毁确认、击毁奖励
@@ -103177,7 +103635,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="227">
+        <Item class="ModuleScript" referent="228">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——飞机的挂载表（战雷机库的「挂载」窗口）
@@ -104143,7 +104601,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="228">
+        <Item class="ModuleScript" referent="229">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——地图界面：按 Map.lua 的高度画出群岛（每行相邻的同色格并成一块，几百个方块），标据点、海滩、舰队、出生点、自己、被标记的敌人
@@ -104745,7 +105203,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="229">
+        <Item class="ModuleScript" referent="230">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——炸弹落点标记（用户：飞机空投炸弹在地面要有标记，方便查看投到哪）
@@ -104924,7 +105382,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="230">
+        <Item class="ModuleScript" referent="231">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——主菜单：照用户给的第一张截图，比截图更精致、更简洁
@@ -105256,7 +105714,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="231">
+        <Item class="ModuleScript" referent="232">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——主菜单背后的场景（用户给了《坠落》主菜单的截图：「初始界面用这种背景图改一下」）：
@@ -105579,7 +106037,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="232">
+        <Item class="ModuleScript" referent="233">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——导弹视角
@@ -105786,7 +106244,15 @@ function MslCam.init(G)
   hint.TextStrokeTransparency = 0.5
   hint.Visible = false
   hint.Parent = hintGui
-  local follow = nil   -- { id, sm 平滑后的镜头位置, look, endAt }
+  -- 跟着导弹飞的时候画面下方一行：弹名 · 马赫数 / 公里每时（12-01 晚「观察导弹视角……主要在视觉效果上」：战雷的武器镜头下面写着弹和速度）
+  local info = hint:Clone()
+  info.Name = "Info"
+  info.Size = UDim2.fromOffset(340, 24)
+  info.Position = UDim2.new(0.5, 0, 1, -118)
+  info.TextSize = 14
+  info.BackgroundTransparency = 0.5
+  info.Parent = hintGui
+  local follow = nil   -- { id, sm 平滑后的镜头位置, look, endAt, yaw, pitch }
   local hintUntil = 0
   function G.mslFollowHint()
     hintUntil = os.clock() + 4
@@ -105798,10 +106264,15 @@ function MslCam.init(G)
   G.mslFollowing = function() return follow ~= nil end
   UIS.InputBegan:Connect(function(io, gp)
     if gp or io.KeyCode ~= Enum.KeyCode.L then return end
-    if follow then follow = nil return end
+    if follow then
+      follow = nil
+      info.Visible = false
+      return
+    end
     local s = liveShot()
     if s then
-      follow = { id = cur.id, last = s.p, dir = (s.v and s.v.Magnitude > 1) and s.v.Unit or Vector3.new(0, 0, -1) }
+      follow = { id = cur.id, last = s.p, dir = (s.v and s.v.Magnitude > 1) and s.v.Unit or Vector3.new(0, 0, -1), yaw = 0, pitch = 0,
+        L = (s.half and s.half * 2) or 10, w = s.w }
       hint.Visible = false
     end
   end)
@@ -105817,16 +106288,39 @@ function MslCam.init(G)
       elseif not follow.endAt then
         follow.endAt = tNow + 1.5   -- 弹没了：在落点停一秒半
       end
-      if follow.endAt and tNow >= follow.endAt then follow = nil return end
+      if follow.endAt and tNow >= follow.endAt then
+        follow = nil
+        info.Visible = false
+        return
+      end
       local cam = workspace.CurrentCamera
       if not cam then return end
       local dir = follow.dir
+      -- 战雷的武器镜头（12-01 晚「观察导弹视角……主要在视觉效果上」）：贴着弹后上方，弹和尾焰、尾烟占画面一大块（原来固定在后面 26 格、
+      --   上面 7 格：十来格长的弹在画面里只剩一小截）；离多远按弹长；按住右键拖着绕弹转（松开停在那个角度，再按 L 收）
+      if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+        local md = UIS:GetMouseDelta()
+        follow.yaw = follow.yaw - md.X * 0.006
+        follow.pitch = math.clamp(follow.pitch - md.Y * 0.006, -1.2, 1.2)
+      end
+      local L = follow.L or 10
+      local back, up = L * 1.7 + 4, L * 0.3 + 1.5
+      local base = CFrame.lookAt(Vector3.zero, dir)   -- 弹的朝向：+Z 朝后、+Y 朝上
+      local orbit = base * CFrame.Angles(0, follow.yaw, 0) * CFrame.Angles(follow.pitch, 0, 0)
+      local wantOff = orbit:VectorToWorldSpace(Vector3.new(0, up, back))
       -- 镜头相对弹的位置平滑（原来按世界坐标插值：弹一秒飞两千多格，镜头拖在后面一两百格，看着像没跟上）
-      local wantOff = -dir * 26 + Vector3.new(0, 7, 0)
       follow.off = follow.off and follow.off:Lerp(wantOff, math.min(1, dt * 10)) or wantOff
       cam.CameraType = Enum.CameraType.Scriptable
-      cam.CFrame = CFrame.lookAt(follow.last + follow.off, follow.last + dir * 30)
-      cam.FieldOfView = 62
+      cam.CFrame = CFrame.lookAt(follow.last + follow.off, follow.last + dir * L * 1.5)
+      cam.FieldOfView = 55
+      -- 下面一行：弹名 · 马赫数 / 公里每时（弹没了就停在最后那个数）
+      if s and s.v then
+        local mps = s.v.Magnitude / 2.8
+        local name = G.T and follow.w and G.T("aw." .. follow.w) or ""
+        if name == ("aw." .. tostring(follow.w)) then name = "" end
+        info.Text = string.format("%s%sM %.1f · %d km/h", name, (name ~= "") and " · " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
+        info.Visible = true
+      end
     end)
   end)
 
@@ -105867,7 +106361,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="233">
+        <Item class="ModuleScript" referent="234">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——导弹 / 火箭弹的尾焰、尾烟（用户 11-28「然后导弹尾烟不够真实」）
@@ -106081,7 +106575,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="234">
+        <Item class="ModuleScript" referent="235">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——夜视仪（客户端）：现在有昼夜更替（DayNight.lua），天黑了出生自动打开；步兵、飞行员按 N 开关夜视（手机右边一个小按钮）
@@ -106705,7 +107199,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="235">
+        <Item class="ModuleScript" referent="236">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——高超音速战术核导弹：警报、红圈、核爆（服务器 Nuke.lua；用户 11-22：「给 h6k 加一个高超音速战术核弹的挂载吧」）
@@ -107393,7 +107887,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="236">
+        <Item class="ModuleScript" referent="237">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——瞄准镜、望远镜的真模型（Sketchfab 上的原模型，几何和贴图原样）：给第一人称（FPSView）用
@@ -107659,7 +108153,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="237">
+        <Item class="ModuleScript" referent="238">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——阿哈加尔地上的碎石（只在本机画、跟着镜头）
@@ -107668,6 +108162,13 @@ return Optics
 --   · 疏密按地面：砾石平原、火山高原最密，石头城附近（落下来的碎块）密，开阔的沙地稀，沙海里几乎没有；路、基地、盐沼、菜园里没有
 --   · 大多是深褐发黑的（太阳晒黑的沙漆），一成多是砂岩色的；方块、楔形、角锥混着摆，半埋在沙里
 --   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线、不投影子
+--   12-01 晚 用户「碎石子可以做流体优化」——照流式加载那一套做（同一天另一个对话给房子、本机摆的石头做了「平滑的 streaming」）：
+--   · 镜头走一两格只补走进圈的那几条、收走出圈的那几条（原来每过一格把三千来格整个重扫一遍、重排队）；一下子换了地方才整圈重扫
+--   · 新摆出来的那一格淡入（Client/Stream.lua 的 G.fadeIn），不一颗颗蹦出来；进场时身边那一圈一次摆满，不淡
+--   · 石子落在真画出来的地面上：体素那一块里按射线打地形（坑、车辙、炸塌的地方都贴着，原来按地形函数，体素四格一格、坡上会悬空或埋掉），
+--     外面按远处地形画出来的那一层
+--   · 交战区外是沙海（12-01 晚「交战区外都弄成这种崎岖的沙地」）：不撒，一格只看一眼在不在交战区里（不再取地形、材质）
+--   · 机器跟不上（自动画质 G.perfK 低）：半径缩到六成（160 → 96 格），每帧给的时间也少
 local Pebbles = {}
 
 function Pebbles.init(G)
@@ -107678,6 +108179,9 @@ function Pebbles.init(G)
   local now = os.clock
 
   local CELL, RAD, POOL = 7, 160, 2600
+  local rad = RAD          -- 现在的半径（格；按 G.perfK 缩）
+  local fadeOn = false     -- 头一遍（身边那一圈一次摆满）不淡，之后新摆出来的淡入
+  local nFull, nInc, nFaded, nOut = 0, 0, 0, 0   -- 整圈重扫几次、只补边上几次、淡入了几颗、交战区外跳过几格（测试、性能面板看）
   local PARK = CF(0, -60000, 0)
   local folder = nil
   local pool, free = {}, {}
@@ -107747,24 +108251,48 @@ function Pebbles.init(G)
     return 0
   end
 
-  -- 地面多高：坦克战场外面按远处地形画出来的那一层（HoggarFar 的 G.farGround：楔形拼的三角形，和地形函数差一点），石子不会悬空、埋掉
-  local function gh(x, z)
+  -- 地面多高：体素那一块里按射线打真地形（打不着——还没写到、没流进来——按地形函数）；外面按远处地形画出来的那一层
+  --   （HoggarFar 的 G.farGround：楔形拼的三角形，和地形函数差一点）——石子不会悬空、埋掉
+  local rayP = RaycastParams.new()
+  rayP.FilterType = Enum.RaycastFilterType.Include
+  rayP.FilterDescendantsInstances = { workspace.Terrain }
+  local function inCore(x, z)
+    local C = Map.HT and Map.HT.CORE
+    return C ~= nil and x > C.x0 and x < C.x1 and z > C.z0 and z < C.z1
+  end
+  local function gh(x, z, hint)
+    if inCore(x, z) then
+      local y0 = (hint or Map.height(x, z)) + 40
+      local r = workspace:Raycast(V(x, y0, z), V(0, -120, 0), rayP)
+      if r then return r.Position.Y end
+      return Map.height(x, z)
+    end
     local f = G.farGround and G.farGround(x, z)
     return f or Map.height(x, z)
   end
-  local function fill(i, k)
+  -- 交战区外（沙海）：不撒。阿哈加尔第三版（整张图纯沙丘）：四周看不见的墙在 ±Map.ZONE（6 × 6 公里的方框），墙外不撒；
+  --   第二版的地形有 HT.outK（交战区里 0 ～ 墙外 1 的过渡）就按它
+  local function outside(x, z)
+    local HT = Map.HT
+    if HT ~= nil and HT.outK ~= nil then return HT.outK(x, z) > 0.6 end
+    local Z = Map.ZONE or (HT and HT.ZONE)
+    return Z ~= nil and (math.abs(x) > Z + 64 or math.abs(z) > Z + 64)
+  end
+  local function fill(i, k, fade)
     local list = false
     local x0, z0 = i * CELL, k * CELL
     local cx, cz = x0 + CELL * (0.15 + 0.7 * rnd(i, k, 3)), z0 + CELL * (0.15 + 0.7 * rnd(i, k, 4))
-    local h = gh(cx, cz)
-    local m = Map.material(cx, cz, h, 0)
-    local d = density(cx, cz, m)
+    local out = outside(cx, cz)
+    if out then nOut += 1 end
+    local h = (not out) and gh(cx, cz) or 0
+    local m = (not out) and Map.material(cx, cz, h, 0) or nil
+    local d = m and density(cx, cz, m) or 0
     if d > 0.005 then
       for q = 0, 2 do
         if rnd(i, k, 10 + q) < d * (1 / (1 + q * 1.4)) then
           local x = x0 + CELL * rnd(i, k, 20 + q)
           local z = z0 + CELL * rnd(i, k, 30 + q)
-          local y = (q == 0) and h or gh(x, z)
+          local y = (q == 0) and h or gh(x, z, h)
           local u = rnd(i, k, 40 + q)
           local s = 0.45 + 1.7 * u ^ 2.2
           if m ~= MAT.Sand and rnd(i, k, 45 + q) < 0.12 then s *= 1.8 end
@@ -107787,7 +108315,13 @@ function Pebbles.init(G)
     end
     cells[key(i, k)] = list
     nCells += 1
-    if list then nShown += #list end
+    if list then
+      nShown += #list
+      if fade and G.fadeIn then
+        G.fadeIn(list)
+        nFaded += #list
+      end
+    end
   end
   local function release(kk)
     local list = cells[kk]
@@ -107803,37 +108337,85 @@ function Pebbles.init(G)
     flush()
   end
 
-  local lastScan, ci0, ck0 = 0, nil, nil
-  local queue = {}
+  -- 一行（格子号 k）落在圆（中心 c0i、c0k，半径平方 r2）里的 i 区间（不在：nil）
+  local function rowSpan(k, c0i, c0k, r2)
+    local dk = k - c0k
+    local s = r2 - dk * dk
+    if s < 0 then return nil end
+    local w = floor(sqrt(s))
+    return c0i - w, c0i + w
+  end
+  local lastScan, ci0, ck0, R0 = 0, nil, nil, nil
+  local queue = {}   -- { i, k, 淡不淡 }：从尾巴上拿（近的在后面）
+  local function sortQueue(ci, ck)
+    for _, c in ipairs(queue) do c[4] = (c[1] - ci) ^ 2 + (c[2] - ck) ^ 2 end
+    table.sort(queue, function(a, b) return a[4] > b[4] end)
+  end
   local function scan(p)
     local ci, ck = floor(p.X / CELL), floor(p.Z / CELL)
-    if ci == ci0 and ck == ck0 then return end
-    ci0, ck0 = ci, ck
-    local R = math.ceil(RAD / CELL)
-    local R2 = (R + 0.5) ^ 2
-    -- 远了的格子收回来
-    for kk, _ in pairs(cells) do
-      local i = kk // 131072 - 65536
-      local k = kk % 131072 - 65536
-      if (i - ci) ^ 2 + (k - ck) ^ 2 > (R + 2) ^ 2 then release(kk) end
-    end
-    -- 没摆的格子排队：近的先
-    table.clear(queue)
-    for di = -R, R do
-      for dk = -R, R do
-        local d2 = di * di + dk * dk
-        if d2 <= R2 and cells[key(ci + di, ck + dk)] == nil then
-          queue[#queue + 1] = { ci + di, ck + dk, d2 }
+    local R = math.ceil(rad / CELL)
+    if ci == ci0 and ck == ck0 and R == R0 then return end
+    local R2, RK2 = (R + 0.5) ^ 2, (R + 2.5) ^ 2   -- 摆的圈、收的圈（多留两格：在边上来回晃不反复收了又摆）
+    if ci0 and R == R0 and math.abs(ci - ci0) <= 2 and math.abs(ck - ck0) <= 2 then
+      -- 走了一两格：只看两个圆不重合的那几条
+      nInc += 1
+      local RK = R + 3
+      -- 一行里 [a, b] 去掉 [c, d] 剩下的（最多两段）逐个格子交给 f
+      local function minus(a, b, c, d, k, f)
+        if not c then
+          for i = a, b do f(i, k) end
+          return
+        end
+        for i = a, math.min(b, c - 1) do f(i, k) end
+        for i = math.max(a, d + 1), b do f(i, k) end
+      end
+      local function drop(i, k)
+        local kk = key(i, k)
+        if cells[kk] ~= nil then release(kk) end
+      end
+      local function add(i, k)
+        if cells[key(i, k)] == nil then queue[#queue + 1] = { i, k, fadeOn, 0 } end
+      end
+      for k = ck0 - RK, ck0 + RK do   -- 收：旧的收圈里、新的收圈外
+        local a0, b0 = rowSpan(k, ci0, ck0, RK2)
+        if a0 then
+          local a1, b1 = rowSpan(k, ci, ck, RK2)
+          minus(a0, b0, a1, b1, k, drop)
+        end
+      end
+      for k = ck - R - 1, ck + R + 1 do   -- 摆：新的摆圈里、旧的摆圈外（旧圈里没摆完的还在队里）
+        local a1, b1 = rowSpan(k, ci, ck, R2)
+        if a1 then
+          local a0, b0 = rowSpan(k, ci0, ck0, R2)
+          minus(a1, b1, a0, b0, k, add)
+        end
+      end
+    else
+      -- 一下子换了地方、半径变了：整圈重扫
+      nFull += 1
+      for kk, _ in pairs(cells) do
+        local i = kk // 131072 - 65536
+        local k = kk % 131072 - 65536
+        if (i - ci) ^ 2 + (k - ck) ^ 2 > RK2 then release(kk) end
+      end
+      table.clear(queue)
+      for di = -R, R do
+        for dk = -R, R do
+          if di * di + dk * dk <= R2 and cells[key(ci + di, ck + dk)] == nil then
+            queue[#queue + 1] = { ci + di, ck + dk, fadeOn, 0 }
+          end
         end
       end
     end
-    table.sort(queue, function(a, b) return a[3] > b[3] end)   -- 从尾巴上拿：近的在后面
+    ci0, ck0, R0 = ci, ck, R
+    sortQueue(ci, ck)
   end
 
   local function start()
     clearAll()
     table.clear(queue)
-    ci0, ck0 = nil, nil
+    ci0, ck0, R0 = nil, nil, nil
+    fadeOn = false
     on = (Map.HT ~= nil) and not workspace:GetAttribute("FarMeshOff")
     if on and not folder then
       folder = Instance.new("Folder")
@@ -107856,6 +108438,9 @@ function Pebbles.init(G)
       local want = g ~= nil and (p.Y - g) < 400
       if (folder.Parent ~= nil) ~= want then folder.Parent = want and workspace or nil end
       if not want then return end
+      -- 机器跟不上：半径按自动画质缩（六成到原样，按一成一档，免得来回整圈重扫）
+      local k = math.floor(math.clamp(G.perfK or 1, 0.6, 1) * 10 + 0.5) / 10
+      rad = RAD * k
       scan(p)
     end
     if folder.Parent == nil then return end
@@ -107863,23 +108448,28 @@ function Pebbles.init(G)
     local budget = 0.0015 * math.clamp(G.perfK or 1, 0.5, 1.2)
     if G.preload then budget = 0.006 end   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
     local t0 = now()
+    local R2 = ((R0 or 0) + 0.5) ^ 2
     while #queue > 0 and now() - t0 < budget do
       local c = table.remove(queue)
-      if cells[key(c[1], c[2])] == nil then fill(c[1], c[2]) end
+      -- 排着的时候镜头已经走开了（不在圈里了）：不摆
+      if cells[key(c[1], c[2])] == nil and ci0 and (c[1] - ci0) ^ 2 + (c[2] - ck0) ^ 2 <= R2 then fill(c[1], c[2], c[3]) end
     end
+    if #queue == 0 then fadeOn = true end   -- 身边那一圈摆满了：之后新摆的淡入
     flush()
   end)
 
   G.onMap(function() start() end)
   start()
-  G.pebbleStats = function() return { cells = nCells, shown = nShown, pool = #pool, queue = #queue } end
+  G.pebbleStats = function()
+    return { cells = nCells, shown = nShown, pool = #pool, queue = #queue, full = nFull, inc = nInc, faded = nFaded, out = nOut, rad = rad }
+  end
 end
 
 return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="238">
+        <Item class="ModuleScript" referent="239">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——性能面板（F7）与自动画质多管的几样（用户 11-19：游戏非常卡顿）
@@ -108131,7 +108721,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="239">
+        <Item class="ModuleScript" referent="240">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——操作：武器栏（1–4、点选）、第一人称（默认；镜头前的枪和方块手臂在 FPSView，V 切到第三人称的肩后视角）、
@@ -108834,7 +109424,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="240">
+        <Item class="ModuleScript" referent="241">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式机载雷达
@@ -109922,7 +110512,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="241">
+        <Item class="ModuleScript" referent="242">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地图上的石头：按离镜头的距离摆出来（只在本机，不挡子弹、不挡人和车）
@@ -111008,7 +111598,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="242">
+        <Item class="ModuleScript" referent="243">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——游戏设置（用户 11-25「设置一个兑换码 在设置里」「那个设置界面不好看 重做」，又发了截图「设置界面要能这样」）
@@ -111784,7 +112374,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="243">
+        <Item class="ModuleScript" referent="244">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——震荡（用户 11-23「这个游戏按你想的来弄」：近处爆炸要有被震到的感觉，跟战地、使命召唤一样）
@@ -111872,7 +112462,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="244">
+        <Item class="ModuleScript" referent="245">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——流式加载（Workspace.StreamingEnabled）的配套：用户 11-24 晚「streaming 优化」「各种 3A 游戏的那种优化」
@@ -112055,7 +112645,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="245">
+        <Item class="ModuleScript" referent="246">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——遥控无人机的战术平板（用户：无人机驾驶应该是用一个战术平板）
@@ -112510,7 +113100,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="246">
+        <Item class="ModuleScript" referent="247">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——坦克驾驶界面的补充（用户 11-19 给了一张手机坦克游戏的截图：「坦克驾驶操作界面改成这样」）
@@ -113031,7 +113621,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="247">
+        <Item class="ModuleScript" referent="248">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——机库（出击阵容、出击）和研究（科技树）界面（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
@@ -115715,7 +116305,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——试驾的加载画面（用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」「因为我在图内 你不给我加载好 看起来太别扭了」）
@@ -116147,7 +116737,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——导入的原模型贴图没出来时的底色
@@ -116266,7 +116856,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="251">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——会转的履带（用户 11-25「坦克履带也要能动」；11-26「坦克履带动画也有 bug」重写）
@@ -116583,7 +117173,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场——界面：部署（兵种卡片 + 地图上点出生点 + 出击）、战斗中的顶栏（时间、5 个据点）、血条、小地图、
@@ -118022,7 +118612,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——载具的追尾镜头（用户 11-20：「这个游戏目前所有的载具操控都不够 3A，你用虚幻引擎 5 的水平全面升级」）
@@ -118126,7 +118716,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——载具驾驶界面。用户 11-18：「坦克驾驶界面、操作系统观感不够惊艳，舰船也是……放开了做，作出一款震撼的作品」
@@ -119427,10 +120017,10 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">VehModels</string>
-            <ProtectedString name="Source">-- Roblox全面大战场（客户端）——地面载具的样子：导入了原模型就用原模型（见下），没有就按 VehDefs 的尺寸用零件拼——车体（首上装甲、侧裙、发动机舱、反应装甲块）、
+            <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地面载具的样子：导入了原模型就用原模型（见下），没有就按 VehDefs 的尺寸用零件拼——车体（首上装甲、侧裙、发动机舱、反应装甲块）、
 --   履带车的负重轮 / 主动轮 / 诱导轮 / 履带（下面一段段跟着负重轮上下）、轮式车的车轮（带轮毂、挡泥板，前轴转向）、
 --   各式炮塔（楔形、圆形、艾布拉姆斯、步战车、遥控武器站、自行高炮、火神炮、自行榴弹炮、发射箱）、炮管（抽烟装置、炮口制退器）、
 --   烟幕弹发射筒（就装在 VehDefs 规定的位置、朝规定的方向）
@@ -119438,7 +120028,7 @@ return VehHud
 --   每帧由 View 按车体、炮塔、炮、各轮的姿态算出零件位置（BulkMoveTo）
 local VehModels = {}
 
--- 原模型（网页版装备模型原样转的 models/veh/&lt;模型键&gt;.glb，Studio 里导入后由 Imports.lua 收进 ReplicatedStorage.Imported.Veh.&lt;模型键&gt;）：
+-- 原模型（网页版装备模型原样转的 models/veh/<模型键>.glb，Studio 里导入后由 Imports.lua 收进 ReplicatedStorage.Imported.Veh.<模型键>）：
 --   有就整辆换成它（真实尺寸，不缩放；车体、炮塔、炮、各个车轮照元数据 ImportedMeta 摆、按各自的转轴动），没有就用下面零件拼的
 local RS = game:GetService("ReplicatedStorage")
 local VL = nil   -- 同模型各型的外观微调（VariantLooks，用户 11-29）
@@ -119465,7 +120055,7 @@ local function importedFor(d)
     local f = info and veh and veh:FindFirstChild(key)
     if f then
       local n = f:GetAttribute("N")   -- 服务器记的块数：还没全复制过来就先不用（View 等块齐了再重建）
-      if n and #f:GetChildren() &lt; n then return nil end
+      if n and #f:GetChildren() < n then return nil end
       return key, info, f
     end
   end
@@ -119606,7 +120196,7 @@ function VehModels.build(d, team, mods, paint)
       local w = info.wheels[g]
       local c = v3(w.c)
       local wi = #wheels + 1
-      wheels[wi] = { x = c.X, z = c.Z, r = c.Y, rad = math.max(w.r, 0.3), side = (c.X &lt; 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false }
+      wheels[wi] = { x = c.X, z = c.Z, r = c.Y, rad = math.max(w.r, 0.3), side = (c.X < 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false }
       wix[g] = wi
       table.insert(zs, c.Z)
     end
@@ -119615,7 +120205,7 @@ function VehModels.build(d, team, mods, paint)
       --   车身照样随地面起伏、俯仰、侧倾
       local hb = info.hull or { info.w, info.h, info.len }   -- 车身的宽、高、长
       local kz, kx = hb[3] / math.max(d.L, 1), hb[1] / math.max(d.W, 1)
-      local function spring(x, z, r) wheels[#wheels + 1] = { x = x * kx, z = z * kz, r = r, rad = r, side = (x &lt; 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false } end
+      local function spring(x, z, r) wheels[#wheels + 1] = { x = x * kx, z = z * kz, r = r, rad = r, side = (x < 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false } end
       if d.arch == "tracked" and d.rw then
         local R = d.rw
         for s = -1, 1, 2 do
@@ -119627,14 +120217,14 @@ function VehModels.build(d, team, mods, paint)
         end
       end
     end
-    if d.arch == "wheeled" and #zs &gt; 0 then
+    if d.arch == "wheeled" and #zs > 0 then
       table.sort(zs)
       local axles = {}
       for _, z in ipairs(zs) do
-        if #axles == 0 or z - axles[#axles] &gt; 1.5 then table.insert(axles, z) end
+        if #axles == 0 or z - axles[#axles] > 1.5 then table.insert(axles, z) end
       end
       local lim = axles[math.min(#axles, d.steer or 1)] + 0.75
-      for _, w in ipairs(wheels) do w.steer = w.z &lt;= lim end
+      for _, w in ipairs(wheels) do w.steer = w.z <= lim end
     end
     local carve = { cav = {}, glass = {}, inside = {} }
     local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
@@ -119665,7 +120255,7 @@ function VehModels.build(d, team, mods, paint)
         local gunScaled = nil
         if lkGun and (p.g == "Gun" or p.g == "Gun1" or p.g == "Gun2") then
           local sz = v3(p.s)
-          if sz.Z &gt;= 2.5 * math.max(sz.X, sz.Y) then
+          if sz.Z >= 2.5 * math.max(sz.X, sz.Y) then
             local kl, kd = lkGun.len or 1, lkGun.dia or 1
             mp.Size = V(sz.X * kd, sz.Y * kd, sz.Z * kl)
             local c0 = v3(p.c)
@@ -119767,7 +120357,7 @@ function VehModels.build(d, team, mods, paint)
       end
     end
     extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
-      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav &gt; 0) and carve or nil }
+      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
   if not ikey then
@@ -119812,7 +120402,7 @@ function VehModels.build(d, team, mods, paint)
     for ai, z in ipairs(d.axles) do
       for s = -1, 1, 2 do
         local wi = #wheels + 1
-        wheels[wi] = { x = s * wx, z = z, r = wr, side = s, dy = 0, vy = 0, spin = 0, steer = ai &lt;= (d.steer or 1) }
+        wheels[wi] = { x = s * wx, z = z, r = wr, side = s, dy = 0, vy = 0, spin = 0, steer = ai <= (d.steer or 1) }
         add("wheel", V(ww, wr * 2, wr * 2), CF(), RUBBER, MAT.SmoothPlastic, CYL, wi)
         add("wheel", V(ww + 0.06, wr * 1.1, wr * 1.1), CF(), C.dark, MAT.Metal, CYL, wi)
         add("wheel", V(ww + 0.1, wr * 0.45, wr * 0.45), CF(), STEEL, MAT.Metal, CYL, wi)
@@ -119982,7 +120572,7 @@ function VehModels.build(d, team, mods, paint)
         gun(V(s.X / nx * 0.8, s.Y / ny * 0.8, 0.1), CF((i - (nx - 1) / 2) * s.X / nx, 0.4 + (j + 0.5) * s.Y / ny, -s.Z / 2 - 0.02), RGB(26, 26, 28))
       end
     end
-  elseif Gd.len &gt; 0 then
+  elseif Gd.len > 0 then
     if st ~= "rws" and st ~= "ring" then gun(V(math.min(s.X * 0.4, 3.0), Gd.cal * 3.6 + 0.6, 1.6), CF(0, 0, -0.4), C.base) end   -- 防盾
     if Gd.gatling then
       for k = 0, 5 do
@@ -119992,7 +120582,7 @@ function VehModels.build(d, team, mods, paint)
       tube(gun, 0, 0, -0.6, -1.6, Gd.cal * 1.7, RGB(50, 50, 52))
     elseif T.twin then   -- 双管高炮：炮塔两侧各一门（零件标上第几门：开火时左右各自后坐，同 VehDefs gun.barrels 的左右交替）
       for sx = -1, 1, 2 do
-        local bi = (sx &lt; 0) and 1 or 2
+        local bi = (sx < 0) and 1 or 2
         local function gunB(size, off, color, mat, shape) return add("gun", size, off, color or C.base, mat or MAT.Metal, shape, bi) end
         gunB(V(1.1, 1.3, 3.0), CF(sx * T.twin / 2, 0, -0.6), C.dark)
         tube(gunB, sx * T.twin / 2, 0, -2.0, -Gd.len, Gd.cal, RGB(46, 48, 50))
@@ -120020,8 +120610,8 @@ function VehModels.build(d, team, mods, paint)
       local frame = b.hull and (CF(0, hh, 0) * CF(b.at)) or CF(b.at)
       fn(V(1.1, 0.5, 0.9), frame * CF(0, -0.3, 0.1), C.dark)   -- 发射架
       for i = 1, S.n do
-        local fan = (S.n &gt; 1) and ((i - 1) / (S.n - 1) - 0.5) or 0
-        local yaw2 = math.rad(b.yaw + fan * 40 * (b.yaw &gt;= 0 and 1 or -1))
+        local fan = (S.n > 1) and ((i - 1) / (S.n - 1) - 0.5) or 0
+        local yaw2 = math.rad(b.yaw + fan * 40 * (b.yaw >= 0 and 1 or -1))
         local cf = frame * CF(fan * 0.9, (i % 2) * 0.35, 0) * CFrame.Angles(0, -yaw2, 0) * CFrame.Angles(math.rad(35), 0, 0)
         fn(V(0.85, 0.34, 0.34), cf * CF(0, 0, -0.3) * ALONG_Z, RGB(54, 58, 50), MAT.Metal, CYL)
         fn(V(0.05, 0.26, 0.26), cf * CF(0, 0, -0.74) * ALONG_Z, RGB(20, 20, 20), MAT.SmoothPlastic, CYL)   -- 管口
@@ -120184,7 +120774,7 @@ function VehModels.build(d, team, mods, paint)
         local function put(size, o, color, mat, shape, tr)
           local p = add(g, size, base * o, color, mat, shape)
           if tr then p.Transparency = tr end
-          p.CastShadow = size.Z &gt; 0.1
+          p.CastShadow = size.Z > 0.1
           table.insert(e.parts, p)
           return p
         end
@@ -120236,7 +120826,7 @@ function VehModels.build(d, team, mods, paint)
     local function frameAt(c, n)
       local up = V(0, 1, 0)
       local rt = up:Cross(n)
-      if rt.Magnitude &lt; 0.1 then rt = V(1, 0, 0) end
+      if rt.Magnitude < 0.1 then rt = V(1, 0, 0) end
       rt = rt.Unit
       return CFrame.fromMatrix(c, rt, n:Cross(rt).Unit, n)   -- Z 朝外
     end
@@ -120422,15 +121012,15 @@ function VehModels.build(d, team, mods, paint)
       local k = 0
       for sx = -1, 1, 2 do
         -- 炮塔侧面后半（错开几片）
-        local x = (sx &gt; 0) and (tb[4] + 0.18) or (tb[1] - 0.18)
+        local x = (sx > 0) and (tb[4] + 0.18) or (tb[1] - 0.18)
         local z0, z1 = tb[3] + (tb[6] - tb[3]) * 0.45, tb[6] - 0.3
         for j = 0, 3 do
           k += 1
           local zc = z0 + (z1 - z0) * (j + 0.5) / 4
-          patch(tur, V(0.08, (roofY - tb[2]) * (0.55 + (j % 2) * 0.2), (z1 - z0) / 3.4), CF(-tp) * CF(x + sx * 0.02 * (j % 2), tb[2] + (roofY - tb[2]) * 0.45, zc), k + (sx &gt; 0 and 1 or 0))
+          patch(tur, V(0.08, (roofY - tb[2]) * (0.55 + (j % 2) * 0.2), (z1 - z0) / 3.4), CF(-tp) * CF(x + sx * 0.02 * (j % 2), tb[2] + (roofY - tb[2]) * 0.45, zc), k + (sx > 0 and 1 or 0))
         end
         -- 车体侧面后段（裙板外）
-        local hx = (sx &gt; 0) and (hb[4] + 0.22) or (hb[1] - 0.22)
+        local hx = (sx > 0) and (hb[4] + 0.22) or (hb[1] - 0.22)
         for j = 0, 4 do
           k += 1
           local zc = hb[3] + (hb[6] - hb[3]) * (0.45 + 0.11 * j)
@@ -120489,7 +121079,7 @@ function VehModels.eraBlown(M, i)
   local w, h, t = e.w, e.h, e.t
   -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——
   --   整块罩一层焦黑炸裂的残壳（比盒子大一圈、熏黑、表面翻起几片），一眼看得出少了哪块
-  if e.own and t &gt; 0.2 then
+  if e.own and t > 0.2 then
     put(V(w * 1.06, h * 1.05, t * 1.08), CF(0, 0, 0.02), RGB(30, 28, 25), Enum.Material.Slate)
     put(V(w * 1.3, h * 1.25, 0.05), CF(0, 0, -t / 2 + 0.03), RGB(22, 20, 18), Enum.Material.Slate, 0.2)
     for k = 1, 3 do
@@ -120540,10 +121130,10 @@ function VehModels.pose(M, d)
   return tp
 end
 
-return VehModels</ProtectedString>
+return VehModels]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——特效共用的底子（用户 11-27：开炮、炮弹打地、机枪打地、坦克殉爆都照战雷 Eagle's Shadow 做，「在 M3 的 Mac 上要丝滑」）
@@ -121322,7 +121912,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——实体的样子：服务器上只有一个隐形的 Root（位置）和属性（Kind 种类、Team 队伍、Hp 血量……），
@@ -122906,7 +123496,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战场氛围。用户 11-18：「按照 3A 游戏的标准把这款游戏做到惊艳，自由发挥，参考战雷、战地」（夜晚照旧锁定）
@@ -123818,7 +124408,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整备（Workshop）外壳：在机库里给选中的那一辆配挂载 / 弹药、改装、乘员、涂装、看资料
@@ -124457,7 +125047,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——车被打爆（用户 11-25「载具爆炸效果不够猛画风不够战雷」；11-27「坦克爆炸照战雷做」「M3 上要丝滑」）：照真车殉爆的录像做，写实、不卡通
@@ -125502,7 +126092,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整备的「挂载」页（飞机、直升机；外壳是 Workshop.lua，零件是 WsKit.lua）
@@ -127430,7 +128020,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——整备（Workshop）共用的界面零件：面板、卡片、小块、分段键、勾选框、拖动条、对比行、引线标签、武器剪影、数字滚动
@@ -128611,7 +129201,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式飞机受伤（用户 11-24 夜「把整个游戏做成战雷」④）
@@ -128690,7 +129280,7 @@ function WtAir.init(G)
   end
   local function build(v)
     local M, d = v.M, v.def
-    local S = { M = M, fire = {}, smoke = {}, haze = {}, dark = {} }
+    local S = { M = M, fire = {}, smoke = {}, haze = {}, dark = {}, side = {} }
     -- 每个喷口一组：火、着火的黑烟、轻伤的淡灰烟、重伤 / 熄火的深灰烟（喷口往后半个喷口直径，烟不从机身里冒出来）
     for _, nz in ipairs(AM.nozzles and AM.nozzles(M) or { { p = V(0, 0, d.L * 0.4), r = 0.8 } }) do
       local r = math.max(0.4, nz.r)
@@ -128699,6 +129289,7 @@ function WtAir.init(G)
       table.insert(S.smoke, emitter(m, SMOKE, RGB(40, 38, 36), { r * 3, r * 13 }, { 2.5, 4.5 }, 30))
       table.insert(S.haze, emitter(m, SMOKE, RGB(176, 178, 180), { r * 1.4, r * 6 }, { 1.2, 2.2 }, 10))
       table.insert(S.dark, emitter(m, SMOKE, RGB(74, 72, 70), { r * 2.2, r * 10 }, { 2, 3.6 }, 22))
+      table.insert(S.side, (nz.p.X < -0.1) and "L" or ((nz.p.X > 0.1) and "R" or false))   -- 双发：这个喷口是哪一台（服务器 engL / engR）
     end
     for _, pe in ipairs(S.haze) do pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) end
     local wingX = (d.W or 20) * 0.28
@@ -128714,10 +129305,11 @@ function WtAir.init(G)
       for _, x in ipairs(pe) do if x.Enabled ~= on then x.Enabled = on end end
     end
   end
-  -- 发动机那块的血（WtaP 里 eng 那一位，0～9；没有就 9）
+  -- 发动机那块的血（WtaP 里 eng 那一位，0～9；没有就 9）；双发（8 块：wingL, wingR, tail, engL, engR…）取伤得重的那台
   local function engDigit(em)
     local wp = em:GetAttribute("WtaP")
     if type(wp) ~= "string" then return 9 end
+    if #wp == 8 then return math.min(tonumber(wp:sub(4, 4)) or 9, tonumber(wp:sub(5, 5)) or 9) end
     local i = (#wp == 6) and 3 or 4   -- 直升机 6 块（rotor, tail, eng…），固定翼 7 块（wingL, wingR, tail, eng…）
     return tonumber(wp:sub(i, i)) or 9
   end
@@ -128780,12 +129372,15 @@ function WtAir.init(G)
   part("pilot", UD2(0, 8, 0, 14), UD2(0, CX, 0, CY - 34))
   part("fuel", UD2(0, 10, 0, 22), UD2(0, CX, 0, CY - 6))
   part("eng", UD2(0, 10, 0, 22), UD2(0, CX, 0, CY + 22))
+  part("engL", UD2(0, 6, 0, 22), UD2(0, CX - 4, 0, CY + 22))   -- 双发：两台各一块（12-01 晚）
+  part("engR", UD2(0, 6, 0, 22), UD2(0, CX + 4, 0, CY + 22))
   part("wingL", UD2(0, 44, 0, 18), UD2(0, CX - 28, 0, CY + 2))
   part("wingR", UD2(0, 44, 0, 18), UD2(0, CX + 28, 0, CY + 2))
   part("tail", UD2(0, 34, 0, 9), UD2(0, CX, 0, CY + 40))
   part("ctrl", UD2(0, 4, 0, 4), UD2(0, CX + 52, 0, CY + 52))   -- 操纵面：只在受损时亮（一个小点 + 字）
   part("rotor", UD2(0, 92, 0, 4), UD2(0, CX, 0, CY - 8))   -- 直升机的旋翼：一道横条
   PL.fuse.f.ZIndex, PL.fuel.f.ZIndex, PL.eng.f.ZIndex, PL.pilot.f.ZIndex = 1, 3, 3, 3
+  PL.engL.f.ZIndex, PL.engR.f.ZIndex = 3, 3
   local fireDot = round(frame(DI, UD2(0, 16, 0, 16), UD2(0, CX, 0, CY + 22), RGB(255, 120, 30), 0.1, V2(0.5, 0.5)), UDim.new(0.5, 0))
   fireDot.ZIndex = 5
   local tip = label(DI, "", UD2(0, 110, 0, 100), UD2(0, 118, 0, 12), 12)
@@ -128799,6 +129394,7 @@ function WtAir.init(G)
   local koSince = nil
 
   local ORDER_JET = { "wingL", "wingR", "tail", "eng", "fuel", "pilot", "ctrl" }
+  local ORDER_JET2 = { "wingL", "wingR", "tail", "engL", "engR", "fuel", "pilot", "ctrl" }   -- 双发（服务器 WtAir.lua JET2）
   local ORDER_HELI = { "rotor", "tail", "eng", "fuel", "pilot", "ctrl" }
   local function stepHud(st)
     local em = st and st.em
@@ -128812,8 +129408,10 @@ function WtAir.init(G)
     scale.Scale = touch and 0.8 or math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.8, 1.25)
     DI.Visible = not st.eo
     local heli = st.d and st.d.kind == "heli"
-    local order = heli and ORDER_HELI or ORDER_JET
+    local twin2 = not heli and #wp == 8
+    local order = heli and ORDER_HELI or (twin2 and ORDER_JET2 or ORDER_JET)
     PL.wingL.f.Visible, PL.wingR.f.Visible, PL.rotor.f.Visible = not heli, not heli, heli
+    PL.eng.f.Visible, PL.engL.f.Visible, PL.engR.f.Visible = not twin2, twin2, twin2
     local t = os.clock()
     local states = {}
     for i, k in ipairs(order) do
@@ -128845,7 +129443,12 @@ function WtAir.init(G)
     if em:GetAttribute("WtaWing") then add("wta.tWing", M_DEAD) end
     if heli and (states.rotor or 9) <= 0 then add("wta.tRotor", M_DEAD) end
     local eng = em:GetAttribute("WtaEng") or 1
-    if eng <= 0 then add("wta.tEngDead", M_DEAD) elseif eng < 1 then add("wta.tEng", M_HURT) end
+    if twin2 then   -- 双发：哪一台坏了写哪一台（一台打坏还剩一半推力）
+      for _, sd in ipairs({ "L", "R" }) do
+        local s = states["eng" .. sd] or 9
+        if s <= 0 then add("wta.tEng" .. sd .. "Dead", M_DEAD) elseif s < 7 then add("wta.tEng" .. sd, M_HURT) end
+      end
+    elseif eng <= 0 then add("wta.tEngDead", M_DEAD) elseif eng < 1 then add("wta.tEng", M_HURT) end
     if em:GetAttribute("WtaTail") then add(heli and "wta.tTailRotor" or "wta.tTail", M_DEAD) end
     if (states.ctrl or 9) < 7 then add("wta.tCtrl", M_HURT) end
     tip.Text = table.concat(lines, "\n")
@@ -129015,7 +129618,22 @@ function WtAir.init(G)
           S = build(v)
           fx[v] = S
         end
-        if S then
+        local wp8 = em:GetAttribute("WtaP")
+        if S and type(wp8) == "string" and #wp8 == 8 then
+          -- 双发（12-01 晚）：每个喷口按自己那一台——打坏的那台冒烟、烧的那台喷火，好的那台照常
+          local dL, dR = tonumber(wp8:sub(4, 4)) or 9, tonumber(wp8:sub(5, 5)) or 9
+          if wreck then dL, dR = 9, 9 end
+          local fe = em:GetAttribute("WtaFireE")
+          for i = 1, #S.fire do
+            local sd = S.side[i]
+            local di = (sd == "L") and dL or ((sd == "R") and dR or math.min(dL, dR))
+            local fi = fire and (fe == nil or fe == sd)
+            setOn(S.fire[i], fi and near)
+            setOn(S.smoke[i], fi and near)
+            setOn(S.haze[i], near and not fi and di >= 4 and di <= 6)
+            setOn(S.dark[i], near and not fi and di <= 3)
+          end
+        elseif S then
           setOn(S.fire, fire and near)
           setOn(S.smoke, fire and near)
           setOn(S.haze, near and not fire and ed >= 4 and ed <= 6)
@@ -129041,7 +129659,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——机库里配弹（用户 11-25「全部都做」④：战雷出车前选每种弹带几发）
@@ -129271,7 +129889,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式对局的界面（用户 11-24 夜「把整个游戏做成战雷」③：对局玩法）
@@ -129798,7 +130416,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——观战（用户 11-25「全部都做」⑮：战雷里被打掉以后能看队友）
@@ -129926,7 +130544,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地图方格、标点、无线电（用户 11-25「全部都做」⑭，B 挑刺 13）
@@ -130230,7 +130848,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式的开飞机界面
@@ -130723,7 +131341,14 @@ function WtFlight.init(G)
       if heliMode then   -- 截图：「机炮  自动 / 命中计算 396」
         put(gunIt.sel and ">" or "", T("wt.gunH"), T("wt.auto") .. "/" .. T("wt.ccip") .. " " .. gn, nil, nil, (gn > 0) and TXT or RED)
       else
-        put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gn), T("aw." .. gunIt.wid), nil, (gn > 0) and TXT or RED)
+        -- 机炮过热、卡壳（服务器 Air.lua：连着打太久卡壳几秒）：后面写「过热」（橙）/「卡壳 N 秒」（红）
+        local pm = st.em or (st.e and st.e.model)
+        local jam, hot = pm and pm:GetAttribute("GunJam"), pm and pm:GetAttribute("GunHot")
+        local ext = T("aw." .. gunIt.wid)
+        local col = (gn > 0) and TXT or RED
+        if jam then ext, col = T("air.gunJamT", jam), RED
+        elseif hot and hot >= 1 then ext, col = T("air.gunHot"), ORG end
+        put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gn), ext, nil, col)
       end
     end
     if heliMode then
@@ -131195,7 +131820,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式伤害的界面（用户 11-24「把整个游戏做成战雷」：乘员和模块伤害 + X 光回放）
@@ -131342,10 +131967,19 @@ function WtHud.init(G)
     local sub = details(m)
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
     -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
+    --   有超压的：「超压」照旧打头（12-01 超压那边的规矩），板的名字跟在后面
     if type(m.lb) == "string" then
       local pk = "wt.pl." .. m.lb
       local pn = T(pk)
-      if pn ~= pk then sub = pn .. ((sub ~= "") and (" · " .. sub) or "") end
+      if pn ~= pk then
+        local ov = m.ovp and T("wt.ovp") or nil
+        if ov and sub:sub(1, #ov) == ov then
+          local rest = sub:sub(#ov + 1):gsub("^%s*·%s*", "")
+          sub = ov .. " · " .. pn .. ((rest ~= "") and (" · " .. rest) or "")
+        else
+          sub = pn .. ((sub ~= "") and (" · " .. sub) or "")
+        end
+      end
     end
     hitSub.Text = sub
     hitShown(m.kill and 3 or ((m.r == "pen") and 2 or 1))
@@ -133024,7 +133658,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式的兵种图标（用户 12-01「然后你把图标也和战雷对其」：吊舱 / 平显瞄准标记、地图上的载具图标、头顶标记和击杀提示、
@@ -133194,7 +133828,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——M 键大地图页（用户 11-25：「交战给我改成这样的画面 按m放大地图」「按m打开地图是这样的」——
@@ -133415,7 +134049,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——机库里选涂装、贴花（用户 11-25「全部都做」⑯）
@@ -133559,7 +134193,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——局内出击页（战雷的「重生界面」）
@@ -134019,7 +134653,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——战雷式坦克界面（用户 11-24 夜「把整个游戏做成战雷」②：坦克战雷化）
@@ -135258,6 +135892,7 @@ function WtTank.init(G)
     if fire and type(afLeft) == "number" then diTip.Text, diTip.TextColor3 = T("wt.tipAmmoFire", afLeft), ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
     elseif fire then diTip.Text, diTip.TextColor3 = T("wt.tipFire"), ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
     elseif fix then diTip.Text, diTip.TextColor3 = T("wt.tipFixing", math.floor(fix * 100)), AMBER
+    elseif em and em:GetAttribute("WtRearm") == 1 then diTip.Text, diTip.TextColor3 = T("wt.tipRearm"), WHITE   -- 停在自己的据点里补给（服务器 Wt.lua supplyStep）
     elseif anyBad then diTip.Text, diTip.TextColor3 = T("wt.tipFix"), WHITE
     else diTip.Text = "" end
     fixBg.Visible = fix ~= nil
@@ -135359,7 +135994,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——战雷式车辆受伤的样子（用户 11-26「很多载具自带爆反……不同部位被击中也要有不同效果，如弹药舱燃烧、
@@ -135733,7 +136368,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——车组语音（用户 11-25「全部都做」⑬：战雷的「击穿！」「跳弹」「着火了」「炮长阵亡」「装填完毕」）
@@ -135839,7 +136474,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[-- 全面大战场（客户端）——透视自己的车（按住 X 的 X 光）
@@ -137634,326 +138269,5 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="277">
-      <Properties>
-        <string name="Name">PluginTasks</string>
-        <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
---   11-29 第六包（用户「这些低画质山看起来太难受了」「我想要游戏画质更高」）：上一版插件把导入的山体、树、房子的网格精度改成了 Performance
---   （Roblox 这一档为了帧数会牺牲外观，山成了一块块棱角）。这里改回来：谷外的雪山 Precise、岩石扫描山和房子、树 Automatic。
---   旧插件（没有 ver 号）换完脚本还会再跑一遍它自己的「改成 Performance」，所以这里等一秒再改；
---   以后每次打开地点旧插件还会改回去——Output 里提醒换插件（Workspace 里「全面大战场插件_右键存成本地插件」右键存成本地插件、覆盖旧的）
---   11-29 第八包（用户「然后现在飞机还是会撞空气坠毁 而且飞机还是卡」）：地形没烘焙、或者烘的是旧版本，换完脚本自动烘焙一次雪山图——
---   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
---   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
-return function(ctx)
-	-- 12-01（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：流式加载重新打开、范围调大。
-	--   11-29「能不能不做流式优化」那次插件把它关了；现在一张图 65 公里、东西多，全收到本机太卡。
-	--   这几项游戏脚本改不了，插件在编辑状态下能改：
-	--   · StreamingEnabled 开；最小半径 2048 格（这一圈以内一定先送到）、目标半径 8192 格（约 2.9 公里；关掉以前是 512 / 4096）
-	--   · 出了目标半径的才卸（Opportunistic：身边留着的东西有个上限，不会越飞越多）；不暂停等加载（飞机一秒飞上千格，暂停会一直卡住）
-	--   平滑：新流进来的东西在客户端淡入、远处先有简化的替身垫着（Client/Stream.lua、Client/FarLod.lua）。改不动（Studio 不让）就在 Output 里提示手动改
-	do
-		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		if not (okR and running) then
-			local changed, failed = {}, {}
-			local function set(k, v, show)
-				local cur = nil
-				local okG = pcall(function() cur = workspace[k] end)
-				if okG and cur == v then return end
-				pcall(function() workspace[k] = v end)
-				local now = nil
-				pcall(function() now = workspace[k] end)
-				if now == v then table.insert(changed, k) else table.insert(failed, k .. " = " .. show) end
-			end
-			set("StreamingEnabled", true, "勾上")
-			set("StreamingMinRadius", 2048, "2048")
-			set("StreamingTargetRadius", 8192, "8192")
-			for _, kv in ipairs({ { "ModelStreamingBehavior", "Improved" }, { "StreamOutBehavior", "Opportunistic" }, { "StreamingIntegrityMode", "Disabled" } }) do
-				local okE, e = pcall(function() return Enum[kv[1]][kv[2]] end)
-				if okE and e then set(kv[1], e, kv[2]) end
-			end
-			if #failed > 0 then
-				warn("[全面大战场] 流式加载这几项没改动：资源管理器里点 Workspace，属性面板里改成 " .. table.concat(failed, "、") .. "，再保存（⌘S / Ctrl+S）")
-			end
-			if #changed > 0 then
-				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOn") end)
-				print("[全面大战场] 更新包：流式加载打开了（最小半径 2048 格、目标半径 8192 格；改了 " .. table.concat(changed, "、") .. "）。记得保存（⌘S / Ctrl+S）")
-			elseif #failed == 0 then
-				print("[全面大战场] 流式加载已经开着（最小半径 2048 格、目标半径 8192 格）")
-			end
-		end
-	end
-	local FID = Enum.RenderFidelity
-	local function fix()
-		local n = 0
-		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
-			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("MeshPart") then
-					local nm = d.Name
-					local want, force = nil, false
-					local pk = string.match(nm, "^P_(%w+)__")
-					if pk then
-						want, force = (pk == "rockscan") and FID.Automatic or FID.Precise, true
-					elseif string.match(nm, "^[NB]_[%w_]-__") then
-						want = FID.Automatic
-					end
-					if want then
-						local ok, cur = pcall(function() return d.RenderFidelity end)
-						if ok and cur ~= want and (force or cur == FID.Performance) then
-							if pcall(function() d.RenderFidelity = want end) then n += 1 end
-						end
-					end
-				end
-			end
-		end
-		if n > 0 then
-			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("FidelityFix") end)
-			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（地形网格、大石头 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
-		end
-	end
-	-- 地形自动烘焙：等插件把新脚本换上去（PluginTasks 在换之前跑）再开始；游戏在跑、没有烘焙脚本、已经烘好了这一版的都不动
-	task.delay(3, function()
-		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		if okR and running then return end
-		local main = ctx.SSS:FindFirstChild("Main")
-		local tb = main and main:FindFirstChild("TerrainBake")
-		local ms = ctx.RS:FindFirstChild("MapHoggar")
-		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
-		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
-		if not okV or not ver then return end
-		local cur = nil
-		pcall(function() cur = workspace.Terrain:GetAttribute("Baked") end)
-		if cur == "hoggar|" .. tostring(ver) then
-			print("[全面大战场] 地形已经烘焙好了（" .. tostring(cur) .. "）")
-			return
-		end
-		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙阿哈加尔图（" .. tostring(ver)
-			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
-		-- 12-01（用户「然后就是游戏现在非常的卡」）：烘焙要几分钟，原来只在 Output 里报进度——没看 Output 就点了「开始」的话，
-		--   这一局的地形是半截的、服务器还要在后台重写一遍（很卡、地面一块块冒出来）。在 Studio 的画面正上方写一行大字：正在烘焙、到百分之几、完了提醒保存
-		local gui, label = nil, nil
-		pcall(function()
-			gui = Instance.new("ScreenGui")
-			gui.Name = "TotalWarBake"
-			gui.DisplayOrder = 1000
-			label = Instance.new("TextLabel")
-			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position = UDim2.new(0.5, 0, 0, 12)
-			label.Size = UDim2.fromOffset(760, 56)
-			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-			label.BackgroundTransparency = 0.15
-			label.TextColor3 = Color3.fromRGB(255, 214, 120)
-			label.Font = Enum.Font.GothamBold
-			label.TextSize = 18
-			label.TextWrapped = true
-			label.Text = "全面大战场：正在烘焙地形 0%（要几分钟）——烘完以前先不要点「开始」"
-			label.Parent = gui
-			gui.Parent = game:GetService("CoreGui")
-		end)
-		local function say(text, col)
-			if label then pcall(function() label.Text = text if col then label.TextColor3 = col end end) end
-		end
-		local done = false
-		local phase, last = 1, 0   -- 进度分两段报（先基地一带、再整张图，各从 0 到 1）：拼成一个不回头的百分比（前一段算三成）
-		local okB, err = pcall(function()
-			done = require(tb)("hoggar", function(k)
-				k = math.clamp(tonumber(k) or 0, 0, 1)
-				if k < last - 0.5 then phase = 2 end
-				last = k
-				local pct = (phase == 1) and (k * 30) or (30 + k * 70)
-				say(string.format("全面大战场：正在烘焙地形 %d%%（要几分钟）——烘完以前先不要点「开始」", math.floor(pct)))
-			end) == true
-		end)
-		if not okB then warn("[全面大战场] 烘焙地形出错：" .. tostring(err)) end
-		if okB and done then
-			say("全面大战场：地形烘焙完了——现在按 ⌘S（Ctrl+S）保存，然后再点「开始」", Color3.fromRGB(140, 230, 150))
-			task.delay(45, function() if gui then pcall(function() gui:Destroy() end) end end)
-		else
-			say("全面大战场：地形没烘完（看 Output）——不要保存，重新打开地点再插入一次更新包", Color3.fromRGB(255, 120, 110))
-			task.delay(30, function() if gui then pcall(function() gui:Destroy() end) end end)
-		end
-	end)
-	-- 12-01 夜（阿哈加尔第三版）：远处地形的光滑网格（models/terrain/dune_arrakis.glb，零件 P_dune__…）、交战区的大石头
-	--   （models/rocks/rocks.glb，零件 P_rk…）要在 Studio 里「导入 3D」各导一次——没导入的在 Output 里说一声、画面上方挂一行字
-	--   （没导入也能玩：远处地形用零件拼、有棱角，石头用圆球代替）
-	task.delay(6, function()
-		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		if okR and running then return end
-		local haveDune, haveRock = false, false
-		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
-			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("MeshPart") then
-					if string.sub(d.Name, 1, 8) == "P_dune__" then haveDune = true
-					elseif string.sub(d.Name, 1, 4) == "P_rk" then haveRock = true end
-				end
-			end
-			if haveDune and haveRock then break end
-		end
-		local miss = {}
-		if not haveDune then table.insert(miss, "远处地形的光滑网格 models/terrain/dune_arrakis.glb（不导的话远处是零件拼的，有棱角）") end
-		if not haveRock then table.insert(miss, "交战区的大石头 models/rocks/rocks.glb（不导的话用圆球代替）") end
-		if #miss == 0 then
-			print("[全面大战场] 远处地形的光滑网格、大石头的模型都导入了")
-			return
-		end
-		warn("[全面大战场] 还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")
-		pcall(function()
-			local gui = Instance.new("ScreenGui")
-			gui.Name = "TotalWarImportHint"
-			gui.DisplayOrder = 999
-			local label = Instance.new("TextLabel")
-			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position = UDim2.new(0.5, 0, 0, 76)
-			label.Size = UDim2.fromOffset(860, 30 + 22 * #miss)
-			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-			label.BackgroundTransparency = 0.15
-			label.TextColor3 = Color3.fromRGB(255, 214, 120)
-			label.Font = Enum.Font.GothamMedium
-			label.TextSize = 15
-			label.TextWrapped = true
-			label.Text = "全面大战场：还没「导入 3D」——" .. table.concat(miss, "；")
-			label.Parent = gui
-			gui.Parent = game:GetService("CoreGui")
-			task.delay(90, function() pcall(function() gui:Destroy() end) end)
-		end)
-	end)
-	if (ctx.ver or 1) < 2 then
-		task.delay(1, fix)
-		warn("[全面大战场] 插件是旧版本：请在资源管理器 Workspace 里右键「全面大战场插件_右键存成本地插件」→「Save as Local Plugin…」覆盖旧插件，"
-			.. "再把它删掉、保存。不换的话下次打开地点，旧插件又会把雪山的网格精度改回 Performance（山又变成一块块棱角）")
-	else
-		fix()
-	end
-end
-]]></ProtectedString>
-      </Properties>
-    </Item>
-  </Item>
-  <Item class="Script" referent="278">
-    <Properties>
-      <string name="Name">全面大战场插件_右键存成本地插件</string>
-      <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
---   装法：在 Studio 里新建一个 Script（资源管理器 ServerStorage 旁边的「+」→ Script），把这整段贴进去，
---         在资源管理器里右键这个 Script →「Save as Local Plugin…」（存成本地插件）。存好那一下插件就跑一次。
---         11-29 起 ScriptsUpdate.rbxmx 里带着这个插件（Workspace 里的「全面大战场插件_右键存成本地插件」）：右键它存成本地插件、覆盖旧的，再把它删掉
---   作用：
---   ① 换脚本：在编辑状态下，地点里有 ScriptsUpdate 文件夹（插在 ServerStorage、ServerScriptService、Workspace 都行）就把里面的脚本换上去——
---      同名的旧脚本删掉、新的放到原来的位置（ReplicatedStorage、ServerScriptService、StarterPlayerScripts），导入的模型、地图不动，
---      ScriptsUpdate 文件夹自己删掉，Output 里写「脚本换好了：… 项」。之后记得保存。
---   ② 导入模型的网格精度、叶片（游戏脚本改不了这两项，只能在 Studio 里改）：
---      · 网格精度 RenderFidelity（用户 11-29「这些低画质山看起来太难受了」「我想要游戏画质更高」）：
---        上一版插件把山体、树、房子都改成了 Performance——Roblox 这一档为了帧数会牺牲外观（远近都可能用最粗的一级），山就成了一块块棱角。现在：
---        谷外的雪山（P_icy、P_wmsnow 这些）改成 Precise（一直用最细的一级：这几座山离交战区 5～16 公里，按距离分档的 Automatic 一直给最粗的那级，
---        原模型本来就不细，一座 1.4 万～5.8 万个三角形铺开近万格；二十几座加起来约 120 万个三角形、不投影子，M3 上画得动）；
---        岩石扫描山（P_rockscan，一座 77.7 万个三角形，太细了）用 Automatic；房子（B_）、树木石头（N_）改回 Automatic（Roblox 默认：近处最细、远了减面）
---      · 冬季树包的叶片（N_wt / N_ws）：SurfaceAppearance.AlphaMode 改成 Transparency、零件 Transparency = 0（镂空；原来导成实心的深色卡片）
---      插件装着时每次打开地点、每次导入新模型都会自动做一遍；Output 里写「导入模型：… 块」
---   ③ ScriptsUpdate 里带了 PluginTasks（ModuleScript）的话照着它多做几件事（以后的更新不用再换插件）
---   插件一直留着就行：以后每次「Insert from File…」插入新的 ScriptsUpdate.rbxmx，它会自动换好（不用再找命令栏）。
---   不想要了：Plugins 标签 →「Plugins Folder」打开插件文件夹，删掉这个插件的文件。
-local RunService = game:GetService("RunService")
-if not RunService:IsEdit() then return end   -- 测试运行中不动（那时候改的东西停下来就没了）
-
-local SSS = game:GetService("ServerScriptService")
-local SS = game:GetService("ServerStorage")
-local RS = game:GetService("ReplicatedStorage")
-local PLUGIN_VER = 2   -- 11-29 第六包：雪山 Precise、别的改回 Automatic（PluginTasks 看这个号认出旧插件）
-
--- ② 导入模型的网格精度、叶片
-local FID = Enum.RenderFidelity
--- 这一块该用哪一档（nil：不管）；force：不是这一档就改（P_ 山体），否则只把上一版改成的 Performance 改回来（房子、树：用户自己调过的不动）
-local function wantFidelity(nm)
-	local pk = string.match(nm, "^P_(%w+)__")
-	if pk then return (pk == "rockscan") and FID.Automatic or FID.Precise, true end
-	if string.match(nm, "^[NB]_[%w_]-__") then return FID.Automatic, false end
-	return nil, false
-end
-local function optimizeImports(quiet)
-	local nFid, nAlpha = 0, 0
-	for _, root in ipairs({ workspace, RS, SS }) do
-		for _, d in ipairs(root:GetDescendants()) do
-			if d:IsA("MeshPart") then
-				local nm = d.Name
-				local want, force = wantFidelity(nm)
-				if want then
-					local ok, cur = pcall(function() return d.RenderFidelity end)
-					if ok and cur ~= want and (force or cur == FID.Performance) then
-						if pcall(function() d.RenderFidelity = want end) then nFid += 1 end
-					end
-				end
-				if string.match(nm, "^N_w[ts]%d+__") then   -- 冬季树、灌木的叶片卡片
-					local sa = d:FindFirstChildOfClass("SurfaceAppearance")
-					if sa and sa.AlphaMode ~= Enum.AlphaMode.Transparency then
-						if pcall(function() sa.AlphaMode = Enum.AlphaMode.Transparency end) then nAlpha += 1 end
-					end
-					if d.Transparency ~= 0 then d.Transparency = 0 end
-				end
-			end
-		end
-	end
-	if nFid + nAlpha > 0 then
-		pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("ImportOptimize") end)
-		print("[全面大战场] 导入模型：" .. nFid .. " 块网格精度改好了（雪山 Precise、别的 Automatic），" .. nAlpha .. " 块叶片改成镂空。记得保存（⌘S / Ctrl+S）")
-	elseif not quiet then
-		print("[全面大战场] 导入模型：网格精度、叶片都已经改好了")
-	end
-end
-
--- ① 换脚本
-local function apply()
-	local u = SSS:FindFirstChild("ScriptsUpdate") or SS:FindFirstChild("ScriptsUpdate") or workspace:FindFirstChild("ScriptsUpdate")
-	if not u then return end
-	u.Parent = SS   -- 先挪出 ServerScriptService（放在那里的服务器脚本会跟着运行）
-	for _, c in ipairs(SSS:GetChildren()) do
-		if c.Name == "ScriptsUpdate" then c:Destroy() end   -- 以前多插的几份
-	end
-	-- ③ 更新包自带的额外步骤
-	local tasks = u:FindFirstChild("PluginTasks")
-	if tasks and tasks:IsA("ModuleScript") then
-		local ok, err = pcall(function() local fn = require(tasks) if type(fn) == "function" then fn({ SS = SS, SSS = SSS, RS = RS, ver = PLUGIN_VER }) end end)
-		if not ok then warn("[全面大战场] 更新包的额外步骤出错：" .. tostring(err)) end
-	end
-	local to = {
-		ReplicatedStorage = RS,
-		ServerScriptService = SSS,
-		StarterPlayerScripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts"),
-	}
-	local n = 0
-	for k, svc in pairs(to) do
-		local f = u:FindFirstChild(k)
-		if f and svc then
-			for _, c in ipairs(f:GetChildren()) do
-				local old = svc:FindFirstChild(c.Name)
-				if old then old:Destroy() end
-				c.Parent = svc
-				n += 1
-			end
-		end
-	end
-	u:Destroy()
-	pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("ScriptsUpdate") end)
-	print("[全面大战场] 脚本换好了：" .. n .. " 项（导入的模型、地图都没动），记得保存（⌘S / Ctrl+S）")
-	optimizeImports(true)
-end
-
-apply()
-task.defer(function() optimizeImports(true) end)
--- 以后插入新的 ScriptsUpdate.rbxmx：插进来半秒后自动换；导入了新模型（Workspace 里多了东西）：两秒后优化一遍
-local pending = false
-for _, root in ipairs({ SSS, SS, workspace }) do
-	root.ChildAdded:Connect(function(c)
-		if c.Name == "ScriptsUpdate" then
-			task.delay(0.5, apply)
-		elseif root == workspace and (c:IsA("Model") or c:IsA("MeshPart")) and not pending then
-			pending = true
-			task.delay(2, function()
-				pending = false
-				optimizeImports(true)
-			end)
-		end
-	end)
-end
-]]></ProtectedString>
-    </Properties>
   </Item>
 </roblox>
