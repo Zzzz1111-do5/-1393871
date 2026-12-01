@@ -84,13 +84,14 @@ for id, x in pairs(AD.W) do
   if x.kind == "aam" then
     if not x.mt or not x.dv or not x.out or (x.seeker == "ir" and not x.band) then table.insert(miss, id) end
     local k = table.concat({ tostring(x.speed), tostring(x.burn), tostring(x.g), tostring(x.bleed), tostring(x.mt), tostring(x.dv) }, "|")
-    if sig[k] then table.insert(dup, sig[k] .. "=" .. id) end
+    -- 真资料就是同一台发动机、同一个弹体的（AirDefs.BAL 里写了 same：AIM-7M 和 7F，改的是导引头）不算重复
+    if sig[k] and x.same ~= sig[k] and AD.W[sig[k]].same ~= id then table.insert(dup, sig[k] .. "=" .. id) end
     sig[k] = id
   end
 end
 table.sort(miss)
 check(#miss == 0, "每一型空空弹都写了发动机、能量、（红外的）导引头" .. ((#miss > 0) and ("（缺：" .. table.concat(miss, " ") .. "）") or ""))
-check(#dup == 0, "没有两型空空弹的数据完全一样" .. ((#dup > 0) and ("（" .. table.concat(dup, " ") .. "）") or ""))
+check(#dup == 0, "没有两型空空弹的数据完全一样（同发动机同弹体的版本除外）" .. ((#dup > 0) and ("（" .. table.concat(dup, " ") .. "）") or ""))
 check(AD.W.aim9x.band == "img" and AD.W.aim92.band == "2" and AD.W.igla.band == "2" and AD.W.r60.band == "1",
   "红外导引头：AIM-9X 成像、毒刺 / 针 双色、R-60 老式单色")
 local pw = AD.W.pl15
