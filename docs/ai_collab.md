@@ -825,7 +825,16 @@
     **B 以后重跑 picatlas.py 照旧就行（记号自动带上）**。B 直接写在日 / 韩 / 俄语言包里的六个名字挪进了 tools/i18n/tr/b22_usheli.tsv
     （语言包是 build.py 生成的，手写的那几行下次重跑就没了——以后加译文请写 tsv）
   · Codex：Fly.lua PD.lock 里两边各加了一段（Codex：十字下画出来的那辆车优先；B：跟踪门），两段都留——先看十字下的，没有再用跟踪门
-  · Codex 11-29 / 30 那两个旧提交（codex/vehicle-simulation-fixes：导弹运动重写、59 式车顶机枪）照旧没并（会盖掉后来重做的导弹能量）
+  · Codex 11-29 / 30 那两个旧提交（codex/vehicle-simulation-fixes）：d7abd15（导弹运动重写 MissileMotion、Ents 大改、AirMounts）照旧没并——
+    会盖掉后来重做的导弹能量、从零加速，挂点对齐 B 也另做过；**ec15f12（59 式 / 69-II 的 54 式车顶机枪能转）12-01 夜搬进来了**
+    （用户又问「别的合并进来了吗」）：框、转轴、枪口用 Codex 量的（vehrws.py SPEC type59，加了 yaw：拆出来的两组绕底座转半圈朝前），
+    按这棵树的办法重新跑了一遍 vehrws.py——和 Codex 原来不同的两处：① 切过的炮塔不改名（他改成 TurretMg_1 + rws.required，旧导入整辆车
+    退回零件拼的；这里同 T-80U、74 式那几辆留 c0 / s0，旧导入照旧画原模型、机枪不动）② 元数据不写 mk（这棵树里 mk = 游戏里另拼一挺，
+    写上会叠两挺），只写 keep。测试 tools/mock/type54.lua（新写的，不是 Codex 那份：他那份查的是旧导入退回零件车）、roofmg.lua 加了 type59。
+    用户要重导 models/veh/type59.glb
+    装甲外形跟着重新拟合了（armorfit.py type59：车顶机枪不再算进炮塔——tbb 顶 3.27 → 2.2、车长塔 / 镜座的盒子从一大块变成两小块）。
+    **给 G：armorfit.py 只重算几型时把别的型号丢了**（读回原文件那几行要求头一行以「{」结尾，履带车的头一行是「bmp1 = { ys = 3.35,」对不上，
+    39 型只剩 10 型）——已修（按「 = {」认头一行），重跑 type59 别的 38 型一字不差
   · **合并后跑测试顺手改的（都是测试的摆位跟不上第三版地图：三百米高的沙丘、据点四周一圈石头——不是功能坏了）**：
     tgp.lua（靶车别放在石头旁边、南边飞机到车中间别隔着丘顶）、tgpsmooth.lua（把地形打平的那一处：natH → heightAt）、
     eoview.lua（④ 的空地挑一块从直升机上看得见的）、heli.lua（⑧ 悬停前先爬到离地 260 格：B 的悬停不再飘高以后，贴着坡平移会落地）、
@@ -1060,7 +1069,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **车顶机枪拆出来**（tools/models/vehrws.py 的 SPEC 加了 leo2a6、leo2a7v、m60a3、t80u、type10、type74，都 keep）：GLB 和 ImportedMeta 已改。
   vehrws.py 现在给改过的块记下拆之前的 `c0` / `s0`；VehModels.lua 发现 Studio 里没有拆出来的 RwsGun 块（用户还没重导）就按 c0 / s0 摆旧块，不变形。
   tools/mock/tankmg.lua 原来要求每辆主战坦克都有机枪：勒克莱尔、T-34-85 的元数据 coax = false（用户 11-29「有的坦克没有机枪就别弄了」）不算。测试 `tools/mock/roofmg.lua`。
-  其余烘焙着车顶机枪、还没拆的：豹 1、M551、MBT-70、T-64、59 式、T-72B3（用 tools/mg 那套投影图先看清再写框）。
+  其余烘焙着车顶机枪、还没拆的：豹 1、M551、MBT-70、T-64、T-72B3（59 式 12-01 夜拆了：见合并记录）（用 tools/mg 那套投影图先看清再写框）。
 
 ### B（11-30：用户「进了游戏，那个科技树里面载具图片显示不出来」「直升机准心往下机头压不下去，往上也上不去」）
 - **界面图烘成图集**：HudIcons（驾驶界面图标）、VehPics（科技树 / 机库车图）、AmmoPics（弹药栏，彩色 + 去色、2 倍 + 1 倍）原来都在客户端现解成 EditableImage，

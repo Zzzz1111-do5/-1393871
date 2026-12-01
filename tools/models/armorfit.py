@@ -903,7 +903,8 @@ def main(argv):
     if argv and os.path.exists(OUT):   # 只重算一部分：别的型号照旧（读回原来那几行）
         cur, lines = None, []
         for ln in open(OUT, encoding='utf-8').read().split('\n'):
-            if ln.startswith('  ') and not ln.startswith('    ') and ln.rstrip().endswith('{'):
+            # （12-01 夜修：原来还要求这一行以「{」结尾——履带车的头一行是「  bmp1 = { ys = 3.35,」，对不上，只重算一型时 29 型履带车全丢了）
+            if ln.startswith('  ') and not ln.startswith('    ') and ' = {' in ln:
                 cur = ln.split('=')[0].strip()
                 lines = [ln]
             elif cur:
