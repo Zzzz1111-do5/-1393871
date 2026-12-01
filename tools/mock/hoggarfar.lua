@@ -84,6 +84,11 @@ for k, v in pairs(mats) do table.insert(ml, k .. " " .. v) end
 table.sort(ml)
 print("   材质：" .. table.concat(ml, "、"))
 check(shadow > 0 and (#ml >= 2), "近处按材质分开、投影子（投影子的 " .. shadow .. " 块）")
+-- 地上的碎石（Client/Pebbles.lua）：镜头贴着地时周围撒着
+T.runUntil(function() local p = C.pebbleStats and C.pebbleStats() return p and p.queue == 0 and p.cells > 100 end, 120)
+local pb = C.pebbleStats and C.pebbleStats() or {}
+print(string.format("   碎石：格子 %s、石子 %s、零件池 %s", tostring(pb.cells), tostring(pb.shown), tostring(pb.pool)))
+check((pb.cells or 0) > 100 and (pb.shown or 0) > 0 and (pb.pool or 0) <= 2600, "贴着地：周围撒着碎石")
 check((R.editLive or 0) <= live0, "可改的网格都删了（还剩 " .. tostring(R.editLive) .. " 份，原来别的模块的 " .. live0 .. " 份）")
 -- 一路往前飞：每一帧镜头脚下都有网格（旧的那份一直摆着，新的算好了才换）
 local holes = 0

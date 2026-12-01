@@ -53,21 +53,20 @@ function HoggarFar.init(G)
   ---------------------------------------------------------------- 生成一份网格
   -- 三个后台协程一起做（建网格时 Roblox 的两个异步调用要等好几帧，那时不占 CPU）：每个协程每帧最多花 1/3 的预算
   local NW = 3
-  local T0 = setmetatable({}, { __mode = "k" })
+  local cur = { t = now() }   -- 正在跑的那个协程的计时（每个协程一张表；让帧醒过来以后把自己设回当前）
   local function tick()
-    local co = coroutine.running()
-    local t = T0[co]
-    if not t then
-      T0[co] = now()
-    elseif now() - t > st.budget / NW then
+    local w = cur
+    if now() - w.t > st.budget / NW then
       task.wait()
-      T0[co] = now()
+      cur = w
+      w.t = now()
     end
   end
   -- 可改的网格 → 固定大小的（省内存预算）→ MeshPart
   local MP_OPT = nil
   pcall(function() MP_OPT = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise } end)
   local function finish(em)
+    local w = cur   -- 下面两个异步调用会让出几帧：回来以后把自己设回当前
     local fixed = nil
     pcall(function() fixed = AS:CreateEditableMeshAsync(Content.fromObject(em)) end)
     if fixed then
@@ -78,6 +77,7 @@ function HoggarFar.init(G)
     if not ok or not mp then
       ok, mp = pcall(function() return AS:CreateMeshPartAsync(Content.fromObject(em)) end)
     end
+    cur = w
     if not ok or not mp then
       em:Destroy()
       error(tostring(mp))
@@ -305,6 +305,8 @@ function HoggarFar.init(G)
       if #tl > 0 then
         local em = newEm()
         local vid, nid, uid, cid = {}, {}, {}, {}
+        local uidX, uidZ = {}, {}   -- 陡面的贴图坐标：按侧面投影（原来一律按 x、z 铺，陡的崖面上纹理拉成一道道竖条）
+        local VX, VY, VZ = {}, {}, {}
         local lx, ly, lz, hx, hy, hz = 1e9, 1e9, 1e9, -1e9, -1e9, -1e9
         local uvs = nearMat and UVN or UVF
         local function vert(gid)
@@ -324,18 +326,41 @@ function HoggarFar.init(G)
           if pz > hz then hz = pz end
           v = em:AddVertex(V(px, py, pz))
           vid[gid] = v
+          VX[gid], VY[gid], VZ[gid] = px, py, pz
           nid[gid] = em:AddNormal(V(NX[id], NY[id], NZ[id]))
           uid[gid] = em:AddUV(V2((px + cx) / uvs, (pz + cz) / uvs))
           local sh = (down > 0) and 0.9 or 1
           cid[gid] = em:AddColor(C3(colR[id] * sh, colG[id] * sh, colB[id] * sh), 1)
           return v
         end
+        local function uvSide(gid, ax)
+          local tbl = (ax == 1) and uidX or uidZ
+          local u = tbl[gid]
+          if u then return u end
+          if ax == 1 then
+            u = em:AddUV(V2((VZ[gid] + cz) / uvs, -VY[gid] / uvs))
+          else
+            u = em:AddUV(V2((VX[gid] + cx) / uvs, -VY[gid] / uvs))
+          end
+          tbl[gid] = u
+          return u
+        end
         for j = 1, #tl, 3 do
           local a, b, c = tl[j], tl[j + 1], tl[j + 2]
           local va, vb, vc = vert(a), vert(b), vert(c)
           local f = em:AddTriangle(va, vb, vc)
           em:SetFaceNormals(f, { nid[a], nid[b], nid[c] })
-          em:SetFaceUVs(f, { uid[a], uid[b], uid[c] })
+          -- 面朝哪：平的按 x、z 铺纹理，陡的按侧面（朝东西的按 z、y，朝南北的按 x、y）
+          local e1x, e1y, e1z = VX[b] - VX[a], VY[b] - VY[a], VZ[b] - VZ[a]
+          local e2x, e2y, e2z = VX[c] - VX[a], VY[c] - VY[a], VZ[c] - VZ[a]
+          local fx, fy, fz = e1y * e2z - e1z * e2y, e1z * e2x - e1x * e2z, e1x * e2y - e1y * e2x
+          local fl = sqrt(fx * fx + fy * fy + fz * fz)
+          if nearMat and fl > 0 and abs(fy) / fl < 0.62 then
+            local ax = (abs(fx) > abs(fz)) and 1 or 3
+            em:SetFaceUVs(f, { uvSide(a, ax), uvSide(b, ax), uvSide(c, ax) })
+          else
+            em:SetFaceUVs(f, { uid[a], uid[b], uid[c] })
+          end
           em:SetFaceColors(f, { cid[a], cid[b], cid[c] })
           if j % 1500 == 1 then tick() end
         end
@@ -672,7 +697,7 @@ function HoggarFar.init(G)
         while running do
           local job = table.remove(st.queue, 1)
           if job and HT and st.ok ~= false and not job.T.busy then
-            T0[coroutine.running()] = now()
+            cur = { t = now() }
             st.busyN += 1
             runJob(job)
             st.busyN -= 1

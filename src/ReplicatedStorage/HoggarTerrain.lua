@@ -173,14 +173,15 @@ local WX, WZ = -0.7071, 0.7071
 local function crescent(x, z, lam, seed)
   local along = x * WX + z * WZ
   local across = -x * WZ + z * WX
-  local ph = along / lam + 0.85 * noise(across / (lam * 3.1), along / (lam * 6), seed) + 0.25 * noise(x / (lam * 0.9), z / (lam * 0.9), seed + 1.7)
+  local ph = along / lam + 0.55 * noise(across / (lam * 3.1), along / (lam * 6), seed) + 0.16 * noise(x / (lam * 0.9), z / (lam * 0.9), seed + 1.7)
   local fl = floor(ph)
   local t = ph - fl
   local y
-  if t < 0.84 then
-    y = smooth(0, 0.84, t)
+  -- 迎风坡缓（九成）、背风坡陡（一成：滑落面三十来度），脊尖
+  if t < 0.89 then
+    y = smooth(0, 0.89, t) ^ 1.15
   else
-    y = 1 - ((t - 0.84) / 0.16) ^ 0.85
+    y = 1 - ((t - 0.89) / 0.11) ^ 0.8
   end
   local seg = clamp(0.62 + 0.6 * noise(across / (lam * 1.3), fl * 0.37, seed + 4.4), 0.2, 1)
   return (y ^ 1.25) * seg
@@ -285,6 +286,7 @@ T.escS = escS
 local PLAT = 360
 local function plateauTop(x, z)
   return PLAIN + PLAT + 120 * smooth(-16000, -60000, x) + 24 * noise(x / 5400, z / 5400, 3.1) + 9 * noise(x / 1350, z / 1350, 4.7)
+    + 58 * noise(x / 2600, z / 2600, 3.7) + 22 * noise(x / 820, z / 820, 3.8)
 end
 T.plateauTop = plateauTop
 -- 切进台地的大峡谷（从崖口往西）
@@ -418,8 +420,8 @@ for _, p in ipairs({
   { 3800, -30500, 200, 820, 10 }, { -6500, -26500, 140, 560, 9 }, { 12500, -27000, 170, 680, 9 }, { -8000, 30000, 160, 520, 9 },
   { 26000, 62000, 200, 640, 9 }, { 30000, -40000, 180, 600, 8 }, { -26000, -76000, 170, 700, 9 },
 }) do
-  local Pl = { x = p[1], z = p[2], r = p[3] * 1.15, h = p[4] * 1.25, nf = p[5], ph = rnd(p[1] // 7, p[2] // 7, 5) * 6.28, sd = rnd(p[1] // 3, p[2] // 3, 9) * 100 }
-  Pl.rt = Pl.r * 3.3
+  local Pl = { x = p[1], z = p[2], r = p[3] * 1.6, h = p[4] * 1.25, nf = p[5], ph = rnd(p[1] // 7, p[2] // 7, 5) * 6.28, sd = rnd(p[1] // 3, p[2] // 3, 9) * 100 }
+  Pl.rt = Pl.r * 4.2
   table.insert(PLUGS, Pl)
   for gx = floor((Pl.x - Pl.rt) / PGC), floor((Pl.x + Pl.rt) / PGC) do
     for gz = floor((Pl.z - Pl.rt) / PGC), floor((Pl.z + Pl.rt) / PGC) do
@@ -450,7 +452,7 @@ local function plugAt(x, z)
         h = Pl.h * (1 - t ^ 3.2) ^ 0.42 * (1 - 0.12 * t) * (1 + 0.05 * noise(dx / 90, dz / 90, Pl.sd + 3))
         onCol = true
       end
-      local tal = Pl.h * 0.24 * (1 - smooth(R * 0.8, Pl.rt, d)) ^ 1.7
+      local tal = Pl.h * 0.34 * (1 - smooth(R * 0.75, Pl.rt, d)) ^ 1.5
       if tal > h then h, onCol = tal, false end
       if not best or h > best then best, col = h, onCol end
     end
@@ -573,8 +575,8 @@ function DOME.dens(x, z, cd, vd)
   end
   return d
 end
-local TOWER = {
-  name = "tower", cell = 130, per = 3, seed = 211, rmin = 11, rmax = 34, h0 = 1.6, h1 = 3.4, p = 4.0, q = 0.22, bury = 0.04, crack = 1, apron = 0.1,
+local TOWER = {   -- 台地上的石林：高矮、胖瘦、顶的圆尖每根都不一样（vary：每块石头的 p、q 各自浮动多少）
+  name = "tower", cell = 130, per = 3, seed = 211, rmin = 11, rmax = 34, h0 = 0.9, h1 = 3.6, p = 4.0, q = 0.22, bury = 0.04, crack = 1, apron = 0.1, vary = 0.6,
 }
 function TOWER.dens(x, z, cd, vd)
   if cd <= 0 then return 0 end
@@ -599,20 +601,21 @@ local BOULD = {   -- 落石、散石：棱角多一点（轮廓的起伏大）�
 }
 function BOULD.dens(x, z, cd, vd)
   local erg = ergMask(x, z)
-  local d = (0.004 + 0.07 * cluster(x, z)) * (1 - erg)
+  local d = (0.004 + 0.16 * cluster(x, z) ^ 1.5) * (1 - erg)
   local se = escS(x, z)
   if se > -700 and se < 0 then d += 0.35 end   -- 断崖脚下的落石
   if cd <= 0 and EXCL then d *= EXCL(x, z) end
   return d
 end
 local NEB = {
-  name = "nebkha", cell = 64, per = 1, seed = 503, rmin = 7, rmax = 16, h0 = 0.2, h1 = 0.36, p = 2.0, q = 0.9, bury = 0, crack = 0, sand = true,
+  name = "nebkha", cell = 64, per = 1, seed = 503, rmin = 5, rmax = 18, h0 = 0.14, h1 = 0.4, p = 2.0, q = 0.9, bury = 0, crack = 0, sand = true, vary = 0.5,
 }
 function NEB.dens(x, z, cd, vd)
   local erg = ergMask(x, z)
   if erg > 0.6 then return 0 end
   local wd = riverNear(x, z)
-  local d = 0.08 + 0.3 * (1 - smooth(150, 900, wd)) + 0.1 * regMask(x, z)
+  -- 小沙包只在干河两岸成片（有点水、长过灌木的地方），别处零零星星（12-01 盲评：一片同样大小的圆包，像泡泡纸）
+  local d = 0.015 + 0.3 * (1 - smooth(150, 900, wd)) * (0.4 + 0.6 * smooth(-0.2, 0.4, noise(x / 700, z / 700, 504.4))) + 0.03 * regMask(x, z)
   if cd <= 0 and EXCL then d *= EXCL(x, z) end
   return d * (1 - erg)
 end
@@ -651,6 +654,7 @@ local function rockCell(S, si, i, k)
         x = x, z = z, ra = ra, rb = R, c = cos(ang), s = sin(ang), h = H, base = g - H * S.bury, sd = r7 * 97 + si * 13 + slot * 3.7,
         bb = reach * reach, wf = max(14, R * 0.6), jc = cos(ja), js = sin(ja), j1 = max(18, R * (0.42 + 0.3 * r4)), j2 = max(18, R * (0.5 + 0.3 * r5)),
         cw = clamp(R * 0.07, 3.2, 7), cd = H * (0.16 + 0.14 * r6), ox = r6 * 400, oz = r7 * 400,
+        p = S.p * (1 + (S.vary or 0.25) * (rnd(i, k, sd + 8) - 0.5) * 2), q = S.q * (1 + (S.vary or 0.25) * (rnd(i, k, sd + 9) - 0.5) * 2),
       })
     end
   end
@@ -681,6 +685,31 @@ end
 --   裂缝：不规则的多边形节理（Voronoi 的边，56 格一格）：一块块岩体（每块高一点低一点），缝在上面深、下面浅。外沿一圈风吹上来的沙坡
 --   门槛按密度：石头城的中心几乎一半是岩石，外围零星几块；交战的谷里少（留出开阔的沙地），谷边一圈密（天然的屏障）
 local JC = 56
+-- 节理（12-01 盲评「裂缝像龟壳、干泥，不像岩石」）：两组直的缝（这一片的方向），第二组一排排错开（砖缝那样，不是棋盘）；
+--   块的边是圆的（缝口宽、往里收：一块块分开的圆石），每块高一点低一点、歪一点，偶尔一块整个落掉了（缺口）
+local function joints(x, z, J, H, seed)
+  local ja = jointAng(x, z)
+  local c, s = cos(ja), sin(ja)
+  local wig = 0.14 * J
+  local u = x * c + z * s + wig * noise(x / (J * 2.7), z / (J * 2.7), seed)
+  local v = -x * s + z * c + wig * noise(x / (J * 2.7), z / (J * 2.7), seed + 1.3)
+  local J2 = J * 0.78
+  local iu = floor(u / J)
+  local off = rnd(iu, 7, seed + 2) * J2
+  local iv = floor((v + off) / J2)
+  local fu = u / J - iu
+  local fv = (v + off) / J2 - iv
+  local du = min(fu, 1 - fu) * J
+  local dv = min(fv, 1 - fv) * J2
+  local rb = rnd(iu, iv, seed + 3)
+  local step = (rb - 0.5) * 0.3 * H
+  local tilt = (rnd(iu, iv, seed + 4) - 0.5) * 0.26 * H * (fu - 0.5) * 2
+  if rb < 0.06 then step -= 0.55 * H end   -- 落掉的一块
+  local round = J * (0.15 + 0.12 * rnd(iu, iv, seed + 5))
+  local e = 1 - smooth(0, round, min(du, dv))
+  local cr = H * (0.28 + 0.22 * rb) * e ^ 1.6
+  return step + tilt - cr, cr
+end
 local function fieldDens(x, z, cd, vd, erg, reg)
   local c = cluster(x, z)
   local d = (0.03 + 0.97 * c) * (1 - 0.92 * erg) * (1 - 0.55 * reg)
@@ -723,25 +752,9 @@ local function bigField(x, z, lod, dB)
   local top = H * p
   local cr = 0
   if lod < 16 then
-    local J = 96
-    local gx, gz = floor(x / J), floor(z / J)
-    local d1, d2, id1 = 1e18, 1e18, 0
-    for i = gx - 1, gx + 1 do
-      for k = gz - 1, gz + 1 do
-        local px = (i + 0.1 + 0.8 * rnd(i, k, 181)) * J
-        local pz = (k + 0.1 + 0.8 * rnd(i, k, 182)) * J
-        local d = (x - px) ^ 2 + (z - pz) ^ 2
-        if d < d1 then d2, d1, id1 = d1, d, i * 7919 + k
-        elseif d < d2 then d2 = d end
-      end
-    end
-    local e = sqrt(d2) - sqrt(d1)
-    top += (rnd(id1, 5, 183) - 0.5) * 0.12 * H * p
-    local w = 9 + 4 * noise(x / 120, z / 120, 184.4)
-    if e < w then
-      cr = 0.22 * H * (1 - smooth(0, w, e)) * p ^ 0.6
-      top -= cr
-    end
+    local dt, c2 = joints(x, z, 88, H * p ^ 0.6, 181)
+    top += dt
+    cr = c2
   end
   return top, 0, cr, H
 end
@@ -767,25 +780,9 @@ local function rockField(x, z, lod, dens)
   local top = H * p
   local cr = 0
   if lod < 12 then
-    -- 不规则的节理：最近、第二近的抖动格点
-    local gx, gz = floor(x / JC), floor(z / JC)
-    local d1, d2, id1 = 1e18, 1e18, 0
-    for i = gx - 1, gx + 1 do
-      for k = gz - 1, gz + 1 do
-        local px = (i + 0.1 + 0.8 * rnd(i, k, 161)) * JC
-        local pz = (k + 0.1 + 0.8 * rnd(i, k, 162)) * JC
-        local d = (x - px) ^ 2 + (z - pz) ^ 2
-        if d < d1 then d2, d1, id1 = d1, d, i * 7919 + k
-        elseif d < d2 then d2 = d end
-      end
-    end
-    local e = sqrt(d2) - sqrt(d1)   -- 约是离边线距离的两倍
-    top += (rnd(id1, 3, 163) - 0.5) * 0.16 * H * p   -- 每块岩体高一点低一点
-    local w = 7 + 3 * noise(x / 90, z / 90, 164.4)
-    if e < w then
-      cr = 0.3 * H * (1 - smooth(0, w, e)) * p ^ 0.6
-      top -= cr
-    end
+    local dt, c2 = joints(x, z, JC, H * p ^ 0.6, 161)
+    top += dt
+    cr = c2
   end
   return top, 0, cr, H
 end
@@ -815,7 +812,7 @@ local function rocksAt(x, z, lod)
                 if rho < rawMax then
                   rho *= 1 + (S.rough or 0.17) * noise(x / R.wf, z / R.wf, R.sd) + 0.06 * noise(x * 3 / R.wf, z * 3 / R.wf, R.sd + 1.7)
                   if rho < 1 then
-                    local hr = R.h * (1 - rho ^ S.p) ^ S.q
+                    local hr = R.h * (1 - rho ^ R.p) ^ R.q
                     if S.sand then
                       if hr > bump then bump = hr end
                     else
@@ -1021,8 +1018,10 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
   aux = aux or 0
   if kind == K_SEBKHA then
     local _, r = sebkhaK(x, z)
-    if r > 0.86 then return "Mud" end   -- 边上一圈湿泥
-    return (noise(x / 90, z / 90, 3.3) > 0.62) and "Sand" or "Salt"
+    local n = noise(x / 90, z / 90, 3.3) + 0.5 * noise(x / 23, z / 23, 3.4)
+    if r > 0.86 + 0.06 * n then return (n > 0.05) and "Mud" or "Sand" end   -- 最外一圈：湿的沙、泥
+    if r > 0.66 + 0.12 * n and n > -0.25 then return "Mud" end              -- 灰褐的盐壳（带着泥）
+    return (n > 0.62) and "Sand" or "Salt"
   end
   if kind == K_WADI then return (noise(x / 140, z / 140, 5.1) > 0.55) and "Ground" or "Sand" end
   if kind == K_ROCK then
@@ -1037,18 +1036,16 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
       return "Rock"
     end
     -- 参考图那样：整块是浅赭的砂岩，只有裂缝里深（原来陡的侧面、岩脚一圈也是深褐色：侧面一道道锯齿条纹，矮的岩丘整块成了深褐色的饼）
-    if cr > 1.3 then return "Rock" end
+    if cr > max(1.3, (rh or 0) * 0.13) then return "Rock" end
     if ex < 3 then return "Sand" end   -- 刚冒出沙面的一点：还盖着沙
     return "Sandstone"
   end
   if kind == K_PLUG then return (slope > 0.9) and "Basalt" or "Slate" end
   if kind == K_MASSIF then
     if slope > 1.1 then return "Basalt" end
-    if aux > 0.45 and slope < 0.4 then return "Sand" end   -- 谷底积的沙
-    if slope > 0.5 then return "Slate" end
-    local n = noise(x / 420, z / 420, 5.7) + 0.4 * noise(x / 1500, z / 1500, 5.9)
-    if n > 0.3 then return "Sand" end   -- 平一点的地方盖着一层沙
-    return (n > -0.1) and "Ground" or "Slate"
+    if slope < 0.3 and aux > 0.3 + 0.15 * noise(x / 160, z / 160, 5.7) then return "Sand" end   -- 谷里、缓坡上积的沙
+    if slope > 0.55 then return "Slate" end
+    return (slope < 0.22) and "Ground" or "Slate"
   end
   if kind == K_CLIFF then
     local band = floor((y + 9 * noise(x / 300, z / 300, 1.3)) / 31) % 4
@@ -1067,7 +1064,7 @@ function T.material(x, z, y, slope, kind, ex, cr, rk, reg, rh, aux)
   -- 沙地：砾石平原上一片片深色的砾石（中间夹着顺风的沙带）；沙丘的陡坡照样是沙
   if slope > 1.15 then return "Sandstone" end
   -- 砾石平原：一整片砾石（不再东一块西一块，原来像迷彩），只在顺风的沙带（aux）、平原边上过渡的那一圈是沙
-  if reg > 0.12 and aux < 0.45 then
+  if reg > 0.12 and aux < 0.45 + 0.22 * noise(x / 46, z / 46, 6.8) then
     local n = 0.6 * noise(x / 2600, z / 2600, 6.4) + 0.25 * noise(x / 700, z / 700, 6.1)
     if reg > 0.42 + n * 0.3 then return "Cobblestone" end
   end
@@ -1076,10 +1073,11 @@ end
 
 -- 材质的颜色（World.lua 写地形前 SetMaterialColor、客户端远处的地形网格用同一套）：撒哈拉的金黄沙、浅赭的砂岩、深红褐的沙漆岩面和裂缝、
 --   黑玄武岩、深褐的砾石、发白的盐壳、盐沼边的湿泥
+-- 12-01 盲评：沙要更亮更黄（参考图近处 248,200,114）、岩石比沙暗两三成（188,140,92）、裂缝深褐、玄武岩是灰褐（不发黑）
 T.COLORS = {
-  Sand = { 222, 172, 98 }, Sandstone = { 206, 156, 106 }, Rock = { 120, 80, 56 }, Basalt = { 50, 44, 42 }, Slate = { 78, 66, 58 },
+  Sand = { 238, 192, 112 }, Sandstone = { 190, 142, 96 }, Rock = { 100, 72, 52 }, Basalt = { 98, 86, 78 }, Slate = { 124, 106, 92 },
   Ground = { 146, 108, 74 }, Salt = { 228, 216, 194 }, Mud = { 132, 104, 78 }, LeafyGrass = { 102, 110, 56 }, Grass = { 112, 116, 60 },
-  Asphalt = { 60, 58, 56 }, Limestone = { 214, 176, 128 }, Cobblestone = { 168, 130, 92 }, Concrete = { 168, 160, 148 },
+  Asphalt = { 60, 58, 56 }, Limestone = { 204, 164, 116 }, Cobblestone = { 150, 112, 80 }, Concrete = { 168, 160, 148 },
   Pavement = { 150, 140, 128 }, Snow = { 232, 226, 216 }, Glacier = { 200, 196, 186 }, Ice = { 200, 196, 186 }, Brick = { 150, 96, 70 },
   WoodPlanks = { 130, 96, 66 }, CrackedLava = { 70, 52, 44 },
 }
