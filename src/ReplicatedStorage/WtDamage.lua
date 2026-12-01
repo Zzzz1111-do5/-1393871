@@ -943,7 +943,7 @@ end
 local CLS = { "f", "s", "r", "t", "b", "int" }
 W.CLS = CLS
 W.WEAK = { lfp = 0.55, ring = 0.55, mant = 0.75, drv = 0.7 }
-W.RING = 0.45   -- 座圈那一圈：炮塔多面体最低处往上多少格（同原来炮塔系 y < 0.45）
+W.RING_BAND = 0.45   -- 座圈那一圈（另一边的 W.RING 是每型的座圈厚度表）：炮塔多面体最低处往上多少格（同原来炮塔系 y < 0.45）
 -- 履带当间隔装甲（12-01）：动能弹穿过履带掉 trkMm 毫米（打得斜就多：÷ 入射角余弦，最多 ÷ 0.35）；破甲 / 聚能弹在履带外面就起爆，
 --   先掉同样的毫米数，射流隔着空当（履带外沿到车体侧面板，米）每米再掉 45%（最多掉到三成）——估，照战雷「间隔装甲挡破甲弹」的手感
 W.TRK_MM = { tank = 20, apc = 15, aa = 12, arty = 12 }
@@ -1264,7 +1264,7 @@ function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
     if bestBox then
       label = bestBox[7] or "sight"
     else
-      local ring = (sh.tb or 0) + W.RING
+      local ring = (sh.tb or 0) + W.RING_BAND
       local m = sh.mant
       if face == "f" and m and hx > m[1] and hx < m[4] and hy > m[2] and hy < m[5] then label, weak = "mant", W.WEAK.mant
       elseif face == "f" then label = "tf"

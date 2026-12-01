@@ -5,7 +5,7 @@
 --   ③ 平着正对打（正面 / 侧面 / 后面 / 正上方）等效厚度 = 原来表里那个数（平衡不变），动能弹、破甲弹都是
 --   ④ 从上往下 30° 打首上：等效厚度变小；水平斜 30° 打车头：变大（入射角大了）——物理上对的方向
 --   ⑤ 炮塔转 90°：正前方打过来打的是炮塔侧面了，板的法线跟着转
---   ⑥ 首下、座圈、炮盾比旁边弱（系数照旧 0.55 / 0.55 / 0.75），车长塔是小盒子（厚度 W.cupMm）
+--   ⑥ 首下、座圈、炮盾比旁边弱（系数照旧 0.55 / 0.55 / 0.75；座圈有这一型的座圈表 W.ringOf 的按它），车长塔是小盒子（厚度 W.cupMm）
 --   ⑦ 履带当间隔装甲：隔着履带打侧面，动能弹掉履带那几毫米、破甲弹掉得多（射流隔着空当）
 --   ⑧ 服务器（Wt.lua G.wtShapeRay / G.wtShellHit）和客户端的穿深指示（WtTank：W.plateWorld）同一条射线算出来一样；
 --      服务器打在空当里的不算打中（wtShellHit 返回 nil），打在板上走战雷伤害
@@ -288,7 +288,9 @@ do
       for _, dx in ipairs({ 1.6, -1.6, 2.4, -2.4, 0.9, -0.9, 3.0, -3.0 }) do
         local H = ray(d, V3(tp.X + dx, tp.Y + (sh.tb or 0) + 0.2, -d.L / 2 - 30), V3(0, 0, 1))
         if H and H.zone == "tur" then
-          if H.label == "ring" and near(H.weak, 0.55, 1e-6) then ring = ring + 1 end
+          -- 有座圈表（W.ringOf，另一边 12-01 的「座圈单独一区」）的按座圈自己的厚度（面 ring、系数 1）；没有的照原来打 0.55 折
+          local rg = W.ringOf(d)
+          if H.label == "ring" and ((rg and H.face == "ring" and near(H.weak, 1, 1e-6)) or (not rg and near(H.weak, 0.55, 1e-6))) then ring = ring + 1 end
           break
         end
       end
@@ -310,7 +312,7 @@ do
     end
   end
   check(lfp == nT, string.format("首下：%d / %d 型平着正对打等效 = 车体正面 × 0.55", lfp, nT) .. ((#bad > 0) and ("：" .. table.concat(bad, "；")) or ""))
-  check(ring >= nT * 0.6, string.format("座圈（炮塔最下面一圈）：%d / %d 型打着了、系数 0.55", ring, nT))
+  check(ring >= nT * 0.6, string.format("座圈（炮塔最下面一圈）：%d / %d 型打着了（有座圈表的按座圈厚度，没有的系数 0.55）", ring, nT))
   check(mant >= nT * 0.6, string.format("炮盾：%d / %d 型正对炮盾中心打着了炮盾、等效 = 炮塔正面 × 0.75", mant, nT))
   check(cup >= nT * 0.6, string.format("车长塔 / 镜座（小盒子）：%d / %d 型打得着、厚度按 cupMm", cup, nT))
   -- 驾驶员窗口一带：T-72B3 首上后沿正中（驾驶员的位置），从前上方 20° 打下来
