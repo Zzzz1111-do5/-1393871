@@ -299,7 +299,7 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- 击杀信息（战雷左边那一栏）：「玩家A [豹 2A6] 击毁 玩家B [T-72B3]」
-  --   服务器 WtMatch.lua 车被打掉时发 { op = "wtFeed", k 打的人, kt 他那队, kv 他开的车, v 车里的人, vt 那队, vv 那辆车, air 打下来的是飞机, why 殉爆 / 起火 }；
+  --   服务器 WtMatch.lua 车被打掉时发 { op = "wtFeed", k 打的人, kt 他那队, kv 他开的车, v 车里的人, vt 那队, vv 那辆车, air 打下来的是飞机, why 殉爆 / 起火 / 超压 }；
   --   我方蓝、敌方红；最多 7 行，8 秒后淡掉；自己相关的那行底色亮一点
   local FEED_N = 7
   local feedBox = frame(gui, UD2(0, 460, 0, FEED_N * 22), UD2(0, 16, 0.36, 0), INK, 1)
@@ -328,7 +328,8 @@ function WtBattle.init(G)
       local v = vehName(veh, tk)
       return string.format('<font color="%s">%s</font>%s', hex(col), nm, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
     end
-    local verb = T(m.air and "wtm.shotDown" or ((m.why == "ammo") and "wtm.ammoRack" or ((m.why == "fire") and "wtm.burned" or "wtm.destroyed")))
+    local verb = T(m.air and "wtm.shotDown" or ((m.why == "ammo") and "wtm.ammoRack" or ((m.why == "fire") and "wtm.burned"
+      or ((m.why == "ovp") and "wtm.ovp" or "wtm.destroyed"))))   -- ovp：超压打死的（12-01，服务器 Wt.lua after）
     if not m.k then return who(m.v, m.vt, m.vv, m.vk) .. "  " .. verb end
     return who(m.k, m.kt, m.kv, m.kk) .. "  " .. verb .. "  " .. who(m.v, m.vt, m.vv, m.vk)
   end

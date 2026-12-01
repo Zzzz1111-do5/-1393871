@@ -177,6 +177,10 @@ function WtTank.init(G)
     local yaw = em:GetAttribute("Ty") or 0
     wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
     local pen, a = W.pen(wq, (res.Position - I.o).Magnitude / W.M)
+    if a.t == "he" and a.sub ~= "hesh" and W.tntOf then   -- 杀爆（12-01，同服务器 Wt.lua）：比这一面的厚度、不看入射角（W.effective），破片打得穿的薄皮也算
+      local tnt = W.tntOf(wq)
+      if tnt and tnt > 0 then pen = math.max(pen, W.fragPen(tnt, 0)) end
+    end
     -- 打在还没炸的爆反块上（用户 11-27 挑刺：客户端穿深没算爆反，T-72B3、T-90M 会把破甲弹显示成能打穿）：按这辆车的爆反种类打折，同服务器 Era.lua G.eraShell
     local v = G.views and G.views[em]
     local era = v and v.M and v.M.era

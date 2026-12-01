@@ -67,10 +67,23 @@ function WtHud.init(G)
     if p.kind == "crew" then return T("wt.r." .. (p.seat or p.k)) end
     return T("wt.m." .. p.k)
   end
-  -- 这一下伤了谁：「炮长阵亡 · 发动机损毁 · 起火」
+  -- 击毁的原因（标题字）：弹药殉爆 / 烧毁 / 超压（12-01）/ 别的
+  local function killWord(m)
+    return T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or ((m.why == "ovp") and "wt.killOvp" or "wt.kill")))
+  end
+  -- 这一下伤了谁：「炮长阵亡 · 发动机损毁 · 起火」；有人挨了超压（12-01，服务器 Wt.lua overpress）打头写「超压」
   local function details(m)
     local bits = {}
+    if m.ovp then table.insert(bits, T("wt.ovp")) end
+    -- 同一个人 / 同一件这一下先伤后毁（破片先打伤、超压再打死）：只写最后那个状态（原来写成「驾驶员重伤 · 驾驶员阵亡」）
+    local last, order = {}, {}
     for _, p in ipairs(m.parts or {}) do
+      local key = ((p.kind == "crew") and "c:" or "m:") .. tostring((p.kind == "crew") and (p.seat or p.k) or p.k)
+      if not last[key] then order[#order + 1] = key last[key] = p
+      elseif (tonumber(p.s) or 2) < (tonumber(last[key].s) or 2) then last[key] = p end
+    end
+    for _, key in ipairs(order) do
+      local p = last[key]
       if p.kind == "crew" then
         table.insert(bits, partName(p) .. T((p.s == 0) and "wt.dead" or "wt.hurt"))
       elseif p.s == 0 then
@@ -116,7 +129,7 @@ function WtHud.init(G)
   local function showHit(m)
     local top, col
     if m.kill then
-      top, col = T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")), KILL
+      top, col = killWord(m), KILL
     elseif m.r == "pen" then top, col = T("wt.pen"), PEN
     elseif m.r == "ric" then top, col = T("wt.ric"), RIC
     elseif m.r == "np" then top, col = T("wt.np"), GREY
@@ -295,6 +308,10 @@ function WtHud.init(G)
     table.insert(xrLines, L)
   end
   local function dmgFill(m, atOf)   -- atOf(p)：这一件慢放里第几秒到（nil：马上写）；p = nil 是起火 / 殉爆
+    local ov = m.ovp and m.xr and m.xr.ovp   -- 超压（12-01）：第一行写 100 千帕、30 千帕各多少米（真的半径；窗口里的两个红球可能缩过）
+    if type(ov) == "table" and ov.r1 and ov.r2 then
+      dmgAdd("ovp", T("wt.xrOvp", string.format("%.1f", ov.r1 / W.M), string.format("%.1f", ov.r2 / W.M)), DMG_RED, atOf and atOf(nil) or 0, 2)
+    end
     for _, p in ipairs(m.parts or {}) do
       local sv = type(p.s) == "number" and p.s or 1
       local at = atOf and atOf(p) or 0
@@ -338,7 +355,7 @@ function WtHud.init(G)
     xCrew.Text = T("wtt.crew", '<font color="' .. hex(c) .. '">' .. alive .. "</font>", total)
   end
   local function resultWord(m, anim)   -- 上面正中的结果字：命中 / 击穿黄，跳弹 / 未击穿灰，击毁红（慢放的击毁到炸的那一刻才换）
-    if m.kill and not anim then return T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")), KILLC_T, 3 end
+    if m.kill and not anim then return killWord(m), KILLC_T, 3 end
     if m.r == "pen" or m.kill then return T("wt.pen"), TITLE_Y, 2 end
     if m.r == "ric" then return T("wt.ric"), TITLE_GREY, 0 end
     if m.r == "np" then return T("wt.np"), TITLE_GREY, 0 end
@@ -557,7 +574,7 @@ function WtHud.init(G)
       A.preR = nb(V3(0.05, 1, 1), CFrame.lookAt(p0 - dv * 0.9, p0 - dv * 1.9) * CFrame.Angles(0, math.pi / 2, 0), RGB(255, 210, 150), Enum.PartType.Cylinder)
     end
     A.info = T(big and "wt.xrJetB" or (x.tan and "wt.xr.tandem" or "wt.xrJet"), m.pen or "?", m.arm or "?")
-    A.info2 = m.kill and T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")) or nil
+    A.info2 = m.kill and killWord(m) or nil
     return A
   end
 
@@ -913,7 +930,7 @@ function WtHud.init(G)
     elseif not K.blast or m.r == "pen" or m.kill then redGlow(A, p0 + dv * 0.3, K.wide or K.blast) end
     killFx(A, m, d, yaw, hitP, R, (A.tb or (K.TI + K.P)) + 0.35)
     A.info = T("wt.xr." .. sub, m.pen or "?", m.arm or "?")
-    A.info2 = m.kill and T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")) or nil
+    A.info2 = m.kill and killWord(m) or nil
     return A
   end
 
@@ -1168,6 +1185,37 @@ function WtHud.init(G)
     dmgStep(99)
     crewLine(st, W.layout(d))
   end
+  -- 超压的两个红球（12-01，用户「加一个战雷那种的负压系统」；战雷维基：有超压伤害时命中回放里出现两个红球）：
+  --   里面的 100 千帕（必死）、外面的 30 千帕（开始伤），中心在炸点（服务器 Wt.lua ovpInfo，底座系、格）；
+  --   比窗口大的两个一起按同一个比例缩到放得下（镜头离炸点 xrDist 格，外面的球不能把镜头包进去——球里面看不见）；
+  --   慢放的到炸开那一刻（at 秒）从小胀到大、静止的一出来就胀
+  local xrOvp = nil
+  local function ovpBuild(ov, at)
+    xrOvp = nil
+    if type(ov) ~= "table" or type(ov.e) ~= "table" or not ov.r1 or not ov.r2 or ov.r2 <= 0 then return end
+    local ep = V3(tonumber(ov.e[1]) or 0, tonumber(ov.e[2]) or 0, tonumber(ov.e[3]) or 0)
+    local k = math.min(1, xrDist * 0.8 / ov.r2)
+    local function sphere(name, col, tr)
+      local b = box(V3(0.2, 0.2, 0.2), CF(ep), col, 1, Enum.Material.SmoothPlastic)
+      b.Shape = Enum.PartType.Ball
+      b.Name = name
+      return b, tr
+    end
+    local a, ta = sphere("OvpInner", RGB(232, 36, 28), 0.5)
+    local b, tb = sphere("OvpOuter", RGB(255, 70, 52), 0.8)
+    xrOvp = { a = a, b = b, ta = ta, tb = tb, d1 = ov.r1 * 2 * k, d2 = ov.r2 * 2 * k, t0 = os.clock() + (at or 0), p = ep, k = k }
+  end
+  local function ovpStep(t)
+    local O = xrOvp
+    if not O or not O.a.Parent then return end
+    local q = (t - O.t0) / 0.35
+    if q < 0 then O.a.Transparency, O.b.Transparency = 1, 1 return end
+    local g = ease(math.min(q, 1))
+    O.a.Size, O.b.Size = V3(1, 1, 1) * math.max(0.2, O.d1 * g), V3(1, 1, 1) * math.max(0.2, O.d2 * g)
+    O.a.CFrame, O.b.CFrame = CF(O.p), CF(O.p)
+    O.a.Transparency, O.b.Transparency = O.ta, O.tb
+  end
+  G.wtXrOvp = function() return xrOvp end   -- 测试用
   local function showXray(m)
     local d = VD.get and VD.get(m.veh) or VD[m.veh]
     local x = m.xr
@@ -1331,11 +1379,13 @@ function WtHud.init(G)
     if xrDir.Magnitude < 0.1 then xrDir = V3(0, 0, 1) end
     xrDir = xrDir.Unit
     xrSpin = math.rad(anim and 32 or 26)
+    ovpBuild(x.ovp, xa and (xa.TI or TI) or 0)
     local nm = (m.tk and T("tree." .. m.tk) ~= "tree." .. m.tk) and T("tree." .. m.tk) or T("veh." .. m.veh)   -- 科技树出的车写科技树里的名字
     -- 字：上面正中结果字；左下小字第一行车名 · 距离、第二行弹种和穿深（慢放的打上那一刻写）；窗口下面车组、损伤行
     local w, c, rk = resultWord(m, anim)
     xTitle.Text, xTitle.TextColor3 = w, c
     xName = T("wt.xrName", nm, m.dist or 0)
+    if x.face == "ring" then xName = xName .. " · " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
     setInfo(nil)
     xInfo.TextColor3, xInfo.Visible = INFO, not anim
     if not anim and m.pen and m.arm then setInfo(T("wt.mm", m.arm, m.pen)) end
@@ -1538,7 +1588,7 @@ function WtHud.init(G)
       end
       -- 命中回放：击穿 / 击毁，还有跳弹、没击穿（战雷也放：看弹打在哪、为什么没进去）——机枪 / 机炮的小弹没打穿的不放（一秒几十发刷屏）
       local small = m.xr and m.xr.sub == "ac"
-      if m.xr and (m.r == "pen" or m.kill or ((m.r == "ric" or m.r == "np") and not small)) then G.try_(showXray, m) end
+      if m.xr and (m.r == "pen" or m.kill or m.ovp or ((m.r == "ric" or m.r == "np") and not small)) then G.try_(showXray, m) end   -- m.ovp：近炸 / 没炸开但超压伤了人（12-01）
     elseif op == "wtHurt" then
       flashUntil = os.clock() + 1.2
       if G.wtVoice then   -- 车组语音（⑬）：被击穿 / 跳弹、着火、谁阵亡、哪个模块坏了
@@ -1550,7 +1600,7 @@ function WtHud.init(G)
           elseif p.s == 0 and (p.k == "trackL" or p.k == "trackR") then G.wtVoice("track") end
         end
       end
-      local head = T((m.r == "pen") and "wt.youPen" or ((m.r == "fire") and "wt.youFire" or ((m.r == "ric") and "wt.youRic" or ((m.r == "np") and "wt.youNp" or "wt.youHit"))))
+      local head = T((m.r == "pen") and "wt.youPen" or ((m.r == "fire") and "wt.youFire" or (m.ovp and "wt.youOvp" or ((m.r == "ric") and "wt.youRic" or ((m.r == "np") and "wt.youNp" or "wt.youHit")))))
       local sub = details(m)
       say(head .. ((sub ~= "") and ("：" .. sub) or ""), (m.r == "ric" or m.r == "np") and GREY or DEAD, 3.2)
     elseif op == "wtSwap" then
@@ -1604,9 +1654,12 @@ function WtHud.init(G)
         xr.Visible = false
         world:ClearAllChildren()
         xa = nil
+        xrOvp = nil
       elseif xa then
         G.try_(xa.step or xaStep, t - xa.t0, dt)
+        if xrOvp then G.try_(ovpStep, t) end
       else
+        if xrOvp then G.try_(ovpStep, t) end
         if not xrHold then xrSpin += dt * math.rad(6) end   -- 连发叠画时镜头停住（同一个角度）
         local d = CFrame.Angles(0, xrSpin, 0) * xrDir
         local eye = xrC + d * xrDist + V3(0, xrDist * 0.42, 0)
