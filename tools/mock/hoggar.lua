@@ -39,20 +39,29 @@ local tk = {}
 for _, t in ipairs(Map.TREES) do tk[t.k] = (tk[t.k] or 0) + 1 end
 print(string.format("   树 %d 棵（椰枣 %d、金合欢 %d、枯树 %d、灌木 %d）", #Map.TREES, tk.palm or 0, tk.oak or 0, tk.deadfir or 0, (tk.dshrub or 0) + (tk.cshrub or 0)))
 check(#Map.TREES > 700 and #Map.TREES < 2500 and (tk.palm or 0) > 150, "树一千来棵、椰枣树成林")
-check(#Map.SPIRES >= 30, "谷外的火山岩柱、方山 " .. #Map.SPIRES .. " 座")
+check(Map.HT ~= nil and Map.HT.MAXH > 600, "65 公里雕刻地形（HoggarTerrain）在，最高 " .. tostring(Map.HT and Map.HT.MAXH))
 for _, p in ipairs(Map.POINTS) do
   check(type(p.y) == "number" and p.y > 0 and p.y < 300, string.format("据点 %s（%s）地面高 %.1f", p.id, p.name, p.y or -1))
 end
 print("③ 高度")
-local S = Map.SPIRES[1]
-local top = Map.height(S.x, S.z)
-check(math.abs(top - S.top) < 0.01, string.format("岩柱 / 方山中间的高 = 顶高（%.0f）", top))
-check(Map.MAXH >= S.top, "最高地形（MAXH " .. Map.MAXH .. "）盖得住岩柱")
+check(Map.MAXH >= Map.HT.MAXH, "最高地形（MAXH " .. Map.MAXH .. "）")
 local inValley = Map.height(0, 0)
 check(inValley > 0 and inValley < 120, string.format("土堡村地面 %.1f", inValley))
-local far = Map.height(40000, 40000)
-check(far >= Map.PLAIN - 0.01, "四万格外是平的沙原或岩柱：" .. string.format("%.1f", far))
-check(Map.chunkKind(30000, 30000) == "flat", "谷外的块一次铺平")
+-- 外面（客户端网格那一片）有起伏：沙丘、台地、火山高原……不是一片平地
+local s, s2, n, lo, hi = 0, 0, 0, 1e9, -1e9
+for i = 0, 29 do
+  for k = 0, 29 do
+    local x, z = -87000 + i * 6000 + 1234, -87000 + k * 6000 + 777
+    local h = Map.height(x, z)
+    s, s2, n = s + h, s2 + h * h, n + 1
+    lo, hi = math.min(lo, h), math.max(hi, h)
+  end
+end
+local sd = math.sqrt(math.max(0, s2 / n - (s / n) ^ 2))
+check(sd > 40 and lo > -30 and hi < Map.MAXH, string.format("全图 900 个点：高 %.0f～%.0f，起伏（标准差）%.0f 格", lo, hi, sd))
+check(Map.chunkKind(30000, 30000) == "none", "体素那一块外面的块不写（客户端网格）")
+check(Map.chunkKind(-1024, 2048) ~= "none", "坦克战场里的块写体素")
+check(Map.inCore(0, 0) and not Map.inCore(7000, 0) and not Map.inCore(0, 15000), "体素那一块：x ±6144、z ±14336")
 print("④ 材质")
 local m1 = Map.material(0, 300, Map.height(0, 300), 0)
 print("   河床那一点的材质：" .. tostring(m1))

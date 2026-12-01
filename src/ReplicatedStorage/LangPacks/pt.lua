@@ -654,7 +654,7 @@ return {
     ["map.decided"] = "VOTAÇÃO ENCERRADA: {1}",
     ["map.goto"] = "Ir para",
     ["map.gotoNote"] = "Este mapa tem servidor próprio — você será teletransportado",
-    ["map.hoggar.desc"] = "O maciço vulcânico de Ahaggar no coração do Saara: um vale largo (cerca de 2,4 × 5 km) de deserto pedregoso, um uádi seco, um planalto basáltico e afloramentos de lava negra, cercado por agulhas vulcânicas e mesas de centenas de metros; cada base principal tem pista e o espaço aéreo mede 40 × 40 km · árvores caem, casas desabam",
+    ["map.hoggar.desc"] = "Ahaggar, no coração do Saara: 65 × 65 km de deserto — a leste um mar de areia dourada com dunas em crescente e em estrela, a oeste a grande escarpa de arenito e as cidades de pedra do Tassili, ao norte o maciço vulcânico do Atakor e suas agulhas, ao sul planícies de cascalho e um salar; os tanques lutam na bacia central (cerca de 4 × 10 km), cada base principal tem pista · árvores caem, casas desabam",
     ["map.hoggar.mode"] = "RUPTURA NO DESERTO",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "ENTRAR",

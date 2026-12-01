@@ -281,6 +281,15 @@ function FPSView.init(G)
               em:SetFaceUVs(f, { A1[3], B1[3], C1[3] })
               if k % 4500 == 1 and k > 1 then task.wait() end
             end
+            -- 可改的网格复制成固定大小的（Roblox 客户端可改网格的内存只够八份左右，12-01 远处地形网格 HoggarFar 也要用）
+            do
+              local fixed = nil
+              pcall(function() fixed = AS:CreateEditableMeshAsync(Content.fromObject(em)) end)
+              if fixed then
+                em:Destroy()
+                em = fixed
+              end
+            end
             local mp = AS:CreateMeshPartAsync(Content.fromObject(em))
             mp.Name = gname
             mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.CastShadow = true, false, false, false, false

@@ -364,7 +364,7 @@ check(near(L.Brightness, LL.LOOK.city.night.bright, 0.01) and near(L.Environment
   string.format("关了夜视：月光亮度 %.2f、天光反照 %.2f（回到这张图夜里那套）", L.Brightness, L.EnvironmentDiffuseScale))
 -- 训练场那块：训练场那套（白天大气淡一点）、纬度 40、风 (4,0,2)
 R.workspace:SetAttribute("DayFix", 12)
-cam.CFrame = CF(0, 40, 100352)
+cam.CFrame = CF(0, 40, 200704)
 tick(0.2)
 look = CG.lightLook()
 check(look.key == "range" and near(atm.Density, LL.LOOK.range.day.dens) and L.GeographicLatitude == 40 and R.workspace.GlobalWind == V3(4, 0, 2),

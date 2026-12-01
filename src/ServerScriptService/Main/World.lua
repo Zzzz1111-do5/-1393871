@@ -605,12 +605,14 @@ local function terrainDesert(T, onProgress, G, bake)
 
   -- 一个大块的平地：8 × 8 小块分类，同一级、同材质的平地小块贪心合并成矩形一次 FillBlock；起伏小块（没写过的）先垫一层薄底、交出去
   local tileDone, reliefDone, kindOf = {}, {}, {}
+  -- "none"：这块不写体素（阿哈加尔：体素只写坦克战场那一块，外面是客户端的地形网格 Client/HoggarFar.lua）——不铺、不垫底、不排进后台
+  local NONE = { none = true }
   local function kindAt(x0, z0)   -- Map.chunkKind 要在块里打 81 个点：算过的记下来（插队扫描每半秒要看几百块）
     local k = ckey(x0, z0)
     local v = kindOf[k]
     if v == nil then
       local kind, L, M = Map.chunkKind(x0, z0)
-      v = (kind == "flat") and { L, M } or false
+      v = (kind == "flat") and { L, M } or ((kind == "none") and NONE or false)
       kindOf[k] = v
     end
     return v
@@ -719,12 +721,14 @@ local function terrainDesert(T, onProgress, G, bake)
     local used = {}
     local function same(i, k, e)
       local f = K[i * 8 + k + 1]
-      return f and not used[i * 8 + k] and f[1] == e[1] and f[2] == e[2]
+      return f and f ~= NONE and not used[i * 8 + k] and f[1] == e[1] and f[2] == e[2]
     end
     for k = 0, 7 do
       for i = 0, 7 do
         local e = K[i * 8 + k + 1]
-        if e and not used[i * 8 + k] then
+        if e == NONE then
+          used[i * 8 + k] = true
+        elseif e and not used[i * 8 + k] then
           local i1 = i
           while i1 < 7 and same(i1 + 1, k, e) do i1 += 1 end
           local k1, grow = k, true

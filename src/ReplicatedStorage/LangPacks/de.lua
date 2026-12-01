@@ -655,7 +655,7 @@ return {
     ["map.decided"] = "ABSTIMMUNG BEENDET: {1}",
     ["map.goto"] = "Gehe zu",
     ["map.gotoNote"] = "Diese Karte hat einen eigenen Server – du wirst teleportiert",
-    ["map.hoggar.desc"] = "Das vulkanische Ahaggar-Massiv tief in der Sahara: ein weites Tal (etwa 2,4 × 5 km) aus Kieswüste, einem trockenen Wadi, einem Basaltplateau und schwarzen Lavafelsen, umringt von hunderte Meter hohen Vulkanschloten und Tafelbergen; jede Hauptbasis hat eine Startbahn, der Luftraum misst 40 × 40 km · Bäume fallen, Häuser stürzen ein",
+    ["map.hoggar.desc"] = "Ahaggar, tief in der Sahara: 65 × 65 km Wüste — im Osten ein goldenes Sandmeer aus Sichel- und Sterndünen, im Westen die große Sandsteinstufe und die Felsenstädte des Tassili, im Norden das Atakor-Vulkanmassiv mit seinen Felsnadeln, im Süden Kiesebenen und eine Salzpfanne; Panzer kämpfen im zentralen Becken (etwa 4 × 10 km), jede Hauptbasis hat eine Startbahn · Bäume fallen, Häuser stürzen ein",
     ["map.hoggar.mode"] = "WÜSTENDURCHBRUCH",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "BEITRETEN",

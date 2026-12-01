@@ -236,20 +236,20 @@ function ScopePip.init(G)
       g.cid[id] = em:AddColor(C3(sh, sh, sh), 1)
       return v
     end
+    -- 先按材质把三角形分好，再一种一种建网格：Roblox 客户端「可改的」网格只给八份左右的内存（12-01 远处地形网格 HoggarFar 也要用），
+    --   同一时间只留一份可改的，填好就复制成固定大小的（按实际大小占内存）、删掉可改的那份
+    local tris = {}
     local function tri(a, b, c)
       local ma, mb, mc = mats[a], mats[b], mats[c]
       local m = (ma == mb or ma == mc) and ma or ((mb == mc) and mb or ma)   -- 三个点里多数的材质
-      local g = groups[m]
-      if not g then
-        g = { em = AS:CreateEditableMesh(), vid = {}, nid = {}, uid = {}, cid = {}, lx = 1e9, ly = 1e9, lz = 1e9, hx = -1e9, hy = -1e9, hz = -1e9 }
-        groups[m] = g
+      local tl = tris[m]
+      if not tl then
+        tl = {}
+        tris[m] = tl
       end
-      local va, vb, vc = vert(g, a), vert(g, b), vert(g, c)
-      local em = g.em
-      local f = em:AddTriangle(va, vb, vc)
-      em:SetFaceNormals(f, { g.nid[a], g.nid[b], g.nid[c] })
-      em:SetFaceUVs(f, { g.uid[a], g.uid[b], g.uid[c] })
-      em:SetFaceColors(f, { g.cid[a], g.cid[b], g.cid[c] })
+      tl[#tl + 1] = a
+      tl[#tl + 1] = b
+      tl[#tl + 1] = c
     end
     for k = 0, nz - 1 do
       for i = 0, nx - 1 do
@@ -258,6 +258,27 @@ function ScopePip.init(G)
         tri(a, b, c)
         tri(c, b, d)
       end
+      tick()
+    end
+    for m, tl in pairs(tris) do
+      local em = AS:CreateEditableMesh()
+      if not em then error("EditableMesh 内存预算到顶") end
+      local g = { em = em, vid = {}, nid = {}, uid = {}, cid = {}, lx = 1e9, ly = 1e9, lz = 1e9, hx = -1e9, hy = -1e9, hz = -1e9 }
+      for j = 1, #tl, 3 do
+        local a, b, c = tl[j], tl[j + 1], tl[j + 2]
+        local va, vb, vc = vert(g, a), vert(g, b), vert(g, c)
+        local f = em:AddTriangle(va, vb, vc)
+        em:SetFaceNormals(f, { g.nid[a], g.nid[b], g.nid[c] })
+        em:SetFaceUVs(f, { g.uid[a], g.uid[b], g.uid[c] })
+        em:SetFaceColors(f, { g.cid[a], g.cid[b], g.cid[c] })
+      end
+      local fixed = nil
+      pcall(function() fixed = AS:CreateEditableMeshAsync(Content.fromObject(em)) end)
+      if fixed then
+        em:Destroy()
+        g.em = fixed
+      end
+      groups[m] = g
       tick()
     end
     local model = Instance.new("Model")

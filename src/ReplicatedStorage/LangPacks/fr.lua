@@ -651,7 +651,7 @@ return {
     ["map.decided"] = "VOTE TERMINÉ : {1}",
     ["map.goto"] = "Aller à",
     ["map.gotoNote"] = "Cette carte a son propre serveur — vous serez téléporté",
-    ["map.hoggar.desc"] = "Le massif volcanique de l'Ahaggar au cœur du Sahara : une large vallée (environ 2,4 × 5 km) de désert de reg, un oued à sec, un plateau basaltique et des affleurements de lave noire, cernée d'aiguilles volcaniques et de mesas hautes de plusieurs centaines de mètres ; chaque base principale a sa piste et l'espace aérien fait 40 × 40 km · les arbres tombent, les maisons s'effondrent",
+    ["map.hoggar.desc"] = "L'Ahaggar, au cœur du Sahara : 65 × 65 km de désert — à l'est une mer de sable doré aux dunes en croissant et en étoile, à l'ouest le grand escarpement de grès et les cités de pierre du Tassili, au nord le massif volcanique de l'Atakor et ses aiguilles, au sud des regs et une sebkha ; les chars se battent dans le bassin central (environ 4 × 10 km), chaque base principale a sa piste · les arbres tombent, les maisons s'effondrent",
     ["map.hoggar.mode"] = "PERCÉE DANS LE DÉSERT",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "REJOINDRE",

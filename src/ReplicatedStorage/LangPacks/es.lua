@@ -653,7 +653,7 @@ return {
     ["map.decided"] = "VOTACIÓN TERMINADA: {1}",
     ["map.goto"] = "Ir a",
     ["map.gotoNote"] = "Este mapa tiene su propio servidor: te teletransportaremos",
-    ["map.hoggar.desc"] = "El macizo volcánico de Ahaggar en pleno Sahara: un valle ancho (unos 2,4 × 5 km) de desierto pedregoso, un uadi seco, una meseta basáltica y afloramientos de lava negra, rodeado de agujas volcánicas y mesas de cientos de metros; cada base principal tiene pista y el espacio aéreo mide 40 × 40 km · los árboles caen, las casas se derrumban",
+    ["map.hoggar.desc"] = "Ahaggar, en pleno Sahara: 65 × 65 km de desierto — al este un mar de arena dorada con dunas en media luna y en estrella, al oeste el gran escarpe de arenisca y las ciudades de piedra del Tassili, al norte el macizo volcánico del Atakor y sus agujas, al sur llanuras de grava y un salar; los tanques combaten en la cuenca central (unos 4 × 10 km), cada base principal tiene pista · los árboles caen, las casas se derrumban",
     ["map.hoggar.mode"] = "RUPTURA EN EL DESIERTO",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "UNIRSE",

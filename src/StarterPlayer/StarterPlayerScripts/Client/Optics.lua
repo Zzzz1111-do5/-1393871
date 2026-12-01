@@ -106,6 +106,15 @@ function Optics.init(G)
             em:SetFaceUVs(f, { uid[a + 1], uid[b2 + 1], uid[c + 1] })
             if t % 1500 == 1499 then task.wait() end
           end
+          -- 可改的网格复制成固定大小的（Roblox 客户端可改网格的内存只够八份左右，12-01 远处地形网格 HoggarFar 也要用）
+          do
+            local fixed = nil
+            pcall(function() fixed = AS:CreateEditableMeshAsync(Content.fromObject(em)) end)
+            if fixed then
+              em:Destroy()
+              em = fixed
+            end
+          end
           local mp = quiet(AS:CreateMeshPartAsync(Content.fromObject(em)))
           mp.Name = "O_" .. key .. "__" .. name
           mp.Material = Enum.Material.SmoothPlastic

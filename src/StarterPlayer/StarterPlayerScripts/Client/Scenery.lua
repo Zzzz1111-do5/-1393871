@@ -806,7 +806,7 @@ function Scenery.init(G)
   --   不用在服务器上摆一大片（用户：海洋过于小了）。块按 2048 的格子对齐，地形海水那一片里的不摆（不和地形水面打架）
   local Map = G.Map
   -- 21 × 21 块：镜头外两万一千格（用户 11-22：视野改成无限远，大气放淡以后原来一万五千格的边看得出来；地形海水铺到 ±SEA_R 以后，这圈平面只在作战区边上才看得到）
-  local OS, ON = 2048, 10
+  local OS, ON = 2048, (Map.FAR_N or 10)   -- 阿哈加尔 FAR_N = 14：镜头外三万格（客户端地形网格画到三万格，再往外是这圈平地 + 雾）
   local ocean = Instance.new("Folder")
   ocean.Name = "Ocean"
   ocean.Parent = workspace
@@ -840,6 +840,11 @@ function Scenery.init(G)
     local far = Map.FAR   -- 钢城：一圈草地（MapCity 的 FAR：颜色、材质、高度）
     local RI = math.floor((Map.SEA_R or Map.R or 4096) / OS)
     HI0, HI1, HK0, HK1 = -RI, RI - 1, -RI, RI - 1
+    local CL = Map.COLL   -- 阿哈加尔：体素只写坦克战场那一块（Map.COLL），平地只在那一块里沉下去
+    if CL then
+      HI0, HI1 = math.floor(CL.x0 / OS), math.ceil(CL.x1 / OS) - 1
+      HK0, HK1 = math.floor(CL.z0 / OS), math.ceil(CL.z1 / OS) - 1
+    end
     SEA_Y = (far and far.y) or (Map.DESERT and ((Map.PLAIN or 12) - 0.5) or -0.6)
     if zoneNow == "range" and Map.Range then
       local Rg = Map.Range

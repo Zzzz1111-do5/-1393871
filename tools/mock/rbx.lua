@@ -1943,13 +1943,31 @@ local function editableMesh()
   m.SetFaceNormals = faceSet("Normals", "nn")
   m.SetFaceUVs = faceSet("UVs", "nu")
   m.SetFaceColors = faceSet("Colors", "nc")
+  -- 可改的网格（CreateEditableMesh）同时最多 R.editLiveMax 份（Roblox 客户端的内存预算大约八份）；固定大小的（CreateEditableMeshAsync 复制的）不限
+  R.editLive = (R.editLive or 0) + 1
+  function m.Destroy(self)
+    if m.dead then return end
+    m.dead = true
+    if not m.fixed then R.editLive = R.editLive - 1 end
+  end
   return m
 end
 R.services.AssetService = service("AssetService", {}, { methods = {
   CreateEditableMesh = function()
     if R.noEditable then error("EditableMesh 用不了（模拟）", 2) end
+    if (R.editLive or 0) >= (R.editLiveMax or 8) then return nil end   -- 同 Roblox：预算到顶返回 nil
     R.editStats.meshes = R.editStats.meshes + 1
     return editableMesh()
+  end,
+  CreateEditableMeshAsync = function(_, content)
+    if type(content) ~= "table" or not content.__content or content.obj.__editable ~= "mesh" then error("CreateEditableMeshAsync(Content)", 2) end
+    local src = content.obj
+    local m = editableMesh()
+    R.editLive = R.editLive - 1
+    m.fixed = true
+    m.nv, m.nn, m.nu, m.nc, m.nf, m.lo, m.hi = src.nv, src.nn, src.nu, src.nc, src.nf, src.lo, src.hi
+    R.editStats.fixed = (R.editStats.fixed or 0) + 1
+    return m
   end,
   CreateEditableImage = function(_, opt)
     if R.noEditable then error("EditableImage 用不了（模拟）", 2) end
