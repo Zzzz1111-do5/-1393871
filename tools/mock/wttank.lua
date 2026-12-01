@@ -2,7 +2,8 @@
 --   用户 11-24 夜「把整个游戏做成战雷」：①② 车辆伤害模型 + 坦克界面
 --   ① 坐上车：战雷界面开着（准星、底部弹药栏、左下损伤图），MWT 那套收起；弹药栏格数 = 主炮弹种 + 别的武器 + 烟幕 + 维修 + 望远镜
 --   ② 数字键：2 选第二种弹（M830）、1 回到 M829A3，5 选同轴机枪
---   ③ 正前方放一辆敌方 T-90M：准星对着它不是白的（穿深指示）；M829A3 打车体正面、榴弹打正面颜色不一样
+--   ③ 正前方放一辆敌方 T-90M：准星对着它不是白的（穿深指示）；M829A3 打车体正面、榴弹打正面颜色不一样；
+--      12-01 真外形：穿深指示按的那块板和服务器（G.wtShapeRay）同一条弹道打着的是同一块，板厚、等效厚度、跳弹机会一样
 --   ④ 开一炮：服务器走战雷伤害（G.wtHits 加一），客户端命中提示出来；损伤图里那辆车的状态跟着变
 --   弹药栏每格一张写实弹种图（AmmoPics，用户 11-27「完全按照战雷的风格……更拟真」）；[noedit=1]：当成用不了 EditableImage，每格退回单色剪影；
 --   屏幕从 1280 × 720 切到 1920 × 1080（1 倍那套 → 2 倍那套）时图一直显示着、新的一套解好了一起换
@@ -180,11 +181,28 @@ local function colFor(am)
   local c = ringColor()
   return c and string.format("%d,%d,%d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)) or "?"
 end
+C.wtPenLast = nil
 local cAP = colFor(gl and gl[1])
+-- 12-01 真外形：客户端穿深指示按的那块板（hitPlate 的结果表每帧复用，马上抄下来）
+local hC = C.wtPenLast
+local pc = hC and { label = hC.label, eff = hC.eff, rp = hC.rp, mm = hC.mm, ang = hC.ang } or nil
 local cHE = colFor(gl and gl[#gl])
 print("  " .. tostring(gl and gl[1]) .. "：" .. cAP .. "   " .. tostring(gl and gl[#gl]) .. "：" .. cHE)
 check(cAP ~= "240,244,244", "穿甲弹对着敌车不是白的")
 check(cAP ~= cHE, "穿甲弹、" .. tostring(gl and gl[#gl]) .. " 颜色不一样")
+-- 同一条弹道，服务器（G.wtShapeRay：炮弹真打过去时 Ents.lua / Wt.lua 走的那一套）打在同一块板上，板厚、入射角、等效厚度、跳弹机会都一样
+do
+  local wid = def.weapons[1]
+  local wA = G.tankWeaponOf(wid, VD.W[wid], gl and gl[1])
+  local o = gcf.Position
+  local dv = tgt - o
+  local Hs = G.wtShapeRay(e2, o, dv.Unit * (dv.Magnitude + 6), wA)
+  print(string.format("  客户端：%s %s 毫米 %s° 等效 %s 跳弹 %s   服务器：%s %s 毫米 %s° 等效 %s 跳弹 %s",
+    tostring(pc and pc.label), tostring(pc and pc.mm), tostring(pc and pc.ang and math.floor(pc.ang + 0.5)), tostring(pc and pc.eff and math.floor(pc.eff + 0.5)), tostring(pc and pc.rp),
+    tostring(Hs and Hs.label), tostring(Hs and Hs.mm), tostring(Hs and Hs.ang and math.floor(Hs.ang + 0.5)), tostring(Hs and Hs.eff and math.floor(Hs.eff + 0.5)), tostring(Hs and Hs.rp)))
+  check(pc ~= nil and Hs ~= nil and pc.label == Hs.label and pc.mm == Hs.mm and math.abs(pc.eff - Hs.eff) < 0.5 and math.abs(pc.rp - Hs.rp) < 1e-6,
+    "客户端穿深指示和服务器打在同一块板上（" .. tostring(pc and pc.label) .. "）")
+end
 
 print("④ 开一炮：服务器走战雷伤害、客户端命中提示")
 -- am=jet：先按数字键选金属射流弹（用户 11-24 夜「再做一个金属射流弹」）
