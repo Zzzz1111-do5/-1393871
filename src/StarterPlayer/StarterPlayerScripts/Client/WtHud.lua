@@ -120,6 +120,7 @@ function WtHud.init(G)
     elseif m.r == "pen" then top, col = T("wt.pen"), PEN
     elseif m.r == "ric" then top, col = T("wt.ric"), RIC
     elseif m.r == "np" then top, col = T("wt.np"), GREY
+    elseif m.r == "ram" then top, col = T("wt.ram"), PEN   -- 撞车撞伤了对面（用户「把123做掉」③，Wt.lua G.wtImpact）
     else top, col = T("wt.hit"), PEN end
     hitTop.Text, hitTop.TextColor3 = top, col
     if m.kill then G.wtKillShownAt = os.clock() end   -- Hud.lua 的 G.pop 看到就不再弹第二条「击毁 XX」（屏幕中间只留一处）
@@ -1550,7 +1551,8 @@ function WtHud.init(G)
           elseif p.s == 0 and (p.k == "trackL" or p.k == "trackR") then G.wtVoice("track") end
         end
       end
-      local head = T((m.r == "pen") and "wt.youPen" or ((m.r == "fire") and "wt.youFire" or ((m.r == "ric") and "wt.youRic" or ((m.r == "np") and "wt.youNp" or "wt.youHit"))))
+      local head = T((m.r == "pen") and "wt.youPen" or ((m.r == "fire") and "wt.youFire" or ((m.r == "ric") and "wt.youRic" or ((m.r == "np") and "wt.youNp"
+        or ((m.r == "ram") and "wt.youRam" or ((m.r == "fall") and "wt.youFall" or "wt.youHit"))))))   -- 撞车、摔落（用户「把123做掉」③）
       local sub = details(m)
       say(head .. ((sub ~= "") and ("：" .. sub) or ""), (m.r == "ric" or m.r == "np") and GREY or DEAD, 3.2)
     elseif op == "wtSwap" then

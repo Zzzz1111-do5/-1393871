@@ -1874,6 +1874,12 @@ return {
     ["xr.track"] = "Chenilles / roues",
     ["xr.trans"] = "Transmission",
     ["xr.troops"] = "Compartiment des troupes",
+    ["veh.flipped"] = "VÉHICULE RENVERSÉ !",
+    ["veh.flipHangar"] = "Impossible de rouler, de tourner la tourelle ou de tirer — maintenez H pour retourner au hangar",
+    ["veh.flipExit"] = "Impossible de rouler, de tourner la tourelle ou de tirer — appuyez sur F pour évacuer",
+    ["wt.ram"] = "ÉPERONNAGE",
+    ["wt.youRam"] = "Collision",
+    ["wt.youFall"] = "Atterrissage brutal",
   },
   p = {
     ["   ·   Researching: "] = "   ·   Recherche : ",

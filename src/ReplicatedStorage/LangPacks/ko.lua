@@ -1946,6 +1946,12 @@ return {
     ["xr.track"] = "궤도 / 바퀴",
     ["xr.trans"] = "변속기",
     ["xr.troops"] = "병력실",
+    ["veh.flipped"] = "차량 전복!",
+    ["veh.flipHangar"] = "주행·포탑 선회·사격 불가 — H 길게 누르기: 격납고로",
+    ["veh.flipExit"] = "주행·포탑 선회·사격 불가 — F: 하차",
+    ["wt.ram"] = "충돌",
+    ["wt.youRam"] = "충돌",
+    ["wt.youFall"] = "추락 충격",
   },
   p = {
     ["   ·   Researching: "] = "   ·   연구 중: ",

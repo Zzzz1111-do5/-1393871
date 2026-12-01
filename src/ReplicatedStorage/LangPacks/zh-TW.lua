@@ -2146,6 +2146,12 @@ return {
     ["xr.track"] = "履帶 / 車輪",
     ["xr.trans"] = "傳動",
     ["xr.troops"] = "載員艙",
+    ["veh.flipped"] = "車翻了！",
+    ["veh.flipHangar"] = "開不了、轉不了炮塔、打不了炮——按住 H 回機庫",
+    ["veh.flipExit"] = "開不了、轉不了炮塔、打不了炮——按 F 下車",
+    ["wt.ram"] = "撞擊",
+    ["wt.youRam"] = "撞車",
+    ["wt.youFall"] = "摔落",
   },
   p = {
     ["   ·   正在研究："] = "   ·   正在研究：",
