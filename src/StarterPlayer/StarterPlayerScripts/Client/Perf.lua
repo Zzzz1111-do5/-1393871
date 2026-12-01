@@ -175,6 +175,19 @@ function Perf.init(G)
       local sc = G.sceneryStats
       local bits = {}
       if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      -- 光滑的沙丘网格、大石头的模型用上没有（12-01 夜：截图里看这两行就知道是没导入、导入不全，还是导入了没生效）
+      local dtl = G.duneTiles
+      if dtl and G.Map and G.Map.NAME == "hoggar" then
+        if dtl.on then
+          bits[#bits + 1] = string.format(L("沙丘网格：用上了，摆着 %d 块（排着 %d）%s", "dune meshes: ON, %d placed (queue %d)%s"), dtl.n or 0, dtl.queue or 0,
+            (dtl.why and dtl.why ~= "好了") and (" · " .. tostring(dtl.why)) or "")
+        else
+          bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
+        end
+        local br, ra = G.bigRocks, workspace:GetAttribute("HoggarRocks")
+        bits[#bits + 1] = L("大石头：", "rocks: ") .. ((ra == "mesh") and L("模型", "models") or ((ra == "ball") and L("圆球（没导入 rocks.glb）", "balls (rocks.glb not imported)") or "?"))
+          .. ((br and br.on) and string.format(L(" · 画着 %d 块", " · %d drawn"), br.n or 0) or ((br and br.why and ra == "mesh") and (" · " .. tostring(br.why)) or ""))
+      end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end

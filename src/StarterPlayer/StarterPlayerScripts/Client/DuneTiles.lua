@@ -48,24 +48,41 @@ function DuneTiles.init(G)
     local nWant = d:GetAttribute("N")
     if type(nWant) == "number" and #d:GetChildren() < nWant then return nil, "还在传（" .. #d:GetChildren() .. " / " .. nWant .. "）" end
     local sets = {}
-    local miss = 0
+    local have, full = {}, {}
     for _, st in ipairs(SETS) do
       local name, tag = st[1], st[2]
       sets[name] = {}
+      local n = 0
       for pi = 0, PN - 1 do
         for pk = 0, PN - 1 do
           local p = d:FindFirstChild("P_dune__" .. tag .. "_" .. pi .. "_" .. pk)
           local m = META[name] and META[name][pi * PN + pk]
           if p and p:IsA("BasePart") and m then
             sets[name][pi * PN + pk] = { part = p, size = V(PS, m[2], PS), cy = m[1], pool = {} }
-          else
-            miss += 1
+            n += 1
           end
         end
       end
+      have[tag] = n
+      full[name] = n == PN * PN
     end
-    if miss > 0 then return nil, "少了 " .. miss .. " 块（重新导入一遍 models/terrain/dune_arrakis.glb）" end
-    return sets
+    state.have = have
+    local cnt = string.format("细 %d / 中 %d / 粗 %d，各该 %d 块", have.H or 0, have.L or 0, have.X or 0, PN * PN)
+    -- 12-01 夜：原来 363 块少一块就整个不用（一下子退回零件拼的）。导入时 Studio 要一块块上传，中途断了、漏了几块是常事——
+    --   现在三档里只要有一档齐了就用：缺的那一档拿齐的顶（细的缺了用中的，中的缺了用粗的，粗的缺了用中的）
+    if not (full.HI or full.LO or full.XL) then
+      return nil, "导入的不全（" .. cnt .. "）——重新导入一遍 models/terrain/dune_arrakis.glb"
+    end
+    local use = {
+      HI = (full.HI and "HI") or (full.LO and "LO") or "XL",
+      LO = (full.LO and "LO") or (full.XL and "XL") or "HI",
+      XL = (full.XL and "XL") or (full.LO and "LO") or "HI",
+    }
+    local out = { HI = sets[use.HI], LO = sets[use.LO], XL = sets[use.XL] }
+    local part = not (full.HI and full.LO and full.XL)
+    -- 只有细的那一档：远处也用它的话六百万片三角形——铺的范围收到 ±18 块（3.7 万格，再远的归 HoggarFar 的平板）
+    out.onlyFine = use.XL == "HI"
+    return out, nil, part and ("只导入了一部分（" .. cnt .. "）：缺的那一档拿别的档顶着，重新导入一遍就全了") or nil
   end
 
   local sets = nil
@@ -202,12 +219,21 @@ function DuneTiles.init(G)
       l.Parent = gui
       gui.Parent = pg
       hintGui = gui
-      task.delay(40, function() if hintGui == gui then gui:Destroy() hintGui = nil end end)
+      -- 40 秒以后缩成一小行留着（12-01 夜：原来 40 秒就收了，用户进游戏晚一点、被别的面板挡一下就没看见）
+      task.delay(40, function()
+        if hintGui ~= gui then return end
+        l.Position = UDim2.new(0.5, 0, 0, 30)
+        l.Size = UDim2.fromOffset(760, 20)
+        l.TextSize = 12
+        l.BackgroundTransparency = 0.55
+        l.TextTransparency = 0.15
+      end)
     end)
   end
 
   local function start()
     setup()
+    if sets.onlyFine then R_LO, R_XL = math.min(R_LO, 10), math.min(R_XL, 18) end
     folder = Instance.new("Folder")
     folder.Name = "DuneTiles"
     folder.Parent = nil
@@ -235,15 +261,19 @@ function DuneTiles.init(G)
       scanT = 0
       scanN += 1
       if not usable() then return end
-      local s, why = scan()
-      state.why = why or "好了"
+      local s, why, note = scan()
+      state.why = why or note or "好了"
       if s then
         sets = s
         start()
-      elseif scanN == 4 and why == "没导入" then
-        hint("远处地形的光滑网格还没导入：现在远处是零件拼的（有棱角）。在 Studio 里「导入 3D」导入 models/terrain/dune_arrakis.glb，保存后再开")
-      elseif scanN == 6 and why ~= "没导入" then
-        warn("[全面大战场] 沙丘地形的网格用不了：" .. tostring(why))
+        hint(note and ("远处地形的光滑网格" .. note) or nil)
+        if note then warn("[全面大战场] 沙丘地形的网格" .. note) end
+      elseif scanN == 4 or (scanN > 4 and why ~= state.hinted) then
+        -- 没导入 / 还在传 / 不全：屏幕上方一直留一行（只在 Studio 里），原因变了跟着改
+        state.hinted = why
+        hint("远处地形的光滑网格没用上（" .. tostring(why) .. "）：现在远处是零件拼的，有棱角。"
+          .. "在 Studio 里「导入 3D」导入 models/terrain/dune_arrakis.glb（导进 Workspace），保存后再点开始")
+        if scanN >= 4 and why ~= "没导入" then warn("[全面大战场] 沙丘地形的网格用不了：" .. tostring(why)) end
       end
       return
     end

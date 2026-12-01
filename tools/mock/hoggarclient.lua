@@ -112,7 +112,10 @@ else
   check((fs.cells or 0) == 0 and (fs.far or 0) > 300, string.format("HoggarFar：一圈圈的楔形一块不拼（%s 格），只剩最外面封口的平板（%s 块）", tostring(fs.cells), tostring(fs.far)))
   R.run(4)
   fs = C.hoggarFarStats()
-  check((fs.parts or 0) < 3000, "池子里闲着的楔形零件收掉了（还剩 " .. tostring(fs.parts) .. " 块）")
+  -- 零件 = 远场的平板 + 地平线那一圈幕 + 池子里留的（楔形最多 400 块；12-01 夜起远场铺到 44 格、多了幕，原来查的是总数 < 3000）
+  local spare = (fs.parts or 0) - (fs.far or 0) - (fs.rim or 0)
+  check(spare < 1200, string.format("池子里闲着的楔形零件收掉了（零件 %s 块 = 平板 %s + 幕 %s + 闲着的 %d；池子里 %s）",
+    tostring(fs.parts), tostring(fs.far), tostring(fs.rim), spare, tostring(fs.free)))
 end
 
 print("② 大石头")

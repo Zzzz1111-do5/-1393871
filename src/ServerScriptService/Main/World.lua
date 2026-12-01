@@ -512,11 +512,25 @@ local function terrainDesert(T, onProgress, G, bake)
   local function alive()
     if myGen and World.bgGen ~= myGen then error(BG_STOP, 0) end
   end
+  -- 后台一帧写几份（bgK）：照服务器这一帧实际多长自己调。12-01 夜用户截图（没烘焙，Studio 里服务器 159 毫秒 / 帧、最慢 318，客户端 13 帧）：
+  --   那天把「8 份一让」改成了 24 份——脚本这边一份只要零点几毫秒，可是每写一份引擎都要重建那一片地形的网格、碰撞、再发给客户端，
+  --   这些不在脚本的计时里；一帧写 24 份，引擎一帧要花一百多毫秒收拾。现在量「让出去到下一帧回来」这一整帧多长：
+  --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
+  --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
+  local bgK, bgMinK, bgRush = 6, 1, false
   local function step()
     since += 1
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
-    if os.clock() - t0 > budget or since >= (bake and 64 or 24) then   -- 12-01 夜：8 → 24 份（整片沙丘都是壳，一份才几千个体素：按 8 份一让用不满每帧的预算）
+    if os.clock() - t0 > budget or since >= (bake and 64 or (bgRush and 24 or math.max(bgK, bgMinK))) then
+      local w0 = os.clock()
       task.wait()
+      if not bake then
+        local fr = os.clock() - w0
+        if fr > 0.040 then bgK = math.max(1, math.floor(bgK * 0.6))
+        elseif fr < 0.022 then bgK = math.min(24, bgK + 1) end
+        diag.bgK, diag.bgFrame = bgK, fr
+        if G then G.terrainBgK = bgK end
+      end
       t0 = os.clock()
       since = 0
       alive()
@@ -874,6 +888,8 @@ local function terrainDesert(T, onProgress, G, bake)
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
       -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
       budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
+      bgRush = next(forced) ~= nil
+      bgMinK = (mine and 3) or ((not anyAlive) and 8) or 1
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
     end
     -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
@@ -906,7 +922,19 @@ local function terrainDesert(T, onProgress, G, bake)
       for _, pl in ipairs(Players:GetPlayers()) do
         local ch = pl.Character
         local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-        if hrp then want(hrp.CFrame.Position, 0) end
+        if hrp then
+          -- 12-01 夜：开着飞机在高处的不插队——他脚下看到的是远处地形（零件 / 光滑网格），飞机撞地也不靠体素；
+          --   原来喷气机飞到哪、哪里 ±6 块（一千五百格见方）就排到最前面写，一秒换一片，服务器一直按「真人等着」的档写、一直卡
+          local p = hrp.CFrame.Position
+          local Q = G and G.P and G.P[pl]
+          local e = Q and Q.vehicle
+          local high = false
+          if e and e.air then
+            local okH, h = pcall(Map.height, p.X, p.Z)
+            high = okH and type(h) == "number" and p.Y > h + 400
+          end
+          if not high then want(p, 0) end
+        end
       end
       local others = {}
       for _, e in ipairs(G and G.ents or {}) do   -- 机器人、车、飞机（飞得高的不管：底下没铺好看着是远景，不会掉下去）
