@@ -1689,9 +1689,10 @@ function Fly.init(G)
         return approach(cur, want, dt / 0.05)
       end
       -- 用户 11-30 晚「滚筒有些灵敏 要有个开始滚的过程」「飞机抬头机动稍微有一点点灵敏」：滚转 0.25 → 0.7 秒推满（按住慢慢滚起来，一秒后到 100°/s），
-      --   俯仰 0.25 → 0.35 秒
+      --   俯仰 0.25 → 0.35 秒。12-01「滚筒的机动稍微有那么一点点的迟钝 加一丁点的灵敏度就行」：滚转 0.7 → 0.5 秒推满
+      --   （滚起来快一点；最快照旧 100°/s，3.6 秒一圈是用户 11-30 定的，FlightModel ROLL_CMD）
       st.kP = ramp(st.kP or 0, (key(Enum.KeyCode.W) and 1 or 0) - (key(Enum.KeyCode.S) and 1 or 0), 0.35)
-      st.kR = ramp(st.kR or 0, rollIn, 0.7)
+      st.kR = ramp(st.kR or 0, rollIn, 0.5)
       st.kY = ramp(st.kY or 0, (key(Enum.KeyCode.E) and 1 or 0) - (key(Enum.KeyCode.Q) and 1 or 0), 0.3)   -- Q / E 方向舵（雷达量程、模式改到 7 / 8，不再跟 Alt+Q / Alt+E 抢）
       pitchIn, rollIn, yawIn = st.kP, st.kR, st.kY
     end

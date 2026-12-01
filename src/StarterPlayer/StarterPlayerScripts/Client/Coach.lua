@@ -409,6 +409,9 @@ function Coach.init(G)
     local ang = math.atan2(dy, dx)
     if rel.Z > 0 and math.abs(rel.X) < rel.Z * 0.25 then ang = math.pi / 2 end   -- 正后方：放在下沿
     local rx, ry = vs.X * 0.42, vs.Y * 0.36
+    -- 开飞机时下半圈收高一点（用户 12-01「飞机的观瞄锁定 有一些重叠」）：原来正后方的据点箭头落在屏幕高的 86% 处，
+    --   正好压在平显底下中间「已选武器 / 导引头」两行字上（WtFlight）——收到 74%，在那两行字上面
+    if G.fly and math.sin(ang) > 0 then ry = vs.Y * 0.24 end
     arrow.Position = UDim2.fromOffset(vs.X / 2 + math.cos(ang) * rx, vs.Y / 2 + math.sin(ang) * ry)
     aGlyph.Rotation = math.deg(ang) + 90   -- ▲ 本来朝上（−90°）
     local mine = (G.S and G.S.team) or "atk"

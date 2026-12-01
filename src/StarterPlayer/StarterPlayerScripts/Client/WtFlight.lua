@@ -601,19 +601,23 @@ function WtFlight.init(G)
       HG.vsText.Text = string.format("%.1f m/s", vsM)
     end
     local w = info.w
+    local seekD, seekP = nil, nil   -- 导弹小圈这一帧画多大、在哪（锁定框按它让开）
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
     if missile and bon and not st.eo and not st.bsight then
       local sk = info.seek   -- 空空弹的导引头（Fly.lua，用户 11-28 夜「锁定圈貌似比战雷小」）
       local locked = (sk and sk.state == "lock") or (not sk and lk and lk.on and lk.locked)
       local col = locked and RED or WHITE
-      local r0 = px(w.cone) * 2
-      -- 大圈：导引头能转到的范围（万向架）；旧式不能离轴的红外弹只有一个圈（战雷的 AIM-9B 那样）
+      -- 大圈：导引头能转到的范围（万向架）；旧式不能离轴的红外弹只有一个圈（战雷的 AIM-9B 那样）。
+      --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
+      --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
+      local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
       bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged)
       bigS.Color = col
       if sk then
         -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——
         --   红外弹没锁上时在机头前（随动雷达在雷达锁着的那架上、有头盔的在看着的方向），锁上了跟着目标；雷达弹雷达锁着谁就在谁身上
         local d0 = math.max(px(sk.r) * 2, 28)
+        seekD, seekP = d0, sk.on and sk.p or bp   -- 锁定框按它让开（下面 ③）
         smallC.Position, smallC.Visible = sk.on and sk.p or bp, true
         smallC.Size = UDim2.fromOffset(d0, d0)
         smallS.Color = col
@@ -627,6 +631,7 @@ function WtFlight.init(G)
         end
         smallC.Position, smallC.Visible = sp, true
         smallC.Size = UDim2.fromOffset(locked and 22 or 26, locked and 22 or 26)
+        seekD, seekP = locked and 22 or 26, sp
         smallS.Color = col
         smallS.Thickness = 1.6
       end
@@ -699,6 +704,25 @@ function WtFlight.init(G)
     elseif blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
       box.Visible = true
       box.Position = blk.p
+      -- 用户 12-01「飞机的观瞄锁定 有一些重叠 完全按照战雷的来」：原来导弹小圈（红）比锁定框（绿，30 像素）大一圈、两个缠在一起，
+      --   高度差压在框左下、敌机靠近机头时字压着 ⊕。照战雷：小圈在同一个目标上时框套在小圈外面（同心，留 7 像素），
+      --   距离 / 接近速度 / 高度差三行竖着写在框外、离画面中心远的那一边；目标往哪飞的小圈在框下面
+      local bs = 30
+      if seekD and seekP and smallC.Visible then
+        local dxy = Vector2.new(seekP.X.Offset - blk.p.X.Offset, seekP.Y.Offset - blk.p.Y.Offset)
+        if dxy.Magnitude < 12 then bs = math.max(bs, seekD + 14) end
+      end
+      box.Size = UDim2.fromOffset(bs, bs)
+      local leftSide = blk.p.X.Offset < cam.ViewportSize.X * 0.5 - 4
+      local ax = leftSide and 1 or 0
+      local ox = leftSide and -7 or 7
+      local al = leftSide and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
+      for i, l in ipairs({ bDist, bVc, bAlt }) do
+        l.AnchorPoint = V2(ax, 0)
+        l.Position = UD2(leftSide and 0 or 1, ox, 0, -3 + (i - 1) * 15)
+        l.TextXAlignment = al
+      end
+      asp.Position = UD2(0.5, 0, 1, 16)
       local m = (blk.dist or 0) / AD.M
       bDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
       bVc.Text = blk.vc and string.format("%d m/s", math.floor(blk.vc + 0.5)) or ""
