@@ -1077,15 +1077,85 @@ function UI.init(G)
     center.TextTransparency = 0
     centerT = os.clock()
   end
+  local function feedTrim()
+    local kids = {}
+    for _, c in ipairs(feed:GetChildren()) do if c:IsA("GuiObject") then table.insert(kids, c) end end
+    if #kids > 6 then table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end) kids[1]:Destroy() end
+  end
   local function feedAdd(text)
     order += 1
     local l = label(feed, text, UDim2.fromOffset(340, 22), nil, 14, Color3.new(1, 1, 1), Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Right)
     l.TextStrokeTransparency = 0.4
     l.LayoutOrder = order
-    local kids = {}
-    for _, c in ipairs(feed:GetChildren()) do if c:IsA("TextLabel") then table.insert(kids, c) end end
-    if #kids > 6 then table.sort(kids, function(a, b) return a.LayoutOrder < b.LayoutOrder end) kids[1]:Destroy() end
+    feedTrim()
     task.delay(8, function() l:Destroy() end)
+  end
+  -- 击杀栏里击毁车的那几条（用户 12-01「头顶标记和击杀提示也和战雷对齐」，照战雷的战斗记录）：
+  --   「名字 [兵种图标] 车名  击毁  [兵种图标] 车名  名字」，名字按敌我上色（自己白、自己人绿、敌人红；电脑兵按名字找不到人就灰白），
+  --   兵种图标同小地图（WtIcons.lua）
+  local function relCol(name)
+    if name == player.DisplayName then return Color3.new(1, 1, 1) end
+    for _, pl in ipairs(Players:GetPlayers()) do
+      if pl.DisplayName == name then
+        return (pl:GetAttribute("Side") == player:GetAttribute("Side")) and TH.C.GOOD or TH.C.BAD
+      end
+    end
+    return TEXT
+  end
+  local function treeKey(ref) return (type(ref) == "table" and type(ref.k) == "string") and (ref.k:match("^tree%.(.+)$")) or nil end
+  local function feedRich(parts)
+    order += 1
+    local row = frame(feed, UDim2.fromOffset(340, 22), nil, PANEL, 1)
+    row.Name = "FeedRow"
+    row.LayoutOrder = order
+    local ll = Instance.new("UIListLayout")
+    ll.FillDirection = Enum.FillDirection.Horizontal
+    ll.HorizontalAlignment = Enum.HorizontalAlignment.Right
+    ll.VerticalAlignment = Enum.VerticalAlignment.Center
+    ll.Padding = UDim.new(0, 4)
+    ll.SortOrder = Enum.SortOrder.LayoutOrder
+    ll.Parent = row
+    for i, p in ipairs(parts) do
+      local el
+      if p.g then
+        el = G.unitGlyph(row, p.g, 16, p.col or TEXT, "FeedGlyph")
+      else
+        el = label(row, p.t, UDim2.fromOffset(0, 22), nil, p.ts or 14, p.col or TEXT, p.f or Enum.Font.BuilderSansMedium)
+        el.TextWrapped = false   -- 宽度按字自己撑开（换行的话宽 0 会挤成一竖条）
+        el.AutomaticSize = Enum.AutomaticSize.X
+        el.TextStrokeTransparency = 0.4
+      end
+      el.LayoutOrder = i
+    end
+    feedTrim()
+    task.delay(8, function() row:Destroy() end)
+    return row
+  end
+  G.feedRich = feedRich   -- 测试用
+  -- 能画成图标那样就画，返回 true；不认识的照旧一行字
+  local function feedVeh(key, ...)
+    if not G.unitGlyph or not G.unitClass then return false end
+    local a = { ... }
+    local kname, kref, vname, vref
+    if key == "ui.killedVeh" then kname, kref, vname, vref = a[1], a[2], a[3], a[4]
+    elseif key == "ui.killedVeh2" then kname, vname, vref = a[1], a[2], a[3]
+    else return false end
+    if type(kname) ~= "string" or type(vname) ~= "string" then return false end
+    local kc, vc = relCol(kname), relCol(vname)
+    local parts = { { t = kname, col = kc } }
+    local kk, vk = treeKey(kref), treeKey(vref)
+    if kk then
+      table.insert(parts, { g = G.unitClass(kk) or "mt", col = kc })
+      table.insert(parts, { t = T(kref.k), col = MUTE, ts = 13 })
+    end
+    table.insert(parts, { t = T("ui.feedKill"), col = MUTE, ts = 13 })
+    if vk then
+      table.insert(parts, { g = G.unitClass(vk) or "mt", col = vc })
+      table.insert(parts, { t = T(vref.k), col = MUTE, ts = 13 })
+    end
+    table.insert(parts, { t = vname, col = vc })
+    feedRich(parts)
+    return true
   end
 
   -- 服务器发来的文字：kind、编号、参数（参数里的 { k = 编号 } 也翻译）
@@ -1128,7 +1198,8 @@ function UI.init(G)
     -- 击杀、自己占下据点：准星下面弹一行（Hud.lua G.pop），右上角照样留一条
     if G.pop and (kind == "kill" or key == "ui.capturedYou") then G.pop(text, kind) end
     if kind == "center" then G.centerMsg(text)
-    elseif kind == "feed" then feedAdd(text)
+    elseif kind == "feed" then
+      if not feedVeh(key, ...) then feedAdd(text) end
     elseif kind == "kill" then   -- 击杀：准星下面那一行（或开车时命中结果的「已击毁」）+ 左边击杀栏已经有了，不再在下面弹第三条（统一外观：一件事只报一处）
     else G.toast(text, kind) end
   end

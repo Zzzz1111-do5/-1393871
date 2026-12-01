@@ -1068,3 +1068,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   VfxLib 热浪只剩 hazeRise（玻璃团往上飘、一团不超过 7 格；alive 回调、离镜头 1600 格外不发），hazeShock（往外胀的玻璃球）删了。测试 vfxreal / boom3d / boom 跟着改。
 - **12-01 F：按 P 光电视角**（用户「按p的视野和功能也没有实现」）：Fly.lua setEO 一进去 EO_Z0 = 4 倍；Z 档 4 / 8 / 16 / 30、滚轮 2～40；Y eoTrackToggle（st.eoTrack = { em } 跟车 / { pt } 钉地面点）、
   eoTrackStep 每帧把 eoYaw / eoPitch 对过去（鼠标一甩超过 40 解开跟车）；直升机悬停时 Z 不当下降键；tgpStep 直升机模式不写激光编码那几行。测试 tools/mock/eoview.lua。
+- **吊舱瞄准**（用户 12-01「把吊舱瞄准给做了」「自己查战雷数据」；战雷开发日志 10063「aiming points」、论坛的转角限制贴）：Fly.lua 新表 PD（Fly.new 的局部变量到了
+  200 上限，新的都挂在 PD 上）：PD.eye（吊舱位置）、PD.limit（机体系转角：固定翼仰 ≤ 20°；直升机方位 ±115°、仰 25° / 俯 75°）、PD.sees（遮挡射线）、
+  PD.lock（Y / 右键：POINT ↔ AREA）。st.tgp = { p, em, id, mask = gimbal / los / range, maskT }：开吊舱、挪鼠标时按十字的地面点定，镜头每帧对着 tgp.p
+  （转不过去夹在边上、st.eoGim）；POINT 跟 em 的 Root，挡住 2 秒退 AREA。每 0.1 秒：选着激光弹（guide = "laser"）或自己的激光弹在飞
+  （G.flyingShots 里 my + aw.guide）→ op = "lase"（p、id）报给服务器，st.lasing；没 tgp 时照 st.lock。fireStore：gps 打 tgp.p / poi / 锁的车的位置、
+  不带 tgt；laser 没在照时 toast。锁定段：吊舱 POINT 的车优先当 st.lock（电视 / 指令弹交接）。G.flyWantsPoi 在吊舱里有 tgp 时为真（中键 → poi = tgp.p）。
+  Air.lua：lase(e, p, id)（离飞机 26000 格内、地形射线每 0.3 秒查一次）→ e.lase；laseOf(s)（0.35 秒内有效，报了车按车的真位置）；
+  guideMissile / guideBomb 的激光弹每步按 laseOf 定 tgt / aimPt（导弹照射点到后面 75° 外、炸弹弹速 70° 外不认）；fireStore：gps → aimPt = 坐标、tgt = nil；
+  laser → tgt = nil、aimPt = 当时的照射点。WtFlight：W.tgpMark（平显上的吊舱瞄准点菱形 + 距离 + L）。测试 tools/mock/tgp.lua。
+- **战雷式兵种图标**（用户 12-01「图标也和战雷对其」）：新模块 Client/WtIcons.lua（init.client 模块表里 HudArt 后面）：G.unitClass（型号 id / 科技树键 / Ents 模型的
+  Model 属性 → mt / lt / td / spaa / arty / fighter / attacker / bomber / heli / ship / inf / fort；坦克按科技树「轻型 / 歼击车」列和 TD / LIGHT 名单，飞机按 bomber 和
+  「攻击机 / 轰炸机」列）、G.unitGlyph(父, 兵种, 像素, 颜色)（G.unitShapes 里每种一组 {x, y, w, h, 转角, 圆角}）、G.unitGlyphColor、G.unitGlyphSet。
+  用在：Hud.lua 小地图 shape(…, cls)（radarShown 带 cls）、UI.lua 击杀栏 feedVeh（ui.killedVeh / killedVeh2 → FeedRow + FeedGlyph；新 Lang ui.feedKill）、
+  Fx.lua 被发现敌人的 SpotGlyph + SpotDist、Coach.lua 自己人车辆头顶 MateVeh（TagGlyph + 名字）、TechUI.lua 科技树卡片 / 阵容卡片 ClassGlyph。
+  颜色不用战雷的蓝（Theme：自己人绿）。Air.lua 激光弹 laseLast：照射点丢了 0.6 秒内照上一个点。测试 tools/mock/icons.lua；tgp.lua 投弹前对着车飞、离车 3300 格内投。
+- **12-01 F 并入 B 的吊舱瞄准**（用户「把另一个ai的提交也并入」）：Fly.lua 两边都改了光电视角——以 B 的 PD / st.tgp 为准；F 的 eoTrackToggle / eoTrackStep / eoEye / G.flyEoTrack / st.eoTrack 删掉（Y 归 PD.lock：POINT ↔ AREA），留下 F 的倍率档位（EO_Z0 = 4、Z 档 4 / 8 / 16 / 30、滚轮 2～40）、悬停时 Z 不当下降键、直升机右栏只写武器和弹数；提示 eo.hint 的 Z 那段写成 4 / 8 / 16 / 30 倍；eo.sayTrack 词条删了。init.client 模块表 = F 的（HoggarFar / Pebbles / Armory）+ WtIcons。

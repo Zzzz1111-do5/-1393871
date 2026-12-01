@@ -2,9 +2,10 @@
 --   开一架直升机悬在半空，前方一千五百格放一辆敌方坦克：
 --   ① 按 P：进光电视角，一进去就是 4 倍（视场 17° 上下，不再是 1 倍 = 画面没变）；直升机自己的界面收起来
 --   ② Z 一档档：4 → 8 → 16 → 30 → 4 倍；滚轮细调不小于 2 倍
---   ③ 十字对着坦克：跟踪框框着它（POINT）；按 Y 锁定跟踪——坦克开走、直升机挪动，镜头一直对着它；再按 Y 解锁
---   ④ 十字对着空地按 Y：钉住地上那一点，直升机挪了照样看着那一点；悬停时按 Z 只变焦、直升机不往下掉
---   ⑤ 直升机的瞄准镜没有战斗机吊舱的激光编码那几行；V 换电视 / 白热 / 黑热；P 退出；没有报错
+--   ③ 十字对着坦克按 Y：锁车跟踪（POINT，st.tgp.em）——坦克开走、直升机挪动，镜头一直对着它；再按 Y 回到地面点（AREA）
+--   ④ 十字挪到空地：瞄准点就定在地上那一点（AREA），直升机挪了照样看着那一点；悬停时按 Z 只变焦、直升机不往下掉
+--   ⑤ V 换电视 / 白热 / 黑热；P 退出；没有报错
+--   12-01 并入另一个会话的吊舱瞄准（Fly.lua 的 PD / st.tgp）：原来这里自己的一套 st.eoTrack 删了，锁车 / 地面点都按它的来
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -76,6 +77,7 @@ local function lookAt(p)
   local d = (p - eye).Unit
   st.eoYaw = math.atan2(-d.X, -d.Z)
   st.eoPitch = math.asin(d.Y)
+  st.tgpSlew = true   -- 同挪鼠标：转过去以后瞄准点照新的地方定
 end
 local troot = tank and tank.root
 check(troot ~= nil, "前方有一辆敌方坦克")
@@ -87,7 +89,7 @@ if troot then
   check(st.aimEnt ~= nil, "十字对着坦克：认出是一辆车（POINT）")
   T.tap(R.Enum.KeyCode.Y)
   R.run(0.2)
-  check(st.eoTrack ~= nil and st.eoTrack.em ~= nil, "按 Y：锁定跟踪这辆坦克")
+  check(st.tgp ~= nil and st.tgp.em ~= nil, "按 Y：锁车跟踪这辆坦克（POINT）")
   -- 坦克往旁边开两百格、直升机往前挪一百格：镜头照样对着它
   troot.CFrame = troot.CFrame + V3(200, 0, 60)
   st.cf = st.cf + V3(0, 0, -100)
@@ -98,20 +100,19 @@ if troot then
   check(off < 1.5, "坦克开走、直升机挪动：镜头一直对着它")
   T.tap(R.Enum.KeyCode.Y)
   R.run(0.2)
-  check(st.eoTrack == nil, "再按 Y：解锁")
+  check(st.tgp ~= nil and st.tgp.em == nil, "再按 Y：放开这辆车，回到地面点（AREA）")
 end
 
-print("④ 钉住地上一点")
+print("④ 地面点（AREA）")
 local gp = V3(x + 300, 0, z - 900)
 gp = V3(gp.X, G.Map.ground(gp.X, gp.Z), gp.Z)
 lookAt(gp)
 R.run(0.3)
 lookAt(gp)
 R.run(0.3)
-T.tap(R.Enum.KeyCode.Y)
-R.run(0.2)
-check(st.eoTrack ~= nil and st.eoTrack.pt ~= nil, "按 Y：钉住地上那一点")
-local pt0 = st.eoTrack and st.eoTrack.pt
+check(st.tgp ~= nil and st.tgp.em == nil and (st.tgp.p - gp).Magnitude < 60,
+  string.format("十字挪到空地：瞄准点定在地上那一点（离它 %.0f 格）", st.tgp and (st.tgp.p - gp).Magnitude or -1))
+local pt0 = st.tgp and st.tgp.p
 st.cf = st.cf + V3(150, 0, 0)
 R.run(1)
 if pt0 then
@@ -126,23 +127,21 @@ T.key(R.Enum.KeyCode.Z, false)
 R.run(0.2)
 local dy = st.cf.Position.Y - y0
 check(dy > -3, string.format("悬停时按住 Z 只变焦，直升机不往下掉（高度变了 %.1f 格）", dy))
-T.tap(R.Enum.KeyCode.Y)
-R.run(0.1)
 
 print("⑤ 界面、模式、退出")
 local gui = me.PlayerGui
-local las = nil
+local warn = nil
 for _, d in ipairs(gui:GetDescendants()) do
-  if d:IsA("TextLabel") and d.Text == "LSR 1688" and d.Visible then las = d end
+  if d:IsA("TextLabel") and d.Name == "TgpWarn" then warn = d end
 end
-check(las == nil, "直升机的瞄准镜不写战斗机吊舱的激光编码")
+check(warn ~= nil, "吊舱画面里有转角 / 遮挡 / 距离的警告那一行（TgpWarn）")
 local m0 = st.eoMode or 1
 T.tap(R.Enum.KeyCode.V)
 R.run(0.1)
 check((st.eoMode or 1) ~= m0, "V 换电视 / 白热 / 黑热（" .. tostring(m0) .. " → " .. tostring(st.eoMode) .. "）")
 T.tap(R.Enum.KeyCode.P)
 R.run(0.5)
-check(st.eo == false and st.eoTrack == nil, "P 退出")
+check(st.eo == false, "P 退出")
 local errs = R.errors or {}
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 300)) or ""))
 if T.fails > 0 then TEST_CODE = 1 end

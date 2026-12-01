@@ -3536,9 +3536,10 @@ function Fx.init(G)
   spots = function(list, ids)
     for _, m in ipairs(spotMarks) do m:Destroy() end
     spotMarks = {}
+    local camP = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position
     for i, p in ipairs(list or {}) do
       local bb = Instance.new("BillboardGui")
-      bb.Size = UDim2.fromOffset(16, 16)
+      bb.Size = UDim2.fromOffset(40, 34)
       bb.AlwaysOnTop = true
       bb.MaxDistance = 1e5
       local root, host = hostFor(ids and ids[i] or nil)
@@ -3554,14 +3555,46 @@ function Fx.init(G)
         bb.Parent = a
         table.insert(spotMarks, a)
       end
-      local l = Instance.new("TextLabel")
-      l.Size = UDim2.fromScale(1, 1)
-      l.BackgroundTransparency = 1
-      l.Text = "◆"
-      l.TextScaled = true
-      l.TextColor3 = RGB(255, 60, 50)
-      l.TextStrokeTransparency = 0.5
-      l.Parent = bb
+      -- 战雷那样（用户 12-01「头顶标记也和战雷对齐」）：被发现的敌人头顶一个红色的兵种图标（WtIcons.lua：轻坦 / 中坦 / 防空车 / 飞机……），
+      --   下面写多远；人（没有兵种）还是红菱形
+      -- 兵种按服务器实体（workspace.Ents 里带 Model 属性的那个；客户端的外观模型没有这个属性）
+      local em = nil
+      local ents = ids and ids[i] and workspace:FindFirstChild("Ents")
+      if ents then
+        for _, m in ipairs(ents:GetChildren()) do
+          if m:GetAttribute("EntId") == ids[i] then em = m break end
+        end
+      end
+      local cls = em and G.unitClass and G.unitClass(em) or nil
+      if cls and cls ~= "inf" and G.unitGlyph then
+        local gl = G.unitGlyph(bb, cls, 20, RGB(255, 60, 50), "SpotGlyph")
+        gl.AnchorPoint = Vector2.new(0.5, 0)
+        gl.Position = UDim2.new(0.5, 0, 0, 0)
+      else
+        local l = Instance.new("TextLabel")
+        l.Size = UDim2.fromOffset(16, 16)
+        l.Position = UDim2.new(0.5, -8, 0, 2)
+        l.BackgroundTransparency = 1
+        l.Text = "◆"
+        l.TextScaled = true
+        l.TextColor3 = RGB(255, 60, 50)
+        l.TextStrokeTransparency = 0.5
+        l.Parent = bb
+      end
+      if camP then
+        local dl = Instance.new("TextLabel")
+        dl.Name = "SpotDist"
+        dl.Size = UDim2.new(1, 0, 0, 12)
+        dl.Position = UDim2.new(0, 0, 0, 21)
+        dl.BackgroundTransparency = 1
+        dl.Font = Enum.Font.RobotoMono
+        dl.TextSize = 11
+        dl.TextColor3 = RGB(255, 110, 100)
+        dl.TextStrokeTransparency = 0.4
+        local m = (((root and root.Position) or p) - camP).Magnitude / 2.8
+        dl.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+        dl.Parent = bb
+      end
     end
     if G.mapSpots then G.mapSpots(list) end
   end
