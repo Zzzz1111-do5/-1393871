@@ -443,8 +443,11 @@ function AirHud.init(G)
     A.hp.Text = string.format('<font color="#%s">%d</font>/%d', hex(col), math.max(0, math.floor(info.hp + 0.5)), math.floor(info.mx + 0.5))
     if A.iconId ~= d.id then
       A.iconId = d.id
-      local ok = art(A.icon, "air_" .. d.id)
-      local ic = ok and G.hudIcon and G.hudIcon("air_" .. d.id)
+      -- 借同族原模型的型号（AH-64A / D、AH-64DJ 借 AH-64E，MH-60L DAP、UH-60JA 借 UH-60）没有自己的侧影：用它借的那一型的
+      local key = "air_" .. d.id
+      if d.like and not (G.hudIcon and G.hudIcon(key)) then key = "air_" .. d.like end
+      local ok = art(A.icon, key)
+      local ic = ok and G.hudIcon and G.hudIcon(key)
       if ic then   -- 按图的长宽比缩进 156 × 52 的框（扁的飞机满宽、高的直升机满高）
         local kk = math.min(156 / ic.w, 52 / ic.h)
         A.icon.Size = UDim2.fromOffset(ic.w * kk, ic.h * kk)

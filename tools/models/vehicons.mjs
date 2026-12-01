@@ -48,6 +48,7 @@ const AIR = {
   f15: 'f15', f14: 'f14',   // 11-25 的 F-15C、F-14A
   su57: 'su57', t50: 't50', mig29: 'mig29', su35: 'su35', su27: 'su35', su25: 'su25',   // 11-26 用户给的俄系（苏-27 借苏-35S 的模型）
   mi24: 'mi24', mi28: 'mi28', ka52: 'ka52', mi8: 'mi8', tiger: 'tiger', nh90: 'nh90', ah1w: 'ah1w', ah1s: 'ah1s', uh1n: 'uh1n', z8: 'z8',   // 11-25 各国直升机
+  ah1z: 'ah1z', oh58d: 'oh58d', rah66: 'rah66', ah64a: 'ah64', ah64d: 'ah64', mh60l: 'uh60',   // 12-01 美国直升机（AH-64A / D、DAP 借同族的模型）
 };
 // 舰艇（ShipDefs 的型号）→ models/ship 的原模型（文件名同型号）
 const SHIP = { t055: 't055', t054a: 't054a', t022: 't022', ddg125: 'ddg125', cg47: 'cg47', lcs2: 'lcs2', pbr: 'pbr' };
