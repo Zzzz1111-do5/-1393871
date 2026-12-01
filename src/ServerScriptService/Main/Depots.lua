@@ -462,13 +462,15 @@ function Depots.init(G)
       local AS = Map.AIR_START
       local B = Map.BASES and Map.BASES[P.team]
       if AS and B and not p.heli and not (d and d.heli) and G.spawnAircraftAir then
-        -- 固定翼直接在空中出来（阿哈加尔 12-01「算了不要机场了」「飞机召唤状态直接飞过来就行」）：自己一侧后方、离地 AS.h 格，
+        -- 固定翼直接在空中出来（阿哈加尔 12-01「算了不要机场了」「飞机召唤状态直接飞过来就行」）：自己一侧后方 AS.back 格、离地 AS.h 格
+        --   （轰炸机 AS.hBomber；12-01「召唤的位置离战场太近了」挪远、抬高，见 MapHoggar.lua），
         --   机头朝战场、带 0.8 倍军推最大速度（同试驾的空中出生），几架一起出时左右错开
         airStartN = (airStartN or 0) + 1
         local face = B.face or 1
         local bx = B.x + ((airStartN % 5) - 2) * (AS.spread or 600)
         local bz = B.z - face * (AS.back or 14000)
-        local pos = V(bx, (Map.height(bx, bz)) + (AS.h or 1800), bz)
+        local h = (d and d.bomber and AS.hBomber) or AS.h or 1800
+        local pos = V(bx, (Map.height(bx, bz)) + h, bz)
         local spd = ((d and d.vMil) or 200) * 0.8
         e = G.spawnAircraftAir(P.team, vid, CFrame.lookAt(pos, pos + V(0, 0, face)), load, P, fuel, spd)
       else

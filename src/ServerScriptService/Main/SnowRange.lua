@@ -1,6 +1,6 @@
 -- 全面大战场——训练场服务器（Places.lua 的 range 地点）在雪山图上试驾：出车点、靶车摆哪儿
 --   用户 11-28「试驾你就让我在雪山地图试驾吧搞点靶车」「训练场 还有各种地图单独做成一个服务器」：训练场服务器开的就是雪山图（MapSnow），
---   试驾照 Tech.lua 那一套（每人一条靶道、靶车、靶机），这里给同 MapRange 一样的几个函数（lane / heliPad / runwayStart / runwayLeft /
+--   试驾照 Tech.lua 那一套（每人一条靶道、靶车、靶机），这里给同 MapRange 一样的几个函数（lane / heliPad / runwayStart /
 --   runwaySide / airTarget），外加按地形挑好的靶车位置：
 --   · 坦克：两头基地朝河谷各一排射击位（攻方北边朝北、守方南边朝南），每人一个；靶车照训练场的 300～2000 米摆，每个位置先查从射击位看不看得见
 --     （地形、房子挡不挡：Map.lineClear），坡太陡、压着房子、看不见的在附近挪一挪、往近处找，实在没有就少摆一辆——
@@ -178,7 +178,6 @@ function SR.new(Map)
     local x, z = startX(k), RW.z + ((k % 2 == 0) and -18 or 18)
     return V3(x, ground(x, z), z), V3(-1, 0, 0)
   end
-  function R.runwayLeft(k) return startX(k or 0) - RW.x0 end
   function R.runwaySide(k)
     k = k or 0
     local x, z = startX(k) + ((k % 2 == 0) and -8 or 8), RW.z + RW.wid / 2 + 60

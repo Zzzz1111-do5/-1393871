@@ -1,7 +1,8 @@
 -- 阿哈加尔：两边不建基地、不建机场，固定翼召唤出来直接在空中飞过来（12-01 用户「算了不要机场了」「飞机召唤状态直接飞过来就行」）：
 --   python3 tools/mock/run.py tools/mock/hoggarair.lua
 --   ① 开服：两边什么都没盖（没有围墙、跑道）
---   ② 召唤一架歼-20：在自己一侧后方的空中，离地一千多格，带速度，机头朝战场；直升机照旧停在地上
+--   ② 召唤一架歼-20：在自己一侧后方的空中，带速度，机头朝战场；直升机照旧停在地上
+--      12-01 用户「而且召唤的位置离战场太近了」：后方四万格（原来一万四）、离地 2800 格（原来 1800）；轰炸机再高一点（4200）
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -64,10 +65,28 @@ if e then
   local g = Map.height(p.X, p.Z)
   local v = e.vel or V3(0, 0, 0)
   print(string.format("   位置 (%.0f, %.0f, %.0f)，离地 %.0f 格，速度 %.0f 格/秒，朝 (%.2f, %.2f)", p.X, p.Y, p.Z, p.Y - g, v.Magnitude, e.root.CFrame.LookVector.X, e.root.CFrame.LookVector.Z))
-  check(p.Y - g > 1000 and not e.onGround, "在空中（离地一千格以上、没在地上）")
+  check(p.Y - g > 2000 and not e.onGround, "在空中（离地两千格以上、没在地上）")
   check(v.Magnitude > 100, "带着速度飞（不会一出来就失速）")
   local B = Map.BASES.atk
-  check(e.root.CFrame.LookVector.Z * B.face > 0.9 and math.abs(p.Z) > math.abs(B.z) + 8000, "在自己一侧后方、机头朝战场")
+  check(e.root.CFrame.LookVector.Z * B.face > 0.9 and math.abs(p.Z) > math.abs(B.z) + 30000, string.format("在自己一侧后方 %.0f 格（三万格以上）、机头朝战场", math.abs(p.Z) - math.abs(B.z)))
+end
+-- 轰炸机出得更高（AIR_START.hBomber）
+local AD = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
+local bid = nil
+for _, v in ipairs(jetPad and jetPad.vids or {}) do
+  local d = AD.get(v)
+  if d and d.bomber then bid = v break end
+end
+if not bid and AD.get("h6k") then bid = "h6k" end
+P.padT = 0
+local eb = jetPad and bid and spawnOn(jetPad, bid)
+if eb then
+  local p = eb.root.CFrame.Position
+  local agl = p.Y - Map.height(p.X, p.Z)
+  print(string.format("   轰炸机 %s 离地 %.0f 格", tostring(bid), agl))
+  check(agl > (Map.AIR_START.hBomber or 0) - 50 and not eb.onGround, string.format("轰炸机出得更高（离地 %.0f 格）", agl))
+else
+  check(false, "轰炸机召唤出来了（" .. tostring(bid) .. "）")
 end
 local hid = nil
 for _, v in ipairs(heliPad and heliPad.vids or {}) do hid = v break end

@@ -1101,7 +1101,8 @@ function Tech.init(G)
     if where == "zone" and battleSnow() then G.msg(P.pl, "info", "tree.rangeMatch") end   -- 雪山图上正在打一局：这次在训练场区块试
     local idx = testIndex(P)
     reserved[P] = { i = idx, t = now() }   -- 先占着（见 testIndex）
-    -- 出车的地方：车在第 idx 条靶道的射击线上、飞机在跑道东头、直升机在直升机坪
+    -- 出车的地方：车在第 idx 条靶道的射击线上、直升机在直升机坪；固定翼在空中（下面 skyAt），这里的跑道东头只是人先生出来的地方
+    --   （无人机的操作员站在旁边跑道南边的地上遥控）
     local spawnAt, spawnDir
     if heli then spawnAt, spawnDir = rm.heliPad(idx)
     elseif air then spawnAt, spawnDir = rm.runwayStart(idx)
@@ -1109,15 +1110,10 @@ function Tech.init(G)
     local all = {}   -- 试驾：改装全装上（下面 applyFx）
     for _, m in ipairs(WM.list(it)) do all[m.key] = true end
     local fx = WM.fx(it, all)
-    -- 跑道上滑不起来的固定翼直接在空中出生（用户 11-27「飞机试驾不了」：满油满弹的轰-6K、B-2 推满油门照样冲出训练场 3600 格的跑道，
-    --   B-2 冲到训练场铺的地形外面才离地）。不按型号列名单：按飞行物理静态估一下离地要滑多远（AirDefs.takeoffRun，照客户端 Fly.lua 地上那段
-    --   推满油门、到抬头速度拉杆；满油、默认挂载、改装全装的推力），比起飞位往西剩下的跑道（RangeMap.runwayLeft）的九成五还长
-    --   （留一点：拉杆晚一两秒也不冲出去）就不摆在跑道上，同下面「摆不到跑道上」那条在空中出来。估不出来的（没有飞行物理）照旧在跑道上
-    local sky = false
-    if air and not heli then
-      local okR, run, lifted = pcall(AD.takeoffRun, AD.get(it.play), { treeKey = it.key, thrK = fx.thr, h = spawnAt.Y })
-      if okR and run and (not lifted or run > rm.runwayLeft(idx) * 0.95) then sky = true end
-    end
+    -- 固定翼一律在空中出生（12-01 用户「飞机不是从天上召唤来的 还是在地面上走」；同战场上的空中出生、同战雷的试飞）：
+    --   原来摆在训练场跑道东头、自己推油门滑跑起飞，只有估出来满油满弹滑不起来的（轰-6K、B-2）才在空中出来。
+    --   现在都在靶区南边朝北进场（下面 skyAt），直升机照旧停在直升机坪上
+    local sky = air and not heli
     local d = air and AD.get(it.play)
     local airBase, skyAt, skyV   -- 飞机：空中靶区中心；空中出生的位置、速度
     if air then
@@ -1185,7 +1181,7 @@ function Tech.init(G)
       e.testDrive, e.noScore, e.treeKey = true, true, key
       e.model:SetAttribute("TreeKey", key)
       e.model:SetAttribute("TestDrive", true)
-      applyFx(e, air, WM.fx(it, all), nil)   -- 试驾：改装全装上（all 在上面）
+      applyFx(e, air, fx, nil)   -- 试驾：改装全装上（all、fx 在上面）
       if G.wtAmmoInit then pcall(G.wtAmmoInit, e, P) end   -- 配弹照他在机库里配的（同战雷的试驾；11-29：BMPT「攻击-T」配的 2 串联 + 2 温压）
       local right = Vector3.new(-s.dir.Z, 0, s.dir.X)
       local function at(fwd, side) return s.base + s.dir * (fwd * M) + right * (side * M) end
@@ -1220,12 +1216,12 @@ function Tech.init(G)
         local op = rm.runwaySide(idx) + Vector3.new(0, 3, 0)
         P.char:PivotTo(CFrame.lookAt(op, op + Vector3.new(0, 0, -1)))
       end
-      -- 提示在哪出来：空中出生分两种原因——估出来跑道上滑不起来（sky：testOnSky）、摆不到跑道 / 直升机坪上的兜底（testInAir；原来兜底也说
-      --   「满油满弹滑不起来」）；直升机停在直升机坪上（testOnPad；原来和固定翼一样说「在跑道上，推油门起飞」）
+      -- 提示在哪出来：固定翼都在空中出发（testOnAir：靶区南边朝北飞）；直升机停在直升机坪上（testOnPad），
+      --   直升机坪上摆不下的兜底在空中出来（testInAir）
       local msg = (where ~= "zone") and "tree.testOnSnow" or "tree.testOn"   -- 雪山图上：靶车按地形摆，多在几百米内（SnowRange）
-      if aloft then msg = sky and "tree.testOnSky" or "tree.testInAir"
-      elseif heli then msg = "tree.testOnPad"
-      elseif air then msg = "tree.testOnAir" end
+      if air and not heli then msg = "tree.testOnAir"
+      elseif aloft then msg = "tree.testInAir"
+      elseif heli then msg = "tree.testOnPad" end
       G.msg(P.pl, "info", msg, it.name)
       pcall(G.msg, P.pl, "testLoad", 1, "in")   -- 坐进车了：客户端看脚下的地形到了就掀开加载画面（TestLoad.lua）
     end

@@ -120,7 +120,8 @@ local function tilesAt()
   return y, name, n
 end
 local y1, n1, c1 = tilesAt()
-check(y1 and math.abs(y1 - (RM.PLAIN - 0.5)) < 0.01 and n1 == "FarLand" and c1 > 0, string.format("镜头在训练场：远处平地在 %s 格高（%s，%d 块露着）", tostring(y1), tostring(n1), c1))
+-- 12-01 起这圈平地沉在平地底下 6 格（上面是体素、远处地形的楔形，它只在这两样还没出来的地方垫着；原来顶面和体素平地一样高、抢深度）
+check(y1 and math.abs(y1 - RM.FAR.y) < 0.01 and RM.FAR.y < RM.PLAIN - 5 and n1 == "FarLand" and c1 > 0, string.format("镜头在训练场：远处平地在 %s 格高（%s，%d 块露着）", tostring(y1), tostring(n1), c1))
 -- 第二个人：第 2 条靶道
 G.ACT.testDrive(P2, "de_leo2a6")
 T.runUntil(function() return P2.alive and P2.vehicle ~= nil end, 20)
