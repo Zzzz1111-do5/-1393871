@@ -12,6 +12,7 @@ local check = T.check
 
 local G = T.boot()
 G.fortsHold = true
+G.aiVehOff = true   -- 靶车别让电脑开走（测试里挪它、抬它都按 PivotTo）
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 120)
 local me = T.join("P1", 6302, true)
@@ -151,7 +152,18 @@ local function tankTop() return tank.root.CFrame.Position + V3(0, tank.root.Size
 lookAt(tankTop())
 R.run(0.2)
 if js.aimEnt ~= tank.model then
-  print(string.format("   （十字打在 %s，离车 %.1f 格）", tostring(js.aimEnt and js.aimEnt.Name or (js.aimHit and "地面" or "天上")), (js.aimPt - tank.root.CFrame.Position).Magnitude))
+  local tp = tank.root.CFrame.Position
+  print(string.format("   （十字打在 %s，离车 %.1f 格；打中的点比车心 高 %.1f；车底离模拟器地形 %.1f 格；车 CanQuery %s）",
+    tostring(js.aimEnt and js.aimEnt.Name or (js.aimHit and "地面" or "天上")), (js.aimPt - tp).Magnitude, js.aimPt.Y - tp.Y,
+    tp.Y - tank.root.Size.Y / 2 - Map.height(tp.X, tp.Z), tostring(tank.root.CanQuery)))
+  -- 测试自己从镜头往车顶打一条线：看是测试的几何问题还是吊舱的代码
+  local rp = R.RaycastParams.new()
+  rp.FilterType = R.Enum.RaycastFilterType.Exclude
+  rp.FilterDescendantsInstances = { jet.model }
+  local o = cam.CFrame.Position
+  local res = R.services.Workspace:Raycast(o, (tankTop() - o).Unit * 30000, rp)
+  print(string.format("   （测试自己打：%s，离车 %.1f 格；镜头离车 %.0f 格）", res and (res.Instance.Name .. "@" .. tostring(res.Instance.Parent and res.Instance.Parent.Name)) or "没打中",
+    res and (res.Position - tp).Magnitude or -1, (o - tp).Magnitude))
 end
 check(js.aimEnt == tank.model, "十字对着靶车")
 T.tap(Enum.KeyCode.Y)
