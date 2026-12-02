@@ -436,6 +436,21 @@ function HoggarFar.init(G)
     cell.shSeq = st.shadeSeq
     cell.built = true
   end
+  -- 远场的板只重新上色（太阳挪了；同 cellRecolor）：板的斜面（farPlane，同一版远场记着的）没变，只按新的太阳算颜色
+  local function cellRecolorFar(cell)
+    local hc, sx, sz = farPlane(cell)
+    local i, k = cell.i, cell.k
+    local nrm = V(-sx, 1, -sz).Unit
+    local v00, v10, v01, v11 = vtx(FL, i, k), vtx(FL, i + 1, k), vtx(FL, i, k + 1), vtx(FL, i + 1, k + 1)
+    local gk = shadeK(nrm, v00.gx + v10.gx + v01.gx + v11.gx, v00.gz + v10.gz + v01.gz + v11.gz, 4)
+    local col = Color3.new(min(1, (v00.r + v10.r + v01.r + v11.r) * 0.25 * gk), min(1, (v00.g + v10.g + v01.g + v11.g) * 0.25 * gk),
+      min(1, (v00.b + v10.b + v01.b + v11.b) * 0.25 * gk))
+    local p = cell.w[1]
+    if p.Color ~= col then p.Color = col end
+    cell.shSeq = st.shadeSeq
+    st.recolors = (st.recolors or 0) + 1
+    local _ = hc
+  end
 
   ---------------------------------------------------------------- 接缝：细圈外沿上的顶点落到粗一圈的面上
   -- 粗一圈（P 层；最粗那一圈外面是远场）的格子 (ip, kp) 画出来的面，在它的顶点 (vi, vk) 多高；那一格不在计划里返回 nil
@@ -1338,7 +1353,12 @@ function HoggarFar.init(G)
       if not cell.dead and lv[cell.L].cells[ck(cell.i, cell.k)] == cell then
         done += 1
         if not cell.built then st.qNew = (st.qNew or 1) - 1 end
-        local fn = (cell.L == FL) and cellBuildFar or ((cell.recol and cell.built and cell.w and cell.h) and cellRecolor or cellBuild)
+        local fn
+        if cell.L == FL then
+          fn = (cell.recol and cell.built and cell.w and cell.seq == FAR.seq) and cellRecolorFar or cellBuildFar
+        else
+          fn = (cell.recol and cell.built and cell.w and cell.h) and cellRecolor or cellBuild
+        end
         cell.recol = nil
         local ok, err = pcall(fn, cell)
         if ok then
@@ -1521,7 +1541,7 @@ function HoggarFar.init(G)
   end
   -- 测试用：把拼好的格子都排成整格重拼（对照「只重新上色」和整格拼出来的颜色一样不一样）
   G.hoggarFarRebuildAll = function()
-    for L = 1, NL do
+    for L = 1, FL do
       for _, cell in pairs(lv[L].cells) do
         if cell.built and not cell.dying then enqueue(cell) end
       end
