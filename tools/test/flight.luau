@@ -253,7 +253,7 @@ for _, key in ipairs(ids) do
       key, m, D.Ta / W, m / D.S, Vs, out.vMil, out.vAB, out.str, out.strV, out.itrEM, out.itrEMV, out.itr, out.roll, out.rollOver,
       out.t90, out.over * 100, out.relMin, out.crosses))
     -- 玩家压杆要的滚转角速度封顶 100°/s（用户 11-30「旋转灵敏度改成 3.6 秒转一圈」，FlightModel ROLL_CMD）：按真机和封顶里小的那个查
-    local pWant = math.min(D.pmax, FM.ROLL_CMD or D.pmax)
+    local pWant = D.pcmd and math.deg(D.pcmd) or math.min(D.pmax, FM.ROLL_CMD or D.pmax)   -- 12-02 晚起每一型的封顶不一样（FM.AGI）
     check(out.roll > pWant * 0.55 and out.roll < pWant * 1.1, string.format("%s：满杆滚转 %.0f°/s（设计 %d，玩家封顶 %d）", key, out.roll, D.pmax, pWant))
     -- 用户 11-28「飞机滚筒做着 然后突然不做滚筒 惯性要能收住」「你减少三分之一的角度」：满速滚转松杆多滚比只靠副翼少三分之一
     --   （原来电传战斗机 55～76°，现在 37～51°）：不超过 55°

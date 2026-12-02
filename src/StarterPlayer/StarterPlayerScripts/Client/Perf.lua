@@ -166,7 +166,8 @@ function Perf.init(G)
     end
     -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
     --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
-    if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
+    --   12-02 晚用户「把侧面那个统计数据的东西关掉」：不再自己弹（G.perfAutoOn 打开才弹；按 ` 或 F7 照样能开）
+    if studio and G.perfAutoOn == true and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
       local fpsNow = n / math.max(a, 1e-3)
       local cam = workspace.CurrentCamera
       local zn = cam and G.Map and G.Map.Zones and G.Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"

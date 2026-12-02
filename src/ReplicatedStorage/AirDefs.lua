@@ -33,7 +33,7 @@ local VS_GUN = { inf = 1, light = 1, armor = 0.18, air = 1.5, ship = 0.3, fort =
 local VS_AAM = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }
 local VS_AGM = { inf = 1, light = 1.3, armor = 1, air = 0.3, ship = 0.8, fort = 1.2 }
 local VS_BOMB = { inf = 1, light = 1.2, armor = 0.85, air = 0.2, ship = 1, fort = 1.4 }
-local VS_RKT = { inf = 1, light = 1.1, armor = 0.45, air = 0.4, ship = 0.4, fort = 0.8 }
+local VS_RKT = { inf = 1, light = 1.3, armor = 0.6, air = 0.5, ship = 0.5, fort = 1.0 }   -- 12-02 晚「火箭弹杀伤力偏低」：打车、工事、船都重一档（战雷式的车按 WtDamage 的穿深、装药算）
 AirDefs.W = {
   gsh30 = { kind = "gun", rate = 0.04, dmg = 30, speed = 2100, range = 1900, splash = 3, vs = VS_GUN, cal = 0.2 },     -- GSh-30-1 30 毫米
   m61 = { kind = "gun", rate = 0.012, dmg = 11, speed = 2100, range = 1800, splash = 2, vs = VS_GUN, cal = 0.16 },     -- M61A2 20 毫米
@@ -160,7 +160,7 @@ AirDefs.W = {
   mk82 = { kind = "bomb", dmg = 1100, splash = 30, vs = VS_BOMB, shape = { L = 6.4, d = 0.75, fin = 1.0 } },
   b250 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.6, d = 0.95, fin = 1.0 } },
 
-  hydra = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
+  hydra = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
 
   -- 副油箱（用户：可以选择挂载副油箱）：fuel 一个能加内油的几成，drag 挂着时最大速度、加速度少几成；油用完自动抛掉，J 键手动抛
   tk800 = { kind = "tank", fuel = 0.3, drag = 0.03, shape = { L = 12.6, d = 1.75 } },    -- 解放军 800 升（歼-10 / 歼-20 那种）
@@ -182,7 +182,7 @@ AirDefs.W = {
   gbu38 = { kind = "bomb", guided = true, dmg = 1100, splash = 28, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 6.6, d = 0.76, fin = 1.0 } },
   gbu39 = { kind = "bomb", guided = true, dmg = 700, splash = 18, lockTime = 0.8, cone = 70, vs = VS_BOMB, shape = { L = 5.0, d = 0.53, fin = 0.6, wing = 4.0 } },
   lt2 = { kind = "bomb", guided = true, dmg = 1350, splash = 30, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 11, d = 1.04, fin = 1.2 } },
-  fl90 = { kind = "rkt", dmg = 260, splash = 13, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
+  fl90 = { kind = "rkt", dmg = 320, splash = 16, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
   -- 各国直升机的武器（用户 11-25「直升机也做一下各个国家的」）：底子照相近的那种（反坦克导弹照 AGM-114、火箭照 Hydra / 飞龙-90、
   --   防空弹照毒刺、炮照 M230 的炮塔），速度、射程、威力按真弹之间的比例调（下面统一按真实尺度放大）
   a42 = { kind = "gun", rate = 0.11, dmg = 46, speed = 1600, range = 1800, splash = 4, cal = 0.2, turret = true,     -- 2A42 30 毫米（米-28N 机头炮塔、卡-52 右舷）
@@ -201,7 +201,7 @@ AirDefs.W = {
     vs = { inf = 1, light = 0.65, armor = 0.04, air = 0.95, ship = 0.06, fort = 0.18 } },
   xm301 = { kind = "gun", rate = 0.05, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
-  hydra7 = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
+  hydra7 = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
     shape = { L = 6.1, d = 0.45, fin = 0.7 } },
   shturm = { kind = "agm", eject = "tube", dmg = 800, splash = 9, speed = 350, range = 2000, lockTime = 1.4, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,   -- 9M114 突击（米-24V）
@@ -214,7 +214,7 @@ AirDefs.W = {
     shape = { L = 3.3, d = 0.45, fin = 0.8 } },
   hj8 = { kind = "agm", eject = { t = 0.18, f = 188, d = 0 }, dmg = 820, splash = 9, speed = 250, range = 1900, lockTime = 1.3, cone = 22, turn = 30, burn = 5, life = 10, vs = VS_AGM,   -- 红箭-8E（直-9W / 直-9WA）：有线指令、发射筒
     shape = { L = 3.5, d = 0.5, fin = 0.8 } },
-  s8 = { kind = "rkt", dmg = 250, splash = 13, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
+  s8 = { kind = "rkt", dmg = 310, splash = 16, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
   igla = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM,   -- 9K38 针-V
     shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   type91 = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM, -- 91 式便携防空导弹（OH-1）
@@ -251,7 +251,7 @@ AirDefs.W = {
   --   250-3：中国的低阻 250 公斤航弹（250-2 的后继，外形同 Mk 82 一类）；歼-8II、歼-10A / C、歼-11B、歼-16、歼-15T 挂（250-2 留给歼-6、轰-6K）
   b2503 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.9, d = 0.84, fin = 1.0 } },
   --   FFAR「巨鼠」（Mk 4 70 毫米折叠尾翼火箭，LAU-3 / LAU-61 十九管巢）：九头蛇的前身，战斗部小一点；F-16A、F-2A、AH-1W / S、虎式、UH-1N 挂
-  ffar = { kind = "rkt", dmg = 200, splash = 11, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
+  ffar = { kind = "rkt", dmg = 260, splash = 14, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",

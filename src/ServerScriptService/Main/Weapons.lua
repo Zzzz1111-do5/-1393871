@@ -777,6 +777,38 @@ function Weapons.init(G)
     G.shotDir = nil
     return res and res.Instance or nil, res and res.Position or nil   -- 打中了什么、打在哪（机器人、工事用来判断是不是被墙挡着）
   end
+
+  -- 车上的机枪（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：照真弹道一段段打（Ballistics.mgArc：
+  --   初速、阻力、重力，飞满 1500～2000 米），不再是一条 900 格的直线。ex、ey：散布（真人开的车由他的客户端随好、画好曳光再发过来；
+  --   没给就这里随）。客户端照 a、u、tf、m 把同一条弹道画出来
+  local BAL = require(RS:WaitForChild("Ballistics"))
+  function G.mgShot(from, dir, w, srcInfo, ignore, wid, ex, ey)
+    if dir.Magnitude < 1e-3 then return end
+    local m = BAL.mgSpec(wid, w)
+    if ex == nil or ey == nil then ex, ey = BAL.mgSpread(m) end
+    local u = BAL.mgDir(dir.Unit, ex, ey)
+    params.FilterDescendantsInstances = ignore or {}
+    local res, tf, endP = BAL.mgArc(from, u, m, function(a, d) return cast(a, d, ignore, w) end)
+    local hitP = res and res.Position or endP
+    local chord = hitP - from
+    local P = srcInfo and srcInfo.P
+    local rw = P and G.rewindShot and chord.Magnitude > 1 and G.rewindShot(P, from, chord.Unit, chord.Magnitude, res) or nil   -- 延迟补偿：按出膛到落点的那条弦
+    local hit = (rw and rw.pos) or hitP
+    local B = srcInfo and srcInfo.bot
+    G.fx({ k = "gun", w = w.fx or "lmg", a = from, b = hit, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,
+      h = surfOf(rw, res), s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil,
+      u = u, tf = rw and nil or tf, m = (BAL.MG[wid] and wid) or ((m == BAL.MG.hmg) and "hmg" or "coax") })   -- u、tf、m：客户端照这条弹道画曳光
+    if G.treeRay then G.treeRay(from, hit, w) end
+    G.shotDir = u
+    if rw then
+      G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      G.shotDir = nil
+      return (rw.e and rw.e.root) or rw.part, rw.pos
+    end
+    if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
+    G.shotDir = nil
+    return res and res.Instance or nil, res and res.Position or nil
+  end
 end
 
 return Weapons

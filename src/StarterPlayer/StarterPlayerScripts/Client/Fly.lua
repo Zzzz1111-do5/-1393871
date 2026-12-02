@@ -1030,7 +1030,9 @@ function Fly.init(G)
       end
       for _, st0 in ipairs(W.strokes or {}) do st0.Thickness = th end
       -- 比例照用户发的战雷截图量（画面高 1128 像素：外线离中心 145～260、里面小十字 15～70、斜刻度 (47, 29)～(79, 50)……）
-      local o0, o1, i0, i1 = 0.128 * H, 0.23 * H, 0.013 * H, 0.062 * H
+      --   zk：放大时里面的小十字、斜刻度、小方框跟着变大（W.zoom，12-02 晚）；外面四根长线、下面的转角框不动
+      local zk = W.zk or 1
+      local o0, o1, i0, i1 = 0.128 * H, 0.23 * H, 0.013 * H * zk, 0.062 * H * zk
       local L = W.lines
       seg(L.out1, cx, cy - o1, cx, cy - o0)
       seg(L.out2, cx, cy + o0, cx, cy + o1)
@@ -1041,9 +1043,9 @@ function Fly.init(G)
       seg(L.in3, cx - i1, cy, cx - i0, cy)
       seg(L.in4, cx + i0, cy, cx + i1, cy)
       for k, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do   -- 斜刻度：约 33°，不是 45°
-        seg(L["dg" .. k], cx + q[1] * 0.042 * H, cy + q[2] * 0.026 * H, cx + q[1] * 0.071 * H, cy + q[2] * 0.044 * H)
+        seg(L["dg" .. k], cx + q[1] * 0.042 * H * zk, cy + q[2] * 0.026 * H * zk, cx + q[1] * 0.071 * H * zk, cy + q[2] * 0.044 * H * zk)
       end
-      local s0 = math.max(8, math.floor(0.009 * H + 0.5))
+      local s0 = math.max(8, math.floor(0.009 * H * zk + 0.5))
       W.sq.Size = UDim2.fromOffset(s0, s0)
       W.sq.Position = UDim2.fromOffset(cx, cy)
       W.rng.Position = UDim2.fromOffset(cx, cy + 0.0975 * H)
@@ -1067,8 +1069,9 @@ function Fly.init(G)
       seg(L.br7, cx + bx1, by2, cx + bx0, by2)
       seg(L.br8, cx + bx0, by2 - bd, cx + bx0, by2)
       W.gim = { x0 = cx - bx0, x1 = cx + bx0, y0 = by, y1 = by2 }
-      local ts0 = math.floor(0.128 * H + 0.5)   -- 锁定的方框（截图上 145 / 1128）
+      local ts0 = math.floor(0.128 * H * zk + 0.5)   -- 锁定的方框（截图上 145 / 1128；放大时跟着变大，tgpStep 里再按目标在画面里多大撑开）
       W.trk.Size = UDim2.fromOffset(ts0, ts0)
+      W.ts0 = ts0
       W.trkStroke.Thickness, W.trkCircle.Thickness = th, th
       W.trkV.Size, W.trkH.Size = UDim2.new(0, th, 1, 0), UDim2.new(1, 0, 0, th)
       W.tapeY, W.tapeK, W.cx = 0.158 * H, 0.0146 * H, cx
@@ -1084,6 +1087,20 @@ function Fly.init(G)
         r.val.Position = UDim2.fromOffset(cx - 0.368 * H, y)
         r.cap.TextSize, r.val.TextSize = ts, ts
       end
+    end
+  end
+  -- 吊舱放大时界面跟着缩放（12-02 晚用户「吊舱视角放大 ui应该做到随动」，问了以后选的是「框和刻度跟着缩放」）：
+  --   倍率（st.zoomS，换倍率时是平滑过去的）的对数：1 倍 1、4 倍 1.5、10 倍 1.8，最多 1.9（再大小十字就顶到外面那四根长线了）
+  if TG.wt then
+    local Wz = TG.wt
+    Wz.zk = 1
+    Wz.zoom = function(z)
+      local k = math.clamp(1 + 0.35 * math.log(math.max(z or 1, 1)), 1, 1.9)
+      if math.abs(k - Wz.zk) < 0.01 then return end
+      Wz.zk = k
+      local vs0 = Wz.vs
+      Wz.vs = nil
+      if vs0 then Wz.layout(vs0) end
     end
   end
   -- 光电的画面效果：电视（黑白、对比高一点）、热成像白热 / 黑热（所有实体高亮成白 / 黑）
@@ -1407,7 +1424,12 @@ function Fly.init(G)
     buildList()
     if touchUI then for _, f in ipairs(touchUI) do f.Visible = st.pilot end end
     local m = workspace:FindFirstChild("Map")
-    mapParams.FilterDescendantsInstances = m and { m } or {}
+    -- 训练场的机库、塔台、沙袋在 workspace.Range 里（12-02 测试员复核：试驾时飞机直接穿过去）：撞障碍物的射线一起算上
+    local rg = workspace:FindFirstChild("Range")
+    local inc = {}
+    if m then inc[#inc + 1] = m end
+    if rg then inc[#inc + 1] = rg end
+    mapParams.FilterDescendantsInstances = inc
     heliCamParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
     -- 抖振的嗡嗡声（固定翼）：音量在镜头那里按抖得多厉害调
     if d.kind == "jet" and G.makeSound then
@@ -2914,8 +2936,11 @@ function Fly.init(G)
     else
       -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开停在那儿（用户 11-30「直升机的 qe 不要有回正」：原来松开收回 0、机头转回准心）。
       --   往右（E）是方位角减小；在地上不转
-      if (st.qeIn or 0) ~= 0 and not st.ground then
-        st.yawOff = clamp((st.yawOff or 0) - st.qeIn * maxR * dt, -math.pi / 2, math.pi / 2)
+      --   12-02 晚用户「直升机qe机头转向过于灵敏」：原来按住就按满尾桨转速（60～85°/秒）偏，点一下就是二三十度；
+      --   现在最快三成（18～25°/秒），起转、停住各要三分之一秒——点一下只偏两三度，按住一秒偏二十度左右
+      st.qeRate = approach(st.qeRate or 0, (st.ground and 0 or (st.qeIn or 0)) * maxR * 0.3, maxR * 0.9 * dt)
+      if st.qeRate ~= 0 then
+        st.yawOff = clamp((st.yawOff or 0) - st.qeRate * dt, -math.pi / 2, math.pi / 2)
       end
       st.yawOff = st.yawOff or 0
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
@@ -3357,11 +3382,13 @@ function Fly.init(G)
     local dispW = vs.X
     -- 跟踪：吊舱正看着车、船、飞机 → POINT，框按它在画面里多大；锁着的目标不在中间就框到它那里；都没有是 AREA（中间一个小框）
     local point, bx, by, bs = false, dispW / 2, dispH / 2, MOB and 18 or 26
+    local bsRaw = nil   -- 目标在画面里实际多大（像素，没夹上下限：战雷样子的方框放大时按它撑开）
     local function sizeOf(model, at)
       local root = model and model:FindFirstChild("Root")
       local sz = root and math.max(root.Size.X, root.Size.Y, root.Size.Z) or 10
       local dist = math.max(1, (at - camP).Magnitude)
       local f = (vs.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
+      bsRaw = sz / dist * f
       return clamp(sz / dist * f * 1.15, MOB and 20 or 28, MOB and 90 or 150)
     end
     -- 吊舱瞄准（podLock）：锁着车 POINT（框套住车、跟着走）；地面点 AREA（小框在瞄准点上，转角到头时不在正中）；十字下面有车、还没锁：细框
@@ -3407,6 +3434,7 @@ function Fly.init(G)
     -- 战雷样子的那一层（TG.wt，12-02）：按屏幕摆；航向带（镜头看的真方位）、十字下面的距离（米）、左边一列
     local Wp = TG.wt
     if Wp then
+      if Wp.zoom then Wp.zoom(st.zoomS or 1) end
       Wp.layout(vs)
       Wp.rng.Text = string.format(G.L("%d 米", "%d m"), math.floor(slant + 0.5))
       local lv2 = cam.CFrame.LookVector
@@ -3438,6 +3466,11 @@ function Fly.init(G)
       Wp.trk.Visible = showTrk
       if showTrk then
         Wp.trk.Position = UDim2.fromOffset(bx, by)
+        -- 方框跟着放大（W.ts0 已经按倍率乘过）；目标在画面里比它还大就撑开套住（最多屏高一半）
+        local tsz = Wp.ts0 or 0
+        if bsRaw then tsz = math.max(tsz, math.min(bsRaw * 1.3, vs.Y * 0.5)) end
+        tsz = math.floor(tsz + 0.5)
+        if Wp.trk.Size.X.Offset ~= tsz then Wp.trk.Size = UDim2.fromOffset(tsz, tsz) end
         local tr = point and 0 or 0.5
         Wp.trkStroke.Transparency, Wp.trkCircle.Transparency = tr, tr
         Wp.trkV.BackgroundTransparency, Wp.trkH.BackgroundTransparency = tr, tr

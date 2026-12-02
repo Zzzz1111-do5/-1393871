@@ -1795,7 +1795,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   end
   local LOOKS = {
     day = { -0.1, 0.10, 0.0, RGB(255, 255, 255) }, whot = { -1, 0.45, -0.32, RGB(225, 225, 225), Color3.new(1, 1, 1) },
-    bhot = { -1, 0.25, 0.22, RGB(235, 235, 235), Color3.new(0, 0, 0) }, nv = { -1, 0.35, 0.10, RGB(120, 255, 140) },
+    bhot = { -1, 0.25, 0.22, RGB(235, 235, 235), Color3.new(0, 0, 0) }, nv = { -1, 0.35, 0.10, RGB(236, 238, 240) },   -- 夜视黑白（12-02 起不发绿）
     -- 昼光镜（CROWS 摄像头、辅助瞄准镜、潜望镜）夜里用（用户 11-22：「坦克第三人称驾驶开镜全屏都是黄色」——夜视仪的增亮还留着、
     --   昼光档颜色照原样，沙漠的沙子过曝成满屏的黄）：夜里看出去暗、发灰、偏冷，跟真的昼光镜在夜里一样只看得清个轮廓
     dayN = { -0.7, 0.12, -0.05, RGB(212, 220, 236) },
@@ -2004,7 +2004,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     local u = math.min(vp.X, vp.Y)
     -- 昼光镜的黑分划、黑字：夜里画面是暗的（LOOKS.dayN），黑的看不见，换成浅色
     local dayLit = o.look == "day" and not (G.isNight and G.isNight())
-    local col = (o.look == "bhot") and RGB(20, 20, 20) or ((o.look == "nv") and RGB(190, 255, 190) or (dayLit and RGB(30, 30, 30) or RGB(235, 240, 235)))
+    local col = (o.look == "bhot") and RGB(20, 20, 20) or ((o.look == "nv") and RGB(236, 240, 238) or (dayLit and RGB(30, 30, 30) or RGB(235, 240, 235)))
     if o.ret == "crows" or o.ret == "rear" then col = RGB(240, 240, 240) end
     if (o.ret == "gas" or o.ret == "gascn") and dayLit then col = RGB(20, 20, 20) end
     ret.Size = UDim2.fromOffset(0, 0)

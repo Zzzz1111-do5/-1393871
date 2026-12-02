@@ -178,8 +178,10 @@ function Settings.init(G)
     G.heliKeys = hk
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
+    local wasK = G.gfxK
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
-    if G.gfxK then G.perfK = G.gfxK end
+    if G.gfxK then G.perfK = G.gfxK
+    elseif wasK then G.perfK = 1 end   -- 从定了的档切回「自动」：从 1 重新起（原来停在那一档的 0.55 / 0.8，12-02 测试员复核）
     pcall(function()
       local want = P.gfx ~= "low"
       if Lighting.GlobalShadows ~= want then Lighting.GlobalShadows = want end

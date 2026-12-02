@@ -283,6 +283,7 @@ function WtFlight.init(G)
   local hDist = label(hbox, UDim2.fromOffset(90, 15), UD2(1, 8, 0, 0), 13, RED, MONO)
   hDist.Name = "Range"
   hDist.TextStrokeTransparency = 0.3
+  hDist.Visible = false   -- 12-02 晚：目标下面 AirMarks 已经写着距离，框右边这一行跟它重复、又贴着 W 符号（「准星一带东西太挤」）
   table.insert(hparts, hDist)
   hbox.Visible = false
   W.heliLock = hbox   -- 测试用
@@ -420,7 +421,7 @@ function WtFlight.init(G)
     end
   end
   local TAPE_H, TAPE_PX = 260, 2.4   -- 尺子高 260 像素，1 米 2.4 像素（上下各看得到 54 米）
-  HG.tape = frame(gui, UDim2.fromOffset(40, TAPE_H), UD2(0.67, -40, 0.5, 0), INK, 1, V2(0, 0.5))
+  HG.tape = frame(gui, UDim2.fromOffset(40, TAPE_H), UD2(0.76, -40, 0.5, 0), INK, 1, V2(0, 0.5))   -- 12-02 晚 0.67 → 0.76：离准星远一点
   HG.tape.Name = "HeliAlt"
   HG.tape.ClipsDescendants = true
   frame(HG.tape, UDim2.fromOffset(1.8, TAPE_H), UD2(1, -1.8, 0, 0), HUD, 0)   -- 竖线（尺子框的右边）
@@ -606,7 +607,7 @@ function WtFlight.init(G)
       --   动的是中间的 W 形小飞机符号。紧接着又说「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」：
       --   W 只在原地转（跟着机身滚转倾斜：往右滚，右边往下沉），不上下挪——不表示俯仰；往哪飞、飞多快看下面那根速度箭头（越快越长）。
       --   （最早是反过来的：W 钉着不动、两根横杠跟着滚转反着歪；中间一版 W 还跟着俯仰上下走，也不对）
-      local R0, R1 = 62, 175
+      local R0, R1 = 54, 128   -- 12-02 晚 62～175 → 54～128（「准星一带东西太挤」：横杠短一截，右边让出高度尺的读数）
       setSeg(HG.hz[1], cx - R1, cy, cx - R0, cy)
       setSeg(HG.hz[2], cx + R0, cy, cx + R1, cy)
       local cr, sr = math.cos(roll), math.sin(roll)
@@ -660,7 +661,7 @@ function WtFlight.init(G)
         tkI.tk.Size = UDim2.fromOffset(big and 22 or 11, 1.6)
         tkI.tk.Position = UD2(1, -1.8, 0, y)
       end
-      local tx = vw * 0.67   -- 竖线的位置
+      local tx = vw * 0.76   -- 竖线的位置（同上 HG.tape）
       local ty = cy
       HG.altText.Position = UDim2.fromOffset(tx - 50, ty)
       HG.altText.Text = T("wt.m", math.floor(altM + 0.5))
@@ -706,7 +707,8 @@ function WtFlight.init(G)
       --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
       --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
       local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged)
+      -- 直升机挂的空地弹（地狱火、攻击、红箭）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」：AGM-114 的大圈半径三百多像素，压着整个准星区）
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and (jet or w.kind ~= "agm")
       bigS.Color = col
       if sk then
         -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——

@@ -504,10 +504,10 @@ function Drive.init(G)
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -0.1, 0.08, 0, Color3.new(1, 1, 1)
       clearHl()
     elseif m == "nv" then
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(120, 255, 140)
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(236, 238, 240)   -- 微光：黑白（12-02 用户「不要有绿光夜视仪 统一成黑白那种」）
       clearHl()
-    elseif m == "ir" then   -- 主动红外：红外变像管的绿、暗、反差大（只有探照灯那一圈看得清）
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.42, -0.06, RGB(150, 236, 168)
+    elseif m == "ir" then   -- 主动红外：黑白、暗、反差大（只有探照灯那一圈看得清；12-02 起不再发绿）
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.42, -0.06, RGB(228, 230, 232)
       clearHl()
     elseif m == "whot" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.45, -0.32, RGB(225, 225, 225)
@@ -2498,8 +2498,14 @@ function Drive.init(G)
       end
     end
     -- 开火这一刻的炮塔、炮管、机枪塔角度一起发过去：服务器按它摆好炮管再算炮口（用户：弹道顺着枪管和炮管、开火位置和枪口对上）
+    -- 机枪：散布在这里随（12-02 晚，Ballistics.mgSpread）——曳光照它画，服务器照它判，打出去的和看见的是同一条弹道
+    local mgM, mgEx, mgEy = nil, nil, nil
+    if w.kind == "gun" then
+      mgM = BAL.mgSpec(wid, w)
+      mgEx, mgEy = BAL.mgSpread(mgM)
+    end
     G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp, b = bi,
-      am = BAL.GUN[wid] and curAm(wid) or nil, tgt = samTgt,
+      am = BAL.GUN[wid] and curAm(wid) or nil, tgt = samTgt, sp = mgEx and { mgEx, mgEy } or nil,
       disp = (st.arty and G.artyBloom) and G.artyBloom() or nil })   -- 炮兵视角里散布圈胀开了多少（0～1，服务器按它散落点）   -- am 坦克炮这一发是什么弹（服务器按它的初速、阻力打出去）；tgt 地空导弹的目标
     -- 声音（用户 11-28「机枪机炮的音效不太好听」，Fx.lua G.gunSnd）：自己打的本地马上放——机枪按 VehDefs 的 snd（并列机枪连发循环、
     --   大口径单发连放），连发的机关炮一发一发放 .50 真录音、按口径放慢；服务器回来的那一发跳过（机枪 by、机关炮看车的 id）
@@ -2517,13 +2523,17 @@ function Drive.init(G)
       end
     end
     if w.kind == "gun" and G.gunFx then   -- 自己打的机枪：本地马上画曳光（服务器发回来的特效会跳过自己打的，原来开车打机枪什么都看不见）
-      local dir = mz.LookVector
+      local u = BAL.mgDir(mz.LookVector, mgEx or 0, mgEy or 0)
       local ex = rayEx()
       aimParams.FilterDescendantsInstances = ex
-      -- 战雷式的车按真外形（12-01，同服务器）：命中盒里的空当曳光接着往后飞（WtTank 的 G.rayThrough）；打空了照旧按地形补
-      local res = G.rayThrough and G.rayThrough(mz.Position, dir * (w.range or 900), aimParams, ex) or nil
-      if not res then res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams) end
-      G.gunFx(wid, mz.Position, res and res.Position or (mz.Position + dir * (w.range or 900)), true, nil, nil, nil, snd)
+      -- 照真弹道一段段探（12-02 晚：往下掉、飞满 1500～2000 米，Ballistics.mgArc）；战雷式的车按真外形（命中盒里的空当曳光接着往后飞，
+      --   WtTank 的 G.rayThrough），打空了照旧按地形补
+      local res, tf, endP = BAL.mgArc(mz.Position, u, mgM or BAL.mgSpec(wid, w), function(a, d)
+        local r = G.rayThrough and G.rayThrough(a, d, aimParams, ex) or nil
+        if not r then r = G.rayFar(a, d, aimParams) end
+        return r
+      end)
+      G.gunFx(wid, mz.Position, res and res.Position or endP, true, nil, nil, nil, snd, nil, { u = u, tf = tf, m = mgM })
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）

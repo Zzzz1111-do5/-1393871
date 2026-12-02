@@ -1228,7 +1228,7 @@ P.citv = function(s, env, zh)
   return function(d)
     st.mode = d.citvMode or st.mode
     st.rel = d.citvRel or st.rel
-    local pal = (st.pol == "BLK") and PAL.GRNB or PAL.GRN
+    local pal = (st.pol == "BLK") and PAL.BLK or PAL.WHT   -- 12-02 起不用绿色热像（用户「统一成黑白那种」）
     if st.mode == "GPS LOS" and d.gunEye then
       th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or ((d.zoomTxt == "10X") and 7 or 20), pal = pal, ents = d.ents, Map = env.Map, range = 4000 })
     elseif d.citvEye then
@@ -1726,7 +1726,7 @@ P.ibas = function(s, env)
   return function(d)
     st.d = d
     if d.gunEye then
-      th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or 17, pal = (d.pol == "BLK") and PAL.GRNB or PAL.GRN, ents = d.ents, Map = env.Map, range = 4000 })
+      th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or 17, pal = (d.pol == "BLK") and PAL.BLK or PAL.WHT, ents = d.ents, Map = env.Map, range = 4000 })
     end
     top.Text = string.format("IBAS  FLIR  %s  %s", (d.pol == "BLK") and "BLK" or "WHT", d.zoomTxt or "")
     rng.Text = d.range and string.format("%04d M", math.floor(d.range)) or "---- M"

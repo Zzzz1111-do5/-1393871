@@ -620,9 +620,15 @@ function Coach.init(G)
         elseif isFar and now < farUntil then list = hintList("far") end
       elseif STICKY[sub] or now - subT0 < (isSeen(mode) and 10 or 25) then
         list = hintList(sub)
-      else
+      elseif not (mode == "jet" or mode == "heli" or mode == "uav") then   -- 飞着的时候过了这几秒就收干净（不留「F1」那一格）
         list, dim = { { "F1", T("coach.allKeys") } }, true
       end
+    end
+    -- 开飞机：下面正中是动作栏（AirHud，12-02）——按键提示原来也在最底下，两排叠在一起（12-02 晚用户「ui很乱」）：挪到动作栏和「已选武器」上面
+    local airM = mode == "jet" or mode == "heli" or mode == "uav"
+    if airM ~= (bar:GetAttribute("AirPos") == true) then
+      bar:SetAttribute("AirPos", airM)
+      bar.Position = airM and UDim2.new(0.5, 0, 1, -132) or UDim2.new(0.5, 0, 1, -6)
     end
     if list and #list > 0 then
       setChips(list, dim)

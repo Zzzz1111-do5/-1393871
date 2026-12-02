@@ -134,9 +134,9 @@ local cq0 = st.camYaw
 T.key(Enum.KeyCode.E, true)
 R.run(0.4)
 local qEarly = angq(cq0, st.yaw)
-R.run(3)
+R.run(6)   -- 12-02 晚起 Q / E 只按尾桨转速的三成偏（用户「qe机头转向过于灵敏」）：偏满 90° 要五秒多
 local qOff = angq(cq0, st.yaw)
-check(qEarly < -0.03 and qEarly > -0.8, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
+check(qEarly < -0.005 and qEarly > -0.2, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
 check(qOff < -1.4 and qOff > -1.62, string.format("按住 E：机头往右偏到 90° 为止（%.0f°）", -math.deg(qOff)))
 check(math.abs(angq(cq0, st.camYaw)) < 0.01, "准心不跟着转（还在原来的方向）")
 T.key(Enum.KeyCode.E, false)
@@ -145,7 +145,7 @@ local qStay = angq(st.camYaw, st.yaw)
 check(qStay < -1.4, string.format("松开 E：机头停在那儿、不回正（用户 11-30「qe 不要有回正」：还偏着 %.0f°）", -math.deg(qStay)))
 T.key(Enum.KeyCode.Q, true)   -- 按 Q 转回来（后面几段按机头对着准心测）：转回准心就松手——不回正，按久了会一直转到另一边的 90°
 local tq = 0
-while tq < 3 and (st.yawOff or 0) < -0.03 do
+while tq < 7 and (st.yawOff or 0) < -0.03 do
   R.run(0.05)
   tq = tq + 0.05
 end

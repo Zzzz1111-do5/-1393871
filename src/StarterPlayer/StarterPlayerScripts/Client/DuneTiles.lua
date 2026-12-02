@@ -92,7 +92,9 @@ function DuneTiles.init(G)
   local SANDC = Color3.fromRGB(238, 192, 112)
   local SANDC0 = SANDC   -- 服务器设的原色
   -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
-  local FAR_K = { 0.94, 0.84, 0.63 }
+  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
+  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  local FAR_K = { 0.85, 0.745, 0.545 }
   local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
   local function sandFar()
     local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
@@ -232,14 +234,13 @@ function DuneTiles.init(G)
       l.Parent = gui
       gui.Parent = pg
       hintGui = gui
-      -- 40 秒以后缩成一小行留着（12-01 夜：原来 40 秒就收了，用户进游戏晚一点、被别的面板挡一下就没看见）
-      task.delay(40, function()
+      -- 15 秒以后收掉（12-02 晚用户「ui很乱」：原来 40 秒后缩成一小行一直挂在屏幕顶上——用户每次都是新打开的游戏文件、从来不导入，
+      --   这一行永远在；输出窗口里照样有一条 warn）
+      warn("[全面大战场] " .. text)
+      task.delay(15, function()
         if hintGui ~= gui then return end
-        l.Position = UDim2.new(0.5, 0, 0, 30)
-        l.Size = UDim2.fromOffset(760, 20)
-        l.TextSize = 12
-        l.BackgroundTransparency = 0.55
-        l.TextTransparency = 0.15
+        gui:Destroy()
+        hintGui = nil
       end)
     end)
   end

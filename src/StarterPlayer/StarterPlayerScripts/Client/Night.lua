@@ -48,7 +48,7 @@ function Night.init(G)
       G.nvLight = true
       local cc = Instance.new("ColorCorrectionEffect")
       cc.Name = "NVGrade"
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.32, 0.04, RGB(120, 255, 158)
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.32, 0.04, RGB(236, 238, 240)   -- 12-02 用户「所有载具不要有绿光夜视仪 统一成黑白那种」
       cc.Parent = Lighting
       local bl = Instance.new("BloomEffect")
       bl.Name = "NVBloom"
@@ -100,7 +100,7 @@ function Night.init(G)
   hint.Size = UDim2.fromOffset(240, 30)
   hint.BackgroundColor3 = RGB(10, 12, 12)
   hint.BackgroundTransparency = 1
-  hint.TextColor3 = RGB(186, 255, 196)
+  hint.TextColor3 = RGB(232, 236, 236)
   hint.TextTransparency = 1
   hint.Font = Enum.Font.BuilderSans
   hint.TextSize = 15

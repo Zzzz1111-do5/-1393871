@@ -25,6 +25,7 @@ check(panel ~= nil and panel.Enabled == false, "有性能面板，一开始关�
 check(type(R.workspace:GetAttribute("SrvMs")) == "number", "服务器报了自己一帧多少毫秒（SrvMs = " .. tostring(R.workspace:GetAttribute("SrvMs")) .. "）")
 -- 人在大厅（机库）里帧率低不弹：先查这一条
 C.perfFixed = false   -- 测试台默认当帧率是假的：这里要看自动弹出
+C.perfAutoOn = true   -- 12-02 晚起默认不自己弹（用户「把侧面那个统计数据的东西关掉」）：这里打开开关看弹出那套逻辑还对
 for _ = 1, 10 * 8 do R.step(1 / 10) end
 check(panel.Enabled == false and (C.perfAutoShown or 0) == 0, "人在机库里卡 8 秒：不弹（只在战场上弹）")
 C.perfFixed = true
