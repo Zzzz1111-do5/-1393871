@@ -77,7 +77,7 @@ local DATA = {
   ah1z = { m0 = 5579, mN = 7000, mMax = 8391, fuel = 1250, eng = 2, kW = 1340, roc = 14.2, ceil = 6100, est = true },                   -- T700-GE-401C
   ah1s = { m0 = 2993, mN = 4300, mMax = 4536, fuel = 780, eng = 1, kW = 1342, xms = 962, vmax = 230, roc = 8.2, ceil = 3720, est = true },   -- T53-L-703，平功率 1290 轴马力；挂陶式 227 km/h
   uh1n = { m0 = 2722, mN = 4300, mMax = 4763, fuel = 650, eng = 2, kW = 671, xms = 930, vmax = 240, roc = 8.92, ceil = 5300, crew = 3, est = true },   -- PT6T-3 双发并车，平功率 1250 轴马力
-  oh58d = { m0 = 1492, mN = 2300, mMax = 2495, fuel = 340, eng = 1, kW = 485, vmax = 241, roc = 8.13, ceil = 4570, est = true },        -- T703-AD-700
+  oh58d = { m0 = 1492, mN = 2300, mMax = 2495, fuel = 340, eng = 1, kW = 485, xms = 485, vmax = 241, roc = 8.13, ceil = 4570, est = true },   -- T703-AD-700（650 轴马力）；主减的限制没查到，按发动机起飞功率（不另打九折）
   rah66 = { m0 = 4218, mN = 5601, mMax = 7896, fuel = 870, eng = 2, kW = 1166, vmax = 324, roc = 7.2, ceil = 4570 },                    -- T800-LHT-801
   -- 苏 / 俄
   mi24 = { m0 = 8400, mN = 10900, mMax = 11500, fuel = 1700, eng = 2, kW = 1619, xms = 3238, flat = 2200, vmax = 335, roc = 12.5, ceil = 4500 },   -- 米-24D / V，TV3-117V
@@ -348,10 +348,18 @@ function HP.perf(P, m)
   m = m or P.mN
   local out = { m = m, dl = m / P.A }
   local av = HP.avail(P, 0)
-  local lo, hi = 5, 140
-  if HP.levelPower(P, m, lo, 0) > av then
-    out.vmax = 0
+  -- 最大平飞速度：需用功率随速度先降后升（悬停最费诱导功率，五六十节最省，再快迎风阻力上来）——从最省功率的那个速度往上二分；
+  --   原来从 5 米 / 秒起二分、5 米 / 秒就超功率（重载悬停不了、但还能飞）的算成 0
+  local vBest, pBest = 5, math.huge
+  for v = 5, 80, 2.5 do
+    local pw = HP.levelPower(P, m, v, 0)
+    if pw < pBest then vBest, pBest = v, pw end
+  end
+  out.vBest = vBest
+  if pBest > av then
+    out.vmax = 0   -- 最省的速度都飞不平：超重 / 功率不够
   else
+    local lo, hi = vBest, 140
     for _ = 1, 30 do
       local mid = (lo + hi) / 2
       if HP.levelPower(P, m, mid, 0) > av then hi = mid else lo = mid end
