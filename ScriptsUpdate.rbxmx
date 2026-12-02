@@ -3111,7 +3111,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 21:41 e1707d0"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 21:56 9efc797"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -13067,7 +13067,7 @@ add("juice.streak", "连续击杀 {1}", "{1} kill streak")
 add("coach.cyclic", "前倾 / 刹车", "Tilt fwd / brake")
 add("coach.strafe", "侧飞", "Sidestep")
 add("coach.yawNose", "转机头", "Turn nose")
-add("coach.lockY", "锁定准星下的车", "Lock the vehicle under the reticle")
+add("coach.lockY", "锁定大圈里的车", "Lock the vehicle inside the big circle")
 add("coach.bank", "左右滚转", "Roll")
 add("coach.rockets", "火箭 / 导弹", "Rockets / missiles")
 add("coach.stowPad", "收起平板", "Close tablet")
@@ -70416,9 +70416,8 @@ function AaFcs.init(G)
         if on and sp.Z > 0 then
           nb += 1
           local b = box(nb)
-          local px = math.clamp(2400 / math.max(sp.Z, 1) * (70 / cam.FieldOfView), 26, 70)
-          if t.mun then px = math.max(px, 30) end
-          if scope then px = (t == locked) and math.floor(vp.Y * 0.11) or math.floor(vp.Y * 0.045) end   -- 截图：锁着的 0.13 屏高、没锁的 0.045
+          -- 12-03「雷达锁定框不要给我变大变小 保持那个大小」：框一直一样大（原来按远近 26～70 像素、开镜锁上从 0.045 屏高涨到 0.11）
+          local px = scope and math.floor(vp.Y * 0.045) or 34
           b.f.Size = UD2(0, px, 0, px)
           b.f.Position = UD2(0, sp.X, 0, sp.Y)
           b.f.Visible = true
@@ -70427,7 +70426,7 @@ function AaFcs.init(G)
           if scope then col = t.mun and MUNC or ((t.inRange or t == locked) and SCOPE_G or SCOPE_D) end
           boxColor(b, col)
           b.dm.Visible = t.mun ~= nil
-          boxScope(b, scope, t ~= locked and not t.mun, px)
+          boxScope(b, scope, false, px)   -- 12-03「其他图标去掉」：框里的小三角不画了
           b.t.Text = string.format("%s  %.1f km", typeName(t), t.dist / 2.8 / 1000)
           if scope then
             b.tag.Visible = false
@@ -70464,7 +70463,7 @@ function AaFcs.init(G)
     --   最大只画到屏幕高的 64%（同飞机平显）
     do
       local mw = o.msl and AD and AD.W and AD.W[o.msl]
-      local show = false
+      local show, headOn = false, false
       if mw and o.gunDir then
         local sp, on = cam:WorldToViewportPoint(o.origin + o.gunDir * 3000)
         if on and sp.Z > 0 then
@@ -70479,19 +70478,25 @@ function AaFcs.init(G)
           SC.mslC.Size, SC.mslC.Position = UD2(0, d0, 0, d0), bp
           -- 开镜（截图）：大圈绿色、导引头小圈白色（锁上了小圈滑到那一架上，颜色不变——锁没锁看方框）
           SC.mslCS.Color = scope and SCOPE_G or col
+          -- 12-03「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」：小圈没锁停在大圈中间、白色；锁上了滑到那一架身上跟着走、变红
           local hp = bp
           if lk then
             local tp, on2 = cam:WorldToViewportPoint(lk.p)
             if on2 and tp.Z > 0 then hp = UD2(0, tp.X, 0, tp.Y) end
           end
-          local hd = lk and 22 or 26
+          local hd = 26
           if scope then hd = math.floor(vh * 0.037) end   -- 截图上小圈约 0.04 屏高
+          local prev = SC.mslHP
+          if prev and SC.mslH.Visible then hp = prev:Lerp(hp, math.min(1, dt * 14)) end   -- 滑过去，不一下跳到目标上
+          SC.mslHP = hp
           SC.mslH.Size, SC.mslH.Position = UD2(0, hd, 0, hd), hp
-          SC.mslHS.Color = scope and SCOPE_W or col
+          SC.mslHS.Color = col
+          headOn = not scope or lk ~= nil   -- 开镜没锁：正中那个白色小圈就是鼠标（GunSight 的 AaMouse），不再叠一个
         end
       end
+      if not show then SC.mslHP = nil end
       -- 开镜时大圈就是瞄准镜上那个圆（GunSight 的 AaRing，和十字同心、一直在）：这里不再画第二个
-      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show and not scope   -- 开镜：镜里的白色小圈是鼠标（GunSight 的 AaMouse），导引头小圈不画
+      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show and headOn
       local hth = scope and 1 or 1.6
       if SC.mslHS.Thickness ~= hth then SC.mslHS.Thickness = hth end
     end
@@ -84631,6 +84636,11 @@ function Fly.init(G)
     end
     -- 发动机声（用户 11-21：声音要真，SoundLib 的真录音；没载上就没有这一层）：固定翼喷气发动机、直升机休伊的旋翼，坐后面的也听得到
     if G.realLoop then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
+    if st.engSnd then   -- 12-03「飞机发动机太吵」：除了音量小一截，刺耳的高频也压下去（喷气的尖啸、旋翼的哗哗声）
+      local eq = Instance.new("EqualizerSoundEffect")
+      eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
+      eq.Parent = st.engSnd
+    end
     if G.playSound then G.playSound("capture") end
   end
 
@@ -86943,11 +86953,11 @@ function Fly.init(G)
         local tq = math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3)
         local rough = (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
-        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.55   -- × 0.55：12-02 晚用户「飞机发动机噪音太大」
+        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.3   -- 12-02 晚用户「飞机发动机噪音太大」× 0.55，12-03 又说「飞机发动机太吵」再降到 0.3
       else
         local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
         st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.55   -- 同上（「飞机发动机噪音太大」）
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3   -- 同上
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -87416,12 +87426,10 @@ function Fly.init(G)
           st.lock = nil
         end
       end
-      -- 直升机不开吊舱：准星下的那辆（离准星 4° 以内）出白框，按 Y 才锁（见上面 heliManual）
+      -- 直升机不开吊舱：按 Y 锁的是大圈（导引头视场）里离准星最近的那辆（见上面 heliManual）；
+      --   12-03「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」：原来准星压上去（4° 以内）出白框，现在不画框，进了大圈就锁得上
       st.agHover = nil
-      if heliManual(w) and not st.eo and not st.lock then
-        local hv = pickTarget(w)
-        if hv and lookDir():Dot(hv.dir) > math.cos(math.rad(4)) then st.agHover = hv end
-      end
+      if heliManual(w) and not st.eo and not st.lock then st.agHover = pickTarget(w) end
       if not st.lock then
         -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
         if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
@@ -87616,7 +87624,7 @@ function Fly.init(G)
         local locked = st.lockT >= (w.lockTime or 1)
         lockBox.Position, lockBox.Visible = lp, lon
         lockStroke.Color = locked and RGB(255, 80, 70) or HUD
-        lockBox.Size = locked and UDim2.fromOffset(38, 38) or UDim2.fromOffset(52, 52)
+        lockBox.Size = UDim2.fromOffset(44, 44)   -- 12-03「锁定框不要给我变大变小 保持那个大小」
         lockText.Position = lp + UDim2.fromOffset(0, 30)
         lockText.Visible = lon
         -- 距离：MWT 式界面写在准星左边（AirHud），这里只写锁定的状态；无人机照旧带距离
@@ -138561,44 +138569,41 @@ function WtFlight.init(G)
       if not show then tgpL.Visible = false end
     end
     local w = info.w
-    local seekD, seekP = nil, nil   -- 导弹小圈这一帧画多大、在哪（锁定框按它让开）
+    -- 12-03 用户：「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」——
+    --   大圈：导引头能看到、能锁的范围（目标进了这个圈才可能锁住；红外弹也是发射前导引头能转到的最大角度）；
+    --   小圈：导引头此刻对着哪——没锁上停在大圈中间（机头正前方）、白色；锁上了滑到目标身上跟着它走、变红。小圈压在目标上、变红才是真锁上。
+    --   「雷达锁定框不要给我变大变小 保持那个大小 就用这三个锁定就行 其他图标去掉」：空空弹、空地弹（直升机也一样）、制导炸弹都是这一套
+    local guidedBomb = w and w.kind == "bomb" and w.guided == true
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
-    if missile and bon and not st.eo and not st.bsight then
-      local sk = info.seek   -- 空空弹的导引头（Fly.lua，用户 11-28 夜「锁定圈貌似比战雷小」）
-      local locked = (sk and sk.state == "lock") or (not sk and lk and lk.on and lk.locked)
+    if (missile or guidedBomb) and bon and not st.eo and not st.bsight then
+      local sk = info.seek   -- 空空弹的导引头（Fly.lua）：state search / acq / lock
+      local locked
+      if sk then locked = sk.state == "lock" else locked = lk ~= nil and lk.on == true and lk.locked == true and lk.inCone ~= false end
       local col = locked and RED or WHITE
-      -- 大圈：导引头能转到的范围（万向架）；旧式不能离轴的红外弹只有一个圈（战雷的 AIM-9B 那样）。
-      --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
-      --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
-      local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
-      -- 空地弹（地狱火、Kh-29L、攻击、红箭……）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」「飞机目前 准心ui太乱了」：
-      --   空地弹的大圈半径两三百像素，压着整个准星区；对地照战雷看吊舱 / 机头十字就行）；空空弹照旧
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and w.kind ~= "agm"
+      -- 大圈：直升机的空地弹按 Fly.lua inCone 多 20°；最大只画到平显中间的空当里（屏幕高的 64%，12-01「有一些重叠」）。
+      --   制导炸弹的视场在飞机下前方、不在机头前：不画大圈，只画锁上以后压在目标上的小圈
+      local cone = (w.cone or 0) + ((not jet and w.kind == "agm") and 20 or 0)
+      local r0 = math.min(px(cone) * 2, cam.ViewportSize.Y * 0.64)
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, missile and not (sk and sk.caged)
       bigS.Color = col
-      if sk then
-        -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——
-        --   红外弹没锁上时在机头前（随动雷达在雷达锁着的那架上、有头盔的在看着的方向），锁上了跟着目标；雷达弹雷达锁着谁就在谁身上
-        local d0 = math.max(px(sk.r) * 2, 28)
-        seekD, seekP = d0, sk.on and sk.p or bp   -- 锁定框按它让开（下面 ③）
-        smallC.Position, smallC.Visible = sk.on and sk.p or bp, true
-        smallC.Size = UDim2.fromOffset(d0, d0)
-        smallS.Color = col
-        smallS.Thickness = (sk.state == "acq") and 2.2 or 1.6   -- 截获中描粗一点（嗡嗡变响的那一下看得见）
-      else
-        -- 空地弹：小圈看着哪——没目标在大圈中心；锁着滑到目标上
-        local sp = bp
-        if lk and lk.on and lk.p then
-          local kk = locked and 1 or clamp(lk.k or 0, 0, 1)
-          sp = bp:Lerp(lk.p, (lk.seeker == "ir") and kk or (locked and 1 or 0))
-        end
-        smallC.Position, smallC.Visible = sp, true
-        smallC.Size = UDim2.fromOffset(locked and 22 or 26, locked and 22 or 26)
-        seekD, seekP = locked and 22 or 26, sp
-        smallS.Color = col
-        smallS.Thickness = 1.6
-      end
+      -- 小圈：大小固定（空空弹按导引头截获圈 3.4°，放大镜头跟着变大；空地弹 26 像素），锁没锁只换位置和颜色
+      local d0 = sk and math.max(px(sk.r) * 2, 28) or 26
+      local want = bp
+      if locked and lk and lk.on and lk.p then want = lk.p
+      elseif locked and sk and sk.on and sk.p then want = sk.p end
+      -- 滑过去（不一下跳到目标上）：每秒走剩下距离的 14 倍
+      local cur = W.seekCur
+      if not cur or not smallC.Visible then cur = want
+      else cur = cur:Lerp(want, math.min(1, dt * 14)) end
+      W.seekCur = cur
+      local show = missile or locked   -- 制导炸弹：锁上了才有小圈
+      smallC.Position, smallC.Visible = cur, show
+      smallC.Size = UDim2.fromOffset(d0, d0)
+      smallS.Color = col
+      smallS.Thickness = 1.6
     else
       bigC.Visible, smallC.Visible = false, false
+      W.seekCur = nil
     end
     -- 雷达近战模式的扫描区：按机体坐标的角度投到画面上（离机头 800 格的那个面）；竖扫的上头（+50°）多半在画面外，线照样画（屏幕边上截断）
     local zA = G.radarAcmZone and G.radarAcmZone()
@@ -138642,31 +138647,32 @@ function WtFlight.init(G)
       acmZ.Visible = false
     end
 
-    -- ③ 锁定框：距离、接近速度、高度差、目标往哪飞（选的弹没锁、雷达 STT 锁着的也画：雷达锁定跟所选武器无关）
-    local tgt, blk = st.lock, lk
-    if not (blk and blk.on and blk.p and tgt) and st.rdLock and not st.rdLock.mem and st.rdLock.p then
+    -- ③ 雷达锁定框（12-03「雷达锁定框不要给我变大变小 保持那个大小 就用这三个锁定就行 其他图标去掉」）：
+    --   只画雷达锁着的那一架（STT，或者边扫边跟里指定的那条航迹）——导弹 / 空地弹的锁看小圈，不再套框；框一直 30 像素；
+    --   框外照旧三行字（距离、接近速度、高度差）；目标往哪飞的小圈、别的航迹的小方框、直升机那种带刻度的框都去掉
+    local tgt, blk = nil, nil
+    if st.rdLock and not st.rdLock.mem and st.rdLock.p then
       local rp, ron = proj(st.rdLock.p)
-      if ron then blk, tgt = { on = true, p = rp, dist = st.rdLock.dist }, st.rdLock end
+      if ron then
+        local vc = (lk and lk.on and st.lock and st.lock.em == st.rdLock.em) and lk.vc or nil
+        blk, tgt = { on = true, p = rp, dist = st.rdLock.dist, vc = vc }, st.rdLock
+      end
     end
-    -- 边扫边跟：指定的航迹画锁定框（距离、接近速度），别的航迹小方框（12-02）
-    local tws = G.radarTwsTracks and G.radarTwsTracks(st) or {}
-    local nTw = 0
-    for _, tr in ipairs(tws) do
-      local tp, ton = proj(tr.p)
-      if ton then
-        if tr.sel and not (blk and blk.on and blk.p and tgt) then
-          local dv = (tr.v or V()) - (st.vel or V())
-          local u = (tr.p - pos)
-          local vc = (u.Magnitude > 1) and (-dv:Dot(u.Unit) / AD.M) or nil
-          blk, tgt = { on = true, p = tp, dist = u.Magnitude, vc = vc }, { em = tr.em }
-        else
-          nTw += 1
-          local b = twsBox(nTw)
-          b.Position, b.Visible = tp, true
+    if not blk then
+      for _, tr in ipairs(G.radarTwsTracks and G.radarTwsTracks(st) or {}) do
+        if tr.sel then
+          local tp, ton = proj(tr.p)
+          if ton then
+            local dv = (tr.v or V()) - (st.vel or V())
+            local u = (tr.p - pos)
+            local vc = (u.Magnitude > 1) and (-dv:Dot(u.Unit) / AD.M) or nil
+            blk, tgt = { on = true, p = tp, dist = u.Magnitude, vc = vc }, { em = tr.em }
+          end
+          break
         end
       end
     end
-    for i = nTw + 1, #twsBoxes do twsBoxes[i].Visible = false end
+    for i = 1, #twsBoxes do twsBoxes[i].Visible = false end
     -- 来袭的敌方导弹：红菱形、「导弹」、距离；冲我来的还在靠近：顶上闪「规避导弹」
     do
       local inM = st.inMsl
@@ -138707,32 +138713,13 @@ function WtFlight.init(G)
       evade.Text = G.L("规避导弹", "EVADE MISSILE")
     end
     hbox.Visible = false
-    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight and not jet then   -- 直升机：截图那种红框
-      box.Visible = false
-      hbox.Visible = true
-      hbox.Position = blk.p
-      local locked = blk.locked == true or (tgt == st.rdLock)
-      local col = locked and RED or WHITE
-      local blink = locked or (math.floor(t * 4) % 2 == 0)
-      for _, o in ipairs(hparts) do
-        if o:IsA("UIStroke") then o.Color, o.Transparency = col, blink and 0 or 0.7
-        elseif o:IsA("TextLabel") then o.TextColor3 = col
-        else o.BackgroundColor3, o.BackgroundTransparency = col, blink and 0 or 0.7 end
-      end
-      local m = (blk.dist or 0) / AD.M
-      hDist.Text = (m >= 1000) and string.format("%.2f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
-    elseif blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
+    asp.Visible = false
+    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
       box.Visible = true
       box.Position = blk.p
-      -- 用户 12-01「飞机的观瞄锁定 有一些重叠 完全按照战雷的来」：原来导弹小圈（红）比锁定框（绿，30 像素）大一圈、两个缠在一起，
-      --   高度差压在框左下、敌机靠近机头时字压着 ⊕。照战雷：小圈在同一个目标上时框套在小圈外面（同心，留 7 像素），
-      --   距离 / 接近速度 / 高度差三行竖着写在框外、离画面中心远的那一边；目标往哪飞的小圈在框下面
-      local bs = 30
-      if seekD and seekP and smallC.Visible then
-        local dxy = Vector2.new(seekP.X.Offset - blk.p.X.Offset, seekP.Y.Offset - blk.p.Y.Offset)
-        if dxy.Magnitude < 12 then bs = math.max(bs, seekD + 14) end
-      end
-      box.Size = UDim2.fromOffset(bs, bs)
+      box.Size = UDim2.fromOffset(30, 30)
+      boxS.Color = HUD
+      -- 距离 / 接近速度 / 高度差三行竖着写在框外、离画面中心远的那一边（12-01「完全按照战雷的来」）
       local leftSide = blk.p.X.Offset < cam.ViewportSize.X * 0.5 - 4
       local ax = leftSide and 1 or 0
       local ox = leftSide and -7 or 7
@@ -138742,44 +138729,26 @@ function WtFlight.init(G)
         l.Position = UD2(leftSide and 0 or 1, ox, 0, -3 + (i - 1) * 15)
         l.TextXAlignment = al
       end
-      asp.Position = UD2(0.5, 0, 1, 16)
       local m = (blk.dist or 0) / AD.M
       bDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
-      bVc.Text = blk.vc and string.format("%d m/s", math.floor(blk.vc + 0.5)) or ""
       local em = tgt.em
       local root = em and em.Parent and em:FindFirstChild("Root")
+      local vc = blk.vc
       if root then
         local tp = root.CFrame.Position
         local dh = (tp.Y - pos.Y) / AD.M
         bAlt.Text = (math.abs(dh) >= 1000) and string.format("%+.0f km", dh / 1000) or string.format("%+d m", math.floor(dh / 10 + 0.5) * 10)
-        local vT = velOf(em, tp, t)
-        local los = (pos - tp)   -- 从目标看向我
-        if vT.Magnitude > 5 and los.Magnitude > 1 then
-          local u = los.Unit
-          local head = vT.Unit:Dot(u)   -- 1 迎头冲我来、−1 背对我
-          local side = cam.CFrame.RightVector:Dot(vT.Unit)
-          local ang = deg(math.acos(clamp(head, -1, 1)))   -- 0 迎头、180 背对
-          aspLine.Rotation = (side >= 0) and -ang or ang   -- 0°：线朝下（迎头）
-          aspLine.Visible = true
-        else
-          aspLine.Visible = false
+        if not vc then   -- 接近速度：目标的速度（View.lua G.velTrack 平滑过的）和自己的速度在视线上的分量
+          local vT = velOf(em, tp, t)
+          local u = tp - pos
+          if u.Magnitude > 1 then vc = -((vT - (st.vel or V())):Dot(u.Unit)) / AD.M end
         end
       else
         bAlt.Text = ""
-        aspLine.Visible = false
       end
+      bVc.Text = vc and string.format("%d m/s", math.floor(vc + 0.5)) or ""
     else
       box.Visible = false
-    end
-    -- 直升机不开吊舱：准星压到车上、还没锁——同一个框，白的、不闪（12-02 晚，照战雷；按 Y 锁上变红，Fly.lua heliManual）
-    if not hbox.Visible and info.hover and not jet and not st.eo and not st.bsight then
-      hbox.Visible = true
-      hbox.Position = info.hover
-      for _, o in ipairs(hparts) do
-        if o:IsA("UIStroke") then o.Color, o.Transparency = WHITE, 0
-        elseif o:IsA("TextLabel") then o.TextColor3 = WHITE
-        else o.BackgroundColor3, o.BackgroundTransparency = WHITE, 0 end
-      end
     end
 
     -- ④ 航向罗盘
