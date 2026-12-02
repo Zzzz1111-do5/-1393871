@@ -133,9 +133,16 @@ for f in ('UnitModels',):
 #   开着，但改成只在内存紧的时候才卸（StreamOutBehavior = LowMemory（1）：原来 Opportunistic，出了目标半径就卸——飞机一秒上千格，
 #   体素一块块送来又卸掉，没送到的地方露窟窿，一直送、一直卸在 Studio 里一直卡）；目标半径 8192 → 16384 格（从交战区中间看整片体素都在里面）。
 #   没送到的块客户端按远处地形的真高度垫着（Client/HoggarFar.lua voxProbe），不露窟窿；内存紧了 Roblox 照样能卸远处的（12-02 凌晨用户截图内存 6.4 GB）
-services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'true'), ('int', 'StreamingMinRadius', '2048'),
-                                                      ('int', 'StreamingTargetRadius', '16384'), ('token', 'ModelStreamingBehavior', '2'),
-                                                      ('token', 'StreamOutBehavior', '1'), ('token', 'StreamingIntegrityMode', '1')]))
+ws_item = Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'true'), ('int', 'StreamingMinRadius', '2048'),
+                                                ('int', 'StreamingTargetRadius', '16384'), ('token', 'ModelStreamingBehavior', '2'),
+                                                ('token', 'StreamOutBehavior', '1'), ('token', 'StreamingIntegrityMode', '1')])
+# 地形（同 tools/build.luau）：SmoothVoxelsUpgraded 一定要写成 false——Roblox 员工在论坛说这是没做完的功能，开着时 WriteVoxels / FillBlock
+#   这些地形操作慢几千到几万倍（11-24 沙海卡在「正在生成地图」就是它）；地点文件里不写，Studio 新建的地形按它自己的默认值（会开着）。
+#   12-02 用户截图（第四十七包起：帧率 1、服务器 812 毫秒一帧、后台写地形已经降到每帧 1 份）：这个 Python 打包脚本原来没写 Terrain 这一项——
+#   第三十七包是 Lune 打的（有），第三十八包起用这个脚本打的都没有。Decoration、GrassLength 同 build.luau
+ws_item.kids.append(Item('Terrain', 'Terrain', props=[('bool', 'Decoration', 'true'), ('float', 'GrassLength', '1'),
+                                                      ('bool', 'SmoothVoxelsUpgraded', 'false')]))
+services.append(ws_item)
 # 同 tools/build.luau：夜战（开服时 World.lighting 还会再设一遍）；新版光照 LightingStyle = Realistic（0）、PrioritizeLightingQuality = false
 #   （画质档往下降时先保视野距离：用户要视野无限远、M3 上丝滑；游戏脚本写不了这两项，只能写进地点文件）。Technology（弃用）不再写：
 #   原来的 Future（4）读进来对成 Realistic + true，会把 false 盖回去
