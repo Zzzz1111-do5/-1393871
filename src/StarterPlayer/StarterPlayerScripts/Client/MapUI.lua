@@ -305,6 +305,8 @@ function MapUI.init(G)
     return true
   end
   local baseLab = nil
+  local baseInfo = {}    -- [底图的 ImageLabel] = { lab, img, key = 地图|范围, done = 画完了 }
+  local baseCache = {}   -- [地图|范围] = 同上（画完了、换走时藏起来的）
   local satGen = 0
   -- 提前烘好的卫星图（用户 11-29「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」）：上线的游戏里 EditableImage 要实名 +
   --   游戏设置 → 安全里开「允许网格 / 图像 API」，客户端还有内存上限（Studio 都没有），画不出来就是紫黑的错误贴图。
@@ -371,6 +373,12 @@ function MapUI.init(G)
     end
     -- 现画的（Studio 里先画上的底图、细节块）收起来
     if baseLab then baseLab:Destroy() baseLab = nil end
+    for k, e in pairs(baseCache) do   -- 现画过、留着的底图也不要了
+      baseCache[k] = nil
+      e.lab:Destroy()
+      pcall(function() e.img:Destroy() end)
+    end
+    table.clear(baseInfo)
     for key0, t in pairs(tiles) do
       if t.lab then t.lab:Destroy() end
       if t.img then pcall(function() t.img:Destroy() end) end
@@ -390,11 +398,44 @@ function MapUI.init(G)
     satReady = false
     bands.Visible = true
     clearBaked()
-    if baseLab then baseLab:Destroy() baseLab = nil end
+    -- 画好的底图按「哪张图 + 哪个范围」留着（12-02 卡顿排查：上飞机地图范围换成整张大图、下飞机换回交战区，原来每换一次
+    --   512 × 512 的底图就从头算一遍）：换走时藏起来，换回来直接用；换了别的地图的扔掉
+    local want = tostring(Map.id) .. "|" .. (airView and "air" or "ui")
+    if baseLab then
+      local e = baseInfo[baseLab]
+      if e and e.done and e.key ~= want then
+        baseLab.Visible = false
+        baseCache[e.key] = e
+      else
+        baseInfo[baseLab] = nil
+        local oi = e and e.img
+        baseLab:Destroy()
+        if oi then pcall(function() oi:Destroy() end) end
+      end
+      baseLab = nil
+    end
+    for k, e in pairs(baseCache) do
+      if string.sub(k, 1, #tostring(Map.id) + 1) ~= tostring(Map.id) .. "|" then
+        baseCache[k] = nil
+        baseInfo[e.lab] = nil
+        e.lab:Destroy()
+        pcall(function() e.img:Destroy() end)
+      end
+    end
     task.spawn(function()
       task.wait(delay or 1)   -- 开局别的先跑
       if my ~= satGen then return end
       if useBaked() then return end
+      local hit = isStudio and baseCache[want]
+      if hit then   -- 这个范围画过：拿出来用
+        baseCache[want] = nil
+        baseLab = hit.lab
+        baseLab.Visible = true
+        baseInfo[baseLab] = hit
+        satReady = true
+        bands.Visible = false
+        return
+      end
       -- 导入的块可能还在往下传（进服头几秒）：一边等一边照旧（Studio 现画、上线的游戏是色块），等到了换上
       task.spawn(function()
         for _ = 1, 60 do
@@ -416,7 +457,10 @@ function MapUI.init(G)
         return
       end
       baseLab = lab
+      local e = { lab = lab, img = img, key = want, done = false }
+      baseInfo[lab] = e
       if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen and not baked end) and not baked then
+        e.done = true
         satReady = true
         bands.Visible = false
       end
@@ -629,6 +673,7 @@ function MapUI.init(G)
   -- 上了飞机 / 下了飞机：地图范围在整张图和坦克那一块之间换
   game:GetService("RunService").Heartbeat:Connect(function()
     local want = (G.fly ~= nil) and Map.AIRBOX ~= nil
+    if G.mapAirTest ~= nil then want = G.mapAirTest and Map.AIRBOX ~= nil end   -- 测试用：不出飞机也能换范围
     if want ~= airView then
       airView = want
       rebuildAll()

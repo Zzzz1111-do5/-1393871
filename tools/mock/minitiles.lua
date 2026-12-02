@@ -2,6 +2,7 @@
 --   ① 开喷气机（小地图半边 9000 格）：一块 800 格在 216 像素的小地图上十来个像素——画 32 × 32
 --   ② 直升机（4000 格）、开坦克（900 格）：照旧 128 × 128；原来画粗了的那几块按细的重画、换上（块数不变，旧图扔掉）
 --   ③ 换回飞机：已经画细的不变粗（不重画）
+--   ④ 上飞机 / 下飞机（地图范围在交战区和整张大图之间换）：底图按范围留着，换回来不重画
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R = T.R
 local check = T.check
@@ -49,6 +50,33 @@ local n1 = R.editStats.images
 focus(9000, 3)
 check(C.mapTilePx(X, Z) == 128, "③ 换回飞机：已经画细的不变粗")
 check(R.editStats.images == n1, "③ 没有重画（新建图 " .. (R.editStats.images - n1) .. "）")
+-- ④ 上飞机 / 下飞机（地图范围在交战区和整张大图之间换）：画好的底图按范围留着，换回来不重画
+local nI = R.editStats.images
+C.mapAirTest = true
+R.run(3)
+check(C.mapAirView() == true, "④ 上了飞机：地图换成整张大图")
+local nI2 = R.editStats.images
+check(nI2 - nI == 1, "④ 整张大图的底图画了一张（新建图 " .. (nI2 - nI) .. "）")
+local _, readyA = C.mapSatState()
+check(readyA == true, "④ 大图的底图画好了")
+C.mapAirTest = false
+R.run(3)
+check(C.mapAirView() == false, "④ 下了飞机：换回交战区")
+check(R.editStats.images == nI2, "④ 交战区的底图拿留着的用（新建图 " .. (R.editStats.images - nI2) .. "）")
+local _, readyB = C.mapSatState()
+check(readyB == true, "④ 卫星图马上就绪")
+C.mapAirTest = true
+R.run(3)
+check(R.editStats.images == nI2, "④ 再上飞机：大图也拿留着的（新建图 " .. (R.editStats.images - nI2) .. "）")
+local shown, hiddenN = 0, 0
+for _, d in ipairs(C.mapRoot:GetDescendants()) do
+  if d.ClassName == "ImageLabel" and d.Name == "Sat" and d.Size.X.Scale > 0.99 then
+    if d.Visible then shown = shown + 1 else hiddenN = hiddenN + 1 end
+  end
+end
+check(shown == 1 and hiddenN == 1, "④ 底图一张显示着、一张藏着（" .. shown .. " / " .. hiddenN .. "）")
+C.mapAirTest = nil
+R.run(1)
 local errs = R.errors or {}
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 300)) or ""))
 if T.fails > 0 then TEST_CODE = 1 end
