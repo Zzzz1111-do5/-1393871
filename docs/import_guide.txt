@@ -42,6 +42,11 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-02 L 第五十八包（坦克开镜圆形目镜、飞机目标标记按武器过滤；和第五十七包比只换游戏文件）
+    · 坦克开镜：四周暗角改成圆形目镜边框（圆里亮、往外一圈圈平滑变黑，没有台阶），圆外全黑
+    · 飞机：选空空弹时只标空中目标，选空地弹 / 制导炸弹时只标地面目标；选机炮、火箭、普通炸弹时目标只画成红色小点（不带字）
+    · 这次附带的模型只有游戏用得到的（veh、air、wpn、stores、rocks、terrain/dune_arrakis.glb、optics 里座舱 ip_*.glb 和 hud15.glb），
+      舰艇、建筑、雪地、步兵枪械、老的根目录模型都不用导
   12-02 K 第五十七包（直升机锁定、没稳定器的镜头、爬坡下坡、防空炮初速、地空弹射程、对局规则、小地图、告警、烟幕挡热像、出界读秒；和第五十六包比只换游戏文件）
     · 直升机不开吊舱打对地弹（照战雷）：准星压到车上出一个白框，按 Y 锁它（框跟着走，锁上变红），再按 Y 解锁；不再自动挑离准星最近的那辆，
       也不会锁着锁着自己换成别的车（原来丢一下就自动换，激光跟过去、弹就拐去打别的）；激光只照锁上了的那辆
