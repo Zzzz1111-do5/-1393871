@@ -42,6 +42,11 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-02 G 第四十六包（接着优化，画质不动；和第四十五包比只换游戏文件）
+    · 进服的时候（场上已有二十几辆车、飞机）、开局一批电脑车刷出来的时候：原来同一帧里把所有车模一口气建出来（模拟里两千多块零件挤在一帧），
+      那一下会顿；现在一帧最多建两个，十几帧（零点二秒左右）建完——自己开的车照旧马上建
+    · 远处地形：镜头附近查地形块用的那张表，飞着 / 贴地切换时不再重排
+
   12-02 G 第四十五包（接着优化，画质不动；和第四十四包比只换游戏文件）
     · 飞进新的一片时，刚送到的地形块原来要等几秒才「认出来」（远处地形在几千块里一轮轮找），这几秒里远处地形和真地形叠在一起画，
       看着是一块块插来插去的面——现在镜头附近的块每帧都查，刚到的一秒左右就让给真地形（模拟里六千多块没到时 3.6 秒 → 1.2 秒）

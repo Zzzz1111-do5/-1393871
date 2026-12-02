@@ -1478,3 +1478,8 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **voxNear 也认刚到的**：没到的块探到在了就 `voxOK = true`、进 `voxHave`（`inHave` 防重复）；`voxTodo` 里那一条留着（`inTodo` 防重复加），`voxStep` 轮到时删。
     认「刚到」要块里对角两点（224,224）（32,32）都在（流式送地形的单位要是比 256 格小，一角先到）。voxfill ⑨（用测试口子 `G.hoggarFarVoxReset` 从一块都没认过开始，
     6290 块没到）：刚到的一片 3.6 → 1.2 秒让给体素（旧代码同一测试 3.6 秒不过）
+- **G 第四十六包（12-02 上午）**
+  - **View 一帧最多建两个视图**（`addSoon`，`PER_FRAME = 2`）：`Ents` 的 ChildAdded / 初始 GetChildren 原来 `task.defer(add)`，同一帧全建（进服时模拟器里一帧 2038 块零件）；
+    现在超过两个的排进 `pend`，`viewAddQ`（frameConn）每帧再建两个；`Driver == 自己的 UserId` 的照旧马上建。新测试 `viewspread.lua`（先进一个不跑客户端的玩家把电脑车带起来，
+    再让客户端进服；**按 `R.clock()` 分帧数**——模拟器里 `T.join` 这一步内部已经走了好多帧，按「进服后第几步」数会全算进第 0 帧）：每帧最多 240 块、12 帧建完、24 个一个不漏
+  - HoggarFar `voxNear` 的偏移表按半径缓存（飞 / 贴地两张）
