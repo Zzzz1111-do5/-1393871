@@ -261,7 +261,7 @@ function WtHud.init(G)
   local function line(a, b, color, th)
     local d = b - a
     if d.Magnitude < 0.05 then return end
-    box(V3(th or 0.12, th or 0.12, d.Magnitude), CFrame.lookAt((a + b) / 2, b), color, 0, Enum.Material.Neon)
+    return box(V3(th or 0.12, th or 0.12, d.Magnitude), CFrame.lookAt((a + b) / 2, b), color, 0, Enum.Material.Neon)
   end
   local function entModel(id)
     local f = workspace:FindFirstChild("Ents")
@@ -477,13 +477,24 @@ function WtHud.init(G)
     if not A then return end
     local q = (t - A.t0) / 0.55
     if q < 1 then
-      roundAt(A, A.p0 - A.dv * (12 * (1 - q)), A.dv, true)
+      local tip = A.p0 - A.dv * (12 * (1 - q))
+      roundAt(A, tip, A.dv, true)
+      if A.line then   -- 来的那一段跟在弹后面长（原来一开始就整根画好，弹顺着线穿过去）
+        local a0, a1 = A.p0 - A.dv * 9, tip - A.dv * A.rd.L
+        local L = (a1 - a0):Dot(A.dv)
+        A.line.Transparency = (L > 0.05) and 0 or 1
+        if L > 0.05 then A.line.Size, A.line.CFrame = V3(A.line.Size.X, A.line.Size.Y, L), CFrame.lookAt(a0 + A.dv * (L / 2), a0 + A.dv * L) end
+      end
     elseif A.rv and q < 2.2 then   -- 跳弹：顺着弹开的方向飞走、慢下来
       local u = (q - 1) / 1.2
       roundAt(A, A.p0 + A.rv * (6 * (1 - (1 - u) ^ 2)), A.rv, true)
     else
       roundAt(A, A.p0, A.dv, false)
       xr0 = nil
+    end
+    if q >= 1 and A.line and not A.lineDone then   -- 打上了：来的那一段整根
+      A.lineDone = true
+      A.line.Size, A.line.CFrame, A.line.Transparency = V3(A.line.Size.X, A.line.Size.Y, 9), CFrame.lookAt(A.p0 - A.dv * 4.5, A.p0), 0
     end
   end
   local function ease(q) q = math.clamp(q, 0, 1) return 1 - (1 - q) ^ 2.4 end
@@ -1326,7 +1337,7 @@ function WtHud.init(G)
     return b
   end
   local function staticShot(d, yaw, p0, dv, x, pen)
-    line(p0 - dv * 9, p0, RGB(255, 120, 40), 0.16)
+    local inL = line(p0 - dv * 9, p0, RGB(255, 120, 40), 0.16)   -- 来的那一段（有弹模型飞进来时跟在弹后面长：xr0Step）
     local r = pen and physOf(x, d, yaw, x.sub) or nil
     if r then
       -- 车里的物理（12-01）：弹芯 / 射流、破片真走的折线一段段画出来，打到的地方一个红点
@@ -1359,6 +1370,7 @@ function WtHud.init(G)
       ball(p0 + dv * 0.3, 1.9, RGB(255, 46, 36), 0.4)
     end
     box(V3(0.5, 0.5, 0.5), CF(p0), RGB(255, 240, 200), 0, Enum.Material.Neon)
+    return inL
   end
   -- 机枪 / 机炮连着打穿同一辆（用户 11-28「机枪连续贯穿车体的话 x光就同一个角度然后一直放各种子弹打进去的x透视吧」）：
   --   1.5 秒内同一辆的下一发小弹不重画、不换角度——这一发的弹道、弹芯、破片接着画进去，打到的乘员 / 模块按现在的状态改色，镜头停住不绕
@@ -1561,9 +1573,12 @@ function WtHud.init(G)
       xa = xkBuild(m, x, d, yaw, p0, dv, hitP, sub)
       xa.step = xkStep
     else
-      staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
+      local inL = staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
       local rd = roundOf(x)
-      if rd then xr0 = { rd = rd, t0 = os.clock(), p0 = p0, dv = dv } end
+      if rd then
+        xr0 = { rd = rd, t0 = os.clock(), p0 = p0, dv = dv, line = inL }
+        if inL then inL.Transparency = 1 end   -- 弹飞到哪画到哪（xr0Step）
+      end
       if m.r == "ric" then   -- 跳弹：照装甲面的法线反射，弹开的那一截（渐淡的橙线）
         local nn = xrNormal(x, d, p0, dv, yaw)
         if nn and nn.Magnitude > 0.5 then
