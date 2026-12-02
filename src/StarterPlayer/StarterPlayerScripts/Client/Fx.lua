@@ -3459,6 +3459,25 @@ function Fx.init(G)
     gpGrade.TintColor = Color3.new(1, 1 - 0.06 * e, 1 - 0.15 * e)
   end)
   end
+  -- 车上发射地空弹（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：发射筒口一团往前涌、慢慢胀开的白烟，
+  --   筒后面燃气往后冲出一道（后喷），贴地的话掀一圈尘——弹「推开空气离开发射架」的分量；放在 FL 表里（Fx.init 的局部变量快到上限）
+  FL.samLaunch = function(M, dir, tl)
+    if not VL then return end
+    if not FL.samDefs then
+      FL.samDefs = true
+      local TX, ns, cs = VL.TX, VL.ns, VL.cs
+      local FRONT = Enum.NormalId.Front
+      VL.def("samPuff", function() return { tex = TX.SMOKE, life = { 2.6, 4.4 }, spd = { 5, 16 }, spread = 40, dir = FRONT, drag = 2.2, acc = V(0, 1.4, 0), wind = true,
+        rot = 12, wup = true, size = ns(0, 1.6, 0.3, 4.2, 1, 8.5), tr = ns(0, 0.1, 0.5, 0.4, 1, 1), col = cs(RGB(236, 234, 230), RGB(190, 188, 184)), prio = 2 } end, true)
+      VL.def("samBlast", function() return { tex = TX.SMOKE, life = { 1.4, 2.4 }, spd = { 22, 42 }, spread = 18, dir = FRONT, drag = 3.2, acc = V(0, 1, 0), wind = true,
+        rot = 20, size = ns(0, 1.2, 0.4, 3.6, 1, 6.5), tr = ns(0, 0.2, 0.6, 0.55, 1, 1), col = cs(RGB(226, 222, 214), RGB(176, 170, 160)), prio = 2 } end, true)
+    end
+    if tl > 3 then return end
+    local n = (tl <= 1) and 1 or 0.6
+    VL.emit("samPuff", 1, lookCF(M + dir * 1.5, dir), math.floor(10 * n + 0.5))
+    VL.emit("samBlast", 1, lookCF(M - dir * 2.5, -dir), math.floor(8 * n + 0.5))
+    if tl <= 2 then muzzleDust(M - dir * 2, -dir, 0.7, false, tl, false, false, 0.6) end
+  end
   local function vfire(e)
     local big = e.f == "tank" or e.f == "arty"
     local dir = (typeof(e.d) == "Vector3" and e.d.Magnitude > 0.01) and e.d.Unit or V(0, 0, -1)
@@ -3474,6 +3493,7 @@ function Fx.init(G)
         G.acMuzzle(M + dir * 0.3, dir, e.c, key, dd < 40, sight0)
       elseif f == "msl" then
         if tl <= 2 then G.muzzleSmall("a", M + dir * 0.6, dir, key) end
+        FL.samLaunch(M, dir, tl)
       elseif tl <= 2 then
         G.mgMuzzle((VD.W[e.w or ""] and VD.W[e.w or ""].snd == "mg127") and "h" or "r", M + dir * 0.3, dir, key, sight0)
       end

@@ -205,7 +205,25 @@ function GunSight.new(G, sightFrame, gui)
   readyS.Thickness = 1.5
   readyS.Parent = readyB
 
+  local AA_GREEN = RGB(70, 206, 98)   -- 防空瞄准镜的航向带（同防空火控的绿）
   local cur = { fam = nil, famName = nil, mode = "day", col = RGB(14, 14, 14), tr = 0, sig = nil, setMsg = nil, setT = -99, lastR = nil }
+  do   -- 防空瞄准镜的大圆圈（12-02 用户「它是圆形 非常细的线 清晰的线」）：和十字同心、一像素的绿线（UIStroke 描的圆，边缘干净）
+    local f = Instance.new("Frame")
+    f.Name = "AaRing"
+    f.BackgroundTransparency = 1
+    f.AnchorPoint = V2(0.5, 0.5)
+    f.Position = UDim2.fromScale(0.5, 0.5)
+    f.ZIndex = 6
+    f.Visible = false
+    f.Parent = root
+    local cr = Instance.new("UICorner")
+    cr.CornerRadius = UDim.new(0.5, 0)
+    cr.Parent = f
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness = AA_GREEN, 1
+    sk.Parent = f
+    cur.ring = f
+  end
   o.cur = cur
   local COL = {
     day = RGB(14, 14, 14), nv = RGB(10, 18, 10), ir = RGB(206, 236, 206), whot = RGB(238, 238, 238), bhot = RGB(14, 14, 14),
@@ -216,7 +234,7 @@ function GunSight.new(G, sightFrame, gui)
   --   m 光电模式（day / nv / ir / whot / bhot），kit WtOptics.kit 的结果，st 正在开的车（retNight、retLvl、symLvl）
   function o.mode(m, kit, st)
     local tk = st and st.em and st.em:GetAttribute("TreeKey")
-    local name, fam = SD.familyOf(kit, st and st.d and st.d.id, tk)
+    local name, fam = SD.familyOf(kit, st and st.d and st.d.id, tk, st and st.d and st.d.cat)
     cur.famName, cur.fam, cur.mode, cur.kit = name, fam, m, kit
     cur.night = (G.isNight and G.isNight()) and true or false
     cur.east = kit and kit.east == true
@@ -226,6 +244,7 @@ function GunSight.new(G, sightFrame, gui)
     cur.tr = ({ 0, 0.25, 0.5, 0.75 })[((st and st.retLvl) or 0) + 1] or 0
     cur.symTr = ({ 0, 0.3, 0.6, 1 })[((st and st.symLvl) or 0) + 1] or 0
     for _, c in ipairs({ RC, DC, HC, MC }) do c.col, c.tr = col, cur.tr end
+    if fam and fam.aa then HC.col, MC.col = AA_GREEN, AA_GREEN end   -- 防空瞄准镜：顶上航向带是绿的（截图）
     for _, t in ipairs({ rangeT, ammoT, statT, setT }) do t.TextColor3, t.TextTransparency = col, cur.symTr end
     readyS.Color, readyS.Transparency = col, cur.symTr
     readyB.BackgroundColor3 = col
@@ -353,9 +372,38 @@ function GunSight.new(G, sightFrame, gui)
     end
   end
 
+  -- 防空瞄准镜（SightDefs aa，12-02 用户「防空车开镜是这样的」）：横线、竖线铺满全屏、从中心穿过不留空；横线上每 4 密位一格、
+  --   每 8 密位写数（写在线上面），刻度上下都出头、写数的那根长一点。截图上这把尺子是电子分划、按屏幕大小画的（换倍率不缩放）：
+  --   ±32 一共占屏幕高的 0.53，每格（4）0.033 屏高
+  local function drawAa(c, P, L)
+    local H = P.vp.Y
+    c.line(-P.hw - 4, 0, P.hw + 4, 0)
+    c.line(0, -P.hh - 4, 0, P.hh + 4)
+    local u = H * 0.033 / L.step   -- 一个单位多少像素
+    local lenL, lenS = math.max(H * 0.022, 7), math.max(H * 0.014, 4)
+    local k = L.step
+    while k <= L.ext + 1e-6 do
+      local x = k * u
+      if x > P.hw then break end
+      local lab = (k % L.label) == 0
+      local len = lab and lenL or lenS
+      for s = -1, 1, 2 do
+        c.line(s * x, -len, s * x, len)
+        if lab then c.text(s * x, -lenL - math.max(H * 0.016, 9), tostring(k), 12) end
+      end
+      k += L.step
+    end
+  end
+
   local function drawReticle(fam, P, info)
     RC.begin()
-    if fam then
+    local isAa = fam ~= nil and fam.aa == true
+    cur.ring.Visible = isAa
+    if isAa then
+      drawAa(RC, P, fam.lat)
+      local d = math.floor(P.vp.Y * 0.43 + 0.5)   -- 截图上圆的半径约 0.215 屏高
+      cur.ring.Size = UDim2.fromOffset(d, d)
+    elseif fam then
       local classic = fam.ladder ~= nil
       drawLat(RC, P, fam.lat, classic)
       drawCenter(RC, P, fam)

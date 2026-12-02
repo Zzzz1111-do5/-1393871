@@ -104,38 +104,40 @@ AirDefs.W = {
   kh29 = { kind = "agm", dmg = 1400, splash = 26, speed = 330, range = 2200, lockTime = 1.5, cone = 20, turn = 18, burn = 6, life = 10, vs = VS_AGM,
     shape = { L = 10.9, d = 1.06, fin = 1.6 } },
 
+  -- 12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」：地空弹 ramp（发动机推力从零涨到满要几秒，见 motorAcc）；
+  --   ejT：先被抛射药推出发射筒、不点火飞一小会儿（毒刺、前卫-2 这种单兵弹的筒；红旗-17 垂直冷发射弹到空中）再点火——Armor.lua 照这个发
   -- 铠甲-S1 的 57E6 地空导弹（地面车发射；车上的弹药数在 VehDefs.W.s57e6，服务器 Armor.lua 按这里的速度、转弯飞；客户端照 shape 画）：
   --   弹长 3.2 米、助推器直径 0.17 米，两级、无线电指令制导（kind sam：热诱弹不骗它）
-  s57e6 = { kind = "sam", dmg = 520, splash = 18, speed = 900, range = 6000, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+  s57e6 = { kind = "sam", ramp = 0.35, dmg = 520, splash = 18, speed = 900, range = 6000, turn = 50, burn = 5, life = 13, vs = VS_AAM,
     shape = { L = 9.0, d = 0.48, fin = 0.8 } },
   -- 9K31「箭-1」的 9M31 地空导弹（11-27，地面车 strela1 发射；车上的弹药数在 VehDefs.W.s9m31）：1.8 米、0.12 米、30 公斤，
   --   非制冷硫化铅红外导引头（seeker ir：Air.lua 的热诱弹骗得了它），最大速度约 420 米 / 秒、射程约 4.2 公里——比针-V 慢、近、转得笨；
   --   发动机、过载、掉速直接写在这里（不进下面的 MOTOR 表）
-  s9m31 = { kind = "sam", seeker = "ir", dmg = 380, splash = 11, speed = 350, range = 2000, turn = 35, burn = 3, g = 14, bleed = 0.2, smoke = "med",
+  s9m31 = { kind = "sam", ramp = 0.3, seeker = "ir", dmg = 380, splash = 11, speed = 350, range = 2000, turn = 35, burn = 3, g = 14, bleed = 0.2, smoke = "med",
     life = 7, vs = VS_AAM, shape = { L = 5.0, d = 0.34, fin = 0.7 } },
   -- Type 625 的短程防空导弹（出口型 FB-10A：外界说法射程 10 公里上下、红外导引头带抗干扰；车上四枚，VehDefs.W.sfb10）：
   --   比 9M31 快、远、转得灵；双色红外（热诱弹不好骗：Air.lua flare 按 band）
-  sfb10 = { kind = "sam", seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 2600, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
+  sfb10 = { kind = "sam", ramp = 0.3, seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 2600, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
     mt = "bs", dv = 0.95, out = 0.3, life = 8, vs = VS_AAM, shape = { L = 5.6, d = 0.3, fin = 0.6 } },
 
   -- 12-02（用户发的十个防空车模型「加」）：新加的几种地空弹（地面车发射，车上的弹药数在 VehDefs.W 同名的项；数值和上面几种一个比例尺）
   --   红旗-17：2.9 米、0.235 米、165 公斤，约 850 米 / 秒、射程 1.5～15 公里，无线电指令制导（kind sam、没有 seeker：热诱弹不骗它）；垂直冷发射
-  shq17 = { kind = "sam", dmg = 520, splash = 17, speed = 780, range = 5000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
+  shq17 = { kind = "sam", ejT = 0.4, ramp = 0.3, dmg = 520, splash = 17, speed = 780, range = 5000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
     life = 12, vs = VS_AAM, shape = { L = 8.1, d = 0.66, fin = 0.9 } },
   --   FK-1000（FK-2000 的导弹）：两级、指令制导，射程约 1.2～22 公里；助推器烧完扔掉（发动机、掉速在下面 MOTOR 表，同 57E6 一路）
-  sfk1000 = { kind = "sam", dmg = 500, splash = 16, speed = 880, range = 6200, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+  sfk1000 = { kind = "sam", ramp = 0.35, dmg = 500, splash = 16, speed = 880, range = 6200, turn = 50, burn = 5, life = 13, vs = VS_AAM,
     shape = { L = 8.4, d = 0.5, fin = 0.8 } },
   --   MIM-146 ADATS：2.05 米、0.152 米、51 公斤，3 马赫以上、对空约 10 公里，激光驾束（没有 seeker：热诱弹不骗它）
-  sadats = { kind = "sam", dmg = 560, splash = 14, speed = 880, range = 4000, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
+  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 4000, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
     life = 9, vs = VS_AAM, shape = { L = 5.8, d = 0.43, fin = 0.6 } },
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
-  saim120 = { kind = "sam", dmg = 560, splash = 16, speed = 720, range = 6000, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
+  saim120 = { kind = "sam", ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 6000, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
-  sqw2 = { kind = "sam", seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 2400, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
+  sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 2400, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   --   「毒刺」FIM-92（猎豹 1A2）：1.52 米、0.07 米、10.1 公斤，2.2 马赫、射程约 4.8 公里，红外 / 紫外双色
-  sfim92 = { kind = "sam", seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 2200, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
+  sfim92 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 2200, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.3, d = 0.2, fin = 0.5 } },
 
   akd10 = { kind = "agm", dmg = 900, splash = 10, speed = 380, range = 2400, lockTime = 1.2, cone = 25, turn = 40, burn = 6, life = 9, vs = VS_AGM,
@@ -348,14 +350,24 @@ function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
   local burn = math.max(w.burn or 3, 0.5)
   local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
+  local a, seg
   if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
     return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
   elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
-    return w.speed * (w.dv or 0.95) / burn
+    a, seg = w.speed * (w.dv or 0.95) / burn, burn
   elseif t < burn * bf then   -- 助推：前 bf（默认 35%）一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-    return w.speed * (w.dv or 0.9) / (burn * bf)
+    a, seg = w.speed * (w.dv or 0.9) / (burn * bf), burn * bf
+  else
+    return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
   end
-  return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
+  -- 推力起来要时间（地空弹的 ramp 秒，12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：点着以后推力从零
+  --   涨到满（弹先慢慢离开发射筒、再猛地窜出去），少加的那一截在这一段后面补上——这一段的速度增量不变，射程、拦截照旧
+  local rp = w.ramp
+  if rp and rp > 0 and seg > rp * 1.5 then
+    if t < rp then return a * (t / rp) ^ 1.5 end
+    return a * (1 + 0.6 * rp / (seg - rp))
+  end
+  return a
 end
 -- 尾烟浓不浓（low / med / heavy）：巡航弹起飞那一下是助推器的浓烟
 function AirDefs.smokeOf(w, t)

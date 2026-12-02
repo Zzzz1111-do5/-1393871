@@ -45,6 +45,8 @@ function AaFcs.init(G)
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
   local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
+  -- 开镜（防空瞄准镜，12-02 用户「防空车开镜是这样的」+ 截图）：符号一律绿色细线、导引头小圈白色，框边不写字
+  local SCOPE_G, SCOPE_D, SCOPE_W = RGB(70, 206, 98), RGB(62, 130, 80), RGB(240, 240, 236)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
 
   local gui = Instance.new("ScreenGui")
@@ -99,6 +101,7 @@ function AaFcs.init(G)
     local b = boxes[i]
     if b then return b end
     b = { f = frame(gui, UD2(0, 40, 0, 40), nil, INK, 1, Vector2.new(0.5, 0.5)), c = {} }
+    b.f.Name = "AaBox"
     for _, k in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
       table.insert(b.c, frame(b.f, UD2(0.3, 0, 0, 2), UD2(k[1], 0, k[2], 0), HOST, 0, Vector2.new(k[1], k[2])))
       table.insert(b.c, frame(b.f, UD2(0, 2, 0.3, 0), UD2(k[1], 0, k[2], 0), HOST, 0, Vector2.new(k[1], k[2])))
@@ -109,6 +112,15 @@ function AaFcs.init(G)
     b.dm.Visible = false
     b.t = label(b.f, UD2(0, 200, 0, 14), UD2(0.5, 0, 1, 4), 12, HOST, Vector2.new(0.5, 0))
     b.tag = label(b.f, UD2(0, 80, 0, 14), UD2(0.5, 0, 0, -4), 12, LOCKC, Vector2.new(0.5, 1), FONTB)
+    -- 开镜时的样子（截图）：整个方框一圈细绿线；雷达看得见、还没锁的，框里一个小三角
+    b.sq = stroke(b.f, SCOPE_G, 1)   -- 一像素：截图上的框是很细、很清楚的线
+    b.sq.Enabled = false
+    b.tri = {}
+    for k = 1, 3 do
+      local f = frame(b.f, UD2(0, 10, 0, 1.5), UD2(0.5, 0, 0.5, 0), SCOPE_G, 0, Vector2.new(0.5, 0.5))
+      f.Visible = false
+      b.tri[k] = f
+    end
     boxes[i] = b
     return b
   end
@@ -117,6 +129,35 @@ function AaFcs.init(G)
     b.col = col
     for _, f in ipairs(b.c) do f.BackgroundColor3 = col end
     b.t.TextColor3 = col
+    b.sq.Color = col
+    for _, f in ipairs(b.tri) do f.BackgroundColor3 = col end
+  end
+  -- 开镜 / 不开镜换框的样子（变了才写）；tri：画不画小三角，px：框多大
+  local function boxScope(b, scope, tri, px)
+    if b.scope ~= scope then
+      b.scope = scope
+      b.sq.Enabled = scope
+      for _, f in ipairs(b.c) do f.Visible = not scope end
+      b.t.Visible = not scope
+    end
+    tri = scope and tri
+    if b.triOn ~= tri or (tri and b.triPx ~= px) then
+      b.triOn, b.triPx = tri, px
+      local s = px * 0.42
+      local h = s * 0.866
+      local th = 1
+      -- 底边、左边、右边（等边三角形，重心在框中心）
+      local seg = { { 0, h / 3, s, 0 }, { -s / 4, -h / 6, s, -60 }, { s / 4, -h / 6, s, 60 } }
+      for k, f in ipairs(b.tri) do
+        f.Visible = tri
+        if tri then
+          local q = seg[k]
+          f.Position = UD2(0.5, q[1], 0.5, q[2])
+          f.Size = UD2(0, q[3], 0, th)
+          f.Rotation = q[4]
+        end
+      end
+    end
   end
   local arrows = {}
   local function arrow(i)
@@ -785,6 +826,10 @@ function AaFcs.init(G)
       if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
     end
     local res = { locked = locked ~= nil, mem = rad.mem ~= nil }
+    -- 开着瞄准镜（Drive 传 scope）：防空瞄准镜那套绿色符号（12-02 截图）——锁着的一个大方框、看得见没锁的小方框带三角，不写字
+    local scope = o.scope == true
+    local stk = scope and 1 or 0.5   -- 开镜：状态字细细的、不描边（同吊舱那几行字）
+    if status.TextStrokeTransparency ~= stk then status.TextStrokeTransparency = stk end
     -- 方框、屏幕边箭头（雷达看得见的敌方目标、锁着的那个）
     local nb, na = 0, 0
     for _, t in ipairs(list) do
@@ -797,15 +842,21 @@ function AaFcs.init(G)
           local b = box(nb)
           local px = math.clamp(2400 / math.max(sp.Z, 1) * (70 / cam.FieldOfView), 26, 70)
           if t.mun then px = math.max(px, 30) end
+          if scope then px = (t == locked) and math.floor(vp.Y * 0.11) or math.floor(vp.Y * 0.045) end   -- 截图：锁着的 0.13 屏高、没锁的 0.045
           b.f.Size = UD2(0, px, 0, px)
           b.f.Position = UD2(0, sp.X, 0, sp.Y)
           b.f.Visible = true
           local col = (t == locked) and LOCKC or ((t == cur) and AMBER or (t.mun and MUNC or HOST))
           if not t.inRange then col = RGB(170, 120, 110) end
+          if scope then col = t.mun and MUNC or ((t.inRange or t == locked) and SCOPE_G or SCOPE_D) end
           boxColor(b, col)
           b.dm.Visible = t.mun ~= nil
+          boxScope(b, scope, t ~= locked and not t.mun, px)
           b.t.Text = string.format("%s  %.1f km", typeName(t), t.dist / 2.8 / 1000)
-          if t == locked then
+          if scope then
+            b.tag.Visible = false
+            if t == locked then b.f.Visible = not rad.mem or (tnow % 0.4) < 0.25 end   -- 跟不住：方框闪
+          elseif t == locked then
             b.tag.Text = rad.mem and L("记忆", "MEM") or L("锁定", "LOCK")
             b.tag.Visible = (tnow % 0.6) < (rad.mem and 0.3 or 0.42)
             b.f.Visible = not rad.mem or (tnow % 0.4) < 0.25   -- 跟不住：方框漂着、闪
@@ -826,7 +877,7 @@ function AaFcs.init(G)
           local r = math.min(vp.X, vp.Y) * 0.42
           a.Position = UD2(0, cx + math.sin(ang) * r, 0, cy - math.cos(ang) * r)
           a.Rotation = math.deg(ang)
-          a.TextColor3 = (t == locked) and LOCKC or (t.mun and MUNC or HOST)
+          a.TextColor3 = t.mun and MUNC or (scope and SCOPE_G or ((t == locked) and LOCKC or HOST))
           a.Visible = true
         end
       end
@@ -850,18 +901,23 @@ function AaFcs.init(G)
           local lk = lockId and find(lockId)
           local col = lk and LOCKC or RGB(255, 255, 255)
           SC.mslC.Size, SC.mslC.Position = UD2(0, d0, 0, d0), bp
-          SC.mslCS.Color = col
+          -- 开镜（截图）：大圈绿色、导引头小圈白色（锁上了小圈滑到那一架上，颜色不变——锁没锁看方框）
+          SC.mslCS.Color = scope and SCOPE_G or col
           local hp = bp
           if lk then
             local tp, on2 = cam:WorldToViewportPoint(lk.p)
             if on2 and tp.Z > 0 then hp = UD2(0, tp.X, 0, tp.Y) end
           end
           local hd = lk and 22 or 26
+          if scope then hd = math.floor(vh * 0.037) end   -- 截图上小圈约 0.04 屏高
           SC.mslH.Size, SC.mslH.Position = UD2(0, hd, 0, hd), hp
-          SC.mslHS.Color = col
+          SC.mslHS.Color = scope and SCOPE_W or col
         end
       end
-      SC.mslC.Visible, SC.mslH.Visible = show, show
+      -- 开镜时大圈就是瞄准镜上那个圆（GunSight 的 AaRing，和十字同心、一直在）：这里不再画第二个
+      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show
+      local hth = scope and 1 or 1.6
+      if SC.mslHS.Thickness ~= hth then SC.mslHS.Thickness = hth end
     end
     -- 提前量（锁着的按跟踪点：抖、多路径偏低都会带到提前量上）
     lead.Visible, leadLine.Visible, leadT.Visible = false, false, false
@@ -878,8 +934,12 @@ function AaFcs.init(G)
         lead.Visible = true
         lead.Position = UD2(0, sp.X, 0, sp.Y)
         local col = locked and LOCKC or (onT and GOOD or AMBER)
+        if scope then col = onT and SCOPE_G or SCOPE_W end   -- 开镜：提前量是一个白色细圈（压上了变绿），不拉连线、不写飞行时间
+        local lth = scope and 1 or 2
+        if leadS.Thickness ~= lth then leadS.Thickness = lth end
         leadS.Color, leadDot.BackgroundColor3 = col, col
         local tp, on2 = cam:WorldToViewportPoint(curP)
+        if scope then on2 = false end
         if on2 and tp.Z > 0 then
           local dx, dy = sp.X - tp.X, sp.Y - tp.Y
           local len = math.sqrt(dx * dx + dy * dy)
@@ -891,7 +951,7 @@ function AaFcs.init(G)
             leadLine.BackgroundColor3 = col
           end
         end
-        leadT.Visible = true
+        leadT.Visible = not scope
         leadT.Position = UD2(0, sp.X + 14, 0, sp.Y)
         leadT.Text = string.format("%.1fs", tof)
         leadT.TextColor3 = col
@@ -904,11 +964,15 @@ function AaFcs.init(G)
         local tag = rad.mem and L("记忆", "MEM") or ((rd and not rOn) and L("光电锁定", "EO LOCK") or L("锁定", "LOCK"))
         status.Text = string.format("%s  %.1f km", tag, cur.dist / 2.8 / 1000)
         status.TextColor3 = LOCKC
+        if scope then   -- 开镜：只写距离（锁没锁看方框）
+          status.Text = string.format("%.1f km", cur.dist / 2.8 / 1000)
+          status.TextColor3 = SCOPE_G
+        end
         if o.samRange and cur.dist > o.samRange then   -- 地空弹：锁着的还在射程外（发不出去，Drive 那边同样拦）
           status.Text = status.Text .. "  ·  " .. L("超出射程", "OUT OF RANGE")
           status.TextColor3 = RGB(170, 120, 110)
         end
-      elseif onT then
+      elseif onT and not scope then
         status.Text = L("对准", "ON TARGET")
         status.TextColor3 = GOOD
       else

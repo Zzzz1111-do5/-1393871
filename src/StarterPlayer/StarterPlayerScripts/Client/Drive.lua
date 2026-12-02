@@ -2545,6 +2545,19 @@ function Drive.init(G)
       st.kick = st.kickA * 0.3
       st.fireT = t
       st.hazeT = t   -- 炮口烟、开炮那一糊只给单发的炮（用户 11-29「开镜打机炮会闪白色圈」：机炮每发都涌一圈烟，一闪一闪）
+    elseif w.kind == "sam" then
+      -- 地空弹出筒（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：燃气把车身推一下、镜头一顿
+      --   （比主炮轻、比机炮重；发射筒在哪边，那边往下一沉）
+      if G.shake then G.shake(0.12) end
+      local S = st.sus
+      if S then
+        local rel = math.rad(st.ty or 0)
+        S.vp = (S.vp or 0) + 0.28 * math.cos(rel)
+        S.vr = (S.vr or 0) + 0.2 * math.sin(rel) + 0.12 * (math.random() - 0.5)
+      end
+      st.kickA, st.kickT = 0.28, 0
+      st.kick = st.kickA * 0.3
+      st.fireT = t
     end
     if ammo then   -- 本地先扣（服务器的数半秒后来校正）
       ammo[1] -= 1
@@ -2930,7 +2943,8 @@ function Drive.init(G)
         local sam = wa.kind == "sam"
         local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or wa.speed, g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = wa.range or 2000,
           look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em,
-          msl = sam and weaponId() or nil, gunDir = gl, samRange = sam and (wa.range or 6000) or nil })   -- 地空导弹：准星上画飞机那种大圈小圈（只是界面，12-02）；射程外状态行写出来
+          msl = sam and weaponId() or nil, gunDir = gl, samRange = sam and (wa.range or 6000) or nil,   -- 地空导弹：准星上画飞机那种大圈小圈（只是界面，12-02）；射程外状态行写出来
+          scope = st.sight == true })   -- 开着瞄准镜：防空瞄准镜那套绿色符号（12-02「防空车开镜是这样的」）
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
     end

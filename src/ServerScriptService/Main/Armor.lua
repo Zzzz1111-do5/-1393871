@@ -809,8 +809,12 @@ function Armor.init(G)
         lp = (mz * CF(e.samSide * 1.3, 0.2, 2.0)).Position
         v0 = gdir * 80 + V(0, 12, 0)
       end
-      local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = aw.life or 13,
-        step = G.airGuideMissile, age = 0, tgt = tg, tgId = tg.id, byEnt = e.id })
+      -- 出筒（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：抛射的（AirDefs ejT：单兵弹的筒、垂直冷发射）先不点火
+      --   飞 ejT 秒（往下坠一点 / 弹到空中），客户端这时候不喷火；点火以后推力按 ramp 涨起来（AirDefs.motorAcc）
+      local ejT = aw.ejT
+      if ejT and not (sm and sm.up) then v0 = gdir * 60 + V(0, 6, 0) end   -- 抛射药推出来比导轨上冲出去慢
+      local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
+        step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id })
       if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
       G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then
