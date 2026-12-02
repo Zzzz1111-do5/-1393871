@@ -3111,7 +3111,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 22:09 2419ced"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 22:14 184c2a5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -49768,7 +49768,7 @@ function Air.init(G)
         local tgo = dist / math.max(s.vel.Magnitude, 1)
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * math.min(tgo, 6)
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
       end
       return
     end
@@ -49792,7 +49792,7 @@ function Air.init(G)
       if s.tgt == ref and s.notchT > 0.5 then
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * 0.5
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
       end
     end
   end
@@ -49840,7 +49840,7 @@ function Air.init(G)
       s.fixT = (s.fixT or 0) + dt
       if s.fixT > 0.15 then
         s.fixT = 0
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
       end
       return false
     end
@@ -50004,12 +50004,12 @@ function Air.init(G)
     if tp then spd = math.max(1, spd - 0.15 * aL * aL / ((w.g or 30) * GRAV) * dt) end
     s.vel = vel.Unit * spd
     s.acc = aUsed   -- 客户端按它接着预测（shotFix 带过去）
-    if lost then G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true }) end
+    if lost then G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true }) end
     -- 客户端画的弹按服务器的位置校一下：每 0.1 秒（原来 0.3 秒，中间猜错了就一顿一顿往回拽），带上加速度（客户端照它接着弯）
     s.fixT = (s.fixT or 0) + dt
     if s.fixT >= 0.099 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, a = s.acc })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, a = s.acc })
     end
     return false
   end
@@ -50049,7 +50049,7 @@ function Air.init(G)
     s.fixT = (s.fixT or 0) + dt
     if s.fixT > 0.4 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
@@ -50393,7 +50393,7 @@ function Air.init(G)
         if (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance then   -- G.flareRoll：测试里把运气定死
           s.tgt = { decoy = true, pos = p - (e.vel or V()) * 0.15, vel = (e.vel or V()) * 0.35 + V(0, -10, 0) }
           s.tgId = nil
-          G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+          G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
         end
       end
     end
@@ -51736,7 +51736,7 @@ function Armor.init(G)
     s.fixT = (s.fixT or 0) - dt
     if s.fixT <= 0 then
       s.fixT = 0.15
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
@@ -52889,7 +52889,7 @@ function Armory.init(G)
     s.fixT = (s.fixT or 0) - dt
     if s.fixT <= 0 then
       s.fixT = 0.15
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
@@ -69549,7 +69549,7 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "coach", function(dt) if G.stepCoach then G.stepCoach(dt) end end },   -- 新手指导：按键提示、三步卡、目标箭头、队友 / 空车标记
   { "daynight", function(dt) if G.stepDayNight then G.stepDayNight(dt) end end },   -- 昼夜更替（DayNight.lua）
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
-  { "mslcam", function() if G.stepMslCam then G.stepMslCam() end end } }   -- 导弹视角小窗
+  { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end } }   -- 导弹视角小窗
 RunService.RenderStepped:Connect(function(dt)
   if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
     G.longFrames = (G.longFrames or 0) + 1
@@ -91245,23 +91245,36 @@ function Fx.init(G)
     --   急转的时候就是一段段直线连着拐角。现在：两次校正之间速度转了多少 → 转弯角速度（omAx、om）和加减速（acc），下一次校正之前照着接着转；
     --   本地的速度、位置都是慢慢跟上去（stepShots）。差太远（掉线、刚出来）才一下跳过去
     local now = os.clock()
-    if (s.p - e.p).Magnitude > 300 then
-      s.p, s.v, s.pErr = e.p, e.v, nil
-    else
-      s.pErr = e.p - s.p
+    -- 12-03 用户「按l跟着导弹的时候 导弹是一下一下往前走的 不顺滑」：服务器发来的是它发出那一刻的位置，到这边已经过了几十毫秒
+    --   （网络单程 + 排队）——导弹一秒两千多格，等于每 0.1 秒把本地的弹往回拽一两百格，再追上去：跟着看就是一顿一顿往前走。
+    --   现在服务器带上发出的时刻（ts），这里按速度、加速度往前推到「现在」再比
+    local ep, ev = e.p, e.v
+    if type(e.ts) == "number" then
+      local age = math.clamp(workspace:GetServerTimeNow() - e.ts, 0, 0.35)
+      if age > 0 then
+        local a = (typeof(e.a) == "Vector3") and e.a or Vector3.zero
+        ep = e.p + e.v * age + a * (0.5 * age * age)
+        local nv = e.v + a * age
+        if nv.Magnitude > 1 then ev = nv.Unit * e.v.Magnitude end
+      end
     end
-    if s.vFix and s.tFix and now - s.tFix > 0.05 and e.v.Magnitude > 1 and s.vFix.Magnitude > 1 then
+    if (s.p - ep).Magnitude > 300 then
+      s.p, s.v, s.pErr = ep, ev, nil
+    else
+      s.pErr = ep - s.p
+    end
+    if s.vFix and s.tFix and now - s.tFix > 0.05 and ev.Magnitude > 1 and s.vFix.Magnitude > 1 then
       local dtF = now - s.tFix
-      local c = math.clamp(s.vFix.Unit:Dot(e.v.Unit), -1, 1)
-      local ax = s.vFix:Cross(e.v)
+      local c = math.clamp(s.vFix.Unit:Dot(ev.Unit), -1, 1)
+      local ax = s.vFix:Cross(ev)
       if ax.Magnitude > 1e-6 and c < 0.99999 then
         s.omAx, s.om = ax.Unit, math.min(math.acos(c) / dtF, math.rad(120))
       else
         s.om = nil
       end
-      s.acc = math.clamp((e.v.Magnitude - s.vFix.Magnitude) / dtF, -2000, 2000)
+      s.acc = math.clamp((ev.Magnitude - s.vFix.Magnitude) / dtF, -2000, 2000)
     end
-    s.vFix, s.tFix, s.vT = e.v, now, e.v
+    s.vFix, s.tFix, s.vT = ev, now, ev
     -- 服务器按物理飞（11-29）：带来这一刻的加速度（横向过载 + 重力压下来的那份），下一次校正之前照它接着弯——比两次校正之间估的角速度准
     s.aT = (typeof(e.a) == "Vector3") and e.a or nil
   end
@@ -92483,39 +92496,45 @@ function GunSight.new(G, sightFrame, gui)
   --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
   -- 12-02 晚又说「改成圆形边框」：坦克瞄准镜也用圆的（中间一个圆的清楚区，边上一圈渐暗，外面全黑——像目镜），同防空镜那套圆环；
   --   圆环两两重叠一倍宽（每一点都被相邻两圈盖住，各取一半的不透明度）：原来一圈挨一圈，抗锯齿在圈和圈之间留下细亮缝、看得出台阶
-  local NVIG_R = 48
+  -- 12-03 用户「然后开镜不行」（防空车开镜截图）：48 圈叠出来的渐变在真机上整片画面都是一道道细圈（每一圈描边的内沿抗锯齿都留一条线），
+  --   防空镜从屏幕高 33% 往外就开始叠，整个镜里全是圈。改成：一个干净的圆框——圆外一整圈纯黑（一个描边，没有接缝），
+  --   贴着圆边往里只有很窄的一小段渐暗（几圈套着往外伸到黑框底下：每圈只露出一条内沿、外沿压在黑框下面，不会两圈对缝）
+  local NVIG_R = 5
   local VIGR = {}
   for i = 1, NVIG_R do
-    local u = (i - 0.5) / NVIG_R
-    local op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15   -- 这一圈那里要多黑（S 形）
-    local r = vigRing(math.sqrt(1 - op), "VigR")       -- 两圈叠着：各 1 − √(1 − op)，叠出来正好 op
+    -- 从里往外第 i 圈：叠到这一圈时总共要多黑（S 形），这一圈自己的不透明度 = 1 − (1 − 总的) / (1 − 前面的)
+    local function tot(k) local u = k / (NVIG_R + 1) return 0.92 * (u * u * (3 - 2 * u)) end
+    local a = 1 - (1 - tot(i)) / (1 - tot(i - 1))
+    local r = vigRing(1 - a, "VigR")
     r.f.Visible = false
     VIGR[i] = r
   end
-  local vigOut = vigRing(0, "VigOut")   -- 坦克镜：圆外面全黑（盖到屏幕边、四个角）
+  local vigOut = vigRing(0, "VigOut")   -- 圆外面全黑（盖到屏幕边、四个角）
+  vigOut.f.ZIndex = 5
   vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp, round)   -- round：防空镜（大、慢慢暗，上下边只暗一点）；不是：坦克镜（目镜那样的圆框）
+  local function layoutVig(vp, round)   -- round：防空镜（圆大，只有四个角、上下边黑）；不是：坦克镜（目镜那样的圆框）
     local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
     if sig == vigSig then return end
     vigSig = sig
-    local r0, band = vp.Y * 0.33, vp.Y * 0.74
-    if not round then r0, band = vp.Y * 0.40, vp.Y * 0.12 end
-    local step = band / NVIG_R
+    local R, band
+    if round then
+      R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.9   -- 对角线的 0.9：四个角黑、上下左右边亮着
+      band = vp.Y * 0.07
+    else
+      R, band = vp.Y * 0.47, vp.Y * 0.035
+    end
     for i, v in ipairs(VIGR) do
-      local d = 2 * (r0 + (i - 1) * step)
-      v.f.Size = UDim2.fromOffset(d, d)
+      local rin = R - band * (NVIG_R - i + 1) / NVIG_R   -- 第 i 圈的内沿（越往外的圈越靠圆边）
+      v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
       v.c.CornerRadius = UDim.new(0.5, 0)
-      v.s.Thickness = step * 2 + 0.5
+      v.s.Thickness = R - rin + 3   -- 往外伸到黑框底下 3 像素
       v.f.Visible = true
     end
-    vigOut.f.Visible = not round
-    if not round then
-      local d = 2 * (r0 + band)
-      vigOut.f.Size = UDim2.fromOffset(d, d)
-      vigOut.c.CornerRadius = UDim.new(0.5, 0)
-      vigOut.s.Thickness = math.max(vp.X, vp.Y)
-    end
+    vigOut.f.Size = UDim2.fromOffset(2 * R, 2 * R)
+    vigOut.c.CornerRadius = UDim.new(0.5, 0)
+    vigOut.s.Thickness = math.max(vp.X, vp.Y)
+    vigOut.f.Visible = true
   end
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
@@ -112452,8 +112471,17 @@ function MslCam.init(G)
       hint.Visible = false
     end
   end)
-  pcall(function()
-    RunService:BindToRenderStep("IAMslFollow", Enum.RenderPriority.Last.Value + 5, function(dt)
+  -- 跟着导弹的镜头（12-03 用户「按l跟着导弹的时候 导弹是一下一下往前走的 不顺滑」）：原来在渲染步骤最后（Last + 5）按弹的位置摆，
+  --   弹本身在每帧的主循环（Fx.lua stepShots）里挪——两边谁先谁后不一定，镜头和弹差出一帧（一秒两千多格的弹，一帧几十格），帧时间一抖就一顿一顿。
+  --   现在镜头在主循环里紧跟着 Fx 算（G.stepMslCam，和弹挪到的位置是同一帧），渲染步骤最后只把算好的再摆一次（压住别的镜头）
+  local function applyCam()
+    local cam = workspace.CurrentCamera
+    if not cam or not follow or not follow.camCF then return end
+    if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
+    cam.CFrame = follow.camCF
+    if cam.FieldOfView ~= 55 then cam.FieldOfView = 55 end
+  end
+  local function followStep(dt)
       if hint.Visible and os.clock() > hintUntil then hint.Visible = false end
       if not follow then return end
       local s = G.flyingShots and G.flyingShots[follow.id]
@@ -112487,9 +112515,8 @@ function MslCam.init(G)
       local wantOff = orbit:VectorToWorldSpace(Vector3.new(0, up, back))
       -- 镜头相对弹的位置平滑（原来按世界坐标插值：弹一秒飞两千多格，镜头拖在后面一两百格，看着像没跟上）
       follow.off = follow.off and follow.off:Lerp(wantOff, math.min(1, dt * 10)) or wantOff
-      cam.CameraType = Enum.CameraType.Scriptable
-      cam.CFrame = CFrame.lookAt(follow.last + follow.off, follow.last + dir * L * 1.5)
-      cam.FieldOfView = 55
+      follow.camCF = CFrame.lookAt(follow.last + follow.off, follow.last + dir * L * 1.5)
+      applyCam()
       -- 下面一行：弹名 · 马赫数 / 公里每时（弹没了就停在最后那个数）
       if s and s.v then
         local mps = s.v.Magnitude / 2.8
@@ -112498,10 +112525,15 @@ function MslCam.init(G)
         info.Text = string.format("%s%sM %.1f · %d km/h", name, (name ~= "") and " · " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
         info.Visible = true
       end
+  end
+  pcall(function()
+    RunService:BindToRenderStep("IAMslFollow", Enum.RenderPriority.Last.Value + 5, function()
+      if follow then applyCam() end
     end)
   end)
 
-  function G.stepMslCam()
+  function G.stepMslCam(dt)
+    followStep(dt or 1 / 60)
     if not cur then return end
     if cur.done then
       if os.clock() >= cur.endAt then
