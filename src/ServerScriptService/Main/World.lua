@@ -359,6 +359,22 @@ local function chunkProfile(x0, z0)
   end
   return Map
 end
+-- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
+--   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
+local voxPool, hsPool = {}, {}
+local function voxArrays(N, NY)
+  local key = N * 4096 + NY
+  local a = voxPool[key]
+  if a then return a[1], a[2] end
+  local M, O = table.create(N), table.create(N)
+  for i = 1, N do
+    local Mi, Oi = table.create(NY), table.create(NY)
+    for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
+    M[i], O[i] = Mi, Oi
+  end
+  voxPool[key] = { M, O }
+  return M, O
+end
 local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local MP = chunkProfile(x0, z0)
   local RES, N, D = MP.RES or 4, n or 64, MP.SEA_DEPTH or 30
@@ -374,7 +390,8 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
     return v
   end
   if MP.colCache then MP.colCache(true) end   -- 沙漠图：先算的高度顺手记下地貌，定材质时不用再算一遍
-  local hs = table.create(N * N)
+  local hs = hsPool[N]   -- 高度表也按列数复用（下面每一格都会重新写）
+  if not hs then hs = table.create(N * N) hsPool[N] = hs end
   local ymin, ymax = 1e9, -1e9
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
@@ -426,12 +443,7 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   if baseY and yb0 * RES > baseY then   -- 沙漠：下面没灌海水，补一块实心的底（弹坑挖不穿）
     T:FillBlock(CFrame.new(x0 + N * RES / 2, (baseY + yb0 * RES) / 2, z0 + N * RES / 2), V(N * RES, yb0 * RES - baseY, N * RES), MAT.Sand)
   end
-  local M, O = table.create(N), table.create(N)
-  for i = 1, N do
-    local Mi, Oi = table.create(NY), table.create(NY)
-    for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
-    M[i], O[i] = Mi, Oi
-  end
+  local M, O = voxArrays(N, NY)
   local Water, Air, Sand, Ground, Rock = MAT.Water, MAT.Air, MAT.Sand, MAT.Ground, MAT.Rock
   local Grass, Leafy = MAT.Grass, MAT.LeafyGrass
   for i = 0, N - 1 do
