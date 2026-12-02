@@ -17,6 +17,21 @@ function Optics.init(G)
   G.opticMeta = META
   local V = Vector3.new
 
+  -- 现生成按时间让帧（12-02 卡顿排查：原来按个数让——一大段数据一口气解码完、一千五百个顶点 / 三角形、六万多个像素才让一帧，
+  --   开坦克时后台生成车内饰、瞄准镜那几秒一下卡几毫秒到十几毫秒）：每帧最多干 1.5 毫秒。生成出来的网格、贴图一模一样
+  local BUDGET = 0.0015
+  local sliceT = os.clock()
+  local function slice()
+    if os.clock() - sliceT > BUDGET then
+      task.wait()
+      sliceT = os.clock()
+    end
+  end
+  local function waitFrame()
+    task.wait()
+    sliceT = os.clock()
+  end
+
   local B64 = {}
   do
     local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -27,6 +42,7 @@ function Optics.init(G)
     local pad = 0
     if string.sub(s, -1) == "=" then pad = (string.sub(s, -2, -2) == "=") and 2 or 1 end
     for i = 1, #s, 4 do
+      if i % 4096 == 1 and i > 1 then slice() end   -- 大件（几十万字）别一口气解完
       local a, b, c, d = string.byte(s, i, i + 3)
       local x = B64[a] * 262144 + B64[b] * 4096 + (B64[c] or 0) * 64 + (B64[d] or 0)
       chunk[cn + 1] = math.floor(x / 65536) % 256
@@ -80,15 +96,16 @@ function Optics.init(G)
     task.spawn(function()
       while running > 0 do task.wait(0.1) end
       running += 1
+      sliceT = os.clock()
       local ok, err = pcall(function()
         local D = require(RS:WaitForChild("OpticMesh", 5):WaitForChild(key, 5))
         local AS = game:GetService("AssetService")
         local list = {}
         for name, d in pairs(D.parts) do
-          local pos = unb64(d.pos) task.wait()   -- 大件解码一段让一帧
-          local nrm = unb64(d.nrm) task.wait()
-          local uv = unb64(d.uv) task.wait()
-          local idx = unb64(d.idx) task.wait()
+          local pos = unb64(d.pos) waitFrame()   -- 大件解码一段让一帧
+          local nrm = unb64(d.nrm) waitFrame()
+          local uv = unb64(d.uv) waitFrame()
+          local idx = unb64(d.idx) waitFrame()
           local b, ub = d.b, d.ub
           local em = AS:CreateEditableMesh()
           local vid, nid, uid = table.create(d.n), table.create(d.n), table.create(d.n)
@@ -99,14 +116,14 @@ function Optics.init(G)
             nid[i + 1] = em:AddNormal(V(nx / 127, ny / 127, nz / 127))
             local u, w = string.unpack("<HH", uv, i * 4 + 1)
             uid[i + 1] = em:AddUV(Vector2.new(ub[1] + (ub[3] - ub[1]) * u / 65535, ub[2] + (ub[4] - ub[2]) * w / 65535))
-            if i % 1500 == 1499 then task.wait() end   -- 一帧少做一点：在战斗里现生成也不掉帧
+            if i % 128 == 127 then slice() end   -- 一帧最多 1.5 毫秒：在战斗里现生成也不掉帧
           end
           for t = 0, d.t - 1 do
             local a, b2, c = string.unpack("<HHH", idx, t * 6 + 1)
             local f = em:AddTriangle(vid[a + 1], vid[b2 + 1], vid[c + 1])
             em:SetFaceNormals(f, { nid[a + 1], nid[b2 + 1], nid[c + 1] })
             em:SetFaceUVs(f, { uid[a + 1], uid[b2 + 1], uid[c + 1] })
-            if t % 1500 == 1499 then task.wait() end
+            if t % 128 == 127 then slice() end
           end
           -- 可改的网格复制成固定大小的（Roblox 客户端可改网格的内存只够八份左右，12-01 远处地形网格 HoggarFar 也要用）
           do
@@ -133,7 +150,7 @@ function Optics.init(G)
               buffer.writeu8(buf, i * 4 + 1, g)
               buffer.writeu8(buf, i * 4 + 2, bb)
               buffer.writeu8(buf, i * 4 + 3, 255)
-              if i % 65536 == 65535 then task.wait() end
+              if i % 4096 == 4095 then slice() end
             end
             img:WritePixelsBuffer(Vector2.zero, Vector2.new(d.tex.w, d.tex.h), buf)
             mp.TextureContent = Content.fromObject(img)
@@ -142,7 +159,7 @@ function Optics.init(G)
           local info = META[key].parts[name]
           local c = info and V(info.c[1], info.c[2], info.c[3]) or V()
           table.insert(list, { name = name, src = mp, c = c, cf = CFrame.new(c) })   -- 现生成的网格方向本来就对
-          task.wait()
+          waitFrame()
         end
         gen[key] = list
       end)
