@@ -62,7 +62,7 @@ local VS_GUN = { inf = 1, light = 1, armor = 0.18, air = 1.5, ship = 0.3, fort =
 local VS_AAM = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }
 local VS_AGM = { inf = 1, light = 1.3, armor = 1, air = 0.3, ship = 0.8, fort = 1.2 }
 local VS_BOMB = { inf = 1, light = 1.2, armor = 0.85, air = 0.2, ship = 1, fort = 1.4 }
-local VS_RKT = { inf = 1, light = 1.1, armor = 0.45, air = 0.4, ship = 0.4, fort = 0.8 }
+local VS_RKT = { inf = 1, light = 1.3, armor = 0.6, air = 0.5, ship = 0.5, fort = 1.0 }   -- 12-02 晚「火箭弹杀伤力偏低」：打车、工事、船都重一档（战雷式的车按 WtDamage 的穿深、装药算）
 AirDefs.W = {
   gsh30 = { kind = "gun", rate = 0.04, dmg = 30, speed = 2100, range = 1900, splash = 3, vs = VS_GUN, cal = 0.2 },     -- GSh-30-1 30 毫米
   m61 = { kind = "gun", rate = 0.012, dmg = 11, speed = 2100, range = 1800, splash = 2, vs = VS_GUN, cal = 0.16 },     -- M61A2 20 毫米
@@ -189,7 +189,7 @@ AirDefs.W = {
   mk82 = { kind = "bomb", dmg = 1100, splash = 30, vs = VS_BOMB, shape = { L = 6.4, d = 0.75, fin = 1.0 } },
   b250 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.6, d = 0.95, fin = 1.0 } },
 
-  hydra = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
+  hydra = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
 
   -- 副油箱（用户：可以选择挂载副油箱）：fuel 一个能加内油的几成，drag 挂着时最大速度、加速度少几成；油用完自动抛掉，J 键手动抛
   tk800 = { kind = "tank", fuel = 0.3, drag = 0.03, shape = { L = 12.6, d = 1.75 } },    -- 解放军 800 升（歼-10 / 歼-20 那种）
@@ -211,7 +211,7 @@ AirDefs.W = {
   gbu38 = { kind = "bomb", guided = true, dmg = 1100, splash = 28, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 6.6, d = 0.76, fin = 1.0 } },
   gbu39 = { kind = "bomb", guided = true, dmg = 700, splash = 18, lockTime = 0.8, cone = 70, vs = VS_BOMB, shape = { L = 5.0, d = 0.53, fin = 0.6, wing = 4.0 } },
   lt2 = { kind = "bomb", guided = true, dmg = 1350, splash = 30, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 11, d = 1.04, fin = 1.2 } },
-  fl90 = { kind = "rkt", dmg = 260, splash = 13, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
+  fl90 = { kind = "rkt", dmg = 320, splash = 16, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
   -- 各国直升机的武器（用户 11-25「直升机也做一下各个国家的」）：底子照相近的那种（反坦克导弹照 AGM-114、火箭照 Hydra / 飞龙-90、
   --   防空弹照毒刺、炮照 M230 的炮塔），速度、射程、威力按真弹之间的比例调（下面统一按真实尺度放大）
   a42 = { kind = "gun", rate = 0.11, dmg = 46, speed = 1600, range = 1800, splash = 4, cal = 0.2, turret = true,     -- 2A42 30 毫米（米-28N 机头炮塔、卡-52 右舷）
@@ -230,7 +230,7 @@ AirDefs.W = {
     vs = { inf = 1, light = 0.65, armor = 0.04, air = 0.95, ship = 0.06, fort = 0.18 } },
   xm301 = { kind = "gun", rate = 0.05, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
-  hydra7 = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
+  hydra7 = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
     shape = { L = 6.1, d = 0.45, fin = 0.7 } },
   shturm = { kind = "agm", eject = "tube", dmg = 800, splash = 9, speed = 350, range = 2000, lockTime = 1.4, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,   -- 9M114 突击（米-24V）
@@ -243,7 +243,7 @@ AirDefs.W = {
     shape = { L = 3.3, d = 0.45, fin = 0.8 } },
   hj8 = { kind = "agm", eject = { t = 0.18, f = 188, d = 0 }, dmg = 820, splash = 9, speed = 250, range = 1900, lockTime = 1.3, cone = 22, turn = 30, burn = 5, life = 10, vs = VS_AGM,   -- 红箭-8E（直-9W / 直-9WA）：有线指令、发射筒
     shape = { L = 3.5, d = 0.5, fin = 0.8 } },
-  s8 = { kind = "rkt", dmg = 250, splash = 13, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
+  s8 = { kind = "rkt", dmg = 310, splash = 16, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
   igla = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM,   -- 9K38 针-V
     shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   type91 = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM, -- 91 式便携防空导弹（OH-1）
@@ -280,7 +280,7 @@ AirDefs.W = {
   --   250-3：中国的低阻 250 公斤航弹（250-2 的后继，外形同 Mk 82 一类）；歼-8II、歼-10A / C、歼-11B、歼-16、歼-15T 挂（250-2 留给歼-6、轰-6K）
   b2503 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.9, d = 0.84, fin = 1.0 } },
   --   FFAR「巨鼠」（Mk 4 70 毫米折叠尾翼火箭，LAU-3 / LAU-61 十九管巢）：九头蛇的前身，战斗部小一点；F-16A、F-2A、AH-1W / S、虎式、UH-1N 挂
-  ffar = { kind = "rkt", dmg = 200, splash = 11, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
+  ffar = { kind = "rkt", dmg = 260, splash = 14, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
@@ -2976,6 +2976,64 @@ function B.aimFor(wid, xm, los, key)
   return B.superElev(a, xm, los)
 end
 
+-- 车上机枪的弹道（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：
+--   原来是一条直线、打 900 格（约 320 米）就到头，曳光半路就没了，也没有散布、不往下掉。现在照真弹：初速、空气阻力、重力，
+--   飞到打中东西、或者飞满 maxM 米为止（7.62 毫米 1500 米、12.7 / 14.5 毫米 2000 米，曳光一路画到底）。
+--   平射近似：顺着出膛方向走 s(t) = ln(1 + k·v0·t) / k 米（速度平方阻力，k 每米），竖直往下掉 ½·g·t²
+--   （7.62 毫米：300 米掉 0.9 米、600 米掉 4.5 米、1000 米掉 19 米）。散布 sp：最大偏角（度），两个均匀数相加，中间密边上稀。
+--   服务器、客户端用同一套：客户端随出散布先画曳光，散布发给服务器，服务器照同一条弹道判
+B.MG = {
+  coax = { v0 = 825, k = 9.0e-4, maxM = 1500, sp = 0.13 },   -- 7.62×54R / 7.62×51 并列机枪
+  pkt = { v0 = 825, k = 9.0e-4, maxM = 1500, sp = 0.13 },
+  hmg = { v0 = 860, k = 4.6e-4, maxM = 2000, sp = 0.16 },    -- 12.7 毫米（M2HB、NSVT、QJC-88）
+  kpvt = { v0 = 1000, k = 3.5e-4, maxM = 2000, sp = 0.16 },  -- 14.5 毫米
+}
+function B.mgSpec(wid, w)
+  local m = B.MG[wid]
+  if m then return m end
+  if type(w) == "table" and (w.snd == "mg127" or (w.dmg or 0) >= 36) then return B.MG.hmg end
+  return B.MG.coax
+end
+local DOWN = Vector3.new(0, -1, 0)
+-- 飞了 t 秒：在哪（格）、这一刻的速度（格 / 秒）
+function B.mgAt(p0, u, m, t)
+  local kv = m.k * m.v0
+  local s = math.log(1 + kv * t) / m.k * S
+  local v = m.v0 / (1 + kv * t) * S
+  return p0 + u * s + DOWN * (0.5 * B.G * t * t), u * v + DOWN * (B.G * t)
+end
+function B.mgTmax(m) return (math.exp(m.k * m.maxM) - 1) / (m.k * m.v0) end
+-- 顺着弹道一段一段打射线（cast(起点, 位移) → 射线结果或 nil；前面几段短、越往后越长，弦和弧差不到半格）：
+--   返回 打中的结果（没打中 nil）、飞到那里用了几秒、终点
+function B.mgArc(p0, u, m, cast)
+  local tMax = B.mgTmax(m)
+  local t0, a, dt = 0, p0, 0.12
+  while t0 < tMax - 1e-4 do
+    local t1 = math.min(tMax, t0 + dt)
+    local b = B.mgAt(p0, u, m, t1)
+    local d = b - a
+    local res = cast(a, d)
+    if res then
+      local L = d.Magnitude
+      local f = (L > 1e-3) and math.clamp((res.Position - a).Magnitude / L, 0, 1) or 0
+      return res, t0 + (t1 - t0) * f, res.Position
+    end
+    a, t0 = b, t1
+    dt = math.min(dt * 1.5, 0.4)
+  end
+  return nil, tMax, a
+end
+-- 散布：两个小角度（弧度：枪管坐标里的左右、上下）；B.mgDir 把它加到出膛方向上
+function B.mgSpread(m, rnd)
+  rnd = rnd or math.random
+  local s = math.rad(m.sp)
+  return (rnd() + rnd() - 1) * s, (rnd() + rnd() - 1) * s
+end
+function B.mgDir(dir, ex, ey)
+  if (ex == 0 and ey == 0) or dir.Magnitude < 1e-6 then return dir.Unit end
+  return (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(ey, ex, 0)).LookVector
+end
+
 return B
 ]]></ProtectedString>
         </Properties>
@@ -3045,7 +3103,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 20:12 93ba6d3"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 20:48 e73942c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -4361,7 +4419,7 @@ FM.PF = { a0 = PF_A0, k = PF_K, bleed = PF_BLEED }
 --   原来拉杆要过载（按这个速度拉得出来的过载分），拉着拉着掉了速、拉得出来的过载变小，机头越抬越慢——像有股力往回顶。
 --   现在（env.pathFollow 的玩家飞机）满杆要的俯仰角速度 = 这一型的 qmax × PQ_K，高速时按过载上限封顶（9 g、200 米 / 秒约 25°/s），
 --   按住多久机头就匀速抬多久；松杆照旧保持俯仰角，快失速时迎角保护照旧刹住
-local PQ_K = 1.3
+local PQ_K = 1.35   -- 12-02 晚 1.3 → 1.35（用户「机动性…整体有一点点低」；每一型再乘下面 AGI 的 q）
 FM.PQ_K = PQ_K
 -- 玩家脚蹬（Q / E）满舵要的偏航角速度（rad/s），松开停住、不回正（用户 11-30「战斗机 qe 还是会回正」）；侧滑由航迹跟机头的侧向那份消（PF_KB 每秒、最多 PF_NB 个 g）
 local PYAW, PF_KB, PF_NB = 0.22, 4, 3
@@ -4376,6 +4434,34 @@ FM.PYAW = PYAW
 --   量的见 tools/test/poststall.luau ⑧～⑩（限制以内前后逐帧一模一样；过了限制 15° 松杆，机头多冲三到五度、反向晚零点零几到零点三秒，
 --   蹬舵 0.3 秒的偏航角速度小一两成）
 local PS_Q, PS_R, PS_BAND = 0.3, 0.3, 8 * RAD
+-- 每一型再调一档（12-02 晚用户「每个飞机的机动性等参数 目前整体有一点点低 要进行不一样的微调」）：
+--   lift 升力（乘在 AGILE.lift 上：同一迎角升力多几个百分点，转弯更急）、roll 玩家压杆的滚转角速度上限（°/s，原来一律 ROLL_CMD 100）、
+--   q 拉杆俯仰角速度（乘 PQ_K）、yaw 脚蹬（乘 PYAW）。按真机的特点排：轻的电传单发（F-16、歼-10）最灵、滚得最快；
+--   带推力矢量的（苏-57、苏-35）脚蹬更有劲；双发重型（苏-27 系、F-15）转得好、滚得稍慢；老式截击机（歼-8）笨；
+--   攻击机（苏-25、A-10）低速转得好、滚得一般；轰炸机、运输机、无人机不在表里（照旧）。变型（科技树）跟母型（base）
+FM.AGI = {
+  f16 = { lift = 1.06, roll = 125, q = 1.08 },
+  j10 = { lift = 1.06, roll = 120, q = 1.08 },
+  su57 = { lift = 1.06, roll = 120, q = 1.08, yaw = 1.25 },
+  f22 = { lift = 1.05, roll = 118, q = 1.08, yaw = 1.1 },
+  mig29 = { lift = 1.07, roll = 118, q = 1.06 },
+  su35 = { lift = 1.06, roll = 116, q = 1.06, yaw = 1.2 },
+  j35 = { lift = 1.05, roll = 115, q = 1.05 },
+  j20 = { lift = 1.05, roll = 112, q = 1.05 },
+  f35 = { lift = 1.04, roll = 112, q = 1.05 },
+  f15 = { lift = 1.05, roll = 112, q = 1.04 },
+  su27 = { lift = 1.05, roll = 112, q = 1.04 },
+  j11 = { lift = 1.05, roll = 112, q = 1.04 },
+  j16 = { lift = 1.04, roll = 108, q = 1.03 },
+  j15t = { lift = 1.04, roll = 106, q = 1.02 },
+  f14 = { lift = 1.04, roll = 102, q = 1.03 },
+  j36 = { lift = 1.03, roll = 100, q = 1.02 },
+  j6 = { lift = 1.05, roll = 108, q = 1.05 },    -- 歼-6（米格-19）：老、机械操纵，但轻，滚得快
+  j8 = { lift = 1.03, roll = 96, q = 1.02 },     -- 歼-8：高空截击机，大、笨
+  su25 = { lift = 1.06, roll = 110, q = 1.05 },
+  a10c = { lift = 1.06, roll = 104, q = 1.04 },
+  gj11 = { lift = 1.03, roll = 100, q = 1.02 },
+}
 FM.PS = { q = PS_Q, r = PS_R, band = PS_BAND }
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
@@ -4642,7 +4728,9 @@ function FM.get(id, treeKey)
   -- 装机推力（战雷对表，12-01）：额定推力 × tk（变型自己写了 Tm / Ta 的，照样乘母型的 tk——同一族发动机装法一样）
   if D.tk and not D.prop then D.Tm, D.Ta = D.Tm * D.tk, D.Ta * D.tk end
   D.vne = D.vne or 400
-  D.CLa, D.CLm = D.CLa * AGILE.lift, D.CLm * AGILE.lift   -- 转弯机动性（见上面 AGILE）
+  local ag = FM.AGI[(FM.VAR[key] and FM.VAR[key].base) or key] or FM.AGI[key]   -- 每一型再调一档（见上面 FM.AGI）
+  D.agL, D.agQ, D.agY, D.rollCmd = ag and ag.lift or 1, ag and ag.q or 1, ag and ag.yaw or 1, ag and ag.roll or nil
+  D.CLa, D.CLm = D.CLa * AGILE.lift * D.agL, D.CLm * AGILE.lift * D.agL   -- 转弯机动性（见上面 AGILE）
   if D.K then D.K = D.K * AGILE.ind else D.e = D.e / AGILE.ind end
   FM.finish(D)
   cache[key] = D
@@ -4656,7 +4744,7 @@ function FM.finish(D)
   D.aSr = D.aS * RAD
   D.aLr = D.aL and D.aL * RAD or nil
   D.pmaxr = D.pmax * RAD
-  D.pcmd = math.min(D.pmax, ROLL_CMD) * RAD   -- 玩家压杆要的滚转角速度上限（见上面 ROLL_CMD）
+  D.pcmd = math.min(D.pmax, D.rollCmd or ROLL_CMD) * RAD   -- 玩家压杆要的滚转角速度上限（见上面 ROLL_CMD；FM.AGI 写了的按它）
   D.der, D.dar, D.drr = D.de * RAD, D.da * RAD, D.dr * RAD
   -- 平尾、副翼的舵偏速率 × AGILE.servo（11-28 用户「有时候不该灵敏的时候过于灵敏 该灵敏的时候又有点迟钝」）：按真机的 40～120°/s，
   --   键盘一松手平尾、副翼要转零点几秒才转到另一头去刹——松手后滚转多滚、机头接着往上抬（F-16 700 公里 / 时满速滚转松手多滚 46°）。
@@ -4706,8 +4794,8 @@ function FM.sweep(D, M)
     local t = k / 50
     E = setmetatable({}, { __index = D })
     E.b = lerp(D.b, W.b, t)
-    E.CLa = lerp(D.CLa, W.CLa * AGILE.lift, t)   -- 收后掠那一套也乘转弯机动性（D 的已经在 FM.get 里乘过）
-    E.CLm = lerp(D.CLm, W.CLm * AGILE.lift, t)
+    E.CLa = lerp(D.CLa, W.CLa * AGILE.lift * (D.agL or 1), t)   -- 收后掠那一套也乘转弯机动性（D 的已经在 FM.get 里乘过）
+    E.CLm = lerp(D.CLm, W.CLm * AGILE.lift * (D.agL or 1), t)
     E.aS = lerp(D.aS, W.aS, t)
     E.Mcr = lerp(D.Mcr, W.Mcr, t)
     E.CDw = lerp(D.CDw, W.CDw, t)
@@ -5082,7 +5170,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     if env.pathFollow and mode == "stick" and not ovr then   -- 玩家键盘：拉杆要俯仰角速度（见上面 PQ_K）
       local sP = shp(clamp(inp.sy or 0, -1, 1))
       if abs(sP) > 0.02 then
-        local qP = D.qmax * PQ_K
+        local qP = D.qmax * PQ_K * (D.agQ or 1)
         if sP >= 0 then qc = sP * math.min(qP, nzP * G0 / Vn) else qc = sP * math.min(qP * 0.6, abs(nzN) * G0 / Vn) end
       end
     end
@@ -5230,7 +5318,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
         -- 玩家的飞机（用户 11-30「战斗机 qe 还是会回正」）：脚蹬要偏航角速度（满舵 PYAW），松开就停——机头停在那儿；
         --   原来脚蹬要侧滑、松开侧滑归零：侧滑是靠把机头转回速度方向消的，看着就是机头摆回来（回正）。
         --   现在侧滑由下面「航迹跟机头」把速度方向转到机头上消掉（侧向那份也帮，同样按过载封顶、转得猛掉速）
-        rc = rCo + ped * PYAW
+        rc = rCo + ped * PYAW * (D.agY or 1)
       else
         local qvd = 0.5 * 1.225 * D.vne * D.vne
         local bc = -ped * RAD * lerp(12, 4, smooth(0.25 * qvd, 0.8 * qvd, qb))
@@ -45582,6 +45670,13 @@ W.WPN = {
   saim120 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.7 },    -- AIM-120C（约 20 公斤破片战斗部）
   sqw2 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },       -- 前卫-2（约 1.4 公斤战斗部）
   sfim92 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },     -- 毒刺（约 1 公斤战斗部）
+  -- 航空火箭弹（12-02 晚用户「火箭弹杀伤力偏低」：原来都落到 W.KIND.rkt——破甲 120 毫米、6 块破片，打坦克只能刮层漆）。
+  --   照战雷常挂的那一型：S-8KOM 破甲杀伤 400 毫米、海德拉 M247 破甲 300 毫米；飞龙-90、老式 FFAR 估
+  s8 = { p0 = 400, t = "ce", spall = 24, n = 10, core = 1.8, tnt = 1.2 },
+  hydra = { p0 = 300, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.4 },
+  hydra7 = { p0 = 300, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.4 },
+  fl90 = { p0 = 330, t = "ce", spall = 24, n = 10, core = 1.7, tnt = 1.3 },     -- 估
+  ffar = { p0 = 180, t = "ce", spall = 22, n = 8, core = 1.3, tnt = 1.2 },      -- 估：2.75 英寸 FFAR 破甲型
 }
 -- 按武器的种类给（上面两张表都没有的）：导弹、火箭弹按破甲弹，炸弹、炮弹按杀爆
 --   tnt（12-01，超压用）：没登记的按种类估——炸弹按 250 公斤级（约 100 公斤 TNT）、炮兵按 155 毫米 M107（6.86）、迫击炮按 60 毫米 M720（约 0.45）、
@@ -48762,7 +48857,11 @@ function AIVeh.init(G)
       end
       G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
-      G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
+      if G.mgShot and w.kind == "gun" then   -- 车上机枪照真弹道（12-02 晚，Weapons.lua G.mgShot）：瞄的误差照旧，枪本身的散布那边再加
+        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid)
+      else
+        G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
+      end
     end
     st.mag -= 1
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：装填慢（Wt.lua）
@@ -51656,7 +51755,15 @@ function Armor.init(G)
       G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
     elseif w.kind == "gun" then
       S.own = true   -- 他自己的客户端已经本地画了、响了（Weapons.lua botShot 给这一发带上 by）
-      G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0)
+      -- 真弹道（12-02 晚，Weapons.lua G.mgShot）：散布是他客户端随的（曳光照它画好了），这里限一下大小
+      local sp = type(msg) == "table" and msg.sp or nil
+      local ex, ey = nil, nil
+      if type(sp) == "table" and type(sp[1]) == "number" and type(sp[2]) == "number" and sp[1] == sp[1] and sp[2] == sp[2] then
+        local lim = math.rad(BAL.mgSpec(wid, w).sp) * 1.05
+        ex, ey = math.clamp(sp[1], -lim, lim), math.clamp(sp[2], -lim, lim)
+      end
+      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey)
+      else G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0) end
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
       --   从炮两边的发射筒出去（左右轮流），按飞机导弹那套导引追（Air.lua 的 G.airGuideMissile，飞行参数 AirDefs.W）；被打的那架响导弹来袭告警
@@ -65034,6 +65141,38 @@ function Weapons.init(G)
     G.shotDir = nil
     return res and res.Instance or nil, res and res.Position or nil   -- 打中了什么、打在哪（机器人、工事用来判断是不是被墙挡着）
   end
+
+  -- 车上的机枪（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：照真弹道一段段打（Ballistics.mgArc：
+  --   初速、阻力、重力，飞满 1500～2000 米），不再是一条 900 格的直线。ex、ey：散布（真人开的车由他的客户端随好、画好曳光再发过来；
+  --   没给就这里随）。客户端照 a、u、tf、m 把同一条弹道画出来
+  local BAL = require(RS:WaitForChild("Ballistics"))
+  function G.mgShot(from, dir, w, srcInfo, ignore, wid, ex, ey)
+    if dir.Magnitude < 1e-3 then return end
+    local m = BAL.mgSpec(wid, w)
+    if ex == nil or ey == nil then ex, ey = BAL.mgSpread(m) end
+    local u = BAL.mgDir(dir.Unit, ex, ey)
+    params.FilterDescendantsInstances = ignore or {}
+    local res, tf, endP = BAL.mgArc(from, u, m, function(a, d) return cast(a, d, ignore, w) end)
+    local hitP = res and res.Position or endP
+    local chord = hitP - from
+    local P = srcInfo and srcInfo.P
+    local rw = P and G.rewindShot and chord.Magnitude > 1 and G.rewindShot(P, from, chord.Unit, chord.Magnitude, res) or nil   -- 延迟补偿：按出膛到落点的那条弦
+    local hit = (rw and rw.pos) or hitP
+    local B = srcInfo and srcInfo.bot
+    G.fx({ k = "gun", w = w.fx or "lmg", a = from, b = hit, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,
+      h = surfOf(rw, res), s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil,
+      u = u, tf = rw and nil or tf, m = (BAL.MG[wid] and wid) or ((m == BAL.MG.hmg) and "hmg" or "coax") })   -- u、tf、m：客户端照这条弹道画曳光
+    if G.treeRay then G.treeRay(from, hit, w) end
+    G.shotDir = u
+    if rw then
+      G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      G.shotDir = nil
+      return (rw.e and rw.e.root) or rw.part, rw.pos
+    end
+    if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
+    G.shotDir = nil
+    return res and res.Instance or nil, res and res.Position or nil
+  end
 end
 
 return Weapons
@@ -77720,9 +77859,15 @@ function Coach.init(G)
         elseif isFar and now < farUntil then list = hintList("far") end
       elseif STICKY[sub] or now - subT0 < (isSeen(mode) and 10 or 25) then
         list = hintList(sub)
-      else
+      elseif not (mode == "jet" or mode == "heli" or mode == "uav") then   -- 飞着的时候过了这几秒就收干净（不留「F1」那一格）
         list, dim = { { "F1", T("coach.allKeys") } }, true
       end
+    end
+    -- 开飞机：下面正中是动作栏（AirHud，12-02）——按键提示原来也在最底下，两排叠在一起（12-02 晚用户「ui很乱」）：挪到动作栏和「已选武器」上面
+    local airM = mode == "jet" or mode == "heli" or mode == "uav"
+    if airM ~= (bar:GetAttribute("AirPos") == true) then
+      bar:SetAttribute("AirPos", airM)
+      bar.Position = airM and UDim2.new(0.5, 0, 1, -132) or UDim2.new(0.5, 0, 1, -6)
     end
     if list and #list > 0 then
       setChips(list, dim)
@@ -79433,10 +79578,10 @@ function Drive.init(G)
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -0.1, 0.08, 0, Color3.new(1, 1, 1)
       clearHl()
     elseif m == "nv" then
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(120, 255, 140)
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.35, 0.06, RGB(236, 238, 240)   -- 微光：黑白（12-02 用户「不要有绿光夜视仪 统一成黑白那种」）
       clearHl()
-    elseif m == "ir" then   -- 主动红外：红外变像管的绿、暗、反差大（只有探照灯那一圈看得清）
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.42, -0.06, RGB(150, 236, 168)
+    elseif m == "ir" then   -- 主动红外：黑白、暗、反差大（只有探照灯那一圈看得清；12-02 起不再发绿）
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.42, -0.06, RGB(228, 230, 232)
       clearHl()
     elseif m == "whot" then
       cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.45, -0.32, RGB(225, 225, 225)
@@ -81427,8 +81572,14 @@ function Drive.init(G)
       end
     end
     -- 开火这一刻的炮塔、炮管、机枪塔角度一起发过去：服务器按它摆好炮管再算炮口（用户：弹道顺着枪管和炮管、开火位置和枪口对上）
+    -- 机枪：散布在这里随（12-02 晚，Ballistics.mgSpread）——曳光照它画，服务器照它判，打出去的和看见的是同一条弹道
+    local mgM, mgEx, mgEy = nil, nil, nil
+    if w.kind == "gun" then
+      mgM = BAL.mgSpec(wid, w)
+      mgEx, mgEy = BAL.mgSpread(mgM)
+    end
     G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp, b = bi,
-      am = BAL.GUN[wid] and curAm(wid) or nil, tgt = samTgt,
+      am = BAL.GUN[wid] and curAm(wid) or nil, tgt = samTgt, sp = mgEx and { mgEx, mgEy } or nil,
       disp = (st.arty and G.artyBloom) and G.artyBloom() or nil })   -- 炮兵视角里散布圈胀开了多少（0～1，服务器按它散落点）   -- am 坦克炮这一发是什么弹（服务器按它的初速、阻力打出去）；tgt 地空导弹的目标
     -- 声音（用户 11-28「机枪机炮的音效不太好听」，Fx.lua G.gunSnd）：自己打的本地马上放——机枪按 VehDefs 的 snd（并列机枪连发循环、
     --   大口径单发连放），连发的机关炮一发一发放 .50 真录音、按口径放慢；服务器回来的那一发跳过（机枪 by、机关炮看车的 id）
@@ -81446,13 +81597,17 @@ function Drive.init(G)
       end
     end
     if w.kind == "gun" and G.gunFx then   -- 自己打的机枪：本地马上画曳光（服务器发回来的特效会跳过自己打的，原来开车打机枪什么都看不见）
-      local dir = mz.LookVector
+      local u = BAL.mgDir(mz.LookVector, mgEx or 0, mgEy or 0)
       local ex = rayEx()
       aimParams.FilterDescendantsInstances = ex
-      -- 战雷式的车按真外形（12-01，同服务器）：命中盒里的空当曳光接着往后飞（WtTank 的 G.rayThrough）；打空了照旧按地形补
-      local res = G.rayThrough and G.rayThrough(mz.Position, dir * (w.range or 900), aimParams, ex) or nil
-      if not res then res = G.rayFar(mz.Position, dir * (w.range or 900), aimParams) end
-      G.gunFx(wid, mz.Position, res and res.Position or (mz.Position + dir * (w.range or 900)), true, nil, nil, nil, snd)
+      -- 照真弹道一段段探（12-02 晚：往下掉、飞满 1500～2000 米，Ballistics.mgArc）；战雷式的车按真外形（命中盒里的空当曳光接着往后飞，
+      --   WtTank 的 G.rayThrough），打空了照旧按地形补
+      local res, tf, endP = BAL.mgArc(mz.Position, u, mgM or BAL.mgSpec(wid, w), function(a, d)
+        local r = G.rayThrough and G.rayThrough(a, d, aimParams, ex) or nil
+        if not r then r = G.rayFar(a, d, aimParams) end
+        return r
+      end)
+      G.gunFx(wid, mz.Position, res and res.Position or endP, true, nil, nil, nil, snd, nil, { u = u, tf = tf, m = mgM })
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
@@ -82151,7 +82306,9 @@ function DuneTiles.init(G)
   local SANDC = Color3.fromRGB(238, 192, 112)
   local SANDC0 = SANDC   -- 服务器设的原色
   -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
-  local FAR_K = { 0.94, 0.84, 0.63 }
+  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
+  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  local FAR_K = { 0.85, 0.745, 0.545 }
   local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
   local function sandFar()
     local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
@@ -82291,14 +82448,13 @@ function DuneTiles.init(G)
       l.Parent = gui
       gui.Parent = pg
       hintGui = gui
-      -- 40 秒以后缩成一小行留着（12-01 夜：原来 40 秒就收了，用户进游戏晚一点、被别的面板挡一下就没看见）
-      task.delay(40, function()
+      -- 15 秒以后收掉（12-02 晚用户「ui很乱」：原来 40 秒后缩成一小行一直挂在屏幕顶上——用户每次都是新打开的游戏文件、从来不导入，
+      --   这一行永远在；输出窗口里照样有一条 warn）
+      warn("[全面大战场] " .. text)
+      task.delay(15, function()
         if hintGui ~= gui then return end
-        l.Position = UDim2.new(0.5, 0, 0, 30)
-        l.Size = UDim2.fromOffset(760, 20)
-        l.TextSize = 12
-        l.BackgroundTransparency = 0.55
-        l.TextTransparency = 0.15
+        gui:Destroy()
+        hintGui = nil
       end)
     end)
   end
@@ -83878,7 +84034,9 @@ function Fly.init(G)
       end
       for _, st0 in ipairs(W.strokes or {}) do st0.Thickness = th end
       -- 比例照用户发的战雷截图量（画面高 1128 像素：外线离中心 145～260、里面小十字 15～70、斜刻度 (47, 29)～(79, 50)……）
-      local o0, o1, i0, i1 = 0.128 * H, 0.23 * H, 0.013 * H, 0.062 * H
+      --   zk：放大时里面的小十字、斜刻度、小方框跟着变大（W.zoom，12-02 晚）；外面四根长线、下面的转角框不动
+      local zk = W.zk or 1
+      local o0, o1, i0, i1 = 0.128 * H, 0.23 * H, 0.013 * H * zk, 0.062 * H * zk
       local L = W.lines
       seg(L.out1, cx, cy - o1, cx, cy - o0)
       seg(L.out2, cx, cy + o0, cx, cy + o1)
@@ -83889,9 +84047,9 @@ function Fly.init(G)
       seg(L.in3, cx - i1, cy, cx - i0, cy)
       seg(L.in4, cx + i0, cy, cx + i1, cy)
       for k, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do   -- 斜刻度：约 33°，不是 45°
-        seg(L["dg" .. k], cx + q[1] * 0.042 * H, cy + q[2] * 0.026 * H, cx + q[1] * 0.071 * H, cy + q[2] * 0.044 * H)
+        seg(L["dg" .. k], cx + q[1] * 0.042 * H * zk, cy + q[2] * 0.026 * H * zk, cx + q[1] * 0.071 * H * zk, cy + q[2] * 0.044 * H * zk)
       end
-      local s0 = math.max(8, math.floor(0.009 * H + 0.5))
+      local s0 = math.max(8, math.floor(0.009 * H * zk + 0.5))
       W.sq.Size = UDim2.fromOffset(s0, s0)
       W.sq.Position = UDim2.fromOffset(cx, cy)
       W.rng.Position = UDim2.fromOffset(cx, cy + 0.0975 * H)
@@ -83915,8 +84073,9 @@ function Fly.init(G)
       seg(L.br7, cx + bx1, by2, cx + bx0, by2)
       seg(L.br8, cx + bx0, by2 - bd, cx + bx0, by2)
       W.gim = { x0 = cx - bx0, x1 = cx + bx0, y0 = by, y1 = by2 }
-      local ts0 = math.floor(0.128 * H + 0.5)   -- 锁定的方框（截图上 145 / 1128）
+      local ts0 = math.floor(0.128 * H * zk + 0.5)   -- 锁定的方框（截图上 145 / 1128；放大时跟着变大，tgpStep 里再按目标在画面里多大撑开）
       W.trk.Size = UDim2.fromOffset(ts0, ts0)
+      W.ts0 = ts0
       W.trkStroke.Thickness, W.trkCircle.Thickness = th, th
       W.trkV.Size, W.trkH.Size = UDim2.new(0, th, 1, 0), UDim2.new(1, 0, 0, th)
       W.tapeY, W.tapeK, W.cx = 0.158 * H, 0.0146 * H, cx
@@ -83932,6 +84091,20 @@ function Fly.init(G)
         r.val.Position = UDim2.fromOffset(cx - 0.368 * H, y)
         r.cap.TextSize, r.val.TextSize = ts, ts
       end
+    end
+  end
+  -- 吊舱放大时界面跟着缩放（12-02 晚用户「吊舱视角放大 ui应该做到随动」，问了以后选的是「框和刻度跟着缩放」）：
+  --   倍率（st.zoomS，换倍率时是平滑过去的）的对数：1 倍 1、4 倍 1.5、10 倍 1.8，最多 1.9（再大小十字就顶到外面那四根长线了）
+  if TG.wt then
+    local Wz = TG.wt
+    Wz.zk = 1
+    Wz.zoom = function(z)
+      local k = math.clamp(1 + 0.35 * math.log(math.max(z or 1, 1)), 1, 1.9)
+      if math.abs(k - Wz.zk) < 0.01 then return end
+      Wz.zk = k
+      local vs0 = Wz.vs
+      Wz.vs = nil
+      if vs0 then Wz.layout(vs0) end
     end
   end
   -- 光电的画面效果：电视（黑白、对比高一点）、热成像白热 / 黑热（所有实体高亮成白 / 黑）
@@ -84255,7 +84428,12 @@ function Fly.init(G)
     buildList()
     if touchUI then for _, f in ipairs(touchUI) do f.Visible = st.pilot end end
     local m = workspace:FindFirstChild("Map")
-    mapParams.FilterDescendantsInstances = m and { m } or {}
+    -- 训练场的机库、塔台、沙袋在 workspace.Range 里（12-02 测试员复核：试驾时飞机直接穿过去）：撞障碍物的射线一起算上
+    local rg = workspace:FindFirstChild("Range")
+    local inc = {}
+    if m then inc[#inc + 1] = m end
+    if rg then inc[#inc + 1] = rg end
+    mapParams.FilterDescendantsInstances = inc
     heliCamParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
     -- 抖振的嗡嗡声（固定翼）：音量在镜头那里按抖得多厉害调
     if d.kind == "jet" and G.makeSound then
@@ -85762,8 +85940,11 @@ function Fly.init(G)
     else
       -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开停在那儿（用户 11-30「直升机的 qe 不要有回正」：原来松开收回 0、机头转回准心）。
       --   往右（E）是方位角减小；在地上不转
-      if (st.qeIn or 0) ~= 0 and not st.ground then
-        st.yawOff = clamp((st.yawOff or 0) - st.qeIn * maxR * dt, -math.pi / 2, math.pi / 2)
+      --   12-02 晚用户「直升机qe机头转向过于灵敏」：原来按住就按满尾桨转速（60～85°/秒）偏，点一下就是二三十度；
+      --   现在最快三成（18～25°/秒），起转、停住各要三分之一秒——点一下只偏两三度，按住一秒偏二十度左右
+      st.qeRate = approach(st.qeRate or 0, (st.ground and 0 or (st.qeIn or 0)) * maxR * 0.3, maxR * 0.9 * dt)
+      if st.qeRate ~= 0 then
+        st.yawOff = clamp((st.yawOff or 0) - st.qeRate * dt, -math.pi / 2, math.pi / 2)
       end
       st.yawOff = st.yawOff or 0
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
@@ -86205,11 +86386,13 @@ function Fly.init(G)
     local dispW = vs.X
     -- 跟踪：吊舱正看着车、船、飞机 → POINT，框按它在画面里多大；锁着的目标不在中间就框到它那里；都没有是 AREA（中间一个小框）
     local point, bx, by, bs = false, dispW / 2, dispH / 2, MOB and 18 or 26
+    local bsRaw = nil   -- 目标在画面里实际多大（像素，没夹上下限：战雷样子的方框放大时按它撑开）
     local function sizeOf(model, at)
       local root = model and model:FindFirstChild("Root")
       local sz = root and math.max(root.Size.X, root.Size.Y, root.Size.Z) or 10
       local dist = math.max(1, (at - camP).Magnitude)
       local f = (vs.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
+      bsRaw = sz / dist * f
       return clamp(sz / dist * f * 1.15, MOB and 20 or 28, MOB and 90 or 150)
     end
     -- 吊舱瞄准（podLock）：锁着车 POINT（框套住车、跟着走）；地面点 AREA（小框在瞄准点上，转角到头时不在正中）；十字下面有车、还没锁：细框
@@ -86255,6 +86438,7 @@ function Fly.init(G)
     -- 战雷样子的那一层（TG.wt，12-02）：按屏幕摆；航向带（镜头看的真方位）、十字下面的距离（米）、左边一列
     local Wp = TG.wt
     if Wp then
+      if Wp.zoom then Wp.zoom(st.zoomS or 1) end
       Wp.layout(vs)
       Wp.rng.Text = string.format(G.L("%d 米", "%d m"), math.floor(slant + 0.5))
       local lv2 = cam.CFrame.LookVector
@@ -86286,6 +86470,11 @@ function Fly.init(G)
       Wp.trk.Visible = showTrk
       if showTrk then
         Wp.trk.Position = UDim2.fromOffset(bx, by)
+        -- 方框跟着放大（W.ts0 已经按倍率乘过）；目标在画面里比它还大就撑开套住（最多屏高一半）
+        local tsz = Wp.ts0 or 0
+        if bsRaw then tsz = math.max(tsz, math.min(bsRaw * 1.3, vs.Y * 0.5)) end
+        tsz = math.floor(tsz + 0.5)
+        if Wp.trk.Size.X.Offset ~= tsz then Wp.trk.Size = UDim2.fromOffset(tsz, tsz) end
         local tr = point and 0 or 0.5
         Wp.trkStroke.Transparency, Wp.trkCircle.Transparency = tr, tr
         Wp.trkV.BackgroundTransparency, Wp.trkH.BackgroundTransparency = tr, tr
@@ -88706,7 +88895,7 @@ function Fx.init(G)
     hmg = MGRED, coax = MGRED, pkt = MGRED, kpvt = MGRED }
   -- r 芯的半径、len 一道多长（格）、glow 外面那层淡红光晕的粗细、speed 每秒飞多少格（2.8 格 = 1 米：7.62 毫米约 820 米 / 秒、12.7 毫米约 850、
   --   14.5 毫米约 1000）；长度按一帧半飞的距离取，60 帧时一帧挪 38～47 格，前后两帧的线接得上、看着是一道光不是一颗颗点
-  local MG762 = { r = 0.1, len = 56, glow = 0.42, speed = 2300, mg = true }
+  local MG762 = { r = 0.1, len = 56, glow = 0.42, speed = 2300, mg = true, bal = require(game:GetService("ReplicatedStorage"):WaitForChild("Ballistics")) }
   local HEAVY = { lmg = MG762, coax = MG762, pkt = MG762, hmg = { r = 0.13, len = 64, glow = 0.52, speed = 2400, mg = true },
     kpvt = { r = 0.14, len = 70, glow = 0.56, speed = 2800, mg = true } }
   -- 一卡一卡（用户 11-18）：几十个机器人一起开枪，每一发都新建曳光、枪口火、灯光、弹着点的灰——一秒几百个零件加补间。
@@ -88729,7 +88918,9 @@ function Fx.init(G)
   local trParts, trCfs = {}, {}
   G.tracerPool = function() return trFree, trN, trAct, TR_CAP0 end   -- 测试用
   -- 一根曳光：key 组、size、col、tr0 起始透明度（tr1 飞到时的透明度：跳弹越飞越淡）、p0 起点（零件中心）、du 方向、travel 中心走多远、dur 几秒
-  local function streak(key, size, col, tr0, p0, du, travel, dur, tr1)
+  --   arc：车上机枪的真弹道（12-02 晚，Ballistics.mgAt：{ p0 出膛点, u 出膛方向, m 弹, half 半长 }），尾巴跟着弹走、头在前面半根；
+  --   wk：机枪曳光离镜头远了按屏幕像素加粗（{ r0 芯的粗细, len }；不到一个像素就看不见了——用户「机枪弹效果不明显」）
+  local function streak(key, size, col, tr0, p0, du, travel, dur, tr1, arc, wk)
     local free = trFree[key]
     if not free then
       free = {}
@@ -88767,11 +88958,16 @@ function Fx.init(G)
     if p.Color ~= col then p.Color = col end
     if p.Transparency ~= tr0 then p.Transparency = tr0 end
     p.CFrame = CFrame.lookAt(p0, p0 + du)
-    trAct[#trAct + 1] = { p = p, key = key, p0 = p0, du = du, travel = math.max(0, travel), dur = math.max(0.02, dur), t0 = os.clock(), tr0 = tr0, tr1 = tr1 }
+    trAct[#trAct + 1] = { p = p, key = key, p0 = p0, du = du, travel = math.max(0, travel), dur = math.max(0.02, dur), t0 = os.clock(), tr0 = tr0, tr1 = tr1,
+      arc = arc, wk = wk, k = 1 }
   end
   VL.onStep(function(_, now)
     if #trAct == 0 then return end
     local k, i = 0, 1
+    local cm = workspace.CurrentCamera
+    local camP = cm and cm.CFrame.Position or Vector3.zero
+    -- 一个像素多宽（弧度）：曳光离镜头 d 格时芯至少画 1.6 个像素粗（开镜视场小，同样远画得细）
+    local pxA = cm and (2 * math.tan(math.rad(cm.FieldOfView) * 0.5) / math.max(cm.ViewportSize.Y, 1)) or 0.0013
     while i <= #trAct do
       local r = trAct[i]
       local u = (now - r.t0) / r.dur
@@ -88783,8 +88979,24 @@ function Fx.init(G)
         table.remove(trAct, i)
       else
         u = math.min(1, u)
-        local c = r.p0 + r.du * (r.travel * u)
-        trCfs[k] = CFrame.lookAt(c, c + r.du)
+        local c, du = nil, r.du
+        if r.arc then
+          local A = r.arc
+          local pos, vel = MG762.bal.mgAt(A.p0, A.u, A.m, r.dur * u)
+          du = (vel.Magnitude > 1e-3) and vel.Unit or r.du
+          c = pos + du * A.half
+        else
+          c = r.p0 + r.du * (r.travel * u)
+        end
+        trCfs[k] = CFrame.lookAt(c, c + du)
+        local wk = r.wk
+        if wk then
+          local dk = math.clamp((c - camP).Magnitude * pxA * wk.px / wk.r0, 1, 60)
+          if math.abs(dk - r.k) > r.k * 0.15 then
+            r.k = dk
+            r.p.Size = V(wk.r0 * dk, wk.r0 * dk, wk.len)
+          end
+        end
         if r.tr1 then
           local a = r.tr0 + (r.tr1 - r.tr0) * u
           if math.abs(a - r.p.Transparency) > 0.03 then r.p.Transparency = a end
@@ -88795,10 +89007,10 @@ function Fx.init(G)
     for j = k + 1, #trParts do trParts[j], trCfs[j] = nil, nil end
     workspace:BulkMoveTo(trParts, trCfs, Enum.BulkMoveMode.FireCFrameChanged)
   end)
-  local IMPK = { hmg = 1.7, coax = 1.4, ciws = 2, agun = 2, ac = 2, sniper = 1.3, lmg = 1.1 }   -- 弹着点的大小（按口径：步枪 1）
+  local IMPK = { hmg = 2.2, coax = 1.9, pkt = 1.9, kpvt = 2.5, ciws = 2, agun = 2.2, ac = 2.3, sniper = 1.3, lmg = 1.6 }   -- 12-02 晚机枪的弹着点大一档（「机枪弹效果不明显」）   -- 弹着点的大小（按口径：步枪 1）
   -- h：打在什么上面（HitSurf 代号；别人打的服务器给，nil 是什么都没打中；自己打的不给，本地探一下）
   -- pel：霰弹的其余弹丸（只画曳光和弹着点，枪口火、枪声那一发已经有了）
-  function G.gunFx(id, a, b, mine, h, quiet, pel, nosnd, sndKey)   -- nosnd：声音已经放过了（车上的机枪：G.gunSnd 连发循环 / 单发连放）；sndKey：VehDefs 的 snd（mg127 是 12.7 毫米）
+  function G.gunFx(id, a, b, mine, h, quiet, pel, nosnd, sndKey, arc)   -- arc：车上机枪的真弹道 { u, tf, m }（12-02 晚）；nosnd：声音已经放过了（车上的机枪：G.gunSnd 连发循环 / 单发连放）；sndKey：VehDefs 的 snd（mg127 是 12.7 毫米）
     local d = b - a
     local L = d.Magnitude
     if L < 0.5 then return end
@@ -88823,18 +89035,25 @@ function Fx.init(G)
     local len = math.min(L, hv and hv.len or 14)
     local r = hv and hv.r or 0.12
     local speed = hv and hv.speed or 900
-    local rk = 1
-    if hv and hv.mg and not mine then   -- 机枪的细线离镜头远了不到一个像素：按弹道离镜头最近的距离，250 格起加粗，最多 3 倍
-      local c = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or a
-      local u = math.clamp((c - a):Dot(d) / (L * L), 0, 1)
-      rk = math.clamp((a + d * u - c).Magnitude / 250, 1, 3)
-      r *= rk
-    end
+    -- 机枪的曳光离镜头远了不到一个像素（原来别人打的按最近距离最多加粗 3 倍，自己打的不加粗：打远处只看见枪口那一截）——
+    --   12-02 晚用户「机枪弹效果…不明显」：每帧按离镜头多远加粗，芯至少 1.6 个像素、光晕 4 个像素（streak 的 wk）
     local du0 = d.Unit
     local tk = (TRACER[id] and id or "x") .. (mine and "_me" or "")   -- 自己打的单独一组（不被别人的顶掉）
-    streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, L / speed)   -- 曳光（池里的零件，每帧挪）
-    if hv and not lite then   -- 光晕：同一条线上粗一圈、很淡
-      streak(tk .. "_g", V(hv.glow * rk, hv.glow * rk, len * 0.8), col, 0.78, a + du0 * (len / 2), du0, L - len * 0.9, L / speed)
+    local tFly = L / speed
+    local arcA, arcG, durA = nil, nil, nil
+    if arc and typeof(arc.u) == "Vector3" and type(arc.tf) == "number" and type(arc.m) == "table" then   -- 真弹道：沿着弧线飞（往下掉、越飞越慢）
+      tFly = math.max(0.02, arc.tf)
+      local _, vEnd = MG762.bal.mgAt(a, arc.u, arc.m, tFly)
+      durA = math.max(0.02, tFly - len / math.max(vEnd.Magnitude, 50))
+      arcA = { p0 = a, u = arc.u, m = arc.m, half = len / 2 }
+      arcG = { p0 = a, u = arc.u, m = arc.m, half = len * 0.4 }
+      du0 = arc.u
+    end
+    local wkC = hv and hv.mg and { r0 = r, len = len, px = 1.6 } or nil
+    streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, durA or tFly, nil, arcA, wkC)   -- 曳光（池里的零件，每帧挪）
+    if hv and not lite then   -- 光晕：同一条线上粗一圈、淡
+      local wkG = hv.mg and { r0 = hv.glow, len = len * 0.8, px = 4 } or nil
+      streak(tk .. "_g", V(hv.glow, hv.glow, len * 0.8), col, 0.7, a + du0 * (len / 2), du0, L - len * 0.9, durA or tFly, nil, arcG, wkG)
     end
     if not lite and not quiet and not pel then   -- 消音器：没有枪口那团火
       if hv and hv.mg and G.mgMuzzle then   -- 车上、工事上的机枪：星形的炮口焰 + 硝烟（用户 11-29「机枪和机炮开火要有特效」）
@@ -88860,7 +89079,7 @@ function Fx.init(G)
         end
         local k = IMPK[id] or 1
         local tint = res and wallTint(res.Instance, res.Material) or nil
-        task.delay(L / speed, function()
+        task.delay(tFly, function()
           local p, nrm = b, nil
           if hp and hp.Parent then p, nrm = hp.CFrame * rel, hp.CFrame:VectorToWorldSpace(nl) end
           impact(p, du, h, k, nrm, tint)
@@ -90497,8 +90716,8 @@ function Fx.init(G)
       -- 钢针（尾翼稳定脱壳穿甲弹的长杆，用户 11-28「钢针打出去的效果跟尾烟要有区别」）/ 旋转稳定的脱壳弹：弹芯又细又快，
       --   只看得见尾巴上一点红的曳光（不冒烟——冒烟的是导弹、火箭弹，MslSmoke.lua）；炮口外面弹托几瓣飞开（sabot 下面）
       local dart = big and (e.sb == "fs" or e.sb == "ds")
-      body = part(CYL, dart and V(6, 0.12, 0.12) or (big and V(5, 0.45, 0.45) or V(2.6, 0.22, 0.22)), CFrame.new(e.p),
-        dart and RGB(255, 246, 228) or (big and RGB(255, 236, 190) or RGB(255, 200, 120)), Enum.Material.Neon, 0)
+      body = part(CYL, dart and V(6, 0.12, 0.12) or (big and V(5, 0.45, 0.45) or V(3.4, 0.22, 0.22)), CFrame.new(e.p),
+        dart and RGB(255, 246, 228) or (big and RGB(255, 236, 190) or RGB(255, 168, 82)), Enum.Material.Neon, 0)
       if dart then glowOn(body, RGB(255, 150, 110), 6, 1.2)
       elseif big then glowOn(body, RGB(255, 220, 170), 10, 2) end
       if dart and typeof(e.v) == "Vector3" and e.v.Magnitude > 1 then sabot(e.p, e.v, e.sb) end
@@ -90528,7 +90747,8 @@ function Fx.init(G)
         dotF.Parent = bb
         bb.Parent = body
       end
-      flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, gs = e.gs or 1, dr = e.dr, t = 0, kind = kind, trailT = 0, tracer = big and e.tr or nil }
+      flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, gs = e.gs or 1, dr = e.dr, t = 0, kind = kind, trailT = 0, tracer = big and e.tr or nil,
+        acW = (not big) and 0.22 or nil, acL = 3.4, acK = 1 }   -- 机关炮 / 航炮：每帧按离镜头多远加粗（stepShots）
       -- 钢针的尾迹（用户 11-28「然后钢针打出去的尾烟也改成战雷那样的」）：战雷里钢针飞过去，曳光剂烧出一道又细又直的淡白烟线，
       --   一两秒里慢慢变宽、淡掉、留在弹道上（打中了也不马上没）——不像导弹那样一团团往外翻、拖很久（MslSmoke.lua）。
       --   一条 Trail（引擎画的面向镜头的带子，一发一个），挂在一个跟着弹走的空零件上：弹没了带子停下来自己淡完；曳光管烧完（3 秒多）不再拖
@@ -90605,6 +90825,9 @@ function Fx.init(G)
     return pos, d * ((0.55 + 0.9 * x) / s.pathTf)
   end
   local function stepShots(dt)
+    local cm = workspace.CurrentCamera
+    local camP = cm and cm.CFrame.Position or Vector3.zero
+    local pxA = cm and (2 * math.tan(math.rad(cm.FieldOfView) * 0.5) / math.max(cm.ViewportSize.Y, 1)) or 0.0013   -- 一个像素多宽（弧度）
     for id, s in pairs(flying) do
       s.t += dt
       if s.g then s.v += GRAV * (s.gs or 1) * dt end
@@ -90691,6 +90914,14 @@ function Fx.init(G)
         s.body.CFrame = CFrame.new(s.p)
       elseif s.kind == "shell" or s.kind == "bomb" then
         s.body.CFrame = CFrame.lookAt(s.p, s.p + s.v) * CFrame.Angles(0, math.pi / 2, 0)
+        local aw = s.acW
+        if aw then   -- 机关炮 / 航炮的曳光（12-02 晚用户「机炮弹道效果不明显」）：离镜头远了按像素加粗、拉长，至少 2 个像素粗
+          local dk = math.clamp((s.p - camP).Magnitude * pxA * 2 / aw, 1, 60)
+          if math.abs(dk - s.acK) > s.acK * 0.15 then
+            s.acK = dk
+            s.body.Size = V(s.acL * (1 + (dk - 1) * 0.6), aw * dk, aw * dk)
+          end
+        end
         if s.trailP then s.trailP.CFrame = s.body.CFrame end
         if s.tracer and not s.burnt and s.t > 3.2 then   -- 曳光管烧完了（约 3 秒、四五公里）
           s.burnt = true
@@ -90801,24 +91032,71 @@ function Fx.init(G)
     -- 服务器按物理飞（11-29）：带来这一刻的加速度（横向过载 + 重力压下来的那份），下一次校正之前照它接着弯——比两次校正之间估的角速度准
     s.aT = (typeof(e.a) == "Vector3") and e.a or nil
   end
-  -- 热诱弹：一串亮点往后下方撒开，拖着白烟
+  -- 热诱弹（12-02 晚用户「热诱弹特效不明显」；原来一颗 1.4 格的亮球、1.8 秒就没了，拖三小团烟）：照战雷——
+  --   每发一颗白热的亮球：芯 + 一圈一闪一闪的柔光（GLOW 贴图自己发光，白天也亮）+ 远处几个像素的亮点（BillboardGui，几公里外也看得见）；
+  --   先冲出去 0.45 秒，再坠着烧三四秒；一路拖一道粗白烟（粒子留在原地，挂四五秒才散），一串热诱弹就是天上几道白烟弧
   local function flares(e)   -- 一组几发（按住 X 连续放：服务器每 0.25 秒一组 2 发）
     local v0 = (typeof(e.v) == "Vector3") and e.v or V()
+    local back = (v0.Magnitude > 1) and -v0.Unit or V(0, 0, 1)
+    local pk = math.clamp(G.perfK or 1, 0.5, 1)
     for i = 1, (e.n or 4) do
-      local dir = (-v0.Unit * 0.4 + V((math.random() - 0.5) * 1.6, -0.4 - math.random() * 0.4, (math.random() - 0.5) * 1.6)).Unit
-      local f = part(BALL, V(1.4, 1.4, 1.4), CFrame.new(e.p), RGB(255, 236, 170), Enum.Material.Neon, 0)
-      local p1 = e.p + v0 * 0.35 + dir * (40 + i * 8)
-      tween(f, 1.8, { CFrame = CFrame.new(p1 - V(0, 30, 0)), Transparency = 1, Size = V(0.6, 0.6, 0.6) })
-      if i <= 2 then tween(glowOn(f, RGB(255, 222, 160), 34, 5), 1.8, { Brightness = 0 }) end   -- 夜里热诱弹把飞机照亮
-      Debris:AddItem(f, 1.85)
-      for k = 1, 3 do   -- 每发拖三团烟（连着放时零件不至于太多）
-        task.delay(k * 0.3, function()
-          local q = e.p:Lerp(p1, k / 3) - V(0, 30 * (k / 3) ^ 2, 0)
-          local sm = part(BALL, V(1.5, 1.5, 1.5), CFrame.new(q), RGB(235, 235, 230), Enum.Material.SmoothPlastic, 0.35)
-          tween(sm, 1.6, { Size = V(5, 5, 5), Transparency = 1 })
-          Debris:AddItem(sm, 1.65)
-        end)
-      end
+      local dir = (back * 0.4 + V((math.random() - 0.5) * 1.6, -0.4 - math.random() * 0.4, (math.random() - 0.5) * 1.6)).Unit
+      local burn = 3.0 + math.random() * 0.9
+      local f = part(BALL, V(1.8, 1.8, 1.8), CFrame.new(e.p), RGB(255, 246, 222), Enum.Material.Neon, 0)
+      f.Name = "Flare"
+      local at = Instance.new("Attachment")
+      at.Parent = f
+      local halo = Instance.new("ParticleEmitter")   -- 亮球外面一圈柔光，一闪一闪
+      halo.Texture = TX.GLOW
+      halo.Rate = 36
+      halo.Lifetime = NumberRange.new(0.08, 0.14)
+      halo.Speed = NumberRange.new(0)
+      halo.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 9, 2.5), NumberSequenceKeypoint.new(1, 6, 1.5) })
+      halo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.6) })
+      halo.Color = ColorSequence.new(RGB(255, 238, 200))
+      halo.LightEmission, halo.LightInfluence, halo.Brightness = 1, 0, 5
+      halo.LockedToPart = true
+      halo.Parent = at
+      local sm = Instance.new("ParticleEmitter")     -- 一路拖的白烟
+      sm.Texture = TX.SMOKE
+      sm.Rate = 22 * pk
+      sm.Lifetime = NumberRange.new(3.6, 5.2)
+      sm.Speed = NumberRange.new(0, 1.5)
+      sm.SpreadAngle = Vector2.new(180, 180)
+      sm.Drag = 1
+      sm.Acceleration = V(0, 1.2, 0)
+      sm.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.3, 5.5), NumberSequenceKeypoint.new(1, 10) })
+      sm.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) })
+      sm.Color = ColorSequence.new(RGB(242, 242, 238))
+      sm.LightEmission, sm.LightInfluence = 0, 1
+      sm.Rotation, sm.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-15, 15)
+      sm.Parent = at
+      local bb = Instance.new("BillboardGui")        -- 远处：几个像素的亮点（零件小到一个像素以下也看得见）
+      bb.Size = UDim2.fromOffset(16, 16)
+      bb.LightInfluence = 0
+      bb.MaxDistance = 15000
+      pcall(function() bb.Brightness = 3 end)
+      local img = Instance.new("ImageLabel")
+      img.BackgroundTransparency = 1
+      img.Size = UDim2.fromScale(1, 1)
+      img.Image = TX.GLOW
+      img.ImageColor3 = RGB(255, 242, 214)
+      img.Parent = bb
+      bb.Adornee = f
+      bb.Parent = f
+      local p1 = e.p + v0 * 0.3 + dir * (34 + i * 7)
+      local p2 = p1 + v0 * 0.06 + dir * 12 - V(0, 60 + math.random() * 25, 0)
+      tween(f, 0.45, { CFrame = CFrame.new(p1) })
+      task.delay(0.45, function()
+        if f.Parent then tween(f, burn - 0.45, { CFrame = CFrame.new(p2), Size = V(1.1, 1.1, 1.1) }, Enum.EasingStyle.Linear) end
+      end)
+      if i <= 2 then tween(glowOn(f, RGB(255, 222, 160), 40, 6), burn, { Brightness = 0 }) end   -- 夜里热诱弹把飞机照亮
+      task.delay(burn, function()   -- 烧完：亮球、柔光、亮点、拖烟一起停；已经拖出去的烟留着慢慢散
+        if not f.Parent then return end
+        halo.Enabled, sm.Enabled, bb.Enabled = false, false, false
+        f.Transparency = 1
+      end)
+      Debris:AddItem(f, burn + 5.4)
     end
     -- 箔条（战雷：每组诱饵弹里都有，骗开了导引头的雷达弹；服务器 Air.lua 的 flare）：机尾后面一团闪着银光的碎屑云，慢慢散开飘落
     for k = 1, 2 do
@@ -91575,7 +91853,8 @@ function Fx.init(G)
           nearMiss(e)
           -- 车上、工事上的机枪（服务器 botShot 带 s = VehDefs 的 snd）：连发循环 / 单发连放（G.gunSnd），放了就不再放原来那一声
           local snd = e.s and not e.pel and typeof(e.a) == "Vector3" and G.gunSnd(nil, e.s, e.a) or nil
-          G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s)
+          G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s,
+            (typeof(e.u) == "Vector3" and type(e.tf) == "number" and MG762.bal.MG[e.m or ""]) and { u = e.u, tf = e.tf, m = MG762.bal.MG[e.m] } or nil)
           if G.radarShot then G.radarShot(e.a, e.t, e.q) end   -- 雷达：敌人开枪的地方闪一下（Hud.lua）
         end
       elseif k == "boom" then
@@ -95018,7 +95297,9 @@ function HoggarFar.init(G)
   --   零件的沙子材质本来就画得比体素淡——截图上近处约 (232, 172, 82)、四五公里外约 (240, 205, 145)（其中一成多是距离雾）。
   --   远处零件的沙色按 FAR_K 压到和近处一样的金黄；「交战区沙色」调了，远处按同样的比例跟着变（默认 −20 时正好是 FAR_K）。
   --   设置改了：顶点颜色缓存清掉、整片按新颜色慢慢重上一遍（同太阳转了）
-  local FAR_K = { 0.94, 0.84, 0.63 }
+  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
+  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  local FAR_K = { 0.85, 0.745, 0.545 }
   local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
   local function sandS() return tonumber(G.sandToneS) or -0.2 end
   local function sandFar(c)
@@ -99980,7 +100261,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   end
   local LOOKS = {
     day = { -0.1, 0.10, 0.0, RGB(255, 255, 255) }, whot = { -1, 0.45, -0.32, RGB(225, 225, 225), Color3.new(1, 1, 1) },
-    bhot = { -1, 0.25, 0.22, RGB(235, 235, 235), Color3.new(0, 0, 0) }, nv = { -1, 0.35, 0.10, RGB(120, 255, 140) },
+    bhot = { -1, 0.25, 0.22, RGB(235, 235, 235), Color3.new(0, 0, 0) }, nv = { -1, 0.35, 0.10, RGB(236, 238, 240) },   -- 夜视黑白（12-02 起不发绿）
     -- 昼光镜（CROWS 摄像头、辅助瞄准镜、潜望镜）夜里用（用户 11-22：「坦克第三人称驾驶开镜全屏都是黄色」——夜视仪的增亮还留着、
     --   昼光档颜色照原样，沙漠的沙子过曝成满屏的黄）：夜里看出去暗、发灰、偏冷，跟真的昼光镜在夜里一样只看得清个轮廓
     dayN = { -0.7, 0.12, -0.05, RGB(212, 220, 236) },
@@ -100189,7 +100470,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     local u = math.min(vp.X, vp.Y)
     -- 昼光镜的黑分划、黑字：夜里画面是暗的（LOOKS.dayN），黑的看不见，换成浅色
     local dayLit = o.look == "day" and not (G.isNight and G.isNight())
-    local col = (o.look == "bhot") and RGB(20, 20, 20) or ((o.look == "nv") and RGB(190, 255, 190) or (dayLit and RGB(30, 30, 30) or RGB(235, 240, 235)))
+    local col = (o.look == "bhot") and RGB(20, 20, 20) or ((o.look == "nv") and RGB(236, 240, 238) or (dayLit and RGB(30, 30, 30) or RGB(235, 240, 235)))
     if o.ret == "crows" or o.ret == "rear" then col = RGB(240, 240, 240) end
     if (o.ret == "gas" or o.ret == "gascn") and dayLit then col = RGB(20, 20, 20) end
     ret.Size = UDim2.fromOffset(0, 0)
@@ -106957,7 +107238,7 @@ P.citv = function(s, env, zh)
   return function(d)
     st.mode = d.citvMode or st.mode
     st.rel = d.citvRel or st.rel
-    local pal = (st.pol == "BLK") and PAL.GRNB or PAL.GRN
+    local pal = (st.pol == "BLK") and PAL.BLK or PAL.WHT   -- 12-02 起不用绿色热像（用户「统一成黑白那种」）
     if st.mode == "GPS LOS" and d.gunEye then
       th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or ((d.zoomTxt == "10X") and 7 or 20), pal = pal, ents = d.ents, Map = env.Map, range = 4000 })
     elseif d.citvEye then
@@ -107455,7 +107736,7 @@ P.ibas = function(s, env)
   return function(d)
     st.d = d
     if d.gunEye then
-      th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or 17, pal = (d.pol == "BLK") and PAL.GRNB or PAL.GRN, ents = d.ents, Map = env.Map, range = 4000 })
+      th.render({ eye = d.gunEye, f = d.gunF, r = d.gunR, u = d.gunU, hfov = d.zoomFov or 17, pal = (d.pol == "BLK") and PAL.BLK or PAL.WHT, ents = d.ents, Map = env.Map, range = 4000 })
     end
     top.Text = string.format("IBAS  FLIR  %s  %s", (d.pol == "BLK") and "BLK" or "WHT", d.zoomTxt or "")
     rng.Text = d.range and string.format("%04d M", math.floor(d.range)) or "---- M"
@@ -112222,7 +112503,7 @@ function Night.init(G)
       G.nvLight = true
       local cc = Instance.new("ColorCorrectionEffect")
       cc.Name = "NVGrade"
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.32, 0.04, RGB(120, 255, 158)
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.32, 0.04, RGB(236, 238, 240)   -- 12-02 用户「所有载具不要有绿光夜视仪 统一成黑白那种」
       cc.Parent = Lighting
       local bl = Instance.new("BloomEffect")
       bl.Name = "NVBloom"
@@ -112274,7 +112555,7 @@ function Night.init(G)
   hint.Size = UDim2.fromOffset(240, 30)
   hint.BackgroundColor3 = RGB(10, 12, 12)
   hint.BackgroundTransparency = 1
-  hint.TextColor3 = RGB(186, 255, 196)
+  hint.TextColor3 = RGB(232, 236, 236)
   hint.TextTransparency = 1
   hint.Font = Enum.Font.BuilderSans
   hint.TextSize = 15
@@ -114285,7 +114566,8 @@ function Perf.init(G)
     end
     -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
     --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
-    if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
+    --   12-02 晚用户「把侧面那个统计数据的东西关掉」：不再自己弹（G.perfAutoOn 打开才弹；按 ` 或 F7 照样能开）
+    if studio and G.perfAutoOn == true and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
       local fpsNow = n / math.max(a, 1e-3)
       local cam = workspace.CurrentCamera
       local zn = cam and G.Map and G.Map.Zones and G.Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"
@@ -117733,8 +118015,10 @@ function Settings.init(G)
     G.heliKeys = hk
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
+    local wasK = G.gfxK
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
-    if G.gfxK then G.perfK = G.gfxK end
+    if G.gfxK then G.perfK = G.gfxK
+    elseif wasK then G.perfK = 1 end   -- 从定了的档切回「自动」：从 1 重新起（原来停在那一档的 0.55 / 0.8，12-02 测试员复核）
     pcall(function()
       local want = P.gfx ~= "low"
       if Lighting.GlobalShadows ~= want then Lighting.GlobalShadows = want end
@@ -123548,8 +123832,14 @@ function UI.init(G)
   errBar.ZIndex = 50
   local errs = {}
   local errSeq = 0
+  local errWarned = {}   -- 同一句只往输出窗口 warn 一次（12-02 测试员复核：客户端接住的错只进这条红条，12 秒收起后就查不到了）
   function G.showError(msg)
-    table.insert(errs, 1, tostring(msg))
+    local m0 = tostring(msg)
+    if not errWarned[m0] then
+      errWarned[m0] = true
+      warn("[全面大战场] " .. m0)
+    end
+    table.insert(errs, 1, m0)
     while #errs > 3 do table.remove(errs) end
     errBar.Text = table.concat(errs, "\n")
     errBar.Visible = true
@@ -137486,6 +137776,7 @@ function WtFlight.init(G)
   local hDist = label(hbox, UDim2.fromOffset(90, 15), UD2(1, 8, 0, 0), 13, RED, MONO)
   hDist.Name = "Range"
   hDist.TextStrokeTransparency = 0.3
+  hDist.Visible = false   -- 12-02 晚：目标下面 AirMarks 已经写着距离，框右边这一行跟它重复、又贴着 W 符号（「准星一带东西太挤」）
   table.insert(hparts, hDist)
   hbox.Visible = false
   W.heliLock = hbox   -- 测试用
@@ -137623,7 +137914,7 @@ function WtFlight.init(G)
     end
   end
   local TAPE_H, TAPE_PX = 260, 2.4   -- 尺子高 260 像素，1 米 2.4 像素（上下各看得到 54 米）
-  HG.tape = frame(gui, UDim2.fromOffset(40, TAPE_H), UD2(0.67, -40, 0.5, 0), INK, 1, V2(0, 0.5))
+  HG.tape = frame(gui, UDim2.fromOffset(40, TAPE_H), UD2(0.76, -40, 0.5, 0), INK, 1, V2(0, 0.5))   -- 12-02 晚 0.67 → 0.76：离准星远一点
   HG.tape.Name = "HeliAlt"
   HG.tape.ClipsDescendants = true
   frame(HG.tape, UDim2.fromOffset(1.8, TAPE_H), UD2(1, -1.8, 0, 0), HUD, 0)   -- 竖线（尺子框的右边）
@@ -137809,7 +138100,7 @@ function WtFlight.init(G)
       --   动的是中间的 W 形小飞机符号。紧接着又说「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」：
       --   W 只在原地转（跟着机身滚转倾斜：往右滚，右边往下沉），不上下挪——不表示俯仰；往哪飞、飞多快看下面那根速度箭头（越快越长）。
       --   （最早是反过来的：W 钉着不动、两根横杠跟着滚转反着歪；中间一版 W 还跟着俯仰上下走，也不对）
-      local R0, R1 = 62, 175
+      local R0, R1 = 54, 128   -- 12-02 晚 62～175 → 54～128（「准星一带东西太挤」：横杠短一截，右边让出高度尺的读数）
       setSeg(HG.hz[1], cx - R1, cy, cx - R0, cy)
       setSeg(HG.hz[2], cx + R0, cy, cx + R1, cy)
       local cr, sr = math.cos(roll), math.sin(roll)
@@ -137863,7 +138154,7 @@ function WtFlight.init(G)
         tkI.tk.Size = UDim2.fromOffset(big and 22 or 11, 1.6)
         tkI.tk.Position = UD2(1, -1.8, 0, y)
       end
-      local tx = vw * 0.67   -- 竖线的位置
+      local tx = vw * 0.76   -- 竖线的位置（同上 HG.tape）
       local ty = cy
       HG.altText.Position = UDim2.fromOffset(tx - 50, ty)
       HG.altText.Text = T("wt.m", math.floor(altM + 0.5))
@@ -137909,7 +138200,8 @@ function WtFlight.init(G)
       --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
       --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
       local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged)
+      -- 直升机挂的空地弹（地狱火、攻击、红箭）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」：AGM-114 的大圈半径三百多像素，压着整个准星区）
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and (jet or w.kind ~= "agm")
       bigS.Color = col
       if sk then
         -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——
