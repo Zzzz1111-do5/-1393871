@@ -393,6 +393,9 @@ function Map.segBlocked(ax, az, bx, bz, pad)
   end
   if (g1 - g0 + 1) * (h1 - h0 + 1) > 64 then return sampled() end
   local LL = L * L
+  -- 取样点都在线段的外框里：外框四边各放 rr（再多一点点，盖住浮点误差）都框不住的石头，x 或 z 上就差了 rr 以上，哪个取样点都碰不到它——
+  --   不用找最近的点（12-02：扫的格子比线段宽 60 多格，扫到的石头大多在框外）
+  local x0, x1, z0, z1 = min(ax, bx) - 1e-6, max(ax, bx) + 1e-6, min(az, bz) - 1e-6, max(az, bz) + 1e-6
   for gx = g0, g1 do
     for gz = h0, h1 do
       local l = qgrid[qkey(gx, gz)]
@@ -401,12 +404,15 @@ function Map.segBlocked(ax, az, bx, bz, pad)
           -- 占地半径超过 60 的大石头：rockAt 按 60 找，贴边的取样点会漏看它——照原来逐点问，结果才一样
           if q.r > 60 then return sampled() end
           local rr = q.r + pad
-          local kc = (LL > 1e-12) and floor(((q.x - ax) * dx + (q.z - az) * dz) / LL * n) or 0
-          if kc < 0 then kc = 0 elseif kc > n then kc = n end
-          for k = max(0, kc - 1), min(n, kc + 2) do
-            local t = k / n
-            local ex, ez = ax + dx * t - q.x, az + dz * t - q.z
-            if ex * ex + ez * ez < rr * rr then return true end
+          local qx, qz = q.x, q.z
+          if qx > x0 - rr and qx < x1 + rr and qz > z0 - rr and qz < z1 + rr then
+            local kc = (LL > 1e-12) and floor(((qx - ax) * dx + (qz - az) * dz) / LL * n) or 0
+            if kc < 0 then kc = 0 elseif kc > n then kc = n end
+            for k = max(0, kc - 1), min(n, kc + 2) do
+              local t = k / n
+              local ex, ez = ax + dx * t - qx, az + dz * t - qz
+              if ex * ex + ez * ez < rr * rr then return true end
+            end
           end
         end
       end
