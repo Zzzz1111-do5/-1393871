@@ -3011,7 +3011,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 11:27 a93c2b5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 13:58 013603b"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -65225,6 +65225,8 @@ local function terrainDesert(T, onProgress, G, bake)
     local okS, sv = pcall(function() return T.SmoothVoxelsUpgraded end)
     if okS and sv == true then
       warn("[地形] Workspace → Terrain 的 SmoothVoxelsUpgraded 开着：写地形会慢几千倍（地图生成卡住）。在 Studio 里选中 Terrain，属性里取消勾选再保存")
+      -- 12-02：只在输出窗口说一声看不到——屏幕上方那条地形提示也写出来（Client/Perf.lua）
+      pcall(function() workspace:SetAttribute("TerrainSVU", true) end)
     end
   end
   local function fill(x0, z0, w, d, y, mat, ybOver)
@@ -65503,6 +65505,13 @@ local function terrainDesert(T, onProgress, G, bake)
   if diag.fills > 20 and diag.fillT * 1000 / diag.fills > 40 then
     warn("[地形] Roblox 写地形特别慢（每次 FillBlock 平均 " .. math.floor(diag.fillT * 1000 / diag.fills) .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性"
       .. "，SmoothVoxelsUpgraded 要是勾着，取消勾（Roblox 说这是没做完的功能，开着地形操作慢几千倍）")
+  end
+  -- 起伏块也看（12-02：沙漠图整片都是起伏块、一次 FillBlock 都没有，上面那条从来不会触发）：开服前写的起伏块平均一块超过 1.5 秒
+  --   （256 格见方的一块平常几十毫秒）——多半是 SmoothVoxelsUpgraded 开着：屏幕上方那条地形提示写出来怎么改（Client/Perf.lua）
+  if not bake and diag.chunks >= 4 and diag.chunkT * 1000 / diag.chunks > 1500 then
+    local ms = math.floor(diag.chunkT * 1000 / diag.chunks)
+    warn("[地形] Roblox 写地形特别慢（开服前的起伏块平均每块 " .. ms .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性，SmoothVoxelsUpgraded 要是勾着，取消勾、保存")
+    pcall(function() workspace:SetAttribute("TerrainSlowMs", ms) end)
   end
   if G then G.terrainDiag = diag end
 
@@ -111760,6 +111769,17 @@ function Perf.init(G)
     local ng, nl = nil, nil
     local function noteText(pct)
       local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      -- 12-02：Roblox 写地形慢得离谱（服务器读到 Terrain.SmoothVoxelsUpgraded 开着，或者开服前写起伏块平均一块超过 1.5 秒）——先说这个，
+      --   它一开着，下面那些都没用（写地形慢几千倍，服务器一帧要几百毫秒）
+      local svu, slow = workspace:GetAttribute("TerrainSVU") == true, workspace:GetAttribute("TerrainSlowMs")
+      if studio and (svu or type(slow) == "number") then
+        return L("Roblox 写地形慢得不正常" .. ((type(slow) == "number") and ("（一块 " .. slow .. " 毫秒）") or "") .. p
+          .. "：多半是 Workspace → Terrain 的 SmoothVoxelsUpgraded 开着（Roblox 没做完的功能，开着写地形慢几千倍）。"
+          .. "停止游戏 → 资源管理器里选中 Workspace 下面的 Terrain → 属性里取消勾选 SmoothVoxelsUpgraded → ⌘S 保存 → 再点「开始」",
+          "Roblox is writing terrain abnormally slowly" .. ((type(slow) == "number") and (" (" .. slow .. " ms per chunk)") or "") .. p
+          .. ": Workspace → Terrain → SmoothVoxelsUpgraded is probably on (unfinished Roblox feature, thousands of times slower). "
+          .. "Stop, select Terrain under Workspace, untick SmoothVoxelsUpgraded in Properties, press Cmd+S, then Play.")
+      end
       if studio then
         return L("这个游戏文件的地形没烘焙：服务器正在边玩边写战场地形" .. p .. "，写完以前会卡、远处的地面先用替身垫着。"
           .. "根治：装着「全面大战场」插件的 Studio 打开游戏文件会自动烘焙——等画面上方写「烘焙完了」，按 ⌘S 保存，再点「开始」（之后每次开始都不用再写）",
@@ -141971,8 +141991,16 @@ return XrayOwn
       <token name="StreamOutBehavior">1</token>
       <token name="StreamingIntegrityMode">1</token>
     </Properties>
+    <Item class="Terrain" referent="282">
+      <Properties>
+        <string name="Name">Terrain</string>
+        <bool name="Decoration">true</bool>
+        <float name="GrassLength">1</float>
+        <bool name="SmoothVoxelsUpgraded">false</bool>
+      </Properties>
+    </Item>
   </Item>
-  <Item class="Lighting" referent="282">
+  <Item class="Lighting" referent="283">
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">2.2</float>
@@ -141984,7 +142012,7 @@ return XrayOwn
       <bool name="PrioritizeLightingQuality">false</bool>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="283">
+  <Item class="MaterialService" referent="284">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
