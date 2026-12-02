@@ -1387,3 +1387,29 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   红旗-17（有 tvc）、NASAMS 打得中，FK-2000、ADATS、PGZ-95、猎豹 1A2、箭-1 对 1000～1300 格外横着飞的靶机打不中——刚出筒慢、能拉的过载 ∝ (速度 / 额定)²，
   等快起来已经冲过去了。要做得连发射初段的机动（或者给个低速也能拉的量）一起调，没调好，这一版没带；脚本在对话的草稿里，数在这一条里
 
+- **G 第三十八、三十九包（12-02 早，性能——用户「目前要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」「放弃之前所有包袱」「保留画质 做优化」，画质一点不降）**
+  - **流式加载**：最后是开着，但 `StreamOutBehavior` 从 Opportunistic（出了目标半径就卸：飞机上体素一块块送来又卸掉，没送到的地方露着沉下去的替身 = 用户说的「区块没加载出来」，
+    一直送一直卸在 Studio 里一直卡）改成 **LowMemory**（只在内存紧时卸），目标半径 8192 → **16384**（最小 2048 不变）。`build_rbxlx.py` / `build.luau` / `PluginTasks.lua` 三处一样。
+    第三十八包一度整个关掉，后来想到关着时整片体素区一次收全、内存只增不减（12-02 凌晨用户截图已经 6.4 GB），又改回开着
+  - **体素没到的块按真高度垫（Client/HoggarFar.lua）**：客户端自己 `Terrain:ReadVoxels` 读每个 256 格块最后写的那一份（+X +Z 角那 64 格）地面那一层，
+    `voxProbe` 每帧探 24 块（每 4 秒按离镜头远近重排，近的先）；开着流式加载时再复查 8 块已有的（内存紧被卸掉的改回「没有」）。
+    `planLevel` 里体素区的格子：条件是 `TerrainBusy` **或** `G.streaming`——格子里一块都没有：`want = false`（照真高度画，和外面接成一整片）；
+    全有：照旧（只有离得远 farIn 才垫沉下去的替身）；一半一半：沉下去的替身。块状态变了半秒内重排（`changed`）。
+    模拟器补了 `Terrain:ReadVoxels`（写过的方框里当沙，`R.voxBoxes` 按 256 格分桶）、`Region3:ExpandToGrid`；新测试 `tools/mock/voxfill.lua`（①～⑤）
+  - **Main/World.lua 写地形**：后台按 128 格一组写（同一块 Roblox 地形 32 体素的四份同一帧写完，`step(4)`；原来一份一让，引擎重建四遍网格 / 碰撞 / 往客户端发四遍）；
+    一个真人都没在场上时每帧 12 → 25 毫秒、至少 12 份；每秒写进度 `workspace` 属性 `TerrainPct`（写完清掉）；WriteVoxels 的材质 / 占有率三维表、高度表按形状复用
+    （`voxArrays` / `hsPool`，每一格都会重写、WriteVoxels 不留引用）
+  - **Client/Perf.lua**：`TerrainBusy` 时屏幕上方一行进度（Studio 里写清楚是没烘焙、怎么根治：装插件、等「烘焙完了」、⌘S、再开始）；
+    **反引号键 `** 也开关性能面板（Mac 上 F7 要按 Fn）；面板多一行「画质 N（设置 …）· 地形材质 …」——`Use2022Materials` 是 Roblox 内部权限，游戏脚本读不到，那一项会是「?」
+  - **全部 273 个脚本第一行（有 `--!native` 的在它后面）加 `--!optimize 2`**：Studio 里默认按 1 级优化跑（方便调试），上线才是 2 级，用户一直在 Studio 里玩；
+    **55 个每帧在算的模块加 `--!native`**（World、Ents、Air、AIVeh、Wt*、FlightModel、WtDamage、Map、View、AirModels、Fly、Drive、Scenery、Pebbles、Fx、WtFlight、Radar、AaFcs、Hud 们……）。
+    **以后新加的脚本也请在第一行写 `--!optimize 2`**。没有 getfenv / setfenv，原生代码语义不变
+  - **Scenery 的远海**：HoggarFar 在画的时候（`G.hoggarFarCovers()`：战场、训练场）整圈 841 块挪到底下——阿哈加尔上它是沙丘最低点下面一层 2048 格见方的平板，被 ±9 万格的远处地形整个盖住；大厅那圈照旧
+  - **WtFlight**：参数表、航向罗盘刻度、告警器标签只在值变了时写（`setT` / `setC` / `setV`），原来每帧两百多次
+  - **TechUI**：机库阵容卡片上有挂点的飞机 / 直升机右上角一个「挂载」键（`LoadoutChip`，整张卡右键也行），机库右上那个改叫「挂载 / 武器」
+    （用户 11-28、12-02 两次说找不到）；模拟器 TextButton 补了 `MouseButton2Click` 等右键事件
+  - **铠甲-S1 涂装**：新工具 `tools/models/vehbake.py`（只要 numpy / scipy / pillow）——原模型主漆面的 UV 压在调色板贴图角上的那个像素，Roblox 平铺 + 双线性取样把对角的橙色灯混进来 = 整车橙褐。
+    重展 UV（18 个方向分层投影、连岛、按真实形状装箱）、烘缝隙阴影、俄军三色迷彩、尘土；`models/veh/pantsir.glb` 节点名 / 三角形数不变，**用户要重导**；`ImportedTint.lua` 重算（顺带补了别的对话新加模型的底色）
+  - **交战区发白**（用户第二次说）：12-01 F 写的 `Use2022MaterialsXml` 名字是对的（robloxapi 上有这个存档属性）。我的判断：Studio 画质「自动」时一卡就降档，16 档以下体素地形的材质画得比零件简单、发白（Roblox 员工在论坛上说过）；
+    远处地形零件的颜色 = 同一个沙色 × 凹处暗度 × 大尺度深浅 × 明暗修匀，平均约 0.97，两边用的是同一个色。等用户的性能面板截图（画质那一行）再定要不要动颜色 / 亮度（白天 Lighting.Brightness 3.4 偏亮）
+  - **没在真 Roblox 里验证**：LowMemory + 16384 的内存和帧率；`ReadVoxels` 在客户端读没送到 / 没写到的块是不是空气（应该是）；`--!native` 在 Studio Mac 上生效没有（不支持就是照常解释执行）
