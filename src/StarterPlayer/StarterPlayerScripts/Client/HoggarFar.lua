@@ -68,7 +68,8 @@ function HoggarFar.init(G)
   local VOX_D, VOX_D_GROUND = 3000, 7000   -- 体素那一块里拼替身：这一圈的内圈离镜头至少多远（飞着 / 镜头贴地）
   -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
   --   最小半径外面的那一圈可能还没到——替身从更近的地方就垫上（体素到了盖住它，没到的时候不露窟窿）
-  if G.streaming then VOX_D, VOX_D_GROUND = 1500, 2500 end
+  -- （12-02 起不再因为开着流式加载就提前到 1500 / 2500：没送到的块按块单独照真高度垫了（voxProbe），
+  --   提前垫只会在体素底下多压一大片零件、白画一层）
   -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数[,远场半边格数]"）：调小了跑得快
   do
     local cfg = workspace:GetAttribute("FarMeshCfg")
