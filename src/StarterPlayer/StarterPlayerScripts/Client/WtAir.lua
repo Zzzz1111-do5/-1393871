@@ -219,10 +219,21 @@ function WtAir.init(G)
       local col, tr = M_OK, 0.75
       if s <= 0 then col, tr = M_DEAD, 0.1 elseif s <= 3 then col, tr = M_BAD, 0.15 elseif s <= 6 then col, tr = M_HURT, 0.25 end
       if t < o.flash and (t * 8) % 1 < 0.5 then col, tr = Color3.new(1, 1, 1), 0 end
-      o.f.BackgroundColor3, o.f.BackgroundTransparency = col, tr
-      o.s.Color, o.s.Transparency = col, (s >= 7) and 0.45 or 0
-      if k == "ctrl" then o.f.Visible = s < 7 end
-      if (k == "wingL" or k == "wingR") and s <= 0 then o.f.BackgroundTransparency = 0.6 end   -- 断了：只剩一个红框
+      if (k == "wingL" or k == "wingR") and s <= 0 then tr = 0.6 end   -- 断了：只剩一个红框
+      -- 每帧都走这里：变了才写（12-02：原来每帧 8 个部位各写 4 项，几乎都是一样的值）
+      if o.ac ~= col or o.at ~= tr then
+        o.f.BackgroundColor3, o.f.BackgroundTransparency = col, tr
+        o.ac, o.at = col, tr
+      end
+      local sTr = (s >= 7) and 0.45 or 0
+      if o.sc ~= col or o.st ~= sTr then
+        o.s.Color, o.s.Transparency = col, sTr
+        o.sc, o.st = col, sTr
+      end
+      if k == "ctrl" then
+        local v = s < 7
+        if o.f.Visible ~= v then o.f.Visible = v end
+      end
     end
     local fire = em:GetAttribute("WtaFire") == true
     fireDot.Visible = fire

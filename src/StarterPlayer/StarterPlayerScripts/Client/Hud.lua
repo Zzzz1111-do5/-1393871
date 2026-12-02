@@ -633,15 +633,19 @@ function Hud.init(G)
           ground(m)
         end
         local on = not s.locked and s.act ~= false and not G.scopeOn and not td   -- 只标当前阶段能占的；试驾场里不标
-        m.bb.Enabled = on
+        if m.bb.Enabled ~= on then m.bb.Enabled = on end   -- 每帧都走这里：变了才写（12-02）
         if on then
-          m.l.TextColor3 = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
+          local lc = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
+          if m.l.TextColor3 ~= lc then m.l.TextColor3 = lc end
           local dd = (Vector3.new(m.x, cp.Y, m.z) - cp).Magnitude
-          m.dist.Text = math.floor(dd / M_PER + 0.5) .. "m"
+          local dt2 = math.floor(dd / M_PER + 0.5) .. "m"
+          if m.dist.Text ~= dt2 then m.dist.Text = dt2 end
           local atkVerb = (mine == "atk")
           if conq then atkVerb = s.owner ~= mine end   -- 征服：自己的据点「防守」，别的「进攻」
-          m.verb.Text = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
-          m.verb.TextColor3 = teamColor(mine):Lerp(WHITE, 0.35)
+          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
+          if m.verb.Text ~= vt then m.verb.Text = vt end
+          local vc = teamColor(mine):Lerp(WHITE, 0.35)
+          if m.verb.TextColor3 ~= vc then m.verb.TextColor3 = vc end
         end
       end
     end
