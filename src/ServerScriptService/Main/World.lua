@@ -846,6 +846,7 @@ local function terrainDesert(T, onProgress, G, bake)
     budget = bake and 0.1 or BG_BUDGET   -- 烘焙（Studio 编辑模式里一次写全）：每 0.1 秒让一帧，Studio 不会卡死
     bg = true
     local bgT0, bgSay = os.clock(), os.clock() + (bake and 5 or 30)
+    local pctT = 0   -- 进度（workspace 属性 TerrainPct，客户端屏幕上方那一行用：Client/Perf.lua）每秒写一次
     local urgentTiles, urgentRelief = {}, {}
     local seen = {}
     -- 这一点身边 ±6 个小块：还没铺的大块、还没写的起伏块排进插队。pri 0：真人（和他开的车、试驾的靶子）——先写；
@@ -887,9 +888,10 @@ local function terrainDesert(T, onProgress, G, bake)
       local anyAlive = false
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
       -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
-      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
+      -- 12-02（用户「目前非常非常卡」）：一个真人都没在场上（都在机库、菜单）时 12 → 25 毫秒、至少 12 份：趁着还没进战场多写，进去以后剩得少
+      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.025) or BG_BUDGET
       bgRush = next(forced) ~= nil
-      bgMinK = (mine and 3) or ((not anyAlive) and 8) or 1
+      bgMinK = (mine and 3) or ((not anyAlive) and 12) or 1
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
     end
     -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
@@ -1062,6 +1064,12 @@ local function terrainDesert(T, onProgress, G, bake)
         G.terrainRest = math.max(0, #tilesLeft - ti + 1) + math.max(0, #reliefQ - ri + 1) + math.max(0, #hotQ - hi + 1)
         G.terrainTilesLeft = math.max(0, #tilesLeft - ti + 1)   -- 还没铺的大块（只减不增；terrainRest 里的起伏块是铺大块时才排进来的）
       end
+      if not bake and os.clock() >= pctT then
+        pctT = os.clock() + 1
+        local doneN = (ti - 1) + (ri - 1) + (hi - 1)
+        local rest = (G and G.terrainRest) or 0
+        pcall(function() workspace:SetAttribute("TerrainPct", math.floor(100 * doneN / math.max(1, doneN + rest))) end)
+      end
       if os.clock() >= bgSay then   -- 每 30 秒说一声还剩多少（卡不卡、是不是在铺地形，对照 Output 就知道）；烘焙时 5 秒一次、带百分比
         bgSay = os.clock() + (bake and 5 or 30)
         if bake then
@@ -1075,7 +1083,7 @@ local function terrainDesert(T, onProgress, G, bake)
       end
     end
     if G then G.terrainRest = 0 end
-    pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
@@ -1086,7 +1094,7 @@ local function terrainDesert(T, onProgress, G, bake)
       local okB, errB = pcall(bgLoop)
       World.bgRunning = false
       if not okB then
-        pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
         if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
         else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
       end

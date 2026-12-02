@@ -532,9 +532,21 @@ local RaycastParams = { new = function()
   end })
 end }
 
-local Region3 = { new = function(a, b)
+local Region3
+local R3M = { __type = "Region3" }
+R3M.__index = {
+  -- 按格子往外扩成对齐的区域（Roblox 的 Region3:ExpandToGrid）
+  ExpandToGrid = function(self, res)
+    if type(res) ~= "number" or res <= 0 then error("ExpandToGrid 要一个正数", 2) end
+    local a, b = self._min, self._max
+    local f, c = math.floor, math.ceil
+    return Region3.new(v3(f(a._x / res) * res, f(a._y / res) * res, f(a._z / res) * res),
+      v3(c(b._x / res) * res, c(b._y / res) * res, c(b._z / res) * res))
+  end,
+}
+Region3 = { new = function(a, b)
   if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then error("Region3.new 要两个 Vector3", 2) end
-  return setmetatable({ CFrame = CFrame.new((a + b) / 2), Size = b - a, _min = a, _max = b }, { __type = "Region3" })
+  return setmetatable({ CFrame = CFrame.new((a + b) / 2), Size = b - a, _min = a, _max = b }, R3M)
 end }
 R.Region3 = Region3
 local BRICK = { ["Bright red"] = { 196, 40, 28 }, ["Bright blue"] = { 13, 105, 172 }, ["Bright green"] = { 75, 151, 75 }, ["Really red"] = { 255, 0, 0 }, ["Really blue"] = { 0, 0, 255 },
@@ -1058,6 +1070,32 @@ def("BasePart", "PVInstance", {
   CollisionGroup = { function(v) return type(v) == "string" and (v == "Default" or R.collisionGroups[v] ~= nil) end, "Default" },   -- 碰撞组（要先 PhysicsService 注册，11-27 碎块）
 }, { events = { Touched = true, TouchEnded = true }, ro = { Position = function(o) return partCF(o).Position end }, noCreate = true })
 def("Part", "BasePart", { Shape = { E("PartType"), Enum.PartType.Block } })
+-- 写过体素的方框（按 256 格分桶）：ReadVoxels 用。WriteVoxels 的方框里有空气（地面以上那几层），模拟器不分——
+--   读的区域碰到写过的方框就当实心（客户端只在地面那一层读，够用）
+local VB = 256
+R.voxBoxes = {}
+function R.voxBox(a, b)
+  local f = math.floor
+  for cx = f(a._x / VB), f((b._x - 1e-6) / VB) do
+    for cz = f(a._z / VB), f((b._z - 1e-6) / VB) do
+      local key = cx * 100000 + cz
+      local L = R.voxBoxes[key]
+      if not L then L = {} R.voxBoxes[key] = L end
+      L[#L + 1] = { a._x, a._y, a._z, b._x, b._y, b._z }
+    end
+  end
+end
+function R.voxHit(a, b)
+  local f = math.floor
+  for cx = f(a._x / VB), f((b._x - 1e-6) / VB) do
+    for cz = f(a._z / VB), f((b._z - 1e-6) / VB) do
+      for _, bx in ipairs(R.voxBoxes[cx * 100000 + cz] or {}) do
+        if a._x < bx[4] and b._x > bx[1] and a._y < bx[5] and b._y > bx[2] and a._z < bx[6] and b._z > bx[3] then return true end
+      end
+    end
+  end
+  return false
+end
 -- 没有 Decoration、GrassLength：Roblox 不许脚本读写这两个（文档 Not Scriptable；一碰就报「不是 Terrain 的有效成员」）——
 --   原来模拟器里能设，测试照样过，真游戏里 pcall 吞了报错、草叶一直没关掉（用户 11-21：坦克还是半截身子在地里）
 def("Terrain", "BasePart", {
@@ -1070,6 +1108,7 @@ def("Terrain", "BasePart", {
     if sx * sy * sz > 4194304 then error("WriteVoxels 一次最多 4194304 个体素", 2) end
     local want = region.Size / 4
     if math.abs(want.X - sx) > 0.01 or math.abs(want.Y - sy) > 0.01 or math.abs(want.Z - sz) > 0.01 then error("WriteVoxels 数组大小和区域对不上", 2) end
+    R.voxBox(region._min, region._max)
     R.voxelsWritten = (R.voxelsWritten or 0) + sx * sy * sz
     if R.voxelLog then   -- 测试开着才记（第几步、多少体素、写的是哪一片：x0 / z0 / x1 / z1）
       local mn, mx = region._min, region._max
@@ -1107,9 +1146,35 @@ def("Terrain", "BasePart", {
       end
     end
   end,
+  -- 读体素（模拟器不存体素：写过的方框里一律当沙、外面当空气；客户端看「这一块写好没有」用：Client/HoggarFar.lua voxProbe）
+  ReadVoxels = function(_, region, res)
+    if typeof(region) ~= "Region3" or res ~= 4 then error("ReadVoxels(Region3, 4) 参数不对", 2) end
+    local a, b = region._min, region._max
+    for _, v in ipairs({ a._x, a._y, a._z, b._x, b._y, b._z }) do
+      if math.abs(v / 4 - math.floor(v / 4 + 0.5)) > 1e-6 then error("ReadVoxels 的区域要按 4 格对齐（先 ExpandToGrid(4)）", 2) end
+    end
+    local sx, sy, sz = math.floor((b._x - a._x) / 4 + 0.5), math.floor((b._y - a._y) / 4 + 0.5), math.floor((b._z - a._z) / 4 + 0.5)
+    if sx * sy * sz > 4194304 then error("ReadVoxels 一次最多 4194304 个体素", 2) end
+    local solid = R.voxHit(a, b)
+    local m = solid and Enum.Material.Sand or Enum.Material.Air
+    local mats, occ = {}, {}
+    for i = 1, sx do
+      mats[i], occ[i] = {}, {}
+      for j = 1, sy do
+        mats[i][j], occ[i][j] = {}, {}
+        for k = 1, sz do mats[i][j][k], occ[i][j][k] = m, solid and 1 or 0 end
+      end
+    end
+    R.voxReads = (R.voxReads or 0) + 1
+    return mats, occ
+  end,
   FillBlock = function(_, c, size, mat)
     if not isCF(c) or not isV3(size) or typeof(mat) ~= "EnumItem" or mat.EnumType ~= "Material" then error("FillBlock(CFrame, Vector3, Material) 参数不对", 2) end
     if size._x > 2048 * 4 or size._z > 2048 * 4 then error("FillBlock 区域太大", 2) end
+    if mat.Name ~= "Air" then
+      local p0 = c.Position
+      R.voxBox(v3(p0._x - size._x / 2, p0._y - size._y / 2, p0._z - size._z / 2), v3(p0._x + size._x / 2, p0._y + size._y / 2, p0._z + size._z / 2))
+    end
     table.insert(R.terrainFills, { k = "block", p = c.Position, size = size, mat = mat.Name, n = R.stepNo })   -- 宣传片录场景用；n 第几步
     if R.voxCols and mat.Name == "Air" then   -- 拆掉校准平台：记的列一起清掉
       local p0 = c.Position

@@ -597,6 +597,82 @@ function HoggarFar.init(G)
   -- 这一圈现在该有哪些格子：和已有的比，多的排上、少的等新的拼好了再收
   --   mb：这一格在这一圈最外面一排的哪几边（西 1、东 2、北 4、南 8；0 不在最外面一排）——外沿上的顶点要落到粗一圈的面上（cellBuild），
   --   圈挪了以后原来在最外面的不在了、新到最外面的都要重拼；force：整个重排（粗圈哪些格子沉下去可能变了），最外面一排都重拼
+  -- 服务器后台写体素地形时（地点文件没烘焙：workspace 属性 TerrainBusy）哪些 256 格的块已经写好了——客户端自己读一两个体素看，不用服务器发
+  --   （12-02 用户「开飞机我会看见地图区块没加载出来」）：原来写的时候整片体素区底下垫一层「沉下去」的替身，没写到的块看着就是一块块凹坑；
+  --   现在没写到的块按远处地形的真高度画（和外面接成一整片），写好了的块才让给体素（只在离得远、体素可能不画时垫沉下去的替身）
+  local VCH = 256
+  local voxOK = {}          -- [块号] = true：这一块的体素写好了
+  local voxTodo = nil       -- 还没写好的块（一轮轮探）
+  local voxIdx, voxNew = 1, 0
+  local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
+  local AIR = Enum.Material.Air
+  local function voxProbe(cx, cz)
+    -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素
+    local x, z = cx * VCH + 224, cz * VCH + 224
+    local h = Map.height(x, z)
+    if type(h) ~= "number" or h ~= h then return false end
+    local ok, mats = pcall(function()
+      return workspace.Terrain:ReadVoxels(Region3.new(V(x - 2, h - 1, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
+    end)
+    if not ok or type(mats) ~= "table" then return false end
+    for _, a in ipairs(mats) do
+      for _, b in ipairs(a) do
+        for _, m in ipairs(b) do
+          if m ~= AIR then return true end
+        end
+      end
+    end
+    return false
+  end
+  -- 每帧探几块（后台写着时才探）；有块变成写好了返回 true。还没写好的块每 4 秒按离镜头远近重排一次：
+  --   服务器先写真人身边的，近处的先探，看得见的地方状态变得最快
+  local voxSortT = -1e9
+  local function voxStep(n, t, cam)
+    if not voxTodo or t - voxSortT > 4 then
+      voxSortT = t
+      local list = {}
+      for cx = math.floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1 do
+        for cz = math.floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1 do
+          if not voxOK[vkey(cx, cz)] then
+            local dx, dz = (cx + 0.5) * VCH - cam.X, (cz + 0.5) * VCH - cam.Z
+            list[#list + 1] = { cx, cz, dx * dx + dz * dz }
+          end
+        end
+      end
+      table.sort(list, function(a, b) return a[3] < b[3] end)
+      voxTodo = list
+      voxIdx = 1
+    end
+    local got = false
+    for _ = 1, min(n, #voxTodo) do
+      if voxIdx > #voxTodo then voxIdx = 1 end
+      local c = voxTodo[voxIdx]
+      if voxProbe(c[1], c[2]) then
+        voxOK[vkey(c[1], c[2])] = true
+        voxTodo[voxIdx] = voxTodo[#voxTodo]
+        voxTodo[#voxTodo] = nil
+        voxNew += 1
+        got = true
+      else
+        voxIdx += 1
+      end
+      if #voxTodo == 0 then break end
+    end
+    return got
+  end
+  -- 一个格子（x0..x1, z0..z1）里的块：0 一块都没写好、1 全写好了、2 一半一半
+  local function voxState(x0, z0, x1, z1)
+    local any, all = false, true
+    for cx = math.floor(x0 / VCH), math.ceil(x1 / VCH) - 1 do
+      for cz = math.floor(z0 / VCH), math.ceil(z1 / VCH) - 1 do
+        if voxOK[vkey(cx, cz)] then any = true else all = false end
+        if any and not all then return 2 end
+      end
+    end
+    return all and 1 or 0
+  end
+  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil end   -- 测试用
+
   local function planLevel(L, force)
     local lev = lv[L]
     if not lev.ox then return end
@@ -646,7 +722,15 @@ function HoggarFar.init(G)
           elseif inX and z0 >= CZ0 and z1 <= CZ1 then
             -- 体素还在写（没烘焙）/ 离镜头远（体素可能不画了）：拼一份替身垫着——里面的点取周围最低、再沉一点，战场边线上的点不动
             --   （12-01 夜：原来体素还在写时整格一起沉，战场四周一圈台阶，从天上看是一道黑线）
-            if busy or fi then want[ck(i, k)] = "far" end
+            --   12-02：体素还在写时按块看——这一格里的块一块都没写好：照真高度画（和外面接成一整片，不是一块块凹坑）；
+            --   全写好了：同没在写（只有离得远才垫沉下去的替身）；一半一半：沉下去的替身
+            if busy then
+              local vs = voxState(x0, z0, x1, z1)
+              if vs == 0 then want[ck(i, k)] = false
+              elseif vs == 2 or fi then want[ck(i, k)] = "far" end
+            elseif fi then
+              want[ck(i, k)] = "far"
+            end
           else
             local ride = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去（远的几圈按替身拼）
             want[ck(i, k)] = ride and (fi and "far" or true) or false
@@ -971,6 +1055,14 @@ function HoggarFar.init(G)
     if busy ~= st.busy then
       st.busy = busy
       changed = true
+      if not busy then voxTodo = nil end
+    end
+    if busy and inBattle then   -- 哪些块写好了（见 voxStep）：一帧探 24 块，有新写好的半秒内重排一次
+      if voxStep(24, t, p) then st.voxDirty = true end
+      if st.voxDirty and t - (st.voxPlanT or -1e9) > 0.5 then
+        st.voxDirty, st.voxPlanT = false, t
+        changed = true
+      end
     end
     -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
     --   12-01（用户「然后就是游戏现在非常的卡」）：原来一条线——离地 150 格以上算飞着。直升机正好贴着这个高度飞、地面一起一伏，

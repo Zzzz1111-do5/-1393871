@@ -33,6 +33,57 @@ function Perf.init(G)
   gui.DisplayOrder = 60
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
+  -- 地形没烘焙时屏幕上方一行（12-02 用户「目前非常非常卡」「开飞机我会看见地图区块没加载出来」）：游戏文件里没烘焙地形，
+  --   服务器开服以后边玩边写战场的体素（十来分钟，Studio 里服务器、客户端在同一台电脑上，一直卡；没写到的地方先用远处地形垫着）。
+  --   写着的时候一直留着、带进度（workspace 属性 TerrainBusy / TerrainPct：Main/World.lua），写完收掉
+  do
+    local RunS = game:GetService("RunService")
+    local studio = false
+    pcall(function() studio = RunS:IsStudio() end)
+    local ng, nl = nil, nil
+    local function noteText(pct)
+      local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      if studio then
+        return L("这个游戏文件的地形没烘焙：服务器正在边玩边写战场地形" .. p .. "，写完以前会卡、远处的地面先用替身垫着。"
+          .. "根治：装着「全面大战场」插件的 Studio 打开游戏文件会自动烘焙——等画面上方写「烘焙完了」，按 ⌘S 保存，再点「开始」（之后每次开始都不用再写）",
+          "Terrain is not baked in this place file: the server is generating the battlefield while you play" .. p .. " — expect lag until it finishes. "
+          .. "Fix: with the plugin installed, opening the file bakes it automatically; wait for the banner to say it is done, press Cmd+S, then Play.")
+      end
+      return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
+    end
+    task.spawn(function()
+      while true do
+        local busy = workspace:GetAttribute("TerrainBusy") == true
+        if busy and not ng then
+          ng = Instance.new("ScreenGui")
+          ng.Name = "TerrainNote"
+          ng.ResetOnSpawn = false
+          ng.IgnoreGuiInset = true
+          ng.DisplayOrder = 899
+          nl = Instance.new("TextLabel")
+          nl.AnchorPoint = Vector2.new(0.5, 0)
+          nl.Position = UDim2.new(0.5, 0, 0, 92)
+          nl.Size = UDim2.fromOffset(studio and 900 or 320, studio and 44 or 24)
+          nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+          nl.BackgroundTransparency = 0.25
+          nl.TextColor3 = Color3.fromRGB(255, 214, 140)
+          nl.Font = Enum.Font.GothamMedium
+          nl.TextSize = studio and 14 or 13
+          nl.TextWrapped = true
+          nl.Parent = ng
+          ng.Parent = me:WaitForChild("PlayerGui")
+        end
+        if busy and nl then
+          local t = noteText(workspace:GetAttribute("TerrainPct"))
+          if nl.Text ~= t then nl.Text = t end
+        elseif not busy and ng then
+          ng:Destroy()
+          ng, nl = nil, nil
+        end
+        task.wait(1)
+      end
+    end)
+  end
   local box = Instance.new("TextLabel")
   box.Name = "Stats"
   box.Size = UDim2.fromOffset(360, 300)
