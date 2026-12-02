@@ -1052,7 +1052,9 @@ function HoggarFar.init(G)
       st.hidden = not inBattle
       if folder then folder.Parent = inBattle and workspace or nil end
     end
-    local busy = cur == "battle" and workspace:GetAttribute("TerrainBusy") == true   -- 服务器在写战场的体素（训练场不看这个）
+    -- 服务器在写战场的体素（训练场不看这个）；开着流式加载（地点文件里，12-02 起关着）时也当成「有的块可能还没有」——
+    --   没送到的块和没写到的一样，按真高度垫远处地形（voxStep / voxState），不露窟窿
+    local busy = cur == "battle" and (workspace:GetAttribute("TerrainBusy") == true or G.streaming == true)
     if busy ~= st.busy then
       st.busy = busy
       changed = true
