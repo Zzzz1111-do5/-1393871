@@ -42,6 +42,10 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-02 G 第四十九包（接着优化，画质不动；和第四十八包比只换游戏文件）
+    · 界面里每帧都把一样的值再写一遍的几处改成变了才写：据点标记（开关、颜色、距离、进攻 / 防守字样）、飞机损伤示意图、
+      没用上的目标牌子、低血量时的屏幕边缘——画出来一模一样
+
   12-02 G 第四十八包（接着优化，画质不动；和第四十七包比只换游戏文件）
     · 小地图：每个点每帧原来都把大小、圆角、描边、兵种图标的颜色重写一遍——一样的就不再写了（自己人的点一直不变；敌人的点一明一暗照旧每帧画）
     · 远处地形：「镜头附近已经认出来的块」不再白白多触发一次重排

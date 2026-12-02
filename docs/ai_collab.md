@@ -1492,3 +1492,6 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - `Hud.lua` 小地图 `shape(b, kind, col, alpha, cls)`：同一个池子里的点上一帧画的参数一样就直接返回（`b.sk / sc / sa / scls`）；ping 画完外面还改 `Size`，
     它的透明度每帧都变，不会跳过。`WtIcons.lua` `G.unitGlyphColor` 记上次的颜色 / 透明度（弱键表），一样就不翻子元素；`unitGlyphSet` 重画时作废
   - HoggarFar `voxStep` 碰到 voxNear 已经认出的块只删队里那一条，不再 `got = true`
+- **G 第四十九包（12-02 中午）**
+  - 界面「变了才写」：`Hud.lua` 据点标记（`bb.Enabled`、`TextColor3`、距离 / 字样 `Text`）；`WtAir.lua` 损伤示意图（`o.ac / at / sc / st` 记上次写的值，
+    断翼的 0.6 透明度先算进 `tr` 再写，最终状态同原来）；`TankHud.lua` 没用上的牌子已经收着不再收；`Juice.lua` 低血量边缘 `Visible`、调色 `Enabled`（比的是属性本身，不是缓存）
