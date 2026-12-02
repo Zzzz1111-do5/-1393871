@@ -66,13 +66,17 @@ D.bad = bad
 local function badIn(x, z)
   bad.n += 1
   if not bad.first then
-    -- 调用栈：这个文件自己的几层不要（从调 D.h / D.grad 的人起），留 5 层
+    -- 调用栈：这个文件自己的几层不要（从调 D.h / D.grad 的人起），留 6 层
     local tb = debug.traceback("", 1)
     local lines = {}
     if type(tb) == "string" then
       for line in string.gmatch(tb, "[^\n]+") do
-        if #lines >= 5 then break end
-        if line ~= "" and not string.find(line, "stack traceback", 1, true) and not string.find(line, "DuneTile[^%a]") then lines[#lines + 1] = line end   -- 不是 DuneTiles（客户端摆网格的那个）
+        if #lines >= 6 then break end
+        -- 不要的：标题行、本文件的（DuneTile 后面不跟字母：不是客户端摆网格的 DuneTiles）、C 函数（pcall 之类）、尾调用的占位行
+        if line ~= "" and not string.find(line, "stack traceback", 1, true) and not string.find(line, "DuneTile[^%a]")
+          and not string.find(line, "[C]", 1, true) and not string.find(line, "tail call", 1, true) then
+          lines[#lines + 1] = line
+        end
       end
     end
     bad.first = string.format("x=%s z=%s | %s", tostring(x), tostring(z), table.concat(lines, " < "))
