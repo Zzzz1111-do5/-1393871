@@ -1512,3 +1512,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     客户端进度自己从 `setPower(true)` / 第一次看到 RadarBoot 计时——**别用 `GetServerTimeNow`：模拟器里它的整数部分是真实时钟、不跟模拟时间走**。
     首次坐进（RadarOn、RadarBoot 都没写）客户端自动 `setPower(true)`。`GroundRadars` 加 `boot / short`。测试 `wtaa.lua`（战雷式匹配出击，原来的雷达测试都是老据点模式）；
     `hud_render.py` 渐变元素也会转。`pantsir.lua`、`juice.lua` 在这之前就过不了（老据点模式步兵上车、守方出生），和这次无关
+- **G 第五十二包（12-02 晚）**
+  - 新模块 `ReplicatedStorage/WreckPhys.lua`：小刚体（每单位质量），固定步长 1/240 s（不同帧率同一时刻位置逐位一样）。空中：重力 `AirDefs.GRAV`、阻力 `−(g/vt²)|v|v`、
+    升力 `cl·v²` 沿机身「上」垂直于来流的分量、风标角加速度 `kw·v²·(f×v̂)`、气动角阻尼 `kd·v·ω`、断翼滚转 `roll·v²·f`、直升机反扭矩 `yaw`（到 `yawMax`）。
+    落地：角点（`aircraftShape`：机头 / 机尾 / 机腹四角 / 背 / 垂尾顶 / 翼尖，断了的那边不要）逐个算法向冲量 + 库仑摩擦（带转动惯量），推出地面、刨地阻力 `plow`；
+    第一下法向速度 > `hard` 记 `b.hit`，顺地速度按陡度留 `keep`（擦地九成、30° 上下 breakK、扎地一两成）；停稳要速度小、角速度小 0.6 s **而且坡比摩擦角缓**（陡坡上刚起步慢，别判停）。
+    测试 `wreckphys.lua`（纯模块，九项）
+  - `Fly.lua` wreckStart 按 WreckWhy 设参数（blast 翻滚无升力、wing 单边升力滚转、ko 满升力滑翔、burn 一半升力慢滚；直升机桨叶在 / 不在），`G.wreckPhys.step` 每帧走；
+    第一下重砸或高速擦地调 `G.airCrashFx`（只一次，`W.crashDone`），之后接着滑，大火挂点跟着残骸；停稳 `W.down`。初速度：自己的按 `own.vel`，别人的按服务器 `WreckV`（Air.lua onDeath 写），再没有才 `fl.vel`。
+    `G.wreckEnv`、`G.wreckPhys`、`G.airFire` 放 G 上（Fly.init 局部变量快到上限）
+  - `WtAir.lua` 断翼 / 桨叶的 `stepDebris` 也用 WreckPhys（包围盒八角、vt 75 / 90）；断翼带全速（原来 ×0.85），桨叶加桨盘里的切向速度（按画面转速）；空中大爆炸 45% 两边都断（`WP.rng(seedOf(id))`）。
+    `WreckFx.lua` 空中碎块：v0 带全速（原来 ×0.6），VectorForce 每 0.1 s 按速度重算 = 重力抵到 1 g + 平方阻力（vt 120）；落地撞毁的碎块加 `carry`（顺着撞的方向）
+  - 新模块 `Client/AirFire.lua`：火舌 = GLOW 贴图 Beam 柔光芯 + 三层 `LockedToPart` 粒子往挂点「后面」吹（`speed(sp)` 按空速改长短）+ 闪的点光；烟带 = `Trail`（FaceCamera、SOOT / SMOKE 贴图、
+    黑烟 12 s / 深灰 7 s / 淡灰 5 s / 油雾 3 s，越往后越宽越淡）+ 黑烟的世界空间烟团（按速度加密）。WtAir.build 的着火 / 冒烟 / 漏油全换成它（烟带远到 NEAR×3 都画，火舌只画 NEAR 以内）；
+    残骸的挂点每帧 `CFrame.lookAt(位置, 位置 + 速度)`：火和烟往速度反方向拖；落地后黑烟带关、小火十秒灭（地上的大火是 WreckFx 那份）
+  - `KillFx` 击毁声不再分步兵档（用户「这游戏压根没步兵」）。airboom 加 ⑤（WreckV、半秒冲出去、擦地滑、空中碎块受反向阻力）⑥（火舌、长黑烟带、油雾、残骸挂点朝速度）；
+    ③ 按「这一架只炸一次」数（前面打下来的残骸按真阻力掉得慢，会在这段时间落地）
