@@ -156,7 +156,8 @@ if TEST_ARGS:find("lines", 1, true) then
   local rows, tot = {}, 0
   for k, v in pairs(hits) do rows[#rows + 1] = { k = k, v = v } tot = tot + v end
   table.sort(rows, function(a, b) return a.v > b.v end)
-  for i = 1, math.min(30, #rows) do print(string.format("    %5.1f%%  %s", rows[i].v / math.max(tot, 1) * 100, rows[i].k)) end
+  local TOPN = tonumber(TEST_ARGS:match("top=(%d+)")) or 30
+  for i = 1, math.min(TOPN, #rows) do print(string.format("    %5.1f%%  %s", rows[i].v / math.max(tot, 1) * 100, rows[i].k)) end
 end
 local errs = R.errors or {}
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 400)) or ""))
