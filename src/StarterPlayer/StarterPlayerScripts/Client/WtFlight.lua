@@ -219,6 +219,45 @@ function WtFlight.init(G)
     return r.v
   end
 
+  -- 边扫边跟的航迹（12-02 用户「这个目标跟踪和锁定框我没有在游戏里看到」，战雷 F/A-18 的截图）：指定的那条用上面的锁定框（距离、接近速度），
+  --   别的航迹各一个小方框
+  local twsBoxes = {}
+  local function twsBox(i)
+    local b = twsBoxes[i]
+    if b then return b end
+    b = frame(gui, UDim2.fromOffset(16, 16), UD2(), INK, 1, V2(0.5, 0.5))
+    b.Name = "WtTwsBox"
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness, sk.Transparency = HUD, 1.2, 0.15
+    sk.Parent = b
+    twsBoxes[i] = b
+    return b
+  end
+  -- 来袭的敌方导弹（12-02 用户「包括敌导弹要有标识」，战雷截图：红菱形、下面「导弹」、再下面距离）：冲我来的（服务器的 rwr）一直标，
+  --   附近（MSL_NEAR 格以内）别的敌方导弹也标；有冲我来的、还在靠近：顶上闪「规避导弹」
+  local MSL_NEAR = 7000
+  local mslMarks = {}
+  local function mslMark(i)
+    local m = mslMarks[i]
+    if m then return m end
+    local f = frame(gui, UDim2.fromOffset(12, 12), UD2(), RED, 0, V2(0.5, 0.5))
+    f.Name = "WtMslMark"
+    f.Rotation = 45
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness = INK, 1
+    sk.Parent = f
+    local nm = label(gui, UDim2.fromOffset(80, 15), UD2(), 13, RED, SANS, V2(0.5, 1), Enum.TextXAlignment.Center)
+    local dist = label(gui, UDim2.fromOffset(80, 15), UD2(), 13, RED, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+    nm.Name, dist.Name = "WtMslName", "WtMslDist"
+    m = { f = f, nm = nm, dist = dist }
+    mslMarks[i] = m
+    return m
+  end
+  local evade = label(gui, UDim2.fromOffset(240, 26), UD2(0.5, 0, 0, 96), 22, RED, SANS, V2(0.5, 0), Enum.TextXAlignment.Center)
+  evade.Name = "WtEvade"
+  evade.TextStrokeTransparency = 0.2
+  evade.Visible = false
+
   -- 直升机的锁定框（用户 11-30「直升机锁定改成这样」，战雷卡-50 的截图）：长方形框、四边中间各伸出一根短刻度、正中一个小圈；
   --   锁上了红色，导引头 / 雷达还在跟踪时白色一闪一闪；右边写距离
   local hbox = frame(gui, UDim2.fromOffset(104, 64), UD2(), INK, 1, V2(0.5, 0.5))
@@ -488,7 +527,14 @@ function WtFlight.init(G)
       if heliMode then   -- 截图：「机炮  自动 / 命中计算 396」
         put(gunIt.sel and ">" or "", T("wt.gunH"), T("wt.auto") .. "/" .. T("wt.ccip") .. " " .. gn, nil, nil, (gn > 0) and TXT or RED)
       else
-        put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gn), T("aw." .. gunIt.wid), nil, (gn > 0) and TXT or RED)
+        -- 机炮过热、卡壳（服务器 Air.lua：连着打太久卡壳几秒）：后面写「过热」（橙）/「卡壳 N 秒」（红）
+        local pm = st.em or (st.e and st.e.model)
+        local jam, hot = pm and pm:GetAttribute("GunJam"), pm and pm:GetAttribute("GunHot")
+        local ext = T("aw." .. gunIt.wid)
+        local col = (gn > 0) and TXT or RED
+        if jam then ext, col = T("air.gunJamT", jam), RED
+        elseif hot and hot >= 1 then ext, col = T("air.gunHot"), ORG end
+        put(gunIt.sel and ">" or "", T("wt.gun"), tostring(gn), ext, nil, col)
       end
     end
     if heliMode then
@@ -725,6 +771,64 @@ function WtFlight.init(G)
     if not (blk and blk.on and blk.p and tgt) and st.rdLock and not st.rdLock.mem and st.rdLock.p then
       local rp, ron = proj(st.rdLock.p)
       if ron then blk, tgt = { on = true, p = rp, dist = st.rdLock.dist }, st.rdLock end
+    end
+    -- 边扫边跟：指定的航迹画锁定框（距离、接近速度），别的航迹小方框（12-02）
+    local tws = G.radarTwsTracks and G.radarTwsTracks(st) or {}
+    local nTw = 0
+    for _, tr in ipairs(tws) do
+      local tp, ton = proj(tr.p)
+      if ton then
+        if tr.sel and not (blk and blk.on and blk.p and tgt) then
+          local dv = (tr.v or V()) - (st.vel or V())
+          local u = (tr.p - pos)
+          local vc = (u.Magnitude > 1) and (-dv:Dot(u.Unit) / AD.M) or nil
+          blk, tgt = { on = true, p = tp, dist = u.Magnitude, vc = vc }, { em = tr.em }
+        else
+          nTw += 1
+          local b = twsBox(nTw)
+          b.Position, b.Visible = tp, true
+        end
+      end
+    end
+    for i = nTw + 1, #twsBoxes do twsBoxes[i].Visible = false end
+    -- 来袭的敌方导弹：红菱形、「导弹」、距离；冲我来的还在靠近：顶上闪「规避导弹」
+    do
+      local inM = st.inMsl
+      local side = me:GetAttribute("Side")
+      local nm, threat = 0, false
+      for sid, sh in pairs(G.flyingShots or {}) do
+        if sh.kind == "missile" and sh.p then
+          local mine = inM ~= nil and inM[sid] ~= nil
+          local rel = sh.p - pos
+          local dist = rel.Magnitude
+          if mine or (sh.tm ~= nil and sh.tm ~= side and dist < MSL_NEAR) then
+            if mine and dist > 1 and (sh.v or V()):Dot(-rel.Unit) > 0 then threat = true end
+            local mp, mon = proj(sh.p)
+            if mon then
+              nm += 1
+              local mk = mslMark(nm)
+              mk.f.Position = mp
+              mk.nm.Position = UD2(mp.X.Scale, mp.X.Offset, mp.Y.Scale, mp.Y.Offset - 9)
+              mk.dist.Position = UD2(mp.X.Scale, mp.X.Offset, mp.Y.Scale, mp.Y.Offset + 9)
+              mk.nm.Text = G.L("导弹", "MISSILE")
+              mk.dist.Text = string.format("%.2f km", dist / AD.M / 1000)
+              mk.f.Visible, mk.nm.Visible, mk.dist.Visible = true, true, true
+            end
+          end
+        end
+      end
+      if inM then   -- 已经没了的弹（打中 / 掉了 / 被打掉）从「冲我来的」里拿掉
+        local fl = G.flyingShots or {}
+        for sid, untilT in pairs(inM) do
+          if not fl[sid] and t > 1 and (t > untilT or t - (untilT - 40) > 3) then inM[sid] = nil end
+        end
+      end
+      for i = nm + 1, #mslMarks do
+        local mk = mslMarks[i]
+        mk.f.Visible, mk.nm.Visible, mk.dist.Visible = false, false, false
+      end
+      evade.Visible = threat and (t % 0.8) < 0.55
+      evade.Text = G.L("规避导弹", "EVADE MISSILE")
     end
     hbox.Visible = false
     if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight and not jet then   -- 直升机：截图那种红框

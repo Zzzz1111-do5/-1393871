@@ -4882,8 +4882,13 @@
 },
 {
 "key": "veh.samNeedLock",
-"zh": "先按 Q 用雷达锁住一架飞机，再发射导弹",
-"en": "Lock an aircraft with the radar (Q) before launching"
+"zh": "先按 Q 用雷达锁住一架飞机（或来袭的导弹、炸弹），再发射导弹",
+"en": "Lock an aircraft (or an incoming missile / bomb) with the radar (Q) before launching"
+},
+{
+"key": "aa.munKill",
+"zh": "拦截：打掉一发来袭的敌方弹药",
+"en": "Intercept: incoming enemy munition destroyed"
 },
 {
 "key": "veh.atgmElev",
@@ -7811,6 +7816,41 @@
 "en": "{1} scouted a {2}"
 },
 {
+"key": "wt.tipRearm",
+"zh": "补给中：停在据点里，弹一发发补回来",
+"en": "Resupplying: hold still in the zone"
+},
+{
+"key": "air.gunJam",
+"zh": "机炮过热卡壳：{1} 秒后才能再打",
+"en": "Cannon jammed from overheating: {1} s to clear"
+},
+{
+"key": "air.gunJamT",
+"zh": "卡壳 {1} 秒",
+"en": "JAMMED {1}s"
+},
+{
+"key": "air.gunHot",
+"zh": "过热",
+"en": "OVERHEAT"
+},
+{
+"key": "wt.ffHit",
+"zh": "误伤友军！",
+"en": "Friendly fire!"
+},
+{
+"key": "wt.ffKill",
+"zh": "你击毁了友军的 {1}：扣 {2} SP",
+"en": "You destroyed an allied {1}: -{2} SP"
+},
+{
+"key": "wt.ffKilledBy",
+"zh": "你被友军 {1} 误伤击毁",
+"en": "You were destroyed by friendly fire from {1}"
+},
+{
 "key": "wt.scoutKill",
 "zh": "侦察助攻：你侦察的 {1} 被击毁（多一次火炮支援）",
 "en": "Scout assist: the {1} you scouted was destroyed (+1 artillery strike)"
@@ -7961,6 +8001,26 @@
 "en": "engine"
 },
 {
+"key": "wta.p.engL",
+"zh": "左发",
+"en": "left engine"
+},
+{
+"key": "wta.p.engR",
+"zh": "右发",
+"en": "right engine"
+},
+{
+"key": "wta.e.engLOff",
+"zh": "左发打坏",
+"en": "left engine destroyed"
+},
+{
+"key": "wta.e.engROff",
+"zh": "右发打坏",
+"en": "right engine destroyed"
+},
+{
 "key": "wta.p.fuel",
 "zh": "油箱",
 "en": "fuel tank"
@@ -8089,6 +8149,26 @@
 "key": "wta.tEng",
 "zh": "发动机受损：推力下降",
 "en": "Engine damaged: less thrust"
+},
+{
+"key": "wta.tEngLDead",
+"zh": "左发打坏：剩一半推力",
+"en": "Left engine dead: half thrust"
+},
+{
+"key": "wta.tEngRDead",
+"zh": "右发打坏：剩一半推力",
+"en": "Right engine dead: half thrust"
+},
+{
+"key": "wta.tEngL",
+"zh": "左发受损",
+"en": "Left engine damaged"
+},
+{
+"key": "wta.tEngR",
+"zh": "右发受损",
+"en": "Right engine damaged"
 },
 {
 "key": "wta.tTail",
@@ -9712,7 +9792,7 @@
 },
 {
 "key": "wt.pl.ring",
-"zh": "座圈",
+"zh": "炮塔座圈",
 "en": "Turret ring"
 },
 {
@@ -11800,22 +11880,22 @@
 ]
 },
 {
-"zh": "ADATS X 波段搜索雷达 / 光电跟踪",
-"en": "ADATS X-band search radar / EO tracker",
+"zh": "ADATS X 波段搜索雷达 / 光电跟踪（估）",
+"en": "ADATS X-band search radar / EO tracker (est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
 },
 {
-"zh": "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来）",
-"en": "AN/MPQ-64F1 Sentinel (battery radar via datalink)",
+"zh": "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来；估）",
+"en": "AN/MPQ-64F1 Sentinel (battery radar via datalink; est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
 },
 {
-"zh": "AN/MPQ-65 相控阵雷达",
-"en": "AN/MPQ-65 phased-array radar",
+"zh": "AN/MPQ-65 相控阵雷达（扇区，估）",
+"en": "AN/MPQ-65 phased-array radar (sector, est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
@@ -11828,8 +11908,8 @@
 ]
 },
 {
-"zh": "CLC-1 搜索雷达 / 光电跟踪",
-"en": "CLC-1 search radar / EO tracker",
+"zh": "CLC-1 搜索雷达 / 光电跟踪（估）",
+"en": "CLC-1 search radar / EO tracker (est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
@@ -11877,15 +11957,15 @@
 ]
 },
 {
-"zh": "密集阵 Ku 波段搜索 / 跟踪雷达",
-"en": "Phalanx Ku-band search / track radar",
+"zh": "密集阵 Ku 波段搜索 / 跟踪雷达（估）",
+"en": "Phalanx Ku-band search / track radar (est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
 },
 {
-"zh": "RPS-42 半球雷达",
-"en": "RPS-42 hemispheric radar",
+"zh": "RPS-42 半球雷达（四块阵面）",
+"en": "RPS-42 hemispheric radar (4 panels)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
@@ -12838,8 +12918,50 @@
 ]
 },
 {
+"zh": " · R 选目标 · P 量程",
+"en": " · R select · P scale",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": " · 跟不住：",
+"en": " · losing track: ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": " · 贴地多路径：跟踪偏低",
+"en": " · low-level multipath: track low",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "来袭弹药 %d 发！· 准星转过去 · R 选目标 · Q 锁定",
+"en": "%d INBOUND munition(s)! · swing toward them · R select · Q lock",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
 "zh": "射程内敌机 %d 架 · 准星转过去",
 "en": "%d hostile aircraft in range · swing toward them",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "%s %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁",
+"en": "%s %s · %.1f km · turret tracking · LMB fire · Q unlock",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "0 雷达 · R 选目标 · Q 锁定 · P 量程",
+"en": "0 radar · R select · Q lock · P scale",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12852,8 +12974,50 @@
 ]
 },
 {
+"zh": "炸弹",
+"en": "BOMB",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "超出跟踪距离",
+"en": "Beyond tracking range",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "被地形挡住了",
+"en": "Blocked by terrain",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "光电锁定",
+"en": "EO LOCK",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "火控",
+"en": "FCS",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
 "zh": "直升机",
 "en": "HELO",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "来袭",
+"en": "INBOUND",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12866,8 +13030,37 @@
 ]
 },
 {
-"zh": "没有可以锁定的目标（准星对准敌机附近）",
-"en": "No target to lock (aim near an enemy aircraft)",
+"zh": "贴地、速度太慢：被地杂波滤掉",
+"en": "Low and slow: lost in ground clutter",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "记忆",
+"en": "MEM",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "导弹",
+"en": "MISSILE",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua",
+"StarterPlayer/StarterPlayerScripts/Client/WtFlight.lua"
+]
+},
+{
+"zh": "跟踪区里没有雷达目标（转炮塔、等扫描线扫过去）",
+"en": "No radar target in the tracking zone (turn the turret, wait for the sweep)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "准星附近没有能锁的目标",
+"en": "Nothing lockable near the crosshair",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12880,6 +13073,13 @@
 ]
 },
 {
+"zh": "不在跟踪区里（炮塔转过去）",
+"en": "Outside the tracking zone (turn the turret)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
 "zh": "准星对准提前量圈开火 · Q 雷达锁定",
 "en": "Put the pipper on the lead circle · Q radar lock",
 "files": [
@@ -12887,8 +13087,15 @@
 ]
 },
 {
-"zh": "雷达锁定 %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁",
-"en": "RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock",
+"zh": "Q 锁定",
+"en": "Q lock",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "雷达锁定",
+"en": "RADAR LOCK",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12896,6 +13103,20 @@
 {
 "zh": "雷达关",
 "en": "RADAR OFF",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "雷达关（光电还能锁）",
+"en": "RADAR OFF (EO can still lock)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "火箭弹",
+"en": "ROCKET",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12915,15 +13136,15 @@
 ]
 },
 {
-"zh": "只有测距雷达",
-"en": "Ranging radar only",
+"zh": "只有测距雷达：炮手视角准星压住按 Q 锁",
+"en": "Ranging radar only: put the crosshair on it, Q to lock",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "搜索雷达 %.1f 公里 · 目标 %d",
-"en": "SEARCH %.1f km · TRK %d",
+"zh": "搜索 %.1f 公里 · 目标 %d",
+"en": "SEARCH %.1f km · TGT %d",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12936,8 +13157,36 @@
 ]
 },
 {
-"zh": "目标丢失，锁定解除",
-"en": "Track lost — lock released",
+"zh": "太近了，跟踪雷达锁不住",
+"en": "Too close for the tracking radar",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "贴地太低：多路径把跟踪拽进地里",
+"en": "Too low: multipath dragged the track into the ground",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "跟踪跳到了友机上！",
+"en": "Track jumped to a FRIENDLY!",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "跟踪跳到了另一个目标",
+"en": "Track jumped to another target",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "目标丢失：",
+"en": "Track lost: ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -16190,6 +16439,13 @@
 ]
 },
 {
+"zh": "规避导弹",
+"en": "EVADE MISSILE",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtFlight.lua"
+]
+},
+{
 "zh": " · 争夺中 ",
 "en": " · contested ",
 "files": [
@@ -17349,7 +17605,8 @@
 "FIM-92 Stinger",
 "25 mm KBA autocannon",
 "14.5 mm KPVT HMG",
-"Lock an aircraft with the radar (Q) before launching",
+"Lock an aircraft (or an incoming missile / bomb) with the radar (Q) before launching",
+"Intercept: incoming enemy munition destroyed",
 "ATGM launch elevation is limited to −5°…+25°",
 "Engine smoke: 10 s (ready again in 45 s)",
 "Target outside the grenade launchers' arcs (27° left / right of the bow)",
@@ -17872,6 +18129,13 @@
 "No visible enemy vehicle near your crosshair",
 "That vehicle was just scouted (again in {1}s)",
 "{1} scouted a {2}",
+"Resupplying: hold still in the zone",
+"Cannon jammed from overheating: {1} s to clear",
+"JAMMED {1}s",
+"OVERHEAT",
+"Friendly fire!",
+"You destroyed an allied {1}: -{2} SP",
+"You were destroyed by friendly fire from {1}",
 "Scout assist: the {1} you scouted was destroyed (+1 artillery strike)",
 "SPAA cannot call artillery",
 "Too far (max {1} m)",
@@ -17899,6 +18163,10 @@
 "right wing",
 "tail",
 "engine",
+"left engine",
+"right engine",
+"left engine destroyed",
+"right engine destroyed",
 "fuel tank",
 "pilot",
 "control surfaces",
@@ -17923,6 +18191,10 @@
 "Rotor lost",
 "Engine dead: gliding",
 "Engine damaged: less thrust",
+"Left engine dead: half thrust",
+"Right engine dead: half thrust",
+"Left engine damaged",
+"Right engine damaged",
 "Tail lost: no pitch control",
 "Tail rotor lost: spinning",
 "Controls damaged: sluggish",
@@ -18489,19 +18761,19 @@
 "Light",
 "Ship",
 "1RS1 search / 1RS2 tracking radar",
-"ADATS X-band search radar / EO tracker",
-"AN/MPQ-64F1 Sentinel (battery radar via datalink)",
-"AN/MPQ-65 phased-array radar",
+"ADATS X-band search radar / EO tracker (est.)",
+"AN/MPQ-64F1 Sentinel (battery radar via datalink; est.)",
+"AN/MPQ-65 phased-array radar (sector, est.)",
 "AN/VPS-2 ranging radar (range only)",
-"CLC-1 search radar / EO tracker",
+"CLC-1 search radar / EO tracker (est.)",
 "FK-2000 search / tracking radar (est.)",
 "HQ-17 search / phased-array tracking radar (est.)",
 "LD-2000 search / tracking radar (est.)",
 "MPDR 12 search / Albis tracking",
 "MPDR 12 search / Albis tracking (1A2 upgrade)",
 "PGZ-09 search / tracking radar (est.)",
-"Phalanx Ku-band search / track radar",
-"RPS-42 hemispheric radar",
+"Phalanx Ku-band search / track radar (est.)",
+"RPS-42 hemispheric radar (4 panels)",
 "Type 625 search / tracking radar (est.)",
 "AESA (J-15T, designation not public)",
 "AESA (J-16, designation not public)",
@@ -18630,20 +18902,42 @@
 "Urban grey",
 "Winter",
 "Woodland",
+" · R select · P scale",
+" · losing track: ",
+" · low-level multipath: track low",
+"%d INBOUND munition(s)! · swing toward them · R select · Q lock",
 "%d hostile aircraft in range · swing toward them",
+"%s %s · %.1f km · turret tracking · LMB fire · Q unlock",
+"0 radar · R select · Q lock · P scale",
 "AIR",
+"Beyond tracking range",
+"Blocked by terrain",
+"EO LOCK",
+"FCS",
 "HELO",
+"INBOUND",
 "LOCK",
-"No target to lock (aim near an enemy aircraft)",
+"Low and slow: lost in ground clutter",
+"MEM",
+"No radar target in the tracking zone (turn the turret, wait for the sweep)",
+"Nothing lockable near the crosshair",
 "On the lead circle: fire · Q radar lock",
+"Outside the tracking zone (turn the turret)",
 "Put the pipper on the lead circle · Q radar lock",
-"RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock",
+"Q lock",
+"RADAR LOCK",
+"RADAR OFF (EO can still lock)",
+"ROCKET",
 "Radar is off: press 0 to switch it on before locking",
 "Radar off (enemy RWRs can't see you) · press 0 to switch on",
-"Ranging radar only",
-"SEARCH %.1f km · TRK %d",
+"Ranging radar only: put the crosshair on it, Q to lock",
+"SEARCH %.1f km · TGT %d",
 "Searching: no aircraft in range",
-"Track lost — lock released",
+"Too close for the tracking radar",
+"Too low: multipath dragged the track into the ground",
+"Track jumped to a FRIENDLY!",
+"Track jumped to another target",
+"Track lost: ",
 "◉ RADAR · SEARCH (emitting, reveals you) · ",
 "◉ RADAR · TRACK (enemy RWR alerted) · ",
 "○ RADAR OFF · 0 · ",
@@ -19055,6 +19349,7 @@
 "then TO BATTLE",
 "vs HEAT",
 "vs KE",
+"EVADE MISSILE",
 " · contested ",
 " · locked",
 "%s  spawned %d · %d left",

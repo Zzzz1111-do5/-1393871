@@ -287,6 +287,7 @@ function Wt.init(G)
   }
   local FX0 = { core = 1, cd = 1, half = 1, n = 1, sd = 1, amk = 1, fk = 1 }
   G.wtSubFx = SUBFX   -- 测试用
+  G.wtAmmoOf = W.ammoOf   -- Ents.lua：跳开的弹是不是穿甲弹（弹跳陷阱）
 
   -- 一个零件被打到：弹药架殉爆 / 起火、发动机油箱起火的机会（k 这一下多狠、fk 起火倍数、amk 殉爆倍数；同弹种的 SUBFX）
   --   原来是 inside 里的小函数 hitAmmo；12-01 挪出来，近炸的破片（nearBlast）也用
@@ -334,9 +335,39 @@ function Wt.init(G)
     local fx = SUBFX[sub or ""] or FX0
     local hitAmmo = function(c, k, fk) rollAmmo(e, c, k, fk or fx.fk, fx.amk, flags) end
     local r = PH.run({ d = d, yaw = yaw, p = p, dir = dir, sub = sub, a = a, fx = fx, pen = pen, eff = eff, v = vImp, seed = seed })
+    -- 舱和舱之间的隔板（动力舱 / 战斗室、炮塔尾舱……；12-01 和超压那边合）：车里的空间是一整块，破片会从动力舱一路飞进战斗室——
+    --   一条路径第一下打到的东西在哪个舱，这条路径就只伤这个舱里的（弹芯、射流照样穿过隔板）；车里炸开那一团只伤炸点那个舱的
+    --   （炸点那个舱 = 主弹芯第一下打到的那件的舱；没有就按离炸点最近的那件）。超压只算这些舱（reach）
+    local firstComp, burstComp = {}, nil
+    do
+      local hs = table.clone(r.hits)
+      table.sort(hs, function(x, y) return (x.t or 0) < (y.t or 0) end)
+      for _, h in ipairs(hs) do
+        local cp = h.it.comp
+        if h.pid and cp and cp ~= "ext" and not firstComp[h.pid] then firstComp[h.pid] = cp end
+      end
+      if r.main and firstComp[r.main] then burstComp = firstComp[r.main] end
+      if not burstComp and r.burst and r.burst.p then
+        local best = math.huge
+        for _, h in ipairs(hs) do
+          if h.cls == "blast" and h.it.comp and h.it.comp ~= "ext" then
+            local dd = (W.center(d, yaw, h.it) - r.burst.p).Magnitude
+            if dd < best then best, burstComp = dd, h.it.comp end
+          end
+        end
+      end
+    end
+    local function sameComp(h)
+      local cp = h.it.comp
+      if not cp or cp == "ext" then return true end
+      if h.cls == "blast" then return burstComp == nil or cp == burstComp end
+      if h.cls == "core" or h.cls == "jet" or h.cls == "press" then return true end
+      local f = h.pid and firstComp[h.pid]
+      return f == nil or f == cp
+    end
     for _, h in ipairs(r.hits) do
       local c = S.byK[h.it.k]
-      if c and c.hp > 0 then
+      if c and c.hp > 0 and sameComp(h) then
         local crew = h.it.kind == "crew"
         if h.cls == "blast" then
           -- 车里炸开的那一团（穿甲爆破弹、杀爆弹）：越近越重；穿甲爆破弹伤人照原来 × 1.6；弹药架、油箱离得近的容易着
@@ -556,6 +587,11 @@ function Wt.init(G)
   function G.wtShellHit(e, s, res)
     local S = e and e.wt
     if not S or not e.alive or not res then return nil end
+    -- 自己人的车（电脑打的、误伤关着：G.ffOk）：弹打在车上停住（不穿过去），不伤——原来照样伤乘员、模块，只是判不了毁（车组死光的车还在跑）
+    if s.src and s.src.team == e.team then
+      if not (G.ffOk and G.ffOk(e, s.src)) then return true end
+      if G.ffNote then G.ffNote(s.src) end   -- 误伤：打的人看「误伤友军」（乘员、模块是这里直接伤的，不走 damageEnt）
+    end
     if res.Instance and res.Instance.Name == "GunHit" then return G.wtBarrelHit(e, s, res) end   -- 打在伸出去的炮管上
     local d = e.def
     local base = baseOf(e)
@@ -572,6 +608,7 @@ function Wt.init(G)
     local p = H.p
     local distM = ((s.p0 or res.Position) - res.Position).Magnitude / M
     local pen, a = W.pen(s.w, distM)
+    if s.penK then pen = pen * s.penK end   -- 跳开过的穿甲弹（Ents.lua 弹跳陷阱）：按剩下的速度降
     local zone, face = H.zone, H.face
     local ang, mm, eff = H.ang, H.mm, H.eff   -- 碎甲弹的倾角影响小得多：hitPlate 按弹种（sub = hesh）算好了
     local sub = xrSub(a)
@@ -1096,11 +1133,24 @@ function Wt.init(G)
     end
     return c.role
   end
+  -- 车上属性 WtRearm = 1：正停在自己的据点里、弹还没补满（客户端 WtTank 底下一直写「补给中」；12-01 夜：原来只在补进来那一下弹一行提示）
+  local function setRearm(e, on)
+    local m = e.model
+    if m and (m:GetAttribute("WtRearm") == 1) ~= on then m:SetAttribute("WtRearm", on and 1 or nil) end
+  end
+  local function ammoShort(e)
+    for wid, st in pairs(e.wst or {}) do
+      local w = VDs.W[wid]
+      if w and st.mag + st.reserve < (w.mag or 0) + (w.reserve or 0) then return true end
+    end
+    return false
+  end
   local function supplyStep(e)
     local p = e.root.CFrame.Position
     local moved = e.supP and (p - e.supP).Magnitude or 99
     e.supP = p
-    if moved > SUP.still or not inOwnPoint(e, p) then e.supA, e.supC = nil, nil return end
+    if moved > SUP.still or not inOwnPoint(e, p) then e.supA, e.supC = nil, nil setRearm(e, false) return end
+    setRearm(e, ammoShort(e))
     local t = now()
     e.supA = e.supA or (t + SUP.ammoT)
     e.supC = e.supC or (t + SUP.crewT)
@@ -1145,6 +1195,7 @@ function Wt.init(G)
       task.wait(1)
       local battle = G.round and G.round.phase == "battle" and G.points
       for _, e in ipairs(G.ents) do
+        if not battle and e.model and e.model:GetAttribute("WtRearm") ~= nil then e.model:SetAttribute("WtRearm", nil) end   -- 不在开战阶段了：补给提示收掉
         if (battle or e.testDrive) and e.alive and e.wst and e.root and not e.air and not e.sea and (e.cat == "armor" or e.cat == "light") then
           if battle then
             local okS, err = pcall(supplyStep, e)

@@ -234,13 +234,18 @@ took("④")
 
 print("⑤ 正常的路、一般的侧坡上开：不翻")
 do
-  local seg = Map.SEGS[1]
-  local mid = { (seg[1] + seg[3]) / 2, (seg[2] + seg[4]) / 2 }
-  local yaw = math.atan2(-(seg[3] - seg[1]), -(seg[4] - seg[2]))
+  local seg = Map.SEGS and Map.SEGS[1]
+  local mid, yaw
+  if seg then
+    mid = { (seg[1] + seg[3]) / 2, (seg[2] + seg[4]) / 2 }
+    yaw = math.atan2(-(seg[3] - seg[1]), -(seg[4] - seg[2]))
+  else   -- 阿哈加尔第三版整张图是沙丘、没有路：在出生点边上的沙地上顺着开
+    mid, yaw = { fx, fz }, 0
+  end
   place(mid[1], mid[2], yaw)
   frames(0.5)
   drive(3, {})
-  check(st.flip == nil, string.format("沿主路开 3 秒：没翻（侧倾 %.1f°）", st.tilt or -1))
+  check(st.flip == nil, string.format("沿%s开 3 秒：没翻（侧倾 %.1f°）", seg and "主路" or "沙地", st.tilt or -1))
   -- 一般的侧坡：横坡 20～32°（车头顺着等高线）
   local spot
   math.randomseed(5)
@@ -332,7 +337,12 @@ for _ = 1, 20000 do
     if ok then spot = { x = x, z = z, yaw = yw } break end
   end
 end
-check(spot ~= nil, "找到一块很陡的横坡" .. (spot and string.format("（%.0f, %.0f）", spot.x, spot.z) or ""))
+-- 阿哈加尔第三版（12-01 夜）整张图是平滑的沙丘（最陡三十来度），翻得了车的六十度横坡根本没有：没有就跳过这一项（不算不对），照旧打印出来
+if spot then
+  check(true, "找到一块很陡的横坡" .. string.format("（%.0f, %.0f）", spot.x, spot.z))
+else
+  print("  跳过：这张图上没有翻得了车的陡横坡（阿哈加尔第三版是平滑沙丘）——翻车那几条换有山的图再验")
+end
 if spot then
   local main = def.weapons[1]
   heal(e)
@@ -358,8 +368,13 @@ if spot then
   T.remoteAs(me, "Drive", { op = "fire", w = main, dir = V3(0, 0, -1), ty = st.ty, gp = st.gp })   -- 绕过客户端直接发：服务器也不认
   frames(0.5)
   check(e.wst[main].mag + e.wst[main].reserve == mag0, "打不了（客户端不发、服务器也不认）")
+  -- 「车翻了！」有两处：上方的弹出提示（只有这一句）和挂着的那一块（这一句 + 怎么办：按 F 下车 / 有机库时按住 H 回机库）——找挂着的那块
   local note = T.texts(C.T("veh.flipped"))
-  check(#note > 0 and string.find(note[1], C.T("veh.flipExit"), 1, true) ~= nil, "画面上写着「车翻了」和怎么办：" .. tostring(note[1]))
+  local how = nil
+  for _, s in ipairs(note) do
+    if string.find(s, C.T("veh.flipExit"), 1, true) or string.find(s, C.T("veh.flipHangar"), 1, true) then how = s end
+  end
+  check(how ~= nil, "画面上写着「车翻了」和怎么办：" .. tostring(how or note[1]))
 end
 
 R.run(1)

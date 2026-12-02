@@ -527,6 +527,19 @@ function Radar.init(G)
     if not em or not S.on or st ~= lastSt or S.mode ~= "tws" then return nil end
     return tracks[em]
   end
+  -- 边扫边跟的全部航迹（平显 WtFlight 给每条画跟踪框，12-02 用户「这个目标跟踪和锁定框我没有在游戏里看到」）：
+  --   { em, p（按速度外推到现在）, v, sel（指定的那条） }
+  function G.radarTwsTracks(st)
+    local out = {}
+    if not st or st ~= lastSt or not S.on or S.mode ~= "tws" then return out end
+    local now = os.clock()
+    for em, tr in pairs(tracks) do
+      if tr.p and em.Parent then
+        table.insert(out, { em = em, p = tr.p + (tr.v or Vector3.zero) * (now - (tr.t or now)), v = tr.v, sel = st.rdSel == em })
+      end
+    end
+    return out
+  end
   -- 边扫边跟里指定的那条航迹（Fly.lua：对它打主动雷达弹不用 STT）
   function G.radarTwsSel(st)
     if not st or st ~= lastSt or not S.on or S.mode ~= "tws" or st.rdLock then return nil end

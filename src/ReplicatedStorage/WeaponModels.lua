@@ -125,6 +125,34 @@ local function impMesh(id)
   return nil
 end
 WM.impMesh = impMesh
+-- 真弹 3D 模型（用户 12-01 晚「挂弹和发射导弹和观察导弹视角……主要在视觉效果上」跟战雷区别很大）：tools/models/stores2glb.py 按真弹尺寸
+--   建的模（同挂载表的写实小图那一套）导出 models/stores/stores.glb，导入以后 Imports 收进 ReplicatedStorage.Imported.Stores.<型号>，
+--   每枚几块（按材质分：弹体、色带、导引头玻璃罩、弹翼……），StoreMeta.lua 记着各块摆在弹体里哪儿、什么颜色材质。
+--   上面那份合集（Sketchfab，带贴图）有的型号先用它；都没有照旧零件拼。同族没单独建模的借一个（按弹长等比缩放）
+local okSM, SM = pcall(function() return require(script.Parent:WaitForChild("StoreMeta", 5)) end)
+if not okSM or type(SM) ~= "table" then SM = {} end
+local STORE_ALIAS = { aim7f = "aim7m", aspide = "aim7m", aim9m = "aim9l", r27er = "r27r", r74 = "r73", shturm = "ataka", ffar = "hydra", lt2 = "gbu12",
+  -- 12-02 合并：F 第三十五包新加的地空弹里和机载弹是同一种弹的，飞出去也用真模型——NASAMS 的 AIM-120C、猎豹 1A2 的「毒刺」；前卫-2 借「针」（同一路的肩射弹）
+  saim120 = "aim120", sfim92 = "aim92", sqw2 = "igla" }
+WM.STORE_ALIAS = STORE_ALIAS
+-- 这一型的真模型：返回 表上那一条, { { mp = MeshPart, p = 那一块 } … }；没导入、块不全 nil
+local function impStore(id)
+  local key = (id and SM[id]) and id or STORE_ALIAS[id or ""]
+  local meta = key and SM[key]
+  if not meta then return nil end
+  local f = game:GetService("ReplicatedStorage"):FindFirstChild("Imported")
+  f = f and f:FindFirstChild("Stores")
+  f = f and f:FindFirstChild(key)
+  if not f then return nil end
+  local list = {}
+  for _, p in ipairs(meta.parts) do
+    local mp = f:FindFirstChild("X_" .. key .. "__" .. p.n)
+    if not (mp and mp:IsA("MeshPart")) then return nil end
+    table.insert(list, { mp = mp, p = p })
+  end
+  return meta, list
+end
+WM.impStore = impStore
 -- flight：飞出去的样子（折叠翼展开）；挂在飞机上是折着的
 function WM.spec(w, flight)
   local tpl = impMesh(w.id)
@@ -134,6 +162,22 @@ function WM.spec(w, flight)
     if c and c[1].src == tpl then return c end
     local L = (w.shape and w.shape.L) or tpl.Size.Z
     c = { { t = "mesh", src = tpl, size = tpl.Size * (L / math.max(tpl.Size.Z, 0.01)), cf = TURN } }
+    cache[mk] = c
+    return c
+  end
+  local meta, list = impStore(w.id)
+  if meta then
+    local mk = (w.id or "?") .. "X"
+    local c = cache[mk]
+    if c and c[1] and c[1].src == list[1].mp then return c end
+    local k = ((w.shape and w.shape.L) or meta.L) / math.max(meta.L, 0.01)   -- 按游戏里这一型的弹长等比缩放（挂点、弹舱照它摆的）
+    c = {}
+    for _, it in ipairs(list) do
+      local p = it.p
+      local ok, mat = pcall(function() return Enum.Material[p.m] end)
+      table.insert(c, { t = "mesh", src = it.mp, size = it.mp.Size * k, cf = CFrame.new(p.o[1] * k, p.o[2] * k, p.o[3] * k) * TURN,
+        col = Color3.fromRGB(p.c[1], p.c[2], p.c[3]), mat = ok and mat or MAT.SmoothPlastic, glass = p.m == "Glass" })
+    end
     cache[mk] = c
     return c
   end
@@ -298,6 +342,12 @@ function WM.part(e, parent)
     p = e.src:Clone()
     p.Size = e.size
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    if e.col then   -- 真弹模型（StoreMeta）：导入的网格没有颜色，照表上色；导入时自带的表面外观去掉（不然盖住颜色）
+      for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+      pcall(function() p.TextureID = "" end)
+      p.Color, p.Material = e.col, e.mat or MAT.SmoothPlastic
+      if e.glass then p.Transparency, p.Reflectance = 0.15, 0.25 end
+    end
     p.Parent = parent
     return p
   elseif e.t == "wedge" then

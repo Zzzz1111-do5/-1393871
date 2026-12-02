@@ -1348,3 +1348,15 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     Sketchfab 上的发射车模型只有两个：KojfDiscord 的「IRIS-T SLM/TADS (War Thunder)」（战雷拆包）、rran81 的「IRIS-T SLM SAM – Bundeswehr (WARNO mod)」
     （作者自己做的，Sketchfab 标准许可，和游戏里的 BMPT 同一个作者）——都不是 CC BY / CC0，要用户点头才能用
   - **没在真 Roblox 里看过**：九个模型导入后的样子；雷达天线偏轴转；红旗-17 竖着发射的观感
+- **F 第三十六包：并入 G（claude/magical-gauss-krewhs）的 29 个提交（12-02，用户「把另一个ai的并入」）**——`git merge`，G 那边是从第三十四批（4019ba8）接着做的。
+  冲突只有三处：两个打包文件（重新打）、`GroundRadars.lua`（两边都改了雷达表）。
+  - **GroundRadars 按 G 的新格式留**（per / sec / el / smin / arc / tmin / vmin / iff / mun / eo，见文件头）；第三十五包新加的五型照新格式补了数
+    （PGZ-95、红旗-17、FK-2000、ADATS、NASAMS，手头没有战雷的数，都写「估」）；pgz07 的名字还是 PGZ-09；M42 不登记（没有雷达，火控走「没有雷达表」那一路）
+  - **Armor.lua 发射地空弹那段两边都动了，自动合上了**：G 让目标可以是来袭弹药的替身（`G.shotProxy`，有 root.CFrame），我这边的 `d.sam.tubes / up`
+    用的也是 `tg.root.CFrame`——替身照样能用
+  - **WeaponModels.STORE_ALIAS** 加了 saim120 → aim120、sfim92 → aim92、sqw2 → igla：地面发射的这三种飞出去也用 G 的真弹模型（stores.glb）
+  - **语言包**：G 直接改了 LangPacks/*.lua 里两条（veh.samNeedLock、aa.munKill），译文表里没有——搬进 `tools/i18n/tr/32_merge_g.tsv` 再按表重新生成
+    （G 这 29 个提交新加的四十来条界面字别的语言还没翻，游戏里是英文）
+  - **测试 aa10.lua**：靶机放到跟踪雷达最近距离（tmin）外面（红旗-17、NASAMS 是 500 米，原来放在 340 米锁不上）
+  - G 做的东西各自的说明在它的提交里（5373899 远景横条 / 碎石、14c26ce 坦克规则、0bc3dda 飞机规则、b59bbb6 真弹模型、e08b8c7 发射视觉 / 导弹视角、
+    65f3ff4 空空弹平衡、270189d 防空车雷达 / 拦截 / 标识）；用户要做的见 docs/import_guide.txt 第三十六包（多导入 stores/stores.glb）

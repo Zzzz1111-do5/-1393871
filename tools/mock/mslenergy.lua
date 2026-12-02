@@ -39,7 +39,7 @@ local fwd = V3(0, 0, -1)
 local v0 = w.speed * 0.32
 
 print("① 助推、续航、烧完了一直掉")
-local a = fire(V3(-6000, LOW, 6000), fwd * v0)
+local a = fire(V3(-6000, HIGH, 6000), fwd * v0)   -- 高处：低空一路飞三十多公里会撞上外面的山（原来撞没了 0.00 倍也算「掉了」）
 local peak, peakT, t0 = 0, 0, R.clock()
 local atBurn = nil
 while R.clock() - t0 < w.burn + 6 and alive(a) do
@@ -52,7 +52,7 @@ local after = alive(a) and spdOf(a) or 0
 check(peak > 0.85 and peak < 1.31, string.format("出手 0.32 倍，助推到最快 %.2f 倍（第 %.1f 秒）", peak, peakT))
 check(peakT > 0.5, "不是一出架就到最快（原来 0.5 秒内到顶）")
 check(atBurn ~= nil and atBurn > 0.75, string.format("续航顶住：烧完那一刻还有 %.2f 倍", atBurn or -1))
-check(after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍", after))
+check(alive(a) and after < (atBurn or 0) - 0.08, string.format("烧完再过 6 秒掉到 %.2f 倍（还在飞）", after))
 a.life = 0
 
 print("② 不分高低")
@@ -84,13 +84,14 @@ for id, x in pairs(AD.W) do
   if x.kind == "aam" then
     if not x.mt or not x.dv or not x.out or (x.seeker == "ir" and not x.band) then table.insert(miss, id) end
     local k = table.concat({ tostring(x.speed), tostring(x.burn), tostring(x.g), tostring(x.bleed), tostring(x.mt), tostring(x.dv) }, "|")
-    if sig[k] then table.insert(dup, sig[k] .. "=" .. id) end
+    -- 真资料就是同一台发动机、同一个弹体的（AirDefs.BAL 里写了 same：AIM-7M 和 7F，改的是导引头）不算重复
+    if sig[k] and x.same ~= sig[k] and AD.W[sig[k]].same ~= id then table.insert(dup, sig[k] .. "=" .. id) end
     sig[k] = id
   end
 end
 table.sort(miss)
 check(#miss == 0, "每一型空空弹都写了发动机、能量、（红外的）导引头" .. ((#miss > 0) and ("（缺：" .. table.concat(miss, " ") .. "）") or ""))
-check(#dup == 0, "没有两型空空弹的数据完全一样" .. ((#dup > 0) and ("（" .. table.concat(dup, " ") .. "）") or ""))
+check(#dup == 0, "没有两型空空弹的数据完全一样（同发动机同弹体的版本除外）" .. ((#dup > 0) and ("（" .. table.concat(dup, " ") .. "）") or ""))
 check(AD.W.aim9x.band == "img" and AD.W.aim92.band == "2" and AD.W.igla.band == "2" and AD.W.r60.band == "1",
   "红外导引头：AIM-9X 成像、毒刺 / 针 双色、R-60 老式单色")
 local pw = AD.W.pl15

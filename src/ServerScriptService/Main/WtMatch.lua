@@ -280,6 +280,21 @@ function WtMatch.init(G)
     if P and P.wtm then P.wtm.streak = 0 end
   end)
 
+  ---------------------------------------------------------------- 误伤打掉了自己人（Ents.lua：G.ffOk）
+  --   战雷：误伤扣奖励、打掉自己人扣分、多了会被踢。这里：不记击毁（entDied 那边本来就按两边队伍不同才记），扣 ffSp 点 SP，
+  --   打的人、被打掉的人各一条提示
+  G.on("teamKill", function(e, src)
+    local K = src and src.P
+    if not (K and K.pl and G.P[K.pl] == K) then return end
+    local s = S(K)
+    local lose = math.min(s.sp, W.ffSp or 200)
+    s.sp -= lose
+    K.wtTk = (K.wtTk or 0) + 1
+    G.msg(K.pl, "bad", "wt.ffKill", { k = "veh." .. (e.def and e.def.id or "") }, lose)
+    local V = e.driver or e.wtLastDriver
+    if V and V.pl and V ~= K then G.msg(V.pl, "bad", "wt.ffKilledBy", K.pl.DisplayName) end
+  end)
+
   ---------------------------------------------------------------- 车被打掉
   --   车主那一型记一笔「已毁」；打掉它的人记击毁地面 / 击落空中；侦察到的车被打掉，侦察的人有助攻；
   --   全服一条战雷式击杀信息（左边那一栏，客户端 WtBattle.lua）

@@ -280,25 +280,26 @@ end
 --   红外导引头 band（用户 11-28「双波段的 可以单独搞一下」，服务器 Air.lua flare 按它算被热诱弹骗走的几率）：
 --     1 老式单色非制冷（霹雳-2、R-60：最好骗）/ 1c 单色制冷（R-73）/ 2 双色（红外 + 紫外或两个红外波段：毒刺、针、天燕-90、R-74M）/
 --     img 红外成像（AIM-9X、霹雳-10、91 式改：看得出诱饵的形状，几乎不上当）
+--   12-01 夜起空空弹的发动机、能量、过载都在下面 BAL（真实单位、按公开数据和分级平衡）：这里只剩空空弹的尾烟、红外导引头分代
 local MOTOR = {
-  pl2 = { burn = 2.2, g = 11, bleed = 0.24, smoke = "heavy", mt = "single", dv = 0.85, out = 0.35, band = "1" },
-  pl10 = { burn = 3.0, g = 55, bleed = 0.17, smoke = "low", mt = "single", dv = 1.0, out = 0.3, band = "img" },
-  aim9x = { burn = 3.4, g = 55, bleed = 0.16, smoke = "low", mt = "single", dv = 1.0, out = 0.3, band = "img" },
-  ty90 = { burn = 2.2, g = 25, bleed = 0.22, smoke = "med", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
-  aim92 = { burn = 2.4, g = 25, bleed = 0.2, smoke = "low", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
-  pl12 = { burn = 5.5, g = 32, bleed = 0.11, smoke = "med", mt = "bs", dv = 0.9, out = 0.28 },
-  aim120 = { burn = 6.5, g = 32, bleed = 0.095, smoke = "low", mt = "bs", dv = 0.95, out = 0.27 },
-  pl15 = { burn = 5.0, pulse = { at = 9, t = 4.5, dv = 0.45 }, speed = 820, g = 30, bleed = 0.08, smoke = "low", mt = "bs", dv = 0.95, out = 0.25 },
-  aim54 = { burn = 9, g = 18, bleed = 0.07, smoke = "heavy", mt = "single", dv = 0.95, out = 0.22 },
-  r73 = { burn = 3.0, g = 50, bleed = 0.17, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
-  r74 = { burn = 3.2, g = 55, bleed = 0.16, smoke = "low", mt = "single", dv = 1.0, out = 0.3, band = "2" },
-  r27r = { burn = 6, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.85, out = 0.28 },
-  k77m = { burn = 5.5, pulse = { at = 10, t = 4, dv = 0.4 }, speed = 840, g = 32, bleed = 0.08, smoke = "low", mt = "bs", dv = 0.95, out = 0.25 },   -- 双脉冲（同霹雳-15）
-  r27er = { burn = 7, g = 25, bleed = 0.09, smoke = "med", mt = "bs", dv = 1.0, out = 0.25 },
-  r77 = { burn = 6, g = 32, bleed = 0.1, smoke = "low", mt = "single", dv = 0.95, out = 0.28 },
-  r60 = { burn = 2.4, g = 40, bleed = 0.2, smoke = "med", mt = "single", dv = 0.85, out = 0.35, band = "1" },
-  r98mr = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32 },   -- 老式固体发动机：烟大；过载 14 G（战雷）
-  r98mt = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32, band = "1" },
+  pl2 = { smoke = "heavy", band = "1" },
+  pl10 = { smoke = "low", band = "img" },
+  aim9x = { smoke = "low", band = "img" },
+  ty90 = { smoke = "med", band = "2" },
+  aim92 = { smoke = "low", band = "2" },
+  pl12 = { smoke = "med" },
+  aim120 = { smoke = "low" },
+  pl15 = { smoke = "low" },
+  aim54 = { smoke = "heavy" },
+  r73 = { smoke = "med", band = "1c" },
+  r74 = { smoke = "low", band = "2" },
+  r27r = { smoke = "med" },
+  k77m = { smoke = "low" },   -- 双脉冲（同霹雳-15）
+  r27er = { smoke = "med" },
+  r77 = { smoke = "low" },
+  r60 = { smoke = "med", band = "1" },
+  r98mr = { smoke = "heavy" },   -- 老式固体发动机：烟大；过载 14 G（战雷）
+  r98mt = { smoke = "heavy", band = "1" },
   kh29 = { burn = 6, g = 10, bleed = 0.05, smoke = "heavy" },
   s57e6 = { burn = 2.0, speed = 1100, g = 32, bleed = 0.045, smoke = "heavy" },   -- 两级：助推器烧完扔掉，弹体（没有发动机）高速滑翔、阻力小
   sfk1000 = { burn = 2.2, speed = 1050, g = 30, bleed = 0.05, smoke = "heavy" },   -- 12-02：FK-1000 两级（同 57E6）
@@ -310,21 +311,21 @@ local MOTOR = {
   hot3 = { burn = 2.5, g = 12, bleed = 0.08, smoke = "heavy" },
   tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "heavy" },
   hj8 = { burn = 2.2, g = 12, bleed = 0.08, smoke = "heavy" },
-  igla = { burn = 2.2, g = 22, bleed = 0.22, smoke = "med", mt = "bs", dv = 0.85, out = 0.35, band = "2" },
-  type91 = { burn = 2.2, g = 24, bleed = 0.21, smoke = "low", mt = "bs", dv = 0.85, out = 0.35, band = "img" },
+  igla = { smoke = "med", band = "2" },
+  type91 = { smoke = "low", band = "img" },
   agm65 = { burn = 4.5, g = 12, bleed = 0.06, smoke = "med" },
   kd88 = { cruise = true, boost = 1.5, g = 6, smoke = "low" },
   yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "low" },
   yj91 = { burn = 8, g = 12, bleed = 0.05, smoke = "med" },
   agm88 = { burn = 7, g = 15, bleed = 0.05, smoke = "med" },
   -- 12-01 补的（同战雷那几型）：AIM-9L 的 Mk 36 发动机尾烟明显、9M 换了少烟药；AIM-7 / 阿斯派德的 Mk 58 双推力；霹雳-8B 同「怪蛇」3（制冷单色）、霹雳-5B 非制冷
-  aim9l = { burn = 3.0, g = 35, bleed = 0.19, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
-  aim9m = { burn = 3.0, g = 38, bleed = 0.18, smoke = "low", mt = "single", dv = 0.95, out = 0.3, band = "2" },
-  aim7f = { burn = 5.5, g = 22, bleed = 0.11, smoke = "med", mt = "bs", dv = 0.85, out = 0.28 },
-  aim7m = { burn = 5.5, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.88, out = 0.28 },
-  aspide = { burn = 5.5, g = 25, bleed = 0.1, smoke = "med", mt = "bs", dv = 0.87, out = 0.28 },
-  pl8 = { burn = 3.0, g = 38, bleed = 0.18, smoke = "med", mt = "single", dv = 0.95, out = 0.32, band = "1c" },
-  pl5 = { burn = 2.6, g = 30, bleed = 0.2, smoke = "med", mt = "single", dv = 0.9, out = 0.34, band = "1" },
+  aim9l = { smoke = "med", band = "1c" },
+  aim9m = { smoke = "low", band = "2" },
+  aim7f = { smoke = "med" },
+  aim7m = { smoke = "med" },
+  aspide = { smoke = "med" },
+  pl8 = { smoke = "med", band = "1c" },
+  pl5 = { smoke = "med", band = "1" },
 }
 for wid, m in pairs(MOTOR) do
   local w = AirDefs.W[wid]
@@ -345,12 +346,13 @@ end
 function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
   local burn = math.max(w.burn or 3, 0.5)
+  local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
   if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
     return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
   elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
     return w.speed * (w.dv or 0.95) / burn
-  elseif t < burn * 0.35 then   -- 助推：前 35% 一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-    return w.speed * (w.dv or 0.9) / (burn * 0.35)
+  elseif t < burn * bf then   -- 助推：前 bf（默认 35%）一共加 dv 倍额定速度（地上发射的防空弹也够得到）
+    return w.speed * (w.dv or 0.9) / (burn * bf)
   end
   return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
 end
@@ -1355,6 +1357,67 @@ do
     elseif w.kind == "rkt" then
       w.speed = w.speed * K.rkt
       w.range = w.range * K.rkt
+    end
+  end
+end
+
+-- 空空弹能量、机动按公开数据和分级平衡（用户 12-01 夜「给导弹机动性和能量配合现实中的数据和游戏分级做一个平衡」）——只管飞行性能
+--   （发动机烧几秒、加多少速、掉速、过载、推力矢量），导引头、锁定、抗干扰、制导都不动；上面 W / MOTOR / REAL 里的这几项按这张表覆盖，单位是真的：
+--   M 额定速度（马赫，按低空：真弹资料上的最大马赫多是高空的，低空打出去到顶大约是它的九成）；burn 发动机烧几秒；
+--   bf 助推段占整段的几成（bs 助推 + 续航：AIM-120 约 2 秒助推 + 5.5 秒续航、R-27ER 2 + 7、AIM-7F 4.5 + 续航；默认 0.35）；
+--   dv 助推（单推力是整段）一共加几倍额定速度——按「0.9 马赫平飞打出去，到顶是多少马赫」反推的（目标见各行注释）；
+--   bleed 烧完以后满速时每秒掉几成（弹越粗、翼面越大、越轻掉得越快；红外弹整体比雷达弹掉得快：游戏里射程按 √公里 压缩，近距弹压得更狠）；
+--   g 满速时最大过载（慢了按速度² 少）；tvc 推力矢量（燃气舵）在发动机烧着时额外能拉几 G——不靠气流，刚出架很慢也拉得动（离轴发射）；
+--   out 掉到几成额定速度以下算没能量。
+--   数据来源：公开资料（维基百科、厂家公开指标）+ 战雷资料卡（wiki.warthunder.com）：过载 AIM-9L / 9M、R-60M、霹雳-5B 30 G，R-73 40 G
+--   （燃气舵烧着的时候约 60），霹雳-8B 40 G，AIM-9X、R-74M 50 G，AIM-120A 35 G，霹雳-12 38 G，R-77 50 G（专利），R-27R / ER 30 G（俄方手册；战雷 35），
+--   AIM-54A 17 G，AIM-7F 25 G；发动机：AIM-9L / 9M 的 Mk 36 约 5.2 秒（9M 换了少烟药、冲量略小）、R-60 约 3 秒、AIM-9B（霹雳-2 仿的）约 2.2 秒，
+--   AIM-7F 的 Mk 58 助推 4.5 秒 + 续航 11 秒（1977 年的技术文件）、AIM-54A 的 Mk 47 约 30 秒、AIM-120 助推 1.4–2 秒 + 续航 5–6 秒。
+--   很长的续航按游戏的射程比例缩短（游戏里中距弹射程约真的三分之一）：AIM-7F 续航 11 秒 → 6.5 秒、AIM-54 30 秒 → 18 秒；助推照真的。
+--   查不到的（霹雳-5B、霹雳-8、霹雳-10、R-74、霹雳-15、K-77M 的发动机时间，霹雳-15 / K-77M 的过载）按同代同级的估。
+--   分级（tools/mock/mslbalance.lua 逐条查）：同一类弹按最早挂它的那一型的分级排——分级高的不比分级低的整体差：
+--     红外 霹雳-2（8.0）< R-60（8.7）< 霹雳-5B（10.7）< AIM-9L / 9M（10.7–12.3）≤ 霹雳-8B、R-73（12.0）< AIM-9X、霹雳-10、R-74（14.0–14.3）；
+--     雷达 R-98（9.7）< 阿斯派德（10.7）≤ AIM-7F / 7M、R-27R（12.0）< 霹雳-12（12.0，主动）< AIM-120（12.7）；
+--     R-27ER（12.0）能量比 AIM-120 足（大弹、真的就是这样）但过载小、要一直照着；AIM-54（12.0）射程最远、过载只有 17、起步慢；
+--     R-77（13.0）格栅舵过载大（50）、掉速快、射程比 AIM-120 近；霹雳-15、K-77M（14.0–14.3）双脉冲，远处还有能量
+local BAL = {
+  -- 红外（目标：0.9 马赫打出去到顶）
+  pl2 = { M = 1.90, burn = 2.2, mt = "single", dv = 0.81, bleed = 0.24, g = 11, out = 0.36 },     -- 到顶 1.85：AIM-9B 那一代，钝头导引头罩阻力大
+  r60 = { M = 2.10, burn = 3.0, mt = "single", dv = 0.95, bleed = 0.23, g = 30, out = 0.36 },     -- 2.05：44 公斤的小弹，加速快、掉得也快、射程最近
+  pl5 = { M = 2.15, burn = 4.5, mt = "single", dv = 1.15, bleed = 0.20, g = 30, out = 0.34 },     -- 2.15（战雷 2.5 马赫、30 G）：同分级的 AIM-9L 一个尺寸，射程略近
+  aim9l = { M = 2.25, burn = 5.2, mt = "single", dv = 1.21, bleed = 0.20, g = 30, out = 0.32 },   -- 2.2
+  aim9m = { M = 2.25, burn = 5.2, mt = "single", dv = 1.19, bleed = 0.20, g = 30, out = 0.32 },   -- 2.18：同 9L 的弹体、发动机，少烟药冲量略小
+  pl8 = { M = 2.35, burn = 4.5, mt = "single", dv = 1.08, bleed = 0.185, g = 40, out = 0.32 },    -- 2.3：「怪蛇」3（公开资料 3.5 马赫），弹粗一点
+  r73 = { M = 2.30, burn = 5.0, mt = "single", dv = 1.14, bleed = 0.185, g = 40, tvc = 20, out = 0.32 },   -- 2.25（战雷 2.5 马赫）：燃气舵
+  aim9x = { M = 2.40, burn = 5.2, mt = "single", dv = 1.09, bleed = 0.15, g = 50, tvc = 20, out = 0.30 },  -- 2.4：9M 的发动机、小翼面低阻弹体、燃气舵
+  r74 = { M = 2.40, burn = 5.0, mt = "single", dv = 1.13, bleed = 0.17, g = 50, tvc = 20, out = 0.30 },    -- 2.4
+  pl10 = { M = 2.45, burn = 5.0, mt = "single", dv = 1.10, bleed = 0.16, g = 50, tvc = 20, out = 0.30 },   -- 2.45
+  -- 直升机的近程红外弹（便携防空弹改的；目标：悬停打出去到顶）：针 570 米 / 秒、91 式、天燕-90 约 2 马赫、毒刺 750 米 / 秒
+  igla = { M = 1.70, burn = 2.6, mt = "bs", dv = 0.98, bleed = 0.22, g = 20, out = 0.35 },        -- 1.65
+  type91 = { M = 1.80, burn = 2.6, mt = "bs", dv = 0.98, bleed = 0.21, g = 22, out = 0.35 },      -- 1.75
+  ty90 = { M = 1.85, burn = 2.8, mt = "bs", dv = 0.99, bleed = 0.22, g = 18, out = 0.35 },        -- 1.8：比针快、过载小（直-9W 8.7 级就挂，不能整体压过 10.3 级的针）
+  aim92 = { M = 2.05, burn = 2.9, mt = "bs", dv = 1.00, bleed = 0.20, g = 24, out = 0.35 },       -- 2.0
+  -- 雷达（R-98MT 是 R-98 的红外型，同一个弹体：半球形红外罩比雷达罩阻力大一点）
+  r98mr = { M = 2.25, burn = 6.0, mt = "bs", dv = 0.76, bleed = 0.12, g = 14, out = 0.32 },       -- 2.3：老式固体发动机
+  r98mt = { M = 2.25, burn = 6.0, mt = "bs", dv = 0.76, bleed = 0.125, g = 14, out = 0.32 },
+  aspide = { M = 2.60, burn = 9.0, bf = 0.50, mt = "bs", dv = 0.84, bleed = 0.10, g = 25, out = 0.28 },   -- 2.5：照 AIM-7E 改的，续航短一些
+  aim7f = { M = 2.60, burn = 11.0, bf = 0.41, mt = "bs", dv = 0.92, bleed = 0.10, g = 25, out = 0.28 },   -- 2.65：Mk 58 助推 4.5 秒 + 长续航
+  aim7m = { M = 2.60, burn = 11.0, bf = 0.41, mt = "bs", dv = 0.92, bleed = 0.10, g = 25, out = 0.28, same = "aim7f" },   -- 同 7F 的发动机、弹体（改的是导引头）
+  r27r = { M = 2.65, burn = 6.5, bf = 0.31, mt = "bs", dv = 0.89, bleed = 0.105, g = 30, out = 0.28 },    -- 2.9：助推 2 秒，翼面大
+  r27er = { M = 2.85, burn = 9.0, bf = 0.25, mt = "bs", dv = 0.97, bleed = 0.095, g = 30, out = 0.25 },   -- 3.3：大发动机（助推 2 + 续航 7）
+  pl12 = { M = 2.80, burn = 7.0, bf = 0.30, mt = "bs", dv = 0.91, bleed = 0.10, g = 38, out = 0.27 },     -- 3.1（设计师说加速量 3 马赫以上）
+  aim120 = { M = 2.85, burn = 7.5, bf = 0.27, mt = "bs", dv = 0.94, bleed = 0.092, g = 35, out = 0.27 },  -- 3.25（战雷 4 马赫是高空）
+  r77 = { M = 2.85, burn = 6.5, bf = 0.30, mt = "bs", dv = 0.94, bleed = 0.115, g = 50, out = 0.29 },     -- 3.2：格栅舵——过载大、阻力大
+  aim54 = { M = 3.00, burn = 18.0, mt = "single", dv = 1.16, bleed = 0.075, g = 17, out = 0.22 },         -- 2.55（烧完那一刻）：450 公斤，起步慢、烧得久
+  pl15 = { M = 3.00, burn = 6.5, bf = 0.30, mt = "bs", dv = 0.94, bleed = 0.08, g = 40, out = 0.25, pulse = { at = 9, t = 4.5, dv = 0.45 } },   -- 3.45 + 第二脉冲
+  k77m = { M = 3.05, burn = 6.0, bf = 0.30, mt = "bs", dv = 0.93, bleed = 0.08, g = 42, out = 0.25, pulse = { at = 10, t = 4, dv = 0.42 } },   -- 3.5 + 第二脉冲
+}
+AirDefs.BAL = BAL
+for wid, b in pairs(BAL) do
+  local w = AirDefs.W[wid]
+  if w then
+    for k, v in pairs(b) do
+      if k == "M" then w.speed = v * 340 * AirDefs.M else w[k] = v end
     end
   end
 end

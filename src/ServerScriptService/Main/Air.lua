@@ -708,6 +708,8 @@ function Air.init(G)
       return true
     end
     local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    -- 推力矢量（燃气舵：R-73、R-74、AIM-9X、霹雳-10；12-01 夜「导弹机动性……平衡」）：发动机烧着的时候额外 tvc G，不靠气流——刚出架还慢也拉得动；烧完就没了
+    if w.tvc and motor then aMax = aMax + w.tvc * GRAV end
     -- 刚点火、还慢（不到额定速度三成；用户 11-30「导弹是要从 0 加速飞出去的」——悬停的直升机打出去就是从 0 开始）：
     --   弹体还朝着发射时的方向（这么慢没有气流把它扳过来），推力顺着弹体推，重力只让弹道垂一点（推力十几 g 对 1 g：垂三五度）——
     --   不按「速度方向 = 弹体」算（那样几格每秒的时候重力一帧就把弹头扳下去好几度，悬停打出去直接栽地上）；这段也不制导（拉不动）
@@ -1075,13 +1077,29 @@ function Air.init(G)
   -- 航炮：每发单独打（原来一步里几发合成一发、方向一样，看着像一道激光；用户：飞机机炮要有散布、后坐力和打击感）——
   --   散布按真炮的量级（标准差约 4.5 毫弧度：200 米外一发偏一米左右），连着打越久越散（炮管、机体振动，打满 2 秒到将近两倍），门炮再大一些；
   --   同一步里的几发沿弹道错开（射速间隔 × 弹速），不叠在一个点上
+  -- 机炮过热卡壳（战雷：连着打太久炮管过热、卡壳，凉一会儿才能再打；用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」）：
+  --   热量按连着打了几秒算（停火每秒凉 1.5 秒的量）；过了 HOT_T 秒开始有机会卡（每秒（热 − HOT_T）/ 4 × 0.6），卡了 JAM_T 秒打不了。
+  --   飞机属性 GunHot（热度，1 = 到了会卡的门槛）、GunJam（卡壳还剩几秒）给平显写字（WtFlight：「过热」「卡壳 N 秒」）
+  local HOT_T, HEAT_MAX, JAM_T = 4, 8, 6
+  local function gunAttrs(e)
+    local hot = math.floor(math.clamp((e.gunHeat or 0) / HOT_T, 0, 2) * 10 + 0.5) / 10
+    if e.model:GetAttribute("GunHot") ~= hot then e.model:SetAttribute("GunHot", (hot > 0) and hot or nil) end
+    local left = e.gunJam and math.max(0, math.ceil(e.gunJam - now())) or nil
+    if left == 0 then left = nil end
+    if e.model:GetAttribute("GunJam") ~= left then e.model:SetAttribute("GunJam", left) end
+  end
   local function stepGuns(dt)
     for _, e in ipairs(aircraft) do
-      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
+      if e.gunJam and now() >= e.gunJam then e.gunJam = nil end
+      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
         local w = AD.W[e.def.gun or ""]
         if w then
           e.gunT += dt
-          e.gunHeat = math.min(3, (e.gunHeat or 0) + dt)
+          e.gunHeat = math.min(HEAT_MAX, (e.gunHeat or 0) + dt)
+          if e.gunHeat > HOT_T and math.random() < (e.gunHeat - HOT_T) / 4 * 0.6 * dt then
+            e.gunJam = now() + JAM_T
+            if e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
+          end
           local nShots = math.min(e.gunAmmo, math.floor(e.gunT / w.rate))
           if nShots > 0 then
             e.gunT -= nShots * w.rate
@@ -1104,6 +1122,7 @@ function Air.init(G)
         e.gunT = 0
         e.gunHeat = math.max(0, (e.gunHeat or 0) - dt * 1.5)
       end
+      if e.alive and e.model then gunAttrs(e) end
     end
   end
 

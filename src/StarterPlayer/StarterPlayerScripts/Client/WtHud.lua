@@ -142,10 +142,19 @@ function WtHud.init(G)
     local sub = details(m)
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
     -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
+    --   有超压的：「超压」照旧打头（12-01 超压那边的规矩），板的名字跟在后面
     if type(m.lb) == "string" then
       local pk = "wt.pl." .. m.lb
       local pn = T(pk)
-      if pn ~= pk then sub = pn .. ((sub ~= "") and (" · " .. sub) or "") end
+      if pn ~= pk then
+        local ov = m.ovp and T("wt.ovp") or nil
+        if ov and sub:sub(1, #ov) == ov then
+          local rest = sub:sub(#ov + 1):gsub("^%s*·%s*", "")
+          sub = ov .. " · " .. pn .. ((rest ~= "") and (" · " .. rest) or "")
+        else
+          sub = pn .. ((sub ~= "") and (" · " .. sub) or "")
+        end
+      end
     end
     hitSub.Text = sub
     hitShown(m.kill and 3 or ((m.r == "pen") and 2 or 1))
