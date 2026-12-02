@@ -1246,6 +1246,8 @@ function HoggarFar.init(G)
     st.nDying = 0
     flush()
   end
+  -- 远处地形这会儿在画（战场 / 训练场、有高度函数）：Scenery.lua 的远海 / 远处平地那一圈就不摆了（整个压在这里底下，看不见）
+  G.hoggarFarCovers = function() return running == true and not st.hidden end
   -- 这一块的地形（高度、材质、颜色、体素那片的范围）：战场是这一局地图的 HT（阿哈加尔），训练场是 MapRange.FAR_T
   local function provider(zone)
     if zone == "range" then return Map.Range and Map.Range.FAR_T or nil end

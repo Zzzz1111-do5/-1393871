@@ -1001,6 +1001,20 @@ function Scenery.init(G)
     local c = cam.CFrame.Position
     local zn = Map.Zones and Map.Zones.of(c.X, c.Z) or "battle"
     if zn ~= zoneNow then oceanStyle(zn) end
+    -- 远处地形（Client/HoggarFar.lua）在画的时候（阿哈加尔战场、训练场）：这一圈（2048 格一块、跟着镜头铺 ±3 万格）整个压在它底下，
+    --   从来看不见，却是八百多块半个屏幕大的平板（12-02 卡顿排查）——全挪到底下不画；大厅那圈（厂房外的地面）照旧
+    if zoneNow ~= "lobby" and G.hoggarFarCovers and G.hoggarFarCovers() then
+      if seaKey ~= "parked" then
+        seaKey = "parked"
+        for n, t in ipairs(tiles) do
+          moveL[n] = t
+          moveCF[n] = CF(0, -60000, 0)
+          shown[n] = false
+        end
+        workspace:BulkMoveTo(moveL, moveCF, Enum.BulkMoveMode.FireCFrameChanged)
+      end
+      return
+    end
     local gx, gz = math.floor(c.X / OS), math.floor(c.Z / OS)
     local key = gx * 65536 + gz
     if key == seaKey then return end
