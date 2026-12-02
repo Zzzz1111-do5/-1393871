@@ -760,6 +760,7 @@ function HoggarFar.init(G)
       local c = voxTodo[voxIdx]
       if voxProbe(c[1], c[2]) then
         local key = vkey(c[1], c[2])
+        local was = voxOK[key]   -- 镜头附近那一轮（voxNear）已经认出来了的：只把这一条删掉，不用再重排
         voxOK[key] = true
         if not inHave[key] then
           inHave[key] = true
@@ -768,8 +769,10 @@ function HoggarFar.init(G)
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
         inTodo[key] = nil
-        voxNew += 1
-        got = true
+        if not was then
+          voxNew += 1
+          got = true
+        end
         st.voxIdle = 0
       else
         voxIdx += 1
@@ -811,8 +814,8 @@ function HoggarFar.init(G)
   -- 镜头附近先查（12-02 用户「开飞机我会看见地图区块没加载出来」）：开着流式加载时，内存紧了 Roblox 会把送来的地形块卸掉；
   --   上面 voxStep 那一轮复查跟着远处地形的规划走（0.1 秒一次、一次 4 块），六千多块轮一圈要两分多钟——
   --   可镜头 VOX_D（飞着 3000 格、贴地 7000 格）以内是不垫替身的，这一圈里的块被卸了就一直露着空。
-  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每秒接着往下查 360 块写好了的（60 帧时一帧 6 块）——飞着一秒半、贴地七八秒查完一圈；
-  --   查出卸了的：改回「没有」、排回待探的队，远处地形半秒内按真高度垫上
+  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每秒接着往下查 360 块（60 帧时一帧 6 块）——飞着一秒半、贴地七八秒查完一圈；
+  --   写好了的看被没被卸（卸了的改回「没有」、排回待探的队，远处地形半秒内按真高度垫上），没到的看到没到（到了马上让给体素）
   local function voxNear(cam, nmax)
     local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
     if R ~= nearR then
