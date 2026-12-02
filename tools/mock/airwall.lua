@@ -4,6 +4,7 @@
 --   这里把阿哈加尔开起来，列出 workspace.Map 里所有 CanQuery 开着、顶在半空的零件；
 --   ① 两边召唤点到战场这一路（左右 ±4000 格、离地 800 格以上到 6000 格）上不能有任何 CanQuery 开着的零件
 --   ② 整张图离地 1500 格以上不能有 CanQuery 开着的零件
+--   （12-02：CanQuery = false 只在 CanCollide = false 时管用——碰撞开着的零件照样算；交战区四周的墙 Bounds/Bound 飞机的射线跳过，不算）
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3 = T.R, T.V3
@@ -51,7 +52,10 @@ local function scan(root, label)
   for _, p in ipairs(root:GetDescendants()) do
     if p:IsA("BasePart") and not p:IsA("Terrain") then
       nAll = nAll + 1
-      if p.CanQuery ~= false then
+      -- 真 Roblox：CanQuery = false 只在 CanCollide = false 时管用（碰撞开着的照样打得到）；交战区四周看不见的墙（Bounds/Bound）
+      --   飞机的撞楼射线跳过去（Fly.lua，12-02 测试员两次被它判撞），这里不算
+      local bound = p.Name == "Bound" and p.Parent and p.Parent.Name == "Bounds"
+      if (p.CanQuery ~= false or p.CanCollide ~= false) and not bound then
         nQ = nQ + 1
         local c, hx, hy, hz = aabb(p)
         local zn = Map.Zones and Map.Zones.of(c.X, c.Z) or "battle"

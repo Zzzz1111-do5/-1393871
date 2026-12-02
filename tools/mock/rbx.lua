@@ -1786,7 +1786,8 @@ function R.castRay(origin, dir, params, root)   -- root：从哪里往下找零�
   local inc = params and params.FilterType == Enum.RaycastFilterType.Include
   local list = params and params.FilterDescendantsInstances or {}
   for _, o in ipairs(descendants(root or ws, {})) do
-    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and o._p.CanQuery ~= false and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
+    -- 真 Roblox：CanQuery = false 只在 CanCollide = false 时才管用（碰撞开着的零件射线照样打得到——12-02 阿哈加尔四周看不见的墙就是这样把飞机判撞的）
+    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and (o._p.CanQuery ~= false or o._p.CanCollide ~= false) and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
       local ok = true
       if params then
         local u = underAny(o, list)

@@ -227,6 +227,11 @@ VehDefs.W = {
   mlrs = { kind = "arty", dmg = 180, splash = 22, rate = 0.45, mag = 12, reload = 25, reserve = 24, minR = 500, maxR = 4000, flight = 7, scatter = 40,
     vs = { inf = 1, light = 1, armor = 0.45, air = 0, ship = 0.4, fort = 1 } },
 }
+-- 地空弹的发射距离（12-02）：AirDefs.REAL 放大机载弹的那一下（射程 × 6）原来漏了地空弹，这里跟着放大（服务器 Armor 发射时、
+--   客户端 Drive / AaFcs 判「超出射程」都看这个数；飞行参数在 AirDefs.W 同名的项）
+for _, w in pairs(VehDefs.W) do
+  if w.kind == "sam" and w.range then w.range = w.range * 6 end
+end
 -- 烟幕弹：每次齐射一组，落点约 30 格外，烟团半径 ~20 格、持续 30 秒
 VehDefs.SMOKE = { range = 32, r = 20, life = 30, salvos = 2, reload = 12 }
 -- 726 气垫艇：攻方不会游的车在登陆平台旁站在艇上生成，开车的人连艇一起开（服务器 Armor、客户端 Drive 共用）：

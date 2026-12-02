@@ -147,6 +147,17 @@ function AaFcs.init(G)
   -- 开机（按 0）：表盘刻度顺时针一格格亮起来、距离环一道道点亮、屏中间 BIT 和进度，最后四成扫描线从慢转到全速——预热完才发现目标；
   --   关机：扫描线减速、变暗、停，屏中间 OFF
   local SC = {}   -- 雷达屏的界面元素（放一张表里：这个函数的局部变量快到 Luau 的上限）
+  -- 地空导弹的大圈、小圈（12-02 用户「aa车的对空导弹也要有飞机的那种导弹的大环」，同飞机平显 WtFlight.lua 的 SeekerCone / SeekerHead）：
+  --   选着地空导弹时，发射架指着的地方一个大圈（这种弹的视场：红外弹宽一点、指令制导窄一点），一个小圈是导引头 / 制导看着哪——
+  --   没锁白色、在大圈正中；Q 锁上了都变红，小圈滑到锁着的那一架上。只是界面：锁定、发射照旧（Q 锁住才放得出去）
+  SC.mslC = round(frame(gui, UD2(0, 200, 0, 200), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
+  SC.mslC.Name = "AaMslCone"
+  SC.mslCS = stroke(SC.mslC, RGB(255, 255, 255), 1.5)
+  SC.mslC.Visible = false
+  SC.mslH = round(frame(gui, UD2(0, 26, 0, 26), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
+  SC.mslH.Name = "AaMslHead"
+  SC.mslHS = stroke(SC.mslH, RGB(255, 255, 255), 1.6)
+  SC.mslH.Visible = false
   local PR, BZ, CY = 100, 9, -36   -- 屏半径、表盘宽、圆心比屏幕正中高多少（像素）
   local X0 = 18 + BZ
   local PH, PH_D = RGB(110, 240, 150), RGB(46, 120, 74)   -- 荧光绿：亮、暗
@@ -461,7 +472,8 @@ function AaFcs.init(G)
   -- 跟踪雷达（或光电）锁不锁得住：返回 ok、为什么不行
   local function trackOk(t)
     local rd = ctx.rd
-    if not rd then return t.dist <= (ctx.o.range or 2000) * 1.6, "range" end
+    -- 没有雷达表的（光学瞄准、红外弹）：射程的 1.6 倍以内锁得住；最多 12000 格（12-02 地空弹射程放大以后，箭-1 不至于光学锁到七公里）
+    if not rd then return t.dist <= math.min((ctx.o.range or 2000) * 1.6, 12000), "range" end
     local eoOnly = not ctx.rOn
     if eoOnly and not rd.eo then return false, "off" end
     local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or 1)
@@ -591,7 +603,8 @@ function AaFcs.init(G)
   end
   G.aaFcsState = function() return { lockId = lockId, target = cur, active = active, selId = rad.selId, mem = rad.mem ~= nil, scale = rad.scale } end   -- 测试用
 
-  -- o = { origin（炮口 / 炮耳轴，世界坐标）, speed（弹速，格 / 秒）, g（弹道重力，格 / 秒²）, range（格）, look（准星方向）, side, hullYaw（车头方位，弧度）, gunYaw（炮指的方位，弧度）, vid, em }
+  -- o = { origin（炮口 / 炮耳轴，世界坐标）, speed（弹速，格 / 秒）, g（弹道重力，格 / 秒²）, range（格）, look（准星方向）, side, hullYaw（车头方位，弧度）, gunYaw（炮指的方位，弧度）, vid, em,
+  --       msl（选着的地空导弹的编号：画大圈小圈）, gunDir（炮 / 发射架指的方向） }
   function G.aaFcs(o)
     local cam = workspace.CurrentCamera
     if not cam then return {} end
@@ -642,23 +655,37 @@ function AaFcs.init(G)
     end
     rad.spin = spin
     local scopeOn = rd ~= nil and rOn and rd.search
+    -- 扫描线就是车上那副天线（View.lua G.radarBeam：同一份相位、同一个转速、顺时针；12-02「雷达图的转速和游戏里aa车的雷达对不上
+    --   方向也对不上」）：这边把这一帧的转速几成推过去（预热、关机时天线跟屏上一起慢下来）
+    local b1, ph = nil, nil
+    if rd and rd.search and o.em and G.radarBeam then
+      local bb, _, p = G.radarBeam(o.em, hullB, spin)
+      b1, ph = bb % TAU, p
+      if rad.sweepEm ~= o.em then rad.sweepEm, rad.sweepB = o.em, b1 end   -- 刚坐进来：从天线现在的方位起，不算一大片扫过
+    end
     if spin > 0 then
       local b0 = rad.sweepB
       local swept
       if rd.sec then
-        rad.secPh += dt / rd.per * spin
-        local u = rad.secPh % 2
-        local f = (u < 1) and u or (2 - u)
+        if not b1 then   -- （没有 View 的时候：照原来自己走）
+          rad.secPh += dt / rd.per * spin
+          ph = rad.secPh
+          local u0 = ph % 2
+          local f0 = (u0 < 1) and u0 or (2 - u0)
+          b1 = hullB + math.rad(rd.sec) * (2 * f0 - 1)
+        end
+        local u = ph % 2
         rad.dir = (u < 1) and 1 or -1
-        local b1 = hullB + math.rad(rd.sec) * (2 * f - 1)
         local r0, r1 = angDiff(b0, hullB), angDiff(b1, hullB)
         local lo, hi = math.min(r0, r1) - 0.03, math.max(r0, r1) + 0.03
         swept = function(t) local r = angDiff(t.bear, hullB) return r >= lo and r <= hi end
         rad.sweepB = b1
       else
-        local db = dt * TAU / rd.per * spin
+        b1 = b1 or ((b0 + dt * TAU / rd.per * spin) % TAU)
+        local db = (b1 - b0) % TAU
+        if db > math.pi then db = 0 end   -- （卡了一下、相位往回跳：这一帧不算扫过）
         swept = function(t) return (t.bear - b0) % TAU <= db end
-        rad.sweepB = (b0 + db) % TAU
+        rad.sweepB = b1
         rad.dir = 1
       end
       if scopeOn then
@@ -668,6 +695,8 @@ function AaFcs.init(G)
           if swept(t) and not (b and tnow - b.t < minGap) and searchOk(t) then rad.blip[t.id] = { t = tnow, p = t.p, v = t.v } end
         end
       end
+    elseif b1 then
+      rad.sweepB = b1   -- 停着：扫描线停在天线停下的方位
     end
     for id, b in pairs(rad.blip) do if tnow - b.t > 8 then rad.blip[id] = nil end end
     for _, t in ipairs(list) do t.det = (rd == nil) or (rOn and fresh(t)) end
@@ -760,7 +789,7 @@ function AaFcs.init(G)
     local nb, na = 0, 0
     for _, t in ipairs(list) do
       local show = (t.det and not t.friend) or t == locked
-      if show and t.dist < o.range * 1.6 then
+      if show and (t.dist < o.range * 1.6 or t == locked) then   -- 锁着的再远也画（12-02 测试员：地空弹锁着 4 公里外的，框没了）
         local pDraw = (t == locked and lockP) or t.p
         local sp, on = cam:WorldToViewportPoint(pDraw)
         if on and sp.Z > 0 then
@@ -804,6 +833,36 @@ function AaFcs.init(G)
     end
     for i = nb + 1, #boxes do boxes[i].f.Visible = false end
     for i = na + 1, #arrows do arrows[i].Visible = false end
+    -- 地空导弹的大圈、小圈（见上面 SC.mslC）：圈的大小按这种弹的视场角（度）——红外弹 14°、指令制导 10°；视野放大了圈跟着变大，
+    --   最大只画到屏幕高的 64%（同飞机平显）
+    do
+      local mw = o.msl and AD and AD.W and AD.W[o.msl]
+      local show = false
+      if mw and o.gunDir then
+        local sp, on = cam:WorldToViewportPoint(o.origin + o.gunDir * 3000)
+        if on and sp.Z > 0 then
+          show = true
+          local cone = mw.hudCone or ((mw.seeker == "ir") and 14 or 10)
+          local vh = cam.ViewportSize.Y
+          local pxR = math.tan(math.rad(cone)) / math.tan(math.rad(cam.FieldOfView / 2)) * (vh / 2)
+          local d0 = math.min(pxR * 2, vh * 0.64)
+          local bp = UD2(0, sp.X, 0, sp.Y)
+          local lk = lockId and find(lockId)
+          local col = lk and LOCKC or RGB(255, 255, 255)
+          SC.mslC.Size, SC.mslC.Position = UD2(0, d0, 0, d0), bp
+          SC.mslCS.Color = col
+          local hp = bp
+          if lk then
+            local tp, on2 = cam:WorldToViewportPoint(lk.p)
+            if on2 and tp.Z > 0 then hp = UD2(0, tp.X, 0, tp.Y) end
+          end
+          local hd = lk and 22 or 26
+          SC.mslH.Size, SC.mslH.Position = UD2(0, hd, 0, hd), hp
+          SC.mslHS.Color = col
+        end
+      end
+      SC.mslC.Visible, SC.mslH.Visible = show, show
+    end
     -- 提前量（锁着的按跟踪点：抖、多路径偏低都会带到提前量上）
     lead.Visible, leadLine.Visible, leadT.Visible = false, false, false
     if cur and (cur.inRange or cur == locked) then
@@ -845,6 +904,10 @@ function AaFcs.init(G)
         local tag = rad.mem and L("记忆", "MEM") or ((rd and not rOn) and L("光电锁定", "EO LOCK") or L("锁定", "LOCK"))
         status.Text = string.format("%s  %.1f km", tag, cur.dist / 2.8 / 1000)
         status.TextColor3 = LOCKC
+        if o.samRange and cur.dist > o.samRange then   -- 地空弹：锁着的还在射程外（发不出去，Drive 那边同样拦）
+          status.Text = status.Text .. "  ·  " .. L("超出射程", "OUT OF RANGE")
+          status.TextColor3 = RGB(170, 120, 110)
+        end
       elseif onT then
         status.Text = L("对准", "ON TARGET")
         status.TextColor3 = GOOD

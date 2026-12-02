@@ -700,9 +700,17 @@ function VehModels.build(d, team, mods, paint)
       sl.Parent = fl
     end
     local tl = lampPart(CF(sd * d.W * 0.4, d.hullH * 0.55, d.L / 2 + 0.05), RGB(255, 40, 30), 0.32)
-    local pl = Instance.new("PointLight")
-    pl.Range, pl.Brightness, pl.Color, pl.Shadows = 6, 0.8, RGB(255, 40, 30), false
-    pl.Parent = tl
+    -- 尾灯的光（12-02 测试员：原来是 6 格的点光，穿过车体把车底、车后照成一大片 7 米 × 4 米的红椭圆，夜里特别显眼）：
+    --   换成朝后的聚光——光锥在车后，车底在锥外；照到灯后半米一米的地上两小团（同真车）。灯本身的 Neon 照旧发红晕
+    local h = d.hullH * 0.55
+    local reach = (wheeled and 1.6 or 1.0) * 2.8
+    local sl2 = Instance.new("SpotLight")
+    sl2.Name = "Tail"
+    sl2.Face, sl2.Angle = Enum.NormalId.Back, 120
+    sl2.Range = math.sqrt(h * h + reach * reach)
+    sl2.Brightness = wheeled and 0.5 or 0.25
+    sl2.Color, sl2.Shadows = RGB(255, 48, 32), false
+    sl2.Parent = tl
   end
 
   ---------------------------------------------------------------- 改装（TankMods / EraMeta）

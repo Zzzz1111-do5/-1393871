@@ -127,7 +127,19 @@ function HoggarFar.init(G)
   local DUNE1 = nil   -- 这张图的沙丘地块从离中心多远起是「纯」的（HoggarTerrain.DUNE1；没有的图 nil）
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
-
+  -- 远处的沙色和近处统一（12-02 用户「远处的沙地和近处的颜色不一样」「我想看到颜色统一」，发了截图：近处金黄、远处一片发白）：
+  --   近处是体素地形，Settings.lua 的「交战区沙色」默认把体素沙子压深压黄一档（−20，用户 12-01、12-02 两回说交战区发白）；远处零件原来照原色、
+  --   零件的沙子材质本来就画得比体素淡——截图上近处约 (232, 172, 82)、四五公里外约 (240, 205, 145)（其中一成多是距离雾）。
+  --   远处零件的沙色按 FAR_K 压到和近处一样的金黄；「交战区沙色」调了，远处按同样的比例跟着变（默认 −20 时正好是 FAR_K）。
+  --   设置改了：顶点颜色缓存清掉、整片按新颜色慢慢重上一遍（同太阳转了）
+  local FAR_K = { 0.94, 0.84, 0.63 }
+  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  local function sandS() return tonumber(G.sandToneS) or -0.2 end
+  local function sandFar(c)
+    local r1, g1, b1 = toneK(sandS())
+    local r0, g0, b0 = toneK(-0.2)
+    return { math.clamp(c[1] * FAR_K[1] * r1 / r0, 0, 1), math.clamp(c[2] * FAR_K[2] * g1 / g0, 0, 1), math.clamp(c[3] * FAR_K[3] * b1 / b0, 0, 1) }
+  end
   local function say(msg)
     if st.errs > 3 then return end
     st.errs += 1
@@ -678,22 +690,55 @@ function HoggarFar.init(G)
     if lo > h - 1 then lo = h - 1 end
     return TERR:ReadVoxels(Region3.new(V(x - 2, lo, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
   end
+  -- 换成往下打一条只认地形的射线（测试员 12-02 的 Script Profiler：ReadVoxels 占客户端脚本两成多）——先两种一起跑对一对：
+  --   workspace 属性 VoxRayAB = true 时每探一次两种都做，记不一致几次、各花多少（F7 面板一行），不一致是 0 再换。只是统计，判法照旧用 ReadVoxels
+  local rayAB = { n = 0, diff = 0, tv = 0, tr = 0, busyDiff = 0 }
+  local rpTerr = RaycastParams.new()
+  rpTerr.FilterType = Enum.RaycastFilterType.Include
+  rpTerr.IgnoreWater = true
+  local function rayAt(x, z, h)
+    TERR = TERR or workspace.Terrain
+    rpTerr.FilterDescendantsInstances = { TERR }
+    local lo = max(h - 20, (Map.PLAIN or 12) - 8 + 4.5)
+    if lo > h - 1 then lo = h - 1 end
+    local wlo = floor(lo / 4) * 4   -- ReadVoxels 按 4 格一格读：窗口下沿落在格线上；终点抬 0.25（落在垫底顶面上的不算，同 ReadVoxels）
+    return workspace:Raycast(V(x, h + 24, z), V(0, (wlo + 0.25) - (h + 24), 0), rpTerr) ~= nil
+  end
   local function voxProbe(cx, cz, ox, oz)
     -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素；ox、oz 给了就看块里那一点（镜头附近认「刚到」时再看对角）
     local x, z = cx * VCH + (ox or 224), cz * VCH + (oz or 224)
     local h = Map.height(x, z)
     if type(h) ~= "number" or h ~= h then return false end
+    local ab = workspace:GetAttribute("VoxRayAB") == true
+    local t0 = ab and os.clock() or 0
     local ok, mats = pcall(readAt, x, z, h)
-    if not ok or type(mats) ~= "table" then return false end
-    for _, a in ipairs(mats) do
-      for _, b in ipairs(a) do
-        for _, m in ipairs(b) do
-          if m ~= AIR then return true end
+    local res = false
+    if ok and type(mats) == "table" then
+      for _, a in ipairs(mats) do
+        for _, b in ipairs(a) do
+          for _, m in ipairs(b) do
+            if m ~= AIR then res = true break end
+          end
+          if res then break end
         end
+        if res then break end
       end
     end
-    return false
+    if ab then
+      local t1 = os.clock()
+      local okR, rr = pcall(rayAt, x, z, h)
+      local t2 = os.clock()
+      rayAB.n += 1
+      rayAB.tv += t1 - t0
+      rayAB.tr += t2 - t1
+      if okR and rr ~= res then
+        rayAB.diff += 1
+        if workspace:GetAttribute("TerrainBusy") == true then rayAB.busyDiff += 1 end
+      end
+    end
+    return res
   end
+  G.voxRayAB = function() return rayAB end   -- 性能面板、测试看
   -- 每帧探几块（后台写着时才探）；有块变成写好了返回 true。还没写好的块每 4 秒按离镜头远近重排一次：
   --   服务器先写真人身边的，近处的先探，看得见的地方状态变得最快
   local voxSortT = -1e9
@@ -1188,11 +1233,15 @@ function HoggarFar.init(G)
         dyingSet[cell] = nil
       end
     end
+    -- 一帧最多收 400 格（12-02：队列一空 force 把成千上万格一帧全收了、零件一次全挪走——一下卡顿；剩下的下一帧接着收）
+    local nRel = 0
     for L = 1, FL do
       local cells = lv[L].cells
       for _, cell in ipairs(byL[L]) do
+        if nRel >= 400 then break end
         local age = t - cell.dying
         if force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell))) then
+          nRel += 1
           if cell.queued then cell.dead = true end
           cellRelease(cell)
           local key = ck(cell.i, cell.k)
@@ -1263,6 +1312,12 @@ function HoggarFar.init(G)
     st.lastT = t
     st.camP = inBattle and p or nil   -- voxNear 每帧用（镜头 0.1 秒挪不了几块）
     sunNow()
+    if COL.Sand0 and st.sandS ~= sandS() then   -- 「交战区沙色」改了：远处的沙子跟着重上色（同太阳转了那样慢慢扫一遍）
+      st.sandS = sandS()
+      COL.Sand = sandFar(COL.Sand0)
+      for L = 1, FL do table.clear(lv[L].vc) lv[L].nv = 0 end
+      st.shadeSeq += 1
+    end
     -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
     if #st.queue == 0 then
       local L, key = st.sweepL, st.sweepKey
@@ -1438,7 +1493,7 @@ function HoggarFar.init(G)
       --   没用上网格：从地面飞到高空以后细的几圈收了，也是上万块闲着——留六千块（落回地面时不用现造），多的删
       local keepW = st.trim and 400 or 6000
       if st.nDying <= 0 and #poolW > keepW then
-        for _ = 1, math.min(600, #poolW - keepW) do
+        for _ = 1, math.min(150, #poolW - keepW) do   -- 一帧删一百五十块（原来六百块：一帧删几百个零件也是一下卡顿）
           local p = table.remove(poolW)
           p:Destroy()
           st.nParts -= 1
@@ -1446,7 +1501,7 @@ function HoggarFar.init(G)
       end
       -- 远场闲着的平板也一样（网格用上以后远场从七千块变成两千多块）：留 600 块
       if st.nDying <= 0 and #poolB > 600 then
-        for _ = 1, math.min(600, #poolB - 600) do
+        for _ = 1, math.min(150, #poolB - 600) do
           local p = table.remove(poolB)
           p:Destroy()
           st.nParts -= 1
@@ -1459,11 +1514,40 @@ function HoggarFar.init(G)
     local t0 = now()
     if not st.sorted and (#q <= 400 or t0 - (st.sortT or -1e9) >= 0.4) then
       local nNew = 0
+      local mx = 0
       for _, cell in ipairs(q) do
-        cell.pri = cellDist(cell)
+        local dd = cellDist(cell)
+        cell.pri = dd
+        if dd > mx then mx = dd end
         if not cell.built then nNew += 1 end
       end
-      table.sort(q, function(a, b) return a.pri > b.pri end)   -- 从尾巴拿：近的在后面
+      if #q <= 400 then
+        table.sort(q, function(a, b) return a.pri > b.pri end)   -- 从尾巴拿：近的在后面
+      else
+        -- 长队列（一万多项）不整个排：按远近分 64 桶一遍过（不调比较函数；12-02 测试员的性能面板：远处地形一帧时不时 14～19 毫秒）——
+        --   桶按距离的平方根分（近处的桶窄、远处的宽），桶里不排；远的桶在前、近的在后（照旧从尾巴拿）
+        local NB = 64
+        local B = st.sortB
+        if not B then
+          B = {}
+          for b = 1, NB do B[b] = {} end
+          st.sortB = B
+        end
+        for b = 1, NB do table.clear(B[b]) end
+        local inv = 1 / math.max(mx, 1e-6)
+        for _, cell in ipairs(q) do
+          local b = math.floor(math.sqrt(max(cell.pri, 0) * inv) * (NB - 1e-6)) + 1
+          local bk = B[b]
+          bk[#bk + 1] = cell
+        end
+        local n = 0
+        for b = NB, 1, -1 do
+          for _, cell in ipairs(B[b]) do
+            n += 1
+            q[n] = cell
+          end
+        end
+      end
       st.sorted = true
       st.sortT = t0
       st.qNew = nNew
@@ -1474,7 +1558,9 @@ function HoggarFar.init(G)
     -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（接缝那一排）：按排着的多少给（2 → 6 毫秒，飞得快前头一直有新格子）。
     --   帧率低的时候一帧多拼一点（每秒拼的不能跟着帧率掉：13 帧时还按一帧 2 毫秒，一秒只拼得出三百格）：按这一帧多长放大，最多两倍
     local fk = clamp((st.frameDt or 0.0167) / 0.0167, 1, 2)
-    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or (0.002 + 0.004 * min(#q, 300) / 300)) * pk * fk
+    -- 一帧最多 6 毫秒（12-02：原来再乘帧长、画质两个倍数，最多 15.6 毫秒——本来就慢的那一帧再多拼一大截，正好是测试员面板上
+    --   远处地形时不时一帧 14～19 毫秒的那一下；拼出来的一样，只是匀到后面几帧）
+    local budget = min(0.006, ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or (0.002 + 0.004 * min(#q, 300) / 300)) * pk * fk)
     if st.hidden then budget = 0.004 end
     if G.preload then budget = max(budget, 0.012) end   -- 进图前先加载（盖着加载画面）：这几秒只管快铺完，每帧给 12 毫秒
     -- 测试台（workspace 属性 FarWorkCap = 2 毫秒拼得出几格）：模拟器的时钟不走，按时间的预算拦不住——照真机器的速度数格子，量队列排多长
@@ -1562,6 +1648,9 @@ function HoggarFar.init(G)
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
+    COL.Sand0 = COL.Sand   -- 调之前的（设置改了按它重算）
+    COL.Sand = sandFar(COL.Sand)
+    st.sandS = sandS()
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     if not folder then

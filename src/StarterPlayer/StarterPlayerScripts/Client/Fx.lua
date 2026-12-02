@@ -185,9 +185,12 @@ function Fx.init(G)
       if G.perfFixed then return end
       if G.gfxK then G.perfK = G.gfxK return end   -- 设置里定了画质（Settings.lua 的「画质」）：不自动调
       local k = G.perfK
+      -- 12-02：自动调最低只到 1（标准）——用户一直说「优化不准降画质」，测试员在 Studio 里看到对局中自动降到 0.55：树林画得近了、
+      --   烟火粒子少一半、太阳光束 / 景深 / 特效阴影 / 夜里的灯光晕全关了。现在掉帧只收回 1 以上多画的那一截；
+      --   要更低只能玩家自己在设置里选（G.gfxK）
       if fps < 50 then
         low += 1
-        if low >= 2 then k = math.max(0.55, k - ((fps < 28) and 0.15 or 0.08)) end
+        if low >= 2 then k = math.max(1, k - ((fps < 28) and 0.15 or 0.08)) end
       else
         low = 0
         if fps > 58 then k = math.min(1.2, k + 0.04) end

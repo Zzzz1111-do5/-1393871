@@ -1192,7 +1192,7 @@ function Round.init(G)
     --   之后照 48 分钟一天往下走；PvE 关卡（G.pve）照关卡自己的钟点（Pve.lua 的 apply 在开局前后改 DayT0 / DayFix），这里不动
     do
       local DN = Config.DayNight or {}
-      if DN.perRound and not DN.lockNight then
+      if DN.perRound and not DN.lockNight and not DN.lockDay then
         pcall(function()
           local DC = require(game:GetService("ReplicatedStorage"):WaitForChild("DayClock"))
           workspace:SetAttribute("DayFix", nil)

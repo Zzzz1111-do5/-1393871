@@ -346,17 +346,35 @@ function Air.init(G)
         -- 怎么没的（WreckWhy，先于 Wreck 写：客户端 Fly.lua wreckStart 一看到 Wreck 就照着画）——用户 11-28 夜「目前直升机爆炸效果也弄的
         --   跟坦克一样吧」，又发了战雷 P-61 那段的截图（被 20 毫米机炮打中，一团团火球连着炸开、机翼断开、碎片拖着黑烟四散）：
         --   crash 撞地 / 出界、blast 空中相撞（crash() / 相撞那里先标了）；ko 飞行员昏迷（不炸、滑下去）；wing 断翼 / 旋翼没了（已经在掉）；
-        --   blast 空中炸开：直升机除了上面几种都炸；固定翼最后一下占满血一成半以上（导弹、炮弹、机炮一串）或者烧着的（油箱）炸，
-        --   机枪一点点磨死的六成炸、四成着火往下掉（服务器定，大家看到的一样）。落地都照坦克殉爆
+        --   服务器定，大家看到的一样。落地都照坦克殉爆
+        --   12-02 用户「我觉得飞机不需要直接变成残骸 先着火飞一会呗」（同战雷：被打掉的多半先着火、拖着黑烟接着飞，几秒后才空中解体 /
+        --   一边机翼烧断打着转 / 一头栽下去）：原来一大下打中（导弹、炮弹）的当场空中炸开、别的六成也炸——现在除了昏迷、断翼，都是 burn：
+        --   照原样着火接着飞 WreckFly 秒（最后一下特别大的——占满血六成以上，大导弹——只飞一两秒就炸开；别的三秒半到八秒），
+        --   到时候按 WreckEnd 收场：blast 空中炸开、wing 一边机翼烧断打着转（直升机没有这一种：接着打着转往下掉）、dive 机头栽下去一路烧到地上。
+        --   撞地 / 出界（crash()）、空中相撞照旧（crashWhy：crash / blast）
         local why = self.crashWhy
+        local flyT, endK = nil, nil
         if not why then
           local S = self.wta
-          local bigHit = S ~= nil and S.lastT ~= nil and now() - S.lastT < 0.5 and (S.lastFrac or 0) >= 0.15
+          local frac = (S ~= nil and S.lastT ~= nil and now() - S.lastT < 0.5) and (S.lastFrac or 0) or 0
+          local bigHit = frac >= 0.15
           if S and S.koT and not bigHit then why = "ko"
           elseif S and S.wingT and not bigHit then why = "wing"
-          elseif self.def.kind == "heli" or bigHit or (S and S.fireT) then why = "blast"
-          else why = (math.random() < 0.6) and "blast" or "burn" end
+          else
+            why = "burn"
+            local heli = self.def.kind == "heli"
+            if frac >= 0.6 then
+              flyT, endK = 1.2 + math.random() * 1.3, "blast"
+            else
+              flyT = 3.5 + math.random() * 4.5
+              local r = math.random()
+              if heli then endK = (r < 0.35) and "blast" or "dive"
+              else endK = (r < 0.4) and "blast" or ((r < 0.7) and "wing" or "dive") end
+            end
+          end
         end
+        self.model:SetAttribute("WreckFly", flyT)   -- 先于 WreckWhy、Wreck 写（客户端 wreckStart 一看到 Wreck 就照着演）
+        self.model:SetAttribute("WreckEnd", endK)
         self.model:SetAttribute("WreckWhy", why)
         self.model:SetAttribute("WreckV", self.vel or V())   -- 被打掉那一刻的速度：每台客户端的残骸都从这接着往前冲（12-02「飞机爆炸后不符合物理引擎」）
         self.model:SetAttribute("Wreck", true)

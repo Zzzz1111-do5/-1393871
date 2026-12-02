@@ -1,9 +1,13 @@
 -- 直升机、飞机被打掉照战雷炸（模拟器）：python3 tools/mock/run.py tools/mock/airboom.lua
 --   用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」，又发了战雷 P-61 那段的截图（被机炮打中一团团火球连着炸开、机翼断开、
 --   碎片拖着黑烟四散往下掉）：
---   ① 阿帕奇在天上被一大下打爆：服务器 WreckWhy = blast；客户端空中一团团火球（3～5 团，坦克殉爆那几层）、碎片、桨叶全甩飞；
+--   （12-02 用户「我觉得飞机不需要直接变成残骸 先着火飞一会呗」：被打掉的都先着火接着飞——WreckWhy = burn，服务器定 WreckFly 秒、
+--     WreckEnd 怎么收场；一大下打中的只飞一两秒就空中炸开。⑦ 专门看着火接着飞的那一段和三种收场）
+--   ① 阿帕奇在天上被一大下打爆：先着火打着转飞一两秒（不当场烧黑），再空中一团团火球（3～5 团，坦克殉爆那几层）、碎片、桨叶全甩飞；
 --      残骸往下掉，砸到地上照坦克殉爆（火球半径 ≥ 20 格、贴地尘云和烟团、碎块），残骸接着大火、浓烟柱烧，30 秒还在冒、80 秒收掉
---   ② 苏-27 在天上被打爆：空中炸开、一边外翼断开甩出去
+--   ② 苏-27 在天上被一大下打中：先着火飞一两秒，再空中炸开、一边外翼断开甩出去
+--   ⑦ 着火接着飞（机枪一点点磨死的）：照原样（不烧黑）、火舌和黑烟带开着、顺着飞（掉高度、掉速度都慢）；到 WreckFly 秒按 WreckEnd
+--      收场——blast 空中炸开、烧黑、翻滚；wing 一边外翼烧断甩出去、往那边滚；dive 升力没了大半、机头往下栽；落地才烧黑
 --   ③ 歼-10 没人开往下掉、撞地（服务器 crash）：WreckWhy = crash，空中不炸；服务器那一下 c = "wreck" 不另画（不叠两个），落地照坦克殉爆
 --   ④ 飞行员被打昏（ko）：空中不炸、不着火
 --   ⑥ 着火：火舌锁在着火的地方往后吹、一整条黑烟带（挂十秒以上）、漏油白雾；残骸的火和烟往速度反方向拖
@@ -74,14 +78,20 @@ do
     C.vfx.logOn = true
     C.vfx.log = {}
     G.damageEnt(e, 1e9, { team = "atk", name = "测试" })
-    check(e.model:GetAttribute("WreckWhy") == "blast", "服务器：直升机被打爆 WreckWhy = blast（" .. tostring(e.model:GetAttribute("WreckWhy")) .. "）")
-    R.run(0.7, 1 / 30)
+    local fly = e.model:GetAttribute("WreckFly")
+    check(e.model:GetAttribute("WreckWhy") == "burn" and e.model:GetAttribute("WreckEnd") == "blast" and fly and fly <= 2.5,
+      string.format("服务器：一大下打中——先着火飞 %.1f 秒再空中炸开（WreckWhy %s、WreckEnd %s）", fly or -1, tostring(e.model:GetAttribute("WreckWhy")), tostring(e.model:GetAttribute("WreckEnd"))))
+    R.run(0.5, 1 / 30)
+    check((stat.airBlast or 0) == ab0 and v.wreck ~= nil and v.wreck.fire.on0 and not v.charred and #(v.M.blades or {}) == nBl,
+      "头一两秒：着火打着转飞，还没炸、没烧黑、桨叶还在")
+    R.run((fly or 2) - 0.5 + 0.7, 1 / 30)
     local nCore = logged("wCore")
     print(string.format("   空中：火球 %d 团（每团一层火球芯）、碎片 %d 块、甩飞的桨叶 %d / %d 片", nCore, (stat.chunks or 0) - ch0, (C.wtaDebris and C.wtaDebris() or 0) - db0, nBl))
     check((stat.airBlast or 0) == ab0 + 1 and nCore >= 3, "空中一团团火球连着炸开（" .. nCore .. " 团）")
     check(logged("wSoot") >= 3 and logged("wHeart") >= 3, "每团都有白热的芯、裹着的黑烟（同坦克殉爆）")
     check((stat.chunks or 0) > ch0, "碎片甩出去")
     check(v.M.bladesGone == true and nBl > 0 and (C.wtaDebris and C.wtaDebris() or 0) >= db0 + nBl, "主旋翼、尾桨的桨叶全甩飞")
+    check(v.charred == true, "炸开这一下烧黑")
     C.vfx.log = {}
     local w = waitDown(id, 30)
     check(w ~= nil, "残骸掉到地上了")
@@ -109,8 +119,10 @@ do
   if e and v then
     local ab0, db0 = stat.airBlast or 0, C.wtaDebris and C.wtaDebris() or 0
     G.damageEnt(e, 1e9, { team = "atk", name = "测试" })
-    check(e.model:GetAttribute("WreckWhy") == "blast", "服务器：一大下打爆 WreckWhy = blast（" .. tostring(e.model:GetAttribute("WreckWhy")) .. "）")
-    R.run(0.7, 1 / 30)
+    local fly = e.model:GetAttribute("WreckFly")
+    check(e.model:GetAttribute("WreckWhy") == "burn" and e.model:GetAttribute("WreckEnd") == "blast" and fly and fly <= 2.5,
+      string.format("服务器：一大下打中——先着火飞 %.1f 秒再空中炸开", fly or -1))
+    R.run((fly or 2) + 0.7, 1 / 30)
     local gone = v.M.wingGone or {}
     check((stat.airBlast or 0) == ab0 + 1, "空中炸开")
     check((gone.L or gone.R) and (C.wtaDebris and C.wtaDebris() or 0) > db0, "一边外翼断开甩出去（" .. (gone.L and "左" or (gone.R and "右" or "没断")) .. "）")
@@ -198,7 +210,7 @@ do
     local list = C.wreckChunkList and C.wreckChunkList() or {}
     local n0 = #list
     G.damageEnt(e, 1e9, { team = "atk", name = "测试" })
-    R.run(0.35, 1 / 30)
+    R.run((e.model:GetAttribute("WreckFly") or 0) + 0.35, 1 / 30)   -- 先着火飞一两秒，再空中炸开
     list = C.wreckChunkList and C.wreckChunkList() or {}
     local nAir, nDrag = 0, 0
     for i = n0 + 1, #list do
@@ -237,13 +249,75 @@ do
     check(longT >= 1, "后面一整条黑烟带，在空中挂十秒以上")
     check(leakT >= 1, "漏油：机翼上一条白色油雾")
     e.model:SetAttribute("WtaLeak", nil)
-    e.onDeath(e, { team = "atk", name = "测试" })   -- 着着火被打掉：burn 往下掉（也可能空中炸开）
+    e.onDeath(e, { team = "atk", name = "测试" })   -- 着着火被打掉：burn，先接着飞几秒
     R.run(0.6, 1 / 30)
     local W = v.wreck
     local h = W and W.h
     local vv = W and W.body and W.body.v
     check(W ~= nil and W.fire ~= nil and W.fire.on0 and W.smoke.on0, "残骸：火舌、黑烟带开着")
     check(h ~= nil and vv ~= nil and vv.Magnitude > 10 and h.CFrame.LookVector:Dot(vv.Unit) > 0.95, "挂点朝着速度：火和烟往速度反方向拖")
+  end
+end
+
+print("⑦ 着火接着飞（12-02「我觉得飞机不需要直接变成残骸 先着火飞一会呗」）：照原样、拖着火和黑烟顺着飞，到点三种收场")
+do
+  local ok0 = true
+  for _, endK in ipairs({ "blast", "wing", "dive" }) do
+    R.run(1, 1 / 10)
+    local e, v = spawnAt("su27", 700, 600, 260)
+    check(e ~= nil and v ~= nil, "天上摆了一架苏-27（离地 600 格、每秒 260 格）——这一架收场：" .. endK)
+    if e and v then
+      local ab0 = stat.airBlast or 0
+      -- 机枪一点点磨死的（最后一下不大）：服务器定 burn、飞三秒半到八秒；收场这里指定一种
+      G.wtRaw = true
+      G.damageEnt(e, 1e9, { team = "atk", name = "测试" })
+      G.wtRaw = nil
+      local fly = e.model:GetAttribute("WreckFly")
+      check(e.model:GetAttribute("WreckWhy") == "burn" and fly and fly >= 3.5 and fly <= 8 and e.model:GetAttribute("WreckEnd") ~= nil,
+        string.format("服务器：WreckWhy %s、着火飞 %.1f 秒、收场 %s", tostring(e.model:GetAttribute("WreckWhy")), fly or -1, tostring(e.model:GetAttribute("WreckEnd"))))
+      e.model:SetAttribute("WreckEnd", endK)
+      e.model:SetAttribute("WreckFly", 3.5)
+      local col0 = {}
+      for _, it in ipairs(v.M.items) do if it.p:IsA("BasePart") and it.p.Transparency < 1 then col0[it.p] = it.p.Color end end
+      R.run(0.1, 1 / 30)
+      local W = v.wreck
+      local B = W and W.body
+      local p0, sp0 = B and B.cf.Position, B and B.v.Magnitude
+      R.run(2.4, 1 / 30)
+      local same = 0
+      local total = 0
+      for p, c in pairs(col0) do
+        total = total + 1
+        if p.Color == c then same = same + 1 end
+      end
+      local drop = (p0 and B) and (p0.Y - B.cf.Position.Y) or -1
+      local sp1 = B and B.v.Magnitude or 0
+      print(string.format("   着火飞 2.4 秒：掉了 %.0f 格高度、速度 %.0f → %.0f 格 / 秒、颜色没变的零件 %d / %d", drop, sp0 or -1, sp1, same, total))
+      check(W ~= nil and W.fly ~= nil and not W.fly.done and not v.charred and same == total, "这一段照原样（没烧黑）")
+      check(W ~= nil and W.fire.on0 and W.smoke.on0, "火舌、黑烟带开着")
+      check((stat.airBlast or 0) == ab0 and not W.crashDone, "还没炸、没落地")
+      check(drop > -20 and drop < 120 and sp1 > (sp0 or 0) * 0.6, "顺着飞：掉高度、掉速度都慢（不是一被打掉就栽下去）")
+      local lk = B and B.cf.LookVector
+      check(lk ~= nil and B.v.Magnitude > 1 and lk:Dot(B.v.Unit) > 0.9, "机头顺着飞的方向（不翻滚）")
+      R.run(1.4, 1 / 30)
+      check(W.fly.done and W.endK == endK, "到点收场：" .. tostring(W.endK))
+      if endK == "blast" then
+        check((stat.airBlast or 0) == ab0 + 1 and v.charred == true, "空中炸开、这一下烧黑")
+        check(B.cl == 0 and B.w.Magnitude > 0.8, string.format("没了气动外形，翻滚着掉（角速度 %.1f）", B.w.Magnitude))
+      elseif endK == "wing" then
+        local gone = v.M.wingGone or {}
+        check(gone.L or gone.R, "一边外翼烧断甩出去（" .. (gone.L and "左" or (gone.R and "右" or "没断")) .. "）")
+        check(B.roll ~= 0 and ((gone.L and B.roll < 0) or (gone.R and B.roll > 0)), "往断的那边滚")
+        check(not v.charred, "空中还没烧黑（落地才烧黑）")
+      else
+        check(B.cl < (W.fly.cl or 1) * 0.2 and not v.charred, "升力没了大半、机头往下栽；还没烧黑")
+      end
+      local id = e.id
+      local w = waitDown(id, 40)
+      check(w ~= nil and w.wreck.crashed == true and v.charred == true, "落地照坦克殉爆炸、烧黑")
+    else
+      ok0 = false
+    end
   end
 end
 

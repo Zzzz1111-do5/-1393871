@@ -225,8 +225,18 @@ function DeathFx.init(G)
       if K.em then table.insert(ex, K.em) end
     end
     rp.FilterDescendantsInstances = ex
+    -- 看的那一点、镜头都在看得见的地面以上（12-02 测试员：撞地以后镜头往后上方退时「下半屏露出天蓝色和黑色三角面」——
+    --   看的是埋在地里的人物 / 残骸，射线从地底下打出来碰不到地面，镜头整个在地底下）
+    if G.camGroundAt then
+      local fy = G.camGroundAt(f.X, f.Z, f.Y)
+      if f.Y < fy + 0.5 then f = V(f.X, fy + 0.5, f.Z) end
+    end
     local okR, hit = pcall(function() return workspace:Raycast(f, want - f, rp) end)
     if okR and hit then want = f + (want - f).Unit * math.max(2, (hit.Position - f).Magnitude - 0.8) end
+    if G.camGroundAt then
+      local gy = G.camGroundAt(want.X, want.Z, want.Y)
+      if want.Y < gy + 2.5 then want = V(want.X, gy + 2.5, want.Z) end
+    end
     cam.CFrame = CFrame.lookAt(want, f)
   end
 
@@ -255,7 +265,9 @@ function DeathFx.init(G)
     -- 开飞机死的（Fly.lua 每帧记 G.flyLast）：跟残骸 5 秒（试驾 3 秒）再说
     S.air, S.follow, S.test = nil, nil, testD
     local fl = G.flyLast
-    if fl and fl.id ~= nil and os.clock() - (fl.t or -99) < 1.5 then
+    -- 刚才还在飞（1.5 秒内），或者自己撞了（Fly crash 记的 crashT：本机马上起了残骸；服务器判死、人倒下来可能晚一两秒——
+    --   12-02 测试员撞地以后镜头没跟残骸，退回了人物的位置，就是这里只认 1.5 秒）
+    if fl and fl.id ~= nil and (os.clock() - (fl.t or -99) < 1.5 or os.clock() - (fl.crashT or -99) < 12) then
       S.air = { id = fl.id }
       S.test = testD or fl.test == true
       S.follow = S.test and AIR_TEST or AIR_FOLLOW

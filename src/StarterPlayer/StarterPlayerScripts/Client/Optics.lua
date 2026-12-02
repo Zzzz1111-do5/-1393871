@@ -90,13 +90,20 @@ function Optics.init(G)
   -- 嵌在游戏里的：后台生成一次，之后复制
   local gen, busy, failed = {}, {}, {}
   local running = 0   -- 正在现生成的件数：一次只生成一件（几件一起生成，手机上那几秒会掉帧、看着像卡住）
+  -- failed[key]：true 永远不行（没开 API、复制不出来）；数 = 可改网格的内存预算满了，到这个时刻（os.clock）以前先不试（12-02 测试员：
+  --   预算满了 CreateEditableMesh 返回 nil，原来没判空、记成永久失败，整局车内饰都是零件拼的）
+  local function isFailed(key)
+    local f = failed[key]
+    return f == true or (type(f) == "number" and os.clock() < f)
+  end
   local function build(key)
-    if gen[key] or busy[key] or failed[key] then return end
+    if gen[key] or busy[key] or isFailed(key) then return end
     busy[key] = true
     task.spawn(function()
       while running > 0 do task.wait(0.1) end
       running += 1
       sliceT = os.clock()
+      local made = {}   -- 这一次建出来的（失败了当场收掉，不占着预算）
       local ok, err = pcall(function()
         local D = require(RS:WaitForChild("OpticMesh", 5):WaitForChild(key, 5))
         local AS = game:GetService("AssetService")
@@ -108,6 +115,8 @@ function Optics.init(G)
           local idx = unb64(d.idx) waitFrame()
           local b, ub = d.b, d.ub
           local em = AS:CreateEditableMesh()
+          if em == nil then error("budget", 0) end   -- 可改网格的内存预算满了
+          made[#made + 1] = em
           local vid, nid, uid = table.create(d.n), table.create(d.n), table.create(d.n)
           for i = 0, d.n - 1 do
             local qx, qy, qz = string.unpack("<HHH", pos, i * 6 + 1)
@@ -132,15 +141,19 @@ function Optics.init(G)
             if fixed then
               em:Destroy()
               em = fixed
+              made[#made + 1] = em
             end
           end
           local mp = quiet(AS:CreateMeshPartAsync(Content.fromObject(em)))
+          made[#made + 1] = mp
           mp.Name = "O_" .. key .. "__" .. name
           mp.Material = Enum.Material.SmoothPlastic
           mp.Color = Color3.fromRGB(d.col[1], d.col[2], d.col[3])
           if d.tex then   -- 调色板贴图 → EditableImage
             local pal, px = unb64(d.tex.pal), unb64(d.tex.px)
             local img = AS:CreateEditableImage({ Size = Vector2.new(d.tex.w, d.tex.h) })
+            if img == nil then error("budget", 0) end
+            made[#made + 1] = img
             local n = d.tex.w * d.tex.h
             local buf = buffer.create(n * 4)
             for i = 0, n - 1 do
@@ -166,8 +179,19 @@ function Optics.init(G)
       running -= 1
       busy[key] = nil
       if not ok then
-        failed[key] = true
-        warn("[全面大战场] 瞄准镜模型 " .. key .. " 生成不了（用零件拼的代替；在 Studio 的游戏设置 → 安全里打开 Mesh / Image API，或者导入 models/optics/" .. key .. ".glb）：" .. tostring(err))
+        for _, x in ipairs(made) do pcall(function() x:Destroy() end) end
+        if tostring(err) == "budget" or tostring(err):find("budget", 1, true) or tostring(err):find("AddVertex", 1, true) then
+          -- 预算满了：45 秒后（或者下一次要用时）再试，这期间用零件拼的；原因写对（原来说「打开 Mesh / Image API」，其实开着）
+          failed[key] = os.clock() + 45
+          if not (G.opticBudgetWarned and G.opticBudgetWarned[key]) then
+            G.opticBudgetWarned = G.opticBudgetWarned or {}
+            G.opticBudgetWarned[key] = true
+            warn("[全面大战场] 模型 " .. key .. " 这会儿生成不了：可改网格的内存预算满了（先用零件拼的，45 秒后再试；导入 models/optics/" .. key .. ".glb 就不占这个预算）")
+          end
+        else
+          failed[key] = true
+          warn("[全面大战场] 模型 " .. key .. " 生成不了（用零件拼的代替；在 Studio 的游戏设置 → 安全里打开 Mesh / Image API，或者导入 models/optics/" .. key .. ".glb）：" .. tostring(err))
+        end
       end
     end)
   end
@@ -183,13 +207,13 @@ function Optics.init(G)
   function G.opticInner(key, name) return innerSet[key] ~= nil and innerSet[key][name] == true end
 
   -- 现生成失败了（没开 Mesh / Image API）：用的地方别一直等
-  function G.opticFailed(key) return failed[key] == true end
+  function G.opticFailed(key) return isFailed(key) end
 
   -- 先在后台生成好（车内饰的真模型部件：进车之前就开始，进车的时候大多已经好了）；导入了的不用生成
   function G.opticPrewarm(keys)
     task.spawn(function()
       for _, k in ipairs(keys) do
-        if META[k] and not failed[k] and not gen[k] and not imported(k) then build(k) end
+        if META[k] and not isFailed(k) and not gen[k] and not imported(k) then build(k) end
         task.wait(0.2)
       end
     end)
@@ -214,7 +238,7 @@ function Optics.init(G)
   end
 
   function G.opticParts(key)
-    if not META[key] or failed[key] then return nil end
+    if not META[key] or isFailed(key) then return nil end
     local list = imported(key) or gen[key]
     if not list then
       build(key)

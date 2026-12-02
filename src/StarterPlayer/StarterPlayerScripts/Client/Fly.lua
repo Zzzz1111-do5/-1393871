@@ -62,6 +62,19 @@ function Fly.init(G)
     return math.min(g, bot)
   end
   G.flySeenGround = seenGround   -- 测试用
+  -- 镜头底下看得见的地面（坠机镜头、阵亡镜头不钻地；12-02 测试员：撞地以后「镜头往后上方退时下半屏露出天蓝色和黑色三角面」）：
+  --   地形函数、远处地形画出来的那一层（HoggarFar）、往下打一条射线碰到的（体素地形、楼、甲板）取最高的；交战区四周看不见的墙顶不算
+  G.camGroundAt = function(x, z, y)
+    local g = ground(x, z)
+    local fg = G.farGround and G.farGround(x, z)
+    if fg and fg > g then g = fg end
+    local m = workspace:FindFirstChild("Map")
+    seenParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
+    local top = math.max(g, y or g) + 300
+    local ok, res = pcall(function() return workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, g - top - 400, 0), seenParams) end)
+    if ok and res and res.Position.Y > g and not (res.Instance and res.Instance.Name == "Bound") then g = res.Position.Y end
+    return g
+  end
 
   local st = nil   -- 正在开 / 坐的飞机
   G.fly = nil
@@ -97,23 +110,43 @@ function Fly.init(G)
   --   原来服务器 4 秒后就把实体收了，高处打下来的掉到一半凭空没了：收了以后这里接着演完（viewKind.air.remove 留下、falling 每帧接着动）
   local falling = {}
   G.airFalling = falling   -- 测试用
-  local function wreckStart(v, vel)
+  -- 烧黑：原模型的贴图去掉（贴图盖住颜色）、颜色压成焦黑；灯全灭。一架只做一次——
+  --   12-02 用户「我觉得飞机不需要直接变成残骸 先着火飞一会呗」：原来一被打掉整架当场烧黑；现在空中炸开那一下、落地那一下才烧黑
+  G.airChar = function(v)
+    local M = v.M
+    if not M or v.charred then return end
+    v.charred = true
+    M.dark = true
+    for _, it in ipairs(M.items) do
+      local p = it.p
+      if p:IsA("MeshPart") then
+        for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+        pcall(function() p.TextureID = "" end)
+        if p.Transparency < 1 then p.Color = Color3.fromRGB(40, 38, 36) end
+      elseif p:IsA("BasePart") and p.Transparency < 1 then p.Color = p.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.6) end
+    end
+  end
+  -- whyO：本机自己判的坠毁（撞地 crash、出界 blast）——不等服务器的 WreckWhy
+  local function wreckStart(v, vel, whyO)
     local d, M = v.def, v.M
     local heli = d.kind == "heli"
     local lv = v.cf.LookVector
     v.wreck = { vel = vel, t = 0, heli = heli, spin = (math.random() - 0.5) * 3, yaw = math.atan2(-lv.X, -lv.Z),
       pitch = math.asin(clamp(lv.Y, -1, 1)) }
     local W = v.wreck
-    if M then M.dark = true end   -- 被击毁：灯全灭
-    for _, it in ipairs(M.items) do
-      local p = it.p
-      if p:IsA("MeshPart") then   -- 原模型：贴图盖住颜色，烧黑要先把贴图去掉
-        for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
-        pcall(function() p.TextureID = "" end)
-        if p.Transparency < 1 then p.Color = Color3.fromRGB(40, 38, 36) end
-      elseif p:IsA("BasePart") and p.Transparency < 1 then p.Color = p.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.6) end
-    end
-    -- 火、黑烟：挂在尾梁（直升机）/ 尾喷口（固定翼）/ 机身正中（空中炸开：油箱）上的一个看不见的零件
+    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
+    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
+    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；wing / crash：尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
+    --   burn（12-02「我觉得飞机不需要直接变成残骸 先着火飞一会呗」，同战雷）：照原样、烧着的那台发动机拖着火舌和黑烟接着飞 WreckFly 秒
+    --   （服务器定，每台客户端一样），到时候按 WreckEnd 收场（G.airWreckEnd：空中炸开 / 一边机翼烧断打着转 / 一头栽下去）
+    local em = v.em
+    local why = whyO or (em and em:GetAttribute("WreckWhy"))
+    W.why = why
+    local big = why == "blast"
+    local flyT = (why == "burn" and em) and tonumber(em:GetAttribute("WreckFly")) or nil
+    if flyT and flyT > 0 then W.fly = { T = flyT, endK = (em and em:GetAttribute("WreckEnd")) or "dive" } end
+    if big then G.airChar(v) elseif M then M.dark = true end   -- 灯：被打掉就灭；烧黑等炸开 / 落地
+    -- 火、黑烟：挂在尾梁（直升机）/ 烧着的那台发动机的喷口（固定翼）/ 机身正中（空中炸开：油箱）上的一个看不见的零件
     local h = Instance.new("Part")
     h.Name = "WreckFire"
     h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
@@ -121,17 +154,20 @@ function Fly.init(G)
     h.Parent = v.model
     W.h = h
     W.hold = heli and CF(0, d.H * 0.18, d.L * 0.36) or CF(0, 0, d.L * 0.46)   -- 尾梁 / 尾喷口（机头是 −Z）
-    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
-    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
-    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；burn / wing / crash：照旧尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
-    local em = v.em
-    local why = em and em:GetAttribute("WreckWhy")
-    W.why = why
-    local big = why == "blast"
+    if not heli and not big and M and AM.nozzles then   -- 双发：活着的时候烧的是哪一台（WtaFireE），火就接着从那个喷口往后吹
+      local fe = em and em:GetAttribute("WtaFireE")
+      local best = nil
+      for _, nz in ipairs(AM.nozzles(M)) do
+        local sd = (nz.p.X < -0.1) and "L" or ((nz.p.X > 0.1) and "R" or nil)
+        if best == nil or (fe ~= nil and sd == fe) then best = nz end
+      end
+      if best then W.hold = CF(best.p + V(0, 0, math.max(0.4, best.r or 0.6))) end
+    end
     if big then W.hold = CF(0, d.H * 0.1, 0) end   -- 油箱在机身正中：一大团火、更粗的黑烟
     -- 火舌、浓黑烟带（AirFire.lua，12-02「包括着火啥的」「跟战雷做到一样」）：原来是留在原地的粒子，掉得快的残骸后面是一颗颗断开的火球、
     --   一串烟珠子；现在火舌锁在挂点上往后吹（挂点每帧转到速度的反方向：翻滚着掉也是火和烟往后拖），黑烟是一整条连续的带子、挂十几秒
     local r0 = heli and math.max(1.2, (d.H or 8) * 0.14) or math.max(0.9, ((d.fus and d.fus.w) or 4) * 0.35)
+    W.r0 = r0
     local fire = G.airFire.fire(h, r0 * (big and 1.9 or 1))
     local smoke = G.airFire.trail(h, "smoke", r0 * (big and 2.6 or 1.5))
     W.fire, W.smoke, W.light = fire, smoke, fire.light
@@ -162,7 +198,7 @@ function Fly.init(G)
     local sp = vel.Magnitude
     local w0 = rndAxis() * rnd(0.05, 0.2)
     if heli then
-      if why == "blast" or why == "wing" or (M and M.bladesGone) then   -- 桨叶没了：没有升力，翻着往下掉
+      if why == "blast" or why == "wing" or why == "crash" or (M and M.bladesGone) then   -- 桨叶没了 / 砸地了：没有升力，翻着往下掉
         o.vt, o.kw, o.kd = 190, 2e-6, 0.002
         w0 = rndAxis() * rnd(0.8, 1.8)
       else   -- 旋翼还在转、尾桨没了：反扭矩越转越快（到每秒 9 弧度）、旋翼还托着一点（六秒里慢慢托不住）、左右晃
@@ -182,6 +218,10 @@ function Fly.init(G)
       elseif why == "ko" then   -- 飞行员昏迷：飞机是好的，接着飘、掉速、机头慢慢往下栽
         o.vt, o.cl, o.kw, o.kd = 900, cl0, 3.6e-5, 0.007
         o.roll = (rng() - 0.5) * 2e-6
+      elseif W.fly then   -- 着火接着飞：机体还完整——升力托着、风标扶着顺着飞，没推力慢慢掉速；升力一点点托不住、慢慢往下沉（wreckMove），到点收场
+        o.vt, o.cl, o.kw, o.kd = 1000, cl0, 4e-5, 0.008
+        o.roll = ((rng() < 0.5) and -1 or 1) * rnd(0.03, 0.1) * 2.2e-5
+        W.fly.cl, W.fly.roll = cl0, o.roll
       else   -- 着火、发动机没了：往下栽，慢慢滚
         o.vt, o.cl, o.kw, o.kd = 700, cl0 * 0.55, 3e-5, 0.006
         o.roll = ((rng() < 0.5) and -1 or 1) * rnd(0.15, 0.4) * 2.2e-5
@@ -193,6 +233,64 @@ function Fly.init(G)
   -- 残骸的地面：高度（同飞行）、法向（按高度差分）
   G.wreckEnv = { height = function(x, z) return ground(x, z) end }   -- （放 G 上：这个函数的局部变量快到上限）
   G.wreckEnv.normal = G.wreckPhys.normalFrom(G.wreckEnv.height)
+  -- 着火飞完了怎么收场（服务器的 WreckEnd，每台客户端一样；碎片、断翼往哪甩按实体编号定）：
+  --   blast 空中炸开——一团团火球、碎片、外翼 / 桨叶甩飞（WreckFx airBlastFx），这一下烧黑，机身一大团火翻滚着掉；
+  --   wing 一边机翼烧断——那边外翼翻滚着掉（WtAir G.airWingOff），只剩另一边的升力：往断的那边滚着螺旋往下钻；
+  --   dive 一头栽下去——升力没了大半、风标弱了，机头往下栽、慢慢滚着，一路烧到地上（直升机：接着打着转往下掉）
+  G.airWreckEnd = function(v, W, B)
+    local F = W.fly or {}
+    local k = F.endK or "dive"
+    local d = v.def
+    local WP = G.wreckPhys
+    local rng = WP.rng(WP.seedOf(v.id or 1) + 977)
+    local function rnd(a, b) return a + (b - a) * rng() end
+    W.vel = B.v   -- 甩出去的碎片、外翼带着这一刻的速度
+    W.endK = k
+    if k == "blast" then
+      local p = v.cf.Position
+      if p.Y - ground(p.X, p.Z) > 8 and G.airBlastFx then
+        local ok, err = pcall(G.airBlastFx, v, W)
+        if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
+      end
+      G.airChar(v)
+      W.why = "blast"
+      -- 火换成机身正中一大团（油箱）、更粗的黑烟；原来那条烟带关掉（已经拖出去的那一截照常慢慢散）
+      W.hold = CF(0, d.H * 0.1, 0)
+      local f2 = G.airFire.fire(W.h, (W.r0 or 1) * 1.9)
+      local s2 = G.airFire.trail(W.h, "smoke", (W.r0 or 1) * 2.6)
+      if W.fire then W.fire:on(false) end
+      if W.smoke then W.smoke:on(false) end
+      f2.light.Range = 50
+      f2:on(true)
+      s2:on(true)
+      W.fire, W.smoke, W.light = f2, s2, f2.light
+      -- 没了气动外形：翻滚着掉
+      local ax = Vector3.new(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1) + 0.01).Unit
+      B.w = B.w + ax * rnd(1.2, 2.6)
+      B.cl, B.kw, B.kd, B.roll = 0, 3e-6, 0.0015, 0
+      B.kdrag = B.g / (230 * 230)
+      if W.heli then   -- 桨叶全飞了（airBlastFx 里甩的）：旋翼不再托着、不再越转越快，像石头一样翻着掉
+        B.yaw, B.wob, B.gk, B.gkTo = 0, 0, 1, nil
+        B.kw, B.kd = 2e-6, 0.002
+        B.kdrag = B.g / (190 * 190)
+      end
+    elseif k == "wing" and not W.heli then
+      local side = (rng() < 0.5) and "L" or "R"
+      if G.airWingOff then
+        local ok, err = pcall(G.airWingOff, v, side, B.v)
+        if not ok then warn("[飞机断翼] " .. tostring(err)) end
+      end
+      B.cl = (F.cl or B.cl) * 0.35
+      B.kw, B.kd = 2.4e-5, 0.005
+      B.roll = ((side == "L") and -1 or 1) * 2.2e-5
+      B.kdrag = B.g / (380 * 380)
+    elseif not W.heli then
+      B.cl = (F.cl or B.cl) * 0.15
+      B.kw = 1.4e-5
+      B.roll = (((F.roll or 0) >= 0) and 1 or -1) * 0.6 * 2.2e-5
+      B.kdrag = B.g / (700 * 700)
+    end
+  end
   local function wreckMove(v, dt)
     local W, d = v.wreck, v.def
     if not W then return end
@@ -210,14 +308,31 @@ function Fly.init(G)
     end
     local B = W.body
     if not B then return end
+    -- 着火接着飞（12-02「我觉得飞机不需要直接变成残骸 先着火飞一会呗」）：升力一点点托不住（火烧着、没推力）、滚得越来越明显；
+    --   到 WreckFly 秒按 WreckEnd 收场（G.airWreckEnd）；没到点就砸到地上的照常撞毁
+    local F = W.fly
+    if F and not F.done and not W.crashDone then
+      local u = math.min(1, W.t / math.max(F.T, 0.1))
+      if not W.heli and F.cl then
+        B.cl = F.cl * (1 - 0.35 * u)
+        B.roll = F.roll * (1 + 2 * u)
+      end
+      if W.t >= F.T then
+        F.done = true
+        local ok, err = pcall(G.airWreckEnd, v, W, B)
+        if not ok then warn("[飞机着火飞完] " .. tostring(err)) end
+      end
+    end
     G.wreckPhys.step(B, dt, G.wreckEnv)
     v.cf = B.cf
     local lk = B.cf.LookVector
     W.yaw = math.atan2(-lk.X, -lk.Z)
-    -- 撞毁：第一下重砸（法向速度大），或者高速擦地（肚皮贴着地滑也碎了）——照坦克殉爆炸，只炸一次；残骸接着滑、翻
-    local hit = B.hit
+    -- 撞毁：第一下重砸（法向速度大），或者高速擦地（肚皮贴着地滑也碎了）——照坦克殉爆炸，只炸一次；残骸接着滑、翻。
+    --   W.forceHit：本机判的撞楼 / 撞障碍物（Fly crash 的 hit：地面物理不知道楼在哪）——撞的那一点马上炸
+    local hit = W.forceHit or B.hit
     if not W.crashDone and (hit or (B.contact and B.v.Magnitude > 60)) then
       W.crashDone = true
+      G.airChar(v)   -- 落地这一下才烧黑（着火飞的那一段照原样）
       local p = hit and hit.p or Vector3.new(B.cf.Position.X, ground(B.cf.Position.X, B.cf.Position.Z), B.cf.Position.Z)
       W.hitV = hit and hit.v or B.v
       -- 用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」：照坦克殉爆炸（WreckFx G.airCrashFx），残骸接着大火、浓烟烧一分多钟
@@ -244,6 +359,7 @@ function Fly.init(G)
       W.down = true
       if not W.crashDone then   -- 慢慢滑停的（没重砸过）：停下来那一下再炸
         W.crashDone = true
+        G.airChar(v)
         local p = B.cf.Position
         if G.airCrashFx then
           local ok, res = pcall(G.airCrashFx, v, p, W)
@@ -289,7 +405,7 @@ function Fly.init(G)
   --   WreckFx airBlastFx / airCrashFx），不再叠一个。只认刚被打掉的（还没开始掉、掉了不到 1.5 秒）
   G.airWreckNear = function(p, r)
     for em, v in pairs(G.views or {}) do
-      if v.kind == "air" and v.def and em.Parent ~= nil and em:GetAttribute("WreckWhy") ~= nil and (not v.wreck or v.wreck.t < 1.5) then
+      if v.kind == "air" and v.def and em.Parent ~= nil and (em:GetAttribute("WreckWhy") ~= nil or v.wreck ~= nil) and (not v.wreck or v.wreck.t < 1.5) then
         local q = (v.cf and v.cf.Position) or (v.root and v.root.CFrame.Position)
         if q and (q - p).Magnitude < r then return true end
       end
@@ -334,7 +450,7 @@ function Fly.init(G)
       local em, d, M = v.em, v.def, v.M
       local own = st and st.em == em and st
       local target = v.root.CFrame
-      if em:GetAttribute("Wreck") then   -- 被击毁：坠落（wreckStart / wreckMove 在上面）
+      if v.wreck or em:GetAttribute("Wreck") then   -- 被击毁：坠落（wreckStart / wreckMove 在上面）；自己撞的本机先起了残骸（crash），不等服务器
         if not v.wreck then   -- 初速度：自己开的按本机的飞行速度；别人的按服务器记下的被打掉那一刻的速度（WreckV），没有才按画面插值估的
           local sv = em:GetAttribute("WreckV")
           wreckStart(v, (own and own.vel) or ((typeof(sv) == "Vector3") and sv) or (v.fl and v.fl.vel) or V())
@@ -1041,6 +1157,7 @@ function Fly.init(G)
     if not em then return end
     local d = AD.get(vs.m)
     if not d then return end
+    if G.flyLast then G.flyLast.crashT = nil end   -- 上一架撞过的记号（阵亡镜头跟残骸用）：坐上新的一架就不算了
     local cf = em.Root.CFrame
     local look = cf.LookVector
     local yaw = math.atan2(-look.X, -look.Z)
@@ -1120,6 +1237,7 @@ function Fly.init(G)
     if G.bsOff then G.bsOff() end   -- 轰炸瞄准镜、目标点的画面
     if G.radarOff then G.radarOff() end   -- 雷达屏
     eoGui.Visible, eoCC.Enabled, eoHl.Enabled = false, false, false
+    gui.Enabled = true   -- 撞了收起来的（每帧那里）：下一次上飞机照常
     local old = st
     st = nil
     G.fly = nil
@@ -1828,13 +1946,37 @@ function Fly.init(G)
   local function key(k) return UIS:IsKeyDown(k) end
   -- why：谁判的（ground 机身碰到地面 / hit 顺着速度方向的射线撞到东西 / heli 直升机砸地），info：那一刻的数。
   --   12-01 用户「现在飞机测试驾驶开一下就会坠机」在我这边复现不出来：Studio 里把原因写在屏幕上、Output 里（截图就看得到是哪一条判的）
-  local function crash(why, info)
+  --   hit：撞楼 / 障碍物那一下（射线打到的点、面的法向）
+  local function crash(why, info, hit)
     if st.crashed then return end
     st.crashed = true
     st.crashWhy, st.crashInfo = why, info
     G.lastCrash = { why = why, info = info, t = os.clock() }
     G.R.Drive:FireServer({ op = "crash", hit = true, why = why })
     if G.shake then G.shake(1) end
+    -- 本机马上接着演残骸（12-02 测试员：撞地那一下「飞机一下钉住，然后不见了」——原来本机停下飞行物理、定在服务器最后收到的位置上，
+    --   等服务器判毁、Wreck 属性回来才起残骸，中间画面冻住一秒多；阵亡镜头又只认 1.5 秒内还在飞的，等来了就退回人物的位置（在地底下））：
+    --   撞上那一刻就按本机的位置、速度起残骸（同一套刚体物理：砸地、照坦克殉爆炸、刨着滑），服务器的 Wreck 回来不再从头起；
+    --   飞行镜头换成跟着残骸的追尾镜头，平显收起来（G.flyLast.crashT：阵亡镜头接着跟这一架）
+    local fl = G.flyLast or {}
+    fl.id, fl.crashT, fl.t = st.id, os.clock(), os.clock()
+    G.flyLast = fl
+    local v = G.views and G.views[st.em]
+    if v and v.def and v.M and not v.wreck then
+      v.cf = st.cf
+      local vel = st.vel or V()
+      if hit and hit.n then   -- 撞楼：顺着墙面弹开、只剩一成多的速度（地面物理不知道楼在哪），撞的那一点马上炸
+        local vn = vel:Dot(hit.n)
+        if vn < 0 then vel = (vel - hit.n * (vn * 1.5)) * 0.2 end
+      end
+      local ok, err = pcall(wreckStart, v, vel, "crash")
+      if not ok then
+        warn("[自己坠机的残骸] " .. tostring(err))
+      elseif v.wreck then
+        st.wreckV = v
+        if hit and hit.p then v.wreck.forceHit = { p = hit.p, v = st.vel or V() } end
+      end
+    end
     local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
     if okS and studio then
       local msg = "坠毁原因（调试）：" .. tostring(why) .. ((info and info ~= "") and ("——" .. tostring(info)) or "")
@@ -3217,10 +3359,22 @@ function Fly.init(G)
       -- 撞楼、撞舰岛：沿着速度方向打一条射线
       local stepV = st.vel * dt * 1.6
       if stepV.Magnitude > 0.5 and not st.ground then
-        local res = workspace:Raycast(st.cf.Position, stepV + stepV.Unit * d.L * 0.4, mapParams)
+        -- 坦克交战区四周看不见的墙（HoggarBuild「Bounds」里的 Bound：拦坦克的，碰撞开着、射线也打得到）飞机穿过去——
+        --   12-02 测试员：试飞 7 次有 2 次出生六七秒、平飞着就被判「撞到 …Bounds.Bound」坠毁。打到墙就从墙后面接着打（墙后面的楼照样撞）
+        local o, dv = st.cf.Position, stepV + stepV.Unit * d.L * 0.4
+        local res = nil
+        for _ = 1, 3 do
+          res = workspace:Raycast(o, dv, mapParams)
+          if not (res and res.Instance and res.Instance.Name == "Bound" and res.Instance.Parent and res.Instance.Parent.Name == "Bounds") then break end
+          local used = (res.Position - o).Magnitude + 5
+          if used >= dv.Magnitude then res = nil break end
+          o = o + dv.Unit * used
+          dv = dv.Unit * (dv.Magnitude - used)
+          res = nil
+        end
         if res and res.Normal.Y < 0.6 then
           local okN, nm = pcall(function() return res.Instance:GetFullName() end)
-          crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y))
+          crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y), { p = res.Position, n = res.Normal })
         end
       end
       -- 飞出作战区（±Map.PLAY，约 5 公里）：自动掉头（喷气机掉头半径七八百格）；再往外硬拦住（服务器在 Map.PLAY + 1200 以外不认）
@@ -3252,6 +3406,10 @@ function Fly.init(G)
           st.fmCF, st.fmVel = st.cf, st.vel
         end
       end
+    elseif st.crashed and st.wreckV and st.wreckV.wreck then   -- 自己撞了：跟着本机演的残骸（不定在服务器最后收到的位置上）
+      st.cf = st.wreckV.cf
+      local B = st.wreckV.wreck.body
+      if B then st.vel = B.v end
     else
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器
     end
@@ -3292,7 +3450,27 @@ function Fly.init(G)
     -- 按 L 跟踪自己的导弹（MslCam.lua，用户 11-27「l没法看导弹视角」）：那边每帧摆镜头，这一帧飞行镜头算完照旧还给它——
     --   两边都在每帧写镜头，谁后写谁赢：原来飞行镜头在 RenderStepped 里后写，跟踪导弹的镜头一闪就被盖掉
     local mslHold = (G.mslFollowing ~= nil and G.mslFollowing()) and { cam.CFrame, cam.FieldOfView } or nil
-    if st.eo then
+    if st.crashed and st.wreckV and st.wreckV.wreck then
+      -- 自己撞了：镜头跟着残骸（同阵亡镜头 DeathFx：在它后上方、顺着它往哪冲慢慢转），永远在地面以上；阵亡镜头接手时从这里接着
+      local f = st.wreckV.cf.Position
+      local vv = st.vel or V()
+      local flat = V(vv.X, 0, vv.Z)
+      if flat.Magnitude > 8 then st.crashHead = (st.crashHead or flat.Unit):Lerp(flat.Unit, math.min(1, dt * 1.5)) end
+      if not st.crashHead then
+        local lk = V(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+        st.crashHead = (lk.Magnitude > 0.05) and lk.Unit or V(0, 0, -1)
+      end
+      local head = (st.crashHead.Magnitude > 1e-3) and st.crashHead.Unit or V(0, 0, -1)
+      local dist = math.max(d.L, (d.W or 0) * 0.7) * 0.9 + 22
+      local off = -head * dist + V(0, dist * 0.35 + 6, 0)
+      st.crashOff = st.crashOff and st.crashOff:Lerp(off, math.min(1, dt * 2)) or (cam.CFrame.Position - f)
+      local want = f + st.crashOff
+      local gy = (G.camGroundAt and G.camGroundAt(want.X, want.Z, want.Y)) or ground(want.X, want.Z)
+      if want.Y < gy + 3 then want = V(want.X, gy + 3, want.Z) end
+      local fy = (G.camGroundAt and G.camGroundAt(f.X, f.Z, f.Y)) or ground(f.X, f.Z)
+      local look = (f.Y < fy + 1) and V(f.X, fy + 1, f.Z) or f
+      cam.CFrame = CFrame.lookAt(want, look)
+    elseif st.eo then
       PD.camera()
     elseif st.uav and st.dcam == "nose" then
       -- 无人机前视光电（机头下面的光电球）：顺着鼠标想去的方向看（手机上就是机头方向），不画镜头抖动
@@ -3958,7 +4136,10 @@ function Fly.init(G)
     -- MWT 式的界面（AirHud.lua）：有人开 / 坐的飞机都用；遥控无人机（战术平板）、光电吊舱的画面不用
     if not st.uav then dcs.Visible = false end
     warnText.Position = UDim2.new(0.5, 0, 0.5, st.uav and -130 or -172)   -- 告警：让开准星上方的武器名牌
-    if not st.uav and not st.eo and not st.bsight then
+    -- 自己撞了：平显、雷达屏、这边的字全收（原来定在撞上那一刻一动不动，像卡死了）
+    local crashedUi = st.crashed == true
+    if gui.Enabled == crashedUi then gui.Enabled = not crashedUi end
+    if not st.uav and not st.eo and not st.bsight and not crashedUi then
       if st.pilot then info.aim = aimRing.Visible and aimRing.Position or nil end   -- 准星由 AirHud 画（发光的细圈），这里的「◯」字收起来
       -- 战雷式鼠标瞄准的小圈（屏幕上鼠标想去的方向）：AirHud 画白色细圈
       info.maim = nil
@@ -3979,7 +4160,9 @@ function Fly.init(G)
       G.airHudOff()
     end
     -- 战雷式机载雷达屏（Radar.lua）：搜索 / 边扫边跟 / 近战扫描、单目标跟踪（st.rdLock，跟选的什么弹无关）
-    if G.radarStep then G.try_(G.radarStep, st, dt) end
+    if crashedUi then
+      if G.radarOff then G.radarOff() end
+    elseif G.radarStep then G.try_(G.radarStep, st, dt) end
     -- 战雷的轰炸瞄准镜画面、CCRP 目标点的方框和箭头（Bombsight.lua）
     if G.bsDraw then
       local s2 = { on = st.bsight == true, poi = (st.pilot and not st.crashed) and st.poi or nil, ccrp = st.ccrp, relT = st.ccrpRelT }

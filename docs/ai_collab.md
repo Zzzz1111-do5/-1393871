@@ -1528,3 +1528,36 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     残骸的挂点每帧 `CFrame.lookAt(位置, 位置 + 速度)`：火和烟往速度反方向拖；落地后黑烟带关、小火十秒灭（地上的大火是 WreckFx 那份）
   - `KillFx` 击毁声不再分步兵档（用户「这游戏压根没步兵」）。airboom 加 ⑤（WreckV、半秒冲出去、擦地滑、空中碎块受反向阻力）⑥（火舌、长黑烟带、油雾、残骸挂点朝速度）；
     ③ 按「这一架只炸一次」数（前面打下来的残骸按真阻力掉得慢，会在这段时间落地）
+
+- **G 第五十三包（12-02 夜）**
+  - 自己坠机（测试员：冻住 1～1.5 s、镜头到地下、没残骸没爆炸）：`Fly.lua crash(why, info, hit)` 当场 `wreckStart(v, st.vel, "crash")`（撞楼的 `hit = {p, n}`：速度沿墙面反弹留两成、
+    `W.forceHit` 让 wreckMove 下一步就在撞的那点炸）；`st.wreckV`：坠毁后 `st.cf / st.vel` 跟残骸，飞行镜头换成跟残骸的追尾镜头（同 DeathFx 的偏移），Fly 的 gui、AirHud、雷达屏收起；
+    View 的 air.step 改成 `v.wreck or Wreck` 就走残骸（服务器的 Wreck 回来不再重起）。`G.flyLast.crashT`：DeathFx 认 12 s 内撞过的（原来只认 1.5 s 内还在飞的）。
+    `G.camGroundAt(x, z, y)`：地形函数、HoggarFar 那层、往下的射线（跳过 Bound）取最高——坠机镜头、DeathFx 的看点和镜头都夹在它上面。测试 `owncrash.lua`（含服务器晚 1.5 s 判死、穿墙）
+  - 交战区的墙（HoggarBuild `Bounds/Bound`）：`CanCollide = true` 时 `CanQuery = false` 不生效（Roblox 规定）。模拟器的射线照这个规矩改了（`rbx.lua castRay`），
+    airwall.lua 照算；Fly 撞楼射线打到 Bound 从墙后接着打；服务器 `Ents.lua rayPast`（castThrough 用）同样穿过——炮弹 / 子弹 / 导弹不再被它挡（aafcs ④、aaradar「地空弹追上来袭弹」原来就是这么挂的）；
+    Drive 的 `rayEx()` 把 Bounds 文件夹排除（准星、落点）。开车的 mapParams 不动（墙照样拦车）
+  - 被打掉先着火飞（用户「先着火飞一会」）：服务器 onDeath 除了 ko / wing 都是 `burn`，写 `WreckFly`（最后一下 ≥ 满血 60%：1.2～2.5 s，否则 3.5～8 s）、`WreckEnd`（blast / wing / dive；
+    大的那下一律 blast；直升机 blast 35% / dive）；客户端 `W.fly`：升力 `cl0 → 0.65 cl0`、滚转慢慢加，到点 `G.airWreckEnd`（blast：airBlastFx + `G.airChar` + 机身正中大火 + 翻滚；
+    wing：`G.airWingOff`（WtAir：一边外翼甩出去）+ 单边升力滚转；dive：升力 0.15、风标弱）。`G.airChar` 只在炸开 / 落地烧黑（原来 wreckStart 当场烧黑）。火挂在着火那台的喷口（AM.nozzles + WtaFireE）。
+    airboom ①② 改成先飞再炸、加 ⑦（三种收场）
+  - 雷达同步：View.lua `radarPhase / radarBeam`（每辆车一份相位，`ph` 圈数，按 `GR.of(Model).per`；连续转 = 世界方位 `ph·2π`，扇区雷达同屏上来回；`spin` 由 AaFcs 每帧推，别的车按 RadarOn / RadarBoot 估）。
+    天线零件按静止时波束朝向（面板挂桅杆一侧 = 轴到中心；否则水平最薄面法向朝前）摆到 `radarRel = beam − 炮塔方位`（`φ = face − rel`，顺时针）。AaFcs 扫描线读 `G.radarBeam`（扫过的楔形照算）。
+    测试 `radarsync.lua`（预热、顺时针、周期、转炮塔、关机、别人的车、⑥ 地空弹大圈小圈）
+  - AaFcs：`o.msl`（选着的地空弹）+ `o.gunDir`：`SC.mslC`「AaMslCone」直径 = 2·tan(cone)/tan(fov/2)·半屏高（最多屏高 64%；`hudCone` 或 红外 14° / 指令 10°），`SC.mslH`「AaMslHead」；锁上 LOCKC、小圈到锁着的目标。只是界面
+  - `Config.DayNight.lockDay = 11`：`DayClock.clock()` 在 DayFix 之后、DayT0 之前返回它；Round 开局不再拨 DayT0。match / lightreal 跟着改
+  - 远近沙色（用户截图：近处约 (232,172,82)、四五公里外约 (240,205,145)）：`G.sandToneS`（Settings sandTone 写，默认 −0.2）；HoggarFar `sandFar` = 原色 × `FAR_K (0.94, 0.84, 0.63)` ×
+    （当前沙色倍数 / 默认 −20 的倍数），变了清顶点缓存、`shadeSeq + 1` 慢慢重上色；DuneTiles 同样（已铺的当场换色）。LightLooks 阿哈加尔白天距离雾起点 1200 → 8000 格（雾满 88000 不变）
+  - 测试员第二份报告：`Ents.lua` castThrough 的 `res.plate` → `res.Distance`（原生 RaycastResult 没有 plate，慢弹 wtPend + 先打到地形时每拍报错、实体循环停住）；
+    stepShots 的 castThrough 包 pcall（出错这一发收掉）。地空弹：`AirDefs.REAL` 加 `sam`（速度 ×3.5、射程 ×6、寿命 ×1.8、燃烧 ×1.3），`VehDefs.W` 的 sam 射程 ×6；
+    Drive 发射前按 `fs.target.dist` 判射程（不先扣弹）；AaFcs 锁着的射程外状态行加「超出射程」、锁着的再远也画框、没雷达表的光学锁定最多 12000 格。
+    `Tech.lua` 试飞的两架喷气靶机高度 = 出生高度 −150 / +100 米（原来 450 / 800 米，机头下十几度出了雷达俯仰）；测试 `testsky.lua`。
+    `DayNight NV_EV.hoggar`；`VehModels` 尾灯 SpotLight（Name Tail，朝后 120°，Range 按灯高）、View 投影子跳过 Tail；
+    View stepVeh 远处（farPut）不看 w.vy；WtTank stepDI 字变了才写（SC.dic）；Perf 面板 hoggarFarStats 两秒一次；
+    Optics `CreateEditableMesh / CreateEditableImage` 判空（预算满 → `failed[key] = os.clock() + 45` 冷却重试、建了一半的当场 Destroy），`G.opticFailed` 照冷却算
+  - 测试开关（只在 Studio）：workspace 属性 `DebugSP`（数）= 开局给这么多 SP（WtMatch `S(P)`，实战测飞机用）；`VoxRayAB = true` = HoggarFar 每次体素探测
+    ReadVoxels 和往下的地形射线（终点 wlo + 0.25）都做、记不一致次数 / 各自耗时，F7 面板一行「vox probe A/B」（判法照旧用 ReadVoxels）
+  - 没做（下一包）：voxNear 换射线（等 A/B 不一致是 0）、垫底层误判（按 World.underlay 的 9 点公式算 yTop、排除 [yTop−4, yTop] 那一层）；
+    WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
+  - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
+    reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）

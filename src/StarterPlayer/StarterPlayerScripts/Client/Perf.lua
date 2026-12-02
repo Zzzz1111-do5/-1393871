@@ -284,7 +284,20 @@ function Perf.init(G)
     lines[#lines + 1] = string.format(L("载具摆零件 %d/帧 · 光晕亮着 %d/%d", "vehicle parts moved %d/frame · glows %d/%d"),
       math.floor(dPuts / n + 0.5), G.glowLit or 0, G.glowCount and G.glowCount() or 0)
     do   -- 远处地形（阿哈加尔）、流式加载、本机摆的景物
-      local fs = G.hoggarFarStats and G.hoggarFarStats()
+      -- 远处地形的统计要把所有格子数一遍（12-02 测试员的 Script Profiler：面板开着时 27 秒里光这一项 66 毫秒）：两秒数一次
+      local fs = nil
+      if G.hoggarFarStats then
+        local tnow = os.clock()
+        if not G.perfFarStatsT or tnow - G.perfFarStatsT > 2 then
+          G.perfFarStatsT, G.perfFarStats = tnow, G.hoggarFarStats()
+        end
+        fs = G.perfFarStats
+      end
+      local ab = G.voxRayAB and G.voxRayAB()
+      if ab and ab.n > 0 then   -- 体素探测两种判法对一对（workspace 属性 VoxRayAB，测试员 12-02 建议）
+        lines[#lines + 1] = string.format("vox probe A/B: %d probes, %d differ (%d while writing terrain) · ReadVoxels %.0f µs · ray %.0f µs",
+          ab.n, ab.diff, ab.busyDiff, ab.tv / ab.n * 1e6, ab.tr / ab.n * 1e6)
+      end
       local ss = G.streamStats and G.streamStats()
       local sc = G.sceneryStats
       local bits = {}

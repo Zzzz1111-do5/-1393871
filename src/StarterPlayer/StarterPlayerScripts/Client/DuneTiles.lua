@@ -90,6 +90,16 @@ function DuneTiles.init(G)
   local sets = nil
   local folder = nil
   local SANDC = Color3.fromRGB(238, 192, 112)
+  local SANDC0 = SANDC   -- 服务器设的原色
+  -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
+  local FAR_K = { 0.94, 0.84, 0.63 }
+  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  local function sandFar()
+    local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
+    local r0, g0, b0 = toneK(-0.2)
+    return Color3.new(math.clamp(SANDC0.R * FAR_K[1] * r1 / r0, 0, 1), math.clamp(SANDC0.G * FAR_K[2] * g1 / g0, 0, 1), math.clamp(SANDC0.B * FAR_K[3] * b1 / b0, 0, 1))
+  end
+  local sandS = nil
   local function HT() return Map.HT end
   local OPX, OPZ = 0, 0
   local CI0, CI1, CK0, CK1 = 0, -1, 0, -1   -- 体素那一块占哪几格（整格在里面的）
@@ -105,7 +115,8 @@ function DuneTiles.init(G)
       CK0, CK1 = math.ceil(C.z0 / PS), floor(C.z1 / PS) - 1
     end
     local c = Map.COLORS and Map.COLORS.Sand
-    if typeof(c) == "Color3" then SANDC = c end
+    if typeof(c) == "Color3" then SANDC0 = c end
+    SANDC = sandFar()
   end
   local function usable() return Map.NAME == "hoggar" and HT() ~= nil and HT().DUNE ~= nil and (HT().DUNE1 or 1) <= 0 end
   local function ck(i, k) return (i + 4096) * 8192 + (k + 4096) end
@@ -256,6 +267,11 @@ function DuneTiles.init(G)
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("duneTiles", function(dt)
     acc += dt
+    if sandS ~= (tonumber(G.sandToneS) or -0.2) then   -- 「交战区沙色」改了：已经铺着的这些跟着换色
+      sandS = tonumber(G.sandToneS) or -0.2
+      SANDC = sandFar()
+      for _, c in pairs(cells) do if c.part and c.part.Color ~= SANDC then c.part.Color = SANDC end end
+    end
     if not sets then
       -- 还没用上：隔一会儿再看（进服时几百块零件是陆续传到的；训练场 / 别的图不看）
       scanT += dt

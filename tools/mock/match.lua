@@ -213,6 +213,11 @@ print("⑦ 昼夜")
 local DC = R.require(R.services.ReplicatedStorage:FindFirstChild("DayClock"))
 check(math.abs(DC.PERIOD - 48 * 60) < 1, "一天 48 分钟（" .. DC.PERIOD / 60 .. "）")
 local c = DC.clock()
-check(c > 7.5 and c < 9, string.format("开局是早上（%.2f 点）", c))
+local DN = G.Config.DayNight or {}
+if type(DN.lockDay) == "number" then   -- 12-02「把昼夜更替关掉先」：一直是白天那个钟点
+  check(math.abs(c - DN.lockDay) < 1e-6, string.format("昼夜更替关着：一直是白天 %.2f 点", c))
+else
+  check(c > 7.5 and c < 9, string.format("开局是早上（%.2f 点）", c))
+end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

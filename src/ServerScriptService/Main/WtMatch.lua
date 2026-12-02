@@ -26,7 +26,14 @@ function WtMatch.init(G)
     local n = G.round and G.round.n or 0
     local s = P.wtm
     if not s or s.round ~= n then
-      s = { round = n, sp = W.sp0 or 0, earned = 0, paid = 0, free = true, ln = {}, order = {}, lost = {}, vk = 0, ak = 0 }
+      -- 只在 Studio 里、workspace 属性 DebugSP 是数时：开局就给这么多 SP（12-02 测试员：飞机要 450 SP、开局 0，实战测不了飞机）；发布的游戏里不起作用
+      local sp0 = W.sp0 or 0
+      local dbg = workspace:GetAttribute("DebugSP")
+      if type(dbg) == "number" and dbg > 0 then
+        local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
+        if okS and studio then sp0 = math.max(sp0, dbg) end
+      end
+      s = { round = n, sp = sp0, earned = 0, paid = 0, free = true, ln = {}, order = {}, lost = {}, vk = 0, ak = 0 }
       P.wtm = s
     end
     return s

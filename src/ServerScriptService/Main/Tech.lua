@@ -1319,8 +1319,12 @@ function Tech.init(G)
       local function at(fwd, side) return s.base + s.dir * (fwd * M) + right * (side * M) end
       if air then
         local c = s.base
-        droneAt(s, 1, c, 1100, 450, 180)
-        droneAt(s, 2, c, 1600, 800, 220)
+        -- 两架喷气靶机飞在出生高度上下（12-02 测试员：米格-29G 试飞一分多钟雷达一个目标都没有——12-01 起固定翼在 1600 米出生，
+        --   靶机还在 450 / 800 米：在机头下面十几度，出了雷达的俯仰范围、又在地杂波里）；直升机靶机照旧贴地（打地面的练手）
+        local hS = 0
+        if skyAt and not heli then hS = (skyAt.Y - G.Map.height(c.X, c.Z)) / M end
+        droneAt(s, 1, c, 1100, math.max(450, hS - 150), 180)
+        droneAt(s, 2, c, 1600, math.max(800, hS + 100), 220)
         droneAt(s, 3, at(300, 200), 500, 90, 35, true)
         for i, g in ipairs(AIRGROUND) do
           local p = at(g[1], g[2])

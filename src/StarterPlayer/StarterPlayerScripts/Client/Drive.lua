@@ -1916,6 +1916,15 @@ function Drive.init(G)
     add(me.Character)
     add(G.fxFolder)
     add(G.interiorNow)
+    -- 交战区四周看不见的墙（HoggarBuild 的 Bounds：拦车用的，碰撞开着、射线打得到）：准星、落点标记不停在墙上（炮弹也穿过去，服务器 Ents.lua rayPast）
+    if not (G.boundsFolder and G.boundsFolder.Parent) then
+      G.boundsFolder = nil
+      local m = workspace:FindFirstChild("Map")
+      local sc = m and m:FindFirstChild("Scenery")
+      local hg = sc and sc:FindFirstChild("Hoggar")
+      G.boundsFolder = hg and hg:FindFirstChild("Bounds") or nil
+    end
+    add(G.boundsFolder)
     return ex
   end
   -- 准星打到哪：从镜头往前打一条射线（不算自己的车）
@@ -2476,6 +2485,14 @@ function Drive.init(G)
         if G.toast then G.toast(T("veh.samNeedLock"), "info") end
         return
       end
+      -- 锁着的那一架还在射程外：这里就不发（12-02 测试员：原来本机先扣一发、服务器按射程拒了、半秒后数又推回来——4→3→4；
+      --   最后还是服务器判）
+      local tg = fs.target
+      if tg and tg.id == samTgt and tg.dist and tg.dist > (w.range or 6000) then
+        st.next[wid] = t + 0.4
+        if G.toast then G.toast(T("ui.outOfRange"), "bad") end
+        return
+      end
     end
     -- 开火这一刻的炮塔、炮管、机枪塔角度一起发过去：服务器按它摆好炮管再算炮口（用户：弹道顺着枪管和炮管、开火位置和枪口对上）
     G.R.Drive:FireServer({ op = "fire", w = wid, dir = mz.LookVector, aim = st.aimPt, ty = st.ty, gp = st.gp, my = st.my, mp = st.mp, b = bi,
@@ -2912,7 +2929,8 @@ function Drive.init(G)
         -- 地空导弹（铠甲-S1）：导弹自己追，火控不算提前量（当成飞得极快、不下坠的弹：炮塔对着飞机），Q 锁住的那架就是导弹的目标
         local sam = wa.kind == "sam"
         local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or wa.speed, g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = wa.range or 2000,
-          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em })
+          look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em,
+          msl = sam and weaponId() or nil, gunDir = gl, samRange = sam and (wa.range or 6000) or nil })   -- 地空导弹：准星上画飞机那种大圈小圈（只是界面，12-02）；射程外状态行写出来
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
     end

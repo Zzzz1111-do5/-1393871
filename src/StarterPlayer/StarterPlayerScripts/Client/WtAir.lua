@@ -424,6 +424,24 @@ function WtAir.init(G)
     end
   end
 
+  -- 着火飞完、一边机翼烧断（Fly.lua G.airWreckEnd 的 wing，12-02「先着火飞一会」）：那边外翼带着飞机这一刻的速度往外甩、翻滚着掉、
+  --   断口拖油雾和黑烟（同断翼）；远处的只藏不掉
+  G.airWingOff = function(v, side, vel)
+    local M = v.M
+    if not (M and v.def) or v.def.kind == "heli" then return end
+    if (M.wingGone or {})[side] then return end
+    local cp = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or V()
+    local pos = v.cf and v.cf.Position or cp
+    local list = AM.breakWing(M, side)
+    if (pos - cp).Magnitude < NEAR then
+      local cf0 = v.cf or CFrame.new()
+      local sgn = (side == "L") and -1 or 1
+      spawnDebris(list, v, side, { vel = (vel or v.vel or V()) + cf0.RightVector * sgn * 14 + cf0.UpVector * 8 })
+    else
+      for _, x in ipairs(list) do x.p:Destroy() end
+    end
+  end
+
   ---------------------------------------------------------------- 每帧
   local acc = 0
   G.frameConn("WtAir", function(dt)

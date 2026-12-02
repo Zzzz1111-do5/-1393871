@@ -1221,31 +1221,47 @@ function WtTank.init(G)
       SC.fire.Size = UD2(0, 13 + 6 * pu, 0, 13 + 6 * pu)
       SC.fire.BackgroundColor3 = RGB(255, 90 + math.floor(90 * pu), 30)
     end
-    -- 右边：车名、车速、档位、提示
-    diName.Text = string.match(T("veh." .. d.id), "^(%S+)") or d.id
-    diSpd.Text = tostring(math.floor(math.abs(st.speed or 0) / 2.8 * 3.6 + 0.5))
+    -- 右边：车名、车速、档位、提示——字变了才写（12-02 测试员的 Script Profiler：这五行每帧无条件写 Text，27 秒 170 毫秒；
+    --   车名整局不变也每帧查一遍翻译、拼一遍）
+    local DC = SC.dic
+    if not DC then DC = {} SC.dic = DC end
+    local function put(l, txt) if DC[l] ~= txt then DC[l] = txt l.Text = txt end end
+    if DC.nameId ~= d.id or t - (DC.nameT or -99) > 2 then   -- 车名：换车、或者每两秒（换了语言）
+      DC.nameId, DC.nameT = d.id, t
+      put(diName, string.match(T("veh." .. d.id), "^(%S+)") or d.id)
+    end
+    put(diSpd, tostring(math.floor(math.abs(st.speed or 0) / 2.8 * 3.6 + 0.5)))
     local back = (st.speed or 0) < -0.4
     local gn = st.gearN or 0
-    diGear.Text = st.locked and "-" or ((gn >= 1) and tostring(gn) or ((gn <= -1 or back) and ((st.gb and st.gb.nr > 1 and gn <= -1) and ("R" .. tostring(-gn)) or "R") or "N"))   -- 倒挡两档：R1 / R2
+    put(diGear, st.locked and "-" or ((gn >= 1) and tostring(gn) or ((gn <= -1 or back) and ((st.gb and st.gb.nr > 1 and gn <= -1) and ("R" .. tostring(-gn)) or "R") or "N")))   -- 倒挡两档：R1 / R2
     diGear.TextColor3 = back and AMBER or WHITE
     local fix = em and em:GetAttribute("WtFix")
     local anyBad = false
     for _, m in ipairs(SC.mods) do if m.last < 2 then anyBad = true break end end
     if em and em:GetAttribute("WtMob") == false then anyBad = true end
     local afLeft = em and em:GetAttribute("WtAFLeft")   -- 弹药架起火：几秒内不灭就殉爆（服务器 Wt.lua；用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
-    if fire and type(afLeft) == "number" then diTip.Text, diTip.TextColor3 = T("wt.tipAmmoFire", afLeft), ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
-    elseif fire then diTip.Text, diTip.TextColor3 = T("wt.tipFire"), ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
-    elseif fix then diTip.Text, diTip.TextColor3 = T("wt.tipFixing", math.floor(fix * 100)), AMBER
-    elseif em and em:GetAttribute("WtRearm") == 1 then diTip.Text, diTip.TextColor3 = T("wt.tipRearm"), WHITE   -- 停在自己的据点里补给（服务器 Wt.lua supplyStep）
-    elseif anyBad then diTip.Text, diTip.TextColor3 = T("wt.tipFix"), WHITE
-    else diTip.Text = "" end
+    local tipK, tipA, tipC
+    if fire and type(afLeft) == "number" then tipK, tipA, tipC = "wt.tipAmmoFire", afLeft, ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
+    elseif fire then tipK, tipC = "wt.tipFire", ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
+    elseif fix then tipK, tipA, tipC = "wt.tipFixing", math.floor(fix * 100), AMBER
+    elseif em and em:GetAttribute("WtRearm") == 1 then tipK, tipC = "wt.tipRearm", WHITE   -- 停在自己的据点里补给（服务器 Wt.lua supplyStep）
+    elseif anyBad then tipK, tipC = "wt.tipFix", WHITE end
+    local tipKey = tipK and (tipK .. "|" .. tostring(tipA)) or ""
+    if DC.tipKey ~= tipKey then   -- 提示：原因（和读秒、百分比）变了才查翻译、写字
+      DC.tipKey = tipKey
+      put(diTip, tipK and (tipA ~= nil and T(tipK, tipA) or T(tipK)) or "")
+    end
+    if tipC and diTip.TextColor3 ~= tipC then diTip.TextColor3 = tipC end
     fixBg.Visible = fix ~= nil
     fixFill.Size = UD2(math.clamp(fix or 0, 0, 1), 0, 1, 0)
-    diCrew.Text = (tot > 0) and T("wtt.crew", alive, tot) or ""
-    -- ④ 待发弹架：还剩几发（空了写红字「车体取弹」——装得慢）
+    -- ④ 待发弹架：还剩几发（空了写红字「车体取弹」——装得慢）：车组那一行一次拼好、变了才写（原来先写车组、再读回来拼上弹架写第二次）
     local rdy, rcap = em and em:GetAttribute("Rdy"), em and em:GetAttribute("RdyCap")
-    if rdy and rcap then
-      diCrew.Text = diCrew.Text .. "   " .. ((rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut"))
+    local crewKey = tostring(alive) .. "/" .. tostring(tot) .. "|" .. tostring(rdy) .. "/" .. tostring(rcap)
+    if DC.crewKey ~= crewKey then
+      DC.crewKey = crewKey
+      local ct = (tot > 0) and T("wtt.crew", alive, tot) or ""
+      if rdy and rcap then ct = ct .. "   " .. ((rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut")) end
+      put(diCrew, ct)
     end
   end
 

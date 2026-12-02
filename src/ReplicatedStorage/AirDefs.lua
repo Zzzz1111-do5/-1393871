@@ -1349,7 +1349,10 @@ do
     end
   end
   for _, w in pairs(AirDefs.W) do
-    if (w.kind == "aam" or w.kind == "agm") and not w.nuke and not w.hyper then
+    -- 12-02：地面车发射的地空弹（kind sam）原来漏了（第一种地空弹铠甲 11-24 加的，这张表 11-25 才有）——地面的毒刺飞 2200 格、
+    --   挂在直升机上的同一种毒刺放大以后 14040 格；防空车雷达锁得住四公里多，弹只打得到七八百米（测试员实测「超出射程」）。同样放大
+    --   （车上的发射距离在 VehDefs.W 同名的项，那边同样 × mslRange）
+    if (w.kind == "aam" or w.kind == "agm" or w.kind == "sam") and not w.nuke and not w.hyper then
       w.speed = w.speed * K.mslSpeed
       w.range = w.range * K.mslRange
       if w.life then w.life = w.life * K.mslLife end
