@@ -3140,7 +3140,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 23:13 4683981"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 23:21 a850536"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -13596,6 +13596,8 @@ add("gar.vmax", "公路最大速度 {1} 公里 / 时", "Road speed {1} km/h")
 add("gar.cells", "爆反 {1} 格", "ERA {1} tiles")
 add("kit.slatDud", "火箭弹打在栅栏装甲上，没炸", "Your rocket hit slat armour and failed to detonate")
 add("kit.slatSaved", "栅栏装甲卡住了一发火箭弹", "Slat armour stopped a rocket")
+add("kit.copeDud", "火箭弹砸在炮塔顶的笼子上，没炸", "Your rocket hit the roof cage and failed to detonate")
+add("kit.copeSaved", "炮塔顶的笼子卡住了一发火箭弹", "The roof cage stopped a rocket")
 add("kit.lwsWarn", "激光告警，{1} 点方向", "LASER WARNING. {1} o'clock")
 add("ui.plowHint", "J 扫雷犁", "J Mine plough")
 add("vh.m", "{1} 米", "{1} m")
@@ -15330,6 +15332,8 @@ return {
     ["kit.lwsWarn"] = "LASERWARNUNG. {1} Uhr",
     ["kit.slatDud"] = "Deine Rakete traf Gitterpanzerung und zündete nicht",
     ["kit.slatSaved"] = "Gitterpanzerung hat eine Rakete gestoppt",
+    ["kit.copeDud"] = "Deine Rakete traf den Dachkäfig und zündete nicht",
+    ["kit.copeSaved"] = "Der Dachkäfig hat eine Rakete gestoppt",
     ["kitrole.aa"] = "Flugabwehr",
     ["kitrole.assault"] = "Sturmsoldat",
     ["kitrole.at"] = "Panzerabwehr",
@@ -17823,6 +17827,8 @@ return {
     ["kit.lwsWarn"] = "ALERTA LÁSER. A las {1}",
     ["kit.slatDud"] = "Tu cohete impactó en blindaje de rejilla y no detonó",
     ["kit.slatSaved"] = "El blindaje de rejilla detuvo un cohete",
+    ["kit.copeDud"] = "Tu cohete golpeó la jaula del techo y no detonó",
+    ["kit.copeSaved"] = "La jaula del techo detuvo un cohete",
     ["kitrole.aa"] = "Antiaéreo",
     ["kitrole.assault"] = "Asalto",
     ["kitrole.at"] = "Antitanque",
@@ -20339,6 +20345,8 @@ return {
     ["kit.lwsWarn"] = "ALERTE LASER. {1} heures",
     ["kit.slatDud"] = "Votre roquette a touché un blindage cage et n'a pas explosé",
     ["kit.slatSaved"] = "Le blindage cage a arrêté une roquette",
+    ["kit.copeDud"] = "Votre roquette a touché la cage de toit et n'a pas explosé",
+    ["kit.copeSaved"] = "La cage de toit a arrêté une roquette",
     ["kitrole.aa"] = "Antiaérien",
     ["kitrole.assault"] = "Assaut",
     ["kitrole.at"] = "Antichar",
@@ -22877,6 +22885,8 @@ return {
     ["kit.lwsWarn"] = "レーザー警報。{1} 時方向",
     ["kit.slatDud"] = "ロケット弾がスラットアーマーに当たり不発",
     ["kit.slatSaved"] = "スラットアーマーがロケット弾を止めた",
+    ["kit.copeDud"] = "ロケット弾が砲塔上のケージに当たり不発",
+    ["kit.copeSaved"] = "砲塔上のケージがロケット弾を止めた",
     ["kitrole.aa"] = "対空兵",
     ["kitrole.assault"] = "突撃兵",
     ["kitrole.at"] = "対戦車兵",
@@ -25485,6 +25495,8 @@ return {
     ["kit.lwsWarn"] = "레이저 경보. {1}시 방향",
     ["kit.slatDud"] = "로켓이 슬랫 장갑에 맞아 불발",
     ["kit.slatSaved"] = "슬랫 장갑이 로켓을 막음",
+    ["kit.copeDud"] = "로켓이 포탑 위 케이지에 맞아 불발",
+    ["kit.copeSaved"] = "포탑 위 케이지가 로켓을 막음",
     ["kitrole.aa"] = "대공병",
     ["kitrole.assault"] = "돌격병",
     ["kitrole.at"] = "대전차병",
@@ -28077,6 +28089,8 @@ return {
     ["kit.lwsWarn"] = "ALERTA LASER. {1} horas",
     ["kit.slatDud"] = "Seu foguete atingiu blindagem de grade e não detonou",
     ["kit.slatSaved"] = "A blindagem de grade parou um foguete",
+    ["kit.copeDud"] = "Seu foguete atingiu a gaiola do teto e não detonou",
+    ["kit.copeSaved"] = "A gaiola do teto parou um foguete",
     ["kitrole.aa"] = "Antiaéreo",
     ["kitrole.assault"] = "Assalto",
     ["kitrole.at"] = "Antitanque",
@@ -30608,6 +30622,8 @@ return {
     ["kit.lwsWarn"] = "ЛАЗЕРНОЕ ОБЛУЧЕНИЕ. На {1} часов",
     ["kit.slatDud"] = "Ваша ракета попала в решётку и не сработала",
     ["kit.slatSaved"] = "Решётчатый экран остановил ракету",
+    ["kit.copeDud"] = "Ваша ракета попала в козырёк над башней и не сработала",
+    ["kit.copeSaved"] = "Козырёк над башней остановил ракету",
     ["kitrole.aa"] = "Зенитчик",
     ["kitrole.assault"] = "Штурмовик",
     ["kitrole.at"] = "Противотанкист",
@@ -33498,6 +33514,8 @@ return {
     ["kit.lwsWarn"] = "鐳射告警，{1} 點方向",
     ["kit.slatDud"] = "火箭彈打在柵欄裝甲上，沒炸",
     ["kit.slatSaved"] = "柵欄裝甲卡住了一發火箭彈",
+    ["kit.copeDud"] = "火箭彈砸在砲塔頂的籠子上，沒炸",
+    ["kit.copeSaved"] = "砲塔頂的籠子卡住了一發火箭彈",
     ["kitrole.aa"] = "防空兵",
     ["kitrole.assault"] = "突擊兵",
     ["kitrole.at"] = "反坦克兵",
@@ -42074,6 +42092,19 @@ function TM.slatSecs(d, L)
       zone = "tur", n = V(0, 0, 1), tp = tp }
   end
   return out
+end
+-- 炮塔顶的笼子（「帽子」，防攻顶的顶棚栅栏；用户 12-03「有个带帽子的坦克应该能防攻顶吧」）：原模型自带的，按 ImportedMeta 的模型键——
+--   T-72B3 的原模型（T-72 乌拉尔 / T-72A / T-72B / T-72B3 共用）炮塔顶上焊了一个笼子。范围是炮塔系（车底中心为原点、跟着炮塔绕 tp 转）里
+--   笼子顶面那一块（原模型 Turret_5 的包围盒：x −4.96～5.21、z −4.63～5.98，顶 8.63——顶面网格那一层取 8.45）。Kit.lua G.kitCopeShell / kitRocket 按它判
+TM.COPE = { t72b3 = { x0 = -4.96, x1 = 5.21, z0 = -4.63, z1 = 5.98, y = 8.45 } }
+local IMeta = nil
+function TM.copeOf(id)
+  if IMeta == nil then
+    local ok, m = pcall(function() return require(script.Parent:FindFirstChild("ImportedMeta")) end)
+    IMeta = (ok and type(m) == "table") and m or false
+  end
+  local key = IMeta and IMeta.alias and IMeta.alias[id] or id
+  return TM.COPE[key]
 end
 -- 这一段在世界里的 CFrame（Z 朝外）：base 车底中心、yaw 炮塔转角（度，往右为正）
 function TM.slatCF(sec, base, yaw)
@@ -55143,6 +55174,20 @@ function Ents.init(G)
   end
 
   local shotN = 0
+  -- 车上武器表（VehDefs.W）没有 id：反查键（12-03 导弹自转：客户端 Fx 要知道车载反坦克导弹是哪一型，借外形最像的机载型号画、转着飞）
+  local vehWid = nil
+  local function shotWid(s)
+    local w = s.w
+    if not w then return nil end
+    if w.id then return w.id end
+    if s.kind == "shell" then return nil end   -- 炮弹不发（客户端按 w 找机载武器，炮的键跟机载的撞名会认错）
+    if not vehWid then
+      vehWid = {}
+      local ok, VD = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("VehDefs")) end)
+      if ok and type(VD) == "table" and VD.W then for k, t in pairs(VD.W) do vehWid[t] = k end end
+    end
+    return vehWid[w] or (w.base and vehWid[w.base]) or nil
+  end
   function G.launch(s)
     s.t = 0
     s.p0 = s.p0 or s.pos   -- 出膛点：战雷式伤害按飞了多远算穿深（Wt.lua）
@@ -55150,7 +55195,7 @@ function Ents.init(G)
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
+      f = s.w and s.w.fx or nil, w = shotWid(s), by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
       tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
     return s
   end
@@ -58832,10 +58877,72 @@ function Kit.init(G)
     end
   end
 
-  -- 火箭弹打到东西（res：Raycast 结果）：打在还在的那段栅栏上（火箭弹的来路穿过它），一半被卡坏引信——返回 true 就是哑火（不炸）
+  ---------------------------------------------------------------- 炮塔顶的笼子（「帽子」，12-03 用户「有个带帽子的坦克应该能防攻顶吧」）
+  --   原模型自带的（TankMods.COPE：T-72 一家）：从上面砸下来的（来向往下超过 12°）穿过炮塔顶那一层笼子——同栅栏：火箭弹五成卡坏引信不炸，
+  --   破甲弹、导弹在笼子上提前起爆、隔着一米多空气打炮塔顶，穿深按 SLAT_CE 打折（单装药剩三成五、串联剩八成）；穿甲弹、榴弹照打。
+  --   笼子焊在原模型上（网格拆不下来），不算「打掉」：一直有用
+  local function copeOf(e)
+    if not e or not e.def then return nil end
+    if e.cope ~= nil then return e.cope or nil end
+    local c = TM.copeOf(e.def.id)
+    if not c then e.cope = false return nil end
+    local _, _, _, tp = TM.boxOf(e.def, TM.eraOf(e.def.id))
+    e.cope = { c = c, tp = tp or V() }
+    return e.cope
+  end
+  -- 来路（打中的点 p 往回 14 格，方向 dv 往下）穿过笼子那一层的点（世界坐标）；没穿过 nil
+  local function copeCross(e, p, dv)
+    local C = copeOf(e)
+    if not C or not e.root or dv.Y > -0.2 then return nil end
+    local tcf = baseOf(e) * CF(C.tp) * CFrame.Angles(0, -math.rad(e.ty or 0), 0) * CF(-C.tp)
+    local o = p - dv * 14
+    local lo, ld = tcf:PointToObjectSpace(o), tcf:VectorToObjectSpace(dv)
+    if ld.Y > -0.05 then return nil end
+    local t = (C.c.y - lo.Y) / ld.Y
+    if t < 0 or t > 14.5 then return nil end
+    local q = lo + ld * t
+    if q.X < C.c.x0 or q.X > C.c.x1 or q.Z < C.c.z0 or q.Z > C.c.z1 then return nil end
+    return tcf:PointToWorldSpace(q)
+  end
+  G.kitCopeOf = copeOf   -- 测试用
+  -- 炮弹、导弹打在车上（Wt.lua G.wtShellHit 问，同 kitSlatShell）：从笼子上面来的破甲类返回穿深倍数，别的 nil
+  function G.kitCopeShell(e, s, res)
+    if not res or typeof(res.Position) ~= "Vector3" or not copeOf(e) then return nil end
+    local dv = (s.vel and s.vel.Magnitude > 1e-3) and s.vel.Unit or nil
+    if not dv then return nil end
+    local q = copeCross(e, res.Position, dv)
+    if not q then return nil end
+    local w = s.w or {}
+    local am = w.ammo and BAL and BAL.AMMO[w.ammo]
+    local ce = s.kind == "rocket" or s.kind == "missile" or w.kind == "atgm" or (am and am.ce)
+    G.fx({ k = "slat", p = q, n = Vector3.yAxis })
+    G.copeHits = (G.copeHits or 0) + 1   -- 测试用
+    if not ce then return nil end
+    local tandem = WD and WD.singleCharge and not WD.singleCharge(w) and (s.kind == "missile" or w.kind == "atgm")
+    return tandem and SLAT_CE.tandem or SLAT_CE.single
+  end
+  local function dudMsg(s, e, key, keyD)
+    local P = s.src and s.src.P
+    if P and P.pl then G.msg(P.pl, "bad", key) end
+    local D = e.driver
+    if D and D.pl then G.msg(D.pl, "good", keyD) end
+  end
+
+  -- 火箭弹打到东西（res：Raycast 结果）：打在还在的那段栅栏上（火箭弹的来路穿过它），一半被卡坏引信——返回 true 就是哑火（不炸）；
+  --   从上面砸在炮塔顶的笼子上（「帽子」）也一样
   function G.kitRocket(s, res)
     if not res or not res.Instance then return false end
     local e = G.entOf and G.entOf(res.Instance)
+    if e and e.alive and copeOf(e) then
+      local dv = (s.vel and s.vel.Magnitude > 1e-3) and s.vel.Unit or nil
+      local q = dv and copeCross(e, res.Position, dv)
+      if q and math.random() < TM.KIT.slat.p then
+        G.fx({ k = "slat", p = q, n = Vector3.yAxis })
+        G.copeDuds = (G.copeDuds or 0) + 1   -- 测试用
+        dudMsg(s, e, "kit.copeDud", "kit.copeSaved")
+        return true
+      end
+    end
     local k = kitOf(e)
     if not k or not k.slat or not e.alive then return false end
     local dv = (s.vel and s.vel.Magnitude > 1e-3) and s.vel.Unit or (e.root.CFrame.Position - res.Position).Unit
@@ -67816,6 +67923,8 @@ function Wt.init(G)
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end
+    local ck = G.kitCopeShell and G.kitCopeShell(e, s, res)   -- 从上面砸下来的：炮塔顶的笼子（「帽子」，Kit.lua）
+    if ck then pen = pen * ck end
     local out = {}
     -- 先穿过了履带（间隔装甲，WtDamage.spaced）：履带挨一下；动能弹掉履带那几毫米，破甲弹在履带上就起爆、隔着空当打侧面
     if H.trk then
@@ -91207,9 +91316,19 @@ function Fx.init(G)
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
     FL.ignite(s)
   end
+  -- 车载反坦克导弹（VehDefs 的 kornet、konkurs、tow1……，机载武器表里没有）：借外形最像的机载型号画（XrRound.ATGM_LIKE，同 X 光回放）
+  local XRm = nil
+  do
+    local ms = script.Parent and script.Parent:FindFirstChild("XrRound")
+    if ms then
+      local ok, r = pcall(require, ms)
+      if ok and type(r) == "table" then XRm = r end
+    end
+  end
   local function newShot(e)
     local kind = e.kind
     local aw = e.w and AD.W[e.w]
+    if not aw and kind == "missile" and e.w and XRm and XRm.ATGM_LIKE[e.w] then aw = AD.W[XRm.ATGM_LIKE[e.w]] end
     if aw and aw.splash and not aw.nuke then   -- 12-01：落地爆炸要用的那几档趁弹在飞先建好（上面 G.boomWarm；航炮弹不走这一套）
       local wk = aw.kind
       G.boomWarm(aw.splash, (wk == "bomb" and "bomb") or (wk == "rkt" and "rkt") or ((wk == "agm") and "msl") or nil,   -- 空空、地空弹多半在半空炸：不建落地那套
@@ -91231,8 +91350,9 @@ function Fx.init(G)
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
-        -- 指令 / 驾束制导的反坦克弹（突击、攻击、旋风……）绕纵轴顺时针转着飞（从后面看；用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
-        spin = (kind == "missile" and (aw.guide == "cmd" or aw.beam == true)) and 15 or nil, roll = 0 }
+        -- 绕纵轴顺时针转着飞（从后面看）：指令 / 驾束制导的反坦克弹（突击、攻击、旋风……，用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
+        --   一秒两圈多；12-03 用户「目前导弹飞起来应该要能顺时针旋转吧」：别的导弹也转，慢一点（一秒一圈多）；炸弹不转
+        spin = (kind == "missile") and (((aw.guide == "cmd" or aw.beam == true) and 15) or 8) or nil, roll = 0 }
       if aw.hyper and glow then   -- 高超音速（惊雷-1）：先掉一下不点火；点火后一大团白热尾焰 + 一条很长的尾迹（速度太快，一颗颗烟球连不起来）
         local fs = flying[e.id]
         fs.hyper, fs.lit = true, false
@@ -144325,7 +144445,7 @@ function XrRound.spec(xr)
   local aw = wid and AD.W[wid]
   if aw and (aw.kind == "rkt") then
     local sp, L = rocket((aw.cal or 70) / 1000 * S)
-    return { spec = sp, L = L }
+    return { spec = sp, L = L, rocket = true }
   end
   if not aw and (wid or (a and a.cls == "atgm")) then
     local like = XrRound.ATGM_LIKE[wid or ""] or (a and a.cls == "atgm" and XrRound.ATGM_LIKE[am or ""]) or nil
@@ -144340,7 +144460,7 @@ function XrRound.spec(xr)
   -- ② 炮弹
   if wk == "rocket" then
     local sp, L = rocket(80 / 1000 * S)
-    return { spec = sp, L = L }
+    return { spec = sp, L = L, rocket = true }
   end
   local kind = a and B.kindOf and B.kindOf(am) or nil
   if not kind then
@@ -144383,10 +144503,12 @@ function XrRound.build(parent, xr)
     p.Transparency = 1
     table.insert(parts, p)
   end
-  return { parts = parts, offs = offs, L = s.L }
+  -- 导弹、火箭弹绕纵轴顺时针转着飞（从后面看；同 Fx.lua 飞行中的导弹）
+  return { parts = parts, offs = offs, L = s.L, spin = s.wm and 10 or (s.rocket and 18) or nil }
 end
 
 function XrRound.place(r, cf)
+  if r.spin then cf = cf * CFrame.Angles(0, 0, -((os.clock() * r.spin) % (math.pi * 2))) end   -- 自转：从后面看顺时针（绕弹轴转负角）
   for i, p in ipairs(r.parts) do p.CFrame = cf * r.offs[i] end
 end
 function XrRound.show(r, on)
