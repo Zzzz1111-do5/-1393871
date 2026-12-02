@@ -3015,7 +3015,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 13:58 013603b"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 14:57 70686a6"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -5943,6 +5943,8 @@ return GD
 --     arc 跟踪区：炮塔左右各几度（≥ 180 = 炮塔转到哪跟到哪）；tmin 跟踪最近（米）；vmin 跟踪 / 搜索的目标速度门（米 / 秒，贴地低于它被滤掉）；
 --     iff 敌我识别（友机标一道横线、不能选不能锁）；mun 看得见、锁得住导弹 / 炸弹（拦截，战雷的「弹药」那一类）；
 --     eo 光电 / 红外跟踪（公里：雷达关着也能锁，不发射、敌方告警器不响）
+--     boot 开机预热几秒（12-02 用户「没有雷达开机关机这个机制」：按 0 开机先自检、发射机预热，这几秒里不发射、看不到目标；游戏里的数，越大越老越慢）；
+--     short 雷达屏上面一行写的短型号
 local GR = {}
 GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格）
 GR.M = 2.8    -- 1 米多少格
@@ -5950,25 +5952,25 @@ GR.MUN_K = 0.45   -- 导弹、炸弹截面小：发现 / 锁定距离乘几
 GR.LOW = 100      -- 贴地多少米以下算在地杂波里（速度门、多路径：战雷 wiki「about 100 m above ground」）
 
 GR.DEF = {
-  gepard1a1 = { km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 22,
+  gepard1a1 = { boot = 3, short = "MPDR 12 / ALBIS", km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 22,
     name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
-  gepard1a2 = { km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 20,
+  gepard1a2 = { boot = 3, short = "MPDR 12 / ALBIS", km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 20,
     name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
-  pgz07 = { km = 15, tkm = 12, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "P07", notch = 22,
+  pgz07 = { boot = 3, short = "PGZ-09", km = 15, tkm = 12, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "P07", notch = 22,
     name = "PGZ-09 搜索 / 跟踪雷达（估）", en = "PGZ-09 search / tracking radar (est.)" },   -- 12-02：型号键照旧 pgz07，车换成了 PGZ-09 的原模型、名字跟着改
-  pgl625 = { km = 12, tkm = 10, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "625", notch = 22,
+  pgl625 = { boot = 3, short = "TYPE 625", km = 12, tkm = 10, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "625", notch = 22,
     name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
-  pantsir = { km = 50, tkm = 30, per = 2, el = 60, smin = 0.5, arc = 90, tmin = 200, vmin = 10, iff = true, mun = true, eo = 23, rwr = "S1", notch = 18,
+  pantsir = { boot = 4, short = "1RS1 / 1RS2", km = 50, tkm = 30, per = 2, el = 60, smin = 0.5, arc = 90, tmin = 200, vmin = 10, iff = true, mun = true, eo = 23, rwr = "S1", notch = 18,
     name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
-  ld2000 = { km = 12, tkm = 9, per = 1, el = 30, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, eo = 8, rwr = "LD", notch = 22,
+  ld2000 = { boot = 3, short = "LD-2000", km = 12, tkm = 9, per = 1, el = 30, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, eo = 8, rwr = "LD", notch = 22,
     name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
-  mshorad = { km = 30, tkm = 30, per = 1, el = 60, smin = 0.1, arc = 180, tmin = 100, vmin = 12, iff = true, mun = true, eo = 10, rwr = "MSH", notch = 18,
+  mshorad = { boot = 2, short = "RPS-42", km = 30, tkm = 30, per = 1, el = 60, smin = 0.1, arc = 180, tmin = 100, vmin = 12, iff = true, mun = true, eo = 10, rwr = "MSH", notch = 18,
     name = "RPS-42 半球雷达（四块阵面）", en = "RPS-42 hemispheric radar (4 panels)" },
-  cram = { km = 5.5, tkm = 5, per = 0.5, el = 85, smin = 0.1, arc = 180, tmin = 50, vmin = 20, iff = true, mun = true, rwr = "CRM", notch = 25,
+  cram = { boot = 2, short = "PHALANX Ku", km = 5.5, tkm = 5, per = 0.5, el = 85, smin = 0.1, arc = 180, tmin = 50, vmin = 20, iff = true, mun = true, rwr = "CRM", notch = 25,
     name = "密集阵 Ku 波段搜索 / 跟踪雷达（估）", en = "Phalanx Ku-band search / track radar (est.)" },
-  patriot = { km = 100, tkm = 70, sec = 60, per = 1.5, el = 70, smin = 1, arc = 60, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "PAT", notch = 15,
+  patriot = { boot = 6, short = "AN/MPQ-65", km = 100, tkm = 70, sec = 60, per = 1.5, el = 70, smin = 1, arc = 60, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "PAT", notch = 15,
     name = "AN/MPQ-65 相控阵雷达（扇区，估）", en = "AN/MPQ-65 phased-array radar (sector, est.)" },
-  m163 = { km = nil, tkm = 7, arc = 180, tmin = 100, vmin = 30, iff = false, mun = false, rwr = "VUL", notch = 30,
+  m163 = { boot = 2, short = "AN/VPS-2", km = nil, tkm = 7, arc = 180, tmin = 100, vmin = 30, iff = false, mun = false, rwr = "VUL", notch = 30,
     name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
   -- 12-02 F 第三十五包（用户发的十个防空车模型）：新加的五型。M42「清道夫」没有雷达（纯光学：不登记，火控照「没有雷达表」那一路）。
   --   这几型我手头没有战雷的数，都按公开资料估、写「估」——
@@ -5976,15 +5978,15 @@ GR.DEF = {
   --   红旗-17（道尔-M1 的路子）：搜索约 32 公里、相控阵跟踪约 22 公里，俯仰到 64°，最近 500 米，本来就是打精确制导弹药的；
   --   FK-2000：搜索 40 / 跟踪 30 公里（外贸宣传的数），带光电；ADATS：X 波段搜索 25 公里，跟踪是前视红外 / 电视（激光驾束，约 10 公里）；
   --   NASAMS：连里的 AN/MPQ-64「哨兵」（30 转 / 分，75 公里）经数据链传过来，导弹自己带主动雷达导引头——发射车朝哪都能打（arc 180）
-  pgz95 = { km = 11, tkm = 6, per = 1, el = 30, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = false, eo = 6, rwr = "P95", notch = 24,
+  pgz95 = { boot = 3, short = "CLC-1", km = 11, tkm = 6, per = 1, el = 30, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = false, eo = 6, rwr = "P95", notch = 24,
     name = "CLC-1 搜索雷达 / 光电跟踪（估）", en = "CLC-1 search radar / EO tracker (est.)" },
-  hq17 = { km = 32, tkm = 22, per = 1, el = 64, smin = 0.5, arc = 60, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "H17", notch = 16,
+  hq17 = { boot = 4, short = "HQ-17", km = 32, tkm = 22, per = 1, el = 64, smin = 0.5, arc = 60, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "H17", notch = 16,
     name = "红旗-17 搜索 / 相控阵跟踪雷达（估）", en = "HQ-17 search / phased-array tracking radar (est.)" },
-  fk2000 = { km = 40, tkm = 30, per = 2, el = 60, smin = 0.5, arc = 90, tmin = 200, vmin = 10, iff = true, mun = true, eo = 20, rwr = "FK", notch = 16,
+  fk2000 = { boot = 4, short = "FK-2000", km = 40, tkm = 30, per = 2, el = 60, smin = 0.5, arc = 90, tmin = 200, vmin = 10, iff = true, mun = true, eo = 20, rwr = "FK", notch = 16,
     name = "FK-2000 搜索 / 跟踪雷达（估）", en = "FK-2000 search / tracking radar (est.)" },
-  adats = { km = 25, tkm = 10, per = 1, el = 60, smin = 0.5, arc = 90, tmin = 300, vmin = 15, iff = true, mun = false, eo = 10, rwr = "ADT", notch = 20,
+  adats = { boot = 3, short = "ADATS X", km = 25, tkm = 10, per = 1, el = 60, smin = 0.5, arc = 90, tmin = 300, vmin = 15, iff = true, mun = false, eo = 10, rwr = "ADT", notch = 20,
     name = "ADATS X 波段搜索雷达 / 光电跟踪（估）", en = "ADATS X-band search radar / EO tracker (est.)" },
-  nasams = { km = 75, tkm = 40, per = 2, el = 55, smin = 1, arc = 180, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "NSM", notch = 15,
+  nasams = { boot = 5, short = "AN/MPQ-64F1", km = 75, tkm = 40, per = 2, el = 55, smin = 1, arc = 180, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "NSM", notch = 15,
     name = "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来；估）", en = "AN/MPQ-64F1 Sentinel (battery radar via datalink; est.)" },
 }
 -- 这一型的雷达（量程换成格）；没有雷达返回 nil
@@ -5997,7 +5999,7 @@ function GR.of(id)
   if not d then cache[id] = false return nil end
   local M = GR.M
   c = {
-    id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm,
+    id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm, boot = d.boot or 3, short = d.short or d.rwr,
     search = d.km ~= nil,
     range = d.km and math.floor(GR.K * math.sqrt(d.km)) or 0,       -- 搜索雷达看得到多远（格）
     track = math.floor(GR.K * math.sqrt(d.tkm or d.km or 1)),       -- 能锁多远（格）
@@ -6012,7 +6014,7 @@ function GR.of(id)
   cache[id] = c
   return c
 end
--- 开着没有（车模属性 RadarOn：没写 = 开着，出车默认开）
+-- 开着没有（车模属性 RadarOn：没写 = 开着，出车默认开；12-02 起按 0 开机先预热 boot 秒——预热这几秒 RadarOn = false、RadarBoot = 要预热几秒）
 function GR.on(m) return m ~= nil and m:GetAttribute("RadarOn") ~= false end
 
 return GR
@@ -41115,6 +41117,48 @@ return {
 	whiz = { ids = { 9113634361, 9113634444 }, vol = 0.8, s = { 0.95, 1.1 }, len = 1, src = "ProSoundEffects：Bullet Whiz 1、Bullet Whiz 2" },
 	ric = { ids = { 9118168320, 9118168273, 9118168291 }, vol = 0.9, s = { 0.92, 1.08 }, len = 1, src = "ProSoundEffects：Rico Bullet Whiz 1–3" },
 	metalHit = { ids = { 9116684733, 9116684830 }, vol = 0.9, s = { 0.9, 1.1 }, len = 1, src = "ProSoundEffects：Metal Impacts 1、Metal Impacts 3" },
+	-- 命中 / 击毁的提示音（用户 12-02「击中和击杀音效太ai了 没有设计感」——原来打中是 Roblox 自带的音量滑块「嗒」拉快两倍半，
+	--   击毁是同一个「嗒」拉快成两声往上的「叮」，开飞机打下来是两声正弦波「嘀嘀」：一听就是合成的）。
+	--   全换成下载下来量过的 ProSoundEffects 录音（包络、起音、频段、泛音都量过），KillFx.lua 按用途叠层；eq { 低, 中, 高 } 分贝、echo 同 Fx.lua 的 SFX：
+	--   · 打中：一记短促厚实的「啪」（hitBody：金属盾牌挨的一拳，起音 2～8 毫秒、0.15 秒散完、400～1500 赫兹为主）
+	--     + 一下清脆的「叮」（hitTink：大锤砸 5 英尺工字钢那一下的头 0.12 秒，拉快 1.28 倍——主音 1555 赫兹到两千赫上下，切掉低音）——
+	--     合起来 0.13 秒；机枪连着打中，后面几下轻一点（KillFx）
+	--   · 爆头：再加铁砧的「叮」（headTing：3.2 千赫干净的余振，0.4 秒散完）
+	--   · 击毁车辆、工事：金属罐里录的一记深沉的「咚」（killBoom，80～180 赫兹）+ 低频冲击（killSub，Big Low-End 3 只截一记）
+	--     + 铁皮柜挨撞的「哐」（killClang，200 赫兹的共鸣）+ 工字钢的长余振「铛——」（killRing，1144 / 1555 / 2080 赫兹三个泛音）
+	--     + 晚 70 毫秒铁砧往上一个五度的「叮」（killTing：放慢到 0.728 倍，主音 3203 → 2332 赫兹 = 工字钢 1555 的 1.5 倍；
+	--       铁砧 1568 赫兹那个泛音放慢以后是 1141，正好落在工字钢的 1144 上，不打架）
+	--   · 打死步兵：轻一档——没有金属罐那一记，盾牌那一下放慢当「噗」，余振短一点
+	--   · 连杀（Juice 的横幅）：接着往上——铁砧再高到工字钢的八度、大十度（streak：同一条录音变速）
+	--   · 奖励到账：几枚硬币撒在水泥地上的「叮叮当当」（coins，截头 0.6 秒）
+	hitBody = { ids = { 9119073329, 9119073088, 9119073599, 9119073845 }, vol = 0.55, s = { 1.12, 1.2 }, len = 0.3, eq = { -6, 0, 2 },
+		src = "ProSoundEffects：Shield Impacts 8、6、12、16（Crashes - Metal：Shield Impacts, Punches）" },
+	hitTink = { ids = { 9125672731, 9125672726, 9125672562 }, vol = 0.33, s = { 1.25, 1.31 }, len = 1.5, eq = { -20, 0, 0 },
+		reg = { [9125672731] = { 0, 0.12, 0.08 }, [9125672726] = { 0, 0.12, 0.08 }, [9125672562] = { 0, 0.12, 0.08 } },
+		src = "ProSoundEffects：Metal Impact Sledge Hammer Hits On 5 Ft I-Beam 14、13、9（Impact, Metal Ring Off）" },
+	headTing = { ids = { 9113133597, 9113133466 }, vol = 0.5, s = { 0.96, 1.0 }, len = 0.75, eq = { -20, 0, 0 },
+		reg = { [9113133597] = { 0, 0.4, 0.22 }, [9113133466] = { 0, 0.4, 0.22 } },
+		src = "ProSoundEffects：Anvil Hits Ringing Metal Clinks Blacksmith 6、4（Sharp Dinging Impact）" },
+	killBoom = { ids = { 9116887596 }, vol = 0.25, s = { 0.96, 1.0 }, len = 2.05, eq = { 2, 0, -6 }, reg = { [9116887596] = { 0.245, 1.05, 0.45 } },
+		src = "ProSoundEffects：Metal Tank Impact 1（Recorded from Inside, Drum Banging and Booming）" },
+	killSub = { ids = { 9113436052 }, vol = 0.4, s = { 0.98, 1.02 }, len = 7, eq = { 3, -3, -20 }, reg = { [9113436052] = { 0.235, 0.85, 0.4 } },
+		src = "ProSoundEffects：Big Low-End Impacts 3（Resonant Hit）" },
+	killClang = { ids = { 9125667969 }, vol = 0.45, s = { 1.03, 1.07 }, len = 2.26, eq = { -8, 2, 0 }, reg = { [9125667969] = { 0.225, 0.8, 0.35 } },
+		src = "ProSoundEffects：Metal File Cabinet Body Impact Ringy Resonance 8" },
+	killRing = { ids = { 9125672731 }, vol = 0.42, s = { 0.995, 1.005 }, len = 1.5, eq = { -20, 0, 0 }, echo = { 0.09, 0.22, -14 },
+		reg = { [9125672731] = { 0, 1.0, 0.5 } }, src = "ProSoundEffects：Metal Impact Sledge Hammer Hits On 5 Ft I-Beam 14" },
+	killTing = { ids = { 9113133597 }, vol = 0.45, s = { 0.726, 0.73 }, len = 0.75, eq = { -20, 0, 0 }, reg = { [9113133597] = { 0, 0.45, 0.3 } },
+		src = "ProSoundEffects：Anvil Hits Ringing Metal Clinks Blacksmith 6" },
+	-- 防空车雷达开机 / 关机（AaFcs.lua，12-02 用户「没有雷达开机关机这个机制」）：开机——巨型伺服电机接合的「咔嗒、哐」接着 216 赫兹的电机嗡声
+	--   慢慢散（天线转起来；截 2.5 秒、最后一秒淡出）；关机——电机减速断电的呼——咔（1 秒）
+	radarUp = { ids = { 9114583503, 9114583506 }, vol = 0.5, s = { 1.0, 1.06 }, len = 4.9,
+		reg = { [9114583503] = { 0.1, 2.6, 1.0 }, [9114583506] = { 0.3, 2.8, 1.0 } },
+		src = "ProSoundEffects：Giant Servo Motor Powering Up 2、1（Engaging and Disengaging, Clicking Clunks）" },
+	radarDown = { ids = { 9117870863 }, vol = 1.1, s = { 0.96, 1.04 }, len = 1.02,
+		src = "ProSoundEffects：Power Down 4（Decelerating Motor, Airy Humming, Clicking）" },
+	coins = { ids = { 9113849651, 9113849910 }, vol = 0.5, s = { 1.0, 1.08 }, len = 1.4, eq = { -12, 0, 0 },
+		reg = { [9113849651] = { 0, 0.62, 0.25 }, [9113849910] = { 0, 0.6, 0.2 } },
+		src = "ProSoundEffects：Coin Throws 3、4（Concrete, Quarters, Pennies, Multiple Coins）" },
 	sonic = { ids = { 9119382258, 9119382493 }, vol = 2, s = { 0.95, 1.02 }, len = 6, src = "ProSoundEffects：Sonic Boom 1" },
 	-- 近处爆炸以后的耳鸣（Shock.lua）：创作者商店里没有认证创作者的耳鸣，挑了名字写清楚、自带淡出的这一条；载不下来就不响
 	earRing = { ids = { 9069161602 }, vol = 0.7, s = { 0.98, 1.02 }, len = 8, src = "Lvaic：Ear Ringing (Fade)" },
@@ -57608,7 +57652,7 @@ return Forts
             <string name="Name">GroundRadar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- Roblox全面大战场（服务器）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
---   ① 开关（客户端 AaFcs.lua：Alt+R）：车模属性 RadarOn（没写 = 开着，出车默认开）——开着的时候在发射：敌方飞行员的告警器（WtFlight.lua）
+--   ① 开关（客户端 AaFcs.lua：0；12-02 起开机要预热，见 gRadar）：车模属性 RadarOn（没写 = 开着，出车默认开）——开着的时候在发射：敌方飞行员的告警器（WtFlight.lua）
 --      在雷达作用距离里、视线没被山挡着就看得到它（方位、代号），关了就看不到（自己的火控也没了雷达：不标框、不算提前量、锁不了）
 --   ② 雷达锁定（客户端 Q 锁着一架飞机，半秒报一次）：服务器看一眼（开着雷达、敌方的飞机、跟踪距离里）转告那架的飞行员（rwrLock，同敌机雷达锁定）：
 --      告警器上这辆车的代号变虚线、嘀嘀响
@@ -57628,13 +57672,34 @@ function GroundRadar.init(G)
     return e, rd
   end
 
+  -- 开机 / 关机（12-02 用户「没有雷达开机关机这个机制」）：开机先自检、发射机预热 rd.boot 秒——这几秒 RadarOn = false（不发射、敌方告警器看不到、
+  --   自己也看不到目标），车模属性 RadarBoot = 要预热几秒（客户端雷达屏从按下开机那一刻计时、画自检进度）；预热完写 RadarOn = true。
+  --   关机马上停（预热到一半关掉也作废）。出车时 RadarOn 没写（= 开着）：客户端第一次坐进来先要一次开机，屏上走一遍自检
+  --   （原来开关只改属性、弹一句很长的提示；提示不要了，雷达屏自己画状态）
   G.ACT.gRadar = function(P, on)
-    local e = myRadarVeh(P)
+    local e, rd = myRadarVeh(P)
     if not e then return end
     on = on == true
-    e.radarOn = on
-    e.model:SetAttribute("RadarOn", on)
-    G.msg(P.pl, "info", on and "grad.on" or "grad.off")
+    local m = e.model
+    e.radarTok = (e.radarTok or 0) + 1
+    local tok = e.radarTok
+    if not on then
+      e.radarOn = false
+      m:SetAttribute("RadarOn", false)
+      m:SetAttribute("RadarBoot", nil)
+      return
+    end
+    if m:GetAttribute("RadarOn") == true then return end   -- 已经开着
+    local boot = rd.boot or 3
+    e.radarOn = false
+    m:SetAttribute("RadarBoot", boot)   -- 先写「正在预热、要几秒」，再写关（客户端不会先看到一下「关」）；进度客户端自己计时
+    m:SetAttribute("RadarOn", false)
+    task.delay(boot, function()
+      if e.radarTok ~= tok or not e.alive or not m.Parent then return end
+      e.radarOn = true
+      m:SetAttribute("RadarOn", true)
+      m:SetAttribute("RadarBoot", nil)
+    end)
   end
 
   G.ACT.gRadarLock = function(P, tid)
@@ -68900,7 +68965,6 @@ function AaFcs.init(G)
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
   local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
-  local SCOPE, SCOPE_D = RGB(80, 200, 110), RGB(60, 150, 80)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
 
   local gui = Instance.new("ScreenGui")
@@ -68993,90 +69057,210 @@ function AaFcs.init(G)
   local status = label(gui, UD2(0, 520, 0, 16), UD2(0.5, 0, 0.5, 78), 13, INK, Vector2.new(0.5, 0), FONTB)
   status.Name = "AaStatus"
 
-  ---------------------------------------------------------------- 雷达屏（战雷的 PPI：圆形、正北朝上）
-  local PR = 104
-  local ppi = round(frame(gui, UD2(0, PR * 2, 0, PR * 2), UD2(0, 18, 0.5, -PR - 6), RGB(4, 14, 8), 0.18))
-  ppi.Name = "AaRadar"
-  stroke(ppi, SCOPE, 1.5)
-  for i = 1, 3 do   -- 四道距离环（外沿是第四道）
-    local r = PR * i / 4
-    local c = round(frame(ppi, UD2(0, r * 2, 0, r * 2), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
-    stroke(c, SCOPE_D, 1)
+  ---------------------------------------------------------------- 雷达屏（12-02 重做：用户「aa车没有雷达画面 没有雷达开机关机这个机制」「这些文字非常尴尬雷达没有设计感」）
+  -- 原来的扫描线、每 30° 的辐条、跟踪扇面都是锚点放在圆心、靠 Rotation 转——Roblox 的界面旋转绕的是元素自己的中心、不是锚点：
+  --   真游戏里扫描线在上半圆里绕着半径的中点打转，根本不是从圆心扫出去，辐条乱成一团。现在每一道线都先把中点摆到
+  --   「圆心 + 方向 × 半径中点」再转（绕自己的中心转就对了）
+  -- 样子（荧光绿的仪表）：外面一圈表盘（每 5° 一格、10° 稍长、30° 最长；车头方向一个小菱形），屏里三道距离环（标公里）、
+  --   正东西南北四个字、扫描线后面拖一片渐隐的余辉；炮塔指向一根琥珀线、跟踪区一片暗扇面。
+  --   字只留：屏上面一行电源灯 + 状态（搜索 / 跟踪 / 自检 / 关机）+ 雷达型号 + 量程，屏下面一排按键帽；原来那几句长说明都不要了
+  -- 开机（按 0）：表盘刻度顺时针一格格亮起来、距离环一道道点亮、屏中间 BIT 和进度，最后四成扫描线从慢转到全速——预热完才发现目标；
+  --   关机：扫描线减速、变暗、停，屏中间 OFF
+  local SC = {}   -- 雷达屏的界面元素（放一张表里：这个函数的局部变量快到 Luau 的上限）
+  local PR, BZ, CY = 100, 9, -36   -- 屏半径、表盘宽、圆心比屏幕正中高多少（像素）
+  local X0 = 18 + BZ
+  local PH, PH_D = RGB(110, 240, 150), RGB(46, 120, 74)   -- 荧光绿：亮、暗
+  local OFFC = RGB(118, 128, 122)
+  local function polar(b, r) return PR + math.sin(b) * r, PR - math.cos(b) * r end   -- 屏里方位 b（弧度，0 正北、顺时针）、离圆心 r 的点
+  -- 一道从半径 r0 到 r1 的线：中点摆好再转
+  local function seg(f, b, r0, r1)
+    local mx, my = polar(b, (r0 + r1) * 0.5)
+    f.Position = UD2(0, mx, 0, my)
+    f.Size = UD2(0, f.Size.X.Offset, 0, math.max(1, r1 - r0))
+    f.Rotation = math.deg(b)
   end
-  local function ray(col, tr, th, len)   -- 从圆心出去的一道（Rotation 就是方位°：0 朝上 = 正北）
-    local f = frame(ppi, UD2(0, th or 1, 0, len or PR), UD2(0.5, 0, 0.5, 0), col, tr or 0, Vector2.new(0.5, 1))
+  local function line(parent, col, tr, w, z)
+    local f = frame(parent, UD2(0, w or 1, 0, 1), nil, col, tr or 0, Vector2.new(0.5, 0.5))
+    f.ZIndex = z or 1
     return f
   end
-  for k = 0, 11 do
-    local f = ray(SCOPE_D, 0.72, 1, PR - 2)
-    f.Rotation = k * 30
+  local function fade(f, mid, inner)   -- 线上的渐变：外端实、往圆心淡（转了以后外端还是外端）
+    local g = Instance.new("UIGradient")
+    g.Rotation = 90
+    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, mid), NumberSequenceKeypoint.new(1, inner) })
+    g.Parent = f
   end
-  local nTag = label(ppi, UD2(0, 16, 0, 14), UD2(0.5, 0, 0, -16), 12, SCOPE, Vector2.new(0.5, 0), FONTB)
-  nTag.Text = "N"
-  -- 跟踪区：一片暗扇面（一道道细线拼的）+ 两条边
-  local FAN_N = 40
-  local fan = {}
-  for i = 1, FAN_N do
-    local f = ray(RGB(30, 90, 45), 0.82, 3, PR)
+  -- 表盘
+  SC.bez = round(frame(gui, UD2(0, (PR + BZ) * 2, 0, (PR + BZ) * 2), UD2(0, X0 - BZ, 0.5, CY - PR - BZ), RGB(13, 18, 16), 0.06))
+  SC.bez.Name = "AaBezel"
+  stroke(SC.bez, RGB(62, 82, 72), 1)
+  SC.ticks = {}
+  for k = 0, 71 do
+    local deg = k * 5
+    local major, mid = deg % 30 == 0, deg % 10 == 0
+    local len = major and 7 or (mid and 4 or 2)
+    local f = line(SC.bez, PH_D, 0, major and 2 or 1, 2)
+    local rr = PR + BZ - 1.5 - len / 2
+    local b = math.rad(deg)
+    f.Position = UD2(0, PR + BZ + math.sin(b) * rr, 0, PR + BZ - math.cos(b) * rr)
+    f.Size = UD2(0, major and 2 or 1, 0, len)
+    f.Rotation = deg
+    SC.ticks[k + 1] = { f = f, tr = major and 0.15 or (mid and 0.4 or 0.6) }
+  end
+  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))   -- 车头方向
+  SC.hull.Name = "AaHull"
+  SC.hull.Rotation = 45
+  SC.hull.ZIndex = 3
+  -- 屏
+  local ppi = round(frame(gui, UD2(0, PR * 2, 0, PR * 2), UD2(0, X0, 0.5, CY - PR), RGB(3, 11, 7), 0.1))
+  ppi.Name = "AaRadar"
+  ppi.ZIndex = 2
+  SC.edge = stroke(ppi, PH_D, 1)
+  SC.rings, SC.ringT = {}, {}
+  for i = 1, 3 do
+    local r = PR * i / 4
+    local c = round(frame(ppi, UD2(0, r * 2, 0, r * 2), UD2(0, PR, 0, PR), INK, 1, Vector2.new(0.5, 0.5)))
+    SC.rings[i] = stroke(c, PH_D, 1)
+    local x, y = polar(math.rad(135), r)
+    local t = label(ppi, UD2(0, 34, 0, 10), UD2(0, x + 3, 0, y), 9, PH_D, Vector2.new(0, 0.5), FONT)
+    t.TextXAlignment = Enum.TextXAlignment.Left
+    t.TextStrokeTransparency = 1
+    t.ZIndex = 2
+    SC.ringT[i] = t
+  end
+  for k = 0, 11 do   -- 每 30° 一道淡线（正东西南北稍亮）
+    seg(line(ppi, PH_D, (k % 3 == 0) and 0.7 or 0.86, 1, 1), math.rad(k * 30), PR * 0.06, PR - 1)
+  end
+  for i, s in ipairs({ "N", "E", "S", "W" }) do
+    local x, y = polar(math.rad((i - 1) * 90), PR - 11)
+    local t = label(ppi, UD2(0, 14, 0, 12), UD2(0, x, 0, y), 10, (i == 1) and PH or PH_D, Vector2.new(0.5, 0.5), FONTB)
+    t.TextXAlignment = Enum.TextXAlignment.Center
+    t.TextStrokeTransparency = 1
+    t.Text = s
+    t.ZIndex = 2
+  end
+  -- 跟踪区：一片暗扇面 + 两条边
+  SC.fan = {}
+  for i = 1, 36 do
+    local f = line(ppi, RGB(40, 140, 80), 0.8, 3, 1)
+    fade(f, 0.5, 1)
     f.Visible = false
-    fan[i] = f
+    SC.fan[i] = f
   end
-  local fanL, fanR = ray(SCOPE, 0.35, 1, PR), ray(SCOPE, 0.35, 1, PR)
-  -- 扫描线（后面拖三道淡的）
-  local sweepTrail = {}
-  for i = 1, 3 do sweepTrail[i] = ray(RGB(120, 255, 150), 0.55 + i * 0.12, 2, PR - 3) end
-  local sweep = ray(RGB(140, 255, 170), 0.1, 2, PR - 3)
-  sweep.Name = "AaSweep"
-  local gunLine = ray(AMBER, 0.1, 2, PR * 0.85)
-  gunLine.Name = "AaGun"
-  local hullTick = frame(ppi, UD2(0, 6, 0, 6), nil, INK, 0.2, Vector2.new(0.5, 0.5))
-  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0.5, 0, 0.5, 0), RGB(120, 200, 255), 0, Vector2.new(0.5, 0.5)))
-  local ppiMode = label(ppi, UD2(0, 120, 0, 14), UD2(0, 2, 0, 2), 11, SCOPE, nil, FONTB)
-  ppiMode.TextXAlignment = Enum.TextXAlignment.Left
-  local ppiScale = label(ppi, UD2(0, 80, 0, 14), UD2(1, -2, 0, 2), 11, SCOPE, Vector2.new(1, 0), FONTB)
-  ppiScale.TextXAlignment = Enum.TextXAlignment.Right
-  local ppiT = label(ppi, UD2(0, 260, 0, 14), UD2(0, 0, 1, 4), 11, RGB(120, 255, 150), nil)
-  ppiT.TextXAlignment = Enum.TextXAlignment.Left
-  local ppiKeys = label(ppi, UD2(0, 300, 0, 14), UD2(0, 0, 1, 18), 11, RGB(150, 170, 160), nil)
-  ppiKeys.TextXAlignment = Enum.TextXAlignment.Left
-  local dots, dotCorner, iffs = {}, {}, {}
+  SC.fanL, SC.fanR = line(ppi, PH, 0.5, 1, 2), line(ppi, PH, 0.5, 1, 2)
+  SC.fanL.Visible, SC.fanR.Visible = false, false
+  SC.fanKey = ""
+  -- 扫描线 + 后面渐隐的余辉（22 道，拖 40°）
+  SC.trail, SC.trT = {}, {}
+  for i = 1, 22 do
+    local f = line(ppi, PH, 1, 4, 3)
+    fade(f, 0.45, 1)
+    SC.trail[i] = f
+    SC.trT[i] = 0.58 + 0.4 * (i / 22) ^ 0.8
+  end
+  SC.sweep = line(ppi, RGB(175, 255, 200), 0.02, 2, 4)
+  fade(SC.sweep, 0.25, 0.85)
+  SC.sweep.Name = "AaSweep"
+  SC.gun = line(ppi, AMBER, 0.12, 2, 5)
+  SC.gun.Name = "AaGun"
+  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
+  -- 屏中间的大字：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
+  SC.mid = label(ppi, UD2(0, 140, 0, 22), UD2(0, PR, 0, PR - 40), 18, OFFC, Vector2.new(0.5, 0.5), FONT)   -- 上半屏：别压着圆心、炮塔那根线
+  SC.mid.Name = "AaRadarOff"
+  SC.mid.TextXAlignment = Enum.TextXAlignment.Center
+  SC.mid.TextStrokeTransparency = 0.35
+  SC.mid.ZIndex = 8
+  SC.sub = label(ppi, UD2(0, 170, 0, 14), UD2(0, PR, 0, PR - 22), 11, OFFC, Vector2.new(0.5, 0.5), FONTB)
+  SC.sub.TextXAlignment = Enum.TextXAlignment.Center
+  SC.sub.ZIndex = 8
+  -- 目标：敌机红点（带一圈光晕）、弹药橙色小菱形、友机青色空心圈；选中的两边两道竖线、锁定的套方框
+  local dots, dotCorner, dotGlow = {}, {}, {}
   local function dot(i)
     local d = dots[i]
     if d then return d end
     d = frame(ppi, UD2(0, 6, 0, 6), nil, HOST, 0, Vector2.new(0.5, 0.5))
     d.Name = "AaBlip"
-    local c = Instance.new("UICorner")   -- 圆点的圆角单独记着（弹药画菱形、快的画一道时拿掉）：Roblox 的实例上不能挂自己的字段
+    d.ZIndex = 6
+    local c = Instance.new("UICorner")   -- 圆点的圆角、光晕单独记着（Roblox 的实例上不能挂自己的字段）
     c.CornerRadius = UDim.new(0.5, 0)
     c.Parent = d
-    dots[i], dotCorner[i] = d, c
+    dots[i], dotCorner[i], dotGlow[i] = d, c, stroke(d, HOST, 2)
     return d
   end
-  local function iffMark(i)
-    local d = iffs[i]
-    if d then return d end
-    d = frame(ppi, UD2(0, 9, 0, 1), nil, FRIEND, 0, Vector2.new(0.5, 0.5))
-    iffs[i] = d
-    return d
+  SC.selL = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
+  SC.selR = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
+  SC.lock = frame(ppi, UD2(0, 14, 0, 14), nil, INK, 1, Vector2.new(0.5, 0.5))
+  SC.lock.Name = "AaLockSq"
+  stroke(SC.lock, LOCKC, 2)
+  for _, f in ipairs({ SC.selL, SC.selR, SC.lock }) do f.ZIndex = 7 end
+  -- 屏上面一行：电源灯、状态、雷达型号、量程
+  SC.hdr = frame(gui, UD2(0, (PR + BZ) * 2, 0, 16), UD2(0, X0 - BZ, 0.5, CY - PR - BZ - 21), INK, 1)
+  SC.hdr.Name = "AaRadarHdr"
+  SC.led = round(frame(SC.hdr, UD2(0, 8, 0, 8), UD2(0, 3, 0.5, 0), OFFC, 0, Vector2.new(0, 0.5)))
+  SC.ledGlow = stroke(SC.led, OFFC, 3)
+  SC.state = label(SC.hdr, UD2(0, 50, 1, 0), UD2(0, 17, 0, 0), 13, PH, nil, FONTB)
+  SC.state.Name = "AaRadarIcon"
+  SC.state.TextXAlignment = Enum.TextXAlignment.Left
+  SC.name = label(SC.hdr, UD2(1, -136, 1, 0), UD2(0, 66, 0, 1), 11, PH_D, nil, FONT)
+  SC.name.Name = "AaRadarName"
+  SC.name.TextXAlignment = Enum.TextXAlignment.Left
+  SC.name.TextTruncate = Enum.TextTruncate.AtEnd
+  SC.scale = label(SC.hdr, UD2(0, 66, 1, 0), UD2(1, -2, 0, 1), 11, PH, Vector2.new(1, 0), FONT)
+  SC.scale.TextXAlignment = Enum.TextXAlignment.Right
+  -- 屏下面一排按键帽
+  SC.keys = frame(gui, UD2(0, (PR + BZ) * 2 + 60, 0, 16), UD2(0, X0 - BZ, 0.5, CY + PR + BZ + 7), INK, 1)
+  SC.keys.Name = "AaKeys"
+  SC.keyItems, SC.keySet = {}, nil
+  local function keycaps(set)   -- set：{ { 键, 字 }, … }；条数变了才重摆（有雷达四个、没雷达一个）
+    if #set == SC.keySet then return end
+    SC.keySet = #set
+    local x = 0
+    for i, k in ipairs(set) do
+      local it = SC.keyItems[i]
+      if not it then
+        local cap = frame(SC.keys, UD2(0, 15, 0, 15), nil, RGB(20, 27, 24), 0.1, Vector2.new(0, 0.5))
+        local cc = Instance.new("UICorner")
+        cc.CornerRadius = UDim.new(0, 3)
+        cc.Parent = cap
+        stroke(cap, RGB(92, 112, 102), 1)
+        local kt = label(cap, UD2(1, 0, 1, 0), nil, 10, INK, nil, FONT)
+        kt.TextXAlignment = Enum.TextXAlignment.Center
+        kt.TextStrokeTransparency = 1
+        local lt = label(SC.keys, UD2(0, 60, 1, 0), nil, 11, RGB(150, 166, 157), Vector2.new(0, 0.5), FONTB)
+        lt.TextXAlignment = Enum.TextXAlignment.Left
+        lt.TextStrokeTransparency = 0.75
+        it = { cap = cap, k = kt, t = lt }
+        SC.keyItems[i] = it
+      end
+      it.k.Text, it.t.Text = k[1], k[2]
+      it.cap.Position = UD2(0, x, 0.5, 0)
+      local w = 11 * (utf8.len(k[2]) or #k[2]) + 2
+      it.t.Position, it.t.Size = UD2(0, x + 19, 0.5, 0), UD2(0, w, 1, 0)
+      it.cap.Visible, it.t.Visible = true, true
+      x += 19 + w + 10
+    end
+    for i = #set + 1, #SC.keyItems do SC.keyItems[i].cap.Visible, SC.keyItems[i].t.Visible = false, false end
   end
-  local selL = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
-  local selR = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
-  local lockSq = frame(ppi, UD2(0, 14, 0, 14), nil, INK, 1, Vector2.new(0.5, 0.5))
-  lockSq.Name = "AaLockSq"
-  stroke(lockSq, LOCKC, 2)
 
-  ---------------------------------------------------------------- 雷达图标：开 / 关、搜索 / 跟踪（雷达屏上面一行）
-  local radIcon = label(gui, UD2(0, PR * 2 + 120, 0, 16), UD2(0, 18, 0.5, -PR - 28), 13, RGB(120, 255, 150), nil, FONTB)
-  radIcon.Name = "AaRadarIcon"
-  radIcon.TextXAlignment = Enum.TextXAlignment.Left
-  local radOff = label(ppi, UD2(1, -10, 0, 34), UD2(0.5, 0, 0.5, 0), 12, RGB(150, 160, 155), Vector2.new(0.5, 0.5), FONTB)
-  radOff.Name = "AaRadarOff"
-  radOff.TextWrapped = true
   local rad = { vid = nil, em = nil, want = nil, wantT = 0, los = {}, blip = {}, sweepB = 0, secPh = 0, scale = 1,
-    selId = nil, mem = nil, jumpAcc = 0, lowT = 0, lastP = nil, lastV = nil, pingT = 0, why = nil }
+    selId = nil, mem = nil, jumpAcc = 0, lowT = 0, lastP = nil, lastV = nil, pingT = 0, why = nil,
+    pw = "off", boot = 0, spin = 0, downT = -10, upEm = nil, dir = 1 }
   local function radarOf(o) return o.vid and GR.of(o.vid) or nil end
-  local function radarOn(o)
-    if rad.want ~= nil and os.clock() - rad.wantT < 1.5 then return rad.want end   -- 刚按了开关、服务器的属性还没回来
-    return GR.on(o.em)
+  -- 电源：off 关 / boot 开机自检、预热（进度 0～1）/ on 开着（没有雷达表的车：none）。服务器写的车模属性：RadarOn（false = 关；
+  --   预热完才写 true）、RadarBoot（正在预热：要几秒）。进度客户端自己从按下开机（或第一次看到 RadarBoot）那一刻计时——
+  --   不用服务器时间（两边时钟对不上），开好没开好以服务器写的 RadarOn 为准；刚按了 0、属性还没回来：先按自己按的显示
+  local function power(o, rd)
+    if not rd then return "none", 1 end
+    local em = o.em
+    local pend = rad.want ~= nil and os.clock() - rad.wantT < 1.5
+    if pend and rad.want == false then rad.bootT0 = nil return "off", 0 end
+    local booting = em ~= nil and type(em:GetAttribute("RadarBoot")) == "number"
+    if booting or (pend and rad.want == true and not (em and em:GetAttribute("RadarOn") == true)) then
+      if not rad.bootT0 then rad.bootT0 = os.clock() end
+      return "boot", math.clamp((os.clock() - rad.bootT0) / (rd.boot or 3), 0, 0.99)
+    end
+    rad.bootT0 = nil
+    return GR.on(em) and "on" or "off", 1
   end
   local losP = RaycastParams.new()
   losP.FilterType = Enum.RaycastFilterType.Include
@@ -69094,19 +69278,27 @@ function AaFcs.init(G)
   end
   local function recent() return active and os.clock() - lastT <= 0.3 end
   G.aaFcsActive = function() return recent() end   -- Drive.lua：火控开着时 R / Q 不再是激光测距 / 换弹种
-  -- 雷达开关：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关，开车时 0 没别的用处）
+  -- 开机 / 关机的声音（SoundLib：radarUp 伺服电机接合、天线转起来；radarDown 减速断电）；没载上就一下 uiClick
+  local function powerSnd(on)
+    local Ls = G.realCut and G.realCut(on and "radarUp" or "radarDown", 1, 1)
+    if Ls and G.sfx then pcall(G.sfx, { Ls }, nil, { must = true })
+    elseif G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  local function setPower(v)
+    rad.want, rad.wantT = v, os.clock()
+    rad.bootT0 = v and os.clock() or nil   -- 开机：自检、预热从现在算
+    if not v then rad.downT = os.clock() end
+    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
+    powerSnd(v)
+  end
+  -- 雷达电源：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关）——关着按：开机（自检、预热）；开着 / 预热到一半按：关机
   UIS.InputBegan:Connect(function(io, gp)
     if gp or io.KeyCode ~= Enum.KeyCode.Zero then return end
     if not recent() or not rad.vid or not GR.of(rad.vid) then return end
-    local v = not radarOn({ em = rad.em })
-    rad.want, rad.wantT = v, os.clock()
-    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
-    if G.sfx then pcall(G.sfx, "uiClick") end
+    setPower(rad.pw == "off")
   end)
-  G.aaRadarSet = function(v)   -- 测试用（同按 0）
-    rad.want, rad.wantT = v, os.clock()
-    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
-  end
+  G.aaRadarSet = function(v) setPower(v) end   -- 测试用（同按 0）
+  G.aaRadarPower = function() return rad.pw, rad.boot end   -- 测试用
 
   ---------------------------------------------------------------- 目标：飞机（每架按位置差估速度）、敌方弹药
   local track = {}
@@ -69200,15 +69392,15 @@ function AaFcs.init(G)
     if not losOk(t.id, ctx.o.origin, t.p) then return false, "los" end
     return true
   end
-  local WHY = {
-    off = { "雷达关着：按 0 打开雷达才能锁定", "Radar is off: press 0 to switch it on before locking" },
-    range = { "超出跟踪距离", "Beyond tracking range" },
-    min = { "太近了，跟踪雷达锁不住", "Too close for the tracking radar" },
-    arc = { "不在跟踪区里（炮塔转过去）", "Outside the tracking zone (turn the turret)" },
-    clutter = { "贴地、速度太慢：被地杂波滤掉", "Low and slow: lost in ground clutter" },
-    los = { "被地形挡住了", "Blocked by terrain" },
-    multipath = { "贴地太低：多路径把跟踪拽进地里", "Too low: multipath dragged the track into the ground" },
-    none = { "准星附近没有能锁的目标", "Nothing lockable near the crosshair" },
+  local WHY = {   -- 锁不上 / 丢了的原因（弹一下的短提示；12-02 用户「这些文字非常尴尬」：原来一整句）
+    off = { "雷达未开机", "Radar off" },
+    range = { "超出跟踪距离", "Out of tracking range" },
+    min = { "距离太近", "Too close" },
+    arc = { "不在跟踪区", "Outside tracking zone" },
+    clutter = { "地杂波", "Ground clutter" },
+    los = { "地形遮挡", "Terrain masked" },
+    multipath = { "多路径", "Multipath" },
+    none = { "无可锁定目标", "No lockable target" },
   }
   local function why(k) local w = WHY[k] or WHY.none return L(w[1], w[2]) end
   -- 能不能选 / 锁这个（友机：有敌我识别的不行）
@@ -69282,7 +69474,7 @@ function AaFcs.init(G)
     end
     if #cands == 0 then
       rad.selId = nil
-      if G.toast then G.toast(L("跟踪区里没有雷达目标（转炮塔、等扫描线扫过去）", "No radar target in the tracking zone (turn the turret, wait for the sweep)"), "info") end
+      if G.toast then G.toast(L("跟踪区内无目标", "No target in zone"), "info") end
       return
     end
     table.sort(cands, function(a, b) return angDiff(a.bear, ctx.turB) < angDiff(b.bear, ctx.turB) end)
@@ -69330,11 +69522,23 @@ function AaFcs.init(G)
     local vp = cam.ViewportSize
     list = collect(o.side)
     local look = o.look or cam.CFrame.LookVector
-    -- 雷达：这辆车有没有、开着没有
+    -- 雷达：这辆车有没有、电源（关 / 自检预热 / 开着）
     local rd = radarOf(o)
     rad.vid, rad.em = o.vid, o.em
-    local rOn = rd ~= nil and radarOn(o)
-    if rad.want ~= nil and GR.on(o.em) == rad.want then rad.want = nil end
+    -- 刚坐进这辆车（出车时 RadarOn 没写 = 默认开着）：先要一次开机，屏上走一遍自检、预热
+    if rd and o.em and rad.upEm ~= o.em then
+      rad.upEm = o.em
+      if o.em:GetAttribute("RadarOn") == nil and o.em:GetAttribute("RadarBoot") == nil then setPower(true) end
+    end
+    local pw, boot = power(o, rd)
+    if pw ~= rad.pw then
+      if rad.pw == "on" and pw == "off" then rad.downT = tnow end
+      if pw == "on" and rad.pw == "boot" and G.sfx then pcall(G.sfx, "uiClick") end   -- 预热完：继电器咔一下
+      rad.pw = pw
+    end
+    rad.boot = boot
+    local rOn = pw == "on"
+    if rad.want ~= nil and ((rad.want and o.em and o.em:GetAttribute("RadarOn") == true) or (not rad.want and not GR.on(o.em))) then rad.want = nil end
     local hullB, turB = -(o.hullYaw or 0), -(o.gunYaw or o.hullYaw or 0)   -- 车头、炮塔的方位（hullYaw / gunYaw 是 atan2(−x, −z)）
     ctx.o, ctx.rd, ctx.rOn, ctx.turB, ctx.hullB, ctx.look = o, rd, rOn, turB, hullB, look
     local Map = G.Map
@@ -69347,29 +69551,42 @@ function AaFcs.init(G)
       t.vr = (t.dist > 1) and math.abs(t.v:Dot(q / t.dist)) or 0
       t.inRange = t.dist < o.range
     end
-    -- 扫描线：转一圈 per 秒（扇区雷达在车头左右来回扫）；这一帧扫过的方位里、看得见的目标更新亮点
+    -- 扫描线：开着全速（转一圈 per 秒；扇区雷达在车头左右来回扫）；预热最后四成从慢转到全速；关机后 0.8 秒减速停下。
+    --   只有开着的时候，这一帧扫过的方位里看得见的目标才更新亮点
+    local down = math.clamp((tnow - rad.downT) / 0.8, 0, 1)
+    local spin = 0
+    if rd and rd.search then
+      if pw == "on" then spin = 1
+      elseif pw == "boot" then spin = math.clamp((boot - 0.6) / 0.4, 0, 1) ^ 2
+      elseif down < 1 then spin = (1 - down) ^ 2 end
+    end
+    rad.spin = spin
     local scopeOn = rd ~= nil and rOn and rd.search
-    if scopeOn then
+    if spin > 0 then
       local b0 = rad.sweepB
       local swept
       if rd.sec then
-        rad.secPh += dt / rd.per
+        rad.secPh += dt / rd.per * spin
         local u = rad.secPh % 2
         local f = (u < 1) and u or (2 - u)
+        rad.dir = (u < 1) and 1 or -1
         local b1 = hullB + math.rad(rd.sec) * (2 * f - 1)
         local r0, r1 = angDiff(b0, hullB), angDiff(b1, hullB)
         local lo, hi = math.min(r0, r1) - 0.03, math.max(r0, r1) + 0.03
         swept = function(t) local r = angDiff(t.bear, hullB) return r >= lo and r <= hi end
         rad.sweepB = b1
       else
-        local db = dt * TAU / rd.per
+        local db = dt * TAU / rd.per * spin
         swept = function(t) return (t.bear - b0) % TAU <= db end
         rad.sweepB = (b0 + db) % TAU
+        rad.dir = 1
       end
-      local minGap = rd.per * 0.4   -- 一圈只更新一次（扇区雷达来回扫的两头不连着更新两次）
-      for _, t in ipairs(list) do
-        local b = rad.blip[t.id]
-        if swept(t) and not (b and tnow - b.t < minGap) and searchOk(t) then rad.blip[t.id] = { t = tnow, p = t.p, v = t.v } end
+      if scopeOn then
+        local minGap = rd.per * 0.4   -- 一圈只更新一次（扇区雷达来回扫的两头不连着更新两次）
+        for _, t in ipairs(list) do
+          local b = rad.blip[t.id]
+          if swept(t) and not (b and tnow - b.t < minGap) and searchOk(t) then rad.blip[t.id] = { t = tnow, p = t.p, v = t.v } end
+        end
       end
     end
     for id, b in pairs(rad.blip) do if tnow - b.t > 8 then rad.blip[id] = nil end end
@@ -69419,7 +69636,7 @@ function AaFcs.init(G)
               rad.jumpAcc -= 1
               if math.random() < 0.35 then
                 lockId = near.id
-                if G.toast then G.toast(near.friend and L("跟踪跳到了友机上！", "Track jumped to a FRIENDLY!") or L("跟踪跳到了另一个目标", "Track jumped to another target"), "info") end
+                if G.toast then G.toast(near.friend and L("跟踪跳到友机", "Track jumped to FRIENDLY") or L("跟踪跳到其他目标", "Track jumped"), "info") end
               end
             end
           else
@@ -69428,7 +69645,7 @@ function AaFcs.init(G)
         else
           if not rad.mem then rad.mem = { t0 = tnow, p = rad.lastP or t.p, v = rad.lastV or t.v, why = w } end
           if tnow - rad.mem.t0 > 2 then
-            if G.toast then G.toast(L("目标丢失：", "Track lost: ") .. why(rad.mem.why), "info") end
+            if G.toast then G.toast(L("丢失 · ", "Lost · ") .. why(rad.mem.why), "info") end
             lockId, rad.mem = nil, nil
           else
             local age = tnow - rad.mem.t0
@@ -69543,31 +69760,25 @@ function AaFcs.init(G)
       res.target, res.tof = cur, tof
       res.onTarget = onT
       if locked or onT then res.aimPt = aim end
-      local keys = rd and L(" · R 选目标 · P 量程", " · R select · P scale") or ""
+      -- 准星下面只留一个短标签（原来是一整句说明，用户 12-02「这些文字非常尴尬」）：锁着写锁定和距离；压在提前量圈上写「对准」
       if locked then
-        local note = rad.mem and (L(" · 跟不住：", " · losing track: ") .. why(rad.mem.why)) or ((rad.why == "multipath") and L(" · 贴地多路径：跟踪偏低", " · low-level multipath: track low") or "")
-        status.Text = string.format(L("%s %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁", "%s %s · %.1f km · turret tracking · LMB fire · Q unlock"),
-          (rd and not rOn) and L("光电锁定", "EO LOCK") or L("雷达锁定", "RADAR LOCK"), typeName(cur), cur.dist / 2.8 / 1000) .. note
+        local tag = rad.mem and L("记忆", "MEM") or ((rd and not rOn) and L("光电锁定", "EO LOCK") or L("锁定", "LOCK"))
+        status.Text = string.format("%s  %.1f km", tag, cur.dist / 2.8 / 1000)
         status.TextColor3 = LOCKC
       elseif onT then
-        status.Text = L("准星压在提前量圈上：开火 · Q 雷达锁定", "On the lead circle: fire · Q radar lock") .. keys
+        status.Text = L("对准", "ON TARGET")
         status.TextColor3 = GOOD
       else
-        status.Text = L("准星对准提前量圈开火 · Q 雷达锁定", "Put the pipper on the lead circle · Q radar lock") .. keys
-        status.TextColor3 = AMBER
+        status.Text = ""
       end
     else
-      local n, nm = 0, 0
-      for _, t in ipairs(list) do if t.inRange and t.det and not t.friend then n += 1 if t.mun then nm += 1 end end end
-      if rd and not rOn then
-        status.Text = L("雷达关着（不会被敌机告警器发现）· 按 0 打开", "Radar off (enemy RWRs can't see you) · press 0 to switch on")
-        status.TextColor3 = RGB(170, 176, 172)
-      elseif nm > 0 then
-        status.Text = string.format(L("来袭弹药 %d 发！· 准星转过去 · R 选目标 · Q 锁定", "%d INBOUND munition(s)! · swing toward them · R select · Q lock"), nm)
+      local nm = 0
+      for _, t in ipairs(list) do if t.inRange and t.det and not t.friend and t.mun then nm += 1 end end
+      if nm > 0 then
+        status.Text = string.format(L("来袭 ×%d", "INBOUND ×%d"), nm)
         status.TextColor3 = MUNC
       else
-        status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
-        status.TextColor3 = INK
+        status.Text = ""
       end
     end
     -- 雷达屏（正北朝上）
@@ -69577,45 +69788,93 @@ function AaFcs.init(G)
       local k = math.min(dist / R, 1) * (PR - 6)
       return PR + math.sin(bear) * k, PR - math.cos(bear) * k
     end
-    sweep.Visible = scopeOn
-    for i, f in ipairs(sweepTrail) do
-      f.Visible = scopeOn
-      if scopeOn then
-        local lag = (rd.sec and 0 or math.rad(4 * i))
-        f.Rotation = math.deg(rad.sweepB - lag)
+    local lit = (pw == "on" or pw == "none") and 1 or ((pw == "boot") and boot or 0)   -- 屏亮到哪（开机时距离环一道道点亮）
+    -- 表盘刻度：开着照常；自检时顺时针亮到进度那一格（亮绿）、后面的暗；关着全暗
+    if pw ~= SC.tickPw or pw == "boot" then
+      SC.tickPw = pw
+      local nOn = (pw == "boot") and math.floor(boot * 72 + 0.5) or ((pw == "off") and 0 or 72)
+      for i, tk in ipairs(SC.ticks) do
+        local on = i <= nOn
+        tk.f.BackgroundColor3 = (pw == "boot" and on) and PH or PH_D
+        tk.f.BackgroundTransparency = on and tk.tr or 0.82
       end
     end
-    if scopeOn then sweep.Rotation = math.deg(rad.sweepB) end
-    gunLine.Rotation = math.deg(turB)
-    do
-      local hx, hy = PR + math.sin(hullB) * (PR - 3), PR - math.cos(hullB) * (PR - 3)
-      hullTick.Position = UD2(0, hx, 0, hy)
+    for i, s in ipairs(SC.rings) do s.Transparency = (lit >= i / 4) and 0.35 or 0.85 end
+    SC.edge.Color = (pw == "off") and PH_D or PH
+    SC.edge.Transparency = (pw == "off") and 0.5 or 0.3
+    local litN = math.floor(lit * 4 + 1e-6)
+    if R ~= SC.lastR or litN ~= SC.lastLit then   -- 量程、点亮到第几道变了才重写字
+      SC.lastR, SC.lastLit = R, litN
+      for i, t in ipairs(SC.ringT) do
+        t.Text = (litN >= i) and string.format("%g", math.floor(R * i / 4 / 2800 * 10 + 0.5) / 10) or ""
+      end
+      SC.scale.Text = string.format("%g km", math.floor(R / 2800 * 10 + 0.5) / 10)
     end
-    -- 跟踪区：炮塔左右各 arc 度、跟踪距离以内的暗扇面（≥ 180：一整圈）
-    local showFan = rd ~= nil and (rOn or rd.eo ~= nil)
+    -- 扫描线和余辉：亮度跟着转速（开机越转越快越亮、关机减速变暗）
+    local spinV = rad.spin
+    local showSweep = rd ~= nil and rd.search and spinV > 0.02
+    SC.sweep.Visible = showSweep
+    for _, f in ipairs(SC.trail) do f.Visible = showSweep end
+    if showSweep then
+      local b, a = rad.sweepB, math.clamp(spinV, 0.15, 1)
+      seg(SC.sweep, b, 2, PR - 2)
+      SC.sweep.BackgroundTransparency = 1 - 0.98 * a
+      local step = math.rad(40) / #SC.trail * (rd.sec and 0.5 or 1)
+      for i, f in ipairs(SC.trail) do
+        seg(f, b - rad.dir * i * step, 2, PR - 2)
+        f.BackgroundTransparency = 1 - (1 - SC.trT[i]) * a
+      end
+    end
+    seg(SC.gun, turB, 4, PR * 0.86)
+    do
+      local rr = PR + BZ / 2
+      SC.hull.Position = UD2(0, PR + BZ + math.sin(hullB) * rr, 0, PR + BZ - math.cos(hullB) * rr)
+    end
+    -- 跟踪区：炮塔左右各 arc 度、跟踪距离以内的暗扇面（≥ 180：一整圈）；炮塔没转、量程没换就不重摆
+    local showFan = rd ~= nil and rOn   -- 关着、预热中不画（光电照样能锁，屏上不画那片扇面：关机的屏就是暗的）
     if showFan then
       local reachT = (rOn and rd.track or rd.eo) / R
       local len = math.min(reachT, 1) * (PR - 2)
       local arc = math.rad(math.min(rd.arc, 180))
-      for i, f in ipairs(fan) do
-        local a = turB - arc + (i - 0.5) / FAN_N * 2 * arc
-        f.Rotation = math.deg(a)
-        f.Size = UD2(0, math.max(3, 2 * len * arc / FAN_N + 1), 0, len)
-        f.Visible = true
+      if not (SC.fanKey == "on" and math.abs(angDiff(turB, SC.fanB)) < 0.003 and math.abs(len - SC.fanLen) < 0.3 and arc == SC.fanArc) then
+        SC.fanKey, SC.fanB, SC.fanLen, SC.fanArc = "on", turB, len, arc
+        local n = #SC.fan
+        local w = math.max(3, 2 * len * arc / n + 1)
+        for i, f in ipairs(SC.fan) do
+          f.Size = UD2(0, w, 0, 1)
+          seg(f, turB - arc + (i - 0.5) / n * 2 * arc, 2, len)
+          f.Visible = true
+        end
+        local edge = rd.arc < 180
+        SC.fanL.Visible, SC.fanR.Visible = edge, edge
+        if edge then
+          seg(SC.fanL, turB - arc, 2, len)
+          seg(SC.fanR, turB + arc, 2, len)
+        end
       end
-      fanL.Visible, fanR.Visible = rd.arc < 180, rd.arc < 180
-      fanL.Rotation, fanR.Rotation = math.deg(turB - arc), math.deg(turB + arc)
-      fanL.Size, fanR.Size = UD2(0, 1, 0, len), UD2(0, 1, 0, len)
-    else
-      for _, f in ipairs(fan) do f.Visible = false end
-      fanL.Visible, fanR.Visible = false, false
+    elseif SC.fanKey ~= "" then
+      SC.fanKey = ""
+      for _, f in ipairs(SC.fan) do f.Visible = false end
+      SC.fanL.Visible, SC.fanR.Visible = false, false
     end
-    radOff.Visible = rd ~= nil and not scopeOn
-    radOff.Text = (rd and rOn and not rd.search) and L("只有测距雷达：炮手视角准星压住按 Q 锁", "Ranging radar only: put the crosshair on it, Q to lock")
-      or ((rd and rd.eo) and L("雷达关（光电还能锁）", "RADAR OFF (EO can still lock)") or L("雷达关", "RADAR OFF"))
+    -- 屏中间：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
+    if pw == "off" then
+      SC.mid.Text, SC.mid.TextColor3 = "OFF", OFFC
+      SC.sub.Text = L("0 开机", "0 · POWER ON")
+    elseif pw == "boot" then
+      SC.mid.Text, SC.mid.TextColor3 = string.format("BIT %d%%", math.floor(boot * 100)), PH
+      SC.sub.Text = (boot < 0.6) and L("自检", "SELF-TEST") or L("天线起转", "ANTENNA SPIN-UP")
+    elseif rd and not rd.search then
+      SC.mid.Text, SC.mid.TextColor3 = "RNG", PH_D
+      SC.sub.Text = L("测距雷达", "RANGING ONLY")
+    else
+      SC.mid.Text, SC.sub.Text = "", ""
+    end
+    SC.mid.Visible = SC.mid.Text ~= ""
+    SC.sub.Visible = SC.sub.Text ~= ""
     -- 目标：亮点停在扫到时的位置，一圈里慢慢变暗；锁着的跟着跟踪点走
-    local nd, ni = 0, 0
-    selL.Visible, selR.Visible, lockSq.Visible = false, false, false
+    local nd = 0
+    SC.selL.Visible, SC.selR.Visible, SC.lock.Visible = false, false, false
     for _, t in ipairs(list) do
       local b = rd and rad.blip[t.id]
       local p, age
@@ -69629,66 +69888,69 @@ function AaFcs.init(G)
           local x, y = scr(bearingOf(q), dist)
           nd += 1
           local d = dot(nd)
-          local tr = rd and math.clamp(age / (rd.per * 1.3 + 0.3), 0, 0.75) or 0
+          local tr = rd and math.clamp(age / (rd.per * 1.3 + 0.3), 0, 0.8) or 0
           d.Position = UD2(0, x, 0, y)
-          d.BackgroundTransparency = tr
           local col = (t == locked) and LOCKC or ((t == cur) and AMBER or (t.friend and FRIEND or (t.mun and MUNC or HOST)))
-          d.BackgroundColor3 = col
-          local spd = t.v.Magnitude
-          local corner = dotCorner[nd]
-          if t.mun then   -- 弹药：小菱形
-            d.Size, d.Rotation = UD2(0, 6, 0, 6), 45
-            corner.Parent = nil
-          elseif spd > 150 * 2.8 then   -- 快的：顺着飞的方向一道
-            d.Size, d.Rotation = UD2(0, 2, 0, 11), math.deg(bearingOf(t.v))
-            corner.Parent = nil
-          else
-            d.Size, d.Rotation = UD2(0, 6, 0, 6), 0
+          local glow, corner = dotGlow[nd], dotCorner[nd]
+          glow.Color = col
+          if t.friend then   -- 友机（敌我识别）：空心圈
+            d.Size, d.Rotation = UD2(0, 8, 0, 8), 0
             corner.Parent = d
+            d.BackgroundTransparency = 1
+            glow.Thickness, glow.Transparency = 1.5, tr
+          else
+            d.BackgroundColor3 = col
+            d.BackgroundTransparency = tr
+            glow.Thickness, glow.Transparency = 2, 0.62 + 0.38 * tr
+            if t.mun then   -- 弹药：小菱形
+              d.Size, d.Rotation = UD2(0, 6, 0, 6), 45
+              corner.Parent = nil
+            elseif t.v.Magnitude > 150 * 2.8 then   -- 快的：顺着飞的方向一道
+              d.Size, d.Rotation = UD2(0, 2, 0, 11), math.deg(bearingOf(t.v))
+              corner.Parent = nil
+            else
+              d.Size, d.Rotation = UD2(0, 6, 0, 6), 0
+              corner.Parent = d
+            end
           end
           d.Visible = true
-          if t.friend and rd and rd.iff then   -- 敌我识别：友机下面一道横线
-            ni += 1
-            local m = iffMark(ni)
-            m.Position = UD2(0, x, 0, y + 7)
-            m.Visible = true
-          end
           if t.id == rad.selId and t ~= locked then
-            selL.Position, selR.Position = UD2(0, x - 8, 0, y), UD2(0, x + 8, 0, y)
-            selL.Visible, selR.Visible = true, true
+            SC.selL.Position, SC.selR.Position = UD2(0, x - 8, 0, y), UD2(0, x + 8, 0, y)
+            SC.selL.Visible, SC.selR.Visible = true, true
           end
           if t == locked then
-            lockSq.Position = UD2(0, x, 0, y)
-            lockSq.Visible = not rad.mem or (tnow % 0.4) < 0.25
+            SC.lock.Position = UD2(0, x, 0, y)
+            SC.lock.Visible = not rad.mem or (tnow % 0.4) < 0.25
           end
         end
       end
     end
     for i = nd + 1, #dots do dots[i].Visible = false end
-    for i = ni + 1, #iffs do iffs[i].Visible = false end
     local nDet = 0
     for _, t in ipairs(list) do if t.det and not t.friend then nDet += 1 end end
-    ppiMode.Text = (not rd) and L("火控", "FCS") or (locked and (rad.mem and "TRK MEM" or "TRK") or (scopeOn and "SRC" or (rd.search and "OFF" or "RNG")))
-    ppiMode.TextColor3 = locked and LOCKC or SCOPE
-    ppiScale.Text = string.format("%.1f km", R / 2.8 / 1000)
-    ppiT.Text = (scopeOn or rd == nil) and string.format(L("搜索 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TGT %d"), Rmax / 2.8 / 1000, nDet) or ""
-    ppiKeys.Text = rd and L("0 雷达 · R 选目标 · Q 锁定 · P 量程", "0 radar · R select · Q lock · P scale") or L("Q 锁定", "Q lock")
-    -- 雷达图标：开（搜索 / 跟踪，绿 / 红）、关（灰）；写这部雷达的名字和开关键
-    if rd then
-      local nm = G.L(rd.name, rd.en)
-      if not rOn then
-        radIcon.Text = L("○ 雷达关 · 0 打开 · ", "○ RADAR OFF · 0 · ") .. nm
-        radIcon.TextColor3 = RGB(150, 160, 155)
-      elseif locked then
-        radIcon.Text = L("◉ 雷达 · 跟踪（敌机告警器在响）· ", "◉ RADAR · TRACK (enemy RWR alerted) · ") .. nm
-        radIcon.TextColor3 = LOCKC
-      else
-        radIcon.Text = L("◉ 雷达 · 搜索（开着会暴露位置）· ", "◉ RADAR · SEARCH (emitting, reveals you) · ") .. nm
-        radIcon.TextColor3 = RGB(120, 255, 150)
-      end
-      radIcon.Visible = true
+    -- 上面一行：电源灯（开着绿、跟踪红、自检琥珀闪、关着灰）、状态、型号、量程
+    local stTxt, stCol, blink
+    if not rd then
+      stTxt, stCol = L("光学", "OPTICAL"), PH_D
+    elseif pw == "off" then
+      stTxt, stCol = L("关机", "OFF"), OFFC
+    elseif pw == "boot" then
+      stTxt, stCol, blink = L("自检", "BIT"), AMBER, true
+    elseif locked then
+      stTxt, stCol = rad.mem and L("记忆", "MEM") or L("跟踪", "TRACK"), LOCKC
+    elseif not rd.search then
+      stTxt, stCol = L("测距", "RANGING"), PH
     else
-      radIcon.Visible = false
+      stTxt, stCol = L("搜索", "SEARCH"), PH
+    end
+    SC.state.Text, SC.state.TextColor3 = stTxt, stCol
+    SC.led.BackgroundColor3, SC.ledGlow.Color = stCol, stCol
+    SC.led.BackgroundTransparency = (blink and (tnow % 0.5) > 0.25) and 0.75 or 0
+    SC.ledGlow.Transparency = (pw == "on" or blink) and 0.55 or 0.9
+    SC.name.Text = rd and rd.short or L("无雷达", "NO RADAR")
+    if (rd and 4 or 1) ~= SC.keySet then
+      keycaps(rd and { { "0", L("电源", "PWR") }, { "R", L("选目标", "SEL") }, { "Q", L("锁定", "LOCK") }, { "P", L("量程", "RNG") } }
+        or { { "Q", L("锁定", "LOCK") } })
     end
     res.radarOn, res.det = rOn, nDet   -- 测试用
     G.aaFcsLast = res
@@ -69715,7 +69977,7 @@ return AaFcs
 --   · 雷达弹：锁的过程一下一下轻的「嘀」，锁上「嘀嘀」两声；空对地弹、制导炸弹锁上「嘀」一声
 --   · 导弹来袭（服务器的 rwr）：急促的「嘀嘀嘀」；被敌机雷达锁着（服务器的 rwrLock，A 加的）：一下一下高的「嘀」、锁上两短一停；失速：喇叭一样的「嘟——嘟——」；拉起（离地近还在往下掉）：高低两个音来回换；
 --     油不多：隔几秒「叮——咚」；发动机熄火：隔一会儿低沉的「当」
---   · 放热诱弹「嘭嘭」两声；打中敌人「叮」；打下来往上走的两声；自己挨打金属的「当」；起落架收放时液压的嗡嗡、到位「咔」一声
+--   · 放热诱弹「嘭嘭」两声；打中敌人、打下来的声音在 KillFx.lua（12-02 起和地面同一套真录音）；自己挨打金属的「当」；起落架收放时液压的嗡嗡、到位「咔」一声
 --   音源：SoundLib 的 1000 赫兹纯音（toneSine 正弦、toneSquare 方波、toneSaw 锯齿波），PlaybackSpeed 调音高（1 = 1000 赫兹）；
 --     哪个没载上那几样就不响（屏幕上的告警字照旧）
 --   Fly.lua 每帧调 G.airAudioStep(dt, a)，下飞机调 G.airAudioOff()，一次性的事调 G.airAudioEvent(名字)
@@ -69798,11 +70060,16 @@ function M.init(G)
         shot({ id = EXP, vol = 0.32, s = { 2.3, 2.7 }, reg = { 0.02, 0.22 }, eq = { -4, 2, 2 } })
         task.delay(0.07 + i * 0.07, function() shot({ id = TICK, vol = 0.35, s = { 0.9, 1.0 } }) end)
       end
-    elseif name == "hit" then   -- 打中敌机：清脆的「叮」
-      if not realShot("metalHit", 1.6, 0.32) then shot({ id = TICK, vol = 0.6, s = { 3.0, 3.1 } }) end
-    elseif name == "kill" then   -- 打下来：往上走的两声
-      beep(1320, 0.09, 0.30)
-      beep(1760, 0.18, 0.30, 0.10)
+    elseif name == "hit" or name == "kill" then
+      -- 打中敌机 / 打下来：12-02 起和地面一样由 KillFx.lua 放（真录音叠的「啪」+「叮」、击毁那一套）——Play.lua 的 G.hitMarker 先调 KillFx 再到这里，
+      --   原来这里再叠一声「叮」、打下来两声正弦波「嘀嘀」（用户 12-02「击中和击杀音效太ai了」）；没有 KillFx 才照旧
+      if G.killFxMark then return end
+      if name == "hit" then
+        if not realShot("metalHit", 1.6, 0.32) then shot({ id = TICK, vol = 0.6, s = { 3.0, 3.1 } }) end
+      else
+        beep(1320, 0.09, 0.30)
+        beep(1760, 0.18, 0.30, 0.10)
+      end
     elseif name == "damaged" then   -- 自己挨打：金属的「当」+ 一声闷响
       if not realShot("metalHit", 0.85, 0.9) then shot({ id = TICK, vol = 0.9, s = { 0.6, 0.65 } }) end
       shot({ id = EXP, vol = 0.35, s = { 1.5, 1.7 }, reg = { 0.0, 0.25 }, eq = { 6, 0, -10 } })
@@ -85941,7 +86208,8 @@ function Fx.init(G)
   -- 叠层的音效换成真录音：SFX 的名字 → { SoundLib 的键, 速度倍数, 音量倍数 }（别的照旧叠：落地、换挡、心跳、拉栓……）
   local SFXREAL = { tankGun = { "tankGun", 1, 1 }, rkt = { "missile", 1.15, 0.8 }, msl = { "missile", 1, 1 }, whiz = { "whiz", 1, 1 }, ric = { "ric", 1, 1 },
     shellRic = { "ric", 0.8, 1.4 }, ping = { "metalHit", 1.2, 0.8 }, clang = { "metalHit", 0.85, 1.1 }, sonic = { "sonic", 1, 1 },
-    rifleMe = { "rifle", 1, 1.1 }, sniperMe = { "rifle", 0.85, 1.3 }, earRing = { "earRing", 1, 1 } }
+    rifleMe = { "rifle", 1, 1.1 }, sniperMe = { "rifle", 0.85, 1.3 }, earRing = { "earRing", 1, 1 },
+    headshot = { "headTing", 1, 1 } }   -- 爆头：铁砧的「叮」（12-02；原来是两声拉快的「嗒」）
   local function realLayer(key, sp, vol)
     local id, cfg = real(key)
     if not id then return nil end
@@ -85959,6 +86227,7 @@ function Fx.init(G)
     local r = cfg.reg and n and cfg.reg[n]
     if r then L.reg = { r[1], r[2] } L.fade = r[3] end   -- 第三个数：截到最后淡出几秒（截在一记的尾巴上不咔一下）
     L.hit = (cfg.hit and n and cfg.hit[n]) or 0   -- 截取起点到最响那一下多少秒（装填声按它对时间）
+    L.eq, L.echo = cfg.eq, cfg.echo   -- 这条录音自己的均衡、回声（命中 / 击毁提示音那几层，SoundLib 写着）
     return L
   end
   G.realCut = realCut
@@ -106318,7 +106587,7 @@ function Juice.init(G)
     bScale.Scale = 1.2
     TweenService:Create(bScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
     bannerT = now()
-    if G.sfx then G.sfx("streak", nil, { vol = 0.9 }) end
+    if G.streakSnd then G.streakSnd() elseif G.sfx then G.sfx("streak", nil, { vol = 0.9 }) end   -- 12-02：铁砧接着击毁声往上（KillFx.lua）
     if G.shake then G.shake(0.12) end
   end
   local kills, life = {}, 0
@@ -106492,7 +106761,8 @@ return Juice
 --   现在全用细条拼，不靠字形：
 --   · 打中：准星外四根短斜杠（X，中间留空），一下弹出来再淡掉；爆头金色
 --   · 击毁：斜杠更长更粗、白色；外面一圈琥珀色的环往外扩散变淡；四个折角从 45° 转正、往里收（锁定确认的感觉）
---   · 声音（Fx.lua 的 SFX：killConfirm）：一记低沉的「咚」+ 两声往上走的金属「叮」；奖励到账时一串很轻的硬币声（coinSparkle）
+--   · 声音（12-02 起全是 SoundLib 里量过的真录音叠层，见下面「命中 / 击毁的提示音」）：打中「啪」+「叮」；击毁金属的「咚」「哐」+ 工字钢「铛——」+ 往上五度的「叮」；
+--     奖励到账时几枚硬币撒在水泥地上
 --   · 奖励（服务器 WtMatch.lua 发 wtKillReward）：准星右边一列依次滑进来——「击毁 · 车名」、+SP、+金币（当场到账）、+研究点（结算时发），
 --     底下加成小牌：弹药殉爆、一发击毁、越级击毁；四秒后淡出，下一辆打掉时整列换新
 --   G.killFxMark(kind)：Play.lua 的 G.hitMarker 调（kind：hit / head / kill / headkill / pkill / headpkill / vkill / fkill）
@@ -106623,6 +106893,63 @@ function KillFx.init(G)
   end
   if G.frameConn then G.frameConn("killfx", step) else RunService.RenderStepped:Connect(step) end
 
+  ---------------------------------------------------------------- 命中 / 击毁的提示音（用户 12-02「击中和击杀音效太ai了 没有设计感」）
+  -- 全是 SoundLib 里量过的真录音叠层（hitBody、hitTink、killBoom……那一段写了每层是什么、为什么这么叠）；
+  --   载上的少于要的（被删、设成私有、没网）就退回原来叠出来的那套（Fx.lua 的 SND.hit、SFX.killConfirm……），不会没声音
+  -- 每项：{ SoundLib 的键, 速度倍数, 音量倍数, delay = 晚几秒, reg / fade = 换一段截取 }
+  local SN = { t = -1, last = nil }
+  local function layers(list)
+    local L = {}
+    if not G.realCut then return L end
+    for _, it in ipairs(list) do
+      local x = G.realCut(it[1], it[2] or 1, it[3] or 1)
+      if x then
+        if it.delay then x.delay = it.delay end
+        if it.reg then x.reg, x.fade = it.reg, it.fade end
+        L[#L + 1] = x
+      end
+    end
+    return L
+  end
+  local function play(L, need, fallback, fo)
+    SN.last = L   -- 测试用
+    if #L >= need and G.sfx then G.sfx(L, nil, { must = true }) return true end
+    SN.last = fallback
+    if fallback and G.sfx then G.sfx(fallback, nil, fo or { must = true }) end
+    return false
+  end
+  -- 打中：「啪」+「叮」，0.13 秒；同一下（霰弹、一帧几发）只响一次，机枪连着打中后面的轻三成——不吵、不糊成一片
+  local function hitSnd()
+    local t = os.clock()
+    local dt = t - SN.t
+    if dt < 0.045 then return end
+    SN.t = t
+    local k = (dt < 0.16) and 0.7 or 1
+    if not play(layers({ { "hitBody", 1, k }, { "hitTink", 1, k } }), 2, nil) and G.playSound then G.playSound("hit") end
+  end
+  -- 击毁：车辆、工事（heavy）是金属罐里的「咚」+ 低频冲击 +「哐」+ 工字钢「铛——」+ 往上五度的铁砧「叮」；打死步兵轻一档
+  local function killSnd(heavy)
+    SN.t = os.clock()
+    if heavy then
+      play(layers({ { "killBoom" }, { "killSub" }, { "killClang" }, { "killRing" }, { "killTing", 1, 1, delay = 0.07 } }), 4, "killConfirm")
+    else
+      play(layers({ { "killSub", 1, 0.75 }, { "hitBody", 0.74, 1.36 }, { "killClang", 1.05, 0.78 },
+        { "killRing", 1, 0.9, reg = { 0, 0.6 }, fade = 0.35 }, { "killTing", 1, 0.84, delay = 0.07 } }), 4, "killConfirm")
+    end
+  end
+  -- 连杀横幅（Juice.lua）：接着击毁那两声往上——铁砧再高到工字钢的八度（0.97 倍：3107 赫兹 = 1555 × 2）、大十度（1.21 倍：3876 ≈ 1555 × 2.5）
+  function G.streakSnd()
+    play(layers({ { "killTing", 1.336, 0.9, delay = 0.16 }, { "killTing", 1.667, 0.8, delay = 0.25 } }), 2, "streak", { vol = 0.9 })
+  end
+  -- 奖励到账：几枚硬币撒在水泥地上（晚 0.28 秒，跟着「+金币」那一行滑进来）
+  local function coinSnd()
+    local L = layers({ { "coins" } })
+    if #L > 0 then L[1].delay = 0.28 end
+    play(L, 1, nil)
+    if #L == 0 and G.sfx then G.sfx("coinSparkle", nil, { delay = 0.28 }) end
+  end
+  G.killSndState = function() return SN end   -- 测试用
+
   function G.killFxMark(kind)
     kind = tostring(kind or "hit")
     M.t0 = os.clock()
@@ -106631,9 +106958,9 @@ function KillFx.init(G)
     M.head = string.find(kind, "head") ~= nil
     step()
     if M.kill then
-      if G.sfx then G.sfx("killConfirm", nil, { must = true }) elseif G.playSound then G.playSound("killding") end
-    elseif G.playSound then
-      G.playSound("hit")
+      killSnd(kind == "vkill" or kind == "fkill")
+    else
+      hitSnd()
     end
   end
   G.killFxState = function() return { kill = M.kill, t = os.clock() - M.t0, shown = mark.Visible } end   -- 测试用
@@ -106722,7 +107049,7 @@ function KillFx.init(G)
     R.order = order
     R.t0 = os.clock()
     panel.Visible = true
-    if G.sfx and ((m.coins or 0) > 0 or (m.rp or 0) > 0) then G.sfx("coinSparkle", nil, { delay = 0.28 }) end
+    if (m.coins or 0) > 0 or (m.rp or 0) > 0 then coinSnd() end
   end
   local function stepR()
     if not panel.Visible then return end
@@ -139673,6 +140000,7 @@ function WtTank.init(G)
         if f and f.estimating then AIM.rng.Text = T("wtt.est")
         elseif f and f.R and (f.man or (f.laseT and t - f.laseT < 10)) then AIM.rng.Text = (f.est and "≈" or "") .. T("vh.m", f.R)
         elseif f and f.noRet and f.laseT and t - f.laseT < 3 then AIM.rng.Text = "----"
+        elseif G.aaFcsActive and G.aaFcsActive() then AIM.rng.Text = ""   -- 防空火控开着：R 是雷达选目标，不写「R 测距」
         else AIM.rng.Text = T("wtt.rkey") end
       end
     else
