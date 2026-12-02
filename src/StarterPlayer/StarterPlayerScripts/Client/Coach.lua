@@ -97,7 +97,7 @@ function Coach.init(G)
     jet = { { "W/S", "coach.pitch" }, { "A/D", "coach.roll" }, { "Shift/Ctrl", "coach.throttle" }, { "LMB", "coach.gun" }, { "F", "coach.missile" } },
     jetLand = { { "G", "coach.gearDown" }, { "Ctrl", "coach.throttleDown" } },
     heliSpool = { { nil, "coach.spool" } },
-    heli = { { "Mouse", "coach.nose" }, { "E/Q", "coach.updown" }, { "W/S", "coach.cyclic" }, { "A/D", "coach.strafe" }, { "LMB", "coach.gun" } },
+    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.bank" }, { "Q/E", "coach.yawNose" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）；11-30 A/D 左右滚转（最多 180°）、Q/E 转机头（最多偏 90°）
     uav = { { "Mouse", "coach.aimSteer" }, { "W/S", "coach.speed" }, { "A/D", "coach.roll" }, { "LMB", "coach.gun" }, { "F", "coach.missile" }, { "Space", "coach.stowPad" } },
     ship = { { "W/S", "coach.telegraph" }, { "A/D", "coach.rudder" }, { "LMB", "coach.fire" }, { "2", "coach.asm" }, { "Space", "coach.leaveShip" } },
     fort = { { "Mouse", "coach.aim" }, { "LMB", "coach.fire" }, { "RMB", "coach.sight" }, { "Space", "coach.leave" } },
@@ -158,7 +158,7 @@ function Coach.init(G)
     k.Name = "Cap"
     ui.round(k, 4)
     ui.stroke(k, WHITE, 1, dim and 0.85 or 0.7)
-    local kl = ui.label(k, key, UDim2.fromScale(1, 1), nil, 12, WHITE, Enum.Font.BuilderSansBold)
+    local kl = ui.label(k, key, UDim2.fromScale(1, 1), nil, 12, WHITE, Enum.Font.BuilderSansMedium)
     kl.Name = "Key"
     kl.TextWrapped = false
     kl.TextTransparency = dim and 0.35 or 0
@@ -181,7 +181,7 @@ function Coach.init(G)
       local w = 0
       if h[1] then w = keyCap(c, h[1], 0, 1, dim) + 6 end
       local tw = textW(h[2], 13)
-      local tl = ui.label(c, h[2], UDim2.fromOffset(tw + 4, 22), UDim2.fromOffset(w, 0), 13, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+      local tl = ui.label(c, h[2], UDim2.fromOffset(tw + 4, 22), UDim2.fromOffset(w, 0), 13, TEXT, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
       tl.Name = "Text"
       tl.TextWrapped = false
       tl.TextStrokeTransparency = 0.6
@@ -200,10 +200,10 @@ function Coach.init(G)
   panel.ZIndex = 35
   panel.Visible = false
   ui.stroke(panel, WHITE, 1, 0.85)
-  local pTitle = ui.label(panel, "", UDim2.new(1, -150, 0, 24), UDim2.fromOffset(24, 16), 18, WHITE, Enum.Font.BuilderSansBold, nil, Enum.TextXAlignment.Left)
+  local pTitle = ui.label(panel, "", UDim2.new(1, -150, 0, 24), UDim2.fromOffset(24, 16), 18, WHITE, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
   pTitle.Name = "Title"
   pTitle.TextWrapped = false
-  local pClose = ui.label(panel, "", UDim2.fromOffset(120, 18), UDim2.new(1, -24, 0, 20), 12, MUTE, Enum.Font.BuilderSansMedium, V2(1, 0), Enum.TextXAlignment.Right)
+  local pClose = ui.label(panel, "", UDim2.fromOffset(120, 18), UDim2.new(1, -24, 0, 20), 12, MUTE, Enum.Font.BuilderSans, V2(1, 0), Enum.TextXAlignment.Right)
   pClose.TextWrapped = false
   local pBody = Instance.new("Frame")
   pBody.Name = "Body"
@@ -236,7 +236,7 @@ function Coach.init(G)
         local x, yy = col * 300, y0 + row * 28
         local kx = 0
         if key ~= "" then kx = keyCap(parent, key, x, yy + 2, false) + 8 end
-        local l = ui.label(parent, act, UDim2.fromOffset(290 - kx, 24), UDim2.fromOffset(x + kx, yy), 13, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+        local l = ui.label(parent, act, UDim2.fromOffset(290 - kx, 24), UDim2.fromOffset(x + kx, yy), 13, TEXT, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
         l.Name = "Entry"
         l.TextWrapped = false
         l.TextTruncate = Enum.TextTruncate.AtEnd
@@ -258,7 +258,7 @@ function Coach.init(G)
     local y = entries(pBody, T(hk), 0)
     local div = ui.frame(pBody, UDim2.new(1, 0, 0, 1), UDim2.fromOffset(0, y + 6), WHITE, 0.88)
     div.Name = "Div"
-    local ct = ui.label(pBody, T("coach.commonTitle"), UDim2.fromOffset(200, 16), UDim2.fromOffset(0, y + 14), 11, MUTE, Enum.Font.BuilderSansBold, nil, Enum.TextXAlignment.Left)
+    local ct = ui.label(pBody, T("coach.commonTitle"), UDim2.fromOffset(200, 16), UDim2.fromOffset(0, y + 14), 11, MUTE, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
     ct.TextWrapped = false
     y = entries(pBody, T("coach.common"), y + 36)
     panel.Size = UDim2.fromOffset(640, y + 76)
@@ -280,18 +280,18 @@ function Coach.init(G)
   card.Visible = false
   ui.stroke(card, WHITE, 1, 0.85)
   local accent = ui.frame(card, UDim2.new(0, 3, 1, 0), nil, WHITE, 0)
-  local cTitle = ui.label(card, "", UDim2.new(1, -40, 0, 22), UDim2.fromOffset(22, 14), 17, WHITE, Enum.Font.BuilderSansBold, nil, Enum.TextXAlignment.Left)
+  local cTitle = ui.label(card, "", UDim2.new(1, -40, 0, 22), UDim2.fromOffset(22, 14), 17, WHITE, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
   cTitle.Name = "Title"
   cTitle.TextWrapped = false
-  local cSub = ui.label(card, "", UDim2.new(1, -40, 0, 14), UDim2.fromOffset(22, 38), 11, MUTE, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+  local cSub = ui.label(card, "", UDim2.new(1, -40, 0, 14), UDim2.fromOffset(22, 38), 11, MUTE, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
   cSub.TextWrapped = false
   local cRows = {}
   for i = 1, 3 do
     local y = 62 + (i - 1) * 44
     local badge = ui.frame(card, UDim2.fromOffset(20, 20), UDim2.fromOffset(22, y + 1), WHITE, 0.82)
     ui.round(badge, 10)
-    ui.label(badge, tostring(i), UDim2.fromScale(1, 1), nil, 11, WHITE, Enum.Font.BuilderSansBold)
-    local l = ui.label(card, "", UDim2.new(1, -76, 0, 40), UDim2.fromOffset(52, y), 13, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
+    ui.label(badge, tostring(i), UDim2.fromScale(1, 1), nil, 11, WHITE, Enum.Font.BuilderSansMedium)
+    local l = ui.label(card, "", UDim2.new(1, -76, 0, 40), UDim2.fromOffset(52, y), 13, TEXT, Enum.Font.BuilderSans, nil, Enum.TextXAlignment.Left)
     l.Name = "Step" .. i
     l.TextYAlignment = Enum.TextYAlignment.Top
     cRows[i] = l
@@ -306,11 +306,11 @@ function Coach.init(G)
   gotIt.Parent = card
   local gotKey = ui.frame(gotIt, UDim2.fromOffset(46, 20), UDim2.new(0, 0, 0.5, 0), RGB(40, 44, 48), 0.2, V2(0, 0.5))
   ui.round(gotKey, 4)
-  local gotKeyL = ui.label(gotKey, "", UDim2.fromScale(1, 1), nil, 10, TEXT, Enum.Font.BuilderSansBold)
+  local gotKeyL = ui.label(gotKey, "", UDim2.fromScale(1, 1), nil, 10, TEXT, Enum.Font.BuilderSansMedium)
   gotKeyL.TextWrapped = false
-  local gotL = ui.label(gotIt, "", UDim2.fromOffset(96, 20), UDim2.new(0, 54, 0.5, 0), 12, TEXT, Enum.Font.BuilderSansMedium, V2(0, 0.5), Enum.TextXAlignment.Left)
+  local gotL = ui.label(gotIt, "", UDim2.fromOffset(96, 20), UDim2.new(0, 54, 0.5, 0), 12, TEXT, Enum.Font.BuilderSans, V2(0, 0.5), Enum.TextXAlignment.Left)
   gotL.TextWrapped = false
-  local cMore = ui.label(card, "", UDim2.fromOffset(180, 20), UDim2.new(1, -20, 1, -15), 11, MUTE, Enum.Font.BuilderSansMedium, V2(1, 1), Enum.TextXAlignment.Right)
+  local cMore = ui.label(card, "", UDim2.fromOffset(180, 20), UDim2.new(1, -20, 1, -15), 11, MUTE, Enum.Font.BuilderSans, V2(1, 1), Enum.TextXAlignment.Right)
   cMore.TextWrapped = false
   local cardMode, cardT0 = nil, 0
   local function closeCard(byUser)
@@ -357,10 +357,10 @@ function Coach.init(G)
   arrow.Size = UDim2.fromOffset(64, 64)
   arrow.Visible = false
   arrow.Parent = hud
-  local aGlyph = ui.label(arrow, "▲", UDim2.fromOffset(28, 28), UDim2.fromScale(0.5, 0.5), 22, WHITE, Enum.Font.BuilderSansBold, V2(0.5, 0.5))
+  local aGlyph = ui.label(arrow, "▲", UDim2.fromOffset(28, 28), UDim2.fromScale(0.5, 0.5), 22, WHITE, Enum.Font.BuilderSansMedium, V2(0.5, 0.5))
   aGlyph.Name = "Glyph"
   aGlyph.TextStrokeTransparency = 0.4
-  local aText = ui.label(arrow, "", UDim2.fromOffset(100, 16), UDim2.new(0.5, 0, 0.5, 20), 12, WHITE, Enum.Font.BuilderSansBold, V2(0.5, 0))
+  local aText = ui.label(arrow, "", UDim2.fromOffset(100, 16), UDim2.new(0.5, 0, 0.5, 20), 12, WHITE, Enum.Font.BuilderSansMedium, V2(0.5, 0))
   aText.Name = "Label"
   aText.TextWrapped = false
   aText.TextStrokeTransparency = 0.4
@@ -409,6 +409,9 @@ function Coach.init(G)
     local ang = math.atan2(dy, dx)
     if rel.Z > 0 and math.abs(rel.X) < rel.Z * 0.25 then ang = math.pi / 2 end   -- 正后方：放在下沿
     local rx, ry = vs.X * 0.42, vs.Y * 0.36
+    -- 开飞机时下半圈收高一点（用户 12-01「飞机的观瞄锁定 有一些重叠」）：原来正后方的据点箭头落在屏幕高的 86% 处，
+    --   正好压在平显底下中间「已选武器 / 导引头」两行字上（WtFlight）——收到 74%，在那两行字上面
+    if G.fly and math.sin(ang) > 0 then ry = vs.Y * 0.24 end
     arrow.Position = UDim2.fromOffset(vs.X / 2 + math.cos(ang) * rx, vs.Y / 2 + math.sin(ang) * ry)
     aGlyph.Rotation = math.deg(ang) + 90   -- ▲ 本来朝上（−90°）
     local mine = (G.S and G.S.team) or "atk"
@@ -437,7 +440,7 @@ function Coach.init(G)
     if m then return m end
     local bb = billboard("MateMark", 16, 14)
     bb.StudsOffsetWorldSpace = V3(0, 4.4, 0)
-    local l = ui.label(bb, "▼", UDim2.fromScale(1, 1), nil, 13, WHITE, Enum.Font.BuilderSansBold)
+    local l = ui.label(bb, "▼", UDim2.fromScale(1, 1), nil, 13, WHITE, Enum.Font.BuilderSansMedium)
     l.TextWrapped = false
     l.TextStrokeTransparency = 0.5
     m = { bb = bb, l = l }
@@ -448,10 +451,10 @@ function Coach.init(G)
     local m = freeMarks[i]
     if m then return m end
     local bb = billboard("FreeVeh", 150, 34)
-    local d = ui.label(bb, "◆", UDim2.fromOffset(14, 14), UDim2.new(0.5, 0, 0, 0), 12, WHITE, Enum.Font.BuilderSansBold, V2(0.5, 0))
+    local d = ui.label(bb, "◆", UDim2.fromOffset(14, 14), UDim2.new(0.5, 0, 0, 0), 12, WHITE, Enum.Font.BuilderSansMedium, V2(0.5, 0))
     d.TextWrapped = false
     d.TextStrokeTransparency = 0.5
-    local l = ui.label(bb, "", UDim2.new(1, 0, 0, 16), UDim2.new(0.5, 0, 0, 15), 11, TEXT, Enum.Font.BuilderSansBold, V2(0.5, 0))
+    local l = ui.label(bb, "", UDim2.new(1, 0, 0, 16), UDim2.new(0.5, 0, 0, 15), 11, TEXT, Enum.Font.BuilderSansMedium, V2(0.5, 0))
     l.TextWrapped = false
     l.TextStrokeTransparency = 0.45
     m = { bb = bb, d = d, l = l }
@@ -460,6 +463,24 @@ function Coach.init(G)
   end
   local function rootOf(model)
     return model and (model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or model:FindFirstChild("Root")) or nil
+  end
+  -- 自己人的车、飞机头顶（用户 12-01「头顶标记也和战雷对齐」，照战雷的友军名牌）：绿色兵种图标（WtIcons.lua）+ 开它的人的名字
+  local vehTags = {}
+  local function vehTag(i)
+    local m = vehTags[i]
+    if m then return m end
+    local bb = billboard("MateVeh", 140, 34)
+    local gl = G.unitGlyph and G.unitGlyph(bb, "mt", 16, WHITE, "TagGlyph") or nil
+    if gl then
+      gl.AnchorPoint = V2(0.5, 0)
+      gl.Position = UDim2.new(0.5, 0, 0, 0)
+    end
+    local l = ui.label(bb, "", UDim2.new(1, 0, 0, 14), UDim2.new(0.5, 0, 0, 18), 11, TEXT, Enum.Font.BuilderSansMedium, V2(0.5, 0))
+    l.TextWrapped = false
+    l.TextStrokeTransparency = 0.45
+    m = { bb = bb, gl = gl, l = l, cls = "mt" }
+    vehTags[i] = m
+    return m
   end
   local markT = 0
   local function stepMarks(dt, show)
@@ -490,6 +511,41 @@ function Coach.init(G)
       end
     end
     for i = n + 1, #mates do mates[i].bb.Enabled = false end
+    -- 自己人的车、飞机：1500 格以内最近的 10 个
+    local nv = 0
+    if show and G.radarContacts and G.unitGlyph then
+      local vl = {}
+      -- 离自己（人 / 开着的车）多远；都没有才按镜头
+      local chr = me.Character
+      local hp0 = chr and chr:FindFirstChild("HumanoidRootPart")
+      local myP = (G.drive and G.drive.em and G.drive.em.PrimaryPart and G.drive.em.PrimaryPart.Position) or (hp0 and hp0.Position) or cp
+      for _, c in ipairs(G.radarContacts()) do
+        if c.team == mine and c.kind ~= "inf" and c.model then
+          local d = (c.pos - myP).Magnitude
+          if d > 25 and d < 1500 then table.insert(vl, { c = c, d = d }) end
+        end
+      end
+      table.sort(vl, function(a, b) return a.d < b.d end)
+      for i = 1, math.min(10, #vl) do
+        local c = vl[i].c
+        local r = rootOf(c.model)
+        if r then
+          nv += 1
+          local m = vehTag(nv)
+          local cls = G.unitClass and G.unitClass(c.model) or "mt"
+          if m.gl and cls ~= m.cls then G.unitGlyphSet(m.gl, cls, 16, col) m.cls = cls end
+          if m.gl then G.unitGlyphColor(m.gl, col, (vl[i].d > 800) and 0.35 or 0) end
+          local uid = c.model:GetAttribute("Driver") or c.model:GetAttribute("Pilot")
+          local pl = (type(uid) == "number" and uid > 0) and Players:GetPlayerByUserId(uid) or nil
+          m.l.Text = pl and pl.DisplayName or ""
+          m.l.TextColor3 = col
+          m.bb.Adornee = r
+          m.bb.StudsOffsetWorldSpace = V3(0, ((r.Size and r.Size.Y) or 6) * 0.6 + 3, 0)
+          m.bb.Enabled = true
+        end
+      end
+    end
+    for i = nv + 1, #vehTags do vehTags[i].bb.Enabled = false end
     -- 能开的空车：自己队的、没人开的、没被毁的；离自己 40～420 格（再近就有「E 上车」提示）；最近的 6 辆
     local k = 0
     local ch = me.Character

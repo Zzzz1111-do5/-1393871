@@ -14,8 +14,8 @@ function Perf.init(G)
   local me = Players.LocalPlayer
   local okS, Stats = pcall(function() return game:GetService("Stats") end)
   if not okS then Stats = nil end
-  local zh = G.lang == "zh"
-  local function L(a, b) return zh and a or b end
+  local zh = G.isZh()   -- 多语言（11-28）：中文（简 / 繁）
+  local function L(a, b) return G.L(a, b) end   -- 多语言（11-28）
   -- 模块名 → 面板上的名字
   local NAMES = {
     drive = L("开车", "drive"), fly = L("飞机", "fly"), sail = L("开船", "sail"), view = L("实体画面", "view"), play = L("步兵操作", "play"),
@@ -23,6 +23,7 @@ function Perf.init(G)
     operation = L("战役", "operation"), hud = L("战场界面", "hud"), scenery = L("景物", "scenery"), chute = L("伞", "chute"),
     tablet = L("平板", "tablet"), tacpad = L("战术平板", "tacpad"), menu = L("菜单", "menu"), coach = L("指导", "coach"),
     daynight = L("昼夜", "daynight"), airfx = L("机动云雾", "airfx"), mslcam = L("导弹小窗", "mslcam"),
+    farTerrain = L("远处地形", "farTerrain"), pebbles = L("碎石", "pebbles"), duneTiles = L("沙丘网格", "duneTiles"), bigRocks = L("大石头", "bigRocks"),
   }
 
   local gui = Instance.new("ScreenGui")
@@ -71,6 +72,9 @@ function Perf.init(G)
   --   原来自动画质卡了关草、流畅了再开也一起去掉了（同样改不了）
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
+  local lowT, autoAt = 0, -1e9
+  local studio = false
+  pcall(function() studio = RunService:IsStudio() end)
   RunService.RenderStepped:Connect(function(dt)
     frames += 1
     acc += dt or 0
@@ -84,6 +88,20 @@ function Perf.init(G)
     local puts = G.viewPuts or 0
     local dPuts = puts - puts0
     puts0 = puts
+    -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
+    --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
+    if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
+      local fpsNow = n / math.max(a, 1e-3)
+      local cam = workspace.CurrentCamera
+      local zn = cam and G.Map and G.Map.Zones and G.Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"
+      if fpsNow < 30 and zn ~= "lobby" then lowT += a else lowT = 0 end
+      if lowT >= 6 and os.clock() - autoAt > 180 then
+        autoAt, lowT = os.clock(), 0
+        gui.Enabled = true
+        G.perfAutoShown = (G.perfAutoShown or 0) + 1   -- 测试用
+        if G.toast and G.T then G.toast(G.T("sys.perfAuto"), "info") end
+      end
+    end
     if not gui.Enabled then return end
     local lines = {}
     lines[#lines + 1] = string.format(L("帧率 %d · 最慢一帧 %d 毫秒 · 自动画质 %.2f", "FPS %d · worst %d ms · quality %.2f"),
@@ -137,13 +155,107 @@ function Perf.init(G)
       local function ms(x) return f1((x or 0) < 1 and (x or 0) * 1000 or (x or 0)) end
       lines[#lines + 1] = string.format(L("渲染 CPU %s 毫秒 · GPU %s 毫秒", "render CPU %s ms · GPU %s ms"), ms(rc), ms(rg))
     end
+    -- 画了多少（读得到的话）：绘制调用、三角形、影子那一遍的绘制调用——卡在显卡 / 渲染线程时看这一行
+    local dc, tri, sdc = stat("SceneDrawcallCount"), stat("SceneTriangleCount"), stat("ShadowsDrawcallCount")
+    if dc or tri then
+      lines[#lines + 1] = zh and string.format("绘制调用 %d · 三角形 %d 万 · 影子的绘制调用 %d", dc or 0, math.floor((tri or 0) / 10000 + 0.5), sdc or 0)
+        or string.format("draw calls %d · triangles %dk · shadow draw calls %d", dc or 0, math.floor((tri or 0) / 1000 + 0.5), sdc or 0)
+    end
+    -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
+    local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
+    if type(sm) == "number" then
+      lines[#lines + 1] = string.format(L("服务器 %s 毫秒/帧 · 最慢 %d 毫秒%s", "server %s ms/frame · worst %d ms%s"), f1(sm), tonumber(sx) or 0,
+        (workspace:GetAttribute("TerrainBusy") == true) and L(" · 后台在写地形（没烘焙）", " · writing terrain (not baked)") or "")
+    end
     -- 本游戏自己的
     lines[#lines + 1] = string.format(L("载具摆零件 %d/帧 · 光晕亮着 %d/%d", "vehicle parts moved %d/frame · glows %d/%d"),
       math.floor(dPuts / n + 0.5), G.glowLit or 0, G.glowCount and G.glowCount() or 0)
+    do   -- 远处地形（阿哈加尔）、流式加载、本机摆的景物
+      local fs = G.hoggarFarStats and G.hoggarFarStats()
+      local ss = G.streamStats and G.streamStats()
+      local sc = G.sceneryStats
+      local bits = {}
+      if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      -- 光滑的沙丘网格、大石头的模型用上没有（12-01 夜：截图里看这两行就知道是没导入、导入不全，还是导入了没生效）
+      local dtl = G.duneTiles
+      if dtl and G.Map and G.Map.NAME == "hoggar" then
+        if dtl.on then
+          bits[#bits + 1] = string.format(L("沙丘网格：用上了，摆着 %d 块（排着 %d）%s", "dune meshes: ON, %d placed (queue %d)%s"), dtl.n or 0, dtl.queue or 0,
+            (dtl.why and dtl.why ~= "好了") and (" · " .. tostring(dtl.why)) or "")
+        else
+          bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
+        end
+        local br, ra = G.bigRocks, workspace:GetAttribute("HoggarRocks")
+        bits[#bits + 1] = L("大石头：", "rocks: ") .. ((ra == "mesh") and L("模型", "models") or ((ra == "ball") and L("圆球（没导入 rocks.glb）", "balls (rocks.glb not imported)") or "?"))
+          .. ((br and br.on) and string.format(L(" · 画着 %d 块", " · %d drawn"), br.n or 0) or ((br and br.why and ra == "mesh") and (" · " .. tostring(br.why)) or ""))
+      end
+      if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
+      if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
+      -- 卡的那几帧（一帧超过 G.MAX_DT 秒）：游戏只按 0.1 秒往前走，这里数一共多少帧（12-02：不封顶的话卡一下飞机就挪出去几公里，越卡越挪）
+      if (G.longFrames or 0) > 0 then
+        bits[#bits + 1] = string.format(L("长帧 %d 次（超过 %d 毫秒的一帧只按 %d 毫秒算）", "long frames %d (a frame over %d ms counts as %d ms)"),
+          G.longFrames, math.floor((G.MAX_DT or 0.1) * 1000 + 0.5), math.floor((G.MAX_DT or 0.1) * 1000 + 0.5))
+      end
+      -- 取地形高度的函数收到过非数的坐标（DuneTile.lua 的 D.bad：现在不报错了，按平均高度答）：几次、头一次是谁传的
+      local HT = G.Map and G.Map.HT
+      local bad = HT and HT.bad
+      if type(bad) == "table" and (bad.n or 0) > 0 then
+        local first = tostring(bad.first or "")
+        local head, tb = string.match(first, "^(.-) | (.*)$")
+        local who = (G.shortTrace and tb) and G.shortTrace((string.gsub(tb, " < ", "\n"))) or ""
+        bits[#bits + 1] = string.format(L("坏坐标 %d 次 · 头一次 %s", "bad coords %d · first %s"), bad.n, (head or first) .. ((who ~= "") and (" @ " .. who) or ""))
+      end
+      for _, b in ipairs(bits) do lines[#lines + 1] = b end
+    end
     lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
     box.Text = table.concat(lines, "\n")
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
+  -- 远处的房子、废车不投影子（11-29，照 Roblox 官方建议、战雷 / 3A 的远景不进阴影贴图；用户「地图不是很精细反而特别卡」）：
+  --   服务器给每座建筑打了标签 Bld（World.building）。每秒按镜头距离挑一次：NEAR 以内投、FAR 以外不投，中间那段保持原样（不来回闪）；
+  --   只改状态变了的那几座。原本就不投影子的零件（碰撞盒、灯）不动
+  do
+    local CS = game:GetService("CollectionService")
+    local NEAR, FAR = 650, 760
+    local reg = {}   -- [model] = { parts = { 零件… }, pos = Vector3, on = bool }
+    local function add(m)
+      if not m:IsA("Model") or reg[m] then return end
+      local parts = {}
+      for _, d in ipairs(m:GetDescendants()) do
+        if d:IsA("BasePart") and d.CastShadow then table.insert(parts, d) end
+      end
+      local ok, pv = pcall(function() return m:GetPivot().Position end)
+      reg[m] = { parts = parts, pos = ok and pv or Vector3.zero, on = true }
+    end
+    for _, m in ipairs(CS:GetTagged("Bld")) do add(m) end
+    CS:GetInstanceAddedSignal("Bld"):Connect(function(m) task.defer(add, m) end)   -- 串流进来的：等零件都到了再记
+    CS:GetInstanceRemovedSignal("Bld"):Connect(function(m) reg[m] = nil end)
+    local acc = 0
+    G.frameConn("shadowlod", function(dt)
+      acc += dt or 0
+      if acc < 1 then return end
+      acc = 0
+      local cam = workspace.CurrentCamera
+      if not cam then return end
+      local cp = cam.CFrame.Position
+      for m, r in pairs(reg) do
+        if not m.Parent then reg[m] = nil
+        else
+          local d = (r.pos - cp).Magnitude
+          local want = (d < NEAR) or (r.on and d < FAR)
+          if want ~= r.on then
+            r.on = want
+            for _, bp in ipairs(r.parts) do bp.CastShadow = want end
+          end
+        end
+      end
+    end)
+    G.shadowLodStats = function()   -- 测试用
+      local n, on = 0, 0
+      for _, r in pairs(reg) do n += 1 if r.on then on += 1 end end
+      return { models = n, on = on }
+    end
+  end
 end
 
 return Perf

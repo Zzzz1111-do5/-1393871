@@ -18,6 +18,9 @@ H.quietWarn = true
 H.boot(process.args[1], { ds = "mock" })
 H.run(0.5)
 local G = H.Gs.server
+-- 战雷式「玩家不步行」（Config.Wt.noInfantry，11-25）、匹配（11-26）、训练场地形（11-26 晚）：跟模拟测试 common.lua 一样，
+--   老测试照旧先当步兵出生再上车、开服就进准备阶段、不写训练场的体素
+G.allowInfantry, G.matchOff, G.rangeTerrainOff = true, true, true
 G.fortsHold = true
 G.navyNoAI = true
 G.Config.Bots.minPerTeam = 0
@@ -28,6 +31,7 @@ local def = (G.P[p1].team == "def") and p1 or p2
 H.removePlayer((def == p1) and p2 or p1)
 H.run(0.5)
 local CD = H.Gs[def.Name]
+CD.forceInfantry = true   -- 客户端照旧是步兵部署页（不盖机库）
 local Map = G.Map
 
 local fails = 0
@@ -212,8 +216,17 @@ if tx then
 	if st then
 		H.key(def, Enum.KeyCode.W, true)
 		H.run(3)
+		-- 平地上车底高度一跳（真地形修正、车底凸起抬车，不是冲坡；11-29「坦克走到一些位置会跳起来」）：不该弹起来
+		st.gVy = 18
+		st.gvS = 0
+		st.gY0 = st.root.Position.Y - d.H / 2 - 0.02
+		local airA = st.airN or 0
+		H.run(0.05)
+		check((st.airN or 0) == airA and st.airS == nil, "平地上车底高度一跳（不是冲坡）：车不弹起来")
+		H.run(0.3)
 		-- 刚从一个往上的坡冲出来（地面往上走的速度 18 格 / 秒）：下一帧平地就接不住了
 		st.gVy = 18
+		st.gvS = 18   -- 刚才一直在爬坡（车速 × 坡度）：腾空只认真的冲坡（11-29「坦克走到一些位置会跳起来」）
 		st.gY0 = st.root.Position.Y - d.H / 2 - 0.02
 		local airN0 = st.airN or 0
 		H.run(0.05)

@@ -1,5 +1,7 @@
--- Roblox全面大战场——中英文字。服务器给客户端发的是文字编号和参数，各人按自己的语言显示
---   客户端按 LocalizationService.RobloxLocaleId 判断：zh 开头用中文，其余英文；设置里能手动切
+-- Roblox全面大战场——界面文字。服务器给客户端发的是文字编号和参数，各人按自己的语言显示
+--   中文、英文写在这个文件里（add）；11-28 用户「多语言做一下」：另外八种——繁體中文、日本語、한국어、Русский、Deutsch、Français、
+--   Español、Português——的译文在 ReplicatedStorage.LangPacks.<代码>（tools/i18n 生成，见 tools/i18n/README.md），缺的退回英文（繁中退回简体）
+--   客户端按 LocalizationService.RobloxLocaleId 挑（Lang.pick）；设置里能手动换
 --   Lang.t(lang, key, ...)：{1} {2} … 换成参数；参数是表 { k = "编号", … } 时先翻译它（服务器发「据点 A」「步枪兵」这种）
 local Lang = {}
 
@@ -57,30 +59,8 @@ add("role.at.desc", "火箭筒打坦克、装甲车、碉堡", "Rocket launcher 
 add("role.aa.desc", "单兵防空导弹，锁定直升机、飞机", "Shoulder SAM that locks onto helicopters and jets")
 add("role.medic.desc", "M4 + 急救包，给身边的队友回血、快速救起倒地的队友", "M4 and a medkit that heals nearby teammates and quickly revives downed ones")
 -- PvE 关卡（Pve.lua、选地图界面）
-add("pve.tabPvp", "对战 PVP", "PVP")
-add("pve.tabPve", "关卡 PVE", "PVE MISSIONS")
-add("pve.title", "关卡", "MISSIONS")
-add("pve.sub", "跟电脑打，一关一关解锁；打通拿金币（第一次翻倍），金币解锁载具和配件", "Fight the AI and unlock missions one by one; clears pay coins (double the first time) for vehicles and attachments")
-add("pve.level", "第 {1} 关", "MISSION {1}")
-add("pve.n1", "越过沙墙", "Over the Berm")
-add("pve.n2", "夺取油田", "Seize the Oilfield")
-add("pve.n3", "夜袭镇子", "Night Raid on the Town")
-add("pve.n4", "沙海遭遇", "Desert Encounter")
-add("pve.n5", "纵深突破", "Breakthrough")
-add("pve.n6", "钢铁洪流", "Steel Tide")
-add("pve.n7", "全线攻略", "Full Sweep")
-add("pve.n8", "沙漠风暴", "Desert Storm")
 -- 第 9～16 关（用户 11-24：「做关卡 越多越逼真越好」）
-add("pve.n9", "沙海突破", "Breaching the Sand Sea")
-add("pve.n10", "无车之战", "Infantry Only")
-add("pve.n11", "边境防线", "Border Line")
-add("pve.n12", "沙海纵深", "Deep in the Sand Sea")
-add("pve.n13", "夜幕坦克战", "Night Tank Battle")
-add("pve.n14", "铁锤行动", "Operation Hammer")
-add("pve.n15", "沙海决战", "Sand Sea Showdown")
-add("pve.n16", "最终决战", "Final Battle")
 -- 作战简报（敌情、任务、友军）：关卡卡片上写、开局时在屏幕上播一遍
-add("pve.brief", "作战简报", "BRIEFING")
 add("air.mouseAimOn", "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（M 切换）", "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)")
 add("air.mouseAimOff", "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（M 切换）", "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (M toggles)")
 add("air.ovrOn", "迎角限制已解除：拉满杆机头能仰过 90°（眼镜蛇），松杆飞控拉回；小心过载、失速和尾旋（T 恢复）", "AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)")
@@ -92,10 +72,10 @@ add("air.ovrTag", "迎角限制 关", "AoA LIM OFF")
 add("air.bombN1", "投弹：单投（一次一枚）", "Bombs: single")
 add("air.bombN2", "投弹：双投（两枚一起）", "Bombs: pair")
 add("air.bombN0", "投弹：齐投（这种炸弹全部，一枚接一枚）", "Bombs: salvo (all of this type, one after another)")
-add("air.poiSet", "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（Alt + 中键对着天上取消）", "Target point set: steer by the arrow, bombs release automatically over the red box (Alt+MMB at the sky clears it)")
+add("air.poiSet", "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（中键对着天上取消）", "Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)")
 add("air.poiOff", "目标点取消了", "Target point cleared")
 add("air.bsTitle", "轰炸瞄准镜", "BOMBSIGHT")
-add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向", "F7 exit · F drop · Shift+B single / pair / salvo · Alt+MMB target point (auto release) · Z zoom · mouse left/right adjusts heading")
+add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · 中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向", "F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading")
 add("air.bsAlt", "高度  {1} 米", "ALT  {1} m")
 add("air.bsSpd", "地速  {1} 千米/时", "GS  {1} km/h")
 add("air.bsFall", "落下  {1} 秒", "FALL  {1} s")
@@ -112,44 +92,6 @@ add("air.radarNotch", "置零", "NOTCH")
 add("air.radarClutter", "地杂波", "CLUTTER")
 add("air.radarLost", "雷达丢失目标", "Radar lost the target")
 add("air.radarLostNotch", "目标置零（侧着飞），雷达丢失锁定", "Target notched (beaming) — radar lock lost")
-add("pve.b1", "敌一个加强排守边境哨所，没有装甲。任务：越过沙墙和反坦克壕，拿下 A 边境哨所。", "An enemy reinforced platoon holds the border post, no armour. Cross the berm and the anti-tank ditch and take objective A.")
-add("pve.b2", "敌两个排守边境哨所和油田，有机枪阵地。任务：拿下边境哨所、油田两个据点。", "Two enemy platoons hold the border post and the oilfield with MG nests. Take both objectives.")
-add("pve.b3", "敌机械化连守镇子一线，布雷德利、斯特赖克、JLTV 巡逻。任务：夜色掩护下连续拿下三个据点；带上反坦克武器。", "A mechanised company holds the line up to the town with Bradleys, Strykers and JLTVs. Take three objectives under cover of night; bring anti-tank weapons.")
-add("pve.b4", "两军在沙海遭遇，双方都有少量坦克和步战车。任务：突破边境沙墙、拿下油田，两个据点。", "Meeting engagement in the Sand Sea, a few tanks and IFVs on both sides. Break the border berm and take the oilfield: two objectives.")
-add("pve.b5", "敌防御纵深有 M1A1 坦克和布雷德利步战车。任务：连续拿下四个据点，撕开防线。", "M1A1 tanks and Bradleys defend in depth. Take four objectives in a row and tear the line open.")
-add("pve.b6", "坦克对决：敌 M1A1、M1A2 坦克连，我方 T-90M、99A。任务：在沙海连续拿下三个据点。", "Tank duel: an M1A1/M1A2 company against our T-90Ms and Type 99As. Take three objectives in a row across the Sand Sea.")
-add("pve.b7", "敌主力退守岩岭一线，五个据点层层设防。任务：打通沙海全部五个阶段。", "The enemy main body falls back to the ridge, five objectives in layered defence. Break through all five stages.")
-add("pve.b8", "敌重兵集团：M1A2、M1A1、布雷德利；我方 T-90M、99A、BMP-3 协同。任务：打通沙海全部五个阶段。", "Heavy enemy group of M1A2s, M1A1s and Bradleys; our T-90Ms, Type 99As and BMP-3s attack together. Break through all five stages of the Sand Sea.")
-add("pve.b9", "沙海前沿：敌摩步连有布雷德利、斯特赖克和少量 M1A1。任务：BMP-3 机步营突破两道沙墙阵地。", "Sand Sea front: a motorised company with Bradleys, Strykers and a few M1A1s. Our BMP-3 battalion breaches two berm lines.")
-add("pve.b10", "敌方是精锐步兵，没有车辆支援；地形开阔、狙击手多。任务：拿下沙海前三个据点。", "Elite enemy infantry with no vehicles; open ground and many snipers. Take the first three objectives of the Sand Sea.")
-add("pve.b11", "敌在边境构筑防线：M1A2、布雷德利、M1150 扫雷车。任务：T-90M、BMP-3 掩护步兵拿下三个据点。", "A border defence line with M1A2s, Bradleys and M1150 breachers. T-90Ms and BMP-3s cover the infantry onto three objectives.")
-add("pve.b12", "突破以后向纵深发展，敌坦克、步战车混编反冲击。任务：连续拿下四个阶段的据点。", "Exploit the breach: enemy tanks and IFVs counter-attack together. Take the objectives of four stages in a row.")
-add("pve.b13", "夜里沙海坦克战：敌 5 辆 M1A2、M1A1，我方 4 辆 T-90M、99A、96 式。用热像，先敌开火。任务：拿下四个阶段的据点。", "Night tank battle in the Sand Sea: five M1A2/M1A1s against our four T-90Ms, Type 99As and Type 96s. Use thermals and shoot first. Take the objectives of four stages.")
-add("pve.b14", "全线总攻：敌 30 人、4 辆装甲车顽抗。任务：拿下全部五个据点。", "All-out assault: 30 enemies and 4 armoured vehicles hold out. Take all five objectives.")
-add("pve.b15", "敌最后的装甲预备队：M1A2、M1A1、布雷德利。任务：打通沙海全部五个阶段。", "The enemy's last armoured reserve of M1A2s, M1A1s and Bradleys. Break through all five stages of the Sand Sea.")
-add("pve.b16", "敌全部兵力 36 人、5 辆装甲车最后一搏。任务：打通沙海全部五个阶段，拿下岭上指挥部。", "Everything the enemy has left: 36 troops and 5 armoured vehicles. Break through all five stages of the Sand Sea and take the ridge command post.")
-add("pve.goalCaps", "拿下 {1} 个据点", "Capture {1} objectives")
-add("pve.goalTickets", "打光敌人的 {1} 兵力", "Deplete the enemy's {1} tickets")
-add("pve.forces", "敌军 {1} · 友军 {2}", "Enemies {1} · Allies {2}")
-add("pve.reward", "奖励 {1} 金币（第一次翻倍）", "Reward {1} coins (doubled first time)")
-add("pve.rewardFirst", "首次通关奖励 ◉ {1}", "First clear reward ◉ {1}")
-add("pve.rewardReplay", "再次通关奖励 ◉ {1}", "Replay reward ◉ {1}")
-add("pve.locked", "先打通第 {1} 关", "Clear mission {1} first")
-add("pve.cleared", "✓ 已通关", "✓ CLEARED")
-add("pve.start", "开始", "START")
-add("pve.hud", "PvE 第 {1} 关 · {2} · {3}", "PvE {1} · {2} · {3}")
-add("pve.win", "关卡完成", "Mission complete")
-add("pve.next", "下一局：第 {1} 关", "Next round: mission {1}")
-add("pve.nextMap", "下一关换地图了：回主菜单「开始游戏 → 关卡」选第 {1} 关", "The next mission is on another map: open PLAY → MISSIONS and pick mission {1}")
-add("pve.allClear", "全部关卡都打通了", "All missions cleared")
-add("pve.retry", "没打下来，再来一次第 {1} 关", "Mission failed — retrying mission {1}")
-add("pve.needNew", "这个服务器在打别的：在 Studio 里请重新开始测试再选关卡", "This server is busy with another mode — restart the test in Studio to pick a mission")
-add("pve.teleport", "正在带你去新的关卡服务器……", "Taking you to a new mission server…")
-add("pve.lockedMsg", "这一关还没解锁（先打通第 {1} 关）", "That mission is locked (clear mission {1} first)")
-add("pve.botTeam", "PvE：真人都在进攻方", "PvE: all players are on the attacking side")
-add("pve.nowPve", "这个服务器在打 PvE 第 {1} 关 · {2}", "This server is playing PvE mission {1} · {2}")
-add("pve.joined", "这个服务器有人在打 PvE 第 {1} 关：你加入了他们（进攻方）", "Other players are on PvE mission {1} here — you joined them on the attacking side")
-add("pve.left", "退出关卡：这个服务器改打对战", "Mission ended — this server is back to PvP")
 -- 金币（Economy.lua）
 add("eco.coins", "金币 {1}", "{1} coins")
 add("eco.round", "这一局 +{1} 金币", "+{1} coins this round")
@@ -163,6 +105,7 @@ add("save.fail", "存档这次没写进去，过一会儿自动再试", "Couldn'
 -- 科技树（Tech.lua / TechTree.lua，用户 11-25）
 add("tree.done", "研究完成：{1}", "Research complete: {1}")
 add("tree.bought", "买下了 {1}（{2} 金币）", "Purchased {1} ({2} coins)")
+add("tree.loadSaved", "{1}：挂载已保存，出击、试驾都按这一套", "{1}: loadout saved for battle and test drives")
 add("redeem.ok", "兑换成功：解锁了 {1} 辆载具", "Code redeemed: {1} vehicles unlocked")
 add("redeem.none", "这个兑换码的载具都已经解锁了", "Everything from this code is already unlocked")
 add("redeem.bad", "兑换码不对", "Invalid code")
@@ -199,6 +142,7 @@ add("down.title", "倒地 · 等待救援", "DOWNED · WAITING FOR REVIVE")
 add("death.title", "阵亡", "Killed in action")
 add("death.by", "被 {1} 击杀 · {2} 米", "Killed by {1} · {2} m")
 add("death.byNear", "被 {1} 击杀", "Killed by {1}")
+add("death.vehLost", "损失的载具", "Vehicle lost")
 add("down.bleed", "{1} 秒后阵亡", "Bleeding out in {1} s")
 add("down.giveUp", "按住 空格 放弃（重新部署）", "Hold SPACE to give up (redeploy)")
 add("down.giveUpTouch", "按住这里放弃", "Hold to give up")
@@ -312,6 +256,9 @@ local VEH = {
   t72ural = { "T-72 乌拉尔 主战坦克", "T-72 Ural MBT" }, t72a = { "T-72A 主战坦克", "T-72A MBT" }, t72b = { "T-72B 主战坦克", "T-72B MBT" },
   t80u = { "T-80U 主战坦克", "T-80U MBT" }, t80b = { "T-80B 主战坦克", "T-80B MBT" }, t80bvm = { "T-80BVM 主战坦克", "T-80BVM MBT" },
   type59 = { "59 式中型坦克", "Type 59 Medium Tank" }, type69 = { "69-II 式中型坦克", "Type 69-II Medium Tank" },
+  t3485 = { "T-34-85 中型坦克", "T-34-85 Medium Tank" }, kpz70 = { "KPz 70 主战坦克", "KPz 70 Main Battle Tank" },
+  su100 = { "SU-100 歼击车", "SU-100 Tank Destroyer" }, marder1a3 = { "黄鼠狼 1A3 步兵战车", "Marder 1A3 IFV" },
+  bmpt = { "BMPT「终结者」坦克支援战车", "BMPT Terminator" }, zbl08g = { "08 式轮式步兵战车（改）", "Type 08 Wheeled IFV (mod.)" }, zbd04g = { "04 式履带步兵战车（改）", "Type 04 Tracked IFV (mod.)" },
   type87rcv = { "87 式侦察警戒车", "Type 87 RCV" }, brdm2 = { "BRDM-2 装甲侦察车", "BRDM-2 Scout Car" }, strela1 = { "9K31「箭-1」防空车", "9K31 Strela-1 SAM" },
   t64a = { "T-64A 主战坦克", "T-64A MBT" }, t64b = { "T-64B 主战坦克", "T-64B MBT" }, type74 = { "74 式主战坦克", "Type 74 MBT" }, type74g = { "74 式改主战坦克", "Type 74 (G) MBT" },
   gepard1a1 = { "猎豹 1A1 自行高炮", "Gepard 1A1 SPAAG" }, gepard1a2 = { "猎豹 1A2 自行高炮", "Gepard 1A2 SPAAG" },
@@ -324,7 +271,10 @@ local VEH = {
   zsl92b = { "ZSL-92B 轮式步战车", "ZSL-92B Wheeled IFV" }, ptl02 = { "PTL-02 突击炮", "PTL-02 Assault Gun" },
   m1117 = { "M1117 装甲警卫车", "M1117 Guardian" }, hmmwv = { "悍马", "Humvee" }, jltv = { "JLTV 联合轻型战术车", "JLTV" },
   m2a3 = { "M2A3 布雷德利", "M2A3 Bradley" }, stryker = { "斯特赖克", "Stryker" }, m1150 = { "M1150 突击破障车", "M1150 ABV" },
-  pgz07 = { "PGZ-07 自行高炮", "PGZ-07 SPAAG" }, pgl625 = { "PGL-625 弹炮结合防空车", "PGL-625 Gun-Missile AA" }, ld2000 = { "LD-2000 近防炮", "LD-2000 CIWS" },
+  pgz07 = { "PGZ-09 自行高炮", "PGZ-09 SPAAG" },   -- 12-02：换了真模型，名字照通行的叫法（07 式 = PGZ-09）
+  pgz95 = { "PGZ-95 弹炮结合自行高炮", "PGZ-95 SPAAG" }, hq17 = { "红旗-17 防空导弹车", "HQ-17 SAM" }, fk2000 = { "FK-2000 弹炮结合防空车", "FK-2000 Gun-Missile AA" },
+  m42 = { "M42「清道夫」自行高炮", "M42 Duster SPAAG" }, adats = { "ADATS 防空反坦克导弹车", "ADATS SAM" }, nasams = { "NASAMS 防空导弹发射车", "NASAMS Launcher" },
+  pgl625 = { "PGL-625 弹炮结合防空车", "PGL-625 Gun-Missile AA" }, ld2000 = { "LD-2000 近防炮", "LD-2000 CIWS" },
   m163 = { "M163 火神高炮", "M163 VADS" }, mshorad = { "M-SHORAD", "M-SHORAD" }, cram = { "C-RAM 陆基密集阵", "C-RAM" }, patriot = { "爱国者", "Patriot" },
   plz07 = { "PLZ-07 自行榴弹炮", "PLZ-07 SPH" }, m109a7 = { "M109A7 帕拉丁", "M109A7 Paladin" }, m270 = { "M270 火箭炮", "M270 MLRS" }, m777 = { "M777 榴弹炮", "M777 Howitzer" },
   z20 = { "直-20 运输直升机", "Z-20 Transport Helicopter" },
@@ -332,7 +282,13 @@ local VEH = {
   mi24 = { "米-24V 雌鹿", "Mi-24V Hind" }, mi28 = { "米-28N 浩劫", "Mi-28N Havoc" }, ka52 = { "卡-52 短吻鳄", "Ka-52 Alligator" }, mi8 = { "米-8MT", "Mi-8MT" },
   tiger = { "虎式 UHT", "Tiger UHT" }, nh90 = { "NH90 TTH", "NH90 TTH" }, ah1w = { "AH-1W 超级眼镜蛇", "AH-1W SuperCobra" }, uh1n = { "UH-1N 双休伊", "UH-1N Twin Huey" },
   ah1s = { "AH-1S 眼镜蛇", "AH-1S Cobra" }, oh1 = { "OH-1 忍者", "OH-1 Ninja" }, ah64dj = { "AH-64DJ 阿帕奇", "AH-64DJ Apache" },
+  ah1z = { "AH-1Z 蝰蛇", "AH-1Z Viper" }, oh58d = { "OH-58D 基奥瓦勇士", "OH-58D Kiowa Warrior" }, rah66 = { "RAH-66 科曼奇", "RAH-66 Comanche" },
+  mh60l = { "MH-60L DAP 武装黑鹰", "MH-60L DAP" }, ah64a = { "AH-64A 阿帕奇", "AH-64A Apache" }, ah64d = { "AH-64D 长弓阿帕奇", "AH-64D Apache Longbow" },
   ch47j = { "CH-47J 支奴干", "CH-47J Chinook" }, uh60ja = { "UH-60JA 黑鹰", "UH-60JA Black Hawk" }, z8 = { "直-8 运输直升机", "Z-8 Transport Helicopter" },
+  z9w = { "直-9W 武装直升机", "Z-9W Armed Helicopter" }, z9wa = { "直-9WA 武装直升机", "Z-9WA Armed Helicopter" }, mi171 = { "米-171", "Mi-171" },
+  z10 = { "直-10 武装直升机", "Z-10 Attack Helicopter" }, z10w = { "直-10W 武装直升机", "Z-10W Attack Helicopter" }, z21 = { "直-21 武装直升机", "Z-21 Attack Helicopter" },
+  ka58 = { "卡-58 黑色幽灵", "Ka-58 Black Ghost" },
+  su15 = { "苏-15TM", "Su-15TM" },
   j15t = { "歼-15T", "J-15T" }, j35 = { "歼-35", "J-35" }, j20 = { "歼-20", "J-20" }, j16 = { "歼-16", "J-16" }, j11 = { "歼-11B", "J-11B" }, j10 = { "歼-10C", "J-10C" }, j36 = { "歼-36", "J-36" }, j8 = { "歼-8II", "J-8II" }, j6 = { "歼-6", "J-6" },
   h6k = { "轰-6K", "H-6K" }, gj11 = { "攻击-11", "GJ-11" }, gj2 = { "攻击-2", "GJ-2" },
   su57 = { "苏-57", "Su-57" }, t50 = { "T-50（苏-57 原型机）", "T-50 (Su-57 prototype)" }, mig29 = { "米格-29", "MiG-29" }, su35 = { "苏-35S", "Su-35S" },
@@ -420,6 +376,7 @@ add("ui.rankUp", "晋升：{1}", "Promoted: {1}")
 add("ui.killed", "{1} 击毙了 {2}", "{1} killed {2}")
 add("ui.killedVeh", "{1}（{2}）击毁了 {3}（{4}）", "{1} ({2}) destroyed {3} ({4})")
 add("ui.killedVeh2", "{1} 击毁了 {2}（{3}）", "{1} destroyed {2} ({3})")
+add("ui.feedKill", "击毁", "destroyed")   -- 击杀栏图标那一条中间的字（UI.lua feedVeh）
 add("tree.brHigh", "这一辆战斗等级 {1}：这一局是 {2}，最高能出 {3}", "This vehicle is BR {1}: this battle is BR {2}, up to {3}")
 add("tree.modDone", "{1}：改装「{2}」研究完了，已经装上", "{1}: modification \"{2}\" researched and installed")
 add("tree.modLocked", "这项改装还没开：上一级先研究完两项", "Locked: research two modifications of the previous tier first")
@@ -427,8 +384,15 @@ add("tree.crewLv", "阵容第 {1} 位的乘员升到 {2} 级：有新的技能�
 add("tree.crewNoPts", "技能点不够", "Not enough skill points")
 add("tree.waitDeploy", "{1} 秒后出击", "Deploying in {1} s")
 add("tree.testOn", "训练场试驾：{1}（改装全装上；你的靶道前面 300～2000 米七辆靶车，两辆在跑；天上三架靶机；都不还手；下车回机库）", "Test range: {1} (all modifications; seven target vehicles down your lane at 300-2000 m, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)")
-add("tree.testOnAir", "训练场试飞：{1}（改装全装上；在训练场跑道上，推油门起飞；北边靶区三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）", "Test flight: {1} (all modifications; you start on the test range runway; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)")
-add("tree.rangeBusy", "训练场还在准备（刚开服），稍等几秒再试驾", "The test range is still being set up (server just started) — try again in a few seconds")
+add("tree.testOnAir", "训练场试飞：{1}（改装全装上；在空中出发：在靶区南边朝北飞，靶区就在正前方；三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）", "Test flight: {1} (all modifications; you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)")
+add("tree.testInAir", "训练场试飞：{1}（改装全装上；跑道 / 直升机坪上没摆下，直接在空中出发，靶区就在前面；三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）", "Test flight: {1} (all modifications; there was no room on the runway / helipad, so you start in the air with the target area ahead; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)")
+add("tree.testOnPad", "训练场试飞：{1}（改装全装上；在训练场直升机坪上，拉总距起飞；北边靶区三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）", "Test flight: {1} (all modifications; you start on the test range helipad, raise the collective to lift off; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)")
+add("tree.rangeBusy", "训练场还在准备（刚开服），好了自动开始试驾", "The test range is still being set up (server just started) — your test drive starts by itself when it's ready")
+-- 战场是雪山图的服务器：主界面试驾就在这张图上（Tech.lua chooseRM，用户 11-28「为什么训练场现在还是没有雪山地图」）
+add("tree.snowBusy", "阿哈加尔图还在生成（刚开服），好了自动开始试驾", "The Ahaggar map is still being generated (server just started) — your test drive starts by itself when it's ready")
+add("tree.rangeMatch", "阿哈加尔图上正在打一局：这次在训练场试驾", "A battle is on the Ahaggar map right now: this test drive is on the test range")
+add("tree.testMatch", "阿哈加尔图要开打一局了：试驾结束，回到机库", "A battle is starting on the Ahaggar map: test drive over, back to the hangar")
+add("tree.testOnSnow", "阿哈加尔图上试驾：{1}（改装全装上；靶道前面几百米到一两公里摆着靶车，两辆在跑；天上三架靶机；都不还手；下车回机库）", "Test drive on Ahaggar: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)")
 add("wt.needParts", "修不了：这辆车还没研究改装「零件」", "Can't repair: research the \"Parts\" modification first")
 add("wt.needFpe", "灭不了火：这辆车还没研究改装「灭火器」", "No extinguisher: research the \"FPE\" modification first")
 add("ui.youKilled", "击毙 {1}", "Killed {1}")
@@ -440,6 +404,7 @@ add("ui.reloading", "{1}  换弹中…", "{1}  reloading…")
 add("ui.reloadKey", "R 换弹", "R to reload")
 add("ui.healed", "治疗 +{1}", "Healed +{1}")
 add("ui.spotted", "标记了 {1} 个敌人", "Spotted {1} enemies")
+add("ui.markNone", "准星附近没有看得见的敌人", "No visible enemy near the crosshair")   -- 载具里按中键标记（Weapons.lua vmark）
 add("ui.strikeCalled", "炮火覆盖：{1} 秒后落下", "Artillery inbound in {1}s")
 add("ui.strikeCd", "炮击还要 {1} 秒才能再叫", "Artillery ready in {1}s")
 add("ui.mortarRange", "超出射程（{1}～{2}）", "Out of range ({1}-{2})")
@@ -473,9 +438,89 @@ add("ui.vehHelp", "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹
 -- 坦克瞄准镜里的提示（Drive.lua）：用户——开镜上面写一下，按 V 切换光电模式、按 M 释放烟雾弹
 add("drv.hintOptic", "[V] 切换光电模式：{1}", "[V] Optics: {1}")
 add("drv.hintSmoke", "[M] 释放烟雾弹（剩 {1} 发）", "[M] Smoke ({1} left)")
-add("drv.hintLine", "Shift 退出瞄准镜 · R 激光测距 · Q / 1～5 换弹种 · Z / 滚轮 倍率 · 左键 开火", "Shift leave sight · R lase · Q / 1-5 shell · Z / Wheel zoom · LMB fire")
+add("drv.hintLine", "Shift 退出瞄准镜 · R 测距 · PgUp / PgDn 表尺 · Q / 1～5 换弹种 · Z / 滚轮 倍率 · C 望远镜 · 左键 开炮 · 空格 机枪", "Shift leave sight · R range · PgUp / PgDn sight range · Q / 1-5 shell · Z / Wheel zoom · C binoculars · LMB fire · Space MG")
+add("wtt.space", "空格", "SPC")   -- 弹药栏机枪那格的键位（11-27 起空格打机枪）
+-- 弹药栏（WtTank.lua，用户 11-27「完全按照战雷的风格……更拟真」）：名牌右边的装填、打空了按键、主炮坏了、游戏里的金属射流弹
+add("wtt.load", "装填 {1} s", "Loading {1} s")
+add("wtt.noAmmo", "无弹", "No ammo")
+add("wtt.gunDmg", "主炮损坏", "Main gun damaged")   -- 只在名牌右边写一次（11-27 美术审查第二轮：原来 5 个弹种格各写一个「损坏」）
+add("wtt.jet", "{1} 金属射流弹", "{1} metal jet")   -- 游戏自己的弹（没有真型号可写）：名字照叫
+-- 类型短标签、名牌上的类型都用代号（11-27 美术审查：「射流」夹在 APFSDS / HEAT-MP / MPAT 中间，中英混排）——
+--   第二轮：「HEAT-TDM」不是现成的代号，照战雷写串联破甲弹的样子：名牌类型「HEAT-FS (tandem)」、选中格短标签「HEAT-FS」
+add("wtt.jetType", "串联尾翼稳定破甲弹", "HEAT-FS (tandem)")
+add("wtt.tagJet", "串联破甲", "HEAT-FS")
+-- 弹种（Ballistics.kindOf：按弹的种类、不按型号）：ammo.t 全称（弹药栏上面的名牌、机库的弹药表）、ammo.s 短名（弹药栏每一格左下）——
+--   用户 11-28「目前局内我分辨不出来弹种 这些还是根据语言改变吧 比如我选了中文 穿甲弹就要写上」：中文写中文的弹种（战雷国服的叫法），
+--   英文照战雷写北约缩写；别的语言见 tools/i18n/tr/19.tsv（俄文写俄军的缩写）
+add("ammo.t.apfsds", "尾翼稳定脱壳穿甲弹", "APFSDS")
+add("ammo.t.apds", "脱壳穿甲弹", "APDS")
+add("ammo.t.apcr", "硬芯穿甲弹", "APCR")
+add("ammo.t.aphe", "穿甲爆破弹", "APHE")
+add("ammo.t.apbc", "风帽穿甲弹", "APBC")
+add("ammo.t.ap", "穿甲弹", "AP")
+add("ammo.t.heatfs", "尾翼稳定破甲弹", "HEAT-FS")
+add("ammo.t.heat", "破甲弹", "HEAT")
+add("ammo.t.heatmp", "多用途破甲弹", "HEAT-MP")
+add("ammo.t.mpat", "多用途反坦克弹", "MPAT")
+add("ammo.t.hefrag", "高爆弹", "HE-FRAG")
+add("ammo.t.hesh", "碎甲弹", "HESH")
+add("ammo.t.can", "霰弹", "Canister")
+add("ammo.t.atgm", "反坦克导弹", "ATGM")
+add("ammo.t.jet", "串联尾翼稳定破甲弹", "HEAT-FS (tandem)")
+add("ammo.s.apfsds", "尾翼脱壳", "APFSDS")
+add("ammo.s.apds", "脱壳", "APDS")
+add("ammo.s.apcr", "硬芯", "APCR")
+add("ammo.s.aphe", "穿爆", "APHE")
+add("ammo.s.apbc", "风帽", "APBC")
+add("ammo.s.ap", "穿甲", "AP")
+add("ammo.s.heatfs", "尾翼破甲", "HEAT-FS")
+add("ammo.s.heat", "破甲", "HEAT")
+add("ammo.s.heatmp", "多用破甲", "HEAT-MP")   -- M1A2 两种都带（M830、M830A1）：短名要分得开
+add("ammo.s.mpat", "多用反坦", "MPAT")
+add("ammo.s.hefrag", "高爆", "HE-FRAG")
+add("ammo.s.hesh", "碎甲", "HESH")
+add("ammo.s.can", "霰弹", "Canister")
+add("ammo.s.atgm", "导弹", "ATGM")
+add("ammo.s.jet", "串联破甲", "HEAT-FS")
+-- 一张图一个服务器（Places.lua，用户 11-28「训练场 还有各种地图单独做成一个服务器」）
+add("place.going", "正在前往{1}服务器……", "Heading to the {1} server…")
+add("place.fail", "传送没成功，留在这个服务器", "Teleport failed — staying on this server")
+add("place.rangeHere", "在这个服务器的训练场试驾", "Test driving on this server's range")
+add("place.noBattle", "训练场服务器不打对战：没有能去的对战服务器", "No battle server to go to from the test range")
+add("place.range", "训练场", "test range")
+add("place.all", "大厅", "lobby")
+add("place.city", "钢城", "Steel City")
+add("place.snow", "雪山", "Snow Peaks")
+add("place.sands", "沙海", "Sea of Sand")
+add("place.here.range", "训练场服务器 · 阿哈加尔", "Test range server · Ahaggar")
+add("map.goto", "前往", "Go to")
+add("map.gotoNote", "这张图有自己的服务器：点了传送过去", "This map has its own server — you'll be teleported")
+-- 开战倒计时（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：WtBattle.lua）
+add("wtm.prepTitle", "准备阶段 · 原地待命", "PREPARATION · HOLD POSITION")
+add("wtm.prepIn", "战斗将在 {1} 秒后开始", "BATTLE STARTS IN {1}")
+-- 换图（用户 11-28 晚「然后目前没法切地图」：Places.lua G.switchMap、WtMatch.lua matchJoin）
+add("map.switch", "换到这张", "SWITCH")
+add("map.switchNew", "换到「{1}」：开一个新服务器传过去……", "Switching to {1}: moving you to a new server…")
+add("map.switchStudio", "Studio 里一个服务器只建一张图：停止后重新开始，进机库先在「这一局」那块选「{1}」", "In Studio a server builds only one map: stop, press Play again and pick {1} in the hangar's match box first")
+add("map.switchFail", "开新服务器没成功，留在这一局", "Couldn't open a new server — staying here")
+add("map.buildThenMatch", "按「{1}」开图，建好自动开始匹配", "Building {1} — matchmaking starts when it's ready")
+add("ammo.w.mg", "机枪", "MG")   -- 弹药栏里别的武器那几格（WtTank）
+add("ammo.w.ac", "机炮", "AC")
+add("ammo.w.sam", "防空导弹", "SAM")
+add("ammo.w.he", "榴弹", "HE")
+add("ammo.w.rkt", "火箭弹", "RKT")   -- 11-29：04 式改的九管火箭巢
+-- 炮长瞄准镜、车长望远镜（GunSight.lua，用户 11-27 照战雷）
+add("gs.sightSet", "表尺 {1} 米", "Sight {1} m")
+add("gs.estR", "≈{1} 米", "≈{1} m")
+add("gs.hdg", "方位 {1}°", "Bearing {1}°")
+add("gs.binoR", "R 估距", "R range")
+add("gs.bino", "望远镜", "BINO")
+add("gs.binoHint", "车长望远镜 · 滚轮 缩放 · R 估距 · G 侦察 · C 收起 · Shift / 右键 进炮长瞄准镜", "Binoculars · Wheel zoom · R range · G spot · C close · Shift / RMB gunner sight")
 add("drv.optic", "光电", "OPT")
 add("drv.smoke", "烟幕", "SMK")
+add("drv.xray", "透视", "X-RAY")   -- 手机上按住透视自己的车（电脑上按住 X）
+add("drv.xrayInside", "车内视角看不了透视：先回到车外", "X-ray isn't available from inside the vehicle: go outside first")
+add("drv.trackOn", "自动目标跟踪：激光锁住了这辆车，瞄准线跟着它转（动一下鼠标就解除）", "Auto-tracker: the laser locked this vehicle and the sight follows it (move the mouse to release)")
 add("ui.enterVeh", "按 F 上车", "Press F to enter")
 
 -- 舰艇
@@ -514,24 +559,35 @@ local PRESET = {
   bomb = { "炸弹", "Bombs" }, kd88 = { "KD-88 远程打击", "KD-88 standoff" }, cas = { "近距支援", "Close air support" }, hk = { "猎杀", "Hunter-killer" },
   jdam = { "联合直接攻击弹药", "JDAM" }, mk82 = { "Mk 82 炸弹", "Mk 82 bombs" }, antiship = { "反舰", "Anti-ship" },
   nuke = { "核打击", "Nuclear strike" }, phoenix = { "六枚不死鸟", "Six Phoenix" },
+  -- 12-01（挂载照战雷）：原来几型用了没起名字的键（sead、wvr、sdb），UH-60JA 只挂油箱
+  sead = { "防空压制", "SEAD" }, wvr = { "近距格斗", "Dogfight" }, sdb = { "小直径炸弹", "Small diameter bombs" }, tank = { "副油箱", "Drop tanks" },
+  ir = { "红外弹", "IR missiles" },   -- 苏-15TM：R-98MT + R-60
 }
 for k, v in pairs(PRESET) do add("preset." .. k, v[1], v[2]) end
+-- 武器型号一律写英文字母缩写（用户 11-27「武器型号用英文字母缩写吧」，同战雷中文版：AIM-9L、R-27ER1、ZB-500）：
+--   中英两边都写型号本身；说明（射程、导引方式）在挂载卡上另写
 local AW = {
-  gsh30 = { "30 毫米航炮", "30 mm cannon" }, m61 = { "20 毫米航炮", "20 mm cannon" }, gsh23 = { "23 毫米双管航炮", "23 mm twin cannon" }, nr30 = { "30 毫米航炮 ×3", "30 mm cannon ×3" }, gau22 = { "25 毫米航炮", "25 mm cannon" }, gau8 = { "GAU-8 30 毫米机炮", "GAU-8 30 mm" },
-  m230 = { "30 毫米链式炮", "30 mm chain gun" }, m134 = { "舱门机枪", "Door gun" },
-  a42 = { "2A42 30 毫米炮", "2A42 30 mm cannon" }, yakb = { "YakB 12.7 毫米机枪", "YakB 12.7 mm gun" }, m197 = { "M197 20 毫米炮", "M197 20 mm cannon" },
-  ataka = { "攻击（9M120）", "Ataka (9M120)" }, shturm = { "突击（9M114）", "Shturm (9M114)" }, vikhr = { "旋风（9K121）", "Vikhr (9K121)" },
-  hot3 = { "HOT 3", "HOT 3" }, tow = { "陶式", "TOW" }, s8 = { "S-8 火箭", "S-8 rockets" }, igla = { "针-V", "Igla-V" }, type91 = { "91 式防空导弹", "Type 91 SAM" },
+  gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1" }, gsh23 = { "23-3", "23-3" }, nr30 = { "NR-30 ×3", "NR-30 ×3" }, gau22 = { "GAU-22/A", "GAU-22/A" }, gau8 = { "GAU-8/A", "GAU-8/A" },
+  m230 = { "M230", "M230" }, m134 = { "M134", "M134" },
+  a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" }, zh23 = { "23 mm", "23 mm" },
+  m230e = { "M230", "M230" }, m296 = { "M296", "M296" }, xm301 = { "XM301", "XM301" }, hydra7 = { "Hydra 70 ×7", "Hydra 70 ×7" },
+  ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" },
+  hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" }, hj8 = { "HJ-8E", "HJ-8E" }, s8 = { "S-8", "S-8" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" },
   r73 = { "R-73", "R-73" }, r74 = { "R-74M2", "R-74M2" }, r27r = { "R-27R", "R-27R" }, k77m = { "K-77M", "K-77M" },
-  r27er = { "R-27ER", "R-27ER" }, r77 = { "R-77-1", "R-77-1" }, r60 = { "R-60M", "R-60M" }, kh29 = { "Kh-29L 激光制导导弹", "Kh-29L" }, gsh302 = { "30 毫米双管航炮", "30 mm twin cannon" },
-  pl2 = { "霹雳-2", "PL-2" }, pl10 = { "霹雳-10", "PL-10" }, pl15 = { "霹雳-15", "PL-15" }, aim9x = { "AIM-9X", "AIM-9X" }, aim120 = { "AIM-120", "AIM-120" }, aim54 = { "AIM-54 不死鸟", "AIM-54 Phoenix" },
-  ty90 = { "天燕-90", "TY-90" }, aim92 = { "毒刺（机载）", "Stinger (air)" }, akd10 = { "AKD-10", "AKD-10" }, agm114 = { "地狱火", "Hellfire" },
-  kd88 = { "KD-88", "KD-88" }, agm65 = { "小牛", "Maverick" }, ls6 = { "雷石-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" },
-  mk82 = { "Mk 82 炸弹", "Mk 82 bomb" }, b250 = { "250 公斤炸弹", "250 kg bomb" }, hydra = { "九头蛇火箭", "Hydra rockets" }, fl90 = { "90 毫米火箭", "90 mm rockets" },
-  pl12 = { "霹雳-12", "PL-12" }, yj91 = { "鹰击-91 反辐射导弹", "YJ-91 anti-radiation missile" }, yj83k = { "鹰击-83K 反舰导弹", "YJ-83K anti-ship missile" }, agm88 = { "AGM-88 哈姆", "AGM-88 HARM" },
-  gbu32 = { "GBU-32 联合直接攻击弹药（450 公斤）", "1,000 lb GBU-32 JDAM" }, gbu38 = { "GBU-38 联合直接攻击弹药（230 公斤）", "500 lb GBU-38 JDAM" },
-  gbu39 = { "GBU-39 小直径炸弹", "GBU-39 Small Diameter Bomb" }, lt2 = { "雷霆-2 激光制导炸弹", "LT-2 laser-guided bomb" },
-  hn1 = { "惊雷-1 核导弹", "HN-1 nuke" },
+  r27er = { "R-27ER", "R-27ER" }, r77 = { "R-77-1", "R-77-1" }, r60 = { "R-60M", "R-60M" }, kh29 = { "Kh-29L", "Kh-29L" }, gsh302 = { "GSh-30-2", "GSh-30-2" },
+  r98mr = { "R-98MR", "R-98MR" }, r98mt = { "R-98MT", "R-98MT" }, gsh23l = { "UPK-23-250 ×2", "UPK-23-250 ×2" },
+  pl2 = { "PL-2", "PL-2" }, pl10 = { "PL-10", "PL-10" }, pl15 = { "PL-15", "PL-15" }, aim9x = { "AIM-9X", "AIM-9X" }, aim120 = { "AIM-120", "AIM-120" }, aim54 = { "AIM-54", "AIM-54" },
+  ty90 = { "TY-90", "TY-90" }, aim92 = { "AIM-92", "AIM-92" }, akd10 = { "AKD-10", "AKD-10" }, agm114 = { "AGM-114", "AGM-114" },
+  kd88 = { "KD-88", "KD-88" }, agm65 = { "AGM-65", "AGM-65" }, ls6 = { "LS-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" },
+  mk82 = { "Mk 82", "Mk 82" }, b250 = { "250-2", "250-2" }, hydra = { "Hydra 70", "Hydra 70" }, fl90 = { "90-1", "Type 90-1" },   -- 12-01：中国的 90 毫米火箭叫 90-1（原来写的 FFAR-90 没有这种弹）
+  pl12 = { "PL-12", "PL-12" }, yj91 = { "YJ-91", "YJ-91" }, yj83k = { "YJ-83K", "YJ-83K" }, agm88 = { "AGM-88", "AGM-88" },
+  gbu32 = { "GBU-32", "GBU-32" }, gbu38 = { "GBU-38", "GBU-38" },
+  gbu39 = { "GBU-39", "GBU-39" }, lt2 = { "LT-2", "LT-2" },
+  hn1 = { "HN-1", "HN-1" },
+  -- 12-01（挂载照战雷）：补的那几种
+  aim9l = { "AIM-9L", "AIM-9L" }, aim9m = { "AIM-9M", "AIM-9M" }, aim7f = { "AIM-7F", "AIM-7F" }, aim7m = { "AIM-7M", "AIM-7M" },
+  aspide = { "Aspide-1A", "Aspide-1A" }, pl8 = { "PL-8B", "PL-8B" }, pl5 = { "PL-5B", "PL-5B" }, fab500 = { "FAB-500M-62", "FAB-500M-62" },
+  mk84 = { "Mk 84", "Mk 84" }, b2503 = { "250-3", "250-3" }, ffar = { "FFAR", "FFAR" },
 }
 for k, v in pairs(AW) do add("aw." .. k, v[1], v[2]) end
 -- 高超音速战术核导弹（Nuke.lua / 客户端 Nuke.lua）
@@ -550,6 +606,15 @@ add("nuke.det", "核爆", "Nuclear detonation")
 add("nuke.fallout", "辐射区：快离开", "Radiation zone: get out")
 add("nuke.feed", "核打击", "nuclear strike")
 add("nuke.tag", "☢ 爆心", "☢ Ground zero")
+-- 地面防空车的雷达开关（0，原来 Alt+R；用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」）
+add("grad.on", "雷达打开：搜索中（开着在发射，敌机的告警器看得到你）", "Radar ON: searching (emitting — enemy RWRs can see you)")
+add("grad.off", "雷达关闭：敌机的告警器看不到你，你也看不到雷达目标", "Radar OFF: enemy RWRs can't see you, and you get no radar contacts")
+-- 挂着核弹出击（用户 11-28 夜「然后挂载核弹的飞机要在召唤界面有核弹标识 部署要全场响警报」）
+add("nuke.bomberFoe", "⚠ 敌方核轰炸机升空 ⚠", "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠")
+add("nuke.bomberFoeSub", "{1} 挂着核弹 · 在它发射前打下来", "{1} is carrying a nuke · shoot it down before it launches")
+add("nuke.bomberOurs", "☢ 我方核轰炸机出动", "☢ Friendly nuclear bomber airborne")
+add("nuke.bomberOursSub", "{1} 挂着核弹 · 掩护它", "{1} is carrying a nuke · escort it")
+add("nuke.badge", "挂核弹", "Nuke")
 add("preset.sead", "防空压制", "SEAD")
 add("hangar.empty", "不挂", "Empty")
 add("hangar.pick", "点白圈选一个挂点", "Pick a hardpoint")
@@ -563,6 +628,7 @@ add("hangar.symOn", "左右对称：开", "Symmetric: ON")
 add("hangar.symOff", "左右对称：关", "Symmetric: OFF")
 add("hangar.back", "返回", "BACK")
 add("hangar.save", "保存", "SAVE")
+add("hangar.modified", "（已改）", " (modified)")
 add("preset.sdb", "小直径炸弹", "Small Diameter Bombs")
 add("wcat.gun", "航炮", "Cannon")
 add("wcat.aam", "空空导弹", "Air-to-Air Missile")
@@ -589,6 +655,9 @@ add("air.passenger", "（乘客）", "(passenger)")
 add("air.ab", "加力", "AFTERBURNER")
 add("air.missile", "导弹来袭", "MISSILE")
 add("air.oob", "返回作战区域", "RETURN TO BATTLE AREA")
+add("air.oobT", "返回作战区域  {1}", "RETURN TO BATTLE AREA  {1}")   -- 出作战区读秒（Air.lua oobStep，读完判毁）
+add("ui.oobT", "返回战场区域  {1}", "RETURN TO BATTLE AREA  {1}")   -- 地面车开出战场区域读秒（Armor.lua）
+add("ui.oobOk", "已回到战场区域", "Back in the battle area")
 add("air.stall", "失速", "STALL")
 add("air.pullup", "拉起", "PULL UP")
 add("air.tooFast", "太快 · 收油门再落", "TOO FAST · CUT THROTTLE")
@@ -602,12 +671,14 @@ add("air.locking", "锁定中 {1}%", "LOCKING {1}%")
 add("air.locked", "已锁定", "LOCKED")
 add("air.notYet", "尚未开战", "Weapons cold")
 add("air.needLock", "未锁定", "No lock")
-add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹要雷达锁住，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
-  "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles need a radar lock; beaming breaks it) · 1-6 select · R next target · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
-add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · Alt+中键 标目标点（自动投弹）· 空格 跳伞",
-  "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · Alt+MMB mark target point (auto release) · Space bail out")
-add("air.helpHeli", "鼠标准心 决定机头朝向：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· E 升 / Q 降 · A/D 侧飞 · W/S 也能前推后拉 · Alt 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-  "Aim decides where the nose points: aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · E up / Q down · A/D sidestep · W/S also push / pull the cyclic · Alt free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
+add("air.needRadar", "需要雷达锁定（半主动雷达弹要自己的雷达一直照着目标）", "Radar lock required (semi-active radar missiles need your radar on the target)")
+add("air.madDog", "未锁定发射：导弹飞出去自己开导引头找前方的目标", "Fired without lock: the missile turns on its own seeker and searches ahead")
+add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
+  "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
+add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
+  "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out")
+add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+  "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
 -- 飞机平显（Fly.lua）：速度、高度框的标题，右侧武器栏的热诱弹；光电吊舱（P）的画面
 add("hud.spd", "速度 km/h", "SPD km/h")
 add("hud.alt", "高度 m", "ALT m")
@@ -616,12 +687,22 @@ add("eo.title", "光电吊舱", "EO POD")
 add("eo.tv", "CCD", "CCD")   -- 吊舱页面左上的模式字（跟真的瞄准吊舱一样用英文缩写：电视 CCD、热成像白热 WHOT、黑热 BHOT）
 add("eo.whot", "WHOT", "WHOT")
 add("eo.bhot", "BHOT", "BHOT")
-add("eo.sayHold", "弹已投出，吊舱一直对着目标。", "Weapon away. Keep the pod on the target.")
-add("eo.sayPoint", "已跟踪目标，左键投放。", "Target tracked. Click to release.")
-add("eo.sayArea", "移动鼠标搜索目标，滚轮放大。", "Slew to search. Wheel to zoom.")
+add("eo.sayHold", "弹已投出：吊舱一直对着目标，激光弹要照到落地。", "Weapon away. Keep the pod on target until impact.")
+add("eo.sayPoint", "已锁车跟踪（POINT），左键投放；Y 放开。", "Point track. Click to release; Y to drop the track.")
+add("eo.sayArea", "瞄准点定在地面上（AREA）。十字对着车按 Y 锁车。", "Area track on the ground. Put the cross on a vehicle and press Y.")
+add("eo.saySearch", "移动鼠标找目标，滚轮放大。", "Slew to search. Wheel to zoom.")
+add("eo.sayMask", "吊舱看不到瞄准点：激光照不到，激光弹会飞丢——转回来。", "Pod can't see the point: no laser, laser weapons will go stupid. Turn back.")
+add("eo.w.gimbal", "GIMBAL", "GIMBAL")   -- 吊舱瞄准的警告（照真的吊舱用英文缩写）：转不过去 / 被挡住 / 太远
+add("eo.w.los", "MASK", "MASK")
+add("eo.w.range", "RANGE", "RANGE")
+add("eo.point", "吊舱：锁车跟踪", "Pod: point track")
+add("eo.area", "吊舱：地面点跟踪", "Pod: area track")
+add("eo.noPoint", "十字下面没有车：瞄准点定在地面上", "No vehicle under the cross: area track on the ground")
+add("eo.lost", "吊舱跟丢了目标：退回地面点", "Pod lost the track: back to area track")
+add("eo.noLase", "没有激光照射：激光弹会按抛物线掉下去（先用吊舱 P 对准，或者锁定目标）", "No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)")
 add("eo.range", "距离", "RNG")
-add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Z] 宽 / 窄视场 · [V] 白热 / 黑热 / 电视\n[R] 换目标 · 左键 投放 / 开火 · 飞机自动保持平飞",
-  "[P] exit pod · mouse slew · wheel zoom\n[Z] wide / narrow · [V] white-hot / black-hot / TV\n[R] next target · click release / fire · autopilot holds level")
+add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Y] / 右键 锁车 ↔ 地面点 · 中键 标兴趣点\n[Z] 4 / 8 / 16 / 30 倍 · [V] 白热 / 黑热 / 电视\n左键 投放 / 开火 · 飞机自动保持平飞",
+  "[P] exit pod · mouse slew · wheel zoom\n[Y] / RMB point ↔ area track · MMB set POI\n[Z] 4 / 8 / 16 / 30× · [V] white-hot / black-hot / TV\nclick release / fire · autopilot holds level")
 -- 油量、副油箱（用户：增加油量这个东西并且可以选择挂载副油箱）
 add("air.fuel", "油 {1}%", "FUEL {1}%")
 add("air.fuelP", "油 {1}%", "Fuel {1}%")
@@ -668,6 +749,17 @@ add("coach.redeploy", "重新部署（目标太远，不算阵亡）", "Redeploy
 add("coach.brake", "刹车", "Brake")
 add("coach.hangar", "长按：回机库", "Hold: back to hangar")
 add("ui.holdHangar", "按住 H：回机库", "Hold H: back to hangar")
+-- 试驾出车前的加载画面（TestLoad.lua；用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」）
+add("tload.cap", "训练场", "Test range")
+add("tload.terrain", "正在生成地形……", "Generating terrain…")
+add("tload.stream", "正在加载周围……", "Loading the area…")
+add("tload.spawn", "正在出车……", "Bringing out the vehicle…")
+add("tload.settle", "就快好了……", "Almost ready…")
+-- 进图前先加载（12-01 深夜用户「我进地图前 先让地图预加载好再进去」）：局内出击也盖这个画面（左下角写地图名，没有名字的写「战场」）；
+--   服务器写完地形以后等客户端把出生点一带铺好的那几秒，下面一行写在等什么
+add("tload.capBattle", "战场", "Battlefield")
+add("tload.far", "正在铺出生点一带的地形……", "Building the terrain around the spawn…")
+add("tload.assets", "正在加载模型……", "Loading models…")
 add("tree.backHangar", "回到机库", "Back in the hangar")
 add("coach.drive", "前进 / 后退", "Drive")
 add("coach.steer", "转向", "Steer")
@@ -709,6 +801,8 @@ add("juice.streak", "连续击杀 {1}", "{1} kill streak")
 
 add("coach.cyclic", "前倾 / 刹车", "Tilt fwd / brake")
 add("coach.strafe", "侧飞", "Sidestep")
+add("coach.yawNose", "转机头", "Turn nose")
+add("coach.bank", "左右滚转", "Roll")
 add("coach.rockets", "火箭 / 导弹", "Rockets / missiles")
 add("coach.stowPad", "收起平板", "Close tablet")
 add("coach.telegraph", "车钟（一档一档加减速）", "Engine order")
@@ -749,8 +843,8 @@ add("coach.card.jet.1", "Shift 推油门（推满进加力），A / D 在跑道�
 add("coach.card.jet.2", "速度到 {1} km/h 按住 S 抬头离地，起落架会自动收起；W 低头、S 抬头、A / D 滚转，压坡度再拉 S 就转弯", "At {1} km/h hold S to lift off — the gear retracts by itself. W nose down, S nose up, A / D roll; bank and pull S to turn")
 add("coach.card.jet.3", "左键机炮（打机头标记那里），F 导弹（1–6 换挂载，先锁定），X 热诱弹；回去降落：G 放起落架、Ctrl 收油门、机头对着跑道，停稳就补弹修理", "LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them), F missile (1–6 stores, lock first), X flares. To land: G gear down, Ctrl throttle down, point the nose at the runway, stop to rearm and repair")
 add("coach.card.heli.1", "先等旋翼转起来（平显上的转速到 100%）", "Wait for the rotor to spin up (RPM 100% on the HUD)")
-add("coach.card.heli.2", "按住 E 升、Q 降；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 侧飞", "Hold E to climb, Q to descend; aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D sidestep")
-add("coach.card.heli.3", "速度有惯性：松杆不会马上停，按 S 往后带杆刹车。左键机炮，F 火箭 / 导弹，空格下飞机", "It keeps its momentum: hold S to flare and brake. LMB gun, F rockets / missiles, Space to get out")
+add("coach.card.heli.2", "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）", "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)")
+add("coach.card.heli.3", "速度有惯性：不会马上停，准心往上一抬机头后仰刹车。左键机炮，F 火箭 / 导弹，空格下飞机", "It keeps its momentum: aim higher to flare and brake. LMB gun, F rockets / missiles, Space to get out")
 add("coach.card.uav.1", "你端着平板遥控无人机，人还站在原地——当心被打", "You fly the drone from a tablet while standing where you are — stay covered")
 add("coach.card.uav.2", "鼠标管方向，W / S 加速减速，A / D 滚转", "The mouse steers, W / S speed, A / D roll")
 add("coach.card.uav.3", "右键 / V 切镜头、Z 变焦，F 发导弹，空格收起平板", "RMB / V camera, Z zoom, F missile, Space to put the tablet away")
@@ -764,6 +858,9 @@ add("coach.card.arty.1", "鼠标指向要打的地方，旁边写着距离和射
 add("coach.card.arty.2", "左键开炮，炮弹要飞几秒才落地", "LMB fires — shells take a few seconds to land")
 add("coach.card.arty.3", "右键放大看落点，空格离开", "RMB to zoom in, Space to leave")
 add("coach.gearAuto", "起落架已自动收起", "Gear retracted")
+-- 地形没烘焙的提示（只在 Studio 里出：Client/Stream.lua；用户 12-01「然后就是游戏现在非常的卡」）
+add("sys.unbaked", "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了", "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).")
+add("sys.perfAuto", "帧率低：左边是性能面板（按 F7 关，Mac 上是 Fn+F7）——截个图就知道卡在哪", "Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes.")
 -- 导弹视角小窗（MslCam.lua）
 add("mcam.title", "导弹视角 · {1}", "WEAPON CAM · {1}")
 add("mcam.hit", "命中", "HIT")
@@ -1031,6 +1128,9 @@ add("pass.locked", "{1}要用 R 币解锁", "{1} must be unlocked with Robux")
 add("pass.price", "R$ {1}", "R$ {1}")
 add("pass.lockTag", "解锁 R$ {1}", "UNLOCK R$ {1}")
 add("pass.thanks", "已解锁：{1}，谢谢支持！", "Unlocked: {1}. Thanks for the support!")
+add("shop.thanks", "充值成功：{1} 金币已到账，谢谢支持！", "Purchase complete: {1} coins added. Thanks for the support!")
+add("shop.saveFail", "充值的金币暂时存不进存档，Roblox 会稍后自动重试（不会重复扣款）", "Couldn't save your coins yet; Roblox will retry automatically (you won't be charged twice)")
+add("shop.notListed", "这一档还没上架", "This pack isn't on sale yet")
 add("tac.cd", "还在冷却，{1} 秒后才能再叫", "Still cooling down — {1} s")
 add("tac.teamBusy", "队友刚叫过，{1} 秒后再试", "A squadmate just called it — {1} s")
 add("tac.far", "太远了，只能叫 {1} 米以内", "Too far — max {1} m")
@@ -1055,10 +1155,43 @@ add("vw.gun100", "100 毫米炮（2A70）", "100 mm 2A70")
 add("vw.ac30aa", "30 毫米高炮（2A38M ×2）", "30 mm 2A38M ×2")
 add("vw.s57e6", "57E6 地空导弹", "57E6 SAM")
 add("vw.s9m31", "9M31 地空导弹（箭-1）", "9M31 SAM (Strela-1)")
+add("vw.sfb10", "FB-10A 地空导弹", "FB-10A SAM")
+add("aw.sfb10", "FB-10A", "FB-10A")
+add("vw.ac25g", "25 毫米六管炮", "25 mm 6-barrel cannon")
 add("aw.s9m31", "9M31 地空导弹", "9M31 SAM")
+-- 12-02 新加的防空车的炮、导弹（vw 车上的武器栏、aw 导弹来袭告警 / 击杀提示里的名字）
+add("vw.bofors40", "40 毫米博福斯炮 ×2", "40 mm Bofors ×2")
+add("vw.ac25q", "25 毫米高炮 ×4", "25 mm AA gun ×4")
+add("vw.ac30fk", "30 毫米高炮 ×2", "30 mm AA gun ×2")
+add("vw.shq17", "红旗-17 地空导弹", "HQ-17 SAM")
+add("aw.shq17", "红旗-17", "HQ-17")
+add("vw.sfk1000", "FK-1000 地空导弹", "FK-1000 SAM")
+add("aw.sfk1000", "FK-1000", "FK-1000")
+add("vw.sadats", "ADATS 导弹（MIM-146）", "MIM-146 ADATS")
+add("aw.sadats", "MIM-146 ADATS", "MIM-146 ADATS")
+add("vw.saim120", "AIM-120C 地空导弹", "AIM-120C (surface-launched)")
+add("aw.saim120", "AIM-120C", "AIM-120C")
+add("vw.sqw2", "前卫-2 地空导弹", "QW-2 SAM")
+add("aw.sqw2", "前卫-2", "QW-2")
+add("vw.sfim92", "「毒刺」地空导弹", "FIM-92 Stinger")
+add("aw.sfim92", "「毒刺」", "FIM-92 Stinger")
 add("vw.ac25", "25 毫米机关炮（KBA）", "25 mm KBA autocannon")
 add("vw.kpvt", "14.5 毫米重机枪（KPVT）", "14.5 mm KPVT HMG")
-add("veh.samNeedLock", "先按 Q 用雷达锁住一架飞机，再发射导弹", "Lock an aircraft with the radar (Q) before launching")
+add("veh.samNeedLock", "先按 Q 用雷达锁住一架飞机（或来袭的导弹、炸弹），再发射导弹", "Lock an aircraft (or an incoming missile / bomb) with the radar (Q) before launching")
+add("aa.munKill", "拦截：打掉一发来袭的敌方弹药", "Intercept: incoming enemy munition destroyed")
+add("veh.atgmElev", "导弹发射俯仰只有 −5°～+25°", "ATGM launch elevation is limited to −5°…+25°")
+add("veh.essOn", "发动机烟幕：喷 10 秒（45 秒后才能再用）", "Engine smoke: 10 s (ready again in 45 s)")
+add("veh.aglArc", "瞄准点不在榴弹发射器的射界里（车头左右各 27°）", "Target outside the grenade launchers' arcs (27° left / right of the bow)")
+add("vw.ag30", "2 × 30 毫米 AG-30M 自动榴弹发射器", "2 × 30 mm AG-30M automatic grenade launchers")
+add("vw.pkt", "7.62 毫米 PKTM 同轴机枪", "7.62 mm PKTM coaxial MG")
+-- BMPT 的 2A42 弹带（战雷维基 ussr_bmpt）
+add("ammo.t.belt", "弹带", "Belt")
+add("ammo.s.belt", "弹带", "BELT")
+add("belt.b30def", "默认弹带（AP-T / HEF-I）", "Default belt (AP-T/HEF-I)")
+add("belt.b30hei", "30 毫米榴弹弹带（HEF-I ×3 / AP-T）", "30 mm HEI belt (HEF-I×3/AP-T)")
+add("belt.b30apt", "30 毫米穿甲弹带（AP-T ×3 / HEF-T）", "30 mm AP-T belt (AP-T×3/HEF-T)")
+add("belt.b30heipd", "30 毫米近炸榴弹弹带（HE-TF）", "30 mm HEI-PD belt (HE-TF)")
+add("belt.b30apds", "30 毫米脱壳穿甲弹带（APDS ×4 / HEF-T）", "30 mm APDS belt (APDS×4/HEF-T)")
 add("aw.s57e6", "57E6 地空导弹", "57E6 SAM")
 add("vw.gun120", "120 毫米炮", "120 mm gun")
 add("vw.gun105", "105 毫米炮", "105 mm gun")
@@ -1072,6 +1205,11 @@ add("vw.gun105a5", "105 毫米炮（L7A3）", "105 mm L7A3")
 add("vw.gun105m68", "105 毫米炮（M68E1）", "105 mm M68E1")
 add("vw.gun105m60", "105 毫米炮（M68）", "105 mm M68")
 add("vw.gun73", "73 毫米炮（2A28）", "73 mm 2A28 Grom")
+add("vw.gun85", "85 毫米炮（ZiS-S-53）", "85 mm ZiS-S-53")
+add("vw.gun100s", "100 毫米炮（D-10S）", "100 mm D-10S")
+add("vw.rh202", "20 毫米机关炮（Rh 202）", "20 mm Rh 202 autocannon")
+add("vw.milan", "「米兰」反坦克导弹", "MILAN ATGM")
+add("vw.gun152k70", "152 毫米炮 / 导弹发射器（XM150）", "152 mm XM150 gun-launcher")
 add("vw.gun100d", "100 毫米炮（59 式，仿 D-10T）", "100 mm Type 59 (D-10T)")   -- 原来武器栏显示成代码名 vw.gun100d（11-26 观瞄截图里看到的）
 add("vw.gun100d69", "100 毫米炮（69 式）", "100 mm Type 69")
 add("vw.gun152", "152 毫米炮 / 导弹发射器（M81）", "152 mm M81 gun-launcher")
@@ -1079,6 +1217,12 @@ add("vw.tow2", "TOW-2 反坦克导弹", "TOW-2 ATGM")
 add("vw.malyutka", "9M14「婴儿」反坦克导弹", "9M14 Malyutka ATGM")
 add("vw.konkurs", "9M113「竞技」反坦克导弹", "9M113 Konkurs ATGM")
 add("vw.kornet", "9M133「短号」反坦克导弹", "9M133 Kornet ATGM")
+add("vw.ac30x2", "双联 30 毫米机关炮（2A42 ×2）", "Twin 30 mm 2A42 autocannons")
+add("vw.ataka", "9M120「攻击-T」反坦克导弹", "9M120 Ataka-T ATGM")
+add("vw.zpt99", "30 毫米机关炮（ZPT-99）", "30 mm ZPT-99 autocannon")
+add("vw.hj73c", "红箭-73C 反坦克导弹", "HJ-73C ATGM")
+add("vw.hj73c4", "红箭-73C 反坦克导弹（四联箱）", "HJ-73C ATGM (quad box)")
+add("vw.rkt9", "80 毫米火箭弹（九管火箭巢）", "80 mm rockets (9-tube pod)")
 add("vw.gau8", "30 毫米加特林", "30 mm Gatling")
 -- 坦克改装、爆反、主动防御（用户 11-19）
 add("aps.hit", "主动防御拦截了来袭弹（剩 {1} 发）", "APS intercepted the threat ({1} left)")
@@ -1127,8 +1271,12 @@ add("gar.opt.arat", "ARAT-1（M19 块）", "ARAT-1 (M19 tiles)")
 add("gar.opt.arat2", "ARAT-1 + ARAT-2（M32 叠装）", "ARAT-1 + ARAT-2 (M32 stacked)")
 add("gar.opt.gl5", "GL5 硬杀伤主动防护", "GL5 hard-kill APS")
 add("gar.opt.trophy", "Trophy 硬杀伤主动防护", "Trophy hard-kill APS")
+add("gar.opt.arenam", "竞技场-M 硬杀伤主动防护", "Arena-M hard-kill APS")
 add("gar.opt.lws", "激光告警 + 自动烟幕", "Laser warning + auto smoke")
 add("gar.opt.jd3", "JD-3 激光告警与对抗", "JD-3 laser warning & countermeasure")
+add("gar.opt.shtora", "「窗帘-1」光电对抗（红外干扰灯）", "Shtora-1 (IR dazzlers)")
+add("gar.d.shtora", "T-90A 的「窗帘-1」：炮两边各一个 OTShU-1-7 红外干扰灯（就是那一对红色的大灯），加激光告警。被激光照上自动打烟；指令制导的反坦克弹（陶式、HOT、攻击……靠发射架盯着弹尾的红外灯修正）进到八百多米时约一半被干扰灯骗偏。", "T-90A's Shtora-1: an OTShU-1-7 IR dazzler on each side of the gun (the pair of red lamps) plus laser warning. Laser illumination triggers auto smoke; command-guided ATGMs (TOW, HOT, Ataka…) are spoofed about half the time once within ~850 m.")
+add("kit.irJam", "「窗帘-1」干扰灯骗偏了来袭的反坦克导弹", "Shtora-1 dazzlers spoofed the incoming ATGM")
 add("gar.opt.slat", "车尾、侧后、炮塔尾部栅栏", "Rear, rear-side & bustle slat cage")
 add("gar.opt.belly", "车底防雷板", "Belly mine plate")
 add("gar.opt.plow", "全宽扫雷犁", "Full-width mine plough")
@@ -1137,8 +1285,9 @@ add("gar.d.fy2", "第二代爆反：对单装药破甲弹（火箭筒）很有�
 add("gar.d.fy4", "重型爆反（和接触-5 同一类：钢板厚、能把长杆穿甲弹打偏打断）：破甲弹剩两成多，串联导弹剩六成，穿甲弹削掉约两成（接触-5 官方说法：削掉约 20% 穿深）。每格约 45 千克（估）。", "Heavy ERA (Kontakt-5 class: thick plates that deflect and break long rods): HEAT down to ~22%, tandem missiles ~60%, APFSDS loses ~20% (Kontakt-5 official claim: ~20% penetration). About 45 kg per tile (est.).")
 add("gar.d.arat", "美军 TUSK 的 ARAT-1：M19 爆反块，每块 65 磅（约 29.5 千克，美国陆军 2020 年报道），对付火箭筒；串联装药导弹挡不住多少，对穿甲弹没用。", "US TUSK ARAT-1: M19 reactive tiles, 65 lb each (about 29.5 kg, US Army 2020), aimed at RPGs; little effect on tandem missiles, none on APFSDS.")
 add("gar.d.arat2", "TUSK II：在 M19 外面再叠一层 ARAT-2（M32，像屋顶的筒瓦），专门对付串联装药——导弹剩五成、火箭弹剩四分之一。原车自带的 M19 外面也会叠上。M32 的重量公开资料没有，按每格约 22 千克算（估）。", "TUSK II: a second ARAT-2 layer (M32, curved like roof tiles) over the M19s, made for tandem warheads — missiles down to 50%, rockets to 25%. Also stacked over the factory M19s. M32 weight is not public; ~22 kg per tile assumed (est.).")
-add("gar.d.gl5", "北方工业 GL5：炮塔四角四个发射单元、四部毫米波雷达，方位 360°、高低只到 20°（陡着砸下来的攻顶弹拦不了），雷达 100 米外开始跟踪、离车约 10 米把来袭弹打爆。每个单元一发，游戏里 45 秒补一发。", "NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. One round per unit; one refill every 45 s in game.")
-add("gar.d.trophy", "拉斐尔 Trophy（美军 M1A2 SEPv2、陆战队 M1A1 装过）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，同一个发射器两发至少隔 1.5 秒。加重约 5000 磅（2.3 吨），美军试验发现炮塔失衡、转得慢（这里炮塔转速 −10%）。每个发射器带几发没公开，按 4 发算。", "Rafael Trophy (fitted to US Army M1A2 SEPv2 and USMC M1A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 4 assumed.")
+add("gar.d.gl5", "北方工业 GL5：炮塔四角四个发射单元、四部毫米波雷达，方位 360°、高低只到 20°（陡着砸下来的攻顶弹拦不了），雷达 100 米外开始跟踪、离车约 10 米把来袭弹打爆。北方工业说要装 99 式（公开资料只到这一步，估）。每个单元一发，游戏里 60 秒补一发；只拦火箭弹、导弹。", "NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. NORINCO says it is meant for the Type 99 (public sources go no further; estimated). One round per unit; one refill every 60 s in game; rockets and missiles only.")
+add("gar.d.trophy", "拉斐尔 Trophy（美军 M1A2 SEPv2 / SEPv3、陆战队 M1A1、德军豹 2A7A1 装）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，拦截时发射器转过去打一锥爆炸成形弹丸，同一个发射器两发至少隔 1.5 秒。加重约 5000 磅（2.3 吨），美军试验发现炮塔失衡、转得慢（这里炮塔转速 −10%）。每个发射器带几发没公开，游戏里按 2 发、60 秒补一发；只拦火箭弹、导弹。", "Rafael Trophy (fitted to US Army M1A2 SEPv2 / SEPv3, USMC M1A1 and German Leopard 2A7A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage; a launcher swings round and fires a cone of explosively formed pellets, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 2 per launcher in game, one refill every 60 s; rockets and missiles only.")
+add("gar.d.arenam", "KBM 竞技场-M（T-90M、T-72B3M，2025～2026 年报道装车）：炮塔座圈一圈往外上斜的对抗弹发射盒、炮塔顶上一根桅杆雷达；来袭弹进了跟踪距离，那一扇区的对抗弹往上抛到它上方炸开、往下打。只管前方 270°（后面 90° 不管）、高低只到 20°。游戏里四个扇区各 2 发、60 秒补一发；只拦火箭弹、导弹。重约 1.3 吨（估）。", "KBM Arena-M (T-90M, T-72B3M; reported fitted 2025–2026): a ring of outward-angled countermeasure boxes round the turret ring and a mast radar on the roof; when a threat comes in, that sector's munition is thrown above it and bursts downwards. Covers the front 270° only (not the rear 90°) and up to 20° elevation. Two rounds per sector, four sectors, one refill every 60 s in game; rockets and missiles only. About 1.3 t (est.).")
 add("gar.d.lws", "激光告警接收机：激光制导的导弹 / 炸弹一照上你就报警、报方向，自动打一组烟幕弹——烟幕挡住激光照射点，导弹丢了目标。约 60 千克（估）。", "Laser warning receivers: warn and give a bearing as soon as a laser-guided missile or bomb is aimed at you, and fire a smoke salvo automatically — the smoke hides the laser spot and the missile loses lock. About 60 kg (est.).")
 add("gar.d.jd3", "99A 的 JD-3：激光告警 + 激光压制（干扰对方的激光照射）+ 自动烟幕。公开资料很少，游戏里按：报警、自动打烟，并有约四成五的机会直接让来袭导弹丢失目标（估）。约 120 千克（估）。", "The 99A's JD-3: laser warning + laser countermeasure (jamming the designator) + auto smoke. Little is public; in game it warns, fires smoke, and has about a 45% chance to break the missile's lock outright (est.). About 120 kg (est.).")
 add("gar.d.slat", "车尾、侧面后段（发动机舱外）、炮塔尾部后面离车身约半米的一排扁钢条：火箭弹（单装药破甲）打在上面，约一半被卡坏引信、不炸（维基百科：大约挡下 50%）；对导弹、炮弹没用。约 650 千克（估）。", "Flat steel bars about half a metre off the hull rear, rear sides (engine bay) and turret bustle: roughly half of single-charge rockets hitting them have their fuze crushed and fail to detonate (Wikipedia: about 50%); no effect on missiles or shells. About 650 kg (est.).")
@@ -1174,6 +1323,8 @@ add("air.outCone", "目标不在发射角度内", "Target outside launch angle")
 add("vh.era", "爆反 {1}/{2}", "ERA {1}/{2}")
 add("vh.aps", "拦截 {1}/{2}", "APS {1}/{2}")
 add("vw.ac30", "30 毫米机关炮", "30 mm autocannon")
+add("vw.ac2a42", "30 毫米机关炮（2A42）", "30 mm 2A42 autocannon")
+add("snow.peaksMissing", "雪山的山体模型没导入：{1}（那几座山不画，飞机也不会撞）", "Snow peak models not imported: {1} (those mountains are not drawn and aircraft will not hit them)")
 add("vw.ac35", "35 毫米高炮", "35 mm AA gun")
 add("vw.vulcan", "20 毫米加特林", "20 mm Gatling")
 add("vw.coax", "并列机枪", "Coaxial MG")
@@ -1196,22 +1347,87 @@ add("dir.5", "西南", "SW")
 add("dir.6", "西", "W")
 add("dir.7", "西北", "NW")
 
+-- 语言列表（设置里的顺序；name 用这种语言自己的写法）
+Lang.LIST = {
+  { code = "zh", name = "简体中文" }, { code = "zh-TW", name = "繁體中文" }, { code = "en", name = "English" },
+  { code = "ja", name = "日本語" }, { code = "ko", name = "한국어" }, { code = "ru", name = "Русский" },
+  { code = "de", name = "Deutsch" }, { code = "fr", name = "Français" }, { code = "es", name = "Español" }, { code = "pt", name = "Português" },
+}
+local VALID = {}
+for _, l in ipairs(Lang.LIST) do VALID[l.code] = true end
+function Lang.valid(code) return VALID[code] == true end
+function Lang.nameOf(code)
+  for _, l in ipairs(Lang.LIST) do if l.code == code then return l.name end end
+  return tostring(code)
+end
+function Lang.nextOf(code)   -- 界面上的语言键：按 LIST 的顺序换下一种
+  for i, l in ipairs(Lang.LIST) do if l.code == code then return Lang.LIST[i % #Lang.LIST + 1].code end end
+  return Lang.LIST[1].code
+end
+function Lang.isZh(lang) return lang == "zh" or lang == "zh-TW" end
+-- Roblox 的 LocaleId（zh-cn、zh-tw、ja-jp、pt-br……）→ 这里的语言
+local LOCALE = { ["zh-cn"] = "zh", ["zh-cjv"] = "zh", ["zh-hans"] = "zh", ["zh-sg"] = "zh",
+  ["zh-tw"] = "zh-TW", ["zh-hk"] = "zh-TW", ["zh-mo"] = "zh-TW", ["zh-hant"] = "zh-TW",
+  ja = "ja", ko = "ko", ru = "ru", de = "de", fr = "fr", es = "es", pt = "pt" }
 function Lang.pick(localeId)
-  if type(localeId) == "string" and string.sub(string.lower(localeId), 1, 2) == "zh" then return "zh" end
-  return "en"
+  if type(localeId) ~= "string" then return "en" end
+  local id = string.lower(localeId)
+  if LOCALE[id] then return LOCALE[id] end
+  local two = string.sub(id, 1, 2)
+  if two == "zh" then return "zh" end
+  return LOCALE[two] or "en"
+end
+-- 别的语言的译文包：{ k = { [键] = 译文 }, p = { [英文原文] = 译文 } }（繁中的 p 按简体原文查）；第一次用到时 require，没有记 false
+local packs = {}
+local function pack(lang)
+  local pk = packs[lang]
+  if pk == nil then
+    pk = false
+    local ok, r = pcall(function()
+      local here = script and script.Parent
+      local folder = here and here:FindFirstChild("LangPacks")
+      local ms = folder and folder:FindFirstChild(lang)
+      return ms and require(ms)
+    end)
+    if ok and type(r) == "table" then pk = r end
+    packs[lang] = pk
+  end
+  return pk or nil
+end
+Lang.pack = pack
+-- 代码里的中英对照（G.L(中, 英)）：中文、英文原样；繁中按简体查、别的语言按英文查，查不到退回原文
+function Lang.pair(lang, zh, en)
+  if lang == "zh" then return zh end
+  if lang == "en" or lang == nil then return en end
+  local P = pack(lang)
+  local p = P and P.p
+  if lang == "zh-TW" then return (p and zh and p[zh]) or zh end
+  return (p and en and p[en]) or en
 end
 
 -- 地图专用的说法（据点名、阵营名……）：键后面加「@地图」（"point.A@desert"）；客户端换地图时设 Lang.mapId（init.client.lua）
 Lang.mapId = nil
 local function tr(lang, key)
-  local T = (lang == "zh") and ZH or EN
   local mid = Lang.mapId
+  if lang == "zh" or lang == "en" or lang == nil then
+    local T = (lang == "zh") and ZH or EN
+    if mid and type(key) == "string" then
+      local k2 = key .. "@" .. mid
+      local v = T[k2] or ZH[k2]
+      if v then return v end
+    end
+    return T[key] or ZH[key] or EN[key] or tostring(key)
+  end
+  -- 别的语言：译文包里的；没有的繁中退回简体、别的退回英文
+  local P = pack(lang)
+  local K = P and P.k
+  local FB = (lang == "zh-TW") and ZH or EN
   if mid and type(key) == "string" then
     local k2 = key .. "@" .. mid
-    local v = T[k2] or ZH[k2]
+    local v = (K and K[k2]) or FB[k2] or ZH[k2]
     if v then return v end
   end
-  return T[key] or ZH[key] or EN[key] or tostring(key)
+  return (K and K[key]) or FB[key] or EN[key] or ZH[key] or tostring(key)
 end
 
 function Lang.t(lang, key, ...)
@@ -1376,41 +1592,6 @@ add("gm.desc.tac_none", "不装", "None")
 add("gm.desc.tac_light", "战术手电：照亮前面，夜里好用；腰射稍稳", "Weapon light: lights the way at night; steadier hip-fire")
 add("gm.desc.tac_peq", "可见激光：腰射准很多，但别人也看得见那道光", "Visible laser: far better hip-fire, but enemies see the beam")
 
----------------------------------------------------------------- 城市图「钢城」（MapCity.lua，地图 id city，用户 11-26「做一个两边带机场的城市地图吧」）：据点、阶段、出生点（键后面加 @city）
-add("faction.sub@city", "钢城 · 城市装甲战", "STEEL CITY · URBAN ARMOR")
-add("faction.atk.role@city", "进攻  ·  从南边打进城", "ATTACK  ·  PUSH IN FROM THE SOUTH")
-add("faction.def.role@city", "防守  ·  守住城区", "DEFEND  ·  HOLD THE CITY")
-add("faction.atk.desc@city", "从南边的主基地出发（车场、直升机坪、跑道都在基地里）：先拿下钢厂 A，再打公园 B、中央广场 C、火车站 D，最后攻下北边的电视塔 E。街道窄、楼挡视线，注意转角和楼缝；树撞得倒，炮弹打得塌楼。",
-  "Roll out of the southern main base (motor pool, helipads and runway are all inside): take Steel Works A, then the Park B, Central Square C and the Rail Station D, and finally the TV Tower E in the north. Narrow streets and buildings block sight: watch corners and gaps. Trees fall when rammed; shells can bring buildings down.")
-add("point.A@city", "A 钢厂", "A Steel Works")
-add("point.B@city", "B 公园", "B Park")
-add("point.C@city", "C 中央广场", "C Central Square")
-add("point.D@city", "D 火车站", "D Rail Station")
-add("point.E@city", "E 电视塔", "E TV Tower")
-add("spawn.redbase@city", "攻方主基地（营区、车场、直升机）", "Main Base (camp, motor pool, helos)")
-add("spawn.af2@city", "攻方主基地机场（固定翼）", "Main Base Airfield (jets)")
-add("spawn.camp@city", "守方主基地（营区、车场、直升机）", "Main Base (camp, motor pool, helos)")
-add("operation.day@city", "钢城突击", "STEEL CITY ASSAULT")
-add("stage.factory@city", "拿下钢厂", "TAKE THE STEEL WORKS")
-add("stage.factory.atk@city", "冲进南边的厂区，拿下钢厂 A", "Break into the works yard and take A")
-add("stage.factory.def@city", "守住钢厂 A，别让敌人进城", "Hold the Steel Works A, keep them out of the city")
-add("stage.factory.short@city", "钢厂", "WORKS")
-add("stage.park@city", "夺取公园", "TAKE THE PARK")
-add("stage.park.atk@city", "穿过树林，拿下公园 B（树撞得倒）", "Push through the trees and take Park B (trees fall when rammed)")
-add("stage.park.def@city", "守住公园 B", "Hold Park B")
-add("stage.park.short@city", "公园", "PARK")
-add("stage.square@city", "攻占中央广场", "TAKE THE SQUARE")
-add("stage.square.atk@city", "打到城中心，拿下中央广场 C", "Fight to the center and take Central Square C")
-add("stage.square.def@city", "守住中央广场 C，巷战拖住敌人", "Hold Central Square C street by street")
-add("stage.square.short@city", "广场", "SQUARE")
-add("stage.station@city", "夺取火车站", "TAKE THE STATION")
-add("stage.station.atk@city", "拿下火车站 D（货车厢后面能藏车）", "Take the Rail Station D (wagons give cover)")
-add("stage.station.def@city", "守住火车站 D", "Hold the Rail Station D")
-add("stage.station.short@city", "车站", "STATION")
-add("stage.tower@city", "攻下电视塔", "TAKE THE TV TOWER")
-add("stage.tower.atk@city", "最后一个：拿下北边的电视塔 E，结束战斗", "Last one: take the TV Tower E in the north to win")
-add("stage.tower.def@city", "最后一道防线：死守电视塔 E", "Last line: hold the TV Tower E at all costs")
-add("stage.tower.short@city", "电视塔", "TOWER")
 
 ---------------------------------------------------------------- 雪山（MapSnow.lua，地图 id snow；用户 11-26 晚「我要求你做一个雪山地图 一定要做到极高质量」）
 add("map.snow.name", "雪山", "SNOW PEAKS")
@@ -1454,45 +1635,52 @@ add("stage.pass.atk@snow", "最后一个：拿下北边的山口检查站 E，�
 add("stage.pass.def@snow", "最后一道防线：死守山口 E（两边山肩居高临下）", "Last line: hold the Pass E — the shoulders on both sides look down on the road")
 add("stage.pass.short@snow", "山口", "PASS")
 
----------------------------------------------------------------- 沙漠图「沙海」（MapSands.lua，地图 id sands）：据点、阶段、出生点、阵营说明换成沙漠的说法（键后面加 @sands）
-add("faction.sub@sands", "海湾风暴 · 沙漠装甲突击", "SEA OF SAND · ARMORED ASSAULT")   -- 英文别叫 DESERT STORM：另一张沙漠图叫这个
-add("faction.atk.role@sands", "进攻  ·  装甲突击", "ATTACK  ·  ARMORED ASSAULT")
-add("faction.def.role@sands", "防守  ·  纵深防御", "DEFEND  ·  DEFENSE IN DEPTH")
-add("faction.atk.desc@sands", "从南边的前进基地、前进机场北上：越过边境沙墙拿下哨所 A，再打油田 B、镇子 C、空军基地 D，最后攻下岩岭上的指挥部 E。每个阶段都能在目标前面的攻击出发阵地出生。每阵亡一人兵力少 1，兵力打光就输。",
-  "Push north from the forward base and airstrip: breach the border berm and take Outpost A, then the Oilfield B, Town C and Airbase D, and finally Command E on the ridge. Spawn at the assault position in front of each objective. Every death costs one reinforcement; run out and you lose.")
-add("point.A@sands", "A 边境哨所", "A Border Post")
-add("point.B@sands", "B 油田", "B Oilfield")
-add("point.C@sands", "C 镇子", "C Town")
-add("point.D@sands", "D 空军基地", "D Airbase")
-add("point.E@sands", "E 岭上指挥部", "E Ridge Command")
-add("spawn.redbase@sands", "攻方主基地（营区、车场、直升机）", "Main Base (camp, motor pool, helos)")
-add("spawn.af2@sands", "攻方主基地机场（固定翼）", "Main Base Airfield (jets)")
-add("spawn.camp@sands", "守方主基地（营区、车场、直升机）", "Main Base (camp, motor pool, helos)")
+---------------------------------------------------------------- 阿哈加尔（MapHoggar.lua，地图 id hoggar；用户 12-01「目前这个雪山图太卡了 删掉」「根据阿哈加尔山做一个坦克战的地图吧」）
+add("map.hoggar.name", "阿哈加尔", "AHAGGAR")
+add("map.hoggar.mode", "沙漠突破", "DESERT BREAKTHROUGH")
+add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 6 × 6 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒", "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down")
+add("faction.sub@hoggar", "阿哈加尔 · 沙丘海装甲战", "AHAGGAR · DUNE SEA ARMOR")
+add("faction.atk.role@hoggar", "进攻  ·  从南边打进沙丘海", "ATTACK  ·  PUSH NORTH ACROSS THE DUNES")
+add("faction.def.role@hoggar", "防守  ·  守住北边的沙丘", "DEFEND  ·  HOLD THE NORTHERN DUNES")
+add("faction.atk.desc@hoggar", "从南边的洼地出发：先拿下南洼地 A，再打西边的高丘 B、中间的丘顶 C、东边的深洼 D，最后是北丘肩 E。沙丘之间互相看不见：车体藏在丘顶后面打，大石头是打不穿的掩体；固定翼在空中出生。", "Start from the southern basin: take South Basin A, then West Heights B, Central Crest C, East Hollow D, and finally North Shoulder E. The dunes block line of sight: fight hull-down behind the crests and use the big rocks, which no shell goes through. Fixed-wing aircraft spawn in the air.")
+add("faction.def.desc@hoggar", "守住沙丘海：南洼地 A、西高丘 B、中央丘顶 C、东深洼 D、北丘肩 E 一个一个守。占着丘顶往下打，大石头后面能藏车。", "Hold the dune sea point by point: South Basin A, West Heights B, Central Crest C, East Hollow D and North Shoulder E. Fire down from the crests; the big rocks can hide a tank.")
+add("point.A@hoggar", "A 南洼地", "A South Basin")
+add("point.B@hoggar", "B 西高丘", "B West Heights")
+add("point.C@hoggar", "C 中央丘顶", "C Central Crest")
+add("point.D@hoggar", "D 东深洼", "D East Hollow")
+add("point.E@hoggar", "E 北丘肩", "E North Shoulder")
+add("spawn.redbase@hoggar", "攻方出生点（车、直升机）", "Attacker spawn (vehicles, helos)")
+add("spawn.af2@hoggar", "攻方固定翼（空中出生）", "Attacker jets (air spawn)")
+add("spawn.camp@hoggar", "守方出生点（车、直升机）", "Defender spawn (vehicles, helos)")
+add("operation.day@hoggar", "阿哈加尔突破", "AHAGGAR BREAKTHROUGH")
+add("stage.oasis@hoggar", "拿下南洼地", "TAKE THE SOUTH BASIN")
+add("stage.oasis.atk@hoggar", "下到南边的洼地里，拿下 A（四周的石头堆能藏车）", "Drop into the southern basin and take A (the rock piles around it hide tanks)")
+add("stage.oasis.def@hoggar", "守住南洼地 A，别让敌人翻过第一道沙丘", "Hold South Basin A, keep them from crossing the first dune line")
+add("stage.oasis.short@hoggar", "南洼地", "S. BASIN")
+add("stage.assekrem@hoggar", "夺取西高丘", "TAKE THE WEST HEIGHTS")
+add("stage.assekrem.atk@hoggar", "爬上西边的高丘，拿下 B", "Climb the western heights and take B")
+add("stage.assekrem.def@hoggar", "守住西高丘 B：丘顶上看得远，压住南边的洼地", "Hold West Heights B: the crest overlooks the basin to the south")
+add("stage.assekrem.short@hoggar", "西高丘", "W. HEIGHTS")
+add("stage.ksar@hoggar", "攻占中央丘顶", "TAKE THE CENTRAL CREST")
+add("stage.ksar.atk@hoggar", "翻上中间的丘顶，拿下 C（丘顶开阔，靠石头掩护）", "Push up the central crest and take C (it is open up there, use the rocks)")
+add("stage.ksar.def@hoggar", "守住中央丘顶 C，在石头后面打", "Hold Central Crest C from behind the rocks")
+add("stage.ksar.short@hoggar", "中央丘顶", "CREST")
+add("stage.dam@hoggar", "夺取东深洼", "TAKE THE EAST HOLLOW")
+add("stage.dam.atk@hoggar", "下到东边的深洼里，拿下 D（四面坡上都可能有人往下打）", "Descend into the eastern hollow and take D (expect fire from every slope above)")
+add("stage.dam.def@hoggar", "守住东深洼 D", "Hold East Hollow D")
+add("stage.dam.short@hoggar", "东深洼", "E. HOLLOW")
+add("stage.bordj@hoggar", "攻下北丘肩", "TAKE THE NORTH SHOULDER")
+add("stage.bordj.atk@hoggar", "最后一个：拿下北边的丘肩 E，结束战斗", "Last one: take North Shoulder E to win")
+add("stage.bordj.def@hoggar", "最后一道防线：死守北丘肩 E", "Last line: hold North Shoulder E")
+add("stage.bordj.short@hoggar", "北丘肩", "N. SHOULDER")
+add("place.hoggar", "阿哈加尔", "Ahaggar")
+
 add("spawn.af3", "守方主基地机场（固定翼）", "Main Base Airfield (jets)")
-add("spawn.afield@sands", "空军基地（战斗机）", "Airbase (jets)")
-add("hud.tip.3@sands", "地图上的载具生成点按 E 生成坦克、装甲车、直升机和飞机，走过去按 E 上车。", "Press E at a vehicle pad to spawn tanks, APCs, helicopters and jets; walk up and press E to get in.")
-add("operation.opening@sands", "夜间突击", "NIGHT ASSAULT")
 -- 用户 11-25 昼夜更替：开场名字按钟点（Operation.lua）
 add("operation.dawn", "拂晓突击", "DAWN ASSAULT")
-add("operation.day", "沙海突击", "DESERT ASSAULT")
+add("operation.day", "白昼突击", "DAYLIGHT ASSAULT")
 add("operation.dusk", "黄昏突击", "DUSK ASSAULT")
 add("operation.night", "夜间突击", "NIGHT ASSAULT")
-add("stage.border@sands", "突破边境", "BREACH THE BORDER")
-add("stage.border.atk@sands", "越过沙墙和反坦克壕，拿下边境哨所 A", "Cross the berm and the tank ditch, take Border Post A")
-add("stage.border.def@sands", "守住边境哨所 A，把敌人挡在沙墙外", "Hold Border Post A and stop them at the berm")
-add("stage.border.short@sands", "边境", "BORDER")
-add("stage.oil@sands", "夺取油田", "TAKE THE OILFIELD")
-add("stage.oil.atk@sands", "拿下油田 B（油井在烧，小心烟里的敌人）", "Take Oilfield B (wells burning: watch the smoke)")
-add("stage.oil.def@sands", "守住油田 B", "Hold Oilfield B")
-add("stage.oil.short@sands", "油田", "OILFIELD")
-add("stage.town@sands", "攻入镇子", "TAKE THE TOWN")
-add("stage.town.atk@sands", "打进镇子，拿下据点 C", "Fight into the town and take C")
-add("stage.town.def@sands", "守住镇子 C，巷战拖住敌人", "Hold Town C street by street")
-add("stage.town.short@sands", "镇子", "TOWN")
-add("stage.airfield.atk@sands", "拿下空军基地 D", "Take Airbase D")
-add("stage.airfield.def@sands", "守住空军基地 D", "Hold Airbase D")
-add("stage.hq.atk@sands", "翻上岩岭，攻下指挥部 E，结束战斗", "Climb the ridge and take Command E to win")
-add("stage.hq.def@sands", "最后一道防线：死守岭上指挥部 E", "Last line: hold Ridge Command E at all costs")
 
 -- 战雷式伤害（用户 11-24「把整个游戏做成战雷」：乘员和模块伤害 + X 光回放；服务器 Wt.lua、客户端 WtHud.lua）
 add("wt.r.drv", "驾驶员", "Driver")
@@ -1503,13 +1691,20 @@ add("wt.rs.drv", "驾", "DRV")
 add("wt.rs.gnr", "炮", "GNR")
 add("wt.rs.cmd", "车", "CDR")
 add("wt.rs.ldr", "装", "LDR")
+add("wt.r.agl", "榴弹手", "Grenadier")   -- BMPT 车头两具 AG-17D 的射手（WtDamage lay = "bmpt"）
+add("wt.r.aglL", "左榴弹手", "Left grenadier")
+add("wt.r.aglR", "右榴弹手", "Right grenadier")
+add("wt.rs.agl", "榴", "AGL")
+add("wt.rs.aglL", "榴", "AGL")
+add("wt.rs.aglR", "榴", "AGL")
 add("wt.m.engine", "发动机", "Engine")
 add("wt.m.trans", "传动", "Transmission")
 add("wt.m.trackL", "左履带", "Left track")
 add("wt.m.trackR", "右履带", "Right track")
 add("wt.m.barrel", "炮管", "Barrel")
 add("wt.m.breech", "炮闩", "Breech")
-add("wt.m.tdrive", "炮塔驱动", "Turret drive")
+add("wt.m.tdrive", "方向机", "Traverse drive")
+add("wt.m.edrive", "高低机", "Elevation drive")
 add("wt.m.ammo", "弹药架", "Ammo rack")
 add("wt.m.ammoH", "车体弹药", "Hull ammo")
 add("wt.m.fuelL", "左油箱", "Left fuel tank")
@@ -1525,7 +1720,8 @@ add("wt.ms.trans", "传", "TRN")
 add("wt.ms.track", "履", "TRK")
 add("wt.ms.barrel", "管", "BRL")
 add("wt.ms.breech", "闩", "BRC")
-add("wt.ms.tdrive", "驱", "TRV")
+add("wt.ms.tdrive", "方", "TRV")
+add("wt.ms.edrive", "高", "ELV")
 add("wt.ms.ammo", "弹", "AMO")
 add("wt.ms.fuel", "油", "FUL")
 add("wt.dead", "阵亡", " KO")
@@ -1534,15 +1730,18 @@ add("wt.broken", "损毁", " destroyed")
 add("wt.damaged", "受损", " damaged")
 add("wt.blowout", "尾舱弹药殉爆（泄压板泄压）", "bustle ammo cooked off (blow-out panels)")
 add("wt.onFire", "起火", "set on fire")
+-- 超压（用户 12-01「加一个战雷那种的负压系统」，服务器 Wt.lua overpress）：命中提示、X 光损伤行打头一条；击毁原因；车里的人挨了；X 光写两个半径
+add("wt.ovp", "超压", "overpressure")
 add("wt.kill", "已击毁", "Target destroyed")
 add("wt.killAmmo", "已击毁——弹药殉爆", "Destroyed — ammo detonation")
 add("wt.killFire", "已击毁——烧毁", "DESTROYED — BURNED OUT")
+add("wt.killOvp", "已击毁——超压", "Destroyed — overpressure")
 add("wt.pen", "击穿", "PENETRATION")
 add("wt.ric", "跳弹", "RICOCHET")
 add("wt.np", "未击穿", "NON-PENETRATION")
 add("wt.hit", "命中", "HIT")
 add("wt.mm", "装甲 {1} 毫米 / 穿深 {2} 毫米", "armour {1} mm / penetration {2} mm")
-add("wt.xrTitle", "命中回放 · {1} · {2} 米", "HIT CAMERA · {1} · {2} m")
+add("wt.xrName", "{1} · {2} 米", "{1} · {2} m")   -- 命中回放左下小字的第一行：车名 · 距离
 add("wt.xrJetB", "金属射流弹 · 穿深 {1} / 等效 {2} 毫米", "METAL JET · pen {1} / eff {2} mm")
 add("wt.xrJet", "聚能射流 · 穿深 {1} / 等效 {2} 毫米", "SHAPED-CHARGE JET · pen {1} / eff {2} mm")
 add("wt.xr.fs", "长杆穿甲弹 · 杆头被啃短、钻得深 · 穿深 {1} / 等效 {2} 毫米", "APFSDS · rod erodes, goes deep · pen {1} / eff {2} mm")
@@ -1553,7 +1752,6 @@ add("wt.xr.ac", "机炮穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "AUTOCANNON
 add("wt.xr.he", "杀爆弹 · 车外炸开 · 穿深 {1} / 等效 {2} 毫米", "HE · bursts outside · pen {1} / eff {2} mm")
 add("wt.xr.hesh", "碎甲弹 · 装甲没打穿、内壁崩落 · 当量 {1} / 等效 {2} 毫米", "HESH · no hole, inner wall spalls · eq {1} / eff {2} mm")
 add("wt.xr.tandem", "串联破甲弹 · 前级先炸 · 穿深 {1} / 等效 {2} 毫米", "TANDEM HEAT · precursor first · pen {1} / eff {2} mm")
-add("wt.xrSlow", "慢放 ×0.01", "SLOW-MO ×0.01")
 add("wt.tipFire", "起火，按 Y 灭火", "ON FIRE. Press Y to extinguish")
 add("wt.tipFixing", "维修中 {1}%（按 Y 取消）", "Repairing {1}% (Y to cancel)")
 add("wt.tipFix", "有部件损坏：按 Y 维修", "Parts damaged: press Y to repair")
@@ -1562,9 +1760,20 @@ add("wt.youFire", "火势蔓延", "Fire spreading")
 add("wt.youRic", "敌弹跳开了", "Enemy shell ricocheted")
 add("wt.youNp", "装甲挡住了", "Armour held")
 add("wt.youHit", "被炸", "Hit by blast")
+add("wt.youOvp", "挨了冲击波", "Caught by the blast")
 add("wt.swap", "{1} {3} 秒后接替{2}", "{1} takes the {2} seat in {3} s")
 add("wt.swapped", "{1}已接替{2}", "{1} took the {2} seat")
 add("wt.fireOut", "火熄灭了", "Fire is out")
+add("wt.xrBurst", "连续贯穿 ×{1}", "Burst penetrations ×{1}")
+add("wt.xrOvp", "超压：100 千帕 {1} 米 · 30 千帕 {2} 米", "Overpressure: 100 kPa {1} m · 30 kPa {2} m")
+add("wt.ringHit", "炮塔座圈", "turret ring")   -- 命中回放字幕：这一发打在炮塔座圈（WtDamage.RING，12-01）
+add("drv.noNv", "这辆车没有夜视（只有昼光瞄准镜）", "This vehicle has no night vision (day sight only)")
+-- 车长、驾驶员各自的夜视（用户 11-29「车长、驾驶员的夜视没有单独做」）：望远镜里按 N 是车长的，第三人称是驾驶员的
+add("drv.noNvCmd", "车长没有夜视设备", "The commander has no night vision device")
+add("drv.noNvDrv", "驾驶员没有夜视设备", "The driver has no night vision device")
+add("drv.nvCmd", "车长夜视：%s", "Commander night vision: %s")
+add("drv.nvDrv", "驾驶员夜视：%s", "Driver night vision: %s")
+add("wt.tipAmmoFire", "弹药架起火！{1} 秒内按 Y 灭火，不然殉爆", "AMMO FIRE! Press Y in {1}s")
 add("wt.extOk", "灭火成功", "Fire extinguished")
 add("wt.fixed", "维修完成", "Repairs complete")
 add("wt.noFix", "没有要修的部件", "Nothing to repair")
@@ -1603,6 +1812,10 @@ add("wta2.sum", "带 {1} / {2} 发", "{1} / {2} rounds")
 add("wta2.rack", "待发弹架 {1} 发", "ready rack {1}")
 add("wta2.less", "少带弹：弹架不容易殉爆", "fewer rounds: less ammo detonation")
 add("wta2.locked", "没研究", "not researched")
+-- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：配弹窗口的表头、战斗里弹药名牌上
+add("wta2.penHead", "穿深（0 / 500 / 1000 / 2000 米）", "Penetration (0 / 500 / 1000 / 2000 m)")
+add("wta.pen", "穿深 {1} 毫米", "Pen {1} mm")
+-- 装甲查看器（资料卡）：鼠标指着的那一块（用户 11-28 夜「载具各个面也要鼠标光标点哪显示那一块的厚度 根据公开资料做」）
 add("wta2.def", "默认", "Default")
 add("wta2.half", "带一半", "Half")
 add("wta2.close", "好了", "Done")
@@ -1624,12 +1837,39 @@ add("xr.fuel", "油箱", "Fuel")
 add("xr.ammo", "弹药", "Ammo")
 add("xr.breech", "炮闩", "Breech")
 add("xr.barrel", "炮管", "Barrel")
-add("xr.tdrive", "炮塔驱动", "Turret drive")
+add("xr.tdrive", "方向机", "Traverse drive")
+add("xr.edrive", "高低机", "Elevation drive")
+add("xr.drives", "方向机 / 高低机", "Traverse / elevation drives")
 add("xr.optics", "观瞄", "Optics")
 add("xr.era", "爆反", "ERA")
 add("xr.other", "其他", "Other")
+add("xr.altHint", "按住 Ctrl：用鼠标指部件看名字、状态", "Hold Ctrl: point at parts to see names and status")
 add("xr.hurt", "受损", "Damaged")
 add("xr.dead", "坏了 / 阵亡", "Destroyed / KIA")
+-- 11-27「x 透视不够细节」：图例多的几类、鼠标指着的部件旁边写的名字 / 状态 / 细节
+add("xr.track", "履带 / 车轮", "Tracks / wheels")
+add("xr.troops", "载员舱", "Troop bay")
+add("xr.broken", "打坏", "Destroyed")
+add("xr.kia", "阵亡", "KIA")
+add("xr.fire", "起火", "On fire")
+add("xr.s.ok", "完好", "Intact")
+add("xr.s.hurt", "受损", "Damaged")
+add("xr.s.broken", "损毁", "Destroyed")
+add("xr.s.wounded", "受伤", "Wounded")
+add("xr.s.kia", "阵亡", "Killed")
+add("xr.s.fire", "起火", "On fire")
+add("xr.d.turbine", "燃气轮机", "Gas turbine")
+add("xr.d.diesel", "柴油机", "Diesel engine")
+add("xr.d.carousel", "转盘自动装弹机", "Carousel autoloader")
+add("xr.d.bustle", "炮塔尾舱", "Turret bustle")
+add("xr.d.hullRack", "车体弹架", "Hull rack")
+add("xr.d.cans", "弹箱", "Ammo boxes")
+add("xr.d.rounds", "{1} / {2} 发", "{1} / {2} rds")
+add("xr.d.mm", "{1} 毫米", "{1} mm")
+add("xr.n.coax", "并列机枪", "Coaxial MG")
+add("xr.n.csight", "车长周视镜", "Commander's sight")
+add("xr.n.citv", "车长热像仪", "Commander's thermal viewer")
+add("xr.n.atgm", "反坦克导弹发射架", "ATGM launcher")
 add("wt.groundFirst", "第一辆必须是地面车：先开地面车打出分、攒够 SP 才能出飞机", "Your first vehicle must be a ground vehicle — earn SP before spawning aircraft")
 add("wtm.sp", "SP {1}", "SP {1}")
 add("wtm.lineup", "出击阵容 {1} / {2}", "Lineup {1} / {2}")
@@ -1655,6 +1895,13 @@ add("wt.noScout", "只有轻型车（步战车、装甲车、防空车）能侦�
 add("wt.scoutNone", "准星附近没有看得见的敌方车辆", "No visible enemy vehicle near your crosshair")
 add("wt.scoutAgain", "这辆车刚被侦察过（{1} 秒后才能再侦察）", "That vehicle was just scouted (again in {1}s)")
 add("wt.scouted", "{1} 侦察到了 {2}", "{1} scouted a {2}")
+add("wt.tipRearm", "补给中：停在据点里，弹一发发补回来", "Resupplying: hold still in the zone")
+add("air.gunJam", "机炮过热卡壳：{1} 秒后才能再打", "Cannon jammed from overheating: {1} s to clear")
+add("air.gunJamT", "卡壳 {1} 秒", "JAMMED {1}s")
+add("air.gunHot", "过热", "OVERHEAT")
+add("wt.ffHit", "误伤友军！", "Friendly fire!")
+add("wt.ffKill", "你击毁了友军的 {1}：扣 {2} SP", "You destroyed an allied {1}: -{2} SP")
+add("wt.ffKilledBy", "你被友军 {1} 误伤击毁", "You were destroyed by friendly fire from {1}")
 add("wt.scoutKill", "侦察助攻：你侦察的 {1} 被击毁（多一次火炮支援）", "Scout assist: the {1} you scouted was destroyed (+1 artillery strike)")
 add("wt.artyNo", "防空车不能呼叫火炮支援", "SPAA cannot call artillery")
 add("wt.artyFar", "太远了（最远 {1} 米）", "Too far (max {1} m)")
@@ -1667,6 +1914,7 @@ add("wtm.destroyed", "击毁", "destroyed")
 add("wtm.shotDown", "击落", "shot down")
 add("wtm.ammoRack", "打爆弹药架", "ammo-racked")
 add("wtm.burned", "烧毁", "burned")
+add("wtm.ovp", "超压击毁", "overpressured")   -- 击杀信息：超压打死车组（12-01）
 add("wtm.awardPts", "+{1} 分", "+{1} pts")
 add("wtm.lineupTitle", "出击：点一辆车直接在车里出生", "To battle: pick a vehicle to spawn in it")
 add("wt.noPad", "本队基地没有这一型的召唤位", "No spawn pad for this vehicle at your base")
@@ -1685,6 +1933,10 @@ add("wta.p.wingL", "左翼", "left wing")
 add("wta.p.wingR", "右翼", "right wing")
 add("wta.p.tail", "尾翼", "tail")
 add("wta.p.eng", "发动机", "engine")
+add("wta.p.engL", "左发", "left engine")
+add("wta.p.engR", "右发", "right engine")
+add("wta.e.engLOff", "左发打坏", "left engine destroyed")
+add("wta.e.engROff", "右发打坏", "right engine destroyed")
 add("wta.p.fuel", "油箱", "fuel tank")
 add("wta.p.pilot", "飞行员", "pilot")
 add("wta.p.ctrl", "操纵面", "control surfaces")
@@ -1711,6 +1963,10 @@ add("wta.tWing", "断翼——飞机要掉了", "Wing lost — going down")
 add("wta.tRotor", "旋翼打断", "Rotor lost")
 add("wta.tEngDead", "发动机坏了：只能滑翔", "Engine dead: gliding")
 add("wta.tEng", "发动机受损：推力下降", "Engine damaged: less thrust")
+add("wta.tEngLDead", "左发打坏：剩一半推力", "Left engine dead: half thrust")
+add("wta.tEngRDead", "右发打坏：剩一半推力", "Right engine dead: half thrust")
+add("wta.tEngL", "左发受损", "Left engine damaged")
+add("wta.tEngR", "右发受损", "Right engine damaged")
 add("wta.tTail", "尾翼打断：俯仰失控", "Tail lost: no pitch control")
 add("wta.tTailRotor", "尾桨打断：机身打转", "Tail rotor lost: spinning")
 add("wta.tCtrl", "操纵面受损：舵不灵", "Controls damaged: sluggish")
@@ -1718,6 +1974,20 @@ add("wta.tCtrl", "操纵面受损：舵不灵", "Controls damaged: sluggish")
 ---------------------------------------------------------------- 战雷式的开飞机界面（WtFlight.lua、Radar.lua；用户 11-24 夜发了战雷的截图）
 add("wt.thr", "节流阀", "Throttle")
 add("wt.rotor", "旋翼转速", "Rotor")
+add("wt.hRotor", "转　速", "RPM")   -- 直升机平显（WtFlight 的直升机版式，用户 11-30）
+add("wt.coll", "总　距", "Collective")
+add("wt.hover", "悬　停", "Hover")
+add("wt.hoverOn", "定高", "ALT HOLD")
+add("wt.ccip", "命中计算", "CCIP")   -- 直升机平显（米-24 截图，用户 11-30）
+add("wt.chaffH", "干扰弹", "Chaff")
+add("wt.gunH", "机　炮", "Cannon")
+add("wt.auto", "自动", "AUTO")
+add("wt.ircm", "红外对抗", "IR jammer")
+add("wt.on", "开", "ON")
+add("wt.rof", "射　速", "Rate")
+add("wt.rofHi", "高", "HIGH")
+add("air.hoverOn", "悬停：开（Shift 升、Z 降，A / D 左右倾斜，W / S 前后，高度定住）", "Hover ON (Shift up, Z down, A / D bank, W / S fore-aft, altitude held)")
+add("air.hoverOff", "悬停：关", "Hover OFF")
 add("wt.ab", "加力", "WEP")
 add("wt.ias", "表　速", "IAS")
 add("wt.tas", "速　度", "TAS")
@@ -1749,6 +2019,338 @@ add("wt.radarOn", "雷达开", "RADAR ON")
 add("wt.radarRange", "雷达量程 {1} km", "Radar range {1} km")
 add("wt.mslAct", "导弹导引头已开机", "Missile seeker active")
 add("wt.dlLost", "数据链中断", "Datalink lost")
+-- 机载雷达（Radar.lua / Fly.lua，用户 11-27「飞机雷达按型号照战雷做、能用键控制雷达方向」）：照战雷手动锁——R / Alt+T 选目标、Alt+F 锁定；模式字样用真机缩写（中英一样）
+add("rd.keys", "0 开关 · 7 量程 · 8 模式 · 9 扫描", "0 on/off · 7 range · 8 mode · 9 scan")   -- 屏下两行（各 316 像素宽）
+add("rd.keys2", "←→ 左右偏转 · ↑↓ 俯仰 · - 回中 · R 选目标 · Y 锁定", "←→ slew · ↑↓ elev · - center · R target · Y lock")   -- 11-28：左右偏转不用按 Alt
+add("rd.scanT", "扫描 ±{1}° · {2} 行（一帧 {3} 秒）", "Scan ±{1}° · {2} bar (frame {3} s)")
+add("rd.modeT", "{1}：{2}", "{1}: {2}")
+add("rd.m.rws", "搜索（边搜索边测距）", "range-while-search")
+add("rd.m.tws", "边扫描边跟踪（对指定航迹打主动雷达弹不用锁定）", "track-while-scan (fire Fox-3 at the selected track without a lock)")
+add("rd.m.acm", "近战（近处第一个扫到的自动锁定）", "air combat (auto-locks the first close contact)")
+add("rd.center", "雷达天线回中", "Radar antenna centered")
+add("rd.alt", "上 {1} / 下 {2} km", "hi {1} / lo {2} km")   -- 扫描区在光标距离（量程一半）上盖住的海拔
+add("rd.noTgt", "雷达屏上没有目标", "No radar contacts")
+add("rd.isOff", "雷达关着（按 0 打开）", "Radar is off (press 0)")
+add("rd.cantSee", "雷达看不见这个目标", "The radar can't see that target")
+add("rd.lockFar", "太远，锁不上（{1} km 以内）", "Too far to lock (within {1} km)")
+-- 按 Y 锁准星附近的那架、锁不上的原因（12-01 深夜：雷达「跟摆设一样」——说清楚为什么看不见）
+add("rd.whyFov", "准星附近的目标出了雷达的视场：把机头转过去", "That target is outside the radar's field of view: turn toward it")
+add("rd.whyRange", "准星附近的目标太远，雷达还看不见", "That target is beyond radar range")
+add("rd.whyNotch", "准星附近的目标侧着飞，被雷达滤掉了（置零）", "That target is flying across you and is filtered out (notch)")
+add("rd.whyClutter", "准星附近的目标贴着地面，埋在地杂波里", "That target is hidden in ground clutter")
+-- 平显上的目标标记（Client/AirMarks.lua）：准星旁边一行「按 Y 锁定」
+add("am.lockKey", "Y 锁定", "Y  LOCK")
+add("am.locked", "已锁定", "LOCKED")
+add("am.fireKey", "F 发射", "F  FIRE")
+add("rd.lockOff", "目标偏离机头太多，转过去再锁", "Target too far off the nose — turn toward it")
+add("rd.unlock", "解除雷达锁定", "Radar lock released")
+add("rd.arr.mech", "机械扫描", "mechanically scanned")
+add("rd.arr.pesa", "无源相控阵", "passive phased array (PESA)")
+add("rd.arr.aesa", "有源相控阵", "active phased array (AESA)")
+add("rd.kind.pd", "脉冲多普勒", "pulse-Doppler")
+add("rd.kind.pulse", "脉冲", "pulse")
+add("rd.kind.pdp", "脉冲多普勒 + 脉冲", "pulse-Doppler + pulse")
+add("rd.acm.hud", "平显视场", "HUD field")
+add("rd.acm.vert", "竖扫", "vertical scan")
+add("rd.acm.vertLo", "低竖扫", "low vertical scan")
+add("rd.acm.bore", "瞄准线", "boresight")
+add("rd.acm.slew", "可挪扫描", "slewable scan")
+add("rd.acm.hmd", "头盔瞄准", "helmet sight")
+add("rd.acm.pal", "自动截获", "auto acquisition")
+-- 资料卡（TechUI）的「雷达」一节（Radars.card）
+add("tech.radar", "雷达", "Radar")
+add("tech.radar.none", "没有对空雷达", "No air-to-air radar")
+add("tech.radar.type", "{1} · {2}", "{1} · {2}")
+add("tech.radar.det", "发现距离 {1} km（真机，对战斗机迎头）· 游戏里搜索 {2} / 锁定 {3} km", "Detection {1} km (real, fighter head-on) · in game: search {2} / lock {3} km")
+add("tech.radar.est", "（估）", " (est.)")
+add("tech.radar.fov", "方位 ±{1}° · 俯仰 +{2}° / −{3}°", "Azimuth ±{1}° · elevation +{2}° / −{3}°")
+add("tech.radar.bars", "±{1}°×{2} 行", "±{1}° × {2} bar")
+add("tech.radar.far", "（量程 ×{1}）", " (range ×{1})")
+add("tech.radar.scan", "扫描 {1}（{2}°/秒，默认一帧 {3} 秒）", "Scans {1} ({2}°/s, default frame {3} s)")
+add("tech.radar.tws", "边扫边跟 {1} 批 · 同时攻击 {2} 个", "Track-while-scan {1} targets · engage {2}")
+add("tech.radar.stt", "只能单目标跟踪（没有边扫边跟）", "Single-target track only (no TWS)")
+add("tech.radar.iff", "带敌我识别（IFF）：友机在雷达屏上标出来、不能锁", "IFF: friendlies are marked on the scope and can't be locked")
+add("tech.radar.noIff", "没有敌我识别：友机和敌机在屏上一个样", "No IFF: friendlies look the same as enemies")
+add("tech.rcs", "RCS（迎头、干净构型）约 {1} m² · 被雷达发现的距离约为三代机的 {2}%", "RCS (frontal, clean) ~{1} m² · detected at ~{2}% of a 4th-gen fighter's range")
+add("rd.iffFriend", "敌我识别：友机，不能锁", "IFF: friendly, can't lock")
+add("tech.radar.acm", "近战模式：{1}", "ACM modes: {1}")
+
+-- 11-27 拆开重叠的版本（用户「把重叠的版本拆开（M1A2 / SEP / SEPv3 等）」「各维度还原一致」）：科技树原来写 base（模型、性能都借）的地面车
+--   各有了自己的型号（VehDefs 的 variant，模型借同族的）——型号名、炮名（科技树里的名字 tree.<键> 照旧自动生成）
+add("veh.m1", "M1 艾布拉姆斯", "M1 Abrams")
+add("veh.m1ip", "IPM1 艾布拉姆斯", "IPM1 Abrams")
+add("veh.m1a1hc", "M1A1 HC 艾布拉姆斯", "M1A1 HC Abrams")
+add("veh.m1a2base", "M1A2 艾布拉姆斯", "M1A2 Abrams")
+add("veh.m1a2sep", "M1A2 SEP", "M1A2 SEP")
+add("veh.m1a2sep3", "M1A2 SEPv3", "M1A2 SEPv3")
+add("vw.gun105m1", "105 毫米炮（M68A1）", "105 mm M68A1")
+add("vw.gun105ip", "105 毫米炮（M68A1）", "105 mm M68A1")
+add("vw.gun120hc", "120 毫米炮（M256）", "120 mm M256")
+add("vw.gun120a2", "120 毫米炮（M256）", "120 mm M256")
+add("vw.gun120sep", "120 毫米炮（M256）", "120 mm M256")
+add("vw.gun120sep3", "120 毫米炮（M256，弹药数据链）", "120 mm M256 (ADL)")
+add("veh.m60", "M60 主战坦克", "M60 MBT")
+add("veh.m60a1rise", "M60A1 RISE 主战坦克", "M60A1 RISE MBT")
+add("veh.leo1a1a1", "豹 1A1A1 主战坦克", "Leopard 1A1A1 MBT")
+add("veh.leo2a0", "豹 2A0 主战坦克", "Leopard 2A0 MBT")
+add("veh.leo2a5", "豹 2A5 主战坦克", "Leopard 2A5 MBT")
+add("vw.gun105m60r", "105 毫米炮（M68）", "105 mm M68")
+add("vw.gun120l44a0", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
+add("veh.ztz96base", "96 式主战坦克", "Type 96 MBT")
+add("veh.ztz96a", "96A 式主战坦克", "Type 96A MBT")
+add("veh.ztz96", "96B 式主战坦克", "Type 96B MBT")   -- 原来写「ZTZ-96 主战坦克」：这个型号就是 96B（TechTree cn_96b、TankMods.SPEC.ztz96 都是 96B），96 式拆成了 ztz96base
+add("veh.ztz99base", "99 式主战坦克", "Type 99 MBT")
+add("veh.type86", "86 式步兵战车", "Type 86 IFV")
+add("veh.t90a", "T-90A 主战坦克", "T-90A MBT")
+add("veh.m2a0", "M2 布雷德利", "M2 Bradley")
+add("veh.m2a2", "M2A2 布雷德利", "M2A2 Bradley")
+add("vw.gun125c96", "125 毫米炮（ZPT-98）", "125 mm ZPT-98")
+add("vw.gun125c99", "125 毫米炮（ZPT-98）", "125 mm ZPT-98")
+add("vw.gun125m2", "125 毫米炮（2A46M-2）", "125 mm 2A46M-2")
+add("vw.m242", "25 毫米链式炮（M242）", "25 mm M242 Bushmaster")
+add("vw.tow1", "改进型陶式反坦克导弹（BGM-71C）", "I-TOW ATGM (BGM-71C)")
+add("vw.hj73", "红箭-73 反坦克导弹", "HJ-73 ATGM")
+-- 11-27 审查改的：科技树的 M1A1（1985 年的弹、没有 ARAT：m1a1base）、M2A3 的 M242 + M919
+add("veh.m1a1base", "M1A1 艾布拉姆斯", "M1A1 Abrams")
+add("vw.gun120a1", "120 毫米炮（M256）", "120 mm M256")
+add("vw.m242m919", "25 毫米链式炮（M242，M919 贫铀弹）", "25 mm M242 Bushmaster (M919 DU)")
+
+-- 整备（Workshop.lua 外壳、WsArms.lua 挂载页；用户 11-27「整个给载具配置武器的系统 做的很粗糙 我需要非常艺术经验的效果 参考战雷」）
+add("ws.back", "机库", "Hangar")
+add("ws.tab.arms", "挂载", "Loadout")
+add("ws.tab.ammo", "弹药", "Ammo")
+add("ws.tab.mods", "改装", "Mods")
+add("ws.tab.crew", "乘员", "Crew")
+add("ws.tab.skin", "涂装", "Camo")
+add("ws.tab.info", "资料", "Stats")
+add("ws.sub", "{1} · {2} 级 · BR {3}", "{1} · Rank {2} · BR {3}")
+add("ws.autosave", "自动保存", "Autosave")
+add("ws.saved", "已保存", "Saved")
+add("ws.saveFail", "没存上 · 重试", "Not saved · retry")
+add("ws.hint", "拖动转 · 滚轮缩放 · 右键返回", "Drag to orbit · Wheel to zoom · Right-click to go back")
+add("ws.schemes", "方案", "PRESETS")
+add("ws.mine", "我的方案", "MY LOADOUTS")
+add("ws.mineN", "我的 {1}", "Custom {1}")
+add("ws.mineEmpty", "存当前", "Save current")
+add("ws.mineOver", "覆盖成现在这套", "Overwrite with current")
+add("ws.mineClear", "清空", "Clear")
+add("ws.mineModded", "我的 {1} · 改过", "Custom {1} · modified")
+add("ws.presetModded", "照「{1}」改过 {2} 个挂点", "{1} · {2} stations changed")
+add("ws.presetExact", "{1} · 预设", "{1} · preset")
+add("ws.custom", "自定义", "Custom")
+add("ws.modTag", "已改", "MOD")
+add("ws.modShort", "{1}（已改 {2}）", "{1} (modified {2})")
+add("ws.modShort0", "（已改）", " (modified)")
+add("ws.schemeRow", "方案 · {1}", "Loadout · {1}")
+add("ws.undo", "撤销", "Undo")
+add("ws.station", "挂点 {1}", "Station {1}")
+add("ws.sep", "、", ", ")
+add("ws.now", "现在：{1}", "now: {1}")
+add("ws.emptyNow", "空", "empty")
+add("ws.more", "还有 {1} 种", "{1} more")
+add("ws.tapAgain", "再点一下装上", "Tap again to fit")
+add("ws.pick", "选挂点 · 悬停预览", "Pick a station · hover to preview")
+add("ws.pickTouch", "选挂点 · 点两下装上", "Pick a station · tap twice to fit")
+add("ws.manifest", "挂载清单", "LOADOUT")
+add("ws.manifestEmpty", "什么都没挂", "Nothing fitted")
+add("ws.none", "不挂", "Empty")
+add("ws.noneSub", "空挂点", "Empty station")
+add("ws.equipped", "已装", "FITTED")
+add("ws.empty", "空", "Empty")
+add("ws.mixed", "两边不一样", "Asymmetric")
+add("ws.bay", "弹舱", "BAY")
+add("ws.unitFuel", "油", "fuel")
+add("ws.unitRk", "发", "rkts")
+add("ws.tubes", "{1} 发", "{1} rkts")
+add("ws.gun", "航炮", "CANNON")
+add("ws.gunFixed", "固定武器", "Fixed")
+add("ws.flares", "干扰弹", "FLARES")
+add("ws.flaresLocked", "未研究", "Not researched")
+add("ws.flaresHow", "去改装研究", "Research in Mods")
+add("ws.flaresOn", "热焰弹", "Flares")
+add("ws.flaresAuto", "自动配", "Automatic")
+add("ws.sym", "左右对称", "Symmetric")
+add("ws.noStations", "这一型没有挂点", "No hardpoints")
+for k, v in pairs({ tip = { "翼尖", "Wingtip" }, outer = { "外侧", "Outboard" }, mid = { "中段", "Mid-wing" }, inner = { "内侧", "Inboard" },
+  wing = { "翼下", "Underwing" }, glove = { "翼套", "Glove" }, ctr = { "机腹中线", "Centerline" }, body = { "机身", "Fuselage" },
+  duct = { "进气道下", "Intake" }, stub = { "短翼", "Stub wing" }, tun = { "机腹通道", "Tunnel" }, fus = { "机身", "Fuselage" },
+  bay = { "主弹舱", "Main bay" }, bayS = { "侧弹舱", "Side bay" }, gen = { "挂点", "Station" } }) do add("ws.pos." .. k, v[1], v[2]) end
+add("ws.thisSet", "当前挂载", "CURRENT LOADOUT")
+add("ws.ext", "外挂重量", "Stores weight")
+add("ws.drag", "阻力 ΔCD0", "Drag ΔCD0")
+add("ws.mass", "起飞重量", "Takeoff weight")
+add("ws.heavy", "相对重量", "Relative weight")
+add("ws.heavyVal", "{1}%", "{1}%")
+add("ws.perf", "性能 · 比空挂", "PERFORMANCE · VS. CLEAN")
+add("ws.perfPv", "性能 · 换上以后", "PERFORMANCE · IF FITTED")
+add("ws.colBase", "空挂", "Clean")
+add("ws.colCur", "现在", "Now")
+add("ws.colNew", "换上", "Fitted")
+add("ws.colD", "差", "Δ")
+add("ws.vAB", "极速 · 加力 km/h", "Top speed · AB km/h")
+add("ws.vMil", "极速 · 军推 km/h", "Top speed · mil km/h")
+add("ws.tw", "推重比", "Thrust / weight")
+add("ws.str", "持续转弯 °/s", "Sustained turn °/s")
+add("ws.roc", "最大爬升 m/s", "Max climb m/s")
+add("ws.wl", "翼载 kg/m²", "Wing loading kg/m²")
+add("ws.vMax", "极速 km/h", "Top speed km/h")
+add("ws.endurRow", "巡航续航", "Cruise endurance")
+add("ws.minutes", "{1} 分钟", "{1} min")
+add("ws.perfNote", "1000 m · 不含改装", "1,000 m · no mods")
+add("ws.fuel", "内油", "INTERNAL FUEL")
+add("ws.endur", "巡航 {1} 分钟", "Cruise {1} min")
+add("ws.endurTank", "副油箱 +{1} 分钟", "tanks +{1} min")
+add("ws.fuelKg", "内油 {1} kg", "Internal {1} kg")
+add("ws.fuelKgX", " · 副油箱 {1} kg", " · tanks {1} kg")
+for k, v in pairs({ range = { "射程", "Range" }, speed = { "速度", "Speed" }, dmg = { "威力", "Damage" }, lock = { "锁定", "Lock" },
+  radius = { "杀伤半径", "Blast radius" }, mass = { "重量", "Weight" }, count = { "每个挂点", "Per station" }, tubes = { "发数", "Rockets" },
+  fuel = { "加油", "Fuel" }, drag = { "极速", "Top speed" }, extra = { "多飞", "Extra time" }, shell = { "空壳", "Empty shell" } }) do add("ws.d." .. k, v[1], v[2]) end
+for k, v in pairs({ inf = { "步兵", "Inf" }, light = { "轻甲", "Light" }, armor = { "重甲", "Armor" }, air = { "飞机", "Air" }, ship = { "舰艇", "Ship" },
+  fort = { "工事", "Fort" } }) do add("ws.vs." .. k, v[1], v[2]) end
+-- 武器卡上的短类别、短导引（长的是 wcat.* / guide.*）
+for k, v in pairs({ aam = { "空空", "AAM" }, agm = { "空地", "AGM" }, bomb = { "炸弹", "Bomb" }, gbomb = { "制导炸弹", "Guided bomb" },
+  rkt = { "火箭巢", "Rocket pod" }, tank = { "副油箱", "Drop tank" }, arm = { "反辐射", "Anti-radiation" }, gun = { "航炮", "Cannon" }, sam = { "地空", "SAM" } }) do add("wcs." .. k, v[1], v[2]) end
+for k, v in pairs({ ir = { "红外", "IR" }, radar = { "雷达", "Radar" }, laser = { "激光", "Laser" }, gps = { "卫星", "GPS" }, tv = { "电视", "TV" },
+  arm = { "被动雷达", "Passive radar" }, cmd = { "指令", "Command" }, none = { "无制导", "Unguided" }, gun = { "—", "—" } }) do add("gds." .. k, v[1], v[2]) end
+-- 武器的短名（整备的卡片、3D 标签上；全名是 aw.*）
+for k, v in pairs({ gsh30 = { "GSh-30-1", "GSh-30-1" }, m61 = { "M61A1", "M61A1" }, gau22 = { "GAU-22/A", "GAU-22/A" }, gsh23 = { "23-3", "23-3" },
+  gsh302 = { "GSh-30-2", "GSh-30-2" }, nr30 = { "NR-30", "NR-30" }, gau8 = { "GAU-8/A", "GAU-8/A" }, m230 = { "M230", "M230" }, m134 = { "M134", "M134" },
+  pl2 = { "PL-2", "PL-2" }, pl10 = { "PL-10", "PL-10" }, pl15 = { "PL-15", "PL-15" }, pl12 = { "PL-12", "PL-12" }, aim9x = { "AIM-9X", "AIM-9X" },
+  aim120 = { "AIM-120", "AIM-120" }, ty90 = { "TY-90", "TY-90" }, aim92 = { "AIM-92", "AIM-92" }, aim54 = { "AIM-54", "AIM-54" }, r73 = { "R-73", "R-73" },
+  r74 = { "R-74M2", "R-74M2" }, r27r = { "R-27R", "R-27R" }, k77m = { "K-77M", "K-77M" }, r27er = { "R-27ER", "R-27ER" }, r77 = { "R-77-1", "R-77-1" },
+  r60 = { "R-60M", "R-60M" }, kh29 = { "Kh-29L", "Kh-29L" }, akd10 = { "AKD-10", "AKD-10" }, agm114 = { "AGM-114", "AGM-114" }, kd88 = { "KD-88", "KD-88" },
+  agm65 = { "AGM-65", "AGM-65" }, hn1 = { "HN-1", "HN-1" }, ls6 = { "LS-6", "LS-6" }, gbu12 = { "GBU-12", "GBU-12" }, gbu31 = { "GBU-31", "GBU-31" },
+  gbu32 = { "GBU-32", "GBU-32" }, gbu38 = { "GBU-38", "GBU-38" }, gbu39 = { "GBU-39", "GBU-39" }, lt2 = { "LT-2", "LT-2" }, mk82 = { "Mk 82", "Mk 82" },
+  b250 = { "250-2", "250-2" }, hydra = { "Hydra 70", "Hydra 70" }, fl90 = { "90-1", "Type 90-1" }, s8 = { "S-8", "S-8" }, yj91 = { "YJ-91", "YJ-91" },
+  yj83k = { "YJ-83K", "YJ-83K" }, agm88 = { "AGM-88", "AGM-88" }, tk800 = { "800 升", "800 L tank" }, tk370 = { "370 加仑", "370 gal tank" },
+  tkh = { "外挂油箱", "Aux tank" }, tk230 = { "230 加仑", "230 gal tank" }, a42 = { "2A42", "2A42" }, yakb = { "YakB-12.7", "YakB-12.7" }, m197 = { "M197", "M197" }, zh23 = { "23 mm", "23 mm" },
+  m230e = { "M230", "M230" }, m296 = { "M296", "M296" }, xm301 = { "XM301", "XM301" }, hydra7 = { "Hydra 70", "Hydra 70" },
+  ataka = { "9M120", "9M120" }, shturm = { "9M114", "9M114" }, vikhr = { "9K121", "9K121" }, hot3 = { "HOT 3", "HOT 3" }, tow = { "BGM-71", "BGM-71" },
+  hj8 = { "HJ-8E", "HJ-8E" }, igla = { "9K38", "9K38" }, type91 = { "Type 91", "Type 91" },
+  r98mr = { "R-98MR", "R-98MR" }, r98mt = { "R-98MT", "R-98MT" }, gsh23l = { "UPK-23", "UPK-23" },
+  aim9l = { "AIM-9L", "AIM-9L" }, aim9m = { "AIM-9M", "AIM-9M" }, aim7f = { "AIM-7F", "AIM-7F" }, aim7m = { "AIM-7M", "AIM-7M" },
+  aspide = { "Aspide", "Aspide" }, pl8 = { "PL-8B", "PL-8B" }, pl5 = { "PL-5B", "PL-5B" }, fab500 = { "FAB-500", "FAB-500" },
+  mk84 = { "Mk 84", "Mk 84" }, b2503 = { "250-3", "250-3" }, ffar = { "FFAR", "FFAR" } }) do add("aws." .. k, v[1], v[2]) end
+
+-- 武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物 然后所有坦克 飞机 直升机排成三排 来测试不同角度的效果」；
+--   服务器 Main/Armory.lua、客户端 Client/Armory.lua、机库 TechUI「武器测试场」）
+add("arm.btn", "武器测试场", "Weapons range")
+add("arm.title", "武器测试场", "WEAPONS RANGE")
+add("tload.targets", "正在摆靶子……", "Placing the targets…")
+add("arm.back", "回到机库", "Back in the hangar")
+add("arm.queued", "正在排队匹配：先取消匹配再进武器测试场", "You are queued for a match: cancel it before entering the weapons range")
+add("arm.busyZone", "训练场还在准备（刚开服），好了自动进武器测试场", "The test range is still being set up (server just started) — you enter the weapons range by yourself when it's ready")
+add("arm.busySnow", "战场的图还在生成（刚开服），好了自动进武器测试场", "The battle map is still being generated (server just started) — you enter the weapons range by yourself when it's ready")
+add("arm.inZone", "战场上正在打一局：这次在训练场摆靶子", "A battle is on the battle map: the targets are set up on the test range this time")
+add("arm.moved", "武器测试场换到了别处：回到机库，再点一次就去新的靶场", "The weapons range moved: back in the hangar, click it again to go to the new one")
+add("arm.match", "战场要开打一局了：武器测试场结束，回到机库", "A battle is starting: weapons range closed, back to the hangar")
+add("arm.building", "第一次进：正在找地方、摆三排靶子", "First visit: finding a spot and lining up three rows of targets")
+add("arm.on", "武器测试场：{1} 辆地面车、{2} 架固定翼、{3} 架直升机排成三排。准星打出去，Tab 换武器，按住 H 回机库",
+  "Weapons range: {1} ground vehicles, {2} jets and {3} helicopters in three rows. Fire at the crosshair, Tab to pick a weapon, hold H for the hangar")
+add("arm.reset", "重摆了 {1} 个靶子", "Reset {1} targets")
+add("arm.needGround", "这一种要瞄着地面（准星下没有落点）", "This one needs a point on the ground under the crosshair")
+add("arm.nukeNo", "核武器只能在没有对战的服务器上试", "Nuclear weapons can only be tried on a server with no battle running")
+add("arm.where.battle", "{1}（现在没在打仗）", "{1} (no battle running)")
+add("arm.where.zone", "训练场（战场上正在打一局）", "Test range (a battle is running)")
+add("arm.where.range", "训练场服务器", "Range server")
+add("arm.rows", "地面 {1} · 固定翼 {2} · 直升机 {3}", "Ground {1} · Jets {2} · Helicopters {3}")
+add("arm.modeLine", "朝向：{1} · 转 {2}° · 炮塔 {3}°", "Facing: {1} · turned {2}° · turrets {3}°")
+add("arm.mode.stagger", "错开（每辆多转 30°）", "Staggered (+30° each)")
+add("arm.mode.front", "正面朝我", "Front to me")
+add("arm.mode.side", "侧面朝我", "Side to me")
+add("arm.mode.rear", "尾部朝我", "Rear to me")
+add("arm.placing", "正在摆靶子 {1} / {2}", "Placing targets {1} / {2}")
+add("arm.g.tank", "坦克炮弹", "Tank rounds")
+add("arm.g.ac", "机炮 · 机枪", "Cannons · MGs")
+add("arm.g.atgm", "反坦克导弹", "ATGMs")
+add("arm.g.rkt", "火箭弹", "Rockets")
+add("arm.g.aam", "空空导弹", "Air-to-air")
+add("arm.g.agm", "空地导弹", "Air-to-ground")
+add("arm.g.bomb", "炸弹", "Bombs")
+add("arm.g.sam", "防空导弹", "SAMs")
+add("arm.g.arty", "火炮", "Artillery")
+add("arm.g.strike", "空中支援", "Air strikes")
+add("arm.g.inf", "步兵武器", "Infantry")
+add("arm.g.nuke", "核武器", "Nuclear")
+add("arm.w.binoc", "望远镜呼叫炮火", "Binocular artillery call")
+add("arm.w.wtarty", "坦克呼叫火炮支援", "Tank artillery call")
+add("arm.fort", "地图工事", "Map emplacement")
+add("arm.infantry", "步兵", "Infantry")
+add("arm.gd.ir", "红外导引", "Infrared homing")
+add("arm.gd.radar", "雷达导引", "Radar homing")
+add("arm.gd.laser", "激光制导", "Laser guided")
+add("arm.gd.gps", "卫星制导", "Satellite guided")
+add("arm.gd.tv", "电视 / 红外成像制导", "TV / imaging IR guided")
+add("arm.gd.arm", "反辐射", "Anti-radiation")
+add("arm.gd.cmd", "指令制导", "Command guided")
+add("arm.gd.line", "半自动指令：跟着准星飞", "SACLOS: flies along the crosshair")
+add("arm.pen", "穿深 {1} 毫米", "Pen {1} mm")
+add("arm.pen2", "穿深 {1} / {2} 毫米（0 / 1000 米）", "Pen {1} / {2} mm (0 / 1000 m)")
+add("arm.v0", "初速 {1} 米/秒", "{1} m/s")
+add("arm.auto", "按住连发 {1} 发/分", "Hold: {1} rpm")
+add("arm.single", "单发", "Single shot")
+add("arm.gl", "跟准星", "Follows the crosshair")
+add("arm.gh", "追准星下的靶子", "Homes on the target")
+add("arm.gp", "追踪准星下的靶子", "Pursues the target")
+add("arm.k.move", "WASD 移动", "WASD move")
+add("arm.k.up", "E / 空格 上升 · Q 下降", "E / Space up · Q down")
+add("arm.k.fast", "Shift 加速", "Shift faster")
+add("arm.k.walk", "G 走 / 飞", "G walk / fly")
+add("arm.k.fire", "左键 发射（连发的按住）", "LMB fire (hold for automatic)")
+add("arm.k.zoom", "滚轮 / 右键 放大 · Z 还原", "Wheel / RMB zoom · Z reset")
+add("arm.k.pick", "Tab 选武器（能搜）", "Tab weapons (searchable)")
+add("arm.k.grp", "1～0 换组 · [ ] 组里换", "1–0 groups · [ ] cycle")
+add("arm.k.reset", "R 重摆打过的靶子", "R reset hit targets")
+add("arm.k.mode", "Y 朝向（错开 / 正 / 侧 / 尾）", "Y facing (staggered / front / side / rear)")
+add("arm.k.rot", "T 靶子转 30°（Shift 反转）", "T turn targets 30° (Shift: back)")
+add("arm.k.tur", "U 炮塔转 45°", "U turn turrets 45°")
+add("arm.k.fcs", "B 弹道修正 开 / 关", "B ballistic correction on / off")
+add("arm.k.back", "按住 H 回机库", "Hold H: back to hangar")
+add("arm.pick", "选择武器", "SELECT WEAPON")
+add("arm.search", "搜索（名字、型号）", "Search (name, model)")
+add("arm.none", "没有找到", "Nothing found")
+add("arm.fcsOn", "弹道修正：开", "Ballistic correction: on")
+add("arm.fcsOff", "弹道修正：关", "Ballistic correction: off")
+add("arm.nukeOn", "核武器：显示", "Nuclear: shown")
+add("arm.nukeOff", "核武器：隐藏", "Nuclear: hidden")
+add("arm.noWeapon", "没选武器", "No weapon")
+add("arm.h.hold", "按住左键连发", "Hold LMB to fire")
+add("arm.h.click", "左键发射", "LMB to fire")
+add("arm.h.ground", "瞄着地面，左键呼叫", "Aim at the ground, LMB to call it in")
+add("arm.b.pick", "换武器", "Weapons")
+add("arm.b.reset", "重摆靶子", "Reset")
+add("arm.b.mode", "朝向", "Facing")
+add("arm.b.rot", "转 30°", "Turn 30°")
+add("arm.b.tur", "转炮塔", "Turrets")
+add("arm.b.back", "返回机库", "To hangar")
+add("arm.fire", "开火", "FIRE")
+add("arm.tagBr", "战斗等级 {1} · {2}", "BR {1} · {2}")
+add("arm.tagExtra", "科技树外", "Not in the tech tree")
+add("arm.dist", "{1} 米", "{1} m")
+add("arm.noAim", "没有落点", "No impact point")
+add("arm.walk", "走", "Walk")
+add("arm.fly", "飞", "Fly")
+
+-- 12-01 真外形（WtDamage.hitPlate）：打在哪块装甲板上——资料卡的装甲查看器（鼠标指哪显示哪块）、命中提示、X 光回放写这一块的名字
+add("wt.pl.ufp", "首上", "Upper front plate")
+add("wt.pl.lfp", "首下", "Lower front plate")
+add("wt.pl.drv", "驾驶员窗口一带", "Driver's hatch area")
+add("wt.pl.hside", "车体侧面", "Hull side")
+add("wt.pl.hsideTrk", "侧面（履带）", "Hull side (behind track)")
+add("wt.pl.hrear", "车体后部", "Hull rear")
+add("wt.pl.hroof", "车体顶部", "Hull roof")
+add("wt.pl.belly", "车底", "Belly")
+add("wt.pl.tf", "炮塔正面", "Turret front")
+add("wt.pl.mant", "炮盾", "Gun mantlet")
+add("wt.pl.ring", "炮塔座圈", "Turret ring")
+add("wt.pl.ts", "炮塔侧面", "Turret side")
+add("wt.pl.tsf", "炮塔侧面前部", "Turret side (front)")
+add("wt.pl.tr", "炮塔后部", "Turret rear")
+add("wt.pl.tt", "炮塔顶部", "Turret roof")
+add("wt.pl.cup", "车长塔", "Commander's cupola")
+add("wt.pl.sight", "瞄准镜座", "Sight housing")
+add("wt.pl.trk", "履带", "Track")
+add("wt.plTrk", " · 隔着履带（间隔装甲）", " · behind the track (spaced armour)")
 
 -- 科技树每一辆的名字（TechTree.lua）：tree.<键>——名牌、击毁提示、驾驶界面写科技树里的名字（借来的型号也写自己的名字）
 do
@@ -1757,5 +2359,13 @@ do
     for k, it in pairs(TT.byKey) do add("tree." .. k, it.name, it.en) end
   end
 end
+
+-- 撞车、翻车、摔落（用户「把123做掉」③：Drive.lua 翻车的提示、WtHud 的撞车 / 摔落提示）
+add("veh.flipped", "车翻了！", "VEHICLE OVERTURNED!")
+add("veh.flipHangar", "开不了、转不了炮塔、打不了炮——按住 H 回机库", "Can't drive, traverse or fire — hold H to return to the hangar")
+add("veh.flipExit", "开不了、转不了炮塔、打不了炮——按 F 下车", "Can't drive, traverse or fire — press F to bail out")
+add("wt.ram", "撞击", "RAM")
+add("wt.youRam", "撞车", "Collision")
+add("wt.youFall", "摔落", "Hard landing")
 
 return Lang

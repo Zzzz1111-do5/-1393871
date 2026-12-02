@@ -18,6 +18,20 @@ print("① 服务器的清单")
 local info = G.farLodInfo or {}
 local RS = R.services.ReplicatedStorage
 local H = RS:FindFirstChild("FarLod")
+-- 阿哈加尔第三版（12-01 夜，纯沙丘）：图上没有楼了——清单是空的；客户端照样载、一个替身都没有、不报错。有楼的图照旧往下查
+if (info.models or 0) == 0 then
+  check(H ~= nil and (H:GetAttribute("Count") or 0) == 0, "这张图没有楼：清单是空的（" .. tostring(H and H:GetAttribute("Count")) .. " 条）")
+  local me0 = T.join("P1", 8801, true)
+  local C0 = T.C
+  T.runUntil(function() return C0.farLodStats and C0.farLodStats().loaded end, 30)
+  local st0 = C0.farLodStats and C0.farLodStats() or {}
+  check(st0.loaded == true and (st0.total or 0) == 0 and (st0.shown or 0) == 0, "客户端照样载完：替身 0 个")
+  local errs0 = R.errors or {}
+  check(#errs0 == 0, "没有报错（" .. #errs0 .. "）" .. (errs0[1] and ("：" .. tostring(errs0[1]):sub(1, 300)) or ""))
+  if T.fails > 0 then TEST_CODE = 1 end
+  print(T.fails == 0 and "全部通过" or ("不对 " .. T.fails .. " 条"))
+  return
+end
 check(H ~= nil and (info.models or 0) > 20, string.format("记了 %s 栋楼、%s 块大地面（%s 字，%s 段）", tostring(info.models), tostring(info.parts), tostring(info.bytes), tostring(info.chunks)))
 local CS = R.services.CollectionService
 local tagged = CS:GetTagged("FarLod")
@@ -77,7 +91,21 @@ if px and px.Parent then
 end
 R.as("client", function() CS:GetInstanceAddedSignal("FarLod"):Fire(m) end)
 R.run(0.1)
-check(C.farLodStats().shown == 0 and (px == nil or px.Parent == nil), "流回来：替身又藏起来")
+-- 12-01（用户「我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：真楼是淡进来的（Client/Stream.lua），替身等它淡入完再收
+check(C.streamFadeT > 0.5 and C.farLodStats().shown == 1 and px ~= nil and px.Parent ~= nil, "流回来：真楼还在淡入，替身先留着（不露空）")
+R.run(C.streamFadeT + 0.3)
+check(C.farLodStats().shown == 0 and (px == nil or px.Parent == nil), "真楼淡入完了：替身收起来")
+-- 淡入的半道上又流出去：替身一直在，不会被那次迟到的「收」误收
+R.as("client", function() CS:GetInstanceRemovedSignal("FarLod"):Fire(m) end)
+R.run(0.1)
+R.as("client", function() CS:GetInstanceAddedSignal("FarLod"):Fire(m) end)
+R.run(0.3)
+R.as("client", function() CS:GetInstanceRemovedSignal("FarLod"):Fire(m) end)
+R.run(C.streamFadeT + 0.5)
+check(C.farLodStats().shown == 1 and px ~= nil and px.Parent ~= nil, "淡入半道上又流出去：替身还在")
+R.as("client", function() CS:GetInstanceAddedSignal("FarLod"):Fire(m) end)
+R.run(C.streamFadeT + 0.3)
+check(C.farLodStats().shown == 0, "再流回来、淡入完：替身收起来")
 -- 导入的写实楼：替身照原网格摆
 local meshOk, meshN = nil, 0
 for _, x in ipairs(tagged) do

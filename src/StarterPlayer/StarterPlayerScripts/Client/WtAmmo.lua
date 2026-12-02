@@ -17,7 +17,7 @@ function WtAmmo.init(G)
   local me = Players.LocalPlayer
   local RGB, UD2, V2 = Color3.fromRGB, UDim2.new, Vector2.new
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MED = Enum.Font.BuilderSansBold, Enum.Font.BuilderSansMedium
+  local BOLD, MED = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local WHITE, DIM, GOLD, BAD = TH.C.TEXT, TH.C.MUTE, TH.C.WARN, TH.C.BAD
   local SPLIT = { 5, 3, 2, 1, 1 }   -- 默认配弹（同服务器 Wt.lua）
@@ -64,42 +64,59 @@ function WtAmmo.init(G)
   end
   G.ammoPanelOpen = function() return panel ~= nil end
 
+  -- nA：研究效果表（WtMods.fx：ammo 能打前几种弹、atgm「攻击-T」能打前几种）或者老的只给一个数（= ammo）
+  --   11-29（用户「机库里不能像战雷那样配『2 发串联 + 2 发温压』」）：每件能换弹的武器一栏（主炮 / 机关炮的弹种、BMPT「攻击-T」的两种导弹），
+  --   各自的总数是各自的弹量；都发给服务器（Wt.lua 的 wtAmmoSet：弹种的键不重复，一张表就行）
   function G.openAmmo(key, nA)
     close()
     local it = TT.get and TT.get(key)
     local vid = (it and (it.veh or it.base)) or key
     local d = VD.get and VD.get(vid) or VD[vid]
     if not d then return end
-    local wid = nil
-    for _, w in ipairs(d.weapons or {}) do if BAL.GUN[w] then wid = w break end end
-    if not wid then
+    local fx = (type(nA) == "table") and nA or { ammo = nA }
+    local groups = {}
+    for _, wid0 in ipairs(d.weapons or {}) do
+      local list0 = BAL.GUN[wid0]
+      local w0 = VD.W[wid0]
+      if list0 and w0 then
+        local nR = fx[(BAL.resKey and BAL.resKey(wid0)) or "ammo"]
+        local n0 = math.max(1, math.min(#list0, (BAL.nUse and BAL.nUse(wid0, nR)) or nR or #list0))   -- 原厂多给的（BMPT 的弹带原厂两种）
+        table.insert(groups, { wid = wid0, list = list0, cap = (w0.mag or 1) + (w0.reserve or 0), n = n0 })
+      end
+    end
+    if #groups == 0 then
       if G.toast then G.toast(T("wta2.noGun"), "info") end
       return
     end
-    local w = VD.W[wid]
-    local cap = (w.mag or 1) + (w.reserve or 0)
-    local list = BAL.GUN[wid]
-    local n = math.max(1, math.min(#list, nA or #list))
     local lay = WD.prof(d).lay
-    local rcap = d.rdyN or ((lay == "e3") and 22 or ((lay == "w4") and 15 or nil))
+    local rcap = d.rdyN or ((lay == "e3" or lay == "b3") and 22 or ((lay == "w4") and 15 or nil))   -- 待发弹架：只管第一栏（主炮）
     -- 现在的配法：配过的照旧，没配过的按默认比例
     local cur = {}
     local prev = saved[key]
-    local function defaults()
+    local function defaultsOf(g)
       local tw = 0
-      for i = 1, n do tw += SPLIT[i] or 1 end
+      for i = 1, g.n do tw += SPLIT[i] or 1 end
       local sum = 0
-      for i, k in ipairs(list) do
-        cur[k] = (i <= n) and math.floor(cap * (SPLIT[i] or 1) / tw) or 0
+      for i, k in ipairs(g.list) do
+        cur[k] = (i <= g.n) and math.floor(g.cap * (SPLIT[i] or 1) / tw) or 0
         sum += cur[k]
       end
-      cur[list[1]] += cap - sum
+      cur[g.list[1]] += g.cap - sum
     end
-    if prev then for _, k in ipairs(list) do cur[k] = prev[k] or 0 end else defaults() end
-    local function total() local s = 0 for _, k in ipairs(list) do s += cur[k] or 0 end return s end
+    local function defaults() for _, g in ipairs(groups) do defaultsOf(g) end end
+    if prev then
+      for _, g in ipairs(groups) do
+        local any = false
+        for _, k in ipairs(g.list) do if prev[k] then any = true end end
+        if any then for _, k in ipairs(g.list) do cur[k] = prev[k] or 0 end else defaultsOf(g) end
+      end
+    else defaults() end
+    local function total(g) local s0 = 0 for _, k in ipairs(g.list) do s0 += cur[k] or 0 end return s0 end
 
     gui.Enabled = true
-    local H = 118 + #list * 40
+    local nRows = 0
+    for _, g in ipairs(groups) do nRows += #g.list end
+    local H = 118 + nRows * 40 + (#groups - 1) * 44
     panel = frame(gui, UDim2.fromOffset(440, H), UD2(0.5, 0, 0.5, 0), RGB(12, 14, 17), 0.05, V2(0.5, 0.5))
     panel.Name = "AmmoPanel"
     do
@@ -110,12 +127,15 @@ function WtAmmo.init(G)
     local nm = (it and G.T and T("tree." .. key)) or T("veh." .. vid)
     if nm == "tree." .. key then nm = T("veh." .. vid) end
     text(panel, nm .. "  ·  " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
-    local sumT = text(panel, "", UD2(1, -24, 0, 18), UD2(0, 12, 0, 36), 13, DIM, MED)
     local rows = {}
+    local sums = {}
     local function redraw()
-      local s = total()
-      sumT.Text = T("wta2.sum", s, cap) .. (rcap and ("   ·   " .. T("wta2.rack", math.min(rcap, math.max(0, s - 1)))) or "")
-        .. ((s < cap) and ("   ·   " .. T("wta2.less")) or "")
+      for gi, g in ipairs(groups) do
+        local s0 = total(g)
+        sums[gi].Text = ((#groups > 1) and (T("vw." .. g.wid) .. "   ·   ") or "") .. T("wta2.sum", s0, g.cap)
+          .. ((gi == 1 and rcap) and ("   ·   " .. T("wta2.rack", math.min(rcap, math.max(0, s0 - 1)))) or "")
+          .. ((s0 < g.cap) and ("   ·   " .. T("wta2.less")) or "")
+      end
       for _, r in ipairs(rows) do r.cnt.Text = tostring(cur[r.k] or 0) end
     end
     local function send()
@@ -123,32 +143,55 @@ function WtAmmo.init(G)
       G.R.Act:FireServer("wtAmmoSet", key, cur)
       redraw()
     end
-    for i, k in ipairs(list) do
-      local a = BAL.AMMO[k] or {}
-      local wa = WD.AMMO and WD.AMMO[k]
-      local y = 62 + (i - 1) * 40
-      local okType = i <= n
-      local row = frame(panel, UD2(1, -24, 0, 34), UD2(0, 12, 0, y), RGB(22, 25, 29), 0.1)
-      row.Name = "Ammo_" .. k
-      text(row, (a.sym and ("[" .. a.sym .. "] ") or "") .. (a.name or k), UD2(0.6, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
-      local pen = wa and wa.p0 and (math.floor(wa.p0) .. " mm") or ""
-      text(row, okType and pen or T("wta2.locked"), UD2(0, 90, 1, 0), UD2(0.6, -40, 0, 0), 12, okType and GOLD or BAD, MED)
-      local minus = button(row, "−", UDim2.fromOffset(30, 26), UD2(1, -112, 0, 4), okType)
-      minus.Name = "Minus"
-      local cnt = text(row, "0", UDim2.fromOffset(40, 34), UD2(1, -78, 0, 0), 15, WHITE, BOLD, Enum.TextXAlignment.Center)
-      cnt.Name = "Count"
-      local plus = button(row, "+", UDim2.fromOffset(30, 26), UD2(1, -36, 0, 4), okType)
-      plus.Name = "Plus"
-      local function step(sgn)
-        if not okType then return end
-        local by = UIS:IsKeyDown(Enum.KeyCode.LeftShift) and 5 or 1
-        if sgn > 0 then by = math.min(by, cap - total()) end
-        cur[k] = math.max(0, (cur[k] or 0) + sgn * by)
-        send()
+    local y = 36
+    for gi, g in ipairs(groups) do
+      local sumT = text(panel, "", UD2(1, -24, 0, 18), UD2(0, 12, 0, y), 13, DIM, MED)
+      sumT.Name = "Sum_" .. g.wid
+      sums[gi] = sumT
+      -- 穿深那一列的表头（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）
+      local ph = text(panel, T("wta2.penHead"), UD2(0, 260, 0, 14), UD2(0.42, 16, 0, y + 10), 11, DIM, MED)
+      ph.Name = "PenHead"
+      y = y + 26
+      for i, k in ipairs(g.list) do
+        local a = BAL.AMMO[k] or {}
+        local wa = WD.AMMO and WD.AMMO[k]
+        local okType = i <= g.n
+        local row = frame(panel, UD2(1, -24, 0, 34), UD2(0, 12, 0, y), RGB(22, 25, 29), 0.1)
+        row.Name = "Ammo_" .. k
+        y = y + 40
+        -- 型号 + 弹种（按现在的语言：用户 11-28「弹种这些还是根据语言改变吧」；原来写 [SABOT] / [穿甲] 这种火控上的字，中英混着）
+        local kd = BAL.kindOf and BAL.kindOf(k)
+        local nm2 = (G.ammoInfo and select(1, G.ammoInfo(k))) or (BAL.desig and BAL.desig(k)) or a.name or k
+        text(row, nm2 .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
+        -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：0 / 500 / 1000 / 2000 米（同资料卡；破甲弹、榴弹不随距离掉）
+        local pen = ""
+        if wa and wa.p0 then
+          local ps = {}
+          for _, dm in ipairs({ 0, 500, 1000, 2000 }) do
+            local okP, pm = pcall(WD.pen, { ammo = k }, dm)
+            ps[#ps + 1] = tostring(math.floor(((okP and pm) or wa.p0) + 0.5))
+          end
+          pen = table.concat(ps, " / ") .. " mm"
+        end
+        text(row, okType and pen or T("wta2.locked"), UD2(0, 190, 1, 0), UD2(0.42, 4, 0, 0), 12, okType and GOLD or BAD, MED)
+        local minus = button(row, "−", UDim2.fromOffset(30, 26), UD2(1, -112, 0, 4), okType)
+        minus.Name = "Minus"
+        local cnt = text(row, "0", UDim2.fromOffset(40, 34), UD2(1, -78, 0, 0), 15, WHITE, BOLD, Enum.TextXAlignment.Center)
+        cnt.Name = "Count"
+        local plus = button(row, "+", UDim2.fromOffset(30, 26), UD2(1, -36, 0, 4), okType)
+        plus.Name = "Plus"
+        local function step(sgn)
+          if not okType then return end
+          local by = UIS:IsKeyDown(Enum.KeyCode.LeftShift) and ((g.cap >= 100) and 25 or 5) or 1   -- 弹带几百发：Shift 一次 25
+          if sgn > 0 then by = math.min(by, g.cap - total(g)) end
+          cur[k] = math.max(0, (cur[k] or 0) + sgn * by)
+          send()
+        end
+        minus.MouseButton1Click:Connect(function() step(-1) end)
+        plus.MouseButton1Click:Connect(function() step(1) end)
+        table.insert(rows, { k = k, cnt = cnt })
       end
-      minus.MouseButton1Click:Connect(function() step(-1) end)
-      plus.MouseButton1Click:Connect(function() step(1) end)
-      table.insert(rows, { k = k, cnt = cnt })
+      y = y + 4
     end
     local by = H - 46
     local b1 = button(panel, T("wta2.def"), UDim2.fromOffset(96, 32), UD2(0, 12, 0, by))
@@ -156,7 +199,7 @@ function WtAmmo.init(G)
     local b2 = button(panel, T("wta2.half"), UDim2.fromOffset(96, 32), UD2(0, 116, 0, by))
     b2.MouseButton1Click:Connect(function()
       defaults()
-      for _, k in ipairs(list) do cur[k] = math.floor((cur[k] or 0) / 2) end
+      for _, g in ipairs(groups) do for _, k in ipairs(g.list) do cur[k] = math.floor((cur[k] or 0) / 2) end end
       send()
     end)
     -- 涂装、贴花（⑯，WtSkin.lua）：机库顶栏的图标键放不下了，从配弹面板进

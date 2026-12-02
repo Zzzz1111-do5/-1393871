@@ -32,7 +32,7 @@ function AirHud.init(G)
   local HOLO, TXT, MUTE, INK = TH.C.HUD, TH.C.TEXT, TH.C.MUTE, TH.C.BG   -- 全息绿（用户 11-21：蓝色全部改成绿色，原来青色 110, 226, 240）
   local YEL, BAD = TH.C.WARN, TH.C.BAD
   local METAL, METAL_EDGE, METAL_ICON = RGB(138, 146, 152), RGB(200, 206, 210), RGB(226, 230, 232)
-  local BOLD, MONO = Enum.Font.BuilderSansBold, Enum.Font.RobotoMono
+  local BOLD, MONO = Enum.Font.BuilderSansMedium, Enum.Font.RobotoMono
   local WHITE = Color3.new(1, 1, 1)
   local mobile = UIS.TouchEnabled and not UIS.KeyboardEnabled
 
@@ -443,8 +443,11 @@ function AirHud.init(G)
     A.hp.Text = string.format('<font color="#%s">%d</font>/%d', hex(col), math.max(0, math.floor(info.hp + 0.5)), math.floor(info.mx + 0.5))
     if A.iconId ~= d.id then
       A.iconId = d.id
-      local ok = art(A.icon, "air_" .. d.id)
-      local ic = ok and G.hudIcon and G.hudIcon("air_" .. d.id)
+      -- 借同族原模型的型号（AH-64A / D、AH-64DJ 借 AH-64E，MH-60L DAP、UH-60JA 借 UH-60）没有自己的侧影：用它借的那一型的
+      local key = "air_" .. d.id
+      if d.like and not (G.hudIcon and G.hudIcon(key)) then key = "air_" .. d.like end
+      local ok = art(A.icon, key)
+      local ic = ok and G.hudIcon and G.hudIcon(key)
       if ic then   -- 按图的长宽比缩进 156 × 52 的框（扁的飞机满宽、高的直升机满高）
         local kk = math.min(156 / ic.w, 52 / ic.h)
         A.icon.Size = UDim2.fromOffset(ic.w * kk, ic.h * kk)

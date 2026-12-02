@@ -12,6 +12,7 @@ function Armor.init(G)
   local FD = require(RS:WaitForChild("FortDefs"))
   local BAL = require(RS:WaitForChild("Ballistics"))
   local AD = require(RS:WaitForChild("AirDefs"))   -- 地空导弹（铠甲-S1 的 57E6）的飞行参数、外形
+  local VC = require(RS:WaitForChild("VehCollide"))   -- 撞车、翻车、摔落（用户「把123做掉」③）
   -- 坦克炮按弹种的一份武器表（伤害倍数、爆炸半径按弹种改；Ballistics.AMMO 的 vs / splash）
   local ammoW = {}
   local function weaponOf(wid, w, key)
@@ -23,12 +24,36 @@ function Armor.init(G)
       c.vs = table.clone(w.vs or {})
       for t, m in pairs(a.vs or {}) do c.vs[t] = (c.vs[t] or 1) * m end
       c.splash = (w.splash or 6) * (a.splash or 1)
+      c.tb = a.hef or nil   -- 温压战斗部（9M120-1F）：爆炸画成燃料雾 + 云爆火球（Ents.lua boomKind → "tb"）
       c.ammo, c.base = k, w   -- base：原来那门炮的武器表（比较是哪门炮用）
       ammoW[id] = c
     end
     return ammoW[id], a, k
   end
   G.tankWeaponOf = weaponOf   -- AIVeh.lua 也用
+  -- 弹带里的一发（Ballistics 的 belt：BMPT 的 2A42 一发 AP-T 一发榴弹……）：k 是那一发的弹（不在这门炮的弹种表里，单独做一份武器表）
+  local function roundOf(wid, w, k)
+    local a = BAL.AMMO[k]
+    if not a then return w, nil end
+    local id = wid .. ":" .. k
+    if not ammoW[id] then
+      local c = table.clone(w)
+      c.vs = table.clone(w.vs or {})
+      for t, m in pairs(a.vs or {}) do c.vs[t] = (c.vs[t] or 1) * m end
+      c.splash = (w.splash or 6) * (a.splash or 1)
+      c.ammo, c.base = k, w
+      ammoW[id] = c
+    end
+    return ammoW[id], a
+  end
+  -- 这一发是弹带里的哪一种（e.beltN 数着打了第几发，同一辆车的同一门炮接着轮）：不是弹带原样返回
+  function G.beltRound(e, wid, w, ww, a)
+    if not (a and a.belt) then return ww, a end
+    e.beltN = e.beltN or {}
+    local n = (e.beltN[wid] or 0) + 1
+    e.beltN[wid] = n
+    return roundOf(wid, w, a.belt[(n - 1) % #a.belt + 1])
+  end
   local V = Vector3.new
   local CF = CFrame.new
   local now = os.clock
@@ -238,6 +263,85 @@ function Armor.init(G)
       if old then G.removeEnt(old) end
     end
   end
+  -- 炮管的命中盒（用户 11-29「机炮和坦克炮和导弹是能打烂炮管的」）：车的命中盒是车体那么大的一个方块，伸出车体的那截炮管原来打不着——
+  --   每辆有炮的车另放一根细长的方块顺着炮管（炮耳轴前 1.2 格到炮口；双联炮两根都包住），每帧跟着车、炮塔转角、炮管俯仰摆（G.onFrame）；
+  --   打在它上面的炮弹、导弹交给 Wt.lua G.wtBarrelHit
+  -- 12-01（真外形，WtDamage.hitPlate）：车体（连履带、侧裙）伸出 Root 的另放一个车体命中盒 HullHit（WtDamage 外形的 hb），
+  --   炮塔转到侧面时尾舱、炮塔伸出 Root 的另放一个跟着炮塔转的 TurHit（炮塔外形连车长塔的包围盒 tbb）——都不挡人、只给射线碰，
+  --   碰到了照样按真外形算打没打着（Ents.lua）；Root 的大小别处拿来算车撞车，不动它
+  local function placeGunHit(e)
+    local cf = e.root.CFrame
+    if e.ghCF == cf and e.ghTy == e.ty and e.ghGp == e.gp then return end
+    e.ghCF, e.ghTy, e.ghGp = cf, e.ty, e.gp
+    local base = cf * CF(0, -e.def.H / 2, 0)
+    local gh = e.gunHit
+    if gh and gh.Parent then gh.CFrame = VD.gunCF(e.def, base, e.ty, e.gp) * CF(e.ghOff or V(0, 0, -(1.2 + e.ghLen / 2))) end
+    local hh = e.hullHit
+    if hh and hh.Parent then hh.CFrame = base * CF(e.hhOff) end
+    local th = e.turHit
+    if th and th.Parent then th.CFrame = VD.turretCF(e.def, base, e.ty) * CF(e.thOff) end
+  end
+  G.placeGunHit = placeGunHit   -- 测试用
+  local WDm = require(RS:WaitForChild("WtDamage"))
+  local function queryPart(e, name, size)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Size = size
+    p.Transparency, p.CanCollide, p.CanTouch, p.CanQuery, p.Anchored, p.CastShadow = 1, false, false, true, true, false
+    p.Parent = e.model
+    return p
+  end
+  local function addShapeHits(e, d)
+    if not (d.cat == "tank" or d.cat == "apc" or d.cat == "aa" or d.cat == "arty") then return end
+    local sh = WDm.shape(d)
+    local b = sh.hb
+    if b then
+      e.hullHit = queryPart(e, "HullHit", V(b[4] - b[1], b[5] - b[2], b[6] - b[3]))
+      e.hhOff = V((b[1] + b[4]) / 2, (b[2] + b[5]) / 2, (b[3] + b[6]) / 2)
+    end
+    local t = sh.tbb
+    if t and d.turret then
+      -- 炮塔转一圈扫过的范围（转轴为圆心、包围盒最远的角为半径）伸出 Root 才放
+      local tp = d.turret.pivot
+      local r = 0
+      for _, x in ipairs({ t[1], t[4] }) do
+        for _, z in ipairs({ t[3], t[6] }) do r = math.max(r, math.sqrt(x * x + z * z)) end
+      end
+      if math.abs(tp.X) + r > d.W / 2 + 0.3 or math.abs(tp.Z) + r > d.L / 2 + 0.3 or tp.Y + t[5] > d.H + 0.3 then
+        e.turHit = queryPart(e, "TurHit", V(t[4] - t[1], t[5] - t[2], t[6] - t[3]))
+        e.thOff = V((t[1] + t[4]) / 2, (t[2] + t[5]) / 2, (t[3] + t[6]) / 2)
+      end
+    end
+  end
+  -- 这辆车给射线碰的几个盒子（Root、车体命中盒、炮塔命中盒；炮管的 GunHit 不算：它另按炮管挨打算）
+  function G.vehHitParts(e)
+    local out = { e.root }
+    if e.hullHit then out[#out + 1] = e.hullHit end
+    if e.turHit then out[#out + 1] = e.turHit end
+    return out
+  end
+  local function addGunHit(e, d)
+    if not (d.gun and d.turret and (d.gun.len or 0) > 2) then return end
+    local gh = Instance.new("Part")
+    gh.Name = "GunHit"
+    local hb = d.gun.hit
+    if hb then
+      -- 12-02：会俯仰的不是炮管、是一整包发射箱的（NASAMS：VehDefs gun.hit = { size, off }，耳轴系里的盒子，照模型量的）——
+      --   整包发射箱当「炮管」挨打（原来只有顺着轴线一根 0.6 格见方的细条，打在发射箱上穿过去）
+      e.ghLen, e.ghOff = hb.size.Z, hb.off
+      gh.Size = hb.size
+    else
+      local r = math.max(0.32, (d.gun.cal or 0.3) * 1.25)
+      local span = 0
+      for _, b in ipairs(d.gun.barrels or {}) do span = math.max(span, math.abs(b.X) * 2) end
+      e.ghLen = math.max(1, d.gun.len - 1.2)
+      gh.Size = V(r * 2 + span, r * 2, e.ghLen)
+    end
+    gh.Transparency, gh.CanCollide, gh.CanTouch, gh.CanQuery, gh.Anchored, gh.CastShadow = 1, false, false, true, true, false
+    gh.Parent = e.model
+    e.gunHit = gh
+  end
+
   local function newVehicle(team, id, base, P, mods)
     local d = TM.applyDef(VD.get(id), mods)
     local c = CATS[d.cat]
@@ -261,7 +365,11 @@ function Armor.init(G)
       e.wst[wid] = { mag = w.mag, reserve = w.reserve or 0, next = 0 }
     end
     e.lastSync = now()
+    addGunHit(e, d)
+    addShapeHits(e, d)
+    placeGunHit(e)
     if G.eraSetup then G.try("爆反", G.eraSetup, e) end   -- Era.lua：原模型上的爆反块
+    if G.kitSlatOf then G.try("栅栏", G.kitSlatOf, e) end   -- Kit.lua：栅栏装甲分段（能被一段段打掉）
     if d.kit and d.kit.plow then e.model:SetAttribute("Plow", 0) end   -- 扫雷犁（Kit.lua）：0 收着、1 放下、0.5 正在升
     if G.apsSetup then G.try("主动防御", G.apsSetup, e) end   -- Aps.lua
     if G.wtSetup then G.try("战雷伤害", G.wtSetup, e) end   -- Wt.lua：乘员、模块各自的血（战雷式伤害）
@@ -285,7 +393,7 @@ function Armor.init(G)
           D.vehicle = nil
           if D.char then
             hideChar(D.char, false)
-            G.hurtChar(D.char, 1e5, src)
+            G.killCrew(D.char, src)
           end
           G.msg(D.pl, "bad", "ui.vehLost")
         end
@@ -293,7 +401,7 @@ function Armor.init(G)
           Q.vehicle = nil
           if Q.char then
             hideChar(Q.char, false)
-            G.hurtChar(Q.char, 1e5, src)
+            G.killCrew(Q.char, src)
           end
           G.msg(Q.pl, "bad", "ui.vehLost")
         end
@@ -431,6 +539,33 @@ function Armor.init(G)
     return (dir + V((math.random() - 0.5) * 2 * s, (math.random() - 0.5) * 2 * s, (math.random() - 0.5) * 2 * s)).Unit
   end
 
+  -- 开出战场区域：读秒，读完判毁（用户 11-27「超出战场区域开始读秒吧 读完了自动炸」，同战雷）——界在地形边上往里 OOB_IN 格
+  --   （三张战场图的基地都在 ±6656～16000，离界很远；训练场靶道在中间），出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
+  --   剩几秒写在屏幕正中（G.msg center，每秒一条）
+  local OOB_T, OOB_IN = 10, 1200
+  local function oobStep(e, P, out)
+    if not e.alive then return end
+    if out then
+      local t = now()
+      e.oobUntil = e.oobUntil or (t + OOB_T)
+      local left = math.ceil(e.oobUntil - t)
+      if left <= 0 then
+        e.oobUntil, e.oobShown = nil, nil
+        G.wtRaw = true   -- 战雷式伤害：整车直接判毁（不按零件算）
+        local ok, err = pcall(G.damageEnt, e, 1e9, e.lastHitBy or { team = "none", name = "bounds" })
+        G.wtRaw = false
+        if not ok and G.reportError then G.reportError("出界判毁", err) end
+        return
+      end
+      if e.oobShown ~= left and P and P.pl then
+        e.oobShown = left
+        G.msg(P.pl, "center", "ui.oobT", left)
+      end
+    elseif e.oobUntil then
+      e.oobUntil, e.oobShown = nil, nil
+      if P and P.pl then G.msg(P.pl, "center", "ui.oobOk") end
+    end
+  end
   local function sync(P, e, d)
     if e.locked then return end
     local cf = d.cf
@@ -449,11 +584,14 @@ function Armor.init(G)
     local h = Map.height(p1.X, p1.Z)
     local bad = flat > maxD or p1.Y ~= p1.Y or math.abs(p1.Y - math.max(h, -e.def.H) - e.def.H / 2) > e.def.H * 1.5 + 6
     if not e.def.amphib and h < -3 and not e.lcac then bad = true end
+    local oobOut = false
     do   -- 开出地图：按所在的区块算（训练场 Zones.RANGE 在十万格外）
       local rx, rz, zn = p1.X, p1.Z, "battle"
       if Map.Zones then rx, rz, zn = Map.Zones.rel(p1.X, p1.Z) end
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
+      -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
+      oobOut = math.abs(rx) > lim - OOB_IN or math.abs(rz) > lim - OOB_IN
     end
     e.lastSync = t
     if bad then
@@ -463,12 +601,16 @@ function Armor.init(G)
     end
     e.syncBudget = math.max(0, e.syncBudget - flat)
     G.moveEnt(e, cf)
+    G.vehNote(e, flat / dt, p1.Y)   -- 撞车、摔落验的时候看：最近开得多快、这几秒到过多高
+    oobStep(e, P, oobOut)
+    if not e.alive then return end
     if e.lcac then   -- 站在气垫艇上：艇跟着车走；开上岸了把车放下
       if e.lcac.alive then G.moveEnt(e.lcac, lcacUnder(cf * CF(0, -e.def.H / 2, 0))) end
       if h > 0.8 then dropOff(e) end
     end
+    if e.flip then return end   -- 翻了（用户「把123做掉」③）：炮塔、炮管、机枪塔不认客户端报的转角（转不了）
     local d0 = e.def
-    if type(d.ty) == "number" and d.ty == d.ty then e.ty = d.ty % 360 end
+    if type(d.ty) == "number" and d.ty == d.ty then e.ty = VD.arcYaw(d0, d.ty % 360) end   -- 没有炮塔的车：炮夹在射界里（VehDefs turret.arc）
     if type(d.gp) == "number" and d.gp == d.gp then e.gp = math.clamp(d.gp, d0.turret.elev[1], d0.turret.elev[2]) end
     e.model:SetAttribute("Ty", math.floor(e.ty * 2 + 0.5) / 2)
     e.model:SetAttribute("Gp", math.floor(e.gp * 2 + 0.5) / 2)
@@ -489,7 +631,7 @@ function Armor.init(G)
     if type(m) ~= "table" then return end
     local d0 = e.def
     local function num(x) return type(x) == "number" and x == x end
-    if num(m.ty) and math.abs(angDiff(m.ty, e.ty)) < 25 then e.ty = m.ty % 360 end
+    if num(m.ty) and math.abs(angDiff(m.ty, e.ty)) < 25 then e.ty = VD.arcYaw(d0, m.ty % 360) end
     if num(m.gp) and math.abs(m.gp - e.gp) < 15 then e.gp = math.clamp(m.gp, d0.turret.elev[1], d0.turret.elev[2]) end
     if d0.rws then
       if num(m.my) and math.abs(angDiff(m.my, e.my or 0)) < 40 then e.my = (m.my + 180) % 360 - 180 end
@@ -500,6 +642,12 @@ function Armor.init(G)
   -- 半自动有线制导（反坦克导弹、炮射导弹，⑥）：导弹往「炮长瞄准线」上靠——线从发射车的炮口顺着现在的炮管方向出去
   --   （开车的人转炮塔、俯仰炮管，服务器每次同步都收到 e.ty / e.gp）；出筒先加速，离线越远拐得越急（转弯角速度有上限）；
   --   发射车没了、导线断了（飞出射程）就直着飞。每 0.15 秒把位置、速度发给客户端（shotFix），别人看到的弹道和服务器一样
+  -- 车载火箭巢的火箭弹（同飞机的 guideRocket）：无控，按四分之一重力往下沉
+  function G.vehRocketStep(s, dt)
+    s.age = (s.age or 0) + dt
+    s.vel += Vector3.new(0, -workspace.Gravity * 0.25, 0) * dt
+    return false
+  end
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
@@ -530,7 +678,9 @@ function Armor.init(G)
   end
 
   local function fire(P, e, wid, dir, aim, msg)
-    if G.round.phase ~= "battle" or e.locked then return end
+    -- 没开战不能打；试驾（训练场，Tech.lua e.testDrive）除外：真游戏开着匹配，机库里试驾时这一局还在「匹配中」，原来打不了靶车
+    if (G.round.phase ~= "battle" and not e.testDrive) or e.locked then return end
+    if e.flip then return end   -- 翻了打不了（用户「把123做掉」③）
     local d = e.def
     if type(wid) ~= "string" or not table.find(d.weapons, wid) then return end
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害（Wt.lua）：炮长没了、炮闩 / 炮管坏了、正在修车
@@ -545,22 +695,57 @@ function Armor.init(G)
     end
     local base = baseOf(e)
     fireAngles(e, msg)
-    local mz = VD.muzzle(d, base, e.ty, e.gp, VD.mgWhich(d, wid), e.my, e.mp)
+    local mzw = VD.mgWhich(d, wid)
+    -- 双联炮（BMPT 的两门 2A42，VehDefs gun.barrels）：一发左一发右轮流打——客户端给的门号（msg.b，它本地画的火光在那一门）认，不对就自己轮
+    local bi = nil
+    if not mzw and w.kind == "shell" and d.gun and d.gun.barrels then
+      local b = type(msg) == "table" and tonumber(msg.b) or nil
+      bi = (b and d.gun.barrels[b] and b) or VD.nextBarrel(d, e.barrelI)
+      e.barrelI = bi
+    end
+    local mz = VD.muzzle(d, base, e.ty, e.gp, mzw, e.my, e.mp, bi)
     if wid == "gau8" then   -- 车顶加特林（改装）：从它自己的炮口出去
       local L = TM.eraOf(d.id)
       if L then mz = TM.kitMuzzle(L, base, e.ty, e.gp) end
     end
     local gdir = mz.LookVector   -- 顺着炮管 / 枪管出去（原来客户端给的方向和炮管差 8° 以内就用客户端的，弹道会斜着出炮口）
     local S = src(P)
-    if w.kind == "shell" then
+    if w.agl then
+      -- 车体上的自动榴弹发射器（BMPT 的两具 AG-30M）：客户端给第几具（msg.b）、出膛方向（它按瞄准点解好的抛物线）——服务器看那具的
+      --   榴弹手还在、方向在射界 / 俯仰里（差 2° 以内拉回来）、那一具自己的射速（400 发 / 分）到了，从挡泥板上的发射口打出去
+      local A = d.agl
+      local b = type(msg) == "table" and tonumber(msg.b) or nil
+      if not (A and b and A.at[b]) then return end
+      if G.wtSeatOk and not G.wtSeatOk(e, A.crew[b]) then return end
+      e.aglNext = e.aglNext or {}
+      if t < (e.aglNext[b] or 0) - 0.02 then return end
+      local dir = type(msg) == "table" and typeof(msg.dir) == "Vector3" and msg.dir.Magnitude > 0.5 and msg.dir.Unit or nil
+      if not dir then return end
+      local ld = base:VectorToObjectSpace(dir)
+      local yaw = math.deg(math.atan2(ld.X, -ld.Z))
+      local el = math.deg(math.asin(math.clamp(ld.Y, -1, 1)))
+      local arc = A.arc[b]
+      if yaw < arc[1] - 2 or yaw > arc[2] + 2 or el < A.elev[1] - 2 or el > A.elev[2] + 2 then return end
+      yaw, el = math.clamp(yaw, arc[1], arc[2]), math.clamp(el, A.elev[1], A.elev[2])
+      local ry, re = math.rad(yaw), math.rad(el)
+      dir = base:VectorToWorldSpace(V(math.sin(ry) * math.cos(re), math.sin(re), -math.cos(ry) * math.cos(re)))
+      e.aglNext[b] = t + (A.rate or 0.15)
+      local o = VD.aglMuzzle(d, base, b, yaw, el) + dir * 0.3   -- 炮管转到这个方向时的炮口（绕转轴转，VehDefs agl.piv）
+      -- 这一具转到哪：别人的客户端照它转炮管、炮座（View 的 agl 组；用户 11-29「两具 AG-30M 模型上不会转」）
+      local ak, av = "Agl" .. b, string.format("%.0f,%.0f", yaw, el)
+      if e.model and e.model:GetAttribute(ak) ~= av then e.model:SetAttribute(ak, av) end
+      G.launch({ kind = "shell", pos = o, vel = dir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model, P.char }, life = 30, cls = "he" })
+      G.fx({ k = "vfire", p = o, d = dir, f = w.fx, id = e.id, r = A.rate or w.rate, c = w.cal, g = "agl" .. b })
+    elseif w.kind == "shell" then
       -- 坦克炮（Ballistics.lua 认得的炮）：按客户端选的弹种（msg.am，这门炮能打的才认）用真实初速、重力、空气阻力，带曳光
       -- 科技树改装：没研究的弹种不认（原厂只有第一种；Tech.lua 写的 e.wtFx.ammo = 能打前几种）
       local am = type(msg) == "table" and msg.am or nil
       local nA = e.wtFx and e.wtFx.ammo
-      if nA and am then
+      local nU = BAL.nUse(wid, nA)
+      if nU and am then
         local list = BAL.GUN[wid]
         local i = list and table.find(list, am)
-        if i and i > nA then am = list[1] end
+        if i and i > nU then am = list[1] end
       end
       if G.wtAmmoTake then   -- ④ 配弹：这种弹打光了换还有的那一种；一发都没了就不打
         local got = G.wtAmmoTake(e, wid, am, nA)
@@ -568,6 +753,7 @@ function Armor.init(G)
         am = got
       end
       local ww, a = weaponOf(wid, w, am)
+      ww, a = G.beltRound(e, wid, w, ww, a)   -- 弹带（BMPT 的 2A42）：这一发轮到哪一种
       if a and a.pellets then   -- 霰弹（M1028）：出了炮口一锥钨珠——按弹丸射线打（每道一小把），不飞炮弹
         local pw = ww.pelletW
         if not pw then
@@ -582,35 +768,92 @@ function Armor.init(G)
       elseif a then
         local v0, drag, gs = BAL.launchArgs(a)
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
-          life = 60 })   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
+          life = 60, sab = BAL.sabotOf and BAL.sabotOf(a) or nil })   -- sab：脱壳弹（客户端画弹托飞开、细的弹芯）   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       else
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model, P.char },
           life = 60 })   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       end
-      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id })
+      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
     elseif w.kind == "gun" then
+      S.own = true   -- 他自己的客户端已经本地画了、响了（Weapons.lua botShot 给这一发带上 by）
       G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0)
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
       --   从炮两边的发射筒出去（左右轮流），按飞机导弹那套导引追（Air.lua 的 G.airGuideMissile，飞行参数 AirDefs.W）；被打的那架响导弹来袭告警
-      local tg = (type(msg) == "table" and type(msg.tgt) == "string") and G.entById[msg.tgt] or nil
+      --   12-02（「防空车拦截机制还原战雷 拦截导弹这些」）：锁着的也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」）——导引追它的替身（Ents.lua G.shotProxy），近炸把它打掉
+      local tg = (type(msg) == "table" and type(msg.tgt) == "string") and (G.entById[msg.tgt] or (G.shotProxy and G.shotProxy(msg.tgt, e.team))) or nil
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
       if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) then G.msg(P.pl, "bad", "ui.outOfRange") return end
-      e.samSide = -(e.samSide or 1)
-      local lp = (mz * CF(e.samSide * 1.3, 0.2, 2.0)).Position
-      local sh = G.launch({ kind = "missile", pos = lp, vel = gdir * 80 + V(0, 12, 0), w = aw, src = S, ignore = { e.model, P.char }, life = aw.life or 13,
+      -- 从哪出去：型号表写了发射筒位置的（VehDefs d.sam.tubes，12-02 新加的防空车：照模型上每个筒口 / 发射口量的，一枚一个口轮着来；
+      --   frame = "turret" 是固定在炮塔上的发射箱，不写是跟着炮俯仰的）照那个口；没写的还是炮两边左右轮流。
+      --   sam.up：垂直冷发射（红旗-17）——从炮塔顶上的口竖着弹出去，带着往目标那边的偏角（真弹弹到 20 米高，燃气舵把弹体扳向目标再点火；
+      --   导引头 / 指令线的视角 75°，全竖着出去打不了贴地飞的）
+      local sm = d.sam
+      local lp, v0
+      if sm and sm.tubes and #sm.tubes > 0 then
+        e.samI = (e.samI or 0) % #sm.tubes + 1
+        local fr = (sm.frame == "turret") and VD.turretCF(d, base, e.ty) or VD.gunCF(d, base, e.ty, e.gp)
+        lp = (fr * CF(sm.tubes[e.samI])).Position
+        if sm.up then
+          local to = tg.root.CFrame.Position - lp
+          v0 = (fr.UpVector + ((to.Magnitude > 1) and to.Unit or gdir) * 0.8).Unit * 70
+        else
+          v0 = gdir * 80 + V(0, 12, 0)
+        end
+      else
+        e.samSide = -(e.samSide or 1)
+        lp = (mz * CF(e.samSide * 1.3, 0.2, 2.0)).Position
+        v0 = gdir * 80 + V(0, 12, 0)
+      end
+      local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = aw.life or 13,
         step = G.airGuideMissile, age = 0, tgt = tg, tgId = tg.id, byEnt = e.id })
       if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
-      G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
+      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——
       --   炮长的十字线一直压着目标，导弹自己往瞄准线上靠（G.atgmStep）；速度、射程照真弹（VehDefs.W.tow2 / malyutka）
+      -- 发射俯仰范围（战雷 BMPT 的「攻击-T」：−5°～+25°）：炮抬得太高 / 太低不发
+      if w.elev and (e.gp < w.elev[1] - 0.5 or e.gp > w.elev[2] + 0.5) then
+        G.msg(P.pl, "bad", "veh.atgmElev")
+        return
+      end
+      -- 几种导弹（Ballistics.GUN[wid]：BMPT 的 9M120-1 / 9M120-1F）：客户端选的那种（研究过的才认）
+      local ww = w
+      if BAL.GUN[wid] then
+        local list = BAL.GUN[wid]
+        local am = type(msg) == "table" and msg.am or nil
+        local i = am and table.find(list, am)
+        local nU = BAL.nUse(wid, e.wtFx and e.wtFx[BAL.resKey(wid)])   -- 「攻击-T」看自己那项研究（9M120-1F）
+        if not i or (nU and i > nU) then am = list[1] end
+        if G.wtAmmoTake then   -- 机库配的几发串联、几发温压：这种打光了换还有的那种
+          local got = G.wtAmmoTake(e, wid, am)
+          if got == false then return end
+          am = got
+        end
+        ww = weaponOf(wid, w, am)
+      end
       e.atgmSide = -(e.atgmSide or 1)
       local lp = (mz * CF(e.atgmSide * 1.2, 0.6, 1.0)).Position
-      G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = w, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
+      -- 只有一具发射架、不在炮旁边的（黄鼠狼 1A3 炮塔右边的「米兰」）：VehDefs atgmAt（炮塔系）就是发射口
+      if d.atgmAt then lp = (VD.turretCF(d, base, e.ty) * CF(d.atgmAt)).Position end
+      G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
         step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0 })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
+    elseif w.kind == "rkt" then
+      -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
+      --   一管一管轮着出，顺着炮的指向（炮塔转、炮俯仰）加一点散布；无控，按四分之一重力往下沉（同飞机的火箭弹）
+      local R = d.rkt
+      local o = mz.Position
+      if R and R.at and #R.at > 0 then
+        e.rktI = ((e.rktI or 0) % #R.at) + 1
+        o = (VD.turretCF(d, base, e.ty) * CF(R.at[e.rktI])).Position
+      end
+      local sp = w.spread or 0.01
+      local dir = (gdir + V((math.random() - 0.5) * 2 * sp, (math.random() - 0.5) * 2 * sp, (math.random() - 0.5) * 2 * sp)).Unit
+      G.launch({ kind = "rocket", pos = o + dir * 0.6, vel = dir * w.speed, w = w, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 1,
+        step = G.vehRocketStep, age = 0, byEnt = e.id })
+      G.fx({ k = "vfire", p = o, d = dir, f = "msl", id = e.id })
     elseif w.kind == "arty" then
       if typeof(aim) ~= "Vector3" then return end
       local flat = V(aim.X - mz.Position.X, 0, aim.Z - mz.Position.Z)
@@ -693,6 +936,26 @@ function Armor.init(G)
   end
   -- 激光告警自动打烟幕（Kit.lua）：没人开也能打
   function G.vehSmoke(e) smoke(e.driver, e) end
+  -- 发动机烟幕（战雷的 ESS，用户 11-29「你根据战雷资料把bmpt功能都实现哈」；VehDefs ess）：按 U，从排气口往外喷 10 秒浓白烟——
+  --   每 0.45 秒在排气口放一团（挡视线：同烟幕弹的 smokes，30 秒慢慢散），车开着就拖成一道烟墙；用完 45 秒以后才能再用
+  local ESS = { dur = 10, gap = 0.45, cd = 45, r = 9, life = 30 }
+  local function ess(P, e)
+    local t = now()
+    if e.locked or not e.def.ess or t < (e.essCd or 0) then return end
+    e.essUntil, e.essCd, e.essNext = t + ESS.dur, t + ESS.cd, t
+    e.model:SetAttribute("EssCd", workspace:GetServerTimeNow() + ESS.cd)   -- 客户端弹药栏那一格按服务器时间倒数
+    if P then G.msg(P.pl, "good", "veh.essOn") end
+  end
+  local function essStep(e, t)
+    if not e.essUntil or t > e.essUntil or t < (e.essNext or 0) or not e.alive then return end
+    e.essNext = t + ESS.gap
+    local d = e.def
+    local p = (baseOf(e) * CF(-d.W * 0.4, (d.hullH or d.H * 0.55) * 0.8, d.L * 0.32)).Position   -- T-72 / T-90 的排气口在车尾左侧挡泥板上
+    table.insert(smokes, { p = p, r = ESS.r, t0 = t, t1 = t + ESS.life })
+    G.fx({ k = "essPuff", p = p, id = e.id })
+    G.essPuffs = (G.essPuffs or 0) + 1   -- 测试用
+  end
+  G.vehEss = function(e) ess(e.driver, e) end   -- 测试用
 
   function G.driveInput(P, d)
     local e = P.vehicle
@@ -704,8 +967,156 @@ function Armor.init(G)
     if d.op == "state" then sync(P, e, d)
     elseif d.op == "fire" then fire(P, e, d.w, d.dir, d.aim, d)
     elseif d.op == "smoke" then smoke(P, e)
+    elseif d.op == "ess" then ess(P, e)
     elseif d.op == "plow" then if G.kitPlow then G.kitPlow(P, e, d.down == true) end   -- 扫雷犁放下 / 升起（Kit.lua）
     elseif d.op == "exit" then unseat(P, e, true) end
+  end
+
+  ---------------------------------------------------------------- 撞车、摔落、翻车（用户「把123做掉」③：照战雷——车挡车、残骸挡车，撞得猛两辆都伤；摔下来伤；侧坡上翻车）
+  --   怎么挡由开车的客户端算（Drive.lua，按 VehCollide 的盒子），这里验它报来的：撞车（ACT.vehRam）、摔落（ACT.vehFall）、翻车（ACT.vehFlip）；
+  --   电脑车自己撞上的 AIVeh.lua 直接调 G.vehRamHit。伤法在 Wt.lua 的 G.wtImpact（战雷式伤害：行走部分、传动、发动机、乘员震伤）
+
+  -- 车最近开得多快（格 / 秒：一秒里最快的那一下）、这几秒到过多高（Root 的高度：每 0.25 秒记一笔，记 7 秒）——sync 每次报位置、电脑车每一步记
+  function G.vehNote(e, sp, y)
+    local t = now()
+    if sp ~= sp then sp = 0 end
+    if sp >= (e.vPk or 0) or t - (e.vPkT or -9) > 1 then e.vPk, e.vPkT = sp, t end
+    local H = e.yHist
+    if not H then
+      H = {}
+      e.yHist = H
+    end
+    local last = H[#H]
+    if not last or t - last.t >= 0.25 then
+      table.insert(H, { t = t, y = y })
+      if #H > 28 then table.remove(H, 1) end
+    elseif y > last.y then
+      last.y = y
+    end
+  end
+  local function speedPk(e)
+    if not e.alive or now() - (e.vPkT or -9) > 1.5 then return 0 end   -- 残骸、一阵子没报位置的：停着
+    return e.vPk or 0
+  end
+  local function yTop(e, win)
+    local t = now()
+    local top = e.root.CFrame.Position.Y
+    for _, s in ipairs(e.yHist or {}) do
+      if t - s.t <= win and s.y > top then top = s.y end
+    end
+    return top
+  end
+  -- 撞车算谁「打的」：开车的真人；电脑车组（AIVeh 记分）；没人开的车按它那一队
+  local function srcOf(e)
+    local D = e.driver
+    if D and D.pl then return { P = D, team = e.team, name = D.pl.DisplayName } end
+    if e.ai and e.ai.crew then return { team = e.team, name = e.ai.crew.name, bot = e.ai.crew } end
+    return { team = e.team, name = "?" }
+  end
+
+  -- 两车相撞（下面 ACT.vehRam 验过的；电脑车自己撞上的 AIVeh.lua 直接调）：closing 接近速度（格 / 秒）——按两车质量分速度变化
+  --   （VehCollide.ramDv），两辆都按战雷式伤害伤（Wt.lua G.wtImpact）；同一对车 RAM_CD 秒只算一次（两边的客户端都会报）。
+  --   同一队不伤（同 Ents.damageEnt：自己人不伤自己人）；撞残骸是自己撞的（同摔落，不算谁打的），残骸算 WRECK_K 倍重、它自己不再伤
+  local ramCd = {}
+  function G.vehRamHit(a, b, closing, pos)
+    if not (a and b and a.def and b.def) or a == b or not a.alive then return false end
+    local t = now()
+    local key = (a.id < b.id) and (a.id .. "|" .. b.id) or (b.id .. "|" .. a.id)
+    if t < (ramCd[key] or 0) then return false end
+    ramCd[key] = t + VC.RAM_CD
+    G.vehRams = (G.vehRams or 0) + 1   -- 测试用：验过、算了的撞车
+    local wreck = not b.alive
+    if not wreck and a.team == b.team then return true end
+    local mA, mB = VC.mass(a.def), VC.mass(b.def)
+    if wreck then mB = mB * VC.WRECK_K end
+    local dvA, dvB = VC.ramDv(closing, mA, mB)
+    G.vehRamLast = { a = a.id, b = b.id, v = closing, dvA = dvA, dvB = dvB }   -- 测试用
+    if not G.wtImpact then return true end
+    local p = pos or (a.root.CFrame.Position + b.root.CFrame.Position) / 2
+    local srcA, srcB = (not wreck) and srcOf(b) or nil, srcOf(a)   -- 先记下来：撞毁了车里的人就下车了
+    G.try("撞车", G.wtImpact, a, dvA, srcA, "ram", p)
+    if not wreck and b.alive then G.try("撞车", G.wtImpact, b, dvB, srcB, "ram", p) end
+    return true
+  end
+
+  -- 客户端报的撞车（Drive.lua：撞上别的车、残骸那一下两车接近的速度，格 / 秒）：两辆车都在、离得够近（两个盒子的缝不超过 3 格 +
+  --   接近速度 × 0.35 秒：客户端看到的别人的车比服务器晚一点，它自己报位置也晚一点）、速度不比两车最近一秒跑过的最快速度之和快
+  --   （超了按上限算——卡一下时位置报得晚，不整个不认），才算
+  function G.ACT.vehRam(P, otherId, closing)
+    local e = P.vehicle
+    if not e or e.driver ~= P or not e.alive or not e.def or e.lcac or e.flip then return end
+    if type(closing) ~= "number" or closing ~= closing or closing < VC.RAM_MIN * 0.9 then return end
+    local o = type(otherId) == "string" and G.entById[otherId] or nil
+    if not o or o == e or o.kind ~= "veh" or not o.def or o.lcac or not (o.alive or o.wreck) then return end
+    local ba, bb = VC.box(e.root.CFrame, e.root.Size), VC.box(o.root.CFrame, o.root.Size)
+    if -VC.sat(ba, bb) > 3 + closing * 0.35 or VC.yOver(ba, bb) < -2 then
+      G.vehRamBad = (G.vehRamBad or 0) + 1   -- 测试用：没认的
+      return
+    end
+    local cap = speedPk(e) + speedPk(o) + 6
+    local hard = ((e.def.speed or 40) + (o.alive and (o.def.speed or 40) or 0)) * 1.3
+    G.vehRamHit(e, o, math.min(closing, cap, hard))
+  end
+
+  -- 摔落（Drive.lua 落地那一下报的：顺着地面法线砸下来的速度，格 / 秒）：按这几秒车到过多高验（VehCollide.fallMax：从那么高掉下来最快多快，
+  --   再加车速顺着坡面的那一份），超了按上限算；一秒最多报一次。伤法同撞车（Wt.lua G.wtImpact，kind = "fall"；不算谁打的）
+  function G.ACT.vehFall(P, imp)
+    local e = P.vehicle
+    if not e or e.driver ~= P or not e.alive or not e.def or e.lcac then return end
+    if type(imp) ~= "number" or imp ~= imp or imp <= 0 then return end
+    local t = now()
+    if t - (e.fallT or -9) < 0.8 then return end
+    e.fallT = t
+    local p = e.root.CFrame.Position
+    local rest = Map.ground(p.X, p.Z) + e.def.H / 2   -- 落地以后 Root 大概在多高
+    local v = math.min(imp, VC.fallMax(yTop(e, 7) - rest, speedPk(e)))
+    e.fallV = v / VC.M   -- 测试用（米 / 秒）
+    G.vehFalls = (G.vehFalls or 0) + 1
+    if G.wtImpact then G.try("摔落", G.wtImpact, e, v / VC.M, nil, "fall", p) end
+  end
+
+  -- 翻车（Drive.lua 判的：侧坡上过了横向稳定角撑够一会儿、落地时侧倾差太多）：看一眼车身真的歪得厉害（最近报的姿态歪了 20° 以上，
+  --   或者这块地按服务器算也歪到稳定角的七成半）、或者刚报过落地，就记下翻了——实体属性 Flip（±1：往右 / 左翻；别人的画面上侧躺着，View.lua），
+  --   打不了炮、炮塔不转（上面 fire、sync 不认）；回机库照常（长按 H，Tech.lua treeLeave），能下车的模式照常下车
+  function G.ACT.vehFlip(P, side, why)
+    local e = P.vehicle
+    if not e or e.driver ~= P or not e.alive or not e.def or e.flip or e.lcac or e.locked then return end
+    if side ~= 1 and side ~= -1 then return end
+    local cf = e.root.CFrame
+    local ok = VC.tiltDeg(cf) >= 20 or now() - (e.fallT or -9) <= 2
+    if not ok then
+      local p, lv = cf.Position, cf.LookVector
+      ok = VC.tiltAt(Map, e.def, p.X, p.Z, math.atan2(-lv.X, -lv.Z)) >= VC.tipDeg(e.def) * 0.75
+    end
+    if not ok then
+      G.vehFlipBad = (G.vehFlipBad or 0) + 1   -- 测试用：没认的
+      return
+    end
+    e.flip, e.flipAt = side, cf.Position
+    e.model:SetAttribute("Flip", side)
+    e.model:SetAttribute("Sp", 0)   -- 车轮不转了（sync 翻了以后不再写车速）
+    G.vehFlips = (G.vehFlips or 0) + 1
+    local _ = why
+  end
+
+  -- 电脑车挡车（AIVeh.lua）：pos 附近 r 格以内的地面载具（活的、残骸）和停在地上的飞机、直升机——盒子、叠着时这边让多少
+  --   （按质量分；残骸、飞机全让），e 这一辆自己不算
+  function G.vehObsNear(e, pos, r)
+    local out = {}
+    local mine = VC.mass(e.def)
+    for _, x in ipairs(G.ents) do
+      if x ~= e and x.root and x.root.Parent and not x.lcac
+        and ((x.kind == "veh" and (x.alive or x.wreck)) or (x.air and x.alive and x.onGround)) then
+        local q = x.root.CFrame.Position
+        local rr = r + x.root.Size.Magnitude * 0.5
+        local dx, dz = q.X - pos.X, q.Z - pos.Z
+        if dx * dx + dz * dz < rr * rr then
+          local m = x.air and 9 or VC.mass(x.def)
+          table.insert(out, { box = VC.box(x.root.CFrame, x.root.Size), share = (x.alive and not x.air) and m / (m + mine) or 1, e = x })
+        end
+      end
+    end
+    return out
   end
 
   ---------------------------------------------------------------- 每帧：车组跟着车走；空车放久了收走
@@ -714,6 +1125,8 @@ function Armor.init(G)
     stepLcacs(dt)
     local t = now()
     for _, e in ipairs(table.clone(vehicles)) do
+      if e.gunHit or e.hullHit or e.turHit then placeGunHit(e) end
+      if e.essUntil then essStep(e, t) end
       local D = e.driver
       if D then
         if not D.alive or not D.char or not D.char.Parent or G.P[D.pl] ~= D then
@@ -767,13 +1180,18 @@ function Armor.init(G)
   G.on("roundStart", function()
     for _, e in ipairs(wrecks) do G.removeEnt(e) end   -- 上一局留下的残骸
     table.clear(wrecks)
-    for _, e in ipairs(vehicles) do G.removeEnt(e) end
+    -- 训练场里试驾的车、靶车不动（11-28：训练场开服就建，主界面就能试驾——投票定图、开局时人还在训练场里开着车）
+    local keep = {}
+    for _, e in ipairs(vehicles) do
+      if e.alive and (e.testDrive or e.testDummy) then keep[#keep + 1] = e else G.removeEnt(e) end
+    end
     for _, b in ipairs(lcacs) do G.removeEnt(b) end
-    vehicles, lcacs = {}, {}
+    vehicles, lcacs = keep, {}
     G.vehicles = vehicles
     pending = { atk = {}, def = {} }
     table.clear(smokes)
-    for _, P in pairs(G.P) do P.vehicle = nil end
+    table.clear(ramCd)   -- 撞车的冷却（上一局的车都收了）
+    for _, P in pairs(G.P) do if not P.inTest then P.vehicle = nil end end
   end)
 end
 

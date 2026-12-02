@@ -32,6 +32,11 @@ SPEC = {
     'm1a2dc': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},
     'm1a1': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},   # 用户 11-19：M1A1 也自带
     # 用户 11-23「原模型也换成这个」：M1A1 从 Sketchfab 原文件直接转的（m1a1i，带炮塔内饰）——几何和 m1a1 一样，炮塔转轴按座圈重新量过
+    # BMPT「终结者」（用户 11-29「bmpt侧面是有爆反的哈」「bmpt侧面贴的那几个 你看建模能看出来」）：T-90 底盘——首上一整片接触-5（模型自带，按格铺）、
+    #   两侧侧裙前三分之二一排独立的爆反盒（模型自带）：按模型里那一个个盒子本身的位置、大小登记（boxes：Body_2 里的连通块，厚度方向 X、
+    #   在 |x| ≥ 4.55 的外侧，厚 0.25～0.6、高 1.2～1.9、长 0.55～0.9 格），不按网格铺；无人炮塔模块上没有爆反
+    'bmpt': {'kind': 'fy4', 'zones': ['glacis'], 'own': ['gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'dep': 5, 'more': [],
+             'boxes': [{'node': 'V_bmpt__Body_2', 'zone': 'sk', 'ax': 0, 'min': (0.25, 1.2, 0.55), 'max': (0.6, 1.9, 0.9), 'out': 4.55, 'col': (92, 98, 72)}]},
     'm1a1i': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},
 }
 GAP = 0.12        # 砖缝
@@ -95,6 +100,62 @@ def tris(J, BIN):
             M += [p.get('material', -1)] * len(I)
             Gp += [g] * len(I)
     return np.concatenate(As), np.concatenate(Bs), np.concatenate(Cs), np.concatenate(U), np.array(M), np.array(Gp)
+
+
+def comp_boxes(fn, rule, log=print):
+    """模型里一个个独立的爆反盒（boxes 规则）：节点 rule['node'] 的网格按位置焊接（1 毫米）分连通块，尺寸、位置合规则的每块一格"""
+    J, BIN = load(fn)
+    node = next((n for n in J['nodes'] if n.get('name') == rule['node'] and 'mesh' in n), None)
+    if node is None:
+        log(f'    boxes：找不到节点 {rule["node"]}')
+        return []
+    t = np.array(node.get('translation', [0, 0, 0]), float)
+    P_all, F_all, base = [], [], 0
+    for pr in J['meshes'][node['mesh']]['primitives']:
+        P = acc(J, BIN, pr['attributes']['POSITION']).astype(float) + t
+        I = acc(J, BIN, pr['indices']).reshape(-1, 3).astype(np.int64)
+        P_all.append(P)
+        F_all.append(I + base)
+        base += len(P)
+    P = np.concatenate(P_all)
+    F = np.concatenate(F_all)
+    key = np.round(P * 1000).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(-1)
+    parent = np.arange(inv.max() + 1)
+
+    def find(a):
+        r = a
+        while parent[r] != r:
+            r = parent[r]
+        while parent[a] != r:
+            parent[a], a = r, parent[a]
+        return r
+    for f in F:
+        a, b, c = find(inv[f[0]]), find(inv[f[1]]), find(inv[f[2]])
+        if b != a:
+            parent[b] = a
+        c = find(c)
+        if c != a:
+            parent[c] = a
+    root = np.array([find(inv[f[0]]) for f in F])
+    ax = rule.get('ax', 0)
+    mn, mx = np.array(rule['min'], float), np.array(rule['max'], float)
+    out = []
+    for r in np.unique(root):
+        V = P[F[root == r].reshape(-1)]
+        lo, hi = V.min(0), V.max(0)
+        d, c = hi - lo, (lo + hi) / 2
+        if np.all(d >= mn) and np.all(d <= mx) and abs(c[ax]) >= rule.get('out', 0):
+            n = np.zeros(3)
+            n[ax] = 1.0 if c[ax] > 0 else -1.0
+            u = np.array([0.0, 0.0, 1.0]) if ax == 0 else np.array([1.0, 0.0, 0.0])
+            w = float(d[2] if ax == 0 else d[0])
+            # 记块的里面那一面的中心（TankMods.blockCF 按「这一点 + 朝外半个厚度」摆块，同网格铺出来的砖）
+            out.append({'c': c - n * float(d[ax]) / 2, 'n': n, 'u': u, 'w': w, 'h': float(d[1]), 't': float(d[ax]), 'col': rule.get('col', (100, 104, 80)), 'z': rule['zone']})
+    out.sort(key=lambda b: (b['n'][ax], b['c'][2]))
+    log(f'    boxes {rule["node"]} → {rule["zone"]}：{len(out)} 块')
+    return out
 
 
 class Mesh:
@@ -325,6 +386,8 @@ def layout(key, sp, log=print):
                 o0 = np.array([side * (edge + 6), 0.6, z0])
                 acc_ = (lambda p, n, s=side, e=edge: n[0] * s > 0.8 and abs(p[0]) > e - 1.3)
                 blocks += tile(mesh, Bd, o0, Z, Y, -side * X, z1 - z0, min(hhi[1], tlo[1]) - 0.6, sk, acc_, log, 'sk')
+    for rb in sp.get('boxes', []):   # 模型里一个个独立的爆反盒（BMPT 侧裙）：按盒子本身登记
+        blocks += comp_boxes(fn, rb, log)
     # 主动防御：炮塔主体（去掉天线、机枪站、瞄具这些突出物）的顶面高、半宽按顶点统计量；两侧中段各一个发射器（装在侧墙外的支架上）、
     #   四角各一块雷达板（斜着朝外）
     k = mesh.G == 'Turret'

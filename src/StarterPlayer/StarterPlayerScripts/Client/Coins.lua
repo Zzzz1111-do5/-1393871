@@ -35,7 +35,7 @@ function Coins.init(G)
   txt.BackgroundTransparency = 1
   txt.Position = UDim2.fromOffset(10, 0)
   txt.Size = UDim2.new(1, -16, 1, 0)
-  txt.Font = Enum.Font.BuilderSansBold
+  txt.Font = Enum.Font.BuilderSansMedium
   txt.TextSize = 14
   txt.TextColor3 = GOLD
   txt.TextXAlignment = Enum.TextXAlignment.Left
@@ -45,26 +45,13 @@ function Coins.init(G)
   pop.BackgroundTransparency = 1
   pop.Position = UDim2.fromOffset(170, 4)
   pop.Size = UDim2.fromOffset(120, 20)
-  pop.Font = Enum.Font.BuilderSansExtraBold
+  pop.Font = Enum.Font.BuilderSansBold
   pop.TextSize = 16
   pop.TextXAlignment = Enum.TextXAlignment.Left
   pop.TextTransparency = 1
   pop.TextStrokeTransparency = 1
   pop.Parent = gui
 
-  -- PvE 关卡（Pve.lua）：左上角一行「PvE 第 3 关 · 夜袭机场 · 拿下 3 个据点」
-  local pveTag = Instance.new("TextLabel")
-  pveTag.Name = "PveTag"
-  pveTag.BackgroundTransparency = 1
-  pveTag.Position = UDim2.fromOffset(18, 42)
-  pveTag.Size = UDim2.fromOffset(420, 18)
-  pveTag.Font = Enum.Font.BuilderSansBold
-  pveTag.TextSize = 13
-  pveTag.TextColor3 = RGB(236, 240, 236)
-  pveTag.TextStrokeTransparency = 0.5
-  pveTag.TextXAlignment = Enum.TextXAlignment.Left
-  pveTag.Visible = false
-  pveTag.Parent = gui
 
   local function fmt(n)
     local s = tostring(math.floor(n))
@@ -110,14 +97,6 @@ function Coins.init(G)
     local has = type(player:GetAttribute("Coins")) == "number"
     local menu = (G.menuShown and G.menuShown()) or (G.menuOpen and G.menuOpen()) or false
     badge.Visible = has and (menu or os.clock() < shownUntil)
-    local n = G.S and G.S.pve
-    local L = n and G.Config.Pve and G.Config.Pve.levels[n]
-    pveTag.Visible = L ~= nil and not (G.menuShown and G.menuShown())
-    if L then
-      local goal = L.caps and T("pve.goalCaps", L.caps) or T("pve.goalTickets", L.tickets or 0)
-      pveTag.Text = T("pve.hud", n, T("pve.n" .. n), goal)
-      pveTag.Position = UDim2.fromOffset(18, badge.Visible and 42 or 12)
-    end
   end)
 end
 

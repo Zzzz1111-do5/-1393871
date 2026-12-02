@@ -11,9 +11,13 @@
 #       （给了 label：拆出来的单独成块、块名用这个前缀，比如铠甲的搜索雷达 Radar，kinds 里给它 k）
 #       （炮管和车体烘焙成一块的）；框是原模型 glTF 坐标（Y 上，原模型的车头朝哪就是哪）
 #     labels { 节点名: 块名前缀 }：这些节点单独成块、块名用这个前缀（组照旧），kinds { 前缀: k }：元数据里这些块带 k（int = 原模型自带的车内）
+#     groupsRe / wheelsRe / labelsRe / decimateRe / dropRe：同上几项，按节点名的正则挑（12-02：带零件名的模型，见下面「按名字的正则分组」）；groupsMat：按材质名归组
+#     pose：把展开姿势的零件转回 / 挪回归零姿势（见下面「摆姿势」）；weld true：减面前先焊重合的顶点（不然减出缝）；slab true：超上限的块按面数平分成段
+#     nameFromParent N：零件名取上一层节点的（去掉末尾 N 个序号）；dropMat [正则]：这些材质的面删掉；opaque true：材质一律不透明；baseOnly true：只留底色贴图；uv0 true：只留第一套贴图坐标
+#     spinAxis { 块名前缀: [x, y, z] }：自己转的块（雷达天线）的竖轴在哪（元数据 ax）
 #   输出：节点名 V_<键>__<组>_<n>（每个节点一种材质、≤19000 个三角形、原点在包围盒中心），坐标：格，X 右、Y 上、−Z 朝前，原点车底中心；
 #     分组结果 JSON（每块的组、中心、大小、材质颜色；炮塔转轴、炮耳轴、陶式铰链）给 tools/models/blveh_meta.py 写 ImportedMeta
-import bpy, bmesh, json, math, os, sys
+import bpy, bmesh, json, math, os, re, sys
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -27,12 +31,128 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
 objs = [o for o in bpy.data.objects if o.type == 'MESH']
 print('导入 %d 块网格' % len(objs))
+# nameFromParent N（12-02 PGZ-09）：网格节点叫 Object_12 这种、零件名在它上一层节点上的——用上一层的名字：去掉「vehicle#」、@，
+#   去掉末尾 N 个「_数字」（Sketchfab 转换时加的序号）；重名的第二个起叫 <名>~2、~3……
+if CFG.get('nameFromParent'):
+    _seen = {}
+    for o in sorted(objs, key=lambda o: o.name):
+        if not o.parent:
+            continue
+        b = o.parent.name.replace('vehicle#', '').replace('@', '')
+        b = re.sub(r'\.\d{3}$', '', b)
+        b = re.sub(r'(_\d+){%d}$' % int(CFG['nameFromParent']), '', b).replace('#', '-')
+        k = _seen.get(b, 0) + 1
+        _seen[b] = k
+        o.name = b if k == 1 else '%s~%d' % (b, k)
 # 原节点名：glTF 导入后物体名就是节点名
 drop = set(CFG.get('drop', []))
+DROP_RE = [re.compile(x) for x in CFG.get('dropRe', [])]
 for o in list(objs):
-    if o.name in drop:
+    if o.name in drop or any(r.search(o.name) for r in DROP_RE):
         bpy.data.objects.remove(o, do_unlink=True)
 objs = [o for o in bpy.data.objects if o.type == 'MESH']
+# dropMat [材质名的正则…]：用这些材质的面整层删掉（大灯罩那层几乎全透明的玻璃）；opaque true：所有材质改成不透明
+#   （12-02：Sketchfab 转出来的 GLB 里履带、格栅、玻璃标着半透明，Roblox 的网格贴图不认半透明——照不透明画；纯色的玻璃用 matColor 给个深色）
+if CFG.get('dropMat'):
+    _rs = [re.compile(x) for x in CFG['dropMat']]
+    for o in list(objs):
+        idx = {i for i, m in enumerate(o.data.materials) if m and any(r.search(m.name) for r in _rs)}
+        if not idx:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        dead = [f for f in bm.faces if f.material_index in idx]
+        if dead:
+            bmesh.ops.delete(bm, geom=dead, context='FACES')
+            bm.to_mesh(o.data)
+        bm.free()
+        if len(o.data.polygons) == 0:
+            bpy.data.objects.remove(o, do_unlink=True)
+    objs = [o for o in bpy.data.objects if o.type == 'MESH']
+if CFG.get('opaque'):
+    for m in bpy.data.materials:
+        bsdf = m.use_nodes and next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bsdf:
+            for lk in list(bsdf.inputs['Alpha'].links):
+                m.node_tree.links.remove(lk)
+            bsdf.inputs['Alpha'].default_value = 1.0
+            m.blend_method = 'OPAQUE'
+# uv0 true：只留第一套贴图坐标（Roblox 只认第一套；猎豹 1A2 带了四套，白占 5 MB）
+if CFG.get('uv0'):
+    for o in objs:
+        uvs = o.data.uv_layers
+        while len(uvs) > 1:
+            uvs.remove(uvs[len(uvs) - 1])
+# baseOnly true：材质只留底色贴图——法线、高光 / 光泽度、金属度那几张不带（Roblox 这边只用底色，带着白占文件；猎豹 1A2 带了 34 张）
+if CFG.get('baseOnly'):
+    for m in bpy.data.materials:
+        if not m.use_nodes:
+            continue
+        bsdf = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if not bsdf:
+            continue
+        for inp in bsdf.inputs:
+            if inp.name not in ('Base Color', 'Alpha'):
+                for lk in list(inp.links):
+                    m.node_tree.links.remove(lk)
+        bsdf.inputs['Metallic'].default_value = 0.0
+        bsdf.inputs['Roughness'].default_value = 0.75
+        keep = {lk.from_node for lk in bsdf.inputs['Base Color'].links} | {lk.from_node for lk in bsdf.inputs['Alpha'].links}
+        changed = True
+        while changed:   # 没接到任何东西上的贴图、法线、换算节点一层层删掉
+            changed = False
+            for n in list(m.node_tree.nodes):
+                if n.type in ('BSDF_PRINCIPLED', 'OUTPUT_MATERIAL') or n in keep:
+                    continue
+                if not any(o.links for o in n.outputs):
+                    m.node_tree.nodes.remove(n)
+                    changed = True
+    for im in list(bpy.data.images):
+        if im.users == 0:
+            bpy.data.images.remove(im)
+# 按名字的正则分组（12-02：带零件名的模型——tools/models/wtobj2glb.py 从 OBJ 源文件转出来的、节点本来就有名字的 GLB——
+#   一辆车一两百个零件，名字有规律（wheel_l_03、bone_turret、gun_barrel_01……），一个个点名太长）：
+#   groupsRe { 组名: [正则…] }（写在前面的组先挑；点了名的 groups 优先）、wheelsRe [正则…]（每个零件名一个轮子，同名带 ~n 的算同一个）、
+#   labelsRe { 正则: 块名前缀 }、decimateRe { 正则: 保留比例 }（写在前面的先中）、dropRe [正则…]（上面）
+_names = sorted(o.name for o in objs)
+_named = {n for ns in CFG.get('groups', {}).values() for n in ns}
+_named |= {n for n in _names if any(re.search(x, n) for x in CFG.get('wheelsRe', []))}   # 车轮不进别的组
+for g, pats in CFG.get('groupsRe', {}).items():
+    rs = [re.compile(x) for x in pats]
+    for n in _names:
+        if n not in _named and any(r.search(n) for r in rs):
+            CFG.setdefault('groups', {}).setdefault(g, []).append(n)
+            _named.add(n)
+# groupsMat { 组名: [材质名的正则…] }：按名字没分到组的零件，用的材质全都对得上的归这一组（游戏里扒的模型一个总成一套贴图：
+#   炮塔上的小零件——天线、观瞄、储物箱、舱盖——名字五花八门，可材质都是「…_turret_c」）
+if CFG.get('groupsMat'):
+    for g, pats in CFG['groupsMat'].items():
+        rs = [re.compile(x) for x in pats]
+        for o in objs:
+            if o.name in _named:
+                continue
+            ms = [m.name for m in o.data.materials if m]
+            if ms and all(any(r.search(mn) for r in rs) for mn in ms):
+                CFG.setdefault('groups', {}).setdefault(g, []).append(o.name)
+                _named.add(o.name)
+if CFG.get('wheelsRe'):
+    rs = [re.compile(x) for x in CFG['wheelsRe']]
+    sets = {}
+    for n in _names:
+        if any(r.search(n) for r in rs):
+            sets.setdefault(re.sub(r'~\d+$', '', n), []).append(n)
+    CFG['wheels'] = list(CFG.get('wheels', [])) + [sets[k] for k in sorted(sets)]
+    print('车轮（wheelsRe）：%d 个：%s' % (len(sets), ' '.join(sorted(sets))))
+for pat, lab in CFG.get('labelsRe', {}).items():
+    r = re.compile(pat)
+    for n in _names:
+        if r.search(n):
+            CFG.setdefault('labels', {}).setdefault(n, lab)
+for pat, ratio in CFG.get('decimateRe', {}).items():
+    r = re.compile(pat)
+    for n in _names:
+        if r.search(n):
+            CFG.setdefault('decimate', {}).setdefault(n, ratio)
 # 先把父子关系的变换烘焙掉（每块独立）
 for o in objs:
     mw = o.matrix_world.copy()
@@ -151,15 +271,67 @@ for o in [x for x in bpy.data.objects if x.type == 'MESH' and len(x.data.polygon
 objs = [o for o in bpy.data.objects if o.type == 'MESH']
 
 # 减面（保留 UV）
+# decimateBy [[面数上限, 比例], …]（从小到大）：没在 decimate 里点名的块按自己的面数挑比例（11-29 04 式改：一千多个节点、名字是乱码，
+#   点不过来——履带板几百块、遥控武器站的弹链一块就三万六千面）
+DEC_BY = sorted(CFG.get('decimateBy', []), key=lambda t: t[0])
 for o in objs:
     r = CFG.get('decimate', {}).get(o.name)
+    if r is None and DEC_BY:
+        nf = len(o.data.polygons)
+        for lim, rr in DEC_BY:
+            if nf <= lim:
+                r = rr if nf > 24 else None   # 十几个面的小块不减（减了就没形了）
+                break
     if r:
+        # weld true（12-02）：减面前先把重合的顶点焊起来——glTF 里贴图接缝、硬边两侧的顶点是各存一份的，不焊的话一块网格在 Blender 里是
+        #   几百片互不相连的面片，减面时各片的边界各缩各的，缩出一道道缝（NASAMS 的轮胎减到两成，胎壁上全是窟窿）。
+        #   贴图坐标存在面的角上，焊顶点不影响；焊完原来的自定义法线作废，减面后按面的夹角重新分硬边（35°）
+        if CFG.get('weld'):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=float(CFG.get('weldDist', 0.0002)))
+            bm.to_mesh(o.data)
+            bm.free()
         m = o.modifiers.new('dec', 'DECIMATE')
         m.ratio = float(r)
         bpy.context.view_layer.objects.active = o
         n0 = len(o.data.polygons)
         bpy.ops.object.modifier_apply(modifier=m.name)
+        if CFG.get('weld'):
+            bpy.ops.object.select_all(action='DESELECT')
+            o.select_set(True)
+            try:
+                bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            except Exception:
+                pass
+            for pl in o.data.polygons:
+                pl.use_smooth = True
+            o.data.set_sharp_from_angle(angle=math.radians(float(CFG.get('weldSharp', 35))))
         print('  减面 %s：%d → %d' % (o.name, n0, len(o.data.polygons)))
+
+# 摆姿势（pose [{ g: [组名…] | re: [节点名的正则…], pivot: [x, y, z], axis: "x" | "y" | "z", deg: 角度 } | { g / re, move: [dx, dy, dz] }]，
+#   都是原模型 glTF 坐标（Y 上）、右手定则，按写的顺序做）：原模型摆着「展开」姿势的转回行军 / 归零姿势——
+#   游戏里炮塔朝正前、炮水平是零位（View 按转轴在这个基础上转）。12-02 NASAMS：发射架朝后仰着 30°、六条支腿伸出去撑在地上
+_pg = {}
+for g, names in CFG.get('groups', {}).items():
+    for n in names:
+        _pg[n] = g
+_pg.update(split_group)
+for ps in CFG.get('pose', []):
+    rs = [re.compile(x) for x in ps.get('re', [])]
+    gs = set(ps.get('g', []))
+    sel = [o for o in bpy.data.objects if o.type == 'MESH' and (_pg.get(o.name) in gs or any(r.search(o.name) for r in rs))]
+    if 'move' in ps:
+        dx, dy, dz = ps['move']
+        Mx = Matrix.Translation(Vector((dx, -dz, dy)))
+    else:
+        px, py, pz = ps['pivot']
+        piv = Vector((px, -pz, py))
+        ax, sg = {'x': ('X', 1), 'y': ('Z', 1), 'z': ('Y', -1)}[ps['axis']]
+        Mx = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(ps['deg'] * sg), 4, ax) @ Matrix.Translation(-piv)
+    for o in sel:
+        o.data.transform(Mx)
+    print('  姿势 %s：%d 块' % (ps.get('g') or ps.get('re'), len(sel)))
 
 # 转向 + 缩放到真实尺寸（格）+ 车底中心为原点
 rot = Matrix.Rotation(math.radians(CFG.get('rotZ', 0)), 4, 'Z')
@@ -211,6 +383,97 @@ for mn, rgb in CFG.get('matColor', {}).items():
         lin = [((c / 255 + 0.055) / 1.055) ** 2.4 if c / 255 > 0.04045 else c / 255 / 12.92 for c in rgb]
         bsdf.inputs['Base Color'].default_value = (lin[0], lin[1], lin[2], 1)
 
+# 迷彩（camo { mats: [材质名…], cols: [[r, g, b] 底色, 第二色, 第三色], share: [底色、第二色、第三色各占多少], tile: 一张图铺多大（米）, size: 贴图边长 }）：
+#   原模型没有贴图（黄鼠狼 1A3：Sketchfab 的 GLB、源文件里都只有几何，材质是 Sketchfab 随手给的粉彩色）——
+#   这几种材质的块合成一种材质，贴一张自己生成的三色迷彩：
+#   · 图：整数波矢的余弦波叠加（四方连续，铺开没有接缝），按分位数切成底色 / 第二色两大块，另一层噪声切出第三色（黑）的小块；
+#     边是硬的（抗锯齿一个像素），加一点大尺度的深浅（旧漆、泥）和细颗粒
+#   · UV：按世界坐标盒式投影（每个面看法线主要朝哪：顶面用 X、前后，侧面用前后、高度，前后面用 X、高度），一格 = tile 米，
+#     朝正反两面错开一点（左右两边的斑不一样）——不展 UV：细节多的模型（12 万三角形、上千个小零件）展出来几千个小岛，一张图装不下
+#     （试过 Smart UV + Cycles 烘焙：小零件一块只分到几个像素，糊成一片）
+#   原来的 UV 层删掉（Roblox 只认第一套 UV）——所以只用在整辆车本来就没有贴图的模型上
+CAMO = CFG.get('camo')
+if CAMO:
+    import numpy as np
+    cmats = set(CAMO['mats'])
+    cobjs = [o for o in objs if any(m and m.name in cmats for m in o.data.materials)]
+    SZ = int(CAMO.get('size', 1024))
+    TILE = float(CAMO.get('tile', 5.0)) * S   # 一张图铺多大（格）
+    rng = np.random.default_rng(int(CAMO.get('seed', 7)))
+    yy, xx = np.mgrid[0:SZ, 0:SZ] / SZ
+
+    def field(n, kmax, slope):   # 四方连续的噪声：整数波矢的余弦波，振幅按 1/|k|^slope
+        f = np.zeros((SZ, SZ))
+        for _ in range(n):
+            kx, ky = rng.integers(-kmax, kmax + 1, 2)
+            if kx == 0 and ky == 0:
+                continue
+            f += (kx * kx + ky * ky) ** (-slope / 2) * np.cos(2 * np.pi * (kx * xx + ky * yy) + rng.uniform(0, 2 * np.pi))
+        return (f - f.mean()) / f.std()
+
+    share = CAMO.get('share', [0.45, 0.35, 0.20])
+    f1 = field(48, 7, 1.2) + 0.18 * field(40, 18, 0.6)   # 两大块（边上带点毛糙）
+    f2 = field(48, 9, 1.1) + 0.2 * field(40, 20, 0.6)    # 第三色的小块
+    t1 = np.quantile(f1, share[0] / (share[0] + share[1]))
+    t2 = np.quantile(f2, 1 - share[2])
+    px1 = 1.0 / (np.abs(np.gradient(f1)[0]) + np.abs(np.gradient(f1)[1]) + 1e-6)   # 一个像素宽的过渡（抗锯齿）
+    px2 = 1.0 / (np.abs(np.gradient(f2)[0]) + np.abs(np.gradient(f2)[1]) + 1e-6)
+    a1 = np.clip((f1 - t1) * px1 * 0.7 + 0.5, 0, 1)
+    a2 = np.clip((f2 - t2) * px2 * 0.7 + 0.5, 0, 1)
+    # 8 位的图（bpy.data.images.new 默认）pixels 里存的就是 sRGB 值，不换线性（换了整张暗一大截）
+    c0, c1, c2 = (np.asarray(c, dtype=np.float64) / 255 for c in CAMO['cols'])
+    col = c0[None, None, :] * (1 - a1[..., None]) + c1[None, None, :] * a1[..., None]
+    col = col * (1 - a2[..., None]) + c2[None, None, :] * a2[..., None]
+    shade = 1 + 0.07 * np.tanh(field(30, 3, 1.0)) + 0.025 * rng.standard_normal((SZ, SZ))   # 旧漆深浅、颗粒
+    col = np.clip(col * shade[..., None], 0, 1)
+    img = bpy.data.images.new('camo_' + KEY, SZ, SZ)
+    rgba = np.concatenate([col, np.ones((SZ, SZ, 1))], axis=2)[::-1]   # Blender 的图从下往上存
+    img.pixels.foreach_set(rgba.astype(np.float32).ravel())
+    img.pack()
+    cm = bpy.data.materials.new('camo_' + KEY)
+    cm.use_nodes = True
+    nt = cm.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    tex = nt.nodes.new('ShaderNodeTexImage')
+    tex.image = img
+    uvn = nt.nodes.new('ShaderNodeUVMap')
+    uvn.uv_map = 'CamoUV'
+    bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    bsdf.inputs['Roughness'].default_value = 0.8
+    bsdf.inputs['Metallic'].default_value = 0.0
+    outn = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(uvn.outputs['UV'], tex.inputs['Vector'])
+    nt.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
+    nt.links.new(bsdf.outputs['BSDF'], outn.inputs['Surface'])
+    OFF = {(0, 1): (0.0, 0.0), (0, -1): (0.37, 0.61), (1, 1): (0.13, 0.29), (1, -1): (0.71, 0.05), (2, 1): (0.53, 0.83), (2, -1): (0.19, 0.47)}
+    for o in cobjs:
+        for i, m in enumerate(o.data.materials):
+            if m and m.name in cmats:
+                o.data.materials[i] = cm
+        for uv in list(o.data.uv_layers):
+            o.data.uv_layers.remove(uv)
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        uvl = bm.loops.layers.uv.new('CamoUV')
+        for f in bm.faces:
+            n = f.normal
+            ax = max(range(3), key=lambda i: abs(n[i]))
+            sg = 1 if n[ax] >= 0 else -1
+            du, dv = OFF[(ax, sg)]
+            for lp in f.loops:
+                p = lp.vert.co
+                if ax == 2:
+                    u, v = p.x, p.y
+                elif ax == 0:
+                    u, v = p.y, p.z
+                else:
+                    u, v = p.x, p.z
+                lp[uvl].uv = (u / TILE + du, v / TILE + dv)
+        bm.to_mesh(o.data)
+        bm.free()
+    print('迷彩：%d 块合成一种材质，贴 %d² 的四方连续迷彩（一格 %.1f 米）' % (len(cobjs), SZ, TILE / S))
+
 # 贴图调色（texTint [{ img: 贴图名里的一段, rgb: [r, g, b] }]：原模型贴图是没上漆的灰色（豹 1），按真车涂装把中位色调到 rgb，
 #   脏污、磨损、阴影这些明暗细节照留——每个通道乘同一个倍数）
 for rule in CFG.get('texTint', []):
@@ -252,7 +515,7 @@ for o in objs:
         g = 'W%02d' % (wheel_of[o.name] + 1)
     else:
         g = group_of.get(o.name, 'Body')
-    lab = split_label.get(o.name) or LABELS.get(o.name.split('.')[0], g)
+    lab = split_label.get(o.name) or LABELS.get(o.name) or LABELS.get(o.name.split('.')[0], g)
     # 按材质拆开
     bpy.ops.object.select_all(action='DESELECT')
     o.select_set(True)
@@ -299,7 +562,28 @@ for (g, mat, lab), lst in sorted(buckets.items()):
     items = []
     for p in lst:
         n = tri(p)
-        if n > TRI_MAX:
+        if n > TRI_MAX and CFG.get('slab'):
+            # slab true（12-02）：超了上限的一块沿最长的那个方向按面数平分成几段（按面的中心排序、每段一样多）——
+            #   按连通块拆（下面那条老路）碰上几千个小连通块的车体要跑十来分钟，拆出来还是几千个物体
+            k = -(-n // TRI_MAX)
+            lo, hi = bbox([p])
+            ax = max(range(3), key=lambda i: hi[i] - lo[i])
+            cen = sorted((pl.center[ax], pl.index) for pl in p.data.polygons)
+            for j in range(k):
+                keep = {idx for _, idx in cen[j * n // k:(j + 1) * n // k]}
+                q = p.copy()
+                q.data = p.data.copy()
+                for col in p.users_collection:
+                    col.objects.link(q)
+                bm = bmesh.new()
+                bm.from_mesh(q.data)
+                bm.faces.ensure_lookup_table()
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
+                bm.to_mesh(q.data)
+                bm.free()
+                items.append((len(q.data.polygons), q))
+            bpy.data.objects.remove(p, do_unlink=True)
+        elif n > TRI_MAX:
             bpy.ops.object.select_all(action='DESELECT')
             p.select_set(True)
             bpy.context.view_layer.objects.active = p
@@ -332,6 +616,10 @@ for (g, mat, lab), lst in sorted(buckets.items()):
 # 物体挪了原点（location）以后 matrix_world 要等视图层刷新才变：不刷新的话下面按世界坐标算转轴时用的是旧矩阵（顶点都在原点附近）
 bpy.context.view_layer.update()
 
+def src_pt(p):   # 原模型 glTF 坐标 → 成品坐标（Blender，格）
+    return M @ (rot @ Vector((p[0], -p[2], p[1])))
+
+
 # 分组结果
 rep = {'parts': {}, 'wheels': {g: {'c': w['c'], 'r': w['r']} for g, w in wheel_info.items()}}
 for p, g, mat, lo, hi, lab in out_objs:
@@ -339,6 +627,13 @@ for p, g, mat, lo, hi, lab in out_objs:
     e = {'g': g, 'c': [round(x, 3) for x in to_glb((lo + hi) / 2)], 's': [round(hi.x - lo.x, 3), round(hi.z - lo.z, 3), round(hi.y - lo.y, 3)]}
     if lab in KINDS:
         e['k'] = KINDS[lab]
+    # spinAxis { 块名前缀: [x, y, z] }（原模型 glTF 坐标，转轴上任意一点）：这种块（搜索雷达天线）自己转的那根竖轴不在块的正中——
+    #   天线板挂在桅杆前面 / 后面的，绕自己的中心转会甩着圈。元数据里记 ax = 轴相对块中心的偏移（格，x、z），View 绕它转
+    if lab in CFG.get('spinAxis', {}):
+        a = src_pt(CFG['spinAxis'][lab])
+        cc = (lo + hi) / 2
+        g3 = to_glb(a - cc)
+        e['ax'] = [round(g3[0], 3), 0, round(g3[2], 3)]
     m = bpy.data.materials.get(mat)
     if m and m.use_nodes:
         bsdf = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
@@ -363,6 +658,8 @@ if tp:
     cy = sum(v.y for v in ring) / len(ring)
     rep['tur'] = [round(x, 3) for x in to_glb(Vector((cx, cy, zmin)))]
 gp = verts_world('Gun')
+# 双联炮拆出来的两根炮管（Gun1 / Gun2，BMPT）也算炮：炮口距离量到炮管最前面（11-29：原来只看 Gun 组，拆了炮管以后炮口缩到模块前面）
+gpAll = gp + verts_world('Gun1') + verts_world('Gun2')
 if gp:
     ymax = max(v.y for v in gp)
     ymin = min(v.y for v in gp)
@@ -371,18 +668,14 @@ if gp:
     gz = sum(v.z for v in rear) / len(rear)
     piv = Vector((gx, ymin - CFG.get('gunBack', 0.0) * S, gz))
     rep['gun'] = [round(x, 3) for x in to_glb(piv)]
-    rep['muz'] = round(ymax - piv.y, 3)
-def src_pt(p):   # 原模型 glTF 坐标 → 成品坐标（Blender，格）
-    return M @ (rot @ Vector((p[0], -p[2], p[1])))
-
-
+    rep['muz'] = round(max(v.y for v in gpAll) - piv.y, 3)
 # 配置里直接给的转轴（原模型 glTF 坐标）：炮塔座圈中心 tur、炮耳轴 gun（炮口距离照算）
 if 'tur' in CFG:
     rep['tur'] = [round(x, 3) for x in to_glb(src_pt(CFG['tur']))]
 if 'gun' in CFG and gp:
     piv = src_pt(CFG['gun'])
     rep['gun'] = [round(x, 3) for x in to_glb(piv)]
-    rep['muz'] = round(max(v.y for v in gp) - piv.y, 3)
+    rep['muz'] = round(max(v.y for v in gpAll) - piv.y, 3)
 # 别的点（瞄准镜、乘员眼位……）：原模型 glTF 坐标 → 元数据坐标（格）
 for name, p in CFG.get('points', {}).items():
     rep.setdefault('pts', {})[name] = [round(x, 3) for x in to_glb(src_pt(p))]

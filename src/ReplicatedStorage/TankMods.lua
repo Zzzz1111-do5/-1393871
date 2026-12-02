@@ -24,16 +24,23 @@ TM.SPEC = {
   m1a1 = { t = 57, hp = 1500, vmax = 67, ammo = 40, ready = 34 },
   t90m = { t = 46.5, hp = 1130, vmax = 60, ammo = 43, ready = 22 },
   leo2a6 = { t = 62.3, hp = 1500, vmax = 68, ammo = 42, ready = 15 },   -- 豹 2A6：62.3 吨、MB 873 1500 马力、68 km/h、42 发（炮塔尾舱 15 发，有泄压板）
+  leo2a7v = { t = 66.5, hp = 1500, vmax = 68, ammo = 42, ready = 15 },  -- 豹 2A7V：66.5 吨、MB 873 1500 马力、68 km/h、42 发（尾舱 15 + 车体 27）
   leclerc = { t = 56.5, hp = 1500, vmax = 72, ammo = 40, ready = 22 },   -- 勒克莱尔：56.5 吨、V8X 1500 马力、72 km/h、40 发（尾舱自动装弹机 22 发）
   t72b3 = { t = 46, hp = 1130, vmax = 60, ammo = 45, ready = 22 },   -- T-72B3（2016 年型）：46 吨、V-92S2F 1130 马力、60 km/h、45 发（自动装弹机 22 发）
   t80u = { t = 46, hp = 1250, vmax = 70, ammo = 45, ready = 28 },   -- T-80U：46 吨、GTD-1250 燃气轮机、70 km/h、45 发（自动装弹机 28 发）   -- T-90M：46.5 吨、V-92S2F 1130 马力、60 km/h、43 发（自动装弹机 22 发）
+  -- 11-27 拆开重叠的版本：能装改装（爆反、主动防护）的同族变型（改装页照同族那一型，见文件末尾），车重、功率按各自的
+  m1a2sep3 = { t = 66.8, hp = 1500, vmax = 67, ammo = 42, ready = 36 },   -- M1A2 SEPv3：66.8 吨（73.6 短吨）、AGT1500、67 km/h、42 发
+  ztz96a = { t = 42.8, hp = 800, vmax = 65, ammo = 41, ready = 22 },     -- 96A：42.8 吨、800 马力（另说 865，估）、65 km/h
+  ztz99base = { t = 53, hp = 1500, vmax = 70, ammo = 41, ready = 22 },   -- 99 式（2001）：51–54 吨（估）、150HB 1500 马力、70 km/h（估）
+  t90a = { t = 46.5, hp = 1000, vmax = 60, ammo = 43, ready = 22 },      -- T-90A：46.5 吨、V-92S2 1000 马力、60 km/h、43 发（自动装弹机 22）
+  bmpt = { t = 48.2, hp = 1000, vmax = 60 },   -- BMPT（战雷维基 ussr_bmpt：48.2 吨、1000 马力、60 km/h；T-90 底盘）
 }
 
 ---------------------------------------------------------------- 爆反型号
 
 -- k 挨单装药破甲弹（火箭弹）时剩几成伤害、kt 挨串联装药（反坦克导弹：前级先把爆反引爆）时剩几成、ke 挨尾翼稳定脱壳穿甲弹时剩几成，
 --   kg 每格（一个盒子）加多重、th 盒子厚度倍数（重型爆反钢板厚、盒子更厚）
---   FY-2：第二代、轻型（对破甲弹）；FY-4：重型（对穿甲弹也有用，相当于接触-5：官方说能削掉约两成穿深）；
+--   FY-2：第二代、轻型（对破甲弹）；FY-4：重型（对穿甲弹也有用，相当于接触-5：官方说能削掉约两成穿深；96A / 96B / 99A 出厂都是它）；
 --   ARAT-1（M19 块）：每块 65 磅（美国陆军 2020 年报道）≈ 29.5 千克，对单装药火箭弹；ARAT-2（M32 块）叠在 M19 外面成双层，专门对付串联装药
 TM.ERA = {
   fy2 = { k = 0.30, kt = 0.85, ke = 1.00, kg = 22, th = 1.0 },   -- 重量估
@@ -49,12 +56,27 @@ TM.ERA = {
 --   regen 打掉的弹多久补一发（游戏里的补给，真车要乘员下车装填）、kg 重量、trav 炮塔转速倍数（加的重量让炮塔失衡）
 --   GL5（北方工业）：4 个发射单元、4 部毫米波雷达，方位 360°、高低 20°（攻顶弹拦不了），离车 10 米（±1.5 米）拦截，探测距离 100 米以上（Army Recognition、army-guide）
 --   Trophy（拉斐尔，M1A2 SEPv2 装）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，发射器再装填至少 1.5 秒；
---     加重约 5000 磅（Defense Daily），美国作战试验鉴定局：炮塔失衡、转动性能下降；每个发射器带几发没公开（估 4 发）
+--     加重约 5000 磅（Defense Daily），美国作战试验鉴定局：炮塔失衡、转动性能下降；每个发射器带几发没公开
+--   竞技场-M（KBM，T-90M、T-72B3M 2025～2026 年报道装车）：炮塔四周一圈抛射式对抗弹（原型「竞技场」22～26 发，管前方 270°、高低 −6°～20°），
+--     炮塔顶上一根桅杆雷达；对抗弹往上抛、在来袭弹上方炸开往下打；后面 90° 不管；重约 1.3 吨（估）
+--   平衡（用户 11-28 夜「跟现实一样 但是也不能破坏平衡」）：只拦火箭弹、导弹（坦克炮弹照旧拦不了），每套 4～8 发，打掉的 60 秒补一发；
+--     Trophy 每个发射器按 2 发（真车没公开，原来按 4 发），GL5 每个单元 1 发，竞技场-M 四个扇区各 2 发
 TM.APS = {
-  gl5 = { kg = 600, elev = 20, look = 280, rng = 28, gap = 0.3, regen = 45,   -- 重量估
+  gl5 = { kg = 600, elev = 20, look = 280, rng = 28, gap = 0.3, regen = 60,   -- 重量估
     launchers = { { az = -45, span = 45, n = 1 }, { az = 45, span = 45, n = 1 }, { az = -135, span = 45, n = 1 }, { az = 135, span = 45, n = 1 } } },
-  trophy = { kg = 2268, elev = 45, look = 180, rng = 30, gap = 1.5, regen = 40, trav = 0.9,   -- elev 估
-    launchers = { { az = -90, span = 95, n = 4 }, { az = 90, span = 95, n = 4 } } },
+  trophy = { kg = 2268, elev = 45, look = 180, rng = 30, gap = 1.5, regen = 60, trav = 0.9, turn = true,   -- elev 估；turn：发射器能转（拦截时转过去打）
+    launchers = { { az = -90, span = 95, n = 2 }, { az = 90, span = 95, n = 2 } } },
+  arenam = { kg = 1300, elev = 20, look = 200, rng = 26, gap = 0.4, regen = 60, up = true,   -- up：对抗弹往上抛、在来袭弹上方炸开
+    launchers = { { az = -105, span = 30, n = 2 }, { az = -37.5, span = 37.5, n = 2 }, { az = 37.5, span = 37.5, n = 2 }, { az = 105, span = 30, n = 2 } } },
+}
+-- 哪些车真的装（过）哪一套（用户 11-28 夜「部分有主动防御系统的坦克 可以选装」「跟现实一样」）——表里没有的那一型改装页不给这一项：
+--   Trophy：美国陆军 M1A2 SEPv2（驻欧部队）、SEPv3，海军陆战队 M1A1（老模式的 m1a1），德国豹 2A7A1（2A7V 改，2024 年起交 17 辆）
+--   GL5：北方工业说要装 99 式（公开资料只到这一步，估）；原来 96 式、96A 也给了，没有出处，去掉
+--   竞技场-M：T-90M（原来挂的是中国的 GL5，不对）；T-90A 没有
+TM.APSFIT = {
+  trophy = { m1a2 = true, m1a2sep3 = true, m1a1 = true, leo2a7v = true },
+  gl5 = { ztz99a = true },
+  arenam = { t90m = true },
 }
 
 ---------------------------------------------------------------- 光电对抗（软杀伤）
@@ -62,9 +84,13 @@ TM.APS = {
 -- 激光告警：激光制导的导弹 / 炸弹（AirDefs 的 guide = "laser"：AKD-10、AGM-114、GBU-12、雷石……）冲着这辆车来时报警、报方向，
 --   auto 自动打一组烟幕弹（烟幕挡住激光照射，导弹丢了目标）；dazzle 激光压制：照射源被干扰的概率（JD-3，公开资料很少，估）
 --   kg 估
+-- shtora「窗帘-1」（T-90 / T-90A，用户 11-28「t90我记得有一对红色的车灯 这个一定要还原的跟原车一样」）：
+--   炮两边各一个 OTShU-1-7 红外干扰灯（红色的大圆灯）+ 激光告警（照上了自动打烟）；irJam 红外干扰灯骗掉指令制导反坦克弹
+--   （陶式、HOT、攻击……发射架上的测角仪跟着弹尾的红外灯修正：干扰灯一晃就偏）的概率，估；kg 估
 TM.EW = {
   lws = { kg = 60, auto = true, dazzle = 0 },
   jd3 = { kg = 120, auto = true, dazzle = 0.45 },
+  shtora = { kg = 350, auto = true, dazzle = 0, irJam = 0.5 },
 }
 
 ---------------------------------------------------------------- 其它加装件
@@ -89,7 +115,7 @@ TM.OPT = {
   none = { slot = "*" },
   fy2 = { slot = "era" }, fy4 = { slot = "era" }, arat = { slot = "era" }, arat2 = { slot = "era" },
   gl5 = { slot = "aps" }, trophy = { slot = "aps" },
-  lws = { slot = "ew" }, jd3 = { slot = "ew" },
+  lws = { slot = "ew" }, jd3 = { slot = "ew" }, shtora = { slot = "ew" },
   slat = { slot = "slat" }, belly = { slot = "belly" }, plow = { slot = "eng" }, mcs = { slot = "cam" },
   -- 以前的（车顶武器：坦克不带机枪以后这一位去掉了；hk 旧的硬杀伤 = 这型车的那一套）
   stock = { slot = "roof" },
@@ -103,11 +129,15 @@ TM.CATS = {
   { id = "eng", slots = { "eng" } },
   { id = "cam", slots = { "cam" } },
 }
--- 用户 11-22：「坦克不要弄哪个机枪」——坦克不带机枪（VehDefs.TANK_MG）：车顶武器这一位（原装机枪 / GAU-8 加特林）也去掉
+-- 坦克带不带机枪照 VehDefs.TANK_MG（11-22 关过、11-28 夜开回来）：不带的时候车顶武器这一位（原装机枪 / GAU-8 加特林）也去掉
 local TANK_MG = false
+local VD = nil   -- 型号表（noEra、like 按它查：TM.eraOf、文件末尾的退同族）
 do
-  local okV, VD = pcall(function() return require(RS:WaitForChild("VehDefs", 3)) end)
-  if okV and type(VD) == "table" and VD.TANK_MG ~= false then TANK_MG = true end
+  local okV, vd = pcall(function() return require(RS:WaitForChild("VehDefs", 3)) end)
+  if okV and type(vd) == "table" then
+    VD = vd
+    if vd.TANK_MG ~= false then TANK_MG = true end
+  end
 end
 if TANK_MG then table.insert(TM.SLOTS, "roof") end
 
@@ -115,20 +145,35 @@ if TANK_MG then table.insert(TM.SLOTS, "roof") end
 TM.FOR = {
   ztz99a = { era = { "fy4", "fy2" }, aps = { "none", "gl5" }, ew = { "none", "jd3" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
-  ztz96 = { era = { "fy2", "fy4" }, aps = { "none", "gl5" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+  -- 96B（ztz96）：11-27 审查第 5 条——原来出厂 FY-2，比 2006 年的 96A（FY-4）还轻；公开资料（维基百科 Type 96：96A 车体正面 FY-4、96B 的装甲布局同 96A；
+  --   globalmilitary.net：96A、96B 炮塔、首上、储物筐都是箭形 FY-4）两型都是 FY-4，出厂改成 FY-4（FY-2 留着能换）
+  ztz96 = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
-  t90m = { era = { "fy4", "fy2" }, aps = { "none", "gl5" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+  t90m = { era = { "fy4", "fy2" }, aps = { "none", "arenam" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+    eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
+  -- T-90A 出厂带「窗帘-1」（炮两边两个红外干扰灯，红色的大圆灯——T-90M 换了新炮塔、没有了）
+  t90a = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "shtora", "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+    eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
+  -- 11-27 拆开重叠的版本：96A 出厂就是箭形 FY-4（模型是 96B 的，上面的块按 FY-4 算）；别的照 96B（96B 也改成出厂 FY-4 以后，两套一样）
+  ztz96a = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
   m1a2 = { era = { "arat", "arat2" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock", "gau8" } },
   m1a1 = { era = { "arat", "arat2" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
     eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock", "gau8" } },
+  -- BMPT「终结者」（11-29，用户「bmpt侧面是有爆反的哈」）：首上一整片接触-5、两侧侧裙一排爆反盒，模型自带（EraMeta bmpt：侧裙按模型里的盒子登记）；
+  --   战雷改装里有「附加爆反包」「激光告警 / 激光测距」；没有硬杀伤主动防护
+  bmpt = { era = { "fy4", "fy2" }, aps = { "none" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+    eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
+  -- 豹 2A7V（11-28 夜）：真车没有爆反；2A7A1 加了 Trophy——改装页只有主动防御、激光告警、栅栏、底板、扫雷犁、伪装网
+  leo2a7v = { era = { "none" }, aps = { "none", "trophy" }, ew = { "none", "lws" }, slat = { "none", "slat" }, belly = { "none", "belly" },
+    eng = { "none", "plow" }, cam = { "none", "mcs" }, roof = { "stock" } },
 }
 
 -- 爆反的区（EraMeta 每格的第 17 项）：tf 炮塔正面、ts 炮塔侧面、gl 首上、sk 侧裙板前段；自选位置多给的：tb 炮塔侧面后半、sr 侧裙板后段、lf 下首
 TM.ZONES = { "tf", "ts", "tb", "gl", "lf", "sk", "sr" }
 -- 没选过时贴哪些区：艾布拉姆斯出厂只有侧裙板的 ARAT（模型自带），别的（99A、96）照原来四个区全贴
-TM.ERADEF = { m1a1 = { "sk" }, m1a2 = { "sk" } }
+TM.ERADEF = { m1a1 = { "sk" }, m1a2 = { "sk" }, bmpt = { "gl", "sk" } }
 local ZDEF = { "tf", "ts", "gl", "sk" }
 
 -- 预设（改装界面「预设」页）：照真车的几种常见搭配
@@ -140,17 +185,28 @@ TM.PRESETS = {
     { id = "urban", z = { "tf", "ts", "tb", "gl", "sk", "sr" }, set = { era = "fy4", aps = "gl5", ew = "jd3", slat = "slat", belly = "belly" } },
     { id = "breach", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", eng = "plow", belly = "belly" } },
   },
-  ztz96 = {
-    { id = "factory", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy2", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
+  ztz96 = {   -- 11-27：96B 出厂 FY-4（同 96A）
+    { id = "factory", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
     { id = "front", z = { "tf", "ts", "gl", "lf", "sk" }, set = { era = "fy4", aps = "gl5" } },
     { id = "urban", z = { "tf", "ts", "tb", "gl", "sk", "sr" }, set = { era = "fy4", aps = "gl5", ew = "lws", slat = "slat", belly = "belly" } },
     { id = "breach", z = { "tf", "ts", "gl", "sk" }, set = { eng = "plow", belly = "belly" } },
+  },
+  ztz96a = {   -- 11-27：96A 出厂 FY-4（同 96B 的四套预设，爆反默认换成 FY-4）
+    { id = "factory", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
+    { id = "front", z = { "tf", "ts", "gl", "lf", "sk" }, set = { era = "fy4", aps = "gl5" } },
+    { id = "urban", z = { "tf", "ts", "tb", "gl", "sk", "sr" }, set = { era = "fy4", aps = "gl5", ew = "lws", slat = "slat", belly = "belly" } },
+    { id = "breach", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", eng = "plow", belly = "belly" } },
   },
   t90m = {   -- 出厂就是「化石」重型爆反四个区全贴；城市型加车尾、侧面后段的栅栏和防地雷底板（叙利亚、乌克兰战场的样子）
     { id = "factory", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
     { id = "front", z = { "tf", "ts", "gl", "lf", "sk" }, set = { era = "fy4", ew = "lws" } },
     { id = "urban", z = { "tf", "ts", "tb", "gl", "sk", "sr" }, set = { era = "fy4", ew = "lws", slat = "slat", belly = "belly" } },
     { id = "breach", z = { "tf", "ts", "gl", "sk" }, set = { era = "fy4", eng = "plow", belly = "belly" } },
+  },
+  bmpt = {   -- 出厂：首上 + 两侧侧裙（模型自带）；城市型加激光告警、车尾栅栏、防地雷底板
+    { id = "factory", z = { "gl", "sk" }, set = { era = "fy4", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
+    { id = "urban", z = { "gl", "sk" }, set = { era = "fy4", ew = "lws", slat = "slat", belly = "belly" } },
+    { id = "breach", z = { "gl", "sk" }, set = { era = "fy4", eng = "plow", belly = "belly" } },
   },
   m1a2 = {
     { id = "factory", z = { "sk" }, set = { era = "arat", aps = "none", ew = "none", slat = "none", belly = "none", eng = "none", cam = "none" } },
@@ -183,7 +239,11 @@ local function meta()
   return EM, IM
 end
 -- 型号的爆反布局：{ kind, tur, tb, hb, roof, b = { … }, aps, own }；没有的 nil
+--   11-27：借同族模型、真车没有这些块的型号（VehDefs 的 noEra：T-80B、T-72 乌拉尔 / A / B、M1～M1A2 SEP、96 式）返回 nil——
+--   原来按模型拿 EraMeta，T-80B 平白多 22 格接触-5、T-72 乌拉尔 / A / B 37 格；服务器 Era、驾驶界面、VehModels、改装页都走这里，一处挡住
 function TM.eraOf(id)
+  local d = VD and VD.get and VD.get(id)
+  if d and d.noEra then return nil end
   local em, im = meta()
   if not em or not im or not im.alias then return nil end
   local key = im.alias[id]
@@ -465,6 +525,50 @@ function TM.blockCF(L, b, base, yaw, th)
   return base * local_, w, h, t
 end
 
+-- 车体 / 炮塔的盒子（栅栏、伪装网那些按它摆）：有 EraMeta 的按原模型量的（L），没有的按型号尺寸估（同 VehModels）
+--   返回 hb、tb（{ x0, y0, z0, x1, y1, z1 }，车的底座系）、炮塔顶面高、炮塔转轴
+function TM.boxOf(d, L)
+  if L and L.hb then return L.hb, L.tb, L.roof, L.tur and Vector3.new(L.tur[1], L.tur[2], L.tur[3]) or nil end
+  if not d then return nil end
+  local tp = (d.turret and d.turret.pivot) or Vector3.new(0, d.hullH or d.H * 0.55, 0)
+  local ts = (d.turret and d.turret.size) or Vector3.new(d.W * 0.6, 2, d.L * 0.4)
+  local hb = { -d.W / 2, d.clear or 1.2, -d.L / 2, d.W / 2, d.hullH or d.H * 0.55, d.L / 2 }
+  local tb = d.turret and { tp.X - ts.X / 2, tp.Y, tp.Z - ts.Z / 2, tp.X + ts.X / 2, tp.Y + ts.Y, tp.Z + ts.Z / 2 } or nil
+  return hb, tb, tb and (tb[5] - 0.3) or nil, tp
+end
+-- 栅栏装甲分几段（用户 11-29「很多坦克带的栏栅可以被打掉的」）：车尾一整片、两侧后段各一片、炮塔尾部后面一片——
+--   客户端 VehModels 一段一段画、服务器 Kit.lua 按它判打中、打掉哪一段；每段 { g = "hull" / "turret", c 中心（车的底座系，炮塔转角 0）、
+--   yaw 0 或 90（侧面那两片转 90°）、w 宽、h 高、dep 撑杆往车身那边多深、zone、n 朝外、hp 耐打 }
+TM.SLAT_HP = 260
+function TM.slatSecs(d, L)
+  local hb, tb, roof, tp = TM.boxOf(d, L)
+  if not hb then return {} end
+  local V = Vector3.new
+  local out = {}
+  local y0, y1 = 1.4, hb[5] - 0.2
+  out[#out + 1] = { g = "hull", c = V(0, (y0 + y1) / 2, hb[6] + 1.4), yaw = 0, w = hb[4] - hb[1] - 0.6, h = y1 - y0, dep = 1.4, zone = "rear", n = V(0, 0, 1) }
+  local sl = (hb[6] - hb[3]) * 0.3
+  for sx = -1, 1, 2 do
+    local x = (sx > 0) and (hb[4] + 1.2) or (hb[1] - 1.2)
+    out[#out + 1] = { g = "hull", c = V(x, (y0 + 1.1 + y1) / 2, hb[6] - sl / 2), yaw = 90, w = sl, h = y1 - y0 - 1.1, dep = 1.2,
+      zone = (sx > 0) and "sideR" or "sideL", n = V(sx, 0, 0) }
+  end
+  if tb and tp then
+    local ty0, ty1 = tb[2] + 0.3, (roof or (tb[5] - 0.8)) - 0.25
+    out[#out + 1] = { g = "turret", c = V((tb[1] + tb[4]) / 2, (ty0 + ty1) / 2, tb[6] + 1.0), yaw = 0, w = (tb[4] - tb[1]) * 0.78, h = ty1 - ty0, dep = 1.0,
+      zone = "tur", n = V(0, 0, 1), tp = tp }
+  end
+  return out
+end
+-- 这一段在世界里的 CFrame（Z 朝外）：base 车底中心、yaw 炮塔转角（度，往右为正）
+function TM.slatCF(sec, base, yaw)
+  local local_ = CFrame.new(sec.c) * CFrame.Angles(0, math.rad(sec.yaw or 0), 0)
+  if sec.g == "turret" and sec.tp then
+    return base * CFrame.new(sec.tp) * CFrame.Angles(0, -math.rad(yaw or 0), 0) * CFrame.new(-sec.tp) * local_
+  end
+  return base * local_
+end
+
 -- 车顶加特林（GAU-8 附件，坦克不带机枪以后不用了）：转轴在炮塔顶左侧（装填手那边）、比顶面高 0.95 格，炮口在转轴前 KIT_MUZ 格；跟着炮俯仰
 TM.KIT_MUZ = 6.2
 function TM.kitPivot(L)
@@ -489,6 +593,35 @@ function TM.bearing(base, yaw, from)
   local horiz = math.sqrt(lp.X * lp.X + lp.Z * lp.Z)
   local el = math.deg(math.atan2(lp.Y, math.max(horiz, 1e-3)))
   return az, el
+end
+
+---------------------------------------------------------------- 同族的变型退到同族（11-27 拆重叠的版本）
+-- VehDefs 里写了 like 的变型（M1A2 SEPv3 借 M1A2 SEPv2、T-90A 借 T-90M、99 式借 99A……）没单独登记改装时，能选的、默认贴哪些区、预设
+--   照同族那一型（爆反格按同一个模型的 EraMeta，本来就一样）；车重、功率按各自的 SPEC（没写才退到同族：TM.stats 要有它）。
+--   noEra 的不退：真车没有这些块，也就没有改装页（要给就单独写一份不带爆反的 TM.FOR）
+if VD and type(VD.D) == "table" then
+  for id, d in pairs(VD.D) do
+    local like = d.like
+    if like and not d.noEra and TM.FOR[id] == nil and TM.FOR[like] ~= nil then
+      TM.FOR[id] = TM.FOR[like]
+      TM.ERADEF[id] = TM.ERADEF[id] or TM.ERADEF[like]
+      TM.PRESETS[id] = TM.PRESETS[id] or TM.PRESETS[like]
+      TM.SPEC[id] = TM.SPEC[id] or TM.SPEC[like]
+    end
+  end
+end
+-- 主动防御按真车筛（TM.APSFIT）：同族继承来的那份也筛——M1A2 一族只有 SEPv2（m1a2）、SEPv3 能选 Trophy，M1A2、SEP 没有；
+--   科技树的 M1A1 / HC（m1a1base、m1a1hc）、M1、IPM1 没有。筛出来不一样的另拷一份（同族共用的那张表不改）
+for id, F in pairs(TM.FOR) do
+  local list = { "none" }
+  for _, a in ipairs(F.aps or {}) do
+    if a ~= "none" and TM.APSFIT[a] and TM.APSFIT[a][id] then table.insert(list, a) end
+  end
+  if #list ~= #(F.aps or {}) then
+    local c = table.clone(F)
+    c.aps = list
+    TM.FOR[id] = c
+  end
 end
 
 return TM

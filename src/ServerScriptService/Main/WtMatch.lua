@@ -18,7 +18,7 @@ function WtMatch.init(G)
   local AD = require(RS:WaitForChild("AirDefs"))
   local W = Config.Wt or {}
 
-  local function on() return W.on ~= false and not G.pve end
+  local function on() return W.on ~= false end
   -- 每人这一局的账（换了一局重新开）
   local function S(P)
     local n = G.round and G.round.n or 0
@@ -255,6 +255,13 @@ function WtMatch.init(G)
         char:PivotTo(CFrame.new(p.term.X + 1.5, y + 3, p.term.Z + 1.5))
         P2.padT = 0
         local e = G.padSpawnAt and G.padSpawnAt(P2, p, nil, vid)
+        if e and e.root and e.air and not e.onGround then
+          -- 空中出生的固定翼（阿哈加尔，Depots.lua AIR_START）：马上坐进去——没人开的飞机在天上往下掉（Air.lua），等零点几秒
+          --   它已经飞出去几十格，人挪过去再坐就够不着了（同 Tech.lua deployVeh：挪到机身上直接坐）
+          char:PivotTo(e.root.CFrame * CFrame.new(0, 2, 0))
+          G.ACT.enterVeh(P2, e.id)
+          return
+        end
         if e and e.root then
           task.wait(0.15)
           char:PivotTo(e.root.CFrame * CFrame.new((e.def.W or 8) / 2 + 3, 2, 0))
@@ -271,6 +278,21 @@ function WtMatch.init(G)
   -- 自己阵亡：连杀断了
   G.on("died", function(P)
     if P and P.wtm then P.wtm.streak = 0 end
+  end)
+
+  ---------------------------------------------------------------- 误伤打掉了自己人（Ents.lua：G.ffOk）
+  --   战雷：误伤扣奖励、打掉自己人扣分、多了会被踢。这里：不记击毁（entDied 那边本来就按两边队伍不同才记），扣 ffSp 点 SP，
+  --   打的人、被打掉的人各一条提示
+  G.on("teamKill", function(e, src)
+    local K = src and src.P
+    if not (K and K.pl and G.P[K.pl] == K) then return end
+    local s = S(K)
+    local lose = math.min(s.sp, W.ffSp or 200)
+    s.sp -= lose
+    K.wtTk = (K.wtTk or 0) + 1
+    G.msg(K.pl, "bad", "wt.ffKill", { k = "veh." .. (e.def and e.def.id or "") }, lose)
+    local V = e.driver or e.wtLastDriver
+    if V and V.pl and V ~= K then G.msg(V.pl, "bad", "wt.ffKilledBy", K.pl.DisplayName) end
   end)
 
   ---------------------------------------------------------------- 车被打掉
@@ -357,7 +379,7 @@ function WtMatch.init(G)
   --   也没有会开火的电脑工事」）：战雷式对局开着、玩家不当步兵（Config.Wt.noInfantry）、不是 PvE、不是测试放行步兵（G.allowInfantry）时为真。
   --   Bots.lua 不刷电脑步兵、Forts.lua 工事不开火也不摆雷区、Weapons.lua 地雷 / C4 / 望远镜用不了（电脑开的车 AIVeh 照旧，战雷里也有）
   G.wtGroundOnly = function()
-    return on() and (Config.Wt or {}).noInfantry == true and not G.pve and not G.allowInfantry
+    return on() and (Config.Wt or {}).noInfantry == true and not G.allowInfantry
   end
 
   -- 推给自己的客户端（Round.lua personal）：SP、阵容（出过几次、毁了几次）、免费那一辆还在不在
@@ -524,6 +546,27 @@ function WtMatch.init(G)
   G.ACT.matchJoin = function(P, key)
     local R = G.round
     if not R or type(key) ~= "string" then return end
+    -- 训练场服务器（Places.lua）不打对战：「开战」传送到想打的那张图的服务器（没选过、那张图没有自己的地点：回起始服务器），到了自动排上
+    if G.placeRole == "range" and G.teleport and G.placeFor then
+      local want = P.wantMap
+      local role = (want and G.placeFor(want)) and want or (G.placeFor(P.cameFrom or "") and P.cameFrom) or "all"
+      if G.placeFor(role) and G.teleport(P, role, { battle = key }) then return end
+      G.msg(P.pl, "bad", "place.noBattle")
+      return
+    end
+    -- 这个服务器的图还没定 / 还在建（用户 11-28 晚「然后目前没法切地图」：不再进来二十秒就替人定图，init.server.lua）：
+    --   点「开战」= 投自己在「这一局」那块选过的那张（没选过：默认那张），先排上；图建好、开局（匹配中）时接着倒计时（下面 roundStart）
+    if R.phase == "boot" then
+      if not G.mapId and G.voteMap then   -- 先投图（这辆车排不上也照样开图：Tech.lua 自己说为什么排不上）
+        local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "hoggar")
+        if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "hoggar") end
+      end
+      if G.treeCanQueue and not G.treeCanQueue(P, key) then G.pushAll() return end
+      P.queued = key
+      G.msg(P.pl, "info", "map.buildThenMatch", { k = "map." .. tostring(G.mapId or (G.mapVotes and G.mapVotes[P.pl]) or Config.MapDefault or "hoggar") .. ".name" })
+      G.pushAll()
+      return
+    end
     if R.phase ~= "queue" then   -- 已经在打（准备 / 战斗）：进局、出选车界面（同战雷：「加入战斗」以后在局里选车）
       if P.testDeploy then if G.ACT.deployVeh then G.ACT.deployVeh(P, key) end return end
       if G.treeCanQueue and not G.treeCanQueue(P, key) then return end
@@ -563,11 +606,24 @@ function WtMatch.init(G)
       P.queued = nil
       P.pickPref = key
       enterMatch(P)
+      -- 用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」（同战雷）：不再先出局内选车页、再点「出击」——
+      --   直接坐进机库里点的那一辆出现在自己基地，准备阶段车开不了、炮打不了（客户端 G.wtHold、服务器 Armor.lua 开火只在开战以后），
+      --   屏幕正中倒计时（WtBattle.lua），倒计时完开战。出不来的（SP、阵容）照旧停在局内选车页
+      if key and G.ACT.deployVeh then
+        task.spawn(function() G.try("开局出击", G.ACT.deployVeh, P, key) end)
+      end
     end
     if G.treeRoundBr then pcall(G.treeRoundBr) end
     -- 不再在屏幕正中写「匹配完成：进入战斗（人不够的位置由人机补上）」（用户 11-26「把那串字去掉太难看」）：机库的主按钮变成「出击」就说明了
   end)
   G.on("left", function(P) P.queued = nil end)
+  -- 开局（匹配中）时已经有人排着（图还在建的时候点了「开战」）：接着起算匹配的倒计时（原来只在点开战那一下起算，开局又清掉了）
+  G.on("roundStart", function()
+    local R = G.round
+    if R and R.phase == "queue" and #queuedList() > 0 and not R.queueEnds then
+      R.queueEnds = now() + (MC.wait or 60)
+    end
+  end)
   -- 这一队这一局真打的人（匹配进来的、半路加入的；坐在车里的、活着的也算）——电脑补到 teamSize 时扣掉他们（AIVeh.lua）
   function G.matchPlayers(team)
     local R = G.round

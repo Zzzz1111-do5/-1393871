@@ -160,6 +160,7 @@ function Tactical.init(G)
     local team = P.team
     task.delay(it.flight, function() supplyCrate(team, ground(x, z), it) end)
   end
+  G.tacRun = RUN   -- 武器测试场（Armory.lua）的空中打击照这一套落弹
 
   local function dropsAlive(team)
     local n = pending[team]

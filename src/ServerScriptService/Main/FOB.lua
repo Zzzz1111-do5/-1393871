@@ -87,7 +87,7 @@ local function board(f, cf, w, h, text, bg, fg, solid)
   t.Position = UDim2.fromOffset(3, 2)
   t.BackgroundTransparency = 1
   t.TextScaled = true
-  t.Font = Enum.Font.BuilderSansBold
+  t.Font = Enum.Font.BuilderSansMedium
   t.TextColor3 = fg or Color3.new(0.1, 0.1, 0.1)
   t.Text = text
   t.Parent = sg
@@ -775,7 +775,7 @@ end
 
 ---------------------------------------------------------------- 机场（营区后面，跑道顺着基地坐标的 X、世界的东西向）
 
-local function airfield(f, B0, R, team, yaw)
+local function airfield(f, B0, R, team, yaw, runwayOnly)
   local RZ, len, wid = R.lz, R.len, R.wid
   local function L(lx, lz, yaw) return B0 * CF(lx, 0, lz) * ANG(0, yaw or 0, 0) end
   -- 跑道：分段（零件最长 2048），顶面只高出地面 0.25（召唤位按地面摆）
@@ -800,7 +800,7 @@ local function airfield(f, B0, R, team, yaw)
     t.Size = UDim2.fromScale(1, 1)
     t.BackgroundTransparency = 1
     t.TextScaled = true
-    t.Font = Enum.Font.BuilderSansExtraBold
+    t.Font = Enum.Font.BuilderSansBold
     t.TextColor3 = COL.paint
     t.Text = ((s > 0) == (team == "atk")) and "27" or "09"
     t.Parent = sg
@@ -813,36 +813,38 @@ local function airfield(f, B0, R, team, yaw)
     P(f, 30, 0.4, 66, L(x, RZ - 77) * CF(0, -0.02, 0), COL.asphalt:Lerp(COL.gravel, 0.12), MAT.Asphalt, true)
     P(f, 0.8, 0.06, 66, L(x, RZ - 77) * CF(0, 0.23, 0), COL.yellow, MAT.SmoothPlastic)
   end
-  -- 停机坪：滑行道和营区之间两大块（东、西），系留点、停机线
-  for _, s in ipairs({ -1, 1 }) do
-    local cx = s * 900
-    P(f, 640, 0.4, 230, L(cx, RZ - 245), COL.conc, MAT.Concrete, true)
-    for k = -3, 3 do
-      P(f, 0.8, 0.06, 60, L(cx + k * 80, RZ - 245) * CF(0, 0.23, 0), COL.yellow, MAT.SmoothPlastic)
-      P(f, 4, 0.06, 0.8, L(cx + k * 80, RZ - 215) * CF(0, 0.23, 0), COL.yellow, MAT.SmoothPlastic)
+  if not runwayOnly then   -- 只要跑道时不盖（12-01「不要搞军事基地了两边就搞俩跑道就行」）
+    -- 停机坪：滑行道和营区之间两大块（东、西），系留点、停机线
+    for _, s in ipairs({ -1, 1 }) do
+      local cx = s * 900
+      P(f, 640, 0.4, 230, L(cx, RZ - 245), COL.conc, MAT.Concrete, true)
+      for k = -3, 3 do
+        P(f, 0.8, 0.06, 60, L(cx + k * 80, RZ - 245) * CF(0, 0.23, 0), COL.yellow, MAT.SmoothPlastic)
+        P(f, 4, 0.06, 0.8, L(cx + k * 80, RZ - 215) * CF(0, 0.23, 0), COL.yellow, MAT.SmoothPlastic)
+      end
     end
+    -- 加固机库（HAS）：西边停机坪北沿一排四座，口朝跑道
+    for k = 0, 3 do
+      local h = L(-1150 + k * 110, RZ - 420)
+      CylZ(f, 56, 48, h * CF(0, -8, 0), RGB(150, 146, 134), MAT.Concrete, true)
+      P(f, 40, 15, 0.8, h * CF(0, 7.5, 28.2), RGB(84, 88, 86), MAT.CorrodedMetal, true)
+      for _, sx in ipairs({ -1, 1 }) do P(f, 4, 15, 8, h * CF(sx * 22, 7.5, 26), RGB(140, 136, 124), MAT.Concrete, true) end
+      P(f, 46, 1.2, 50, h * CF(0, 16.4, -2), COL.sand:Lerp(COL.hescoTop, 0.4), MAT.Sand)
+      glow(f, (h * CF(0, 16, 29.2)).Position, COL.lamp, 0.7)
+      board(f, h * CF(0, 13.4, 28.8) * ANG(0, PI, 0), 5, 2, tostring(k + 1), COL.yellow, RGB(20, 20, 20))
+    end
+    -- 机库（东边停机坪北沿两座）、塔台、消防站（World.building：能被炸塌）
+    local bf = folder("Buildings", f)
+    for k = 0, 1 do
+      local p = L(700 + k * 170, RZ - 440).Position
+      W.building(bf, "hangar", p.X, p.Z, yaw + PI)
+    end
+    local tp = L(150, RZ - 390).Position
+    local _, _, _, th = W.building(bf, "atc", tp.X, tp.Z, yaw + PI)
+    if th then W.light(f, V(tp.X, Map.ground(tp.X, tp.Z) + th + 1.2, tp.Z), RGB(255, 40, 40), 1, 14, 1.2).Name = "TowerBeacon" end
+    local fp = L(-200, RZ - 430).Position
+    W.building(bf, "conc2", fp.X, fp.Z, yaw + PI)
   end
-  -- 加固机库（HAS）：西边停机坪北沿一排四座，口朝跑道
-  for k = 0, 3 do
-    local h = L(-1150 + k * 110, RZ - 420)
-    CylZ(f, 56, 48, h * CF(0, -8, 0), RGB(150, 146, 134), MAT.Concrete, true)
-    P(f, 40, 15, 0.8, h * CF(0, 7.5, 28.2), RGB(84, 88, 86), MAT.CorrodedMetal, true)
-    for _, sx in ipairs({ -1, 1 }) do P(f, 4, 15, 8, h * CF(sx * 22, 7.5, 26), RGB(140, 136, 124), MAT.Concrete, true) end
-    P(f, 46, 1.2, 50, h * CF(0, 16.4, -2), COL.sand:Lerp(COL.hescoTop, 0.4), MAT.Sand)
-    glow(f, (h * CF(0, 16, 29.2)).Position, COL.lamp, 0.7)
-    board(f, h * CF(0, 13.4, 28.8) * ANG(0, PI, 0), 5, 2, tostring(k + 1), COL.yellow, RGB(20, 20, 20))
-  end
-  -- 机库（东边停机坪北沿两座）、塔台、消防站（World.building：能被炸塌）
-  local bf = folder("Buildings", f)
-  for k = 0, 1 do
-    local p = L(700 + k * 170, RZ - 440).Position
-    W.building(bf, "hangar", p.X, p.Z, yaw + PI)
-  end
-  local tp = L(150, RZ - 390).Position
-  local _, _, _, th = W.building(bf, "atc", tp.X, tp.Z, yaw + PI)
-  if th then W.light(f, V(tp.X, Map.ground(tp.X, tp.Z) + th + 1.2, tp.Z), RGB(255, 40, 40), 1, 14, 1.2).Name = "TowerBeacon" end
-  local fp = L(-200, RZ - 430).Position
-  W.building(bf, "conc2", fp.X, fp.Z, yaw + PI)
   -- 跑道灯：两边白边灯、两头绿 / 红入口灯、滑行道蓝灯、进近灯（跑道头外面一排排白灯）、PAPI（跑道左边四盏红白）
   local lf = folder("RunwayLights", f)
   local k = 0
@@ -880,30 +882,32 @@ local function airfield(f, B0, R, team, yaw)
     for i = 0, 2 do P(f, 2.2 - i * 0.45, 2.2 - i * 0.45, 2.4, sock * CF(0, 0, -1.4 - i * 2.4), (i % 2 == 0) and RGB(240, 110, 30) or COL.white, MAT.Fabric) end
     glow(f, (p * CF(0, 12.6, 0)).Position, RGB(255, 40, 40), 0.4)
   end
-  local rp = L(1500, RZ - 400)
-  P(f, 3, 18, 3, rp * CF(0, 9, 0), COL.steel, MAT.Metal, true)
-  P(f, 4.6, 2.6, 4.6, rp * CF(0, 19.3, 0), COL.white, MAT.Metal)
-  local ant = P(f, 12, 2.8, 0.6, rp * CF(0, 22.4, 0), RGB(214, 214, 210), MAT.Metal)
-  ant.Name = "Radar"
-  ant:SetAttribute("Anim", "spin")
-  ant:SetAttribute("Spd", 0.25)
-  ant:SetAttribute("Pivot", ant.CFrame.Position)
-  for k = -6, 6 do P(f, 0.5, 4, 0.5, L(-len / 2 - 330, RZ + k * 6) * CF(0, 2, 0), COL.red:Lerp(COL.white, (k % 2 == 0) and 0 or 0.8), MAT.Metal) end
-  -- 停机坪上的保障车：油罐车、牵引车、电源车、弹药拖车；探照灯杆
-  for k = 0, 2 do cargoTruck(f, L(-1000 + k * 40, RZ - 330) * ANG(0, PI / 2, 0), (k == 1) and "cargo" or "fuel") end
-  for k = 0, 3 do
-    local t = L(820 + k * 30, RZ - 330)
-    P(f, 6, 3, 10, t * CF(0, 1.8, 0), COL.yellow:Lerp(COL.steelDk, 0.2), MAT.Metal, true)
-    P(f, 5, 1, 7, t * CF(0, 3.6, -1), RGB(60, 62, 64), MAT.Metal)
-  end
-  for k = 0, 5 do
-    local t = L(-700 + k * 14, RZ - 320)
-    P(f, 4, 0.8, 9, t * CF(0, 1.4, 0), COL.olive, MAT.Metal)
-    for i = 0, 1 do CylX(f, 6, 1.6, t * CF(0, 2.6, -2 + i * 4), RGB(210, 210, 204), MAT.Metal) end
-  end
-  for _, x in ipairs({ -1300, -700, -100, 500, 1100 }) do
-    local p = L(x, RZ - 370).Position
-    floodPole(f, p.X, B0.Position.Y, p.Z, 24, COL.lamp, 130)
+  if not runwayOnly then   -- 雷达、盲降天线、保障车、探照灯杆：只要跑道时不摆
+    local rp = L(1500, RZ - 400)
+    P(f, 3, 18, 3, rp * CF(0, 9, 0), COL.steel, MAT.Metal, true)
+    P(f, 4.6, 2.6, 4.6, rp * CF(0, 19.3, 0), COL.white, MAT.Metal)
+    local ant = P(f, 12, 2.8, 0.6, rp * CF(0, 22.4, 0), RGB(214, 214, 210), MAT.Metal)
+    ant.Name = "Radar"
+    ant:SetAttribute("Anim", "spin")
+    ant:SetAttribute("Spd", 0.25)
+    ant:SetAttribute("Pivot", ant.CFrame.Position)
+    for k = -6, 6 do P(f, 0.5, 4, 0.5, L(-len / 2 - 330, RZ + k * 6) * CF(0, 2, 0), COL.red:Lerp(COL.white, (k % 2 == 0) and 0 or 0.8), MAT.Metal) end
+    -- 停机坪上的保障车：油罐车、牵引车、电源车、弹药拖车；探照灯杆
+    for k = 0, 2 do cargoTruck(f, L(-1000 + k * 40, RZ - 330) * ANG(0, PI / 2, 0), (k == 1) and "cargo" or "fuel") end
+    for k = 0, 3 do
+      local t = L(820 + k * 30, RZ - 330)
+      P(f, 6, 3, 10, t * CF(0, 1.8, 0), COL.yellow:Lerp(COL.steelDk, 0.2), MAT.Metal, true)
+      P(f, 5, 1, 7, t * CF(0, 3.6, -1), RGB(60, 62, 64), MAT.Metal)
+    end
+    for k = 0, 5 do
+      local t = L(-700 + k * 14, RZ - 320)
+      P(f, 4, 0.8, 9, t * CF(0, 1.4, 0), COL.olive, MAT.Metal)
+      for i = 0, 1 do CylX(f, 6, 1.6, t * CF(0, 2.6, -2 + i * 4), RGB(210, 210, 204), MAT.Metal) end
+    end
+    for _, x in ipairs({ -1300, -700, -100, 500, 1100 }) do
+      local p = L(x, RZ - 370).Position
+      floodPole(f, p.X, B0.Position.Y, p.Z, 24, COL.lamp, 130)
+    end
   end
 end
 
@@ -920,6 +924,13 @@ function FOB.build(World, root, side)
   local base = folder("FOB_" .. side, root)
   local C = F.camp
   local team = Config.Teams[side]
+  -- 只要跑道（阿哈加尔 Map.FOB_RUNWAY_ONLY，12-01 用户「不要搞军事基地了两边就搞俩跑道就行」）：
+  --   围墙、岗楼、营房、车场、直升机坪、仓库……都不盖；出生位置照旧（坦克、直升机在跑道旁边的平地上出生，飞机在跑道头）
+  if Map.FOB_NONE then return 0 end   -- 12-01 用户「算了不要机场了」：两边什么都不盖（飞机在空中出生，Depots.lua）
+  if Map.FOB_RUNWAY_ONLY then
+    airfield(folder("Airfield", base), B0, F.runway, side, B.yaw, true)
+    return #base:GetDescendants()
+  end
 
   -- ① 营区围墙：HESCO（正门、车场门、后门、左右两个侧门留口）、外面一道铁丝网、四角和墙中间的岗楼、墙里一圈照明塔
   local per = folder("Perimeter", base)

@@ -53,14 +53,19 @@ local function runwayAt(Map, x, z)
   return false
 end
 
--- 沙漠图（沙海）：底色照它的 Map.COLORS 压暗（卫星图那样）；没有的材质用沙色
-local DCOL = {}
+-- 有自己一套地形颜色的图（沙海 DESERT、雪山 SNOW）：底色照它的 Map.COLORS 压暗（卫星图那样）；没有的材质用沙色 / 雪色
+--   用户 11-29「小地图为什么是绿色的」：雪山原来走草地那套，雪、冰川都不在 COL 里，全画成了草绿
+local DCOL = {}   -- [地图表][材质名] = 颜色（换了图各算各的）
 local function desertCol(Map, m)
-  local c = DCOL[m]
+  local t = DCOL[Map]
+  if not t then t = {} DCOL[Map] = t end
+  local c = t[m]
   if c then return c end
-  local c3 = Map.COLORS and (Map.COLORS[m] or Map.COLORS.Sand)
-  c = c3 and { c3.R * 255 * 0.74, c3.G * 255 * 0.74, c3.B * 255 * 0.74 } or COL.Sand
-  DCOL[m] = c
+  local fb = Map.SNOW and "Snow" or "Sand"
+  local c3 = Map.COLORS and (Map.COLORS[m] or Map.COLORS[fb])
+  local k = Map.SNOW and 0.8 or 0.74   -- 雪原压暗少一点（不然一片灰）
+  c = c3 and { c3.R * 255 * k, c3.G * 255 * k, c3.B * 255 * k } or COL.Sand
+  t[m] = c
   return c
 end
 
@@ -72,6 +77,12 @@ local function guessMat(Map, y, slope)
     if y > 60 then return "Limestone" end
     if y < 10 then return "Salt" end
     return "Sand"
+  end
+  if Map.SNOW then   -- 雪山：陡坡露出岩石，很高的地方是冰川，别的都是雪（同 MapSnow.material）
+    if slope > 1.35 then return "Slate" end
+    if slope > 0.8 then return "Rock" end
+    if y > 1600 then return "Glacier" end
+    return "Snow"
   end
   if y < 2.2 then return "Sand" end
   if slope > 1.15 * HK / K then return (y > 120 * HK) and "Slate" or "Rock" end
@@ -132,10 +143,12 @@ function MapPaint.paint(Map, P, r0, r1, buf)
           else
             m = guessMat(Map, y, slope)
           end
-          if Map.DESERT then c = desertCol(Map, m) else c = COL[m] or COL.Grass end
-          if P.detail and Map.flatW and m ~= "Sand" and not Map.DESERT and Map.flatW(x, z) > 0.92 then c = PAD end
+          if Map.DESERT or Map.SNOW then c = desertCol(Map, m) else c = COL[m] or COL.Grass end
+          if P.detail and Map.flatW and m ~= "Sand" and not Map.DESERT and not Map.SNOW and Map.flatW(x, z) > 0.92 then c = PAD end
         end
         R, Gc, B = c[1], c[2], c[3]
+        -- 摆上去的大石头（阿哈加尔第三版 Map.ROCKS）：地图上画成深色的点——开坦克看地图找得到掩体
+        if Map.rockAt and Map.rockAt(x, z, step * 0.5) then R, Gc, B = R * 0.52, Gc * 0.47, B * 0.44 end
         if c == COL.Grass or c == COL.LeafyGrass then   -- 高处的草偏灰
           local k = smooth(60, 420, y) * 0.4
           R, Gc, B = R + (HIGH[1] - R) * k, Gc + (HIGH[2] - Gc) * k, B + (HIGH[3] - B) * k
