@@ -3005,7 +3005,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 02:18 50e2d2a"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 03:58 65626c2"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -64849,6 +64849,7 @@ local function terrainDesert(T, onProgress, G, bake)
     budget = bake and 0.1 or BG_BUDGET   -- 烘焙（Studio 编辑模式里一次写全）：每 0.1 秒让一帧，Studio 不会卡死
     bg = true
     local bgT0, bgSay = os.clock(), os.clock() + (bake and 5 or 30)
+    local pctT = 0   -- 进度（workspace 属性 TerrainPct，客户端屏幕上方那一行用：Client/Perf.lua）每秒写一次
     local urgentTiles, urgentRelief = {}, {}
     local seen = {}
     -- 这一点身边 ±6 个小块：还没铺的大块、还没写的起伏块排进插队。pri 0：真人（和他开的车、试驾的靶子）——先写；
@@ -64890,9 +64891,10 @@ local function terrainDesert(T, onProgress, G, bake)
       local anyAlive = false
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
       -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
-      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
+      -- 12-02（用户「目前非常非常卡」）：一个真人都没在场上（都在机库、菜单）时 12 → 25 毫秒、至少 12 份：趁着还没进战场多写，进去以后剩得少
+      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.025) or BG_BUDGET
       bgRush = next(forced) ~= nil
-      bgMinK = (mine and 3) or ((not anyAlive) and 8) or 1
+      bgMinK = (mine and 3) or ((not anyAlive) and 12) or 1
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
     end
     -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
@@ -65065,6 +65067,12 @@ local function terrainDesert(T, onProgress, G, bake)
         G.terrainRest = math.max(0, #tilesLeft - ti + 1) + math.max(0, #reliefQ - ri + 1) + math.max(0, #hotQ - hi + 1)
         G.terrainTilesLeft = math.max(0, #tilesLeft - ti + 1)   -- 还没铺的大块（只减不增；terrainRest 里的起伏块是铺大块时才排进来的）
       end
+      if not bake and os.clock() >= pctT then
+        pctT = os.clock() + 1
+        local doneN = (ti - 1) + (ri - 1) + (hi - 1)
+        local rest = (G and G.terrainRest) or 0
+        pcall(function() workspace:SetAttribute("TerrainPct", math.floor(100 * doneN / math.max(1, doneN + rest))) end)
+      end
       if os.clock() >= bgSay then   -- 每 30 秒说一声还剩多少（卡不卡、是不是在铺地形，对照 Output 就知道）；烘焙时 5 秒一次、带百分比
         bgSay = os.clock() + (bake and 5 or 30)
         if bake then
@@ -65078,7 +65086,7 @@ local function terrainDesert(T, onProgress, G, bake)
       end
     end
     if G then G.terrainRest = 0 end
-    pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
@@ -65089,7 +65097,7 @@ local function terrainDesert(T, onProgress, G, bake)
       local okB, errB = pcall(bgLoop)
       World.bgRunning = false
       if not okB then
-        pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
         if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
         else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
       end
@@ -92585,6 +92593,82 @@ function HoggarFar.init(G)
   -- 这一圈现在该有哪些格子：和已有的比，多的排上、少的等新的拼好了再收
   --   mb：这一格在这一圈最外面一排的哪几边（西 1、东 2、北 4、南 8；0 不在最外面一排）——外沿上的顶点要落到粗一圈的面上（cellBuild），
   --   圈挪了以后原来在最外面的不在了、新到最外面的都要重拼；force：整个重排（粗圈哪些格子沉下去可能变了），最外面一排都重拼
+  -- 服务器后台写体素地形时（地点文件没烘焙：workspace 属性 TerrainBusy）哪些 256 格的块已经写好了——客户端自己读一两个体素看，不用服务器发
+  --   （12-02 用户「开飞机我会看见地图区块没加载出来」）：原来写的时候整片体素区底下垫一层「沉下去」的替身，没写到的块看着就是一块块凹坑；
+  --   现在没写到的块按远处地形的真高度画（和外面接成一整片），写好了的块才让给体素（只在离得远、体素可能不画时垫沉下去的替身）
+  local VCH = 256
+  local voxOK = {}          -- [块号] = true：这一块的体素写好了
+  local voxTodo = nil       -- 还没写好的块（一轮轮探）
+  local voxIdx, voxNew = 1, 0
+  local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
+  local AIR = Enum.Material.Air
+  local function voxProbe(cx, cz)
+    -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素
+    local x, z = cx * VCH + 224, cz * VCH + 224
+    local h = Map.height(x, z)
+    if type(h) ~= "number" or h ~= h then return false end
+    local ok, mats = pcall(function()
+      return workspace.Terrain:ReadVoxels(Region3.new(V(x - 2, h - 1, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
+    end)
+    if not ok or type(mats) ~= "table" then return false end
+    for _, a in ipairs(mats) do
+      for _, b in ipairs(a) do
+        for _, m in ipairs(b) do
+          if m ~= AIR then return true end
+        end
+      end
+    end
+    return false
+  end
+  -- 每帧探几块（后台写着时才探）；有块变成写好了返回 true。还没写好的块每 4 秒按离镜头远近重排一次：
+  --   服务器先写真人身边的，近处的先探，看得见的地方状态变得最快
+  local voxSortT = -1e9
+  local function voxStep(n, t, cam)
+    if not voxTodo or t - voxSortT > 4 then
+      voxSortT = t
+      local list = {}
+      for cx = math.floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1 do
+        for cz = math.floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1 do
+          if not voxOK[vkey(cx, cz)] then
+            local dx, dz = (cx + 0.5) * VCH - cam.X, (cz + 0.5) * VCH - cam.Z
+            list[#list + 1] = { cx, cz, dx * dx + dz * dz }
+          end
+        end
+      end
+      table.sort(list, function(a, b) return a[3] < b[3] end)
+      voxTodo = list
+      voxIdx = 1
+    end
+    local got = false
+    for _ = 1, min(n, #voxTodo) do
+      if voxIdx > #voxTodo then voxIdx = 1 end
+      local c = voxTodo[voxIdx]
+      if voxProbe(c[1], c[2]) then
+        voxOK[vkey(c[1], c[2])] = true
+        voxTodo[voxIdx] = voxTodo[#voxTodo]
+        voxTodo[#voxTodo] = nil
+        voxNew += 1
+        got = true
+      else
+        voxIdx += 1
+      end
+      if #voxTodo == 0 then break end
+    end
+    return got
+  end
+  -- 一个格子（x0..x1, z0..z1）里的块：0 一块都没写好、1 全写好了、2 一半一半
+  local function voxState(x0, z0, x1, z1)
+    local any, all = false, true
+    for cx = math.floor(x0 / VCH), math.ceil(x1 / VCH) - 1 do
+      for cz = math.floor(z0 / VCH), math.ceil(z1 / VCH) - 1 do
+        if voxOK[vkey(cx, cz)] then any = true else all = false end
+        if any and not all then return 2 end
+      end
+    end
+    return all and 1 or 0
+  end
+  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil end   -- 测试用
+
   local function planLevel(L, force)
     local lev = lv[L]
     if not lev.ox then return end
@@ -92634,7 +92718,15 @@ function HoggarFar.init(G)
           elseif inX and z0 >= CZ0 and z1 <= CZ1 then
             -- 体素还在写（没烘焙）/ 离镜头远（体素可能不画了）：拼一份替身垫着——里面的点取周围最低、再沉一点，战场边线上的点不动
             --   （12-01 夜：原来体素还在写时整格一起沉，战场四周一圈台阶，从天上看是一道黑线）
-            if busy or fi then want[ck(i, k)] = "far" end
+            --   12-02：体素还在写时按块看——这一格里的块一块都没写好：照真高度画（和外面接成一整片，不是一块块凹坑）；
+            --   全写好了：同没在写（只有离得远才垫沉下去的替身）；一半一半：沉下去的替身
+            if busy then
+              local vs = voxState(x0, z0, x1, z1)
+              if vs == 0 then want[ck(i, k)] = false
+              elseif vs == 2 or fi then want[ck(i, k)] = "far" end
+            elseif fi then
+              want[ck(i, k)] = "far"
+            end
           else
             local ride = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去（远的几圈按替身拼）
             want[ck(i, k)] = ride and (fi and "far" or true) or false
@@ -92959,6 +93051,14 @@ function HoggarFar.init(G)
     if busy ~= st.busy then
       st.busy = busy
       changed = true
+      if not busy then voxTodo = nil end
+    end
+    if busy and inBattle then   -- 哪些块写好了（见 voxStep）：一帧探 24 块，有新写好的半秒内重排一次
+      if voxStep(24, t, p) then st.voxDirty = true end
+      if st.voxDirty and t - (st.voxPlanT or -1e9) > 0.5 then
+        st.voxDirty, st.voxPlanT = false, t
+        changed = true
+      end
     end
     -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
     --   12-01（用户「然后就是游戏现在非常的卡」）：原来一条线——离地 150 格以上算飞着。直升机正好贴着这个高度飞、地面一起一伏，
@@ -110451,6 +110551,57 @@ function Perf.init(G)
   gui.DisplayOrder = 60
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
+  -- 地形没烘焙时屏幕上方一行（12-02 用户「目前非常非常卡」「开飞机我会看见地图区块没加载出来」）：游戏文件里没烘焙地形，
+  --   服务器开服以后边玩边写战场的体素（十来分钟，Studio 里服务器、客户端在同一台电脑上，一直卡；没写到的地方先用远处地形垫着）。
+  --   写着的时候一直留着、带进度（workspace 属性 TerrainBusy / TerrainPct：Main/World.lua），写完收掉
+  do
+    local RunS = game:GetService("RunService")
+    local studio = false
+    pcall(function() studio = RunS:IsStudio() end)
+    local ng, nl = nil, nil
+    local function noteText(pct)
+      local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      if studio then
+        return L("这个游戏文件的地形没烘焙：服务器正在边玩边写战场地形" .. p .. "，写完以前会卡、远处的地面先用替身垫着。"
+          .. "根治：装着「全面大战场」插件的 Studio 打开游戏文件会自动烘焙——等画面上方写「烘焙完了」，按 ⌘S 保存，再点「开始」（之后每次开始都不用再写）",
+          "Terrain is not baked in this place file: the server is generating the battlefield while you play" .. p .. " — expect lag until it finishes. "
+          .. "Fix: with the plugin installed, opening the file bakes it automatically; wait for the banner to say it is done, press Cmd+S, then Play.")
+      end
+      return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
+    end
+    task.spawn(function()
+      while true do
+        local busy = workspace:GetAttribute("TerrainBusy") == true
+        if busy and not ng then
+          ng = Instance.new("ScreenGui")
+          ng.Name = "TerrainNote"
+          ng.ResetOnSpawn = false
+          ng.IgnoreGuiInset = true
+          ng.DisplayOrder = 899
+          nl = Instance.new("TextLabel")
+          nl.AnchorPoint = Vector2.new(0.5, 0)
+          nl.Position = UDim2.new(0.5, 0, 0, 92)
+          nl.Size = UDim2.fromOffset(studio and 900 or 320, studio and 44 or 24)
+          nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+          nl.BackgroundTransparency = 0.25
+          nl.TextColor3 = Color3.fromRGB(255, 214, 140)
+          nl.Font = Enum.Font.GothamMedium
+          nl.TextSize = studio and 14 or 13
+          nl.TextWrapped = true
+          nl.Parent = ng
+          ng.Parent = me:WaitForChild("PlayerGui")
+        end
+        if busy and nl then
+          local t = noteText(workspace:GetAttribute("TerrainPct"))
+          if nl.Text ~= t then nl.Text = t end
+        elseif not busy and ng then
+          ng:Destroy()
+          ng, nl = nil, nil
+        end
+        task.wait(1)
+      end
+    end)
+  end
   local box = Instance.new("TextLabel")
   box.Name = "Stats"
   box.Size = UDim2.fromOffset(360, 300)
@@ -121997,7 +122148,7 @@ return VehHud
         <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">VehModels</string>
-            <ProtectedString name="Source">-- Roblox全面大战场（客户端）——地面载具的样子：导入了原模型就用原模型（见下），没有就按 VehDefs 的尺寸用零件拼——车体（首上装甲、侧裙、发动机舱、反应装甲块）、
+            <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——地面载具的样子：导入了原模型就用原模型（见下），没有就按 VehDefs 的尺寸用零件拼——车体（首上装甲、侧裙、发动机舱、反应装甲块）、
 --   履带车的负重轮 / 主动轮 / 诱导轮 / 履带（下面一段段跟着负重轮上下）、轮式车的车轮（带轮毂、挡泥板，前轴转向）、
 --   各式炮塔（楔形、圆形、艾布拉姆斯、步战车、遥控武器站、自行高炮、火神炮、自行榴弹炮、发射箱）、炮管（抽烟装置、炮口制退器）、
 --   烟幕弹发射筒（就装在 VehDefs 规定的位置、朝规定的方向）
@@ -122005,7 +122156,7 @@ return VehHud
 --   每帧由 View 按车体、炮塔、炮、各轮的姿态算出零件位置（BulkMoveTo）
 local VehModels = {}
 
--- 原模型（网页版装备模型原样转的 models/veh/&lt;模型键&gt;.glb，Studio 里导入后由 Imports.lua 收进 ReplicatedStorage.Imported.Veh.&lt;模型键&gt;）：
+-- 原模型（网页版装备模型原样转的 models/veh/<模型键>.glb，Studio 里导入后由 Imports.lua 收进 ReplicatedStorage.Imported.Veh.<模型键>）：
 --   有就整辆换成它（真实尺寸，不缩放；车体、炮塔、炮、各个车轮照元数据 ImportedMeta 摆、按各自的转轴动），没有就用下面零件拼的
 local RS = game:GetService("ReplicatedStorage")
 local VL = nil   -- 同模型各型的外观微调（VariantLooks，用户 11-29）
@@ -122032,7 +122183,7 @@ local function importedFor(d)
     local f = info and veh and veh:FindFirstChild(key)
     if f then
       local n = f:GetAttribute("N")   -- 服务器记的块数：还没全复制过来就先不用（View 等块齐了再重建）
-      if n and #f:GetChildren() &lt; n then return nil end
+      if n and #f:GetChildren() < n then return nil end
       return key, info, f
     end
   end
@@ -122173,7 +122324,7 @@ function VehModels.build(d, team, mods, paint)
       local w = info.wheels[g]
       local c = v3(w.c)
       local wi = #wheels + 1
-      wheels[wi] = { x = c.X, z = c.Z, r = c.Y, rad = math.max(w.r, 0.3), side = (c.X &lt; 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false }
+      wheels[wi] = { x = c.X, z = c.Z, r = c.Y, rad = math.max(w.r, 0.3), side = (c.X < 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false }
       wix[g] = wi
       table.insert(zs, c.Z)
     end
@@ -122182,7 +122333,7 @@ function VehModels.build(d, team, mods, paint)
       --   车身照样随地面起伏、俯仰、侧倾
       local hb = info.hull or { info.w, info.h, info.len }   -- 车身的宽、高、长
       local kz, kx = hb[3] / math.max(d.L, 1), hb[1] / math.max(d.W, 1)
-      local function spring(x, z, r) wheels[#wheels + 1] = { x = x * kx, z = z * kz, r = r, rad = r, side = (x &lt; 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false } end
+      local function spring(x, z, r) wheels[#wheels + 1] = { x = x * kx, z = z * kz, r = r, rad = r, side = (x < 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false } end
       if d.arch == "tracked" and d.rw then
         local R = d.rw
         for s = -1, 1, 2 do
@@ -122194,14 +122345,14 @@ function VehModels.build(d, team, mods, paint)
         end
       end
     end
-    if d.arch == "wheeled" and #zs &gt; 0 then
+    if d.arch == "wheeled" and #zs > 0 then
       table.sort(zs)
       local axles = {}
       for _, z in ipairs(zs) do
-        if #axles == 0 or z - axles[#axles] &gt; 1.5 then table.insert(axles, z) end
+        if #axles == 0 or z - axles[#axles] > 1.5 then table.insert(axles, z) end
       end
       local lim = axles[math.min(#axles, d.steer or 1)] + 0.75
-      for _, w in ipairs(wheels) do w.steer = w.z &lt;= lim end
+      for _, w in ipairs(wheels) do w.steer = w.z <= lim end
     end
     local carve = { cav = {}, glass = {}, inside = {} }
     local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
@@ -122232,7 +122383,7 @@ function VehModels.build(d, team, mods, paint)
         local gunScaled = nil
         if lkGun and (p.g == "Gun" or p.g == "Gun1" or p.g == "Gun2") then
           local sz = v3(p.s)
-          if sz.Z &gt;= 2.5 * math.max(sz.X, sz.Y) then
+          if sz.Z >= 2.5 * math.max(sz.X, sz.Y) then
             local kl, kd = lkGun.len or 1, lkGun.dia or 1
             mp.Size = V(sz.X * kd, sz.Y * kd, sz.Z * kl)
             local c0 = v3(p.c)
@@ -122337,7 +122488,7 @@ function VehModels.build(d, team, mods, paint)
       end
     end
     extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
-      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav &gt; 0) and carve or nil }
+      rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
   if not ikey then
@@ -122382,7 +122533,7 @@ function VehModels.build(d, team, mods, paint)
     for ai, z in ipairs(d.axles) do
       for s = -1, 1, 2 do
         local wi = #wheels + 1
-        wheels[wi] = { x = s * wx, z = z, r = wr, side = s, dy = 0, vy = 0, spin = 0, steer = ai &lt;= (d.steer or 1) }
+        wheels[wi] = { x = s * wx, z = z, r = wr, side = s, dy = 0, vy = 0, spin = 0, steer = ai <= (d.steer or 1) }
         add("wheel", V(ww, wr * 2, wr * 2), CF(), RUBBER, MAT.SmoothPlastic, CYL, wi)
         add("wheel", V(ww + 0.06, wr * 1.1, wr * 1.1), CF(), C.dark, MAT.Metal, CYL, wi)
         add("wheel", V(ww + 0.1, wr * 0.45, wr * 0.45), CF(), STEEL, MAT.Metal, CYL, wi)
@@ -122552,7 +122703,7 @@ function VehModels.build(d, team, mods, paint)
         gun(V(s.X / nx * 0.8, s.Y / ny * 0.8, 0.1), CF((i - (nx - 1) / 2) * s.X / nx, 0.4 + (j + 0.5) * s.Y / ny, -s.Z / 2 - 0.02), RGB(26, 26, 28))
       end
     end
-  elseif Gd.len &gt; 0 then
+  elseif Gd.len > 0 then
     if st ~= "rws" and st ~= "ring" then gun(V(math.min(s.X * 0.4, 3.0), Gd.cal * 3.6 + 0.6, 1.6), CF(0, 0, -0.4), C.base) end   -- 防盾
     if Gd.gatling then
       for k = 0, 5 do
@@ -122562,7 +122713,7 @@ function VehModels.build(d, team, mods, paint)
       tube(gun, 0, 0, -0.6, -1.6, Gd.cal * 1.7, RGB(50, 50, 52))
     elseif T.twin then   -- 双管高炮：炮塔两侧各一门（零件标上第几门：开火时左右各自后坐，同 VehDefs gun.barrels 的左右交替）
       for sx = -1, 1, 2 do
-        local bi = (sx &lt; 0) and 1 or 2
+        local bi = (sx < 0) and 1 or 2
         local function gunB(size, off, color, mat, shape) return add("gun", size, off, color or C.base, mat or MAT.Metal, shape, bi) end
         gunB(V(1.1, 1.3, 3.0), CF(sx * T.twin / 2, 0, -0.6), C.dark)
         tube(gunB, sx * T.twin / 2, 0, -2.0, -Gd.len, Gd.cal, RGB(46, 48, 50))
@@ -122590,8 +122741,8 @@ function VehModels.build(d, team, mods, paint)
       local frame = b.hull and (CF(0, hh, 0) * CF(b.at)) or CF(b.at)
       fn(V(1.1, 0.5, 0.9), frame * CF(0, -0.3, 0.1), C.dark)   -- 发射架
       for i = 1, S.n do
-        local fan = (S.n &gt; 1) and ((i - 1) / (S.n - 1) - 0.5) or 0
-        local yaw2 = math.rad(b.yaw + fan * 40 * (b.yaw &gt;= 0 and 1 or -1))
+        local fan = (S.n > 1) and ((i - 1) / (S.n - 1) - 0.5) or 0
+        local yaw2 = math.rad(b.yaw + fan * 40 * (b.yaw >= 0 and 1 or -1))
         local cf = frame * CF(fan * 0.9, (i % 2) * 0.35, 0) * CFrame.Angles(0, -yaw2, 0) * CFrame.Angles(math.rad(35), 0, 0)
         fn(V(0.85, 0.34, 0.34), cf * CF(0, 0, -0.3) * ALONG_Z, RGB(54, 58, 50), MAT.Metal, CYL)
         fn(V(0.05, 0.26, 0.26), cf * CF(0, 0, -0.74) * ALONG_Z, RGB(20, 20, 20), MAT.SmoothPlastic, CYL)   -- 管口
@@ -122754,7 +122905,7 @@ function VehModels.build(d, team, mods, paint)
         local function put(size, o, color, mat, shape, tr)
           local p = add(g, size, base * o, color, mat, shape)
           if tr then p.Transparency = tr end
-          p.CastShadow = size.Z &gt; 0.1
+          p.CastShadow = size.Z > 0.1
           table.insert(e.parts, p)
           return p
         end
@@ -122806,7 +122957,7 @@ function VehModels.build(d, team, mods, paint)
     local function frameAt(c, n)
       local up = V(0, 1, 0)
       local rt = up:Cross(n)
-      if rt.Magnitude &lt; 0.1 then rt = V(1, 0, 0) end
+      if rt.Magnitude < 0.1 then rt = V(1, 0, 0) end
       rt = rt.Unit
       return CFrame.fromMatrix(c, rt, n:Cross(rt).Unit, n)   -- Z 朝外
     end
@@ -122992,15 +123143,15 @@ function VehModels.build(d, team, mods, paint)
       local k = 0
       for sx = -1, 1, 2 do
         -- 炮塔侧面后半（错开几片）
-        local x = (sx &gt; 0) and (tb[4] + 0.18) or (tb[1] - 0.18)
+        local x = (sx > 0) and (tb[4] + 0.18) or (tb[1] - 0.18)
         local z0, z1 = tb[3] + (tb[6] - tb[3]) * 0.45, tb[6] - 0.3
         for j = 0, 3 do
           k += 1
           local zc = z0 + (z1 - z0) * (j + 0.5) / 4
-          patch(tur, V(0.08, (roofY - tb[2]) * (0.55 + (j % 2) * 0.2), (z1 - z0) / 3.4), CF(-tp) * CF(x + sx * 0.02 * (j % 2), tb[2] + (roofY - tb[2]) * 0.45, zc), k + (sx &gt; 0 and 1 or 0))
+          patch(tur, V(0.08, (roofY - tb[2]) * (0.55 + (j % 2) * 0.2), (z1 - z0) / 3.4), CF(-tp) * CF(x + sx * 0.02 * (j % 2), tb[2] + (roofY - tb[2]) * 0.45, zc), k + (sx > 0 and 1 or 0))
         end
         -- 车体侧面后段（裙板外）
-        local hx = (sx &gt; 0) and (hb[4] + 0.22) or (hb[1] - 0.22)
+        local hx = (sx > 0) and (hb[4] + 0.22) or (hb[1] - 0.22)
         for j = 0, 4 do
           k += 1
           local zc = hb[3] + (hb[6] - hb[3]) * (0.45 + 0.11 * j)
@@ -123059,7 +123210,7 @@ function VehModels.eraBlown(M, i)
   local w, h, t = e.w, e.h, e.t
   -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——
   --   整块罩一层焦黑炸裂的残壳（比盒子大一圈、熏黑、表面翻起几片），一眼看得出少了哪块
-  if e.own and t &gt; 0.2 then
+  if e.own and t > 0.2 then
     put(V(w * 1.06, h * 1.05, t * 1.08), CF(0, 0, 0.02), RGB(30, 28, 25), Enum.Material.Slate)
     put(V(w * 1.3, h * 1.25, 0.05), CF(0, 0, -t / 2 + 0.03), RGB(22, 20, 18), Enum.Material.Slate, 0.2)
     for k = 1, 3 do
@@ -123110,7 +123261,7 @@ function VehModels.pose(M, d)
   return tp
 end
 
-return VehModels</ProtectedString>
+return VehModels]]></ProtectedString>
           </Properties>
         </Item>
         <Item class="ModuleScript" referent="257">
@@ -132967,19 +133118,23 @@ function WtFlight.init(G)
   end
   local nRows = 0
   local heliMode = false   -- 直升机：参数表挪到画面中间偏左、一律绿色（用户 11-30 照战雷直升机的截图）
+  -- 每帧都要填一遍参数表（十几行 × 4 格）：只在值变了时才写——原来每帧写两百多次 Text / TextColor3 / Visible（12-02 卡顿排查）
+  local function setT(l, v) if l.Text ~= v then l.Text = v end end
+  local function setC(l, v) if l.TextColor3 ~= v then l.TextColor3 = v end end
+  local function setV(l, v) if l.Visible ~= v then l.Visible = v end end
   local function put(mk, lab, val, ext, labCol, valCol)
     nRows += 1
     local r = row(nRows)
-    r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = mk or "", lab or "", val or "", ext or ""
+    setT(r.mk, mk or "") setT(r.lab, lab or "") setT(r.val, val or "") setT(r.ext, ext or "")
     local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
     if heliMode and valCol == TXT then valCol = nil end
-    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or dl, valCol or dv, valCol or dv
-    r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = true, true, true, true
+    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, valCol or dv)
+    setV(r.mk, true) setV(r.lab, true) setV(r.val, true) setV(r.ext, true)
   end
   local function gap()
     nRows += 1
     local r = row(nRows)
-    r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = "", "", "", ""
+    setT(r.mk, "") setT(r.lab, "") setT(r.val, "") setT(r.ext, "")
   end
   W.rows = rows
 
@@ -133414,7 +133569,7 @@ function WtFlight.init(G)
     if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
-      r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = false, false, false, false
+      setV(r.mk, false) setV(r.lab, false) setV(r.val, false) setV(r.ext, false)
     end
 
     -- ② 机头 ⊕、导弹的大圈小圈
@@ -133741,13 +133896,16 @@ function WtFlight.init(G)
       local off = h - hdg
       local x = TAPE_W / 2 + off / TAPE_DEG * (TAPE_W / 2)
       local hh = (h % 360 + 360) % 360
-      mk.l.Visible = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
-      mk.tk.Visible = mk.l.Visible
-      if mk.l.Visible then
-        mk.l.Position = UDim2.fromOffset(x, 0)
-        mk.tk.Position = UDim2.fromOffset(x, 15)
-        mk.l.Text = CARD[hh] or tostring(hh)
-        mk.l.TextColor3 = CARD[hh] and HUD or TXT
+      local on = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
+      setV(mk.l, on) setV(mk.tk, on)
+      if on then
+        if mk.x ~= x then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
+          mk.x = x
+          mk.l.Position = UDim2.fromOffset(x, 0)
+          mk.tk.Position = UDim2.fromOffset(x, 15)
+        end
+        setT(mk.l, CARD[hh] or tostring(hh))
+        setC(mk.l, CARD[hh] and HUD or TXT)
       end
     end
     local contacts = G.airRadarContacts and G.airRadarContacts() or {}   -- Radar.lua（Hud.lua 的 G.radarContacts 是小地图那份）
@@ -133859,8 +134017,8 @@ function WtFlight.init(G)
       place(ti, math.pi, R0 * 0.42, ((t * 4) % 1 < 0.6) and "MSL" or "", RED, "solid")
     end
     for i = ti + 1, #rwrTags do
-      rwrTags[i].Visible = false
-      for _, dsh in ipairs(rwrLines[i]) do dsh.Visible = false end
+      setV(rwrTags[i], false)
+      for _, dsh in ipairs(rwrLines[i]) do setV(dsh, false) end
     end
     for id, th in pairs(threats) do
       if not th.lock or t - th.lock > 5 then threats[id] = nil end
@@ -140348,326 +140506,5 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="279">
-      <Properties>
-        <string name="Name">PluginTasks</string>
-        <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
---   11-29 第六包（用户「这些低画质山看起来太难受了」「我想要游戏画质更高」）：上一版插件把导入的山体、树、房子的网格精度改成了 Performance
---   （Roblox 这一档为了帧数会牺牲外观，山成了一块块棱角）。这里改回来：谷外的雪山 Precise、岩石扫描山和房子、树 Automatic。
---   旧插件（没有 ver 号）换完脚本还会再跑一遍它自己的「改成 Performance」，所以这里等一秒再改；
---   以后每次打开地点旧插件还会改回去——Output 里提醒换插件（Workspace 里「全面大战场插件_右键存成本地插件」右键存成本地插件、覆盖旧的）
---   11-29 第八包（用户「然后现在飞机还是会撞空气坠毁 而且飞机还是卡」）：地形没烘焙、或者烘的是旧版本，换完脚本自动烘焙一次雪山图——
---   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
---   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
-return function(ctx)
-	-- 12-01（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：流式加载重新打开、范围调大。
-	--   11-29「能不能不做流式优化」那次插件把它关了；现在一张图 65 公里、东西多，全收到本机太卡。
-	--   这几项游戏脚本改不了，插件在编辑状态下能改：
-	--   · StreamingEnabled 开；最小半径 2048 格（这一圈以内一定先送到）、目标半径 8192 格（约 2.9 公里；关掉以前是 512 / 4096）
-	--   · 出了目标半径的才卸（Opportunistic：身边留着的东西有个上限，不会越飞越多）；不暂停等加载（飞机一秒飞上千格，暂停会一直卡住）
-	--   平滑：新流进来的东西在客户端淡入、远处先有简化的替身垫着（Client/Stream.lua、Client/FarLod.lua）。改不动（Studio 不让）就在 Output 里提示手动改
-	do
-		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		if not (okR and running) then
-			local changed, failed = {}, {}
-			local function set(k, v, show)
-				local cur = nil
-				local okG = pcall(function() cur = workspace[k] end)
-				if okG and cur == v then return end
-				pcall(function() workspace[k] = v end)
-				local now = nil
-				pcall(function() now = workspace[k] end)
-				if now == v then table.insert(changed, k) else table.insert(failed, k .. " = " .. show) end
-			end
-			set("StreamingEnabled", true, "勾上")
-			set("StreamingMinRadius", 2048, "2048")
-			set("StreamingTargetRadius", 8192, "8192")
-			for _, kv in ipairs({ { "ModelStreamingBehavior", "Improved" }, { "StreamOutBehavior", "Opportunistic" }, { "StreamingIntegrityMode", "Disabled" } }) do
-				local okE, e = pcall(function() return Enum[kv[1]][kv[2]] end)
-				if okE and e then set(kv[1], e, kv[2]) end
-			end
-			if #failed > 0 then
-				warn("[全面大战场] 流式加载这几项没改动：资源管理器里点 Workspace，属性面板里改成 " .. table.concat(failed, "、") .. "，再保存（⌘S / Ctrl+S）")
-			end
-			if #changed > 0 then
-				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOn") end)
-				print("[全面大战场] 更新包：流式加载打开了（最小半径 2048 格、目标半径 8192 格；改了 " .. table.concat(changed, "、") .. "）。记得保存（⌘S / Ctrl+S）")
-			elseif #failed == 0 then
-				print("[全面大战场] 流式加载已经开着（最小半径 2048 格、目标半径 8192 格）")
-			end
-		end
-	end
-	local FID = Enum.RenderFidelity
-	local function fix()
-		local n = 0
-		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
-			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("MeshPart") then
-					local nm = d.Name
-					local want, force = nil, false
-					local pk = string.match(nm, "^P_(%w+)__")
-					if pk then
-						want, force = (pk == "rockscan") and FID.Automatic or FID.Precise, true
-					elseif string.match(nm, "^[NB]_[%w_]-__") then
-						want = FID.Automatic
-					end
-					if want then
-						local ok, cur = pcall(function() return d.RenderFidelity end)
-						if ok and cur ~= want and (force or cur == FID.Performance) then
-							if pcall(function() d.RenderFidelity = want end) then n += 1 end
-						end
-					end
-				end
-			end
-		end
-		if n > 0 then
-			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("FidelityFix") end)
-			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（地形网格、大石头 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
-		end
-	end
-	-- 地形自动烘焙：等插件把新脚本换上去（PluginTasks 在换之前跑）再开始；游戏在跑、没有烘焙脚本、已经烘好了这一版的都不动
-	task.delay(3, function()
-		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		if okR and running then return end
-		local main = ctx.SSS:FindFirstChild("Main")
-		local tb = main and main:FindFirstChild("TerrainBake")
-		local ms = ctx.RS:FindFirstChild("MapHoggar")
-		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
-		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
-		if not okV or not ver then return end
-		local cur = nil
-		pcall(function() cur = workspace.Terrain:GetAttribute("Baked") end)
-		if cur == "hoggar|" .. tostring(ver) then
-			print("[全面大战场] 地形已经烘焙好了（" .. tostring(cur) .. "）")
-			return
-		end
-		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙阿哈加尔图（" .. tostring(ver)
-			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
-		-- 12-01（用户「然后就是游戏现在非常的卡」）：烘焙要几分钟，原来只在 Output 里报进度——没看 Output 就点了「开始」的话，
-		--   这一局的地形是半截的、服务器还要在后台重写一遍（很卡、地面一块块冒出来）。在 Studio 的画面正上方写一行大字：正在烘焙、到百分之几、完了提醒保存
-		local gui, label = nil, nil
-		pcall(function()
-			gui = Instance.new("ScreenGui")
-			gui.Name = "TotalWarBake"
-			gui.DisplayOrder = 1000
-			label = Instance.new("TextLabel")
-			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position = UDim2.new(0.5, 0, 0, 12)
-			label.Size = UDim2.fromOffset(760, 56)
-			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-			label.BackgroundTransparency = 0.15
-			label.TextColor3 = Color3.fromRGB(255, 214, 120)
-			label.Font = Enum.Font.GothamBold
-			label.TextSize = 18
-			label.TextWrapped = true
-			label.Text = "全面大战场：正在烘焙地形 0%（要几分钟）——烘完以前先不要点「开始」"
-			label.Parent = gui
-			gui.Parent = game:GetService("CoreGui")
-		end)
-		local function say(text, col)
-			if label then pcall(function() label.Text = text if col then label.TextColor3 = col end end) end
-		end
-		local done = false
-		local phase, last = 1, 0   -- 进度分两段报（先基地一带、再整张图，各从 0 到 1）：拼成一个不回头的百分比（前一段算三成）
-		local okB, err = pcall(function()
-			done = require(tb)("hoggar", function(k)
-				k = math.clamp(tonumber(k) or 0, 0, 1)
-				if k < last - 0.5 then phase = 2 end
-				last = k
-				local pct = (phase == 1) and (k * 30) or (30 + k * 70)
-				say(string.format("全面大战场：正在烘焙地形 %d%%（要几分钟）——烘完以前先不要点「开始」", math.floor(pct)))
-			end) == true
-		end)
-		if not okB then warn("[全面大战场] 烘焙地形出错：" .. tostring(err)) end
-		if okB and done then
-			say("全面大战场：地形烘焙完了——现在按 ⌘S（Ctrl+S）保存，然后再点「开始」", Color3.fromRGB(140, 230, 150))
-			task.delay(45, function() if gui then pcall(function() gui:Destroy() end) end end)
-		else
-			say("全面大战场：地形没烘完（看 Output）——不要保存，重新打开地点再插入一次更新包", Color3.fromRGB(255, 120, 110))
-			task.delay(30, function() if gui then pcall(function() gui:Destroy() end) end end)
-		end
-	end)
-	-- 12-01 夜（阿哈加尔第三版）：远处地形的光滑网格（models/terrain/dune_arrakis.glb，零件 P_dune__…）、交战区的大石头
-	--   （models/rocks/rocks.glb，零件 P_rk…）要在 Studio 里「导入 3D」各导一次——没导入的在 Output 里说一声、画面上方挂一行字
-	--   （没导入也能玩：远处地形用零件拼、有棱角，石头用圆球代替）
-	task.delay(6, function()
-		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
-		if okR and running then return end
-		local haveDune, haveRock = false, false
-		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
-			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("MeshPart") then
-					if string.sub(d.Name, 1, 8) == "P_dune__" then haveDune = true
-					elseif string.sub(d.Name, 1, 4) == "P_rk" then haveRock = true end
-				end
-			end
-			if haveDune and haveRock then break end
-		end
-		local miss = {}
-		if not haveDune then table.insert(miss, "远处地形的光滑网格 models/terrain/dune_arrakis.glb（不导的话远处是零件拼的，有棱角）") end
-		if not haveRock then table.insert(miss, "交战区的大石头 models/rocks/rocks.glb（不导的话用圆球代替）") end
-		if #miss == 0 then
-			print("[全面大战场] 远处地形的光滑网格、大石头的模型都导入了")
-			return
-		end
-		warn("[全面大战场] 还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")
-		pcall(function()
-			local gui = Instance.new("ScreenGui")
-			gui.Name = "TotalWarImportHint"
-			gui.DisplayOrder = 999
-			local label = Instance.new("TextLabel")
-			label.AnchorPoint = Vector2.new(0.5, 0)
-			label.Position = UDim2.new(0.5, 0, 0, 76)
-			label.Size = UDim2.fromOffset(860, 30 + 22 * #miss)
-			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-			label.BackgroundTransparency = 0.15
-			label.TextColor3 = Color3.fromRGB(255, 214, 120)
-			label.Font = Enum.Font.GothamMedium
-			label.TextSize = 15
-			label.TextWrapped = true
-			label.Text = "全面大战场：还没「导入 3D」——" .. table.concat(miss, "；")
-			label.Parent = gui
-			gui.Parent = game:GetService("CoreGui")
-			task.delay(90, function() pcall(function() gui:Destroy() end) end)
-		end)
-	end)
-	if (ctx.ver or 1) < 2 then
-		task.delay(1, fix)
-		warn("[全面大战场] 插件是旧版本：请在资源管理器 Workspace 里右键「全面大战场插件_右键存成本地插件」→「Save as Local Plugin…」覆盖旧插件，"
-			.. "再把它删掉、保存。不换的话下次打开地点，旧插件又会把雪山的网格精度改回 Performance（山又变成一块块棱角）")
-	else
-		fix()
-	end
-end
-]]></ProtectedString>
-      </Properties>
-    </Item>
-  </Item>
-  <Item class="Script" referent="280">
-    <Properties>
-      <string name="Name">全面大战场插件_右键存成本地插件</string>
-      <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
---   装法：在 Studio 里新建一个 Script（资源管理器 ServerStorage 旁边的「+」→ Script），把这整段贴进去，
---         在资源管理器里右键这个 Script →「Save as Local Plugin…」（存成本地插件）。存好那一下插件就跑一次。
---         11-29 起 ScriptsUpdate.rbxmx 里带着这个插件（Workspace 里的「全面大战场插件_右键存成本地插件」）：右键它存成本地插件、覆盖旧的，再把它删掉
---   作用：
---   ① 换脚本：在编辑状态下，地点里有 ScriptsUpdate 文件夹（插在 ServerStorage、ServerScriptService、Workspace 都行）就把里面的脚本换上去——
---      同名的旧脚本删掉、新的放到原来的位置（ReplicatedStorage、ServerScriptService、StarterPlayerScripts），导入的模型、地图不动，
---      ScriptsUpdate 文件夹自己删掉，Output 里写「脚本换好了：… 项」。之后记得保存。
---   ② 导入模型的网格精度、叶片（游戏脚本改不了这两项，只能在 Studio 里改）：
---      · 网格精度 RenderFidelity（用户 11-29「这些低画质山看起来太难受了」「我想要游戏画质更高」）：
---        上一版插件把山体、树、房子都改成了 Performance——Roblox 这一档为了帧数会牺牲外观（远近都可能用最粗的一级），山就成了一块块棱角。现在：
---        谷外的雪山（P_icy、P_wmsnow 这些）改成 Precise（一直用最细的一级：这几座山离交战区 5～16 公里，按距离分档的 Automatic 一直给最粗的那级，
---        原模型本来就不细，一座 1.4 万～5.8 万个三角形铺开近万格；二十几座加起来约 120 万个三角形、不投影子，M3 上画得动）；
---        岩石扫描山（P_rockscan，一座 77.7 万个三角形，太细了）用 Automatic；房子（B_）、树木石头（N_）改回 Automatic（Roblox 默认：近处最细、远了减面）
---      · 冬季树包的叶片（N_wt / N_ws）：SurfaceAppearance.AlphaMode 改成 Transparency、零件 Transparency = 0（镂空；原来导成实心的深色卡片）
---      插件装着时每次打开地点、每次导入新模型都会自动做一遍；Output 里写「导入模型：… 块」
---   ③ ScriptsUpdate 里带了 PluginTasks（ModuleScript）的话照着它多做几件事（以后的更新不用再换插件）
---   插件一直留着就行：以后每次「Insert from File…」插入新的 ScriptsUpdate.rbxmx，它会自动换好（不用再找命令栏）。
---   不想要了：Plugins 标签 →「Plugins Folder」打开插件文件夹，删掉这个插件的文件。
-local RunService = game:GetService("RunService")
-if not RunService:IsEdit() then return end   -- 测试运行中不动（那时候改的东西停下来就没了）
-
-local SSS = game:GetService("ServerScriptService")
-local SS = game:GetService("ServerStorage")
-local RS = game:GetService("ReplicatedStorage")
-local PLUGIN_VER = 2   -- 11-29 第六包：雪山 Precise、别的改回 Automatic（PluginTasks 看这个号认出旧插件）
-
--- ② 导入模型的网格精度、叶片
-local FID = Enum.RenderFidelity
--- 这一块该用哪一档（nil：不管）；force：不是这一档就改（P_ 山体），否则只把上一版改成的 Performance 改回来（房子、树：用户自己调过的不动）
-local function wantFidelity(nm)
-	local pk = string.match(nm, "^P_(%w+)__")
-	if pk then return (pk == "rockscan") and FID.Automatic or FID.Precise, true end
-	if string.match(nm, "^[NB]_[%w_]-__") then return FID.Automatic, false end
-	return nil, false
-end
-local function optimizeImports(quiet)
-	local nFid, nAlpha = 0, 0
-	for _, root in ipairs({ workspace, RS, SS }) do
-		for _, d in ipairs(root:GetDescendants()) do
-			if d:IsA("MeshPart") then
-				local nm = d.Name
-				local want, force = wantFidelity(nm)
-				if want then
-					local ok, cur = pcall(function() return d.RenderFidelity end)
-					if ok and cur ~= want and (force or cur == FID.Performance) then
-						if pcall(function() d.RenderFidelity = want end) then nFid += 1 end
-					end
-				end
-				if string.match(nm, "^N_w[ts]%d+__") then   -- 冬季树、灌木的叶片卡片
-					local sa = d:FindFirstChildOfClass("SurfaceAppearance")
-					if sa and sa.AlphaMode ~= Enum.AlphaMode.Transparency then
-						if pcall(function() sa.AlphaMode = Enum.AlphaMode.Transparency end) then nAlpha += 1 end
-					end
-					if d.Transparency ~= 0 then d.Transparency = 0 end
-				end
-			end
-		end
-	end
-	if nFid + nAlpha > 0 then
-		pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("ImportOptimize") end)
-		print("[全面大战场] 导入模型：" .. nFid .. " 块网格精度改好了（雪山 Precise、别的 Automatic），" .. nAlpha .. " 块叶片改成镂空。记得保存（⌘S / Ctrl+S）")
-	elseif not quiet then
-		print("[全面大战场] 导入模型：网格精度、叶片都已经改好了")
-	end
-end
-
--- ① 换脚本
-local function apply()
-	local u = SSS:FindFirstChild("ScriptsUpdate") or SS:FindFirstChild("ScriptsUpdate") or workspace:FindFirstChild("ScriptsUpdate")
-	if not u then return end
-	u.Parent = SS   -- 先挪出 ServerScriptService（放在那里的服务器脚本会跟着运行）
-	for _, c in ipairs(SSS:GetChildren()) do
-		if c.Name == "ScriptsUpdate" then c:Destroy() end   -- 以前多插的几份
-	end
-	-- ③ 更新包自带的额外步骤
-	local tasks = u:FindFirstChild("PluginTasks")
-	if tasks and tasks:IsA("ModuleScript") then
-		local ok, err = pcall(function() local fn = require(tasks) if type(fn) == "function" then fn({ SS = SS, SSS = SSS, RS = RS, ver = PLUGIN_VER }) end end)
-		if not ok then warn("[全面大战场] 更新包的额外步骤出错：" .. tostring(err)) end
-	end
-	local to = {
-		ReplicatedStorage = RS,
-		ServerScriptService = SSS,
-		StarterPlayerScripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts"),
-	}
-	local n = 0
-	for k, svc in pairs(to) do
-		local f = u:FindFirstChild(k)
-		if f and svc then
-			for _, c in ipairs(f:GetChildren()) do
-				local old = svc:FindFirstChild(c.Name)
-				if old then old:Destroy() end
-				c.Parent = svc
-				n += 1
-			end
-		end
-	end
-	u:Destroy()
-	pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("ScriptsUpdate") end)
-	print("[全面大战场] 脚本换好了：" .. n .. " 项（导入的模型、地图都没动），记得保存（⌘S / Ctrl+S）")
-	optimizeImports(true)
-end
-
-apply()
-task.defer(function() optimizeImports(true) end)
--- 以后插入新的 ScriptsUpdate.rbxmx：插进来半秒后自动换；导入了新模型（Workspace 里多了东西）：两秒后优化一遍
-local pending = false
-for _, root in ipairs({ SSS, SS, workspace }) do
-	root.ChildAdded:Connect(function(c)
-		if c.Name == "ScriptsUpdate" then
-			task.delay(0.5, apply)
-		elseif root == workspace and (c:IsA("Model") or c:IsA("MeshPart")) and not pending then
-			pending = true
-			task.delay(2, function()
-				pending = false
-				optimizeImports(true)
-			end)
-		end
-	end)
-end
-]]></ProtectedString>
-    </Properties>
   </Item>
 </roblox>
