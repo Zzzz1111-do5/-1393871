@@ -214,6 +214,18 @@ function Perf.init(G)
       lines[#lines + 1] = zh and string.format("绘制调用 %d · 三角形 %d 万 · 影子的绘制调用 %d", dc or 0, math.floor((tri or 0) / 10000 + 0.5), sdc or 0)
         or string.format("draw calls %d · triangles %dk · shadow draw calls %d", dc or 0, math.floor((tri or 0) / 1000 + 0.5), sdc or 0)
     end
+    -- 画质档位、地形材质是不是新版（12-02 用户「沙漠地图交战区发白」：Studio 的画质「自动」时卡了会降档，16 档以下体素地形的材质画得比零件简单、发白；
+    --   地点文件里写的 Use2022Materials 没生效的话是旧版材质，地形的自定义颜色在原贴图上偏，也发白）——截图里看这一行就知道是哪个
+    do
+      local q, sq, m22 = nil, nil, nil
+      pcall(function() q = settings().Rendering.QualityLevel end)
+      pcall(function() sq = UserSettings():GetService("UserGameSettings").SavedQualityLevel end)
+      pcall(function() m22 = game:GetService("MaterialService").Use2022Materials end)
+      local qs = (q ~= nil) and tostring(q):gsub("^Enum%.%w+%.", "") or "?"
+      local sqs = (sq ~= nil) and tostring(sq):gsub("^Enum%.%w+%.", "") or "?"
+      lines[#lines + 1] = string.format(L("画质 %s（设置 %s）· 地形材质 %s", "quality %s (setting %s) · terrain materials %s"), qs, sqs,
+        (m22 == true) and L("2022 新版", "2022") or ((m22 == false) and L("旧版（会发白）", "legacy (washed out)") or "?"))
+    end
     -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
     local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
     if type(sm) == "number" then
