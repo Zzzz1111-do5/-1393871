@@ -76,7 +76,7 @@ do
       local tp = d.turret.pivot
       local tb = (sh.tb or 0)
       hitT = false
-      for _, dy in ipairs({ 0.8, 1.2, 0.5, 1.6, 0.3 }) do
+      for _, dy in ipairs({ 0.8, 1.2, 0.5, 1.6, 0.3, 2.4, 3.2 }) do   -- 2.4、3.2：炮塔在驾驶室后面的卡车（NASAMS 发射车），从正前方只打得着高出驾驶室的那截
         local H = ray(d, V3(tp.X, tp.Y + tb + dy, -d.L / 2 - 30), V3(0, 0, 1))
         if H and H.zone == "tur" then hitT = true break end
       end

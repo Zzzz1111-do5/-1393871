@@ -275,7 +275,7 @@ function Armor.init(G)
     e.ghCF, e.ghTy, e.ghGp = cf, e.ty, e.gp
     local base = cf * CF(0, -e.def.H / 2, 0)
     local gh = e.gunHit
-    if gh and gh.Parent then gh.CFrame = VD.gunCF(e.def, base, e.ty, e.gp) * CF(0, 0, -(1.2 + e.ghLen / 2)) end
+    if gh and gh.Parent then gh.CFrame = VD.gunCF(e.def, base, e.ty, e.gp) * CF(e.ghOff or V(0, 0, -(1.2 + e.ghLen / 2))) end
     local hh = e.hullHit
     if hh and hh.Parent then hh.CFrame = base * CF(e.hhOff) end
     local th = e.turHit
@@ -324,11 +324,19 @@ function Armor.init(G)
     if not (d.gun and d.turret and (d.gun.len or 0) > 2) then return end
     local gh = Instance.new("Part")
     gh.Name = "GunHit"
-    local r = math.max(0.32, (d.gun.cal or 0.3) * 1.25)
-    local span = 0
-    for _, b in ipairs(d.gun.barrels or {}) do span = math.max(span, math.abs(b.X) * 2) end
-    e.ghLen = math.max(1, d.gun.len - 1.2)
-    gh.Size = V(r * 2 + span, r * 2, e.ghLen)
+    local hb = d.gun.hit
+    if hb then
+      -- 12-02：会俯仰的不是炮管、是一整包发射箱的（NASAMS：VehDefs gun.hit = { size, off }，耳轴系里的盒子，照模型量的）——
+      --   整包发射箱当「炮管」挨打（原来只有顺着轴线一根 0.6 格见方的细条，打在发射箱上穿过去）
+      e.ghLen, e.ghOff = hb.size.Z, hb.off
+      gh.Size = hb.size
+    else
+      local r = math.max(0.32, (d.gun.cal or 0.3) * 1.25)
+      local span = 0
+      for _, b in ipairs(d.gun.barrels or {}) do span = math.max(span, math.abs(b.X) * 2) end
+      e.ghLen = math.max(1, d.gun.len - 1.2)
+      gh.Size = V(r * 2 + span, r * 2, e.ghLen)
+    end
     gh.Transparency, gh.CanCollide, gh.CanTouch, gh.CanQuery, gh.Anchored, gh.CastShadow = 1, false, false, true, true, false
     gh.Parent = e.model
     e.gunHit = gh
@@ -776,12 +784,31 @@ function Armor.init(G)
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
       if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) then G.msg(P.pl, "bad", "ui.outOfRange") return end
-      e.samSide = -(e.samSide or 1)
-      local lp = (mz * CF(e.samSide * 1.3, 0.2, 2.0)).Position
-      local sh = G.launch({ kind = "missile", pos = lp, vel = gdir * 80 + V(0, 12, 0), w = aw, src = S, ignore = { e.model, P.char }, life = aw.life or 13,
+      -- 从哪出去：型号表写了发射筒位置的（VehDefs d.sam.tubes，12-02 新加的防空车：照模型上每个筒口 / 发射口量的，一枚一个口轮着来；
+      --   frame = "turret" 是固定在炮塔上的发射箱，不写是跟着炮俯仰的）照那个口；没写的还是炮两边左右轮流。
+      --   sam.up：垂直冷发射（红旗-17）——从炮塔顶上的口竖着弹出去，带着往目标那边的偏角（真弹弹到 20 米高，燃气舵把弹体扳向目标再点火；
+      --   导引头 / 指令线的视角 75°，全竖着出去打不了贴地飞的）
+      local sm = d.sam
+      local lp, v0
+      if sm and sm.tubes and #sm.tubes > 0 then
+        e.samI = (e.samI or 0) % #sm.tubes + 1
+        local fr = (sm.frame == "turret") and VD.turretCF(d, base, e.ty) or VD.gunCF(d, base, e.ty, e.gp)
+        lp = (fr * CF(sm.tubes[e.samI])).Position
+        if sm.up then
+          local to = tg.root.CFrame.Position - lp
+          v0 = (fr.UpVector + ((to.Magnitude > 1) and to.Unit or gdir) * 0.8).Unit * 70
+        else
+          v0 = gdir * 80 + V(0, 12, 0)
+        end
+      else
+        e.samSide = -(e.samSide or 1)
+        lp = (mz * CF(e.samSide * 1.3, 0.2, 2.0)).Position
+        v0 = gdir * 80 + V(0, 12, 0)
+      end
+      local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = aw.life or 13,
         step = G.airGuideMissile, age = 0, tgt = tg, tgId = tg.id, byEnt = e.id })
       if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
-      G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
+      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——
       --   炮长的十字线一直压着目标，导弹自己往瞄准线上靠（G.atgmStep）；速度、射程照真弹（VehDefs.W.tow2 / malyutka）

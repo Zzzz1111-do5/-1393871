@@ -36,6 +36,10 @@ SPEC = {
     'm270': {'param': '发射箱在模型里转到侧面、举起来了（车体组里），凸包会把半边天包进去'},
     'patriot': {'param': '发射架模型里是竖起来的、四条支腿放下来了（±8 格宽），凸包大半是空的'},
     'cram': {'param': '拖车在模型里横着放（17 格宽、型号表 8 格），转台、炮罩 23 格高'},
+    # M42：敞开式炮塔，炮架、摇架坐在车体的井里（比座圈低 1.7 格）。车体在转轴附近的点大半是井里的内壁，「车体顶」估低了，
+    #   炮组里认成「炮盾」的那几块又伸到井里——炮塔多面体的下半截埋进车体，座圈那一圈也算到车体里面去。
+    #   ycut：炮塔从这个高度（模型坐标）往上算，写车体顶 5.36 往下 0.35 格；mantcut = False：炮盾不把这条线再往下拉
+    'm42': {'mantcut': False, 'ycut': 5.0},
 }
 SKIP_GROUPS = ('Inside', 'Int', 'Glass', 'Rws', 'RwsGun', 'Radar', 'Agl1', 'Agl2', 'Gun1', 'Gun2')
 
@@ -695,12 +699,12 @@ def parts(key, vd, info):
         HP = out['hull'][0]
         near = HP[np.hypot(HP[:, 0] - tur[0], HP[:, 2] - tur[2]) < 3.0] if len(HP) else HP
         roof = float(np.percentile(near[:, 1], 75)) if len(near) > 20 else tur[1]
-        ycut = roof - 0.35
+        ycut = SPEC.get(key, {}).get('ycut', roof - 0.35)
         if vd.get('arc'):
             ycut = -1e9
         out['ycut'] = ycut
         TC = np.concatenate([c.T for c in tc])
-        if mantc and ycut > -1e8:
+        if mantc and ycut > -1e8 and SPEC.get(key, {}).get('mantcut', True):
             mlo = min(float(c.lo[1]) for c in mantc)
             ycut = min(ycut, mlo)
         # 顶上再留下来的零碎（舱盖的把手、天线座）还会把炮塔顶撑成一个小尖顶：按面积 97% 分位的高度往上 0.1 格封顶

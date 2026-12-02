@@ -54,6 +54,8 @@ S.TREE = {
   de_leo1 = "nato1", de_kpz70 = "nato1", de_marder1a3 = "nato1", de_leo1a1a1 = "nato1", de_leo1a5 = "natolrf", de_leo2a0 = "natolrf", de_leo2a4 = "natolrf",
   de_leo2a5 = "natodig", de_leo2a6 = "natodig", de_leo2a7v = "natodig",
   jp_type74 = "natolrf", jp_type74g = "natolrf", jp_type10 = "natodig", jp_type87rcv = "nato1",
+  -- 12-02 新加的防空车：中系数字火控（同 PGL-625）；M42 老式光学瞄准具、ADATS 激光测距、NASAMS 数字
+  cn_pgz95 = "sovmod", cn_pgz09 = "sovmod", cn_hq17 = "sovmod", cn_fk2000 = "sovmod", us_m42 = "nato1", us_adats = "natolrf", us_nasams = "natodig",
 }
 S.VEH = {
   type59 = "tsh", t3485 = "tsh", su100 = "tsh", bmp1 = "tsh", bmp2 = "tsh", brdm2 = "tsh", strela1 = "tsh",
@@ -62,6 +64,7 @@ S.VEH = {
   m60a1 = "nato1", m551 = "nato1", leo1 = "nato1", kpz70 = "nato1", type87rcv = "nato1",
   m60a3 = "natolrf", m1a1 = "natolrf", leo1a5 = "natolrf", leo2a4 = "natolrf", type74 = "natolrf", type74g = "natolrf",
   marder1a3 = "nato1", m1a2 = "natodig", leo2a6 = "natodig", leo2a7v = "natodig", leclerc = "natodig", type10 = "natodig", m2a3 = "natodig",
+  pgz95 = "sovmod", pgz07 = "sovmod", hq17 = "sovmod", fk2000 = "sovmod", m42 = "nato1", adats = "natolrf", nasams = "natodig",   -- 12-02
 }
 
 -- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空）

@@ -1319,3 +1319,32 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **12-01 Codex 吊舱跟踪平滑**：镜头和锁框在 View 更新后读取同一帧的插值位置 `tgp.viewP`。锁定中的远处目标每帧摆放。
   `tgp.p` 仍存当前模拟位置。解锁或丢失目标时，画面停在最后可见的位置。锁定优先读取屏幕上的车模位置。
   `tools/mock/tgpsmooth.lua` 用简化场景检查 30、60、120 帧下的 30 倍镜、载具启停转弯和不等间隔更新。
+- **F 第三十五包：用户发的十个防空车 / 侦察车模型（12-02）**（用户发了十个 Sketchfab 页面截图「加」；问来源时答「这几个都可以直接用 版权已解决 署名加作者就行」）
+  - **九个模型**（IRIS-T 没加，见最后）：`models/veh/` pgz95、pgz09（型号键还叫 pgz07）、hq17、fk2000、m42、adats、nasams、gepard1a2（猎豹 1A1 / 1A2 换的，
+    old → gepard）、type87rcv2（87 式换的，old → type87rcv）。署名、页面标的许可、页面上关于来源的原话：`models/veh/credits.txt` 最后一段
+    （六个页面自己写着取自《战争雷霆》/《Wargame》，PGZ-95 标 NC、猎豹标 NC-SA、ADATS 是 Sketchfab 标准许可——以用户的答复为准，不是我们核实过的）
+  - **转换工具**：`tools/models/wtobj2glb.py`（新）——五个模型网页转出来的 GLB 是按材质合并的（Object_2…），源文件里的 OBJ 每个零件带名字
+    （bone_turret、gun_barrel、wheel_l_03、antenna_target_location…）：先转成节点名 = 零件名的中间 GLB 再给 blveh.py。
+    `blveh.py` 新的配置键：dropRe / groupsRe / groupsMat / wheelsRe / labelsRe / decimateRe（按名字、材质的正则分组）、pose（源坐标里先转 / 挪：NASAMS 发射架放平、支腿收起）、
+    weld（减面前先焊顶点：GLB 的顶点在贴图接缝处是断开的，直接减面轮胎会开口）、slab（超 19000 面的块按最长轴切片，不再按连通块拆——几千个小岛时要几分钟）、
+    nameFromParent、dropMat、opaque、baseOnly、uv0、spinAxis（雷达天线的转轴离块中心多远 → 元数据 parts[..].ax）。
+    `glbview.py` tint=group / node（按组、按节点上色的核对图）；`glbio.tri_colors` 认 spec-gloss 材质
+  - **型号表**（VehDefs）：新武器 bofors40、ac25q、ac30fk（高炮）、shq17、sfk1000、sadats、saim120、sqw2、sfim92（地空弹：VehDefs.W 弹药数 + AirDefs.W 飞行参数）；
+    D.pgz95 / hq17 / fk2000 / m42 / adats / nasams 新加，D.pgz07 / gepard1a1 / gepard1a2 / type87rcv 照新模型改尺寸、轮位、转轴、炮口。两个新字段：
+    · `d.sam = { tubes = { V… }, frame = "turret" | nil, up = bool }`：导弹从哪出去（Armor.lua 发射那段：一枚一个口轮着来；frame turret = 固定在炮塔上的发射箱，
+      不写 = 跟着炮俯仰；up = 垂直冷发射——沿炮塔的上方弹出去、带往目标的偏角，全竖着的话 0.6 秒后导引头 75° 视角里看不到贴地的目标）。没写的车照旧炮两边左右轮流
+    · `d.gun.hit = { size, off }`：会俯仰的是一整包发射箱的（NASAMS），GunHit 命中盒用这个盒子（Armor.lua addGunHit / placeGunHit 的 e.ghOff、Wt.lua wtBarrelHit 的 along、
+      WtDamage 的 barrel 模块都跟着）——打坏了不能发射，同炮管
+  - **别的表**：WtDamage PROF / WPN、GroundRadars（M42 不登记 = 没有雷达）、SightDefs、WtOptics、TechTree（中系第 5 列 PGZ-95 → PGZ-09 → 红旗-17 → PGL-625 → FK-2000；
+    美系 M42 → M163 → ADATS → … → NASAMS）、Config（两边的 aa 表、价钱）、Lang（+ tools/i18n/tr/31_aa10.tsv）、AmmoPics 的 w 借图表、
+    VariantLooks（gepard1a1 藏掉 Stinger_n）、ArmorMeta（armorfit 九型；SPEC 新的 mantcut / ycut：M42 敞开式炮塔的炮架坐在车体的井里）、
+    HudIcons / VehPics / PicAtlas（vehicons.mjs GLB 表加了这几型，**界面图集重排了，要重导 ui/picatlas.glb**）
+  - **雷达天线绕桅杆转**：VehModels 给带 ax 的雷达块写属性 RadarAx（转到这一块自己的坐标：TURN 的逆），View.lua 绕它转（没有 ax 的照旧绕块中心）
+  - **测试**：`tools/mock/aa10.lua`（新：数据、型号表和模型对得上、车模、高炮、导弹，270 来项）；armorshape.lua 打炮塔多试了两个高度（NASAMS 的转盘在驾驶室后面）。
+    **本来就不过、和这一包无关的**（上一个提交上跑也一样）：starters（俄系送 BMP-1）、variants（中系买的 T-34-85 / T-80U 排在列尾）、varlooks（T-90 车顶机枪）；
+    aafcs.lua、pantsir.lua 的开头还是「在营地部署步兵再上车」，阿哈加尔没有营地、坐不上车——要改成从机库试驾（同 aa10.lua、gradar.lua）
+  - **IRIS-T 没加**：发来的模型（ammar_ssr，CC BY）只有导弹本体。战雷里挂它的是台风 / 鹰狮、发射它的是 IRIS-T SLM 发射车，游戏里都没有；
+    用户 12-01 要挂载「完全按照战雷的规则来」，科技树 11-25 起只放有原模型的车——所以没往别的飞机上挂、也没拼一辆零件车。
+    Sketchfab 上的发射车模型只有两个：KojfDiscord 的「IRIS-T SLM/TADS (War Thunder)」（战雷拆包）、rran81 的「IRIS-T SLM SAM – Bundeswehr (WARNO mod)」
+    （作者自己做的，Sketchfab 标准许可，和游戏里的 BMPT 同一个作者）——都不是 CC BY / CC0，要用户点头才能用
+  - **没在真 Roblox 里看过**：九个模型导入后的样子；雷达天线偏轴转；红旗-17 竖着发射的观感

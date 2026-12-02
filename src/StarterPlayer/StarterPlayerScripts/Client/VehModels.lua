@@ -284,6 +284,9 @@ function VehModels.build(d, team, mods, paint)
           table.insert(carve.inside, mp)
         elseif p.k == "radar" then   -- 原模型拆出来的搜索雷达天线（铠甲-S1，blveh.json 的 label Radar）：View.lua 让带 Radar 的块一直转
           mp:SetAttribute("Radar", true)
+          -- 12-02：天线的转轴不在这一块的中心的（红旗-17、猎豹：天线面板在桅杆的一侧，绕自己的中心转就成了原地打转、离了桅杆）——
+          --   元数据 ax = 转轴相对这块中心的偏移（blveh.json spinAxis），换到这一块自己的坐标里（导入时转掉的半圈）给 View 用
+          if p.ax then mp:SetAttribute("RadarAx", TURN:Inverse():VectorToWorldSpace(v3(p.ax))) end
         end
         mp.Parent = m
         table.insert(parts, { mp, grp, off, wi })

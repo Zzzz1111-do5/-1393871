@@ -76,4 +76,7 @@ for _, it in ipairs(kornet(-1)) do table.insert(L.bmp2m.add, it) end
 -- M2A0（1981）：MERDC 林地迷彩（绿为主）；M2A2（海湾战争）、M2A3 照原模型的沙色
 L.m2a0 = { tint = NATO_GREEN }
 
+-- 猎豹 1A1（1976）：12-02 换的新模型（gepard1a2.glb）炮舱外侧带「毒刺」发射箱——那是 1A2 的，1A1 藏掉（块名 Stinger_n，blveh.json 的 label）
+L.gepard1a1 = { hide = { Stinger_1 = true, Stinger_2 = true, Stinger_3 = true, Stinger_4 = true } }
+
 return { get = function(id) return L[id] end, all = L }

@@ -531,7 +531,8 @@ function Wt.init(G)
     local along = nil
     if e.gunHit and res and typeof(res.Position) == "Vector3" then
       local lp = e.gunHit.CFrame:PointToObjectSpace(res.Position)
-      along = math.clamp(1.2 + e.ghLen / 2 - lp.Z, 1.2, 1.2 + e.ghLen)   -- 打在离炮耳轴多远（格）
+      if e.ghOff then along = math.clamp(-e.ghOff.Z - lp.Z, 0.2, math.max(0.2, -e.ghOff.Z + e.ghLen / 2))   -- 发射箱（VehDefs gun.hit）：盒子不是从耳轴前 1.2 格起的
+      else along = math.clamp(1.2 + e.ghLen / 2 - lp.Z, 1.2, 1.2 + e.ghLen) end   -- 打在离炮耳轴多远（格）
     end
     local out = {}
     local was = c ~= nil and c.hp > 0

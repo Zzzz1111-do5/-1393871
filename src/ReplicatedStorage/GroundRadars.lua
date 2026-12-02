@@ -10,7 +10,7 @@ GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格�
 GR.DEF = {
   gepard1a1 = { km = 15, tkm = 15, rwr = "GEP", notch = 22, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
   gepard1a2 = { km = 15, tkm = 15, rwr = "GEP", notch = 20, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
-  pgz07 = { km = 15, tkm = 12, rwr = "P07", notch = 22, name = "07 式自行高炮搜索 / 跟踪雷达（估）", en = "Type 07 search / tracking radar (est.)" },
+  pgz07 = { km = 15, tkm = 12, rwr = "P07", notch = 22, name = "PGZ-09 搜索 / 跟踪雷达（估）", en = "PGZ-09 search / tracking radar (est.)" },
   pgl625 = { km = 12, tkm = 10, rwr = "625", notch = 22, name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
   pantsir = { km = 36, tkm = 24, rwr = "S1", notch = 18, name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
   ld2000 = { km = 15, tkm = 10, rwr = "LD", notch = 22, name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
@@ -18,6 +18,12 @@ GR.DEF = {
   cram = { km = 5.5, tkm = 5, rwr = "CRM", notch = 25, name = "密集阵 Ku 波段搜索 / 跟踪雷达", en = "Phalanx Ku-band search / track radar" },
   patriot = { km = 100, tkm = 70, rwr = "PAT", notch = 15, name = "AN/MPQ-65 相控阵雷达", en = "AN/MPQ-65 phased-array radar" },
   m163 = { km = nil, tkm = 5, rwr = "VUL", notch = 30, name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
+  -- 12-02（用户发的十个防空车模型）：PGZ-09 = 上面的 pgz07（型号键照旧）；M42 没有雷达（纯光学）
+  pgz95 = { km = 11, tkm = 6, rwr = "P95", notch = 24, name = "CLC-1 搜索雷达 / 光电跟踪", en = "CLC-1 search radar / EO tracker" },
+  hq17 = { km = 32, tkm = 22, rwr = "H17", notch = 16, name = "红旗-17 搜索 / 相控阵跟踪雷达（估）", en = "HQ-17 search / phased-array tracking radar (est.)" },
+  fk2000 = { km = 40, tkm = 30, rwr = "FK", notch = 16, name = "FK-2000 搜索 / 跟踪雷达（估）", en = "FK-2000 search / tracking radar (est.)" },
+  adats = { km = 25, tkm = 10, rwr = "ADT", notch = 20, name = "ADATS X 波段搜索雷达 / 光电跟踪", en = "ADATS X-band search radar / EO tracker" },
+  nasams = { km = 75, tkm = 40, rwr = "NSM", notch = 15, name = "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来）", en = "AN/MPQ-64F1 Sentinel (battery radar via datalink)" },
 }
 -- 这一型的雷达（量程换成格）；没有雷达返回 nil
 local cache = {}

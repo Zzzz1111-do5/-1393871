@@ -117,6 +117,26 @@ AirDefs.W = {
   sfb10 = { kind = "sam", seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 2600, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
     mt = "bs", dv = 0.95, out = 0.3, life = 8, vs = VS_AAM, shape = { L = 5.6, d = 0.3, fin = 0.6 } },
 
+  -- 12-02（用户发的十个防空车模型「加」）：新加的几种地空弹（地面车发射，车上的弹药数在 VehDefs.W 同名的项；数值和上面几种一个比例尺）
+  --   红旗-17：2.9 米、0.235 米、165 公斤，约 850 米 / 秒、射程 1.5～15 公里，无线电指令制导（kind sam、没有 seeker：热诱弹不骗它）；垂直冷发射
+  shq17 = { kind = "sam", dmg = 520, splash = 17, speed = 780, range = 5000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
+    life = 12, vs = VS_AAM, shape = { L = 8.1, d = 0.66, fin = 0.9 } },
+  --   FK-1000（FK-2000 的导弹）：两级、指令制导，射程约 1.2～22 公里；助推器烧完扔掉（发动机、掉速在下面 MOTOR 表，同 57E6 一路）
+  sfk1000 = { kind = "sam", dmg = 500, splash = 16, speed = 880, range = 6200, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+    shape = { L = 8.4, d = 0.5, fin = 0.8 } },
+  --   MIM-146 ADATS：2.05 米、0.152 米、51 公斤，3 马赫以上、对空约 10 公里，激光驾束（没有 seeker：热诱弹不骗它）
+  sadats = { kind = "sam", dmg = 560, splash = 14, speed = 880, range = 4000, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
+    life = 9, vs = VS_AAM, shape = { L = 5.8, d = 0.43, fin = 0.6 } },
+  --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
+  saim120 = { kind = "sam", dmg = 560, splash = 16, speed = 720, range = 6000, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
+    life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
+  --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
+  sqw2 = { kind = "sam", seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 2400, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
+    mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },
+  --   「毒刺」FIM-92（猎豹 1A2）：1.52 米、0.07 米、10.1 公斤，2.2 马赫、射程约 4.8 公里，红外 / 紫外双色
+  sfim92 = { kind = "sam", seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 2200, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
+    mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.3, d = 0.2, fin = 0.5 } },
+
   akd10 = { kind = "agm", dmg = 900, splash = 10, speed = 380, range = 2400, lockTime = 1.2, cone = 25, turn = 40, burn = 6, life = 9, vs = VS_AGM,
     shape = { L = 5.0, d = 0.5, fin = 0.7 } },
   agm114 = { kind = "agm", dmg = 900, splash = 10, speed = 380, range = 2400, lockTime = 1.2, cone = 25, turn = 40, burn = 6, life = 9, vs = VS_AGM,
@@ -281,6 +301,7 @@ local MOTOR = {
   r98mt = { burn = 5, g = 14, bleed = 0.12, smoke = "heavy", mt = "bs", dv = 0.75, out = 0.32, band = "1" },
   kh29 = { burn = 6, g = 10, bleed = 0.05, smoke = "heavy" },
   s57e6 = { burn = 2.0, speed = 1100, g = 32, bleed = 0.045, smoke = "heavy" },   -- 两级：助推器烧完扔掉，弹体（没有发动机）高速滑翔、阻力小
+  sfk1000 = { burn = 2.2, speed = 1050, g = 30, bleed = 0.05, smoke = "heavy" },   -- 12-02：FK-1000 两级（同 57E6）
   akd10 = { burn = 3.5, g = 15, bleed = 0.06, smoke = "med" },
   agm114 = { burn = 3.0, g = 15, bleed = 0.07, smoke = "med" },
   ataka = { burn = 3.5, g = 14, bleed = 0.06, smoke = "med" },

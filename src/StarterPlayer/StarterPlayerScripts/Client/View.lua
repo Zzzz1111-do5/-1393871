@@ -947,7 +947,7 @@ function View.init(G)
     --   自己停着没转炮塔）摆好一次就不再挪；420 格外的三帧挪一次（远处看不出来）
     if v.radar == nil then
       v.radar = {}
-      for _, it in ipairs(M.parts) do if it[1]:GetAttribute("Radar") then v.radar[it[1]] = true end end
+      for _, it in ipairs(M.parts) do if it[1]:GetAttribute("Radar") then v.radar[it[1]] = it[1]:GetAttribute("RadarAx") or true end end   -- RadarAx：转轴不在块中心的（VehModels）
       v.hasRadar = next(v.radar) ~= nil
     end
     -- 扫雷犁（坦克改装，Kit.lua）：模型属性 Plow 1 放下、0.5 正在升、0 收好——放下是 0°，收好往上抬 14°（升起要 11 秒，这里按它慢慢抬）
@@ -1021,7 +1021,9 @@ function View.init(G)
         if grp == "hull" then cf = hullF * off
         elseif grp == "turret" then
           cf = tF * off
-          if v.radar[it[1]] then cf = cf * CFrame.Angles(0, now * 3, 0) end
+          local rax = v.radar[it[1]]
+          if rax == true then cf = cf * CFrame.Angles(0, now * 3, 0)
+          elseif rax then cf = cf * CF(rax) * CFrame.Angles(0, now * 3, 0) * CF(-rax) end   -- 绕桅杆的轴转（12-02）
         elseif grp == "gun" then
           local j = it[4]   -- 双联炮的炮管（第几门）：各自后坐
           local br = j and v.brR and v.brR[j]

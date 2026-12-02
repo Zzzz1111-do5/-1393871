@@ -249,7 +249,7 @@ Config.Vehicles = {
   atk = {
     tank = { "ztz96", "ztz99a", "t90m", "t72b3", "t80u" },   -- T-72B3、T-80U 11-24 夜 C 从 Sketchfab 找的   -- ZTQ-15 轻坦 11-19 删掉了（用户：建模非常粗糙）
     apc = {},   -- 11-24 删掉了 ZTD-05 / ZBD-05 / ZSL-92B / PTL-02 / BMP-3（用户：车内是零件拼的，粗糙）；两边能开对方的车（CrossVehicles），红方照样有悍马、JLTV、M2A3
-    aa = { "pgz07", "pgl625", "ld2000", "pantsir" },
+    aa = { "pgz07", "pgz95", "pgl625", "ld2000", "pantsir", "hq17", "fk2000" },   -- 12-02：PGZ-95、红旗-17、FK-2000（用户发的模型）
     arty = { "plz07" },
     heli = { "z20" },   -- 直-10 11-27 删了（原模型是扒的）
     jet = { "j15t", "j35", "j20", "j36", "j16", "j11", "j10", "j8", "h6k", "gj11", "gj2" },   -- 歼-50 11-22 删掉了（用户：j50 删掉）；歼-8II 11-23 加的
@@ -258,7 +258,7 @@ Config.Vehicles = {
   def = {
     tank = { "m1a1", "m1a2", "leo2a6", "leclerc" },   -- M10 布克 11-24 删掉了（车内粗糙）；豹 2A6、勒克莱尔 11-24 夜 C 从 Sketchfab 找的（不做车内）
     apc = { "hmmwv", "jltv", "m2a3" },   -- M1117、斯特赖克、M1150 11-24 删掉了（车内粗糙）
-    aa = { "m163", "mshorad", "cram", "patriot" },
+    aa = { "m163", "m42", "mshorad", "cram", "patriot", "adats", "nasams" },   -- 12-02：M42、ADATS、NASAMS（用户发的模型）
     arty = { "m109a7", "m270" },   -- M777 是地图自带的炮位（Forts），走过去就能用
     heli = { "ah64e", "uh60", "ch47" },
     jet = { "a10c", "f35", "f22", "f16", "f15", "f14", "mq9", "b2" },   -- F-16C、F-15C、F-14A 11-23 加的
@@ -303,6 +303,7 @@ Config.Economy = {
     hmmwv = 0, jltv = 600, m2a3 = 1200,
     -- 防空
     pgz07 = 0, m163 = 0, pgl625 = 1200, mshorad = 1500, ld2000 = 1800, cram = 1800, pantsir = 2600, patriot = 3500,
+    m42 = 0, pgz95 = 800, adats = 2000, hq17 = 2400, fk2000 = 2800, nasams = 3000,   -- 12-02
     -- 火炮
     plz07 = 0, m109a7 = 0, m270 = 2500,
     -- 直升机

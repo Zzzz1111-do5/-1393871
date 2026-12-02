@@ -4796,6 +4796,81 @@
 "en": "9M31 SAM"
 },
 {
+"key": "vw.bofors40",
+"zh": "40 毫米博福斯炮 ×2",
+"en": "40 mm Bofors ×2"
+},
+{
+"key": "vw.ac25q",
+"zh": "25 毫米高炮 ×4",
+"en": "25 mm AA gun ×4"
+},
+{
+"key": "vw.ac30fk",
+"zh": "30 毫米高炮 ×2",
+"en": "30 mm AA gun ×2"
+},
+{
+"key": "vw.shq17",
+"zh": "红旗-17 地空导弹",
+"en": "HQ-17 SAM"
+},
+{
+"key": "aw.shq17",
+"zh": "红旗-17",
+"en": "HQ-17"
+},
+{
+"key": "vw.sfk1000",
+"zh": "FK-1000 地空导弹",
+"en": "FK-1000 SAM"
+},
+{
+"key": "aw.sfk1000",
+"zh": "FK-1000",
+"en": "FK-1000"
+},
+{
+"key": "vw.sadats",
+"zh": "ADATS 导弹（MIM-146）",
+"en": "MIM-146 ADATS"
+},
+{
+"key": "aw.sadats",
+"zh": "MIM-146 ADATS",
+"en": "MIM-146 ADATS"
+},
+{
+"key": "vw.saim120",
+"zh": "AIM-120C 地空导弹",
+"en": "AIM-120C (surface-launched)"
+},
+{
+"key": "aw.saim120",
+"zh": "AIM-120C",
+"en": "AIM-120C"
+},
+{
+"key": "vw.sqw2",
+"zh": "前卫-2 地空导弹",
+"en": "QW-2 SAM"
+},
+{
+"key": "aw.sqw2",
+"zh": "前卫-2",
+"en": "QW-2"
+},
+{
+"key": "vw.sfim92",
+"zh": "「毒刺」地空导弹",
+"en": "FIM-92 Stinger"
+},
+{
+"key": "aw.sfim92",
+"zh": "「毒刺」",
+"en": "FIM-92 Stinger"
+},
+{
 "key": "vw.ac25",
 "zh": "25 毫米机关炮（KBA）",
 "en": "25 mm KBA autocannon"
@@ -10816,6 +10891,11 @@
 "en": "A-10C Thunderbolt"
 },
 {
+"key": "veh.adats",
+"zh": "ADATS 防空反坦克导弹车",
+"en": "ADATS SAM"
+},
+{
 "key": "veh.ah1s",
 "zh": "AH-1S 眼镜蛇",
 "en": "AH-1S Cobra"
@@ -10936,6 +11016,11 @@
 "en": "F-35"
 },
 {
+"key": "veh.fk2000",
+"zh": "FK-2000 弹炮结合防空车",
+"en": "FK-2000 Gun-Missile AA"
+},
+{
 "key": "veh.gepard1a1",
 "zh": "猎豹 1A1 自行高炮",
 "en": "Gepard 1A1 SPAAG"
@@ -10964,6 +11049,11 @@
 "key": "veh.hmmwv",
 "zh": "悍马",
 "en": "Humvee"
+},
+{
+"key": "veh.hq17",
+"zh": "红旗-17 防空导弹车",
+"en": "HQ-17 SAM"
 },
 {
 "key": "veh.j10",
@@ -11126,6 +11216,11 @@
 "en": "M2A3 Bradley"
 },
 {
+"key": "veh.m42",
+"zh": "M42「清道夫」自行高炮",
+"en": "M42 Duster SPAAG"
+},
+{
 "key": "veh.m551",
 "zh": "M551 谢里登 轻型坦克",
 "en": "M551 Sheridan light tank"
@@ -11191,6 +11286,11 @@
 "en": "M-SHORAD"
 },
 {
+"key": "veh.nasams",
+"zh": "NASAMS 防空导弹发射车",
+"en": "NASAMS Launcher"
+},
+{
 "key": "veh.nh90",
 "zh": "NH90 TTH",
 "en": "NH90 TTH"
@@ -11227,8 +11327,13 @@
 },
 {
 "key": "veh.pgz07",
-"zh": "PGZ-07 自行高炮",
-"en": "PGZ-07 SPAAG"
+"zh": "PGZ-09 自行高炮",
+"en": "PGZ-09 SPAAG"
+},
+{
+"key": "veh.pgz95",
+"zh": "PGZ-95 弹炮结合自行高炮",
+"en": "PGZ-95 SPAAG"
 },
 {
 "key": "veh.plz07",
@@ -11695,6 +11800,20 @@
 ]
 },
 {
+"zh": "ADATS X 波段搜索雷达 / 光电跟踪",
+"en": "ADATS X-band search radar / EO tracker",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来）",
+"en": "AN/MPQ-64F1 Sentinel (battery radar via datalink)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
 "zh": "AN/MPQ-65 相控阵雷达",
 "en": "AN/MPQ-65 phased-array radar",
 "files": [
@@ -11704,6 +11823,27 @@
 {
 "zh": "AN/VPS-2 测距雷达（只测距、没有搜索）",
 "en": "AN/VPS-2 ranging radar (range only)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "CLC-1 搜索雷达 / 光电跟踪",
+"en": "CLC-1 search radar / EO tracker",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "FK-2000 搜索 / 跟踪雷达（估）",
+"en": "FK-2000 search / tracking radar (est.)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
+"zh": "红旗-17 搜索 / 相控阵跟踪雷达（估）",
+"en": "HQ-17 search / phased-array tracking radar (est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
@@ -11730,6 +11870,13 @@
 ]
 },
 {
+"zh": "PGZ-09 搜索 / 跟踪雷达（估）",
+"en": "PGZ-09 search / tracking radar (est.)",
+"files": [
+"ReplicatedStorage/GroundRadars.lua"
+]
+},
+{
 "zh": "密集阵 Ku 波段搜索 / 跟踪雷达",
 "en": "Phalanx Ku-band search / track radar",
 "files": [
@@ -11739,13 +11886,6 @@
 {
 "zh": "RPS-42 半球雷达",
 "en": "RPS-42 hemispheric radar",
-"files": [
-"ReplicatedStorage/GroundRadars.lua"
-]
-},
-{
-"zh": "07 式自行高炮搜索 / 跟踪雷达（估）",
-"en": "Type 07 search / tracking radar (est.)",
 "files": [
 "ReplicatedStorage/GroundRadars.lua"
 ]
@@ -17194,6 +17334,19 @@
 "FB-10A",
 "25 mm 6-barrel cannon",
 "9M31 SAM",
+"40 mm Bofors ×2",
+"25 mm AA gun ×4",
+"30 mm AA gun ×2",
+"HQ-17 SAM",
+"HQ-17",
+"FK-1000 SAM",
+"FK-1000",
+"MIM-146 ADATS",
+"AIM-120C (surface-launched)",
+"AIM-120C",
+"QW-2 SAM",
+"QW-2",
+"FIM-92 Stinger",
 "25 mm KBA autocannon",
 "14.5 mm KPVT HMG",
 "Lock an aircraft with the radar (Q) before launching",
@@ -18182,6 +18335,7 @@
 "YJ-18 anti-ship missiles",
 "YJ-83 anti-ship missiles",
 "A-10C Thunderbolt",
+"ADATS SAM",
 "AH-1S Cobra",
 "AH-1W SuperCobra",
 "AH-1Z Viper",
@@ -18204,6 +18358,7 @@
 "F-15C Eagle",
 "F-16C Fighting Falcon",
 "F-22 Raptor",
+"FK-2000 Gun-Missile AA",
 "Gepard 1A1 SPAAG",
 "Gepard 1A2 SPAAG",
 "GJ-11",
@@ -18232,6 +18387,7 @@
 "M1A2 SEPv2",
 "M270 MLRS",
 "M2A3 Bradley",
+"M42 Duster SPAAG",
 "M551 Sheridan light tank",
 "M60A1 MBT",
 "M60A3 TTS MBT",
@@ -18244,6 +18400,7 @@
 "MiG-29",
 "MQ-9 Reaper",
 "M-SHORAD",
+"NASAMS Launcher",
 "NH90 TTH",
 "OH-1 Ninja",
 "OH-58D Kiowa Warrior",
@@ -18251,7 +18408,8 @@
 "Patriot",
 "PBR Patrol Boat",
 "PGL-625 Gun-Missile AA",
-"PGZ-07 SPAAG",
+"PGZ-09 SPAAG",
+"PGZ-95 SPAAG",
 "PLZ-07 SPH",
 "PTL-02 Assault Gun",
 "RAH-66 Comanche",
@@ -18331,14 +18489,19 @@
 "Light",
 "Ship",
 "1RS1 search / 1RS2 tracking radar",
+"ADATS X-band search radar / EO tracker",
+"AN/MPQ-64F1 Sentinel (battery radar via datalink)",
 "AN/MPQ-65 phased-array radar",
 "AN/VPS-2 ranging radar (range only)",
+"CLC-1 search radar / EO tracker",
+"FK-2000 search / tracking radar (est.)",
+"HQ-17 search / phased-array tracking radar (est.)",
 "LD-2000 search / tracking radar (est.)",
 "MPDR 12 search / Albis tracking",
 "MPDR 12 search / Albis tracking (1A2 upgrade)",
+"PGZ-09 search / tracking radar (est.)",
 "Phalanx Ku-band search / track radar",
 "RPS-42 hemispheric radar",
-"Type 07 search / tracking radar (est.)",
 "Type 625 search / tracking radar (est.)",
 "AESA (J-15T, designation not public)",
 "AESA (J-16, designation not public)",

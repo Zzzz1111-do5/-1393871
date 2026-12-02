@@ -271,7 +271,10 @@ local VEH = {
   zsl92b = { "ZSL-92B 轮式步战车", "ZSL-92B Wheeled IFV" }, ptl02 = { "PTL-02 突击炮", "PTL-02 Assault Gun" },
   m1117 = { "M1117 装甲警卫车", "M1117 Guardian" }, hmmwv = { "悍马", "Humvee" }, jltv = { "JLTV 联合轻型战术车", "JLTV" },
   m2a3 = { "M2A3 布雷德利", "M2A3 Bradley" }, stryker = { "斯特赖克", "Stryker" }, m1150 = { "M1150 突击破障车", "M1150 ABV" },
-  pgz07 = { "PGZ-07 自行高炮", "PGZ-07 SPAAG" }, pgl625 = { "PGL-625 弹炮结合防空车", "PGL-625 Gun-Missile AA" }, ld2000 = { "LD-2000 近防炮", "LD-2000 CIWS" },
+  pgz07 = { "PGZ-09 自行高炮", "PGZ-09 SPAAG" },   -- 12-02：换了真模型，名字照通行的叫法（07 式 = PGZ-09）
+  pgz95 = { "PGZ-95 弹炮结合自行高炮", "PGZ-95 SPAAG" }, hq17 = { "红旗-17 防空导弹车", "HQ-17 SAM" }, fk2000 = { "FK-2000 弹炮结合防空车", "FK-2000 Gun-Missile AA" },
+  m42 = { "M42「清道夫」自行高炮", "M42 Duster SPAAG" }, adats = { "ADATS 防空反坦克导弹车", "ADATS SAM" }, nasams = { "NASAMS 防空导弹发射车", "NASAMS Launcher" },
+  pgl625 = { "PGL-625 弹炮结合防空车", "PGL-625 Gun-Missile AA" }, ld2000 = { "LD-2000 近防炮", "LD-2000 CIWS" },
   m163 = { "M163 火神高炮", "M163 VADS" }, mshorad = { "M-SHORAD", "M-SHORAD" }, cram = { "C-RAM 陆基密集阵", "C-RAM" }, patriot = { "爱国者", "Patriot" },
   plz07 = { "PLZ-07 自行榴弹炮", "PLZ-07 SPH" }, m109a7 = { "M109A7 帕拉丁", "M109A7 Paladin" }, m270 = { "M270 火箭炮", "M270 MLRS" }, m777 = { "M777 榴弹炮", "M777 Howitzer" },
   z20 = { "直-20 运输直升机", "Z-20 Transport Helicopter" },
@@ -1156,6 +1159,22 @@ add("vw.sfb10", "FB-10A 地空导弹", "FB-10A SAM")
 add("aw.sfb10", "FB-10A", "FB-10A")
 add("vw.ac25g", "25 毫米六管炮", "25 mm 6-barrel cannon")
 add("aw.s9m31", "9M31 地空导弹", "9M31 SAM")
+-- 12-02 新加的防空车的炮、导弹（vw 车上的武器栏、aw 导弹来袭告警 / 击杀提示里的名字）
+add("vw.bofors40", "40 毫米博福斯炮 ×2", "40 mm Bofors ×2")
+add("vw.ac25q", "25 毫米高炮 ×4", "25 mm AA gun ×4")
+add("vw.ac30fk", "30 毫米高炮 ×2", "30 mm AA gun ×2")
+add("vw.shq17", "红旗-17 地空导弹", "HQ-17 SAM")
+add("aw.shq17", "红旗-17", "HQ-17")
+add("vw.sfk1000", "FK-1000 地空导弹", "FK-1000 SAM")
+add("aw.sfk1000", "FK-1000", "FK-1000")
+add("vw.sadats", "ADATS 导弹（MIM-146）", "MIM-146 ADATS")
+add("aw.sadats", "MIM-146 ADATS", "MIM-146 ADATS")
+add("vw.saim120", "AIM-120C 地空导弹", "AIM-120C (surface-launched)")
+add("aw.saim120", "AIM-120C", "AIM-120C")
+add("vw.sqw2", "前卫-2 地空导弹", "QW-2 SAM")
+add("aw.sqw2", "前卫-2", "QW-2")
+add("vw.sfim92", "「毒刺」地空导弹", "FIM-92 Stinger")
+add("aw.sfim92", "「毒刺」", "FIM-92 Stinger")
 add("vw.ac25", "25 毫米机关炮（KBA）", "25 mm KBA autocannon")
 add("vw.kpvt", "14.5 毫米重机枪（KPVT）", "14.5 mm KPVT HMG")
 add("veh.samNeedLock", "先按 Q 用雷达锁住一架飞机，再发射导弹", "Lock an aircraft with the radar (Q) before launching")
