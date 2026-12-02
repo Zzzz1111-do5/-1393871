@@ -3011,7 +3011,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 04:36 df0aa91"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 05:09 68f1b45"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -64911,6 +64911,22 @@ local function chunkProfile(x0, z0)
   end
   return Map
 end
+-- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
+--   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
+local voxPool, hsPool = {}, {}
+local function voxArrays(N, NY)
+  local key = N * 4096 + NY
+  local a = voxPool[key]
+  if a then return a[1], a[2] end
+  local M, O = table.create(N), table.create(N)
+  for i = 1, N do
+    local Mi, Oi = table.create(NY), table.create(NY)
+    for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
+    M[i], O[i] = Mi, Oi
+  end
+  voxPool[key] = { M, O }
+  return M, O
+end
 local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local MP = chunkProfile(x0, z0)
   local RES, N, D = MP.RES or 4, n or 64, MP.SEA_DEPTH or 30
@@ -64926,7 +64942,8 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
     return v
   end
   if MP.colCache then MP.colCache(true) end   -- 沙漠图：先算的高度顺手记下地貌，定材质时不用再算一遍
-  local hs = table.create(N * N)
+  local hs = hsPool[N]   -- 高度表也按列数复用（下面每一格都会重新写）
+  if not hs then hs = table.create(N * N) hsPool[N] = hs end
   local ymin, ymax = 1e9, -1e9
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
@@ -64978,12 +64995,7 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   if baseY and yb0 * RES > baseY then   -- 沙漠：下面没灌海水，补一块实心的底（弹坑挖不穿）
     T:FillBlock(CFrame.new(x0 + N * RES / 2, (baseY + yb0 * RES) / 2, z0 + N * RES / 2), V(N * RES, yb0 * RES - baseY, N * RES), MAT.Sand)
   end
-  local M, O = table.create(N), table.create(N)
-  for i = 1, N do
-    local Mi, Oi = table.create(NY), table.create(NY)
-    for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
-    M[i], O[i] = Mi, Oi
-  end
+  local M, O = voxArrays(N, NY)
   local Water, Air, Sand, Ground, Rock = MAT.Water, MAT.Air, MAT.Sand, MAT.Ground, MAT.Rock
   local Grass, Leafy = MAT.Grass, MAT.LeafyGrass
   for i = 0, N - 1 do
@@ -92674,7 +92686,8 @@ function HoggarFar.init(G)
   local VOX_D, VOX_D_GROUND = 3000, 7000   -- 体素那一块里拼替身：这一圈的内圈离镜头至少多远（飞着 / 镜头贴地）
   -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
   --   最小半径外面的那一圈可能还没到——替身从更近的地方就垫上（体素到了盖住它，没到的时候不露窟窿）
-  if G.streaming then VOX_D, VOX_D_GROUND = 1500, 2500 end
+  -- （12-02 起不再因为开着流式加载就提前到 1500 / 2500：没送到的块按块单独照真高度垫了（voxProbe），
+  --   提前垫只会在体素底下多压一大片零件、白画一层）
   -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数[,远场半边格数]"）：调小了跑得快
   do
     local cfg = workspace:GetAttribute("FarMeshCfg")
@@ -93211,6 +93224,7 @@ function HoggarFar.init(G)
   local voxOK = {}          -- [块号] = true：这一块的体素写好了
   local voxTodo = nil       -- 还没写好的块（一轮轮探）
   local voxIdx, voxNew = 1, 0
+  local voxHave, voxHaveIdx = {}, 1   -- 写好了的块（开着流式加载时一轮轮复查：内存紧了 Roblox 会把远处的卸掉）
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
   local function voxProbe(cx, cz)
@@ -93251,19 +93265,40 @@ function HoggarFar.init(G)
       voxIdx = 1
     end
     local got = false
+    -- 一整轮探下来没有新的（比如离镜头一万六千格以外、一直送不到的那几块）：降到一帧 6 块，有新的再回到 n
+    if (st.voxIdle or 0) >= #voxTodo then n = min(n, 6) end
     for _ = 1, min(n, #voxTodo) do
       if voxIdx > #voxTodo then voxIdx = 1 end
       local c = voxTodo[voxIdx]
       if voxProbe(c[1], c[2]) then
         voxOK[vkey(c[1], c[2])] = true
+        voxHave[#voxHave + 1] = { c[1], c[2] }
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
         voxNew += 1
         got = true
+        st.voxIdle = 0
       else
         voxIdx += 1
+        st.voxIdle = (st.voxIdle or 0) + 1
       end
       if #voxTodo == 0 then break end
+    end
+    -- 开着流式加载：写好了的也一轮轮复查（一帧 4 块）——内存紧的时候 Roblox 会把远处的卸掉，卸了的改回「没有」、按真高度垫上
+    if G.streaming and #voxHave > 0 then
+      for _ = 1, min(4, #voxHave) do
+        if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
+        local c = voxHave[voxHaveIdx]
+        if voxProbe(c[1], c[2]) then
+          voxHaveIdx += 1
+        else
+          voxOK[vkey(c[1], c[2])] = nil
+          voxHave[voxHaveIdx] = voxHave[#voxHave]
+          voxHave[#voxHave] = nil
+          if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
+          got = true
+        end
+      end
     end
     return got
   end
@@ -93665,6 +93700,7 @@ function HoggarFar.init(G)
       st.busy = busy
       changed = true
       if not busy then voxTodo = nil end
+      st.voxIdle = 0
     end
     if busy and inBattle then   -- 哪些块写好了（见 voxStep）：一帧探 24 块，有新写好的半秒内重排一次
       if voxStep(24, t, p) then st.voxDirty = true end
@@ -111375,6 +111411,18 @@ function Perf.init(G)
     if dc or tri then
       lines[#lines + 1] = zh and string.format("绘制调用 %d · 三角形 %d 万 · 影子的绘制调用 %d", dc or 0, math.floor((tri or 0) / 10000 + 0.5), sdc or 0)
         or string.format("draw calls %d · triangles %dk · shadow draw calls %d", dc or 0, math.floor((tri or 0) / 1000 + 0.5), sdc or 0)
+    end
+    -- 画质档位、地形材质是不是新版（12-02 用户「沙漠地图交战区发白」：Studio 的画质「自动」时卡了会降档，16 档以下体素地形的材质画得比零件简单、发白；
+    --   地点文件里写的 Use2022Materials 没生效的话是旧版材质，地形的自定义颜色在原贴图上偏，也发白）——截图里看这一行就知道是哪个
+    do
+      local q, sq, m22 = nil, nil, nil
+      pcall(function() q = settings().Rendering.QualityLevel end)
+      pcall(function() sq = UserSettings():GetService("UserGameSettings").SavedQualityLevel end)
+      pcall(function() m22 = game:GetService("MaterialService").Use2022Materials end)
+      local qs = (q ~= nil) and tostring(q):gsub("^Enum%.%w+%.", "") or "?"
+      local sqs = (sq ~= nil) and tostring(sq):gsub("^Enum%.%w+%.", "") or "?"
+      lines[#lines + 1] = string.format(L("画质 %s（设置 %s）· 地形材质 %s", "quality %s (setting %s) · terrain materials %s"), qs, sqs,
+        (m22 == true) and L("2022 新版", "2022") or ((m22 == false) and L("旧版（会发白）", "legacy (washed out)") or "?"))
     end
     -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
     local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
@@ -141244,11 +141292,11 @@ return XrayOwn
   <Item class="Workspace" referent="281">
     <Properties>
       <string name="Name">Workspace</string>
-      <bool name="StreamingEnabled">false</bool>
+      <bool name="StreamingEnabled">true</bool>
       <int name="StreamingMinRadius">2048</int>
-      <int name="StreamingTargetRadius">8192</int>
+      <int name="StreamingTargetRadius">16384</int>
       <token name="ModelStreamingBehavior">2</token>
-      <token name="StreamOutBehavior">2</token>
+      <token name="StreamOutBehavior">1</token>
       <token name="StreamingIntegrityMode">1</token>
     </Properties>
   </Item>
