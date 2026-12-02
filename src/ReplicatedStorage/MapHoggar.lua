@@ -373,6 +373,21 @@ Map.ROCK_N = #ROCKS
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)
+  -- 12-02 卡顿排查（服务器上电脑车寻路每步都问，原来是服务器脚本里最热的一处）：先看这条线段的范围（加上 pad 和石头最大占地 60——同 rockAt 找的范围）
+  --   碰到的格子里有没有石头，一块都没有就不挡（交战区大部分地方是这样），不用沿线一步步问；结果和原来一样
+  local m = (pad or 8) + 60
+  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
+  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
+  if (g1 - g0 + 1) * (h1 - h0 + 1) <= 64 then
+    local any = false
+    for gx = g0, g1 do
+      for gz = h0, h1 do
+        if qgrid[qkey(gx, gz)] then any = true break end
+      end
+      if any then break end
+    end
+    if not any then return false end
+  end
   local dx, dz = bx - ax, bz - az
   local L = sqrt(dx * dx + dz * dz)
   local n = max(1, floor(L / 10))

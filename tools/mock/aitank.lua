@@ -85,13 +85,14 @@ local ai = newAi("atk", spot.x, spot.z, V3(1, 0, 0), "hold", { pin = true })   -
 local bearing = math.deg(math.atan2(-(spot.tx - spot.x), -(spot.tz - spot.z)))
 R.run(0.3)
 local firstAt, faced, movedWhileFire = nil, nil, false
-local t0 = os.clock()
+-- 按模拟时间量（12-02：原来用测试脚本里的 os.clock，那是真 CPU 时间——量的是模拟器跑这些步花了几真秒，代码一快、机器一忙就不对）
+local t0 = R.clock()
 local shots0 = 0
 local fired = {}
 local onFx0 = G.fx
 G.fx = function(e, ...)
   if type(e) == "table" and e.k == "vfire" and e.id == ai.id then
-    fired[#fired + 1] = { t = os.clock() - t0, v = ai.ai.v }
+    fired[#fired + 1] = { t = R.clock() - t0, v = ai.ai.v }
   end
   return onFx0(e, ...)
 end
@@ -99,7 +100,7 @@ local posAtShot, backMax = nil, 0
 for i = 1, 140 do
   G.aiVehThink(ai, 0.1)
   R.run(0.1)
-  if not faced and math.abs(rel(yawOf(ai) - bearing)) < 26 then faced = (os.clock() - t0) end
+  if not faced and math.abs(rel(yawOf(ai) - bearing)) < 26 then faced = (R.clock() - t0) end
   if #fired > shots0 then
     shots0 = #fired
     if not firstAt then firstAt = fired[1].t posAtShot = ai.root.CFrame.Position end

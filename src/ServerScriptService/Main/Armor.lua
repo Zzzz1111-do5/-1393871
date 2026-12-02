@@ -151,6 +151,7 @@ function Armor.init(G)
     return x, z
   end
   -- 车底在 (x, z)、朝向 face 时的车底 CFrame（按四个角的地面高度定俯仰、侧倾）
+  local LIFT_UV = { -0.45, 0, 0.45 }   -- 车底下 3 × 3 个点（原来每次现建两张表；12-02）
   local function baseAt(d, x, z, face)
     face = V(face.X, 0, face.Z)
     if face.Magnitude < 0.01 then face = V(0, 0, -1) end
@@ -165,8 +166,8 @@ function Armor.init(G)
     -- 坡顶、山脊上四角的平面会切进地里：车底下再取 9 个点，冒出平面就整车抬起来（同客户端 Drive.lua）
     local gf, gr = (yf - yb) / (d.L * 0.8), (yr - yl) / (d.W * 0.8)
     local lift = 0
-    for _, u in ipairs({ -0.45, 0, 0.45 }) do
-      for _, s in ipairs({ -0.45, 0, 0.45 }) do
+    for _, u in ipairs(LIFT_UV) do
+      for _, s in ipairs(LIFT_UV) do
         local p = c + face * (u * d.L) + right * (s * d.W)
         local over = gh(p) - (y + gf * u * d.L + gr * s * d.W)
         if over > lift then lift = over end
