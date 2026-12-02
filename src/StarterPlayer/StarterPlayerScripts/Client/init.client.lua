@@ -214,7 +214,7 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "coach", function(dt) if G.stepCoach then G.stepCoach(dt) end end },   -- 新手指导：按键提示、三步卡、目标箭头、队友 / 空车标记
   { "daynight", function(dt) if G.stepDayNight then G.stepDayNight(dt) end end },   -- 昼夜更替（DayNight.lua）
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
-  { "mslcam", function() if G.stepMslCam then G.stepMslCam() end end } }   -- 导弹视角小窗
+  { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end } }   -- 导弹视角小窗
 RunService.RenderStepped:Connect(function(dt)
   if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
     G.longFrames = (G.longFrames or 0) + 1

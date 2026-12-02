@@ -138,39 +138,45 @@ function GunSight.new(G, sightFrame, gui)
   --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
   -- 12-02 晚又说「改成圆形边框」：坦克瞄准镜也用圆的（中间一个圆的清楚区，边上一圈渐暗，外面全黑——像目镜），同防空镜那套圆环；
   --   圆环两两重叠一倍宽（每一点都被相邻两圈盖住，各取一半的不透明度）：原来一圈挨一圈，抗锯齿在圈和圈之间留下细亮缝、看得出台阶
-  local NVIG_R = 48
+  -- 12-03 用户「然后开镜不行」（防空车开镜截图）：48 圈叠出来的渐变在真机上整片画面都是一道道细圈（每一圈描边的内沿抗锯齿都留一条线），
+  --   防空镜从屏幕高 33% 往外就开始叠，整个镜里全是圈。改成：一个干净的圆框——圆外一整圈纯黑（一个描边，没有接缝），
+  --   贴着圆边往里只有很窄的一小段渐暗（几圈套着往外伸到黑框底下：每圈只露出一条内沿、外沿压在黑框下面，不会两圈对缝）
+  local NVIG_R = 5
   local VIGR = {}
   for i = 1, NVIG_R do
-    local u = (i - 0.5) / NVIG_R
-    local op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15   -- 这一圈那里要多黑（S 形）
-    local r = vigRing(math.sqrt(1 - op), "VigR")       -- 两圈叠着：各 1 − √(1 − op)，叠出来正好 op
+    -- 从里往外第 i 圈：叠到这一圈时总共要多黑（S 形），这一圈自己的不透明度 = 1 − (1 − 总的) / (1 − 前面的)
+    local function tot(k) local u = k / (NVIG_R + 1) return 0.92 * (u * u * (3 - 2 * u)) end
+    local a = 1 - (1 - tot(i)) / (1 - tot(i - 1))
+    local r = vigRing(1 - a, "VigR")
     r.f.Visible = false
     VIGR[i] = r
   end
-  local vigOut = vigRing(0, "VigOut")   -- 坦克镜：圆外面全黑（盖到屏幕边、四个角）
+  local vigOut = vigRing(0, "VigOut")   -- 圆外面全黑（盖到屏幕边、四个角）
+  vigOut.f.ZIndex = 5
   vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp, round)   -- round：防空镜（大、慢慢暗，上下边只暗一点）；不是：坦克镜（目镜那样的圆框）
+  local function layoutVig(vp, round)   -- round：防空镜（圆大，只有四个角、上下边黑）；不是：坦克镜（目镜那样的圆框）
     local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
     if sig == vigSig then return end
     vigSig = sig
-    local r0, band = vp.Y * 0.33, vp.Y * 0.74
-    if not round then r0, band = vp.Y * 0.40, vp.Y * 0.12 end
-    local step = band / NVIG_R
+    local R, band
+    if round then
+      R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.9   -- 对角线的 0.9：四个角黑、上下左右边亮着
+      band = vp.Y * 0.07
+    else
+      R, band = vp.Y * 0.47, vp.Y * 0.035
+    end
     for i, v in ipairs(VIGR) do
-      local d = 2 * (r0 + (i - 1) * step)
-      v.f.Size = UDim2.fromOffset(d, d)
+      local rin = R - band * (NVIG_R - i + 1) / NVIG_R   -- 第 i 圈的内沿（越往外的圈越靠圆边）
+      v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
       v.c.CornerRadius = UDim.new(0.5, 0)
-      v.s.Thickness = step * 2 + 0.5
+      v.s.Thickness = R - rin + 3   -- 往外伸到黑框底下 3 像素
       v.f.Visible = true
     end
-    vigOut.f.Visible = not round
-    if not round then
-      local d = 2 * (r0 + band)
-      vigOut.f.Size = UDim2.fromOffset(d, d)
-      vigOut.c.CornerRadius = UDim.new(0.5, 0)
-      vigOut.s.Thickness = math.max(vp.X, vp.Y)
-    end
+    vigOut.f.Size = UDim2.fromOffset(2 * R, 2 * R)
+    vigOut.c.CornerRadius = UDim.new(0.5, 0)
+    vigOut.s.Thickness = math.max(vp.X, vp.Y)
+    vigOut.f.Visible = true
   end
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"

@@ -568,7 +568,7 @@ function Air.init(G)
         local tgo = dist / math.max(s.vel.Magnitude, 1)
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * math.min(tgo, 6)
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
       end
       return
     end
@@ -592,7 +592,7 @@ function Air.init(G)
       if s.tgt == ref and s.notchT > 0.5 then
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * 0.5
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
       end
     end
   end
@@ -640,7 +640,7 @@ function Air.init(G)
       s.fixT = (s.fixT or 0) + dt
       if s.fixT > 0.15 then
         s.fixT = 0
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
       end
       return false
     end
@@ -804,12 +804,12 @@ function Air.init(G)
     if tp then spd = math.max(1, spd - 0.15 * aL * aL / ((w.g or 30) * GRAV) * dt) end
     s.vel = vel.Unit * spd
     s.acc = aUsed   -- 客户端按它接着预测（shotFix 带过去）
-    if lost then G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true }) end
+    if lost then G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true }) end
     -- 客户端画的弹按服务器的位置校一下：每 0.1 秒（原来 0.3 秒，中间猜错了就一顿一顿往回拽），带上加速度（客户端照它接着弯）
     s.fixT = (s.fixT or 0) + dt
     if s.fixT >= 0.099 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, a = s.acc })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, a = s.acc })
     end
     return false
   end
@@ -849,7 +849,7 @@ function Air.init(G)
     s.fixT = (s.fixT or 0) + dt
     if s.fixT > 0.4 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
@@ -1193,7 +1193,7 @@ function Air.init(G)
         if (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance then   -- G.flareRoll：测试里把运气定死
           s.tgt = { decoy = true, pos = p - (e.vel or V()) * 0.15, vel = (e.vel or V()) * 0.35 + V(0, -10, 0) }
           s.tgId = nil
-          G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+          G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
         end
       end
     end

@@ -133,7 +133,8 @@ check(shown(find("Tape")) and visibleKids(find("Tape"), "L") >= 8 and visibleKid
 -- 光学感（用户 11-27「没有3a游戏的感觉」）：四角暗角一圈圈细环、进镜对焦的模糊放完撤掉
 local nVig = 0
 for _, f in ipairs(find("GunSight") and find("GunSight"):GetChildren() or {}) do if f.Name == "VigR" and f.Visible then nVig = nVig + 1 end end
-check(nVig >= 16, "炮长镜四周的圆形渐变框（" .. nVig .. " 圈细环）")
+-- 12-03「然后开镜不行」：48 圈细环在真机上满镜一道道圈——改成一个干净的圆框，只在贴着圆边的一窄条里几圈渐暗
+check(nVig >= 3 and nVig <= 6, "炮长镜：圆框边上一窄条渐暗（" .. nVig .. " 圈，不再满镜细圈）")
 -- 12-02 晚用户「改成圆形边框」：圆外面纯黑描到屏幕边、四个角；圆环往外越来越黑、两两重叠（没有细亮缝）；中间圆的清楚区够大
 do
   local gs = find("GunSight")
@@ -150,8 +151,11 @@ do
   end
   check(edge ~= nil and edge.Visible and sk ~= nil and sk.Transparency == 0 and edge.Size.X.Offset == edge.Size.Y.Offset and sk.Thickness >= vp.X,
     "圆外面到屏幕边、四个角是纯黑（" .. tostring(sk and sk.Transparency) .. "）")
-  check(inner ~= nil and outer ~= nil and inner.s.Transparency > 0.95 and outer.s.Transparency < 0.25,
+  check(inner ~= nil and outer ~= nil and inner.s.Transparency > 0.9 and outer.s.Transparency < inner.s.Transparency,
     string.format("往外越来越黑：最里一圈透明度 %.2f、最外一圈 %.2f", inner and inner.s.Transparency or -1, outer and outer.s.Transparency or -1))
+  check(inner ~= nil and edge ~= nil and inner.f.Size.X.Offset > edge.Size.X.Offset * 0.85
+      and inner.f.Size.X.Offset + 2 * inner.s.Thickness > edge.Size.X.Offset,
+    string.format("渐暗只在圆边一窄条（从直径 %.0f 到圆框 %.0f），每圈外沿压在黑框底下", inner and inner.f.Size.X.Offset or -1, edge and edge.Size.X.Offset or -1))
   check(inner ~= nil and inner.f.Size.X.Offset == inner.f.Size.Y.Offset and inner.f.Size.Y.Offset > vp.Y * 0.7,
     string.format("中间圆的清楚区够大（直径 %.0f，屏幕高 %.0f）", inner and inner.f.Size.X.Offset or -1, vp.Y))
 end

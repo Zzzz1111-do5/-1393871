@@ -3116,23 +3116,36 @@ function Fx.init(G)
     --   急转的时候就是一段段直线连着拐角。现在：两次校正之间速度转了多少 → 转弯角速度（omAx、om）和加减速（acc），下一次校正之前照着接着转；
     --   本地的速度、位置都是慢慢跟上去（stepShots）。差太远（掉线、刚出来）才一下跳过去
     local now = os.clock()
-    if (s.p - e.p).Magnitude > 300 then
-      s.p, s.v, s.pErr = e.p, e.v, nil
-    else
-      s.pErr = e.p - s.p
+    -- 12-03 用户「按l跟着导弹的时候 导弹是一下一下往前走的 不顺滑」：服务器发来的是它发出那一刻的位置，到这边已经过了几十毫秒
+    --   （网络单程 + 排队）——导弹一秒两千多格，等于每 0.1 秒把本地的弹往回拽一两百格，再追上去：跟着看就是一顿一顿往前走。
+    --   现在服务器带上发出的时刻（ts），这里按速度、加速度往前推到「现在」再比
+    local ep, ev = e.p, e.v
+    if type(e.ts) == "number" then
+      local age = math.clamp(workspace:GetServerTimeNow() - e.ts, 0, 0.35)
+      if age > 0 then
+        local a = (typeof(e.a) == "Vector3") and e.a or Vector3.zero
+        ep = e.p + e.v * age + a * (0.5 * age * age)
+        local nv = e.v + a * age
+        if nv.Magnitude > 1 then ev = nv.Unit * e.v.Magnitude end
+      end
     end
-    if s.vFix and s.tFix and now - s.tFix > 0.05 and e.v.Magnitude > 1 and s.vFix.Magnitude > 1 then
+    if (s.p - ep).Magnitude > 300 then
+      s.p, s.v, s.pErr = ep, ev, nil
+    else
+      s.pErr = ep - s.p
+    end
+    if s.vFix and s.tFix and now - s.tFix > 0.05 and ev.Magnitude > 1 and s.vFix.Magnitude > 1 then
       local dtF = now - s.tFix
-      local c = math.clamp(s.vFix.Unit:Dot(e.v.Unit), -1, 1)
-      local ax = s.vFix:Cross(e.v)
+      local c = math.clamp(s.vFix.Unit:Dot(ev.Unit), -1, 1)
+      local ax = s.vFix:Cross(ev)
       if ax.Magnitude > 1e-6 and c < 0.99999 then
         s.omAx, s.om = ax.Unit, math.min(math.acos(c) / dtF, math.rad(120))
       else
         s.om = nil
       end
-      s.acc = math.clamp((e.v.Magnitude - s.vFix.Magnitude) / dtF, -2000, 2000)
+      s.acc = math.clamp((ev.Magnitude - s.vFix.Magnitude) / dtF, -2000, 2000)
     end
-    s.vFix, s.tFix, s.vT = e.v, now, e.v
+    s.vFix, s.tFix, s.vT = ev, now, ev
     -- 服务器按物理飞（11-29）：带来这一刻的加速度（横向过载 + 重力压下来的那份），下一次校正之前照它接着弯——比两次校正之间估的角速度准
     s.aT = (typeof(e.a) == "Vector3") and e.a or nil
   end

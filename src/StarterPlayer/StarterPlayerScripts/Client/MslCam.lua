@@ -238,8 +238,17 @@ function MslCam.init(G)
       hint.Visible = false
     end
   end)
-  pcall(function()
-    RunService:BindToRenderStep("IAMslFollow", Enum.RenderPriority.Last.Value + 5, function(dt)
+  -- 跟着导弹的镜头（12-03 用户「按l跟着导弹的时候 导弹是一下一下往前走的 不顺滑」）：原来在渲染步骤最后（Last + 5）按弹的位置摆，
+  --   弹本身在每帧的主循环（Fx.lua stepShots）里挪——两边谁先谁后不一定，镜头和弹差出一帧（一秒两千多格的弹，一帧几十格），帧时间一抖就一顿一顿。
+  --   现在镜头在主循环里紧跟着 Fx 算（G.stepMslCam，和弹挪到的位置是同一帧），渲染步骤最后只把算好的再摆一次（压住别的镜头）
+  local function applyCam()
+    local cam = workspace.CurrentCamera
+    if not cam or not follow or not follow.camCF then return end
+    if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
+    cam.CFrame = follow.camCF
+    if cam.FieldOfView ~= 55 then cam.FieldOfView = 55 end
+  end
+  local function followStep(dt)
       if hint.Visible and os.clock() > hintUntil then hint.Visible = false end
       if not follow then return end
       local s = G.flyingShots and G.flyingShots[follow.id]
@@ -273,9 +282,8 @@ function MslCam.init(G)
       local wantOff = orbit:VectorToWorldSpace(Vector3.new(0, up, back))
       -- 镜头相对弹的位置平滑（原来按世界坐标插值：弹一秒飞两千多格，镜头拖在后面一两百格，看着像没跟上）
       follow.off = follow.off and follow.off:Lerp(wantOff, math.min(1, dt * 10)) or wantOff
-      cam.CameraType = Enum.CameraType.Scriptable
-      cam.CFrame = CFrame.lookAt(follow.last + follow.off, follow.last + dir * L * 1.5)
-      cam.FieldOfView = 55
+      follow.camCF = CFrame.lookAt(follow.last + follow.off, follow.last + dir * L * 1.5)
+      applyCam()
       -- 下面一行：弹名 · 马赫数 / 公里每时（弹没了就停在最后那个数）
       if s and s.v then
         local mps = s.v.Magnitude / 2.8
@@ -284,10 +292,15 @@ function MslCam.init(G)
         info.Text = string.format("%s%sM %.1f · %d km/h", name, (name ~= "") and " · " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
         info.Visible = true
       end
+  end
+  pcall(function()
+    RunService:BindToRenderStep("IAMslFollow", Enum.RenderPriority.Last.Value + 5, function()
+      if follow then applyCam() end
     end)
   end)
 
-  function G.stepMslCam()
+  function G.stepMslCam(dt)
+    followStep(dt or 1 / 60)
     if not cur then return end
     if cur.done then
       if os.clock() >= cur.endAt then

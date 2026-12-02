@@ -684,7 +684,7 @@ function Armor.init(G)
     s.fixT = (s.fixT or 0) - dt
     if s.fixT <= 0 then
       s.fixT = 0.15
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
