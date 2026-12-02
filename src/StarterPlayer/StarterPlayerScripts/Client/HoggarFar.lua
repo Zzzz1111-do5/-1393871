@@ -605,6 +605,7 @@ function HoggarFar.init(G)
   local voxOK = {}          -- [块号] = true：这一块的体素写好了
   local voxTodo = nil       -- 还没写好的块（一轮轮探）
   local voxIdx, voxNew = 1, 0
+  local voxHave, voxHaveIdx = {}, 1   -- 写好了的块（开着流式加载时一轮轮复查：内存紧了 Roblox 会把远处的卸掉）
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
   local function voxProbe(cx, cz)
@@ -650,6 +651,7 @@ function HoggarFar.init(G)
       local c = voxTodo[voxIdx]
       if voxProbe(c[1], c[2]) then
         voxOK[vkey(c[1], c[2])] = true
+        voxHave[#voxHave + 1] = { c[1], c[2] }
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
         voxNew += 1
@@ -658,6 +660,22 @@ function HoggarFar.init(G)
         voxIdx += 1
       end
       if #voxTodo == 0 then break end
+    end
+    -- 开着流式加载：写好了的也一轮轮复查（一帧 8 块）——内存紧的时候 Roblox 会把远处的卸掉，卸了的改回「没有」、按真高度垫上
+    if G.streaming and #voxHave > 0 then
+      for _ = 1, min(8, #voxHave) do
+        if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
+        local c = voxHave[voxHaveIdx]
+        if voxProbe(c[1], c[2]) then
+          voxHaveIdx += 1
+        else
+          voxOK[vkey(c[1], c[2])] = nil
+          voxHave[voxHaveIdx] = voxHave[#voxHave]
+          voxHave[#voxHave] = nil
+          if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
+          got = true
+        end
+      end
     end
     return got
   end

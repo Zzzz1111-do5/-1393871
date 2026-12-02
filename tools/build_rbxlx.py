@@ -129,14 +129,13 @@ for f in ('UnitModels',):
 #   StreamingIntegrityMode = Disabled（1）：不暂停等加载——飞机一秒飞上千格，暂停会一直卡住；车、飞机贴地按 Map.height 算，不靠加载进来的地形
 # 11-29 用户「能不能不做流式优化」：StreamingEnabled 关掉过；12-01 用户「把流逝加载开开 然后范围调大」：重新打开，
 #   最小半径 2048 格、目标半径 8192 格，出了目标半径的就卸（StreamOutBehavior = Opportunistic（2）；同 tools/build.luau）
-# 12-02 关掉（用户「目前要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」「放弃之前所有包袱」「保留画质 做优化」）：
-#   阿哈加尔第三版服务器上只有交战区的体素地形（±10240 格）和一千多个地图零件，65 公里的远处地形、石头、景物都是客户端自己画的——
-#   流式加载省不了什么，代价是：飞机一秒上千格，体素一块块送来又卸掉（Opportunistic），没送到的地方露着垫在下面的替身（一块块「没加载出来」），
-#   一直送、一直卸在 Studio 里（服务器、客户端同一台电脑）就是一直卡。关掉以后进游戏一次收全，之后不再进进出出。
-#   下面几个半径的属性关着时不起作用，照旧写着
-services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'false'), ('int', 'StreamingMinRadius', '2048'),
-                                                      ('int', 'StreamingTargetRadius', '8192'), ('token', 'ModelStreamingBehavior', '2'),
-                                                      ('token', 'StreamOutBehavior', '2'), ('token', 'StreamingIntegrityMode', '1')]))
+# 12-02（用户「目前要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」「保留画质 做优化」；12-01 要过「把流逝加载开开 然后范围调大 我需要平滑的streaming」）：
+#   开着，但改成只在内存紧的时候才卸（StreamOutBehavior = LowMemory（1）：原来 Opportunistic，出了目标半径就卸——飞机一秒上千格，
+#   体素一块块送来又卸掉，没送到的地方露窟窿，一直送、一直卸在 Studio 里一直卡）；目标半径 8192 → 16384 格（从交战区中间看整片体素都在里面）。
+#   没送到的块客户端按远处地形的真高度垫着（Client/HoggarFar.lua voxProbe），不露窟窿；内存紧了 Roblox 照样能卸远处的（12-02 凌晨用户截图内存 6.4 GB）
+services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'true'), ('int', 'StreamingMinRadius', '2048'),
+                                                      ('int', 'StreamingTargetRadius', '16384'), ('token', 'ModelStreamingBehavior', '2'),
+                                                      ('token', 'StreamOutBehavior', '1'), ('token', 'StreamingIntegrityMode', '1')]))
 # 同 tools/build.luau：夜战（开服时 World.lighting 还会再设一遍）；新版光照 LightingStyle = Realistic（0）、PrioritizeLightingQuality = false
 #   （画质档往下降时先保视野距离：用户要视野无限远、M3 上丝滑；游戏脚本写不了这两项，只能写进地点文件）。Technology（弃用）不再写：
 #   原来的 Future（4）读进来对成 Realistic + true，会把 false 盖回去

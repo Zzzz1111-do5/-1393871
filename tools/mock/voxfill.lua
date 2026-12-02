@@ -4,6 +4,7 @@
 --   ① 体素区上空、地形还在写、一块都没写好：镜头底下的格子照真高度画（sunk = false），没有沉下去的替身
 --   ② 镜头底下那几块写好了（模拟器：在那里写体素）：几秒内那几块让给体素（不拼）；离得远、还没写的照旧真高度
 --   ③ 写完了（TerrainBusy 没了）：体素区里只剩离得远的沉下去的替身，没有照真高度画的格子
+--   ④ 开着流式加载：送到的块让给体素，没送到的照真高度垫；⑤ 内存紧、送到的块又被卸掉：复查出来、照真高度垫上
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3 = T.R, T.V3
 local check = T.check
@@ -103,6 +104,28 @@ nT, nF = census()
 print(string.format("   体素区里照真高度画的 %d 格、沉下去的替身 %d 格", nT, nF))
 check(nT == 0, "写完了：体素区里没有照真高度画的格子（" .. nT .. "）")
 check(nF > 0, "离得远的照旧垫沉下去的替身（" .. nF .. " 格）")
+print("④ 开着流式加载（地形写完了）：送到的块让给体素，没送到的照真高度垫")
+C.streaming = true
+settle()
+R.run(3, 1 / 30)
+settle()
+nT, nF, under = census(384, 384)
+local there = 0
+for _, u in ipairs(under) do if u.sunk == false then there = there + 1 end end
+print(string.format("   体素区里照真高度画的 %d 格、沉下去的替身 %d 格；送到的那一片中间照真高度画的 %d 格", nT, nF, there))
+check(nT > 50 and there == 0, "没送到的照真高度画（" .. nT .. " 格），送到的那一片不画（" .. there .. "）")
+
+print("⑤ 内存紧、那几块被卸掉了：几秒内复查出来、照真高度垫上")
+R.voxBoxes = {}
+R.run(6, 1 / 30)
+settle()
+nT, nF, under = census(384, 384)
+there = 0
+for _, u in ipairs(under) do if u.sunk == false then there = there + 1 end end
+print(string.format("   卸掉的那一片中间照真高度画的 %d 格（一共 %d 格）", there, #under))
+check(#under >= 1 and there == #under, "卸掉的块又照真高度垫上了（" .. there .. " / " .. #under .. "）")
+C.streaming = false
+
 local errs = R.errors or {}
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 300)) or ""))
 if T.fails > 0 then TEST_CODE = 1 end
