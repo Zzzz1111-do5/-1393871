@@ -677,9 +677,9 @@ function HoggarFar.init(G)
     if lo > h - 1 then lo = h - 1 end
     return TERR:ReadVoxels(Region3.new(V(x - 2, lo, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
   end
-  local function voxProbe(cx, cz)
-    -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素
-    local x, z = cx * VCH + 224, cz * VCH + 224
+  local function voxProbe(cx, cz, ox, oz)
+    -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素；ox、oz 给了就看块里那一点（镜头附近认「刚到」时再看对角）
+    local x, z = cx * VCH + (ox or 224), cz * VCH + (oz or 224)
     local h = Map.height(x, z)
     if type(h) ~= "number" or h ~= h then return false end
     local ok, mats = pcall(readAt, x, z, h)
@@ -844,6 +844,8 @@ function HoggarFar.init(G)
         local key = vkey(cx, cz)
         probed += 1
         local here = voxProbe(cx, cz)
+        -- 认「刚到」要对角两个点都在：流式加载送地形的单位要是比 256 格的块小，送到一半时一角先到——原来认得慢碰巧没事，现在一帧就认
+        if here and not voxOK[key] then here = voxProbe(cx, cz, 32, 32) end
         if voxOK[key] then
           if not here then
             voxOK[key] = nil   -- voxHave 里那一条留着（inHave 还是 true），那一轮轮到它时删
