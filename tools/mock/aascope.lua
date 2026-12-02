@@ -95,8 +95,27 @@ check(shown(tape) and green >= 6, "顶上航向带是绿的（" .. green .. " �
 local ring = find("AaRing")
 local rs = ring and ring:FindFirstChildOfClass("UIStroke")
 check(shown(ring) and rs and rs.Thickness <= 1 and rs.Color.G > 0.6 and rs.Color.R < 0.4, "中间一个大圆圈：绿色、一像素")
-check(ring and math.abs(ring.Size.X.Offset - vp.Y * 0.43) <= 2 and ring.Position.X.Scale == 0.5 and ring.Position.Y.Scale == 0.5,
-  string.format("圆圈和十字同心、直径 %s 像素（屏高 %d 的 0.43）", ring and tostring(ring.Size.X.Offset) or "-", vp.Y))
+check(ring and math.abs(ring.Size.X.Offset - vp.Y * 0.6) <= 2 and ring.Position.X.Scale == 0.5 and ring.Position.Y.Scale == 0.5,
+  string.format("圆圈和十字同心、直径 %s 像素（屏高 %d 的 0.6；12-03「镜子太小了」从 0.43 放大）", ring and tostring(ring.Size.X.Offset) or "-", vp.Y))
+-- 12-03「aa车那个也没有渐变现在」：圆形渐暗——一圈套一圈（每圈伸到外面黑圈底下），从屏高 45% 的半径开始暗，外面纯黑
+do
+  local gs = find("GunSight")
+  local rs, inner, outerBlack = {}, nil, nil
+  for _, f in ipairs(gs and gs:GetChildren() or {}) do
+    if f.Name == "VigR" and f.Visible then table.insert(rs, f) if not inner or f.Size.X.Offset < inner.Size.X.Offset then inner = f end end
+    if f.Name == "VigOut" and f.Visible then outerBlack = f end
+  end
+  local nested = outerBlack ~= nil
+  for _, f in ipairs(rs) do
+    local k = f:FindFirstChildOfClass("UIStroke")
+    if not k or f.Size.X.Offset + 2 * k.Thickness < outerBlack.Size.X.Offset then nested = false end
+  end
+  check(#rs >= 16 and nested, string.format("防空镜：%d 圈套着的圆形渐暗，每圈伸到外面的黑圈底下（不对缝）", #rs))
+  check(inner and inner.Size.X.Offset >= vp.Y * 0.88, string.format("中间清楚的圆够大（直径 %s，屏高 %d）", inner and tostring(inner.Size.X.Offset) or "-", vp.Y))
+  local edge = 0
+  for _, f in ipairs(gs and gs:GetChildren() or {}) do if f.Name == "VigG" and f.Visible then edge = edge + 1 end end
+  check(edge == 0, "防空镜不用坦克镜的四边渐黑")
+end
 
 print("② 前面一架敌机：整个绿方框带小三角，不写字")
 local base = st.root * CF(0, -def.H / 2, 0)
