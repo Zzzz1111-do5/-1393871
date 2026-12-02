@@ -901,8 +901,10 @@ function Fly.init(G)
   --   十字下面一行看着的那一点有多远（米），下面两个折角；左边一列节流阀、速度、高度、热焰弹、干扰箔（白字）。
   --   原来那套 MFD 的字（模式、倍率、视场、指北、转角框、小飞机、右边一栏、按键说明）、暗角收起来；跟踪框、警告照旧——只换样子，吊舱的功能不动
   do
-    local GRN = RGB(96, 232, 116)
-    local W = { lines = {}, ticks = {}, labs = {} }
+    -- 12-02 用户看了预览：「线条的粗细把握的不好」「颜色也不够好」「字体也不够」——照截图：偏黄的亮绿、线一样细（1080p 两像素上下）、
+    --   每道线底下一层淡淡的绿光晕（平显那种发光的感觉），数字是中等粗细的等宽字、大一号
+    local GRN = RGB(112, 230, 92)
+    local W = { lines = {}, ticks = {}, labs = {}, glow = {}, th = 2 }
     TG.wt = W
     W.layer = ui.frame(disp, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
     W.layer.Name = "WtPod"
@@ -910,30 +912,98 @@ function Fly.init(G)
     W.ln = function(name)
       local f = ui.frame(W.layer, UDim2.fromOffset(2, 2), nil, GRN, 0, Vector2.new(0.5, 0.5))
       f.Name, f.ZIndex, f.BorderSizePixel = name, 12, 0
+      local g = ui.frame(W.layer, UDim2.fromOffset(4, 4), nil, GRN, 0.86, Vector2.new(0.5, 0.5))   -- 光晕：同一道线，宽三倍、很淡
+      g.Name, g.ZIndex, g.BorderSizePixel = "PodGlow", 11, 0
+      W.glow[f] = g
       return f
     end
+    -- 摆一道线（光晕跟着）：中点 (x, y)、长 len、方向 rot（度）；th 粗细
+    W.put = function(f, x, y, len, rot, th)
+      th = th or W.th
+      f.Size, f.Position, f.Rotation = UDim2.fromOffset(len, th), UDim2.fromOffset(x, y), rot or 0
+      local g = W.glow[f]
+      if g then g.Size, g.Position, g.Rotation = UDim2.fromOffset(len + th * 2, th * 3.4), f.Position, f.Rotation end
+    end
+    W.vis = function(f, on)
+      f.Visible = on
+      local g = W.glow[f]
+      if g then g.Visible = on end
+    end
     W.txt = function(name, size, col, ax, align)
-      local l = ui.label(W.layer, "", UDim2.fromOffset(220, size + 6), nil, size, col or GRN, Enum.Font.RobotoMono, Vector2.new(ax or 0.5, 0.5), align)
+      local l = ui.label(W.layer, "", UDim2.fromOffset(240, size + 8), nil, size, col or GRN, Enum.Font.RobotoMono, Vector2.new(ax or 0.5, 0.5), align)
       l.Name, l.ZIndex = name, 12
-      l.TextStrokeTransparency, l.TextStrokeColor3 = 0.6, RGB(0, 0, 0)
+      pcall(function() l.FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium) end)
+      l.TextStrokeTransparency, l.TextStrokeColor3 = 0.72, RGB(0, 14, 0)
       return l
     end
     for i = 1, 4 do W.lines["out" .. i] = W.ln("PodCrossOut") end
     for i = 1, 4 do W.lines["in" .. i] = W.ln("PodCrossIn") end
     for i = 1, 4 do W.lines["dg" .. i] = W.ln("PodDiag") end
-    for i = 1, 4 do W.lines["br" .. i] = W.ln("PodBracket") end
+    for i = 1, 8 do W.lines["br" .. i] = W.ln("PodBracket") end   -- 下面那个框的四个角（截图上是吊舱转角的范围；小十字在里面表示吊舱现在指着哪）
     W.sq = ui.frame(W.layer, UDim2.fromOffset(10, 10), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
     W.sq.Name, W.sq.ZIndex = "PodSquare", 12
-    ui.stroke(W.sq, GRN, 1.5, 0)
+    W.strokes = { ui.stroke(W.sq, GRN, 1.5, 0) }
     W.rng = W.txt("PodRange", MOB and 14 or 18)
+    -- 锁着一个目标（POINT）：截图上是一个方框、里面一个内切圆、一个十字穿过——里面的小十字、斜刻度、小方框这时候不画
+    W.trk = ui.frame(W.layer, UDim2.fromOffset(100, 100), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    W.trk.Name, W.trk.ZIndex, W.trk.Visible = "PodTrack", 12, false
+    W.trkStroke = ui.stroke(W.trk, GRN, 1.5, 0)
+    do
+      local circ = ui.frame(W.trk, UDim2.fromScale(0.96, 0.96), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+      circ.ZIndex = 12
+      local cc0 = Instance.new("UICorner")
+      cc0.CornerRadius = UDim.new(0.5, 0)
+      cc0.Parent = circ
+      W.trkCircle = ui.stroke(circ, GRN, 1.5, 0)
+      W.trkV = ui.frame(W.trk, UDim2.new(0, 2, 1, 0), UDim2.fromScale(0.5, 0.5), GRN, 0, Vector2.new(0.5, 0.5))
+      W.trkH = ui.frame(W.trk, UDim2.new(1, 0, 0, 2), UDim2.fromScale(0.5, 0.5), GRN, 0, Vector2.new(0.5, 0.5))
+      W.trkV.ZIndex, W.trkH.ZIndex = 12, 12
+      W.trkV.BorderSizePixel, W.trkH.BorderSizePixel = 0, 0
+    end
     for i = 1, 12 do W.ticks[i] = W.ln("PodHdgTick") end
     for i = 1, 6 do W.labs[i] = W.txt("PodHdgLabel", MOB and 12 or 16) end
     W.caret = W.txt("PodHdgCaret", MOB and 12 or 16)
     W.caret.Text = "^"
+    -- 下面折角下面一个小十字带小菱形、右上两个绿圈图标（截图上都有，照抄）
+    W.lines.bc1, W.lines.bc2 = W.ln("PodBottomMark"), W.ln("PodBottomMark")
+    W.dia = ui.frame(W.layer, UDim2.fromOffset(6, 6), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    W.dia.Name, W.dia.ZIndex, W.dia.Rotation = "PodBottomDia", 12, 45
+    table.insert(W.strokes, ui.stroke(W.dia, GRN, 1.5, 0))
+    -- （图标用线画：字体里不一定有 ✈ 这种字，没有就是一个方框）
+    W.icons = {}
+    for i = 1, 2 do
+      local ring = ui.frame(W.layer, UDim2.fromOffset(40, 40), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+      ring.Name, ring.ZIndex = "PodIcon", 12
+      local rc = Instance.new("UICorner")
+      rc.CornerRadius = UDim.new(0.5, 0)
+      rc.Parent = ring
+      table.insert(W.strokes, ui.stroke(ring, GRN, 2, 0))
+      local function bar(w, h, x, y)   -- 圈里的一道（按圈的大小比例）
+        local f = ui.frame(ring, UDim2.fromScale(w, h), UDim2.fromScale(0.5 + x, 0.5 + y), GRN, 0, Vector2.new(0.5, 0.5))
+        f.ZIndex, f.BorderSizePixel = 13, 0
+        return f
+      end
+      if i == 1 then   -- 俯视的小飞机：机身、机翼、平尾
+        bar(0.07, 0.62, 0, 0)
+        bar(0.6, 0.07, 0, -0.04)
+        bar(0.28, 0.06, 0, 0.24)
+      else   -- 瞄准：里面一个小圈 + 十字
+        local inner = ui.frame(ring, UDim2.fromScale(0.42, 0.42), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+        inner.ZIndex = 13
+        local ic = Instance.new("UICorner")
+        ic.CornerRadius = UDim.new(0.5, 0)
+        ic.Parent = inner
+        table.insert(W.strokes, ui.stroke(inner, GRN, 1.5, 0))
+        bar(0.07, 0.72, 0, 0)
+        bar(0.72, 0.07, 0, 0)
+      end
+      W.icons[i] = { ring = ring }
+    end
     W.info = {}
-    for i, k in ipairs({ "thr", "spd", "alt", "flr", "chf" }) do
+    -- 左边一列：节流阀、速度、高度，空半行，选着的武器（空对地 6 KD-88 这样）、热焰弹、干扰箔（两张截图合起来）
+    for i, k in ipairs({ "thr", "spd", "alt", "wpn", "flr", "chf" }) do
       W.info[k] = { cap = W.txt("PodInfoCap", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left),
-        val = W.txt("PodInfoVal", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left), row = i + ((i >= 4) and 0.6 or 0) }
+        val = W.txt("PodInfoVal", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left), row = i + ((i >= 4) and 0.55 or 0) }
     end
     W.info.thr.cap.Text, W.info.spd.cap.Text, W.info.alt.cap.Text = G.L("节流阀", "Throttle"), G.L("速度", "Speed"), G.L("高度", "Altitude")
     W.info.flr.cap.Text, W.info.chf.cap.Text = G.L("热焰弹", "Flares"), G.L("干扰箔", "Chaff")
@@ -951,15 +1021,15 @@ function Fly.init(G)
       W.vs = vs
       local H = vs.Y
       local cx, cy = vs.X / 2, vs.Y / 2
-      local th = math.max(1.5, math.floor(H / 640 + 0.5))
+      local th = math.max(1, H * 0.0018)   -- 线的粗细：截图上 1128 高约两像素（720p 1.3、1080p 1.9；按小数给，Roblox 抗锯齿画）
+      W.th = th
       local function seg(f, x0, y0, x1, y1)
         local dx, dy = x1 - x0, y1 - y0
-        local L0 = math.sqrt(dx * dx + dy * dy)
-        f.Size = UDim2.fromOffset(L0, th)
-        f.Position = UDim2.fromOffset((x0 + x1) / 2, (y0 + y1) / 2)
-        f.Rotation = math.deg(math.atan2(dy, dx))
+        W.put(f, (x0 + x1) / 2, (y0 + y1) / 2, math.sqrt(dx * dx + dy * dy), math.deg(math.atan2(dy, dx)), th)
       end
-      local o0, o1, i0, i1 = 0.11 * H, 0.2 * H, 0.012 * H, 0.054 * H
+      for _, st0 in ipairs(W.strokes or {}) do st0.Thickness = th end
+      -- 比例照用户发的战雷截图量（画面高 1128 像素：外线离中心 145～260、里面小十字 15～70、斜刻度 (47, 29)～(79, 50)……）
+      local o0, o1, i0, i1 = 0.128 * H, 0.23 * H, 0.013 * H, 0.062 * H
       local L = W.lines
       seg(L.out1, cx, cy - o1, cx, cy - o0)
       seg(L.out2, cx, cy + o0, cx, cy + o1)
@@ -969,25 +1039,49 @@ function Fly.init(G)
       seg(L.in2, cx, cy + i0, cx, cy + i1)
       seg(L.in3, cx - i1, cy, cx - i0, cy)
       seg(L.in4, cx + i0, cy, cx + i1, cy)
-      local r0, r1 = 0.048 * H, 0.08 * H
-      for k, a in ipairs({ -135, -45, 45, 135 }) do
-        local ca, sa = math.cos(math.rad(a)), math.sin(math.rad(a))
-        seg(L["dg" .. k], cx + ca * r0, cy + sa * r0, cx + ca * r1, cy + sa * r1)
+      for k, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do   -- 斜刻度：约 33°，不是 45°
+        seg(L["dg" .. k], cx + q[1] * 0.042 * H, cy + q[2] * 0.026 * H, cx + q[1] * 0.071 * H, cy + q[2] * 0.044 * H)
       end
       local s0 = math.max(8, math.floor(0.009 * H + 0.5))
       W.sq.Size = UDim2.fromOffset(s0, s0)
       W.sq.Position = UDim2.fromOffset(cx, cy)
-      W.rng.Position = UDim2.fromOffset(cx, cy + 0.098 * H)
+      W.rng.Position = UDim2.fromOffset(cx, cy + 0.0975 * H)
+      W.rng.TextSize = math.max(14, math.floor(0.0195 * H + 0.5))
+      W.bmR = 0.011 * H   -- 框里的小十字（吊舱指着哪）：每帧按转角摆（tgpStep）
+      local dz = math.max(5, math.floor(0.006 * H + 0.5))
+      W.dia.Size = UDim2.fromOffset(dz, dz)
+      for i, ic in ipairs(W.icons) do   -- 右上两个绿圈
+        local d0 = math.floor(0.05 * H + 0.5)
+        ic.ring.Size = UDim2.fromOffset(d0, d0)
+        ic.ring.Position = UDim2.fromOffset(cx + 0.419 * H, cy + ((i == 1) and -0.434 or -0.366) * H)
+      end
       local by, bx0, bx1, bd = cy + 0.262 * H, 0.139 * H, 0.084 * H, 0.027 * H
+      local by2 = cy + 0.399 * H   -- 框的下沿（第二张截图量的）
       seg(L.br1, cx - bx0, by, cx - bx1, by)
       seg(L.br2, cx - bx0, by, cx - bx0, by + bd)
       seg(L.br3, cx + bx1, by, cx + bx0, by)
       seg(L.br4, cx + bx0, by, cx + bx0, by + bd)
-      W.tapeY, W.tapeK, W.cx = 0.158 * H, 0.0145 * H, cx
+      seg(L.br5, cx - bx0, by2, cx - bx1, by2)
+      seg(L.br6, cx - bx0, by2 - bd, cx - bx0, by2)
+      seg(L.br7, cx + bx1, by2, cx + bx0, by2)
+      seg(L.br8, cx + bx0, by2 - bd, cx + bx0, by2)
+      W.gim = { x0 = cx - bx0, x1 = cx + bx0, y0 = by, y1 = by2 }
+      local ts0 = math.floor(0.128 * H + 0.5)   -- 锁定的方框（截图上 145 / 1128）
+      W.trk.Size = UDim2.fromOffset(ts0, ts0)
+      W.trkStroke.Thickness, W.trkCircle.Thickness = th, th
+      W.trkV.Size, W.trkH.Size = UDim2.new(0, th, 1, 0), UDim2.new(1, 0, 0, th)
+      W.tapeY, W.tapeK, W.cx = 0.158 * H, 0.0146 * H, cx
       W.caret.Position = UDim2.fromOffset(cx, W.tapeY + 0.042 * H)
+      local ts = math.max(13, math.floor(0.017 * H + 0.5))
+      local tsN = math.max(14, math.floor(0.0195 * H + 0.5))   -- 航向带的数字大一号
+      W.caret.TextSize = tsN
+      for _, lb in ipairs(W.labs) do lb.TextSize = tsN end
+      -- 左边一列：行距 24 / 1128、高度和热焰弹之间空半行多（截图上 628 → 665）
       for _, r in pairs(W.info) do
-        r.cap.Position = UDim2.fromOffset(cx - 0.445 * H, cy - 0.085 * H + (r.row - 1) * 0.021 * H)
-        r.val.Position = UDim2.fromOffset(cx - 0.368 * H, cy - 0.085 * H + (r.row - 1) * 0.021 * H)
+        local y = cy - 0.084 * H + (r.row - 1) * 0.0213 * H
+        r.cap.Position = UDim2.fromOffset(cx - 0.446 * H, y)
+        r.val.Position = UDim2.fromOffset(cx - 0.368 * H, y)
+        r.cap.TextSize, r.val.TextSize = ts, ts
       end
     end
   end
@@ -3235,6 +3329,7 @@ function Fly.init(G)
         local ya = math.atan2(-al.X, -al.Z)
         local az = math.deg(angDiff(yc, ya))   -- 往右为正
         local el = math.deg(math.asin(clamp(lv0.Y, -1, 1)))
+        if TG.wt then TG.wt.az, TG.wt.el = az, el end   -- 战雷样子的那一层：下面框里的小十字按它摆
         TG.gimDot.Position = UDim2.fromScale(clamp(0.5 + az / 360, 0, 1), clamp((EL_TOP - el) / (EL_TOP - EL_BOT), 0, 1))
         TG.gimTxt.Text = string.format("AZ %+04d  EL %+03d", math.floor(az + 0.5), math.floor(el + 0.5))
         TG.brg.Text = string.format("BRG %03d", math.floor((math.deg(-yc) % 360) + 0.5) % 360)
@@ -3275,8 +3370,9 @@ function Fly.init(G)
     end
     TG.box.Position = UDim2.fromOffset(bx, by)
     TG.box.Size = UDim2.fromOffset(bs, bs)
-    -- 战雷的样子：看着地面一点（AREA）就是正中那个小方框，不再套一个框；锁着车、十字下面有车、或者转角到头那一点不在正中时才画框
-    TG.box.Visible = point or hover or (math.abs(bx - dispW / 2) + math.abs(by - dispH / 2) > 6)
+    -- 战雷的样子：看着地面一点（AREA）就是正中那个小方框，不再套一个框；锁着车 / 十字下面有车画战雷那个方框 + 圆 + 十字（TG.wt.trk，下面）；
+    --   这个细框只剩转角到头、那一点不在正中时用
+    TG.box.Visible = not TG.wt and (point or hover) or (not point and not hover and (math.abs(bx - dispW / 2) + math.abs(by - dispH / 2) > 6))
     TG.boxStroke.Thickness = point and 2 or 1
     TG.boxStroke.Transparency = (hover and not point) and 0.45 or 0
     TG.track.Text = point and "POINT" or (tgp and "AREA" or "")
@@ -3308,9 +3404,8 @@ function Fly.init(G)
         local x = Wp.cx + (hh - b) * k
         local major = math.abs(hh / 5 - math.floor(hh / 5 + 0.5)) < 1e-6
         local len = (major and 0.022 or 0.012) * vs.Y
-        tk.Size = UDim2.fromOffset(2, len)
-        tk.Position = UDim2.fromOffset(x, Wp.tapeY + 0.018 * vs.Y + len / 2)
-        tk.Visible = true
+        Wp.put(tk, x, Wp.tapeY + 0.018 * vs.Y + len / 2, len, 90)   -- 竖着的一道（同粗细、带光晕）
+        Wp.vis(tk, true)
         if major and li < #Wp.labs then
           li += 1
           local lb = Wp.labs[li]
@@ -3320,9 +3415,43 @@ function Fly.init(G)
         end
         hh += 2.5
       end
-      for i = ti + 1, #Wp.ticks do Wp.ticks[i].Visible = false end
+      for i = ti + 1, #Wp.ticks do Wp.vis(Wp.ticks[i], false) end
       for i = li + 1, #Wp.labs do Wp.labs[i].Visible = false end
+      -- 锁着一个目标：方框 + 内切圆 + 十字（截图「它看坦克是这样的」），里面的小十字、斜刻度、小方框收起；十字下面有车还没锁：同一个框、淡一点
+      local showTrk = point or hover
+      Wp.trk.Visible = showTrk
+      if showTrk then
+        Wp.trk.Position = UDim2.fromOffset(bx, by)
+        local tr = point and 0 or 0.5
+        Wp.trkStroke.Transparency, Wp.trkCircle.Transparency = tr, tr
+        Wp.trkV.BackgroundTransparency, Wp.trkH.BackgroundTransparency = tr, tr
+      end
+      for kk = 1, 4 do
+        Wp.vis(Wp.lines["in" .. kk], not point)
+        Wp.vis(Wp.lines["dg" .. kk], not point)
+      end
+      Wp.sq.Visible = not point
+      -- 下面框里的小十字：吊舱指着哪（左右 −150°～150°、上下 +10°～−90°）
+      local gm = Wp.gim
+      if gm and Wp.az then
+        local px = gm.x0 + clamp((Wp.az + 150) / 300, 0, 1) * (gm.x1 - gm.x0)
+        local py = gm.y0 + clamp((10 - Wp.el) / 100, 0, 1) * (gm.y1 - gm.y0)
+        local r0 = Wp.bmR or 8
+        Wp.put(Wp.lines.bc1, px, py, r0 * 2, 0)
+        Wp.put(Wp.lines.bc2, px, py, r0 * 2, 90)
+        Wp.dia.Position = UDim2.fromOffset(px, py)
+      end
       local I = Wp.info
+      -- 选着的武器：「空对地  6  KD-88」这样（没选对地 / 对空的弹就空着）
+      local KL = { aam = G.L("空对空", "AAM"), agm = G.L("空对地", "AGM"), bomb = G.L("炸弹", "Bombs"), rkt = G.L("火箭弹", "Rockets") }
+      local kl = w and KL[w.kind]
+      if kl and wid then
+        local okN, nm = pcall(T, "aw." .. wid)
+        I.wpn.cap.Text = kl
+        I.wpn.val.Text = string.format("%d   %s", left(wid) or 0, okN and nm or wid)
+      else
+        I.wpn.cap.Text, I.wpn.val.Text = "", ""
+      end
       local thr = st.thrE or st.thr or 0
       if thr > 100.5 then I.thr.val.Text, I.thr.val.TextColor3 = G.L("加力", "WEP"), RGB(255, 84, 70)
       else I.thr.val.Text, I.thr.val.TextColor3 = string.format("%d %%", math.floor(thr + 0.5)), RGB(225, 228, 224) end

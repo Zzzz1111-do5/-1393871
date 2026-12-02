@@ -68,7 +68,10 @@ for _, d in ipairs(gui:GetDescendants()) do if d.Name == "PodHdgLabel" and vis(d
 check(#labs >= 4, "航向带上有几个数：" .. table.concat(labs, " "))
 local vals = {}
 for _, d in ipairs(gui:GetDescendants()) do if d.Name == "PodInfoVal" and vis(d) then table.insert(vals, d.Text) end end
-check(#vals == 5 and vals[1] ~= "", "左边一列：" .. table.concat(vals, " / "))
+local filled = 0
+for _, s in ipairs(vals) do if s ~= "" then filled = filled + 1 end end
+-- 六行：节流阀 / 速度 / 高度 / 选着的弹（选着机炮时空着）/ 热焰弹 / 干扰箔
+check(#vals == 6 and filled >= 5 and vals[1] ~= "", "左边一列：" .. table.concat(vals, " / "))
 local cc = R.services.Lighting:FindFirstChild("EoCC")
 check(cc and cc.Enabled and cc.Brightness < 0, string.format("电视画面压暗了（亮度 %.2f、对比 %.2f）", cc and cc.Brightness or 0, cc and cc.Contrast or 0))
 local shotDir = TEST_ARGS and TEST_ARGS:match("shot=(%S+)")
