@@ -3,6 +3,8 @@
 --   ① 试飞坐进去以后：三架靶机活着、在作战区里、在出生点前方雷达看得到的地方
 --   ② 一分钟里靶机一直在（没有出界读秒炸掉、没被收走）
 --   ③ 机载雷达（搜索）扫得到靶机：屏上有目标
+--   battle：没在打一局的时候（用户、测试员在 Studio 里就是这样）试飞就在阿哈加尔这张图上（Tech.lua chooseRM 的 battle）——
+--      用户 12-02「训练场飞机飞的很高还是会出现撞墙」：交战区四周看不见的墙高 2340 格（836 米），八百来米还在墙顶以下；平飞 12 秒不能判撞
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3 = T.R, T.V3
@@ -22,6 +24,8 @@ local P = G.P[me]
 local C = T.C
 T.leaveMenu()
 R.run(2)
+local BATTLE = TEST_ARGS:match("battle") ~= nil
+if BATTLE and G.round then G.round.phase = "queue" end   -- 不在打一局：试飞走这张图自己的靶场
 T.act("testDrive", "de_mig29g")
 T.runUntil(function() return P.alive and P.vehicle ~= nil and P.vehicle.air and C.fly ~= nil end, 90, 0.2)
 local e = P.vehicle
@@ -66,5 +70,9 @@ for _, x in ipairs(drones()) do
   print(string.format("   靶机 %s：离我 %.0f 格、离机头 %.0f°、高差 %.0f", x.id, rel.Magnitude, ang, rel.Y))
 end
 check(seenMax >= 1, "机载雷达扫得到靶机")
+if BATTLE then
+  print("   试飞在：" .. tostring(G.testWhere and G.testWhere()))
+  check(not (C.fly and C.fly.crashed), "平飞这十几秒没被判撞（" .. tostring(C.fly and C.fly.crashInfo) .. "）")
+end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 600))
 T.summary()

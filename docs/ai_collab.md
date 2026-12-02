@@ -1549,7 +1549,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - 远近沙色（用户截图：近处约 (232,172,82)、四五公里外约 (240,205,145)）：`G.sandToneS`（Settings sandTone 写，默认 −0.2）；HoggarFar `sandFar` = 原色 × `FAR_K (0.94, 0.84, 0.63)` ×
     （当前沙色倍数 / 默认 −20 的倍数），变了清顶点缓存、`shadeSeq + 1` 慢慢重上色；DuneTiles 同样（已铺的当场换色）。LightLooks 阿哈加尔白天距离雾起点 1200 → 8000 格（雾满 88000 不变）
   - 测试员第二份报告：`Ents.lua` castThrough 的 `res.plate` → `res.Distance`（原生 RaycastResult 没有 plate，慢弹 wtPend + 先打到地形时每拍报错、实体循环停住）；
-    stepShots 的 castThrough 包 pcall（出错这一发收掉）。地空弹：`AirDefs.REAL` 加 `sam`（速度 ×3.5、射程 ×6、寿命 ×1.8、燃烧 ×1.3），`VehDefs.W` 的 sam 射程 ×6；
+    stepShots 的 castThrough 包 pcall（出错这一发收掉）。地空弹射程平衡没动（试过 `AirDefs.REAL` 加 sam：速度 ×3.5 以后 aaradar「地空弹追上来袭弹」挂了，退回）；
     Drive 发射前按 `fs.target.dist` 判射程（不先扣弹）；AaFcs 锁着的射程外状态行加「超出射程」、锁着的再远也画框、没雷达表的光学锁定最多 12000 格。
     `Tech.lua` 试飞的两架喷气靶机高度 = 出生高度 −150 / +100 米（原来 450 / 800 米，机头下十几度出了雷达俯仰）；测试 `testsky.lua`。
     `DayNight NV_EV.hoggar`；`VehModels` 尾灯 SpotLight（Name Tail，朝后 120°，Range 按灯高）、View 投影子跳过 Tail；
