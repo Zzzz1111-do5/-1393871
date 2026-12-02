@@ -663,6 +663,7 @@ function HoggarFar.init(G)
   local inHave = {}   -- [块号] = true：在 voxHave 里（被镜头附近那一轮先查出卸了的，条目留着，轮到它时再删；又到了不重复加）
   local inTodo = {}   -- [块号] = true：在 voxTodo 里（镜头附近那一轮先认出到了的，条目留着，voxStep 轮到它时再删；卸了不重复加）
   local nearOff, nearR, nearIdx = {}, -1, 1   -- 镜头附近先查的块偏移（由近到远）、按多大的半径排的、查到第几个
+  local nearCache = {}   -- [半径] = 排好的偏移表
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
   local TERR = nil
@@ -816,17 +817,21 @@ function HoggarFar.init(G)
     local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
     if R ~= nearR then
       nearR, nearIdx = R, 1
-      nearOff = {}
-      local m = math.ceil(R / VCH) + 1
-      for dx = -m, m do
-        for dz = -m, m do
-          -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
-          local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
-          local d = sqrt(ex * ex + ez * ez)
-          if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+      nearOff = nearCache[R]   -- 飞着 / 贴地两张，各排一次就留着（贴地那张三千多项，一切换就重排会顿一下）
+      if not nearOff then
+        nearOff = {}
+        local m = math.ceil(R / VCH) + 1
+        for dx = -m, m do
+          for dz = -m, m do
+            -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
+            local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
+            local d = sqrt(ex * ex + ez * ez)
+            if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+          end
         end
+        table.sort(nearOff, function(a, b) return a[3] < b[3] end)
+        nearCache[R] = nearOff
       end
-      table.sort(nearOff, function(a, b) return a[3] < b[3] end)
     end
     local ccx, ccz = floor(cam.X / VCH), floor(cam.Z / VCH)
     local bx0, bx1 = floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1
