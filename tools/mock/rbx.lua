@@ -18,10 +18,56 @@ local function report(msg)
 end
 R.report = report
 
+-- 尖峰（tools/mock/spikes.lua）：R.spike 是表时，每次恢复一个线程都量它自己用了多少 CPU（它里面再恢复的线程另算、射线另算），
+--   按线程的函数（定义在哪一行；G.frameConn 连的按名字）记次数、总和、最长一次、最长那次是第几步，和每一步一共用了多少
+local fnOf = setmetatable({}, { __mode = "k" })
+R.fnOf = fnOf
+local spStack = {}
+local function spikeKey(sp, f)
+  local key = sp.keys[f]
+  if key then return key end
+  local info = f and debug.getinfo(f, "S")
+  key = info and ((((info.source or "?"):match("([^/]+)$")) or "?") .. ":" .. tostring(info.linedefined)) or "?"
+  if f then
+    for i = 1, 8 do
+      local n, v = debug.getupvalue(f, i)
+      if not n then break end
+      if n == "name" and type(v) == "string" then key = "帧:" .. v break end
+    end
+  end
+  sp.keys[f or 1] = key
+  return key
+end
 local function resume(co, ...)
   local prev = currentSide
   currentSide = sideOf[co] or currentSide
+  local sp = R.spike
+  if not sp then
+    local ok, err = coroutine.resume(co, ...)
+    currentSide = prev
+    if not ok then report(debug.traceback(co, tostring(err))) end
+    return
+  end
+  local t0, r0 = os.clock(), R.rayT
+  local depth = #spStack + 1
+  spStack[depth] = 0
   local ok, err = coroutine.resume(co, ...)
+  local child = spStack[depth]
+  spStack[depth] = nil
+  local tot = (os.clock() - t0) - (R.rayT - r0)
+  if depth > 1 then spStack[depth - 1] = spStack[depth - 1] + tot end
+  local own = tot - child
+  local key = spikeKey(sp, fnOf[co])
+  local sd = sideOf[co] or "?"
+  local b = sp.by[key]
+  if not b then b = { n = 0, sum = 0, max = 0, at = 0, side = sd } sp.by[key] = b end
+  b.n = b.n + 1
+  b.sum = b.sum + own
+  if own > b.max then b.max, b.at = own, R.stepNo or 0 end
+  local fr = sp.frames[R.stepNo or 0]
+  if not fr then fr = { client = 0, server = 0, top = {} } sp.frames[R.stepNo or 0] = fr end
+  fr[sd] = (fr[sd] or 0) + own
+  fr.top[key] = (fr.top[key] or 0) + own
   currentSide = prev
   if not ok then report(debug.traceback(co, tostring(err))) end
 end
@@ -36,6 +82,7 @@ local task = {}
 local function newThread(f, sd)
   local co = coroutine.create(f)
   sideOf[co] = sd or side()
+  fnOf[co] = f
   if R.sampler then debug.sethook(co, R.sampler, "", 997) end   -- 按行采样（tools/mock/perf.lua）
   return co
 end

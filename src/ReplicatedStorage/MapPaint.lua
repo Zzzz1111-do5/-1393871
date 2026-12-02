@@ -46,8 +46,9 @@ do
   LX, LY, LZ = LX / l, LY / l, LZ / l
 end
 
+local RUNWAYS = { "AIRFIELD", "AFIELD2" }   -- 12-02：原来每个像素现建这张表（一块细节块一万六千次）
 local function runwayAt(Map, x, z)
-  for _, k in ipairs({ "AIRFIELD", "AFIELD2" }) do
+  for _, k in ipairs(RUNWAYS) do
     local A = Map[k]
     if A and A.len and math.abs(x - A.x) <= A.len / 2 and math.abs(z - A.z) <= (A.wid or 90) / 2 then return true end
   end

@@ -201,6 +201,28 @@ function Perf.init(G)
       lines[#lines + 1] = string.format(L("物理 %s 毫秒 · 心跳 %s 毫秒 · 内存 %d MB", "physics %s ms · heartbeat %s ms · memory %d MB"),
         f1(phys or 0), f1(hb or 0), math.floor(mem or 0))
     end
+    -- 内存按类（12-02：用户截图内存 6.4 GB，看不出是地形、贴图还是别的）：最大的五类
+    if Stats and mem then
+      local TAGS = {
+        { "TerrainVoxels", "地形体素", "terrain voxels" }, { "GraphicsTerrain", "地形画面", "terrain gfx" },
+        { "GraphicsTexture", "贴图", "textures" }, { "GraphicsMeshParts", "网格", "meshes" }, { "GraphicsParts", "零件画面", "part gfx" },
+        { "GraphicsSolidModels", "合体零件", "solid models" }, { "GraphicsSpatialHash", "画面索引", "spatial hash" },
+        { "GraphicsParticles", "粒子", "particles" }, { "PhysicsCollision", "碰撞", "collision" }, { "PhysicsParts", "物理零件", "physics parts" },
+        { "Instances", "实例", "instances" }, { "LuaHeap", "Lua", "Lua" }, { "Signals", "信号", "signals" }, { "Gui", "界面", "GUI" },
+        { "Sounds", "声音", "sounds" }, { "Animation", "动画", "animation" }, { "Navigation", "寻路", "navigation" }, { "Internal", "引擎内部", "internal" },
+      }
+      local rows = {}
+      for _, t in ipairs(TAGS) do
+        local ok, v = pcall(function() return Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag[t[1]]) end)
+        if ok and type(v) == "number" and v >= 1 then rows[#rows + 1] = { n = zh and t[2] or t[3], v = v } end
+      end
+      table.sort(rows, function(a, b) return a.v > b.v end)
+      if #rows > 0 then
+        local bits = {}
+        for i = 1, math.min(6, #rows) do bits[#bits + 1] = string.format("%s %d", rows[i].n, math.floor(rows[i].v + 0.5)) end
+        lines[#lines + 1] = L("内存分项（MB）", "memory (MB) ") .. table.concat(bits, " · ")
+      end
+    end
     local rx, tx = stat("DataReceiveKbps"), stat("DataSendKbps")
     if rx then lines[#lines + 1] = string.format(L("网络 收 %s KB/s · 发 %s KB/s", "network in %s KB/s · out %s KB/s"), f1(rx), f1(tx or 0)) end
     local rc, rg = stat("RenderCPUFrameTime"), stat("RenderGPUFrameTime")
@@ -272,7 +294,7 @@ function Perf.init(G)
       end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end
     end
-    lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
+    lines[#lines + 1] = L("按 ` 键（Esc 下面那个）关掉这个面板", "press ` (below Esc) to hide this panel")
     box.Text = table.concat(lines, "\n")
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
