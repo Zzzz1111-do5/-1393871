@@ -945,7 +945,7 @@ function AaFcs.init(G)
         lead.Visible = true
         lead.Position = UD2(0, sp.X, 0, sp.Y)
         local col = locked and LOCKC or (onT and GOOD or AMBER)
-        if scope then col = SCOPE_G end   -- 开镜：提前量是一个绿色小十字，不拉连线、不写飞行时间
+        if scope then col = SCOPE_G end   -- 开镜：提前量是一个绿色小十字，不写飞行时间（预瞄线照拉，见下面）
         local lth = scope and 1 or 2
         if leadS.Thickness ~= lth then leadS.Thickness = lth end
         if SC.leadH.Visible ~= scope then   -- 开镜：圈收起来、换成绿色小十字
@@ -955,8 +955,10 @@ function AaFcs.init(G)
         end
         leadS.Color, leadDot.BackgroundColor3 = col, col
         if scope then SC.leadH.BackgroundColor3, SC.leadV.BackgroundColor3 = col, col end
+        -- 预瞄线：目标连到提前量（12-03 用户「aa车还是要加那个 预喵线」——开镜时原来照截图不拉，现在开不开镜都拉；开镜的是一像素绿线）
         local tp, on2 = cam:WorldToViewportPoint(curP)
-        if scope then on2 = false end
+        local lt = scope and 0.15 or 0.35
+        if leadLine.BackgroundTransparency ~= lt then leadLine.BackgroundTransparency = lt end
         if on2 and tp.Z > 0 then
           local dx, dy = sp.X - tp.X, sp.Y - tp.Y
           local len = math.sqrt(dx * dx + dy * dy)
