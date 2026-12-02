@@ -387,7 +387,16 @@ def main():
                     ImageDraw.Draw(rm).rounded_rectangle([0, 0, m.size[0] - 1, m.size[1] - 1], radius=min(r, w / 2, h / 2), fill=255)
                     al = ImageChops.multiply(al, rm)
                 fill.putalpha(al)
-                ov.alpha_composite(fill, (int(x), int(y)))
+                if abs(rot) > 0.5:   # 转过的（雷达屏的扫描线、余辉、跟踪扇面）：同 Roblox 绕自己的中心转，渐变跟着转
+                    cx, cy = x + w / 2, y + h / 2
+                    fr = fill.rotate(-rot, resample=Image.BICUBIC, expand=True)
+                    ox, oy = int(round(cx - fr.width / 2)), int(round(cy - fr.height / 2))
+                    if ox < 0 or oy < 0:
+                        fr = fr.crop((max(0, -ox), max(0, -oy), fr.width, fr.height))
+                        ox, oy = max(0, ox), max(0, oy)
+                    ov.alpha_composite(fr, (ox, oy))
+                else:
+                    ov.alpha_composite(fill, (int(x), int(y)))
             elif abs(rot) > 0.5 and r <= 0.5:
                 cx, cy = x + w / 2, y + h / 2
                 ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))

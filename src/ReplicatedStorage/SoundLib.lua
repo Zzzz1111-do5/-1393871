@@ -147,6 +147,13 @@ return {
 		reg = { [9125672731] = { 0, 1.0, 0.5 } }, src = "ProSoundEffects：Metal Impact Sledge Hammer Hits On 5 Ft I-Beam 14" },
 	killTing = { ids = { 9113133597 }, vol = 0.45, s = { 0.726, 0.73 }, len = 0.75, eq = { -20, 0, 0 }, reg = { [9113133597] = { 0, 0.45, 0.3 } },
 		src = "ProSoundEffects：Anvil Hits Ringing Metal Clinks Blacksmith 6" },
+	-- 防空车雷达开机 / 关机（AaFcs.lua，12-02 用户「没有雷达开机关机这个机制」）：开机——巨型伺服电机接合的「咔嗒、哐」接着 216 赫兹的电机嗡声
+	--   慢慢散（天线转起来；截 2.5 秒、最后一秒淡出）；关机——电机减速断电的呼——咔（1 秒）
+	radarUp = { ids = { 9114583503, 9114583506 }, vol = 0.5, s = { 1.0, 1.06 }, len = 4.9,
+		reg = { [9114583503] = { 0.1, 2.6, 1.0 }, [9114583506] = { 0.3, 2.8, 1.0 } },
+		src = "ProSoundEffects：Giant Servo Motor Powering Up 2、1（Engaging and Disengaging, Clicking Clunks）" },
+	radarDown = { ids = { 9117870863 }, vol = 1.1, s = { 0.96, 1.04 }, len = 1.02,
+		src = "ProSoundEffects：Power Down 4（Decelerating Motor, Airy Humming, Clicking）" },
 	coins = { ids = { 9113849651, 9113849910 }, vol = 0.5, s = { 1.0, 1.08 }, len = 1.4, eq = { -12, 0, 0 },
 		reg = { [9113849651] = { 0, 0.62, 0.25 }, [9113849910] = { 0, 0.6, 0.2 } },
 		src = "ProSoundEffects：Coin Throws 3、4（Concrete, Quarters, Pennies, Multiple Coins）" },

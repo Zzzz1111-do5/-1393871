@@ -1315,6 +1315,7 @@ function WtTank.init(G)
         if f and f.estimating then AIM.rng.Text = T("wtt.est")
         elseif f and f.R and (f.man or (f.laseT and t - f.laseT < 10)) then AIM.rng.Text = (f.est and "≈" or "") .. T("vh.m", f.R)
         elseif f and f.noRet and f.laseT and t - f.laseT < 3 then AIM.rng.Text = "----"
+        elseif G.aaFcsActive and G.aaFcsActive() then AIM.rng.Text = ""   -- 防空火控开着：R 是雷达选目标，不写「R 测距」
         else AIM.rng.Text = T("wtt.rkey") end
       end
     else
