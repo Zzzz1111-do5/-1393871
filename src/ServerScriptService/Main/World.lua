@@ -1138,6 +1138,7 @@ local function terrainDesert(T, onProgress, G, bake)
         local doneN = (ti - 1) + (ri - 1) + (hi - 1)
         local rest = (G and G.terrainRest) or 0
         pcall(function() workspace:SetAttribute("TerrainPct", math.floor(100 * doneN / math.max(1, doneN + rest))) end)
+        pcall(function() workspace:SetAttribute("TerrainBgK", bgK) end)   -- 性能面板看：后台一帧写几份（客户端、服务器卡了会降）
       end
       if os.clock() >= bgSay then   -- 每 30 秒说一声还剩多少（卡不卡、是不是在铺地形，对照 Output 就知道）；烘焙时 5 秒一次、带百分比
         bgSay = os.clock() + (bake and 5 or 30)
@@ -1152,7 +1153,7 @@ local function terrainDesert(T, onProgress, G, bake)
       end
     end
     if G then G.terrainRest = 0 end
-    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
@@ -1163,7 +1164,7 @@ local function terrainDesert(T, onProgress, G, bake)
       local okB, errB = pcall(bgLoop)
       World.bgRunning = false
       if not okB then
-        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
         if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
         else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
       end

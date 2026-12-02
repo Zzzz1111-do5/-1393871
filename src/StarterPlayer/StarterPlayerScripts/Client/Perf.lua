@@ -264,8 +264,10 @@ function Perf.init(G)
     -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
     local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
     if type(sm) == "number" then
+      local bk = workspace:GetAttribute("TerrainBgK")
       lines[#lines + 1] = string.format(L("服务器 %s 毫秒/帧 · 最慢 %d 毫秒%s", "server %s ms/frame · worst %d ms%s"), f1(sm), tonumber(sx) or 0,
-        (workspace:GetAttribute("TerrainBusy") == true) and L(" · 后台在写地形（没烘焙）", " · writing terrain (not baked)") or "")
+        (workspace:GetAttribute("TerrainBusy") == true) and (L(" · 后台在写地形（没烘焙", " · writing terrain (not baked")
+          .. ((type(bk) == "number") and string.format(L("，每帧 %d 份", ", %d/frame"), bk) or "") .. L("）", ")")) or "")
     end
     -- 本游戏自己的
     lines[#lines + 1] = string.format(L("载具摆零件 %d/帧 · 光晕亮着 %d/%d", "vehicle parts moved %d/frame · glows %d/%d"),
