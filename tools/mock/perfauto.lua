@@ -68,6 +68,7 @@ else
   check(text:find("服务器") ~= nil, "面板上有服务器那一行")
   check(text:find("远处地形") ~= nil or C.hoggarFarStats == nil, "面板上有远处地形那一行")
   check(text:find("流式加载") ~= nil, "面板上有流式加载那一行")
+  check((C.perfDumped or 0) == 1, "弹出来以后往输出窗口打了一份面板（" .. tostring(C.perfDumped) .. " 次）")
   print(text)
   -- 关掉以后三分钟内不再弹
   R.as("client", function() panel.Enabled = false end)

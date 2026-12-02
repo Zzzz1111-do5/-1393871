@@ -126,6 +126,7 @@ function Perf.init(G)
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
   local lowT, autoAt = 0, -1e9
+  local dumpAt = nil   -- 自动弹出以后什么时候往输出窗口打一份面板
   local studio = false
   pcall(function() studio = RunService:IsStudio() end)
   RunService.RenderStepped:Connect(function(dt)
@@ -153,6 +154,7 @@ function Perf.init(G)
         gui.Enabled = true
         G.perfAutoShown = (G.perfAutoShown or 0) + 1   -- 测试用
         if G.toast and G.T then G.toast(G.T("sys.perfAuto"), "info") end
+        dumpAt = os.clock() + 1.6   -- 再过一会儿（面板的数填好了）把整块面板往输出窗口打一份：复制文字就能发，不用截图（三分钟最多一次，同弹出）
       end
     end
     if not gui.Enabled then return end
@@ -296,6 +298,11 @@ function Perf.init(G)
     end
     lines[#lines + 1] = L("按 ` 键（Esc 下面那个）关掉这个面板", "press ` (below Esc) to hide this panel")
     box.Text = table.concat(lines, "\n")
+    if dumpAt and os.clock() >= dumpAt then
+      dumpAt = nil
+      print("[全面大战场] 帧率低，性能面板（自动记一份，可以整段复制发给开发者）：\n" .. box.Text)
+      G.perfDumped = (G.perfDumped or 0) + 1   -- 测试用
+    end
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
   -- 远处的房子、废车不投影子（11-29，照 Roblox 官方建议、战雷 / 3A 的远景不进阴影贴图；用户「地图不是很精细反而特别卡」）：
