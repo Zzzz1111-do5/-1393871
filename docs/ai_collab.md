@@ -1471,3 +1471,10 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **排查结论**：客户端「纯脚本」剖析里七成的 `DuneTile ← Stream.lua:37` 是**模拟器自己的** `workspace:Raycast`（拿 `Map.height` 一步步走），不是游戏开销；
     游戏脚本里客户端最多的是 Scenery 的远近切换（真机估一次零点几毫秒，0.08 秒一次）。服务器现在最多的是车贴地摆姿态（`Armor.baseAt` 13 个取高点，约两成）。
     `heapdiff top=1`：Lua 堆里常驻最大的是服务器 Nav 的流场（七张 6.9 万项的表 + 55 万项的 edge），客户端是 HoggarFar 的格子表（各几千张）
+- **G 第四十五包（12-02 上午）**
+  - **HoggarFar 体素块到没到摊到每帧**：`voxStep(fdt, t, cam)` 按每秒的量（找新到的 240、整轮没新的 60、复查写好了的 40）摊到每一帧（`st.qTodo` / `st.qHave` 累加取整，
+    封顶防长帧后连探）；原来在 0.1 秒一拍的 `step` 里一帧探 24 块。`voxNear` 每秒 360 块（`st.qNear`）。调用都在 Heartbeat（`st.busy and st.camP and cur == "battle"`），
+    `step` 只消费 `st.voxDirty`（半秒重排一次）
+  - **voxNear 也认刚到的**：没到的块探到在了就 `voxOK = true`、进 `voxHave`（`inHave` 防重复）；`voxTodo` 里那一条留着（`inTodo` 防重复加），`voxStep` 轮到时删。
+    认「刚到」要块里对角两点（224,224）（32,32）都在（流式送地形的单位要是比 256 格小，一角先到）。voxfill ⑨（用测试口子 `G.hoggarFarVoxReset` 从一块都没认过开始，
+    6290 块没到）：刚到的一片 3.6 → 1.2 秒让给体素（旧代码同一测试 3.6 秒不过）

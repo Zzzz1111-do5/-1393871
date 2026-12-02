@@ -42,6 +42,11 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-02 G 第四十五包（接着优化，画质不动；和第四十四包比只换游戏文件）
+    · 飞进新的一片时，刚送到的地形块原来要等几秒才「认出来」（远处地形在几千块里一轮轮找），这几秒里远处地形和真地形叠在一起画，
+      看着是一块块插来插去的面——现在镜头附近的块每帧都查，刚到的一秒左右就让给真地形（模拟里六千多块没到时 3.6 秒 → 1.2 秒）
+    · 远处地形查「哪些地形块到了」原来每 0.1 秒在同一帧里一口气查二十几块（每 0.1 秒顿一下），现在同样的量摊到每一帧
+
   12-02 G 第四十四包（接着优化，画质不动；和第四十三包比只换游戏文件）
     · 「开飞机看见地图区块没加载出来」又找到一个可能的原因：开着流式加载时，Roblox 觉得内存紧了会把已经送来的地形块卸掉
       （什么时候算紧是 Roblox 自己定的；Studio 里内存用得多的时候有可能）；远处地形原来要两分多钟才轮到复查一遍，镜头三千格以内
