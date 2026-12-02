@@ -148,14 +148,18 @@ function FarSee.init(G)
     return ex
   end
 
-  local exT = 0
+  local exT, sunT = 0, 0
   local function step(dt)
     local cam = workspace.CurrentCamera
     if not cam then return end
     local camCF, fov = cam.CFrame, cam.FieldOfView
     vcam.CFrame, vcam.FieldOfView = camCF, fov
-    local sun = Lighting:GetSunDirection()
-    vpf.LightDirection = -sun
+    sunT -= dt
+    if sunT <= 0 then   -- 光照方向跟着太阳（一秒对一次；拿不到太阳方向就照旧）
+      sunT = 1
+      local okS, sun = pcall(function() return Lighting:GetSunDirection() end)
+      if okS and typeof(sun) == "Vector3" and sun.Magnitude > 0.1 then vpf.LightDirection = -sun end
+    end
     local camPos, look = camCF.Position, camCF.LookVector
     local zoomed = fov <= 45
     local cosV = math.cos(math.rad(math.min(fov * 0.5 * 1.9, 85)))   -- 画面对角线的一半再放宽一点
