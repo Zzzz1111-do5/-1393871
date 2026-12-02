@@ -434,7 +434,10 @@ function WtFlight.init(G)
   HG.vsText = label(gui, UDim2.fromOffset(110, 20), UD2(), 16, HUD, MONO, V2(0, 0.5))
   HG.vsText.Name = "HeliVsText"
   for _, l in ipairs({ HG.altText, HG.vsText }) do l.TextStrokeTransparency = 0.45 end
+  local heliShown = nil   -- 上一次是开着还是收着（12-02：开固定翼时每帧收一遍、十几次写的都是 false）
   local function heliShow(on)
+    if not on and heliShown == false then return end
+    heliShown = on
     if not on then
       for _, grp in ipairs({ HG.w, HG.hz, HG.arr, HG.tri }) do
         for _, f in ipairs(grp) do f.Visible = false end
@@ -938,7 +941,7 @@ function WtFlight.init(G)
         tr.f.Visible = true
       end
     end
-    for i = ni + 1, #tapeTri do tapeTri[i].f.Visible = false end
+    for i = ni + 1, #tapeTri do setV(tapeTri[i].f, false) end
 
     -- ⑤ 雷达告警圆盘：敌机的雷达扫到我（在它的扫描范围里）标型号，锁着我虚线连到中间，导弹打过来实线、红色闪
     local ents = workspace:FindFirstChild("Ents")
