@@ -121,7 +121,8 @@ do
       n = n + 1
       G.treeRoundBr = function() return it.br end
       local ok, got = pcall(G.treePickAi, TEAM[it.nat], d.cat, function(id) return G.aiVehUsable(id) and id == it.play end)
-      if not (ok and got == it) then table.insert(miss, k .. "（" .. tostring(ok and (got and got.key) or got) .. "）") end
+      -- 挑到同一车型就算对（12-02：中、俄两系的 T-80U 是同一个车型 t80u，一队里两系都在时随机挑到哪一系的都对——原来只认这一项，时过时不过）
+      if not (ok and got and got.play == it.play) then table.insert(miss, k .. "（" .. tostring(ok and (got and got.key) or got) .. "）") end
     end
   end
   G.treeRoundBr = br0
