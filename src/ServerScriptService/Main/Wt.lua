@@ -600,7 +600,7 @@ function Wt.init(G)
     local vel = s.vel.Magnitude > 1e-3 and s.vel.Unit or (e.root.CFrame.Position - res.Position).Unit
     local dir = base:VectorToObjectSpace(vel)
     local yaw = e.ty or 0
-    local H = res.plate
+    local H = (type(res) == "table") and res.plate or nil   -- res 可能是 Roblox 原生的 RaycastResult（取 .plate 会报错；12-02 测试员查的）
     if not H then
       local R = math.max(d.L, d.W, d.H) + 4
       H = G.wtShapeRay(e, res.Position - vel * R, vel * (R * 2), s.w)

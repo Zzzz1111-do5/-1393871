@@ -264,8 +264,11 @@ function DayNight.init(G)
       -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
       --   阿哈加尔（LL.LEGACY_FOG）把 Atmosphere 拿掉、就靠它——飞得高雾推远一点、暴风雨拉近
       put(Lighting, "FogColor", v.fogc or v.acol)
-      put(Lighting, "FogStart", v.fogs or 900)
-      put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk))
+      -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
+      local fl0 = G.fly
+      local podK = (fl0 ~= nil and fl0.eo == true) and 1 or 0
+      put(Lighting, "FogStart", (v.fogs or 900) * (1 + 3 * podK))
+      put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk) * (1 + 1.5 * podK))
     end)
     pcall(function()
       -- 这张图用不用 Atmosphere：不用的（阿哈加尔）先收到一边（本机；服务器那份不动），换到别的图 / 区块再放回来

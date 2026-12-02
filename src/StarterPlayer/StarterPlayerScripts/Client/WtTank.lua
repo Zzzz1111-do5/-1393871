@@ -205,7 +205,7 @@ function WtTank.init(G)
     wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
     local _, a0 = W.pen(wq, 0)
     local res = G.rayThrough(I.o, dir.Unit * (dir.Magnitude + 6), rayP, ex, a0.t, W.subOf(a0), hp)
-    local H = res and res.plate
+    local H = (type(res) == "table") and res.plate or nil   -- 打到地形 / 别的东西是原生的 RaycastResult：取 .plate 会报错（原来每帧报、被 pcall 吞了）
     local em = H and res.em
     if not em or em:GetAttribute("Wreck") or (em:GetAttribute("Hp") or 1) <= 0 then return nil end
     local tm = em:GetAttribute("Team")

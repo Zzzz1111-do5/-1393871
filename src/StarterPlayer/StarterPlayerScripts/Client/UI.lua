@@ -303,11 +303,21 @@ function UI.init(G)
   errBar.Visible = false
   errBar.ZIndex = 50
   local errs = {}
+  local errSeq = 0
   function G.showError(msg)
     table.insert(errs, 1, tostring(msg))
     while #errs > 3 do table.remove(errs) end
     errBar.Text = table.concat(errs, "\n")
     errBar.Visible = true
+    -- 十二秒没有新的就收起来（12-02 测试员：原来一显示就整局挂在屏幕顶上；原文照旧在 Output 里）
+    errSeq += 1
+    local my = errSeq
+    task.delay(12, function()
+      if errSeq == my then
+        errBar.Visible = false
+        table.clear(errs)
+      end
+    end)
   end
 
   local loading = frame(gui, UDim2.fromScale(1, 1), nil, RGB(10, 14, 18), 0)

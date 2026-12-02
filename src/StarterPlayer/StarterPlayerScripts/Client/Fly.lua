@@ -896,6 +896,101 @@ function Fly.init(G)
   eoHint.TextYAlignment = Enum.TextYAlignment.Top
   local eoInfo = TG.rng
   eoMode.Name, eoInfo.Name, eoHint.Name = "EoMode", "EoInfo", "EoHint"
+  -- 吊舱画面照战雷的样子（12-02 用户「吊舱在白天看东西发白 给我改成这个ui」，给了战雷吊舱画面的截图）：绿色细线——
+  --   上面一条航向带（每 5° 一个数、2.5° 一个短刻度、正中一个小尖），正中大十字（外面四段长线、里面一个小十字带小方框、四个斜刻度），
+  --   十字下面一行看着的那一点有多远（米），下面两个折角；左边一列节流阀、速度、高度、热焰弹、干扰箔（白字）。
+  --   原来那套 MFD 的字（模式、倍率、视场、指北、转角框、小飞机、右边一栏、按键说明）、暗角收起来；跟踪框、警告照旧——只换样子，吊舱的功能不动
+  do
+    local GRN = RGB(96, 232, 116)
+    local W = { lines = {}, ticks = {}, labs = {} }
+    TG.wt = W
+    W.layer = ui.frame(disp, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
+    W.layer.Name = "WtPod"
+    W.layer.ZIndex = 11
+    W.ln = function(name)
+      local f = ui.frame(W.layer, UDim2.fromOffset(2, 2), nil, GRN, 0, Vector2.new(0.5, 0.5))
+      f.Name, f.ZIndex, f.BorderSizePixel = name, 12, 0
+      return f
+    end
+    W.txt = function(name, size, col, ax, align)
+      local l = ui.label(W.layer, "", UDim2.fromOffset(220, size + 6), nil, size, col or GRN, Enum.Font.RobotoMono, Vector2.new(ax or 0.5, 0.5), align)
+      l.Name, l.ZIndex = name, 12
+      l.TextStrokeTransparency, l.TextStrokeColor3 = 0.6, RGB(0, 0, 0)
+      return l
+    end
+    for i = 1, 4 do W.lines["out" .. i] = W.ln("PodCrossOut") end
+    for i = 1, 4 do W.lines["in" .. i] = W.ln("PodCrossIn") end
+    for i = 1, 4 do W.lines["dg" .. i] = W.ln("PodDiag") end
+    for i = 1, 4 do W.lines["br" .. i] = W.ln("PodBracket") end
+    W.sq = ui.frame(W.layer, UDim2.fromOffset(10, 10), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    W.sq.Name, W.sq.ZIndex = "PodSquare", 12
+    ui.stroke(W.sq, GRN, 1.5, 0)
+    W.rng = W.txt("PodRange", MOB and 14 or 18)
+    for i = 1, 12 do W.ticks[i] = W.ln("PodHdgTick") end
+    for i = 1, 6 do W.labs[i] = W.txt("PodHdgLabel", MOB and 12 or 16) end
+    W.caret = W.txt("PodHdgCaret", MOB and 12 or 16)
+    W.caret.Text = "^"
+    W.info = {}
+    for i, k in ipairs({ "thr", "spd", "alt", "flr", "chf" }) do
+      W.info[k] = { cap = W.txt("PodInfoCap", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left),
+        val = W.txt("PodInfoVal", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left), row = i + ((i >= 4) and 0.6 or 0) }
+    end
+    W.info.thr.cap.Text, W.info.spd.cap.Text, W.info.alt.cap.Text = G.L("节流阀", "Throttle"), G.L("速度", "Speed"), G.L("高度", "Altitude")
+    W.info.flr.cap.Text, W.info.chf.cap.Text = G.L("热焰弹", "Flares"), G.L("干扰箔", "Chaff")
+    TG.boxStroke.Color = GRN   -- 跟踪框也是绿的
+    -- 收起原来的 MFD 那套
+    for _, x in ipairs({ eoMode, TG.zoom, TG.fov, TG.ag, TG.northN, TG.north, TG.brg, TG.track, TG.rng, TG.laser, TG.alt, TG.tti, side, eoHint, TG.gimTxt, TG.hdg }) do
+      if x then x.Visible = false end
+    end
+    for _, c in ipairs(disp:GetChildren()) do
+      if c.Name == "Cross" or c.Name == "CrossTick" or c.Name == "CrossDot" or c.Name == "Vignette" or c.Name == "EoGimbal" or c.Name == "EoHeading" then c.Visible = false end
+    end
+    -- 按屏幕大小摆（屏幕变了才重摆）：尺寸按屏幕高（战雷截图量的比例）
+    W.layout = function(vs)
+      if W.vs == vs then return end
+      W.vs = vs
+      local H = vs.Y
+      local cx, cy = vs.X / 2, vs.Y / 2
+      local th = math.max(1.5, math.floor(H / 640 + 0.5))
+      local function seg(f, x0, y0, x1, y1)
+        local dx, dy = x1 - x0, y1 - y0
+        local L0 = math.sqrt(dx * dx + dy * dy)
+        f.Size = UDim2.fromOffset(L0, th)
+        f.Position = UDim2.fromOffset((x0 + x1) / 2, (y0 + y1) / 2)
+        f.Rotation = math.deg(math.atan2(dy, dx))
+      end
+      local o0, o1, i0, i1 = 0.11 * H, 0.2 * H, 0.012 * H, 0.054 * H
+      local L = W.lines
+      seg(L.out1, cx, cy - o1, cx, cy - o0)
+      seg(L.out2, cx, cy + o0, cx, cy + o1)
+      seg(L.out3, cx - o1, cy, cx - o0, cy)
+      seg(L.out4, cx + o0, cy, cx + o1, cy)
+      seg(L.in1, cx, cy - i1, cx, cy - i0)
+      seg(L.in2, cx, cy + i0, cx, cy + i1)
+      seg(L.in3, cx - i1, cy, cx - i0, cy)
+      seg(L.in4, cx + i0, cy, cx + i1, cy)
+      local r0, r1 = 0.048 * H, 0.08 * H
+      for k, a in ipairs({ -135, -45, 45, 135 }) do
+        local ca, sa = math.cos(math.rad(a)), math.sin(math.rad(a))
+        seg(L["dg" .. k], cx + ca * r0, cy + sa * r0, cx + ca * r1, cy + sa * r1)
+      end
+      local s0 = math.max(8, math.floor(0.009 * H + 0.5))
+      W.sq.Size = UDim2.fromOffset(s0, s0)
+      W.sq.Position = UDim2.fromOffset(cx, cy)
+      W.rng.Position = UDim2.fromOffset(cx, cy + 0.098 * H)
+      local by, bx0, bx1, bd = cy + 0.262 * H, 0.139 * H, 0.084 * H, 0.027 * H
+      seg(L.br1, cx - bx0, by, cx - bx1, by)
+      seg(L.br2, cx - bx0, by, cx - bx0, by + bd)
+      seg(L.br3, cx + bx1, by, cx + bx0, by)
+      seg(L.br4, cx + bx0, by, cx + bx0, by + bd)
+      W.tapeY, W.tapeK, W.cx = 0.158 * H, 0.0145 * H, cx
+      W.caret.Position = UDim2.fromOffset(cx, W.tapeY + 0.042 * H)
+      for _, r in pairs(W.info) do
+        r.cap.Position = UDim2.fromOffset(cx - 0.445 * H, cy - 0.085 * H + (r.row - 1) * 0.021 * H)
+        r.val.Position = UDim2.fromOffset(cx - 0.368 * H, cy - 0.085 * H + (r.row - 1) * 0.021 * H)
+      end
+    end
+  end
   -- 光电的画面效果：电视（黑白、对比高一点）、热成像白热 / 黑热（所有实体高亮成白 / 黑）
   local eoCC = Instance.new("ColorCorrectionEffect")
   eoCC.Name = "EoCC"
@@ -1050,7 +1145,9 @@ function Fly.init(G)
     eoHl.Enabled = on and m ~= "tv"
     if on then
       if m == "tv" then
-        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.25, 0.02, Color3.new(1, 1, 1)
+        -- 电视（黑白）：白天阿哈加尔的沙子本来就亮，原来再加亮、加对比一片发白（12-02 用户「吊舱在白天看东西发白」）——
+        --   压暗两成、对比放缓，照战雷截图那种中灰的画面（车、岩石、沙纹都分得出）
+        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.12, -0.2, RGB(214, 214, 214)
       elseif m == "whot" then
         eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.45, -0.3, RGB(225, 225, 225)
         eoHl.FillColor, eoHl.OutlineColor = Color3.new(1, 1, 1), Color3.new(1, 1, 1)
@@ -3178,6 +3275,8 @@ function Fly.init(G)
     end
     TG.box.Position = UDim2.fromOffset(bx, by)
     TG.box.Size = UDim2.fromOffset(bs, bs)
+    -- 战雷的样子：看着地面一点（AREA）就是正中那个小方框，不再套一个框；锁着车、十字下面有车、或者转角到头那一点不在正中时才画框
+    TG.box.Visible = point or hover or (math.abs(bx - dispW / 2) + math.abs(by - dispH / 2) > 6)
     TG.boxStroke.Thickness = point and 2 or 1
     TG.boxStroke.Transparency = (hover and not point) and 0.45 or 0
     TG.track.Text = point and "POINT" or (tgp and "AREA" or "")
@@ -3193,6 +3292,45 @@ function Fly.init(G)
     local slant = (tgtP - camP).Magnitude / AD.M
     TG.rng.Text = string.format("D %.2f km", slant / 1000)
     TG.alt.Text = string.format("ALT %d m", math.floor(pos.Y / AD.M + 0.5))
+    -- 战雷样子的那一层（TG.wt，12-02）：按屏幕摆；航向带（镜头看的真方位）、十字下面的距离（米）、左边一列
+    local Wp = TG.wt
+    if Wp then
+      Wp.layout(vs)
+      Wp.rng.Text = string.format(G.L("%d 米", "%d m"), math.floor(slant + 0.5))
+      local lv2 = cam.CFrame.LookVector
+      local b = math.deg(math.atan2(lv2.X, -lv2.Z)) % 360
+      local k = Wp.tapeK
+      local ti, li = 0, 0
+      local hh = math.ceil((b - 13) / 2.5) * 2.5
+      while hh <= b + 13 and ti < #Wp.ticks do
+        ti += 1
+        local tk = Wp.ticks[ti]
+        local x = Wp.cx + (hh - b) * k
+        local major = math.abs(hh / 5 - math.floor(hh / 5 + 0.5)) < 1e-6
+        local len = (major and 0.022 or 0.012) * vs.Y
+        tk.Size = UDim2.fromOffset(2, len)
+        tk.Position = UDim2.fromOffset(x, Wp.tapeY + 0.018 * vs.Y + len / 2)
+        tk.Visible = true
+        if major and li < #Wp.labs then
+          li += 1
+          local lb = Wp.labs[li]
+          lb.Text = tostring(math.floor(hh % 360 + 0.5) % 360)
+          lb.Position = UDim2.fromOffset(x, Wp.tapeY)
+          lb.Visible = true
+        end
+        hh += 2.5
+      end
+      for i = ti + 1, #Wp.ticks do Wp.ticks[i].Visible = false end
+      for i = li + 1, #Wp.labs do Wp.labs[i].Visible = false end
+      local I = Wp.info
+      local thr = st.thrE or st.thr or 0
+      if thr > 100.5 then I.thr.val.Text, I.thr.val.TextColor3 = G.L("加力", "WEP"), RGB(255, 84, 70)
+      else I.thr.val.Text, I.thr.val.TextColor3 = string.format("%d %%", math.floor(thr + 0.5)), RGB(225, 228, 224) end
+      I.spd.val.Text = string.format("%d km/h", math.floor((st.spd or 0) / AD.M * 3.6 + 0.5))
+      I.alt.val.Text = string.format(G.L("%d 米", "%d m"), math.floor(pos.Y / AD.M + 0.5))
+      I.flr.val.Text = tostring(st.flares or 0)
+      I.chf.val.Text = tostring(st.flares or 0)
+    end
     local lv = cam.CFrame.LookVector
     TG.north.Rotation = -90 - math.deg(math.atan2(lv.X, -lv.Z))
     -- 投出去的弹还在飞：TTI 按它离瞄准点多远、多快；没投就按现在投下去要飞多久

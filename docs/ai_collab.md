@@ -1555,6 +1555,11 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     `DayNight NV_EV.hoggar`；`VehModels` 尾灯 SpotLight（Name Tail，朝后 120°，Range 按灯高）、View 投影子跳过 Tail；
     View stepVeh 远处（farPut）不看 w.vy；WtTank stepDI 字变了才写（SC.dic）；Perf 面板 hoggarFarStats 两秒一次；
     Optics `CreateEditableMesh / CreateEditableImage` 判空（预算满 → `failed[key] = os.clock() + 45` 冷却重试、建了一半的当场 Destroy），`G.opticFailed` 照冷却算
+  - 吊舱画面（用户截图「改成这个ui」，只改样子）：Fly `TG.wt`（WtPod 层：PodCrossOut / PodCrossIn / PodDiag / PodBracket / PodSquare / PodRange / PodHdgTick / PodHdgLabel /
+    PodInfoCap / PodInfoVal，`W.layout(vs)` 按屏幕高的比例摆，屏幕变了才重摆），tgpStep 里写航向带（2.5° 一刻、5° 一个数）、距离（米）、左边一列；
+    旧的 MFD 字和暗角 Visible = false（文字照旧更新，hud.lua 读 EoMode / EoHint 的字照旧过）；AREA 时跟踪框不画（正中小方框）；
+    电视模式 eoCC：亮度 −0.2、对比 0.12、Tint 214；DayNight：`G.fly.eo` 时 FogStart × 4、FogEnd × 2.5。测试 `podshot.lua`（shot= 出界面 JSON）
+  - UI 出错红条 12 秒没有新的就收起；Wt.lua G.wtShellHit、WtTank 的 `.plate` 也先判 table
   - 测试开关（只在 Studio）：workspace 属性 `DebugSP`（数）= 开局给这么多 SP（WtMatch `S(P)`，实战测飞机用）；`VoxRayAB = true` = HoggarFar 每次体素探测
     ReadVoxels 和往下的地形射线（终点 wlo + 0.25）都做、记不一致次数 / 各自耗时，F7 面板一行「vox probe A/B」（判法照旧用 ReadVoxels）
   - 没做（下一包）：voxNear 换射线（等 A/B 不一致是 0）、垫底层误判（按 World.underlay 的 9 点公式算 yTop、排除 [yTop−4, yTop] 那一层）；
