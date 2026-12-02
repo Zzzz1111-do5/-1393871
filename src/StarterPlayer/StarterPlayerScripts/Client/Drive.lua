@@ -2462,7 +2462,8 @@ function Drive.init(G)
       st.barrelI = bi
     end
     local mz = VD.muzzle(st.d, base, st.ty, st.gp, mzw, st.my, st.mp, bi)
-    -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标
+    -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标；
+    --   12-02 起也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」：服务器给导引一个替身目标，近炸把它打掉）
     local samTgt = nil
     if w.kind == "sam" then
       local fs = G.aaFcsState and G.aaFcsState()
@@ -2606,12 +2607,14 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
+    elseif k == Enum.KeyCode.R and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：R 是雷达选目标（AaFcs.lua，12-02），不测距
     elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（防空车的雷达开关是 0，AaFcs.lua；原来 Alt+R）
       if st.binoc then binoRange() else lase() end
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
     elseif k == Enum.KeyCode.C and not (G.interiorOn and G.interiorOn()) then   -- 车长望远镜（用户 11-27）
       G.driveBinoc()
+    elseif k == Enum.KeyCode.Q and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：Q 是雷达锁定 / 解锁（AaFcs.lua），不换弹种
     elseif k == Enum.KeyCode.Q then   -- 换弹种（穿甲 / 破甲 / 多用途……）
       cycleAmmo()
     elseif NUMK[k] and G.radioOpen and G.radioOpen() then   -- 无线电菜单开着（WtComms.lua，O）：数字键选无线电，不换弹

@@ -2772,6 +2772,11 @@ function Fly.init(G)
       if st.fm then st.fm.live = false end   -- 飞行物理按拉回来的姿态、速度重新起步
     elseif m.op == "rwr" then   -- 有导弹朝我来了
       st.rwrT = os.clock() + 4
+      -- 记下是哪一发（平显 WtFlight 给它画红菱形「导弹 x.x km」、顶上「规避导弹」，12-02 用户「包括敌导弹要有标识」）
+      if m.id ~= nil then
+        st.inMsl = st.inMsl or {}
+        st.inMsl[m.id] = os.clock() + 40
+      end
       if G.wtRwrEvent then G.wtRwrEvent("rwr", m) end   -- 战雷式雷达告警圆盘（WtFlight.lua）
       if G.playSound then G.playSound("capture", nil, 2.2) end
     elseif m.op == "rwrLock" then   -- 被敌机的雷达锁着（战雷的 RWR）：对方半秒报一次，停了一秒多就算丢了

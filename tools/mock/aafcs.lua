@@ -1,6 +1,6 @@
 -- 防空火控显示（模拟器）：python3 tools/mock/run.py tools/mock/aafcs.lua [veh=pgz07]
 --   用户 11-22：「高射炮加一个电子屏标记点位然后打」
---   ① 坐上防空车：一架敌机从前面横着飞过去——屏幕上给它画了框、写着型号和距离，左边的搜索雷达小圆屏上有个红点
+--   ① 坐上防空车：一架敌机从前面横着飞过去——扫描线扫过以后屏幕上给它画了框、写着型号和距离，左边的圆形雷达屏上有个红点
 --   ② 准星转过去：有提前量圈（在飞机的前面），准星压上去圈变绿
 --   ③ Q 雷达锁定：框变红、写「锁定」；炮塔自己跟着提前量点转（鼠标不动）
 --   ④ 按住左键开火：打得中（敌机掉血）
@@ -29,7 +29,7 @@ G.pushOne(P)
 R.run(1)
 local C = T.C
 if C.menuShown and C.menuShown() then C.menuEnter() end
-T.actAs(me, "deploy", "rifle", "camp")
+T.actAs(me, "deploy", "rifle", "base")   -- 12-02：阿哈加尔第三版从营地出生坐不上车（同 aaradar.lua）
 R.run(1.5)
 local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
 local Map = G.Map
@@ -54,12 +54,12 @@ local st = C.drive
 check(P.vehicle == e and st ~= nil, "坐上了 " .. VEH)
 if not st then T.summary() return end
 T.runUntil(function() return G.round.phase == "battle" end, 60)
--- 敌机：车头前面 700 格、高 330 格，横着从左往右飞（每秒 120 格）
+-- 敌机：车头前面 1300 格、高 450 格，横着从左往右飞（每秒 120 格）
 local base = st.root * CF(0, -def.H / 2, 0)
 local fwd = V3(base.LookVector.X, 0, base.LookVector.Z).Unit
 local right = V3(-fwd.Z, 0, fwd.X)
 local gy = Map.height(bx, bz)
-local p0 = V3(bx, gy + 330, bz) + fwd * 700 - right * 260
+local p0 = V3(bx, gy + 450, bz) + fwd * 1300 - right * 260   -- 12-02：搜索雷达有最近距离（07 式 300 米 ≈ 840 格），原来 700 格太近扫不到
 local foe = G.newEnt({ kind = "air", team = "atk", cat = "air", hp = 900, size = V3(16, 6, 24), cf = R.CFrame.lookAt(p0, p0 + right), air = true })
 foe.model:SetAttribute("Model", "j20")
 local fly = { p = p0, v = right * 120 }
@@ -76,7 +76,7 @@ local function lookAt(p)
   st.camPitch = clamp(math.asin(d.Y), -0.75, 0.6)
 end
 lookAt(fly.p)
-R.run(0.5)
+R.run(1.3)   -- 12-02 起雷达照战雷：扫描线扫过才发现（07 式一秒一圈），等一圈多
 local gui = me.PlayerGui:FindFirstChild("AaFcs")
 check(gui ~= nil and gui.Enabled, "火控显示开了")
 local fs = C.aaFcsState and C.aaFcsState()

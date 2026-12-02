@@ -303,6 +303,8 @@ function Ents.init(G)
     end)
     G.wtBlast = B0
     if not okE then error(errE, 0) end
+    -- 防空车拦截（12-02）：爆炸波及半径里的敌方导弹、炸弹、火箭弹打掉（地空导弹近炸、高炮空爆弹；G.munBlast 在下面「飞行中的弹」）
+    if G.munBlast and src and src.team then G.munBlast(pos, math.max(4, r * 0.7), src.team, src) end
     if G.onExplode then G.onExplode(pos, w, src) end
     if ownK then G.dmgK = nil end
   end
@@ -311,6 +313,66 @@ function Ents.init(G)
 
   local shots = {}   -- { pos, vel, w, src, grav, fuse, target, t, ignore, kind }
   G.shots = shots
+
+  -- 防空车拦截（用户 12-02「防空车拦截机制还原战雷 拦截导弹这些」，照战雷：防空车的炮弹 / 地空导弹打得下来袭的导弹、炸弹、火箭弹）：
+  --   G.killShot(s, p, src) 记下「被打掉了」，下一步 stepShots 收掉（客户端 shotEnd），空中一小团火，打的人收到「拦截」；
+  --   炮弹每一步按相对运动算离敌方弹药最近多远：< MUN_HIT 格（直接命中）就打掉，近炸 / 空爆的炮弹（w.prox）< MUN_PROX 格；
+  --   爆炸波及半径里的敌方弹药也打掉（G.munBlast，G.explode 调）。核弹不算（不拦截）
+  local MUN = { missile = true, bomb = true, rocket = true }
+  G.MUN_KINDS = MUN
+  local MUN_HIT, MUN_PROX = 2.4, 6
+  local function munOf(s, team)
+    return MUN[s.kind] == true and not s.killed and not s.gone and not (s.w and s.w.nuke) and s.src ~= nil and s.src.team ~= team
+  end
+  function G.killShot(s, p, src)
+    if not s or s.killed or s.gone then return false end
+    s.killed, s.killP = true, p or s.pos
+    G.fx({ k = "boom", p = s.killP, s = 0.45, r = 4, c = "msl" })
+    G.munKills = (G.munKills or 0) + 1   -- 测试用
+    local P = src and src.P
+    if P and P.pl then G.msg(P.pl, "info", "aa.munKill") end
+    return true
+  end
+  function G.munBlast(pos, r, team, src)
+    local n = 0
+    for _, s in ipairs(shots) do
+      if munOf(s, team) and (s.pos - pos).Magnitude <= r and G.killShot(s, s.pos, src) then n += 1 end
+    end
+    return n
+  end
+  -- 这一步炮弹（位置 a、位移 step）和弹药 m（这一步位移 m.vel·dt）离得最近多远、在哪：按相对运动算（都在动，只看步头会穿过去）
+  local function munHit(sh, step, dt, list)
+    local best, bestD, bestP = nil, math.huge, nil
+    local R = (sh.w and sh.w.prox) and MUN_PROX or MUN_HIT
+    for _, m in ipairs(list) do
+      if munOf(m, sh.src.team) then
+        local rel0 = sh.pos - m.pos
+        local dv = step - m.vel * dt
+        local tt = math.clamp(-rel0:Dot(dv) / math.max(dv:Dot(dv), 1e-6), 0, 1)
+        local d = (rel0 + dv * tt).Magnitude
+        if d < R and d < bestD then best, bestD, bestP = m, d, m.pos + m.vel * (dt * tt) end
+      end
+    end
+    return best, bestP
+  end
+  -- 地空导弹打导弹 / 炸弹（防空火控锁着的是「s<弹号>」）：给导引（Air.lua guideMissile）一个替身目标——它只读 alive、root 的 CFrame / Size / Parent、vel；
+  --   每一步跟着那发弹走，弹没了替身也「死」（导弹按弧线掉下去）
+  local proxies = {}
+  function G.shotProxy(id, team)
+    local n = type(id) == "string" and tonumber(string.match(id, "^s(%d+)$")) or nil
+    if not n then return nil end
+    local px = proxies[n]
+    if px and px.alive then return px end
+    for _, s in ipairs(shots) do
+      if s.id == n and munOf(s, team) then
+        px = { id = id, alive = true, air = true, mun = true, cat = "mun", team = s.src.team, shot = s, vel = s.vel,
+          root = { Parent = workspace, CFrame = CFrame.new(s.pos), Size = Vector3.new(2, 2, 6) } }
+        proxies[n] = px
+        return px
+      end
+    end
+    return nil
+  end
   local params = RaycastParams.new()
   params.FilterType = Enum.RaycastFilterType.Exclude
   params.IgnoreWater = false
@@ -423,7 +485,8 @@ function Ents.init(G)
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab })   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
+      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
+      tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
     return s
   end
 
@@ -447,11 +510,21 @@ function Ents.init(G)
   end
 
   local function stepShots(dt)
+    -- 这一帧在飞的敌方弹药（炮弹扫过它们就打掉）：没有就不查
+    local muns = nil
+    for _, s in ipairs(shots) do
+      if MUN[s.kind] and not s.killed and not (s.w and s.w.nuke) then
+        muns = muns or {}
+        muns[#muns + 1] = s
+      end
+    end
     for i = #shots, 1, -1 do
       local s = shots[i]
       s.t += dt
       local done = false
-      if G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
+      if s.killed then   -- 被防空车打掉了（G.killShot）：收掉
+        done = true
+      elseif G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
         done = true
       elseif s.step then   -- 自己带导引的弹（机载导弹、制导炸弹、火箭弹）：每步先由它改速度；返回 true 是已经炸了
         G.blastDir = s.vel   -- 导引弹自己引爆时（step 里调 G.explode）爆反按这个来向找块
@@ -470,6 +543,11 @@ function Ents.init(G)
             done = true
           end
         end
+      end
+      -- 炮弹扫过来袭的敌方弹药：打掉（防空车拦截，12-02）——这一发也就没了
+      if not done and muns and s.kind == "shell" and s.src and s.src.team then
+        local m, mp = munHit(s, s.vel * dt, dt, muns)
+        if m and G.killShot(m, mp, s.src) then done = true end
       end
       if not done then
         if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
@@ -644,8 +722,19 @@ function Ents.init(G)
         end
       end
       if done then
+        s.gone = true
         table.remove(shots, i)
         G.fx({ k = "shotEnd", id = s.id })
+      end
+    end
+    for n, px in pairs(proxies) do   -- 地空导弹的替身目标跟着那发弹走
+      local s = px.shot
+      if s.killed or s.gone then
+        px.alive = false
+        proxies[n] = nil
+      else
+        px.root.CFrame = CFrame.new(s.pos)
+        px.vel = s.vel
       end
     end
   end

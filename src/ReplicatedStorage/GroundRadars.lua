@@ -1,23 +1,48 @@
 -- 全面大战场（共用）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
---   客户端 AaFcs.lua（防空火控：只画雷达真的探测到的、雷达开关、雷达图标）、WtFlight.lua（飞行员的告警器：开着雷达、罩着自己的敌方防空车）、
+--   客户端 AaFcs.lua（防空火控：雷达屏、选目标、锁定）、WtFlight.lua（飞行员的告警器：开着雷达、罩着自己的敌方防空车）、
 --   服务器 GroundRadar.lua（开关、锁定转告）都按这张表
---   数照公开资料（搜索 / 跟踪雷达对战斗机的作用距离，拿不准的标「估」）；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
+--   12-02（用户「雷达开机要有一个扫描图 圆形的雷达图 不同雷达的能力要有不一样的区别 去查战雷的资料」「防空车拦截机制还原战雷 拦截导弹这些」）：
+--     照战雷 wiki「SPAA radars and sensors」和各车的雷达页补全——搜索雷达（转一圈几秒、扫描线扫过才发现、俯仰覆盖、最近能发现多近）、
+--     跟踪雷达（跟踪区 = 炮塔左右各几度、最近能锁多近、目标速度门），敌我识别，能不能看见 / 锁住导弹和炸弹（战雷 2025 年起防空车雷达能硬锁弹药）。
+--     战雷的数：猎豹 搜索 15 公里 / 阿尔比斯跟踪 15 公里、左右各 100°、最近 75 米、目标至少 15 米 / 秒；通古斯卡 1RL144 搜索 20 公里（最近 500 米、360°）、
+--       跟踪 16 公里、左右各 90°、至少 36 公里 / 时；铠甲-S1 搜索 50 公里（360° × 60°、2 秒一圈）、跟踪 30 公里、光电 23 公里；
+--       M163 的 AN/VPS-2 只有跟踪（测距）、7 公里、最近 100 米、炮塔转到哪跟到哪；M-SHORAD 的 RPS-42 四块阵面 360°、30 公里、最近 100 米。
+--     战雷里没有的（07 式、625、LD-2000、密集阵、爱国者）按公开资料估，写「估」
+--   数照公开资料 / 战雷；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
 --   字段：km 搜索雷达作用距离（公里；没有搜索雷达的写 nil）、tkm 跟踪雷达（能锁）的作用距离、rwr 敌方告警器上的代号、
---     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字
+--     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字；
+--     per 搜索雷达转一圈几秒（扫描线扫过才更新）；sec 扇区雷达（不转一圈，车头左右各几度来回扫：爱国者的相控阵）；
+--     el 搜索的俯仰上限°（「360 × 15」：再高的看不见，跟踪雷达还跟得住）；smin 搜索最近（公里）；
+--     arc 跟踪区：炮塔左右各几度（≥ 180 = 炮塔转到哪跟到哪）；tmin 跟踪最近（米）；vmin 跟踪 / 搜索的目标速度门（米 / 秒，贴地低于它被滤掉）；
+--     iff 敌我识别（友机标一道横线、不能选不能锁）；mun 看得见、锁得住导弹 / 炸弹（拦截，战雷的「弹药」那一类）；
+--     eo 光电 / 红外跟踪（公里：雷达关着也能锁，不发射、敌方告警器不响）
 local GR = {}
 GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格）
+GR.M = 2.8    -- 1 米多少格
+GR.MUN_K = 0.45   -- 导弹、炸弹截面小：发现 / 锁定距离乘几
+GR.LOW = 100      -- 贴地多少米以下算在地杂波里（速度门、多路径：战雷 wiki「about 100 m above ground」）
 
 GR.DEF = {
-  gepard1a1 = { km = 15, tkm = 15, rwr = "GEP", notch = 22, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
-  gepard1a2 = { km = 15, tkm = 15, rwr = "GEP", notch = 20, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
-  pgz07 = { km = 15, tkm = 12, rwr = "P07", notch = 22, name = "07 式自行高炮搜索 / 跟踪雷达（估）", en = "Type 07 search / tracking radar (est.)" },
-  pgl625 = { km = 12, tkm = 10, rwr = "625", notch = 22, name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
-  pantsir = { km = 36, tkm = 24, rwr = "S1", notch = 18, name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
-  ld2000 = { km = 15, tkm = 10, rwr = "LD", notch = 22, name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
-  mshorad = { km = 20, tkm = 15, rwr = "MSH", notch = 18, name = "RPS-42 半球雷达", en = "RPS-42 hemispheric radar" },
-  cram = { km = 5.5, tkm = 5, rwr = "CRM", notch = 25, name = "密集阵 Ku 波段搜索 / 跟踪雷达", en = "Phalanx Ku-band search / track radar" },
-  patriot = { km = 100, tkm = 70, rwr = "PAT", notch = 15, name = "AN/MPQ-65 相控阵雷达", en = "AN/MPQ-65 phased-array radar" },
-  m163 = { km = nil, tkm = 5, rwr = "VUL", notch = 30, name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
+  gepard1a1 = { km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 22,
+    name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
+  gepard1a2 = { km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 20,
+    name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
+  pgz07 = { km = 15, tkm = 12, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "P07", notch = 22,
+    name = "07 式自行高炮搜索 / 跟踪雷达（估）", en = "Type 07 search / tracking radar (est.)" },
+  pgl625 = { km = 12, tkm = 10, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "625", notch = 22,
+    name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
+  pantsir = { km = 50, tkm = 30, per = 2, el = 60, smin = 0.5, arc = 90, tmin = 200, vmin = 10, iff = true, mun = true, eo = 23, rwr = "S1", notch = 18,
+    name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
+  ld2000 = { km = 12, tkm = 9, per = 1, el = 30, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, eo = 8, rwr = "LD", notch = 22,
+    name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
+  mshorad = { km = 30, tkm = 30, per = 1, el = 60, smin = 0.1, arc = 180, tmin = 100, vmin = 12, iff = true, mun = true, eo = 10, rwr = "MSH", notch = 18,
+    name = "RPS-42 半球雷达（四块阵面）", en = "RPS-42 hemispheric radar (4 panels)" },
+  cram = { km = 5.5, tkm = 5, per = 0.5, el = 85, smin = 0.1, arc = 180, tmin = 50, vmin = 20, iff = true, mun = true, rwr = "CRM", notch = 25,
+    name = "密集阵 Ku 波段搜索 / 跟踪雷达（估）", en = "Phalanx Ku-band search / track radar (est.)" },
+  patriot = { km = 100, tkm = 70, sec = 60, per = 1.5, el = 70, smin = 1, arc = 60, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "PAT", notch = 15,
+    name = "AN/MPQ-65 相控阵雷达（扇区，估）", en = "AN/MPQ-65 phased-array radar (sector, est.)" },
+  m163 = { km = nil, tkm = 7, arc = 180, tmin = 100, vmin = 30, iff = false, mun = false, rwr = "VUL", notch = 30,
+    name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
 }
 -- 这一型的雷达（量程换成格）；没有雷达返回 nil
 local cache = {}
@@ -27,11 +52,18 @@ function GR.of(id)
   if c ~= nil then return c or nil end
   local d = GR.DEF[id]
   if not d then cache[id] = false return nil end
+  local M = GR.M
   c = {
     id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm,
     search = d.km ~= nil,
     range = d.km and math.floor(GR.K * math.sqrt(d.km)) or 0,       -- 搜索雷达看得到多远（格）
     track = math.floor(GR.K * math.sqrt(d.tkm or d.km or 1)),       -- 能锁多远（格）
+    per = d.per or 1, sec = d.sec, el = d.el or 30,
+    smin = (d.smin or 0.3) * 1000 * M,                               -- 搜索最近（格）
+    arc = d.arc or 180, tmin = (d.tmin or 100) * M,                  -- 跟踪区（炮塔左右各几度）、跟踪最近（格）
+    vmin = (d.vmin or 15) * M,                                       -- 速度门（格 / 秒）
+    iff = d.iff == true, mun = d.mun == true,
+    eo = d.eo and math.floor(GR.K * math.sqrt(d.eo)) or nil,         -- 光电跟踪（格）
   }
   c.emit = math.max(c.range, c.track)   -- 敌方告警器收得到多远（开着雷达就在发射）
   cache[id] = c
