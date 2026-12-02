@@ -3015,7 +3015,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 05:09 68f1b45"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 06:04 e9ea0e9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -12993,7 +12993,7 @@ add("coach.card.arty.3", "右键放大看落点，空格离开", "RMB to zoom in
 add("coach.gearAuto", "起落架已自动收起", "Gear retracted")
 -- 地形没烘焙的提示（只在 Studio 里出：Client/Stream.lua；用户 12-01「然后就是游戏现在非常的卡」）
 add("sys.unbaked", "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了", "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).")
-add("sys.perfAuto", "帧率低：左边是性能面板（按 F7 关，Mac 上是 Fn+F7）——截个图就知道卡在哪", "Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes.")
+add("sys.perfAuto", "帧率低：左边是性能面板（按 ` 键关，Esc 下面那个）——截个图就知道卡在哪", "Low frame rate: the performance panel is on the left (press ` below Esc to hide it). A screenshot of it shows where the time goes.")
 -- 导弹视角小窗（MslCam.lua）
 add("mcam.title", "导弹视角 · {1}", "WEAPON CAM · {1}")
 add("mcam.hit", "命中", "HIT")
@@ -33715,7 +33715,7 @@ return {
     ["sw.tlam"] = "戰斧（海上打擊型）",
     ["sw.yj18"] = "鷹擊-18 反艦導彈",
     ["sw.yj83"] = "鷹擊-83 反艦導彈",
-    ["sys.perfAuto"] = "幀率低：左邊是效能面板（按 F7 關，Mac 上是 Fn+F7）——截個圖就知道卡在哪",
+    ["sys.perfAuto"] = "幀率低：左邊是效能面板（按 ` 鍵關，Esc 下面那個）——截個圖就知道卡在哪",
     ["sys.unbaked"] = "地形還沒烘焙：伺服器正在後臺生成地形，這幾分鐘會卡、地面一塊塊出現。停止遊戲，等輸出視窗出現「烘焙完了」後儲存（⌘S），之後就不會了",
     ["tac.brand"] = "TAC-PAD · 單兵終端",
     ["tac.call"] = "呼叫",
@@ -35712,12 +35712,23 @@ end
 local function zoneWrap()
   if not Map.Zones then return end
   local inR = Zones.inRange
+  -- 训练场那一块的框直接在这里比（同 Zones.inRange；12-02 卡顿排查：取地形高度全图几十处在用，原来每次多调一层 inRange）
+  local box = Zones.RBOX
+  local abs = math.abs
   for _, k in ipairs({ "height", "ground", "isLand", "slope", "flatW", "material", "navBlocked", "roadDist" }) do
     local f, g = Map[k], Range[k]
     if type(f) == "function" and type(g) == "function" then
-      Map[k] = function(x, z, ...)
-        if type(x) == "number" and type(z) == "number" and inR(x, z) then return g(x, z, ...) end
-        return f(x, z, ...)
+      if box then
+        local rx, rz, rb = box.x, box.z, box.b
+        Map[k] = function(x, z, ...)
+          if type(x) == "number" and type(z) == "number" and abs(x - rx) <= rb and abs(z - rz) <= rb then return g(x, z, ...) end
+          return f(x, z, ...)
+        end
+      else
+        Map[k] = function(x, z, ...)
+          if type(x) == "number" and type(z) == "number" and inR(x, z) then return g(x, z, ...) end
+          return f(x, z, ...)
+        end
       end
     end
   end
@@ -35851,8 +35862,9 @@ local function rng(seed)
 end
 
 ---------------------------------------------------------------- 高度（整张图一张面：沙丘地块）
-local natural = HT.natural
-local function heightAt(x, z) return natural(x, z, 0) end
+-- 同 HT.natural(x, z, 0)（地块最低处 + 沙丘高）：直接调沙丘的取高函数（12-02：每次取地形高度少一层函数）
+local DTh, HBASE = HT.DT.h, HT.PLAIN
+local function heightAt(x, z) return HBASE + DTh(x, z, 0) end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
 function Map.groundAir(x, z) return heightAt(x, z) end
@@ -36368,8 +36380,9 @@ do
   LX, LY, LZ = LX / l, LY / l, LZ / l
 end
 
+local RUNWAYS = { "AIRFIELD", "AFIELD2" }   -- 12-02：原来每个像素现建这张表（一块细节块一万六千次）
 local function runwayAt(Map, x, z)
-  for _, k in ipairs({ "AIRFIELD", "AFIELD2" }) do
+  for _, k in ipairs(RUNWAYS) do
     local A = Map[k]
     if A and A.len and math.abs(x - A.x) <= A.len / 2 and math.abs(z - A.z) <= (A.wid or 90) / 2 then return true end
   end
@@ -47284,6 +47297,7 @@ Z.MENU = CFrame.new(-200000, 900, 30000)
 
 local abs = math.abs
 local RX, RZ, RB = Z.RANGE.x, Z.RANGE.z, Z.RANGE.PLAY + 8000
+Z.RBOX = { x = RX, z = RZ, b = RB }   -- Map.lua 的分派包装直接按这个框比（12-02：每次取地形高度少一层函数）
 
 -- 这一点在不在训练场那一块（作战区再往外 8000 格都算：掉头的弯、炮弹飞出去也还是训练场）
 function Z.inRange(x, z)
@@ -64912,7 +64926,7 @@ local function chunkProfile(x0, z0)
 end
 -- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
 --   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
-local voxPool, hsPool = {}, {}
+local voxPool, hsPool, colPool = {}, {}, {}
 local function voxArrays(N, NY)
   local key = N * 4096 + NY
   local a = voxPool[key]
@@ -64957,17 +64971,21 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local lo, anyShell = nil, false
   if shellCol then
     lo = table.create(N * N, false)
-    local function hAt(i, k)
-      if i >= 0 and i < N and k >= 0 and k < N then return hs[i * N + k + 1] end
-      return hfun(x0 + (i + 0.5) * RES, z0 + (k + 0.5) * RES)
-    end
+    -- 四邻的高：块里的查表，块外的现算（12-02：原来每列四次走一个带边界判断的小函数）
+    local min = math.min
     for i = 0, N - 1 do
       local x = x0 + (i + 0.5) * RES
+      local r = i * N
       for k = 0, N - 1 do
-        local h = hs[i * N + k + 1]
-        if shellCol(x, z0 + (k + 0.5) * RES, h) then
-          local m = math.min(h, hAt(i - 1, k), hAt(i + 1, k), hAt(i, k - 1), hAt(i, k + 1))
-          lo[i * N + k + 1] = m - SHELL
+        local h = hs[r + k + 1]
+        local z = z0 + (k + 0.5) * RES
+        if shellCol(x, z, h) then
+          local hl = (i > 0) and hs[r - N + k + 1] or hfun(x - RES, z)
+          local hr = (i < N - 1) and hs[r + N + k + 1] or hfun(x + RES, z)
+          local hd = (k > 0) and hs[r + k] or hfun(x, z - RES)
+          local hu = (k < N - 1) and hs[r + k + 2] or hfun(x, z + RES)
+          local m = min(h, hl, hr, hd, hu)
+          lo[r + k + 1] = m - SHELL
           anyShell = true
           if m - SHELL < ymin then ymin = m - SHELL end
         end
@@ -64997,6 +65015,15 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local M, O = voxArrays(N, NY)
   local Water, Air, Sand, Ground, Rock = MAT.Water, MAT.Air, MAT.Sand, MAT.Ground, MAT.Rock
   local Grass, Leafy = MAT.Grass, MAT.LeafyGrass
+  -- 一行（同一个 i）先按列把材质、最上面那层、壳的下沿算好，再一层一层填（同一层的一行是一张表：每个体素少查两层表）——
+  --   12-02 卡顿排查：没烘焙时边玩边写、插件烘焙都走这里；写出来的跟原来逐个体素一样
+  local C = colPool[N]
+  if not C then
+    C = { top = table.create(N), under = table.create(N), jT = table.create(N), oT = table.create(N), sl = table.create(N), h = table.create(N) }
+    colPool[N] = C
+  end
+  local cTop, cUnder, cJT, cOT, cSL, cH = C.top, C.under, C.jT, C.oT, C.sl, C.h
+  local min = math.min
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
     for k = 0, N - 1 do
@@ -65016,23 +65043,30 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
       -- 最上面那层：序号 jT、占有率 oT（按开服量的网格器对照表，地面画出来正好在 h；没量出来同原来的写法）
       local jT, oT = surfAt(h, calFor(top))
       local sl = lo and lo[i * N + k + 1]   -- 壳的下沿（雪山山脚）：再往下是空的
-      for j = 0, NY - 1 do
-        local ja = yb0 + j
-        local yb = ja * RES
-        local m, o
-        if sl and ja < jT and yb + RES <= sl then
-          m, o = Air, 0
-        elseif ja < jT then
-          m, o = (yb + RES > h - 5) and top or under, 1
-        elseif ja == jT and oT > 0 then
-          m, o = top, math.min(oT, 1)
-        elseif yb + RES <= 0 then
-          m, o = Water, 1
+      cTop[k + 1], cUnder[k + 1], cJT[k + 1], cOT[k + 1], cSL[k + 1], cH[k + 1] = top, under, jT, oT, sl or false, h
+    end
+    local Mi, Oi = M[i + 1], O[i + 1]
+    for j = 0, NY - 1 do
+      local ja = yb0 + j
+      local yb = ja * RES
+      local wet = yb + RES <= 0
+      local Mj, Oj = Mi[j + 1], Oi[j + 1]
+      for k = 1, N do
+        local jT = cJT[k]
+        if ja < jT then
+          local sl = cSL[k]
+          if sl and yb + RES <= sl then
+            Mj[k], Oj[k] = Air, 0
+          else
+            Mj[k], Oj[k] = (yb + RES > cH[k] - 5) and cTop[k] or cUnder[k], 1
+          end
+        elseif ja == jT and cOT[k] > 0 then
+          Mj[k], Oj[k] = cTop[k], min(cOT[k], 1)
+        elseif wet then
+          Mj[k], Oj[k] = Water, 1
         else
-          m, o = Air, 0
+          Mj[k], Oj[k] = Air, 0
         end
-        M[i + 1][j + 1][k + 1] = m
-        O[i + 1][j + 1][k + 1] = o
       end
     end
   end
@@ -94710,7 +94744,7 @@ function Hud.init(G)
     end
     if root and (root.Parent == box or (P.miniClip ~= nil and root.Parent == P.miniClip)) and G.mapUV then
       if G.mapTheme then G.mapTheme("mini") end
-      if G.mapFocus then G.mapFocus(pos.X, pos.Z, curR) end   -- 身边画细节块（MapUI 的卫星图）
+      if G.mapFocus then G.mapFocus(pos.X, pos.Z, curR, MS) end   -- 身边画细节块（MapUI 的卫星图；MS：小地图多宽，细节块按屏幕上多大画多细）
       local u, v = G.mapUV(pos.X, pos.Z)
       root.AnchorPoint = V2(0, 0)
       root.Size = UDim2.fromOffset(ZOOM, ZOOM)
@@ -107611,6 +107645,8 @@ function MapUI.init(G)
     return true
   end
   local baseLab = nil
+  local baseInfo = {}    -- [底图的 ImageLabel] = { lab, img, key = 地图|范围, done = 画完了 }
+  local baseCache = {}   -- [地图|范围] = 同上（画完了、换走时藏起来的）
   local satGen = 0
   -- 提前烘好的卫星图（用户 11-29「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」）：上线的游戏里 EditableImage 要实名 +
   --   游戏设置 → 安全里开「允许网格 / 图像 API」，客户端还有内存上限（Studio 都没有），画不出来就是紫黑的错误贴图。
@@ -107677,6 +107713,12 @@ function MapUI.init(G)
     end
     -- 现画的（Studio 里先画上的底图、细节块）收起来
     if baseLab then baseLab:Destroy() baseLab = nil end
+    for k, e in pairs(baseCache) do   -- 现画过、留着的底图也不要了
+      baseCache[k] = nil
+      e.lab:Destroy()
+      pcall(function() e.img:Destroy() end)
+    end
+    table.clear(baseInfo)
     for key0, t in pairs(tiles) do
       if t.lab then t.lab:Destroy() end
       if t.img then pcall(function() t.img:Destroy() end) end
@@ -107696,11 +107738,44 @@ function MapUI.init(G)
     satReady = false
     bands.Visible = true
     clearBaked()
-    if baseLab then baseLab:Destroy() baseLab = nil end
+    -- 画好的底图按「哪张图 + 哪个范围」留着（12-02 卡顿排查：上飞机地图范围换成整张大图、下飞机换回交战区，原来每换一次
+    --   512 × 512 的底图就从头算一遍）：换走时藏起来，换回来直接用；换了别的地图的扔掉
+    local want = tostring(Map.id) .. "|" .. (airView and "air" or "ui")
+    if baseLab then
+      local e = baseInfo[baseLab]
+      if e and e.done and e.key ~= want then
+        baseLab.Visible = false
+        baseCache[e.key] = e
+      else
+        baseInfo[baseLab] = nil
+        local oi = e and e.img
+        baseLab:Destroy()
+        if oi then pcall(function() oi:Destroy() end) end
+      end
+      baseLab = nil
+    end
+    for k, e in pairs(baseCache) do
+      if string.sub(k, 1, #tostring(Map.id) + 1) ~= tostring(Map.id) .. "|" then
+        baseCache[k] = nil
+        baseInfo[e.lab] = nil
+        e.lab:Destroy()
+        pcall(function() e.img:Destroy() end)
+      end
+    end
     task.spawn(function()
       task.wait(delay or 1)   -- 开局别的先跑
       if my ~= satGen then return end
       if useBaked() then return end
+      local hit = isStudio and baseCache[want]
+      if hit then   -- 这个范围画过：拿出来用
+        baseCache[want] = nil
+        baseLab = hit.lab
+        baseLab.Visible = true
+        baseInfo[baseLab] = hit
+        satReady = true
+        bands.Visible = false
+        return
+      end
       -- 导入的块可能还在往下传（进服头几秒）：一边等一边照旧（Studio 现画、上线的游戏是色块），等到了换上
       task.spawn(function()
         for _ = 1, 60 do
@@ -107722,7 +107797,10 @@ function MapUI.init(G)
         return
       end
       baseLab = lab
+      local e = { lab = lab, img = img, key = want, done = false }
+      baseInfo[lab] = e
       if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen and not baked end) and not baked then
+        e.done = true
         satReady = true
         bands.Visible = false
       end
@@ -107735,20 +107813,42 @@ function MapUI.init(G)
   local TILE = 800
   local focusX, focusZ = nil, nil
   local function key(tx, tz) return tx * 100000 + tz end
-  function G.mapFocus(x, z, radius)
+  -- 细节块画多细（12-02 卡顿排查：开喷气机时小地图半边 9000 格，一块 800 格在 216 像素的小地图上只有十来个像素，
+  --   原来照样按 128 × 128 一个像素一个像素算——飞着几乎每帧都在用满 3 毫秒画看不出来的细节）：
+  --   按这一块在屏幕上有多大算（× 3：高分屏两倍、界面缩放再留一半余量），取 32 / 64 / 128（触屏最多 80）——屏幕上看着一样细；
+  --   之后放大了（下了飞机、开坦克）粗的那块按细的重画一遍（画好了再换上，换之前照旧显示粗的）
+  local function wantPx(radius, msPx)
+    local disp = TILE / (2 * math.max(radius or 600, 1)) * (msPx or 216) * 3
+    if disp <= 32 then return 32 end
+    if disp <= 64 then return 64 end
+    return TPX
+  end
+  function G.mapFocus(x, z, radius, msPx)
     if not satReady or baked then return end   -- 用着烘好的图：不用现画细节块
     focusX, focusZ = x, z
+    local px = math.min(wantPx(radius, msPx), TPX)
     local R = math.min((radius or 600) * 1.5, TILE * 2.5)
     local now = os.clock()
     for tz = math.floor((z - R - Z0) / TILE), math.floor((z + R - Z0) / TILE) do
       for tx = math.floor((x - R - X0) / TILE), math.floor((x + R - X0) / TILE) do
         local k = key(tx, tz)
         local t = tiles[k]
-        if t then t.used = now elseif not queue[k] then queue[k] = { tx = tx, tz = tz } end
+        local q = queue[k]
+        if t then
+          t.used = now
+          if not t.sea and (t.px or TPX) < px then   -- 画粗了：按现在要的细重画
+            if not q then queue[k] = { tx = tx, tz = tz, px = px } elseif q.px < px then q.px = px end
+          end
+        elseif not q then queue[k] = { tx = tx, tz = tz, px = px }
+        elseif q.px < px then q.px = px end
       end
     end
   end
   G.mapSatState = function() return imgOK, satReady, nTiles end   -- 测试用
+  G.mapTilePx = function(x, z)   -- 测试用：这一点所在的细节块画了多细（没有 nil）
+    local t = tiles[key(math.floor((x - X0) / TILE), math.floor((z - Z0) / TILE))]
+    return t and t.px or nil
+  end
   task.spawn(function()
     while true do
       local pick, pk, best = nil, nil, math.huge
@@ -107765,7 +107865,27 @@ function MapUI.init(G)
       else
         queue[pk] = nil
         local x0, z0 = X0 + pick.tx * TILE, Z0 + pick.tz * TILE
-        if not Paint.hasLand(Map, x0, z0, TILE) then
+        local px = math.min(pick.px or TPX, TPX)
+        local cur = tiles[pk]
+        if cur and not cur.sea and cur.img and (cur.px or TPX) < px then
+          -- 粗的换细的：另画一张（不显示），画完了再换上；画的时候这块被扔了 / 换了图就作罢
+          local img = newImage(px)
+          if img then
+            local done = paintInto(img, { x0 = x0, z0 = z0, step = TILE / px, w = px, h = px, detail = true, exag = 1.5 }, function() return tiles[pk] == cur end)
+            local u0, v0 = toUV(x0, z0)
+            local lab = (done and tiles[pk] == cur) and satLabel(img, u0, v0, TILE / SPAN, 2) or nil
+            if lab then
+              cur.lab:Destroy()
+              local oi = cur.img
+              pcall(function() oi:Destroy() end)
+              cur.img, cur.lab, cur.px = img, lab, px
+            else
+              pcall(function() img:Destroy() end)
+            end
+          end
+        elseif cur then
+          -- 已经有了（排队的时候按更细的要了、后来又不用那么细了）：不用再画
+        elseif not Paint.hasLand(Map, x0, z0, TILE) then
           tiles[pk] = { sea = true, used = os.clock() }
         else
           -- 太多了：扔掉最久没用的那块
@@ -107781,14 +107901,14 @@ function MapUI.init(G)
               nTiles -= 1
             end
           end
-          local img = newImage(TPX)
+          local img = newImage(px)
           local u0, v0 = toUV(x0, z0)
           local lab = img and satLabel(img, u0, v0, TILE / SPAN, 2)
           if lab then
-            local t = { img = img, lab = lab, used = os.clock() }
+            local t = { img = img, lab = lab, used = os.clock(), px = px }
             tiles[pk] = t
             nTiles += 1
-            paintInto(img, { x0 = x0, z0 = z0, step = TILE / TPX, w = TPX, h = TPX, detail = true, exag = 1.5 }, function() return tiles[pk] == t end)
+            paintInto(img, { x0 = x0, z0 = z0, step = TILE / px, w = px, h = px, detail = true, exag = 1.5 }, function() return tiles[pk] == t end)
           end
         end
         task.wait()
@@ -107893,6 +108013,7 @@ function MapUI.init(G)
   -- 上了飞机 / 下了飞机：地图范围在整张图和坦克那一块之间换
   game:GetService("RunService").Heartbeat:Connect(function()
     local want = (G.fly ~= nil) and Map.AIRBOX ~= nil
+    if G.mapAirTest ~= nil then want = G.mapAirTest and Map.AIRBOX ~= nil end   -- 测试用：不出飞机也能换范围
     if want ~= airView then
       airView = want
       rebuildAll()
@@ -111394,6 +111515,28 @@ function Perf.init(G)
       lines[#lines + 1] = string.format(L("物理 %s 毫秒 · 心跳 %s 毫秒 · 内存 %d MB", "physics %s ms · heartbeat %s ms · memory %d MB"),
         f1(phys or 0), f1(hb or 0), math.floor(mem or 0))
     end
+    -- 内存按类（12-02：用户截图内存 6.4 GB，看不出是地形、贴图还是别的）：最大的五类
+    if Stats and mem then
+      local TAGS = {
+        { "TerrainVoxels", "地形体素", "terrain voxels" }, { "GraphicsTerrain", "地形画面", "terrain gfx" },
+        { "GraphicsTexture", "贴图", "textures" }, { "GraphicsMeshParts", "网格", "meshes" }, { "GraphicsParts", "零件画面", "part gfx" },
+        { "GraphicsSolidModels", "合体零件", "solid models" }, { "GraphicsSpatialHash", "画面索引", "spatial hash" },
+        { "GraphicsParticles", "粒子", "particles" }, { "PhysicsCollision", "碰撞", "collision" }, { "PhysicsParts", "物理零件", "physics parts" },
+        { "Instances", "实例", "instances" }, { "LuaHeap", "Lua", "Lua" }, { "Signals", "信号", "signals" }, { "Gui", "界面", "GUI" },
+        { "Sounds", "声音", "sounds" }, { "Animation", "动画", "animation" }, { "Navigation", "寻路", "navigation" }, { "Internal", "引擎内部", "internal" },
+      }
+      local rows = {}
+      for _, t in ipairs(TAGS) do
+        local ok, v = pcall(function() return Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag[t[1]]) end)
+        if ok and type(v) == "number" and v >= 1 then rows[#rows + 1] = { n = zh and t[2] or t[3], v = v } end
+      end
+      table.sort(rows, function(a, b) return a.v > b.v end)
+      if #rows > 0 then
+        local bits = {}
+        for i = 1, math.min(6, #rows) do bits[#bits + 1] = string.format("%s %d", rows[i].n, math.floor(rows[i].v + 0.5)) end
+        lines[#lines + 1] = L("内存分项（MB）", "memory (MB) ") .. table.concat(bits, " · ")
+      end
+    end
     local rx, tx = stat("DataReceiveKbps"), stat("DataSendKbps")
     if rx then lines[#lines + 1] = string.format(L("网络 收 %s KB/s · 发 %s KB/s", "network in %s KB/s · out %s KB/s"), f1(rx), f1(tx or 0)) end
     local rc, rg = stat("RenderCPUFrameTime"), stat("RenderGPUFrameTime")
@@ -111465,7 +111608,7 @@ function Perf.init(G)
       end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end
     end
-    lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
+    lines[#lines + 1] = L("按 ` 键（Esc 下面那个）关掉这个面板", "press ` (below Esc) to hide this panel")
     box.Text = table.concat(lines, "\n")
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
@@ -113808,6 +113951,44 @@ function Scenery.init(G)
   end
   local stats = { cells = 0, items = 0, live = 0, made = 0, genMs = 0 }
   G.sceneryStats = stats
+  -- byKey / tris（每一版摆了多少株、原模型一共多少三角形：调距离、测试看）谁读才现算（12-02 卡顿排查）——
+  --   原来每次更新（飞着的时候一秒十几次）都把所有格子再走一遍算它；性能面板不读这两项
+  local function countKinds()
+    local byKey, tris = {}, 0
+    for _, c in pairs(cells) do
+      for _, layer in ipairs(LAYERS) do
+        for _, it in ipairs(c[layer] or {}) do
+          if it.cur then
+            byKey[it.cur] = (byKey[it.cur] or 0) + 1
+            tris += (META[it.cur] and META[it.cur].tris or 0)
+          end
+        end
+      end
+    end
+    return byKey, tris
+  end
+  setmetatable(stats, { __index = function(t, k)
+    if k == "byKey" or k == "tris" then
+      local b, tr = countKinds()
+      rawset(t, "byKey", b)
+      rawset(t, "tris", tr)
+      return rawget(t, k)
+    end
+    return nil
+  end })
+  -- 由近到远的格子偏移（按格子中心的距离排好；半径变了才重排）：原来每次更新现建五千多个小表再整体排序
+  local offs, offsRc = nil, -1
+  local function offsetsFor(rc)
+    if offsRc == rc then return offs end
+    local list = {}
+    for dz = -rc, rc do
+      for dx = -rc, rc do list[#list + 1] = { dx, dz, dx * dx + dz * dz } end
+    end
+    table.sort(list, function(a, b) return a[3] < b[3] end)
+    offs, offsRc = list, rc
+    return list
+  end
+  local gen = 0   -- 第几次更新（格子上记着最近一次在范围里是哪一次：不再每次新建一张「这次见过哪些格子」的表）
 
   -- 车压着的草、花、灌木、石头不画（用户：坦克都卡在地底下——草丛一丛 2～3.5 格高、石头半埋，原来照样从车身里长出来，
   --   履带、车体下半截全被盖住，夜视里看着就像车陷在地里）。车的占地（长宽各放 3 格）按车头方向算；树不管（车从树林穿过去照旧）
@@ -113873,10 +114054,15 @@ function Scenery.init(G)
     local ccx, ccz = math.floor(cp.X / CELL), math.floor(cp.Z / CELL)
     local rc = math.ceil(maxR / CELL) + 1
     local changes = 0
-    local seen = {}
-    -- 由近到远：先摆近的（预算用完了远处下次再说）
+    gen += 1
+    local myGen = gen
+    -- 由近到远：先摆近的（预算用完了远处下次再说）。放大看（瞄准镜、吊舱）时照原来的办法现排（要按放大后的远近插队），
+    --   平时按排好的偏移走（offsetsFor）
+    local useOrder = focus ~= nil
     local order = {}
     local inOrder = {}
+    local fp, fz, FR = nil, 1, 0   -- 放大看的那一点、倍率、范围（下面逐株算远近也要用）
+    if useOrder then
     for dz = -rc, rc do
       for dx = -rc, rc do
         local x0, z0 = (ccx + dx) * CELL, (ccz + dz) * CELL
@@ -113890,7 +114076,6 @@ function Scenery.init(G)
       end
     end
     -- 放大看的那一点：四周 FR 格以内的格子按「离镜头的距离 ÷ 倍率」算远近（排进同一个由近到远的队）
-    local fp, fz, FR = nil, 1, 0
     if focus then
       fp, fz = focus.p, focus.zoom
       FR = math.clamp(maxR * 0.5, 240, 700)
@@ -113917,15 +114102,29 @@ function Scenery.init(G)
       end
     end
     table.sort(order, function(a, b) return a[3] < b[3] end)
-    for _, o in ipairs(order) do
-      local cx, cz, dCell = o[1], o[2], o[3]
+    end
+    local offL = (not useOrder) and offsetsFor(rc) or nil
+    for oi = 1, useOrder and #order or #offL do
+      local cx, cz, dCell
+      if useOrder then
+        local o = order[oi]
+        cx, cz, dCell = o[1], o[2], o[3]
+      else
+        local o = offL[oi]
+        cx, cz = ccx + o[1], ccz + o[2]
+        local x0, z0 = cx * CELL, cz * CELL
+        local ex = math.max(x0 - cp.X, 0, cp.X - (x0 + CELL))
+        local ez = math.max(z0 - cp.Z, 0, cp.Z - (z0 + CELL))
+        dCell = math.sqrt(ex * ex + ez * ez)
+      end
+      if dCell < maxR then
       local key = cellKey(cx, cz)
-      seen[key] = true
       local c = cells[key]
       if not c then
         c = { cx = cx, cz = cz }
         cells[key] = c
       end
+      c.gen = myGen
       for _, layer in ipairs(LAYERS) do
         if dCell < LAYER_R[layer] then
           local list = c[layer]
@@ -113970,10 +114169,11 @@ function Scenery.init(G)
           end
         end
       end
+      end   -- if dCell < maxR
     end
     -- 远得不在范围里的格子：收回、扔掉（再回来重新算）
     for key, c in pairs(cells) do
-      if not seen[key] then
+      if c.gen ~= myGen then
         for _, layer in ipairs(LAYERS) do
           for _, it in ipairs(c[layer] or {}) do if it.inst then give(it.inst) it.inst = nil end end
         end
@@ -113988,19 +114188,7 @@ function Scenery.init(G)
     local n = 0
     for _ in pairs(cells) do n += 1 end
     stats.cells, stats.live, stats.made = n, nLive, nMade
-    -- 按版本数：摆出来多少株、原模型的话一共多少三角形（调距离用）
-    local byKey, tris = {}, 0
-    for _, c in pairs(cells) do
-      for _, layer in ipairs(LAYERS) do
-        for _, it in ipairs(c[layer] or {}) do
-          if it.cur then
-            byKey[it.cur] = (byKey[it.cur] or 0) + 1
-            tris += (META[it.cur] and META[it.cur].tris or 0)
-          end
-        end
-      end
-    end
-    stats.byKey, stats.tris = byKey, tris
+    stats.byKey, stats.tris = nil, nil   -- 按版本数（摆出来多少株、多少三角形）：谁读才现算（上面 countKinds）
     if changes == 0 then fadeOn = true end   -- 身边这一圈摆齐了：之后再摆出来的是走过去才进范围的
     return changes
   end
