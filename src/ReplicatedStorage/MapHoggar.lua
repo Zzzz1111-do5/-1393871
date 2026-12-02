@@ -373,27 +373,44 @@ Map.ROCK_N = #ROCKS
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)
-  -- 12-02 卡顿排查（服务器上电脑车寻路每步都问，原来是服务器脚本里最热的一处）：先看这条线段的范围（加上 pad 和石头最大占地 60——同 rockAt 找的范围）
-  --   碰到的格子里有没有石头，一块都没有就不挡（交战区大部分地方是这样），不用沿线一步步问；结果和原来一样
-  local m = (pad or 8) + 60
-  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
-  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
-  if (g1 - g0 + 1) * (h1 - h0 + 1) <= 64 then
-    local any = false
-    for gx = g0, g1 do
-      for gz = h0, h1 do
-        if qgrid[qkey(gx, gz)] then any = true break end
-      end
-      if any then break end
-    end
-    if not any then return false end
-  end
+  -- 原来：沿线每 10 格取一个点（t = k / n），每个点问一次 rockAt。12-02 卡顿排查（服务器上电脑车寻路每步都问，服务器脚本里最热的一处）：
+  --   等价的算法——先把线段范围里（加上 pad 和石头最大占地 60，同 rockAt 找的范围）格子里的石头挑出来（通常一两块，没有就不挡），
+  --   每块石头只看离它最近的那两三个取样点（同样的取样点、同样的比法：点到线上的距离平方随 t 是开口向上的抛物线，最近的取样点就在投影两边）。
+  --   占地半径不超过 60 的石头（rockAt 按这个找）这样算和原来逐点问一模一样；碰到更大的、或者线段太长（范围超过 64 格），照旧逐点问
+  pad = pad or 8
   local dx, dz = bx - ax, bz - az
   local L = sqrt(dx * dx + dz * dz)
   local n = max(1, floor(L / 10))
-  for q = 0, n do
-    local t = q / n
-    if rockAt(ax + dx * t, az + dz * t, pad or 8) then return true end
+  local m = pad + 60
+  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
+  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
+  local function sampled()   -- 原来的逐点问
+    for q = 0, n do
+      local t = q / n
+      if rockAt(ax + dx * t, az + dz * t, pad) then return true end
+    end
+    return false
+  end
+  if (g1 - g0 + 1) * (h1 - h0 + 1) > 64 then return sampled() end
+  local LL = L * L
+  for gx = g0, g1 do
+    for gz = h0, h1 do
+      local l = qgrid[qkey(gx, gz)]
+      if l then
+        for _, q in ipairs(l) do
+          -- 占地半径超过 60 的大石头：rockAt 按 60 找，贴边的取样点会漏看它——照原来逐点问，结果才一样
+          if q.r > 60 then return sampled() end
+          local rr = q.r + pad
+          local kc = (LL > 1e-12) and floor(((q.x - ax) * dx + (q.z - az) * dz) / LL * n) or 0
+          if kc < 0 then kc = 0 elseif kc > n then kc = n end
+          for k = max(0, kc - 1), min(n, kc + 2) do
+            local t = k / n
+            local ex, ez = ax + dx * t - q.x, az + dz * t - q.z
+            if ex * ex + ez * ez < rr * rr then return true end
+          end
+        end
+      end
+    end
   end
   return false
 end
