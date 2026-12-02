@@ -44,6 +44,17 @@ function Perf.init(G)
     local ng, nl = nil, nil
     local function noteText(pct)
       local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      -- 12-02：Roblox 写地形慢得离谱（服务器读到 Terrain.SmoothVoxelsUpgraded 开着，或者开服前写起伏块平均一块超过 1.5 秒）——先说这个，
+      --   它一开着，下面那些都没用（写地形慢几千倍，服务器一帧要几百毫秒）
+      local svu, slow = workspace:GetAttribute("TerrainSVU") == true, workspace:GetAttribute("TerrainSlowMs")
+      if studio and (svu or type(slow) == "number") then
+        return L("Roblox 写地形慢得不正常" .. ((type(slow) == "number") and ("（一块 " .. slow .. " 毫秒）") or "") .. p
+          .. "：多半是 Workspace → Terrain 的 SmoothVoxelsUpgraded 开着（Roblox 没做完的功能，开着写地形慢几千倍）。"
+          .. "停止游戏 → 资源管理器里选中 Workspace 下面的 Terrain → 属性里取消勾选 SmoothVoxelsUpgraded → ⌘S 保存 → 再点「开始」",
+          "Roblox is writing terrain abnormally slowly" .. ((type(slow) == "number") and (" (" .. slow .. " ms per chunk)") or "") .. p
+          .. ": Workspace → Terrain → SmoothVoxelsUpgraded is probably on (unfinished Roblox feature, thousands of times slower). "
+          .. "Stop, select Terrain under Workspace, untick SmoothVoxelsUpgraded in Properties, press Cmd+S, then Play.")
+      end
       if studio then
         return L("这个游戏文件的地形没烘焙：服务器正在边玩边写战场地形" .. p .. "，写完以前会卡、远处的地面先用替身垫着。"
           .. "根治：装着「全面大战场」插件的 Studio 打开游戏文件会自动烘焙——等画面上方写「烘焙完了」，按 ⌘S 保存，再点「开始」（之后每次开始都不用再写）",

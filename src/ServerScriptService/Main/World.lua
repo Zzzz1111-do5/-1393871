@@ -604,6 +604,8 @@ local function terrainDesert(T, onProgress, G, bake)
     local okS, sv = pcall(function() return T.SmoothVoxelsUpgraded end)
     if okS and sv == true then
       warn("[地形] Workspace → Terrain 的 SmoothVoxelsUpgraded 开着：写地形会慢几千倍（地图生成卡住）。在 Studio 里选中 Terrain，属性里取消勾选再保存")
+      -- 12-02：只在输出窗口说一声看不到——屏幕上方那条地形提示也写出来（Client/Perf.lua）
+      pcall(function() workspace:SetAttribute("TerrainSVU", true) end)
     end
   end
   local function fill(x0, z0, w, d, y, mat, ybOver)
@@ -882,6 +884,13 @@ local function terrainDesert(T, onProgress, G, bake)
   if diag.fills > 20 and diag.fillT * 1000 / diag.fills > 40 then
     warn("[地形] Roblox 写地形特别慢（每次 FillBlock 平均 " .. math.floor(diag.fillT * 1000 / diag.fills) .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性"
       .. "，SmoothVoxelsUpgraded 要是勾着，取消勾（Roblox 说这是没做完的功能，开着地形操作慢几千倍）")
+  end
+  -- 起伏块也看（12-02：沙漠图整片都是起伏块、一次 FillBlock 都没有，上面那条从来不会触发）：开服前写的起伏块平均一块超过 1.5 秒
+  --   （256 格见方的一块平常几十毫秒）——多半是 SmoothVoxelsUpgraded 开着：屏幕上方那条地形提示写出来怎么改（Client/Perf.lua）
+  if not bake and diag.chunks >= 4 and diag.chunkT * 1000 / diag.chunks > 1500 then
+    local ms = math.floor(diag.chunkT * 1000 / diag.chunks)
+    warn("[地形] Roblox 写地形特别慢（开服前的起伏块平均每块 " .. ms .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性，SmoothVoxelsUpgraded 要是勾着，取消勾、保存")
+    pcall(function() workspace:SetAttribute("TerrainSlowMs", ms) end)
   end
   if G then G.terrainDiag = diag end
 
