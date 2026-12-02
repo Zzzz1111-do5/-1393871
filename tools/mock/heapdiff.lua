@@ -56,10 +56,14 @@ for _, x in ipairs({ R, R.services, R.workspace, _G, package.loaded, string, mat
   if type(x) == "table" then skip[x] = true end
 end
 local function short(src) return (tostring(src or "?"):match("([^/]+)$")) or "?" end
+local TOP = TEST_ARGS:find("top=1", 1, true) ~= nil
+local CAP = TOP and 1e9 or 4000            -- top=1：大表也走完（数表的张数）
+local QMAX = TOP and 4e7 or 3000000
 local function snapshot()
   collectgarbage("collect")
   local seen = setmetatable({}, { __mode = "k" })
   local out = {}     -- 路径 → 项数
+  local cnt = {}     -- 路径 → 几张表（数组里的一张张表路径一样）
   local queue = {}
   local function push(v, path)
     local tv = type(v)
@@ -76,20 +80,21 @@ local function snapshot()
   push(R.Heartbeat, "Heartbeat")
   if R.boundSteps then push(R.boundSteps, "BindToRenderStep") end
   local qi = 1
-  while qi <= #queue and qi < 3000000 do
+  while qi <= #queue and qi < QMAX do
     local v, path = queue[qi][1], queue[qi][2]
     qi = qi + 1
     if type(v) == "table" then
       local n = 0
       for k, x in next, v do
         n = n + 1
-        if n <= 4000 then   -- 很大的表只往前走一段（数项数照样全数）
+        if n <= CAP then   -- 很大的表只往前走一段（数项数照样全数）
           local kn = (type(k) == "string") and k or ("[" .. type(k) .. "]")
           push(x, path .. "." .. kn)
           if type(k) == "table" or type(k) == "function" then push(k, path .. ".<key>") end
         end
       end
       out[path] = (out[path] or 0) + n
+      cnt[path] = (cnt[path] or 0) + 1
     else
       local info = debug.getinfo(v, "S")
       local src = info and info.source or ""
@@ -102,11 +107,22 @@ local function snapshot()
       end
     end
   end
-  return out, #queue
+  return out, #queue, cnt
 end
-local A, nA = snapshot()
+local A, nA, CA = snapshot()
 local kb0 = collectgarbage("count")
 print(string.format("快照一：走到 %d 张表 / 函数，Lua %d KB", nA, math.floor(kb0)))
+-- top=1：不比两次，只列现在最大的表（项数）、按模块数表的个数——看 Lua 堆里常驻的是谁（垃圾回收每一轮都要走一遍）
+if TOP then
+  local rows = {}
+  for k, n in pairs(A) do rows[#rows + 1] = { k = k, n = n, c = CA[k] or 0 } end
+  table.sort(rows, function(a, b) return a.n > b.n end)
+  print("项数最多的（同一路径的表加在一起；张 = 这条路径上有几张表）：")
+  for i = 1, math.min(40, #rows) do print(string.format("  %9d 项 %8d 张  %s", rows[i].n, rows[i].c, rows[i].k:sub(1, 160))) end
+  table.sort(rows, function(a, b) return a.c > b.c end)
+  print("表的张数最多的（垃圾回收每一轮要一张张走）：")
+  for i = 1, math.min(40, #rows) do print(string.format("  %8d 张 %9d 项  %s", rows[i].c, rows[i].n, rows[i].k:sub(1, 160))) end
+end
 for _ = 1, math.floor(secs * 30) do
   if C.fly and not HELI and not GROUND then C.fly.thr = 130 end
   if GROUND and C.drive then C.drive.thr = 1 end
