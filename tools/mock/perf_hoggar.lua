@@ -1,4 +1,4 @@
--- 阿哈加尔开飞机的卡顿排查（模拟器）：python3 tools/mock/run.py tools/mock/perf_hoggar.lua "[测多少秒，默认 6] [id=<机型>] [far=0 不开远处地形] [ai=0 不要电脑车] [heli=1 直升机贴地飞]"
+-- 阿哈加尔开飞机的卡顿排查（模拟器）：python3 tools/mock/run.py tools/mock/perf_hoggar.lua "[测多少秒，默认 6] [id=<机型>] [far=0 不开远处地形] [ai=0 不要电脑车] [heli=1 直升机贴地飞] [lines 再按行采样]"
 --   用户 12-01「然后就是游戏现在非常的卡」：照真游戏——战雷式对局、电脑车和据点照常、远处地形（HoggarFar）开着、整套圈数——
 --   从空中出生点带加力朝战场飞，量客户端每个每帧回调 / 服务器每一步的开销、每帧建 / 删 / 改属性多少次（哪一行最多）、场景里有多少东西
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -86,6 +86,32 @@ end)
 if C.hoggarFarStats then
   local fs = C.hoggarFarStats()
   print(string.format("  远处地形：格子 %d、零件 %d（空着 %d）、排着 %d、最细第 %d 圈、一共拼过 %d 格", fs.cells, fs.parts, fs.free, fs.queue, fs.act, fs.built))
+end
+-- 加 lines 参数：再按行采样一遍（只看相对大小），哪几行游戏代码最热
+if TEST_ARGS:find("lines", 1, true) then
+  print("按行采样：最热的游戏代码行")
+  local hits = {}
+  R.sampler = function()
+    for lv = 2, 14 do
+      local info = debug.getinfo(lv, "Sl")
+      if not info then break end
+      local src = info.source or ""
+      if src:find("/src/", 1, true) then
+        local k = (src:match("([^/]+)$") or src) .. ":" .. tostring(info.currentline)
+        hits[k] = (hits[k] or 0) + 1
+        return
+      end
+    end
+  end
+  for _ = 1, math.floor(secs * 10) do
+    if C.fly and not HELI then C.fly.thr = 130 end
+    R.step(1 / 30)
+  end
+  R.sampler = nil
+  local rows, tot = {}, 0
+  for k, v in pairs(hits) do rows[#rows + 1] = { k = k, v = v } tot = tot + v end
+  table.sort(rows, function(a, b) return a.v > b.v end)
+  for i = 1, math.min(30, #rows) do print(string.format("    %5.1f%%  %s", rows[i].v / math.max(tot, 1) * 100, rows[i].k)) end
 end
 local errs = R.errors or {}
 check(#errs == 0, "没有报错（" .. #errs .. "）" .. (errs[1] and ("：" .. tostring(errs[1]):sub(1, 400)) or ""))
