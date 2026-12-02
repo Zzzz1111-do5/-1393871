@@ -3001,7 +3001,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 01:23 4270beb"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 02:18 50e2d2a"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -3675,6 +3675,33 @@ end
 local mean = 0
 for i = 1, N * N do mean += H[i] end
 D.MEAN = mean / (N * N)
+local MEAN = D.MEAN
+-- 非数的坐标（NaN、正负无穷大）：按地块的平均高度答，不报错。12-02 凌晨用户截图：一帧卡了 6 秒，红字
+--   「DuneTile:80: attempt to perform arithmetic (mul) on nil and number」——有人把非数的坐标传了进来（地形高度全图几十处在用，
+--   一处算出非数，报错的却是这里；没有保护的每帧回调里一报错那一帧后面的活就不干了）。D.bad 记着来过几次、头一次是谁传的
+--   （调用栈的前几层）：性能面板（Client/Perf.lua）上有一行，截图里就看得到是哪个模块
+local bad = { n = 0, first = nil }
+D.bad = bad
+local function badIn(x, z)
+  bad.n += 1
+  if not bad.first then
+    -- 调用栈：这个文件自己的几层不要（从调 D.h / D.grad 的人起），留 6 层
+    local tb = debug.traceback("", 1)
+    local lines = {}
+    if type(tb) == "string" then
+      for line in string.gmatch(tb, "[^\n]+") do
+        if #lines >= 6 then break end
+        -- 不要的：标题行、本文件的（DuneTile 后面不跟字母：不是客户端摆网格的 DuneTiles）、C 函数（pcall 之类）、尾调用的占位行
+        if line ~= "" and not string.find(line, "stack traceback", 1, true) and not string.find(line, "DuneTile[^%a]")
+          and not string.find(line, "[C]", 1, true) and not string.find(line, "tail call", 1, true) then
+          lines[#lines + 1] = line
+        end
+      end
+    end
+    bad.first = string.format("x=%s z=%s | %s", tostring(x), tostring(z), table.concat(lines, " < "))
+  end
+  if D.onBad then pcall(D.onBad, x, z) end   -- 测试用
+end
 
 local function cubic(u, v)
   local i0, j0 = floor(u), floor(v)
@@ -3711,6 +3738,10 @@ local function linear(P, n, u, v)
   return a + (b - a) * t
 end
 function D.h(x, z, lod)
+  if x - x ~= 0 or z - z ~= 0 then   -- NaN、无穷大：自己减自己不是 0
+    badIn(x, z)
+    return MEAN
+  end
   x += OX
   z += OZ
   if lod and lod > 180 then
@@ -3723,6 +3754,10 @@ function D.h(x, z, lod)
 end
 -- 这一点的坡度（往 +X、+Z 每格升多少）
 function D.grad(x, z)
+  if x - x ~= 0 or z - z ~= 0 then
+    badIn(x, z)
+    return 0, 0
+  end
   x += OX
   z += OZ
   local e = 6
@@ -7177,6 +7212,8 @@ function T.duneW() return 1 end
 function T.material() return "Sand" end
 -- 这一点的坡度（往 +X、+Z 每格升多少）
 function T.grad(x, z) return DT.grad(x, z) end
+T.bad = DT.bad   -- 取高函数收到过几次非数的坐标、头一次是谁传的（DuneTile.lua；性能面板、测试看）
+T.DT = DT
 T.MAXH = BASE + DT.RELIEF + 8
 
 -- 材质颜色：沙是撒哈拉的赭黄；别的几种只在弹坑、核爆的焦土、石头脚下用到（12-01 用户「你把这泛黑的地方也改成黄色吧」：都往黄里靠）
@@ -35184,7 +35221,11 @@ Map.clamp, Map.smooth, Map.lerp = clamp, smooth, lerp
 --   地形本来就是按 Map.height 写的，算出来的落点和真地形一样。只在射线低于最高地形（MAXH）的那一段里一步步走，碰到了再二分 10 次
 function Map.rayGround(o, v, step)
   local L = v.Magnitude
-  if L < 1e-6 then return nil end
+  -- 长度是 0、非数（NaN：比什么都是假，原来的 L < 1e-6 拦不住）、无穷大，起点不是正常的数：不查（12-02 凌晨用户截图的红字：
+  --   非数的坐标一路传到取地形高度的函数里才报错，见 DuneTile.lua）
+  if not (L >= 1e-6 and L < math.huge) then return nil end
+  local oo = o.X + o.Y + o.Z
+  if oo - oo ~= 0 then return nil end
   local d = v / L
   local inf = Map.info and Map.info[Map.id]
   local sea = not inf or inf.sea ~= false
@@ -47171,7 +47212,10 @@ RunService.Heartbeat:Connect(function(dt)
     end
   end
   if acc > Config.Tick * 3 then acc = 0 end
-  for _, f in ipairs(frameFns) do G.try("逐帧", f, dt) end   -- 登陆艇、开着的载具：每帧挪一次（看着平滑）
+  -- 逐帧的活拿到的 dt 封顶 0.1 秒（上面按 Tick 推演的本来就一帧最多补三步）：服务器卡一下——Studio 里和客户端在同一台电脑上，
+  --   12-02 凌晨用户截图服务器一帧 3198 毫秒——不让开着的载具一步挪出去几秒的路（客户端那边同一个道理：init.client.lua 的 G.MAX_DT）
+  local fdt = (dt > 0.1) and 0.1 or dt
+  for _, f in ipairs(frameFns) do G.try("逐帧", f, fdt) end   -- 登陆艇、开着的载具：每帧挪一次（看着平滑）
   if #fxq > 0 then
     local list = fxq
     fxq = {}
@@ -67959,14 +68003,46 @@ end
 -- 逐帧回调计时（F7 性能面板 Perf.lua 读）：G.perfT[名字] = 这半秒累计的秒数；各模块自己的 RenderStepped 用 G.frameConn(名字, 函数) 连
 G.perfT = {}
 G.perfMax = {}   -- 这半秒里单次最长（一阵一阵卡的时候看是谁：用户 11-25「游戏一阵一阵卡，枪、坦克、飞机一阵一阵抽搐」）
+-- 一帧的时间封顶（G.MAX_DT 秒）：逐帧的活——飞行、开车、镜头、特效——拿到的 dt 最多这么长。
+--   12-02 凌晨用户截图（阿哈加尔开 F-35，没导入网格的新地点）：帧率 0、最慢一帧 6087 毫秒、脚本 2822 毫秒 / 帧。原因是「越卡越挪、越挪越卡」：
+--   飞行物理把一帧的时间整段算进去（FlightModel 按 1/120 秒一小步补算：6 秒 = 731 小步，面板上 fly 149.7 毫秒就是它），
+--   卡一下以后飞机一帧挪出去四五公里；镜头跟着跳，远处地形每帧整圈重排（「会动的零件 10977」「排着 3928 格」）、
+--   流式加载每帧换一整片、景物整圈重扫——这一帧又是好几秒，下一帧再挪四五公里，永远缓不过来。
+--   封顶以后：卡的那一帧里游戏只往前走 0.1 秒（低于 10 帧时成了慢动作），不再一步跨出去几公里；卡完了下一帧就恢复
+G.MAX_DT = 0.1
+local MAX_DT = G.MAX_DT
+-- 调用栈压成一行：每层只留「脚本名:行号」，最多 5 层（报错的红条上看得到是谁调的——12-02 截图的红字只有
+--   「DuneTile:80 … function cubic」，看不出是哪个模块传的坏坐标）。两种写法都认：
+--   ScriptContext.Error 给的「ReplicatedStorage.DuneTile, line 80 - function cubic」、debug.traceback 的「ReplicatedStorage.DuneTile:80 function cubic」
+local function shortTrace(tb)
+  local out = {}
+  for line in string.gmatch(tostring(tb or ""), "[^\n]+") do
+    local path, ln = string.match(line, "([%w_%.]+), line (%d+)")
+    if not path then path, ln = string.match(line, "([%w_%.]+):(%d+)") end
+    if path then
+      path = string.gsub(path, "%.lua$", "")   -- 模拟器里是文件路径（…/Pebbles.lua:279）
+      out[#out + 1] = (string.match(path, "([%w_]+)$") or path) .. ":" .. ln
+      if #out >= 5 then break end
+    end
+  end
+  return table.concat(out, " < ")
+end
+G.shortTrace = shortTrace
+local function errTrace(e) return tostring(e) .. "  @ " .. shortTrace(debug.traceback("", 2)) end
 function G.perfWrap(name, f)
-  return function(...)
+  return function(dt, ...)
+    if type(dt) == "number" and dt > MAX_DT then dt = MAX_DT end
     local t0 = os.clock()
-    f(...)
+    -- 出了错：照样记时间、红条上写明是哪个回调（原来直接往外抛：这一帧它后面的活不干了，红条上也看不出是谁）
+    local ok, err = xpcall(f, errTrace, dt, ...)
     local d = os.clock() - t0
     local T, M = G.perfT, G.perfMax
     T[name] = (T[name] or 0) + d
     if d > (M[name] or 0) then M[name] = d end
+    if not ok then
+      G.perfErr = (G.perfErr or 0) + 1
+      if G.showError then G.showError("local " .. name .. ": " .. tostring(err)) else warn("[全面大战场] " .. name .. "：" .. tostring(err)) end
+    end
   end
 end
 function G.frameConn(name, f) return RunService.RenderStepped:Connect(G.perfWrap(name, f)) end
@@ -68003,7 +68079,8 @@ end)
 G.R.Err.OnClientEvent:Connect(function(msg) G.showError("server " .. tostring(msg)) end)
 pcall(function()
   game:GetService("ScriptContext").Error:Connect(function(msg, trace)
-    local line = trace and string.match(trace, "[^\n]+") or ""
+    local line = shortTrace(trace)
+    if line == "" then line = trace and string.match(trace, "[^\n]+") or "" end
     G.showError("local " .. tostring(msg) .. ((line ~= "") and ("  @ " .. line) or ""))
   end)
 end)
@@ -68042,10 +68119,14 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
   { "mslcam", function() if G.stepMslCam then G.stepMslCam() end end } }   -- 导弹视角小窗
 RunService.RenderStepped:Connect(function(dt)
+  if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
+    G.longFrames = (G.longFrames or 0) + 1
+    dt = MAX_DT
+  end
   local T, M = G.perfT, G.perfMax
   for _, s in ipairs(steps) do
     local t0 = os.clock()
-    local ok, err = pcall(s[2], dt)
+    local ok, err = xpcall(s[2], errTrace, dt)
     local d = os.clock() - t0
     T[s[1]] = (T[s[1]] or 0) + d
     if d > (M[s[1]] or 0) then M[s[1]] = d end
@@ -74817,6 +74898,8 @@ function BigRocks.init(G)
     if acc >= 0.25 then
       acc = 0
       local p = cam.CFrame.Position
+      local ps = p.X + p.Y + p.Z
+      if ps - ps ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一拍不动
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
       local Z = Map.ZONE or 8400
       local show = zn == "battle" and usable() and max(abs(p.X), abs(p.Z)) < Z + FAR_OFF
@@ -80313,6 +80396,8 @@ function DuneTiles.init(G)
     if acc >= 0.2 then
       acc = 0
       local p = cam.CFrame.Position
+      local ps = p.X + p.Y + p.Z
+      if ps - ps ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一拍不动
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
       local show = zn == "battle" and usable()
       state.want = show   -- 进图前先加载（TestLoad.lua）看：镜头这一带用不用网格铺（不用的不等）
@@ -92777,10 +92862,14 @@ function HoggarFar.init(G)
 
   ---------------------------------------------------------------- 主循环
   -- 镜头在哪、画不画、该拼哪一块：战场照镜头拼；训练场照镜头拼训练场那一套；大厅收起来、照战场中间先拼着（出生时周围已经有了）
+  local camGood = V(0, 400, 0)
   local function camNow()
     local c = workspace.CurrentCamera
     if not c then return V(0, 400, 0), false, "battle" end
     local p = c.CFrame.Position
+    -- 镜头的位置有一帧不是正常的数（NaN、无穷大；12-02 凌晨用户截图的红字就是非数的坐标传进了取高函数）：照上一次正常的位置
+    local ps = p.X + p.Y + p.Z
+    if ps - ps ~= 0 then p = camGood else camGood = p end
     local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
     if zn == "range" then return p, true, "range" end
     if zn ~= "battle" then return V(0, 400, 0), false, "battle" end
@@ -110281,11 +110370,15 @@ function Pebbles.init(G)
     if folder then folder.Parent = on and workspace or nil end
   end
 
-  RunService.Heartbeat:Connect(function()
+  -- 计时、出错都走 G.perfWrap（init.client.lua）：性能面板上有「pebbles」这一行，出了错红条上写明是这里、别的回调照常
+  --   （原来直接连：12-02 凌晨用户截图的红字「DuneTile:80 …」就可能是这里——镜头的位置有一帧不是正常的数，取地形高度报错，没人接）
+  RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("pebbles", function()
     if not on or not folder then return end
     local cam = workspace.CurrentCamera
     if not cam then return end
     local p = cam.CFrame.Position
+    local psum = p.X + p.Y + p.Z
+    if psum - psum ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一帧不动
     local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
     local t = now()
     if t - lastScan > 0.2 then
@@ -110312,7 +110405,7 @@ function Pebbles.init(G)
     end
     if #queue == 0 then fadeOn = true end   -- 身边那一圈摆满了：之后新摆的淡入
     flush()
-  end)
+  end))
 
   G.onMap(function() start() end)
   start()
@@ -110353,6 +110446,7 @@ function Perf.init(G)
     operation = L("战役", "operation"), hud = L("战场界面", "hud"), scenery = L("景物", "scenery"), chute = L("伞", "chute"),
     tablet = L("平板", "tablet"), tacpad = L("战术平板", "tacpad"), menu = L("菜单", "menu"), coach = L("指导", "coach"),
     daynight = L("昼夜", "daynight"), airfx = L("机动云雾", "airfx"), mslcam = L("导弹小窗", "mslcam"),
+    farTerrain = L("远处地形", "farTerrain"), pebbles = L("碎石", "pebbles"), duneTiles = L("沙丘网格", "duneTiles"), bigRocks = L("大石头", "bigRocks"),
   }
 
   local gui = Instance.new("ScreenGui")
@@ -110520,6 +110614,20 @@ function Perf.init(G)
       end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
+      -- 卡的那几帧（一帧超过 G.MAX_DT 秒）：游戏只按 0.1 秒往前走，这里数一共多少帧（12-02：不封顶的话卡一下飞机就挪出去几公里，越卡越挪）
+      if (G.longFrames or 0) > 0 then
+        bits[#bits + 1] = string.format(L("长帧 %d 次（超过 %d 毫秒的一帧只按 %d 毫秒算）", "long frames %d (a frame over %d ms counts as %d ms)"),
+          G.longFrames, math.floor((G.MAX_DT or 0.1) * 1000 + 0.5), math.floor((G.MAX_DT or 0.1) * 1000 + 0.5))
+      end
+      -- 取地形高度的函数收到过非数的坐标（DuneTile.lua 的 D.bad：现在不报错了，按平均高度答）：几次、头一次是谁传的
+      local HT = G.Map and G.Map.HT
+      local bad = HT and HT.bad
+      if type(bad) == "table" and (bad.n or 0) > 0 then
+        local first = tostring(bad.first or "")
+        local head, tb = string.match(first, "^(.-) | (.*)$")
+        local who = (G.shortTrace and tb) and G.shortTrace((string.gsub(tb, " < ", "\n"))) or ""
+        bits[#bits + 1] = string.format(L("坏坐标 %d 次 · 头一次 %s", "bad coords %d · first %s"), bad.n, (head or first) .. ((who ~= "") and (" @ " .. who) or ""))
+      end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end
     end
     lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
@@ -113441,6 +113549,11 @@ function Scenery.init(G)
   -- 每帧：镜头挪了 10 格以上、或者过了 0.3 秒，更新一次（每次最多 4 毫秒算格子、400 处换模型）
   local prevCp = nil
   function G.stepScenery(dt)
+    do   -- 镜头的位置不是正常的数（NaN、无穷大）：这一帧不动（格子号算出来也是非数，往表里一存就报错）
+      local c0 = cam.CFrame.Position
+      local cs = c0.X + c0.Y + c0.Z
+      if cs - cs ~= 0 then return end
+    end
     stepOcean()
     stepFalls()
     local pk = G.perfK or 1
