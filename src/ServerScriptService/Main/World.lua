@@ -934,10 +934,11 @@ local function terrainDesert(T, onProgress, G, bake)
       local anyAlive = false
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
       -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
-      -- 12-02（用户「目前非常非常卡」）：一个真人都没在场上（都在机库、菜单）时 12 → 25 毫秒、至少 12 份：趁着还没进战场多写，进去以后剩得少
-      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.025) or BG_BUDGET
+      -- 12-02（用户「目前非常非常卡」）：一个真人都没在场上（都在机库、菜单）时 12 → 25 → 40 毫秒、至少 16 份：趁着还没进战场多写，进去以后剩得少。
+      --   人在机库时镜头在大厅（十几万格外），开着流式加载客户端根本收不到战场的体素——这时多写不会让人卡；服务器每帧多占一点只是机库里点按钮慢几十毫秒
+      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.04) or BG_BUDGET
       bgRush = next(forced) ~= nil
-      bgMinK = (mine and 3) or ((not anyAlive) and 12) or 1
+      bgMinK = (mine and 3) or ((not anyAlive) and 16) or 1
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
     end
     -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
