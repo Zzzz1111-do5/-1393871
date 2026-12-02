@@ -1,6 +1,6 @@
 # 飞机动作栏的格子图标（12-02 用户「我不要这种图标」→ 选「像战雷那样的立体弹」）：Blender 无界面渲染
 #   python（装了 bpy 模块的那个）tools/models/actionicons_blender.py -- <输出目录> [size=96] [ss=4] [samples=48]
-#   六种：空对空（细长弹、前翼 + 尾翼）、空对地（粗弹、玻璃导引头、长条弹翼）、火箭巢（筒口一圈发射管）、炸弹（胖弹体、箱形尾翼、黄环）、
+#   六种弹 + 六种功能（雷达、吊舱、副油箱、跟踪导弹、悬停、扫雷犁，见下面 radar() 起）：空对空（细长弹、前翼 + 尾翼）、空对地（粗弹、玻璃导引头、长条弹翼）、火箭巢（筒口一圈发射管）、炸弹（胖弹体、箱形尾翼、黄环）、
 #   热焰弹（三根铝壳药柱、红色端盖）、机炮（三发炮弹：黄铜药筒、钢弹头、彩色弹尖）——程序化建模（不用网上的模型）。
 #   摆法：斜 45°（弹头朝右上），略朝镜头转，尾翼、弹头都看得见；灰白金属（铝、钢）+ 玻璃 + 漆环，影棚三点光 + 头顶一条长柔光（金属上一道长高光）；
 #   透明背景、正交相机、每张塞满方框（留 6% 边）。输出 <名字>.png（size × ss 像素）；打包 tools/models/actionicons_pack.py
@@ -269,9 +269,174 @@ def gun():
     return 1.15
 
 
-ITEMS = {'wAam': aam, 'wAgm': agm, 'wRkt': rkt, 'wBomb': bomb, 'wFlare': flare, 'mg': gun}
-# 火箭巢：筒口那一面朝镜头多转一些（看得见一圈发射管）
-ROT = {'wRkt': (18, -40, -48)}
+# ---------------------------------------------------------------- 功能格（12-03 用户「把另一个ai做的图标给3d化」：动作栏里留下的那几格
+#   ——雷达、光电吊舱、副油箱、跟踪导弹、悬停、扫雷犁——原来是 FuncIcons.lua 用线段画的白色剪影，这里照立体弹的样子建模渲）
+def rod(p0, p1, r, m, seg=16, name='R'):
+    """任意方向的圆杆：p0 → p1"""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    o = cyl(0.0, d.length, r, m, seg, name)
+    o.rotation_euler = d.to_track_quat('X', 'Z').to_euler()
+    o.location = p0
+    return o
+
+
+def box(c, size, m, name='B', rot=None):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+    if rot:
+        for ax, deg in rot:
+            bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(deg), 3, ax))
+    bmesh.ops.translate(bm, vec=Vector(c), verts=bm.verts)
+    return obj_from_bm(bm, name, m, smooth=False)
+
+
+def radar():
+    dish = mat('dish', WHITE, 0.35, 0.4)
+    dark = mat('feed', DARK, 0.4, 0.45)
+    ped = mat('ped', GREY, 0.7, 0.35)
+    k, R, t = 0.42, 0.72, 0.035   # 抛物面 x = k r²（凹面朝 +x），口径 R，厚 t
+    n = 16
+    front = [(k * (R * i / n) ** 2, R * i / n) for i in range(n + 1)]
+    back = [(x - t, r) for x, r in reversed(front)]
+    lathe([(0.0, 0.0)] + front[1:] + back[:-1] + [(-t, 0.0)], dish, 72, 'dish')
+    lathe([(k * R * R - 0.02, R * 0.995), (k * R * R + 0.015, R * 1.01)], ped, 72, 'rim')   # 边上一圈加强环
+    f = 1 / (4 * k)   # 焦点：馈源
+    lathe([(f - 0.08, 0.0), (f - 0.08, 0.05), (f + 0.02, 0.07), (f + 0.03, 0.0)], dark, 32, 'horn')
+    for a in (90, 210, 330):
+        y, z = R * 0.92 * math.cos(math.radians(a)), R * 0.92 * math.sin(math.radians(a))
+        rod((k * (R * 0.92) ** 2, y, z), (f - 0.06, 0.0, 0.0), 0.012, ped, 10, 'strut')
+    # 背后的转台：俯仰叉 + 立柱 + 底座
+    rod((-t, 0.0, 0.0), (-0.32, 0.0, 0.0), 0.07, ped, 24, 'hub')
+    rod((-0.3, 0.0, 0.0), (-0.3, 0.0, -0.95), 0.06, ped, 24, 'mast')
+    o = lathe([(-0.12, 0.0), (-0.12, 0.22), (0.0, 0.18), (0.0, 0.0)], ped, 48, 'base')
+    o.rotation_euler = (0, math.radians(90), 0)
+    o.location = (-0.3, 0.0, -0.95)
+    return 0.9
+
+
+def pod():
+    body = mat('body', (196, 198, 196), 0.35, 0.42)
+    head = mat('head', (150, 154, 158), 0.7, 0.3)
+    glass = mat('glass', (20, 26, 36), 0.0, 0.05, True)
+    dark = mat('dark', DARK, 0.3, 0.5)
+    r = 0.17
+    prof = [(0.0, 0.0)] + [(0.14 * (1 - math.cos(u * math.pi / 2)), r * math.sin(u * math.pi / 2)) for u in [i / 8 for i in range(1, 9)]]
+    lathe(prof + [(1.7, r), (1.72, r * 0.98), (1.72, 0.0)], body, 64, 'body')
+    lathe([(1.72, 0.0), (1.72, r * 0.98), (1.78, r * 0.98), (1.78, 0.0)], dark, 64, 'joint')   # 转台缝
+    # 前端的光电头：同粗的一段转台 + 半球头，侧面一块深色玻璃窗
+    lathe([(1.78, 0.0), (1.78, r)] + [(1.98 + r * math.sin(u * math.pi / 2), r * math.cos(u * math.pi / 2)) for u in [i / 12 for i in range(13)]], head, 64, 'head')
+    w = cyl(0.0, 0.025, 0.1, glass, 40, 'win')
+    w.rotation_euler = (0, 0, math.radians(-90))
+    w.location = (2.02, -r + 0.012, -0.02)
+    box((0.9, 0.0, r + 0.05), (0.95, 0.1, 0.1), dark, 'pylon')   # 挂架接头
+    for x in (0.62, 1.18):
+        box((x, 0.0, r + 0.12), (0.07, 0.07, 0.06), head, 'lug')
+    return 2.15
+
+
+def droptank():
+    body = mat('body', (206, 208, 210), 0.6, 0.3)
+    dark = mat('dark', DARK, 0.3, 0.5)
+    r = 0.25
+    L = 2.4
+    prof = [(0.0, 0.0)]
+    for i in range(1, 40):   # 两头尖的长纺锤（副油箱），最粗处在 55%
+        u = i / 40
+        v = u / 0.55 if u < 0.55 else (1 - u) / 0.45
+        prof.append((L * u, r * (1 - (1 - v) ** 2.0) ** 0.6))
+    prof.append((L, 0.0))
+    lathe(prof, body, 72, 'body')
+    lathe([(L * 0.3, r * 0.93), (L * 0.305, r * 0.95), (L * 0.31, r * 0.93)], dark, 72, 'seam')   # 两段的接缝
+    lathe([(L * 0.75, r * 0.86), (L * 0.755, r * 0.88), (L * 0.76, r * 0.86)], dark, 72, 'seam2')
+    box((L * 0.55, 0.0, r + 0.03), (0.7, 0.08, 0.08), dark, 'pylon')   # 挂架
+    cap = cyl(0.0, 0.03, 0.05, dark, 24, 'cap')   # 加油口盖
+    cap.rotation_euler = (0, math.radians(-90), 0)
+    cap.location = (L * 0.38, 0.0, r * 0.97)
+    return L
+
+
+def follow():
+    # 跟踪导弹：一枚粗一点的空空弹（格子里细弹看不清）+ 亮橙色尾焰
+    body = mat('body', WHITE, 0.55, 0.32)
+    dome = mat('dome', (30, 34, 40), 0.0, 0.05, True)
+    finm = mat('fin', GREY, 0.7, 0.35)
+    r = 0.11
+    lathe([(0.0, 0.0), (0.0, r * 0.8), (0.02, r), (1.7, r), (1.71, r * 0.98)], body, name='body')
+    lathe([(1.71, r * 0.98)] + [(1.71 + 0.22 * u, r * 0.98 * math.sqrt(max(0, 1 - u * u))) for u in [i / 10 for i in range(1, 11)]], dome, name='dome')
+    fins(4, [(1.38, r), (1.52, r), (1.5, r + 0.1)], 0.012, finm, 45)
+    fins(4, [(0.02, r), (0.3, r), (0.22, r + 0.2), (0.06, r + 0.2)], 0.012, finm, 45)
+    fl = bpy.data.materials.new('flame')
+    fl.use_nodes = True
+    nt = fl.node_tree
+    for n in list(nt.nodes):
+        if n.type != 'OUTPUT_MATERIAL':
+            nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (1.0, 0.5, 0.1, 1.0)
+    em.inputs['Strength'].default_value = 5.0
+    nt.links.new(em.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+    lathe([(0.0, 0.08), (-0.2, 0.1), (-0.6, 0.06), (-1.0, 0.0)], fl, 32, 'flame')
+    core = bpy.data.materials.new('core')
+    core.use_nodes = True
+    nt = core.node_tree
+    for n in list(nt.nodes):
+        if n.type != 'OUTPUT_MATERIAL':
+            nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (1.0, 0.95, 0.75, 1.0)
+    em.inputs['Strength'].default_value = 8.0
+    nt.links.new(em.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+    lathe([(0.0, 0.055), (-0.15, 0.06), (-0.45, 0.0)], core, 24, 'core')
+    return 1.93
+
+
+def hover():
+    hub = mat('hub', GREY, 0.75, 0.32)
+    blade = mat('blade', (60, 64, 68), 0.25, 0.45)
+    tip = mat('tip', YEL, 0.0, 0.45)
+    o = rod((0.0, 0.0, -0.55), (0.0, 0.0, 0.08), 0.06, hub, 32, 'mast')
+    lathe([(0.0, 0.0), (0.0, 0.17), (0.12, 0.15), (0.12, 0.0)], hub, 48, 'hubd').rotation_euler = (0, math.radians(-90), 0)
+    lathe([(0.12, 0.0), (0.12, 0.08), (0.2, 0.0)], hub, 32, 'cap').rotation_euler = (0, math.radians(-90), 0)
+    lathe([(-0.4, 0.0), (-0.4, 0.2), (-0.34, 0.2), (-0.34, 0.0)], hub, 48, 'swash').rotation_euler = (0, math.radians(-90), 0)   # 斜盘
+    for k in range(4):
+        a = math.radians(45 + 90 * k)
+        c, s_ = math.cos(a), math.sin(a)
+        box((c * 0.7, s_ * 0.7, 0.06), (1.1, 0.18, 0.03), blade, 'blade', rot=[('X', 8), ('Z', math.degrees(a))])
+        box((c * 1.22, s_ * 1.22, 0.06), (0.08, 0.181, 0.032), tip, 'tip', rot=[('X', 8), ('Z', math.degrees(a))])
+        rod((c * 0.18, s_ * 0.18, 0.04), (c * 0.19, s_ * 0.19, -0.37), 0.014, hub, 8, 'link')   # 变距拉杆
+    return 0.0
+
+
+def plow():
+    paint = mat('paint', (122, 128, 104), 0.25, 0.5)   # 橄榄绿漆
+    steel = mat('steel', (178, 180, 182), 0.85, 0.28)
+    # 两块犁板（左右各一，中间断开）：前倾的弯板（几条窄板拼出弧面）+ 下沿一排犁齿 + 外侧滑橇；后面一根横梁连起来
+    for side in (-1, 1):
+        yc = side * 0.48
+        R, n = 0.42, 12   # 弯板：一段圆弧（半径 R，从竖直往后仰到 75°），n 条窄板拼成
+        for k in range(n):
+            t0 = math.radians(75 * k / n)
+            t1 = math.radians(75 * (k + 1) / n)
+            tm = (t0 + t1) / 2
+            x = 0.12 - R * (1 - math.cos(tm))
+            z = -0.25 + R * math.sin(tm)
+            box((x, yc, z), (0.03, 0.62, R * (t1 - t0) * 1.15), paint, 'mold', rot=[('Y', -math.degrees(tm))])
+        for j in range(5):   # 犁齿
+            y = yc + (j - 2) * 0.13
+            box((0.22, y, -0.36), (0.32, 0.05, 0.05), steel, 'tine', rot=[('Y', 32)])
+        box((0.05, yc + side * 0.34, -0.3), (0.5, 0.04, 0.12), paint, 'skid')
+    box((-0.12, 0.0, 0.18), (0.12, 1.55, 0.12), paint, 'beam')
+    for y in (-0.3, 0.3):
+        box((-0.36, y, 0.24), (0.5, 0.08, 0.08), paint, 'arm', rot=[('Y', -10)])
+    return 0.0
+
+
+ITEMS = {'wAam': aam, 'wAgm': agm, 'wRkt': rkt, 'wBomb': bomb, 'wFlare': flare, 'mg': gun,
+         'fRadar': radar, 'fPod': pod, 'fDrop': droptank, 'fFollow': follow, 'fHover': hover, 'fPlow': plow}
+# 火箭巢：筒口那一面朝镜头多转一些（看得见一圈发射管）；雷达：凹面朝右前上方；桨毂、扫雷犁：从斜上方看
+ROT = {'wRkt': (18, -40, -48), 'fRadar': (0, -18, -58), 'fHover': (62, 0, 20), 'fPlow': (14, 0, -62), 'fFollow': (18, -35, -14), 'fPod': (18, -30, -24), 'fDrop': (18, -30, -20)}
 
 
 def render(name, fn):

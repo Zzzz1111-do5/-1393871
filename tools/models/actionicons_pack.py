@@ -11,7 +11,9 @@ SRC = sys.argv[1]
 OPT = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a)
 PX = int(OPT.get('px', 72))
 COLORS = int(OPT.get('colors', 200))
-NAMES = ['wAam', 'wAgm', 'wRkt', 'wBomb', 'wFlare', 'mg']
+NAMES = ['wAam', 'wAgm', 'wRkt', 'wBomb', 'wFlare', 'mg',
+         'fRadar', 'fPod', 'fDrop', 'fFollow', 'fHover', 'fPlow']   # 后六张：功能格（12-03 用户「把另一个ai做的图标给3d化」）
+GRAY = ['wAam', 'wAgm', 'wRkt', 'wBomb', 'wFlare', 'mg']   # 打光了换去色的那张：图集里另放一份 <名字>_g
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'ReplicatedStorage', 'ActionPics.lua'))
 
@@ -56,14 +58,72 @@ def encode(im):
     return base64.b64encode(bytes(pal)).decode(), base64.b64encode(bytes(out)).decode()
 
 
+# 图集（12-03）：上线的游戏 EditableImage 不一定能用（要实名 + 打开 API，客户端还有内存上限）——同 storepics.glb，
+#   另拼一张 512 × 256 的图集写进 models/ui/actpics.glb（N_uiact0__Body，Studio「导入 3D」时贴图上传成普通图片，Imports.lua 收进
+#   Imported.Scenery）：导入了就截图集，没导入照旧现解。每格 PX + 2 × PAD（四周外扩边缘色、透明）
+sys.path.insert(0, HERE)
+from uiatlas_glb import write_glb   # noqa: E402
+PAD, SW, SH = 2, 512, 256
+
+
+def bleed(a, n=4):
+    """透明像素的颜色照最近的不透明邻居填（图集缩小采样时边上不混黑）"""
+    a = a.copy()
+    known = a[:, :, 3] >= 6
+    for _ in range(n):
+        acc = np.zeros(a.shape[:2] + (3,), np.float64)
+        cnt = np.zeros(a.shape[:2], np.float64)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            sh = np.roll(np.roll(a[:, :, :3].astype(np.float64), dy, 0), dx, 1)
+            sk = np.roll(np.roll(known, dy, 0), dx, 1)
+            acc += sh * sk[:, :, None]
+            cnt += sk
+        new = (~known) & (cnt > 0)
+        a[new, :3] = (acc[new] / cnt[new][:, None]).astype(np.uint8)
+        known = known | new
+    return a
+
+
+cells = []
 lines = ['--!optimize 2',
-         '-- 自动生成（tools/models/actionicons_pack.py），别手改：飞机动作栏格子里的立体弹图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」）',
-         '--   Blender 渲（tools/models/actionicons_blender.py）：灰白金属、斜 45°；编码同 AmmoPics（f = "r"），HudArt.lua G.actionPicOn 解',
-         'return { pics = {']
+         '-- 自动生成（tools/models/actionicons_pack.py），别手改：动作栏格子里的立体图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」；',
+         '--   12-03「把另一个ai做的图标给3d化」：功能格 fRadar 雷达、fPod 光电吊舱、fDrop 副油箱、fFollow 跟踪导弹、fHover 悬停、fPlow 扫雷犁）',
+         '--   Blender 渲（tools/models/actionicons_blender.py）：灰白金属、斜 45°；编码同 AmmoPics（f = "r"），HudArt.lua G.actionPicOn 解；',
+         '--   atlas[名字] = { x, y }：models/ui/actpics.glb 那张图集（N_uiact0__Body）里的左上角，宽高都是 size；<名字>_g 是去色那张',
+         'return { size = %d, sheet = "uiact0", pics = {' % PX]
 for nm in NAMES:
     im = shrink(Image.open(os.path.join(SRC, nm + '.png')), PX)
     p, d = encode(im)
     lines.append('  %s = { w = %d, h = %d, f = "r", p = "%s", d = "%s" },' % (nm, PX, PX, p, d))
+    arr = np.asarray(im).copy()
+    cells.append((nm, arr))
+    if nm in GRAY:
+        g = arr.copy()
+        lum = (g[:, :, 0] * 0.299 + g[:, :, 1] * 0.587 + g[:, :, 2] * 0.114 + 0.5).astype(np.uint8)
+        g[:, :, 0] = g[:, :, 1] = g[:, :, 2] = lum
+        cells.append((nm + '_g', g))
+lines.append('}, atlas = {')
+sheet = np.zeros((SH, SW, 4), np.uint8)
+cell = PX + 2 * PAD
+x = y = 0
+where = {}
+for nm, arr in cells:
+    if x + cell > SW:
+        x, y = 0, y + cell
+    if y + cell > SH:
+        raise SystemExit('图集放不下了：%d 张' % len(cells))
+    padded = np.pad(bleed(arr), ((PAD, PAD), (PAD, PAD), (0, 0)), mode='edge')
+    padded[:PAD, :, 3] = 0
+    padded[-PAD:, :, 3] = 0
+    padded[:, :PAD, 3] = 0
+    padded[:, -PAD:, 3] = 0
+    sheet[y:y + cell, x:x + cell] = padded
+    where[nm] = (x + PAD, y + PAD)
+    x += cell
+for nm, _ in cells:
+    lines.append('  %s = { %d, %d },' % (nm, where[nm][0], where[nm][1]))
 lines.append('} }')
 open(OUT, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
-print('写好了', OUT, os.path.getsize(OUT), '字节')
+glb = os.path.normpath(os.path.join(HERE, '..', '..', 'models', 'ui', 'actpics.glb'))
+write_glb(sheet, glb, 'uiact0', 'tools/models/actionicons_pack.py')
+print('写好了', OUT, os.path.getsize(OUT), '字节；图集', glb, os.path.getsize(glb), '字节（%d 张）' % len(cells))

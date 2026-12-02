@@ -1566,6 +1566,13 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第二十五包：动作栏功能格精简 + 立体图标**（用户 12-03「把另一个ai做的图标给3d化」「图标太多 只把用得上留住 参考战雷」）：
+  FuncIcons.lua `G.FUNC_KEYS.air` / `.tank` 只回这辆车有、用得上的装备格（hover、radar、pod、droptank、follow；tank：plow、防空车 radar），
+  纯按键（起落架、减速板、迎角、键鼠、锁定、换目标、雷达模式 / 量程 / 扫描、夜视、轰炸镜、投弹数、自由看、地图、跳伞 / 下车、瞄准镜、光电、倍率、
+  测距、换弹、表尺、透视、回机库）不再进动作栏——**别再加回去**；要加格子先想战雷的动作栏有没有这一格。`G.funcIcon` 先试立体图（ActionPics 的
+  fRadar / fPod / fDrop / fFollow / fHover / fPlow，tools/models/actionicons_blender.py 建模渲、actionicons_pack.py 打包），装不上画剪影（DEF 只留这六种）。
+  **ActionPics 加了图集**：models/ui/actpics.glb（N_uiact0__Body，512 × 256，18 格含六张弹的去色版 <名字>_g；写法抽到 tools/models/uiatlas_glb.py），
+  HudArt `G.actionPicOn` 导入了就截图集、没导入现解 EditableImage。测试 tools/mock/funcbar.lua。
 - **B 第二十三包：地面载具平衡**（用户 12-02「根据最新的提交给地面载具做一个平衡性调整」）：**改穿深、战斗等级前先跑 tools/mock/gbal.lua**——
   全科技树地面车的对照表（出厂 / 研究满 = 前三种弹里最强的 1 公里穿深，第四种起研究不到不算；装甲按 WtDamage.prof；夜视按 WtOptics.kit），
   后面一段是守住的几条（射流弹 ≤ 同口径最好的常规破甲弹 × 1.15；BR < 9 的主战坦克研究满 ≤ 560；BR ≥ 10.7 研究满 ≥ 550；豹 2A5 / 10 式出厂 ≥ 550；

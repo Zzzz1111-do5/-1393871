@@ -610,8 +610,9 @@ function WtTank.init(G)
     if d.cat == "apc" or d.cat == "aa" then table.insert(slotDef, { k = "scout", icon = "scout", keyTxt = "G" }) end   -- 轻型车才能侦察（战雷）
     if d.cat ~= "aa" then table.insert(slotDef, { k = "arty", icon = "arty", keyTxt = "K" }) end   -- 防空车不能叫火炮
     -- 12-03 用户「载具工具列表显示不全 … 包括坦克aa车」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
-    --   工具格后面接着这辆车的其余功能（瞄准镜、光电、倍率、测距 / 选目标、换弹 / 锁定、表尺、雷达、透视、地图、扫雷犁、下车、回机库：
-    --   G.FUNC_KEYS.tank），一格一个画出来的图标（FuncIcons.lua）、左上按键、左下名字；开着的那格亮框
+    --   工具格后面接着这辆车的功能格（G.FUNC_KEYS.tank），一格一个图标（FuncIcons.lua）、左上按键、左下名字；开着的那格亮框。
+    --   12-03 再改（「图标太多 只把用得上留住 参考战雷」）：战雷的坦克动作栏只有弹、烟幕、维修、灭火、望远镜、火炮——功能格只留
+    --   扫雷犁（装了的车）、防空车的雷达开关（有雷达的车），图标是立体图
     for _, fk in ipairs(fnList or {}) do
       table.insert(slotDef, { k = "fn", fn = fk.fn, keyTxt = fk.key, tag = fk.label })
     end

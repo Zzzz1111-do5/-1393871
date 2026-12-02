@@ -445,7 +445,16 @@ function HudArt.init(G)
   ---------------------------------------------------------------- 飞机动作栏的立体弹图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」）
   --   ReplicatedStorage.ActionPics（tools/models/actionicons_pack.py）：wAam / wAgm / wRkt / wBomb / wFlare / mg 六张，编码同弹种图；
   --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
-  local actData, actCache = nil, {}
+  --   12-03：图集 models/ui/actpics.glb（N_uiact0__Body，同 storepics.glb）导入了就截图集（上线的游戏 EditableImage 不一定能用），
+  --   去色那张是图集里的 <名字>_g；没导入照旧现解。功能格的立体图（fRadar、fPod……，FuncIcons.lua）也走这里
+  local actData, actCache, actAtlasId, actAtlasNext = nil, {}, nil, 0
+  local function actAtlas()
+    if actAtlasId then return actAtlasId end
+    if os.clock() < actAtlasNext then return nil end
+    local id = atlasTex(actData.sheet or "uiact0")
+    if id then actAtlasId = id else actAtlasNext = os.clock() + 3 end
+    return id
+  end
   function G.actionPicOn(label, name, gray)
     if actData == nil then
       local ok, d = pcall(function() return require(RS:WaitForChild("ActionPics", 2)) end)
@@ -453,6 +462,17 @@ function HudArt.init(G)
     end
     if not actData then return false end
     local ck = name .. (gray and "#g" or "")
+    local at = actData.atlas and actData.atlas[name .. (gray and "_g" or "")]
+    local aid = at and actAtlas()
+    if aid then
+      local S = actData.size or 72
+      local ok = pcall(putPic, label, { atlas = { id = aid, x = at[1], y = at[2], w = S, h = S } })
+      if ok then
+        label.ImageColor3 = Color3.new(1, 1, 1)
+        label:SetAttribute("ActionPic", ck)
+        return true
+      end
+    end
     local pc = actCache[ck]
     if pc == nil then
       local t = actData.pics[name]
