@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场：地图——光影、地形（Map.lua 的高度按块写体素）、整片海水和海底、远海平面、
 --   5 个据点（旗杆、旗、地上的圈、沙袋）、守方机场、港口镇（崖下的码头：挡土墙、坡道、木码头、吊车、集装箱堆场、油罐）、指挥所、北岸营地、灯塔、
 --   西礁岛岸防炮台、攻方机场岛、攻方舰队（固定平台，打不掉）；细节（World.details）：防爆掩体、油库、雷达、HESCO 墙、瞭望塔、停机坪、
@@ -155,7 +157,7 @@ function World.lighting()
     end
   end)
   -- 这一局的战场那套（训练场那块由客户端按镜头换）；LightLooks 没换进来（脚本没换全）就用上面的兜底那套
-  local LL, v, key, clock = nil, nil, "snow", 2.3
+  local LL, v, key, clock = nil, nil, "hoggar", 2.3
   local okL, errL = pcall(function()
     local DC = require(RS:WaitForChild("DayClock"))
     clock = DC.clock()
@@ -357,11 +359,34 @@ local function chunkProfile(x0, z0)
   end
   return Map
 end
+-- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
+--   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
+local voxPool, hsPool, colPool = {}, {}, {}
+local voxPoolN = 0   -- 存着几种形状：层数（NY）每份不一样，一种一份，写全图会攒几十上百种——超过 40 种就整个清掉重攒（常用的几种马上又建回来）
+local function voxArrays(N, NY)
+  local key = N * 4096 + NY
+  local a = voxPool[key]
+  if a then return a[1], a[2] end
+  if voxPoolN >= 40 then
+    table.clear(voxPool)
+    voxPoolN = 0
+  end
+  voxPoolN += 1
+  local M, O = table.create(N), table.create(N)
+  for i = 1, N do
+    local Mi, Oi = table.create(NY), table.create(NY)
+    for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
+    M[i], O[i] = Mi, Oi
+  end
+  voxPool[key] = { M, O }
+  return M, O
+end
 local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local MP = chunkProfile(x0, z0)
   local RES, N, D = MP.RES or 4, n or 64, MP.SEA_DEPTH or 30
   local hfun = MP.voxelHeight or MP.height   -- 雪山：体素比山体模型表面低 4 格（藏在模型下面）
   local shellCol = MP.shellCol
+  local SHELL = MP.SHELL or SHELL   -- 阿哈加尔第三版（整片沙丘都是壳）：24 格厚
   if shellCol and N > 16 and MP.hollowAt and MP.hollowAt(x0, z0) then
     -- 大块里有壳：拆成 16 × 16 列一份写（一份上下跨度小，空气体素少）
     local v = 0
@@ -371,7 +396,8 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
     return v
   end
   if MP.colCache then MP.colCache(true) end   -- 沙漠图：先算的高度顺手记下地貌，定材质时不用再算一遍
-  local hs = table.create(N * N)
+  local hs = hsPool[N]   -- 高度表也按列数复用（下面每一格都会重新写）
+  if not hs then hs = table.create(N * N) hsPool[N] = hs end
   local ymin, ymax = 1e9, -1e9
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
@@ -386,17 +412,21 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local lo, anyShell = nil, false
   if shellCol then
     lo = table.create(N * N, false)
-    local function hAt(i, k)
-      if i >= 0 and i < N and k >= 0 and k < N then return hs[i * N + k + 1] end
-      return hfun(x0 + (i + 0.5) * RES, z0 + (k + 0.5) * RES)
-    end
+    -- 四邻的高：块里的查表，块外的现算（12-02：原来每列四次走一个带边界判断的小函数）
+    local min = math.min
     for i = 0, N - 1 do
       local x = x0 + (i + 0.5) * RES
+      local r = i * N
       for k = 0, N - 1 do
-        local h = hs[i * N + k + 1]
-        if shellCol(x, z0 + (k + 0.5) * RES, h) then
-          local m = math.min(h, hAt(i - 1, k), hAt(i + 1, k), hAt(i, k - 1), hAt(i, k + 1))
-          lo[i * N + k + 1] = m - SHELL
+        local h = hs[r + k + 1]
+        local z = z0 + (k + 0.5) * RES
+        if shellCol(x, z, h) then
+          local hl = (i > 0) and hs[r - N + k + 1] or hfun(x - RES, z)
+          local hr = (i < N - 1) and hs[r + N + k + 1] or hfun(x + RES, z)
+          local hd = (k > 0) and hs[r + k] or hfun(x, z - RES)
+          local hu = (k < N - 1) and hs[r + k + 2] or hfun(x, z + RES)
+          local m = min(h, hl, hr, hd, hu)
+          lo[r + k + 1] = m - SHELL
           anyShell = true
           if m - SHELL < ymin then ymin = m - SHELL end
         end
@@ -423,14 +453,18 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   if baseY and yb0 * RES > baseY then   -- 沙漠：下面没灌海水，补一块实心的底（弹坑挖不穿）
     T:FillBlock(CFrame.new(x0 + N * RES / 2, (baseY + yb0 * RES) / 2, z0 + N * RES / 2), V(N * RES, yb0 * RES - baseY, N * RES), MAT.Sand)
   end
-  local M, O = table.create(N), table.create(N)
-  for i = 1, N do
-    local Mi, Oi = table.create(NY), table.create(NY)
-    for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
-    M[i], O[i] = Mi, Oi
-  end
+  local M, O = voxArrays(N, NY)
   local Water, Air, Sand, Ground, Rock = MAT.Water, MAT.Air, MAT.Sand, MAT.Ground, MAT.Rock
   local Grass, Leafy = MAT.Grass, MAT.LeafyGrass
+  -- 一行（同一个 i）先按列把材质、最上面那层、壳的下沿算好，再一层一层填（同一层的一行是一张表：每个体素少查两层表）——
+  --   12-02 卡顿排查：没烘焙时边玩边写、插件烘焙都走这里；写出来的跟原来逐个体素一样
+  local C = colPool[N]
+  if not C then
+    C = { top = table.create(N), under = table.create(N), jT = table.create(N), oT = table.create(N), sl = table.create(N), h = table.create(N) }
+    colPool[N] = C
+  end
+  local cTop, cUnder, cJT, cOT, cSL, cH = C.top, C.under, C.jT, C.oT, C.sl, C.h
+  local min = math.min
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
     for k = 0, N - 1 do
@@ -450,23 +484,30 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
       -- 最上面那层：序号 jT、占有率 oT（按开服量的网格器对照表，地面画出来正好在 h；没量出来同原来的写法）
       local jT, oT = surfAt(h, calFor(top))
       local sl = lo and lo[i * N + k + 1]   -- 壳的下沿（雪山山脚）：再往下是空的
-      for j = 0, NY - 1 do
-        local ja = yb0 + j
-        local yb = ja * RES
-        local m, o
-        if sl and ja < jT and yb + RES <= sl then
-          m, o = Air, 0
-        elseif ja < jT then
-          m, o = (yb + RES > h - 5) and top or under, 1
-        elseif ja == jT and oT > 0 then
-          m, o = top, math.min(oT, 1)
-        elseif yb + RES <= 0 then
-          m, o = Water, 1
+      cTop[k + 1], cUnder[k + 1], cJT[k + 1], cOT[k + 1], cSL[k + 1], cH[k + 1] = top, under, jT, oT, sl or false, h
+    end
+    local Mi, Oi = M[i + 1], O[i + 1]
+    for j = 0, NY - 1 do
+      local ja = yb0 + j
+      local yb = ja * RES
+      local wet = yb + RES <= 0
+      local Mj, Oj = Mi[j + 1], Oi[j + 1]
+      for k = 1, N do
+        local jT = cJT[k]
+        if ja < jT then
+          local sl = cSL[k]
+          if sl and yb + RES <= sl then
+            Mj[k], Oj[k] = Air, 0
+          else
+            Mj[k], Oj[k] = (yb + RES > cH[k] - 5) and cTop[k] or cUnder[k], 1
+          end
+        elseif ja == jT and cOT[k] > 0 then
+          Mj[k], Oj[k] = cTop[k], min(cOT[k], 1)
+        elseif wet then
+          Mj[k], Oj[k] = Water, 1
         else
-          m, o = Air, 0
+          Mj[k], Oj[k] = Air, 0
         end
-        M[i + 1][j + 1][k + 1] = m
-        O[i + 1][j + 1][k + 1] = o
       end
     end
   end
@@ -511,11 +552,48 @@ local function terrainDesert(T, onProgress, G, bake)
   local function alive()
     if myGen and World.bgGen ~= myGen then error(BG_STOP, 0) end
   end
-  local function step()
-    since += 1
+  -- 后台一帧写几份（bgK）：照服务器这一帧实际多长自己调。12-01 夜用户截图（没烘焙，Studio 里服务器 159 毫秒 / 帧、最慢 318，客户端 13 帧）：
+  --   那天把「8 份一让」改成了 24 份——脚本这边一份只要零点几毫秒，可是每写一份引擎都要重建那一片地形的网格、碰撞、再发给客户端，
+  --   这些不在脚本的计时里；一帧写 24 份，引擎一帧要花一百多毫秒收拾。现在量「让出去到下一帧回来」这一整帧多长：
+  --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
+  --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
+  local bgK, bgMinK, bgRush = 6, 1, false
+  -- 客户端每帧多长（12-02：Studio 里服务器和客户端并行跑——12-01 截图服务器 159 毫秒一帧、客户端 13 帧，两边不同步；
+  --   客户端收到写好的地形还要建网格、碰撞，这份开销服务器量不到）：只在 Studio 里、后台写着的时候，客户端每秒报一次（Client/Perf.lua，
+  --   操作 cliMs）；最近 3 秒里最慢的那个客户端一帧超过 40 毫秒（不到 25 帧）也照「这一帧太长」少写，不过每帧至少还写 4 份
+  --   （真服务器上不看：一个卡的手机不该拖慢全服写地形）
+  local studio = false
+  pcall(function() studio = game:GetService("RunService"):IsStudio() end)
+  local function cliSlow()
+    if not studio or not G or not G.P then return nil end
+    local worst, t = nil, os.clock()
+    for _, Q in pairs(G.P) do
+      local ms = Q.cliMs
+      if type(ms) == "number" and t - (Q.cliMsT or -1e9) < 3 and (not worst or ms > worst) then worst = ms end
+    end
+    return worst
+  end
+  if G and G.ACT and not G.ACT.cliMs then
+    G.ACT.cliMs = function(P, ms)
+      if type(ms) ~= "number" or ms ~= ms then return end
+      P.cliMs, P.cliMsT = math.clamp(ms, 0, 2000), os.clock()
+    end
+  end
+  local function step(w)
+    since += (w or 1)   -- w：这一下算几份（reliefBg 一组 4 份）
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
-    if os.clock() - t0 > budget or since >= (bake and 64 or 8) then
+    if os.clock() - t0 > budget or since >= (bake and 64 or (bgRush and 24 or math.max(bgK, bgMinK))) then
+      local w0 = os.clock()
       task.wait()
+      if not bake then
+        local fr = os.clock() - w0
+        local cms = cliSlow()
+        if fr > 0.040 then bgK = math.max(1, math.floor(bgK * 0.6))
+        elseif cms and cms > 40 then bgK = math.max(math.min(bgK, 4), math.floor(bgK * 0.6))   -- 客户端卡（见上面 cliSlow）：少写，不低于 4 份（本来就不到 4 份的不动）
+        elseif fr < 0.022 and not (cms and cms > 30) then bgK = math.min(24, bgK + 1) end
+        diag.bgK, diag.bgFrame, diag.cliMs = bgK, fr, cms
+        if G then G.terrainBgK = bgK end
+      end
       t0 = os.clock()
       since = 0
       alive()
@@ -526,6 +604,8 @@ local function terrainDesert(T, onProgress, G, bake)
     local okS, sv = pcall(function() return T.SmoothVoxelsUpgraded end)
     if okS and sv == true then
       warn("[地形] Workspace → Terrain 的 SmoothVoxelsUpgraded 开着：写地形会慢几千倍（地图生成卡住）。在 Studio 里选中 Terrain，属性里取消勾选再保存")
+      -- 12-02：只在输出窗口说一声看不到——屏幕上方那条地形提示也写出来（Client/Perf.lua）
+      pcall(function() workspace:SetAttribute("TerrainSVU", true) end)
     end
   end
   local function fill(x0, z0, w, d, y, mat, ybOver)
@@ -585,10 +665,16 @@ local function terrainDesert(T, onProgress, G, bake)
   local curK = nil   -- 后台正在写的那块（分 16 份写、中间让帧：写完之前不算写全，G.terrainAreaLeft）
   local function reliefBg(x0, z0)
     curK = x0 * 1048576 + z0
-    for q = 0, 15 do
-      relief(x0 + (q % 4) * 64, z0 + (q // 4) * 64, 16)
-      diag.bgPieces += 1
-      step()
+    -- 12-02（用户「目前非常非常卡」）：按 128 格一组写——Roblox 地形内部一块是 32 体素（128 格）见方，
+    --   原来一份（64 格）一让，同一块分在四帧里写，引擎就重建四遍网格、碰撞，往客户端发四遍；现在同一块的四份在同一帧里写完再让
+    --   （脚本这边的活一样多；一帧写几份照旧按 bgK 量着调）
+    for qd = 0, 3 do
+      local bx, bz = x0 + (qd % 2) * 128, z0 + (qd // 2) * 128
+      for q = 0, 3 do
+        relief(bx + (q % 2) * 64, bz + (q // 2) * 64, 16)
+        diag.bgPieces += 1
+      end
+      step(4)
     end
     curK = nil
   end
@@ -605,12 +691,14 @@ local function terrainDesert(T, onProgress, G, bake)
 
   -- 一个大块的平地：8 × 8 小块分类，同一级、同材质的平地小块贪心合并成矩形一次 FillBlock；起伏小块（没写过的）先垫一层薄底、交出去
   local tileDone, reliefDone, kindOf = {}, {}, {}
+  -- "none"：这块不写体素（阿哈加尔：体素只写坦克战场那一块，外面是客户端的地形网格 Client/HoggarFar.lua）——不铺、不垫底、不排进后台
+  local NONE = { none = true }
   local function kindAt(x0, z0)   -- Map.chunkKind 要在块里打 81 个点：算过的记下来（插队扫描每半秒要看几百块）
     local k = ckey(x0, z0)
     local v = kindOf[k]
     if v == nil then
       local kind, L, M = Map.chunkKind(x0, z0)
-      v = (kind == "flat") and { L, M } or false
+      v = (kind == "flat") and { L, M } or ((kind == "none") and NONE or false)
       kindOf[k] = v
     end
     return v
@@ -635,7 +723,7 @@ local function terrainDesert(T, onProgress, G, bake)
       if lo > 2 and lo < 1e6 then
         yTop = math.floor((lo - 3) / 4) * 4
         mat = Map.material(x0 + CH / 2, z0 + CH / 2, lo, 0)
-        if mat == MAT.Water or mat == MAT.Air then mat = MAT.Snow end
+        if mat == MAT.Water or mat == MAT.Air then mat = Map.UNDER_MAT or MAT.Sand end
       end
     end
     T:FillBlock(CF(x0 + CH / 2, yTop - 2, z0 + CH / 2), V(CH, 4, CH), mat)
@@ -719,12 +807,14 @@ local function terrainDesert(T, onProgress, G, bake)
     local used = {}
     local function same(i, k, e)
       local f = K[i * 8 + k + 1]
-      return f and not used[i * 8 + k] and f[1] == e[1] and f[2] == e[2]
+      return f and f ~= NONE and not used[i * 8 + k] and f[1] == e[1] and f[2] == e[2]
     end
     for k = 0, 7 do
       for i = 0, 7 do
         local e = K[i * 8 + k + 1]
-        if e and not used[i * 8 + k] then
+        if e == NONE then
+          used[i * 8 + k] = true
+        elseif e and not used[i * 8 + k] then
           local i1 = i
           while i1 < 7 and same(i1 + 1, k, e) do i1 += 1 end
           local k1, grow = k, true
@@ -795,6 +885,13 @@ local function terrainDesert(T, onProgress, G, bake)
     warn("[地形] Roblox 写地形特别慢（每次 FillBlock 平均 " .. math.floor(diag.fillT * 1000 / diag.fills) .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性"
       .. "，SmoothVoxelsUpgraded 要是勾着，取消勾（Roblox 说这是没做完的功能，开着地形操作慢几千倍）")
   end
+  -- 起伏块也看（12-02：沙漠图整片都是起伏块、一次 FillBlock 都没有，上面那条从来不会触发）：开服前写的起伏块平均一块超过 1.5 秒
+  --   （256 格见方的一块平常几十毫秒）——多半是 SmoothVoxelsUpgraded 开着：屏幕上方那条地形提示写出来怎么改（Client/Perf.lua）
+  if not bake and diag.chunks >= 4 and diag.chunkT * 1000 / diag.chunks > 1500 then
+    local ms = math.floor(diag.chunkT * 1000 / diag.chunks)
+    warn("[地形] Roblox 写地形特别慢（开服前的起伏块平均每块 " .. ms .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性，SmoothVoxelsUpgraded 要是勾着，取消勾、保存")
+    pcall(function() workspace:SetAttribute("TerrainSlowMs", ms) end)
+  end
   if G then G.terrainDiag = diag end
 
   -- 后台：剩下的大块、起伏块
@@ -827,6 +924,7 @@ local function terrainDesert(T, onProgress, G, bake)
     budget = bake and 0.1 or BG_BUDGET   -- 烘焙（Studio 编辑模式里一次写全）：每 0.1 秒让一帧，Studio 不会卡死
     bg = true
     local bgT0, bgSay = os.clock(), os.clock() + (bake and 5 or 30)
+    local pctT = 0   -- 进度（workspace 属性 TerrainPct，客户端屏幕上方那一行用：Client/Perf.lua）每秒写一次
     local urgentTiles, urgentRelief = {}, {}
     local seen = {}
     -- 这一点身边 ±6 个小块：还没铺的大块、还没写的起伏块排进插队。pri 0：真人（和他开的车、试驾的靶子）——先写；
@@ -868,7 +966,10 @@ local function terrainDesert(T, onProgress, G, bake)
       local anyAlive = false
       for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
       -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
-      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.012) or BG_BUDGET
+      -- 12-02（用户「目前非常非常卡」）：一个真人都没在场上（都在机库、菜单）时 12 → 25 毫秒、至少 12 份：趁着还没进战场多写，进去以后剩得少
+      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.025) or BG_BUDGET
+      bgRush = next(forced) ~= nil
+      bgMinK = (mine and 3) or ((not anyAlive) and 12) or 1
       if G then G.terrainBudget, G.terrainMinePending = budget, mine end
     end
     -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
@@ -901,7 +1002,19 @@ local function terrainDesert(T, onProgress, G, bake)
       for _, pl in ipairs(Players:GetPlayers()) do
         local ch = pl.Character
         local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
-        if hrp then want(hrp.CFrame.Position, 0) end
+        if hrp then
+          -- 12-01 夜：开着飞机在高处的不插队——他脚下看到的是远处地形（零件 / 光滑网格），飞机撞地也不靠体素；
+          --   原来喷气机飞到哪、哪里 ±6 块（一千五百格见方）就排到最前面写，一秒换一片，服务器一直按「真人等着」的档写、一直卡
+          local p = hrp.CFrame.Position
+          local Q = G and G.P and G.P[pl]
+          local e = Q and Q.vehicle
+          local high = false
+          if e and e.air then
+            local okH, h = pcall(Map.height, p.X, p.Z)
+            high = okH and type(h) == "number" and p.Y > h + 400
+          end
+          if not high then want(p, 0) end
+        end
       end
       local others = {}
       for _, e in ipairs(G and G.ents or {}) do   -- 机器人、车、飞机（飞得高的不管：底下没铺好看着是远景，不会掉下去）
@@ -1029,6 +1142,13 @@ local function terrainDesert(T, onProgress, G, bake)
         G.terrainRest = math.max(0, #tilesLeft - ti + 1) + math.max(0, #reliefQ - ri + 1) + math.max(0, #hotQ - hi + 1)
         G.terrainTilesLeft = math.max(0, #tilesLeft - ti + 1)   -- 还没铺的大块（只减不增；terrainRest 里的起伏块是铺大块时才排进来的）
       end
+      if not bake and os.clock() >= pctT then
+        pctT = os.clock() + 1
+        local doneN = (ti - 1) + (ri - 1) + (hi - 1)
+        local rest = (G and G.terrainRest) or 0
+        pcall(function() workspace:SetAttribute("TerrainPct", math.floor(100 * doneN / math.max(1, doneN + rest))) end)
+        pcall(function() workspace:SetAttribute("TerrainBgK", bgK) end)   -- 性能面板看：后台一帧写几份（客户端、服务器卡了会降）
+      end
       if os.clock() >= bgSay then   -- 每 30 秒说一声还剩多少（卡不卡、是不是在铺地形，对照 Output 就知道）；烘焙时 5 秒一次、带百分比
         bgSay = os.clock() + (bake and 5 or 30)
         if bake then
@@ -1042,7 +1162,7 @@ local function terrainDesert(T, onProgress, G, bake)
       end
     end
     if G then G.terrainRest = 0 end
-    pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
@@ -1053,7 +1173,7 @@ local function terrainDesert(T, onProgress, G, bake)
       local okB, errB = pcall(bgLoop)
       World.bgRunning = false
       if not okB then
-        pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
         if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
         else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
       end
@@ -1130,7 +1250,7 @@ end
 -- 烘焙地形（Studio 编辑模式的命令栏：require(game.ServerScriptService.Main.TerrainBake)() ，见 TerrainBake.lua）：清掉 Terrain，
 --   整张图一口气写全（同开服前 + 后台那一套，不垫底、不看人，每 0.1 秒让一帧），写完记下 Baked = 「图 | 地形版本」；存档以后开服就不再写
 function World.bake(mapId, onProgress)
-  mapId = mapId or "snow"
+  mapId = mapId or "hoggar"
   if Map.id ~= mapId and not Map.use(mapId) then error("没有这张图：" .. tostring(mapId)) end
   if not Map.TERRAIN_VER then error("这张图（" .. tostring(mapId) .. "）没有地形版本号 Map.TERRAIN_VER：不能烘焙") end
   -- 开服时起的后台写地形还在跑（这个服务器开着）：先停下来再烘（见上面 World.bgGen）
@@ -1192,6 +1312,15 @@ pcall(function()
   if type(vm) == "table" then
     BM = BM or {}
     for k, v in pairs(vm) do if BM[k] == nil then BM[k] = v end end
+  end
+end)
+-- 阿哈加尔的沙漠村落（DesertMeta，models/bld/desert.glb；12-01 用户「交战区的各种你从sketchfeb找模型换上吧」）：
+--   泥砖 / 水泥民房 ds_h* ds_c*、抹灰平房、石楼、塌了的泥砖房、清真寺、残破的宣礼塔、图阿雷格帐篷，同上并进来（HoggarBuild.lua 按占地挑、缩放）
+pcall(function()
+  local dm = RS:FindFirstChild("DesertMeta") and require(RS.DesertMeta)
+  if type(dm) == "table" then
+    BM = BM or {}
+    for k, v in pairs(dm) do if BM[k] == nil then BM[k] = v end end
   end
 end)
 pcall(function() TURN = require(RS:WaitForChild("ImportTurn", 5)).TURN end)
@@ -1664,7 +1793,9 @@ function World.build(G)
   for _, side in ipairs({ "atk", "def" }) do
     G.try("主基地 " .. side, function() G.fobParts[side] = FOB.build(World, deco, side) end)
   end
-  G.try("雪山", function() require(script.Parent:WaitForChild("SnowBuild")).build(World, deco, G) end)
+  -- 这张图自己的房子、据点设施、打过仗的痕迹（阿哈加尔：HoggarBuild.lua）
+  local bname = Map.BUILD or "HoggarBuild"
+  G.try(bname, function() require(script.Parent:WaitForChild(bname)).build(World, deco, G) end)
   G.pointModels = World.points(folder("Points", root))
   G.shadowTrim = World.trimShadows(root)
   G.worldReady = true

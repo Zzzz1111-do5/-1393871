@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——挂载编辑器（部署界面飞机卡片上的「改挂载」）
 --   全屏黑底，中间是 3D 的飞机（AirModels 拼的，放下起落架、打开弹舱，挂着现在选的弹；拖动转视角、滚轮缩放）；
 --   每个挂点一个白色圆圈，点一下镜头拉近到那个挂点，左边列出这个挂点能挂的弹（名字、类别、导引方式），点哪个挂哪个（默认左右对称一起换），
@@ -331,7 +332,7 @@ function Hangar.init(G)
 
   -- opts.confirm：右下按钮的文字键（生成点打开时是「生成」）；opts.fuel：上次选的内油（几成）；保存时 onSave(挂载, 预设键, 内油)
   function G.openHangar(id, load, onSave, presetKey, opts)
-    local d = AD.get(id)
+    local d = AD.get(id, opts and opts.key)   -- 12-01：带科技树的键就按那一版的挂点（AirDefs.VER）
     if not d then return end
     if H then close() end
     local size = math.max(d.L, d.W)

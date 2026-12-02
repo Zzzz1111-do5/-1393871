@@ -32,7 +32,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8401, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]
@@ -112,7 +112,7 @@ check(nAtt == 8 and nPL == 8, string.format("闪光灯池：%d 个 Attachment、
 do
 T.runUntil(function() return VL.warmLeft() == 0 end, 10)
 check(VL.warmLeft() == 0 and VL.stat.warm >= 100, string.format("进局分几帧预建好了（%d 个，一帧 4 个；还剩 %d 个没建）", VL.stat.warm, VL.warmLeft()))
-local warmKeys = { "mBall#0", "mFlash#0", "gFan#0d", "gRise#0d", "eBall#0", "eCol#0v", "eCloud#0d", "Imp_grass", "Imp_grassL", "wCore#1", "wCore#2", "wHeart#2", "tFire", "kFurrow#4d" }
+local warmKeys = { "mBall#0", "mFlash#0", "gFan#0d", "gRise#0d", "eBall#0", "eBurst#0", "eCol#0v", "eCloud#0d", "Imp_grass", "Imp_grassL", "wCore#1", "wCore#2", "wHeart#2", "tFire", "kFurrow#4d" }
 local missing = {}
 for _, k in ipairs(warmKeys) do if not VL.pools[k] then missing[#missing + 1] = k end end
 check(#missing == 0, "开炮、榴弹、殉爆、机枪打地常用的层都预建了（没建的：" .. table.concat(missing, ",") .. "）")
@@ -237,8 +237,11 @@ print("③ 榴弹、破甲弹")
 local hx, hz = spot(110)
 local hpnt = gpos(hx, hz) + V3(0, 0.3, 0)
 local dv = V3(0, -0.35, -1).Unit
+-- 12-01（用户「根据爆炸半径做特效」）：服务器的爆炸多发一个 r（真的爆炸半径，Ents.lua G.explode），客户端画的大小按它——
+--   125 毫米榴弹 r = 6 × 1.6 = 9.6 格（VehDefs gun125 的 splash × Ballistics he125 的 splash 倍数）；s 照旧是服务器给的 splash / 10
+local R125 = 9.6
 local function he(hs, am, dist, s)
-  return shot(hpnt, dist or 150, function() C.boom(hpnt, s or (11.5 / 12), "shell", hs, dv, am) end)
+  return shot(hpnt, dist or 150, function() C.boom(hpnt, s or (11.5 / 12), "shell", hs, dv, am, R125) end)
 end
 local sc0 = select(1, VL.scorchLive())
 local madeH = VL.stat.made
@@ -246,17 +249,42 @@ local Hd = he("d", "he")
 local nH, kH = sum(Hd)
 print(string.format("    土上 125 毫米榴弹：%d 颗、%d 层", nH, kH))
 check(VL.stat.made == madeH, "第一发榴弹：层都预建好了，不现建发射器（新建 " .. (VL.stat.made - madeH) .. " 个）")
-for _, nm in ipairs({ "eFlash", "eBall", "eCol", "eSoot", "eClod", "eRing", "eCloud" }) do check(has(Hd, nm), "有 " .. nm) end
-check(nH <= 120 and kH <= 10, "≤ 120 颗、≤ 10 层（" .. nH .. " 颗、" .. kH .. " 层；11-28 夜加了立体烟团 eBillow）")
+for _, nm in ipairs({ "eFlash", "eBurst", "eCol", "eSpray", "eSoot", "eClod", "eRing", "eCloud" }) do check(has(Hd, nm), "有 " .. nm) end
+check(not has(Hd, "eBall"), "落地炸不画往四面八方胀的火球（12-01 用户「目前爆炸感觉像一个球型」）")
+-- 层数 11 → 13（12-01 用户「爆炸需要战雷那种不规则的烟雾和火焰 内心是白色的」）：加了白热的芯 eCore、火舌 eTongue 两层；
+--   颗数照旧 ≤ 140（火分成几团、土分成几道喷，每团、每道少几颗）
+check(nH <= 140 and kH <= 13, "≤ 140 颗、≤ 13 层（" .. nH .. " 颗、" .. kH .. " 层；11-28 夜加了立体烟团 eBillow，12-01 加了土的喷溅 eSpray、白热的芯 eCore、火舌 eTongue）")
+for _, nm in ipairs({ "eCore", "eTongue" }) do check(has(Hd, nm), "有 " .. nm .. "（12-01：白热的芯、火舌）") end
+do
+  -- 12-01「不规则」：落地的火是几团错开的（同一帧在不同的地方、各朝各的方向），不是一点往上喷的一股
+  local fires, far = {}, 0
+  for _, x in ipairs(Hd) do
+    if x.name == "eBurst" then
+      fires[#fires + 1] = x
+      local dx, dz = x.pos.X - hpnt.X, x.pos.Z - hpnt.Z
+      far = math.max(far, math.sqrt(dx * dx + dz * dz))
+    end
+  end
+  local tilt = 0
+  for i = 2, #fires do tilt = math.max(tilt, math.deg(math.acos(math.max(-1, math.min(1, fires[i].up:Dot(fires[1].up)))))) end
+  check(#fires >= 3 and far >= 0.3 * R125 * 0.9 and tilt >= 10,
+    string.format("火分几团：%d 团、离炸点最远 %.1f 格、朝向最多差 %.0f°", #fires, far, tilt))
+  local core = find(Hd, "eCore")
+  check(core and core.li == 0 and core.le >= 1 and core.bright >= 5 and core.col.R > 0.98 and core.col.G > 0.98 and core.col.B > 0.95,
+    "白热的芯：起头是白的、自己发光（" .. rgb(core and core.col) .. "，亮度 " .. tostring(core and core.bright) .. "）")
+end
 local col = find(Hd, "eCol")
 check(col and col.col.R < 0.4 and col.li == 1, "土柱起头深褐（土块色）、受光照 " .. rgb(col and col.col))
 local soot = find(Hd, "eSoot")
 check(soot and soot.tex == "explosion01_smoke_main", "黑烟用深灰的烟贴图")
 local cl = find(Hd, "eCloud")
 check(cl and cl.life[1] >= 10 and cl.wind, string.format("久留尘云：%.0f～%.0f 秒、顺风飘", cl and cl.life[1] or 0, cl and cl.life[2] or 0))
-local eb = find(Hd, "eBall")
--- 11-28 夜「导弹和炮弹在地面爆炸的效果太小了 战雷山非常大的 接近一个坦克爆炸的效果了」：榴弹画的大小再乘 3.8（Fx.lua VIS），火球四五十格
-check(eb and eb.li == 0 and eb.bright >= 3 and eb.big >= 38 and eb.big <= 60, string.format("火球自己发光（亮度 %.1f）、最大 %.1f 格（38～60）", eb and eb.bright or 0, eb and eb.big or 0))
+local eb = find(Hd, "eBurst")
+-- 11-28 夜「导弹和炮弹在地面爆炸的效果太小了」：榴弹画的大小再乘 3.8（Fx.lua VIS）；12-01「像一个球型」：火从地上往上喷（40° 一束），
+--   一颗颗火比原来的火球小（20～45 格），飞得远，整股火是竖着的
+check(eb and eb.li == 0 and eb.bright >= 3 and eb.big >= 20 and eb.big <= 45, string.format("往上喷的火自己发光（亮度 %.1f）、最大一颗 %.1f 格（20～45）", eb and eb.bright or 0, eb and eb.big or 0))
+local sp = find(Hd, "eSpray")
+check(sp and sp.vp and sp.li == 1, "土的喷溅：顺着飞的方向拉成条、受光照")
 local ecl = find(Hd, "eClod")
 check(ecl and ecl.vp and ecl.tex == "explosion01_implosion_main" and ecl.li == 1, "土块：白点染色、顺着飞的方向拉成线、受光照")
 check(select(1, VL.scorchLive()) == sc0 + 1, "弹坑焦痕一块")
@@ -294,9 +322,24 @@ check(dayB > 0 and dayB <= 15.01, string.format("白天的榴弹灯最多亮 1.5
 C.dayK = dk1
 R.run(0.5)
 -- 长寿命的烟（eSoot 3.5～6 秒）：每处爆炸借一处零件，粒子没灭完不挪走（审查 3c），到寿命再还
-local pA, pB = hpnt + V3(-160, 0, 40), hpnt + V3(160, 0, -40)
-local LA = shot(pA, 150, function() C.boom(pA, 11.5 / 12, "shell", "d", dv, "he") end)
-local LB = shot(pB, 150, function() C.boom(pB, 11.5 / 12, "shell", "d", dv, "he") end)
+-- 12-01：原来 pA / pB / pC 是 hpnt 平移出去的点——现在的图上那几处的地比 hpnt 低十来格，炸点悬在半空，画的是半空炸（没有 eSoot、eCloud），
+--   这三条一直不对；改成在那附近找平地、贴着地面炸
+local function landNear(dx, dz)
+  for k = 0, 47 do
+    local a = k / 12 * math.pi * 2
+    local rr = 15 * math.floor(k / 12)
+    local x, z = hpnt.X + dx + math.cos(a) * rr, hpnt.Z + dz + math.sin(a) * rr
+    if Map.isLand(x, z) and Map.slope(x, z) < 0.2 and Map.height(x, z) > 1 then return gpos(x, z) + V3(0, 0.3, 0) end
+  end
+  return gpos(hpnt.X + dx, hpnt.Z + dz) + V3(0, 0.3, 0)
+end
+do   -- 原来那几处离地多高（是不是悬在半空、落在水上）
+  local function agl(q) return q.Y - math.max(Map.height(q.X, q.Z), 0) end
+  print(string.format("    原来的炸点离地：%.1f / %.1f / %.1f 格", agl(hpnt + V3(-160, 0, 40)), agl(hpnt + V3(160, 0, -40)), agl(hpnt + V3(0, 0, 220))))
+end
+local pA, pB = landNear(-160, 40), landNear(160, -40)
+local LA = shot(pA, 150, function() C.boom(pA, 11.5 / 12, "shell", "d", dv, "he", R125) end)
+local LB = shot(pB, 150, function() C.boom(pB, 11.5 / 12, "shell", "d", dv, "he", R125) end)
 local sA, sB = find(LA, "eSoot"), find(LB, "eSoot")
 check(sA and sB and sA.long and sA.site ~= sB.site and (sA.site.Position - pA).Magnitude < 12,
   string.format("两处爆炸的黑烟各在自己的零件上：第二处没把第一处的挪走（第一处的零件离落点 %.1f 格）", sA and (sA.site.Position - pA).Magnitude or -1))
@@ -305,8 +348,8 @@ check(cloudA and cloudA.long and (cloudA.site.Position - pA).Magnitude < 12, "�
 local soKey = sA and sA.key
 local nSoot = soKey and #VL.pools[soKey].sites or 0
 R.run(17)   -- 黑烟 6～16 秒（11-28 夜「不要一下子就消失要慢慢消失」）：等它到寿命
-local pC = hpnt + V3(0, 0, 220)
-local LCc = shot(pC, 150, function() C.boom(pC, 11.5 / 12, "shell", "d", dv, "he") end)
+local pC = landNear(0, 220)
+local LCc = shot(pC, 150, function() C.boom(pC, 11.5 / 12, "shell", "d", dv, "he", R125) end)
 local sC = find(LCc, "eSoot")
 check(sC and #VL.pools[soKey].sites == nSoot, string.format("到寿命了：那一处还回池里，再炸不多借（黑烟这一层 %d 处）", soKey and #VL.pools[soKey].sites or -1))
 -- 高炮空炸：火星往四面八方（不是上半锥），审查 9
@@ -470,7 +513,7 @@ for _ = 1, math.ceil((cook + 4) * 30) do
     local nb = #VL.log
     R.as("client", function() C.boom(v2.hullF.Position + V3(0, 3, 0), 4.6, "wreck") end)
     srvSkip = true
-    for i = nb + 1, #VL.log do if VL.log[i].name == "eBall" or VL.log[i].name == "eFlash" then srvSkip = false end end
+    for i = nb + 1, #VL.log do if VL.log[i].name == "eBall" or VL.log[i].name == "eBurst" or VL.log[i].name == "eFlash" then srvSkip = false end end
   end
   if base1 and R.clock() - t1 >= 1 then break end
   prevE, prevR = R.peCount.emit, R.peCount.rate
@@ -617,12 +660,12 @@ for _, id in ipairs({ "bmp2", "hmmwv" }) do
   local Ll, _, bigL, tossed = legacyKill(id, lx, lz)
   local nFl = 0
   for _, x in ipairs(Ll) do if x.name == "eFlash" then nFl = nFl + 1 end end
-  check(has(Ll, "eBall") and nFl == 1 and bigL == 1,
+  check((has(Ll, "eBurst") or has(Ll, "eBall")) and nFl == 1 and bigL == 1,   -- 12-01：贴地的是往上喷的火（eBurst），车身离地高的算半空（火球 eBall）
     string.format("老式扣血判毁的 %s：有爆炸（火球），服务器的两个 wreck 只画一个（白闪 %d 次），大灯只亮一盏（%d 盏；掀炮塔 %d 次）", id, nFl, bigL, tossed))
   lx = lx + 45
 end
 local Lt = legacyKill(VEH, lx + 30, lz)
-check(has(Lt, "wCore") and not has(Lt, "eBall"), "老式判毁的坦克：WreckFx 画殉爆，服务器那一下不重复画火球")
+check(has(Lt, "wCore") and not has(Lt, "eBall") and not has(Lt, "eBurst"), "老式判毁的坦克：WreckFx 画殉爆，服务器那一下不重复画火")
 -- 车旁 30 格内的工事被毁：旁边是老残骸（这辆车二十多秒前殉爆的）、旁边是活着的车，都有爆炸
 local function fortKill(x, z)
   local y = Map.height(x, z)
@@ -640,10 +683,10 @@ end
 local wp = v2.hullF.Position
 local Lf1 = fortKill(wp.X + 14, wp.Z + 8)
 check(C.ownCookOff and not C.ownCookOff(wp, 30), "二十多秒前的老残骸：不再算「这一次的殉爆」")
-check(has(Lf1, "eBall"), "老残骸旁边 30 格内的工事被毁：有爆炸")
+check(has(Lf1, "eBurst"), "老残骸旁边 30 格内的工事被毁：有爆炸")
 local ep = e.root.CFrame.Position
 local Lf2 = fortKill(ep.X + 16, ep.Z - 6)
-check(has(Lf2, "eBall"), "活着的车旁边 30 格内的工事被毁：有爆炸")
+check(has(Lf2, "eBurst"), "活着的车旁边 30 格内的工事被毁：有爆炸")
 
 -- 复核（特效 1）：离镜头 4000 格外的转盘车殉爆——wreckCook 不接手，车身照别的残骸马上烧起来（原来残骸 40 秒不冒黑烟，6000 格外连火也没有）
 local function blackOf(Mx) return (Mx.black and Mx.black.Rate or 0) + (Mx.blackN and Mx.blackN.Rate or 0) end
@@ -689,7 +732,7 @@ do
   R.run(0.4)
   local bp = eb.root.CFrame.Position
   local nearB = false
-  for _, x in ipairs(VL.log) do if x.name == "eBall" and (x.pos - bp).Magnitude < 10 then nearB = true end end
+  for _, x in ipairs(VL.log) do if (x.name == "eBall" or x.name == "eBurst") and (x.pos - bp).Magnitude < 10 then nearB = true end end
   VL.logOn = false
   check(tA ~= nil and nearB, "殉爆那一刻旁边 12 格的步战车被老式判毁：它自己的爆炸照样画（不当成殉爆那一下的重复）")
 end
@@ -709,7 +752,8 @@ check(#bad == 0, "发光的层不受光照、别的层受光照（不对的：" 
 check(#badTex == 0, "只用自带的粒子贴图、不用八角星和白方块（不对的：" .. table.concat(badTex, ",") .. "）")
 check(#dim == 0, "火的贴图亮度 ≥ 2.5（不对的：" .. table.concat(dim, ",") .. "）")
 local nEm, nH = VL.count()
-check(nEm <= 420 and nH >= nEm, string.format("池里一共 %d 个发射器（上限 420）、%d 个小零件", nEm, nH))
+-- 上限 12-01 起 520（VfxLib：爆炸按爆炸半径分档以后档多了）
+check(nEm <= VL.MAX_EM and VL.MAX_EM <= 520 and nH >= nEm, string.format("池里一共 %d 个发射器（上限 %d）、%d 个小零件", nEm, VL.MAX_EM, nH))
 print(string.format("    这次一共喷了 %d 次、%d 颗；活着的约 %.0f 颗；每秒最多新建 %d 个发射器（预建的 %d 个不算）；%d 处零件、借最早到期的 %d 次",
   VL.stat.emits, VL.stat.emitted, VL.live, VL.madeMax, VL.stat.warm, VL.stat.sites, VL.stat.stolen))
 
@@ -795,6 +839,7 @@ check(math.abs(a1 - 4) < 0.01 and math.abs(a2 - 14.4) < 0.01 and math.abs(a3 - 1
 end
 -- 发射器到上限（审查 11）：没建过的层不返回空——借同一层最近的一档，再不行收最久没用的那一层
 local nNow = select(1, VL.count())
+local maxEm0 = VL.MAX_EM
 VL.MAX_EM = nNow + 1
 VL.def("zTest", function(sz) return { tex = VL.TX.SMOKE, life = { 0.5, 1 }, spd = { 1, 2 }, size = VL.ns(0, sz, 1, sz * 2), tr = VL.ns(0, 0.5, 1, 1), col = VL.cs(R.Color3.fromRGB(200, 200, 200)) } end)
 VL.def("zTest2", function(sz) return { tex = VL.TX.SMOKE, life = { 0.5, 1 }, spd = { 1, 2 }, size = VL.ns(0, sz, 1, sz * 2), tr = VL.ns(0, 0.5, 1, 1), col = VL.cs(R.Color3.fromRGB(120, 120, 120)) } end)
@@ -808,7 +853,7 @@ end)
 local nAfter = select(1, VL.count())
 check(okAll and nAfter <= VL.MAX_EM and VL.stat.recycled > rec0 and VL.stat.borrowed > bor0,
   string.format("到上限以后照样画：借最近一档 %d 次、收最久没用的 %d 次（发射器 %d / 上限 %d）", VL.stat.borrowed - bor0, VL.stat.recycled - rec0, nAfter, VL.MAX_EM))
-VL.MAX_EM = 420
+VL.MAX_EM = maxEm0
 -- 服务器：火箭弹、导弹的爆炸带上弹种（Ents.rocketAm）
 local VW = VD.W
 local AD = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))

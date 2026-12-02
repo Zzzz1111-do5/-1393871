@@ -7,13 +7,15 @@
 --   ② 坐进车以后：客户端看脚下、周围的地形到了，掀开加载画面（几秒内）；进度条一路只往前走；后台写地形的预算回到平常
 --   ③ 加载的时候再点一次试驾：不理（不出两辆车、不占两条靶道）
 --   ④ 长按 H 回机库，点飞机试驾：跑道那一圈、空中靶区写好了才出来，加载画面照样盖着、照样掀开
+--   12-01 深夜（用户「你改成 我进地图前 先让地图预加载好再进去」）：等的时候客户端的镜头先到出车的地方（照镜头铺的远处地形、石头在那里铺起来），
+--   服务器等客户端回「好了」才出车；掀开以后不留「加载中」的状态（远处地形开着的整套流程在 tools/mock/enterload.lua 测）
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
 local check = T.check
 local KEY, AIR = "de_leo2a6", "cn_j6"
 
-T.mapName = "snow"
+T.mapName = "hoggar"
 T.wtMode = true
 T.matchMode = true
 local G = T.boot()
@@ -77,6 +79,12 @@ print(string.format("   画面：%s / %s / %s", cap and cap.Text or "?", title a
 check(cap and cap.Text == C.T("tload.cap"), "左下角写着「训练场」")
 check(title and title.Text ~= "", "写着车名")
 check(status and status.Text == C.T("tload.terrain"), "在做什么：正在生成地形")
+do   -- 人还在机库，镜头先到了出车的地方
+  R.run(0.2)
+  local cp = R.workspace.CurrentCamera.CFrame.Position
+  local d = (cp - rm.lane(1)).Magnitude
+  check(not P.alive and C.preload ~= nil and d < 400, string.format("人还没出生，镜头先到了出车的地方（离第一条靶道 %.0f 格）", d))
+end
 -- 加载的这几秒：人还在机库；后台每帧 15 毫秒；进度只往前走
 local sawBudget, back, lastShown, mid = false, false, 0, nil
 local okSpawn = T.runUntil(function()
@@ -93,14 +101,16 @@ check(mid ~= nil, "写地形的时候人还在机库、进度条在涨（" .. (m
 check(sawBudget, "有人在等试驾：后台写地形每帧 15 毫秒")
 check(G.testPrepLeft == 0, "出车那一刻这几片一块不剩（" .. tostring(G.testPrepLeft) .. "）")
 check(G.terrainAreaLeft(lanePts) == 0, "第一条靶道一带写全了")
+check((G.testPrepClient or -1) >= 0, string.format("服务器等到客户端回「好了」才出车（等了 %.1f 秒）", G.testPrepClient or -1))
 check(guiOn(), "刚出生：加载画面还盖着（车还没坐进去、地形还没到客户端）")
 T.runUntil(function() return P.vehicle ~= nil and P.vehicle.testDrive end, 30)
 check(P.vehicle ~= nil and P.vehicle.testDrive, "坐进试驾的车")
 print("② 坐进车：看脚下的地形到了，掀开加载画面")
 local t1 = R.clock()
-T.runUntil(function() return not guiOn() end, 8, 0.05)
+T.runUntil(function() return not guiOn() end, 16, 0.05)
 print(string.format("   坐进车 %.1f 秒后掀开", R.clock() - t1))
 check(not guiOn(), "掀开了")
+check(C.preload == nil, "掀开以后没有「加载中」的状态了")
 check(not back, "进度条一路只往前走")
 check(C.inTestDrive and C.inTestDrive(), "客户端认出在试驾")
 R.run(1.5)
@@ -135,7 +145,7 @@ for _, e in ipairs(G.ents) do
   end
 end
 check(nVeh == 1 and nAir == 1, "只出了一架（点了两次）：试驾的 " .. nVeh .. " 辆")
-T.runUntil(function() return not guiOn() end, 8, 0.05)
+T.runUntil(function() return not guiOn() end, 16, 0.05)
 check(not guiOn(), "加载画面掀开了")
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()

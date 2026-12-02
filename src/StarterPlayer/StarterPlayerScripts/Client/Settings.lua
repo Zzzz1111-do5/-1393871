@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——游戏设置（用户 11-25「设置一个兑换码 在设置里」「那个设置界面不好看 重做」，又发了截图「设置界面要能这样」）
 --   整屏一页（机库顶栏的齿轮打开，打仗时按 F10）：背后的机库压暗、模糊；左上「‹ 机库 | 游戏设置」（点「机库」返回），右上 ×；
 --   顶上一条搜索框（打字就把所有分类里名字对得上的项列出来）；左边「导航」一列分类，右边一行一项：名字靠右 + 控件（下拉框、滑块、勾选、按钮）；
@@ -30,8 +31,10 @@ function Settings.init(G)
   -- airAim 固定翼操纵（mouse 战雷鼠标瞄准 / kb 纯键盘）、camRoll 纯键盘时镜头跟着机身滚转几成（0 地平线水平）
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
+  -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
+  --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far",
+    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 3, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
@@ -115,6 +118,42 @@ function Settings.init(G)
     end
   end
 
+  -- 交战区沙色（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格——
+  --   同一个色值（HoggarTerrain.COLORS.Sand）两套上色办法，画出来不一定一样深。地点文件里已经换成新版材质（tools/build.luau：
+  --   Use2022Materials）；12-02 用户又说「交战区发白」：新版材质下体素还是亮一截，默认 −20（见上面 DEF.sand）；这里调：只动本机体素地形的沙色（外面的零件 / 网格不动），
+  --   往负里调更深、更黄（红 × (1 + s)、绿 × (1 + 1.15 s)、蓝 × (1 + 1.5 s)：发白就是蓝、绿偏多），往正里调更浅；0 = 不动。
+  --   服务器开服、换图时会重设地形颜色（复制过来把本机改的盖掉）：两秒看一次，不一样就再设一遍
+  local function sandTone()
+    local s = (tonumber(P.sand) or 0) / 100
+    G.sandToneS = s   -- 远处地形（HoggarFar.lua sandFar）按它跟一半
+    local Map = G.Map
+    if not Map then
+      local okM, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)
+      Map = okM and m or nil
+    end
+    local c = Map and Map.COLORS and Map.COLORS.Sand
+    if typeof(c) ~= "Color3" then return end
+    if s == 0 and not G.sandToned then return end   -- 从来没调过：不碰地形
+    G.sandBase = c   -- 调之前的原色（训练场远处的零件照它上色：HoggarFar.lua 的 liveColors）
+    local kr, kg, kb = 1 + s, 1 + s * ((s < 0) and 1.15 or 1), 1 + s * ((s < 0) and 1.5 or 1)
+    local want = Color3.new(math.clamp(c.R * kr, 0, 1), math.clamp(c.G * kg, 0, 1), math.clamp(c.B * kb, 0, 1))
+    pcall(function()
+      local T = workspace.Terrain
+      local cur = T:GetMaterialColor(Enum.Material.Sand)
+      if math.abs(cur.R - want.R) + math.abs(cur.G - want.G) + math.abs(cur.B - want.B) > 0.004 then
+        T:SetMaterialColor(Enum.Material.Sand, want)
+      end
+      G.sandToned = true
+    end)
+  end
+  G.sandToneNow = sandTone   -- 测试用
+  task.spawn(function()
+    while true do
+      task.wait(2)
+      pcall(sandTone)
+    end
+  end)
+
   G.uiRefit = G.uiRefit or {}   -- 界面比例变了要重新排的（TechUI 的机库、这一页）
   local function apply()
     G.sensK, G.aimSensK, G.invertY = P.sens, P.aim, P.invY == true
@@ -139,8 +178,10 @@ function Settings.init(G)
     G.heliKeys = hk
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
+    local wasK = G.gfxK
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
-    if G.gfxK then G.perfK = G.gfxK end
+    if G.gfxK then G.perfK = G.gfxK
+    elseif wasK then G.perfK = 1 end   -- 从定了的档切回「自动」：从 1 重新起（原来停在那一档的 0.55 / 0.8，12-02 测试员复核）
     pcall(function()
       local want = P.gfx ~= "low"
       if Lighting.GlobalShadows ~= want then Lighting.GlobalShadows = want end
@@ -149,6 +190,7 @@ function Settings.init(G)
       G.uiScaleK = P.ui
       for _, f in ipairs(G.uiRefit) do pcall(f) end
     end
+    pcall(sandTone)
   end
   apply()
   -- 鼠标这一帧挪了多少（已经乘过灵敏度、开镜灵敏度，反转了 Y）
@@ -165,9 +207,13 @@ function Settings.init(G)
     if type(s) ~= "string" then return end
     local ok, t = pcall(function() return Http:JSONDecode(s) end)
     if not ok or type(t) ~= "table" then return end
-    local old = (type(t.pv) == "number" and t.pv or 1) < DEF.pv
+    local spv = (type(t.pv) == "number") and t.pv or 1
+    local old = spv < DEF.pv
+    -- 存档的设置版本低于这个数：这一项不读、用现在的默认（airAim：11-28 默认改纯键盘；sand：12-02 交战区沙色默认调深——老存档里的 0 是当时的默认）
+    local RESET = { airAim = 2, sand = 3 }
     for k, v in pairs(DEF) do
-      if type(t[k]) == type(v) and not (old and (k == "airAim" or k == "pv")) then P[k] = t[k] end
+      local skip = (k == "pv" and old) or (RESET[k] ~= nil and spv < RESET[k])
+      if type(t[k]) == type(v) and not skip then P[k] = t[k] end
     end
     apply()
     if old then sendAt = os.clock() + 1 end   -- 老存档：换成新默认以后存一次（带上 pv，下次照存的读）
@@ -330,6 +376,9 @@ function Settings.init(G)
       opts = { { 0.85, L("紧凑（85%）", "Compact (85%)") }, { 1, L("标准（100%）", "Standard (100%)") }, { 1.15, L("大（115%）", "Large (115%)") }, { 1.3, L("特大（130%）", "Extra large (130%)") } },
       note = L("机库、科技树、设置整体放大，字更清楚", "Scales the hangar, tech tree and settings") },
     { cat = "main", key = "gamma", kind = "slider", zh = "灰度校正", en = "Brightness", lo = -0.1, hi = 0.1, step = 0.01, fmt = function(v) return string.format("%+.2f", v) end },
+    { cat = "main", key = "sand", kind = "slider", zh = "交战区沙色", en = "Battle-zone sand tone", lo = -50, hi = 20, step = 2,
+      fmt = function(v) return string.format("%+d%%", v) end,
+      note = L("交战区的沙子和外面深浅不一样时调：往左更深更黄，往右更浅；只改你自己看到的", "If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)") },
     { cat = "main", key = "gfx", kind = "drop", zh = "画质", en = "Graphics quality",
       opts = { { "auto", L("自动（按帧率调）", "Auto (follows frame rate)") }, { "low", L("低", "Low") }, { "mid", L("中", "Medium") }, { "high", L("高", "High") },
         { "ultra", L("极高", "Ultra") } },

@@ -18,7 +18,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8421, true)
 T.runUntil(function() return G.round ~= nil end, 30)
 local C = T.C
@@ -40,8 +40,8 @@ local s2 = C.L("开镜灵敏度", "Aim sensitivity")
 check(s2 == "照準時の感度", "对照「开镜灵敏度 / Aim sensitivity」→ " .. s2)
 local s3 = C.T("aw.aim120")
 check(s3 == "AIM-120", "没翻的型号退回英文：" .. s3)
-local s4 = C.T("pve.level", 3)
-check(s4 == "ミッション 3", "参数照填：" .. s4)
+local s4 = C.T("faction.round", 3)   -- （原来查 pve.level：PvE 12-01 删了）
+check(s4 == "第 3 ラウンド", "参数照填：" .. s4)
 local s5 = C.L("不在表里的中文", "Not in any pack")
 check(s5 == "Not in any pack", "译文包里没有的对照退回英文：" .. s5)
 
@@ -80,19 +80,19 @@ local tw = Lang.t("zh-TW", "ui.chooseRole")
 check(tw == "選擇兵種", "繁中：ui.chooseRole → " .. tw)
 local tw2 = Lang.pair("zh-TW", "开镜灵敏度", "Aim sensitivity")
 check(tw2 ~= "开镜灵敏度" and tw2:find("開", 1, true) ~= nil, "繁中对照：开镜灵敏度 → " .. tw2)
-local ru = Lang.t("ru", "pve.level", 7)
-check(ru == "МИССИЯ 7", "俄语带参数：" .. ru)
+local ru = Lang.t("ru", "faction.round", 7)
+check(ru == "РАУНД 7", "俄语带参数：" .. ru)
 local ko = Lang.t("ko", "ui.youWon")
 check(ko == "승리", "韩语：ui.youWon → " .. ko)
 
 print("④ 地图专用的说法")
 local oldMap = Lang.mapId
-Lang.mapId = "city"
+Lang.mapId = "hoggar"   -- （原来查钢城：钢城、雪山都收起来了，现在只有阿哈加尔）
 local pa = Lang.t("ja", "point.A")
 local pf = Lang.t("fr", "point.A")
 Lang.mapId = oldMap
-check(pa == "A 製鉄所", "钢城的 A（日）：" .. pa)
-check(pf == "A Aciérie", "钢城的 A（法）：" .. pf)
+check(pa == "A 南の窪地", "阿哈加尔的 A（日）：" .. pa)
+check(pf == "A Cuvette Sud", "阿哈加尔的 A（法）：" .. pf)
 
 print("⑤ 设置里的语言下拉框")
 R.as("client", function() C.openSettings("main") end)

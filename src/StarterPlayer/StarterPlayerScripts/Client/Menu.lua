@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——主菜单：照用户给的第一张截图，比截图更精致、更简洁
 --   进服先到这里（还没定阵营时；只开车的机库模式 11-25 起不先出，直接进机库），盖在选阵营界面上面：左上玩家名、军衔、经验条；左边一列大卡片（只有字：用户嫌卡片里放坦克、战斗机这些模型奇怪）——
 --   进入战斗（→ 选阵营 / 部署）· 选择阵营 · 操作说明 · 模型与授权（Sketchfab 作者署名，CC-BY 要求的）；右下游戏名、测试版、版本号
@@ -204,7 +205,7 @@ function Menu.init(G)
       local okW, WMeta = pcall(function() return require(RS:WaitForChild("ImportedWpn", 3)) end)   -- 导弹合集（CC BY-NC-SA）
       if okW and type(WMeta) == "table" and WMeta.credit then table.insert(lines, (string.gsub(WMeta.credit, "（https?://[^）]*）", ""))) end
       -- 地图：雪山的房子、合掌村、山体（元数据里各带 credit），雪山的树、云、天空（SnowCredits）
-      for _, name in ipairs({ "SnowMeta", "VillageMeta", "SnowPeaksMeta" }) do
+      for _, name in ipairs({ "SnowMeta", "VillageMeta" }) do
         local ok, M = pcall(function() return require(RS:WaitForChild(name, 3)) end)
         if ok and type(M) == "table" then
           local keys = {}
@@ -263,7 +264,7 @@ function Menu.init(G)
 
   ---------------------------------------------------------------- 刷新
 
-  function G.stepMenu(dt) if stageOn then Stage.step(dt) end end
+  function G.stepMenu(dt) if stageOn and not G.preload then Stage.step(dt) end end   -- G.preload：进图前先加载，镜头在出生点（TestLoad.lua）
   function G.refreshMenu(S)
     if not S then return end
     -- 只开车的对局（机库）：服务器进服就自动分好队（S.picked 一开始就是真）。用户 11-25「把游戏界面开头那个 play 啥的界面删了 进去直接到那个工厂吧」：

@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——地面载具的样子：导入了原模型就用原模型（见下），没有就按 VehDefs 的尺寸用零件拼——车体（首上装甲、侧裙、发动机舱、反应装甲块）、
 --   履带车的负重轮 / 主动轮 / 诱导轮 / 履带（下面一段段跟着负重轮上下）、轮式车的车轮（带轮毂、挡泥板，前轴转向）、
 --   各式炮塔（楔形、圆形、艾布拉姆斯、步战车、遥控武器站、自行高炮、火神炮、自行榴弹炮、发射箱）、炮管（抽烟装置、炮口制退器）、
@@ -284,6 +285,9 @@ function VehModels.build(d, team, mods, paint)
           table.insert(carve.inside, mp)
         elseif p.k == "radar" then   -- 原模型拆出来的搜索雷达天线（铠甲-S1，blveh.json 的 label Radar）：View.lua 让带 Radar 的块一直转
           mp:SetAttribute("Radar", true)
+          -- 12-02：天线的转轴不在这一块的中心的（红旗-17、猎豹：天线面板在桅杆的一侧，绕自己的中心转就成了原地打转、离了桅杆）——
+          --   元数据 ax = 转轴相对这块中心的偏移（blveh.json spinAxis），换到这一块自己的坐标里（导入时转掉的半圈）给 View 用
+          if p.ax then mp:SetAttribute("RadarAx", TURN:Inverse():VectorToWorldSpace(v3(p.ax))) end
         end
         mp.Parent = m
         table.insert(parts, { mp, grp, off, wi })
@@ -696,9 +700,17 @@ function VehModels.build(d, team, mods, paint)
       sl.Parent = fl
     end
     local tl = lampPart(CF(sd * d.W * 0.4, d.hullH * 0.55, d.L / 2 + 0.05), RGB(255, 40, 30), 0.32)
-    local pl = Instance.new("PointLight")
-    pl.Range, pl.Brightness, pl.Color, pl.Shadows = 6, 0.8, RGB(255, 40, 30), false
-    pl.Parent = tl
+    -- 尾灯的光（12-02 测试员：原来是 6 格的点光，穿过车体把车底、车后照成一大片 7 米 × 4 米的红椭圆，夜里特别显眼）：
+    --   换成朝后的聚光——光锥在车后，车底在锥外；照到灯后半米一米的地上两小团（同真车）。灯本身的 Neon 照旧发红晕
+    local h = d.hullH * 0.55
+    local reach = (wheeled and 1.6 or 1.0) * 2.8
+    local sl2 = Instance.new("SpotLight")
+    sl2.Name = "Tail"
+    sl2.Face, sl2.Angle = Enum.NormalId.Back, 120
+    sl2.Range = math.sqrt(h * h + reach * reach)
+    sl2.Brightness = wheeled and 0.5 or 0.25
+    sl2.Color, sl2.Shadows = RGB(255, 48, 32), false
+    sl2.Parent = tl
   end
 
   ---------------------------------------------------------------- 改装（TankMods / EraMeta）

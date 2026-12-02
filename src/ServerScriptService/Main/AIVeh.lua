@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——AI 开的地面载具（用户：AI 会自己找载具开）
 --   开战后每队最多 2 辆（Config.AIVeh 能改）：坦克三成二、步战车三成一，型号从本队能开的里挑；被毁 45 秒后再派
 --   守方：营地车场的空车位出发 → 寻路（Nav 流场）去当前要守的据点（被攻的优先），在据点外 50～110 格找块平地停下当火力点
@@ -19,6 +21,7 @@ function AIVeh.init(G)
   local Config, Map = G.Config, G.Map
   local VD = require(RS:WaitForChild("VehDefs"))
   local BAL = require(RS:WaitForChild("Ballistics"))
+  local VC = require(RS:WaitForChild("VehCollide"))   -- 挡车、绕车（用户「把123做掉」③）
   local V, CF = Vector3.new, CFrame.new
   local now = os.clock
   local A = Config.AIVeh or {}
@@ -29,6 +32,10 @@ function AIVeh.init(G)
   local list = {}
   G.aiVehicles = list
   local nextAt = { atk = 0, def = 0 }
+  -- 电脑车不再无限补（12-02 晚，测试员对照战雷、用户转来）：照战雷每个电脑车组一套阵容——每队一局最多派「车位 × LIVES」辆，派完就没了
+  local LIVES = A.lives or 3
+  local spawnedN = { atk = 0, def = 0 }
+
   local serial = 0
 
   local function flat(v) return V(v.X, 0, v.Z) end
@@ -107,6 +114,7 @@ function AIVeh.init(G)
     end
     return MAX
   end
+  G.aiVehCanSpawn = function(team) return spawnedN[team] < LIVES * math.max(1, maxFor(team)) end   -- Round.lua 判「一方没车可出」
   local function usable(id)
     local d = VD.get(id)
     return d and not d.needsAir and d.weapons and #d.weapons > 0 and (d.cat == "tank" or d.cat == "apc")
@@ -304,9 +312,50 @@ function AIVeh.init(G)
 
   ---------------------------------------------------------------- 开
 
+  -- 挡车、绕车（用户「把123做掉」③：原来电脑车直接从别的车、残骸里穿过去）——
+  --   往前看一段（越快看得越远，VehCollide.sweep），挡着就往两边找空的方向（这回往哪边躲记着，不左右来回晃）；
+  --   挪完这一步撞进去的推回来（VehCollide.resolve：斜着蹭上去顺着滑，正面顶上就停）；前面、两边都挡死，停着顶了一秒多：倒一段再从旁边绕
+  local AVOID = { 25, 50, 75, 100 }
+  local function clearHeading(e, p, hdg, obs, dist)
+    local d, A0 = e.def, e.ai
+    local ahead = math.clamp(math.abs(A0.v or 0) * 2.2 + 8, 10, 60)
+    ahead = math.min(ahead, math.max(dist - d.L * 0.5, 4))   -- 目标就在前面：不往目标后面看
+    if not VC.sweep(p.X, p.Y, p.Z, hdg.X, hdg.Z, d, ahead, obs) then return hdg, 1 end
+    local s0 = A0.avoidSide or ((math.random() < 0.5) and 1 or -1)
+    for _, a in ipairs(AVOID) do
+      for _, s in ipairs({ s0, -s0 }) do
+        local h = CFrame.Angles(0, math.rad(a * s), 0) * hdg
+        if not VC.sweep(p.X, p.Y, p.Z, h.X, h.Z, d, ahead, obs) then
+          A0.avoidSide = s
+          return h, (a <= 50) and 0.7 or 0.45
+        end
+      end
+    end
+    return hdg, 0
+  end
+  -- 这一步车底从 p（朝 look）挪到 np（朝 nl）：撞进别的车、残骸的推回来；返回推完的位置、这一步有没有正面顶上（停住）
+  local function blockMove(e, p, look, np, nl, v, obs, dt)
+    if #obs == 0 then return np, false end
+    local d, A0 = e.def, e.ai
+    local x, z, hits = VC.resolve({ x = np.X, y = p.Y, z = np.Z, yaw = math.atan2(-nl.X, -nl.Z) }, { x = p.X, y = p.Y, z = p.Z, yaw = math.atan2(-look.X, -look.Z) },
+      d, obs, dt)
+    local stopped = false
+    for _, h in ipairs(hits) do
+      local into = -(nl.X * v * h.nx + nl.Z * v * h.nz)   -- 往它里面开的速度
+      if into > 0.05 and math.abs(v) > 0.05 and into / math.abs(v) > 0.72 then stopped = true end
+      -- 自己开着撞上去、够快：两辆都伤（Armor.lua 按质量分速度变化；同一对车 1.5 秒算一次）
+      if h.fresh and into >= VC.RAM_MIN and G.vehRamHit and h.o.e and h.o.e.kind == "veh" then
+        G.vehRamHit(e, h.o.e, into, (p + h.o.e.root.CFrame.Position) / 2)
+      end
+    end
+    if #hits > 0 then A0.bumpT = now() end
+    return V(x, np.Y, z), stopped
+  end
+
   -- 车底朝 face 往前挪一步（转向有上限、急转弯慢下来）；返回挪了多远
   -- 开：车速有惯性（用户 11-28 晚「然后目前人机坦克太假」：原来一下子满速、一下子停住）——e.ai.v 往要的速度靠，加速按型号的 accel、
   --   刹车快两倍半（快到了按 v² / 2a 提前刹），倒车最快 rev。goalPos = nil：刹停；back：倒着开（车头不转过去，屁股朝着 goalPos）
+  --   挡车（用户「把123做掉」③）：前面有车、残骸就往两边绕（clearHeading），撞进去的推回来（blockMove），顶死了倒一段再从旁边绕
   local function drive(e, goalPos, dt, speedK, back)
     local d = e.def
     local A0 = e.ai
@@ -316,17 +365,36 @@ function AIVeh.init(G)
     look = (look.Magnitude > 0.01) and look.Unit or V(0, 0, -1)
     local acc = d.accel or 6
     local mob = not (e.wt and e.wt.mob == false)   -- 战雷式伤害：开不动了（Wt.lua）
+    local t = now()
+    local obs = (not e.lcac and G.vehObsNear) and G.vehObsNear(e, p, d.L + math.abs(A0.v or 0) * 2.5 + 40) or {}
+    -- 顶死了在倒车（倒 1.6 秒，再往空的那一边绕 3 秒）
+    if A0.backUntil and t < A0.backUntil then
+      goalPos, back, speedK = p - look * 30, true, 0.6
+    elseif A0.sideUntil and t < A0.sideUntil and A0.sideTo then
+      goalPos, back = A0.sideTo, false
+    elseif A0.backUntil then
+      A0.backUntil = nil
+      local s = A0.avoidSide or 1
+      A0.sideTo, A0.sideUntil = p + (CFrame.Angles(0, math.rad(70 * s), 0) * look) * 45, t + 3
+    end
     local want, nl = 0, look
+    local jam = false   -- 想走、前面两边都挡着
+    local far = false   -- 目标还远（不在跟前）
     if mob and goalPos then
       local to = flat(goalPos - p)
       local dist = to.Magnitude
       if dist >= 4 then
         local hdg = back and -to.Unit or to.Unit
+        local slowK = 1
+        if not back and #obs > 0 then hdg, slowK = clearHeading(e, p, hdg, obs, dist) end
+        -- 前面、两边都挡着：目标还远就算顶死了（等一会儿倒车绕开）；目标就在跟前（守的地方被残骸、别的车占了）就停在这儿，不来回折腾
+        far = dist > d.L * 1.5 + 10
+        jam = slowK == 0 and far
         local ang = math.atan2(look:Cross(hdg).Y, look:Dot(hdg))
         local maxT = math.rad(d.turn or 36) * dt
         nl = CFrame.Angles(0, math.clamp(ang, -maxT, maxT), 0) * look
         local vmax = back and (d.rev or (d.speed or 30) * 0.35) or (d.speed or 30)
-        want = vmax * speedK * math.clamp(1 - math.abs(ang) / math.rad(100), 0.25, 1)
+        want = vmax * speedK * math.clamp(1 - math.abs(ang) / math.rad(100), 0.25, 1) * slowK
         local brakeD = ((A0.v or 0) ^ 2) / (2 * acc * 2.5) + 3
         if dist < brakeD then want *= math.clamp(dist / brakeD, 0.15, 1) end
         if back then want = -want end
@@ -337,9 +405,25 @@ function AIVeh.init(G)
     v = approach(v, want, (braking and acc * 2.5 or acc) * dt)
     if not mob then v = 0 end
     A0.v = v
+    -- 顶死了一秒多（前面两边都挡着、或者一直正面顶着别的车）：倒车，倒完往旁边绕；能走了就不算
+    if jam and mob then
+      A0.blockT = A0.blockT or t
+    elseif not (A0.stopT and t - A0.stopT < 0.4) then
+      A0.blockT = nil
+    end
+    if A0.blockT and t - A0.blockT > 1.2 and not A0.backUntil then
+      A0.backUntil, A0.blockT = t + 1.6, nil
+      A0.unjamN = (A0.unjamN or 0) + 1   -- 测试用
+    end
+    if G.vehNote then G.vehNote(e, math.abs(v), e.root.CFrame.Position.Y) end   -- 撞车时验速度用（Armor.lua）
     if math.abs(v) < 0.05 then
       A0.v = 0
       e.model:SetAttribute("Sp", 0)
+      -- 停着也要让：一开始就叠着的（刚派出来、别人开进来）慢慢分开
+      if #obs > 0 then
+        local np2 = blockMove(e, p, look, p, look, 0, obs, dt)
+        if (np2 - p).Magnitude > 1e-3 then G.moveEnt(e, G.vehBaseAt(d, np2.X, np2.Z, look) * CF(0, d.H / 2, 0)) end
+      end
       return 0
     end
     local np = p + nl * (v * dt)
@@ -362,12 +446,29 @@ function AIVeh.init(G)
         local hw = (d.W or 10) * 0.5
         if Map.bldAt(np.X, np.Z, hw) and not Map.bldAt(p.X, p.Z, hw) then A0.v = 0 e.model:SetAttribute("Sp", 0) return 0 end
       end
+      -- 别的车、残骸挡着（用户「把123做掉」③）：推回到刚好碰着；正面顶上就停住（顶久了上面倒车绕开）
+      local stopped
+      np, stopped = blockMove(e, p, look, np, nl, v, obs, dt)
+      if stopped then
+        A0.v = 0
+        if far then A0.stopT, A0.blockT = t, A0.blockT or t end
+      end
       nb = G.vehBaseAt(d, np.X, np.Z, nl)
     end
     G.moveEnt(e, nb * CF(0, d.H / 2, 0))
     if G.treeTouch then G.treeTouch(np, d, nl) end   -- 开过去撞倒树（Trees.lua）
     e.model:SetAttribute("Sp", math.floor(v * 3.6 / 2.8 + 0.5))
     return math.abs(v * dt)
+  end
+  -- 原地转车头（faceTo、pivot）：转过去车角会撞进别的车、残骸就先不转（用户「把123做掉」③；一开始就叠着的照转）
+  local function turnBlocked(e, p, look, nl, dt)
+    if not G.vehObsNear then return false end
+    local obs = G.vehObsNear(e, p, e.def.L + 20)
+    if #obs == 0 then return false end
+    local _, _, hits = VC.resolve({ x = p.X, y = p.Y, z = p.Z, yaw = math.atan2(-nl.X, -nl.Z) }, { x = p.X, y = p.Y, z = p.Z, yaw = math.atan2(-look.X, -look.Z) },
+      e.def, obs, dt)
+    for _, h in ipairs(hits) do if h.fresh then return true end end
+    return false
   end
   -- 停着把车头转向 pos（正面装甲对着敌人）：差 25° 以上才转，原地转（按型号的转向速度的七成）
   local function faceTo(e, pos, dt)
@@ -383,6 +484,7 @@ function AIVeh.init(G)
     local maxT = math.rad((d.turn or 36) * 0.7) * dt
     local nl = CFrame.Angles(0, math.clamp(ang, -maxT, maxT), 0) * look
     local p = base.Position
+    if turnBlocked(e, p, look, nl, dt) then return end
     G.moveEnt(e, G.vehBaseAt(d, p.X, p.Z, nl) * CF(0, d.H / 2, 0))
   end
 
@@ -396,8 +498,9 @@ function AIVeh.init(G)
     local maxT = math.rad(d.turn or 30) * dt
     local nl = CFrame.Angles(0, -math.clamp(math.rad(over), -maxT, maxT), 0) * look   -- 同 drive：绕 Y 转负角是往右
     local p = base.Position
-    G.moveEnt(e, G.vehBaseAt(d, p.X, p.Z, nl) * CF(0, d.H / 2, 0))
     e.model:SetAttribute("Sp", 0)
+    if turnBlocked(e, p, look, nl, dt) then return end
+    G.moveEnt(e, G.vehBaseAt(d, p.X, p.Z, nl) * CF(0, d.H / 2, 0))
   end
 
   -- 朝 key（据点）的下一个路点：流场（Nav）有就跟着走，没有（不在一块陆地上、还没算好）直接朝目标
@@ -516,7 +619,11 @@ function AIVeh.init(G)
       end
       G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
-      G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
+      if G.mgShot and w.kind == "gun" then   -- 车上机枪照真弹道（12-02 晚，Weapons.lua G.mgShot）：瞄的误差照旧，枪本身的散布那边再加
+        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid)
+      else
+        G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
+      end
     end
     st.mag -= 1
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：装填慢（Wt.lua）
@@ -716,6 +823,7 @@ function AIVeh.init(G)
     -- 准备阶段也派（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：真人在基地等倒计时，电脑车原来开战那一刻才冒出来）——
     --   准备阶段派出来的原地待命（think 里刹停、不找目标、不开火），倒计时完一起出发
     if not R or (R.phase ~= "battle" and R.phase ~= "prep") or G.aiVehOff then
+      spawnedN.atk, spawnedN.def = 0, 0   -- 新一局重新算
       for i = #list, 1, -1 do
         if list[i].alive then remove(list[i]) end
         table.remove(list, i)
@@ -740,8 +848,9 @@ function AIVeh.init(G)
       for _, team in ipairs({ "atk", "def" }) do
         local n = 0
         for _, e in ipairs(list) do if e.team == team then n += 1 end end
-        if n < maxFor(team) and now() >= nextAt[team] then
+        if n < maxFor(team) and now() >= nextAt[team] and spawnedN[team] < LIVES * math.max(1, maxFor(team)) then
           local ok, e = G.try("派 AI 车", spawn, team)
+          if ok and e then spawnedN[team] += 1 end
           -- 一辆一辆来；没派成（车位满、没地方）过一会儿再试。开战头 40 秒（匹配补的人机一起出发，同战雷）两秒一辆，车位空出来就派
           local early = R.phase == "prep" or (R.battleAt and (now() - R.battleAt) < 40)
           nextAt[team] = now() + ((ok and e) and (early and 1 or 8) or (early and 2 or 15))

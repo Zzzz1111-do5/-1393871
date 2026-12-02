@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——飞机、直升机（服务器）：生成（名额、挂载）、飞行同步（位置由开飞机的客户端算，服务器查速度、查撞地）、
 --   航炮（扣着扳机按射速连发）、空空 / 空地导弹（比例导引、过载有限、近炸引信；热诱弹骗走红外弹）、炸弹（制导的往目标滑）、火箭巢、
 --   跳伞（固定翼弹射、直升机高处跳伞）、没人开的飞机掉下来、撞地 / 坠海、落在自己的机场 / 甲板上补弹修理、运输直升机载人
@@ -344,18 +346,37 @@ function Air.init(G)
         -- 怎么没的（WreckWhy，先于 Wreck 写：客户端 Fly.lua wreckStart 一看到 Wreck 就照着画）——用户 11-28 夜「目前直升机爆炸效果也弄的
         --   跟坦克一样吧」，又发了战雷 P-61 那段的截图（被 20 毫米机炮打中，一团团火球连着炸开、机翼断开、碎片拖着黑烟四散）：
         --   crash 撞地 / 出界、blast 空中相撞（crash() / 相撞那里先标了）；ko 飞行员昏迷（不炸、滑下去）；wing 断翼 / 旋翼没了（已经在掉）；
-        --   blast 空中炸开：直升机除了上面几种都炸；固定翼最后一下占满血一成半以上（导弹、炮弹、机炮一串）或者烧着的（油箱）炸，
-        --   机枪一点点磨死的六成炸、四成着火往下掉（服务器定，大家看到的一样）。落地都照坦克殉爆
+        --   服务器定，大家看到的一样。落地都照坦克殉爆
+        --   12-02 用户「我觉得飞机不需要直接变成残骸 先着火飞一会呗」（同战雷：被打掉的多半先着火、拖着黑烟接着飞，几秒后才空中解体 /
+        --   一边机翼烧断打着转 / 一头栽下去）：原来一大下打中（导弹、炮弹）的当场空中炸开、别的六成也炸——现在除了昏迷、断翼，都是 burn：
+        --   照原样着火接着飞 WreckFly 秒（最后一下特别大的——占满血六成以上，大导弹——只飞一两秒就炸开；别的三秒半到八秒），
+        --   到时候按 WreckEnd 收场：blast 空中炸开、wing 一边机翼烧断打着转（直升机没有这一种：接着打着转往下掉）、dive 机头栽下去一路烧到地上。
+        --   撞地 / 出界（crash()）、空中相撞照旧（crashWhy：crash / blast）
         local why = self.crashWhy
+        local flyT, endK = nil, nil
         if not why then
           local S = self.wta
-          local bigHit = S ~= nil and S.lastT ~= nil and now() - S.lastT < 0.5 and (S.lastFrac or 0) >= 0.15
+          local frac = (S ~= nil and S.lastT ~= nil and now() - S.lastT < 0.5) and (S.lastFrac or 0) or 0
+          local bigHit = frac >= 0.15
           if S and S.koT and not bigHit then why = "ko"
           elseif S and S.wingT and not bigHit then why = "wing"
-          elseif self.def.kind == "heli" or bigHit or (S and S.fireT) then why = "blast"
-          else why = (math.random() < 0.6) and "blast" or "burn" end
+          else
+            why = "burn"
+            local heli = self.def.kind == "heli"
+            if frac >= 0.6 then
+              flyT, endK = 1.2 + math.random() * 1.3, "blast"
+            else
+              flyT = 3.5 + math.random() * 4.5
+              local r = math.random()
+              if heli then endK = (r < 0.35) and "blast" or "dive"
+              else endK = (r < 0.4) and "blast" or ((r < 0.7) and "wing" or "dive") end
+            end
+          end
         end
+        self.model:SetAttribute("WreckFly", flyT)   -- 先于 WreckWhy、Wreck 写（客户端 wreckStart 一看到 Wreck 就照着演）
+        self.model:SetAttribute("WreckEnd", endK)
         self.model:SetAttribute("WreckWhy", why)
+        self.model:SetAttribute("WreckV", self.vel or V())   -- 被打掉那一刻的速度：每台客户端的残骸都从这接着往前冲（12-02「飞机爆炸后不符合物理引擎」）
         self.model:SetAttribute("Wreck", true)
         -- 天上被打下来不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」，同战雷）：客户端的残骸（Fly.lua wreckStart / wreckMove）
         --   着火冒烟往下掉、砸到地上才炸；撞地 / 出界判毁的 crash() 自己先炸过了
@@ -459,14 +480,20 @@ function Air.init(G)
     if axis.Magnitude < 1e-6 then axis = (math.abs(dir.Y) < 0.9) and dir:Cross(V(0, 1, 0)) or dir:Cross(V(1, 0, 0)) end
     return (CFrame.fromAxisAngle(axis.Unit, maxA) * dir).Unit
   end
+  -- 追来袭导弹 / 炸弹（Ents G.shotProxy 的替身）：直接读那发弹现在的位置、速度——替身一步才跟一次，近炸按晚一步的位置算，
+  --   接近速度一千多格每秒时差出十几二十格，在爆炸波及圈外面炸了（12-02 aaradar ⑥）
   local function tgtPos(t)
     if not t then return nil end
     if t.decoy then return t.pos end
+    local sh = t.shot
+    if sh and t.alive and not sh.killed and not sh.gone and sh.pos then return sh.pos end
     if t.alive and t.root and t.root.Parent then return t.root.CFrame.Position end
     return nil
   end
   local function tgtVel(t)
     if t and t.decoy then return t.vel end
+    local sh = t and t.shot
+    if sh and sh.vel then return sh.vel end
     return (t and t.vel) or V()
   end
   -- 激光照射（用户 12-01「把吊舱瞄准给做了」，照战雷：激光弹要吊舱一直照着）：开飞机的客户端每 0.1 秒报一次照射点（Fly.lua 吊舱瞄准：
@@ -497,6 +524,16 @@ function Air.init(G)
     e.lase = { p = p, tgt = tg, t = tn }
   end
   -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
+  -- 来袭导弹告警（12-02 晚）：红外弹只有装了导弹逼近告警（AD.MAWS）的飞机才知道；雷达 / 指令制导的照旧（雷达告警器收得到制导雷达）
+  function G.mslWarn(tg, shId, wid)
+    if not (tg and tg.driver and tg.driver.pl) then return end
+    local w = AD.W[wid or ""]
+    if w and (w.seeker == "ir" or w.guide == "ir") then
+      local dd = tg.def
+      if not (dd and (AD.MAWS[dd.id] or AD.MAWS[dd.like or ""])) then return end
+    end
+    G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = shId, w = wid })
+  end
   local function laseOf(s)
     local e = s.byEnt and G.entById[s.byEnt]
     local L = e and e.alive and e.lase
@@ -531,14 +568,14 @@ function Air.init(G)
         local tgo = dist / math.max(s.vel.Magnitude, 1)
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * math.min(tgo, 6)
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
       end
       return
     end
     if not s.active then
       G.fx({ k = "shotAct", id = s.id })   -- 导引头开机：告诉客户端（雷达屏上这发弹的数据链虚线变实线，WtFlight / Radar.lua）
       -- 边扫边跟打出去的（发射时对方的告警器不知道）：导引头开机这时候才报「导弹来袭」
-      if s.rwrLate and ref.driver and ref.driver.pl then G.R.Drive:FireClient(ref.driver.pl, { op = "rwr", id = s.id, w = s.rwrLate }) end
+      if s.rwrLate then G.mslWarn(ref, s.id, s.rwrLate) end
       s.rwrLate = nil
     end
     s.active = true
@@ -555,7 +592,7 @@ function Air.init(G)
       if s.tgt == ref and s.notchT > 0.5 then
         s.tgt, s.tgId = nil, nil
         s.aimPt = rp + tgtVel(ref) * 0.5
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
       end
     end
   end
@@ -603,7 +640,7 @@ function Air.init(G)
       s.fixT = (s.fixT or 0) + dt
       if s.fixT > 0.15 then
         s.fixT = 0
-        G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
       end
       return false
     end
@@ -651,7 +688,7 @@ function Air.init(G)
               G.fx({ k = "shotAct", id = s.id })
             end
             s.tgt, s.tgId, s.search = found, found.id, nil
-            if found.driver and found.driver.pl then G.R.Drive:FireClient(found.driver.pl, { op = "rwr", id = s.id, w = s.wid }) end
+            G.mslWarn(found, s.id, s.wid)
           end
         end
       end
@@ -704,10 +741,15 @@ function Air.init(G)
     end
     if fuseHit then
       if t and t.decoy then G.fx({ k = "boom", p = fuseHit, s = 0.6, c = "msl" }) return true end
+      -- 追的是来袭导弹 / 炸弹（替身）：近炸判在两弹最近的那一刻（离它不到引信距离）——直接算打掉。
+      --   接近速度一千多格每秒，一步里两弹已经错开二十来格，等 G.explode 按步末的位置找波及就漏了（12-02 aaradar ⑥）
+      if t and t.shot and G.killShot then G.killShot(t.shot, fuseHit, s.src) end
       G.explode(fuseHit, w, s.src)
       return true
     end
     local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    -- 推力矢量（燃气舵：R-73、R-74、AIM-9X、霹雳-10；12-01 夜「导弹机动性……平衡」）：发动机烧着的时候额外 tvc G，不靠气流——刚出架还慢也拉得动；烧完就没了
+    if w.tvc and motor then aMax = aMax + w.tvc * GRAV end
     -- 刚点火、还慢（不到额定速度三成；用户 11-30「导弹是要从 0 加速飞出去的」——悬停的直升机打出去就是从 0 开始）：
     --   弹体还朝着发射时的方向（这么慢没有气流把它扳过来），推力顺着弹体推，重力只让弹道垂一点（推力十几 g 对 1 g：垂三五度）——
     --   不按「速度方向 = 弹体」算（那样几格每秒的时候重力一帧就把弹头扳下去好几度，悬停打出去直接栽地上）；这段也不制导（拉不动）
@@ -762,12 +804,12 @@ function Air.init(G)
     if tp then spd = math.max(1, spd - 0.15 * aL * aL / ((w.g or 30) * GRAV) * dt) end
     s.vel = vel.Unit * spd
     s.acc = aUsed   -- 客户端按它接着预测（shotFix 带过去）
-    if lost then G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true }) end
+    if lost then G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true }) end
     -- 客户端画的弹按服务器的位置校一下：每 0.1 秒（原来 0.3 秒，中间猜错了就一顿一顿往回拽），带上加速度（客户端照它接着弯）
     s.fixT = (s.fixT or 0) + dt
     if s.fixT >= 0.099 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, a = s.acc })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, a = s.acc })
     end
     return false
   end
@@ -807,7 +849,7 @@ function Air.init(G)
     s.fixT = (s.fixT or 0) + dt
     if s.fixT > 0.4 then
       s.fixT = 0
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
@@ -997,7 +1039,7 @@ function Air.init(G)
       if quiet then
         sh.rwrLate = wid
       elseif tgt and tgt.driver then
-        G.R.Drive:FireClient(tgt.driver.pl, { op = "rwr", id = sh.id, w = wid })
+        G.mslWarn(tgt, sh.id, wid)
       end
     elseif w.kind == "bomb" then
       local function drop(j)
@@ -1075,13 +1117,29 @@ function Air.init(G)
   -- 航炮：每发单独打（原来一步里几发合成一发、方向一样，看着像一道激光；用户：飞机机炮要有散布、后坐力和打击感）——
   --   散布按真炮的量级（标准差约 4.5 毫弧度：200 米外一发偏一米左右），连着打越久越散（炮管、机体振动，打满 2 秒到将近两倍），门炮再大一些；
   --   同一步里的几发沿弹道错开（射速间隔 × 弹速），不叠在一个点上
+  -- 机炮过热卡壳（战雷：连着打太久炮管过热、卡壳，凉一会儿才能再打；用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」）：
+  --   热量按连着打了几秒算（停火每秒凉 1.5 秒的量）；过了 HOT_T 秒开始有机会卡（每秒（热 − HOT_T）/ 4 × 0.6），卡了 JAM_T 秒打不了。
+  --   飞机属性 GunHot（热度，1 = 到了会卡的门槛）、GunJam（卡壳还剩几秒）给平显写字（WtFlight：「过热」「卡壳 N 秒」）
+  local HOT_T, HEAT_MAX, JAM_T = 4, 8, 6
+  local function gunAttrs(e)
+    local hot = math.floor(math.clamp((e.gunHeat or 0) / HOT_T, 0, 2) * 10 + 0.5) / 10
+    if e.model:GetAttribute("GunHot") ~= hot then e.model:SetAttribute("GunHot", (hot > 0) and hot or nil) end
+    local left = e.gunJam and math.max(0, math.ceil(e.gunJam - now())) or nil
+    if left == 0 then left = nil end
+    if e.model:GetAttribute("GunJam") ~= left then e.model:SetAttribute("GunJam", left) end
+  end
   local function stepGuns(dt)
     for _, e in ipairs(aircraft) do
-      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
+      if e.gunJam and now() >= e.gunJam then e.gunJam = nil end
+      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
         local w = AD.W[e.def.gun or ""]
         if w then
           e.gunT += dt
-          e.gunHeat = math.min(3, (e.gunHeat or 0) + dt)
+          e.gunHeat = math.min(HEAT_MAX, (e.gunHeat or 0) + dt)
+          if e.gunHeat > HOT_T and math.random() < (e.gunHeat - HOT_T) / 4 * 0.6 * dt then
+            e.gunJam = now() + JAM_T
+            if e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
+          end
           local nShots = math.min(e.gunAmmo, math.floor(e.gunT / w.rate))
           if nShots > 0 then
             e.gunT -= nShots * w.rate
@@ -1104,6 +1162,7 @@ function Air.init(G)
         e.gunT = 0
         e.gunHeat = math.max(0, (e.gunHeat or 0) - dt * 1.5)
       end
+      if e.alive and e.model then gunAttrs(e) end
     end
   end
 
@@ -1134,7 +1193,7 @@ function Air.init(G)
         if (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance then   -- G.flareRoll：测试里把运气定死
           s.tgt = { decoy = true, pos = p - (e.vel or V()) * 0.15, vel = (e.vel or V()) * 0.35 + V(0, -10, 0) }
           s.tgId = nil
-          G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel, lost = true })
+          G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
         end
       end
     end
@@ -1227,6 +1286,9 @@ function Air.init(G)
       return
     end
     local g = seenSurface(p1.X, p1.Z)
+    -- 阿哈加尔坦克战场外面：客户端按远处地形画出来的那一层判撞地（楔形拼的三角形，和地形函数差一点）——这里放宽一点，
+    --   看不见的小岩尖不会把飞机判撞（12-01「天上有空气墙会撞死飞机」）；真撞上画出来的地面客户端会报（op = crash）
+    if Map.farTol then g -= Map.farTol(p1.X, p1.Z) end
     if p1.Y < math.max(g, -2) + def.gearH * 0.25 - 2 then   -- 机身插进地里 / 海里（地形还没写到的地方按看得见的那层）
       G.moveEnt(e, cf)
       crash(e, "ground")
@@ -1307,6 +1369,8 @@ function Air.init(G)
     elseif d.op == "fire" then fireStore(P, e, d.w, d.tgt, d.aim, d.n, d.rip)
     elseif d.op == "lockOn" then lockOn(e, d.tgt, d.full, d.tws)
     elseif d.op == "lase" then lase(e, d.p, d.id)   -- 吊舱 / 光电球的激光照射点（Fly.lua 每 0.1 秒；不带 p = 不照了）
+    elseif d.op == "radarPow" then   -- 机载雷达开 / 关（12-02 晚：关了雷达不再出现在对方的告警器上——客户端 WtFlight 看 RadarOn）
+      if e.model then e.model:SetAttribute("RadarOn", d.on == true) end
     elseif d.op == "flare" then flare(P, e)
     elseif d.op == "jettison" then dropTanks(e, false)
     elseif d.op == "crash" then

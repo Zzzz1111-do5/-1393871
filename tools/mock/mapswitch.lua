@@ -34,9 +34,9 @@ check(G.mapId == nil, "四十秒了图还没定（不替人定：" .. tostring(G
 local S = T.C.S or {}
 check(S.phase == "boot" and S.map == nil, "客户端收到的：阶段 " .. tostring(S.phase) .. "、图 " .. tostring(S.map))
 print("② 在「这一局」那块点雪山")
-T.act("pickMap", "snow")
+T.act("pickMap", "hoggar")
 T.runUntil(function() return G.mapId ~= nil end, 15, 0.25)
-check(G.mapId == "snow", "开的是雪山（" .. tostring(G.mapId) .. "）")
+check(G.mapId == "hoggar", "开的是雪山（" .. tostring(G.mapId) .. "）")
 R.run(1)
 print("③ 图定了以后点钢城（换图）")
 msgs = {}
@@ -45,7 +45,7 @@ R.run(1)
 local saw = false
 for _, k in ipairs(msgs) do if k == "map.switchStudio" then saw = true end end
 check(saw, "Studio 里提示停止后重新开始、进机库先选（收到的：" .. table.concat(msgs, ", ") .. "）")
-check(G.mapId == "snow", "这一局照旧是雪山")
+check(G.mapId == "hoggar", "这一局照旧是雪山")
 -- 线上：开新服务器传过去（模拟器的 TeleportService：ReserveServer 给访问码、TeleportAsync 记到 R.teleports，人随后离开这个服务器）
 G.placeLive = true
 msgs = {}

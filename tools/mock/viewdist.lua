@@ -17,7 +17,17 @@ local me = T.join("P1", 8703, true)
 local C = T.C
 local Map = G.Map
 local cam = R.workspace.CurrentCamera
-check(Map.TREES ~= nil and #Map.TREES > 1000, "雪山图有树：" .. tostring(Map.TREES and #Map.TREES))
+check(Map.TREES ~= nil and #Map.TREES > 1000, "这张图有树：" .. tostring(Map.TREES and #Map.TREES))
+-- 远景层只摆冬季树的轮廓片（Scenery.lua farIndex：kind == "winter"）。12-01 雪山图删了，阿哈加尔的仙人掌 / 枯树没有这一层
+--   （D.far 以外不画；开镜放大看的那一片照旧由近处的格子系统画）：这张图没有冬季树时，下面只查「一棵都不摆、不报错、不多花时间」
+local SM = R.require(R.services.ReplicatedStorage:FindFirstChild("SceneryMeta"))
+local nWinter = 0
+for _, t in pairs(Map.TREES) do
+  local m = type(t) == "table" and t.k and SM[t.k]
+  if m and m.kind == "winter" then nWinter = nWinter + 1 end
+end
+local HAS_FAR = nWinter > 0
+if not HAS_FAR then print("  （这张图没有冬季树：远景层不摆东西）") end
 check(C.viewDist == 4500, "设置里视距默认「远」：" .. tostring(C.viewDist))
 
 local P0 = V3(0, 0, 0)
@@ -50,7 +60,7 @@ local cf0 = camAt(P0.X, P0.Z)
 local nFar = settle(cf0)
 local D = C.sceneryDist
 print(string.format("  近处画到 %.0f 格；远景摆了 %d 棵", D.far, nFar))
-check(nFar > 200, "远景摆上了：" .. nFar .. " 棵")
+if HAS_FAR then check(nFar > 200, "远景摆上了：" .. nFar .. " 棵") else check(nFar == 0, "没有冬季树：远景一棵不摆（" .. nFar .. "）") end
 
 print("② 不重复、都在视距以内")
 local dup, tooNear, tooFar = 0, 0, 0
@@ -70,7 +80,7 @@ check(tooFar == 0, "都在视距以内（远了的：" .. tooFar .. "）")
 print("③ 很远 / 标准")
 C.viewDist = 9000
 local nMax = settle(cf0)
-check(nMax > nFar, string.format("「很远」摆得更多：%d 棵（远 %d）", nMax, nFar))
+if HAS_FAR then check(nMax > nFar, string.format("「很远」摆得更多：%d 棵（远 %d）", nMax, nFar)) else check(nMax == 0, "「很远」也不摆（" .. nMax .. "）") end
 C.viewDist = 0
 local nStd = settle(cf0)
 check(nStd == 0, "「标准」不摆远景：" .. nStd .. " 棵")
@@ -105,6 +115,14 @@ settle(cf0)
 settle(camAt(P0.X + 3000, P0.Z + 6000))
 settle(cf0)
 local made1 = C.sceneryStats.made
-check(made1 - made0 < nFar * 0.5, string.format("对象池复用：来回两趟多造了 %d 组零件（远景 %d 棵）", made1 - made0, nFar))
+if HAS_FAR then
+  check(made1 - made0 < nFar * 0.5, string.format("对象池复用：来回两趟多造了 %d 组零件（远景 %d 棵）", made1 - made0, nFar))
+else
+  -- 没有远景层：只看近处的格子系统来回两趟以后不再多造（第三趟、第四趟和前两趟摆的是同样的树）
+  settle(camAt(P0.X + 3000, P0.Z + 6000))
+  settle(cf0)
+  local made2 = C.sceneryStats.made
+  check(made2 - made1 <= 4, string.format("对象池复用：前两趟造了 %d 组，再来一趟只多造 %d 组", made1 - made0, made2 - made1))
+end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | ", 1, math.min(#R.errors, 3)))
 T.summary()

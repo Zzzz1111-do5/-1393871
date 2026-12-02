@@ -5,6 +5,7 @@
 #     雪山的房子（tools/models/sfbld_snow.json → models/bld/snow.glb）多几项：drop 节点名里含这些字的去掉、plate 去掉自带的地台、
 #     part 一块最多几个三角形（默认 19000：一种材质超过的按空间对半切开，不用为了凑 Roblox 一个网格两万面的上限去减面）
 #     合掌村（tools/models/sfbld_vil.json → models/bld/village.glb）：mod 署名里的改动说明（drop 去掉的不是地台时照实写，比如「只取三座里的一座」），没有就照旧写「去掉自带的地台」
+#     阿哈加尔的沙漠村落（tools/models/sfbld_desert.json → models/bld/desert.glb）：keep 一个模型里有好几座时只留名字里带这些字的对象
 #   每座：所有网格合成一个、按配置转、缩到真高（米）再 × 2.8 换成格、占地中心挪到原点、底面贴地；超过 tris 的减面（collapse）；按材质切块，
 #   块叫 B_<键>__Body_<号>（开服时 Imports.lua 收进 ReplicatedStorage.Imported.Bld.<键>，同 buildings.glb）；贴图最长边缩到 1024；
 #   GLB 里各座沿 X 排开（Studio 里导进来不叠在一起）。坐标约定同 bld2glb.py：glTF 里 X 右、Y 上、−Z 正面（Blender 里 +Y 是正面）
@@ -64,6 +65,9 @@ def world_bounds(o):
 def drop_objects(new, c):
     """配置 drop（节点名里含这些字的去掉）、plate（自带的地台：扁平、占地比别的部分大 1.3 倍以上的去掉）"""
     meshes = [o for o in new if o.type == 'MESH']
+    if c.get("keep"):   # 一个模型里有好几座（房子合集）：只留名字里带这些字的对象
+        meshes = [o for o in meshes if any(k in o.name for k in c["keep"])]
+        print("  只留", [o.name for o in meshes])
     out = []
     for o in meshes:
         if any(d in o.name for d in c.get("drop", [])):

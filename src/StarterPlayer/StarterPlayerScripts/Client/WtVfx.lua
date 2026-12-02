@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——战雷式车辆受伤的样子（用户 11-26「很多载具自带爆反……不同部位被击中也要有不同效果，如弹药舱燃烧、
 --   炮管损毁、殉爆、观瞄受损之类的，并且对应效果」）。服务器 Wt.lua 把模块状态写在车上（WtM 模块、WtF 起火、WtAF 弹药架起火、
 --   WtBlow 泄压板泄了几次），这里照着画——谁的车都画（离镜头 900 格以内、没成残骸）：
@@ -60,7 +62,7 @@ function WtVfx.init(G)
     if o.vp then
       pe.Orientation = Enum.ParticleOrientation.VelocityParallel
       pe.Rotation, pe.RotSpeed = NumberRange.new(0), NumberRange.new(0)
-      pcall(function() pe.Squash = NS({ NK(0, 2), NK(1, 1) }) end)
+      pcall(function() pe.Squash = NS({ NK(0, -2), NK(1, -1) }) end)   -- 负的：顺着飞的方向拉长（12-02 火星横着的那个问题）
     else
       pe.Rotation = NumberRange.new(0, 360)
       pe.RotSpeed = NumberRange.new(-80, 80)

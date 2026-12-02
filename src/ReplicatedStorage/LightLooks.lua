@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——各张图白天 / 黄昏 / 清晨 / 夜里的光照（服务器、客户端共用一份数）
 --   用户 11-27：光影照战雷（Eagle's Shadow 那版）做——黄昏侧光暖、阴影软硬合适、远处有空气透视、雪地反光不过曝、夜里月光冷；
 --   要在 Apple M3 上丝滑（后期效果只在用得上的时候开，见 DayNight.lua）。数照调研给的规格（2026-11-27「坦克对战：特效和光影改法规格」第 5 节）：
@@ -26,7 +27,7 @@ local L = {}
 
 -- 参与混合的字段（DayNight 每次更新都按这张表插值）
 L.KEYS = { "bright", "amb", "oamb", "top", "bot", "diff", "spec", "exp", "shadow", "dens", "off", "acol", "adec", "glare", "haze",
-  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint" }
+  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge" }
 -- 字段 → 设到哪（文档、测试用）
 L.PROP = { bright = "Lighting.Brightness", amb = "Lighting.Ambient", oamb = "Lighting.OutdoorAmbient", top = "Lighting.ColorShift_Top",
   bot = "Lighting.ColorShift_Bottom", diff = "Lighting.EnvironmentDiffuseScale", spec = "Lighting.EnvironmentSpecularScale",
@@ -34,7 +35,7 @@ L.PROP = { bright = "Lighting.Brightness", amb = "Lighting.Ambient", oamb = "Lig
   acol = "Atmosphere.Color", adec = "Atmosphere.Decay", glare = "Atmosphere.Glare", haze = "Atmosphere.Haze",
   bloomI = "NightBloom.Intensity", bloomS = "NightBloom.Size", bloomT = "NightBloom.Threshold", rays = "SunShafts.Intensity",
   raysSpread = "SunShafts.Spread", ccB = "NightGrade.Brightness", ccC = "NightGrade.Contrast", ccS = "NightGrade.Saturation",
-  ccTint = "NightGrade.TintColor" }
+  ccTint = "NightGrade.TintColor", fogc = "Lighting.FogColor", fogs = "Lighting.FogStart", foge = "Lighting.FogEnd" }
 
 local function with(base, over)
   local t = {}
@@ -87,20 +88,65 @@ SNOW.night = { bright = 2.0, amb = RGB(16, 20, 30), oamb = RGB(52, 62, 90), top 
 -- 清晨（照钢城的改法推）：日出前后的粉色高山（alpenglow）
 SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, haze = 0.8, ccS = 0.06 })
 
-L.LOOK = { range = RANGE, snow = SNOW }
+---------------------------------------------------------------- 阿哈加尔（12-01，撒哈拉腹地的火山山地）：照原来沙海那套（规格 5.2）——沙砾把光反上来（Bottom 暖）、
+--   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
+local HOGGAR = {}
+-- 12-01 照用户给的战雷 Mi-28 截图：天是偏蓝的灰（地平线发白、一层淡淡的灰蓝霾，不是赭黄），沙子是饱和的金黄、岩石浅赭
+-- 12-01 用户「现在有点塑料感」：沙子、岩石是哑光的——环境反射（EnvironmentSpecularScale）0.7 → 0.35，原来地面、岩面泛一层天光的亮，像塑料；
+--   天光（OutdoorAmbient、EnvironmentDiffuseScale）低一点、调色对比高一点：背光面、岩缝暗下去，有体积
+HOGGAR.day = { bright = 3.4, amb = RGB(28, 25, 22), oamb = RGB(104, 96, 86), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
+  diff = 0.48, spec = 0.35, exp = -0.1, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+  glare = 0.4, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
+  ccB = 0, ccC = 0.15, ccS = 0.06, ccTint = RGB(255, 245, 228) }
+HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
+  diff = 0.45, spec = 0.35, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
+  ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
+HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),
+  diff = 0.25, spec = 0.5, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
+  glare = 0, haze = 0.45, bloomI = 1.1, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.1, ccS = -0.14, ccTint = RGB(236, 232, 244) }
+HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 186, 138), acol = RGB(230, 184, 150), adec = RGB(138, 96, 86), glare = 0.75, haze = 0.8, ccS = 0.05 })
+
+-- 阿哈加尔的距离雾（12-01 夜，用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）：这张图 65 公里见方，飞机在几公里高往外看几十公里。
+--   Roblox 的大气（Atmosphere）没有「多远起雾、多远雾满」这种控制，而且是把远处的东西往「它背后那块天」上融——地平线以下背后是天空盒的
+--   下半截（默认天空盒那里是深蓝色）：密度 0.1 时十来公里外的地形全融成一片深蓝，看着像海、像地图到了头。
+--   这张图改用 Lighting 自己的距离雾（FogStart / FogEnd / FogColor，要把 Atmosphere 拿掉才生效——DayNight.lua 按 L.LEGACY_FOG 做）：
+--   一公里多起雾、八十多公里雾满，雾的颜色自己定（白天是发白的淡蓝灰，和地平线上的天差不多）；远处地形（Client/HoggarFar.lua）
+--   正好铺到雾满的地方、最外沿抬到镜头的高度：地一直淡到地平线，不露天空盒下半截
+--   12-02 用户「我想看到颜色统一」（截图：交战区外面四五公里就发白）：白天起雾挪到 8000 格（约 2.9 公里，交战区边上）——
+--   原来 1200 格起，五公里外已经掺了一成半淡蓝灰的雾；雾满还是 88000 格（地平线照样融进去），二三十公里外和原来差不多
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(198, 211, 224), 8000, 88000
+HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200, 88000
+HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
+HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR }
+L.LEGACY_FOG = { hoggar = true }   -- 这些图不用 Atmosphere、用 Lighting 的距离雾
+-- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR }) do
+  for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
+    local v = P[k]
+    if v.fogc == nil then v.fogc = v.acol end
+    if v.fogs == nil then v.fogs = 900 end
+    if v.foge == nil then v.foge = 100000 end
+  end
+end
 
 -- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
 --   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
-L.LAT = { snow = 58, range = 40 }
+L.LAT = { snow = 58, range = 40, hoggar = 27 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点
 L.LAT0 = 23
 -- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
-L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2) }
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
 
 -- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
 function L.keyFor(Map, p)
   local Z = Map and Map.Zones
   if p and Z and Z.inRange and Z.inRange(p.X, p.Z) then return "range" end
-  return "snow"
+  local id = Map and (Map.NAME or Map.id)
+  if id and L.LOOK[id] then return id end
+  return "hoggar"
 end
 
 local function smooth(a, b, v)

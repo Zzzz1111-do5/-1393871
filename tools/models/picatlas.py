@@ -7,8 +7,10 @@
 #   位置表写进 src/ReplicatedStorage/PicAtlas.lua；客户端 HudArt.lua 导入了就用 ImageLabel 的 Image + ImageRectOffset / ImageRectSize 显示，不用 EditableImage。
 #   平铺用的（夜视的扫描线 scanTex、噪点 noiseTex：ScaleType.Tile 不认 ImageRect）各自单独一张贴图。
 #   每张图四周外扩 2 像素边缘色（缩小显示时双线性插值不混进隔壁的图）
+#   位置表的记号（12-01 夜）：每次重排，各幅图在图集里的位置都会变——地点里要是还留着上一版导入的图集，照新位置表截出来的就是别的图。
+#   位置表里记一个 sig（位置表内容的摘要），图集里多放一小块 N_uiatlassig<sig>__Body；客户端（HudArt.lua）找不到这一块就当图集没导入、提示重导
 #   重新生成（改了 VehPics / AmmoPics / HudIcons 以后要重跑、重导）：python3 -I tools/models/picatlas.py [预览目录]
-import sys, os, re, json, struct, io, base64
+import sys, os, re, json, struct, io, base64, hashlib
 import numpy as np
 from PIL import Image
 
@@ -150,7 +152,12 @@ def pack(items):
     return sheets, where
 
 
-def write_glb(sheets, path):
+def layout_sig(sheets, where):
+    """位置表的记号：几张图集、每幅图在哪（图的内容不算：只换了内容、位置没动的，旧图集照样能截）"""
+    return hashlib.md5(json.dumps([len(sheets), where], sort_keys=True).encode()).hexdigest()[:8]
+
+
+def write_glb(sheets, path, sig=None):
     G = dict(asset=dict(version='2.0', generator='tools/models/picatlas.py'), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], accessors=[], bufferViews=[],
              buffers=[], materials=[], textures=[], images=[], samplers=[dict(magFilter=9729, minFilter=9729, wrapS=33071, wrapT=33071)])
     blob = bytearray()
@@ -192,6 +199,14 @@ def write_glb(sheets, path):
         G['meshes'].append(dict(name='N_%s__Body' % key, primitives=[prim]))
         G['nodes'].append(dict(name='N_%s__Body' % key, mesh=len(G['meshes']) - 1, translation=[float(k * 25), 0.0, 0.0]))
         G['scenes'][0]['nodes'].append(len(G['nodes']) - 1)
+    if sig:   # 记号那一小块（不贴图）：名字里带位置表的记号
+        P = np.array([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], np.float32)
+        Nn = np.tile(np.array([0, 1, 0], np.float32), (4, 1))
+        T = np.array([0, 2, 1, 0, 3, 2], np.uint32)
+        prim = dict(attributes=dict(POSITION=add_acc(P, 'VEC3', 5126, 34962, True), NORMAL=add_acc(Nn, 'VEC3', 5126, 34962)), indices=add_acc(T, 'SCALAR', 5125, 34963))
+        G['meshes'].append(dict(name='N_uiatlassig%s__Body' % sig, primitives=[prim]))
+        G['nodes'].append(dict(name='N_uiatlassig%s__Body' % sig, mesh=len(G['meshes']) - 1, translation=[float(len(sheets) * 25), 0.0, 0.0]))
+        G['scenes'][0]['nodes'].append(len(G['nodes']) - 1)
     while len(blob) % 4:
         blob.append(0)
     G['buffers'].append(dict(byteLength=len(blob)))
@@ -206,7 +221,7 @@ def write_glb(sheets, path):
         f.write(bytes(blob))
 
 
-def write_lua(sheets, where, path):
+def write_lua(sheets, where, path, sig=None):
     L = ['-- 自动生成（tools/models/picatlas.py），别手改：界面图的图集位置表（用户 11-30「进了游戏，那个科技树里面载具图片显示不出来」）——',
          '--   models/ui/picatlas.glb 的 N_uiatlas<张>__Body 各贴着一张图集（导入时上传成普通图片）；客户端 HudArt.lua 导入了就用',
          '--   ImageLabel.Image = 那张的贴图、ImageRectOffset = (x, y)、ImageRectSize = (w, h) 显示，不用 EditableImage',
@@ -214,6 +229,8 @@ def write_lua(sheets, where, path):
          '--   [名字] = { 张（从 0 数）, x, y, w, h [, 1 = 整张就是这幅图（平铺用）] }',
          'return {',
          '  n = %d,' % len(sheets)]
+    if sig:
+        L.append('  sig = "%s",   -- 位置表的记号：图集里有一块 N_uiatlassig<sig>__Body 才算导入的是这一版（HudArt.lua）' % sig)
     for grp in ('hud', 'veh', 'ammo', 'ammoG', 'ammo1', 'ammo1G'):
         tb = where.get(grp, {})
         L.append('  %s = {' % grp)
@@ -226,9 +243,11 @@ def write_lua(sheets, where, path):
 
 items = collect()
 sheets, where = pack(items)
-write_glb(sheets, OUT_GLB)
-write_lua(sheets, where, OUT_LUA)
+SIG = layout_sig(sheets, where)
+write_glb(sheets, OUT_GLB, SIG)
+write_lua(sheets, where, OUT_LUA, SIG)
 print('%d 幅图 → %d 张图集；%s %.1f MB；%s' % (len(items), len(sheets), OUT_GLB, os.path.getsize(OUT_GLB) / 1e6, OUT_LUA))
+print('  位置表的记号 %s（图集里的 N_uiatlassig%s__Body）' % (SIG, SIG))
 for g in ('hud', 'veh', 'ammo', 'ammoG', 'ammo1', 'ammo1G'):
     print('  %s：%d 幅' % (g, len(where.get(g, {}))))
 if PREV:

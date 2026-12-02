@@ -81,4 +81,21 @@ local ne = edges()
 check(ne >= 12, "打坏的弹药架外面一圈橙框（" .. ne .. " 根边）")
 R.run(4.3)
 check(not T.visible(xr), "7.5 秒：X 光窗口关了")
+
+-- 车里的物理（12-01，WtPhys）：服务器发的 xr 带 ph（算伤害时的输入）——客户端按它重算、照真路径画（长杆弹打 T-72B3 侧面、穿甲爆破弹打 BMP-2）
+local function physShot(veh, sub, ph, x0)
+  local xx = { p = x0.p, d = x0.d, ty = 0, seed = x0.seed, half = x0.half, n = x0.n, core = 2.0, sub = sub, ph = ph }
+  local e0 = #R.errors
+  G.R.Drive:FireClient(me, { op = "wtHit", id = 0, veh = veh, r = "pen", pen = math.floor(ph.pen), arm = math.floor(ph.eff), dist = 900,
+    parts = { { k = "gnr", kind = "crew", s = 1 } }, xr = xx })
+  R.run(1.6)
+  local n = lit()
+  check(T.visible(xr) and n >= 10, sub .. "：带物理数据的回放打开、照真路径画出来了（" .. n .. " 个发光件）")
+  check(#R.errors == e0, sub .. "：没有报错 " .. table.concat(R.errors, " | ", e0 + 1))
+  R.run(6)
+end
+physShot("t72b3", "fs", { pen = 800, eff = 120, v = 1500, fn = 1.3, fh = 1.0, p0 = 800, t = "ke" },
+  { p = { -5.0, 2.9, 0.2 }, d = { 1, -0.02, 0.05 }, seed = 777, half = 16, n = 16 })
+physShot("bmp2", "aphe", { pen = 140, eff = 25, v = 800, fn = 0.6, fh = 1.2, p0 = 140, t = "ke" },
+  { p = { -4.6, 2.6, 0.0 }, d = { 1, 0, 0 }, seed = 778, half = 18, n = 8 })
 T.summary()

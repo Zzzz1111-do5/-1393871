@@ -49,12 +49,35 @@ me:SetAttribute("Prefs", '{"airAim":"mouse","sens":1}')
 R.run(0.5)
 check(C.airMouseAim == false, "老存档里的「鼠标瞄准」（当时的默认值）换成纯键盘")
 R.run(1.5)   -- 换了新默认会马上存一次（带上 pv）：等它发完、服务器写回来
-check(P.data and P.data.prefs and P.data.prefs.pv == 2 and P.data.prefs.airAim == "kb", "换成新默认以后存了一次（带上设置版本 pv）")
+check(P.data and P.data.prefs and P.data.prefs.pv == 3 and P.data.prefs.airAim == "kb", "换成新默认以后存了一次（带上设置版本 pv）")
 me:SetAttribute("Prefs", '{"airAim":"mouse","pv":2}')
 R.run(0.5)
 check(C.airMouseAim == true, "新存档里自己选的鼠标瞄准照旧")
 C.setPref("airAim", "kb")
 R.run(1)
+-- 12-02（用户第二次说「沙漠地图交战区发白」）：交战区沙色默认 −20——本机体素的沙色压深、压黄；老存档（设置版本 2 以前）里的 0 是当时的默认，换成新的；
+--   新存档里自己调回 0 的照旧
+do
+  local Mp = C.Map
+  local base = Mp and Mp.COLORS and Mp.COLORS.Sand
+  local Tn = R.workspace.Terrain
+  local function sandNow() local okC, c = pcall(function() return Tn:GetMaterialColor(R.Enum.Material.Sand) end) return okC and c or nil end
+  me:SetAttribute("Prefs", '{"sand":0,"pv":2}')
+  R.run(0.5)
+  C.sandToneNow()
+  local c = sandNow()
+  check(base and c and c.R < base.R * 0.85 and c.B < base.B * 0.75 and c.R > base.R * 0.7,
+    string.format("老存档的 0 换成新默认：体素沙色压深压黄（%.2f,%.2f,%.2f ← %.2f,%.2f,%.2f）", c and c.R or -1, c and c.G or -1, c and c.B or -1,
+      base and base.R or -1, base and base.G or -1, base and base.B or -1))
+  check(C.sandBase == base, "记着调之前的原色（训练场远处照它上色）")
+  R.run(1.5)   -- 老存档换了新默认会存一次：等它发完（发出去之前服务器回来的值不读）
+  me:SetAttribute("Prefs", '{"sand":0,"pv":3}')
+  R.run(0.5)
+  C.sandToneNow()
+  c = sandNow()
+  check(base and c and math.abs(c.R - base.R) + math.abs(c.G - base.G) + math.abs(c.B - base.B) < 0.01,
+    string.format("新存档里调回 0 的：照原色（%.2f,%.2f,%.2f）", c and c.R or -1, c and c.G or -1, c and c.B or -1))
+end
 -- 用户 11-28「设置里增加一个画质调整」：主要参数里「画质」；选了档 G.perfK 钉在那一档（自动画质不调），「低」关场景阴影；存档
 T.press(find(sg, "Nav_main"))
 R.run(0.2)

@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——数值（服务器、客户端共用）
 -- 文字都在 Lang.lua（中英双语），这里只放编号和数
 local Config = {}
@@ -9,10 +10,11 @@ Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存�
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
 Config.Save = { gap = 7, auto = 60, closeWait = 25 }
 Config.Tick = 0.1                     -- 推演步长（秒）：占领、AI、炮弹、导弹
--- 地图：只有雪山（MapSnow）。岛图、沙漠风暴、沙海、钢城 11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」）；
+-- 地图：只有阿哈加尔（MapHoggar，12-01 换掉太卡的雪山）。岛图、沙漠风暴、沙海、钢城 11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」）；
 --   Config.Map 是现在这张；跟着地图变的数（阶段表）由 Config.useMap(id) 换（服务器、客户端换地图时都调）
-Config.Map = "snow"
-Config.MapDefault = "snow"
+Config.Map = "hoggar"
+Config.MapDefault = "hoggar"
+Config.RangeMap = "hoggar"   -- 训练场服务器（Places.lua）开的那张
 -- 选地图投票（用户 11-23：「三张地图改成投票制，进去投票选地图」）：进服在选地图界面投票（能改票）——第一票投出后 time 秒按票数最多的开（平票随机挑），
 --   在场的人都投了就再等 grace 秒（还能改）提前开；没人投：空服几秒、有人不投 MapWaitMax 秒后按 MapDefault 开
 Config.MapVote = { time = 25, grace = 3 }   -- 有人在却没人投：等他选（11-28 晚起不再进来二十秒就替人定，见 init.server.lua waitMap）
@@ -37,8 +39,15 @@ Config.MinPlayersToStart = 1
 -- 分阶段突破（用户：玩法不够清晰、没法快速进入战局、感受不到激烈对抗）：据点不再同时开，一个阶段一个阶段打——
 --   同时只能占当前阶段的据点，两边都往那里去；打下这一阶段的全部据点，战线往前推、出生点跟着走。
 --   time 这一阶段限时（秒，到点守方赢；有据点正在被占就加时）；统治、征服见 Round.lua 的 MISSIONS
--- 雪山（攻方从南边的主基地打进河谷：A 锯木厂 → B 西坡的雷达站 → C 山村 → D 冰湖边的水电站 → E 北边的山口检查站）
+-- 阿哈加尔（攻方从南边的主基地打进宽谷：A 绿洲村 → B 阿塞克雷姆台地 → C 土堡村 → D 干涸水库的大坝 → E 北边山口的老堡）
 Config.StagesByMap = {
+  hoggar = {
+    { id = "oasis", points = { "A" }, time = 6 * 60 },
+    { id = "assekrem", points = { "B" }, time = 6 * 60 },
+    { id = "ksar", points = { "C" }, time = 6 * 60 },
+    { id = "dam", points = { "D" }, time = 6 * 60 },
+    { id = "bordj", points = { "E" }, time = 7 * 60 },
+  },
   snow = {
     { id = "sawmill", points = { "A" }, time = 6 * 60 },
     { id = "radar", points = { "B" }, time = 6 * 60 },
@@ -48,10 +57,10 @@ Config.StagesByMap = {
   },
 }
 function Config.useMap(id)
-  Config.Map = id or "snow"
-  Config.Stages = Config.StagesByMap[Config.Map] or Config.StagesByMap.snow
+  Config.Map = id or "hoggar"
+  Config.Stages = Config.StagesByMap[Config.Map] or Config.StagesByMap.hoggar
 end
-Config.useMap("snow")
+Config.useMap("hoggar")
 -- 攻方兵力（门票）：攻方每阵亡一个（真人、机器人都算）扣 1，扣光了守方赢；打下一个阶段、拿下侧翼据点补兵力；人多的服多给一点
 Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraCap = 60 }   -- extraCap：阶段里拿下一个点（还没打完这一阶段）加多少秒
 -- 昼夜（客户端 DayNight.lua 画）：用户 11-18「把白天模式去掉，就锁定晚上」——lockNight = true 一直停在半夜 clock 点（夜里那套灯光、出生自动开夜视）；
@@ -63,7 +72,9 @@ Config.Tickets = { start = 240, perReal = 10, perStage = 100, flank = 50, extraC
 --   perRound：每局开局都拨回 start 点（早上 8 点，打满 30 分钟的一局到黄昏才天黑）
 --   用户 11-28 夜：「然后训练场改成持续百天吧」（持续白天）——rangeClock：训练场一直停在这个钟点（上午 11 点，太阳高、影子不长不短）：
 --   训练场服务器整个钉住（DayClock）；别的服务器上试驾（雪山图上、老训练场区块）客户端 DayNight 也换成这个钟点
-Config.DayNight = { lockNight = false, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 11 }
+--   用户 12-02「把昼夜更替关掉先」：lockDay = 钟点——所有地图一直停在这个白天钟点（上午 11 点，同训练场：太阳高、影子不长不短），
+--   昼夜那一套留着（lockDay = nil 就又走起来）；DayFix（PvE 夜战关卡、测试钉的钟点）照旧优先
+Config.DayNight = { lockNight = false, lockDay = 11, clock = 2.3, day = 28, dusk = 4, night = 12, dawn = 4, start = 8.0, perRound = true, rangeClock = 11 }
 Config.RallyBack = 200   -- 守方集结点：据点后面多远（格，150～250），守方在这里出生（用户：出生点跟着战线走）
 Config.StageOff = 260    -- 攻方攻击出发阵地：据点往攻方来的方向多远（格，200～300），第一波以后攻方在这里出生（Round.lua）
 
@@ -241,7 +252,7 @@ Config.Vehicles = {
   atk = {
     tank = { "ztz96", "ztz99a", "t90m", "t72b3", "t80u" },   -- T-72B3、T-80U 11-24 夜 C 从 Sketchfab 找的   -- ZTQ-15 轻坦 11-19 删掉了（用户：建模非常粗糙）
     apc = {},   -- 11-24 删掉了 ZTD-05 / ZBD-05 / ZSL-92B / PTL-02 / BMP-3（用户：车内是零件拼的，粗糙）；两边能开对方的车（CrossVehicles），红方照样有悍马、JLTV、M2A3
-    aa = { "pgz07", "pgl625", "ld2000", "pantsir" },
+    aa = { "pgz07", "pgz95", "pgl625", "ld2000", "pantsir", "hq17", "fk2000" },   -- 12-02：PGZ-95、红旗-17、FK-2000（用户发的模型）
     arty = { "plz07" },
     heli = { "z20" },   -- 直-10 11-27 删了（原模型是扒的）
     jet = { "j15t", "j35", "j20", "j36", "j16", "j11", "j10", "j8", "h6k", "gj11", "gj2" },   -- 歼-50 11-22 删掉了（用户：j50 删掉）；歼-8II 11-23 加的
@@ -250,7 +261,7 @@ Config.Vehicles = {
   def = {
     tank = { "m1a1", "m1a2", "leo2a6", "leclerc" },   -- M10 布克 11-24 删掉了（车内粗糙）；豹 2A6、勒克莱尔 11-24 夜 C 从 Sketchfab 找的（不做车内）
     apc = { "hmmwv", "jltv", "m2a3" },   -- M1117、斯特赖克、M1150 11-24 删掉了（车内粗糙）
-    aa = { "m163", "mshorad", "cram", "patriot" },
+    aa = { "m163", "m42", "mshorad", "cram", "patriot", "adats", "nasams" },   -- 12-02：M42、ADATS、NASAMS（用户发的模型）
     arty = { "m109a7", "m270" },   -- M777 是地图自带的炮位（Forts），走过去就能用
     heli = { "ah64e", "uh60", "ch47" },
     jet = { "a10c", "f35", "f22", "f16", "f15", "f14", "mq9", "b2" },   -- F-16C、F-15C、F-14A 11-23 加的
@@ -295,6 +306,7 @@ Config.Economy = {
     hmmwv = 0, jltv = 600, m2a3 = 1200,
     -- 防空
     pgz07 = 0, m163 = 0, pgl625 = 1200, mshorad = 1500, ld2000 = 1800, cram = 1800, pantsir = 2600, patriot = 3500,
+    m42 = 0, pgz95 = 800, adats = 2000, hq17 = 2400, fk2000 = 2800, nasams = 3000,   -- 12-02
     -- 火炮
     plz07 = 0, m109a7 = 0, m270 = 2500,
     -- 直升机
@@ -327,6 +339,7 @@ Config.FirstPerson = { only = { m1a1 = true, m1a2 = true } }
 --   open = true 才照 HatchDefs 开合（测试 ia_hatch 打开）
 Config.Hatch = { open = false }
 Config.Wt = { on = true, noInfantry = true, sp0 = 0, spMax = 3000, perScore = 0.5, lineup = 5, lineupAir = 2, backup = 1, rise = 0.25,   -- lineupAir：阵容里飞行单位最多几个（用户 11-25）
+  ff = true, ffSp = 200,   -- 误伤（战雷有；12-01 晚「坦克对战机制不够还原」）：真人打得坏自己人，打掉一辆扣 ffSp 点 SP（Ents.lua G.ffOk、WtMatch teamKill）
   br0 = 4.0, brUp = 1.0, teamSize = 8, aiMax = 8,   -- aiMax 原来 5：用户 11-26「人不够就补人机」——每队补满 teamSize（AIVeh.lua）
   -- 三种模式（机库里投票，准备阶段按票数，开战定住；Tech.lua）：ab 街机（敌人都标、飞机空中出生）、rb 历史（只标近处看得见的）、
   --   （全真 sb 用户 11-27「把全真模式去掉」删了）；研究点、乘员经验按 modeK 乘

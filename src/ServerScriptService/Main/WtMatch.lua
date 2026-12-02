@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（服务器）——战雷式对局（用户 11-24 夜「把整个游戏做成战雷」③：对局玩法）
 --   沙海本来就是征服模式（据点、两边兵力、据点少的一边掉兵力、阵亡扣兵力），这里补上战雷的：
 --   · 重生点数 SP：每局每人从 Config.Wt.sp0 起，第一辆车不要 SP（战雷那样），以后出车按 Config.WtCost 花——
@@ -24,7 +26,14 @@ function WtMatch.init(G)
     local n = G.round and G.round.n or 0
     local s = P.wtm
     if not s or s.round ~= n then
-      s = { round = n, sp = W.sp0 or 0, earned = 0, paid = 0, free = true, ln = {}, order = {}, lost = {}, vk = 0, ak = 0 }
+      -- 只在 Studio 里、workspace 属性 DebugSP 是数时：开局就给这么多 SP（12-02 测试员：飞机要 450 SP、开局 0，实战测不了飞机）；发布的游戏里不起作用
+      local sp0 = W.sp0 or 0
+      local dbg = workspace:GetAttribute("DebugSP")
+      if type(dbg) == "number" and dbg > 0 then
+        local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
+        if okS and studio then sp0 = math.max(sp0, dbg) end
+      end
+      s = { round = n, sp = sp0, earned = 0, paid = 0, free = true, ln = {}, order = {}, lost = {}, vk = 0, ak = 0 }
       P.wtm = s
     end
     return s
@@ -68,6 +77,25 @@ function WtMatch.init(G)
     local c = G.wtCost(P, vid, kind)
     if c > s.sp then return { "wt.needSp", c, math.floor(s.sp) } end
     return nil
+  end
+  -- 这个人还能不能再出一辆地面车（12-02 晚，测试员对照战雷、用户转来：「一方没车可出也不判负」）：免费那一辆还在、
+  --   或者阵容里还有能出的（没出满、或者出过的还有备用）而且 SP 够最便宜的地面车
+  function G.wtCanSpawnAny(P)
+    if not on() or not P or not P.pl then return true end
+    local s = S(P)
+    if s.free then return true end
+    local anyLeft = #s.order < (W.lineup or 5)
+    if not anyLeft then
+      for _, k in ipairs(s.order) do if (s.ln[k] or 0) < 1 + (W.backup or 1) then anyLeft = true break end end
+    end
+    if not anyLeft then return false end
+    local minBase = math.huge
+    for k, c in pairs(W.cost or {}) do
+      if k ~= "jet" and k ~= "heli" and k ~= "bomber" and k ~= "drone" and k ~= "transport" and type(c) == "number" and c < minBase then minBase = c end
+    end
+    if minBase == math.huge then return true end
+    local c = math.floor(minBase * (1 + (W.rise or 0) * math.max(0, s.paid or 0)) / 10 + 0.5) * 10
+    return s.sp >= c
   end
   function G.wtSpawnOk(P, vid, kind)
     local w = whyNot(P, vid, kind)
@@ -255,6 +283,13 @@ function WtMatch.init(G)
         char:PivotTo(CFrame.new(p.term.X + 1.5, y + 3, p.term.Z + 1.5))
         P2.padT = 0
         local e = G.padSpawnAt and G.padSpawnAt(P2, p, nil, vid)
+        if e and e.root and e.air and not e.onGround then
+          -- 空中出生的固定翼（阿哈加尔，Depots.lua AIR_START）：马上坐进去——没人开的飞机在天上往下掉（Air.lua），等零点几秒
+          --   它已经飞出去几十格，人挪过去再坐就够不着了（同 Tech.lua deployVeh：挪到机身上直接坐）
+          char:PivotTo(e.root.CFrame * CFrame.new(0, 2, 0))
+          G.ACT.enterVeh(P2, e.id)
+          return
+        end
         if e and e.root then
           task.wait(0.15)
           char:PivotTo(e.root.CFrame * CFrame.new((e.def.W or 8) / 2 + 3, 2, 0))
@@ -271,6 +306,21 @@ function WtMatch.init(G)
   -- 自己阵亡：连杀断了
   G.on("died", function(P)
     if P and P.wtm then P.wtm.streak = 0 end
+  end)
+
+  ---------------------------------------------------------------- 误伤打掉了自己人（Ents.lua：G.ffOk）
+  --   战雷：误伤扣奖励、打掉自己人扣分、多了会被踢。这里：不记击毁（entDied 那边本来就按两边队伍不同才记），扣 ffSp 点 SP，
+  --   打的人、被打掉的人各一条提示
+  G.on("teamKill", function(e, src)
+    local K = src and src.P
+    if not (K and K.pl and G.P[K.pl] == K) then return end
+    local s = S(K)
+    local lose = math.min(s.sp, W.ffSp or 200)
+    s.sp -= lose
+    K.wtTk = (K.wtTk or 0) + 1
+    G.msg(K.pl, "bad", "wt.ffKill", { k = "veh." .. (e.def and e.def.id or "") }, lose)
+    local V = e.driver or e.wtLastDriver
+    if V and V.pl and V ~= K then G.msg(V.pl, "bad", "wt.ffKilledBy", K.pl.DisplayName) end
   end)
 
   ---------------------------------------------------------------- 车被打掉
@@ -382,7 +432,9 @@ function WtMatch.init(G)
   sightP.FilterType = Enum.RaycastFilterType.Exclude
   sightP.IgnoreWater = true
   local VIEW_CAT = { armor = true, light = true, air = true, ship = true, inf = true }
-  local function sightOf(team)
+  -- yieldEvery：每打这么多条射线让一帧（12-02 卡顿排查：一队二十几个目标、每个最多问四个己方，原来一口气打一百来条几千格长的射线；
+  --   Studio 里服务器、客户端在同一个进程，每 0.25 秒顿一下）。后台循环给 8；测试直接调不给（不让）
+  local function sightOf(team, yieldEvery)
     local obs, tgts = {}, {}
     for _, Q in pairs(G.P) do
       if Q.team == team and Q.alive then
@@ -408,6 +460,7 @@ function WtMatch.init(G)
     for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do if pl.Character then table.insert(ex, pl.Character) end end
     sightP.FilterDescendantsInstances = ex
     local seen = {}
+    local nRay = 0
     for _, t in ipairs(tgts) do
       local R = t.e.air and SIGHT.air or ((t.e.cat == "inf") and SIGHT.inf or SIGHT.ground)
       local near = {}
@@ -418,6 +471,11 @@ function WtMatch.init(G)
       table.sort(near, function(a, b) return a.d < b.d end)
       for i = 1, math.min(#near, SIGHT.near) do
         local o = near[i].o
+        nRay += 1
+        if yieldEvery and nRay % yieldEvery == 0 then
+          task.wait()
+          sightP.FilterDescendantsInstances = ex   -- 让的这一帧里别人可能改过（同一个 RaycastParams 只有这里用，保险起见再设一遍）
+        end
         local hit = workspace:Raycast(o, t.p - o, sightP)
         if (not hit or (hit.Position - o).Magnitude > near[i].d - 4) and not (G.smokeBlocks and G.smokeBlocks(o, t.p)) then
           table.insert(seen, t.e.id)
@@ -427,18 +485,21 @@ function WtMatch.init(G)
     end
     -- 侦察 / 望远镜标记着的（Weapons.lua 的 G.spotted，实体号做键的那些）
     local S = G.spotted and G.spotted[team]
+    local spot = {}   -- 只算侦察 / 标记着的（小地图只画这些：12-02 晚，照战雷历史模式）
     if S then
       local tt = now()
       -- 实体编号是 "e33" 这样的字符串（玩家是 "p<UserId>"，不算）：原来只认数字，被侦察 / 标记的车一直进不了这张单子
       for key, till in pairs(S) do
         if till > tt then
-          if G.entById[key] then table.insert(seen, key)
-          elseif type(key) ~= "string" then table.insert(seen, key)
-          elseif tonumber(key) then table.insert(seen, tonumber(key)) end
+          local id = (G.entById[key] or type(key) ~= "string") and key or tonumber(key)
+          if id ~= nil then
+            table.insert(seen, id)
+            table.insert(spot, id)
+          end
         end
       end
     end
-    return seen
+    return seen, spot
   end
   task.spawn(function()
     local turn = 0
@@ -448,10 +509,10 @@ function WtMatch.init(G)
       -- 历史 / 全真：小地图只画这些；街机也发（炮兵视角 ArtyView.lua 只画全队看得见的敌车，用户 11-25）
       if on() and G.round and (G.round.phase == "battle" or G.round.phase == "prep") then
         local team = (turn % 2 == 0) and "atk" or "def"
-        local okS, seen = pcall(sightOf, team)
+        local okS, seen, spot = pcall(sightOf, team, 8)
         if okS then
           for pl, Q in pairs(G.P) do
-            if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen } }) end
+            if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen, sp = spot } }) end
           end
         else
           warn("[战雷] 敌人标记出错：" .. tostring(seen))
@@ -536,12 +597,12 @@ function WtMatch.init(G)
     --   点「开战」= 投自己在「这一局」那块选过的那张（没选过：默认那张），先排上；图建好、开局（匹配中）时接着倒计时（下面 roundStart）
     if R.phase == "boot" then
       if not G.mapId and G.voteMap then   -- 先投图（这辆车排不上也照样开图：Tech.lua 自己说为什么排不上）
-        local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "snow")
-        if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "snow") end
+        local want = (G.mapVotes and G.mapVotes[P.pl]) or P.wantMap or (Config.MapDefault or "hoggar")
+        if not G.voteMap(P.pl, want) then G.voteMap(P.pl, Config.MapDefault or "hoggar") end
       end
       if G.treeCanQueue and not G.treeCanQueue(P, key) then G.pushAll() return end
       P.queued = key
-      G.msg(P.pl, "info", "map.buildThenMatch", { k = "map." .. tostring(G.mapId or (G.mapVotes and G.mapVotes[P.pl]) or Config.MapDefault or "snow") .. ".name" })
+      G.msg(P.pl, "info", "map.buildThenMatch", { k = "map." .. tostring(G.mapId or (G.mapVotes and G.mapVotes[P.pl]) or Config.MapDefault or "hoggar") .. ".name" })
       G.pushAll()
       return
     end

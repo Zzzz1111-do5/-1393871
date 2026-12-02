@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（服务器）——远景替身的清单（用户 11-26「这个地图 streaming 太出戏了……很多游戏用了这种优化技术但还是很丝滑、能看到远方的场景」）
 --   开着流式加载（Workspace.StreamingEnabled）时客户端只收到身边一片的房子，远处的楼是一块块冒出来的。
 --   Roblox 自带的远景（Model.LevelOfDetail = StreamingMesh / SLIM）只给发布时就摆在地点文件里的模型做，我们的楼都是开服时程序摆的，用不上。

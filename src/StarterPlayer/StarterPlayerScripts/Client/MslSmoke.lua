@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——导弹 / 火箭弹的尾焰、尾烟（用户 11-28「然后导弹尾烟不够真实」）
 --   原来（Fx.lua）：每隔几十毫秒在弹尾放一颗实心的白球、补间放大变透明——飞得快的弹（一秒两三千格）球和球之间隔着几十上百格，
 --   天上是一串断开的珠子；烟不胀开、不翻、不飘，颜色一样，硬邦邦一颗颗。现在照真的固体火箭发动机的烟：
@@ -38,9 +40,10 @@ function MslSmoke.new(G, FXF, VL)
   --   nps 每秒最多几团、pl 烟团寿命、ps 烟团 出生 / 一会儿 / 最后 多大、ptr 烟团起始透明度（贴图本身 alpha 只到 0.33）；flame 火舌多长（× 弹径系数）
   --   低烟发动机（AIM-120、霹雳-15、AIM-9X）细、淡、两三秒就散；一般的（R-27、反坦克导弹）挂七八秒；浓烟（老式发动机、助推器）挂十几秒
   local CLS = {
-    low = { w = 1.4, gap = 5, nps = 200, pl = { 2, 3.5 }, ps = { 3.6, 7.5, 12 }, ptr = 0.62, flame = 2.4 },
-    med = { w = 2.4, gap = 4.5, nps = 330, pl = { 6, 9 }, ps = { 5, 13, 28 }, ptr = 0.22, flame = 3.4 },
-    heavy = { w = 3.2, gap = 5, nps = 330, pl = { 10, 14 }, ps = { 7, 18, 38 }, ptr = 0.12, flame = 4.4 },
+    -- 12-02 用户「那个白色烟雾也弄的淡一点」：起始透明度都往上提（低烟 0.62 → 0.74、一般 0.22 → 0.45、浓烟 0.12 → 0.32）
+    low = { w = 1.4, gap = 5, nps = 200, pl = { 2, 3.5 }, ps = { 3.6, 7.5, 12 }, ptr = 0.74, flame = 2.4 },
+    med = { w = 2.4, gap = 4.5, nps = 330, pl = { 6, 9 }, ps = { 5, 13, 28 }, ptr = 0.45, flame = 3.4 },
+    heavy = { w = 3.2, gap = 5, nps = 330, pl = { 10, 14 }, ps = { 7, 18, 38 }, ptr = 0.32, flame = 4.4 },
   }
   M.CLS = CLS
   local WARM, FRESH, MID, OLD = RGB(255, 226, 190), RGB(244, 244, 240), RGB(228, 228, 226), RGB(196, 198, 204)   -- 老了偏灰、带一点冷色
@@ -156,6 +159,12 @@ function MslSmoke.new(G, FXF, VL)
     if not S.flame then S.flame = flameTrail(S, c.flame * fk * dk, math.max(0.45, (d or 0.8) * 1.25)) end
     S.flame.Enabled = true
     S.flame.MaxLength = c.flame * fk * dk
+    -- 导弹视角正跟着这一枚（MslCam.lua 记 s.camFollow）：不撒烟团——镜头贴在弹后面，等于钻在自己的烟里飞：
+    --   画面上一条白带（12-02 用户「导弹视角里的白条」），几十团大烟叠在镜头前面也卡（「观看导弹的时候有点卡」）
+    if s.camFollow then
+      S.last = p
+      return
+    end
     -- 烟团：这一帧飞过的那一段
     if S.last then
       local seg = p - S.last

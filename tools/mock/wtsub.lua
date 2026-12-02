@@ -17,7 +17,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8302, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 R.run(1)
@@ -116,7 +116,8 @@ check(heatR.fire > fsR.fire, string.format("破甲射流更容易起火（%.0f%%
 
 print("⑤ 碎甲弹")
 local hesh = avg("test_hesh", N)
-check(hesh.sub == "hesh" and hesh.pen > 0.5 and (hesh.dead + hesh.hurt) > 0.5, string.format("装甲没打穿也伤了里面的人（内壁崩落，伤亡 %.2f）", hesh.dead + hesh.hurt))
+-- 12-01 晚（真外形以后）：车体侧面中部前面挂着侧裙板、履带（间隔装甲，WtDamage.spaced）——碎甲弹先在裙板上炸掉一部分，崩落的少了（原来没有裙板 0.9 上下）
+check(hesh.sub == "hesh" and hesh.pen > 0.5 and (hesh.dead + hesh.hurt) > 0.3, string.format("装甲没打穿也伤了里面的人（内壁崩落，伤亡 %.2f；侧裙板挡掉一部分）", hesh.dead + hesh.hurt))
 local hesh40 = avg("test_hesh", 20, { ang = 40 })
 check(hesh40.pen >= 0.5 and (hesh40.dead + hesh40.hurt) > 0.3, string.format("斜 40° 照样崩得开（%.0f%%）", hesh40.pen * 100))
 check(fs.sub == "fs" and ap.sub == "ap" and aphe.sub == "aphe" and heat.sub == "heat", "服务器发的弹种对（fs / ap / aphe / heat）")

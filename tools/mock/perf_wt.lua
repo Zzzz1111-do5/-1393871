@@ -11,7 +11,7 @@ local nums = {}
 for x in TEST_ARGS:gmatch("%d+") do nums[#nums + 1] = tonumber(x) end
 local warm, secs = nums[1] or 60, nums[2] or 8
 
-T.mapName = TEST_ARGS:match("map=(%w+)") or "snow"
+T.mapName = TEST_ARGS:match("map=(%w+)") or "hoggar"
 T.wtMode = true
 T.matchMode = true
 local G = T.boot()

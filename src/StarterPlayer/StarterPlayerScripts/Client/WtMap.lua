@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——M 键大地图页（用户 11-25：「交战给我改成这样的画面 按m放大地图」「按m打开地图是这样的」——
 --   战雷那张图：左边一栏这一局的情况、出击阵容、任务目标；右边一张带网格坐标的大地图）
 --   · 战斗中按 B 打开 / 关上（开坦克时 M 是烟幕弹——用户 11-25「烟幕改成m」；开喷气机 B 是机轮刹车、M 是鼠标瞄准，不开）；
@@ -184,6 +185,27 @@ function WtMap.init(G)
     end
   end
   G.wtMapOpen = function() return open end
+  -- 开飞机时在大地图上左键点一下：那里标成目标点（Fly.lua G.flySetPoi）；右键点：取消
+  local function mapClick(io)
+    if not open or not G.fly or not G.fly.pilot or not G.flySetPoi or not G.mapWorld then return end
+    local root = G.mapRoot
+    if not root or not root.Parent then return end
+    local ap, as = root.AbsolutePosition, root.AbsoluteSize
+    if as.X < 10 or as.Y < 10 then return end
+    local m = UIS:GetMouseLocation() - game:GetService("GuiService"):GetGuiInset()
+    local u, v = (m.X - ap.X) / as.X, (m.Y - ap.Y) / as.Y
+    if u < 0 or u > 1 or v < 0 or v > 1 then return end
+    if io.UserInputType == Enum.UserInputType.MouseButton2 then
+      G.fly.poi = nil
+      if G.toast then G.toast(G.T("air.poiOff"), "info") end
+      return
+    end
+    local x, z = G.mapWorld(u, v)
+    G.flySetPoi(x, z)
+  end
+  UIS.InputBegan:Connect(function(io)
+    if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.MouseButton2 then pcall(mapClick, io) end
+  end)
   G.wtMapToggle = function(on) if on == nil then on = not open end setOpen(on) end
   local function canOpen()
     if G.hangarActive and G.hangarActive() then return false end
@@ -197,7 +219,8 @@ function WtMap.init(G)
     if k == Enum.KeyCode.Escape and open then setOpen(false) return end
     local jet = G.fly ~= nil and G.fly.d and G.fly.d.kind == "jet"
     local ground = G.drive ~= nil
-    if (k == Enum.KeyCode.B and not jet and not (G.interiorOn and G.interiorOn())) or (k == Enum.KeyCode.M and not jet and not ground) then
+    -- 12-02 用户「按m能放大地图 标点」：开喷气机也是 M（鼠标瞄准挪到 K）；开着的时候在地图上点一下 = 标目标点（CCRP 自动投弹）
+    if (k == Enum.KeyCode.B and not jet and not (G.interiorOn and G.interiorOn())) or (k == Enum.KeyCode.M and not ground) then
       if open then setOpen(false) elseif canOpen() then setOpen(true) end
     end
   end)

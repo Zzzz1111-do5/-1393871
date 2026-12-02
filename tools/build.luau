@@ -115,11 +115,13 @@ if not rs:FindFirstChild("UnitModels") then
 end
 local ws = game:GetService("Workspace")
 -- 11-29 用户「能不能不做流式优化」：关掉（进游戏一次下载整张图，不再走到哪加载到哪）。下面几项半径之类关着时不起作用，留着——想开回来只改这一行
-ws.StreamingEnabled = false
-ws.StreamingMinRadius = 512
-ws.StreamingTargetRadius = 4096
+-- 12-01 用户「把流逝加载开开 然后范围调大」：重新打开（11-29 关过），最小 2048 格、目标 8192 格（同 tools/studio/PluginTasks.lua）
+-- 12-02：开着，只在内存紧的时候才卸（LowMemory）、目标半径 16384（见 tools/build_rbxlx.py 同一处）
+ws.StreamingEnabled = true
+ws.StreamingMinRadius = 2048
+ws.StreamingTargetRadius = 16384
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)
-pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.LowMemory end)   -- 内存紧了才卸（同 tools/build_rbxlx.py）
+pcall(function() ws.StreamOutBehavior = roblox.Enum.StreamOutBehavior.LowMemory end)   -- 12-02：只在内存紧的时候才卸（原来 Opportunistic：出了目标半径就卸，飞机上一直进进出出）
 pcall(function() ws.StreamingIntegrityMode = roblox.Enum.StreamingIntegrityMode.Disabled end)   -- 不暂停等加载
 -- 地形草叶（用户 11-24 发截图：「这个 roblox 的这种草你给海岛地图加上吧」）：Terrain.Decoration、GrassLength 脚本改不了，只能写进地点文件——
 --   草叶只长在 Grass 材质上（海岛图写地形时草地照写 Grass：Map.GRASS）；草长 1 = Roblox 最长（截图那样），嫌高在 Studio 里 Workspace → Terrain 调小
@@ -156,6 +158,17 @@ L.GlobalShadows = true
 L.EnvironmentDiffuseScale = 1
 L.EnvironmentSpecularScale = 1
 
+-- 新版（2022）材质（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格，
+--   两边给的是同一个沙色（HoggarTerrain.COLORS.Sand）、同一种材质，可是这个地点文件一直没写 MaterialService.Use2022Materials——没写就是旧版材质：
+--   旧版地形的自定义颜色是「在原贴图上按（给的颜色 − 默认颜色）偏」，默认沙色 (143,126,95) 很暗、我们给的 (238,192,112) 亮得多，
+--   本来就浅的沙子贴图被推得发白；零件那边是「颜色 × 细节纹」，出来就是给的那个赭黄——所以交战区比外面白。
+--   新版材质的地形默认沙色是 (207,203,167)（Roblox 文档 Materials 页的默认颜色表），地形和零件按同一套办法上色（Roblox 发新版材质时说的：
+--   地形和零件要能对上颜色）。游戏脚本改不了这一项（Roblox 脚本权限），只能写进地点文件；在 Studio 里是 MaterialService 的属性 Use2022Materials
+--   （存档里的名字是 Use2022MaterialsXml）。还差一点的话设置里有「交战区沙色」滑条（Client/Settings.lua）
+if not pcall(function() game:GetService("MaterialService").Use2022Materials = true end) then
+	print("注意：这个 Lune 写不了 MaterialService.Use2022Materials——在 Studio 里选中 MaterialService，把 Use2022Materials 勾上")
+end
+
 -- Lune 把 Source 写成 <string>，Studio 认的是 <ProtectedString>：逐个改过来（CDATA 里的内容不动）
 local function protectSource(xml)
 	local parts, pos, fixed = {}, 1, 0
@@ -185,6 +198,25 @@ local function protectSource(xml)
 	end
 	table.insert(parts, string.sub(xml, pos))
 	return table.concat(parts), fixed
+end
+-- 12-01 夜（用户「你发我游戏文件不要script」：现在发的是整个游戏文件，不再往自己的地点里插更新包）：
+--   游戏文件里也带一个只装着 PluginTasks 的 ScriptsUpdate 文件夹（放在 ServerStorage）——装着一键换脚本插件的 Studio 一打开这个文件，
+--   插件就照 PluginTasks 做那几件游戏脚本做不了的事：没烘焙的地形自动烘焙（画面上方有进度）、导入的地形 / 石头网格精度改成 Precise、
+--   提醒还有哪个模型没导入；做完这个文件夹自己删掉（里面没有脚本可换）。没装插件：这个文件夹就搁着，什么也不做。
+--   旁边再放一份插件本体（右键 →「Save as Local Plugin…」就装上了；ServerStorage 里的脚本不运行）
+do
+	local SS = game:GetService("ServerStorage")
+	local upd = Instance.new("Folder")
+	upd.Name = "ScriptsUpdate"
+	local pt = Instance.new("ModuleScript")
+	pt.Name = "PluginTasks"
+	pt.Source = fs.readFile("tools/studio/PluginTasks.lua")
+	pt.Parent = upd
+	upd.Parent = SS
+	local plug0 = Instance.new("Script")
+	plug0.Name = "全面大战场插件_右键存成本地插件"
+	plug0.Source = fs.readFile("tools/studio/ScriptsSwapPlugin.lua")
+	plug0.Parent = SS
 end
 local xml, fixed = protectSource(roblox.serializePlace(game, true))
 if not terrainSV or not string.find(xml, '"SmoothVoxelsUpgraded"', 1, true) then   -- Lune 的属性表里没有它：照 Roblox 地点文件的写法补进 Terrain 的 Properties

@@ -21,7 +21,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8432, true)
 T.runUntil(function() return G.round ~= nil end, 30)
 local P = G.P[me]

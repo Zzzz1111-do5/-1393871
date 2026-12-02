@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——同一个原模型的几型车，按公开资料各自微调外观（用户 11-29「很多载具用了同一建模 根据公开资料 对其进行微调建模微调 功能调整」）
 --   共用模型的：M1 / IPM1 / M1A1 / M1A1 HC（m1a1i）、M1A2 / SEP / SEPv2 / SEPv3（m1a2dc）、豹 2A0 / 2A4 / 2A5 / 2A6（leo2a6）、
 --   T-72 乌拉尔 / A / B / B3（t72b3）、T-80B / U / BVM（t80u）、59 / 69 式（type59）、74 / 74 式改（type74）、BMP-2 / 2M（bmp2）、M2A0 / A2 / A3（m2a3）……
@@ -75,5 +76,8 @@ for _, it in ipairs(kornet(1)) do table.insert(L.bmp2m.add, it) end
 for _, it in ipairs(kornet(-1)) do table.insert(L.bmp2m.add, it) end
 -- M2A0（1981）：MERDC 林地迷彩（绿为主）；M2A2（海湾战争）、M2A3 照原模型的沙色
 L.m2a0 = { tint = NATO_GREEN }
+
+-- 猎豹 1A1（1976）：12-02 换的新模型（gepard1a2.glb）炮舱外侧带「毒刺」发射箱——那是 1A2 的，1A1 藏掉（块名 Stinger_n，blveh.json 的 label）
+L.gepard1a1 = { hide = { Stinger_1 = true, Stinger_2 = true, Stinger_3 = true, Stinger_4 = true } }
 
 return { get = function(id) return L[id] end, all = L }

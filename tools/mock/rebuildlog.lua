@@ -3,7 +3,7 @@
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R = T.R
-T.mapName = "snow"
+T.mapName = "hoggar"
 T.wtMode = true
 T.matchMode = true
 local G = T.boot()

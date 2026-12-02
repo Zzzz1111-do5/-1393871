@@ -15,7 +15,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8411, true)
 T.runUntil(function() return G.round ~= nil end, 30)
 local P = G.P[me]
@@ -58,6 +58,7 @@ local function ride(key)
   T.runUntil(function() return P.alive and P.vehicle ~= nil end, 20)
   R.run(1.5)
   T.runUntil(function() return C.drive ~= nil end, 8)
+  T.runUntil(function() return not (C.aaRadarPower and C.aaRadarPower() == "boot") end, 10, 0.1)   -- 防空车：等开机预热完（12-02）
   local e = P.vehicle
   return e, e and e.def, C.drive
 end

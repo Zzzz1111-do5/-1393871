@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——地面载具的型号数据（服务器、客户端共用）：尺寸、速度、炮塔、武器、车轮 / 负重轮、烟幕弹发射筒、瞄准镜
 --   单位：格（1 米约 2.8 格，和 Roblox 的人一样比例）。车的坐标系：原点在车底中心（着地），X 右、Y 上、−Z 朝前
 --   服务器的命中盒是 W × H × L 的方块，中心在原点上 H/2；客户端按 arch（tracked 履带 / wheeled 轮式）和各项参数拼零件模型
@@ -95,7 +96,8 @@ VehDefs.W = {
   -- BMP-1 的 2A28「雷」73 毫米低压滑膛炮：PG-15V 火箭增程破甲弹（出膛 665 米 / 秒、火箭发动机再加速，平均按 1000 米 / 秒），自动装弹机 7.5 秒一发、40 发
   gun73 = { kind = "shell", dmg = 330, speed = 2800, drop = 0.3, splash = 5, rate = 7.5, mag = 1, reload = 0, reserve = 40, range = 1300,
     vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.3, ship = 0.5, fort = 1.0 }, fx = "tank", cal = 0.26 },
-  ac30 = { kind = "shell", dmg = 60, speed = 1150, drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
+  ac30 = { kind = "shell", dmg = 60, speed = 2250,   -- M-SHORAD 的 XM914 30×113 毫米约 805 米 / 秒（12-02 晚照真炮，原来 1150）
+    drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- BMP-2 / BMP-2M 的 2A42 30 毫米机关炮（11-29 用户「步战车是否平衡」查出来的：原来用上面那行 ac30——旧的游戏值，初速只有 411 米 / 秒，
   --   同一门 2A42 在 BMPT 上 1120 米 / 秒、08 式的 ZPT-99 970 米 / 秒，BMP-2 的炮弹慢一倍多、远了很难打中）：
@@ -112,7 +114,9 @@ VehDefs.W = {
   --   穿深按 ac30 那一行，估）；炮塔里 400 发（两条弹链各 200）
   zpt99 = { kind = "shell", dmg = 58, speed = 2716, drop = 0.18, splash = 4, rate = 0.18, mag = 200, reload = 6, reserve = 200, range = 2800,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
-  ac35 = { kind = "shell", dmg = 46, speed = 1300, drop = 0.15, splash = 5, rate = 0.07, mag = 120, reload = 5, reserve = 600, range = 2400,
+  -- 防空炮的初速照真炮（12-02 晚，测试员对照战雷、用户转来：「防空炮弹速只有真实的四成左右」）：35 毫米 1175 米 / 秒、2A38M 960、
+  --   博福斯 40 毫米 L/60 880、25 毫米 1050、FK-2000 的 30 毫米约 1000、M61 1030（× 2.8 格 / 米）
+  ac35 = { kind = "shell", dmg = 46, speed = 3290, drop = 0.15, splash = 5, rate = 0.07, mag = 120, reload = 5, reserve = 600, range = 2400,
     vs = { inf = 0.8, light = 0.8, armor = 0.1, air = 2.4, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 黄鼠狼 1A3 的莱茵金属 Rh 202 20 毫米机关炮（11-28）：双路供弹，每分钟 800～1000 发；DM63 脱壳穿甲弹初速约 1100 米 / 秒
   --   （1 公里约 40 毫米）；炮塔里 1250 发（成弹链，一条 100 发）
@@ -134,24 +138,55 @@ VehDefs.W = {
   kpvt = { kind = "gun", dmg = 62, rate = 0.1, mag = 50, reload = 6, reserve = 450, range = 1600, spread = 0.4,
     vs = { inf = 1, light = 0.8, armor = 0.08, air = 0.6, ship = 0.1, fort = 0.25 }, fx = "lmg", snd = "mg145" },
   -- 铠甲-S1 的两门 2A38M 双管 30 毫米高炮（一门一分钟两千五百发，两门一起打）：打飞机为主，地面也能扫
-  ac30aa = { kind = "shell", dmg = 44, speed = 1320, drop = 0.15, splash = 4.5, rate = 0.03, mag = 350, reload = 6, reserve = 1050, range = 2600,
+  ac30aa = { kind = "shell", dmg = 44, speed = 2690, drop = 0.15, splash = 4.5, rate = 0.03, mag = 350, reload = 6, reserve = 1050, range = 2600,
     vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 2.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 铠甲-S1 的 57E6 地空导弹（两级、无线电指令制导：热诱弹骗不了）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），服务器按 AirDefs.W.s57e6
   --   的速度、转弯飞（Armor.lua）；12 枚，打完回基地补
-  s57e6 = { kind = "sam", dmg = 520, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 6000,
+  s57e6 = { kind = "sam", dmg = 520, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 10800,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- 9K31「箭-1」的 9M31 地空导弹（用户 11-27「全部做一下」：俄罗斯「自行防空」一列）：红外导引头（热诱弹骗得了，Air.lua flare），
   --   发射架上四枚、车里不带备弹（打完回基地补）；也要 Q 锁住一架飞机才发（光学瞄准 + 导引头截获，游戏里同铠甲的防空火控）；
   --   射程按游戏的比例尺（57E6 真车约 20 公里 → 6000；9M31 约 4.2 公里，比针-V 还近）；飞行参数在 AirDefs.W.s9m31
-  s9m31 = { kind = "sam", dmg = 380, rate = 3, mag = 4, reload = 0, reserve = 0, range = 2000,
+  s9m31 = { kind = "sam", dmg = 380, rate = 3, mag = 4, reload = 0, reserve = 0, range = 3600,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- Type 625（PGL-625）弹炮结合（用户 11-28「中系有个防空车 我记得是带导弹的」）：真车一门 25 毫米六管加特林 + 炮塔两侧四联装短程防空导弹
   --   （出口型 625E 用 FB-10A；国内型据说是便携式那一级的弹）——炮一分钟三四千发；导弹红外导引头、Q 锁住飞机再发（同铠甲、箭-1），飞行参数在 AirDefs.W.sfb10
   ac25g = { kind = "shell", dmg = 30, speed = 1150, drop = 0.15, splash = 3.2, rate = 0.017, mag = 400, reload = 6, reserve = 1200, range = 2200,
     vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 2.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
-  sfb10 = { kind = "sam", dmg = 360, rate = 1.2, mag = 4, reload = 0, reserve = 0, range = 2600,
+  sfb10 = { kind = "sam", dmg = 360, rate = 1.2, mag = 4, reload = 0, reserve = 0, range = 4680,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
-  vulcan = { kind = "shell", dmg = 26, speed = 1200, drop = 0.2, splash = 2.5, rate = 0.035, mag = 300, reload = 6, reserve = 1200, range = 1600,
+  -- 12-02（用户发了十个防空车 / 侦察车的 Sketchfab 模型：「加」「这几个都可以直接用 版权已解决 署名加作者就行」）：新加的六辆车的炮、导弹。
+  --   高炮的弹速照这张表里别的高炮的比例（ac35：真弹 1175 米 / 秒 ↔ 1300 格 / 秒），不按 1 米 = 2.8 格——不然老炮比猎豹的 35 炮还快
+  -- M42「清道夫」的双联 40 毫米博福斯 M2A1（L/60）：每门约 120 发 / 分（两门轮着打，合起来 0.25 秒一发）、初速 875 米 / 秒，4 发一夹、车里 480 发；
+  --   没有雷达、没有火控计算机（光学环形瞄准具 + 机械提前量），打飞机全靠炮手
+  bofors40 = { kind = "shell", dmg = 70, speed = 2460, drop = 0.18, splash = 6, rate = 0.25, mag = 8, reload = 2.2, reserve = 472, range = 2400,
+    vs = { inf = 0.9, light = 0.9, armor = 0.14, air = 2.2, ship = 0.3, fort = 0.45 }, fx = "ac", cal = 0.26 },
+  -- PGZ-95 的四门 87 式 25 毫米高炮（炮塔两侧各两门，每门 600～800 发 / 分，四门轮着打约 2800 发 / 分）：初速 1050 米 / 秒，车里 1000 发
+  ac25q = { kind = "shell", dmg = 30, speed = 2940, drop = 0.15, splash = 3.2, rate = 0.0214, mag = 250, reload = 6, reserve = 750, range = 2200,
+    vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 2.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
+  -- PGZ-95 炮架上的四枚前卫-2 便携式防空导弹（红外双色导引头，射程约 6 公里、600 米 / 秒）：Q 锁住飞机再发，飞行参数在 AirDefs.W.sqw2
+  sqw2 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 4320,
+    vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- 红旗-17（道尔-M1 的国产改进型）：炮塔里竖着 8 枚导弹、垂直冷发射，无线电指令制导（热诱弹骗不了）；射程约 1.5～15 公里、850 米 / 秒
+  shq17 = { kind = "sam", dmg = 520, rate = 2.0, mag = 8, reload = 0, reserve = 0, range = 9000,
+    vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- FK-2000（外贸型弹炮结合：8×8 卡车底盘，2021 年珠海航展露面）：两门 30 毫米高炮（两门合起来按约 2000 发 / 分，估）+ 两侧各 6 联装 FK-1000 导弹
+  --   （两级、指令制导，射程约 1.2～22 公里；同铠甲-S1 一路）
+  ac30fk = { kind = "shell", dmg = 44, speed = 2800, drop = 0.15, splash = 4.5, rate = 0.03, mag = 300, reload = 6, reserve = 700, range = 2600,
+    vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 2.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
+  sfk1000 = { kind = "sam", dmg = 500, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 11160,
+    vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- ADATS（M113 底盘）的 8 枚 MIM-146：激光驾束制导（热诱弹骗不了）、3 马赫以上、对空约 10 公里。真弹是对空 / 反坦克两用的（破甲 900 毫米），
+  --   游戏里的地空弹只打 Q 锁住的飞机——反坦克那一半没做
+  sadats = { kind = "sam", dmg = 560, rate = 2.0, mag = 8, reload = 0, reserve = 0, range = 7200,
+    vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- NASAMS 发射车的 6 枚 AIM-120C（地面发射：没有载机给的初速和高度，射程比空射近——约 25 公里）
+  saim120 = { kind = "sam", dmg = 560, rate = 2.5, mag = 6, reload = 0, reserve = 0, range = 10800,
+    vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- 猎豹 1A2 炮舱外侧的四枚「毒刺」（FIM-92，红外 / 紫外双色导引头，射程约 4.8 公里、2.2 马赫）
+  sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 3960,
+    vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  vulcan = { kind = "shell", dmg = 26, speed = 2880, drop = 0.2, splash = 2.5, rate = 0.035, mag = 300, reload = 6, reserve = 1200, range = 1600,
     vs = { inf = 1, light = 0.6, armor = 0.05, air = 2.0, ship = 0.15, fort = 0.25 }, fx = "ac", cal = 0.14 },
   -- 车顶 GAU-8 加特林附件（坦克改装，TankMods.OPT.gau8）：30 毫米，一秒二十发，2048 发
   gau8 = { kind = "shell", dmg = 52, speed = 1250, drop = 0.18, splash = 3.5, rate = 0.05, mag = 512, reload = 6, reserve = 1536, range = 2200,
@@ -380,17 +415,20 @@ D.type74 = tracked({ cat = "tank", L = 18.5, W = 9.0, H = 7.2, hullH = 4.6, clea
   weapons = { "gun105l7", "coax" } })
 -- 74 式改（1993）：38.7 吨；热像仪、侧裙板、93 式尾翼稳定脱壳穿甲弹（游戏里按 DM33（105）算）
 D.type74g = variant(D.type74, { skirt = true, accel = 4.1, weapons = { "gun105a5", "coax" }, sightZoom = { day = { 8 }, th = { 8 } } })
--- 猎豹（用户 11-25「还有很多没有建模」：原来借 PGZ-07，换成真猎豹，原模型 Scout）：豹 1 底盘、47.5 吨、MTU MB 838 830 马力、公路 65 公里 / 时；
---   炮塔两侧各一门 35 毫米厄利空 KDA（每门 550 发 / 分），后面的搜索雷达一直转、前面的跟踪雷达；三人车组；
---   尺寸、负重轮、转轴照模型量的（炮耳轴给在炮舱中间，ImportedMeta gepard）
-D.gepard1a1 = tracked({ cat = "aa", L = 20.5, W = 9.1, H = 9.2, hullH = 4.6, clear = 1.2, speed = 50.6, accel = 3.9, rev = 19.4, turn = 40,
-  rw = { n = 7, r = 0.89, x = 3.63, z0 = -6.65, z1 = 4.8 }, skirt = true,
-  turret = { pivot = V(0, 1.89, -2.41), size = V(7.0, 3.0, 8.4), style = "spaag", trav = 90, elev = { -10, 85 }, radar = true, twin = 4.7 },
-  gun = { pivot = V(0, 4.61, 1.04), len = 9.9, cal = 0.24, barrels = { V(-2.38, 0, 0), V(2.38, 0, 0) } }, sight = V(0, 5.4, -1.4),   -- 炮口照模型量的（±2.38）
-  smoke = { banks = { { at = V(3.0, 4.6, -4.4), yaw = 35 }, { at = V(-3.0, 4.6, -4.4), yaw = -35 } }, n = 4 },
+-- 猎豹（用户 11-25「还有很多没有建模」：原来借 PGZ-07，换成真猎豹）：豹 1 底盘、47.5 吨、MTU MB 838 830 马力、公路 65 公里 / 时；
+--   炮塔两侧各一门 35 毫米厄利空 KDA（每门 550 发 / 分），后面的搜索雷达一直转、前面的跟踪雷达；三人车组。
+--   12-02 换模型（用户发的 OUTPISTON 的「Gepard 1A2」：带贴图、真实尺寸，tools/models/blveh.json gepard1a2；原来 Scout 的那个没有贴图，
+--   留给没重新导入的地点——ImportedMeta old）：尺寸、负重轮、转轴、炮口照新模型（两根炮管离耳轴 ±2.51 格）
+D.gepard1a1 = tracked({ cat = "aa", L = 21.3, W = 9.5, H = 9.1, hullH = 4.9, clear = 1.2, speed = 50.6, accel = 3.9, rev = 19.4, turn = 40,
+  rw = { n = 7, r = 0.91, x = 3.78, z0 = -6.78, z1 = 5.15 }, skirt = true,
+  turret = { pivot = V(0, 4.53, -2.5), size = V(7.3, 3.6, 12.5), style = "spaag", trav = 90, elev = { -10, 85 }, radar = true, twin = 5.0 },
+  gun = { pivot = V(0, 2.28, 2.31), len = 10.7, cal = 0.24, barrels = { V(-2.51, -0.04, 0), V(2.51, -0.04, 0) } }, sight = V(-0.84, 4.2, -1.93),
+  smoke = { banks = { { at = V(3.57, 0.94, -0.6), yaw = 35 }, { at = V(-3.57, 0.94, -0.6), yaw = -35 } }, n = 4 },   -- 炮塔两侧、炮舱下面的两组四联装（模型上量的）
   weapons = { "ac35" } })
--- 猎豹 1A2（1998）：新的火控计算机、热像仪、新的脱壳穿甲弹（FAPDS），雷达升级
-D.gepard1a2 = variant(D.gepard1a1, { accel = 3.8 })
+-- 猎豹 1A2（1998）：新的火控计算机、热像仪、新的脱壳穿甲弹（FAPDS），雷达升级；模型上两边炮舱外侧各一具双联「毒刺」发射箱
+--   （真车做过加装毒刺的试验型；1A1 的模型把这几块藏掉，VariantLooks）——四枚红外弹，Q 锁住飞机再发（sam.tubes：四个筒口，炮耳轴系）
+D.gepard1a2 = variant(D.gepard1a1, { accel = 3.8, weapons = { "ac35", "sfim92" },
+  sam = { tubes = { V(-4.41, 0.22, -2.7), V(4.41, 0.22, -2.7), V(-4.41, -0.34, -2.7), V(4.41, -0.34, -2.7) } } })
 -- BMP-2（用户 11-25「还有很多没有建模」：原来借 BMP-1，换成真 BMP-2，原模型 Scout）：14.3 吨、UTD-20 300 马力、公路 65 公里 / 时、能浮渡；
 --   双人炮塔：2A42 30 毫米机关炮、PKT 并列机枪、炮塔顶上 9M113「竞技」反坦克导弹（半自动有线制导）；后面坐 7 个步兵；
 --   尺寸、负重轮、转轴照模型量的（炮耳轴给在防盾里，ImportedMeta bmp2）
@@ -677,12 +715,14 @@ D.jltv = wheeled({ cat = "apc", L = 17, W = 7.0, H = 7.2, hullH = 5.2, clear = 1
 --   15 吨、五十铃 10PBI 柴油机 305 马力（20 马力 / 吨）、公路 100 公里 / 时；双人炮塔一门 KBA 25 毫米机关炮 + 74 式 7.62 毫米并列机枪，
 --   炮塔两侧各三具烟幕弹发射筒；五人车组（车长、炮长、驾驶员、前后两名观察员，观察员能下车）。真车全长 5.99 米（含炮）、宽 2.48、高 2.8；
 --   尺寸、车轴、炮塔转轴、炮耳轴、瞄准镜、烟幕弹照模型量的（ImportedMeta type87rcv）。炮塔转速、俯仰范围没查到公开数字：按同类双人炮塔估
-D.type87rcv = wheeled({ cat = "apc", L = 15.2, W = 7.4, H = 7.6, hullH = 5.5, clear = 1.8, speed = 77.8, accel = 4.5, rev = 15.6, turn = 44,
-  axles = { -3.85, 0.07, 4.0 }, steer = 2, wr = 1.63, ww = 1.1, wx = 2.7,
-  turret = { pivot = V(0.08, 5.49, -1.54), size = V(4.9, 1.7, 4.9), style = "ifv", trav = 40, elev = { -10, 45 } },
-  gun = { pivot = V(0.18, 0.62, -2.19), len = 4.9, cal = 0.16 }, coax = V(0.85, 0.86, -2.8),
-  sight = V(-1.8, 1.1, -1.5),
-  smoke = { banks = { { at = V(2.4, 0.4, 1.7), yaw = 50 }, { at = V(-2.4, 0.4, 1.7), yaw = -50 } }, n = 3 },
+-- 12-02 换模型（用户发的 42manako 的「Japanese Type 87 RCV」：细节、贴图更好，blveh.json type87rcv2；原来 Mikhail_Zelenov 的留给没重新导入的地点）：
+--   尺寸、车轴、转轴、炮口照新模型（全长含炮 5.99 米、宽 2.51、高 2.78）
+D.type87rcv = wheeled({ cat = "apc", L = 15.6, W = 7.0, H = 7.4, hullH = 5.6, clear = 1.5, speed = 77.8, accel = 4.5, rev = 15.6, turn = 44,
+  axles = { -4.1, -0.12, 3.87 }, steer = 2, wr = 1.63, ww = 1.1, wx = 2.85,
+  turret = { pivot = V(0.02, 5.2, -1.59), size = V(4.9, 1.7, 4.9), style = "ifv", trav = 40, elev = { -10, 45 } },
+  gun = { pivot = V(0.32, 0.8, -2.06), len = 5.3, cal = 0.16 }, coax = V(0.85, 0.86, -2.8),
+  sight = V(-0.95, 1.74, -1.78),
+  smoke = { banks = { { at = V(3.0, 0.65, 1.3), yaw = 50 }, { at = V(-3.0, 0.65, 1.3), yaw = -50 } }, n = 3 },   -- 炮塔后部两侧（模型上量的）
   sightZoom = { day = { 4, 8 }, th = { 4 } },
   weapons = { "ac25", "coax" }, seats = 3 })
 -- BRDM-2 装甲侦察车（用户 11-27 同上：俄罗斯地面树「轻型 / 歼击车」一列原来空着、坦克也没有 1 级；原模型 zhek（Protdj），
@@ -699,12 +739,45 @@ D.brdm2 = wheeled({ cat = "apc", L = 15.5, W = 6.6, H = 6.6, hullH = 5.7, clear 
 
 ---------------------------------------------------------------- 防空
 
-D.pgz07 = tracked({ cat = "aa", L = 22, W = 9.6, H = 9.6, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.0, rev = 11.7, turn = 36,
-  rw = { n = 6, r = 1.05, x = 3.8, z0 = -7.4, z1 = 7.2 }, skirt = true,
-  turret = { pivot = V(0, 4.4, 0.8), size = V(5.6, 2.6, 6.2), style = "spaag", trav = 90, elev = { -5, 85 }, radar = true, twin = 3.4 },
-  gun = { pivot = V(0, 1.3, -1.4), len = 9.5, cal = 0.24, barrels = { V(-1.7, 0, 0), V(1.7, 0, 0) } }, sight = V(0, 2.2, -2.6),
-  smoke = { banks = { { at = V(2.7, 0.8, -2.8), yaw = 35 }, { at = V(-2.7, 0.8, -2.8), yaw = -35 } }, n = 4 },
+-- PGZ-09（07 式）35 毫米自行高炮（12-02 用户发的模型「PGZ-09」，blveh.json pgz09——科技树 11-25 因为没有原模型删掉的，现在加回来；型号键照旧叫 pgz07）：
+--   2007 年定型、2009 年阅兵露面；约 35 吨、800 马力、公路 55 公里 / 时；两门 35 毫米炮（仿厄利空 KDA，每门 550 发 / 分），
+--   炮塔后上方搜索雷达、前面跟踪雷达；三人车组。尺寸、负重轮、转轴、炮口照模型量的（两根炮管离耳轴 ±2.47 格）
+D.pgz07 = tracked({ cat = "aa", L = 18.8, W = 9.0, H = 9.0, hullH = 4.5, clear = 1.2, speed = 42.8, accel = 5.0, rev = 11.7, turn = 36,
+  rw = { n = 6, r = 0.84, x = 3.57, z0 = -5.73, z1 = 6.31 }, skirt = true,
+  turret = { pivot = V(-0.04, 4.42, 2.37), size = V(7.2, 4.4, 10.4), style = "spaag", trav = 90, elev = { -5, 85 }, radar = true, twin = 4.9 },
+  gun = { pivot = V(0.03, 2.17, 1.99), len = 9.4, cal = 0.24, barrels = { V(-2.47, 0.01, 0), V(2.47, 0.01, 0) } }, sight = V(-0.9, 3.86, -1.12),
+  smoke = { banks = { { at = V(3.3, 0.6, 0.5), yaw = 35 }, { at = V(-3.3, 0.6, 0.5), yaw = -35 } }, n = 4 },   -- 炮塔两侧下沿（模型上量的）
   weapons = { "ac35" } })
+-- PGZ-95（95 式）弹炮结合自行高炮（12-02 用户发的模型，blveh.json pgz95）：1999 年阅兵露面；22.5 吨、公路 53 公里 / 时；
+--   炮塔两侧各两门 87 式 25 毫米高炮 + 各两具前卫-2 导弹筒（炮、弹在同一个炮架上一起俯仰），炮塔后上方 CLC-1 搜索雷达、光电跟踪；三人车组。
+--   四根炮管的位置照模型量的（每侧一上一下）；导弹从炮架上面那两具筒口出去（sam.tubes，炮耳轴系）
+D.pgz95 = tracked({ cat = "aa", L = 18.8, W = 9.8, H = 9.9, hullH = 6.2, clear = 1.2, speed = 41.2, accel = 5.0, rev = 9.3, turn = 38,
+  rw = { n = 6, r = 1.11, x = 3.92, z0 = -6.09, z1 = 6.45 },
+  turret = { pivot = V(-0.03, 5.46, 3.15), size = V(5.6, 4.4, 9.2), style = "spaag", trav = 80, elev = { -5, 82 }, radar = true, twin = 4.3 },
+  gun = { pivot = V(0, 2.63, 1.91), len = 5.5, cal = 0.18, barrels = { V(-2.24, -0.64, 0), V(2.02, 0.26, 0), V(-1.95, 0.26, 0), V(2.3, -0.64, 0) } }, sight = V(0, 3.48, -3.22),
+  smoke = { banks = { { at = V(3.2, 0.6, 0), yaw = 40 }, { at = V(-3.2, 0.6, 0), yaw = -40 } }, n = 4 },   -- 炮塔两侧下沿（模型上量的）
+  sam = { tubes = { V(-2.1, 1.3, -1.6), V(2.1, 1.3, -1.6) } },
+  weapons = { "ac25q", "sqw2" } })
+-- 红旗-17 野战防空导弹车（12-02 用户发的模型，blveh.json hq17）：道尔-M1 的国产改进型，换了自己的七对负重轮履带底盘；约 32 吨（估）、公路 65 公里 / 时；
+--   炮塔里竖着 8 枚导弹（垂直冷发射：sam.up——导弹从炮塔顶上那八个口竖直弹出去再转向），顶上搜索雷达一直转、前面相控阵跟踪雷达；三人车组。
+--   没有会俯仰的炮（gun.len 0）；炮塔转轴、八个发射口照模型量的
+D.hq17 = tracked({ cat = "aa", L = 25.2, W = 9.6, H = 10.1, hullH = 6.4, clear = 1.2, speed = 50.6, accel = 5.0, rev = 11.7, turn = 34,
+  rw = { n = 7, r = 0.88, x = 3.67, z0 = -6.9, z1 = 7.49 }, skirt = true,
+  turret = { pivot = V(0, 6.19, 0.37), size = V(6.7, 3.9, 13.2), style = "launcher", trav = 60, elev = { 0, 80 }, radar = true },
+  gun = { pivot = V(0, 3.9, 0), len = 0, cal = 0 }, sight = V(0, 5.04, -4.2),
+  sam = { up = true, frame = "turret", tubes = { V(-1.19, 3.9, -1.09), V(-0.45, 3.9, -1.09), V(0.46, 3.9, -1.09), V(1.2, 3.9, -1.09),
+    V(-1.19, 3.9, 0.64), V(-0.45, 3.9, 0.64), V(0.46, 3.9, 0.64), V(1.2, 3.9, 0.64) } },
+  weapons = { "shq17" } })
+-- FK-2000 弹炮结合防空车（12-02 用户发的模型，blveh.json fk2000）：外贸型，8×8 高机动卡车底盘（约 30 吨、公路 80 公里 / 时，估）；
+--   后部战斗模块：两门 30 毫米高炮（绕炮舱的耳轴俯仰）+ 两侧各 6 联装 FK-1000 导弹箱（模型里固定在炮塔上：sam.frame turret——导弹顺着炮塔朝向平着出箱再转向），
+--   顶上搜索雷达、前面跟踪雷达和光电；三人车组
+D.fk2000 = wheeled({ cat = "aa", L = 30.3, W = 9.6, H = 12.7, hullH = 6.4, clear = 1.5, speed = 62.2, accel = 7, rev = 15.6, turn = 32, truck = true,
+  axles = { -6.98, -2.2, 5.25, 10.12 }, steer = 2, wr = 2.05, ww = 1.34, wx = 3.85,
+  turret = { pivot = V(0.16, 6.4, 0.14), size = V(9.6, 4.9, 16.6), style = "spaag", trav = 80, elev = { -5, 82 }, radar = true, twin = 4.9 },
+  gun = { pivot = V(0.01, 3.18, -1.55), len = 4.8, cal = 0.2, barrels = { V(-2.46, 0.08, 0), V(2.45, 0.08, 0) } }, sight = V(-0.07, 6.02, 1.29),
+  sam = { frame = "turret", tubes = { V(-4.49, 4.12, -6.2), V(4.49, 4.12, -6.2), V(-3.75, 4.12, -6.2), V(3.74, 4.12, -6.2), V(-4.49, 3.19, -6.2), V(4.49, 3.19, -6.2),
+    V(-3.75, 3.19, -6.2), V(3.74, 3.19, -6.2), V(-4.49, 2.26, -6.2), V(4.49, 2.26, -6.2), V(-3.75, 2.26, -6.2), V(3.74, 2.26, -6.2) } },
+  weapons = { "ac30fk", "sfk1000" } })
 D.m163 = tracked({ cat = "aa", L = 15, W = 8.2, H = 8.0, hullH = 5.4, clear = 1.2, speed = 52.1, accel = 4.6, rev = 15.6, turn = 42,
   rw = { n = 5, r = 0.95, x = 3.4, z0 = -5.6, z1 = 5.6 },
   turret = { pivot = V(0, 5.4, 1.4), size = V(3.4, 1.4, 3.4), style = "vulcan", trav = 80, elev = { -5, 80 } },
@@ -752,6 +825,35 @@ D.cram = wheeled({ cat = "aa", L = 19, W = 8.0, H = 9.6, hullH = 4.4, clear = 1.
   smoke = { banks = { { at = V(3.4, -0.8, -7.4), yaw = 30, hull = true }, { at = V(-3.4, -0.8, -7.4), yaw = -30, hull = true } }, n = 2 },
   weapons = { "vulcan" } })
 
+-- M42「清道夫」自行高炮（12-02 用户发的模型，blveh.json m42）：1953 年起装备，M41 轻型坦克底盘；22.5 吨、AOS-895-3 500 马力、公路 72 公里 / 时；
+--   敞开式炮塔一对 40 毫米博福斯 M2A1（方向 40° / 秒、俯仰 −3°～+85°），没有雷达——光学瞄准；车组六人（游戏里算四人）。
+--   尺寸、负重轮、炮塔座圈、炮耳轴、两根炮管（离耳轴 ±0.36 格）照模型量的
+D.m42 = tracked({ cat = "aa", L = 17.0, W = 9.2, H = 8.4, hullH = 5.4, clear = 1.2, speed = 56.0, accel = 4.9, rev = 11.7, turn = 40,
+  rw = { n = 5, r = 0.91, x = 3.7, z0 = -4.88, z1 = 4.27 },
+  turret = { pivot = V(0, 5.34, -1.74), size = V(6.7, 3.2, 6.9), style = "spaag", trav = 40, elev = { -3, 85 }, twin = 0.72 },
+  gun = { pivot = V(0, 0.67, 0.22), len = 8.4, cal = 0.28, barrels = { V(-0.36, -0.01, 0), V(0.36, -0.01, 0) } }, sight = V(1.46, 1.68, -2.52),
+  sightZoom = { day = { 1.5 } },   -- M38 环形 / 反射瞄准具，没有夜视
+  weapons = { "bofors40" }, seats = 2 })
+-- ADATS 防空反坦克导弹车（12-02 用户发的模型，blveh.json adats）：M113A2 底盘上的 ADATS 炮塔（加拿大 1989 年起装备；美国试过、没列装）；
+--   15.8 吨、6V53T 275 马力、公路 58 公里 / 时；炮塔两侧各 4 联装发射筒（绕耳轴俯仰）共 8 枚 MIM-146，炮塔后上方 X 波段搜索雷达一直转、前面光电跟踪；三人车组
+D.adats = tracked({ cat = "aa", L = 16.1, W = 8.3, H = 8.6, hullH = 5.6, clear = 1.2, speed = 45.1, accel = 3.8, rev = 11.7, turn = 42,
+  rw = { n = 5, r = 0.85, x = 3.2, z0 = -4.87, z1 = 2.82 },
+  turret = { pivot = V(0.04, 5.62, 0), size = V(5.1, 3.0, 8.6), style = "launcher", trav = 60, elev = { -10, 85 }, radar = true },
+  gun = { pivot = V(0, 1.78, 0.59), len = 4.9, cal = 0 }, sight = V(0, 1.68, -3.08),
+  sam = { tubes = { V(-3.17, 0.24, -4.9), V(3.19, 0.24, -4.9), V(-2.19, 0.24, -4.9), V(2.22, 0.24, -4.9),
+    V(-3.17, -0.75, -4.9), V(3.19, -0.75, -4.9), V(-2.19, -0.75, -4.9), V(2.22, -0.75, -4.9) } },
+  weapons = { "sadats" } })
+-- NASAMS 防空导弹发射车（12-02 用户发的模型，blveh.json nasams）：挪威康斯伯格 / 美国雷神的国家先进地空导弹系统的发射车——6×6 卡车驮一个转盘，
+--   上面两排三联装发射箱共 6 枚 AIM-120C（发射箱绕支架顶上的耳轴起竖；模型原来仰着 30°，转回放平当行军姿势）；约 14 吨（估）、公路 80 公里 / 时；两人车组。
+--   真系统的雷达（AN/MPQ-64「哨兵」）是另一辆车，游戏里算在这辆车上（GroundRadars）
+D.nasams = wheeled({ cat = "aa", L = 22.9, W = 8.2, H = 11.8, hullH = 6.3, clear = 1.4, speed = 62.2, accel = 6, rev = 15.6, turn = 32, truck = true,
+  axles = { -7.32, 4.48, 8.05 }, steer = 1, wr = 1.49, ww = 1.1, wx = 2.7,
+  turret = { pivot = V(0.07, 6.3, 6.01), size = V(6.1, 5.6, 12.4), style = "launcher", trav = 30, elev = { 0, 60 } },
+  gun = { pivot = V(0, 3.64, -0.06), len = 7.2, cal = 0, hit = { size = V(6.0, 4.1, 12.4), off = V(0.05, -0.16, -0.95) } },   -- hit：整包发射箱（耳轴系，模型上量的）当「炮管」挨打
+  sight = V(0, 6.16, -6.44),
+  sam = { tubes = { V(-1.97, 0.95, -7.2), V(0, 0.95, -7.2), V(2.07, 0.95, -7.2), V(-1.97, -1.09, -7.2), V(0, -1.09, -7.2), V(2.07, -1.09, -7.2) } },
+  weapons = { "saim120" } })
+
 ---------------------------------------------------------------- 火炮
 
 D.plz07 = tracked({ cat = "arty", L = 22, W = 9.6, H = 9.0, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 4.2, rev = 11.7, turn = 34,
@@ -786,10 +888,36 @@ D.patriot = wheeled({ cat = "aa", L = 28, W = 8.4, H = 10, hullH = 4.4, clear = 
 local NO_LRF = { leo1 = true, m60a1 = true, bmp1 = true, t64a = true,   -- T-64A：TPD-2-49 合像测距瞄准镜（T-64B 才有激光）
   brdm2 = true, strela1 = true, type87rcv = true,   -- 11-27 补的：BRDM-2 的 PP-61AM、箭-1 的光学瞄准具、87 式的潜望瞄准镜都没有激光测距
   m60 = true, m60a1rise = true, leo1a1a1 = true,   -- 11-27 拆出来的：M60 / M60A1 RISE 合像测距仪、豹 1A1A1 体视测距仪
-  type86 = true, m2a0 = true, m2a2 = true }   -- 86 式（同 BMP-1）、M2 / M2A2 的 ISU 都没有激光测距
+  type86 = true, m2a0 = true, m2a2 = true,   -- 86 式（同 BMP-1）、M2 / M2A2 的 ISU 都没有激光测距
+  m42 = true }   -- 12-02：M42 只有光学瞄准具
+-- 战斗全重（吨；用户「把123做掉」③ 撞车、翻车：VehCollide.lua 按它分撞击的速度变化——重车撞轻车，轻车的车组撞晕、重车几乎没事）：
+--   上面各型注释里写过的照公开资料抄过来，没查到准数的标「估」（同底盘、同代的车比着估）
+local MASS = {
+  -- 中国：99A（估，公开 55～58）、99 式（估，见上）、96B / 96 / 96A、59 式、69-II（估）、04 式改、08 式改、PGZ-07（估）、PGL-625（估：6×6 卡车底盘）、
+  --   LD-2000（估：8×8 卡车底盘）、PLZ（估：155 毫米履带自行榴弹炮）
+  ztz99a = 55, ztz99base = 53, ztz96 = 43, ztz96base = 41, ztz96a = 42.8, type59 = 36, type69 = 37, zbd04g = 24.5, zbl08g = 21,
+  pgz07 = 35, pgl625 = 23, ld2000 = 30, plz07 = 30, pgz95 = 22.5, hq17 = 32, fk2000 = 30,   -- 12-02：PGZ-09 约 35 吨、PGZ-95 22.5 吨、红旗-17 / FK-2000（估）
+  -- 苏 / 俄：T-90M / T-90A、T-80U / T-80B / T-80BVM、T-64A / T-64B、T-72B3 / 乌拉尔 / T-72A / T-72B、BMPT、BMP-1 / BMP-2 / BMP-2M（估）、
+  --   BRDM-2、箭-1、铠甲-S1（估：KamAZ-6560 底盘满载 30 吨上下）、T-34-85、SU-100
+  t90m = 46.5, t90a = 46.5, t80u = 46, t80b = 42.5, t80bvm = 46, t64a = 38, t64b = 39, t72b3 = 46, t72ural = 41, t72a = 41.5, t72b = 44.5,
+  bmpt = 47, bmp1 = 13.3, type86 = 13.3, bmp2 = 14.3, bmp2m = 15, brdm2 = 7, strela1 = 7, pantsir = 30, t3485 = 32, su100 = 31.6,
+  -- 德国：豹 2A6 / 2A7V / 2A4 / 2A0（估）/ 2A5（估）、豹 1 / 1A1A1 / 1A5、猎豹（1A2 同 1A1）、黄鼠狼 1A3、KPz 70
+  leo2a6 = 59.9, leo2a7v = 66.5, leo2a4 = 55, leo2a0 = 55.2, leo2a5 = 59.5, leo1 = 40, leo1a1a1 = 42.4, leo1a5 = 42.4,
+  gepard1a1 = 47.5, gepard1a2 = 47.5, marder1a3 = 35, kpz70 = 50,
+  -- 美国：M1 / IPM1 / M1A1（1985）/ M1A1 HC（估）/ M1A2（估）/ SEP（估）/ SEPv3；老的 m1a1（带 ARAT、TUSK：按 M1A1 SA 估 63）、m1a2（SEPv2：估 64.6）；
+  --   M60 / M60A1 / RISE（估）/ M60A3、M551、M2 / M2A2（估）/ M2A3、悍马（估：M1151 加装甲 4.4）、JLTV（估：6.4）、M163（估：M113 底盘 12.3）、
+  --   M-SHORAD（估：斯特赖克 A1 20 吨上下）、C-RAM（估：陆基密集阵 + 卡车）、M109A7（估）、M270、爱国者（估：M901 发射车连牵引车）
+  m1 = 54.4, m1ip = 55.7, m1a1base = 57.2, m1a1hc = 61, m1a2base = 62.5, m1a2sep = 63, m1a2sep3 = 66.8, m1a1 = 63, m1a2 = 64.6,
+  m60 = 46.3, m60a1 = 49.7, m60a1rise = 50.5, m60a3 = 52.6, m551 = 15.2, m2a0 = 22.6, m2a2 = 30, m2a3 = 30.4, hmmwv = 4.4, jltv = 6.4,
+  m163 = 12.3, mshorad = 20, cram = 24, m109a7 = 35.4, m270 = 24.8, patriot = 32, m42 = 22.5, adats = 15.8, nasams = 14,   -- 12-02：M42、ADATS（M113A2）、NASAMS 发射车（估）
+  -- 法国、日本：勒克莱尔、10 式、74 式 / 74 式改、87 式侦察警戒车
+  leclerc = 56.5, type10 = 44, type74 = 38, type74g = 38.7, type87rcv = 15,
+}
+VehDefs.MASS = MASS
 -- 每个型号补上默认值、名字
 for id, d in pairs(D) do
   d.id = id
+  d.mass = d.mass or MASS[id] or (({ tank = 45, apc = 18, aa = 25, arty = 30 })[d.cat] or 20)   -- 没登记的新车：按类别估
   d.lrf = not NO_LRF[id]
   d.seats = d.seats or 1
   d.travel = d.travel or ((d.arch == "wheeled") and 0.75 or 0.55)   -- 悬架行程（上下各多少格）

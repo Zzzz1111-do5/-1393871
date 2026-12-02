@@ -6646,7 +6646,7 @@
   "credit": "59 式中型坦克：Type 59，作者 MMD_SonicNewYear（https://sketchfab.com/3d-models/type-59-42f0905d069b4c48bafa28dc7382e00f），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
   "title": "59 式中型坦克",
   "creditEn": "This work is based on \"Type 59\" (https://sketchfab.com/3d-models/type-59-42f0905d069b4c48bafa28dc7382e00f) by MMD_SonicNewYear licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮管）、贴图缩到 1024",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮管）、贴图缩到 1024；tools/models/vehrws.py type59 拆出 54 式车顶机枪的枪架 / 枪身并转过来朝前",
   "alias": [
    "type59",
    "type69"
@@ -8547,5 +8547,1825 @@
    ]
   ],
   "credit": "04 式履带步兵战车改型：[OD]ZBD-04AG IFV 04式改步兵战车，作者 EXcalibur117（https://sketchfab.com/3d-models/b1539e70d4cd464ba8f1e8eb983f170c），Sketchfab 标准许可（Standard License）。署名见 models/veh/credits.txt"
+ },
+ "hq17": {
+  "_说明": "红旗-17 野战防空导弹车（42manako，Sketchfab 50e0f40db03444178598e336ae675fad「Chinese HQ-17」，页面标 CC-BY-4.0；简介写着是《战争雷霆》模型换了涂装——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。源文件包里的 Tor-M1.obj 每个零件带名字（tools/models/wtobj2glb.py 转成中间 GLB，数码迷彩用的是外层包里上传者重画的 tor_m1_body.png / tor_m1_turret.png）；单位米、车头朝 +Z（转半圈）。炮塔 = 用炮塔贴图的零件 + 8 枚竖在炮塔里的导弹；顶上的搜索雷达天线单独成块（label Radar、k radar：游戏里一直转）；垂直发射、没有俯仰的炮；炮塔转轴给在导弹舱的中心；负重轮 7 对、主动轮、诱导轮、托带轮各自一组",
+  "uid": "50e0f40db03444178598e336ae675fad",
+  "title": "红旗-17 防空导弹车",
+  "credit": "红旗-17 防空导弹车：Chinese HQ-17，作者 42manako（https://sketchfab.com/3d-models/chinese-hq-17-50e0f40db03444178598e336ae675fad），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Chinese HQ-17\" (https://sketchfab.com/3d-models/chinese-hq-17-50e0f40db03444178598e336ae675fad) by 42manako licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/wtobj2glb.py + blveh.py）：从带零件名的源文件按部件分组（车体 / 炮塔 / 搜索雷达 / 车轮各自一组）、转半圈朝 −Z、减面（27 万 → 约 12 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "hq17"
+  ],
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "groupsRe": {
+   "Turret": [
+    "^bone_turret",
+    "^ex_decor_turret",
+    "^antenna_target",
+    "^9m331_rocket"
+   ]
+  },
+  "groupsMat": {
+   "Turret": [
+    "tor_m1_turret"
+   ]
+  },
+  "labelsRe": {
+   "^antenna_target_location$": "Radar"
+  },
+  "kinds": {
+   "Radar": "radar"
+  },
+  "wheelsRe": [
+   "^wheel_[lr]_(\\d+|drive|front|back|top_\\d+)$"
+  ],
+  "decimateRe": {
+   "^9m331_rocket": 0.12,
+   "^x_root$": 0.5,
+   "^bone_turret$": 0.6,
+   "^antenna_target_location$": 0.5,
+   "^antenna_target_tagging$": 0.6,
+   "^wheel_[lr]_\\d+$": 0.5,
+   "^wheel_[lr]_drive$": 0.35,
+   "^wheel_[lr]_front$": 0.5,
+   "^hatch": 0.7,
+   "^ex_decor": 0.75
+  },
+  "tur": [
+   0.0,
+   2.2,
+   -0.2
+  ],
+  "points": {
+   "sight": [
+    0,
+    4.0,
+    1.3
+   ]
+  },
+  "weld": true,
+  "slab": true,
+  "spinAxis": {
+   "Radar": [
+    0.03,
+    0,
+    -2.0
+   ]
+  }
+ },
+ "fk2000": {
+  "_说明": "FK-2000 弹炮结合防空车（KojfDiscord，Sketchfab bb0bff1ea377409291c45e192e5085da「FK-2000 (War Thunder) Sky Odyssey」，页面标 CC-BY-4.0；标题写明是《战争雷霆》的模型——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。源文件 FK-2000.obj 每个零件带名字；单位米、车头朝 +Z（转半圈）。8×8 卡车底盘：8 个车轮各自一组（前两轴转向）；后部战斗模块 = 炮塔；两门 30 毫米炮连两侧的炮舱（gun_mask_01 / 02）一起俯仰，耳轴是中间那个箱子（gun_mask：下面带两条支腿，是固定在炮塔上的座）侧面那一圈螺栓的圆心（线框图上量的）；两侧各 6 联装导弹箱固定在炮塔上——它们压在炮塔底板正上方，真车是另一副后铰的起竖架（gun_barrel_03）用油缸（roll_01～03）顶起来，和炮不是一根轴，游戏里一辆车只有一根俯仰轴；顶上搜索雷达天线单独成块（Radar）；导弹箱里的弹体、发动机、弹翼（看不见）不要，箱子和前后盖留着",
+  "uid": "bb0bff1ea377409291c45e192e5085da",
+  "title": "FK-2000 弹炮结合防空车",
+  "credit": "FK-2000 弹炮结合防空车：FK-2000 (War Thunder) Sky Odyssey，作者 KojfDiscord（https://sketchfab.com/3d-models/fk-2000-war-thunder-sky-odyssey-bb0bff1ea377409291c45e192e5085da），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"FK-2000 (War Thunder) Sky Odyssey\" (https://sketchfab.com/3d-models/fk-2000-war-thunder-sky-odyssey-bb0bff1ea377409291c45e192e5085da) by KojfDiscord licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/wtobj2glb.py + blveh.py）：从带零件名的源文件按部件分组（车体 / 炮塔和导弹箱 / 两门炮 / 搜索雷达 / 8 个车轮）、转半圈朝 −Z、去掉导弹箱里看不见的弹体、减面（24 万 → 约 13 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "fk2000"
+  ],
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "dropRe": [
+   "^fk_2000_rocket-fk_2000_rocket(~\\d+)?$",
+   "^fk_2000_rocket-engine",
+   "^fk_2000_rocket-roll_"
+  ],
+  "groupsRe": {
+   "Gun": [
+    "^gun_mask_0[12]$",
+    "^gun_barrel_0[12]$",
+    "^roll_(09|10)$",
+    "^hatch_0[12]$"
+   ],
+   "Turret": [
+    "^bone_turret$",
+    "^gun_mask$",
+    "^antenna_",
+    "^optic_gun$",
+    "^bone_roll_06$",
+    "^roll_0[1-7]$",
+    "^fk_2000_rocket",
+    "^gun_barrel_03$"
+   ]
+  },
+  "groupsMat": {
+   "Turret": [
+    "fk_2000_turret",
+    "fk_2000_rocket",
+    "fk_2000_gun"
+   ]
+  },
+  "labelsRe": {
+   "^antenna_target_location$": "Radar"
+  },
+  "kinds": {
+   "Radar": "radar"
+  },
+  "wheelsRe": [
+   "^wheel_[lr]_\\d+$"
+  ],
+  "decimateRe": {
+   "^root$": 0.6,
+   "^bone_turret$": 0.7,
+   "^wheel_[lr]_\\d+$": 0.3,
+   "^roll_01$": 0.6,
+   "^hatch": 0.8
+  },
+  "tur": [
+   0.025,
+   2.25,
+   0.01
+  ],
+  "gun": [
+   0.02,
+   3.385,
+   0.565
+  ],
+  "points": {
+   "sight": [
+    0.05,
+    4.4,
+    -0.45
+   ]
+  },
+  "weld": true,
+  "slab": true,
+  "spinAxis": {
+   "Radar": [
+    0.025,
+    0,
+    -2.245
+   ]
+  }
+ },
+ "m42": {
+  "_说明": "M42「清道夫」自行高炮（KojfDiscord，Sketchfab 6b89ffc7f90a4f1c997ba79e6fb5cbd0「M42 Duster (War Thunder)」，页面标 CC-BY-4.0；标题写明是《战争雷霆》的模型——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。源文件 M42.obj 每个零件带名字；单位米、车头朝 +Z（转半圈）。M41 底盘：负重轮 5 对、主动轮（后）、诱导轮、托带轮 3 对各自一组；敞开式炮塔 = 用炮塔贴图的零件；双联 40 毫米博福斯炮（bone_gun、两根炮管）俯仰，耳轴给在炮架中间",
+  "uid": "6b89ffc7f90a4f1c997ba79e6fb5cbd0",
+  "title": "M42「清道夫」自行高炮",
+  "credit": "M42「清道夫」自行高炮：M42 Duster (War Thunder)，作者 KojfDiscord（https://sketchfab.com/3d-models/m42-duster-war-thunder-6b89ffc7f90a4f1c997ba79e6fb5cbd0），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"M42 Duster (War Thunder)\" (https://sketchfab.com/3d-models/m42-duster-war-thunder-6b89ffc7f90a4f1c997ba79e6fb5cbd0) by KojfDiscord licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/wtobj2glb.py + blveh.py）：从带零件名的源文件按部件分组（车体 / 炮塔 / 双联炮 / 车轮各自一组）、转半圈朝 −Z、减面（17 万 → 约 12 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "m42"
+  ],
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "groupsRe": {
+   "Gun": [
+    "^bone_gun",
+    "^gun_barrel"
+   ],
+   "Turret": [
+    "^bone_turret$",
+    "^bone_viser",
+    "^bone_roll_turret",
+    "^antenna_"
+   ]
+  },
+  "groupsMat": {
+   "Turret": [
+    "m42_duster_turret",
+    "us_net_tile"
+   ]
+  },
+  "wheelsRe": [
+   "^wheel_[lr]_(\\d+|drive|front|back|top_\\d+)$"
+  ],
+  "decimateRe": {
+   "^x_root$": 0.7,
+   "^bone_turret$": 0.7,
+   "^bone_gun$": 0.7,
+   "^ex_decor_l_02$": 0.5,
+   "^ex_decor_r_02$": 0.6,
+   "^ex_decor_02$": 0.6,
+   "^wheel_[lr]_\\d+$": 0.6,
+   "^wheel_[lr]_drive$": 0.5,
+   "^wheel_[lr]_front$": 0.5
+  },
+  "tur": [
+   0.0,
+   1.9,
+   0.43
+  ],
+  "gun": [
+   0.0,
+   2.14,
+   0.35
+  ],
+  "points": {
+   "sight": [
+    -0.52,
+    2.5,
+    1.33
+   ]
+  },
+  "weld": true,
+  "slab": true
+ },
+ "adats": {
+  "_说明": "ADATS 防空反坦克导弹车（M113A3 底盘；FamousUnityHubSoldier，Sketchfab 831dbceefd554d0f884279b857712c47「ADATS」，Sketchfab 免费标准许可（Free Standard）；源文件包名 adats-m113-war-thunder，是《战争雷霆》的模型——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。源文件 ADATS_(M113).obj 每个零件带名字；单位米、车头朝 +Z（转半圈）。M113：负重轮 5 对、主动轮（前）、诱导轮各自一组；炮塔 = 用炮塔贴图的零件；两侧各 4 联装发射筒（bone_gun_01）连筒里的 8 枚导弹一起俯仰；炮塔后上方的搜索雷达天线单独成块（Radar）",
+  "uid": "831dbceefd554d0f884279b857712c47",
+  "title": "ADATS 防空反坦克导弹车",
+  "credit": "ADATS 防空反坦克导弹车：ADATS，作者 FamousUnityHubSoldier（https://sketchfab.com/3d-models/adats-831dbceefd554d0f884279b857712c47），Sketchfab 免费标准许可（Free Standard）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"ADATS\" (https://sketchfab.com/3d-models/adats-831dbceefd554d0f884279b857712c47) by FamousUnityHubSoldier under the Sketchfab Free Standard license",
+  "changes": "Blender 转换（tools/models/wtobj2glb.py + blveh.py）：从带零件名的源文件按部件分组（车体 / 炮塔 / 发射筒和导弹 / 搜索雷达 / 车轮各自一组）、转半圈朝 −Z、减面（21 万 → 约 13 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "adats"
+  ],
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "groupsRe": {
+   "Gun": [
+    "^bone_gun",
+    "^adats_rocket"
+   ],
+   "Turret": [
+    "^bone_turret$",
+    "^optic_gun$",
+    "^antenna_"
+   ]
+  },
+  "groupsMat": {
+   "Turret": [
+    "adats_m113a3_turret"
+   ]
+  },
+  "labelsRe": {
+   "^antenna_target_location$": "Radar"
+  },
+  "kinds": {
+   "Radar": "radar"
+  },
+  "wheelsRe": [
+   "^wheel_[lr]_(\\d+|drive|front|back|top_\\d+)$"
+  ],
+  "decimateRe": {
+   "^adats_rocket": 0.3,
+   "^x_root$": 0.6,
+   "^bone_turret$": 0.7,
+   "^bone_gun_01$": 0.6,
+   "^track_[lr]$": 0.6,
+   "^wheel_[lr]_\\d+$": 0.6,
+   "^wheel_[lr]_(drive|back)$": 0.5,
+   "^ex_lantern": 0.6,
+   "^ex_armor": 0.7,
+   "^hatch": 0.8
+  },
+  "tur": [
+   0.0,
+   2.0,
+   -0.25
+  ],
+  "gun": [
+   0.0,
+   2.635,
+   -0.46
+  ],
+  "points": {
+   "sight": [
+    0,
+    2.6,
+    0.85
+   ]
+  },
+  "weld": true,
+  "slab": true,
+  "spinAxis": {
+   "Radar": [
+    -0.02,
+    0,
+    -1.98
+   ]
+  }
+ },
+ "nasams": {
+  "_说明": "NASAMS 防空导弹发射车（挪威 / 美国，AIM-120C；Jeyhun1985，Sketchfab 827ef7268aaf4afeb0a2eb555029ef7e「NASMAS with AIM-120C」，页面标 CC-BY-4.0；简介写着是《战争雷霆》的模型——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。源文件「NASMAS AIM-120C.obj」每个零件带名字；单位米、车头朝 +Z（转半圈）。6×6 卡车：6 个车轮各自一组（前轴转向）；转盘（bone_turret）连上面的线缆、桅杆 = 炮塔；两排发射箱连 6 枚 AIM-120C 一起俯仰——原模型发射箱朝前仰着 30°（量导弹的主轴），转回水平当零位（pose）；支架（gun_mask）在原模型里是正的、不跟着仰，归转盘；六条支腿原模型是伸出去撑在地上的，收回行军状态（横梁往里收、支脚提起来）；耳轴给在支架两侧立板的顶上",
+  "uid": "827ef7268aaf4afeb0a2eb555029ef7e",
+  "title": "NASAMS 防空导弹发射车",
+  "credit": "NASAMS 防空导弹发射车：NASMAS with AIM-120C，作者 Jeyhun1985（https://sketchfab.com/3d-models/nasmas-with-aim-120c-827ef7268aaf4afeb0a2eb555029ef7e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"NASMAS with AIM-120C\" (https://sketchfab.com/3d-models/nasmas-with-aim-120c-827ef7268aaf4afeb0a2eb555029ef7e) by Jeyhun1985 licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/wtobj2glb.py + blveh.py）：从带零件名的源文件按部件分组（车体 / 转盘 / 发射架和导弹 / 6 个车轮）、转半圈朝 −Z、发射架放平、支腿收起、减面（32 万 → 约 14 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "nasams"
+  ],
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "groupsRe": {
+   "Gun": [
+    "^launcher_0[12]$",
+    "^us_aim_120c_missile"
+   ],
+   "Turret": [
+    "^bone_turret$",
+    "^gun_mask$",
+    "^antenna$",
+    "^case$",
+    "^roll_01$",
+    "^cable_01$"
+   ]
+  },
+  "pose": [
+   {
+    "g": [
+     "Gun"
+    ],
+    "pivot": [
+     0.0,
+     3.55,
+     -2.48
+    ],
+    "axis": "x",
+    "deg": 30
+   },
+   {
+    "re": [
+     "^mount_leg_l_0[23]$"
+    ],
+    "move": [
+     -0.7,
+     0,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_l_0[23]_01$"
+    ],
+    "move": [
+     -0.7,
+     1.0,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_r_0[23]$"
+    ],
+    "move": [
+     0.7,
+     0,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_r_0[23]_01$"
+    ],
+    "move": [
+     0.7,
+     1.0,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_l_01$"
+    ],
+    "move": [
+     -0.4,
+     0,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_l_01_01$"
+    ],
+    "move": [
+     -0.4,
+     0.75,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_r_01$"
+    ],
+    "move": [
+     0.4,
+     0,
+     0
+    ]
+   },
+   {
+    "re": [
+     "^mount_leg_r_01_01$"
+    ],
+    "move": [
+     0.4,
+     0.75,
+     0
+    ]
+   }
+  ],
+  "wheelsRe": [
+   "^wheel_[lr]_\\d+$"
+  ],
+  "decimateRe": {
+   "^us_aim_120c_missile": 0.18,
+   "^x_root$": 0.4,
+   "^gun_mask$": 0.6,
+   "^launcher": 0.8,
+   "^wheel_": 0.3,
+   "^ex_armor": 0.5,
+   "^suspension": 0.5
+  },
+  "tur": [
+   0.0,
+   2.25,
+   -2.5
+  ],
+  "gun": [
+   0.0,
+   3.55,
+   -2.48
+  ],
+  "points": {
+   "sight": [
+    0,
+    4.45,
+    -0.2
+   ]
+  },
+  "weld": true,
+  "slab": true
+ },
+ "pgz09": {
+  "_说明": "PGZ-09（07 式）35 毫米自行高炮（billsnavycareer，Sketchfab 890ed895f92b4cf89d6b6c468c2ed704「PGZ-09」，页面标 CC-BY-4.0；简介写着「PGZ-09 from War Thunder」——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。下载的 GLB 网格节点叫 Object_N，零件名在它上一层节点上（vehicle#gun_barrel_01_50_27）：nameFromParent 2 = 用上一层的名字、去掉末尾两个序号。单位米、车头朝 +Z（转半圈）。负重轮 6 对、主动轮（前）、诱导轮、托带轮 3 对各自一组；炮塔 = 用炮塔贴图的零件（材质名是乱码，按贴图认：da4221c5 / 97ca1960 / e7b46438）；两门 35 毫米炮连炮舱（用炮贴图 42c4c1d4 的）一起俯仰，耳轴给在炮舱中间；炮塔后上方的搜索雷达天线单独成块（Radar）；车内、炮塔内朝里的那层壳不要（舱盖都关着）；炮塔转轴 = 吊篮底那个圆（直径 1.87 米）的圆心",
+  "uid": "890ed895f92b4cf89d6b6c468c2ed704",
+  "title": "PGZ-09 自行高炮",
+  "credit": "PGZ-09 自行高炮：PGZ-09，作者 billsnavycareer，涂装作者 Liechtensteinn（https://sketchfab.com/3d-models/pgz-09-890ed895f92b4cf89d6b6c468c2ed704），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"PGZ-09\" (https://sketchfab.com/3d-models/pgz-09-890ed895f92b4cf89d6b6c468c2ed704) by billsnavycareer (skin by Liechtensteinn, https://live.warthunder.com/post/981948/en/) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：按零件名和贴图分组（车体 / 炮塔 / 双联炮 / 搜索雷达 / 车轮各自一组）、转半圈朝 −Z、去掉朝里的内壳、减面（17 万 → 约 12 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "pgz07"
+  ],
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "weld": true,
+  "slab": true,
+  "nameFromParent": 2,
+  "dropRe": [
+   "^body_inside",
+   "^turret_inside"
+  ],
+  "groupsRe": {
+   "Gun": [
+    "^gun_barrel",
+    "^gun_mask"
+   ],
+   "Turret": [
+    "^turret",
+    "^antenna_",
+    "^optic_"
+   ]
+  },
+  "groupsMat": {
+   "Gun": [
+    "^42c4c1d4"
+   ],
+   "Turret": [
+    "^da4221c5",
+    "^97ca1960",
+    "^e7b46438"
+   ]
+  },
+  "labelsRe": {
+   "^antenna_target_location$": "Radar"
+  },
+  "kinds": {
+   "Radar": "radar"
+  },
+  "wheelsRe": [
+   "^wheel_[lr]_(\\d+|drive|front|back|top_\\d+)$"
+  ],
+  "decimateRe": {
+   "^root": 0.6,
+   "^turret$": 0.7,
+   "^gun_mask$": 0.7,
+   "^wheel_[lr]_\\d+$": 0.6,
+   "^wheel_[lr]_drive$": 0.4,
+   "^track_[lr]$": 0.7,
+   "^antenna_target_tagging$": 0.6
+  },
+  "tur": [
+   0.01,
+   1.57,
+   -0.95
+  ],
+  "gun": [
+   0.0,
+   2.345,
+   -1.66
+  ],
+  "points": {
+   "sight": [
+    0.33,
+    2.95,
+    -0.55
+   ]
+  },
+  "baseOnly": true,
+  "opaque": true,
+  "uv0": true,
+  "spinAxis": {
+   "Radar": [
+    0.01,
+    0,
+    -2.45
+   ]
+  }
+ },
+ "gepard1a2": {
+  "_说明": "猎豹 1A2 自行高炮（OUTPISTON，Sketchfab d74b1291d89a4948901e195b4b1f21b3「Krauss-Maffei Flakpanzer Gepard 1A2」，页面标 CC BY-NC-SA；简介写 credits: @KojfDiscord，源文件名 flakpanzer_1a2_gepard_war_thunder——是《战争雷霆》的模型；用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。原来猎豹 1A1 / 1A2 共用 Scout 的那个模型（gepard.glb，没有贴图），这个带贴图、炮舱外侧有「毒刺」发射箱。下载的 GLB 是按材质合并的 32 块（三千六百多个连通块、没有零件名）：按框拆（from *，连通块的中心落在框里）——先拆两根炮管、炮舱（外侧的「毒刺」箱单独成块 Stinger）、搜索雷达天线（Radar）、再拆炮塔；车轮按 tools 里量出来的 26 个轮子的包围盒整块拆（负重轮 7 对、诱导轮、主动轮、托带轮 4 对）。单位米、车头朝 +Z（转半圈）；炮耳轴 = 炮舱内侧那块圆盘的圆心（y 2.415、z −0.315）；炮塔转轴照原来那个猎豹的吊篮圆心换算（两个模型的车轮位置差 4.2%：这个是真实尺寸）；炮塔顶到炮舱的电缆、炮舱前下方的烟幕弹发射器归炮塔（不跟着炮仰）；履带、格栅的半透明贴图照不透明画，大灯罩那层删掉",
+  "uid": "d74b1291d89a4948901e195b4b1f21b3",
+  "title": "猎豹 1A2 自行高炮",
+  "credit": "猎豹 1A2 自行高炮：Krauss-Maffei Flakpanzer Gepard 1A2，作者 OUTPISTON（https://sketchfab.com/3d-models/krauss-maffei-flakpanzer-gepard-1a2-d74b1291d89a4948901e195b4b1f21b3；页面注明 credits: @KojfDiscord），页面标 CC BY-NC-SA 4.0。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Krauss-Maffei Flakpanzer Gepard 1A2\" (https://sketchfab.com/3d-models/krauss-maffei-flakpanzer-gepard-1a2-d74b1291d89a4948901e195b4b1f21b3) by OUTPISTON (page credits: @KojfDiscord), marked CC BY-NC-SA 4.0 on the page (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：按位置拆出炮塔 / 两门炮和炮舱 / 「毒刺」发射箱 / 搜索雷达 / 26 个车轮、转半圈朝 −Z、减面（21 万 → 约 13 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "gepard1a1",
+   "gepard1a2"
+  ],
+  "old": "gepard",
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "weld": true,
+  "slab": true,
+  "opaque": true,
+  "dropMat": [
+   "^43305c25"
+  ],
+  "matColor": {
+   "a1cc1d56-7f93-49a4-a3b9-e803d091204f": [
+    18,
+    22,
+    26
+   ]
+  },
+  "split": [
+   {
+    "from": [
+     "Object_10"
+    ],
+    "to": "Turret",
+    "box": [
+     -2,
+     2,
+     0,
+     5,
+     -5,
+     5
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     1.05,
+     1.5,
+     1.65,
+     2.22,
+     0.4,
+     1.05
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -1.5,
+     -1.05,
+     1.65,
+     2.22,
+     0.4,
+     1.05
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     0.76,
+     1.04,
+     2.26,
+     2.54,
+     0.86,
+     3.65
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     -1.04,
+     -0.76,
+     2.26,
+     2.54,
+     0.86,
+     3.65
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Gun",
+    "label": "Stinger",
+    "box": [
+     1.42,
+     1.75,
+     2.05,
+     2.75,
+     -0.95,
+     0.75
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Gun",
+    "label": "Stinger",
+    "box": [
+     -1.75,
+     -1.42,
+     2.05,
+     2.75,
+     -0.95,
+     0.75
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     0.64,
+     1.42,
+     1.8,
+     3.0,
+     -1.05,
+     0.95
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     -1.42,
+     -0.64,
+     1.8,
+     3.0,
+     -1.05,
+     0.95
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "label": "Radar",
+    "box": [
+     -0.85,
+     0.85,
+     2.95,
+     4.3,
+     -2.35,
+     -1.25
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -1.75,
+     1.75,
+     1.86,
+     4.3,
+     -2.6,
+     2.5
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -1.35,
+     1.35,
+     1.58,
+     1.86,
+     -1.95,
+     2.4
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W01",
+    "box": [
+     1.201,
+     1.502,
+     0.463,
+     1.137,
+     2.484,
+     3.159
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W02",
+    "box": [
+     1.201,
+     1.502,
+     0.07,
+     0.744,
+     1.807,
+     2.481
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W03",
+    "box": [
+     1.382,
+     1.533,
+     0.846,
+     1.093,
+     1.613,
+     1.86
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W04",
+    "box": [
+     1.201,
+     1.502,
+     0.07,
+     0.743,
+     1.096,
+     1.768
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W05",
+    "box": [
+     1.171,
+     1.321,
+     0.851,
+     1.099,
+     0.94,
+     1.187
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W06",
+    "box": [
+     1.201,
+     1.502,
+     0.071,
+     0.742,
+     0.4,
+     1.071
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W07",
+    "box": [
+     1.201,
+     1.502,
+     0.07,
+     0.743,
+     -0.345,
+     0.328
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W08",
+    "box": [
+     1.382,
+     1.533,
+     0.821,
+     1.064,
+     -0.462,
+     -0.22
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W09",
+    "box": [
+     1.201,
+     1.502,
+     0.07,
+     0.743,
+     -1.05,
+     -0.378
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W10",
+    "box": [
+     1.201,
+     1.502,
+     0.071,
+     0.742,
+     -1.751,
+     -1.08
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W11",
+    "box": [
+     1.171,
+     1.321,
+     0.811,
+     1.055,
+     -1.882,
+     -1.638
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W12",
+    "box": [
+     1.201,
+     1.502,
+     0.07,
+     0.744,
+     -2.454,
+     -1.78
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W13",
+    "box": [
+     1.014,
+     1.638,
+     0.413,
+     1.118,
+     -3.171,
+     -2.465
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W14",
+    "box": [
+     -1.502,
+     -1.201,
+     0.463,
+     1.137,
+     2.485,
+     3.159
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W15",
+    "box": [
+     -1.502,
+     -1.201,
+     0.07,
+     0.744,
+     1.7,
+     2.374
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W16",
+    "box": [
+     -1.533,
+     -1.382,
+     0.846,
+     1.093,
+     1.528,
+     1.775
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W17",
+    "box": [
+     -1.502,
+     -1.201,
+     0.07,
+     0.743,
+     0.988,
+     1.661
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W18",
+    "box": [
+     -1.321,
+     -1.171,
+     0.851,
+     1.099,
+     0.846,
+     1.093
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W19",
+    "box": [
+     -1.502,
+     -1.201,
+     0.071,
+     0.742,
+     0.293,
+     0.964
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W20",
+    "box": [
+     -1.502,
+     -1.201,
+     0.07,
+     0.743,
+     -0.452,
+     0.22
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W21",
+    "box": [
+     -1.533,
+     -1.382,
+     0.821,
+     1.064,
+     -0.584,
+     -0.342
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W22",
+    "box": [
+     -1.502,
+     -1.201,
+     0.07,
+     0.743,
+     -1.158,
+     -0.485
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W23",
+    "box": [
+     -1.502,
+     -1.201,
+     0.071,
+     0.742,
+     -1.858,
+     -1.187
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W24",
+    "box": [
+     -1.321,
+     -1.171,
+     0.811,
+     1.055,
+     -1.948,
+     -1.705
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W25",
+    "box": [
+     -1.502,
+     -1.201,
+     0.07,
+     0.744,
+     -2.562,
+     -1.887
+    ]
+   },
+   {
+    "from": [
+     "Object_42",
+     "Object_44",
+     "Object_46",
+     "Object_48"
+    ],
+    "to": "W26",
+    "box": [
+     -1.638,
+     -1.014,
+     0.413,
+     1.118,
+     -3.171,
+     -2.465
+    ]
+   }
+  ],
+  "wheels": [
+   "@W01",
+   "@W02",
+   "@W03",
+   "@W04",
+   "@W05",
+   "@W06",
+   "@W07",
+   "@W08",
+   "@W09",
+   "@W10",
+   "@W11",
+   "@W12",
+   "@W13",
+   "@W14",
+   "@W15",
+   "@W16",
+   "@W17",
+   "@W18",
+   "@W19",
+   "@W20",
+   "@W21",
+   "@W22",
+   "@W23",
+   "@W24",
+   "@W25",
+   "@W26"
+  ],
+  "decimateBy": [
+   [
+    1500,
+    1.0
+   ],
+   [
+    6000,
+    0.7
+   ],
+   [
+    40000,
+    0.5
+   ]
+  ],
+  "gun": [
+   0.0,
+   2.415,
+   -0.315
+  ],
+  "points": {
+   "sight": [
+    0.3,
+    3.1,
+    1.2
+   ]
+  },
+  "kinds": {
+   "Radar": "radar"
+  },
+  "tur": [
+   0.0,
+   1.6,
+   0.51
+  ],
+  "baseOnly": true,
+  "uv0": true,
+  "spinAxis": {
+   "Radar": [
+    0.0,
+    0,
+    -1.79
+   ]
+  }
+ },
+ "pgz95": {
+  "_说明": "PGZ-95（95 式）弹炮结合自行高炮（42manako，Sketchfab 94eb55e6703e4af2a70b85bc34e6bb9e「PGZ-95 (China)」，页面标 CC BY-NC；简介写「Model ripped from Wargame: Red Dragon」——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。即时战略游戏的低面数模型（8005 个三角形、两块网格、一张 1024 贴图），不减面。原模型单位约 4.7 厘米、车长沿 X、车头朝 +X（转 +90°）；按真车全长 6.71 米缩放。按框拆（连通块的中心落在框里）：两侧的炮架（每侧两门 25 毫米炮 + 两具前卫-2 导弹筒，一起俯仰）、炮塔后上方的搜索雷达（Radar）、炮塔；26 个轮子（负重轮 6 对、主动轮（前）、诱导轮、托带轮 5 对）按量出来的包围盒整块拆；履带是另一块带镂空贴图的网格，照不透明画",
+  "uid": "94eb55e6703e4af2a70b85bc34e6bb9e",
+  "title": "PGZ-95 弹炮结合自行高炮",
+  "credit": "PGZ-95 弹炮结合自行高炮：PGZ-95 (China)，作者 42manako（https://sketchfab.com/3d-models/pgz-95-china-94eb55e6703e4af2a70b85bc34e6bb9e），页面标 CC BY-NC 4.0。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"PGZ-95 (China)\" (https://sketchfab.com/3d-models/pgz-95-china-94eb55e6703e4af2a70b85bc34e6bb9e) by 42manako, marked CC BY-NC 4.0 on the page (http://creativecommons.org/licenses/by-nc/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：转 +90° 朝 −Z、按真车全长 6.71 米缩放、按位置拆出炮塔 / 两侧炮架 / 搜索雷达 / 26 个车轮",
+  "alias": [
+   "pgz95"
+  ],
+  "rotZ": 90,
+  "scale": 0.04696,
+  "texMax": 1024,
+  "opaque": true,
+  "split": [
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "Gun",
+    "box": [
+     -54,
+     9,
+     52.5,
+     70.5,
+     10.5,
+     21.5
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "Gun",
+    "box": [
+     -54,
+     9,
+     52.5,
+     70.5,
+     -21.5,
+     -10.5
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "Turret",
+    "label": "Radar",
+    "box": [
+     -67,
+     -46,
+     71.5,
+     96,
+     -9.5,
+     9.5
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "Turret",
+    "box": [
+     -62,
+     9.5,
+     42.6,
+     96,
+     -26.8,
+     26.8
+    ],
+    "center": true
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W01",
+    "box": [
+     55.78,
+     70.13,
+     12.83,
+     27.18,
+     25.85,
+     36.55
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W02",
+    "box": [
+     39.04,
+     56.49,
+     1.36,
+     18.81,
+     27.39,
+     33.94
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W03",
+    "box": [
+     34.87,
+     41.56,
+     17.14,
+     23.82,
+     25.77,
+     32.51
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W04",
+    "box": [
+     20.21,
+     37.66,
+     1.36,
+     18.81,
+     27.39,
+     33.94
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W05",
+    "box": [
+     16.05,
+     22.73,
+     17.14,
+     23.82,
+     25.77,
+     32.51
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W06",
+    "box": [
+     1.08,
+     18.52,
+     1.36,
+     18.81,
+     27.39,
+     33.94
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W07",
+    "box": [
+     -3.09,
+     3.59,
+     17.14,
+     23.82,
+     25.77,
+     32.51
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W08",
+    "box": [
+     -18.06,
+     -0.61,
+     1.36,
+     18.81,
+     27.39,
+     33.94
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W09",
+    "box": [
+     -22.23,
+     -15.54,
+     17.14,
+     23.82,
+     25.77,
+     32.51
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W10",
+    "box": [
+     -37.2,
+     -19.75,
+     1.36,
+     18.81,
+     27.39,
+     33.94
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W11",
+    "box": [
+     -41.43,
+     -34.74,
+     17.14,
+     23.82,
+     25.77,
+     32.51
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W12",
+    "box": [
+     -56.34,
+     -38.89,
+     1.36,
+     18.81,
+     27.39,
+     33.94
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W13",
+    "box": [
+     -65.5,
+     -53.46,
+     13.99,
+     26.02,
+     25.74,
+     33.84
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W14",
+    "box": [
+     55.78,
+     70.13,
+     12.83,
+     27.18,
+     -35.97,
+     -25.27
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W15",
+    "box": [
+     39.04,
+     56.49,
+     1.36,
+     18.81,
+     -33.37,
+     -26.81
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W16",
+    "box": [
+     34.87,
+     41.56,
+     17.14,
+     23.82,
+     -32.04,
+     -25.29
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W17",
+    "box": [
+     20.21,
+     37.66,
+     1.36,
+     18.81,
+     -33.37,
+     -26.81
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W18",
+    "box": [
+     16.05,
+     22.73,
+     17.14,
+     23.82,
+     -32.04,
+     -25.29
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W19",
+    "box": [
+     1.08,
+     18.52,
+     1.36,
+     18.81,
+     -33.37,
+     -26.81
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W20",
+    "box": [
+     -3.09,
+     3.59,
+     17.14,
+     23.82,
+     -32.04,
+     -25.29
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W21",
+    "box": [
+     -18.06,
+     -0.61,
+     1.36,
+     18.81,
+     -33.37,
+     -26.81
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W22",
+    "box": [
+     -22.23,
+     -15.54,
+     17.14,
+     23.82,
+     -32.04,
+     -25.29
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W23",
+    "box": [
+     -37.2,
+     -19.75,
+     1.36,
+     18.81,
+     -33.37,
+     -26.81
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W24",
+    "box": [
+     -41.43,
+     -34.74,
+     17.14,
+     23.82,
+     -32.04,
+     -25.29
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W25",
+    "box": [
+     -56.34,
+     -38.89,
+     1.36,
+     18.81,
+     -33.37,
+     -26.81
+    ]
+   },
+   {
+    "from": [
+     "mesh_332_mat_67_0"
+    ],
+    "to": "W26",
+    "box": [
+     -65.5,
+     -53.46,
+     13.99,
+     26.02,
+     -33.37,
+     -25.27
+    ]
+   }
+  ],
+  "wheels": [
+   "@W01",
+   "@W02",
+   "@W03",
+   "@W04",
+   "@W05",
+   "@W06",
+   "@W07",
+   "@W08",
+   "@W09",
+   "@W10",
+   "@W11",
+   "@W12",
+   "@W13",
+   "@W14",
+   "@W15",
+   "@W16",
+   "@W17",
+   "@W18",
+   "@W19",
+   "@W20",
+   "@W21",
+   "@W22",
+   "@W23",
+   "@W24",
+   "@W25",
+   "@W26"
+  ],
+  "tur": [
+   -22.5,
+   41.5,
+   0.0
+  ],
+  "gun": [
+   -37.0,
+   61.5,
+   0.0
+  ],
+  "points": {
+   "sight": [
+    2,
+    68,
+    0
+   ]
+  },
+  "kinds": {
+   "Radar": "radar"
+  },
+  "baseOnly": true,
+  "spinAxis": {
+   "Radar": [
+    -47.0,
+    0,
+    0.0
+   ]
+  }
+ },
+ "type87rcv2": {
+  "_说明": "87 式侦察警戒车（42manako，Sketchfab 6548d82860814be78642cd3837597cc4「Japanese Type 87 RCV」，页面标 CC-BY-4.0；简介写「Not my model, texture edited by me」，文件名 uploads_files_4545858_Type+87+RCV 是 CGTrader 的上传编号——用户 12-02 发的 Sketchfab 页面（「加」），又说「这几个都可以直接用 版权已解决 署名加作者就行」——照用户说的直接用、署名写作者）。游戏里原来用的是 Mikhail_Zelenov 的 Type87 ARV（type87rcv.glb）；这个细节、贴图（陆上自卫队两色迷彩）更好。下载的 GLB 按材质分 23 块、名字照材质认：Object_6 炮塔、Object_7 / 15 车长、炮长舱盖、Object_21 炮塔后面那块顶板、Object_18 防盾连并列机枪、Object_5 炮管、Object_8～13 六个车轮。原模型单位约 13.5 厘米（全长含炮 44.28 → 真车 5.99 米，× 0.1353：宽 2.51、高 2.78，真车 2.48 / 2.80）、车头朝 −X（转 −90°）；玻璃是半透明的纯色，改不透明；炮塔转轴 = 吊篮底那个圆（直径 1.22 米）的圆心、高度给在车顶；炮耳轴 = 防盾那个圆鼓的圆心（自动量会量到伸进炮塔里的炮尾最后端）",
+  "uid": "6548d82860814be78642cd3837597cc4",
+  "title": "87 式侦察警戒车",
+  "credit": "87 式侦察警戒车：Japanese Type 87 RCV，作者 42manako（https://sketchfab.com/3d-models/japanese-type-87-rcv-6548d82860814be78642cd3837597cc4），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Japanese Type 87 RCV\" (https://sketchfab.com/3d-models/japanese-type-87-rcv-6548d82860814be78642cd3837597cc4) by 42manako licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：转 −90° 朝 −Z、缩到真车尺寸（全长含炮 5.99 米）、按部件分组（车体 / 炮塔 / 炮管和防盾 / 六个车轮）、减面（17 万 → 约 11 万个三角形）、贴图缩到 1024",
+  "alias": [
+   "type87rcv"
+  ],
+  "old": "type87rcv",
+  "rotZ": -90,
+  "scale": 0.1353,
+  "texMax": 1024,
+  "weld": true,
+  "slab": true,
+  "opaque": true,
+  "groups": {
+   "Turret": [
+    "Object_6",
+    "Object_7",
+    "Object_15",
+    "Object_21"
+   ],
+   "Gun": [
+    "Object_5",
+    "Object_18"
+   ]
+  },
+  "wheels": [
+   [
+    "Object_8"
+   ],
+   [
+    "Object_9"
+   ],
+   [
+    "Object_10"
+   ],
+   [
+    "Object_11"
+   ],
+   [
+    "Object_12"
+   ],
+   [
+    "Object_13"
+   ]
+  ],
+  "decimate": {
+   "Object_2": 0.6,
+   "Object_3": 0.6,
+   "Object_4": 0.6,
+   "Object_6": 0.7,
+   "Object_8": 0.5,
+   "Object_9": 0.5,
+   "Object_10": 0.5,
+   "Object_11": 0.5,
+   "Object_12": 0.5,
+   "Object_13": 0.5
+  },
+  "points": {
+   "sight": [
+    -9.5,
+    18.3,
+    5.4
+   ]
+  },
+  "gun": [
+   -10.219,
+   15.828,
+   2.058
+  ],
+  "tur": [
+   -4.792,
+   13.716,
+   2.903
+  ],
+  "baseOnly": true
  }
 }

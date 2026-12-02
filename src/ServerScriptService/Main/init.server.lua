@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——服务器主脚本（ServerScriptService.Main）
 -- 各模块共用一个上下文 G：每个模块的 init(G) 把自己的函数挂到 G 上，模块之间通过 G 互相调用（不互相 require，免得循环引用）
 --   World 地图 · Store 存档 · Round 回合、分队、部署、据点、胜负 · Weapons 步兵武器 · Ents 实体（机器人、载具、舰艇、工事）与伤害、爆炸、飞行中的弹 ·
@@ -89,7 +90,9 @@ G.ACT = ACT   -- 各模块往里登记客户端能发来的操作：ACT.deploy =
 
 -- 各模块挂到 G 上；一个出错不影响后面的（init 里不能等网络、不能久等，要等的放 task.spawn）
 G.World = require(script:WaitForChild("World"))
-for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Gunsmith", "Passes", "Shop", "Ents", "Rewind", "Round", "Revive", "Squads", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "Bots", "AIVeh", "Tactical", "Battle", "Trees" }) do
+-- 12-01 用户「删」：步兵那一套（Gunsmith 改枪、Revive 倒地救援、Squads 小队、Bots 电脑步兵）纯载具对战里用不到，删了；
+--   Tactical（平板的空中打击、空投）留着：武器测试场（Armory）照它那套落弹
+for _, name in ipairs({ "Places", "Imports", "Store", "Economy", "Tech", "Passes", "Shop", "Ents", "Rewind", "Round", "Weapons", "Armor", "Era", "Aps", "Wt", "Kit", "Air", "GroundRadar", "WtAir", "Nuke", "Depots", "WtMatch", "FarLod", "Forts", "Nav", "AIVeh", "Tactical", "Battle", "Trees", "Armory" }) do
   local mod = script:FindFirstChild(name)
   if mod then
     local ok, err = pcall(function() require(mod).init(G) end)
@@ -181,7 +184,7 @@ local function voteWinner()
 end
 local function waitMap()
   local t0 = os.clock()
-  -- Studio、测试台：Workspace 的属性 MapName 直接定（现在只有 "snow"），不等人选
+  -- Studio、测试台：Workspace 的属性 MapName 直接定（现在只有 "hoggar"），不等人选
   do
     local forced
     pcall(function() forced = workspace:GetAttribute("MapName") end)
@@ -193,7 +196,7 @@ local function waitMap()
     local pm = G.placeMap and G.placeMap()
     if pm and Map.profile(pm) then G.mapId = pm end
   end
-  if not G.mapId and #Map.ids == 1 then G.mapId = Map.ids[1] end   -- 只剩一张（雪山）：不用投票，开服就建（进来的人点「开始游戏」时地图多半已经好了）
+  if not G.mapId and #Map.ids == 1 then G.mapId = Map.ids[1] end   -- 只剩一张（阿哈加尔）：不用投票，开服就建（进来的人点「开始游戏」时地图多半已经好了）
   -- 空服等多久就按默认开：Studio / 测试台 3 秒；线上服务器是第一个玩家要进来才开的，他还在加载（可能十几秒）——等 30 秒
   local emptyWait = Config.MapWaitEmpty or (game:GetService("RunService"):IsStudio() and 3 or 30)
   local grace = (Config.MapVote and Config.MapVote.grace) or 3
@@ -226,20 +229,20 @@ local function waitMap()
         allInAt = allInAt or os.clock()
         voteEnds = math.min(voteEnds, allInAt + grace)
       end
-      if os.clock() >= voteEnds then G.mapId = voteWinner() or Config.MapDefault or "snow" end
+      if os.clock() >= voteEnds then G.mapId = voteWinner() or Config.MapDefault or "hoggar" end
     end
     if not G.mapId and ((not anyone and not voteEnds and waited > emptyWait) or waited > (Config.MapWaitMax or 900)) then
-      G.mapId = voteWinner() or Config.MapDefault or "snow"
+      G.mapId = voteWinner() or Config.MapDefault or "hoggar"
     end
     task.wait(0.1)
   end
   if G.pushAll then pcall(G.pushAll) end   -- 选地图界面马上看到定了哪张
   if not Map.use(G.mapId) then
-    bootError("地图 " .. tostring(G.mapId) .. " ", "加载不了，改用雪山")
-    G.mapId = "snow"
-    Map.use("snow")
+    bootError("地图 " .. tostring(G.mapId) .. " ", "加载不了，改用阿哈加尔")
+    G.mapId = "hoggar"
+    Map.use("hoggar")
   end
-  Config.useMap(G.mapId)   -- 跟着地图变的数（雪山的五个阶段）
+  Config.useMap(G.mapId)   -- 跟着地图变的数（五个阶段）
   local okL, Lang = pcall(function() return require(RS:WaitForChild("Lang")) end)
   if okL and type(Lang) == "table" then Lang.mapId = G.mapId end   -- 服务器发的提示也用这张图的说法（据点名……）
   RS:SetAttribute("MapId", G.mapId)
@@ -347,6 +350,24 @@ end
 
 ---------------------------------------------------------------- 循环
 
+-- 服务器这一秒平均一帧多少毫秒、最慢的一帧多少毫秒（workspace 属性 SrvMs / SrvMax，客户端性能面板 F7 看；12-01 用户「游戏现在非常的卡」：
+--   Studio 里服务器、客户端在同一台电脑上，服务器慢了——后台写地形、电脑车——客户端跟着卡，原来面板上看不出是谁）
+do
+  local sAcc, sN, sMax = 0, 0, 0
+  RunService.Heartbeat:Connect(function(dt)
+    sAcc += dt
+    sN += 1
+    if dt > sMax then sMax = dt end
+    if sAcc >= 1 then
+      pcall(function()
+        workspace:SetAttribute("SrvMs", math.floor(sAcc / sN * 10000 + 0.5) / 10)
+        workspace:SetAttribute("SrvMax", math.floor(sMax * 1000 + 0.5))
+      end)
+      sAcc, sN, sMax = 0, 0, 0
+    end
+  end)
+end
+
 -- 推演：每 Config.Tick 秒一步（占领、AI、炮弹、导弹、登陆艇）
 local acc = 0
 RunService.Heartbeat:Connect(function(dt)
@@ -364,7 +385,10 @@ RunService.Heartbeat:Connect(function(dt)
     end
   end
   if acc > Config.Tick * 3 then acc = 0 end
-  for _, f in ipairs(frameFns) do G.try("逐帧", f, dt) end   -- 登陆艇、开着的载具：每帧挪一次（看着平滑）
+  -- 逐帧的活拿到的 dt 封顶 0.1 秒（上面按 Tick 推演的本来就一帧最多补三步）：服务器卡一下——Studio 里和客户端在同一台电脑上，
+  --   12-02 凌晨用户截图服务器一帧 3198 毫秒——不让开着的载具一步挪出去几秒的路（客户端那边同一个道理：init.client.lua 的 G.MAX_DT）
+  local fdt = (dt > 0.1) and 0.1 or dt
+  for _, f in ipairs(frameFns) do G.try("逐帧", f, fdt) end   -- 登陆艇、开着的载具：每帧挪一次（看着平滑）
   if #fxq > 0 then
     local list = fxq
     fxq = {}

@@ -27,10 +27,12 @@ const GLB = {
   t90m: 't90m', bmp3: 'bmp3', pantsir: 'pantsir',   // 俄系（用户 11-24）：blveh.py 转的原模型
   // 科技树暂用车换的真模型（用户 11-25）：同族的老 / 新型号拍同一个模型
   t80u: 't80u', t80b: 't80u', t80bvm: 't80u', bmp1: 'bmp1', leo2a6: 'leo2a6', leo2a4: 'leo2a6', leo1: 'leo1', leo1a5: 'leo1', m60a3: 'm60a3', m60a1: 'm60a3',
-  t64a: 't64', t64b: 't64', type74: 'type74', type74g: 'type74', gepard1a1: 'gepard', gepard1a2: 'gepard', bmp2: 'bmp2', bmp2m: 'bmp2',   // 11-25 D 第二批
+  t64a: 't64', t64b: 't64', type74: 'type74', type74g: 'type74', gepard1a1: 'gepard1a2', gepard1a2: 'gepard1a2', bmp2: 'bmp2', bmp2m: 'bmp2',   // 11-25 D 第二批（猎豹 12-02 换成 OUTPISTON 的模型）
   m551: 'm551', leo2a7v: 'leo2a7v', type10: 'type10', leclerc: 'leclerc', t72b3: 't72b3', t72ural: 't72b3', t72a: 't72b3', t72b: 't72b3',   // E、C 的（11-24 / 11-25）
   type59: 'type59', type69: 'type59',   // 11-26 E：59 式（69-II 借它的模型）
-  type87rcv: 'type87rcv', brdm2: 'brdm2', strela1: 'strela1',   // 11-27：87 式侦察警戒车、BRDM-2、箭-1
+  type87rcv: 'type87rcv2', brdm2: 'brdm2', strela1: 'strela1',   // 11-27：87 式侦察警戒车（12-02 换成 42manako 的模型）、BRDM-2、箭-1
+  // 12-02 用户发的防空车模型：PGZ-95、PGZ-09（型号键 pgz07）、红旗-17、FK-2000、M42、ADATS、NASAMS
+  pgz95: 'pgz95', pgz07: 'pgz09', hq17: 'hq17', fk2000: 'fk2000', m42: 'm42', adats: 'adats', nasams: 'nasams',
   t3485: 't3485', kpz70: 'mbt70', su100: 'su100', marder1a3: 'marder',   // 11-28：T-34-85、SU-100（中系引进）、KPz 70、黄鼠狼 1A3（德系）
   bmpt: 'bmpt', zbl08g: 'zbl08g', zbd04g: 'zbd04g',   // 11-29：BMPT「终结者」（俄系）、08 式轮式 / 04 式履带步兵战车改型（中系）
   // 11-27 拆开重叠的版本（同族的老 / 新型号拍同一个模型）：M1 一族
@@ -48,6 +50,9 @@ const AIR = {
   f15: 'f15', f14: 'f14',   // 11-25 的 F-15C、F-14A
   su57: 'su57', t50: 't50', mig29: 'mig29', su35: 'su35', su27: 'su35', su25: 'su25',   // 11-26 用户给的俄系（苏-27 借苏-35S 的模型）
   mi24: 'mi24', mi28: 'mi28', ka52: 'ka52', mi8: 'mi8', tiger: 'tiger', nh90: 'nh90', ah1w: 'ah1w', ah1s: 'ah1s', uh1n: 'uh1n', z8: 'z8',   // 11-25 各国直升机
+  z9w: 'z9w', z9wa: 'z9w', mi171: 'mi8',   // 12-01 中系补的直升机（直-9WA 借直-9W、米-171 借米-8MT 的模型）
+  z10: 'z10', z10w: 'z10w', z21: 'z21', ka58: 'ka58',   // 12-01 直-10、直-10W、直-21、卡-58
+  su15: 'su15',   // 12-01 苏-15TM（用户发的 Tim Samedov 的模型）
   ah1z: 'ah1z', oh58d: 'oh58d', rah66: 'rah66', ah64a: 'ah64', ah64d: 'ah64', mh60l: 'uh60',   // 12-01 美国直升机（AH-64A / D、DAP 借同族的模型）
 };
 // 舰艇（ShipDefs 的型号）→ models/ship 的原模型（文件名同型号）

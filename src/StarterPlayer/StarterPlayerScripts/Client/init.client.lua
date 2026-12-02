@@ -1,12 +1,12 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——客户端（StarterPlayerScripts.Client）
 -- 各模块共用一个上下文 G：Fx 特效与音效 · MapUI 地图 · UI 界面 · Play 步兵操作 · View 实体的样子 · Drive 开载具（VehModels 拼车）·
---   FortView 地图自带工事的样子、走过去的「E 操作 / 上车」提示 · Gunner 操作工事（机枪、岸防炮、高炮、榴弹炮）、工兵的破障器材 ·
---   FPSView 第一人称：镜头前的枪（M4 照动作包的动画）和 Roblox 方块手臂 · Fly 飞机、直升机的样子和驾驶（AirModels 拼零件）·
---   ShipView 舰艇的样子 · Sail 开船（车钟、舵、舰炮、反舰导弹）· Hangar 挂载编辑器 ·
---   Optics 瞄准镜、望远镜的真模型（Sketchfab 原模型：导入的或内嵌后现生成的）· Scope 瞄准镜（目镜里的像：圆形出瞳、分划、倍率、别人镜片的闪光）· ScopePip 瞄准镜画中画（镜内单独放大）·
---   Depot 地图里的载具生成点（牌子、按键文字、飞机生成前弹挂载界面）· Night 夜视仪（N）· Faction 选阵营（解放军 / 美军）·
---   Chute 跳伞的人头顶的降落伞 · Tablet 遥控无人机的战术平板（平板外壳、地面站遥测、重连提示）· Soldier 机器人士兵（Roblox 小人）·
---   TacPad 单兵战术平板（B：呼叫空投载具、空投补给、空中打击，每样一局有次数；飞来的飞机、落下的货盘和炸弹）
+--   FortView 地图自带工事的样子（纯载具对战里只当掩体）· Fly 飞机、直升机的样子和驾驶（AirModels 拼零件）· Hangar 挂载编辑器 ·
+--   Optics 瞄准镜、望远镜的真模型（M1 车内座舱用）· Night 夜视仪（N）· Chute 跳伞的人头顶的降落伞 ·
+--   Tablet 遥控无人机的战术平板（平板外壳、地面站遥测、重连提示）
+--   （12-01 用户「删」：步兵那一套——第一人称持枪、改枪、手雷、翻越、倒地救援、小队、单兵平板、步兵小人、选阵营、瞄准镜、
+--    操作地图工事、坐车后当乘客、夜间登陆简报——在纯载具对战里用不到，代码删了；服务器的 Bots / Revive / Squads / Tactical / Gunsmith 同）
 --   Coach 新手指导（最下面按当前状态的几个键、F1 全部按键、第一次上某种载具的三步卡、目标方向箭头、队友和空车标记）
 --   AirFx 飞机机动的云雾和音爆（翼尖涡流、高过载机翼水汽、跨音速蒸汽锥、过音障的音爆）
 --   MslCam 导弹视角小窗（自己打出去的导弹 / 制导炸弹：右上角从弹上看目标，命中 / 未命中）
@@ -16,13 +16,9 @@
 --   Marks 炸弹落点标记（开飞机选中炸弹时地上的落点圈和光柱、扔出去的炸弹的落点）
 --   Perf 性能面板（F7：帧率、各模块每帧毫秒、引擎统计）和自动画质多管的几样（地形草）
 --   HudArt 驾驶界面的抗锯齿图标（HudIcons：每辆车侧面的全息图、六边形、炮弹……）解成 EditableImage
---   GunKit 改枪的配件：自己这把枪的武器表（G.myW）、别人 / 第三人称枪上装的配件模型、激光、手电
---   Gunsmith 改枪界面（对标三角洲行动：3D 枪、改装位、性能条、推荐改装、方案、改枪码）
---   Downed 倒地与救援（自己倒地的界面、镜头、放弃；队友头顶的救援标记、按住 E 救起；倒地的姿势）
 --   Shock 震荡（近处爆炸：耳鸣、别的声音发闷、画面一白一糊）
---   Mantle 翻越 / 攀爬（步行时按空格：矮墙、沙袋翻过去，台子、窗台爬上去）
---   SquadHud 小队面板（队友血条、倒地、阵亡、距离）和小队队友头顶的绿色标记
 --   Coins 左上角的金币牌子（菜单里一直显示，打仗时金币变了亮几秒）
+--   Armory 武器测试场（机库「武器测试场」：自己飞 / 走的镜头、准星打出游戏里所有能打的东西，三排靶子；服务器 Main/Armory.lua）
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local LocalizationService = game:GetService("LocalizationService")
@@ -104,14 +100,46 @@ end
 -- 逐帧回调计时（F7 性能面板 Perf.lua 读）：G.perfT[名字] = 这半秒累计的秒数；各模块自己的 RenderStepped 用 G.frameConn(名字, 函数) 连
 G.perfT = {}
 G.perfMax = {}   -- 这半秒里单次最长（一阵一阵卡的时候看是谁：用户 11-25「游戏一阵一阵卡，枪、坦克、飞机一阵一阵抽搐」）
+-- 一帧的时间封顶（G.MAX_DT 秒）：逐帧的活——飞行、开车、镜头、特效——拿到的 dt 最多这么长。
+--   12-02 凌晨用户截图（阿哈加尔开 F-35，没导入网格的新地点）：帧率 0、最慢一帧 6087 毫秒、脚本 2822 毫秒 / 帧。原因是「越卡越挪、越挪越卡」：
+--   飞行物理把一帧的时间整段算进去（FlightModel 按 1/120 秒一小步补算：6 秒 = 731 小步，面板上 fly 149.7 毫秒就是它），
+--   卡一下以后飞机一帧挪出去四五公里；镜头跟着跳，远处地形每帧整圈重排（「会动的零件 10977」「排着 3928 格」）、
+--   流式加载每帧换一整片、景物整圈重扫——这一帧又是好几秒，下一帧再挪四五公里，永远缓不过来。
+--   封顶以后：卡的那一帧里游戏只往前走 0.1 秒（低于 10 帧时成了慢动作），不再一步跨出去几公里；卡完了下一帧就恢复
+G.MAX_DT = 0.1
+local MAX_DT = G.MAX_DT
+-- 调用栈压成一行：每层只留「脚本名:行号」，最多 5 层（报错的红条上看得到是谁调的——12-02 截图的红字只有
+--   「DuneTile:80 … function cubic」，看不出是哪个模块传的坏坐标）。两种写法都认：
+--   ScriptContext.Error 给的「ReplicatedStorage.DuneTile, line 80 - function cubic」、debug.traceback 的「ReplicatedStorage.DuneTile:80 function cubic」
+local function shortTrace(tb)
+  local out = {}
+  for line in string.gmatch(tostring(tb or ""), "[^\n]+") do
+    local path, ln = string.match(line, "([%w_%.]+), line (%d+)")
+    if not path then path, ln = string.match(line, "([%w_%.]+):(%d+)") end
+    if path then
+      path = string.gsub(path, "%.lua$", "")   -- 模拟器里是文件路径（…/Pebbles.lua:279）
+      out[#out + 1] = (string.match(path, "([%w_]+)$") or path) .. ":" .. ln
+      if #out >= 5 then break end
+    end
+  end
+  return table.concat(out, " < ")
+end
+G.shortTrace = shortTrace
+local function errTrace(e) return tostring(e) .. "  @ " .. shortTrace(debug.traceback("", 2)) end
 function G.perfWrap(name, f)
-  return function(...)
+  return function(dt, ...)
+    if type(dt) == "number" and dt > MAX_DT then dt = MAX_DT end
     local t0 = os.clock()
-    f(...)
+    -- 出了错：照样记时间、红条上写明是哪个回调（原来直接往外抛：这一帧它后面的活不干了，红条上也看不出是谁）
+    local ok, err = xpcall(f, errTrace, dt, ...)
     local d = os.clock() - t0
     local T, M = G.perfT, G.perfMax
     T[name] = (T[name] or 0) + d
     if d > (M[name] or 0) then M[name] = d end
+    if not ok then
+      G.perfErr = (G.perfErr or 0) + 1
+      if G.showError then G.showError("local " .. name .. ": " .. tostring(err)) else warn("[全面大战场] " .. name .. "：" .. tostring(err)) end
+    end
   end
 end
 function G.frameConn(name, f) return RunService.RenderStepped:Connect(G.perfWrap(name, f)) end
@@ -127,7 +155,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "GunKit", "Fx", "VehCam", "MapUI", "UI", "Faction", "Menu", "Play", "View", "Soldier", "Drive", "Ride", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "TacPad", "FortView", "Gunner", "AaFcs", "Optics", "FPSView", "GearView", "ScopePip", "Scope", "Scenery", "SnowPeaks", "SnowLook", "Hud", "Operation", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "Bodycam", "Nade", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "WtFlight", "Marks", "Gunsmith", "Interior", "Downed", "Shock", "DeathFx", "Mantle", "SquadHud", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -148,7 +176,8 @@ end)
 G.R.Err.OnClientEvent:Connect(function(msg) G.showError("server " .. tostring(msg)) end)
 pcall(function()
   game:GetService("ScriptContext").Error:Connect(function(msg, trace)
-    local line = trace and string.match(trace, "[^\n]+") or ""
+    local line = shortTrace(trace)
+    if line == "" then line = trace and string.match(trace, "[^\n]+") or "" end
     G.showError("local " .. tostring(msg) .. ((line ~= "") and ("  @ " .. line) or ""))
   end)
 end)
@@ -170,29 +199,31 @@ G.R.Board.OnClientEvent:Connect(safe(function(d) G.onBoard(d) end))
 
 local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function(dt) if G.stepFly then G.stepFly(dt) end end },
   { "sail", function(dt) if G.stepSail then G.stepSail(dt) end end }, { "view", function(dt) G.stepView(dt) end },
+  { "pod", function() if G.stepFlyView then G.stepFlyView() end end },
   { "interior", function(dt) if G.stepInterior then G.stepInterior(dt) end end },   -- 载具内饰：要用 View 这一帧算好的车体、炮塔姿态，镜头最后定
-  { "ride", function(dt) if G.stepRide then G.stepRide(dt) end end },   -- 坐在别人开的车后面（Ride.lua）：镜头要用 View 这一帧摆好的车
   { "hatch", function(dt) if G.stepHatches then G.stepHatches(dt) end end },   -- 舱盖、车门开合，车长探身，上车的小人（Hatch.lua）：跟着 View 这一帧摆好的车
   { "xray", function(dt) if G.stepOwnXray then G.stepOwnXray(dt) end end },   -- 按住 X 透视自己的车（XrayOwn.lua）：零件跟 View 这一帧摆好的车（不晚一帧）
   { "play", function(dt) G.stepPlay(dt) end },
   { "fx", function(dt) G.stepFx(dt) end }, { "forts", function(dt) if G.stepForts then G.stepForts(dt) end end },
-  { "gunner", function(dt) if G.stepGunner then G.stepGunner(dt) end end },
   { "ui", function(dt) G.stepUI(dt) end }, { "map", function() G.stepMap() end },
-  { "operation", function(dt) G.stepOperation(dt) end }, { "hud", function(dt) if G.stepHud then G.stepHud(dt) end end },
+  { "hud", function(dt) if G.stepHud then G.stepHud(dt) end end },
   { "scenery", function(dt) if G.stepScenery then G.stepScenery(dt) end end },
   { "chute", function(dt) if G.stepChute then G.stepChute(dt) end end },
   { "tablet", function(dt) if G.stepTablet then G.stepTablet(dt) end end },
-  { "tacpad", function(dt) if G.stepTacPad then G.stepTacPad(dt) end end },
   { "menu", function(dt) if G.stepMenu then G.stepMenu(dt) end end },   -- 主菜单背后的场景（火光、镜头）
   { "coach", function(dt) if G.stepCoach then G.stepCoach(dt) end end },   -- 新手指导：按键提示、三步卡、目标箭头、队友 / 空车标记
   { "daynight", function(dt) if G.stepDayNight then G.stepDayNight(dt) end end },   -- 昼夜更替（DayNight.lua）
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
-  { "mslcam", function() if G.stepMslCam then G.stepMslCam() end end } }   -- 导弹视角小窗
+  { "mslcam", function(dt) if G.stepMslCam then G.stepMslCam(dt) end end } }   -- 导弹视角小窗
 RunService.RenderStepped:Connect(function(dt)
+  if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
+    G.longFrames = (G.longFrames or 0) + 1
+    dt = MAX_DT
+  end
   local T, M = G.perfT, G.perfMax
   for _, s in ipairs(steps) do
     local t0 = os.clock()
-    local ok, err = pcall(s[2], dt)
+    local ok, err = xpcall(s[2], errTrace, dt)
     local d = os.clock() - t0
     T[s[1]] = (T[s[1]] or 0) + d
     if d > (M[s[1]] or 0) then M[s[1]] = d end

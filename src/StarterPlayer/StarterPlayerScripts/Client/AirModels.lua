@@ -1,5 +1,7 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——飞机、直升机的零件模型和动画：按 AirDefs 的外形参数拼
---   固定翼：机身（椭球拼的前机身、中机身、尾锥、雷达罩）、座舱盖（玻璃，停机时打开）和飞行员、进气道、发动机舱、尾喷口（调节片随加力张开）
+--   固定翼：机身（椭球拼的前机身、中机身、尾锥、雷达罩）、座舱盖（玻璃，全程关着）和飞行员、进气道、发动机舱、尾喷口（调节片随加力张开）
 --     和加力火焰（长度跟油门、带马赫环）、机翼（梯形，三角形楔块拼）、鸭翼 / 平尾（全动）、垂尾（全动或方向舵）、副翼、襟翼、升降副翼、
 --     起落架（支柱、机轮、舱门，收放有动画）、尾钩、弹舱门（两扇向下打开）、侧弹舱（挂架连弹推出舱外）、折叠机翼（舰载机停在甲板上折起）、
 --     挂架和挂的弹（导弹、炸弹、火箭巢，多联挂架按枚数摆；打掉一枚少一枚）、航行灯（左红右绿、尾白、防撞灯闪）、国籍标志、螺旋桨（无人机）
@@ -67,7 +69,9 @@ local SURF_F = {
   bay = function(c, _, A) return (c.bay or 0) * A end,
   bayS = function(c, _, A) return (c.bayS or 0) * A end,
   bayC = function(c, _, A) return bayDoorC(c.bayS or 0) * A end,   -- 侧弹舱「闭门」：开门、挂架转出、关门（歼-20）
-  canopy = function(c, _, A) return (c.can or 0) * A end,
+  -- 座舱盖全程关着（用户 12-01「然后飞机座舱盖不要打开 全部全程关闭」「所有飞机的座舱都要全程关闭」）：在模型这一层锁死——
+  --   不管谁传 can 进来（自己飞的、别人的、没人开的、机库里摆的、挂载界面的预览）都不掀；弹射时照旧整块抛掉（AM.eject）
+  canopy = function() return 0 end,
   gear = function(c, _, A) return (1 - (c.gear or 1)) * A end,
   -- 起落架舱门（原模型蒙皮上切出来的，歼-20 j20_v4）：放起落架的前 1/4 先开门（之后支柱才放下，kf 关键帧照同一个节奏），收起的最后 1/4 才关上
   gdh = function(c, _, A) return math.clamp((c.gear or 1) * 4, 0, 1) * A end,
@@ -203,11 +207,16 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
       { z = -0.42, s = D * 1.0, c = blue and S.mid.c1 or RGB(255, 120, 45), t = blue and 0.35 or 0.12, br = S.mid.br or 1.5, w = { 0.3, 0.75 } },
       { z = Lv * 0.4, s = D * 1.05, c = S.outer.c1, t = 0.72, br = S.outer.br or 1.4, w = { 0.883, 0.985 } },
     }
+    if P.aft then
+      -- 喷口里是精细的后段模型（烧红的稳定器、尾锥、筒壁自己在发光）：焰芯那团柔光收小、调淡（只留正中一点过曝），火圈不画（原来靠它垫出一圈火）
+      cfg[1].s, cfg[1].t = D * 0.4, 0.66
+      cfg[2].off = true
+    end
     for k, R in ipairs(P.rear) do
       local C = cfg[k]
-      R.on = on
+      R.on = on and not C.off
       R.t, R.w = C.t, C.w
-      if on then
+      if R.on then
         R.at.Position = V(0, 0, C.z)
         R.pe.Size = NumberSequence.new(C.s)
         R.pe.Color = ColorSequence.new(C.c)
@@ -381,6 +390,27 @@ local function tvcAsset()
   if info and info.tvc and f and usable(info, f, "tvc") then return info, f end
   return nil
 end
+-- 发动机后段的精细模型（models/air/aft.glb，tools/models/aft_engine.py 程序生成，元数据 ImportedAir.m.aft）——用户 12-01
+--   「发动机不要加那个红色的贴片了 非常出戏」「你需要把他当成一个非常精细的建模去做」「小件不够细节」
+--   「他这个加热里面的纹路其实是发动机出火的位置以及部件被烧红的位置造成的」：
+--   · 喷口：外罩 + 外调节片 12 片 + 内调节片 12 片（收敛 / 扩张两段），都带厚度，按油门绕各自的铰链开合（内片转角和开度成正比，外片按表）
+--   · 喷口里面：一节节搭接的隔热屏、火焰稳定器（一圈 V 形槽 + 径向槽）、喷油杆、尾锥、支板、末级涡轮（跟着转速转）——带贴图的金属件，
+--     不烧的时候看到的就是它们（原来是一片发红的圆片 + 十几个方块）
+--   · 开加力：火贴着稳定器的槽烧——槽上一层黄白的发光壳（点着那一下烧白）、槽后面两圈往后拖的火（环形出生的柔光粒子）；
+--     尾锥、隔热屏各一层烧红的壳（各是各的颜色和浓淡）；喷口里一盏橙色的灯照亮调节片的内壁（近处亮、往喷口边暗）。
+--     军推以下只有尾锥一点暗红，别的都是冷的金属
+--   · 热浪不做（用户 12-01「算了热浪不做了你把那个去掉吧」）：试过喷口后面放一只透明度大于 1 的玻璃锥体 + 全透明的 Highlight 只留折射，
+--     撤了；模型里那只锥体（Haze）也不再生成。喷口正中照旧只有原来那一小股淡淡的热气（HeatShimmer）
+--   哪些机型装整套喷口（TVC_ON / NOZ_ONLY：圆喷口、原模型的喷口是死的），别的只换喷口里面那一套（按原模型喷口的内径、深度缩放，塞进原模型的喷口里）；
+--   没导入 aft.glb 的照旧（tvc.glb 的喷口 + 零件拼的涡轮）
+local function aftAsset()
+  local info = IA and IA.m and IA.m.aft
+  local imp = RS:FindFirstChild("Imported")
+  local air = imp and imp:FindFirstChild("Air")
+  local f = air and air:FindFirstChild("aft")
+  if info and info.aft and f and usable(info, f, "aft") then return info, f end
+  return nil
+end
 -- 原模型里「起落架」那几块其实是机腹 / 翼下的蒙皮（转换脚本按最低的三角形挑的；这两架是按收起起落架的样子做的，机轮收在舱里、整架趴在地上）：
 --   那几块当蒙皮一直画，整架抬高 lift 格（放下起落架时机身离地的高度，真机全高减模型高），用零件拼的起落架（用户：部分飞机没有起落架）
 local NOGEAR = { a10 = 2.5, a10_v2 = 2.5, a10_v3 = 2.5, b2 = 4.8, b2_v2 = 4.8, b2_v3 = 4.8 }
@@ -398,6 +428,7 @@ local UTILFIX = {
   uh1n = { side = 3.35, dz = -5.69 },
   mi8 = { side = 3.39, dz = -8.6 },
   z8 = { side = 4.6, dz = -4.85 },
+  z9w = { side = 2.86, dz = -5.5 },   -- 直-9W：机舱下沿的武器横梁（原模型是民用海豚，没有）；直-9WA 借同一个模型
 }
 -- 原模型没有飞行员眼位（ImportedAir 的 pit 是 tools/models/air_anim.py 的 PIT 表生成的，这几个没量）：照原模型量的（用户 11-24：飞机座舱眼位修好）。
 --   没有 pit 时座舱退回猜的眼位 V(0, H*0.35, -L*0.3)，UH-60 那个点在机舱顶上、旋翼旁边，AH-64 比座舱盖还高，轰-6K 在机身中段——
@@ -604,9 +635,23 @@ function AM.build(d, team, load)
     return list
   end
   -- 一个挂点挂 n 枚的摆法（相对挂点，弹体中心）
-  local function layout(n, k, S, inBay)
+  local function layout(n, k, S, inBay, cluster)
     local L, dd = S.L, S.d
     if n == 1 then return V(0, -dd / 2, 0) end
+    if n == 6 and cluster and not inBay then
+      -- 六联装发射架（卡-52 短翼下的旋风 / 攻击：三列两层并排的一束）。用户 12-01「ka52挂载bug」：原来 6 枚落到下面「弹舱 3 排 × 2 列」那种摆法，
+      --   八格长的弹前后排三排——前一排伸到机头旁边、后一排拖到尾梁旁边，悬在半空
+      local i = k - 1
+      local col, layer = i % 3, math.floor(i / 3)
+      return V((col - 1) * dd * 1.6, -dd / 2 - layer * dd * 1.5, 0)
+    end
+    if n == 6 and not inBay then   -- 多联挂弹架挂 6 枚炸弹（F-16 / F-15 的 Mk 82、歼-8 的 250 公斤）：前后两组、每组三枚（左、右、下），不是前后排三排
+      local i = k - 1
+      local grp, j = math.floor(i / 3), i % 3
+      local z = (grp - 0.5) * L * 1.05
+      if j == 2 then return V(0, -dd * 1.45, z) end
+      return V(((j == 0) and -1 or 1) * dd * 0.62, -dd / 2 - 0.1, z)
+    end
     if n == 2 then return V(((k == 1) and -1 or 1) * dd * 0.68, -dd / 2 - 0.15, 0) end
     if n == 3 then
       if k == 3 then return V(0, -dd * 1.45, 0) end
@@ -675,7 +720,7 @@ function AM.build(d, team, load)
         local count = (w.kind == "rkt") and 1 or n
         local arm = (s.bay and s.bay ~= "main") and d.sideArm or nil
         for k = 1, count do
-          local off = layout((w.kind == "rkt") and 1 or n, k, S, s.bay ~= nil)
+          local off = layout((w.kind == "rkt") and 1 or n, k, S, s.bay ~= nil, w.kind == "agm" or w.kind == "aam")
           local cf = CF(pos + off)
           local kind, extra = "b", nil
           if arm then   -- 侧弹舱转臂（歼-20）：弹收在舱里时发射轨朝着转轴；挂架绕转轴把弹转出舱外（舱门之后关上，见 bayDoorC）
@@ -973,11 +1018,11 @@ function AM.build(d, team, load)
         if not d.stealth then cylZ(2.2, 0.18, CF(0, y0 - h * 0.05, noseZ - 0.6), STEEL, MAT.Metal) end   -- 空速管
       end
     end
-    -- 座舱盖（停机打开：后铰链）、飞行员
+    -- 座舱盖（全程关着；后铰链留着给弹射抛盖用）、飞行员
     local Cn = d.canopy
     if Cn then
       local hinge = V(0, Cn.y + Cn.h * 0.15, Cn.z + Cn.len * 0.5)
-      local canF = function(c) return (c.can or 0) * 0.85 end   -- 绕后铰链往上掀
+      local canF = function() return 0 end   -- 座舱盖全程关着（用户 12-01；原来停机时绕后铰链往上掀 0.85 弧度）
       local ex = { hp = hinge, ax = V(1, 0, 0), f = canF, canopy = true }   -- canopy：弹射时抛掉
       ball(V(Cn.w, Cn.h * 1.7, Cn.len), CF(0, Cn.y, Cn.z), glass, MAT.Glass, "h", table.clone(ex), 0.35)
       box(V(Cn.w * 0.9, 0.18, 0.35), CF(0, Cn.y + Cn.h * 0.62, Cn.z + Cn.len * 0.1), skinD, MAT.Metal, "h", table.clone(ex))   -- 盖框
@@ -1044,6 +1089,96 @@ function AM.build(d, team, load)
       end
       engs = list
     end
+    -- 发动机后段的精细模型（见 aftAsset 那段说明）：导入了才用
+    local AI, AF = nil, nil
+    if imp then AI, AF = aftAsset() end
+    local AT = AI and AI.aft
+    local function aftClone(name, size)   -- 复制一块
+      local src = AF:FindFirstChild("A_aft__" .. name)
+      if not (src and src:IsA("BasePart")) then return nil end
+      local mp = Tint.fix(src:Clone(), src)
+      mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch, mp.CastShadow = true, false, false, false, false
+      mp.Size = size
+      mp.Parent = m
+      return mp
+    end
+    local function aftPlain(mp)   -- 发光 / 玻璃的块不要贴图
+      for _, sa in ipairs(mp:GetChildren()) do
+        if sa:IsA("SurfaceAppearance") then sa:Destroy() end
+      end
+    end
+    -- 一台发动机的后段。org 模型原点（内调节片铰链那一圈的圆心）在机体坐标的哪；k 喷口（外罩、调节片）的缩放；kr / kz 喷口里面那一套
+    --   径向 / 顺轴的缩放（原模型喷口里自己有一层东西挡着的：顺轴压短，塞在它前面）；o.noz 装不装喷口；o.vec 喷口跟着杆偏（没有就不偏）；
+    --   o.ab 有加力（稳定器、喷油杆）；o.cone 画尾锥（原模型自己有的不画）；o.hot 会烧红（不是冷喷口）。
+    --   返回这台的状态表（烧红的块、火圈、灯后面往里加）
+    local function aftBuild(org, k, kr, kz, o)
+      local hinge, isCore = {}, {}
+      for _, h in ipairs(AT.petals) do hinge[h.g] = h end
+      for _, g in ipairs(AT.core) do isCore[g] = true end
+      local A = { hot = {}, org = org, kr = kr, kz = kz, ph = math.random() * 6.28 }
+      local vec = o.vec
+      local oA = AT.oA
+      local t0 = TAG
+      for name, p in pairs(AI.parts) do
+        local g = p.g
+        if g == "Haze" then
+          -- 老的 aft.glb 里那只热浪锥体（12-01 撤了，新的模型里没有）：不建
+        elseif isCore[g] then
+          local H = AT.hot[g]
+          local skip = (not o.ab and (g == "Holder" or g == "HolderGlow" or g == "Spray" or g == "LinerGlow"))
+            or (not o.cone and (g == "Cone" or g == "ConeGlow")) or (H ~= nil and not o.hot)
+          local mp = (not skip) and aftClone(name, V(p.s[1] * kr, p.s[2] * kr, p.s[3] * kz)) or nil
+          if mp then
+            TAG = "eng"
+            local pos = org + V(p.c[1] * kr, p.c[2] * kr, p.c[3] * kz)
+            local cc0 = CF(pos) * TURN
+            if H then   -- 烧红的块：发光材质，不烧的时候全透明（pose 里 aft 那段按油门改）
+              aftPlain(mp)
+              mp.Material, mp.Color, mp.Transparency = MAT.Neon, RGB(H.col[1], H.col[2], H.col[3]), 1
+              add(mp, cc0, "b")
+              A.hot[g] = { p = mp, a = H.a, col = mp.Color }
+            elseif g == AT.spin then   -- 末级涡轮：跟着发动机转速转（Fly.lua 的 c.spinJ）
+              local hubCF = CF(pos) * CFrame.Angles(math.pi / 2, 0, 0)
+              add(mp, hubCF:Inverse() * cc0, "r", { hub = hubCF, f = function(c) return c.spinJ or 0 end })
+            else
+              add(mp, cc0, "b")
+            end
+          end
+        elseif o.noz then
+          local mp = aftClone(name, V(p.s[1], p.s[2], p.s[3]) * k)
+          if mp then
+            TAG = "tvc"
+            local cc0 = CF(org + V(p.c[1], p.c[2], p.c[3]) * k) * TURN
+            local H = hinge[g]
+            local f = vec
+            if H then   -- 调节片：绕自己的铰链开合（内片转角和开度成正比；外片的后缘跟着内片的后缘走，按表）
+              local hp, ax = org + V(H.p[1], H.p[2], H.p[3]) * k, V(H.a[1], H.a[2], H.a[3])
+              local HC, HCi = CF(hp), CF(-hp)
+              local inner = H.k == "in"
+              local lastU, lastC = nil, nil
+              f = function(c)
+                local u = tvcOpen(c.thr or 0)
+                if u ~= lastU then
+                  local a
+                  if inner then
+                    a = (u - AT.u0) * AT.A
+                  else
+                    local x = math.clamp(u, 0, 1) * (#oA - 1)
+                    local i = math.min(#oA - 2, math.floor(x))
+                    a = oA[i + 1] + (oA[i + 2] - oA[i + 1]) * (x - i)
+                  end
+                  lastU, lastC = u, HC * CFrame.fromAxisAngle(ax, a) * HCi
+                end
+                return vec and (vec(c) * lastC) or lastC
+              end
+            end
+            table.insert(M.tvc, add(mp, cc0, f and "m" or "b", { f = f, petal = H ~= nil }))
+          end
+        end
+      end
+      TAG = t0
+      return A
+    end
     for j, E in ipairs(engs) do
       if imp and imp.info.noz and not E.prop then   -- 原模型：火焰从原模型的尾喷口喷（tools/models/nozray.py 按模型量的出口、内径；deep 喷口里第一层挡着的有多深）
         local best = nozOf(E)
@@ -1057,7 +1192,25 @@ function AM.build(d, team, load)
         if not IS[nm] then nm = IS.NozL and "NozL" or "NozR" end
         tvcVec = function(c) local f = M.nozF and M.nozF[nm] return f and f(c) or CF() end
       end
-      if imp and (TVC_ON[d.id] or NOZ_ONLY[d.id]) and not E.prop and not E.flat then
+      local aft = nil   -- 这台发动机用上了精细的后段模型（aftBuild 的状态表）：喷口里不再垫发光圆片、不拼零件涡轮
+      local hasAb = d.ab and not E.cold and not E.mild
+      if AT and (TVC_ON[d.id] or NOZ_ONLY[d.id]) and not E.prop and not E.flat then
+        -- 整套喷口：外罩和原模型的喷口一样粗、前沿贴着原模型的出口往后接；里面那一套伸进原模型的喷口里（原模型自己有一层挡着的就压短）
+        local k = E.r / AT.r
+        local side = (E.x >= 0) and 1 or -1
+        local throat = V(E.x, E.y, E.z + AT.front * k)
+        local vec = nil
+        if TVC_ON[d.id] then
+          vec = function(c)
+            local th = -((c.pit or 0) * TVC_P + side * (c.rol or 0) * TVC_R)
+            return CF(throat) * CFrame.Angles(th, (c.yaw or 0) * TVC_Y, 0) * CF(-throat)
+          end
+          tvcVec = vec
+        end
+        local kz = E.deep and math.clamp((AT.front * k + E.deep - 0.12) / AT.zb, k * 0.25, k) or k
+        aft = aftBuild(throat, k, k, kz, { noz = true, vec = vec, ab = hasAb, cone = E.cdeep == nil, hot = not E.cold })
+        E = setmetatable({ z = E.z + (AT.front + AT.exit) * k }, { __index = E })   -- 火焰从新喷口的出口喷
+      elseif imp and (TVC_ON[d.id] or NOZ_ONLY[d.id]) and not E.prop and not E.flat then
         local TI, TF = tvcAsset()
         if TI then
           local T = TI.tvc
@@ -1129,7 +1282,21 @@ function AM.build(d, team, load)
       --   ③ 加力燃烧室的火焰稳定器：内外两圈 V 形槽——不开加力是暗的金属色；一开加力这两圈先烧白（点火那一下），
       --      再变成橙红一直烧着（尾焰在它后面喷出来，见下面 ab 那段的 holder）
       --   二元喷口（F-22）、螺旋桨不画；位置按原模型自己的喷口出口（E0）往里
-      if not E.prop and not E.flat and d.kind == "jet" then
+      if AT and not aft and not E.prop and not E.flat and d.kind == "jet" then
+        -- 原模型自己的喷口留着，只换喷口里面那一套：筒壁比喷口内径小一圈（0.9），从出口往里 0.3 个半径开始；
+        --   原模型喷口里自己有一层东西的（deep）：顺轴压短，塞在它前面
+        local r0 = E0.r
+        local kr = r0 * 0.9 / AT.rl
+        local inset = r0 * 0.3
+        local kz = kr
+        if E0.deep then
+          local room = E0.deep - 0.12
+          inset = math.min(inset, math.max(0.02, room - AT.zb * kr * 0.25))
+          kz = math.clamp((room - inset) / AT.zb, kr * 0.25, kr)
+        end
+        aft = aftBuild(V(E0.x, E0.y, E0.z - inset), kr, kr, kz, { noz = false, ab = hasAb, cone = E0.cdeep == nil, hot = not E0.cold })
+      end
+      if not aft and not E.prop and not E.flat and d.kind == "jet" then
         local r0, z0 = E0.r, E0.z
         -- 原模型喷口里自己有一层涡轮面 / 尾锥 / 堵头的（E0.deep：离出口多深，nozray.py 量的）：整套往外挪到它前面、按比例压短
         --   （原来一律摆在出口往里 1.75 个半径：浅的那几型被原模型自己的那层挡住看不见，或者叠在一起闪）
@@ -1174,6 +1341,63 @@ function AM.build(d, team, load)
         --      往后拉长、变粗、散掉，受月光照（不自己发光）；油门过两成半才有、越大越浓，加力时接在火焰后面；离镜头远了关掉
         local hot = { base = base, r = E.r, cold = E.cold, mild = E.mild, vec = tvcVec }   -- mild：涡扇（A-10），热芯暗一点
         local function hotItem(extra) return setmetatable(extra, { __index = hot }) end
+        if aft then
+          -- 精细的后段模型（见 aftAsset 那段说明）：不垫发光圆片。一个看不见的小零件管这台发动机烧红的块、火圈、灯（pose 里 aft 那段按油门改）
+          local lp = newPart(m, V(0.2, 0.2, 0.2), RGB(255, 255, 255), MAT.SmoothPlastic, nil, 1)
+          lp.Name = "AftHot"
+          lp.CastShadow = false
+          if hasAb then
+            local lt = Instance.new("PointLight")   -- 喷口里的火光：照亮调节片的内壁、筒壁
+            lt.Name = "AftLight"
+            lt.Color = RGB(255, 176, 96)
+            lt.Range = math.clamp(E0.r * 8, 8, 18)
+            lt.Brightness = 0
+            lt.Shadows = false
+            lt.Enabled = false
+            lt.Parent = lp
+            aft.light = lt
+            -- 火贴着稳定器的槽烧：每一圈槽一个环形出生的柔光粒子，往后拖（锁在零件上：跟着飞机走）
+            aft.rings = {}
+            local t0 = TAG
+            TAG = "eng"
+            for i, rg in ipairs(AT.fire.rings) do
+              local rr = rg.r * aft.kr
+              local hp = newPart(m, V(rr * 2, 0.05, rr * 2), RGB(255, 255, 255), MAT.SmoothPlastic, nil, 1)
+              hp.Name = "AftFire"
+              hp.CastShadow = false
+              local pe = Instance.new("ParticleEmitter")
+              pe.Name = "AftFlame"
+              pe.Texture = GLOW_TX
+              pe.LockedToPart = true
+              pe.Shape = Enum.ParticleEmitterShape.Disc
+              pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+              pe.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
+              pe.ShapePartial = 1   -- 只在最外面一圈出生：一个环
+              pe.EmissionDirection = Enum.NormalId.Top
+              local w = rg.w * aft.kr
+              local travel = (rg.z * aft.kz + AT.exit * aft.kr * 0.35) * ((i == 1) and 1 or 0.7)   -- 从槽烧到喉道一带
+              local life = 0.09
+              pe.Lifetime = NumberRange.new(life * 0.8, life * 1.2)
+              pe.Speed = NumberRange.new(travel / life * 0.85, travel / life * 1.15)
+              pe.SpreadAngle = Vector2.new(3, 3)
+              pe.Size = NumberSequence.new({ NK(0, w * 4.2), NK(1, w * 8) })
+              pe.Transparency = NumberSequence.new({ NK(0, 0.45), NK(0.5, 0.68), NK(1, 1) })
+              pe.Color = ColorSequence.new({ CK(0, RGB(255, 238, 196)), CK(0.5, RGB(255, 186, 104)), CK(1, RGB(255, 128, 60)) })
+              pe.LightEmission, pe.LightInfluence = 1, 0
+              pe.Brightness = 1.5
+              pe.Rotation = NumberRange.new(0, 360)
+              pe.Rate = 0
+              pe.Enabled = false
+              pe.Parent = hp
+              -- 零件的 +Y（粒子出生的那一面）朝机尾
+              add(hp, CF(aft.org + V(0, 0, -rg.z * aft.kz)) * CFrame.Angles(math.pi / 2, 0, 0), "b")
+              aft.rings[i] = { pe = pe, rate = (i == 1) and 280 or 140 }
+            end
+            TAG = t0
+          end
+          aft.mild = E.mild
+          table.insert(M.flames, add(lp, CF(aft.org), "ab", hotItem({ aft = aft })))
+        else
         local core = E.flat and neon(V(0.12, E.r * 0.85, E.r * 2.1), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), Enum.PartType.Block)   -- 二元喷口：扁的
           or neon(V(0.12, E.r * 1.55, E.r * 1.55), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), CYL)
         core.p.Transparency = 1
@@ -1184,6 +1408,7 @@ function AM.build(d, team, load)
           local wall = neon(V(0.1, E.r * 1.94, E.r * 1.94), base, RGB(150, 62, 30), "ab", hotItem({ wall = true }), CYL)
           wall.p.Transparency = 1
           table.insert(M.flames, wall)
+        end
         end
         if d.ab and not E.cold then
           -- 加力尾焰：几层柔边光带叠成的火、喷口的柔光、一串马赫环（见文件头「加力尾焰」）；挂在喷口出口的一个空零件上
@@ -1212,7 +1437,7 @@ function AM.build(d, team, load)
             bm.Parent = src
             return { bm = bm, a0 = a0, a1 = a1 }
           end
-          local P = { D = E.flat and r * 1.3 or r * 2, flat = E.flat, style = AM.plumeStyle(d), src = src, dia = {} }   -- 二元喷口按等面积的圆：2.1r × 0.85r
+          local P = { D = E.flat and r * 1.3 or r * 2, flat = E.flat, style = AM.plumeStyle(d), src = src, dia = {}, aft = aft ~= nil }   -- 二元喷口按等面积的圆：2.1r × 0.85r
           P.layers = { outer = strip("AbFlame", 0), mid = strip("AbFlame", 0.05), core = strip("AbCore", 0.1) }
           local gl = Instance.new("ParticleEmitter")   -- 喷口的柔光：一直待在出口、朝着镜头
           gl.Name = "AbGlow"
@@ -1255,6 +1480,7 @@ function AM.build(d, team, load)
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
           table.insert(M.plumes, P)
+          if aft then aft.plume = P end
         end
         -- 喷口正中一小股热浪（见文件头「发动机中心还有小小的热浪」）：顺着气流拉长的细丝，很淡；开不开加力都有
         if not E.cold then
@@ -1268,7 +1494,7 @@ function AM.build(d, team, load)
           pe.LockedToPart = true
           pe.EmissionDirection = Enum.NormalId.Back   -- +Z：往机尾
           pe.Orientation = Enum.ParticleOrientation.VelocityParallel   -- 顺着气流
-          pe.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 2.2) })   -- 压细、拉长：一缕一缕，不是圆团
+          pe.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, -1.4), NumberSequenceKeypoint.new(1, -2.2) })   -- 顺着气流拉长（VelocityParallel 下要负的：12-02 火星横着的那个问题），一缕一缕，不是圆团
           pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, D0 * 0.22), NumberSequenceKeypoint.new(1, D0 * 0.5) })
           pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.93), NumberSequenceKeypoint.new(0.35, 0.9), NumberSequenceKeypoint.new(1, 1) })
           pe.Color = ColorSequence.new(RGB(214, 212, 208))
@@ -1556,10 +1782,12 @@ function AM.build(d, team, load)
         box(V(0.2, ch * 0.75, 5.6), CF(s * (cw / 2 + 0.15), -0.2, -3.2), skinD, MAT.Metal, "m",
           { f = function(c) return CF(0, 0, (c.door or 0) * 5.4) end })
         box(V(0.08, 1.4, 1.6), CF(s * (cw / 2 + 0.26), 0.8, -3.2), GLASS, MAT.Glass, "m", { f = function(c) return CF(0, 0, (c.door or 0) * 5.4) end })   -- 门上的窗
-        -- 舱门机枪
-        local gpz = d.door.z
-        box(V(0.25, 0.25, 3.6), CF(s * (cw / 2 + 0.9), 0.4, gpz) * CFrame.Angles(0, s * rad(90), 0), DARK, MAT.Metal)
-        box(V(0.4, 1.4, 0.4), CF(s * (cw / 2 + 0.5), -0.3, gpz), STEEL, MAT.Metal)
+        -- 舱门机枪（没有舱门机枪的不画：直-9W / 9WA 的 AirDefs 没写 door——原来照样取 d.door.z，零件拼的直-9 一搭就报错；武器测试场每一型都摆出来才看到）
+        if d.door then
+          local gpz = d.door.z
+          box(V(0.25, 0.25, 3.6), CF(s * (cw / 2 + 0.9), 0.4, gpz) * CFrame.Angles(0, s * rad(90), 0), DARK, MAT.Metal)
+          box(V(0.4, 1.4, 0.4), CF(s * (cw / 2 + 0.5), -0.3, gpz), STEEL, MAT.Metal)
+        end
       end
       local tz = cl * 0.35
       local T = d.tail
@@ -1968,6 +2196,65 @@ function AM.pose(M, cf, c, now, world)
           local col = RGB(150, 58, 26):Lerp(RGB(196, 84, 36), ab):Lerp(RGB(210, 96, 40), 0.25 + 0.25 * math.sin((now or 0) * 23 + r))
           if it.p.Color ~= col then it.p.Color = col end
         end
+      elseif it.aft then   -- 精细的后段模型：烧红的块、槽后面的火圈、喷口里的灯（见 aftAsset 那段说明）
+        out = cf * it.cf0
+        local A = it.aft
+        local on = ab > 0.01
+        if on and not A.on then A.onT = now or 0 end
+        A.on = on
+        local near = M.near == true
+        -- 按档改（状态没变一个属性都不碰）：开着加力——加力 20 档、点着那一下 6 档、火光一跳一跳 4 档（近处才跳）；不开——油门每 5% 一档
+        local key
+        local fl, fk = 1, 1
+        if on then
+          fl = math.clamp(((now or 0) - (A.onT or 0)) / 0.35, 0, 1)
+          local q = near and math.floor((math.sin((now or 0) * 29 + A.ph) + math.sin((now or 0) * 47 + A.ph * 1.7)) * 0.9 + 0.5) or 0   -- −2 ～ 2
+          fk = 1 + q * 0.045
+          key = math.floor(ab * 20 + 0.5) * 256 + math.floor(fl * 6 + 0.5) * 16 + (q + 2) * 2 + (near and 1 or 0)
+        else
+          key = -1 - math.floor(math.clamp((t - 55) / 45, 0, 1) * 9 + 0.5)
+        end
+        if key ~= A.key then
+          A.key = key
+          local lowQ = AM.lowQ()
+          local Hh, Hc, Hl = A.hot.HolderGlow, A.hot.ConeGlow, A.hot.LinerGlow
+          if on then
+            if Hh then   -- 稳定器的槽：点着那一下烧白，之后黄白
+              Hh.p.Transparency = 1 - Hh.a * math.min(1, (0.62 + 0.38 * ab) * fk)
+              Hh.p.Color = RGB(255, 250, 240):Lerp(Hh.col, fl)
+            end
+            if Hc then
+              Hc.p.Transparency = 1 - Hc.a * math.min(1, (0.5 + 0.5 * ab) * fk)
+              Hc.p.Color = Hc.col
+            end
+            if Hl then Hl.p.Transparency = 1 - Hl.a * math.min(1, (0.3 + 0.7 * ab) * fk) end
+          else
+            if Hh then Hh.p.Transparency = 1 end
+            if Hl then Hl.p.Transparency = 1 end
+            if Hc then   -- 军推：尾锥一点暗红（涡扇更暗）
+              local kq = math.clamp((t - 55) / 45, 0, 1) * (A.mild and 0.6 or 1)
+              Hc.p.Transparency = 1 - 0.42 * kq
+              Hc.p.Color = RGB(150, 50, 24)
+            end
+          end
+          if A.light then
+            local lon = on and near
+            if A.light.Enabled ~= lon then A.light.Enabled = lon end
+            if lon then A.light.Brightness = (1.4 + 3 * ab) * fk end
+          end
+          for _, rg in ipairs(A.rings or {}) do
+            local ron = on and near and not lowQ
+            if rg.pe.Enabled ~= ron then rg.pe.Enabled = ron end
+            if ron then
+              local rate = math.floor(rg.rate * (0.5 + 0.5 * ab) / 20 + 0.5) * 20
+              if rg.rateNow ~= rate then
+                rg.rateNow = rate
+                rg.pe.Rate = rate
+              end
+            end
+          end
+        end
+        tr = 1
       elseif it.haze then   -- 喷口正中的热浪：油门过三成才有、越大越多；离镜头远了、挂载编辑器里不放
         out = cf * b0 * CF(0, 0, it.hazeD * 0.15)
         local want = (M.near == true) and t > 30 and not AM.lowQ()   -- 发动机打坏、没油：Fly.lua 把油门当 0；画质低不放

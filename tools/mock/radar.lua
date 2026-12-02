@@ -113,8 +113,13 @@ st.wi = slot
 st.lock, st.lockT, st.rdSel = nil, 0, nil
 R.run(1)
 check(st.lock == nil, "侧飞的目标锁不上")
+-- 12-01 深夜（用户「那个雷达跟摆设一样」）：Y 先锁准星附近雷达看得见的（Radar.lua G.radarAcquire），不用等波束扫到、不用先按 R——
+--   所以这里把它摆回正前方、照旧横着飞（视线上的速度是 0：置零，雷达真看不见）：锁不上，提示也说是侧着飞被滤掉了
+--   （原来它已经横着飞出去十来度、视线上有了速度，雷达其实看得见，只是亮点暗掉了，提示「雷达屏上没有目标」）
+setFoe(p0 + V3(0, 0, -5000), V3(220, 0, 0))
+T.runUntil(function() return C.radarSees(st, fem) == false end, 1)
 altKey(Enum.KeyCode.F)
-check(st.lock == nil and #T.texts(C.T("rd.noTgt")) > 0, "雷达屏上没有：Y 锁不上，提示「雷达屏上没有目标」")
+check(st.lock == nil and st.rdLock == nil and #T.texts(C.T("rd.whyNotch")) > 0, "正前方侧着飞（置零）：Y 锁不上，提示侧着飞被雷达滤掉了")
 setFoe(p0 + V3(0, 0, -5000), V3(0, 0, 220))
 local onScope = T.runUntil(function() return C.radarHas(st, fem) end, 3)
 check(onScope, "迎头飞来：扫到了，雷达屏上有它")
@@ -394,8 +399,9 @@ T.key(Enum.KeyCode.Left, true)
 R.run(0.5)
 T.key(Enum.KeyCode.Left, false)
 R.run(1 / 30)
-check(math.abs(zl.Position.X.Scale) < 0.01 and math.abs(zr.Position.X.Scale - 0.5) < 0.01,
-  string.format("屏上扫描区的两条竖线在 −60°、0°（%.2f、%.2f）", zl.Position.X.Scale, zr.Position.X.Scale))
+-- 12-02 起是扇形屏：扫描区两边是从顶点出去的辐条，方位 a 的辐条转角 = a − 90°
+check(math.abs(zl.Rotation + 150) < 1 and math.abs(zr.Rotation + 90) < 1,
+  string.format("屏上扫描区的两根辐条在 −60°、0°（转角 %.0f°、%.0f°）", zl.Rotation, zr.Rotation))
 placeFoe(-45, 0, 6000)
 check(T.runUntil(function() return C.radarHas(sF, fem) end, 5), "左前方 45°：挪过去的扫描区扫到了")
 placeFoe2(-50, 20, 6500)   -- 另一架：扫描区外（扫描区只到地平线上 9° 多，它在上面 20°）、万向架里，一直没扫到过

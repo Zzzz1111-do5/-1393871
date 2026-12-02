@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——一张图一个服务器（用户 11-28「能不能这样 训练场 还有各种地图单独做成一个服务器」）
 --   Roblox 的一个游戏（体验）里可以有好几个地点（place），每个地点开自己的服务器；这些地点用同一份地点文件（同一套脚本），
 --   按地点的名字认自己是哪一种（Studio 的「资源管理器 → 地点」里起名，再把同一份地点文件分别发布到每个地点）：
@@ -17,7 +18,7 @@ local Places = {}
 -- 地点名里的字 → 哪一种（先认训练场：「雪山训练场」是训练场）
 local WORDS = {
   { "range", { "训练场", "訓練場", "试驾", "試駕", "range", "training", "testdrive", "test drive" } },
-  { "snow", { "雪山", "snow" } },
+  { "hoggar", { "阿哈加尔", "哈加尔", "hoggar", "ahaggar", "雪山", "snow" } },   -- 原来叫「雪山」的地点照样开这张（12-01 雪山换成阿哈加尔）
 }
 function Places.roleOfName(name)
   if type(name) ~= "string" then return nil end
@@ -112,7 +113,7 @@ function Places.init(G)
   -- 这一种服务器开哪张图（nil = 投票）
   function G.placeMap()
     local r = G.placeRole
-    if r == "range" then return Config.RangeMap or "snow" end
+    if r == "range" then return Config.RangeMap or "hoggar" end
     if r ~= "all" and Map.profile(r) then return r end
     return nil
   end
@@ -224,6 +225,8 @@ function Places.init(G)
       G.try("传送来试驾", G.ACT.testDrive, P, td.td)
     elseif type(td.battle) == "string" and G.ACT.matchJoin then
       G.try("传送来开战", G.ACT.matchJoin, P, td.battle)
+    elseif td.arm == true and G.ACT.armoryEnter then   -- 武器测试场（Armory.lua）
+      G.try("传送来武器测试场", G.ACT.armoryEnter, P)
     end
   end
   Players.PlayerAdded:Connect(function(pl) task.spawn(arrived, pl) end)

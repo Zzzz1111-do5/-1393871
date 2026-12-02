@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——载具内饰：车里按真实布局拼出来的乘员舱，坐在乘员位上看（对标 Steel Beasts），也能拿来拍电影
 --   用户 11-21：所有载具一比一还原内饰和里面所有功能性的东西（屏幕等），全部看 Steel Beasts，每个坦克现实中的内部结构；要拿去拍电影
 --   按键（开坦克时）：F2 驾驶员、F3 炮长、F4 车长、F5 装填手（车外按就进车内那个位）；车里 C 换下一个乘员位、最后回车外（11-27 起车外的 C 是望远镜）；炮长位上 Shift 进主瞄准镜；
@@ -1793,7 +1795,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   end
   local LOOKS = {
     day = { -0.1, 0.10, 0.0, RGB(255, 255, 255) }, whot = { -1, 0.45, -0.32, RGB(225, 225, 225), Color3.new(1, 1, 1) },
-    bhot = { -1, 0.25, 0.22, RGB(235, 235, 235), Color3.new(0, 0, 0) }, nv = { -1, 0.35, 0.10, RGB(120, 255, 140) },
+    bhot = { -1, 0.25, 0.22, RGB(235, 235, 235), Color3.new(0, 0, 0) }, nv = { -1, 0.35, 0.10, RGB(236, 238, 240) },   -- 夜视黑白（12-02 起不发绿）
     -- 昼光镜（CROWS 摄像头、辅助瞄准镜、潜望镜）夜里用（用户 11-22：「坦克第三人称驾驶开镜全屏都是黄色」——夜视仪的增亮还留着、
     --   昼光档颜色照原样，沙漠的沙子过曝成满屏的黄）：夜里看出去暗、发灰、偏冷，跟真的昼光镜在夜里一样只看得清个轮廓
     dayN = { -0.7, 0.12, -0.05, RGB(212, 220, 236) },
@@ -2002,7 +2004,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
     local u = math.min(vp.X, vp.Y)
     -- 昼光镜的黑分划、黑字：夜里画面是暗的（LOOKS.dayN），黑的看不见，换成浅色
     local dayLit = o.look == "day" and not (G.isNight and G.isNight())
-    local col = (o.look == "bhot") and RGB(20, 20, 20) or ((o.look == "nv") and RGB(190, 255, 190) or (dayLit and RGB(30, 30, 30) or RGB(235, 240, 235)))
+    local col = (o.look == "bhot") and RGB(20, 20, 20) or ((o.look == "nv") and RGB(236, 240, 238) or (dayLit and RGB(30, 30, 30) or RGB(235, 240, 235)))
     if o.ret == "crows" or o.ret == "rear" then col = RGB(240, 240, 240) end
     if (o.ret == "gas" or o.ret == "gascn") and dayLit then col = RGB(20, 20, 20) end
     ret.Size = UDim2.fromOffset(0, 0)
@@ -2235,6 +2237,15 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
           for i = 0, N - 1 do
             if (P[j][i] - P[j][i + 1]).Magnitude > 1e-4 then tri({ j, i }, { j, i + 1 }, { j + 1, i + 1 }) end
             if (P[j + 1][i] - P[j + 1][i + 1]).Magnitude > 1e-4 then tri({ j, i }, { j + 1, i + 1 }, { j + 1, i }) end
+          end
+        end
+        -- 可改的网格复制成固定大小的（Roblox 客户端可改网格的内存只够八份左右，12-01 远处地形网格 HoggarFar 也要用）
+        do
+          local fixed = nil
+          pcall(function() fixed = AS:CreateEditableMeshAsync(Content.fromObject(em)) end)
+          if fixed then
+            em:Destroy()
+            em = fixed
           end
         end
         local part = AS:CreateMeshPartAsync(Content.fromObject(em))

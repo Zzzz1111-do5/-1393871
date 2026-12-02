@@ -31,7 +31,7 @@ local MODEL = { t80u = "t80u", t80b = "t80u", t80bvm = "t80u", bmp1 = "bmp1", le
   m551 = "m551", t72ural = "t72b3", t72a = "t72b3", t72b = "t72b3", leo2a7v = "leo2a7v", type10 = "type10",
   -- D 第二批（用户 11-25「还有很多没有建模」）：T-64A / T-64B、74 式 / 74 式改
   t64a = "t64", t64b = "t64", type74 = "type74", type74g = "type74",
-  gepard1a1 = "gepard", gepard1a2 = "gepard", bmp2 = "bmp2", bmp2m = "bmp2",
+  gepard1a1 = "gepard1a2", gepard1a2 = "gepard1a2", bmp2 = "bmp2", bmp2m = "bmp2",   -- 猎豹 12-02 换成 OUTPISTON 的模型（gepard1a2.glb；原来的 gepard 留给没重导的地点）
   -- 11-27 拆开重叠的版本（用户「把重叠的版本拆开（M1A2 / SEP / SEPv3 等）」）：科技树原来写 base 的地面车有了自己的型号，模型借同族的
   m1 = "m1a1i", m1ip = "m1a1i", m1a1hc = "m1a1i", m1a2base = "m1a2dc", m1a2sep = "m1a2dc", m1a2sep3 = "m1a2dc",
   m60 = "m60a3", m60a1rise = "m60a3", leo1a1a1 = "leo1", leo2a0 = "leo2a6", leo2a5 = "leo2a6",
@@ -121,7 +121,8 @@ do
       n = n + 1
       G.treeRoundBr = function() return it.br end
       local ok, got = pcall(G.treePickAi, TEAM[it.nat], d.cat, function(id) return G.aiVehUsable(id) and id == it.play end)
-      if not (ok and got == it) then table.insert(miss, k .. "（" .. tostring(ok and (got and got.key) or got) .. "）") end
+      -- 挑到同一车型就算对（12-02：中、俄两系的 T-80U 是同一个车型 t80u，一队里两系都在时随机挑到哪一系的都对——原来只认这一项，时过时不过）
+      if not (ok and got and got.play == it.play) then table.insert(miss, k .. "（" .. tostring(ok and (got and got.key) or got) .. "）") end
     end
   end
   G.treeRoundBr = br0

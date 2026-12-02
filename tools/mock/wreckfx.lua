@@ -12,12 +12,15 @@ local check = T.check
 local VEH = TEST_ARGS:match("veh=(%w+)") or "t90m"
 
 local G = T.boot()
+-- 12-02 起残骸 10 秒收走（Config.Wt.wreckKeep）：这里测的是残骸烧几分钟的样子，留着不收
+G.Config.Wt = G.Config.Wt or {}
+G.Config.Wt.wreckKeep = 600
 G.fortsHold = true
 G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local me = T.join("P1", 8301, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]

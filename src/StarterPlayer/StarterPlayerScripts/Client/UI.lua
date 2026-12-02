@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——界面：部署（兵种卡片 + 地图上点出生点 + 出击）、战斗中的顶栏（时间、5 个据点）、血条、小地图、
 --   击杀信息、屏幕中间的大字、底部提示、战况表（Tab）、结算画面、出错红条；所有文字按 G.lang 中英切换
 local Players = game:GetService("Players")
@@ -302,11 +303,27 @@ function UI.init(G)
   errBar.Visible = false
   errBar.ZIndex = 50
   local errs = {}
+  local errSeq = 0
+  local errWarned = {}   -- 同一句只往输出窗口 warn 一次（12-02 测试员复核：客户端接住的错只进这条红条，12 秒收起后就查不到了）
   function G.showError(msg)
-    table.insert(errs, 1, tostring(msg))
+    local m0 = tostring(msg)
+    if not errWarned[m0] then
+      errWarned[m0] = true
+      warn("[全面大战场] " .. m0)
+    end
+    table.insert(errs, 1, m0)
     while #errs > 3 do table.remove(errs) end
     errBar.Text = table.concat(errs, "\n")
     errBar.Visible = true
+    -- 十二秒没有新的就收起来（12-02 测试员：原来一显示就整局挂在屏幕顶上；原文照旧在 Output 里）
+    errSeq += 1
+    local my = errSeq
+    task.delay(12, function()
+      if errSeq == my then
+        errBar.Visible = false
+        table.clear(errs)
+      end
+    end)
   end
 
   local loading = frame(gui, UDim2.fromScale(1, 1), nil, RGB(10, 14, 18), 0)

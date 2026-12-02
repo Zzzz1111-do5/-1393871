@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——导弹视角
 --   用户 11-25「我发射导弹就不要加那个导弹视角小窗了 而是按一个键可以第三人称看跟踪我的导弹就像战雷那样」：
 --   发射以后不再自动弹小窗，屏幕下方提示「L 跟踪导弹」；按 L 镜头切到导弹后上方跟着飞（第三人称，追尾），
@@ -202,7 +203,15 @@ function MslCam.init(G)
   hint.TextStrokeTransparency = 0.5
   hint.Visible = false
   hint.Parent = hintGui
-  local follow = nil   -- { id, sm 平滑后的镜头位置, look, endAt }
+  -- 跟着导弹飞的时候画面下方一行：弹名 · 马赫数 / 公里每时（12-01 晚「观察导弹视角……主要在视觉效果上」：战雷的武器镜头下面写着弹和速度）
+  local info = hint:Clone()
+  info.Name = "Info"
+  info.Size = UDim2.fromOffset(340, 24)
+  info.Position = UDim2.new(0.5, 0, 1, -118)
+  info.TextSize = 14
+  info.BackgroundTransparency = 0.5
+  info.Parent = hintGui
+  local follow = nil   -- { id, sm 平滑后的镜头位置, look, endAt, yaw, pitch }
   local hintUntil = 0
   function G.mslFollowHint()
     hintUntil = os.clock() + 4
@@ -214,15 +223,32 @@ function MslCam.init(G)
   G.mslFollowing = function() return follow ~= nil end
   UIS.InputBegan:Connect(function(io, gp)
     if gp or io.KeyCode ~= Enum.KeyCode.L then return end
-    if follow then follow = nil return end
+    if follow then
+      local s0 = G.flyingShots and G.flyingShots[follow.id]
+      if s0 then s0.camFollow = nil end
+      follow = nil
+      info.Visible = false
+      return
+    end
     local s = liveShot()
     if s then
-      follow = { id = cur.id, last = s.p, dir = (s.v and s.v.Magnitude > 1) and s.v.Unit or Vector3.new(0, 0, -1) }
+      follow = { id = cur.id, last = s.p, dir = (s.v and s.v.Magnitude > 1) and s.v.Unit or Vector3.new(0, 0, -1), yaw = 0, pitch = 0,
+        L = (s.half and s.half * 2) or 10, w = s.w }
+      s.camFollow = true   -- MslSmoke：跟着看的这一枚不撒烟团（不然镜头钻在自己的烟里：一条白带、还卡）
       hint.Visible = false
     end
   end)
-  pcall(function()
-    RunService:BindToRenderStep("IAMslFollow", Enum.RenderPriority.Last.Value + 5, function(dt)
+  -- 跟着导弹的镜头（12-03 用户「按l跟着导弹的时候 导弹是一下一下往前走的 不顺滑」）：原来在渲染步骤最后（Last + 5）按弹的位置摆，
+  --   弹本身在每帧的主循环（Fx.lua stepShots）里挪——两边谁先谁后不一定，镜头和弹差出一帧（一秒两千多格的弹，一帧几十格），帧时间一抖就一顿一顿。
+  --   现在镜头在主循环里紧跟着 Fx 算（G.stepMslCam，和弹挪到的位置是同一帧），渲染步骤最后只把算好的再摆一次（压住别的镜头）
+  local function applyCam()
+    local cam = workspace.CurrentCamera
+    if not cam or not follow or not follow.camCF then return end
+    if cam.CameraType ~= Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Scriptable end
+    cam.CFrame = follow.camCF
+    if cam.FieldOfView ~= 55 then cam.FieldOfView = 55 end
+  end
+  local function followStep(dt)
       if hint.Visible and os.clock() > hintUntil then hint.Visible = false end
       if not follow then return end
       local s = G.flyingShots and G.flyingShots[follow.id]
@@ -233,20 +259,48 @@ function MslCam.init(G)
       elseif not follow.endAt then
         follow.endAt = tNow + 1.5   -- 弹没了：在落点停一秒半
       end
-      if follow.endAt and tNow >= follow.endAt then follow = nil return end
+      if follow.endAt and tNow >= follow.endAt then
+        follow = nil
+        info.Visible = false
+        return
+      end
       local cam = workspace.CurrentCamera
       if not cam then return end
       local dir = follow.dir
+      -- 战雷的武器镜头（12-01 晚「观察导弹视角……主要在视觉效果上」）：贴着弹后上方，弹和尾焰、尾烟占画面一大块（原来固定在后面 26 格、
+      --   上面 7 格：十来格长的弹在画面里只剩一小截）；离多远按弹长；按住右键拖着绕弹转（松开停在那个角度，再按 L 收）
+      -- 12-02 用户「导弹视角我要能移动视野」：鼠标直接绕着弹转（不用按住右键）；飞机 / 炮塔这时不吃鼠标（Fly / Drive 看 G.mslFollowing）
+      do
+        local md = (G.mouseDelta and G.mouseDelta(false)) or UIS:GetMouseDelta()
+        follow.yaw = follow.yaw - md.X * 0.006
+        follow.pitch = math.clamp(follow.pitch - md.Y * 0.006, -1.2, 1.2)
+      end
+      local L = follow.L or 10
+      local back, up = L * 1.7 + 4, L * 0.3 + 1.5
+      local base = CFrame.lookAt(Vector3.zero, dir)   -- 弹的朝向：+Z 朝后、+Y 朝上
+      local orbit = base * CFrame.Angles(0, follow.yaw, 0) * CFrame.Angles(follow.pitch, 0, 0)
+      local wantOff = orbit:VectorToWorldSpace(Vector3.new(0, up, back))
       -- 镜头相对弹的位置平滑（原来按世界坐标插值：弹一秒飞两千多格，镜头拖在后面一两百格，看着像没跟上）
-      local wantOff = -dir * 26 + Vector3.new(0, 7, 0)
       follow.off = follow.off and follow.off:Lerp(wantOff, math.min(1, dt * 10)) or wantOff
-      cam.CameraType = Enum.CameraType.Scriptable
-      cam.CFrame = CFrame.lookAt(follow.last + follow.off, follow.last + dir * 30)
-      cam.FieldOfView = 62
+      follow.camCF = CFrame.lookAt(follow.last + follow.off, follow.last + dir * L * 1.5)
+      applyCam()
+      -- 下面一行：弹名 · 马赫数 / 公里每时（弹没了就停在最后那个数）
+      if s and s.v then
+        local mps = s.v.Magnitude / 2.8
+        local name = G.T and follow.w and G.T("aw." .. follow.w) or ""
+        if name == ("aw." .. tostring(follow.w)) then name = "" end
+        info.Text = string.format("%s%sM %.1f · %d km/h", name, (name ~= "") and " · " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
+        info.Visible = true
+      end
+  end
+  pcall(function()
+    RunService:BindToRenderStep("IAMslFollow", Enum.RenderPriority.Last.Value + 5, function()
+      if follow then applyCam() end
     end)
   end)
 
-  function G.stepMslCam()
+  function G.stepMslCam(dt)
+    followStep(dt or 1 / 60)
     if not cur then return end
     if cur.done then
       if os.clock() >= cur.endAt then

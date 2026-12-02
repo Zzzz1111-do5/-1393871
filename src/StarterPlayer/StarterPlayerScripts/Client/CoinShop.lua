@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——金币充值（R 币买金币；用户 11-28「你做个金币充值界面好了收robux」，服务器 Shop.lua）
 --   一个窗口：标题「金币充值」、现有多少金币；一排五档（Config.CoinPacks）：一摞金币、到账多少、「赠送 +N」、价钱（R$，优先显示 Roblox 查到的真价钱）、
 --   「购买」——点了服务器弹 Roblox 的购买框（buyCoins），付完钱 Roblox 调服务器的 ProcessReceipt，金币到账、弹「已到账」

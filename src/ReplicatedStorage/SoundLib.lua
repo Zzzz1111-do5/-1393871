@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——真录音（用户 11-21：声音要逼真，「你来处理声音找音源」）
 --   都是 Roblox 创作者商店里公开的音频（任何游戏都能直接用，不用自己上传），挑的是认证创作者上传、名字写清楚是什么的：
 --   · ProSoundEffects：Roblox 2022 年买下授权、免费给所有游戏用的专业音效库（步枪、爆炸、子弹呼啸、跳弹、金属撞击、音爆）
@@ -97,12 +98,64 @@ return {
 	--   30～300 赫兹占一半多）——一发一发按射速放，口径越大放得越慢越低沉；同上面 rifle 那四条
 	bmg50 = { ids = { 9118173739, 9118173999, 9118173988, 9118173992 }, vol = 1, s = { 0.98, 1.02 }, len = 3.4,
 		src = "ProSoundEffects：Rifle Single Shots 1–4（Barrett M82 .50 Cal, Single Shots）" },
+	-- 高射速航炮（M61、GAU-8、GSh-6-23、GSh-30-2、加特林机枪……；用户 12-01「航炮声音也不一样」，照战雷——战雷的航炮是一声连成片的
+	--   「嗡——」/「brrrt」，松开有一截回声；原来这里循环的是 Roblox 自带爆炸声起爆的那一小段，像电锯）：加特林的整段连发录音
+	--   （一秒 44 发上下，带金属的回响）——按住时循环其中整数发的那一段，松开放最后一发起到回声完的那截（cut，同 mg762）；rps 录音里一秒几发。
+	--   Fx.lua G.gunLoop：按这门炮的射速叠 1～3 份、错开相位（83 发 / 秒的 M61 = 两份各 41 发 / 秒），口径大的放慢（GAU-8 更低沉）。
+	--   分析同 mg762：下载 Ogg、按包络找连发那一段、自相关定周期（40 个周期上对准）、48 kHz 上对过零点
+	minigun = { ids = { 9116922771, 9116922863, 9116922884 }, vol = 1, s = { 1, 1 }, len = 6.1,
+		rps = { [9116922771] = 44.28, [9116922863] = 44.78, [9116922884] = 44.25 },
+		cut = { [9116922771] = { loop = { 0.57244, 2.765 }, tail = 3.74058, len = 6.04 },
+			[9116922863] = { loop = { 0.55219, 2.72335 }, tail = 3.61215, len = 5.83 },
+			[9116922884] = { loop = { 0.57225, 3.34683 }, tail = 3.77258, len = 5.96 } },
+		src = "ProSoundEffects：Minigun Metallic Reflections 1–3" },
 	missile = { ids = { 509177476, 101663861280893 }, vol = 1.3, s = { 0.95, 1.05 }, len = 5,
 		src = "ZuluCenturion：SeaRAM missile launch；ii1_z：ATGM Launch (Stugna-P) Missile" },
 	-- 子弹从耳边飞过、跳弹、打在金属上、音爆
 	whiz = { ids = { 9113634361, 9113634444 }, vol = 0.8, s = { 0.95, 1.1 }, len = 1, src = "ProSoundEffects：Bullet Whiz 1、Bullet Whiz 2" },
 	ric = { ids = { 9118168320, 9118168273, 9118168291 }, vol = 0.9, s = { 0.92, 1.08 }, len = 1, src = "ProSoundEffects：Rico Bullet Whiz 1–3" },
 	metalHit = { ids = { 9116684733, 9116684830 }, vol = 0.9, s = { 0.9, 1.1 }, len = 1, src = "ProSoundEffects：Metal Impacts 1、Metal Impacts 3" },
+	-- 命中 / 击毁的提示音（用户 12-02「击中和击杀音效太ai了 没有设计感」——原来打中是 Roblox 自带的音量滑块「嗒」拉快两倍半，
+	--   击毁是同一个「嗒」拉快成两声往上的「叮」，开飞机打下来是两声正弦波「嘀嘀」：一听就是合成的）。
+	--   全换成下载下来量过的 ProSoundEffects 录音（包络、起音、频段、泛音都量过），KillFx.lua 按用途叠层；eq { 低, 中, 高 } 分贝、echo 同 Fx.lua 的 SFX：
+	--   · 打中：一记短促厚实的「啪」（hitBody：金属盾牌挨的一拳，起音 2～8 毫秒、0.15 秒散完、400～1500 赫兹为主）
+	--     + 一下清脆的「叮」（hitTink：大锤砸 5 英尺工字钢那一下的头 0.12 秒，拉快 1.28 倍——主音 1555 赫兹到两千赫上下，切掉低音）——
+	--     合起来 0.13 秒；机枪连着打中，后面几下轻一点（KillFx）
+	--   · 爆头：再加铁砧的「叮」（headTing：3.2 千赫干净的余振，0.4 秒散完）
+	--   · 击毁（车辆、飞机、工事；没有步兵）：金属罐里录的一记深沉的「咚」（killBoom，80～180 赫兹）+ 低频冲击（killSub，Big Low-End 3 只截一记）
+	--     + 铁皮柜挨撞的「哐」（killClang，200 赫兹的共鸣）+ 工字钢的长余振「铛——」（killRing，1144 / 1555 / 2080 赫兹三个泛音）
+	--     + 晚 70 毫秒铁砧往上一个五度的「叮」（killTing：放慢到 0.728 倍，主音 3203 → 2332 赫兹 = 工字钢 1555 的 1.5 倍；
+	--       铁砧 1568 赫兹那个泛音放慢以后是 1141，正好落在工字钢的 1144 上，不打架）
+	--   · 连杀（Juice 的横幅）：接着往上——铁砧再高到工字钢的八度、大十度（streak：同一条录音变速）
+	--   · 奖励到账：几枚硬币撒在水泥地上的「叮叮当当」（coins，截头 0.6 秒）
+	hitBody = { ids = { 9119073329, 9119073088, 9119073599, 9119073845 }, vol = 0.55, s = { 1.12, 1.2 }, len = 0.3, eq = { -6, 0, 2 },
+		src = "ProSoundEffects：Shield Impacts 8、6、12、16（Crashes - Metal：Shield Impacts, Punches）" },
+	hitTink = { ids = { 9125672731, 9125672726, 9125672562 }, vol = 0.33, s = { 1.25, 1.31 }, len = 1.5, eq = { -20, 0, 0 },
+		reg = { [9125672731] = { 0, 0.12, 0.08 }, [9125672726] = { 0, 0.12, 0.08 }, [9125672562] = { 0, 0.12, 0.08 } },
+		src = "ProSoundEffects：Metal Impact Sledge Hammer Hits On 5 Ft I-Beam 14、13、9（Impact, Metal Ring Off）" },
+	headTing = { ids = { 9113133597, 9113133466 }, vol = 0.5, s = { 0.96, 1.0 }, len = 0.75, eq = { -20, 0, 0 },
+		reg = { [9113133597] = { 0, 0.4, 0.22 }, [9113133466] = { 0, 0.4, 0.22 } },
+		src = "ProSoundEffects：Anvil Hits Ringing Metal Clinks Blacksmith 6、4（Sharp Dinging Impact）" },
+	killBoom = { ids = { 9116887596 }, vol = 0.25, s = { 0.96, 1.0 }, len = 2.05, eq = { 2, 0, -6 }, reg = { [9116887596] = { 0.245, 1.05, 0.45 } },
+		src = "ProSoundEffects：Metal Tank Impact 1（Recorded from Inside, Drum Banging and Booming）" },
+	killSub = { ids = { 9113436052 }, vol = 0.4, s = { 0.98, 1.02 }, len = 7, eq = { 3, -3, -20 }, reg = { [9113436052] = { 0.235, 0.85, 0.4 } },
+		src = "ProSoundEffects：Big Low-End Impacts 3（Resonant Hit）" },
+	killClang = { ids = { 9125667969 }, vol = 0.45, s = { 1.03, 1.07 }, len = 2.26, eq = { -8, 2, 0 }, reg = { [9125667969] = { 0.225, 0.8, 0.35 } },
+		src = "ProSoundEffects：Metal File Cabinet Body Impact Ringy Resonance 8" },
+	killRing = { ids = { 9125672731 }, vol = 0.42, s = { 0.995, 1.005 }, len = 1.5, eq = { -20, 0, 0 }, echo = { 0.09, 0.22, -14 },
+		reg = { [9125672731] = { 0, 1.0, 0.5 } }, src = "ProSoundEffects：Metal Impact Sledge Hammer Hits On 5 Ft I-Beam 14" },
+	killTing = { ids = { 9113133597 }, vol = 0.45, s = { 0.726, 0.73 }, len = 0.75, eq = { -20, 0, 0 }, reg = { [9113133597] = { 0, 0.45, 0.3 } },
+		src = "ProSoundEffects：Anvil Hits Ringing Metal Clinks Blacksmith 6" },
+	-- 防空车雷达开机 / 关机（AaFcs.lua，12-02 用户「没有雷达开机关机这个机制」）：开机——巨型伺服电机接合的「咔嗒、哐」接着 216 赫兹的电机嗡声
+	--   慢慢散（天线转起来；截 2.5 秒、最后一秒淡出）；关机——电机减速断电的呼——咔（1 秒）
+	radarUp = { ids = { 9114583503, 9114583506 }, vol = 0.5, s = { 1.0, 1.06 }, len = 4.9,
+		reg = { [9114583503] = { 0.1, 2.6, 1.0 }, [9114583506] = { 0.3, 2.8, 1.0 } },
+		src = "ProSoundEffects：Giant Servo Motor Powering Up 2、1（Engaging and Disengaging, Clicking Clunks）" },
+	radarDown = { ids = { 9117870863 }, vol = 1.1, s = { 0.96, 1.04 }, len = 1.02,
+		src = "ProSoundEffects：Power Down 4（Decelerating Motor, Airy Humming, Clicking）" },
+	coins = { ids = { 9113849651, 9113849910 }, vol = 0.5, s = { 1.0, 1.08 }, len = 1.4, eq = { -12, 0, 0 },
+		reg = { [9113849651] = { 0, 0.62, 0.25 }, [9113849910] = { 0, 0.6, 0.2 } },
+		src = "ProSoundEffects：Coin Throws 3、4（Concrete, Quarters, Pennies, Multiple Coins）" },
 	sonic = { ids = { 9119382258, 9119382493 }, vol = 2, s = { 0.95, 1.02 }, len = 6, src = "ProSoundEffects：Sonic Boom 1" },
 	-- 近处爆炸以后的耳鸣（Shock.lua）：创作者商店里没有认证创作者的耳鸣，挑了名字写清楚、自带淡出的这一条；载不下来就不响
 	earRing = { ids = { 9069161602 }, vol = 0.7, s = { 0.98, 1.02 }, len = 8, src = "Lvaic：Ear Ringing (Fade)" },

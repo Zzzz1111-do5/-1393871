@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——战雷式坦克界面（用户 11-24 夜「把整个游戏做成战雷」②：坦克战雷化）
 --   电脑上开坦克时 VehHud 的 stepTank 每帧调 G.wtTankStep，原来 MWT 那套（右下全息车、六边形弹种钮、∧ 准星、车旁的车速牌）收起：
 --   · 准星：炮现在指的地方一个圆（中心一点、左右下三道刻度），颜色就是战雷的穿深指示——照服务器 Wt.lua 同一套算
@@ -20,7 +22,6 @@ function WtTank.init(G)
   local BAL = require(RS:WaitForChild("Ballistics"))
   local TM = require(RS:WaitForChild("TankMods"))   -- 爆反种类（穿深指示扣爆反，同服务器 Era.lua）
   local V2, UD2 = Vector2.new, UDim2.new
-  local CF = CFrame.new
   local RGB = Color3.fromRGB
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
@@ -156,6 +157,44 @@ function WtTank.init(G)
     return (inst and inst.Parent == ents) and inst or nil
   end
   local wq = {}   -- 给 WtDamage 查弹的：{ ammo 弹种键, id 武器号, kind }（同服务器那份武器表认弹的办法）
+  -- 真外形（12-01，WtDamage.hitPlate，同服务器 Ents.lua G.castThrough）：射线碰到战雷式的车（Ents 里有 WtC 的）的命中盒（Root、车体 / 炮塔命中盒）
+  --   不算——按这辆车的真外形看打没打着装甲板；没打着（盒子里的空当）这辆车的这几个盒子都不算（炮管的 GunHit 照算），接着往后找。
+  --   返回 RaycastResult，或者打在板上的 { Instance, Position, Normal, Material, plate, em, d }（Position / Normal 是那块板的）
+  --   t、sub：弹的类型（W.pen 的 .t）、弹种（W.subOf），板厚、跳弹按它算；out：hitPlate 的结果表（每帧复用）
+  local castP = RaycastParams.new()
+  castP.FilterType = Enum.RaycastFilterType.Exclude
+  local function vehOf(em)
+    local d = em and em:GetAttribute("WtC") and VD.get(em:GetAttribute("Model") or "")
+    local root = em and em:FindFirstChild("Root")
+    if not d or not root then return nil end
+    return d, root
+  end
+  function G.rayThrough(o, v, params, ex, t, sub, out)
+    local res = workspace:Raycast(o, v, params)
+    if v.Magnitude < 1e-6 then return res end
+    local skip = nil
+    for _ = 1, 6 do
+      local em = res and res.Instance and res.Instance.Name ~= "GunHit" and entOf(res.Instance)
+      if not em then return res end
+      local d, root = vehOf(em)
+      if not d then return res end
+      local H = W.plateWorld(d, root.CFrame, em:GetAttribute("Ty") or 0, o, v, t or "ke", sub, out)   -- 同服务器 Wt.lua G.wtShapeRay
+      if H then
+        return { Instance = res.Instance, Position = H.wp, Normal = H.wn, Material = res.Material, plate = H, em = em, d = d }
+      end
+      skip = skip or table.clone(ex or {})
+      table.insert(skip, root)
+      for _, nm in ipairs({ "HullHit", "TurHit" }) do
+        local q = em:FindFirstChild(nm)
+        if q then table.insert(skip, q) end
+      end
+      castP.FilterDescendantsInstances = skip
+      res = workspace:Raycast(o, v, castP)
+    end
+    return res
+  end
+  local hp = {}   -- hitPlate 的结果表（每帧复用）
+  local eraCF = nil
   local function penColor(st, I)
     local dir = I.p - I.o
     if dir.Magnitude < 1 then return nil end
@@ -163,28 +202,38 @@ function WtTank.init(G)
     if me.Character then table.insert(ex, me.Character) end
     if G.viewFolder then table.insert(ex, G.viewFolder) end
     rayP.FilterDescendantsInstances = ex
-    local res = workspace:Raycast(I.o, dir.Unit * (dir.Magnitude + 6), rayP)
-    local em = res and entOf(res.Instance)
+    wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
+    local _, a0 = W.pen(wq, 0)
+    local res = G.rayThrough(I.o, dir.Unit * (dir.Magnitude + 6), rayP, ex, a0.t, W.subOf(a0), hp)
+    local H = (type(res) == "table") and res.plate or nil   -- 打到地形 / 别的东西是原生的 RaycastResult：取 .plate 会报错（原来每帧报、被 pcall 吞了）
+    local em = H and res.em
     if not em or em:GetAttribute("Wreck") or (em:GetAttribute("Hp") or 1) <= 0 then return nil end
     local tm = em:GetAttribute("Team")
     if tm == nil or tm == me:GetAttribute("Side") then return nil end
-    local d = em:GetAttribute("WtC") and VD.get(em:GetAttribute("Model") or "")
-    local root = em:FindFirstChild("Root")
-    if not d or not root then return nil end
-    local base = root.CFrame * CF(0, -d.H / 2, 0)
-    local p = base:PointToObjectSpace(res.Position)
-    local dv = base:VectorToObjectSpace(dir.Unit)
-    local yaw = em:GetAttribute("Ty") or 0
-    wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
+    local d = res.d
     local pen, a = W.pen(wq, (res.Position - I.o).Magnitude / W.M)
+    if a.t == "he" and a.sub ~= "hesh" and W.tntOf then   -- 杀爆（12-01，同服务器 Wt.lua）：比这一面的厚度、不看入射角（W.effective），破片打得穿的薄皮也算
+      local tnt = W.tntOf(wq)
+      if tnt and tnt > 0 then pen = math.max(pen, W.fragPen(tnt, 0)) end
+    end
     -- 打在还没炸的爆反块上（用户 11-27 挑刺：客户端穿深没算爆反，T-72B3、T-90M 会把破甲弹显示成能打穿）：按这辆车的爆反种类打折，同服务器 Era.lua G.eraShell
+    --   12-01：照服务器的找法——顺着弹道、从打中那块板前 1.5 格往后 14 格，穿过哪一块还没炸的爆反块（原来比 res.Instance，射线不打车模，从来没对上过）
     local v = G.views and G.views[em]
     local era = v and v.M and v.M.era
     if era then
       local onBlock = false
+      local du = dir.Unit
+      local o2 = res.Position - du * 1.5
       for _, blk in ipairs(era) do
         if not blk.blown then
-          for _, q in ipairs(blk.parts or {}) do if q == res.Instance then onBlock = true break end end
+          for _, q in ipairs(blk.parts or {}) do
+            if q:IsA("BasePart") then
+              eraCF = q.CFrame
+              local lo, ld = eraCF:PointToObjectSpace(o2), eraCF:VectorToObjectSpace(du)
+              local hs = q.Size / 2
+              if W.rayBox(-hs.X, -hs.Y, -hs.Z, hs.X, hs.Y, hs.Z, lo.X, lo.Y, lo.Z, ld.X, ld.Y, ld.Z, 14) then onBlock = true break end
+            end
+          end
         end
         if onBlock then break end
       end
@@ -193,20 +242,18 @@ function WtTank.init(G)
         -- 爆反型号：这辆车挂的（模型属性 Mods 的 era，同服务器 Era.lua G.eraSetup；11-27 起 96B 出厂也是 FY-4），没有才按模型自带的
         local mm = TM.decode(em:GetAttribute("Mods") or "")
         local kind = TM.ERA[mm.era or ""] or (L and TM.ERA[L.kind]) or TM.ERA.fy2
-        local amA = BAL.AMMO[wq.ammo or ""]
-        local mult
-        if (I.w and I.w.kind == "atgm") or (amA and amA.cls == "atgm") then
-          mult = W.singleCharge(wq) and kind.k or (kind.kt or kind.k)   -- 反坦克导弹、炮射导弹：单装药按 k、串联按 kt（同服务器 Era.lua G.eraBlast）
-        else
-          mult = (amA and amA.ce) and kind.k or kind.ke
-        end
-        if mult and mult < 1 then pen = pen * ((a.t == "ce" and a.tandem) and math.max(mult, 0.85) or mult) end
+        -- 同服务器 Wt.lua（12-02 晚起）：爆反按型号减掉一截穿深（毫米）——破甲弹单装药 ce、串联 ct，穿甲弹 kem；榴弹不减
+        local cut = 0
+        if a.t == "ce" then cut = a.tandem and (kind.ct or 0) or (kind.ce or 400)
+        elseif a.t == "ke" then cut = kind.kem or 0 end
+        pen = math.max(0, pen - cut)
       end
     end
-    local zone, face, weak, n, _, dq = W.where(d, p, dv, yaw)
-    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
-    local eff = W.effective(W.armor(d, zone, face, a.t) * weak, ang, a.t)
-    local rp = W.ricochet(a.t, ang)
+    -- 板厚、入射角、等效厚度、跳弹机会：打着的那块真板子（同服务器 Wt.lua G.wtShellHit）；先穿过履带的按间隔装甲扣穿深；只打在履带上的打不进车里
+    if H.zone == "trk" then return PEN_NO end
+    pen = W.spaced(H, pen, a.t)
+    local eff, rp = H.eff, H.rp
+    G.wtPenLast = H   -- 测试用：这一帧的穿深指示按的是哪块板
     if pen < eff * 0.92 or rp >= 0.6 then return PEN_NO end
     if pen >= eff * 1.12 and rp < 0.15 then return PEN_OK end
     return PEN_MAYBE
@@ -512,14 +559,19 @@ function WtTank.init(G)
     local em = st and st.em
     local nAm = em and em:GetAttribute("ModAmmo")
     local aml = em and em:GetAttribute("AmL")
-    if lastBuild.d == d and lastBuild.nAm == nAm and lastBuild.aml == aml and lastBuild.em == em and slotKey then return slotDef end
-    lastBuild.d, lastBuild.nAm, lastBuild.aml, lastBuild.em = d, nAm, aml, em
+    local fnTag = tostring(G.aaFcsActive ~= nil and G.aaFcsActive() == true) .. tostring(em and em:GetAttribute("Plow") ~= nil)
+      .. tostring(G.aaRadarPower ~= nil and G.aaRadarPower() ~= nil)
+    if lastBuild.d == d and lastBuild.nAm == nAm and lastBuild.aml == aml and lastBuild.em == em and lastBuild.fn == fnTag and slotKey then return slotDef end
+    lastBuild.d, lastBuild.nAm, lastBuild.aml, lastBuild.em, lastBuild.fn = d, nAm, aml, em, fnTag
     nAm = (type(nAm) == "number") and math.max(1, nAm) or nil
     local car = carriedOf(em)
     local carKeys = {}
     for k in pairs(car or {}) do table.insert(carKeys, k) end
     table.sort(carKeys)
-    local key = d.id .. ":" .. table.concat(d.weapons or {}, ",") .. ":" .. tostring(nAm) .. ":" .. table.concat(carKeys, "+")
+    local fnList = G.FUNC_KEYS and G.FUNC_KEYS.tank(st) or {}
+    local fnSig = {}
+    for i, fk in ipairs(fnList) do fnSig[i] = fk.fn .. "=" .. fk.key end
+    local key = d.id .. ":" .. table.concat(d.weapons or {}, ",") .. ":" .. tostring(nAm) .. ":" .. table.concat(carKeys, "+") .. ":" .. table.concat(fnSig, ",")
     if slotKey == key then return slotDef end
     slotKey = key
     slotDef = {}
@@ -557,6 +609,12 @@ function WtTank.init(G)
     table.insert(slotDef, { k = "bino", icon = "bino", keyTxt = "C" })   -- 车长望远镜（用户 11-27，Drive / GunSight）
     if d.cat == "apc" or d.cat == "aa" then table.insert(slotDef, { k = "scout", icon = "scout", keyTxt = "G" }) end   -- 轻型车才能侦察（战雷）
     if d.cat ~= "aa" then table.insert(slotDef, { k = "arty", icon = "arty", keyTxt = "K" }) end   -- 防空车不能叫火炮
+    -- 12-03 用户「载具工具列表显示不全 … 包括坦克aa车」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
+    --   工具格后面接着这辆车的其余功能（瞄准镜、光电、倍率、测距 / 选目标、换弹 / 锁定、表尺、雷达、透视、地图、扫雷犁、下车、回机库：
+    --   G.FUNC_KEYS.tank），一格一个画出来的图标（FuncIcons.lua）、左上按键、左下名字；开着的那格亮框
+    for _, fk in ipairs(fnList or {}) do
+      table.insert(slotDef, { k = "fn", fn = fk.fn, keyTxt = fk.key, tag = fk.label })
+    end
     for i = #slots + 1, #slotDef do newSlot(i) end
     -- 排：主炮弹 | 机枪 / 其他武器 | 工具，组间各空 10 像素、中间一道细线
     local x, prevG, nDiv = 0, nil, 0
@@ -565,8 +623,8 @@ function WtTank.init(G)
       local sd = slotDef[i]
       s.f.Visible = sd ~= nil
       if sd then
-        local grp = (sd.k == "am") and 1 or ((sd.k == "w") and 2 or 3)
-        local wide = grp ~= 3
+        local grp = (sd.k == "am") and 1 or ((sd.k == "w") and 2 or ((sd.k == "fn") and 4 or 3))
+        local wide = grp == 1 or grp == 2   -- 弹种 / 武器宽格；工具、功能窄格
         if prevG and grp ~= prevG then
           local edge = x - GAP
           nDiv += 1
@@ -658,6 +716,7 @@ function WtTank.init(G)
   local retried = {}  -- [格子 key] = true：用不了 EditableImage 时，换到这辆车只再试一次
   -- 这一格可能用到的图：弹种 / 武器一张，工具格一张（维修那格起火时换灭火器：两张都要）；没有图返回 nil
   local function picNames(sd)
+    if sd.k == "fn" then return {} end   -- 功能格：图标是画出来的（FuncIcons），不要写实图
     if sd.k == "am" then
       local n = G.ammoPicName("ammo", sd.am)
       return n and { n } or nil
@@ -759,9 +818,14 @@ function WtTank.init(G)
       end
     end
   end
+  local fnOn = {}
   local function stepBar(st, I)
     local d = st.d
     local def = buildSlots(d, st)
+    table.clear(fnOn)
+    if G.FUNC_KEYS then   -- 功能格这一帧开着没有（瞄准镜、雷达、扫雷犁……）
+      for _, fk in ipairs(G.FUNC_KEYS.tank(st)) do if fk.on then fnOn[fk.fn] = true end end
+    end
     local f = st.fcs
     local em = st.em
     local fire = em and em:GetAttribute("WtF") == true
@@ -835,6 +899,9 @@ function WtTank.init(G)
           fillK, timeTxt = 1 - left / 45, string.format("%ds", math.ceil(left))
         end
         cnt = ""
+      elseif sd.k == "fn" then   -- 功能格：开着的（瞄准镜、雷达开机、扫雷犁放下）亮框
+        cnt = ""
+        sel = fnOn[sd.fn] == true
       elseif sd.k == "scout" then
         cnt = ""
       elseif sd.k == "bino" then   -- 望远镜开着：这格选中
@@ -854,7 +921,7 @@ function WtTank.init(G)
       end
       local low = tot and caps and caps[capKey] and caps[capKey] > 0 and tot <= caps[capKey] * 0.2
       -- 图：写实渲染图（AmmoPics，整排解好了才出）；打空了换去色的（还没解好先用彩色的）；整排退回时单色剪影
-      local showPic = row.state == "ok"
+      local showPic = row.state == "ok" and sd.k ~= "fn"
       if showPic then
         local ns = row.names and row.names[i]
         local pname = ns and ((sd.k == "fix" and fire) and ns[2] or ns[1]) or nil
@@ -876,9 +943,26 @@ function WtTank.init(G)
           showPic = false
         end
       end
-      local showIcon = row.state == "fallback"
+      local showIcon = row.state == "fallback" and sd.k ~= "fn"
       put(c, "imgV", s.img, "Visible", showPic)
       put(c, "icV", s.ic, "Visible", showIcon)
+      if sd.k == "fn" then   -- 画出来的图标：换了功能才重画；开着白、平时灰
+        if s.fnName ~= sd.fn then
+          if s.fni then s.fni:Destroy() end
+          s.fni = G.funcIcon and G.funcIcon(s.f, sd.fn, 30) or nil
+          if s.fni then
+            s.fni.Position = UD2(0, 30, 0, IMG_Y + IMG_H / 2)
+            s.fni.ZIndex = 2
+          end
+          s.fnName = sd.fn
+        end
+        if s.fni then
+          s.fni.Visible = true
+          G.funcIconColor(s.fni, sel and TH.C.TEXT or MUTE, 1 - (1 - (sel and 0 or 0.15)) * fa)
+        end
+      elseif s.fni and s.fni.Visible then
+        s.fni.Visible = false
+      end
       if showIcon and s.kind ~= ic then
         s.kind = ic
         icon(s.ic, ic)
@@ -945,7 +1029,7 @@ function WtTank.init(G)
       if ready then put(c, "rdyT", s.rdy, "BackgroundTransparency", A(0)) end
       -- 左下类型：每一格都写（用户 11-28「目前局内我分辨不出来弹种」：原来只写选中那格，别的格子只有图，几种弹的图看着差不多）——
       --   选中那格白字，别的灰字；主炮坏了跟发数一样变暗。右下：冷却秒数
-      local tagOn = s.tag.Text ~= "" and (sel or sd.k == "am" or sd.k == "w")
+      local tagOn = s.tag.Text ~= "" and (sel or sd.k == "am" or sd.k == "w" or sd.k == "fn")
       put(c, "tagV", s.tag, "Visible", tagOn)
       if tagOn then
         put(c, "tagC", s.tag, "TextColor3", (dmg and sd.k == "am") and FAINT or (sel and TH.C.TEXT or MUTE))
@@ -1172,30 +1256,47 @@ function WtTank.init(G)
       SC.fire.Size = UD2(0, 13 + 6 * pu, 0, 13 + 6 * pu)
       SC.fire.BackgroundColor3 = RGB(255, 90 + math.floor(90 * pu), 30)
     end
-    -- 右边：车名、车速、档位、提示
-    diName.Text = string.match(T("veh." .. d.id), "^(%S+)") or d.id
-    diSpd.Text = tostring(math.floor(math.abs(st.speed or 0) / 2.8 * 3.6 + 0.5))
+    -- 右边：车名、车速、档位、提示——字变了才写（12-02 测试员的 Script Profiler：这五行每帧无条件写 Text，27 秒 170 毫秒；
+    --   车名整局不变也每帧查一遍翻译、拼一遍）
+    local DC = SC.dic
+    if not DC then DC = {} SC.dic = DC end
+    local function put(l, txt) if DC[l] ~= txt then DC[l] = txt l.Text = txt end end
+    if DC.nameId ~= d.id or t - (DC.nameT or -99) > 2 then   -- 车名：换车、或者每两秒（换了语言）
+      DC.nameId, DC.nameT = d.id, t
+      put(diName, string.match(T("veh." .. d.id), "^(%S+)") or d.id)
+    end
+    put(diSpd, tostring(math.floor(math.abs(st.speed or 0) / 2.8 * 3.6 + 0.5)))
     local back = (st.speed or 0) < -0.4
     local gn = st.gearN or 0
-    diGear.Text = st.locked and "-" or ((gn >= 1) and tostring(gn) or ((gn <= -1 or back) and ((st.gb and st.gb.nr > 1 and gn <= -1) and ("R" .. tostring(-gn)) or "R") or "N"))   -- 倒挡两档：R1 / R2
+    put(diGear, st.locked and "-" or ((gn >= 1) and tostring(gn) or ((gn <= -1 or back) and ((st.gb and st.gb.nr > 1 and gn <= -1) and ("R" .. tostring(-gn)) or "R") or "N")))   -- 倒挡两档：R1 / R2
     diGear.TextColor3 = back and AMBER or WHITE
     local fix = em and em:GetAttribute("WtFix")
     local anyBad = false
     for _, m in ipairs(SC.mods) do if m.last < 2 then anyBad = true break end end
     if em and em:GetAttribute("WtMob") == false then anyBad = true end
     local afLeft = em and em:GetAttribute("WtAFLeft")   -- 弹药架起火：几秒内不灭就殉爆（服务器 Wt.lua；用户 11-28「弹药架起火如果不及时灭火修要爆炸」）
-    if fire and type(afLeft) == "number" then diTip.Text, diTip.TextColor3 = T("wt.tipAmmoFire", afLeft), ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
-    elseif fire then diTip.Text, diTip.TextColor3 = T("wt.tipFire"), ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
-    elseif fix then diTip.Text, diTip.TextColor3 = T("wt.tipFixing", math.floor(fix * 100)), AMBER
-    elseif anyBad then diTip.Text, diTip.TextColor3 = T("wt.tipFix"), WHITE
-    else diTip.Text = "" end
+    local tipK, tipA, tipC
+    if fire and type(afLeft) == "number" then tipK, tipA, tipC = "wt.tipAmmoFire", afLeft, ((t * 5) % 1 < 0.6) and PEN_NO or WHITE
+    elseif fire then tipK, tipC = "wt.tipFire", ((t * 3) % 1 < 0.6) and PEN_NO or AMBER
+    elseif fix then tipK, tipA, tipC = "wt.tipFixing", math.floor(fix * 100), AMBER
+    elseif em and em:GetAttribute("WtRearm") == 1 then tipK, tipC = "wt.tipRearm", WHITE   -- 停在自己的据点里补给（服务器 Wt.lua supplyStep）
+    elseif anyBad then tipK, tipC = "wt.tipFix", WHITE end
+    local tipKey = tipK and (tipK .. "|" .. tostring(tipA)) or ""
+    if DC.tipKey ~= tipKey then   -- 提示：原因（和读秒、百分比）变了才查翻译、写字
+      DC.tipKey = tipKey
+      put(diTip, tipK and (tipA ~= nil and T(tipK, tipA) or T(tipK)) or "")
+    end
+    if tipC and diTip.TextColor3 ~= tipC then diTip.TextColor3 = tipC end
     fixBg.Visible = fix ~= nil
     fixFill.Size = UD2(math.clamp(fix or 0, 0, 1), 0, 1, 0)
-    diCrew.Text = (tot > 0) and T("wtt.crew", alive, tot) or ""
-    -- ④ 待发弹架：还剩几发（空了写红字「车体取弹」——装得慢）
+    -- ④ 待发弹架：还剩几发（空了写红字「车体取弹」——装得慢）：车组那一行一次拼好、变了才写（原来先写车组、再读回来拼上弹架写第二次）
     local rdy, rcap = em and em:GetAttribute("Rdy"), em and em:GetAttribute("RdyCap")
-    if rdy and rcap then
-      diCrew.Text = diCrew.Text .. "   " .. ((rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut"))
+    local crewKey = tostring(alive) .. "/" .. tostring(tot) .. "|" .. tostring(rdy) .. "/" .. tostring(rcap)
+    if DC.crewKey ~= crewKey then
+      DC.crewKey = crewKey
+      local ct = (tot > 0) and T("wtt.crew", alive, tot) or ""
+      if rdy and rcap then ct = ct .. "   " .. ((rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut")) end
+      put(diCrew, ct)
     end
   end
 
@@ -1265,6 +1366,7 @@ function WtTank.init(G)
         if f and f.estimating then AIM.rng.Text = T("wtt.est")
         elseif f and f.R and (f.man or (f.laseT and t - f.laseT < 10)) then AIM.rng.Text = (f.est and "≈" or "") .. T("vh.m", f.R)
         elseif f and f.noRet and f.laseT and t - f.laseT < 3 then AIM.rng.Text = "----"
+        elseif G.aaFcsActive and G.aaFcsActive() then AIM.rng.Text = ""   -- 防空火控开着：R 是雷达选目标，不写「R 测距」
         else AIM.rng.Text = T("wtt.rkey") end
       end
     else

@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——整备的「挂载」页（飞机、直升机；外壳是 Workshop.lua，零件是 WsKit.lua）
 --   用户 11-27：「整个给载具配置武器的系统 做的很粗糙 我需要非常艺术经验的效果 参考战雷」——照同类写实军事游戏的做法（按挂点一个个配、换了 3D 马上跟着变、
 --   写清楚正在改的是哪一套、重量和阻力数字比条重要），用我们自己的界面美术（docs/style.md；卡片和战斗里的弹药栏一套画法）：
@@ -1807,7 +1808,7 @@ function WsArms.new(G, ws)
   ---------------------------------------------------------------- 打开 / 关上 / 每帧
 
   function P.open(it)
-    local d = AD.get(it.play)
+    local d = AD.get(it.play, it.key)   -- 12-01：科技树那一版的挂点、预设（AirDefs.VER）
     if not d then return false end
     local load, pk, fuel = nil, nil, 1
     if G.treeAirLoad then load, pk, fuel = G.treeAirLoad(it) end

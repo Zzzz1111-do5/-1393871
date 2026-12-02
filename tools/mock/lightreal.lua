@@ -60,7 +60,7 @@ local RANGES = {
   { "bloomT", "day", 1.2, 1.35 }, { "bloomT", "dusk", 1.0, 1.1 }, { "bloomT", "night", 0.9, 1.0 },
   { "bloomI", "day", 0.4, 0.6 }, { "bloomI", "night", 0.9, 1.2 },
   { "rays", "day", 0.03, 0.08 }, { "rays", "dusk", 0.12, 0.18 }, { "rays", "night", 0, 0 },
-  { "diff", "day", 0.5, 0.95 }, { "diff", "night", 0.2, 0.35 }, { "spec", "day", 0.65, 1 },
+  { "diff", "day", 0.45, 0.95 }, { "diff", "night", 0.2, 0.35 }, { "spec", "day", 0.3, 1 },   -- 阿哈加尔 12-01「塑料感」：哑光的沙、岩，反射压到 0.35
   { "ccS", "night", -0.17, -0.09 }, { "ccC", "day", 0.08, 0.15 },
 }
 local bad = {}
@@ -307,6 +307,9 @@ R.osTime = 1.8e9   -- 服务器时钟（GetServerTimeNow）由测试推
 R.workspace:SetAttribute("DayFix", 17.0)
 tick(7)   -- 先停在 17:00 缓到位，下面量的是钟点自己走的那一段
 R.workspace:SetAttribute("DayFix", nil)
+local CfgDN = R.require(RS:FindFirstChild("Config")).DayNight
+local lockDay0 = CfgDN.lockDay
+CfgDN.lockDay = nil   -- 12-02 起昼夜更替关着（lockDay）：这一段测的是钟点自己走的那一套，先打开
 R.workspace:SetAttribute("DayT0", DC.t0For(17.0, R.workspace:GetServerTimeNow()))
 R.ops = {}
 local stepsN, maxStep, prevB = 40, 0, nil
@@ -323,6 +326,7 @@ local cEnd = CG.clockNow()
 check(cEnd > 18.5 and tw <= stepsN * 28 and tw >= stepsN * 5 and maxStep < 0.12,
   string.format("17:00 走到 %.2f（快进 4 分钟）：%d 次更新共写 %d 个属性（每次最多二十几个），亮度每步最多变 %.3f", cEnd, stepsN, tw, maxStep))
 R.osTime = nil
+CfgDN.lockDay = lockDay0
 -- 远处景深：地面上 0.06、开镜关、开飞机轻一点 0.035、看光电吊舱关、画面卡（自动画质低）关
 R.workspace:SetAttribute("DayFix", 12)
 tick(7)
@@ -364,7 +368,7 @@ check(near(L.Brightness, LL.LOOK.city.night.bright, 0.01) and near(L.Environment
   string.format("关了夜视：月光亮度 %.2f、天光反照 %.2f（回到这张图夜里那套）", L.Brightness, L.EnvironmentDiffuseScale))
 -- 训练场那块：训练场那套（白天大气淡一点）、纬度 40、风 (4,0,2)
 R.workspace:SetAttribute("DayFix", 12)
-cam.CFrame = CF(0, 40, 100352)
+cam.CFrame = CF(0, 40, 200704)
 tick(0.2)
 look = CG.lightLook()
 check(look.key == "range" and near(atm.Density, LL.LOOK.range.day.dens) and L.GeographicLatitude == 40 and R.workspace.GlobalWind == V3(4, 0, 2),
@@ -391,8 +395,8 @@ Map.use("sands")
 for _, f in ipairs(hooks) do f("sands") end
 tick(1)
 local evSands = L.ExposureCompensation
-Map.use("snow")
-for _, f in ipairs(hooks) do f("snow") end
+Map.use("hoggar")
+for _, f in ipairs(hooks) do f("hoggar") end
 tick(1)
 CG.nvLight = nil
 tick(1)
@@ -456,8 +460,8 @@ for i = nw3 + 1, #R.warns do if R.warns[i]:find("纬度 29", 1, true) and R.warn
 check(CG.lightLook().lat == LL.LAT0 and L.GeographicLatitude == LL.LAT0 and w17,
   string.format("按季节走的太阳 17 点还有 %.0f° 高：17 点就退回 23 度、打提示（不等到 18 点日落那一刻才跳）", math.deg(math.asin(seasonal(17, 29)))))
 sunModel, R.sunDir = nil, nil
-Map.use("snow")
-for _, f in ipairs(hooks) do f("snow") end
+Map.use("hoggar")
+for _, f in ipairs(hooks) do f("hoggar") end
 R.workspace:SetAttribute("DayFix", 23)
 tick(1)
 

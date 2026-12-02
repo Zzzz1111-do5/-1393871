@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——机库（出击阵容、出击）和研究（科技树）界面（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
 --   「不要让玩家拿枪之类的了 就跟战雷完全一样」；同一天给了截图：「一进入游戏的界面给我改成这样」「然后点研究就跳科技树」）
 --   机库：没出击的时候（Config.Wt.noInfantry 开着）盖住原来的步兵部署页。背后是 3D 厂房（HangarStage.lua），出击阵容里选中的那一辆停在正中；
@@ -76,7 +77,7 @@ function TechUI.init(G)
   -- 飞机 / 直升机存的挂载（服务器 Tech.lua treeLoad 收的：tree.load[键] = { p 照哪套预设改的, l 每个挂点, f 内油 }）：
   --   挂载表（同 AD.presetLoad）、预设键、内油；没存过按第一套预设、满内油（同服务器出击）。机库里摆的、资料卡写的、挂载编辑器打开时都按它
   local function airLoad(it)
-    local a = it and AD.get(it.play)
+    local a = it and AD.get(it.play, it.key)   -- 12-01：科技树那一版的挂点、预设（AirDefs.VER）
     if not a then return nil, nil, 1 end
     local v = tree.load and tree.load[it.key]
     if type(v) == "table" and type(v.l) == "table" then
@@ -130,6 +131,18 @@ function TechUI.init(G)
     tree.sets[key] = tree.sets[key] or {}
     tree.sets[key][tostring(slot)] = l and { l = table.clone(l), f = f } or nil
     act("treeLoadSet", key, slot, l or false, f or 1)
+  end
+  -- 收藏标记（12-01，挂载表的「添加收藏标记」）：pk 预设键或 "c1"～"c3"；存档 tree.fav[键][pk] = true（Tech.lua treeLoadFav）
+  G.treeFav = function(key, pk)
+    local f = tree.fav and tree.fav[key]
+    return (f and pk and f[pk] == true) and true or false
+  end
+  G.treeSaveFav = function(key, pk, on)
+    tree.fav = tree.fav or {}
+    local f = tree.fav[key] or {}
+    f[pk] = on and true or nil
+    tree.fav[key] = next(f) and f or nil
+    act("treeLoadFav", key, pk, on == true)
   end
 
   ---------------------------------------------------------------- 小零件
@@ -608,7 +621,7 @@ function TechUI.init(G)
             tree.load[key] = { p = npk, l = nl, f = nf }   -- 先按自己存的摆（服务器收完再推一份 Tree 过来，内容一样）
             act("treeLoad", key, nl, npk or false, nf)   -- 没有预设传 false：中间夹着 nil 的参数表有空洞（同 Depot.lua）
             if hangar.Visible and G.refreshLineup then G.refreshLineup() end   -- refreshHangar 在下面才定义
-          end, pk, { fuel = fuel })
+          end, pk, { fuel = fuel, key = key })
         end
       end },
       { "HelpBtn", L("帮助", "Help"), letter("?"), toggleHelp },
@@ -683,7 +696,7 @@ function TechUI.init(G)
       local function fillList()
         clear(list)
         local Map = G.Map
-        local ids = (Map and Map.ids) or { "snow" }
+        local ids = (Map and Map.ids) or { "hoggar" }
         local S = G.S or {}
         local cur = S.map or S.myVote   -- 高亮：本局那张；还没定就是自己投的那张
         for i, id in ipairs(ids) do
@@ -825,6 +838,7 @@ function TechUI.init(G)
     local flags = frame(mid, UDim2.new(0, FLAG_W, 0, 5 * (math.floor(FLAG_W * 0.62) + 28)), UDim2.new(0, M0, 0, FY), nil, 1)
     flags.Name = "Flags"
     H.flags = flags
+    flags.Visible = false   -- 12-02 机库照截图重排：换系就用底下那排国家页签，左边这一列旗收起（左边让给选中这一辆的资料）
     -- 右边：「乘员」框（点开这一位乘员的技能）+ 选中这一辆的名字、等级、乘员、改装 + 试驾 / 只看车
     local cw = mobile and 136 or 160
     local cb = Instance.new("TextButton")
@@ -842,11 +856,15 @@ function TechUI.init(G)
     cb.MouseLeave:Connect(function() cb.BackgroundColor3 = INK end)
     cb.MouseButton1Click:Connect(navs[2][4])
     H.crewBoxT = cbT
-    local sbox = frame(mid, UDim2.new(0, 420, 0, 150), UDim2.new(1, -M0 - 420, 0, FY + 40), nil, 1)
+    -- 12-02 用户「这套ui也没做出来」（战雷机库截图）：选中这一辆的名字、等级、乘员、改装、几项性能挪到左边一块深色面板里；
+    --   挂载 / 弹药 / 改装 / 乘员 / 资料卡 / 试驾 / 武器测试场 / 只看车竖着排在右边（下面 menu），国家页签和出击车位在底下
+    local sbox = frame(mid, UDim2.new(0, 360, 0, 236), UDim2.new(0, M0, 0, FY), TH.C.PANEL, 0.3)
     sbox.Name = "Selected"
-    local function right(y, ts, col, h)
-      local t = text(sbox, "", UDim2.new(1, 0, 0, h or 16), UDim2.new(0, 0, 0, y), ts, col, Enum.TextXAlignment.Right)
-      t.TextStrokeTransparency = 0.55
+    TH.corner(sbox, 3)
+    TH.stroke(sbox)
+    local function right(y, ts, col, h)   -- （名字留着：原来右对齐，现在靠左）
+      local t = text(sbox, "", UDim2.new(1, -28, 0, h or 16), UDim2.new(0, 14, 0, y + 10), ts, col, Enum.TextXAlignment.Left)
+      t.TextStrokeTransparency = 1
       return t
     end
     H.selName = right(0, mobile and TH.S.title or TH.S.big, TH.C.TEXT, 30)
@@ -859,6 +877,31 @@ function TechUI.init(G)
     H.selMods = right(67, TH.S.small, TH.C.MUTE)
     H.selMods.Name = "ModCount"
     H.selNote = right(84, TH.S.tiny, AMBER)
+    frame(sbox, UDim2.new(1, -28, 0, 1), UDim2.new(0, 14, 0, 112), TH.C.LINE, TH.A.line).Name = "PerfLine"
+    H.selPerf = right(118, TH.S.small, TH.C.TEXT, 100)   -- 几项关键性能（refreshHangar 填）
+    H.selPerf.Name = "SelPerf"
+    H.selPerf.TextYAlignment = Enum.TextYAlignment.Top
+    H.selPerf.TextWrapped = true
+    H.selPerf.LineHeight = 1.25
+    -- 右边一列：这一辆能做的事（同战雷机库右边那几个键；样子用我们自己的深色按钮）
+    local menu = frame(mid, UDim2.new(0, 176, 0, 300), UDim2.new(1, -M0 - 176, 0, FY + 40), nil, 1)
+    menu.Name = "VehMenu"
+    do
+      local ll = Instance.new("UIListLayout")
+      ll.Padding = UDim.new(0, 6)
+      ll.SortOrder = Enum.SortOrder.LayoutOrder
+      ll.Parent = menu
+    end
+    local function menuBtn(name, label, order, fn)
+      local b = button(menu, label, UDim2.new(1, 0, 0, 30), nil)
+      b.Name, b.LayoutOrder, b.TextSize = name, order, TH.S.small
+      if fn then b.MouseButton1Click:Connect(fn) end
+      return b
+    end
+    H.menuAmmo = menuBtn("MenuAmmo", L("弹药", "Ammo"), 2, icons[2][4])
+    menuBtn("MenuMods", L("改装", "Modifications"), 3, icons[1][4])
+    menuBtn("MenuCrew", L("乘员", "Crew"), 4, navs[2][4])
+    menuBtn("MenuInfo", L("资料卡 · 装甲", "Stats · armor"), 5, icons[5][4])
     local tb = button(sbox, L("试驾", "Test drive"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -84, 0, 108))
     tb.Name = "HangarTest"
     tb.TextSize = TH.S.small
@@ -867,13 +910,23 @@ function TechUI.init(G)
       if key then act("testDrive", key) end
     end)
     H.testBtn = tb   -- 局内选车（S.pick）藏起来：下面按阶段刷新那段
+    tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 6
+    -- 武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物 然后所有坦克 飞机 直升机排成三排 来测试不同角度的效果」）：
+    --   试驾下面一行（服务器 Main/Armory.lua：三排靶子、准星打出所有能打的东西；客户端 Armory.lua）。局内选车同「试驾」一样藏起来
+    local ab = button(sbox, (G.T and G.T("arm.btn")) or "武器测试场", UDim2.new(0, 174, 0, 26), UDim2.new(1, -174, 0, 140))
+    ab.Name = "HangarArmory"
+    ab.TextSize = TH.S.small
+    ab.MouseButton1Click:Connect(function() act("armoryEnter") end)
+    H.armBtn = ab
+    ab.Parent, ab.Size, ab.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 7
     local vb = button(sbox, L("只看车", "Hide UI"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -174, 0, 108))
     vb.Name = "ViewBtn"
     vb.TextSize = TH.S.small
     vb.MouseButton1Click:Connect(function() ui.Visible = false back.Visible = true end)
     H.viewBtn = vb
+    vb.Parent, vb.Size, vb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 8
     -- 挂载表（战雷的「挂载」窗口，LoadoutWin.lua；用户 11-28「飞机选挂载我还是没找到位置 你给我做成这样」）：选中的是有挂点的飞机 / 直升机才出来
-    local lb = button(sbox, L("挂载", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
+    local lb = button(sbox, L("挂载 / 武器", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
     lb.Name = "LoadoutBtn"
     lb.TextSize = TH.S.small
     lb.TextColor3 = AMBER
@@ -883,6 +936,7 @@ function TechUI.init(G)
       if key and G.openLoadout then G.openLoadout(key) end
     end)
     H.loadBtn = lb
+    lb.Parent, lb.Size, lb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 1
   end
 
   do   -- 底下（11-25 照战雷重排）：一条「科技树」把手 + 各国页签（点哪国换哪国），下面五个阵容槽位（refreshHangar 里填）
@@ -958,7 +1012,7 @@ function TechUI.init(G)
   local function refreshMode()
     -- 11-25「把那个选择真实度的图改成选地图吧」：顶上这一局那块写地图（点了投下一局的图）；模式照旧按服务器的（默认历史）
     local S = G.S or {}
-    local mid = S.map or S.myVote or (G.Map and G.Map.id) or "snow"
+    local mid = S.map or S.myVote or (G.Map and G.Map.id) or "hoggar"
     local mname = (G.T and G.T("map." .. mid .. ".name")) or mid
     if mname == ("map." .. mid .. ".name") then mname = mid end
     if not S.map then mname = S.myVote and (mname .. L("（已投）", " (voted)")) or L("选地图", "Pick a map") end   -- 图还没定：等人选（11-28 晚）
@@ -1042,7 +1096,7 @@ function TechUI.init(G)
         return
       end
     else
-      local a = AD.get(it.play)
+      local a = AD.get(it.play, it.key)
       local okA, AM = pcall(function() return require(script.Parent:WaitForChild("AirModels", 2)) end)
       if a and okA and AM then
         local ce = H.wsOn and airCache[sig] or nil
@@ -1089,7 +1143,9 @@ function TechUI.init(G)
   end
 
   -- 正在试驾（服务器 Tech.lua testDrive 给车 / 飞机的模型打 TestDrive 属性）：Drive.lua、Interior.lua 也看这个
+  --   武器测试场（Armory.lua）也算：一直白天、不报主战场的事、不弹这一局的结算（同试驾）
   G.inTestDrive = function()
+    if G.armoryOn and G.armoryOn() then return true end
     local d = G.drive
     local em = d and d.em
     if em and em:GetAttribute("TestDrive") == true then return true end
@@ -1352,6 +1408,27 @@ function TechUI.init(G)
         local br = text(card, TT.brText(it.br), UDim2.new(0, 44, 0, 14), UDim2.new(1, -50, 0, 4), TH.S.small, over and BAD or (on and TH.C.TEXT or TH.C.MUTE), Enum.TextXAlignment.Right)
         br.Name = "Br"
         br.Font = TH.F.mono
+        -- 挂载（用户 11-28「飞机选挂载我还是没找到位置」、12-02「我也不知道飞机在哪设置挂载」）：有挂点的飞机 / 直升机，
+        --   阵容卡片右上角一个「挂载」键（整张卡右键也行），点了直接开挂载表（LoadoutWin.lua，同机库右上的「挂载」、出击页左栏的「挂载表」）
+        local ad1 = (it.branch ~= "ground") and AD.get(it.play) or nil
+        if ad1 and ad1.st and #ad1.st > 0 and G.openLoadout and not lock then
+          local lb = Instance.new("TextButton")
+          lb.Name = "LoadoutChip"
+          lb.AutoButtonColor = true
+          lb.Size, lb.Position = UDim2.fromOffset(52, 18), UDim2.new(1, -58, 0, 21)
+          lb.BackgroundColor3, lb.BackgroundTransparency, lb.BorderSizePixel = RGB(16, 18, 21), 0.12, 0
+          lb.Text = L("挂载", "Loadout")
+          lb.TextColor3 = AMBER
+          lb.Font = TH.F.bold
+          lb.TextSize = TH.S.tiny
+          lb.ZIndex = card.ZIndex + 2
+          lb.Parent = card
+          TH.corner(lb, 3)
+          TH.stroke(lb, false, AMBER).Transparency = 0.4
+          local k2 = key
+          lb.MouseButton1Click:Connect(function() G.openLoadout(k2) end)
+          card.MouseButton2Click:Connect(function() G.openLoadout(k2) end)
+        end
         local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 1, -36), mobile and TH.S.body or TH.S.sub, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Center)
         n1.Name = "VehName"
         if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
@@ -1398,10 +1475,41 @@ function TechUI.init(G)
         H.selNote.Text = ""
       end
       H.crewBoxT.Text = L("乘员 · ", "CREW · ") .. ((it.branch == "air") and L("战机", "AIRCRAFT") or (it.branch == "heli") and L("直升机", "HELICOPTERS") or L("坦克", "TANKS"))
+      do   -- 左边面板下半：几项关键性能（同战雷机库左边那块）
+        local lines = {}
+        local d = VD.get(it.play)
+        if d then
+          table.insert(lines, L("公路极速  ", "Top speed  ") .. math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5) .. " km/h")
+          local okP, prof = pcall(WD.prof, d)
+          local tf = okP and prof and prof.tur and prof.tur.f
+          local hf = okP and prof and prof.hull and prof.hull.f
+          if tf or hf then table.insert(lines, L("正面装甲  ", "Front armor  ") .. ((tf and tf[1]) or "—") .. " / " .. ((hf and hf[1]) or "—") .. " mm") end
+          local w1 = d.weapons and d.weapons[1]
+          if w1 then
+            local best = 0
+            for _, k in ipairs(BAL.GUN[w1] or {}) do
+              local pa = WD.AMMO[k]
+              if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
+            end
+            local wn = (G.T and G.T("vw." .. w1)) or w1
+            table.insert(lines, wn .. ((best > 0) and ("  ·  " .. L("最大穿深 ", "max pen ") .. math.floor(best) .. " mm") or ""))
+          end
+        else
+          local a = AD.get(it.play, it.key)
+          if a then
+            local k = 3.6 / (AD.M or 2.8)
+            if a.vMax then table.insert(lines, L("最大速度  ", "Max speed  ") .. math.floor(a.vMax * k + 0.5) .. " km/h") end
+            if a.vMil then table.insert(lines, L("军推速度  ", "Military  ") .. math.floor(a.vMil * k + 0.5) .. " km/h") end
+            if a.stall then table.insert(lines, L("失速速度  ", "Stall speed  ") .. math.floor(a.stall * k + 0.5) .. " km/h") end
+            if a.st then table.insert(lines, L("挂点  ", "Pylons  ") .. #a.st) end
+          end
+        end
+        H.selPerf.Text = table.concat(lines, "\n")
+      end
     else
       H.selName.Text = L("出击阵容是空的", "Lineup is empty")
       H.selSub.Text = L("点「研究」，买下的车放进阵容", "Open RESEARCH and add owned vehicles")
-      H.selCrew.Text, H.selMods.Text, H.selNote.Text = "", "", ""
+      H.selCrew.Text, H.selMods.Text, H.selNote.Text, H.selPerf.Text = "", "", "", ""
       H.crewBoxT.Text = L("乘员", "CREW")
     end
     -- 弹药键：地面车配弹、飞机 / 直升机打开整备的挂载页（Workshop.lua）；没有挂点的直升机（运输型）、没车时才淡掉
@@ -1409,6 +1517,7 @@ function TechUI.init(G)
       local ad0 = it and it.branch ~= "ground" and AD.get(it.play)
       H.loadBtn.Visible = (ad0 and ad0.st and #ad0.st > 0) and true or false
     end
+    if H.menuAmmo then H.menuAmmo.Visible = it ~= nil and it.branch == "ground" end   -- 右边一列的「弹药」：地面车配弹（飞机是上面的「挂载」）
     if H.ammoBtn then
       local ad = it and it.branch ~= "ground" and AD.get(it.play)
       local can = it ~= nil and ((it.branch == "ground" and G.openAmmo ~= nil) or (ad and ad.st and #ad.st > 0 and (G.openWorkshop ~= nil or G.openHangar ~= nil)))
@@ -1547,6 +1656,7 @@ function TechUI.init(G)
   function G.hangarSet(show)
     local want = show and G.hangarActive() and not (G.wtSpectating and G.wtSpectating())   -- C ⑮：观战的时候机库收起（WtCam.lua）
       and not (G.wtSpawnOn and G.wtSpawnOn())   -- 局内出击页（WtSpawn.lua，战雷的重生界面）开着：机库不出来
+      and not (G.armoryOn and G.armoryOn())   -- 在武器测试场里（Armory.lua：人没出生，镜头是它的）
     if hangar.Visible ~= want then
       -- 出击（机库收起、人已经出生了）：镜头从机库一下切到战场——盖 0.1 秒黑再 0.25 秒淡开（UI.lua G.sceneFade；
       --   11-27「动画做出丝滑感」，顺便把进战场那一下的加载、阴影重画藏在黑里）。阵亡回机库 DeathFx 自己有淡黑淡开
@@ -1564,7 +1674,7 @@ function TechUI.init(G)
           local keep = nil
           if G.menuShown ~= nil and G.menuShown() == true then
             keep = "all"
-          elseif G.drive ~= nil or G.fly ~= nil or (G.wtSpectating and G.wtSpectating()) then
+          elseif G.drive ~= nil or G.fly ~= nil or (G.wtSpectating and G.wtSpectating()) or (G.armoryOn and G.armoryOn()) then
             keep = "type"
           end
           Stage.show(false, keep)
@@ -1635,6 +1745,7 @@ function TechUI.init(G)
           H.testBtn.Visible = not S.pick
           if H.viewBtn then H.viewBtn.Position = UDim2.new(1, S.pick and -84 or -174, 0, 108) end
         end
+        if H.armBtn then H.armBtn.Visible = not S.pick end   -- 局内（这一局算他的）不能去武器测试场，同试驾
         -- 用户 11-26「那个局内选车的界面别弄科技树了」：底下「科技树」那一条整条收起、开着的科技树关上（整备开着时也收着）
         if H.dock then H.dock.Visible = not S.pick and not H.wsOn end
         if S.pick and G.treeGui and G.treeGui.Visible and closeTree then closeTree() end
@@ -1653,8 +1764,9 @@ function TechUI.init(G)
   end
   -- 厂房的镜头每帧摆（坐进车以后镜头归驾驶的）
   do
+    -- G.preload：进图前先加载（TestLoad.lua，盖着加载画面）——镜头先摆到出生点让那一带铺起来，这几秒机库不摆镜头
     local function stepStage(dt)
-      if Stage and hangar.Visible and not G.drive then Stage.step(dt or 0.016) end
+      if Stage and hangar.Visible and not G.drive and not G.preload then Stage.step(dt or 0.016) end
     end
     if G.frameConn then G.frameConn("hangarStage", stepStage) else RunService.RenderStepped:Connect(stepStage) end
   end
@@ -2018,7 +2130,7 @@ function TechUI.init(G)
     av.dist = math.max(d.L or 20, d.W or 10) * 1.75
     vpNote.Text = L("拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚", "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness")
   end
-  -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 座圈一带……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
+  -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 炮塔座圈……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
   --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
   local tip = frame(iCard, UDim2.fromOffset(270, 68), nil, RGB(8, 10, 12), 0.06)
   tip.Name = "ArmorTip"
@@ -2034,20 +2146,17 @@ function TechUI.init(G)
   local tip3 = text(tip, "", UDim2.new(1, -16, 0, 16), UDim2.fromOffset(8, 46), 12, DIM)
   tip3.Name = "Eff"
   for _, x in ipairs({ tip1, tip2, tip3 }) do x.ZIndex = 21 end
-  local FACE_N = { f = L("正面", " front"), sf = L("侧面前部", " side (front)"), s = L("侧面", " side"), r = L("后部", " rear"), t = L("顶部", " roof") }
-  local ZONE_N = { tur = L("炮塔", "Turret"), hull = L("车体", "Hull") }
-  local function plateName(zone, face, weak)
-    if zone == "hull" and face == "f" then return (weak < 1) and L("车体首下", "Lower front plate") or L("车体首上", "Upper front plate") end
-    local nm0 = (ZONE_N[zone] or "") .. (FACE_N[face] or "")
-    if weak < 1 then
-      if zone == "tur" and weak >= 0.7 then nm0 = nm0 .. L("（炮盾）", " (mantlet)") else nm0 = nm0 .. L("（座圈一带）", " (turret ring)") end
-    end
-    return nm0
+  -- 12-01（真外形，WtDamage.hitPlate）：板的名字按打着的那块真板子（Lang 的 wt.pl.<名>：首上 / 首下 / 炮塔正面 / 炮盾 / 座圈 / 车长塔 / 侧面（履带）……）
+  local function plateName(label)
+    local k = "wt.pl." .. tostring(label)
+    local s = G.T and G.T(k)
+    return (s and s ~= k) and s or tostring(label)
   end
   local function unHl()
     if av.hl and av.hl.p and av.hl.p.Parent then av.hl.p.Color = av.hl.c end
     av.hl = nil
   end
+  local hpT = {}   -- hitPlate 的结果表（每帧复用）
   local function hoverArmor()
     local d = av.wm and av.d
     if not d or av.drag or not d.id then tip.Visible = false unHl() return end
@@ -2058,25 +2167,32 @@ function TechUI.init(G)
     local tanY = math.tan(math.rad(vcam.FieldOfView) / 2)
     local dirC = Vector3.new(((rx / as.X) * 2 - 1) * tanY * as.X / as.Y, (1 - (ry / as.Y) * 2) * tanY, -1).Unit
     local dir = vcam.CFrame:VectorToWorldSpace(dirC)
+    -- 鼠标那条线打在哪块装甲板上：同实战判定（服务器 Wt.lua、准星的穿深指示都按 WtDamage.hitPlate；查看器里的车摆在原点、炮塔朝前，就是车的底座系）；
+    --   车模只拿来提亮指着的那一块
+    local t = av.ce and "ce" or "ke"
+    local H = WD.hitPlate(d, 0, vcam.CFrame.Position, dir, 2000, t, nil, hpT)
+    if not H then tip.Visible = false unHl() return end
     local res = av.wm:Raycast(vcam.CFrame.Position, dir * 2000)
     local part = res and res.Instance
-    if not part then tip.Visible = false unHl() return end
-    local zone, face, weak, n, _, dq = WD.where(d, res.Position, dir, 0)
-    local t = av.ce and "ce" or "ke"
-    local mm = math.floor(WD.armor(d, zone, face, t) * weak + 0.5)
-    local ang = math.deg(math.acos(math.clamp(-dq:Dot(n), -1, 1)))
-    local eff = math.floor(WD.effective(mm, ang, t) + 0.5)
-    tip1.Text = plateName(zone, face, weak)
+    local mm = math.floor(H.mm + 0.5)
+    local ang = H.ang
+    local eff = math.floor(H.eff + 0.5)
+    tip1.Text = plateName(H.label)
     tip2.Text = L("装甲 ", "Armor ") .. mm .. L(" 毫米", " mm") .. "  " .. ((t == "ce") and L("（对破甲弹）", "(vs HEAT)") or L("（对动能弹）", "(vs KE)"))
+    local est = ""
+    if not (WD.PROF and WD.PROF[d.id]) then est = L(" · 按同类车估算", " · class estimate")
+    elseif H.face == "ring" and not (WD.RING_WT and WD.RING_WT[d.id]) then est = L(" · 座圈厚度是估的", " · ring value estimated") end   -- 只有 M1 一族是战雷原样
     tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "° · " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm")
-      .. ((WD.PROF and WD.PROF[d.id]) and "" or L(" · 按同类车估算", " · class estimate"))
-    av.tip = { zone = zone, face = face, weak = weak, mm = mm, ang = ang, eff = eff }   -- 测试用
+      .. (H.trk and ((G.T and G.T("wt.plTrk")) or "") or "") .. est
+    av.tip = { zone = H.zone, face = H.face, weak = H.weak, mm = mm, ang = ang, eff = eff, label = H.label, theta = H.theta, trk = H.trk }   -- 测试用
     local cp = iCard.AbsolutePosition
     local x = math.clamp(m.X - cp.X + 16, 0, iCard.AbsoluteSize.X - 270)
     local y = math.clamp(m.Y - cp.Y + 14, 0, iCard.AbsoluteSize.Y - 68)
     tip.Position = UDim2.fromOffset(x, y)
     tip.Visible = true
-    if not (av.hl and av.hl.p == part) then
+    if not part then
+      unHl()
+    elseif not (av.hl and av.hl.p == part) then
       unHl()
       av.hl = { p = part, c = part.Color }
       part.Color = part.Color:Lerp(Color3.new(1, 1, 1), 0.45)
@@ -2158,7 +2274,7 @@ function TechUI.init(G)
       end
       add(L("（穿深：0 / 500 / 1000 / 2000 米）", "(pen at 0 / 500 / 1000 / 2000 m)"), FAINT, 11)
     else
-      local a = AD.get(it.play)
+      local a = AD.get(it.play, it.key)
       if a then
         local k = 3.6 / (AD.M or 2.8)
         add(L("性能", "Performance"), WHITE, 15)

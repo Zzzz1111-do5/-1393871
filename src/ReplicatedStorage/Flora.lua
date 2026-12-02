@@ -1,3 +1,4 @@
+--!optimize 2
 -- 地图上长什么（ReplicatedStorage.Flora）：树林、灌木、石头、草丛、花丛的摆放，纯按 Map 算——同一个格子谁算都一样（每个客户端看到的树在同一个地方）
 --   用户：地图要像 Arma 那样——土路、草地花丛、成片的针叶林、起伏的山丘
 --   按 64 格一格，每格按格子坐标定随机种子：
@@ -127,7 +128,14 @@ local function desertCell(cx, cz, layer)
 end
 
 function Flora.cell(cx, cz, layer)
-  if Map.DESERT then return desertCell(cx, cz, layer) end
+  -- 沙漠图：撒枯灌木、石头；阿哈加尔另有撞得倒的树（Map.TREES：椰枣树、金合欢、枯树）
+  if Map.DESERT then
+    if layer == "tree" then return (Map.treesInCell and Map.treesInCell(cx, cz)) or {} end
+    -- 纯沙丘的图（阿哈加尔第三版 Map.SIMPLE）：不按坡度撒小石头、枯灌木——沙丘的落沙坡上没有石头；石头是摆上去的（Map.ROCKS），
+    --   仙人掌、枯树、枯灌木都在 Map.TREES 里
+    if Map.SIMPLE then return {} end
+    return desertCell(cx, cz, layer)
+  end
   -- 钢城（用户 11-26「要有可以撞倒的树」）：树按 Map.TREES 摆（服务器、客户端同一张表，谁撞倒了哪一棵按编号同步，Trees.lua）；
   --   平地（城、郊区、农田、基地）上不撒石头、灌木、草丛，城外丘陵照旧撒石头
   --   雪山（Map.SNOW）同样按 Map.TREES（雪松、冬季灌木）；谷里撒石头（坡陡的冲沟、岩石包上）

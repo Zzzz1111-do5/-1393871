@@ -4,6 +4,7 @@
 --   ② 导入了（晚到也行：过几秒再看）：科技树车图、驾驶界面图标、弹药栏弹种图（彩色 / 去色、2 倍 / 1 倍）都从图集里截一块显示——
 --      ImageLabel.Image = 那张图集的贴图、ImageRectOffset / ImageRectSize = 位置表里的那块，一个 EditableImage 都不建
 --   ③ 平铺用的（夜视噪点）单独一张贴图、不截块（ScaleType.Tile 不认 ImageRect）
+--   ②前 地点里留着上一版导入的图集（没有位置表记号 PicAtlas.sig 那一块）：不用它、提示重导；记号那一块到了才用
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3 = T.R, T.V3
 local check = T.check
@@ -54,6 +55,26 @@ for k = 0, PA.n - 1 do
   local p = R.Instance.new("MeshPart")
   p.Name = "N_uiatlas" .. k .. "__Body"
   p.TextureID = "rbxassetid://7700" .. k
+  p.Parent = f
+  f.Parent = sc
+end
+-- 先当成「地点里留着上一版的图集」：图集那几张都在，就是没有位置表记号那一块（N_uiatlassig<sig>__Body）
+check(type(PA.sig) == "string" and #PA.sig >= 6, "位置表带记号（" .. tostring(PA.sig) .. "）")
+R.run(3.5)
+local lOld = label()
+check(on(C.vehPicOn, lOld, false, "t72b3") ~= true and on(C.picAtlasOK) ~= true, "旧图集（没有这一版的记号）：不用它（不然车图串位）")
+R.run(9)
+on(C.picAtlasOK)
+local warnedOld = false
+for i = 1, #R.warns do
+  if tostring(R.warns[i]):find("是旧的", 1, true) then warnedOld = true end
+end
+check(warnedOld, "过几秒输出窗口提示图集是旧的、去重导")
+do
+  local f = R.Instance.new("Folder")
+  f.Name = "uiatlassig" .. PA.sig
+  local p = R.Instance.new("MeshPart")
+  p.Name = "N_uiatlassig" .. PA.sig .. "__Body"
   p.Parent = f
   f.Parent = sc
 end

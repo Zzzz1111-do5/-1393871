@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——昼夜更替（用户：改成昼夜更替吧，一直黑天玩起来有点怪；11-18 又说把白天模式去掉、锁定晚上：Config.DayNight.lockNight；
 --   11-25：「给沙漠地图做个昼夜更替」——又打开了）
 --   钟点在 ReplicatedStorage/DayClock.lua（服务器、客户端同一套：照明弹只在夜里打也看它）：一圈 48 分钟——白天 7:00～17:00 二十八分钟、
@@ -33,11 +35,12 @@ function DayNight.init(G)
   --   11-27 换成按图的光照（LightLooks）以后，夜里的基准曝光低了 0.1～0.2 档（钢城 / 训练场 0.55 → 0.45、沙海 0.55 → 0.35、雪山 0.62 → 0.45）：
   --   夜视画面要和原来一样亮——半夜开夜视的总曝光钉在原来的数（夜里基准 + 增亮：0.55 + 2.7、沙海 0.55 + 1.5、雪山 0.62 + 1.1），
   --   增亮 = 这个数减这张图夜里的基准（以后 LightLooks 再调夜里的曝光，夜视也不跟着变暗变亮）
-  local NV_EV = { city = 0.55 + 2.7, range = 0.55 + 2.7, sands = 0.55 + 1.5, snow = 0.62 + 1.1 }
+  local NV_EV = { city = 0.55 + 2.7, range = 0.55 + 2.7, sands = 0.55 + 1.5, snow = 0.62 + 1.1, hoggar = 0.55 + 1.5 }   -- 阿哈加尔同沙海（12-02 测试员：原来没有这一项，退回钢城的 3.25，开夜视沙地过曝一片白）
   --   11-27 复核：月光也补回去——夜里的月光亮度 2.2 → 1.9～2.0、天光反照 EnvironmentDiffuseScale 0.35 → 0.25～0.3，只钉曝光的话
   --   月光照到的开阔地夜视里暗一点点；开夜视时这两样也按夜里的程度（1 − dayK）往改之前的数（各图都是 2.2 / 0.35）插回去
   local NV_BRIGHT, NV_DIFF = 2.2, 0.35
   local look = nil   -- 现在用哪一套（LightLooks.LOOK 的键）
+  local atmKept = nil   -- 收到一边的 Atmosphere（阿哈加尔用 Lighting 的距离雾：见 LightLooks.LEGACY_FOG）
   local function nvEv()
     local P = LL.LOOK[look] or LL.LOOK.city
     return (NV_EV[look] or NV_EV.city) - P.night.exp
@@ -228,6 +231,11 @@ function DayNight.init(G)
     local nv = G.nvLight == true or G.sightNv == true or G.opticNv == true
     local nk = 1 - vk
     local wk = G.weather and G.weather.k or 0   -- 暴风雨（Warfx.lua）：雾变近、大气变浑
+    -- 飞机吊舱的热成像（白热 / 黑热，Fly.lua eoApply 写 G.podIr）：12-02 用户「处理敌载具 路面就用灰色吧 这样看得清」——
+    --   太阳压到很弱、环境光换成中性灰、天光反照 / 反光 / 光束关掉：地面整片均匀的灰（沙丘向阳背阴的明暗压平），
+    --   车辆的白热高亮（Fly 的 EoHeat，不吃光照）在灰底上跳出来；曝光往下压，地面落在中灰（黑热的地面亮一点）
+    local fl1 = G.fly
+    local ir = (fl1 ~= nil and fl1.eo == true) and G.podIr or nil
     pcall(function()
       -- 太阳 / 月亮的位置分步挪：每格 0.02 小时（游戏里 1.2 分钟，现实里一两秒一格，影子挪 0.3°，看不出跳）——
       --   太阳一动整张阴影图都要重算，原来每 0.1 秒挪一下（用户 11-18「一卡一卡的」；11-25「特别卡」）
@@ -249,21 +257,47 @@ function DayNight.init(G)
         amb = lc(amb, RGB(84, 78, 70), 0.45 * kk)
         exp += 0.3 * il
       end
+      if ir then
+        bright, diff = 0.4, 0
+        amb, oamb = RGB(90, 90, 90), RGB(128, 128, 128)
+        exp = (ir == "bhot") and -0.2 or -0.5
+        put(Lighting, "Brightness", bright)
+      end
       put(Lighting, "Ambient", amb)
       put(Lighting, "OutdoorAmbient", oamb)
       put(Lighting, "ExposureCompensation", exp)
       put(Lighting, "ColorShift_Top", v.top)
       put(Lighting, "ColorShift_Bottom", v.bot)
       put(Lighting, "EnvironmentDiffuseScale", diff)
-      put(Lighting, "EnvironmentSpecularScale", v.spec)
+      put(Lighting, "EnvironmentSpecularScale", ir and 0 or v.spec)
       -- 影子：白天收紧（边缘清楚又不抖）、黄昏软一点、夜里（月光、灯光）更软
       put(Lighting, "ShadowSoftness", v.shadow)
-      -- 老式的雾放到十万格（有 Atmosphere 时 Roblox 按大气算远处，这个基本不起作用；没有大气的时候也别挡）
-      put(Lighting, "FogColor", v.acol)
-      put(Lighting, "FogEnd", 100000 * (1 - 0.7 * wk))
+      -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
+      --   阿哈加尔（LL.LEGACY_FOG）把 Atmosphere 拿掉、就靠它——飞得高雾推远一点、暴风雨拉近
+      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or (v.fogc or v.acol))
+      -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
+      local fl0 = G.fly
+      local podK = (fl0 ~= nil and fl0.eo == true) and 1 or 0
+      put(Lighting, "FogStart", (v.fogs or 900) * (1 + 3 * podK))
+      put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk) * (1 + 1.5 * podK))
     end)
     pcall(function()
+      -- 这张图用不用 Atmosphere：不用的（阿哈加尔）先收到一边（本机；服务器那份不动），换到别的图 / 区块再放回来
+      local legacy = LL.LEGACY_FOG and LL.LEGACY_FOG[key] == true
       local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+      if legacy then
+        if atm then
+          atmKept = atm
+          atm.Parent = nil
+        end
+        G.fogLegacy = true
+        return
+      end
+      G.fogLegacy = false
+      if not atm and atmKept then
+        atmKept.Parent = Lighting
+        atm = atmKept
+      end
       if not atm then return end
       local dens = v.dens * (1 - 0.5 * hk)
       if nv then dens = math.max(0.035, dens * 0.6) end
@@ -271,8 +305,8 @@ function DayNight.init(G)
       put(atm, "Offset", v.off)
       put(atm, "Color", v.acol)
       put(atm, "Decay", v.adec)
-      put(atm, "Glare", v.glare)
-      put(atm, "Haze", v.haze * (1 - 0.5 * hk) + 1.2 * wk)
+      put(atm, "Glare", ir and 0 or v.glare)
+      put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * (ir and 0.3 or 1))
     end)
     pcall(function()
       local bloom = Lighting:FindFirstChild("NightBloom")
@@ -292,7 +326,7 @@ function DayNight.init(G)
       --   开着夜视只留三成；机器跟不上（自动画质降下来）、手机 / 低画质也关
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
-        local ri = v.rays * (nv and 0.3 or 1)
+        local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
         local on = ri > 0.004 and (G.perfK or 1) >= 0.7 and not lowGfx
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then

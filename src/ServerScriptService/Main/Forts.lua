@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——地图自带的工事和障碍（服务器）：每局开局时系统照 FortDefs 摆好，玩家不用自己部署
 --   工事（实体，能被打掉）：机枪碉堡、岸防炮、高炮、M777 榴弹炮阵地。没人操作时 AI 打：找目标（看得见、在射界里）、转炮塔（有回转速度）、
 --     开火（机枪点射；岸防炮按弹道带提前量，头一发试射、之后一发比一发准；高炮近炸引信；榴弹炮打攻方扎堆、正在占据点、被观察员标记的地方）
@@ -452,6 +453,7 @@ function Forts.init(G)
     end
     return false
   end
+  G.fortFlakStep = flakStep   -- 武器测试场（Armory.lua）打高炮弹也按这个引信
   local function fireFlak(e, dir, tfuse)
     local w = e.w
     local mz = muzzle(e).Position

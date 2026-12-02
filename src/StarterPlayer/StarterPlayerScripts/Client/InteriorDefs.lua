@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——各型载具的内饰（真实布局、真实尺寸，米）。InteriorKit 拼零件，Interior.lua 让它动起来
 --   坐标：原点在炮塔座圈中心、座圈平面上；X 右、Y 上、−Z 朝前（同 VehDefs）。组：hull 车体（不随炮塔转）、turret 炮塔、gun 炮耳轴（随炮俯仰）
 --   每型返回 { stations 乘员位（镜头）, crew 乘员（姿势）, gunK 炮的后坐（米）, anim 动画用的子组名, lights / screens 由 Kit 记 }

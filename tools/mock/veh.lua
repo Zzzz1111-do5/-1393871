@@ -192,9 +192,9 @@ if side == "def" then
       if d.Name == name and T.visible(d) then return d.Text end
     end
   end
-  local hv, hm = shown("HintOptic"), shown("HintSmoke")
-  check(hv and hv:find("V", 1, true) and hv:find(C.T("sight.whot"), 1, true), "镜里写着（天黑默认热成像白热，不是绿色的夜视）：" .. tostring(hv))
-  check(hm and hm:find("M", 1, true) and hm:find(tostring(e.smoke or e.def.smoke.n * #e.def.smoke.banks), 1, true) ~= nil or (hm and hm:find("M", 1, true)), "镜里写着：" .. tostring(hm))
+  -- 12-02 用户「很多文字很出戏 去掉」：镜里不再写按键说明（按键在下面的动作栏上）
+  check(shown("HintOptic") == nil and shown("HintSmoke") == nil and shown("HintLine") == nil, "镜里不写按键说明")
+  check(({ "day", "nv", "whot", "bhot" })[C.drive.mode] == "whot", "天黑默认热成像白热（不是绿色的夜视）：" .. tostring(C.drive.mode))
   check(C.nvgOn() and lighting:FindFirstChild("NVGrade") == nil, "看瞄准镜时夜视仪先让出画面（瞄准镜有自己的夜视 / 热成像）")
   local fb = lighting:FindFirstChild("FarBlur")
   check(fb ~= nil and not fb.Enabled, "瞄准镜里远处不糊（远处景深模糊关掉）")
@@ -222,8 +222,6 @@ if side == "def" then
   check(modes[1] == "bhot" and modes[2] == "day" and modes[3] == "whot", "瞄准镜默认白热档，V 依次切黑热、昼光、白热（现代坦克没有微光通道）：" .. table.concat(modes, " → "))
   R.run(0.3)
   check(C.sightNv ~= true, "热像档不是夜视增亮（热像自己看热）")
-  local hv2 = shown("HintOptic")
-  check(hv2 and hv2:find(C.T("sight.whot"), 1, true), "提示跟着换成现在的模式：" .. tostring(hv2))
   T.tap(Enum.KeyCode.LeftShift)
   local fsS = C.sceneFadeState and C.sceneFadeState()
   check(fsS and fsS.on and math.abs(fsS.tr - 0.5) < 0.01, "退镜：盖一下半黑很快淡开（不硬切，也不闪全黑）")

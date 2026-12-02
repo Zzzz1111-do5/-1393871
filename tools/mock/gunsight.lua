@@ -130,30 +130,28 @@ local y16 = ladderY(1600)
 check(t16 ~= nil and y16 ~= nil and math.abs(t16.Position.Y.Offset - geomNow().m(y16)) <= 1.5,
   string.format("表尺「16」在按弹道算的位置（%s 像素，算的 %.1f）", t16 and tostring(t16.Position.Y.Offset) or "-", y16 and geomNow().m(y16) or -1))
 check(shown(find("Tape")) and visibleKids(find("Tape"), "L") >= 8 and visibleKids(find("Tape"), "T") >= 1, "顶上有方位刻度")
--- 光学感（用户 11-27「没有3a游戏的感觉」）：四角暗角一圈圈细环、进镜对焦的模糊放完撤掉
-local nVig = 0
-for _, f in ipairs(find("GunSight") and find("GunSight"):GetChildren() or {}) do if f.Name == "Vig" and f.Visible then nVig = nVig + 1 end end
-check(nVig >= 16, "炮长镜四周的黑色渐变框（" .. nVig .. " 圈细环）")
--- 用户 11-28「开镜目前周围没有那个开镜的黑色渐变框」：最外一圈纯黑描到屏幕边、四个角；最里一圈几乎透明，中间一大块完全清楚
+-- 光学感（用户 11-27「没有3a游戏的感觉」）：四边渐黑的暗角、进镜对焦的模糊放完撤掉
+-- 12-03 用户（发了第五十六包那一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回四边各一块黑底 + 透明度渐变（外沿纯黑、往里变透明），
+--   没有圆框（圆框、圆环只给防空镜）
 do
   local gs = find("GunSight")
-  local edge = gs and gs:FindFirstChild("VigEdge")
-  local sk = edge and edge:FindFirstChildOfClass("UIStroke")
   local vp = cam.ViewportSize
-  local inner, outer = nil, nil
+  local edges, rings = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "Vig" then
-      local k = f:FindFirstChildOfClass("UIStroke")
-      if k and (not inner or f.Size.X.Offset < inner.f.Size.X.Offset) then inner = { f = f, s = k } end
-      if k and (not outer or f.Size.X.Offset > outer.f.Size.X.Offset) then outer = { f = f, s = k } end
-    end
+    if f.Name == "VigG" and f.Visible then table.insert(edges, f) end
+    if (f.Name == "VigR" or f.Name == "VigOut") and f.Visible then rings = rings + 1 end
   end
-  check(edge ~= nil and sk ~= nil and sk.Transparency == 0 and edge.Size.X.Offset < vp.X and sk.Thickness >= vp.X,
-    "贴着屏幕边、四个角是纯黑（" .. tostring(sk and sk.Transparency) .. "）")
-  check(inner ~= nil and outer ~= nil and inner.s.Transparency > 0.95 and outer.s.Transparency < 0.1,
-    string.format("往外越来越黑：最里一圈透明度 %.2f、最外一圈 %.2f", inner and inner.s.Transparency or -1, outer and outer.s.Transparency or -1))
-  check(inner ~= nil and inner.f.Size.X.Offset > vp.X * 0.5 and inner.f.Size.Y.Offset > vp.Y * 0.4,
-    string.format("中间清楚的一块够大（%.0f × %.0f，屏幕 %.0f × %.0f）", inner and inner.f.Size.X.Offset or -1, inner and inner.f.Size.Y.Offset or -1, vp.X, vp.Y))
+  check(#edges == 4 and rings == 0, string.format("坦克镜：四边渐黑（%d 块），没有圆框（%d 圈）", #edges, rings))
+  local okG = #edges == 4
+  for _, f in ipairs(edges) do
+    local g = f:FindFirstChildOfClass("UIGradient")
+    local ks = g and g.Transparency.Keypoints
+    if not ks or ks[1].Value > 0.05 or ks[#ks].Value < 0.9 or f.BackgroundTransparency > 0.01 then okG = false end
+  end
+  check(okG, "每块贴着屏幕边纯黑、往里渐渐透明")
+  local cover = 0
+  for _, f in ipairs(edges) do cover = math.max(cover, math.min(f.Size.X.Offset, f.Size.Y.Offset)) end
+  check(cover > vp.Y * 0.15 and cover < vp.Y * 0.3, string.format("渐变带宽 %.0f 像素（屏幕高 %.0f）：中间一大块清楚", cover, vp.Y))
 end
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：瞄准镜里最低倍再往后滚，不退回第三人称（同战雷：进 / 出只用 Shift / 右键）
 local UISv = R.services.UserInputService
@@ -424,7 +422,7 @@ if st then
   settle()
   check(C.gunSightFamily == "sovmod", "T-90M 是数字火控分划（" .. tostring(C.gunSightFamily) .. "）")
   local rg = find("GsRange")
-  check(shown(rg) and rg.Text:match("^BS %d%d%d%d$") ~= nil, "镜下写战斗瞄准距离：" .. tostring(rg and rg.Text))
+  check(shown(rg) and rg.Text:match("^%d%d%d%d$") ~= nil and rg.TextTransparency > 0.3, "镜下写战斗瞄准距离（12-02 晚起只写四位数、淡一点）：" .. tostring(rg and rg.Text))
   check(shown(find("GsAmmo")) and find("GsAmmo").Text ~= "", "镜下写弹种：" .. tostring(find("GsAmmo") and find("GsAmmo").Text))
   check(gs.lastLadder == nil or not shown(retText("8", 1)), "数字火控没有下坠表尺（弹道计算机自动装定）")
   if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/gunsight_t90m.json", true) end

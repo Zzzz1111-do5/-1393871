@@ -20,11 +20,40 @@
 | D | `claude/darksword-air-map` | 飞机原模型座舱（F-16C 坐进原模型座舱、歼-8II、F-15C / F-14A 进行中）、无限金币、开镜色斑；11-24 晚读过这个文件、快进到 E 的 d4f0f6e 再开工 |
 | E | `claude/keen-heisenberg-6zzaoc` | 合并别人的分支、挑刺（用户 11-24 对 E 说：「你看其他几个ai做的最新提交」）；坦克陷地的加固（MapRoads）、构建标记；以前做过航母福建舰、界面换绿、细节截图 |
 | F | `claude/optimistic-planck-40pmv9` | 11-27 接 E 的最新提交（a88e2cb）：坦克开镜照战雷重做（GunSight.lua）、车长望远镜、第三人称真落点 / 炮口被挡；X 透视细化；机库频闪、飞机试驾；雷达、拆重叠版本、科技树补车排着 |
+| G | `claude/magical-gauss-krewhs` | 12-01 接 F 的 4d064bd：用户问「还有哪些不够还原战雷」后让做「1、2、3」——命中按车的真实外形、一块块的装甲板、车辆碰撞（撞车伤害 / 翻车 / 摔落）；另加「炮弹、导弹、机炮打进车里按物理走」（WtPhys.lua）。草稿拉取请求 Zzzz1111-do5/-1393871#5（对比 F 的分支） |
 
 飞机「锁定、投弹、操作细节和手感跟战雷一模一样」：用户 11-24 也交给了 A（排在俄系、关卡后面）。C 已经开了头（锁定界面），
 **C 在做就 C 接着做，A 负责对照战雷挑刺**；C 一段时间没动静，A 再接手——接手前在这里写一笔。
 
 ## 正在做
+
+- G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
+  · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
+    ScopePip、Scope、SnowLook、Faction、Soldier；服务器 5 个：Bots、Revive、Squads、Tactical、Gunsmith；数据：FPSAnim、FPSMesh。
+    纯载具对战（Config.Wt.noInfantry、只有阿哈加尔一张图）里都走不到；两个入口的加载清单、每帧表跟着删了。
+  · **名字像步兵、其实载具在用的留着**：Weapons（G.botShot：坦克车载机枪、电脑车开枪的命中）、Stream（G.rayFar：开车 / 开飞机 / 测距的远距离射线）、
+    MapUI（小地图、标点的底层）、Optics（M1 车内座舱的模型）、Play（每帧循环里的命中标记、移动端判断）、Hangar（科技树「改挂载」）、
+    Tablet（无人机驾驶）、Forts（出车位置检查、扫雷犁）、Chute（飞行员跳伞）、Shock（车里也有震荡）、SnowRange（训练场 / 战场试驾的靶道）、
+    FortView（工事当掩体画出来）、GunMods / GearDefs / WeaponModels / OpticsMeta（上面这些还在用）。
+  · 存档：改枪（Gunsmith）删了以后 Store.lua 把存档里原来的 guns / gxp 原样带着存回去（存档是整份 P.data 写回去的，不带就清掉了）。
+  · 测试：只测这些功能的删了（bots、fps、gunsmith、mantle、revive、soldier、squads、recoil、pipdesert、pipperf、flow，
+    11-29 就删了 PvE 还留着的 pve / pve_ai；tools/test 的 ia_bots、ia_ride、ia_flow）；别的测试开头的 G.botsClear() 改成有才调。
+  · 合并提醒：别的分支改过这些文件的，合过来以后直接删掉（它们已经没人加载）；改过两个入口加载清单的，冲突时按这边的清单再加上自己新加的模块。
+
+- G（12-01，用户：「给炮弹 导弹 机炮引入物理引擎在打到坦克内部的时候」）——**车里的物理（ReplicatedStorage/WtPhys.lua）的规矩（别互相覆盖）**：
+  · 击穿以后车里怎么走、伤谁**只由 WtPhys.run 算**（服务器 Wt.lua inside 调它、客户端 WtHud 的 X 光 physOf 按 xr.ph 重算同一套）：
+    弹芯（长杆 / 脱壳 / 全口径 / 机炮弹）打穿以后的剩余速度按 Lambert–Jonas（穿深随速度 1.43 次方），穿过乘员、模块按 WtPhys.ABS
+    （毫米 / 格：发动机 35、传动 45、炮闩 180、弹药 30、油箱 10、人 8……估）减速、留下的动能就是伤害（WtPhys.crewDmg / modDmg：
+    1 − e^(−dE/E0)，E0 按原来每片破片的伤害标定）；打到内壁：够劲穿出去、太斜弹开、不然嵌住（长杆 / 全口径够快撞碎往回崩）；
+    破片、装甲塞子、弹体碎片、碎甲片各有质量和速度；穿甲爆破弹板 ≥ 10 毫米才发火、飞 1.2 米炸；射流按距离衰减（2.5 米到 1/e）；杀爆弹打穿在里面炸。
+  · **别再在 inside 里另写一套直线弹芯 / 锥形射线**；要改手感改 WtPhys 的表（ABS、SUB、E_CREW / E_MOD）或 Wt.lua SUBFX 的倍数（cd / sd / amk / fk / n / half 照旧乘）。
+    原来 SUBFX 的 core / plug / burst / scab 已经不起作用（物理自己算）。
+  · X 光：服务器在 xr.ph 里给原样的输入（pen、eff、v、fn、fh、p0、t，不取整），客户端按 xr.p / xr.d（来向不归一）/ xr.ty / xr.seed 重算——
+    **WtPhys.run 用到的弹药字段只有 n、spall、blast、p0、t**，以后要用别的字段，xr.ph 和 WtHud physOf 两边一起加（tools/mock/wtphys.lua ⑩ 会查）。
+    随机数是 L'Ecuyer 组合发生器（全整数运算）；各平台三角 / 对数函数末位可能差一点，极少数擦边的地方 X 光画法和服务器不同，伤害以服务器为准。
+  · 车里的空间（内壁）现在用 VehDefs 尺寸拼的车体 / 炮塔两个盒子；WtDamage 有了按原模型量的装甲外形以后，给 `W.cavity(d)` 返回
+    { { zone = "hull" / "tur", planes = { { n, d, f 面, mm = { ke, ce } }, … } }, … }（炮塔那块在炮塔系、n · x ≤ d 在里面），WtPhys 就自动用它。
+  · 测试：tools/mock/wtphys.lua（不开服，一秒内）；整服的 tools/mock/wtsub.lua（各弹种的效果差别）照旧要过。
 
 - F（11-27，用户的待办「飞机雷达按型号照战雷做、能用键控制雷达方向」：本地分支 radar-1 做了调研方案的第 1～3 步、radar-2 做了第 4～5 步；没 push）——**雷达的规矩（别互相覆盖）**：
   · **ReplicatedStorage/Radars.lua 是唯一的雷达数据源**（27 部真机雷达：型号、脉冲 / 脉冲多普勒、机械扫描 / 无源 / 有源相控阵、发现距离（游戏量程 = 3220·√真实公里）、
@@ -785,6 +814,95 @@
 
 ## 合并记录
 
+- **12-01 深夜 F 第三十四包：交战区沙色、飞机的目标标记和一键锁定**
+  - **沙色**（用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：体素地形和零件 / 网格给的是同一个 HoggarTerrain.COLORS.Sand、同一种材质，
+    真机里体素发白。地点文件里从来没写过 MaterialService.Use2022Materials（没写 = 旧版材质）；旧版地形的自定义颜色是在原贴图上偏
+    （默认沙色 (143,126,95)，我们给 (238,192,112)）。**tools/build.luau / build_rbxlx.py 现在写 Use2022Materials = true**
+    （存档里的属性名是 Use2022MaterialsXml；游戏脚本、插件都改不了这一项）。**没法在这里确认新版材质下两边是不是真的对上了**——
+    兜底：Settings.lua 新滑条 sand（「交战区沙色」，−50～+20%）：只动本机 Terrain 的 Sand 材质色（往深里调时蓝、绿多减一点），两秒重设一次
+    （服务器换图会盖掉）。别的 AI 以后调地形颜色记得现在是新版材质
+  - **目标标记**（用户「我要能清晰看见几公里外的目标 并且锁定 目前飞机我不知道怎么 那个雷达跟摆设一样」）：新模块 Client/AirMarks.lua——
+    开飞机 / 直升机时画面上标敌方实体：敌机 ≤ 28000 格且 Map.rayGround 不被地形挡（一个目标一秒查一次）红菱形 + 公里数；
+    G.airRadarContacts() 里的（雷达扫到的，更远的也算）绿菱形；地面 veh / fort / lcm / lcac / ship ≤ 14000 格红方框。
+    准星（G.flyAimDir，Fly.lua 新导出 = lookDir()）5° 里最近的那个框大一号、写型号（tree.<键> / veh.<型号>）；有雷达、没锁着、G.radarSees 过的
+    下面写「Y 锁定」。st.rdLock 的那架不画；st.eo / st.bsight 时整个不画（**没碰吊舱那套**）。G.airMarks() 给测试 / 别的界面看
+  - **Y 一键锁**：Radar.lua 新 G.radarAcquire(st, dir, cone)——dir 附近 cone 度里 sees() 过的（万向架 / 量程 / 置零 / 地杂波 / RCS 照旧）、
+    不是友机的、离 dir 最近的那架，当场记进 seen（屏上出亮点）并返回；没有返回 nil + 最近那架看不见的原因。
+    Fly.lua G.flyRadarLock：先 radarAcquire(5°) → 屏上选中的 → radarNext → radarAcquire(12°)；都没有按原因提示
+    （rd.whyFov / whyRange / whyNotch / whyClutter，新文字）。锁定距离、STT、雷达弹那套没动
+  - 测试 tools/mock/airmarks.lua（新）；radar.lua 等回归见提交说明
+- **12-01 深夜 F 第三十三包：进图前先把地图加载好**（用户「你改成 我进地图前 先让地图预加载好再进去」）
+  - 原来试驾（Tech.lua prepArea，11-28）只等服务器把出生点一带的体素写出来；客户端照镜头铺的东西（HoggarFar 零件远景 / DuneTiles 网格 /
+    BigRocks / Pebbles）镜头还在机库、进去以后才铺；局内出击（deployVeh）没有加载画面
+  - **现在一套流程，试驾 / 武器测试场 / 局内出击都走**（Tech.lua prepArea(P, at, pts, key, opt)，G.testPrep 同名导出）：
+    ① 服务器每条 testLoad 消息带 info = { tok, cf, spd, where }（cf：镜头先摆哪——viewCF：空中出生就在出生点朝机头，地面在车后上方；
+       spd：出来时多快；where："test" / "battle"）
+    ② 客户端 TestLoad.lua 收到就盖加载画面、G.preload = { cf, spd, … }、回一声 act("preReady", tok, "start")，每帧把镜头摆到 cf
+       （RenderStepped + 渲染优先级 Last + 200 各摆一次）。**别的模块看 G.preload**：TechUI stepStage / Menu G.stepMenu / WtCam 这时不摆镜头；
+       HoggarFar 把 st.spd 提到 pre.spd（照出来时的速度定最细哪一圈）、每帧预算 12 毫秒；DuneTiles / BigRocks 每帧 × 6、Pebbles 6 毫秒
+    ③ 服务器照旧 terrainWant 写体素 → streamAround → 发 "client"（一秒一次）等 P.preReady == tok：最多 CLIENT_MAX = 30 秒；
+       客户端 HELLO_MAX = 3 秒内没回 "start"（没客户端的测试玩家、老客户端）就不等。开着 streaming 时出生点放一个 PrepFocus 小零件当加载中心
+       （Opportunistic 会把离人远的那一片卸掉），出车 12 秒后收
+    ④ 客户端每 0.1 秒算「还剩多少」（TestLoad localLeft）：G.hoggarFarReady(p)（新：照这个位置排过了、没拼出来的格子清了、最细一圈到位；
+       只是重摆 / 重新上色的不算）、G.duneTiles（新字段 want）、G.bigRocks.queue、G.pebbleStats().queue、脚下体素打得到（只在写体素的那一块、
+       离地 1200 格以内才等）、ContentProvider:PreloadAsync（沙丘三档、石头、这辆车的导入模型，最多等 12 秒）。都是 0 连着 0.4 秒
+       （且镜头到位满 0.8 秒）才回 preReady；服务器问了以后最多 25 秒也回（pre.late）
+    ⑤ 服务器出人出车 → "in" → 客户端坐进车后照旧看脚下地形、最少 0.5 秒掀开。没出成发 "fail"：马上收，镜头还回去
+       （机库开着它自己摆；局内出击页不摆镜头——还回加载前的 CFrame / 类型 / 视场角；人已经出生没坐上车：还给默认镜头）
+  - 局内出击：Depots.lua 新 G.padSpawnView(P, pad, vid) → 位置、朝向、速度、是不是空中（固定翼空中出生的位置算法抽成 airStart，
+    和真出车共用；空中出生不等体素 pts = {}）。deployVeh 里 P.prepBusy 防连点；covered / went / sayFail 保证没出成也收加载画面。
+    **G.noEnterPrep = true 可以关掉局内出击这一段**（测试里不想等的时候用）
+  - 模拟器：rbx.lua 加了 ContentProvider（PreloadAsync 只查参数、记 R.preloadLog）。测试 tools/mock/enterload.lua（新：远景开着，
+    坦克 / 固定翼 / 没出成 / 加载中心）、tdload.lua 加了镜头和「等客户端」两条。量到的：坦克出击等 3.3 秒（远景最多 4313 格待拼），
+    固定翼 2.3 秒（3870 格、按 701 格 / 秒定到第 4 圈，进去后三秒不换档）
+  - **没法在这里确认的**：真机上铺这四千来格要几秒（模拟器按「2 毫秒 25 格」算）、PreloadAsync 对 363 块 MeshPart 的耗时、
+    RenderStepped 和 BindToRenderStep 的先后（所以两处都摆了）
+- **12-01 夜 F 第三十二包：没导入光滑网格 / 没烘焙时不再卡死**（用户 Studio 截图：歼击机 1453 米、1366 公里 / 时，13 帧；F7 面板
+  「farTerrain 24.9 ms」「far terrain 39272 parts (queue 13371, finest ring 3)」「server 159.2 ms/frame · writing terrain (not baked)」，地面是两千格一块的大平板）
+  - 模拟器里重现了（tools/mock/farjet.lua：镜头 1063 格 / 秒、13 帧、workspace 属性 FarWorkCap = 25 模拟真机 2 毫秒拼 25 格）：各层每秒排
+    350 / 220 / 110 / 60 / 30 格 + 远场每 3.5 秒 340～2700 格，合计七八百格 / 秒，拼得出的只有三百来格——16 秒排到 10472 格、64 处地面 17 处是窟窿；
+    一万项的队列一秒排序 6 次。改完：最多排 427 格、0 窟窿、排序一秒 2 次几百项
+  - HoggarFar.lua：① **远场的板不再抬（farLift 删了）**，地平线由最外面一圈「幕」封（curtainUpdate：每段 2048 × 2048 × 8，不够高往下叠；
+    远场中心挪了、镜头高度变 30 格才重摆，BulkMoveTo 一次摆完）。远场半边 40 / 32 → 44 格（最外沿离镜头 ≥ 88064 格 ≥ 雾满的 88000）；
+    网格铺着时远场至少比网格多出去 8 格。FAR.r1、cell.lifted 没有了，stats 多了 rim（幕几块）、enq（各层排过多少格）、sorts / sortN
+    ② wantLevel 的速度项 spd / 11 → spd / 2，而且是硬门槛（该粗马上粗，细回去要慢三成）：1063 格 / 秒拼到第 5 圈
+    ③ 飞得快（> 450 格 / 秒）不加宽（BONUS）④ 队列 > 400 项时最多 0.4 秒排一次序 ⑤ 预算按帧时间放大（最多两倍）
+    ⑥ 新格子排着两千以上超过两秒：最细那一圈先不拼（st.jam）⑦ 没用上网格时池子也只留 6000 块
+  - World.lua 后台写地形：一帧写几份（bgK）按「让出去到回来」这一整帧多长自己调（> 40 毫秒 × 0.6，< 22 毫秒 + 1，1～24）；原来固定 24 份
+    （12-01 夜我自己从 8 改的：脚本计时看不到引擎重建地形网格 / 碰撞 / 往客户端发的时间）。真人开飞机在离地 400 格以上不插队
+  - DuneTiles.lua：三档里有一档齐了就用（缺的拿别的档顶；只有细的那档时铺的范围收到 ±18 块）；提醒一直留着、写原因；
+    Perf.lua（F7）多两行：沙丘网格 ON / OFF + 原因、大石头是模型还是圆球
+  - **没法在这里确认的**：用户那个地点里网格到底是没导入还是导入了没认到（截图只看得出没用上）——下一张截图的 F7 面板会写
+
+- 12-01 夜 F 合 G（adf2632）、B（到 f354536：第二十一、二十二包）、Codex（6cb9055 吊舱跟踪平滑）——用户「做完去合并其他ai的内容哈」：
+  · **G 的「交战区外改沙地、远处抹圆」和 F 的第三版（纯沙丘 + 光滑网格）改的是同一处：地形按第三版**（HoggarTerrain、HoggarFar 的明暗修匀 shadeK / PEAK_K
+    都用 F 的；G 的「按太阳往平地亮度拉 + 太阳动了重新上色」是同一件事的另一种做法，没叠加）。G 的两处并进来了：远的圈环境光遮蔽淡一点、
+    MapHoggar.farTol 墙外按这一点比 512 格那一档高多少再放宽（量过：全图平均 64 格、最大 127 格）。hoggarband.lua 已删（第三版没有那些地貌）。
+    **G 以后改阿哈加尔的地形 / 远景先看 F 的第三十包那条**（上面「正在做 / 说明」里）
+  · B：冲突都是两边各加了新飞机，两边都留（AirDefs、Lang、WeaponModels、HudIcons、VehPics、ImportedAir、sf_air.py、vehicons.mjs、credits）；
+    AH-1W 的挂载方案按 F 照战雷改过的（aim9l / ffar）。**界面图集重新生成了**（两边的新飞机都在里面，460 幅）——位置表加了记号 PicAtlas.sig、
+    图集里多一块 N_uiatlassig<sig>__Body，HudArt 找不到这一块就当图集没导入、提示重导（地点里留着旧图集时照新位置表截出来的是别的图）。
+    **B 以后重跑 picatlas.py 照旧就行（记号自动带上）**。B 直接写在日 / 韩 / 俄语言包里的六个名字挪进了 tools/i18n/tr/b22_usheli.tsv
+    （语言包是 build.py 生成的，手写的那几行下次重跑就没了——以后加译文请写 tsv）
+  · Codex：Fly.lua PD.lock 里两边各加了一段（Codex：十字下画出来的那辆车优先；B：跟踪门），两段都留——先看十字下的，没有再用跟踪门
+  · Codex 11-29 / 30 那两个旧提交（codex/vehicle-simulation-fixes）：d7abd15（导弹运动重写 MissileMotion、Ents 大改、AirMounts）照旧没并——
+    会盖掉后来重做的导弹能量、从零加速，挂点对齐 B 也另做过；**ec15f12（59 式 / 69-II 的 54 式车顶机枪能转）12-01 夜搬进来了**
+    （用户又问「别的合并进来了吗」）：框、转轴、枪口用 Codex 量的（vehrws.py SPEC type59，加了 yaw：拆出来的两组绕底座转半圈朝前），
+    按这棵树的办法重新跑了一遍 vehrws.py——和 Codex 原来不同的两处：① 切过的炮塔不改名（他改成 TurretMg_1 + rws.required，旧导入整辆车
+    退回零件拼的；这里同 T-80U、74 式那几辆留 c0 / s0，旧导入照旧画原模型、机枪不动）② 元数据不写 mk（这棵树里 mk = 游戏里另拼一挺，
+    写上会叠两挺），只写 keep。测试 tools/mock/type54.lua（新写的，不是 Codex 那份：他那份查的是旧导入退回零件车）、roofmg.lua 加了 type59。
+    用户要重导 models/veh/type59.glb
+    装甲外形跟着重新拟合了（armorfit.py type59：车顶机枪不再算进炮塔——tbb 顶 3.27 → 2.2、车长塔 / 镜座的盒子从一大块变成两小块）。
+    **给 G：armorfit.py 只重算几型时把别的型号丢了**（读回原文件那几行要求头一行以「{」结尾，履带车的头一行是「bmp1 = { ys = 3.35,」对不上，
+    39 型只剩 10 型）——已修（按「 = {」认头一行），重跑 type59 别的 38 型一字不差
+  · **合并后跑测试顺手改的（都是测试的摆位跟不上第三版地图：三百米高的沙丘、据点四周一圈石头——不是功能坏了）**：
+    tgp.lua（靶车别放在石头旁边、南边飞机到车中间别隔着丘顶）、tgpsmooth.lua（把地形打平的那一处：natH → heightAt）、
+    eoview.lua（④ 的空地挑一块从直升机上看得见的）、heli.lua（⑧ 悬停前先爬到离地 260 格：B 的悬停不再飘高以后，贴着坡平移会落地）、
+    heligun.lua（③ 悬停着往下看：不悬停时机头本来就跟着准心压下去，炮相对机身不用压）、bombsight.lua（「镜头往下看」的门槛跟地形有关，−0.3 → −0.1）、
+    i18n.lua（查的 pve.level、钢城据点名都删了，换成 faction.round、阿哈加尔的 A）。
+    **以后写要放车 / 放靶子的测试：先问 Map.rockAt(x, z, 余量)、Map.slope，飞机 / 直升机到目标之间用 Map.height 查一下有没有丘顶挡着**
+  · 挂载窗口的写实挂弹图：B 的七管火箭巢 hydra7 借十九管巢的图（StorePics.w、storepics.py 的 ALIAS）
+
 - 11-25 晚 C 合 D（69ab3be，里面有 E 的 2b89190）→ a5ca3d9：冲突只有 init.client 模块清单、TechUI 阵容卡片（用 D 照截图做的新机库；C 原来加在卡片上的「弹药」「涂装」不要了，
   D 的顶栏图标键接了 G.openAmmo，涂装从配弹面板里的「涂装 · 贴花」进 G.openSkin）。C 的⑫（历史 / 全真空中出生）按 D 那边用户的话变成跑道起飞，⑮ 击杀镜头用 D 的新阵亡画面。
   C 合并前做完的：⑯ 涂装贴花（WtSkins.lua、WtSkin.lua、View.lua 按属性 Camo / TacNo / Emb 画）、⑱ 每局换任务（Round.lua R.mission：突破 → 统治 B/C/D → 征服 C，
@@ -1011,7 +1129,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **车顶机枪拆出来**（tools/models/vehrws.py 的 SPEC 加了 leo2a6、leo2a7v、m60a3、t80u、type10、type74，都 keep）：GLB 和 ImportedMeta 已改。
   vehrws.py 现在给改过的块记下拆之前的 `c0` / `s0`；VehModels.lua 发现 Studio 里没有拆出来的 RwsGun 块（用户还没重导）就按 c0 / s0 摆旧块，不变形。
   tools/mock/tankmg.lua 原来要求每辆主战坦克都有机枪：勒克莱尔、T-34-85 的元数据 coax = false（用户 11-29「有的坦克没有机枪就别弄了」）不算。测试 `tools/mock/roofmg.lua`。
-  其余烘焙着车顶机枪、还没拆的：豹 1、M551、MBT-70、T-64、59 式、T-72B3（用 tools/mg 那套投影图先看清再写框）。
+  其余烘焙着车顶机枪、还没拆的：豹 1、M551、MBT-70、T-64、T-72B3（59 式 12-01 夜拆了：见合并记录）（用 tools/mg 那套投影图先看清再写框）。
 
 ### B（11-30：用户「进了游戏，那个科技树里面载具图片显示不出来」「直升机准心往下机头压不下去，往上也上不去」）
 - **界面图烘成图集**：HudIcons（驾驶界面图标）、VehPics（科技树 / 机库车图）、AmmoPics（弹药栏，彩色 + 去色、2 倍 + 1 倍）原来都在客户端现解成 EditableImage，
@@ -1055,6 +1173,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   直升机 list 在 (0.17, 0, 0.46, 0)、不空行；新行 wt.ccip / wt.chaffH / wt.gunH / wt.auto / wt.ircm / wt.on / wt.rof / wt.rofHi（Lang + 8 个语言包）；
   AirDefs 直升机 ircm = true（米-24、米-8、米-28、卡-52、AH-64E，只显示）。W.heli：w（W 符号钉正中不转）、hz（两根地平线）、arr（速度矢量 + 箭头）、
   tri（升降速度三角）、tape（横向 67%、刻度朝左）、altText、vsText；RWR 直升机挪到 (0.82, 0.78)。测试 tools/mock/heli.lua ⑦ 改写。
+- **12-01 F：中系 / 俄系补直升机**（用户「然后做完去给中系补直升机」）：AirDefs 新型号 z9w / z9wa（like z9w）/ mi171（like mi8）/ z10 / z10w / z21 / ka58（hv ka52，stealth），
+  新武器 hj8（红箭-8E，有线指令，同陶式）、zh23（直-10 / 直-21 机头 23 毫米炮塔，turret）；TechTree 中国攻击列 直-9W → 直-9WA → 直-10 → 直-10W → 直-21，
+  多用途列 米-171 → 直-8（起步车按规则变成米-171）；俄罗斯攻击列卡-52 后面加卡-58。模型：sf_air.py SPEC z9w（helijah 的 AS365 海豚，涂装 tools/models/z9w_livery.py 改成陆航绿）、
+  z10 / z10w（用户给的文件，用户说已取得授权；42manako 原页写的是游戏里提取的，署名照实写）、z21 / ka58（aidenblakeordonez，用户说认识作者、是他自己做的）。
+  原模型短翼下自带的导弹架 tools/models/heli_strip.py 用 Blender 按框删（跟短翼焊在一起，按连通块挑不出来）；直-10W 原文件是 OBJ，tools/models/obj2glb_z10w.py 转 GLB。
+  直-9W 机舱横梁零件拼（AirModels UTILFIX z9w、air2glb PYL_FIX z9w）。用户 12-01 还发过直-10 / 直-10W / 直-19（KojfDiscord「War Thunder」）/ 米-24V（Rhine_Lab_Muelsyse，CC BY-NC）的 Sketchfab 页：
+  直-19 是战雷扒的、米-24V 禁止商用（游戏卖金币），都没用。
+- **12-01 F：爆炸不再是一个球**（用户「目前爆炸感觉像一个球型 战雷的爆炸不是这样的」）：Fx.lua 落地 / 打车的火 eBall（Sphere 往外 180°）换成 eBurst（扁的一片往上 32°、颗小飞得远），
+  eBall 只留给半空炸；新层 eSpray（一道道深色的土，vp 拉成条、带重力）；eBillow 往上 30°、boom 里按高度叠成一根烟柱；eSoot 收到 24°；eFlash 小一圈。
+  WreckFx wCore / wFire / wSoot / wEdge 默认往上（45° / 42° / 32° / 40°，扁盒子出生、阻力小冲得高），var "A"（airBlastFx 半空炸开）照旧 180°；wFlash 小一圈；殉爆的烟团叠成烟柱。
+  VfxLib 热浪只剩 hazeRise（玻璃团往上飘、一团不超过 7 格；alive 回调、离镜头 1600 格外不发），hazeShock（往外胀的玻璃球）删了。测试 vfxreal / boom3d / boom 跟着改。
+- **12-01 F：按 P 光电视角**（用户「按p的视野和功能也没有实现」）：Fly.lua setEO 一进去 EO_Z0 = 4 倍；Z 档 4 / 8 / 16 / 30、滚轮 2～40；Y eoTrackToggle（st.eoTrack = { em } 跟车 / { pt } 钉地面点）、
+  eoTrackStep 每帧把 eoYaw / eoPitch 对过去（鼠标一甩超过 40 解开跟车）；直升机悬停时 Z 不当下降键；tgpStep 直升机模式不写激光编码那几行。测试 tools/mock/eoview.lua。
 - **吊舱瞄准**（用户 12-01「把吊舱瞄准给做了」「自己查战雷数据」；战雷开发日志 10063「aiming points」、论坛的转角限制贴）：Fly.lua 新表 PD（Fly.new 的局部变量到了
   200 上限，新的都挂在 PD 上）：PD.eye（吊舱位置）、PD.limit（机体系转角：固定翼仰 ≤ 20°；直升机方位 ±115°、仰 25° / 俯 75°）、PD.sees（遮挡射线）、
   PD.lock（Y / 右键：POINT ↔ AREA）。st.tgp = { p, em, id, mask = gimbal / los / range, maskT }：开吊舱、挪鼠标时按十字的地面点定，镜头每帧对着 tgp.p
@@ -1070,6 +1201,104 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   用在：Hud.lua 小地图 shape(…, cls)（radarShown 带 cls）、UI.lua 击杀栏 feedVeh（ui.killedVeh / killedVeh2 → FeedRow + FeedGlyph；新 Lang ui.feedKill）、
   Fx.lua 被发现敌人的 SpotGlyph + SpotDist、Coach.lua 自己人车辆头顶 MateVeh（TagGlyph + 名字）、TechUI.lua 科技树卡片 / 阵容卡片 ClassGlyph。
   颜色不用战雷的蓝（Theme：自己人绿）。Air.lua 激光弹 laseLast：照射点丢了 0.6 秒内照上一个点。测试 tools/mock/icons.lua；tgp.lua 投弹前对着车飞、离车 3300 格内投。
+- **12-01 F 并入 B 的吊舱瞄准**（用户「把另一个ai的提交也并入」）：Fly.lua 两边都改了光电视角——以 B 的 PD / st.tgp 为准；F 的 eoTrackToggle / eoTrackStep / eoEye / G.flyEoTrack / st.eoTrack 删掉（Y 归 PD.lock：POINT ↔ AREA），留下 F 的倍率档位（EO_Z0 = 4、Z 档 4 / 8 / 16 / 30、滚轮 2～40）、悬停时 Z 不当下降键、直升机右栏只写武器和弹数；提示 eo.hint 的 Z 那段写成 4 / 8 / 16 / 30 倍；eo.sayTrack 词条删了。init.client 模块表 = F 的（HoggarFar / Pebbles / Armory）+ WtIcons。
+- **12-01 F：发动机后段的精细模型 + 热浪**（用户「发动机不要加那个红色的贴片了 非常出戏」「你需要把他当成一个非常精细的建模去做」「小件不够细节」
+  「加热里面的纹路其实是发动机出火的位置以及部件被烧红的位置造成的」「我这版里面没有热浪」）：models/air/aft.glb（tools/models/aft_engine.py 程序生成 + aft_paint.py 画图集，
+  35 块 1.9 万三角形；预览 tools/models/aft_render.py，Cycles）、元数据 ImportedAir.m.aft（aft = { r 外罩半径、front、exit、u0、A、oA 外片转角表、petals 铰链、
+  core 喷口里面那一套的块、spin = "Turbine"、zb、rl、zfh、hot 烧红的块的颜色 / 浓淡、fire 稳定器的圈、haze 热浪的锥体 }）。AirModels.lua：aftAsset()、
+  AM.build 里 aftClone / aftBuild(org, k, kr, kz, o)——TVC_ON / NOZ_ONLY 的机型装整套喷口（代替 tvc.glb；没导入 aft 的照旧 tvc），别的喷气机只换喷口里面
+  （kr = 0.9 r0 / rl，原模型喷口里有东西挡着的按 deep 顺轴压短）；用了 aft 的发动机不建 core / wall 发光圆片、不拼零件涡轮，改成一个 "ab" 零件 AftHot
+  （it.aft：烧红的块 HolderGlow / ConeGlow / LinerGlow 的透明度和颜色、PointLight AftLight、两个 Disc 环形出生的 ParticleEmitter AftFlame），pose 里按档改；
+  plumePose 的 P.aft：从后面看的焰芯柔光收小调淡、火圈不画。热浪：HeatHaze（Haze_1 那只锥体，Glass + Transparency > 1 + 里面一个全透明的 Highlight——
+  DevForum「Hidden Glass Distortion Effect」的做法，透明度越大扭得越厉害，AM.HAZE_TR = { lo, mil, ab }），it.ghaze：油门过三成才有、绕喷流的轴转；
+  开着加力接在火舌后面（1.35 Lv），镜头在正后方（余弦 > 0.78）收掉——玻璃后面的光带 / 粒子 Roblox 不画。没有 aft 的照旧 HeatShimmer 粒子。
+  测试 tools/mock/aftnoz.lua（airnoz / abdia / ia_import_air 不导入 aft，走老路，照旧过）。
+- **12-01 F 挑刺（已改）**：WtFlight.lua 吊舱瞄准点那段 `tgpL.Visible = lasing and …`——没照过激光时 G.flyTgp() 的第二个返回值是 nil，给 Visible 赋 nil 每帧报错、
+  后面的平显都不画（开过一次吊舱、退出来就中）；改成 `lasing == true and …`。eoview.lua 能测出来。
+- **12-01 F：卡-52 挂载**（用户「ka52挂载bug也修复了嘛」）：AirModels 的 layout(n, k, S, inBay, cluster)——一个挂点 6 枚原来落到「弹舱 3 排 × 2 列」的摆法，
+  卡-52 的旋风（8 格长）前后排三排、悬在机头和尾梁旁边；现在导弹 6 枚 = 三列两层一束，炸弹 6 枚（F-16 / F-15 的 Mk 82、歼-8 的 250 公斤）= 前后两组每组三枚。
+- **12-01 F 第二十八包：流式加载重新打开 + 淡入；热浪撤了；超速判定；直升机平显；远处地形滞回**
+  - 流式加载（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：11-29 B 关掉的重新打开——
+    tools/studio/PluginTasks.lua（插件在编辑状态下改 Workspace：StreamingEnabled 开、StreamingMinRadius 2048、StreamingTargetRadius 8192、
+    ModelStreamingBehavior Improved、StreamOutBehavior Opportunistic、StreamingIntegrityMode Disabled）、tools/build.luau / build_rbxlx.py 同样的值。
+    Client/Stream.lua「平滑出现」：workspace.Map.DescendantAdded 的 BasePart / Decal（Transparency < 0.98、没有 NoFade 属性、进服 6 秒以后到的）
+    先 LocalTransparencyModifier = 1，同一拍（0.12 秒内）到的算一批，FADE_T = 0.9 秒里分 6 步淡到 0（不是每帧改）；G.streamFadeT、G.streamStats().faded / fading、
+    G.streamFadeNow()（测试用）。Client/FarLod.lua：真楼到了（InstanceAdded）替身等 G.streamFadeT + 0.1 秒再收（e.seq 防半道上又流出去的误收）。
+    Client/HoggarFar.lua：开着 streaming 时 VOX_D / VOX_D_GROUND = 1500 / 2500（体素没送到的地方替身垫着；关着时 3000 / 7000）。
+    只在 Studio：workspace 属性 TerrainBusy 开着（地形没烘焙、服务器在后台写）时进了战场每 90 秒 toast 一次 sys.unbaked（新 Lang 键，九种语言）。
+    测试 tools/mock/streamfade.lua（[off=1]）、farlod.lua（替身等淡入）。**没试过的**：真 Roblox 里高速飞行时体素地形跟不跟得上（模拟器没有真的流式加载）
+  - 热浪撤了（用户「算了热浪不做了你把那个去掉吧」）：AirModels 里 HeatHaze / HazeHL / it.ghaze / AM.HAZE_TR 都删了（中途写过一版没导入时用的玻璃椭球 it.gblob，
+    也没留）；aft_engine.py 不再出 Haze_1，aft.glb 34 块、元数据没有 haze（老的 35 块那版导过的照用：AirModels 见到组名 Haze 的不建）。
+    喷口正中还是原来的 HeatShimmer 粒子。爆炸 / 残骸上的热气（VfxLib.hazeRise，玻璃团往上飘）跟着也拆了——用户紧接着说「坦克爆炸目前是在冒泡泡」：
+    VfxLib 里 L.hazeRise / L.hazeLive / 玻璃团的池子 / hzStep 都删，Fx.lua 爆炸两处、弹坑的火（L.burn）、WreckFx 烧着的残骸不再调。
+    **别再用玻璃零件做热浪**（11-18 喷口、12-01 爆炸和喷口，三次都被说成泡泡）
+  - 本机摆的东西也淡入：Client/Scenery.lua 从没有到有的石头 / 灌木 / 椰枣树 G.fadeIn(inst.parts)（头一遍摆满以前不淡；换远近版本的不淡）；
+    沙漠图 D.rock 720 K、D.bush 450 K（原来 480 / 300）
+  - 烘焙地形的进度写在 Studio 画面上：PluginTasks.lua 在 CoreGui 放一行大字（TerrainBake 多一个进度回调）
+  - 「我召唤飞机后开一会就会死」：Fly.lua 撕翼原来拿真空速跟 D.vne × 1.03 比。FlightModel.lua 新加 FM.vneLim(D, 有没有加力, 自己给的门槛) → 表速门槛（不低于
+    海平面开加力平飞极速 × 1.10）、马赫数上限（D.mmo 或 2.6），FM.overK(门槛, 马赫上限, 真空速, 高度) → 占几成、表速。Fly.lua：st.vneI / st.machLim / st.overK / st.ias，
+    超速保护（0.93 收到军推、0.97 收到慢车）所有操纵方式都有（原来只有鼠标瞄准）。测试 tools/test/vnelim.luau（26 型：平飞极速最多占 0.91；20 型带加力俯冲还是会超）。
+    用户说「不是 现在飞机召唤点往前开应该是空气墙」——查过没有找到墙：tools/mock/airwall.lua（workspace.Map 里 CanQuery 开着、顶在半空的零件：没有；
+    真 Roblox 的射线打得到「全透明 + 不碰撞」的零件，模拟器的 R.castRay 会跳过，所以另写了这个清单）、各级远处地形的高度沿两边召唤点到战场都够不着出生高度、
+    服务器的速度上限（vMax × 1.6）平飞也碰不到；tools/mock/airlong.lua（[ab=1] [ai=1] [far=1] [side=def]）不碰杆从召唤点飞到战场上空没死。
+    **还没复现用户说的那堵墙**：下次用户再报，先问死的那一下屏幕中间 / 击杀栏写的什么
+  - 直升机平显（用户「直升机准心那俩横杠不应该动 而是那个w形动」，紧接着「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」）：
+    WtFlight.lua 两道横杠钉在屏幕正中，W 形在正中只按滚转转、不跟俯仰上下挪（中间做过一版会上下挪的，不对）；速度箭头 HG.arr 原来就有（1 m/s 1.27 像素、最长 150）。
+    heli.lua 的平显那段：W 中心不挪、箭头越快越长
+  - 性能面板（Client/Perf.lua，F7）：多了服务器每帧毫秒（init.server.lua 每秒写 workspace 属性 SrvMs / SrvMax）、TerrainBusy、SceneDrawcallCount / SceneTriangleCount /
+    ShadowsDrawcallCount（读得到的话）、远处地形零件 / 排队 / 最细圈、流式加载开关 / 地图实例 / 在淡入、景物件数；HoggarFar 的 Heartbeat 用 G.perfWrap("farTerrain") 记时。
+    Studio 里帧率连着 6 秒 < 30（镜头不在大厅、不是 G.perfFixed）面板自己弹出来 + toast sys.perfAuto，三分钟内不重复。测试 tools/mock/perfauto.lua（[live=1]）
+  - 远处地形来回重拼（「游戏现在非常的卡」里查到的一处）：HoggarFar.lua st.air 原来是「离地 150 格」一条线，直升机贴着飞就来回翻、每翻一次第五圈在体素那一块里的替身
+    （两千多个零件）全拆全拼——改成 220 / 90 两条线 + 5 秒内不再翻；最细一圈 wantLevel 加滞回（要粗得超出三成）。
+    模拟器量的（tools/mock/perf_hoggar.lua，阿哈加尔带加力飞）：远处地形 26256 个零件（其中 7 千多个是 4096 格以上用 SpecialMesh 放大的楔形），
+    每帧挪 100～165 个；客户端别的每帧开销没有特别大的。卡的主因没有定位到（没有真机的性能数据）——嫌疑：地形没烘焙时后台写地形、远处地形零件太多
+- **12-01 F：高射速航炮的声音**（用户「航炮声音也不一样」，照战雷）：Fx.lua G.gunLoop——射击间隔 < 0.045 秒的航炮（M61、GAU-8、GSh-6-23、GSh-30-1 / 30-2、GAU-22、
+  NR-30 ×3、M134、YakB）原来循环 Roblox 自带爆炸声起爆的那一小段（一圈一发，像电锯）；现在放真的加特林连发录音 SoundLib.minigun
+  （ProSoundEffects「Minigun Metallic Reflections」三条，一秒 44.3 / 44.8 / 44.3 发；cut.loop 整数发的循环段、cut.tail 收尾，分析同 mg762：scratchpad snd/air/loop.py）。
+  fastPlan(w) → 叠几份、放多快、低音加几分贝：口径定想要的放速（20 毫米 1.0、30 毫米 0.72、机枪口径 1.08），在 1～3 份里挑最接近的
+  （M61 两份 × 0.94、GSh-6-23 三份 × 0.83、GAU-8 两份 × 0.66、GSh-30-1 一份 × 0.59）；各份用不同的录音、错开 1/n 发；
+  fastStop：循环停、放最后一发起到回声完的那截，放完连挂它的零件一起收。录音没载上照旧走老的循环（g.snd）。G.gunLoopState()、G.gunFastPlan 测试用。
+  慢的航炮（≥ 0.045 秒：M230、2A42、M197……）照旧 G.gunClock 一发一发放 .50 单发。测试 tools/mock/gunsnd.lua ⑤b；模拟器的 Sound 加了 IsPlaying。
+  **还没做**：喷气发动机的声音（轰鸣 / 啸叫 / 加力 / 座舱里 / 飞过）——候选录音的 id 在本文件上面「声音素材」那段和 scratchpad snd/roar.txt
+
+- **12-01 F 第三十包：阿哈加尔第三版——整张图纯沙丘、远处全光滑网格、交战区摆石头 / 仙人掌 / 枯树**（用户「你就把这个地形当成8x8平方公里
+  然后 复制套用得了」「总之在能渲染非常远的基础上我不想看到任何棱角」「两边交战的地图我觉得也是从简…仙人掌和枯木…从sketch找一些大石头」
+  「我想驾驶坦克的时候 能够渲染出整个战区的石头」；这一段用户只要做地图：「目前别的不想专心做地图这个」）
+  - **地形**：HoggarTerrain.lua 重写成几十行——整张图 = 沙丘地块平铺（DuneTile.lua：Rostenbach「Dune - Arrakis」取的 256 × 256 高度表，
+    周期 Catmull-Rom，22528 格一块；D.OPX / OPZ = 5, 7：地图 (0, 0) 落在地块第 5 列第 7 行那块的角上，tools/models/dune_layout.py 量过 121 种摆法）。
+    原来 1200 多行雕刻（台地、火山、干河、岩石格子……）全删了，接口留着（sample 八个返回值、natural、material、COLORS、CORE、MAXH）。
+    **交战区里的地形一点不改**（不收平、不挖路）：远处网格、体素、Map.height 是同一张面——要是改了，网格就得另出一套
+  - **MapHoggar.lua 重写**（1700 行 → 400 行）：没有路、河、房子、废车、战壕（SEGS / ROADS / BLD / CIV / PROPS 都是空表，roadNear / bldAt 返回 nil）；
+    BASES（atk (436, 7516)、def (−532, −7724)）、POINTS A～E 是在地块上挑的平缓处；FOB 的车位 / 直升机位挪近了（都在 320 格以内）。
+    Map.ROCKS（807 块，{ id, x, y, z, k, s, yaw, r, h, top, gy }）+ Map.rockAt / navBlocked / segBlocked / lineClear；
+    Map.TREES（2304 棵：cactus1/2/3、deadtree1/2、deadbush）。**摆石头、种树一律按固定顺序走（ipairs），别用 pairs**——
+    12-01 夜出过一回：pairs 走两个出生点，顺序不保证，随机数先后一岔，服务器的碰撞体和客户端画的石头不是同一批
+    （tools/mock/hoggarmap.lua ⑤ 记着校验数，改了摆法要一起改）
+  - **体素**：只写交战区（±10240），写成壳（Map.shellCol / hollowAt 都返回 true，Map.SHELL = 24；World.lua 的 SHELL 改成按图给）——
+    沙丘到八百多格高，实心要几十亿体素。TERRAIN_VER 1201p
+  - **远处地形（客户端）**：Client/DuneTiles.lua——导入的 P_dune__H / L / X 三档（24 / 8 / 4 格一块），按镜头在哪一格铺到 ±5 / ±14 / ±36 块，
+    交战区里的块沉 5 格垫在体素底下；摆法 = CF(格子中心, 基准高 + cy) × TURN、Size = (2048, sy, 2048)（同 Scenery / VehModels：
+    不看导入零件的位置朝向大小——中间做过一版照四个记朝向的小方块推朝向的，要是导入时整体转了半圈反而会多转一次，删了）。
+    等 Imported.Terrain.dune 的属性 N 块都传到了才用；G.duneTiles = { on, covers, center, edge, n, queue, why }。
+    HoggarFar.lua：网格铺着时 planLevel / planFar 里 covers 的格子都不拼（各圈 0 格），只剩远场最外面几排平板，
+    收口从「网格外沿 + 一格」起抬（贴着网格的那排不抬，不露缝），池子里闲着的楔形零件删到 400 块。没导入：照旧七圈楔形（有棱角）
+  - **石头**：tools/models/rocks.py（Blender）把 7 个 Sketchfab CC BY 模型做成三档 → models/rocks/rocks.glb、RockMeta.lua；
+    服务器 HoggarBuild.lua（重写，只剩石头和四周的墙）拿中档当碰撞体（全透明，workspace 属性 HoggarRocks = "mesh"；没导入用 Ball，"ball"）；
+    客户端 BigRocks.lua 整个战区一直画着（H < 700 格、M < 2600、L 再远，换档有滞回）。MapPaint 把石头画成深色的点
+  - **仙人掌 / 枯树**：Scenery.lua 加 kind = "cactus" / "deadtree"（零件拼，圆柱 + 球），远处 <键>_p 一两块零件；Flora 在 Map.SIMPLE 的图上
+    不再按坡度撒小石头 / 枯灌木
+  - **零件名都用 P_ 开头**（P_dune__…、P_rk…__…）：用户 Studio 里装着的旧插件见了 P_ 开头（不是 rockscan）就把 RenderFidelity 强制改成 Precise——
+    三档是自己做的，不要引擎再减面。Imports.lua：P_dune → Imported.Terrain.dune，P_rk* → Imported.Rocks.<键>，别的 P_ 照旧收进 ServerStorage
+  - **打包**：tools/build.luau 往游戏文件的 ServerStorage 里放一个只装 PluginTasks 的 ScriptsUpdate 文件夹 + 插件本体——
+    用户现在只要游戏文件（「你发我游戏文件不要script」），装着插件的 Studio 一打开就自动烘焙、改精度、提醒没导入的模型（PluginTasks 新加的那段）
+  - **别的**：LightLooks 阿哈加尔用距离雾（LEGACY_FOG，DayNight 把 Atmosphere 摘掉）；Warfx 的云不再跟着自动画质关；
+    试驾 / 空中出生海拔 1600 米（Tech.lua 往南多退「炸弹多落的那几秒」）；Fly.lua 坠毁写原因；据点、阵营文案（Lang.lua + tools/i18n/tr/hoggar3.tsv）
+  - **预览工具**（没有真 Roblox 时看得见东西）：tools/mock/farview.lua [tiles=1] + farview_render.py（高空看远处地形）、
+    tools/mock/hoggarclient.lua dump=… + groundview_render.py（地面上看石头 / 仙人掌 / 坦克）
+  - **测试**：hoggarmap.lua（数据）、hoggar.lua [rocks=1]（开服）、hoggarclient.lua [noimp=1]（客户端）；farlod / streamfade / vehtip / rangefar / wttestair 按新图改了；
+    hoggarband.lua、hoggarbld.lua 删了。**没过、和这一包无关的**：mapswitch.lua（还按好几张图投票写的）、heli.lua 一条字号、lightreal.lua
+  - **没试过的**：真 Roblox 里网格导入后的朝向（照 ImportTurn 的老规矩补半圈）、Precise 有没有生效、五千多块 MeshPart 的帧率、
+    体素壳在远处减面后会不会露洞（底下垫着网格）、自带云层的高度（脚本调不了，论坛说 Y = 7000 上下就没了）。训练场（Zones.RANGE）远处还是楔形
 - **B 第二十一包（12-01）**：PD.near(p)（吊舱跟踪门：Ents 里判定盒离瞄准点最近、6 格 + 每公里 1 格以内的车；PD.lock 十字没打中实体时用它）。
   直升机悬停定高的前馈 ff 把平移升力 etl、地效 ige 也算进去（etl / ige 挪到悬停那段前面算，原来只补桨盘倾斜，平移 3 秒飘高 6 格）。
   WtFlight 直升机参数表 rh ≥ 17、字号 ≥ 14（比飞机 13 大一号）。tgp.lua：seat(dx, dz) 挪车后车底贴模拟器地形；④ 投弹前把飞机放到
@@ -1087,6 +1316,256 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   addParts：AirModels 按型号补的方块，元数据坐标）；新武器 m230e（固定朝前的 M230）、m296、xm301、hydra7（七管巢，WeaponModels pod）。
   TechTree 美国直升机树 + 6；Lang / 四个语言包 veh.*、aw.* / aws.*；Radars RCS；vehicons.mjs AIR 表 + vehpics --merge + hudicons（增量）+ picatlas；
   AirHud 左上侧影：借模型的型号退回 d.like 的图。测试 tools/mock/usheli.lua（新）、helipyl.lua 加了这六型。
+- **12-01 Codex 吊舱跟踪平滑**：镜头和锁框在 View 更新后读取同一帧的插值位置 `tgp.viewP`。锁定中的远处目标每帧摆放。
+  `tgp.p` 仍存当前模拟位置。解锁或丢失目标时，画面停在最后可见的位置。锁定优先读取屏幕上的车模位置。
+  `tools/mock/tgpsmooth.lua` 用简化场景检查 30、60、120 帧下的 30 倍镜、载具启停转弯和不等间隔更新。
+- **F 第三十五包：用户发的十个防空车 / 侦察车模型（12-02）**（用户发了十个 Sketchfab 页面截图「加」；问来源时答「这几个都可以直接用 版权已解决 署名加作者就行」）
+  - **九个模型**（IRIS-T 没加，见最后）：`models/veh/` pgz95、pgz09（型号键还叫 pgz07）、hq17、fk2000、m42、adats、nasams、gepard1a2（猎豹 1A1 / 1A2 换的，
+    old → gepard）、type87rcv2（87 式换的，old → type87rcv）。署名、页面标的许可、页面上关于来源的原话：`models/veh/credits.txt` 最后一段
+    （六个页面自己写着取自《战争雷霆》/《Wargame》，PGZ-95 标 NC、猎豹标 NC-SA、ADATS 是 Sketchfab 标准许可——以用户的答复为准，不是我们核实过的）
+  - **转换工具**：`tools/models/wtobj2glb.py`（新）——五个模型网页转出来的 GLB 是按材质合并的（Object_2…），源文件里的 OBJ 每个零件带名字
+    （bone_turret、gun_barrel、wheel_l_03、antenna_target_location…）：先转成节点名 = 零件名的中间 GLB 再给 blveh.py。
+    `blveh.py` 新的配置键：dropRe / groupsRe / groupsMat / wheelsRe / labelsRe / decimateRe（按名字、材质的正则分组）、pose（源坐标里先转 / 挪：NASAMS 发射架放平、支腿收起）、
+    weld（减面前先焊顶点：GLB 的顶点在贴图接缝处是断开的，直接减面轮胎会开口）、slab（超 19000 面的块按最长轴切片，不再按连通块拆——几千个小岛时要几分钟）、
+    nameFromParent、dropMat、opaque、baseOnly、uv0、spinAxis（雷达天线的转轴离块中心多远 → 元数据 parts[..].ax）。
+    `glbview.py` tint=group / node（按组、按节点上色的核对图）；`glbio.tri_colors` 认 spec-gloss 材质
+  - **型号表**（VehDefs）：新武器 bofors40、ac25q、ac30fk（高炮）、shq17、sfk1000、sadats、saim120、sqw2、sfim92（地空弹：VehDefs.W 弹药数 + AirDefs.W 飞行参数）；
+    D.pgz95 / hq17 / fk2000 / m42 / adats / nasams 新加，D.pgz07 / gepard1a1 / gepard1a2 / type87rcv 照新模型改尺寸、轮位、转轴、炮口。两个新字段：
+    · `d.sam = { tubes = { V… }, frame = "turret" | nil, up = bool }`：导弹从哪出去（Armor.lua 发射那段：一枚一个口轮着来；frame turret = 固定在炮塔上的发射箱，
+      不写 = 跟着炮俯仰；up = 垂直冷发射——沿炮塔的上方弹出去、带往目标的偏角，全竖着的话 0.6 秒后导引头 75° 视角里看不到贴地的目标）。没写的车照旧炮两边左右轮流
+    · `d.gun.hit = { size, off }`：会俯仰的是一整包发射箱的（NASAMS），GunHit 命中盒用这个盒子（Armor.lua addGunHit / placeGunHit 的 e.ghOff、Wt.lua wtBarrelHit 的 along、
+      WtDamage 的 barrel 模块都跟着）——打坏了不能发射，同炮管
+  - **别的表**：WtDamage PROF / WPN、GroundRadars（M42 不登记 = 没有雷达）、SightDefs、WtOptics、TechTree（中系第 5 列 PGZ-95 → PGZ-09 → 红旗-17 → PGL-625 → FK-2000；
+    美系 M42 → M163 → ADATS → … → NASAMS）、Config（两边的 aa 表、价钱）、Lang（+ tools/i18n/tr/31_aa10.tsv）、AmmoPics 的 w 借图表、
+    VariantLooks（gepard1a1 藏掉 Stinger_n）、ArmorMeta（armorfit 九型；SPEC 新的 mantcut / ycut：M42 敞开式炮塔的炮架坐在车体的井里）、
+    HudIcons / VehPics / PicAtlas（vehicons.mjs GLB 表加了这几型，**界面图集重排了，要重导 ui/picatlas.glb**）
+  - **雷达天线绕桅杆转**：VehModels 给带 ax 的雷达块写属性 RadarAx（转到这一块自己的坐标：TURN 的逆），View.lua 绕它转（没有 ax 的照旧绕块中心）
+  - **测试**：`tools/mock/aa10.lua`（新：数据、型号表和模型对得上、车模、高炮、导弹，270 来项）；armorshape.lua 打炮塔多试了两个高度（NASAMS 的转盘在驾驶室后面）。
+    **本来就不过、和这一包无关的**（上一个提交上跑也一样）：starters（俄系送 BMP-1）、variants（中系买的 T-34-85 / T-80U 排在列尾）、varlooks（T-90 车顶机枪）；
+    aafcs.lua、pantsir.lua 的开头还是「在营地部署步兵再上车」，阿哈加尔没有营地、坐不上车——要改成从机库试驾（同 aa10.lua、gradar.lua）
+  - **IRIS-T 没加**：发来的模型（ammar_ssr，CC BY）只有导弹本体。战雷里挂它的是台风 / 鹰狮、发射它的是 IRIS-T SLM 发射车，游戏里都没有；
+    用户 12-01 要挂载「完全按照战雷的规则来」，科技树 11-25 起只放有原模型的车——所以没往别的飞机上挂、也没拼一辆零件车。
+    Sketchfab 上的发射车模型只有两个：KojfDiscord 的「IRIS-T SLM/TADS (War Thunder)」（战雷拆包）、rran81 的「IRIS-T SLM SAM – Bundeswehr (WARNO mod)」
+    （作者自己做的，Sketchfab 标准许可，和游戏里的 BMPT 同一个作者）——都不是 CC BY / CC0，要用户点头才能用
+  - **没在真 Roblox 里看过**：九个模型导入后的样子；雷达天线偏轴转；红旗-17 竖着发射的观感
+- **F 第三十六包：并入 G（claude/magical-gauss-krewhs）的 29 个提交（12-02，用户「把另一个ai的并入」）**——`git merge`，G 那边是从第三十四批（4019ba8）接着做的。
+  冲突只有三处：两个打包文件（重新打）、`GroundRadars.lua`（两边都改了雷达表）。
+  - **GroundRadars 按 G 的新格式留**（per / sec / el / smin / arc / tmin / vmin / iff / mun / eo，见文件头）；第三十五包新加的五型照新格式补了数
+    （PGZ-95、红旗-17、FK-2000、ADATS、NASAMS，手头没有战雷的数，都写「估」）；pgz07 的名字还是 PGZ-09；M42 不登记（没有雷达，火控走「没有雷达表」那一路）
+  - **Armor.lua 发射地空弹那段两边都动了，自动合上了**：G 让目标可以是来袭弹药的替身（`G.shotProxy`，有 root.CFrame），我这边的 `d.sam.tubes / up`
+    用的也是 `tg.root.CFrame`——替身照样能用
+  - **WeaponModels.STORE_ALIAS** 加了 saim120 → aim120、sfim92 → aim92、sqw2 → igla：地面发射的这三种飞出去也用 G 的真弹模型（stores.glb）
+  - **语言包**：G 直接改了 LangPacks/*.lua 里两条（veh.samNeedLock、aa.munKill），译文表里没有——搬进 `tools/i18n/tr/32_merge_g.tsv` 再按表重新生成
+    （G 这 29 个提交新加的四十来条界面字别的语言还没翻，游戏里是英文）
+  - **测试 aa10.lua**：靶机放到跟踪雷达最近距离（tmin）外面（红旗-17、NASAMS 是 500 米，原来放在 340 米锁不上）
+  - G 做的东西各自的说明在它的提交里（5373899 远景横条 / 碎石、14c26ce 坦克规则、0bc3dda 飞机规则、b59bbb6 真弹模型、e08b8c7 发射视觉 / 导弹视角、
+    65f3ff4 空空弹平衡、270189d 防空车雷达 / 拦截 / 标识）；用户要做的见 docs/import_guide.txt 第三十六包（多导入 stores/stores.glb）
+- **F 第三十七包：帧率 0、一帧 6087 毫秒、红字「DuneTile:80 … mul on nil and number」（12-02 凌晨用户截图，新地点、什么都没导入，阿哈加尔开 F-35）**
+  - **截图上的数**：scripts 2821.9 毫秒 / 帧（scenery 1253.7、farTerrain 1228.1、fly 149.7、hud 89.7、view 51.6），会动的零件 10977，
+    远处地形 19504 块（排着 3928、最细第 6 圈），服务器 3197.7 毫秒 / 帧，内存 6407 MB。「单次最长」那一行和每帧的数一样——面板上这半秒里只有一帧
+  - **原因：越卡越挪、越挪越卡**。`FlightModel.step` 按 1/120 秒一小步把整帧的 dt 补算完：6.087 秒 = 731 小步（fly 149.7 毫秒正好对得上），
+    飞机一帧挪四五公里（`tools/mock/bigframe.lua` 里 6 秒一帧挪 4650 格）。镜头跟着跳：HoggarFar 每帧整圈重排（收一万块、排四千格）、
+    流式加载每帧换一整片（服务器那 3 秒）、景物 / 碎石 / 远海整圈重扫——这一帧还是好几秒，循环下去。零件拼的远处地形（没导入网格）重排最贵，最容易掉进去；
+    什么先卡了那一下不重要（出生、流式加载、写地形都可能）
+  - **改法：逐帧的 dt 封顶 0.1 秒**（`init.client.lua` 的 `G.MAX_DT`：RenderStepped 那一串步骤、`G.perfWrap` / `G.frameConn` 连的回调都按它；
+    服务器 `G.onFrame` 的回调也封 0.1）。卡的那一帧游戏只走 0.1 秒（低于 10 帧是慢动作）。`G.longFrames` 数着，F7 面板有一行
+    - **写测试的注意**：客户端一帧给超过 0.1 秒的步长（`R.run(t, 0.25)`、`T.runUntil(f, t, 0.25)`）现在客户端只走 0.1 秒——要快进就多给帧数，别加大步长
+  - **红字**：只有 NaN / 无穷大的坐标才会让 `DuneTile.cubic` 报那个错（lune 里试了 25 万个正常的点都没事）。谁传的没查出来（模拟器里长帧、按杆、开雷达都没复现）。
+    现在 `DuneTile.h / grad` 对非数的坐标按平均高度答、不报错，`D.bad = { n, first }` 记次数和头一次的调用栈（`HoggarTerrain.bad` 同一张表），
+    F7 面板「坏坐标 N 次 · 头一次 …」——**下次截图里有这一行就知道是哪个模块**；`Map.rayGround` 起点 / 方向不是正常的数就不查；
+    Pebbles 的 Heartbeat 改走 `G.perfWrap`（原来直接连、里面直接取高：最可能是它接到了一帧非数的镜头位置）；HoggarFar / DuneTiles / BigRocks / Scenery / Pebbles
+    镜头位置不是正常的数那一拍不动
+  - **报错红条带调用的人**：`G.perfWrap`、逐帧步骤都用 xpcall，红条写「local 回调名: 错 @ 脚本:行 < 脚本:行 …」（`G.shortTrace`，最多 5 层）；
+    没人接的错（ScriptContext.Error）也按这个格式——原来只有第一层「DuneTile, line 80 - function cubic」，看不出是谁
+  - **测试（12-02 02:18 打的包，标记 50e2d2a）**：bigframe（歼-6 / F-35 两种）全过；连同飞行、直升机、开车、镜头、导弹、雷达、远处地形、进图加载、开服一共 49 项，44 项过。
+    **本来就不过、和这一包无关的**（在 755368d 上逐条一模一样）：fmland 2 条、air 8 条、nolevel 1 条、tdboot 4 条、wtfeel 2 条——多是照老地图的跑道 / 训练场写的，要按阿哈加尔改
+  - **没在真 Roblox 里验证**：封顶以后那一局还卡不卡要用户再测；一帧最初是被什么卡住的没查（内存 6.4 GB、没导入模型时出生那一下要拼飞机 / 界面 / 远处地形）；
+    `tools/mock/farjump.lua` 量了镜头一下跳 5 公里：模拟器里景物那一步才十来毫秒、远处地形靠每帧的预算拦着，1 秒多的数是真机上零件操作的开销，模拟器量不出来
+- **没做完、留着的：地空弹的能量对齐（12-02 F）**。G 的 `AirDefs.BAL` 把空空弹改成真实速度以后，地空弹（s57e6、s9m31、sfb10 + 第三十五包的六种）还是压缩过的
+  （额定 350～1100 格 / 秒 ≈ 0.4～1.15 马赫；同一枚「毒刺」/ AIM-120 空射、地射差三倍，开加力的飞机甩得掉铠甲的弹）。试过照 BAL 的写法给一张 SBAL
+  （9M31 1.45 马赫、前卫-2 1.75、毒刺 = BAL.aim92、FB-10 2.1、红旗-17 2.45 + tvc 25、AIM-120C = BAL.aim120、ADATS 3.0、FK-1000 3.4、57E6 3.7）：
+  红旗-17（有 tvc）、NASAMS 打得中，FK-2000、ADATS、PGZ-95、猎豹 1A2、箭-1 对 1000～1300 格外横着飞的靶机打不中——刚出筒慢、能拉的过载 ∝ (速度 / 额定)²，
+  等快起来已经冲过去了。要做得连发射初段的机动（或者给个低速也能拉的量）一起调，没调好，这一版没带；脚本在对话的草稿里，数在这一条里
+
+- **G 第三十八、三十九包（12-02 早，性能——用户「目前要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」「放弃之前所有包袱」「保留画质 做优化」，画质一点不降）**
+  - **流式加载**：最后是开着，但 `StreamOutBehavior` 从 Opportunistic（出了目标半径就卸：飞机上体素一块块送来又卸掉，没送到的地方露着沉下去的替身 = 用户说的「区块没加载出来」，
+    一直送一直卸在 Studio 里一直卡）改成 **LowMemory**（只在内存紧时卸），目标半径 8192 → **16384**（最小 2048 不变）。`build_rbxlx.py` / `build.luau` / `PluginTasks.lua` 三处一样。
+    第三十八包一度整个关掉，后来想到关着时整片体素区一次收全、内存只增不减（12-02 凌晨用户截图已经 6.4 GB），又改回开着
+  - **体素没到的块按真高度垫（Client/HoggarFar.lua）**：客户端自己 `Terrain:ReadVoxels` 读每个 256 格块最后写的那一份（+X +Z 角那 64 格）地面那一层，
+    `voxProbe` 每帧探 24 块（每 4 秒按离镜头远近重排，近的先）；开着流式加载时再复查 8 块已有的（内存紧被卸掉的改回「没有」）。
+    `planLevel` 里体素区的格子：条件是 `TerrainBusy` **或** `G.streaming`——格子里一块都没有：`want = false`（照真高度画，和外面接成一整片）；
+    全有：照旧（只有离得远 farIn 才垫沉下去的替身）；一半一半：沉下去的替身。块状态变了半秒内重排（`changed`）。
+    模拟器补了 `Terrain:ReadVoxels`（写过的方框里当沙，`R.voxBoxes` 按 256 格分桶）、`Region3:ExpandToGrid`；新测试 `tools/mock/voxfill.lua`（①～⑤）
+  - **Main/World.lua 写地形**：后台按 128 格一组写（同一块 Roblox 地形 32 体素的四份同一帧写完，`step(4)`；原来一份一让，引擎重建四遍网格 / 碰撞 / 往客户端发四遍）；
+    一个真人都没在场上时每帧 12 → 25 毫秒、至少 12 份；每秒写进度 `workspace` 属性 `TerrainPct`（写完清掉）；WriteVoxels 的材质 / 占有率三维表、高度表按形状复用
+    （`voxArrays` / `hsPool`，每一格都会重写、WriteVoxels 不留引用）
+  - **Client/Perf.lua**：`TerrainBusy` 时屏幕上方一行进度（Studio 里写清楚是没烘焙、怎么根治：装插件、等「烘焙完了」、⌘S、再开始）；
+    **反引号键 `** 也开关性能面板（Mac 上 F7 要按 Fn）；面板多一行「画质 N（设置 …）· 地形材质 …」——`Use2022Materials` 是 Roblox 内部权限，游戏脚本读不到，那一项会是「?」
+  - **全部 273 个脚本第一行（有 `--!native` 的在它后面）加 `--!optimize 2`**：Studio 里默认按 1 级优化跑（方便调试），上线才是 2 级，用户一直在 Studio 里玩；
+    **55 个每帧在算的模块加 `--!native`**（World、Ents、Air、AIVeh、Wt*、FlightModel、WtDamage、Map、View、AirModels、Fly、Drive、Scenery、Pebbles、Fx、WtFlight、Radar、AaFcs、Hud 们……）。
+    **以后新加的脚本也请在第一行写 `--!optimize 2`**。没有 getfenv / setfenv，原生代码语义不变
+  - **Scenery 的远海**：HoggarFar 在画的时候（`G.hoggarFarCovers()`：战场、训练场）整圈 841 块挪到底下——阿哈加尔上它是沙丘最低点下面一层 2048 格见方的平板，被 ±9 万格的远处地形整个盖住；大厅那圈照旧
+  - **WtFlight**：参数表、航向罗盘刻度、告警器标签只在值变了时写（`setT` / `setC` / `setV`），原来每帧两百多次
+  - **TechUI**：机库阵容卡片上有挂点的飞机 / 直升机右上角一个「挂载」键（`LoadoutChip`，整张卡右键也行），机库右上那个改叫「挂载 / 武器」
+    （用户 11-28、12-02 两次说找不到）；模拟器 TextButton 补了 `MouseButton2Click` 等右键事件
+  - **铠甲-S1 涂装**：新工具 `tools/models/vehbake.py`（只要 numpy / scipy / pillow）——原模型主漆面的 UV 压在调色板贴图角上的那个像素，Roblox 平铺 + 双线性取样把对角的橙色灯混进来 = 整车橙褐。
+    重展 UV（18 个方向分层投影、连岛、按真实形状装箱）、烘缝隙阴影、俄军三色迷彩、尘土；`models/veh/pantsir.glb` 节点名 / 三角形数不变，**用户要重导**；`ImportedTint.lua` 重算（顺带补了别的对话新加模型的底色）
+  - **交战区发白**（用户第二次说）：12-01 F 写的 `Use2022MaterialsXml` 名字是对的（robloxapi 上有这个存档属性）。我的判断：Studio 画质「自动」时一卡就降档，16 档以下体素地形的材质画得比零件简单、发白（Roblox 员工在论坛上说过）；
+    远处地形零件的颜色 = 同一个沙色 × 凹处暗度 × 大尺度深浅 × 明暗修匀，平均约 0.97，两边用的是同一个色。等用户的性能面板截图（画质那一行）再定要不要动颜色 / 亮度（白天 Lighting.Brightness 3.4 偏亮）
+  - **没在真 Roblox 里验证**：LowMemory + 16384 的内存和帧率；`ReadVoxels` 在客户端读没送到 / 没写到的块是不是空气（应该是）；`--!native` 在 Studio Mac 上生效没有（不支持就是照常解释执行）
+- **G 第四十、四十一包（12-02 上午，接着性能，画质不降）**
+  - **第四十包**：流式加载开着、LowMemory、目标半径 16384（上一条写了）；体素探测一整轮没新块就降到一帧 6 块、复查一帧 4 块；写地形临时表复用；性能面板画质一行。
+    `Client/Scenery.lua` 景物更新不再每次现建五千多个格子的表整体排序（按排好的偏移走、格子上记代号），模拟器里飞行时 5.5 → 1.9 毫秒 / 帧
+  - **排查工具**（以后查卡顿先跑这两个）：
+    `tools/mock/spikes.lua "[秒] [ground=1] [heli=1]"`——每恢复一次线程量它自己的 CPU（rbx.lua 的 `R.spike`），列最长一次最长的回调和最卡的几帧是谁；
+    量的时候 `R.clockHook` 让游戏代码的 `os.clock` 在一步之内跟着真 CPU 走（`kcpu=0.2` 折成真游戏大概的快慢）——**模拟器的 os.clock 是模拟时间，一步里不走，
+    按时间预算让帧的代码（小地图现画、写地形、远处地形拼格子）在模拟器里永远一口气干完，平均耗时会严重失真**；垃圾回收挪到步与步之间（Lua 5.4 的回收会落在随便哪个线程里、一下几百毫秒）。
+    `tools/mock/perf_hoggar.lua "6 lines pure callers rayfar"`——`pure` 只数正在跑游戏代码本身的那一刻（射线、元表属性读写这些模拟器特别慢的不算），`callers` 把取高度 / 分区的开销记到调用的那一行
+  - **小地图（Client/MapUI.lua）**：Studio 里（上线的游戏不现画）细节块按屏幕上多大画多细——`wantPx` = 块在小地图上的像素 × 3（高分屏两倍 + 界面缩放余量），取 32 / 64 / 128（触屏最多 80）；
+    原来开喷气机时（小地图半边 9000 格，一块 800 格只占十来个像素）照样 128 × 128 现算，飞着几乎每帧都用满 3 毫秒预算（模拟器里客户端每步一成多的时间）。
+    放大了（下飞机）粗的那块排队重画成细的，另画一张、画完再换（`tiles[k].px`）；底图按「地图 id | 范围」留着（`baseCache`），上下飞机切 AIRBOX / UIBOX 不再整张 512² 重画。测试 `tools/mock/minitiles.lua`
+  - **写地形（Main/World.lua writeChunk）**：一行先按列算好材质、最上面那层、壳的下沿（`colPool`），再一层一层填（同一层一行一张表）；壳的四邻高度块里直接查表。逐个体素哈希核对一样，模拟器里每体素 0.19 → 0.16 微秒
+  - **取地形高度**：`Map.lua` 的分区包装直接按 `Zones.RBOX` 比（不再另调 `Zones.inRange`），`MapHoggar.lua` 的 heightAt 直接 `HBASE + DT.h(x, z, 0)`（= `HT.natural(x, z, 0)`）。两万点哈希核对一样
+  - **性能面板**：「内存分项（MB）」最大的六类（`Stats:GetMemoryUsageMbForTag`）；关面板提示、低帧率提示改成反引号键
+  - **查过、没动的**：飞机每帧一条瞄准射线（Fly.lua 「瞄准点」那段 `G.rayFar`）打空了按地形高度走一遍（模拟器纯游戏代码里占七成，真游戏里估计几十微秒）——那段和吊舱 / 瞄准在一起，按约定不碰；
+    远处地形每帧拼格子 2～6 毫秒是设计的预算（飞得快要跟上），不是失控
+  - **全套 223 个对照改动前（0a7ceb4）**：当前分支不通过 78 个，69 个一字不差；其余 7 个是机器忙超时（重跑）、pen10（随机抽样，改动前同样 3 处）、loadoutwin（跑到我改 Scenery 中途那几分钟，重跑通过）
+  - **全套对照补记**：超时的 7 个（fpsight、heli、kbfeel、nojump、radar、sightturn、nolevel）单独重跑后和改动前一字不差——这一轮没有任何测试变坏
+- **G 第四十二包（12-02 上午）**
+  - **交战区发白（用户第二次说）**：判断是 Roblox 体素地形的沙子比同色零件亮一截（12-01 F 换新版材质没解决）——`Client/Settings.lua` 的「交战区沙色」默认 0 → **−20**
+    （本机体素 Sand 材质色 R×0.8、G×0.77、B×0.7，外面零件 / 网格不动）；设置版本 `pv` 2 → 3，`RESET = { airAim = 2, sand = 3 }`：存档版本低于它的那一项不读
+    （老存档里的 sand = 0 是当时的默认；pv 3 的存档里自己调回 0 的照旧）。训练场远处零件照体素当时的颜色上色（`HT.liveColors`），沙子改用调之前的原色 `G.sandBase`。
+    **没在真 Roblox 里看过**：用户说还不对就让他拖滑条、报数，再定默认。模拟器的 Terrain 补了 `SetMaterialColor` / `GetMaterialColor`（原来没有：World.lua 设颜色在模拟器里一直被 pcall 吞了）
+  - **远处地形（HoggarFar）**：`voxDirty`（块到没到变了）原来设 `changed`——等于「全换」：重算圈宽、远场、各圈带 force 重排，force 把七圈边上七八百格全拆了重拼，
+    开着流式加载 / 没烘焙时每半秒一遍。现在设 `st.voxRe`：各圈不带 force 重排，画法变了的格子才排队。perf_hoggar 一局「一共拼过」31550 → 27098
+  - **Optics.lua** 现生成按时间让帧（`slice()`：每帧 ≤ 1.5 毫秒；unb64 每 1024 组、顶点 / 三角形每 128 个、像素每 4096 个看一次表）。spikes.lua 开坦克时它一下几十毫秒（模拟器）
+  - **TankHud**：小地图「▲」记住（原来开飞机每帧 GetChildren 翻一遍）
+  - **新排查工具 `tools/mock/leaks.lua "[秒] [ground=1] [heli=1]"`**：长时间跑，每 10 秒记 workspace 各顶层文件夹、PlayerGui 的实例数和 Lua 内存，列出一直在涨的
+- **G 第四十三包（12-02 上午）**
+  - **HoggarFar 太阳挪了只重新上色**：`sunNow` 太阳转过 4° 左右 `st.shadeSeq += 1`，扫一遍把拼好的格子排队——原来走 `cellBuild` / `cellBuildFar` 整格重拼
+    （tri、setW 改 Size、BulkMoveTo 原地挪），几何一点没变。现在 `enqueue(cell, true)` 记 `cell.recol`，work 里走 `cellRecolor`（用 `cell.h`、`cell.d` 算 `triColor`）/
+    `cellRecolorFar`（`farPlane` 同一版 `FAR.seq`），只改颜色；别的原因排的 `enqueue(cell)` 会把 `recol` 清掉、照旧整格拼。新测试 `tools/mock/farshade.lua`：
+    太阳挪 10° 只上色 1344 格、零件位置大小一块没动，再用 `G.hoggarFarRebuildAll()` 整格重拼一遍，10456 块零件颜色一样
+  - **HoggarFar 接缝**（上一包 `voxRe` 漏了）：`planLevel` 记 `lev.anyCh`（新拼、收掉、沉不沉换了）；块到没到只重排时，粗一圈 `anyCh` 了，细一圈带 force 重新对缝。
+    一局拼的格子 27098 → 27146（原来 31550）
+  - **HoggarFar** `reap` 只看 `dyingSet`（按圈分开、照原来的先后），一局拼的格子数不变；`voxStep` 每 4 秒复用原表按 512 格分桶重排（`voxOrder`）
+  - **服务器**：`MapHoggar.segBlocked` 先看线段范围（pad + 60）的格子里有没有石头，没有就不挡（六万条随机线段对照一样；服务器纯脚本里原来 38% 在这）；
+    `WtMatch.sightOf(team, 8)` 每 8 条射线让一帧（测试调 `G.wtSightOf` 不让）；World 的 `voxArrays` 最多存 40 种形状；Armor / Drive 车底 3×3 取点的常量表提出来
+  - **测试**：`aitank.lua` 原来用测试脚本自己的 `os.clock`（真 CPU 时间）量「第一炮多久」——代码一快、机器一忙就误报，改成 `R.clock()`（稳定 2.8 秒）。
+    **写新测试时注意：测试脚本里的 `os.clock` 是真 CPU 时间，游戏代码里的 `os.clock` 才是模拟时间**
+  - **撤回的**：机库时后台写地形 25 → 40 毫秒——拿不准 Studio「开始」时服务器和客户端的脚本是并行还是轮流跑（轮流的话机库会掉帧），收益又小
+  - **排查工具**：`perf_hoggar` 加 `ground=1`、`side=server|client`、`top=N`；perfkit 报告加射线（每秒几条、平均多长、按代码行）；`perf_hangar.lua`；`heapdiff.lua`（两次快照比游戏的 Lua 表）。
+    heapdiff 飞 60 秒：游戏自己的表没有泄漏，涨的都是有上限的缓存
+- **G 第四十四包（12-02 上午）**
+  - **HoggarFar 镜头附近被卸掉的体素块**（用户「开飞机我会看见地图区块没加载出来」的又一个来源）：开着流式加载（`StreamOutBehavior = LowMemory`）时，
+    Roblox 觉得内存紧会卸掉送来的地形块；`voxStep` 的复查跟着规划走（`step` 0.1 秒一拍、一拍 4 块），6400 块轮一圈 160 秒——而 VOX_D（飞 3000 / 贴地 7000）
+    以内不垫替身，被卸的块一直露空。新 `voxNear(cam, 6)` 在 Heartbeat 每帧跑（不等 0.1 秒）：按离镜头由近到远的偏移（半径 VOX_D + 256：飞着约 590 个、
+    贴地约 2700 个）每帧查 6 块写好了的，卸了的 `voxOK = nil`、排回 `voxTodo`、`st.voxDirty`；`voxHave` 里那一条留着（`inHave` 防重复），轮到时删。
+    **注意 `step` 是 0.1 秒一拍，里面的「一帧 N 块」其实是「一拍 N 块」**。voxfill ⑥：整片 6400 块到了以后卸掉镜头旁 2200 格外的 3×3 块，1.3 秒垫上（30 帧/秒）。
+    `voxProbe` 改 `pcall(readAt, x, z, h)`（不再每次建闭包），从地面往下读 20 格、下沿不低于 `PLAIN − 8 + 4.5`——原来只读地面附近几格，
+    炸出坑（Map.height 不知道有坑）就读到全是空气、当成卸了 → 坑上盖原高度的板（voxfill ⑦）；也不能读到 World 后台的 underlay 垫底（voxfill ⑧）；`hoggarFarStats().lost`、性能面板「地形块被卸 N 次（内存紧）」——用户贴出这几个字就是这个原因
+  - **服务器**：`VehCollide.apart`——两盒子中心距 ≥ √2 ×（外接圆半径之和 + SKIN + 0.05）就不算 SAT（a 的前、右两轴正交，中心连线在其一上的投影 ≥ 距离 / √2；
+    盒子在任何轴上的投影半长 ≤ 外接圆半径 → 那条轴上叠的 ≤ −SKIN），resolve / sweep 本来就只管叠得比 −SKIN 深的。`box` / `boxYaw` 带 `rc`。
+    新测试 `vcfast.lua`：和不跳过的写法两万组逐位一样，SAT 调用 64%（电脑车实战隔得更开，省得更多）。`segBlocked` 再加线段外框（四边放 rr + 1e-6）预筛，segblock 照旧一条不差
+  - **性能面板**：自动弹出时往 Output 打一份全文（`G.perfDumped`，三分钟一次）
+  - **排查结论**：客户端「纯脚本」剖析里七成的 `DuneTile ← Stream.lua:37` 是**模拟器自己的** `workspace:Raycast`（拿 `Map.height` 一步步走），不是游戏开销；
+    游戏脚本里客户端最多的是 Scenery 的远近切换（真机估一次零点几毫秒，0.08 秒一次）。服务器现在最多的是车贴地摆姿态（`Armor.baseAt` 13 个取高点，约两成）。
+    `heapdiff top=1`：Lua 堆里常驻最大的是服务器 Nav 的流场（七张 6.9 万项的表 + 55 万项的 edge），客户端是 HoggarFar 的格子表（各几千张）
+- **G 第四十五包（12-02 上午）**
+  - **HoggarFar 体素块到没到摊到每帧**：`voxStep(fdt, t, cam)` 按每秒的量（找新到的 240、整轮没新的 60、复查写好了的 40）摊到每一帧（`st.qTodo` / `st.qHave` 累加取整，
+    封顶防长帧后连探）；原来在 0.1 秒一拍的 `step` 里一帧探 24 块。`voxNear` 每秒 360 块（`st.qNear`）。调用都在 Heartbeat（`st.busy and st.camP and cur == "battle"`），
+    `step` 只消费 `st.voxDirty`（半秒重排一次）
+  - **voxNear 也认刚到的**：没到的块探到在了就 `voxOK = true`、进 `voxHave`（`inHave` 防重复）；`voxTodo` 里那一条留着（`inTodo` 防重复加），`voxStep` 轮到时删。
+    认「刚到」要块里对角两点（224,224）（32,32）都在（流式送地形的单位要是比 256 格小，一角先到）。voxfill ⑨（用测试口子 `G.hoggarFarVoxReset` 从一块都没认过开始，
+    6290 块没到）：刚到的一片 3.6 → 1.2 秒让给体素（旧代码同一测试 3.6 秒不过）
+- **G 第四十六包（12-02 上午）**
+  - **View 一帧最多建两个视图**（`addSoon`，`PER_FRAME = 2`）：`Ents` 的 ChildAdded / 初始 GetChildren 原来 `task.defer(add)`，同一帧全建（进服时模拟器里一帧 2038 块零件）；
+    现在超过两个的排进 `pend`，`viewAddQ`（frameConn）每帧再建两个；`Driver == 自己的 UserId` 的照旧马上建。新测试 `viewspread.lua`（先进一个不跑客户端的玩家把电脑车带起来，
+    再让客户端进服；**按 `R.clock()` 分帧数**——模拟器里 `T.join` 这一步内部已经走了好多帧，按「进服后第几步」数会全算进第 0 帧）：每帧最多 240 块、12 帧建完、24 个一个不漏
+  - HoggarFar `voxNear` 的偏移表按半径缓存（飞 / 贴地两张）
+- **G 第四十七包（12-02 上午）**
+  - **后台写地形看客户端帧长（只在 Studio）**：`World.lua` 写地形那一轮里 `cliSlow()`——`G.P` 里最近 3 秒报过的最慢 `cliMs`；`step` 里 `fr > 40ms` 照旧 × 0.6，
+    否则客户端 > 40 ms 时 `bgK = max(min(bgK, 4), floor(bgK × 0.6))`，客户端 > 30 ms 不往上加。`G.ACT.cliMs(P, ms)` 记 `P.cliMs / P.cliMsT`。
+    客户端 `Perf.lua` 每 0.5 秒那一拍里：Studio、`TerrainBusy`、不是 `perfFixed`（模拟测试）时每秒 `Act:FireServer("cliMs", 平均帧毫秒)`。
+    真服务器上不看（一个卡的手机不该拖慢全服写地形）。新测试 `cliterrain.lua`（**要按 1/60 步进**：1/30 步时服务器量到的一帧 33 ms，`bgK` 本来就不往上加）
+- **G 第四十八包（12-02 中午）**
+  - `Hud.lua` 小地图 `shape(b, kind, col, alpha, cls)`：同一个池子里的点上一帧画的参数一样就直接返回（`b.sk / sc / sa / scls`）；ping 画完外面还改 `Size`，
+    它的透明度每帧都变，不会跳过。`WtIcons.lua` `G.unitGlyphColor` 记上次的颜色 / 透明度（弱键表），一样就不翻子元素；`unitGlyphSet` 重画时作废
+  - HoggarFar `voxStep` 碰到 voxNear 已经认出的块只删队里那一条，不再 `got = true`
+- **G 第四十九包（12-02 中午）**
+  - 界面「变了才写」：`Hud.lua` 据点标记（`bb.Enabled`、`TextColor3`、距离 / 字样 `Text`）；`WtAir.lua` 损伤示意图（`o.ac / at / sc / st` 记上次写的值，
+    断翼的 0.6 透明度先算进 `tr` 再写，最终状态同原来）；`TankHud.lua` 没用上的牌子已经收着不再收；`Juice.lua` 低血量边缘 `Visible`、调色 `Enabled`（比的是属性本身，不是缓存）
+- **G 第五十包（12-02 下午）——重要**
+  - **`tools/build_rbxlx.py` 原来不写 Terrain 这一项**（`build.luau` 写：`SmoothVoxelsUpgraded = false`、`Decoration`、`GrassLength`）。这里没有 Lune，第三十八包起都是 Python 脚本打的，
+    游戏文件里没有 Terrain → Studio 按默认值新建（SmoothVoxelsUpgraded 开着，Roblox 员工说没做完、写地形慢几千倍）。用户截图：帧率 1、服务器 812 ms/帧、`TerrainBgK` 已经 1。
+    现在 Python 脚本补上了；**打包后用 `skel.py` 那样把非脚本的结构和上一个 Lune 打的包比一下**（第三十七包 ca3221d~1），这次比出来只差 Terrain 这一项
+  - 屏幕提示：`World.lua` 读到 `T.SmoothVoxelsUpgraded == true` 设 workspace 属性 `TerrainSVU`；开服前起伏块平均一块 > 1.5 s 设 `TerrainSlowMs`；
+    `Client/Perf.lua` 的地形提示（TerrainNote）有这两个时先写怎么改。沙漠图没有 FillBlock，原来那条按 FillBlock 计时的警告从不触发
+- **G 第五十一包（12-02 傍晚）**
+  - 击中 / 击毁音效：`SoundLib` 新键 hitBody / hitTink / headTing / killBoom / killSub / killClang / killRing / killTing / coins（每层 eq / echo 写在 SoundLib，`Fx.realCut` 现在带出 `cfg.eq / cfg.echo`）；
+    `KillFx.lua` 拼层：`hitSnd`（45 ms 内只响一次、160 ms 内连着 ×0.7）、`killSnd(heavy)`（vkill / fkill 重的，步兵轻的）、`G.streakSnd`、`coinSnd`；载上的少于要的层数退回老的
+    `SND.hit / SFX.killConfirm / streak / coinSparkle`。`Fx` 的 SFXREAL.headshot → headTing。`AirAudio` 的 hit / kill 有 KillFx 时不再叠（`G.hitMarker` 先调 KillFx）。
+    选录音：下载 Ogg、量包络 / 起音 / 频段 / 泛音（铁砧 3203 Hz、工字钢 1144 / 1555 / 2080 Hz；killTing 0.728 倍 = 工字钢主音的五度，连杀 ×1.336 / ×1.667 = 八度、大十度）。测试 `killfx.lua` ④
+  - 防空雷达屏：**Roblox 的 `GuiObject.Rotation` 绕元素自己的中心转、不绕 AnchorPoint**——原来 AnchorPoint (0.5, 1) 放圆心再转的线（扫描线、辐条、扇面）全是错的，
+    `hud_render.py` 一直是按中心转的、截图里也看得出来。现在 `seg(f, b, r0, r1)` 先把中点摆到「圆心 + 方向 × (r0 + r1) / 2」再转；界面元素放一张表 `SC`（AaFcs.init 的局部变量快到上限）。
+    电源 `power(o, rd)`：off / boot / on / none。服务器 `G.ACT.gRadar` 开机先写 `RadarBoot`（预热秒数）再写 `RadarOn = false`，`task.delay(boot)` 后 `RadarOn = true`（`e.radarTok` 防作废的预热写回）；
+    客户端进度自己从 `setPower(true)` / 第一次看到 RadarBoot 计时——**别用 `GetServerTimeNow`：模拟器里它的整数部分是真实时钟、不跟模拟时间走**。
+    首次坐进（RadarOn、RadarBoot 都没写）客户端自动 `setPower(true)`。`GroundRadars` 加 `boot / short`。测试 `wtaa.lua`（战雷式匹配出击，原来的雷达测试都是老据点模式）；
+    `hud_render.py` 渐变元素也会转。`pantsir.lua`、`juice.lua` 在这之前就过不了（老据点模式步兵上车、守方出生），和这次无关
+- **G 第五十二包（12-02 晚）**
+  - 新模块 `ReplicatedStorage/WreckPhys.lua`：小刚体（每单位质量），固定步长 1/240 s（不同帧率同一时刻位置逐位一样）。空中：重力 `AirDefs.GRAV`、阻力 `−(g/vt²)|v|v`、
+    升力 `cl·v²` 沿机身「上」垂直于来流的分量、风标角加速度 `kw·v²·(f×v̂)`、气动角阻尼 `kd·v·ω`、断翼滚转 `roll·v²·f`、直升机反扭矩 `yaw`（到 `yawMax`）。
+    落地：角点（`aircraftShape`：机头 / 机尾 / 机腹四角 / 背 / 垂尾顶 / 翼尖，断了的那边不要）逐个算法向冲量 + 库仑摩擦（带转动惯量），推出地面、刨地阻力 `plow`；
+    第一下法向速度 > `hard` 记 `b.hit`，顺地速度按陡度留 `keep`（擦地九成、30° 上下 breakK、扎地一两成）；停稳要速度小、角速度小 0.6 s **而且坡比摩擦角缓**（陡坡上刚起步慢，别判停）。
+    测试 `wreckphys.lua`（纯模块，九项）
+  - `Fly.lua` wreckStart 按 WreckWhy 设参数（blast 翻滚无升力、wing 单边升力滚转、ko 满升力滑翔、burn 一半升力慢滚；直升机桨叶在 / 不在），`G.wreckPhys.step` 每帧走；
+    第一下重砸或高速擦地调 `G.airCrashFx`（只一次，`W.crashDone`），之后接着滑，大火挂点跟着残骸；停稳 `W.down`。初速度：自己的按 `own.vel`，别人的按服务器 `WreckV`（Air.lua onDeath 写），再没有才 `fl.vel`。
+    `G.wreckEnv`、`G.wreckPhys`、`G.airFire` 放 G 上（Fly.init 局部变量快到上限）
+  - `WtAir.lua` 断翼 / 桨叶的 `stepDebris` 也用 WreckPhys（包围盒八角、vt 75 / 90）；断翼带全速（原来 ×0.85），桨叶加桨盘里的切向速度（按画面转速）；空中大爆炸 45% 两边都断（`WP.rng(seedOf(id))`）。
+    `WreckFx.lua` 空中碎块：v0 带全速（原来 ×0.6），VectorForce 每 0.1 s 按速度重算 = 重力抵到 1 g + 平方阻力（vt 120）；落地撞毁的碎块加 `carry`（顺着撞的方向）
+  - 新模块 `Client/AirFire.lua`：火舌 = GLOW 贴图 Beam 柔光芯 + 三层 `LockedToPart` 粒子往挂点「后面」吹（`speed(sp)` 按空速改长短）+ 闪的点光；烟带 = `Trail`（FaceCamera、SOOT / SMOKE 贴图、
+    黑烟 12 s / 深灰 7 s / 淡灰 5 s / 油雾 3 s，越往后越宽越淡）+ 黑烟的世界空间烟团（按速度加密）。WtAir.build 的着火 / 冒烟 / 漏油全换成它（烟带远到 NEAR×3 都画，火舌只画 NEAR 以内）；
+    残骸的挂点每帧 `CFrame.lookAt(位置, 位置 + 速度)`：火和烟往速度反方向拖；落地后黑烟带关、小火十秒灭（地上的大火是 WreckFx 那份）
+  - `KillFx` 击毁声不再分步兵档（用户「这游戏压根没步兵」）。airboom 加 ⑤（WreckV、半秒冲出去、擦地滑、空中碎块受反向阻力）⑥（火舌、长黑烟带、油雾、残骸挂点朝速度）；
+    ③ 按「这一架只炸一次」数（前面打下来的残骸按真阻力掉得慢，会在这段时间落地）
+
+- **G 第五十三包（12-02 夜）**
+  - 自己坠机（测试员：冻住 1～1.5 s、镜头到地下、没残骸没爆炸）：`Fly.lua crash(why, info, hit)` 当场 `wreckStart(v, st.vel, "crash")`（撞楼的 `hit = {p, n}`：速度沿墙面反弹留两成、
+    `W.forceHit` 让 wreckMove 下一步就在撞的那点炸）；`st.wreckV`：坠毁后 `st.cf / st.vel` 跟残骸，飞行镜头换成跟残骸的追尾镜头（同 DeathFx 的偏移），Fly 的 gui、AirHud、雷达屏收起；
+    View 的 air.step 改成 `v.wreck or Wreck` 就走残骸（服务器的 Wreck 回来不再重起）。`G.flyLast.crashT`：DeathFx 认 12 s 内撞过的（原来只认 1.5 s 内还在飞的）。
+    `G.camGroundAt(x, z, y)`：地形函数、HoggarFar 那层、往下的射线（跳过 Bound）取最高——坠机镜头、DeathFx 的看点和镜头都夹在它上面。测试 `owncrash.lua`（含服务器晚 1.5 s 判死、穿墙）
+  - 交战区的墙（HoggarBuild `Bounds/Bound`）：`CanCollide = true` 时 `CanQuery = false` 不生效（Roblox 规定）。模拟器的射线照这个规矩改了（`rbx.lua castRay`），
+    airwall.lua 照算；Fly 撞楼射线打到 Bound 从墙后接着打；服务器 `Ents.lua rayPast`（castThrough 用）同样穿过——炮弹 / 子弹 / 导弹不再被它挡（aafcs ④、aaradar「地空弹追上来袭弹」原来就是这么挂的）；
+    Drive 的 `rayEx()` 把 Bounds 文件夹排除（准星、落点）。开车的 mapParams 不动（墙照样拦车）
+  - 被打掉先着火飞（用户「先着火飞一会」）：服务器 onDeath 除了 ko / wing 都是 `burn`，写 `WreckFly`（最后一下 ≥ 满血 60%：1.2～2.5 s，否则 3.5～8 s）、`WreckEnd`（blast / wing / dive；
+    大的那下一律 blast；直升机 blast 35% / dive）；客户端 `W.fly`：升力 `cl0 → 0.65 cl0`、滚转慢慢加，到点 `G.airWreckEnd`（blast：airBlastFx + `G.airChar` + 机身正中大火 + 翻滚；
+    wing：`G.airWingOff`（WtAir：一边外翼甩出去）+ 单边升力滚转；dive：升力 0.15、风标弱）。`G.airChar` 只在炸开 / 落地烧黑（原来 wreckStart 当场烧黑）。火挂在着火那台的喷口（AM.nozzles + WtaFireE）。
+    airboom ①② 改成先飞再炸、加 ⑦（三种收场）
+  - 雷达同步：View.lua `radarPhase / radarBeam`（每辆车一份相位，`ph` 圈数，按 `GR.of(Model).per`；连续转 = 世界方位 `ph·2π`，扇区雷达同屏上来回；`spin` 由 AaFcs 每帧推，别的车按 RadarOn / RadarBoot 估）。
+    天线零件按静止时波束朝向（面板挂桅杆一侧 = 轴到中心；否则水平最薄面法向朝前）摆到 `radarRel = beam − 炮塔方位`（`φ = face − rel`，顺时针）。AaFcs 扫描线读 `G.radarBeam`（扫过的楔形照算）。
+    测试 `radarsync.lua`（预热、顺时针、周期、转炮塔、关机、别人的车、⑥ 地空弹大圈小圈）
+  - AaFcs：`o.msl`（选着的地空弹）+ `o.gunDir`：`SC.mslC`「AaMslCone」直径 = 2·tan(cone)/tan(fov/2)·半屏高（最多屏高 64%；`hudCone` 或 红外 14° / 指令 10°），`SC.mslH`「AaMslHead」；锁上 LOCKC、小圈到锁着的目标。只是界面
+  - `Config.DayNight.lockDay = 11`：`DayClock.clock()` 在 DayFix 之后、DayT0 之前返回它；Round 开局不再拨 DayT0。match / lightreal 跟着改
+  - 远近沙色（用户截图：近处约 (232,172,82)、四五公里外约 (240,205,145)）：`G.sandToneS`（Settings sandTone 写，默认 −0.2）；HoggarFar `sandFar` = 原色 × `FAR_K (0.94, 0.84, 0.63)` ×
+    （当前沙色倍数 / 默认 −20 的倍数），变了清顶点缓存、`shadeSeq + 1` 慢慢重上色；DuneTiles 同样（已铺的当场换色）。LightLooks 阿哈加尔白天距离雾起点 1200 → 8000 格（雾满 88000 不变）
+  - 测试员第二份报告：`Ents.lua` castThrough 的 `res.plate` → `res.Distance`（原生 RaycastResult 没有 plate，慢弹 wtPend + 先打到地形时每拍报错、实体循环停住）；
+    stepShots 的 castThrough 包 pcall（出错这一发收掉）。地空弹射程平衡没动（试过 `AirDefs.REAL` 加 sam：速度 ×3.5 以后 aaradar「地空弹追上来袭弹」挂了，退回）；
+    Drive 发射前按 `fs.target.dist` 判射程（不先扣弹）；AaFcs 锁着的射程外状态行加「超出射程」、锁着的再远也画框、没雷达表的光学锁定最多 12000 格。
+    `Tech.lua` 试飞的两架喷气靶机高度 = 出生高度 −150 / +100 米（原来 450 / 800 米，机头下十几度出了雷达俯仰）；测试 `testsky.lua`。
+    `DayNight NV_EV.hoggar`；`VehModels` 尾灯 SpotLight（Name Tail，朝后 120°，Range 按灯高）、View 投影子跳过 Tail；
+    View stepVeh 远处（farPut）不看 w.vy；WtTank stepDI 字变了才写（SC.dic）；Perf 面板 hoggarFarStats 两秒一次；
+    Optics `CreateEditableMesh / CreateEditableImage` 判空（预算满 → `failed[key] = os.clock() + 45` 冷却重试、建了一半的当场 Destroy），`G.opticFailed` 照冷却算
+  - 吊舱画面（用户截图「改成这个ui」，只改样子）：Fly `TG.wt`（WtPod 层：PodCrossOut / PodCrossIn / PodDiag / PodBracket / PodSquare / PodRange / PodHdgTick / PodHdgLabel /
+    PodInfoCap / PodInfoVal，`W.layout(vs)` 按屏幕高的比例摆，屏幕变了才重摆），tgpStep 里写航向带（2.5° 一刻、5° 一个数）、距离（米）、左边一列；
+    旧的 MFD 字和暗角 Visible = false（文字照旧更新，hud.lua 读 EoMode / EoHint 的字照旧过）；AREA 时跟踪框不画（正中小方框）；
+    电视模式 eoCC：亮度 −0.2、对比 0.12、Tint 214；DayNight：`G.fly.eo` 时 FogStart × 4、FogEnd × 2.5。测试 `podshot.lua`（shot= 出界面 JSON）
+  - UI 出错红条 12 秒没有新的就收起；Wt.lua G.wtShellHit、WtTank 的 `.plate` 也先判 table
+  - 测试开关（只在 Studio）：workspace 属性 `DebugSP`（数）= 开局给这么多 SP（WtMatch `S(P)`，实战测飞机用）；`VoxRayAB = true` = HoggarFar 每次体素探测
+    ReadVoxels 和往下的地形射线（终点 wlo + 0.25）都做、记不一致次数 / 各自耗时，F7 面板一行「vox probe A/B」（判法照旧用 ReadVoxels）
+  - 没做（下一包）：voxNear 换射线（等 A/B 不一致是 0）、垫底层误判（按 World.underlay 的 9 点公式算 yTop、排除 [yTop−4, yTop] 那一层）；
+    WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
+  - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
+    reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
 - **B 第二十三包：地面载具平衡**（用户 12-02「根据最新的提交给地面载具做一个平衡性调整」）：**改穿深、战斗等级前先跑 tools/mock/gbal.lua**——
   全科技树地面车的对照表（出厂 / 研究满 = 前三种弹里最强的 1 公里穿深，第四种起研究不到不算；装甲按 WtDamage.prof；夜视按 WtOptics.kit），
   后面一段是守住的几条（射流弹 ≤ 同口径最好的常规破甲弹 × 1.15；BR < 9 的主战坦克研究满 ≤ 560；BR ≥ 10.7 研究满 ≥ 550；豹 2A5 / 10 式出厂 ≥ 550；

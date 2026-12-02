@@ -12,7 +12,7 @@ local PART = tonumber(TEST_ARGS:match("part=(%d)") or "1") or 1
 -- 开服前（脚本还没装进模拟的游戏里）：地形版本号照源文件读
 local VER
 do
-  local f = assert(io.open(SRC_DIR .. "/ReplicatedStorage/MapSnow.lua"))
+  local f = assert(io.open(SRC_DIR .. "/ReplicatedStorage/MapHoggar.lua"))
   VER = f:read("a"):match('Map%.TERRAIN_VER = "([^"]+)"')
   f:close()
 end
@@ -25,11 +25,11 @@ local function mapVoxelWrites(from)
   return n
 end
 
-T.mapName = "snow"
+T.mapName = "hoggar"
 if PART == 2 or PART == 3 then
   -- 地点文件里已经有烘好的地形（存档带着 Terrain 的属性）：照 MapSnow 的版本号写，第三部分写个旧的
-  local key = "snow|" .. tostring(VER)
-  R.workspace.Terrain:SetAttribute("Baked", (PART == 2) and key or "snow|old")
+  local key = "hoggar|" .. tostring(VER)
+  R.workspace.Terrain:SetAttribute("Baked", (PART == 2) and key or "hoggar|old")
 end
 R.voxelLog = {}
 local G = T.boot()
@@ -52,7 +52,7 @@ if PART == 1 then
   local done, chunks = false, 0
   R.as("server", function()
     R.task.spawn(function()
-      local _, c = World.bake("snow")
+      local _, c = World.bake("hoggar")
       chunks = c or 0
       done = true
     end)
@@ -80,7 +80,7 @@ if PART == 1 then
     if f.k == "block" and f.size and math.abs(f.size.Y - 4) < 0.01 and math.abs(f.size.X - 256) < 0.01 and f.p.Y > 0 then under = under + 1 end
   end
   check(under == 0, "不垫底（" .. under .. " 块）")
-  check(R.workspace.Terrain:GetAttribute("Baked") == "snow|" .. tostring(Map.TERRAIN_VER), "记下 Baked = " .. tostring(R.workspace.Terrain:GetAttribute("Baked")))
+  check(R.workspace.Terrain:GetAttribute("Baked") == "hoggar|" .. tostring(Map.TERRAIN_VER), "记下 Baked = " .. tostring(R.workspace.Terrain:GetAttribute("Baked")))
 elseif PART == 2 then
   print("② 烘好了同一张图、同一版本：开服不写地形")
   check(G.terrainBaked == true, "认出烘好的地形")

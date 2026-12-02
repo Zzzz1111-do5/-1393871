@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——战斗中的界面，照用户给的截图做，要比截图更精致、更简洁（用户：现在这个太卡通）：
 --   顶部：四角括号框住比分——两头小字队名、队色大数字（手里的据点数）、细线，中间时间、下面小字模式；再下面 A～E 小菱形
 --     （自己队的描边、对面的实心、正在被占的下面一道细进度线、争夺中描边闪）。部署界面也显示
@@ -294,6 +296,10 @@ function Hud.init(G)
   --   战斗机 / 攻击机 / 轰炸机、直升机、船），颜色按敌我；不跟着车头转（战雷的小地图也是这样）。步兵照旧小圆点，开枪的红圈照旧
   local GLYPH = 13
   local function shape(b, kind, col, alpha, cls)
+    -- 这个点上一帧画的就是这样（同一种、同色、同透明度、同兵种）：不再把大小、圆角、描边、图标颜色写一遍（12-02 卡顿排查：
+    --   小地图上每个点每帧都调；自己人的点一直不变，敌人的点透明度一明一暗照旧每帧画）。标记点（ping）画完外面还改大小：它的透明度每帧都变，不会跳过
+    if b.sk == kind and b.sc == col and b.sa == alpha and b.scls == cls then return end
+    b.sk, b.sc, b.sa, b.scls = kind, col, alpha, cls
     local f = b.f
     if cls and kind ~= "inf" and kind ~= "ping" and G.unitGlyph then
       f.Size = UDim2.fromOffset(GLYPH, GLYPH)
@@ -329,9 +335,11 @@ function Hud.init(G)
   -- 历史 / 全真模式（workspace 属性 WtMode = rb / sb，用户 11-25「全部都做」①）：小地图上的敌人只画自己看得见的、
   --   队友看得见的、被侦察标记的——服务器 WtMatch.lua 每 0.5 秒发一次这一队看得见的实体号（fx teamSeen）
   local teamSeen = {}      -- 实体号 → 到什么时候还算看得见
+  local teamSpot = {}      -- 实体号 → 到什么时候还算被侦察 / 标记着（小地图只画这些）
   local teamSeenAt = -99   -- 最近一次收到的时刻
   -- 炮兵视角（ArtyView.lua）问：这辆敌车全队看不看得见；最近 3 秒有没有收到过（PvE 不发）
   G.teamSeenId = function(id) return (teamSeen[id] or 0) > os.clock() end
+  G.teamSpotId = function(id) return (teamSpot[id] or 0) > os.clock() end
   G.teamSeenFresh = function() return os.clock() - teamSeenAt < 3 end
   G.R.Fx.OnClientEvent:Connect(function(list)
     if type(list) ~= "table" then return end
@@ -339,6 +347,7 @@ function Hud.init(G)
       if type(e) == "table" and e.k == "teamSeen" and type(e.ids) == "table" then
         local till = os.clock() + 1.6
         for _, id in ipairs(e.ids) do teamSeen[id] = till end
+        if type(e.sp) == "table" then for _, id in ipairs(e.sp) do teamSpot[id] = till end end
         teamSeenAt = os.clock()
       end
     end
@@ -627,15 +636,19 @@ function Hud.init(G)
           ground(m)
         end
         local on = not s.locked and s.act ~= false and not G.scopeOn and not td   -- 只标当前阶段能占的；试驾场里不标
-        m.bb.Enabled = on
+        if m.bb.Enabled ~= on then m.bb.Enabled = on end   -- 每帧都走这里：变了才写（12-02）
         if on then
-          m.l.TextColor3 = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
+          local lc = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
+          if m.l.TextColor3 ~= lc then m.l.TextColor3 = lc end
           local dd = (Vector3.new(m.x, cp.Y, m.z) - cp).Magnitude
-          m.dist.Text = math.floor(dd / M_PER + 0.5) .. "m"
+          local dt2 = math.floor(dd / M_PER + 0.5) .. "m"
+          if m.dist.Text ~= dt2 then m.dist.Text = dt2 end
           local atkVerb = (mine == "atk")
           if conq then atkVerb = s.owner ~= mine end   -- 征服：自己的据点「防守」，别的「进攻」
-          m.verb.Text = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
-          m.verb.TextColor3 = teamColor(mine):Lerp(WHITE, 0.35)
+          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
+          if m.verb.Text ~= vt then m.verb.Text = vt end
+          local vc = teamColor(mine):Lerp(WHITE, 0.35)
+          if m.verb.TextColor3 ~= vc then m.verb.TextColor3 = vc end
         end
       end
     end
@@ -665,7 +678,7 @@ function Hud.init(G)
     end
     if root and (root.Parent == box or (P.miniClip ~= nil and root.Parent == P.miniClip)) and G.mapUV then
       if G.mapTheme then G.mapTheme("mini") end
-      if G.mapFocus then G.mapFocus(pos.X, pos.Z, curR) end   -- 身边画细节块（MapUI 的卫星图）
+      if G.mapFocus then G.mapFocus(pos.X, pos.Z, curR, MS) end   -- 身边画细节块（MapUI 的卫星图；MS：小地图多宽，细节块按屏幕上多大画多细）
       local u, v = G.mapUV(pos.X, pos.Z)
       root.AnchorPoint = V2(0, 0)
       root.Size = UDim2.fromOffset(ZOOM, ZOOM)
@@ -720,9 +733,9 @@ function Hud.init(G)
       local seenMe = c.model and now - (seenT[c.model] or -99) < 2
       local show
       if not enemy then show = true
-      elseif strict then   -- 历史 / 全真：自己看得见、队友看得见（teamSeen）、被侦察的才画
+      elseif strict then   -- 历史：只画被侦察 / 标记着的（12-02 晚，测试员对照战雷、用户转来：原来自己、队友看得见的也画）
         local id = c.model and c.model:GetAttribute("EntId")
-        show = seenMe or (id ~= nil and (teamSeen[id] or 0) > now)
+        show = id ~= nil and (teamSpot[id] or 0) > now
       else show = RC.allEnemies or c.kind ~= "inf" or seenMe end
       if show then
         local b = blip()

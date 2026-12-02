@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——战雷式伤害的界面（用户 11-24「把整个游戏做成战雷」：乘员和模块伤害 + X 光回放）
 --   · 命中提示（打出去的）：准星下面一行——击穿（橙）/ 未击穿（灰）/ 跳弹（黄）/ 已击毁（红：弹药殉爆、车组全灭、烧毁），
 --     后面跟这一发伤了谁：「炮长阵亡 · 炮闩损毁 · 起火」
@@ -18,6 +20,8 @@ local WtHud = {}
 function WtHud.init(G)
   local W = require(RS:WaitForChild("WtDamage"))
   local VD = require(RS:WaitForChild("VehDefs"))
+  local okPH, PH = pcall(function() return require(RS:WaitForChild("WtPhys", 10)) end)   -- 车里的物理（12-01，X 光按它画弹芯、破片的真路径）
+  if not okPH then PH = nil end
   local XO = nil   -- X 透视（XrayOwn.lua）的共用形状：X 光回放里的乘员也画成零件拼的人
   do
     local ms = script.Parent and script.Parent:FindFirstChild("XrayOwn")
@@ -67,10 +71,23 @@ function WtHud.init(G)
     if p.kind == "crew" then return T("wt.r." .. (p.seat or p.k)) end
     return T("wt.m." .. p.k)
   end
-  -- 这一下伤了谁：「炮长阵亡 · 发动机损毁 · 起火」
+  -- 击毁的原因（标题字）：弹药殉爆 / 烧毁 / 超压（12-01）/ 别的
+  local function killWord(m)
+    return T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or ((m.why == "ovp") and "wt.killOvp" or "wt.kill")))
+  end
+  -- 这一下伤了谁：「炮长阵亡 · 发动机损毁 · 起火」；有人挨了超压（12-01，服务器 Wt.lua overpress）打头写「超压」
   local function details(m)
     local bits = {}
+    if m.ovp then table.insert(bits, T("wt.ovp")) end
+    -- 同一个人 / 同一件这一下先伤后毁（破片先打伤、超压再打死）：只写最后那个状态（原来写成「驾驶员重伤 · 驾驶员阵亡」）
+    local last, order = {}, {}
     for _, p in ipairs(m.parts or {}) do
+      local key = ((p.kind == "crew") and "c:" or "m:") .. tostring((p.kind == "crew") and (p.seat or p.k) or p.k)
+      if not last[key] then order[#order + 1] = key last[key] = p
+      elseif (tonumber(p.s) or 2) < (tonumber(last[key].s) or 2) then last[key] = p end
+    end
+    for _, key in ipairs(order) do
+      local p = last[key]
       if p.kind == "crew" then
         table.insert(bits, partName(p) .. T((p.s == 0) and "wt.dead" or "wt.hurt"))
       elseif p.s == 0 then
@@ -116,15 +133,31 @@ function WtHud.init(G)
   local function showHit(m)
     local top, col
     if m.kill then
-      top, col = T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")), KILL
+      top, col = killWord(m), KILL
     elseif m.r == "pen" then top, col = T("wt.pen"), PEN
     elseif m.r == "ric" then top, col = T("wt.ric"), RIC
     elseif m.r == "np" then top, col = T("wt.np"), GREY
+    elseif m.r == "ram" then top, col = T("wt.ram"), PEN   -- 撞车撞伤了对面（用户「把123做掉」③，Wt.lua G.wtImpact）
     else top, col = T("wt.hit"), PEN end
     hitTop.Text, hitTop.TextColor3 = top, col
     if m.kill then G.wtKillShownAt = os.clock() end   -- Hud.lua 的 G.pop 看到就不再弹第二条「击毁 XX」（屏幕中间只留一处）
     local sub = details(m)
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
+    -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
+    --   有超压的：「超压」照旧打头（12-01 超压那边的规矩），板的名字跟在后面
+    if type(m.lb) == "string" then
+      local pk = "wt.pl." .. m.lb
+      local pn = T(pk)
+      if pn ~= pk then
+        local ov = m.ovp and T("wt.ovp") or nil
+        if ov and sub:sub(1, #ov) == ov then
+          local rest = sub:sub(#ov + 1):gsub("^%s*·%s*", "")
+          sub = ov .. " · " .. pn .. ((rest ~= "") and (" · " .. rest) or "")
+        else
+          sub = pn .. ((sub ~= "") and (" · " .. sub) or "")
+        end
+      end
+    end
     hitSub.Text = sub
     hitShown(m.kill and 3 or ((m.r == "pen") and 2 or 1))
     hitUntil = os.clock() + (m.kill and 3.6 or 2.6)
@@ -295,6 +328,10 @@ function WtHud.init(G)
     table.insert(xrLines, L)
   end
   local function dmgFill(m, atOf)   -- atOf(p)：这一件慢放里第几秒到（nil：马上写）；p = nil 是起火 / 殉爆
+    local ov = m.ovp and m.xr and m.xr.ovp   -- 超压（12-01）：第一行写 100 千帕、30 千帕各多少米（真的半径；窗口里的两个红球可能缩过）
+    if type(ov) == "table" and ov.r1 and ov.r2 then
+      dmgAdd("ovp", T("wt.xrOvp", string.format("%.1f", ov.r1 / W.M), string.format("%.1f", ov.r2 / W.M)), DMG_RED, atOf and atOf(nil) or 0, 2)
+    end
     for _, p in ipairs(m.parts or {}) do
       local sv = type(p.s) == "number" and p.s or 1
       local at = atOf and atOf(p) or 0
@@ -338,7 +375,7 @@ function WtHud.init(G)
     xCrew.Text = T("wtt.crew", '<font color="' .. hex(c) .. '">' .. alive .. "</font>", total)
   end
   local function resultWord(m, anim)   -- 上面正中的结果字：命中 / 击穿黄，跳弹 / 未击穿灰，击毁红（慢放的击毁到炸的那一刻才换）
-    if m.kill and not anim then return T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")), KILLC_T, 3 end
+    if m.kill and not anim then return killWord(m), KILLC_T, 3 end
     if m.r == "pen" or m.kill then return T("wt.pen"), TITLE_Y, 2 end
     if m.r == "ric" then return T("wt.ric"), TITLE_GREY, 0 end
     if m.r == "np" then return T("wt.np"), TITLE_GREY, 0 end
@@ -460,6 +497,50 @@ function WtHud.init(G)
     A.rg.Transparency = (ti < 1.2) and 0.32 or lerp(0.32, 0.72, math.clamp((ti - 1.2) / 1.8, 0, 1))
   end
 
+  -- 车里的物理（WtPhys.lua，用户 12-01「给炮弹 导弹 机炮引入物理引擎在打到坦克内部的时候」）：服务器在 xr.ph 里给了它算伤害时的输入，
+  --   这里按同样的输入（命中点、来向原样不归一、种子）重算一遍——弹芯 / 射流 / 破片真走的折线（弹开、拐弯、穿出去、撞碎、炸开）、
+  --   打到谁、什么时候到，和服务器算伤害用的是同一套（各平台三角 / 对数函数的末位偶尔差一点，极少数擦边的地方画法会不一样；
+  --   伤了谁、伤成什么样以服务器发来的为准）。老的回放数据（没有 ph）照原来按锥形射线画
+  local function physOf(x, d, yaw, sub)
+    local ph = x and x.ph
+    if not (PH and ph and ph.pen and x.p and x.d) then return nil end
+    local ok, r = pcall(PH.run, { d = d, yaw = yaw, p = V3(x.p[1], x.p[2], x.p[3]), dir = V3(x.d[1], x.d[2], x.d[3]), sub = sub or x.sub,
+      a = { n = x.n, spall = x.half, blast = x.bl, p0 = ph.p0, t = ph.t },
+      fx = { n = ph.fn or 1, half = ph.fh or 1 }, pen = ph.pen, eff = ph.eff, v = ph.v, seed = x.seed })
+    return ok and r or nil
+  end
+  -- 物理的时间（毫秒：车里真的只有几毫秒）放慢到回放的秒：每毫秒 0.12 秒，最多拉长到 1.6 秒
+  local PHS = 0.12
+  local function phT(base, ms) return base + math.min(math.max(ms, 0) * PHS, 1.6) end
+  -- 物理路径拆成一段段直线：{ o 起点, rv 方向, len 长, t0 / t1 这一段开始 / 走完的物理时间（毫秒）, k 种类, m 质量, hot 烫的, last 最后一段, fin 怎么结束 }
+  local function physSegs(r, want)
+    local out = {}
+    for pid, P in ipairs(r.paths) do
+      if want[P.k] and pid ~= r.main then
+        for i = 1, #P.pts - 1 do
+          local a, b = P.pts[i], P.pts[i + 1]
+          local L = (b - a).Magnitude
+          if L > 0.05 then
+            table.insert(out, { o = a, rv = (b - a) / L, len = L, t0 = P.ts[i], t1 = P.ts[i + 1], k = P.k, m = P.m, hot = P.hot,
+              last = (i == #P.pts - 1), fin = P.fin, pid = pid })
+          end
+        end
+      end
+    end
+    return out
+  end
+  -- 破片粗细按质量（克）：几克的细、上百克的碎甲片粗
+  local function physTh(m) return math.clamp(0.035 + ((m or 0.02) * 1000) ^ (1 / 3) * 0.012, 0.04, 0.14) end
+
+  -- 打中那块装甲板朝外的法线（底座系）：服务器给了（xr.nv，12-01 真外形 WtDamage.hitPlate 的那块板）就用它；老的回放没给，顺着来向在命中点前后找那块板
+  --   （W.where：炮塔上的法线按炮塔系，换回底座系）
+  local function xrNormal(x, d, p0, dv, yaw)
+    if x and type(x.nv) == "table" and #x.nv == 3 then return V3(x.nv[1], x.nv[2], x.nv[3]) end
+    local zone, _, _, n = W.where(d, p0, dv, yaw)
+    if zone == "tur" and n then n = W.fromTur(d, n, yaw) - W.fromTur(d, V3(), yaw) end
+    return n
+  end
+
   local function xaBuild(m, x, d, yaw, p0, dv, hitP)
     local big = x.big == true
     local M = W.M
@@ -468,9 +549,8 @@ function WtHud.init(G)
     local A = { t0 = os.clock(), p0 = p0, dv = dv, core = core, big = big, hitP = hitP }
     A.shell = nb(V3(0.24, 0.24, 1.2), CF(p0 - dv * 12), RGB(255, 205, 130))
     A.trail = nb(V3(0.08, 0.08, 0.1), CF(p0 - dv * 12), RGB(255, 120, 40))
-    -- 装甲面的法线（冲击波贴着它扩开）：炮塔上的按炮塔转角换回底座系
-    local zone, _, _, n = W.where(d, p0, dv, yaw)
-    if zone == "tur" and n then n = W.fromTur(d, n, yaw) - W.fromTur(d, V3(), yaw) end
+    -- 装甲面的法线（冲击波贴着它扩开）
+    local n = xrNormal(x, d, p0, dv, yaw)
     if not n or n.Magnitude < 0.5 then n = -dv end
     n = n.Unit
     A.flash = nb(V3(1, 1, 1), CF(p0), RGB(255, 255, 255), Enum.PartType.Ball)
@@ -500,13 +580,36 @@ function WtHud.init(G)
     local function mark(it, tt)
       for _, H in ipairs(hitP) do if H.it == it and (not H.at or tt < H.at) then H.at = tt end end
     end
+    local r = physOf(x, d, yaw, x.sub)
+    A.spall = {}
+    if r then
+      -- 车里的物理（12-01）：射流沿路打到的（按射流头经过的时刻）、碎屑真走的折线（打到内壁弹开的拐个弯）、打到谁什么时候到
+      local jT = function(dist) return TI + JD * (1 - (1 - math.clamp(dist / core, 0, 1)) ^ (1 / 2.4)) end
+      for _, h in ipairs(r.hits) do
+        if h.cls == "jet" and h.pid == r.main then
+          local th = jT((h.p - p0).Magnitude)
+          mark(h.it, th)
+          addDot(A, h.p, th)
+        elseif h.cls ~= "press" and h.cls ~= "blast" then
+          local th = phT(TI + 0.14, h.t)
+          mark(h.it, th)
+          addDot(A, h.p, th)
+        end
+      end
+      redGlow(A, p0 + dv * 0.35, big)
+      for _, sg in ipairs(physSegs(r, { frag = true, plug = true, shard = true, bfrag = true, scab = true })) do
+        local t1 = phT(TI + 0.14, sg.t0)
+        table.insert(A.spall, { p = nb(V3(0.06, 0.06, 0.1), CF(sg.o), SPALL), tip = nb(V3(0.26, 0.26, 0.26), CF(sg.o), RGB(255, 255, 255), Enum.PartType.Ball),
+          o = sg.o, rv = sg.rv, len = sg.len, t = t1, d = math.max(0.06, phT(TI + 0.14, sg.t1) - t1), th = physTh(sg.m), hot = sg.hot })
+      end
+    end
+    if not r then
     for _, h in ipairs(W.trace(d, yaw, p0 + dv * 0.1, dv, core, true)) do
       local th = TI + JD * (1 - (1 - math.clamp(h.t / core, 0, 1)) ^ (1 / 2.4))
       mark(h.it, th)
       addDot(A, p0 + dv * (0.1 + h.t), th)
     end
     redGlow(A, p0 + dv * 0.35, big)
-    A.spall = {}
     local cone = W.cone(dv, x.half or 18, x.n or 0, x.seed)
     for i, rv in ipairs(cone) do
       local len = (1.4 + (i % 4) * 0.35) * M
@@ -521,6 +624,7 @@ function WtHud.init(G)
         addDot(A, p0 + dv * 0.1 + rv * hits[1].t, t1 + dur * 0.45)
       end
     end
+    end   -- 没有物理数据的老回放
     for _, H in ipairs(hitP) do
       if not H.at then H.at = W.inside(d, yaw, p0, H.it, 0.6) and TI or (TI + JD * 0.8) end   -- 车外的零件（履带、炮管）：打上那一下
     end
@@ -557,7 +661,7 @@ function WtHud.init(G)
       A.preR = nb(V3(0.05, 1, 1), CFrame.lookAt(p0 - dv * 0.9, p0 - dv * 1.9) * CFrame.Angles(0, math.pi / 2, 0), RGB(255, 210, 150), Enum.PartType.Cylinder)
     end
     A.info = T(big and "wt.xrJetB" or (x.tan and "wt.xr.tandem" or "wt.xrJet"), m.pen or "?", m.arm or "?")
-    A.info2 = m.kill and T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")) or nil
+    A.info2 = m.kill and killWord(m) or nil
     return A
   end
 
@@ -645,10 +749,11 @@ function WtHud.init(G)
       if st >= 0 then
         local q = st / Sx.d
         local cur = Sx.len * ease(q)
-        if seg(Sx.p, p0, p0 + Sx.rv * math.max(cur, 0.06), 0.06) then
+        local o = Sx.o or p0   -- 物理的折线：每一段从它自己的起点（拐弯的地方）长出去
+        if seg(Sx.p, o, o + Sx.rv * math.max(cur, 0.06), Sx.th or 0.06) then
           if q < 1 then
-            Sx.p.Color, Sx.p.Transparency = SPALL, 0
-            Sx.tip.CFrame, Sx.tip.Transparency = CF(p0 + Sx.rv * cur), 0
+            Sx.p.Color, Sx.p.Transparency = Sx.hot and RGB(255, 196, 120) or SPALL, 0
+            Sx.tip.CFrame, Sx.tip.Transparency = CF(o + Sx.rv * cur), 0
           else
             local fq = math.clamp((st - Sx.d) / 1.2, 0, 1)
             Sx.p.Color, Sx.p.Transparency = SPALL:Lerp(RGB(150, 156, 164), fq), lerp(0, 0.4, fq)
@@ -799,8 +904,7 @@ function WtHud.init(G)
     local A = { t0 = os.clock(), p0 = p0, dv = dv, K = K, sub = sub, hitP = hitP, TI = K.TI, P = K.P, frags = {}, back = {} }
     A.step = nil   -- 下面赋值（xkStep 在后面定义）
     A.core = math.max((x.core or 0) * M, K.small and 0.6 or 1.0)
-    local zone, _, _, n = W.where(d, p0, dv, yaw)
-    if zone == "tur" and n then n = W.fromTur(d, n, yaw) - W.fromTur(d, V3(), yaw) end
+    local n = xrNormal(x, d, p0, dv, yaw)
     if not n or n.Magnitude < 0.5 then n = -dv end
     n = n.Unit
     A.n = n
@@ -818,13 +922,34 @@ function WtHud.init(G)
     end
     local half = x.half or 18
     local nF = math.max(4, x.n or 10)
+    -- 车里的物理（12-01）：有 ph 就照它画——破片、装甲塞子、撞碎的弹芯块、弹体碎片、碎甲片真走的折线（内壁上弹开的拐弯），
+    --   打到谁按它真到的那一刻（物理的毫秒放慢成回放的秒）；没有 ph（老回放）照原来的锥形射线
+    local r = physOf(x, d, yaw, sub)
+    local function physFrags(base, want, col)
+      for _, sg in ipairs(physSegs(r, want)) do
+        local t1 = phT(base, sg.t0)
+        frag(A.frags, sg.o, sg.rv, sg.len, t1, math.max(0.06, phT(base, sg.t1) - t1), physTh(sg.m), col)
+      end
+    end
+    local function physMarks(base, tMain)
+      for _, h in ipairs(r.hits) do
+        if h.cls ~= "press" then
+          local th = (tMain and h.pid == r.main) and tMain(h) or phT(base, h.t)
+          mark(h.it, th)
+          if h.cls ~= "blast" then addDot(A, h.p, th) end   -- 超压是一团，不点红点
+        end
+      end
+    end
     if K.blast then
       -- 杀爆：车外炸开（火球半个露在外面）、烟往上冒，破片往外飞；打穿了（薄皮车）几片钻进来
       A.fbR = math.max((x.bl or 2.2) * M * 0.45, 2.4)
       A.fb = nb(V3(1, 1, 1), CF(p0 + n * 0.4), WHITE, Enum.PartType.Ball)
       A.smoke = nb(V3(1, 1, 1), CF(p0 + n * 1.2), RGB(92, 90, 86), Enum.PartType.Ball)
       for _ = 1, 16 do frag(A.frags, p0 + n * 0.2, coneDir(R, n, 78), (1.6 + R() * 1.8) * M, K.TI + R() * 0.06, 0.32 + R() * 0.2, 0.07, RGB(255, 220, 130)) end
-      if m.r == "pen" or m.kill then
+      if r then   -- 打穿了在里面炸：弹体碎片从炸点四散（物理）
+        physMarks(K.TI + 0.06)
+        physFrags(K.TI + 0.06, { bfrag = true, frag = true }, RGB(255, 220, 130))
+      elseif m.r == "pen" or m.kill then
         for _ = 1, 6 do
           local rv = coneDir(R, dv, 35)
           local len = (0.8 + R() * 0.8) * M
@@ -845,7 +970,11 @@ function WtHud.init(G)
       local inner = p0 + dv * 0.3 * M
       A.inner = inner
       A.scab = nb(V3(0.16, 1.3, 1.3), CFrame.lookAt(inner, inner + dv) * CFrame.Angles(0, math.pi / 2, 0), ORANGE, Enum.PartType.Cylinder)
-      for _ = 1, math.floor(nF * 1.6 + 0.5) do
+      if r then   -- 碎甲片（物理）：慢而重，拍上去 0.4 秒以后从内壁崩出来
+        physMarks(K.TI + 0.42)
+        physFrags(K.TI + 0.42, { scab = true }, nil)
+      end
+      for _ = 1, (r and 0 or math.floor(nF * 1.6 + 0.5)) do
         local rv = coneDir(R, dv, half * 2.4)
         local len = (1.0 + R() * 1.3) * M
         local hits = W.trace(d, yaw, inner, rv, len, true)
@@ -863,16 +992,49 @@ function WtHud.init(G)
       A.chan = nb(V3(K.w, K.w, 0.1), CF(p0), RGB(255, 200, 120))
       A.chanGlow = nb(V3(K.w, K.w, 0.1), CF(p0), RGB(255, 140, 60))
       if K.plug then A.plug = nb(V3(0.14, 1.0, 1.0), CF(p0), RGB(255, 160, 80), Enum.PartType.Cylinder) end
-      local deep = A.core * (K.deep or 1)
+      -- 有物理：孔道就画到弹芯真走的第一段的尽头（服务器算的 x.core），不再按弹种乘个系数
+      local deep = r and A.core or A.core * (K.deep or 1)
       A.deep = deep
       local function tOf(dist) return K.TI + K.P * (1 - (1 - math.clamp(dist / deep, 0, 1)) ^ (1 / 2.4)) end
-      for _, h in ipairs(W.trace(d, yaw, p0 + dv * 0.1, dv, deep, true)) do
+      if r then
+        local mp = r.main and r.paths[r.main]
+        local tEnd1 = (mp and mp.ts[2]) or 0   -- 弹芯第一段走完的物理时间（毫秒）
+        local function tAfter(ms) return tOf(deep) + math.min(math.max(ms - tEnd1, 0) * PHS, 1.2) end
+        physMarks(K.TI + 0.06, function(h)
+          if h.t <= tEnd1 + 1e-6 then return tOf((h.p - p0).Magnitude) end
+          return tAfter(h.t)
+        end)
+        -- 弹芯拐弯以后：在内壁上弹开的那一截、撞碎前、从对面穿出去的那截，接着孔道画
+        if mp then
+          for i = 2, #mp.pts - 1 do
+            local a, b = mp.pts[i], mp.pts[i + 1]
+            local L = (b - a).Magnitude
+            if L > 0.05 then
+              local t1, t2 = tAfter(mp.ts[i]), tAfter(mp.ts[i + 1])
+              frag(A.frags, a, (b - a) / L, L, t1, math.max(0.08, t2 - t1), K.w * 0.7, K.col)
+            end
+          end
+        end
+        physFrags(K.TI + 0.06, { frag = true, plug = true }, nil)
+        physFrags(K.TI + 0.06, { shard = true }, K.col)   -- 撞碎的弹芯块：弹芯的颜色
+        if r.burst then   -- 穿甲爆破弹：在物理算的那一点、那一刻炸开，弹体碎片四散
+          A.bp = r.burst.p
+          A.tb = (r.burst.t <= tEnd1 + 1e-6) and tOf((A.bp - p0).Magnitude) or tAfter(r.burst.t)
+          A.fb = nb(V3(1, 1, 1), CF(A.bp), WHITE, Enum.PartType.Ball)
+          for _, sg in ipairs(physSegs(r, { bfrag = true })) do
+            local t1 = A.tb + math.max(sg.t0 - r.burst.t, 0) * PHS
+            frag(A.frags, sg.o, sg.rv, sg.len, t1, math.max(0.06, (sg.t1 - sg.t0) * PHS), physTh(sg.m), RGB(255, 220, 130))
+          end
+        end
+      end
+      for _, h in ipairs(r and {} or W.trace(d, yaw, p0 + dv * 0.1, dv, deep, true)) do
         mark(h.it, tOf(h.t))
         addDot(A, p0 + dv * (0.1 + h.t), tOf(h.t))
       end
       local ex = p0 + dv * (K.small and 0.15 or 0.35)
       local nS = K.wide and math.floor(nF * 1.25 + 0.5) or nF
       if sub == "aphe" then nS = math.floor(nF * 0.6 + 0.5) end
+      if r then nS = 0 end   -- 有物理：上面已经按真路径画了
       for i = 1, nS do
         local rv = coneDir(R, dv, half * (K.wide and 1.6 or (sub == "fs" and 0.8 or 1.1)))
         local len = (1.2 + R() * 1.3) * M * (K.small and 0.5 or 1)
@@ -886,7 +1048,7 @@ function WtHud.init(G)
           addDot(A, ex + rv * hits[1].t, t1 + dur * 0.45)
         end
       end
-      if K.burst then
+      if K.burst and not r then
         local bd = math.min(deep, K.burst * M)
         A.bp, A.tb = p0 + dv * bd, tOf(bd)
         A.fb = nb(V3(1, 1, 1), CF(A.bp), WHITE, Enum.PartType.Ball)
@@ -913,7 +1075,7 @@ function WtHud.init(G)
     elseif not K.blast or m.r == "pen" or m.kill then redGlow(A, p0 + dv * 0.3, K.wide or K.blast) end
     killFx(A, m, d, yaw, hitP, R, (A.tb or (K.TI + K.P)) + 0.35)
     A.info = T("wt.xr." .. sub, m.pen or "?", m.arm or "?")
-    A.info2 = m.kill and T((m.why == "ammo") and "wt.killAmmo" or ((m.why == "fire") and "wt.killFire" or "wt.kill")) or nil
+    A.info2 = m.kill and killWord(m) or nil
     return A
   end
 
@@ -1121,6 +1283,22 @@ function WtHud.init(G)
   end
   local function staticShot(d, yaw, p0, dv, x, pen)
     line(p0 - dv * 9, p0, RGB(255, 120, 40), 0.16)
+    local r = pen and physOf(x, d, yaw, x.sub) or nil
+    if r then
+      -- 车里的物理（12-01）：弹芯 / 射流、破片真走的折线一段段画出来，打到的地方一个红点
+      for pid, P in ipairs(r.paths) do
+        local main = pid == r.main
+        for i = 1, #P.pts - 1 do
+          line(P.pts[i], P.pts[i + 1], main and RGB(255, 150, 50) or (P.hot and RGB(255, 196, 120) or SPALL), main and 0.2 or physTh(P.m))
+        end
+      end
+      for _, h in ipairs(r.hits) do
+        if h.cls ~= "press" and h.cls ~= "blast" then ball(h.p, 0.36, FRAG) end
+      end
+      if r.burst then ball(r.burst.p, 1.2, RGB(255, 220, 130), 0.35) end
+      ball(p0 + dv * 0.3, 1.9, RGB(255, 46, 36), 0.4)
+      pen = false   -- 下面老的那套不画了
+    end
     if pen then
       local core = (x.core or 0) * W.M
       if core > 0 then
@@ -1168,6 +1346,37 @@ function WtHud.init(G)
     dmgStep(99)
     crewLine(st, W.layout(d))
   end
+  -- 超压的两个红球（12-01，用户「加一个战雷那种的负压系统」；战雷维基：有超压伤害时命中回放里出现两个红球）：
+  --   里面的 100 千帕（必死）、外面的 30 千帕（开始伤），中心在炸点（服务器 Wt.lua ovpInfo，底座系、格）；
+  --   比窗口大的两个一起按同一个比例缩到放得下（镜头离炸点 xrDist 格，外面的球不能把镜头包进去——球里面看不见）；
+  --   慢放的到炸开那一刻（at 秒）从小胀到大、静止的一出来就胀
+  local xrOvp = nil
+  local function ovpBuild(ov, at)
+    xrOvp = nil
+    if type(ov) ~= "table" or type(ov.e) ~= "table" or not ov.r1 or not ov.r2 or ov.r2 <= 0 then return end
+    local ep = V3(tonumber(ov.e[1]) or 0, tonumber(ov.e[2]) or 0, tonumber(ov.e[3]) or 0)
+    local k = math.min(1, xrDist * 0.8 / ov.r2)
+    local function sphere(name, col, tr)
+      local b = box(V3(0.2, 0.2, 0.2), CF(ep), col, 1, Enum.Material.SmoothPlastic)
+      b.Shape = Enum.PartType.Ball
+      b.Name = name
+      return b, tr
+    end
+    local a, ta = sphere("OvpInner", RGB(232, 36, 28), 0.5)
+    local b, tb = sphere("OvpOuter", RGB(255, 70, 52), 0.8)
+    xrOvp = { a = a, b = b, ta = ta, tb = tb, d1 = ov.r1 * 2 * k, d2 = ov.r2 * 2 * k, t0 = os.clock() + (at or 0), p = ep, k = k }
+  end
+  local function ovpStep(t)
+    local O = xrOvp
+    if not O or not O.a.Parent then return end
+    local q = (t - O.t0) / 0.35
+    if q < 0 then O.a.Transparency, O.b.Transparency = 1, 1 return end
+    local g = ease(math.min(q, 1))
+    O.a.Size, O.b.Size = V3(1, 1, 1) * math.max(0.2, O.d1 * g), V3(1, 1, 1) * math.max(0.2, O.d2 * g)
+    O.a.CFrame, O.b.CFrame = CF(O.p), CF(O.p)
+    O.a.Transparency, O.b.Transparency = O.ta, O.tb
+  end
+  G.wtXrOvp = function() return xrOvp end   -- 测试用
   local function showXray(m)
     local d = VD.get and VD.get(m.veh) or VD[m.veh]
     local x = m.xr
@@ -1309,8 +1518,7 @@ function WtHud.init(G)
     else
       staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
       if m.r == "ric" then   -- 跳弹：照装甲面的法线反射，弹开的那一截（渐淡的橙线）
-        local zone, _, _, nn = W.where(d, p0, dv, yaw)
-        if zone == "tur" and nn then nn = W.fromTur(d, nn, yaw) - W.fromTur(d, V3(), yaw) end
+        local nn = xrNormal(x, d, p0, dv, yaw)
         if nn and nn.Magnitude > 0.5 then
           nn = nn.Unit
           local rv = dv - nn * 2 * dv:Dot(nn)
@@ -1331,11 +1539,13 @@ function WtHud.init(G)
     if xrDir.Magnitude < 0.1 then xrDir = V3(0, 0, 1) end
     xrDir = xrDir.Unit
     xrSpin = math.rad(anim and 32 or 26)
+    ovpBuild(x.ovp, xa and (xa.TI or TI) or 0)
     local nm = (m.tk and T("tree." .. m.tk) ~= "tree." .. m.tk) and T("tree." .. m.tk) or T("veh." .. m.veh)   -- 科技树出的车写科技树里的名字
     -- 字：上面正中结果字；左下小字第一行车名 · 距离、第二行弹种和穿深（慢放的打上那一刻写）；窗口下面车组、损伤行
     local w, c, rk = resultWord(m, anim)
     xTitle.Text, xTitle.TextColor3 = w, c
     xName = T("wt.xrName", nm, m.dist or 0)
+    if x.face == "ring" then xName = xName .. " · " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
     setInfo(nil)
     xInfo.TextColor3, xInfo.Visible = INFO, not anim
     if not anim and m.pen and m.arm then setInfo(T("wt.mm", m.arm, m.pen)) end
@@ -1538,7 +1748,7 @@ function WtHud.init(G)
       end
       -- 命中回放：击穿 / 击毁，还有跳弹、没击穿（战雷也放：看弹打在哪、为什么没进去）——机枪 / 机炮的小弹没打穿的不放（一秒几十发刷屏）
       local small = m.xr and m.xr.sub == "ac"
-      if m.xr and (m.r == "pen" or m.kill or ((m.r == "ric" or m.r == "np") and not small)) then G.try_(showXray, m) end
+      if m.xr and (m.r == "pen" or m.kill or m.ovp or ((m.r == "ric" or m.r == "np") and not small)) then G.try_(showXray, m) end   -- m.ovp：近炸 / 没炸开但超压伤了人（12-01）
     elseif op == "wtHurt" then
       flashUntil = os.clock() + 1.2
       if G.wtVoice then   -- 车组语音（⑬）：被击穿 / 跳弹、着火、谁阵亡、哪个模块坏了
@@ -1550,7 +1760,8 @@ function WtHud.init(G)
           elseif p.s == 0 and (p.k == "trackL" or p.k == "trackR") then G.wtVoice("track") end
         end
       end
-      local head = T((m.r == "pen") and "wt.youPen" or ((m.r == "fire") and "wt.youFire" or ((m.r == "ric") and "wt.youRic" or ((m.r == "np") and "wt.youNp" or "wt.youHit"))))
+      local head = T((m.r == "pen") and "wt.youPen" or ((m.r == "fire") and "wt.youFire" or (m.ovp and "wt.youOvp" or ((m.r == "ric") and "wt.youRic" or ((m.r == "np") and "wt.youNp"
+        or ((m.r == "ram") and "wt.youRam" or ((m.r == "fall") and "wt.youFall" or "wt.youHit")))))))   -- 撞车、摔落（用户「把123做掉」③）
       local sub = details(m)
       say(head .. ((sub ~= "") and ("：" .. sub) or ""), (m.r == "ric" or m.r == "np") and GREY or DEAD, 3.2)
     elseif op == "wtSwap" then
@@ -1604,9 +1815,12 @@ function WtHud.init(G)
         xr.Visible = false
         world:ClearAllChildren()
         xa = nil
+        xrOvp = nil
       elseif xa then
         G.try_(xa.step or xaStep, t - xa.t0, dt)
+        if xrOvp then G.try_(ovpStep, t) end
       else
+        if xrOvp then G.try_(ovpStep, t) end
         if not xrHold then xrSpin += dt * math.rad(6) end   -- 连发叠画时镜头停住（同一个角度）
         local d = CFrame.Angles(0, xrSpin, 0) * xrDir
         local eye = xrC + d * xrDist + V3(0, xrDist * 0.42, 0)

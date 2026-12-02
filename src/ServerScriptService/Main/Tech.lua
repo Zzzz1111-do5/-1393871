@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（服务器）——科技树：研究、购买、出击阵容、出击（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
 --   「不要让玩家拿枪之类的了 就跟战雷完全一样 不要让玩家作为个体活动」）
 --   存档 P.data.tree：res 研究完的、own 买下的、rp[key] 攒着的研究点、cur[系:树] 正在研究的、lineup[系] 出击阵容（最多 5 辆）、nat 现在用哪个系、
@@ -37,7 +38,8 @@ function Tech.init(G)
   --   crew[系]["位置"] = { xp = 乘员经验, sk = { 技能 = 级 } }（位置写成字符串：JSON 不认有空洞的数组）
   --   load[车] = { p = 预设, l = { 每个挂点的武器或 false }, f = 内油 }、ammo[车] = { 弹种 = 几发 }、skin[车] = { c, n, e }（见文件头「整备」）
   --   sets[车] = { ["1"～"3"] = { l, f } }：整备挂载页的三个「我的方案」（键写成字符串：JSON 不认有空洞的数组）
-  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {} } end
+  --   fav[车] = { [预设键 或 "c1"～"c3"] = true }：挂载表里加了收藏标记的方案（12-01，战雷挂载窗口的「添加收藏标记」；出击页的挂载方案收藏的排前面）
+  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {} } end
   local function T(P)
     local d = P.data
     if not d then return nil end
@@ -79,13 +81,21 @@ function Tech.init(G)
   -- 挂载：只收科技树里的飞机 / 直升机、有挂点的；每个挂点只能挂它能挂的（AD.cleanLoad，不对的清成空），内油 0.25～1（AD.cleanFuel）；
   --   p 是照哪套预设改的（认得的预设才记；改过几个挂点照样记着，界面写「（已改）」）。没给 l 只给了 p：按那套预设展开
   local function cleanTreeLoad(it, v)
-    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play)
+    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play, it.key)   -- 12-01：按科技树的版本查（F-16A 挂不了 AIM-120）
     if not d or not d.st or #d.st == 0 or type(v) ~= "table" then return nil end
     local p = nil
     if type(v.p) == "string" then
       for _, x in ipairs(d.presets or {}) do if x.key == v.p then p = v.p end end
     end
     local l = (type(v.l) == "table") and AD.cleanLoad(d, v.l) or AD.presetLoad(d, p)
+    -- 12-01 挂载照战雷以后，旧存档里这一版挂不了的弹（F-16A 的 AIM-120、歼-16 的霹雳-15……）清掉了：照它记的那套预设把那个挂点补上
+    --   （原来就空着的挂点不动；没记预设的就空着）
+    if type(v.l) == "table" and p then
+      local pl = AD.presetLoad(d, p)
+      for i in ipairs(l) do
+        if l[i] == false and type(v.l[i]) == "string" then l[i] = pl[i] end
+      end
+    end
     return { p = p, l = l, f = AD.cleanFuel(v.f) }
   end
   -- 配弹：认得的弹种、0～200 发、最多 8 种（同 Wt.lua wtAmmoSet）
@@ -117,6 +127,26 @@ function Tech.init(G)
       local o = (type(x) == "table") and cleanTreeLoad(it, { l = x.l, f = x.f }) or nil
       if o and type(x.l) == "table" then
         out[tostring(i)] = { l = o.l, f = o.f }
+        n += 1
+      end
+    end
+    return (n > 0) and out or nil
+  end
+  -- 收藏标记（12-01，挂载表的「添加收藏标记」）：只认这一架（科技树那一版）的预设键、"c1"～"c3"（三个「我的方案」），最多 FAV_MAX 个；一个都没有返回 nil
+  local FAV_MAX = 12
+  local function favKeyOk(it, k)
+    if type(k) ~= "string" then return false end
+    if k == "c1" or k == "c2" or k == "c3" then return true end
+    local d = it and (it.branch == "air" or it.branch == "heli") and AD.get(it.play, it.key)
+    for _, p in ipairs((d and d.presets) or {}) do if p.key == k then return true end end
+    return false
+  end
+  local function cleanTreeFav(it, v)
+    if type(v) ~= "table" then return nil end
+    local out, n = {}, 0
+    for k, on in pairs(v) do
+      if on == true and n < FAV_MAX and favKeyOk(it, k) then
+        out[k] = true
         n += 1
       end
     end
@@ -163,6 +193,25 @@ function Tech.init(G)
       cur[tostring(slot)] = { l = o.l, f = o.f }
     end
     t.sets[key] = next(cur) and cur or nil
+    publish(P)
+    save(P)
+  end
+  -- 收藏标记：pk 预设键或 "c1"～"c3"，on 加 / 去
+  G.ACT.treeLoadFav = function(P, key, pk, on)
+    local t = T(P)
+    local it = type(key) == "string" and TT.byKey[key] or nil
+    if not t or not it or not favKeyOk(it, pk) then return end
+    t.fav = t.fav or {}
+    local cur = t.fav[key] or {}
+    if on == true then
+      local n = 0
+      for _ in pairs(cur) do n += 1 end
+      if n >= FAV_MAX and not cur[pk] then return end
+      cur[pk] = true
+    else
+      cur[pk] = nil
+    end
+    t.fav[key] = next(cur) and cur or nil
     publish(P)
     save(P)
   end
@@ -312,7 +361,7 @@ function Tech.init(G)
       end
     end
     -- 整备：挂载、配弹、涂装——只留认得的车，内容按上面 cleanTree* 再过一遍（改过挂点、弹种、涂装表以后，旧档里不对的清掉）
-    for f, clean in pairs({ load = cleanTreeLoad, ammo = cleanTreeAmmo, skin = cleanTreeSkin, sets = cleanTreeSets }) do
+    for f, clean in pairs({ load = cleanTreeLoad, ammo = cleanTreeAmmo, skin = cleanTreeSkin, sets = cleanTreeSets, fav = cleanTreeFav }) do
       for k, v in pairs(type(src[f]) == "table" and src[f] or {}) do
         local it = type(k) == "string" and TT.byKey[k] or nil
         local o = it and clean(it, v)
@@ -843,7 +892,7 @@ function Tech.init(G)
     if G.placeRole == "range" then return false end
     local id = G.mapId
     if not id and G.Map.ids and #G.Map.ids == 1 then id = G.Map.ids[1] end
-    return id ~= nil and id == (Config.RangeMap or "snow")
+    return id ~= nil and id == (Config.RangeMap or "hoggar")
   end
   G.testBattleSnow = battleSnow
   local function chooseRM()   -- 靶场、哪一种（"range" 训练场服务器 / "battle" 战场的雪山图 / "zone" 训练场区块）、好了没有
@@ -852,6 +901,7 @@ function Tech.init(G)
     return RangeMap, "zone", G.rangeReady == true
   end
   G.testWhere = function() local _, w, ok = chooseRM() return w, ok end   -- 测试用
+  G.testRM = chooseRM   -- 武器测试场（Armory.lua，用户 12-01）在哪摆靶子：跟试驾同一套挑法
   local function RM(s) return (s and s.rm) or G.testRange or RangeMap end
   -- 两个人几乎同时点试驾（用户 11-28「如果这个游戏里有两个人同时选择开始试驾怎么办」）：靶道号原来在点的那一刻算、人生出来（零点几秒，
   --   远处还要等流式加载几秒）以后才登记进 tests——这中间第二个人点，两个人分到同一条靶道，两辆车生在一起。现在点的那一刻先占着（reserved），
@@ -1034,35 +1084,107 @@ function Tech.init(G)
   --   ② 请 Roblox 把出生那一片送到客户端（流式加载）
   --   ③ 出人、出车（go 里坐进车以后发「到了」，客户端看脚下的地形到了再掀开加载画面）
   --   烘焙过的地形（World.bake）开服就全了：①一下就过
-  local PREP_MAX = 25
-  local function prepArea(P, at, pts, key)
+  --   12-01 深夜（用户「你改成 我进地图前 先让地图预加载好再进去」）：上面只等了服务器这边的体素。客户端那边远处的地形、石头、石子
+  --   是照镜头铺的，镜头还在机库，人进去以后才开始铺——掀开加载画面时身边还是一块块往外长（没导入光滑网格 / 没烘焙时更明显）。现在：
+  --   ④ 第一条消息就带上出生的地方（info：cf 镜头摆哪、spd 出来时多快、tok 这一趟的编号、where 试驾 test / 局内出击 battle）——
+  --      客户端盖上加载画面、镜头先挪到那里，照镜头铺的东西都铺起来（Client/TestLoad.lua）；这边同时在写体素，两边不互相等
+  --   ⑤ 开了 streaming：出生点放一个看不见的小零件当这个人的加载中心（G.streamFocus）——光 RequestStreamAroundAsync 送过去的那一片，
+  --      离人（还没出生）太远、StreamOutBehavior 是 Opportunistic，转头就可能被卸掉；出车以后 PREP_FOCUS 秒收掉（那时人已经在那儿了）
+  --   ⑥ 写完、送完以后发 "client"、等客户端回 preReady（G.ACT.preReady：它那边都铺好了）再往下走：最多等 CLIENT_MAX 秒；
+  --      客户端压根没应声（没开始铺：HELLO_MAX 秒内没回 "start"）就不等。局内出击（下面 deployVeh）也走这一套
+  -- 12-03「增加进入地图和测试场的时间 等他加载」：写地形最多 40 秒（原来 25）、等客户端铺好最多 60 秒（原来 30，客户端那边最多等 50 秒）、
+  --   加载中心出车以后再留 20 秒（原来 12）；请 Roblox 送那一片最多等 15 秒（原来 8）
+  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 40, 60, 5, 20
+  G.ACT.preReady = function(P, tok, what)
+    if type(tok) ~= "number" or tok ~= P.prepTok then return end
+    if what == "start" then P.preSeen = tok else P.preSeen, P.preReady = tok, tok end
+  end
+  local function prepArea(P, at, pts, key, opt)
     local pl = P.pl
-    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key) end
+    opt = opt or {}
+    P.prepTok = (P.prepTok or 0) + 1
+    local tok = P.prepTok
+    P.preSeen, P.preReady = nil, nil
+    local info = { tok = tok, cf = (typeof(opt.cf) == "CFrame") and opt.cf or CFrame.new(at), spd = tonumber(opt.spd) or 0, where = opt.where or "test" }
+    local function say(k, stage) pcall(G.msg, pl, "testLoad", k, stage, key, info) end
     local function gone() return G.P[pl] ~= P or P.alive end
+    local function hold()
+      P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等的这几秒里再点一下不算
+      if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+      if opt.hold then opt.hold() end
+    end
+    -- ⑤ 加载中心
+    local focus = nil
+    if G.streaming and G.streamFocus then
+      pcall(function()
+        focus = Instance.new("Part")
+        focus.Name = "PrepFocus"
+        focus.Anchored, focus.CanCollide, focus.CanQuery, focus.CanTouch = true, false, false, false
+        focus.Transparency = 1
+        focus.Size = Vector3.new(1, 1, 1)
+        focus.CFrame = CFrame.new(at)
+        focus.Parent = workspace
+        G.streamFocus(pl, focus, true)
+      end)
+    end
+    local function unfocus(after)
+      local f = focus
+      focus = nil
+      if not f then return end
+      task.delay(after or 0, function()
+        pcall(function() G.streamFocus(pl, f, false) end)
+        pcall(function() f:Destroy() end)
+      end)
+    end
     say(0, "terrain")
     local t0 = now()
     if G.terrainWant and G.terrainAreaLeft and pts and #pts > 0 then
-      local okW, tok = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
+      local okW, tok2 = pcall(G.terrainWant, pts, at, PREP_MAX + 5)
       local left = G.terrainAreaLeft(pts)
       local left0 = math.max(1, left)
       while left > 0 and now() - t0 < PREP_MAX do
         say(0.8 * (1 - left / left0), "terrain")
         task.wait(0.25)
         if gone() then break end
-        P.testBusy = now()   -- 同一个人一次只走一趟（G.ACT.testDrive）：等地形这几秒里再点一下不算
-        if reserved[P] then reserved[P].t = now() end   -- 靶道先占着（30 秒不出车就放开）
+        hold()
         left = G.terrainAreaLeft(pts)
       end
-      if okW then pcall(G.terrainUnwant, tok) end
+      if okW then pcall(G.terrainUnwant, tok2) end
       G.testPrepLeft = left   -- 测试用：进去时还剩几块没写
     end
-    if gone() then return false end
+    if gone() then unfocus() return false end
     say(0.82, "stream")
-    if G.streamAround then G.streamAround(pl, at, 8) end
-    if gone() then return false end
+    if G.streamAround then G.streamAround(pl, at, 15) end
+    if gone() then unfocus() return false end
+    -- ⑥ 等客户端把出生点一带铺好
+    local t1, lastSay = now(), -1
+    G.testPrepClient = nil
+    while P.preReady ~= tok do
+      local w = now() - t1
+      if w > CLIENT_MAX or (P.preSeen ~= tok and w > HELLO_MAX) then break end
+      if w - lastSay >= 1 then   -- 一秒说一次（客户端刚好没收到上一条、或者 45 秒没消息自己收了加载画面）
+        lastSay = w
+        say(0.86, "client")
+      end
+      task.wait(0.1)
+      if gone() then unfocus() return false end
+      hold()
+    end
+    G.testPrepClient = (P.preReady == tok) and (now() - t1) or -1   -- 测试用：客户端铺了多久才说好（-1：没等到）
     say(0.94, "spawn")
     G.testPrepT = now() - t0   -- 测试用：等了多久
+    unfocus(PREP_FOCUS)
     return true
+  end
+  G.testPrep = prepArea   -- 武器测试场（Armory.lua）进场前也先把那一片写好、送过来（同一个加载画面）
+  -- 进图前客户端的镜头先摆哪（prepArea 的 info.cf）：空中出生的就在出生点、朝机头；地面车 / 直升机在出车的地方后上方、朝车头
+  --   （差不多就是坐进去以后追着车的那个镜头：到时候镜头只挪几十格，照镜头铺好的东西不用重铺）
+  local function viewCF(pos, dir, aloft)
+    dir = (typeof(dir) == "Vector3" and dir.Magnitude > 1e-3) and dir.Unit or Vector3.new(0, 0, -1)
+    if aloft then return CFrame.lookAt(pos, pos + dir) end
+    local flat = Vector3.new(dir.X, 0, dir.Z)
+    flat = (flat.Magnitude > 1e-3) and flat.Unit or Vector3.new(0, 0, -1)
+    return CFrame.lookAt(pos - flat * 36 + Vector3.new(0, 14, 0), pos + flat * 80 + Vector3.new(0, 4, 0))
   end
   local function testDriveNow(P, key)
     local it = type(key) == "string" and TT.byKey[key]
@@ -1101,7 +1223,8 @@ function Tech.init(G)
     if where == "zone" and battleSnow() then G.msg(P.pl, "info", "tree.rangeMatch") end   -- 雪山图上正在打一局：这次在训练场区块试
     local idx = testIndex(P)
     reserved[P] = { i = idx, t = now() }   -- 先占着（见 testIndex）
-    -- 出车的地方：车在第 idx 条靶道的射击线上、飞机在跑道东头、直升机在直升机坪
+    -- 出车的地方：车在第 idx 条靶道的射击线上、直升机在直升机坪；固定翼在空中（下面 skyAt），这里的跑道东头只是人先生出来的地方
+    --   （无人机的操作员站在旁边跑道南边的地上遥控）
     local spawnAt, spawnDir
     if heli then spawnAt, spawnDir = rm.heliPad(idx)
     elseif air then spawnAt, spawnDir = rm.runwayStart(idx)
@@ -1109,15 +1232,10 @@ function Tech.init(G)
     local all = {}   -- 试驾：改装全装上（下面 applyFx）
     for _, m in ipairs(WM.list(it)) do all[m.key] = true end
     local fx = WM.fx(it, all)
-    -- 跑道上滑不起来的固定翼直接在空中出生（用户 11-27「飞机试驾不了」：满油满弹的轰-6K、B-2 推满油门照样冲出训练场 3600 格的跑道，
-    --   B-2 冲到训练场铺的地形外面才离地）。不按型号列名单：按飞行物理静态估一下离地要滑多远（AirDefs.takeoffRun，照客户端 Fly.lua 地上那段
-    --   推满油门、到抬头速度拉杆；满油、默认挂载、改装全装的推力），比起飞位往西剩下的跑道（RangeMap.runwayLeft）的九成五还长
-    --   （留一点：拉杆晚一两秒也不冲出去）就不摆在跑道上，同下面「摆不到跑道上」那条在空中出来。估不出来的（没有飞行物理）照旧在跑道上
-    local sky = false
-    if air and not heli then
-      local okR, run, lifted = pcall(AD.takeoffRun, AD.get(it.play), { treeKey = it.key, thrK = fx.thr, h = spawnAt.Y })
-      if okR and run and (not lifted or run > rm.runwayLeft(idx) * 0.95) then sky = true end
-    end
+    -- 固定翼一律在空中出生（12-01 用户「飞机不是从天上召唤来的 还是在地面上走」；同战场上的空中出生、同战雷的试飞）：
+    --   原来摆在训练场跑道东头、自己推油门滑跑起飞，只有估出来满油满弹滑不起来的（轰-6K、B-2）才在空中出来。
+    --   现在都在靶区南边朝北进场（下面 skyAt），直升机照旧停在直升机坪上
+    local sky = air and not heli
     local d = air and AD.get(it.play)
     local airBase, skyAt, skyV   -- 飞机：空中靶区中心；空中出生的位置、速度
     if air then
@@ -1128,8 +1246,20 @@ function Tech.init(G)
       --   600 格 / 秒平飞投炸弹要提前 5000 多格松手，一出来就已经飞过了靶子，轰炸机掉头半径又有好几公里；现在轰-6K 出来九秒多才到投弹点。
       --   直升机照旧在靶区上方 140 格悬停出来
       skyV = heli and 0 or (((d and d.vMil) or 200) * 0.8)
-      local b0 = airBase - Vector3.new(0, 0, -1) * math.min(skyV * RUNIN, 12000)
-      skyAt = Vector3.new(b0.X, G.Map.height(b0.X, b0.Z) + (heli and 140 or (W.airSpawnH or 1200)), b0.Z)
+      -- 12-01 夜：出生高度改成海拔 1600 米（4480 格）以后炸弹要落六七秒、往前带出去四五千格——原来的 RUNIN 秒航程只剩不到两秒就到投弹点；
+      --   再多退「炸弹落地这段时间飞过的距离」（按出生海拔减靶区地面估），最多退 20000 格
+      local fallT = 0
+      do
+        local AS1 = (not heli) and G.Map.AIR_START or nil
+        local drop = AS1 and AS1.alt and (AS1.alt - G.Map.height(airBase.X, airBase.Z)) or 0
+        if drop > 1200 then fallT = math.sqrt(2 * drop / math.max(workspace.Gravity, 1)) - math.sqrt(2 * 1200 / math.max(workspace.Gravity, 1)) end
+      end
+      local b0 = airBase - Vector3.new(0, 0, -1) * math.min(skyV * (RUNIN + fallT), 20000)
+      -- 高度：离脚下地面 airSpawnH 格；这张图给了出生海拔的（阿哈加尔 AIR_START.alt：1600 米，12-01 夜用户「在1600米 能够看到全部的景象」）
+      --   固定翼按那个海拔出来——四周的沙丘、山都在脚下，一出来整片地形都看得见，也不会平飞着撞上前面的山
+      local gy0 = G.Map.height(b0.X, b0.Z)
+      local AS0 = (not heli) and G.Map.AIR_START or nil
+      skyAt = Vector3.new(b0.X, heli and (gy0 + 140) or math.max(gy0 + (W.airSpawnH or 1200), (AS0 and AS0.alt) or 0), b0.Z)
     end
     -- 先把要看的那几片加载好（见上面 prepArea）：坦克看出生点一圈、每辆靶车那儿；飞机看跑道 / 直升机坪（空中出生的看出生那一圈）、空中靶区
     local view = sky and skyAt or spawnAt
@@ -1140,7 +1270,7 @@ function Tech.init(G)
       local tg = rm.targets and (idx < rm.LANES) and rm.targets(idx % rm.LANES + 1, RANGE)   -- 雪山训练场按地形挑的靶车位置（go 里摆靶车用同一份）
       for _, t in ipairs(tg or {}) do table.insert(pts, { p = t.pos, rad = 2 }) end
     end
-    if not prepArea(P, view, pts, key) then
+    if not prepArea(P, view, pts, key, { cf = viewCF(view, sky and Vector3.new(0, 0, -1) or spawnDir, sky), spd = sky and skyV or 0, where = "test" }) then
       reserved[P] = nil
       if G.P[P.pl] == P and not P.alive then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
       return
@@ -1185,14 +1315,18 @@ function Tech.init(G)
       e.testDrive, e.noScore, e.treeKey = true, true, key
       e.model:SetAttribute("TreeKey", key)
       e.model:SetAttribute("TestDrive", true)
-      applyFx(e, air, WM.fx(it, all), nil)   -- 试驾：改装全装上（all 在上面）
+      applyFx(e, air, fx, nil)   -- 试驾：改装全装上（all、fx 在上面）
       if G.wtAmmoInit then pcall(G.wtAmmoInit, e, P) end   -- 配弹照他在机库里配的（同战雷的试驾；11-29：BMPT「攻击-T」配的 2 串联 + 2 温压）
       local right = Vector3.new(-s.dir.Z, 0, s.dir.X)
       local function at(fwd, side) return s.base + s.dir * (fwd * M) + right * (side * M) end
       if air then
         local c = s.base
-        droneAt(s, 1, c, 1100, 450, 180)
-        droneAt(s, 2, c, 1600, 800, 220)
+        -- 两架喷气靶机飞在出生高度上下（12-02 测试员：米格-29G 试飞一分多钟雷达一个目标都没有——12-01 起固定翼在 1600 米出生，
+        --   靶机还在 450 / 800 米：在机头下面十几度，出了雷达的俯仰范围、又在地杂波里）；直升机靶机照旧贴地（打地面的练手）
+        local hS = 0
+        if skyAt and not heli then hS = (skyAt.Y - G.Map.height(c.X, c.Z)) / M end
+        droneAt(s, 1, c, 1100, math.max(450, hS - 150), 180)
+        droneAt(s, 2, c, 1600, math.max(800, hS + 100), 220)
         droneAt(s, 3, at(300, 200), 500, 90, 35, true)
         for i, g in ipairs(AIRGROUND) do
           local p = at(g[1], g[2])
@@ -1220,12 +1354,12 @@ function Tech.init(G)
         local op = rm.runwaySide(idx) + Vector3.new(0, 3, 0)
         P.char:PivotTo(CFrame.lookAt(op, op + Vector3.new(0, 0, -1)))
       end
-      -- 提示在哪出来：空中出生分两种原因——估出来跑道上滑不起来（sky：testOnSky）、摆不到跑道 / 直升机坪上的兜底（testInAir；原来兜底也说
-      --   「满油满弹滑不起来」）；直升机停在直升机坪上（testOnPad；原来和固定翼一样说「在跑道上，推油门起飞」）
+      -- 提示在哪出来：固定翼都在空中出发（testOnAir：靶区南边朝北飞）；直升机停在直升机坪上（testOnPad），
+      --   直升机坪上摆不下的兜底在空中出来（testInAir）
       local msg = (where ~= "zone") and "tree.testOnSnow" or "tree.testOn"   -- 雪山图上：靶车按地形摆，多在几百米内（SnowRange）
-      if aloft then msg = sky and "tree.testOnSky" or "tree.testInAir"
-      elseif heli then msg = "tree.testOnPad"
-      elseif air then msg = "tree.testOnAir" end
+      if air and not heli then msg = "tree.testOnAir"
+      elseif aloft then msg = "tree.testInAir"
+      elseif heli then msg = "tree.testOnPad" end
       G.msg(P.pl, "info", msg, it.name)
       pcall(G.msg, P.pl, "testLoad", 1, "in")   -- 坐进车了：客户端看脚下的地形到了就掀开加载画面（TestLoad.lua）
     end
@@ -1302,8 +1436,16 @@ function Tech.init(G)
     P.wtKey = nil
     if not okSp then return end
     if R0 and (R0.phase == "prep" or R0.phase == "battle") then P.match = R0.n end   -- 这一局真打的人（AIVeh 按每队的人数补电脑车）
+    -- 进图前先加载好（12-01 深夜用户「你改成 我进地图前 先让地图预加载好再进去」）：人还在机库 / 局内选车页（没出生）的时候点了出击——
+    --   先走一遍试驾那套 prepArea（上面）：客户端盖上加载画面、镜头先到出车的地方把那一带铺好，这边把那一片的体素写出来、送过去，
+    --   客户端说好了才出人出车（下面 covered = 盖着加载画面：出没出成都要告诉客户端一声，不然一直盖着）
+    local covered, went = false, false
+    local function sayFail()
+      if covered and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
+    end
     local function go()
-      if not P.alive or not P.char or P.vehicle then return end
+      went = true
+      if not P.alive or not P.char or P.vehicle then sayFail() return end
       -- 人挪到召唤台边上（召唤台按「人在终端旁边」查），再按召唤台生成、坐进去
       local hrp = P.char:FindFirstChild("HumanoidRootPart")
       if hrp then P.char:PivotTo(CFrame.new(p.term + Vector3.new(0, 3, 0))) end
@@ -1318,10 +1460,10 @@ function Tech.init(G)
       okS, e = pcall(function() return G.padSpawnAt and G.padSpawnAt(P, p, tl, vid, tf) end)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
-      if not e then return end
+      if not e then sayFail() return end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
-      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play), nil)) then
+      if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
         e.nukeBomber = true
         G.fx({ k = "nukeBomber", team = P.team, key = key, id = e.id })
         G.nukeBomberN = (G.nukeBomberN or 0) + 1   -- 测试用
@@ -1341,6 +1483,7 @@ function Tech.init(G)
       if P.vehicle ~= e then   -- 没坐上（召唤位上有东西挡着之类）：车留着，人在旁边
         G.msg(P.pl, "info", "tree.walkIn")
       end
+      if covered then pcall(G.msg, P.pl, "testLoad", 1, "in") end   -- 坐进车了：客户端掀开加载画面（TestLoad.lua）
     end
     if P.alive and P.char then
       go()
@@ -1359,7 +1502,29 @@ function Tech.init(G)
         return
       end
       P.treeQueued = nil
+      if P.prepBusy and now() - P.prepBusy < 5 then return end   -- 正盖着加载画面等（又点了一下 / 开局自动出击撞上）：不走第二趟
+      if G.padSpawnView and not G.noEnterPrep then
+        local okV, pos, dir, spd, aloft = pcall(G.padSpawnView, P, p, vid)
+        if okV and typeof(pos) == "Vector3" then
+          P.prepBusy = now()
+          covered = true
+          -- 空中出生的（固定翼：自己一侧后方四万格、海拔一千六百米）脚下没有体素：不等服务器写地形，只等客户端铺远处的
+          local pts = aloft and {} or { { p = pos, rad = 6 } }
+          local okP, res = pcall(prepArea, P, pos, pts, key, { cf = viewCF(pos, dir, aloft), spd = spd, where = "battle",
+            hold = function() P.prepBusy = now() end })
+          P.prepBusy = nil
+          if not okP then warn("[科技树] 进图前加载出错：" .. tostring(res)) end
+          if not (okP and res) then sayFail() return end
+        end
+      end
       G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
+      -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着
+      if covered and not went and P.after ~= go then sayFail() end
+      if covered then
+        task.delay(12, function()
+          if not went and G.P[P.pl] == P then sayFail() end
+        end)
+      end
     end
   end
 end

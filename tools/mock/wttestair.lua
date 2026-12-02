@@ -1,16 +1,17 @@
 -- 飞机试驾（用户 11-27「飞机试驾不了」）：python3 tools/mock/run.py tools/mock/wttestair.lua
 --   真游戏开着匹配（Config.Match.on）：没进局的人在「匹配中」的机库里，这里照这个跑（T.matchMode）——
 --   ① 机库底下阵容里的飞机卡能选（原来 S.wt 一直有、这一局没出过地面车就整张卡禁选，点了不理，右边「试驾」只能开地面车）；
---      选中飞机点右边「试驾」：坐进这架飞机，停在训练场跑道东头、机头朝西、在地上；推满油门、到抬头速度拉杆：在跑道上离地、接着爬，
---      服务器不往回拉、飞机没坏、没报错；能开炮打靶（原来「匹配中」服务器、客户端都按没开战不让打）；长按 H 回机库
+--      选中飞机点右边「试驾」：坐进这架飞机，在空中出发（12-01 用户「飞机不是从天上召唤来的 还是在地面上走」：原来停在训练场跑道东头、
+--      自己滑跑起飞）——在靶区南边朝北、靶区在正前方、带着速度在飞，服务器不往回拉、飞机没坏、没报错；
+--      能开炮打靶（原来「匹配中」服务器、客户端都按没开战不让打）；长按 H 回机库
 --   ② 阵容里的直升机也能选、试驾：停在训练场直升机坪，拉总距飞起来
 --   ③ 科技树里点挂火箭巢的苏-25「试驾」：飞行物理的质量照真机（原来火箭巢按「巢里几发 × 一整个装满的巢」算：凭空重 27 吨、
---      43 吨推不动，推满油门滑出跑道几公里离不了地），在跑道上离地（这一架像手机一样往回拉摇杆抬头）；按 F 打得出挂着的弹
+--      43 吨推不动），在空中出发；按 F 打得出挂着的弹
 --   ④ 地面车试驾在「匹配中」也能开炮；打空待发弹架以后会从车体弹架补回来（试驾审查 3：原来回补只在开战以后跑）
---   ⑤ 满油满弹在训练场跑道上滑不起来的（静态估的滑跑比跑道剩的长：轰-6K）直接在空中出生、在飞（试驾审查 2）；歼-6 照旧在跑道上（①）——
---      在靶区南边朝北进场、炸弹落点还没到靶子，先送过去的是空中那一片（后续审查 1、2：原来在靶区中心正上方出来、预加载的是跑道东头）
---   ⑥ 无人机 MQ-9：操作员站在跑道南边的地上、钉住；剩的跑道不够长时空中出生；跑道上摆不下的兜底提示不说「滑不起来」（后续审查 4、5）
---   ① 里还查手机：摇杆往前推机头往下、往回拉机头往上（试驾审查 8：原来 Fly.lua pitchIn = mv.Z，反着）；①③ 比服务器估的滑跑和真滑的（差不到 5%）
+--   ⑤ 大飞机（轰-6K）一样在空中出生、在飞——在靶区南边朝北进场、炸弹落点还没到靶子，先送过去的是空中那一片
+--      （后续审查 1、2：原来在靶区中心正上方出来、预加载的是跑道东头）
+--   ⑥ 无人机 MQ-9：在空中出生，操作员站在跑道南边的地上、钉住；固定翼试驾不再走摆跑道那条路（G.spawnAircraft 出错也照样在空中出来）
+--   ① 里还查手机：摇杆往前推机头往下、往回拉机头往上（试驾审查 8：原来 Fly.lua pitchIn = mv.Z，反着）
 --   局内选车（这一局算他的）照旧禁选飞机、没有「试驾」、服务器也不让试驾：tools/mock/match.lua ②
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)   -- 跑得久：一行一行写出来（重定向到文件时也看得见进度）
@@ -36,10 +37,11 @@ T.leaveMenu()
 T.runUntil(function() return G.rangeReady == true and T.findNamed("HangarGo") ~= nil end, 120, 1 / 10)
 R.run(1)
 check(G.round.phase == "queue" and not (C.S and C.S.pick), "在匹配中的机库（还没进局）：" .. tostring(G.round.phase))
-local RM = G.Map.Range
-local A = RM.airfield()
-local M = 2.8
-local DT = 1 / 30
+-- 试驾实际用的靶场（Tech.lua chooseRM）：战场是阿哈加尔、没在打的时候就在这张图上试（SnowRange：G.battleRange），
+--   别的时候在训练场区块（MapRange）——跑道、直升机坪、空中靶区都按实际用的那个查（12-01：原来一律按训练场区块查，换图以后对不上）
+local RM = (G.testWhere and G.testWhere() == "battle" and G.battleRange) or G.Map.Range
+local A = (RM.airfield and RM.airfield()) or (G.Map.BASES and G.Map.BASES.atk and G.Map.BASES.atk.airfield)
+print("   试驾在：" .. tostring(G.testWhere and G.testWhere()))
 
 -- 服务器发给客户端的「拉回去」（Air.lua sync 不认客户端报的位置）
 local fixSeen = #R.sent
@@ -55,7 +57,7 @@ end
 local function selName()
   for _, d in ipairs(me.PlayerGui:GetDescendants()) do if d.Name == "SelName" then return d.Text end end
 end
--- 服务器第 since 条以后发的试驾提示（Tech.lua testDrive 最后那条 G.msg：tree.testOn / testOnAir / testOnPad / testOnSky / testInAir）——
+-- 服务器第 since 条以后发的试驾提示（Tech.lua testDrive 最后那条 G.msg：tree.testOn / testOnAir / testOnPad / testInAir）——
 --   看 R.sent 不看界面（提示条 4 秒就没了，连着几次试驾还会叠着）
 local function testMsg(since)
   local k
@@ -72,84 +74,40 @@ local function streamNear(pos, r)
   end
   return false
 end
--- 坐进试驾的飞机以后：在不在训练场跑道东头、机头朝西、在地上
-local function onRunway(e, st)
-  local pa = e.root.CFrame.Position
-  check(math.abs(pa.Z - A.z) < A.wid / 2 and math.abs(pa.X - A.x) < A.len / 2 and pa.X > A.x + A.len / 2 - 400,
-    string.format("停在训练场跑道东头（离跑道中心 %.0f, %.0f 格）", pa.X - A.x, pa.Z - A.z))
-  check(st.ground == true and st.cf.LookVector.X < -0.95, string.format("在地上、机头朝西（%.2f）", st.cf.LookVector.X))
+-- 在空中出发：靶区南边、朝北对着靶区（试驾审查后续 1：原来在靶区中心正上方朝北出来——地面靶在正前方 0～1460 格，炸弹要提前 5000 多格松手，
+--   一出来就飞过了靶子）；离地 600 格以上、带着速度（不会一出来就失速）
+local function approach(st, who)
+  local tgt = RM.airTarget()
+  local p = st.cf.Position
+  local south = p.Z - tgt.Z   -- 北是 −Z
+  check(south > 2000 and math.abs(p.X - tgt.X) < 300 and st.cf.LookVector.Z < -0.95,
+    string.format("%s在靶区南边 %.0f 格、朝北对着靶区（横着偏 %.0f 格，机头 %.2f）", who, south, p.X - tgt.X, st.cf.LookVector.Z))
 end
--- 推满油门（有加力推到加力）、到抬头速度拉杆：离地在跑道上、接着爬；返回滑了多少格（离地的地方离起点多远）
---   mobile：像手机一样拉杆——摇杆往回拉（MoveVector.Z = +1；手机上键盘的 S 是收油门、不管俯仰），查地上往回拉摇杆抬得起机头
---   （Fly.lua 地上 pitchIn < −0.3 抬头：试驾审查 8 修的 pitchIn = −mv.Z，原来地上往回拉反倒压机头）；油门照旧按住 Shift
-local function takeoff(e, mobile)
-  local st = C.fly
-  local d = st.d
-  C.flyMouseAim(false)
+local function aloft(e, st, who)
+  local p = st.cf.Position
+  local agl = p.Y - G.Map.height(p.X, p.Z)
+  check(e.onGround == false and st.ground == false and agl > 600,
+    string.format("%s空中出生：没摆在跑道上，离地 %.0f 格（服务器 onGround = %s）", who, agl, tostring(e.onGround)))
+  approach(st, who)
+  check(st.spd > st.d.stall * 1.2, string.format("%s带着速度出来（%.0f 格 / 秒，失速 %.0f）", who, st.spd, st.d.stall))
+end
+-- 出来以后 secs 秒还在飞：没撞地、没失速、服务器没往回拉
+local function keepsFlying(e, secs, who)
   fixes()
-  local mob0 = C.mobile
-  if mobile then
-    C.mobile = true
-    R.moveVec = nil
-  end
-  local function pull(on)
-    if mobile then R.moveVec = on and T.V3(0, 0, 1) or nil else T.key(Enum.KeyCode.S, on) end
-  end
-  local p0 = st.cf.Position
-  local runEnd = A.x - A.len / 2
-  T.key(Enum.KeyCode.LeftShift, true)
-  local t, pulled, liftX, liftT = 0, false, nil, nil
-  while t < 60 do
-    R.run(DT)
-    t = t + DT
-    st = C.fly
-    if not st then break end
-    if not pulled and st.spd >= d.vRot then
-      pulled = true
-      pull(true)
-    end
-    if not st.ground then
-      liftX, liftT = st.cf.Position.X, t
-      break
-    end
-  end
-  check(liftX ~= nil and liftX > runEnd, string.format("%s推满油门滑跑、拉杆：在跑道上离地（%s 秒、滑了 %s 格，跑道还剩 %s 格）", mobile and "手机：往回拉摇杆，" or "",
-    liftT and string.format("%.1f", liftT) or "?", liftX and string.format("%.0f", p0.X - liftX) or "?", liftX and string.format("%.0f", liftX - runEnd) or "?"))
-  local yL = st and st.cf.Position.Y or 0
-  R.run(2.5)
-  pull(false)
-  R.run(5)
-  st = C.fly
-  local y1 = st and st.cf.Position.Y or 0
-  check(st ~= nil and not st.crashed and y1 > yL + 40 * M, string.format("离地以后接着爬（7.5 秒爬了 %.0f 米）", (y1 - yL) / M))
+  R.run(secs)
+  local st = C.fly
+  local p1 = st and st.cf.Position
+  local agl1 = p1 and (p1.Y - G.Map.height(p1.X, p1.Z)) or 0
+  check(st ~= nil and not st.crashed and e.alive and not st.ground and agl1 > 400 and st.spd > st.d.stall,
+    string.format("%s%d 秒后还在飞（离地 %.0f 格、%.0f 格 / 秒）", who, secs, agl1, st and st.spd or 0))
   local nf = fixes()
-  check(nf == 0, "服务器没往回拉（" .. nf .. " 次）")
-  check(e.alive, "飞机没坏")
-  T.key(Enum.KeyCode.LeftShift, false)
-  if mobile then C.mobile = mob0 end
-  return liftX and (p0.X - liftX)
-end
--- 服务器估的滑跑（AirDefs.takeoffRun，试驾按它挑跑道还是空中出生）和真滑的对得上：差不到 5%——改了 Fly.lua 地上那段（滑跑、抬头、质量）
---   没跟着改 takeoffRun 的，这里抓得到（原来只打印、不比，估偏了跑道上还是空中出生就悄悄变了）
-local function runMatches(est, run, who)
-  check(est ~= nil and run ~= nil and math.abs(run - est) <= est * 0.05, string.format("%s：服务器估的滑跑 %s 格、真滑了 %s 格（差 %s，不到 5%%）", who,
-    est and string.format("%.0f", est) or "?", run and string.format("%.0f", run) or "?", (est and run) and string.format("%.1f%%", math.abs(run - est) / est * 100) or "?"))
+  check(nf == 0, who .. "服务器没往回拉（" .. nf .. " 次）")
 end
 local function backToHangar()
   T.remoteAs(me, "Drive", { op = "exit", hangar = true })
   T.runUntil(function() return not P.alive end, 15)
   T.runUntil(function() return T.findNamed("HangarTest") ~= nil end, 10)
   R.run(1)
-end
--- 试驾前服务器怎么估的（Tech.lua testDrive：AirDefs.takeoffRun 满油、默认挂载、改装全装的推力，比第 0 个起飞位往西剩下的跑道的九成五长就空中出生）
-local AD = R.require(RS:FindFirstChild("AirDefs"))
-local WM = R.require(RS:FindFirstChild("WtMods"))
-local LEFT = RM.runwayLeft(0)
-local function estRun(k)
-  local it = TT.byKey[k]
-  local all = {}
-  for _, m in ipairs(WM.list(it)) do all[m.key] = true end
-  return AD.takeoffRun(AD.get(it.play), { treeKey = k, thrK = WM.fx(it, all).thr, h = RM.runwayStart(0).Y })
 end
 -- 机头俯仰角（度，抬头为正）、俯仰角速度（飞行物理的 q，抬头为正）
 local function nose()
@@ -181,7 +139,7 @@ local function mobilePitch()
   check(a2 > a1 + 0.5 and q2 > 0, string.format("手机摇杆往回拉：机头往上（%.1f° → %.1f°，俯仰角速度 %.1f°/s）", a1, a2, q2))
 end
 
-print("① 机库阵容里的飞机：选中、右边「试驾」、跑道上起飞")
+print("① 机库阵容里的飞机：选中、右边「试驾」、在空中出发")
 -- 11-28 起新账号只白送地面树的一级车（飞机、直升机拿金币买，TechTree.pickStarter 只给 ground）：照原来的规则把这一系的
 --   起步飞机、直升机直接写进科技树存档、放进阵容（同 wtbr.lua），再照原样测试驾
 do
@@ -220,11 +178,9 @@ local e = P.vehicle
 check(e ~= nil and e.air and e.testDrive and e.treeKey == airKey, "坐进了试驾的飞机（" .. tostring(e and e.def and e.def.id) .. "，原来坐进的是坦克）")
 R.run(1)
 if e and e.air and C.fly then
-  local rj, lj = estRun(airKey)
-  check(rj ~= nil and lj and rj <= LEFT * 0.95, string.format("服务器估的满油满弹滑跑 %s 格，不到跑道剩的 %d 格的九成五：照旧摆在跑道上", rj and string.format("%.0f", rj) or "?", LEFT))
-  check(testMsg(n0) == "tree.testOnAir", "提示：在跑道上推油门起飞（" .. tostring(testMsg(n0)) .. "）")
-  onRunway(e, C.fly)
-  runMatches(rj, takeoff(e), "歼-6")
+  check(testMsg(n0) == "tree.testOnAir", "提示：在空中出发、靶区在正前方（" .. tostring(testMsg(n0)) .. "）")
+  aloft(e, C.fly, "")
+  keepsFlying(e, 4, "")
   mobilePitch()
   -- 打靶：这一局还在「匹配中」——原来服务器、客户端都按「没开战」不让打（航炮不出弹、导弹炸弹弹「尚未开战」）
   local g0 = e.gunAmmo or 0
@@ -267,7 +223,7 @@ if eh and eh.air and C.fly then
 end
 backToHangar()
 
-print("③ 科技树里挂火箭巢的苏-25：质量照真机，跑道上离地")
+print("③ 科技树里挂火箭巢的苏-25：质量照真机，在空中出发")
 R.as("client", function() C.openTechTree() end)
 R.run(0.3)
 local panel = C.treeGui
@@ -295,8 +251,7 @@ if es and es.air and C.fly then
   end
   local m = C.flyMass()
   check(rk >= 2 and m > 12000 and m < 20000, string.format("挂着 %d 个火箭巢，质量 %.0f 公斤（真机最大起飞约 1.76 万；原来 4.3 万）", rk, m))
-  onRunway(es, C.fly)
-  runMatches(estRun(key), takeoff(es, true), "苏-25（手机摇杆拉杆）")   -- 这一架像手机一样往回拉摇杆抬头（① 是键盘）
+  aloft(es, C.fly, "苏-25：")
   -- 按 F 打挂着的弹（选中的第一种）：匹配中照样打得出去
   local function left()
     local n = 0
@@ -367,11 +322,8 @@ if eg and not eg.air then
 end
 backToHangar()
 
-print("⑤ 满油满弹在训练场跑道上滑不起来的大飞机（轰-6K）：直接在空中出生——在靶区南边朝北进场、在飞")
+print("⑤ 大飞机（轰-6K）：一样在空中出生——在靶区南边朝北进场、在飞")
 local hKey = "cn_h6k"
-local rh, lh = estRun(hKey)
-check(rh ~= nil and (not lh or rh > LEFT * 0.95), string.format("服务器估的满油满弹滑跑 %s 格（%s），比跑道剩的 %d 格的九成五长",
-  rh and string.format("%.0f", rh) or "?", lh and "离得了地" or "两分钟离不了地", LEFT))
 R.as("client", function() C.openTechTree() end)
 R.run(0.3)
 panel = C.treeGui
@@ -391,42 +343,30 @@ local eb = P.vehicle
 check(eb ~= nil and eb.air and eb.testDrive and eb.treeKey == hKey, "坐进了试驾的轰-6K（" .. tostring(eb and eb.def and eb.def.id) .. "）")
 R.run(1)
 local tgt = RM.airTarget()
--- 在靶区南边朝北对着靶区（试驾审查后续 1：原来在靶区中心正上方朝北出来——地面靶在正前方 0～1460 格，炸弹要提前 5000 多格松手，一出来就飞过了靶子）
-local function approach(st, who)
-  local p = st.cf.Position
-  local south = p.Z - tgt.Z   -- 北是 −Z
-  check(south > 2000 and math.abs(p.X - tgt.X) < 300 and st.cf.LookVector.Z < -0.95,
-    string.format("%s在靶区南边 %.0f 格、朝北对着靶区（横着偏 %.0f 格，机头 %.2f）", who, south, p.X - tgt.X, st.cf.LookVector.Z))
-end
 if eb and eb.air and C.fly then
   local st = C.fly
   local p = st.cf.Position
-  local agl = p.Y - G.Map.height(p.X, p.Z)
-  check(eb.onGround == false and st.ground == false and agl > 600, string.format("空中出生：没摆在跑道上，离地 %.0f 格（服务器 onGround = %s）", agl, tostring(eb.onGround)))
-  approach(st, "")
+  aloft(eb, st, "")
   -- 现在平飞投下去的炸弹落在哪（客户端 G.bombImpact：同平显上的落点、轰炸瞄准镜的十字）：还在靶区南边——还没到投弹点，平飞过去就能对准了投
   local imp = C.bombImpact and C.bombImpact(p, st.vel)
   local lead = imp and (imp.Z - tgt.Z) / math.max(st.spd, 1)
   check(lead ~= nil and lead > 4, string.format("现在投弹落在靶区中心南边 %s 格：还要飞 %s 秒才到投弹点（原来一出来就过了）",
     imp and string.format("%.0f", imp.Z - tgt.Z) or "?", lead and string.format("%.1f", lead) or "?"))
-  check(st.spd > st.d.stall * 1.2, string.format("带着速度出来（%.0f 格 / 秒，失速 %.0f）", st.spd, st.d.stall))
-  check(testMsg(n0) == "tree.testOnSky", "提示：满油满弹跑道上滑不起来、在空中出发（" .. tostring(testMsg(n0)) .. "）")
-  check(streamNear(p, 2500) and not streamNear(RM.runwayStart(0), 3000), "先送过来的是空中出生那一片（试驾审查后续 2：原来是跑道东头，离这儿一万多格）")
-  fixes()
-  R.run(4)
-  st = C.fly
-  local p1 = st and st.cf.Position
-  local agl1 = p1 and (p1.Y - G.Map.height(p1.X, p1.Z)) or 0
-  check(st ~= nil and not st.crashed and eb.alive and not st.ground and agl1 > 400 and st.spd > st.d.stall,
-    string.format("4 秒后还在飞（离地 %.0f 格、%.0f 格 / 秒）", agl1, st and st.spd or 0))
-  local nf = fixes()
-  check(nf == 0, "服务器没往回拉（" .. nf .. " 次）")
+  check(testMsg(n0) == "tree.testOnAir", "提示：在空中出发、靶区在正前方（" .. tostring(testMsg(n0)) .. "）")
+  -- 先送过来的是空中出生那一片（试驾审查后续 2：原来送的是跑道东头，在训练场区块上离空中出生的地方一万多格）。
+  --   在战场那张图上试驾时（阿哈加尔）靶区、空中出生点离基地的跑道本来就不远：这时不要求「没送跑道那一片」
+  local rw = RM.runwayStart(0)
+  local function hd(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
+  local rwFar = hd(rw, p) > 6000 and hd(rw, tgt) > 6000
+  check(streamNear(p, 2500) and (not rwFar or not streamNear(rw, 3000)),
+    string.format("先送过来的是空中出生那一片（跑道离出生点 %.0f 格、离靶区 %.0f 格）", hd(rw, p), hd(rw, tgt)))
+  keepsFlying(eb, 4, "")
 end
 backToHangar()
 
-print("⑥ 无人机（MQ-9）试驾：操作员站在跑道边上、钉在地上；剩的跑道不够长时在空中出生；摆不到跑道上的兜底提示（试驾审查后续 4、5）")
--- 遥控无人机的人（Air.lua seat：拿平板、HumanoidRootPart 钉住）站在起飞位旁边跑道南边的地上——原来跑道上出生的站在起飞位上
---   （前面几个起飞位的飞机滑跑从他身上穿过去），空中出生的挪回起飞位上
+print("⑥ 无人机（MQ-9）试驾：在空中出生，操作员站在跑道南边的地上、钉住；摆跑道那条路出错也照样在空中出来（试驾审查后续 4、5）")
+-- 遥控无人机的人（Air.lua seat：拿平板、HumanoidRootPart 钉住）站在起飞位旁边跑道南边的地上——不留在天上（收起平板就掉下来），
+--   也不站在起飞位上
 local function operator(e, who)
   local hrp = P.char and P.char:FindFirstChild("HumanoidRootPart")
   local hp = hrp and hrp.Position
@@ -444,47 +384,30 @@ local function ride(k)
   return P.vehicle, testMsg(n)
 end
 local mqKey = "us_mq9"
--- (a) 照常：MQ-9 改装全装估 3026 格，第 0 个起飞位剩 3440 格，摆在跑道上
+R.streamLog = {}
 local em, mk = ride(mqKey)
 check(em ~= nil and em.air and em.def.drone and em.testDrive and em.treeKey == mqKey, "坐进了试驾的 MQ-9（" .. tostring(em and em.def and em.def.id) .. "）")
-if em and em.air then
-  local pa = em.root.CFrame.Position
-  check(em.onGround == true and math.abs(pa.Z - A.z) < A.wid / 2 and mk == "tree.testOnAir",
-    string.format("停在训练场跑道上（离跑道中线 %.0f 格）、提示在跑道上起飞（%s）", pa.Z - A.z, tostring(mk)))
-  operator(em, "跑道上")
-end
-backToHangar()
--- (b) 跑道剩得不够长（同时七个人以上在试驾时第 6 个起飞位起就是这样）：临时把剩的跑道改成 1000 格（Tech.lua 的 RangeMap 就是 G.Map.Range）
-local rl0 = RM.runwayLeft
-RM.runwayLeft = function() return 1000 end
-R.streamLog = {}
-em, mk = ride(mqKey)
-RM.runwayLeft = rl0
-check(em ~= nil and em.air and em.def.drone and em.treeKey == mqKey, "剩的跑道不够长：坐进了试驾的 MQ-9")
 if em and em.air and C.fly then
   local p = em.root.CFrame.Position
-  local agl = p.Y - G.Map.height(p.X, p.Z)
-  check(em.onGround == false and C.fly.ground == false and agl > 600 and mk == "tree.testOnSky",
-    string.format("空中出生：离地 %.0f 格（服务器 onGround = %s），提示跑道上滑不起来（%s）", agl, tostring(em.onGround), tostring(mk)))
-  approach(C.fly, "无人机：")
+  check(mk == "tree.testOnAir", "提示：在空中出发（" .. tostring(mk) .. "）")
+  aloft(em, C.fly, "无人机：")
   operator(em, "空中出生")
   check(streamNear(p, 2500), "先送过来的是无人机出生那一片（画面是无人机那边）")
 end
 backToHangar()
 G.streaming = false
--- (c) 摆不到跑道上（G.spawnAircraft 出错）的兜底：照样在空中出来，提示不说「满油满弹滑不起来」（试驾审查后续 5：原来兜底也设 sky，提示说错原因）
+-- 固定翼试驾不走摆跑道那条路（G.spawnAircraft）：让它出错，歼-6 照样在空中出来、提示照常（原来这是「跑道上摆不下」的兜底）
 local sa0 = G.spawnAircraft
-G.spawnAircraft = function() error("测试：摆不到跑道上") end
+local saN = 0
+G.spawnAircraft = function() saN = saN + 1 error("测试：摆不到跑道上") end
 local ej
 ej, mk = ride("cn_j6")
 G.spawnAircraft = sa0
 if ej and ej.air and C.fly then
-  local p = ej.root.CFrame.Position
-  check(ej.onGround == false and p.Y - G.Map.height(p.X, p.Z) > 600 and mk == "tree.testInAir",
-    string.format("跑道上摆不下的歼-6：在空中出来，提示「没摆下、在空中出发」（%s，原来是 tree.testOnSky）", tostring(mk)))
-  approach(C.fly, "兜底：")
+  check(saN == 0 and mk == "tree.testOnAir", string.format("歼-6：没去摆跑道（调了 %d 次），提示在空中出发（%s）", saN, tostring(mk)))
+  aloft(ej, C.fly, "歼-6：")
 else
-  check(false, "跑道上摆不下的歼-6：坐进去了（" .. tostring(ej and ej.def and ej.def.id) .. "）")
+  check(false, "歼-6：坐进去了（" .. tostring(ej and ej.def and ej.def.id) .. "）")
 end
 backToHangar()
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | ", 1, math.min(#R.errors, 3)))

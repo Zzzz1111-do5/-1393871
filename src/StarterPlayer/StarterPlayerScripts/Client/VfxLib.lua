@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——特效共用的底子（用户 11-27：开炮、炮弹打地、机枪打地、坦克殉爆都照战雷 Eagle's Shadow 做，「在 M3 的 Mac 上要丝滑」）
 --   · 粒子发射器池：每一「层」（贴图、颜色、大小曲线……）按大小分档常驻发射器，用的时候把它的小零件挪到位置、Emit 几颗——
 --     不每发都 Instance.new 一堆零件和发射器再 Destroy。粒子喷出去就留在世界里（不跟零件走）。
@@ -60,6 +62,30 @@ function VfxLib.new(G, FXF)
     local kp = {}
     for i = 1, #a, 2 do kp[#kp + 1] = CSK(a[i], a[i + 1]) end
     return ColorSequence.new(kp)
+  end
+  -- 大小带起伏的曲线（12-01 用户「爆炸需要战雷那种不规则的烟雾和火焰」）：每颗粒子在「值 ± 起伏」里随机——一团团火、烟有大有小，
+  --   不是一样大的圆团；nsE(t0, v0, e0, t1, v1, e1, …)；起伏不超过值的 0.45；值 + 起伏不超过 100 格（Roblox 一颗粒子最大 100 格：
+  --   到顶的那几档不再起伏，靠摆放错开）
+  function L.nsE(...)
+    local a = { ... }
+    local kp = {}
+    for i = 1, #a, 3 do
+      local v = min(a[i + 1], 100)
+      local e = max(0, min(a[i + 2], v * 0.45, 100 - v))
+      kp[#kp + 1] = NSK(a[i], v, e)
+    end
+    return NumberSequence.new(kp)
+  end
+  -- 特效自己的随机数（12-01：爆炸的几团火、几道土、几团烟往哪边歪、离多远）：不动 math.random 的序列（别的模块、模拟测试按它抽的结果
+  --   不跟着特效的改动变）；按开局那一刻的时钟起头，每局不一样
+  local RNG = Random.new(floor((os.clock() % 997) * 1e4) + 17)
+  function L.rand(a, b) return RNG:NextNumber(a or 0, b or 1) end
+  -- 方向 u 往随机一侧歪 0～deg 度（几团火、几道土各朝各的方向：不是一个对称的锥）
+  function L.jitter(u, deg)
+    local sd = u:Cross((abs(u.Y) < 0.95) and V(0, 1, 0) or V(1, 0, 0)).Unit
+    local fw = sd:Cross(u)
+    local a, t = RNG:NextNumber(0, 2 * math.pi), math.rad(deg) * math.sqrt(RNG:NextNumber(0, 1))
+    return (u * math.cos(t) + (sd * math.cos(a) + fw * math.sin(a)) * math.sin(t)).Unit
   end
   -- 透明度曲线整体加一点（贴脸、开镜时淡一点）：(t, v) 对的表
   function L.nsAdd(pairs_, add)
@@ -129,7 +155,10 @@ function VfxLib.new(G, FXF)
   local DEFS = {}      -- 层名 → { f = function(档的大小倍数, 变体) → 配置, fixed = 不分档 }
   local POOLS = {}     -- 键 → 层 { name, key, ti, var, o, sites = { 一处 = { h 小零件, pe 发射器, cf, t 上次喷, till 占到什么时候 } } }
   local nEm = 0
-  L.MAX_EM = 420   -- 发射器（处）一共最多几个（测试可以临时调小）
+  -- 发射器（处）一共最多几个（测试可以临时调小）。12-01 420 → 520：爆炸画的大小按爆炸半径以后（Fx.lua boom），炸弹、导弹、炮兵各是各的档，
+  --   一档十几层、一炸在几处喷；进局预建就占三百五十个左右，420 的话打几种不同的弹池子就满了，要借别的档、收别的层（回头又现建、卡一下）。
+  --   多出来的一百个是不喷的时候 Rate 0、没有粒子的发射器 + 一个看不见的小零件，几乎不花每帧的时间；真正花时间的粒子数照旧按 SOFT / HARD 管
+  L.MAX_EM = 520
   local SITE_LONG, SITE_SHORT = 8, 6   -- 一层最多几处：长寿命的烟尘 8 处（同时 8 处在飘），别的 6 处（一帧里在 6 个地方喷：犁沟的一串土团）
   local LONG = 3          -- 寿命上限 ≥ 3 秒的（碎屑火星除外）：每处借一处，粒子没灭完不挪走
   local NEAR_R = 10       -- 离上一处不到 10 格：照用那一处
@@ -196,7 +225,20 @@ function VfxLib.new(G, FXF)
       pe.RotSpeed = NumberRange.new(-(o.rot or 30), o.rot or 30)
     end
     -- 新一点的属性（老版本 Studio 没有也别整个特效出错）
-    if o.sq then pcall(function() pe.Squash = o.sq end) end
+    -- 12-02 用户「按理说应该是头朝外 而目前是横着的火星」：VelocityParallel 下粒子是横向那条边顺着速度——拉长要用负的 Squash（变宽），原来正的（变高）拉成了垂直于飞行方向的横条
+    if o.sq then
+      pcall(function()
+        local sq = o.sq
+        if o.vp and typeof(sq) == "NumberSequence" then
+          local kp = {}
+          for _, k in ipairs(sq.Keypoints) do kp[#kp + 1] = NumberSequenceKeypoint.new(k.Time, -k.Value, k.Envelope) end
+          sq = NumberSequence.new(kp)
+        elseif o.vp and type(sq) == "number" then
+          sq = NumberSequence.new(-sq)
+        end
+        pe.Squash = sq
+      end)
+    end
     if o.wind then pcall(function() pe.WindAffectsDrag = true end) end
     if o.shape then
       pcall(function()
@@ -694,6 +736,12 @@ function VfxLib.new(G, FXF)
     for _, b in ipairs(BU) do if b.till then n += 1 end end
     return n, #BU
   end
+
+  ---------------------------------------------------------------- 热浪：不做
+  --   12-01 做过一版（用户「目前的爆炸特效很一般也没有热浪」）：火上方一串玻璃（Glass）材质的半透明团往上飘、大小一抖一抖，
+  --   拿玻璃的折射当热气。同一天用户「坦克爆炸目前是在冒泡泡」「算了热浪不做了你把那个去掉吧」——看着就是一串泡泡，整套拆了
+  --   （L.hazeRise、玻璃团的池子、每帧那段；爆炸、弹坑的火、烧着的残骸都不再调）。
+  --   Roblox 没有自定义着色器，能折射画面的只有玻璃零件，零件有边、有形状，做出来就是泡泡（11-18 飞机喷口那次也是）：别再用玻璃零件做热浪
 
   ---------------------------------------------------------------- 每帧（Fx 的 stepFx 调）
   local slowT = 0

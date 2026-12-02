@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——步兵武器（背包里的工具）：发武器（按兵种）、开火（服务器校验射速、弹匣、备弹、射程、拿着的是不是这把）、
 --   枪：射线判定，爆头加成；火箭筒 / 手雷 / 防空导弹：飞行中的弹（Ents）；迫击炮：点地面，几秒后落下；急救包；扳手修车；
 --   炸药包（放下、再用一次引爆）；破障器材（探雷、排雷、剪铁丝网，逻辑在 Forts）；望远镜：标记敌人给全队看，呼叫炮火覆盖
@@ -331,6 +333,12 @@ function Weapons.init(G)
 
   local params = RaycastParams.new()
   params.FilterType = Enum.RaycastFilterType.Exclude
+  -- 枪弹、车上的机枪（直射判定）：打战雷式的车照真外形（12-01，Ents.lua G.castThrough）——车的命中盒里的空当（炮塔旁边、车体顶上……）
+  --   子弹接着往后飞，打得着后面的人；打在装甲板上的位置是那块板的（爆反、栅栏按它找）。params 的排除表调用的地方先设好
+  local function cast(o, v, ignore, w)
+    if G.castThrough then return G.castThrough(o, v, params, ignore, w) end
+    return workspace:Raycast(o, v, params)
+  end
 
   local function src(P) return { P = P, team = P.team, name = P.pl.DisplayName } end
 
@@ -423,7 +431,7 @@ function Weapons.init(G)
       s0.wid = id
       for _ = 2, w.pellets do
         local d2 = spreadDir(aimDir, w.spread * (mode == "ads" and (w.adsK or 1) or 1))
-        local r2 = workspace:Raycast(origin, d2 * w.range, params)
+        local r2 = cast(origin, d2 * w.range, { char }, w)
         local rw2 = G.rewindShot and G.rewindShot(P, origin, d2, w.range, r2)
         local h2 = (rw2 and rw2.pos) or (r2 and r2.Position) or (origin + d2 * w.range)
         G.fx({ k = "gun", w = id, a = muzzleOf(tool, head), b = h2, by = P.pl.UserId, q = w.quiet, t = P.team, h = surfOf(rw2, r2), pel = true })
@@ -432,7 +440,8 @@ function Weapons.init(G)
         elseif r2 and r2.Instance then G.hitThing(r2.Instance, w, dmg2, s0, w.head, r2.Position) end
       end
     end
-    local res = workspace:Raycast(origin, dir * w.range, params)
+    params.FilterDescendantsInstances = { char }
+    local res = cast(origin, dir * w.range, { char }, w)
     -- 按现在的位置没打中人 / 车：按他屏幕上那一刻的位置再判一次（Rewind.lua，延迟补偿）
     local rw = G.rewindShot and G.rewindShot(P, origin, dir, w.range, res)
     local hit = (rw and rw.pos) or (res and res.Position) or (origin + dir * w.range)
@@ -747,7 +756,7 @@ function Weapons.init(G)
     if dir.Magnitude < 1 then return end
     dir = spreadDir(dir.Unit, deg or w.spread)
     params.FilterDescendantsInstances = ignore or {}
-    local res = workspace:Raycast(from, dir * (w.range or 500), params)
+    local res = cast(from, dir * (w.range or 500), ignore, w)
     -- 真人在操作（车上的机枪、工事、舰炮）：和步枪一样做延迟补偿（Rewind.lua）；机器人、没人管的工事照旧
     local P = srcInfo and srcInfo.P
     local rw = P and G.rewindShot and G.rewindShot(P, from, dir, w.range or 500, res)
@@ -767,6 +776,38 @@ function Weapons.init(G)
     if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
     G.shotDir = nil
     return res and res.Instance or nil, res and res.Position or nil   -- 打中了什么、打在哪（机器人、工事用来判断是不是被墙挡着）
+  end
+
+  -- 车上的机枪（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：照真弹道一段段打（Ballistics.mgArc：
+  --   初速、阻力、重力，飞满 1500～2000 米），不再是一条 900 格的直线。ex、ey：散布（真人开的车由他的客户端随好、画好曳光再发过来；
+  --   没给就这里随）。客户端照 a、u、tf、m 把同一条弹道画出来
+  local BAL = require(RS:WaitForChild("Ballistics"))
+  function G.mgShot(from, dir, w, srcInfo, ignore, wid, ex, ey)
+    if dir.Magnitude < 1e-3 then return end
+    local m = BAL.mgSpec(wid, w)
+    if ex == nil or ey == nil then ex, ey = BAL.mgSpread(m) end
+    local u = BAL.mgDir(dir.Unit, ex, ey)
+    params.FilterDescendantsInstances = ignore or {}
+    local res, tf, endP = BAL.mgArc(from, u, m, function(a, d) return cast(a, d, ignore, w) end)
+    local hitP = res and res.Position or endP
+    local chord = hitP - from
+    local P = srcInfo and srcInfo.P
+    local rw = P and G.rewindShot and chord.Magnitude > 1 and G.rewindShot(P, from, chord.Unit, chord.Magnitude, res) or nil   -- 延迟补偿：按出膛到落点的那条弦
+    local hit = (rw and rw.pos) or hitP
+    local B = srcInfo and srcInfo.bot
+    G.fx({ k = "gun", w = w.fx or "lmg", a = from, b = hit, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,
+      h = surfOf(rw, res), s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil,
+      u = u, tf = rw and nil or tf, m = (BAL.MG[wid] and wid) or ((m == BAL.MG.hmg) and "hmg" or "coax") })   -- u、tf、m：客户端照这条弹道画曳光
+    if G.treeRay then G.treeRay(from, hit, w) end
+    G.shotDir = u
+    if rw then
+      G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      G.shotDir = nil
+      return (rw.e and rw.e.root) or rw.part, rw.pos
+    end
+    if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
+    G.shotDir = nil
+    return res and res.Instance or nil, res and res.Position or nil
   end
 end
 

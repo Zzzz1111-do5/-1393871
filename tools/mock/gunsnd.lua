@@ -19,7 +19,7 @@ G.navyNoAI = true
 G.aiVehOff = true
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 local KEY = "bmp2"
 T.fakeImport(KEY)
 local me = T.join("P1", 8741, true)
@@ -60,6 +60,8 @@ for _, id in ipairs(SL.bmg50.ids) do BMG[#BMG + 1] = "rbxassetid://" .. id end
 local function loaded()
   REAL.mg762 = { MG }
   REAL.bmg50 = { BMG[1], BMG[2], BMG[3], BMG[4] }
+  REAL.minigun = {}   -- 高射速航炮的加特林录音（⑤b）
+  for _, id in ipairs(SL.minigun.ids) do REAL.minigun[#REAL.minigun + 1] = "rbxassetid://" .. id end
 end
 loaded()
 local function onFx(list) R.as("client", function() C.onFx(list) end) end
@@ -179,23 +181,30 @@ R.run(1 / 30)
 check(gc ~= nil and not gc.on and gc.tails == 1, "松开空格马上收尾（不等超时）")
 R.run(1)
 sent = {}
-for i, w in ipairs(def.weapons) do if w == "ac30" then st.wi = i end end   -- 主武器选 2A42（宿主 Lua 没有 table.find）
+-- 主武器选 2A42（11-29 起 BMP-2 的炮是 VehDefs 的 ac2a42，不再是旧的 ac30；宿主 Lua 没有 table.find）：车上第一门连发的机关炮
+local ACID = nil
+for i, w in ipairs(def.weapons) do
+  local ww = VD.W[w]
+  if not ACID and ww and ww.kind == "shell" and (ww.rate or 1) < 0.5 and ww.fx == "ac" then ACID, st.wi = w, i end
+end
+check(ACID ~= nil, "BMP-2 有一门连发的机关炮（" .. tostring(ACID) .. "）")
+local ACW = VD.W[ACID or "ac2a42"]
 T.mouse(true)
 R.run(1)
 T.mouse(false)
 R.run(0.4)
-local ga = find("shot", "ac", "me:ac30")
+local ga = find("shot", "ac", "me:" .. tostring(ACID))
 local nv, rc = 0, 0
 for _, ev in ipairs(sent) do
   if ev.k == "vfire" then
     nv = nv + 1
-    if ev.r == VD.W.ac30.rate and ev.c == VD.W.ac30.cal then rc = rc + 1 end
+    if ev.r == ACW.rate and ev.c == ACW.cal then rc = rc + 1 end
   end
 end
-check(ga ~= nil and ga.shots >= 4 and ga.own, "左键 2A42：本地一发一发放（me:ac30，" .. tostring(ga and ga.shots) .. " 发）")
+check(ga ~= nil and ga.shots >= 4 and ga.own, "左键 2A42：本地一发一发放（me:" .. tostring(ACID) .. "，" .. tostring(ga and ga.shots) .. " 发）")
 check(nv > 0 and rc == nv, string.format("服务器的 vfire 带射速、口径（%d / %d 发）", rc, nv))
 check(find("shot", "ac", "v" .. tostring(e.id) .. ":") == nil, "服务器回来的 vfire 不再响（自己车的不多一串）")
-check(ga ~= nil and n0 >= 0 and math.abs(ga.sp - C.gunShotTone("ac", VD.W.ac30.cal)) < 1e-6, string.format("30 毫米按口径放慢（%.2f 倍）", ga and ga.sp or 0))
+check(ga ~= nil and n0 >= 0 and math.abs(ga.sp - C.gunShotTone("ac", ACW.cal)) < 1e-6, string.format("30 毫米按口径放慢（%.2f 倍）", ga and ga.sp or 0))
 
 print("⑤ 慢的航炮（M230）：按射速一发一发打拍子；快的（M61）照旧循环")
 local H = cam.CFrame.Position + V3(0, 80, 200)
@@ -213,6 +222,67 @@ R.run(0.6)
 check(gh ~= nil and gh.shots == s1, "0.25 秒没再收到就停了（停在 " .. tostring(s1) .. " 发）")
 R.as("client", function() C.gunLoop("tstJet", "m61", H, true) end)
 check(find("shot", "ac", "tstJet") == nil, "M61（一秒 80 多发）照旧循环声")
+-- 12-01 用户「航炮声音也不一样」：高射速的航炮放真的加特林连发录音（SoundLib.minigun），按射速叠几份、口径大的放慢，松开放收尾
+do
+  print("⑤b 高射速航炮：真的连发录音循环")
+  local GL = C.gunLoopState()
+  local MG = SL.minigun
+  local function idOf(v) return tonumber(string.match(v.SoundId, "%d+$")) end
+  local g = GL.tstJet
+  check(g ~= nil and g.real == true and #g.voices == 2, string.format("M61：用真录音、叠 %s 份", tostring(g and g.voices and #g.voices)))
+  if g and g.real then
+    local okAll, rate = true, 0
+    for _, v in ipairs(g.voices) do
+      local cut = MG.cut[idOf(v)]
+      if not (cut and v.Looped and v.PlaybackRegionsEnabled and v.IsPlaying and math.abs(v.LoopRegion.Min - cut.loop[1]) < 1e-4 and math.abs(v.LoopRegion.Max - cut.loop[2]) < 1e-4) then okAll = false end
+      rate = rate + (MG.rps[idOf(v)] or 0) * v.PlaybackSpeed
+    end
+    check(okAll, "每一份都是加特林录音、循环录音里整数发的那一段")
+    check(math.abs(rate - 1 / AD.W.m61.rate) < 4, string.format("两份合起来一秒 %.1f 发（M61 %.1f 发）", rate, 1 / AD.W.m61.rate))
+    check(g.voices[1].TimePosition < 0.05 and g.voices[2].TimePosition > MG.cut[idOf(g.voices[2])].loop[1], "第一份从头放（自然的起头），第二份从循环段里错开半发")
+    check(g.voices[1].Parent == g.holder and (g.holder.Position - H).Magnitude < 0.1, "别人的：声音在炮口那里")
+    local v1, hold = g.voices[1], g.holder
+    local sp61 = v1.PlaybackSpeed
+    R.as("client", function() C.gunLoop("tstJet", nil, nil, false) end)
+    local cut1 = MG.cut[idOf(v1)]
+    check(GL.tstJet == nil and v1.IsPlaying and not v1.Looped and math.abs(v1.PlaybackRegion.Min - cut1.tail) < 1e-4, "松开：循环停，放最后一发起到回声完的那截")
+    R.run((cut1.len - cut1.tail) / sp61 + 0.6)
+    check(v1.Parent == nil and hold.Parent == nil, "回声放完：声音、挂它的零件都收掉")
+    -- GAU-8：两份、放得慢（更低沉）、低音比 M61 多
+    R.as("client", function() C.gunLoop("tstHog", "gau8", H, true) end)
+    local g8 = GL.tstHog
+    local lowOf = function(x) local e = x.voices[1]:FindFirstChildOfClass("EqualizerSoundEffect") return e and e.LowGain or 0 end
+    check(g8 ~= nil and g8.real and #g8.voices == 2 and g8.voices[1].PlaybackSpeed < sp61 - 0.15 and lowOf(g8) > 3,
+      string.format("GAU-8：两份、%.2f 倍速（M61 %.2f）、低音 +%.1f 分贝", g8 and g8.voices[1].PlaybackSpeed or 0, sp61, g8 and lowOf(g8) or 0))
+    -- 别人的 0.25 秒没再收到炮弹就停
+    R.run(0.5)
+    check(GL.tstHog == nil, "别人的：0.25 秒没再收到就停")
+    -- 自己的：在耳边（不挂零件），按住一直响
+    R.as("client", function() C.gunLoop("me", "gsh30", nil, true) end)
+    local gm2 = GL.me
+    R.run(1.0)
+    check(gm2 ~= nil and gm2.real and #gm2.voices == 1 and gm2.holder == nil and gm2.voices[1].IsPlaying and GL.me == gm2,
+      string.format("自己的 GSh-30-1：一份、%.2f 倍速，在耳边，按住一直响", gm2 and gm2.voices[1].PlaybackSpeed or 0))
+    R.as("client", function() C.gunLoop("me", nil, nil, false) end)
+    check(GL.me == nil, "自己松开：停")
+    -- 每门高射速航炮：叠出来的射速和这门炮差不到两成
+    local okR, bad = true, {}
+    for id, w in pairs(AD.W) do
+      if w.kind == "gun" and (w.rate or 1) < 0.045 then
+        local n, sp = C.gunFastPlan(w)
+        local r = n * 44.5 * sp
+        if math.abs(r * w.rate - 1) > 0.2 or sp < 0.55 or sp > 1.3 then okR = false bad[#bad + 1] = id end
+      end
+    end
+    check(okR, "每门高射速航炮叠出来的射速和这门炮差不到两成、放速 0.55～1.3" .. ((#bad > 0) and ("（不对：" .. table.concat(bad, "、") .. "）") or ""))
+    -- 录音没载上：照旧循环自带的爆炸声
+    local keep = REAL.minigun
+    REAL.minigun = nil
+    R.as("client", function() C.gunLoop("tstJet", "m61", H, true) end)
+    check(GL.tstJet ~= nil and GL.tstJet.real == nil and GL.tstJet.snd ~= nil, "加特林录音没载上：照旧循环自带爆炸声的那一小段")
+    REAL.minigun = keep
+  end
+end
 R.as("client", function() C.gunLoop("tstJet", nil, nil, false) end)
 R.as("client", function() C.gunLoop("me", "m230", nil, true) end)
 R.run(0.5)

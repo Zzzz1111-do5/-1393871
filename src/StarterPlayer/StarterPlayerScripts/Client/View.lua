@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——实体的样子：服务器上只有一个隐形的 Root（位置）和属性（Kind 种类、Team 队伍、Hp 血量……），
 --   这里按种类拼一个本地模型，每帧平滑地跟着 Root 走（服务器 10～15 次 / 秒地挪，直接跟会一顿一顿的）；头顶血条
 --   机器人步兵（摆腿走路、倒地）、登陆艇（放跳板、被打沉往下沉）、气垫艇、炸药包、地雷
@@ -23,6 +25,80 @@ function View.init(G)
   local CF = CFrame.new
   local RGB = Color3.fromRGB
   local me = Players.LocalPlayer
+
+  ---------------------------------------------------------------- 搜索雷达天线转到哪了（车上转的天线、防空车的雷达屏共用一份）
+  -- 12-02 用户「雷达图的转速和游戏里aa车的雷达对不上 方向也对不上」：原来车上的天线固定每秒 3 弧度、逆时针（从上往下看）转，
+  --   雷达屏（AaFcs.lua）的扫描线按这部雷达一圈几秒（GroundRadars 的 per）顺时针扫，两边各转各的。现在两边读同一份：
+  --   ph = 转了几圈（各车从按实体编号定的一个角度起转，不一起齐刷刷地转）；连续转的：天线对着的世界方位 = ph × 2π（正北 0、顺时针——
+  --   从上往下看顺时针，同真的搜索雷达、同屏上）；扇区雷达（rd.sec）：在车头左右来回扫，同屏上。
+  --   转速几成（spin）：自己坐的那辆由 AaFcs 每帧推过来（开机预热最后四成慢慢转起来、关机 0.8 秒停下——屏上什么样天线就什么样）；
+  --   别人的车按属性估（RadarOn = false 停着；RadarBoot 预热中：同样的最后四成转起来）
+  local GR = require(RS:WaitForChild("GroundRadars"))
+  local radarS = setmetatable({}, { __mode = "k" })
+  local RAD_DEF = { per = 2.1 }   -- 没有雷达表的车（零件拼的老车、C-RAM 那种）：照原来差不多每秒 3 弧度
+  local function radarDefOf(em)
+    local id = em:GetAttribute("Model")
+    return (type(id) == "string" and GR.of(id)) or RAD_DEF
+  end
+  local function radarAutoSpin(s, em, rd, now)
+    local on = em:GetAttribute("RadarOn")
+    local boot = em:GetAttribute("RadarBoot")
+    if on == false and type(boot) == "number" then
+      s.bootT0 = s.bootT0 or now
+      s.offT0 = nil
+      local u = math.clamp((now - s.bootT0) / math.max(boot, 0.1), 0, 1)
+      return math.clamp((u - 0.6) / 0.4, 0, 1) ^ 2
+    end
+    s.bootT0 = nil
+    if on == false then
+      s.offT0 = s.offT0 or now
+      return (1 - math.clamp((now - s.offT0) / 0.8, 0, 1)) ^ 2
+    end
+    s.offT0 = nil
+    return 1
+  end
+  -- 走到这一帧：返回 ph（转了几圈）、这部雷达的表；spinIn：这一帧的转速几成（AaFcs 推的；没给就按属性估）
+  local function radarPhase(em, spinIn)
+    local now = os.clock()
+    local s = radarS[em]
+    local rd = radarDefOf(em)
+    if not s then
+      local id = tostring(em:GetAttribute("EntId") or em.Name)
+      local h = 0
+      for i = 1, #id do h = (h * 31 + string.byte(id, i)) % 100003 end
+      s = { ph = (h % 997) / 997, t = now, spin = 1 }
+      radarS[em] = s
+    end
+    if spinIn ~= nil then s.push, s.pushT = spinIn, now end
+    local dt = now - s.t
+    if dt > 0 then
+      local spin = (s.pushT and now - s.pushT < 0.3) and s.push or radarAutoSpin(s, em, rd, now)
+      s.spin = spin
+      s.ph = s.ph + math.min(dt, 0.5) / math.max(rd.per or 2.1, 0.05) * spin
+      s.t = now
+    end
+    return s.ph, rd
+  end
+  -- 天线波束对着的世界方位（弧度，正北 0、顺时针）；hullB：车头的方位（扇区雷达按它左右扫）
+  local function radarBeam(em, hullB, spinIn)
+    local ph, rd = radarPhase(em, spinIn)
+    if rd.sec then
+      local u = ph % 2
+      local f = (u < 1) and u or (2 - u)
+      return (hullB or 0) + math.rad(rd.sec) * (2 * f - 1), rd, ph
+    end
+    return (ph % 1) * math.pi * 2, rd, ph
+  end
+  G.radarBeam = radarBeam   -- AaFcs.lua：屏上的扫描线；测试用
+  -- 测试用：这辆车上第一副搜索雷达天线现在的波束方位（按零件摆出来的样子算，正北 0、顺时针）
+  G.radarPartBeam = function(id)
+    local v = G.viewById and G.viewById(id)
+    for p, nl in pairs((v and v.radarN) or {}) do
+      local w = p.CFrame:VectorToWorldSpace(nl)
+      return math.atan2(w.X, -w.Z), p
+    end
+    return nil
+  end
 
   -- 一个 Model 装所有实体的样子：热成像时整个打一个高亮（Highlight 有数量上限）
   local VF = Instance.new("Model")
@@ -580,23 +656,11 @@ function View.init(G)
     G.tossCount += 1
     G.tossVy = vy   -- 测试用
     tossFx(tF.Position, v.def.cat == "tank")
-    -- 炮塔身上挂着火和黑烟一起飞（2.5 秒；落地 1 秒后关）：审查 5——火 30 → 12、烟 10 → 4 颗 / 秒，记进 VfxLib 的全局预算（粒子太多时再少喷）
+    -- 炮塔身上挂着黑烟一起飞（2.5 秒；落地 1 秒后关），4 颗 / 秒，记进 VfxLib 的全局预算（粒子太多时再少喷）。
+    --   12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：原来还挂一团火，飞起来拖成一条火尾巴——去掉；火只在座圈冲上去那一柱（tossFx）
     if G.fxPart then
       local th = G.fxPart(nil, V(0.4, 0.4, 0.4), tF, RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
-      local kb = (G.vfx and G.vfx.rateK) and G.vfx.rateK(16, 3, 3, 2) or 1
-      local tf = Instance.new("ParticleEmitter")
-      tf.Texture = "rbxasset://textures/particles/fire_main.dds"
-      tf.Rate = 12 * kb
-      tf.Lifetime = NumberRange.new(0.35, 0.7)
-      tf.Speed = NumberRange.new(1, 4)
-      tf.SpreadAngle = Vector2.new(40, 40)
-      tf.Acceleration = V(0, 8, 0)
-      tf.LightEmission, tf.LightInfluence, tf.Brightness = 0.9, 0, 3
-      tf.Rotation, tf.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-60, 60)
-      tf.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.4), NumberSequenceKeypoint.new(0.4, 3.6), NumberSequenceKeypoint.new(1, 0.8) })
-      tf.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-      tf.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 226, 170)), ColorSequenceKeypoint.new(0.4, RGB(255, 150, 60)), ColorSequenceKeypoint.new(1, RGB(140, 50, 22)) })
-      tf.Parent = th
+      local kb = (G.vfx and G.vfx.rateK) and G.vfx.rateK(4, 3, 3, 2) or 1
       local ts = Instance.new("ParticleEmitter")
       ts.Texture = "rbxasset://textures/particles/explosion01_smoke_main.dds"
       ts.Rate = 4 * kb
@@ -613,7 +677,7 @@ function View.init(G)
       ts.Color = ColorSequence.new(RGB(255, 255, 255))
       ts.Parent = th
       v.toss.fxH = th
-      task.delay(2.5, function() tf.Enabled, ts.Enabled = false, false end)
+      task.delay(2.5, function() ts.Enabled = false end)
       Debris:AddItem(th, 7)
     end
   end
@@ -780,10 +844,13 @@ function View.init(G)
     if v.lampShadow ~= mineV and M.lamps then
       v.lampShadow = mineV
       for _, p in ipairs(M.lamps) do
-        for _, L in ipairs(p:GetChildren()) do if L:IsA("SpotLight") then L.Shadows = mineV end end
+        for _, L in ipairs(p:GetChildren()) do if L:IsA("SpotLight") and L.Name ~= "Tail" then L.Shadows = mineV end end   -- 尾灯（Tail）不投影子
       end
     end
     local own = G.myVeh and G.myVeh.em == em and G.myVeh
+    -- 翻了的车（用户「把123做掉」③：服务器的实体属性 Flip，开车的客户端 Drive.lua 判的）：Root 本来就是侧躺着的（谁的画面上都是），
+    --   这里只管车轮、悬挂——不贴地了：负重轮、车轮垂到底（悬挂伸到头），车身不跟着轮子晃，不扬尘、不留履带印
+    local flip = (own and own.flip ~= nil) or em:GetAttribute("Flip") ~= nil
     local target = own and own.root or v.root.CFrame
     -- 位置：自己开的直接用本地算的；别人的平滑跟
     if own then v.cf = target else v.cf = G.follow(v, target) end
@@ -851,6 +918,8 @@ function View.init(G)
     --   开镜时只多摆镜子里那几辆；视野外、没放大的照旧按距离。扬尘、排气、真地形照旧按距离（far）
     local farPut = far
     if far and viewK < 1 and viewLook and (pos - camPos):Dot(viewLook) > camD * viewCos then farPut = camD * viewK > 420 end
+    local fly = G.fly
+    if fly and fly.eo and fly.tgp and fly.tgp.em == em then farPut = false end
     v.farPut = farPut   -- 测试看
     -- 小零件的影子（见 add）：自己的车、120 格以内投，160 格外不投；变了才成批改
     if v.smallSh then
@@ -867,7 +936,8 @@ function View.init(G)
     -- 真地形（用户 11-22：坦克半截身子卡在地里）：别人的车（服务器按 Map.height 放的）0.2 秒左右量一次车底的真地面（Drive.lua 的 terrainLift），
     --   平滑着抬高 / 放低；自己开的车 Drive 已经算进去了。轮子、履带印也按同一个地面
     local lift = 0
-    if own then lift = own.tLift or 0
+    if flip then lift = 0
+    elseif own then lift = own.tLift or 0
     elseif not v.wrecked then
       v.tpT = (v.tpT or 0) - dt
       if v.tpT <= 0 then
@@ -886,7 +956,7 @@ function View.init(G)
         local gy = Map.height(wp.X, wp.Z) + lift
         local tgt
         local trv = M.travel or d.travel   -- 原模型的履带车：履带是死的，负重轮只能动一点
-        if gy < -0.5 and onWater then tgt = -trv   -- 在水里：轮子垂下去
+        if flip or (gy < -0.5 and onWater) then tgt = -trv   -- 在水里、翻了：轮子垂下去
         else tgt = math.clamp(math.max(gy, -0.5) + bump(wp.X, wp.Z) * rough - wp.Y, -trv, trv) end
         local dy
         dy, w.vy = spring(w.dy, w.vy, tgt, 420, 26, dt)
@@ -901,10 +971,11 @@ function View.init(G)
     local wb = math.max(4, (W[#W] and math.abs(W[#W].z - W[1].z)) or d.L * 0.7)
     local trk = math.max(3, d.W * 0.8)
     -- 车体：跟着轮子上下、俯仰、侧倾（弹簧）；起步抬头、刹车点头
-    local tBob = sum / n * 0.55
+    local tBob = flip and 0 or sum / n * 0.55
     -- 起步抬头、刹车点头（战雷那样明显一点）
     local tPitch = ((nF > 0 and sF / nF or 0) - (nB > 0 and sB / nB or 0)) / wb * 0.7 + math.clamp((v.accel or 0) * 0.0022, -0.06, 0.06)
     local tRoll = ((nR > 0 and sR / nR or 0) - (nL > 0 and sL / nL or 0)) / trk * 0.7 + math.clamp(v.steer * v.speed * 0.0006, -0.04, 0.04)
+    if flip then tPitch, tRoll = 0, 0 end
     v.bob, v.bobV = spring(v.bob, v.bobV, tBob, 160, 14, dt)
     -- 车身俯仰、侧倾：战雷那样约 1.3 赫兹、阻尼小一点（一刹车车头往下一点头、停住往回弹一下再稳住，1.5～2 秒晃完）——
     --   原来 1.7 赫兹、阻尼大，车身硬邦邦的没分量（用户 11-26「坦克驾驶感跟战雷还是有差别」）
@@ -951,9 +1022,35 @@ function View.init(G)
     -- 省事（用户 11-19：游戏非常卡顿）：一辆车一两百个零件，原来每帧全部重摆。停着没动的（停车场、残骸、没人开的、
     --   自己停着没转炮塔）摆好一次就不再挪；420 格外的三帧挪一次（远处看不出来）
     if v.radar == nil then
-      v.radar = {}
-      for _, it in ipairs(M.parts) do if it[1]:GetAttribute("Radar") then v.radar[it[1]] = true end end
+      v.radar, v.radarFace, v.radarN = {}, {}, {}
+      for _, it in ipairs(M.parts) do
+        local p = it[1]
+        if p:GetAttribute("Radar") then
+          local rax = p:GetAttribute("RadarAx")   -- 转轴不在块中心的（VehModels）
+          v.radar[p] = rax or true
+          -- 天线静止时波束朝哪（相对炮塔正前方的方位，顺时针弧度）：面板挂在桅杆一侧的 = 从转轴指向这一块中心；
+          --   转轴在正中的 = 水平方向最薄的那一面的法向（取朝前的那一面）
+          local off = it[3]
+          local nl
+          if typeof(rax) == "Vector3" and V(rax.X, 0, rax.Z).Magnitude > 0.3 then
+            nl = -V(rax.X, 0, rax.Z).Unit
+          else
+            local sz = p.Size
+            nl = (sz.X <= sz.Z) and V(1, 0, 0) or V(0, 0, 1)
+            if off:VectorToWorldSpace(nl).Z > 0 then nl = -nl end
+          end
+          local n = off:VectorToWorldSpace(nl)
+          v.radarN[p] = nl
+          v.radarFace[p] = (V(n.X, 0, n.Z).Magnitude > 1e-3) and math.atan2(n.X, -n.Z) or 0
+        end
+      end
       v.hasRadar = next(v.radar) ~= nil
+    end
+    -- 天线这一帧对着哪（同防空车的雷达屏：radarBeam）：相对炮塔的方位
+    if v.hasRadar then
+      local hl, tl = hullF.LookVector, tF.LookVector
+      local b = radarBeam(em, math.atan2(hl.X, -hl.Z))
+      v.radarRel = b - math.atan2(tl.X, -tl.Z)
     end
     -- 扫雷犁（坦克改装，Kit.lua）：模型属性 Plow 1 放下、0.5 正在升、0 收好——放下是 0°，收好往上抬 14°（升起要 11 秒，这里按它慢慢抬）
     local plowMoving = false
@@ -999,7 +1096,8 @@ function View.init(G)
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
       and sameCF(hullF, v.putH) and sameCF(tF, v.putT) and sameCF(gF, v.putG) and sameCF(rF, v.putR) and sameCF(rgF, v.putRG)
-    if still then
+    -- 远处（farPut）轮子弹簧不算、w.vy 停在出 420 格那一刻：再看它就永远「还在动」、每三六帧整车重摆一次（12-02 测试员查的）——远处的不看
+    if still and not farPut then
       for _, w in ipairs(W) do if math.abs(w.vy) > 0.003 then still = false break end end
     end
     v.farN = (v.farN or 0) + 1
@@ -1026,7 +1124,12 @@ function View.init(G)
         if grp == "hull" then cf = hullF * off
         elseif grp == "turret" then
           cf = tF * off
-          if v.radar[it[1]] then cf = cf * CFrame.Angles(0, now * 3, 0) end
+          local rax = v.radar[it[1]]
+          if rax then   -- 搜索雷达天线：波束转到 radarRel（顺时针为正；绕竖轴转 φ 是逆时针为正）
+            local phi = (v.radarFace[it[1]] or 0) - (v.radarRel or 0)
+            if rax == true then cf = cf * CFrame.Angles(0, phi, 0)
+            else cf = cf * CF(rax) * CFrame.Angles(0, phi, 0) * CF(-rax) end   -- 绕桅杆的轴转（12-02）
+          end
         elseif grp == "gun" then
           local j = it[4]   -- 双联炮的炮管（第几门）：各自后坐
           local br = j and v.brR and v.brR[j]
@@ -1072,8 +1175,8 @@ function View.init(G)
       v.anchor.CFrame = hullF * CF(0, d.H + 1, 0)
       G.viewPuts = (G.viewPuts or 0) + #plist   -- 测试、性能面板用：一共摆了多少个零件
     end
-    -- 扬尘：在陆地上开得快才有
-    local land = not onWater
+    -- 扬尘：在陆地上开得快才有（翻了的车履带、车轮不着地）
+    local land = not onWater and not flip
     if v.fireLight and v.fireLight.Enabled then   -- 残骸的火光一闪一闪：每秒改 10 次（11-27：原来每帧都改）
       v.flT = (v.flT or 0) + dt
       if v.flT >= 0.1 then
@@ -1298,9 +1401,38 @@ function View.init(G)
 
   ---------------------------------------------------------------- 跟着实体文件夹
 
+  -- 一帧里一下子来了好几个（进服时场上已有的二十几个、开局一批电脑车）：一帧最多建两个，多的排到后面几帧
+  --   （12-02 卡顿排查：一辆车三百多块零件，进服那一帧模拟器里一口气建了两千多块、一起挂进场景）。
+  --   自己开的照旧马上建；平时一次只来一两个，跟原来一样（进服时人还在菜单里，开局刷车多在远处，晚几帧建看不出来）
+  local PER_FRAME = 2
+  local pend, pendSet, builtN = {}, {}, 0
+  local function addSoon(em)
+    if views[em] or not em.Parent then return end
+    if builtN >= PER_FRAME and em:GetAttribute("Driver") ~= me.UserId then
+      if not pendSet[em] then
+        pendSet[em] = true
+        pend[#pend + 1] = em
+      end
+      return
+    end
+    builtN += 1
+    add(em)
+  end
+  G.frameConn("viewAddQ", function()
+    builtN = 0
+    while #pend > 0 and builtN < PER_FRAME do   -- 排着的：这一帧建两个（已经没了、已经建了的跳过）
+      local em = table.remove(pend, 1)
+      pendSet[em] = nil
+      if em.Parent and not views[em] then
+        builtN += 1
+        add(em)
+      end
+    end
+  end)
+  G.viewPending = function() return #pend end   -- 测试用
   local function watch(folder)
-    for _, em in ipairs(folder:GetChildren()) do task.defer(add, em) end
-    folder.ChildAdded:Connect(function(em) task.defer(add, em) end)
+    for _, em in ipairs(folder:GetChildren()) do task.defer(addSoon, em) end
+    folder.ChildAdded:Connect(function(em) task.defer(addSoon, em) end)
     folder.ChildRemoved:Connect(remove)
   end
   task.spawn(function()

@@ -3,6 +3,9 @@
 --   ② 打左翼外侧：左翼断了（WtaWing = L），飞控那边知道（G.wtaFlight），打的人收到命中提示
 --   ③ 打机身中后段：发动机受损推力打折；打中段：油箱漏油（WtaLeak）、多烧油
 --   ④ 打座舱：飞行员昏迷（WtaKO），4 秒后算打下来
+--   12-01 晚（「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」）：
+--   ⑤ 双发（歼-20 两台涡扇）：左右两台各一块血，打坏左发还剩一半推力（WtaEng 0.5），损伤图写「左发打坏」
+--   ⑥ 机炮连着打太久：过热（GunHot）、卡壳几秒打不了（GunJam），过了才能再打
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -37,7 +40,7 @@ R.run(1.2)
 local st = C.fly
 check(st ~= nil and P.vehicle == e, "坐进了驾驶座")
 print("① 部件血：WtaP " .. tostring(e.model:GetAttribute("WtaP")))
-check(e.model:GetAttribute("WtaP") == "9999999", "七个部件都满（左翼、右翼、尾翼、发动机、油箱、飞行员、操纵面）")
+check(e.model:GetAttribute("WtaP") == "99999999", "八个部件都满（左翼、右翼、尾翼、左发、右发、油箱、飞行员、操纵面：歼-20 双发，两台分开）")
 local hud = nil
 for _, dd in ipairs(me.PlayerGui:GetDescendants()) do if dd.Name == "WtAirDamage" then hud = dd end end
 check(hud ~= nil and T.visible(hud), "左下飞机损伤图")
@@ -83,10 +86,63 @@ e.hp = e.wta.maxHp   -- 后面接着打：机身血补满（不然先炸了）
 print("③ 发动机、油箱")
 hitAt(0, 0, d.L * 0.17, 0.15)   -- 机身中后段（发动机：机身后一半里靠前的那段）
 local eng = e.model:GetAttribute("WtaEng")
-check(e.wta.p.eng < 100 and eng ~= nil and eng < 1, "发动机受损：推力系数 " .. tostring(eng))
+check(math.min(e.wta.p.engL, e.wta.p.engR) < 100 and eng ~= nil and eng < 1, "发动机受损：推力系数 " .. tostring(eng))
 hitAt(0, 0, 0, 0.1)
 local leak = e.model:GetAttribute("WtaLeak")
 check(leak ~= nil and leak > 0, "油箱打漏：每秒多漏 " .. tostring(leak))
+e.hp = e.wta.maxHp
+-- ② 打断的左翼接回去：断翼 4 秒还没摔就算打下来（WtAir），后面 ⑤⑥ 要十几秒——原来 ⑥ 开火没几秒飞机就被这条判没了，机炮热不起来、打座舱也打不着
+e.wta.p.wingL = 100
+e.wta.wing, e.wta.wingT = nil, nil   -- 接回去的那一条（落地修好时清）在修理里，这个测试关了修理（G.wtaNoRepair）：直接清
+R.run(0.3)
+check(e.alive, "左翼接回去了（后面几项要十几秒，别让断翼那条先把飞机判没了）")
+print("⑤ 双发：打坏左发还剩一半推力")
+e.wta.p.engL, e.wta.p.engR = 100, 100
+for _ = 1, 8 do
+  if e.wta.p.engL <= 0 then break end
+  hitAt(-d.W * 0.05, 0, d.L * 0.17, 0.12)   -- 机身后段偏左：左发
+  e.hp = e.wta.maxHp
+end
+local eng2 = e.model:GetAttribute("WtaEng")
+print(string.format("  左发 %d、右发 %d，推力系数 %s", e.wta.p.engL, e.wta.p.engR, tostring(eng2)))
+check(e.wta.p.engL <= 0 and e.wta.p.engR >= 70 and math.abs((eng2 or 0) - 0.5) < 1e-6, "打坏左发、右发没事：还剩一半推力")
+local tipTxt = ""
+for _, dd in ipairs(me.PlayerGui:GetDescendants()) do if dd:IsA("TextLabel") and dd.Parent and dd.Parent.Name == "WtAirDamage" then tipTxt = tipTxt .. dd.Text end end
+check(string.find(tipTxt, C.T("wta.tEngLDead"), 1, true) ~= nil, "损伤图写着「左发打坏」")
+e.wta.p.engL = 100
+e.wta.fireT = nil
+e.hp = e.wta.maxHp
+print("⑥ 机炮过热卡壳")
+do
+  local g0 = e.def.gun
+  e.def.gun = g0 or "gsh30"   -- 歼-20 真机没有机炮：测试里临时挂一门 GSh-30（同苏-27 一族）
+  e.gunAmmo = 5000
+  -- 飞机停在地上：真把 30 毫米榴弹打出去，弹落在跟前的地上，溅射十几秒就把自己炸了（后面打座舱那条也跟着不对）——这里只测热量、卡壳，弹不真飞
+  local launch0 = G.launch
+  G.launch = function(s) return s end
+  print(string.format("   开火前：活着 %s、有人开 %s、阶段 %s", tostring(e.alive), tostring(e.driver ~= nil), tostring(G.round and G.round.phase)))
+  e.trig = true
+  local jammed, hot, ammoAtJam = false, false, nil
+  for _ = 1, 140 do   -- 最多连着打 14 秒
+    R.run(0.1)
+    if (e.model:GetAttribute("GunHot") or 0) >= 1 then hot = true end
+    if e.model:GetAttribute("GunJam") then jammed = true ammoAtJam = e.gunAmmo break end
+  end
+  check(hot, "连着打几秒：机炮过热（GunHot ≥ 1）")
+  check(jammed, "再打下去：卡壳（GunJam " .. tostring(e.model:GetAttribute("GunJam")) .. " 秒）")
+  if jammed then
+    R.run(2)
+    check(e.gunAmmo == ammoAtJam, "卡壳的时候扣着扳机也打不出来")
+    R.run(5)
+    check(e.model:GetAttribute("GunJam") == nil, "过了几秒卡壳清掉")
+    R.run(0.5)
+    check(e.gunAmmo < ammoAtJam, "又能打了")
+  end
+  e.trig = false
+  e.def.gun = g0
+  G.launch = launch0
+  R.run(0.2)
+end
 e.hp = e.wta.maxHp
 print("④ 打座舱：飞行员昏迷")
 hitAt(0, 0.5, -d.L * 0.42, 0.45)

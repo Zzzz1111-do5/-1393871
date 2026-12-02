@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——存档（DataStore）：经验、军衔、战绩、改枪、设置、金币（Economy.lua）、科技树（研究 / 购买 / 阵容 / 改装 / 乘员、兑换过的码，Tech.lua）
 --   用户 11-26「账号的载具解锁要能保留」——原来丢档的几处（tools/mock/econ.lua 都复现过、一直测着）：
 --   ① Studio 没开「允许访问 API 服务」（或地点还没发布）：读档失败，这一次进服整个不存档，一声不吭——
@@ -308,6 +309,10 @@ function Store.init(G)
     if G.gunsFromSave then
       P.data.guns, P.data.gxp = G.gunsFromSave(d)
       G.gunsMergeEarly(P)
+    else
+      -- 改枪（步兵）12-01 删掉了：存档里原来的改枪数据原样带着存回去，不清掉（存档是整份 P.data 写回去的）
+      if type(d.guns) == "table" then P.data.guns = d.guns end
+      if type(d.gxp) == "table" then P.data.gxp = d.gxp end
     end
     -- 新手三步操作卡看过哪几种（Coach.lua）：只留认得的名字；读档前这一次进服已经看过的也并进来
     if type(d.seen) == "table" then

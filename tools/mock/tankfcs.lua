@@ -26,7 +26,7 @@ if MAPID then   -- 先进人、选图（同 sands.lua）
   R.run(0.5)
 end
 T.runUntil(function() return G.worldReady end, 900)
-G.botsClear()
+if G.botsClear then G.botsClear() end   -- 电脑步兵（Bots.lua）12-01 删了
 me = me or T.join("P1", 8101, true)
 T.runUntil(function() return G.round and (G.round.phase == "prep" or G.round.phase == "battle") end, 30)
 local P = G.P[me]

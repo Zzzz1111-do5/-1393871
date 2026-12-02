@@ -126,20 +126,28 @@ check(not T.visible(ring) and not T.visible(find("AirCenter")), "平显收起来
 local belly = st.cf:PointToObjectSpace(cam.CFrame.Position)
 check(belly.Y < 0 and math.abs(belly.X) < 1, string.format("镜头在机腹下面（机身坐标 %.1f, %.1f, %.1f）", belly.X, belly.Y, belly.Z))
 local em = find("EoMode")
-check(em and em.Text:find(C.T("eo.tv"), 1, true), "左上写着模式：" .. tostring(em and em.Text))
+-- 12-02 起一进去是热成像白热（用户「处理敌载具 路面就用灰色吧 这样看得清」）：车辆高亮、DayNight 把光照压平（地面整片灰）
+check(em and em.Text:find(C.T("eo.whot"), 1, true), "左上写着模式（一进去热成像白热）：" .. tostring(em and em.Text))
+do
+  local Lt = R.services.Lighting
+  local hl0 = cam:FindFirstChild("EoHeat")
+  check(hl0 and hl0.Enabled and Lt.EnvironmentDiffuseScale == 0 and Lt.Brightness <= 0.5,
+    string.format("热成像：车辆高亮、地面压成均匀的灰（太阳 %.2f、天光反照 %.2f）", Lt.Brightness, Lt.EnvironmentDiffuseScale))
+end
 local yaw0, aim0 = st.eoYaw, st.aimYaw
 R.mouseDelta = R.Vector2.new(120, 60)
 R.run(0.1)
 check(st.eoYaw ~= yaw0 and st.aimYaw == aim0, string.format("鼠标只转吊舱（吊舱 %.2f → %.2f，飞机航向 %.2f 不变）", yaw0, st.eoYaw, st.aimYaw))
 T.tap(Enum.KeyCode.Z)
 R.run(1)
-check(st.zoom == 4 and cam.FieldOfView < 30, string.format("Z 变焦 4×（视场 %.0f°；再按 12×、30×，用户：光电要看得远一点）", cam.FieldOfView))
+-- （12-01 起一进光电就是 4 倍，Z 一档档 4 → 8 → 16 → 30：见 eoview.lua；原来这里查的是 1 → 4 倍）
+check(st.zoom == 8 and cam.FieldOfView < 20, string.format("Z 变焦：一进去 4 倍，按一下 8 倍（现在 %s 倍，视场 %.0f°；再按 16×、30×）", tostring(st.zoom), cam.FieldOfView))
 T.tap(Enum.KeyCode.V)
 R.run(0.2)
 local cc = R.services.Lighting:FindFirstChild("EoCC")
 local hl = cam:FindFirstChild("EoHeat")
-check(st.eoMode == 2 and cc and cc.Enabled and hl and hl.Enabled, "V 切到热成像白热（画面调色、实体高亮）")
-check(em.Text:find(C.T("eo.whot"), 1, true) ~= nil, "模式字跟着变：" .. em.Text)
+check(st.eoMode == 2 and cc and cc.Enabled and hl and hl.Enabled and hl.FillColor.R < 0.1, "V 切到热成像黑热（画面调色、实体压黑）")
+check(em.Text:find(C.T("eo.bhot"), 1, true) ~= nil, "模式字跟着变：" .. em.Text)
 local v = C.views and C.views[e.model]
 local hidden = v and v.M and v.M.plist[1] and v.M.plist[1].LocalTransparencyModifier == 1
 check(hidden, "自己的飞机藏起来（不挡吊舱）")
@@ -148,6 +156,7 @@ check(hint and hint.Text:find("P", 1, true) and hint.Text:find("V", 1, true), "�
 T.tap(Enum.KeyCode.P)
 R.run(1)
 check(not st.eo and not T.visible(find("EoView")) and not cc.Enabled and not hl.Enabled, "再按 P 回到平显，调色、高亮关掉")
+check(R.services.Lighting.Brightness > 0.5, string.format("出了吊舱光照回来（太阳 %.2f）", R.services.Lighting.Brightness))
 check(v and v.M.plist[1].LocalTransparencyModifier == 0, "自己的飞机又看得见了")
 check(cam.FieldOfView > 60, string.format("视场回来了（%.0f°）", cam.FieldOfView))
 

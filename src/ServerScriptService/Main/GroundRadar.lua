@@ -1,5 +1,6 @@
+--!optimize 2
 -- Roblox全面大战场（服务器）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
---   ① 开关（客户端 AaFcs.lua：Alt+R）：车模属性 RadarOn（没写 = 开着，出车默认开）——开着的时候在发射：敌方飞行员的告警器（WtFlight.lua）
+--   ① 开关（客户端 AaFcs.lua：0；12-02 起开机要预热，见 gRadar）：车模属性 RadarOn（没写 = 开着，出车默认开）——开着的时候在发射：敌方飞行员的告警器（WtFlight.lua）
 --      在雷达作用距离里、视线没被山挡着就看得到它（方位、代号），关了就看不到（自己的火控也没了雷达：不标框、不算提前量、锁不了）
 --   ② 雷达锁定（客户端 Q 锁着一架飞机，半秒报一次）：服务器看一眼（开着雷达、敌方的飞机、跟踪距离里）转告那架的飞行员（rwrLock，同敌机雷达锁定）：
 --      告警器上这辆车的代号变虚线、嘀嘀响
@@ -19,13 +20,34 @@ function GroundRadar.init(G)
     return e, rd
   end
 
+  -- 开机 / 关机（12-02 用户「没有雷达开机关机这个机制」）：开机先自检、发射机预热 rd.boot 秒——这几秒 RadarOn = false（不发射、敌方告警器看不到、
+  --   自己也看不到目标），车模属性 RadarBoot = 要预热几秒（客户端雷达屏从按下开机那一刻计时、画自检进度）；预热完写 RadarOn = true。
+  --   关机马上停（预热到一半关掉也作废）。出车时 RadarOn 没写（= 开着）：客户端第一次坐进来先要一次开机，屏上走一遍自检
+  --   （原来开关只改属性、弹一句很长的提示；提示不要了，雷达屏自己画状态）
   G.ACT.gRadar = function(P, on)
-    local e = myRadarVeh(P)
+    local e, rd = myRadarVeh(P)
     if not e then return end
     on = on == true
-    e.radarOn = on
-    e.model:SetAttribute("RadarOn", on)
-    G.msg(P.pl, "info", on and "grad.on" or "grad.off")
+    local m = e.model
+    e.radarTok = (e.radarTok or 0) + 1
+    local tok = e.radarTok
+    if not on then
+      e.radarOn = false
+      m:SetAttribute("RadarOn", false)
+      m:SetAttribute("RadarBoot", nil)
+      return
+    end
+    if m:GetAttribute("RadarOn") == true then return end   -- 已经开着
+    local boot = rd.boot or 3
+    e.radarOn = false
+    m:SetAttribute("RadarBoot", boot)   -- 先写「正在预热、要几秒」，再写关（客户端不会先看到一下「关」）；进度客户端自己计时
+    m:SetAttribute("RadarOn", false)
+    task.delay(boot, function()
+      if e.radarTok ~= tok or not e.alive or not m.Parent then return end
+      e.radarOn = true
+      m:SetAttribute("RadarOn", true)
+      m:SetAttribute("RadarBoot", nil)
+    end)
   end
 
   G.ACT.gRadarLock = function(P, tid)

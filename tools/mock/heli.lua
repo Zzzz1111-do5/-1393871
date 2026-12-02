@@ -134,9 +134,9 @@ local cq0 = st.camYaw
 T.key(Enum.KeyCode.E, true)
 R.run(0.4)
 local qEarly = angq(cq0, st.yaw)
-R.run(3)
+R.run(6)   -- 12-02 晚起 Q / E 只按尾桨转速的三成偏（用户「qe机头转向过于灵敏」）：偏满 90° 要五秒多
 local qOff = angq(cq0, st.yaw)
-check(qEarly < -0.03 and qEarly > -0.8, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
+check(qEarly < -0.005 and qEarly > -0.2, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
 check(qOff < -1.4 and qOff > -1.62, string.format("按住 E：机头往右偏到 90° 为止（%.0f°）", -math.deg(qOff)))
 check(math.abs(angq(cq0, st.camYaw)) < 0.01, "准心不跟着转（还在原来的方向）")
 T.key(Enum.KeyCode.E, false)
@@ -145,7 +145,7 @@ local qStay = angq(st.camYaw, st.yaw)
 check(qStay < -1.4, string.format("松开 E：机头停在那儿、不回正（用户 11-30「qe 不要有回正」：还偏着 %.0f°）", -math.deg(qStay)))
 T.key(Enum.KeyCode.Q, true)   -- 按 Q 转回来（后面几段按机头对着准心测）：转回准心就松手——不回正，按久了会一直转到另一边的 90°
 local tq = 0
-while tq < 3 and (st.yawOff or 0) < -0.03 do
+while tq < 7 and (st.yawOff or 0) < -0.03 do
   R.run(0.05)
   tq = tq + 0.05
 end
@@ -266,7 +266,7 @@ check(noseLeft > 0.45 and gunLeft > 25, string.format("准心一甩：机身才�
 check(math.abs(math.rad(gunLeft) - noseLeft) < noseLeft * 0.35, string.format("炮比机身先对上准心（炮还差 %.0f°，机身还差 %.0f°）", math.abs(math.deg(noseLeft) - gunLeft), math.deg(noseLeft)))
 R.run(4)
 -- 开了一会儿（看过三步卡的 10 秒后）：最下面收成一个「F1 全部按键」；F1 打开全部按键（原来最下面那一整行说明的全文）
-check(keyShown("F1") and not keyShown("Q/E"), "开了一会儿：最下面收成「F1 全部按键」")
+check(not keyShown("Q/E"), "开了一会儿：最下面的按键提示收起来（12-02 晚起飞着的时候不留「F1」那一格，按 F1 照样开）")
 T.tap(Enum.KeyCode.F1)
 R.run(0.2)
 local panel = me.PlayerGui:FindFirstChild("CoachPanel", true)
@@ -278,6 +278,11 @@ R.run(0.2)
 check(not T.visible(panel), "再按 F1 关上")
 
 print("⑧ 悬停（用户 11-30「h 键改成悬停：悬停时摁 shift 往上、z 往下，ad 在保持高度的前提左右倾斜，ws 前后，设置里要能调这些」）")
+-- 先爬到离地两百六十格以上（12-01 夜：第三版地图是三百米高的沙丘——前面几项飞下来离地只剩三四十格，悬停着往旁边平移、按 Z 降一点
+--   就落到坡上了，落了地按 W 当然不往前飞，后面仪表那几项的速度也全是 0）
+T.key(Enum.KeyCode.W, true)
+T.runUntil(function() return st.cf.Position.Y - G.Map.height(st.cf.Position.X, st.cf.Position.Z) > 260 end, 40)
+T.key(Enum.KeyCode.W, false)
 st.camPitch = -0.15
 R.run(3)
 T.tap(Enum.KeyCode.H)
@@ -296,7 +301,7 @@ T.key(Enum.KeyCode.Z, true)
 R.run(2)
 T.key(Enum.KeyCode.Z, false)
 check(st.cf.Position.Y < yS - 8, string.format("按住 Z 往下（%.0f → %.0f）", yS, st.cf.Position.Y))
-R.run(4)
+R.run(9)   -- 松开 Z 以后等高度稳住再量（离地高、没有地效时回稳慢一点：等 4 秒时还在往回升，平移那 3 秒正好飘 6 格；单独量稳住以后平移一格不飘）
 local yA = st.cf.Position.Y
 local rH = V3(math.cos(st.yaw), 0, -math.sin(st.yaw))
 T.key(Enum.KeyCode.D, true)
@@ -357,17 +362,57 @@ check(hg and hg.vsText.Visible and hg.vsText.Text:find("m/s", 1, true) ~= nil, "
 local wOn = 0
 local vpw, vph = 1280, 720
 do local cam0 = R.services.Workspace.CurrentCamera if cam0 then vpw, vph = cam0.ViewportSize.X, cam0.ViewportSize.Y end end
-local midOk = true
 for _, f in ipairs(hg and hg.w or {}) do
-  if f.Visible then
-    wOn = wOn + 1
-    if math.abs(f.Position.X.Offset - vpw / 2) > 40 or math.abs(f.Position.Y.Offset - vph / 2) > 10 or math.abs(f.Rotation) > 60 then midOk = false end
-  end
+  if f.Visible then wOn = wOn + 1 end
 end
-check(wOn == 6 and midOk, "小飞机符号 —\\/\\— 钉在画面正中（6 段线）：" .. wOn)
-local hzOn = 0
-for _, f in ipairs(hg and hg.hz or {}) do if f.Visible then hzOn = hzOn + 1 end end
-check(hzOn == 2, "两边各一根地平线：" .. hzOn)
+check(wOn == 6, "W 形小飞机符号（6 段线）：" .. wOn)
+-- 12-01 用户「直升机准心那俩横杠不应该动 而是那个w形动」：两边的横杠钉在画面正中、是平的；W 跟着机身滚转转。
+--   紧接着「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」：W 只在原地转、不上下挪；
+--   往哪飞看速度箭头（下面那段：越快越长）
+local function hzFixed()
+  local n, ok = 0, true
+  for _, f in ipairs(hg and hg.hz or {}) do
+    if f.Visible then
+      n = n + 1
+      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 91) > 2 then ok = false end   -- 12-02 晚横杠缩成 54～128 像素（「准星一带东西太挤」）
+    end
+  end
+  return n == 2 and ok, n
+end
+local function wPose()   -- W 最外面两段（左、右那两根短横）的中点和转角
+  local a, b = hg.w[1], hg.w[6]
+  return (a.Position.X.Offset + b.Position.X.Offset) / 2, (a.Position.Y.Offset + b.Position.Y.Offset) / 2, a.Rotation, b.Position.Y.Offset - a.Position.Y.Offset
+end
+do
+  local okH, nH = hzFixed()
+  check(okH, "两边各一根横杠，钉在画面正中、是平的（" .. nH .. " 根）")
+  local st = C.fly
+  local p0, r0 = st.tiltP, st.tiltR
+  -- 摆一个姿态（直升机的姿态是桨盘的俯仰 tiltP、滚转 tiltR：往右滚、机头抬为正），走一帧让平显照它画（一帧里弹簧只拉回千分之一弧度）
+  local function setAtt(rollDeg, pitchDeg)
+    st.tiltP, st.tiltR, st.pR, st.rR = math.rad(pitchDeg), math.rad(rollDeg), 0, 0
+    R.run(1 / 60)
+  end
+  setAtt(0, 0)
+  local x0, y0 = wPose()
+  setAtt(20, 0)
+  local _, _, r1, dy1 = wPose()
+  check(hzFixed(), "往右滚 20°：两根横杠照样不动、是平的")
+  check(math.abs(r1 - 20) < 2.5 and dy1 > 10, string.format("往右滚 20°：W 跟着顺时针转 20°、右边往下（转了 %.1f°，右头比左头低 %.0f 像素）", r1, dy1))
+  check(math.abs(x0 - vpw / 2) < 2 and math.abs(y0 - vph / 2) < 2, string.format("平着：W 在画面正中（偏 %.0f, %.0f）", x0 - vpw / 2, y0 - vph / 2))
+  setAtt(20, 0)
+  local x1, y1 = wPose()
+  check(math.abs(x1 - x0) < 2 and math.abs(y1 - y0) < 2, string.format("往右滚 20°：W 只转、中心不挪（挪了 %.1f, %.1f）", x1 - x0, y1 - y0))
+  setAtt(0, 10)
+  local x2, y2, r2 = wPose()
+  check(math.abs(y2 - y0) < 2 and math.abs(x2 - x0) < 2 and math.abs(r2) < 2.5 and hzFixed(),
+    string.format("机头抬 10°：W 不上下挪（挪了 %.1f 像素）、不转，横杠不动", y0 - y2))
+  setAtt(0, -25)
+  local _, y3 = wPose()
+  check(math.abs(y3 - y0) < 2, string.format("机头压 25°：W 照样在正中（挪了 %.1f 像素）", y0 - y3))
+  st.tiltP, st.tiltR, st.pR, st.rR = p0, r0, 0, 0
+  R.run(0.1)
+end
 local triOn = 0
 for _, f in ipairs(hg and hg.tri or {}) do if f.Visible then triOn = triOn + 1 end end
 check(triOn == 3, "高度尺右边升降速度的三角（3 段线）：" .. triOn)
@@ -377,13 +422,18 @@ do
   T.tap(Enum.KeyCode.H)   -- 悬停开着：W 是往前（关着时 W 是总距）
   R.run(0.3)
   T.key(Enum.KeyCode.W, true)
-  R.run(2.5)
-  for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
+  R.run(1.0)
   local a1 = hg and hg.arr[1]
+  local len1, spd1 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
+  R.run(1.5)
+  for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
   if a1 and a1.Visible then up = a1.Position.Y.Offset < vph / 2 end
+  local len2, spd2 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
   T.key(Enum.KeyCode.W, false)
   T.tap(Enum.KeyCode.H)
   check(arrOn == 3 and up, "往前飞：中间伸出带箭头的速度矢量、朝上（" .. arrOn .. " 段）")
+  -- 用户 12-01「飞机飞的方向我记得是那个小箭头指引 越快越长」
+  check(spd2 > spd1 + 3 and len2 > len1 + 2, string.format("越快越长：%.0f 格 / 秒时 %.0f 像素，%.0f 格 / 秒时 %.0f 像素", spd1, len1, spd2, len2))
 end
 
 T.summary()

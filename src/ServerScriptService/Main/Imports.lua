@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——收导入的模型：Studio 里「导入 3D」导入 models/veh/<模型键>.glb（地面载具）、models/air/<模型键>.glb（飞机直升机）、
 --   models/ship/<型号>.glb（舰艇）、models/optics/<键>.glb（瞄准镜、手持装备）、models/scenery/scenery.glb（花草树木，一个文件全有）、
 --   models/bld/buildings.glb（地图建筑：民房、水泥楼、机库、塔台、营房、库房……一个文件全有，块叫 B_<键>__Body_<号>，收进 Imported.Bld）、
@@ -26,8 +27,15 @@ function Imports.init(G)
   local imported = folder(RS, "Imported")
   -- V 地面载具、A 飞机直升机、S 舰艇、O 瞄准镜望远镜和手持装备（models/optics/<键>.glb，块叫 O_<键>__<块名>）、
   --   W 机载导弹炸弹（models/wpn/missiles.glb，块叫 W_<型号>__Body_1；WeaponModels 有就用它）
+  --   X 真弹 3D 模型（models/stores/stores.glb，tools/models/stores2glb.py；块叫 X_<型号>__<材质>_<号>，收进 Imported.Stores.<型号>；WeaponModels 按 StoreMeta 拼）
   local dest = { V = folder(imported, "Veh"), A = folder(imported, "Air"), S = folder(imported, "Ship"), O = folder(imported, "Optics"), N = folder(imported, "Scenery"),
-    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks") }
+    W = folder(imported, "Wpn"), B = folder(imported, "Bld"), P = folder(imported, "Peaks"), T = folder(imported, "Terrain"), R = folder(imported, "Rocks"), X = folder(imported, "Stores") }
+  -- 阿哈加尔第三版（12-01 夜）的两样，零件都是 P_ 开头（Studio 里的插件见了 P_ 开头的网格自动把精度改成 Precise：这两样各档是自己做的，
+  --   不要 Roblox 再按距离减面）：
+  --   · 地形网格 models/terrain/dune_arrakis.glb：沙丘地块切的 11 × 11 块、三档，块叫 P_dune__H_<列>_<行> / __L_… / __X_…
+  --     → Imported.Terrain.dune（客户端 DuneTiles.lua 在本机一块块摆）
+  --   · 大石头 models/rocks/rocks.glb：七种、每种三档，块叫 P_rk<键>__H / __M / __L → Imported.Rocks.rk<键>
+  --     （服务器 HoggarBuild.lua 拿中档当碰撞体，客户端 BigRocks.lua 画）
   local n, keys, airKeys, shipKeys = 0, {}, {}, {}
   local emptied = {}
   -- 同名的块导了不止一次（重新导入前没删旧的：用户 11-29 命令栏打不开，删旧零件那一行跑不了）：用最后导入的那份，旧的删掉——
@@ -45,14 +53,22 @@ function Imports.init(G)
   for _, root in ipairs({ ServerStorage, RS, workspace }) do
     for _, d in ipairs(root:GetDescendants()) do
       if d:IsA("BasePart") and not d:IsDescendantOf(imported) then
-        local kind, key = string.match(d.Name, "^([VASONWBP])_([%w_]-)__[%w_]+$")
+        local kind, key = string.match(d.Name, "^([VASONWBPTX])_([%w_]-)__[%w_]+$")
         if not kind and string.match(d.Name, "^FPS_M4_%w+$") then   -- 第一人称的 M4（models/fps_m4.glb）：收进 Imported.FPS_M4（FPSView 在那里找）
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
           put(d, folder(imported, "FPS_M4"))
           if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
-        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "P" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
+        elseif kind == "P" then   -- 雪山的山体（12-01 雪山图删了）：不再放进 ReplicatedStorage（几千块网格不往每个人电脑上传），收进 ServerStorage 搁着
+          local parent = d.Parent
+          d.Anchored = true
+          d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+          if key == "dune" then put(d, folder(dest.T, key))
+          elseif string.sub(key, 1, 2) == "rk" then put(d, folder(dest.R, key))
+          else put(d, folder(folder(ServerStorage, "UnusedImported"), "Peaks_" .. key)) end
+          if parent and parent ~= workspace and parent ~= RS and parent ~= ServerStorage then emptied[parent] = true end
+        elseif kind == "O" or kind == "N" or kind == "W" or kind == "B" or kind == "T" or kind == "X" then   -- B：地图建筑（World.lua 开服时摆）；P：雪山的山体（models/snow/<键>.glb，客户端 SnowPeaks.lua 在本机摆）   -- 瞄准镜、花草树木、导弹炸弹：只收好，不算进装备模型（花草树木的键里有下划线：fir1_m、grass_s）
           local parent = d.Parent
           d.Anchored = true
           d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
@@ -120,7 +136,7 @@ function Imports.init(G)
   G.importedVeh, G.importedAir, G.importedShip = sorted(keys), sorted(airKeys), sorted(shipKeys)
   -- 每个模型的文件夹记下有几块（属性 N）：进服时几千块是陆续复制到客户端的，客户端等这些块都到了再用，
   --   不然先到的半架飞机 / 半辆车会一直缺块，或者一直当成「没导入」用零件拼的（用户：很多飞机找不到建模）
-  for _, root in ipairs({ dest.V, dest.A, dest.S, dest.O, dest.N, dest.P, imported:FindFirstChild("FPS_M4") }) do
+  for _, root in ipairs({ dest.V, dest.A, dest.S, dest.O, dest.N, dest.P, dest.T, dest.R, imported:FindFirstChild("FPS_M4") }) do
     if root then
       if root.Name == "FPS_M4" then root:SetAttribute("N", #root:GetChildren())
       else for _, f in ipairs(root:GetChildren()) do if f:IsA("Folder") then f:SetAttribute("N", #f:GetChildren()) end end end
@@ -170,6 +186,28 @@ function Imports.init(G)
         local any = false
         for _, k in ipairs(keys) do if dest.A:FindFirstChild((string.gsub(k, "~$", ""))) then any = true end end
         if not any and #keys > 0 then table.insert(none, id .. "（" .. file(keys[1]) .. "）") end
+      end
+    end
+    -- 发动机后段的精细模型（models/air/aft.glb，12-01）：不是哪一型飞机的蒙皮，上面那张表里没有——单独说一声用没用上
+    --   （用户 12-01 换了脚本说「跟之前的发动机建模和尾焰也没变啊」：没导入这个文件的话喷口照旧，要让人一眼看得出来）
+    local aftInfo = IA.m.aft
+    if aftInfo and aftInfo.parts then
+      local f = dest.A:FindFirstChild("aft")
+      local total, miss, lost = 0, 0, {}
+      for name in pairs(aftInfo.parts) do
+        total += 1
+        if not (f and f:FindFirstChild("A_aft__" .. name)) then
+          miss += 1
+          if #lost < 6 then table.insert(lost, name) end
+        end
+      end
+      if not f then
+        warn("[全面大战场] 发动机后段的新模型还没导入：喷口、喷口里面都还是老样子——Studio「导入 3D」导入 models/air/aft.glb（导进 Workspace 就行），保存，再开始游戏")
+      elseif miss > 0 then
+        warn(string.format("[全面大战场] 发动机后段的模型 aft.glb 缺 %d / %d 块（%s%s）：%s", miss, total, table.concat(lost, "、"), (miss > #lost) and "……" or "",
+          (miss > total * 0.25) and "缺得太多，游戏不用它——删掉这些 A_aft__ 开头的零件重新导入一次" or "缺得不多，照样用"))
+      else
+        print("[全面大战场] 发动机后段的新模型用上了（aft.glb，" .. total .. " 块）：圆喷口的战斗机换整套喷口，别的喷气机换喷口里面")
       end
     end
     if #none > 0 then print("[全面大战场] 这些飞机还没导入原模型，用零件拼的：" .. table.concat(none, "、") .. "——Studio「导入 3D」导入 models/air/ 下对应的文件") end

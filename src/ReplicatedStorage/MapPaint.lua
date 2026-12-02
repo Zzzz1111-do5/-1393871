@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——地图的「卫星图」：按 Map.lua 的高度、材质一个像素一个像素算颜色（客户端 MapUI 用 EditableImage 画小地图、部署地图）
 --   用户 11-19：右上角小地图显示内容更精细、颜色更暗淡、更拟真（原来是按高度分几档的色块，110 × 110 格）
 --   · 海：按水深从浅滩的灰绿到深海的墨蓝，海底的起伏也带一点阴影；岸边一圈浅色的浪
@@ -45,8 +46,9 @@ do
   LX, LY, LZ = LX / l, LY / l, LZ / l
 end
 
+local RUNWAYS = { "AIRFIELD", "AFIELD2" }   -- 12-02：原来每个像素现建这张表（一块细节块一万六千次）
 local function runwayAt(Map, x, z)
-  for _, k in ipairs({ "AIRFIELD", "AFIELD2" }) do
+  for _, k in ipairs(RUNWAYS) do
     local A = Map[k]
     if A and A.len and math.abs(x - A.x) <= A.len / 2 and math.abs(z - A.z) <= (A.wid or 90) / 2 then return true end
   end
@@ -147,6 +149,8 @@ function MapPaint.paint(Map, P, r0, r1, buf)
           if P.detail and Map.flatW and m ~= "Sand" and not Map.DESERT and not Map.SNOW and Map.flatW(x, z) > 0.92 then c = PAD end
         end
         R, Gc, B = c[1], c[2], c[3]
+        -- 摆上去的大石头（阿哈加尔第三版 Map.ROCKS）：地图上画成深色的点——开坦克看地图找得到掩体
+        if Map.rockAt and Map.rockAt(x, z, step * 0.5) then R, Gc, B = R * 0.52, Gc * 0.47, B * 0.44 end
         if c == COL.Grass or c == COL.LeafyGrass then   -- 高处的草偏灰
           local k = smooth(60, 420, y) * 0.4
           R, Gc, B = R + (HIGH[1] - R) * k, Gc + (HIGH[2] - Gc) * k, B + (HIGH[3] - B) * k

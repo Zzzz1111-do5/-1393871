@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——驾驶界面的图标（用户 11-19：「像素感太强，我要 3A 级别的 UI」「每个坦克侧面截个图，做成全息颜色的 icon，
 --   下面显示血量，全息微微带着光晕」）
 --   ReplicatedStorage.HudIcons（tools/models/hudicons.py 生成）里是每辆地面载具从原模型正侧面拍的全息图（灰度 + 柔光晕）和
@@ -47,6 +48,7 @@ function HudArt.init(G)
   --   没导入：照旧现解（Studio、开了 API 的游戏能用），解不出输出窗口提示去导入 picatlas.glb
   local atlasMap, atlasIds, atlasNext, atlasCache = nil, nil, 0, {}
   local warnedAtlas = false
+  local warnedStale, atlasStaleT = false, nil
   local function atlasTex(key)
     local imp = RS:FindFirstChild("Imported")
     local sc = imp and imp:FindFirstChild("Scenery")
@@ -83,6 +85,23 @@ function HudArt.init(G)
         return false
       end
       ids[k] = id
+    end
+    -- 导入的图集是不是位置表这一版（12-01 夜）：picatlas.py 每次重排，各幅图的位置都变——地点里留着上一版导入的图集，照新位置表
+    --   截出来的就是别的图（科技树里车图串位）。位置表带一个记号 sig，图集里多一小块 N_uiatlassig<sig>__Body（Imports.lua 收成
+    --   Imported.Scenery.uiatlassig<sig>）：图集到齐了却没有这一块 = 旧图集，当没导入（Studio 里照旧现解），过一会儿提示重导
+    if atlasMap.sig and (atlasMap.n or 0) > 0 then
+      local imp = RS:FindFirstChild("Imported")
+      local sc = imp and imp:FindFirstChild("Scenery")
+      if not (sc and sc:FindFirstChild("uiatlassig" .. tostring(atlasMap.sig))) then
+        atlasStaleT = atlasStaleT or os.clock()
+        if not warnedStale and os.clock() - atlasStaleT > 8 then   -- 晚到几秒的不算（Imported 是开局从服务器复制过来的）
+          warnedStale = true
+          warn("[全面大战场] 地点里导入的界面图集（picatlas.glb）是旧的，和这一版脚本的位置表对不上——先不用它（不然科技树的车图、图标会串位）。"
+            .. "在 Studio 里重新「导入 3D」导入 models/ui/picatlas.glb（导进 Workspace），保存再发布")
+        end
+        atlasIds, atlasNext = false, os.clock() + 3
+        return false
+      end
     end
     if (atlasMap.n or 0) == 0 then
       atlasIds, atlasNext = false, math.huge
@@ -420,6 +439,102 @@ function HudArt.init(G)
     label.ImageColor3 = Color3.new(1, 1, 1)
     label:SetAttribute("AmmoPic", gray and (name .. "#g") or name)   -- 界面截图预览（tools/mock/hud_render.py）按它画图
     label:SetAttribute("AmmoPicK", (k == 1) and 1 or 2)             -- 哪一套（1 倍 / 2 倍）
+    return true
+  end
+
+  ---------------------------------------------------------------- 飞机动作栏的立体弹图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」）
+  --   ReplicatedStorage.ActionPics（tools/models/actionicons_pack.py）：wAam / wAgm / wRkt / wBomb / wFlare / mg 六张，编码同弹种图；
+  --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
+  local actData, actCache = nil, {}
+  function G.actionPicOn(label, name, gray)
+    if actData == nil then
+      local ok, d = pcall(function() return require(RS:WaitForChild("ActionPics", 2)) end)
+      actData = (ok and type(d) == "table" and type(d.pics) == "table") and d or false
+    end
+    if not actData then return false end
+    local ck = name .. (gray and "#g" or "")
+    local pc = actCache[ck]
+    if pc == nil then
+      local t = actData.pics[name]
+      pc = false
+      if t then
+        local okP, buf = pcall(picPixels, t, t.w, t.h, gray)
+        if okP then
+          local okI, res = pcall(picImage, buf, t.w, t.h)
+          if okI then pc = res end
+        end
+      end
+      actCache[ck] = pc
+    end
+    if not pc then return false end
+    local ok = pcall(putPic, label, pc)
+    if not ok then return false end
+    label.ImageColor3 = Color3.new(1, 1, 1)
+    label:SetAttribute("ActionPic", ck)
+    return true
+  end
+
+  ---------------------------------------------------------------- 挂载表的写实挂弹图（用户 12-01「主页飞机挂载ui复刻这个 导弹也要用这个角度 实拍图」）
+  --   ReplicatedStorage.StorePics（tools/models/storepics.py）：每种挂弹一张 Blender 按真弹尺寸建模渲的圆形小图（弹头迎着镜头、略偏一点），
+  --   编码同弹种图（调色板 + 透明串 + 重复码）。图集是单独一张 models/ui/storepics.glb（N_uistore0__Body，不动原来的 picatlas.glb：
+  --   没重新导入的老图集照样对得上）：导入了就截图集，没导入现解成 EditableImage；都不行返回 nil（挂载表退回方块拼的正面图）
+  --   G.storePic(武器型号) → { atlas | content, w, h }；G.storePicOn(ImageLabel, 武器型号) → 装上了 true
+  local spData, spCache, spAtlasId, spAtlasNext = nil, {}, nil, 0
+  local function spLoad()
+    if spData then return spData end
+    local ok, d = pcall(function() return require(RS:WaitForChild("StorePics", 5)) end)
+    spData = (ok and type(d) == "table" and type(d.pics) == "table") and d or { pics = {}, w = {}, atlas = {} }
+    return spData
+  end
+  -- 图集导入了没有（没导入过 3 秒再看：Imported 是开局从服务器复制过来的，可能晚到）
+  local function spAtlas()
+    if spAtlasId then return spAtlasId end
+    if os.clock() < spAtlasNext then return nil end
+    local id = atlasTex(spLoad().sheet or "uistore0")
+    if id then spAtlasId = id else spAtlasNext = os.clock() + 3 end
+    return id
+  end
+  function G.storePicName(wid)
+    local d = spLoad()
+    return wid and d.w and d.w[wid] or nil
+  end
+  function G.storePic(wid)
+    local d = spLoad()
+    local name = G.storePicName(wid)
+    if not name then return nil end
+    local S = d.size or 64
+    local at = d.atlas and d.atlas[name]
+    local aid = at and spAtlas()
+    if aid then return { atlas = { id = aid, x = at[1], y = at[2], w = S, h = S }, w = S, h = S } end
+    local c = spCache[name]
+    if c ~= nil then return c or nil end
+    if broken then return nil end
+    local t = d.pics[name]
+    if not t then
+      spCache[name] = false
+      return nil
+    end
+    local okP, buf = pcall(picPixels, t, S, S, false)
+    if not okP then
+      spCache[name] = false
+      return nil
+    end
+    local okI, res = pcall(picImage, buf, S, S)
+    if not okI then   -- EditableImage 用不了（上线的游戏没开权限）：不再试，提示去导入图集
+      broken = true
+      noAtlasWarn()
+      return nil
+    end
+    spCache[name] = res
+    return res
+  end
+  function G.storePicOn(label, wid)
+    local pc = G.storePic(wid)
+    if not pc then return false end
+    local ok = pcall(putPic, label, pc)
+    if not ok then return false end
+    label.ImageColor3 = Color3.new(1, 1, 1)
+    label:SetAttribute("StorePic", G.storePicName(wid))   -- 测试、界面截图预览认图用
     return true
   end
 end

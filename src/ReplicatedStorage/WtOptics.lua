@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——坦克的观瞄按年代（用户 11-26「不同时期的坦克开镜不一样……以及夜视仪这种观瞄设备」）
 --   客户端 Drive.lua 开镜时按它：能切哪几种光电通道、夜视是哪一种（画面不一样）、分划是哪一套
 --   · 夜视（nv）：
@@ -48,6 +49,8 @@ O.TREE_NV = {
   ru_brdm2 = "none", ru_strela1 = "none", jp_type87rcv = "ii",
   -- 11-29：BMPT 炮长「松树-U」热像（同 T-72B3）；08 式改的炮长热像
   ru_bmpt = "th2", cn_zbl08g = "th2", cn_zbd04g = "th2",
+  -- 12-02 新加的防空车：PGZ-95 电视 + 红外跟踪（一代热像）、PGZ-09 / 红旗-17 二代热像、FK-2000 高清热像；M42 没有夜视；ADATS 前视红外（一代）、NASAMS 光电转塔（二代）
+  cn_pgz95 = "th1", cn_pgz09 = "th2", cn_hq17 = "th2", cn_fk2000 = "th3", us_m42 = "none", us_adats = "th1", us_nasams = "th2",
 }
 -- 车长、驾驶员自己的夜视（用户 11-29「车长、驾驶员的夜视没有单独做」，同战雷车辆资料卡分开写的三行）：车长 = 望远镜（C）按 N 用的，
 --   驾驶员 = 第三人称 / 驾驶员视角按 N 用的；炮长的照上面（开镜按 N 切光电档）。没写的按下面 O.kit 的推法：
@@ -72,6 +75,7 @@ O.VEH_NV = {
   m60a3 = "th1", leo1a5 = "th1", leo2a4 = "th1", m1a1 = "th1", ztz99a = "th2", m1a2 = "th2", leo2a6 = "th2", t72b3 = "th2", bmp2m = "th2",
   t80bvm = "th2", m2a3 = "th2", leo2a7v = "th3", type10 = "th3", t90m = "th3", leclerc = "th2",
   brdm2 = "none", strela1 = "none", type87rcv = "ii",
+  pgz95 = "th1", pgz07 = "th2", hq17 = "th2", fk2000 = "th3", m42 = "none", adats = "th1", nasams = "th2",   -- 12-02
   -- 11-27 拆开重叠的版本：同族的老 / 新型号各自的夜视（同 TREE_NV）
   m1 = "th1", m1ip = "th1", m1a1base = "th1", m1a1hc = "th1", m1a2base = "th1", m1a2sep = "th2", m1a2sep3 = "th3",
   m60 = "ir", m60a1rise = "ii", leo1a1a1 = "ir", leo2a0 = "ii", leo2a5 = "th1",

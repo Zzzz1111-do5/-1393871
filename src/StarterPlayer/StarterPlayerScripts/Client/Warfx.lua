@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——战场氛围。用户 11-18：「按照 3A 游戏的标准把这款游戏做到惊艳，自由发挥，参考战雷、战地」（夜晚照旧锁定）
 --   1. 照明弹（服务器 Battle.lua 打的，特效 k = "illum"）：按服务器时间算——
 --      发射：从舰炮 / 迫击炮那里一颗拖着短尾巴的亮点抛物线飞上去（离镜头远的不画）；炸开：一闪、一小团烟、「噗」一声（按距离晚到）；
@@ -624,7 +626,7 @@ function Warfx.init(G)
     rainPE.RotSpeed = NumberRange.new(0, 0)
     rainPE.Rotation = NumberRange.new(0, 0)
     pcall(function() rainPE.Orientation = Enum.ParticleOrientation.VelocityParallel end)
-    pcall(function() rainPE.Squash = NumberSequence.new(3) end)   -- 拉成细长的雨丝
+    pcall(function() rainPE.Squash = NumberSequence.new(-3) end)   -- 拉成细长的雨丝（VelocityParallel 下要负的，顺着落的方向；12-02 火星横着的那个问题）
   end
 
   local function drawBolt(x, gy, z)
@@ -888,10 +890,8 @@ function Warfx.init(G)
         stepLights()
         stepRumble()
         stepBurn()
-        if clouds then
-          local enabled = (G.perfK or 1) >= 0.7
-          if clouds.Enabled ~= enabled then clouds.Enabled = enabled end
-        end
+        -- 云一直开着（12-01 夜，用户「还有云」：原来机器跟不上、自动画质降到七成以下就把云关了——地形没烘焙的时候一直卡，云也就一直没有）
+        if clouds and not clouds.Enabled then clouds.Enabled = true end
       end)
       if not ok2 and G.showError then G.showError("战场氛围：" .. tostring(err2)) end
     end

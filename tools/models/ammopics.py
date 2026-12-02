@@ -30,7 +30,10 @@ A_MIN = 6                                # 不透明度低于这个当全透明
 
 meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
 TOOLS = ('smoke', 'fix', 'ext', 'bino', 'arty', 'scout')
-W_ALIAS = {'ac30aa': 'ac30'}   # 同一种弹（2A42 / 2A38 都打 30×165）
+# 武器格借同类弹图的（ac30aa：2A42 / 2A38 都打 30×165；其余原来是生成以后手加进 AmmoPics.lua 的，12-02 合并时收进来，重新生成不丢）
+W_ALIAS = {'ac25q': 'ac25', 'ac2a42': 'ac30', 'ac30aa': 'ac30', 'ac30fk': 'ac30', 'ac30x2': 'ac30', 'ag30': 'ac30', 'ataka': 'kornet',
+           'bofors40': 'ac35', 'hj73c': 'konkurs', 'hj73c4': 'konkurs', 'milan': 'konkurs', 'pkt': 'coax', 'rh202': 'ac25', 'rkt9': 'mlrs',
+           'sadats': 's57e6', 'saim120': 's57e6', 'sfim92': 's9m31', 'sfk1000': 's57e6', 'shq17': 's57e6', 'sqw2': 's9m31', 'zpt99': 'ac30'}
 # 没有单独渲图、借同类弹的图的弹种（原来是生成以后手加进 AmmoPics.lua 的，重新生成会丢——收在这里）：
 #   30 毫米各弹借 ac30；120 毫米迫击炮弹借 kornet；XM578 借 M392（同是 105 脱壳穿甲）；BR-412 / BR-365 借 BR-412D、BR-365P 借 DM13、O-365 借 OF-412；
 #   12-02 平衡新加的 DM43（豹 2A5）借 DM33、10 式穿甲弹借 DM53（同是 120 尾翼稳定脱壳穿甲弹）

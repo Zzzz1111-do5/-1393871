@@ -1,5 +1,5 @@
 -- 车顶机枪会转（用户 11-29「部分坦克机枪动不了」）：python3 tools/mock/run.py tools/mock/roofmg.lua
---   豹 2A6 / 2A7V、M60A3、T-80U、10 式、74 式的原模型里，车顶机枪原来烘焙在炮塔那块网格里（转炮塔跟着转，自己不会转）；
+--   豹 2A6 / 2A7V、M60A3、T-80U、10 式、74 式、59 式（69-II 同一个模型）的原模型里，车顶机枪原来烘焙在炮塔那块网格里（转炮塔跟着转，自己不会转）；
 --   tools/models/vehrws.py 照 M1A1 / 96 式的办法拆成 RwsGun（俯仰）、Rws（跟着转），元数据写上转轴：
 --   ① 型号表：这几型（连同一个原模型的 A4、M60A1、T-80B、74G……）都有车顶机枪站，主炮、并列机枪都留着，车顶重机枪另加一栏
 --   ② 导入了新 GLB：拆出来的机枪块在 rwg 组（自己俯仰）、座圈 / 枪架在 rws 组（自己转），炮塔那几块不带机枪
@@ -9,7 +9,7 @@ local R, V3 = T.R, T.V3
 local check = T.check
 local function has(t, v) for _, x in ipairs(t or {}) do if x == v then return true end end return false end
 
-local KEYS = { "leo2a6", "leo2a7v", "m60a3", "t80u", "type10", "type74" }
+local KEYS = { "leo2a6", "leo2a7v", "m60a3", "t80u", "type10", "type74", "type59" }   -- type59：59 式 / 69-II 的 54 式高射机枪（12-01 夜，Codex 的 ec15f12 搬进来）
 local G = T.boot()
 G.fortsHold = true
 G.aiVehOff = true
@@ -33,7 +33,7 @@ for _, id in ipairs(ids) do
   local d = VD.D[id]
   if not (d.rws and has(d.weapons, "hmg") and has(d.weapons, "coax") and d.weapons[1] ~= "hmg") then table.insert(bad, id) end
 end
-check(#ids >= 12 and #bad == 0, string.format("%d 型都有会转的车顶机枪 + 并列机枪（%s）%s", #ids, table.concat(ids, "、"), #bad > 0 and ("——不对的：" .. table.concat(bad, "、")) or ""))
+check(#ids >= 14 and #bad == 0, string.format("%d 型都有会转的车顶机枪 + 并列机枪（%s）%s", #ids, table.concat(ids, "、"), #bad > 0 and ("——不对的：" .. table.concat(bad, "、")) or ""))
 
 local function build(id)
   local M
