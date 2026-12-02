@@ -358,6 +358,7 @@ function Air.init(G)
           else why = (math.random() < 0.6) and "blast" or "burn" end
         end
         self.model:SetAttribute("WreckWhy", why)
+        self.model:SetAttribute("WreckV", self.vel or V())   -- 被打掉那一刻的速度：每台客户端的残骸都从这接着往前冲（12-02「飞机爆炸后不符合物理引擎」）
         self.model:SetAttribute("Wreck", true)
         -- 天上被打下来不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」，同战雷）：客户端的残骸（Fly.lua wreckStart / wreckMove）
         --   着火冒烟往下掉、砸到地上才炸；撞地 / 出界判毁的 crash() 自己先炸过了

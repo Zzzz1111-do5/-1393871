@@ -32,6 +32,8 @@ function Fly.init(G)
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
   local GR = AD.GRAV
+  G.wreckPhys = require(RS:WaitForChild("WreckPhys"))   -- 被打掉的飞机、断翼、桨叶的刚体物理（12-02）
+  G.airFire = require(script.Parent:WaitForChild("AirFire")).new(G)   -- 着火的火舌、烟带（12-02；WtAir 也用）
   -- 固定翼的飞行物理（用户 11-26 晚：「每个飞机要有不同的参数」「现在飞机驾驶感觉过于灵敏」）：FlightModel.lua 的六自由度——
   --   每型按自己的重量、推力、翼面积、升力、阻力、过载 / 失速迎角、转动惯量、稳定性、阻尼飞；原来「滚转 / 俯仰角速度乘个系数」（AGIL）的手调法去掉了
   local FM = require(RS:WaitForChild("FlightModel"))
@@ -111,41 +113,13 @@ function Fly.init(G)
         if p.Transparency < 1 then p.Color = Color3.fromRGB(40, 38, 36) end
       elseif p:IsA("BasePart") and p.Transparency < 1 then p.Color = p.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.6) end
     end
-    -- 火、黑烟：挂在尾梁（直升机）/ 尾喷口（固定翼）上的一个看不见的零件，粒子留在世界里，自然拖成一条
+    -- 火、黑烟：挂在尾梁（直升机）/ 尾喷口（固定翼）/ 机身正中（空中炸开：油箱）上的一个看不见的零件
     local h = Instance.new("Part")
     h.Name = "WreckFire"
     h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
     h.Transparency, h.Size = 1, V(0.4, 0.4, 0.4)
     h.Parent = v.model
-    local fire = Instance.new("ParticleEmitter")
-    fire.Texture = "rbxasset://textures/particles/fire_main.dds"
-    fire.Rate = 70
-    fire.Lifetime = NumberRange.new(0.25, 0.6)
-    fire.Speed = NumberRange.new(2, 7)
-    fire.SpreadAngle = Vector2.new(35, 35)
-    fire.LightEmission = 1
-    fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(0.4, 5.5), NumberSequenceKeypoint.new(1, 1.5) })
-    fire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
-    fire.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 236, 180)), ColorSequenceKeypoint.new(0.45, RGB(255, 140, 50)), ColorSequenceKeypoint.new(1, RGB(90, 30, 15)) })
-    fire.Parent = h
-    local smoke = Instance.new("ParticleEmitter")
-    smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-    smoke.Rate = 26
-    smoke.Lifetime = NumberRange.new(3.5, 6)
-    smoke.Speed = NumberRange.new(1, 4)
-    smoke.SpreadAngle = Vector2.new(25, 25)
-    smoke.Drag = 0.6
-    smoke.Acceleration = V(0, 2.5, 0)
-    smoke.Rotation = NumberRange.new(0, 360)
-    smoke.RotSpeed = NumberRange.new(-25, 25)
-    smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 24) })
-    smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
-    smoke.Color = ColorSequence.new(RGB(38, 34, 30))
-    smoke.Parent = h
-    local light = Instance.new("PointLight")
-    light.Color, light.Range, light.Brightness, light.Shadows = RGB(255, 140, 60), 34, 4, false
-    light.Parent = h
-    W.h, W.fire, W.smoke, W.light = h, fire, smoke, light
+    W.h = h
     W.hold = heli and CF(0, d.H * 0.18, d.L * 0.36) or CF(0, 0, d.L * 0.46)   -- 尾梁 / 尾喷口（机头是 −Z）
     -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
     --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
@@ -153,24 +127,72 @@ function Fly.init(G)
     local em = v.em
     local why = em and em:GetAttribute("WreckWhy")
     W.why = why
-    if why == "ko" then
-      fire.Enabled, smoke.Enabled, light.Enabled = false, false, false
-    elseif why == "blast" then
-      W.hold = CF(0, d.H * 0.1, 0)   -- 油箱在机身正中
-      fire.Rate = 110
-      fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(0.4, 9), NumberSequenceKeypoint.new(1, 2.5) })
-      fire.Lifetime = NumberRange.new(0.3, 0.75)
-      smoke.Rate = 40
-      smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 34) })
-      smoke.Lifetime = NumberRange.new(4, 7.5)
-      light.Range, light.Brightness = 50, 6
+    local big = why == "blast"
+    if big then W.hold = CF(0, d.H * 0.1, 0) end   -- 油箱在机身正中：一大团火、更粗的黑烟
+    -- 火舌、浓黑烟带（AirFire.lua，12-02「包括着火啥的」「跟战雷做到一样」）：原来是留在原地的粒子，掉得快的残骸后面是一颗颗断开的火球、
+    --   一串烟珠子；现在火舌锁在挂点上往后吹（挂点每帧转到速度的反方向：翻滚着掉也是火和烟往后拖），黑烟是一整条连续的带子、挂十几秒
+    local r0 = heli and math.max(1.2, (d.H or 8) * 0.14) or math.max(0.9, ((d.fus and d.fus.w) or 4) * 0.35)
+    local fire = G.airFire.fire(h, r0 * (big and 1.9 or 1))
+    local smoke = G.airFire.trail(h, "smoke", r0 * (big and 2.6 or 1.5))
+    W.fire, W.smoke, W.light = fire, smoke, fire.light
+    if big then fire.light.Range = 50 end
+    fire:on(why ~= "ko")
+    smoke:on(why ~= "ko")
+    if big then
       local g = ground(v.cf.Position.X, v.cf.Position.Z)
       if v.cf.Position.Y - g > 8 and G.airBlastFx then   -- 贴着地被打爆的不在空中炸：马上落地那一下照坦克殉爆
         local ok, err = pcall(G.airBlastFx, v, W)
         if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
       end
     end
+    -- 怎么掉（12-02 用户「目前飞机爆炸后不符合物理引擎」）：交给刚体物理（ReplicatedStorage/WreckPhys.lua）——
+    --   接着被打掉那一刻的速度（服务器记的 WreckV；自己开的按本机的飞行速度）往前冲、1 g 往下拽、阻力按速度平方；
+    --   还完整的机体有升力、被来流慢慢扶正（风标），断了一边翼的滚起来螺旋往下钻，空中炸开的带着角速度翻滚；
+    --   直升机旋翼还在转的：尾桨没了反扭矩越转越快、旋翼还托着一点，桨叶全飞了的像石头一样翻着掉。
+    --   翻滚方向、滚转方向按实体编号定（每台客户端一样）
+    local WP = G.wreckPhys
+    local rng = WP.rng(WP.seedOf(v.id or (em and em:GetAttribute("EntId")) or 1))
+    local function rnd(a, b) return a + (b - a) * rng() end
+    local function rndAxis() return Vector3.new(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1) + 0.01).Unit end
+    local gone = (M and M.wingGone) or {}
+    local wa = em and em:GetAttribute("WtaWing")
+    if not (gone.L or gone.R) and (wa == "L" or wa == "R") then gone = { [wa] = true } end
+    local cs, inert = WP.aircraftShape(d, gone)
+    local o = { corners = cs, inertia = inert, g = GR }
+    local sp = vel.Magnitude
+    local w0 = rndAxis() * rnd(0.05, 0.2)
+    if heli then
+      if why == "blast" or why == "wing" or (M and M.bladesGone) then   -- 桨叶没了：没有升力，翻着往下掉
+        o.vt, o.kw, o.kd = 190, 2e-6, 0.002
+        w0 = rndAxis() * rnd(0.8, 1.8)
+      else   -- 旋翼还在转、尾桨没了：反扭矩越转越快（到每秒 9 弧度）、旋翼还托着一点（六秒里慢慢托不住）、左右晃
+        o.vt, o.kw, o.kd = 150, 4e-6, 0.004
+        o.gk, o.gkTo, o.gkT = 0.45, 0.85, 6
+        o.yaw, o.yawMax, o.wob = ((rng() < 0.5) and -1 or 1) * 3.2, 9, 1.4
+      end
+      o.mu, o.e, o.plow = 0.6, 0.12, 0.9
+    else
+      local cl0 = 0.9 * GR / math.max(sp, 300) ^ 2   -- 被打掉那一刻的速度上，升力差不多托得住九成
+      if why == "blast" then
+        o.vt, o.cl, o.kw, o.kd = 230, 0, 3e-6, 0.0015
+        w0 = rndAxis() * rnd(1.2, 2.6)
+      elseif gone.L or gone.R then   -- 断了一边：只剩另一边的升力，往断的那边滚（左边没了往左滚）
+        o.vt, o.cl, o.kw, o.kd = 380, cl0 * 0.35, 2.4e-5, 0.005
+        o.roll = (gone.L and -1 or 1) * 2.2e-5
+      elseif why == "ko" then   -- 飞行员昏迷：飞机是好的，接着飘、掉速、机头慢慢往下栽
+        o.vt, o.cl, o.kw, o.kd = 900, cl0, 3.6e-5, 0.007
+        o.roll = (rng() - 0.5) * 2e-6
+      else   -- 着火、发动机没了：往下栽，慢慢滚
+        o.vt, o.cl, o.kw, o.kd = 700, cl0 * 0.55, 3e-5, 0.006
+        o.roll = ((rng() < 0.5) and -1 or 1) * rnd(0.15, 0.4) * 2.2e-5
+      end
+      o.mu, o.e, o.plow = 0.5, 0.15, 0.6
+    end
+    W.body = WP.new(v.cf, vel, w0, o)
   end
+  -- 残骸的地面：高度（同飞行）、法向（按高度差分）
+  G.wreckEnv = { height = function(x, z) return ground(x, z) end }   -- （放 G 上：这个函数的局部变量快到上限）
+  G.wreckEnv.normal = G.wreckPhys.normalFrom(G.wreckEnv.height)
   local function wreckMove(v, dt)
     local W, d = v.wreck, v.def
     if not W then return end
@@ -178,48 +200,67 @@ function Fly.init(G)
     if W.down then   -- 躺在地上烧：火慢慢小下去
       W.burn = (W.burn or 0) + dt
       if W.big and G.airBurnStep then G.airBurnStep(W.big, W.burn) end   -- 照坦克残骸的大火、烟柱（WreckFx），72 秒停、80 秒收掉
-      local k = math.max(0, 1 - W.burn / 15)
-      if W.fire then W.fire.Rate = 45 * k end
-      if W.smoke then W.smoke.Rate = 6 + 14 * k end
-      if W.light then W.light.Brightness = 3 * k * (0.8 + 0.2 * math.sin(os.clock() * 13)) end
+      -- 挂点上的小火舌烧十秒灭、黑烟带关掉（地上的大火、烟柱是 WreckFx 那一份）；火舌不再被风吹长
+      if W.smoke then W.smoke:on(false) end
+      if W.fire then
+        W.fire:on(W.burn < 10)
+        W.fire:speed(0, os.clock())
+      end
       return
     end
-    W.vel += V(0, -GR, 0) * dt
-    W.vel = V(W.vel.X * (1 - (W.heli and 0.35 or 0.1) * dt), W.vel.Y * (1 - 0.06 * dt), W.vel.Z * (1 - (W.heli and 0.35 or 0.1) * dt))
-    local p = v.cf.Position + W.vel * dt
-    local g = ground(p.X, p.Z)
-    if p.Y < g + 1 then   -- 砸到地上：炸开，残骸躺下、歪着
-      W.down = true
-      p = V(p.X, g + 1, p.Z)
+    local B = W.body
+    if not B then return end
+    G.wreckPhys.step(B, dt, G.wreckEnv)
+    v.cf = B.cf
+    local lk = B.cf.LookVector
+    W.yaw = math.atan2(-lk.X, -lk.Z)
+    -- 撞毁：第一下重砸（法向速度大），或者高速擦地（肚皮贴着地滑也碎了）——照坦克殉爆炸，只炸一次；残骸接着滑、翻
+    local hit = B.hit
+    if not W.crashDone and (hit or (B.contact and B.v.Magnitude > 60)) then
+      W.crashDone = true
+      local p = hit and hit.p or Vector3.new(B.cf.Position.X, ground(B.cf.Position.X, B.cf.Position.Z), B.cf.Position.Z)
+      W.hitV = hit and hit.v or B.v
       -- 用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」：照坦克殉爆炸（WreckFx G.airCrashFx），残骸接着大火、浓烟烧一分多钟
-      local B = nil
+      local Bg = nil
       if G.airCrashFx then
         local ok, res = pcall(G.airCrashFx, v, p, W)
-        if ok then B = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
+        if ok then Bg = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
         W.crashed = ok
       end
-      W.big = B
-      W.burnMax = B and 80 or 16
+      W.big = Bg
+      W.burnMax = Bg and 80 or 16
       if not W.crashed then
         if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
         if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
       end
-      v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(0.1, 0, W.heli and 0.5 or 0.2)
-      if W.h then W.h.CFrame = v.cf * (W.heli and CF(0, 0, 0) or W.hold) end
-      return
     end
-    if W.heli then
-      -- 尾桨没了：机身越转越快、机头往下栽、左右晃
-      local rate = math.min(9, 2.2 + 3.2 * W.t)
-      W.yaw += rate * dt
-      local pitch = math.max(-0.6, -(0.12 + 0.08 * W.t))
-      v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(pitch, 0, math.sin(W.t * 3) * 0.25)
-    else
-      local look = (W.vel.Magnitude > 5) and W.vel.Unit or v.cf.LookVector
-      v.cf = CFrame.lookAt(p, p + look) * CFrame.Angles(0, 0, W.t * W.spin)
-      W.yaw = math.atan2(-look.X, -look.Z)
+    -- 大火、浓烟柱跟着残骸走（滑出去的时候；落地那一下的火球、焦痕留在撞的地方）
+    if W.big and W.big.h and W.big.h.Parent then
+      local q = B.cf.Position
+      W.big.h.CFrame = CFrame.lookAt(q + V(0, 1.5, 0), q + V(0, 3, 0))
     end
-    if W.h then W.h.CFrame = v.cf * W.hold end
+    -- 停稳了（或者在地上折腾了十几秒）：躺下烧
+    if B.rest or (B.everContact and B.slideT > 14) then
+      W.down = true
+      if not W.crashDone then   -- 慢慢滑停的（没重砸过）：停下来那一下再炸
+        W.crashDone = true
+        local p = B.cf.Position
+        if G.airCrashFx then
+          local ok, res = pcall(G.airCrashFx, v, p, W)
+          if ok then W.big = res end
+          W.crashed = ok
+        end
+        W.burnMax = W.big and 80 or 16
+      end
+    end
+    -- 火舌、烟带的挂点：放在着火那块，朝向速度（火和烟往速度的反方向吹；慢下来以后按机身）；火舌按速度吹长
+    if W.h then
+      local q = (v.cf * W.hold).Position
+      local vv = B.v
+      W.h.CFrame = (vv.Magnitude > 4) and CFrame.lookAt(q, q + vv) or (v.cf * W.hold)
+      if W.fire and W.fire.on0 then W.fire:speed(vv.Magnitude, W.t) end
+      if W.smoke and W.smoke.on0 then W.smoke:speed(vv.Magnitude) end
+    end
   end
   -- 服务器收了实体以后接着演：落地烧够了再删
   G.frameConn("AirWreck", function(dt)
@@ -294,7 +335,10 @@ function Fly.init(G)
       local own = st and st.em == em and st
       local target = v.root.CFrame
       if em:GetAttribute("Wreck") then   -- 被击毁：坠落（wreckStart / wreckMove 在上面）
-        if not v.wreck then wreckStart(v, (own and own.vel) or (v.fl and v.fl.vel) or V()) end
+        if not v.wreck then   -- 初速度：自己开的按本机的飞行速度；别人的按服务器记下的被打掉那一刻的速度（WreckV），没有才按画面插值估的
+          local sv = em:GetAttribute("WreckV")
+          wreckStart(v, (own and own.vel) or ((typeof(sv) == "Vector3") and sv) or (v.fl and v.fl.vel) or V())
+        end
         wreckMove(v, dt)
       elseif own then
         v.cf = own.cf

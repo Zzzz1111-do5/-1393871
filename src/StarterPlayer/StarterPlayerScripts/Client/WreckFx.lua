@@ -431,14 +431,14 @@ function WreckFx.init(G)
     local s = part.Size
     return 7.8 * s.X * s.Y * s.Z * (part:IsA("WedgePart") and 0.5 or 1)
   end
-  local function lift(c)
+  local function lift(c, geff)
     local a = Instance.new("Attachment")
     a.Parent = c
     local vf = Instance.new("VectorForce")
     vf.Attachment0 = a
     vf.RelativeTo = Enum.ActuatorRelativeTo.World
     vf.ApplyAtCenterOfMass = true
-    vf.Force = V(0, massOf(c) * (workspace.Gravity - G_EFF), 0)
+    vf.Force = V(0, massOf(c) * (workspace.Gravity - (geff or G_EFF)), 0)
     vf.Parent = c
     return vf
   end
@@ -467,7 +467,12 @@ function WreckFx.init(G)
   end
   G.wreckSmokeTrail = smokeTrail   -- 测试用
   -- v0：带着的速度（飞机在空中炸开：碎片顺着飞机原来的速度甩出去）；nil 就是原地炸
-  local function chunks(p, R, k, n, owner, wheels, v0)
+  --   12-02（用户「飞机爆炸后不符合物理引擎」）：空中炸开的碎块按飞机那套重力（1 g，同残骸、断翼）、带空气阻力（按速度平方，
+  --   极限速度一百二十来格 / 秒：碎铁片翻着掉，很快被空气拽慢），原来按地上殉爆的 45 格 / 秒²、没有阻力；
+  --   carry：落地撞毁时顺着撞的方向带出去的速度（地上那一套往上炸，再加上它）
+  local AIR_G = (G.AD and G.AD.GRAV) or 27.5
+  local AIR_K = AIR_G / (120 * 120)
+  local function chunks(p, R, k, n, owner, wheels, v0, carry)
     n = N(n, k)
     local room = cap(n + (wheels or 0))
     n = math.min(n, room)
@@ -483,13 +488,15 @@ function WreckFx.init(G)
       chunkGroup(c)
       pcall(function() c.CustomPhysicalProperties = PhysicalProperties.new(7.8, 0.6, 0.15) end)   -- 钢：重、不怎么弹（模拟器没有这个类型）
       c.Parent = G.fxFolder or workspace
-      local vf = lift(c)
+      local vf = lift(c, v0 and AIR_G or nil)
       -- 11-28 用户给了战雷殉爆的截图：烧着的碎块往四面八方甩出一道道弧、拖着浓黑的烟——飞得更高更远（往上 50～95、往旁边 18～55 格 / 秒）
       local ang = math.random() * 6.28
       local hs = 18 + math.random() * 37
       local lv = V(math.cos(ang) * hs, 50 + math.random() * 45, math.sin(ang) * hs)
       if v0 then   -- 空中：往四面八方炸开（不只往上半边），再加上飞机的速度
         lv = V(math.cos(ang) * hs, (math.random() - 0.4) * 70, math.sin(ang) * hs) + v0
+      elseif carry then
+        lv += carry * (0.7 + 0.6 * math.random())
       end
       local av = V((math.random() - 0.5) * 18, (math.random() - 0.5) * 18, (math.random() - 0.5) * 18)
       pcall(function() c.AssemblyLinearVelocity = lv end)
@@ -511,7 +518,7 @@ function WreckFx.init(G)
           size = seq(0, big and 1.6 or 1, 1, big and 6 or 4), tr = seq(0, 0.1, 1, 1), col = cs(RGB(255, 255, 255)), rot = 20, prio = 2 })
         tr = smokeTrail(c, big)
       end
-      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT })
+      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT, air = v0 ~= nil, m = v0 and massOf(c) or nil })
       stat.chunks += 1
     end
     -- 负重轮（战雷 Drone Age：飞出去的零件里有主动轮、负重轮，拖着烟，落地还会滚）
@@ -567,6 +574,9 @@ function WreckFx.init(G)
           local pos = part.Position
           local vel = V()
           pcall(function() vel = part.AssemblyLinearVelocity end)
+          if c.air and c.vf and c.m then   -- 空中的碎块：重力抵到 1 g，再加按速度平方的空气阻力（每 0.1 秒按现在的速度重算）
+            c.vf.Force = V(0, c.m * (workspace.Gravity - AIR_G), 0) - vel * (c.m * AIR_K * vel.Magnitude)
+          end
           -- 落在房顶、车壳上的（不在地面）：慢下来半秒也算落地
           if age > 1 and vel.Magnitude < 3 then c.slow = (c.slow or 0) + 0.1 else c.slow = 0 end
           if (age > 0.3 and pos.Y < groundAt(pos) + 2.5 and vel.Y < 2) or c.slow >= 0.5 then
@@ -926,7 +936,7 @@ function WreckFx.init(G)
     if d < 1500 and liveBig < 3 then
       liveBig += 1
       task.delay(16, function() liveBig -= 1 end)
-      chunks(p, R, k, heli and 8 or 10, nil, 0, vel * 0.6)
+      chunks(p, R, k, heli and 8 or 10, nil, 0, vel)   -- 碎片带着飞机的全部速度（原来只给六成：一炸开就像被拽住）
     end
     if G.airBreakApart then pcall(G.airBreakApart, v, W) end
     if G.shake then
@@ -948,6 +958,8 @@ function WreckFx.init(G)
     local R = math.clamp(math.max(L, span) * 0.55, 14, 28)   -- 直升机（机长 44 格）24 格、战斗机二十五到二十八格：同主战坦克殉爆那一档
     local style = G.wreckStyleOverride or styleOf(v)
     stat.airCrash = (stat.airCrash or 0) + 1
+    stat.crashIds = stat.crashIds or {}
+    table.insert(stat.crashIds, tostring(v.id))   -- 测试用：哪一架砸的
     stat.lastAirCrashR = R
     stat.style[style] = (stat.style[style] or 0) + 1
     stat.last = style
@@ -958,7 +970,8 @@ function WreckFx.init(G)
     if d < 1500 and liveBig < 3 then
       liveBig += 1
       task.delay(16, function() liveBig -= 1 end)
-      chunks(p, R, k, 12, v.model, 0)
+      local hv = W and W.hitV   -- 撞地那一刻的速度：碎块顺着往前甩（一头扎下去的、擦地滑的都往前）
+      chunks(p, R, k, 12, v.model, 0, nil, hv and V(hv.X, 0, hv.Z) * 0.35 or nil)
     end
     local base = CF(p) * CFrame.Angles(0, (W and W.yaw) or 0, 0)
     if v.M and v.M.model then cookOff(v, base, L * 0.7, span * 0.5, 1.5, k, d) end

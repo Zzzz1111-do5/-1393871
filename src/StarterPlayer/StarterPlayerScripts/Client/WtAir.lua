@@ -20,6 +20,8 @@ local WtAir = {}
 function WtAir.init(G)
   local AD = require(RS:WaitForChild("AirDefs"))
   local AM = require(script.Parent:WaitForChild("AirModels"))
+  local WP = require(RS:WaitForChild("WreckPhys"))   -- 断下来的机翼、桨叶：同残骸一套刚体物理（12-02）
+  local AF = require(script.Parent:WaitForChild("AirFire")).new(G)   -- 着火、冒烟、漏油：连续的火舌和烟带（12-02「跟战雷做到一样」）
   local V, UD2, V2 = Vector3.new, UDim2.new, Vector2.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -77,28 +79,31 @@ function WtAir.init(G)
   local function build(v)
     local M, d = v.M, v.def
     local S = { M = M, fire = {}, smoke = {}, haze = {}, dark = {}, side = {} }
-    -- 每个喷口一组：火、着火的黑烟、轻伤的淡灰烟、重伤 / 熄火的深灰烟（喷口往后半个喷口直径，烟不从机身里冒出来）
+    -- 每个喷口一组（喷口往后半个喷口直径，烟不从机身里冒出来）：火舌、着火的浓黑烟带、轻伤的淡灰烟带、重伤 / 熄火的深灰烟带——
+    --   12-02（用户「包括着火啥的」「跟战雷做到一样」）原来都是留在原地的粒子，飞起来是一颗颗断开的火球、一串珠子；
+    --   现在是 AirFire.lua 的火舌（锁在挂点上往后吹，速度越快越长）和 Trail 烟带（多快都连成一整条，黑烟在空中挂十几秒）
     for _, nz in ipairs(AM.nozzles and AM.nozzles(M) or { { p = V(0, 0, d.L * 0.4), r = 0.8 } }) do
       local r = math.max(0.4, nz.r)
       local m = mount(M, CF(nz.p + V(0, 0, r)))
-      table.insert(S.fire, emitter(m, FIRE, RGB(255, 150, 60), { r * 3.2, r * 0.6 }, { 0.25, 0.5 }, 60, 0.9))
-      table.insert(S.smoke, emitter(m, SMOKE, RGB(40, 38, 36), { r * 3, r * 13 }, { 2.5, 4.5 }, 30))
-      table.insert(S.haze, emitter(m, SMOKE, RGB(176, 178, 180), { r * 1.4, r * 6 }, { 1.2, 2.2 }, 10))
-      table.insert(S.dark, emitter(m, SMOKE, RGB(74, 72, 70), { r * 2.2, r * 10 }, { 2, 3.6 }, 22))
+      table.insert(S.fire, AF.fire(m, r * 1.3))
+      table.insert(S.smoke, AF.trail(m, "smoke", r * 1.6))
+      table.insert(S.haze, AF.trail(m, "haze", r * 1.2))
+      table.insert(S.dark, AF.trail(m, "dark", r * 1.4))
       table.insert(S.side, (nz.p.X < -0.1) and "L" or ((nz.p.X > 0.1) and "R" or false))   -- 双发：这个喷口是哪一台（服务器 engL / engR）
     end
-    for _, pe in ipairs(S.haze) do pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) end
     local wingX = (d.W or 20) * 0.28
-    S.leakL = emitter(mount(M, CF(-wingX, 0, 0)), SMOKE, RGB(236, 240, 244), { 1.2, 5 }, { 1.2, 2.2 }, 40)
-    S.leakR = emitter(mount(M, CF(wingX, 0, 0)), SMOKE, RGB(236, 240, 244), { 1.2, 5 }, { 1.2, 2.2 }, 40)
+    S.leakL = AF.trail(mount(M, CF(-wingX, 0, 0)), "leak", 1)   -- 漏油：机翼上一条白色油雾
+    S.leakR = AF.trail(mount(M, CF(wingX, 0, 0)), "leak", 1)
     return S
   end
   local function setOn(pe, on)
     if pe == nil then return end
     if typeof(pe) == "Instance" then
       if pe.Enabled ~= on then pe.Enabled = on end
+    elseif pe.on then   -- AirFire 的一份（火舌 / 烟带）
+      pe:on(on)
     else   -- 每个喷口一个：一组
-      for _, x in ipairs(pe) do if x.Enabled ~= on then x.Enabled = on end end
+      for _, x in ipairs(pe) do setOn(x, on) end
     end
   end
   -- 发动机那块的血（WtaP 里 eng 那一位，0～9；没有就 9）；双发（8 块：wingL, wingR, tail, engL, engR…）取伤得重的那台
@@ -277,7 +282,9 @@ function WtAir.init(G)
     local ok, h = pcall(function() return Map and AD.ground(Map, p.X, p.Z) end)
     return (ok and type(h) == "number") and h or -1e9
   end
-  -- o（可选）：vel 甩出去的速度、spin 翻滚、noSmoke 不拖烟（桨叶）
+  local DENV = { height = function(x, z) return groundAt(V(x, 0, z)) end }
+  DENV.normal = WP.normalFrom(DENV.height)
+  -- o（可选）：vel 甩出去的速度、spin 翻滚、noSmoke 不拖烟（桨叶）、vt 极限速度
   local function spawnDebris(list, v, side, o)
     if #list == 0 then return end
     o = o or {}
@@ -298,21 +305,39 @@ function WtAir.init(G)
       if s.X * s.Y * s.Z > bigV then big, bigV = x.p, s.X * s.Y * s.Z end
     end
     m.Parent = workspace
-    if big and not o.noSmoke then   -- 断口那头拖油雾、烟（几秒后淡掉）
-      local att = Instance.new("Attachment")
-      att.Parent = big
-      local sx = (side == "L") and 1 or -1   -- 断口在靠机身那边
-      att.Position = big.CFrame:PointToObjectSpace(big.Position + cf0.RightVector * sx * big.Size.X * 0.4)
-      local pe1 = emitter(att, SMOKE, RGB(236, 240, 244), { 1.5, 6 }, { 1, 2 }, 40)
-      local pe2 = emitter(att, SMOKE, RGB(60, 56, 52), { 2, 9 }, { 2, 3.5 }, 18)
-      pe1.Enabled, pe2.Enabled = true, true
-      task.delay(4, function() pe1.Enabled = false end)
-      task.delay(7, function() pe2.Enabled = false end)
+    if big and not o.noSmoke then   -- 断口那头拖油雾、黑烟（连续的烟带，12-02；几秒后停）
+      local t1 = AF.trail(big, "leak", 1.3)
+      local t2 = AF.trail(big, "dark", 1.5)
+      t1:on(true)
+      t2:on(true)
+      task.delay(4, function() t1:on(false) end)
+      task.delay(7, function() t2:on(false) end)
     end
     local sgn = (side == "L") and -1 or 1
     local vel = o.vel or ((v.vel or V()) + cf0.RightVector * sgn * 16 + cf0.UpVector * 6)
     local spin = o.spin or V((math.random() - 0.5) * 2, (math.random() - 0.5) * 1.5, -sgn * (2.5 + math.random() * 2.5))
-    table.insert(debris, { m = m, plist = plist, rel = rel, cf = piv, vel = vel, spin = spin, t = 0, clist = {} })
+    -- 这一截的外形：各零件八个角在 piv 坐标里的包围盒——物理按它的八个角碰地、按它算转动惯量（12-02「飞机爆炸后不符合物理引擎」：
+    --   原来按一次方阻力飘、固定转速转，落地那一帧钉死；现在同残骸一套：平板翻滚阻力大、落地弹两下、刨着滑、翻个身停下）
+    local mn, mx = V(1e9, 1e9, 1e9), V(-1e9, -1e9, -1e9)
+    for k, x in ipairs(list) do
+      local hs = x.p.Size * 0.5
+      for _, sx in ipairs({ -1, 1 }) do
+        for _, sy in ipairs({ -1, 1 }) do
+          for _, sz in ipairs({ -1, 1 }) do
+            local q = rel[k] * V(hs.X * sx, hs.Y * sy, hs.Z * sz)
+            mn = V(math.min(mn.X, q.X), math.min(mn.Y, q.Y), math.min(mn.Z, q.Z))
+            mx = V(math.max(mx.X, q.X), math.max(mx.Y, q.Y), math.max(mx.Z, q.Z))
+          end
+        end
+      end
+    end
+    local size = V(math.max(0.3, mx.X - mn.X), math.max(0.2, mx.Y - mn.Y), math.max(0.3, mx.Z - mn.Z))
+    local mid = (mn + mx) * 0.5
+    local cs = {}
+    for _, c in ipairs(WP.boxCorners(size)) do table.insert(cs, c + mid) end
+    local body = WP.new(piv, vel, piv:VectorToWorldSpace(spin), { corners = cs, inertia = size, g = GRAV, vt = o.vt or 75, kd = 0.003,
+      mu = 0.6, e = 0.25, plow = 1.2, hard = 1e9 })
+    table.insert(debris, { m = m, plist = plist, rel = rel, cf = piv, vel = vel, spin = spin, t = 0, clist = {}, body = body })
   end
   local function stepDebris(dt)
     for i = #debris, 1, -1 do
@@ -322,16 +347,11 @@ function WtAir.init(G)
         D.m:Destroy()
         table.remove(debris, i)
       elseif not D.landed then
-        -- 一截机翼：阻力大（翼面迎着风翻滚），掉得比飞机慢，横着飘
-        D.vel += V(0, -GRAV, 0) * dt
-        D.vel *= math.max(0, 1 - 0.45 * dt)
-        local p = D.cf.Position + D.vel * dt
-        local gy = groundAt(p)
-        if p.Y < gy + 0.5 then
-          p = V(p.X, gy + 0.5, p.Z)
-          D.landed = true
-        end
-        D.cf = CF(p) * (D.cf - D.cf.Position) * CFrame.Angles(D.spin.X * dt, D.spin.Y * dt, D.spin.Z * dt)
+        -- 一截机翼 / 一片桨叶：平板翻滚，阻力大（极限速度七十来格 / 秒），掉得比机身慢；落地弹、滑、翻个身停下
+        WP.step(D.body, dt, DENV)
+        D.cf = D.body.cf
+        D.vel = D.body.v
+        if D.body.rest or (D.body.everContact and D.body.slideT > 6) then D.landed = true end
         for k, r in ipairs(D.rel) do D.clist[k] = D.cf * r end
         workspace:BulkMoveTo(D.plist, D.clist, Enum.BulkMoveMode.FireCFrameChanged)
       elseif D.t > 16 then   -- 落地躺一会儿，淡掉
@@ -364,9 +384,14 @@ function WtAir.init(G)
           local out = cf.Position - hub
           out = V(out.X, 0, out.Z)
           out = (out.Magnitude > 0.1) and out.Unit or V(math.random() - 0.5, 0, math.random() - 0.5).Unit
+          -- 桨叶甩出去：带着机身的速度 + 桨叶中段在桨盘里的切向速度（按画面上看到的转速）+ 一点往外
+          local upv = (v.cf and v.cf.UpVector) or V(0, 1, 0)
+          local rr = (cf.Position - hub).Magnitude
+          local tang = upv:Cross(out)
+          local om = ((RD and RD.rpm) or 290) / 60 * math.pi * 2 * 0.3
           spawnDebris({ { p = q, cf = cf } }, v, "R", {
-            vel = v0 * 0.8 + out * (35 + math.random() * 25) + V(0, 10 + math.random() * 15, 0),
-            spin = V((math.random() - 0.5) * 6, (math.random() - 0.5) * 14, (math.random() - 0.5) * 6), noSmoke = true })
+            vel = v0 + tang * (om * rr * 0.5) + out * (15 + math.random() * 10) + V(0, 6 + math.random() * 8, 0),
+            spin = V((math.random() - 0.5) * 6, (math.random() - 0.5) * 14, (math.random() - 0.5) * 6), noSmoke = true, vt = 90 })
         elseif ok and q then
           q:Destroy()
         end
@@ -380,14 +405,21 @@ function WtAir.init(G)
       local gone = M.wingGone or {}
       if gone.L or gone.R then return end
       local want = v.em and v.em:GetAttribute("WtaWing")   -- 最后那一下打断的是哪边（服务器 WtAir），没有就随机一边
-      local side = (want == "L" or want == "R") and want or ((math.random() < 0.5) and "L" or "R")
-      local list = AM.breakWing(M, side)
-      if near then
-        local sgn = (side == "L") and -1 or 1
-        local cf0 = v.cf or CFrame.new()
-        spawnDebris(list, v, side, { vel = v0 * 0.85 + cf0.RightVector * sgn * 22 + cf0.UpVector * 12 })
-      else
-        for _, x in ipairs(list) do x.p:Destroy() end
+      local rnd = WP.rng(WP.seedOf(v.id or 1))   -- 按实体编号定：每台客户端断的一样
+      local side = (want == "L" or want == "R") and want or ((rnd() < 0.5) and "L" or "R")
+      -- 战雷里空中大爆炸常常两边都断（12-02「跟战雷做到一样」）：四成多的机会另一边也断开甩出去——机身没了两边的升力，纯翻滚着掉
+      local sides = { side }
+      if rnd() < 0.45 then table.insert(sides, (side == "L") and "R" or "L") end
+      local cf0 = v.cf or CFrame.new()
+      for k, sd in ipairs(sides) do
+        local list = AM.breakWing(M, sd)
+        if near then
+          local sgn = (sd == "L") and -1 or 1
+          -- 带着飞机的全部速度（原来只给八成五：一断开就像被拽住）+ 往外、往上甩一点（第二边晚一点、轻一点）
+          spawnDebris(list, v, sd, { vel = v0 + cf0.RightVector * sgn * (k == 1 and 22 or 16) + cf0.UpVector * (k == 1 and 12 or 7) })
+        else
+          for _, x in ipairs(list) do x.p:Destroy() end
+        end
       end
     end
   end
@@ -410,7 +442,11 @@ function WtAir.init(G)
         local ed = wreck and 9 or engDigit(em)   -- 0 打坏、1～3 重伤、4～6 轻伤
         local hurt = ed <= 6
         local pos = v.cf and v.cf.Position or (v.root and v.root.CFrame.Position) or cp
-        local near = (pos - cp).Magnitude < NEAR
+        local dist = (pos - cp).Magnitude
+        local near = dist < NEAR
+        local seen = dist < NEAR * 3   -- 烟带远处也看得见（战雷几公里外就能看到一条黑烟）；火舌只画近处的
+        local own = G.fly and G.fly.em == em and G.fly or nil
+        local sp = (own and own.vel and own.vel.Magnitude) or (v.fl and v.fl.vel and v.fl.vel.Magnitude) or 0
         -- 断翼：那边外翼消失、掉下去（远处的只藏不掉）；落地修好了（WtaWing 清掉）外翼回来；成了残骸的不再变
         local wingA = em:GetAttribute("WtaWing")
         local gone = v.M.wingGone
@@ -421,7 +457,7 @@ function WtAir.init(G)
           for sd in pairs(gone) do AM.restoreWing(v.M, sd) end
         end
         local S = fx[v]
-        if (fire or leak or hurt) and near and (not S or S.M ~= v.M) then
+        if (fire or leak or hurt) and seen and (not S or S.M ~= v.M) then
           S = build(v)
           fx[v] = S
         end
@@ -436,26 +472,25 @@ function WtAir.init(G)
             local di = (sd == "L") and dL or ((sd == "R") and dR or math.min(dL, dR))
             local fi = fire and (fe == nil or fe == sd)
             setOn(S.fire[i], fi and near)
-            setOn(S.smoke[i], fi and near)
-            setOn(S.haze[i], near and not fi and di >= 4 and di <= 6)
-            setOn(S.dark[i], near and not fi and di <= 3)
+            setOn(S.smoke[i], fi and seen)
+            setOn(S.haze[i], seen and not fi and di >= 4 and di <= 6)
+            setOn(S.dark[i], seen and not fi and di <= 3)
           end
         elseif S then
           setOn(S.fire, fire and near)
-          setOn(S.smoke, fire and near)
-          setOn(S.haze, near and not fire and ed >= 4 and ed <= 6)
-          setOn(S.dark, near and not fire and ed <= 3)
-          -- 着火的火苗一闪一闪（不是一直一样大）；熄火的黑烟淡一点（没有排气推着）
-          if fire and near then
-            local k = 0.75 + 0.35 * math.sin(os.clock() * 17 + #S.fire) + 0.15 * math.sin(os.clock() * 41)
-            for _, pe in ipairs(S.fire) do pe.Rate = 60 * k end
-          end
-          if ed == 0 then for _, pe in ipairs(S.dark) do pe.Rate = 12 end
-          else for _, pe in ipairs(S.dark) do pe.Rate = 22 end end
-          -- 漏油：被打的那边机翼（不知道哪边就两边都冒一点）
+          setOn(S.smoke, fire and seen)
+          setOn(S.haze, seen and not fire and ed >= 4 and ed <= 6)
+          setOn(S.dark, seen and not fire and ed <= 3)
+        end
+        if S then
+          -- 火舌按空速吹长（慢的时候短、一团；飞得快拉成一长条）、火光一闪一闪；黑烟团按速度加密
+          local t = os.clock()
+          for _, f in ipairs(S.fire) do if f.on0 then f:speed(sp, t) end end
+          for _, s2 in ipairs(S.smoke) do if s2.on0 then s2:speed(sp) end end
+          -- 漏油：被打的那边机翼（不知道哪边就两边都冒一点；双发的也一样）
           local wing = em:GetAttribute("WtaWing")
-          setOn(S.leakL, leak and near and wing ~= "L")
-          setOn(S.leakR, leak and near and wing ~= "R")
+          setOn(S.leakL, leak and seen and wing ~= "L")
+          setOn(S.leakR, leak and seen and wing ~= "R")
         end
       end
     end

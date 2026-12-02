@@ -119,12 +119,11 @@ check(ting and math.abs((ting.s[1] + ting.s[2]) / 2 - 0.728) < 0.01, "铁砧放�
 local ring = LK[4]
 check(ring and ring.echo and ring.reg and ring.reg[2] >= 0.99, "工字钢余振截满 1 秒、带一点回声")
 R.run(1)
-R.as("client", function() C.killFxMark("headkill") end)
+R.as("client", function() C.killFxMark("kill") end)
 local LI = ids(SN.last)
 local hasI = {}
 for _, x in ipairs(LI) do for k in pairs(keyOf[x.id] or {}) do hasI[k] = true end end
-check(#LI == 5 and not hasI.killBoom and hasI.hitBody, "打死步兵轻一档：没有金属罐那一记，盾牌那一下放慢当「噗」")
-check(LI[2] and LI[2].s[2] < 1, "「噗」放慢了（" .. tostring(LI[2] and LI[2].s[2]) .. "）")
+check(#LI == 5 and hasI.killBoom and hasI.killRing, "别的击毁也是同一套（这游戏没有步兵，不分档）")
 R.as("client", function() C.streakSnd() end)
 local LS = ids(SN.last)
 check(#LS == 2 and from(LS[1], "killTing") and LS[1].delay > 0.1 and LS[2].delay > LS[1].delay, "连杀：铁砧接着往上两声")

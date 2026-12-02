@@ -171,15 +171,11 @@ function KillFx.init(G)
     local k = (dt < 0.16) and 0.7 or 1
     if not play(layers({ { "hitBody", 1, k }, { "hitTink", 1, k } }), 2, nil) and G.playSound then G.playSound("hit") end
   end
-  -- 击毁：车辆、工事（heavy）是金属罐里的「咚」+ 低频冲击 +「哐」+ 工字钢「铛——」+ 往上五度的铁砧「叮」；打死步兵轻一档
-  local function killSnd(heavy)
+  -- 击毁（车辆、飞机、工事——这游戏没有步兵，用户 12-02「这游戏压根没步兵」：不再分步兵那一档）：
+  --   金属罐里的「咚」+ 低频冲击 +「哐」+ 工字钢「铛——」+ 往上五度的铁砧「叮」
+  local function killSnd()
     SN.t = os.clock()
-    if heavy then
-      play(layers({ { "killBoom" }, { "killSub" }, { "killClang" }, { "killRing" }, { "killTing", 1, 1, delay = 0.07 } }), 4, "killConfirm")
-    else
-      play(layers({ { "killSub", 1, 0.75 }, { "hitBody", 0.74, 1.36 }, { "killClang", 1.05, 0.78 },
-        { "killRing", 1, 0.9, reg = { 0, 0.6 }, fade = 0.35 }, { "killTing", 1, 0.84, delay = 0.07 } }), 4, "killConfirm")
-    end
+    play(layers({ { "killBoom" }, { "killSub" }, { "killClang" }, { "killRing" }, { "killTing", 1, 1, delay = 0.07 } }), 4, "killConfirm")
   end
   -- 连杀横幅（Juice.lua）：接着击毁那两声往上——铁砧再高到工字钢的八度（0.97 倍：3107 赫兹 = 1555 × 2）、大十度（1.21 倍：3876 ≈ 1555 × 2.5）
   function G.streakSnd()
@@ -202,7 +198,7 @@ function KillFx.init(G)
     M.head = string.find(kind, "head") ~= nil
     step()
     if M.kill then
-      killSnd(kind == "vkill" or kind == "fkill")
+      killSnd()
     else
       hitSnd()
     end
