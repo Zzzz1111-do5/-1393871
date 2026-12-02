@@ -1150,6 +1150,17 @@ def("Terrain", "BasePart", {
   WaterColor = { T.Color3, newC3(0.05, 0.33, 0.36) }, WaterTransparency = { T.number, 0.3 }, WaterReflectance = { T.number, 1 },
   WaterWaveSize = { T.number, 0.15 }, WaterWaveSpeed = { T.number, 10 },
 }, { noCreate = true, methods = {
+  -- 材质颜色（服务器开服 World.lua 设、客户端 Settings.lua 本机调「交战区沙色」）：按材质名记
+  SetMaterialColor = function(self, mat, c)
+    if typeof(mat) ~= "EnumItem" or typeof(c) ~= "Color3" then error("SetMaterialColor(Enum.Material, Color3)", 2) end
+    rawset(self, "_matCol", rawget(self, "_matCol") or {})
+    self._matCol[mat.Name] = c
+  end,
+  GetMaterialColor = function(self, mat)
+    if typeof(mat) ~= "EnumItem" then error("GetMaterialColor(Enum.Material)", 2) end
+    local t = rawget(self, "_matCol")
+    return (t and t[mat.Name]) or newC3(0.56, 0.49, 0.37)
+  end,
   WriteVoxels = function(_, region, res, mats, occ)
     if typeof(region) ~= "Region3" or res ~= 4 or type(mats) ~= "table" or type(occ) ~= "table" then error("WriteVoxels(Region3, 4, 材质表, 占有率表) 参数不对", 2) end
     local sx, sy, sz = #mats, #(mats[1] or {}), #((mats[1] or {})[1] or {})

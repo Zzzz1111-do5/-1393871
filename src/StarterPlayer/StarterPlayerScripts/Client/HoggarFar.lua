@@ -1311,6 +1311,8 @@ function HoggarFar.init(G)
       -- 训练场：照体素地形当时的材质颜色（服务器开服 SetMaterialColor 设的那套），和体素那片接得上
       if HT.liveColors and okM and m then
         local okC, cc = pcall(function() return workspace.Terrain:GetMaterialColor(m) end)
+        -- 沙色本机调过（Settings.lua 的「交战区沙色」：只为体素压深，零件这边要的是服务器设的原色）：沙子用调之前的
+        if name == "Sand" and G.sandBase then okC, cc = true, G.sandBase end
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
