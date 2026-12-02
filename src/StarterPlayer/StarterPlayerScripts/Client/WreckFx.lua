@@ -142,12 +142,14 @@ function WreckFx.init(G)
     local R = 14 * q
     local a = v == "A"
     -- 车上往上冲：阻力小一点、往上快一点，火冲出去的高度比一团火大，看着是一根往上冒的火柱（不是一个胀开的球）
-    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = a and { R * 0.6, R * 1.6 } or { R * 1.0, R * 2.6 }, spread = a and 180 or 45, drag = a and 5 or 2.6,
-      acc = V(0, R * (a and 0.8 or 1.4), 0), rot = 90,
-      size = a and seq(0, R * 0.6, 0.3, R * 1.2, 1, R * 1.45) or seq(0, R * 0.5, 0.3, R * 1.0, 1, R * 1.25), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
-      col = cs(0, FIRE_WHITE, 0.32, RGB(255, 238, 196), 0.55, RGB(255, 172, 72), 0.8, RGB(170, 64, 26), 1, RGB(70, 36, 22)),
+    -- 12-02 用户（战雷截图）「爆炸窜出来的是大面积不规则的这种东西 应该不是烟」：主体是一大团翻滚的亮火云——
+    --   一团团火从车身上一大片范围里往上、往外涌（散得开、速度不一），胀得大、亮得久（白黄的芯 → 橙 → 暗橙），慢慢淡掉，不是一根细火柱
+    return { tex = TX.CORE, life = { 1.1, 2.1 }, spd = a and { R * 0.5, R * 1.6 } or { R * 0.5, R * 2.0 }, spread = a and 180 or 62, drag = a and 4.5 or 2.4,
+      acc = V(0, R * (a and 0.7 or 1.0), 0), rot = 70,
+      size = a and seq(0, R * 0.7, 0.25, R * 1.5, 1, R * 1.9) or seq(0, R * 0.6, 0.25, R * 1.35, 1, R * 1.8), tr = seq(0, 0, 0.45, 0.12, 0.75, 0.45, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
+      col = cs(0, FIRE_WHITE, 0.25, RGB(255, 240, 200), 0.5, RGB(255, 186, 90), 0.78, RGB(214, 104, 40), 1, RGB(120, 70, 44)),
       le = 0.95, li = 0, bright = 4, z = 3, shape = a and { "Sphere", "Volume", "Outward" } or nil,
-      box = a and V(R * 0.8, R * 0.8, R * 0.8) or V(R * 0.9, R * 0.3, R * 0.9), prio = 1 }
+      box = a and V(R * 0.9, R * 0.9, R * 0.9) or V(R * 1.5, R * 0.5, R * 1.5), prio = 1 }
   end)
   VL.def("wHeart", function(q)   -- A1′ 白热的芯（用户 11-28「战雷的火中心偏白」）：火球正中几团叠加发光的白光，比火球芯活得久一点，慢慢转金黄、淡掉
     local R = 14 * q
@@ -175,10 +177,12 @@ function WreckFx.init(G)
     local R = 14 * q
     return { tex = TX.SMOKE, life = { 5, 12 }, spd = { R * 0.3, R * 1.4 }, spread = (v == "A") and 180 or 65, drag = 1.9, acc = V(0, R * 0.3 + 2.5, 0), wind = true, rot = 22, wup = true,
       box = (v ~= "A") and V(R * 0.9, R * 0.3, R * 0.9) or nil,
-      size = seq(0, R * 0.5, 0.2, R * 1.15, 1, R * 2.1), tr = seq(0, 1, 0.05, 0.16, 0.4, 0.34, 0.75, 0.66, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
+      size = seq(0, R * 0.5, 0.2, R * 1.15, 1, R * 2.1), tr = seq(0, 1, 0.05, 0.16, 0.4, 0.34, 0.75, 0.66, 1, 1), col = cs(RGB(170, 164, 156), RGB(204, 200, 194)), z = 1, prio = 2 }   -- 12-02：外圈是浅灰白的烟（截图），不是黑的
   end)
-  VL.def("wSpark", function()   -- A4 火星：往四周上方撒，顺着飞的方向拉成线，带重力落
-    return { tex = TX.GLOW, life = { 0.9, 2.2 }, spd = { 30, 85 }, spread = 70, drag = 0.6, acc = V(0, -28, 0),
+  -- 12-02 用户「火花目前是横着出来的」：原来往上 ±70° 撒、速度慢——大半斜着往两边飞再掉下来，看着是横的；
+  --   改成主要往上喷（±32°）、快，飞高了再拉着弧落下来
+  VL.def("wSpark", function()   -- A4 火星：往上方撒，顺着飞的方向拉成线，带重力落
+    return { tex = TX.GLOW, life = { 1.0, 2.2 }, spd = { 50, 130 }, spread = 32, drag = 0.7, acc = V(0, -32, 0),
       size = seq(0, 0.5, 1, 0.15), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 232, 170), RGB(255, 150, 70)), le = 1, li = 0, bright = 3,
       vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
   end, true)
@@ -324,20 +328,21 @@ function WreckFx.init(G)
       local out = V(math.cos(sa), 0, math.sin(sa))
       local side = at + out * (R * xr(0.3, 0.5)) + V(0, R * xr(0, 0.15), 0)
       local sup = jit((UP + out * 0.6).Unit, 12)
-      VL.emit("wHeart", q, CF(at + V(0, R * 0.15, 0)), N(4 * m, k))
-      VL.emit("wCore", q, upCF(at, up), N(6.5 * m, k))
-      VL.emit("wCore", q, upCF(side, sup), N(3.5 * m, k))
+      VL.emit("wHeart", q, CF(at + V(0, R * 0.15, 0)), N(5 * m, k))
+      -- 火云：主团 + 边上一团 + 两三团大小不一、方向各歪的小团——整团火一边鼓一边凹、不对称（12-02「大面积不规则」）
+      VL.emit("wCore", q, upCF(at, up), N(10 * m, k))
+      VL.emit("wCore", q * xr(0.8, 1.0), upCF(side, sup), N(6 * m, k))
+      for _ = 1, 2 + ((math.random() < 0.5) and 1 or 0) do
+        local oa = xr(0, 2 * math.pi)
+        local o2 = at + V(math.cos(oa), 0, math.sin(oa)) * (R * xr(0.2, 0.6)) + V(0, R * xr(0, 0.3), 0)
+        VL.emit("wCore", q * xr(0.55, 0.85), upCF(o2, jit((UP + V(math.cos(oa), 0, math.sin(oa)) * xr(0.2, 0.7)).Unit, 10)), N(4 * m, k))
+      end
       VL.emit("wFire", q, upCF(at, up), N(12.5 * m, k))
       VL.emit("wFire", q, upCF(side, sup), N(6.5 * m, k))
-      -- 黑烟分成大小不一的两三团、各自歪一点（不再一根规整的烟柱）
-      VL.emit("wSoot", q, upCF(at + V(0, R * 0.2, 0), up), N(7 * m, k))
-      VL.emit("wSoot", q * xr(0.6, 0.85), upCF(side + V(0, R * 0.1, 0), sup), N(4 * m, k))
-      if math.random() < 0.6 then
-        local oa = la + xr(-1.2, 1.2)
-        local o2 = at + V(math.cos(oa), 0, math.sin(oa)) * (R * xr(0.2, 0.45))
-        VL.emit("wSoot", q * xr(0.5, 0.75), upCF(o2, jit(UP, 22)), N(3 * m, k))
-      end
-      VL.emit("wEdge", q, upCF(at + V(0, R * 0.2, 0), up), N(4 * m, k))
+      -- 烟只在火云外面一圈、浅灰白（截图），黑烟少很多
+      VL.emit("wSoot", q * xr(0.6, 0.8), upCF(at + V(0, R * 0.3, 0), up), N(3 * m, k))
+      VL.emit("wEdge", q, upCF(at + V(0, R * 0.2, 0), up), N(5 * m, k))
+      VL.emit("wEdge", q * xr(0.6, 0.85), upCF(side + V(0, R * 0.1, 0), sup), N(3 * m, k))
     end
     if style == "C" then   -- 连爆：两三下，隔 0.15～0.3 秒，位置在车里错开（后几下的闪光不另点大灯：一盏小的）
       local nb = G.wreckBlastsOverride or (2 + ((math.random() < 0.5) and 1 or 0))
