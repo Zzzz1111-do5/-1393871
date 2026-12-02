@@ -239,9 +239,14 @@ function TankHud.init(G)
   selfIc.ZIndex = 23
   selfIc.Visible = false
   local selfArt, arrowSaved = nil, nil
-  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」
+  local arrowRef = nil
+  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」（找到一次记住：开飞机时每帧都要，原来每帧把小地图框里的子元素翻一遍）
+    if arrowRef and arrowRef.Parent == box then return arrowRef end
     for _, c in ipairs(box:GetChildren()) do
-      if c:IsA("TextLabel") and c.Text == "▲" then return c end
+      if c:IsA("TextLabel") and c.Text == "▲" then
+        arrowRef = c
+        return c
+      end
     end
   end
   -- 小地图挪到左下（开坦克）/ 左上（开飞机）变圆 / 恢复
@@ -360,7 +365,7 @@ function TankHud.init(G)
       local ar = hubArrow(box)
       if ar and selfArt then
         if arrowSaved == nil then arrowSaved = ar.TextTransparency end
-        ar.TextTransparency = 1
+        if ar.TextTransparency ~= 1 then ar.TextTransparency = 1 end
       end
     else
       if cone.Visible then cone.Visible = false end
