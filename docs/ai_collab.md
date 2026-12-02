@@ -1441,3 +1441,18 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **Optics.lua** 现生成按时间让帧（`slice()`：每帧 ≤ 1.5 毫秒；unb64 每 1024 组、顶点 / 三角形每 128 个、像素每 4096 个看一次表）。spikes.lua 开坦克时它一下几十毫秒（模拟器）
   - **TankHud**：小地图「▲」记住（原来开飞机每帧 GetChildren 翻一遍）
   - **新排查工具 `tools/mock/leaks.lua "[秒] [ground=1] [heli=1]"`**：长时间跑，每 10 秒记 workspace 各顶层文件夹、PlayerGui 的实例数和 Lua 内存，列出一直在涨的
+- **G 第四十三包（12-02 上午）**
+  - **HoggarFar 太阳挪了只重新上色**：`sunNow` 太阳转过 4° 左右 `st.shadeSeq += 1`，扫一遍把拼好的格子排队——原来走 `cellBuild` / `cellBuildFar` 整格重拼
+    （tri、setW 改 Size、BulkMoveTo 原地挪），几何一点没变。现在 `enqueue(cell, true)` 记 `cell.recol`，work 里走 `cellRecolor`（用 `cell.h`、`cell.d` 算 `triColor`）/
+    `cellRecolorFar`（`farPlane` 同一版 `FAR.seq`），只改颜色；别的原因排的 `enqueue(cell)` 会把 `recol` 清掉、照旧整格拼。新测试 `tools/mock/farshade.lua`：
+    太阳挪 10° 只上色 1344 格、零件位置大小一块没动，再用 `G.hoggarFarRebuildAll()` 整格重拼一遍，10456 块零件颜色一样
+  - **HoggarFar 接缝**（上一包 `voxRe` 漏了）：`planLevel` 记 `lev.anyCh`（新拼、收掉、沉不沉换了）；块到没到只重排时，粗一圈 `anyCh` 了，细一圈带 force 重新对缝。
+    一局拼的格子 27098 → 27146（原来 31550）
+  - **HoggarFar** `reap` 只看 `dyingSet`（按圈分开、照原来的先后），一局拼的格子数不变；`voxStep` 每 4 秒复用原表按 512 格分桶重排（`voxOrder`）
+  - **服务器**：`MapHoggar.segBlocked` 先看线段范围（pad + 60）的格子里有没有石头，没有就不挡（六万条随机线段对照一样；服务器纯脚本里原来 38% 在这）；
+    `WtMatch.sightOf(team, 8)` 每 8 条射线让一帧（测试调 `G.wtSightOf` 不让）；World 的 `voxArrays` 最多存 40 种形状；Armor / Drive 车底 3×3 取点的常量表提出来
+  - **测试**：`aitank.lua` 原来用测试脚本自己的 `os.clock`（真 CPU 时间）量「第一炮多久」——代码一快、机器一忙就误报，改成 `R.clock()`（稳定 2.8 秒）。
+    **写新测试时注意：测试脚本里的 `os.clock` 是真 CPU 时间，游戏代码里的 `os.clock` 才是模拟时间**
+  - **撤回的**：机库时后台写地形 25 → 40 毫秒——拿不准 Studio「开始」时服务器和客户端的脚本是并行还是轮流跑（轮流的话机库会掉帧），收益又小
+  - **排查工具**：`perf_hoggar` 加 `ground=1`、`side=server|client`、`top=N`；perfkit 报告加射线（每秒几条、平均多长、按代码行）；`perf_hangar.lua`；`heapdiff.lua`（两次快照比游戏的 Lua 表）。
+    heapdiff 飞 60 秒：游戏自己的表没有泄漏，涨的都是有上限的缓存

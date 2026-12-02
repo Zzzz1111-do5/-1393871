@@ -3015,7 +3015,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 07:00 ef9885d"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 08:05 9d7e126"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -36148,6 +36148,21 @@ Map.ROCK_N = #ROCKS
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)
+  -- 12-02 卡顿排查（服务器上电脑车寻路每步都问，原来是服务器脚本里最热的一处）：先看这条线段的范围（加上 pad 和石头最大占地 60——同 rockAt 找的范围）
+  --   碰到的格子里有没有石头，一块都没有就不挡（交战区大部分地方是这样），不用沿线一步步问；结果和原来一样
+  local m = (pad or 8) + 60
+  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
+  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
+  if (g1 - g0 + 1) * (h1 - h0 + 1) <= 64 then
+    local any = false
+    for gx = g0, g1 do
+      for gz = h0, h1 do
+        if qgrid[qkey(gx, gz)] then any = true break end
+      end
+      if any then break end
+    end
+    if not any then return false end
+  end
   local dx, dz = bx - ax, bz - az
   local L = sqrt(dx * dx + dz * dz)
   local n = max(1, floor(L / 10))
@@ -50602,6 +50617,7 @@ function Armor.init(G)
     return x, z
   end
   -- 车底在 (x, z)、朝向 face 时的车底 CFrame（按四个角的地面高度定俯仰、侧倾）
+  local LIFT_UV = { -0.45, 0, 0.45 }   -- 车底下 3 × 3 个点（原来每次现建两张表；12-02）
   local function baseAt(d, x, z, face)
     face = V(face.X, 0, face.Z)
     if face.Magnitude < 0.01 then face = V(0, 0, -1) end
@@ -50616,8 +50632,8 @@ function Armor.init(G)
     -- 坡顶、山脊上四角的平面会切进地里：车底下再取 9 个点，冒出平面就整车抬起来（同客户端 Drive.lua）
     local gf, gr = (yf - yb) / (d.L * 0.8), (yr - yl) / (d.W * 0.8)
     local lift = 0
-    for _, u in ipairs({ -0.45, 0, 0.45 }) do
-      for _, s in ipairs({ -0.45, 0, 0.45 }) do
+    for _, u in ipairs(LIFT_UV) do
+      for _, s in ipairs(LIFT_UV) do
         local p = c + face * (u * d.L) + right * (s * d.W)
         local over = gh(p) - (y + gf * u * d.L + gr * s * d.W)
         if over > lift then lift = over end
@@ -64927,10 +64943,16 @@ end
 -- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
 --   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
 local voxPool, hsPool, colPool = {}, {}, {}
+local voxPoolN = 0   -- 存着几种形状：层数（NY）每份不一样，一种一份，写全图会攒几十上百种——超过 40 种就整个清掉重攒（常用的几种马上又建回来）
 local function voxArrays(N, NY)
   local key = N * 4096 + NY
   local a = voxPool[key]
   if a then return a[1], a[2] end
+  if voxPoolN >= 40 then
+    table.clear(voxPool)
+    voxPoolN = 0
+  end
+  voxPoolN += 1
   local M, O = table.create(N), table.create(N)
   for i = 1, N do
     local Mi, Oi = table.create(NY), table.create(NY)
@@ -68270,7 +68292,9 @@ function WtMatch.init(G)
   sightP.FilterType = Enum.RaycastFilterType.Exclude
   sightP.IgnoreWater = true
   local VIEW_CAT = { armor = true, light = true, air = true, ship = true, inf = true }
-  local function sightOf(team)
+  -- yieldEvery：每打这么多条射线让一帧（12-02 卡顿排查：一队二十几个目标、每个最多问四个己方，原来一口气打一百来条几千格长的射线；
+  --   Studio 里服务器、客户端在同一个进程，每 0.25 秒顿一下）。后台循环给 8；测试直接调不给（不让）
+  local function sightOf(team, yieldEvery)
     local obs, tgts = {}, {}
     for _, Q in pairs(G.P) do
       if Q.team == team and Q.alive then
@@ -68296,6 +68320,7 @@ function WtMatch.init(G)
     for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do if pl.Character then table.insert(ex, pl.Character) end end
     sightP.FilterDescendantsInstances = ex
     local seen = {}
+    local nRay = 0
     for _, t in ipairs(tgts) do
       local R = t.e.air and SIGHT.air or ((t.e.cat == "inf") and SIGHT.inf or SIGHT.ground)
       local near = {}
@@ -68306,6 +68331,11 @@ function WtMatch.init(G)
       table.sort(near, function(a, b) return a.d < b.d end)
       for i = 1, math.min(#near, SIGHT.near) do
         local o = near[i].o
+        nRay += 1
+        if yieldEvery and nRay % yieldEvery == 0 then
+          task.wait()
+          sightP.FilterDescendantsInstances = ex   -- 让的这一帧里别人可能改过（同一个 RaycastParams 只有这里用，保险起见再设一遍）
+        end
         local hit = workspace:Raycast(o, t.p - o, sightP)
         if (not hit or (hit.Position - o).Magnitude > near[i].d - 4) and not (G.smokeBlocks and G.smokeBlocks(o, t.p)) then
           table.insert(seen, t.e.id)
@@ -68336,7 +68366,7 @@ function WtMatch.init(G)
       -- 历史 / 全真：小地图只画这些；街机也发（炮兵视角 ArtyView.lua 只画全队看得见的敌车，用户 11-25）
       if on() and G.round and (G.round.phase == "battle" or G.round.phase == "prep") then
         local team = (turn % 2 == 0) and "atk" or "def"
-        local okS, seen = pcall(sightOf, team)
+        local okS, seen = pcall(sightOf, team, 8)
         if okS then
           for pl, Q in pairs(G.P) do
             if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen } }) end
@@ -78237,6 +78267,7 @@ function Drive.init(G)
   end
 
   -- 车底 CFrame：按四个角的地面高度定俯仰、侧倾；在水里（两栖）浮着
+  local LIFT_UV = { -0.45, 0, 0.45 }   -- 车底下 3 × 3 个点（原来每次现建两张表；12-02）
   local function baseAt(d, pos, yaw, carried)
     local face = V(-math.sin(yaw), 0, -math.cos(yaw))
     local right = V(-face.Z, 0, face.X)
@@ -78272,8 +78303,8 @@ function Drive.init(G)
     if math.min(yf, yb, yl, yr) > 0.3 then
       local gf, gr = (yf - yb) / (d.L * 0.8), (yr - yl) / (d.W * 0.8)
       local lift = 0
-      for _, u in ipairs({ -0.45, 0, 0.45 }) do
-        for _, s in ipairs({ -0.45, 0, 0.45 }) do
+      for _, u in ipairs(LIFT_UV) do
+        for _, s in ipairs(LIFT_UV) do
           local p = c + face * (u * d.L) + right * (s * d.W)
           local over = gh(p) - (y + gf * u * d.L + gr * s * d.W)
           if over > lift then lift = over end
@@ -93083,6 +93114,21 @@ function HoggarFar.init(G)
     cell.shSeq = st.shadeSeq
     cell.built = true
   end
+  -- 远场的板只重新上色（太阳挪了；同 cellRecolor）：板的斜面（farPlane，同一版远场记着的）没变，只按新的太阳算颜色
+  local function cellRecolorFar(cell)
+    local hc, sx, sz = farPlane(cell)
+    local i, k = cell.i, cell.k
+    local nrm = V(-sx, 1, -sz).Unit
+    local v00, v10, v01, v11 = vtx(FL, i, k), vtx(FL, i + 1, k), vtx(FL, i, k + 1), vtx(FL, i + 1, k + 1)
+    local gk = shadeK(nrm, v00.gx + v10.gx + v01.gx + v11.gx, v00.gz + v10.gz + v01.gz + v11.gz, 4)
+    local col = Color3.new(min(1, (v00.r + v10.r + v01.r + v11.r) * 0.25 * gk), min(1, (v00.g + v10.g + v01.g + v11.g) * 0.25 * gk),
+      min(1, (v00.b + v10.b + v01.b + v11.b) * 0.25 * gk))
+    local p = cell.w[1]
+    if p.Color ~= col then p.Color = col end
+    cell.shSeq = st.shadeSeq
+    st.recolors = (st.recolors or 0) + 1
+    local _ = hc
+  end
 
   ---------------------------------------------------------------- 接缝：细圈外沿上的顶点落到粗一圈的面上
   -- 粗一圈（P 层；最粗那一圈外面是远场）的格子 (ip, kp) 画出来的面，在它的顶点 (vi, vk) 多高；那一格不在计划里返回 nil
@@ -93220,11 +93266,40 @@ function HoggarFar.init(G)
     cell.shSeq = st.shadeSeq
     cell.built = true
   end
+  -- 只重新上色（12-02 卡顿排查：太阳每转过 4° 左右——游戏里十几二十秒——两千多个格子原来整格重拼一遍：重算三角形、改尺寸、挪位置，
+  --   几何一点没变）：用拼的时候记下的最终高度（沉过、对过缝的 cell.h）和对角线（cell.d）按同样的办法算两片三角形的颜色，只改颜色
+  local function cellRecolor(cell)
+    local L = cell.L
+    local c = lv[L].c
+    local i, k = cell.i, cell.k
+    local v00, v10, v01, v11 = vtx(L, i, k), vtx(L, i + 1, k), vtx(L, i, k + 1), vtx(L, i + 1, k + 1)
+    local hh = cell.h
+    local x0, z0 = i * c, k * c
+    local x1, z1 = x0 + c, z0 + c
+    local p00, p10, p01, p11 = V(x0, hh[1], z0), V(x1, hh[2], z0), V(x0, hh[3], z1), V(x1, hh[4], z1)
+    local ca, cb
+    if cell.d == 0 then
+      ca, cb = triColor(v00, v10, v11, p00, p10, p11), triColor(v00, v11, v01, p00, p11, p01)
+    else
+      ca, cb = triColor(v00, v10, v01, p00, p10, p01), triColor(v10, v11, v01, p10, p11, p01)
+    end
+    local w = cell.w
+    for j = 1, 4 do
+      local p = w[j]
+      local col = (j <= 2) and ca or cb
+      if p.Color ~= col then p.Color = col end
+    end
+    cell.shSeq = st.shadeSeq
+    st.recolors = (st.recolors or 0) + 1   -- 测试用
+  end
 
   ---------------------------------------------------------------- 排活
-  local function enqueue(cell)
+  -- recol：只要重新上色（太阳挪了，几何一点没变）——work 里走 cellRecolor，不整格重拼；别的原因排的（要整格拼）把它清掉
+  local function enqueue(cell, recol)
+    if not recol then cell.recol = nil end
     if cell.queued then return end
     cell.queued = true
+    if recol then cell.recol = true end
     local q = st.queue
     q[#q + 1] = cell
     st.sorted = false
@@ -93236,10 +93311,13 @@ function HoggarFar.init(G)
     local dz = (cell.k + 0.5) * c - P.Z
     return dx * dx + dz * dz
   end
+  -- 等着收的格子单独记一张表（12-02 卡顿排查：原来 reap 每帧把七圈加远场全部格子——六千来个——翻一遍找它们，飞着几乎一直有等着收的）
+  local dyingSet = {}
   local function kill(cell)
     if not cell.dying then
       cell.dying = now()
       st.nDying += 1
+      dyingSet[cell] = true
     end
   end
 
@@ -93277,20 +93355,49 @@ function HoggarFar.init(G)
   -- 每帧探几块（后台写着时才探）；有块变成写好了返回 true。还没写好的块每 4 秒按离镜头远近重排一次：
   --   服务器先写真人身边的，近处的先探，看得见的地方状态变得最快
   local voxSortT = -1e9
+  -- 还没到的块按离镜头远近排（近的先探）：12-02 卡顿排查——原来每 4 秒把整张表重建（六千多块、每块一张新表）再整体排序；
+  --   表是一直跟着改的（到了的删掉、卸掉的补回来），只用重排：按 512 格一桶分（近的桶在前），不建新表、不用比较函数
+  local VB = 512
+  local voxBk = {}
+  local function voxOrder(list, cam)
+    local nb = 0
+    for _, c in ipairs(list) do
+      local dx, dz = (c[1] + 0.5) * VCH - cam.X, (c[2] + 0.5) * VCH - cam.Z
+      local d2 = dx * dx + dz * dz
+      c[3] = d2
+      local b = floor(sqrt(d2) / VB) + 1
+      local bk = voxBk[b]
+      if not bk then bk = {} voxBk[b] = bk end
+      bk[#bk + 1] = c
+      if b > nb then nb = b end
+    end
+    local i = 0
+    for b = 1, nb do
+      local bk = voxBk[b]
+      if bk then
+        for j = 1, #bk do
+          i += 1
+          list[i] = bk[j]
+          bk[j] = nil
+        end
+      end
+    end
+  end
   local function voxStep(n, t, cam)
-    if not voxTodo or t - voxSortT > 4 then
+    if not voxTodo then
       voxSortT = t
       local list = {}
       for cx = math.floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1 do
         for cz = math.floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1 do
-          if not voxOK[vkey(cx, cz)] then
-            local dx, dz = (cx + 0.5) * VCH - cam.X, (cz + 0.5) * VCH - cam.Z
-            list[#list + 1] = { cx, cz, dx * dx + dz * dz }
-          end
+          if not voxOK[vkey(cx, cz)] then list[#list + 1] = { cx, cz, 0 } end
         end
       end
-      table.sort(list, function(a, b) return a[3] < b[3] end)
+      voxOrder(list, cam)
       voxTodo = list
+      voxIdx = 1
+    elseif t - voxSortT > 4 then
+      voxSortT = t
+      voxOrder(voxTodo, cam)
       voxIdx = 1
     end
     local got = false
@@ -93346,11 +93453,15 @@ function HoggarFar.init(G)
 
   local function planLevel(L, force)
     local lev = lv[L]
+    lev.anyCh = false   -- 这一圈有没有格子变了（新拼、收掉、沉不沉换了）：细一圈最外一排的顶点要落到这一圈的面上，变了就得重新对缝
     if not lev.ox then return end
     local n, c = lev.n, lev.c
     local cells = lev.cells
     if L < st.act then   -- 没开的圈（太细）：都收（等粗的拼好）
-      for _, cell in pairs(cells) do kill(cell) end
+      for _, cell in pairs(cells) do
+        if not cell.dying then lev.anyCh = true end
+        kill(cell)
+      end
       return
     end
     local hi0, hi1, hk0, hk1 = 1, 0, 1, 0   -- 中间让给细一圈的洞（格子号）
@@ -93421,13 +93532,17 @@ function HoggarFar.init(G)
     for key, cell in pairs(cells) do
       local w = want[key]
       if w == nil then
+        if not cell.dying then lev.anyCh = true end
         kill(cell)
       else
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
+          dyingSet[cell] = nil
+          lev.anyCh = true
         end
         local mb = maskOf(cell.i, cell.k)
+        if w ~= cell.sunk then lev.anyCh = true end
         if w ~= cell.sunk or mb ~= (cell.mb or 0) or (force and mb ~= 0) then
           cell.sunk = w
           cell.mb = mb
@@ -93441,6 +93556,7 @@ function HoggarFar.init(G)
       cell.mb = maskOf(cell.i, cell.k)
       cells[key] = cell
       enqueue(cell)
+      lev.anyCh = true
     end
     trimVerts(lev)
   end
@@ -93478,6 +93594,7 @@ function HoggarFar.init(G)
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
+          dyingSet[cell] = nil
         end
         if w ~= cell.sunk then
           cell.sunk = w
@@ -93604,17 +93721,32 @@ function HoggarFar.init(G)
     local cc = lv[cell.L + 1].cells[ck(cell.i // 2, cell.k // 2)]
     return cc ~= nil and cc.built == true and not cc.dying
   end
+  local byL = {}   -- reap 用：等着收的按圈分开，照原来的先后（细的圈先）一圈圈看——收不收要看上下两圈的格子在不在
   local function reap(force)
     if st.nDying <= 0 then return end
     local t = now()
     for L = 1, FL do
+      local b = byL[L]
+      if b then table.clear(b) else byL[L] = {} end
+    end
+    for cell in pairs(dyingSet) do
+      if cell.dying then
+        local b = byL[cell.L]
+        b[#b + 1] = cell
+      else
+        dyingSet[cell] = nil
+      end
+    end
+    for L = 1, FL do
       local cells = lv[L].cells
-      for key, cell in pairs(cells) do
-        local age = cell.dying and (t - cell.dying)
-        if age and (force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell)))) then
+      for _, cell in ipairs(byL[L]) do
+        local age = t - cell.dying
+        if force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell))) then
           if cell.queued then cell.dead = true end
           cellRelease(cell)
-          cells[key] = nil
+          local key = ck(cell.i, cell.k)
+          if cells[key] == cell then cells[key] = nil end
+          dyingSet[cell] = nil
           st.nDying -= 1
         end
       end
@@ -93692,7 +93824,7 @@ function HoggarFar.init(G)
           cells = lv[L].cells
           break
         end
-        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell) end
+        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell, true) end
       end
       st.sweepL, st.sweepKey = L, key
     end
@@ -93830,9 +93962,14 @@ function HoggarFar.init(G)
       local vr = st.voxRe
       for L = NL, 1, -1 do
         local lev = lv[L]
-        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
+        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then
+          -- 块到没到变了（vr）：粗一圈（刚排过）有格子变了，这一圈最外一排重新对缝（force）；没变的圈不用
+          local up = (L < NL) and lv[L + 1] or nil
+          planLevel(L, vr and up ~= nil and up.anyCh == true)
+        end
       end
     end
+    for L = 1, NL do lv[L].anyCh = false end
     st.voxRe = false
     for L = 1, NL do lv[L].moved = false end
     curtainUpdate()
@@ -93894,7 +94031,14 @@ function HoggarFar.init(G)
       if not cell.dead and lv[cell.L].cells[ck(cell.i, cell.k)] == cell then
         done += 1
         if not cell.built then st.qNew = (st.qNew or 1) - 1 end
-        local ok, err = pcall((cell.L == FL) and cellBuildFar or cellBuild, cell)
+        local fn
+        if cell.L == FL then
+          fn = (cell.recol and cell.built and cell.w and cell.seq == FAR.seq) and cellRecolorFar or cellBuildFar
+        else
+          fn = (cell.recol and cell.built and cell.w and cell.h) and cellRecolor or cellBuild
+        end
+        cell.recol = nil
+        local ok, err = pcall(fn, cell)
         if ok then
           st.built += 1
         else
@@ -93923,6 +94067,7 @@ function HoggarFar.init(G)
     end
     table.clear(st.queue)
     st.nDying = 0
+    table.clear(dyingSet)
     flush()
   end
   -- 远处地形这会儿在画（战场 / 训练场、有高度函数）：Scenery.lua 的远海 / 远处平地那一圈就不摆了（整个压在这里底下，看不见）
@@ -94070,7 +94215,15 @@ function HoggarFar.init(G)
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
       dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1,
-      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n }
+      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0 }
+  end
+  -- 测试用：把拼好的格子都排成整格重拼（对照「只重新上色」和整格拼出来的颜色一样不一样）
+  G.hoggarFarRebuildAll = function()
+    for L = 1, FL do
+      for _, cell in pairs(lv[L].cells) do
+        if cell.built and not cell.dying then enqueue(cell) end
+      end
+    end
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end
