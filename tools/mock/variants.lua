@@ -285,8 +285,10 @@ do
       "M60、M60A1（1962 原型）没有稳定器（noStab）、RISE 有；M48 式短炮塔比 M60A1 薄、车轻加速快")
     check(B.GUN[rise.weapons[1]][1] == "m735" and m60.weapons[1] == a1.weapons[1], "M60A1 RISE 打 M735；M60 同 M60A1 打 M392")
     check(not m60.lrf and not rise.lrf and not l1.lrf and l2a0.lrf and VD.get("m60a3").lrf, "合像 / 体视测距的没有激光（M60、RISE、豹 1A1A1），豹 2A0、M60A3 有")
-    check(l2a5.weapons[1] == "gun120l44" and VD.get("leo2a6").weapons[1] == "gun120l55" and B.GUN[l2a0.weapons[1]][1] == "dm13l44",
-      "豹 2A5 还是 L/44（L/55 是 2A6 才换的）、豹 2A0 打 DM13")
+    -- 12-02 平衡：豹 2A5 还是 L/44，可出厂打 DM43（原来同 2A4 的 gun120l44 打 DM33）
+    check(l2a5.weapons[1] == "gun120l44a5" and B.GUN.gun120l44a5[1] == "dm43" and VD.W.gun120l44a5.speed < VD.W.gun120l55.speed
+      and VD.get("leo2a6").weapons[1] == "gun120l55" and B.GUN[l2a0.weapons[1]][1] == "dm13l44",
+      "豹 2A5 还是 L/44（L/55 是 2A6 才换的）、出厂 DM43；豹 2A0 打 DM13")
     check(OPT.TREE_NV.de_leo1a1a1 == "ir" and OPT.TREE_NV.de_leo2a0 == "ii", "豹 1A1A1 主动红外（PZB 200 微光是 1A1A2 才有）、豹 2A0 微光")
     -- 11-27 审查第 6 条：早期豹 2 是 55.15 吨、72 公里 / 时（同 2A4），原来写 68
     check(math.abs(l2a0.speed - 56.0) < 0.05 and l2a0.speed == VD.get("leo2a4").speed, string.format("豹 2A0 公路 72 公里 / 时（%.1f 格/秒，同 2A4）", l2a0.speed))

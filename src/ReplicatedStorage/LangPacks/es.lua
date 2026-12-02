@@ -1372,6 +1372,8 @@ return {
     ["vw.gun120hc"] = "Cañón de 120 mm M256",
     ["vw.gun120l44"] = "Cañón de 120 mm Rh-120 L/44",
     ["vw.gun120l44a0"] = "Cañón de 120 mm Rh-120 L/44",
+    ["vw.gun120l44a5"] = "Cañón de 120 mm Rh-120 L/44",
+    ["vw.gun120t10"] = "Cañón de 120 mm JSW L/44",
     ["vw.gun120l55"] = "Cañón de 120 mm Rh-120 L/55",
     ["vw.gun120sep"] = "Cañón de 120 mm M256",
     ["vw.gun120sep3"] = "Cañón de 120 mm M256 (enlace de munición)",

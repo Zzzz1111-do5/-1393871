@@ -67,6 +67,10 @@ B.AMMO = {
     vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
   dm33 = { cls = "ap", name = "DM33", sym = "KE", v0 = 1650, k = 3.8e-5, bs = 1200, tr = true,               -- 豹 2A4（L/44）
     vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
+  dm43 = { cls = "ap", name = "DM43", sym = "KE", v0 = 1690, k = 3.6e-5, bs = 1200, tr = true,               -- 豹 2A5（L/44，12-02 平衡）
+    vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
+  t10ap = { cls = "ap", name = "Type 10 APFSDS", sym = "APFSDS", v0 = 1700, k = 3.5e-5, bs = 1200, tr = true,  -- 10 式（日本制钢所 L/44，12-02 平衡）
+    vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
   dm12 = { cls = "heat", name = "DM12 HEAT-MP", sym = "MZ", v0 = 1140, k = 1.0e-4, bs = 900, tr = true, ce = true,   -- 120 毫米多用途破甲弹（MZ = 多用途）
     vs = { inf = 1.0, light = 1.3, armor = 0.85, fort = 1.2 }, splash = 1.1 },
   dm13 = { cls = "ap", name = "DM13 APDS", sym = "KE", v0 = 1426, k = 7.0e-5, bs = 1000, tr = true,          -- 豹 1：105 毫米脱壳穿甲弹（不是尾翼稳定的，掉速快）
@@ -161,6 +165,8 @@ B.GUN = {
   gun125a = { "bm15", "bk18m", "of26", "jet125" },    -- T-64A
   gun120l55 = { "dm53", "dm12", "jet120" },           -- 豹 2A6
   gun120l44 = { "dm33", "dm12", "jet120" },           -- 豹 2A4
+  gun120l44a5 = { "dm43", "dm12", "jet120" },         -- 豹 2A5（12-02 平衡：原来同 2A4 打 DM33）
+  gun120t10 = { "t10ap", "dm12", "jet120" },          -- 10 式（12-02 平衡：原来借豹 2A4 的炮）
   gun105l7 = { "dm13", "dm12h", "jet105" },           -- 豹 1
   gun105a5 = { "dm33l7", "dm12h", "jet105" },         -- 豹 1A5
   gun105m68 = { "m833", "m456", "jet105" },           -- M60A3

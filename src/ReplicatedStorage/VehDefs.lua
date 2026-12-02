@@ -30,6 +30,10 @@ VehDefs.W = {
     vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 豹 2A6 的 Rh-120 L/55：DM53（1750 米 / 秒）
   gun120l44 = { kind = "shell", dmg = 640, speed = 4620, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 42, range = 3000,
     vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 豹 2A4 的 Rh-120 L/44：DM33
+  gun120l44a5 = { kind = "shell", dmg = 640, speed = 4732, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 42, range = 3000,
+    vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 豹 2A5 的 Rh-120 L/44：DM43（12-02 平衡）
+  gun120t10 = { kind = "shell", dmg = 640, speed = 4760, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 42, range = 3000,
+    vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 10 式的日本制钢所 L/44：10 式穿甲弹（12-02 平衡）
   gun105l7 = { kind = "shell", dmg = 460, speed = 3993, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 60, range = 2400,
     vs = { inf = 0.8, light = 1.3, armor = 0.9, air = 0.8, ship = 0.6, fort = 1.1 }, fx = "tank", cal = 0.36 },   -- 豹 1 的 L7A3：DM13 脱壳穿甲弹（1426 米 / 秒）
   gun105a5 = { kind = "shell", dmg = 480, speed = 4074, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 55, range = 2800,
@@ -482,7 +486,7 @@ D.leo2a4 = variant(D.leo2a6, { speed = 56.0, accel = 6.0, rev = 24.1, weapons = 
 --   第一代复合装甲（直立炮塔，模型是 2A6 的楔形）；EMES 15 激光测距 + 计算机；夜里是 PZB 200 微光（WBG-X 热像是后几批才装的）
 D.leo2a0 = variant(D.leo2a6, { like = "leo2a6", speed = 56.0, accel = 6.0, rev = 24.1, weapons = { "gun120l44a0", "coax" } })
 -- 豹 2A5（1995）：59.5 吨（估）、1500 马力、72 公里 / 时；炮塔楔形附加装甲（同 2A6），炮还是 L/44（L/55 是 2A6 才换的）、DM33；车长 PERI-R17A2 热像（猎歼）
-D.leo2a5 = variant(D.leo2a6, { like = "leo2a6", speed = 56.0, accel = 5.5, rev = 24.1, weapons = { "gun120l44", "coax" } })
+D.leo2a5 = variant(D.leo2a6, { like = "leo2a6", speed = 56.0, accel = 5.5, rev = 24.1, weapons = { "gun120l44a5", "coax" } })
 -- 豹 1（用户 11-25「需要模型自己找」：原来借 M10）：40 吨、MTU MB 838 830 马力、公路 65 公里 / 时；L7A3 105 毫米线膛炮、DM13 脱壳穿甲弹；
 --   装甲薄（首上 70 毫米斜置）、跑得快；四人车组：炮长、车长在右；原模型 FlashPoin（原贴图是没上漆的灰，按联邦国防军黄橄榄色调过）
 --   11-27：这一型是科技树 de_leo1（1965 年头一批）——头一批的炮没有稳定器（noStab），凯迪拉克 - 盖奇双向稳定器是 1A1 才加的
@@ -518,7 +522,7 @@ D.type10 = tracked({ cat = "tank", L = 21.7, W = 9.7, H = 7.4, hullH = 4.1, clea
   sight = V(1.9, 2.0, -3.0), cupola = V(-1.6, 2.6, 0.6),
   smoke = { banks = { { at = V(3.4, 1.6, -2.0), yaw = 40 }, { at = V(-3.4, 1.6, -2.0), yaw = -40 } }, n = 4 },
   sightZoom = { day = { 3, 12 }, th = { 3, 12 } },
-  weapons = { "gun120l44", "coax" } })
+  weapons = { "gun120t10", "coax" } })
 -- M551 谢里登（用户 11-25「坦克单独找建模很多坦克没有建模」：原来借豹 1，换成真模型，MirzaArrafiERV_45）：15.2 吨、6V53T 300 马力、
 --   公路 70 公里 / 时、能浮渡；铝合金车体、钢炮塔，装甲很薄；M81 152 毫米炮 / 导弹发射器（M409 多用途破甲弹；MGM-51 导弹游戏里没有）；四人车组
 D.m551 = tracked({ cat = "tank", L = 18.2, W = 8.0, H = 7.5, hullH = 4.5, clear = 1.3, speed = 54.4, accel = 4.3, rev = 15.6, turn = 42,

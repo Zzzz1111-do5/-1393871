@@ -1470,7 +1470,7 @@ return {
     tow2 = { w = 92, h = 40, f = "r", p = "09LUIKKkmd0dHRcZra6omaaTLP+wsK0g1dC8kiYoHF1ZWln1XFIj8Yx4If/p3aL/ycrL9C0vI6syNDbOSDsYb2lpZF6vqW79xL+V/zs8QP8+QS5ePUAtv0NDMi5OQRd5REY0ilVVRA9/gYX9vr/C/LzAuD2+wr5+wa8//8W6ZfvDw74zycvGXsrLxbqGiXD9cnVZ/mVoS/00NiX8Rkgx/lJVOf6Pknv+lJeD+3h7Yv4nKRz9WFtC/n2BZv0jJBtRXmFG/ba4rf0mKB1uPkEr/qWnlv62tq5RuLq1sCstI/3Ht1H/1sdq/jAyJajVyYX/ISEaNygpHocrLSCPxsfEcRwbFylkZmn9t6Y6/6yncf+mp5qSoqOUricpJ0yanYvUra6kbqepqfawsqhrwsO8+P///wwcIhkvKysrGTExHvw7OzFMVEga/G1aGPxjYjv/qKmeACcoHgDW1tUA0s68AEdEKwBYWFsASDsYAL3BuwA/QC8AJCUcALi5tQAqLCUA", d = "AP8A/wD/AD9V/wJf/wZYX1j/A1xX/wcAQ1X/Al//BlhfWP8DXFf/CgBAAgI3/wYEBwQH/wMeQP8EIgEBV/8DXwA+Nf8HAjL/Agz/AhMy/wVM/wIjQAFXX18APST/ChI6OiAk/wYqKzUyTA1ABl9VADwk/wpEOjpELyT/CSo1MjIGVf8CADoq/wYk/wMSOjpEJP8IL/8DJAJKBlX/AgA5K/8GKv8DEzw8RCQqJP8GLywl/wIsKwRVBlX/BF//AlxfWFf/CgAkK/8KPP8CRCQq/wMk/wMvLCX/BCQRVf8FX/8CXF9YV/8LVf8XX/8GWgADKv8GJP8CKjz/Aiok/wcvLCX/BglLSUk2/wUdBiEB/wZN/wNXVf8XX/8GWloAAiT/Cjr/AiT/By8sJf8GMSwr/xZI/wMCAgRG/wRF/wQESUtJS0s2/wQEN/8CEVpaAAEs/wkkOf8CJCz/BiX/BCz/AiUxLCok/xkq/xQrKisySkorCVFWViX/Cjn/AiX/DCz/AiUuMSX/Ciz/CS//ByT/Eyw1DQ0cSkIPVlYm/wklOf8CJSb/CyUlJiYpKCn/Ci7/AjH/BiYxJv8UJf8FMQlCQgIbJwNWJv8IMSZDH0MmMSb/DC4uKSf/EzT/Ayj/ESn/CCcULkJCCTtWVin/CVRD/wJULv8NKSgpGQP/AkH/Ak5BTj1BPT1OPQgw/wgz/wYIMz8+/wI//wQOO/8FDjg4JycPT2BgKP8DKf8GBf8CVCgp/wko/wQKGlZeVv8GXlZeXlZeVl7/D2BeYF7/AmD/BFb/BmBPR/8CT2BgAAE0/wMo/wYLBQUpNCj/DhdZWV5W/wZeVl5eVl5WXv8PYF5gXv8CYP8EVv8GYP8GAAIn/woKCwspJ/8KNDQoKBVZWQAzYP8EAAMt/wpSU1NSLVBQJ/8JFlFWXQA8Lf8KUApTUjj/Bif/AztRVv8CAD1BPf8CCDD/BTMQEBgIMzM+/wM/RwMDVv8DAD5WXv8CVl7/BltbWVZe/wVg/wJW/wIAQFZe/wJWXv8GW1tZVl7/BWD/AlYA/wD/AMg=" },
     vulcan = { w = 92, h = 40, f = "r", p = "YU0g5t/RqOzz7NiemC8m9O/t5l6bXTbtwate/u/nzN0eFRkR4dW2oMNlXPrOpIr2gmgpIlcpF/W1o1ntZiMdI04wHat5XysYa1gopeu4WCPo5OMl3MijY6tnUuzOs6dcyaOamVYyIV1bUVEIhxIPFYUsIFmRcjOfnmNEHq+VWWc7MR5vc1kqYoYkHZGliDT+uaZsqzwbD/+EXyNmu2ZfvrqdThq1qpGsw4R+XcOAeq/0yGQX0MF4/62WVv7Fs3X+STcY/rqmaP65p1L+hWgx/n1mNP2ynGL+1MWT/sKsb/6Zg0z+kHYv/XBYKfrn2a/8kXlF/qaKTv7Nuon9dkoQ+Uk6IeanlDv97+S5/rNLQv2YhDD/GRkZCltII/76/P8QIyMjDnpSF/iIWin78urH94RYG/mseEr+18up+/n7/SpIOSDW5ebxL7VSSv3a19pQ8O3pACAcHABbKx4AaFQlAIknIACHbC8A4tWvAM2mowCiXEgA26RmALilaABbUVEA", d = "AP8A4lVgAAJVAFZVVWBV/xsAPFVVSBtVVUhV/xwAN2BgGwIPUBlMCP8CA/8GBf8GUP8DSP8DVf8ZACFdXR8vPz8vLzY2Mv8DDD//Azc3T/8GAgI8PAgIAwVQVf8WW1X/AgAcX18gOD4+OP8CMv8ENi//Djb/Azg3TwgD/wUFUFBS/wZQFUj/AlVbVf8DXFUAGVtbCgI3ODz/AwI3/wQ/PzD/Azg4Mv8JNi8vMjD/Az8/DAw/N/8JT08CCgNUSFVcVVVcXAAWW1sKQwgwTAgITP8DQ/8DPP8CAjf/Aj8wMDgy/wI2L/8DNi82Mv8CODJOTjMH/wIzMwf/BjAwLj8MGRgVXP8DXQAUX18lOD8vMP8MODgy/wU2Ni//Az4v/wMyOD83AgIMDDD/DAczDy9EC/8DGRheXV0AE1hYEzQ1JDX/AzT/DzX/CDT/Ajo9PTk+PhdOMv8EODI4/wIyMjP/Ag8vREQGBkQLCygfXV0AElhYEzo9Oj3/Azn/Ej3/BDn/Bj3/AktLM/8PPkT/AlP/BBxZWQASWloeOjQ7L/8CNjYy/wM4/wMw/xA4/wQyMjZOTkL/BC9CQi//BwYE/wYdWVkAE1hYEwExMTv/BTX/BTQ0Oj3/CTk5PT01O0cBAUf/Aw4OOkX/DjoE/wIjHRBZ/wIAFFZWITFKSjEOMf8aQEo7/wNLSzRLBgY1/wM0/wQ6/wQGHh0QWf8CV1dZABVWVgk0DycBOjT/Bk3/A0r/AkD/CEr/Ak0eIBQtFP8EKVofEv8DDRISDf8GWlpZV1dZWVcAGFhYID8qGD88/wRDPEM8/wIC/wIK/wYW/wQVW/8DXv8EX15dWP8DWlhYWv8IWVcAHFhYIj43OEBAO0s0ND1OPj42Njg4P/8CNwICPP8ECExMCAMFSFX/FltVVQAcX18lOkBLOjQ7SkpA/w9N/wJLSzQ0Lzc8TAgIA/8EBf8EVP8FBRVSSFVbVf8CXFxVABhbWwI3PzZMQzz/AgICN/8CPzAwODgyL/8CPv8DBjr/AjRNTTQGPv8CL/8CBwc/Nz8/N/8FPzc/PwIKBVBVXFxVVV5VABVbWwI8QzBMQ/8IPP8DAjf/Az8w/wI4MjI2L/8CPjk+Pi8vMi8GBjP/DjA4DAwZGBVcXlVcABRWWA8v/xQ+/wQ5/wU+Pi8yOD83AjcMPzD/CzIzMw9OBEQLCxcsKxVdWQASVlYJATQ0OjX/CTT/AzX/EDT/Azo9NAY0M/8OD05EU0T/AlMLFxxZABNWVwY+PTovPi//Azb/ES//AzY2Mv8CNjYvLz4XTjMv/wMzLy8z/wdOBgZE/wQGHFkAE1paBjQ7Ozk5Pj4v/wM2/wIy/wc4/wQw/wI4MjI2L/8FPUs0Qv8CJEL/CzQE/wUjEFdXABNXVxExDjEB/wNH/wYBATv/CzU1OwFHMf8HJg46/w5FSw4OERoQV1lXVwAUV1cRMf8hUf8FQREREwH/Bzv/AgEBExMiEFf/BFlXABVXVxpBIQlRQf8ZUREaEElWV/8DG1dXWP8GVglGCQlY/wRX/wQAGVZWRlZWCUkJCUZJ/wgJCUb/CglWV1dWVlf/A2BXV1j/Blb/BVj/A1cAHlb/IFdXVgAFYAAKVv8DACVWAAJW/xsA/wD0" },
   },
-  ammo = { b30def = "ac30", b30hei = "ac30", b30apt = "ac30", b30heipd = "ac30", b30apds = "ac30", m120 = "kornet", m120f = "kornet", xm578 = "m392", br412 = "br412d", br365 = "br412d", br365p = "dm13", o365 = "of412", apfsds69 = "apfsds69", bk18m = "bk18m", bk31 = "bk31", bk5m = "bk5m", bm15 = "bm15", bm22 = "bm22", bm42 = "bm42", bm60 = "bm60", br412d = "br412d", dm12 = "dm12", dm12h = "dm12h", dm13 = "dm13", dm33 = "dm33", dm33l7 = "dm33l7", dm53 = "dm53", dtc10 = "dtc10", he125 = "he125", heat125 = "heat125", jet105 = "jet105", jet120 = "jet120", jet125 = "jet125", m1028 = "m1028", m392 = "m392", m409 = "m409", m456 = "m456", m829a3 = "m829a3", m830 = "m830", m830a1 = "m830a1", m833 = "m833", m900 = "m900", of26 = "of26", of412 = "of412", refleks = "refleks" },
+  ammo = { b30def = "ac30", b30hei = "ac30", b30apt = "ac30", b30heipd = "ac30", b30apds = "ac30", m120 = "kornet", m120f = "kornet", xm578 = "m392", dm43 = "dm33", t10ap = "dm53", br412 = "br412d", br365 = "br412d", br365p = "dm13", o365 = "of412", apfsds69 = "apfsds69", bk18m = "bk18m", bk31 = "bk31", bk5m = "bk5m", bm15 = "bm15", bm22 = "bm22", bm42 = "bm42", bm60 = "bm60", br412d = "br412d", dm12 = "dm12", dm12h = "dm12h", dm13 = "dm13", dm33 = "dm33", dm33l7 = "dm33l7", dm53 = "dm53", dtc10 = "dtc10", he125 = "he125", heat125 = "heat125", jet105 = "jet105", jet120 = "jet120", jet125 = "jet125", m1028 = "m1028", m392 = "m392", m409 = "m409", m456 = "m456", m829a3 = "m829a3", m830 = "m830", m830a1 = "m830a1", m833 = "m833", m900 = "m900", of26 = "of26", of412 = "of412", refleks = "refleks" },
   w = { ac2a42 = "ac30", ac30x2 = "ac30", ataka = "kornet", ag30 = "ac30", pkt = "coax", zpt99 = "ac30", hj73c = "konkurs", hj73c4 = "konkurs", rkt9 = "mlrs", rh202 = "ac25", milan = "konkurs", ac25 = "ac25", ac30 = "ac30", ac30aa = "ac30", ac35 = "ac35", coax = "coax", gau8 = "gau8", gun100 = "gun100", gun73 = "gun73", hmg = "hmg", how155 = "how155", konkurs = "konkurs", kornet = "kornet", kpvt = "kpvt", malyutka = "malyutka", mlrs = "mlrs", s57e6 = "s57e6", s9m31 = "s9m31", tow2 = "tow2", vulcan = "vulcan" },
   tool = { arty = "arty", bino = "bino", ext = "ext", fix = "fix", scout = "scout", smoke = "smoke" },
   fade = { apfsds69 = true, bk5m = true, br412d = true, dm12 = true, dm12h = true, dm13 = true, dm33 = true, dm33l7 = true, dm53 = true, gun73 = true, jet105 = true, jet120 = true, konkurs = true, kornet = true, m1028 = true, m392 = true, m409 = true, m456 = true, m829a3 = true, m830 = true, m830a1 = true, m833 = true, m900 = true, mlrs = true, of412 = true, s57e6 = true, s9m31 = true, tow2 = true },
@@ -1549,6 +1549,10 @@ B.AMMO = {
   dm53 = { cls = "ap", name = "DM53", sym = "KE", v0 = 1750, k = 3.4e-5, bs = 1200, tr = true,               -- 豹 2A6（L/55）：钨合金长杆，德军火控上动能弹记作 KE
     vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
   dm33 = { cls = "ap", name = "DM33", sym = "KE", v0 = 1650, k = 3.8e-5, bs = 1200, tr = true,               -- 豹 2A4（L/44）
+    vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
+  dm43 = { cls = "ap", name = "DM43", sym = "KE", v0 = 1690, k = 3.6e-5, bs = 1200, tr = true,               -- 豹 2A5（L/44，12-02 平衡）
+    vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
+  t10ap = { cls = "ap", name = "Type 10 APFSDS", sym = "APFSDS", v0 = 1700, k = 3.5e-5, bs = 1200, tr = true,  -- 10 式（日本制钢所 L/44，12-02 平衡）
     vs = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }, splash = 0.6 },
   dm12 = { cls = "heat", name = "DM12 HEAT-MP", sym = "MZ", v0 = 1140, k = 1.0e-4, bs = 900, tr = true, ce = true,   -- 120 毫米多用途破甲弹（MZ = 多用途）
     vs = { inf = 1.0, light = 1.3, armor = 0.85, fort = 1.2 }, splash = 1.1 },
@@ -1644,6 +1648,8 @@ B.GUN = {
   gun125a = { "bm15", "bk18m", "of26", "jet125" },    -- T-64A
   gun120l55 = { "dm53", "dm12", "jet120" },           -- 豹 2A6
   gun120l44 = { "dm33", "dm12", "jet120" },           -- 豹 2A4
+  gun120l44a5 = { "dm43", "dm12", "jet120" },         -- 豹 2A5（12-02 平衡：原来同 2A4 打 DM33）
+  gun120t10 = { "t10ap", "dm12", "jet120" },          -- 10 式（12-02 平衡：原来借豹 2A4 的炮）
   gun105l7 = { "dm13", "dm12h", "jet105" },           -- 豹 1
   gun105a5 = { "dm33l7", "dm12h", "jet105" },         -- 豹 1A5
   gun105m68 = { "m833", "m456", "jet105" },           -- M60A3
@@ -1869,7 +1875,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 18:37 76104cf"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 22:34 f354536"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -11633,6 +11639,8 @@ add("veh.leo2a0", "豹 2A0 主战坦克", "Leopard 2A0 MBT")
 add("veh.leo2a5", "豹 2A5 主战坦克", "Leopard 2A5 MBT")
 add("vw.gun105m60r", "105 毫米炮（M68）", "105 mm M68")
 add("vw.gun120l44a0", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
+add("vw.gun120l44a5", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
+add("vw.gun120t10", "120 毫米炮（日本制钢所 L/44）", "120 mm JSW L/44")
 add("veh.ztz96base", "96 式主战坦克", "Type 96 MBT")
 add("veh.ztz96a", "96A 式主战坦克", "Type 96A MBT")
 add("veh.ztz96", "96B 式主战坦克", "Type 96B MBT")   -- 原来写「ZTZ-96 主战坦克」：这个型号就是 96B（TechTree cn_96b、TankMods.SPEC.ztz96 都是 96B），96 式拆成了 ztz96base
@@ -15590,6 +15598,8 @@ return {
     ["vw.gun120hc"] = "Cañón de 120 mm M256",
     ["vw.gun120l44"] = "Cañón de 120 mm Rh-120 L/44",
     ["vw.gun120l44a0"] = "Cañón de 120 mm Rh-120 L/44",
+    ["vw.gun120l44a5"] = "Cañón de 120 mm Rh-120 L/44",
+    ["vw.gun120t10"] = "Cañón de 120 mm JSW L/44",
     ["vw.gun120l55"] = "Cañón de 120 mm Rh-120 L/55",
     ["vw.gun120sep"] = "Cañón de 120 mm M256",
     ["vw.gun120sep3"] = "Cañón de 120 mm M256 (enlace de munición)",
@@ -18041,6 +18051,8 @@ return {
     ["vw.gun120hc"] = "Canon de 120 mm M256",
     ["vw.gun120l44"] = "Canon de 120 mm Rh-120 L/44",
     ["vw.gun120l44a0"] = "Canon de 120 mm Rh-120 L/44",
+    ["vw.gun120l44a5"] = "Canon de 120 mm Rh-120 L/44",
+    ["vw.gun120t10"] = "Canon de 120 mm JSW L/44",
     ["vw.gun120l55"] = "Canon de 120 mm Rh-120 L/55",
     ["vw.gun120sep"] = "Canon de 120 mm M256",
     ["vw.gun120sep3"] = "Canon de 120 mm M256 (liaison munitions)",
@@ -20571,6 +20583,8 @@ return {
     ["vw.gun120hc"] = "120 mm 砲 M256",
     ["vw.gun120l44"] = "120 mm 砲 Rh-120 L/44",
     ["vw.gun120l44a0"] = "120 mm 砲 Rh-120 L/44",
+    ["vw.gun120l44a5"] = "120 mm 砲 Rh-120 L/44",
+    ["vw.gun120t10"] = "120 mm 砲（日本製鋼所 L/44）",
     ["vw.gun120l55"] = "120 mm 砲 Rh-120 L/55",
     ["vw.gun120sep"] = "120 mm 砲 M256",
     ["vw.gun120sep3"] = "120 mm 砲 M256（弾薬データリンク）",
@@ -23113,6 +23127,8 @@ return {
     ["vw.gun120hc"] = "120 mm M256 포",
     ["vw.gun120l44"] = "120 mm Rh-120 L/44 포",
     ["vw.gun120l44a0"] = "120 mm Rh-120 L/44 포",
+    ["vw.gun120l44a5"] = "120 mm Rh-120 L/44 포",
+    ["vw.gun120t10"] = "120 mm 일본제강소 L/44 포",
     ["vw.gun120l55"] = "120 mm Rh-120 L/55 포",
     ["vw.gun120sep"] = "120 mm M256 포",
     ["vw.gun120sep3"] = "120 mm M256 포(탄약 데이터 링크)",
@@ -25582,6 +25598,8 @@ return {
     ["vw.gun120hc"] = "Canhão de 120 mm M256",
     ["vw.gun120l44"] = "Canhão de 120 mm Rh-120 L/44",
     ["vw.gun120l44a0"] = "Canhão de 120 mm Rh-120 L/44",
+    ["vw.gun120l44a5"] = "Canhão de 120 mm Rh-120 L/44",
+    ["vw.gun120t10"] = "Canhão de 120 mm JSW L/44",
     ["vw.gun120l55"] = "Canhão de 120 mm Rh-120 L/55",
     ["vw.gun120sep"] = "Canhão de 120 mm M256",
     ["vw.gun120sep3"] = "Canhão de 120 mm M256 (link de munição)",
@@ -28105,6 +28123,8 @@ return {
     ["vw.gun120hc"] = "120-мм M256",
     ["vw.gun120l44"] = "120-мм Rh-120 L/44",
     ["vw.gun120l44a0"] = "120-мм Rh-120 L/44",
+    ["vw.gun120l44a5"] = "120-мм Rh-120 L/44",
+    ["vw.gun120t10"] = "120-мм JSW L/44",
     ["vw.gun120l55"] = "120-мм Rh-120 L/55",
     ["vw.gun120sep"] = "120-мм M256",
     ["vw.gun120sep3"] = "120-мм M256 (канал данных боеприпаса)",
@@ -30813,6 +30833,8 @@ return {
     ["vw.gun120hc"] = "120 毫米炮（M256）",
     ["vw.gun120l44"] = "120 毫米炮（Rh-120 L/44）",
     ["vw.gun120l44a0"] = "120 毫米炮（Rh-120 L/44）",
+    ["vw.gun120l44a5"] = "120 毫米炮（Rh-120 L/44）",
+    ["vw.gun120t10"] = "120 毫米炮（日本製鋼所 L/44）",
     ["vw.gun120l55"] = "120 毫米炮（Rh-120 L/55）",
     ["vw.gun120sep"] = "120 毫米炮（M256）",
     ["vw.gun120sep3"] = "120 毫米炮（M256，彈藥資料鏈）",
@@ -39923,9 +39945,9 @@ local LIST = {
       { "cn_69", "69-II式中型坦克", "Type 69-II", 1982, 2, 1, 7.7, veh = "type69", model = "type59" },
       -- 11-27 拆开重叠的版本（用户「把重叠的版本拆开」「各维度还原一致」）：96 式、96A、99 式、86 式原来写 base（借 96B / 99A / BMP-1），
       --   现在各开各的型号、模型借同族的（科技树写「同族模型」）
-      { "cn_96", "96式主战坦克", "Type 96", 1997, 5, 1, 9.7, veh = "ztz96base", model = "ztz96" },
+      { "cn_96", "96式主战坦克", "Type 96", 1997, 5, 1, 9.3, veh = "ztz96base", model = "ztz96" },   -- 12-02 平衡 9.7 → 9.3：炮、装甲都比 9.7 的 T-72B 弱
       { "cn_96a", "96A式主战坦克", "Type 96A", 2006, 6, 1, 10.3, veh = "ztz96a", model = "ztz96" },
-      { "cn_96b", "96B式主战坦克", "Type 96B", 2016, 7, 1, 10.7, veh = "ztz96" },
+      { "cn_96b", "96B式主战坦克", "Type 96B", 2016, 7, 1, 11.0, veh = "ztz96" },   -- 12-02 平衡 10.7 → 11.0：出厂弹 730，10.7 里最强
       { "cn_99", "99式主战坦克", "Type 99", 2001, 5, 2, 10.7, veh = "ztz99base", model = "ztz99a" },
       { "cn_99a", "99A式主战坦克", "Type 99A", 2011, 6, 2, 11.7, veh = "ztz99a" },
       { "cn_86", "86式步兵战车", "Type 86", 1986, 4, 4, 7.0, veh = "type86", model = "bmp1" },   -- 11-29「步战车是否平衡」：同 BMP-1（6.7）一样的车，原来 7.7 高出一档
@@ -39970,7 +39992,7 @@ local LIST = {
       -- 11-28 用户「你把德国的各种载具全部补齐……包括坦克」：KPz 70（美德合作的 MBT-70，Sketchfab 真模型 blveh.json mbt70）——豹 2 的前身，
       --   排在豹 2A0 前面当它的前置（同战雷：KPz 70 → 豹 2）
       { "de_kpz70", "KPz 70", "KPz 70", 1969, 2, 2, 8.7, veh = "kpz70" },
-      { "de_leo2a0", "豹2A0", "Leopard 2A0", 1979, 3, 2, 9.0, veh = "leo2a0", model = "leo2a6" },
+      { "de_leo2a0", "豹2A0", "Leopard 2A0", 1979, 3, 2, 9.3, veh = "leo2a0", model = "leo2a6" },   -- 12-02 平衡 9.0 → 9.3：同 M1，装甲、机动都不比它差
       { "de_leo2a4", "豹2A4", "Leopard 2A4", 1985, 4, 2, 9.7, veh = "leo2a4", model = "leo2a6" },
       { "de_leo2a5", "豹2A5", "Leopard 2A5", 1995, 5, 2, 10.7, veh = "leo2a5", model = "leo2a6" },
       { "de_leo2a6", "豹2A6", "Leopard 2A6", 2001, 5, 2, 11.3, veh = "leo2a6" },
@@ -40050,8 +40072,8 @@ local LIST = {
   },
   jp = {
     [G] = {
-      { "jp_type74", "74式主战坦克", "Type 74", 1975, 2, 1, 8.0, veh = "type74" },
-      { "jp_type74g", "74式改", "Type 74 (G)", 1993, 4, 1, 8.7, veh = "type74g" },
+      { "jp_type74", "74式主战坦克", "Type 74", 1975, 2, 1, 7.7, veh = "type74" },   -- 12-02 平衡 8.0 → 7.7：同 M60 / 豹 1 的炮、弹，装甲更薄
+      { "jp_type74g", "74式改", "Type 74 (G)", 1993, 4, 1, 8.3, veh = "type74g" },   -- 12-02 平衡 8.7 → 8.3：同豹 1A5（一样的 105 炮、DM33）
       { "jp_type10", "10式主战坦克", "Type 10", 2012, 6, 2, 11.3, veh = "type10" },
       -- 11-27（用户「德国目前没飞机 包括很多缺的载具全部做一下」）：「轻型 / 歼击车」一列原来空着，补 87 式侦察警戒车（Sketchfab 真模型，
       --   tools/models/blveh.json type87rcv）；四级这样有两辆，研究六级的 10 式要两辆都研究完
@@ -40086,7 +40108,7 @@ local LIST = {
       { "ru_bmp2", "BMP-2", "BMP-2", 1980, 3, 4, 7.7, veh = "bmp2" },
       { "ru_bmp2m", "BMP-2M", "BMP-2M", 2000, 5, 4, 9.3, veh = "bmp2m", model = "bmp2" },
       -- 11-29（用户「做完这些再做个bmpt」「bmpt用这个」）：BMPT「终结者」坦克支援战车，T-90 底盘（2011 年起少量装备），步兵战车这一列接在 BMP-2M 后面
-      { "ru_bmpt", "BMPT「终结者」", "BMPT Terminator", 2011, 7, 4, 12.0, veh = "bmpt" },   -- 战雷：VII 级、12.0
+      { "ru_bmpt", "BMPT「终结者」", "BMPT Terminator", 2011, 7, 4, 10.7, veh = "bmpt" },   -- 战雷：VII 级、12.0；12-02 平衡 → 10.7：30 毫米炮打不动 12.0 的正面
       -- 11-27（用户「很多缺的载具全部做一下」、待办「各系各分支补 1 级车」）：「轻型 / 歼击车」一列原来空着、坦克几列没有 1 级——
       --   补 BRDM-2（1 级，Sketchfab 真模型，blveh.json brdm2）。它是装甲侦察车、不是坦克（scout）：起步车照旧是 T-64A
       --   （用户 11-26「每个系从只给一辆最基础的坦克开始」——一挺 14.5 毫米机枪的侦察车打不动任何坦克，新玩家开它没法玩）。
@@ -40722,6 +40744,10 @@ VehDefs.W = {
     vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 豹 2A6 的 Rh-120 L/55：DM53（1750 米 / 秒）
   gun120l44 = { kind = "shell", dmg = 640, speed = 4620, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 42, range = 3000,
     vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 豹 2A4 的 Rh-120 L/44：DM33
+  gun120l44a5 = { kind = "shell", dmg = 640, speed = 4732, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 42, range = 3000,
+    vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 豹 2A5 的 Rh-120 L/44：DM43（12-02 平衡）
+  gun120t10 = { kind = "shell", dmg = 640, speed = 4760, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 42, range = 3000,
+    vs = { inf = 0.7, light = 1.3, armor = 1, air = 0.8, ship = 0.7, fort = 1.2 }, fx = "tank", cal = 0.42 },   -- 10 式的日本制钢所 L/44：10 式穿甲弹（12-02 平衡）
   gun105l7 = { kind = "shell", dmg = 460, speed = 3993, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 60, range = 2400,
     vs = { inf = 0.8, light = 1.3, armor = 0.9, air = 0.8, ship = 0.6, fort = 1.1 }, fx = "tank", cal = 0.36 },   -- 豹 1 的 L7A3：DM13 脱壳穿甲弹（1426 米 / 秒）
   gun105a5 = { kind = "shell", dmg = 480, speed = 4074, drop = 0.14, splash = 6, rate = 6.5, mag = 1, reload = 0, reserve = 55, range = 2800,
@@ -41174,7 +41200,7 @@ D.leo2a4 = variant(D.leo2a6, { speed = 56.0, accel = 6.0, rev = 24.1, weapons = 
 --   第一代复合装甲（直立炮塔，模型是 2A6 的楔形）；EMES 15 激光测距 + 计算机；夜里是 PZB 200 微光（WBG-X 热像是后几批才装的）
 D.leo2a0 = variant(D.leo2a6, { like = "leo2a6", speed = 56.0, accel = 6.0, rev = 24.1, weapons = { "gun120l44a0", "coax" } })
 -- 豹 2A5（1995）：59.5 吨（估）、1500 马力、72 公里 / 时；炮塔楔形附加装甲（同 2A6），炮还是 L/44（L/55 是 2A6 才换的）、DM33；车长 PERI-R17A2 热像（猎歼）
-D.leo2a5 = variant(D.leo2a6, { like = "leo2a6", speed = 56.0, accel = 5.5, rev = 24.1, weapons = { "gun120l44", "coax" } })
+D.leo2a5 = variant(D.leo2a6, { like = "leo2a6", speed = 56.0, accel = 5.5, rev = 24.1, weapons = { "gun120l44a5", "coax" } })
 -- 豹 1（用户 11-25「需要模型自己找」：原来借 M10）：40 吨、MTU MB 838 830 马力、公路 65 公里 / 时；L7A3 105 毫米线膛炮、DM13 脱壳穿甲弹；
 --   装甲薄（首上 70 毫米斜置）、跑得快；四人车组：炮长、车长在右；原模型 FlashPoin（原贴图是没上漆的灰，按联邦国防军黄橄榄色调过）
 --   11-27：这一型是科技树 de_leo1（1965 年头一批）——头一批的炮没有稳定器（noStab），凯迪拉克 - 盖奇双向稳定器是 1A1 才加的
@@ -41210,7 +41236,7 @@ D.type10 = tracked({ cat = "tank", L = 21.7, W = 9.7, H = 7.4, hullH = 4.1, clea
   sight = V(1.9, 2.0, -3.0), cupola = V(-1.6, 2.6, 0.6),
   smoke = { banks = { { at = V(3.4, 1.6, -2.0), yaw = 40 }, { at = V(-3.4, 1.6, -2.0), yaw = -40 } }, n = 4 },
   sightZoom = { day = { 3, 12 }, th = { 3, 12 } },
-  weapons = { "gun120l44", "coax" } })
+  weapons = { "gun120t10", "coax" } })
 -- M551 谢里登（用户 11-25「坦克单独找建模很多坦克没有建模」：原来借豹 1，换成真模型，MirzaArrafiERV_45）：15.2 吨、6V53T 300 马力、
 --   公路 70 公里 / 时、能浮渡；铝合金车体、钢炮塔，装甲很薄；M81 152 毫米炮 / 导弹发射器（M409 多用途破甲弹；MGM-51 导弹游戏里没有）；四人车组
 D.m551 = tracked({ cat = "tank", L = 18.2, W = 8.0, H = 7.5, hullH = 4.5, clear = 1.3, speed = 54.4, accel = 4.3, rev = 15.6, turn = 42,
@@ -42511,15 +42537,20 @@ W.AMMO = {
   bk31 = { p0 = 760, t = "ce", spall = 20, n = 12, core = 2.4, tandem = true },
   of26 = { p0 = 45, t = "he", spall = 40, n = 20, core = 0, blast = 2.4 },
   -- 金属射流弹：串联聚能装药（穿深跟距离无关、爆反挡不住多少），射流在车里钻得深（core 米）、破片锥窄而密
-  jet120 = { p0 = 900, t = "ce", spall = 16, n = 18, core = 4.2, tandem = true, jet = true },
-  jet125 = { p0 = 950, t = "ce", spall = 16, n = 18, core = 4.4, tandem = true, jet = true },
-  jet105 = { p0 = 760, t = "ce", spall = 16, n = 16, core = 3.8, tandem = true, jet = true },
+  -- 12-02 平衡（用户「根据最新的提交给地面载具做一个平衡性调整」）：射流弹原来 105 / 120 / 125 是 760 / 900 / 950——三种弹的炮（M60、豹 1、74 式、
+  --   豹 2、10 式）第三种就是它、研究满就有：战斗等级 7.0 的 M60、豹 1 拿 760 毫米，正面打穿高两三档的车。改成比同口径最好的常规破甲弹
+  --   （105：M456 430；120：M830 600；125：3BK31 串联 760）略高一点：射流的好处（穿深不随距离掉、串联破爆反）留着，不再一枪打穿高档车
+  jet120 = { p0 = 650, t = "ce", spall = 16, n = 18, core = 4.2, tandem = true, jet = true },
+  jet125 = { p0 = 800, t = "ce", spall = 16, n = 18, core = 4.4, tandem = true, jet = true },
+  jet105 = { p0 = 480, t = "ce", spall = 16, n = 16, core = 3.8, tandem = true, jet = true },
   bm42 = { p0 = 560, fall = 30, t = "ke", spall = 16, n = 16, core = 3.0 },
   bm22 = { p0 = 440, fall = 35, t = "ke", spall = 16, n = 14, core = 2.8 },
   bm15 = { p0 = 410, fall = 40, t = "ke", spall = 16, n = 14, core = 2.8 },
   bk18m = { p0 = 550, t = "ce", spall = 20, n = 12, core = 2.2 },
   dm53 = { p0 = 740, fall = 30, t = "ke", spall = 16, n = 16, core = 3.2 },
   dm33 = { p0 = 520, fall = 30, t = "ke", spall = 16, n = 16, core = 3.0 },
+  dm43 = { p0 = 600, fall = 30, t = "ke", spall = 16, n = 16, core = 3.1 },   -- 12-02：豹 2A5（1995）的 DM43（L/44）；原来同豹 2A4 打 DM33，离了射流弹 10.7 打不动
+  t10ap = { p0 = 680, fall = 30, t = "ke", spall = 16, n = 16, core = 3.1 },  -- 12-02：10 式穿甲弹（日本制钢所 L/44，估）；原来借豹 2A4 的 DM33，11.3 出厂才 490
   dm12 = { p0 = 480, t = "ce", spall = 22, n = 12, core = 2.0 },
   dm13 = { p0 = 290, fall = 55, t = "ke", spall = 14, n = 12, core = 2.6 },
   dm33l7 = { p0 = 420, fall = 35, t = "ke", spall = 16, n = 14, core = 3.0 },
@@ -136830,7 +136861,8 @@ function WtTank.init(G)
     m829a3 = { "M829A3", "APFSDS-T", "APFSDS" }, m830 = { "M830", "HEAT-MP-T", "HEAT-MP" }, m830a1 = { "M830A1", "MPAT", "MPAT" },
     m1028 = { "M1028", "Canister", "CAN" }, m900 = { "M900", "APFSDS-T", "APFSDS" }, m456 = { "M456A2", "HEAT-T", "HEAT" },
     m833 = { "M833", "APFSDS-T", "APFSDS" }, m392 = { "M392A2", "APDS-T", "APDS" }, m409 = { "M409", "HEAT-MP-T", "HEAT-MP" },
-    dm53 = { "DM53", "APFSDS-T", "APFSDS" }, dm33 = { "DM33", "APFSDS-T", "APFSDS" }, dm12 = { "DM12", "HEAT-MP-T", "HEAT-MP" },
+    dm53 = { "DM53", "APFSDS-T", "APFSDS" }, dm33 = { "DM33", "APFSDS-T", "APFSDS" }, dm43 = { "DM43", "APFSDS-T", "APFSDS" },
+    t10ap = { "Type 10 APFSDS", "APFSDS", "APFSDS" }, dm12 = { "DM12", "HEAT-MP-T", "HEAT-MP" },
     dm13 = { "DM13", "APDS-T", "APDS" }, dm33l7 = { "DM33 (105)", "APFSDS-T", "APFSDS" }, dm12h = { "DM12 (105)", "HEAT-T", "HEAT" },
     dtc10 = { "DTC10-125", "APFSDS", "APFSDS" }, heat125 = { "125 mm", "HEAT-FS", "HEAT-FS" }, he125 = { "125 mm", "HE-FRAG", "HE-FRAG" },
     bm60 = { "3BM60 Svinets-2", "APFSDS", "APFSDS" }, bm42 = { "3BM42 Mango", "APFSDS", "APFSDS" }, bm22 = { "3BM22 Zakolka", "APFSDS", "APFSDS" },

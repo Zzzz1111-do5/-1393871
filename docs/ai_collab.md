@@ -1087,3 +1087,11 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   addParts：AirModels 按型号补的方块，元数据坐标）；新武器 m230e（固定朝前的 M230）、m296、xm301、hydra7（七管巢，WeaponModels pod）。
   TechTree 美国直升机树 + 6；Lang / 四个语言包 veh.*、aw.* / aws.*；Radars RCS；vehicons.mjs AIR 表 + vehpics --merge + hudicons（增量）+ picatlas；
   AirHud 左上侧影：借模型的型号退回 d.like 的图。测试 tools/mock/usheli.lua（新）、helipyl.lua 加了这六型。
+- **B 第二十三包：地面载具平衡**（用户 12-02「根据最新的提交给地面载具做一个平衡性调整」）：**改穿深、战斗等级前先跑 tools/mock/gbal.lua**——
+  全科技树地面车的对照表（出厂 / 研究满 = 前三种弹里最强的 1 公里穿深，第四种起研究不到不算；装甲按 WtDamage.prof；夜视按 WtOptics.kit），
+  后面一段是守住的几条（射流弹 ≤ 同口径最好的常规破甲弹 × 1.15；BR < 9 的主战坦克研究满 ≤ 560；BR ≥ 10.7 研究满 ≥ 550；豹 2A5 / 10 式出厂 ≥ 550；
+  74 式改 = 豹 1A5、豹 2A0 ≥ M1、BMPT ≤ 11.0、96 式 ≤ T-72B）。WtDamage jet105 / 120 / 125 → 480 / 650 / 800；新弹 dm43（600）、t10ap（680）
+  （Ballistics.AMMO、WtDamage.AMMO、WtTank AMMO_INFO 弹名、AmmoPics 借 dm33 / dm53 的图）；新炮 VehDefs.W gun120l44a5（豹 2A5）、gun120t10（10 式），
+  B.GUN 同名；Lang vw.* + 七个语言包。**AmmoPics.lua 的 ammo 别名表收进了生成器**（tools/models/ammopics.py AMMO_ALIAS：原来 b30*、m120、xm578、br412 /
+  br365 / o365 是生成后手加的，重新生成会丢）——以后借图的弹种加在 AMMO_ALIAS 里，再手改 AmmoPics.lua 同一行。TechTree 六处 BR（见 import_guide）。
+  没动的：苏系 9M119「反射」在弹种表里排第四（研究不到，注释写着「游戏里没有」），T-80U / T-90A 出厂 3BM42 530 靠装甲、破甲弹——同战雷。

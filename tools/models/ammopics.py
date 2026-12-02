@@ -31,6 +31,11 @@ A_MIN = 6                                # 不透明度低于这个当全透明
 meta = json.load(open(os.path.join(SRC, 'meta.json'), encoding='utf-8'))
 TOOLS = ('smoke', 'fix', 'ext', 'bino', 'arty', 'scout')
 W_ALIAS = {'ac30aa': 'ac30'}   # 同一种弹（2A42 / 2A38 都打 30×165）
+# 没有单独渲图、借同类弹的图的弹种（原来是生成以后手加进 AmmoPics.lua 的，重新生成会丢——收在这里）：
+#   30 毫米各弹借 ac30；120 毫米迫击炮弹借 kornet；XM578 借 M392（同是 105 脱壳穿甲）；BR-412 / BR-365 借 BR-412D、BR-365P 借 DM13、O-365 借 OF-412；
+#   12-02 平衡新加的 DM43（豹 2A5）借 DM33、10 式穿甲弹借 DM53（同是 120 尾翼稳定脱壳穿甲弹）
+AMMO_ALIAS = {'b30def': 'ac30', 'b30hei': 'ac30', 'b30apt': 'ac30', 'b30heipd': 'ac30', 'b30apds': 'ac30', 'm120': 'kornet', 'm120f': 'kornet',
+              'xm578': 'm392', 'br412': 'br412d', 'br365': 'br412d', 'br365p': 'dm13', 'o365': 'of412', 'dm43': 'dm33', 't10ap': 'dm53'}
 
 
 def keys_of(path, pat):
@@ -142,11 +147,11 @@ for name in sorted(meta):
     pnt = os.path.join(SRC, name + '_nt.png')
     im1 = Image.open(pnt).convert('RGBA') if (m.get('nt') and os.path.exists(pnt)) else im
     pics1[name] = encode(shrink(im1, m['w'], m['h']), COLORS1)
-ammo = {k: k for k in sorted(AMMO_KEYS) if k in pics2}
+ammo = {k: AMMO_ALIAS.get(k, k) for k in sorted(AMMO_KEYS) if AMMO_ALIAS.get(k, k) in pics2}
 w = {k: W_ALIAS.get(k, k) for k in sorted(W_KEYS) if W_ALIAS.get(k, k) in pics2}
 tool = {k: k for k in TOOLS if k in pics2}
 fade = sorted(k for k in pics2 if meta[k].get('cut'))
-miss = sorted(k for k in AMMO_KEYS if k not in pics2)
+miss = sorted(k for k in AMMO_KEYS if AMMO_ALIAS.get(k, k) not in pics2)
 L = ['-- 自动生成（tools/models/ammopics.py），别手改：弹药栏的写实弹种图（用户 11-27「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」）——',
      '--   Blender 按真弹的结构建模、照实物涂装渲的（tools/models/ammopics_blender.py）：横放、弹头朝右、略俯 6° 偏 10°，同一口径的弹一个毫米 → 像素比例；',
      '--   两套：pics 显示尺寸的 2 倍、pics1 显示尺寸的 1 倍（弹药栏按格子实际几个像素选；1 倍那套不写模板字）；弹种 / 机枪格的图 92 × 40（格子 96 × 60 里 x 0～92、y 10～50）、工具格 56 × 40；',

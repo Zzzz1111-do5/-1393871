@@ -227,15 +227,20 @@ W.AMMO = {
   bk31 = { p0 = 760, t = "ce", spall = 20, n = 12, core = 2.4, tandem = true },
   of26 = { p0 = 45, t = "he", spall = 40, n = 20, core = 0, blast = 2.4 },
   -- 金属射流弹：串联聚能装药（穿深跟距离无关、爆反挡不住多少），射流在车里钻得深（core 米）、破片锥窄而密
-  jet120 = { p0 = 900, t = "ce", spall = 16, n = 18, core = 4.2, tandem = true, jet = true },
-  jet125 = { p0 = 950, t = "ce", spall = 16, n = 18, core = 4.4, tandem = true, jet = true },
-  jet105 = { p0 = 760, t = "ce", spall = 16, n = 16, core = 3.8, tandem = true, jet = true },
+  -- 12-02 平衡（用户「根据最新的提交给地面载具做一个平衡性调整」）：射流弹原来 105 / 120 / 125 是 760 / 900 / 950——三种弹的炮（M60、豹 1、74 式、
+  --   豹 2、10 式）第三种就是它、研究满就有：战斗等级 7.0 的 M60、豹 1 拿 760 毫米，正面打穿高两三档的车。改成比同口径最好的常规破甲弹
+  --   （105：M456 430；120：M830 600；125：3BK31 串联 760）略高一点：射流的好处（穿深不随距离掉、串联破爆反）留着，不再一枪打穿高档车
+  jet120 = { p0 = 650, t = "ce", spall = 16, n = 18, core = 4.2, tandem = true, jet = true },
+  jet125 = { p0 = 800, t = "ce", spall = 16, n = 18, core = 4.4, tandem = true, jet = true },
+  jet105 = { p0 = 480, t = "ce", spall = 16, n = 16, core = 3.8, tandem = true, jet = true },
   bm42 = { p0 = 560, fall = 30, t = "ke", spall = 16, n = 16, core = 3.0 },
   bm22 = { p0 = 440, fall = 35, t = "ke", spall = 16, n = 14, core = 2.8 },
   bm15 = { p0 = 410, fall = 40, t = "ke", spall = 16, n = 14, core = 2.8 },
   bk18m = { p0 = 550, t = "ce", spall = 20, n = 12, core = 2.2 },
   dm53 = { p0 = 740, fall = 30, t = "ke", spall = 16, n = 16, core = 3.2 },
   dm33 = { p0 = 520, fall = 30, t = "ke", spall = 16, n = 16, core = 3.0 },
+  dm43 = { p0 = 600, fall = 30, t = "ke", spall = 16, n = 16, core = 3.1 },   -- 12-02：豹 2A5（1995）的 DM43（L/44）；原来同豹 2A4 打 DM33，离了射流弹 10.7 打不动
+  t10ap = { p0 = 680, fall = 30, t = "ke", spall = 16, n = 16, core = 3.1 },  -- 12-02：10 式穿甲弹（日本制钢所 L/44，估）；原来借豹 2A4 的 DM33，11.3 出厂才 490
   dm12 = { p0 = 480, t = "ce", spall = 22, n = 12, core = 2.0 },
   dm13 = { p0 = 290, fall = 55, t = "ke", spall = 14, n = 12, core = 2.6 },
   dm33l7 = { p0 = 420, fall = 35, t = "ke", spall = 16, n = 14, core = 3.0 },

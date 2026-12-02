@@ -1986,6 +1986,8 @@ add("veh.leo2a0", "豹 2A0 主战坦克", "Leopard 2A0 MBT")
 add("veh.leo2a5", "豹 2A5 主战坦克", "Leopard 2A5 MBT")
 add("vw.gun105m60r", "105 毫米炮（M68）", "105 mm M68")
 add("vw.gun120l44a0", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
+add("vw.gun120l44a5", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
+add("vw.gun120t10", "120 毫米炮（日本制钢所 L/44）", "120 mm JSW L/44")
 add("veh.ztz96base", "96 式主战坦克", "Type 96 MBT")
 add("veh.ztz96a", "96A 式主战坦克", "Type 96A MBT")
 add("veh.ztz96", "96B 式主战坦克", "Type 96B MBT")   -- 原来写「ZTZ-96 主战坦克」：这个型号就是 96B（TechTree cn_96b、TankMods.SPEC.ztz96 都是 96B），96 式拆成了 ztz96base
