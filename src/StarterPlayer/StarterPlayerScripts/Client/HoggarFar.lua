@@ -573,11 +573,40 @@ function HoggarFar.init(G)
     cell.shSeq = st.shadeSeq
     cell.built = true
   end
+  -- 只重新上色（12-02 卡顿排查：太阳每转过 4° 左右——游戏里十几二十秒——两千多个格子原来整格重拼一遍：重算三角形、改尺寸、挪位置，
+  --   几何一点没变）：用拼的时候记下的最终高度（沉过、对过缝的 cell.h）和对角线（cell.d）按同样的办法算两片三角形的颜色，只改颜色
+  local function cellRecolor(cell)
+    local L = cell.L
+    local c = lv[L].c
+    local i, k = cell.i, cell.k
+    local v00, v10, v01, v11 = vtx(L, i, k), vtx(L, i + 1, k), vtx(L, i, k + 1), vtx(L, i + 1, k + 1)
+    local hh = cell.h
+    local x0, z0 = i * c, k * c
+    local x1, z1 = x0 + c, z0 + c
+    local p00, p10, p01, p11 = V(x0, hh[1], z0), V(x1, hh[2], z0), V(x0, hh[3], z1), V(x1, hh[4], z1)
+    local ca, cb
+    if cell.d == 0 then
+      ca, cb = triColor(v00, v10, v11, p00, p10, p11), triColor(v00, v11, v01, p00, p11, p01)
+    else
+      ca, cb = triColor(v00, v10, v01, p00, p10, p01), triColor(v10, v11, v01, p10, p11, p01)
+    end
+    local w = cell.w
+    for j = 1, 4 do
+      local p = w[j]
+      local col = (j <= 2) and ca or cb
+      if p.Color ~= col then p.Color = col end
+    end
+    cell.shSeq = st.shadeSeq
+    st.recolors = (st.recolors or 0) + 1   -- 测试用
+  end
 
   ---------------------------------------------------------------- 排活
-  local function enqueue(cell)
+  -- recol：只要重新上色（太阳挪了，几何一点没变）——work 里走 cellRecolor，不整格重拼；别的原因排的（要整格拼）把它清掉
+  local function enqueue(cell, recol)
+    if not recol then cell.recol = nil end
     if cell.queued then return end
     cell.queued = true
+    if recol then cell.recol = true end
     local q = st.queue
     q[#q + 1] = cell
     st.sorted = false
@@ -1102,7 +1131,7 @@ function HoggarFar.init(G)
           cells = lv[L].cells
           break
         end
-        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell) end
+        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell, true) end
       end
       st.sweepL, st.sweepKey = L, key
     end
@@ -1309,7 +1338,9 @@ function HoggarFar.init(G)
       if not cell.dead and lv[cell.L].cells[ck(cell.i, cell.k)] == cell then
         done += 1
         if not cell.built then st.qNew = (st.qNew or 1) - 1 end
-        local ok, err = pcall((cell.L == FL) and cellBuildFar or cellBuild, cell)
+        local fn = (cell.L == FL) and cellBuildFar or ((cell.recol and cell.built and cell.w and cell.h) and cellRecolor or cellBuild)
+        cell.recol = nil
+        local ok, err = pcall(fn, cell)
         if ok then
           st.built += 1
         else
@@ -1486,7 +1517,15 @@ function HoggarFar.init(G)
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
       dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1,
-      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n }
+      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0 }
+  end
+  -- 测试用：把拼好的格子都排成整格重拼（对照「只重新上色」和整格拼出来的颜色一样不一样）
+  G.hoggarFarRebuildAll = function()
+    for L = 1, NL do
+      for _, cell in pairs(lv[L].cells) do
+        if cell.built and not cell.dying then enqueue(cell) end
+      end
+    end
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end
