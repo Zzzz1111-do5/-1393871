@@ -313,13 +313,19 @@ function HoggarFar.init(G)
   end
   local function setW(p, big, cf, t, h, l)
     h, l = max(h, 0.05), max(l, 0.05)
+    -- 大小一样就不写（12-02：重拼的格子大多几何没变，原来每块照写一遍）
     if big then
       local sy, sz = min(h, 2048), min(l, 2048)
-      p.Size = V(min(t, 2048), sy, sz)
+      local size = V(min(t, 2048), sy, sz)
+      if p.Size ~= size then p.Size = size end
       local m = p:FindFirstChildOfClass("SpecialMesh")
-      if m then m.Scale = V(1, h / sy, l / sz) end
+      if m then
+        local sc = V(1, h / sy, l / sz)
+        if m.Scale ~= sc then m.Scale = sc end
+      end
     else
-      p.Size = V(t, min(h, 2048), min(l, 2048))
+      local size = V(t, min(h, 2048), min(l, 2048))
+      if p.Size ~= size then p.Size = size end
     end
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = cf
