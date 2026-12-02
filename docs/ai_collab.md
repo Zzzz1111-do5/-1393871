@@ -1566,6 +1566,13 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第二十六包：X 光回放里飞进来的那一发按型号拼**（用户 12-03「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」）：
+  服务器 Wt.lua wtShellHit 的 xr 加了 `am`（弹种键，s.w.ammo）、`wid`（武器型号：s.w.id，或 `W.widOf(s.w.base or s.w)`——WtDamage 把 widOf 导出了）、
+  `wk`（s.kind）。客户端新模块 Client/XrRound.lua（不在 init 列表里，WtHud require）：`XrRound.spec(xr)` 认型号——AirDefs.W 有的走 WeaponModels.spec
+  （同飞出去的那一枚）；车载反坦克导弹 / 炮射导弹按 `ATGM_LIKE` 借机载型号；火箭弹、坦克炮弹（Ballistics.kindOf 分类，口径按炮的键里的数，例外 `CAL`）
+  程序化拼。WtHud：xaBuild / xkBuild 里 `A.rd = roundOf(x)`，xaStep / xkStep 的「① 飞进来」用 `roundAt` 摆模型（原来那根发光的 A.shell 有模型时藏着），
+  打上收起来；静止的回放用 `xr0`（主循环 xr0Step，跳弹顺着 rv 飞走）。xr 里没有 am / wid 的（老消息、近炸）照旧画发光棍。
+  测试 tools/mock/xrround.lua；tools/mock/vp_render.py 认楔形零件（WedgePart）、`VP_CYCLES=1` 没显卡库时用 Cycles 渲。
 - **B 第二十五包：动作栏功能格精简 + 立体图标**（用户 12-03「把另一个ai做的图标给3d化」「图标太多 只把用得上留住 参考战雷」）：
   FuncIcons.lua `G.FUNC_KEYS.air` / `.tank` 只回这辆车有、用得上的装备格（hover、radar、pod、droptank、follow；tank：plow、防空车 radar），
   纯按键（起落架、减速板、迎角、键鼠、锁定、换目标、雷达模式 / 量程 / 扫描、夜视、轰炸镜、投弹数、自由看、地图、跳伞 / 下车、瞄准镜、光电、倍率、

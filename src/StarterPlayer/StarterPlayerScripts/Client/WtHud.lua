@@ -30,6 +30,14 @@ function WtHud.init(G)
       if ok and type(r) == "table" then XO = r end
     end
   end
+  local XR = nil   -- 回放里飞进去的那一发：按型号拼的弹 / 导弹模型（XrRound.lua，12-03）
+  do
+    local ms = script.Parent and script.Parent:FindFirstChild("XrRound")
+    if ms then
+      local ok, r = pcall(require, ms)
+      if ok and type(r) == "table" then XR = r end
+    end
+  end
   local V2, V3, UD2 = Vector2.new, Vector3.new, UDim2.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -445,7 +453,39 @@ function WtHud.init(G)
     return out
   end
   local TI, JD = 0.7, 0.95   -- 弹飞进来 0.7 秒；射流钻进去 0.95 秒（都是慢放的）
+  -- 飞进来的那一发（12-03 用户「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」）：按型号拼的模型（XrRound）代替原来那根发光的棍，
+  --   弹头沿来向走到命中点（tip：这一刻弹头在哪）；打上那一刻收起来（之后照旧：射流、弹芯红热往里钻、破片）
+  local function roundAt(A, tip, dv, on)
+    local r = A and A.rd
+    if not r then return false end
+    if on then
+      local c = tip - dv * (r.L * 0.5)
+      XR.place(r, CFrame.lookAt(c, c + dv))
+    end
+    XR.show(r, on)
+    return true
+  end
+  local function roundOf(x)
+    if not XR or x.sub == "ac" then return nil end   -- 机枪 / 机炮的小弹不画（连发往里叠）
+    local ok, r = pcall(XR.build, world, x)
+    return ok and r or nil
+  end
   local xa = nil
+  local xr0 = nil   -- 静止的回放里飞进来的那一发：{ rd, t0, p0, dv, rv 跳弹弹开的方向 }
+  local function xr0Step(t)
+    local A = xr0
+    if not A then return end
+    local q = (t - A.t0) / 0.55
+    if q < 1 then
+      roundAt(A, A.p0 - A.dv * (12 * (1 - q)), A.dv, true)
+    elseif A.rv and q < 2.2 then   -- 跳弹：顺着弹开的方向飞走、慢下来
+      local u = (q - 1) / 1.2
+      roundAt(A, A.p0 + A.rv * (6 * (1 - (1 - u) ^ 2)), A.rv, true)
+    else
+      roundAt(A, A.p0, A.dv, false)
+      xr0 = nil
+    end
+  end
   local function ease(q) q = math.clamp(q, 0, 1) return 1 - (1 - q) ^ 2.4 end
   local function lerp(a, b, q) return a + (b - a) * q end
   local function rng(seed)   -- 确定的伪随机（同一发每次放出来一样）
@@ -549,6 +589,7 @@ function WtHud.init(G)
     local A = { t0 = os.clock(), p0 = p0, dv = dv, core = core, big = big, hitP = hitP }
     A.shell = nb(V3(0.24, 0.24, 1.2), CF(p0 - dv * 12), RGB(255, 205, 130))
     A.trail = nb(V3(0.08, 0.08, 0.1), CF(p0 - dv * 12), RGB(255, 120, 40))
+    A.rd = roundOf(x)
     -- 装甲面的法线（冲击波贴着它扩开）
     local n = xrNormal(x, d, p0, dv, yaw)
     if not n or n.Magnitude < 0.5 then n = -dv end
@@ -681,10 +722,11 @@ function WtHud.init(G)
     if ti < 0 then
       local sp = p0 - dv * (12 * (1 - t / TI))
       A.shell.CFrame = CFrame.lookAt(sp, sp + dv)
-      A.shell.Transparency = 0
-      if seg(A.trail, p0 - dv * 12, sp - dv * 0.6, 0.08) then A.trail.Transparency = 0.2 end
+      A.shell.Transparency = roundAt(A, sp + dv * 0.6, dv, true) and 1 or 0
+      if seg(A.trail, p0 - dv * 12, sp - dv * ((A.rd and A.rd.L or 0) + 0.6), 0.08) then A.trail.Transparency = 0.2 end
     else
       A.shell.Transparency = 1
+      roundAt(A, p0, dv, false)
       if seg(A.trail, p0 - dv * 12, p0, 0.08) then A.trail.Transparency = math.clamp(0.2 + ti * 0.4, 0.2, 0.7) end
     end
     if ti >= 0 then
@@ -909,6 +951,7 @@ function WtHud.init(G)
     n = n.Unit
     A.n = n
     A.shell = nb(V3(K.w, K.w, K.len), CF(p0 - dv * 12), K.col)
+    A.rd = roundOf(x)
     A.trail = nb(V3(0.06, 0.06, 0.1), CF(p0 - dv * 12), RGB(255, 140, 50))
     A.flash = nb(V3(1, 1, 1), CF(p0), RGB(255, 255, 255), Enum.PartType.Ball)
     A.ring = nb(V3(0.05, 1, 1), CFrame.lookAt(p0 + n * 0.06, p0 + n * 1.06) * CFrame.Angles(0, math.pi / 2, 0), RGB(220, 235, 255), Enum.PartType.Cylinder)
@@ -1088,10 +1131,11 @@ function WtHud.init(G)
     if ti < 0 then
       local sp = p0 - dv * (12 * (1 - t / TIk) + K.len * 0.5)
       A.shell.CFrame = CFrame.lookAt(sp, sp + dv)
-      A.shell.Transparency = 0
-      if seg(A.trail, p0 - dv * 12, sp - dv * K.len * 0.5, 0.06) then A.trail.Transparency = 0.25 end
-    elseif seg(A.trail, p0 - dv * 12, p0, 0.06) then
-      A.trail.Transparency = math.clamp(0.25 + ti * 0.5, 0.25, 1)
+      A.shell.Transparency = roundAt(A, sp + dv * K.len * 0.5, dv, true) and 1 or 0
+      if seg(A.trail, p0 - dv * 12, sp + dv * K.len * 0.5 - dv * (A.rd and A.rd.L or K.len), 0.06) then A.trail.Transparency = 0.25 end
+    else
+      roundAt(A, p0, dv, false)
+      if seg(A.trail, p0 - dv * 12, p0, 0.06) then A.trail.Transparency = math.clamp(0.25 + ti * 0.5, 0.25, 1) end
     end
     if ti >= 0 then
       -- ② 打上：白闪、贴着装甲的一圈、弹坑烧红；窗口底色轻轻亮一下
@@ -1388,6 +1432,7 @@ function WtHud.init(G)
     world:ClearAllChildren()
     table.clear(xrParts)
     xa = nil
+    xr0 = nil
     vp.BackgroundColor3 = VP_BG
     xInfo.Visible = false
     dmgReset()
@@ -1517,6 +1562,8 @@ function WtHud.init(G)
       xa.step = xkStep
     else
       staticShot(d, yaw, p0, dv, x, m.r == "pen" or m.kill)
+      local rd = roundOf(x)
+      if rd then xr0 = { rd = rd, t0 = os.clock(), p0 = p0, dv = dv } end
       if m.r == "ric" then   -- 跳弹：照装甲面的法线反射，弹开的那一截（渐淡的橙线）
         local nn = xrNormal(x, d, p0, dv, yaw)
         if nn and nn.Magnitude > 0.5 then
@@ -1524,6 +1571,7 @@ function WtHud.init(G)
           local rv = dv - nn * 2 * dv:Dot(nn)
           if rv.Magnitude > 0.1 then
             rv = rv.Unit
+            if xr0 then xr0.rv = rv end
             line(p0, p0 + rv * 4, RGB(255, 150, 60), 0.12)
             line(p0 + rv * 4, p0 + rv * 9, RGB(255, 196, 140), 0.07)
           end
@@ -1815,12 +1863,14 @@ function WtHud.init(G)
         xr.Visible = false
         world:ClearAllChildren()
         xa = nil
+        xr0 = nil
         xrOvp = nil
       elseif xa then
         G.try_(xa.step or xaStep, t - xa.t0, dt)
         if xrOvp then G.try_(ovpStep, t) end
       else
         if xrOvp then G.try_(ovpStep, t) end
+        if xr0 then G.try_(xr0Step, t) end
         if not xrHold then xrSpin += dt * math.rad(6) end   -- 连发叠画时镜头停住（同一个角度）
         local d = CFrame.Angles(0, xrSpin, 0) * xrDir
         local eye = xrC + d * xrDist + V3(0, xrDist * 0.42, 0)

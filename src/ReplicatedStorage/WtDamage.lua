@@ -457,6 +457,7 @@ local function widOf(w)
   end
   return w and vehWid[w]
 end
+W.widOf = widOf   -- 12-03：X 光回放要知道是哪件武器打的（Wt.lua xr.wid → 客户端 XrRound 拼这一型的模型）
 function W.ammoOf(w)
   if not w then return W.KIND.gun end
   return (w.ammo and W.AMMO[w.ammo]) or (w.id and W.WPN[w.id]) or (w.base and w.base.id and W.WPN[w.base.id])

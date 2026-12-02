@@ -655,7 +655,9 @@ function Wt.init(G)
     local seed = math.floor((res.Position.X * 13 + res.Position.Z * 7 + now() * 97) % 100000) + 1
     local xr = { p = { p.X, p.Y, p.Z }, d = { dir.X, dir.Y, dir.Z }, ty = yaw, seed = seed, half = a.spall or 18, n = a.n or 0,
       core = 0, zone = zone, face = face, sub = sub, tan = a.tandem or nil, bl = a.blast,
-      nv = { math.floor(H.n.X * 1000) / 1000, math.floor(H.n.Y * 1000) / 1000, math.floor(H.n.Z * 1000) / 1000 }, lb = H.label, trk = H.trk or nil }
+      nv = { math.floor(H.n.X * 1000) / 1000, math.floor(H.n.Y * 1000) / 1000, math.floor(H.n.Z * 1000) / 1000 }, lb = H.label, trk = H.trk or nil,
+      -- 12-03 用户「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」：哪一发（客户端 XrRound 按它拼出这一型的弹 / 导弹飞进来）
+      am = s.w and s.w.ammo or nil, wid = s.w and (s.w.id or W.widOf(s.w.base or s.w) or (s.w.base and s.w.base.id)) or nil, wk = s.kind }
     local rp = H.rp
     if rp > 0 and math.random() < rp then
       hole(e, res, vel, a.t == "ce" and "np" or "ric", zone)
