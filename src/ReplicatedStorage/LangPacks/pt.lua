@@ -651,6 +651,8 @@ return {
     ["kit.lwsWarn"] = "ALERTA LASER. {1} horas",
     ["kit.slatDud"] = "Seu foguete atingiu blindagem de grade e não detonou",
     ["kit.slatSaved"] = "A blindagem de grade parou um foguete",
+    ["kit.copeDud"] = "Seu foguete atingiu a gaiola do teto e não detonou",
+    ["kit.copeSaved"] = "A gaiola do teto parou um foguete",
     ["kitrole.aa"] = "Antiaéreo",
     ["kitrole.assault"] = "Assalto",
     ["kitrole.at"] = "Antitanque",

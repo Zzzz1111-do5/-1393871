@@ -1566,6 +1566,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第二十七包：炮塔顶笼子防攻顶 + 导弹自转**（用户 12-03「有个带帽子的坦克应该能防攻顶吧」「导弹飞起来应该要能顺时针旋转吧」）：
+  TankMods `TM.COPE`（按 ImportedMeta 模型键：t72b3 那块笼子顶面在炮塔系里的范围）+ `TM.copeOf(id)`；Kit.lua `copeOf / copeCross`（来路往下超过 12° 穿过那一层）、
+  `G.kitCopeShell`（Wt.lua 在 kitSlatShell 后面乘）、`G.kitRocket` 先判笼子（五成哑火，消息 kit.copeDud / kit.copeSaved）。笼子不在 slatSecs 里
+  （客户端不另画、不会被打掉）。别的车模型带顶棚笼子的，TM.COPE 加一行就行。
+  导弹自转：Fx.lua newShot 所有导弹 spin（指令 / 驾束 15、别的 8 rad/s；炸弹不转）；Ents.lua `shotWid`：车载武器（VehDefs.W 没有 id）发射时反查键发给客户端
+  （炮弹不发：炮的键会跟机载武器撞名），客户端按 XrRound.ATGM_LIKE 借机载外形画。**测试 mslcam.lua 原来查「空空弹不转」，改成也转、比反坦克弹慢**。
 - **B 第二十六包：X 光回放里飞进来的那一发按型号拼**（用户 12-03「导弹炮弹打中的x光里 我也要该型号武器的建模打进去的动画」）：
   服务器 Wt.lua wtShellHit 的 xr 加了 `am`（弹种键，s.w.ammo）、`wid`（武器型号：s.w.id，或 `W.widOf(s.w.base or s.w)`——WtDamage 把 widOf 导出了）、
   `wk`（s.kind）。客户端新模块 Client/XrRound.lua（不在 init 列表里，WtHud require）：`XrRound.spec(xr)` 认型号——AirDefs.W 有的走 WeaponModels.spec

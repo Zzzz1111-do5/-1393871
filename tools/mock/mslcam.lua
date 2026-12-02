@@ -2,7 +2,8 @@
 --   用户 11-27：「l没法看导弹视角目前」「导弹转弯貌似是一个个直角这样转弯的」「激光制导导弹是顺时针旋转着这样打过去的」
 --   ① 开着飞机打出去一枚弹，按 L：镜头跟到弹后面（飞行镜头不再把它盖掉）；再按 L 回来
 --   ② 弹急转弯：客户端画的弹一帧一帧的方向变化都不大（不再每 0.3 秒一下拐个角），总共转过去一大截
---   ③ 驾束 / 指令制导的反坦克弹（旋风、突击）绕弹轴顺时针转；空空弹不转
+--   ③ 驾束 / 指令制导的反坦克弹（旋风、突击）绕弹轴顺时针转；12-03 用户「目前导弹飞起来应该要能顺时针旋转吧」：别的导弹（空空弹）也转、慢一点；
+--      车载反坦克导弹（短号，VehDefs 的武器）也按型号的模型画（借旋风的外形）、顺时针转；模型零件真的绕弹轴转了（从后面看顺时针）
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
@@ -97,8 +98,39 @@ local f3, f4 = C.flyingShots[s3.id], C.flyingShots[s4.id]
 local r0 = f3 and f3.roll or 0
 R.run(0.3)
 check(f3 ~= nil and f3.spin ~= nil and f3.spin > 0 and f3.roll ~= r0, string.format("旋风在转（每秒 %.1f 圈）", f3 and (f3.spin or 0) / (2 * math.pi) or 0))
-check(f4 ~= nil and f4.spin == nil, "空空弹不转")
+check(f4 ~= nil and f4.spin ~= nil and f4.spin > 0 and f4.spin < (f3 and f3.spin or 0), string.format("空空弹也转、慢一点（每秒 %.1f 圈）", f4 and (f4.spin or 0) / (2 * math.pi) or 0))
+-- 顺时针（从后面看）：弹体上一块偏离弹轴的零件，在「从弹尾往前看」的画面里转的方向
+if f3 and f3.wm then
+  local k = nil   -- 盯着同一块零件（离弹轴最远的那块：四片翼对称，每帧重挑会挑到别的翼）
+  local function ang()
+    local cf = R.CFrame.lookAt(f3.p, f3.p + f3.v)
+    if not k then
+      local best = 0
+      for i, pt in ipairs(f3.wm.parts) do
+        local lp = cf:PointToObjectSpace(pt.Position)
+        local r = math.sqrt(lp.X * lp.X + lp.Y * lp.Y)
+        if r > best then best, k = r, i end
+      end
+    end
+    local lp = cf:PointToObjectSpace(f3.wm.parts[k].Position)
+    return math.atan2(lp.Y, lp.X)
+  end
+  local a1 = ang()
+  R.run(1 / 60)
+  local a2 = ang()
+  local da = a1 and a2 and ((a2 - a1 + math.pi) % (2 * math.pi) - math.pi) or 0
+  check(da < -0.05, string.format("从后面看顺时针（离弹轴最远那块一帧转 %.1f°，负的是顺时针）", math.deg(da)))
+end
 s3.life, s4.life = 0, 0
+-- 车载反坦克导弹：短号（VehDefs.W.kornet，没有 id）
+local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
+local s5 = G.launch({ kind = "missile", pos = p0 + V3(30, -1300, 0), vel = V3(0, 0, -300), w = VD.W.kornet, src = { P = P, name = "P1", team = "atk" },
+  life = 6, age = 0 })
+R.run(0.3)
+local f5 = C.flyingShots[s5.id]
+check(f5 ~= nil and f5.wm ~= nil and f5.w == "kornet", "短号：客户端认得出是短号（" .. tostring(f5 and f5.w) .. "），按型号的模型画（" .. tostring(f5 and f5.wm and #f5.wm.parts) .. " 块）")
+check(f5 ~= nil and (f5.spin or 0) > 0, "短号顺时针转着飞")
+s5.life = 0
 hold:Disconnect()
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

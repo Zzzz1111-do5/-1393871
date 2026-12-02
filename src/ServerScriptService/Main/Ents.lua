@@ -501,6 +501,20 @@ function Ents.init(G)
   end
 
   local shotN = 0
+  -- 车上武器表（VehDefs.W）没有 id：反查键（12-03 导弹自转：客户端 Fx 要知道车载反坦克导弹是哪一型，借外形最像的机载型号画、转着飞）
+  local vehWid = nil
+  local function shotWid(s)
+    local w = s.w
+    if not w then return nil end
+    if w.id then return w.id end
+    if s.kind == "shell" then return nil end   -- 炮弹不发（客户端按 w 找机载武器，炮的键跟机载的撞名会认错）
+    if not vehWid then
+      vehWid = {}
+      local ok, VD = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("VehDefs")) end)
+      if ok and type(VD) == "table" and VD.W then for k, t in pairs(VD.W) do vehWid[t] = k end end
+    end
+    return vehWid[w] or (w.base and vehWid[w.base]) or nil
+  end
   function G.launch(s)
     s.t = 0
     s.p0 = s.p0 or s.pos   -- 出膛点：战雷式伤害按飞了多远算穿深（Wt.lua）
@@ -508,7 +522,7 @@ function Ents.init(G)
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
+      f = s.w and s.w.fx or nil, w = shotWid(s), by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
       tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
     return s
   end

@@ -650,6 +650,8 @@ return {
     ["kit.lwsWarn"] = "ALERTA LÁSER. A las {1}",
     ["kit.slatDud"] = "Tu cohete impactó en blindaje de rejilla y no detonó",
     ["kit.slatSaved"] = "El blindaje de rejilla detuvo un cohete",
+    ["kit.copeDud"] = "Tu cohete golpeó la jaula del techo y no detonó",
+    ["kit.copeSaved"] = "La jaula del techo detuvo un cohete",
     ["kitrole.aa"] = "Antiaéreo",
     ["kitrole.assault"] = "Asalto",
     ["kitrole.at"] = "Antitanque",

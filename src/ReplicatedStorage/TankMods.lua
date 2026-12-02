@@ -564,6 +564,19 @@ function TM.slatSecs(d, L)
   end
   return out
 end
+-- 炮塔顶的笼子（「帽子」，防攻顶的顶棚栅栏；用户 12-03「有个带帽子的坦克应该能防攻顶吧」）：原模型自带的，按 ImportedMeta 的模型键——
+--   T-72B3 的原模型（T-72 乌拉尔 / T-72A / T-72B / T-72B3 共用）炮塔顶上焊了一个笼子。范围是炮塔系（车底中心为原点、跟着炮塔绕 tp 转）里
+--   笼子顶面那一块（原模型 Turret_5 的包围盒：x −4.96～5.21、z −4.63～5.98，顶 8.63——顶面网格那一层取 8.45）。Kit.lua G.kitCopeShell / kitRocket 按它判
+TM.COPE = { t72b3 = { x0 = -4.96, x1 = 5.21, z0 = -4.63, z1 = 5.98, y = 8.45 } }
+local IMeta = nil
+function TM.copeOf(id)
+  if IMeta == nil then
+    local ok, m = pcall(function() return require(script.Parent:FindFirstChild("ImportedMeta")) end)
+    IMeta = (ok and type(m) == "table") and m or false
+  end
+  local key = IMeta and IMeta.alias and IMeta.alias[id] or id
+  return TM.COPE[key]
+end
 -- 这一段在世界里的 CFrame（Z 朝外）：base 车底中心、yaw 炮塔转角（度，往右为正）
 function TM.slatCF(sec, base, yaw)
   local local_ = CFrame.new(sec.c) * CFrame.Angles(0, math.rad(sec.yaw or 0), 0)

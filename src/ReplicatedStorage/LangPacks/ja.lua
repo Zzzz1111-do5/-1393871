@@ -667,6 +667,8 @@ return {
     ["kit.lwsWarn"] = "レーザー警報。{1} 時方向",
     ["kit.slatDud"] = "ロケット弾がスラットアーマーに当たり不発",
     ["kit.slatSaved"] = "スラットアーマーがロケット弾を止めた",
+    ["kit.copeDud"] = "ロケット弾が砲塔上のケージに当たり不発",
+    ["kit.copeSaved"] = "砲塔上のケージがロケット弾を止めた",
     ["kitrole.aa"] = "対空兵",
     ["kitrole.assault"] = "突撃兵",
     ["kitrole.at"] = "対戦車兵",

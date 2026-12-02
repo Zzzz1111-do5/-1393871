@@ -648,6 +648,8 @@ return {
     ["kit.lwsWarn"] = "ALERTE LASER. {1} heures",
     ["kit.slatDud"] = "Votre roquette a touché un blindage cage et n'a pas explosé",
     ["kit.slatSaved"] = "Le blindage cage a arrêté une roquette",
+    ["kit.copeDud"] = "Votre roquette a touché la cage de toit et n'a pas explosé",
+    ["kit.copeSaved"] = "La cage de toit a arrêté une roquette",
     ["kitrole.aa"] = "Antiaérien",
     ["kitrole.assault"] = "Assaut",
     ["kitrole.at"] = "Antichar",

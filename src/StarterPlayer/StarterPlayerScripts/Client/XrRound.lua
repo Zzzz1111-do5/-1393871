@@ -159,7 +159,7 @@ function XrRound.spec(xr)
   local aw = wid and AD.W[wid]
   if aw and (aw.kind == "rkt") then
     local sp, L = rocket((aw.cal or 70) / 1000 * S)
-    return { spec = sp, L = L }
+    return { spec = sp, L = L, rocket = true }
   end
   if not aw and (wid or (a and a.cls == "atgm")) then
     local like = XrRound.ATGM_LIKE[wid or ""] or (a and a.cls == "atgm" and XrRound.ATGM_LIKE[am or ""]) or nil
@@ -174,7 +174,7 @@ function XrRound.spec(xr)
   -- ② 炮弹
   if wk == "rocket" then
     local sp, L = rocket(80 / 1000 * S)
-    return { spec = sp, L = L }
+    return { spec = sp, L = L, rocket = true }
   end
   local kind = a and B.kindOf and B.kindOf(am) or nil
   if not kind then
@@ -217,10 +217,12 @@ function XrRound.build(parent, xr)
     p.Transparency = 1
     table.insert(parts, p)
   end
-  return { parts = parts, offs = offs, L = s.L }
+  -- 导弹、火箭弹绕纵轴顺时针转着飞（从后面看；同 Fx.lua 飞行中的导弹）
+  return { parts = parts, offs = offs, L = s.L, spin = s.wm and 10 or (s.rocket and 18) or nil }
 end
 
 function XrRound.place(r, cf)
+  if r.spin then cf = cf * CFrame.Angles(0, 0, -((os.clock() * r.spin) % (math.pi * 2))) end   -- 自转：从后面看顺时针（绕弹轴转负角）
   for i, p in ipairs(r.parts) do p.CFrame = cf * r.offs[i] end
 end
 function XrRound.show(r, on)

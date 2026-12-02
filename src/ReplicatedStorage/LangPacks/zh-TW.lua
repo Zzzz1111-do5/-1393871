@@ -949,6 +949,8 @@ return {
     ["kit.lwsWarn"] = "鐳射告警，{1} 點方向",
     ["kit.slatDud"] = "火箭彈打在柵欄裝甲上，沒炸",
     ["kit.slatSaved"] = "柵欄裝甲卡住了一發火箭彈",
+    ["kit.copeDud"] = "火箭彈砸在砲塔頂的籠子上，沒炸",
+    ["kit.copeSaved"] = "砲塔頂的籠子卡住了一發火箭彈",
     ["kitrole.aa"] = "防空兵",
     ["kitrole.assault"] = "突擊兵",
     ["kitrole.at"] = "反坦克兵",

@@ -645,6 +645,8 @@ function Wt.init(G)
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end
+    local ck = G.kitCopeShell and G.kitCopeShell(e, s, res)   -- 从上面砸下来的：炮塔顶的笼子（「帽子」，Kit.lua）
+    if ck then pen = pen * ck end
     local out = {}
     -- 先穿过了履带（间隔装甲，WtDamage.spaced）：履带挨一下；动能弹掉履带那几毫米，破甲弹在履带上就起爆、隔着空当打侧面
     if H.trk then

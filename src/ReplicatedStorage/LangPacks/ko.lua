@@ -667,6 +667,8 @@ return {
     ["kit.lwsWarn"] = "레이저 경보. {1}시 방향",
     ["kit.slatDud"] = "로켓이 슬랫 장갑에 맞아 불발",
     ["kit.slatSaved"] = "슬랫 장갑이 로켓을 막음",
+    ["kit.copeDud"] = "로켓이 포탑 위 케이지에 맞아 불발",
+    ["kit.copeSaved"] = "포탑 위 케이지가 로켓을 막음",
     ["kitrole.aa"] = "대공병",
     ["kitrole.assault"] = "돌격병",
     ["kitrole.at"] = "대전차병",

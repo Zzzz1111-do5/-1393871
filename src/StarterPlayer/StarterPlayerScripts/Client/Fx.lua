@@ -2755,9 +2755,19 @@ function Fx.init(G)
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
     FL.ignite(s)
   end
+  -- 车载反坦克导弹（VehDefs 的 kornet、konkurs、tow1……，机载武器表里没有）：借外形最像的机载型号画（XrRound.ATGM_LIKE，同 X 光回放）
+  local XRm = nil
+  do
+    local ms = script.Parent and script.Parent:FindFirstChild("XrRound")
+    if ms then
+      local ok, r = pcall(require, ms)
+      if ok and type(r) == "table" then XRm = r end
+    end
+  end
   local function newShot(e)
     local kind = e.kind
     local aw = e.w and AD.W[e.w]
+    if not aw and kind == "missile" and e.w and XRm and XRm.ATGM_LIKE[e.w] then aw = AD.W[XRm.ATGM_LIKE[e.w]] end
     if aw and aw.splash and not aw.nuke then   -- 12-01：落地爆炸要用的那几档趁弹在飞先建好（上面 G.boomWarm；航炮弹不走这一套）
       local wk = aw.kind
       G.boomWarm(aw.splash, (wk == "bomb" and "bomb") or (wk == "rkt" and "rkt") or ((wk == "agm") and "msl") or nil,   -- 空空、地空弹多半在半空炸：不建落地那套
@@ -2779,8 +2789,9 @@ function Fx.init(G)
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
-        -- 指令 / 驾束制导的反坦克弹（突击、攻击、旋风……）绕纵轴顺时针转着飞（从后面看；用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
-        spin = (kind == "missile" and (aw.guide == "cmd" or aw.beam == true)) and 15 or nil, roll = 0 }
+        -- 绕纵轴顺时针转着飞（从后面看）：指令 / 驾束制导的反坦克弹（突击、攻击、旋风……，用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
+        --   一秒两圈多；12-03 用户「目前导弹飞起来应该要能顺时针旋转吧」：别的导弹也转，慢一点（一秒一圈多）；炸弹不转
+        spin = (kind == "missile") and (((aw.guide == "cmd" or aw.beam == true) and 15) or 8) or nil, roll = 0 }
       if aw.hyper and glow then   -- 高超音速（惊雷-1）：先掉一下不点火；点火后一大团白热尾焰 + 一条很长的尾迹（速度太快，一颗颗烟球连不起来）
         local fs = flying[e.id]
         fs.hyper, fs.lit = true, false

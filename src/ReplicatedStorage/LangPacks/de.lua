@@ -652,6 +652,8 @@ return {
     ["kit.lwsWarn"] = "LASERWARNUNG. {1} Uhr",
     ["kit.slatDud"] = "Deine Rakete traf Gitterpanzerung und zündete nicht",
     ["kit.slatSaved"] = "Gitterpanzerung hat eine Rakete gestoppt",
+    ["kit.copeDud"] = "Deine Rakete traf den Dachkäfig und zündete nicht",
+    ["kit.copeSaved"] = "Der Dachkäfig hat eine Rakete gestoppt",
     ["kitrole.aa"] = "Flugabwehr",
     ["kitrole.assault"] = "Sturmsoldat",
     ["kitrole.at"] = "Panzerabwehr",

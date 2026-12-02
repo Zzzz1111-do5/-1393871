@@ -131,10 +131,72 @@ function Kit.init(G)
     end
   end
 
-  -- 火箭弹打到东西（res：Raycast 结果）：打在还在的那段栅栏上（火箭弹的来路穿过它），一半被卡坏引信——返回 true 就是哑火（不炸）
+  ---------------------------------------------------------------- 炮塔顶的笼子（「帽子」，12-03 用户「有个带帽子的坦克应该能防攻顶吧」）
+  --   原模型自带的（TankMods.COPE：T-72 一家）：从上面砸下来的（来向往下超过 12°）穿过炮塔顶那一层笼子——同栅栏：火箭弹五成卡坏引信不炸，
+  --   破甲弹、导弹在笼子上提前起爆、隔着一米多空气打炮塔顶，穿深按 SLAT_CE 打折（单装药剩三成五、串联剩八成）；穿甲弹、榴弹照打。
+  --   笼子焊在原模型上（网格拆不下来），不算「打掉」：一直有用
+  local function copeOf(e)
+    if not e or not e.def then return nil end
+    if e.cope ~= nil then return e.cope or nil end
+    local c = TM.copeOf(e.def.id)
+    if not c then e.cope = false return nil end
+    local _, _, _, tp = TM.boxOf(e.def, TM.eraOf(e.def.id))
+    e.cope = { c = c, tp = tp or V() }
+    return e.cope
+  end
+  -- 来路（打中的点 p 往回 14 格，方向 dv 往下）穿过笼子那一层的点（世界坐标）；没穿过 nil
+  local function copeCross(e, p, dv)
+    local C = copeOf(e)
+    if not C or not e.root or dv.Y > -0.2 then return nil end
+    local tcf = baseOf(e) * CF(C.tp) * CFrame.Angles(0, -math.rad(e.ty or 0), 0) * CF(-C.tp)
+    local o = p - dv * 14
+    local lo, ld = tcf:PointToObjectSpace(o), tcf:VectorToObjectSpace(dv)
+    if ld.Y > -0.05 then return nil end
+    local t = (C.c.y - lo.Y) / ld.Y
+    if t < 0 or t > 14.5 then return nil end
+    local q = lo + ld * t
+    if q.X < C.c.x0 or q.X > C.c.x1 or q.Z < C.c.z0 or q.Z > C.c.z1 then return nil end
+    return tcf:PointToWorldSpace(q)
+  end
+  G.kitCopeOf = copeOf   -- 测试用
+  -- 炮弹、导弹打在车上（Wt.lua G.wtShellHit 问，同 kitSlatShell）：从笼子上面来的破甲类返回穿深倍数，别的 nil
+  function G.kitCopeShell(e, s, res)
+    if not res or typeof(res.Position) ~= "Vector3" or not copeOf(e) then return nil end
+    local dv = (s.vel and s.vel.Magnitude > 1e-3) and s.vel.Unit or nil
+    if not dv then return nil end
+    local q = copeCross(e, res.Position, dv)
+    if not q then return nil end
+    local w = s.w or {}
+    local am = w.ammo and BAL and BAL.AMMO[w.ammo]
+    local ce = s.kind == "rocket" or s.kind == "missile" or w.kind == "atgm" or (am and am.ce)
+    G.fx({ k = "slat", p = q, n = Vector3.yAxis })
+    G.copeHits = (G.copeHits or 0) + 1   -- 测试用
+    if not ce then return nil end
+    local tandem = WD and WD.singleCharge and not WD.singleCharge(w) and (s.kind == "missile" or w.kind == "atgm")
+    return tandem and SLAT_CE.tandem or SLAT_CE.single
+  end
+  local function dudMsg(s, e, key, keyD)
+    local P = s.src and s.src.P
+    if P and P.pl then G.msg(P.pl, "bad", key) end
+    local D = e.driver
+    if D and D.pl then G.msg(D.pl, "good", keyD) end
+  end
+
+  -- 火箭弹打到东西（res：Raycast 结果）：打在还在的那段栅栏上（火箭弹的来路穿过它），一半被卡坏引信——返回 true 就是哑火（不炸）；
+  --   从上面砸在炮塔顶的笼子上（「帽子」）也一样
   function G.kitRocket(s, res)
     if not res or not res.Instance then return false end
     local e = G.entOf and G.entOf(res.Instance)
+    if e and e.alive and copeOf(e) then
+      local dv = (s.vel and s.vel.Magnitude > 1e-3) and s.vel.Unit or nil
+      local q = dv and copeCross(e, res.Position, dv)
+      if q and math.random() < TM.KIT.slat.p then
+        G.fx({ k = "slat", p = q, n = Vector3.yAxis })
+        G.copeDuds = (G.copeDuds or 0) + 1   -- 测试用
+        dudMsg(s, e, "kit.copeDud", "kit.copeSaved")
+        return true
+      end
+    end
     local k = kitOf(e)
     if not k or not k.slat or not e.alive then return false end
     local dv = (s.vel and s.vel.Magnitude > 1e-3) and s.vel.Unit or (e.root.CFrame.Position - res.Position).Unit
