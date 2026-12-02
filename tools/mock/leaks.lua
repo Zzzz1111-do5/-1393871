@@ -80,7 +80,7 @@ for i = 1, N do
   rows[#rows + 1] = { t = math.floor(R.clock() - t0 + 0.5), s = snap() }
   print(string.format("  %3d 秒：实例 %d，Lua %d KB", rows[#rows].t, rows[#rows].s["(PlayerGui)"] + (rows[#rows].s.EntView or 0) + (rows[#rows].s.ClientFx or 0), rows[#rows].s["(Lua KB)"]))
 end
--- 一直在涨的：后一半的平均比前一半的平均多 15% 以上、而且最后一次是最大的那几次之一
+-- 一直在涨的：后一半的平均比前一半的多、最后一次是最大的那几次之一、最后三分之一还在涨
 local keys = {}
 for k in pairs(rows[#rows].s) do keys[#keys + 1] = k end
 table.sort(keys)
@@ -97,7 +97,9 @@ for _, k in ipairs(keys) do
   local mx = 0
   for _, v in ipairs(vals) do if v > mx then mx = v end end
   local tag = ""
-  if b > a * 1.15 + 20 and vals[#vals] >= mx * 0.95 then
+  -- 涨到一个数就停的（飞到有景物的地方、池子装满）不算：最后三分之一还在涨才算
+  local v23 = vals[math.max(1, math.floor(#vals * 2 / 3))]
+  if b > a * 1.01 + 20 and vals[#vals] >= mx * 0.95 and vals[#vals] > v23 + math.max(5, 0.01 * v23) then
     tag = "  ← 一直在涨"
     grow[#grow + 1] = k
   end
