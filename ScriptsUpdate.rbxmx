@@ -2892,7 +2892,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-01 23:44 53d9231"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 00:32 270189d"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -5755,25 +5755,50 @@ return GD
         <Properties>
           <string name="Name">GroundRadars</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场（共用）——地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）
---   客户端 AaFcs.lua（防空火控：只画雷达真的探测到的、雷达开关、雷达图标）、WtFlight.lua（飞行员的告警器：开着雷达、罩着自己的敌方防空车）、
+--   客户端 AaFcs.lua（防空火控：雷达屏、选目标、锁定）、WtFlight.lua（飞行员的告警器：开着雷达、罩着自己的敌方防空车）、
 --   服务器 GroundRadar.lua（开关、锁定转告）都按这张表
---   数照公开资料（搜索 / 跟踪雷达对战斗机的作用距离，拿不准的标「估」）；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
+--   12-02（用户「雷达开机要有一个扫描图 圆形的雷达图 不同雷达的能力要有不一样的区别 去查战雷的资料」「防空车拦截机制还原战雷 拦截导弹这些」）：
+--     照战雷 wiki「SPAA radars and sensors」和各车的雷达页补全——搜索雷达（转一圈几秒、扫描线扫过才发现、俯仰覆盖、最近能发现多近）、
+--     跟踪雷达（跟踪区 = 炮塔左右各几度、最近能锁多近、目标速度门），敌我识别，能不能看见 / 锁住导弹和炸弹（战雷 2025 年起防空车雷达能硬锁弹药）。
+--     战雷的数：猎豹 搜索 15 公里 / 阿尔比斯跟踪 15 公里、左右各 100°、最近 75 米、目标至少 15 米 / 秒；通古斯卡 1RL144 搜索 20 公里（最近 500 米、360°）、
+--       跟踪 16 公里、左右各 90°、至少 36 公里 / 时；铠甲-S1 搜索 50 公里（360° × 60°、2 秒一圈）、跟踪 30 公里、光电 23 公里；
+--       M163 的 AN/VPS-2 只有跟踪（测距）、7 公里、最近 100 米、炮塔转到哪跟到哪；M-SHORAD 的 RPS-42 四块阵面 360°、30 公里、最近 100 米。
+--     战雷里没有的（07 式、625、LD-2000、密集阵、爱国者）按公开资料估，写「估」
+--   数照公开资料 / 战雷；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
 --   字段：km 搜索雷达作用距离（公里；没有搜索雷达的写 nil）、tkm 跟踪雷达（能锁）的作用距离、rwr 敌方告警器上的代号、
---     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字
+--     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字；
+--     per 搜索雷达转一圈几秒（扫描线扫过才更新）；sec 扇区雷达（不转一圈，车头左右各几度来回扫：爱国者的相控阵）；
+--     el 搜索的俯仰上限°（「360 × 15」：再高的看不见，跟踪雷达还跟得住）；smin 搜索最近（公里）；
+--     arc 跟踪区：炮塔左右各几度（≥ 180 = 炮塔转到哪跟到哪）；tmin 跟踪最近（米）；vmin 跟踪 / 搜索的目标速度门（米 / 秒，贴地低于它被滤掉）；
+--     iff 敌我识别（友机标一道横线、不能选不能锁）；mun 看得见、锁得住导弹 / 炸弹（拦截，战雷的「弹药」那一类）；
+--     eo 光电 / 红外跟踪（公里：雷达关着也能锁，不发射、敌方告警器不响）
 local GR = {}
 GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格）
+GR.M = 2.8    -- 1 米多少格
+GR.MUN_K = 0.45   -- 导弹、炸弹截面小：发现 / 锁定距离乘几
+GR.LOW = 100      -- 贴地多少米以下算在地杂波里（速度门、多路径：战雷 wiki「about 100 m above ground」）
 
 GR.DEF = {
-  gepard1a1 = { km = 15, tkm = 15, rwr = "GEP", notch = 22, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
-  gepard1a2 = { km = 15, tkm = 15, rwr = "GEP", notch = 20, name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
-  pgz07 = { km = 15, tkm = 12, rwr = "P07", notch = 22, name = "07 式自行高炮搜索 / 跟踪雷达（估）", en = "Type 07 search / tracking radar (est.)" },
-  pgl625 = { km = 12, tkm = 10, rwr = "625", notch = 22, name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
-  pantsir = { km = 36, tkm = 24, rwr = "S1", notch = 18, name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
-  ld2000 = { km = 15, tkm = 10, rwr = "LD", notch = 22, name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
-  mshorad = { km = 20, tkm = 15, rwr = "MSH", notch = 18, name = "RPS-42 半球雷达", en = "RPS-42 hemispheric radar" },
-  cram = { km = 5.5, tkm = 5, rwr = "CRM", notch = 25, name = "密集阵 Ku 波段搜索 / 跟踪雷达", en = "Phalanx Ku-band search / track radar" },
-  patriot = { km = 100, tkm = 70, rwr = "PAT", notch = 15, name = "AN/MPQ-65 相控阵雷达", en = "AN/MPQ-65 phased-array radar" },
-  m163 = { km = nil, tkm = 5, rwr = "VUL", notch = 30, name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
+  gepard1a1 = { km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 22,
+    name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达", en = "MPDR 12 search / Albis tracking" },
+  gepard1a2 = { km = 15, tkm = 15, per = 1, el = 15, smin = 0.3, arc = 100, tmin = 75, vmin = 15, iff = true, mun = true, rwr = "GEP", notch = 20,
+    name = "MPDR 12 搜索 / 阿尔比斯跟踪雷达（1A2 升级）", en = "MPDR 12 search / Albis tracking (1A2 upgrade)" },
+  pgz07 = { km = 15, tkm = 12, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "P07", notch = 22,
+    name = "07 式自行高炮搜索 / 跟踪雷达（估）", en = "Type 07 search / tracking radar (est.)" },
+  pgl625 = { km = 12, tkm = 10, per = 1, el = 25, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, rwr = "625", notch = 22,
+    name = "625 式搜索 / 跟踪雷达（估）", en = "Type 625 search / tracking radar (est.)" },
+  pantsir = { km = 50, tkm = 30, per = 2, el = 60, smin = 0.5, arc = 90, tmin = 200, vmin = 10, iff = true, mun = true, eo = 23, rwr = "S1", notch = 18,
+    name = "1RS1 搜索 / 1RS2 跟踪雷达", en = "1RS1 search / 1RS2 tracking radar" },
+  ld2000 = { km = 12, tkm = 9, per = 1, el = 30, smin = 0.3, arc = 110, tmin = 80, vmin = 15, iff = true, mun = true, eo = 8, rwr = "LD", notch = 22,
+    name = "LD-2000 搜索 / 跟踪雷达（估）", en = "LD-2000 search / tracking radar (est.)" },
+  mshorad = { km = 30, tkm = 30, per = 1, el = 60, smin = 0.1, arc = 180, tmin = 100, vmin = 12, iff = true, mun = true, eo = 10, rwr = "MSH", notch = 18,
+    name = "RPS-42 半球雷达（四块阵面）", en = "RPS-42 hemispheric radar (4 panels)" },
+  cram = { km = 5.5, tkm = 5, per = 0.5, el = 85, smin = 0.1, arc = 180, tmin = 50, vmin = 20, iff = true, mun = true, rwr = "CRM", notch = 25,
+    name = "密集阵 Ku 波段搜索 / 跟踪雷达（估）", en = "Phalanx Ku-band search / track radar (est.)" },
+  patriot = { km = 100, tkm = 70, sec = 60, per = 1.5, el = 70, smin = 1, arc = 60, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "PAT", notch = 15,
+    name = "AN/MPQ-65 相控阵雷达（扇区，估）", en = "AN/MPQ-65 phased-array radar (sector, est.)" },
+  m163 = { km = nil, tkm = 7, arc = 180, tmin = 100, vmin = 30, iff = false, mun = false, rwr = "VUL", notch = 30,
+    name = "AN/VPS-2 测距雷达（只测距、没有搜索）", en = "AN/VPS-2 ranging radar (range only)" },
 }
 -- 这一型的雷达（量程换成格）；没有雷达返回 nil
 local cache = {}
@@ -5783,11 +5808,18 @@ function GR.of(id)
   if c ~= nil then return c or nil end
   local d = GR.DEF[id]
   if not d then cache[id] = false return nil end
+  local M = GR.M
   c = {
     id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm,
     search = d.km ~= nil,
     range = d.km and math.floor(GR.K * math.sqrt(d.km)) or 0,       -- 搜索雷达看得到多远（格）
     track = math.floor(GR.K * math.sqrt(d.tkm or d.km or 1)),       -- 能锁多远（格）
+    per = d.per or 1, sec = d.sec, el = d.el or 30,
+    smin = (d.smin or 0.3) * 1000 * M,                               -- 搜索最近（格）
+    arc = d.arc or 180, tmin = (d.tmin or 100) * M,                  -- 跟踪区（炮塔左右各几度）、跟踪最近（格）
+    vmin = (d.vmin or 15) * M,                                       -- 速度门（格 / 秒）
+    iff = d.iff == true, mun = d.mun == true,
+    eo = d.eo and math.floor(GR.K * math.sqrt(d.eo)) or nil,         -- 光电跟踪（格）
   }
   c.emit = math.max(c.range, c.track)   -- 敌方告警器收得到多远（开着雷达就在发射）
   cache[id] = c
@@ -12160,7 +12192,8 @@ add("vw.ac25g", "25 毫米六管炮", "25 mm 6-barrel cannon")
 add("aw.s9m31", "9M31 地空导弹", "9M31 SAM")
 add("vw.ac25", "25 毫米机关炮（KBA）", "25 mm KBA autocannon")
 add("vw.kpvt", "14.5 毫米重机枪（KPVT）", "14.5 mm KPVT HMG")
-add("veh.samNeedLock", "先按 Q 用雷达锁住一架飞机，再发射导弹", "Lock an aircraft with the radar (Q) before launching")
+add("veh.samNeedLock", "先按 Q 用雷达锁住一架飞机（或来袭的导弹、炸弹），再发射导弹", "Lock an aircraft (or an incoming missile / bomb) with the radar (Q) before launching")
+add("aa.munKill", "拦截：打掉一发来袭的敌方弹药", "Intercept: incoming enemy munition destroyed")
 add("veh.atgmElev", "导弹发射俯仰只有 −5°～+25°", "ATGM launch elevation is limited to −5°…+25°")
 add("veh.essOn", "发动机烟幕：喷 10 秒（45 秒后才能再用）", "Engine smoke: 10 s (ready again in 45 s)")
 add("veh.aglArc", "瞄准点不在榴弹发射器的射界里（车头左右各 27°）", "Target outside the grenade launchers' arcs (27° left / right of the bow)")
@@ -14688,7 +14721,8 @@ return {
     ["veh.pgz07"] = "Flakpanzer PGZ-07",
     ["veh.plz07"] = "Panzerhaubitze PLZ-07",
     ["veh.ptl02"] = "Sturmgeschütz PTL-02",
-    ["veh.samNeedLock"] = "Vor dem Start ein Flugzeug mit dem Radar (Q) aufschalten",
+    ["veh.samNeedLock"] = "Vor dem Start mit dem Radar (Q) ein Flugzeug (oder eine anfliegende Rakete / Bombe) aufschalten",
+    ["aa.munKill"] = "Abfangen: anfliegende feindliche Munition zerstört",
     ["veh.strela1"] = "Flugabwehrsystem 9K31 Strela-1",
     ["veh.su100"] = "Jagdpanzer SU-100",
     ["veh.t022"] = "Raketenschnellboot Typ 022",
@@ -17123,7 +17157,8 @@ return {
     ["veh.pgz07"] = "Antiaéreo autopropulsado PGZ-07",
     ["veh.plz07"] = "Obús autopropulsado PLZ-07",
     ["veh.ptl02"] = "Cañón de asalto PTL-02",
-    ["veh.samNeedLock"] = "Fija una aeronave con el radar (Q) antes de lanzar",
+    ["veh.samNeedLock"] = "Fija una aeronave (o un misil / bomba entrante) con el radar (Q) antes de lanzar",
+    ["aa.munKill"] = "Intercepción: munición enemiga entrante destruida",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Cazacarros SU-100",
     ["veh.t022"] = "Lancha lanzamisiles Tipo 022",
@@ -19580,7 +19615,8 @@ return {
     ["veh.pgz07"] = "AA automoteur PGZ-07",
     ["veh.plz07"] = "Obusier automoteur PLZ-07",
     ["veh.ptl02"] = "Canon d'assaut PTL-02",
-    ["veh.samNeedLock"] = "Verrouillez un aéronef au radar (Q) avant de tirer",
+    ["veh.samNeedLock"] = "Verrouillez un aéronef (ou un missile / une bombe en approche) au radar (Q) avant de tirer",
+    ["aa.munKill"] = "Interception : munition ennemie en approche détruite",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Chasseur de chars SU-100",
     ["veh.t022"] = "Patrouilleur lance-missiles Type 022",
@@ -22102,7 +22138,8 @@ return {
     ["veh.plz07"] = "PLZ-07 自走榴弾砲",
     ["veh.ptl02"] = "PTL-02 突撃砲",
     ["veh.rah66"] = "RAH-66 コマンチ",
-    ["veh.samNeedLock"] = "発射前にレーダー（Q）で航空機をロック",
+    ["veh.samNeedLock"] = "発射前にレーダー（Q）で航空機（または飛来するミサイル・爆弾）をロック",
+    ["aa.munKill"] = "迎撃：飛来する敵の弾薬を撃墜",
     ["veh.strela1"] = "9K31 ストレラ-1 地対空ミサイル車",
     ["veh.stryker"] = "ストライカー",
     ["veh.su100"] = "SU-100 駆逐戦車",
@@ -24649,7 +24686,8 @@ return {
     ["veh.plz07"] = "PLZ-07 자주 곡사포",
     ["veh.ptl02"] = "PTL-02 돌격포",
     ["veh.rah66"] = "RAH-66 코만치",
-    ["veh.samNeedLock"] = "발사 전에 레이더(Q)로 항공기를 락온",
+    ["veh.samNeedLock"] = "발사 전에 레이더(Q)로 항공기(또는 날아오는 미사일·폭탄)를 락온",
+    ["aa.munKill"] = "요격: 날아오는 적 탄약 격추",
     ["veh.strela1"] = "9K31 스트렐라-1 지대공 차량",
     ["veh.stryker"] = "스트라이커",
     ["veh.su100"] = "SU-100 구축전차",
@@ -27137,7 +27175,8 @@ return {
     ["veh.pgz07"] = "Antiaéreo autopropulsado PGZ-07",
     ["veh.plz07"] = "Obuseiro autopropulsado PLZ-07",
     ["veh.ptl02"] = "Canhão de assalto PTL-02",
-    ["veh.samNeedLock"] = "Trave uma aeronave com o radar (Q) antes de lançar",
+    ["veh.samNeedLock"] = "Trave uma aeronave (ou um míssil / bomba a caminho) com o radar (Q) antes de lançar",
+    ["aa.munKill"] = "Interceptação: munição inimiga a caminho destruída",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Caça-tanques SU-100",
     ["veh.t022"] = "Lancha lança-mísseis Tipo 022",
@@ -29652,7 +29691,8 @@ return {
     ["veh.plz07"] = "САУ PLZ-07",
     ["veh.ptl02"] = "Штурмовое орудие PTL-02",
     ["veh.rah66"] = "RAH-66 «Команч»",
-    ["veh.samNeedLock"] = "Перед пуском захватите самолёт радаром (Q)",
+    ["veh.samNeedLock"] = "Перед пуском захватите радаром (Q) самолёт (или летящую ракету / бомбу)",
+    ["aa.munKill"] = "Перехват: летящий вражеский боеприпас уничтожен",
     ["veh.strela1"] = "ЗРК 9К31 «Стрела-1»",
     ["veh.stryker"] = "«Страйкер»",
     ["veh.su100"] = "САУ СУ-100",
@@ -32520,7 +32560,8 @@ return {
     ["veh.plz07"] = "PLZ-07 自行榴彈炮",
     ["veh.ptl02"] = "PTL-02 突擊炮",
     ["veh.rah66"] = "RAH-66 科曼奇",
-    ["veh.samNeedLock"] = "先按 Q 用雷達鎖住一架飛機，再發射導彈",
+    ["veh.samNeedLock"] = "先按 Q 用雷達鎖住一架飛機（或來襲的導彈、炸彈），再發射導彈",
+    ["aa.munKill"] = "攔截：打掉一發來襲的敵方彈藥",
     ["veh.strela1"] = "9K31「箭-1」防空車",
     ["veh.stryker"] = "斯特賴克",
     ["veh.su100"] = "SU-100 殲擊車",
@@ -49302,7 +49343,8 @@ function Armor.init(G)
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
       --   从炮两边的发射筒出去（左右轮流），按飞机导弹那套导引追（Air.lua 的 G.airGuideMissile，飞行参数 AirDefs.W）；被打的那架响导弹来袭告警
-      local tg = (type(msg) == "table" and type(msg.tgt) == "string") and G.entById[msg.tgt] or nil
+      --   12-02（「防空车拦截机制还原战雷 拦截导弹这些」）：锁着的也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」）——导引追它的替身（Ents.lua G.shotProxy），近炸把它打掉
+      local tg = (type(msg) == "table" and type(msg.tgt) == "string") and (G.entById[msg.tgt] or (G.shotProxy and G.shotProxy(msg.tgt, e.team))) or nil
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
       if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) then G.msg(P.pl, "bad", "ui.outOfRange") return end
@@ -52306,6 +52348,8 @@ function Ents.init(G)
     end)
     G.wtBlast = B0
     if not okE then error(errE, 0) end
+    -- 防空车拦截（12-02）：爆炸波及半径里的敌方导弹、炸弹、火箭弹打掉（地空导弹近炸、高炮空爆弹；G.munBlast 在下面「飞行中的弹」）
+    if G.munBlast and src and src.team then G.munBlast(pos, math.max(4, r * 0.7), src.team, src) end
     if G.onExplode then G.onExplode(pos, w, src) end
     if ownK then G.dmgK = nil end
   end
@@ -52314,6 +52358,66 @@ function Ents.init(G)
 
   local shots = {}   -- { pos, vel, w, src, grav, fuse, target, t, ignore, kind }
   G.shots = shots
+
+  -- 防空车拦截（用户 12-02「防空车拦截机制还原战雷 拦截导弹这些」，照战雷：防空车的炮弹 / 地空导弹打得下来袭的导弹、炸弹、火箭弹）：
+  --   G.killShot(s, p, src) 记下「被打掉了」，下一步 stepShots 收掉（客户端 shotEnd），空中一小团火，打的人收到「拦截」；
+  --   炮弹每一步按相对运动算离敌方弹药最近多远：< MUN_HIT 格（直接命中）就打掉，近炸 / 空爆的炮弹（w.prox）< MUN_PROX 格；
+  --   爆炸波及半径里的敌方弹药也打掉（G.munBlast，G.explode 调）。核弹不算（不拦截）
+  local MUN = { missile = true, bomb = true, rocket = true }
+  G.MUN_KINDS = MUN
+  local MUN_HIT, MUN_PROX = 2.4, 6
+  local function munOf(s, team)
+    return MUN[s.kind] == true and not s.killed and not s.gone and not (s.w and s.w.nuke) and s.src ~= nil and s.src.team ~= team
+  end
+  function G.killShot(s, p, src)
+    if not s or s.killed or s.gone then return false end
+    s.killed, s.killP = true, p or s.pos
+    G.fx({ k = "boom", p = s.killP, s = 0.45, r = 4, c = "msl" })
+    G.munKills = (G.munKills or 0) + 1   -- 测试用
+    local P = src and src.P
+    if P and P.pl then G.msg(P.pl, "info", "aa.munKill") end
+    return true
+  end
+  function G.munBlast(pos, r, team, src)
+    local n = 0
+    for _, s in ipairs(shots) do
+      if munOf(s, team) and (s.pos - pos).Magnitude <= r and G.killShot(s, s.pos, src) then n += 1 end
+    end
+    return n
+  end
+  -- 这一步炮弹（位置 a、位移 step）和弹药 m（这一步位移 m.vel·dt）离得最近多远、在哪：按相对运动算（都在动，只看步头会穿过去）
+  local function munHit(sh, step, dt, list)
+    local best, bestD, bestP = nil, math.huge, nil
+    local R = (sh.w and sh.w.prox) and MUN_PROX or MUN_HIT
+    for _, m in ipairs(list) do
+      if munOf(m, sh.src.team) then
+        local rel0 = sh.pos - m.pos
+        local dv = step - m.vel * dt
+        local tt = math.clamp(-rel0:Dot(dv) / math.max(dv:Dot(dv), 1e-6), 0, 1)
+        local d = (rel0 + dv * tt).Magnitude
+        if d < R and d < bestD then best, bestD, bestP = m, d, m.pos + m.vel * (dt * tt) end
+      end
+    end
+    return best, bestP
+  end
+  -- 地空导弹打导弹 / 炸弹（防空火控锁着的是「s<弹号>」）：给导引（Air.lua guideMissile）一个替身目标——它只读 alive、root 的 CFrame / Size / Parent、vel；
+  --   每一步跟着那发弹走，弹没了替身也「死」（导弹按弧线掉下去）
+  local proxies = {}
+  function G.shotProxy(id, team)
+    local n = type(id) == "string" and tonumber(string.match(id, "^s(%d+)$")) or nil
+    if not n then return nil end
+    local px = proxies[n]
+    if px and px.alive then return px end
+    for _, s in ipairs(shots) do
+      if s.id == n and munOf(s, team) then
+        px = { id = id, alive = true, air = true, mun = true, cat = "mun", team = s.src.team, shot = s, vel = s.vel,
+          root = { Parent = workspace, CFrame = CFrame.new(s.pos), Size = Vector3.new(2, 2, 6) } }
+        proxies[n] = px
+        return px
+      end
+    end
+    return nil
+  end
   local params = RaycastParams.new()
   params.FilterType = Enum.RaycastFilterType.Exclude
   params.IgnoreWater = false
@@ -52426,7 +52530,8 @@ function Ents.init(G)
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab })   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
+      f = s.w and s.w.fx or nil, w = s.w and s.w.id or nil, by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
+      tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
     return s
   end
 
@@ -52450,11 +52555,21 @@ function Ents.init(G)
   end
 
   local function stepShots(dt)
+    -- 这一帧在飞的敌方弹药（炮弹扫过它们就打掉）：没有就不查
+    local muns = nil
+    for _, s in ipairs(shots) do
+      if MUN[s.kind] and not s.killed and not (s.w and s.w.nuke) then
+        muns = muns or {}
+        muns[#muns + 1] = s
+      end
+    end
     for i = #shots, 1, -1 do
       local s = shots[i]
       s.t += dt
       local done = false
-      if G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
+      if s.killed then   -- 被防空车打掉了（G.killShot）：收掉
+        done = true
+      elseif G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
         done = true
       elseif s.step then   -- 自己带导引的弹（机载导弹、制导炸弹、火箭弹）：每步先由它改速度；返回 true 是已经炸了
         G.blastDir = s.vel   -- 导引弹自己引爆时（step 里调 G.explode）爆反按这个来向找块
@@ -52473,6 +52588,11 @@ function Ents.init(G)
             done = true
           end
         end
+      end
+      -- 炮弹扫过来袭的敌方弹药：打掉（防空车拦截，12-02）——这一发也就没了
+      if not done and muns and s.kind == "shell" and s.src and s.src.team then
+        local m, mp = munHit(s, s.vel * dt, dt, muns)
+        if m and G.killShot(m, mp, s.src) then done = true end
       end
       if not done then
         if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
@@ -52647,8 +52767,19 @@ function Ents.init(G)
         end
       end
       if done then
+        s.gone = true
         table.remove(shots, i)
         G.fx({ k = "shotEnd", id = s.id })
+      end
+    end
+    for n, px in pairs(proxies) do   -- 地空导弹的替身目标跟着那发弹走
+      local s = px.shot
+      if s.killed or s.gone then
+        px.alive = false
+        proxies[n] = nil
+      else
+        px.root.CFrame = CFrame.new(s.pos)
+        px.vel = s.vel
       end
     end
   end
@@ -66585,12 +66716,25 @@ end)
             <string name="Name">AaFcs</string>
             <ProtectedString name="Source"><![CDATA[-- Roblox全面大战场（客户端）——防空火控显示（用户 11-22：「高射炮加一个电子屏标记点位然后打」）
 --   开防空车（Drive.lua：Cat = aa 的车、用炮的）、操作高炮工事（Gunner.lua：aaa）时每帧调 G.aaFcs(o)：
---   ① 射程里的每架敌机：方框四角（离得越近框越大）、底下写型号和距离；屏幕外的在屏幕边上画个箭头指过去
---   ② 指定目标（准星附近 25° 里最近的那架，锁定了就是锁定的那架）：框变琥珀色，算出提前量点（炮弹飞过去的时间里飞机飞到哪、
---      炮弹往下掉多少都算上），画一个圈、从飞机连一根线过去，写着弹丸飞行时间；准星压在圈上（2° 以内）圈变绿——这时开火就是按提前量打
---   ③ Q 雷达锁定 / 解锁：锁住以后炮塔自己跟着提前量点转（准星不用跟），框变红、写「锁定」；飞机被打下来、飞出射程自动解锁
---   ④ 左边一块小圆屏（搜索雷达）：车头朝上，一圈圈距离环、扫描线，敌机红点、锁定的那架加框，炮塔指向一根线
+--   ① 雷达发现的每个目标：方框四角（离得越近框越大）、底下写型号和距离；屏幕外的在屏幕边上画个箭头指过去
+--   ② 指定目标（锁定的、R 选中的，都没有就是准星附近 25° 里最近的）：框变琥珀色，算出提前量点（炮弹飞过去的时间里目标飞到哪、
+--      炮弹往下掉多少都算上），画一个圈、从目标连一根线过去，写着弹丸飞行时间；准星压在圈上（2° 以内）圈变绿——这时开火就是按提前量打
+--   ③ Q 雷达锁定 / 解锁：锁住以后炮塔自己跟着提前量点转（准星不用跟），框变红、写「锁定」
 --   返回 { aimPt = 炮该指的点（锁定、或者准星压在圈上时；已经含弹道下坠，Drive 那边别再加）, locked, onTarget }
+--
+--   12-02（用户「雷达开机要有一个扫描图 圆形的雷达图 不同雷达的能力要有不一样的区别 去查战雷的资料」「防空车拦截机制还原战雷 拦截导弹这些」
+--     「包括敌导弹要有标识」）——照战雷 wiki「SPAA radars and sensors」重做雷达：
+--   · 雷达屏（左边一块圆屏，战雷的 PPI）：正北朝上，车在中间；四道距离环（量程 ÷ 4 一道）、每 30° 一道淡线；扫描线按这部雷达转一圈的时间
+--     （GroundRadars per：猎豹 1 秒、铠甲 2 秒）转，**扫过去才发现 / 更新**——亮点停在扫到时的位置，一圈里慢慢变暗；扇区雷达（爱国者）
+--     在车头左右来回扫；炮塔指向一根琥珀线；跟踪区（炮塔左右各 arc 度、跟踪距离以内）是一片暗扇面；P 换量程（全量程 / ½ / ¼）
+--   · 目标：敌机红点（快的画成顺着飞的方向的一道）、敌方导弹 / 炸弹 / 火箭弹橙色小菱形（GroundRadars mun：雷达看得见弹药，截面小、
+--     发现 / 锁定距离 × MUN_K）、有敌我识别的雷达把友机画成蓝点、下面一道横线（不能选、不能锁）；选中的两边两道竖线，锁定的套实心方框
+--   · 发现：搜索雷达的作用距离、最近距离、俯仰覆盖（「360 × 15」：再高的扫不到）、视线（山挡着）、贴地（< 100 米）又径向速度低于速度门的滤掉
+--   · R 选目标：在跟踪区里的雷达目标里轮着选；Q 锁定：锁选中的，没选就锁准星附近 4° 里第一个跟得住的（战雷：炮手视角按锁定键扫准星那里）——
+--     锁得住要：跟踪距离里、离得够远（tmin）、在跟踪区里、视线没挡、不是贴地慢速；雷达关着有光电 / 红外跟踪的（eo）照样锁（不发射、敌方不告警）
+--   · 锁着：跟踪点有误差——离跟踪距离上限越近锁定框越抖（战雷「lock-on scope shakes」）；目标贴地 100 米以下多路径把跟踪往地下拽
+--     （提前量跟着偏低，太低了几秒就丢）；跟踪雷达分辨不开挨得很近的两个目标，会跳到另一个上（友机也会）；跟不住了先按记忆外推两秒
+--     （方框漂着、闪），还是跟不住就丢锁；目标被打掉马上解锁
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RS = game:GetService("ReplicatedStorage")
@@ -66602,17 +66746,20 @@ function AaFcs.init(G)
   local RGB = Color3.fromRGB
   local V = Vector3.new
   local UD2 = UDim2.new
+  local TAU = math.pi * 2
   local function T(k, ...) return G.T and G.T(k, ...) or k end
   local function L(cn, en) return G.L(cn, en) end   -- 多语言（11-28）
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
   -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
-  --   只画雷达真的看得到的——开着（0 开关；开着在发射，敌方飞行员的告警器看得到你）、作用距离里、视线没被地形挡着、
-  --   不是贴着地面慢慢飞（悬停）的直升机（藏在地杂波里，过不了速度门）；关着雷达：不标框、不算提前量、锁不了。
-  --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标
+  --   开着（0 开关；开着在发射，敌方飞行员的告警器看得到你）才发现得了；关着雷达：不标框、不算提前量，有光电跟踪的还能锁。
+  --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标、一直更新
   local GR = require(RS:WaitForChild("GroundRadars"))
+  local LOW = GR.LOW * GR.M   -- 贴地多少格以下算在地杂波里
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
+  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
+  local SCOPE, SCOPE_D = RGB(80, 200, 110), RGB(60, 150, 80)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
 
   local gui = Instance.new("ScreenGui")
@@ -66655,8 +66802,12 @@ function AaFcs.init(G)
     s.Parent = f
     return s
   end
+  local function angDiff(a, b)   -- a − b 落到 −π～π
+    return (a - b + math.pi) % TAU - math.pi
+  end
+  local function bearingOf(q) return math.atan2(q.X, -q.Z) end   -- 方位（弧度）：0 正北（−Z）、顺时针为正（东 +X）
 
-  local lockId, lastT, active   -- 锁定的那架、上一次调用的时间、开着没有（下面雷达开关、Q 锁定都看）
+  local lockId, lastT, active   -- 锁定的那个、上一次调用的时间、开着没有（下面雷达开关、Q 锁定都看）
   ---------------------------------------------------------------- 目标框（四角）、屏幕边的箭头
   local boxes = {}
   local function box(i)
@@ -66667,7 +66818,11 @@ function AaFcs.init(G)
       table.insert(b.c, frame(b.f, UD2(0.3, 0, 0, 2), UD2(k[1], 0, k[2], 0), HOST, 0, Vector2.new(k[1], k[2])))
       table.insert(b.c, frame(b.f, UD2(0, 2, 0.3, 0), UD2(k[1], 0, k[2], 0), HOST, 0, Vector2.new(k[1], k[2])))
     end
-    b.t = label(b.f, UD2(0, 160, 0, 14), UD2(0.5, 0, 1, 4), 12, HOST, Vector2.new(0.5, 0))
+    -- 敌方弹药（导弹 / 炸弹）：框中间一个小菱形（战雷来袭导弹的标识）
+    b.dm = frame(b.f, UD2(0, 9, 0, 9), UD2(0.5, 0, 0.5, 0), MUNC, 0, Vector2.new(0.5, 0.5))
+    b.dm.Rotation = 45
+    b.dm.Visible = false
+    b.t = label(b.f, UD2(0, 200, 0, 14), UD2(0.5, 0, 1, 4), 12, HOST, Vector2.new(0.5, 0))
     b.tag = label(b.f, UD2(0, 80, 0, 14), UD2(0.5, 0, 0, -4), 12, LOCKC, Vector2.new(0.5, 1), FONTB)
     boxes[i] = b
     return b
@@ -66694,45 +66849,89 @@ function AaFcs.init(G)
   local leadDot = round(frame(lead, UD2(0, 4, 0, 4), UD2(0.5, 0, 0.5, 0), AMBER, 0, Vector2.new(0.5, 0.5)))
   local leadLine = frame(gui, UD2(0, 10, 0, 1), nil, AMBER, 0.35, Vector2.new(0.5, 0.5))
   local leadT = label(gui, UD2(0, 120, 0, 14), nil, 12, AMBER, Vector2.new(0, 0.5))
-  local status = label(gui, UD2(0, 420, 0, 16), UD2(0.5, 0, 0.5, 78), 13, INK, Vector2.new(0.5, 0), FONTB)
+  local status = label(gui, UD2(0, 520, 0, 16), UD2(0.5, 0, 0.5, 78), 13, INK, Vector2.new(0.5, 0), FONTB)
   status.Name = "AaStatus"
 
-  ---------------------------------------------------------------- 搜索雷达小圆屏
-  local PR = 74
-  local ppi = round(frame(gui, UD2(0, PR * 2, 0, PR * 2), UD2(0, 22, 0.5, -PR), RGB(6, 16, 10), 0.25))
+  ---------------------------------------------------------------- 雷达屏（战雷的 PPI：圆形、正北朝上）
+  local PR = 104
+  local ppi = round(frame(gui, UD2(0, PR * 2, 0, PR * 2), UD2(0, 18, 0.5, -PR - 6), RGB(4, 14, 8), 0.18))
   ppi.Name = "AaRadar"
-  stroke(ppi, RGB(80, 200, 110), 1.5)
-  for i = 1, 2 do
-    local r = PR * i / 3
+  stroke(ppi, SCOPE, 1.5)
+  for i = 1, 3 do   -- 四道距离环（外沿是第四道）
+    local r = PR * i / 4
     local c = round(frame(ppi, UD2(0, r * 2, 0, r * 2), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
-    stroke(c, RGB(60, 150, 80), 1)
+    stroke(c, SCOPE_D, 1)
   end
-  frame(ppi, UD2(0, 1, 1, -8), UD2(0.5, 0, 0.5, 0), RGB(60, 150, 80), 0.4, Vector2.new(0.5, 0.5))
-  frame(ppi, UD2(1, -8, 0, 1), UD2(0.5, 0, 0.5, 0), RGB(60, 150, 80), 0.4, Vector2.new(0.5, 0.5))
-  local sweep = frame(ppi, UD2(0, 2, 0, PR - 4), UD2(0.5, 0, 0.5, 0), RGB(120, 255, 150), 0.25, Vector2.new(0.5, 1))
-  local gunLine = frame(ppi, UD2(0, 2, 0, PR * 0.8), UD2(0.5, 0, 0.5, 0), AMBER, 0.1, Vector2.new(0.5, 1))
+  local function ray(col, tr, th, len)   -- 从圆心出去的一道（Rotation 就是方位°：0 朝上 = 正北）
+    local f = frame(ppi, UD2(0, th or 1, 0, len or PR), UD2(0.5, 0, 0.5, 0), col, tr or 0, Vector2.new(0.5, 1))
+    return f
+  end
+  for k = 0, 11 do
+    local f = ray(SCOPE_D, 0.72, 1, PR - 2)
+    f.Rotation = k * 30
+  end
+  local nTag = label(ppi, UD2(0, 16, 0, 14), UD2(0.5, 0, 0, -16), 12, SCOPE, Vector2.new(0.5, 0), FONTB)
+  nTag.Text = "N"
+  -- 跟踪区：一片暗扇面（一道道细线拼的）+ 两条边
+  local FAN_N = 40
+  local fan = {}
+  for i = 1, FAN_N do
+    local f = ray(RGB(30, 90, 45), 0.82, 3, PR)
+    f.Visible = false
+    fan[i] = f
+  end
+  local fanL, fanR = ray(SCOPE, 0.35, 1, PR), ray(SCOPE, 0.35, 1, PR)
+  -- 扫描线（后面拖三道淡的）
+  local sweepTrail = {}
+  for i = 1, 3 do sweepTrail[i] = ray(RGB(120, 255, 150), 0.55 + i * 0.12, 2, PR - 3) end
+  local sweep = ray(RGB(140, 255, 170), 0.1, 2, PR - 3)
+  sweep.Name = "AaSweep"
+  local gunLine = ray(AMBER, 0.1, 2, PR * 0.85)
+  gunLine.Name = "AaGun"
+  local hullTick = frame(ppi, UD2(0, 6, 0, 6), nil, INK, 0.2, Vector2.new(0.5, 0.5))
   round(frame(ppi, UD2(0, 6, 0, 6), UD2(0.5, 0, 0.5, 0), RGB(120, 200, 255), 0, Vector2.new(0.5, 0.5)))
-  local ppiT = label(ppi, UD2(0, 220, 0, 14), UD2(0, 0, 1, 4), 11, RGB(120, 255, 150), nil)
+  local ppiMode = label(ppi, UD2(0, 120, 0, 14), UD2(0, 2, 0, 2), 11, SCOPE, nil, FONTB)
+  ppiMode.TextXAlignment = Enum.TextXAlignment.Left
+  local ppiScale = label(ppi, UD2(0, 80, 0, 14), UD2(1, -2, 0, 2), 11, SCOPE, Vector2.new(1, 0), FONTB)
+  ppiScale.TextXAlignment = Enum.TextXAlignment.Right
+  local ppiT = label(ppi, UD2(0, 260, 0, 14), UD2(0, 0, 1, 4), 11, RGB(120, 255, 150), nil)
   ppiT.TextXAlignment = Enum.TextXAlignment.Left
-  local dots = {}
+  local ppiKeys = label(ppi, UD2(0, 300, 0, 14), UD2(0, 0, 1, 18), 11, RGB(150, 170, 160), nil)
+  ppiKeys.TextXAlignment = Enum.TextXAlignment.Left
+  local dots, dotCorner, iffs = {}, {}, {}
   local function dot(i)
     local d = dots[i]
     if d then return d end
-    d = round(frame(ppi, UD2(0, 6, 0, 6), nil, HOST, 0, Vector2.new(0.5, 0.5)))
-    dots[i] = d
+    d = frame(ppi, UD2(0, 6, 0, 6), nil, HOST, 0, Vector2.new(0.5, 0.5))
+    d.Name = "AaBlip"
+    local c = Instance.new("UICorner")   -- 圆点的圆角单独记着（弹药画菱形、快的画一道时拿掉）：Roblox 的实例上不能挂自己的字段
+    c.CornerRadius = UDim.new(0.5, 0)
+    c.Parent = d
+    dots[i], dotCorner[i] = d, c
     return d
   end
-  local lockSq = frame(ppi, UD2(0, 12, 0, 12), nil, INK, 1, Vector2.new(0.5, 0.5))
-  stroke(lockSq, LOCKC, 1.5)
+  local function iffMark(i)
+    local d = iffs[i]
+    if d then return d end
+    d = frame(ppi, UD2(0, 9, 0, 1), nil, FRIEND, 0, Vector2.new(0.5, 0.5))
+    iffs[i] = d
+    return d
+  end
+  local selL = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
+  local selR = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
+  local lockSq = frame(ppi, UD2(0, 14, 0, 14), nil, INK, 1, Vector2.new(0.5, 0.5))
+  lockSq.Name = "AaLockSq"
+  stroke(lockSq, LOCKC, 2)
 
-  ---------------------------------------------------------------- 雷达图标：开 / 关、搜索 / 跟踪（小圆屏上面一行）
-  local radIcon = label(gui, UD2(0, PR * 2 + 60, 0, 16), UD2(0, 22, 0.5, -PR - 22), 13, RGB(120, 255, 150), nil, FONTB)
+  ---------------------------------------------------------------- 雷达图标：开 / 关、搜索 / 跟踪（雷达屏上面一行）
+  local radIcon = label(gui, UD2(0, PR * 2 + 120, 0, 16), UD2(0, 18, 0.5, -PR - 28), 13, RGB(120, 255, 150), nil, FONTB)
   radIcon.Name = "AaRadarIcon"
   radIcon.TextXAlignment = Enum.TextXAlignment.Left
   local radOff = label(ppi, UD2(1, -10, 0, 34), UD2(0.5, 0, 0.5, 0), 12, RGB(150, 160, 155), Vector2.new(0.5, 0.5), FONTB)
   radOff.Name = "AaRadarOff"
   radOff.TextWrapped = true
-  local rad = { vid = nil, em = nil, want = nil, wantT = 0, los = {}, lostT = nil }
+  local rad = { vid = nil, em = nil, want = nil, wantT = 0, los = {}, blip = {}, sweepB = 0, secPh = 0, scale = 1,
+    selId = nil, mem = nil, jumpAcc = 0, lowT = 0, lastP = nil, lastV = nil, pingT = 0, why = nil }
   local function radarOf(o) return o.vid and GR.of(o.vid) or nil end
   local function radarOn(o)
     if rad.want ~= nil and os.clock() - rad.wantT < 1.5 then return rad.want end   -- 刚按了开关、服务器的属性还没回来
@@ -66741,7 +66940,7 @@ function AaFcs.init(G)
   local losP = RaycastParams.new()
   losP.FilterType = Enum.RaycastFilterType.Include
   losP.FilterDescendantsInstances = { workspace.Terrain }
-  -- 视线（山、地形挡着看不到）：一架 0.2 秒算一次
+  -- 视线（山、地形挡着看不到）：一个目标 0.2 秒算一次
   local function losOk(id, a, b)
     local c = rad.los[id]
     local t = os.clock()
@@ -66752,10 +66951,12 @@ function AaFcs.init(G)
     rad.los[id] = { t = t, ok = ok }
     return ok
   end
+  local function recent() return active and os.clock() - lastT <= 0.3 end
+  G.aaFcsActive = function() return recent() end   -- Drive.lua：火控开着时 R / Q 不再是激光测距 / 换弹种
   -- 雷达开关：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关，开车时 0 没别的用处）
   UIS.InputBegan:Connect(function(io, gp)
     if gp or io.KeyCode ~= Enum.KeyCode.Zero then return end
-    if not active or os.clock() - lastT > 0.3 or not rad.vid or not GR.of(rad.vid) then return end
+    if not recent() or not rad.vid or not GR.of(rad.vid) then return end
     local v = not radarOn({ em = rad.em })
     rad.want, rad.wantT = v, os.clock()
     if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
@@ -66766,36 +66967,45 @@ function AaFcs.init(G)
     if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
   end
 
-  ---------------------------------------------------------------- 跟踪（每架飞机按位置差估速度）、锁定
+  ---------------------------------------------------------------- 目标：飞机（每架按位置差估速度）、敌方弹药
   local track = {}
   lockId, lastT, active = nil, 0, false
   local cur = nil   -- 这一帧的指定目标
-  local function hostileAir(side)
-    local list = {}
-    local ents = workspace:FindFirstChild("Ents")
-    if not ents then return list end
+  local list = {}   -- 这一帧的全部目标
+  local MUN_NAME = { missile = { "导弹", "MISSILE" }, bomb = { "炸弹", "BOMB" }, rocket = { "火箭弹", "ROCKET" } }
+  local function collect(side)
+    local out = {}
     local now = os.clock()
-    for _, m in ipairs(ents:GetChildren()) do
-      if m:GetAttribute("Kind") == "air" and m:GetAttribute("Team") ~= side and (m:GetAttribute("Hp") or 1) > 0 then
-        local r = m:FindFirstChild("Root")
-        if r then
-          local id = m:GetAttribute("EntId") or m.Name
-          local p = r.Position
-          local tr = track[id]
-          if not tr then
-            tr = {}
-            track[id] = tr
+    local ents = workspace:FindFirstChild("Ents")
+    if ents then
+      for _, m in ipairs(ents:GetChildren()) do
+        if m:GetAttribute("Kind") == "air" and (m:GetAttribute("Hp") or 1) > 0 then
+          local r = m:FindFirstChild("Root")
+          if r then
+            local id = m:GetAttribute("EntId") or m.Name
+            local p = r.Position
+            local tr = track[id]
+            if not tr then
+              tr = {}
+              track[id] = tr
+            end
+            -- 速度：只在服务器真挪了它时按两次挪之间的时间算、按时间平滑（View.lua G.velTrack；原来每帧差分 × 0.3，锁定圈一跳一跳）
+            if G.velTrack then G.velTrack(tr, p, now, 1500)
+            else tr.p, tr.t, tr.v = p, now, tr.v or V() end
+            tr.seen = now
+            table.insert(out, { id = id, m = m, p = p, v = tr.v or V(), model = m:GetAttribute("Model"), friend = m:GetAttribute("Team") == side })
           end
-          -- 速度：只在服务器真挪了它时按两次挪之间的时间算、按时间平滑（View.lua G.velTrack；原来每帧差分 × 0.3，锁定圈一跳一跳）
-          if G.velTrack then G.velTrack(tr, p, now, 1500)
-          else tr.p, tr.t, tr.v = p, now, tr.v or V() end
-          tr.seen = now
-          table.insert(list, { id = id, m = m, p = p, v = tr.v, model = m:GetAttribute("Model") })
         end
       end
     end
+    -- 敌方的导弹、炸弹、火箭弹（Fx.lua 画着的弹：开炮时服务器带了是哪一队的 tm）
+    for sid, s in pairs(G.flyingShots or {}) do
+      if MUN_NAME[s.kind] and s.tm ~= nil and s.tm ~= side and s.p then
+        table.insert(out, { id = "s" .. tostring(sid), p = s.p, v = s.v or V(), mun = s.kind, w = s.w, friend = false })
+      end
+    end
     for id, tr in pairs(track) do if now - (tr.seen or 0) > 2 then track[id] = nil end end
-    return list
+    return out
   end
   -- 炮弹从 o 以速度 s 打出去、重力 g（向下）：打中速度 v 的目标该瞄哪（含下坠的抬高），飞行时间
   local function intercept(o, p, v, s, g)
@@ -66804,143 +67014,362 @@ function AaFcs.init(G)
     local hit = p + v * t
     return hit, hit + V(0, 0.5 * g * t * t, 0), t
   end
-  local function typeName(model)
+  local function typeName(t)
+    if t.mun then
+      local nm = MUN_NAME[t.mun]
+      local wn = t.w and T("aw." .. t.w)
+      if not wn or wn == "aw." .. tostring(t.w) then wn = t.w and string.upper(t.w) or "" end
+      return L(nm[1], nm[2]) .. " " .. wn
+    end
+    local model = t.model
     local d = AD and AD.get and model and AD.get(model)
     local nm = model and T("veh." .. model) or nil
     if not nm or nm == "veh." .. tostring(model) then nm = (d and d.kind == "heli") and L("直升机", "HELO") or L("飞机", "AIR") end
     return nm
   end
+  local function find(id)
+    if not id then return nil end
+    for _, t in ipairs(list) do if t.id == id then return t end end
+    return nil
+  end
 
-  UIS.InputBegan:Connect(function(io, gp)
-    if gp or io.KeyCode ~= Enum.KeyCode.Q then return end
-    if not active or os.clock() - lastT > 0.3 then return end
+  ---------------------------------------------------------------- 发现 / 跟踪的条件
+  local ctx = { o = nil, rd = nil, rOn = false, turB = 0, hullB = 0 }
+  -- 搜索雷达这一扫看不看得见（距离、最近、俯仰覆盖、贴地慢速、视线）
+  local function searchOk(t)
+    local rd = ctx.rd
+    local reach = rd.range * (t.mun and GR.MUN_K or 1)
+    if t.dist > reach or t.dist < rd.smin then return false end
+    if t.elev > rd.el or t.elev < -10 then return false end
+    if rd.sec and math.abs(angDiff(t.bear, ctx.hullB)) > math.rad(rd.sec) then return false end
+    if t.agl < LOW and t.vr < rd.vmin then return false end
+    return losOk(t.id, ctx.o.origin, t.p)
+  end
+  -- 跟踪雷达（或光电）锁不锁得住：返回 ok、为什么不行
+  local function trackOk(t)
+    local rd = ctx.rd
+    if not rd then return t.dist <= (ctx.o.range or 2000) * 1.6, "range" end
+    local eoOnly = not ctx.rOn
+    if eoOnly and not rd.eo then return false, "off" end
+    local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or 1)
+    if t.dist > reach then return false, "range" end
+    if t.dist < rd.tmin then return false, "min" end
+    if rd.arc < 180 and math.abs(angDiff(t.bear, ctx.turB)) > math.rad(rd.arc) then return false, "arc" end
+    if not eoOnly and t.agl < LOW and t.vr < rd.vmin then return false, "clutter" end
+    if not losOk(t.id, ctx.o.origin, t.p) then return false, "los" end
+    return true
+  end
+  local WHY = {
+    off = { "雷达关着：按 0 打开雷达才能锁定", "Radar is off: press 0 to switch it on before locking" },
+    range = { "超出跟踪距离", "Beyond tracking range" },
+    min = { "太近了，跟踪雷达锁不住", "Too close for the tracking radar" },
+    arc = { "不在跟踪区里（炮塔转过去）", "Outside the tracking zone (turn the turret)" },
+    clutter = { "贴地、速度太慢：被地杂波滤掉", "Low and slow: lost in ground clutter" },
+    los = { "被地形挡住了", "Blocked by terrain" },
+    multipath = { "贴地太低：多路径把跟踪拽进地里", "Too low: multipath dragged the track into the ground" },
+    none = { "准星附近没有能锁的目标", "Nothing lockable near the crosshair" },
+  }
+  local function why(k) local w = WHY[k] or WHY.none return L(w[1], w[2]) end
+  -- 能不能选 / 锁这个（友机：有敌我识别的不行）
+  local function pickable(t) return not (t.friend and ctx.rd and ctx.rd.iff) end
+  -- 在跟踪区里（选目标只在这里面轮）
+  local function inZone(t)
+    local rd = ctx.rd
+    if not rd then return true end
+    local reach = (ctx.rOn and rd.track or (rd.eo or 0)) * (t.mun and GR.MUN_K or 1)
+    if t.dist > reach then return false end
+    return rd.arc >= 180 or math.abs(angDiff(t.bear, ctx.turB)) <= math.rad(rd.arc)
+  end
+  local function fresh(t)
+    if not ctx.rd then return true end   -- 没有雷达表：一直看得到
+    local b = rad.blip[t.id]
+    return b ~= nil and os.clock() - b.t <= ctx.rd.per * 1.3 + 0.3
+  end
+
+  local function lockTarget(t)
+    lockId = t.id
+    rad.mem, rad.jumpAcc, rad.lowT = nil, 0, 0
+    rad.lastP, rad.lastV = t.p, t.v
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  -- Q：锁定 / 解锁
+  local function doLock()
     if lockId then
-      lockId = nil
+      lockId, rad.mem = nil, nil
       if G.sfx then pcall(G.sfx, "uiClick") end
-    elseif cur and cur.det == false then
-      if G.toast then G.toast(L("雷达关着：按 0 打开雷达才能锁定", "Radar is off: press 0 to switch it on before locking"), "info") end
-    elseif cur then
-      lockId = cur.id
+      return
+    end
+    local rd = ctx.rd
+    if rd and not ctx.rOn and not rd.eo then
+      if G.toast then G.toast(why("off"), "info") end
+      return
+    end
+    -- 选中的（R）优先
+    local sel = find(rad.selId)
+    if sel and pickable(sel) then
+      local ok, w = trackOk(sel)
+      if ok then lockTarget(sel) return end
+      if G.toast then G.toast(why(w), "info") end
+      return
+    end
+    -- 准星附近 4° 里第一个跟得住的（炮手视角按锁定键：跟踪雷达扫准星那里）
+    local look = ctx.look
+    local best, bestA, w0 = nil, math.rad(4), nil
+    for _, t in ipairs(list) do
+      if pickable(t) then
+        local a = math.acos(math.clamp((t.p - ctx.o.origin).Unit:Dot(look), -1, 1))
+        if a < bestA then
+          local ok, w = trackOk(t)
+          if ok then best, bestA = t, a else w0 = w0 or w end
+        end
+      end
+    end
+    if best then lockTarget(best) return end
+    -- 退一步：没对准，但准星 25° 里有指定的目标（老规矩：准星附近最近的那架）
+    if cur and pickable(cur) then
+      local ok, w = trackOk(cur)
+      if ok then lockTarget(cur) return end
+      w0 = w0 or w
+    end
+    if G.toast then G.toast(why(w0 or "none"), "info") end
+  end
+  -- R：在跟踪区里的雷达目标里轮着选（从炮塔左边往右）
+  local function doSelect()
+    local cands = {}
+    for _, t in ipairs(list) do
+      if t.dist and pickable(t) and fresh(t) and inZone(t) then table.insert(cands, t) end
+    end
+    if #cands == 0 then
+      rad.selId = nil
+      if G.toast then G.toast(L("跟踪区里没有雷达目标（转炮塔、等扫描线扫过去）", "No radar target in the tracking zone (turn the turret, wait for the sweep)"), "info") end
+      return
+    end
+    table.sort(cands, function(a, b) return angDiff(a.bear, ctx.turB) < angDiff(b.bear, ctx.turB) end)
+    local nxt = cands[1]
+    for i, t in ipairs(cands) do
+      if t.id == rad.selId then nxt = cands[i % #cands + 1] break end
+    end
+    rad.selId = nxt.id
+    if G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  UIS.InputBegan:Connect(function(io, gp)
+    if gp or not recent() then return end
+    local k = io.KeyCode
+    if k == Enum.KeyCode.Q then doLock()
+    elseif k == Enum.KeyCode.R and ctx.rd then doSelect()
+    elseif k == Enum.KeyCode.P and ctx.rd then   -- 量程：全量程 → ½ → ¼
+      rad.scale = (rad.scale >= 4) and 1 or rad.scale * 2
       if G.sfx then pcall(G.sfx, "uiClick") end
-    else
-      if G.toast then G.toast(L("没有可以锁定的目标（准星对准敌机附近）", "No target to lock (aim near an enemy aircraft)"), "info") end
     end
   end)
+  G.aaRadarSelect, G.aaRadarLock = doSelect, doLock   -- 测试用（同按 R / Q）
+  G.aaRadarDbg = function() return { sweepB = rad.sweepB, blip = rad.blip, list = list } end   -- 测试用
+  G.aaRadarTrackOk = function(id)   -- 测试用：这一个现在锁不锁得住、为什么
+    local t = find(id)
+    if not t then return false, "gone" end
+    return trackOk(t)
+  end
 
   function G.aaFcsHide()
     if gui.Enabled then gui.Enabled = false end
     active = false
-    lockId = nil
+    lockId, rad.selId, rad.mem = nil, nil, nil
     cur = nil
   end
-  G.aaFcsState = function() return { lockId = lockId, target = cur, active = active } end   -- 测试用
+  G.aaFcsState = function() return { lockId = lockId, target = cur, active = active, selId = rad.selId, mem = rad.mem ~= nil, scale = rad.scale } end   -- 测试用
 
-  -- o = { origin（炮口 / 炮耳轴，世界坐标）, speed（弹速，格 / 秒）, g（弹道重力，格 / 秒²）, range（格）, look（准星方向）, side, hullYaw（车头方位，弧度）, gunYaw（炮指的方位，弧度） }
+  -- o = { origin（炮口 / 炮耳轴，世界坐标）, speed（弹速，格 / 秒）, g（弹道重力，格 / 秒²）, range（格）, look（准星方向）, side, hullYaw（车头方位，弧度）, gunYaw（炮指的方位，弧度）, vid, em }
   function G.aaFcs(o)
     local cam = workspace.CurrentCamera
     if not cam then return {} end
-    active, lastT = true, os.clock()
+    local tnow = os.clock()
+    local dt = math.clamp(tnow - (lastT or tnow), 0, 0.25)
+    active, lastT = true, tnow
     gui.Enabled = true
     local vp = cam.ViewportSize
-    local list = hostileAir(o.side)
+    list = collect(o.side)
     local look = o.look or cam.CFrame.LookVector
-    -- 雷达：这辆车有没有、开着没有；每架算一下看不看得到（det）
+    -- 雷达：这辆车有没有、开着没有
     local rd = radarOf(o)
     rad.vid, rad.em = o.vid, o.em
     local rOn = rd ~= nil and radarOn(o)
     if rad.want ~= nil and GR.on(o.em) == rad.want then rad.want = nil end
+    local hullB, turB = -(o.hullYaw or 0), -(o.gunYaw or o.hullYaw or 0)   -- 车头、炮塔的方位（hullYaw / gunYaw 是 atan2(−x, −z)）
+    ctx.o, ctx.rd, ctx.rOn, ctx.turB, ctx.hullB, ctx.look = o, rd, rOn, turB, hullB, look
     local Map = G.Map
     for _, t in ipairs(list) do
-      if not rd then
-        t.det = true   -- 没有雷达表（高炮工事、没登记的车）：照旧都标
-      elseif not rOn then
-        t.det = false
+      local q = t.p - o.origin
+      t.dist = q.Magnitude
+      t.bear = bearingOf(q)
+      t.elev = (t.dist > 1) and math.deg(math.asin(math.clamp(q.Y / t.dist, -1, 1))) or 0
+      t.agl = (Map and Map.height) and (t.p.Y - math.max(Map.height(t.p.X, t.p.Z), 0)) or 999
+      t.vr = (t.dist > 1) and math.abs(t.v:Dot(q / t.dist)) or 0
+      t.inRange = t.dist < o.range
+    end
+    -- 扫描线：转一圈 per 秒（扇区雷达在车头左右来回扫）；这一帧扫过的方位里、看得见的目标更新亮点
+    local scopeOn = rd ~= nil and rOn and rd.search
+    if scopeOn then
+      local b0 = rad.sweepB
+      local swept
+      if rd.sec then
+        rad.secPh += dt / rd.per
+        local u = rad.secPh % 2
+        local f = (u < 1) and u or (2 - u)
+        local b1 = hullB + math.rad(rd.sec) * (2 * f - 1)
+        local r0, r1 = angDiff(b0, hullB), angDiff(b1, hullB)
+        local lo, hi = math.min(r0, r1) - 0.03, math.max(r0, r1) + 0.03
+        swept = function(t) local r = angDiff(t.bear, hullB) return r >= lo and r <= hi end
+        rad.sweepB = b1
       else
-        local to = t.p - o.origin
-        local dist = to.Magnitude
-        local reach = rd.search and rd.range or rd.track
-        local ok = dist <= reach and losOk(t.id, o.origin, t.p)
-        if ok and Map and Map.height then   -- 速度门：贴着地面（地杂波里）、径向速度又慢（悬停）的看不到
-          local agl = t.p.Y - math.max(Map.height(t.p.X, t.p.Z), 0)
-          local vr = math.abs((t.v or V()):Dot(to.Unit))
-          if agl < 60 and vr < rd.notch then ok = false end
-        end
-        t.det = ok
+        local db = dt * TAU / rd.per
+        swept = function(t) return (t.bear - b0) % TAU <= db end
+        rad.sweepB = (b0 + db) % TAU
+      end
+      local minGap = rd.per * 0.4   -- 一圈只更新一次（扇区雷达来回扫的两头不连着更新两次）
+      for _, t in ipairs(list) do
+        local b = rad.blip[t.id]
+        if swept(t) and not (b and tnow - b.t < minGap) and searchOk(t) then rad.blip[t.id] = { t = tnow, p = t.p, v = t.v } end
       end
     end
-    -- 指定目标：锁定的那架；没锁就挑准星附近 25° 里离得最近的
+    for id, b in pairs(rad.blip) do if tnow - b.t > 8 then rad.blip[id] = nil end end
+    for _, t in ipairs(list) do t.det = (rd == nil) or (rOn and fresh(t)) end
+    if rad.selId then   -- 选中的过时了 / 出了跟踪区：不选了
+      local s = find(rad.selId)
+      if not s or not (s.det and inZone(s)) then rad.selId = nil end
+    end
+    -- 锁着的：跟得住就更新跟踪点（带误差），跟不住先按记忆外推两秒，还是不行就丢；目标没了马上解锁
+    local locked, lockP, lockV = nil, nil, nil
+    if lockId then
+      local t = find(lockId)
+      if not t then
+        lockId, rad.mem = nil, nil
+      else
+        local ok, w = trackOk(t)
+        if ok and not t.mun and t.agl < LOW * 0.25 then   -- 贴地太低：多路径几秒就把跟踪拽进地里
+          rad.lowT += dt
+          if rad.lowT > 2.5 then ok, w = false, "multipath" end
+        else
+          rad.lowT = 0
+        end
+        if ok then
+          rad.mem = nil
+          -- 误差：离跟踪距离上限越近越抖；贴地 100 米以下多路径往下拽
+          local reach = (rd and (rOn and rd.track or rd.eo) or (o.range * 1.6)) * (t.mun and GR.MUN_K or 1)
+          local ph = (string.byte(tostring(t.id), -1) or 7) * 0.37
+          local amp = 0.0015 * t.dist * (1 + 4 * (t.dist / math.max(reach, 1)) ^ 4)
+          local jit = V(math.sin(tnow * 1.7 + ph), 0.6 * math.sin(tnow * 2.3 + ph * 1.3), math.sin(tnow * 1.9 + ph * 0.7)) * (amp * 0.6)
+          local down = 0
+          if rd and not t.mun and t.agl < LOW then down = (1 - t.agl / LOW) * t.agl * (0.55 + 0.35 * math.sin(tnow * 2.1 + ph)) end
+          lockP, lockV = t.p + jit - V(0, down, 0), t.v
+          rad.lastP, rad.lastV = lockP, lockV
+          rad.why = (down > 6) and "multipath" or nil
+          locked = t
+          -- 挨得很近的另一个（方向差 < 1.5°、距离差 < 250 格）：跟踪雷达分辨不开，每秒三成五跳过去（友机也会）
+          local near = nil
+          for _, t2 in ipairs(list) do
+            if t2 ~= t and math.abs(t2.dist - t.dist) < 250 then
+              local a = math.acos(math.clamp((t2.p - o.origin).Unit:Dot((t.p - o.origin).Unit), -1, 1))
+              if a < math.rad(1.5) then near = t2 break end
+            end
+          end
+          if near then
+            rad.jumpAcc += dt
+            if rad.jumpAcc >= 1 then
+              rad.jumpAcc -= 1
+              if math.random() < 0.35 then
+                lockId = near.id
+                if G.toast then G.toast(near.friend and L("跟踪跳到了友机上！", "Track jumped to a FRIENDLY!") or L("跟踪跳到了另一个目标", "Track jumped to another target"), "info") end
+              end
+            end
+          else
+            rad.jumpAcc = 0
+          end
+        else
+          if not rad.mem then rad.mem = { t0 = tnow, p = rad.lastP or t.p, v = rad.lastV or t.v, why = w } end
+          if tnow - rad.mem.t0 > 2 then
+            if G.toast then G.toast(L("目标丢失：", "Track lost: ") .. why(rad.mem.why), "info") end
+            lockId, rad.mem = nil, nil
+          else
+            local age = tnow - rad.mem.t0
+            lockP, lockV = rad.mem.p + rad.mem.v * age, rad.mem.v
+            locked = t
+          end
+        end
+      end
+    end
+    -- 指定目标：锁定的；R 选中的；都没有就挑准星附近 25° 里离得最近的（雷达看得见的敌方目标）
     local best, bestK = nil, math.huge
-    local locked = nil
     for _, t in ipairs(list) do
-      local to = t.p - o.origin
-      t.dist = to.Magnitude
-      t.inRange = t.dist < o.range
-      if t.id == lockId then locked = t end
-      if t.inRange and t.det then
-        local ang = math.deg(math.acos(math.clamp(to.Unit:Dot(look), -1, 1)))
+      if t.inRange and t.det and not t.friend then
+        local ang = math.deg(math.acos(math.clamp((t.p - o.origin).Unit:Dot(look), -1, 1)))
         if ang < 25 then
           local k = ang * 30 + t.dist * 0.01
           if k < bestK then best, bestK = t, k end
         end
       end
     end
-    -- 锁定的被打下来 / 飞出射程 / 雷达看不到了一秒多（躲到山后、贴地悬停、关了雷达）：解锁
-    if locked and locked.det == false then
-      rad.lostT = rad.lostT or os.clock()
-    else
-      rad.lostT = nil
-    end
-    if lockId and (not locked or not locked.inRange or (rad.lostT and os.clock() - rad.lostT > 1.2)) then
-      lockId = nil
-      locked = nil
-      rad.lostT = nil
-      if G.toast then G.toast(L("目标丢失，锁定解除", "Track lost — lock released"), "info") end
-    end
-    -- 锁着：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
-    if locked and rd and (os.clock() - (rad.pingT or 0)) > 0.5 then
-      rad.pingT = os.clock()
+    local sel = find(rad.selId)
+    cur = locked or sel or best
+    local curP, curV = cur and cur.p, cur and cur.v
+    if locked then curP, curV = lockP, lockV end
+    -- 锁着（雷达在发射、目标是飞机）：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
+    if locked and rd and rOn and not locked.mun and not rad.mem and (tnow - rad.pingT) > 0.5 then
+      rad.pingT = tnow
       if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
     end
-    cur = locked or best
-    local res = { locked = locked ~= nil }
-    -- 方框、屏幕边箭头
+    local res = { locked = locked ~= nil, mem = rad.mem ~= nil }
+    -- 方框、屏幕边箭头（雷达看得见的敌方目标、锁着的那个）
     local nb, na = 0, 0
     for _, t in ipairs(list) do
-      if t.det and t.dist < o.range * 1.6 then
-        local sp, on = cam:WorldToViewportPoint(t.p)
+      local show = (t.det and not t.friend) or t == locked
+      if show and t.dist < o.range * 1.6 then
+        local pDraw = (t == locked and lockP) or t.p
+        local sp, on = cam:WorldToViewportPoint(pDraw)
         if on and sp.Z > 0 then
           nb += 1
           local b = box(nb)
           local px = math.clamp(2400 / math.max(sp.Z, 1) * (70 / cam.FieldOfView), 26, 70)
+          if t.mun then px = math.max(px, 30) end
           b.f.Size = UD2(0, px, 0, px)
           b.f.Position = UD2(0, sp.X, 0, sp.Y)
           b.f.Visible = true
-          local col = (t == locked) and LOCKC or ((t == cur) and AMBER or HOST)
+          local col = (t == locked) and LOCKC or ((t == cur) and AMBER or (t.mun and MUNC or HOST))
           if not t.inRange then col = RGB(170, 120, 110) end
           boxColor(b, col)
-          b.t.Text = string.format("%s  %.1f km", typeName(t.model), t.dist / 2.8 / 1000)
-          b.tag.Text = (t == locked) and L("锁定", "LOCK") or ""
-          b.tag.Visible = t == locked and (os.clock() % 0.6) < 0.42
+          b.dm.Visible = t.mun ~= nil
+          b.t.Text = string.format("%s  %.1f km", typeName(t), t.dist / 2.8 / 1000)
+          if t == locked then
+            b.tag.Text = rad.mem and L("记忆", "MEM") or L("锁定", "LOCK")
+            b.tag.Visible = (tnow % 0.6) < (rad.mem and 0.3 or 0.42)
+            b.f.Visible = not rad.mem or (tnow % 0.4) < 0.25   -- 跟不住：方框漂着、闪
+          elseif t.mun then
+            b.tag.Text = L("来袭", "INBOUND")
+            b.tag.TextColor3 = MUNC
+            b.tag.Visible = true
+          else
+            b.tag.Visible = false
+          end
+          if t == locked then b.tag.TextColor3 = LOCKC end
         elseif t.inRange then
           na += 1
           local a = arrow(na)
-          local q = cam.CFrame:PointToObjectSpace(t.p)
+          local q = cam.CFrame:PointToObjectSpace(pDraw)
           local ang = math.atan2(q.X, q.Y)   -- 屏幕上往哪边（0 = 上）
           local cx, cy = vp.X / 2, vp.Y / 2
           local r = math.min(vp.X, vp.Y) * 0.42
           a.Position = UD2(0, cx + math.sin(ang) * r, 0, cy - math.cos(ang) * r)
           a.Rotation = math.deg(ang)
-          a.TextColor3 = (t == locked) and LOCKC or HOST
+          a.TextColor3 = (t == locked) and LOCKC or (t.mun and MUNC or HOST)
           a.Visible = true
         end
       end
     end
     for i = nb + 1, #boxes do boxes[i].f.Visible = false end
     for i = na + 1, #arrows do arrows[i].Visible = false end
-    -- 提前量
+    -- 提前量（锁着的按跟踪点：抖、多路径偏低都会带到提前量上）
     lead.Visible, leadLine.Visible, leadT.Visible = false, false, false
-    if cur and cur.inRange then
-      local hit, aim, tof = intercept(o.origin, cur.p, cur.v, o.speed, o.g or 0)
+    if cur and (cur.inRange or cur == locked) then
+      local hit, aim, tof = intercept(o.origin, curP, curV, o.speed, o.g or 0)
       local sp, on = cam:WorldToViewportPoint(hit)
       local onT = false
       do
@@ -66953,7 +67382,7 @@ function AaFcs.init(G)
         lead.Position = UD2(0, sp.X, 0, sp.Y)
         local col = locked and LOCKC or (onT and GOOD or AMBER)
         leadS.Color, leadDot.BackgroundColor3 = col, col
-        local tp, on2 = cam:WorldToViewportPoint(cur.p)
+        local tp, on2 = cam:WorldToViewportPoint(curP)
         if on2 and tp.Z > 0 then
           local dx, dy = sp.X - tp.X, sp.Y - tp.Y
           local len = math.sqrt(dx * dx + dy * dy)
@@ -66973,61 +67402,136 @@ function AaFcs.init(G)
       res.target, res.tof = cur, tof
       res.onTarget = onT
       if locked or onT then res.aimPt = aim end
+      local keys = rd and L(" · R 选目标 · P 量程", " · R select · P scale") or ""
       if locked then
-        status.Text = string.format(L("雷达锁定 %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁", "RADAR LOCK %s · %.1f km · turret tracking · LMB fire · Q unlock"),
-          typeName(cur.model), cur.dist / 2.8 / 1000)
+        local note = rad.mem and (L(" · 跟不住：", " · losing track: ") .. why(rad.mem.why)) or ((rad.why == "multipath") and L(" · 贴地多路径：跟踪偏低", " · low-level multipath: track low") or "")
+        status.Text = string.format(L("%s %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁", "%s %s · %.1f km · turret tracking · LMB fire · Q unlock"),
+          (rd and not rOn) and L("光电锁定", "EO LOCK") or L("雷达锁定", "RADAR LOCK"), typeName(cur), cur.dist / 2.8 / 1000) .. note
         status.TextColor3 = LOCKC
       elseif onT then
-        status.Text = L("准星压在提前量圈上：开火 · Q 雷达锁定", "On the lead circle: fire · Q radar lock")
+        status.Text = L("准星压在提前量圈上：开火 · Q 雷达锁定", "On the lead circle: fire · Q radar lock") .. keys
         status.TextColor3 = GOOD
       else
-        status.Text = L("准星对准提前量圈开火 · Q 雷达锁定", "Put the pipper on the lead circle · Q radar lock")
+        status.Text = L("准星对准提前量圈开火 · Q 雷达锁定", "Put the pipper on the lead circle · Q radar lock") .. keys
         status.TextColor3 = AMBER
       end
     else
-      local n = 0
-      for _, t in ipairs(list) do if t.inRange and t.det then n += 1 end end
+      local n, nm = 0, 0
+      for _, t in ipairs(list) do if t.inRange and t.det and not t.friend then n += 1 if t.mun then nm += 1 end end end
       if rd and not rOn then
         status.Text = L("雷达关着（不会被敌机告警器发现）· 按 0 打开", "Radar off (enemy RWRs can't see you) · press 0 to switch on")
         status.TextColor3 = RGB(170, 176, 172)
+      elseif nm > 0 then
+        status.Text = string.format(L("来袭弹药 %d 发！· 准星转过去 · R 选目标 · Q 锁定", "%d INBOUND munition(s)! · swing toward them · R select · Q lock"), nm)
+        status.TextColor3 = MUNC
       else
         status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
         status.TextColor3 = INK
       end
     end
-    -- 搜索雷达小圆屏（车头朝上）
-    local hy = o.hullYaw or 0
-    local tnow = os.clock()
-    sweep.Rotation = (tnow * 150) % 360
-    gunLine.Rotation = -math.deg((o.gunYaw or hy) - hy)
-    local nd = 0
-    lockSq.Visible = false
-    local R = (rd and rd.search) and rd.range or (o.range * 1.5)
-    local scopeOn = (not rd) or (rOn and rd.search)
+    -- 雷达屏（正北朝上）
+    local Rmax = (rd and rd.search and rd.range) or (rd and rd.track) or (o.range * 1.5)
+    local R = Rmax / rad.scale
+    local function scr(bear, dist)
+      local k = math.min(dist / R, 1) * (PR - 6)
+      return PR + math.sin(bear) * k, PR - math.cos(bear) * k
+    end
     sweep.Visible = scopeOn
-    radOff.Visible = not scopeOn
-    radOff.Text = (rd and rOn and not rd.search) and L("只有测距雷达", "Ranging radar only") or L("雷达关", "RADAR OFF")
+    for i, f in ipairs(sweepTrail) do
+      f.Visible = scopeOn
+      if scopeOn then
+        local lag = (rd.sec and 0 or math.rad(4 * i))
+        f.Rotation = math.deg(rad.sweepB - lag)
+      end
+    end
+    if scopeOn then sweep.Rotation = math.deg(rad.sweepB) end
+    gunLine.Rotation = math.deg(turB)
+    do
+      local hx, hy = PR + math.sin(hullB) * (PR - 3), PR - math.cos(hullB) * (PR - 3)
+      hullTick.Position = UD2(0, hx, 0, hy)
+    end
+    -- 跟踪区：炮塔左右各 arc 度、跟踪距离以内的暗扇面（≥ 180：一整圈）
+    local showFan = rd ~= nil and (rOn or rd.eo ~= nil)
+    if showFan then
+      local reachT = (rOn and rd.track or rd.eo) / R
+      local len = math.min(reachT, 1) * (PR - 2)
+      local arc = math.rad(math.min(rd.arc, 180))
+      for i, f in ipairs(fan) do
+        local a = turB - arc + (i - 0.5) / FAN_N * 2 * arc
+        f.Rotation = math.deg(a)
+        f.Size = UD2(0, math.max(3, 2 * len * arc / FAN_N + 1), 0, len)
+        f.Visible = true
+      end
+      fanL.Visible, fanR.Visible = rd.arc < 180, rd.arc < 180
+      fanL.Rotation, fanR.Rotation = math.deg(turB - arc), math.deg(turB + arc)
+      fanL.Size, fanR.Size = UD2(0, 1, 0, len), UD2(0, 1, 0, len)
+    else
+      for _, f in ipairs(fan) do f.Visible = false end
+      fanL.Visible, fanR.Visible = false, false
+    end
+    radOff.Visible = rd ~= nil and not scopeOn
+    radOff.Text = (rd and rOn and not rd.search) and L("只有测距雷达：炮手视角准星压住按 Q 锁", "Ranging radar only: put the crosshair on it, Q to lock")
+      or ((rd and rd.eo) and L("雷达关（光电还能锁）", "RADAR OFF (EO can still lock)") or L("雷达关", "RADAR OFF"))
+    -- 目标：亮点停在扫到时的位置，一圈里慢慢变暗；锁着的跟着跟踪点走
+    local nd, ni = 0, 0
+    selL.Visible, selR.Visible, lockSq.Visible = false, false, false
     for _, t in ipairs(list) do
-      local q = t.p - o.origin
-      local flat = V(q.X, 0, q.Z)
-      local dist = flat.Magnitude
-      if scopeOn and t.det and dist < R then
-        nd += 1
-        local d = dot(nd)
-        local a = math.atan2(-q.X, -q.Z) - hy
-        local k = dist / R * (PR - 6)
-        local x, y = PR - math.sin(a) * k, PR - math.cos(a) * k
-        d.Position = UD2(0, x, 0, y)
-        d.BackgroundColor3 = (t == locked) and LOCKC or ((t == cur) and AMBER or HOST)
-        d.Visible = true
-        if t == locked then
-          lockSq.Visible = true
-          lockSq.Position = UD2(0, x, 0, y)
+      local b = rd and rad.blip[t.id]
+      local p, age
+      if t == locked then p, age = lockP, 0
+      elseif rd == nil then p, age = t.p, 0
+      elseif t.det and b then p, age = b.p, tnow - b.t end
+      if p then
+        local q = p - o.origin
+        local dist = V(q.X, 0, q.Z).Magnitude
+        if dist <= R then
+          local x, y = scr(bearingOf(q), dist)
+          nd += 1
+          local d = dot(nd)
+          local tr = rd and math.clamp(age / (rd.per * 1.3 + 0.3), 0, 0.75) or 0
+          d.Position = UD2(0, x, 0, y)
+          d.BackgroundTransparency = tr
+          local col = (t == locked) and LOCKC or ((t == cur) and AMBER or (t.friend and FRIEND or (t.mun and MUNC or HOST)))
+          d.BackgroundColor3 = col
+          local spd = t.v.Magnitude
+          local corner = dotCorner[nd]
+          if t.mun then   -- 弹药：小菱形
+            d.Size, d.Rotation = UD2(0, 6, 0, 6), 45
+            corner.Parent = nil
+          elseif spd > 150 * 2.8 then   -- 快的：顺着飞的方向一道
+            d.Size, d.Rotation = UD2(0, 2, 0, 11), math.deg(bearingOf(t.v))
+            corner.Parent = nil
+          else
+            d.Size, d.Rotation = UD2(0, 6, 0, 6), 0
+            corner.Parent = d
+          end
+          d.Visible = true
+          if t.friend and rd and rd.iff then   -- 敌我识别：友机下面一道横线
+            ni += 1
+            local m = iffMark(ni)
+            m.Position = UD2(0, x, 0, y + 7)
+            m.Visible = true
+          end
+          if t.id == rad.selId and t ~= locked then
+            selL.Position, selR.Position = UD2(0, x - 8, 0, y), UD2(0, x + 8, 0, y)
+            selL.Visible, selR.Visible = true, true
+          end
+          if t == locked then
+            lockSq.Position = UD2(0, x, 0, y)
+            lockSq.Visible = not rad.mem or (tnow % 0.4) < 0.25
+          end
         end
       end
     end
     for i = nd + 1, #dots do dots[i].Visible = false end
-    ppiT.Text = scopeOn and string.format(L("搜索雷达 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TRK %d"), R / 2.8 / 1000, nd) or ""
+    for i = ni + 1, #iffs do iffs[i].Visible = false end
+    local nDet = 0
+    for _, t in ipairs(list) do if t.det and not t.friend then nDet += 1 end end
+    ppiMode.Text = (not rd) and L("火控", "FCS") or (locked and (rad.mem and "TRK MEM" or "TRK") or (scopeOn and "SRC" or (rd.search and "OFF" or "RNG")))
+    ppiMode.TextColor3 = locked and LOCKC or SCOPE
+    ppiScale.Text = string.format("%.1f km", R / 2.8 / 1000)
+    ppiT.Text = (scopeOn or rd == nil) and string.format(L("搜索 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TGT %d"), Rmax / 2.8 / 1000, nDet) or ""
+    ppiKeys.Text = rd and L("0 雷达 · R 选目标 · Q 锁定 · P 量程", "0 radar · R select · Q lock · P scale") or L("Q 锁定", "Q lock")
     -- 雷达图标：开（搜索 / 跟踪，绿 / 红）、关（灰）；写这部雷达的名字和开关键
     if rd then
       local nm = G.L(rd.name, rd.en)
@@ -67045,7 +67549,7 @@ function AaFcs.init(G)
     else
       radIcon.Visible = false
     end
-    res.radarOn, res.det = rOn, nd   -- 测试用
+    res.radarOn, res.det = rOn, nDet   -- 测试用
     G.aaFcsLast = res
     return res
   end
@@ -77555,7 +78059,8 @@ function Drive.init(G)
       st.barrelI = bi
     end
     local mz = VD.muzzle(st.d, base, st.ty, st.gp, mzw, st.my, st.mp, bi)
-    -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标
+    -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标；
+    --   12-02 起也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」：服务器给导引一个替身目标，近炸把它打掉）
     local samTgt = nil
     if w.kind == "sam" then
       local fs = G.aaFcsState and G.aaFcsState()
@@ -77699,12 +78204,14 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Z then
       syncZooms()
       st.zoom = st.zoom % #ZOOMS + 1
+    elseif k == Enum.KeyCode.R and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：R 是雷达选目标（AaFcs.lua，12-02），不测距
     elseif k == Enum.KeyCode.R then   -- 激光测距（坦克炮的火控）；望远镜里是车长估距（防空车的雷达开关是 0，AaFcs.lua；原来 Alt+R）
       if st.binoc then binoRange() else lase() end
     elseif (k == Enum.KeyCode.PageUp or k == Enum.KeyCode.PageDown) and not (G.interiorOn and G.interiorOn()) then
       sightRangeStep((k == Enum.KeyCode.PageUp) and 1 or -1)   -- 表尺（用户 11-27 照战雷）：装定距离每次 100 米
     elseif k == Enum.KeyCode.C and not (G.interiorOn and G.interiorOn()) then   -- 车长望远镜（用户 11-27）
       G.driveBinoc()
+    elseif k == Enum.KeyCode.Q and G.aaFcsActive and G.aaFcsActive() then   -- 防空火控开着：Q 是雷达锁定 / 解锁（AaFcs.lua），不换弹种
     elseif k == Enum.KeyCode.Q then   -- 换弹种（穿甲 / 破甲 / 多用途……）
       cycleAmmo()
     elseif NUMK[k] and G.radioOpen and G.radioOpen() then   -- 无线电菜单开着（WtComms.lua，O）：数字键选无线电，不换弹
@@ -81476,6 +81983,11 @@ function Fly.init(G)
       if st.fm then st.fm.live = false end   -- 飞行物理按拉回来的姿态、速度重新起步
     elseif m.op == "rwr" then   -- 有导弹朝我来了
       st.rwrT = os.clock() + 4
+      -- 记下是哪一发（平显 WtFlight 给它画红菱形「导弹 x.x km」、顶上「规避导弹」，12-02 用户「包括敌导弹要有标识」）
+      if m.id ~= nil then
+        st.inMsl = st.inMsl or {}
+        st.inMsl[m.id] = os.clock() + 40
+      end
       if G.wtRwrEvent then G.wtRwrEvent("rwr", m) end   -- 战雷式雷达告警圆盘（WtFlight.lua）
       if G.playSound then G.playSound("capture", nil, 2.2) end
     elseif m.op == "rwrLock" then   -- 被敌机的雷达锁着（战雷的 RWR）：对方半秒报一次，停了一秒多就算丢了
@@ -85759,7 +86271,7 @@ function Fx.init(G)
       end
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
-        burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e),   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）
+        burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
         -- 指令 / 驾束制导的反坦克弹（突击、攻击、旋风……）绕纵轴顺时针转着飞（从后面看；用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
         spin = (kind == "missile" and (aw.guide == "cmd" or aw.beam == true)) and 15 or nil, roll = 0 }
       if aw.hyper and glow then   -- 高超音速（惊雷-1）：先掉一下不点火；点火后一大团白热尾焰 + 一条很长的尾迹（速度太快，一颗颗烟球连不起来）
@@ -85861,7 +86373,7 @@ function Fx.init(G)
       body = part(BALL, V(0.7, 0.7, 0.7), CFrame.new(e.p), RGB(70, 80, 60), Enum.Material.Metal, 0)
     elseif kind == "bomb" then   -- 机载炸弹：粗短的弹体，真实重力往下掉（服务器隔一会儿校一下）
       body = part(CYL, V(3.6, 1, 1), CFrame.new(e.p), RGB(70, 76, 66), Enum.Material.Metal, 0)
-      flying[e.id] = { body = body, p = e.p, v = e.v, gb = true, t = 0, kind = kind, trailT = 0 }
+      flying[e.id] = { body = body, p = e.p, v = e.v, gb = true, t = 0, kind = kind, trailT = 0, tm = e.tm, tg = e.tg, w = e.w }
       return
     else
       local big = (e.w == "asm") and V(8, 1.3, 1.3) or ((e.w == "sam") and V(6, 1, 1)) or nil   -- 舰艇的反舰 / 防空导弹：大一号、灰白色
@@ -85871,7 +86383,8 @@ function Fx.init(G)
       glow.Name = "Glow"
       glow.Parent = body
     end
-    flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w }
+    flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w,
+      tm = e.tm, tg = e.tg }   -- tm：导弹 / 炸弹 / 火箭弹是哪一队的、tg：在追谁（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）
     if (kind == "rocket" or kind == "missile") and not mine(e) then
       G.sfx((kind == "missile" and (e.w == "asm" or e.w == "sam")) and "msl" or "rkt", e.p, { vol = aw and 1 or 0.85 })
     end
@@ -109956,6 +110469,19 @@ function Radar.init(G)
     if not em or not S.on or st ~= lastSt or S.mode ~= "tws" then return nil end
     return tracks[em]
   end
+  -- 边扫边跟的全部航迹（平显 WtFlight 给每条画跟踪框，12-02 用户「这个目标跟踪和锁定框我没有在游戏里看到」）：
+  --   { em, p（按速度外推到现在）, v, sel（指定的那条） }
+  function G.radarTwsTracks(st)
+    local out = {}
+    if not st or st ~= lastSt or not S.on or S.mode ~= "tws" then return out end
+    local now = os.clock()
+    for em, tr in pairs(tracks) do
+      if tr.p and em.Parent then
+        table.insert(out, { em = em, p = tr.p + (tr.v or Vector3.zero) * (now - (tr.t or now)), v = tr.v, sel = st.rdSel == em })
+      end
+    end
+    return out
+  end
   -- 边扫边跟里指定的那条航迹（Fly.lua：对它打主动雷达弹不用 STT）
   function G.radarTwsSel(st)
     if not st or st ~= lastSt or not S.on or S.mode ~= "tws" or st.rdLock then return nil end
@@ -131072,6 +131598,45 @@ function WtFlight.init(G)
     return r.v
   end
 
+  -- 边扫边跟的航迹（12-02 用户「这个目标跟踪和锁定框我没有在游戏里看到」，战雷 F/A-18 的截图）：指定的那条用上面的锁定框（距离、接近速度），
+  --   别的航迹各一个小方框
+  local twsBoxes = {}
+  local function twsBox(i)
+    local b = twsBoxes[i]
+    if b then return b end
+    b = frame(gui, UDim2.fromOffset(16, 16), UD2(), INK, 1, V2(0.5, 0.5))
+    b.Name = "WtTwsBox"
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness, sk.Transparency = HUD, 1.2, 0.15
+    sk.Parent = b
+    twsBoxes[i] = b
+    return b
+  end
+  -- 来袭的敌方导弹（12-02 用户「包括敌导弹要有标识」，战雷截图：红菱形、下面「导弹」、再下面距离）：冲我来的（服务器的 rwr）一直标，
+  --   附近（MSL_NEAR 格以内）别的敌方导弹也标；有冲我来的、还在靠近：顶上闪「规避导弹」
+  local MSL_NEAR = 7000
+  local mslMarks = {}
+  local function mslMark(i)
+    local m = mslMarks[i]
+    if m then return m end
+    local f = frame(gui, UDim2.fromOffset(12, 12), UD2(), RED, 0, V2(0.5, 0.5))
+    f.Name = "WtMslMark"
+    f.Rotation = 45
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness = INK, 1
+    sk.Parent = f
+    local nm = label(gui, UDim2.fromOffset(80, 15), UD2(), 13, RED, SANS, V2(0.5, 1), Enum.TextXAlignment.Center)
+    local dist = label(gui, UDim2.fromOffset(80, 15), UD2(), 13, RED, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+    nm.Name, dist.Name = "WtMslName", "WtMslDist"
+    m = { f = f, nm = nm, dist = dist }
+    mslMarks[i] = m
+    return m
+  end
+  local evade = label(gui, UDim2.fromOffset(240, 26), UD2(0.5, 0, 0, 96), 22, RED, SANS, V2(0.5, 0), Enum.TextXAlignment.Center)
+  evade.Name = "WtEvade"
+  evade.TextStrokeTransparency = 0.2
+  evade.Visible = false
+
   -- 直升机的锁定框（用户 11-30「直升机锁定改成这样」，战雷卡-50 的截图）：长方形框、四边中间各伸出一根短刻度、正中一个小圈；
   --   锁上了红色，导引头 / 雷达还在跟踪时白色一闪一闪；右边写距离
   local hbox = frame(gui, UDim2.fromOffset(104, 64), UD2(), INK, 1, V2(0.5, 0.5))
@@ -131585,6 +132150,64 @@ function WtFlight.init(G)
     if not (blk and blk.on and blk.p and tgt) and st.rdLock and not st.rdLock.mem and st.rdLock.p then
       local rp, ron = proj(st.rdLock.p)
       if ron then blk, tgt = { on = true, p = rp, dist = st.rdLock.dist }, st.rdLock end
+    end
+    -- 边扫边跟：指定的航迹画锁定框（距离、接近速度），别的航迹小方框（12-02）
+    local tws = G.radarTwsTracks and G.radarTwsTracks(st) or {}
+    local nTw = 0
+    for _, tr in ipairs(tws) do
+      local tp, ton = proj(tr.p)
+      if ton then
+        if tr.sel and not (blk and blk.on and blk.p and tgt) then
+          local dv = (tr.v or V()) - (st.vel or V())
+          local u = (tr.p - pos)
+          local vc = (u.Magnitude > 1) and (-dv:Dot(u.Unit) / AD.M) or nil
+          blk, tgt = { on = true, p = tp, dist = u.Magnitude, vc = vc }, { em = tr.em }
+        else
+          nTw += 1
+          local b = twsBox(nTw)
+          b.Position, b.Visible = tp, true
+        end
+      end
+    end
+    for i = nTw + 1, #twsBoxes do twsBoxes[i].Visible = false end
+    -- 来袭的敌方导弹：红菱形、「导弹」、距离；冲我来的还在靠近：顶上闪「规避导弹」
+    do
+      local inM = st.inMsl
+      local side = me:GetAttribute("Side")
+      local nm, threat = 0, false
+      for sid, sh in pairs(G.flyingShots or {}) do
+        if sh.kind == "missile" and sh.p then
+          local mine = inM ~= nil and inM[sid] ~= nil
+          local rel = sh.p - pos
+          local dist = rel.Magnitude
+          if mine or (sh.tm ~= nil and sh.tm ~= side and dist < MSL_NEAR) then
+            if mine and dist > 1 and (sh.v or V()):Dot(-rel.Unit) > 0 then threat = true end
+            local mp, mon = proj(sh.p)
+            if mon then
+              nm += 1
+              local mk = mslMark(nm)
+              mk.f.Position = mp
+              mk.nm.Position = UD2(mp.X.Scale, mp.X.Offset, mp.Y.Scale, mp.Y.Offset - 9)
+              mk.dist.Position = UD2(mp.X.Scale, mp.X.Offset, mp.Y.Scale, mp.Y.Offset + 9)
+              mk.nm.Text = G.L("导弹", "MISSILE")
+              mk.dist.Text = string.format("%.2f km", dist / AD.M / 1000)
+              mk.f.Visible, mk.nm.Visible, mk.dist.Visible = true, true, true
+            end
+          end
+        end
+      end
+      if inM then   -- 已经没了的弹（打中 / 掉了 / 被打掉）从「冲我来的」里拿掉
+        local fl = G.flyingShots or {}
+        for sid, untilT in pairs(inM) do
+          if not fl[sid] and t > 1 and (t > untilT or t - (untilT - 40) > 3) then inM[sid] = nil end
+        end
+      end
+      for i = nm + 1, #mslMarks do
+        local mk = mslMarks[i]
+        mk.f.Visible, mk.nm.Visible, mk.dist.Visible = false, false, false
+      end
+      evade.Visible = threat and (t % 0.8) < 0.55
+      evade.Text = G.L("规避导弹", "EVADE MISSILE")
     end
     hbox.Visible = false
     if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight and not jet then   -- 直升机：截图那种红框
