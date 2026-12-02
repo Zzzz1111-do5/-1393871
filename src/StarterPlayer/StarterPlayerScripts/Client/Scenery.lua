@@ -476,6 +476,44 @@ function Scenery.init(G)
   end
   local stats = { cells = 0, items = 0, live = 0, made = 0, genMs = 0 }
   G.sceneryStats = stats
+  -- byKey / tris（每一版摆了多少株、原模型一共多少三角形：调距离、测试看）谁读才现算（12-02 卡顿排查）——
+  --   原来每次更新（飞着的时候一秒十几次）都把所有格子再走一遍算它；性能面板不读这两项
+  local function countKinds()
+    local byKey, tris = {}, 0
+    for _, c in pairs(cells) do
+      for _, layer in ipairs(LAYERS) do
+        for _, it in ipairs(c[layer] or {}) do
+          if it.cur then
+            byKey[it.cur] = (byKey[it.cur] or 0) + 1
+            tris += (META[it.cur] and META[it.cur].tris or 0)
+          end
+        end
+      end
+    end
+    return byKey, tris
+  end
+  setmetatable(stats, { __index = function(t, k)
+    if k == "byKey" or k == "tris" then
+      local b, tr = countKinds()
+      rawset(t, "byKey", b)
+      rawset(t, "tris", tr)
+      return rawget(t, k)
+    end
+    return nil
+  end })
+  -- 由近到远的格子偏移（按格子中心的距离排好；半径变了才重排）：原来每次更新现建五千多个小表再整体排序
+  local offs, offsRc = nil, -1
+  local function offsetsFor(rc)
+    if offsRc == rc then return offs end
+    local list = {}
+    for dz = -rc, rc do
+      for dx = -rc, rc do list[#list + 1] = { dx, dz, dx * dx + dz * dz } end
+    end
+    table.sort(list, function(a, b) return a[3] < b[3] end)
+    offs, offsRc = list, rc
+    return list
+  end
+  local gen = 0   -- 第几次更新（格子上记着最近一次在范围里是哪一次：不再每次新建一张「这次见过哪些格子」的表）
 
   -- 车压着的草、花、灌木、石头不画（用户：坦克都卡在地底下——草丛一丛 2～3.5 格高、石头半埋，原来照样从车身里长出来，
   --   履带、车体下半截全被盖住，夜视里看着就像车陷在地里）。车的占地（长宽各放 3 格）按车头方向算；树不管（车从树林穿过去照旧）
@@ -541,10 +579,15 @@ function Scenery.init(G)
     local ccx, ccz = math.floor(cp.X / CELL), math.floor(cp.Z / CELL)
     local rc = math.ceil(maxR / CELL) + 1
     local changes = 0
-    local seen = {}
-    -- 由近到远：先摆近的（预算用完了远处下次再说）
+    gen += 1
+    local myGen = gen
+    -- 由近到远：先摆近的（预算用完了远处下次再说）。放大看（瞄准镜、吊舱）时照原来的办法现排（要按放大后的远近插队），
+    --   平时按排好的偏移走（offsetsFor）
+    local useOrder = focus ~= nil
     local order = {}
     local inOrder = {}
+    local fp, fz, FR = nil, 1, 0   -- 放大看的那一点、倍率、范围（下面逐株算远近也要用）
+    if useOrder then
     for dz = -rc, rc do
       for dx = -rc, rc do
         local x0, z0 = (ccx + dx) * CELL, (ccz + dz) * CELL
@@ -558,7 +601,6 @@ function Scenery.init(G)
       end
     end
     -- 放大看的那一点：四周 FR 格以内的格子按「离镜头的距离 ÷ 倍率」算远近（排进同一个由近到远的队）
-    local fp, fz, FR = nil, 1, 0
     if focus then
       fp, fz = focus.p, focus.zoom
       FR = math.clamp(maxR * 0.5, 240, 700)
@@ -585,15 +627,29 @@ function Scenery.init(G)
       end
     end
     table.sort(order, function(a, b) return a[3] < b[3] end)
-    for _, o in ipairs(order) do
-      local cx, cz, dCell = o[1], o[2], o[3]
+    end
+    local offL = (not useOrder) and offsetsFor(rc) or nil
+    for oi = 1, useOrder and #order or #offL do
+      local cx, cz, dCell
+      if useOrder then
+        local o = order[oi]
+        cx, cz, dCell = o[1], o[2], o[3]
+      else
+        local o = offL[oi]
+        cx, cz = ccx + o[1], ccz + o[2]
+        local x0, z0 = cx * CELL, cz * CELL
+        local ex = math.max(x0 - cp.X, 0, cp.X - (x0 + CELL))
+        local ez = math.max(z0 - cp.Z, 0, cp.Z - (z0 + CELL))
+        dCell = math.sqrt(ex * ex + ez * ez)
+      end
+      if dCell < maxR then
       local key = cellKey(cx, cz)
-      seen[key] = true
       local c = cells[key]
       if not c then
         c = { cx = cx, cz = cz }
         cells[key] = c
       end
+      c.gen = myGen
       for _, layer in ipairs(LAYERS) do
         if dCell < LAYER_R[layer] then
           local list = c[layer]
@@ -638,10 +694,11 @@ function Scenery.init(G)
           end
         end
       end
+      end   -- if dCell < maxR
     end
     -- 远得不在范围里的格子：收回、扔掉（再回来重新算）
     for key, c in pairs(cells) do
-      if not seen[key] then
+      if c.gen ~= myGen then
         for _, layer in ipairs(LAYERS) do
           for _, it in ipairs(c[layer] or {}) do if it.inst then give(it.inst) it.inst = nil end end
         end
@@ -656,19 +713,7 @@ function Scenery.init(G)
     local n = 0
     for _ in pairs(cells) do n += 1 end
     stats.cells, stats.live, stats.made = n, nLive, nMade
-    -- 按版本数：摆出来多少株、原模型的话一共多少三角形（调距离用）
-    local byKey, tris = {}, 0
-    for _, c in pairs(cells) do
-      for _, layer in ipairs(LAYERS) do
-        for _, it in ipairs(c[layer] or {}) do
-          if it.cur then
-            byKey[it.cur] = (byKey[it.cur] or 0) + 1
-            tris += (META[it.cur] and META[it.cur].tris or 0)
-          end
-        end
-      end
-    end
-    stats.byKey, stats.tris = byKey, tris
+    stats.byKey, stats.tris = nil, nil   -- 按版本数（摆出来多少株、多少三角形）：谁读才现算（上面 countKinds）
     if changes == 0 then fadeOn = true end   -- 身边这一圈摆齐了：之后再摆出来的是走过去才进范围的
     return changes
   end
