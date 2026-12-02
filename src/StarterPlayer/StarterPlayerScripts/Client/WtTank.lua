@@ -308,6 +308,39 @@ function WtTank.init(G)
   BAR.Name = "WtAmmoBar"
   local barScale = Instance.new("UIScale")
   barScale.Parent = BAR
+  -- 动作栏上面一排「按键 + 功能」（12-03 用户「载具工具列表显示不全 … 包括坦克aa车」；KeyStrip.lua）：
+  --   格子里只有武器和烟幕、维修、望远镜、侦察、炮击；瞄准镜、光电、倍率、测距 / 选目标、换弹 / 锁定、表尺、雷达、透视、地图、下车、回机库列在这一排
+  local KS = G.newKeyStrip and G.newKeyStrip(BAR) or nil
+  if KS then KS.frame.Position = UD2(0, 0, 0, -6) end
+  local function tankKeys(st)
+    local L = G.L or function(zh) return zh end
+    local aa = G.aaFcsActive ~= nil and G.aaFcsActive() == true
+    local it = {}
+    local function add(k, zh, en, on) it[#it + 1] = { k, L(zh, en), on == true } end
+    add("Shift", "瞄准镜", "Sight", st.sight == true)
+    add("V", "光电模式", "Optics mode")
+    add("Z", "倍率", "Zoom")
+    if aa then
+      local pw = G.aaRadarPower and G.aaRadarPower()
+      add("R", "雷达选目标", "Radar target")
+      add("Q", "锁定", "Lock")
+      if pw ~= nil then
+        add("0", "雷达开关", "Radar on/off", pw == "on")
+        add("P", "雷达量程", "Radar range")
+      end
+    else
+      add("R", "测距", "Rangefinder")
+      add("Q", "换弹种", "Next shell")
+      add("PgUp/PgDn", "表尺", "Sight range")
+    end
+    add("X", "透视（按住）", "X-ray (hold)")
+    add("B", "大地图", "Map")
+    local plow = st.em and st.em:GetAttribute("Plow")
+    if plow ~= nil then add("J", "扫雷犁", "Mine plow", plow == true) end
+    add("F", "下车", "Exit")
+    add("H", "长按回机库", "Hold: hangar")
+    return it
+  end
   local dividers = {}
   local function divider(k)
     local dv = dividers[k]
@@ -1337,6 +1370,15 @@ function WtTank.init(G)
     local ok, err = pcall(stepBar, st, I)
     if not ok and G.showError then G.showError("战雷弹药栏：" .. tostring(err)) end
     layout()   -- 弹药栏排好（这辆车几格）以后再定大小、位置
+    if KS then   -- 按键 + 功能那一排：贴在弹药栏正上方，跟着它缩放；一行最宽屏幕的 86%（按缩放以前的像素）
+      local okK, errK = pcall(function()
+        local sc = math.max(0.3, barScale.Scale)
+        KS.set(tankKeys(st), cam.ViewportSize.X * 0.86 / sc)
+        local w = KS.frame.Size.X.Offset
+        KS.frame.Position = UD2(0, BAR.Size.X.Offset / 2 - w / 2, 0, -6 - KS.frame.Size.Y.Offset)
+      end)
+      if not okK and G.showError then G.showError("按键栏：" .. tostring(errK)) end
+    end
     ok, err = pcall(stepDI, st)
     if not ok and G.showError then G.showError("战雷损伤图：" .. tostring(err)) end
   end

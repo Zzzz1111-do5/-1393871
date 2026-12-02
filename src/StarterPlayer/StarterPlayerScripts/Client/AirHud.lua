@@ -428,6 +428,61 @@ function AirHud.init(G)
     end
   end
 
+  -- 动作栏上面一排「按键 + 功能」（12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能」；KeyStrip.lua）：
+  --   动作栏只有武器和热诱弹，其余按键（起落架、减速板、雷达、吊舱、悬停、夜视、轰炸镜、跟踪导弹……）这里按这架飞机真有的列出来
+  A.keys = G.newKeyStrip and G.newKeyStrip(gui) or nil
+  A.keyAD = nil
+  local function airKeysStep(st, info, show)
+    local K = A.keys
+    if not K then return end
+    if not show or not st or not st.d then K.frame.Visible = false return end
+    local d = st.d
+    local jet = d.kind == "jet"
+    local L = G.L or function(zh) return zh end
+    local it = {}
+    local function add(k, zh, en, on) it[#it + 1] = { k, L(zh, en), on == true } end
+    local hasBomb, hasMsl = false, false
+    A.keyAD = A.keyAD or require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))
+    for _, wid in ipairs(st.wl or {}) do
+      local w = A.keyAD.W[wid]
+      if w and w.kind == "bomb" then hasBomb = true end
+      if w and (w.kind == "aam" or w.kind == "agm" or w.kind == "rkt") then hasMsl = true end
+    end
+    if hasMsl or hasBomb then add("F", "发射 / 投弹", "Fire / release") end
+    if jet then
+      add("G", "起落架", "Gear", (st.gearWant or 0) > 0.5)
+      add("B", "减速板 / 刹车", "Airbrake", st.c ~= nil and st.c.brk == 1)
+      add("T", "迎角限制", "AoA limit")
+      add("K", "键盘 / 鼠标飞行", "Kb / mouse flight")
+    else
+      add("H", "悬停", "Hover", st.hover == true)
+    end
+    add("Y", "锁定", "Lock")
+    add("R", "换目标", "Next target")
+    if st.rd then
+      add("0", "雷达开关", "Radar on/off", G.radarOn and G.radarOn() == true)
+      add("8", "雷达模式", "Radar mode")
+      add("7", "雷达量程", "Radar range")
+      add("9", "扫描方式", "Scan pattern")
+    end
+    add("P", "光电吊舱", "Targeting pod", st.eo == true)
+    add("N", "夜视 / 热成像", "NV / thermal", G.nvgOn and G.nvgOn() == true)
+    if jet and hasBomb then
+      add("F7", "轰炸瞄准镜", "Bombsight", st.bsight == true)
+      add("Shift+B", "投弹数量", "Release qty")
+    end
+    add("J", "抛副油箱", "Drop tanks")
+    if G.mslFollowAvail and G.mslFollowAvail() then add("L", "跟踪导弹", "Follow missile", G.mslFollowing and G.mslFollowing() == true) end
+    add("C", "自由看", "Free look")
+    add("M", "大地图", "Map")
+    add("Space", jet and "跳伞" or "下飞机", jet and "Bail out" or "Exit")
+    local vp = cam.ViewportSize
+    K.set(it, vp.X * 0.86)
+    -- 摆在动作栏（A.bar）正上方；动作栏没出来时贴底
+    local barH = A.bar.Visible and (A.bar.Size.Y.Offset + 6) or 0
+    K.frame.Position = UD2(0.5, 0, 1, -12 - barH)
+  end
+
   ---------------------------------------------------------------- 热成像（白热）
   local irGui = Instance.new("ScreenGui")
   irGui.Name = "AirIr"
@@ -693,6 +748,10 @@ function AirHud.init(G)
       root.Visible = false
       A.hexBar.Visible = false
       A.barStep(items, pilot and not mobile)   -- 战雷式：正下方一排动作栏
+      do   -- 动作栏上面一排按键 + 功能（出错不拖累平显）
+        local okK, errK = pcall(airKeysStep, st, info, pilot and not mobile and not st.eo and not st.bsight)
+        if not okK and G.showError then G.showError("按键栏：" .. tostring(errK)) end
+      end
       hsg.Enabled = false
       A.boreFall.Visible = false
       A.lock.Visible, A.seek.Visible, A.leadLine.Visible, A.aim.Visible = false, false, false, false
@@ -700,12 +759,14 @@ function AirHud.init(G)
     else
       A.card.Visible = true
       A.bar.Visible = false
+      if A.keys then A.keys.frame.Visible = false end
     end
   end
 
   -- 光电吊舱、无人机画面：这一套收起来（热成像也先让开，出来再开）
   function G.airHudOff()
     if gui.Enabled then gui.Enabled = false end
+    if A.keys then A.keys.frame.Visible = false end
     hsg.Enabled = false
     irApply(false)
     if G.wtFlightOff then G.wtFlightOff() end
