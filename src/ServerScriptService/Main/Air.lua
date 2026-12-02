@@ -731,6 +731,9 @@ function Air.init(G)
     end
     if fuseHit then
       if t and t.decoy then G.fx({ k = "boom", p = fuseHit, s = 0.6, c = "msl" }) return true end
+      -- 追的是来袭导弹 / 炸弹（替身）：近炸判在两弹最近的那一刻（离它不到引信距离）——直接算打掉。
+      --   接近速度一千多格每秒，一步里两弹已经错开二十来格，等 G.explode 按步末的位置找波及就漏了（12-02 aaradar ⑥）
+      if t and t.shot and G.killShot then G.killShot(t.shot, fuseHit, s.src) end
       G.explode(fuseHit, w, s.src)
       return true
     end
