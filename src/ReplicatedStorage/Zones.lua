@@ -24,6 +24,7 @@ Z.MENU = CFrame.new(-200000, 900, 30000)
 
 local abs = math.abs
 local RX, RZ, RB = Z.RANGE.x, Z.RANGE.z, Z.RANGE.PLAY + 8000
+Z.RBOX = { x = RX, z = RZ, b = RB }   -- Map.lua 的分派包装直接按这个框比（12-02：每次取地形高度少一层函数）
 
 -- 这一点在不在训练场那一块（作战区再往外 8000 格都算：掉头的弯、炮弹飞出去也还是训练场）
 function Z.inRange(x, z)

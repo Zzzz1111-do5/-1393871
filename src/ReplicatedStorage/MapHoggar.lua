@@ -87,8 +87,9 @@ local function rng(seed)
 end
 
 ---------------------------------------------------------------- 高度（整张图一张面：沙丘地块）
-local natural = HT.natural
-local function heightAt(x, z) return natural(x, z, 0) end
+-- 同 HT.natural(x, z, 0)（地块最低处 + 沙丘高）：直接调沙丘的取高函数（12-02：每次取地形高度少一层函数）
+local DTh, HBASE = HT.DT.h, HT.PLAIN
+local function heightAt(x, z) return HBASE + DTh(x, z, 0) end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
 function Map.groundAir(x, z) return heightAt(x, z) end

@@ -99,12 +99,23 @@ end
 local function zoneWrap()
   if not Map.Zones then return end
   local inR = Zones.inRange
+  -- 训练场那一块的框直接在这里比（同 Zones.inRange；12-02 卡顿排查：取地形高度全图几十处在用，原来每次多调一层 inRange）
+  local box = Zones.RBOX
+  local abs = math.abs
   for _, k in ipairs({ "height", "ground", "isLand", "slope", "flatW", "material", "navBlocked", "roadDist" }) do
     local f, g = Map[k], Range[k]
     if type(f) == "function" and type(g) == "function" then
-      Map[k] = function(x, z, ...)
-        if type(x) == "number" and type(z) == "number" and inR(x, z) then return g(x, z, ...) end
-        return f(x, z, ...)
+      if box then
+        local rx, rz, rb = box.x, box.z, box.b
+        Map[k] = function(x, z, ...)
+          if type(x) == "number" and type(z) == "number" and abs(x - rx) <= rb and abs(z - rz) <= rb then return g(x, z, ...) end
+          return f(x, z, ...)
+        end
+      else
+        Map[k] = function(x, z, ...)
+          if type(x) == "number" and type(z) == "number" and inR(x, z) then return g(x, z, ...) end
+          return f(x, z, ...)
+        end
       end
     end
   end
