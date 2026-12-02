@@ -558,6 +558,27 @@ local function terrainDesert(T, onProgress, G, bake)
   --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
   --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
   local bgK, bgMinK, bgRush = 6, 1, false
+  -- 客户端每帧多长（12-02：Studio 里服务器和客户端并行跑——12-01 截图服务器 159 毫秒一帧、客户端 13 帧，两边不同步；
+  --   客户端收到写好的地形还要建网格、碰撞，这份开销服务器量不到）：只在 Studio 里、后台写着的时候，客户端每秒报一次（Client/Perf.lua，
+  --   操作 cliMs）；最近 3 秒里最慢的那个客户端一帧超过 40 毫秒（不到 25 帧）也照「这一帧太长」少写，不过每帧至少还写 4 份
+  --   （真服务器上不看：一个卡的手机不该拖慢全服写地形）
+  local studio = false
+  pcall(function() studio = game:GetService("RunService"):IsStudio() end)
+  local function cliSlow()
+    if not studio or not G or not G.P then return nil end
+    local worst, t = nil, os.clock()
+    for _, Q in pairs(G.P) do
+      local ms = Q.cliMs
+      if type(ms) == "number" and t - (Q.cliMsT or -1e9) < 3 and (not worst or ms > worst) then worst = ms end
+    end
+    return worst
+  end
+  if G and G.ACT and not G.ACT.cliMs then
+    G.ACT.cliMs = function(P, ms)
+      if type(ms) ~= "number" or ms ~= ms then return end
+      P.cliMs, P.cliMsT = math.clamp(ms, 0, 2000), os.clock()
+    end
+  end
   local function step(w)
     since += (w or 1)   -- w：这一下算几份（reliefBg 一组 4 份）
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
@@ -566,9 +587,11 @@ local function terrainDesert(T, onProgress, G, bake)
       task.wait()
       if not bake then
         local fr = os.clock() - w0
+        local cms = cliSlow()
         if fr > 0.040 then bgK = math.max(1, math.floor(bgK * 0.6))
-        elseif fr < 0.022 then bgK = math.min(24, bgK + 1) end
-        diag.bgK, diag.bgFrame = bgK, fr
+        elseif cms and cms > 40 then bgK = math.max(math.min(bgK, 4), math.floor(bgK * 0.6))   -- 客户端卡（见上面 cliSlow）：少写，不低于 4 份（本来就不到 4 份的不动）
+        elseif fr < 0.022 and not (cms and cms > 30) then bgK = math.min(24, bgK + 1) end
+        diag.bgK, diag.bgFrame, diag.cliMs = bgK, fr, cms
         if G then G.terrainBgK = bgK end
       end
       t0 = os.clock()

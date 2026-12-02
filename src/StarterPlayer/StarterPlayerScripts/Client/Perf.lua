@@ -125,6 +125,7 @@ function Perf.init(G)
   --   原来自动画质卡了关草、流畅了再开也一起去掉了（同样改不了）
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
+  local sendT = 0   -- 上次报客户端帧长以后过了多久
   local lowT, autoAt = 0, -1e9
   local dumpAt = nil   -- 自动弹出以后什么时候往输出窗口打一份面板
   local studio = false
@@ -142,6 +143,16 @@ function Perf.init(G)
     local puts = G.viewPuts or 0
     local dPuts = puts - puts0
     puts0 = puts
+    -- 后台还在写地形（没烘焙）：每秒把客户端每帧多长报给服务器（World.lua cliSlow：Studio 里客户端不到 25 帧，服务器就少写一点——
+    --   客户端收到地形要建网格，服务器量不到这份开销）。只在 Studio 里；模拟测试（perfFixed）不报
+    if studio and not G.perfFixed and workspace:GetAttribute("TerrainBusy") == true and G.R and G.R.Act then
+      sendT += a
+      if sendT >= 1 then
+        sendT = 0
+        local ms = a / math.max(n, 1) * 1000
+        pcall(function() G.R.Act:FireServer("cliMs", ms) end)
+      end
+    end
     -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
     --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
     if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
