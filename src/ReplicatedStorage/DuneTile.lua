@@ -66,12 +66,13 @@ D.bad = bad
 local function badIn(x, z)
   bad.n += 1
   if not bad.first then
-    local ok, tb = pcall(debug.traceback, "", 3)   -- 从调 D.h / D.grad 的那一层起
+    -- 调用栈：这个文件自己的几层不要（从调 D.h / D.grad 的人起），留 5 层
+    local tb = debug.traceback("", 1)
     local lines = {}
-    if ok and type(tb) == "string" then
+    if type(tb) == "string" then
       for line in string.gmatch(tb, "[^\n]+") do
         if #lines >= 5 then break end
-        if line ~= "" and not string.find(line, "stack traceback", 1, true) then lines[#lines + 1] = line end
+        if line ~= "" and not string.find(line, "stack traceback", 1, true) and not string.find(line, "DuneTile[^%a]") then lines[#lines + 1] = line end   -- 不是 DuneTiles（客户端摆网格的那个）
       end
     end
     bad.first = string.format("x=%s z=%s | %s", tostring(x), tostring(z), table.concat(lines, " < "))
