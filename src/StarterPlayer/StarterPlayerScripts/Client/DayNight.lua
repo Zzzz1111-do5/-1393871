@@ -231,6 +231,11 @@ function DayNight.init(G)
     local nv = G.nvLight == true or G.sightNv == true or G.opticNv == true
     local nk = 1 - vk
     local wk = G.weather and G.weather.k or 0   -- 暴风雨（Warfx.lua）：雾变近、大气变浑
+    -- 飞机吊舱的热成像（白热 / 黑热，Fly.lua eoApply 写 G.podIr）：12-02 用户「处理敌载具 路面就用灰色吧 这样看得清」——
+    --   太阳压到很弱、环境光换成中性灰、天光反照 / 反光 / 光束关掉：地面整片均匀的灰（沙丘向阳背阴的明暗压平），
+    --   车辆的白热高亮（Fly 的 EoHeat，不吃光照）在灰底上跳出来；曝光往下压，地面落在中灰（黑热的地面亮一点）
+    local fl1 = G.fly
+    local ir = (fl1 ~= nil and fl1.eo == true) and G.podIr or nil
     pcall(function()
       -- 太阳 / 月亮的位置分步挪：每格 0.02 小时（游戏里 1.2 分钟，现实里一两秒一格，影子挪 0.3°，看不出跳）——
       --   太阳一动整张阴影图都要重算，原来每 0.1 秒挪一下（用户 11-18「一卡一卡的」；11-25「特别卡」）
@@ -252,18 +257,24 @@ function DayNight.init(G)
         amb = lc(amb, RGB(84, 78, 70), 0.45 * kk)
         exp += 0.3 * il
       end
+      if ir then
+        bright, diff = 0.4, 0
+        amb, oamb = RGB(90, 90, 90), RGB(128, 128, 128)
+        exp = (ir == "bhot") and -0.2 or -0.5
+        put(Lighting, "Brightness", bright)
+      end
       put(Lighting, "Ambient", amb)
       put(Lighting, "OutdoorAmbient", oamb)
       put(Lighting, "ExposureCompensation", exp)
       put(Lighting, "ColorShift_Top", v.top)
       put(Lighting, "ColorShift_Bottom", v.bot)
       put(Lighting, "EnvironmentDiffuseScale", diff)
-      put(Lighting, "EnvironmentSpecularScale", v.spec)
+      put(Lighting, "EnvironmentSpecularScale", ir and 0 or v.spec)
       -- 影子：白天收紧（边缘清楚又不抖）、黄昏软一点、夜里（月光、灯光）更软
       put(Lighting, "ShadowSoftness", v.shadow)
       -- 距离雾（LightLooks 的 fogc / fogs / foge）：有 Atmosphere 在时 Roblox 按大气算远处，这个基本不起作用；
       --   阿哈加尔（LL.LEGACY_FOG）把 Atmosphere 拿掉、就靠它——飞得高雾推远一点、暴风雨拉近
-      put(Lighting, "FogColor", v.fogc or v.acol)
+      put(Lighting, "FogColor", ir and RGB(128, 128, 128) or (v.fogc or v.acol))
       -- 吊舱（光电）画面看的是几公里外，透过霾看得清（12-02 用户「吊舱在白天看东西发白」：阿哈加尔的距离雾在吊舱里把目标一片刷白）——雾推远
       local fl0 = G.fly
       local podK = (fl0 ~= nil and fl0.eo == true) and 1 or 0
@@ -294,8 +305,8 @@ function DayNight.init(G)
       put(atm, "Offset", v.off)
       put(atm, "Color", v.acol)
       put(atm, "Decay", v.adec)
-      put(atm, "Glare", v.glare)
-      put(atm, "Haze", v.haze * (1 - 0.5 * hk) + 1.2 * wk)
+      put(atm, "Glare", ir and 0 or v.glare)
+      put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * (ir and 0.3 or 1))
     end)
     pcall(function()
       local bloom = Lighting:FindFirstChild("NightBloom")
@@ -315,7 +326,7 @@ function DayNight.init(G)
       --   开着夜视只留三成；机器跟不上（自动画质降下来）、手机 / 低画质也关
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
-        local ri = v.rays * (nv and 0.3 or 1)
+        local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
         local on = ri > 0.004 and (G.perfK or 1) >= 0.7 and not lowGfx
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then

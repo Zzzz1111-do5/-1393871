@@ -1097,7 +1097,8 @@ function Fly.init(G)
   eoHl.FillTransparency, eoHl.OutlineTransparency = 0.08, 0.6
   eoHl.DepthMode = Enum.HighlightDepthMode.Occluded
   eoHl.Parent = cam
-  local EO_MODES = { "tv", "whot", "bhot" }
+  -- 一进去是热成像白热（12-02 用户发的几张战雷吊舱截图都是热成像：灰的地面、白的车；「处理敌载具 路面就用灰色吧 这样看得清」）；V：白热 → 黑热 → 电视
+  local EO_MODES = { "whot", "bhot", "tv" }
 
   local HUDS = { bore, aimRing, spdBox, altBox, hdgBox, spdCap, altCap, thrText, vsText, warnText, fuelText, ring, ringText, wList, gText, aText, mText }
   for _, l in ipairs({ panel, bore, spdBox, altBox, hdgBox, spdCap, altCap, thrText, vsText, fuelText, ring, ringText, wList, gText, aText, mText, fpm }) do l.Parent = dcs end
@@ -1238,20 +1239,25 @@ function Fly.init(G)
     local m = on and EO_MODES[st.eoMode or 1] or nil
     eoCC.Enabled = on
     eoHl.Enabled = on and m ~= "tv"
+    -- 热成像（白热 / 黑热）：DayNight 读 G.podIr，把太阳压弱、环境光换成中性灰、天光反照关掉——地面整片均匀的灰（沙丘的明暗压平），
+    --   车辆的高亮（EoHeat）在灰底上跳出来；高亮留三成透明，车身的明暗还看得出形状（截图上车是亮的立体形状，不是一块白剪影）
+    G.podIr = (m == "whot" or m == "bhot") and m or nil
     if on then
       if m == "tv" then
         -- 电视（黑白）：白天阿哈加尔的沙子本来就亮，原来再加亮、加对比一片发白（12-02 用户「吊舱在白天看东西发白」）——
         --   压暗两成、对比放缓，照战雷截图那种中灰的画面（车、岩石、沙纹都分得出）
         eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.12, -0.2, RGB(214, 214, 214)
       elseif m == "whot" then
-        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.45, -0.3, RGB(225, 225, 225)
+        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.08, 0, RGB(255, 255, 255)
         eoHl.FillColor, eoHl.OutlineColor = Color3.new(1, 1, 1), Color3.new(1, 1, 1)
       else
-        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.25, 0.22, RGB(235, 235, 235)
+        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.08, 0.04, RGB(255, 255, 255)
         eoHl.FillColor, eoHl.OutlineColor = Color3.new(0, 0, 0), Color3.new(0, 0, 0)
       end
+      eoHl.FillTransparency, eoHl.OutlineTransparency = 0.3, 0.85
       eoHl.Adornee = G.viewFolder
     end
+    if G.stepDayNight then pcall(G.stepDayNight, 1) end   -- 进出吊舱、换模式：光照马上换过去（不等下一个 0.1 秒）
   end
   -- 光电视角的倍率：一进去 EO_Z0 倍，Z 一档档跳（EO_ZS），滚轮在 EO_ZMIN ～ EO_ZMAX 之间细调
   local EO_Z0, EO_ZS, EO_ZMIN, EO_ZMAX = 4, { 4, 8, 16, 30 }, 2, 40
@@ -1429,6 +1435,7 @@ function Fly.init(G)
     if G.bsOff then G.bsOff() end   -- 轰炸瞄准镜、目标点的画面
     if G.radarOff then G.radarOff() end   -- 雷达屏
     eoGui.Visible, eoCC.Enabled, eoHl.Enabled = false, false, false
+    G.podIr = nil   -- 热成像的光照（DayNight）也撤掉
     gui.Enabled = true   -- 撞了收起来的（每帧那里）：下一次上飞机照常
     local old = st
     st = nil
@@ -3085,7 +3092,7 @@ function Fly.init(G)
       setEO(not st.eo)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
-    elseif st.eo and k == Enum.KeyCode.V then   -- 光电：电视 → 热成像白热 → 黑热
+    elseif st.eo and k == Enum.KeyCode.V then   -- 光电：热成像白热 → 黑热 → 电视
       st.eoMode = (st.eoMode or 1) % #EO_MODES + 1
       eoApply()
     elseif st.uav and (k == Enum.KeyCode.V or io.UserInputType == Enum.UserInputType.MouseButton2) then   -- 平板：前视光电 ↔ 外部视角

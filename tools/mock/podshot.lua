@@ -73,7 +73,18 @@ for _, s in ipairs(vals) do if s ~= "" then filled = filled + 1 end end
 -- 六行：节流阀 / 速度 / 高度 / 选着的弹（选着机炮时空着）/ 热焰弹 / 干扰箔
 check(#vals == 6 and filled >= 5 and vals[1] ~= "", "左边一列：" .. table.concat(vals, " / "))
 local cc = R.services.Lighting:FindFirstChild("EoCC")
-check(cc and cc.Enabled and cc.Brightness < 0, string.format("电视画面压暗了（亮度 %.2f、对比 %.2f）", cc and cc.Brightness or 0, cc and cc.Contrast or 0))
+-- 一进去热成像白热（12-02）：地面压成均匀的灰（DayNight：太阳弱、环境光中性灰、天光反照 0），车辆高亮留三成透明
+local Lt = R.services.Lighting
+local hl = R.services.Workspace.CurrentCamera:FindFirstChild("EoHeat")
+check(cc and cc.Enabled and cc.Saturation <= -1 and Lt.Brightness <= 0.5 and Lt.EnvironmentDiffuseScale == 0 and hl and hl.Enabled and hl.FillTransparency > 0.2,
+  string.format("热成像：黑白、地面压平成灰（太阳 %.2f、环境光 %.0f）、车辆高亮", Lt.Brightness, Lt.OutdoorAmbient.R * 255))
+T.tap(R.Enum.KeyCode.V)
+R.run(0.2)
+T.tap(R.Enum.KeyCode.V)
+R.run(0.2)
+check(cc.Enabled and cc.Brightness < 0 and Lt.Brightness > 0.5, string.format("V 两下到电视：压暗了（亮度 %.2f）、光照回到白天（太阳 %.2f）", cc.Brightness, Lt.Brightness))
+T.tap(R.Enum.KeyCode.V)
+R.run(0.2)
 local shotDir = TEST_ARGS and TEST_ARGS:match("shot=(%S+)")
 if shotDir then
   local dump = dofile(MOCK_DIR .. "/uidump.lua")
