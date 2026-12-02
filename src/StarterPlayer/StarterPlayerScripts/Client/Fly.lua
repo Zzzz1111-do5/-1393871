@@ -3562,6 +3562,7 @@ function Fly.init(G)
     -- 镜头转动
     if not G.mobile then UIS.MouseBehavior = Enum.MouseBehavior.LockCenter end
     local md = G.mouseDelta and G.mouseDelta(st.eo or st.uav) or UIS:GetMouseDelta()   -- 设置里的灵敏度、反转 Y（Settings.lua）
+    if G.mslFollowing and G.mslFollowing() then md = Vector2.zero end   -- 导弹视角：鼠标转镜头看弹，飞机照原来的航向飞
     -- 平板前视光电变焦：倍率越大鼠标越慢（准星在画面上走得一样快）
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
     if st.uav or st.eo then md = md / st.zoomS end

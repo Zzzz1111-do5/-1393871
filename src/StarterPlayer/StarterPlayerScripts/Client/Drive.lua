@@ -2775,6 +2775,7 @@ function Drive.init(G)
     local inside = G.interiorOn and (G.interiorOn() or G.interiorOptic ~= nil) and not st.sight
     local md = G.mouseDelta and G.mouseDelta(st.sight) or UIS:GetMouseDelta()   -- 设置里的灵敏度、开镜灵敏度、反转 Y（Settings.lua）
     if xrPtr then md = Vector2.new(0, 0) end   -- 真机上鼠标没锁时 GetMouseDelta 本来就是 0：照样清零（别的输入不转镜头）
+    if G.mslFollowing and G.mslFollowing() then md = Vector2.zero end   -- 导弹视角：鼠标转镜头看弹，炮塔守着原来的方向
     local sens = SENS * (st.sight and (ZOOMS[st.zoom] / 70) or (st.binoc and (GS.binoFov / 70)) or 1)
     if st.arty and G.artyMouse then G.artyMouse(md, dt)   -- 炮兵视角：鼠标挪地上的瞄准点
     elseif not inside then

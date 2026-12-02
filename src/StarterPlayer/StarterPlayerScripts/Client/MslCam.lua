@@ -224,6 +224,8 @@ function MslCam.init(G)
   UIS.InputBegan:Connect(function(io, gp)
     if gp or io.KeyCode ~= Enum.KeyCode.L then return end
     if follow then
+      local s0 = G.flyingShots and G.flyingShots[follow.id]
+      if s0 then s0.camFollow = nil end
       follow = nil
       info.Visible = false
       return
@@ -232,6 +234,7 @@ function MslCam.init(G)
     if s then
       follow = { id = cur.id, last = s.p, dir = (s.v and s.v.Magnitude > 1) and s.v.Unit or Vector3.new(0, 0, -1), yaw = 0, pitch = 0,
         L = (s.half and s.half * 2) or 10, w = s.w }
+      s.camFollow = true   -- MslSmoke：跟着看的这一枚不撒烟团（不然镜头钻在自己的烟里：一条白带、还卡）
       hint.Visible = false
     end
   end)
@@ -257,8 +260,9 @@ function MslCam.init(G)
       local dir = follow.dir
       -- 战雷的武器镜头（12-01 晚「观察导弹视角……主要在视觉效果上」）：贴着弹后上方，弹和尾焰、尾烟占画面一大块（原来固定在后面 26 格、
       --   上面 7 格：十来格长的弹在画面里只剩一小截）；离多远按弹长；按住右键拖着绕弹转（松开停在那个角度，再按 L 收）
-      if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
-        local md = UIS:GetMouseDelta()
+      -- 12-02 用户「导弹视角我要能移动视野」：鼠标直接绕着弹转（不用按住右键）；飞机 / 炮塔这时不吃鼠标（Fly / Drive 看 G.mslFollowing）
+      do
+        local md = (G.mouseDelta and G.mouseDelta(false)) or UIS:GetMouseDelta()
         follow.yaw = follow.yaw - md.X * 0.006
         follow.pitch = math.clamp(follow.pitch - md.Y * 0.006, -1.2, 1.2)
       end

@@ -2650,11 +2650,36 @@ function Fx.init(G)
       pe.Parent = holder
       return pe
     end
+    -- 马赫环（12-02 用户「导弹要有马赫环」）：喷口后面顺着尾焰一串四颗菱形亮斑，一颗比一颗小、淡（锁在喷口零件上，
+    --   跟着弹走、不拖尾）；发动机关了一起灭
+    local dia = {}
+    for i = 1, 4 do
+      local at = Instance.new("Attachment")
+      at.Position = Vector3.new(0, 0, d * (0.9 + 1.25 * i))   -- 喷口零件的 +Z 朝后（顺着尾焰）
+      at.Parent = holder
+      local pe = Instance.new("ParticleEmitter")
+      pe.Texture = VL.TX.GLOW
+      pe.LockedToPart = true
+      pe.Speed = NumberRange.new(0)
+      pe.Lifetime = NumberRange.new(0.04, 0.06)
+      pe.Rate = 45
+      local sz = d * (1.5 - 0.22 * i)
+      pe.Size = NumberSequence.new(sz)
+      pe.Squash = NumberSequence.new(0.35)   -- 扁一点：顺着尾焰方向的菱形
+      pe.Color = ColorSequence.new(RGB(255, 236, 214))
+      pe.Transparency = NumberSequence.new(0.15 + 0.14 * i)
+      pe.LightEmission, pe.LightInfluence = 1, 0
+      pe.ZOffset = 0.6
+      pe.Enabled = false
+      pe.Parent = at
+      dia[i] = pe
+    end
     return {
       core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯
       halo = em(d * 6.5, RGB(255, 172, 92), 0.55, 30, 0.08, 0.9),     -- 暖色光晕
       flash = em(d * 16, RGB(255, 232, 200), 0.15, 0, 0.16, 1),       -- 点火那一闪（只 Emit 一下）
       fsz = d * 16,
+      dia = dia,
     }
   end
   function FL.on(s, on)
@@ -2662,6 +2687,7 @@ function Fx.init(G)
     if not f or s.flameShown == on then return end
     s.flameShown = on
     f.core.Enabled, f.halo.Enabled = on, on
+    for _, pe in ipairs(f.dia or {}) do pe.Enabled = on end
   end
   function FL.ignite(s)
     local f = s.flame

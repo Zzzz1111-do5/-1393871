@@ -158,6 +158,12 @@ function MslSmoke.new(G, FXF, VL)
     if not S.flame then S.flame = flameTrail(S, c.flame * fk * dk, math.max(0.45, (d or 0.8) * 1.25)) end
     S.flame.Enabled = true
     S.flame.MaxLength = c.flame * fk * dk
+    -- 导弹视角正跟着这一枚（MslCam.lua 记 s.camFollow）：不撒烟团——镜头贴在弹后面，等于钻在自己的烟里飞：
+    --   画面上一条白带（12-02 用户「导弹视角里的白条」），几十团大烟叠在镜头前面也卡（「观看导弹的时候有点卡」）
+    if s.camFollow then
+      S.last = p
+      return
+    end
     -- 烟团：这一帧飞过的那一段
     if S.last then
       local seg = p - S.last
