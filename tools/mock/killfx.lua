@@ -70,5 +70,75 @@ if shotDir then
 end
 R.run(5)
 check(not C.killRewardState().shown and not C.killFxState().shown, "几秒后都淡掉了")
+
+print("④ 声音（12-02「击中和击杀音效太ai了 没有设计感」：SoundLib 真录音叠层）")
+local RS = R.services.ReplicatedStorage
+local SL = R.require(RS:FindFirstChild("SoundLib"))
+local REAL = C.realSoundState()
+local SKEYS = { "hitBody", "hitTink", "headTing", "killBoom", "killSub", "killClang", "killRing", "killTing", "coins" }
+local keyOf = {}
+local function loadAll()
+  for _, k in ipairs(SKEYS) do
+    check(SL[k] ~= nil and #SL[k].ids > 0, "SoundLib 有 " .. k)
+    local l = {}
+    for _, id in ipairs(SL[k].ids) do l[#l + 1] = "rbxassetid://" .. id keyOf[l[#l]] = keyOf[l[#l]] or {} keyOf[l[#l]][k] = true end
+    REAL[k] = l
+  end
+end
+loadAll()
+local SN = C.killSndState()
+local function ids(L)
+  local out = {}
+  for _, x in ipairs(type(L) == "table" and L or {}) do out[#out + 1] = x end
+  return out
+end
+local function from(x, k) return x and keyOf[x.id] and keyOf[x.id][k] end
+R.run(1)
+R.as("client", function() C.killFxMark("hit") end)
+local L1 = ids(SN.last)
+check(#L1 == 2 and from(L1[1], "hitBody") and from(L1[2], "hitTink"), "打中：盾牌那一下「啪」+ 工字钢「叮」两层")
+check(L1[2] and L1[2].reg and math.abs(L1[2].reg[2] - 0.12) < 1e-6 and L1[2].eq and L1[2].eq[1] <= -20, "「叮」只截头 0.12 秒、切掉低音")
+local v1 = L1[1] and L1[1].vol
+SN.last = nil
+R.run(0.02)
+R.as("client", function() C.killFxMark("hit") end)
+check(SN.last == nil, "同一下（20 毫秒内）不再响第二声")
+R.run(0.08)
+R.as("client", function() C.killFxMark("hit") end)
+local L2 = ids(SN.last)
+check(#L2 == 2 and v1 and L2[1].vol < v1 * 0.8, string.format("机枪连着打中：后面的轻三成（%.2f → %.2f）", v1 or -1, L2[1] and L2[1].vol or -1))
+R.run(0.5)
+R.as("client", function() C.killFxMark("vkill") end)
+local LK = ids(SN.last)
+local has = {}
+for _, x in ipairs(LK) do for k in pairs(keyOf[x.id] or {}) do has[k] = (has[k] or 0) + 1 end end
+check(#LK == 5 and has.killBoom and has.killSub and has.killClang and has.killRing, "击毁车辆：金属罐「咚」+ 低频 +「哐」+ 工字钢「铛——」+ 铁砧（" .. #LK .. " 层）")
+local ting = LK[5]
+check(ting and from(ting, "killTing") and math.abs((ting.delay or 0) - 0.07) < 1e-6, "铁砧「叮」晚 70 毫秒")
+check(ting and math.abs((ting.s[1] + ting.s[2]) / 2 - 0.728) < 0.01, "铁砧放慢到 0.728 倍（工字钢主音往上一个五度）")
+local ring = LK[4]
+check(ring and ring.echo and ring.reg and ring.reg[2] >= 0.99, "工字钢余振截满 1 秒、带一点回声")
+R.run(1)
+R.as("client", function() C.killFxMark("headkill") end)
+local LI = ids(SN.last)
+local hasI = {}
+for _, x in ipairs(LI) do for k in pairs(keyOf[x.id] or {}) do hasI[k] = true end end
+check(#LI == 5 and not hasI.killBoom and hasI.hitBody, "打死步兵轻一档：没有金属罐那一记，盾牌那一下放慢当「噗」")
+check(LI[2] and LI[2].s[2] < 1, "「噗」放慢了（" .. tostring(LI[2] and LI[2].s[2]) .. "）")
+R.as("client", function() C.streakSnd() end)
+local LS = ids(SN.last)
+check(#LS == 2 and from(LS[1], "killTing") and LS[1].delay > 0.1 and LS[2].delay > LS[1].delay, "连杀：铁砧接着往上两声")
+local sp1, sp2 = LS[1] and (LS[1].s[1] + LS[1].s[2]) / 2, LS[2] and (LS[2].s[1] + LS[2].s[2]) / 2
+check(sp1 and math.abs(sp1 - 0.973) < 0.01 and math.abs(sp2 - 1.214) < 0.01, string.format("八度、大十度（%.3f、%.3f 倍）", sp1 or -1, sp2 or -1))
+R.as("client", function() C.killRewardShow({ veh = "T-72", sp = 100, coins = 50, rp = 30 }) end)
+local LC = ids(SN.last)
+check(#LC == 1 and from(LC[1], "coins") and math.abs(LC[1].delay - 0.28) < 1e-6, "奖励到账：硬币撒在水泥地上（晚 0.28 秒）")
+-- 录音一条都没载上：退回原来叠出来的（不会没声音）
+for _, k in ipairs(SKEYS) do REAL[k] = nil end
+R.run(1)
+R.as("client", function() C.killFxMark("vkill") end)
+check(SN.last == "killConfirm", "录音没载上：击毁退回原来的 killConfirm")
+R.as("client", function() C.streakSnd() end)
+check(SN.last == "streak", "录音没载上：连杀退回原来的 streak")
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

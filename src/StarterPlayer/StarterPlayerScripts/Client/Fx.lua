@@ -208,7 +208,8 @@ function Fx.init(G)
   -- 叠层的音效换成真录音：SFX 的名字 → { SoundLib 的键, 速度倍数, 音量倍数 }（别的照旧叠：落地、换挡、心跳、拉栓……）
   local SFXREAL = { tankGun = { "tankGun", 1, 1 }, rkt = { "missile", 1.15, 0.8 }, msl = { "missile", 1, 1 }, whiz = { "whiz", 1, 1 }, ric = { "ric", 1, 1 },
     shellRic = { "ric", 0.8, 1.4 }, ping = { "metalHit", 1.2, 0.8 }, clang = { "metalHit", 0.85, 1.1 }, sonic = { "sonic", 1, 1 },
-    rifleMe = { "rifle", 1, 1.1 }, sniperMe = { "rifle", 0.85, 1.3 }, earRing = { "earRing", 1, 1 } }
+    rifleMe = { "rifle", 1, 1.1 }, sniperMe = { "rifle", 0.85, 1.3 }, earRing = { "earRing", 1, 1 },
+    headshot = { "headTing", 1, 1 } }   -- 爆头：铁砧的「叮」（12-02；原来是两声拉快的「嗒」）
   local function realLayer(key, sp, vol)
     local id, cfg = real(key)
     if not id then return nil end
@@ -226,6 +227,7 @@ function Fx.init(G)
     local r = cfg.reg and n and cfg.reg[n]
     if r then L.reg = { r[1], r[2] } L.fade = r[3] end   -- 第三个数：截到最后淡出几秒（截在一记的尾巴上不咔一下）
     L.hit = (cfg.hit and n and cfg.hit[n]) or 0   -- 截取起点到最响那一下多少秒（装填声按它对时间）
+    L.eq, L.echo = cfg.eq, cfg.echo   -- 这条录音自己的均衡、回声（命中 / 击毁提示音那几层，SoundLib 写着）
     return L
   end
   G.realCut = realCut

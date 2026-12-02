@@ -101,7 +101,7 @@ function Juice.init(G)
     bScale.Scale = 1.2
     TweenService:Create(bScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
     bannerT = now()
-    if G.sfx then G.sfx("streak", nil, { vol = 0.9 }) end
+    if G.streakSnd then G.streakSnd() elseif G.sfx then G.sfx("streak", nil, { vol = 0.9 }) end   -- 12-02：铁砧接着击毁声往上（KillFx.lua）
     if G.shake then G.shake(0.12) end
   end
   local kills, life = {}, 0

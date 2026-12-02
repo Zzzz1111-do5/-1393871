@@ -5,7 +5,8 @@
 --   现在全用细条拼，不靠字形：
 --   · 打中：准星外四根短斜杠（X，中间留空），一下弹出来再淡掉；爆头金色
 --   · 击毁：斜杠更长更粗、白色；外面一圈琥珀色的环往外扩散变淡；四个折角从 45° 转正、往里收（锁定确认的感觉）
---   · 声音（Fx.lua 的 SFX：killConfirm）：一记低沉的「咚」+ 两声往上走的金属「叮」；奖励到账时一串很轻的硬币声（coinSparkle）
+--   · 声音（12-02 起全是 SoundLib 里量过的真录音叠层，见下面「命中 / 击毁的提示音」）：打中「啪」+「叮」；击毁金属的「咚」「哐」+ 工字钢「铛——」+ 往上五度的「叮」；
+--     奖励到账时几枚硬币撒在水泥地上
 --   · 奖励（服务器 WtMatch.lua 发 wtKillReward）：准星右边一列依次滑进来——「击毁 · 车名」、+SP、+金币（当场到账）、+研究点（结算时发），
 --     底下加成小牌：弹药殉爆、一发击毁、越级击毁；四秒后淡出，下一辆打掉时整列换新
 --   G.killFxMark(kind)：Play.lua 的 G.hitMarker 调（kind：hit / head / kill / headkill / pkill / headpkill / vkill / fkill）
@@ -136,6 +137,63 @@ function KillFx.init(G)
   end
   if G.frameConn then G.frameConn("killfx", step) else RunService.RenderStepped:Connect(step) end
 
+  ---------------------------------------------------------------- 命中 / 击毁的提示音（用户 12-02「击中和击杀音效太ai了 没有设计感」）
+  -- 全是 SoundLib 里量过的真录音叠层（hitBody、hitTink、killBoom……那一段写了每层是什么、为什么这么叠）；
+  --   载上的少于要的（被删、设成私有、没网）就退回原来叠出来的那套（Fx.lua 的 SND.hit、SFX.killConfirm……），不会没声音
+  -- 每项：{ SoundLib 的键, 速度倍数, 音量倍数, delay = 晚几秒, reg / fade = 换一段截取 }
+  local SN = { t = -1, last = nil }
+  local function layers(list)
+    local L = {}
+    if not G.realCut then return L end
+    for _, it in ipairs(list) do
+      local x = G.realCut(it[1], it[2] or 1, it[3] or 1)
+      if x then
+        if it.delay then x.delay = it.delay end
+        if it.reg then x.reg, x.fade = it.reg, it.fade end
+        L[#L + 1] = x
+      end
+    end
+    return L
+  end
+  local function play(L, need, fallback, fo)
+    SN.last = L   -- 测试用
+    if #L >= need and G.sfx then G.sfx(L, nil, { must = true }) return true end
+    SN.last = fallback
+    if fallback and G.sfx then G.sfx(fallback, nil, fo or { must = true }) end
+    return false
+  end
+  -- 打中：「啪」+「叮」，0.13 秒；同一下（霰弹、一帧几发）只响一次，机枪连着打中后面的轻三成——不吵、不糊成一片
+  local function hitSnd()
+    local t = os.clock()
+    local dt = t - SN.t
+    if dt < 0.045 then return end
+    SN.t = t
+    local k = (dt < 0.16) and 0.7 or 1
+    if not play(layers({ { "hitBody", 1, k }, { "hitTink", 1, k } }), 2, nil) and G.playSound then G.playSound("hit") end
+  end
+  -- 击毁：车辆、工事（heavy）是金属罐里的「咚」+ 低频冲击 +「哐」+ 工字钢「铛——」+ 往上五度的铁砧「叮」；打死步兵轻一档
+  local function killSnd(heavy)
+    SN.t = os.clock()
+    if heavy then
+      play(layers({ { "killBoom" }, { "killSub" }, { "killClang" }, { "killRing" }, { "killTing", 1, 1, delay = 0.07 } }), 4, "killConfirm")
+    else
+      play(layers({ { "killSub", 1, 0.75 }, { "hitBody", 0.74, 1.36 }, { "killClang", 1.05, 0.78 },
+        { "killRing", 1, 0.9, reg = { 0, 0.6 }, fade = 0.35 }, { "killTing", 1, 0.84, delay = 0.07 } }), 4, "killConfirm")
+    end
+  end
+  -- 连杀横幅（Juice.lua）：接着击毁那两声往上——铁砧再高到工字钢的八度（0.97 倍：3107 赫兹 = 1555 × 2）、大十度（1.21 倍：3876 ≈ 1555 × 2.5）
+  function G.streakSnd()
+    play(layers({ { "killTing", 1.336, 0.9, delay = 0.16 }, { "killTing", 1.667, 0.8, delay = 0.25 } }), 2, "streak", { vol = 0.9 })
+  end
+  -- 奖励到账：几枚硬币撒在水泥地上（晚 0.28 秒，跟着「+金币」那一行滑进来）
+  local function coinSnd()
+    local L = layers({ { "coins" } })
+    if #L > 0 then L[1].delay = 0.28 end
+    play(L, 1, nil)
+    if #L == 0 and G.sfx then G.sfx("coinSparkle", nil, { delay = 0.28 }) end
+  end
+  G.killSndState = function() return SN end   -- 测试用
+
   function G.killFxMark(kind)
     kind = tostring(kind or "hit")
     M.t0 = os.clock()
@@ -144,9 +202,9 @@ function KillFx.init(G)
     M.head = string.find(kind, "head") ~= nil
     step()
     if M.kill then
-      if G.sfx then G.sfx("killConfirm", nil, { must = true }) elseif G.playSound then G.playSound("killding") end
-    elseif G.playSound then
-      G.playSound("hit")
+      killSnd(kind == "vkill" or kind == "fkill")
+    else
+      hitSnd()
     end
   end
   G.killFxState = function() return { kill = M.kill, t = os.clock() - M.t0, shown = mark.Visible } end   -- 测试用
@@ -235,7 +293,7 @@ function KillFx.init(G)
     R.order = order
     R.t0 = os.clock()
     panel.Visible = true
-    if G.sfx and ((m.coins or 0) > 0 or (m.rp or 0) > 0) then G.sfx("coinSparkle", nil, { delay = 0.28 }) end
+    if (m.coins or 0) > 0 or (m.rp or 0) > 0 then coinSnd() end
   end
   local function stepR()
     if not panel.Visible then return end

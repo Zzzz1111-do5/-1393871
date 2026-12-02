@@ -5,7 +5,7 @@
 --   · 雷达弹：锁的过程一下一下轻的「嘀」，锁上「嘀嘀」两声；空对地弹、制导炸弹锁上「嘀」一声
 --   · 导弹来袭（服务器的 rwr）：急促的「嘀嘀嘀」；被敌机雷达锁着（服务器的 rwrLock，A 加的）：一下一下高的「嘀」、锁上两短一停；失速：喇叭一样的「嘟——嘟——」；拉起（离地近还在往下掉）：高低两个音来回换；
 --     油不多：隔几秒「叮——咚」；发动机熄火：隔一会儿低沉的「当」
---   · 放热诱弹「嘭嘭」两声；打中敌人「叮」；打下来往上走的两声；自己挨打金属的「当」；起落架收放时液压的嗡嗡、到位「咔」一声
+--   · 放热诱弹「嘭嘭」两声；打中敌人、打下来的声音在 KillFx.lua（12-02 起和地面同一套真录音）；自己挨打金属的「当」；起落架收放时液压的嗡嗡、到位「咔」一声
 --   音源：SoundLib 的 1000 赫兹纯音（toneSine 正弦、toneSquare 方波、toneSaw 锯齿波），PlaybackSpeed 调音高（1 = 1000 赫兹）；
 --     哪个没载上那几样就不响（屏幕上的告警字照旧）
 --   Fly.lua 每帧调 G.airAudioStep(dt, a)，下飞机调 G.airAudioOff()，一次性的事调 G.airAudioEvent(名字)
@@ -88,11 +88,16 @@ function M.init(G)
         shot({ id = EXP, vol = 0.32, s = { 2.3, 2.7 }, reg = { 0.02, 0.22 }, eq = { -4, 2, 2 } })
         task.delay(0.07 + i * 0.07, function() shot({ id = TICK, vol = 0.35, s = { 0.9, 1.0 } }) end)
       end
-    elseif name == "hit" then   -- 打中敌机：清脆的「叮」
-      if not realShot("metalHit", 1.6, 0.32) then shot({ id = TICK, vol = 0.6, s = { 3.0, 3.1 } }) end
-    elseif name == "kill" then   -- 打下来：往上走的两声
-      beep(1320, 0.09, 0.30)
-      beep(1760, 0.18, 0.30, 0.10)
+    elseif name == "hit" or name == "kill" then
+      -- 打中敌机 / 打下来：12-02 起和地面一样由 KillFx.lua 放（真录音叠的「啪」+「叮」、击毁那一套）——Play.lua 的 G.hitMarker 先调 KillFx 再到这里，
+      --   原来这里再叠一声「叮」、打下来两声正弦波「嘀嘀」（用户 12-02「击中和击杀音效太ai了」）；没有 KillFx 才照旧
+      if G.killFxMark then return end
+      if name == "hit" then
+        if not realShot("metalHit", 1.6, 0.32) then shot({ id = TICK, vol = 0.6, s = { 3.0, 3.1 } }) end
+      else
+        beep(1320, 0.09, 0.30)
+        beep(1760, 0.18, 0.30, 0.10)
+      end
     elseif name == "damaged" then   -- 自己挨打：金属的「当」+ 一声闷响
       if not realShot("metalHit", 0.85, 0.9) then shot({ id = TICK, vol = 0.9, s = { 0.6, 0.65 } }) end
       shot({ id = EXP, vol = 0.35, s = { 1.5, 1.7 }, reg = { 0.0, 0.25 }, eq = { 6, 0, -10 } })
