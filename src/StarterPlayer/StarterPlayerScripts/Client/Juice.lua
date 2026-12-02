@@ -242,10 +242,10 @@ function Juice.init(G)
     if inVeh then low = 0 end
     local on = low > 0.01
     for _, e in ipairs(edges) do
-      e.Visible = on
+      if e.Visible ~= on then e.Visible = on end   -- 每帧都走：变了才写
       if on then e.BackgroundTransparency = 1 - (0.25 + 0.45 * low) * (0.75 + 0.25 * math.sin(t * (5 + 6 * low))) end
     end
-    cc.Enabled = on
+    if cc.Enabled ~= on then cc.Enabled = on end
     if on then
       cc.Saturation = -0.55 * low
       cc.TintColor = Color3.new(1, 1 - 0.18 * low, 1 - 0.18 * low)

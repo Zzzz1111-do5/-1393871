@@ -426,7 +426,10 @@ function TankHud.init(G)
         end
       end
     end
-    for i = n + 1, #tags do tags[i].f.Visible = false end
+    for i = n + 1, #tags do   -- 没用上的牌子收起来（每帧都走：已经收着的不再写）
+      local f = tags[i].f
+      if f.Visible then f.Visible = false end
+    end
     -- 被发现：附近（500 格以内）的敌方车辆、敌方玩家看得见自己；或者刚挨了打
     if lastK and hpK < lastK - 0.001 then hurtT = t end
     lastK = hpK
