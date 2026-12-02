@@ -406,7 +406,9 @@ function WtMatch.init(G)
   sightP.FilterType = Enum.RaycastFilterType.Exclude
   sightP.IgnoreWater = true
   local VIEW_CAT = { armor = true, light = true, air = true, ship = true, inf = true }
-  local function sightOf(team)
+  -- yieldEvery：每打这么多条射线让一帧（12-02 卡顿排查：一队二十几个目标、每个最多问四个己方，原来一口气打一百来条几千格长的射线；
+  --   Studio 里服务器、客户端在同一个进程，每 0.25 秒顿一下）。后台循环给 8；测试直接调不给（不让）
+  local function sightOf(team, yieldEvery)
     local obs, tgts = {}, {}
     for _, Q in pairs(G.P) do
       if Q.team == team and Q.alive then
@@ -432,6 +434,7 @@ function WtMatch.init(G)
     for _, pl in ipairs(game:GetService("Players"):GetPlayers()) do if pl.Character then table.insert(ex, pl.Character) end end
     sightP.FilterDescendantsInstances = ex
     local seen = {}
+    local nRay = 0
     for _, t in ipairs(tgts) do
       local R = t.e.air and SIGHT.air or ((t.e.cat == "inf") and SIGHT.inf or SIGHT.ground)
       local near = {}
@@ -442,6 +445,11 @@ function WtMatch.init(G)
       table.sort(near, function(a, b) return a.d < b.d end)
       for i = 1, math.min(#near, SIGHT.near) do
         local o = near[i].o
+        nRay += 1
+        if yieldEvery and nRay % yieldEvery == 0 then
+          task.wait()
+          sightP.FilterDescendantsInstances = ex   -- 让的这一帧里别人可能改过（同一个 RaycastParams 只有这里用，保险起见再设一遍）
+        end
         local hit = workspace:Raycast(o, t.p - o, sightP)
         if (not hit or (hit.Position - o).Magnitude > near[i].d - 4) and not (G.smokeBlocks and G.smokeBlocks(o, t.p)) then
           table.insert(seen, t.e.id)
@@ -472,7 +480,7 @@ function WtMatch.init(G)
       -- 历史 / 全真：小地图只画这些；街机也发（炮兵视角 ArtyView.lua 只画全队看得见的敌车，用户 11-25）
       if on() and G.round and (G.round.phase == "battle" or G.round.phase == "prep") then
         local team = (turn % 2 == 0) and "atk" or "def"
-        local okS, seen = pcall(sightOf, team)
+        local okS, seen = pcall(sightOf, team, 8)
         if okS then
           for pl, Q in pairs(G.P) do
             if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen } }) end
