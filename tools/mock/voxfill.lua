@@ -235,6 +235,37 @@ do
     print("   （交战区里找不到取样点低于最低处 + 16 的块，这一项不测）")
   end
 end
+
+print("⑨ 只送到了镜头身边一片（别的几千块都还没到）、飞着进了新的一片：刚到的块一两秒内让给体素（不和照真高度画的远处地形叠着）")
+--   （12-02：原来「找新到的」那一轮在几千块没到的里面转，近的每 4 秒排到前面一次，刚到的要等好几秒；这几秒里远处地形照真高度画的格子和体素叠在一起）
+do
+  camAt = R.CFrame.lookAt(V3(300, 1500, 300), V3(300, 100, -3000))
+  R.voxBoxes = {}
+  for cx = -5, 7 do
+    for cz = -5, 7 do
+      if (cx * 256 + 128 - 300) ^ 2 + (cz * 256 + 128 - 300) ^ 2 < 1500 ^ 2 then
+        R.voxBoxes[cx * 100000 + cz] = { { cx * 256, -4000, cz * 256, cx * 256 + 256, 6000, cz * 256 + 256 } }
+      end
+    end
+  end
+  C.hoggarFarVoxReset()   -- 像刚进图：一块都没认过（找新到的那一轮要在六千多块里转）
+  R.run(8, 1 / 30)   -- 近的认出「到了」，远的几千块还在一轮轮找
+  settle()
+  local _, todo = C.hoggarFarVoxDone()
+  -- 镜头旁边两千两百格外的 3 × 3 块（9..11, 0..2）刚送到
+  for cx = 9, 11 do
+    for cz = 0, 2 do R.voxBoxes[cx * 100000 + cz] = { { cx * 256, -4000, cz * 256, cx * 256 + 256, 6000, cz * 256 + 256 } } end
+  end
+  local t0 = R.clock()
+  local ok = T.runUntil(function()
+    local _, _, u = census(2560, 384)
+    for _, x in ipairs(u) do if x.sunk == false then return false end end
+    return true
+  end, 20, 1 / 30)
+  local dt = R.clock() - t0
+  print(string.format("   还没到的块 %s 个；刚到的那一片 %.1f 秒后不再照真高度画（让给体素）", tostring(todo), dt))
+  check(ok and dt < 3, string.format("刚到的块一两秒内让给体素（%.1f 秒）", dt))
+end
 C.streaming = false
 
 local errs = R.errors or {}

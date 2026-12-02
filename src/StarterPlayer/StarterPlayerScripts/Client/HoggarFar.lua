@@ -661,6 +661,7 @@ function HoggarFar.init(G)
   local voxIdx, voxNew = 1, 0
   local voxHave, voxHaveIdx = {}, 1   -- 写好了的块（开着流式加载时一轮轮复查：内存紧了 Roblox 会把远处的卸掉）
   local inHave = {}   -- [块号] = true：在 voxHave 里（被镜头附近那一轮先查出卸了的，条目留着，轮到它时再删；又到了不重复加）
+  local inTodo = {}   -- [块号] = true：在 voxTodo 里（镜头附近那一轮先认出到了的，条目留着，voxStep 轮到它时再删；卸了不重复加）
   local nearOff, nearR, nearIdx = {}, -1, 1   -- 镜头附近先查的块偏移（由近到远）、按多大的半径排的、查到第几个
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
@@ -729,9 +730,14 @@ function HoggarFar.init(G)
     if not voxTodo then
       voxSortT = t
       local list = {}
+      table.clear(inTodo)
       for cx = math.floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1 do
         for cz = math.floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1 do
-          if not voxOK[vkey(cx, cz)] then list[#list + 1] = { cx, cz, 0 } end
+          local key = vkey(cx, cz)
+          if not voxOK[key] then
+            list[#list + 1] = { cx, cz, 0 }
+            inTodo[key] = true
+          end
         end
       end
       voxOrder(list, cam)
@@ -760,6 +766,7 @@ function HoggarFar.init(G)
         end
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
+        inTodo[key] = nil
         voxNew += 1
         got = true
         st.voxIdle = 0
@@ -788,7 +795,10 @@ function HoggarFar.init(G)
           voxHave[voxHaveIdx] = voxHave[#voxHave]
           voxHave[#voxHave] = nil
           if was then   -- 这一次才发现卸了（镜头附近那一轮先发现的已经排进去了）
-            if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
+            if voxTodo and not inTodo[key] then
+              voxTodo[#voxTodo + 1] = { c[1], c[2], 0 }
+              inTodo[key] = true
+            end
             got = true
             st.rrLost = (st.rrLost or 0) + 1   -- 性能面板：地形块被卸了几次（内存紧了 Roblox 卸的）
           end
@@ -824,7 +834,7 @@ function HoggarFar.init(G)
     local nOff = #nearOff
     local probed, looked = 0, 0
     local got = false
-    while probed < nmax and looked < min(nOff, 256) do   -- 附近还没到的块多（刚进图、还在送）：一帧最多翻 256 个偏移，不白转
+    while probed < nmax and looked < min(nOff, 256) do   -- 一帧最多翻 256 个偏移（战场外的偏移不算探）
       looked += 1
       if nearIdx > nOff then nearIdx = 1 end
       local o = nearOff[nearIdx]
@@ -832,14 +842,28 @@ function HoggarFar.init(G)
       local cx, cz = ccx + o[1], ccz + o[2]
       if cx >= bx0 and cx <= bx1 and cz >= bz0 and cz <= bz1 then
         local key = vkey(cx, cz)
+        probed += 1
+        local here = voxProbe(cx, cz)
         if voxOK[key] then
-          probed += 1
-          if not voxProbe(cx, cz) then
+          if not here then
             voxOK[key] = nil   -- voxHave 里那一条留着（inHave 还是 true），那一轮轮到它时删
-            if voxTodo then voxTodo[#voxTodo + 1] = { cx, cz, 0 } end
+            if voxTodo and not inTodo[key] then
+              voxTodo[#voxTodo + 1] = { cx, cz, 0 }
+              inTodo[key] = true
+            end
             got = true
             st.nearLost = (st.nearLost or 0) + 1   -- 测试、性能面板用：镜头附近查出来卸了的块
           end
+        elseif here then
+          -- 刚送到 / 刚写好的（飞进新的一片时）：马上让给体素——等 voxStep 那一轮（几千块轮着找）转到它要好几秒，
+          --   这几秒里远处地形照真高度画的格子和体素叠在一起（一块块插来插去的面）。voxTodo 里那一条留着，轮到它时删
+          voxOK[key] = true
+          if not inHave[key] then
+            inHave[key] = true
+            voxHave[#voxHave + 1] = { cx, cz }
+          end
+          got = true
+          st.nearGot = (st.nearGot or 0) + 1
         end
       end
     end
@@ -858,6 +882,15 @@ function HoggarFar.init(G)
   end
   HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil, st.nearLost or 0 end   -- 测试用
   G.hoggarFarVoxDone = HoggarFar.voxDone
+  -- 测试用：块的状态全部清掉（像刚进图：一块都没认过）
+  G.hoggarFarVoxReset = function()
+    table.clear(voxOK)
+    table.clear(inHave)
+    table.clear(inTodo)
+    table.clear(voxHave)
+    voxTodo, voxHaveIdx = nil, 1
+    st.voxIdle = 0
+  end
 
   local function planLevel(L, force)
     local lev = lv[L]
@@ -1269,7 +1302,10 @@ function HoggarFar.init(G)
     if busy ~= st.busy then
       st.busy = busy
       changed = true
-      if not busy then voxTodo = nil end
+      if not busy then
+        voxTodo = nil
+        table.clear(inTodo)
+      end
       st.voxIdle = 0
     end
     if busy and inBattle then   -- 哪些块写好了（voxStep / voxNear 每帧探，见下面 Heartbeat）：有新写好的、被卸了的，半秒内重排一次
