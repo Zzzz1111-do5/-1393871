@@ -3107,7 +3107,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 21:56 9efc797"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 22:09 2419ced"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -63825,7 +63825,9 @@ function Tech.init(G)
   --      离人（还没出生）太远、StreamOutBehavior 是 Opportunistic，转头就可能被卸掉；出车以后 PREP_FOCUS 秒收掉（那时人已经在那儿了）
   --   ⑥ 写完、送完以后发 "client"、等客户端回 preReady（G.ACT.preReady：它那边都铺好了）再往下走：最多等 CLIENT_MAX 秒；
   --      客户端压根没应声（没开始铺：HELLO_MAX 秒内没回 "start"）就不等。局内出击（下面 deployVeh）也走这一套
-  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 25, 30, 3, 12
+  -- 12-03「增加进入地图和测试场的时间 等他加载」：写地形最多 40 秒（原来 25）、等客户端铺好最多 60 秒（原来 30，客户端那边最多等 50 秒）、
+  --   加载中心出车以后再留 20 秒（原来 12）；请 Roblox 送那一片最多等 15 秒（原来 8）
+  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 40, 60, 5, 20
   G.ACT.preReady = function(P, tok, what)
     if type(tok) ~= "number" or tok ~= P.prepTok then return end
     if what == "start" then P.preSeen = tok else P.preSeen, P.preReady = tok, tok end
@@ -63885,7 +63887,7 @@ function Tech.init(G)
     end
     if gone() then unfocus() return false end
     say(0.82, "stream")
-    if G.streamAround then G.streamAround(pl, at, 8) end
+    if G.streamAround then G.streamAround(pl, at, 15) end
     if gone() then unfocus() return false end
     -- ⑥ 等客户端把出生点一带铺好
     local t1, lastSay = now(), -1
@@ -70520,7 +70522,7 @@ function AaFcs.init(G)
         lead.Visible = true
         lead.Position = UD2(0, sp.X, 0, sp.Y)
         local col = locked and LOCKC or (onT and GOOD or AMBER)
-        if scope then col = SCOPE_G end   -- 开镜：提前量是一个绿色小十字，不拉连线、不写飞行时间
+        if scope then col = SCOPE_G end   -- 开镜：提前量是一个绿色小十字，不写飞行时间（预瞄线照拉，见下面）
         local lth = scope and 1 or 2
         if leadS.Thickness ~= lth then leadS.Thickness = lth end
         if SC.leadH.Visible ~= scope then   -- 开镜：圈收起来、换成绿色小十字
@@ -70530,8 +70532,10 @@ function AaFcs.init(G)
         end
         leadS.Color, leadDot.BackgroundColor3 = col, col
         if scope then SC.leadH.BackgroundColor3, SC.leadV.BackgroundColor3 = col, col end
+        -- 预瞄线：目标连到提前量（12-03 用户「aa车还是要加那个 预喵线」——开镜时原来照截图不拉，现在开不开镜都拉；开镜的是一像素绿线）
         local tp, on2 = cam:WorldToViewportPoint(curP)
-        if scope then on2 = false end
+        local lt = scope and 0.15 or 0.35
+        if leadLine.BackgroundTransparency ~= lt then leadLine.BackgroundTransparency = lt end
         if on2 and tp.Z > 0 then
           local dx, dy = sp.X - tp.X, sp.Y - tp.Y
           local len = math.sqrt(dx * dx + dy * dy)
@@ -123062,10 +123066,13 @@ local RS = game:GetService("ReplicatedStorage")
 
 local TestLoad = {}
 
-local SETTLE_MIN, SETTLE_MAX, QUIET_MAX = 0.5, 4, 45
+-- 12-03 用户「增加进入地图和测试场的时间 等他加载」：各项都放宽——坐进车以后至少 2.5 秒、最多 12 秒（原来 0.5 / 4），
+--   进图前至少 3 秒、都好了再连着稳 1.5 秒（原来 0.8 / 0.4），铺不完最多等 50 秒（原来 25），模型下载最多 30 秒（原来 12）；
+--   另外 Roblox 还在下载的网格、贴图（ContentProvider.RequestQueueSize）也算没好：下完了才掀开
+local SETTLE_MIN, SETTLE_MAX, QUIET_MAX = 2.5, 12, 90
 -- 进图前先加载：镜头到出生点以后至少 PRE_MIN 秒（各模块看见镜头换了地方、把活排上）；都好了连着 PRE_HOLD 秒才算；
 --   服务器问了以后最多再等 PRE_MAX 秒（铺不完也进：别一直盖着）；模型下载最多等 ASSET_MAX 秒
-local PRE_MIN, PRE_HOLD, PRE_MAX, ASSET_MAX = 0.8, 0.4, 25, 12
+local PRE_MIN, PRE_HOLD, PRE_MAX, ASSET_MAX = 3, 1.5, 50, 30
 
 function TestLoad.init(G)
   local T = G.T or function(k) return k end
@@ -123382,6 +123389,12 @@ function TestLoad.init(G)
     if Z and Z.rel then rx, rz = Z.rel(p.X, p.Z) end
     return math.max(math.abs(rx), math.abs(rz)) < half - 500
   end
+  -- Roblox 还排着要下载的东西（网格、贴图、声音）：0 = 下完了
+  local function queueLeft()
+    if not CP then return 0 end
+    local ok, q = pcall(function() return CP.RequestQueueSize end)
+    return (ok and type(q) == "number") and q or 0
+  end
   -- 本机还剩多少没铺好（0 = 都好了）、在等什么（far 远处的地形 / 石头 / 石子，ground 脚下的体素，assets 模型下载）
   local function localLeft(pre)
     local p = pre.cf.Position
@@ -123406,6 +123419,8 @@ function TestLoad.init(G)
     if pre.voxel and not groundHere() then need(40, "ground") end
     local A = pre.assets
     if A and not A.done and os.clock() - pre.t0 < ASSET_MAX then need(20, "assets") end
+    local q = queueLeft()
+    if q > 0 and os.clock() - pre.t0 < ASSET_MAX then need(q, "assets") end
     return left, what
   end
   G.testLoadLeft = function() return S.pre and localLeft(S.pre) or 0 end   -- 测试用
@@ -123444,7 +123459,7 @@ function TestLoad.init(G)
         S.ground = inCar and groundHere()
       end
       local waited = now - S.inAt
-      if (S.ground and waited >= SETTLE_MIN) or waited >= SETTLE_MAX then
+      if (S.ground and waited >= SETTLE_MIN and queueLeft() == 0) or waited >= SETTLE_MAX then
         S.shown = 1
         fill.Size = UDim2.fromScale(1, 1)
         pct.Text = "100%"
