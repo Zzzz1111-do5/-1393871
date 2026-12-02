@@ -130,34 +130,28 @@ local y16 = ladderY(1600)
 check(t16 ~= nil and y16 ~= nil and math.abs(t16.Position.Y.Offset - geomNow().m(y16)) <= 1.5,
   string.format("表尺「16」在按弹道算的位置（%s 像素，算的 %.1f）", t16 and tostring(t16.Position.Y.Offset) or "-", y16 and geomNow().m(y16) or -1))
 check(shown(find("Tape")) and visibleKids(find("Tape"), "L") >= 8 and visibleKids(find("Tape"), "T") >= 1, "顶上有方位刻度")
--- 光学感（用户 11-27「没有3a游戏的感觉」）：四角暗角一圈圈细环、进镜对焦的模糊放完撤掉
-local nVig = 0
-for _, f in ipairs(find("GunSight") and find("GunSight"):GetChildren() or {}) do if f.Name == "VigR" and f.Visible then nVig = nVig + 1 end end
--- 12-03「然后开镜不行」：48 圈细环在真机上满镜一道道圈——改成一个干净的圆框，只在贴着圆边的一窄条里几圈渐暗
-check(nVig >= 3 and nVig <= 6, "炮长镜：圆框边上一窄条渐暗（" .. nVig .. " 圈，不再满镜细圈）")
--- 12-02 晚用户「改成圆形边框」：圆外面纯黑描到屏幕边、四个角；圆环往外越来越黑、两两重叠（没有细亮缝）；中间圆的清楚区够大
+-- 光学感（用户 11-27「没有3a游戏的感觉」）：四边渐黑的暗角、进镜对焦的模糊放完撤掉
+-- 12-03 用户（发了第五十六包那一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回四边各一块黑底 + 透明度渐变（外沿纯黑、往里变透明），
+--   没有圆框（圆框、圆环只给防空镜）
 do
   local gs = find("GunSight")
-  local edge = gs and gs:FindFirstChild("VigOut")
-  local sk = edge and edge:FindFirstChildOfClass("UIStroke")
   local vp = cam.ViewportSize
-  local inner, outer = nil, nil
+  local edges, rings = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigR" then
-      local k = f:FindFirstChildOfClass("UIStroke")
-      if k and (not inner or f.Size.X.Offset < inner.f.Size.X.Offset) then inner = { f = f, s = k } end
-      if k and (not outer or f.Size.X.Offset > outer.f.Size.X.Offset) then outer = { f = f, s = k } end
-    end
+    if f.Name == "VigG" and f.Visible then table.insert(edges, f) end
+    if (f.Name == "VigR" or f.Name == "VigOut") and f.Visible then rings = rings + 1 end
   end
-  check(edge ~= nil and edge.Visible and sk ~= nil and sk.Transparency == 0 and edge.Size.X.Offset == edge.Size.Y.Offset and sk.Thickness >= vp.X,
-    "圆外面到屏幕边、四个角是纯黑（" .. tostring(sk and sk.Transparency) .. "）")
-  check(inner ~= nil and outer ~= nil and inner.s.Transparency > 0.9 and outer.s.Transparency < inner.s.Transparency,
-    string.format("往外越来越黑：最里一圈透明度 %.2f、最外一圈 %.2f", inner and inner.s.Transparency or -1, outer and outer.s.Transparency or -1))
-  check(inner ~= nil and edge ~= nil and inner.f.Size.X.Offset > edge.Size.X.Offset * 0.85
-      and inner.f.Size.X.Offset + 2 * inner.s.Thickness > edge.Size.X.Offset,
-    string.format("渐暗只在圆边一窄条（从直径 %.0f 到圆框 %.0f），每圈外沿压在黑框底下", inner and inner.f.Size.X.Offset or -1, edge and edge.Size.X.Offset or -1))
-  check(inner ~= nil and inner.f.Size.X.Offset == inner.f.Size.Y.Offset and inner.f.Size.Y.Offset > vp.Y * 0.7,
-    string.format("中间圆的清楚区够大（直径 %.0f，屏幕高 %.0f）", inner and inner.f.Size.X.Offset or -1, vp.Y))
+  check(#edges == 4 and rings == 0, string.format("坦克镜：四边渐黑（%d 块），没有圆框（%d 圈）", #edges, rings))
+  local okG = #edges == 4
+  for _, f in ipairs(edges) do
+    local g = f:FindFirstChildOfClass("UIGradient")
+    local ks = g and g.Transparency.Keypoints
+    if not ks or ks[1].Value > 0.05 or ks[#ks].Value < 0.9 or f.BackgroundTransparency > 0.01 then okG = false end
+  end
+  check(okG, "每块贴着屏幕边纯黑、往里渐渐透明")
+  local cover = 0
+  for _, f in ipairs(edges) do cover = math.max(cover, math.min(f.Size.X.Offset, f.Size.Y.Offset)) end
+  check(cover > vp.Y * 0.15 and cover < vp.Y * 0.3, string.format("渐变带宽 %.0f 像素（屏幕高 %.0f）：中间一大块清楚", cover, vp.Y))
 end
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：瞄准镜里最低倍再往后滚，不退回第三人称（同战雷：进 / 出只用 Shift / 右键）
 local UISv = R.services.UserInputService

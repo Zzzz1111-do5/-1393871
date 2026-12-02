@@ -138,6 +138,35 @@ function GunSight.new(G, sightFrame, gui)
   --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
   -- 12-02 晚又说「改成圆形边框」：坦克瞄准镜也用圆的（中间一个圆的清楚区，边上一圈渐暗，外面全黑——像目镜），同防空镜那套圆环；
   --   圆环两两重叠一倍宽（每一点都被相邻两圈盖住，各取一半的不透明度）：原来一圈挨一圈，抗锯齿在圈和圈之间留下细亮缝、看得出台阶
+  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
+  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
+  -- 12-03 用户（发了这一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回这一套（四边渐黑、圆角矩形那样的暗角）；
+  --   防空镜照旧用下面的圆框
+  local VIGE = {}
+  for i, rot in ipairs({ 0, 180, 90, 270 }) do   -- 左、右、上、下：渐变的 0 端在屏幕边上
+    local f = Instance.new("Frame")
+    f.Name = "VigG"
+    f.BackgroundColor3 = Color3.new(0, 0, 0)
+    f.BorderSizePixel = 0
+    f.ZIndex = 5
+    f.Parent = root
+    local g = Instance.new("UIGradient")
+    g.Rotation = rot
+    local kp = {}
+    for k = 0, 12 do
+      local x = k / 12   -- 0 屏幕边 → 1 清楚区的边
+      local op
+      if x <= 0.07 then op = 1
+      else
+        local u = 1 - (x - 0.07) / 0.93
+        op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15
+      end
+      kp[#kp + 1] = NumberSequenceKeypoint.new(x, 1 - op)
+    end
+    g.Transparency = NumberSequence.new(kp)
+    g.Parent = f
+    VIGE[i] = f
+  end
   -- 12-03 用户「然后开镜不行」（防空车开镜截图）：48 圈叠出来的渐变在真机上整片画面都是一道道细圈（每一圈描边的内沿抗锯齿都留一条线），
   --   防空镜从屏幕高 33% 往外就开始叠，整个镜里全是圈。改成：一个干净的圆框——圆外一整圈纯黑（一个描边，没有接缝），
   --   贴着圆边往里只有很窄的一小段渐暗（几圈套着往外伸到黑框底下：每圈只露出一条内沿、外沿压在黑框下面，不会两圈对缝）
@@ -155,17 +184,24 @@ function GunSight.new(G, sightFrame, gui)
   vigOut.f.ZIndex = 5
   vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp, round)   -- round：防空镜（圆大，只有四个角、上下边黑）；不是：坦克镜（目镜那样的圆框）
+  local function layoutVig(vp, round)   -- round：防空镜（圆框，只有四个角黑）；不是：坦克镜（四边渐黑）
     local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
     if sig == vigSig then return end
     vigSig = sig
-    local R, band
-    if round then
-      R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.9   -- 对角线的 0.9：四个角黑、上下左右边亮着
-      band = vp.Y * 0.07
-    else
-      R, band = vp.Y * 0.47, vp.Y * 0.035
+    for _, f in ipairs(VIGE) do f.Visible = not round end
+    if not round then   -- 坦克镜：四边渐黑（12-03 退回）
+      for _, v in ipairs(VIGR) do v.f.Visible = false end
+      vigOut.f.Visible = false
+      local H = vp.Y
+      local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（渐变 0.2 屏高 + 贴边纯黑一道）
+      VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
+      VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
+      VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
+      VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
+      return
     end
+    local R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.9   -- 防空镜：对角线的 0.9，四个角黑、上下左右边亮着
+    local band = vp.Y * 0.07
     for i, v in ipairs(VIGR) do
       local rin = R - band * (NVIG_R - i + 1) / NVIG_R   -- 第 i 圈的内沿（越往外的圈越靠圆边）
       v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)

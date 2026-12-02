@@ -42,6 +42,8 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-03 D 第六十二包（坦克开镜退回四边渐黑；和第六十一包比只换游戏文件）
+    · 坦克开镜：退回第五十六包那一版的暗角（四边贴着屏幕边纯黑、往里渐渐透明），不要圆框；防空车开镜照旧用第六十一包的圆框
   12-03 C 第六十一包（跟踪导弹镜头顺滑、开镜圆框重做；和第六十包比只换游戏文件）
     · 按 L 跟着导弹：不再一顿一顿往前走——服务器发弹的位置带上发出的时刻，客户端按网络延迟往前推再校（原来每 0.1 秒被往回拽一两百格）；
       镜头和弹在同一帧里摆（原来差一帧，帧时间一抖就顿）
