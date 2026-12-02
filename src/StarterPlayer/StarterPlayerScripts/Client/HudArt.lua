@@ -442,6 +442,38 @@ function HudArt.init(G)
     return true
   end
 
+  ---------------------------------------------------------------- 飞机动作栏的立体弹图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」）
+  --   ReplicatedStorage.ActionPics（tools/models/actionicons_pack.py）：wAam / wAgm / wRkt / wBomb / wFlare / mg 六张，编码同弹种图；
+  --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
+  local actData, actCache = nil, {}
+  function G.actionPicOn(label, name, gray)
+    if actData == nil then
+      local ok, d = pcall(function() return require(RS:WaitForChild("ActionPics", 2)) end)
+      actData = (ok and type(d) == "table" and type(d.pics) == "table") and d or false
+    end
+    if not actData then return false end
+    local ck = name .. (gray and "#g" or "")
+    local pc = actCache[ck]
+    if pc == nil then
+      local t = actData.pics[name]
+      pc = false
+      if t then
+        local okP, buf = pcall(picPixels, t, t.w, t.h, gray)
+        if okP then
+          local okI, res = pcall(picImage, buf, t.w, t.h)
+          if okI then pc = res end
+        end
+      end
+      actCache[ck] = pc
+    end
+    if not pc then return false end
+    local ok = pcall(putPic, label, pc)
+    if not ok then return false end
+    label.ImageColor3 = Color3.new(1, 1, 1)
+    label:SetAttribute("ActionPic", ck)
+    return true
+  end
+
   ---------------------------------------------------------------- 挂载表的写实挂弹图（用户 12-01「主页飞机挂载ui复刻这个 导弹也要用这个角度 实拍图」）
   --   ReplicatedStorage.StorePics（tools/models/storepics.py）：每种挂弹一张 Blender 按真弹尺寸建模渲的圆形小图（弹头迎着镜头、略偏一点），
   --   编码同弹种图（调色板 + 透明串 + 重复码）。图集是单独一张 models/ui/storepics.glb（N_uistore0__Body，不动原来的 picatlas.glb：

@@ -409,9 +409,20 @@ function AirHud.init(G)
       b.st.Color, b.st.Thickness, b.st.Transparency = sel and HOLO or WHITE, sel and 2 or 1, sel and 0 or 0.72
       b.box.BackgroundColor3 = sel and RGB(26, 60, 36) or RGB(16, 20, 24)
       local kind = it.flare and "flare" or ((it.w and it.w.kind) or "agm")
-      local ok = setIcon(b.icon, KIND_ICON[kind] or "wAgm")
+      local key = (KIND_ICON[kind] or "wAgm") .. (empty and "#g" or "")
+      local ok
+      if b.icon:GetAttribute("Pic") == key then
+        ok = true
+      else   -- 立体弹图（打光了换去色的那张）；解不出退回白色图标
+        ok = G.actionPicOn and G.actionPicOn(b.icon, KIND_ICON[kind] or "wAgm", empty) or false
+        if ok then
+          b.icon:SetAttribute("Pic", key)
+        else
+          ok = setIcon(b.icon, KIND_ICON[kind] or "wAgm")
+          b.icon.ImageColor3 = empty and RGB(120, 100, 98) or (sel and WHITE or METAL_ICON)
+        end
+      end
       b.icon.Visible = ok
-      b.icon.ImageColor3 = empty and RGB(120, 100, 98) or (sel and WHITE or METAL_ICON)
       b.short.Visible = not ok
       if not ok then b.short.Text = it.flare and "X" or T("aw." .. it.wid) end
     end
