@@ -731,11 +731,15 @@ function HoggarFar.init(G)
 
   local function planLevel(L, force)
     local lev = lv[L]
+    lev.anyCh = false   -- 这一圈有没有格子变了（新拼、收掉、沉不沉换了）：细一圈最外一排的顶点要落到这一圈的面上，变了就得重新对缝
     if not lev.ox then return end
     local n, c = lev.n, lev.c
     local cells = lev.cells
     if L < st.act then   -- 没开的圈（太细）：都收（等粗的拼好）
-      for _, cell in pairs(cells) do kill(cell) end
+      for _, cell in pairs(cells) do
+        if not cell.dying then lev.anyCh = true end
+        kill(cell)
+      end
       return
     end
     local hi0, hi1, hk0, hk1 = 1, 0, 1, 0   -- 中间让给细一圈的洞（格子号）
@@ -806,14 +810,17 @@ function HoggarFar.init(G)
     for key, cell in pairs(cells) do
       local w = want[key]
       if w == nil then
+        if not cell.dying then lev.anyCh = true end
         kill(cell)
       else
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
           dyingSet[cell] = nil
+          lev.anyCh = true
         end
         local mb = maskOf(cell.i, cell.k)
+        if w ~= cell.sunk then lev.anyCh = true end
         if w ~= cell.sunk or mb ~= (cell.mb or 0) or (force and mb ~= 0) then
           cell.sunk = w
           cell.mb = mb
@@ -827,6 +834,7 @@ function HoggarFar.init(G)
       cell.mb = maskOf(cell.i, cell.k)
       cells[key] = cell
       enqueue(cell)
+      lev.anyCh = true
     end
     trimVerts(lev)
   end
@@ -1232,9 +1240,14 @@ function HoggarFar.init(G)
       local vr = st.voxRe
       for L = NL, 1, -1 do
         local lev = lv[L]
-        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
+        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then
+          -- 块到没到变了（vr）：粗一圈（刚排过）有格子变了，这一圈最外一排重新对缝（force）；没变的圈不用
+          local up = (L < NL) and lv[L + 1] or nil
+          planLevel(L, vr and up ~= nil and up.anyCh == true)
+        end
       end
     end
+    for L = 1, NL do lv[L].anyCh = false end
     st.voxRe = false
     for L = 1, NL do lv[L].moved = false end
     curtainUpdate()
