@@ -633,20 +633,49 @@ function HoggarFar.init(G)
   -- 每帧探几块（后台写着时才探）；有块变成写好了返回 true。还没写好的块每 4 秒按离镜头远近重排一次：
   --   服务器先写真人身边的，近处的先探，看得见的地方状态变得最快
   local voxSortT = -1e9
+  -- 还没到的块按离镜头远近排（近的先探）：12-02 卡顿排查——原来每 4 秒把整张表重建（六千多块、每块一张新表）再整体排序；
+  --   表是一直跟着改的（到了的删掉、卸掉的补回来），只用重排：按 512 格一桶分（近的桶在前），不建新表、不用比较函数
+  local VB = 512
+  local voxBk = {}
+  local function voxOrder(list, cam)
+    local nb = 0
+    for _, c in ipairs(list) do
+      local dx, dz = (c[1] + 0.5) * VCH - cam.X, (c[2] + 0.5) * VCH - cam.Z
+      local d2 = dx * dx + dz * dz
+      c[3] = d2
+      local b = floor(sqrt(d2) / VB) + 1
+      local bk = voxBk[b]
+      if not bk then bk = {} voxBk[b] = bk end
+      bk[#bk + 1] = c
+      if b > nb then nb = b end
+    end
+    local i = 0
+    for b = 1, nb do
+      local bk = voxBk[b]
+      if bk then
+        for j = 1, #bk do
+          i += 1
+          list[i] = bk[j]
+          bk[j] = nil
+        end
+      end
+    end
+  end
   local function voxStep(n, t, cam)
-    if not voxTodo or t - voxSortT > 4 then
+    if not voxTodo then
       voxSortT = t
       local list = {}
       for cx = math.floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1 do
         for cz = math.floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1 do
-          if not voxOK[vkey(cx, cz)] then
-            local dx, dz = (cx + 0.5) * VCH - cam.X, (cz + 0.5) * VCH - cam.Z
-            list[#list + 1] = { cx, cz, dx * dx + dz * dz }
-          end
+          if not voxOK[vkey(cx, cz)] then list[#list + 1] = { cx, cz, 0 } end
         end
       end
-      table.sort(list, function(a, b) return a[3] < b[3] end)
+      voxOrder(list, cam)
       voxTodo = list
+      voxIdx = 1
+    elseif t - voxSortT > 4 then
+      voxSortT = t
+      voxOrder(voxTodo, cam)
       voxIdx = 1
     end
     local got = false
