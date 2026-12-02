@@ -144,17 +144,23 @@ function WtIcons.init(G)
     box.Parent = parent
     return box
   end
+  -- 上次给这个框上的颜色、透明度：一样就不再翻一遍子元素（小地图上每个点每帧都调；12-02 卡顿排查）
+  local lastCol, lastTr = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
   function G.unitGlyphColor(box, col, tr)
+    if lastCol[box] == col and (tr == nil or lastTr[box] == tr) then return end
     for _, f in ipairs(box:GetChildren()) do
       if f:IsA("Frame") then
         f.BackgroundColor3 = col
         if tr then f.BackgroundTransparency = tr end
       end
     end
+    lastCol[box] = col
+    if tr then lastTr[box] = tr end
   end
   -- 换兵种（小地图的点一直留着，车换了兵种就重画）
   function G.unitGlyphSet(box, cls, px, col)
     if box:GetAttribute("Cls") == cls then return box end
+    lastCol[box], lastTr[box] = nil, nil   -- 子元素重画了：颜色缓存作废
     for _, f in ipairs(box:GetChildren()) do f:Destroy() end
     box:SetAttribute("Cls", cls)
     for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
