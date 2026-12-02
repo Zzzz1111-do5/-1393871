@@ -265,6 +265,11 @@ function Armor.init(G)
       local old = table.remove(wrecks, 1)
       if old then G.removeEnt(old) end
     end
+    -- 12-02 用户「游戏内被干掉的载具10秒后消失」：残骸烧 10 秒就收走（原来整局留着当掩体）；试驾场、武器测试场的靶车也一样（到时候再来一辆）
+    task.delay((Config.Wt and Config.Wt.wreckKeep) or 10, function()
+      for i, x in ipairs(wrecks) do if x == e then table.remove(wrecks, i) break end end
+      pcall(G.removeEnt, e)
+    end)
   end
   -- 炮管的命中盒（用户 11-29「机炮和坦克炮和导弹是能打烂炮管的」）：车的命中盒是车体那么大的一个方块，伸出车体的那截炮管原来打不着——
   --   每辆有炮的车另放一根细长的方块顺着炮管（炮耳轴前 1.2 格到炮口；双联炮两根都包住），每帧跟着车、炮塔转角、炮管俯仰摆（G.onFrame）；
@@ -416,7 +421,7 @@ function Armor.init(G)
           if x == self then table.remove(vehicles, i) break end
         end
       end)
-      keepWreck(self)   -- 残骸整局留着（战雷：烧黑的车壳当掩体），不再 25 秒就收走
+      keepWreck(self)   -- 残骸烧 10 秒收走（12-02 用户「游戏内被干掉的载具10秒后消失」）
     end
     table.insert(vehicles, e)
     return e
