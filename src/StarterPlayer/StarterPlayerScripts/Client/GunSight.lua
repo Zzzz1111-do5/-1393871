@@ -117,8 +117,6 @@ function GunSight.new(G, sightFrame, gui)
   --   做法：一层层圆角矩形的描边（UIStroke 画在框外面），从清楚区的边往外一圈比一圈不透明（S 形曲线，看不出一道道环）；
   --   最外一圈描得很粗、纯黑，盖到屏幕边和四个角。窗口大小变了才重排。分划、读数的 ZIndex 在它上面（压着黑边的那截分划线跟着隐进黑里）
   --   进镜对焦（从糊到清楚 0.28 秒）、开炮那一下画面一糊（炮口冲击、镜子震）照旧
-  local NVIG = 22
-  local VIG = {}
   local function vigRing(tr, name)
     local f = Instance.new("Frame")
     f.Name = name or "Vig"
@@ -138,65 +136,41 @@ function GunSight.new(G, sightFrame, gui)
   end
   -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
   --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
-  local VIGE = {}
-  for i, rot in ipairs({ 0, 180, 90, 270 }) do   -- 左、右、上、下：渐变的 0 端在屏幕边上
-    local f = Instance.new("Frame")
-    f.Name = "VigG"
-    f.BackgroundColor3 = Color3.new(0, 0, 0)
-    f.BorderSizePixel = 0
-    f.ZIndex = 5
-    f.Parent = root
-    local g = Instance.new("UIGradient")
-    g.Rotation = rot
-    local kp = {}
-    for k = 0, 12 do
-      local x = k / 12   -- 0 屏幕边 → 1 清楚区的边
-      local op
-      if x <= 0.07 then op = 1
-      else
-        local u = 1 - (x - 0.07) / 0.93
-        op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15
-      end
-      kp[#kp + 1] = NumberSequenceKeypoint.new(x, 1 - op)
-    end
-    g.Transparency = NumberSequence.new(kp)
-    g.Parent = f
-    VIGE[i] = f
-  end
-  -- 防空瞄准镜的暗角是圆的、慢慢暗下去（12-02 用户：「周围的那个黑色也不是圆形啊也没有渐变啊」）：中间一大块清楚，
-  --   以屏幕中心为圆心一圈圈往外暗（40 圈，S 形曲线），左右两边、四个角最暗，上下边只暗一点（截图那样）
-  local NVIG_R = 40
+  -- 12-02 晚又说「改成圆形边框」：坦克瞄准镜也用圆的（中间一个圆的清楚区，边上一圈渐暗，外面全黑——像目镜），同防空镜那套圆环；
+  --   圆环两两重叠一倍宽（每一点都被相邻两圈盖住，各取一半的不透明度）：原来一圈挨一圈，抗锯齿在圈和圈之间留下细亮缝、看得出台阶
+  local NVIG_R = 48
   local VIGR = {}
   for i = 1, NVIG_R do
     local u = (i - 0.5) / NVIG_R
-    local r = vigRing(1 - 0.95 * (u * u * (3 - 2 * u)) ^ 1.1, "VigR")
+    local op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15   -- 这一圈那里要多黑（S 形）
+    local r = vigRing(math.sqrt(1 - op), "VigR")       -- 两圈叠着：各 1 − √(1 − op)，叠出来正好 op
     r.f.Visible = false
     VIGR[i] = r
   end
+  local vigOut = vigRing(0, "VigOut")   -- 坦克镜：圆外面全黑（盖到屏幕边、四个角）
+  vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp, round)
-    local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "")
+  local function layoutVig(vp, round)   -- round：防空镜（大、慢慢暗，上下边只暗一点）；不是：坦克镜（目镜那样的圆框）
+    local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
     if sig == vigSig then return end
     vigSig = sig
-    for _, f in ipairs(VIGE) do f.Visible = not round end
-    for _, v in ipairs(VIGR) do v.f.Visible = round == true end
-    if round then
-      local r0, band = vp.Y * 0.33, vp.Y * 0.74
-      local step = band / NVIG_R
-      for i, v in ipairs(VIGR) do
-        local d = 2 * (r0 + (i - 1) * step)
-        v.f.Size = UDim2.fromOffset(d, d)
-        v.c.CornerRadius = UDim.new(0.5, 0)
-        v.s.Thickness = step
-      end
-      return
+    local r0, band = vp.Y * 0.33, vp.Y * 0.74
+    if not round then r0, band = vp.Y * 0.40, vp.Y * 0.12 end
+    local step = band / NVIG_R
+    for i, v in ipairs(VIGR) do
+      local d = 2 * (r0 + (i - 1) * step)
+      v.f.Size = UDim2.fromOffset(d, d)
+      v.c.CornerRadius = UDim.new(0.5, 0)
+      v.s.Thickness = step * 2 + 0.5
+      v.f.Visible = true
     end
-    local H = vp.Y
-    local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（同原来：渐变 0.2 屏高 + 贴边纯黑一道）
-    VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
-    VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
-    VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
-    VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
+    vigOut.f.Visible = not round
+    if not round then
+      local d = 2 * (r0 + band)
+      vigOut.f.Size = UDim2.fromOffset(d, d)
+      vigOut.c.CornerRadius = UDim.new(0.5, 0)
+      vigOut.s.Thickness = math.max(vp.X, vp.Y)
+    end
   end
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"

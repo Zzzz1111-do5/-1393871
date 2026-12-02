@@ -374,7 +374,7 @@ local function hzFixed()
   for _, f in ipairs(hg and hg.hz or {}) do
     if f.Visible then
       n = n + 1
-      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 91) > 2   -- 12-02 晚横杠缩成 54～128 像素（「准星一带东西太挤」） then ok = false end
+      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 91) > 2 then ok = false end   -- 12-02 晚横杠缩成 54～128 像素（「准星一带东西太挤」）
     end
   end
   return n == 2 and ok, n

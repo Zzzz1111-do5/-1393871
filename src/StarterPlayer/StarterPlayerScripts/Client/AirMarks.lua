@@ -55,6 +55,9 @@ function AirMarks.init(G)
     st.Thickness = 1.6
     st.Color = RED
     st.Parent = box
+    local cr = Instance.new("UICorner")   -- 小红点模式时变圆（平时 0：方框、菱形）
+    cr.CornerRadius = UDim.new(0, 0)
+    cr.Parent = box
     local txt = Instance.new("TextLabel")
     txt.Name = "MarkText" .. i
     txt.AnchorPoint = Vector2.new(0.5, 0)
@@ -68,7 +71,7 @@ function AirMarks.init(G)
     txt.Text = ""
     txt.Visible = false
     txt.Parent = gui
-    return { box = box, stroke = st, txt = txt }
+    return { box = box, stroke = st, txt = txt, cr = cr }
   end
   for i = 1, MAX do pool[i] = mk(i) end
   -- 准星旁边的提示：「Y 锁定」
@@ -186,11 +189,17 @@ function AirMarks.init(G)
     local vp = cam.ViewportSize
     local lockEm = st.rdLock and st.rdLock.em or nil
     local selEm = st.rdSel
+    -- 选着什么弹就只标那一类（12-02 晚用户「用对空武器的时候雷达别显示对地的 对地的时候别拿对空的干扰我」）：
+    --   空空弹只标飞机，空地弹 / 制导炸弹只标地面目标；机炮、火箭弹、普通炸弹这些不是导弹的——飞机、地面都标，
+    --   只是一个红色小点（「或者空或地不是导弹类型时 用红色小点代替」），不写距离、型号
+    local wsel = st.wl and AD.W[st.wl[st.wi] or ""] or nil
+    local mode = (wsel and wsel.kind == "aam") and "air"
+      or ((wsel and (wsel.kind == "agm" or (wsel.kind == "bomb" and wsel.guided))) and "gnd") or "dot"
     -- 这一帧在画面里的：算屏幕位置、离准星的角度
     local vis = {}
     for _, c in ipairs(list) do
       local root = c.root
-      if root.Parent and c.em.Parent and c.em ~= lockEm then
+      if root.Parent and c.em.Parent and c.em ~= lockEm and not (mode == "air" and c.kind ~= "air") and not (mode == "gnd" and c.kind ~= "gnd") then
         local p = root.CFrame.Position
         local sp, on = cam:WorldToViewportPoint(p)
         if on and sp.Z > 0 and sp.X > 8 and sp.X < vp.X - 8 and sp.Y > 8 and sp.Y < vp.Y - 8 then
@@ -213,10 +222,23 @@ function AirMarks.init(G)
         local aim = c == aimC
         local sel = c.em == selEm
         local col = (c.vis and RED) or GRN
+        if mode == "dot" then   -- 小红点
+          local dsz = aim and 7 or 5
+          m.box.Size = UDim2.fromOffset(dsz, dsz)
+          m.box.Position = UDim2.fromOffset(c.sx, c.sy)
+          m.box.Rotation = 0
+          m.box.BackgroundColor3, m.box.BackgroundTransparency = RED, 0.05
+          m.cr.CornerRadius = UDim.new(0.5, 0)
+          m.stroke.Transparency = 1
+          m.box.Visible = true
+          if m.txt.Visible then m.txt.Visible = false end
+        else
         local size = (aim and 22) or (sel and 18) or 13
         m.box.Size = UDim2.fromOffset(size, size)
         m.box.Position = UDim2.fromOffset(c.sx, c.sy)
         m.box.Rotation = air and 45 or 0
+        m.box.BackgroundTransparency = 1
+        m.cr.CornerRadius = UDim.new(0, 0)
         m.stroke.Color = col
         m.stroke.Thickness = (aim or sel) and 2.2 or 1.6
         m.stroke.Transparency = aim and 0 or 0.12
@@ -227,6 +249,7 @@ function AirMarks.init(G)
         m.txt.TextColor3 = col
         m.txt.Position = UDim2.fromOffset(c.sx, c.sy + size * (air and 0.72 or 0.5) + 3)
         m.txt.Visible = true
+        end
         shown[#shown + 1] = { em = c.em, kind = c.kind, radar = c.radar, sel = sel, aim = aim, dist = c.dist, vis = c.vis }
       else
         if m.box.Visible then m.box.Visible = false end
@@ -235,7 +258,7 @@ function AirMarks.init(G)
     end
     -- 「Y 锁定」：这架飞机有雷达、还没锁着、准星对着的是敌机、雷达这一刻看得见它
     local showHint = false
-    if aimC and aimC.kind == "air" and st.rd and not lockEm and G.radarSees then
+    if mode ~= "dot" and aimC and aimC.kind == "air" and st.rd and not lockEm and G.radarSees then
       local okS, sees = pcall(G.radarSees, st, aimC.em)
       if okS and sees then
         showHint = true
