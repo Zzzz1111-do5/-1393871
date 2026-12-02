@@ -665,10 +665,16 @@ function HoggarFar.init(G)
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
   local TERR = nil
-  -- 读一小块体素（pcall 直接调它：每探一块不再现建一个闭包——开着流式加载时一帧要探十几块）
+  -- 读一小条体素（pcall 直接调它：每探一块不再现建一个闭包——开着流式加载时一帧要探十几块）。
+  --   从地面往下读 20 格（12-02）：原来只读地面附近几格，那里被炮弹、核弹炸出坑（坑底比地面低 5.5 / 14 格，Map.height 不知道有坑）就全是空气，
+  --   会当成「这块没送到 / 被卸了」、远处地形在坑上盖一块原高度的板——原来复查两分多钟一圈不显，镜头附近每帧查（voxNear）以后就会冒出来。
+  --   壳有 24 格厚（Map.SHELL）、坑挖不穿：往下读到坑底下面的壳。可是不能读到服务器后台写之前垫的那层薄底（World.lua underlay：
+  --   地图最低处往下 8 格，顶在 PLAIN − 8）——低洼处读到它会把没写的块当成写好了：下沿不低于它上面那一格
   local function readAt(x, z, h)
     TERR = TERR or workspace.Terrain
-    return TERR:ReadVoxels(Region3.new(V(x - 2, h - 1, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
+    local lo = max(h - 20, (Map.PLAIN or 12) - 8 + 4.5)   -- 换图时 PLAIN 跟着变：每次现取
+    if lo > h - 1 then lo = h - 1 end
+    return TERR:ReadVoxels(Region3.new(V(x - 2, lo, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
   end
   local function voxProbe(cx, cz)
     -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素

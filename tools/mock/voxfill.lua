@@ -165,6 +165,76 @@ do
   print(string.format("   卸掉以后 %.1f 秒（模拟，每秒 30 帧）那一片中间照真高度画上了（%d 格；体素区里本来照真高度画的 %d 格）", dt, #u, nT0))
   check(ok and dt < 6, string.format("镜头附近卸掉的块几秒内就垫上了（%.1f 秒；原来六千多块轮着查，轮一圈两分多钟）", dt))
 end
+
+print("⑦ 镜头附近一块整块被炸低 14 格（核爆坑那么深；Map.height 不知道有坑）：不能当成「被卸了」、在坑上盖一块原高度的板")
+do
+  local VD = C.hoggarFarVoxDone
+  local PL = C.Map.PLAIN or 12
+  -- 找镜头 (300, 300) 附近、取样点高出最低处 20 格以上的一块（低洼处见 ⑧）
+  local pick = nil
+  for r = 1, 6 do
+    for cx = 1 - r, 1 + r do
+      for cz = 1 - r, 1 + r do
+        if not pick and not (cx >= 9 and cx <= 11 and cz >= 0 and cz <= 2) then
+          local h = C.Map.height(cx * 256 + 224, cz * 256 + 224)
+          if h > PL + 24 then pick = { cx, cz, h } end
+        end
+      end
+    end
+  end
+  if pick then
+    local cx, cz, h = pick[1], pick[2], pick[3]
+    R.voxBoxes[cx * 100000 + cz] = { { cx * 256, -4000, cz * 256, cx * 256 + 256, h - 14, cz * 256 + 256 } }
+    local _, _, lost0 = VD()
+    R.run(4, 1 / 30)
+    settle()
+    local _, _, lost1 = VD()
+    local _, _, u = census(cx * 256 + 128, cz * 256 + 128)
+    local lid = 0
+    for _, x in ipairs(u) do if x.sunk == false then lid = lid + 1 end end
+    print(string.format("   块 (%d, %d)：取样点地面 %.0f、坑底 %.0f；四秒里查出「卸了」的 %d 块，坑上照真高度画的格子 %d", cx, cz, h, h - 14, lost1 - lost0, lid))
+    check(lost1 == lost0 and lid == 0, "炸低的块照旧当成在（没当成卸了，坑上没盖板）")
+    R.voxBoxes[cx * 100000 + cz] = { { cx * 256, -4000, cz * 256, cx * 256 + 256, 6000, cz * 256 + 256 } }
+  else
+    check(false, "镜头附近找不到取样点比最低处高 24 格以上的块")
+  end
+end
+
+print("⑧ 后台还在写地形：低洼处的块只垫了一层薄底（World.lua underlay：顶在最低处往下 8 格）——不能当成写好了")
+do
+  local PL = C.Map.PLAIN or 12
+  local pick = nil
+  for r = 1, 30 do
+    for cx = 1 - r, 1 + r do
+      for cz = 1 - r, 1 + r do
+        if not pick and (math.abs(cx - 1) == r or math.abs(cz - 1) == r) then
+          local x, z = cx * 256 + 224, cz * 256 + 224
+          if x > CORE.x0 + 256 and x < CORE.x1 - 256 and z > CORE.z0 + 256 and z < CORE.z1 - 256 then
+            local h = C.Map.height(x, z)
+            if h < PL + 16 then pick = { cx, cz, h } end
+          end
+        end
+      end
+    end
+  end
+  if pick then
+    local cx, cz, h = pick[1], pick[2], pick[3]
+    -- 镜头挪到这一块上空（贴着 VOX_D 以内看），这一块只剩垫底那层
+    camAt = R.CFrame.lookAt(V3(cx * 256 + 128 - 600, 1500, cz * 256 + 128 - 600), V3(cx * 256 + 128, h, cz * 256 + 128))
+    R.workspace:SetAttribute("TerrainBusy", true)
+    R.voxBoxes[cx * 100000 + cz] = { { cx * 256, PL - 12, cz * 256, cx * 256 + 256, PL - 8, cz * 256 + 256 } }
+    R.run(4, 1 / 30)
+    settle()
+    local _, _, u = census(cx * 256 + 224, cz * 256 + 224)
+    local tru = 0
+    for _, x in ipairs(u) do if x.sunk == false then tru = tru + 1 end end
+    print(string.format("   块 (%d, %d)：取样点地面 %.0f（最低处 %d）；只有垫底那层时上面照真高度画的格子 %d / %d", cx, cz, h, PL, tru, #u))
+    check(#u >= 1 and tru == #u, "只垫了底的块当成没写好、照真高度垫着（" .. tru .. " / " .. #u .. "）")
+    R.workspace:SetAttribute("TerrainBusy", nil)
+  else
+    print("   （交战区里找不到取样点低于最低处 + 16 的块，这一项不测）")
+  end
+end
 C.streaming = false
 
 local errs = R.errors or {}
