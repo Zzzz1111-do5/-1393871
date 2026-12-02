@@ -132,19 +132,23 @@ function WtFlight.init(G)
   end
   local nRows = 0
   local heliMode = false   -- 直升机：参数表挪到画面中间偏左、一律绿色（用户 11-30 照战雷直升机的截图）
+  -- 每帧都要填一遍参数表（十几行 × 4 格）：只在值变了时才写——原来每帧写两百多次 Text / TextColor3 / Visible（12-02 卡顿排查）
+  local function setT(l, v) if l.Text ~= v then l.Text = v end end
+  local function setC(l, v) if l.TextColor3 ~= v then l.TextColor3 = v end end
+  local function setV(l, v) if l.Visible ~= v then l.Visible = v end end
   local function put(mk, lab, val, ext, labCol, valCol)
     nRows += 1
     local r = row(nRows)
-    r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = mk or "", lab or "", val or "", ext or ""
+    setT(r.mk, mk or "") setT(r.lab, lab or "") setT(r.val, val or "") setT(r.ext, ext or "")
     local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
     if heliMode and valCol == TXT then valCol = nil end
-    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or dl, valCol or dv, valCol or dv
-    r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = true, true, true, true
+    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, valCol or dv)
+    setV(r.mk, true) setV(r.lab, true) setV(r.val, true) setV(r.ext, true)
   end
   local function gap()
     nRows += 1
     local r = row(nRows)
-    r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = "", "", "", ""
+    setT(r.mk, "") setT(r.lab, "") setT(r.val, "") setT(r.ext, "")
   end
   W.rows = rows
 
@@ -579,7 +583,7 @@ function WtFlight.init(G)
     if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
-      r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = false, false, false, false
+      setV(r.mk, false) setV(r.lab, false) setV(r.val, false) setV(r.ext, false)
     end
 
     -- ② 机头 ⊕、导弹的大圈小圈
@@ -906,13 +910,16 @@ function WtFlight.init(G)
       local off = h - hdg
       local x = TAPE_W / 2 + off / TAPE_DEG * (TAPE_W / 2)
       local hh = (h % 360 + 360) % 360
-      mk.l.Visible = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
-      mk.tk.Visible = mk.l.Visible
-      if mk.l.Visible then
-        mk.l.Position = UDim2.fromOffset(x, 0)
-        mk.tk.Position = UDim2.fromOffset(x, 15)
-        mk.l.Text = CARD[hh] or tostring(hh)
-        mk.l.TextColor3 = CARD[hh] and HUD or TXT
+      local on = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
+      setV(mk.l, on) setV(mk.tk, on)
+      if on then
+        if mk.x ~= x then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
+          mk.x = x
+          mk.l.Position = UDim2.fromOffset(x, 0)
+          mk.tk.Position = UDim2.fromOffset(x, 15)
+        end
+        setT(mk.l, CARD[hh] or tostring(hh))
+        setC(mk.l, CARD[hh] and HUD or TXT)
       end
     end
     local contacts = G.airRadarContacts and G.airRadarContacts() or {}   -- Radar.lua（Hud.lua 的 G.radarContacts 是小地图那份）
@@ -1024,8 +1031,8 @@ function WtFlight.init(G)
       place(ti, math.pi, R0 * 0.42, ((t * 4) % 1 < 0.6) and "MSL" or "", RED, "solid")
     end
     for i = ti + 1, #rwrTags do
-      rwrTags[i].Visible = false
-      for _, dsh in ipairs(rwrLines[i]) do dsh.Visible = false end
+      setV(rwrTags[i], false)
+      for _, dsh in ipairs(rwrLines[i]) do setV(dsh, false) end
     end
     for id, th in pairs(threats) do
       if not th.lock or t - th.lock > 5 then threats[id] = nil end

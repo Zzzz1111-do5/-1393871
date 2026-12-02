@@ -7,6 +7,7 @@
 --   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
 --   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
 return function(ctx)
+	-- 12-02：流式加载关掉（用户「要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」「放弃之前所有包袱」）——下面是 12-01 打开时的说明，留着备查
 	-- 12-01（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：流式加载重新打开、范围调大。
 	--   11-29「能不能不做流式优化」那次插件把它关了；现在一张图 65 公里、东西多，全收到本机太卡。
 	--   这几项游戏脚本改不了，插件在编辑状态下能改：
@@ -26,21 +27,16 @@ return function(ctx)
 				pcall(function() now = workspace[k] end)
 				if now == v then table.insert(changed, k) else table.insert(failed, k .. " = " .. show) end
 			end
-			set("StreamingEnabled", true, "勾上")
-			set("StreamingMinRadius", 2048, "2048")
-			set("StreamingTargetRadius", 8192, "8192")
-			for _, kv in ipairs({ { "ModelStreamingBehavior", "Improved" }, { "StreamOutBehavior", "Opportunistic" }, { "StreamingIntegrityMode", "Disabled" } }) do
-				local okE, e = pcall(function() return Enum[kv[1]][kv[2]] end)
-				if okE and e then set(kv[1], e, kv[2]) end
-			end
+			-- 12-02 关掉（用户「要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」；见 tools/build_rbxlx.py 同一处）
+			set("StreamingEnabled", false, "取消勾选")
 			if #failed > 0 then
-				warn("[全面大战场] 流式加载这几项没改动：资源管理器里点 Workspace，属性面板里改成 " .. table.concat(failed, "、") .. "，再保存（⌘S / Ctrl+S）")
+				warn("[全面大战场] 流式加载没关掉：资源管理器里点 Workspace，属性面板里把 " .. table.concat(failed, "、") .. "，再保存（⌘S / Ctrl+S）")
 			end
 			if #changed > 0 then
-				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOn") end)
-				print("[全面大战场] 更新包：流式加载打开了（最小半径 2048 格、目标半径 8192 格；改了 " .. table.concat(changed, "、") .. "）。记得保存（⌘S / Ctrl+S）")
+				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingOff") end)
+				print("[全面大战场] 更新包：流式加载关掉了（地图一次收全，飞机不再看见没加载的区块）。记得保存（⌘S / Ctrl+S）")
 			elseif #failed == 0 then
-				print("[全面大战场] 流式加载已经开着（最小半径 2048 格、目标半径 8192 格）")
+				print("[全面大战场] 流式加载已经关着")
 			end
 		end
 	end

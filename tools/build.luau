@@ -116,7 +116,8 @@ end
 local ws = game:GetService("Workspace")
 -- 11-29 用户「能不能不做流式优化」：关掉（进游戏一次下载整张图，不再走到哪加载到哪）。下面几项半径之类关着时不起作用，留着——想开回来只改这一行
 -- 12-01 用户「把流逝加载开开 然后范围调大」：重新打开（11-29 关过），最小 2048 格、目标 8192 格（同 tools/studio/PluginTasks.lua）
-ws.StreamingEnabled = true
+-- 12-02 再关掉（用户「要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」）：见 tools/build_rbxlx.py 同一处
+ws.StreamingEnabled = false
 ws.StreamingMinRadius = 2048
 ws.StreamingTargetRadius = 8192
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)
