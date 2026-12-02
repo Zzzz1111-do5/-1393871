@@ -382,23 +382,65 @@ function AirHud.init(G)
     b.short = label(b.box, "", UD2(1, -4, 0, 14), UD2(0.5, 0, 0.5, -5), 10, METAL_ICON, BOLD, V2(0.5, 0.5))
     b.cnt = label(b.box, "", UD2(1, -4, 0, 12), UD2(1, -3, 1, -2), 11, TXT, BOLD, V2(1, 1), Enum.TextXAlignment.Right)
     b.cnt.Name = "Count"
+    -- 功能格（起落架、雷达、吊舱……，FuncIcons.lua）：格子下沿写功能名，图标是画出来的
+    b.lab = label(b.box, "", UD2(1, -2, 0, 11), UD2(0.5, 0, 1, -2), 9, METAL_ICON, BOLD, V2(0.5, 1))
+    b.lab.Name = "FuncName"
+    b.lab.Visible = false
     return b
   end
+  -- 12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
+  --   武器格、热诱弹后面接着这架飞机的功能格（起落架、减速板、雷达、吊舱、悬停、夜视、轰炸镜、跟踪导弹、地图、跳伞……
+  --   G.FUNC_KEYS.air），一格一个画出来的图标 + 按键 + 名字；开着的（起落架放下、雷达开机……）那格绿框。屏幕窄放不下整排缩小
+  local barScale = Instance.new("UIScale")
+  barScale.Parent = A.bar
+  local FN_GAP = 10   -- 武器组和功能组之间多空一点
   function A.barStep(items, show)
     A.bar.Visible = show and #items > 0
     if not A.bar.Visible then return end
     local n = #items
     while #A.slots < n do A.slots[#A.slots + 1] = slotBtn(#A.slots + 1) end
-    if A.barN ~= n then
-      A.barN = n
-      A.bar.Size = UDim2.fromOffset(n * (SLOT + 4) - 4, SLOT + 20)
+    local nW = 0
+    for i = 1, n do if not items[i].fn then nW = i end end
+    if A.barN ~= n or A.barNW ~= nW then
+      A.barN, A.barNW = n, nW
+      local x = 0
       for i, b in ipairs(A.slots) do
         b.box.Visible = i <= n
-        b.box.Position = UD2(0, (i - 1) * (SLOT + 4), 1, 0)
+        if i <= n then
+          if i == nW + 1 and nW > 0 then x += FN_GAP end
+          b.box.Position = UD2(0, x, 1, 0)
+          x += SLOT + 4
+        end
       end
+      A.bar.Size = UDim2.fromOffset(math.max(0, x - 4), SLOT + 20)
     end
+    barScale.Scale = math.min(1, (cam.ViewportSize.X * 0.96) / math.max(1, A.bar.Size.X.Offset))
     for i = 1, n do
       local it, b = items[i], A.slots[i]
+      if it.fn then   -- 功能格
+        local on = it.on == true
+        b.key.Text = it.key
+        b.cnt.Text = ""
+        b.box:SetAttribute("Wid", "fn:" .. it.fn)
+        b.box:SetAttribute("Sel", on)
+        b.st.Color, b.st.Thickness, b.st.Transparency = on and HOLO or WHITE, on and 2 or 1, on and 0 or 0.72
+        b.box.BackgroundColor3 = on and RGB(26, 60, 36) or RGB(16, 20, 24)
+        b.icon.Visible, b.short.Visible = false, false
+        if b.fnName ~= it.fn then
+          if b.fni then b.fni:Destroy() end
+          b.fni = G.funcIcon and G.funcIcon(b.box, it.fn, SLOT - 22) or nil
+          if b.fni then b.fni.Position = UD2(0.5, 0, 0.5, -4) end
+          b.fnName = it.fn
+        end
+        if b.fni then
+          b.fni.Visible = true
+          G.funcIconColor(b.fni, on and WHITE or METAL_ICON, on and 0 or 0.1)
+        end
+        b.lab.Text, b.lab.Visible = it.label or "", true
+        b.lab.TextColor3 = on and WHITE or METAL_ICON
+      else   -- 武器格、热诱弹
+      if b.fni then b.fni.Visible = false end
+      b.lab.Visible = false
       local sel = it.sel == true
       local empty = (it.n or 0) <= 0
       b.key.Text = it.key
@@ -425,62 +467,8 @@ function AirHud.init(G)
       b.icon.Visible = ok
       b.short.Visible = not ok
       if not ok then b.short.Text = it.flare and "X" or T("aw." .. it.wid) end
+      end
     end
-  end
-
-  -- 动作栏上面一排「按键 + 功能」（12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能」；KeyStrip.lua）：
-  --   动作栏只有武器和热诱弹，其余按键（起落架、减速板、雷达、吊舱、悬停、夜视、轰炸镜、跟踪导弹……）这里按这架飞机真有的列出来
-  A.keys = G.newKeyStrip and G.newKeyStrip(gui) or nil
-  A.keyAD = nil
-  local function airKeysStep(st, info, show)
-    local K = A.keys
-    if not K then return end
-    if not show or not st or not st.d then K.frame.Visible = false return end
-    local d = st.d
-    local jet = d.kind == "jet"
-    local L = G.L or function(zh) return zh end
-    local it = {}
-    local function add(k, zh, en, on) it[#it + 1] = { k, L(zh, en), on == true } end
-    local hasBomb, hasMsl = false, false
-    A.keyAD = A.keyAD or require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))
-    for _, wid in ipairs(st.wl or {}) do
-      local w = A.keyAD.W[wid]
-      if w and w.kind == "bomb" then hasBomb = true end
-      if w and (w.kind == "aam" or w.kind == "agm" or w.kind == "rkt") then hasMsl = true end
-    end
-    if hasMsl or hasBomb then add("F", "发射 / 投弹", "Fire / release") end
-    if jet then
-      add("G", "起落架", "Gear", (st.gearWant or 0) > 0.5)
-      add("B", "减速板 / 刹车", "Airbrake", st.c ~= nil and st.c.brk == 1)
-      add("T", "迎角限制", "AoA limit")
-      add("K", "键盘 / 鼠标飞行", "Kb / mouse flight")
-    else
-      add("H", "悬停", "Hover", st.hover == true)
-    end
-    add("Y", "锁定", "Lock")
-    add("R", "换目标", "Next target")
-    if st.rd then
-      add("0", "雷达开关", "Radar on/off", G.radarOn and G.radarOn() == true)
-      add("8", "雷达模式", "Radar mode")
-      add("7", "雷达量程", "Radar range")
-      add("9", "扫描方式", "Scan pattern")
-    end
-    add("P", "光电吊舱", "Targeting pod", st.eo == true)
-    add("N", "夜视 / 热成像", "NV / thermal", G.nvgOn and G.nvgOn() == true)
-    if jet and hasBomb then
-      add("F7", "轰炸瞄准镜", "Bombsight", st.bsight == true)
-      add("Shift+B", "投弹数量", "Release qty")
-    end
-    add("J", "抛副油箱", "Drop tanks")
-    if G.mslFollowAvail and G.mslFollowAvail() then add("L", "跟踪导弹", "Follow missile", G.mslFollowing and G.mslFollowing() == true) end
-    add("C", "自由看", "Free look")
-    add("M", "大地图", "Map")
-    add("Space", jet and "跳伞" or "下飞机", jet and "Bail out" or "Exit")
-    local vp = cam.ViewportSize
-    K.set(it, vp.X * 0.86)
-    -- 摆在动作栏（A.bar）正上方；动作栏没出来时贴底
-    local barH = A.bar.Visible and (A.bar.Size.Y.Offset + 6) or 0
-    K.frame.Position = UD2(0.5, 0, 1, -12 - barH)
   end
 
   ---------------------------------------------------------------- 热成像（白热）
@@ -747,11 +735,15 @@ function AirHud.init(G)
       A.card.Visible = not pilot
       root.Visible = false
       A.hexBar.Visible = false
-      A.barStep(items, pilot and not mobile)   -- 战雷式：正下方一排动作栏
-      do   -- 动作栏上面一排按键 + 功能（出错不拖累平显）
-        local okK, errK = pcall(airKeysStep, st, info, pilot and not mobile and not st.eo and not st.bsight)
-        if not okK and G.showError then G.showError("按键栏：" .. tostring(errK)) end
+      local all = items
+      if pilot and not mobile and G.FUNC_KEYS and not st.eo and not st.bsight then   -- 武器格后面接着功能格（同一排）
+        local okF, fk = pcall(G.FUNC_KEYS.air, st)
+        if okF and fk and #fk > 0 then
+          all = table.clone(items)
+          for _, f in ipairs(fk) do all[#all + 1] = f end
+        end
       end
+      A.barStep(all, pilot and not mobile)   -- 战雷式：正下方一排动作栏
       hsg.Enabled = false
       A.boreFall.Visible = false
       A.lock.Visible, A.seek.Visible, A.leadLine.Visible, A.aim.Visible = false, false, false, false
@@ -759,14 +751,12 @@ function AirHud.init(G)
     else
       A.card.Visible = true
       A.bar.Visible = false
-      if A.keys then A.keys.frame.Visible = false end
     end
   end
 
   -- 光电吊舱、无人机画面：这一套收起来（热成像也先让开，出来再开）
   function G.airHudOff()
     if gui.Enabled then gui.Enabled = false end
-    if A.keys then A.keys.frame.Visible = false end
     hsg.Enabled = false
     irApply(false)
     if G.wtFlightOff then G.wtFlightOff() end

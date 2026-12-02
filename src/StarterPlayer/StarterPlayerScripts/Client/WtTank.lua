@@ -308,39 +308,6 @@ function WtTank.init(G)
   BAR.Name = "WtAmmoBar"
   local barScale = Instance.new("UIScale")
   barScale.Parent = BAR
-  -- 动作栏上面一排「按键 + 功能」（12-03 用户「载具工具列表显示不全 … 包括坦克aa车」；KeyStrip.lua）：
-  --   格子里只有武器和烟幕、维修、望远镜、侦察、炮击；瞄准镜、光电、倍率、测距 / 选目标、换弹 / 锁定、表尺、雷达、透视、地图、下车、回机库列在这一排
-  local KS = G.newKeyStrip and G.newKeyStrip(BAR) or nil
-  if KS then KS.frame.Position = UD2(0, 0, 0, -6) end
-  local function tankKeys(st)
-    local L = G.L or function(zh) return zh end
-    local aa = G.aaFcsActive ~= nil and G.aaFcsActive() == true
-    local it = {}
-    local function add(k, zh, en, on) it[#it + 1] = { k, L(zh, en), on == true } end
-    add("Shift", "瞄准镜", "Sight", st.sight == true)
-    add("V", "光电模式", "Optics mode")
-    add("Z", "倍率", "Zoom")
-    if aa then
-      local pw = G.aaRadarPower and G.aaRadarPower()
-      add("R", "雷达选目标", "Radar target")
-      add("Q", "锁定", "Lock")
-      if pw ~= nil then
-        add("0", "雷达开关", "Radar on/off", pw == "on")
-        add("P", "雷达量程", "Radar range")
-      end
-    else
-      add("R", "测距", "Rangefinder")
-      add("Q", "换弹种", "Next shell")
-      add("PgUp/PgDn", "表尺", "Sight range")
-    end
-    add("X", "透视（按住）", "X-ray (hold)")
-    add("B", "大地图", "Map")
-    local plow = st.em and st.em:GetAttribute("Plow")
-    if plow ~= nil then add("J", "扫雷犁", "Mine plow", plow == true) end
-    add("F", "下车", "Exit")
-    add("H", "长按回机库", "Hold: hangar")
-    return it
-  end
   local dividers = {}
   local function divider(k)
     local dv = dividers[k]
@@ -591,14 +558,19 @@ function WtTank.init(G)
     local em = st and st.em
     local nAm = em and em:GetAttribute("ModAmmo")
     local aml = em and em:GetAttribute("AmL")
-    if lastBuild.d == d and lastBuild.nAm == nAm and lastBuild.aml == aml and lastBuild.em == em and slotKey then return slotDef end
-    lastBuild.d, lastBuild.nAm, lastBuild.aml, lastBuild.em = d, nAm, aml, em
+    local fnTag = tostring(G.aaFcsActive ~= nil and G.aaFcsActive() == true) .. tostring(em and em:GetAttribute("Plow") ~= nil)
+      .. tostring(G.aaRadarPower ~= nil and G.aaRadarPower() ~= nil)
+    if lastBuild.d == d and lastBuild.nAm == nAm and lastBuild.aml == aml and lastBuild.em == em and lastBuild.fn == fnTag and slotKey then return slotDef end
+    lastBuild.d, lastBuild.nAm, lastBuild.aml, lastBuild.em, lastBuild.fn = d, nAm, aml, em, fnTag
     nAm = (type(nAm) == "number") and math.max(1, nAm) or nil
     local car = carriedOf(em)
     local carKeys = {}
     for k in pairs(car or {}) do table.insert(carKeys, k) end
     table.sort(carKeys)
-    local key = d.id .. ":" .. table.concat(d.weapons or {}, ",") .. ":" .. tostring(nAm) .. ":" .. table.concat(carKeys, "+")
+    local fnList = G.FUNC_KEYS and G.FUNC_KEYS.tank(st) or {}
+    local fnSig = {}
+    for i, fk in ipairs(fnList) do fnSig[i] = fk.fn .. "=" .. fk.key end
+    local key = d.id .. ":" .. table.concat(d.weapons or {}, ",") .. ":" .. tostring(nAm) .. ":" .. table.concat(carKeys, "+") .. ":" .. table.concat(fnSig, ",")
     if slotKey == key then return slotDef end
     slotKey = key
     slotDef = {}
@@ -636,6 +608,12 @@ function WtTank.init(G)
     table.insert(slotDef, { k = "bino", icon = "bino", keyTxt = "C" })   -- 车长望远镜（用户 11-27，Drive / GunSight）
     if d.cat == "apc" or d.cat == "aa" then table.insert(slotDef, { k = "scout", icon = "scout", keyTxt = "G" }) end   -- 轻型车才能侦察（战雷）
     if d.cat ~= "aa" then table.insert(slotDef, { k = "arty", icon = "arty", keyTxt = "K" }) end   -- 防空车不能叫火炮
+    -- 12-03 用户「载具工具列表显示不全 … 包括坦克aa车」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
+    --   工具格后面接着这辆车的其余功能（瞄准镜、光电、倍率、测距 / 选目标、换弹 / 锁定、表尺、雷达、透视、地图、扫雷犁、下车、回机库：
+    --   G.FUNC_KEYS.tank），一格一个画出来的图标（FuncIcons.lua）、左上按键、左下名字；开着的那格亮框
+    for _, fk in ipairs(fnList or {}) do
+      table.insert(slotDef, { k = "fn", fn = fk.fn, keyTxt = fk.key, tag = fk.label })
+    end
     for i = #slots + 1, #slotDef do newSlot(i) end
     -- 排：主炮弹 | 机枪 / 其他武器 | 工具，组间各空 10 像素、中间一道细线
     local x, prevG, nDiv = 0, nil, 0
@@ -644,8 +622,8 @@ function WtTank.init(G)
       local sd = slotDef[i]
       s.f.Visible = sd ~= nil
       if sd then
-        local grp = (sd.k == "am") and 1 or ((sd.k == "w") and 2 or 3)
-        local wide = grp ~= 3
+        local grp = (sd.k == "am") and 1 or ((sd.k == "w") and 2 or ((sd.k == "fn") and 4 or 3))
+        local wide = grp == 1 or grp == 2   -- 弹种 / 武器宽格；工具、功能窄格
         if prevG and grp ~= prevG then
           local edge = x - GAP
           nDiv += 1
@@ -737,6 +715,7 @@ function WtTank.init(G)
   local retried = {}  -- [格子 key] = true：用不了 EditableImage 时，换到这辆车只再试一次
   -- 这一格可能用到的图：弹种 / 武器一张，工具格一张（维修那格起火时换灭火器：两张都要）；没有图返回 nil
   local function picNames(sd)
+    if sd.k == "fn" then return {} end   -- 功能格：图标是画出来的（FuncIcons），不要写实图
     if sd.k == "am" then
       local n = G.ammoPicName("ammo", sd.am)
       return n and { n } or nil
@@ -838,9 +817,14 @@ function WtTank.init(G)
       end
     end
   end
+  local fnOn = {}
   local function stepBar(st, I)
     local d = st.d
     local def = buildSlots(d, st)
+    table.clear(fnOn)
+    if G.FUNC_KEYS then   -- 功能格这一帧开着没有（瞄准镜、雷达、扫雷犁……）
+      for _, fk in ipairs(G.FUNC_KEYS.tank(st)) do if fk.on then fnOn[fk.fn] = true end end
+    end
     local f = st.fcs
     local em = st.em
     local fire = em and em:GetAttribute("WtF") == true
@@ -914,6 +898,9 @@ function WtTank.init(G)
           fillK, timeTxt = 1 - left / 45, string.format("%ds", math.ceil(left))
         end
         cnt = ""
+      elseif sd.k == "fn" then   -- 功能格：开着的（瞄准镜、雷达开机、扫雷犁放下）亮框
+        cnt = ""
+        sel = fnOn[sd.fn] == true
       elseif sd.k == "scout" then
         cnt = ""
       elseif sd.k == "bino" then   -- 望远镜开着：这格选中
@@ -933,7 +920,7 @@ function WtTank.init(G)
       end
       local low = tot and caps and caps[capKey] and caps[capKey] > 0 and tot <= caps[capKey] * 0.2
       -- 图：写实渲染图（AmmoPics，整排解好了才出）；打空了换去色的（还没解好先用彩色的）；整排退回时单色剪影
-      local showPic = row.state == "ok"
+      local showPic = row.state == "ok" and sd.k ~= "fn"
       if showPic then
         local ns = row.names and row.names[i]
         local pname = ns and ((sd.k == "fix" and fire) and ns[2] or ns[1]) or nil
@@ -955,9 +942,26 @@ function WtTank.init(G)
           showPic = false
         end
       end
-      local showIcon = row.state == "fallback"
+      local showIcon = row.state == "fallback" and sd.k ~= "fn"
       put(c, "imgV", s.img, "Visible", showPic)
       put(c, "icV", s.ic, "Visible", showIcon)
+      if sd.k == "fn" then   -- 画出来的图标：换了功能才重画；开着白、平时灰
+        if s.fnName ~= sd.fn then
+          if s.fni then s.fni:Destroy() end
+          s.fni = G.funcIcon and G.funcIcon(s.f, sd.fn, 30) or nil
+          if s.fni then
+            s.fni.Position = UD2(0, 30, 0, IMG_Y + IMG_H / 2)
+            s.fni.ZIndex = 2
+          end
+          s.fnName = sd.fn
+        end
+        if s.fni then
+          s.fni.Visible = true
+          G.funcIconColor(s.fni, sel and TH.C.TEXT or MUTE, 1 - (1 - (sel and 0 or 0.15)) * fa)
+        end
+      elseif s.fni and s.fni.Visible then
+        s.fni.Visible = false
+      end
       if showIcon and s.kind ~= ic then
         s.kind = ic
         icon(s.ic, ic)
@@ -1024,7 +1028,7 @@ function WtTank.init(G)
       if ready then put(c, "rdyT", s.rdy, "BackgroundTransparency", A(0)) end
       -- 左下类型：每一格都写（用户 11-28「目前局内我分辨不出来弹种」：原来只写选中那格，别的格子只有图，几种弹的图看着差不多）——
       --   选中那格白字，别的灰字；主炮坏了跟发数一样变暗。右下：冷却秒数
-      local tagOn = s.tag.Text ~= "" and (sel or sd.k == "am" or sd.k == "w")
+      local tagOn = s.tag.Text ~= "" and (sel or sd.k == "am" or sd.k == "w" or sd.k == "fn")
       put(c, "tagV", s.tag, "Visible", tagOn)
       if tagOn then
         put(c, "tagC", s.tag, "TextColor3", (dmg and sd.k == "am") and FAINT or (sel and TH.C.TEXT or MUTE))
@@ -1370,15 +1374,6 @@ function WtTank.init(G)
     local ok, err = pcall(stepBar, st, I)
     if not ok and G.showError then G.showError("战雷弹药栏：" .. tostring(err)) end
     layout()   -- 弹药栏排好（这辆车几格）以后再定大小、位置
-    if KS then   -- 按键 + 功能那一排：贴在弹药栏正上方，跟着它缩放；一行最宽屏幕的 86%（按缩放以前的像素）
-      local okK, errK = pcall(function()
-        local sc = math.max(0.3, barScale.Scale)
-        KS.set(tankKeys(st), cam.ViewportSize.X * 0.86 / sc)
-        local w = KS.frame.Size.X.Offset
-        KS.frame.Position = UD2(0, BAR.Size.X.Offset / 2 - w / 2, 0, -6 - KS.frame.Size.Y.Offset)
-      end)
-      if not okK and G.showError then G.showError("按键栏：" .. tostring(errK)) end
-    end
     ok, err = pcall(stepDI, st)
     if not ok and G.showError then G.showError("战雷损伤图：" .. tostring(err)) end
   end

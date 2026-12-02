@@ -42,6 +42,10 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-03 F 第六十四包（功能格并进武器那一排、每格一个图标；和第六十三包比只换游戏文件）
+    · 第六十三包那排单独的文字小格去掉了：所有功能都接在动作栏武器格（坦克、防空车是烟幕 / 维修 / 望远镜那几格）后面，同一排，
+      一格一个图标（起落架画轮子、雷达画扫描屏、吊舱画摄像头、地图画折页……白色剪影）+ 左上按键 + 名字；开着的那格亮框；
+      放不下整排自动缩小
   12-03 E 第六十三包（动作栏上面加一排按键 + 功能；和第六十二包比只换游戏文件）
     · 开飞机、直升机、坦克、防空车时，动作栏正上方多一排小格：左边按键、右边功能，按这辆车真有的列（放不下自动换行）；
       开着的（起落架放下、减速板、悬停、雷达开机、光电吊舱、夜视、轰炸镜、跟踪导弹、瞄准镜、扫雷犁……）那格变绿
