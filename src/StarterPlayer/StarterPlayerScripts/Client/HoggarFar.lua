@@ -589,10 +589,13 @@ function HoggarFar.init(G)
     local dz = (cell.k + 0.5) * c - P.Z
     return dx * dx + dz * dz
   end
+  -- 等着收的格子单独记一张表（12-02 卡顿排查：原来 reap 每帧把七圈加远场全部格子——六千来个——翻一遍找它们，飞着几乎一直有等着收的）
+  local dyingSet = {}
   local function kill(cell)
     if not cell.dying then
       cell.dying = now()
       st.nDying += 1
+      dyingSet[cell] = true
     end
   end
 
@@ -779,6 +782,7 @@ function HoggarFar.init(G)
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
+          dyingSet[cell] = nil
         end
         local mb = maskOf(cell.i, cell.k)
         if w ~= cell.sunk or mb ~= (cell.mb or 0) or (force and mb ~= 0) then
@@ -831,6 +835,7 @@ function HoggarFar.init(G)
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
+          dyingSet[cell] = nil
         end
         if w ~= cell.sunk then
           cell.sunk = w
@@ -957,17 +962,32 @@ function HoggarFar.init(G)
     local cc = lv[cell.L + 1].cells[ck(cell.i // 2, cell.k // 2)]
     return cc ~= nil and cc.built == true and not cc.dying
   end
+  local byL = {}   -- reap 用：等着收的按圈分开，照原来的先后（细的圈先）一圈圈看——收不收要看上下两圈的格子在不在
   local function reap(force)
     if st.nDying <= 0 then return end
     local t = now()
     for L = 1, FL do
+      local b = byL[L]
+      if b then table.clear(b) else byL[L] = {} end
+    end
+    for cell in pairs(dyingSet) do
+      if cell.dying then
+        local b = byL[cell.L]
+        b[#b + 1] = cell
+      else
+        dyingSet[cell] = nil
+      end
+    end
+    for L = 1, FL do
       local cells = lv[L].cells
-      for key, cell in pairs(cells) do
-        local age = cell.dying and (t - cell.dying)
-        if age and (force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell)))) then
+      for _, cell in ipairs(byL[L]) do
+        local age = t - cell.dying
+        if force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell))) then
           if cell.queued then cell.dead = true end
           cellRelease(cell)
-          cells[key] = nil
+          local key = ck(cell.i, cell.k)
+          if cells[key] == cell then cells[key] = nil end
+          dyingSet[cell] = nil
           st.nDying -= 1
         end
       end
@@ -1276,6 +1296,7 @@ function HoggarFar.init(G)
     end
     table.clear(st.queue)
     st.nDying = 0
+    table.clear(dyingSet)
     flush()
   end
   -- 远处地形这会儿在画（战场 / 训练场、有高度函数）：Scenery.lua 的远海 / 远处平地那一圈就不摆了（整个压在这里底下，看不见）
