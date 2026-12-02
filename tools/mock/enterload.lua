@@ -133,7 +133,7 @@ local function sortie(key, name)
   T.runUntil(function() return P.vehicle ~= nil end, 30, 0.05)
   out.veh = P.vehicle
   local t1 = R.clock()
-  T.runUntil(function() return not guiOn() end, 10, 0.05)
+  T.runUntil(function() return not guiOn() end, 16, 0.05)
   out.lift = R.clock() - t1
   out.off = not guiOn()
   out.actAtLift = far().act
@@ -270,7 +270,7 @@ enoughSp()
 T.act("deployVeh", key1)
 local okAgain = T.runUntil(function() return P.alive and P.vehicle ~= nil end, 60, 0.05)
 check(okAgain, "再点一次照常出得来")
-T.runUntil(function() return not guiOn() end, 10, 0.05)
+T.runUntil(function() return not guiOn() end, 16, 0.05)
 check(not guiOn(), "加载画面掀开了")
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()

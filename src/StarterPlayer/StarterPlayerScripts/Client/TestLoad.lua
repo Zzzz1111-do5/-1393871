@@ -22,10 +22,13 @@ local RS = game:GetService("ReplicatedStorage")
 
 local TestLoad = {}
 
-local SETTLE_MIN, SETTLE_MAX, QUIET_MAX = 0.5, 4, 45
+-- 12-03 用户「增加进入地图和测试场的时间 等他加载」：各项都放宽——坐进车以后至少 2.5 秒、最多 12 秒（原来 0.5 / 4），
+--   进图前至少 3 秒、都好了再连着稳 1.5 秒（原来 0.8 / 0.4），铺不完最多等 50 秒（原来 25），模型下载最多 30 秒（原来 12）；
+--   另外 Roblox 还在下载的网格、贴图（ContentProvider.RequestQueueSize）也算没好：下完了才掀开
+local SETTLE_MIN, SETTLE_MAX, QUIET_MAX = 2.5, 12, 90
 -- 进图前先加载：镜头到出生点以后至少 PRE_MIN 秒（各模块看见镜头换了地方、把活排上）；都好了连着 PRE_HOLD 秒才算；
 --   服务器问了以后最多再等 PRE_MAX 秒（铺不完也进：别一直盖着）；模型下载最多等 ASSET_MAX 秒
-local PRE_MIN, PRE_HOLD, PRE_MAX, ASSET_MAX = 0.8, 0.4, 25, 12
+local PRE_MIN, PRE_HOLD, PRE_MAX, ASSET_MAX = 3, 1.5, 50, 30
 
 function TestLoad.init(G)
   local T = G.T or function(k) return k end
@@ -342,6 +345,12 @@ function TestLoad.init(G)
     if Z and Z.rel then rx, rz = Z.rel(p.X, p.Z) end
     return math.max(math.abs(rx), math.abs(rz)) < half - 500
   end
+  -- Roblox 还排着要下载的东西（网格、贴图、声音）：0 = 下完了
+  local function queueLeft()
+    if not CP then return 0 end
+    local ok, q = pcall(function() return CP.RequestQueueSize end)
+    return (ok and type(q) == "number") and q or 0
+  end
   -- 本机还剩多少没铺好（0 = 都好了）、在等什么（far 远处的地形 / 石头 / 石子，ground 脚下的体素，assets 模型下载）
   local function localLeft(pre)
     local p = pre.cf.Position
@@ -366,6 +375,8 @@ function TestLoad.init(G)
     if pre.voxel and not groundHere() then need(40, "ground") end
     local A = pre.assets
     if A and not A.done and os.clock() - pre.t0 < ASSET_MAX then need(20, "assets") end
+    local q = queueLeft()
+    if q > 0 and os.clock() - pre.t0 < ASSET_MAX then need(q, "assets") end
     return left, what
   end
   G.testLoadLeft = function() return S.pre and localLeft(S.pre) or 0 end   -- 测试用
@@ -404,7 +415,7 @@ function TestLoad.init(G)
         S.ground = inCar and groundHere()
       end
       local waited = now - S.inAt
-      if (S.ground and waited >= SETTLE_MIN) or waited >= SETTLE_MAX then
+      if (S.ground and waited >= SETTLE_MIN and queueLeft() == 0) or waited >= SETTLE_MAX then
         S.shown = 1
         fill.Size = UDim2.fromScale(1, 1)
         pct.Text = "100%"

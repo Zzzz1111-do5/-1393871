@@ -1092,7 +1092,9 @@ function Tech.init(G)
   --      离人（还没出生）太远、StreamOutBehavior 是 Opportunistic，转头就可能被卸掉；出车以后 PREP_FOCUS 秒收掉（那时人已经在那儿了）
   --   ⑥ 写完、送完以后发 "client"、等客户端回 preReady（G.ACT.preReady：它那边都铺好了）再往下走：最多等 CLIENT_MAX 秒；
   --      客户端压根没应声（没开始铺：HELLO_MAX 秒内没回 "start"）就不等。局内出击（下面 deployVeh）也走这一套
-  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 25, 30, 3, 12
+  -- 12-03「增加进入地图和测试场的时间 等他加载」：写地形最多 40 秒（原来 25）、等客户端铺好最多 60 秒（原来 30，客户端那边最多等 50 秒）、
+  --   加载中心出车以后再留 20 秒（原来 12）；请 Roblox 送那一片最多等 15 秒（原来 8）
+  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 40, 60, 5, 20
   G.ACT.preReady = function(P, tok, what)
     if type(tok) ~= "number" or tok ~= P.prepTok then return end
     if what == "start" then P.preSeen = tok else P.preSeen, P.preReady = tok, tok end
@@ -1152,7 +1154,7 @@ function Tech.init(G)
     end
     if gone() then unfocus() return false end
     say(0.82, "stream")
-    if G.streamAround then G.streamAround(pl, at, 8) end
+    if G.streamAround then G.streamAround(pl, at, 15) end
     if gone() then unfocus() return false end
     -- ⑥ 等客户端把出生点一带铺好
     local t1, lastSay = now(), -1

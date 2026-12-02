@@ -42,6 +42,9 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-03 B 第六十包（进地图 / 训练场 / 武器测试场多等一会儿加载；和第五十九包比只换游戏文件）
+    · 加载画面多盖一会儿：进图前至少 3 秒、都铺好了再稳 1.5 秒；坐进车以后至少 2.5 秒；Roblox 还在下载的网格、贴图下完了才掀开
+    · 上限放宽：服务器写地形最多 40 秒、等客户端铺好最多 60 秒、送那一片最多 15 秒；客户端铺不完最多等 50 秒、坐进车最多再等 12 秒
   12-03 A 第五十九包（锁定统一成大圈 + 小圈 + 雷达框、发动机声小；和第五十八包比只换游戏文件）
     · 所有导弹锁定（空空弹、空地弹、直升机、防空车的地空弹）一个样：大圈是导引头能锁的范围（目标进了圈才锁得上），
       小圈是导引头对着哪——没锁停在大圈正中、白色；锁上了滑到目标身上跟着走、变红（小圈压在目标上变红才是真锁上）；
