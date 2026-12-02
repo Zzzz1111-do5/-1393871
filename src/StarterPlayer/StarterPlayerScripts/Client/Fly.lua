@@ -1912,10 +1912,24 @@ function Fly.init(G)
     st.eoYaw = math.atan2(-dir.X, -dir.Z)
     st.eoPitch = clamp(math.asin(clamp(dir.Y, -1, 1)), -1.56, 0.35)
   end
-  function PD.sees(eye, p, em)   -- 吊舱看得见这一点不（中间没被地形、房子挡住；车、飞机不算挡）
+  -- 交战区四周看不见的墙（HoggarBuild 的 Bounds：拦坦克的，碰撞开着、射线打得到）：瞄准射线、吊舱视线都穿过去
+  --   （12-03 合并后吊舱测试测出来的：飞机在交战区外面往里看，十字打到 2000 多格高的墙上，吊舱瞄准点定在半空）。同 Drive.lua rayEx 的 G.boundsFolder
+  function PD.bounds()
+    if not (G.boundsFolder and G.boundsFolder.Parent) then
+      G.boundsFolder = nil
+      local m = workspace:FindFirstChild("Map")
+      local sc = m and m:FindFirstChild("Scenery")
+      local hg = sc and sc:FindFirstChild("Hoggar")
+      G.boundsFolder = hg and hg:FindFirstChild("Bounds") or nil
+    end
+    return G.boundsFolder
+  end
+  function PD.sees(eye, p, em)   -- 吊舱看得见这一点不（中间没被地形、房子挡住；车、飞机、看不见的墙不算挡）
     local ex = { G.viewFolder, st.em }
     if me.Character then table.insert(ex, me.Character) end
     if em then table.insert(ex, em) end
+    local bf = PD.bounds()
+    if bf then table.insert(ex, bf) end
     PD.ray.FilterDescendantsInstances = ex
     local to = p - eye
     if to.Magnitude < 1 then return true end
@@ -3973,10 +3987,12 @@ function Fly.init(G)
     -- 开火、打中都不再晃镜头、收视场角（用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）
     cam.FieldOfView = st.fov
     if mslHold then cam.CFrame, cam.FieldOfView = mslHold[1], mslHold[2] end   -- 跟踪导弹：镜头还给 MslCam
-    -- 瞄准点：镜头中间（固定翼：鼠标瞄准方向）打出去碰到的地方
+    -- 瞄准点：镜头中间（固定翼：鼠标瞄准方向）打出去碰到的地方（穿过交战区四周看不见的墙：PD.bounds）
     local ex = { G.viewFolder }
     if me.Character then table.insert(ex, me.Character) end
     table.insert(ex, st.em)
+    local bf = PD.bounds()
+    if bf then table.insert(ex, bf) end
     aimParams.FilterDescendantsInstances = ex
     local adir = lookDir()
     local o = (d.kind == "jet" and not st.eo) and pos or cam.CFrame.Position
