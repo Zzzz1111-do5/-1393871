@@ -144,10 +144,11 @@ R.as("client", function()
   end
 end)
 check(okAll, "③ 非数的坐标取高、取坡度都不报错，给的是正常的数（" .. table.concat(vals, " / ") .. "；平均高 " .. string.format("%.1f", HT.DT.MEAN) .. " + 底）")
--- 头一次是这个测试传的：调用栈里有 HoggarTerrain（直接调取高函数的那一层）、有这个测试脚本，没有 DuneTile 自己
+-- 头一次是这个测试传的：调用栈里有直接调取高函数的那一层（HoggarTerrain；12-02 起 Map.height 少走一层，直接从 MapHoggar 调）、
+--   有这个测试脚本，没有 DuneTile 自己
 do
   local first = tostring(HT.bad.first)
-  check(HT.bad.n - n0 == 10 and first:find("HoggarTerrain", 1, true) ~= nil and first:find("bigframe", 1, true) ~= nil
+  check(HT.bad.n - n0 == 10 and (first:find("HoggarTerrain", 1, true) ~= nil or first:find("MapHoggar", 1, true) ~= nil) and first:find("bigframe", 1, true) ~= nil
     and first:find("DuneTile%.lua") == nil and first:find("x=", 1, true) == 1,
     "③ D.bad 记着：多了 " .. tostring(HT.bad.n - n0) .. " 次，头一次是谁传的：" .. first:gsub("/home/user/%-1393871/", ""):sub(1, 420))
 end

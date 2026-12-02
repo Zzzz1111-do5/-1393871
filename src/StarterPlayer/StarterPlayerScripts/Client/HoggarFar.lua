@@ -1088,7 +1088,10 @@ function HoggarFar.init(G)
       if voxStep(24, t, p) then st.voxDirty = true end
       if st.voxDirty and t - (st.voxPlanT or -1e9) > 0.5 then
         st.voxDirty, st.voxPlanT = false, t
-        changed = true
+        -- 12-02 卡顿排查：原来这里当成「全换」（changed：重算圈宽、远场、各圈带 force 重排）——每半秒把七圈边上的七八百格全拆了重拼一遍，
+        --   开着流式加载时一直在送新块，就一直在白拼。块到没到只改各格该怎么画（真高度 / 沉下去 / 让给体素）：各圈不带 force 重排就够，
+        --   哪格的画法变了才排队重拼
+        st.voxRe = true
       end
     end
     -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
@@ -1177,11 +1180,13 @@ function HoggarFar.init(G)
       planAll()
     else
       if base.moved or farCh then planFar() end
+      local vr = st.voxRe
       for L = NL, 1, -1 do
         local lev = lv[L]
-        if lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
+        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
       end
     end
+    st.voxRe = false
     for L = 1, NL do lv[L].moved = false end
     curtainUpdate()
   end
