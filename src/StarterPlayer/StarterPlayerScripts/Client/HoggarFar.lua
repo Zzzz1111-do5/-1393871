@@ -723,7 +723,9 @@ function HoggarFar.init(G)
       end
     end
   end
-  local function voxStep(n, t, cam)
+  -- fdt：这一帧多长（秒）。探多少按每秒的量摊到每一帧（12-02 卡顿排查：原来跟着 0.1 秒一拍的规划走，在同一帧里一口气探 24 块——
+  --   二十几次 ReadVoxels 挤在一帧里，每 0.1 秒顿一下）：找新到的每秒 240 块（一整轮都没有新的：每秒 60 块）、复查写好了的每秒 40 块，同原来
+  local function voxStep(fdt, t, cam)
     if not voxTodo then
       voxSortT = t
       local list = {}
@@ -741,8 +743,11 @@ function HoggarFar.init(G)
       voxIdx = 1
     end
     local got = false
-    -- 一整轮探下来没有新的（比如离镜头一万六千格以外、一直送不到的那几块）：降到一帧 6 块，有新的再回到 n
-    if (st.voxIdle or 0) >= #voxTodo then n = min(n, 6) end
+    -- 一整轮探下来没有新的（比如离镜头一万六千格以外、一直送不到的那几块）：降到每秒 60 块，有新的再回到每秒 240 块
+    local idle = (st.voxIdle or 0) >= #voxTodo
+    st.qTodo = min((st.qTodo or 0) + (idle and 60 or 240) * fdt, 48)
+    local n = floor(st.qTodo)
+    st.qTodo -= n
     for _ = 1, min(n, #voxTodo) do
       if voxIdx > #voxTodo then voxIdx = 1 end
       local c = voxTodo[voxIdx]
@@ -764,10 +769,13 @@ function HoggarFar.init(G)
       end
       if #voxTodo == 0 then break end
     end
-    -- 开着流式加载：写好了的也一轮轮复查（0.1 秒一拍、一拍 4 块；镜头附近的另外每帧查，见下面 voxNear）——内存紧的时候 Roblox 会把远处的卸掉，
+    -- 开着流式加载：写好了的也一轮轮复查（每秒 40 块；镜头附近的另外每帧查，见下面 voxNear）——内存紧的时候 Roblox 会把远处的卸掉，
     --   卸了的改回「没有」、按真高度垫上
     if G.streaming and #voxHave > 0 then
-      for _ = 1, min(4, #voxHave) do
+      st.qHave = min((st.qHave or 0) + 40 * fdt, 8)
+      local nh = floor(st.qHave)
+      st.qHave -= nh
+      for _ = 1, min(nh, #voxHave) do
         if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
         local c = voxHave[voxHaveIdx]
         local key = vkey(c[1], c[2])
@@ -792,7 +800,7 @@ function HoggarFar.init(G)
   -- 镜头附近先查（12-02 用户「开飞机我会看见地图区块没加载出来」）：开着流式加载时，内存紧了 Roblox 会把送来的地形块卸掉；
   --   上面 voxStep 那一轮复查跟着远处地形的规划走（0.1 秒一次、一次 4 块），六千多块轮一圈要两分多钟——
   --   可镜头 VOX_D（飞着 3000 格、贴地 7000 格）以内是不垫替身的，这一圈里的块被卸了就一直露着空。
-  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每帧接着往下查 6 块写好了的——飞着一秒半、贴地七八秒查完一圈；
+  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每秒接着往下查 360 块写好了的（60 帧时一帧 6 块）——飞着一秒半、贴地七八秒查完一圈；
   --   查出卸了的：改回「没有」、排回待探的队，远处地形半秒内按真高度垫上
   local function voxNear(cam, nmax)
     local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
@@ -1264,8 +1272,7 @@ function HoggarFar.init(G)
       if not busy then voxTodo = nil end
       st.voxIdle = 0
     end
-    if busy and inBattle then   -- 哪些块写好了（见 voxStep）：一帧探 24 块，有新写好的半秒内重排一次
-      if voxStep(24, t, p) then st.voxDirty = true end
+    if busy and inBattle then   -- 哪些块写好了（voxStep / voxNear 每帧探，见下面 Heartbeat）：有新写好的、被卸了的，半秒内重排一次
       if st.voxDirty and t - (st.voxPlanT or -1e9) > 0.5 then
         st.voxDirty, st.voxPlanT = false, t
         -- 12-02 卡顿排查：原来这里当成「全换」（changed：重算圈宽、远场、各圈带 force 重排）——每半秒把七圈边上的七八百格全拆了重拼一遍，
@@ -1542,10 +1549,21 @@ function HoggarFar.init(G)
       local ok, err = pcall(step)
       if not ok then say(err) end
     end
-    -- 开着流式加载、在战场：镜头附近写好了的块每帧查几块被没被卸掉（voxNear；查出来的下一拍规划时重排）
-    if st.busy and G.streaming and st.camP and cur == "battle" then
-      local okN, gotN = pcall(voxNear, st.camP, 6)
-      if okN and gotN then st.voxDirty = true end
+    -- 地形在写 / 开着流式加载、在战场：哪些块到了（voxStep：按每秒的量摊到每帧）、镜头附近写好了的块被没被卸掉（voxNear，开着流式加载时）——
+    --   查出来变了的，下一拍规划时重排
+    if st.busy and st.camP and cur == "battle" then
+      local fdt = (type(hdt) == "number" and hdt > 0) and min(hdt, 0.1) or 1 / 60
+      local okS, gotS = pcall(voxStep, fdt, t, st.camP)
+      if not okS then say(gotS) elseif gotS then st.voxDirty = true end
+      if G.streaming then   -- 每秒 360 块（60 帧时一帧 6 块）
+        st.qNear = min((st.qNear or 0) + 360 * fdt, 24)
+        local nn = floor(st.qNear)
+        st.qNear -= nn
+        if nn > 0 then
+          local okN, gotN = pcall(voxNear, st.camP, nn)
+          if okN and gotN then st.voxDirty = true end
+        end
+      end
     end
     work()
   end))
