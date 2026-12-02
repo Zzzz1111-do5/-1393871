@@ -98,14 +98,46 @@ end
 -- 逐帧回调计时（F7 性能面板 Perf.lua 读）：G.perfT[名字] = 这半秒累计的秒数；各模块自己的 RenderStepped 用 G.frameConn(名字, 函数) 连
 G.perfT = {}
 G.perfMax = {}   -- 这半秒里单次最长（一阵一阵卡的时候看是谁：用户 11-25「游戏一阵一阵卡，枪、坦克、飞机一阵一阵抽搐」）
+-- 一帧的时间封顶（G.MAX_DT 秒）：逐帧的活——飞行、开车、镜头、特效——拿到的 dt 最多这么长。
+--   12-02 凌晨用户截图（阿哈加尔开 F-35，没导入网格的新地点）：帧率 0、最慢一帧 6087 毫秒、脚本 2822 毫秒 / 帧。原因是「越卡越挪、越挪越卡」：
+--   飞行物理把一帧的时间整段算进去（FlightModel 按 1/120 秒一小步补算：6 秒 = 731 小步，面板上 fly 149.7 毫秒就是它），
+--   卡一下以后飞机一帧挪出去四五公里；镜头跟着跳，远处地形每帧整圈重排（「会动的零件 10977」「排着 3928 格」）、
+--   流式加载每帧换一整片、景物整圈重扫——这一帧又是好几秒，下一帧再挪四五公里，永远缓不过来。
+--   封顶以后：卡的那一帧里游戏只往前走 0.1 秒（低于 10 帧时成了慢动作），不再一步跨出去几公里；卡完了下一帧就恢复
+G.MAX_DT = 0.1
+local MAX_DT = G.MAX_DT
+-- 调用栈压成一行：每层只留「脚本名:行号」，最多 5 层（报错的红条上看得到是谁调的——12-02 截图的红字只有
+--   「DuneTile:80 … function cubic」，看不出是哪个模块传的坏坐标）。两种写法都认：
+--   ScriptContext.Error 给的「ReplicatedStorage.DuneTile, line 80 - function cubic」、debug.traceback 的「ReplicatedStorage.DuneTile:80 function cubic」
+local function shortTrace(tb)
+  local out = {}
+  for line in string.gmatch(tostring(tb or ""), "[^\n]+") do
+    local path, ln = string.match(line, "([%w_%.]+), line (%d+)")
+    if not path then path, ln = string.match(line, "([%w_%.]+):(%d+)") end
+    if path then
+      path = string.gsub(path, "%.lua$", "")   -- 模拟器里是文件路径（…/Pebbles.lua:279）
+      out[#out + 1] = (string.match(path, "([%w_]+)$") or path) .. ":" .. ln
+      if #out >= 5 then break end
+    end
+  end
+  return table.concat(out, " < ")
+end
+G.shortTrace = shortTrace
+local function errTrace(e) return tostring(e) .. "  @ " .. shortTrace(debug.traceback("", 2)) end
 function G.perfWrap(name, f)
-  return function(...)
+  return function(dt, ...)
+    if type(dt) == "number" and dt > MAX_DT then dt = MAX_DT end
     local t0 = os.clock()
-    f(...)
+    -- 出了错：照样记时间、红条上写明是哪个回调（原来直接往外抛：这一帧它后面的活不干了，红条上也看不出是谁）
+    local ok, err = xpcall(f, errTrace, dt, ...)
     local d = os.clock() - t0
     local T, M = G.perfT, G.perfMax
     T[name] = (T[name] or 0) + d
     if d > (M[name] or 0) then M[name] = d end
+    if not ok then
+      G.perfErr = (G.perfErr or 0) + 1
+      if G.showError then G.showError("local " .. name .. ": " .. tostring(err)) else warn("[全面大战场] " .. name .. "：" .. tostring(err)) end
+    end
   end
 end
 function G.frameConn(name, f) return RunService.RenderStepped:Connect(G.perfWrap(name, f)) end
@@ -142,7 +174,8 @@ end)
 G.R.Err.OnClientEvent:Connect(function(msg) G.showError("server " .. tostring(msg)) end)
 pcall(function()
   game:GetService("ScriptContext").Error:Connect(function(msg, trace)
-    local line = trace and string.match(trace, "[^\n]+") or ""
+    local line = shortTrace(trace)
+    if line == "" then line = trace and string.match(trace, "[^\n]+") or "" end
     G.showError("local " .. tostring(msg) .. ((line ~= "") and ("  @ " .. line) or ""))
   end)
 end)
@@ -181,10 +214,14 @@ local steps = { { "drive", function(dt) G.stepDrive(dt) end }, { "fly", function
   { "airfx", function(dt) if G.stepAirFx then G.stepAirFx(dt) end end },   -- 飞机机动的翼尖涡流、机翼水汽、蒸汽锥、音爆
   { "mslcam", function() if G.stepMslCam then G.stepMslCam() end end } }   -- 导弹视角小窗
 RunService.RenderStepped:Connect(function(dt)
+  if dt > MAX_DT then   -- 卡的那一帧：游戏只往前走 MAX_DT 秒（见上面 G.MAX_DT）
+    G.longFrames = (G.longFrames or 0) + 1
+    dt = MAX_DT
+  end
   local T, M = G.perfT, G.perfMax
   for _, s in ipairs(steps) do
     local t0 = os.clock()
-    local ok, err = pcall(s[2], dt)
+    local ok, err = xpcall(s[2], errTrace, dt)
     local d = os.clock() - t0
     T[s[1]] = (T[s[1]] or 0) + d
     if d > (M[s[1]] or 0) then M[s[1]] = d end

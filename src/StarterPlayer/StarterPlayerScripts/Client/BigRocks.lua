@@ -138,6 +138,8 @@ function BigRocks.init(G)
     if acc >= 0.25 then
       acc = 0
       local p = cam.CFrame.Position
+      local ps = p.X + p.Y + p.Z
+      if ps - ps ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一拍不动
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
       local Z = Map.ZONE or 8400
       local show = zn == "battle" and usable() and max(abs(p.X), abs(p.Z)) < Z + FAR_OFF

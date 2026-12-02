@@ -384,7 +384,10 @@ RunService.Heartbeat:Connect(function(dt)
     end
   end
   if acc > Config.Tick * 3 then acc = 0 end
-  for _, f in ipairs(frameFns) do G.try("逐帧", f, dt) end   -- 登陆艇、开着的载具：每帧挪一次（看着平滑）
+  -- 逐帧的活拿到的 dt 封顶 0.1 秒（上面按 Tick 推演的本来就一帧最多补三步）：服务器卡一下——Studio 里和客户端在同一台电脑上，
+  --   12-02 凌晨用户截图服务器一帧 3198 毫秒——不让开着的载具一步挪出去几秒的路（客户端那边同一个道理：init.client.lua 的 G.MAX_DT）
+  local fdt = (dt > 0.1) and 0.1 or dt
+  for _, f in ipairs(frameFns) do G.try("逐帧", f, fdt) end   -- 登陆艇、开着的载具：每帧挪一次（看着平滑）
   if #fxq > 0 then
     local list = fxq
     fxq = {}

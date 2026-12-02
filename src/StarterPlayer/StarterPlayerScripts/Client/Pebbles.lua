@@ -267,11 +267,15 @@ function Pebbles.init(G)
     if folder then folder.Parent = on and workspace or nil end
   end
 
-  RunService.Heartbeat:Connect(function()
+  -- 计时、出错都走 G.perfWrap（init.client.lua）：性能面板上有「pebbles」这一行，出了错红条上写明是这里、别的回调照常
+  --   （原来直接连：12-02 凌晨用户截图的红字「DuneTile:80 …」就可能是这里——镜头的位置有一帧不是正常的数，取地形高度报错，没人接）
+  RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("pebbles", function()
     if not on or not folder then return end
     local cam = workspace.CurrentCamera
     if not cam then return end
     local p = cam.CFrame.Position
+    local psum = p.X + p.Y + p.Z
+    if psum - psum ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一帧不动
     local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
     local t = now()
     if t - lastScan > 0.2 then
@@ -298,7 +302,7 @@ function Pebbles.init(G)
     end
     if #queue == 0 then fadeOn = true end   -- 身边那一圈摆满了：之后新摆的淡入
     flush()
-  end)
+  end))
 
   G.onMap(function() start() end)
   start()

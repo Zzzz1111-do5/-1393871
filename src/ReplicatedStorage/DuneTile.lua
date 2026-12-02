@@ -56,6 +56,28 @@ end
 local mean = 0
 for i = 1, N * N do mean += H[i] end
 D.MEAN = mean / (N * N)
+local MEAN = D.MEAN
+-- 非数的坐标（NaN、正负无穷大）：按地块的平均高度答，不报错。12-02 凌晨用户截图：一帧卡了 6 秒，红字
+--   「DuneTile:80: attempt to perform arithmetic (mul) on nil and number」——有人把非数的坐标传了进来（地形高度全图几十处在用，
+--   一处算出非数，报错的却是这里；没有保护的每帧回调里一报错那一帧后面的活就不干了）。D.bad 记着来过几次、头一次是谁传的
+--   （调用栈的前几层）：性能面板（Client/Perf.lua）上有一行，截图里就看得到是哪个模块
+local bad = { n = 0, first = nil }
+D.bad = bad
+local function badIn(x, z)
+  bad.n += 1
+  if not bad.first then
+    local ok, tb = pcall(debug.traceback, "", 3)   -- 从调 D.h / D.grad 的那一层起
+    local lines = {}
+    if ok and type(tb) == "string" then
+      for line in string.gmatch(tb, "[^\n]+") do
+        if #lines >= 5 then break end
+        if line ~= "" and not string.find(line, "stack traceback", 1, true) then lines[#lines + 1] = line end
+      end
+    end
+    bad.first = string.format("x=%s z=%s | %s", tostring(x), tostring(z), table.concat(lines, " < "))
+  end
+  if D.onBad then pcall(D.onBad, x, z) end   -- 测试用
+end
 
 local function cubic(u, v)
   local i0, j0 = floor(u), floor(v)
@@ -92,6 +114,10 @@ local function linear(P, n, u, v)
   return a + (b - a) * t
 end
 function D.h(x, z, lod)
+  if x - x ~= 0 or z - z ~= 0 then   -- NaN、无穷大：自己减自己不是 0
+    badIn(x, z)
+    return MEAN
+  end
   x += OX
   z += OZ
   if lod and lod > 180 then
@@ -104,6 +130,10 @@ function D.h(x, z, lod)
 end
 -- 这一点的坡度（往 +X、+Z 每格升多少）
 function D.grad(x, z)
+  if x - x ~= 0 or z - z ~= 0 then
+    badIn(x, z)
+    return 0, 0
+  end
   x += OX
   z += OZ
   local e = 6

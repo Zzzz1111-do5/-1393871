@@ -1055,6 +1055,11 @@ function Scenery.init(G)
   -- 每帧：镜头挪了 10 格以上、或者过了 0.3 秒，更新一次（每次最多 4 毫秒算格子、400 处换模型）
   local prevCp = nil
   function G.stepScenery(dt)
+    do   -- 镜头的位置不是正常的数（NaN、无穷大）：这一帧不动（格子号算出来也是非数，往表里一存就报错）
+      local c0 = cam.CFrame.Position
+      local cs = c0.X + c0.Y + c0.Z
+      if cs - cs ~= 0 then return end
+    end
     stepOcean()
     stepFalls()
     local pk = G.perfK or 1

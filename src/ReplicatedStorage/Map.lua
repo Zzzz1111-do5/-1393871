@@ -13,7 +13,11 @@ Map.clamp, Map.smooth, Map.lerp = clamp, smooth, lerp
 --   地形本来就是按 Map.height 写的，算出来的落点和真地形一样。只在射线低于最高地形（MAXH）的那一段里一步步走，碰到了再二分 10 次
 function Map.rayGround(o, v, step)
   local L = v.Magnitude
-  if L < 1e-6 then return nil end
+  -- 长度是 0、非数（NaN：比什么都是假，原来的 L < 1e-6 拦不住）、无穷大，起点不是正常的数：不查（12-02 凌晨用户截图的红字：
+  --   非数的坐标一路传到取地形高度的函数里才报错，见 DuneTile.lua）
+  if not (L >= 1e-6 and L < math.huge) then return nil end
+  local oo = o.X + o.Y + o.Z
+  if oo - oo ~= 0 then return nil end
   local d = v / L
   local inf = Map.info and Map.info[Map.id]
   local sea = not inf or inf.sea ~= false

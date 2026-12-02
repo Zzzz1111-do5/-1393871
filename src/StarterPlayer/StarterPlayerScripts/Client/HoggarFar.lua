@@ -869,10 +869,14 @@ function HoggarFar.init(G)
 
   ---------------------------------------------------------------- 主循环
   -- 镜头在哪、画不画、该拼哪一块：战场照镜头拼；训练场照镜头拼训练场那一套；大厅收起来、照战场中间先拼着（出生时周围已经有了）
+  local camGood = V(0, 400, 0)
   local function camNow()
     local c = workspace.CurrentCamera
     if not c then return V(0, 400, 0), false, "battle" end
     local p = c.CFrame.Position
+    -- 镜头的位置有一帧不是正常的数（NaN、无穷大；12-02 凌晨用户截图的红字就是非数的坐标传进了取高函数）：照上一次正常的位置
+    local ps = p.X + p.Y + p.Z
+    if ps - ps ~= 0 then p = camGood else camGood = p end
     local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
     if zn == "range" then return p, true, "range" end
     if zn ~= "battle" then return V(0, 400, 0), false, "battle" end

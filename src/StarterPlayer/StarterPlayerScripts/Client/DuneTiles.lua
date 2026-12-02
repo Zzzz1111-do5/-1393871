@@ -282,6 +282,8 @@ function DuneTiles.init(G)
     if acc >= 0.2 then
       acc = 0
       local p = cam.CFrame.Position
+      local ps = p.X + p.Y + p.Z
+      if ps - ps ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一拍不动
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
       local show = zn == "battle" and usable()
       state.want = show   -- 进图前先加载（TestLoad.lua）看：镜头这一带用不用网格铺（不用的不等）

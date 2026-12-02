@@ -38,6 +38,8 @@ function T.duneW() return 1 end
 function T.material() return "Sand" end
 -- 这一点的坡度（往 +X、+Z 每格升多少）
 function T.grad(x, z) return DT.grad(x, z) end
+T.bad = DT.bad   -- 取高函数收到过几次非数的坐标、头一次是谁传的（DuneTile.lua；性能面板、测试看）
+T.DT = DT
 T.MAXH = BASE + DT.RELIEF + 8
 
 -- 材质颜色：沙是撒哈拉的赭黄；别的几种只在弹坑、核爆的焦土、石头脚下用到（12-01 用户「你把这泛黑的地方也改成黄色吧」：都往黄里靠）

@@ -23,6 +23,7 @@ function Perf.init(G)
     operation = L("战役", "operation"), hud = L("战场界面", "hud"), scenery = L("景物", "scenery"), chute = L("伞", "chute"),
     tablet = L("平板", "tablet"), tacpad = L("战术平板", "tacpad"), menu = L("菜单", "menu"), coach = L("指导", "coach"),
     daynight = L("昼夜", "daynight"), airfx = L("机动云雾", "airfx"), mslcam = L("导弹小窗", "mslcam"),
+    farTerrain = L("远处地形", "farTerrain"), pebbles = L("碎石", "pebbles"), duneTiles = L("沙丘网格", "duneTiles"), bigRocks = L("大石头", "bigRocks"),
   }
 
   local gui = Instance.new("ScreenGui")
@@ -190,6 +191,20 @@ function Perf.init(G)
       end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
+      -- 卡的那几帧（一帧超过 G.MAX_DT 秒）：游戏只按 0.1 秒往前走，这里数一共多少帧（12-02：不封顶的话卡一下飞机就挪出去几公里，越卡越挪）
+      if (G.longFrames or 0) > 0 then
+        bits[#bits + 1] = string.format(L("长帧 %d 次（超过 %d 毫秒的一帧只按 %d 毫秒算）", "long frames %d (a frame over %d ms counts as %d ms)"),
+          G.longFrames, math.floor((G.MAX_DT or 0.1) * 1000 + 0.5), math.floor((G.MAX_DT or 0.1) * 1000 + 0.5))
+      end
+      -- 取地形高度的函数收到过非数的坐标（DuneTile.lua 的 D.bad：现在不报错了，按平均高度答）：几次、头一次是谁传的
+      local HT = G.Map and G.Map.HT
+      local bad = HT and HT.bad
+      if type(bad) == "table" and (bad.n or 0) > 0 then
+        local first = tostring(bad.first or "")
+        local head, tb = string.match(first, "^(.-) | (.*)$")
+        local who = (G.shortTrace and tb) and G.shortTrace((string.gsub(tb, " < ", "\n"))) or ""
+        bits[#bits + 1] = string.format(L("坏坐标 %d 次 · 头一次 %s", "bad coords %d · first %s"), bad.n, (head or first) .. ((who ~= "") and (" @ " .. who) or ""))
+      end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end
     end
     lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
