@@ -3015,7 +3015,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 11:09 a014cee"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 11:27 a93c2b5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -95082,15 +95082,19 @@ function Hud.init(G)
           ground(m)
         end
         local on = not s.locked and s.act ~= false and not G.scopeOn and not td   -- 只标当前阶段能占的；试驾场里不标
-        m.bb.Enabled = on
+        if m.bb.Enabled ~= on then m.bb.Enabled = on end   -- 每帧都走这里：变了才写（12-02）
         if on then
-          m.l.TextColor3 = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
+          local lc = (s.owner == mine) and WHITE or teamColor(s.owner):Lerp(WHITE, 0.2)
+          if m.l.TextColor3 ~= lc then m.l.TextColor3 = lc end
           local dd = (Vector3.new(m.x, cp.Y, m.z) - cp).Magnitude
-          m.dist.Text = math.floor(dd / M_PER + 0.5) .. "m"
+          local dt2 = math.floor(dd / M_PER + 0.5) .. "m"
+          if m.dist.Text ~= dt2 then m.dist.Text = dt2 end
           local atkVerb = (mine == "atk")
           if conq then atkVerb = s.owner ~= mine end   -- 征服：自己的据点「防守」，别的「进攻」
-          m.verb.Text = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
-          m.verb.TextColor3 = teamColor(mine):Lerp(WHITE, 0.35)
+          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
+          if m.verb.Text ~= vt then m.verb.Text = vt end
+          local vc = teamColor(mine):Lerp(WHITE, 0.35)
+          if m.verb.TextColor3 ~= vc then m.verb.TextColor3 = vc end
         end
       end
     end
@@ -106446,10 +106450,10 @@ function Juice.init(G)
     if inVeh then low = 0 end
     local on = low > 0.01
     for _, e in ipairs(edges) do
-      e.Visible = on
+      if e.Visible ~= on then e.Visible = on end   -- 每帧都走：变了才写
       if on then e.BackgroundTransparency = 1 - (0.25 + 0.45 * low) * (0.75 + 0.25 * math.sin(t * (5 + 6 * low))) end
     end
-    cc.Enabled = on
+    if cc.Enabled ~= on then cc.Enabled = on end
     if on then
       cc.Saturation = -0.55 * low
       cc.TintColor = Color3.new(1, 1 - 0.18 * low, 1 - 0.18 * low)
@@ -116983,7 +116987,10 @@ function TankHud.init(G)
         end
       end
     end
-    for i = n + 1, #tags do tags[i].f.Visible = false end
+    for i = n + 1, #tags do   -- 没用上的牌子收起来（每帧都走：已经收着的不再写）
+      local f = tags[i].f
+      if f.Visible then f.Visible = false end
+    end
     -- 被发现：附近（500 格以内）的敌方车辆、敌方玩家看得见自己；或者刚挨了打
     if lastK and hpK < lastK - 0.001 then hurtT = t end
     lastK = hpK
@@ -132960,10 +132967,21 @@ function WtAir.init(G)
       local col, tr = M_OK, 0.75
       if s <= 0 then col, tr = M_DEAD, 0.1 elseif s <= 3 then col, tr = M_BAD, 0.15 elseif s <= 6 then col, tr = M_HURT, 0.25 end
       if t < o.flash and (t * 8) % 1 < 0.5 then col, tr = Color3.new(1, 1, 1), 0 end
-      o.f.BackgroundColor3, o.f.BackgroundTransparency = col, tr
-      o.s.Color, o.s.Transparency = col, (s >= 7) and 0.45 or 0
-      if k == "ctrl" then o.f.Visible = s < 7 end
-      if (k == "wingL" or k == "wingR") and s <= 0 then o.f.BackgroundTransparency = 0.6 end   -- 断了：只剩一个红框
+      if (k == "wingL" or k == "wingR") and s <= 0 then tr = 0.6 end   -- 断了：只剩一个红框
+      -- 每帧都走这里：变了才写（12-02：原来每帧 8 个部位各写 4 项，几乎都是一样的值）
+      if o.ac ~= col or o.at ~= tr then
+        o.f.BackgroundColor3, o.f.BackgroundTransparency = col, tr
+        o.ac, o.at = col, tr
+      end
+      local sTr = (s >= 7) and 0.45 or 0
+      if o.sc ~= col or o.st ~= sTr then
+        o.s.Color, o.s.Transparency = col, sTr
+        o.sc, o.st = col, sTr
+      end
+      if k == "ctrl" then
+        local v = s < 7
+        if o.f.Visible ~= v then o.f.Visible = v end
+      end
     end
     local fire = em:GetAttribute("WtaFire") == true
     fireDot.Visible = fire
