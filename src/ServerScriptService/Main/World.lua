@@ -361,7 +361,7 @@ local function chunkProfile(x0, z0)
 end
 -- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
 --   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
-local voxPool, hsPool = {}, {}
+local voxPool, hsPool, colPool = {}, {}, {}
 local function voxArrays(N, NY)
   local key = N * 4096 + NY
   local a = voxPool[key]
@@ -406,17 +406,21 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local lo, anyShell = nil, false
   if shellCol then
     lo = table.create(N * N, false)
-    local function hAt(i, k)
-      if i >= 0 and i < N and k >= 0 and k < N then return hs[i * N + k + 1] end
-      return hfun(x0 + (i + 0.5) * RES, z0 + (k + 0.5) * RES)
-    end
+    -- 四邻的高：块里的查表，块外的现算（12-02：原来每列四次走一个带边界判断的小函数）
+    local min = math.min
     for i = 0, N - 1 do
       local x = x0 + (i + 0.5) * RES
+      local r = i * N
       for k = 0, N - 1 do
-        local h = hs[i * N + k + 1]
-        if shellCol(x, z0 + (k + 0.5) * RES, h) then
-          local m = math.min(h, hAt(i - 1, k), hAt(i + 1, k), hAt(i, k - 1), hAt(i, k + 1))
-          lo[i * N + k + 1] = m - SHELL
+        local h = hs[r + k + 1]
+        local z = z0 + (k + 0.5) * RES
+        if shellCol(x, z, h) then
+          local hl = (i > 0) and hs[r - N + k + 1] or hfun(x - RES, z)
+          local hr = (i < N - 1) and hs[r + N + k + 1] or hfun(x + RES, z)
+          local hd = (k > 0) and hs[r + k] or hfun(x, z - RES)
+          local hu = (k < N - 1) and hs[r + k + 2] or hfun(x, z + RES)
+          local m = min(h, hl, hr, hd, hu)
+          lo[r + k + 1] = m - SHELL
           anyShell = true
           if m - SHELL < ymin then ymin = m - SHELL end
         end
@@ -446,6 +450,15 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
   local M, O = voxArrays(N, NY)
   local Water, Air, Sand, Ground, Rock = MAT.Water, MAT.Air, MAT.Sand, MAT.Ground, MAT.Rock
   local Grass, Leafy = MAT.Grass, MAT.LeafyGrass
+  -- 一行（同一个 i）先按列把材质、最上面那层、壳的下沿算好，再一层一层填（同一层的一行是一张表：每个体素少查两层表）——
+  --   12-02 卡顿排查：没烘焙时边玩边写、插件烘焙都走这里；写出来的跟原来逐个体素一样
+  local C = colPool[N]
+  if not C then
+    C = { top = table.create(N), under = table.create(N), jT = table.create(N), oT = table.create(N), sl = table.create(N), h = table.create(N) }
+    colPool[N] = C
+  end
+  local cTop, cUnder, cJT, cOT, cSL, cH = C.top, C.under, C.jT, C.oT, C.sl, C.h
+  local min = math.min
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
     for k = 0, N - 1 do
@@ -465,23 +478,30 @@ local function writeChunk(T, x0, z0, n, yFloor, baseY)
       -- 最上面那层：序号 jT、占有率 oT（按开服量的网格器对照表，地面画出来正好在 h；没量出来同原来的写法）
       local jT, oT = surfAt(h, calFor(top))
       local sl = lo and lo[i * N + k + 1]   -- 壳的下沿（雪山山脚）：再往下是空的
-      for j = 0, NY - 1 do
-        local ja = yb0 + j
-        local yb = ja * RES
-        local m, o
-        if sl and ja < jT and yb + RES <= sl then
-          m, o = Air, 0
-        elseif ja < jT then
-          m, o = (yb + RES > h - 5) and top or under, 1
-        elseif ja == jT and oT > 0 then
-          m, o = top, math.min(oT, 1)
-        elseif yb + RES <= 0 then
-          m, o = Water, 1
+      cTop[k + 1], cUnder[k + 1], cJT[k + 1], cOT[k + 1], cSL[k + 1], cH[k + 1] = top, under, jT, oT, sl or false, h
+    end
+    local Mi, Oi = M[i + 1], O[i + 1]
+    for j = 0, NY - 1 do
+      local ja = yb0 + j
+      local yb = ja * RES
+      local wet = yb + RES <= 0
+      local Mj, Oj = Mi[j + 1], Oi[j + 1]
+      for k = 1, N do
+        local jT = cJT[k]
+        if ja < jT then
+          local sl = cSL[k]
+          if sl and yb + RES <= sl then
+            Mj[k], Oj[k] = Air, 0
+          else
+            Mj[k], Oj[k] = (yb + RES > cH[k] - 5) and cTop[k] or cUnder[k], 1
+          end
+        elseif ja == jT and cOT[k] > 0 then
+          Mj[k], Oj[k] = cTop[k], min(cOT[k], 1)
+        elseif wet then
+          Mj[k], Oj[k] = Water, 1
         else
-          m, o = Air, 0
+          Mj[k], Oj[k] = Air, 0
         end
-        M[i + 1][j + 1][k + 1] = m
-        O[i + 1][j + 1][k + 1] = o
       end
     end
   end
