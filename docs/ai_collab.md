@@ -1456,3 +1456,18 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **撤回的**：机库时后台写地形 25 → 40 毫秒——拿不准 Studio「开始」时服务器和客户端的脚本是并行还是轮流跑（轮流的话机库会掉帧），收益又小
   - **排查工具**：`perf_hoggar` 加 `ground=1`、`side=server|client`、`top=N`；perfkit 报告加射线（每秒几条、平均多长、按代码行）；`perf_hangar.lua`；`heapdiff.lua`（两次快照比游戏的 Lua 表）。
     heapdiff 飞 60 秒：游戏自己的表没有泄漏，涨的都是有上限的缓存
+- **G 第四十四包（12-02 上午）**
+  - **HoggarFar 镜头附近被卸掉的体素块**（用户「开飞机我会看见地图区块没加载出来」的又一个来源）：开着流式加载（`StreamOutBehavior = LowMemory`）时，
+    Roblox 觉得内存紧会卸掉送来的地形块；`voxStep` 的复查跟着规划走（`step` 0.1 秒一拍、一拍 4 块），6400 块轮一圈 160 秒——而 VOX_D（飞 3000 / 贴地 7000）
+    以内不垫替身，被卸的块一直露空。新 `voxNear(cam, 6)` 在 Heartbeat 每帧跑（不等 0.1 秒）：按离镜头由近到远的偏移（半径 VOX_D + 256：飞着约 590 个、
+    贴地约 2700 个）每帧查 6 块写好了的，卸了的 `voxOK = nil`、排回 `voxTodo`、`st.voxDirty`；`voxHave` 里那一条留着（`inHave` 防重复），轮到时删。
+    **注意 `step` 是 0.1 秒一拍，里面的「一帧 N 块」其实是「一拍 N 块」**。voxfill ⑥：整片 6400 块到了以后卸掉镜头旁 2200 格外的 3×3 块，1.3 秒垫上（30 帧/秒）。
+    `voxProbe` 改 `pcall(readAt, x, z, h)`（不再每次建闭包），从地面往下读 20 格、下沿不低于 `PLAIN − 8 + 4.5`——原来只读地面附近几格，
+    炸出坑（Map.height 不知道有坑）就读到全是空气、当成卸了 → 坑上盖原高度的板（voxfill ⑦）；也不能读到 World 后台的 underlay 垫底（voxfill ⑧）；`hoggarFarStats().lost`、性能面板「地形块被卸 N 次（内存紧）」——用户贴出这几个字就是这个原因
+  - **服务器**：`VehCollide.apart`——两盒子中心距 ≥ √2 ×（外接圆半径之和 + SKIN + 0.05）就不算 SAT（a 的前、右两轴正交，中心连线在其一上的投影 ≥ 距离 / √2；
+    盒子在任何轴上的投影半长 ≤ 外接圆半径 → 那条轴上叠的 ≤ −SKIN），resolve / sweep 本来就只管叠得比 −SKIN 深的。`box` / `boxYaw` 带 `rc`。
+    新测试 `vcfast.lua`：和不跳过的写法两万组逐位一样，SAT 调用 64%（电脑车实战隔得更开，省得更多）。`segBlocked` 再加线段外框（四边放 rr + 1e-6）预筛，segblock 照旧一条不差
+  - **性能面板**：自动弹出时往 Output 打一份全文（`G.perfDumped`，三分钟一次）
+  - **排查结论**：客户端「纯脚本」剖析里七成的 `DuneTile ← Stream.lua:37` 是**模拟器自己的** `workspace:Raycast`（拿 `Map.height` 一步步走），不是游戏开销；
+    游戏脚本里客户端最多的是 Scenery 的远近切换（真机估一次零点几毫秒，0.08 秒一次）。服务器现在最多的是车贴地摆姿态（`Armor.baseAt` 13 个取高点，约两成）。
+    `heapdiff top=1`：Lua 堆里常驻最大的是服务器 Nav 的流场（七张 6.9 万项的表 + 55 万项的 edge），客户端是 HoggarFar 的格子表（各几千张）
