@@ -634,7 +634,14 @@ function Wt.init(G)
       local m = G.eraBlast(res.Position, s.w, s.vel)
       ek = m and m[e] or nil
     end
-    if ek then pen = pen * ((a.t == "ce" and a.tandem) and math.max(ek, 0.85) or ek) end
+    if ek then   -- 爆反（12-02 晚用户「爆反机制不太真实 它按理说可以打穿的」）：照型号减掉一截穿深（毫米，TankMods.ERA 的 ce / ct / kem），
+      --   不再按比例砍（原来单装药破甲弹只剩三成、穿甲弹七八成）——穿深够的照样打穿后面的装甲
+      local K = e.era and e.era.kind or {}
+      local cut = 0
+      if a.t == "ce" then cut = a.tandem and (K.ct or 0) or (K.ce or 400)
+      elseif a.t == "ke" then cut = K.kem or 0 end
+      pen = math.max(0, pen - cut)
+    end
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end

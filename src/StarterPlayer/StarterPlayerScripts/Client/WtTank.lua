@@ -242,14 +242,11 @@ function WtTank.init(G)
         -- 爆反型号：这辆车挂的（模型属性 Mods 的 era，同服务器 Era.lua G.eraSetup；11-27 起 96B 出厂也是 FY-4），没有才按模型自带的
         local mm = TM.decode(em:GetAttribute("Mods") or "")
         local kind = TM.ERA[mm.era or ""] or (L and TM.ERA[L.kind]) or TM.ERA.fy2
-        local amA = BAL.AMMO[wq.ammo or ""]
-        local mult
-        if (I.w and I.w.kind == "atgm") or (amA and amA.cls == "atgm") then
-          mult = W.singleCharge(wq) and kind.k or (kind.kt or kind.k)   -- 反坦克导弹、炮射导弹：单装药按 k、串联按 kt（同服务器 Era.lua G.eraBlast）
-        else
-          mult = (amA and amA.ce) and kind.k or kind.ke
-        end
-        if mult and mult < 1 then pen = pen * ((a.t == "ce" and a.tandem) and math.max(mult, 0.85) or mult) end
+        -- 同服务器 Wt.lua（12-02 晚起）：爆反按型号减掉一截穿深（毫米）——破甲弹单装药 ce、串联 ct，穿甲弹 kem；榴弹不减
+        local cut = 0
+        if a.t == "ce" then cut = a.tandem and (kind.ct or 0) or (kind.ce or 400)
+        elseif a.t == "ke" then cut = kind.kem or 0 end
+        pen = math.max(0, pen - cut)
       end
     end
     -- 板厚、入射角、等效厚度、跳弹机会：打着的那块真板子（同服务器 Wt.lua G.wtShellHit）；先穿过履带的按间隔装甲扣穿深；只打在履带上的打不进车里

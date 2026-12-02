@@ -895,15 +895,86 @@ function Scenery.init(G)
     local base = CF(it.x, it.y, it.z)
     local dn = it.id and down[it.id]
     if not dn then return base * CFrame.Angles(0, it.yaw, 0) end
+    if dn.gone then return HIDE end   -- 打爆了的仙人掌：整棵藏起来（碎块是 cactusBurst 另外撒的）
     local dir = V(math.sin(dn.yaw), 0, math.cos(dn.yaw))
     local axis = UPV:Cross(dir)   -- 绕它转：树顶往 dir 那边倒
     return base * CFrame.fromAxisAngle(axis, fallAngle(dn)) * CFrame.Angles(0, it.yaw, 0)
   end
   function G.treeIsDown(id) return down[id] ~= nil end
+  -- 仙人掌被打爆（12-02 晚用户「仙人掌要能被打爆」）：原来跟树一样整棵往一边倒下去；现在一下炸开——
+  --   一把绿色的肉块往四周、往上飞（有物理，落地滚几下，两三秒后淡掉），一团带绿的尘土，原地整棵没了
+  local function cactusBurst(t, yaw)
+    local s0 = t.s or 1
+    local h = t.h or 20
+    local c0 = V(t.x, t.y + h * 0.45, t.z)
+    local push = V(math.sin(yaw), 0, math.cos(yaw))   -- 打过来的方向：碎块多往这边飞
+    local n = math.clamp(math.floor(6 + h * 0.35), 6, 16)
+    local fx = Instance.new("Folder")
+    fx.Name = "CactusBurst"
+    fx.Parent = folder
+    for i = 1, n do
+      local p = Instance.new("Part")
+      local big = 0.5 + math.random() * 1.4 * s0
+      if math.random() < 0.5 then
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(big * (1.2 + math.random()), big, big)
+      else
+        p.Shape = Enum.PartType.Ball
+        p.Size = V(big, big, big)
+      end
+      p.Color = (math.random() < 0.35) and RGB(150, 170, 96) or RGB(84 + math.random(0, 16), 118 + math.random(0, 14), 66)   -- 外皮绿、里面的肉浅一点
+      p.Material = Enum.Material.Grass
+      p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false
+      p.CFrame = CF(c0 + V((math.random() - 0.5) * 3, (math.random() - 0.3) * h * 0.7, (math.random() - 0.5) * 3)) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, 0)
+      p.Parent = fx
+      local out = V(math.random() - 0.5, 0, math.random() - 0.5)
+      if out.Magnitude < 1e-3 then out = push end
+      local v = out.Unit * (14 + math.random() * 26) + push * (8 + math.random() * 14) + V(0, 16 + math.random() * 30, 0)
+      pcall(function()
+        p.AssemblyLinearVelocity = v
+        p.AssemblyAngularVelocity = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
+      end)
+    end
+    -- 一团带绿的尘土 + 汁液雾（Fx.lua 的 G.emitBurst：软贴图粒子，受光照）
+    if G.emitBurst then
+      local holder = Instance.new("Part")
+      holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+      holder.Transparency = 1
+      holder.Size = V(0.2, 0.2, 0.2)
+      holder.CFrame = CF(t.x, t.y + h * 0.3, t.z)
+      holder.Parent = fx
+      pcall(G.emitBurst, holder, { life = { 1.2, 2.2 }, speed = { 6, 18 }, spread = 70, drag = 2.5, acc = V(0, 2, 0), size = { 3 * s0, 10 * s0 },
+        tr = 0.35, color = RGB(176, 168, 120), n = 10, dir = Enum.NormalId.Top, wind = true })
+      pcall(G.emitBurst, holder, { life = { 0.5, 0.9 }, speed = { 10, 24 }, spread = 80, drag = 3, size = { 1.5 * s0, 4 * s0 },
+        tr = 0.45, color = RGB(120, 150, 90), n = 8, dir = Enum.NormalId.Top })
+    end
+    task.delay(2.4, function()
+      for _, q in ipairs(fx:GetChildren()) do
+        if q:IsA("BasePart") and q.Transparency < 1 then
+          pcall(function() game:GetService("TweenService"):Create(q, TweenInfo.new(0.8), { Transparency = 1 }):Play() end)
+        end
+      end
+    end)
+    game:GetService("Debris"):AddItem(fx, 3.6)
+    if G.sfx then G.sfx("treeFall", c0, { rmax = 500 }) end
+    G.cactusBursts = (G.cactusBursts or 0) + 1   -- 测试用
+  end
+  local function isCactus(t) return type(t.k) == "string" and string.sub(t.k, 1, 6) == "cactus" end
   local function fall(id, yaw, animate)
     local M = G.Map
     local t = M and M.TREES and M.TREES[id]
     if not t or down[id] then return end
+    if isCactus(t) then   -- 仙人掌：炸开、整棵没了（不倒）
+      down[id] = { yaw = yaw, t0 = os.clock() - 10, gone = true }
+      if animate then pcall(cactusBurst, t, yaw) end
+      if t.inst then
+        queueMove(t.inst, G.treeItemCF(t))
+        workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
+        table.clear(moveP)
+        table.clear(moveC)
+      end
+      return
+    end
     down[id] = { yaw = yaw, t0 = animate and os.clock() or (os.clock() - 10) }
     if animate then
       falling[id] = t

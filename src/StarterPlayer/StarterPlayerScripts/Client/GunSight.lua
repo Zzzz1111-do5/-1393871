@@ -136,11 +136,33 @@ function GunSight.new(G, sightFrame, gui)
     sk.Parent = f
     return { f = f, s = sk, c = cr }
   end
-  for i = 1, NVIG do
-    local u = (i - 0.5) / NVIG   -- 0 清楚区的边 → 1 渐变带最外
-    VIG[i] = vigRing(1 - 0.97 * (u * u * (3 - 2 * u)) ^ 1.15)
+  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
+  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
+  local VIGE = {}
+  for i, rot in ipairs({ 0, 180, 90, 270 }) do   -- 左、右、上、下：渐变的 0 端在屏幕边上
+    local f = Instance.new("Frame")
+    f.Name = "VigG"
+    f.BackgroundColor3 = Color3.new(0, 0, 0)
+    f.BorderSizePixel = 0
+    f.ZIndex = 5
+    f.Parent = root
+    local g = Instance.new("UIGradient")
+    g.Rotation = rot
+    local kp = {}
+    for k = 0, 12 do
+      local x = k / 12   -- 0 屏幕边 → 1 清楚区的边
+      local op
+      if x <= 0.07 then op = 1
+      else
+        local u = 1 - (x - 0.07) / 0.93
+        op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15
+      end
+      kp[#kp + 1] = NumberSequenceKeypoint.new(x, 1 - op)
+    end
+    g.Transparency = NumberSequence.new(kp)
+    g.Parent = f
+    VIGE[i] = f
   end
-  local vigEdge = vigRing(0, "VigEdge")
   -- 防空瞄准镜的暗角是圆的、慢慢暗下去（12-02 用户：「周围的那个黑色也不是圆形啊也没有渐变啊」）：中间一大块清楚，
   --   以屏幕中心为圆心一圈圈往外暗（40 圈，S 形曲线），左右两边、四个角最暗，上下边只暗一点（截图那样）
   local NVIG_R = 40
@@ -156,8 +178,7 @@ function GunSight.new(G, sightFrame, gui)
     local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "")
     if sig == vigSig then return end
     vigSig = sig
-    for _, v in ipairs(VIG) do v.f.Visible = not round end
-    vigEdge.f.Visible = not round
+    for _, f in ipairs(VIGE) do f.Visible = not round end
     for _, v in ipairs(VIGR) do v.f.Visible = round == true end
     if round then
       local r0, band = vp.Y * 0.33, vp.Y * 0.74
@@ -171,19 +192,11 @@ function GunSight.new(G, sightFrame, gui)
       return
     end
     local H = vp.Y
-    local band, edge, rc = H * 0.2, H * 0.015, H * 0.18   -- 渐变带宽、贴边纯黑那一道、清楚区的圆角
-    local inset = band + edge
-    local wc, hc = math.max(vp.X - 2 * inset, 2), math.max(H - 2 * inset, 2)
-    local step = band / NVIG
-    for i, v in ipairs(VIG) do
-      local k = (i - 1) * step
-      v.f.Size = UDim2.fromOffset(wc + 2 * k, hc + 2 * k)
-      v.c.CornerRadius = UDim.new(0, rc + k)
-      v.s.Thickness = step
-    end
-    vigEdge.f.Size = UDim2.fromOffset(wc + 2 * band, hc + 2 * band)
-    vigEdge.c.CornerRadius = UDim.new(0, rc + band)
-    vigEdge.s.Thickness = math.max(vp.X, H)
+    local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（同原来：渐变 0.2 屏高 + 贴边纯黑一道）
+    VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
+    VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
+    VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
+    VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
   end
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
@@ -592,12 +605,13 @@ function GunSight.new(G, sightFrame, gui)
     rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible = digital and info.am ~= nil, digital and info.am ~= nil, digital and info.am ~= nil, digital
     if digital and info.am then
       local f = info.fcs or {}
-      rangeT.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("BS %04d", info.bs or 0))
+      -- 12-02 晚（「中间的分划和字」太丑）：只写四位数（没测距时是战斗装定距离，写淡一点），不再前面加「BS」
+      rangeT.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("%04d", info.bs or 0))
+      rangeT.TextTransparency = f.R and cur.symTr or math.min(1, cur.symTr + 0.45)
       rangeT.Position = UD2(0.5, 0, 0.5, yb)
       ammoT.Text = info.am.sym or ""
       ammoT.Position = UD2(0.5, -120 * s, 0.5, yb)
-      readyB.Position = UD2(0.5, 96 * s, 0.5, yb)
-      readyB.BackgroundTransparency = info.ready and cur.symTr or 1
+      readyB.Visible = false   -- 待发的小黑方块不画了（12-02 晚）：待没待发看下面弹药栏
       statT.Text = info.status or ""
       statT.Position = UD2(0.5, 0, 0.5, yb - 26 * s)
     elseif digital then

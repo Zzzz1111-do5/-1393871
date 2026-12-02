@@ -266,7 +266,7 @@ check(noseLeft > 0.45 and gunLeft > 25, string.format("准心一甩：机身才�
 check(math.abs(math.rad(gunLeft) - noseLeft) < noseLeft * 0.35, string.format("炮比机身先对上准心（炮还差 %.0f°，机身还差 %.0f°）", math.abs(math.deg(noseLeft) - gunLeft), math.deg(noseLeft)))
 R.run(4)
 -- 开了一会儿（看过三步卡的 10 秒后）：最下面收成一个「F1 全部按键」；F1 打开全部按键（原来最下面那一整行说明的全文）
-check(keyShown("F1") and not keyShown("Q/E"), "开了一会儿：最下面收成「F1 全部按键」")
+check(not keyShown("Q/E"), "开了一会儿：最下面的按键提示收起来（12-02 晚起飞着的时候不留「F1」那一格，按 F1 照样开）")
 T.tap(Enum.KeyCode.F1)
 R.run(0.2)
 local panel = me.PlayerGui:FindFirstChild("CoachPanel", true)
@@ -374,7 +374,7 @@ local function hzFixed()
   for _, f in ipairs(hg and hg.hz or {}) do
     if f.Visible then
       n = n + 1
-      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 118.5) > 2 then ok = false end
+      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 91) > 2   -- 12-02 晚横杠缩成 54～128 像素（「准星一带东西太挤」） then ok = false end
     end
   end
   return n == 2 and ok, n

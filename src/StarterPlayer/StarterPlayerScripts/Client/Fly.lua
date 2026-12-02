@@ -3471,7 +3471,13 @@ function Fly.init(G)
         if bsRaw then tsz = math.max(tsz, math.min(bsRaw * 1.3, vs.Y * 0.5)) end
         tsz = math.floor(tsz + 0.5)
         if Wp.trk.Size.X.Offset ~= tsz then Wp.trk.Size = UDim2.fromOffset(tsz, tsz) end
-        local tr = point and 0 or 0.5
+        -- 12-02 晚用户「准心对准载具就多一个白色框 然后锁定就让白色框变红吧」：十字下面有车、还没锁 → 白框；锁上 → 同一个框变红（只改颜色）
+        local col = point and RGB(255, 62, 54) or RGB(242, 242, 240)
+        if Wp.trkStroke.Color ~= col then
+          Wp.trkStroke.Color, Wp.trkCircle.Color = col, col
+          Wp.trkV.BackgroundColor3, Wp.trkH.BackgroundColor3 = col, col
+        end
+        local tr = point and 0 or 0.08
         Wp.trkStroke.Transparency, Wp.trkCircle.Transparency = tr, tr
         Wp.trkV.BackgroundTransparency, Wp.trkH.BackgroundTransparency = tr, tr
       end
@@ -3740,11 +3746,11 @@ function Fly.init(G)
         local tq = math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3)
         local rough = (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
-        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie)
+        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.55   -- × 0.55：12-02 晚用户「飞机发动机噪音太大」
       else
         local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
         st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = 0.7 + 0.4 * load
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.55   -- 同上（「飞机发动机噪音太大」）
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -4467,8 +4473,13 @@ function Fly.init(G)
       -- 战雷式机炮提前量圈（AirHud 的 LeadMark）：敌机的提前量点、距离
       info.lead, info.leadDist = nil, nil
       if st.lead and st.lead.lead and st.pilot then
-        local lp, lon = project(st.lead.lead)
-        if lon then info.lead, info.leadDist = lp, st.lead.dist end
+        -- 只给空中目标画（12-02 晚用户「不要那个黄色的小环」「准心ui太乱了」：对地面车也挂一个琥珀色小圈 + 距离，跟投弹圈、目标框挤在一起）
+        local tem = st.lead.em
+        local cat = tem and tem.Parent and tem:GetAttribute("Cat")
+        if cat == "air" or cat == "jet" or cat == "heli" then
+          local lp, lon = project(st.lead.lead)
+          if lon then info.lead, info.leadDist = lp, st.lead.dist end
+        end
       end
       aimRing.Visible = false
       if G.airHudStep then G.try_(G.airHudStep, st, info) end

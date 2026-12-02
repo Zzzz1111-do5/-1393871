@@ -98,7 +98,59 @@ function Marks.init(G)
     dc.CornerRadius = UDim.new(0.5, 0)
     dc.Parent = dot
   end
+  -- 地上的落点圈（12-02 晚用户「投弹的准心我要的是 一个在地面上的圈 就是要根据地形要能变动的那个圈」）：
+  --   屏幕上那个大白圈收起来，改成画在地上的一圈白色亮线——48 段，每段两头按那一点的地面高度摆（沙丘起伏、坡上整圈跟着弯），
+  --   圈的大小就是这颗炸弹的杀伤半径；中间一个贴地的小白点。线按离镜头多远撑粗（至少两个像素，几公里高空也看得清）
+  local RING_N = 48
+  local segs = {}
+  for i = 1, RING_N do
+    local q = part(V(0.6, 0.3, 1), Color3.new(1, 1, 1), nil, 0.05)
+    q.Name = "BombRingSeg"
+    segs[i] = q
+  end
+  local ctrDot = part(V(1, 1, 1), Color3.new(1, 1, 1), Enum.PartType.Ball, 0.05)
+  ctrDot.Name = "BombRingDot"
+  local ringOn, ringR, ringW = false, -1, -1
+  local rMoveP, rMoveC = {}, {}
+  local function hideGroundRing()
+    if not ringOn then return end
+    ringOn = false
+    for _, q in ipairs(segs) do q.Parent = nil end
+    ctrDot.Parent = nil
+  end
+  local function drawGroundRing(c, R)
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local pxA = 2 * math.tan(math.rad(cam.FieldOfView) * 0.5) / math.max(cam.ViewportSize.Y, 1)
+    local w = math.max(0.6, (c - cam.CFrame.Position).Magnitude * pxA * 2.2)
+    if math.abs(w - ringW) > ringW * 0.1 or math.abs(R - ringR) > 0.5 then   -- 粗细、半径变了一成以上才改大小
+      ringW, ringR = w, R
+      local L = 2 * math.pi * R / RING_N * 1.12
+      for _, q in ipairs(segs) do q.Size = V(w, w * 0.4, L + w * 0.5) end
+      ctrDot.Size = V(w * 1.8, w * 0.6, w * 1.8)
+    end
+    local pts = table.create(RING_N)
+    local lift = 0.35 + w * 0.2
+    for i = 1, RING_N do
+      local a = (i - 1) / RING_N * 2 * math.pi
+      local x, z = c.X + math.cos(a) * R, c.Z + math.sin(a) * R
+      pts[i] = V(x, math.max(ground(x, z), 0) + lift, z)
+    end
+    for i = 1, RING_N do
+      local a, b = pts[i], pts[i % RING_N + 1]
+      rMoveP[i], rMoveC[i] = segs[i], CFrame.lookAt((a + b) * 0.5, b)
+    end
+    rMoveP[RING_N + 1], rMoveC[RING_N + 1] = ctrDot, CFrame.new(c.X, math.max(ground(c.X, c.Z), 0) + lift, c.Z)
+    if not ringOn then
+      ringOn = true
+      for _, q in ipairs(segs) do q.Parent = folder end
+      ctrDot.Parent = folder
+    end
+    workspace:BulkMoveTo(rMoveP, rMoveC, Enum.BulkMoveMode.FireCFrameChanged)
+  end
+  G.bombRingOn = function() return ringOn end   -- 测试用
   local function hideBomb()
+    hideGroundRing()
     if bc.Visible then bc.Visible = false end
     if not (bombRing.Parent or crossA.Parent or crossB.Parent or beam.Parent) then return end   -- 已经收着：不每帧再写一遍（11-27）
     bombRing.Parent, crossA.Parent, crossB.Parent, beam.Parent = nil, nil, nil, nil
@@ -155,16 +207,8 @@ function Marks.init(G)
       hit = bombImpact(p0, (st.vel or V()) - cf.UpVector * 4)
     end
     G.bombHit = hit   -- 测试用
-    local cam = workspace.CurrentCamera
-    local sp, on = cam:WorldToViewportPoint(hit)
-    if on and sp.Z > 0 then
-      local d = math.floor(cam.ViewportSize.Y * 0.12 + 0.5)
-      bc.Size = UDim2.fromOffset(d, d)
-      bc.Position = UDim2.fromOffset(sp.X, sp.Y)
-      bc.Visible = true
-    elseif bc.Visible then
-      bc.Visible = false
-    end
+    if bc.Visible then bc.Visible = false end   -- 屏幕上的大白圈不再画（12-02 晚）
+    drawGroundRing(hit, math.max(w.splash or 30, 12))
   end
 
   -- 目标点（战雷的「兴趣点」，开飞机时选着炸弹按中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱

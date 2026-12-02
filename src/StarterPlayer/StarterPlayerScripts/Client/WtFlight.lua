@@ -707,8 +707,9 @@ function WtFlight.init(G)
       --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
       --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
       local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
-      -- 直升机挂的空地弹（地狱火、攻击、红箭）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」：AGM-114 的大圈半径三百多像素，压着整个准星区）
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and (jet or w.kind ~= "agm")
+      -- 空地弹（地狱火、Kh-29L、攻击、红箭……）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」「飞机目前 准心ui太乱了」：
+      --   空地弹的大圈半径两三百像素，压着整个准星区；对地照战雷看吊舱 / 机头十字就行）；空空弹照旧
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and w.kind ~= "agm"
       bigS.Color = col
       if sk then
         -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——

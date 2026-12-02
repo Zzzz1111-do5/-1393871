@@ -3087,7 +3087,7 @@ function Drive.init(G)
         if f.mode == 2 then table.insert(parts, "EMER") elseif f.mode == 3 then table.insert(parts, "MAN") end
         if st.stab == false then table.insert(parts, "STAB OFF") end
         if f.arm == false then table.insert(parts, "LRF SAFE") end
-        if math.abs(f.droop - f.mrs) > 0.25 then table.insert(parts, "MRS") end
+        -- 「MRS」（炮口校正该做了）不再写在镜里（12-02 晚用户嫌镜里的字乱）
         if f.man then table.insert(parts, "MAN RNG") end
         if f.estimating then table.insert(parts, (st.d.lrf == false) and "RANGING" or "CALC") end   -- 测距 / 弹道计算机解算中
         if f.trk then table.insert(parts, "TRACK") end   -- 自动目标跟踪锁着
