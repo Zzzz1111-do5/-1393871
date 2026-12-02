@@ -1483,3 +1483,8 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     现在超过两个的排进 `pend`，`viewAddQ`（frameConn）每帧再建两个；`Driver == 自己的 UserId` 的照旧马上建。新测试 `viewspread.lua`（先进一个不跑客户端的玩家把电脑车带起来，
     再让客户端进服；**按 `R.clock()` 分帧数**——模拟器里 `T.join` 这一步内部已经走了好多帧，按「进服后第几步」数会全算进第 0 帧）：每帧最多 240 块、12 帧建完、24 个一个不漏
   - HoggarFar `voxNear` 的偏移表按半径缓存（飞 / 贴地两张）
+- **G 第四十七包（12-02 上午）**
+  - **后台写地形看客户端帧长（只在 Studio）**：`World.lua` 写地形那一轮里 `cliSlow()`——`G.P` 里最近 3 秒报过的最慢 `cliMs`；`step` 里 `fr > 40ms` 照旧 × 0.6，
+    否则客户端 > 40 ms 时 `bgK = max(min(bgK, 4), floor(bgK × 0.6))`，客户端 > 30 ms 不往上加。`G.ACT.cliMs(P, ms)` 记 `P.cliMs / P.cliMsT`。
+    客户端 `Perf.lua` 每 0.5 秒那一拍里：Studio、`TerrainBusy`、不是 `perfFixed`（模拟测试）时每秒 `Act:FireServer("cliMs", 平均帧毫秒)`。
+    真服务器上不看（一个卡的手机不该拖慢全服写地形）。新测试 `cliterrain.lua`（**要按 1/60 步进**：1/30 步时服务器量到的一帧 33 ms，`bgK` 本来就不往上加）
