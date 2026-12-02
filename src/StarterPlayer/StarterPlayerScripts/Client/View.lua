@@ -1297,9 +1297,38 @@ function View.init(G)
 
   ---------------------------------------------------------------- 跟着实体文件夹
 
+  -- 一帧里一下子来了好几个（进服时场上已有的二十几个、开局一批电脑车）：一帧最多建两个，多的排到后面几帧
+  --   （12-02 卡顿排查：一辆车三百多块零件，进服那一帧模拟器里一口气建了两千多块、一起挂进场景）。
+  --   自己开的照旧马上建；平时一次只来一两个，跟原来一样（进服时人还在菜单里，开局刷车多在远处，晚几帧建看不出来）
+  local PER_FRAME = 2
+  local pend, pendSet, builtN = {}, {}, 0
+  local function addSoon(em)
+    if views[em] or not em.Parent then return end
+    if builtN >= PER_FRAME and em:GetAttribute("Driver") ~= me.UserId then
+      if not pendSet[em] then
+        pendSet[em] = true
+        pend[#pend + 1] = em
+      end
+      return
+    end
+    builtN += 1
+    add(em)
+  end
+  G.frameConn("viewAddQ", function()
+    builtN = 0
+    while #pend > 0 and builtN < PER_FRAME do   -- 排着的：这一帧建两个（已经没了、已经建了的跳过）
+      local em = table.remove(pend, 1)
+      pendSet[em] = nil
+      if em.Parent and not views[em] then
+        builtN += 1
+        add(em)
+      end
+    end
+  end)
+  G.viewPending = function() return #pend end   -- 测试用
   local function watch(folder)
-    for _, em in ipairs(folder:GetChildren()) do task.defer(add, em) end
-    folder.ChildAdded:Connect(function(em) task.defer(add, em) end)
+    for _, em in ipairs(folder:GetChildren()) do task.defer(addSoon, em) end
+    folder.ChildAdded:Connect(function(em) task.defer(addSoon, em) end)
     folder.ChildRemoved:Connect(remove)
   end
   task.spawn(function()
