@@ -3011,7 +3011,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 10:53 8d09b35"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 11:09 a014cee"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -93506,6 +93506,7 @@ function HoggarFar.init(G)
       local c = voxTodo[voxIdx]
       if voxProbe(c[1], c[2]) then
         local key = vkey(c[1], c[2])
+        local was = voxOK[key]   -- 镜头附近那一轮（voxNear）已经认出来了的：只把这一条删掉，不用再重排
         voxOK[key] = true
         if not inHave[key] then
           inHave[key] = true
@@ -93514,8 +93515,10 @@ function HoggarFar.init(G)
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
         inTodo[key] = nil
-        voxNew += 1
-        got = true
+        if not was then
+          voxNew += 1
+          got = true
+        end
         st.voxIdle = 0
       else
         voxIdx += 1
@@ -93557,8 +93560,8 @@ function HoggarFar.init(G)
   -- 镜头附近先查（12-02 用户「开飞机我会看见地图区块没加载出来」）：开着流式加载时，内存紧了 Roblox 会把送来的地形块卸掉；
   --   上面 voxStep 那一轮复查跟着远处地形的规划走（0.1 秒一次、一次 4 块），六千多块轮一圈要两分多钟——
   --   可镜头 VOX_D（飞着 3000 格、贴地 7000 格）以内是不垫替身的，这一圈里的块被卸了就一直露着空。
-  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每秒接着往下查 360 块写好了的（60 帧时一帧 6 块）——飞着一秒半、贴地七八秒查完一圈；
-  --   查出卸了的：改回「没有」、排回待探的队，远处地形半秒内按真高度垫上
+  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每秒接着往下查 360 块（60 帧时一帧 6 块）——飞着一秒半、贴地七八秒查完一圈；
+  --   写好了的看被没被卸（卸了的改回「没有」、排回待探的队，远处地形半秒内按真高度垫上），没到的看到没到（到了马上让给体素）
   local function voxNear(cam, nmax)
     local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
     if R ~= nearR then
@@ -94747,6 +94750,10 @@ function Hud.init(G)
   --   战斗机 / 攻击机 / 轰炸机、直升机、船），颜色按敌我；不跟着车头转（战雷的小地图也是这样）。步兵照旧小圆点，开枪的红圈照旧
   local GLYPH = 13
   local function shape(b, kind, col, alpha, cls)
+    -- 这个点上一帧画的就是这样（同一种、同色、同透明度、同兵种）：不再把大小、圆角、描边、图标颜色写一遍（12-02 卡顿排查：
+    --   小地图上每个点每帧都调；自己人的点一直不变，敌人的点透明度一明一暗照旧每帧画）。标记点（ping）画完外面还改大小：它的透明度每帧都变，不会跳过
+    if b.sk == kind and b.sc == col and b.sa == alpha and b.scls == cls then return end
+    b.sk, b.sc, b.sa, b.scls = kind, col, alpha, cls
     local f = b.f
     if cls and kind ~= "inf" and kind ~= "ping" and G.unitGlyph then
       f.Size = UDim2.fromOffset(GLYPH, GLYPH)
@@ -137457,17 +137464,23 @@ function WtIcons.init(G)
     box.Parent = parent
     return box
   end
+  -- 上次给这个框上的颜色、透明度：一样就不再翻一遍子元素（小地图上每个点每帧都调；12-02 卡顿排查）
+  local lastCol, lastTr = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
   function G.unitGlyphColor(box, col, tr)
+    if lastCol[box] == col and (tr == nil or lastTr[box] == tr) then return end
     for _, f in ipairs(box:GetChildren()) do
       if f:IsA("Frame") then
         f.BackgroundColor3 = col
         if tr then f.BackgroundTransparency = tr end
       end
     end
+    lastCol[box] = col
+    if tr then lastTr[box] = tr end
   end
   -- 换兵种（小地图的点一直留着，车换了兵种就重画）
   function G.unitGlyphSet(box, cls, px, col)
     if box:GetAttribute("Cls") == cls then return box end
+    lastCol[box], lastTr[box] = nil, nil   -- 子元素重画了：颜色缓存作废
     for _, f in ipairs(box:GetChildren()) do f:Destroy() end
     box:SetAttribute("Cls", cls)
     for _, b in ipairs(SH[cls] or SH.mt) do block(box, b, px, col or Color3.new(1, 1, 1)) end
