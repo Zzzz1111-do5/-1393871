@@ -296,6 +296,10 @@ function Hud.init(G)
   --   战斗机 / 攻击机 / 轰炸机、直升机、船），颜色按敌我；不跟着车头转（战雷的小地图也是这样）。步兵照旧小圆点，开枪的红圈照旧
   local GLYPH = 13
   local function shape(b, kind, col, alpha, cls)
+    -- 这个点上一帧画的就是这样（同一种、同色、同透明度、同兵种）：不再把大小、圆角、描边、图标颜色写一遍（12-02 卡顿排查：
+    --   小地图上每个点每帧都调；自己人的点一直不变，敌人的点透明度一明一暗照旧每帧画）。标记点（ping）画完外面还改大小：它的透明度每帧都变，不会跳过
+    if b.sk == kind and b.sc == col and b.sa == alpha and b.scls == cls then return end
+    b.sk, b.sc, b.sa, b.scls = kind, col, alpha, cls
     local f = b.f
     if cls and kind ~= "inf" and kind ~= "ping" and G.unitGlyph then
       f.Size = UDim2.fromOffset(GLYPH, GLYPH)
