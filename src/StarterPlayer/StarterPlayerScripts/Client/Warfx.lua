@@ -626,7 +626,7 @@ function Warfx.init(G)
     rainPE.RotSpeed = NumberRange.new(0, 0)
     rainPE.Rotation = NumberRange.new(0, 0)
     pcall(function() rainPE.Orientation = Enum.ParticleOrientation.VelocityParallel end)
-    pcall(function() rainPE.Squash = NumberSequence.new(3) end)   -- 拉成细长的雨丝
+    pcall(function() rainPE.Squash = NumberSequence.new(-3) end)   -- 拉成细长的雨丝（VelocityParallel 下要负的，顺着落的方向；12-02 火星横着的那个问题）
   end
 
   local function drawBolt(x, gy, z)

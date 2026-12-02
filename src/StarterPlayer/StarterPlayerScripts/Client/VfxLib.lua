@@ -225,7 +225,20 @@ function VfxLib.new(G, FXF)
       pe.RotSpeed = NumberRange.new(-(o.rot or 30), o.rot or 30)
     end
     -- 新一点的属性（老版本 Studio 没有也别整个特效出错）
-    if o.sq then pcall(function() pe.Squash = o.sq end) end
+    -- 12-02 用户「按理说应该是头朝外 而目前是横着的火星」：VelocityParallel 下粒子是横向那条边顺着速度——拉长要用负的 Squash（变宽），原来正的（变高）拉成了垂直于飞行方向的横条
+    if o.sq then
+      pcall(function()
+        local sq = o.sq
+        if o.vp and typeof(sq) == "NumberSequence" then
+          local kp = {}
+          for _, k in ipairs(sq.Keypoints) do kp[#kp + 1] = NumberSequenceKeypoint.new(k.Time, -k.Value, k.Envelope) end
+          sq = NumberSequence.new(kp)
+        elseif o.vp and type(sq) == "number" then
+          sq = NumberSequence.new(-sq)
+        end
+        pe.Squash = sq
+      end)
+    end
     if o.wind then pcall(function() pe.WindAffectsDrag = true end) end
     if o.shape then
       pcall(function()

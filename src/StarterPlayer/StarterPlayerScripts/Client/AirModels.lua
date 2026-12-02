@@ -1494,7 +1494,7 @@ function AM.build(d, team, load)
           pe.LockedToPart = true
           pe.EmissionDirection = Enum.NormalId.Back   -- +Z：往机尾
           pe.Orientation = Enum.ParticleOrientation.VelocityParallel   -- 顺着气流
-          pe.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 2.2) })   -- 压细、拉长：一缕一缕，不是圆团
+          pe.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, -1.4), NumberSequenceKeypoint.new(1, -2.2) })   -- 顺着气流拉长（VelocityParallel 下要负的：12-02 火星横着的那个问题），一缕一缕，不是圆团
           pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, D0 * 0.22), NumberSequenceKeypoint.new(1, D0 * 0.5) })
           pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.93), NumberSequenceKeypoint.new(0.35, 0.9), NumberSequenceKeypoint.new(1, 1) })
           pe.Color = ColorSequence.new(RGB(214, 212, 208))

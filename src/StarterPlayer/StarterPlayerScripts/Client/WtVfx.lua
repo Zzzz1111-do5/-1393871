@@ -62,7 +62,7 @@ function WtVfx.init(G)
     if o.vp then
       pe.Orientation = Enum.ParticleOrientation.VelocityParallel
       pe.Rotation, pe.RotSpeed = NumberRange.new(0), NumberRange.new(0)
-      pcall(function() pe.Squash = NS({ NK(0, 2), NK(1, 1) }) end)
+      pcall(function() pe.Squash = NS({ NK(0, -2), NK(1, -1) }) end)   -- 负的：顺着飞的方向拉长（12-02 火星横着的那个问题）
     else
       pe.Rotation = NumberRange.new(0, 360)
       pe.RotSpeed = NumberRange.new(-80, 80)
