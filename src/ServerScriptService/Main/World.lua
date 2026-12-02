@@ -518,8 +518,8 @@ local function terrainDesert(T, onProgress, G, bake)
   --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
   --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
   local bgK, bgMinK, bgRush = 6, 1, false
-  local function step()
-    since += 1
+  local function step(w)
+    since += (w or 1)   -- w：这一下算几份（reliefBg 一组 4 份）
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
     if os.clock() - t0 > budget or since >= (bake and 64 or (bgRush and 24 or math.max(bgK, bgMinK))) then
       local w0 = os.clock()
@@ -600,10 +600,16 @@ local function terrainDesert(T, onProgress, G, bake)
   local curK = nil   -- 后台正在写的那块（分 16 份写、中间让帧：写完之前不算写全，G.terrainAreaLeft）
   local function reliefBg(x0, z0)
     curK = x0 * 1048576 + z0
-    for q = 0, 15 do
-      relief(x0 + (q % 4) * 64, z0 + (q // 4) * 64, 16)
-      diag.bgPieces += 1
-      step()
+    -- 12-02（用户「目前非常非常卡」）：按 128 格一组写——Roblox 地形内部一块是 32 体素（128 格）见方，
+    --   原来一份（64 格）一让，同一块分在四帧里写，引擎就重建四遍网格、碰撞，往客户端发四遍；现在同一块的四份在同一帧里写完再让
+    --   （脚本这边的活一样多；一帧写几份照旧按 bgK 量着调）
+    for qd = 0, 3 do
+      local bx, bz = x0 + (qd % 2) * 128, z0 + (qd // 2) * 128
+      for q = 0, 3 do
+        relief(bx + (q % 2) * 64, bz + (q // 2) * 64, 16)
+        diag.bgPieces += 1
+      end
+      step(4)
     end
     curK = nil
   end
