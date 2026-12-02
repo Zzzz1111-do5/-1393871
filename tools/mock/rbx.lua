@@ -1308,7 +1308,7 @@ local tb = {}
 for k, v in pairs(textProps) do tb[k] = v end
 tb.AutoButtonColor = { T.bool, true }
 tb.Modal = { T.bool, false }
-def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true } })
+def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseButton2Click = true, MouseButton2Down = true, MouseButton2Up = true } })
 -- 输入框（改枪界面的改枪码）：只记属性；没人点进去，一直不是焦点
 local tbx = {}
 for k, v in pairs(textProps) do tbx[k] = v end

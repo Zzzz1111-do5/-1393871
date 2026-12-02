@@ -77,6 +77,15 @@ local card = T.findNamed("Line_" .. KEY)
 if card then T.press(card) R.run(0.5) end
 check(lb ~= nil and T.visible(lb), "选中歼-10C：「挂载」键出来了")
 check(gui ~= nil and not gui.Enabled, "挂载表还没开")
+-- 12-02（用户「我也不知道飞机在哪设置挂载」）：阵容卡片上有挂点的飞机右上角一个「挂载」键，地面车没有；点了直接开挂载表
+local cardN, card0N = T.findNamed("Line_" .. KEY), T.findNamed("Line_" .. starter.key)   -- 点过以后阵容重画了：重新找
+local chip = cardN and cardN:FindFirstChild("LoadoutChip")
+local chip0 = card0N and card0N:FindFirstChild("LoadoutChip")
+check(chip ~= nil and T.visible(chip) and chip0 == nil, "阵容卡片：歼-10C 上有「挂载」键，地面车没有")
+if chip then T.press(chip) R.run(0.8) end
+check(gui ~= nil and gui.Enabled and C.loadoutOpen(), "点卡片上的「挂载」开了挂载表")
+if C.loadoutOpen() then T.press(named("Back")) R.run(0.8) end
+check(gui ~= nil and not gui.Enabled, "「返回」关上")
 local shown0 = C.hangarShown and C.hangarShown()
 if lb then T.press(lb) R.run(0.8) end
 check(gui ~= nil and gui.Enabled and C.loadoutOpen(), "点「挂载」开了挂载表")

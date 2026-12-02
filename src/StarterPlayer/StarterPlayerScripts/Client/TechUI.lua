@@ -892,7 +892,7 @@ function TechUI.init(G)
     vb.MouseButton1Click:Connect(function() ui.Visible = false back.Visible = true end)
     H.viewBtn = vb
     -- 挂载表（战雷的「挂载」窗口，LoadoutWin.lua；用户 11-28「飞机选挂载我还是没找到位置 你给我做成这样」）：选中的是有挂点的飞机 / 直升机才出来
-    local lb = button(sbox, L("挂载", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
+    local lb = button(sbox, L("挂载 / 武器", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
     lb.Name = "LoadoutBtn"
     lb.TextSize = TH.S.small
     lb.TextColor3 = AMBER
@@ -1373,6 +1373,27 @@ function TechUI.init(G)
         local br = text(card, TT.brText(it.br), UDim2.new(0, 44, 0, 14), UDim2.new(1, -50, 0, 4), TH.S.small, over and BAD or (on and TH.C.TEXT or TH.C.MUTE), Enum.TextXAlignment.Right)
         br.Name = "Br"
         br.Font = TH.F.mono
+        -- 挂载（用户 11-28「飞机选挂载我还是没找到位置」、12-02「我也不知道飞机在哪设置挂载」）：有挂点的飞机 / 直升机，
+        --   阵容卡片右上角一个「挂载」键（整张卡右键也行），点了直接开挂载表（LoadoutWin.lua，同机库右上的「挂载」、出击页左栏的「挂载表」）
+        local ad1 = (it.branch ~= "ground") and AD.get(it.play) or nil
+        if ad1 and ad1.st and #ad1.st > 0 and G.openLoadout and not lock then
+          local lb = Instance.new("TextButton")
+          lb.Name = "LoadoutChip"
+          lb.AutoButtonColor = true
+          lb.Size, lb.Position = UDim2.fromOffset(52, 18), UDim2.new(1, -58, 0, 21)
+          lb.BackgroundColor3, lb.BackgroundTransparency, lb.BorderSizePixel = RGB(16, 18, 21), 0.12, 0
+          lb.Text = L("挂载", "Loadout")
+          lb.TextColor3 = AMBER
+          lb.Font = TH.F.bold
+          lb.TextSize = TH.S.tiny
+          lb.ZIndex = card.ZIndex + 2
+          lb.Parent = card
+          TH.corner(lb, 3)
+          TH.stroke(lb, false, AMBER).Transparency = 0.4
+          local k2 = key
+          lb.MouseButton1Click:Connect(function() G.openLoadout(k2) end)
+          card.MouseButton2Click:Connect(function() G.openLoadout(k2) end)
+        end
         local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 1, -36), mobile and TH.S.body or TH.S.sub, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Center)
         n1.Name = "VehName"
         if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
