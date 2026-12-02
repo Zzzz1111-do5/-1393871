@@ -133,36 +133,38 @@ AirDefs.W = {
   --   ejT：先被抛射药推出发射筒、不点火飞一小会儿（毒刺、前卫-2 这种单兵弹的筒；红旗-17 垂直冷发射弹到空中）再点火——Armor.lua 照这个发
   -- 铠甲-S1 的 57E6 地空导弹（地面车发射；车上的弹药数在 VehDefs.W.s57e6，服务器 Armor.lua 按这里的速度、转弯飞；客户端照 shape 画）：
   --   弹长 3.2 米、助推器直径 0.17 米，两级、无线电指令制导（kind sam：热诱弹不骗它）
-  s57e6 = { kind = "sam", ramp = 0.35, dmg = 520, splash = 18, speed = 900, range = 6000, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+  -- 12-02 晚（测试员对照战雷、用户转来：「地空弹射程没放大，毒刺只有约 0.8 公里」）：地空弹射程 × 1.8（同机载红外弹那一档），速度不变；
+  --   飞得远的几种寿命加长（红旗-17 18 秒、AIM-120 地射 20 秒、57E6 / FK-1000 16 秒）；VehDefs.W 的射程同步
+  s57e6 = { kind = "sam", ramp = 0.35, dmg = 520, splash = 18, speed = 900, range = 10800, turn = 50, burn = 5, life = 16, vs = VS_AAM,
     shape = { L = 9.0, d = 0.48, fin = 0.8 } },
   -- 9K31「箭-1」的 9M31 地空导弹（11-27，地面车 strela1 发射；车上的弹药数在 VehDefs.W.s9m31）：1.8 米、0.12 米、30 公斤，
   --   非制冷硫化铅红外导引头（seeker ir：Air.lua 的热诱弹骗得了它），最大速度约 420 米 / 秒、射程约 4.2 公里——比针-V 慢、近、转得笨；
   --   发动机、过载、掉速直接写在这里（不进下面的 MOTOR 表）
-  s9m31 = { kind = "sam", ramp = 0.3, seeker = "ir", dmg = 380, splash = 11, speed = 350, range = 2000, turn = 35, burn = 3, g = 14, bleed = 0.2, smoke = "med",
+  s9m31 = { kind = "sam", ramp = 0.3, seeker = "ir", dmg = 380, splash = 11, speed = 350, range = 3600, turn = 35, burn = 3, g = 14, bleed = 0.2, smoke = "med",
     life = 7, vs = VS_AAM, shape = { L = 5.0, d = 0.34, fin = 0.7 } },
   -- Type 625 的短程防空导弹（出口型 FB-10A：外界说法射程 10 公里上下、红外导引头带抗干扰；车上四枚，VehDefs.W.sfb10）：
   --   比 9M31 快、远、转得灵；双色红外（热诱弹不好骗：Air.lua flare 按 band）
-  sfb10 = { kind = "sam", ramp = 0.3, seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 2600, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
+  sfb10 = { kind = "sam", ramp = 0.3, seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 4680, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
     mt = "bs", dv = 0.95, out = 0.3, life = 8, vs = VS_AAM, shape = { L = 5.6, d = 0.3, fin = 0.6 } },
 
   -- 12-02（用户发的十个防空车模型「加」）：新加的几种地空弹（地面车发射，车上的弹药数在 VehDefs.W 同名的项；数值和上面几种一个比例尺）
   --   红旗-17：2.9 米、0.235 米、165 公斤，约 850 米 / 秒、射程 1.5～15 公里，无线电指令制导（kind sam、没有 seeker：热诱弹不骗它）；垂直冷发射
-  shq17 = { kind = "sam", ejT = 0.4, ramp = 0.3, dmg = 520, splash = 17, speed = 780, range = 5000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
+  shq17 = { kind = "sam", life = 18, ejT = 0.4, ramp = 0.3, dmg = 520, splash = 17, speed = 780, range = 9000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
     life = 12, vs = VS_AAM, shape = { L = 8.1, d = 0.66, fin = 0.9 } },
   --   FK-1000（FK-2000 的导弹）：两级、指令制导，射程约 1.2～22 公里；助推器烧完扔掉（发动机、掉速在下面 MOTOR 表，同 57E6 一路）
-  sfk1000 = { kind = "sam", ramp = 0.35, dmg = 500, splash = 16, speed = 880, range = 6200, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+  sfk1000 = { kind = "sam", ramp = 0.35, dmg = 500, splash = 16, speed = 880, range = 11160, turn = 50, burn = 5, life = 16, vs = VS_AAM,
     shape = { L = 8.4, d = 0.5, fin = 0.8 } },
   --   MIM-146 ADATS：2.05 米、0.152 米、51 公斤，3 马赫以上、对空约 10 公里，激光驾束（没有 seeker：热诱弹不骗它）
-  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 4000, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
+  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 7200, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
     life = 9, vs = VS_AAM, shape = { L = 5.8, d = 0.43, fin = 0.6 } },
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
-  saim120 = { kind = "sam", ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 6000, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
+  saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
-  sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 2400, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
+  sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   --   「毒刺」FIM-92（猎豹 1A2）：1.52 米、0.07 米、10.1 公斤，2.2 马赫、射程约 4.8 公里，红外 / 紫外双色
-  sfim92 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 2200, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
+  sfim92 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 3960, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.3, d = 0.2, fin = 0.5 } },
 
   akd10 = { kind = "agm", dmg = 900, splash = 10, speed = 380, range = 2400, lockTime = 1.2, cone = 25, turn = 40, burn = 6, life = 9, vs = VS_AGM,
@@ -279,6 +281,12 @@ AirDefs.W = {
   ffar = { kind = "rkt", dmg = 260, splash = 14, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
+-- 导弹逼近告警（MAWS：紫外 / 红外看导弹的尾焰；12-02 晚，测试员对照战雷、用户转来：「所有飞机都会收到红外弹来袭告警」）——
+--   红外弹不发雷达波，雷达告警器（RWR）收不到；只有装了逼近告警的这几型才报红外弹来袭（雷达弹照旧按 RWR 报）。
+--   照各型公开的配置：卡-52（L-370「维捷布斯克」）、米-28NM、AH-64E（AAR-57）、虎式（MILDS）、直-10、F-35（DAS）、F-22（AAR-56）、
+--   苏-57（101KS-U）、苏-35S、歼-20 / 歼-35 / 歼-16（光电分布孔径 / 告警，估）
+AirDefs.MAWS = { ka52 = true, mi28 = true, ah64e = true, tiger = true, z10 = true, f35 = true, f22 = true, su57 = true, su35 = true,
+  j20 = true, j35 = true, j16 = true }
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
@@ -3099,7 +3107,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 21:05 7aaba90"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 21:21 bec34dd"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -13055,6 +13063,7 @@ add("juice.streak", "连续击杀 {1}", "{1} kill streak")
 add("coach.cyclic", "前倾 / 刹车", "Tilt fwd / brake")
 add("coach.strafe", "侧飞", "Sidestep")
 add("coach.yawNose", "转机头", "Turn nose")
+add("coach.lockY", "锁定准星下的车", "Lock the vehicle under the reticle")
 add("coach.bank", "左右滚转", "Roll")
 add("coach.rockets", "火箭 / 导弹", "Rockets / missiles")
 add("coach.stowPad", "收起平板", "Close tablet")
@@ -43313,7 +43322,8 @@ VehDefs.W = {
   -- BMP-1 的 2A28「雷」73 毫米低压滑膛炮：PG-15V 火箭增程破甲弹（出膛 665 米 / 秒、火箭发动机再加速，平均按 1000 米 / 秒），自动装弹机 7.5 秒一发、40 发
   gun73 = { kind = "shell", dmg = 330, speed = 2800, drop = 0.3, splash = 5, rate = 7.5, mag = 1, reload = 0, reserve = 40, range = 1300,
     vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.3, ship = 0.5, fort = 1.0 }, fx = "tank", cal = 0.26 },
-  ac30 = { kind = "shell", dmg = 60, speed = 1150, drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
+  ac30 = { kind = "shell", dmg = 60, speed = 2250,   -- M-SHORAD 的 XM914 30×113 毫米约 805 米 / 秒（12-02 晚照真炮，原来 1150）
+    drop = 0.2, splash = 4, rate = 0.19, mag = 50, reload = 4.5, reserve = 400, range = 2000,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
   -- BMP-2 / BMP-2M 的 2A42 30 毫米机关炮（11-29 用户「步战车是否平衡」查出来的：原来用上面那行 ac30——旧的游戏值，初速只有 411 米 / 秒，
   --   同一门 2A42 在 BMPT 上 1120 米 / 秒、08 式的 ZPT-99 970 米 / 秒，BMP-2 的炮弹慢一倍多、远了很难打中）：
@@ -43330,7 +43340,9 @@ VehDefs.W = {
   --   穿深按 ac30 那一行，估）；炮塔里 400 发（两条弹链各 200）
   zpt99 = { kind = "shell", dmg = 58, speed = 2716, drop = 0.18, splash = 4, rate = 0.18, mag = 200, reload = 6, reserve = 200, range = 2800,
     vs = { inf = 1, light = 1, armor = 0.22, air = 1.4, ship = 0.35, fort = 0.6 }, fx = "ac", cal = 0.2 },
-  ac35 = { kind = "shell", dmg = 46, speed = 1300, drop = 0.15, splash = 5, rate = 0.07, mag = 120, reload = 5, reserve = 600, range = 2400,
+  -- 防空炮的初速照真炮（12-02 晚，测试员对照战雷、用户转来：「防空炮弹速只有真实的四成左右」）：35 毫米 1175 米 / 秒、2A38M 960、
+  --   博福斯 40 毫米 L/60 880、25 毫米 1050、FK-2000 的 30 毫米约 1000、M61 1030（× 2.8 格 / 米）
+  ac35 = { kind = "shell", dmg = 46, speed = 3290, drop = 0.15, splash = 5, rate = 0.07, mag = 120, reload = 5, reserve = 600, range = 2400,
     vs = { inf = 0.8, light = 0.8, armor = 0.1, air = 2.4, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 黄鼠狼 1A3 的莱茵金属 Rh 202 20 毫米机关炮（11-28）：双路供弹，每分钟 800～1000 发；DM63 脱壳穿甲弹初速约 1100 米 / 秒
   --   （1 公里约 40 毫米）；炮塔里 1250 发（成弹链，一条 100 发）
@@ -43352,55 +43364,55 @@ VehDefs.W = {
   kpvt = { kind = "gun", dmg = 62, rate = 0.1, mag = 50, reload = 6, reserve = 450, range = 1600, spread = 0.4,
     vs = { inf = 1, light = 0.8, armor = 0.08, air = 0.6, ship = 0.1, fort = 0.25 }, fx = "lmg", snd = "mg145" },
   -- 铠甲-S1 的两门 2A38M 双管 30 毫米高炮（一门一分钟两千五百发，两门一起打）：打飞机为主，地面也能扫
-  ac30aa = { kind = "shell", dmg = 44, speed = 1320, drop = 0.15, splash = 4.5, rate = 0.03, mag = 350, reload = 6, reserve = 1050, range = 2600,
+  ac30aa = { kind = "shell", dmg = 44, speed = 2690, drop = 0.15, splash = 4.5, rate = 0.03, mag = 350, reload = 6, reserve = 1050, range = 2600,
     vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 2.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
   -- 铠甲-S1 的 57E6 地空导弹（两级、无线电指令制导：热诱弹骗不了）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），服务器按 AirDefs.W.s57e6
   --   的速度、转弯飞（Armor.lua）；12 枚，打完回基地补
-  s57e6 = { kind = "sam", dmg = 520, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 6000,
+  s57e6 = { kind = "sam", dmg = 520, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 10800,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- 9K31「箭-1」的 9M31 地空导弹（用户 11-27「全部做一下」：俄罗斯「自行防空」一列）：红外导引头（热诱弹骗得了，Air.lua flare），
   --   发射架上四枚、车里不带备弹（打完回基地补）；也要 Q 锁住一架飞机才发（光学瞄准 + 导引头截获，游戏里同铠甲的防空火控）；
   --   射程按游戏的比例尺（57E6 真车约 20 公里 → 6000；9M31 约 4.2 公里，比针-V 还近）；飞行参数在 AirDefs.W.s9m31
-  s9m31 = { kind = "sam", dmg = 380, rate = 3, mag = 4, reload = 0, reserve = 0, range = 2000,
+  s9m31 = { kind = "sam", dmg = 380, rate = 3, mag = 4, reload = 0, reserve = 0, range = 3600,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- Type 625（PGL-625）弹炮结合（用户 11-28「中系有个防空车 我记得是带导弹的」）：真车一门 25 毫米六管加特林 + 炮塔两侧四联装短程防空导弹
   --   （出口型 625E 用 FB-10A；国内型据说是便携式那一级的弹）——炮一分钟三四千发；导弹红外导引头、Q 锁住飞机再发（同铠甲、箭-1），飞行参数在 AirDefs.W.sfb10
   ac25g = { kind = "shell", dmg = 30, speed = 1150, drop = 0.15, splash = 3.2, rate = 0.017, mag = 400, reload = 6, reserve = 1200, range = 2200,
     vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 2.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
-  sfb10 = { kind = "sam", dmg = 360, rate = 1.2, mag = 4, reload = 0, reserve = 0, range = 2600,
+  sfb10 = { kind = "sam", dmg = 360, rate = 1.2, mag = 4, reload = 0, reserve = 0, range = 4680,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- 12-02（用户发了十个防空车 / 侦察车的 Sketchfab 模型：「加」「这几个都可以直接用 版权已解决 署名加作者就行」）：新加的六辆车的炮、导弹。
   --   高炮的弹速照这张表里别的高炮的比例（ac35：真弹 1175 米 / 秒 ↔ 1300 格 / 秒），不按 1 米 = 2.8 格——不然老炮比猎豹的 35 炮还快
   -- M42「清道夫」的双联 40 毫米博福斯 M2A1（L/60）：每门约 120 发 / 分（两门轮着打，合起来 0.25 秒一发）、初速 875 米 / 秒，4 发一夹、车里 480 发；
   --   没有雷达、没有火控计算机（光学环形瞄准具 + 机械提前量），打飞机全靠炮手
-  bofors40 = { kind = "shell", dmg = 70, speed = 980, drop = 0.18, splash = 6, rate = 0.25, mag = 8, reload = 2.2, reserve = 472, range = 2400,
+  bofors40 = { kind = "shell", dmg = 70, speed = 2460, drop = 0.18, splash = 6, rate = 0.25, mag = 8, reload = 2.2, reserve = 472, range = 2400,
     vs = { inf = 0.9, light = 0.9, armor = 0.14, air = 2.2, ship = 0.3, fort = 0.45 }, fx = "ac", cal = 0.26 },
   -- PGZ-95 的四门 87 式 25 毫米高炮（炮塔两侧各两门，每门 600～800 发 / 分，四门轮着打约 2800 发 / 分）：初速 1050 米 / 秒，车里 1000 发
-  ac25q = { kind = "shell", dmg = 30, speed = 1180, drop = 0.15, splash = 3.2, rate = 0.0214, mag = 250, reload = 6, reserve = 750, range = 2200,
+  ac25q = { kind = "shell", dmg = 30, speed = 2940, drop = 0.15, splash = 3.2, rate = 0.0214, mag = 250, reload = 6, reserve = 750, range = 2200,
     vs = { inf = 0.9, light = 0.7, armor = 0.1, air = 2.2, ship = 0.2, fort = 0.3 }, fx = "ac", cal = 0.17 },
   -- PGZ-95 炮架上的四枚前卫-2 便携式防空导弹（红外双色导引头，射程约 6 公里、600 米 / 秒）：Q 锁住飞机再发，飞行参数在 AirDefs.W.sqw2
-  sqw2 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 2400,
+  sqw2 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 4320,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- 红旗-17（道尔-M1 的国产改进型）：炮塔里竖着 8 枚导弹、垂直冷发射，无线电指令制导（热诱弹骗不了）；射程约 1.5～15 公里、850 米 / 秒
-  shq17 = { kind = "sam", dmg = 520, rate = 2.0, mag = 8, reload = 0, reserve = 0, range = 5000,
+  shq17 = { kind = "sam", dmg = 520, rate = 2.0, mag = 8, reload = 0, reserve = 0, range = 9000,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- FK-2000（外贸型弹炮结合：8×8 卡车底盘，2021 年珠海航展露面）：两门 30 毫米高炮（两门合起来按约 2000 发 / 分，估）+ 两侧各 6 联装 FK-1000 导弹
   --   （两级、指令制导，射程约 1.2～22 公里；同铠甲-S1 一路）
-  ac30fk = { kind = "shell", dmg = 44, speed = 1250, drop = 0.15, splash = 4.5, rate = 0.03, mag = 300, reload = 6, reserve = 700, range = 2600,
+  ac30fk = { kind = "shell", dmg = 44, speed = 2800, drop = 0.15, splash = 4.5, rate = 0.03, mag = 300, reload = 6, reserve = 700, range = 2600,
     vs = { inf = 0.9, light = 0.8, armor = 0.12, air = 2.3, ship = 0.25, fort = 0.35 }, fx = "ac", cal = 0.2 },
-  sfk1000 = { kind = "sam", dmg = 500, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 6200,
+  sfk1000 = { kind = "sam", dmg = 500, rate = 1.6, mag = 12, reload = 0, reserve = 0, range = 11160,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- ADATS（M113 底盘）的 8 枚 MIM-146：激光驾束制导（热诱弹骗不了）、3 马赫以上、对空约 10 公里。真弹是对空 / 反坦克两用的（破甲 900 毫米），
   --   游戏里的地空弹只打 Q 锁住的飞机——反坦克那一半没做
-  sadats = { kind = "sam", dmg = 560, rate = 2.0, mag = 8, reload = 0, reserve = 0, range = 4000,
+  sadats = { kind = "sam", dmg = 560, rate = 2.0, mag = 8, reload = 0, reserve = 0, range = 7200,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- NASAMS 发射车的 6 枚 AIM-120C（地面发射：没有载机给的初速和高度，射程比空射近——约 25 公里）
-  saim120 = { kind = "sam", dmg = 560, rate = 2.5, mag = 6, reload = 0, reserve = 0, range = 6000,
+  saim120 = { kind = "sam", dmg = 560, rate = 2.5, mag = 6, reload = 0, reserve = 0, range = 10800,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   -- 猎豹 1A2 炮舱外侧的四枚「毒刺」（FIM-92，红外 / 紫外双色导引头，射程约 4.8 公里、2.2 马赫）
-  sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 2200,
+  sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 3960,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
-  vulcan = { kind = "shell", dmg = 26, speed = 1200, drop = 0.2, splash = 2.5, rate = 0.035, mag = 300, reload = 6, reserve = 1200, range = 1600,
+  vulcan = { kind = "shell", dmg = 26, speed = 2880, drop = 0.2, splash = 2.5, rate = 0.035, mag = 300, reload = 6, reserve = 1200, range = 1600,
     vs = { inf = 1, light = 0.6, armor = 0.05, air = 2.0, ship = 0.15, fort = 0.25 }, fx = "ac", cal = 0.14 },
   -- 车顶 GAU-8 加特林附件（坦克改装，TankMods.OPT.gau8）：30 毫米，一秒二十发，2048 发
   gau8 = { kind = "shell", dmg = 52, speed = 1250, drop = 0.18, splash = 3.5, rate = 0.05, mag = 512, reload = 6, reserve = 1536, range = 2200,
@@ -48326,6 +48338,10 @@ function AIVeh.init(G)
   local list = {}
   G.aiVehicles = list
   local nextAt = { atk = 0, def = 0 }
+  -- 电脑车不再无限补（12-02 晚，测试员对照战雷、用户转来）：照战雷每个电脑车组一套阵容——每队一局最多派「车位 × LIVES」辆，派完就没了
+  local LIVES = A.lives or 3
+  local spawnedN = { atk = 0, def = 0 }
+
   local serial = 0
 
   local function flat(v) return V(v.X, 0, v.Z) end
@@ -48404,6 +48420,7 @@ function AIVeh.init(G)
     end
     return MAX
   end
+  G.aiVehCanSpawn = function(team) return spawnedN[team] < LIVES * math.max(1, maxFor(team)) end   -- Round.lua 判「一方没车可出」
   local function usable(id)
     local d = VD.get(id)
     return d and not d.needsAir and d.weapons and #d.weapons > 0 and (d.cat == "tank" or d.cat == "apc")
@@ -49112,6 +49129,7 @@ function AIVeh.init(G)
     -- 准备阶段也派（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：真人在基地等倒计时，电脑车原来开战那一刻才冒出来）——
     --   准备阶段派出来的原地待命（think 里刹停、不找目标、不开火），倒计时完一起出发
     if not R or (R.phase ~= "battle" and R.phase ~= "prep") or G.aiVehOff then
+      spawnedN.atk, spawnedN.def = 0, 0   -- 新一局重新算
       for i = #list, 1, -1 do
         if list[i].alive then remove(list[i]) end
         table.remove(list, i)
@@ -49136,8 +49154,9 @@ function AIVeh.init(G)
       for _, team in ipairs({ "atk", "def" }) do
         local n = 0
         for _, e in ipairs(list) do if e.team == team then n += 1 end end
-        if n < maxFor(team) and now() >= nextAt[team] then
+        if n < maxFor(team) and now() >= nextAt[team] and spawnedN[team] < LIVES * math.max(1, maxFor(team)) then
           local ok, e = G.try("派 AI 车", spawn, team)
+          if ok and e then spawnedN[team] += 1 end
           -- 一辆一辆来；没派成（车位满、没地方）过一会儿再试。开战头 40 秒（匹配补的人机一起出发，同战雷）两秒一辆，车位空出来就派
           local early = R.phase == "prep" or (R.battleAt and (now() - R.battleAt) < 40)
           nextAt[team] = now() + ((ok and e) and (early and 1 or 8) or (early and 2 or 15))
@@ -49706,6 +49725,16 @@ function Air.init(G)
     e.lase = { p = p, tgt = tg, t = tn }
   end
   -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
+  -- 来袭导弹告警（12-02 晚）：红外弹只有装了导弹逼近告警（AD.MAWS）的飞机才知道；雷达 / 指令制导的照旧（雷达告警器收得到制导雷达）
+  function G.mslWarn(tg, shId, wid)
+    if not (tg and tg.driver and tg.driver.pl) then return end
+    local w = AD.W[wid or ""]
+    if w and (w.seeker == "ir" or w.guide == "ir") then
+      local dd = tg.def
+      if not (dd and (AD.MAWS[dd.id] or AD.MAWS[dd.like or ""])) then return end
+    end
+    G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = shId, w = wid })
+  end
   local function laseOf(s)
     local e = s.byEnt and G.entById[s.byEnt]
     local L = e and e.alive and e.lase
@@ -49747,7 +49776,7 @@ function Air.init(G)
     if not s.active then
       G.fx({ k = "shotAct", id = s.id })   -- 导引头开机：告诉客户端（雷达屏上这发弹的数据链虚线变实线，WtFlight / Radar.lua）
       -- 边扫边跟打出去的（发射时对方的告警器不知道）：导引头开机这时候才报「导弹来袭」
-      if s.rwrLate and ref.driver and ref.driver.pl then G.R.Drive:FireClient(ref.driver.pl, { op = "rwr", id = s.id, w = s.rwrLate }) end
+      if s.rwrLate then G.mslWarn(ref, s.id, s.rwrLate) end
       s.rwrLate = nil
     end
     s.active = true
@@ -49860,7 +49889,7 @@ function Air.init(G)
               G.fx({ k = "shotAct", id = s.id })
             end
             s.tgt, s.tgId, s.search = found, found.id, nil
-            if found.driver and found.driver.pl then G.R.Drive:FireClient(found.driver.pl, { op = "rwr", id = s.id, w = s.wid }) end
+            G.mslWarn(found, s.id, s.wid)
           end
         end
       end
@@ -50211,7 +50240,7 @@ function Air.init(G)
       if quiet then
         sh.rwrLate = wid
       elseif tgt and tgt.driver then
-        G.R.Drive:FireClient(tgt.driver.pl, { op = "rwr", id = sh.id, w = wid })
+        G.mslWarn(tgt, sh.id, wid)
       end
     elseif w.kind == "bomb" then
       local function drop(j)
@@ -50541,6 +50570,8 @@ function Air.init(G)
     elseif d.op == "fire" then fireStore(P, e, d.w, d.tgt, d.aim, d.n, d.rip)
     elseif d.op == "lockOn" then lockOn(e, d.tgt, d.full, d.tws)
     elseif d.op == "lase" then lase(e, d.p, d.id)   -- 吊舱 / 光电球的激光照射点（Fly.lua 每 0.1 秒；不带 p = 不照了）
+    elseif d.op == "radarPow" then   -- 机载雷达开 / 关（12-02 晚：关了雷达不再出现在对方的告警器上——客户端 WtFlight 看 RadarOn）
+      if e.model then e.model:SetAttribute("RadarOn", d.on == true) end
     elseif d.op == "flare" then flare(P, e)
     elseif d.op == "jettison" then dropTanks(e, false)
     elseif d.op == "crash" then
@@ -51621,7 +51652,11 @@ function Armor.init(G)
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
       -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
-      oobOut = math.abs(rx) > lim - OOB_IN or math.abs(rz) > lim - OOB_IN
+      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区四周有看不见的墙（Map.ZONE）的图，
+      --   原来读秒线在 ±11088 格、墙在 ±8400，根本开不到——改成离墙 260 格以内就开始读秒
+      local oobLim = lim - OOB_IN
+      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE - 260) end
+      oobOut = math.abs(rx) > oobLim or math.abs(rz) > oobLim
     end
     e.lastSync = t
     if bad then
@@ -51850,7 +51885,7 @@ function Armor.init(G)
       if ejT and not (sm and sm.up) then v0 = gdir * 60 + V(0, 6, 0) end   -- 抛射药推出来比导轨上冲出去慢
       local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
         step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id })
-      if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
+      if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
       G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——
@@ -61532,9 +61567,18 @@ function Round.init(G)
   end
   G.on("died", function(P) if not P.inTest then ticketLoss(P.team) end end)   -- 试驾场（Tech.lua）里阵亡不扣兵力
   G.on("botDied", function(B) ticketLoss(B.team) end)
+  -- 电脑车被打掉（12-02 晚，测试员对照战雷、用户转来：「电脑车阵亡不扣票，也不算击杀」——原来 botDied 没有地方发）：
+  --   扣它那一队的兵力；真人打掉的记一次击杀（车里坐着真人的那一下由真人阵亡那边记，这里不重复）
+  G.on("entDied", function(e, src)
+    if not e or not e.ai or e.driver or e.cat == "inf" or e.cat == "fort" or e.noScore or e.testDrive then return end
+    if e.team == "atk" or e.team == "def" then ticketLoss(e.team) end
+    local K = src and src.P
+    if K and K.pl and G.P[K.pl] == K and K.team ~= e.team then K.kills += 1 end
+  end)
 
   finish = function(winner)
     if R.phase == "end" then return end
+    R.outT, R.outSeen = nil, nil
     R.phase = "end"
     R.winner = winner
     R.nextAt = now() + RC.results
@@ -61586,6 +61630,27 @@ function Round.init(G)
       if t >= R.prepEnds then startBattle() end
     elseif R.phase == "battle" then
       capStep(dt)
+      -- 一方没车可出就输（12-02 晚，测试员对照战雷、用户转来：「一方没车可出也不判负」）：场上没有这一队活着的车 / 飞机、
+      --   这一队的真人谁也出不了车了（G.wtCanSpawnAny：阵容用完、SP 不够）、电脑车也派完了（G.aiVehCanSpawn）——连着 12 秒（给在机库里挑车的人留时间）
+      if G.matchOn and G.matchOn() and G.wtCanSpawnAny then
+        R.outT = R.outT or { atk = 0, def = 0 }
+        for _, team in ipairs({ "atk", "def" }) do
+          local alive = false
+          for _, e in ipairs(G.vehicles or {}) do
+            if e.alive and e.team == team and not e.testDrive then alive = true break end
+          end
+          if not alive then
+            for _, P in pairs(G.P) do
+              if P.team == team and P.pl and ((P.alive and P.vehicle) or G.wtCanSpawnAny(P)) then alive = true break end
+            end
+          end
+          if alive then R.outSeen = R.outSeen or {} R.outSeen[team] = true end   -- 这一局这一队上过场（一直没人、没电脑车的那一队不算输：测试台、空服）
+          if not alive and G.aiVehCanSpawn and not G.aiVehOff and G.aiVehCanSpawn(team) then alive = true end
+          R.outT[team] = (alive or not (R.outSeen and R.outSeen[team])) and 0 or (R.outT[team] + dt)
+        end
+        if R.outT.atk >= 12 and R.outT.def < 12 then finish("def") return
+        elseif R.outT.def >= 12 and R.outT.atk < 12 then finish("atk") return end
+      end
       if conquest() then   -- 征服：哪边兵力先扣光哪边输；时间到兵力多的赢
         if (R.tickets or 1) <= 0 then finish("def")
         elseif (R.ticketsDef or 1) <= 0 then finish("atk")
@@ -68658,6 +68723,25 @@ function WtMatch.init(G)
     if c > s.sp then return { "wt.needSp", c, math.floor(s.sp) } end
     return nil
   end
+  -- 这个人还能不能再出一辆地面车（12-02 晚，测试员对照战雷、用户转来：「一方没车可出也不判负」）：免费那一辆还在、
+  --   或者阵容里还有能出的（没出满、或者出过的还有备用）而且 SP 够最便宜的地面车
+  function G.wtCanSpawnAny(P)
+    if not on() or not P or not P.pl then return true end
+    local s = S(P)
+    if s.free then return true end
+    local anyLeft = #s.order < (W.lineup or 5)
+    if not anyLeft then
+      for _, k in ipairs(s.order) do if (s.ln[k] or 0) < 1 + (W.backup or 1) then anyLeft = true break end end
+    end
+    if not anyLeft then return false end
+    local minBase = math.huge
+    for k, c in pairs(W.cost or {}) do
+      if k ~= "jet" and k ~= "heli" and k ~= "bomber" and k ~= "drone" and k ~= "transport" and type(c) == "number" and c < minBase then minBase = c end
+    end
+    if minBase == math.huge then return true end
+    local c = math.floor(minBase * (1 + (W.rise or 0) * math.max(0, s.paid or 0)) / 10 + 0.5) * 10
+    return s.sp >= c
+  end
   function G.wtSpawnOk(P, vid, kind)
     local w = whyNot(P, vid, kind)
     if w then G.msg(P.pl, "bad", table.unpack(w)) return false end
@@ -69046,18 +69130,21 @@ function WtMatch.init(G)
     end
     -- 侦察 / 望远镜标记着的（Weapons.lua 的 G.spotted，实体号做键的那些）
     local S = G.spotted and G.spotted[team]
+    local spot = {}   -- 只算侦察 / 标记着的（小地图只画这些：12-02 晚，照战雷历史模式）
     if S then
       local tt = now()
       -- 实体编号是 "e33" 这样的字符串（玩家是 "p<UserId>"，不算）：原来只认数字，被侦察 / 标记的车一直进不了这张单子
       for key, till in pairs(S) do
         if till > tt then
-          if G.entById[key] then table.insert(seen, key)
-          elseif type(key) ~= "string" then table.insert(seen, key)
-          elseif tonumber(key) then table.insert(seen, tonumber(key)) end
+          local id = (G.entById[key] or type(key) ~= "string") and key or tonumber(key)
+          if id ~= nil then
+            table.insert(seen, id)
+            table.insert(spot, id)
+          end
         end
       end
     end
-    return seen
+    return seen, spot
   end
   task.spawn(function()
     local turn = 0
@@ -69067,10 +69154,10 @@ function WtMatch.init(G)
       -- 历史 / 全真：小地图只画这些；街机也发（炮兵视角 ArtyView.lua 只画全队看得见的敌车，用户 11-25）
       if on() and G.round and (G.round.phase == "battle" or G.round.phase == "prep") then
         local team = (turn % 2 == 0) and "atk" or "def"
-        local okS, seen = pcall(sightOf, team, 8)
+        local okS, seen, spot = pcall(sightOf, team, 8)
         if okS then
           for pl, Q in pairs(G.P) do
-            if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen } }) end
+            if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen, sp = spot } }) end
           end
         else
           warn("[战雷] 敌人标记出错：" .. tostring(seen))
@@ -77399,7 +77486,7 @@ function Coach.init(G)
     jet = { { "W/S", "coach.pitch" }, { "A/D", "coach.roll" }, { "Shift/Ctrl", "coach.throttle" }, { "LMB", "coach.gun" }, { "F", "coach.missile" } },
     jetLand = { { "G", "coach.gearDown" }, { "Ctrl", "coach.throttleDown" } },
     heliSpool = { { nil, "coach.spool" } },
-    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.bank" }, { "Q/E", "coach.yawNose" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）；11-30 A/D 左右滚转（最多 180°）、Q/E 转机头（最多偏 90°）
+    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.bank" }, { "Q/E", "coach.yawNose" }, { "Y", "coach.lockY" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）；11-30 A/D 左右滚转（最多 180°）、Q/E 转机头（最多偏 90°）
     uav = { { "Mouse", "coach.aimSteer" }, { "W/S", "coach.speed" }, { "A/D", "coach.roll" }, { "LMB", "coach.gun" }, { "F", "coach.missile" }, { "Space", "coach.stowPad" } },
     ship = { { "W/S", "coach.telegraph" }, { "A/D", "coach.rudder" }, { "LMB", "coach.fire" }, { "2", "coach.asm" }, { "Space", "coach.leaveShip" } },
     fort = { { "Mouse", "coach.aim" }, { "LMB", "coach.fire" }, { "RMB", "coach.sight" }, { "Space", "coach.leave" } },
@@ -80637,6 +80724,13 @@ function Drive.init(G)
     end
     st.rpmP, st.shifting = GB.rpm, GB.cut > 0
     local a
+    -- 坡（12-02 晚，测试员对照战雷、用户转来：「现在所有车最多爬约 22°，再陡就卡在原地」「车尾朝下时坡一过约 22°，松油门就刹不住」）：
+    --   履带 / 轮胎能使上的劲按地面摩擦算（mu × 压力：履带 0.78、轮子 0.66，乘地面的抓地系数；雪、冰图给了 mu 的照它）——
+    --   爬坡：起步那 0.41 g 的手感上限之外，发动机还能多出一份顶住坡的下滑力，总的不超过摩擦上限；功率小的车照样爬得上、只是很慢（功率 ÷ 车速）。
+    --   坡比摩擦能撑住的陡：使不上劲、往下溜（不再卡在原地）。刹车 / 松油门：能刹住的力也按摩擦（原来按发动机 1.7 倍加速度，二十几度就刹不住）
+    local cosS = math.sqrt(math.max(0, 1 - slope * slope))
+    local muG = (sf.mu or (tracked and 0.78 or 0.66)) * math.clamp(sf.grip or 1, 0.5, 1.1)
+    local fric = 18 * muG * cosS   -- 摩擦能给的最大加速度（同 18 × 坡的重力分量一个尺度）
     if st.airS then   -- 在天上：没有抓地，只有一点空气阻力
       a = -v * 0.05
     elseif thr ~= 0 and (math.abs(v) < 1 or (thr > 0) == (v > 0)) then
@@ -80653,11 +80747,13 @@ function Drive.init(G)
         --   0.85 × 0.7457 ÷ 0.22 × 2.8² ≈ 22.6 × accel（格² / 秒³）；档里转速中段劲足一点（± 一成）；快到极速（最后 3%）调速器收油
         local tq = 0.9 + 0.2 * math.sin(math.pi * math.clamp(GB.rpm, 0, 1)) ^ 0.8
         local launch = 11.3 * math.clamp(sf.grip or 1, 0.15, 1.1)
-        local pull = math.min(launch, 22.6 * accel * tq / math.max(av, 0.5))
+        local uphill = math.max(0, slope * ((thr > 0) and 1 or -1))   -- 往哪边开就看哪边是上坡
+        local pull = math.min(launch + 18 * uphill, fric, 22.6 * accel * tq / math.max(av, 0.5))
         local gov = math.clamp((1 - av / math.max(vmax, 1)) / 0.03, 0, 1)
         local dir = (av > 0.05) and math.sign(v) or thr
         a = thr * pull * gov - dir * 1.37
-        if av < 0.5 and a * thr < 0 then a = 0 end   -- 起步那一下推不动（顶着坡、陷在软地里）：不往后溜
+        -- 起步那一下推不动（陷在软地里）：不往后溜——只在坡没陡过摩擦时；陡过了照样往下溜（下面加重力）
+        if av < 0.5 and a * thr < 0 and math.abs(slope) <= muG * 1.05 * cosS then a = 0 end
       end
       if av > vmax then a = -math.sign(v) * accel * 0.7 end   -- 下坡冲过极速、开进软地：发动机拖住
     elseif thr ~= 0 then
@@ -80668,12 +80764,15 @@ function Drive.init(G)
       st.brkK = 0
       -- 用户 11-25 晚「没有战雷那种纸片的脆感」：松油门履带车很快收住（原来 1.1 倍加速度，滑得肉）；
       --   雪、冰上收不了那么快（刹得住多少看地面摩擦：mu × 压力），陡坡上刹不住就往下溜
-      local cosT = math.sqrt(math.max(0, 1 - slope * slope))
-      local cap = math.min(accel * (tracked and 1.7 or 0.7), sf.mu and (18 * sf.mu * 1.1 * cosT) or math.huge)   -- 只有雪、冰、雪路给了 mu：别的图手感不变
+      local cosT = cosS
+      -- 平地上松油门的收法照旧（履带车 1.7 倍加速度、轮子 0.7 倍）；坡上至少能顶住坡的下滑力（摩擦上限以内）
+      local cap = math.max(accel * (tracked and 1.7 or 0.7), math.min(18 * math.abs(slope) + 2, fric))
+      if sf.mu then cap = math.min(cap, 18 * sf.mu * 1.1 * cosT) end   -- 雪、冰、雪路：刹得住多少看那里的摩擦
       a = -math.sign(v) * math.min(math.abs(v) / math.max(dt, 1e-3), cap)
     end
     if not st.airS then
-      if math.abs(v) > 0.5 or thr ~= 0 then a -= 18 * slope end   -- 上坡往后拉、下坡往前推（停着不溜）
+      -- 上坡往后拉、下坡往前推；停着不溜——坡陡过摩擦撑得住的（静摩擦多一成半）照样往下溜
+      if math.abs(v) > 0.5 or thr ~= 0 or math.abs(slope) > muG * 1.15 * cosS then a -= 18 * slope end
       -- 停着、松油门也刹不住的坡（雪坡、冰坡：坡的下滑力 > mu × 压力）：带着刹死的履带往下溜（滑雪）
       if thr == 0 and math.abs(v) <= 0.5 and not inWater and sf.mu then   -- 只有雪、冰、雪路（给了 mu 的地面）会溜：别的图照旧停住不溜
         local mu = sf.mu
@@ -81124,7 +81223,9 @@ function Drive.init(G)
     end
     -- 高低机打坏：炮管俯仰定住（Wt.lua WtElev）
     local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
-    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), (manual and 6 or 35) * dt) end
+    -- 没稳定器（或稳定器关着）、车在走：炮长手摇高低机跟不上车身的起伏——炮管跟着车身颠，每秒只追回 6°（同战雷：没稳定器行进间打不准）
+    local unstab = (st.stab == false) and math.abs(st.speed or 0) > 1.5
+    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * dt) end
     -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
     --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
     if d.rws then
@@ -81897,7 +81998,9 @@ function Drive.init(G)
       local hy, hp = math.atan2(-lv.X, -lv.Z), math.asin(math.clamp(lv.Y, -1, 1))
       -- 没有炮塔的车瞄出射界、车体自己转过去对准的那一阵（再加 0.6 秒收住的惯性）：瞄准线留在瞄的地方（同战雷歼击车）
       local autoTurn = st.arcSteerT and os.clock() - st.arcSteerT < 0.6
-      if st.lastHy and (st.stab == false or st.fcs.mode == 3) and not autoTurn then
+      -- 12-02 晚（测试员对照战雷、用户转来）：第三人称镜头只听鼠标，不跟着车身转、颠——没稳定器只影响炮（下面 aimTurret 行进间炮管跟着车身颠）；
+      --   开着瞄准镜时镜子装在炮塔 / 炮上，画面照旧跟着车身走
+      if st.lastHy and (st.stab == false or st.fcs.mode == 3) and not autoTurn and st.sight then
         local dy = (hy - st.lastHy + math.pi) % (2 * math.pi) - math.pi
         local dp = hp - st.lastHp
         st.camYaw += dy
@@ -85084,6 +85187,10 @@ function Fly.init(G)
   --   红外弹的导引头跟着雷达指（雷达锁着的在导引头视场里就先咬它），机炮的提前量优先算雷达锁着的（gunStick）
   --   手机还没有锁定键（第 7 步加：点亮点选、按钮锁）：R 选中就锁
   local function radarManual(w) return st ~= nil and st.rd ~= nil and w ~= nil and w.kind == "aam" and w.seeker == "radar" end
+  -- 直升机不开吊舱打对地弹（12-02 晚用户「不开吊舱的直升机锁定和战雷不一样」「有时候锁定的地方导弹却去打另一个目标」，用户说「直升机你动一下」）：
+  --   照战雷——准星压到车上出一个白框（st.agHover），按 Y 锁它（框跟着它走，锁上变红），再按 Y 解锁；不再自动挑离准星最近的那辆、
+  --   也不会锁着锁着自己换成别的车（原来丢了一下就自动挑下一辆，激光跟着照过去、弹就拐去打别的）
+  local function heliManual(w) return st ~= nil and st.d.kind == "heli" and w ~= nil and (w.kind == "agm" or (w.kind == "bomb" and w.guided == true)) end
   local function toastT(k, ...) if G.toast then G.toast(T(k, ...), "info") end end
   local function candOf(w, em)
     for _, c in ipairs(candidates(w)) do if c.em == em then return c end end
@@ -86191,6 +86298,12 @@ function Fly.init(G)
       setEO(not st.eo)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
+    elseif not st.eo and k == Enum.KeyCode.Y and heliManual(AD.W[st.wl[st.wi] or ""]) then   -- 直升机不开吊舱：Y 锁准星下那辆 / 再按解锁
+      if st.lock then
+        st.lock, st.lockT = nil, 0
+      elseif st.agHover then
+        st.lock, st.lockT = st.agHover, 0
+      end
     elseif st.eo and k == Enum.KeyCode.V then   -- 光电：热成像白热 → 黑热 → 电视
       st.eoMode = (st.eoMode or 1) % #EO_MODES + 1
       eoApply()
@@ -87099,7 +87212,7 @@ function Fly.init(G)
       if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
         if tg then
           if not tg.mask then spot, sid = tg.p, tg.id end
-        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent then   -- 没开吊舱瞄准、锁着目标：吊舱 / 光电球对着锁着的那个照
+        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then   -- 没开吊舱瞄准、锁着目标（锁上了才照，12-02 晚）：吊舱 / 光电球对着锁着的那个照
           local eye = PD.eye()
           local to = st.lock.pos - eye
           if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
@@ -87285,12 +87398,20 @@ function Fly.init(G)
           st.lock = nil
         end
       end
+      -- 直升机不开吊舱：准星下的那辆（离准星 4° 以内）出白框，按 Y 才锁（见上面 heliManual）
+      st.agHover = nil
+      if heliManual(w) and not st.eo and not st.lock then
+        local hv = pickTarget(w)
+        if hv and lookDir():Dot(hv.dir) > math.cos(math.rad(4)) then st.agHover = hv end
+      end
       if not st.lock then
-        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑
+        -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
+        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
         st.lockT = 0
       end
     else
       st.lock, st.lockT = nil, 0
+      st.agHover = nil
     end
     -- 报给服务器（每秒 15 次）
     -- 热诱弹：按住 X（手机按住 X 键）每 0.3 秒放一组
@@ -87462,6 +87583,15 @@ function Fly.init(G)
         end
       end
       if not site then landMark.Visible, landText.Visible = false, false end
+      -- 直升机：准星下的那辆、还没锁——白框（WtFlight 画）
+      info.hover = nil
+      if st.agHover and not st.lock and st.agHover.em and st.agHover.em.Parent then
+        local hr = st.agHover.em:FindFirstChild("Root")
+        if hr then
+          local hp, hon = project(hr.CFrame.Position)
+          if hon then info.hover = hp end
+        end
+      end
       -- 锁定框
       if st.lock then
         local lp, lon = project(st.lock.pos)
@@ -91724,7 +91854,50 @@ function Fx.init(G)
     G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4)
   end
   end
+  -- 烟幕挡热像（12-02 晚，测试员对照战雷、用户转来：「热像：烟幕挡不住」——热像里车是一层高亮，粒子挡不住它）：
+  --   记下每团烟（位置、半径、什么时候散），开着热像时（镜头下面有热像的高亮）在烟团中间放一个不透明的灰球——高亮按深度被它挡住，
+  --   跟服务器 G.smokeBlocks 同一个大小（长到 2.5 秒才满、最后 6 秒慢慢变小）；关了热像就收掉，平时看不见
+  local smokeList = {}
+  local smokeOcc = {}   -- [烟团] = 球
+  local function smokeR(sm, t)
+    if t >= sm.t1 or t < sm.t0 then return 0 end
+    return sm.r * math.clamp((t - sm.t0) / 2.5, 0.25, 1) * (0.4 + 0.6 * math.clamp((sm.t1 - t) / 6, 0, 1))
+  end
+  VL.onStep(function(_, now)
+    if #smokeList == 0 then return end
+    local cm = workspace.CurrentCamera
+    local thermal = false
+    if cm then
+      for _, h in ipairs(cm:GetChildren()) do
+        if h:IsA("Highlight") and h.Enabled and h.FillTransparency < 0.5 then thermal = true break end
+      end
+    end
+    for i = #smokeList, 1, -1 do
+      local sm = smokeList[i]
+      local r = smokeR(sm, now)
+      local o = smokeOcc[sm]
+      if now >= sm.t1 then
+        if o then o:Destroy() smokeOcc[sm] = nil end
+        table.remove(smokeList, i)
+      elseif thermal and r > 0 then
+        if not o then
+          o = part(BALL, V(1, 1, 1), CFrame.new(sm.p), RGB(150, 150, 150), Enum.Material.SmoothPlastic, 0)
+          o.Name = "SmokeIrOcc"
+          smokeOcc[sm] = o
+        end
+        local dd = r * 2 * 0.75
+        if math.abs(o.Size.X - dd) > 0.5 then o.Size = V(dd, dd, dd) end
+      elseif o then
+        o:Destroy()
+        smokeOcc[sm] = nil
+      end
+    end
+  end)
   local function smokeCloud(e)
+    if typeof(e.p) == "Vector3" then
+      local t0 = os.clock()
+      table.insert(smokeList, { p = e.p, r = e.r or 20, t0 = t0, t1 = t0 + (e.life or 30) })
+    end
     local holder = part(nil, V(0.2, 0.2, 0.2), CFrame.new(e.p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
     local life = e.life or 30
     for i = 1, 2 do
@@ -97386,9 +97559,11 @@ function Hud.init(G)
   -- 历史 / 全真模式（workspace 属性 WtMode = rb / sb，用户 11-25「全部都做」①）：小地图上的敌人只画自己看得见的、
   --   队友看得见的、被侦察标记的——服务器 WtMatch.lua 每 0.5 秒发一次这一队看得见的实体号（fx teamSeen）
   local teamSeen = {}      -- 实体号 → 到什么时候还算看得见
+  local teamSpot = {}      -- 实体号 → 到什么时候还算被侦察 / 标记着（小地图只画这些）
   local teamSeenAt = -99   -- 最近一次收到的时刻
   -- 炮兵视角（ArtyView.lua）问：这辆敌车全队看不看得见；最近 3 秒有没有收到过（PvE 不发）
   G.teamSeenId = function(id) return (teamSeen[id] or 0) > os.clock() end
+  G.teamSpotId = function(id) return (teamSpot[id] or 0) > os.clock() end
   G.teamSeenFresh = function() return os.clock() - teamSeenAt < 3 end
   G.R.Fx.OnClientEvent:Connect(function(list)
     if type(list) ~= "table" then return end
@@ -97396,6 +97571,7 @@ function Hud.init(G)
       if type(e) == "table" and e.k == "teamSeen" and type(e.ids) == "table" then
         local till = os.clock() + 1.6
         for _, id in ipairs(e.ids) do teamSeen[id] = till end
+        if type(e.sp) == "table" then for _, id in ipairs(e.sp) do teamSpot[id] = till end end
         teamSeenAt = os.clock()
       end
     end
@@ -97781,9 +97957,9 @@ function Hud.init(G)
       local seenMe = c.model and now - (seenT[c.model] or -99) < 2
       local show
       if not enemy then show = true
-      elseif strict then   -- 历史 / 全真：自己看得见、队友看得见（teamSeen）、被侦察的才画
+      elseif strict then   -- 历史：只画被侦察 / 标记着的（12-02 晚，测试员对照战雷、用户转来：原来自己、队友看得见的也画）
         local id = c.model and c.model:GetAttribute("EntId")
-        show = seenMe or (id ~= nil and (teamSeen[id] or 0) > now)
+        show = id ~= nil and (teamSpot[id] or 0) > now
       else show = RC.allEnemies or c.kind ~= "inf" or seenMe end
       if show then
         local b = blip()
@@ -116166,6 +116342,7 @@ function Radar.init(G)
         dropAll()
       end
       toast(S.on and "wt.radarOn" or "wt.radarOff")
+      pcall(function() G.R.Drive:FireServer({ op = "radarPow", on = S.on }) end)   -- 告诉服务器：对方的告警器按它看我开没开（12-02 晚）
     elseif what == "range" then
       S.scale = S.scale % #SCALES + 1
       local sc = rd.scans[S.scan] or rd.scans[1]
@@ -138602,6 +138779,16 @@ function WtFlight.init(G)
     else
       box.Visible = false
     end
+    -- 直升机不开吊舱：准星压到车上、还没锁——同一个框，白的、不闪（12-02 晚，照战雷；按 Y 锁上变红，Fly.lua heliManual）
+    if not hbox.Visible and info.hover and not jet and not st.eo and not st.bsight then
+      hbox.Visible = true
+      hbox.Position = info.hover
+      for _, o in ipairs(hparts) do
+        if o:IsA("UIStroke") then o.Color, o.Transparency = WHITE, 0
+        elseif o:IsA("TextLabel") then o.TextColor3 = WHITE
+        else o.BackgroundColor3, o.BackgroundTransparency = WHITE, 0 end
+      end
+    end
 
     -- ④ 航向罗盘
     local lv = cf.LookVector
@@ -138674,7 +138861,9 @@ function WtFlight.init(G)
       -- 敌机的雷达按它的科技树版本取（Radars.lua：F-16A 是 APG-66、苏-30SM 是 N011M），不是只看型号
       local rd = mdl and AD.radarOf and AD.radarOf(mdl, em:GetAttribute("TreeKey"))
       local root = em:FindFirstChild("Root")
-      if rd and root and em ~= st.em and em:GetAttribute("Team") ~= side and em:GetAttribute("Kind") == "air" and (em:GetAttribute("Hp") or 1) > 0 then
+      -- 关着雷达的（RadarOn = false，12-02 晚）不发射、告警器上不出现
+      if rd and root and em ~= st.em and em:GetAttribute("Team") ~= side and em:GetAttribute("Kind") == "air" and (em:GetAttribute("Hp") or 1) > 0
+        and em:GetAttribute("RadarOn") ~= false then
         local rc = root.CFrame
         local to = pos - rc.Position
         local dist = to.Magnitude
