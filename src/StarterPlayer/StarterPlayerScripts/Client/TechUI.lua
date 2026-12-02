@@ -838,6 +838,7 @@ function TechUI.init(G)
     local flags = frame(mid, UDim2.new(0, FLAG_W, 0, 5 * (math.floor(FLAG_W * 0.62) + 28)), UDim2.new(0, M0, 0, FY), nil, 1)
     flags.Name = "Flags"
     H.flags = flags
+    flags.Visible = false   -- 12-02 机库照截图重排：换系就用底下那排国家页签，左边这一列旗收起（左边让给选中这一辆的资料）
     -- 右边：「乘员」框（点开这一位乘员的技能）+ 选中这一辆的名字、等级、乘员、改装 + 试驾 / 只看车
     local cw = mobile and 136 or 160
     local cb = Instance.new("TextButton")
@@ -855,11 +856,15 @@ function TechUI.init(G)
     cb.MouseLeave:Connect(function() cb.BackgroundColor3 = INK end)
     cb.MouseButton1Click:Connect(navs[2][4])
     H.crewBoxT = cbT
-    local sbox = frame(mid, UDim2.new(0, 420, 0, 170), UDim2.new(1, -M0 - 420, 0, FY + 40), nil, 1)
+    -- 12-02 用户「这套ui也没做出来」（战雷机库截图）：选中这一辆的名字、等级、乘员、改装、几项性能挪到左边一块深色面板里；
+    --   挂载 / 弹药 / 改装 / 乘员 / 资料卡 / 试驾 / 武器测试场 / 只看车竖着排在右边（下面 menu），国家页签和出击车位在底下
+    local sbox = frame(mid, UDim2.new(0, 360, 0, 236), UDim2.new(0, M0, 0, FY), TH.C.PANEL, 0.3)
     sbox.Name = "Selected"
-    local function right(y, ts, col, h)
-      local t = text(sbox, "", UDim2.new(1, 0, 0, h or 16), UDim2.new(0, 0, 0, y), ts, col, Enum.TextXAlignment.Right)
-      t.TextStrokeTransparency = 0.55
+    TH.corner(sbox, 3)
+    TH.stroke(sbox)
+    local function right(y, ts, col, h)   -- （名字留着：原来右对齐，现在靠左）
+      local t = text(sbox, "", UDim2.new(1, -28, 0, h or 16), UDim2.new(0, 14, 0, y + 10), ts, col, Enum.TextXAlignment.Left)
+      t.TextStrokeTransparency = 1
       return t
     end
     H.selName = right(0, mobile and TH.S.title or TH.S.big, TH.C.TEXT, 30)
@@ -872,6 +877,31 @@ function TechUI.init(G)
     H.selMods = right(67, TH.S.small, TH.C.MUTE)
     H.selMods.Name = "ModCount"
     H.selNote = right(84, TH.S.tiny, AMBER)
+    frame(sbox, UDim2.new(1, -28, 0, 1), UDim2.new(0, 14, 0, 112), TH.C.LINE, TH.A.line).Name = "PerfLine"
+    H.selPerf = right(118, TH.S.small, TH.C.TEXT, 100)   -- 几项关键性能（refreshHangar 填）
+    H.selPerf.Name = "SelPerf"
+    H.selPerf.TextYAlignment = Enum.TextYAlignment.Top
+    H.selPerf.TextWrapped = true
+    H.selPerf.LineHeight = 1.25
+    -- 右边一列：这一辆能做的事（同战雷机库右边那几个键；样子用我们自己的深色按钮）
+    local menu = frame(mid, UDim2.new(0, 176, 0, 300), UDim2.new(1, -M0 - 176, 0, FY + 40), nil, 1)
+    menu.Name = "VehMenu"
+    do
+      local ll = Instance.new("UIListLayout")
+      ll.Padding = UDim.new(0, 6)
+      ll.SortOrder = Enum.SortOrder.LayoutOrder
+      ll.Parent = menu
+    end
+    local function menuBtn(name, label, order, fn)
+      local b = button(menu, label, UDim2.new(1, 0, 0, 30), nil)
+      b.Name, b.LayoutOrder, b.TextSize = name, order, TH.S.small
+      if fn then b.MouseButton1Click:Connect(fn) end
+      return b
+    end
+    H.menuAmmo = menuBtn("MenuAmmo", L("弹药", "Ammo"), 2, icons[2][4])
+    menuBtn("MenuMods", L("改装", "Modifications"), 3, icons[1][4])
+    menuBtn("MenuCrew", L("乘员", "Crew"), 4, navs[2][4])
+    menuBtn("MenuInfo", L("资料卡 · 装甲", "Stats · armor"), 5, icons[5][4])
     local tb = button(sbox, L("试驾", "Test drive"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -84, 0, 108))
     tb.Name = "HangarTest"
     tb.TextSize = TH.S.small
@@ -880,6 +910,7 @@ function TechUI.init(G)
       if key then act("testDrive", key) end
     end)
     H.testBtn = tb   -- 局内选车（S.pick）藏起来：下面按阶段刷新那段
+    tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 6
     -- 武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物 然后所有坦克 飞机 直升机排成三排 来测试不同角度的效果」）：
     --   试驾下面一行（服务器 Main/Armory.lua：三排靶子、准星打出所有能打的东西；客户端 Armory.lua）。局内选车同「试驾」一样藏起来
     local ab = button(sbox, (G.T and G.T("arm.btn")) or "武器测试场", UDim2.new(0, 174, 0, 26), UDim2.new(1, -174, 0, 140))
@@ -887,11 +918,13 @@ function TechUI.init(G)
     ab.TextSize = TH.S.small
     ab.MouseButton1Click:Connect(function() act("armoryEnter") end)
     H.armBtn = ab
+    ab.Parent, ab.Size, ab.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 7
     local vb = button(sbox, L("只看车", "Hide UI"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -174, 0, 108))
     vb.Name = "ViewBtn"
     vb.TextSize = TH.S.small
     vb.MouseButton1Click:Connect(function() ui.Visible = false back.Visible = true end)
     H.viewBtn = vb
+    vb.Parent, vb.Size, vb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 8
     -- 挂载表（战雷的「挂载」窗口，LoadoutWin.lua；用户 11-28「飞机选挂载我还是没找到位置 你给我做成这样」）：选中的是有挂点的飞机 / 直升机才出来
     local lb = button(sbox, L("挂载 / 武器", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
     lb.Name = "LoadoutBtn"
@@ -903,6 +936,7 @@ function TechUI.init(G)
       if key and G.openLoadout then G.openLoadout(key) end
     end)
     H.loadBtn = lb
+    lb.Parent, lb.Size, lb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 1
   end
 
   do   -- 底下（11-25 照战雷重排）：一条「科技树」把手 + 各国页签（点哪国换哪国），下面五个阵容槽位（refreshHangar 里填）
@@ -1441,10 +1475,41 @@ function TechUI.init(G)
         H.selNote.Text = ""
       end
       H.crewBoxT.Text = L("乘员 · ", "CREW · ") .. ((it.branch == "air") and L("战机", "AIRCRAFT") or (it.branch == "heli") and L("直升机", "HELICOPTERS") or L("坦克", "TANKS"))
+      do   -- 左边面板下半：几项关键性能（同战雷机库左边那块）
+        local lines = {}
+        local d = VD.get(it.play)
+        if d then
+          table.insert(lines, L("公路极速  ", "Top speed  ") .. math.floor((d.speed or 0) / 2.8 * 3.6 + 0.5) .. " km/h")
+          local okP, prof = pcall(WD.prof, d)
+          local tf = okP and prof and prof.tur and prof.tur.f
+          local hf = okP and prof and prof.hull and prof.hull.f
+          if tf or hf then table.insert(lines, L("正面装甲  ", "Front armor  ") .. ((tf and tf[1]) or "—") .. " / " .. ((hf and hf[1]) or "—") .. " mm") end
+          local w1 = d.weapons and d.weapons[1]
+          if w1 then
+            local best = 0
+            for _, k in ipairs(BAL.GUN[w1] or {}) do
+              local pa = WD.AMMO[k]
+              if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
+            end
+            local wn = (G.T and G.T("vw." .. w1)) or w1
+            table.insert(lines, wn .. ((best > 0) and ("  ·  " .. L("最大穿深 ", "max pen ") .. math.floor(best) .. " mm") or ""))
+          end
+        else
+          local a = AD.get(it.play, it.key)
+          if a then
+            local k = 3.6 / (AD.M or 2.8)
+            if a.vMax then table.insert(lines, L("最大速度  ", "Max speed  ") .. math.floor(a.vMax * k + 0.5) .. " km/h") end
+            if a.vMil then table.insert(lines, L("军推速度  ", "Military  ") .. math.floor(a.vMil * k + 0.5) .. " km/h") end
+            if a.stall then table.insert(lines, L("失速速度  ", "Stall speed  ") .. math.floor(a.stall * k + 0.5) .. " km/h") end
+            if a.st then table.insert(lines, L("挂点  ", "Pylons  ") .. #a.st) end
+          end
+        end
+        H.selPerf.Text = table.concat(lines, "\n")
+      end
     else
       H.selName.Text = L("出击阵容是空的", "Lineup is empty")
       H.selSub.Text = L("点「研究」，买下的车放进阵容", "Open RESEARCH and add owned vehicles")
-      H.selCrew.Text, H.selMods.Text, H.selNote.Text = "", "", ""
+      H.selCrew.Text, H.selMods.Text, H.selNote.Text, H.selPerf.Text = "", "", "", ""
       H.crewBoxT.Text = L("乘员", "CREW")
     end
     -- 弹药键：地面车配弹、飞机 / 直升机打开整备的挂载页（Workshop.lua）；没有挂点的直升机（运输型）、没车时才淡掉
@@ -1452,6 +1517,7 @@ function TechUI.init(G)
       local ad0 = it and it.branch ~= "ground" and AD.get(it.play)
       H.loadBtn.Visible = (ad0 and ad0.st and #ad0.st > 0) and true or false
     end
+    if H.menuAmmo then H.menuAmmo.Visible = it ~= nil and it.branch == "ground" end   -- 右边一列的「弹药」：地面车配弹（飞机是上面的「挂载」）
     if H.ammoBtn then
       local ad = it and it.branch ~= "ground" and AD.get(it.play)
       local can = it ~= nil and ((it.branch == "ground" and G.openAmmo ~= nil) or (ad and ad.st and #ad.st > 0 and (G.openWorkshop ~= nil or G.openHangar ~= nil)))

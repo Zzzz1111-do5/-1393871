@@ -85,6 +85,73 @@ function DeathFx.init(G)
   sub.TextTransparency = 1
   sub.Text = ""
   sub.Parent = plate
+  -- 这一辆的小结（12-02 用户「驾驶载具被击毁是看到的是这样的」+ 战雷截图：车炸开的画面底下一块「开了多久、打下几架、多少分」）——
+--   样子用我们自己那套（深色面板、细线、白字灰标签，docs/style.md）：牌子下半截一行「车名 · 出战 1 分 51 秒」，下面三格数字（击毁 / 击落 / 得分）
+  local SUM = {}
+  SUM.line = frame(plate, UDim2.new(1, -24, 0, 1), UDim2.new(0, 12, 0, 64), TH.C.LINE or RGB(255, 255, 255), 1)
+  SUM.line.Name = "SumLine"
+  SUM.info = Instance.new("TextLabel")
+  SUM.info.Name = "SumInfo"
+  SUM.info.AnchorPoint = Vector2.new(0.5, 0)
+  SUM.info.Position = UDim2.new(0.5, 0, 0, 72)
+  SUM.info.Size = UDim2.new(1, -24, 0, 18)
+  SUM.info.BackgroundTransparency = 1
+  SUM.info.Font = Enum.Font.BuilderSans
+  SUM.info.TextSize = 14
+  SUM.info.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
+  SUM.info.TextTransparency = 1
+  SUM.info.Text = ""
+  SUM.info.Parent = plate
+  SUM.tiles = {}
+  for i, key in ipairs({ "vk", "ak", "s" }) do
+    local tf = frame(plate, UDim2.fromOffset(128, 50), UDim2.new(0.5, (i - 2) * 138, 0, 96), TH.C.RAISE or RGB(32, 36, 40), 1, Vector2.new(0.5, 0))
+    tf.Name = "SumTile"
+    local num = Instance.new("TextLabel")
+    num.Name = "Num"
+    num.BackgroundTransparency = 1
+    num.Size = UDim2.new(1, 0, 0, 28)
+    num.Position = UDim2.fromOffset(0, 3)
+    num.Font = Enum.Font.BuilderSansMedium
+    num.TextSize = 24
+    num.TextColor3 = TH.C.TEXT or RGB(236, 238, 236)
+    num.TextTransparency = 1
+    num.Text = "0"
+    num.Parent = tf
+    local cap = Instance.new("TextLabel")
+    cap.Name = "Cap"
+    cap.BackgroundTransparency = 1
+    cap.Size = UDim2.new(1, 0, 0, 16)
+    cap.Position = UDim2.fromOffset(0, 31)
+    cap.Font = Enum.Font.BuilderSans
+    cap.TextSize = 12
+    cap.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
+    cap.TextTransparency = 1
+    cap.Text = ({ vk = G.L("击毁", "Ground kills"), ak = G.L("击落", "Air kills"), s = G.L("得分", "Score") })[key]
+    cap.Parent = tf
+    SUM.tiles[i] = { f = tf, num = num, cap = cap, key = key }
+  end
+  -- 坐上车那一刻记一笔（Drive / Fly 的 begin 调）：时间、这一局的击毁 / 击落数、分数——被打掉时算这一条命的差（服务器推的 G.S 每帧读，最后一下的击毁晚到也跟上）
+  local life = nil
+  G.vehLifeStart = function(id, vid, treeKey)
+    if life and life.id == id then return end   -- 同一辆（重进 / 换座位）不重新算
+    local S0 = G.S or {}
+    local w, mm = S0.wt or {}, S0.me or {}
+    life = { id = id, vid = vid, tk = treeKey, t0 = os.clock(), vk = w.vk or 0, ak = w.ak or 0, s = mm.s or 0 }
+  end
+  G.vehLifeState = function() return life end   -- 测试用
+  local function vehName(L0)
+    local n = nil
+    if L0.tk and G.T then
+      n = G.T("tree." .. L0.tk)
+      if n == "tree." .. L0.tk then n = nil end
+    end
+    if not n and L0.vid and G.T then
+      n = G.T("veh." .. L0.vid)
+      if n == "veh." .. L0.vid then n = nil end
+    end
+    return n or tostring(L0.vid or "")
+  end
+
   -- 黑幕单独一层：效果结束以后还要盖在部署界面上淡开
   local blackGui = Instance.new("ScreenGui")
   blackGui.Name = "DeathFade"
@@ -276,6 +343,19 @@ function DeathFx.init(G)
       if ap then S.focus0 = ap end
       S.veh = nil
     end
+    -- 车（不是飞机）被打掉：先多看一会儿自己的车炸开（2.6 秒，原来 1 秒）再转去看凶手，整段 6.4 秒；牌子带上这一辆的小结（试驾不带）
+    S.sum = nil
+    if S.veh and not S.air and life and not S.test then
+      S.follow = DC.vehOwn or 2.6
+      S.dur = math.max(S.dur, DC.vehDur or 6.4)
+      S.sum = life
+      local secs = math.max(0, math.floor(S.t0 - life.t0))
+      SUM.info.Text = string.format(G.L("%s　·　出战 %d 分 %02d 秒", "%s  ·  in action %d:%02d"), vehName(life), secs // 60, secs % 60)
+    end
+    plate.Size = S.sum and UDim2.fromOffset(460, 156) or UDim2.fromOffset(440, 66)
+    plate.Position = S.sum and UDim2.new(0.5, 0, 0.78, 0) or UDim2.new(0.5, 0, 0.8, 0)
+    SUM.line.BackgroundTransparency, SUM.info.TextTransparency = 1, 1
+    for _, tl in ipairs(SUM.tiles) do tl.f.BackgroundTransparency, tl.num.TextTransparency, tl.cap.TextTransparency = 1, 1, 1 end
     S.from = cam.CFrame.Position
     local flat = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
     S.back = (flat.Magnitude > 0.05) and -flat.Unit or V(0, 0, 1)
@@ -321,6 +401,22 @@ function DeathFx.init(G)
     title.TextTransparency = 1 - a
     if sub.Text == "" then sub.Text = subText() end
     sub.TextTransparency = S.air and 1 or (1 - smooth((u - 0.7) / 0.35))   -- 飞机：只一行（凶手写在这一行里，见上）
+    -- 这一辆的小结：0.9 秒起淡进来；数字每帧按服务器推的（最后一下的击毁、得分晚一点到也跟上）
+    if S.sum then
+      local a2 = smooth((u - 0.9) / 0.4)
+      local L0 = S.sum
+      local S1 = G.S or {}
+      local w, mm = S1.wt or {}, S1.me or {}
+      local vals = { vk = math.max(0, (w.vk or 0) - L0.vk), ak = math.max(0, (w.ak or 0) - L0.ak), s = math.max(0, (mm.s or 0) - L0.s) }
+      SUM.line.BackgroundTransparency = 1 - 0.18 * a2
+      SUM.info.TextTransparency = 1 - a2
+      for _, tl in ipairs(SUM.tiles) do
+        local tx = tostring(math.floor(vals[tl.key] + 0.5))
+        if tl.num.Text ~= tx then tl.num.Text = tx end
+        tl.f.BackgroundTransparency = 1 - 0.55 * a2
+        tl.num.TextTransparency, tl.cap.TextTransparency = 1 - a2, 1 - a2
+      end
+    end
     -- 最后半秒淡黑
     black.BackgroundTransparency = 1 - smooth((u - (S.dur - FADE)) / FADE)
   end

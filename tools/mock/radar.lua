@@ -399,8 +399,9 @@ T.key(Enum.KeyCode.Left, true)
 R.run(0.5)
 T.key(Enum.KeyCode.Left, false)
 R.run(1 / 30)
-check(math.abs(zl.Position.X.Scale) < 0.01 and math.abs(zr.Position.X.Scale - 0.5) < 0.01,
-  string.format("屏上扫描区的两条竖线在 −60°、0°（%.2f、%.2f）", zl.Position.X.Scale, zr.Position.X.Scale))
+-- 12-02 起是扇形屏：扫描区两边是从顶点出去的辐条，方位 a 的辐条转角 = a − 90°
+check(math.abs(zl.Rotation + 150) < 1 and math.abs(zr.Rotation + 90) < 1,
+  string.format("屏上扫描区的两根辐条在 −60°、0°（转角 %.0f°、%.0f°）", zl.Rotation, zr.Rotation))
 placeFoe(-45, 0, 6000)
 check(T.runUntil(function() return C.radarHas(sF, fem) end, 5), "左前方 45°：挪过去的扫描区扫到了")
 placeFoe2(-50, 20, 6500)   -- 另一架：扫描区外（扫描区只到地平线上 9° 多，它在上面 20°）、万向架里，一直没扫到过

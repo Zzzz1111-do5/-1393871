@@ -1356,6 +1356,7 @@ function Fly.init(G)
     local d = AD.get(vs.m)
     if not d then return end
     if G.flyLast then G.flyLast.crashT = nil end   -- 上一架撞过的记号（阵亡镜头跟残骸用）：坐上新的一架就不算了
+    if G.vehLifeStart then G.vehLifeStart(vs.id, d.id, em:GetAttribute("TreeKey")) end   -- 被击毁时的小结（DeathFx）
     local cf = em.Root.CFrame
     local look = cf.LookVector
     local yaw = math.atan2(-look.X, -look.Z)
@@ -1570,6 +1571,13 @@ function Fly.init(G)
     end
   end
   G.flyMarkPoi = markPoi
+  -- 大地图上点一下标目标点（12-02 用户「按m能放大地图 标点」，WtMap.lua）：x、z 是世界坐标，高度按地面
+  function G.flySetPoi(x, z)
+    if not st or not st.pilot then return false end
+    st.poi, st.ccrpArm, st.ccrpRelT = V(x, math.max(ground(x, z), 0), z), nil, nil
+    G.toast(T("air.poiSet"), "info")
+    return true
+  end
   -- 中键归不归标目标点（用户 11-29「不要用到alt建」：原来 Alt + 中键）：开着挂炸弹的固定翼、选着炸弹（或者开着轰炸瞄准镜）——
   --   这时中键标目标点（对着天上取消），别的时候中键照旧标记敌人给全队（WtComms.lua 看这个让开）
   function G.flyWantsPoi()
@@ -3070,7 +3078,7 @@ function Fly.init(G)
       end
     elseif k == Enum.KeyCode.T and st.d.kind == "jet" then   -- 解除 / 恢复迎角限制
       toggleOvr()
-    elseif k == Enum.KeyCode.M and st.d.kind == "jet" and not st.uav and not G.mobile then   -- 战雷式鼠标瞄准 ↔ 纯键盘驾驶
+    elseif k == Enum.KeyCode.K and st.d.kind == "jet" and not st.uav and not G.mobile then   -- 战雷式鼠标瞄准 ↔ 纯键盘驾驶（12-02 起 K；M 给大地图：用户「按m能放大地图 标点」）
       G.flyMouseAim(not mouseAim)   -- 一并存进设置（「固定翼操纵」）
       setAim((not st.ground and st.vdir) or st.cf.LookVector)   -- 从现在的航向接着飞，不猛地一转
       st.lookYaw, st.lookPitch = 0, 0

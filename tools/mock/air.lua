@@ -482,9 +482,9 @@ if fst and e then
 end
 print("⑤¾ 战雷式鼠标瞄准（用户 11-24：「飞机……改成战雷一模一样的，包括操作细节和手感」）：鼠标给方向、教官追过去；按方向键直接操纵；M 切换")
 if fst and e and C.flyMouseAim and not fst.ground then
-  T.tap(Enum.KeyCode.M)
+  T.tap(Enum.KeyCode.K)
   R.run(0.2)
-  check(C.flyMouseAim() == true, "按 M：切到战雷式鼠标瞄准")
+  check(C.flyMouseAim() == true, "按 K：切到战雷式鼠标瞄准（12-02 起 M 是大地图）")
   -- 摆平、保持高度，鼠标往右推 40°（直接给鼠标的转动量：一帧推完）
   fst.thr = 90
   local q = fst.cf.Position
@@ -515,9 +515,9 @@ if fst and e and C.flyMouseAim and not fst.ground then
   local b1 = bankDeg()
   T.key(Enum.KeyCode.A, false)
   check(b1 > b0 + 10, string.format("按住 A：直接往左滚（右翼抬起，坡度 %.0f° → %.0f°）", b0, b1))   -- 坡度：右翼抬起为正（往右滚是负）
-  T.tap(Enum.KeyCode.M)
+  T.tap(Enum.KeyCode.K)
   R.run(0.2)
-  check(C.flyMouseAim() == false, "再按 M：回到纯键盘驾驶")
+  check(C.flyMouseAim() == false, "再按 K：回到纯键盘驾驶")
   C.flyMouseAim(true)   -- 后面的照默认（战雷式）也不碍事：⑥ 以后只看油量、武器
   C.flyMouseAim(false)
 end

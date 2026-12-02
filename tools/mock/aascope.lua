@@ -77,8 +77,8 @@ local fullH, fullV = false, false
 local labs = {}
 for _, f in ipairs(rc and rc:GetChildren() or {}) do
   if f.Visible and f.Name == "L" then
-    if f.Size.X.Offset >= vp.X and f.Position.Y.Offset == 0 then fullH = true end
-    if f.Size.Y.Offset >= vp.Y and f.Position.X.Offset == 0 then fullV = true end
+    if f.Size.X.Offset >= vp.X and math.abs(f.Position.Y.Offset) <= 0.5 then fullH = true end
+    if f.Size.Y.Offset >= vp.Y and math.abs(f.Position.X.Offset) <= 0.5 then fullV = true end
   elseif f.Visible and f.Name == "T" then
     labs[f.Text] = (labs[f.Text] or 0) + 1
   end
@@ -175,7 +175,9 @@ local cone, head = gui:FindFirstChild("AaMslCone"), gui:FindFirstChild("AaMslHea
 local sc = cone and cone:FindFirstChildOfClass("UIStroke")
 local sh = head and head:FindFirstChildOfClass("UIStroke")
 check(cone and not cone.Visible and shown(find("AaRing")), "开镜：大圈就是瞄准镜上那个圆（火控不再画第二个）")
-check(head and head.Visible and sh and sh.Color.R > 0.9 and sh.Color.G > 0.9 and sh.Color.B > 0.9 and sh.Thickness <= 1, "导引头小圈白色、一像素")
+local mouse = find("AaMouse")
+local msk = mouse and mouse:FindFirstChildOfClass("UIStroke")
+check(head and not head.Visible and shown(mouse) and msk and msk.Color.R > 0.9 and msk.Thickness <= 1, "正中白色细圈是鼠标（导引头小圈不再画）")
 if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/aascope_sam.json", true) end
 st.wi = 1
 R.run(0.3)

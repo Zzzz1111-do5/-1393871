@@ -480,14 +480,20 @@ function Air.init(G)
     if axis.Magnitude < 1e-6 then axis = (math.abs(dir.Y) < 0.9) and dir:Cross(V(0, 1, 0)) or dir:Cross(V(1, 0, 0)) end
     return (CFrame.fromAxisAngle(axis.Unit, maxA) * dir).Unit
   end
+  -- 追来袭导弹 / 炸弹（Ents G.shotProxy 的替身）：直接读那发弹现在的位置、速度——替身一步才跟一次，近炸按晚一步的位置算，
+  --   接近速度一千多格每秒时差出十几二十格，在爆炸波及圈外面炸了（12-02 aaradar ⑥）
   local function tgtPos(t)
     if not t then return nil end
     if t.decoy then return t.pos end
+    local sh = t.shot
+    if sh and t.alive and not sh.killed and not sh.gone and sh.pos then return sh.pos end
     if t.alive and t.root and t.root.Parent then return t.root.CFrame.Position end
     return nil
   end
   local function tgtVel(t)
     if t and t.decoy then return t.vel end
+    local sh = t and t.shot
+    if sh and sh.vel then return sh.vel end
     return (t and t.vel) or V()
   end
   -- 激光照射（用户 12-01「把吊舱瞄准给做了」，照战雷：激光弹要吊舱一直照着）：开飞机的客户端每 0.1 秒报一次照射点（Fly.lua 吊舱瞄准：

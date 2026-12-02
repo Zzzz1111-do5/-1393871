@@ -62,8 +62,8 @@ add("role.medic.desc", "M4 + 急救包，给身边的队友回血、快速救起
 -- PvE 关卡（Pve.lua、选地图界面）
 -- 第 9～16 关（用户 11-24：「做关卡 越多越逼真越好」）
 -- 作战简报（敌情、任务、友军）：关卡卡片上写、开局时在屏幕上播一遍
-add("air.mouseAimOn", "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（M 切换）", "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)")
-add("air.mouseAimOff", "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（M 切换）", "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (M toggles)")
+add("air.mouseAimOn", "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（K 切换）", "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (K toggles)")
+add("air.mouseAimOff", "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（K 切换）", "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (K toggles)")
 add("air.ovrOn", "迎角限制已解除：拉满杆机头能仰过 90°（眼镜蛇），松杆飞控拉回；小心过载、失速和尾旋（T 恢复）", "AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)")
 add("air.ovrOnTvc", "迎角限制已解除（推力矢量）：低速一直拉杆能原地翻一圈（库尔比特），踩舵原地甩头；松杆飞控拉回（T 恢复）", "AoA limiter OFF (thrust vectoring): hold aft stick at low speed to flip in place (Kulbit), rudder to snap the nose; release to recover (T restores)")
 add("air.ovrOff", "迎角限制已恢复", "AoA limiter ON")

@@ -60,7 +60,13 @@ function GunSight.new(G, sightFrame, gui)
         f.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), w)
         f.Rotation = math.deg(math.atan2(dy, dx))
       end
-      f.Position = UD2(0.5, math.floor((x1 + x2) / 2 + 0.5), 0.5, math.floor((y1 + y2) / 2 + 0.5))
+      local px, py = math.floor((x1 + x2) / 2 + 0.5), math.floor((y1 + y2) / 2 + 0.5)
+      -- 一像素（奇数宽）的横线 / 竖线：中心挪半个像素，正好压在一排像素上——不然糊成两排半透明的、看着又粗又虚
+      --   （12-02 用户：防空镜「而且线条一点也不细」）
+      if f.Rotation == 0 and (w % 2) == 1 then
+        if math.abs(dx) < 0.01 then px += 0.5 else py += 0.5 end
+      end
+      f.Position = UD2(0.5, px, 0.5, py)
       f.BackgroundColor3 = c.col
       f.BackgroundTransparency = c.tr
       f.Visible = true
@@ -135,11 +141,35 @@ function GunSight.new(G, sightFrame, gui)
     VIG[i] = vigRing(1 - 0.97 * (u * u * (3 - 2 * u)) ^ 1.15)
   end
   local vigEdge = vigRing(0, "VigEdge")
+  -- 防空瞄准镜的暗角是圆的、慢慢暗下去（12-02 用户：「周围的那个黑色也不是圆形啊也没有渐变啊」）：中间一大块清楚，
+  --   以屏幕中心为圆心一圈圈往外暗（40 圈，S 形曲线），左右两边、四个角最暗，上下边只暗一点（截图那样）
+  local NVIG_R = 40
+  local VIGR = {}
+  for i = 1, NVIG_R do
+    local u = (i - 0.5) / NVIG_R
+    local r = vigRing(1 - 0.95 * (u * u * (3 - 2 * u)) ^ 1.1, "VigR")
+    r.f.Visible = false
+    VIGR[i] = r
+  end
   local vigSig = nil
-  local function layoutVig(vp)
-    local sig = vp.X .. "x" .. vp.Y
+  local function layoutVig(vp, round)
+    local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "")
     if sig == vigSig then return end
     vigSig = sig
+    for _, v in ipairs(VIG) do v.f.Visible = not round end
+    vigEdge.f.Visible = not round
+    for _, v in ipairs(VIGR) do v.f.Visible = round == true end
+    if round then
+      local r0, band = vp.Y * 0.33, vp.Y * 0.74
+      local step = band / NVIG_R
+      for i, v in ipairs(VIGR) do
+        local d = 2 * (r0 + (i - 1) * step)
+        v.f.Size = UDim2.fromOffset(d, d)
+        v.c.CornerRadius = UDim.new(0.5, 0)
+        v.s.Thickness = step
+      end
+      return
+    end
     local H = vp.Y
     local band, edge, rc = H * 0.2, H * 0.015, H * 0.18   -- 渐变带宽、贴边纯黑那一道、清楚区的圆角
     local inset = band + edge
@@ -223,6 +253,22 @@ function GunSight.new(G, sightFrame, gui)
     sk.Color, sk.Thickness = AA_GREEN, 1
     sk.Parent = f
     cur.ring = f
+    -- 中间那个白色小圈：鼠标指的地方（12-02 用户「那个圆环不是提前量 是我的鼠标」）——镜头跟着鼠标，所以就在正中；一像素白线
+    local mf = Instance.new("Frame")
+    mf.Name = "AaMouse"
+    mf.BackgroundTransparency = 1
+    mf.AnchorPoint = V2(0.5, 0.5)
+    mf.Position = UDim2.fromScale(0.5, 0.5)
+    mf.ZIndex = 7
+    mf.Visible = false
+    mf.Parent = root
+    local mc = Instance.new("UICorner")
+    mc.CornerRadius = UDim.new(0.5, 0)
+    mc.Parent = mf
+    local ms = Instance.new("UIStroke")
+    ms.Color, ms.Thickness = RGB(244, 244, 242), 1
+    ms.Parent = mf
+    cur.mouse = mf
   end
   o.cur = cur
   local COL = {
@@ -244,7 +290,10 @@ function GunSight.new(G, sightFrame, gui)
     cur.tr = ({ 0, 0.25, 0.5, 0.75 })[((st and st.retLvl) or 0) + 1] or 0
     cur.symTr = ({ 0, 0.3, 0.6, 1 })[((st and st.symLvl) or 0) + 1] or 0
     for _, c in ipairs({ RC, DC, HC, MC }) do c.col, c.tr = col, cur.tr end
-    if fam and fam.aa then HC.col, MC.col = AA_GREEN, AA_GREEN end   -- 防空瞄准镜：顶上航向带是绿的（截图）
+    if fam and fam.aa then   -- 防空瞄准镜：顶上航向带是绿的；十字、刻度是深灰的细线（截图）
+      HC.col, MC.col = AA_GREEN, AA_GREEN
+      if col == COL.day then RC.col = RGB(30, 30, 30) end
+    end
     for _, t in ipairs({ rangeT, ammoT, statT, setT }) do t.TextColor3, t.TextTransparency = col, cur.symTr end
     readyS.Color, readyS.Transparency = col, cur.symTr
     readyB.BackgroundColor3 = col
@@ -381,6 +430,7 @@ function GunSight.new(G, sightFrame, gui)
     c.line(0, -P.hh - 4, 0, P.hh + 4)
     local u = H * 0.033 / L.step   -- 一个单位多少像素
     local lenL, lenS = math.max(H * 0.022, 7), math.max(H * 0.014, 4)
+    local ts = math.max(9, math.floor(H * 0.0135))   -- 刻度上的数小小的（截图上约 0.012 屏高）
     local k = L.step
     while k <= L.ext + 1e-6 do
       local x = k * u
@@ -389,7 +439,7 @@ function GunSight.new(G, sightFrame, gui)
       local len = lab and lenL or lenS
       for s = -1, 1, 2 do
         c.line(s * x, -len, s * x, len)
-        if lab then c.text(s * x, -lenL - math.max(H * 0.016, 9), tostring(k), 12) end
+        if lab then c.text(s * x, -lenL - math.max(H * 0.014, 8), tostring(k), ts) end
       end
       k += L.step
     end
@@ -398,11 +448,13 @@ function GunSight.new(G, sightFrame, gui)
   local function drawReticle(fam, P, info)
     RC.begin()
     local isAa = fam ~= nil and fam.aa == true
-    cur.ring.Visible = isAa
+    cur.ring.Visible, cur.mouse.Visible = isAa, isAa
     if isAa then
       drawAa(RC, P, fam.lat)
       local d = math.floor(P.vp.Y * 0.43 + 0.5)   -- 截图上圆的半径约 0.215 屏高
       cur.ring.Size = UDim2.fromOffset(d, d)
+      local md = math.floor(P.vp.Y * 0.038 + 0.5)   -- 截图上小圈约 0.04 屏高
+      cur.mouse.Size = UDim2.fromOffset(md, md)
     elseif fam then
       local classic = fam.ladder ~= nil
       drawLat(RC, P, fam.lat, classic)
@@ -476,7 +528,7 @@ function GunSight.new(G, sightFrame, gui)
     if nightNow ~= cur.night and cur.kit then o.mode(cur.mode, cur.kit, st) end
     local fov = cam.FieldOfView
     local P = geom(fov, fam.unit)
-    layoutVig(P.vp)
+    layoutVig(P.vp, fam.aa == true)
     -- 对焦、开炮的一糊
     do
       local now = os.clock()

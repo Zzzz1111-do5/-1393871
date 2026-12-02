@@ -52,7 +52,54 @@ function Marks.init(G)
   local crossB = part(V(14, 0.4, 0.4), RGB(255, 70, 50), nil, 0.1)
   local beam = part(V(0.6, 160, 0.6), RGB(255, 90, 60), nil, 0.55)
   crossA.Name, crossB.Name, beam.Name = "BombCross", "BombCross", "BombBeam"
+  -- 落点改成屏幕上一个大白圈（12-02 用户「投弹改成这样的标记 一个大的白色的圈」+ 战雷截图）：地上那套红圈、十字、光柱不再画——
+  --   圈心是炸弹现在投下去的落点，圈约 0.12 屏高、两像素白线（外面一圈很淡的黑边，沙地上也看得清），中间一个小白点
+  local mgui = Instance.new("ScreenGui")
+  mgui.Name = "BombMark"
+  mgui.ResetOnSpawn = false
+  mgui.IgnoreGuiInset = true
+  mgui.DisplayOrder = 3
+  mgui.Parent = me:WaitForChild("PlayerGui")
+  local bc = Instance.new("Frame")
+  bc.Name = "BombCircle"
+  bc.AnchorPoint = Vector2.new(0.5, 0.5)
+  bc.BackgroundTransparency = 1
+  bc.Visible = false
+  bc.Parent = mgui
+  do
+    local cr = Instance.new("UICorner")
+    cr.CornerRadius = UDim.new(0.5, 0)
+    cr.Parent = bc
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness, sk.Transparency = Color3.new(1, 1, 1), 2, 0.05
+    sk.Parent = bc
+    local halo = Instance.new("Frame")   -- 外面一圈很淡的黑边
+    halo.Name = "Halo"
+    halo.AnchorPoint = Vector2.new(0.5, 0.5)
+    halo.Position = UDim2.fromScale(0.5, 0.5)
+    halo.Size = UDim2.new(1, 4, 1, 4)
+    halo.BackgroundTransparency = 1
+    halo.Parent = bc
+    local hc = Instance.new("UICorner")
+    hc.CornerRadius = UDim.new(0.5, 0)
+    hc.Parent = halo
+    local hs = Instance.new("UIStroke")
+    hs.Color, hs.Thickness, hs.Transparency = Color3.new(0, 0, 0), 1, 0.75
+    hs.Parent = halo
+    local dot = Instance.new("Frame")
+    dot.Name = "Dot"
+    dot.AnchorPoint = Vector2.new(0.5, 0.5)
+    dot.Position = UDim2.fromScale(0.5, 0.5)
+    dot.Size = UDim2.fromOffset(4, 4)
+    dot.BackgroundColor3 = Color3.new(1, 1, 1)
+    dot.BorderSizePixel = 0
+    dot.Parent = bc
+    local dc = Instance.new("UICorner")
+    dc.CornerRadius = UDim.new(0.5, 0)
+    dc.Parent = dot
+  end
   local function hideBomb()
+    if bc.Visible then bc.Visible = false end
     if not (bombRing.Parent or crossA.Parent or crossB.Parent or beam.Parent) then return end   -- 已经收着：不每帧再写一遍（11-27）
     bombRing.Parent, crossA.Parent, crossB.Parent, beam.Parent = nil, nil, nil, nil
   end
@@ -107,12 +154,17 @@ function Marks.init(G)
       local p0 = (cf * CFrame.new(0, -(st.d.H or 4) * 0.35 - 1.5, 0)).Position
       hit = bombImpact(p0, (st.vel or V()) - cf.UpVector * 4)
     end
-    local r = w.splash or 30
-    placeRing(bombRing, hit, r)
-    crossA.Size, crossB.Size = V(0.5, 0.5, r * 2.2), V(r * 2.2, 0.5, 0.5)
-    crossA.CFrame, crossB.CFrame = CFrame.new(hit + V(0, 0.45, 0)), CFrame.new(hit + V(0, 0.45, 0))
-    beam.CFrame = CFrame.new(hit + V(0, 80, 0))
-    crossA.Parent, crossB.Parent, beam.Parent = folder, folder, folder
+    G.bombHit = hit   -- 测试用
+    local cam = workspace.CurrentCamera
+    local sp, on = cam:WorldToViewportPoint(hit)
+    if on and sp.Z > 0 then
+      local d = math.floor(cam.ViewportSize.Y * 0.12 + 0.5)
+      bc.Size = UDim2.fromOffset(d, d)
+      bc.Position = UDim2.fromOffset(sp.X, sp.Y)
+      bc.Visible = true
+    elseif bc.Visible then
+      bc.Visible = false
+    end
   end
 
   -- 目标点（战雷的「兴趣点」，开飞机时选着炸弹按中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱

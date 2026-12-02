@@ -188,6 +188,10 @@ function AaFcs.init(G)
   -- 开机（按 0）：表盘刻度顺时针一格格亮起来、距离环一道道点亮、屏中间 BIT 和进度，最后四成扫描线从慢转到全速——预热完才发现目标；
   --   关机：扫描线减速、变暗、停，屏中间 OFF
   local SC = {}   -- 雷达屏的界面元素（放一张表里：这个函数的局部变量快到 Luau 的上限）
+  -- 开镜时的提前量：一个绿色小十字（12-02 用户「那个圆环不是提前量 是我的鼠标」：镜里的白色小圈是鼠标，提前量不能再是圈）
+  SC.leadH = frame(lead, UD2(0, 13, 0, 1), UD2(0.5, 0, 0.5, 0), SCOPE_G, 0, Vector2.new(0.5, 0.5))
+  SC.leadV = frame(lead, UD2(0, 1, 0, 13), UD2(0.5, 0, 0.5, 0), SCOPE_G, 0, Vector2.new(0.5, 0.5))
+  SC.leadH.Visible, SC.leadV.Visible = false, false
   -- 地空导弹的大圈、小圈（12-02 用户「aa车的对空导弹也要有飞机的那种导弹的大环」，同飞机平显 WtFlight.lua 的 SeekerCone / SeekerHead）：
   --   选着地空导弹时，发射架指着的地方一个大圈（这种弹的视场：红外弹宽一点、指令制导窄一点），一个小圈是导引头 / 制导看着哪——
   --   没锁白色、在大圈正中；Q 锁上了都变红，小圈滑到锁着的那一架上。只是界面：锁定、发射照旧（Q 锁住才放得出去）
@@ -343,6 +347,7 @@ function AaFcs.init(G)
   SC.keys = frame(gui, UD2(0, (PR + BZ) * 2 + 60, 0, 16), UD2(0, X0 - BZ, 0.5, CY + PR + BZ + 7), INK, 1)
   SC.keys.Name = "AaKeys"
   SC.keyItems, SC.keySet = {}, nil
+  SC.keys.Visible = false   -- 12-02 用户「很多文字很出戏 去掉」：雷达屏下面那排按键帽不显示
   local function keycaps(set)   -- set：{ { 键, 字 }, … }；条数变了才重摆（有雷达四个、没雷达一个）
     if #set == SC.keySet then return end
     SC.keySet = #set
@@ -830,6 +835,7 @@ function AaFcs.init(G)
     local scope = o.scope == true
     local stk = scope and 1 or 0.5   -- 开镜：状态字细细的、不描边（同吊舱那几行字）
     if status.TextStrokeTransparency ~= stk then status.TextStrokeTransparency = stk end
+    if status.Visible == scope then status.Visible = not scope end   -- 开镜不写字（截图上镜里没有字；超出射程按发射时会提示）
     -- 方框、屏幕边箭头（雷达看得见的敌方目标、锁着的那个）
     local nb, na = 0, 0
     for _, t in ipairs(list) do
@@ -915,7 +921,7 @@ function AaFcs.init(G)
         end
       end
       -- 开镜时大圈就是瞄准镜上那个圆（GunSight 的 AaRing，和十字同心、一直在）：这里不再画第二个
-      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show
+      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show and not scope   -- 开镜：镜里的白色小圈是鼠标（GunSight 的 AaMouse），导引头小圈不画
       local hth = scope and 1 or 1.6
       if SC.mslHS.Thickness ~= hth then SC.mslHS.Thickness = hth end
     end
@@ -934,10 +940,16 @@ function AaFcs.init(G)
         lead.Visible = true
         lead.Position = UD2(0, sp.X, 0, sp.Y)
         local col = locked and LOCKC or (onT and GOOD or AMBER)
-        if scope then col = onT and SCOPE_G or SCOPE_W end   -- 开镜：提前量是一个白色细圈（压上了变绿），不拉连线、不写飞行时间
+        if scope then col = SCOPE_G end   -- 开镜：提前量是一个绿色小十字，不拉连线、不写飞行时间
         local lth = scope and 1 or 2
         if leadS.Thickness ~= lth then leadS.Thickness = lth end
+        if SC.leadH.Visible ~= scope then   -- 开镜：圈收起来、换成绿色小十字
+          SC.leadH.Visible, SC.leadV.Visible = scope, scope
+          leadS.Transparency = scope and 1 or 0
+          leadDot.Visible = not scope
+        end
         leadS.Color, leadDot.BackgroundColor3 = col, col
+        if scope then SC.leadH.BackgroundColor3, SC.leadV.BackgroundColor3 = col, col end
         local tp, on2 = cam:WorldToViewportPoint(curP)
         if scope then on2 = false end
         if on2 and tp.Z > 0 then
@@ -1154,7 +1166,14 @@ function AaFcs.init(G)
     SC.led.BackgroundColor3, SC.ledGlow.Color = stCol, stCol
     SC.led.BackgroundTransparency = (blink and (tnow % 0.5) > 0.25) and 0.75 or 0
     SC.ledGlow.Transparency = (pw == "on" or blink) and 0.55 or 0.9
-    SC.name.Text = rd and rd.short or L("无雷达", "NO RADAR")
+    -- 跟踪（火控）雷达锁着：型号那里换成它测出来的距离、接近速度（战雷：锁上以后火控雷达给距离和相对速度）
+    if locked and lockP then
+      local q = lockP - o.origin
+      local vc = (q.Magnitude > 1) and -((lockV or V()):Dot(q.Unit)) or 0   -- 正：朝我飞来
+      SC.name.Text = string.format("%.1f km  %+d m/s", q.Magnitude / 2800, math.floor(vc / 2.8 + 0.5))
+    else
+      SC.name.Text = rd and rd.short or L("无雷达", "NO RADAR")
+    end
     if (rd and 4 or 1) ~= SC.keySet then
       keycaps(rd and { { "0", L("电源", "PWR") }, { "R", L("选目标", "SEL") }, { "Q", L("锁定", "LOCK") }, { "P", L("量程", "RNG") } }
         or { { "Q", L("锁定", "LOCK") } })

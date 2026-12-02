@@ -306,7 +306,8 @@ function Ents.init(G)
     G.wtBlast = B0
     if not okE then error(errE, 0) end
     -- 防空车拦截（12-02）：爆炸波及半径里的敌方导弹、炸弹、火箭弹打掉（地空导弹近炸、高炮空爆弹；G.munBlast 在下面「飞行中的弹」）
-    if G.munBlast and src and src.team then G.munBlast(pos, math.max(4, r * 0.7), src.team, src) end
+    -- 近炸的地空弹在离目标 9 格上下引爆、来袭弹一步还能挪 4 格：按整个杀伤半径算（原来 0.7 倍，接近速度一千多格每秒时常常擦边漏掉）
+    if G.munBlast and src and src.team then G.munBlast(pos, math.max(4, r), src.team, src) end
     if G.onExplode then G.onExplode(pos, w, src) end
     if ownK then G.dmgK = nil end
   end

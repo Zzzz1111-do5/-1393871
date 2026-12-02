@@ -364,6 +364,59 @@ function AirHud.init(G)
     end
   end
 
+  ---------------------------------------------------------------- 正下方：动作栏（12-02 用户「飞机下面可以选择的ui栏做出来 要跟战雷一样」）
+  --   一排方格：格子上面一小条写按键，格子里是弹的图标（解不出图标时写短名），右下角剩几发；选着的那格绿框、底子带一点绿，打光了数字变红
+  local SLOT = mobile and 40 or 48
+  A.bar = frame(gui, UDim2.fromOffset(10, SLOT + 20), UD2(0.5, 0, 1, -12), INK, 1, V2(0.5, 1))
+  A.bar.Name = "AirActionBar"
+  A.bar.Visible = false
+  A.slots = {}
+  local function slotBtn(i)
+    local b = { box = frame(A.bar, UDim2.fromOffset(SLOT, SLOT), UD2(0, 0, 1, 0), RGB(16, 20, 24), 0.35, V2(0, 1)) }
+    b.box.Name = "Slot" .. i
+    b.st = stroke(b.box, WHITE, 1, 0.72)
+    b.tab = frame(b.box, UDim2.new(1, 0, 0, 16), UD2(0, 0, 0, -18), RGB(16, 20, 24), 0.35)
+    b.key = label(b.tab, "", UD2(1, 0, 1, 0), UD2(0, 0, 0, 0), 12, TXT, BOLD)
+    b.key.Name = "Key"
+    b.icon = img(b.box, "Icon", UDim2.fromOffset(SLOT - 14, SLOT - 14), UD2(0.5, 0, 0.5, -3), V2(0.5, 0.5), METAL_ICON, 0)
+    b.short = label(b.box, "", UD2(1, -4, 0, 14), UD2(0.5, 0, 0.5, -5), 10, METAL_ICON, BOLD, V2(0.5, 0.5))
+    b.cnt = label(b.box, "", UD2(1, -4, 0, 12), UD2(1, -3, 1, -2), 11, TXT, BOLD, V2(1, 1), Enum.TextXAlignment.Right)
+    b.cnt.Name = "Count"
+    return b
+  end
+  function A.barStep(items, show)
+    A.bar.Visible = show and #items > 0
+    if not A.bar.Visible then return end
+    local n = #items
+    while #A.slots < n do A.slots[#A.slots + 1] = slotBtn(#A.slots + 1) end
+    if A.barN ~= n then
+      A.barN = n
+      A.bar.Size = UDim2.fromOffset(n * (SLOT + 4) - 4, SLOT + 20)
+      for i, b in ipairs(A.slots) do
+        b.box.Visible = i <= n
+        b.box.Position = UD2(0, (i - 1) * (SLOT + 4), 1, 0)
+      end
+    end
+    for i = 1, n do
+      local it, b = items[i], A.slots[i]
+      local sel = it.sel == true
+      local empty = (it.n or 0) <= 0
+      b.key.Text = it.key
+      b.cnt.Text = tostring(it.n or 0)
+      b.cnt.TextColor3 = empty and BAD or TXT
+      b.box:SetAttribute("Wid", it.wid or "flare")
+      b.box:SetAttribute("Sel", sel)
+      b.st.Color, b.st.Thickness, b.st.Transparency = sel and HOLO or WHITE, sel and 2 or 1, sel and 0 or 0.72
+      b.box.BackgroundColor3 = sel and RGB(26, 60, 36) or RGB(16, 20, 24)
+      local kind = it.flare and "flare" or ((it.w and it.w.kind) or "agm")
+      local ok = setIcon(b.icon, KIND_ICON[kind] or "wAgm")
+      b.icon.Visible = ok
+      b.icon.ImageColor3 = empty and RGB(120, 100, 98) or (sel and WHITE or METAL_ICON)
+      b.short.Visible = not ok
+      if not ok then b.short.Text = it.flare and "X" or T("aw." .. it.wid) end
+    end
+  end
+
   ---------------------------------------------------------------- 热成像（白热）
   local irGui = Instance.new("ScreenGui")
   irGui.Name = "AirIr"
@@ -628,12 +681,14 @@ function AirHud.init(G)
       A.card.Visible = not pilot
       root.Visible = false
       A.hexBar.Visible = false
+      A.barStep(items, pilot and not mobile)   -- 战雷式：正下方一排动作栏
       hsg.Enabled = false
       A.boreFall.Visible = false
       A.lock.Visible, A.seek.Visible, A.leadLine.Visible, A.aim.Visible = false, false, false, false
       G.wtFlightStep(st, info)
     else
       A.card.Visible = true
+      A.bar.Visible = false
     end
   end
 

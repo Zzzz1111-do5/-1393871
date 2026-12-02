@@ -32,6 +32,7 @@ function MapUI.init(G)
   extent()
   local function toUV(x, z) return (x - X0) / SPAN, (z - Z0) / SPAN end
   G.mapUV = toUV
+  G.mapWorld = function(u, v) return X0 + u * SPAN, Z0 + v * SPAN end   -- 反过来：大地图上点的位置 → 世界 x、z（WtMap 标目标点）
   G.mapXZ = function(u, v) return X0 + u * SPAN, Z0 + v * SPAN end   -- 地图上的点 → 世界坐标（战术平板点目标用）
 
   local root = Instance.new("Frame")

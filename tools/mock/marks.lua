@@ -42,9 +42,11 @@ G.launch({ kind = "bomb", pos = p0, vel = v0, w = AD.W.mk82, src = { team = "atk
 -- 客户端假装在开这架飞机、选着 mk82（Marks 的选中炸弹落点；扔出去的炸弹按 by 认是自己的）
 C.fly = { id = myId, pilot = true, wl = { "mk82" }, wi = 1, cf = CF(p0.X, p0.Y, p0.Z), vel = v0, d = { H = 4 }, ground = false, crashed = false }
 R.run(0.3)
-check(count("BombCross") == 2 and count("BombBeam") == 1, "选着炸弹：地上一个红圈、十字、一道光柱")
+-- 12-02 用户「投弹改成这样的标记 一个大的白色的圈」：选着炸弹时落点是屏幕上一个大白圈（地上不再画红圈、十字、光柱）
+local bc = me.PlayerGui:FindFirstChild("BombCircle", true)
+check(count("BombCross") == 0 and count("BombBeam") == 0 and bc ~= nil and C.bombHit ~= nil, "选着炸弹：落点是屏幕上的大白圈（地上不画红圈、光柱）")
 local ringN = count("MarkRing")
-check(ringN >= 2, "扔出去的炸弹：地上也标着落点（圈 " .. ringN .. " 个）")
+check(ringN >= 1, "扔出去的炸弹：地上也标着落点（圈 " .. ringN .. " 个）")
 T.runUntil(function() return boomAt ~= nil end, 20)
 local db = (boomAt and pred) and ((boomAt.X - pred.X) ^ 2 + (boomAt.Z - pred.Z) ^ 2) ^ 0.5 or -1
 check(boomAt ~= nil and db >= 0 and db < 12, string.format("预测落点和炸弹真炸的地方差 %.1f 格（从 %.0f 格高、%.0f 格 / 秒投下）", db, p0.Y - G.Map.ground(p0.X, p0.Z), v0.Magnitude))
@@ -52,5 +54,5 @@ G.explode = ex0
 R.run(0.5)
 C.fly = nil
 R.run(0.3)
-check(count("MarkRing") == 0 and count("BombBeam") == 0, "炸了、下了飞机：标记都收掉了")
+check(count("MarkRing") == 0 and count("BombBeam") == 0 and not (bc and bc.Visible), "炸了、下了飞机：标记都收掉了")
 T.summary()

@@ -346,6 +346,8 @@ function Drive.init(G)
   hintLine.TextXAlignment = Enum.TextXAlignment.Left
   hintLine.TextYAlignment = Enum.TextYAlignment.Top
   hintLine.Name = "HintLine"
+  -- 12-02 用户「很多文字很出戏 去掉」（发了战雷开镜截图：镜里没有一个字）：这块说明不再显示——按键都在下面的动作栏格子上（键位 + 图标）
+  hintBox.Visible = false
   local grain = Instance.new("Frame")
   grain.Size = UDim2.fromScale(1, 1)
   grain.BackgroundTransparency = 1
@@ -1001,6 +1003,7 @@ function Drive.init(G)
     local d = VD.get(vs.m)
     if not d then return end
     d = TMods.applyDef(d, em:GetAttribute("Mods"))   -- 坦克改装（TankMods）：车速、武器表（加特林是第 3 件）按选的改一份
+    if G.vehLifeStart then G.vehLifeStart(vs.id, d.id, em:GetAttribute("TreeKey")) end   -- 被击毁时的小结（DeathFx）：从这一刻算
     local root = em.Root.CFrame
     local base = root * CF(0, -d.H / 2, 0)
     local look = base.LookVector
@@ -3084,14 +3087,14 @@ function Drive.init(G)
         info.markPt = st.aimPt
       end
       GS.step(st, info)
-      do   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）
+      if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
         local NVd = OPT.NV[(st.kit and st.kit.nv) or ""] or {}
         local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or ""
         hintV.Text = T("drv.hintOptic", T("sight." .. mm) .. gen)
+        hintM.Text = T("drv.hintSmoke", vs.smoke or 0)
+        hintLine.Text = T("drv.hintLine")
       end
-      hintM.Text = T("drv.hintSmoke", vs.smoke or 0)
-      hintLine.Text = T("drv.hintLine")
       if grain.Visible then
         local vs2 = cam.ViewportSize
         for _, g in ipairs(dots) do
