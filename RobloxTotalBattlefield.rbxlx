@@ -3011,7 +3011,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 08:05 9d7e126"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 09:40 e7449c9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -12989,7 +12989,7 @@ add("coach.card.arty.3", "右键放大看落点，空格离开", "RMB to zoom in
 add("coach.gearAuto", "起落架已自动收起", "Gear retracted")
 -- 地形没烘焙的提示（只在 Studio 里出：Client/Stream.lua；用户 12-01「然后就是游戏现在非常的卡」）
 add("sys.unbaked", "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了", "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).")
-add("sys.perfAuto", "帧率低：左边是性能面板（按 ` 键关，Esc 下面那个）——截个图就知道卡在哪", "Low frame rate: the performance panel is on the left (press ` below Esc to hide it). A screenshot of it shows where the time goes.")
+add("sys.perfAuto", "帧率低：左边是性能面板（按 ` 键关，Esc 下面那个）——截个图，或者复制输出窗口里自动记的那一段文字，就知道卡在哪", "Low frame rate: the performance panel is on the left (press ` below Esc to hide it). A screenshot of it, or the copy it prints to the Output window, shows where the time goes.")
 -- 导弹视角小窗（MslCam.lua）
 add("mcam.title", "导弹视角 · {1}", "WEAPON CAM · {1}")
 add("mcam.hit", "命中", "HIT")
@@ -33711,7 +33711,7 @@ return {
     ["sw.tlam"] = "戰斧（海上打擊型）",
     ["sw.yj18"] = "鷹擊-18 反艦導彈",
     ["sw.yj83"] = "鷹擊-83 反艦導彈",
-    ["sys.perfAuto"] = "幀率低：左邊是效能面板（按 ` 鍵關，Esc 下面那個）——截個圖就知道卡在哪",
+    ["sys.perfAuto"] = "幀率低：左邊是效能面板（按 ` 鍵關，Esc 下面那個）——截個圖，或者複製輸出視窗裡自動記的那一段文字，就知道卡在哪",
     ["sys.unbaked"] = "地形還沒烘焙：伺服器正在後臺生成地形，這幾分鐘會卡、地面一塊塊出現。停止遊戲，等輸出視窗出現「烘焙完了」後儲存（⌘S），之後就不會了",
     ["tac.brand"] = "TAC-PAD · 單兵終端",
     ["tac.call"] = "呼叫",
@@ -36144,27 +36144,50 @@ Map.ROCK_N = #ROCKS
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)
-  -- 12-02 卡顿排查（服务器上电脑车寻路每步都问，原来是服务器脚本里最热的一处）：先看这条线段的范围（加上 pad 和石头最大占地 60——同 rockAt 找的范围）
-  --   碰到的格子里有没有石头，一块都没有就不挡（交战区大部分地方是这样），不用沿线一步步问；结果和原来一样
-  local m = (pad or 8) + 60
-  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
-  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
-  if (g1 - g0 + 1) * (h1 - h0 + 1) <= 64 then
-    local any = false
-    for gx = g0, g1 do
-      for gz = h0, h1 do
-        if qgrid[qkey(gx, gz)] then any = true break end
-      end
-      if any then break end
-    end
-    if not any then return false end
-  end
+  -- 原来：沿线每 10 格取一个点（t = k / n），每个点问一次 rockAt。12-02 卡顿排查（服务器上电脑车寻路每步都问，服务器脚本里最热的一处）：
+  --   等价的算法——先把线段范围里（加上 pad 和石头最大占地 60，同 rockAt 找的范围）格子里的石头挑出来（通常一两块，没有就不挡），
+  --   每块石头只看离它最近的那两三个取样点（同样的取样点、同样的比法：点到线上的距离平方随 t 是开口向上的抛物线，最近的取样点就在投影两边）。
+  --   占地半径不超过 60 的石头（rockAt 按这个找）这样算和原来逐点问一模一样；碰到更大的、或者线段太长（范围超过 64 格），照旧逐点问
+  pad = pad or 8
   local dx, dz = bx - ax, bz - az
   local L = sqrt(dx * dx + dz * dz)
   local n = max(1, floor(L / 10))
-  for q = 0, n do
-    local t = q / n
-    if rockAt(ax + dx * t, az + dz * t, pad or 8) then return true end
+  local m = pad + 60
+  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
+  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
+  local function sampled()   -- 原来的逐点问
+    for q = 0, n do
+      local t = q / n
+      if rockAt(ax + dx * t, az + dz * t, pad) then return true end
+    end
+    return false
+  end
+  if (g1 - g0 + 1) * (h1 - h0 + 1) > 64 then return sampled() end
+  local LL = L * L
+  -- 取样点都在线段的外框里：外框四边各放 rr（再多一点点，盖住浮点误差）都框不住的石头，x 或 z 上就差了 rr 以上，哪个取样点都碰不到它——
+  --   不用找最近的点（12-02：扫的格子比线段宽 60 多格，扫到的石头大多在框外）
+  local x0, x1, z0, z1 = min(ax, bx) - 1e-6, max(ax, bx) + 1e-6, min(az, bz) - 1e-6, max(az, bz) + 1e-6
+  for gx = g0, g1 do
+    for gz = h0, h1 do
+      local l = qgrid[qkey(gx, gz)]
+      if l then
+        for _, q in ipairs(l) do
+          -- 占地半径超过 60 的大石头：rockAt 按 60 找，贴边的取样点会漏看它——照原来逐点问，结果才一样
+          if q.r > 60 then return sampled() end
+          local rr = q.r + pad
+          local qx, qz = q.x, q.z
+          if qx > x0 - rr and qx < x1 + rr and qz > z0 - rr and qz < z1 + rr then
+            local kc = (LL > 1e-12) and floor(((qx - ax) * dx + (qz - az) * dz) / LL * n) or 0
+            if kc < 0 then kc = 0 elseif kc > n then kc = n end
+            for k = max(0, kc - 1), min(n, kc + 2) do
+              local t = k / n
+              local ex, ez = ax + dx * t - qx, az + dz * t - qz
+              if ex * ex + ez * ez < rr * rr then return true end
+            end
+          end
+        end
+      end
+    end
   end
   return false
 end
@@ -42784,14 +42807,16 @@ function C.box(cf, size, pad)
     return math.abs(R.X * ux + R.Z * uz) * hx + math.abs(U.X * ux + U.Z * uz) * hy + math.abs(B.X * ux + B.Z * uz) * hz
   end
   local hv = math.abs(R.Y) * hx + math.abs(U.Y) * hy + math.abs(B.Y) * hz
-  return { x = p.X, z = p.Z, fx = fx, fz = fz, rx = rx, rz = rz, hf = ext(fx, fz) + pad, hr = ext(rx, rz) + pad, y0 = p.Y - hv, y1 = p.Y + hv }
+  local hf, hr = ext(fx, fz) + pad, ext(rx, rz) + pad
+  return { x = p.X, z = p.Z, fx = fx, fz = fz, rx = rx, rz = rz, hf = hf, hr = hr, y0 = p.Y - hv, y1 = p.Y + hv, rc = math.sqrt(hf * hf + hr * hr) }
 end
 
 -- 车底在 (x, y, z)、车头朝 yaw 的车（d：VehDefs 的型号）平放着的盒子
 function C.boxYaw(x, y, z, yaw, d, pad)
   pad = pad or 0
   local fx, fz = -math.sin(yaw), -math.cos(yaw)
-  return { x = x, z = z, fx = fx, fz = fz, rx = -fz, rz = fx, hf = d.L / 2 + pad, hr = d.W / 2 + pad, y0 = y, y1 = y + d.H }
+  local hf, hr = d.L / 2 + pad, d.W / 2 + pad
+  return { x = x, z = z, fx = fx, fz = fz, rx = -fz, rz = fx, hf = hf, hr = hr, y0 = y, y1 = y + d.H, rc = math.sqrt(hf * hf + hr * hr) }
 end
 
 -- 水平面上两个盒子叠了多深（> 0 叠着；≤ 0 没碰上，负的是分离轴上的缝——比真的距离小一点，不会多算）、
@@ -42820,6 +42845,18 @@ end
 -- 上下叠了多少（格）：不到 Y_TOL 不算碰（腾空从车顶上飞过去、车压在桥上）
 function C.yOver(a, b) return math.min(a.y1, b.y1) - math.max(a.y0, b.y0) end
 
+-- 中心在 (ax, az)、外接圆半径 ra 的盒子和盒子 b 离得够远：C.sat 肯定 ≤ −SKIN（12-02 卡顿排查：服务器纯脚本里 SAT 那两行占了一成半，
+--   电脑车每一步对身边一百多格里的每辆车、每个残骸算好几遍，绝大多数隔得老远）。
+--   为什么：盒子在任何一条轴上的投影半长都不超过它的外接圆半径；a 的前、右两条轴互相垂直，中心连线在其中一条上的投影 ≥ 中心距 / √2——
+--   中心距 ≥ √2 ×（ra + rb + SKIN）时那条轴上叠的 ≤ −SKIN，四条轴取最浅的只会更小。resolve、sweep 里只有叠得比 −SKIN 深才管，
+--   跳过的结果和算出来的一样（再多留 0.05 格，不在边上让浮点误差翻过去）
+local function apart(ax, az, ra, b)
+  local dx, dz = ax - b.x, az - b.z
+  local s = ra + (b.rc or math.sqrt(b.hf * b.hf + b.hr * b.hr)) + C.SKIN + 0.05
+  return dx * dx + dz * dz >= 2 * s * s
+end
+C.apart = apart
+
 ---------------------------------------------------------------- 挡
 
 C.SKIN = 0.03     -- 推出来留一条缝（格）：不在「刚碰着 / 没碰着」之间来回跳
@@ -42835,10 +42872,11 @@ C.Y_TOL = 0.6
 function C.resolve(me, old, d, obs, dt)
   local px, pz = me.x, me.z
   local b0 = C.boxYaw(old.x, old.y, old.z, old.yaw, d)
+  local ra = b0.rc   -- 自己的外接圆半径（这一步盒子的大小不变）
   local allow = {}
   for i, o in ipairs(obs) do
     local a = -C.SKIN
-    if C.yOver(b0, o.box) > C.Y_TOL then
+    if not apart(old.x, old.z, ra, o.box) and C.yOver(b0, o.box) > C.Y_TOL then
       local dep0 = C.sat(b0, o.box)
       if dep0 > C.SKIN then a = dep0 end
     end
@@ -42864,8 +42902,8 @@ function C.resolve(me, old, d, obs, dt)
   for _ = 1, 3 do
     local moved = false
     for i, o in ipairs(obs) do
-      local b = C.boxYaw(px, me.y, pz, me.yaw, d)
-      if C.yOver(b, o.box) > C.Y_TOL then
+      local b = (not apart(px, pz, ra, o.box)) and C.boxYaw(px, me.y, pz, me.yaw, d) or nil
+      if b and C.yOver(b, o.box) > C.Y_TOL then
         local dep, nx, nz = C.sat(b, o.box)
         if dep > allow[i] then
           if not seen[i] then
@@ -42890,9 +42928,10 @@ function C.sweep(x, y, z, hx, hz, d, ahead, obs, skip)
   hx, hz = hx / m, hz / m
   local b = { x = x + hx * ahead / 2, z = z + hz * ahead / 2, fx = hx, fz = hz, rx = -hz, rz = hx, hf = d.L / 2 + ahead / 2, hr = d.W / 2 + 1.5,
     y0 = y, y1 = y + d.H }
+  local ra = math.sqrt(b.hf * b.hf + b.hr * b.hr)
   local best, bo = nil, nil
   for _, o in ipairs(obs) do
-    if o ~= skip and C.yOver(b, o.box) > C.Y_TOL and C.sat(b, o.box) > 0 then
+    if o ~= skip and not apart(b.x, b.z, ra, o.box) and C.yOver(b, o.box) > C.Y_TOL and C.sat(b, o.box) > 0 then
       local along = (o.box.x - x) * hx + (o.box.z - z) * hz
       if along > 0 and (not best or along < best) then best, bo = along, o end
     end
@@ -92996,13 +93035,19 @@ function HoggarFar.init(G)
   end
   local function setW(p, big, cf, t, h, l)
     h, l = max(h, 0.05), max(l, 0.05)
+    -- 大小一样就不写（12-02：重拼的格子大多几何没变，原来每块照写一遍）
     if big then
       local sy, sz = min(h, 2048), min(l, 2048)
-      p.Size = V(min(t, 2048), sy, sz)
+      local size = V(min(t, 2048), sy, sz)
+      if p.Size ~= size then p.Size = size end
       local m = p:FindFirstChildOfClass("SpecialMesh")
-      if m then m.Scale = V(1, h / sy, l / sz) end
+      if m then
+        local sc = V(1, h / sy, l / sz)
+        if m.Scale ~= sc then m.Scale = sc end
+      end
     else
-      p.Size = V(t, min(h, 2048), min(l, 2048))
+      local size = V(t, min(h, 2048), min(l, 2048))
+      if p.Size ~= size then p.Size = size end
     end
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = cf
@@ -93337,16 +93382,28 @@ function HoggarFar.init(G)
   local voxTodo = nil       -- 还没写好的块（一轮轮探）
   local voxIdx, voxNew = 1, 0
   local voxHave, voxHaveIdx = {}, 1   -- 写好了的块（开着流式加载时一轮轮复查：内存紧了 Roblox 会把远处的卸掉）
+  local inHave = {}   -- [块号] = true：在 voxHave 里（被镜头附近那一轮先查出卸了的，条目留着，轮到它时再删；又到了不重复加）
+  local nearOff, nearR, nearIdx = {}, -1, 1   -- 镜头附近先查的块偏移（由近到远）、按多大的半径排的、查到第几个
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
+  local TERR = nil
+  -- 读一小条体素（pcall 直接调它：每探一块不再现建一个闭包——开着流式加载时一帧要探十几块）。
+  --   从地面往下读 20 格（12-02）：原来只读地面附近几格，那里被炮弹、核弹炸出坑（坑底比地面低 5.5 / 14 格，Map.height 不知道有坑）就全是空气，
+  --   会当成「这块没送到 / 被卸了」、远处地形在坑上盖一块原高度的板——原来复查两分多钟一圈不显，镜头附近每帧查（voxNear）以后就会冒出来。
+  --   壳有 24 格厚（Map.SHELL）、坑挖不穿：往下读到坑底下面的壳。可是不能读到服务器后台写之前垫的那层薄底（World.lua underlay：
+  --   地图最低处往下 8 格，顶在 PLAIN − 8）——低洼处读到它会把没写的块当成写好了：下沿不低于它上面那一格
+  local function readAt(x, z, h)
+    TERR = TERR or workspace.Terrain
+    local lo = max(h - 20, (Map.PLAIN or 12) - 8 + 4.5)   -- 换图时 PLAIN 跟着变：每次现取
+    if lo > h - 1 then lo = h - 1 end
+    return TERR:ReadVoxels(Region3.new(V(x - 2, lo, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
+  end
   local function voxProbe(cx, cz)
     -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素
     local x, z = cx * VCH + 224, cz * VCH + 224
     local h = Map.height(x, z)
     if type(h) ~= "number" or h ~= h then return false end
-    local ok, mats = pcall(function()
-      return workspace.Terrain:ReadVoxels(Region3.new(V(x - 2, h - 1, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
-    end)
+    local ok, mats = pcall(readAt, x, z, h)
     if not ok or type(mats) ~= "table" then return false end
     for _, a in ipairs(mats) do
       for _, b in ipairs(a) do
@@ -93412,8 +93469,12 @@ function HoggarFar.init(G)
       if voxIdx > #voxTodo then voxIdx = 1 end
       local c = voxTodo[voxIdx]
       if voxProbe(c[1], c[2]) then
-        voxOK[vkey(c[1], c[2])] = true
-        voxHave[#voxHave + 1] = { c[1], c[2] }
+        local key = vkey(c[1], c[2])
+        voxOK[key] = true
+        if not inHave[key] then
+          inHave[key] = true
+          voxHave[#voxHave + 1] = { c[1], c[2] }
+        end
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
         voxNew += 1
@@ -93425,19 +93486,74 @@ function HoggarFar.init(G)
       end
       if #voxTodo == 0 then break end
     end
-    -- 开着流式加载：写好了的也一轮轮复查（一帧 4 块）——内存紧的时候 Roblox 会把远处的卸掉，卸了的改回「没有」、按真高度垫上
+    -- 开着流式加载：写好了的也一轮轮复查（0.1 秒一拍、一拍 4 块；镜头附近的另外每帧查，见下面 voxNear）——内存紧的时候 Roblox 会把远处的卸掉，
+    --   卸了的改回「没有」、按真高度垫上
     if G.streaming and #voxHave > 0 then
       for _ = 1, min(4, #voxHave) do
         if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
         local c = voxHave[voxHaveIdx]
-        if voxProbe(c[1], c[2]) then
+        local key = vkey(c[1], c[2])
+        local was = voxOK[key]
+        if was and voxProbe(c[1], c[2]) then
           voxHaveIdx += 1
         else
-          voxOK[vkey(c[1], c[2])] = nil
+          voxOK[key] = nil
+          inHave[key] = nil
           voxHave[voxHaveIdx] = voxHave[#voxHave]
           voxHave[#voxHave] = nil
-          if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
-          got = true
+          if was then   -- 这一次才发现卸了（镜头附近那一轮先发现的已经排进去了）
+            if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
+            got = true
+            st.rrLost = (st.rrLost or 0) + 1   -- 性能面板：地形块被卸了几次（内存紧了 Roblox 卸的）
+          end
+        end
+      end
+    end
+    return got
+  end
+  -- 镜头附近先查（12-02 用户「开飞机我会看见地图区块没加载出来」）：开着流式加载时，内存紧了 Roblox 会把送来的地形块卸掉；
+  --   上面 voxStep 那一轮复查跟着远处地形的规划走（0.1 秒一次、一次 4 块），六千多块轮一圈要两分多钟——
+  --   可镜头 VOX_D（飞着 3000 格、贴地 7000 格）以内是不垫替身的，这一圈里的块被卸了就一直露着空。
+  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每帧接着往下查 6 块写好了的——飞着一秒半、贴地七八秒查完一圈；
+  --   查出卸了的：改回「没有」、排回待探的队，远处地形半秒内按真高度垫上
+  local function voxNear(cam, nmax)
+    local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
+    if R ~= nearR then
+      nearR, nearIdx = R, 1
+      nearOff = {}
+      local m = math.ceil(R / VCH) + 1
+      for dx = -m, m do
+        for dz = -m, m do
+          -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
+          local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
+          local d = sqrt(ex * ex + ez * ez)
+          if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+        end
+      end
+      table.sort(nearOff, function(a, b) return a[3] < b[3] end)
+    end
+    local ccx, ccz = floor(cam.X / VCH), floor(cam.Z / VCH)
+    local bx0, bx1 = floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1
+    local bz0, bz1 = floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1
+    local nOff = #nearOff
+    local probed, looked = 0, 0
+    local got = false
+    while probed < nmax and looked < min(nOff, 256) do   -- 附近还没到的块多（刚进图、还在送）：一帧最多翻 256 个偏移，不白转
+      looked += 1
+      if nearIdx > nOff then nearIdx = 1 end
+      local o = nearOff[nearIdx]
+      nearIdx += 1
+      local cx, cz = ccx + o[1], ccz + o[2]
+      if cx >= bx0 and cx <= bx1 and cz >= bz0 and cz <= bz1 then
+        local key = vkey(cx, cz)
+        if voxOK[key] then
+          probed += 1
+          if not voxProbe(cx, cz) then
+            voxOK[key] = nil   -- voxHave 里那一条留着（inHave 还是 true），那一轮轮到它时删
+            if voxTodo then voxTodo[#voxTodo + 1] = { cx, cz, 0 } end
+            got = true
+            st.nearLost = (st.nearLost or 0) + 1   -- 测试、性能面板用：镜头附近查出来卸了的块
+          end
         end
       end
     end
@@ -93454,7 +93570,8 @@ function HoggarFar.init(G)
     end
     return all and 1 or 0
   end
-  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil end   -- 测试用
+  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil, st.nearLost or 0 end   -- 测试用
+  G.hoggarFarVoxDone = HoggarFar.voxDone
 
   local function planLevel(L, force)
     local lev = lv[L]
@@ -93815,6 +93932,7 @@ function HoggarFar.init(G)
     local t = now()
     local dt = max(1e-3, t - st.lastT)
     st.lastT = t
+    st.camP = inBattle and p or nil   -- voxNear 每帧用（镜头 0.1 秒挪不了几块）
     sunNow()
     -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
     if #st.queue == 0 then
@@ -93859,7 +93977,7 @@ function HoggarFar.init(G)
       st.hidden = not inBattle
       if folder then folder.Parent = inBattle and workspace or nil end
     end
-    -- 服务器在写战场的体素（训练场不看这个）；开着流式加载（地点文件里，12-02 起关着）时也当成「有的块可能还没有」——
+    -- 服务器在写战场的体素（训练场不看这个）；开着流式加载（地点文件里开着：只在内存紧时卸，见 tools/build_rbxlx.py）时也当成「有的块可能还没有」——
     --   没送到的块和没写到的一样，按真高度垫远处地形（voxStep / voxState），不露窟窿
     local busy = cur == "battle" and (workspace:GetAttribute("TerrainBusy") == true or G.streaming == true)
     if busy ~= st.busy then
@@ -94146,6 +94264,11 @@ function HoggarFar.init(G)
       local ok, err = pcall(step)
       if not ok then say(err) end
     end
+    -- 开着流式加载、在战场：镜头附近写好了的块每帧查几块被没被卸掉（voxNear；查出来的下一拍规划时重排）
+    if st.busy and G.streaming and st.camP and cur == "battle" then
+      local okN, gotN = pcall(voxNear, st.camP, 6)
+      if okN and gotN then st.voxDirty = true end
+    end
     work()
   end))
 
@@ -94220,7 +94343,8 @@ function HoggarFar.init(G)
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
       dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1,
-      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0 }
+      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0,
+      lost = (st.nearLost or 0) + (st.rrLost or 0) }
   end
   -- 测试用：把拼好的格子都排成整格重拼（对照「只重新上色」和整格拼出来的颜色一样不一样）
   G.hoggarFarRebuildAll = function()
@@ -111622,6 +111746,7 @@ function Perf.init(G)
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
   local lowT, autoAt = 0, -1e9
+  local dumpAt = nil   -- 自动弹出以后什么时候往输出窗口打一份面板
   local studio = false
   pcall(function() studio = RunService:IsStudio() end)
   RunService.RenderStepped:Connect(function(dt)
@@ -111649,6 +111774,7 @@ function Perf.init(G)
         gui.Enabled = true
         G.perfAutoShown = (G.perfAutoShown or 0) + 1   -- 测试用
         if G.toast and G.T then G.toast(G.T("sys.perfAuto"), "info") end
+        dumpAt = os.clock() + 1.6   -- 再过一会儿（面板的数填好了）把整块面板往输出窗口打一份：复制文字就能发，不用截图（三分钟最多一次，同弹出）
       end
     end
     if not gui.Enabled then return end
@@ -111758,7 +111884,11 @@ function Perf.init(G)
       local ss = G.streamStats and G.streamStats()
       local sc = G.sceneryStats
       local bits = {}
-      if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      if fs then
+        bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0)
+          -- 12-02：开着流式加载、内存紧了 Roblox 会卸掉送来的地形块（远处地形查出来按真高度垫上）——卸过就写出来，看得出是不是内存在紧
+          .. (((fs.lost or 0) > 0) and string.format(L(" · 地形块被卸 %d 次（内存紧）", " · terrain chunks streamed out %d× (low memory)"), fs.lost) or "")
+      end
       -- 光滑的沙丘网格、大石头的模型用上没有（12-01 夜：截图里看这两行就知道是没导入、导入不全，还是导入了没生效）
       local dtl = G.duneTiles
       if dtl and G.Map and G.Map.NAME == "hoggar" then
@@ -111792,6 +111922,11 @@ function Perf.init(G)
     end
     lines[#lines + 1] = L("按 ` 键（Esc 下面那个）关掉这个面板", "press ` (below Esc) to hide this panel")
     box.Text = table.concat(lines, "\n")
+    if dumpAt and os.clock() >= dumpAt then
+      dumpAt = nil
+      print("[全面大战场] 帧率低，性能面板（自动记一份，可以整段复制发给开发者）：\n" .. box.Text)
+      G.perfDumped = (G.perfDumped or 0) + 1   -- 测试用
+    end
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
   -- 远处的房子、废车不投影子（11-29，照 Roblox 官方建议、战雷 / 3A 的远景不进阴影贴图；用户「地图不是很精细反而特别卡」）：
@@ -134564,7 +134699,10 @@ function WtFlight.init(G)
   HG.vsText = label(gui, UDim2.fromOffset(110, 20), UD2(), 16, HUD, MONO, V2(0, 0.5))
   HG.vsText.Name = "HeliVsText"
   for _, l in ipairs({ HG.altText, HG.vsText }) do l.TextStrokeTransparency = 0.45 end
+  local heliShown = nil   -- 上一次是开着还是收着（12-02：开固定翼时每帧收一遍、十几次写的都是 false）
   local function heliShow(on)
+    if not on and heliShown == false then return end
+    heliShown = on
     if not on then
       for _, grp in ipairs({ HG.w, HG.hz, HG.arr, HG.tri }) do
         for _, f in ipairs(grp) do f.Visible = false end
@@ -135068,7 +135206,7 @@ function WtFlight.init(G)
         tr.f.Visible = true
       end
     end
-    for i = ni + 1, #tapeTri do tapeTri[i].f.Visible = false end
+    for i = ni + 1, #tapeTri do setV(tapeTri[i].f, false) end
 
     -- ⑤ 雷达告警圆盘：敌机的雷达扫到我（在它的扫描范围里）标型号，锁着我虚线连到中间，导弹打过来实线、红色闪
     local ents = workspace:FindFirstChild("Ents")
