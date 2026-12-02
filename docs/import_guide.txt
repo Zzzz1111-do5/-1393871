@@ -42,6 +42,10 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-02 G 第四十八包（接着优化，画质不动；和第四十七包比只换游戏文件）
+    · 小地图：每个点每帧原来都把大小、圆角、描边、兵种图标的颜色重写一遍——一样的就不再写了（自己人的点一直不变；敌人的点一明一暗照旧每帧画）
+    · 远处地形：「镜头附近已经认出来的块」不再白白多触发一次重排
+
   12-02 G 第四十七包（接着优化，画质不动；和第四十六包比只换游戏文件）
     · 没烘焙地形时（每次打开新的游戏文件），服务器在后台边玩边写战场地形。Studio 里服务器和你的画面是并行跑的，原来服务器只看自己卡不卡来定写多快——
       你这边收到地形还要建网格，这份开销它量不到（12-01 那张截图：服务器 159 毫秒一帧、你那边 13 帧）。现在你这边每秒告诉它一次每帧多长，

@@ -1488,3 +1488,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     否则客户端 > 40 ms 时 `bgK = max(min(bgK, 4), floor(bgK × 0.6))`，客户端 > 30 ms 不往上加。`G.ACT.cliMs(P, ms)` 记 `P.cliMs / P.cliMsT`。
     客户端 `Perf.lua` 每 0.5 秒那一拍里：Studio、`TerrainBusy`、不是 `perfFixed`（模拟测试）时每秒 `Act:FireServer("cliMs", 平均帧毫秒)`。
     真服务器上不看（一个卡的手机不该拖慢全服写地形）。新测试 `cliterrain.lua`（**要按 1/60 步进**：1/30 步时服务器量到的一帧 33 ms，`bgK` 本来就不往上加）
+- **G 第四十八包（12-02 中午）**
+  - `Hud.lua` 小地图 `shape(b, kind, col, alpha, cls)`：同一个池子里的点上一帧画的参数一样就直接返回（`b.sk / sc / sa / scls`）；ping 画完外面还改 `Size`，
+    它的透明度每帧都变，不会跳过。`WtIcons.lua` `G.unitGlyphColor` 记上次的颜色 / 透明度（弱键表），一样就不翻子元素；`unitGlyphSet` 重画时作废
+  - HoggarFar `voxStep` 碰到 voxNear 已经认出的块只删队里那一条，不再 `got = true`
