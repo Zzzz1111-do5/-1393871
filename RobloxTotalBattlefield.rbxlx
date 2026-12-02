@@ -3099,7 +3099,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 20:48 e73942c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 21:05 7aaba90"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -41496,11 +41496,14 @@ TM.SPEC = {
 --   kg 每格（一个盒子）加多重、th 盒子厚度倍数（重型爆反钢板厚、盒子更厚）
 --   FY-2：第二代、轻型（对破甲弹）；FY-4：重型（对穿甲弹也有用，相当于接触-5：官方说能削掉约两成穿深；96A / 96B / 99A 出厂都是它）；
 --   ARAT-1（M19 块）：每块 65 磅（美国陆军 2020 年报道）≈ 29.5 千克，对单装药火箭弹；ARAT-2（M32 块）叠在 M19 外面成双层，专门对付串联装药
+--   12-02 晚用户「爆反机制不太真实 它按理说可以打穿的」：战雷式的车（Wt.lua）不再按比例砍穿深，改成照战雷减掉一截（毫米）——
+--   ce 挨单装药破甲弹、ct 挨串联装药（前级先引爆爆反，只剩重型 / 专门对付串联的那几种还削得动）、kem 挨穿甲弹（只有重型爆反有）；
+--   穿深比这一截加后面的装甲大就照样打穿。k / kt / ke 还给不是战雷式伤害的那条老路用
 TM.ERA = {
-  fy2 = { k = 0.30, kt = 0.85, ke = 1.00, kg = 22, th = 1.0 },   -- 重量估
-  fy4 = { k = 0.22, kt = 0.60, ke = 0.78, kg = 45, th = 1.35 },   -- 重量估（接触-5 一整套 2.8–3 吨）
-  arat = { k = 0.35, kt = 0.85, ke = 1.00, kg = 29.5, th = 1.0 },
-  arat2 = { k = 0.25, kt = 0.50, ke = 1.00, kg = 52, th = 1.6 },   -- M19 + M32；M32 的重量公开资料没有，估
+  fy2 = { k = 0.30, kt = 0.85, ke = 1.00, ce = 400, ct = 0, kem = 0, kg = 22, th = 1.0 },        -- 重量估；对破甲约同接触-1
+  fy4 = { k = 0.22, kt = 0.60, ke = 0.78, ce = 450, ct = 120, kem = 120, kg = 45, th = 1.35 },  -- 重量估（接触-5 一整套 2.8–3 吨）；对穿甲约同接触-5
+  arat = { k = 0.35, kt = 0.85, ke = 1.00, ce = 350, ct = 0, kem = 0, kg = 29.5, th = 1.0 },
+  arat2 = { k = 0.25, kt = 0.50, ke = 1.00, ce = 450, ct = 300, kem = 0, kg = 52, th = 1.6 },   -- M19 + M32；M32 的重量公开资料没有，估
 }
 
 ---------------------------------------------------------------- 主动防护（硬杀伤）
@@ -46486,6 +46489,28 @@ end
 --     weak 弱点系数、dist 离起点多远、p 打中的点（底座系）、n 板朝外的法线（底座系）、q 炮塔系的点（打在炮塔上时）、
 --     ke / ce 这块板两种弹的厚度（毫米，已乘弱点）、mm 这一发按的厚度、ang 入射角（度）、eff 等效厚度、rp 跳弹机会、
 --     trk 先穿过了履带（间隔装甲）、trkMm 履带掉多少、gap 履带外沿到这块板多远（米）——穿深按 W.spaced 扣
+-- 炮塔底下那一圈车顶多高（底座系；转轴四周往下打竖直射线、只看车体的多面体，取最高的）：座圈那一道缝从这里往上算（W.RING_UP）
+W.RING_UP = 0.42   -- 车顶往上 0.42 格（约 15 厘米）都算座圈（12-02 晚）
+local function roofNear(sh, tp)
+  if sh.roofY ~= nil then return sh.roofY or nil end
+  local best = nil
+  for _, o2 in ipairs({ { 0, 0 }, { 0, -1.3 }, { 0, 1.3 }, { -1.3, 0 }, { 1.3, 0 } }) do
+    local ox, oy, oz = tp.X + o2[1], tp.Y + 8, tp.Z + o2[2]
+    for _, poly in ipairs(sh.polys) do
+      if not poly.tur then
+        local tt, k = rayPoly(poly.P, poly.n, ox, oy, oz, 0, -1, 0, 20)
+        if tt and poly.P[k * 6 + 5] ~= 6 then
+          local y = oy - tt
+          if not best or y > best then best = y end
+        end
+      end
+    end
+  end
+  sh.roofY = best or false
+  return best
+end
+W.roofNear = roofNear   -- 测试用
+
 function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
   t = t or "ke"
   local sh = W.shape(d)
@@ -46575,11 +46600,36 @@ function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
     if dv and (label == "ufp" or label == "hroof") and px > dv[1] and px < dv[2] and pz > dv[3] and pz < dv[4] and py > dv[5] then
       label, weak = "drv", W.WEAK.drv
     end
+    -- 擦着车顶钻到炮塔底下（12-02 晚用户「坦克炮塔和车体中间的缝隙要是弱点」）：平着打过来、贴着车顶（入射角 > 70°）的弹，
+    --   接着往前 4 格内碰到炮塔——就是钻进了炮塔和车体中间那道缝：按座圈算（原来按车顶擦过去，多半跳飞）
+    if label == "hroof" and tp and W.ringOf(d) and -(dx * nx + dy * ny + dz * nz) < 0.34 then
+      local rx, ry, rz = qx + ex * T, qy + ey * T, qz + ez * T
+      local tt = nil
+      for _, poly in ipairs(sh.polys) do
+        if poly.tur then
+          local t2, k2 = rayPoly(poly.P, poly.n, rx, ry, rz, ex, ey, ez, 4)
+          if t2 and poly.P[k2 * 6 + 5] ~= 6 and (not tt or t2 < tt) then tt = t2 end
+        end
+      end
+      if tt then
+        T = T + tt
+        px, py, pz = ox + dx * T, oy + dy * T, oz + dz * T
+        hx, hy, hz = rx + ex * tt, ry + ey * tt, rz + ez * tt
+        zone, label, face, weak = "tur", "ring", "ring", 1
+        local hl = math.max(math.sqrt(ex * ex + ez * ez), 1e-3)
+        nx, ny, nz = -ex / hl, 0, -ez / hl   -- 座圈是竖着的一圈：法线按水平、正对来向
+        wx, wy, wz = nx * c - nz * s, 0, nx * s + nz * c
+        theta = 0
+      end
+    end
   elseif zone == "tur" then
     if bestBox then
       label = bestBox[7] or "sight"
     else
       local ring = (sh.tb or 0) + W.RING_BAND
+      -- 真外形的炮塔底边常常埋在车顶下面（T-90M 低 0.35 格）：座圈那一圈只露出几厘米、几乎打不着——按车顶往上 W.RING_UP 算（12-02 晚）
+      local rf = W.ringOf(d) and roofNear(sh, tp)
+      if rf then ring = math.max(ring, math.min(rf - tp.Y + W.RING_UP, (sh.tb or 0) + 0.75)) end   -- 最多比原来高 0.3 格（有的车体多面体在炮塔四周拱得比炮塔底还高：99A）
       local m = sh.mant
       if face == "f" and m and hx > m[1] and hx < m[4] and hy > m[2] and hy < m[5] then label, weak = "mant", W.WEAK.mant
       elseif face == "f" then label = "tf"
@@ -67629,7 +67679,14 @@ function Wt.init(G)
       local m = G.eraBlast(res.Position, s.w, s.vel)
       ek = m and m[e] or nil
     end
-    if ek then pen = pen * ((a.t == "ce" and a.tandem) and math.max(ek, 0.85) or ek) end
+    if ek then   -- 爆反（12-02 晚用户「爆反机制不太真实 它按理说可以打穿的」）：照型号减掉一截穿深（毫米，TankMods.ERA 的 ce / ct / kem），
+      --   不再按比例砍（原来单装药破甲弹只剩三成、穿甲弹七八成）——穿深够的照样打穿后面的装甲
+      local K = e.era and e.era.kind or {}
+      local cut = 0
+      if a.t == "ce" then cut = a.tandem and (K.ct or 0) or (K.ce or 400)
+      elseif a.t == "ke" then cut = K.kem or 0 end
+      pen = math.max(0, pen - cut)
+    end
     -- 来的路上穿过栅栏（Kit.lua，用户 11-29「很多坦克带的栏栅可以被打掉的」）：那一段挨打 / 掉；破甲类提前起爆，穿深打折
     local sk = G.kitSlatShell and G.kitSlatShell(e, s, res)
     if sk then pen = pen * sk end
@@ -82166,7 +82223,7 @@ function Drive.init(G)
         if f.mode == 2 then table.insert(parts, "EMER") elseif f.mode == 3 then table.insert(parts, "MAN") end
         if st.stab == false then table.insert(parts, "STAB OFF") end
         if f.arm == false then table.insert(parts, "LRF SAFE") end
-        if math.abs(f.droop - f.mrs) > 0.25 then table.insert(parts, "MRS") end
+        -- 「MRS」（炮口校正该做了）不再写在镜里（12-02 晚用户嫌镜里的字乱）
         if f.man then table.insert(parts, "MAN RNG") end
         if f.estimating then table.insert(parts, (st.d.lrf == false) and "RANGING" or "CALC") end   -- 测距 / 弹道计算机解算中
         if f.trk then table.insert(parts, "TRACK") end   -- 自动目标跟踪锁着
@@ -86480,7 +86537,13 @@ function Fly.init(G)
         if bsRaw then tsz = math.max(tsz, math.min(bsRaw * 1.3, vs.Y * 0.5)) end
         tsz = math.floor(tsz + 0.5)
         if Wp.trk.Size.X.Offset ~= tsz then Wp.trk.Size = UDim2.fromOffset(tsz, tsz) end
-        local tr = point and 0 or 0.5
+        -- 12-02 晚用户「准心对准载具就多一个白色框 然后锁定就让白色框变红吧」：十字下面有车、还没锁 → 白框；锁上 → 同一个框变红（只改颜色）
+        local col = point and RGB(255, 62, 54) or RGB(242, 242, 240)
+        if Wp.trkStroke.Color ~= col then
+          Wp.trkStroke.Color, Wp.trkCircle.Color = col, col
+          Wp.trkV.BackgroundColor3, Wp.trkH.BackgroundColor3 = col, col
+        end
+        local tr = point and 0 or 0.08
         Wp.trkStroke.Transparency, Wp.trkCircle.Transparency = tr, tr
         Wp.trkV.BackgroundTransparency, Wp.trkH.BackgroundTransparency = tr, tr
       end
@@ -86749,11 +86812,11 @@ function Fly.init(G)
         local tq = math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3)
         local rough = (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
-        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie)
+        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.55   -- × 0.55：12-02 晚用户「飞机发动机噪音太大」
       else
         local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
         st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = 0.7 + 0.4 * load
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.55   -- 同上（「飞机发动机噪音太大」）
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -87476,8 +87539,13 @@ function Fly.init(G)
       -- 战雷式机炮提前量圈（AirHud 的 LeadMark）：敌机的提前量点、距离
       info.lead, info.leadDist = nil, nil
       if st.lead and st.lead.lead and st.pilot then
-        local lp, lon = project(st.lead.lead)
-        if lon then info.lead, info.leadDist = lp, st.lead.dist end
+        -- 只给空中目标画（12-02 晚用户「不要那个黄色的小环」「准心ui太乱了」：对地面车也挂一个琥珀色小圈 + 距离，跟投弹圈、目标框挤在一起）
+        local tem = st.lead.em
+        local cat = tem and tem.Parent and tem:GetAttribute("Cat")
+        if cat == "air" or cat == "jet" or cat == "heli" then
+          local lp, lon = project(st.lead.lead)
+          if lon then info.lead, info.leadDist = lp, st.lead.dist end
+        end
       end
       aimRing.Visible = false
       if G.airHudStep then G.try_(G.airHudStep, st, info) end
@@ -92210,11 +92278,33 @@ function GunSight.new(G, sightFrame, gui)
     sk.Parent = f
     return { f = f, s = sk, c = cr }
   end
-  for i = 1, NVIG do
-    local u = (i - 0.5) / NVIG   -- 0 清楚区的边 → 1 渐变带最外
-    VIG[i] = vigRing(1 - 0.97 * (u * u * (3 - 2 * u)) ^ 1.15)
+  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
+  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
+  local VIGE = {}
+  for i, rot in ipairs({ 0, 180, 90, 270 }) do   -- 左、右、上、下：渐变的 0 端在屏幕边上
+    local f = Instance.new("Frame")
+    f.Name = "VigG"
+    f.BackgroundColor3 = Color3.new(0, 0, 0)
+    f.BorderSizePixel = 0
+    f.ZIndex = 5
+    f.Parent = root
+    local g = Instance.new("UIGradient")
+    g.Rotation = rot
+    local kp = {}
+    for k = 0, 12 do
+      local x = k / 12   -- 0 屏幕边 → 1 清楚区的边
+      local op
+      if x <= 0.07 then op = 1
+      else
+        local u = 1 - (x - 0.07) / 0.93
+        op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15
+      end
+      kp[#kp + 1] = NumberSequenceKeypoint.new(x, 1 - op)
+    end
+    g.Transparency = NumberSequence.new(kp)
+    g.Parent = f
+    VIGE[i] = f
   end
-  local vigEdge = vigRing(0, "VigEdge")
   -- 防空瞄准镜的暗角是圆的、慢慢暗下去（12-02 用户：「周围的那个黑色也不是圆形啊也没有渐变啊」）：中间一大块清楚，
   --   以屏幕中心为圆心一圈圈往外暗（40 圈，S 形曲线），左右两边、四个角最暗，上下边只暗一点（截图那样）
   local NVIG_R = 40
@@ -92230,8 +92320,7 @@ function GunSight.new(G, sightFrame, gui)
     local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "")
     if sig == vigSig then return end
     vigSig = sig
-    for _, v in ipairs(VIG) do v.f.Visible = not round end
-    vigEdge.f.Visible = not round
+    for _, f in ipairs(VIGE) do f.Visible = not round end
     for _, v in ipairs(VIGR) do v.f.Visible = round == true end
     if round then
       local r0, band = vp.Y * 0.33, vp.Y * 0.74
@@ -92245,19 +92334,11 @@ function GunSight.new(G, sightFrame, gui)
       return
     end
     local H = vp.Y
-    local band, edge, rc = H * 0.2, H * 0.015, H * 0.18   -- 渐变带宽、贴边纯黑那一道、清楚区的圆角
-    local inset = band + edge
-    local wc, hc = math.max(vp.X - 2 * inset, 2), math.max(H - 2 * inset, 2)
-    local step = band / NVIG
-    for i, v in ipairs(VIG) do
-      local k = (i - 1) * step
-      v.f.Size = UDim2.fromOffset(wc + 2 * k, hc + 2 * k)
-      v.c.CornerRadius = UDim.new(0, rc + k)
-      v.s.Thickness = step
-    end
-    vigEdge.f.Size = UDim2.fromOffset(wc + 2 * band, hc + 2 * band)
-    vigEdge.c.CornerRadius = UDim.new(0, rc + band)
-    vigEdge.s.Thickness = math.max(vp.X, H)
+    local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（同原来：渐变 0.2 屏高 + 贴边纯黑一道）
+    VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
+    VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
+    VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
+    VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
   end
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
@@ -92666,12 +92747,13 @@ function GunSight.new(G, sightFrame, gui)
     rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible = digital and info.am ~= nil, digital and info.am ~= nil, digital and info.am ~= nil, digital
     if digital and info.am then
       local f = info.fcs or {}
-      rangeT.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("BS %04d", info.bs or 0))
+      -- 12-02 晚（「中间的分划和字」太丑）：只写四位数（没测距时是战斗装定距离，写淡一点），不再前面加「BS」
+      rangeT.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("%04d", info.bs or 0))
+      rangeT.TextTransparency = f.R and cur.symTr or math.min(1, cur.symTr + 0.45)
       rangeT.Position = UD2(0.5, 0, 0.5, yb)
       ammoT.Text = info.am.sym or ""
       ammoT.Position = UD2(0.5, -120 * s, 0.5, yb)
-      readyB.Position = UD2(0.5, 96 * s, 0.5, yb)
-      readyB.BackgroundTransparency = info.ready and cur.symTr or 1
+      readyB.Visible = false   -- 待发的小黑方块不画了（12-02 晚）：待没待发看下面弹药栏
       statT.Text = info.status or ""
       statT.Position = UD2(0.5, 0, 0.5, yb - 26 * s)
     elseif digital then
@@ -111116,7 +111198,59 @@ function Marks.init(G)
     dc.CornerRadius = UDim.new(0.5, 0)
     dc.Parent = dot
   end
+  -- 地上的落点圈（12-02 晚用户「投弹的准心我要的是 一个在地面上的圈 就是要根据地形要能变动的那个圈」）：
+  --   屏幕上那个大白圈收起来，改成画在地上的一圈白色亮线——48 段，每段两头按那一点的地面高度摆（沙丘起伏、坡上整圈跟着弯），
+  --   圈的大小就是这颗炸弹的杀伤半径；中间一个贴地的小白点。线按离镜头多远撑粗（至少两个像素，几公里高空也看得清）
+  local RING_N = 48
+  local segs = {}
+  for i = 1, RING_N do
+    local q = part(V(0.6, 0.3, 1), Color3.new(1, 1, 1), nil, 0.05)
+    q.Name = "BombRingSeg"
+    segs[i] = q
+  end
+  local ctrDot = part(V(1, 1, 1), Color3.new(1, 1, 1), Enum.PartType.Ball, 0.05)
+  ctrDot.Name = "BombRingDot"
+  local ringOn, ringR, ringW = false, -1, -1
+  local rMoveP, rMoveC = {}, {}
+  local function hideGroundRing()
+    if not ringOn then return end
+    ringOn = false
+    for _, q in ipairs(segs) do q.Parent = nil end
+    ctrDot.Parent = nil
+  end
+  local function drawGroundRing(c, R)
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local pxA = 2 * math.tan(math.rad(cam.FieldOfView) * 0.5) / math.max(cam.ViewportSize.Y, 1)
+    local w = math.max(0.6, (c - cam.CFrame.Position).Magnitude * pxA * 2.2)
+    if math.abs(w - ringW) > ringW * 0.1 or math.abs(R - ringR) > 0.5 then   -- 粗细、半径变了一成以上才改大小
+      ringW, ringR = w, R
+      local L = 2 * math.pi * R / RING_N * 1.12
+      for _, q in ipairs(segs) do q.Size = V(w, w * 0.4, L + w * 0.5) end
+      ctrDot.Size = V(w * 1.8, w * 0.6, w * 1.8)
+    end
+    local pts = table.create(RING_N)
+    local lift = 0.35 + w * 0.2
+    for i = 1, RING_N do
+      local a = (i - 1) / RING_N * 2 * math.pi
+      local x, z = c.X + math.cos(a) * R, c.Z + math.sin(a) * R
+      pts[i] = V(x, math.max(ground(x, z), 0) + lift, z)
+    end
+    for i = 1, RING_N do
+      local a, b = pts[i], pts[i % RING_N + 1]
+      rMoveP[i], rMoveC[i] = segs[i], CFrame.lookAt((a + b) * 0.5, b)
+    end
+    rMoveP[RING_N + 1], rMoveC[RING_N + 1] = ctrDot, CFrame.new(c.X, math.max(ground(c.X, c.Z), 0) + lift, c.Z)
+    if not ringOn then
+      ringOn = true
+      for _, q in ipairs(segs) do q.Parent = folder end
+      ctrDot.Parent = folder
+    end
+    workspace:BulkMoveTo(rMoveP, rMoveC, Enum.BulkMoveMode.FireCFrameChanged)
+  end
+  G.bombRingOn = function() return ringOn end   -- 测试用
   local function hideBomb()
+    hideGroundRing()
     if bc.Visible then bc.Visible = false end
     if not (bombRing.Parent or crossA.Parent or crossB.Parent or beam.Parent) then return end   -- 已经收着：不每帧再写一遍（11-27）
     bombRing.Parent, crossA.Parent, crossB.Parent, beam.Parent = nil, nil, nil, nil
@@ -111173,16 +111307,8 @@ function Marks.init(G)
       hit = bombImpact(p0, (st.vel or V()) - cf.UpVector * 4)
     end
     G.bombHit = hit   -- 测试用
-    local cam = workspace.CurrentCamera
-    local sp, on = cam:WorldToViewportPoint(hit)
-    if on and sp.Z > 0 then
-      local d = math.floor(cam.ViewportSize.Y * 0.12 + 0.5)
-      bc.Size = UDim2.fromOffset(d, d)
-      bc.Position = UDim2.fromOffset(sp.X, sp.Y)
-      bc.Visible = true
-    elseif bc.Visible then
-      bc.Visible = false
-    end
+    if bc.Visible then bc.Visible = false end   -- 屏幕上的大白圈不再画（12-02 晚）
+    drawGroundRing(hit, math.max(w.splash or 30, 12))
   end
 
   -- 目标点（战雷的「兴趣点」，开飞机时选着炸弹按中键标的，Fly.lua 的 st.poi）：地上一个红方框（四条边）、一道细光柱
@@ -117585,15 +117711,86 @@ function Scenery.init(G)
     local base = CF(it.x, it.y, it.z)
     local dn = it.id and down[it.id]
     if not dn then return base * CFrame.Angles(0, it.yaw, 0) end
+    if dn.gone then return HIDE end   -- 打爆了的仙人掌：整棵藏起来（碎块是 cactusBurst 另外撒的）
     local dir = V(math.sin(dn.yaw), 0, math.cos(dn.yaw))
     local axis = UPV:Cross(dir)   -- 绕它转：树顶往 dir 那边倒
     return base * CFrame.fromAxisAngle(axis, fallAngle(dn)) * CFrame.Angles(0, it.yaw, 0)
   end
   function G.treeIsDown(id) return down[id] ~= nil end
+  -- 仙人掌被打爆（12-02 晚用户「仙人掌要能被打爆」）：原来跟树一样整棵往一边倒下去；现在一下炸开——
+  --   一把绿色的肉块往四周、往上飞（有物理，落地滚几下，两三秒后淡掉），一团带绿的尘土，原地整棵没了
+  local function cactusBurst(t, yaw)
+    local s0 = t.s or 1
+    local h = t.h or 20
+    local c0 = V(t.x, t.y + h * 0.45, t.z)
+    local push = V(math.sin(yaw), 0, math.cos(yaw))   -- 打过来的方向：碎块多往这边飞
+    local n = math.clamp(math.floor(6 + h * 0.35), 6, 16)
+    local fx = Instance.new("Folder")
+    fx.Name = "CactusBurst"
+    fx.Parent = folder
+    for i = 1, n do
+      local p = Instance.new("Part")
+      local big = 0.5 + math.random() * 1.4 * s0
+      if math.random() < 0.5 then
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(big * (1.2 + math.random()), big, big)
+      else
+        p.Shape = Enum.PartType.Ball
+        p.Size = V(big, big, big)
+      end
+      p.Color = (math.random() < 0.35) and RGB(150, 170, 96) or RGB(84 + math.random(0, 16), 118 + math.random(0, 14), 66)   -- 外皮绿、里面的肉浅一点
+      p.Material = Enum.Material.Grass
+      p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false
+      p.CFrame = CF(c0 + V((math.random() - 0.5) * 3, (math.random() - 0.3) * h * 0.7, (math.random() - 0.5) * 3)) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, 0)
+      p.Parent = fx
+      local out = V(math.random() - 0.5, 0, math.random() - 0.5)
+      if out.Magnitude < 1e-3 then out = push end
+      local v = out.Unit * (14 + math.random() * 26) + push * (8 + math.random() * 14) + V(0, 16 + math.random() * 30, 0)
+      pcall(function()
+        p.AssemblyLinearVelocity = v
+        p.AssemblyAngularVelocity = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
+      end)
+    end
+    -- 一团带绿的尘土 + 汁液雾（Fx.lua 的 G.emitBurst：软贴图粒子，受光照）
+    if G.emitBurst then
+      local holder = Instance.new("Part")
+      holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+      holder.Transparency = 1
+      holder.Size = V(0.2, 0.2, 0.2)
+      holder.CFrame = CF(t.x, t.y + h * 0.3, t.z)
+      holder.Parent = fx
+      pcall(G.emitBurst, holder, { life = { 1.2, 2.2 }, speed = { 6, 18 }, spread = 70, drag = 2.5, acc = V(0, 2, 0), size = { 3 * s0, 10 * s0 },
+        tr = 0.35, color = RGB(176, 168, 120), n = 10, dir = Enum.NormalId.Top, wind = true })
+      pcall(G.emitBurst, holder, { life = { 0.5, 0.9 }, speed = { 10, 24 }, spread = 80, drag = 3, size = { 1.5 * s0, 4 * s0 },
+        tr = 0.45, color = RGB(120, 150, 90), n = 8, dir = Enum.NormalId.Top })
+    end
+    task.delay(2.4, function()
+      for _, q in ipairs(fx:GetChildren()) do
+        if q:IsA("BasePart") and q.Transparency < 1 then
+          pcall(function() game:GetService("TweenService"):Create(q, TweenInfo.new(0.8), { Transparency = 1 }):Play() end)
+        end
+      end
+    end)
+    game:GetService("Debris"):AddItem(fx, 3.6)
+    if G.sfx then G.sfx("treeFall", c0, { rmax = 500 }) end
+    G.cactusBursts = (G.cactusBursts or 0) + 1   -- 测试用
+  end
+  local function isCactus(t) return type(t.k) == "string" and string.sub(t.k, 1, 6) == "cactus" end
   local function fall(id, yaw, animate)
     local M = G.Map
     local t = M and M.TREES and M.TREES[id]
     if not t or down[id] then return end
+    if isCactus(t) then   -- 仙人掌：炸开、整棵没了（不倒）
+      down[id] = { yaw = yaw, t0 = os.clock() - 10, gone = true }
+      if animate then pcall(cactusBurst, t, yaw) end
+      if t.inst then
+        queueMove(t.inst, G.treeItemCF(t))
+        workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
+        table.clear(moveP)
+        table.clear(moveC)
+      end
+      return
+    end
     down[id] = { yaw = yaw, t0 = animate and os.clock() or (os.clock() - 10) }
     if animate then
       falling[id] = t
@@ -138205,8 +138402,9 @@ function WtFlight.init(G)
       --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
       --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
       local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
-      -- 直升机挂的空地弹（地狱火、攻击、红箭）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」：AGM-114 的大圈半径三百多像素，压着整个准星区）
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and (jet or w.kind ~= "agm")
+      -- 空地弹（地狱火、Kh-29L、攻击、红箭……）不画大圈（12-02 晚用户「直升机…准星一带东西太挤」「飞机目前 准心ui太乱了」：
+      --   空地弹的大圈半径两三百像素，压着整个准星区；对地照战雷看吊舱 / 机头十字就行）；空空弹照旧
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged) and w.kind ~= "agm"
       bigS.Color = col
       if sk then
         -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——
@@ -141690,14 +141888,11 @@ function WtTank.init(G)
         -- 爆反型号：这辆车挂的（模型属性 Mods 的 era，同服务器 Era.lua G.eraSetup；11-27 起 96B 出厂也是 FY-4），没有才按模型自带的
         local mm = TM.decode(em:GetAttribute("Mods") or "")
         local kind = TM.ERA[mm.era or ""] or (L and TM.ERA[L.kind]) or TM.ERA.fy2
-        local amA = BAL.AMMO[wq.ammo or ""]
-        local mult
-        if (I.w and I.w.kind == "atgm") or (amA and amA.cls == "atgm") then
-          mult = W.singleCharge(wq) and kind.k or (kind.kt or kind.k)   -- 反坦克导弹、炮射导弹：单装药按 k、串联按 kt（同服务器 Era.lua G.eraBlast）
-        else
-          mult = (amA and amA.ce) and kind.k or kind.ke
-        end
-        if mult and mult < 1 then pen = pen * ((a.t == "ce" and a.tandem) and math.max(mult, 0.85) or mult) end
+        -- 同服务器 Wt.lua（12-02 晚起）：爆反按型号减掉一截穿深（毫米）——破甲弹单装药 ce、串联 ct，穿甲弹 kem；榴弹不减
+        local cut = 0
+        if a.t == "ce" then cut = a.tandem and (kind.ct or 0) or (kind.ce or 400)
+        elseif a.t == "ke" then cut = kind.kem or 0 end
+        pen = math.max(0, pen - cut)
       end
     end
     -- 板厚、入射角、等效厚度、跳弹机会：打着的那块真板子（同服务器 Wt.lua G.wtShellHit）；先穿过履带的按间隔装甲扣穿深；只打在履带上的打不进车里
