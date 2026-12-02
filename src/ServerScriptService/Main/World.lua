@@ -362,10 +362,16 @@ end
 -- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
 --   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
 local voxPool, hsPool, colPool = {}, {}, {}
+local voxPoolN = 0   -- 存着几种形状：层数（NY）每份不一样，一种一份，写全图会攒几十上百种——超过 40 种就整个清掉重攒（常用的几种马上又建回来）
 local function voxArrays(N, NY)
   local key = N * 4096 + NY
   local a = voxPool[key]
   if a then return a[1], a[2] end
+  if voxPoolN >= 40 then
+    table.clear(voxPool)
+    voxPoolN = 0
+  end
+  voxPoolN += 1
   local M, O = table.create(N), table.create(N)
   for i = 1, N do
     local Mi, Oi = table.create(NY), table.create(NY)

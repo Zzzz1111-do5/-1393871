@@ -121,7 +121,10 @@ if TEST_ARGS:find("lines", 1, true) then
   -- callers：落在查地形高度 / 区域的那几个模块里的，记到调它们的那一行（谁在一帧里查这么多次）
   local CALLERS = TEST_ARGS:find("callers", 1, true) ~= nil
   local LEAF = { ["DuneTile.lua"] = true, ["Map.lua"] = true, ["MapHoggar.lua"] = true, ["HoggarTerrain.lua"] = true, ["Zones.lua"] = true }
+  -- side=server / side=client：只数这一边的线程（Studio 里两边在同一台电脑上，分开看）
+  local SIDE = TEST_ARGS:match("side=(%a+)")
   R.sampler = function()
+    if SIDE and R.side() ~= SIDE then return end
     for lv = 2, 14 do
       local info = debug.getinfo(lv, "Sl")
       if not info then break end
