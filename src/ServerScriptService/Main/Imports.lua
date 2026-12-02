@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——收导入的模型：Studio 里「导入 3D」导入 models/veh/<模型键>.glb（地面载具）、models/air/<模型键>.glb（飞机直升机）、
 --   models/ship/<型号>.glb（舰艇）、models/optics/<键>.glb（瞄准镜、手持装备）、models/scenery/scenery.glb（花草树木，一个文件全有）、
 --   models/bld/buildings.glb（地图建筑：民房、水泥楼、机库、塔台、营房、库房……一个文件全有，块叫 B_<键>__Body_<号>，收进 Imported.Bld）、

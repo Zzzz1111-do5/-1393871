@@ -1,3 +1,4 @@
+--!optimize 2
 -- 自动生成（python3 -I tools/models/armorfit.py），别手改：每型车按原模型（models/veh/<键>.glb）拟合的装甲外形——炮弹打在这上面才算打中（WtDamage.hitPlate），
 --   不再是整辆车一个隐形方盒（服务器的 Root 还在，只用来让射线先碰到车）。单位格；车体在底座系（原点车底中心，X 右、Y 上、−Z 朝前），
 --   炮塔在炮塔系（原点 = 炮塔转轴 = VehDefs turret.pivot，跟着炮塔转，W.toTur）。

@@ -1,5 +1,6 @@
+--!optimize 2
 -- 全面大战场（客户端）——性能面板（F7）与自动画质多管的几样（用户 11-19：游戏非常卡顿）
---   F7 开关（开着挂炸弹的飞机时 F7 是轰炸瞄准镜，用 Ctrl + F7）：左边一块小面板，每半秒刷新——帧率（平均、这半秒里最慢的一帧）、自动画质档位 G.perfK、
+--   F7 或反引号键 ` 开关（开着挂炸弹的飞机时 F7 是轰炸瞄准镜，用 Ctrl + F7 或 `）：左边一块小面板，每半秒刷新——帧率（平均、这半秒里最慢的一帧）、自动画质档位 G.perfK、
 --     客户端每个模块每帧用掉多少毫秒（init.client.lua 的逐帧步骤、各模块自己用 G.frameConn 连的逐帧回调）、
 --     引擎的统计（Stats：实例、零件、会动的零件、物理每步、内存、网络收发，读得到的话还有渲染的 CPU / GPU 时间）、
 --     载具这一帧摆了多少零件、地图光晕亮着几个——截图发过来就知道卡在哪
@@ -106,7 +107,8 @@ function Perf.init(G)
 
   UIS.InputBegan:Connect(function(input, gp)
     -- 开着挂炸弹的飞机：F7 是战雷的轰炸瞄准镜（Fly.lua），这时 Ctrl + F7 开性能面板
-    if input.KeyCode == Enum.KeyCode.F7 and not UIS:GetFocusedTextBox() and not (G.flyWantsF7 and G.flyWantsF7()) then
+    -- 反引号键（` ，1 左边那个；12-02：Mac 上 F7 要按着 Fn，用户截图性能面板不方便）也开关这块面板
+    if not UIS:GetFocusedTextBox() and (input.KeyCode == Enum.KeyCode.Backquote or (input.KeyCode == Enum.KeyCode.F7 and not (G.flyWantsF7 and G.flyWantsF7()))) then
       gui.Enabled = not gui.Enabled
     end
   end)

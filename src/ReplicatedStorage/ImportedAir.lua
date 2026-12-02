@@ -1,3 +1,4 @@
+--!optimize 2
 -- 自动生成（tools/models/air2glb.py），别手改：网页版飞机、直升机模型原样转成的 Roblox 模型（models/air/<文件名>.glb）的元数据
 --   alias：游戏里的型号 → 模型键（带 ~ 的去掉原机涂装，按我方涂色）；m[模型键] = { len 长 / w 翼展 / h 高（格，真实尺寸：1 米 = 2.8 格）,
 --     parts[块名] = { g 部件（Body / Gear / Rotor / Rotor2 / TRotor / FoldR / FoldL / TipR / TipL，活动部件见 surf）, c 中心, s 大小, col 没贴图的块的颜色, a 不透明度, met 金属 },

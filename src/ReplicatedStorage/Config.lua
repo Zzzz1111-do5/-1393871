@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——数值（服务器、客户端共用）
 -- 文字都在 Lang.lua（中英双语），这里只放编号和数
 local Config = {}

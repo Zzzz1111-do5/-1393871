@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——客户端（StarterPlayerScripts.Client）
 -- 各模块共用一个上下文 G：Fx 特效与音效 · MapUI 地图 · UI 界面 · Play 步兵操作 · View 实体的样子 · Drive 开载具（VehModels 拼车）·
 --   FortView 地图自带工事的样子（纯载具对战里只当掩体）· Fly 飞机、直升机的样子和驾驶（AirModels 拼零件）· Hangar 挂载编辑器 ·

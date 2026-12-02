@@ -1,3 +1,4 @@
+--!optimize 2
 -- 冬季树包的元数据（tools/snow/winter.py 生成，别手改；格式同 SceneryMeta）：models/scenery/winter.glb 里每一件——
 --   Sketchfab 上 99.Miles 的「Low Poly Winter Tree Pack」（CC-BY 4.0）拆出来的冬天的树 wt*（kind winter）、灌木 ws*（bush），
 --   地面雪贴图的载体 snowtex（雪堆的雪）、slushtex（化雪的泥地）（kind tex：不摆，Client/SnowLook.lua 拿贴图换地形材质）

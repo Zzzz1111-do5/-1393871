@@ -1,3 +1,4 @@
+--!optimize 2
 -- 机载弹药的真 3D 模型的上色、摆法（tools/models/stores2glb.py 生成，别手改）：models/stores/stores.glb 导入以后，
 --   Imports.lua 把 X_<型号>__<块> 收进 ReplicatedStorage.Imported.Stores.<型号>；WeaponModels 按这张表把各块摆回弹体里、上色。
 --   L 弹长、d 最粗处（格，真实尺寸）；parts 每块：n 块名（MeshPart 的名字去掉前缀）、o 这块的中心（弹体系：弹头 −Z、+Y 朝上）、
