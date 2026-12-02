@@ -2018,6 +2018,10 @@ function Fly.init(G)
   --   红外弹的导引头跟着雷达指（雷达锁着的在导引头视场里就先咬它），机炮的提前量优先算雷达锁着的（gunStick）
   --   手机还没有锁定键（第 7 步加：点亮点选、按钮锁）：R 选中就锁
   local function radarManual(w) return st ~= nil and st.rd ~= nil and w ~= nil and w.kind == "aam" and w.seeker == "radar" end
+  -- 直升机不开吊舱打对地弹（12-02 晚用户「不开吊舱的直升机锁定和战雷不一样」「有时候锁定的地方导弹却去打另一个目标」，用户说「直升机你动一下」）：
+  --   照战雷——准星压到车上出一个白框（st.agHover），按 Y 锁它（框跟着它走，锁上变红），再按 Y 解锁；不再自动挑离准星最近的那辆、
+  --   也不会锁着锁着自己换成别的车（原来丢了一下就自动挑下一辆，激光跟着照过去、弹就拐去打别的）
+  local function heliManual(w) return st ~= nil and st.d.kind == "heli" and w ~= nil and (w.kind == "agm" or (w.kind == "bomb" and w.guided == true)) end
   local function toastT(k, ...) if G.toast then G.toast(T(k, ...), "info") end end
   local function candOf(w, em)
     for _, c in ipairs(candidates(w)) do if c.em == em then return c end end
@@ -3125,6 +3129,12 @@ function Fly.init(G)
       setEO(not st.eo)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
+    elseif not st.eo and k == Enum.KeyCode.Y and heliManual(AD.W[st.wl[st.wi] or ""]) then   -- 直升机不开吊舱：Y 锁准星下那辆 / 再按解锁
+      if st.lock then
+        st.lock, st.lockT = nil, 0
+      elseif st.agHover then
+        st.lock, st.lockT = st.agHover, 0
+      end
     elseif st.eo and k == Enum.KeyCode.V then   -- 光电：热成像白热 → 黑热 → 电视
       st.eoMode = (st.eoMode or 1) % #EO_MODES + 1
       eoApply()
@@ -4033,7 +4043,7 @@ function Fly.init(G)
       if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
         if tg then
           if not tg.mask then spot, sid = tg.p, tg.id end
-        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent then   -- 没开吊舱瞄准、锁着目标：吊舱 / 光电球对着锁着的那个照
+        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then   -- 没开吊舱瞄准、锁着目标（锁上了才照，12-02 晚）：吊舱 / 光电球对着锁着的那个照
           local eye = PD.eye()
           local to = st.lock.pos - eye
           if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
@@ -4219,12 +4229,20 @@ function Fly.init(G)
           st.lock = nil
         end
       end
+      -- 直升机不开吊舱：准星下的那辆（离准星 4° 以内）出白框，按 Y 才锁（见上面 heliManual）
+      st.agHover = nil
+      if heliManual(w) and not st.eo and not st.lock then
+        local hv = pickTarget(w)
+        if hv and lookDir():Dot(hv.dir) > math.cos(math.rad(4)) then st.agHover = hv end
+      end
       if not st.lock then
-        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑
+        -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
+        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
         st.lockT = 0
       end
     else
       st.lock, st.lockT = nil, 0
+      st.agHover = nil
     end
     -- 报给服务器（每秒 15 次）
     -- 热诱弹：按住 X（手机按住 X 键）每 0.3 秒放一组
@@ -4396,6 +4414,15 @@ function Fly.init(G)
         end
       end
       if not site then landMark.Visible, landText.Visible = false, false end
+      -- 直升机：准星下的那辆、还没锁——白框（WtFlight 画）
+      info.hover = nil
+      if st.agHover and not st.lock and st.agHover.em and st.agHover.em.Parent then
+        local hr = st.agHover.em:FindFirstChild("Root")
+        if hr then
+          local hp, hon = project(hr.CFrame.Position)
+          if hon then info.hover = hp end
+        end
+      end
       -- 锁定框
       if st.lock then
         local lp, lon = project(st.lock.pos)

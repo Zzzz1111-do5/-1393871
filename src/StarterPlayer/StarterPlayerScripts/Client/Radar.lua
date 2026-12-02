@@ -528,6 +528,7 @@ function Radar.init(G)
         dropAll()
       end
       toast(S.on and "wt.radarOn" or "wt.radarOff")
+      pcall(function() G.R.Drive:FireServer({ op = "radarPow", on = S.on }) end)   -- 告诉服务器：对方的告警器按它看我开没开（12-02 晚）
     elseif what == "range" then
       S.scale = S.scale % #SCALES + 1
       local sc = rd.scans[S.scan] or rd.scans[1]

@@ -1501,6 +1501,13 @@ function Drive.init(G)
     end
     st.rpmP, st.shifting = GB.rpm, GB.cut > 0
     local a
+    -- 坡（12-02 晚，测试员对照战雷、用户转来：「现在所有车最多爬约 22°，再陡就卡在原地」「车尾朝下时坡一过约 22°，松油门就刹不住」）：
+    --   履带 / 轮胎能使上的劲按地面摩擦算（mu × 压力：履带 0.78、轮子 0.66，乘地面的抓地系数；雪、冰图给了 mu 的照它）——
+    --   爬坡：起步那 0.41 g 的手感上限之外，发动机还能多出一份顶住坡的下滑力，总的不超过摩擦上限；功率小的车照样爬得上、只是很慢（功率 ÷ 车速）。
+    --   坡比摩擦能撑住的陡：使不上劲、往下溜（不再卡在原地）。刹车 / 松油门：能刹住的力也按摩擦（原来按发动机 1.7 倍加速度，二十几度就刹不住）
+    local cosS = math.sqrt(math.max(0, 1 - slope * slope))
+    local muG = (sf.mu or (tracked and 0.78 or 0.66)) * math.clamp(sf.grip or 1, 0.5, 1.1)
+    local fric = 18 * muG * cosS   -- 摩擦能给的最大加速度（同 18 × 坡的重力分量一个尺度）
     if st.airS then   -- 在天上：没有抓地，只有一点空气阻力
       a = -v * 0.05
     elseif thr ~= 0 and (math.abs(v) < 1 or (thr > 0) == (v > 0)) then
@@ -1517,11 +1524,13 @@ function Drive.init(G)
         --   0.85 × 0.7457 ÷ 0.22 × 2.8² ≈ 22.6 × accel（格² / 秒³）；档里转速中段劲足一点（± 一成）；快到极速（最后 3%）调速器收油
         local tq = 0.9 + 0.2 * math.sin(math.pi * math.clamp(GB.rpm, 0, 1)) ^ 0.8
         local launch = 11.3 * math.clamp(sf.grip or 1, 0.15, 1.1)
-        local pull = math.min(launch, 22.6 * accel * tq / math.max(av, 0.5))
+        local uphill = math.max(0, slope * ((thr > 0) and 1 or -1))   -- 往哪边开就看哪边是上坡
+        local pull = math.min(launch + 18 * uphill, fric, 22.6 * accel * tq / math.max(av, 0.5))
         local gov = math.clamp((1 - av / math.max(vmax, 1)) / 0.03, 0, 1)
         local dir = (av > 0.05) and math.sign(v) or thr
         a = thr * pull * gov - dir * 1.37
-        if av < 0.5 and a * thr < 0 then a = 0 end   -- 起步那一下推不动（顶着坡、陷在软地里）：不往后溜
+        -- 起步那一下推不动（陷在软地里）：不往后溜——只在坡没陡过摩擦时；陡过了照样往下溜（下面加重力）
+        if av < 0.5 and a * thr < 0 and math.abs(slope) <= muG * 1.05 * cosS then a = 0 end
       end
       if av > vmax then a = -math.sign(v) * accel * 0.7 end   -- 下坡冲过极速、开进软地：发动机拖住
     elseif thr ~= 0 then
@@ -1532,12 +1541,15 @@ function Drive.init(G)
       st.brkK = 0
       -- 用户 11-25 晚「没有战雷那种纸片的脆感」：松油门履带车很快收住（原来 1.1 倍加速度，滑得肉）；
       --   雪、冰上收不了那么快（刹得住多少看地面摩擦：mu × 压力），陡坡上刹不住就往下溜
-      local cosT = math.sqrt(math.max(0, 1 - slope * slope))
-      local cap = math.min(accel * (tracked and 1.7 or 0.7), sf.mu and (18 * sf.mu * 1.1 * cosT) or math.huge)   -- 只有雪、冰、雪路给了 mu：别的图手感不变
+      local cosT = cosS
+      -- 平地上松油门的收法照旧（履带车 1.7 倍加速度、轮子 0.7 倍）；坡上至少能顶住坡的下滑力（摩擦上限以内）
+      local cap = math.max(accel * (tracked and 1.7 or 0.7), math.min(18 * math.abs(slope) + 2, fric))
+      if sf.mu then cap = math.min(cap, 18 * sf.mu * 1.1 * cosT) end   -- 雪、冰、雪路：刹得住多少看那里的摩擦
       a = -math.sign(v) * math.min(math.abs(v) / math.max(dt, 1e-3), cap)
     end
     if not st.airS then
-      if math.abs(v) > 0.5 or thr ~= 0 then a -= 18 * slope end   -- 上坡往后拉、下坡往前推（停着不溜）
+      -- 上坡往后拉、下坡往前推；停着不溜——坡陡过摩擦撑得住的（静摩擦多一成半）照样往下溜
+      if math.abs(v) > 0.5 or thr ~= 0 or math.abs(slope) > muG * 1.15 * cosS then a -= 18 * slope end
       -- 停着、松油门也刹不住的坡（雪坡、冰坡：坡的下滑力 > mu × 压力）：带着刹死的履带往下溜（滑雪）
       if thr == 0 and math.abs(v) <= 0.5 and not inWater and sf.mu then   -- 只有雪、冰、雪路（给了 mu 的地面）会溜：别的图照旧停住不溜
         local mu = sf.mu
@@ -1988,7 +2000,9 @@ function Drive.init(G)
     end
     -- 高低机打坏：炮管俯仰定住（Wt.lua WtElev）
     local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
-    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), (manual and 6 or 35) * dt) end
+    -- 没稳定器（或稳定器关着）、车在走：炮长手摇高低机跟不上车身的起伏——炮管跟着车身颠，每秒只追回 6°（同战雷：没稳定器行进间打不准）
+    local unstab = (st.stab == false) and math.abs(st.speed or 0) > 1.5
+    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * dt) end
     -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
     --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
     if d.rws then
@@ -2761,7 +2775,9 @@ function Drive.init(G)
       local hy, hp = math.atan2(-lv.X, -lv.Z), math.asin(math.clamp(lv.Y, -1, 1))
       -- 没有炮塔的车瞄出射界、车体自己转过去对准的那一阵（再加 0.6 秒收住的惯性）：瞄准线留在瞄的地方（同战雷歼击车）
       local autoTurn = st.arcSteerT and os.clock() - st.arcSteerT < 0.6
-      if st.lastHy and (st.stab == false or st.fcs.mode == 3) and not autoTurn then
+      -- 12-02 晚（测试员对照战雷、用户转来）：第三人称镜头只听鼠标，不跟着车身转、颠——没稳定器只影响炮（下面 aimTurret 行进间炮管跟着车身颠）；
+      --   开着瞄准镜时镜子装在炮塔 / 炮上，画面照旧跟着车身走
+      if st.lastHy and (st.stab == false or st.fcs.mode == 3) and not autoTurn and st.sight then
         local dy = (hy - st.lastHy + math.pi) % (2 * math.pi) - math.pi
         local dp = hp - st.lastHp
         st.camYaw += dy

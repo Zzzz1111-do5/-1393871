@@ -78,6 +78,25 @@ function WtMatch.init(G)
     if c > s.sp then return { "wt.needSp", c, math.floor(s.sp) } end
     return nil
   end
+  -- 这个人还能不能再出一辆地面车（12-02 晚，测试员对照战雷、用户转来：「一方没车可出也不判负」）：免费那一辆还在、
+  --   或者阵容里还有能出的（没出满、或者出过的还有备用）而且 SP 够最便宜的地面车
+  function G.wtCanSpawnAny(P)
+    if not on() or not P or not P.pl then return true end
+    local s = S(P)
+    if s.free then return true end
+    local anyLeft = #s.order < (W.lineup or 5)
+    if not anyLeft then
+      for _, k in ipairs(s.order) do if (s.ln[k] or 0) < 1 + (W.backup or 1) then anyLeft = true break end end
+    end
+    if not anyLeft then return false end
+    local minBase = math.huge
+    for k, c in pairs(W.cost or {}) do
+      if k ~= "jet" and k ~= "heli" and k ~= "bomber" and k ~= "drone" and k ~= "transport" and type(c) == "number" and c < minBase then minBase = c end
+    end
+    if minBase == math.huge then return true end
+    local c = math.floor(minBase * (1 + (W.rise or 0) * math.max(0, s.paid or 0)) / 10 + 0.5) * 10
+    return s.sp >= c
+  end
   function G.wtSpawnOk(P, vid, kind)
     local w = whyNot(P, vid, kind)
     if w then G.msg(P.pl, "bad", table.unpack(w)) return false end
@@ -466,18 +485,21 @@ function WtMatch.init(G)
     end
     -- 侦察 / 望远镜标记着的（Weapons.lua 的 G.spotted，实体号做键的那些）
     local S = G.spotted and G.spotted[team]
+    local spot = {}   -- 只算侦察 / 标记着的（小地图只画这些：12-02 晚，照战雷历史模式）
     if S then
       local tt = now()
       -- 实体编号是 "e33" 这样的字符串（玩家是 "p<UserId>"，不算）：原来只认数字，被侦察 / 标记的车一直进不了这张单子
       for key, till in pairs(S) do
         if till > tt then
-          if G.entById[key] then table.insert(seen, key)
-          elseif type(key) ~= "string" then table.insert(seen, key)
-          elseif tonumber(key) then table.insert(seen, tonumber(key)) end
+          local id = (G.entById[key] or type(key) ~= "string") and key or tonumber(key)
+          if id ~= nil then
+            table.insert(seen, id)
+            table.insert(spot, id)
+          end
         end
       end
     end
-    return seen
+    return seen, spot
   end
   task.spawn(function()
     local turn = 0
@@ -487,10 +509,10 @@ function WtMatch.init(G)
       -- 历史 / 全真：小地图只画这些；街机也发（炮兵视角 ArtyView.lua 只画全队看得见的敌车，用户 11-25）
       if on() and G.round and (G.round.phase == "battle" or G.round.phase == "prep") then
         local team = (turn % 2 == 0) and "atk" or "def"
-        local okS, seen = pcall(sightOf, team, 8)
+        local okS, seen, spot = pcall(sightOf, team, 8)
         if okS then
           for pl, Q in pairs(G.P) do
-            if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen } }) end
+            if Q.team == team then G.R.Fx:FireClient(pl, { { k = "teamSeen", ids = seen, sp = spot } }) end
           end
         else
           warn("[战雷] 敌人标记出错：" .. tostring(seen))

@@ -524,6 +524,16 @@ function Air.init(G)
     e.lase = { p = p, tgt = tg, t = tn }
   end
   -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
+  -- 来袭导弹告警（12-02 晚）：红外弹只有装了导弹逼近告警（AD.MAWS）的飞机才知道；雷达 / 指令制导的照旧（雷达告警器收得到制导雷达）
+  function G.mslWarn(tg, shId, wid)
+    if not (tg and tg.driver and tg.driver.pl) then return end
+    local w = AD.W[wid or ""]
+    if w and (w.seeker == "ir" or w.guide == "ir") then
+      local dd = tg.def
+      if not (dd and (AD.MAWS[dd.id] or AD.MAWS[dd.like or ""])) then return end
+    end
+    G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = shId, w = wid })
+  end
   local function laseOf(s)
     local e = s.byEnt and G.entById[s.byEnt]
     local L = e and e.alive and e.lase
@@ -565,7 +575,7 @@ function Air.init(G)
     if not s.active then
       G.fx({ k = "shotAct", id = s.id })   -- 导引头开机：告诉客户端（雷达屏上这发弹的数据链虚线变实线，WtFlight / Radar.lua）
       -- 边扫边跟打出去的（发射时对方的告警器不知道）：导引头开机这时候才报「导弹来袭」
-      if s.rwrLate and ref.driver and ref.driver.pl then G.R.Drive:FireClient(ref.driver.pl, { op = "rwr", id = s.id, w = s.rwrLate }) end
+      if s.rwrLate then G.mslWarn(ref, s.id, s.rwrLate) end
       s.rwrLate = nil
     end
     s.active = true
@@ -678,7 +688,7 @@ function Air.init(G)
               G.fx({ k = "shotAct", id = s.id })
             end
             s.tgt, s.tgId, s.search = found, found.id, nil
-            if found.driver and found.driver.pl then G.R.Drive:FireClient(found.driver.pl, { op = "rwr", id = s.id, w = s.wid }) end
+            G.mslWarn(found, s.id, s.wid)
           end
         end
       end
@@ -1029,7 +1039,7 @@ function Air.init(G)
       if quiet then
         sh.rwrLate = wid
       elseif tgt and tgt.driver then
-        G.R.Drive:FireClient(tgt.driver.pl, { op = "rwr", id = sh.id, w = wid })
+        G.mslWarn(tgt, sh.id, wid)
       end
     elseif w.kind == "bomb" then
       local function drop(j)
@@ -1359,6 +1369,8 @@ function Air.init(G)
     elseif d.op == "fire" then fireStore(P, e, d.w, d.tgt, d.aim, d.n, d.rip)
     elseif d.op == "lockOn" then lockOn(e, d.tgt, d.full, d.tws)
     elseif d.op == "lase" then lase(e, d.p, d.id)   -- 吊舱 / 光电球的激光照射点（Fly.lua 每 0.1 秒；不带 p = 不照了）
+    elseif d.op == "radarPow" then   -- 机载雷达开 / 关（12-02 晚：关了雷达不再出现在对方的告警器上——客户端 WtFlight 看 RadarOn）
+      if e.model then e.model:SetAttribute("RadarOn", d.on == true) end
     elseif d.op == "flare" then flare(P, e)
     elseif d.op == "jettison" then dropTanks(e, false)
     elseif d.op == "crash" then

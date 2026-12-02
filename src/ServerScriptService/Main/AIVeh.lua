@@ -32,6 +32,10 @@ function AIVeh.init(G)
   local list = {}
   G.aiVehicles = list
   local nextAt = { atk = 0, def = 0 }
+  -- 电脑车不再无限补（12-02 晚，测试员对照战雷、用户转来）：照战雷每个电脑车组一套阵容——每队一局最多派「车位 × LIVES」辆，派完就没了
+  local LIVES = A.lives or 3
+  local spawnedN = { atk = 0, def = 0 }
+
   local serial = 0
 
   local function flat(v) return V(v.X, 0, v.Z) end
@@ -110,6 +114,7 @@ function AIVeh.init(G)
     end
     return MAX
   end
+  G.aiVehCanSpawn = function(team) return spawnedN[team] < LIVES * math.max(1, maxFor(team)) end   -- Round.lua 判「一方没车可出」
   local function usable(id)
     local d = VD.get(id)
     return d and not d.needsAir and d.weapons and #d.weapons > 0 and (d.cat == "tank" or d.cat == "apc")
@@ -818,6 +823,7 @@ function AIVeh.init(G)
     -- 准备阶段也派（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：真人在基地等倒计时，电脑车原来开战那一刻才冒出来）——
     --   准备阶段派出来的原地待命（think 里刹停、不找目标、不开火），倒计时完一起出发
     if not R or (R.phase ~= "battle" and R.phase ~= "prep") or G.aiVehOff then
+      spawnedN.atk, spawnedN.def = 0, 0   -- 新一局重新算
       for i = #list, 1, -1 do
         if list[i].alive then remove(list[i]) end
         table.remove(list, i)
@@ -842,8 +848,9 @@ function AIVeh.init(G)
       for _, team in ipairs({ "atk", "def" }) do
         local n = 0
         for _, e in ipairs(list) do if e.team == team then n += 1 end end
-        if n < maxFor(team) and now() >= nextAt[team] then
+        if n < maxFor(team) and now() >= nextAt[team] and spawnedN[team] < LIVES * math.max(1, maxFor(team)) then
           local ok, e = G.try("派 AI 车", spawn, team)
+          if ok and e then spawnedN[team] += 1 end
           -- 一辆一辆来；没派成（车位满、没地方）过一会儿再试。开战头 40 秒（匹配补的人机一起出发，同战雷）两秒一辆，车位空出来就派
           local early = R.phase == "prep" or (R.battleAt and (now() - R.battleAt) < 40)
           nextAt[team] = now() + ((ok and e) and (early and 1 or 8) or (early and 2 or 15))

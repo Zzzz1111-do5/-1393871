@@ -98,7 +98,7 @@ function Coach.init(G)
     jet = { { "W/S", "coach.pitch" }, { "A/D", "coach.roll" }, { "Shift/Ctrl", "coach.throttle" }, { "LMB", "coach.gun" }, { "F", "coach.missile" } },
     jetLand = { { "G", "coach.gearDown" }, { "Ctrl", "coach.throttleDown" } },
     heliSpool = { { nil, "coach.spool" } },
-    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.bank" }, { "Q/E", "coach.yawNose" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）；11-30 A/D 左右滚转（最多 180°）、Q/E 转机头（最多偏 90°）
+    heli = { { "Mouse", "coach.nose" }, { "W/S", "coach.updown" }, { "A/D", "coach.bank" }, { "Q/E", "coach.yawNose" }, { "Y", "coach.lockY" }, { "LMB", "coach.gun" } },   -- 同战雷（11-28）；11-30 A/D 左右滚转（最多 180°）、Q/E 转机头（最多偏 90°）
     uav = { { "Mouse", "coach.aimSteer" }, { "W/S", "coach.speed" }, { "A/D", "coach.roll" }, { "LMB", "coach.gun" }, { "F", "coach.missile" }, { "Space", "coach.stowPad" } },
     ship = { { "W/S", "coach.telegraph" }, { "A/D", "coach.rudder" }, { "LMB", "coach.fire" }, { "2", "coach.asm" }, { "Space", "coach.leaveShip" } },
     fort = { { "Mouse", "coach.aim" }, { "LMB", "coach.fire" }, { "RMB", "coach.sight" }, { "Space", "coach.leave" } },

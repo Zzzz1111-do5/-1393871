@@ -599,7 +599,11 @@ function Armor.init(G)
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
       -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
-      oobOut = math.abs(rx) > lim - OOB_IN or math.abs(rz) > lim - OOB_IN
+      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区四周有看不见的墙（Map.ZONE）的图，
+      --   原来读秒线在 ±11088 格、墙在 ±8400，根本开不到——改成离墙 260 格以内就开始读秒
+      local oobLim = lim - OOB_IN
+      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE - 260) end
+      oobOut = math.abs(rx) > oobLim or math.abs(rz) > oobLim
     end
     e.lastSync = t
     if bad then
@@ -828,7 +832,7 @@ function Armor.init(G)
       if ejT and not (sm and sm.up) then v0 = gdir * 60 + V(0, 6, 0) end   -- 抛射药推出来比导轨上冲出去慢
       local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
         step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id })
-      if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
+      if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
       G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——

@@ -907,6 +907,16 @@ function WtFlight.init(G)
     else
       box.Visible = false
     end
+    -- 直升机不开吊舱：准星压到车上、还没锁——同一个框，白的、不闪（12-02 晚，照战雷；按 Y 锁上变红，Fly.lua heliManual）
+    if not hbox.Visible and info.hover and not jet and not st.eo and not st.bsight then
+      hbox.Visible = true
+      hbox.Position = info.hover
+      for _, o in ipairs(hparts) do
+        if o:IsA("UIStroke") then o.Color, o.Transparency = WHITE, 0
+        elseif o:IsA("TextLabel") then o.TextColor3 = WHITE
+        else o.BackgroundColor3, o.BackgroundTransparency = WHITE, 0 end
+      end
+    end
 
     -- ④ 航向罗盘
     local lv = cf.LookVector
@@ -979,7 +989,9 @@ function WtFlight.init(G)
       -- 敌机的雷达按它的科技树版本取（Radars.lua：F-16A 是 APG-66、苏-30SM 是 N011M），不是只看型号
       local rd = mdl and AD.radarOf and AD.radarOf(mdl, em:GetAttribute("TreeKey"))
       local root = em:FindFirstChild("Root")
-      if rd and root and em ~= st.em and em:GetAttribute("Team") ~= side and em:GetAttribute("Kind") == "air" and (em:GetAttribute("Hp") or 1) > 0 then
+      -- 关着雷达的（RadarOn = false，12-02 晚）不发射、告警器上不出现
+      if rd and root and em ~= st.em and em:GetAttribute("Team") ~= side and em:GetAttribute("Kind") == "air" and (em:GetAttribute("Hp") or 1) > 0
+        and em:GetAttribute("RadarOn") ~= false then
         local rc = root.CFrame
         local to = pos - rc.Position
         local dist = to.Magnitude

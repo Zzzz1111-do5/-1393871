@@ -335,9 +335,11 @@ function Hud.init(G)
   -- 历史 / 全真模式（workspace 属性 WtMode = rb / sb，用户 11-25「全部都做」①）：小地图上的敌人只画自己看得见的、
   --   队友看得见的、被侦察标记的——服务器 WtMatch.lua 每 0.5 秒发一次这一队看得见的实体号（fx teamSeen）
   local teamSeen = {}      -- 实体号 → 到什么时候还算看得见
+  local teamSpot = {}      -- 实体号 → 到什么时候还算被侦察 / 标记着（小地图只画这些）
   local teamSeenAt = -99   -- 最近一次收到的时刻
   -- 炮兵视角（ArtyView.lua）问：这辆敌车全队看不看得见；最近 3 秒有没有收到过（PvE 不发）
   G.teamSeenId = function(id) return (teamSeen[id] or 0) > os.clock() end
+  G.teamSpotId = function(id) return (teamSpot[id] or 0) > os.clock() end
   G.teamSeenFresh = function() return os.clock() - teamSeenAt < 3 end
   G.R.Fx.OnClientEvent:Connect(function(list)
     if type(list) ~= "table" then return end
@@ -345,6 +347,7 @@ function Hud.init(G)
       if type(e) == "table" and e.k == "teamSeen" and type(e.ids) == "table" then
         local till = os.clock() + 1.6
         for _, id in ipairs(e.ids) do teamSeen[id] = till end
+        if type(e.sp) == "table" then for _, id in ipairs(e.sp) do teamSpot[id] = till end end
         teamSeenAt = os.clock()
       end
     end
@@ -730,9 +733,9 @@ function Hud.init(G)
       local seenMe = c.model and now - (seenT[c.model] or -99) < 2
       local show
       if not enemy then show = true
-      elseif strict then   -- 历史 / 全真：自己看得见、队友看得见（teamSeen）、被侦察的才画
+      elseif strict then   -- 历史：只画被侦察 / 标记着的（12-02 晚，测试员对照战雷、用户转来：原来自己、队友看得见的也画）
         local id = c.model and c.model:GetAttribute("EntId")
-        show = seenMe or (id ~= nil and (teamSeen[id] or 0) > now)
+        show = id ~= nil and (teamSpot[id] or 0) > now
       else show = RC.allEnemies or c.kind ~= "inf" or seenMe end
       if show then
         local b = blip()

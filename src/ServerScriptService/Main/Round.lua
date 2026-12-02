@@ -1257,9 +1257,18 @@ function Round.init(G)
   end
   G.on("died", function(P) if not P.inTest then ticketLoss(P.team) end end)   -- 试驾场（Tech.lua）里阵亡不扣兵力
   G.on("botDied", function(B) ticketLoss(B.team) end)
+  -- 电脑车被打掉（12-02 晚，测试员对照战雷、用户转来：「电脑车阵亡不扣票，也不算击杀」——原来 botDied 没有地方发）：
+  --   扣它那一队的兵力；真人打掉的记一次击杀（车里坐着真人的那一下由真人阵亡那边记，这里不重复）
+  G.on("entDied", function(e, src)
+    if not e or not e.ai or e.driver or e.cat == "inf" or e.cat == "fort" or e.noScore or e.testDrive then return end
+    if e.team == "atk" or e.team == "def" then ticketLoss(e.team) end
+    local K = src and src.P
+    if K and K.pl and G.P[K.pl] == K and K.team ~= e.team then K.kills += 1 end
+  end)
 
   finish = function(winner)
     if R.phase == "end" then return end
+    R.outT, R.outSeen = nil, nil
     R.phase = "end"
     R.winner = winner
     R.nextAt = now() + RC.results
@@ -1311,6 +1320,27 @@ function Round.init(G)
       if t >= R.prepEnds then startBattle() end
     elseif R.phase == "battle" then
       capStep(dt)
+      -- 一方没车可出就输（12-02 晚，测试员对照战雷、用户转来：「一方没车可出也不判负」）：场上没有这一队活着的车 / 飞机、
+      --   这一队的真人谁也出不了车了（G.wtCanSpawnAny：阵容用完、SP 不够）、电脑车也派完了（G.aiVehCanSpawn）——连着 12 秒（给在机库里挑车的人留时间）
+      if G.matchOn and G.matchOn() and G.wtCanSpawnAny then
+        R.outT = R.outT or { atk = 0, def = 0 }
+        for _, team in ipairs({ "atk", "def" }) do
+          local alive = false
+          for _, e in ipairs(G.vehicles or {}) do
+            if e.alive and e.team == team and not e.testDrive then alive = true break end
+          end
+          if not alive then
+            for _, P in pairs(G.P) do
+              if P.team == team and P.pl and ((P.alive and P.vehicle) or G.wtCanSpawnAny(P)) then alive = true break end
+            end
+          end
+          if alive then R.outSeen = R.outSeen or {} R.outSeen[team] = true end   -- 这一局这一队上过场（一直没人、没电脑车的那一队不算输：测试台、空服）
+          if not alive and G.aiVehCanSpawn and not G.aiVehOff and G.aiVehCanSpawn(team) then alive = true end
+          R.outT[team] = (alive or not (R.outSeen and R.outSeen[team])) and 0 or (R.outT[team] + dt)
+        end
+        if R.outT.atk >= 12 and R.outT.def < 12 then finish("def") return
+        elseif R.outT.def >= 12 and R.outT.atk < 12 then finish("atk") return end
+      end
       if conquest() then   -- 征服：哪边兵力先扣光哪边输；时间到兵力多的赢
         if (R.tickets or 1) <= 0 then finish("def")
         elseif (R.ticketsDef or 1) <= 0 then finish("atk")

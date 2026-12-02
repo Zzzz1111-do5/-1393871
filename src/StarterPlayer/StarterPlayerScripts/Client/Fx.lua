@@ -3755,7 +3755,50 @@ function Fx.init(G)
     G.playSound("rocket", e.list and e.list[1] and e.list[1].a or nil, 2.4)
   end
   end
+  -- 烟幕挡热像（12-02 晚，测试员对照战雷、用户转来：「热像：烟幕挡不住」——热像里车是一层高亮，粒子挡不住它）：
+  --   记下每团烟（位置、半径、什么时候散），开着热像时（镜头下面有热像的高亮）在烟团中间放一个不透明的灰球——高亮按深度被它挡住，
+  --   跟服务器 G.smokeBlocks 同一个大小（长到 2.5 秒才满、最后 6 秒慢慢变小）；关了热像就收掉，平时看不见
+  local smokeList = {}
+  local smokeOcc = {}   -- [烟团] = 球
+  local function smokeR(sm, t)
+    if t >= sm.t1 or t < sm.t0 then return 0 end
+    return sm.r * math.clamp((t - sm.t0) / 2.5, 0.25, 1) * (0.4 + 0.6 * math.clamp((sm.t1 - t) / 6, 0, 1))
+  end
+  VL.onStep(function(_, now)
+    if #smokeList == 0 then return end
+    local cm = workspace.CurrentCamera
+    local thermal = false
+    if cm then
+      for _, h in ipairs(cm:GetChildren()) do
+        if h:IsA("Highlight") and h.Enabled and h.FillTransparency < 0.5 then thermal = true break end
+      end
+    end
+    for i = #smokeList, 1, -1 do
+      local sm = smokeList[i]
+      local r = smokeR(sm, now)
+      local o = smokeOcc[sm]
+      if now >= sm.t1 then
+        if o then o:Destroy() smokeOcc[sm] = nil end
+        table.remove(smokeList, i)
+      elseif thermal and r > 0 then
+        if not o then
+          o = part(BALL, V(1, 1, 1), CFrame.new(sm.p), RGB(150, 150, 150), Enum.Material.SmoothPlastic, 0)
+          o.Name = "SmokeIrOcc"
+          smokeOcc[sm] = o
+        end
+        local dd = r * 2 * 0.75
+        if math.abs(o.Size.X - dd) > 0.5 then o.Size = V(dd, dd, dd) end
+      elseif o then
+        o:Destroy()
+        smokeOcc[sm] = nil
+      end
+    end
+  end)
   local function smokeCloud(e)
+    if typeof(e.p) == "Vector3" then
+      local t0 = os.clock()
+      table.insert(smokeList, { p = e.p, r = e.r or 20, t0 = t0, t1 = t0 + (e.life or 30) })
+    end
     local holder = part(nil, V(0.2, 0.2, 0.2), CFrame.new(e.p), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
     local life = e.life or 30
     for i = 1, 2 do
