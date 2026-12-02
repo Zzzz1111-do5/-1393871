@@ -660,16 +660,22 @@ function HoggarFar.init(G)
   local voxTodo = nil       -- 还没写好的块（一轮轮探）
   local voxIdx, voxNew = 1, 0
   local voxHave, voxHaveIdx = {}, 1   -- 写好了的块（开着流式加载时一轮轮复查：内存紧了 Roblox 会把远处的卸掉）
+  local inHave = {}   -- [块号] = true：在 voxHave 里（被镜头附近那一轮先查出卸了的，条目留着，轮到它时再删；又到了不重复加）
+  local nearOff, nearR, nearIdx = {}, -1, 1   -- 镜头附近先查的块偏移（由近到远）、按多大的半径排的、查到第几个
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
+  local TERR = nil
+  -- 读一小块体素（pcall 直接调它：每探一块不再现建一个闭包——开着流式加载时一帧要探十几块）
+  local function readAt(x, z, h)
+    TERR = TERR or workspace.Terrain
+    return TERR:ReadVoxels(Region3.new(V(x - 2, h - 1, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
+  end
   local function voxProbe(cx, cz)
     -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素
     local x, z = cx * VCH + 224, cz * VCH + 224
     local h = Map.height(x, z)
     if type(h) ~= "number" or h ~= h then return false end
-    local ok, mats = pcall(function()
-      return workspace.Terrain:ReadVoxels(Region3.new(V(x - 2, h - 1, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
-    end)
+    local ok, mats = pcall(readAt, x, z, h)
     if not ok or type(mats) ~= "table" then return false end
     for _, a in ipairs(mats) do
       for _, b in ipairs(a) do
@@ -735,8 +741,12 @@ function HoggarFar.init(G)
       if voxIdx > #voxTodo then voxIdx = 1 end
       local c = voxTodo[voxIdx]
       if voxProbe(c[1], c[2]) then
-        voxOK[vkey(c[1], c[2])] = true
-        voxHave[#voxHave + 1] = { c[1], c[2] }
+        local key = vkey(c[1], c[2])
+        voxOK[key] = true
+        if not inHave[key] then
+          inHave[key] = true
+          voxHave[#voxHave + 1] = { c[1], c[2] }
+        end
         voxTodo[voxIdx] = voxTodo[#voxTodo]
         voxTodo[#voxTodo] = nil
         voxNew += 1
@@ -748,19 +758,74 @@ function HoggarFar.init(G)
       end
       if #voxTodo == 0 then break end
     end
-    -- 开着流式加载：写好了的也一轮轮复查（一帧 4 块）——内存紧的时候 Roblox 会把远处的卸掉，卸了的改回「没有」、按真高度垫上
+    -- 开着流式加载：写好了的也一轮轮复查（0.1 秒一拍、一拍 4 块；镜头附近的另外每帧查，见下面 voxNear）——内存紧的时候 Roblox 会把远处的卸掉，
+    --   卸了的改回「没有」、按真高度垫上
     if G.streaming and #voxHave > 0 then
       for _ = 1, min(4, #voxHave) do
         if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
         local c = voxHave[voxHaveIdx]
-        if voxProbe(c[1], c[2]) then
+        local key = vkey(c[1], c[2])
+        local was = voxOK[key]
+        if was and voxProbe(c[1], c[2]) then
           voxHaveIdx += 1
         else
-          voxOK[vkey(c[1], c[2])] = nil
+          voxOK[key] = nil
+          inHave[key] = nil
           voxHave[voxHaveIdx] = voxHave[#voxHave]
           voxHave[#voxHave] = nil
-          if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
-          got = true
+          if was then   -- 这一次才发现卸了（镜头附近那一轮先发现的已经排进去了）
+            if voxTodo then voxTodo[#voxTodo + 1] = { c[1], c[2], 0 } end
+            got = true
+            st.rrLost = (st.rrLost or 0) + 1   -- 性能面板：地形块被卸了几次（内存紧了 Roblox 卸的）
+          end
+        end
+      end
+    end
+    return got
+  end
+  -- 镜头附近先查（12-02 用户「开飞机我会看见地图区块没加载出来」）：开着流式加载时，内存紧了 Roblox 会把送来的地形块卸掉；
+  --   上面 voxStep 那一轮复查跟着远处地形的规划走（0.1 秒一次、一次 4 块），六千多块轮一圈要两分多钟——
+  --   可镜头 VOX_D（飞着 3000 格、贴地 7000 格）以内是不垫替身的，这一圈里的块被卸了就一直露着空。
+  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每帧接着往下查 6 块写好了的——飞着一秒半、贴地七八秒查完一圈；
+  --   查出卸了的：改回「没有」、排回待探的队，远处地形半秒内按真高度垫上
+  local function voxNear(cam, nmax)
+    local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
+    if R ~= nearR then
+      nearR, nearIdx = R, 1
+      nearOff = {}
+      local m = math.ceil(R / VCH) + 1
+      for dx = -m, m do
+        for dz = -m, m do
+          -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
+          local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
+          local d = sqrt(ex * ex + ez * ez)
+          if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+        end
+      end
+      table.sort(nearOff, function(a, b) return a[3] < b[3] end)
+    end
+    local ccx, ccz = floor(cam.X / VCH), floor(cam.Z / VCH)
+    local bx0, bx1 = floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1
+    local bz0, bz1 = floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1
+    local nOff = #nearOff
+    local probed, looked = 0, 0
+    local got = false
+    while probed < nmax and looked < min(nOff, 256) do   -- 附近还没到的块多（刚进图、还在送）：一帧最多翻 256 个偏移，不白转
+      looked += 1
+      if nearIdx > nOff then nearIdx = 1 end
+      local o = nearOff[nearIdx]
+      nearIdx += 1
+      local cx, cz = ccx + o[1], ccz + o[2]
+      if cx >= bx0 and cx <= bx1 and cz >= bz0 and cz <= bz1 then
+        local key = vkey(cx, cz)
+        if voxOK[key] then
+          probed += 1
+          if not voxProbe(cx, cz) then
+            voxOK[key] = nil   -- voxHave 里那一条留着（inHave 还是 true），那一轮轮到它时删
+            if voxTodo then voxTodo[#voxTodo + 1] = { cx, cz, 0 } end
+            got = true
+            st.nearLost = (st.nearLost or 0) + 1   -- 测试、性能面板用：镜头附近查出来卸了的块
+          end
         end
       end
     end
@@ -777,7 +842,8 @@ function HoggarFar.init(G)
     end
     return all and 1 or 0
   end
-  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil end   -- 测试用
+  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil, st.nearLost or 0 end   -- 测试用
+  G.hoggarFarVoxDone = HoggarFar.voxDone
 
   local function planLevel(L, force)
     local lev = lv[L]
@@ -1138,6 +1204,7 @@ function HoggarFar.init(G)
     local t = now()
     local dt = max(1e-3, t - st.lastT)
     st.lastT = t
+    st.camP = inBattle and p or nil   -- voxNear 每帧用（镜头 0.1 秒挪不了几块）
     sunNow()
     -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
     if #st.queue == 0 then
@@ -1469,6 +1536,11 @@ function HoggarFar.init(G)
       local ok, err = pcall(step)
       if not ok then say(err) end
     end
+    -- 开着流式加载、在战场：镜头附近写好了的块每帧查几块被没被卸掉（voxNear；查出来的下一拍规划时重排）
+    if st.busy and G.streaming and st.camP and cur == "battle" then
+      local okN, gotN = pcall(voxNear, st.camP, 6)
+      if okN and gotN then st.voxDirty = true end
+    end
     work()
   end))
 
@@ -1543,7 +1615,8 @@ function HoggarFar.init(G)
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
       dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1,
-      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0 }
+      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0,
+      lost = (st.nearLost or 0) + (st.rrLost or 0) }
   end
   -- 测试用：把拼好的格子都排成整格重拼（对照「只重新上色」和整格拼出来的颜色一样不一样）
   G.hoggarFarRebuildAll = function()

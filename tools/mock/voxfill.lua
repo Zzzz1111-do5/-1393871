@@ -124,6 +124,47 @@ there = 0
 for _, u in ipairs(under) do if u.sunk == false then there = there + 1 end end
 print(string.format("   卸掉的那一片中间照真高度画的 %d 格（一共 %d 格）", there, #under))
 check(#under >= 1 and there == #under, "卸掉的块又照真高度垫上了（" .. there .. " / " .. #under .. "）")
+
+print("⑥ 整片体素区都送到了（六千多块）、镜头旁边两千来格外那几块被卸掉：一两秒内查出来、照真高度垫上")
+--   （12-02：原来写好了的块六千多块轮着复查、一秒 40 块，一圈两分多钟；镜头 VOX_D 以内不垫替身，那几块就一直露着空。现在镜头附近的每帧先查几块）
+do
+  local CH = 256
+  local all = 0
+  R.voxBoxes = {}
+  for cx = math.floor(CORE.x0 / CH), math.ceil(CORE.x1 / CH) - 1 do
+    for cz = math.floor(CORE.z0 / CH), math.ceil(CORE.z1 / CH) - 1 do
+      R.voxBoxes[cx * 100000 + cz] = { { cx * CH, -4000, cz * CH, cx * CH + CH, 6000, cz * CH + CH } }
+      all = all + 1
+    end
+  end
+  local VD = C.hoggarFarVoxDone
+  T.runUntil(function() local n = VD and VD() or 0 return n >= all end, 60, 1 / 30)
+  settle()
+  local nOk = VD and VD() or 0
+  check(nOk >= all, string.format("整片都送到了（%d / %d 块）", nOk, all))
+  local nT0 = census()
+  -- 镜头 (300, 1500, 300)；卸掉 (9..11, 0..2) 这 3 × 3 块：中心 (2560, 384)，离镜头两千两百多格（VOX_D 3000 以内，不垫替身的那一圈）
+  for cx = 9, 11 do
+    for cz = 0, 2 do R.voxBoxes[cx * 100000 + cz] = nil end
+  end
+  local t0 = R.clock()
+  local tFound = nil
+  local _, _, lost0 = VD()
+  local ok = T.runUntil(function()
+    local _, _, lost = VD()
+    if not tFound and lost >= lost0 + 9 then tFound = R.clock() - t0 end
+    local _, _, u = census(2560, 384)
+    if #u == 0 then return false end
+    for _, x in ipairs(u) do if x.sunk ~= false then return false end end
+    return true
+  end, 20, 1 / 30)
+  local dt = R.clock() - t0
+  local _, _, u = census(2560, 384)
+  local _, _, nearLost = VD()
+  print("   镜头附近那一轮查出来卸了的块：" .. tostring(nearLost) .. "；九块都查出来用了 " .. tostring(tFound and string.format("%.1f", tFound) or "?") .. " 秒")
+  print(string.format("   卸掉以后 %.1f 秒（模拟，每秒 30 帧）那一片中间照真高度画上了（%d 格；体素区里本来照真高度画的 %d 格）", dt, #u, nT0))
+  check(ok and dt < 6, string.format("镜头附近卸掉的块几秒内就垫上了（%.1f 秒；原来六千多块轮着查，轮一圈两分多钟）", dt))
+end
 C.streaming = false
 
 local errs = R.errors or {}

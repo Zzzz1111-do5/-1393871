@@ -264,7 +264,11 @@ function Perf.init(G)
       local ss = G.streamStats and G.streamStats()
       local sc = G.sceneryStats
       local bits = {}
-      if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      if fs then
+        bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0)
+          -- 12-02：开着流式加载、内存紧了 Roblox 会卸掉送来的地形块（远处地形查出来按真高度垫上）——卸过就写出来，看得出是不是内存在紧
+          .. (((fs.lost or 0) > 0) and string.format(L(" · 地形块被卸 %d 次（内存紧）", " · terrain chunks streamed out %d× (low memory)"), fs.lost) or "")
+      end
       -- 光滑的沙丘网格、大石头的模型用上没有（12-01 夜：截图里看这两行就知道是没导入、导入不全，还是导入了没生效）
       local dtl = G.duneTiles
       if dtl and G.Map and G.Map.NAME == "hoggar" then
