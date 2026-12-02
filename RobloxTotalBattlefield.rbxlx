@@ -3011,7 +3011,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 06:04 e9ea0e9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 07:00 ef9885d"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -93740,7 +93740,10 @@ function HoggarFar.init(G)
       if voxStep(24, t, p) then st.voxDirty = true end
       if st.voxDirty and t - (st.voxPlanT or -1e9) > 0.5 then
         st.voxDirty, st.voxPlanT = false, t
-        changed = true
+        -- 12-02 卡顿排查：原来这里当成「全换」（changed：重算圈宽、远场、各圈带 force 重排）——每半秒把七圈边上的七八百格全拆了重拼一遍，
+        --   开着流式加载时一直在送新块，就一直在白拼。块到没到只改各格该怎么画（真高度 / 沉下去 / 让给体素）：各圈不带 force 重排就够，
+        --   哪格的画法变了才排队重拼
+        st.voxRe = true
       end
     end
     -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
@@ -93829,11 +93832,13 @@ function HoggarFar.init(G)
       planAll()
     else
       if base.moved or farCh then planFar() end
+      local vr = st.voxRe
       for L = NL, 1, -1 do
         local lev = lv[L]
-        if lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
+        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
       end
     end
+    st.voxRe = false
     for L = 1, NL do lv[L].moved = false end
     curtainUpdate()
   end
@@ -93958,6 +93963,8 @@ function HoggarFar.init(G)
       -- 训练场：照体素地形当时的材质颜色（服务器开服 SetMaterialColor 设的那套），和体素那片接得上
       if HT.liveColors and okM and m then
         local okC, cc = pcall(function() return workspace.Terrain:GetMaterialColor(m) end)
+        -- 沙色本机调过（Settings.lua 的「交战区沙色」：只为体素压深，零件这边要的是服务器设的原色）：沙子用调之前的
+        if name == "Sand" and G.sandBase then okC, cc = true, G.sandBase end
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
@@ -110746,6 +110753,21 @@ function Optics.init(G)
   G.opticMeta = META
   local V = Vector3.new
 
+  -- 现生成按时间让帧（12-02 卡顿排查：原来按个数让——一大段数据一口气解码完、一千五百个顶点 / 三角形、六万多个像素才让一帧，
+  --   开坦克时后台生成车内饰、瞄准镜那几秒一下卡几毫秒到十几毫秒）：每帧最多干 1.5 毫秒。生成出来的网格、贴图一模一样
+  local BUDGET = 0.0015
+  local sliceT = os.clock()
+  local function slice()
+    if os.clock() - sliceT > BUDGET then
+      task.wait()
+      sliceT = os.clock()
+    end
+  end
+  local function waitFrame()
+    task.wait()
+    sliceT = os.clock()
+  end
+
   local B64 = {}
   do
     local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -110756,6 +110778,7 @@ function Optics.init(G)
     local pad = 0
     if string.sub(s, -1) == "=" then pad = (string.sub(s, -2, -2) == "=") and 2 or 1 end
     for i = 1, #s, 4 do
+      if i % 4096 == 1 and i > 1 then slice() end   -- 大件（几十万字）别一口气解完
       local a, b, c, d = string.byte(s, i, i + 3)
       local x = B64[a] * 262144 + B64[b] * 4096 + (B64[c] or 0) * 64 + (B64[d] or 0)
       chunk[cn + 1] = math.floor(x / 65536) % 256
@@ -110809,15 +110832,16 @@ function Optics.init(G)
     task.spawn(function()
       while running > 0 do task.wait(0.1) end
       running += 1
+      sliceT = os.clock()
       local ok, err = pcall(function()
         local D = require(RS:WaitForChild("OpticMesh", 5):WaitForChild(key, 5))
         local AS = game:GetService("AssetService")
         local list = {}
         for name, d in pairs(D.parts) do
-          local pos = unb64(d.pos) task.wait()   -- 大件解码一段让一帧
-          local nrm = unb64(d.nrm) task.wait()
-          local uv = unb64(d.uv) task.wait()
-          local idx = unb64(d.idx) task.wait()
+          local pos = unb64(d.pos) waitFrame()   -- 大件解码一段让一帧
+          local nrm = unb64(d.nrm) waitFrame()
+          local uv = unb64(d.uv) waitFrame()
+          local idx = unb64(d.idx) waitFrame()
           local b, ub = d.b, d.ub
           local em = AS:CreateEditableMesh()
           local vid, nid, uid = table.create(d.n), table.create(d.n), table.create(d.n)
@@ -110828,14 +110852,14 @@ function Optics.init(G)
             nid[i + 1] = em:AddNormal(V(nx / 127, ny / 127, nz / 127))
             local u, w = string.unpack("<HH", uv, i * 4 + 1)
             uid[i + 1] = em:AddUV(Vector2.new(ub[1] + (ub[3] - ub[1]) * u / 65535, ub[2] + (ub[4] - ub[2]) * w / 65535))
-            if i % 1500 == 1499 then task.wait() end   -- 一帧少做一点：在战斗里现生成也不掉帧
+            if i % 128 == 127 then slice() end   -- 一帧最多 1.5 毫秒：在战斗里现生成也不掉帧
           end
           for t = 0, d.t - 1 do
             local a, b2, c = string.unpack("<HHH", idx, t * 6 + 1)
             local f = em:AddTriangle(vid[a + 1], vid[b2 + 1], vid[c + 1])
             em:SetFaceNormals(f, { nid[a + 1], nid[b2 + 1], nid[c + 1] })
             em:SetFaceUVs(f, { uid[a + 1], uid[b2 + 1], uid[c + 1] })
-            if t % 1500 == 1499 then task.wait() end
+            if t % 128 == 127 then slice() end
           end
           -- 可改的网格复制成固定大小的（Roblox 客户端可改网格的内存只够八份左右，12-01 远处地形网格 HoggarFar 也要用）
           do
@@ -110862,7 +110886,7 @@ function Optics.init(G)
               buffer.writeu8(buf, i * 4 + 1, g)
               buffer.writeu8(buf, i * 4 + 2, bb)
               buffer.writeu8(buf, i * 4 + 3, 255)
-              if i % 65536 == 65535 then task.wait() end
+              if i % 4096 == 4095 then slice() end
             end
             img:WritePixelsBuffer(Vector2.zero, Vector2.new(d.tex.w, d.tex.h), buf)
             mp.TextureContent = Content.fromObject(img)
@@ -110871,7 +110895,7 @@ function Optics.init(G)
           local info = META[key].parts[name]
           local c = info and V(info.c[1], info.c[2], info.c[3]) or V()
           table.insert(list, { name = name, src = mp, c = c, cf = CFrame.new(c) })   -- 现生成的网格方向本来就对
-          task.wait()
+          waitFrame()
         end
         gen[key] = list
       end)
@@ -114663,9 +114687,10 @@ function Settings.init(G)
   -- airAim 固定翼操纵（mouse 战雷鼠标瞄准 / kb 纯键盘）、camRoll 纯键盘时镜头跟着机身滚转几成（0 地平线水平）
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
-  -- sand：交战区沙色（见下面 sandTone）
+  -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
+  --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 2, gfx = "auto", view = "far", sand = 0,
+    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 3, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
@@ -114751,7 +114776,7 @@ function Settings.init(G)
 
   -- 交战区沙色（12-01 深夜用户「目前游戏地图交战区那个沙子太白了 跟外界不一样」）：交战区是 Roblox 的体素地形、外面是零件 / 网格——
   --   同一个色值（HoggarTerrain.COLORS.Sand）两套上色办法，画出来不一定一样深。地点文件里已经换成新版材质（tools/build.luau：
-  --   Use2022Materials，地形和零件按同一套办法上色）；还差一点的话这里调：只动本机体素地形的沙色（外面的零件 / 网格不动），
+  --   Use2022Materials）；12-02 用户又说「交战区发白」：新版材质下体素还是亮一截，默认 −20（见上面 DEF.sand）；这里调：只动本机体素地形的沙色（外面的零件 / 网格不动），
   --   往负里调更深、更黄（红 × (1 + s)、绿 × (1 + 1.15 s)、蓝 × (1 + 1.5 s)：发白就是蓝、绿偏多），往正里调更浅；0 = 不动。
   --   服务器开服、换图时会重设地形颜色（复制过来把本机改的盖掉）：两秒看一次，不一样就再设一遍
   local function sandTone()
@@ -114764,6 +114789,7 @@ function Settings.init(G)
     local c = Map and Map.COLORS and Map.COLORS.Sand
     if typeof(c) ~= "Color3" then return end
     if s == 0 and not G.sandToned then return end   -- 从来没调过：不碰地形
+    G.sandBase = c   -- 调之前的原色（训练场远处的零件照它上色：HoggarFar.lua 的 liveColors）
     local kr, kg, kb = 1 + s, 1 + s * ((s < 0) and 1.15 or 1), 1 + s * ((s < 0) and 1.5 or 1)
     local want = Color3.new(math.clamp(c.R * kr, 0, 1), math.clamp(c.G * kg, 0, 1), math.clamp(c.B * kb, 0, 1))
     pcall(function()
@@ -114834,9 +114860,13 @@ function Settings.init(G)
     if type(s) ~= "string" then return end
     local ok, t = pcall(function() return Http:JSONDecode(s) end)
     if not ok or type(t) ~= "table" then return end
-    local old = (type(t.pv) == "number" and t.pv or 1) < DEF.pv
+    local spv = (type(t.pv) == "number") and t.pv or 1
+    local old = spv < DEF.pv
+    -- 存档的设置版本低于这个数：这一项不读、用现在的默认（airAim：11-28 默认改纯键盘；sand：12-02 交战区沙色默认调深——老存档里的 0 是当时的默认）
+    local RESET = { airAim = 2, sand = 3 }
     for k, v in pairs(DEF) do
-      if type(t[k]) == type(v) and not (old and (k == "airAim" or k == "pv")) then P[k] = t[k] end
+      local skip = (k == "pv" and old) or (RESET[k] ~= nil and spv < RESET[k])
+      if type(t[k]) == type(v) and not skip then P[k] = t[k] end
     end
     apply()
     if old then sendAt = os.clock() + 1 end   -- 老存档：换成新默认以后存一次（带上 pv，下次照存的读）
@@ -116378,9 +116408,14 @@ function TankHud.init(G)
   selfIc.ZIndex = 23
   selfIc.Visible = false
   local selfArt, arrowSaved = nil, nil
-  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」
+  local arrowRef = nil
+  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」（找到一次记住：开飞机时每帧都要，原来每帧把小地图框里的子元素翻一遍）
+    if arrowRef and arrowRef.Parent == box then return arrowRef end
     for _, c in ipairs(box:GetChildren()) do
-      if c:IsA("TextLabel") and c.Text == "▲" then return c end
+      if c:IsA("TextLabel") and c.Text == "▲" then
+        arrowRef = c
+        return c
+      end
     end
   end
   -- 小地图挪到左下（开坦克）/ 左上（开飞机）变圆 / 恢复
@@ -116499,7 +116534,7 @@ function TankHud.init(G)
       local ar = hubArrow(box)
       if ar and selfArt then
         if arrowSaved == nil then arrowSaved = ar.TextTransparency end
-        ar.TextTransparency = 1
+        if ar.TextTransparency ~= 1 then ar.TextTransparency = 1 end
       end
     else
       if cone.Visible then cone.Visible = false end
