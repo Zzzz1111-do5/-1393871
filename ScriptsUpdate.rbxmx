@@ -3111,7 +3111,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 22:20 81b9249"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 22:23 9c7a656"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -92525,15 +92525,14 @@ function GunSight.new(G, sightFrame, gui)
     g.Parent = f
     VIGE[i] = f
   end
-  -- 12-03 用户「然后开镜不行」（防空车开镜截图）：48 圈叠出来的渐变在真机上整片画面都是一道道细圈（每一圈描边的内沿抗锯齿都留一条线），
-  --   防空镜从屏幕高 33% 往外就开始叠，整个镜里全是圈。改成：一个干净的圆框——圆外一整圈纯黑（一个描边，没有接缝），
-  --   贴着圆边往里只有很窄的一小段渐暗（几圈套着往外伸到黑框底下：每圈只露出一条内沿、外沿压在黑框下面，不会两圈对缝）
-  local NVIG_R = 5
+  -- 防空镜：圆形渐暗（12-03 用户「aa车那个也没有渐变现在 而且镜子太小了」，问了：清楚区和绿色圆圈都要大）。
+  --   原来 48 圈一圈挨一圈（各自的内沿、外沿都露着，抗锯齿在真机上留一道道细圈）→ 改成一圈套一圈：每一圈都从自己的内沿一直伸到
+  --   外面纯黑那一圈底下，只露出一条内沿；相邻两圈的不透明度差很小（每圈自己只加一点黑），叠出来是平滑的圆形渐暗
+  local NVIG_R = 28
   local VIGR = {}
+  local function vigTot(k) local u = k / NVIG_R return 0.95 * (u * u * (3 - 2 * u)) ^ 1.1 end   -- 叠到第 k 圈总共多黑（S 形）
   for i = 1, NVIG_R do
-    -- 从里往外第 i 圈：叠到这一圈时总共要多黑（S 形），这一圈自己的不透明度 = 1 − (1 − 总的) / (1 − 前面的)
-    local function tot(k) local u = k / (NVIG_R + 1) return 0.92 * (u * u * (3 - 2 * u)) end
-    local a = 1 - (1 - tot(i)) / (1 - tot(i - 1))
+    local a = 1 - (1 - vigTot(i)) / (1 - vigTot(i - 1))   -- 这一圈自己的不透明度
     local r = vigRing(1 - a, "VigR")
     r.f.Visible = false
     VIGR[i] = r
@@ -92558,10 +92557,11 @@ function GunSight.new(G, sightFrame, gui)
       VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
       return
     end
-    local R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.9   -- 防空镜：对角线的 0.9，四个角黑、上下左右边亮着
-    local band = vp.Y * 0.07
+    -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
+    local R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
+    local r0 = math.min(vp.Y * 0.45, R * 0.6)
     for i, v in ipairs(VIGR) do
-      local rin = R - band * (NVIG_R - i + 1) / NVIG_R   -- 第 i 圈的内沿（越往外的圈越靠圆边）
+      local rin = r0 + (R - r0) * (i - 1) / NVIG_R   -- 第 i 圈的内沿
       v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
       v.c.CornerRadius = UDim.new(0.5, 0)
       v.s.Thickness = R - rin + 3   -- 往外伸到黑框底下 3 像素
@@ -92838,7 +92838,7 @@ function GunSight.new(G, sightFrame, gui)
     cur.ring.Visible, cur.mouse.Visible = isAa, isAa
     if isAa then
       drawAa(RC, P, fam.lat)
-      local d = math.floor(P.vp.Y * 0.43 + 0.5)   -- 截图上圆的半径约 0.215 屏高
+      local d = math.floor(P.vp.Y * 0.6 + 0.5)   -- 截图上圆的半径约 0.215 屏高；12-03「镜子太小了」放大到直径 0.6 屏高
       cur.ring.Size = UDim2.fromOffset(d, d)
       local md = math.floor(P.vp.Y * 0.038 + 0.5)   -- 截图上小圈约 0.04 屏高
       cur.mouse.Size = UDim2.fromOffset(md, md)
