@@ -3107,7 +3107,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 22:23 9c7a656"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 22:31 31b33e9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -69495,7 +69495,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "KeyStrip", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -71955,6 +71955,61 @@ function AirHud.init(G)
     end
   end
 
+  -- 动作栏上面一排「按键 + 功能」（12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能」；KeyStrip.lua）：
+  --   动作栏只有武器和热诱弹，其余按键（起落架、减速板、雷达、吊舱、悬停、夜视、轰炸镜、跟踪导弹……）这里按这架飞机真有的列出来
+  A.keys = G.newKeyStrip and G.newKeyStrip(gui) or nil
+  A.keyAD = nil
+  local function airKeysStep(st, info, show)
+    local K = A.keys
+    if not K then return end
+    if not show or not st or not st.d then K.frame.Visible = false return end
+    local d = st.d
+    local jet = d.kind == "jet"
+    local L = G.L or function(zh) return zh end
+    local it = {}
+    local function add(k, zh, en, on) it[#it + 1] = { k, L(zh, en), on == true } end
+    local hasBomb, hasMsl = false, false
+    A.keyAD = A.keyAD or require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))
+    for _, wid in ipairs(st.wl or {}) do
+      local w = A.keyAD.W[wid]
+      if w and w.kind == "bomb" then hasBomb = true end
+      if w and (w.kind == "aam" or w.kind == "agm" or w.kind == "rkt") then hasMsl = true end
+    end
+    if hasMsl or hasBomb then add("F", "发射 / 投弹", "Fire / release") end
+    if jet then
+      add("G", "起落架", "Gear", (st.gearWant or 0) > 0.5)
+      add("B", "减速板 / 刹车", "Airbrake", st.c ~= nil and st.c.brk == 1)
+      add("T", "迎角限制", "AoA limit")
+      add("K", "键盘 / 鼠标飞行", "Kb / mouse flight")
+    else
+      add("H", "悬停", "Hover", st.hover == true)
+    end
+    add("Y", "锁定", "Lock")
+    add("R", "换目标", "Next target")
+    if st.rd then
+      add("0", "雷达开关", "Radar on/off", G.radarOn and G.radarOn() == true)
+      add("8", "雷达模式", "Radar mode")
+      add("7", "雷达量程", "Radar range")
+      add("9", "扫描方式", "Scan pattern")
+    end
+    add("P", "光电吊舱", "Targeting pod", st.eo == true)
+    add("N", "夜视 / 热成像", "NV / thermal", G.nvgOn and G.nvgOn() == true)
+    if jet and hasBomb then
+      add("F7", "轰炸瞄准镜", "Bombsight", st.bsight == true)
+      add("Shift+B", "投弹数量", "Release qty")
+    end
+    add("J", "抛副油箱", "Drop tanks")
+    if G.mslFollowAvail and G.mslFollowAvail() then add("L", "跟踪导弹", "Follow missile", G.mslFollowing and G.mslFollowing() == true) end
+    add("C", "自由看", "Free look")
+    add("M", "大地图", "Map")
+    add("Space", jet and "跳伞" or "下飞机", jet and "Bail out" or "Exit")
+    local vp = cam.ViewportSize
+    K.set(it, vp.X * 0.86)
+    -- 摆在动作栏（A.bar）正上方；动作栏没出来时贴底
+    local barH = A.bar.Visible and (A.bar.Size.Y.Offset + 6) or 0
+    K.frame.Position = UD2(0.5, 0, 1, -12 - barH)
+  end
+
   ---------------------------------------------------------------- 热成像（白热）
   local irGui = Instance.new("ScreenGui")
   irGui.Name = "AirIr"
@@ -72220,6 +72275,10 @@ function AirHud.init(G)
       root.Visible = false
       A.hexBar.Visible = false
       A.barStep(items, pilot and not mobile)   -- 战雷式：正下方一排动作栏
+      do   -- 动作栏上面一排按键 + 功能（出错不拖累平显）
+        local okK, errK = pcall(airKeysStep, st, info, pilot and not mobile and not st.eo and not st.bsight)
+        if not okK and G.showError then G.showError("按键栏：" .. tostring(errK)) end
+      end
       hsg.Enabled = false
       A.boreFall.Visible = false
       A.lock.Visible, A.seek.Visible, A.leadLine.Visible, A.aim.Visible = false, false, false, false
@@ -72227,12 +72286,14 @@ function AirHud.init(G)
     else
       A.card.Visible = true
       A.bar.Visible = false
+      if A.keys then A.keys.frame.Visible = false end
     end
   end
 
   -- 光电吊舱、无人机画面：这一套收起来（热成像也先让开，出来再开）
   function G.airHudOff()
     if gui.Enabled then gui.Enabled = false end
+    if A.keys then A.keys.frame.Visible = false end
     hsg.Enabled = false
     irApply(false)
     if G.wtFlightOff then G.wtFlightOff() end
@@ -109349,6 +109410,158 @@ return Juice
         </Item>
         <Item class="ModuleScript" referent="234">
           <Properties>
+            <string name="Name">KeyStrip</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 动作栏上面那一排「按键 + 功能」小格（12-03 用户「载具工具列表显示不全 飞机要能显示所有按键的功能 包括坦克aa车」）：
+--   动作栏原来只有武器、热诱弹和几样工具（烟幕、维修、望远镜、侦察、炮击）；别的按键（瞄准镜、光电、测距、起落架、减速板、雷达、
+--   吊舱、悬停……）只在 F1 面板里。现在每辆车按它真有的功能列一排小格：左边键位框、右边功能名；开着的（起落架放下、悬停、雷达开机、
+--   吊舱、夜视……）描边变亮、字变白。放不下一行就换行（不会被屏幕边截掉）。WtTank（坦克、防空车）、AirHud（飞机、直升机）各挂一条
+--   G.newKeyStrip(父) → strip；strip.set(项, 最宽像素)：项 = { { key, label, on }, ... }；strip.frame 是外框（父里自己摆）
+local TextService = game:GetService("TextService")
+
+local KeyStrip = {}
+
+function KeyStrip.init(G)
+  local RGB = Color3.fromRGB
+  local KEY_F, LAB_F = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
+  local KEY_S, LAB_S = 12, 13
+  local H, PADX, GAPX, GAPY = 22, 6, 4, 4
+  local BG, BG_ON = RGB(16, 20, 24), RGB(26, 52, 34)
+  local TXT, TXT_DIM = RGB(236, 240, 236), RGB(176, 184, 178)
+  local EDGE, EDGE_ON = RGB(255, 255, 255), RGB(120, 236, 140)
+  local widthCache = {}
+  local function textW(s, size, font)
+    local k = s .. "|" .. size .. "|" .. font.Name
+    local w = widthCache[k]
+    if not w then
+      local ok, v = pcall(function() return TextService:GetTextSize(s, size, font, Vector2.new(1000, 100)).X end)
+      w = (ok and type(v) == "number" and v > 0) and v or (#s * size * 0.6)
+      widthCache[k] = w
+    end
+    return w
+  end
+
+  function G.newKeyStrip(parent)
+    local S = { chips = {}, sig = nil }
+    local box = Instance.new("Frame")
+    box.Name = "KeyStrip"
+    box.BackgroundTransparency = 1
+    box.AnchorPoint = Vector2.new(0.5, 1)
+    box.Size = UDim2.fromOffset(10, H)
+    box.Visible = false
+    box.Parent = parent
+    S.frame = box
+    local function chip(i)
+      local c = S.chips[i]
+      if c then return c end
+      c = {}
+      c.f = Instance.new("Frame")
+      c.f.Name = "Key" .. i
+      c.f.BackgroundColor3, c.f.BackgroundTransparency, c.f.BorderSizePixel = BG, 0.35, 0
+      c.f.Size = UDim2.fromOffset(40, H)
+      c.f.Parent = box
+      local cr = Instance.new("UICorner")
+      cr.CornerRadius = UDim.new(0, 3)
+      cr.Parent = c.f
+      c.st = Instance.new("UIStroke")
+      c.st.Color, c.st.Thickness, c.st.Transparency = EDGE, 1, 0.8
+      c.st.Parent = c.f
+      c.kb = Instance.new("Frame")
+      c.kb.Name = "KeyBox"
+      c.kb.BackgroundTransparency = 1
+      c.kb.Position = UDim2.fromOffset(4, 4)
+      c.kb.Size = UDim2.fromOffset(14, H - 8)
+      c.kb.Parent = c.f
+      local ks = Instance.new("UIStroke")
+      ks.Color, ks.Thickness, ks.Transparency = TXT_DIM, 1, 0.2
+      ks.Parent = c.kb
+      c.k = Instance.new("TextLabel")
+      c.k.Name = "Key"
+      c.k.BackgroundTransparency = 1
+      c.k.Size = UDim2.fromScale(1, 1)
+      c.k.Font, c.k.TextSize, c.k.TextColor3 = KEY_F, KEY_S, TXT
+      c.k.Parent = c.kb
+      c.l = Instance.new("TextLabel")
+      c.l.Name = "Label"
+      c.l.BackgroundTransparency = 1
+      c.l.Font, c.l.TextSize, c.l.TextColor3 = LAB_F, LAB_S, TXT_DIM
+      c.l.TextXAlignment = Enum.TextXAlignment.Left
+      c.l.TextStrokeTransparency, c.l.TextStrokeColor3 = 0.7, RGB(0, 0, 0)
+      c.l.Parent = c.f
+      S.chips[i] = c
+      return c
+    end
+    -- items：{ { key, label, on }, ... }；maxW：一行最宽（像素，按父的缩放以前的）
+    function S.set(items, maxW)
+      local n = #items
+      if n == 0 then box.Visible = false return end
+      box.Visible = true
+      local parts = {}
+      for i, it in ipairs(items) do parts[i] = it[1] .. "=" .. it[2] end
+      local sig = table.concat(parts, ";") .. "@" .. math.floor(maxW or 0)
+      if sig ~= S.sig then   -- 换车 / 换了功能 / 窗口宽了窄了：重排
+        S.sig = sig
+        local rows, row, x = {}, {}, 0
+        local lim = math.max(200, maxW or 900)
+        for i, it in ipairs(items) do
+          local c = chip(i)
+          local kw = math.max(14, math.ceil(textW(it[1], KEY_S, KEY_F)) + 6)
+          local lw = math.ceil(textW(it[2], LAB_S, LAB_F))
+          local w = 4 + kw + 5 + lw + PADX
+          c.k.Text, c.l.Text = it[1], it[2]
+          c.kb.Size = UDim2.fromOffset(kw, H - 8)
+          c.l.Position, c.l.Size = UDim2.fromOffset(4 + kw + 5, 0), UDim2.fromOffset(lw + 2, H)
+          c.f.Size = UDim2.fromOffset(w, H)
+          c.w = w
+          if x > 0 and x + w > lim then
+            table.insert(rows, row)
+            row, x = {}, 0
+          end
+          table.insert(row, c)
+          x += w + GAPX
+        end
+        table.insert(rows, row)
+        -- 每行居中；最后一行贴着下沿（离动作栏最近）
+        local nR = #rows
+        local wMax = 0
+        for _, r in ipairs(rows) do
+          local rw = -GAPX
+          for _, c in ipairs(r) do rw += c.w + GAPX end
+          r.w = rw
+          if rw > wMax then wMax = rw end
+        end
+        box.Size = UDim2.fromOffset(wMax, nR * H + (nR - 1) * GAPY)
+        for ri, r in ipairs(rows) do
+          local xx = (wMax - r.w) / 2
+          local y = (ri - 1) * (H + GAPY)
+          for _, c in ipairs(r) do
+            c.f.Position = UDim2.fromOffset(xx, y)
+            xx += c.w + GAPX
+          end
+        end
+        for i = 1, #S.chips do S.chips[i].f.Visible = i <= n end
+      end
+      for i, it in ipairs(items) do   -- 开着的那几样：描边、底子、字亮起来（变了才写）
+        local c = S.chips[i]
+        local on = it[3] == true
+        if c.on ~= on then
+          c.on = on
+          c.st.Color, c.st.Transparency = on and EDGE_ON or EDGE, on and 0.1 or 0.8
+          c.f.BackgroundColor3 = on and BG_ON or BG
+          c.l.TextColor3 = on and TXT or TXT_DIM
+        end
+      end
+    end
+    return S
+  end
+end
+
+return KeyStrip
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="235">
+          <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 全面大战场（客户端）——命中标记、击毁确认、击毁奖励
@@ -109676,7 +109889,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="235">
+        <Item class="ModuleScript" referent="236">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -110643,7 +110856,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="236">
+        <Item class="ModuleScript" referent="237">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111335,7 +111548,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="237">
+        <Item class="ModuleScript" referent="238">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111612,7 +111825,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="238">
+        <Item class="ModuleScript" referent="239">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -111945,7 +112158,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="239">
+        <Item class="ModuleScript" referent="240">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -112269,7 +112482,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="240">
+        <Item class="ModuleScript" referent="241">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -112611,7 +112824,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="241">
+        <Item class="ModuleScript" referent="242">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -112834,7 +113047,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="242">
+        <Item class="ModuleScript" referent="243">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -113459,7 +113672,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="243">
+        <Item class="ModuleScript" referent="244">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -114148,7 +114361,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="244">
+        <Item class="ModuleScript" referent="245">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -114457,7 +114670,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="245">
+        <Item class="ModuleScript" referent="246">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -114779,7 +114992,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="246">
+        <Item class="ModuleScript" referent="247">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115182,7 +115395,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="247">
+        <Item class="ModuleScript" referent="248">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115886,7 +116099,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117065,7 +117278,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -118288,7 +118501,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="251">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119074,7 +119287,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119163,7 +119376,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -119348,7 +119561,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119804,7 +120017,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -120335,7 +120548,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -123107,7 +123320,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -123551,7 +123764,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -123671,7 +123884,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -123990,7 +124203,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -125446,7 +125659,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125552,7 +125765,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126854,7 +127067,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127982,7 +128195,7 @@ end
 return VehModels]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -128776,7 +128989,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -130497,7 +130710,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -131411,7 +131624,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -132051,7 +132264,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -133127,7 +133340,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -135056,7 +135269,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -136238,7 +136451,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -136762,7 +136975,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -136993,7 +137206,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -137521,7 +137734,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -137650,7 +137863,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -137955,7 +138168,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139012,7 +139225,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -140852,7 +141065,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141029,7 +141242,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141273,7 +141486,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141418,7 +141631,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141879,7 +142092,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -142192,6 +142405,39 @@ function WtTank.init(G)
   BAR.Name = "WtAmmoBar"
   local barScale = Instance.new("UIScale")
   barScale.Parent = BAR
+  -- 动作栏上面一排「按键 + 功能」（12-03 用户「载具工具列表显示不全 … 包括坦克aa车」；KeyStrip.lua）：
+  --   格子里只有武器和烟幕、维修、望远镜、侦察、炮击；瞄准镜、光电、倍率、测距 / 选目标、换弹 / 锁定、表尺、雷达、透视、地图、下车、回机库列在这一排
+  local KS = G.newKeyStrip and G.newKeyStrip(BAR) or nil
+  if KS then KS.frame.Position = UD2(0, 0, 0, -6) end
+  local function tankKeys(st)
+    local L = G.L or function(zh) return zh end
+    local aa = G.aaFcsActive ~= nil and G.aaFcsActive() == true
+    local it = {}
+    local function add(k, zh, en, on) it[#it + 1] = { k, L(zh, en), on == true } end
+    add("Shift", "瞄准镜", "Sight", st.sight == true)
+    add("V", "光电模式", "Optics mode")
+    add("Z", "倍率", "Zoom")
+    if aa then
+      local pw = G.aaRadarPower and G.aaRadarPower()
+      add("R", "雷达选目标", "Radar target")
+      add("Q", "锁定", "Lock")
+      if pw ~= nil then
+        add("0", "雷达开关", "Radar on/off", pw == "on")
+        add("P", "雷达量程", "Radar range")
+      end
+    else
+      add("R", "测距", "Rangefinder")
+      add("Q", "换弹种", "Next shell")
+      add("PgUp/PgDn", "表尺", "Sight range")
+    end
+    add("X", "透视（按住）", "X-ray (hold)")
+    add("B", "大地图", "Map")
+    local plow = st.em and st.em:GetAttribute("Plow")
+    if plow ~= nil then add("J", "扫雷犁", "Mine plow", plow == true) end
+    add("F", "下车", "Exit")
+    add("H", "长按回机库", "Hold: hangar")
+    return it
+  end
   local dividers = {}
   local function divider(k)
     local dv = dividers[k]
@@ -143221,6 +143467,15 @@ function WtTank.init(G)
     local ok, err = pcall(stepBar, st, I)
     if not ok and G.showError then G.showError("战雷弹药栏：" .. tostring(err)) end
     layout()   -- 弹药栏排好（这辆车几格）以后再定大小、位置
+    if KS then   -- 按键 + 功能那一排：贴在弹药栏正上方，跟着它缩放；一行最宽屏幕的 86%（按缩放以前的像素）
+      local okK, errK = pcall(function()
+        local sc = math.max(0.3, barScale.Scale)
+        KS.set(tankKeys(st), cam.ViewportSize.X * 0.86 / sc)
+        local w = KS.frame.Size.X.Offset
+        KS.frame.Position = UD2(0, BAR.Size.X.Offset / 2 - w / 2, 0, -6 - KS.frame.Size.Y.Offset)
+      end)
+      if not okK and G.showError then G.showError("按键栏：" .. tostring(errK)) end
+    end
     ok, err = pcall(stepDI, st)
     if not ok and G.showError then G.showError("战雷损伤图：" .. tostring(err)) end
   end
@@ -143236,7 +143491,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -143612,7 +143867,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143719,7 +143974,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145516,7 +145771,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="285">
+  <Item class="Workspace" referent="286">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="StreamingEnabled">true</bool>
@@ -145526,7 +145781,7 @@ return XrayOwn
       <token name="StreamOutBehavior">1</token>
       <token name="StreamingIntegrityMode">1</token>
     </Properties>
-    <Item class="Terrain" referent="286">
+    <Item class="Terrain" referent="287">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>
@@ -145535,7 +145790,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="287">
+  <Item class="Lighting" referent="288">
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">2.2</float>
@@ -145547,7 +145802,7 @@ return XrayOwn
       <bool name="PrioritizeLightingQuality">false</bool>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="288">
+  <Item class="MaterialService" referent="289">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
