@@ -93,6 +93,8 @@ if TEST_ARGS:find("rayfar", 1, true) and C.rayFar then
     return res
   end
 end
+-- same：写属性时分开「真改了」（set）和「写的跟原来一样」（same）
+if TEST_ARGS:find("same", 1, true) then R.opsSame = true end
 local timed = { t = {}, n = {} }
 K.wrap(C, "^step", "客户端 G.", timed)
 K.wrap(G, "Step$", "服务器 G.", timed)

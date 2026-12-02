@@ -863,7 +863,8 @@ INST.__index = function(o, k)
 end
 
 INST.__newindex = function(o, k, v)
-  if R.ops then opAt((k == "Parent" and (v == nil and "unparent " or "parent ") or ("set " .. k .. " ")) .. o._cls) end
+  -- 「same」：写的值跟原来一样（真 Roblox 里大多直接返回、不重排界面，只花一次调用的钱）；「set」：真改了
+  if R.ops then opAt((k == "Parent" and (v == nil and "unparent " or "parent ") or (((R.opsSame and rawget(o._p, k) == v) and "same " or "set ") .. k .. " ")) .. o._cls) end
   if k == "Parent" then return setParent(o, v) end
   if k == "Name" then
     if type(v) ~= "string" then error("Name 要字符串", 2) end
