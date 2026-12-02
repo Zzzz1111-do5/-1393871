@@ -42,6 +42,13 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-02 G 第五十包（修第三十八包起的大卡顿；和第四十九包比只换游戏文件）
+    · 你 12-02 下午的截图（帧率 1、服务器 812 毫秒一帧、后台写地形已经降到每帧 1 份）：第三十八包起我用的打包脚本漏了地形的一项设置
+      SmoothVoxelsUpgraded = false（第三十七包以前的文件里有）。不写的话 Studio 按自己的默认值建地形，这个开着时写地形慢几千倍——
+      整局都在卡、远处地形拼不过来。这一包补上了。用着第三十八～四十九包的文件：资源管理器选中 Workspace 下面的 Terrain，
+      属性里取消勾选 SmoothVoxelsUpgraded，⌘S 保存，再点「开始」也一样
+    · 以后写地形慢得不正常（读到这个开着、或者开服前写一块地形超过 1.5 秒），屏幕上方那条地形提示直接写怎么改（原来只在输出窗口说）
+
   12-02 G 第四十九包（接着优化，画质不动；和第四十八包比只换游戏文件）
     · 界面里每帧都把一样的值再写一遍的几处改成变了才写：据点标记（开关、颜色、距离、进攻 / 防守字样）、飞机损伤示意图、
       没用上的目标牌子、低血量时的屏幕边缘——画出来一模一样

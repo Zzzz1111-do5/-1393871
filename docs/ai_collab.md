@@ -1495,3 +1495,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
 - **G 第四十九包（12-02 中午）**
   - 界面「变了才写」：`Hud.lua` 据点标记（`bb.Enabled`、`TextColor3`、距离 / 字样 `Text`）；`WtAir.lua` 损伤示意图（`o.ac / at / sc / st` 记上次写的值，
     断翼的 0.6 透明度先算进 `tr` 再写，最终状态同原来）；`TankHud.lua` 没用上的牌子已经收着不再收；`Juice.lua` 低血量边缘 `Visible`、调色 `Enabled`（比的是属性本身，不是缓存）
+- **G 第五十包（12-02 下午）——重要**
+  - **`tools/build_rbxlx.py` 原来不写 Terrain 这一项**（`build.luau` 写：`SmoothVoxelsUpgraded = false`、`Decoration`、`GrassLength`）。这里没有 Lune，第三十八包起都是 Python 脚本打的，
+    游戏文件里没有 Terrain → Studio 按默认值新建（SmoothVoxelsUpgraded 开着，Roblox 员工说没做完、写地形慢几千倍）。用户截图：帧率 1、服务器 812 ms/帧、`TerrainBgK` 已经 1。
+    现在 Python 脚本补上了；**打包后用 `skel.py` 那样把非脚本的结构和上一个 Lune 打的包比一下**（第三十七包 ca3221d~1），这次比出来只差 Terrain 这一项
+  - 屏幕提示：`World.lua` 读到 `T.SmoothVoxelsUpgraded == true` 设 workspace 属性 `TerrainSVU`；开服前起伏块平均一块 > 1.5 s 设 `TerrainSlowMs`；
+    `Client/Perf.lua` 的地形提示（TerrainNote）有这两个时先写怎么改。沙漠图没有 FillBlock，原来那条按 FillBlock 计时的警告从不触发
