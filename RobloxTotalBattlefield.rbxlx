@@ -3011,7 +3011,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 10:43 7cb9091"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 10:53 8d09b35"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -65179,6 +65179,27 @@ local function terrainDesert(T, onProgress, G, bake)
   --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
   --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
   local bgK, bgMinK, bgRush = 6, 1, false
+  -- 客户端每帧多长（12-02：Studio 里服务器和客户端并行跑——12-01 截图服务器 159 毫秒一帧、客户端 13 帧，两边不同步；
+  --   客户端收到写好的地形还要建网格、碰撞，这份开销服务器量不到）：只在 Studio 里、后台写着的时候，客户端每秒报一次（Client/Perf.lua，
+  --   操作 cliMs）；最近 3 秒里最慢的那个客户端一帧超过 40 毫秒（不到 25 帧）也照「这一帧太长」少写，不过每帧至少还写 4 份
+  --   （真服务器上不看：一个卡的手机不该拖慢全服写地形）
+  local studio = false
+  pcall(function() studio = game:GetService("RunService"):IsStudio() end)
+  local function cliSlow()
+    if not studio or not G or not G.P then return nil end
+    local worst, t = nil, os.clock()
+    for _, Q in pairs(G.P) do
+      local ms = Q.cliMs
+      if type(ms) == "number" and t - (Q.cliMsT or -1e9) < 3 and (not worst or ms > worst) then worst = ms end
+    end
+    return worst
+  end
+  if G and G.ACT and not G.ACT.cliMs then
+    G.ACT.cliMs = function(P, ms)
+      if type(ms) ~= "number" or ms ~= ms then return end
+      P.cliMs, P.cliMsT = math.clamp(ms, 0, 2000), os.clock()
+    end
+  end
   local function step(w)
     since += (w or 1)   -- w：这一下算几份（reliefBg 一组 4 份）
     -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
@@ -65187,9 +65208,11 @@ local function terrainDesert(T, onProgress, G, bake)
       task.wait()
       if not bake then
         local fr = os.clock() - w0
+        local cms = cliSlow()
         if fr > 0.040 then bgK = math.max(1, math.floor(bgK * 0.6))
-        elseif fr < 0.022 then bgK = math.min(24, bgK + 1) end
-        diag.bgK, diag.bgFrame = bgK, fr
+        elseif cms and cms > 40 then bgK = math.max(math.min(bgK, 4), math.floor(bgK * 0.6))   -- 客户端卡（见上面 cliSlow）：少写，不低于 4 份（本来就不到 4 份的不动）
+        elseif fr < 0.022 and not (cms and cms > 30) then bgK = math.min(24, bgK + 1) end
+        diag.bgK, diag.bgFrame, diag.cliMs = bgK, fr, cms
         if G then G.terrainBgK = bgK end
       end
       t0 = os.clock()
@@ -65736,6 +65759,7 @@ local function terrainDesert(T, onProgress, G, bake)
         local doneN = (ti - 1) + (ri - 1) + (hi - 1)
         local rest = (G and G.terrainRest) or 0
         pcall(function() workspace:SetAttribute("TerrainPct", math.floor(100 * doneN / math.max(1, doneN + rest))) end)
+        pcall(function() workspace:SetAttribute("TerrainBgK", bgK) end)   -- 性能面板看：后台一帧写几份（客户端、服务器卡了会降）
       end
       if os.clock() >= bgSay then   -- 每 30 秒说一声还剩多少（卡不卡、是不是在铺地形，对照 Output 就知道）；烘焙时 5 秒一次、带百分比
         bgSay = os.clock() + (bake and 5 or 30)
@@ -65750,7 +65774,7 @@ local function terrainDesert(T, onProgress, G, bake)
       end
     end
     if G then G.terrainRest = 0 end
-    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
     print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
       diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
   end
@@ -65761,7 +65785,7 @@ local function terrainDesert(T, onProgress, G, bake)
       local okB, errB = pcall(bgLoop)
       World.bgRunning = false
       if not okB then
-        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) end)
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
         if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
         else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
       end
@@ -111806,6 +111830,7 @@ function Perf.init(G)
   --   原来自动画质卡了关草、流畅了再开也一起去掉了（同样改不了）
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
+  local sendT = 0   -- 上次报客户端帧长以后过了多久
   local lowT, autoAt = 0, -1e9
   local dumpAt = nil   -- 自动弹出以后什么时候往输出窗口打一份面板
   local studio = false
@@ -111823,6 +111848,16 @@ function Perf.init(G)
     local puts = G.viewPuts or 0
     local dPuts = puts - puts0
     puts0 = puts
+    -- 后台还在写地形（没烘焙）：每秒把客户端每帧多长报给服务器（World.lua cliSlow：Studio 里客户端不到 25 帧，服务器就少写一点——
+    --   客户端收到地形要建网格，服务器量不到这份开销）。只在 Studio 里；模拟测试（perfFixed）不报
+    if studio and not G.perfFixed and workspace:GetAttribute("TerrainBusy") == true and G.R and G.R.Act then
+      sendT += a
+      if sendT >= 1 then
+        sendT = 0
+        local ms = a / math.max(n, 1) * 1000
+        pcall(function() G.R.Act:FireServer("cliMs", ms) end)
+      end
+    end
     -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
     --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
     if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
@@ -111934,8 +111969,10 @@ function Perf.init(G)
     -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
     local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
     if type(sm) == "number" then
+      local bk = workspace:GetAttribute("TerrainBgK")
       lines[#lines + 1] = string.format(L("服务器 %s 毫秒/帧 · 最慢 %d 毫秒%s", "server %s ms/frame · worst %d ms%s"), f1(sm), tonumber(sx) or 0,
-        (workspace:GetAttribute("TerrainBusy") == true) and L(" · 后台在写地形（没烘焙）", " · writing terrain (not baked)") or "")
+        (workspace:GetAttribute("TerrainBusy") == true) and (L(" · 后台在写地形（没烘焙", " · writing terrain (not baked")
+          .. ((type(bk) == "number") and string.format(L("，每帧 %d 份", ", %d/frame"), bk) or "") .. L("）", ")")) or "")
     end
     -- 本游戏自己的
     lines[#lines + 1] = string.format(L("载具摆零件 %d/帧 · 光晕亮着 %d/%d", "vehicle parts moved %d/frame · glows %d/%d"),
