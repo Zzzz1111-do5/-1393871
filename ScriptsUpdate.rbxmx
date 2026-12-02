@@ -3015,7 +3015,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 09:56 d9ed322"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-02 10:43 7cb9091"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -93380,6 +93380,7 @@ function HoggarFar.init(G)
   local inHave = {}   -- [块号] = true：在 voxHave 里（被镜头附近那一轮先查出卸了的，条目留着，轮到它时再删；又到了不重复加）
   local inTodo = {}   -- [块号] = true：在 voxTodo 里（镜头附近那一轮先认出到了的，条目留着，voxStep 轮到它时再删；卸了不重复加）
   local nearOff, nearR, nearIdx = {}, -1, 1   -- 镜头附近先查的块偏移（由近到远）、按多大的半径排的、查到第几个
+  local nearCache = {}   -- [半径] = 排好的偏移表
   local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
   local AIR = Enum.Material.Air
   local TERR = nil
@@ -93533,17 +93534,21 @@ function HoggarFar.init(G)
     local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
     if R ~= nearR then
       nearR, nearIdx = R, 1
-      nearOff = {}
-      local m = math.ceil(R / VCH) + 1
-      for dx = -m, m do
-        for dz = -m, m do
-          -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
-          local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
-          local d = sqrt(ex * ex + ez * ez)
-          if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+      nearOff = nearCache[R]   -- 飞着 / 贴地两张，各排一次就留着（贴地那张三千多项，一切换就重排会顿一下）
+      if not nearOff then
+        nearOff = {}
+        local m = math.ceil(R / VCH) + 1
+        for dx = -m, m do
+          for dz = -m, m do
+            -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
+            local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
+            local d = sqrt(ex * ex + ez * ez)
+            if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+          end
         end
+        table.sort(nearOff, function(a, b) return a[3] < b[3] end)
+        nearCache[R] = nearOff
       end
-      table.sort(nearOff, function(a, b) return a[3] < b[3] end)
     end
     local ccx, ccz = floor(cam.X / VCH), floor(cam.Z / VCH)
     local bx0, bx1 = floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1
@@ -126660,9 +126665,38 @@ function View.init(G)
 
   ---------------------------------------------------------------- 跟着实体文件夹
 
+  -- 一帧里一下子来了好几个（进服时场上已有的二十几个、开局一批电脑车）：一帧最多建两个，多的排到后面几帧
+  --   （12-02 卡顿排查：一辆车三百多块零件，进服那一帧模拟器里一口气建了两千多块、一起挂进场景）。
+  --   自己开的照旧马上建；平时一次只来一两个，跟原来一样（进服时人还在菜单里，开局刷车多在远处，晚几帧建看不出来）
+  local PER_FRAME = 2
+  local pend, pendSet, builtN = {}, {}, 0
+  local function addSoon(em)
+    if views[em] or not em.Parent then return end
+    if builtN >= PER_FRAME and em:GetAttribute("Driver") ~= me.UserId then
+      if not pendSet[em] then
+        pendSet[em] = true
+        pend[#pend + 1] = em
+      end
+      return
+    end
+    builtN += 1
+    add(em)
+  end
+  G.frameConn("viewAddQ", function()
+    builtN = 0
+    while #pend > 0 and builtN < PER_FRAME do   -- 排着的：这一帧建两个（已经没了、已经建了的跳过）
+      local em = table.remove(pend, 1)
+      pendSet[em] = nil
+      if em.Parent and not views[em] then
+        builtN += 1
+        add(em)
+      end
+    end
+  end)
+  G.viewPending = function() return #pend end   -- 测试用
   local function watch(folder)
-    for _, em in ipairs(folder:GetChildren()) do task.defer(add, em) end
-    folder.ChildAdded:Connect(function(em) task.defer(add, em) end)
+    for _, em in ipairs(folder:GetChildren()) do task.defer(addSoon, em) end
+    folder.ChildAdded:Connect(function(em) task.defer(addSoon, em) end)
     folder.ChildRemoved:Connect(remove)
   end
   task.spawn(function()
