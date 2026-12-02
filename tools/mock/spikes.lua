@@ -93,6 +93,18 @@ for _ = 1, N do
 end
 R.spike = nil
 R.clockHook = nil
+-- 每步新分配多少（垃圾回收停着、步与步之间收干净：一步里涨的就是这一步新建的表、字符串、闭包……）
+do
+  local tot, nS = 0, 0
+  for _ = 1, 60 do
+    collectgarbage("collect")
+    local k0 = collectgarbage("count")
+    R.step(1 / 30)
+    tot = tot + (collectgarbage("count") - k0)
+    nS = nS + 1
+  end
+  print(string.format("每步新分配约 %.0f KB（服务器、客户端加在一起；模拟器自己的也在里面）", tot / nS))
+end
 collectgarbage("restart")
 
 local rows = {}

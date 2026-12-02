@@ -10,6 +10,7 @@ local secs = tonumber(TEST_ARGS:match("^%s*(%d+)")) or 6
 local WANT = TEST_ARGS:match("id=(%w+)")
 local AI = TEST_ARGS:match("ai=0") == nil
 local HELI = TEST_ARGS:match("heli=1") ~= nil
+local GROUND = TEST_ARGS:match("ground=1") ~= nil   -- 开坦克（同 spikes.lua）
 if not TEST_ARGS:match("far=0") then T.farMesh = true end
 
 T.mapName = "hoggar"
@@ -42,7 +43,7 @@ local C = T.C
 local t = G.treeOf(P)
 local L2 = {}
 for _, k in ipairs(G.treeLineup(P)) do table.insert(L2, k) end
-local kind = HELI and "heli" or "air"
+local kind = GROUND and "ground" or (HELI and "heli" or "air")
 local it = nil
 if WANT then
   for _, x in ipairs(TT.list[t.nat][kind] or {}) do if (x.veh or x.key) == WANT or x.key == WANT then it = x end end
@@ -61,14 +62,14 @@ G.treeBrCap = function() return 99 end
 T.act("deployVeh", it.key)
 T.runUntil(function() return P.alive and P.vehicle ~= nil end, 20)
 local e = P.vehicle
-check(e ~= nil and e.air, "出来了一架" .. (HELI and "直升机" or "固定翼") .. "（" .. tostring(e and e.def and e.def.id) .. "）")
-if not (e and e.air) then
+check(e ~= nil and (GROUND or e.air), "出来了" .. (GROUND and "一辆坦克" or (HELI and "一架直升机" or "一架固定翼")) .. "（" .. tostring(e and e.def and e.def.id) .. "）")
+if not (e and (GROUND or e.air)) then
   T.summary()
   return
 end
 R.run(3)
-local st = C.fly
-check(st ~= nil and st.pilot, "客户端接管了")
+local st = GROUND and C.drive or C.fly
+check(st ~= nil and (GROUND or st.pilot), "客户端接管了")
 local nEnt, nAir = 0, 0
 for _, x in ipairs(G.ents or {}) do if x.alive then nEnt = nEnt + 1 if x.air then nAir = nAir + 1 end end end
 print(string.format("  场上实体 %d 个（飞机 %d）；后台还在写地形：%s", nEnt, nAir, tostring(R.workspace:GetAttribute("TerrainBusy"))))
@@ -100,6 +101,7 @@ K.wrap(C, "^step", "客户端 G.", timed)
 K.wrap(G, "Step$", "服务器 G.", timed)
 K.measure("阿哈加尔带加力朝战场飞", secs, timed, function()
   if C.fly and not HELI then C.fly.thr = 130 end
+  if GROUND and C.drive then C.drive.thr = 1 end
 end)
 if C.hoggarFarStats then
   local fs = C.hoggarFarStats()
@@ -153,6 +155,7 @@ if TEST_ARGS:find("lines", 1, true) then
   end
   for _ = 1, math.floor(secs * 10) do
     if C.fly and not HELI then C.fly.thr = 130 end
+    if GROUND and C.drive then C.drive.thr = 1 end
     R.step(1 / 30)
   end
   R.sampler = nil
