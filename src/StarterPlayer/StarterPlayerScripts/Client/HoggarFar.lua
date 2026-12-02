@@ -647,6 +647,8 @@ function HoggarFar.init(G)
       voxIdx = 1
     end
     local got = false
+    -- 一整轮探下来没有新的（比如离镜头一万六千格以外、一直送不到的那几块）：降到一帧 6 块，有新的再回到 n
+    if (st.voxIdle or 0) >= #voxTodo then n = min(n, 6) end
     for _ = 1, min(n, #voxTodo) do
       if voxIdx > #voxTodo then voxIdx = 1 end
       local c = voxTodo[voxIdx]
@@ -657,14 +659,16 @@ function HoggarFar.init(G)
         voxTodo[#voxTodo] = nil
         voxNew += 1
         got = true
+        st.voxIdle = 0
       else
         voxIdx += 1
+        st.voxIdle = (st.voxIdle or 0) + 1
       end
       if #voxTodo == 0 then break end
     end
-    -- 开着流式加载：写好了的也一轮轮复查（一帧 8 块）——内存紧的时候 Roblox 会把远处的卸掉，卸了的改回「没有」、按真高度垫上
+    -- 开着流式加载：写好了的也一轮轮复查（一帧 4 块）——内存紧的时候 Roblox 会把远处的卸掉，卸了的改回「没有」、按真高度垫上
     if G.streaming and #voxHave > 0 then
-      for _ = 1, min(8, #voxHave) do
+      for _ = 1, min(4, #voxHave) do
         if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
         local c = voxHave[voxHaveIdx]
         if voxProbe(c[1], c[2]) then
@@ -1078,6 +1082,7 @@ function HoggarFar.init(G)
       st.busy = busy
       changed = true
       if not busy then voxTodo = nil end
+      st.voxIdle = 0
     end
     if busy and inBattle then   -- 哪些块写好了（见 voxStep）：一帧探 24 块，有新写好的半秒内重排一次
       if voxStep(24, t, p) then st.voxDirty = true end
