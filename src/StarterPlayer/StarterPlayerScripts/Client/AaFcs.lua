@@ -846,9 +846,8 @@ function AaFcs.init(G)
         if on and sp.Z > 0 then
           nb += 1
           local b = box(nb)
-          local px = math.clamp(2400 / math.max(sp.Z, 1) * (70 / cam.FieldOfView), 26, 70)
-          if t.mun then px = math.max(px, 30) end
-          if scope then px = (t == locked) and math.floor(vp.Y * 0.11) or math.floor(vp.Y * 0.045) end   -- 截图：锁着的 0.13 屏高、没锁的 0.045
+          -- 12-03「雷达锁定框不要给我变大变小 保持那个大小」：框一直一样大（原来按远近 26～70 像素、开镜锁上从 0.045 屏高涨到 0.11）
+          local px = scope and math.floor(vp.Y * 0.045) or 34
           b.f.Size = UD2(0, px, 0, px)
           b.f.Position = UD2(0, sp.X, 0, sp.Y)
           b.f.Visible = true
@@ -857,7 +856,7 @@ function AaFcs.init(G)
           if scope then col = t.mun and MUNC or ((t.inRange or t == locked) and SCOPE_G or SCOPE_D) end
           boxColor(b, col)
           b.dm.Visible = t.mun ~= nil
-          boxScope(b, scope, t ~= locked and not t.mun, px)
+          boxScope(b, scope, false, px)   -- 12-03「其他图标去掉」：框里的小三角不画了
           b.t.Text = string.format("%s  %.1f km", typeName(t), t.dist / 2.8 / 1000)
           if scope then
             b.tag.Visible = false
@@ -894,7 +893,7 @@ function AaFcs.init(G)
     --   最大只画到屏幕高的 64%（同飞机平显）
     do
       local mw = o.msl and AD and AD.W and AD.W[o.msl]
-      local show = false
+      local show, headOn = false, false
       if mw and o.gunDir then
         local sp, on = cam:WorldToViewportPoint(o.origin + o.gunDir * 3000)
         if on and sp.Z > 0 then
@@ -909,19 +908,25 @@ function AaFcs.init(G)
           SC.mslC.Size, SC.mslC.Position = UD2(0, d0, 0, d0), bp
           -- 开镜（截图）：大圈绿色、导引头小圈白色（锁上了小圈滑到那一架上，颜色不变——锁没锁看方框）
           SC.mslCS.Color = scope and SCOPE_G or col
+          -- 12-03「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」：小圈没锁停在大圈中间、白色；锁上了滑到那一架身上跟着走、变红
           local hp = bp
           if lk then
             local tp, on2 = cam:WorldToViewportPoint(lk.p)
             if on2 and tp.Z > 0 then hp = UD2(0, tp.X, 0, tp.Y) end
           end
-          local hd = lk and 22 or 26
+          local hd = 26
           if scope then hd = math.floor(vh * 0.037) end   -- 截图上小圈约 0.04 屏高
+          local prev = SC.mslHP
+          if prev and SC.mslH.Visible then hp = prev:Lerp(hp, math.min(1, dt * 14)) end   -- 滑过去，不一下跳到目标上
+          SC.mslHP = hp
           SC.mslH.Size, SC.mslH.Position = UD2(0, hd, 0, hd), hp
-          SC.mslHS.Color = scope and SCOPE_W or col
+          SC.mslHS.Color = col
+          headOn = not scope or lk ~= nil   -- 开镜没锁：正中那个白色小圈就是鼠标（GunSight 的 AaMouse），不再叠一个
         end
       end
+      if not show then SC.mslHP = nil end
       -- 开镜时大圈就是瞄准镜上那个圆（GunSight 的 AaRing，和十字同心、一直在）：这里不再画第二个
-      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show and not scope   -- 开镜：镜里的白色小圈是鼠标（GunSight 的 AaMouse），导引头小圈不画
+      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show and headOn
       local hth = scope and 1 or 1.6
       if SC.mslHS.Thickness ~= hth then SC.mslHS.Thickness = hth end
     end

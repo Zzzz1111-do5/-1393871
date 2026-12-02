@@ -141,7 +141,7 @@ end
 local bs = boxesNow()
 local b1 = bs[1]
 check(b1 ~= nil and b1.full and b1.txt == nil, "敌机画了整个方框、框边不写字（" .. tostring(b1 and b1.txt) .. "）")
-check(b1 ~= nil and b1.tri == 2, "框里一个小三角（斜的两边 " .. tostring(b1 and b1.tri) .. "）")
+check(b1 ~= nil and b1.tri == 0, "框里不再画小三角（12-03「其他图标去掉」；斜线 " .. tostring(b1 and b1.tri) .. "）")
 check(b1 ~= nil and b1.col and b1.col.G > 0.45 and b1.col.G > b1.col.R * 1.5, "方框是绿的（射程外暗一点的绿）")
 if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/aascope.json", true) end
 
@@ -151,9 +151,13 @@ R.run(0.4)
 local fs = C.aaFcsState and C.aaFcsState()
 check(fs and fs.lockId ~= nil, "锁定了")
 bs = boxesNow()
-local big = nil
-for _, b in ipairs(bs) do if b.f.Size.X.Offset >= vp.Y * 0.1 then big = b end end
-check(big ~= nil and big.tri == 0, "锁着的是大方框（" .. tostring(big and big.f.Size.X.Offset) .. " 像素）、不带三角")
+-- 12-03「雷达锁定框不要给我变大变小 保持那个大小」：锁上了框还是原来那么大
+local sizes, same = {}, #bs > 0
+for _, b in ipairs(bs) do
+  table.insert(sizes, b.f.Size.X.Offset)
+  if b.f.Size.X.Offset ~= math.floor(vp.Y * 0.045) or b.tri ~= 0 then same = false end
+end
+check(same, "锁着的框和没锁的一样大（" .. table.concat(sizes, "、") .. " 像素）、不带三角")
 local status = gui:FindFirstChild("AaStatus")
 check(status and status.Text:match("^%d+%.%d km"), "状态行只写距离：" .. tostring(status and status.Text))
 -- 提前量（锁着的那个一直算）：白色细圈（压上了变绿），不拉连线、不写飞行时间
@@ -177,7 +181,16 @@ local sh = head and head:FindFirstChildOfClass("UIStroke")
 check(cone and not cone.Visible and shown(find("AaRing")), "开镜：大圈就是瞄准镜上那个圆（火控不再画第二个）")
 local mouse = find("AaMouse")
 local msk = mouse and mouse:FindFirstChildOfClass("UIStroke")
-check(head and not head.Visible and shown(mouse) and msk and msk.Color.R > 0.9 and msk.Thickness <= 1, "正中白色细圈是鼠标（导引头小圈不再画）")
+-- 12-03「小圈 没锁上时停在圈中间 白色；锁上以后滑到目标身上跟着它走、变红」：开镜没锁时正中那个白色细圈（鼠标）就是它，锁着就多一个红的小圈压在目标上
+local lk4 = C.aaFcsState and C.aaFcsState().lockId ~= nil
+if lk4 then
+  R.run(0.4)
+  local tp = cam:WorldToViewportPoint(fly.p)
+  local dd = math.sqrt((head.Position.X.Offset - tp.X) ^ 2 + (head.Position.Y.Offset - tp.Y) ^ 2)
+  check(head and head.Visible and sh and sh.Color.R > 0.9 and sh.Color.G < 0.4 and dd < 40, string.format("锁着：导引头小圈滑到那一架身上、红的（离目标 %.0f 像素）", dd))
+else
+  check(head and not head.Visible and shown(mouse) and msk and msk.Color.R > 0.9 and msk.Thickness <= 1, "没锁：正中白色细圈（鼠标）就是导引头小圈")
+end
 if SHOT then dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/aascope_sam.json", true) end
 st.wi = 1
 R.run(0.3)

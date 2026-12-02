@@ -1444,6 +1444,11 @@ function Fly.init(G)
     end
     -- 发动机声（用户 11-21：声音要真，SoundLib 的真录音；没载上就没有这一层）：固定翼喷气发动机、直升机休伊的旋翼，坐后面的也听得到
     if G.realLoop then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
+    if st.engSnd then   -- 12-03「飞机发动机太吵」：除了音量小一截，刺耳的高频也压下去（喷气的尖啸、旋翼的哗哗声）
+      local eq = Instance.new("EqualizerSoundEffect")
+      eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
+      eq.Parent = st.engSnd
+    end
     if G.playSound then G.playSound("capture") end
   end
 
@@ -3756,11 +3761,11 @@ function Fly.init(G)
         local tq = math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3)
         local rough = (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
-        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.55   -- × 0.55：12-02 晚用户「飞机发动机噪音太大」
+        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.3   -- 12-02 晚用户「飞机发动机噪音太大」× 0.55，12-03 又说「飞机发动机太吵」再降到 0.3
       else
         local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
         st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.55   -- 同上（「飞机发动机噪音太大」）
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3   -- 同上
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -4229,12 +4234,10 @@ function Fly.init(G)
           st.lock = nil
         end
       end
-      -- 直升机不开吊舱：准星下的那辆（离准星 4° 以内）出白框，按 Y 才锁（见上面 heliManual）
+      -- 直升机不开吊舱：按 Y 锁的是大圈（导引头视场）里离准星最近的那辆（见上面 heliManual）；
+      --   12-03「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」：原来准星压上去（4° 以内）出白框，现在不画框，进了大圈就锁得上
       st.agHover = nil
-      if heliManual(w) and not st.eo and not st.lock then
-        local hv = pickTarget(w)
-        if hv and lookDir():Dot(hv.dir) > math.cos(math.rad(4)) then st.agHover = hv end
-      end
+      if heliManual(w) and not st.eo and not st.lock then st.agHover = pickTarget(w) end
       if not st.lock then
         -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
         if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
@@ -4429,7 +4432,7 @@ function Fly.init(G)
         local locked = st.lockT >= (w.lockTime or 1)
         lockBox.Position, lockBox.Visible = lp, lon
         lockStroke.Color = locked and RGB(255, 80, 70) or HUD
-        lockBox.Size = locked and UDim2.fromOffset(38, 38) or UDim2.fromOffset(52, 52)
+        lockBox.Size = UDim2.fromOffset(44, 44)   -- 12-03「锁定框不要给我变大变小 保持那个大小」
         lockText.Position = lp + UDim2.fromOffset(0, 30)
         lockText.Visible = lon
         -- 距离：MWT 式界面写在准星左边（AirHud），这里只写锁定的状态；无人机照旧带距离
