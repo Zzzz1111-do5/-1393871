@@ -1,0 +1,510 @@
+-- 全面大战场（共用）——直升机的飞行物理（纯 Lua、不碰 Roblox API：客户端 Fly.lua、AirDefs、测试都能 require）
+--   用户 12-01：「把所有直升机改成用物理引擎 去公开资源找升力和尾桨升力 和自身重量 找出螺旋桨旋转加速度曲线 以及速度与升力的关系」
+--   原来（Fly.lua heliPhysics）是手调的：拉力 = 重力 ×（1 + 总距 × 型号表的爬升率）× 平移升力 8% × 地效 10%，阻力按「桨盘倾到底正好飞到型号表的最大速度」反推，
+--   旋翼转速 22% / 秒线性涨，机头转速直接取型号表的 yaw。现在这些都按受力、功率算，数从公开资料来：
+--
+--   一、每型的公开数据（下面 DATA；出处在表前面）：空重、正常 / 最大起飞重量、机内油、发动机台数和起飞功率、主减速器限制（查得到的）、
+--     最大平飞速度、爬升率、升限。旋翼 / 尾桨的直径、片数、转速、弦长在 AirDefs 的 rotor / tail 里（当初就是照真机写的，这里按米、弧度 / 秒用）
+--   二、升力（旋翼拉力）——叶素理论（桨叶每一小段按翼型算升力，沿半径积分；均匀入流、线性扭转的标准结果）：
+--       C_T = (σ a / 2) · [ θ/3 · (1 + 3μ²/2) − λ/2 ]，T = C_T · ρ · A · (ΩR)²
+--     σ 实度（片数 × 弦长 / (π R)）、a 翼型升力线斜率 5.73 / 弧度、θ 总距（0.75 半径处的桨距）、μ 前进比（桨盘平面内的速度 / 桨尖速度）、
+--     λ 入流比（穿过桨盘往下的气流速度 / 桨尖速度）、Ω 旋翼角速度、R 半径、A 桨盘面积、ρ 空气密度。
+--     拉力跟转速的平方成正比（转速掉 5% 拉力掉一成）；爬升时 λ 变大、同样的总距拉力变小（自带的垂直阻尼）；桨叶失速：C_T/σ 不超过 0.16（前飞时更低）
+--   三、速度与升力的关系——动量理论（Glauert 前飞公式）：桨盘把空气往下推，推得越多越费功率
+--       T = 2 ρ A · v_i · √( V_t² + (V_n + v_i)² )   （V_t 桨盘平面内的速度、V_n 沿桨轴的速度、v_i 诱导速度）
+--     悬停 v_h = √(T / (2ρA))（英文维基 Momentum theory / Disk loading）；往前飞，单位时间流过桨盘的空气多了，同样的拉力要的 v_i 小——
+--     诱导功率 κ·T·v_i 跟着降：这就是「平移升力」（有效平移升力出现在 16～24 节：英文维基 Translational lift），不用另乘系数；
+--     垂直下降到 0～2 倍 v_h 之间动量理论不成立（涡环状态），用实测拟合的四次式；
+--     贴地时地面挡住下洗（地效，Cheeseman & Bennett 1955，ARC R&M 3021）：v_i × [1 − (R/4z)² / (1 + (V_t/v_i)²)]，z 桨毂离地高——
+--     轮子着地时省四分之一诱导功率，离地一个旋翼直径以上就没了
+--   四、功率：需用功率 = T·(V_n + κ v_i)（爬升 / 克服阻力做的功 + 诱导）+ 桨叶型阻 ρ A (ΩR)³ σ C_d0 / 8 · (1 + 4.65 μ²) + 尾桨，再除以传动效率；
+--     可用功率 = min(主减速器限制, 发动机起飞功率 × 空气密度比)。需用 > 可用：旋翼转速往下掉（I·Ω·dΩ/dt = 可用 − 需用），拉力跟着掉——
+--     最大速度、爬升率、悬停升限、带多重都是算出来的（迎风阻力面积 f 按公开的最大平飞速度标定，别的不标）
+--   五、尾桨升力（拉力）：主旋翼的扭矩 Q = 功率 / 角速度，机身受反扭矩；尾桨拉力 × 尾桨到旋翼轴的力臂 = 扭矩（悬停时尾桨要吃掉一成左右的功率：
+--     英文维基 Tail rotor）。尾桨最大拉力也按叶素算（转速、空气密度一低就小）；最大拉力减去配平要的那份才是能用来转机头的——
+--     悬停大功率时往反扭矩那边转得慢、顺着转得快；尾桨没了机身自己转；尾桨拉力还把飞机往一边推（悬停要压一点坡度顶住）。
+--     共轴（卡-52）没有尾桨，靠上下旋翼扭矩差转；纵列（CH-47）靠前后旋翼横向周期变距；涵道尾桨按等效面积 2 倍算
+--   六、旋翼转速（「螺旋桨旋转加速度曲线」）：I·Ω·dΩ/dt = 发动机给的功率 − 旋翼吃掉的功率。转动惯量 I 按洛克数算：
+--     γ = ρ a c R⁴ / I_b ≈ 8（英文维基 Lock number：典型 8 上下）→ 每片桨 I_b = ρ a c R⁴ / 8，再加一成半桨毂、传动、尾桨。
+--     地面慢车：发动机只给额定功率的 5% 上下，旋翼停在六七成转速（平桨距的型阻功率跟转速三次方成正比，在那儿平衡）；
+--     推到飞行状态：发动机功率按加速性拉上来，转速按上面的方程追到 100%——开始快、越接近越慢（阻力矩涨得快），重的旋翼慢；
+--     熄火：功率没了，下降的气流从下往上穿过桨盘带着它转（自转），放总距保转速、落地前拉总距用旋翼的动能缓冲
+--
+--   用法：HP.params(d)（d 是 AirDefs 的型号表）→ 这一型的物理参数（算一次存着）；HP.new(P) → 状态；HP.step(P, S, U, dt) → 这一步的受力；
+--     HP.colFor(P, S, U, T) → 要这么大拉力总距杆放哪；HP.mass(P, …) → 现在多重；HP.perf(P) → 算出来的性能（资料卡、测试、AirDefs 的 vMax / climb）
+local HP = {}
+
+HP.M = 2.8          -- 1 米多少格（AirDefs 载入时改成 AirDefs.M）
+local G0 = 9.80665
+local RHO0 = 1.225
+local A_LIFT = 5.73   -- 翼型升力线斜率（每弧度）
+local KAPPA = 1.15    -- 诱导功率修正（桨尖损失、入流不均匀）
+local CD0 = 0.010     -- 桨叶型阻系数（κ 1.15、C_d0 0.010：悬停效率 0.6～0.7，英文维基 Helicopter rotor 说典型的 0.6 上下）
+local K_MU = 4.65     -- 型阻功率随前进比：× (1 + K μ²)
+local ETA = 0.95      -- 传动效率（主减、附件）
+local LOCK = 8        -- 洛克数
+local CTS_MAX = 0.16  -- 桨叶失速：C_T / σ 上限（悬停）
+local TAU_VI = 0.18   -- 诱导速度跟上拉力变化的时间（动态入流）
+HP.K = { KAPPA = KAPPA, CD0 = CD0, ETA = ETA, LOCK = LOCK, CTS_MAX = CTS_MAX }
+
+local sqrt, abs, max, min, pi = math.sqrt, math.abs, math.max, math.min, math.pi
+local function clamp(x, a, b) return (x < a) and a or ((x > b) and b or x) end
+local function smooth01(x)
+  x = clamp(x, 0, 1)
+  return x * x * (3 - 2 * x)
+end
+
+---------------------------------------------------------------- 公开数据
+-- 出处（2026-12-01 读的）：英文维基各型条目的 Specifications、德文维基各型条目的「Technische Daten」（两边不一样的取跟这个型号对得上的那个）。
+--   m0 空重 kg；mN 正常起飞重量 kg（没查到的 = 空重 + 0.55 ×（最大 − 空重），标 est）；mMax 最大起飞重量 kg；fuel 机内油 kg（升 × 0.8；est = 估的）；
+--   eng 发动机台数、kW 每台起飞功率；xms 主减速器 / 平功率限制 kW（公开查得到的才写；没写的双发 / 三发按总功率的 0.82、单发 0.9——
+--     多发直升机的主减都按「坏一台还能飞」留了余量：AH-64A 0.84、UH-60L 0.90、CH-47F 0.79、AH-1W 0.60、UH-1N 0.69）；
+--   flat：发动机的起飞功率能保持到海拔多少米（苏俄的高原型 TV3-117VM / VMA 到 3600 米；没写 = 从海平面起就随空气密度降）；
+--   vmax 最大平飞 km/h（没写的用 AirDefs 的 vMax：那也是照真机写的）；roc 公开的爬升率 m/s、ceil 升限 m、hoge / hige 悬停升限 m（只拿来对照，不参与计算）；
+--   R 旋翼半径 m、rpm 转速（只有模型的旋翼跟真机差得多的才写，别的用 AirDefs 的）；crew 机组人数（每人 90 kg）
+local DATA = {
+  -- 美国
+  ah64a = { m0 = 5165, mN = 6552, mMax = 9525, fuel = 1140, eng = 2, kW = 1260, xms = 2109, vmax = 293, roc = 12.7, ceil = 6400 },   -- T700-GE-701；主减 2828 轴马力
+  ah64d = { m0 = 5352, mN = 7480, mMax = 10433, fuel = 1140, eng = 2, kW = 1409, xms = 2109, vmax = 265, roc = 7.5, ceil = 5915 },   -- T700-GE-701C；带长弓雷达
+  ah64dj = { like = "ah64d" },
+  ah64e = { m0 = 5352, mN = 7480, mMax = 10433, fuel = 1140, eng = 2, kW = 1487, xms = 2535, vmax = 293, ceil = 6100, est = true },   -- T700-GE-701D；改进传动 3400 轴马力（空重按 D 型）
+  uh60 = { m0 = 5224, mN = 7700, mMax = 9980, fuel = 1090, eng = 2, kW = 1409, xms = 2535, vmax = 296, roc = 11.43, ceil = 5840, crew = 3 },   -- UH-60L，T700-GE-701C，主减 3400 轴马力
+  uh60ja = { like = "uh60", kW = 1342 },                                                                                               -- T700-IHI-401C
+  mh60l = { like = "uh60", mN = 8300 },
+  ch47 = { m0 = 11148, mN = 16500, mMax = 22680, fuel = 3100, eng = 2, kW = 3529, xms = 5593, vmax = 310, roc = 7.73, ceil = 6100, crew = 3, est = true },   -- CH-47F，T55-GA-714A，主减 7500 轴马力
+  ch47j = { like = "ch47", m0 = 10185, kW = 2796 },                                                                                    -- 同 CH-47D，T55-712
+  ah1w = { m0 = 4656, mN = 5900, mMax = 6690, fuel = 920, eng = 2, kW = 1260, xms = 1515, roc = 8.2, ceil = 3700, hoge = 915, est = true },   -- T700-GE-401；主减 2032 轴马力
+  ah1z = { m0 = 5579, mN = 7000, mMax = 8391, fuel = 1250, eng = 2, kW = 1340, roc = 14.2, ceil = 6100, est = true },                   -- T700-GE-401C
+  ah1s = { m0 = 2993, mN = 4300, mMax = 4536, fuel = 780, eng = 1, kW = 1342, xms = 962, vmax = 230, roc = 8.2, ceil = 3720, est = true },   -- T53-L-703，平功率 1290 轴马力；挂陶式 227 km/h
+  uh1n = { m0 = 2722, mN = 4300, mMax = 4763, fuel = 650, eng = 2, kW = 671, xms = 930, vmax = 240, roc = 8.92, ceil = 5300, crew = 3, est = true },   -- PT6T-3 双发并车，平功率 1250 轴马力
+  oh58d = { m0 = 1492, mN = 2300, mMax = 2495, fuel = 340, eng = 1, kW = 485, vmax = 241, roc = 8.13, ceil = 4570, est = true },        -- T703-AD-700
+  rah66 = { m0 = 4218, mN = 5601, mMax = 7896, fuel = 870, eng = 2, kW = 1166, vmax = 324, roc = 7.2, ceil = 4570 },                    -- T800-LHT-801
+  -- 苏 / 俄
+  mi24 = { m0 = 8400, mN = 10900, mMax = 11500, fuel = 1700, eng = 2, kW = 1619, xms = 3238, flat = 2200, vmax = 335, roc = 12.5, ceil = 4500 },   -- 米-24D / V，TV3-117V
+  mi28 = { m0 = 7890, mN = 10500, mMax = 11700, fuel = 1500, eng = 2, kW = 1636, xms = 3272, flat = 3600, vmax = 320, roc = 13.6, ceil = 5700, hoge = 3600 },   -- 米-28N，TV3-117VMA
+  ka52 = { m0 = 7700, mN = 10400, mMax = 10800, fuel = 1450, eng = 2, kW = 1800, xms = 3600, flat = 2500, vmax = 310, roc = 12, ceil = 5500, hoge = 4000 },    -- VK-2500
+  ka58 = { like = "ka52" },                                                                                                            -- 没有公开数据（概念机）：照卡-52
+  mi8 = { m0 = 7100, mN = 11100, mMax = 13000, fuel = 1700, eng = 2, kW = 1454, xms = 2908, vmax = 250, ceil = 5000, crew = 3 },         -- 米-8MT，TV3-117MT
+  mi171 = { m0 = 7489, mN = 11100, mMax = 13000, fuel = 1700, eng = 2, kW = 1640, xms = 3280, flat = 3600, vmax = 250, roc = 8, ceil = 6000, hoge = 4000, crew = 3 },   -- TV3-117VM
+  -- 欧洲 / 日本
+  tiger = { m0 = 3060, mN = 4860, mMax = 6100, fuel = 1080, eng = 2, kW = 958, vmax = 290, roc = 10.7, ceil = 4000 },                   -- 虎 UHT，MTR390-2C
+  nh90 = { m0 = 6400, mN = 9100, mMax = 10600, fuel = 1900, eng = 2, kW = 1788, vmax = 300, roc = 11, ceil = 6000, hige = 2960, hoge = 2355, crew = 3, est = true },   -- RTM322-01/9
+  oh1 = { m0 = 2450, mN = 3500, mMax = 4000, fuel = 800, eng = 2, kW = 660, vmax = 278, ceil = 4880, est = true },                      -- TS1-M-10
+  -- 中国
+  z8 = { m0 = 7550, mN = 10500, mMax = 12075, fuel = 3180, eng = 3, kW = 1140, vmax = 275, roc = 5, ceil = 3100, hige = 1950, crew = 3, est = true },   -- 超黄蜂的路子，涡轴-6
+  z9w = { m0 = 2050, mN = 3300, mMax = 4100, fuel = 900, eng = 2, kW = 632, ceil = 4500, hige = 2600, hoge = 1600, est = true },        -- 直-9B 的数（武装型挂架阻力大，速度用型号表的）
+  z9wa = { like = "z9w" },
+  z10 = { m0 = 5100, mN = 5540, mMax = 7200, fuel = 950, eng = 2, kW = 1200, roc = 12, ceil = 6400, est = true },                       -- 涡轴-9C
+  z10w = { like = "z10" },
+  z20 = { m0 = 5000, mN = 7750, mMax = 10000, fuel = 1100, eng = 2, kW = 1600, vmax = 300, roc = 7.1, ceil = 6000, crew = 3, est = true },   -- 涡轴-10；公开的 360 km/h 多半是极限速度（巡航 290）
+  z21 = { m0 = 6200, mN = 8200, mMax = 10000, fuel = 1100, eng = 2, kW = 1600, R = 8.0, rpm = 258, est = true },                                  -- 没有公开数据：按直-20 的动力、旋翼系统估
+}
+HP.DATA = DATA
+-- 挂的东西多重（kg，每枚 / 每发，含挂架、发射筒摊的那份；公开的弹重）
+local STORE_KG = { agm114 = 60, akd10 = 60, ataka = 62, shturm = 46, vikhr = 59, hot3 = 45, tow = 35, hj8 = 38,
+  aim92 = 16, igla = 18, ty90 = 25, type91 = 17, r60 = 60, aim9l = 105, aim9x = 105,
+  hydra = 12.3, hydra7 = 12.7, ffar = 11.5, s8 = 18.8, fl90 = 20, fab500 = 500, tk230 = 760, tkh = 400 }
+local AMMO_KG = { m230 = 0.35, m230e = 0.35, m197 = 0.26, xm301 = 0.26, a42 = 0.85, zh23 = 0.34, yakb = 0.13, m296 = 0.12, m134 = 0.027 }
+HP.STORE_KG = STORE_KG
+
+local function dataOf(id, seen)
+  local e = DATA[id]
+  if not e then return nil end
+  if e.like and not (seen and seen[id]) then
+    seen = seen or {}
+    seen[id] = true
+    local b = dataOf(e.like, seen) or {}
+    local t = {}
+    for k, v in pairs(b) do t[k] = v end
+    for k, v in pairs(e) do if k ~= "like" then t[k] = v end end
+    return t
+  end
+  return e
+end
+HP.dataOf = dataOf
+
+---------------------------------------------------------------- 大气、发动机
+-- 国际标准大气的密度（kg/m³），h 海拔（米）
+function HP.rho(h)
+  h = clamp(h or 0, -500, 11000)
+  return RHO0 * (1 - 2.25577e-5 * h) ^ 4.2559
+end
+-- 可用功率（瓦，发动机输出）：发动机功率随空气密度降，主减速器限制是平的（低空被它卡着，高了才是发动机不够）。engK：受伤 / 单发剩几成
+function HP.avail(P, h, engK)
+  local p = P.pEng * P.kFlat * (HP.rho(h) / RHO0)
+  if p > P.pXms then p = P.pXms end
+  return p * (engK or 1)
+end
+
+---------------------------------------------------------------- 入流（动量理论）
+-- 给定拉力 T（牛）、密度、桨盘面积、沿桨轴的速度 vn（顺着拉力方向走为正 = 空气从上往下穿）、桨盘平面内的速度 vt → 诱导速度 v_i、悬停诱导速度 v_h
+local function inflow(T, rho, A, vn, vt, vi0)
+  if T <= 1 then return 0, 0 end
+  local vh = sqrt(T / (2 * rho * A))
+  local vi = (vi0 and vi0 > 0.05 * vh) and vi0 or vh
+  for _ = 1, 14 do
+    local den = sqrt(vt * vt + (vn + vi) * (vn + vi))
+    local nv = vh * vh / max(den, 0.12 * vh)
+    vi = vi + 0.5 * (nv - vi)
+  end
+  local x = vn / vh
+  if x < 0 then   -- 下降：桨盘平面内速度小的时候（接近垂直下降）动量理论不成立，用实测拟合（涡环 / 湍流尾迹 / 风车刹车）
+    local va
+    if x > -2 then
+      va = vh * (1 + x * (-1.125 + x * (-1.372 + x * (-1.718 + x * -0.655))))
+    else
+      va = -vn / 2 - sqrt(max(0, vn * vn / 4 - vh * vh))
+    end
+    local w = smooth01((vt / vh - 0.3) / 0.9)
+    vi = va + (vi - va) * w
+  end
+  return vi, vh
+end
+HP.inflow = inflow
+-- 地效：诱导速度乘几（z 桨毂离地高，米）
+local function groundK(R, z, vt, vi)
+  if not z or z > 4 * R then return 1 end
+  local q = R / (4 * max(z, 0.5 * R))
+  local sp = (vi > 0.1) and (vt / vi) or 100
+  return 1 - q * q / (1 + sp * sp)
+end
+HP.groundK = groundK
+
+---------------------------------------------------------------- 每型的物理参数
+local cache = setmetatable({}, { __mode = "k" })
+local function rotorOf(r, M)
+  if not r then return nil end
+  local hub = r.hub
+  return { R = (r.r or 20) / M, Nb = r.blades or 4, rpm = r.rpm or 250, c = r.chord and (r.chord / M) or nil, dir = r.dir or 1,
+    x = hub and hub.X / M or 0, y = hub and hub.Y / M or 0, z = hub and hub.Z / M or 0 }
+end
+function HP.params(d)
+  local P = cache[d]
+  if P then return P end
+  local M = HP.M
+  local D = dataOf(d.id or "") or {}
+  local r1, r2, tr = rotorOf(d.rotor, M), rotorOf(d.rotor2, M), rotorOf(d.tail, M)
+  r1 = r1 or { R = 7, Nb = 4, rpm = 280, dir = 1, x = 0, y = 2, z = 0 }
+  P = { id = d.id, data = D }
+  P.R = D.R or r1.R
+  P.Nb = r1.Nb
+  P.Om = (D.rpm or r1.rpm) * 2 * pi / 60
+  P.vtip = P.Om * P.R
+  P.dir = r1.dir   -- 1 俯视逆时针（机身的反扭矩往右转）、−1 顺时针
+  P.A = pi * P.R * P.R
+  local c = r1.c or (0.065 * P.R)
+  P.sig = P.Nb * c / (pi * P.R)
+  -- 型号表里的弦长是照模型量的，有的偏宽：按桨叶载荷核一下——正常起飞重量时 C_T/σ 在 0.075 上下（UH-60 0.073、米-24 0.074、AH-64 0.069），
+  --   差出四分之一以上的用这个规矩算的实度（OH-58D 的模型桨叶宽了三成）
+  do
+    local mN = D.mN or ((D.m0 or 5000) + 0.55 * ((D.mMax or 9000) - (D.m0 or 5000)))
+    local n = d.rotor2 and 2 or 1
+    local sRule = mN * G0 / (0.075 * RHO0 * P.A * n * P.vtip * P.vtip)
+    if abs(P.sig - sRule) > 0.25 * sRule then
+      P.sig = sRule
+      c = sRule * pi * P.R / P.Nb
+    end
+  end
+  P.kInd = KAPPA
+  P.layout = "single"
+  if r2 then
+    local sep = sqrt((r2.x - r1.x) ^ 2 + (r2.z - r1.z) ^ 2)
+    if sep < 0.5 * P.R then
+      -- 共轴：两副旋翼叠在一个桨盘上分担拉力——实度翻倍；上下有间距，诱导功率比「一个桨盘」省一成（干扰系数 1.28 / √2）
+      P.layout = "coax"
+      P.sig = P.sig * 2
+      P.kInd = KAPPA * 0.905
+    else
+      -- 纵列：两个桨盘（重叠三成多：干扰多费一成四；前飞时后旋翼在前旋翼的尾流里，多费更多）
+      P.layout = "tandem"
+      P.A = P.A * 2
+      P.kInd = KAPPA * 1.14
+      P.kIndFF = KAPPA * 1.38
+      P.sep = sep
+    end
+  end
+  P.hubY = r1.y   -- 桨毂比机身原点高多少（地效算离地高）
+  -- 重量、动力
+  P.m0 = D.m0 or 5000
+  P.mMax = D.mMax or (P.m0 * 1.8)
+  P.mN = D.mN or (P.m0 + 0.55 * (P.mMax - P.m0))
+  P.fuel = D.fuel or (0.12 * P.mMax)
+  P.crew = (D.crew or 2) * 90
+  P.pEng = (D.eng or 2) * (D.kW or 1200) * 1000
+  P.pXms = D.xms and D.xms * 1000 or (P.pEng * (((D.eng or 2) >= 2) and 0.82 or 0.9))
+  P.kFlat = D.flat and (RHO0 / HP.rho(D.flat)) or 1   -- 起飞功率保持到 flat 米：发动机的热力功率比额定的高这么多
+  -- 旋翼转动惯量（洛克数）：每片 I_b = ρ a c R⁴ / γ；整个转动系统再加一成半
+  P.Irot = 1.15 * P.Nb * RHO0 * A_LIFT * c * P.R ^ 4 / LOCK * ((P.layout == "single") and 1 or 2)
+  -- 总距范围：0（零拉力）～ 悬停时拉到桨叶失速那个拉力要的桨距再多一成
+  local ctMax = CTS_MAX * P.sig
+  P.th0, P.th1 = 0, 1.1 * 3 * (2 * ctMax / (P.sig * A_LIFT) + sqrt(ctMax / 2) / 2)
+  -- 尾桨
+  if P.layout == "single" and tr then
+    local T = { R = tr.R, Nb = tr.Nb, Om = tr.rpm * 2 * pi / 60 }
+    T.fen = T.Nb >= 7   -- 涵道尾桨（七片以上的小风扇）
+    T.A = pi * T.R * T.R * (T.fen and 2 or 1)   -- 涵道：等效面积按 2 倍
+    T.sig = T.fen and min(0.55, T.Nb * 0.16 * T.R / (pi * T.R)) or (T.Nb * (tr.c or 0.18 * T.R) / (pi * T.R))
+    T.l = max(sqrt((tr.x - r1.x) ^ 2 + (tr.z - r1.z) ^ 2), 0.6 * P.R)   -- 力臂：尾桨到旋翼轴
+    P.tail = T
+  end
+  -- 机身：长（转动惯量、垂尾力臂）、迎风 / 垂直 / 侧面阻力面积；下洗打在机身上（带短翼的多一点）
+  P.Lf = (d.L or 44) / M
+  P.kz = 0.18 * P.Lf   -- 偏航回转半径
+  P.lt = P.tail and P.tail.l or (0.45 * P.Lf)
+  P.Sv = 0.03 * pi * P.R * P.R * ((P.layout == "coax") and 1.6 or 1)   -- 垂尾 + 尾梁的侧面积（共轴的是双垂尾）
+  P.dl = d.stub and 0.05 or 0.035
+  P.pAcc = 0.012 * P.pEng   -- 附件、液压、发电
+  -- 迎风阻力面积：按公开的最大平飞速度标定（海平面、正常起飞重量、可用功率用满）
+  P.vmaxPub = (D.vmax and D.vmax / 3.6) or ((d.vMax or 220) / M)
+  P.f = 3
+  P.fy, P.fz = 18, 18
+  local lo, hi = 0.25, 14
+  for _ = 1, 28 do
+    local mid = (lo + hi) / 2
+    P.f = mid
+    P.fy, P.fz = 6 * mid, 6 * mid
+    local need = HP.levelPower(P, P.mN, P.vmaxPub, 0)
+    if need > HP.avail(P, 0) then hi = mid else lo = mid end
+  end
+  P.f = (lo + hi) / 2
+  P.fy, P.fz = 6 * P.f, 6 * P.f
+  P.fCal = lo > 0.26 and hi < 13.9   -- 标定落在范围里（不然公开的速度和功率对不上：用边上的值）
+  -- 地面慢车：发动机给多少功率、旋翼停在几成转速（平桨距时型阻功率 ∝ 转速³）
+  P.pIdle = 0.05 * P.pEng
+  local p0 = RHO0 * P.A * P.vtip ^ 3 * P.sig * CD0 / 8
+  P.p0 = p0
+  P.omIdle = clamp(((P.pIdle * ETA - P.pAcc * 0.5) / (p0 * 1.12)) ^ (1 / 3), 0.5, 0.8)
+  cache[d] = P
+  return P
+end
+
+---------------------------------------------------------------- 重量
+-- 现在多重（kg）：空重 + 机组 + 机内油（fuel 几成）+ 挂着的（load[i] 武器键、stores[i] 还剩几枚）+ 炮弹
+function HP.mass(P, fuelFrac, load, stores, gunId, gunAmmo, defSt)
+  local m = P.m0 + P.crew + P.fuel * clamp(fuelFrac or 1, 0, 1)
+  if load then
+    for i, wid in pairs(load) do
+      if wid then
+        local n = stores and stores[i]
+        if n == nil then n = (defSt and defSt[i] and defSt[i].n and defSt[i].n[wid]) or 1 end
+        m = m + (STORE_KG[wid] or 30) * max(n or 0, 0)
+      end
+    end
+  end
+  if gunId and gunAmmo then m = m + (AMMO_KG[gunId] or 0.2) * max(gunAmmo, 0) end
+  return min(m, P.mMax * 1.08)
+end
+
+---------------------------------------------------------------- 定常飞行的功率（标定、性能表用）
+-- 尾桨这一刻的最大拉力、配平扭矩 Q 要的拉力、吃掉的功率
+local function tailTrim(P, rho, om, Q, V)
+  local T = P.tail
+  if not T then return 0, 0, 0 end
+  local vt = T.Om * om * T.R
+  local qA = rho * (pi * T.R * T.R) * vt * vt
+  local tMax = CTS_MAX * T.sig * qA * (T.fen and 1.6 or 1)
+  -- 垂尾在前飞时分担反扭矩（70 米 / 秒时分担一半）
+  local fin = clamp((V / 70) ^ 2 * 0.5, 0, 0.75)
+  local need = Q * (1 - fin) / T.l
+  local use = clamp(need, -0.35 * tMax, tMax)
+  local vi = inflow(abs(use), rho, T.A, 0, V)
+  local p = abs(use) * KAPPA * 1.08 * vi + rho * (pi * T.R * T.R) * vt ^ 3 * T.sig * CD0 * 1.3 / 8
+  return use, tMax, p, need
+end
+HP.tailTrim = tailTrim
+-- 型阻功率（μ 前进比、桨尖马赫数高了阻力发散）
+local function profileP(P, rho, om, vt)
+  local vtip = P.vtip * om
+  local mu = vt / max(vtip, 1)
+  local mdd = max(0, (vtip + vt) / 340 - 0.85)
+  return rho * P.A * vtip ^ 3 * P.sig * CD0 / 8 * (1 + K_MU * mu * mu) * (1 + 30 * mdd * mdd)
+end
+-- 平飞（或者带爬升率 vc）需用功率（瓦，发动机输出）：m 重量、V 速度（米 / 秒）、h 海拔、z 离地（算地效，不给不算）
+function HP.levelPower(P, m, V, h, vc, z)
+  local rho = HP.rho(h)
+  vc = vc or 0
+  local W = m * G0
+  local Vh = sqrt(max(V * V - vc * vc, 0))   -- 水平分量
+  local q = 0.5 * rho
+  local Dx = q * P.f * Vh * V          -- 迎风阻力的水平分量（近似：阻力沿速度方向）
+  local Dy = q * (P.f * 0.4 + P.fy * 0.6) * abs(vc) * V * ((vc >= 0) and 1 or -1)
+  local wake = 1 / (1 + (Vh / 20) ^ 2)
+  local Tz = (W + Dy) / (1 - P.dl * wake)
+  local T = sqrt(Tz * Tz + Dx * Dx)
+  local sinA = Dx / T
+  local cosA = Tz / T
+  local vn = Vh * sinA + vc * cosA
+  local vt = sqrt(max(V * V - vn * vn, 0))
+  local vi = inflow(T, rho, P.A, vn, vt)
+  if z then vi = vi * groundK(P.R, z, vt, vi) end
+  local kI = P.kIndFF and (P.kInd + (P.kIndFF - P.kInd) * smooth01(vt / 25)) or P.kInd
+  local pMain = T * (vn + kI * vi) + profileP(P, rho, 1, vt)
+  local _, _, pTail = tailTrim(P, rho, 1, pMain / P.Om, V)
+  return (pMain + pTail) / ETA + P.pAcc, T, vi
+end
+-- 算出来的性能（海平面，m 不给按正常起飞重量）：vmax 最大平飞、vy 最快爬升速度、roc 最大爬升率、vroc 垂直爬升率、
+--   hoge / hige 悬停升限（米）、pHover 悬停要用掉可用功率的几成、dl 桨盘载荷 kg/m²
+function HP.perf(P, m)
+  m = m or P.mN
+  local out = { m = m, dl = m / P.A }
+  local av = HP.avail(P, 0)
+  local lo, hi = 5, 140
+  if HP.levelPower(P, m, lo, 0) > av then
+    out.vmax = 0
+  else
+    for _ = 1, 30 do
+      local mid = (lo + hi) / 2
+      if HP.levelPower(P, m, mid, 0) > av then hi = mid else lo = mid end
+    end
+    out.vmax = lo
+  end
+  local best, bv = -99, 0
+  for v = 10, 70, 2 do
+    local a, b = -20, 40
+    for _ = 1, 22 do
+      local mid = (a + b) / 2
+      if HP.levelPower(P, m, sqrt(v * v + mid * mid), 0, mid) > av then b = mid else a = mid end
+    end
+    if a > best then best, bv = a, v end
+  end
+  out.roc, out.vy = best, bv
+  local a, b = -5, 40
+  for _ = 1, 24 do
+    local mid = (a + b) / 2
+    if HP.levelPower(P, m, abs(mid), 0, mid) > av then b = mid else a = mid end
+  end
+  out.vroc = a
+  out.pHover = HP.levelPower(P, m, 0, 0) / av
+  local function ceilOf(z)
+    local l2, h2 = 0, 9000
+    if HP.levelPower(P, m, 0, 0, 0, z) > HP.avail(P, 0) then return 0 end
+    for _ = 1, 26 do
+      local mid = (l2 + h2) / 2
+      if HP.levelPower(P, m, 0, mid, 0, z) > HP.avail(P, mid) then h2 = mid else l2 = mid end
+    end
+    return l2
+  end
+  out.hoge = ceilOf(nil)
+  out.hige = ceilOf(P.hubY + 1.5)
+  return out
+end
+
+---------------------------------------------------------------- 每一步
+-- 状态：om 旋翼转速（相对额定）、vi 诱导速度、pe 发动机这一刻的输出（瓦）、mode "off" / "idle" / "fly"、r 偏航角速度由外面管
+function HP.new(P, mode)
+  mode = mode or "idle"
+  local S = { mode = mode, vi = 0, pe = 0, om = 0 }
+  if mode == "idle" then S.om, S.pe = P.omIdle, P.pIdle
+  elseif mode == "fly" then S.om, S.pe = 1, 0.5 * P.pEng end
+  return S
+end
+-- 要这么大的拉力 T（牛），总距杆（0～1）放哪：照现在的转速、入流反算
+function HP.colFor(P, S, U, T)
+  local rho = HP.rho(U.h)
+  local vtip = max(P.vtip * S.om, 1)
+  local ct = T / (rho * P.A * vtip * vtip)
+  local lam = (U.vn + S.vi) / vtip
+  local mu = U.vt / vtip
+  local th = 3 * (2 * ct / (P.sig * A_LIFT) + lam / 2) / (1 + 1.5 * mu * mu)
+  return clamp((th - P.th0) / (P.th1 - P.th0), 0, 1)
+end
+-- U：m 重量 kg；col 总距杆 0～1；vn 沿桨轴的速度、vt 桨盘平面内的速度（米 / 秒）；V 空速；h 海拔、z 桨毂离地（米）；
+--    r 偏航角速度、rCmd 想要的（弧度 / 秒，往左为正）；vlat 机身往右的速度；engK 发动机剩几成（0 = 熄火）；rotK 旋翼剩几成；tailOut 尾桨没了
+-- 返回（写在 out 里）：T 拉力（牛，沿桨轴，已经扣了下洗打机身那份）、side 尾桨往右推的力（牛）、rdot 偏航角加速度、
+--    preq / pav 需用 / 可用功率、tq 扭矩（需用 ÷ 可用）、om 转速、vi 诱导速度、ttr 尾桨拉力、ttrMax、stall 桨叶失速了
+function HP.step(P, S, U, dt, out)
+  out = out or {}
+  local rho = HP.rho(U.h)
+  local om = S.om
+  local vtip = max(P.vtip * om, 1)
+  local qA = rho * P.A * vtip * vtip
+  local mu = U.vt / vtip
+  -- 拉力（叶素）
+  local th = P.th0 + (P.th1 - P.th0) * clamp(U.col or 0, 0, 1)
+  local lam = (U.vn + S.vi) / vtip
+  local ct = 0.5 * P.sig * A_LIFT * (th / 3 * (1 + 1.5 * mu * mu) - lam / 2)
+  local ctMax = CTS_MAX * P.sig * (1 - 0.6 * min(mu, 0.5))
+  local stall = ct > ctMax
+  ct = clamp(ct, -0.15 * ctMax, ctMax)
+  local T = ct * qA * (U.rotK or 1)
+  -- 诱导速度：动量理论 + 地效，一阶滞后跟上
+  local viT = 0
+  if T > 1 then
+    viT = inflow(T, rho, P.A, U.vn, U.vt, S.vi)
+    viT = viT * groundK(P.R, U.z, U.vt, viT)
+  end
+  S.vi = S.vi + (viT - S.vi) * min(1, dt / TAU_VI)
+  -- 主旋翼功率、扭矩
+  local kI = P.kIndFF and (P.kInd + (P.kIndFF - P.kInd) * smooth01(U.vt / 25)) or P.kInd
+  local pMain = T * (U.vn + kI * S.vi) + profileP(P, rho, om, U.vt)
+  local Q = pMain / max(P.Om * om, 0.25 * P.Om)
+  -- 偏航：反扭矩、尾桨（或者共轴的扭矩差、纵列的横向变距）、垂尾
+  local m = max(U.m or P.mN, 500)
+  local Izz = m * P.kz * P.kz
+  local r = U.r or 0
+  local V = U.V or 0
+  local vfin = (U.vlat or 0) + r * P.lt   -- 垂尾那里往右的速度
+  local nWv = -P.lt * 0.5 * rho * P.Sv * vfin * (1.2 * abs(vfin) + 2.5 * V)   -- 风标力矩（把机头转向来流）
+  local rdotCmd = 4 * ((U.rCmd or 0) - r)
+  local rdot, side, pTail, ttr, ttrMax = 0, 0, 0, 0, 0
+  local T2 = P.tail
+  if T2 then
+    local vtT = T2.Om * om * T2.R
+    local qT = rho * (pi * T2.R * T2.R) * vtT * vtT
+    ttrMax = CTS_MAX * T2.sig * qT * (T2.fen and 1.6 or 1)
+    local cr = 0.25 * T2.sig * A_LIFT * rho * (pi * T2.R * T2.R) * vtT * P.lt * P.lt   -- 尾桨的偏航阻尼
+    local fin = clamp((V / 70) ^ 2 * 0.5, 0, 0.75)
+    local qNet = Q * (1 - fin)
+    local need = (qNet + P.dir * (Izz * rdotCmd + cr * r - nWv)) / P.lt
+    ttr = U.tailOut and 0 or clamp(need, -0.35 * ttrMax, ttrMax)
+    if U.tailOut then cr = 0.15 * cr end
+    rdot = (-P.dir * qNet + P.dir * ttr * P.lt - cr * r + nWv) / Izz
+    side = P.dir * ttr
+    local viTr = inflow(abs(ttr), rho, T2.A, 0, V)
+    pTail = abs(ttr) * KAPPA * 1.08 * viTr + rho * (pi * T2.R * T2.R) * vtT ^ 3 * T2.sig * CD0 * 1.3 / 8
+  else
+    local nMax, c0
+    if P.layout == "coax" then
+      nMax = 0.24 * abs(Q) + 0.5 * rho * V * V * P.Sv * 0.9 * P.lt   -- 上下旋翼扭矩差 + 方向舵
+      c0 = 0.9 * Izz
+    else
+      nMax = 0.11 * max(T, 0) * (P.sep or P.Lf * 0.6) * 0.5 * 2
+      c0 = 1.1 * Izz
+    end
+    local need = Izz * rdotCmd + c0 * r - nWv
+    local n = clamp(need, -nMax, nMax)
+    rdot = (n - c0 * r + nWv) / Izz
+    ttrMax = nMax
+  end
+  -- 发动机、旋翼转速
+  local engK = U.engK or 1
+  local pav = (S.mode == "off") and 0 or HP.avail(P, U.h, engK)
+  local preq = (pMain + pTail) / ETA + P.pAcc
+  local want
+  if S.mode == "fly" and engK > 0 then
+    -- 调速器：维持 100% 转速——照现在吃掉的功率给，转速低了多给
+    want = clamp(preq + P.Irot * P.Om * P.Om * (1 - om) / 0.45, 0, pav)
+  elseif S.mode == "idle" and engK > 0 then
+    want = min(P.pIdle, pav)
+  else
+    want = 0
+  end
+  -- 发动机的加速性：从慢车到最大功率大约 3 秒；收油快
+  local up = P.pEng / 3.0 * dt
+  if want > S.pe then S.pe = min(want, S.pe + up) else S.pe = max(want, S.pe - 2.5 * up) end
+  local pNet = S.pe * ETA - (S.pe > 0 and P.pAcc or 0) - pMain - pTail   -- 剩下的拿去加速旋翼（负的：旋翼在减速 / 靠气流带着转）
+  local omd = pNet / (P.Irot * P.Om * P.Om * max(om, 0.05))
+  S.om = clamp(om + omd * dt, 0, 1.12)
+  out.T = T * (1 - P.dl / (1 + (U.vt / 20) ^ 2))
+  out.side, out.rdot = side, rdot
+  out.preq, out.pav, out.tq = preq, pav, (pav > 1) and (preq / pav) or 0
+  out.om, out.vi, out.ttr, out.ttrMax, out.stall, out.Q, out.pe = S.om, S.vi, ttr, ttrMax, stall, Q, S.pe
+  return out
+end
+-- 机身阻力（牛，机体坐标：vx 往前、vy 往上、vz 往右的速度，米 / 秒）
+function HP.drag(P, h, vx, vy, vz)
+  local q = 0.5 * HP.rho(h) * sqrt(vx * vx + vy * vy + vz * vz)
+  return -q * P.f * vx, -q * P.fy * vy, -q * P.fz * vz
+end
+
+return HP
