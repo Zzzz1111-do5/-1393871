@@ -932,8 +932,9 @@ function Fly.init(G)
     W.txt = function(name, size, col, ax, align)
       local l = ui.label(W.layer, "", UDim2.fromOffset(240, size + 8), nil, size, col or GRN, Enum.Font.RobotoMono, Vector2.new(ax or 0.5, 0.5), align)
       l.Name, l.ZIndex = name, 12
-      pcall(function() l.FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Medium) end)
-      l.TextStrokeTransparency, l.TextStrokeColor3 = 0.72, RGB(0, 14, 0)
+      -- 12-02 用户「吊舱那个字为什么要加瞄边呢 瘦瘦的白色的字就行」：细体、不描边
+      pcall(function() l.FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Light) end)
+      l.TextStrokeTransparency = 1
       return l
     end
     for i = 1, 4 do W.lines["out" .. i] = W.ln("PodCrossOut") end
@@ -1002,8 +1003,8 @@ function Fly.init(G)
     W.info = {}
     -- 左边一列：节流阀、速度、高度，空半行，选着的武器（空对地 6 KD-88 这样）、热焰弹、干扰箔（两张截图合起来）
     for i, k in ipairs({ "thr", "spd", "alt", "wpn", "flr", "chf" }) do
-      W.info[k] = { cap = W.txt("PodInfoCap", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left),
-        val = W.txt("PodInfoVal", MOB and 12 or 16, RGB(225, 228, 224), 0, Enum.TextXAlignment.Left), row = i + ((i >= 4) and 0.55 or 0) }
+      W.info[k] = { cap = W.txt("PodInfoCap", MOB and 12 or 16, RGB(242, 242, 240), 0, Enum.TextXAlignment.Left),
+        val = W.txt("PodInfoVal", MOB and 12 or 16, RGB(242, 242, 240), 0, Enum.TextXAlignment.Left), row = i + ((i >= 4) and 0.55 or 0) }
     end
     W.info.thr.cap.Text, W.info.spd.cap.Text, W.info.alt.cap.Text = G.L("节流阀", "Throttle"), G.L("速度", "Speed"), G.L("高度", "Altitude")
     W.info.flr.cap.Text, W.info.chf.cap.Text = G.L("热焰弹", "Flares"), G.L("干扰箔", "Chaff")
@@ -3454,7 +3455,7 @@ function Fly.init(G)
       end
       local thr = st.thrE or st.thr or 0
       if thr > 100.5 then I.thr.val.Text, I.thr.val.TextColor3 = G.L("加力", "WEP"), RGB(255, 84, 70)
-      else I.thr.val.Text, I.thr.val.TextColor3 = string.format("%d %%", math.floor(thr + 0.5)), RGB(225, 228, 224) end
+      else I.thr.val.Text, I.thr.val.TextColor3 = string.format("%d %%", math.floor(thr + 0.5)), RGB(242, 242, 240) end
       I.spd.val.Text = string.format("%d km/h", math.floor((st.spd or 0) / AD.M * 3.6 + 0.5))
       I.alt.val.Text = string.format(G.L("%d 米", "%d m"), math.floor(pos.Y / AD.M + 0.5))
       I.flr.val.Text = tostring(st.flares or 0)
