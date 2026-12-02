@@ -1501,3 +1501,14 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     现在 Python 脚本补上了；**打包后用 `skel.py` 那样把非脚本的结构和上一个 Lune 打的包比一下**（第三十七包 ca3221d~1），这次比出来只差 Terrain 这一项
   - 屏幕提示：`World.lua` 读到 `T.SmoothVoxelsUpgraded == true` 设 workspace 属性 `TerrainSVU`；开服前起伏块平均一块 > 1.5 s 设 `TerrainSlowMs`；
     `Client/Perf.lua` 的地形提示（TerrainNote）有这两个时先写怎么改。沙漠图没有 FillBlock，原来那条按 FillBlock 计时的警告从不触发
+- **G 第五十一包（12-02 傍晚）**
+  - 击中 / 击毁音效：`SoundLib` 新键 hitBody / hitTink / headTing / killBoom / killSub / killClang / killRing / killTing / coins（每层 eq / echo 写在 SoundLib，`Fx.realCut` 现在带出 `cfg.eq / cfg.echo`）；
+    `KillFx.lua` 拼层：`hitSnd`（45 ms 内只响一次、160 ms 内连着 ×0.7）、`killSnd(heavy)`（vkill / fkill 重的，步兵轻的）、`G.streakSnd`、`coinSnd`；载上的少于要的层数退回老的
+    `SND.hit / SFX.killConfirm / streak / coinSparkle`。`Fx` 的 SFXREAL.headshot → headTing。`AirAudio` 的 hit / kill 有 KillFx 时不再叠（`G.hitMarker` 先调 KillFx）。
+    选录音：下载 Ogg、量包络 / 起音 / 频段 / 泛音（铁砧 3203 Hz、工字钢 1144 / 1555 / 2080 Hz；killTing 0.728 倍 = 工字钢主音的五度，连杀 ×1.336 / ×1.667 = 八度、大十度）。测试 `killfx.lua` ④
+  - 防空雷达屏：**Roblox 的 `GuiObject.Rotation` 绕元素自己的中心转、不绕 AnchorPoint**——原来 AnchorPoint (0.5, 1) 放圆心再转的线（扫描线、辐条、扇面）全是错的，
+    `hud_render.py` 一直是按中心转的、截图里也看得出来。现在 `seg(f, b, r0, r1)` 先把中点摆到「圆心 + 方向 × (r0 + r1) / 2」再转；界面元素放一张表 `SC`（AaFcs.init 的局部变量快到上限）。
+    电源 `power(o, rd)`：off / boot / on / none。服务器 `G.ACT.gRadar` 开机先写 `RadarBoot`（预热秒数）再写 `RadarOn = false`，`task.delay(boot)` 后 `RadarOn = true`（`e.radarTok` 防作废的预热写回）；
+    客户端进度自己从 `setPower(true)` / 第一次看到 RadarBoot 计时——**别用 `GetServerTimeNow`：模拟器里它的整数部分是真实时钟、不跟模拟时间走**。
+    首次坐进（RadarOn、RadarBoot 都没写）客户端自动 `setPower(true)`。`GroundRadars` 加 `boot / short`。测试 `wtaa.lua`（战雷式匹配出击，原来的雷达测试都是老据点模式）；
+    `hud_render.py` 渐变元素也会转。`pantsir.lua`、`juice.lua` 在这之前就过不了（老据点模式步兵上车、守方出生），和这次无关
