@@ -2875,6 +2875,125 @@ function Fx.init(G)
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
     FL.ignite(s)
   end
+  -- 远处也看得见的导弹（12-03 用户「吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」）：尾焰、尾烟都是粒子，离镜头一千格上下引擎就不画了
+  --   （见 VfxLib 开头的说明）——吊舱里看几公里外的导弹只剩一个不到几个像素的弹体。这里给每枚导弹加三样不靠粒子的东西：
+  --   · 喷口亮点：一个一直朝着镜头的小圆点（BillboardGui，同坦克炮弹的曳光管），发动机烧着才亮；大小按尾焰在屏幕上该有多大算
+  --     （吊舱放大了跟着变大），最小 4 个像素、最大 26；离镜头 500 格以内不画（近处有粒子的尾焰）
+  --   · 烟线：一条很细很淡的带子（Trail）跟在弹后面，近处埋在粒子烟里看不出来，远处粒子没了就剩它——几公里外看正好是一道细烟；
+  --     粗细、留多久按这型弹的烟（低烟 3 秒、一般 8 秒、浓烟 12 秒）；发动机关了不再拖，已经拖出去的自己淡完
+  --   · 弹尾信标（陶式的氙灯、苏式 / 欧式指令弹的曳光管）：从后面 60° 以内看得见的一个小亮点，发动机烧完了照样亮到弹没了为止
+  local FARM = {}
+  local FAR_TRAIL = { low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
+  local function farDot(parent, col, core)
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "FarDot"
+    bb.Size = UDim2.fromOffset(6, 6)
+    bb.LightInfluence = 0
+    bb.AlwaysOnTop = false
+    bb.MaxDistance = 40000
+    pcall(function() bb.Brightness = 3 end)
+    bb.Adornee = parent
+    bb.Enabled = false
+    local f = Instance.new("Frame")
+    f.AnchorPoint = Vector2.new(0.5, 0.5)
+    f.Position = UDim2.fromScale(0.5, 0.5)
+    f.Size = UDim2.fromScale(1, 1)
+    f.BackgroundColor3 = col
+    f.BackgroundTransparency = 0.25
+    f.BorderSizePixel = 0
+    local cr = Instance.new("UICorner")
+    cr.CornerRadius = UDim.new(0.5, 0)
+    cr.Parent = f
+    local c2 = f:Clone()
+    c2.Size = UDim2.fromScale(0.5, 0.5)
+    c2.BackgroundColor3 = core
+    c2.BackgroundTransparency = 0
+    c2.Parent = f
+    f.Parent = bb
+    bb.Parent = parent
+    return bb
+  end
+  function FARM.attach(s, glow, aw, fp)
+    local F = { d = math.max(0.35, (aw and aw.shape and aw.shape.d) or 0.6) }
+    F.flame = farDot(glow, RGB(255, 176, 96), RGB(255, 244, 224))
+    if fp and fp.beacon then
+      F.beacon = farDot(glow, (fp.beacon == "xenon") and RGB(210, 226, 255) or RGB(255, 96, 60), RGB(255, 244, 232))
+      F.beacon.Name = "Beacon"
+      F.beaconKind = fp.beacon
+    end
+    -- 烟线：挂在一个跟着弹走的空零件上（弹没了它留在原地，带子自己淡完）
+    local cls = FAR_TRAIL[AD.smokeOf and AD.smokeOf(aw, 0) or "med"] or FAR_TRAIL.med
+    local tp = part(BALL, V(0.2, 0.2, 0.2), glow.CFrame, RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
+    tp.Name = "MslFarTrail"
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Position, a1.Position = V(0, cls[1] / 2, 0), V(0, -cls[1] / 2, 0)
+    a0.Parent, a1.Parent = tp, tp
+    local tr = Instance.new("Trail")
+    tr.Attachment0, tr.Attachment1 = a0, a1
+    tr.Lifetime = cls[2]
+    tr.MinLength = 2
+    tr.FaceCamera = true
+    tr.LightEmission, tr.LightInfluence = 0, 1
+    tr.Color = ColorSequence.new(RGB(226, 226, 222))
+    tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, cls[3]), NumberSequenceKeypoint.new(0.6, cls[3] + (1 - cls[3]) * 0.5), NumberSequenceKeypoint.new(1, 1) })
+    tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 2.4) })
+    tr.Enabled = false
+    tr.Parent = tp
+    F.trailP, F.trail = tp, tr
+    s.far = F
+  end
+  function FARM.step(s, burning, camP, pxA)
+    local F = s.far
+    local gp = s.glow and s.glow.Position or s.p
+    local to = gp - camP
+    local dist = to.Magnitude
+    -- 喷口亮点
+    local on = burning and dist > 500
+    if F.flameOn ~= on then
+      F.flameOn = on
+      F.flame.Enabled = on
+    end
+    if on then
+      local px = math.clamp(math.floor(F.d * 5 / math.max(dist * pxA, 1e-6) + 0.5), 4, 26)
+      if px ~= F.flamePx then
+        F.flamePx = px
+        F.flame.Size = UDim2.fromOffset(px, px)
+      end
+    end
+    -- 弹尾信标：从弹的后半球（60° 以内）才看得见
+    if F.beacon then
+      local vis = dist > 60 and s.v.Magnitude > 1 and (-to.Unit):Dot(-s.v.Unit) > 0.5
+      if F.beaconKind == "xenon" then vis = vis and (os.clock() * 12) % 1 < 0.6 end   -- 氙灯：一闪一闪
+      if F.beaconOn ~= vis then
+        F.beaconOn = vis
+        F.beacon.Enabled = vis
+      end
+      if vis then
+        local px = math.clamp(math.floor(F.d * 2.2 / math.max(dist * pxA, 1e-6) + 0.5), 3, 12)
+        if px ~= F.beaconPx then
+          F.beaconPx = px
+          F.beacon.Size = UDim2.fromOffset(px, px)
+        end
+      end
+    end
+    -- 烟线
+    if F.trailP then
+      F.trailP.CFrame = s.glow and s.glow.CFrame or CFrame.new(s.p)
+      if F.trailOn ~= burning then
+        F.trailOn = burning
+        F.trail.Enabled = burning
+      end
+    end
+  end
+  function FARM.stop(s)
+    local F = s.far
+    if F and F.trailP then
+      F.trail.Enabled = false
+      Debris:AddItem(F.trailP, F.trail.Lifetime + 0.3)
+    end
+    s.far = nil
+  end
+  G.fxFarMsl = FARM   -- 测试用
   -- 车载反坦克导弹（VehDefs 的 kornet、konkurs、tow1……，机载武器表里没有）：借外形最像的机载型号画（XrRound.ATGM_LIKE，同 X 光回放）
   local XRm = nil
   do
@@ -2909,9 +3028,17 @@ function Fx.init(G)
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
-        -- 绕纵轴顺时针转着飞（从后面看）：指令 / 驾束制导的反坦克弹（突击、攻击、旋风……，用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
-        --   一秒两圈多；12-03 用户「目前导弹飞起来应该要能顺时针旋转吧」：别的导弹也转，慢一点（一秒一圈多）；炸弹不转
-        spin = (kind == "missile") and (((aw.guide == "cmd" or aw.beam == true) and 15) or 8) or nil, roll = 0 }
+        -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
+        --   红箭-8 / 73、米兰、HOT、毒刺、针）照各自的转速转（从后面看顺时针）；滚转稳定的（响尾蛇、雷达弹、地狱火、陶式……）不转；炸弹不转
+        spin = nil, roll = 0 }
+      do
+        local fs = flying[e.id]
+        local fp = AD.flightOf(e.w, aw)
+        fs.fp = fp
+        if kind == "missile" and (fp.roll or 0) > 0 then fs.spin = fp.roll * 2 * math.pi end
+        if kind == "missile" and fp.helix then fs.helix, fs.helixPh = fp.helix, math.random() * 2 * math.pi end
+        if kind == "missile" and glow then FARM.attach(fs, glow, aw, fp) end
+      end
       if aw.hyper and glow then   -- 高超音速（惊雷-1）：先掉一下不点火；点火后一大团白热尾焰 + 一条很长的尾迹（速度太快，一颗颗烟球连不起来）
         local fs = flying[e.id]
         fs.hyper, fs.lit = true, false
@@ -3046,6 +3173,7 @@ function Fx.init(G)
         s.trail.Enabled = false
         Debris:AddItem(s.trailP, (s.trail.Lifetime or 1.6) + 0.2)
       end
+      if s.far then FARM.stop(s) end
       flying[id] = nil
     end
   end
@@ -3106,6 +3234,13 @@ function Fx.init(G)
       end
       if s.wm then   -- 按型号拼的弹：整枚一起挪，导弹尾焰烧完就灭、尾烟跟着淡
         local cf = CFrame.lookAt(s.p, s.p + ((s.v.Magnitude > 0.1) and s.v or V(0, -1, 0)))
+        if s.helix and not s.ejUntil then   -- 绕瞄准线打螺旋（滚转弹体的指令 / 驾束弹）：半径从起始慢慢收到稳定值，整枚弹连尾焰、尾烟一起挪
+          local hx = s.helix
+          local th = s.t - (s.ejDur or 0)
+          local r = (hx[2] + (hx[1] - hx[2]) * math.exp(-th / hx[3])) * AD.M * math.min(1, th / 0.35)
+          local ph = s.helixPh + th * hx[4] * 2 * math.pi
+          cf = cf * CFrame.new(math.cos(ph) * r, math.sin(ph) * r, 0)
+        end
         if s.spin then   -- 自转（从后面看顺时针：绕弹轴转负角）
           s.roll = (s.roll + s.spin * dt) % (math.pi * 2)
           cf = cf * CFrame.Angles(0, 0, -s.roll)
@@ -3118,6 +3253,7 @@ function Fx.init(G)
         if s.hyper then burning = s.lit end
         if s.ejUntil then burning = false end   -- 抛射的弹：还没点火
         if not burning and s.roar then stopRoar(s) end
+        if s.far then FARM.step(s, burning, camP, pxA) end
         if s.glow then
           s.glow.CFrame = cf * CFrame.new(0, 0, s.half + (s.hyper and 2.5 or 0.5))
           if s.flame then FL.on(s, burning) else s.glow.Transparency = burning and 0 or 1 end

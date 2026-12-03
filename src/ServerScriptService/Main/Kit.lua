@@ -279,10 +279,42 @@ function Kit.init(G)
   -- 激光制导的弹 s 冲着车 t 来（Air.lua guideMissile 每步问）：返回 true 就是导弹丢了目标
   --   指令制导的反坦克弹（陶式、HOT、攻击……）也问：只有「窗帘-1」（TM.EW.shtora，irJam）的红外干扰灯管用——
   --   发射架上的测角仪跟着弹尾的红外灯修正，干扰灯一晃就跟丢（这一发进到告警距离时掷一次）；激光告警看不到它（没有激光照射）
-  function G.kitLaser(s, t, dt)
+  -- 这辆车的激光告警：改装件（TM.EW）或者型号自带的（VehDefs 的 lws，照战雷资料卡；只告警、不自动打烟幕）
+  local LWS0 = { auto = false, dazzle = 0 }
+  local function lwsOf(t)
     local k = kitOf(t)
-    if not k or not k.ew or not t.alive or not t.root then return false end
-    local W = TM.EW[k.ew]
+    local W = k and k.ew and TM.EW[k.ew] or nil
+    if W then return W end
+    if t and t.def and t.def.lws then return LWS0 end
+    return nil
+  end
+  G.kitLwsOf = lwsOf   -- 测试用
+  -- 被激光照到（12-03 用户「激光制导导弹跟战雷一样 整套机制」；战雷：激光测距、照射、驾束制导一照上告警器就响、报方向）：
+  --   t 被照的车、from 激光从哪来（世界坐标）。同一辆车 2.5 秒报一次；带自动烟幕的改装件 20 秒打一组
+  function G.lwsPing(t, from)
+    if not (t and t.alive and t.root and t.def) then return false end
+    local W = lwsOf(t)
+    if not W then return false end
+    local tn = now()
+    if tn < (t.lwsPingT or 0) then return true end
+    t.lwsPingT = tn + 2.5
+    local az = TM.bearing(t.root.CFrame * CF(0, -t.def.H / 2, 0), 0, from)
+    local D = t.driver
+    if D and D.pl then
+      local oc = math.floor((az + 360) % 360 / 30 + 0.5) % 12
+      G.msg(D.pl, "bad", "kit.lwsWarn", oc == 0 and 12 or oc)
+      G.R.Drive:FireClient(D.pl, { op = "lws", az = az })
+    end
+    if W.auto and G.vehSmoke and tn >= (t.lwsSmokeT or 0) then
+      t.lwsSmokeT = tn + 20
+      G.vehSmoke(t)
+    end
+    G.lwsPings = (G.lwsPings or 0) + 1   -- 测试用
+    return true
+  end
+  function G.kitLaser(s, t, dt)
+    if not t.alive or not t.root then return false end
+    local W = lwsOf(t)
     if not W then return false end
     local tp = t.root.CFrame.Position
     if s.w and s.w.guide == "cmd" then

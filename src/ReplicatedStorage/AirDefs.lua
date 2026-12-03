@@ -360,6 +360,51 @@ local MOTOR = {
   pl8 = { smoke = "med", band = "1c" },
   pl5 = { smoke = "med", band = "1" },
 }
+-- 每型导弹 / 火箭弹怎么飞（12-03 用户「你去查询一下每个导弹的轨迹」「吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」「我需要完美还原」）：
+--   roll   弹体自转，转 / 秒。0 = 滚转稳定、不转（响尾蛇靠陀螺舵，雷达弹、地狱火、陶式靠自动驾驶仪 / 滚转陀螺）；
+--          滚转弹体的（一对舵面轮流管俯仰和偏航：便携防空弹、苏式 / 欧式的线导和无线电指令反坦克弹、驾束弹）照真弹的转速；火箭弹靠斜置尾翼转
+--   helix  绕瞄准线打的螺旋 { 起始半径米, 稳定以后的半径米, 收敛时间秒, 每秒几圈 }——滚转弹体的指令 / 驾束弹出筒以后的样子（只画在看得见的弹上，
+--          不改服务器的弹道：一两米的摆动不影响打没打中）
+--   beacon 弹尾信标（瞄准具靠它量弹在哪）："xenon" 陶式的氙灯（一闪一闪的白点）、"flare" 曳光管（橙红的亮点）；驾束弹、自寻的弹没有
+--   wire   拖着导线（只是数据：现在不画线）
+--   loft   抬高弹道（度）：先往目标上方爬、末段压下来（服务器 Air.lua guideMissile）
+--   来源：公开资料（维基百科各型条目、厂家 / 军方手册的公开数据）。标「估」的是查不到确切数、按同类弹和实拍的样子定的——
+--     确切的：9M14「婴儿」8.5 转 / 秒、9M113「竞技」5～7、米兰 12、Mk 66 火箭出管约 10 转 / 秒烧完约 35、毒刺 / 针是滚转弹体（十几转 / 秒）、
+--     地狱火 / 陶式 / 响尾蛇 / 各型雷达弹滚转稳定；估的：突击 / 攻击 / 旋风 / 短号 / 红箭-8 / HOT 的转速、各型螺旋的半径和快慢、AKD-10 的抬高角
+local SAC_S = { roll = 8, helix = { 1.6, 0.35, 2.4, 1.2 }, beacon = "flare" }      -- 9M114 突击：无线电指令、滚转弹体（转速估）
+local SAC_A = { roll = 8, helix = { 1.3, 0.30, 2.2, 1.3 }, beacon = "flare" }      -- 9M120 攻击（同一家，快一点）
+local TOW_F = { roll = 0, beacon = "xenon", wire = true }                           -- 陶式：滚转陀螺稳定、不转；氙灯信标；两根导线
+local SAGGER = { roll = 8.5, helix = { 2.0, 0.5, 3.0, 0.9 }, beacon = "flare", wire = true }   -- 9M14「婴儿」/ 红箭-73：8.5 转 / 秒，手控、晃得厉害
+AirDefs.FLIGHT = {
+  agm114 = { roll = 0, loft = 9 },   -- 地狱火：滚转稳定；发射后爬高、末段压下来（直接瞄准也带抬高）
+  akd10 = { roll = 0, loft = 7 },    -- AKD-10：同地狱火的打法（抬高角估）
+  tow = TOW_F,
+  hj8 = { roll = 6, helix = { 0.9, 0.2, 1.6, 1.4 }, beacon = "flare", wire = true },    -- 红箭-8：滚转弹体、单通道控制（转速估）
+  hot3 = { roll = 9, helix = { 0.5, 0.12, 1.2, 1.5 }, beacon = "flare", wire = true },  -- HOT：同米兰一家，单个燃气舵、弹体滚转（转速估）
+  shturm = SAC_S, ataka = SAC_A,
+  vikhr = { roll = 8, helix = { 1.4, 0.35, 3.0, 1.1 } },   -- 旋风：激光驾束，在光束里绕圈、越飞越收（转速估）
+  aim92 = { roll = 10 }, igla = { roll = 15 }, type91 = { roll = 10 },   -- 便携防空弹改的空空弹：滚转弹体
+  hydra = { roll = 20 }, hydra7 = { roll = 20 },   -- Mk 66 发动机：出管约 10 转 / 秒，烧完约 35
+  s8 = { roll = 22 }, ffar = { roll = 10 }, fl90 = { roll = 15 },   -- 估
+  -- 车载的（VehDefs.W 的键；客户端借机载型号的外形画）
+  tow1 = TOW_F, tow2 = TOW_F,
+  malyutka = SAGGER, hj73 = SAGGER, hj73c = SAGGER, hj73c4 = SAGGER,
+  konkurs = { roll = 6, helix = { 1.0, 0.25, 1.8, 1.3 }, beacon = "flare", wire = true },   -- 9M113「竞技」：5～7 转 / 秒
+  kornet = { roll = 7, helix = { 1.2, 0.3, 2.5, 1.2 } },                                    -- 9M133「短号」：激光驾束（转速估）
+  milan = { roll = 12, helix = { 0.6, 0.15, 1.2, 1.6 }, beacon = "flare", wire = true },    -- 米兰：12 转 / 秒
+  refleks = { roll = 8, helix = { 0.8, 0.2, 1.5, 1.3 } },                                   -- 9M119「反射」：炮射、激光驾束（转速估）
+  sfim92 = { roll = 10 }, sqw2 = { roll = 12 },   -- 毒刺、前卫-2：滚转弹体
+}
+local FLIGHT0 = { roll = 0 }
+-- 这一发的飞法：wid 这枚弹的武器号（车载的是 VehDefs.W 的键）、w 机载武器表（客户端借外形用的那一型，可以不给）
+function AirDefs.flightOf(wid, w)
+  return (wid and AirDefs.FLIGHT[wid]) or (w and w.id and AirDefs.FLIGHT[w.id]) or FLIGHT0
+end
+for wid, f in pairs(AirDefs.FLIGHT) do   -- 抬高角并进武器表（服务器 guideMissile 看 w.loft）
+  local w = AirDefs.W[wid]
+  if w and f.loft then w.loft = f.loft end
+end
+
 -- 12-03 用户「目前投弹……爆炸范围太小」：炸弹的爆炸半径 × 1.6（Mk 82 30 → 48 格约 17 米、Mk 84 48 → 77 格约 27 米，接近公开资料里杀伤半径的量级）；
 --   伤害、对坦克的近炸（WtDamage 按装药算超压、破片）不变
 AirDefs.BOMB_SPLASH_K = 1.6

@@ -522,6 +522,17 @@ function Air.init(G)
     end
     if e.laseBlocked then e.lase = nil return end
     e.lase = { p = p, tgt = tg, t = tn }
+    -- 被照的车带激光告警：一照上就报（战雷：照射一开告警器就响，不用等导弹飞近）。没报车的 id 时找照射点旁边 14 格以内的敌车
+    if G.lwsPing and tn >= (e.lasePingT or 0) then
+      e.lasePingT = tn + 0.5
+      local vt = tg
+      if not vt then
+        for _, v in ipairs(G.vehicles or {}) do
+          if v.alive and v.root and v.team ~= e.team and (v.root.CFrame.Position - p).Magnitude < 14 then vt = v break end
+        end
+      end
+      if vt and vt.team ~= e.team and vt.def and not vt.air then G.lwsPing(vt, o) end
+    end
   end
   -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
   -- 来袭导弹告警（12-02 晚）：红外弹只有装了导弹逼近告警（AD.MAWS）的飞机才知道；雷达 / 指令制导的照旧（雷达告警器收得到制导雷达）
@@ -542,6 +553,7 @@ function Air.init(G)
     return L.p, nil
   end
   G.airLaseOf = laseOf   -- 测试用
+  G.airLase = lase       -- 测试用
 
   -- 导弹：助推到额定速度、之后慢慢减速；比例导引（带提前量）、过载有限；导引头看不到目标就丢失；近炸
   -- 主动雷达弹（霹雳-15、AIM-120……；战雷式，用户 11-24 夜：「雷达扫描图……为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」）：
@@ -714,6 +726,23 @@ function Air.init(G)
       s.tgt, t = nil, nil
       tp = s.aimPt
     end
+    -- 抬高弹道（AirDefs 的 loft，度；12-03 用户「你去查询一下每个导弹的轨迹」）：地狱火、AKD-10 这类先往目标上方爬、末段压下来打顶——
+    --   中段朝「目标正上方」的一个点飞：抬高角 × 剩下的水平距离，越近抬得越少；进了末段（剩发射时水平距离的 38%、且不小于一公里）直指目标。
+    --   一公里多以内的近距离不抬。引信、导引头看不看得见还是按真目标算（下面 tp）；导引朝 tpG 飞
+    local tpG = tp
+    if tp and w.loft and not (t and t.decoy) then
+      local r0 = tp - s.pos
+      local hd = math.sqrt(r0.X * r0.X + r0.Z * r0.Z)
+      s.loftR0 = s.loftR0 or hd
+      local endD = math.max(1000 * AD.M, s.loftR0 * 0.38)
+      if s.loftR0 > endD * 1.25 and hd > endD then
+        local k = math.clamp((hd - endD) / math.max(s.loftR0 - endD, 1), 0, 1)
+        tpG = tp + V(0, math.tan(math.rad(w.loft)) * hd * math.sqrt(k), 0)
+        s.lofting = true
+      else
+        s.lofting = nil
+      end
+    end
     -- 按物理飞（用户 11-29「导弹运动不连贯 缺乏物理引擎」「玩家利用物理特征让直升机抬头，导弹根据物理轨迹运动」）：
     --   速度沿弹体（上面已经按推力、阻力、重力沿弹道那份算好 spd）；方向不再直接「转向目标」——
     --   重力垂直于弹体的那份一直把弹道往下压（没导引的弹就是一条下坠的弧线），导引头算出的横向过载（比例导引 N = 4，外加托住重力的那份）
@@ -771,7 +800,7 @@ function Air.init(G)
       if hold then
         vel = (s.ax * math.max(AD.motorAcc(w, s.age), GRAV) + gPerp).Unit * vel.Magnitude   -- 顺着推力 + 重力的合力走
       elseif tp then
-        local r = tp + tv * tsub - pos
+        local r = tpG + tv * tsub - pos
         local vr = tv - vel
         local Om = r:Cross(vr) / math.max(r:Dot(r), 1)   -- 视线的转动角速度
         aLat = Om:Cross(vel) * N - gPerp                 -- 比例导引 + 托住重力

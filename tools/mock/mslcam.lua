@@ -95,10 +95,12 @@ local s3 = fire("vikhr", p0 + V3(0, -1400, -9000))
 local s4 = fire("pl10", p0 + V3(0, 0, -30000))
 R.run(0.2)
 local f3, f4 = C.flyingShots[s3.id], C.flyingShots[s4.id]
+if f3 then f3.helix = nil end   -- 12-03 起旋风还绕着瞄准线打螺旋（整枚弹在挪）：下面量「绕弹轴转的方向」先把螺旋关掉
 local r0 = f3 and f3.roll or 0
 R.run(0.3)
 check(f3 ~= nil and f3.spin ~= nil and f3.spin > 0 and f3.roll ~= r0, string.format("旋风在转（每秒 %.1f 圈）", f3 and (f3.spin or 0) / (2 * math.pi) or 0))
-check(f4 ~= nil and f4.spin ~= nil and f4.spin > 0 and f4.spin < (f3 and f3.spin or 0), string.format("空空弹也转、慢一点（每秒 %.1f 圈）", f4 and (f4.spin or 0) / (2 * math.pi) or 0))
+-- 12-03 起自转按真弹（AirDefs.FLIGHT，用户「我需要完美还原」）：霹雳-10 这类空空弹滚转稳定、不转（原来 12-03 上午一律让它慢慢转）
+check(f4 ~= nil and f4.spin == nil, "空空弹（霹雳-10）滚转稳定：不转")
 -- 顺时针（从后面看）：弹体上一块偏离弹轴的零件，在「从弹尾往前看」的画面里转的方向
 if f3 and f3.wm then
   local k = nil   -- 盯着同一块零件（离弹轴最远的那块：四片翼对称，每帧重挑会挑到别的翼）

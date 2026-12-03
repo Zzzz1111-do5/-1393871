@@ -1566,6 +1566,21 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第三十六包：导弹照真弹飞 + 激光告警按车型 + 吊舱里看得见远处的导弹**（用户 12-03「你去查询一下每个导弹的轨迹…吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」
+  「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」）：
+  - `AirDefs.FLIGHT`（`AirDefs.flightOf(武器号, 机载武器表)`）：每型 roll 转 / 秒（0 = 滚转稳定）、helix { 起始半径米, 稳定半径米, 收敛秒, 圈 / 秒 }、beacon、wire、loft。
+    车载的也在这张表里（键是 VehDefs.W 的键）。**估的数写在表头注释里**（突击 / 攻击 / 旋风 / 短号 / 红箭-8 / HOT 的转速、螺旋的大小、AKD-10 的抬高角）
+  - 客户端 Fx.lua：`s.spin` 按表（没有 = 不转；原来 12-03 上午一律转）；`s.helix` 在 stepShots 里给整枚弹（cf）加一个绕弹轴的偏移——尾焰、尾烟跟着走；
+    `FARM`（attach / step / stop）：喷口亮点 + 弹尾信标（BillboardGui）+ 烟线（Trail，挂在跟着弹走的空零件上）。**烟线是 Trail**：11-30 用户说过
+    「导弹不要带一个白色的光带」——那是近处又宽又亮的烟带；这条很细很淡（宽 1～2 格、透明度 0.62～0.8），近处埋在粒子烟里。要是用户又嫌近处看得出带子，调 FAR_TRAIL
+  - 服务器 Air.lua guideMissile：`w.loft` 的弹中段朝「目标上方 tan(loft) × 剩余水平距离 × √k」的点飞（tpG），末段（剩 38% 且不小于 1 公里）直指目标；引信、导引头视场照旧按真目标
+  - 激光告警：`VehDefs` 的 `lws = true`（照战雷）；Kit.lua `lwsOf`（改装件优先，其次型号自带）、`G.lwsPing(车, 激光源)`（2.5 秒一次；自动烟幕 20 秒一组）；
+    Air.lua `lase()` 每 0.5 秒问一次（照的车 / 照射点 14 格以内的敌车）。**坦克自己的激光测距、车载驾束弹（短号、反射）还没接 lwsPing**
+  - 我们的型号 ↔ 战雷 unit id：直升机 ah64a/d/e → ah_64a/d/e、mi24 → mi_24v、mi28 → mi_28n、ka52 → ka_52、ah1w/z/s → ah_1w/z/s、oh58d → oh_58d、rah66 → rah_66、
+    z9w/z9wa → z_9w/z_9wa、z10 → z_10、tiger → tiger_uht、mh60l → mh_60l_dap；地面 ztz99a → cn_ztz_99a、ztz96a → cn_ztz_96a、t90a → ussr_t_90a、t90m → ussr_t_90m_2020、
+    t80u → ussr_t_80u、t80bvm → ussr_t_80bvm、t72b3 → ussr_t_72b3_2011、leo2a6 → germ_leopard_2a6、leo2a7v → germ_leopard_2a7v、m1a2（SEPv2）→ us_m1a2_sep2_abrams、
+    leclerc → fr_leclerc_s1、type10 → jp_type_10、type74g → jp_type_74_mod_g_kai、bmpt → ussr_bmpt、zbd04g → cn_zbd_04a……数据在 `tools/wt/`（README 写了怎么抓、怎么解析）
+  - 测试：`tools/mock/mslflight.lua`（38 项）；mslcam 里「空空弹也转」改成「不转」
 - **B 第三十五包：直升机机炮照真炮真弹 + 直升机平显重排**（用户 12-03「目前直升机的ui丑死了 而且乱 而且有ai感 而且跟战雷不一样 而且操控机枪很鸡肋」
   「我需要完美还原 完美还原 百分百还原 这是硬要求」「ui也要完美还原」「把这个游戏每个地方都给我改成和战雷一模一样」）：
   - **以后的标准（用户的硬要求）**：数据逐项按真实资料 / 战雷资料卡查证后写进游戏，查不到的明确写「估」；机制、手感、界面放什么信息放在哪向战雷对齐，

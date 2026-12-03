@@ -277,11 +277,14 @@ local function variant(src, over)
 end
 
 ---------------------------------------------------------------- 坦克
+-- lws = true：这一型自带激光告警（12-03，照战雷资料卡「Support systems」里有 LWS 的车：ZTZ99A / ZTZ99-II、T-90A / T-90M、BMPT、ZBD04A、10 式、
+--   74 式 G、M1A2 SEPv2；M1A2 / SEP / SEPv3、T-80U、T-72B3、豹 2、勒克莱尔、ZTZ96A 都没有）——被激光测距 / 照射 / 驾束照到就告警、报方向（Kit.lua G.lwsPing）；
+--   自动打烟幕、干扰照射还是改装件的事（TankMods.EW）
 -- 速度（用户 11-25「全部都做」⑦：原来车慢、加速太猛——M1A2 35 格 / 秒 ≈ 45 公里 / 时，加速 10 格 / 秒² ≈ 3.6 米 / 秒²，比真车快一倍）：
 --   speed / rev 照真车的公路最高速、倒车速度换成格 / 秒（1 米 = 2.8 格：公里 / 时 ÷ 3.6 × 2.8）；accel ≈ 0.22 × 马力 / 吨（格 / 秒²）。
 --   苏俄系倒车慢（T-72B3 约 4 公里 / 时、T-80U 11），北约的快（豹 2 31、M1 约 40）——战雷里也是这样
 
-D.ztz99a = tracked({ cat = "tank", L = 22, W = 10.2, H = 7.4, hullH = 4.2, clear = 1.3, speed = 54.4, accel = 6.1, rev = 19.4, turn = 36,
+D.ztz99a = tracked({ lws = true, cat = "tank", L = 22, W = 10.2, H = 7.4, hullH = 4.2, clear = 1.3, speed = 54.4, accel = 6.1, rev = 19.4, turn = 36,
   rw = { n = 6, r = 1.15, x = 4.0, z0 = -7.6, z1 = 7.2 }, era = true, skirt = true,
   turret = { pivot = V(0, 4.2, 0.6), size = V(7.4, 2.3, 8.2), style = "wedge", trav = 42, elev = { -6, 18 }, bustle = 2.2 },
   gun = { pivot = V(0, 0.9, -3.4), len = 14.5, cal = 0.46, brake = false, fume = true }, coax = V(1.1, 0.9, -3.6),
@@ -360,7 +363,7 @@ D.ztz96base = variant(D.ztz96, { like = "ztz96", noEra = true, era = false, spee
 D.ztz96a = variant(D.ztz96, { like = "ztz96", speed = 50.6, accel = 4.1, weapons = { "gun125c99", "coax" } })
 -- T-90M「突破-3」（用户 11-24「没事干了就去找俄系」）：46.5 吨、V-92S2F 1130 马力、公路 60 公里 / 时；2A46M-5 125 毫米滑膛炮、转盘式自动装弹机（22 发）；
 --   三人车组：炮长左、车长右（同 99A）；炮塔正面、侧面、首上、侧裙板都是「化石」（Relikt）重型爆反；原模型 mansoorsajidp（带车内）
-D.t90m = tracked({ cat = "tank", ess = true, L = 20.5, W = 10.2, H = 6.4, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.3, rev = 4.7, turn = 36,
+D.t90m = tracked({ lws = true, cat = "tank", ess = true, L = 20.5, W = 10.2, H = 6.4, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.3, rev = 4.7, turn = 36,
   rw = { n = 6, r = 1.14, x = 3.93, z0 = -6.7, z1 = 5.4 }, era = true, skirt = true,
   turret = { pivot = V(0, 4.3, 0.34), size = V(7.0, 2.0, 7.4), style = "round", trav = 40, elev = { -6, 14 }, bustle = 1.6 },
   gun = { pivot = V(0, 1.28, -2.31), len = 14, cal = 0.45, fume = true }, coax = V(1.0, 0.9, -3.0),
@@ -414,7 +417,7 @@ D.type74 = tracked({ cat = "tank", L = 18.5, W = 9.0, H = 7.2, hullH = 4.6, clea
   sightZoom = { day = { 8 }, th = { 8 } },   -- J2 炮长瞄准镜 8 倍；夜里是主动红外（炮塔左边的大探照灯）
   weapons = { "gun105l7", "coax" } })
 -- 74 式改（1993）：38.7 吨；热像仪、侧裙板、93 式尾翼稳定脱壳穿甲弹（游戏里按 DM33（105）算）
-D.type74g = variant(D.type74, { skirt = true, accel = 4.1, weapons = { "gun105a5", "coax" }, sightZoom = { day = { 8 }, th = { 8 } } })
+D.type74g = variant(D.type74, { lws = true, skirt = true, accel = 4.1, weapons = { "gun105a5", "coax" }, sightZoom = { day = { 8 }, th = { 8 } } })
 -- 猎豹（用户 11-25「还有很多没有建模」：原来借 PGZ-07，换成真猎豹）：豹 1 底盘、47.5 吨、MTU MB 838 830 马力、公路 65 公里 / 时；
 --   炮塔两侧各一门 35 毫米厄利空 KDA（每门 550 发 / 分），后面的搜索雷达一直转、前面的跟踪雷达；三人车组。
 --   12-02 换模型（用户发的 OUTPISTON 的「Gepard 1A2」：带贴图、真实尺寸，tools/models/blveh.json gepard1a2；原来 Scout 的那个没有贴图，
@@ -450,7 +453,7 @@ D.bmp2m = variant(D.bmp2, { weapons = { "ac2a42", "kornet", "coax" }, sightZoom 
 --   炮长「松树-U」型瞄准镜（昼光 4 / 12 倍、热像，估：同 T-90M）。尺寸、负重轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta bmpt）
 -- 11-29（用户「你根据战雷资料把bmpt功能都实现哈」，战雷维基 ussr_bmpt）：前进 60、倒车 4 公里 / 时（rev 3.1）；炮长热像 4～12 倍、激光测距；
 --   双重控制（dualCtl：炮长没了车长直接接着打，Wt.lua）；发动机烟幕（ess：U 键，Armor.lua）；激光告警、附加爆反、推土铲照改装
-D.bmpt = tracked({ cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 3.1, turn = 36, dualCtl = true, ess = true,
+D.bmpt = tracked({ lws = true, cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 3.1, turn = 36, dualCtl = true, ess = true,
   rw = { n = 6, r = 1.02, x = 3.77, z0 = -5.72, z1 = 5.14 }, skirt = true,
   turret = { pivot = V(0, 3.87, 0.44), size = V(6.5, 2.6, 7.6), style = "ifv", trav = 40, elev = { -5, 45 } },
   -- 11-29（用户「猎豹这类双联防空炮还是从两门炮中间出弹」）：猎豹、PGZ-07、铠甲-S1 的两门炮也照这个左右交替（gun.barrels），原来从两门炮中间出弹
@@ -488,7 +491,7 @@ D.zbl08g = wheeled({ cat = "apc", L = 22.4, W = 8.6, H = 8.4, hullH = 6.0, clear
 --   （四根 1.2 米长的发射筒，游戏里当红箭-73C，四枚待发）、炮塔右侧九管火箭巢（80 毫米杀爆火箭弹）、
 --   车顶 12.7 毫米遥控武器站（tools/models/vehrws.py 拆出来的，第四栏）；
 --   车体焊接钢 + 附加装甲（正面防 25～30 毫米，估）。尺寸、负重轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta zbd04g）
-D.zbd04g = tracked({ cat = "apc", L = 19.0, W = 9.3, H = 8.2, hullH = 5.1, clear = 1.2, speed = 50.6, accel = 5.0, rev = 15.6, turn = 36, amphib = true, boat = true,
+D.zbd04g = tracked({ lws = true, cat = "apc", L = 19.0, W = 9.3, H = 8.2, hullH = 5.1, clear = 1.2, speed = 50.6, accel = 5.0, rev = 15.6, turn = 36, amphib = true, boat = true,
   rw = { n = 6, r = 0.95, x = 3.61, z0 = -5.55, z1 = 5.73 }, skirt = true,
   turret = { pivot = V(0, 4.81, 0.49), size = V(6.7, 2.0, 7.3), style = "ifv", trav = 40, elev = { -8, 55 } },
   gun = { pivot = V(0, 0.97, -1.57), len = 7.25, cal = 0.2 }, coax = V(0.6, 0.97, -1.4),
@@ -553,7 +556,7 @@ D.m60a3 = tracked({ cat = "tank", L = 19.8, W = 10.1, H = 8.2, hullH = 4.5, clea
   weapons = { "gun105m68", "coax" } })
 -- 10 式（用户 11-25「坦克单独找建模很多坦克没有建模」：原来借 M1A2，换成真模型，MirzaArrafiERV_45）：44 吨、1200 马力、公路 70 公里 / 时，
 --   无级变速，倒车跟前进一样快；120 毫米 L/44 滑膛炮、尾舱自动装弹机，三人车组；模块化复合装甲；转轴、炮耳轴照模型量的（ImportedMeta type10）
-D.type10 = tracked({ cat = "tank", L = 21.7, W = 9.7, H = 7.4, hullH = 4.1, clear = 1.3, speed = 54.4, accel = 6.0, rev = 54.4, turn = 38,
+D.type10 = tracked({ lws = true, cat = "tank", L = 21.7, W = 9.7, H = 7.4, hullH = 4.1, clear = 1.3, speed = 54.4, accel = 6.0, rev = 54.4, turn = 38,
   rw = { n = 5, r = 1.1, x = 3.8, z0 = -6.4, z1 = 5.4 }, skirt = true,
   turret = { pivot = V(0.01, 4.14, -0.55), size = V(8.6, 2.4, 10.0), style = "wedge", trav = 40, elev = { -8, 15 }, bustle = 3.2 },
   gun = { pivot = V(-0.01, 1.09, -7.68), len = 7.8, cal = 0.42 }, coax = V(1.0, 1.0, -7.2),
@@ -581,7 +584,7 @@ D.m60 = variant(D.m60a1, { like = "m60a3", noStab = true, speed = 37.3, accel = 
 -- M60A1 RISE（1977，Reliability Improved Selected Equipment）：约 50.5 吨（估）、AVDS-1790-2C 750 马力；M735 钨合金尾翼稳定脱壳穿甲弹（1978）；
 --   还是合像测距（激光测距是 M60A3 才有）、加装稳定器；RISE Passive 型被动微光夜视
 D.m60a1rise = variant(D.m60a1, { like = "m60a3", noStab = false, speed = 37.3, accel = 3.3, rev = 13.2, weapons = { "gun105m60r", "coax" } })
-D.m1a2 = tracked({ cat = "tank", turbine = true, L = 23, W = 10.2, H = 7.6, hullH = 4.2, clear = 1.4, speed = 52.1, accel = 5.2, rev = 29.6, turn = 35,
+D.m1a2 = tracked({ lws = true, cat = "tank", turbine = true, L = 23, W = 10.2, H = 7.6, hullH = 4.2, clear = 1.4, speed = 52.1, accel = 5.2, rev = 29.6, turn = 35,
   rw = { n = 7, r = 1.05, x = 4.0, z0 = -7.8, z1 = 7.6 }, era = false, skirt = true, tusk = false,
   turret = { pivot = V(0, 4.2, 0.9), size = V(7.8, 2.4, 9.4), style = "abrams", trav = 42, elev = { -9, 20 }, bustle = 3.0 },
   gun = { pivot = V(0, 0.95, -4.0), len = 14, cal = 0.44 }, coax = V(1.2, 0.95, -4.1),
@@ -614,11 +617,11 @@ D.m1a1base = variant(D.m1a1, { like = "m1a1", noEra = true, weapons = { "gun120a
 -- M1A1 HC（1988）：约 61 吨（估）、公路限速 67 公里 / 时；M256 120 毫米滑膛炮（M829A1「银弹」、M830、M829）、40 发；炮塔正面加贫铀装甲
 D.m1a1hc = variant(D.m1a1, { like = "m1a1", noEra = true, speed = 52.1, accel = 5.4, weapons = { "gun120hc", "coax" } })
 -- M1A2（1992）：约 62.5 吨（估）；车长独立热像仪（CITV）——猎歼式，IVIS 车际信息、定位导航；炮长镜第一代热像 3 / 10 倍；M829A1 / M830 / M830A1、42 发
-D.m1a2base = variant(D.m1a2, { like = "m1a2", noEra = true, accel = 5.3, weapons = { "gun120a2", "coax" }, sightZoom = { day = { 3, 10 }, th = { 3, 10 } } })
+D.m1a2base = variant(D.m1a2, { lws = false, like = "m1a2", noEra = true, accel = 5.3, weapons = { "gun120a2", "coax" }, sightZoom = { day = { 3, 10 }, th = { 3, 10 } } })
 -- M1A2 SEP（2000）：约 63 吨；第二代前视红外（炮长镜、CITV 都换了，倍率同 SEPv2）、数字地图、第三代贫铀装甲（同 SEPv2）；M829A2（M829A3 2003 年起）
-D.m1a2sep = variant(D.m1a2, { like = "m1a2", noEra = true, accel = 5.2, weapons = { "gun120sep", "coax" } })
+D.m1a2sep = variant(D.m1a2, { lws = false, like = "m1a2", noEra = true, accel = 5.2, weapons = { "gun120sep", "coax" } })
 -- M1A2 SEPv3（2017）：66.8 吨（73.6 短吨）；弹药数据链（ADL）打 M829A4、车内辅助动力单元、加厚的炮塔前装甲；ARAT / TUSK / Trophy 照真车能装（改装页照 SEPv2）
-D.m1a2sep3 = variant(D.m1a2, { like = "m1a2", accel = 4.9, weapons = { "gun120sep3", "coax" } })
+D.m1a2sep3 = variant(D.m1a2, { lws = false, like = "m1a2", accel = 4.9, weapons = { "gun120sep3", "coax" } })
 
 -- 11-24 夜 C 从 Sketchfab 找的坦克（用户：「自己去 Sketchfab 找坦克加进来」「新弄的坦克不搞内饰了」——C 没有做车内，按 C 不进车里）：
 --   原模型见 tools/models/blveh.json（leo2a6 / leclerc / t72b3 / t80u）、署名见 models/veh/credits.txt；尺寸、炮塔座圈、炮耳轴照转换报告（格）
