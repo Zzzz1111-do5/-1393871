@@ -3140,7 +3140,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-02 23:21 a850536"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-03 15:11 93df6a8"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -50386,6 +50386,14 @@ function Air.init(G)
   local function gunDir(e, w)
     local cf = e.root.CFrame
     local fwd = cf.LookVector
+    if w.turret and e.driver and e.driver.pl and e.def.gunPos then
+      -- 玩家开的机头炮塔（12-03「机枪随动」）：炮塔按自己的转速追鼠标环（客户端 Fly.lua），按它真朝着的方位 / 俯仰（属性 Ty / Gp）打
+      local ty, gp = e.model:GetAttribute("Ty"), e.model:GetAttribute("Gp")
+      if type(ty) == "number" and type(gp) == "number" then
+        local a, b = math.rad(ty), math.rad(gp)
+        return cf:VectorToWorldSpace(V(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b))), (cf * CF(e.def.gunPos)).Position
+      end
+    end
     if (w.turret or w.door) and typeof(e.aim) == "Vector3" then
       local o = (cf * CF(e.def.gunPos or (e.def.door and V(e.def.door.x, e.def.door.y, e.def.door.z)) or V())).Position
       local want = (e.aim - o)
@@ -71974,6 +71982,12 @@ function AirHud.init(G)
   stroke(A.maim, WHITE, 1.4, 0.15)
   round(frame(A.maim, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), WHITE, 0.15, V2(0.5, 0.5)))
   A.maim.Visible = false
+  -- 直升机机头炮塔真朝着的那一点（Fly.lua 的 info.gunAt）：一个小十字——炮塔随动追鼠标环，追上了叠在圈中间
+  A.gunX = frame(gui, UDim2.fromOffset(14, 14), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  A.gunX.Name = "GunCross"
+  frame(A.gunX, UDim2.fromOffset(14, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  frame(A.gunX, UDim2.fromOffset(2, 14), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  A.gunX.Visible = false
   -- 战雷式机炮提前量（Fly.lua 的 info.lead：敌机的提前量点，炮弹飞过去的时间里它飞到哪、炮弹往下掉多少都算上）：琥珀色小圈 + 中心点，
   --   旁边写距离；机头的「+」压上去开炮就打得中（战雷的固定机炮顺着机头打，不再自动黏住目标）
   A.lead = round(frame(gui, UDim2.fromOffset(18, 18), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
@@ -72332,6 +72346,8 @@ function AirHud.init(G)
     -- 机炮提前量：一个小圈（不转），锁着目标时一根细线连到目标（战雷）
     A.maim.Visible = pilot and info.maim ~= nil
     if info.maim then A.maim.Position = info.maim end
+    A.gunX.Visible = pilot and info.gunAt ~= nil
+    if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil
     if info.lead then
       A.lead.Position = info.lead
@@ -87509,8 +87525,17 @@ function Fly.init(G)
     if d.gunPos and gw and gw.turret then
       local vw = G.views and G.views[st.em]
       local l = st.cf:PointToObjectSpace(st.aimPt) - ((vw and vw.M and vw.M.gunPiv) or d.gunPos)   -- 原模型拆出了机炮：按它的耳轴算
-      st.ty = clamp(deg(math.atan2(l.X, -l.Z)), -110, 110)
-      st.gp = clamp(deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z))), -60, 11)
+      local tyT = clamp(deg(math.atan2(l.X, -l.Z)), -110, 110)
+      local gpT = clamp(deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z))), -60, 11)
+      -- 机炮随动（12-03 用户「给直升机加一个鼠标环 机枪随动」）：炮塔按自己的转速追鼠标环，不是一下子就对上——
+      --   方位每秒 gw.trav（默认 90°）、俯仰每秒 gw.elevV（默认 60°），同战雷的武装直升机机头炮塔；服务器按炮塔真朝着哪儿打（Air.lua gunDir 认 Ty / Gp）
+      st.ty = approach(st.ty or tyT, tyT, dt * (gw.trav or 90))
+      st.gp = approach(st.gp or gpT, gpT, dt * (gw.elevV or 60))
+      local gpiv = (vw and vw.M and vw.M.gunPiv) or d.gunPos
+      local ty, gp = rad(st.ty), rad(st.gp)
+      st.gunAt = st.cf:PointToWorldSpace(gpiv + Vector3.new(math.sin(ty) * math.cos(gp), math.sin(gp), -math.cos(ty) * math.cos(gp)) * math.max(60, (st.aimPt - st.cf.Position).Magnitude))
+    else
+      st.gunAt = nil
     end
     st.c.ty, st.c.gp = st.ty, st.gp
     -- 弹舱门
@@ -87938,6 +87963,15 @@ function Fly.init(G)
       if st.pilot and d.kind == "jet" and mouseAim and not st.uav and not G.mobile and not st.eo and not st.ground then
         local mp, mon = project(pos + aimRingDir() * 400)
         if mon then info.maim = mp end
+      end
+      -- 直升机：鼠标环（镜头中间 = 鼠标想打的地方）+ 机头炮塔真朝着的那一点（炮塔随动追过去，追上了两个圈叠在一起）
+      info.gunAt = nil
+      if st.pilot and d.kind == "heli" and not G.mobile and not st.eo then
+        info.maim = UDim2.fromScale(0.5, 0.5)
+        if st.gunAt then
+          local gp2, gon = project(st.gunAt)
+          if gon then info.gunAt = gp2 end
+        end
       end
       -- 战雷式机炮提前量圈（AirHud 的 LeadMark）：敌机的提前量点、距离
       info.lead, info.leadDist = nil, nil
