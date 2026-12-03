@@ -3159,7 +3159,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-03 15:37 3ae2cb5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-03 19:21 acd16ff"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -69683,7 +69683,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -83052,6 +83052,346 @@ return DuneTiles
         </Item>
         <Item class="ModuleScript" referent="212">
           <Properties>
+            <string name="Name">FarBoom</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——远处的爆炸里那些带火的碎块（用户 12-03「……拖着火光和火花四处炸射出去的一堆零件 要能在光电吊舱清晰看清」）
+--   远处的爆炸本身（闪光、火、烟、火星、扬尘）是真的粒子：VfxLib.lua 把离镜头 900 格以外喷的缩小了摆在镜头跟前（见 VfxLib 文件开头
+--   「远处的特效」）——同一套 Roblox 自带的火、烟，近处什么样远处就什么样。
+--   12-03 的第一版在这里用零件（椭球、圆柱）拼火球和烟团，用户看了示意图：「你这个爆炸过于卡通 我要和现实一模一样的」「我记得roblox自带烟啊
+--   你不需要用贴图 也不需要自己建模」——拆了，别再用色块拼火和烟。
+--   这里只剩三样：
+--   · 炮弹打在远处车上的那一下（F.hit）：一下白闪 + 一把火星（细长的亮条）画在 FarSee 那层视口里——远处的车是那一层的替身（界面层），
+--     盖在所有粒子上面，打在车身上的粒子火花被它挡住；这一下画在同一层、在车前面，「击中先有火花」在吊舱里才看得见
+--   · 带火的碎块（Shards.lua 算位置：一块块抛物线飞出去、落地弹、接着烧几秒）：远处不建真零件（零件上的火星、火苗离镜头远了引擎不画），
+--     在 FarSee 那层视口里画一个亮点 + 后面拖的一道亮线（飞着的时候）；亮点不小于 3.6 个像素、亮线不短于 11 个像素；
+--     颜色按 FarSee 的模式（热成像白热发白 / 黑热发黑 / 电视灰白 / 平时火的颜色）；停住以后一闪一闪，凉了收掉
+--   · 「这一处」：F.blast / F.hit / F.pop / F.mark 给远处的一处爆炸登记一下（给碎块用：中间被山、楼挡住就不画，0.35 秒查一次）；
+--     车被打爆时顺手让 FarSee 把那辆车的替身收起来一秒多（veil：替身是界面层，画在粒子上面——不收的话车一直盖在火球前面）
+--   G.farFx.on(p)：这里的爆炸算不算远处（= VfxLib.farAt）
+--   测试：tools/mock/farboom.lua
+local RunService = game:GetService("RunService")
+
+local FarBoom = {}
+
+function FarBoom.init(G)
+  local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
+  local clamp, max, min, floor = math.clamp, math.max, math.min, math.floor
+  local RNG = Random.new(floor((os.clock() % 811) * 1e4) + 29)
+  local function xr(a, b) return RNG:NextNumber(a or 0, b or 1) end
+
+  local F = {}
+  G.farFx = F
+  F.MAXB = 48          -- 同时最多画几块碎块
+  F.stat = { events = 0, made = 0, bits = 0, hidden = 0, blasts = 0, hits = 0, pops = 0 }
+
+  local FS = nil       -- G.farSee（FarSee.lua：视口、颜色模式、挡没挡着、收起替身）
+  local folder = nil   -- 视口里放这些零件的模型
+  local function ready()
+    FS = FS or G.farSee
+    if not FS or not FS.world then return false end
+    if not folder or folder.Parent ~= FS.world then
+      folder = Instance.new("Model")
+      folder.Name = "FarFx"
+      folder.Parent = FS.world
+    end
+    return true
+  end
+
+  -- 这里的爆炸算不算远处（返回 算不算、离镜头多远）：同 VfxLib 缩小了画粒子的那条线
+  function F.on(p)
+    if F.off or typeof(p) ~= "Vector3" then return false, 0 end
+    local VL = G.vfx
+    if not (VL and VL.farAt) then return false, 0 end
+    return VL.farAt(p)
+  end
+
+  ---------------------------------------------------------------- 一处爆炸
+  local events = {}
+  -- 登记远处的一处（不是远处返回 nil）
+  function F.mark(p, secs)
+    if not F.on(p) then return nil end
+    local ev = { p = p, los = true, losT = 0, till = os.clock() + (secs or 10), show = true }
+    events[#events + 1] = ev
+    F.stat.events += 1
+    return ev
+  end
+  -- 爆炸（Fx.lua boom、WreckFx）：R 火有多大；o.wreck 车被打爆——那辆车的替身先收起来一秒多，让火球盖住它
+  function F.blast(p, R, o)
+    local ev = F.mark(p, 16)
+    if not ev then return nil end
+    F.stat.blasts += 1
+    if o and o.wreck and ready() and FS.veil then FS.veil(p, max(12, (R or 16) * 1.2), 1.3) end
+    return ev
+  end
+  local sparkHit   -- 下面定义：白闪 + 火星（画在视口里）
+  function F.hit(p, n, s)   -- 炮弹打在钢甲上（n 装甲面朝哪、s 大小 1～3）
+    local ev = F.mark(p, 4)
+    if ev then
+      F.stat.hits += 1
+      if ready() then sparkHit(ev, p, n, s) end
+    end
+    return ev
+  end
+  function F.pop(p)   -- 车里的弹一发发殉爆
+    local ev = F.mark(p, 5)
+    if ev then F.stat.pops += 1 end
+    return ev
+  end
+
+  ---------------------------------------------------------------- 零件池（亮点：方块 + 球形网格；亮线：细长方块）
+  local pool = { Ball = {}, Block = {} }
+  local function take(shape)
+    local p = table.remove(pool[shape])
+    if not p then
+      p = Instance.new("Part")
+      p.Name = "Far" .. shape
+      if shape == "Ball" then
+        local m = Instance.new("SpecialMesh")
+        m.MeshType = Enum.MeshType.Sphere
+        m.Parent = p
+      end
+      p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+      p.Material = Enum.Material.Neon
+      F.stat.made += 1
+    end
+    return p
+  end
+  local function give(s)
+    if s and s.part then
+      s.part.Parent = nil
+      local L = pool[s.shape]
+      L[#L + 1] = s.part
+      s.part = nil
+    end
+  end
+  local function showPart(s, on)
+    local p = s.part
+    if on then
+      if not p then
+        p = take(s.shape)
+        s.part = p
+        s.cm, s.ch = nil, -1
+      end
+      if p.Parent ~= folder then p.Parent = folder end
+    elseif p and p.Parent then
+      p.Parent = nil
+    end
+    return p
+  end
+
+  ---------------------------------------------------------------- 颜色（mode：white 白热 / black 黑热 / gray 电视黑白 / color 平时）
+  local HOT = { RGB(120, 48, 24), RGB(255, 140, 56), RGB(255, 214, 140), RGB(255, 250, 232) }
+  local function hotColor(mode, h)   -- h：1 白热 → 0 快凉了
+    if mode == "white" then
+      local l = floor(150 + 105 * h + 0.5)
+      return RGB(l, l, l)
+    elseif mode == "black" then
+      local l = floor(62 - 52 * h + 0.5)
+      return RGB(l, l, l)
+    elseif mode == "gray" then
+      local l = floor(150 + 100 * h + 0.5)
+      return RGB(l, l, l)
+    end
+    if h > 0.66 then return HOT[3]:Lerp(HOT[4], (h - 0.66) / 0.34) end
+    if h > 0.33 then return HOT[2]:Lerp(HOT[3], (h - 0.33) / 0.33) end
+    return HOT[1]:Lerp(HOT[2], h / 0.33)
+  end
+  F.hotColor = hotColor   -- 测试用
+  local function paint(s, p, mode, h)   -- 颜色、材质只在模式变了 / 热度变了一档（1 / 16）时才写
+    local hq = floor(h * 16 + 0.5)
+    if s.cm == mode and s.ch == hq then return end
+    s.cm, s.ch = mode, hq
+    p.Color = hotColor(mode, hq / 16)
+    p.Material = (mode == "black") and Enum.Material.SmoothPlastic or Enum.Material.Neon
+  end
+
+  ---------------------------------------------------------------- 打在车上的那一下：白闪（椭球，一下胀开就没）+ 火星（细长的亮条，带重力落下）
+  local live = {}
+  F.MAXS = 160   -- 同时最多几个（火星先让路）
+  local UP = V(0, 1, 0)
+  local function rndDir(axis, deg)   -- axis 四周 deg 度以内随机一个方向
+    local sd = axis:Cross((math.abs(axis.Y) < 0.95) and UP or V(1, 0, 0)).Unit
+    local fw = sd:Cross(axis)
+    local c = 1 - xr() * (1 - math.cos(math.rad(deg)))
+    local sn = math.sqrt(max(0, 1 - c * c))
+    local a = xr(0, 2 * math.pi)
+    return (axis * c + (sd * math.cos(a) + fw * math.sin(a)) * sn).Unit
+  end
+  sparkHit = function(ev, p, n, s)
+    s = clamp(tonumber(s) or 1, 0.6, 3)
+    n = (typeof(n) == "Vector3" and n.Magnitude > 0.5) and n.Unit or UP
+    local now = os.clock()
+    live[#live + 1] = { ev = ev, shape = "Ball", p = p + n * 0.4, v = V(), t0 = now, life = 0.1, s0 = 2.2 * s, s1 = 5.5 * s, minPx = 10, h0 = 1, h1 = 1 }
+    local k = clamp(G.perfK or 1, 0.5, 1)
+    local axis = (n + UP * 0.3).Unit
+    for i = 1, floor((7 + 3 * s) * k + 0.5) do
+      if #live >= F.MAXS then break end
+      local slow = i % 4 == 0   -- 四颗里一颗慢一点、飞得久一点
+      live[#live + 1] = { ev = ev, shape = "Block", p = p + n * 0.3, v = rndDir(axis, slow and 40 or 68) * (slow and xr(25, 60) or xr(45, 130)), t0 = now + (slow and 0.04 or 0),
+        life = slow and xr(0.6, 1.2) or xr(0.3, 0.75), minPx = 2, h0 = 1, h1 = 0.4 }
+    end
+  end
+
+  ---------------------------------------------------------------- 带火的碎块
+  local bits = {}
+  -- b：Shards 的一块（p 位置、v 速度、hot 0～1、rest 停住了没、sz 多大、dead 没了）；ev：这块是哪一处爆炸的（F.blast / F.hit / F.mark 返回的）
+  function F.bit(b, ev)
+    if not ev or not ready() then return false end
+    if #bits >= F.MAXB then return false end
+    bits[#bits + 1] = { b = b, ev = ev, head = nil, tail = nil, fl = 1, flT = 0 }
+    F.stat.bits += 1
+    return true
+  end
+
+  local function step(dt)
+    if #bits == 0 and #events == 0 and #live == 0 then return end
+    if not ready() then return end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    dt = min(dt or 1 / 60, 0.1)
+    local now = os.clock()
+    local camPos = cam.CFrame.Position
+    local pxK = 2 * math.tan(math.rad(cam.FieldOfView / 2)) / max(200, cam.ViewportSize.Y)   -- 一格远处一个像素合多少格（× 距离）
+    local mode = FS.mode()
+    for i = #events, 1, -1 do   -- 每一处：挡没挡着（0.35 秒查一次）
+      local ev = events[i]
+      if now > ev.till then
+        table.remove(events, i)
+        ev.gone = true
+      else
+        ev.losT -= dt
+        if ev.losT <= 0 then
+          ev.losT = 0.35 + (i % 4) * 0.03
+          ev.los = FS.clear(camPos, ev.p + V(0, 3, 0)) or FS.clear(camPos, ev.p + V(0, 14, 0))
+        end
+        ev.show = ev.los
+      end
+    end
+    local hidden = 0
+    for i = #live, 1, -1 do   -- 打在车上的白闪、火星
+      local s = live[i]
+      local t = now - s.t0
+      if t >= s.life then
+        give(s)
+        live[i] = live[#live]
+        live[#live] = nil
+      elseif t >= 0 then
+        local u = t / s.life
+        if s.shape == "Block" then
+          s.v = (s.v + V(0, -42 * dt, 0)) * max(0, 1 - 1.1 * dt)
+          s.p += s.v * dt
+        end
+        if not s.ev.show then
+          showPart(s, false)
+          hidden += 1
+        else
+          local p = showPart(s, true)
+          local px = pxK * (s.p - camPos).Magnitude
+          paint(s, p, mode, s.h0 + (s.h1 - s.h0) * u)
+          if s.shape == "Block" then
+            local sp = s.v.Magnitude
+            local wd = max(0.32, s.minPx * px)
+            local len = max(sp * 0.065, 9 * px, wd)
+            local dir = (sp > 0.5) and (s.v / sp) or UP
+            local back = s.p - dir * (len / 2)
+            p.Size = V(wd, wd, len)
+            p.CFrame = (math.abs(dir.Y) > 0.99) and CFrame.lookAt(back, s.p, V(1, 0, 0)) or CFrame.lookAt(back, s.p)
+            p.Transparency = 0.85 * u * u * u
+          else
+            local D = max(s.s0 + (s.s1 - s.s0) * (1 - (1 - u) * (1 - u)), s.minPx * px)
+            p.Size = V(D, D, D)
+            p.CFrame = CF(s.p)
+            p.Transparency = u
+          end
+        end
+      end
+    end
+    for i = #bits, 1, -1 do
+      local it = bits[i]
+      local b = it.b
+      local hot = b.hot or 0
+      if b.dead or it.ev.gone or (hot <= 0.03 and b.rest) then
+        give(it.head)
+        give(it.tail)
+        bits[i] = bits[#bits]
+        bits[#bits] = nil
+      elseif not it.ev.show then
+        if it.head then showPart(it.head, false) end
+        if it.tail then showPart(it.tail, false) end
+        hidden += 1
+      else
+        it.head = it.head or { shape = "Ball", cm = nil, ch = -1 }
+        local hp = showPart(it.head, true)
+        local px = pxK * (b.p - camPos).Magnitude
+        if now >= it.flT then   -- 一闪一闪（每秒十来次）
+          it.flT = now + 0.07
+          it.fl = xr(0.75, 1.3)
+        end
+        local base = max((b.sz or 1) * 1.4, 3.6 * px) * (0.55 + 0.45 * hot)
+        local D = base * ((b.rest and it.fl) or 1)
+        paint(it.head, hp, mode, hot)
+        hp.Size = V(D, D, D)
+        hp.CFrame = CF(b.p)
+        hp.Transparency = (hot > 0.25) and 0 or (1 - hot * 4)
+        local sp = b.v and b.v.Magnitude or 0
+        if not b.rest and sp > 6 and hot > 0.15 then   -- 飞着、烧着：后面拖一道亮线（火光）
+          it.tail = it.tail or { shape = "Block", cm = nil, ch = -1 }
+          local tp = showPart(it.tail, true)
+          local wd = max(base * 0.5, 1.8 * px)
+          local len = max(sp * 0.1, 11 * px)
+          local dir = b.v / sp
+          local back = b.p - dir * (len / 2)
+          paint(it.tail, tp, mode, hot * 0.8)
+          tp.Size = V(wd, wd, len)
+          tp.CFrame = (math.abs(dir.Y) > 0.99) and CFrame.lookAt(back, b.p, V(1, 0, 0)) or CFrame.lookAt(back, b.p)
+          tp.Transparency = 0.25
+        elseif it.tail then
+          showPart(it.tail, false)
+        end
+      end
+    end
+    F.stat.hidden = hidden
+  end
+  F.step = step   -- 测试用
+
+  -- 现在画着的零件（测试用）：{ shape, kind bit 亮点 / bitTail 亮线, p, size, tr, color, cf, mat }
+  function F.dump()
+    local out = {}
+    if not folder then return out end
+    local function put(s, kind)
+      local p = s and s.part
+      if p and p.Parent == folder then
+        out[#out + 1] = { shape = s.shape, kind = kind, p = p.CFrame.Position, cf = p.CFrame, size = p.Size, tr = p.Transparency, color = p.Color, mat = p.Material }
+      end
+    end
+    for _, it in ipairs(bits) do
+      put(it.head, "bit")
+      put(it.tail, "bitTail")
+    end
+    for _, s2 in ipairs(live) do put(s2, (s2.shape == "Block") and "spark" or "flash") end
+    return out
+  end
+  function F.counts() return #bits, #events, #live end
+  function F.clear()   -- 全收掉（换图、测试）
+    for _, it in ipairs(bits) do
+      give(it.head)
+      give(it.tail)
+    end
+    for _, s2 in ipairs(live) do give(s2) end
+    bits, events, live = {}, {}, {}
+  end
+
+  if G.frameConn then G.frameConn("FarBoom", function(dt) G.try_(step, dt) end)
+  else RunService.RenderStepped:Connect(step) end
+  if G.onMap then G.onMap(function() F.clear() end) end
+end
+
+return FarBoom
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="213">
+          <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 全面大战场（客户端）——远景替身（用户 11-26「streaming 太出戏了……很多游戏用了这种优化技术但还是很丝滑、能看到远方的场景」）
@@ -83243,7 +83583,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="213">
+        <Item class="ModuleScript" referent="214">
           <Properties>
             <string name="Name">FarSee</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -83256,6 +83596,12 @@ return FarLod
 --   什么时候画：放大了（视场 ≤ 45°：吊舱、瞄准镜、望远镜）离镜头 1100 格以外，或者不管放没放大 2400 格以外；最多 30 辆（近的先）
 --   颜色：吊舱热成像白热整辆发白、黑热发黑、电视黑白（主画面那几层调色、高亮管不到这一层）；坦克瞄准镜的热像同样
 --   替身只留大零件（三边最长的那边 ≥ 0.8 格，最多 48 块）：远处小零件本来就看不见，少挪几百块
+--   12-03（用户「爆炸……要能在光电吊舱清晰看清」）：
+--   · 刚被打爆的车照样画替身（原来一成残骸就不画：远处的车被打掉那一刻整辆从吊舱里消失）——变成残骸那一帧重新拷一份
+--     （烧黑了的颜色、掀飞的炮塔照真车的零件走）；热成像里烧着的残骸是热的（白热发白 / 黑热发黑）。活着的车先排，残骸排后面
+--   · 这一层也给远处的爆炸用：G.farSee = { world（视口里的 WorldModel）、mode()（这一刻的颜色模式）、clear(a, b)（中间挡没挡着）、
+--     veil(p, R, 秒)、NEAR_ZOOM、NEAR_ANY }——FarBoom.lua 在这一层画带火的碎块；VfxLib.lua 用 clear 查远处的爆炸挡没挡着。
+--     veil：p 四周 R 格以内的替身先收起来这么多秒——替身是界面层、画在所有粒子上面，车刚被打爆时不收的话它一直盖在火球前面
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -83332,7 +83678,7 @@ function FarSee.init(G)
     if #map == 0 then m:Destroy() return nil end
     m.Parent = world
     nProx += 1
-    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color" }
+    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color", wrk = v.wrecked == true }
   end
   local function drop(v)
     local P = proxies[v]
@@ -83344,6 +83690,7 @@ function FarSee.init(G)
 
   -- 这一刻该用什么颜色（主画面的热成像、黑白调色、高亮管不到这一层）
   local function modeNow()
+    if G.farSeeMode then return G.farSeeMode end   -- 测试用：强制颜色模式
     local fl = G.fly
     if fl and fl.eo then
       if G.podIr == "whot" then return "white" elseif G.podIr == "bhot" then return "black" end
@@ -83396,6 +83743,16 @@ function FarSee.init(G)
     return ex
   end
 
+  -- 先收起来的地方（车被打爆的头一秒多：让火球盖住它）
+  local veils = {}
+  local function veiled(p, now)
+    for i = #veils, 1, -1 do
+      local v = veils[i]
+      if now > v.till then table.remove(veils, i)
+      elseif (v.p - p).Magnitude < v.R then return true end
+    end
+    return false
+  end
   local exT, sunT = 0, 0
   local function step(dt)
     local cam = workspace.CurrentCamera
@@ -83419,27 +83776,34 @@ function FarSee.init(G)
     -- 挑：近的先，最多 MAXN 辆
     local want = {}
     for _, v in pairs(G.views or {}) do
-      if (v.kind == "veh" or v.kind == "air") and v.model and v.model.Parent and not v.wrecked then
+      if (v.kind == "veh" or v.kind == "air") and v.model and v.model.Parent then
         local own = (G.drive and G.drive.em == v.em) or (G.fly and G.fly.em == v.em)
         if not own then
-          local ok, piv = pcall(function() return v.model:GetPivot().Position end)
+          -- 车在哪：View / Fly 每帧摆好的 v.cf（12-03：原来每帧问模型的 GetPivot——没有主零件的模型要现算包围盒，三十辆车一帧三十次）
+          local ok, piv = true, nil
+          if typeof(v.cf) == "CFrame" then piv = v.cf.Position
+          else ok, piv = pcall(function() return v.model:GetPivot().Position end) end
           if ok then
             local rel = piv - camPos
             local d = rel.Magnitude
             if (d > NEAR_ANY or (zoomed and d > NEAR_ZOOM)) and rel:Dot(look) > d * cosV then
-              want[#want + 1] = { v, d, piv }
+              want[#want + 1] = { v, d, piv, d + (v.wrecked and 1e6 or 0) }   -- 残骸排在活着的车后面（满 30 辆时先画活的）
             end
           end
         end
       end
     end
-    table.sort(want, function(a, b) return a[2] < b[2] end)
+    table.sort(want, function(a, b) return a[4] < b[4] end)
     local keep = {}
     local mode = modeNow()
     local built = false
     for i = 1, math.min(#want, MAXN) do
       local v, d, piv = want[i][1], want[i][2], want[i][3]
       local P = proxies[v]
+      if P and P.wrk ~= (v.wrecked == true) and not built then   -- 刚变成残骸（烧黑、去了贴图）：重新拷一份
+        drop(v)
+        P = nil
+      end
       if not P and not built then   -- 一帧最多新建一个替身
         P = build(v)
         proxies[v] = P
@@ -83455,7 +83819,7 @@ function FarSee.init(G)
           local okB, b = pcall(segClear, camPos, top)
           P.losOk = (okA and a) or (okB and b) or false
         end
-        if P.losOk then
+        if P.losOk and not (#veils > 0 and veiled(piv, os.clock())) then
           paint(P, mode)
           for _, it in ipairs(P.map) do
             local s = it.src
@@ -83472,6 +83836,18 @@ function FarSee.init(G)
       if not keep[v] then drop(v) end
     end
   end
+  -- 给远处的爆炸（FarBoom.lua）用：同一个视口（零件跟替身按深度互相挡：火球在车前面就盖住车、在车后面就被车挡住）
+  G.farSee = {
+    world = world, vpf = vpf, mode = modeNow, NEAR_ZOOM = NEAR_ZOOM, NEAR_ANY = NEAR_ANY,
+    veil = function(p, R, secs)
+      if #veils >= 12 then table.remove(veils, 1) end
+      veils[#veils + 1] = { p = p, R = R, till = os.clock() + secs }
+    end,
+    clear = function(a, b)
+      local ok, r = pcall(segClear, a, b)
+      return (ok and r) or false
+    end,
+  }
   if G.frameConn then G.frameConn("FarSee", function(dt) G.try_(step, dt) end)
   else RunService.RenderStepped:Connect(step) end
   G.farSeeStats = function()   -- 测试、性能面板看
@@ -83488,7 +83864,7 @@ return FarSee
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="214">
+        <Item class="ModuleScript" referent="215">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -88126,7 +88502,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="215">
+        <Item class="ModuleScript" referent="216">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88490,7 +88866,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="216">
+        <Item class="ModuleScript" referent="217">
           <Properties>
             <string name="Name">FuncIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -88679,7 +89055,7 @@ return FuncIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="217">
+        <Item class="ModuleScript" referent="218">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -90596,6 +90972,7 @@ function Fx.init(G)
     KR = { nade = 0.3, flak = 0.2 }, RMAX = { shell = 26, nade = 12, flak = 6 }, SSH = 0.4 * 9.6,
     KF = { nade = 0.5, shell = 0.75, rkt = 0.8, msl = 0.9, bomb = 1, flak = 0.6, wreck = 0.8 }, RMIN = { shell = 5, rkt = 6, msl = 9, bomb = 24, wreck = 10 },
     WPAT = { 1.35, 0.65, 1.15, 0.85, 1.0 },
+    LEAD = 0.045,   -- 12-03：火星先出，火、土、烟晚这么久（两三帧：看得出先后，又不觉得爆炸慢半拍）；G.fxLead 可以临时改（测试）
   }
   -- 大的（S > 5.5：r 14 以上）按 1.44 倍一档取（隔一档）：炸弹、导弹、炮兵的半径五花八门，一档一套发射器，档太多发射器池装不下
   --   （满了要借别的档、收别的层，回头又现建）；摆放、颗数照旧按 r 连续变，大小差不到两成看不出来（每颗粒子本身还有 ± 两成的起伏）
@@ -90613,7 +90990,40 @@ function Fx.init(G)
     local u = V(0, 0.55 + cosI, 0) + ((fwd.Magnitude > 1e-3) and fwd.Unit or V()) * (1 - cosI) * 0.9
     return u.Unit
   end
+  -- 12-03（用户「现在爆炸的特效不够丰富 要炮弹击中先有火花 再有各种 以及拖着火光和火花四处炸射出去的一堆零件」）：
+  --   起爆那一刻先迸出去的一把火星（烧红的破片）——比火早 BX.LEAD 秒，往四周上方又快又直地窜出去、拉成细长的亮线，
+  --   零点几秒到一秒多带着重力落下（榴弹十二三颗、炸弹二十六颗；破甲弹少四成）
+  VL.def("eFrag", function(S)
+    local R = 2.5 * S
+    return { tex = TX.GLOW, life = { 0.35, 1.1 }, spd = { 4 * R + 30, 9 * R + 60 }, spread = 78, drag = 1.6, acc = V(0, -46, 0),
+      size = nseq(0, 0.55, 1, 0.1), tr = nseq(0, 0, 0.8, 0.15, 1, 1), col = cseq(0, RGB(255, 248, 220), 0.35, RGB(255, 200, 100), 1, RGB(255, 110, 40)),
+      le = 1, li = 0, bright = 4, vp = true, sq = nseq(0, 2.6, 1, 1), prio = 3 }
+  end)
   -- 炮弹打在钢甲上（用户 11-21：打中目标，如果是金属也要有火花）：再迸一大把亮的火星（顺着飞的方向拉成线、带重力落下），一下白热的闪光
+  -- 12-03 起分三拍（hotSparks）：
+  --   0 秒       白闪 + 顺着装甲面法线迸的一大把（hsSpark）+ 贴着装甲面往四周溅开的一圈（hsRing）
+  --   0.04 秒    几颗又大又慢、飞得久的火星拉着弧落下去（hsLong）+ 一小团灰褐的烟（hsPuff）；两三块带火的小碎块崩出去（Shards.lua）；
+  --              榴弹、破甲弹的火和烟这时候才出来（boom 的第二拍）
+  --   0.1 秒起   弹着点再滋两三下小火星（hsSpurt：烧红的钢渣）
+  VL.def("hsRing", function()
+    return { tex = TX.GLOW, life = { 0.25, 0.7 }, spd = { 35, 95 }, dir = NID.Front, spread = { 180, 9 }, drag = 1.2, acc = V(0, -50, 0),
+      size = nseq(0, 0.5, 1, 0.1), tr = nseq(0, 0, 1, 0.3), col = cseq(RGB(255, 240, 196), RGB(255, 160, 70)), le = 1, li = 0, bright = 4,
+      vp = true, sq = nseq(0, 2.4, 1, 1), prio = 3 }
+  end, true)
+  VL.def("hsLong", function()
+    return { tex = TX.GLOW, life = { 1.0, 2.2 }, spd = { 22, 58 }, dir = NID.Front, spread = 50, drag = 0.35, acc = V(0, -42, 0),
+      size = nseq(0, 0.6, 0.6, 0.4, 1, 0.12), tr = nseq(0, 0, 0.75, 0.1, 1, 1), col = cseq(0, RGB(255, 246, 210), 0.3, RGB(255, 196, 96), 1, RGB(255, 96, 36)),
+      le = 1, li = 0, bright = 4, vp = true, sq = nseq(0, 1.8, 1, 0.5), prio = 3 }
+  end, true)
+  VL.def("hsPuff", function()
+    return { tex = TX.SMOKE, life = { 1.0, 1.9 }, spd = { 4, 12 }, dir = NID.Front, spread = 40, drag = 2.2, acc = V(0, 2, 0), wind = true, rot = 25,
+      size = nseq(0, 1.2, 0.4, 3.4, 1, 5.5), tr = nseq(0, 0.45, 0.5, 0.65, 1, 1), col = cseq(RGB(120, 110, 98), RGB(160, 154, 146)), prio = 2 }
+  end, true)
+  VL.def("hsSpurt", function()
+    return { tex = TX.GLOW, life = { 0.3, 0.8 }, spd = { 10, 34 }, dir = NID.Front, spread = 55, drag = 0.6, acc = V(0, -48, 0),
+      size = nseq(0, 0.38, 1, 0.08), tr = nseq(0, 0, 1, 0.3), col = cseq(RGB(255, 226, 150), RGB(255, 120, 44)), le = 1, li = 0, bright = 3.5,
+      vp = true, sq = nseq(0, 1.8, 1, 0.8), prio = 3 }
+  end, true)
   VL.def("hsSpark", function()
     return { tex = TX.GLOW, life = { 0.35, 1.1 }, spd = { 40, 120 }, spread = 65, dir = NID.Front, drag = 0.8, acc = V(0, -60, 0),
       size = nseq(0, 0.6, 1, 0.1), tr = nseq(0, 0, 1, 0.3), col = cseq(RGB(255, 236, 180), RGB(255, 160, 70)), le = 1, li = 0, bright = 4,
@@ -90623,12 +91033,52 @@ function Fx.init(G)
     return { tex = TX.GLOW, life = { 0.08, 0.14 }, spd = { 0, 0 }, size = nseq(0, 3 * s, 1, 5.5 * s), tr = nseq(0, 0, 1, 1),
       col = cseq(RGB(255, 245, 220), RGB(255, 210, 150)), le = 1, li = 0, bright = 6, z = 2, prio = 1 }
   end)
+  -- s：大小（服务器按口径：坦克炮 2.1 上下）。远近按看上去的远近（原来按真的距离 1500 格一刀切：开镜、吊舱里看远处打中的车什么都没有）；
+  --   远处的粒子 VfxLib 缩小了摆在镜头跟前画（引擎离远了不画粒子）；带火的小碎块远处由 FarBoom.lua 画亮点
+  G.hitSparkN = 0   -- 测试用
   local function hotSparks(p, n, s)
-    if (p - cam.CFrame.Position).Magnitude > 1500 then return end
+    local tl = VL.lod(p)
+    local far = G.farFx and G.farFx.hit(p, n, s) or nil   -- 远处：白闪 + 火星画在「远处的车」那一层上面（车的替身盖着粒子）
+    local SH = G.shards
+    G.hitSparkN += 1
+    if tl > 2 then   -- 看上去 1100 格以外：只留一下白闪；远处的照样崩两块带火的小碎块（亮点）
+      if tl == 3 then VL.emit("hsFlash", s, lookCF(p + n * 0.3, n), 1) end
+      if far and SH then
+        task.delay(0.04, function()
+          SH.burst(p + n * 0.5, { n = 2, axis = (n + UP * 0.7).Unit, deg = 55, v0 = 22, v1 = 55, burn = { 0.5, 1.3 }, size = 0.6, keep = 2, ev = far })
+        end)
+      end
+      return
+    end
+    local K = VL.perfK() * ((tl == 2) and 0.5 or 1)
     local cf = lookCF(p + n * 0.3, n)
-    VL.emit("hsSpark", 1, cf, 22 * s * VL.perfK())
+    -- ① 0 秒：白闪 + 顺着法线的一大把 + 贴着装甲面的一圈
     VL.emit("hsFlash", s, cf, 1)
+    VL.emit("hsSpark", 1, cf, 22 * s * K)
+    local tan = n:Cross((math.abs(n.Y) < 0.95) and UP or V(1, 0, 0)).Unit
+    local q = p + n * 0.25
+    VL.emit("hsRing", 1, CFrame.lookAt(q, q + tan, n), 12 * s * K)
+    -- ② 0.04 秒：又大又慢的几颗、一小团烟、带火的小碎块
+    local up = (n + UP * 0.7).Unit
+    task.delay(0.04, function()
+      VL.emit("hsLong", 1, lookCF(p + n * 0.3, up), (3 + 2.5 * s) * K)
+      if tl == 1 then VL.emit("hsPuff", 1, cf, 2 + s) end
+      if SH then
+        SH.burst(p + n * 0.5, { n = (s >= 2) and 3 or 2, axis = up, deg = 55, v0 = 22, v1 = 55, burn = { 0.5, 1.3 }, size = 0.6, keep = 3, sparkK = 0.7, ev = far })
+      end
+    end)
+    -- ③ 0.1 秒起：弹着点再滋两三下
+    if tl == 1 then
+      local t = 0.09
+      for _ = 1, (s >= 2) and 3 or 2 do
+        task.delay(t + VL.rand(0, 0.05), function()
+          VL.emit("hsSpurt", 1, lookCF(p + n * 0.25, VL.jitter((n + UP * 0.4).Unit, 25)), (3 + 2 * s) * K)
+        end)
+        t += 0.07
+      end
+    end
   end
+  G.hotSparks = hotSparks   -- 测试用
 
   -- 航炮、小口径炮弹（机炮榴弹）：白闪、一小团火、几颗火星、按地面一小团土 + 碎渣（水里一小柱水）；400 格内照亮一下
   -- 机关炮的榴弹炸在地上（用户 11-29「机炮打到地面效果再强一点」）：闪光、火球大三成、火球多一团留得久一点，土和碎土块多一倍，
@@ -90730,7 +91180,7 @@ function Fx.init(G)
     function G.fxTb(p, r, d, hs, dv, air, water, surf)
       boomSound(p, 8, "msl", d, false, false)   -- 「啪」：扩散装药
       task.delay(0.12, function() boomSound(p, math.max(30, r * 2), "bomb", d, water and not air, not (air or water)) end)   -- 「轰」：云爆
-      if d > 6000 then return end
+      if d > 6000 and not (G.farFx and G.farFx.on(p)) then return end   -- 太远不画——除非算远处（VfxLib 缩小了摆在镜头跟前画，12-03）
       local S0 = math.clamp(r / 11.5, 0.8, 3.2)
       local S = S0 * 4.0
       local shR = r * 16 + 90
@@ -90826,7 +91276,9 @@ function Fx.init(G)
       if am == "atgm" then rv = math.max(rv, 6) end
       rv = math.min(rv, BX.RMAX[c] or 80)
     end
-    if d > ((c == "gun") and 1600 or ((c == "bomb" or c == "wreck" or rv >= 25) and 9000 or 5000)) then return end
+    -- 太远不画——除非这一处算远处（VfxLib 把远处的粒子缩小了摆在镜头跟前画，12-03：原来炮弹 5000 格、航炮弹 1600 格以外整个不画，
+    --   吊舱里六七公里外看自己的弹落下去什么都没有）
+    if d > ((c == "gun") and 1600 or ((c == "bomb" or c == "wreck" or rv >= 25) and 9000 or 5000)) and not (G.farFx and G.farFx.on(p)) then return end
     if c ~= "gun" then   -- 离得近震一下
       local shR = rs * 12 + 60
       if d < shR then G.shake(math.clamp(rs / 32, 0.12, 0.85) * (1 - d / shR)) end
@@ -90863,19 +91315,53 @@ function Fx.init(G)
     local tl = (de <= 400 * g and 1) or (de <= 1100 * g and 2) or (de <= 2500 * g and 3) or 4
     local K = VL.perfK() * ((RT.boomN > 6) and 0.5 or 1) * ((tl == 2) and 0.5 or 1)
     local function n(x) return x * K end
+    local up = tiltUp(dv)
+    -- 远处的这一处（12-03 用户「要能在光电吊舱清晰看清」）：火、烟、火星是真的粒子，VfxLib 缩小了摆在镜头跟前画（见 VfxLib.lua 文件开头）；
+    --   这里只给 FarBoom 登记一下——带火的碎块远处由它画亮点（中间挡没挡着按这一处查）
+    local farEv = G.farFx and G.farFx.blast(p, rv) or nil
+    -- 带火的碎块（Shards.lua，12-03「拖着火光和火花四处炸射出去的一堆零件」）：跟着火一起炸出去——榴弹两三块、炸弹六到八块、残骸六块；
+    --   打在车上顺着装甲面朝外崩；半空的往四面八方。近处是真零件（看上去 1100 格以内），远处那一层只画亮点和亮线
+    local function bits()
+      local SH = G.shards
+      if not SH or water or c == "flak" or (rv < 7 and not wreck) then return end
+      if not (farEv or tl <= 2) then return end
+      local nb = wreck and 6 or math.clamp(math.floor(rv / 4.5), 2, 8)
+      local o = { n = nb, big = (rv >= 20 or wreck) and 1 or 0, v0 = 30 + rv, v1 = math.min(150, 60 + 2.2 * rv), burn = { 1.2, 3.5 },
+        size = (rv < 12 and not wreck) and 0.7 or 1, keep = 6, ev = farEv, spread = rv * 0.1 }
+      if metal then o.axis, o.deg, o.n = (dirU + UP * 0.6).Unit, 65, math.min(nb, 4)
+      elseif air then o.axis, o.deg, o.n = UP, 180, math.min(nb, 4) end
+      SH.burst(p + UP * 1.2, o)
+    end
+    local lead = (G.fxLead ~= nil) and G.fxLead or BX.LEAD
     if tl == 4 then   -- 很远（开镜也看着很远）：夜里闪一下；大的留两团烟（看得见落点）
       if dk < 0.5 then VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil) end
       if S >= 0.8 and not air then VL.emit(water and "wCol" or "eSoot", S, upCF(p, UP), 2) end
+      if farEv then task.delay(lead, bits) end
       return
     end
-    local up = tiltUp(dv)
     -- 这一下整团往哪边歪一点（12-01「不规则的烟雾和火焰」：火、烟顺着它偏，再加上各团自己乱歪，整团不对称）
     local la = xr(0, 2 * math.pi)
     local lean = V(math.cos(la), 0, math.sin(la)) * xr(0.12, 0.3)
     local fireUp = ((metal and dirU or up) + lean).Unit
     BI.rv, BI.S, BI.lean, BI.tl = rv, S, lean, tl
-    -- E1 白闪、E1' 白热的芯（12-01「内心是白色的」：一闪之后正中还亮着零点几秒的一团白，外面是火）
+    -- 12-03（用户「要炮弹击中先有火花 再有各种」）分两拍：
+    --   ① 0 秒：E1 白闪 + 火星先迸出去——地上：一把烧红的破片往四周上方窜（eFrag）；打在车上：金属火星迎着来弹溅（eMetal）；
+    --      半空：往四面八方（eSparkA）；破甲弹、多用途弹：聚能射流那一道白光（eJet）
+    --   ② lead 秒以后（rest）：白热的芯、火、土柱、土的喷溅、烟、扬尘圈、尘云、弹坑……（原来全在同一帧出来）；带火的碎块跟着火一起炸出去
     VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil)
+    if tl <= 2 then
+      if air then
+        VL.emit("eSparkA", S, CFrame.new(p), n(6 + rv / 2))
+      elseif metal then
+        VL.emit("eMetal", 1, upCF(p, dirU), n(20))   -- 再加上 spark 消息那边的 hotSparks（服务器炮弹打在钢甲上另发一条 spark）
+        if heat then VL.emit("eJet", S, upCF(p, dirU), n(7)) end
+      elseif not water then
+        VL.emit("eFrag", S, upCF(p + up * 0.5, up), n(math.min(26, 6 + rv * 0.7) * ((heat and 0.6) or 1)))
+        if (heat or mp) and not wreck then VL.emit("eJet", S, upCF(p, dirU), n(heat and 7 or 4)) end
+      end
+    end
+    local function rest()
+    -- E1' 白热的芯（12-01「内心是白色的」：一闪之后正中还亮着零点几秒的一团白，外面是火）
     VL.emit("eCore", S, upCF(air and p or (p + up * (0.12 * rv)), UP), (tl == 3) and 2 or math.max(2, n(math.min(6, 3 + rv / 12))))
     -- （热浪不做：12-01 做过一版玻璃团，用户「坦克爆炸目前是在冒泡泡」，拆了——见 VfxLib.lua「热浪：不做」）
     -- E2 火：几团错开、各朝各的方向（12-01「爆炸需要战雷那种不规则的烟雾和火焰」；原来落地是一股 32° 往上喷的火、半空是一个火球）
@@ -90925,8 +91411,7 @@ function Fx.init(G)
       end
       return
     end
-    if air then   -- 半空炸：火星往四面八方（原来 180：不只往上半锥）；黑烟两三团错开、各往一边飘、大小不一（高炮的就是这几团），不是一个圆球
-      VL.emit("eSparkA", S, CFrame.new(p), n(6 + rv / 2))
+    if air then   -- 半空炸：黑烟两三团错开、各往一边飘、大小不一（高炮的就是这几团），不是一个圆球（火星 12-03 挪到第一拍先出）
       local ns = (rv >= 10) and 3 or 2
       local tot = 4 + rv / 4
       for i = 1, ns do
@@ -90943,10 +91428,8 @@ function Fx.init(G)
       VL.emit("wRing", S, upCF(V(p.X, 0.6, p.Z), UP), 1)
       return
     end
-    if metal then   -- 打在车上：黑烟（破甲弹灰烟）顺着歪的方向翻，金属火星迎着来弹溅
+    if metal then   -- 打在车上：黑烟（破甲弹灰烟）顺着歪的方向翻（金属火星、射流 12-03 挪到第一拍先出）
       VL.emit(heat and "eGrey" or "eSoot", S, upCF(p, jit(fireUp, 8)), n(heat and 4 or 9))
-      VL.emit("eMetal", 1, upCF(p, dirU), n(20))   -- 再加上 spark 消息那边的 hotSparks（服务器炮弹打在钢甲上另发一条 spark）
-      if heat then VL.emit("eJet", S, upCF(p, dirU), n(7)) end
       return
     end
     -- E3 土柱（车、飞机被打爆没有）、土的喷溅、射流、火星、冰晶
@@ -90966,8 +91449,7 @@ function Fx.init(G)
           VL.emitK("eSpray", S, upCF(p, jit(up, 35)), n(tot / nj * BX.WPAT[(j + o) % 5 + 1]), code, { v1 * k, v2 * k }, 16)
         end
       end
-      if heat or mp then VL.emit("eJet", S, upCF(p, dirU), n(heat and 7 or 4)) end
-      if P.spark and d < 1500 then VL.emit("eSpark", S, upCF(p, up), n(8 + rv / 2)) end
+      if P.spark and d < 1500 then VL.emit("eSpark", S, upCF(p, up), n(8 + rv / 2)) end   -- （射流 12-03 挪到第一拍先出）
       if P.snow then
         VL.emit("eIce", 1, upCF(p, up), n(12))
         -- 雪底下的冻土（11-28 晚）：一股褐色的土跟着雪一起掀起来——白地上看得见炸在哪
@@ -91058,6 +91540,16 @@ function Fx.init(G)
     end
     -- 大的留一会儿余火和黑烟（弹坑、残骸在烧）
     if long and tl == 1 then VL.burn(p, R, (c == "bomb") and 7 or 5) end
+    end   -- rest（第二拍）
+    if lead > 0 then
+      task.delay(lead, function()
+        rest()
+        bits()
+      end)
+    else
+      rest()
+      bits()
+    end
   end
   G.boom = boom
 
@@ -91080,6 +91572,7 @@ function Fx.init(G)
       local function add(name, s, var, nn) list[#list + 1] = { name, s, var, nn } end
       add("eFlash", S, heat and "H" or nil)
       add("eCore", S)
+      add("eFrag", S)
       add("eBurst", S * (heat and 0.75 or 1), nil, 3)
       add("eTongue", S)
       add("eCol", S, code .. (heat and "g" or ""))
@@ -92721,7 +93214,7 @@ function Fx.init(G)
         if typeof(e.p) == "Vector3" then
           local n = (typeof(e.n) == "Vector3" and e.n.Magnitude > 0.5) and e.n.Unit or V(0, 1, 0)
           impact(e.p, -n, e.h or "a", (e.s or 1) * 1.6, n)
-          if (e.s or 1) >= 1.5 then hotSparks(e.p, n, e.s) end   -- 炮弹打在钢甲上：再迸一大把亮的火星
+          if (e.s or 1) >= 1.5 then hotSparks(e.p, n, e.s) end   -- 炮弹打在钢甲上：再迸一大把亮的火星（12-03 起分三拍）
         end
       elseif k == "shot" then
         newShot(e)
@@ -92810,7 +93303,8 @@ function Fx.init(G)
     add("mLobe", 1, nil, 3)   -- 往前错开的三团：三处
     add("mBrake", 1, nil, 2)   -- 制退器左右：两处
     for _, nm in ipairs({ "mBall", "mTongue", "mShock", "mSpark", "eBall", "eGrey", "eSpark", "eSparkA", "eIce", "eMetal", "eJet", "eShock",
-      "acFlash", "acCore", "acSpark", "mzR", "mzH", "mzA", "mzAc", "hsSpark", "kSpark", "kIce", "Imp_mist", "Imp_ripple", "splash" }) do add(nm, 1) end
+      "acFlash", "acCore", "acSpark", "mzR", "mzH", "mzA", "mzAc", "hsSpark", "hsRing", "hsLong", "hsPuff", "hsSpurt", "kSpark", "kIce", "Imp_mist", "Imp_ripple",
+      "splash" }) do add(nm, 1) end
     add("hsFlash", 2.1)   -- 坦克炮弹打在钢甲上（大小按口径 2.1）
     add("kFlash", 2.1)    -- 穿甲弹打在硬地上
     for _, v in ipairs({ false, "C", "S" }) do
@@ -92835,6 +93329,8 @@ function Fx.init(G)
     add("eFlash", 0.4 * 6, "H")
     add("eCore", SSH)
     add("eCore", 0.4 * 6)
+    add("eFrag", SSH)   -- 12-03：先迸出去的那把火星
+    add("eFrag", 0.4 * 6)
     add("eTongue", SSH)
     add("eTongue", 0.4 * 6)
     add("eBall", SSH)
@@ -92919,7 +93415,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="218">
+        <Item class="ModuleScript" referent="219">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -93864,7 +94360,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="219">
+        <Item class="ModuleScript" referent="220">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -94383,7 +94879,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="220">
+        <Item class="ModuleScript" referent="221">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -95322,7 +95818,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="221">
+        <Item class="ModuleScript" referent="222">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -96045,7 +96541,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="222">
+        <Item class="ModuleScript" referent="223">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -97844,7 +98340,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="223">
+        <Item class="ModuleScript" referent="224">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -98801,7 +99297,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="224">
+        <Item class="ModuleScript" referent="225">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -99369,7 +99865,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="225">
+        <Item class="ModuleScript" referent="226">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -102289,7 +102785,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="226">
+        <Item class="ModuleScript" referent="227">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -103004,7 +103500,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="227">
+        <Item class="ModuleScript" referent="228">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -103549,7 +104045,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="228">
+        <Item class="ModuleScript" referent="229">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -103702,7 +104198,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="229">
+        <Item class="ModuleScript" referent="230">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -105837,7 +106333,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="230">
+        <Item class="ModuleScript" referent="231">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -106913,7 +107409,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="231">
+        <Item class="ModuleScript" referent="232">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -109658,7 +110154,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="232">
+        <Item class="ModuleScript" referent="233">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -109928,7 +110424,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="233">
+        <Item class="ModuleScript" referent="234">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -110257,7 +110753,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="234">
+        <Item class="ModuleScript" referent="235">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -111224,7 +111720,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="235">
+        <Item class="ModuleScript" referent="236">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -111916,7 +112412,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="236">
+        <Item class="ModuleScript" referent="237">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -112193,7 +112689,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="237">
+        <Item class="ModuleScript" referent="238">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -112526,7 +113022,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="238">
+        <Item class="ModuleScript" referent="239">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -112850,7 +113346,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="239">
+        <Item class="ModuleScript" referent="240">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -113192,7 +113688,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="240">
+        <Item class="ModuleScript" referent="241">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -113415,7 +113911,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="241">
+        <Item class="ModuleScript" referent="242">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -114040,7 +114536,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="242">
+        <Item class="ModuleScript" referent="243">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -114729,7 +115225,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="243">
+        <Item class="ModuleScript" referent="244">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115038,7 +115534,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="244">
+        <Item class="ModuleScript" referent="245">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -115360,7 +115856,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="245">
+        <Item class="ModuleScript" referent="246">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115763,7 +116259,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="246">
+        <Item class="ModuleScript" referent="247">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -116467,7 +116963,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="247">
+        <Item class="ModuleScript" referent="248">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117646,7 +118142,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -118869,7 +119365,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119655,7 +120151,407 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="251">
+          <Properties>
+            <string name="Name">Shards</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——带火的碎块（用户 12-03「……以及拖着火光和火花四处炸射出去的一堆零件 要能在光电吊舱清晰看清」）
+--   爆炸、打爆的车、炮弹打在钢甲上：一块块烧着的零件往四面八方炸出去——抛物线飞、落地迸一把火星弹一下、停住接着烧几秒，凉了留一会儿再收。
+--   每块自己算位置（重力、一点空气阻力、落地按地形高度弹；不走 Roblox 的物理：便宜、多远都能算，远处那一层 FarBoom.lua 照着同一批画）。
+--   近处（看上去 1100 格以内）每块是一个真零件（钢板、钢条、负重轮几种样子，烧着的时候发暗红），身上：
+--     · 火光：一道很短的亮带（Trail，0.09～0.12 秒：飞得快时七八格长、往后收成尖，慢下来就短）——是光带、不是一团团留在原地的火
+--       （12-01 用户「爆炸弹出来的零件的尾焰很出戏」：那一版是火的颗粒留在原地、拖成一条又粗又长的火尾巴，像流星；这一版火苗跟着
+--       碎块走（VelocityInheritance 0.85，只往后舔一两格），亮带又细又短）
+--     · 火花：一路往后掉的火星（每秒十几颗，带着碎块三成五的速度甩出去、各自往下落，顺着飞的方向拉成短线）
+--     · 一半的碎块再拖一道细的黑烟带（同 WreckFx 钢板碎块的烟带）
+--   落地：迸一小把火星、一小团土；停住以后小火苗 + 一缕烟烧到烧完
+--   远处（FarBoom 接手的那些爆炸）：不建零件，只算位置；FarBoom 按 p / v / hot 画亮点 + 拖的亮线
+--   上限：同时最多 MAX 块在算（满了先收凉了、停住最久的），近处的零件最多 RIGS 套（池子，轮着用）；
+--     火星、火苗常喷的发射器按 VfxLib.rateK 记进全局粒子预算（粒子太多时自动少喷）
+--   G.shards.burst(p, o)：见下面；测试 tools/mock/blastfx.lua
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+
+local Shards = {}
+
+function Shards.init(G)
+  local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
+  local clamp, max, min, floor = math.clamp, math.max, math.min, math.floor
+  local Map = require(RS:WaitForChild("Map"))
+  local VL = G.vfx
+  if not VL then error("Shards 要先有 Fx（VfxLib）") end
+  local TX = VL.TX
+  local seq, cs = VL.ns, VL.cs
+  local upCF = VL.upCF
+  local xr = VL.rand
+  local UP = V(0, 1, 0)
+  local HIDE = CF(0, -2000, 0)
+  local FXF = G.fxFolder or workspace
+
+  local S = {}
+  G.shards = S
+  S.MAX = 44        -- 同时最多几块在算
+  S.RIGS = 26       -- 近处的真零件最多几套
+  S.GRAV = 45       -- 重力（格 / 秒²）：同 WreckFx 钢板碎块抵掉一部分以后的 45——飞得起二三十格高、几十格远
+  S.KD = 0.0016     -- 空气阻力（按速度平方）：100 格 / 秒时减速 16 格 / 秒²
+  S.stat = { bursts = 0, bits = 0, rigs = 0, made = 0, bounce = 0, rest = 0, far = 0, capKill = 0, noRig = 0 }
+  local list = {}
+  local DARK, RED = RGB(46, 43, 40), RGB(186, 82, 30)
+
+  VL.def("sbSpark", function()   -- 碎块落地迸的火星
+    return { tex = TX.GLOW, life = { 0.3, 0.75 }, spd = { 12, 36 }, spread = 70, drag = 0.6, acc = V(0, -40, 0),
+      size = seq(0, 0.34, 1, 0.08), tr = seq(0, 0, 1, 0.3), col = cs(RGB(255, 232, 170), RGB(255, 140, 56)), le = 1, li = 0, bright = 3.5,
+      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
+  end, true)
+  VL.def("sbDust", function(_, v)   -- 碎块落地扬的一小团土（按脚下的地上色）
+    local P = (G.groundPal and G.groundPal(v)) or { dust = RGB(140, 124, 98), dust2 = RGB(170, 160, 142), life = 1 }
+    return { tex = TX.SMOKE, life = { 0.7, 1.4 }, spd = { 3, 9 }, spread = 70, drag = 2.5, acc = V(0, -3, 0), wind = true, rot = 25,
+      size = seq(0, 0.8, 1, 3.4), tr = seq(0, 0.35, 1, 1), col = cs(P.dust, P.dust2), prio = 3 }
+  end, true)
+  VL.prewarmLater({ { "sbSpark", 1, nil, 3 } })
+
+  ---------------------------------------------------------------- 近处的真零件（池子）
+  local rigs = {}   -- { part, glow, smoke, sp, fl, sm, busy }
+  local function emitter(part, o)
+    local pe = Instance.new("ParticleEmitter")
+    VL.apply(pe, o)
+    pe.Rate = 0
+    pe.Parent = part
+    return pe
+  end
+  local function newRig()
+    local p = Instance.new("Part")
+    p.Name = "Shard"
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.Material = Enum.Material.CorrodedMetal
+    p.Color = DARK
+    p.CFrame = HIDE
+    p.Parent = FXF
+    local r = { part = p, busy = false }
+    -- 火光：一道很短的亮带，往后收成尖、越往后越红越淡
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Name, a1.Name = "G0", "G1"
+    a0.Parent, a1.Parent = p, p
+    r.a0, r.a1 = a0, a1
+    local t = Instance.new("Trail")
+    t.Name = "Glow"
+    t.Attachment0, t.Attachment1 = a0, a1
+    t.FaceCamera = true
+    t.Lifetime = 0.09
+    t.MinLength = 0.05
+    t.WidthScale = seq(0, 1, 0.5, 0.55, 1, 0)
+    t.Transparency = seq(0, 0.15, 0.5, 0.45, 1, 1)
+    t.Color = cs(0, RGB(255, 240, 200), 0.35, RGB(255, 170, 70), 1, RGB(200, 60, 20))
+    t.LightEmission, t.LightInfluence = 1, 0
+    pcall(function() t.Brightness = 3 end)
+    t.Enabled = false
+    t.Parent = p
+    r.glow = t
+    -- 火花：一路往后掉的火星
+    r.sp = emitter(p, { tex = TX.GLOW, life = { 0.35, 0.9 }, spd = { 2, 11 }, spread = 180, drag = 0.5, acc = V(0, -36, 0),
+      size = seq(0, 0.34, 0.5, 0.2, 1, 0.06), tr = seq(0, 0, 0.7, 0.15, 1, 1), col = cs(0, RGB(255, 244, 200), 0.4, RGB(255, 190, 90), 1, RGB(255, 96, 36)),
+      le = 1, li = 0, bright = 3.5, vp = true, sq = seq(0, 1.6, 1, 0.6), prio = 3 })
+    r.sp.Name = "Sparks"
+    pcall(function() r.sp.VelocityInheritance = 0.35 end)
+    -- 火苗：跟着碎块走，只往后舔一两格
+    r.fl = emitter(p, { tex = TX.FIRE, life = { 0.1, 0.2 }, spd = { 0, 2 }, spread = 180, drag = 2, acc = V(0, 3, 0), rot = 90,
+      size = seq(0, 1, 0.4, 1.5, 1, 0.4), tr = seq(0, 0.1, 0.6, 0.3, 1, 1),
+      col = cs(0, RGB(255, 250, 238), 0.3, RGB(255, 226, 158), 0.65, RGB(255, 158, 64), 1, RGB(150, 52, 22)), le = 0.95, li = 0, bright = 3.5, z = 1, prio = 2 })
+    r.fl.Name = "Flame"
+    pcall(function() r.fl.VelocityInheritance = 0.85 end)
+    -- 停住以后的一缕烟
+    r.sm = emitter(p, { tex = TX.SOOT, life = { 1.4, 2.4 }, spd = { 1, 3 }, spread = 25, acc = V(0, 4, 0), drag = 0.8, wind = true, rot = 20,
+      size = seq(0, 0.9, 1, 4), tr = seq(0, 0.2, 1, 1), col = cs(RGB(255, 255, 255)), prio = 3 })
+    r.sm.Name = "Smoke"
+    rigs[#rigs + 1] = r
+    S.stat.made += 1
+    return r
+  end
+  local function freeRig(r)
+    r.busy = false
+    r.glow.Enabled = false
+    if r.smoke then r.smoke.Enabled = false end
+    r.sp.Rate, r.fl.Rate, r.sm.Rate = 0, 0, 0
+    r.part.Transparency = 0
+    r.part.CFrame = HIDE
+    pcall(function() r.part.AssemblyLinearVelocity = V() end)
+    S.stat.rigs -= 1
+  end
+  local function takeRig()
+    for _, r in ipairs(rigs) do
+      if not r.busy then return r end
+    end
+    if #rigs < S.RIGS then return newRig() end
+    -- 都占着：收一块停住、凉了的（最早停的那块）
+    local old = nil
+    for _, b in ipairs(list) do
+      if b.rig and b.rest and b.hot <= 0 and (not old or b.restT < old.restT) then old = b end
+    end
+    if old then
+      local r = old.rig
+      old.rig = nil
+      freeRig(r)
+      return r
+    end
+    return nil
+  end
+  local function dress(b, r, tl)
+    local p = r.part
+    r.busy = true
+    S.stat.rigs += 1
+    b.rig = r
+    pcall(function() p.Shape = b.wheel and Enum.PartType.Cylinder or Enum.PartType.Block end)
+    p.Size = b.size
+    p.Color = DARK:Lerp(RED, 0.5)
+    p.Transparency = 0
+    p.CFrame = b.cf + b.p
+    local w = b.sz * 0.45
+    r.a0.Position, r.a1.Position = V(0, w, 0), V(0, -w, 0)
+    r.glow.Lifetime = b.big and 0.12 or 0.09
+    pcall(function() r.glow:Clear() end)
+    r.glow.Enabled = true
+    if b.smoke then
+      if not r.smoke and G.wreckSmokeTrail then
+        local ok, tr = pcall(G.wreckSmokeTrail, p, false)
+        r.smoke = ok and tr or nil
+      end
+      if r.smoke then
+        pcall(function() r.smoke:Clear() end)
+        r.smoke.Enabled = true
+      end
+    end
+    -- 火星、火苗：记进全局粒子预算（粒子太多时少喷）；中远（400～1100 格）火星减半、不画火苗
+    local k = (tl == 1) and 1 or 0.5
+    local rate = (b.big and 17 or 13) * (b.sparkK or 1) * k
+    b.spRate = rate * VL.rateK(rate, b.burn, 0.6, 3)
+    r.sp.Rate = b.spRate
+    local z = clamp(b.sz, 0.5, 2.6)
+    r.fl.Size = seq(0, 0.8 * z, 0.4, 1.3 * z, 1, 0.35 * z)
+    b.flRate = (tl == 1) and (5 * VL.rateK(5, b.burn, 0.15, 2)) or 0
+    r.fl.Rate = b.flRate
+    r.sm.Rate = 0
+  end
+
+  ---------------------------------------------------------------- 炸出去
+  local function rndDir(axis, deg)   -- axis 四周 deg 度以内随机一个方向
+    local sd = axis:Cross((math.abs(axis.Y) < 0.95) and UP or V(1, 0, 0)).Unit
+    local fw = sd:Cross(axis)
+    local c = 1 - xr() * (1 - math.cos(math.rad(deg)))
+    local sn = math.sqrt(max(0, 1 - c * c))
+    local a = xr(0, 2 * math.pi)
+    return (axis * c + (sd * math.cos(a) + fw * math.sin(a)) * sn).Unit
+  end
+  local function room(need)   -- 满了：先收凉了、停住最久的
+    while #list + need > S.MAX do
+      local oi, ot = nil, math.huge
+      for i, b in ipairs(list) do
+        local key = (b.rest and b.hot <= 0) and (b.restT or 0) or ((b.rest and (b.restT or 0) + 1e6) or 1e9)
+        if key < ot then oi, ot = i, key end
+      end
+      if not oi or ot >= 1e9 then break end
+      local b = list[oi]
+      b.dead = true
+      if b.rig then freeRig(b.rig) b.rig = nil end
+      table.remove(list, oi)
+      S.stat.capKill += 1
+    end
+    return max(0, S.MAX - #list)
+  end
+  -- p 从哪炸出来；o：
+  --   n 几块、big 前几块是大块（钢板、负重轮：慢一点、烧得久）、v0 / v1 初速（格 / 秒）、
+  --   axis + deg：绕这个方向张开多少度随机（炮弹打在钢甲上：顺着装甲面朝外）；不给 axis：四面八方——方位角均匀错开、仰角 22～78°，
+  --     low 成的贴着地飞（仰角 6～18°）
+  --   burn { 短, 长 } 烧几秒、size 小块的大小倍数、carry 带着的速度、spread 出生点四周散开几格、
+  --   owner 残骸的模型（没了一起收）、keep 停住凉了以后留几秒、sparkK 火星多少（倍数）、
+  --   ev 远处那一层的这一处（FarBoom.blast / hit 返回的：远处照着画）、near false：只算位置不建零件
+  function S.burst(p, o)
+    o = o or {}
+    local n = floor((o.n or 6) + 0.5)
+    n = min(n, room(n))
+    if n < 1 then return {} end
+    local tl = VL.lod(p)
+    -- 近处才建真零件；远处那一层（o.ev：吊舱、瞄准镜里看远处）接手的不建——那边画亮点和亮线，真零件上的粒子离镜头远了引擎也不画
+    local near = o.near ~= false and tl <= 2 and not o.ev
+    local now = os.clock()
+    local v0, v1 = o.v0 or 35, o.v1 or 90
+    local b0, b1 = (o.burn and o.burn[1]) or 2.5, (o.burn and o.burn[2]) or 5.5
+    local a0 = xr(0, 2 * math.pi)
+    local out = {}
+    S.stat.bursts += 1
+    for i = 1, n do
+      local big = i <= (o.big or 0)
+      local dir
+      if o.axis then
+        dir = rndDir(o.axis, o.deg or 60)
+      else
+        local az = a0 + (i - 1) * 2 * math.pi / n + xr(-0.5, 0.5) * (2 * math.pi / n)
+        local el = (xr() < (o.low or 0.25)) and math.rad(xr(6, 18)) or math.rad(xr(22, 78))
+        dir = V(math.cos(az) * math.cos(el), math.sin(el), math.sin(az) * math.cos(el))
+      end
+      local z = o.size or 1
+      local wheel = big and xr() < 0.4
+      local size
+      if wheel then size = V(0.8, 2.2, 2.2) * z
+      elseif big then size = V(xr(1.6, 2.6), xr(0.2, 0.35), xr(1.2, 2.0)) * z
+      elseif xr() < 0.35 then size = V(xr(0.25, 0.4), xr(0.25, 0.4), xr(1.2, 2.2)) * z   -- 钢条
+      else size = V(xr(0.5, 1.2), xr(0.15, 0.4), xr(0.4, 0.95)) * z end
+      local sz = max(size.X, size.Y, size.Z)
+      local sp = o.spread or 0
+      local q = p + V(xr(-sp, sp), xr(0, sp * 0.5), xr(-sp, sp))
+      local wax = rndDir(UP, 180)
+      local b = {
+        p = q, v = dir * (xr(v0, v1) * (big and 0.72 or 1)) + (o.carry or V()), cf = CFrame.Angles(xr(0, 6.28), xr(0, 6.28), xr(0, 6.28)),
+        w = wax, wr = xr(4, 14) * (big and 0.6 or 1), size = size, sz = sz, half = min(size.X, size.Y, size.Z) * 0.5 + 0.1,
+        t0 = now, burn = xr(b0, b1) * (big and 1.25 or 1), hot = 1, rest = false, bounces = 0, big = big, wheel = wheel,
+        owner = o.owner, keep = o.keep or 9, sparkK = o.sparkK, smoke = big or (i % 2 == 0), dead = false,
+      }
+      list[#list + 1] = b
+      out[#out + 1] = b
+      S.stat.bits += 1
+      if near then
+        local r = takeRig()
+        if r then dress(b, r, tl) else S.stat.noRig += 1 end
+      end
+      if o.ev and G.farFx and G.farFx.bit and G.farFx.bit(b, o.ev) then
+        b.far = true
+        S.stat.far += 1
+      end
+    end
+    return out
+  end
+  function S.list() return list end
+  function S.count() return #list end
+  function S.clear()
+    for _, b in ipairs(list) do
+      b.dead = true
+      if b.rig then freeRig(b.rig) b.rig = nil end
+    end
+    list = {}
+  end
+
+  ---------------------------------------------------------------- 每帧
+  local function landFx(b, p, vy)
+    S.stat.bounce += 1
+    if not b.rig then return end
+    local tl = VL.lod(p)
+    if tl > 2 then return end
+    local k = clamp(vy / 40, 0.4, 1.4) * ((tl == 1) and 1 or 0.5)
+    if b.hot > 0.2 then VL.emit("sbSpark", 1, upCF(p, UP), (b.big and 9 or 6) * k) end
+    if tl == 1 then
+      local hs = G.groundUnder and G.groundUnder(p + V(0, 3, 0), 10)
+      VL.emit("sbDust", 1, upCF(p, UP), (b.big and 4 or 2) * k, (G.groundCode and G.groundCode(hs)) or "d")
+    end
+  end
+  local function step(dt)
+    local n = #list
+    if n == 0 then return end
+    dt = min(dt or 1 / 60, 1 / 20)
+    local now = os.clock()
+    local grav = V(0, -S.GRAV * dt, 0)
+    for i = n, 1, -1 do
+      local b = list[i]
+      local age = now - b.t0
+      if not b.dead and b.owner and b.rest and not b.owner.Parent then b.dead = true end   -- 残骸没了：一起收
+      if not b.dead and b.rest and b.hot <= 0 and now - b.restT > b.keep + 1.6 then b.dead = true end
+      if not b.dead and not b.rest and age > 14 then b.dead = true end   -- 一直没落地（掉出地图）
+      if b.dead then
+        if b.rig then freeRig(b.rig) b.rig = nil end
+        table.remove(list, i)
+      else
+        local r = b.rig
+        if not b.rest then
+          local v = b.v + grav
+          local sp = v.Magnitude
+          if sp > 1 then v -= v * min(0.5, S.KD * sp * dt) end
+          local np = b.p + v * dt
+          local gy0 = Map.height(np.X, np.Z)
+          local gy = max(gy0, 0) + b.half
+          if np.Y <= gy and v.Y < 0 then
+            np = V(np.X, gy, np.Z)
+            b.bounces += 1
+            local vy = -v.Y
+            landFx(b, np, vy)
+            if gy0 < -0.5 then   -- 掉进海里：沉了
+              b.dead = true
+            elseif b.bounces >= 3 or vy < 9 then
+              b.rest, b.restT = true, now
+              v = V()
+              S.stat.rest += 1
+              if r then   -- 停住：亮带、烟带不再拖；接着烧的换成小火苗 + 一缕烟
+                r.glow.Enabled = false
+                if r.smoke then r.smoke.Enabled = false end
+                r.sp.Rate = (b.hot >= 1) and (b.spRate or 0) * 0.2 or 0   -- 还烧着的偶尔蹦几颗；半空就烧完了的不再掉
+                pcall(function() r.part.AssemblyLinearVelocity = V() end)
+              end
+            else
+              v = V(v.X * 0.55, vy * 0.3, v.Z * 0.55)
+              b.wr *= 0.5
+            end
+          end
+          b.p, b.v = np, v
+          if b.wr > 0.05 then b.cf = CFrame.fromAxisAngle(b.w, b.wr * dt) * b.cf end
+        end
+        -- 多热：烧着是 1，烧完 1.5 秒里凉下去
+        local hot = (age < b.burn) and 1 or max(0, 1 - (age - b.burn) / 1.5)
+        if r then
+          if hot ~= b.hot then
+            if hot < 1 and b.hot >= 1 then   -- 烧完了：火星、火苗停，亮带收
+              r.sp.Rate, r.fl.Rate = 0, 0
+              r.glow.Enabled = false
+              b.cool = true
+            end
+            r.part.Color = DARK:Lerp(RED, 0.5 * hot)
+          end
+          if b.rest then
+            if hot >= 1 and not b.grounded then   -- 停住还烧着：小火苗往上、一缕烟
+              b.grounded = true
+              r.fl.Rate = (b.flRate or 0) * 1.1
+              r.sm.Rate = 1.5
+            elseif hot < 1 and b.grounded and not b.out then
+              b.out = true
+              r.sm.Rate = 0.6
+            elseif hot <= 0 and not b.smOff and now - b.restT > 3 then
+              b.smOff = true
+              r.sm.Rate = 0
+            end
+            if hot <= 0 and not b.fade and now - b.restT > b.keep then   -- 留够了：淡掉
+              b.fade = now
+            end
+            if b.fade then r.part.Transparency = clamp((now - b.fade) / 1.5, 0, 1) end
+            if not b.placed then
+              b.placed = true
+              r.part.CFrame = b.cf + b.p
+            end
+          else
+            r.part.CFrame = b.cf + b.p
+            pcall(function() r.part.AssemblyLinearVelocity = b.v end)   -- 火星、火苗带着它的速度甩出去（VelocityInheritance）
+          end
+        end
+        b.hot = hot
+      end
+    end
+  end
+  S.step = step   -- 测试用
+
+  -- 预建：进局几秒以后一套套把近处的真零件建好（14 套：一次殉爆的量；一套一个零件、三个发射器、一条亮带），第一次殉爆不用现建
+  task.spawn(function()
+    task.wait(5)
+    for _ = 1, 14 do
+      if #rigs < 14 then newRig() end
+      task.wait(0.15)
+    end
+  end)
+
+  if G.frameConn then G.frameConn("Shards", function(dt) G.try_(step, dt) end)
+  else RunService.RenderStepped:Connect(step) end
+  if G.onMap then G.onMap(function() S.clear() end) end
+end
+
+return Shards
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119744,7 +120640,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -119929,7 +120825,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120385,7 +121281,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -120916,7 +121812,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -123688,7 +124584,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -124132,7 +125028,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -124252,7 +125148,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -124571,7 +125467,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126027,7 +126923,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -126133,7 +127029,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127435,7 +128331,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -128563,7 +129459,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -128594,6 +129490,19 @@ return VehModels</ProtectedString>
 --   · 预建（prewarmLater）：常用的层进局时分几帧建好（一帧 4 个），第一炮、第一次殉爆不顿
 --   · 贴图只用 Roblox 自带的（rbxasset://textures/particles/…），不上传图片
 --   · 测试：L.logOn = true 以后每喷一次记一笔（L.log），tools/mock/vfxreal.lua、groundhit.lua、boom.lua 按它查
+--   · 远处的特效（12-03 用户「……要能在光电吊舱清晰看清」「你这个爆炸过于卡通 我要和现实一模一样的」「我记得roblox自带烟啊 你不需要用贴图
+--     也不需要自己建模」）：Roblox 的粒子离镜头远了引擎自己不画（按发射器离镜头多远、画质档把粒子少喷、淡掉，Emit 也躲不开；开镜、吊舱放大了照样；
+--     论坛「Increase Particle Emitters View Distance」2017 起一直没开关）——吊舱几公里外看爆炸，火、烟、火星全是粒子，一样都看不到。
+--     办法：离镜头 MINI.FAR（900 格）以外喷的，按比例缩小了摆在镜头跟前同一条视线上（离镜头 MINI.D = 200 格上下）：位置 = 镜头 +（真位置 − 镜头）× 比例，
+--     粒子的大小、速度、加速度、出生的范围全乘同一个比例——从镜头看过去每一颗的方向、张角跟真的在远处一模一样（以镜头为中心的相似缩放），
+--     但发射器就在镜头跟前，引擎照常画：还是同一套自带的火、烟贴图、同样的发光混合，近处什么样远处就什么样。
+--     粒子锁在零件上（LockedToPart），零件每帧按镜头现在的位置重新摆（飞机在飞：镜头一动缩小的那一团也要跟着挪，才一直叠在真位置上）。
+--     · 缩多少按 1.25 倍一档、按「这一带」（128 格一格）离镜头多远定：同一处爆炸的各层缩得一样
+--     · 小的亮点（火星、碎屑：最大不到 1.2 格）在吊舱里只有零点几个像素：撑到 MINI.px（2.2）个像素（1.5 倍一档，最多 7.6 倍）
+--     · 跟着风的烟尘：缩小的不开 WindAffectsDrag（风速不会跟着缩），换成等效的恒定加速度（阻力 × 风速 × 比例）
+--     · 中间被山、楼挡住的（FarSee 的射线，按 64 格一格 0.35 秒查一次）挪到地底下藏着；到寿命收回池里。最多 MINI.max 处
+--     · 前后关系：缩小的那一团在镜头前 200 格，画在远处所有东西前面（真的被挡住的靠上面那条射线藏）；FarSee 画的远处车辆替身是界面层、盖在它上面
+--       （刚被打爆的车头一秒多由 FarSee 的 veil 先收起来，让火球盖住它）
 local VfxLib = {}
 
 function VfxLib.new(G, FXF)
@@ -129047,10 +129956,212 @@ function VfxLib.new(G, FXF)
       s.pe.SpreadAngle = spreadV(spread)
     end
   end
+  ---------------------------------------------------------------- 远处的：缩小了摆在镜头跟前（见文件开头）
+  local MINI = { on = true, D = 200, FAR = 900, RANGE = 16000, max = 240, px = 2.2 }
+  L.mini = MINI
+  local LN125, LN15 = math.log(1.25), math.log(1.5)
+  local miniLive = {}    -- 正在用的处（数组）：{ h, pe, key, real 真位置, rot 朝向, cf, sq 比例, till 到什么时候, vis }
+  local miniFree = {}    -- [键] = { 闲着的处 … }
+  local miniMade = 0
+  local miniFolder = Instance.new("Folder")   -- ClientFx 下面的子文件夹（同 VfxPool：画中画不克隆这些小零件）
+  miniFolder.Name = "VfxMini"
+  miniFolder.Parent = FXF
+  L.stat.mini, L.stat.miniCut, L.stat.miniSites, L.stat.miniHidden = 0, 0, 0, 0
+  -- 这里喷的算不算远处（返回 算不算、离镜头多远）
+  function L.farAt(p)
+    if not MINI.on or G.farMini == false then return false, 0 end
+    local cam = workspace.CurrentCamera
+    if not cam then return false, 0 end
+    local d = (p - cam.CFrame.Position).Magnitude
+    return d > MINI.FAR and d < MINI.RANGE, d
+  end
+  local function scaleSeq(seq, k)
+    local kp = {}
+    for i, q in ipairs(seq.Keypoints) do kp[i] = NSK(q.Time, q.Value * k, q.Envelope * k) end
+    return NumberSequence.new(kp)
+  end
+  -- 一层的配置缩 sq 倍（大小再乘 boost）：长度量全乘（大小、速度、加速度、出生范围、往镜头方向的偏移），时间量不动（寿命、阻力、转速）
+  local function miniCfg(o, sq, boost)
+    local m = table.clone(o)
+    m.size = scaleSeq(o.size, sq * boost)
+    local function sp(x) return (x <= 0.1) and x or x * sq end   -- 平躺的圈那种几乎不动的（0.05 格 / 秒：只为了定朝向）照旧
+    m.spd = { sp(o.spd[1]), sp(o.spd[2]) }
+    local acc = (o.acc or V()) * sq
+    if o.wind then   -- 跟着风：阻力把粒子往风速上拽 = 一个恒定的加速度（阻力 × 风速）；地图没设风时原来补的那点水平加速度也照缩
+      local w = windNow()
+      if w.Magnitude < 0.5 then acc += FALLBACK * sq
+      elseif (o.drag or 0) > 0 then acc += w * (sq * o.drag) end
+    end
+    m.acc, m.wind = acc, false
+    m.box = o.box and o.box * sq or nil
+    m.z = (o.z or 0) * sq
+    m.rate = 0
+    return m
+  end
+  local function miniTake(e, key, sq, boost)
+    local F2 = miniFree[key]
+    local s = F2 and table.remove(F2)
+    if s then return s end
+    if miniMade >= MINI.max then   -- 到上限：拆一处别的层闲着的，腾出位置
+      local gone = false
+      for k2, list in pairs(miniFree) do
+        local x = table.remove(list)
+        if x then
+          x.h:Destroy()
+          miniMade -= 1
+          gone = true
+          break
+        end
+        if #list == 0 then miniFree[k2] = nil end
+      end
+      if not gone then return nil end
+    end
+    local m = miniCfg(e.o, sq, boost)
+    local h = Instance.new("Part")
+    h.Name = key
+    h.Size = m.box or V(0.05, 0.05, 0.05)
+    h.Transparency = 1
+    h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
+    h.CFrame = HIDE
+    h.Parent = miniFolder
+    local pe = Instance.new("ParticleEmitter")
+    apply(pe, m)
+    pcall(function() pe.LockedToPart = true end)
+    pe.Parent = h
+    miniMade += 1
+    return { h = h, pe = pe, key = key }
+  end
+  -- 中间挡没挡着：按真位置 64 格一格，0.35 秒查一次（FarSee 的射线：不算特效、车的样子、自己的角色）
+  local losCache = {}
+  local function miniSees(P, C, now)
+    local FS = G.farSee
+    if not (FS and FS.clear) then return true end
+    local k = floor(P.X / 64) * 73856093 + floor(P.Z / 64) * 19349663 + floor(P.Y / 64) * 83492791
+    local c = losCache[k]
+    if c and now - c.t < 0.35 then return c.ok end
+    local ok = FS.clear(C, P + V(0, 3, 0)) or FS.clear(C, P + V(0, 16, 0))
+    losCache[k] = { ok = ok, t = now }
+    return ok
+  end
+  local function miniPlaceAll(now)
+    local n = #miniLive
+    if n == 0 then return end
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    local C = cam.CFrame.Position
+    local parts, cfs = table.create(n), table.create(n)
+    local hid = 0
+    for i = 1, n do
+      local s = miniLive[i]
+      parts[i] = s.h
+      if now and (s.losT or 0) <= now then
+        s.losT = now + 0.2
+        s.vis = miniSees(s.real, C, now)
+      end
+      if s.vis == false then
+        cfs[i] = HIDE
+        hid += 1
+      else
+        cfs[i] = s.rot + (C + (s.real - C) * s.sq)
+      end
+    end
+    L.stat.miniHidden = hid
+    local ok = pcall(function() workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end)
+    if not ok then
+      for i = 1, n do parts[i].CFrame = cfs[i] end
+    end
+  end
+  local function miniStep(now)
+    for i = #miniLive, 1, -1 do
+      local s = miniLive[i]
+      if now >= s.till then   -- 粒子灭完了：收回池里
+        s.h.CFrame = HIDE
+        local F2 = miniFree[s.key]
+        if not F2 then
+          F2 = {}
+          miniFree[s.key] = F2
+        end
+        F2[#F2 + 1] = s
+        miniLive[i] = miniLive[#miniLive]
+        miniLive[#miniLive] = nil
+      end
+    end
+    L.stat.miniSites = #miniLive
+    miniPlaceAll(now)
+    if next(losCache) ~= nil and (L.losSweep or 0) < now then   -- 挡没挡着的记录十秒清一次
+      L.losSweep = now + 10
+      for k, c in pairs(losCache) do if now - c.t > 5 then losCache[k] = nil end end
+    end
+  end
+  function L.miniList() return miniLive end   -- 测试用
+  function L.miniCount() return #miniLive, miniMade end
+  -- 镜头的位置在别的地方最后才定的（步行时 Roblox 自带的镜头脚本）：这一帧画之前再摆一次
+  pcall(function()
+    game:GetService("RunService"):BindToRenderStep("VfxMiniLate", Enum.RenderPriority.Last.Value + 10, function() miniPlaceAll(nil) end)
+  end)
+  local function miniEmit(e, cf, n, spd, spread, d, now)
+    local cam = workspace.CurrentCamera
+    local C = cam.CFrame.Position
+    local P = cf.Position
+    -- 缩多少：按「这一带」（128 格一格的格点）离镜头多远——同一处爆炸的各层缩得一样，互相的大小、前后才对得上
+    local A = V(floor(P.X / 128 + 0.5) * 128, floor(P.Y / 128 + 0.5) * 128, floor(P.Z / 128 + 0.5) * 128)
+    local tier = floor(math.log(MINI.D / max((A - C).Magnitude, 1)) / LN125 + 0.5)
+    local sq = 1.25 ^ tier
+    -- 小的亮点（火星、碎屑）：撑到看得见
+    local bq, boost = 0, 1
+    if e.big <= 1.2 then
+      local px = e.big / max(1e-6, d * 2 * math.tan(math.rad(cam.FieldOfView / 2)) / max(200, cam.ViewportSize.Y))
+      if px < MINI.px then
+        bq = min(5, math.ceil(math.log(MINI.px / max(px, 1e-3)) / LN15))
+        boost = 1.5 ^ bq
+      end
+    end
+    local key = e.key .. "@" .. tier .. "b" .. bq
+    -- 同一处、同一个朝向刚喷过（接连殉爆、烧着的残骸一下下冒）：接着用那一处——粒子锁在零件上，朝向不能改
+    local s = nil
+    for i = #miniLive, max(1, #miniLive - 48), -1 do
+      local x = miniLive[i]
+      if x.key == key and sameCF(x.cf, cf) then
+        s = x
+        break
+      end
+    end
+    if not s then
+      s = miniTake(e, key, sq, boost)
+      if not s then
+        L.stat.miniCut += 1
+        return nil
+      end
+      s.real, s.rot, s.cf, s.sq, s.till, s.vis, s.losT = P, cf - P, cf, sq, 0, true, 0
+      miniLive[#miniLive + 1] = s
+    end
+    kickSite(s, spd and { spd[1] * sq, spd[2] * sq } or nil, spread)
+    s.vis = miniSees(P, C, now)
+    s.h.CFrame = (s.vis == false) and HIDE or (s.rot + (C + (P - C) * sq))
+    s.pe:Emit(n)
+    s.till = max(s.till, now + e.o.life[2] + 0.3)
+    L.stat.mini += 1
+    return s
+  end
+
   local function emitIn(e, cf, n, spd, spread)
     n = budget(e, floor(n + 0.5))
     if n < 1 then return e end
     local now = os.clock()
+    local far, fd = L.farAt(cf.Position)
+    if far then   -- 远处：缩小了摆在镜头跟前喷（位置满了、这一层不要紧的就不喷）
+      local ms = miniEmit(e, cf, n, spd, spread, fd, now)
+      if ms then
+        account(e, n)
+        L.stat.emits += 1
+        L.stat.emitted += n
+        if L.logOn then
+          logIt(e, n, cf, ms)
+          L.log[#L.log].mini = ms
+        end
+      end
+      return e
+    end
     local s = pickSite(e, cf, now)
     kickSite(s, spd, spread)
     s.h.CFrame = cf
@@ -129325,6 +130436,7 @@ function VfxLib.new(G, FXF)
       end
     end
     for _, f in ipairs(stepHooks) do f(dt or 1 / 60, now) end
+    miniStep(now)
     stepWarm()
     slowT += dt or 0
     if slowT < 0.25 then return end
@@ -129357,7 +130469,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -131078,7 +132190,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -131992,7 +133104,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -132632,7 +133744,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -132658,6 +133770,17 @@ return Workshop
 --     多出来的二三十颗小火星；全局 1800 / 2800 的上限照样管着（tools/mock/vfxreal.lua 按炸三下查 ≤ 350）
 --   · 灯（6）：殉爆只点这里这一盏大灯（View 掀炮塔那盏去掉），白天最多亮 1.5 倍
 --   · 碎块（13）：碰撞组——只跟地形、建筑碰，不碰角色和车
+--   12-03（用户「现在爆炸的特效不够丰富 要炮弹击中先有火花 再有各种 以及拖着火光和火花四处炸射出去的一堆零件 要能在光电吊舱清晰看清」）：
+--   · 殉爆分三拍：0 秒白闪 + 一大把火星先迸出来（往上一股、贴着车身往四周一圈）；LEAD 秒（0.06）以后大火球、贴地冲击波、扬尘，
+--     钢板碎块和带火的碎块（Shards.lua）跟着火球一起炸出去；之后连爆、一发发殉爆照旧，殉爆的那几下也往外崩一两块带火的小碎块
+--   · 烧着的钢板碎块再拖一道很短的火光（亮带）、一路掉火星——不是 12-01 去掉的那种火尾巴（火的颗粒留在原地拖成又粗又长的一条）
+--   · 预算：殉爆第一秒从 ≤ 350 颗放宽到 ≤ 600 颗（实测连爆三下 560 上下）——多出来的两百来颗全是火星（钢板碎块、带火的碎块一路掉的，
+--     一颗 0.06～0.34 格：屏幕上一两个像素，不费填充；11-27 审查压的是贴脸的大块半透明火、烟，那些一颗没多）、火苗每块每秒 5 颗；
+--     火光是亮带（Trail），不算颗粒。全局 1800 / 2800 的上限、VfxLib.rateK 照样管着（粒子多了这些先少喷）
+--   · 远处（吊舱、瞄准镜里；粒子离镜头远了引擎不画）：这里喷的每一层照旧喷——VfxLib 把离镜头 900 格以外的缩小了摆在镜头跟前画
+--     （同一套粒子，近处什么样远处就什么样，见 VfxLib.lua 文件开头）；原来 6000 格以外整个不画，现在一万六千格以内都画。
+--     远处另外补两样：残骸接着烧的火和黑烟（车身上常喷的发射器离远了引擎不画：这里一下下喷 wfFire / wfSmoke 到残骸收走）、
+--     带火的碎块在 FarBoom.lua 那一层画亮点；车的替身头一秒多收起来（FarSee 的 veil：让火球盖住它）
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
@@ -132823,6 +133946,12 @@ function WreckFx.init(G)
       size = seq(0, 0.5, 1, 0.15), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 232, 170), RGB(255, 150, 70)), le = 1, li = 0, bright = 3,
       vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
   end, true)
+  -- 12-03：殉爆那一刻贴着车身往四周迸的一圈火星（跟 wSpark 往上的那一股一起先出来，火球晚 LEAD 秒）
+  VL.def("wSparkRing", function()
+    return { tex = TX.GLOW, life = { 0.5, 1.2 }, spd = { 45, 115 }, dir = Enum.NormalId.Front, spread = { 180, 16 }, drag = 0.9, acc = V(0, -34, 0),
+      size = seq(0, 0.5, 1, 0.12), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 236, 180), RGB(255, 150, 70)), le = 1, li = 0, bright = 3.5,
+      vp = true, sq = seq(0, 2.2, 1, 0.8), prio = 3 }
+  end, true)
   VL.def("wPillar", function(q)   -- B 座圈火柱
     local R = 14 * q
     return { tex = TX.FIRE, life = { 0.9, 1.4 }, spd = { 40, 80 }, spread = 12, drag = 1.5, acc = V(0, 8, 0), rot = 80,
@@ -132952,7 +134081,8 @@ function WreckFx.init(G)
   -- ② 火球 + 浓烟 + 火星（样子 A / B / C）
   G.wreckStyleOverride = nil   -- 测试用：强制样子（"A" / "B" / "C"）
   G.wreckBlastsOverride = nil  -- 测试用：连爆炸几下（2 / 3；最费的是 3 下）
-  local function fireball(p, R, k, style, L)
+  -- noSpark：火星已经先喷过了（殉爆：火星先出、火球晚 LEAD 秒）
+  local function fireball(p, R, k, style, L, noSpark)
     local q = R / 14
     local function blast(at, m)
       -- 12-01：火往上冲得远，颗数少一点也是一整股（殉爆第一秒的预算 ≤ 350 颗留出余量）
@@ -133001,7 +134131,7 @@ function WreckFx.init(G)
     else
       blast(p, 1)
     end
-    VL.emit("wSpark", 1, upCF(p, UP), N(28, k))
+    if not noSpark then VL.emit("wSpark", 1, upCF(p, UP), N(28, k)) end
   end
 
   -- ④ 地上：贴地冲击波圈、扬起一圈土
@@ -133118,7 +134248,28 @@ function WreckFx.init(G)
     stat.trails = (stat.trails or 0) + 1
     return t
   end
-  G.wreckSmokeTrail = smokeTrail   -- 测试用
+  G.wreckSmokeTrail = smokeTrail   -- 测试用；Shards.lua 的带火碎块也用这条烟带
+  -- 烧着的碎块拖的火光（12-03）：一道很短的亮带（0.1 秒上下：飞得快时七八格长、往后收成尖、越往后越红越淡），烧完 / 落地就不再拖
+  local function glowTrail(c, big)
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    local w = big and 0.7 or 0.4
+    a0.Position, a1.Position = V(0, w, 0), V(0, -w, 0)
+    a0.Parent, a1.Parent = c, c
+    local t = Instance.new("Trail")
+    t.Name = "Glow"
+    t.Attachment0, t.Attachment1 = a0, a1
+    t.FaceCamera = true
+    t.Lifetime = big and 0.12 or 0.09
+    t.MinLength = 0.05
+    t.WidthScale = seq(0, 1, 0.5, 0.55, 1, 0)
+    t.Transparency = seq(0, 0.15, 0.5, 0.45, 1, 1)
+    t.Color = cs(0, RGB(255, 240, 200), 0.35, RGB(255, 170, 70), 1, RGB(200, 60, 20))
+    t.LightEmission, t.LightInfluence = 1, 0
+    pcall(function() t.Brightness = 3 end)
+    t.Parent = c
+    stat.glows = (stat.glows or 0) + 1
+    return t
+  end
   -- v0：带着的速度（飞机在空中炸开：碎片顺着飞机原来的速度甩出去）；nil 就是原地炸
   --   12-02（用户「飞机爆炸后不符合物理引擎」）：空中炸开的碎块按飞机那套重力（1 g，同残骸、断翼）、带空气阻力（按速度平方，
   --   极限速度一百二十来格 / 秒：碎铁片翻着掉，很快被空气拽慢），原来按地上殉爆的 45 格 / 秒²、没有阻力；
@@ -133156,7 +134307,7 @@ function WreckFx.init(G)
       pcall(function() c.AssemblyAngularVelocity = av end)
       -- 拖着的火和黑烟：一多半烧着（原来大块 + 四分之一），每块一条烟带（Trail：连成一整道弧，不是一团团的烟——颗粒不算进预算）
       --   + 头上的火、稀稀的几团烟（落地以后接着冒一会儿）
-      local f, sm, tr
+      local f, sm, tr, gl, sk
       local burnT = 2.5 + math.random() * 3
       -- 11-28 晚：原来大块 + 小块各 55% 的机会——运气不好十块里只有三块冒烟（殉爆改成一打中就炸以后测试里正好抽到这一回）；
       --   现在保底：大块、隔一块的小块一定烧，其余三成机会（十块里六七块拖着烟带甩出去）
@@ -133170,8 +134321,15 @@ function WreckFx.init(G)
         sm = emitter(c, { tex = TX.SOOT, rate = big and 2 or 1, secs = 11, life = { 1.4, 2.6 }, spd = { 0.5, 2 }, spread = 30, acc = V(0, 3, 0), drag = 0.8, wind = true,
           size = seq(0, big and 1.6 or 1, 1, big and 6 or 4), tr = seq(0, 0.1, 1, 1), col = cs(RGB(255, 255, 255)), rot = 20, prio = 2 })
         tr = smokeTrail(c, big)
+        -- 12-03（用户「拖着火光和火花四处炸射出去的一堆零件」）：再拖一道很短的火光（亮带）、一路掉火星（带着碎块三成的速度甩出去、
+        --   各自往下落、顺着飞的方向拉成短线）。不是 12-01 去掉的那种火尾巴——那一版是火的颗粒留在原地，拖成又粗又长的一条
+        gl = glowTrail(c, big)
+        sk = emitter(c, { tex = TX.GLOW, rate = big and 9 or 6, secs = burnT, life = { 0.35, 0.9 }, spd = { 2, 10 }, spread = 180, drag = 0.5, acc = V(0, -36, 0),
+          size = seq(0, 0.34, 0.5, 0.2, 1, 0.06), tr = seq(0, 0, 0.7, 0.15, 1, 1), col = cs(0, RGB(255, 244, 200), 0.4, RGB(255, 190, 90), 1, RGB(255, 96, 36)),
+          le = 1, li = 0, bright = 3.5, vp = true, sq = seq(0, 1.6, 1, 0.6), prio = 3 })
+        pcall(function() sk.VelocityInheritance = 0.3 end)
       end
-      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT, air = v0 ~= nil, m = v0 and massOf(c) or nil })
+      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, gl = gl, sk = sk, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT, air = v0 ~= nil, m = v0 and massOf(c) or nil })
       stat.chunks += 1
     end
     -- 负重轮（战雷 Drone Age：飞出去的零件里有主动轮、负重轮，拖着烟，落地还会滚）
@@ -133217,6 +134375,8 @@ function WreckFx.init(G)
       else
         local age = now - c.t0
         if c.f and age > c.burnT and c.f.Enabled then c.f.Enabled = false end
+        if c.sk and c.sk.Enabled and (age > c.burnT or (c.land and now - c.land > 0.8)) then c.sk.Enabled = false end   -- 火星：烧完 / 落地一会儿就不掉了
+        if c.gl and c.gl.Enabled and (age > c.burnT or c.land) then c.gl.Enabled = false end                              -- 火光亮带：烧完 / 落地不再拖
         if c.tr and c.tr.Enabled and (age > c.burnT + 1.5 or (c.land and now - c.land > 0.5)) then c.tr.Enabled = false end   -- 烧完 / 落地：不再拖新的烟带
         if c.sm and not c.smThin and age > c.burnT + 1 then
           c.smThin = true
@@ -133284,6 +134444,11 @@ function WreckFx.init(G)
         VL.emit("wPopSmoke", 1, upCF(q, UP), bigOne and 5 or 3, var)
         pop(q, d, bigOne)
         stat.pops += 1
+        -- 12-03：远处那一层（吊舱里）也闪这一下；大的那几下、三成的小的往外崩一两块带火的小碎块
+        local pev = G.farFx and G.farFx.pop(q) or nil
+        if G.shards and (bigOne or math.random() < 0.3) then
+          G.shards.burst(q, { n = bigOne and 2 or 1, v0 = 24, v1 = 58, burn = { 0.8, 2.2 }, size = 0.7, owner = v.M.model, keep = 5, ev = pev })
+        end
       end)
     end
   end
@@ -133466,6 +134631,63 @@ function WreckFx.init(G)
   end
 
   local liveBig = 0
+  local LEAD = 0.06   -- 火星先出，大火球晚这么久（12-03「要炮弹击中先有火花 再有各种」）
+  G.wreckLead = LEAD
+  -- 远处的残骸接着烧（12-03）：车身上常喷的那几个发射器（View.lua 的 fire / black）离镜头远了引擎不画——吊舱里看打爆的车没有火、没有烟柱。
+  --   这里一下下喷（走发射器池，VfxLib 缩小了摆在镜头跟前画）：火苗一秒十来颗、黑烟一秒一两团，烧到残骸收走 / secs 秒；
+  --   镜头离近了（不算远处了）就不喷——那时候车身上的发射器看得见了
+  VL.def("wfFire", function(q)
+    local R = 14 * q
+    return { tex = TX.FIRE, life = { 0.5, 1.0 }, spd = { R * 0.35, R * 0.8 }, spread = 22, drag = 1.2, acc = V(0, R * 0.5, 0), rot = 70,
+      size = seq(0, R * 0.3, 0.4, R * 0.5, 1, R * 0.14), tr = seq(0, 0.05, 0.6, 0.3, 1, 1), col = cs(0, FIRE_WHITE, 0.25, FIRE_PALE, 0.55, FIRE_MID, 1, FIRE_DARK),
+      le = 0.9, li = 0, bright = 3.5, z = 1, box = V(R * 0.5, R * 0.1, R * 0.5), prio = 2, site = false }
+  end)
+  VL.def("wfSmoke", function(q)
+    local R = 14 * q
+    return { tex = TX.SOOT, life = { 5.5, 8.5 }, spd = { R * 0.55, R * 0.9 }, spread = 12, drag = 0.35, acc = V(0, 2.4, 0), wind = true, rot = 12, wup = true,
+      size = seq(0, R * 0.42, 0.25, R * 0.95, 1, R * 2.5), tr = seq(0, 0.05, 0.3, 0.1, 0.75, 0.5, 1, 1), col = cs(RGB(255, 255, 255)), prio = 2, site = false }
+  end)
+  local farBurns = 0
+  local function farBurn(model, p, R, secs)
+    if not model or farBurns >= 8 then return end
+    farBurns += 1
+    stat.farBurn = (stat.farBurn or 0) + 1
+    local q = math.clamp(R / 14, 0.8, 2)
+    local cfF, cfS = upCF(p, UP), upCF(p + V(0, R * 0.3, 0), UP)
+    task.spawn(function()
+      local t0, i = os.clock(), 0
+      while os.clock() - t0 < secs and model.Parent do
+        if G.farFx and G.farFx.on(p) then
+          i += 1
+          VL.emit("wfFire", q, cfF, 3)
+          if i % 2 == 0 then VL.emit("wfSmoke", q, cfS, 1) end
+        end
+        task.wait(0.3)
+      end
+      farBurns -= 1
+    end)
+  end
+  -- 远处的这一处：给 FarBoom 登记（带火的碎块远处由它画亮点；那辆车的替身先收起来一秒多），残骸接着烧。
+  --   返回那一处；不算远处返回 nil
+  local function farKill(model, p, R)
+    local FB = G.farFx
+    if not FB then return nil end
+    local ev = FB.blast(p, R, { wreck = true })
+    if not ev then return nil end
+    farBurn(model, p, R, 40)
+    return ev
+  end
+  -- 带火的碎块（Shards.lua）：殉爆时跟着大火球一起往四面八方炸出去；far：远处那一层的那一处（那边只画亮点和亮线，多给几块）
+  local function burning(p, R, model, far, n, o)
+    local SH = G.shards
+    if not SH then return end
+    o = o or {}
+    o.n, o.big = n or (far and 12 or 9), o.big or 2
+    o.v0, o.v1 = o.v0 or 38, o.v1 or 98
+    o.burn = o.burn or { 2.5, 6 }
+    o.owner, o.ev, o.spread = model, far, o.spread or R * 0.2
+    SH.burst(p, o)
+  end
   -- v：View.lua 的车（v.M 模型、v.def 型号）；why：服务器的 WtWhy（"ammo" 殉爆、"fire" 烧毁、"crew" 乘员打光、nil 老式血量打光）；base：车底的 CFrame
   function G.wreckFx(v, why, base)
     local d0 = v.def or {}
@@ -133474,8 +134696,9 @@ function WreckFx.init(G)
     local L, W, H = d0.L or 20, d0.W or 10, d0.hullH or (d0.H or 8) * 0.6
     local p = base.Position + V(0, H * 0.7, 0)
     local k, d, tl = lod(p)
-    if d > 6000 then return end
     local ammo = why == "ammo" or (why == nil and d0.cat == "tank")
+    -- 太远不画——除非算远处（VfxLib 把远处的粒子缩小了摆在镜头跟前画，12-03：原来 6000 格以外整个不画）
+    if d > 6000 and not (G.farFx and G.farFx.on(p)) then return end
     if ammo then
       -- 火球半径（格）：用户 11-28 给了战雷殉爆的截图（离得近时火球占满大半个屏幕）——原来车长的 0.55 倍（主战坦克 11 格、约 4 米）太小，
       --   改成约一个车长（主战坦克 20 格上下、约 7 米）；各层的速度、大小都按它放大，颗数不变（第一秒的预算照旧）
@@ -133485,15 +134708,29 @@ function WreckFx.init(G)
       stat.big += 1
       stat.style[style] = (stat.style[style] or 0) + 1
       stat.last = style
+      -- 12-03（用户「要炮弹击中先有火花 再有各种 以及拖着火光和火花四处炸射出去的一堆零件」）：分三拍——
+      --   ① 0 秒：白闪 + 一大把火星先迸出来（座圈往上一股 wSpark、贴着车身往四周一圈 wSparkRing）
+      --   ② LEAD 秒（0.06，三四帧）：大火球、贴地冲击波和扬尘；钢板碎块、带火的碎块跟着火球一起炸出去
+      --   ③ 之后：连爆的后几下（样子 C）、车里的弹一发发殉爆（cookOff：殉爆的那几下也往外崩带火的小碎块）
       flashAt(p, R, d)
-      if tl <= 3 then fireball(p, R, k, style, L) end
-      if tl <= 2 then groundRing(p, R, k) end
+      if tl <= 3 then
+        VL.emit("wSpark", 1, upCF(p, UP), N(28, k))
+        if tl <= 2 then VL.emit("wSparkRing", 1, lookCF(p + V(0, H * 0.15, 0), V(1, 0, 0)), N(16, k)) end
+      end
+      local far = farKill(M.model, p, R)   -- 算远处的：登记一下（碎块的亮点、收起替身）、残骸接着烧
       thump(p, d)
-      if d < 1500 and liveBig < 3 then
+      local chunkOk = d < 1500 and liveBig < 3
+      if chunkOk then
         liveBig += 1
         task.delay(16, function() liveBig -= 1 end)
-        chunks(p, R, k, 14, M.model, (d0.arch == "tracked") and (1 + ((style == "C") and 1 or 0)) or 0)
       end
+      local wheels = (d0.arch == "tracked") and (1 + ((style == "C") and 1 or 0)) or 0
+      task.delay(LEAD, function()
+        if tl <= 3 then fireball(p, R, k, style, L, true) end
+        if tl <= 2 then groundRing(p, R, k) end
+        if chunkOk then chunks(p, R, k, 14, M.model, wheels) end
+        if far or tl <= 2 then burning(p, R, M.model, far) end
+      end)
       if v.cookJets then cookJetsDown(v.cookJetList) else hatchJet(base, H, 3.5, true) end   -- 转盘车先烧的那两个舱口还在喷：小下去接着喷，不另加
       cookOff(v, base, L, W, H, k, d)
       if G.shake then
@@ -133516,6 +134753,7 @@ function WreckFx.init(G)
       if G.flash then G.flash(q, RGB(255, 170, 90), 30, 5, 0.4, DAY) end
       hatchJet(base, H, 2.5, false)
       heavyBurn(M, true)
+      if G.farFx and G.farFx.on(q) then farBurn(M.model, q, 14, 40) end   -- 远处：接着烧的火和烟（车身上的发射器离远了引擎不画）
     else   -- 乘员打光：车停下、一缕黑烟
       VL.emit("wCrewSmoke", 1, upCF(p, UP), N(6, k))
       heavyBurn(M, false)
@@ -133549,12 +134787,19 @@ function WreckFx.init(G)
     if not cf then return end
     local p = cf.Position
     local k, d, tl = lod(p)
-    if d > 7000 then return end
     local heli = d0.kind == "heli"
     local L = d0.L or 20
     local span = wingSpan(d0)
     local R = math.clamp(L * (heli and 0.55 or 0.45), 8, 16)   -- 一团火球的半径（格）
     local vel = (W and W.vel) or V()
+    -- 12-03：带火的碎片带着飞机的速度甩出去（远处由 FarBoom 画亮点）；原来 7000 格以外不画，算远处的（VfxLib 缩小了画）照样画
+    local far = G.farFx and G.farFx.blast(p, R, { wreck = true }) or nil
+    if far or tl <= 2 then
+      task.delay(LEAD, function()
+        burning(p, R, nil, far, far and 10 or 6, { big = 1, v0 = 25, v1 = 80, axis = UP, deg = 180, carry = vel * 0.8, burn = { 2.5, 5 }, keep = 5 })
+      end)
+    end
+    if d > 7000 and not far then return end
     stat.airBlast = (stat.airBlast or 0) + 1
     stat.lastAirBlastR = R
     flashAt(p, R * 1.5, d)
@@ -133605,11 +134850,19 @@ function WreckFx.init(G)
   function G.airCrashFx(v, p, W)
     local d0 = v.def or {}
     local k, d, tl = lod(p)
-    if d > 7000 then return nil end
     local L = d0.L or 20
     local span = wingSpan(d0)
     local R = math.clamp(math.max(L, span) * 0.55, 14, 28)   -- 直升机（机长 44 格）24 格、战斗机二十五到二十八格：同主战坦克殉爆那一档
     local style = G.wreckStyleOverride or styleOf(v)
+    -- 12-03：算远处的登记一下（碎块的亮点、残骸接着烧）；带火的碎块顺着撞的方向往前甩
+    local far = farKill(v.model, p, R)
+    if far or tl <= 2 then
+      local hv0 = W and W.hitV
+      task.delay(LEAD, function()
+        burning(p, R, v.model, far, far and 12 or 8, { carry = hv0 and V(hv0.X, 0, hv0.Z) * 0.3 or nil })
+      end)
+    end
+    if d > 7000 and not far then return nil end
     stat.airCrash = (stat.airCrash or 0) + 1
     stat.crashIds = stat.crashIds or {}
     table.insert(stat.crashIds, tostring(v.id))   -- 测试用：哪一架砸的
@@ -133687,7 +134940,7 @@ function WreckFx.init(G)
       list[#list + 1] = { "wFire", q, nil, 2 }
     end
     list[#list + 1] = { "wFlash", 1 }   -- 连爆后几下的小闪光（q × 0.7）
-    for _, nm in ipairs({ "wSpark", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end
+    for _, nm in ipairs({ "wSpark", "wSparkRing", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end
     for _, nm in ipairs({ "wPopFlash", "wPopSpark", "wPopFire", "wPopSmoke" }) do
       list[#list + 1] = { nm, 1 }
       list[#list + 1] = { nm, 1, "B" }
@@ -133708,7 +134961,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -135637,7 +136890,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -136819,7 +138072,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -137343,7 +138596,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -137574,7 +138827,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -138102,7 +139355,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -138231,7 +139484,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -138536,7 +139789,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139593,7 +140846,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -141498,7 +142751,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141675,7 +142928,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -141919,7 +143172,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142064,7 +143317,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142525,7 +143778,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -143921,7 +145174,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -144297,7 +145550,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144404,7 +145657,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144644,7 +145897,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146440,7 +147693,7 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="285">
+    <Item class="ModuleScript" referent="287">
       <Properties>
         <string name="Name">PluginTasks</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -146637,7 +147890,7 @@ end
       </Properties>
     </Item>
   </Item>
-  <Item class="Script" referent="286">
+  <Item class="Script" referent="288">
     <Properties>
       <string name="Name">全面大战场插件_右键存成本地插件</string>
       <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
