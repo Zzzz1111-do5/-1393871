@@ -406,23 +406,32 @@ function AirDefs.motorOn(w, t)
 end
 -- 发动机这一刻往前推多少（格 / 秒²；不算阻力、重力）：服务器 Air.lua 的导弹、客户端 Fx.lua 开头没收到校正之前的预测都按它
 --   用户 11-30「导弹是要从 0 加速飞出去的」：弹离开挂架时是载机的速度，全靠发动机加上去（原来出轨就多给 60 格 / 秒）
+AirDefs.BOOST_K = 1.8   -- 助推段拉长几倍（见 motorAcc）
+AirDefs.BOOST_DV = 1.055   -- 助推拉长以后多掉的速度补回来（mslbalance：到顶马赫对得上）
 function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
   local burn = math.max(w.burn or 3, 0.5)
   local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
+  -- 12-03 用户「导弹加速太快了」：助推段拉长到 1.8 倍（最多占整段的七成）——这一段一共加的速度不变（到顶的速度、射程差不多），
+  --   推力只有原来一半左右，看得出弹是一点点加上去的；单推力的不动（本来就匀在整段里）
+  --   （只拉短的：本来就长的助推（AIM-7 的 4.5 秒）不用拉——拉到最多 1.8 秒）
+  local tb0 = burn * bf
+  local tb = math.min(math.max(tb0, math.min(tb0 * AirDefs.BOOST_K, 1.8)), burn * 0.7)
+  local stretch = tb / tb0
+  bf = tb / burn
   local a, seg
   if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
     return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
   elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
     a, seg = w.speed * (w.dv or 0.95) / burn, burn
   elseif t < burn * bf then   -- 助推：前 bf（默认 35%）一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-    a, seg = w.speed * (w.dv or 0.9) / (burn * bf), burn * bf
+    a, seg = w.speed * (w.dv or 0.9) * (1 + (AirDefs.BOOST_DV - 1) * (stretch - 1) / (AirDefs.BOOST_K - 1)) / (burn * bf), burn * bf   -- BOOST_DV：助推拉长、多耗在阻力上的那一截补回来（到顶的马赫照旧）
   else
     return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
   end
   -- 推力起来要时间（地空弹的 ramp 秒，12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：点着以后推力从零
   --   涨到满（弹先慢慢离开发射筒、再猛地窜出去），少加的那一截在这一段后面补上——这一段的速度增量不变，射程、拦截照旧
-  local rp = w.ramp
+  local rp = w.ramp or math.min(0.3, seg / 4)   -- 12-03：没写的也有一点点起推（点火那一下推力从零涨上去）
   if rp and rp > 0 and seg > rp * 1.5 then
     if t < rp then return a * (t / rp) ^ 1.5 end
     return a * (1 + 0.6 * rp / (seg - rp))
@@ -3140,7 +3149,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-03 15:23 b500566"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-03 15:31 1c0dd31"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -85452,6 +85461,7 @@ function Fly.init(G)
       if visible and PD.sees(PD.eye(), p, visible) then em = visible end
     end
     if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end   -- 跟踪门：十字落在车旁几格（半截在坡后）也锁这辆
+    if not (em and em.Parent) then em = PD.nearScreen() end   -- 12-03「吊舱锁定不太好对准」：画面上离十字最近、看得见的那辆（屏幕上的跟踪框）
     if em and em.Parent then
       local root = em:FindFirstChild("Root")
       local view = G.views and G.views[em]
@@ -85481,6 +85491,30 @@ function Fly.init(G)
     end
     return best
   end
+  -- 屏幕上的跟踪框（12-03 用户「目前吊舱锁定不太好对准」）：五公里外一辆车在画面上就几个像素，十字很难正好压在上面——
+  --   按 Y 时十字没打中车、地面跟踪门里也没有，就找画面上离十字最近、在框里（屏幕高的 6%，至少 28 像素）、吊舱看得见的那辆
+  function PD.nearScreen()
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return nil end
+    local vp = cam.ViewportSize
+    local c = Vector2.new(vp.X / 2, vp.Y / 2)
+    local best, bd = nil, math.max(28, vp.Y * 0.06)
+    local eye = PD.eye()
+    for _, m in ipairs(f:GetChildren()) do
+      local r = m ~= st.em and m:GetAttribute("EntId") ~= nil and not m:GetAttribute("Wreck") and m:FindFirstChild("Root")
+      if r and r:IsA("BasePart") and (r.Position - eye).Magnitude < PD.R then
+        local view = G.views and G.views[m]
+        local p = view and view.cf and view.cf.Position or r.Position
+        local sp, on = cam:WorldToViewportPoint(p)
+        if on and sp.Z > 0 then
+          local dpx = (Vector2.new(sp.X, sp.Y) - c).Magnitude
+          if dpx < bd and PD.sees(eye, p, m) then best, bd = m, dpx end
+        end
+      end
+    end
+    return best
+  end
+  G.flyPodNearScreen = PD.nearScreen   -- 测试用
   function PD.laserW(w) return w ~= nil and w.guide == "laser" end
   function PD.laserFlying()   -- 自己打出去的激光弹还在飞
     for _, s2 in pairs(G.flyingShots or {}) do
@@ -87116,8 +87150,16 @@ function Fly.init(G)
     if G.mslFollowing and G.mslFollowing() then md = Vector2.zero end   -- 导弹视角：鼠标转镜头看弹，飞机照原来的航向飞
     -- 平板前视光电变焦：倍率越大鼠标越慢（准星在画面上走得一样快）
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
+    local mdRaw = md
     if st.uav or st.eo then md = md / st.zoomS end
     if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）
+      -- 锁着车时手抖不放开（12-03「吊舱锁定不太好对准」）：鼠标连着挪够 18 像素（0.3 秒里攒的）才回到地面点，小抖动吃掉
+      if os.clock() - (st.slewT or 0) > 0.3 then st.slewAcc = 0 end
+      if (md.X ~= 0 or md.Y ~= 0) and st.tgp and st.tgp.em then
+        st.slewAcc = (st.slewAcc or 0) + mdRaw.Magnitude
+        st.slewT = os.clock()
+        if st.slewAcc < 18 then md = Vector2.zero end
+      end
       if md.X ~= 0 or md.Y ~= 0 then   -- 挪吊舱：瞄准点跟着挪（下面按新的方向重新找地面点），锁着车就放开
         st.tgpSlew = true
         if st.tgp then PD.area(st.tgp) end
