@@ -10,8 +10,8 @@ DST = sys.argv[2] if len(sys.argv) > 2 else "."
 FONTS = "/usr/share/fonts/opentype/noto/"
 random.seed(3)
 
-# 仓库里统计的（11-29）：科技树 TechTree.lua 117 台；models/veh 43 + models/air 40 个 GLB 原模型；src 下 296 个脚本 146424 行
-STATS = {"tree": 117, "models": 83, "lines_wan": 14.6, "nations": 5}
+# 仓库里统计的（12-03 重数）：科技树 TechTree.lua 138 台；models/veh + models/air 103 个 GLB 原模型；src 下脚本 144132 行
+STATS = {"tree": 138, "models": 103, "lines_wan": 14.4, "nations": 5}
 
 
 def font(weight, size):
@@ -20,6 +20,10 @@ def font(weight, size):
     p = os.path.join(FONTS, path)
     if not os.path.exists(p):
         p = os.path.join(FONTS, "NotoSansCJK-Regular.ttc")
+    if not os.path.exists(p):   # 没装 Noto 的机器：文泉驿正黑（只有一种粗细，粗体靠描边加粗）
+        f = ImageFont.truetype("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", size, index=0)
+        f.fake_bold = {"black": 0.035, "bold": 0.025, "medium": 0.012}.get(weight, 0)
+        return f
     for i in range(10):   # .ttc 里挑简体中文（SC）那一个字形
         try:
             f = ImageFont.truetype(p, size, index=i)
@@ -103,8 +107,9 @@ def draw_text(im, xy, s, f, fill=(255, 255, 255), track=0, shadow=(0, 0, 0), sha
         im.alpha_composite(g2)
     d = ImageDraw.Draw(im)
     x = x0
+    sw = int(round(getattr(f, "fake_bold", 0) * f.size))
     for ch in s:
-        d.text((x, y0), ch, font=f, fill=fill, anchor="l" + anchor[1])
+        d.text((x, y0), ch, font=f, fill=fill, anchor="l" + anchor[1], stroke_width=sw, stroke_fill=fill)
         x += f.getlength(ch) + track
     return W
 
@@ -347,9 +352,37 @@ def make_cover():
     im.convert("RGB").save(os.path.join(DST, "宣传图_1.png"), optimize=True)
 
 
+def make_desert():
+    # 12-03 用户发了一张游戏截图（夕阳沙漠：99A 开炮、头顶歼-20、远处直-10、爆炸黑烟柱）「设计一张这样的宣传图」：
+    #   tools/promo/promo_scene.py 的 desert 镜头（游戏里的真模型）渲出来 → 暖色调色、左上压暗放标题、底下压暗放数字
+    x = load("desert_final.png")
+    g = grade(x, contrast=1.14, shadow=(0.004, 0.0, -0.012), high=(0.03, 0.012, -0.022), sat=1.0, vig=0.48, grain=0.014)
+    im = sharpen(to_img(g)).convert("RGBA")
+    W, H = im.size
+    yy, xx = np.mgrid[0:H, 0:W]
+    shade = np.clip(1 - np.sqrt((xx / (W * 0.55)) ** 2 + (yy / (H * 0.42)) ** 2), 0, 1) ** 1.5 * 0.5   # 左上
+    shade = np.maximum(shade, np.clip((yy / H - 0.72) / 0.28, 0, 1) ** 1.6 * 0.62)                    # 底边
+    dark = Image.new("RGBA", im.size, (10, 6, 4, 0))
+    dark.putalpha(Image.fromarray((shade * 255).astype(np.uint8)))
+    im = Image.alpha_composite(im, dark)
+    k = W / 1920
+    title_block(im, int(96 * k), int(200 * k), k, sub="坦克 · 战机 · 直升机　同一片沙漠战场")
+    stat_bar(im, [(str(STATS["tree"]), "台科技树载具"), ("%d+" % (STATS["models"] // 10 * 10), "个真实 3D 模型"),
+                  ("逐发", "弹道与穿深计算"), ("%.1f万" % STATS["lines_wan"], "行游戏脚本")], H - int(80 * k), x0=int(96 * k),
+             gap=int(42 * k), num_size=int(62 * k), label_size=int(24 * k))
+    im.convert("RGB").save(os.path.join(DST, "宣传图_沙漠.png"), optimize=True)
+
+
+def make_desert_clean():
+    # 12-03 用户「把文字去掉」：同一张图只调色、暗角，不压暗角落、不放字
+    x = load("desert_final.png")
+    g = grade(x, contrast=1.14, shadow=(0.004, 0.0, -0.012), high=(0.03, 0.012, -0.022), sat=1.0, vig=0.42, grain=0.014)
+    sharpen(to_img(g)).save(os.path.join(DST, "宣传图_沙漠_无字.png"), optimize=True)
+
+
 if __name__ == "__main__":
     which = sys.argv[3:] or ["cover", "xray", "icon"]
     os.makedirs(DST, exist_ok=True)
     for w in which:
-        {"hero": make_hero, "cover": make_cover, "xray": make_xray, "icon": make_icon}[w]()
+        {"hero": make_hero, "cover": make_cover, "xray": make_xray, "icon": make_icon, "desert": make_desert, "desert_clean": make_desert_clean}[w]()
         print("排好了", w)

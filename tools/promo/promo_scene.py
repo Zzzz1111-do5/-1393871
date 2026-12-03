@@ -112,12 +112,20 @@ def sky(elev_deg=7.0, azim_deg=200.0, strength=0.55, dust=3.0, air=1.2, sun_str=
     nt = w.node_tree
     bg = nt.nodes["Background"]
     sk = nt.nodes.new("ShaderNodeTexSky")
-    sk.sky_type = "NISHITA"
+    for stp in ("NISHITA", "SINGLE_SCATTERING", "MULTIPLE_SCATTERING"):   # Blender 5 改了名字
+        try:
+            sk.sky_type = stp
+            break
+        except Exception:
+            pass
     sk.sun_elevation = math.radians(elev_deg)
     sk.sun_rotation = math.radians(azim_deg)
     sk.altitude = 900
     sk.air_density = air
-    sk.dust_density = dust
+    if hasattr(sk, "dust_density"):
+        sk.dust_density = dust
+    else:
+        sk.aerosol_density = dust   # Blender 5
     sk.ozone_density = 1.0
     sk.sun_disc = True
     sk.sun_size = math.radians(1.6)
@@ -661,6 +669,108 @@ def compositor(fog=(0.55, 0.6, 0.68), fog_amt=0.5, bloom=0.45, bloom_size=8):
     nt.links.new(last, gl.inputs["Image"])
     nt.links.new(gl.outputs["Image"], comp.inputs["Image"])
     return nt
+
+
+def sand_material():
+    # 沙漠（12-03 宣传图「设计一张这样的宣传图」：游戏里阿哈加尔的沙丘，夕阳）：暖黄沙、大块明暗、风吹的沙纹
+    m = bpy.data.materials.new("Sand")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n1 = nt.nodes.new("ShaderNodeTexNoise")
+    n1.inputs["Scale"].default_value = 0.02
+    n1.inputs["Detail"].default_value = 6
+    nt.links.new(tc.outputs["Object"], n1.inputs["Vector"])
+    cr = nt.nodes.new("ShaderNodeValToRGB")
+    cr.color_ramp.elements[0].position = 0.35
+    cr.color_ramp.elements[0].color = (0.42, 0.26, 0.12, 1)
+    cr.color_ramp.elements[1].position = 0.68
+    cr.color_ramp.elements[1].color = (0.62, 0.42, 0.21, 1)
+    nt.links.new(n1.outputs["Fac"], cr.inputs["Fac"])
+    nt.links.new(cr.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.92
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_type = "BANDS"
+    wv.inputs["Scale"].default_value = 0.9
+    wv.inputs["Distortion"].default_value = 6.0
+    wv.inputs["Detail"].default_value = 3
+    nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.04
+    n2 = nt.nodes.new("ShaderNodeTexNoise")   # 沙纹别太规整：再叠一层噪声
+    n2.inputs["Scale"].default_value = 0.6
+    n2.inputs["Detail"].default_value = 4
+    nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
+    mh = nt.nodes.new("ShaderNodeMath")
+    mh.operation = "MULTIPLY"
+    nt.links.new(wv.outputs["Fac"], mh.inputs[0])
+    nt.links.new(n2.outputs["Fac"], mh.inputs[1])
+    nt.links.new(mh.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def model_extent(root, objs):
+    # 模型在自己坐标里（格）的包围盒：(ymax 那一头的点, zmax)
+    bpy.context.view_layer.update()
+    inv = root.matrix_world.inverted()
+    pts = [inv @ (o.matrix_world @ Vector(c)) for o in objs if o.type == "MESH" and not o.hide_render for c in o.bound_box]
+    return (min(q.x for q in pts), max(q.x for q in pts), min(q.y for q in pts), max(q.y for q in pts), min(q.z for q in pts), max(q.z for q in pts))
+
+
+def shot_desert():
+    # 照用户发的游戏截图（夕阳沙漠：右边 99A 开炮、头顶歼-20、远处两架直-10、左边爆炸黑烟柱）摆一张宣传图
+    sc = reset()
+    terr = Terrain(size=6000, n=420, flat_r=90, hill_r=520, hill_amp=18, mtn_r=1500, mtn_amp=110, craters=())
+    terr.build(sand_material())
+    sky(elev_deg=3.2, azim_deg=-24, strength=0.5, dust=4.0, air=1.6, sun_str=4.2, sun_temp=3000, sun_size=1.4)
+    try:
+        mist(30, 900)
+    except Exception:
+        pass
+    cz = float(terr.h(0, 0))
+    cam = camera(Vector((0, 0, cz + 1.25)), Vector((0, 100, cz + 6.0)), lens=30)
+    fwd = (cam.matrix_world.to_3x3() @ Vector((0, 0, -1)))
+    left = (cam.matrix_world.to_3x3() @ Vector((-1, 0, 0)))
+    # 99A：画面右边、近，炮口朝画面左、略朝前
+    p = screen_ground(cam, terr, 0.75, 0.665)
+    tc = (cam.matrix_world.translation - p)
+    tc.z = 0
+    tc.normalize()
+    lf = Vector((left.x, left.y, 0)).normalized()
+    d = (lf * 0.80 + tc * 0.60).normalized()   # 3/4 前侧：炮口朝画面左、车头略朝镜头
+    tk, tko = import_model("veh", "ztz99a2")
+    place(tk, terr, p.x, p.y, yaw_towards(d.x, d.y))
+    dirty_up(tko, 0.3)
+    x0, x1, y0, y1, z0, z1 = model_extent(tk, tko)
+    tank_fire(tk, (0.0, y1, z1 * 0.78), (0.0, y1 + 30, z1 * 0.78), scale=0.55, light=1600, smoke=False)
+    volume_blob("MzDust", world_point(tk, (0.0, y1 - 2, 0.4)), 1.6, color=(0.5, 0.38, 0.26), density=0.25, noise_scale=1.6,
+                stretch=(2.0, 1.6, 0.4))   # 炮口冲击波掀起的一点沙尘（贴地、淡）
+    # 左边远处：爆炸 + 黑烟柱
+    pe = screen_ground_at(cam, terr, 0.21, 420)
+    fireball("FarBoom", pe + Vector((0, 0, 3)), 4.0, None, temp=1900, strength=9, rough=0.7)
+    for k in range(7):   # 一根连着的黑烟柱：越往上越粗、越淡、往右飘
+        h = 8 + k * 11
+        volume_blob("Smoke%d" % k, pe + Vector((k * 2.0, 0, h)), 9 + k * 2.4, color=(0.05, 0.045, 0.04), density=2.2 - k * 0.22,
+                    noise_scale=1.2, stretch=(0.75, 0.75, 1.1))
+    # 天上：歼-20 从右往左俯冲、压坡度
+    jp = screen_point(cam, 0.60, 0.21, 95.0)   # 左上留给标题
+    jet("j20", jp, yaw_towards(left.x, left.y) + 25, bank_deg=-35, pitch_deg=-8)
+    # 远处两架直-10，低空
+    for (u, v, dep, k) in ((0.27, 0.42, 150.0, 0), (0.35, 0.425, 175.0, 1)):
+        hp = screen_point(cam, u, v, dep)
+        hr, ho = import_model("air", "z10")
+        hr.location = hp
+        hr.rotation_euler = Euler((math.radians(-6), math.radians(4 if k else -5), math.radians(yaw_towards(-left.x, -left.y) + 15)), "YXZ")
+    bpy.context.scene.view_settings.exposure = -0.2
+    fill_light(cam, 0.45, color=(1.0, 0.78, 0.6))
+    try:
+        compositor(fog=(0.78, 0.55, 0.36), fog_amt=0.55, bloom=0.4, bloom_size=8)
+    except Exception as e:
+        print("compositor skipped:", e)
+    render(OUT)
 
 
 def render(path):
@@ -1458,7 +1568,7 @@ def shot_lineup():
 
 
 SHOTS = {"hero": shot_hero, "xray": shot_xray, "icon_real": shot_icon_real, "icon_xray": shot_icon_xray, "lineup": shot_lineup,
-         "cover_real": shot_cover_real, "cover_xray": shot_cover_xray}
+         "cover_real": shot_cover_real, "cover_xray": shot_cover_xray, "desert": shot_desert}
 
 if __name__ == "__main__":
     SHOTS[SHOT]()
