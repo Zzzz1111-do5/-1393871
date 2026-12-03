@@ -1095,6 +1095,14 @@ function Air.init(G)
   local function gunDir(e, w)
     local cf = e.root.CFrame
     local fwd = cf.LookVector
+    if w.turret and e.driver and e.driver.pl and e.def.gunPos then
+      -- 玩家开的机头炮塔（12-03「机枪随动」）：炮塔按自己的转速追鼠标环（客户端 Fly.lua），按它真朝着的方位 / 俯仰（属性 Ty / Gp）打
+      local ty, gp = e.model:GetAttribute("Ty"), e.model:GetAttribute("Gp")
+      if type(ty) == "number" and type(gp) == "number" then
+        local a, b = math.rad(ty), math.rad(gp)
+        return cf:VectorToWorldSpace(V(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b))), (cf * CF(e.def.gunPos)).Position
+      end
+    end
     if (w.turret or w.door) and typeof(e.aim) == "Vector3" then
       local o = (cf * CF(e.def.gunPos or (e.def.door and V(e.def.door.x, e.def.door.y, e.def.door.z)) or V())).Position
       local want = (e.aim - o)

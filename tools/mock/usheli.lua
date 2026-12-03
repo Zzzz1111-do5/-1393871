@@ -3,6 +3,7 @@
 --   ② 假装导入了原模型：AH-1Z / OH-58D / RAH-66 用自己的原模型，AH-64A / D 借 AH-64E、DAP 借 UH-60；AH-1Z / RAH-66 机头炮塔拆出来了
 --      （炮的耳轴 gunPiv）；DAP 补画了左边短翼下的 M230 炮舱（addParts）
 --   ③ 每一型出击、坐进去：机炮打得出去（DAP、OH-58D 的固定炮顺着机头打、从短翼 / 挂架那里出膛；炮塔炮朝准心），挂的第一样弹打得出去
+--   ③b AH-1Z 炮塔随动：拧开以后按转速追回鼠标环；平显上有鼠标环、炮塔十字（12-03）
 --   ④ OH-58D 开吊舱：镜头在桅顶瞄准球那里（旋翼上面）
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
@@ -148,6 +149,21 @@ for n, id in ipairs(IDS) do
         local got = 0
         for i = n1 + 1, #shots do if shots[i].w and shots[i].w.id == wid then got = got + 1 end end
         check(got > 0, string.format("%s：挂的 %s 打出去了（%d）", id, wid, got))
+      end
+      if id == "ah1z" and st.ty then   -- 12-03「给直升机加一个鼠标环 机枪随动」：炮塔按转速追鼠标环，不是一下子对上
+        local want = st.ty
+        st.ty = want - 80
+        R.run(0.2)
+        local back = st.ty - (want - 80)
+        check(back > 8 and back < 30, string.format("AH-1Z：炮塔被拧开 80° 以后 0.2 秒转回来 %.0f°（每秒约 90°，不是一下子）", back))
+        R.run(1.2)
+        check(math.abs(st.ty - want) < 3, string.format("1.4 秒后追上鼠标环（差 %.1f°）", math.abs(st.ty - want)))
+        local gx, mr
+        for _, dd in ipairs(me.PlayerGui:GetDescendants()) do
+          if dd.Name == "GunCross" then gx = dd end
+          if dd.Name == "MouseAim" then mr = dd end
+        end
+        check(gx and gx.Visible and mr and mr.Visible, "平显上有鼠标环和炮塔十字")
       end
       if id == "oh58d" then
         print("④ OH-58D 吊舱从桅顶瞄准球看出去")

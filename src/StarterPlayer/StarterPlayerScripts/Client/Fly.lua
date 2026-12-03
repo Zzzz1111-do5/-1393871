@@ -4086,8 +4086,17 @@ function Fly.init(G)
     if d.gunPos and gw and gw.turret then
       local vw = G.views and G.views[st.em]
       local l = st.cf:PointToObjectSpace(st.aimPt) - ((vw and vw.M and vw.M.gunPiv) or d.gunPos)   -- 原模型拆出了机炮：按它的耳轴算
-      st.ty = clamp(deg(math.atan2(l.X, -l.Z)), -110, 110)
-      st.gp = clamp(deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z))), -60, 11)
+      local tyT = clamp(deg(math.atan2(l.X, -l.Z)), -110, 110)
+      local gpT = clamp(deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z))), -60, 11)
+      -- 机炮随动（12-03 用户「给直升机加一个鼠标环 机枪随动」）：炮塔按自己的转速追鼠标环，不是一下子就对上——
+      --   方位每秒 gw.trav（默认 90°）、俯仰每秒 gw.elevV（默认 60°），同战雷的武装直升机机头炮塔；服务器按炮塔真朝着哪儿打（Air.lua gunDir 认 Ty / Gp）
+      st.ty = approach(st.ty or tyT, tyT, dt * (gw.trav or 90))
+      st.gp = approach(st.gp or gpT, gpT, dt * (gw.elevV or 60))
+      local gpiv = (vw and vw.M and vw.M.gunPiv) or d.gunPos
+      local ty, gp = rad(st.ty), rad(st.gp)
+      st.gunAt = st.cf:PointToWorldSpace(gpiv + Vector3.new(math.sin(ty) * math.cos(gp), math.sin(gp), -math.cos(ty) * math.cos(gp)) * math.max(60, (st.aimPt - st.cf.Position).Magnitude))
+    else
+      st.gunAt = nil
     end
     st.c.ty, st.c.gp = st.ty, st.gp
     -- 弹舱门
@@ -4515,6 +4524,15 @@ function Fly.init(G)
       if st.pilot and d.kind == "jet" and mouseAim and not st.uav and not G.mobile and not st.eo and not st.ground then
         local mp, mon = project(pos + aimRingDir() * 400)
         if mon then info.maim = mp end
+      end
+      -- 直升机：鼠标环（镜头中间 = 鼠标想打的地方）+ 机头炮塔真朝着的那一点（炮塔随动追过去，追上了两个圈叠在一起）
+      info.gunAt = nil
+      if st.pilot and d.kind == "heli" and not G.mobile and not st.eo then
+        info.maim = UDim2.fromScale(0.5, 0.5)
+        if st.gunAt then
+          local gp2, gon = project(st.gunAt)
+          if gon then info.gunAt = gp2 end
+        end
       end
       -- 战雷式机炮提前量圈（AirHud 的 LeadMark）：敌机的提前量点、距离
       info.lead, info.leadDist = nil, nil

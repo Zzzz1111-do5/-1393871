@@ -277,6 +277,12 @@ function AirHud.init(G)
   stroke(A.maim, WHITE, 1.4, 0.15)
   round(frame(A.maim, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), WHITE, 0.15, V2(0.5, 0.5)))
   A.maim.Visible = false
+  -- 直升机机头炮塔真朝着的那一点（Fly.lua 的 info.gunAt）：一个小十字——炮塔随动追鼠标环，追上了叠在圈中间
+  A.gunX = frame(gui, UDim2.fromOffset(14, 14), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  A.gunX.Name = "GunCross"
+  frame(A.gunX, UDim2.fromOffset(14, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  frame(A.gunX, UDim2.fromOffset(2, 14), UD2(0.5, 0, 0.5, 0), WHITE, 0.1, V2(0.5, 0.5))
+  A.gunX.Visible = false
   -- 战雷式机炮提前量（Fly.lua 的 info.lead：敌机的提前量点，炮弹飞过去的时间里它飞到哪、炮弹往下掉多少都算上）：琥珀色小圈 + 中心点，
   --   旁边写距离；机头的「+」压上去开炮就打得中（战雷的固定机炮顺着机头打，不再自动黏住目标）
   A.lead = round(frame(gui, UDim2.fromOffset(18, 18), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
@@ -635,6 +641,8 @@ function AirHud.init(G)
     -- 机炮提前量：一个小圈（不转），锁着目标时一根细线连到目标（战雷）
     A.maim.Visible = pilot and info.maim ~= nil
     if info.maim then A.maim.Position = info.maim end
+    A.gunX.Visible = pilot and info.gunAt ~= nil
+    if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil
     if info.lead then
       A.lead.Position = info.lead
