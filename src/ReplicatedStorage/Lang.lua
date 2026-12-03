@@ -1987,6 +1987,8 @@ add("wt.chaffH", "干扰弹", "Chaff")
 add("wt.gunH", "机　炮", "Cannon")
 add("wt.auto", "自动", "AUTO")
 add("wt.ircm", "红外对抗", "IR jammer")
+add("wt.gunLim", "转角到头", "TURRET LIMIT")   -- 直升机机炮准星旁的字（12-03）：炮塔转到头了 / 弹飞不到那么远
+add("wt.gunFar", "超出射程", "OUT OF RANGE")
 add("wt.on", "开", "ON")
 add("wt.rof", "射　速", "Rate")
 add("wt.rofHi", "高", "HIGH")

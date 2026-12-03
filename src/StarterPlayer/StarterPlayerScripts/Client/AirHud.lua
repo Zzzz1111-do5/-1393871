@@ -639,9 +639,11 @@ function AirHud.init(G)
     end
     hsg.Enabled = showHolo
     -- 机炮提前量：一个小圈（不转），锁着目标时一根细线连到目标（战雷）
-    A.maim.Visible = pilot and info.maim ~= nil
+    -- 直升机的鼠标环、机炮准星由战雷式平显画（WtFlight.lua：绿色细圈 + 落在弹着点上的方框准星，12-03）；这里只在那一套关着时画
+    local heliWt = G.wtFlightOn == true and info.d ~= nil and info.d.kind == "heli"
+    A.maim.Visible = pilot and info.maim ~= nil and not heliWt
     if info.maim then A.maim.Position = info.maim end
-    A.gunX.Visible = pilot and info.gunAt ~= nil
+    A.gunX.Visible = pilot and info.gunAt ~= nil and not heliWt
     if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil
     if info.lead then

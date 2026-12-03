@@ -288,6 +288,18 @@ W.AMMO = {
   b30apt = { p0 = 65, fall = 21, t = "ke", spall = 14, n = 4, core = 1.0 }, b30apds = { p0 = 82, fall = 7, t = "ke", spall = 12, n = 3, core = 1.0 },
   b30heipd = { p0 = 8, fall = 2.5, t = "he", spall = 26, n = 7, core = 0, blast = 1.15, tnt = 0.075 },
   refleks = { p0 = 850, t = "ce", spall = 20, n = 14, core = 2.6, tandem = true, tnt = 2.5 },   -- 9M119M「反射」炮射导弹（装药估）
+  -- 直升机机炮弹链里的弹（12-03 用户「操控机枪很鸡肋」：原来这些炮没有表项，全落到 W.KIND.gun 的 8 毫米，连步战车都打不穿）。
+  --   穿深照战雷维基各机型页的弹链表（10 / 100 / 500 / 1000 / 1500 / 2000 米）；lo：最远掉到炮口穿深的几成为止（不写 0.4）
+  m789 = { p0 = 51, t = "ce", spall = 16, n = 4, core = 0.8, tnt = 0.043 },             -- 30×113 M789 双用途破甲弹（AH-64）：51 毫米、不随距离掉；装药 27 克（≈ 43 克 TNT）
+  m56 = { p0 = 4, t = "he", spall = 20, n = 4, core = 0, blast = 0.6, tnt = 0.012 },    -- 20×102 M56A3 榴弹燃烧（AH-1、RAH-66）
+  m53 = { p0 = 40, fall = 29, lo = 0.08, t = "ke", spall = 12, n = 2, core = 0.6 },     -- 20×102 M53 穿甲燃烧：40 / 36 / 21 / 11 / 6 / 3
+  pgu28 = { p0 = 37, fall = 26, lo = 0.1, t = "ke", spall = 16, n = 3, core = 0.6, tnt = 0.010 },   -- 20×102 PGU-28 半穿甲榴弹燃烧：37 / 33 / 20 / 11 / 6 / 4
+  b32 = { p0 = 29, fall = 16, lo = 0.2, t = "ke", spall = 10, n = 1, core = 0.4 },      -- 12.7×108 B-32 穿甲燃烧（米-24V 的 YakB）：29 / 27 / 20 / 13 / 8 / 6
+  bzt127 = { p0 = 29, fall = 16, lo = 0.2, t = "ke", spall = 10, n = 1, core = 0.4 },   -- 12.7×108 BZT-44 穿甲燃烧曳光（同上）
+  z23he = { p0 = 5, t = "he", spall = 20, n = 5, core = 0, blast = 0.7, tnt = 0.018 },  -- 23×115 榴弹燃烧曳光（直-10）
+  z23ap = { p0 = 35, fall = 16, lo = 0.22, t = "ke", spall = 12, n = 2, core = 0.6 },   -- 23×115 穿甲燃烧：35 / 33 / 24 / 17 / 12 / 8
+  m8api = { p0 = 28, fall = 17, lo = 0.15, t = "ke", spall = 10, n = 1, core = 0.4 },   -- 12.7×99 M8 穿甲燃烧（OH-58D 的 M296；估：同级 12.7 毫米）
+  m80 = { p0 = 10, fall = 8, lo = 0.1, t = "ke", spall = 0, n = 0, core = 0.2 },        -- 7.62×51 M80 普通弹（舱门机枪；估）
   m829a3 = { p0 = 800, fall = 30, t = "ke", spall = 16, n = 16, core = 3.2 },
   m830 = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.4, tnt = 1.9 },   -- 破甲弹的 tnt：装药的高爆效应（炸开薄装甲才有超压；估，120 毫米级）
   m830a1 = { p0 = 500, t = "ce", spall = 22, n = 12, core = 2.0, tnt = 1.9 },
@@ -466,7 +478,7 @@ end
 function W.pen(w, distM)
   local a = W.ammoOf(w)
   local p = a.p0
-  if a.fall and distM then p = math.max(a.p0 * 0.4, a.p0 - a.fall * distM / 1000) end
+  if a.fall and distM then p = math.max(a.p0 * (a.lo or 0.4), a.p0 - a.fall * distM / 1000) end
   return p, a
 end
 

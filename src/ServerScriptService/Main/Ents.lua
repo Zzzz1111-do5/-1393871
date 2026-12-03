@@ -11,6 +11,7 @@ function Ents.init(G)
   local Config, Map = G.Config, G.Map
   local V = Vector3.new
   local GRAV = V(0, -workspace.Gravity * 0.55, 0)   -- 弹道用的重力（比角色的轻一点，火箭弹、手雷飞得远一点）
+  local AirDefsX = require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))   -- shellStep：照真弹道飞的航炮弹（s.xd）
   local HitSurf = require(game:GetService("ReplicatedStorage"):WaitForChild("HitSurf"))
   -- 碰撞组（客户端殉爆飞出去的钢板碎块用，WreckFx.lua，11-27 审查 13）：VfxChunk 只跟地形、建筑（Default）碰，不碰角色和车（VfxActor）。
   --   客户端自己也注册（谁先都行）；这里注册好的会复制到客户端（万一客户端不让注册、不让改）。服务器上没有零件放进这两个组，不影响别的
@@ -522,7 +523,7 @@ function Ents.init(G)
     s.id = shotN
     table.insert(shots, s)
     G.fx({ k = "shot", id = s.id, p = s.pos, v = s.vel, kind = s.kind, g = s.grav and true or false, gs = s.gscale, tg = s.tgId or (s.target and s.target.id) or nil,
-      f = s.w and s.w.fx or nil, w = shotWid(s), by = s.byEnt, dr = s.drag, tr = s.tracer, ej = s.ejT, sb = s.sab,
+      f = s.w and s.w.fx or nil, w = shotWid(s), by = s.byEnt, dr = s.drag, xd = s.xd, tr = s.tracer, ej = s.ejT, sb = s.sab,
       tm = (MUN[s.kind] and s.src) and s.src.team or nil })   -- tm：导弹、炸弹、火箭弹是哪一队的（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）   -- sb 脱壳弹（fs 钢针 / ds）   -- dr 空气阻力、tr 曳光（坦克炮弹，Ballistics.lua）；ej 抛射：几秒后才点火
     return s
   end
@@ -587,10 +588,17 @@ function Ents.init(G)
         if m and G.killShot(m, mp, s.src) then done = true end
       end
       if not done then
-        if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
-        -- 空气阻力（坦克炮弹，Ballistics.lua：a = −k·v·|v|，k 每格）：脱壳穿甲弹每公里掉五六十米 / 秒，破甲弹掉一百多
-        if s.drag then s.vel -= s.vel * math.min(0.5, s.drag * s.vel.Magnitude * dt) end
-        local step = s.vel * dt
+        local step
+        if s.xd then   -- 照真弹道飞的航炮弹（Air.lua 的直升机机炮，12-03）：阻力按解析解积分（AirDefs.shellStep），步长大小不影响弹道
+          local np, nv = AirDefsX.shellStep(s.pos, s.vel, dt, s.drag, -GRAV.Y * (s.gscale or 1))
+          step = np - s.pos
+          s.vel = nv
+        else
+          if s.grav then s.vel += GRAV * (s.gscale or 1) * dt end
+          -- 空气阻力（坦克炮弹，Ballistics.lua：a = −k·v·|v|，k 每格）：脱壳穿甲弹每公里掉五六十米 / 秒，破甲弹掉一百多
+          if s.drag then s.vel -= s.vel * math.min(0.5, s.drag * s.vel.Magnitude * dt) end
+          step = s.vel * dt
+        end
         if G.treeSeg and s.kind ~= "grenade" then G.treeSeg(s, s.pos, s.pos + step) end   -- 钢城：炮弹、火箭弹、导弹飞过树干就打断（Trees.lua）
         params.FilterDescendantsInstances = s.ignore or {}
         local res

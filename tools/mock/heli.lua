@@ -262,9 +262,15 @@ st.camYaw = yawN + 0.9   -- 准心往左 52°
 R.run(0.25)
 local noseLeft = math.abs(angd(st.yaw, st.camYaw))
 local gunLeft = -(st.ty or 0)   -- 炮塔相对机头往左转了多少度
-check(noseLeft > 0.45 and gunLeft > 25, string.format("准心一甩：机身才转了 %.0f°（还差 %.0f°），机头炮塔已经往左转了 %.0f°", math.deg(0.9) - math.deg(noseLeft), math.deg(noseLeft), gunLeft))
-check(math.abs(math.rad(gunLeft) - noseLeft) < noseLeft * 0.35, string.format("炮比机身先对上准心（炮还差 %.0f°，机身还差 %.0f°）", math.abs(math.deg(noseLeft) - gunLeft), math.deg(noseLeft)))
-R.run(4)
+-- 12-03 起炮塔按自己的转速追（方位每秒 90°，「机枪随动」）：0.25 秒转二十度上下，再过半秒对上准心，机身这时还差得远
+check(noseLeft > 0.45 and gunLeft > 16, string.format("准心一甩：机身才转了 %.0f°（还差 %.0f°），机头炮塔已经往左转了 %.0f°", math.deg(0.9) - math.deg(noseLeft), math.deg(noseLeft), gunLeft))
+R.run(0.4)
+do
+  local noseL2 = math.abs(angd(st.yaw, st.camYaw))
+  local gunL2 = -(st.ty or 0)
+  check(noseL2 > 0.2 and math.abs(math.rad(gunL2) - noseL2) < 0.12, string.format("炮比机身先对上准心（炮还差 %.0f°，机身还差 %.0f°）", math.abs(math.deg(noseL2) - gunL2), math.deg(noseL2)))
+end
+R.run(3.6)
 -- 开了一会儿（看过三步卡的 10 秒后）：最下面收成一个「F1 全部按键」；F1 打开全部按键（原来最下面那一整行说明的全文）
 check(not keyShown("Q/E"), "开了一会儿：最下面的按键提示收起来（12-02 晚起飞着的时候不留「F1」那一格，按 F1 照样开）")
 T.tap(Enum.KeyCode.F1)
@@ -339,23 +345,24 @@ local hg = WF and WF.heli
 local r1 = WF and WF.rows and WF.rows[1]
 local r2 = WF and WF.rows and WF.rows[2]
 local r3 = WF and WF.rows and WF.rows[3]
-check(r1 and r1.lab.Text == C.T("wt.hRotor") and r2 and r2.lab.Text == C.T("wt.coll") and r3 and r3.lab.Text == C.T("wt.tas"),
+local function plain(k) return (string.gsub(C.T(k), "　", "")) end   -- 12-03：直升机的表标签不用全角空格撑齐（「转　速」→「转速」）
+check(r1 and r1.lab.Text == plain("wt.hRotor") and r2 and r2.lab.Text == plain("wt.coll") and r3 and r3.lab.Text == plain("wt.tas"),
   "参数表头三行：转速、总距、速度（" .. tostring(r1 and r1.lab.Text) .. " / " .. tostring(r2 and r2.lab.Text) .. " / " .. tostring(r3 and r3.lab.Text) .. "）")
 local list = r1 and r1.lab.Parent
 local lp = list and list.Position
--- 11-30 米-24 截图：参数表在画面横向 17%、从屏高 46% 往下排，字大（按屏高放大）
-check(lp and math.abs(lp.X.Scale - 0.17) < 0.01 and math.abs(lp.Y.Scale - 0.46) < 0.01, "参数表在画面横向 17%、屏高 46% 往下（米-24 截图）")
+-- 12-03 照战雷 AH-64 的截图量：参数表在画面横向 15.6%、第一行在屏高 41% 上下，字大（按屏高放大）
+check(lp and math.abs(lp.X.Scale - 0.156) < 0.01 and math.abs(lp.Y.Scale - 0.405) < 0.01, "参数表在画面横向 15.6%、屏高 40.5% 往下（战雷截图）")
 check(r1 and r1.lab.TextSize >= 14, "直升机的参数表字大一号（" .. tostring(r1 and r1.lab.TextSize) .. "）")
 local labs = {}
 for _, r in ipairs(WF.rows) do if r.lab.Visible then labs[r.lab.Text] = r end end
-local rof, ircm, gunR, chH = labs[C.T("wt.rof")], labs[C.T("wt.ircm")], labs[C.T("wt.gunH")], labs[C.T("wt.chaffH")]
+local rof, ircm, gunR, chH = labs[plain("wt.rof")], labs[plain("wt.ircm")], labs[plain("wt.gunH")], labs[plain("wt.chaffH")]
 check(ircm ~= nil and ircm.val.Text == C.T("wt.on"), "阿帕奇带红外干扰机：「红外对抗 开」")
-check(rof ~= nil and rof.val.Text == C.T("wt.rofHi"), "机炮射速一行：「射速 高」")
-check(gunR ~= nil and gunR.val.Text:find(C.T("wt.ccip"), 1, true) ~= nil, "机炮一行：自动 / 命中计算 + 弹数（" .. tostring(gunR and gunR.val.Text) .. "）")
-check(chH ~= nil and chH.val.Text == "0" and chH.val.TextColor3.R > chH.val.TextColor3.G, "干扰弹 0（红的：直升机不带干扰箔）")
+-- 12-03 清理（用户「丑死了 而且乱」）：不变的「射速 高」、永远是 0 的「干扰弹」两行去掉；机炮一行写「机炮  弹数  型号」（过热 / 卡壳写在型号那一列）
+check(rof == nil and chH == nil, "没有「射速 高」「干扰弹 0」这两行")
+check(gunR ~= nil and tonumber(gunR.val.Text) ~= nil and gunR.ext.Text == C.T("aw.m230"), "机炮一行：弹数 + 型号（" .. tostring(gunR and gunR.val.Text) .. "  " .. tostring(gunR and gunR.ext.Text) .. "）")
 check(r1 and r1.lab.TextColor3 == r1.val.TextColor3 and r1.val.TextColor3.G > r1.val.TextColor3.R, "参数表全是绿的")
 local hasOil2 = false
-for _, r in ipairs(WF.rows) do if r.lab.Visible and r.lab.Text == C.T("wt.oil") .. " 2" then hasOil2 = true end end
+for _, r in ipairs(WF.rows) do if r.lab.Visible and r.lab.Text == plain("wt.oil") .. " 2" then hasOil2 = true end end
 check(hasOil2, "两台发动机：油温 1 / 引擎 1、油温 2 / 引擎 2")
 check(hg and hg.tape.Visible and hg.altText.Visible and hg.altText.Text:find("%d") ~= nil, "右边高度尺、现在的高度：" .. tostring(hg and hg.altText.Text))
 check(hg and hg.vsText.Visible and hg.vsText.Text:find("m/s", 1, true) ~= nil, "高度尺顶上写升降速度：" .. tostring(hg and hg.vsText.Text))
@@ -374,7 +381,9 @@ local function hzFixed()
   for _, f in ipairs(hg and hg.hz or {}) do
     if f.Visible then
       n = n + 1
-      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 91) > 2 then ok = false end   -- 12-02 晚横杠缩成 54～128 像素（「准星一带东西太挤」）
+      -- 12-03 照战雷截图：横杠离中心 56～82 像素（× 屏高 / 1080，不小于 0.75），整组画在鼠标环下面屏高 6.5% 处
+      local ks = math.max(0.75, math.min(1.5, vph / 1080))
+      if math.abs(f.Position.Y.Offset - vph * 0.565) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 69 * ks) > 2 then ok = false end
     end
   end
   return n == 2 and ok, n
@@ -385,7 +394,7 @@ local function wPose()   -- W 最外面两段（左、右那两根短横）的�
 end
 do
   local okH, nH = hzFixed()
-  check(okH, "两边各一根横杠，钉在画面正中、是平的（" .. nH .. " 根）")
+  check(okH, "两边各一根横杠，钉在鼠标环下面、是平的（" .. nH .. " 根）")
   local st = C.fly
   local p0, r0 = st.tiltP, st.tiltR
   -- 摆一个姿态（直升机的姿态是桨盘的俯仰 tiltP、滚转 tiltR：往右滚、机头抬为正），走一帧让平显照它画（一帧里弹簧只拉回千分之一弧度）
@@ -399,7 +408,7 @@ do
   local _, _, r1, dy1 = wPose()
   check(hzFixed(), "往右滚 20°：两根横杠照样不动、是平的")
   check(math.abs(r1 - 20) < 2.5 and dy1 > 10, string.format("往右滚 20°：W 跟着顺时针转 20°、右边往下（转了 %.1f°，右头比左头低 %.0f 像素）", r1, dy1))
-  check(math.abs(x0 - vpw / 2) < 2 and math.abs(y0 - vph / 2) < 2, string.format("平着：W 在画面正中（偏 %.0f, %.0f）", x0 - vpw / 2, y0 - vph / 2))
+  check(math.abs(x0 - vpw / 2) < 2 and math.abs(y0 - vph * 0.565) < 2, string.format("平着：W 在两根横杠中间（偏 %.0f, %.0f）", x0 - vpw / 2, y0 - vph * 0.565))
   setAtt(20, 0)
   local x1, y1 = wPose()
   check(math.abs(x1 - x0) < 2 and math.abs(y1 - y0) < 2, string.format("往右滚 20°：W 只转、中心不挪（挪了 %.1f, %.1f）", x1 - x0, y1 - y0))
@@ -427,7 +436,7 @@ do
   local len1, spd1 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
   R.run(1.5)
   for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
-  if a1 and a1.Visible then up = a1.Position.Y.Offset < vph / 2 end
+  if a1 and a1.Visible then up = a1.Position.Y.Offset < vph * 0.565 end
   local len2, spd2 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
   T.key(Enum.KeyCode.W, false)
   T.tap(Enum.KeyCode.H)

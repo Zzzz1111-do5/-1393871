@@ -44,9 +44,18 @@ AirDefs.W = {
   nr30 = { kind = "gun", rate = 0.024, dmg = 30, speed = 1900, range = 1700, splash = 3, vs = VS_GUN, cal = 0.2 },     -- 30-1 型（НР-30）30 毫米 ×3（歼-6：两门在翼根、一门在机头右下，合起来每分钟两千五百发）
   gau8 = { kind = "gun", rate = 0.017, dmg = 22, speed = 1900, range = 2000, splash = 3, cal = 0.22,                      -- GAU-8 30 毫米贫铀穿甲弹
     vs = { inf = 1, light = 1.2, armor = 0.55, air = 1.4, ship = 0.5, fort = 0.7 } },
-  m230 = { kind = "gun", rate = 0.095, dmg = 42, speed = 1500, range = 1600, splash = 4, cal = 0.2, turret = true,       -- M230 30 毫米链式炮（机头炮塔）
+  -- 直升机的炮（12-03 用户「操控机枪很鸡肋」「我需要完美还原 百分百还原」）：照真炮真弹——mv 初速（米 / 秒）、kd 阻力系数（每米：速度按 e^(−kd·距离) 掉，
+  --   按真弹的飞行时间反推，见各行）、effM 有效射程（米：弹飞到这么远就收，曳光也烧完了）、belt 弹链（一发一发轮，WtDamage.AMMO 的键，
+  --   战雷资料卡的默认弹链）、disp 散布（弧度，标准差）、hot 连着打几秒开始有机会卡壳（真炮规定的一次长点射）。
+  --   speed / range / drag / life 由文件末尾「直升机的炮照真弹道」那一段按这几个数算出来（这里的 speed / range 是没算之前的旧值，留着兜底）。
+  --   来源：战雷维基各机型页（备弹、射速、弹链、各距离穿深）+ 公开资料（初速、飞行时间）
+  --   M230E1（AH-64，30×113B）：805 米 / 秒、625 发 / 分、M789 双用途破甲弹（穿深 51 毫米，不随距离掉）；1000 米飞 2.0 秒、1500 米 3.7 秒、2000 米 6 秒
+  m230 = { kind = "gun", rate = 0.096, dmg = 42, speed = 1500, range = 1600, splash = 4, cal = 0.2, turret = true,       -- M230 30 毫米链式炮（机头炮塔）
+    mv = 805, kd = 0.0008, effM = 2000, belt = { "m789" }, disp = 0.0035, hot = 5,
     vs = { inf = 1, light = 1.1, armor = 0.25, air = 1.2, ship = 0.3, fort = 0.6 } },
+  --   M134（7.62×51）：853 米 / 秒，M80 普通弹 1000 米飞 2.1 秒
   m134 ={ kind = "gun", rate = 0.025, dmg = 9, speed = 1700, range = 1100, splash = 0, cal = 0.08, door = true,          -- 舱门机枪
+    mv = 853, kd = 0.00105, effM = 1000, belt = { "m80" }, disp = 0.004, hot = 6,
     vs = { inf = 1, light = 0.3, armor = 0.01, air = 0.5, ship = 0.02, fort = 0.05 } },
 
   -- 红外弹的截获圈（小圈，Fly.lua seekR；用户 11-28 夜「战雷有的导弹锁定圈是非常大的」）：默认 3.4°（屏幕高的 8.5%）；视场宽的导引头
@@ -187,21 +196,34 @@ AirDefs.W = {
   fl90 = { kind = "rkt", dmg = 320, splash = 16, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
   -- 各国直升机的武器（用户 11-25「直升机也做一下各个国家的」）：底子照相近的那种（反坦克导弹照 AGM-114、火箭照 Hydra / 飞龙-90、
   --   防空弹照毒刺、炮照 M230 的炮塔），速度、射程、威力按真弹之间的比例调（下面统一按真实尺度放大）
+  --   2A42（30×165）：960 米 / 秒、高射速 550 发 / 分（战雷 546）、弹链 穿甲曳光 3UBR6 / 榴弹燃烧 3UOF8 一发隔一发；2000 米飞约 3 秒
   a42 = { kind = "gun", rate = 0.11, dmg = 46, speed = 1600, range = 1800, splash = 4, cal = 0.2, turret = true,     -- 2A42 30 毫米（米-28N 机头炮塔、卡-52 右舷）
+    mv = 960, kd = 0.00035, effM = 2500, belt = { "ubr6", "uof8" }, disp = 0.0025, hot = 5,
     vs = { inf = 1, light = 1.15, armor = 0.3, air = 1.2, ship = 0.3, fort = 0.6 } },
-  yakb = { kind = "gun", rate = 0.03, dmg = 14, speed = 1600, range = 1300, splash = 1, cal = 0.12, turret = true,    -- 米-24V 机头 YakB-12.7 四管机枪
+  --   YakB-12.7（12.7×108，四管）：810 米 / 秒、4500 发 / 分（战雷；真炮 4000～5000）、B-32 穿甲燃烧弹；1000 米飞 1.8 秒
+  yakb = { kind = "gun", rate = 0.0133, dmg = 14, speed = 1600, range = 1300, splash = 1, cal = 0.12, turret = true,    -- 米-24V 机头 YakB-12.7 四管机枪
+    mv = 810, kd = 0.0007, effM = 1500, belt = { "b32", "b32", "bzt127", "b32", "b32", "b32" }, disp = 0.004, hot = 5,
     vs = { inf = 1, light = 0.6, armor = 0.03, air = 0.9, ship = 0.05, fort = 0.15 } },
-  m197 = { kind = "gun", rate = 0.06, dmg = 30, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,  -- AH-1 M197 20 毫米三管炮塔
+  --   M197（20×102，三管）：1030 米 / 秒、750 发 / 分（战雷；真炮 730 ± 50）、弹链 榴弹曳光 / 榴弹 / 榴弹 / 穿甲燃烧；弹轻、掉速快：1000 米飞 1.6 秒、1500 米 3.1 秒
+  m197 = { kind = "gun", rate = 0.08, dmg = 30, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,  -- AH-1 M197 20 毫米三管炮塔
+    mv = 1030, kd = 0.0009, effM = 1500, belt = { "m56", "m56", "m56", "m53" }, disp = 0.0045, hot = 5,
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
-  zh23 = { kind = "gun", rate = 0.08, dmg = 36, speed = 1550, range = 1600, splash = 3, cal = 0.18, turret = true,   -- 直-10 / 直-21 机头 23 毫米炮塔（12-01）
+  --   直-10 的 23 毫米链式炮（23×115）：715 米 / 秒（估：同 23-3 型的弹）、396 发 / 分（战雷）、弹链 榴弹燃烧曳光 / 穿甲燃烧
+  zh23 = { kind = "gun", rate = 0.152, dmg = 36, speed = 1550, range = 1600, splash = 3, cal = 0.18, turret = true,   -- 直-10 / 直-21 机头 23 毫米炮塔（12-01）
+    mv = 715, kd = 0.0008, effM = 1500, belt = { "z23he", "z23ap" }, disp = 0.0035, hot = 6,
     vs = { inf = 1, light = 1.1, armor = 0.22, air = 1.2, ship = 0.28, fort = 0.55 } },
   -- 12-01 美国直升机（用户「给美再做些直升机」「黑鹰也做一下」）：MH-60L DAP 短翼上的 M230（固定朝前，同机炮的打法：顺着机头打、准心 12° 内黏住目标）、
   --   OH-58D 左挂架的 M296 点五〇机枪吊舱（固定朝前）、RAH-66 机头 XM301 三管 20 毫米炮塔（比 M197 轻、射速高一点、弹少）
-  m230e = { kind = "gun", rate = 0.095, dmg = 42, speed = 1500, range = 1600, splash = 4, cal = 0.2,
+  m230e = { kind = "gun", rate = 0.096, dmg = 42, speed = 1500, range = 1600, splash = 4, cal = 0.2,
+    mv = 805, kd = 0.0008, effM = 2000, belt = { "m789" }, disp = 0.0035, hot = 5,
     vs = { inf = 1, light = 1.1, armor = 0.25, air = 1.2, ship = 0.3, fort = 0.6 } },
-  m296 = { kind = "gun", rate = 0.07, dmg = 15, speed = 1700, range = 1400, splash = 0.5, cal = 0.12,
+  --   M296（12.7×99，M2 的机载型）：890 米 / 秒、约 800 发 / 分、M8 穿甲燃烧弹；1500 米飞 2.9 秒
+  m296 = { kind = "gun", rate = 0.075, dmg = 15, speed = 1700, range = 1400, splash = 0.5, cal = 0.12,
+    mv = 890, kd = 0.00068, effM = 1500, belt = { "m8api" }, disp = 0.0035, hot = 6,
     vs = { inf = 1, light = 0.65, armor = 0.04, air = 0.95, ship = 0.06, fort = 0.18 } },
-  xm301 = { kind = "gun", rate = 0.05, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
+  --   XM301（20×102，三管，RAH-66）：1030 米 / 秒、高射速 1500 发 / 分、弹链 榴弹 / 穿甲燃烧曳光 / 穿甲燃烧 / 半穿甲榴弹（战雷默认）
+  xm301 = { kind = "gun", rate = 0.04, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
+    mv = 1030, kd = 0.0009, effM = 1500, belt = { "m56", "m53", "m53", "pgu28" }, disp = 0.004, hot = 5,
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
   hydra7 = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
@@ -430,8 +452,12 @@ local function preset(key, map) return { key = key, map = map } end
 -- 直升机速度：vMax 最大平飞、climb 爬升 / 下降、yaw 偏航（度 / 秒）、tilt 最大俯仰 / 滚转（度）
 --   ircm：带红外干扰机（米-24 的「利帕」、AH-64 的 ALQ-144 那种）——只在仪表上写「红外对抗 开」（用户 11-30 米-24 的截图），不影响导弹
 --   直-10 11-27 删了（原模型是从《战地 3》扒的，Sketchfab 上找不到能收的直-10）
+--   gunTur：机头炮塔的转动范围（度，机体坐标：方位往右为正 { 左限, 右限, 下限, 上限 [, 方位转速, 俯仰转速（度 / 秒，不写 90 / 60）] }）——照真机：
+--     AH-64 的 M139 炮塔 左右 86°、上 11° 下 60°；AH-1 的通用炮塔 左右 110°、上 21° 下 50°；米-28 的 NPPU-28 左右 110°、上 13° 下 40°；
+--     卡-52 的炮装在机身右侧，只能往左 2.5°、往右 9°、上 3.5° 下 37°（大角度要转机身）；米-24V 的 USPU-24 左右 60°、上 20° 下 60°；
+--     RAH-66 左右 120°、上 15° 下 45°；直-10 查不到公开数，按同类估（左右 90°、上 10° 下 45°）
 D.ah64e ={ kind = "heli", ircm = true, cat = "heli", L = 44, W = 7.4, H = 12.2, gearH = 4.4, hp = 1000, vMax = 92, climb = 32, yaw = 70, tilt = 26, accel = 28,
-  seats = 2, flares = 30, gun = "m230", gunAmmo = 600, gunPos = V(0, -3.3, -10.5),
+  seats = 2, flares = 30, gun = "m230", gunAmmo = 1200, gunPos = V(0, -3.3, -10.5), gunTur = { -86, 86, -60, 11 },   -- 备弹 1200 发（战雷 / 真机满载；原来 600）
   rotor = { hub = V(0, 6.0, -0.5), r = 20.4, blades = 4, rpm = 289, dir = -1, chord = 1.5 }, tail = { hub = V(-1.4, 4.4, 21.6), r = 3.9, blades = 4, rpm = 1400, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 4.8, boom = 16, tads = true, longbow = true,
   stub = { x = 3.6, span = 4.6, y = -0.6, z = 0.2 },
@@ -471,7 +497,7 @@ local function hv(base, over)   -- 同族的变型：照抄一份再改几项
   return t
 end
 D.mi24 = { kind = "heli", ircm = true, cat = "heli", L = 49, W = 18, H = 16, gearH = 5.0, hp = 1300, vMax = 108, climb = 26, yaw = 50, tilt = 22, accel = 24,   -- 米-24V：重装甲，带一个能坐 8 人的货舱
-  seats = 2, flares = 40, gun = "yakb", gunAmmo = 1470, gunPos = V(0, -3.6, -19),
+  seats = 2, flares = 40, gun = "yakb", gunAmmo = 1470, gunPos = V(0, -3.6, -19), gunTur = { -60, 60, -60, 20 },
   rotor = { hub = V(0, 7.0, -1.5), r = 24.2, blades = 5, rpm = 240, dir = -1, chord = 1.6 }, tail = { hub = V(1.6, 5.6, 25), r = 5.4, blades = 3, rpm = 1100, axis = "x" },
   style = "attackheli", tandem = true, tw = 5.0, boom = 18,
   stub = { x = 4.0, span = 6.0, y = -0.8, z = 0.5 },
@@ -485,7 +511,7 @@ D.mi24 = { kind = "heli", ircm = true, cat = "heli", L = 49, W = 18, H = 16, gea
   presets = { preset("at", { tip = "shturm", outer = "s8", inner = "s8" }), preset("aa", { tip = "shturm", outer = "r60", inner = "s8" }),
     preset("bomb", { tip = "shturm", outer = "s8", inner = "fab500" }) } }
 D.mi28 = { kind = "heli", ircm = true, cat = "heli", L = 47, W = 13.5, H = 13.5, gearH = 4.6, hp = 1250, vMax = 97, climb = 30, yaw = 60, tilt = 24, accel = 26,   -- 米-28N 浩劫：机头 2A42 炮塔
-  seats = 2, flares = 40, gun = "a42", gunAmmo = 250, gunPos = V(0, -3.4, -16),
+  seats = 2, flares = 40, gun = "a42", gunAmmo = 250, gunPos = V(0, -3.4, -16), gunTur = { -110, 110, -40, 13 },
   rotor = { hub = V(0, 6.6, -1.0), r = 24.1, blades = 5, rpm = 242, dir = -1, chord = 1.6 }, tail = { hub = V(1.4, 4.8, 23), r = 5.4, blades = 4, rpm = 1100, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 4.6, boom = 17,
   stub = { x = 3.6, span = 5.0, y = -0.6, z = 0.3 },
@@ -496,7 +522,7 @@ D.mi28 = { kind = "heli", ircm = true, cat = "heli", L = 47, W = 13.5, H = 13.5,
   }),
   presets = { preset("at", { outer = "ataka", inner = "s8" }), preset("aa", { outer = "igla", inner = "s8" }), preset("rkt", { outer = "s8", inner = "s8" }) } }
 D.ka52 = { kind = "heli", ircm = true, cat = "heli", L = 38, W = 20.6, H = 13.8, gearH = 4.4, hp = 1150, vMax = 97, climb = 32, yaw = 85, tilt = 26, accel = 28,   -- 卡-52 短吻鳄：共轴双旋翼、没有尾桨，并列双座
-  seats = 2, flares = 40, gun = "a42", gunAmmo = 460, gunPos = V(1.4, -1.6, -6),
+  seats = 2, flares = 40, gun = "a42", gunAmmo = 460, gunPos = V(1.4, -1.6, -6), gunTur = { -2.5, 9, -37, 3.5 },
   rotor = { hub = V(0, 6.0, -0.5), r = 20.3, blades = 3, rpm = 270, dir = 1, chord = 1.4 }, rotor2 = { hub = V(0, 8.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = -1, chord = 1.4 },
   style = "attackheli", tandem = false, tw = 5.2, boom = 14,
   stub = { x = 3.4, span = 6.0, y = -0.4, z = 0.2 },
@@ -519,7 +545,7 @@ D.tiger = { kind = "heli", cat = "heli", L = 39, W = 12.0, H = 11.8, gearH = 4.2
   }),
   presets = { preset("at", { outer = "aim92", inner = "hot3" }), preset("rkt", { outer = "aim92", inner = "ffar" }) } }
 D.ah1w = { kind = "heli", cat = "heli", L = 39, W = 13.2, H = 12.2, gearH = 4.0, hp = 1000, vMax = 91, climb = 30, yaw = 70, tilt = 26, accel = 28,   -- AH-1W 超级眼镜蛇（美国海军陆战队）：双发、两片桨，M197 三管炮
-  seats = 2, flares = 40, gun = "m197", gunAmmo = 750, gunPos = V(0, -2.8, -13.5),
+  seats = 2, flares = 40, gun = "m197", gunAmmo = 750, gunPos = V(0, -2.8, -13.5), gunTur = { -110, 110, -50, 21 },
   rotor = { hub = V(0, 5.4, -0.5), r = 20.5, blades = 2, rpm = 324, dir = 1, chord = 2.1 }, tail = { hub = V(-1.2, 4.6, 21.5), r = 4.2, blades = 2, rpm = 1660, axis = "x" },
   style = "attackheli", tandem = true, tw = 3.4, boom = 16,
   stub = { x = 2.8, span = 5.2, y = -0.4, z = 0.2 },
@@ -534,7 +560,7 @@ D.ah1w = { kind = "heli", cat = "heli", L = 39, W = 13.2, H = 12.2, gearH = 4.0,
 -- AH-1Z 蝰蛇（美国海军陆战队，2010；用户 12-01「给美再做些直升机」）：AH-1W 改四片复合材料桨叶、加长的短翼（每边两个挂架 + 翼尖导轨，最多 16 枚地狱火），
 --   机头 M197、目标瞄准系统 TSS。原模型 DevPoly3D 的（tools/models/sf_air.py ah1z）
 D.ah1z = { kind = "heli", cat = "heli", L = 42, W = 12.6, H = 13.0, gearH = 4.0, hp = 1050, vMax = 97, climb = 32, yaw = 72, tilt = 26, accel = 28,
-  seats = 2, flares = 40, gun = "m197", gunAmmo = 750, gunPos = V(0, -2.1, -15.6),
+  seats = 2, flares = 40, gun = "m197", gunAmmo = 750, gunPos = V(0, -2.1, -15.6), gunTur = { -110, 110, -50, 21 },
   rotor = { hub = V(0, 7.5, -5.3), r = 20.5, blades = 4, rpm = 293, dir = 1, chord = 1.9 }, tail = { hub = V(-1.7, 4.65, 19.4), r = 4.1, blades = 4, rpm = 1600, axis = "x" },
   style = "attackheli", tandem = true, tw = 3.4, boom = 16,
   stub = { x = 1.3, span = 4.4, y = -0.6, z = -5.0 },
@@ -550,11 +576,11 @@ D.ah1z = { kind = "heli", cat = "heli", L = 42, W = 12.6, H = 13.0, gearH = 4.0,
 D.oh58d = { kind = "heli", cat = "heli", L = 28, W = 9.0, H = 11.0, gearH = 3.6, hp = 700, vMax = 76, climb = 28, yaw = 85, tilt = 28, accel = 30,
   seats = 2, flares = 20, gun = "m296", gunAmmo = 500, gunPos = V(-3.8, -1.5, -9.9),   -- 机枪口（左挂架上那个吊舱的枪口，原模型量的）
   rotor = { hub = V(0, 4.27, -5.8), r = 14.9, blades = 4, rpm = 395, dir = 1, chord = 0.9 }, tail = { hub = V(-1.14, 1.65, 10.8), r = 2.7, blades = 2, rpm = 2400, axis = "x" },
-  style = "attackheli", tandem = false, tw = 3.0, boom = 13, eoPos = V(0, 6.4, -5.84),   -- 桅顶瞄准球的球心
+  style = "attackheli", tandem = false, tw = 3.0, boom = 13, eoPos = V(0, 6.4, -5.84), engines = 1,   -- 桅顶瞄准球的球心；单发（艾利逊 250-C30R）
   stub = { x = 2.2, span = 2.4, y = -1.6, z = -6.5 },
   st = { { name = "pylR", pos = V(3.8, -1.65, -6.54), opts = { "agm114", "hydra7", "aim92" }, n = N({ agm114 = 2, aim92 = 2 }) } },
   presets = { preset("at", { pylR = "agm114" }), preset("rkt", { pylR = "hydra7" }), preset("aa", { pylR = "aim92" }) } }
-D.ah1s = hv(D.ah1w, { L = 38, W = 9.0, hp = 820, vMax = 89, yaw = 65,   -- AH-1S（陆上自卫队）：单发、两片桨、陶式
+D.ah1s = hv(D.ah1w, { L = 38, W = 9.0, hp = 820, vMax = 89, yaw = 65, engines = 1,   -- AH-1S（陆上自卫队）：单发、两片桨、陶式
   gunAmmo = 750, rotor = { hub = V(0, 5.2, -0.5), r = 18.8, blades = 2, rpm = 324, dir = 1, chord = 1.6 },
   tail = { hub = V(-1.2, 4.4, 21), r = 3.6, blades = 2, rpm = 1660, axis = "x" },
   stub = { x = 2.6, span = 4.0, y = -0.4, z = 0.2 },
@@ -587,7 +613,7 @@ D.mh60l = hv(D.uh60, { like = "uh60", hp = 950, vMax = 86, transport = false,
 --   RAH-66 科曼奇（波音—西科斯基，1996 年首飞的隐身武装侦察直升机，2004 年下马）：五片桨、涵道尾桨、机头 XM301 三管 20 毫米炮塔，
 --   外挂短翼两头各 4 枚地狱火（原模型的内弹舱门是打开的姿态，照留）；雷达截面很小（Radars.lua RCS）。原模型 Muhamad Mirza Arrafi 的
 D.rah66 = { kind = "heli", cat = "heli", L = 37.4, W = 12.3, H = 11.9, gearH = 3.6, hp = 950, vMax = 104, climb = 30, yaw = 80, tilt = 28, accel = 30,
-  seats = 2, flares = 30, gun = "xm301", gunAmmo = 500, gunPos = V(0, -1.6, -15.05),
+  seats = 2, flares = 30, gun = "xm301", gunAmmo = 500, gunPos = V(0, -1.6, -15.05), gunTur = { -120, 120, -45, 15 },
   rotor = { hub = V(0, 5.0, -4.33), r = 16.7, blades = 5, rpm = 355, dir = 1, chord = 1.1 }, tail = { hub = V(0.29, 0.28, 14.13), r = 1.9, blades = 8, rpm = 3000, axis = "x" },
   style = "attackheli", tandem = true, tw = 3.2, boom = 14,
   stub = { x = 2.6, span = 3.4, y = 0.6, z = -4.85 },
@@ -644,7 +670,7 @@ D.z9wa = hv(D.z9w, { hp = 850, vMax = 92, like = "z9w", flares = 40,
 -- 直-10（12-01 用户「然后做完去给中系补直升机」，模型是用户给的文件）：串列双座、五片桨、剪刀式四片尾桨（右边），机头 23 毫米炮塔；
 --   短翼两边各两个挂点：AKD-10 激光反坦克导弹、天燕-90 空空导弹、火箭巢
 D.z10 = { kind = "heli", ircm = true, cat = "heli", L = 40, W = 12.4, H = 11.0, gearH = 4.0, hp = 1000, vMax = 95, climb = 32, yaw = 75, tilt = 26, accel = 28,
-  seats = 2, flares = 40, gun = "zh23", gunAmmo = 500, gunPos = V(0, -2.6, -14.5),
+  seats = 2, flares = 40, gun = "zh23", gunAmmo = 300, gunPos = V(0, -2.6, -14.5), gunTur = { -90, 90, -45, 10 },   -- 备弹 300 发（战雷；原来 500）
   rotor = { hub = V(0, 6.2, -1.0), r = 18.2, blades = 5, rpm = 300, dir = -1, chord = 1.3 }, tail = { hub = V(1.6, 4.6, 19.5), r = 3.9, blades = 4, rpm = 1500, axis = "x", scissor = true },
   style = "attackheli", tandem = true, tw = 3.6, boom = 16,
   stub = { x = 2.8, span = 4.6, y = -0.6, z = 0.2 },
@@ -666,7 +692,7 @@ D.mi171 = hv(D.mi8, { like = "mi8", hp = 1300, vMax = 83,
 -- 卡-58「黑色幽灵」（卡莫夫的隐身攻击直升机方案，aidenblakeordonez 的模型，用户 12-01 说认识作者、是他自己做的）：
 --   共轴双旋翼、没有尾桨，机头 2A42 炮塔、短翼挂旋风 / 针，隐身外形（雷达不容易看到）
 D.ka58 = hv(D.ka52, { L = 41, W = 20.0, H = 16.0, gearH = 4.4, hp = 1200, vMax = 105, yaw = 85, accel = 30, stealth = true,
-  gunPos = V(0, -2.8, -17),
+  gunPos = V(0, -2.8, -17), gunTur = { -110, 110, -40, 13 },   -- 方案机：炮塔在机头正下（不像卡-52 装在侧面），转动范围按米-28 的 NPPU-28
   rotor = { hub = V(0, 6.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = 1, chord = 1.4 }, rotor2 = { hub = V(0, 9.6, -0.5), r = 20.3, blades = 3, rpm = 270, dir = -1, chord = 1.4 } })
 D.ch47j = hv(D.ch47, { like = "ch47" })   -- CH-47J（陆上自卫队）：借 CH-47 的原模型
 -- UH-60JA（陆上自卫队）：借 UH-60 的原模型；12-01 照真机——陆自的 UH-60JA 不挂火箭巢、地狱火，短翼只挂外挂油箱（挂点位置同 UH-60）
@@ -1396,6 +1422,72 @@ do
       w.range = w.range * K.rkt
     end
   end
+end
+
+-- 直升机的炮照真弹道（12-03，上面各行的 mv / kd / effM）：出膛速度就是真初速（格 = 米 × 2.8），一路按空气阻力掉速（a = −kd·v²，
+--   服务器 Ents.lua 的 s.drag、客户端 Fx 的 dr 同一个公式，单位每格），重力按真的（AirDefs.gunG：弹道用的重力是 workspace.Gravity × 0.55，
+--   折回 9.81 米 / 秒²）；life 是飞到有效射程 effM 要几秒：t = (e^(kd·R) − 1) / (kd·mv)。固定翼的炮还是原来那套（没写 mv 的不动）
+AirDefs.G_REAL = 9.81 * AirDefs.M   -- 真的重力加速度（格 / 秒²）
+function AirDefs.gunG() return AirDefs.G_REAL / (workspace.Gravity * 0.55) end   -- 炮弹的 gscale（Ents.lua：GRAV × gscale）
+for _, w in pairs(AirDefs.W) do
+  if w.kind == "gun" and w.mv then
+    w.speed = w.mv * AirDefs.M
+    w.drag = w.kd / AirDefs.M
+    w.range = w.effM * AirDefs.M
+    w.life = (math.exp(w.kd * w.effM) - 1) / (w.kd * w.mv)
+    w.real = true
+  end
+end
+-- 一发炮弹的弹道（服务器 Ents.lua 的 s.xd、客户端 Fx 的 xd、火控解算、弹着点预测都用这一个）：从 p 以速度 v 飞 dt 秒——
+--   重力半步、阻力按解析解走一整步（只有阻力时 v(t) = v0 / (1 + k·v0·t)，这段走了 ln(1 + k·v0·t) / k）、再重力半步：步长大小不影响弹道
+--   （M230 飞 5 秒、1.8 公里：每 0.1 秒一步和每 1/4000 秒一步差 0.03 格）。
+--   直升机机炮的弹阻力大、飞得久：服务器每 0.1 秒一步，照原来那种显式欧拉 1.3 公里外比客户端每帧一步的近九米——火控白算、曳光和弹着点对不上
+function AirDefs.shellStep(p, v, dt, drag, g)
+  local half = Vector3.new(0, -g * dt * 0.5, 0)
+  local vh = v + half
+  local s = vh.Magnitude
+  if drag and drag > 0 and s > 1e-6 then
+    local x = drag * s * dt
+    return p + vh * (math.log(1 + x) / (drag * s)), vh / (1 + x) + half
+  end
+  return p + vh * dt, vh + half
+end
+-- 火控解算：炮口 o、载机速度 vOwn、目标点 tgt（目标速度 tgtV，没有给 nil）、炮 w——炮管朝哪个方向打，弹正好落在目标上；
+--   返回 方向、飞行时间（够不着：返回直指目标的方向、nil）。打靶法：照当前方向把弹道积分到目标那么远，差多少把瞄准点挪多少，四轮收敛到一两格以内
+function AirDefs.gunSolve(o, vOwn, tgt, tgtV, w, g)
+  local to = tgt - o
+  local R = to.Magnitude
+  if R < 1 then return to.Magnitude > 0 and to.Unit or Vector3.new(0, 0, -1), 0 end
+  local aim = tgt
+  local dir, tof = to.Unit, nil
+  local DT = 1 / 30
+  for _ = 1, 4 do
+    dir = (aim - o).Unit
+    local p, v = o, vOwn + dir * w.speed
+    local t, hit = 0, nil
+    local life = (w.life or (w.range / w.speed)) + 0.6
+    local pt = tgt
+    while t < life do
+      local np, nv = AirDefs.shellStep(p, v, DT, w.drag, g)
+      t += DT
+      pt = tgtV and (tgt + tgtV * t) or tgt
+      -- 过了目标那么远（沿炮口到目标的连线量）：这一步里插值到正好那个距离
+      local d0, d1 = (p - o):Dot(to) / R, (np - o):Dot(to) / R
+      local Rt = (pt - o):Dot(to) / R
+      if d1 >= Rt then
+        local k = (d1 > d0) and math.clamp((Rt - d0) / (d1 - d0), 0, 1) or 1
+        hit = p + (np - p) * k
+        t = t - DT * (1 - k)
+        break
+      end
+      p, v = np, nv
+    end
+    if not hit then return to.Unit, nil end
+    pt = tgtV and (tgt + tgtV * t) or tgt
+    aim = aim + (pt - hit)
+    tof = t
+  end
+  return (aim - o).Unit, tof
 end
 
 -- 空空弹能量、机动按公开数据和分级平衡（用户 12-01 夜「给导弹机动性和能量配合现实中的数据和游戏分级做一个平衡」）——只管飞行性能

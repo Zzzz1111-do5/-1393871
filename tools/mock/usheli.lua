@@ -160,10 +160,10 @@ for n, id in ipairs(IDS) do
         check(math.abs(st.ty - want) < 3, string.format("1.4 秒后追上鼠标环（差 %.1f°）", math.abs(st.ty - want)))
         local gx, mr
         for _, dd in ipairs(me.PlayerGui:GetDescendants()) do
-          if dd.Name == "GunCross" then gx = dd end
-          if dd.Name == "MouseAim" then mr = dd end
+          if dd.Name == "HeliGunRet" then gx = dd end   -- 12-03 起直升机的鼠标环、机炮准星由战雷式平显画（WtFlight）
+          if dd.Name == "HeliAim" then mr = dd end
         end
-        check(gx and gx.Visible and mr and mr.Visible, "平显上有鼠标环和炮塔十字")
+        check(gx and gx.Visible and mr and mr.Visible, "平显上有鼠标环和机炮准星（落在弹着点上）")
       end
       if id == "oh58d" then
         print("④ OH-58D 吊舱从桅顶瞄准球看出去")

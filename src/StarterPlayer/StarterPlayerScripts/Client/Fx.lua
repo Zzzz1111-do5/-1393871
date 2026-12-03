@@ -2979,7 +2979,7 @@ function Fx.init(G)
         dotF.Parent = bb
         bb.Parent = body
       end
-      flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, gs = e.gs or 1, dr = e.dr, t = 0, kind = kind, trailT = 0, tracer = big and e.tr or nil,
+      flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, gs = e.gs or 1, dr = e.dr, xd = e.xd, t = 0, kind = kind, trailT = 0, tracer = big and e.tr or nil,
         acW = (not big) and 0.22 or nil, acL = 3.4, acK = 1 }   -- 机关炮 / 航炮：每帧按离镜头多远加粗（stepShots）
       -- 钢针的尾迹（用户 11-28「然后钢针打出去的尾烟也改成战雷那样的」）：战雷里钢针飞过去，曳光剂烧出一道又细又直的淡白烟线，
       --   一两秒里慢慢变宽、淡掉、留在弹道上（打中了也不马上没）——不像导弹那样一团团往外翻、拖很久（MslSmoke.lua）。
@@ -3062,8 +3062,14 @@ function Fx.init(G)
     local pxA = cm and (2 * math.tan(math.rad(cm.FieldOfView) * 0.5) / math.max(cm.ViewportSize.Y, 1)) or 0.0013   -- 一个像素多宽（弧度）
     for id, s in pairs(flying) do
       s.t += dt
-      if s.g then s.v += GRAV * (s.gs or 1) * dt end
-      if s.dr then s.v -= s.v * math.min(0.5, s.dr * s.v.Magnitude * dt) end   -- 空气阻力（同服务器 Ents.lua，坦克炮弹）
+      local xdStep = nil   -- 照真弹道飞的航炮弹（直升机机炮，12-03）：同服务器用 AirDefs.shellStep 走（这一步的位移在下面加）
+      if s.xd then
+        local np, nv = AD.shellStep(s.p, s.v, dt, s.dr, -GRAV.Y * (s.gs or 1))
+        xdStep, s.v = np - s.p, nv
+      else
+        if s.g then s.v += GRAV * (s.gs or 1) * dt end
+        if s.dr then s.v -= s.v * math.min(0.5, s.dr * s.v.Magnitude * dt) end   -- 空气阻力（同服务器 Ents.lua，坦克炮弹）
+      end
       if s.gb or s.ejg then s.v += V(0, -27.5, 0) * dt end   -- 机载炸弹、还没点火的抛射弹：AirDefs.GRAV（不用 gb：Marks.lua 按它画炸弹落点）
       -- 刚打出去、服务器的校正还没给出加减速（头两次校正之前）：照 AirDefs.motorAcc 自己往上加——弹离开挂架时是载机的速度，
       --   全靠发动机加上去（用户 11-30「导弹是要从 0 加速飞出去的」），不先按出架那一刻的速度匀速飘一截再被拽着追
@@ -3089,7 +3095,7 @@ function Fx.init(G)
         s.pErr -= c
         if s.pErr.Magnitude < 0.3 then s.pErr = nil end
       end
-      s.p += s.v * dt
+      s.p += xdStep or (s.v * dt)
       if s.path then
         local pv, vv = pathAt(s)
         s.p = pv

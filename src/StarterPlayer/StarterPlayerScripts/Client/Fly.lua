@@ -1924,6 +1924,50 @@ function Fly.init(G)
     end
     return G.boundsFolder
   end
+  -- 直升机机炮的火控（下面每帧那段用）：没写转动范围的炮塔按这个；跟踪着的目标离准心几度以内炮随动过去
+  local GUN_TUR0 = { -110, 110, -60, 11 }
+  local GUN_SLAVE_COS = math.cos(rad(3))
+  -- 炮弹从炮口 o 朝 dir 打出去落在哪（照真弹道一步步积分，同服务器 Ents.lua；碰到地面 / 车 / 房子为止）：
+  --   返回 落点、飞了几秒、是不是在弹的寿命里落了地（没落地：往天上打 / 超出有效射程，落点是弹飞到头那一点）
+  local impParams = RaycastParams.new()
+  impParams.FilterType = Enum.RaycastFilterType.Exclude
+  local function shotImpact(o, v0, life, drag, g)
+    local ex = { G.viewFolder, st.em }
+    if me.Character then table.insert(ex, me.Character) end
+    local bf = PD.bounds()
+    if bf then table.insert(ex, bf) end
+    impParams.FilterDescendantsInstances = ex
+    local p, v = o, v0
+    local DT = 1 / 30
+    local t = 0
+    local ray = G.rayFar or function(a, b, c) return workspace:Raycast(a, b, c) end
+    local last, lastT, n = o, 0, 0   -- 上一条射线打到哪了（射线四步打一条弦：0.13 秒的弧和弦差不到 0.1 格）
+    while t < life do
+      local np, nv = AD.shellStep(p, v, DT, drag, g)
+      t += DT
+      n += 1
+      local gy = math.max(ground(np.X, np.Z), 0)
+      if np.Y - gy >= 90 then   -- 离地还高：不用打射线
+        last, lastT = np, t
+      elseif n % 4 == 0 or np.Y <= gy then   -- 贴着地面飞的这一段才打（车、房子、真地形）
+        local seg = np - last
+        local res = ray(last, seg, impParams)
+        if res then
+          local k = (res.Position - last).Magnitude / math.max(seg.Magnitude, 1e-3)
+          return res.Position, lastT + (t - lastT) * k, true
+        end
+        if np.Y <= gy then return V(np.X, gy, np.Z), t, true end
+        last, lastT = np, t
+      end
+      p, v = np, nv
+    end
+    return p, t, false
+  end
+  local function gunImpact(o, dir, w)
+    return shotImpact(o, (st.vel or V()) + dir * w.speed, (w.life or (w.range / w.speed)) + 0.2, w.real and w.drag or nil,
+      w.real and AD.G_REAL or (workspace.Gravity * 0.55 * 0.08))
+  end
+  G.flyGunImpact = function(o, dir, w) return gunImpact(o, dir, w) end   -- 测试用
   function PD.sees(eye, p, em)   -- 吊舱看得见这一点不（中间没被地形、房子挡住；车、飞机、看不见的墙不算挡）
     local ex = { G.viewFolder, st.em }
     if me.Character then table.insert(ex, me.Character) end
@@ -4120,18 +4164,88 @@ function Fly.init(G)
     local wid, w = storeW()
     if d.gunPos and gw and gw.turret then
       local vw = G.views and G.views[st.em]
-      local l = st.cf:PointToObjectSpace(st.aimPt) - ((vw and vw.M and vw.M.gunPiv) or d.gunPos)   -- 原模型拆出了机炮：按它的耳轴算
-      local tyT = clamp(deg(math.atan2(l.X, -l.Z)), -110, 110)
-      local gpT = clamp(deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z))), -60, 11)
-      -- 机炮随动（12-03 用户「给直升机加一个鼠标环 机枪随动」）：炮塔按自己的转速追鼠标环，不是一下子就对上——
-      --   方位每秒 gw.trav（默认 90°）、俯仰每秒 gw.elevV（默认 60°），同战雷的武装直升机机头炮塔；服务器按炮塔真朝着哪儿打（Air.lua gunDir 认 Ty / Gp）
-      st.ty = approach(st.ty or tyT, tyT, dt * (gw.trav or 90))
-      st.gp = approach(st.gp or gpT, gpT, dt * (gw.elevV or 60))
-      local gpiv = (vw and vw.M and vw.M.gunPiv) or d.gunPos
-      local ty, gp = rad(st.ty), rad(st.gp)
-      st.gunAt = st.cf:PointToWorldSpace(gpiv + Vector3.new(math.sin(ty) * math.cos(gp), math.sin(gp), -math.cos(ty) * math.cos(gp)) * math.max(60, (st.aimPt - st.cf.Position).Magnitude))
+      local gpiv = (vw and vw.M and vw.M.gunPiv) or d.gunPos   -- 原模型拆出了机炮：按它的耳轴算
+      local lim = d.gunTur or GUN_TUR0
+      local o = st.cf:PointToWorldSpace(gpiv)
+      -- 火控（12-03 用户「操控机枪很鸡肋」「我需要完美还原」）：炮弹照真弹道飞（初速、空气阻力、重力，AirDefs 的 mv / kd），弹道计算机替你抬炮口——
+      --   准心指哪、弹落哪（战雷带「弹道计算机」的直升机也是这样；真机是火控按激光测的距离解算）。
+      --   跟踪着的目标（吊舱锁着的车 / 导引头锁着的）在准心 3° 以内：炮随动到它身上，按它的速度打提前量（真机的目标状态估计）。
+      --   解算每帧做（纯算术，便宜）；弹着点预测要打射线，每秒 30 次
+      local tn = os.clock()
+      local sol = st.gunSol
+      local fresh = st.gunFc == nil or tn - (st.gunFcT or 0) >= 1 / 30
+      do
+        local tgtP, tgtV, slave = st.aimPt, nil, nil
+        local tem = (st.tgp and st.tgp.em) or (st.lock and st.lock.em) or nil
+        local troot = tem and tem.Parent and not tem:GetAttribute("Wreck") and tem:FindFirstChild("Root")
+        if troot then
+          local tp = troot.Position
+          local to = tp - cam.CFrame.Position
+          if to.Magnitude > 1 and lookDir():Dot(to.Unit) > GUN_SLAVE_COS then
+            local rec = st.gunTv
+            if not rec or rec.em ~= tem then
+              rec = { em = tem }
+              st.gunTv = rec
+            end
+            tgtV = G.velTrack and G.velTrack(rec, tp, tn, 1500) or nil
+            tgtP, slave = tp, tem
+          end
+        end
+        local dirW, tof
+        if gw.real then dirW, tof = AD.gunSolve(o, st.vel or V(), tgtP, tgtV, gw, AD.G_REAL)
+        else dirW = (tgtP - o).Magnitude > 1 and (tgtP - o).Unit or st.cf.LookVector end
+        local l = st.cf:VectorToObjectSpace(dirW)
+        sol = { t = tn, tyR = deg(math.atan2(l.X, -l.Z)), gpR = deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z))), tof = tof, slave = slave, real = gw.real == true }
+        st.gunSol = sol
+      end
+      local tyT, gpT = clamp(sol.tyR, lim[1], lim[2]), clamp(sol.gpR, lim[3], lim[4])
+      -- 机炮随动（12-03 用户「给直升机加一个鼠标环 机枪随动」）：炮塔按自己的转速追过去，不是一下子就对上——
+      --   方位 / 俯仰每秒多少度按这一型炮塔（gunTur 第 5、6 项，不写 90 / 60）；转动范围也按这一型（AH-64 左右 86°、卡-52 只有往右 9°……）；
+      --   服务器按炮塔真朝着哪儿打（Air.lua gunDir 认 Ty / Gp）
+      st.ty = approach(st.ty or tyT, tyT, dt * (lim[5] or gw.trav or 90))
+      st.gp = approach(st.gp or gpT, gpT, dt * (lim[6] or gw.elevV or 60))
+      local gdir
+      do
+        local ty, gp = rad(st.ty), rad(st.gp)
+        gdir = st.cf:VectorToWorldSpace(Vector3.new(math.sin(ty) * math.cos(gp), math.sin(gp), -math.cos(ty) * math.cos(gp)))
+      end
+      st.gunDirW = gdir   -- 炮口的世界朝向：随状态报给服务器（机身在转时比「机身姿态 + 炮塔角度」准）
+      if fresh then
+        st.gunFcT = tn
+        local imp, itof, landed = gunImpact(o, gdir, gw)
+        -- lim：炮塔转到头了（准心在它够不着的地方）；ready：炮口已经对上解算出来的方向（差不到 0.6°）、目标在有效射程里
+        local off = math.max(math.abs(st.ty - sol.tyR), math.abs(st.gp - sol.gpR))
+        st.gunFc = { imp = imp, tof = itof, landed = landed, rng = (imp - o).Magnitude, lim = (tyT ~= sol.tyR) or (gpT ~= sol.gpR), slave = sol.slave,
+          ready = off < 0.6 and (sol.tof ~= nil or not sol.real), far = sol.real and sol.tof == nil, turret = true }
+      end
+      st.gunAt = st.gunFc.imp
+    elseif d.gunPos and gw and gw.real and not gw.door then
+      -- 固定朝前的炮（MH-60L 的 M230、OH-58D 的 M296 机枪吊舱）：顺着机头打——连续计算弹着点（CCIP）：准星画在弹真落下去的地方
+      local tn = os.clock()
+      if not st.gunFc or tn - (st.gunFcT or 0) >= 1 / 30 then
+        st.gunFcT = tn
+        local o = st.cf:PointToWorldSpace(d.gunPos)
+        local imp, itof, landed = gunImpact(o, st.cf.LookVector, gw)
+        st.gunFc = { imp = imp, tof = itof, landed = landed, rng = (imp - o).Magnitude, ready = landed, far = not landed, turret = false }
+      end
+      st.gunAt = st.gunFc.imp
     else
-      st.gunAt = nil
+      st.gunAt, st.gunFc, st.gunSol = nil, nil, nil
+    end
+    if not (d.gunPos and gw and gw.turret) then st.gunDirW = nil end
+    -- 直升机的火箭弹：连续计算弹着点（战雷带弹道计算机的直升机的火箭准星；真机 AH-64 的火箭也由火控解算）——火箭顺着机头打，
+    --   照服务器的飞法（Air.lua guideRocket：出膛速度 + 四分之一重力）积分到落地；平显在落点画火箭准星（工字）、写多远
+    if d.kind == "heli" and st.pilot and w and w.kind == "rkt" and not st.ground then
+      local tn = os.clock()
+      if not st.rktFc or tn - (st.rktFcT or 0) >= 1 / 30 then
+        st.rktFcT = tn
+        local fwd = st.cf.LookVector
+        local o = st.cf.Position + fwd * 3
+        local imp, itof, landed = shotImpact(o, (st.vel or V()) + fwd * w.speed, w.range / w.speed + 1, nil, AD.GRAV * 0.25)
+        st.rktFc = { imp = imp, tof = itof, landed = landed, rng = (imp - o).Magnitude }
+      end
+    else
+      st.rktFc = nil
     end
     st.c.ty, st.c.gp = st.ty, st.gp
     -- 弹舱门
@@ -4319,7 +4433,7 @@ function Fly.init(G)
       st.sendT = math.max(st.sendT + 1 / 15, 0)   -- 按平均每秒 15 次（原来每次重设，帧率低时间隔拖成两三帧）
       local c = st.c
       G.R.Drive:FireServer({ op = "state", cf = st.cf, v = st.vel, gd = st.ground, aim = st.aimPt, eo = st.eo or nil, stk = st.stick ~= nil, thr = c.thr, gear = c.gear, flap = c.flap, cp = c.pit, cr = c.rol,
-        cy = c.yaw, bay = c.bay, bays = c.bayS, rpm = c.rpm, col = c.col, can = c.can, hook = c.hook, brk = c.brk, ty = c.ty, gp = c.gp, fold = c.fold })
+        cy = c.yaw, bay = c.bay, bays = c.bayS, rpm = c.rpm, col = c.col, can = c.can, hook = c.hook, brk = c.brk, ty = c.ty, gp = c.gp, fold = c.fold, gdw = st.gunDirW })
     end
     -- 平显
     local em = st.em
@@ -4367,6 +4481,10 @@ function Fly.init(G)
       G.try_(dcsHud, pos, kmh)
       -- 命中标记标在炮口指的地方（固定的航炮顺着机头打；机头炮塔跟着瞄准圈），打中时这个准星放大一下、变红（另一会话）
       G.hitMarkerAt = gw and (gw.turret and (G.mobile and UDim2.fromScale(0.5, 0.5) or aimRing.Position) or bp) or nil
+      if d.kind == "heli" and st.gunFc and st.gunFc.imp then   -- 直升机：机炮准星在弹着点上（上面火控那段）
+        local hp2, hon = project(st.gunFc.imp)
+        if hon then G.hitMarkerAt = hp2 end
+      end
       local hk = math.min(1, st.hitKick or 0)
       bore.TextSize = 34 + 14 * hk
       bore.TextColor3 = Color3.new(1, 1 - 0.7 * hk, 1 - 0.75 * hk)
@@ -4561,12 +4679,25 @@ function Fly.init(G)
         if mon then info.maim = mp end
       end
       -- 直升机：鼠标环（镜头中间 = 鼠标想打的地方）+ 机头炮塔真朝着的那一点（炮塔随动追过去，追上了两个圈叠在一起）
-      info.gunAt = nil
-      if st.pilot and d.kind == "heli" and not G.mobile and not st.eo then
-        info.maim = UDim2.fromScale(0.5, 0.5)
-        if st.gunAt then
-          local gp2, gon = project(st.gunAt)
-          if gon then info.gunAt = gp2 end
+      info.gunAt, info.gun = nil, nil
+      if st.pilot and d.kind == "heli" and not st.eo then
+        if not G.mobile then info.maim = UDim2.fromScale(0.5, 0.5) end
+        -- 机炮的弹着点（上面火控那段算的 st.gunFc）：平显在那里画机炮准星、写多远；炮塔转到头 / 还没转到位 / 超出有效射程各有样子（WtFlight）
+        info.rkt = nil
+        local rf = st.rktFc
+        if rf and rf.imp then
+          local rp2, ron = project(rf.imp)
+          if ron then info.rkt = { p = rp2, rng = rf.rng / AD.M, far = not rf.landed } end
+        end
+        local fc = st.gunFc
+        if fc and fc.imp then
+          local gp2, gon = project(fc.imp)
+          if gon then
+            info.gunAt = gp2
+            local pm = st.em
+            info.gun = { p = gp2, rng = fc.rng / AD.M, tof = fc.tof, lim = fc.lim == true, ready = fc.ready == true, far = fc.far == true or not fc.landed,
+              slave = fc.slave ~= nil, turret = fc.turret == true, jam = pm and pm:GetAttribute("GunJam") or nil, hot = pm and pm:GetAttribute("GunHot") or nil }
+          end
         end
       end
       -- 战雷式机炮提前量圈（AirHud 的 LeadMark）：敌机的提前量点、距离

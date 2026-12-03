@@ -1097,8 +1097,21 @@ function Air.init(G)
     local fwd = cf.LookVector
     if w.turret and e.driver and e.driver.pl and e.def.gunPos then
       -- 玩家开的机头炮塔（12-03「机枪随动」）：炮塔按自己的转速追鼠标环（客户端 Fly.lua），按它真朝着的方位 / 俯仰（属性 Ty / Gp）打
-      local ty, gp = e.model:GetAttribute("Ty"), e.model:GetAttribute("Gp")
+      local ty, gp = e.tyRaw or e.model:GetAttribute("Ty"), e.gpRaw or e.model:GetAttribute("Gp")
+      local gdw = e.gunDirW
+      if gdw and now() - (e.gunDirT or 0) < 0.5 then
+        -- 按客户端报的炮口世界朝向打；先看它在不在这一型炮塔的转动范围里（放 6° 的余量：服务器手里的机身姿态晚一拍），不在就退回下面按角度算
+        local l = cf:VectorToObjectSpace(gdw)
+        local a2 = math.deg(math.atan2(l.X, -l.Z))
+        local b2 = math.deg(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z)))
+        local lim2 = e.def.gunTur or { -110, 110, -60, 11 }
+        if a2 >= lim2[1] - 6 and a2 <= lim2[2] + 6 and b2 >= lim2[3] - 6 and b2 <= lim2[4] + 6 then
+          return gdw, (cf * CF(e.def.gunPos)).Position
+        end
+      end
       if type(ty) == "number" and type(gp) == "number" then
+        local lim = e.def.gunTur   -- 这一型炮塔的转动范围（AirDefs gunTur）：客户端报的角度也卡在里面
+        if lim then ty, gp = math.clamp(ty, lim[1], lim[2]), math.clamp(gp, lim[3], lim[4]) end
         local a, b = math.rad(ty), math.rad(gp)
         return cf:VectorToWorldSpace(V(math.sin(a) * math.cos(b), math.sin(b), -math.cos(a) * math.cos(b))), (cf * CF(e.def.gunPos)).Position
       end
@@ -1107,7 +1120,8 @@ function Air.init(G)
       local o = (cf * CF(e.def.gunPos or (e.def.door and V(e.def.door.x, e.def.door.y, e.def.door.z)) or V())).Position
       local want = (e.aim - o)
       if want.Magnitude > 1 then
-        want = want.Unit
+        -- 照真弹道飞的炮（AirDefs 的 mv）：朝瞄准点直打会打近（弹往下掉、掉速），按弹道解算抬高炮口（舱门机枪手自己会抬枪口）
+        if w.real then want = AD.gunSolve(o, e.vel or V(), e.aim, nil, w, AD.G_REAL) else want = want.Unit end
         local lim = w.door and 100 or 85
         if fwd:Dot(want) > math.cos(math.rad(lim)) or w.door then return want, o end
       end
@@ -1128,9 +1142,29 @@ function Air.init(G)
   -- 机炮过热卡壳（战雷：连着打太久炮管过热、卡壳，凉一会儿才能再打；用户 12-01 晚「飞机……各种机制都跟战雷区别很大 去找信息一比一还原」）：
   --   热量按连着打了几秒算（停火每秒凉 1.5 秒的量）；过了 HOT_T 秒开始有机会卡（每秒（热 − HOT_T）/ 4 × 0.6），卡了 JAM_T 秒打不了。
   --   飞机属性 GunHot（热度，1 = 到了会卡的门槛）、GunJam（卡壳还剩几秒）给平显写字（WtFlight：「过热」「卡壳 N 秒」）
-  local HOT_T, HEAT_MAX, JAM_T = 4, 8, 6
+  local HOT_T, JAM_T = 4, 6
+  -- 弹链（12-03，AirDefs 的 belt）：一发一发轮，每种弹一份武器表——穿深、装药按那一发自己的（WtDamage.AMMO）；实心的穿甲弹不炸（cls = ap）
+  local WDm = require(RS:WaitForChild("WtDamage"))
+  local gunRounds = {}
+  local function roundW(w, n)
+    local key = w.belt and w.belt[(n - 1) % #w.belt + 1] or nil
+    local id = (w.id or "?") .. ":" .. (key or "")
+    local ww = gunRounds[id]
+    if not ww then
+      ww = { dmg = w.dmg, splash = w.splash, vs = w.vs, id = w.id, fx = "agun" }
+      local a = key and WDm.AMMO[key] or nil
+      if a then
+        ww.ammo, ww.tnt = key, a.tnt or 0
+        ww.cls = (a.t == "ke") and "ap" or nil
+        if a.t == "ke" then ww.splash = 0 end
+      end
+      gunRounds[id] = ww
+    end
+    return ww
+  end
+  G.airGunRound = roundW   -- 测试用
   local function gunAttrs(e)
-    local hot = math.floor(math.clamp((e.gunHeat or 0) / HOT_T, 0, 2) * 10 + 0.5) / 10
+    local hot = math.floor(math.clamp((e.gunHeat or 0) / (e.gunHotT or HOT_T), 0, 2) * 10 + 0.5) / 10
     if e.model:GetAttribute("GunHot") ~= hot then e.model:SetAttribute("GunHot", (hot > 0) and hot or nil) end
     local left = e.gunJam and math.max(0, math.ceil(e.gunJam - now())) or nil
     if left == 0 then left = nil end
@@ -1143,8 +1177,10 @@ function Air.init(G)
         local w = AD.W[e.def.gun or ""]
         if w then
           e.gunT += dt
-          e.gunHeat = math.min(HEAT_MAX, (e.gunHeat or 0) + dt)
-          if e.gunHeat > HOT_T and math.random() < (e.gunHeat - HOT_T) / 4 * 0.6 * dt then
+          local hotT = w.hot or HOT_T   -- 这门炮连着打几秒开始有机会卡（直升机的链式炮按真炮规定的一次长点射）
+          e.gunHotT = hotT
+          e.gunHeat = math.min(hotT + 4, (e.gunHeat or 0) + dt)
+          if e.gunHeat > hotT and math.random() < (e.gunHeat - hotT) / 4 * 0.6 * dt then
             e.gunJam = now() + JAM_T
             if e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
           end
@@ -1158,11 +1194,13 @@ function Air.init(G)
             if right.Magnitude < 1e-3 then right = V(1, 0, 0) end
             right = right.Unit
             local up = right:Cross(dir0).Unit
+            local gs = w.real and AD.gunG() or 0.08
             for k = 1, nShots do
               local dir = (dir0 + right * (gauss() * sp) + up * (gauss() * sp)).Unit
-              local ww = { dmg = w.dmg, splash = w.splash, vs = w.vs, id = w.id, fx = "agun" }
-              G.launch({ kind = "shell", pos = o + dir * (2 + (k - 1) * w.rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = 0.08, w = ww,
-                src = src(e.driver), ignore = ignoreOf(e), life = w.range / w.speed + 0.2, byEnt = e.id })
+              e.gunN = (e.gunN or 0) + 1
+              local ww = roundW(w, e.gunN)
+              G.launch({ kind = "shell", pos = o + dir * (2 + (k - 1) * w.rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = gs, drag = w.drag, w = ww,
+                xd = w.real or nil, cls = ww.cls, src = src(e.driver), ignore = ignoreOf(e), life = (w.life or (w.range / w.speed)) + 0.2, byEnt = e.id })
             end
           end
         end
@@ -1332,6 +1370,13 @@ function Air.init(G)
     q("Brk", d.brk, 10)         -- 减速板
     q("Ty", d.ty, 2)            -- 机头炮塔：方位、俯仰（度）
     q("Gp", d.gp, 2)
+    -- 开火按没取整的角度（12-03：属性取到半度是给别人看炮管用的；一公里多外半度就是好几米，火控解算白算了）
+    e.tyRaw = (type(d.ty) == "number" and d.ty == d.ty) and math.clamp(d.ty, -180, 180) or nil
+    e.gpRaw = (type(d.gp) == "number" and d.gp == d.gp) and math.clamp(d.gp, -90, 90) or nil
+    -- 炮口的世界朝向（客户端每次报状态带着）：机身在转 / 在晃的时候，按它打比「服务器手里的机身姿态 + 炮塔角度」准
+    local gdw = d.gdw
+    e.gunDirW = (typeof(gdw) == "Vector3" and gdw.Magnitude > 0.5 and gdw.Magnitude < 2) and gdw.Unit or nil
+    e.gunDirT = now()
     q("Fold", d.fold, 10)
   end
 
