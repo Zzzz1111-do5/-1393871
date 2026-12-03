@@ -979,7 +979,7 @@ function Air.init(G)
   end
 
   -- n、rip：战雷的投弹数量（客户端 Shift + B）——n 枚炸弹，双投两枚同时出，齐投（rip）一枚接一枚隔 BOMB_GAP 秒
-  local BOMB_GAP = 0.08
+  local BOMB_GAP = 0.05   -- 12-03「投弹间隔太长」：0.08 → 0.05（同客户端 SERIES_GAP）
   local function fireStore(P, e, wid, tid, aim, n, rip)
     local w = AD.W[type(wid) == "string" and wid or ""]
     if not w or w.kind == "gun" or w.kind == "tank" then return end   -- 副油箱不是弹（抛油箱走 jettison）
@@ -1061,7 +1061,7 @@ function Air.init(G)
         end
         if gap > 0 then task.delay(gap * (k - 1), nextOne) else nextOne() end
       end
-      e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.12 or 0.25)
+      e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.06 or 0.1)   -- 12-03：0.12 / 0.25 → 0.06 / 0.1（客户端 0.08 / 0.12，留一点余量）
       return   -- 上面每枚都扣过数了
     elseif w.kind == "rkt" then
       local dir = (fwd + V((math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02)).Unit

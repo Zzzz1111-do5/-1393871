@@ -338,6 +338,12 @@ local MOTOR = {
   pl8 = { smoke = "med", band = "1c" },
   pl5 = { smoke = "med", band = "1" },
 }
+-- 12-03 用户「目前投弹……爆炸范围太小」：炸弹的爆炸半径 × 1.6（Mk 82 30 → 48 格约 17 米、Mk 84 48 → 77 格约 27 米，接近公开资料里杀伤半径的量级）；
+--   伤害、对坦克的近炸（WtDamage 按装药算超压、破片）不变
+AirDefs.BOMB_SPLASH_K = 1.6
+for _, w in pairs(AirDefs.W) do
+  if w.kind == "bomb" and w.splash and not w.nuke then w.splash = math.floor(w.splash * AirDefs.BOMB_SPLASH_K + 0.5) end
+end
 for wid, m in pairs(MOTOR) do
   local w = AirDefs.W[wid]
   if w then

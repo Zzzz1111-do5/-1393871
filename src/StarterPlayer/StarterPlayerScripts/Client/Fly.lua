@@ -1816,7 +1816,7 @@ function Fly.init(G)
   --   （航向偏太多这一趟不投）。画面在 Bombsight.lua，地上的红方框在 Marks.lua
   local bombSeries = 1   -- 1 单投、2 双投、0 齐投（这种炸弹全部，一枚接一枚）
   G.flyBombSeries = function(v) if v ~= nil then bombSeries = v end return bombSeries end
-  local SERIES_GAP = 0.08   -- 齐投一枚接一枚的间隔（秒，跟服务器 Air.lua 的 BOMB_GAP 一样）
+  local SERIES_GAP = 0.05   -- 齐投一枚接一枚的间隔（秒，跟服务器 Air.lua 的 BOMB_GAP 一样；12-03「投弹间隔太长」0.08 → 0.05）
   -- 鼠标瞄准方向（用户：准星也要能控制飞行方向，WASD 也不要动）：固定翼的鼠标想去的方向；光电吊舱、飞出作战区时自动驾驶也用它
   local function autoDir() return (CFrame.Angles(0, st.aimYaw, 0) * CFrame.Angles(st.aimPitch, 0, 0)).LookVector end
   -- 镜头跟着机身（用户 11-21：飞机的飞行方向标志动来动去，应该固定位置）：原来镜头顺着鼠标瞄准方向看（战雷那样），
@@ -2196,7 +2196,9 @@ function Fly.init(G)
     local n = 1
     if w.kind == "bomb" then n = (bombSeries == 0) and left(wid) or math.min(bombSeries, left(wid)) end
     local rip = w.kind == "bomb" and bombSeries == 0 and n > 1
-    st.nextFire = t + ((w.kind == "rkt") and (w.rate or 0.12) or 0.4) + (rip and (n - 1) * SERIES_GAP or 0)
+    -- 12-03 用户「目前投弹间隔太长」：炸弹 0.4 秒 → 0.12 秒（轰炸机 0.08），按住 F 一直投（同火箭）
+    local gapW = (w.kind == "rkt") and (w.rate or 0.12) or ((w.kind == "bomb") and (st.d.bomber and 0.08 or 0.12)) or 0.4
+    st.nextFire = t + gapW + (rip and (n - 1) * SERIES_GAP or 0)
     -- 吊舱瞄准：卫星制导的打坐标（吊舱瞄准点 → 兴趣点 → 准心），不带锁的车；激光弹照着哪飞哪（服务器按吊舱报的照射点），没在照就提醒一句
     local aim, tid = aimAt or st.aimPt, locked and st.lock.id or nil
     if w.guide == "gps" then
@@ -4160,7 +4162,7 @@ function Fly.init(G)
         if G.nukeArmUI then G.nukeArmUI(left(wid) > 0, (st.nukeHold or 0) / HOLD) end
       elseif w and fireS then
         if G.nukeArmUI then G.nukeArmUI(false) end
-        if w.kind == "rkt" or not st.fireLatch then fireStore(wid, w) end
+        if w.kind == "rkt" or w.kind == "bomb" or not st.fireLatch then fireStore(wid, w) end   -- 火箭、炸弹按住连着放
         st.fireLatch = true
       else
         if G.nukeArmUI then G.nukeArmUI(false) end
