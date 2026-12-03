@@ -42,6 +42,9 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-03 B 第二十九包（去掉喷口里的发光圆片；用户「飞机发动机的圆片火光去掉 b2火光不对」）：只换脚本
+    · 飞机喷口里原来垫着两片发光的圆片（热芯、铜色内壁，从后面看一片亮圆片）：去掉了。开加力时往后拉的火焰光带、柔光、马赫环照旧
+    · B-2 的四个喷口是机背上的扁槽，原来垫的发光扁片浮在机翼上面：也一起没了（B-2 没加力，现在喷口不发光，同真飞机）
   12-03 B 第二十八包（直升机鼠标环 + 机头炮塔随动；用户「看最新提交然后给直升机加一个鼠标环 机枪随动」）：只换脚本
     · 开直升机时屏幕中间一个白色鼠标环（鼠标想打的地方，同固定翼那个战雷式鼠标圈），旁边一个白色小十字是机头炮塔真朝着的地方
     · 机头炮塔（阿帕奇 M230、眼镜蛇 M197、科曼奇 XM301、米-24 / 米-28、直-10……）不再一下子对上：方位每秒 90°、俯仰每秒 60° 追鼠标环，

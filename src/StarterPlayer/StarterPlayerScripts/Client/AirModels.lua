@@ -1397,7 +1397,9 @@ function AM.build(d, team, load)
           end
           aft.mild = E.mild
           table.insert(M.flames, add(lp, CF(aft.org), "ab", hotItem({ aft = aft })))
-        else
+        elseif false then
+        -- 12-03 用户「飞机发动机的圆片火光去掉 b2火光不对」：喷口里的发光圆片（热芯、内壁）不再垫——从后面看是一片片发光的圆片 / 扁片，
+        --   B-2 的四个扁喷口在机背上，垫出来的扁片浮在机翼上面。加力尾焰（下面的光带、柔光、马赫环）照旧
         local core = E.flat and neon(V(0.12, E.r * 0.85, E.r * 2.1), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), Enum.PartType.Block)   -- 二元喷口：扁的
           or neon(V(0.12, E.r * 1.55, E.r * 1.55), base, RGB(150, 40, 20), "ab", hotItem({ core = true }), CYL)
         core.p.Transparency = 1
