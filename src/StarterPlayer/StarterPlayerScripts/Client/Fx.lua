@@ -553,7 +553,10 @@ function Fx.init(G)
       local e = math.abs(math.log(rps / (k * MG_RPS) / want))
       if e < best - 1e-9 then n, best = k, e end
     end
-    local sp = math.clamp(rps / (n * MG_RPS), math.max(0.58, want * 0.8), want * 1.2)
+    -- 放速下限：一般不低于想要的速度的八成；射速刚过门槛的炮（XM301 每秒 25 发，12-03 照真炮改成 1500 发 / 分）一份录音要放到 0.56 倍才对得上射速，
+    --   放到 0.55 倍为止（再慢就不像炮了）
+    local exact = rps / (n * MG_RPS)
+    local sp = math.clamp(exact, math.max(0.55, math.min(exact, math.max(0.58, want * 0.8))), want * 1.2)
     return n, sp, math.clamp((cal - 0.14) * 60, 0, 6)
   end
   G.gunFastPlan = fastPlan   -- 测试用
