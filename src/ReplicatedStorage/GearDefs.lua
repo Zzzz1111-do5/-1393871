@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——手持装备用哪件真模型（Sketchfab 原模型：tools/weapons/optics.json → OpticsMeta / OpticMesh / models/optics/<键>.glb）
 --   BY[武器] = 键，或者按阵营 { atk = 解放军, def = 美军 }；MOUNT[键] = 这件枪上装的镜子（键、装在这件的哪个点上）
 --   服务器（Weapons.lua）发的工具带属性 Gear = 键、GearMount = 镜子的键：导入了原模型（Imported.Optics.<键>）第三人称就是它，

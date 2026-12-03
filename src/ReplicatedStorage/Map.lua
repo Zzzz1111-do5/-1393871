@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场地图（ReplicatedStorage.Map）：纯数学，服务器、客户端算出来一样（地形、小地图、出生点、据点都用它）
 --   坐标：X 东西（东为正），Z 南北（北是 −Z）；每张图的数学在自己的模块里（现在只有阿哈加尔 MapHoggar；训练场那一块是 MapRange，按 Zones 分区）
 --   用户 11-29：「你把目前游戏里用不到的代码和模型都删了」——岛图（原来这个文件上半截的数学、MapRoads）、沙漠风暴、沙海、钢城都删了，
@@ -97,12 +99,23 @@ end
 local function zoneWrap()
   if not Map.Zones then return end
   local inR = Zones.inRange
+  -- 训练场那一块的框直接在这里比（同 Zones.inRange；12-02 卡顿排查：取地形高度全图几十处在用，原来每次多调一层 inRange）
+  local box = Zones.RBOX
+  local abs = math.abs
   for _, k in ipairs({ "height", "ground", "isLand", "slope", "flatW", "material", "navBlocked", "roadDist" }) do
     local f, g = Map[k], Range[k]
     if type(f) == "function" and type(g) == "function" then
-      Map[k] = function(x, z, ...)
-        if type(x) == "number" and type(z) == "number" and inR(x, z) then return g(x, z, ...) end
-        return f(x, z, ...)
+      if box then
+        local rx, rz, rb = box.x, box.z, box.b
+        Map[k] = function(x, z, ...)
+          if type(x) == "number" and type(z) == "number" and abs(x - rx) <= rb and abs(z - rz) <= rb then return g(x, z, ...) end
+          return f(x, z, ...)
+        end
+      else
+        Map[k] = function(x, z, ...)
+          if type(x) == "number" and type(z) == "number" and inR(x, z) then return g(x, z, ...) end
+          return f(x, z, ...)
+        end
       end
     end
   end

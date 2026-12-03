@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——战雷式的车辆伤害模型（服务器、客户端共用：服务器算伤害，客户端画 X 光命中回放、准星的穿深指示）
 --   用户 11-24：「把整个游戏做成战雷」，问了范围以后四项全勾（坦克平显、乘员和模块伤害 + X 光回放、对局玩法、飞机）：
 --   · 装甲按毫米（动能弹 ke / 化学能 ce 两个数），分车体 / 炮塔、正面 / 侧面 / 后面 / 顶上；首下、炮盾是弱点；
@@ -386,6 +388,13 @@ W.WPN = {
   saim120 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.7 },    -- AIM-120C（约 20 公斤破片战斗部）
   sqw2 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },       -- 前卫-2（约 1.4 公斤战斗部）
   sfim92 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },     -- 毒刺（约 1 公斤战斗部）
+  -- 航空火箭弹（12-02 晚用户「火箭弹杀伤力偏低」：原来都落到 W.KIND.rkt——破甲 120 毫米、6 块破片，打坦克只能刮层漆）。
+  --   照战雷常挂的那一型：S-8KOM 破甲杀伤 400 毫米、海德拉 M247 破甲 300 毫米；飞龙-90、老式 FFAR 估
+  s8 = { p0 = 400, t = "ce", spall = 24, n = 10, core = 1.8, tnt = 1.2 },
+  hydra = { p0 = 300, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.4 },
+  hydra7 = { p0 = 300, t = "ce", spall = 24, n = 10, core = 1.6, tnt = 1.4 },
+  fl90 = { p0 = 330, t = "ce", spall = 24, n = 10, core = 1.7, tnt = 1.3 },     -- 估
+  ffar = { p0 = 180, t = "ce", spall = 22, n = 8, core = 1.3, tnt = 1.2 },      -- 估：2.75 英寸 FFAR 破甲型
 }
 -- 按武器的种类给（上面两张表都没有的）：导弹、火箭弹按破甲弹，炸弹、炮弹按杀爆
 --   tnt（12-01，超压用）：没登记的按种类估——炸弹按 250 公斤级（约 100 公斤 TNT）、炮兵按 155 毫米 M107（6.86）、迫击炮按 60 毫米 M720（约 0.45）、
@@ -1199,6 +1208,28 @@ end
 --     weak 弱点系数、dist 离起点多远、p 打中的点（底座系）、n 板朝外的法线（底座系）、q 炮塔系的点（打在炮塔上时）、
 --     ke / ce 这块板两种弹的厚度（毫米，已乘弱点）、mm 这一发按的厚度、ang 入射角（度）、eff 等效厚度、rp 跳弹机会、
 --     trk 先穿过了履带（间隔装甲）、trkMm 履带掉多少、gap 履带外沿到这块板多远（米）——穿深按 W.spaced 扣
+-- 炮塔底下那一圈车顶多高（底座系；转轴四周往下打竖直射线、只看车体的多面体，取最高的）：座圈那一道缝从这里往上算（W.RING_UP）
+W.RING_UP = 0.42   -- 车顶往上 0.42 格（约 15 厘米）都算座圈（12-02 晚）
+local function roofNear(sh, tp)
+  if sh.roofY ~= nil then return sh.roofY or nil end
+  local best = nil
+  for _, o2 in ipairs({ { 0, 0 }, { 0, -1.3 }, { 0, 1.3 }, { -1.3, 0 }, { 1.3, 0 } }) do
+    local ox, oy, oz = tp.X + o2[1], tp.Y + 8, tp.Z + o2[2]
+    for _, poly in ipairs(sh.polys) do
+      if not poly.tur then
+        local tt, k = rayPoly(poly.P, poly.n, ox, oy, oz, 0, -1, 0, 20)
+        if tt and poly.P[k * 6 + 5] ~= 6 then
+          local y = oy - tt
+          if not best or y > best then best = y end
+        end
+      end
+    end
+  end
+  sh.roofY = best or false
+  return best
+end
+W.roofNear = roofNear   -- 测试用
+
 function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
   t = t or "ke"
   local sh = W.shape(d)
@@ -1288,11 +1319,36 @@ function W.hitPlate(d, yaw, o, dir, len, t, sub, out)
     if dv and (label == "ufp" or label == "hroof") and px > dv[1] and px < dv[2] and pz > dv[3] and pz < dv[4] and py > dv[5] then
       label, weak = "drv", W.WEAK.drv
     end
+    -- 擦着车顶钻到炮塔底下（12-02 晚用户「坦克炮塔和车体中间的缝隙要是弱点」）：平着打过来、贴着车顶（入射角 > 70°）的弹，
+    --   接着往前 4 格内碰到炮塔——就是钻进了炮塔和车体中间那道缝：按座圈算（原来按车顶擦过去，多半跳飞）
+    if label == "hroof" and tp and W.ringOf(d) and -(dx * nx + dy * ny + dz * nz) < 0.34 then
+      local rx, ry, rz = qx + ex * T, qy + ey * T, qz + ez * T
+      local tt = nil
+      for _, poly in ipairs(sh.polys) do
+        if poly.tur then
+          local t2, k2 = rayPoly(poly.P, poly.n, rx, ry, rz, ex, ey, ez, 4)
+          if t2 and poly.P[k2 * 6 + 5] ~= 6 and (not tt or t2 < tt) then tt = t2 end
+        end
+      end
+      if tt then
+        T = T + tt
+        px, py, pz = ox + dx * T, oy + dy * T, oz + dz * T
+        hx, hy, hz = rx + ex * tt, ry + ey * tt, rz + ez * tt
+        zone, label, face, weak = "tur", "ring", "ring", 1
+        local hl = math.max(math.sqrt(ex * ex + ez * ez), 1e-3)
+        nx, ny, nz = -ex / hl, 0, -ez / hl   -- 座圈是竖着的一圈：法线按水平、正对来向
+        wx, wy, wz = nx * c - nz * s, 0, nx * s + nz * c
+        theta = 0
+      end
+    end
   elseif zone == "tur" then
     if bestBox then
       label = bestBox[7] or "sight"
     else
       local ring = (sh.tb or 0) + W.RING_BAND
+      -- 真外形的炮塔底边常常埋在车顶下面（T-90M 低 0.35 格）：座圈那一圈只露出几厘米、几乎打不着——按车顶往上 W.RING_UP 算（12-02 晚）
+      local rf = W.ringOf(d) and roofNear(sh, tp)
+      if rf then ring = math.max(ring, math.min(rf - tp.Y + W.RING_UP, (sh.tb or 0) + 0.75)) end   -- 最多比原来高 0.3 格（有的车体多面体在炮塔四周拱得比炮塔底还高：99A）
       local m = sh.mant
       if face == "f" and m and hx > m[1] and hx < m[4] and hy > m[2] and hy < m[5] then label, weak = "mant", W.WEAK.mant
       elseif face == "f" then label = "tf"

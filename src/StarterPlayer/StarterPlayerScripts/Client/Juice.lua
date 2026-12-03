@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——爽感（用户：同时想办法增加玩家体验感和爽感）
 --   ① 加分滚动（准星右边）：每次打死、摧毁、占领弹一行「+60 击杀」，上面一个大数字累计；2.5 秒没新的就淡出清零
 --   ② 爆头：头盔上「叮」一声脆响，加分行里多一行金色的「爆头」
@@ -100,7 +101,7 @@ function Juice.init(G)
     bScale.Scale = 1.2
     TweenService:Create(bScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
     bannerT = now()
-    if G.sfx then G.sfx("streak", nil, { vol = 0.9 }) end
+    if G.streakSnd then G.streakSnd() elseif G.sfx then G.sfx("streak", nil, { vol = 0.9 }) end   -- 12-02：铁砧接着击毁声往上（KillFx.lua）
     if G.shake then G.shake(0.12) end
   end
   local kills, life = {}, 0
@@ -241,10 +242,10 @@ function Juice.init(G)
     if inVeh then low = 0 end
     local on = low > 0.01
     for _, e in ipairs(edges) do
-      e.Visible = on
+      if e.Visible ~= on then e.Visible = on end   -- 每帧都走：变了才写
       if on then e.BackgroundTransparency = 1 - (0.25 + 0.45 * low) * (0.75 + 0.25 * math.sin(t * (5 + 6 * low))) end
     end
-    cc.Enabled = on
+    if cc.Enabled ~= on then cc.Enabled = on end
     if on then
       cc.Saturation = -0.55 * low
       cc.TintColor = Color3.new(1, 1 - 0.18 * low, 1 - 0.18 * low)

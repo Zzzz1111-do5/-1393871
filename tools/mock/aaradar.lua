@@ -76,6 +76,7 @@ end
 check(P.vehicle == e and st ~= nil, "坐上了 " .. VEH)
 if not st then T.summary() return end
 T.runUntil(function() return G.round.phase == "battle" end, 60)
+T.runUntil(function() local pw = C.aaRadarPower and C.aaRadarPower() return pw == "on" or pw == "none" end, 12, 0.1)   -- 坐进来先开机自检、预热（12-02）
 local base = st.root * CF(0, -def.H / 2, 0)
 local fwd = V3(base.LookVector.X, 0, base.LookVector.Z).Unit
 local right = V3(-fwd.Z, 0, fwd.X)

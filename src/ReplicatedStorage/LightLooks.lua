@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——各张图白天 / 黄昏 / 清晨 / 夜里的光照（服务器、客户端共用一份数）
 --   用户 11-27：光影照战雷（Eagle's Shadow 那版）做——黄昏侧光暖、阴影软硬合适、远处有空气透视、雪地反光不过曝、夜里月光冷；
 --   要在 Apple M3 上丝滑（后期效果只在用得上的时候开，见 DayNight.lua）。数照调研给的规格（2026-11-27「坦克对战：特效和光影改法规格」第 5 节）：
@@ -113,7 +114,9 @@ HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 186, 138), acol = RGB(230, 184,
 --   这张图改用 Lighting 自己的距离雾（FogStart / FogEnd / FogColor，要把 Atmosphere 拿掉才生效——DayNight.lua 按 L.LEGACY_FOG 做）：
 --   一公里多起雾、八十多公里雾满，雾的颜色自己定（白天是发白的淡蓝灰，和地平线上的天差不多）；远处地形（Client/HoggarFar.lua）
 --   正好铺到雾满的地方、最外沿抬到镜头的高度：地一直淡到地平线，不露天空盒下半截
-HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(198, 211, 224), 1200, 88000
+--   12-02 用户「我想看到颜色统一」（截图：交战区外面四五公里就发白）：白天起雾挪到 8000 格（约 2.9 公里，交战区边上）——
+--   原来 1200 格起，五公里外已经掺了一成半淡蓝灰的雾；雾满还是 88000 格（地平线照样融进去），二三十公里外和原来差不多
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(198, 211, 224), 8000, 88000
 HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200, 88000
 HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
 HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000

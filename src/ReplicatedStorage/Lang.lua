@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——界面文字。服务器给客户端发的是文字编号和参数，各人按自己的语言显示
 --   中文、英文写在这个文件里（add）；11-28 用户「多语言做一下」：另外八种——繁體中文、日本語、한국어、Русский、Deutsch、Français、
 --   Español、Português——的译文在 ReplicatedStorage.LangPacks.<代码>（tools/i18n 生成，见 tools/i18n/README.md），缺的退回英文（繁中退回简体）
@@ -61,8 +62,8 @@ add("role.medic.desc", "M4 + 急救包，给身边的队友回血、快速救起
 -- PvE 关卡（Pve.lua、选地图界面）
 -- 第 9～16 关（用户 11-24：「做关卡 越多越逼真越好」）
 -- 作战简报（敌情、任务、友军）：关卡卡片上写、开局时在屏幕上播一遍
-add("air.mouseAimOn", "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（M 切换）", "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)")
-add("air.mouseAimOff", "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（M 切换）", "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (M toggles)")
+add("air.mouseAimOn", "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（K 切换）", "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (K toggles)")
+add("air.mouseAimOff", "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（K 切换）", "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (K toggles)")
 add("air.ovrOn", "迎角限制已解除：拉满杆机头能仰过 90°（眼镜蛇），松杆飞控拉回；小心过载、失速和尾旋（T 恢复）", "AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)")
 add("air.ovrOnTvc", "迎角限制已解除（推力矢量）：低速一直拉杆能原地翻一圈（库尔比特），踩舵原地甩头；松杆飞控拉回（T 恢复）", "AoA limiter OFF (thrust vectoring): hold aft stick at low speed to flip in place (Kulbit), rudder to snap the nose; release to recover (T restores)")
 add("air.ovrOff", "迎角限制已恢复", "AoA limiter ON")
@@ -802,6 +803,7 @@ add("juice.streak", "连续击杀 {1}", "{1} kill streak")
 add("coach.cyclic", "前倾 / 刹车", "Tilt fwd / brake")
 add("coach.strafe", "侧飞", "Sidestep")
 add("coach.yawNose", "转机头", "Turn nose")
+add("coach.lockY", "锁定大圈里的车", "Lock the vehicle inside the big circle")
 add("coach.bank", "左右滚转", "Roll")
 add("coach.rockets", "火箭 / 导弹", "Rockets / missiles")
 add("coach.stowPad", "收起平板", "Close tablet")
@@ -860,7 +862,7 @@ add("coach.card.arty.3", "右键放大看落点，空格离开", "RMB to zoom in
 add("coach.gearAuto", "起落架已自动收起", "Gear retracted")
 -- 地形没烘焙的提示（只在 Studio 里出：Client/Stream.lua；用户 12-01「然后就是游戏现在非常的卡」）
 add("sys.unbaked", "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了", "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).")
-add("sys.perfAuto", "帧率低：左边是性能面板（按 F7 关，Mac 上是 Fn+F7）——截个图就知道卡在哪", "Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes.")
+add("sys.perfAuto", "帧率低：左边是性能面板（按 ` 键关，Esc 下面那个）——截个图，或者复制输出窗口里自动记的那一段文字，就知道卡在哪", "Low frame rate: the performance panel is on the left (press ` below Esc to hide it). A screenshot of it, or the copy it prints to the Output window, shows where the time goes.")
 -- 导弹视角小窗（MslCam.lua）
 add("mcam.title", "导弹视角 · {1}", "WEAPON CAM · {1}")
 add("mcam.hit", "命中", "HIT")

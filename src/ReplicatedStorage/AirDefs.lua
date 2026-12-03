@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——飞机、直升机的型号数据（服务器、客户端共用）：尺寸、飞行性能、航炮、挂点与可选挂载、预设方案、外形
 --   单位：格（1 米约 2.8 格，和地面载具一样）。机体坐标：原点在机身中心（命中盒中心），X 右、Y 上、−Z 朝前（机头）
 --   gearH：放下起落架停在地上时，原点离地多高；直升机是起落架 / 机轮着地时的高度
@@ -32,7 +33,7 @@ local VS_GUN = { inf = 1, light = 1, armor = 0.18, air = 1.5, ship = 0.3, fort =
 local VS_AAM = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }
 local VS_AGM = { inf = 1, light = 1.3, armor = 1, air = 0.3, ship = 0.8, fort = 1.2 }
 local VS_BOMB = { inf = 1, light = 1.2, armor = 0.85, air = 0.2, ship = 1, fort = 1.4 }
-local VS_RKT = { inf = 1, light = 1.1, armor = 0.45, air = 0.4, ship = 0.4, fort = 0.8 }
+local VS_RKT = { inf = 1, light = 1.3, armor = 0.6, air = 0.5, ship = 0.5, fort = 1.0 }   -- 12-02 晚「火箭弹杀伤力偏低」：打车、工事、船都重一档（战雷式的车按 WtDamage 的穿深、装药算）
 AirDefs.W = {
   gsh30 = { kind = "gun", rate = 0.04, dmg = 30, speed = 2100, range = 1900, splash = 3, vs = VS_GUN, cal = 0.2 },     -- GSh-30-1 30 毫米
   m61 = { kind = "gun", rate = 0.012, dmg = 11, speed = 2100, range = 1800, splash = 2, vs = VS_GUN, cal = 0.16 },     -- M61A2 20 毫米
@@ -103,38 +104,42 @@ AirDefs.W = {
   kh29 = { kind = "agm", dmg = 1400, splash = 26, speed = 330, range = 2200, lockTime = 1.5, cone = 20, turn = 18, burn = 6, life = 10, vs = VS_AGM,
     shape = { L = 10.9, d = 1.06, fin = 1.6 } },
 
+  -- 12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」：地空弹 ramp（发动机推力从零涨到满要几秒，见 motorAcc）；
+  --   ejT：先被抛射药推出发射筒、不点火飞一小会儿（毒刺、前卫-2 这种单兵弹的筒；红旗-17 垂直冷发射弹到空中）再点火——Armor.lua 照这个发
   -- 铠甲-S1 的 57E6 地空导弹（地面车发射；车上的弹药数在 VehDefs.W.s57e6，服务器 Armor.lua 按这里的速度、转弯飞；客户端照 shape 画）：
   --   弹长 3.2 米、助推器直径 0.17 米，两级、无线电指令制导（kind sam：热诱弹不骗它）
-  s57e6 = { kind = "sam", dmg = 520, splash = 18, speed = 900, range = 6000, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+  -- 12-02 晚（测试员对照战雷、用户转来：「地空弹射程没放大，毒刺只有约 0.8 公里」）：地空弹射程 × 1.8（同机载红外弹那一档），速度不变；
+  --   飞得远的几种寿命加长（红旗-17 18 秒、AIM-120 地射 20 秒、57E6 / FK-1000 16 秒）；VehDefs.W 的射程同步
+  s57e6 = { kind = "sam", ramp = 0.35, dmg = 520, splash = 18, speed = 900, range = 10800, turn = 50, burn = 5, life = 16, vs = VS_AAM,
     shape = { L = 9.0, d = 0.48, fin = 0.8 } },
   -- 9K31「箭-1」的 9M31 地空导弹（11-27，地面车 strela1 发射；车上的弹药数在 VehDefs.W.s9m31）：1.8 米、0.12 米、30 公斤，
   --   非制冷硫化铅红外导引头（seeker ir：Air.lua 的热诱弹骗得了它），最大速度约 420 米 / 秒、射程约 4.2 公里——比针-V 慢、近、转得笨；
   --   发动机、过载、掉速直接写在这里（不进下面的 MOTOR 表）
-  s9m31 = { kind = "sam", seeker = "ir", dmg = 380, splash = 11, speed = 350, range = 2000, turn = 35, burn = 3, g = 14, bleed = 0.2, smoke = "med",
+  s9m31 = { kind = "sam", ramp = 0.3, seeker = "ir", dmg = 380, splash = 11, speed = 350, range = 3600, turn = 35, burn = 3, g = 14, bleed = 0.2, smoke = "med",
     life = 7, vs = VS_AAM, shape = { L = 5.0, d = 0.34, fin = 0.7 } },
   -- Type 625 的短程防空导弹（出口型 FB-10A：外界说法射程 10 公里上下、红外导引头带抗干扰；车上四枚，VehDefs.W.sfb10）：
   --   比 9M31 快、远、转得灵；双色红外（热诱弹不好骗：Air.lua flare 按 band）
-  sfb10 = { kind = "sam", seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 2600, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
+  sfb10 = { kind = "sam", ramp = 0.3, seeker = "ir", band = "2", dmg = 360, splash = 11, speed = 520, range = 4680, turn = 55, burn = 3, g = 28, bleed = 0.16, smoke = "low",
     mt = "bs", dv = 0.95, out = 0.3, life = 8, vs = VS_AAM, shape = { L = 5.6, d = 0.3, fin = 0.6 } },
 
   -- 12-02（用户发的十个防空车模型「加」）：新加的几种地空弹（地面车发射，车上的弹药数在 VehDefs.W 同名的项；数值和上面几种一个比例尺）
   --   红旗-17：2.9 米、0.235 米、165 公斤，约 850 米 / 秒、射程 1.5～15 公里，无线电指令制导（kind sam、没有 seeker：热诱弹不骗它）；垂直冷发射
-  shq17 = { kind = "sam", dmg = 520, splash = 17, speed = 780, range = 5000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
+  shq17 = { kind = "sam", life = 18, ejT = 0.4, ramp = 0.3, dmg = 520, splash = 17, speed = 780, range = 9000, turn = 48, burn = 4.5, g = 30, bleed = 0.07, smoke = "med",
     life = 12, vs = VS_AAM, shape = { L = 8.1, d = 0.66, fin = 0.9 } },
   --   FK-1000（FK-2000 的导弹）：两级、指令制导，射程约 1.2～22 公里；助推器烧完扔掉（发动机、掉速在下面 MOTOR 表，同 57E6 一路）
-  sfk1000 = { kind = "sam", dmg = 500, splash = 16, speed = 880, range = 6200, turn = 50, burn = 5, life = 13, vs = VS_AAM,
+  sfk1000 = { kind = "sam", ramp = 0.35, dmg = 500, splash = 16, speed = 880, range = 11160, turn = 50, burn = 5, life = 16, vs = VS_AAM,
     shape = { L = 8.4, d = 0.5, fin = 0.8 } },
   --   MIM-146 ADATS：2.05 米、0.152 米、51 公斤，3 马赫以上、对空约 10 公里，激光驾束（没有 seeker：热诱弹不骗它）
-  sadats = { kind = "sam", dmg = 560, splash = 14, speed = 880, range = 4000, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
+  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 7200, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
     life = 9, vs = VS_AAM, shape = { L = 5.8, d = 0.43, fin = 0.6 } },
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
-  saim120 = { kind = "sam", dmg = 560, splash = 16, speed = 720, range = 6000, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
+  saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
-  sqw2 = { kind = "sam", seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 2400, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
+  sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   --   「毒刺」FIM-92（猎豹 1A2）：1.52 米、0.07 米、10.1 公斤，2.2 马赫、射程约 4.8 公里，红外 / 紫外双色
-  sfim92 = { kind = "sam", seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 2200, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
+  sfim92 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 560, range = 3960, turn = 60, burn = 2.6, g = 28, bleed = 0.18, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.3, d = 0.2, fin = 0.5 } },
 
   akd10 = { kind = "agm", dmg = 900, splash = 10, speed = 380, range = 2400, lockTime = 1.2, cone = 25, turn = 40, burn = 6, life = 9, vs = VS_AGM,
@@ -157,7 +162,7 @@ AirDefs.W = {
   mk82 = { kind = "bomb", dmg = 1100, splash = 30, vs = VS_BOMB, shape = { L = 6.4, d = 0.75, fin = 1.0 } },
   b250 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.6, d = 0.95, fin = 1.0 } },
 
-  hydra = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
+  hydra = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
 
   -- 副油箱（用户：可以选择挂载副油箱）：fuel 一个能加内油的几成，drag 挂着时最大速度、加速度少几成；油用完自动抛掉，J 键手动抛
   tk800 = { kind = "tank", fuel = 0.3, drag = 0.03, shape = { L = 12.6, d = 1.75 } },    -- 解放军 800 升（歼-10 / 歼-20 那种）
@@ -179,7 +184,7 @@ AirDefs.W = {
   gbu38 = { kind = "bomb", guided = true, dmg = 1100, splash = 28, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 6.6, d = 0.76, fin = 1.0 } },
   gbu39 = { kind = "bomb", guided = true, dmg = 700, splash = 18, lockTime = 0.8, cone = 70, vs = VS_BOMB, shape = { L = 5.0, d = 0.53, fin = 0.6, wing = 4.0 } },
   lt2 = { kind = "bomb", guided = true, dmg = 1350, splash = 30, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 11, d = 1.04, fin = 1.2 } },
-  fl90 = { kind = "rkt", dmg = 260, splash = 13, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
+  fl90 = { kind = "rkt", dmg = 320, splash = 16, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
   -- 各国直升机的武器（用户 11-25「直升机也做一下各个国家的」）：底子照相近的那种（反坦克导弹照 AGM-114、火箭照 Hydra / 飞龙-90、
   --   防空弹照毒刺、炮照 M230 的炮塔），速度、射程、威力按真弹之间的比例调（下面统一按真实尺度放大）
   a42 = { kind = "gun", rate = 0.11, dmg = 46, speed = 1600, range = 1800, splash = 4, cal = 0.2, turret = true,     -- 2A42 30 毫米（米-28N 机头炮塔、卡-52 右舷）
@@ -198,7 +203,7 @@ AirDefs.W = {
     vs = { inf = 1, light = 0.65, armor = 0.04, air = 0.95, ship = 0.06, fort = 0.18 } },
   xm301 = { kind = "gun", rate = 0.05, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
-  hydra7 = { kind = "rkt", dmg = 230, splash = 12, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
+  hydra7 = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
     shape = { L = 6.1, d = 0.45, fin = 0.7 } },
   shturm = { kind = "agm", eject = "tube", dmg = 800, splash = 9, speed = 350, range = 2000, lockTime = 1.4, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,   -- 9M114 突击（米-24V）
@@ -211,7 +216,7 @@ AirDefs.W = {
     shape = { L = 3.3, d = 0.45, fin = 0.8 } },
   hj8 = { kind = "agm", eject = { t = 0.18, f = 188, d = 0 }, dmg = 820, splash = 9, speed = 250, range = 1900, lockTime = 1.3, cone = 22, turn = 30, burn = 5, life = 10, vs = VS_AGM,   -- 红箭-8E（直-9W / 直-9WA）：有线指令、发射筒
     shape = { L = 3.5, d = 0.5, fin = 0.8 } },
-  s8 = { kind = "rkt", dmg = 250, splash = 13, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
+  s8 = { kind = "rkt", dmg = 310, splash = 16, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
   igla = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM,   -- 9K38 针-V
     shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   type91 = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM, -- 91 式便携防空导弹（OH-1）
@@ -248,9 +253,15 @@ AirDefs.W = {
   --   250-3：中国的低阻 250 公斤航弹（250-2 的后继，外形同 Mk 82 一类）；歼-8II、歼-10A / C、歼-11B、歼-16、歼-15T 挂（250-2 留给歼-6、轰-6K）
   b2503 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.9, d = 0.84, fin = 1.0 } },
   --   FFAR「巨鼠」（Mk 4 70 毫米折叠尾翼火箭，LAU-3 / LAU-61 十九管巢）：九头蛇的前身，战斗部小一点；F-16A、F-2A、AH-1W / S、虎式、UH-1N 挂
-  ffar = { kind = "rkt", dmg = 200, splash = 11, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
+  ffar = { kind = "rkt", dmg = 260, splash = 14, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
+-- 导弹逼近告警（MAWS：紫外 / 红外看导弹的尾焰；12-02 晚，测试员对照战雷、用户转来：「所有飞机都会收到红外弹来袭告警」）——
+--   红外弹不发雷达波，雷达告警器（RWR）收不到；只有装了逼近告警的这几型才报红外弹来袭（雷达弹照旧按 RWR 报）。
+--   照各型公开的配置：卡-52（L-370「维捷布斯克」）、米-28NM、AH-64E（AAR-57）、虎式（MILDS）、直-10、F-35（DAS）、F-22（AAR-56）、
+--   苏-57（101KS-U）、苏-35S、歼-20 / 歼-35 / 歼-16（光电分布孔径 / 告警，估）
+AirDefs.MAWS = { ka52 = true, mi28 = true, ah64e = true, tiger = true, z10 = true, f35 = true, f22 = true, su57 = true, su35 = true,
+  j20 = true, j35 = true, j16 = true }
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
@@ -347,14 +358,24 @@ function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
   local burn = math.max(w.burn or 3, 0.5)
   local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
+  local a, seg
   if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
     return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
   elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
-    return w.speed * (w.dv or 0.95) / burn
+    a, seg = w.speed * (w.dv or 0.95) / burn, burn
   elseif t < burn * bf then   -- 助推：前 bf（默认 35%）一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-    return w.speed * (w.dv or 0.9) / (burn * bf)
+    a, seg = w.speed * (w.dv or 0.9) / (burn * bf), burn * bf
+  else
+    return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
   end
-  return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
+  -- 推力起来要时间（地空弹的 ramp 秒，12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：点着以后推力从零
+  --   涨到满（弹先慢慢离开发射筒、再猛地窜出去），少加的那一截在这一段后面补上——这一段的速度增量不变，射程、拦截照旧
+  local rp = w.ramp
+  if rp and rp > 0 and seg > rp * 1.5 then
+    if t < rp then return a * (t / rp) ^ 1.5 end
+    return a * (1 + 0.6 * rp / (seg - rp))
+  end
+  return a
 end
 -- 尾烟浓不浓（low / med / heavy）：巡航弹起飞那一下是助推器的浓烟
 function AirDefs.smokeOf(w, t)
@@ -1348,6 +1369,7 @@ do
     end
   end
   for _, w in pairs(AirDefs.W) do
+    -- （地面车发射的地空弹 kind sam 不在这里放大：12-02 试过同样放大，弹快了三倍半，追来袭导弹的近炸就追不上了——射程平衡留给以后定）
     if (w.kind == "aam" or w.kind == "agm") and not w.nuke and not w.hyper then
       w.speed = w.speed * K.mslSpeed
       w.range = w.range * K.mslRange

@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——金币充值（R 币买金币：开发者产品 Developer Product + ProcessReceipt）。用户 11-28「你做个金币充值界面好了收robux」
 --   Config.CoinPacks：一档一个开发者产品（id 是创作者后台建好的产品编号；还是 0 = 没上架，买不了）
 --   客户端（CoinShop.lua）发 buyCoins(档) → 这里弹 Roblox 的购买框（PromptProductPurchase）→ 玩家付了钱，Roblox 调 ProcessReceipt：

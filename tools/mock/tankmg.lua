@@ -60,6 +60,8 @@ R.run(2)
 local shots = {}
 local bs0, la0 = G.botShot, G.launch
 G.botShot = function(from, to, w, ...) table.insert(shots, { from = from, w = w }) return bs0(from, to, w, ...) end
+local ms0 = G.mgShot   -- 12-02 晚起车上机枪照真弹道打（Weapons.lua G.mgShot）
+if ms0 then G.mgShot = function(from, dir, w, ...) table.insert(shots, { from = from, w = w }) return ms0(from, dir, w, ...) end end
 G.launch = function(s, ...) table.insert(shots, { from = s.pos, w = s.w, shell = true }) return la0(s, ...) end
 local e0 = #R.errors
 T.key(Enum.KeyCode.Space, true)

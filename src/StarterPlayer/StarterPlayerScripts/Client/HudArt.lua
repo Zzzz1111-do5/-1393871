@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（客户端）——驾驶界面的图标（用户 11-19：「像素感太强，我要 3A 级别的 UI」「每个坦克侧面截个图，做成全息颜色的 icon，
 --   下面显示血量，全息微微带着光晕」）
 --   ReplicatedStorage.HudIcons（tools/models/hudicons.py 生成）里是每辆地面载具从原模型正侧面拍的全息图（灰度 + 柔光晕）和
@@ -438,6 +439,38 @@ function HudArt.init(G)
     label.ImageColor3 = Color3.new(1, 1, 1)
     label:SetAttribute("AmmoPic", gray and (name .. "#g") or name)   -- 界面截图预览（tools/mock/hud_render.py）按它画图
     label:SetAttribute("AmmoPicK", (k == 1) and 1 or 2)             -- 哪一套（1 倍 / 2 倍）
+    return true
+  end
+
+  ---------------------------------------------------------------- 飞机动作栏的立体弹图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」）
+  --   ReplicatedStorage.ActionPics（tools/models/actionicons_pack.py）：wAam / wAgm / wRkt / wBomb / wFlare / mg 六张，编码同弹种图；
+  --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
+  local actData, actCache = nil, {}
+  function G.actionPicOn(label, name, gray)
+    if actData == nil then
+      local ok, d = pcall(function() return require(RS:WaitForChild("ActionPics", 2)) end)
+      actData = (ok and type(d) == "table" and type(d.pics) == "table") and d or false
+    end
+    if not actData then return false end
+    local ck = name .. (gray and "#g" or "")
+    local pc = actCache[ck]
+    if pc == nil then
+      local t = actData.pics[name]
+      pc = false
+      if t then
+        local okP, buf = pcall(picPixels, t, t.w, t.h, gray)
+        if okP then
+          local okI, res = pcall(picImage, buf, t.w, t.h)
+          if okI then pc = res end
+        end
+      end
+      actCache[ck] = pc
+    end
+    if not pc then return false end
+    local ok = pcall(putPic, label, pc)
+    if not ok then return false end
+    label.ImageColor3 = Color3.new(1, 1, 1)
+    label:SetAttribute("ActionPic", ck)
     return true
   end
 

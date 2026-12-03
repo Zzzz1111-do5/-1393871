@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——AI 开的地面载具（用户：AI 会自己找载具开）
 --   开战后每队最多 2 辆（Config.AIVeh 能改）：坦克三成二、步战车三成一，型号从本队能开的里挑；被毁 45 秒后再派
 --   守方：营地车场的空车位出发 → 寻路（Nav 流场）去当前要守的据点（被攻的优先），在据点外 50～110 格找块平地停下当火力点
@@ -30,6 +32,10 @@ function AIVeh.init(G)
   local list = {}
   G.aiVehicles = list
   local nextAt = { atk = 0, def = 0 }
+  -- 电脑车不再无限补（12-02 晚，测试员对照战雷、用户转来）：照战雷每个电脑车组一套阵容——每队一局最多派「车位 × LIVES」辆，派完就没了
+  local LIVES = A.lives or 3
+  local spawnedN = { atk = 0, def = 0 }
+
   local serial = 0
 
   local function flat(v) return V(v.X, 0, v.Z) end
@@ -108,6 +114,7 @@ function AIVeh.init(G)
     end
     return MAX
   end
+  G.aiVehCanSpawn = function(team) return spawnedN[team] < LIVES * math.max(1, maxFor(team)) end   -- Round.lua 判「一方没车可出」
   local function usable(id)
     local d = VD.get(id)
     return d and not d.needsAir and d.weapons and #d.weapons > 0 and (d.cat == "tank" or d.cat == "apc")
@@ -612,7 +619,11 @@ function AIVeh.init(G)
       end
       G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
-      G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
+      if G.mgShot and w.kind == "gun" then   -- 车上机枪照真弹道（12-02 晚，Weapons.lua G.mgShot）：瞄的误差照旧，枪本身的散布那边再加
+        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid)
+      else
+        G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
+      end
     end
     st.mag -= 1
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：装填慢（Wt.lua）
@@ -812,6 +823,7 @@ function AIVeh.init(G)
     -- 准备阶段也派（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：真人在基地等倒计时，电脑车原来开战那一刻才冒出来）——
     --   准备阶段派出来的原地待命（think 里刹停、不找目标、不开火），倒计时完一起出发
     if not R or (R.phase ~= "battle" and R.phase ~= "prep") or G.aiVehOff then
+      spawnedN.atk, spawnedN.def = 0, 0   -- 新一局重新算
       for i = #list, 1, -1 do
         if list[i].alive then remove(list[i]) end
         table.remove(list, i)
@@ -836,8 +848,9 @@ function AIVeh.init(G)
       for _, team in ipairs({ "atk", "def" }) do
         local n = 0
         for _, e in ipairs(list) do if e.team == team then n += 1 end end
-        if n < maxFor(team) and now() >= nextAt[team] then
+        if n < maxFor(team) and now() >= nextAt[team] and spawnedN[team] < LIVES * math.max(1, maxFor(team)) then
           local ok, e = G.try("派 AI 车", spawn, team)
+          if ok and e then spawnedN[team] += 1 end
           -- 一辆一辆来；没派成（车位满、没地方）过一会儿再试。开战头 40 秒（匹配补的人机一起出发，同战雷）两秒一辆，车位空出来就派
           local early = R.phase == "prep" or (R.battleAt and (now() - R.battleAt) < 40)
           nextAt[team] = now() + ((ok and e) and (early and 1 or 8) or (early and 2 or 15))

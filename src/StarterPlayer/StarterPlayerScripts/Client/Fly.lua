@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——飞机、直升机：样子和驾驶
 --   样子（G.viewKind.air，View.lua 每帧调）：AirModels 按型号拼零件；位置平滑跟着服务器的 Root，舵面、起落架、弹舱、座舱盖、旋翼按实体属性
 --     （Thr、Gear、Pit、Rol、Yaw、Bay、BayS、Rpm、Ty、Gp……）摆；自己开的用本地的；被击毁的往下掉、冒火冒黑烟，落地炸一下
@@ -30,6 +32,8 @@ function Fly.init(G)
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
   local GR = AD.GRAV
+  G.wreckPhys = require(RS:WaitForChild("WreckPhys"))   -- 被打掉的飞机、断翼、桨叶的刚体物理（12-02）
+  G.airFire = require(script.Parent:WaitForChild("AirFire")).new(G)   -- 着火的火舌、烟带（12-02；WtAir 也用）
   -- 固定翼的飞行物理（用户 11-26 晚：「每个飞机要有不同的参数」「现在飞机驾驶感觉过于灵敏」）：FlightModel.lua 的六自由度——
   --   每型按自己的重量、推力、翼面积、升力、阻力、过载 / 失速迎角、转动惯量、稳定性、阻尼飞；原来「滚转 / 俯仰角速度乘个系数」（AGIL）的手调法去掉了
   local FM = require(RS:WaitForChild("FlightModel"))
@@ -58,6 +62,19 @@ function Fly.init(G)
     return math.min(g, bot)
   end
   G.flySeenGround = seenGround   -- 测试用
+  -- 镜头底下看得见的地面（坠机镜头、阵亡镜头不钻地；12-02 测试员：撞地以后「镜头往后上方退时下半屏露出天蓝色和黑色三角面」）：
+  --   地形函数、远处地形画出来的那一层（HoggarFar）、往下打一条射线碰到的（体素地形、楼、甲板）取最高的；交战区四周看不见的墙顶不算
+  G.camGroundAt = function(x, z, y)
+    local g = ground(x, z)
+    local fg = G.farGround and G.farGround(x, z)
+    if fg and fg > g then g = fg end
+    local m = workspace:FindFirstChild("Map")
+    seenParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
+    local top = math.max(g, y or g) + 300
+    local ok, res = pcall(function() return workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, g - top - 400, 0), seenParams) end)
+    if ok and res and res.Position.Y > g and not (res.Instance and res.Instance.Name == "Bound") then g = res.Position.Y end
+    return g
+  end
 
   local st = nil   -- 正在开 / 坐的飞机
   G.fly = nil
@@ -93,80 +110,185 @@ function Fly.init(G)
   --   原来服务器 4 秒后就把实体收了，高处打下来的掉到一半凭空没了：收了以后这里接着演完（viewKind.air.remove 留下、falling 每帧接着动）
   local falling = {}
   G.airFalling = falling   -- 测试用
-  local function wreckStart(v, vel)
+  -- 烧黑：原模型的贴图去掉（贴图盖住颜色）、颜色压成焦黑；灯全灭。一架只做一次——
+  --   12-02 用户「我觉得飞机不需要直接变成残骸 先着火飞一会呗」：原来一被打掉整架当场烧黑；现在空中炸开那一下、落地那一下才烧黑
+  G.airChar = function(v)
+    local M = v.M
+    if not M or v.charred then return end
+    v.charred = true
+    M.dark = true
+    for _, it in ipairs(M.items) do
+      local p = it.p
+      if p:IsA("MeshPart") then
+        for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+        pcall(function() p.TextureID = "" end)
+        if p.Transparency < 1 then p.Color = Color3.fromRGB(40, 38, 36) end
+      elseif p:IsA("BasePart") and p.Transparency < 1 then p.Color = p.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.6) end
+    end
+  end
+  -- whyO：本机自己判的坠毁（撞地 crash、出界 blast）——不等服务器的 WreckWhy
+  local function wreckStart(v, vel, whyO)
     local d, M = v.def, v.M
     local heli = d.kind == "heli"
     local lv = v.cf.LookVector
     v.wreck = { vel = vel, t = 0, heli = heli, spin = (math.random() - 0.5) * 3, yaw = math.atan2(-lv.X, -lv.Z),
       pitch = math.asin(clamp(lv.Y, -1, 1)) }
     local W = v.wreck
-    if M then M.dark = true end   -- 被击毁：灯全灭
-    for _, it in ipairs(M.items) do
-      local p = it.p
-      if p:IsA("MeshPart") then   -- 原模型：贴图盖住颜色，烧黑要先把贴图去掉
-        for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
-        pcall(function() p.TextureID = "" end)
-        if p.Transparency < 1 then p.Color = Color3.fromRGB(40, 38, 36) end
-      elseif p:IsA("BasePart") and p.Transparency < 1 then p.Color = p.Color:Lerp(Color3.new(0.05, 0.05, 0.05), 0.6) end
-    end
-    -- 火、黑烟：挂在尾梁（直升机）/ 尾喷口（固定翼）上的一个看不见的零件，粒子留在世界里，自然拖成一条
+    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
+    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
+    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；wing / crash：尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
+    --   burn（12-02「我觉得飞机不需要直接变成残骸 先着火飞一会呗」，同战雷）：照原样、烧着的那台发动机拖着火舌和黑烟接着飞 WreckFly 秒
+    --   （服务器定，每台客户端一样），到时候按 WreckEnd 收场（G.airWreckEnd：空中炸开 / 一边机翼烧断打着转 / 一头栽下去）
+    local em = v.em
+    local why = whyO or (em and em:GetAttribute("WreckWhy"))
+    W.why = why
+    local big = why == "blast"
+    local flyT = (why == "burn" and em) and tonumber(em:GetAttribute("WreckFly")) or nil
+    if flyT and flyT > 0 then W.fly = { T = flyT, endK = (em and em:GetAttribute("WreckEnd")) or "dive" } end
+    if big then G.airChar(v) elseif M then M.dark = true end   -- 灯：被打掉就灭；烧黑等炸开 / 落地
+    -- 火、黑烟：挂在尾梁（直升机）/ 烧着的那台发动机的喷口（固定翼）/ 机身正中（空中炸开：油箱）上的一个看不见的零件
     local h = Instance.new("Part")
     h.Name = "WreckFire"
     h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = true, false, false, false, false
     h.Transparency, h.Size = 1, V(0.4, 0.4, 0.4)
     h.Parent = v.model
-    local fire = Instance.new("ParticleEmitter")
-    fire.Texture = "rbxasset://textures/particles/fire_main.dds"
-    fire.Rate = 70
-    fire.Lifetime = NumberRange.new(0.25, 0.6)
-    fire.Speed = NumberRange.new(2, 7)
-    fire.SpreadAngle = Vector2.new(35, 35)
-    fire.LightEmission = 1
-    fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(0.4, 5.5), NumberSequenceKeypoint.new(1, 1.5) })
-    fire.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 1) })
-    fire.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 236, 180)), ColorSequenceKeypoint.new(0.45, RGB(255, 140, 50)), ColorSequenceKeypoint.new(1, RGB(90, 30, 15)) })
-    fire.Parent = h
-    local smoke = Instance.new("ParticleEmitter")
-    smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-    smoke.Rate = 26
-    smoke.Lifetime = NumberRange.new(3.5, 6)
-    smoke.Speed = NumberRange.new(1, 4)
-    smoke.SpreadAngle = Vector2.new(25, 25)
-    smoke.Drag = 0.6
-    smoke.Acceleration = V(0, 2.5, 0)
-    smoke.Rotation = NumberRange.new(0, 360)
-    smoke.RotSpeed = NumberRange.new(-25, 25)
-    smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(1, 24) })
-    smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(1, 1) })
-    smoke.Color = ColorSequence.new(RGB(38, 34, 30))
-    smoke.Parent = h
-    local light = Instance.new("PointLight")
-    light.Color, light.Range, light.Brightness, light.Shadows = RGB(255, 140, 60), 34, 4, false
-    light.Parent = h
-    W.h, W.fire, W.smoke, W.light = h, fire, smoke, light
+    W.h = h
     W.hold = heli and CF(0, d.H * 0.18, d.L * 0.36) or CF(0, 0, d.L * 0.46)   -- 尾梁 / 尾喷口（机头是 −Z）
-    -- 怎么没的（服务器 Air.lua onDeath 写的 WreckWhy；用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」+ 战雷 P-61 那段截图）：
-    --   blast 空中炸开（WreckFx G.airBlastFx：一团团火球、碎片、断翼 / 桨叶甩飞），残骸机身一大团火、浓烟往下掉；
-    --   ko 飞行员昏迷：飞机是好的，不着火、不冒烟，滑下去；burn / wing / crash：照旧尾梁、尾喷口着火往下掉。落地都照坦克殉爆（G.airCrashFx）
-    local em = v.em
-    local why = em and em:GetAttribute("WreckWhy")
-    W.why = why
-    if why == "ko" then
-      fire.Enabled, smoke.Enabled, light.Enabled = false, false, false
-    elseif why == "blast" then
-      W.hold = CF(0, d.H * 0.1, 0)   -- 油箱在机身正中
-      fire.Rate = 110
-      fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(0.4, 9), NumberSequenceKeypoint.new(1, 2.5) })
-      fire.Lifetime = NumberRange.new(0.3, 0.75)
-      smoke.Rate = 40
-      smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 34) })
-      smoke.Lifetime = NumberRange.new(4, 7.5)
-      light.Range, light.Brightness = 50, 6
+    if not heli and not big and M and AM.nozzles then   -- 双发：活着的时候烧的是哪一台（WtaFireE），火就接着从那个喷口往后吹
+      local fe = em and em:GetAttribute("WtaFireE")
+      local best = nil
+      for _, nz in ipairs(AM.nozzles(M)) do
+        local sd = (nz.p.X < -0.1) and "L" or ((nz.p.X > 0.1) and "R" or nil)
+        if best == nil or (fe ~= nil and sd == fe) then best = nz end
+      end
+      if best then W.hold = CF(best.p + V(0, 0, math.max(0.4, best.r or 0.6))) end
+    end
+    if big then W.hold = CF(0, d.H * 0.1, 0) end   -- 油箱在机身正中：一大团火、更粗的黑烟
+    -- 火舌、浓黑烟带（AirFire.lua，12-02「包括着火啥的」「跟战雷做到一样」）：原来是留在原地的粒子，掉得快的残骸后面是一颗颗断开的火球、
+    --   一串烟珠子；现在火舌锁在挂点上往后吹（挂点每帧转到速度的反方向：翻滚着掉也是火和烟往后拖），黑烟是一整条连续的带子、挂十几秒
+    local r0 = heli and math.max(1.2, (d.H or 8) * 0.14) or math.max(0.9, ((d.fus and d.fus.w) or 4) * 0.35)
+    W.r0 = r0
+    local fire = G.airFire.fire(h, r0 * (big and 1.9 or 1))
+    local smoke = G.airFire.trail(h, "smoke", r0 * (big and 2.6 or 1.5))
+    W.fire, W.smoke, W.light = fire, smoke, fire.light
+    if big then fire.light.Range = 50 end
+    fire:on(why ~= "ko")
+    smoke:on(why ~= "ko")
+    if big then
       local g = ground(v.cf.Position.X, v.cf.Position.Z)
       if v.cf.Position.Y - g > 8 and G.airBlastFx then   -- 贴着地被打爆的不在空中炸：马上落地那一下照坦克殉爆
         local ok, err = pcall(G.airBlastFx, v, W)
         if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
       end
+    end
+    -- 怎么掉（12-02 用户「目前飞机爆炸后不符合物理引擎」）：交给刚体物理（ReplicatedStorage/WreckPhys.lua）——
+    --   接着被打掉那一刻的速度（服务器记的 WreckV；自己开的按本机的飞行速度）往前冲、1 g 往下拽、阻力按速度平方；
+    --   还完整的机体有升力、被来流慢慢扶正（风标），断了一边翼的滚起来螺旋往下钻，空中炸开的带着角速度翻滚；
+    --   直升机旋翼还在转的：尾桨没了反扭矩越转越快、旋翼还托着一点，桨叶全飞了的像石头一样翻着掉。
+    --   翻滚方向、滚转方向按实体编号定（每台客户端一样）
+    local WP = G.wreckPhys
+    local rng = WP.rng(WP.seedOf(v.id or (em and em:GetAttribute("EntId")) or 1))
+    local function rnd(a, b) return a + (b - a) * rng() end
+    local function rndAxis() return Vector3.new(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1) + 0.01).Unit end
+    local gone = (M and M.wingGone) or {}
+    local wa = em and em:GetAttribute("WtaWing")
+    if not (gone.L or gone.R) and (wa == "L" or wa == "R") then gone = { [wa] = true } end
+    local cs, inert = WP.aircraftShape(d, gone)
+    local o = { corners = cs, inertia = inert, g = GR }
+    local sp = vel.Magnitude
+    local w0 = rndAxis() * rnd(0.05, 0.2)
+    if heli then
+      if why == "blast" or why == "wing" or why == "crash" or (M and M.bladesGone) then   -- 桨叶没了 / 砸地了：没有升力，翻着往下掉
+        o.vt, o.kw, o.kd = 190, 2e-6, 0.002
+        w0 = rndAxis() * rnd(0.8, 1.8)
+      else   -- 旋翼还在转、尾桨没了：反扭矩越转越快（到每秒 9 弧度）、旋翼还托着一点（六秒里慢慢托不住）、左右晃
+        o.vt, o.kw, o.kd = 150, 4e-6, 0.004
+        o.gk, o.gkTo, o.gkT = 0.45, 0.85, 6
+        o.yaw, o.yawMax, o.wob = ((rng() < 0.5) and -1 or 1) * 3.2, 9, 1.4
+      end
+      o.mu, o.e, o.plow = 0.6, 0.12, 0.9
+    else
+      local cl0 = 0.9 * GR / math.max(sp, 300) ^ 2   -- 被打掉那一刻的速度上，升力差不多托得住九成
+      if why == "blast" then
+        o.vt, o.cl, o.kw, o.kd = 230, 0, 3e-6, 0.0015
+        w0 = rndAxis() * rnd(1.2, 2.6)
+      elseif gone.L or gone.R then   -- 断了一边：只剩另一边的升力，往断的那边滚（左边没了往左滚）
+        o.vt, o.cl, o.kw, o.kd = 380, cl0 * 0.35, 2.4e-5, 0.005
+        o.roll = (gone.L and -1 or 1) * 2.2e-5
+      elseif why == "ko" then   -- 飞行员昏迷：飞机是好的，接着飘、掉速、机头慢慢往下栽
+        o.vt, o.cl, o.kw, o.kd = 900, cl0, 3.6e-5, 0.007
+        o.roll = (rng() - 0.5) * 2e-6
+      elseif W.fly then   -- 着火接着飞：机体还完整——升力托着、风标扶着顺着飞，没推力慢慢掉速；升力一点点托不住、慢慢往下沉（wreckMove），到点收场
+        o.vt, o.cl, o.kw, o.kd = 1000, cl0, 4e-5, 0.008
+        o.roll = ((rng() < 0.5) and -1 or 1) * rnd(0.03, 0.1) * 2.2e-5
+        W.fly.cl, W.fly.roll = cl0, o.roll
+      else   -- 着火、发动机没了：往下栽，慢慢滚
+        o.vt, o.cl, o.kw, o.kd = 700, cl0 * 0.55, 3e-5, 0.006
+        o.roll = ((rng() < 0.5) and -1 or 1) * rnd(0.15, 0.4) * 2.2e-5
+      end
+      o.mu, o.e, o.plow = 0.5, 0.15, 0.6
+    end
+    W.body = WP.new(v.cf, vel, w0, o)
+  end
+  -- 残骸的地面：高度（同飞行）、法向（按高度差分）
+  G.wreckEnv = { height = function(x, z) return ground(x, z) end }   -- （放 G 上：这个函数的局部变量快到上限）
+  G.wreckEnv.normal = G.wreckPhys.normalFrom(G.wreckEnv.height)
+  -- 着火飞完了怎么收场（服务器的 WreckEnd，每台客户端一样；碎片、断翼往哪甩按实体编号定）：
+  --   blast 空中炸开——一团团火球、碎片、外翼 / 桨叶甩飞（WreckFx airBlastFx），这一下烧黑，机身一大团火翻滚着掉；
+  --   wing 一边机翼烧断——那边外翼翻滚着掉（WtAir G.airWingOff），只剩另一边的升力：往断的那边滚着螺旋往下钻；
+  --   dive 一头栽下去——升力没了大半、风标弱了，机头往下栽、慢慢滚着，一路烧到地上（直升机：接着打着转往下掉）
+  G.airWreckEnd = function(v, W, B)
+    local F = W.fly or {}
+    local k = F.endK or "dive"
+    local d = v.def
+    local WP = G.wreckPhys
+    local rng = WP.rng(WP.seedOf(v.id or 1) + 977)
+    local function rnd(a, b) return a + (b - a) * rng() end
+    W.vel = B.v   -- 甩出去的碎片、外翼带着这一刻的速度
+    W.endK = k
+    if k == "blast" then
+      local p = v.cf.Position
+      if p.Y - ground(p.X, p.Z) > 8 and G.airBlastFx then
+        local ok, err = pcall(G.airBlastFx, v, W)
+        if not ok then warn("[飞机空中炸开] " .. tostring(err)) end
+      end
+      G.airChar(v)
+      W.why = "blast"
+      -- 火换成机身正中一大团（油箱）、更粗的黑烟；原来那条烟带关掉（已经拖出去的那一截照常慢慢散）
+      W.hold = CF(0, d.H * 0.1, 0)
+      local f2 = G.airFire.fire(W.h, (W.r0 or 1) * 1.9)
+      local s2 = G.airFire.trail(W.h, "smoke", (W.r0 or 1) * 2.6)
+      if W.fire then W.fire:on(false) end
+      if W.smoke then W.smoke:on(false) end
+      f2.light.Range = 50
+      f2:on(true)
+      s2:on(true)
+      W.fire, W.smoke, W.light = f2, s2, f2.light
+      -- 没了气动外形：翻滚着掉
+      local ax = Vector3.new(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1) + 0.01).Unit
+      B.w = B.w + ax * rnd(1.2, 2.6)
+      B.cl, B.kw, B.kd, B.roll = 0, 3e-6, 0.0015, 0
+      B.kdrag = B.g / (230 * 230)
+      if W.heli then   -- 桨叶全飞了（airBlastFx 里甩的）：旋翼不再托着、不再越转越快，像石头一样翻着掉
+        B.yaw, B.wob, B.gk, B.gkTo = 0, 0, 1, nil
+        B.kw, B.kd = 2e-6, 0.002
+        B.kdrag = B.g / (190 * 190)
+      end
+    elseif k == "wing" and not W.heli then
+      local side = (rng() < 0.5) and "L" or "R"
+      if G.airWingOff then
+        local ok, err = pcall(G.airWingOff, v, side, B.v)
+        if not ok then warn("[飞机断翼] " .. tostring(err)) end
+      end
+      B.cl = (F.cl or B.cl) * 0.35
+      B.kw, B.kd = 2.4e-5, 0.005
+      B.roll = ((side == "L") and -1 or 1) * 2.2e-5
+      B.kdrag = B.g / (380 * 380)
+    elseif not W.heli then
+      B.cl = (F.cl or B.cl) * 0.15
+      B.kw = 1.4e-5
+      B.roll = (((F.roll or 0) >= 0) and 1 or -1) * 0.6 * 2.2e-5
+      B.kdrag = B.g / (700 * 700)
     end
   end
   local function wreckMove(v, dt)
@@ -176,48 +298,85 @@ function Fly.init(G)
     if W.down then   -- 躺在地上烧：火慢慢小下去
       W.burn = (W.burn or 0) + dt
       if W.big and G.airBurnStep then G.airBurnStep(W.big, W.burn) end   -- 照坦克残骸的大火、烟柱（WreckFx），72 秒停、80 秒收掉
-      local k = math.max(0, 1 - W.burn / 15)
-      if W.fire then W.fire.Rate = 45 * k end
-      if W.smoke then W.smoke.Rate = 6 + 14 * k end
-      if W.light then W.light.Brightness = 3 * k * (0.8 + 0.2 * math.sin(os.clock() * 13)) end
+      -- 挂点上的小火舌烧十秒灭、黑烟带关掉（地上的大火、烟柱是 WreckFx 那一份）；火舌不再被风吹长
+      if W.smoke then W.smoke:on(false) end
+      if W.fire then
+        W.fire:on(W.burn < 10)
+        W.fire:speed(0, os.clock())
+      end
       return
     end
-    W.vel += V(0, -GR, 0) * dt
-    W.vel = V(W.vel.X * (1 - (W.heli and 0.35 or 0.1) * dt), W.vel.Y * (1 - 0.06 * dt), W.vel.Z * (1 - (W.heli and 0.35 or 0.1) * dt))
-    local p = v.cf.Position + W.vel * dt
-    local g = ground(p.X, p.Z)
-    if p.Y < g + 1 then   -- 砸到地上：炸开，残骸躺下、歪着
-      W.down = true
-      p = V(p.X, g + 1, p.Z)
+    local B = W.body
+    if not B then return end
+    -- 着火接着飞（12-02「我觉得飞机不需要直接变成残骸 先着火飞一会呗」）：升力一点点托不住（火烧着、没推力）、滚得越来越明显；
+    --   到 WreckFly 秒按 WreckEnd 收场（G.airWreckEnd）；没到点就砸到地上的照常撞毁
+    local F = W.fly
+    if F and not F.done and not W.crashDone then
+      local u = math.min(1, W.t / math.max(F.T, 0.1))
+      if not W.heli and F.cl then
+        B.cl = F.cl * (1 - 0.35 * u)
+        B.roll = F.roll * (1 + 2 * u)
+      end
+      if W.t >= F.T then
+        F.done = true
+        local ok, err = pcall(G.airWreckEnd, v, W, B)
+        if not ok then warn("[飞机着火飞完] " .. tostring(err)) end
+      end
+    end
+    G.wreckPhys.step(B, dt, G.wreckEnv)
+    v.cf = B.cf
+    local lk = B.cf.LookVector
+    W.yaw = math.atan2(-lk.X, -lk.Z)
+    -- 撞毁：第一下重砸（法向速度大），或者高速擦地（肚皮贴着地滑也碎了）——照坦克殉爆炸，只炸一次；残骸接着滑、翻。
+    --   W.forceHit：本机判的撞楼 / 撞障碍物（Fly crash 的 hit：地面物理不知道楼在哪）——撞的那一点马上炸
+    local hit = W.forceHit or B.hit
+    if not W.crashDone and (hit or (B.contact and B.v.Magnitude > 60)) then
+      W.crashDone = true
+      G.airChar(v)   -- 落地这一下才烧黑（着火飞的那一段照原样）
+      local p = hit and hit.p or Vector3.new(B.cf.Position.X, ground(B.cf.Position.X, B.cf.Position.Z), B.cf.Position.Z)
+      W.hitV = hit and hit.v or B.v
       -- 用户 11-28 夜「目前直升机爆炸效果也弄的跟坦克一样吧」：照坦克殉爆炸（WreckFx G.airCrashFx），残骸接着大火、浓烟烧一分多钟
-      local B = nil
+      local Bg = nil
       if G.airCrashFx then
         local ok, res = pcall(G.airCrashFx, v, p, W)
-        if ok then B = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
+        if ok then Bg = res else warn("[飞机坠地爆炸] " .. tostring(res)) end
         W.crashed = ok
       end
-      W.big = B
-      W.burnMax = B and 80 or 16
+      W.big = Bg
+      W.burnMax = Bg and 80 or 16
       if not W.crashed then
         if G.boom then G.boom(p, W.heli and 2.6 or 3, "wreck") end
         if G.flash then G.flash(p + V(0, 6, 0), RGB(255, 160, 70), 90, 18, 1.1) end
       end
-      v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(0.1, 0, W.heli and 0.5 or 0.2)
-      if W.h then W.h.CFrame = v.cf * (W.heli and CF(0, 0, 0) or W.hold) end
-      return
     end
-    if W.heli then
-      -- 尾桨没了：机身越转越快、机头往下栽、左右晃
-      local rate = math.min(9, 2.2 + 3.2 * W.t)
-      W.yaw += rate * dt
-      local pitch = math.max(-0.6, -(0.12 + 0.08 * W.t))
-      v.cf = CF(p) * CFrame.Angles(0, W.yaw, 0) * CFrame.Angles(pitch, 0, math.sin(W.t * 3) * 0.25)
-    else
-      local look = (W.vel.Magnitude > 5) and W.vel.Unit or v.cf.LookVector
-      v.cf = CFrame.lookAt(p, p + look) * CFrame.Angles(0, 0, W.t * W.spin)
-      W.yaw = math.atan2(-look.X, -look.Z)
+    -- 大火、浓烟柱跟着残骸走（滑出去的时候；落地那一下的火球、焦痕留在撞的地方）
+    if W.big and W.big.h and W.big.h.Parent then
+      local q = B.cf.Position
+      W.big.h.CFrame = CFrame.lookAt(q + V(0, 1.5, 0), q + V(0, 3, 0))
     end
-    if W.h then W.h.CFrame = v.cf * W.hold end
+    -- 停稳了（或者在地上折腾了十几秒）：躺下烧
+    if B.rest or (B.everContact and B.slideT > 14) then
+      W.down = true
+      if not W.crashDone then   -- 慢慢滑停的（没重砸过）：停下来那一下再炸
+        W.crashDone = true
+        G.airChar(v)
+        local p = B.cf.Position
+        if G.airCrashFx then
+          local ok, res = pcall(G.airCrashFx, v, p, W)
+          if ok then W.big = res end
+          W.crashed = ok
+        end
+        W.burnMax = W.big and 80 or 16
+      end
+    end
+    -- 火舌、烟带的挂点：放在着火那块，朝向速度（火和烟往速度的反方向吹；慢下来以后按机身）；火舌按速度吹长
+    if W.h then
+      local q = (v.cf * W.hold).Position
+      local vv = B.v
+      W.h.CFrame = (vv.Magnitude > 4) and CFrame.lookAt(q, q + vv) or (v.cf * W.hold)
+      if W.fire and W.fire.on0 then W.fire:speed(vv.Magnitude, W.t) end
+      if W.smoke and W.smoke.on0 then W.smoke:speed(vv.Magnitude) end
+    end
   end
   -- 服务器收了实体以后接着演：落地烧够了再删
   G.frameConn("AirWreck", function(dt)
@@ -246,7 +405,7 @@ function Fly.init(G)
   --   WreckFx airBlastFx / airCrashFx），不再叠一个。只认刚被打掉的（还没开始掉、掉了不到 1.5 秒）
   G.airWreckNear = function(p, r)
     for em, v in pairs(G.views or {}) do
-      if v.kind == "air" and v.def and em.Parent ~= nil and em:GetAttribute("WreckWhy") ~= nil and (not v.wreck or v.wreck.t < 1.5) then
+      if v.kind == "air" and v.def and em.Parent ~= nil and (em:GetAttribute("WreckWhy") ~= nil or v.wreck ~= nil) and (not v.wreck or v.wreck.t < 1.5) then
         local q = (v.cf and v.cf.Position) or (v.root and v.root.CFrame.Position)
         if q and (q - p).Magnitude < r then return true end
       end
@@ -291,8 +450,11 @@ function Fly.init(G)
       local em, d, M = v.em, v.def, v.M
       local own = st and st.em == em and st
       local target = v.root.CFrame
-      if em:GetAttribute("Wreck") then   -- 被击毁：坠落（wreckStart / wreckMove 在上面）
-        if not v.wreck then wreckStart(v, (own and own.vel) or (v.fl and v.fl.vel) or V()) end
+      if v.wreck or em:GetAttribute("Wreck") then   -- 被击毁：坠落（wreckStart / wreckMove 在上面）；自己撞的本机先起了残骸（crash），不等服务器
+        if not v.wreck then   -- 初速度：自己开的按本机的飞行速度；别人的按服务器记下的被打掉那一刻的速度（WreckV），没有才按画面插值估的
+          local sv = em:GetAttribute("WreckV")
+          wreckStart(v, (own and own.vel) or ((typeof(sv) == "Vector3") and sv) or (v.fl and v.fl.vel) or V())
+        end
         wreckMove(v, dt)
       elseif own then
         v.cf = own.cf
@@ -734,6 +896,213 @@ function Fly.init(G)
   eoHint.TextYAlignment = Enum.TextYAlignment.Top
   local eoInfo = TG.rng
   eoMode.Name, eoInfo.Name, eoHint.Name = "EoMode", "EoInfo", "EoHint"
+  -- 吊舱画面照战雷的样子（12-02 用户「吊舱在白天看东西发白 给我改成这个ui」，给了战雷吊舱画面的截图）：绿色细线——
+  --   上面一条航向带（每 5° 一个数、2.5° 一个短刻度、正中一个小尖），正中大十字（外面四段长线、里面一个小十字带小方框、四个斜刻度），
+  --   十字下面一行看着的那一点有多远（米），下面两个折角；左边一列节流阀、速度、高度、热焰弹、干扰箔（白字）。
+  --   原来那套 MFD 的字（模式、倍率、视场、指北、转角框、小飞机、右边一栏、按键说明）、暗角收起来；跟踪框、警告照旧——只换样子，吊舱的功能不动
+  do
+    -- 12-02 用户看了预览：「线条的粗细把握的不好」「颜色也不够好」「字体也不够」——照截图：偏黄的亮绿、线一样细（1080p 两像素上下）、
+    --   每道线底下一层淡淡的绿光晕（平显那种发光的感觉），数字是中等粗细的等宽字、大一号
+    local GRN = RGB(112, 230, 92)
+    local W = { lines = {}, ticks = {}, labs = {}, glow = {}, th = 2 }
+    TG.wt = W
+    W.layer = ui.frame(disp, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
+    W.layer.Name = "WtPod"
+    W.layer.ZIndex = 11
+    W.ln = function(name)
+      local f = ui.frame(W.layer, UDim2.fromOffset(2, 2), nil, GRN, 0, Vector2.new(0.5, 0.5))
+      f.Name, f.ZIndex, f.BorderSizePixel = name, 12, 0
+      local g = ui.frame(W.layer, UDim2.fromOffset(4, 4), nil, GRN, 0.86, Vector2.new(0.5, 0.5))   -- 光晕：同一道线，宽三倍、很淡
+      g.Name, g.ZIndex, g.BorderSizePixel = "PodGlow", 11, 0
+      W.glow[f] = g
+      return f
+    end
+    -- 摆一道线（光晕跟着）：中点 (x, y)、长 len、方向 rot（度）；th 粗细
+    W.put = function(f, x, y, len, rot, th)
+      th = th or W.th
+      f.Size, f.Position, f.Rotation = UDim2.fromOffset(len, th), UDim2.fromOffset(x, y), rot or 0
+      local g = W.glow[f]
+      if g then g.Size, g.Position, g.Rotation = UDim2.fromOffset(len + th * 2, th * 3.4), f.Position, f.Rotation end
+    end
+    W.vis = function(f, on)
+      f.Visible = on
+      local g = W.glow[f]
+      if g then g.Visible = on end
+    end
+    W.txt = function(name, size, col, ax, align)
+      local l = ui.label(W.layer, "", UDim2.fromOffset(240, size + 8), nil, size, col or GRN, Enum.Font.RobotoMono, Vector2.new(ax or 0.5, 0.5), align)
+      l.Name, l.ZIndex = name, 12
+      -- 12-02 用户「吊舱那个字为什么要加瞄边呢 瘦瘦的白色的字就行」：细体、不描边
+      pcall(function() l.FontFace = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Light) end)
+      l.TextStrokeTransparency = 1
+      return l
+    end
+    for i = 1, 4 do W.lines["out" .. i] = W.ln("PodCrossOut") end
+    for i = 1, 4 do W.lines["in" .. i] = W.ln("PodCrossIn") end
+    for i = 1, 4 do W.lines["dg" .. i] = W.ln("PodDiag") end
+    for i = 1, 8 do W.lines["br" .. i] = W.ln("PodBracket") end   -- 下面那个框的四个角（截图上是吊舱转角的范围；小十字在里面表示吊舱现在指着哪）
+    W.sq = ui.frame(W.layer, UDim2.fromOffset(10, 10), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    W.sq.Name, W.sq.ZIndex = "PodSquare", 12
+    W.strokes = { ui.stroke(W.sq, GRN, 1.5, 0) }
+    W.rng = W.txt("PodRange", MOB and 14 or 18)
+    -- 锁着一个目标（POINT）：截图上是一个方框、里面一个内切圆、一个十字穿过——里面的小十字、斜刻度、小方框这时候不画
+    W.trk = ui.frame(W.layer, UDim2.fromOffset(100, 100), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    W.trk.Name, W.trk.ZIndex, W.trk.Visible = "PodTrack", 12, false
+    W.trkStroke = ui.stroke(W.trk, GRN, 1.5, 0)
+    do
+      local circ = ui.frame(W.trk, UDim2.fromScale(0.96, 0.96), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+      circ.ZIndex = 12
+      local cc0 = Instance.new("UICorner")
+      cc0.CornerRadius = UDim.new(0.5, 0)
+      cc0.Parent = circ
+      W.trkCircle = ui.stroke(circ, GRN, 1.5, 0)
+      W.trkV = ui.frame(W.trk, UDim2.new(0, 2, 1, 0), UDim2.fromScale(0.5, 0.5), GRN, 0, Vector2.new(0.5, 0.5))
+      W.trkH = ui.frame(W.trk, UDim2.new(1, 0, 0, 2), UDim2.fromScale(0.5, 0.5), GRN, 0, Vector2.new(0.5, 0.5))
+      W.trkV.ZIndex, W.trkH.ZIndex = 12, 12
+      W.trkV.BorderSizePixel, W.trkH.BorderSizePixel = 0, 0
+    end
+    for i = 1, 12 do W.ticks[i] = W.ln("PodHdgTick") end
+    for i = 1, 6 do W.labs[i] = W.txt("PodHdgLabel", MOB and 12 or 16) end
+    W.caret = W.txt("PodHdgCaret", MOB and 12 or 16)
+    W.caret.Text = "^"
+    -- 下面折角下面一个小十字带小菱形、右上两个绿圈图标（截图上都有，照抄）
+    W.lines.bc1, W.lines.bc2 = W.ln("PodBottomMark"), W.ln("PodBottomMark")
+    W.dia = ui.frame(W.layer, UDim2.fromOffset(6, 6), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+    W.dia.Name, W.dia.ZIndex, W.dia.Rotation = "PodBottomDia", 12, 45
+    table.insert(W.strokes, ui.stroke(W.dia, GRN, 1.5, 0))
+    -- （图标用线画：字体里不一定有 ✈ 这种字，没有就是一个方框）
+    W.icons = {}
+    for i = 1, 2 do
+      local ring = ui.frame(W.layer, UDim2.fromOffset(40, 40), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+      ring.Name, ring.ZIndex = "PodIcon", 12
+      local rc = Instance.new("UICorner")
+      rc.CornerRadius = UDim.new(0.5, 0)
+      rc.Parent = ring
+      table.insert(W.strokes, ui.stroke(ring, GRN, 2, 0))
+      local function bar(w, h, x, y)   -- 圈里的一道（按圈的大小比例）
+        local f = ui.frame(ring, UDim2.fromScale(w, h), UDim2.fromScale(0.5 + x, 0.5 + y), GRN, 0, Vector2.new(0.5, 0.5))
+        f.ZIndex, f.BorderSizePixel = 13, 0
+        return f
+      end
+      if i == 1 then   -- 俯视的小飞机：机身、机翼、平尾
+        bar(0.07, 0.62, 0, 0)
+        bar(0.6, 0.07, 0, -0.04)
+        bar(0.28, 0.06, 0, 0.24)
+      else   -- 瞄准：里面一个小圈 + 十字
+        local inner = ui.frame(ring, UDim2.fromScale(0.42, 0.42), UDim2.fromScale(0.5, 0.5), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+        inner.ZIndex = 13
+        local ic = Instance.new("UICorner")
+        ic.CornerRadius = UDim.new(0.5, 0)
+        ic.Parent = inner
+        table.insert(W.strokes, ui.stroke(inner, GRN, 1.5, 0))
+        bar(0.07, 0.72, 0, 0)
+        bar(0.72, 0.07, 0, 0)
+      end
+      W.icons[i] = { ring = ring }
+    end
+    W.info = {}
+    -- 左边一列：节流阀、速度、高度，空半行，选着的武器（空对地 6 KD-88 这样）、热焰弹、干扰箔（两张截图合起来）
+    for i, k in ipairs({ "thr", "spd", "alt", "wpn", "flr", "chf" }) do
+      W.info[k] = { cap = W.txt("PodInfoCap", MOB and 12 or 16, RGB(242, 242, 240), 0, Enum.TextXAlignment.Left),
+        val = W.txt("PodInfoVal", MOB and 12 or 16, RGB(242, 242, 240), 0, Enum.TextXAlignment.Left), row = i + ((i >= 4) and 0.55 or 0) }
+    end
+    W.info.thr.cap.Text, W.info.spd.cap.Text, W.info.alt.cap.Text = G.L("节流阀", "Throttle"), G.L("速度", "Speed"), G.L("高度", "Altitude")
+    W.info.flr.cap.Text, W.info.chf.cap.Text = G.L("热焰弹", "Flares"), G.L("干扰箔", "Chaff")
+    TG.boxStroke.Color = GRN   -- 跟踪框也是绿的
+    -- 收起原来的 MFD 那套
+    for _, x in ipairs({ eoMode, TG.zoom, TG.fov, TG.ag, TG.northN, TG.north, TG.brg, TG.track, TG.rng, TG.laser, TG.alt, TG.tti, side, eoHint, TG.gimTxt, TG.hdg }) do
+      if x then x.Visible = false end
+    end
+    for _, c in ipairs(disp:GetChildren()) do
+      if c.Name == "Cross" or c.Name == "CrossTick" or c.Name == "CrossDot" or c.Name == "Vignette" or c.Name == "EoGimbal" or c.Name == "EoHeading" then c.Visible = false end
+    end
+    -- 按屏幕大小摆（屏幕变了才重摆）：尺寸按屏幕高（战雷截图量的比例）
+    W.layout = function(vs)
+      if W.vs == vs then return end
+      W.vs = vs
+      local H = vs.Y
+      local cx, cy = vs.X / 2, vs.Y / 2
+      local th = math.max(1, H * 0.0018)   -- 线的粗细：截图上 1128 高约两像素（720p 1.3、1080p 1.9；按小数给，Roblox 抗锯齿画）
+      W.th = th
+      local function seg(f, x0, y0, x1, y1)
+        local dx, dy = x1 - x0, y1 - y0
+        W.put(f, (x0 + x1) / 2, (y0 + y1) / 2, math.sqrt(dx * dx + dy * dy), math.deg(math.atan2(dy, dx)), th)
+      end
+      for _, st0 in ipairs(W.strokes or {}) do st0.Thickness = th end
+      -- 比例照用户发的战雷截图量（画面高 1128 像素：外线离中心 145～260、里面小十字 15～70、斜刻度 (47, 29)～(79, 50)……）
+      --   zk：放大时里面的小十字、斜刻度、小方框跟着变大（W.zoom，12-02 晚）；外面四根长线、下面的转角框不动
+      local zk = W.zk or 1
+      local o0, o1, i0, i1 = 0.128 * H, 0.23 * H, 0.013 * H * zk, 0.062 * H * zk
+      local L = W.lines
+      seg(L.out1, cx, cy - o1, cx, cy - o0)
+      seg(L.out2, cx, cy + o0, cx, cy + o1)
+      seg(L.out3, cx - o1, cy, cx - o0, cy)
+      seg(L.out4, cx + o0, cy, cx + o1, cy)
+      seg(L.in1, cx, cy - i1, cx, cy - i0)
+      seg(L.in2, cx, cy + i0, cx, cy + i1)
+      seg(L.in3, cx - i1, cy, cx - i0, cy)
+      seg(L.in4, cx + i0, cy, cx + i1, cy)
+      for k, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do   -- 斜刻度：约 33°，不是 45°
+        seg(L["dg" .. k], cx + q[1] * 0.042 * H * zk, cy + q[2] * 0.026 * H * zk, cx + q[1] * 0.071 * H * zk, cy + q[2] * 0.044 * H * zk)
+      end
+      local s0 = math.max(8, math.floor(0.009 * H * zk + 0.5))
+      W.sq.Size = UDim2.fromOffset(s0, s0)
+      W.sq.Position = UDim2.fromOffset(cx, cy)
+      W.rng.Position = UDim2.fromOffset(cx, cy + 0.0975 * H)
+      W.rng.TextSize = math.max(14, math.floor(0.0195 * H + 0.5))
+      W.bmR = 0.011 * H   -- 框里的小十字（吊舱指着哪）：每帧按转角摆（tgpStep）
+      local dz = math.max(5, math.floor(0.006 * H + 0.5))
+      W.dia.Size = UDim2.fromOffset(dz, dz)
+      for i, ic in ipairs(W.icons) do   -- 右上两个绿圈
+        local d0 = math.floor(0.05 * H + 0.5)
+        ic.ring.Size = UDim2.fromOffset(d0, d0)
+        ic.ring.Position = UDim2.fromOffset(cx + 0.419 * H, cy + ((i == 1) and -0.434 or -0.366) * H)
+      end
+      local by, bx0, bx1, bd = cy + 0.262 * H, 0.139 * H, 0.084 * H, 0.027 * H
+      local by2 = cy + 0.399 * H   -- 框的下沿（第二张截图量的）
+      seg(L.br1, cx - bx0, by, cx - bx1, by)
+      seg(L.br2, cx - bx0, by, cx - bx0, by + bd)
+      seg(L.br3, cx + bx1, by, cx + bx0, by)
+      seg(L.br4, cx + bx0, by, cx + bx0, by + bd)
+      seg(L.br5, cx - bx0, by2, cx - bx1, by2)
+      seg(L.br6, cx - bx0, by2 - bd, cx - bx0, by2)
+      seg(L.br7, cx + bx1, by2, cx + bx0, by2)
+      seg(L.br8, cx + bx0, by2 - bd, cx + bx0, by2)
+      W.gim = { x0 = cx - bx0, x1 = cx + bx0, y0 = by, y1 = by2 }
+      local ts0 = math.floor(0.128 * H * zk + 0.5)   -- 锁定的方框（截图上 145 / 1128；放大时跟着变大，tgpStep 里再按目标在画面里多大撑开）
+      W.trk.Size = UDim2.fromOffset(ts0, ts0)
+      W.ts0 = ts0
+      W.trkStroke.Thickness, W.trkCircle.Thickness = th, th
+      W.trkV.Size, W.trkH.Size = UDim2.new(0, th, 1, 0), UDim2.new(1, 0, 0, th)
+      W.tapeY, W.tapeK, W.cx = 0.158 * H, 0.0146 * H, cx
+      W.caret.Position = UDim2.fromOffset(cx, W.tapeY + 0.042 * H)
+      local ts = math.max(13, math.floor(0.017 * H + 0.5))
+      local tsN = math.max(14, math.floor(0.0195 * H + 0.5))   -- 航向带的数字大一号
+      W.caret.TextSize = tsN
+      for _, lb in ipairs(W.labs) do lb.TextSize = tsN end
+      -- 左边一列：行距 24 / 1128、高度和热焰弹之间空半行多（截图上 628 → 665）
+      for _, r in pairs(W.info) do
+        local y = cy - 0.084 * H + (r.row - 1) * 0.0213 * H
+        r.cap.Position = UDim2.fromOffset(cx - 0.446 * H, y)
+        r.val.Position = UDim2.fromOffset(cx - 0.368 * H, y)
+        r.cap.TextSize, r.val.TextSize = ts, ts
+      end
+    end
+  end
+  -- 吊舱放大时界面跟着缩放（12-02 晚用户「吊舱视角放大 ui应该做到随动」，问了以后选的是「框和刻度跟着缩放」）：
+  --   倍率（st.zoomS，换倍率时是平滑过去的）的对数：1 倍 1、4 倍 1.5、10 倍 1.8，最多 1.9（再大小十字就顶到外面那四根长线了）
+  if TG.wt then
+    local Wz = TG.wt
+    Wz.zk = 1
+    Wz.zoom = function(z)
+      local k = math.clamp(1 + 0.35 * math.log(math.max(z or 1, 1)), 1, 1.9)
+      if math.abs(k - Wz.zk) < 0.01 then return end
+      Wz.zk = k
+      local vs0 = Wz.vs
+      Wz.vs = nil
+      if vs0 then Wz.layout(vs0) end
+    end
+  end
   -- 光电的画面效果：电视（黑白、对比高一点）、热成像白热 / 黑热（所有实体高亮成白 / 黑）
   local eoCC = Instance.new("ColorCorrectionEffect")
   eoCC.Name = "EoCC"
@@ -745,7 +1114,8 @@ function Fly.init(G)
   eoHl.FillTransparency, eoHl.OutlineTransparency = 0.08, 0.6
   eoHl.DepthMode = Enum.HighlightDepthMode.Occluded
   eoHl.Parent = cam
-  local EO_MODES = { "tv", "whot", "bhot" }
+  -- 一进去是热成像白热（12-02 用户发的几张战雷吊舱截图都是热成像：灰的地面、白的车；「处理敌载具 路面就用灰色吧 这样看得清」）；V：白热 → 黑热 → 电视
+  local EO_MODES = { "whot", "bhot", "tv" }
 
   local HUDS = { bore, aimRing, spdBox, altBox, hdgBox, spdCap, altCap, thrText, vsText, warnText, fuelText, ring, ringText, wList, gText, aText, mText }
   for _, l in ipairs({ panel, bore, spdBox, altBox, hdgBox, spdCap, altCap, thrText, vsText, fuelText, ring, ringText, wList, gText, aText, mText, fpm }) do l.Parent = dcs end
@@ -886,18 +1256,25 @@ function Fly.init(G)
     local m = on and EO_MODES[st.eoMode or 1] or nil
     eoCC.Enabled = on
     eoHl.Enabled = on and m ~= "tv"
+    -- 热成像（白热 / 黑热）：DayNight 读 G.podIr，把太阳压弱、环境光换成中性灰、天光反照关掉——地面整片均匀的灰（沙丘的明暗压平），
+    --   车辆的高亮（EoHeat）在灰底上跳出来；高亮留三成透明，车身的明暗还看得出形状（截图上车是亮的立体形状，不是一块白剪影）
+    G.podIr = (m == "whot" or m == "bhot") and m or nil
     if on then
       if m == "tv" then
-        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.25, 0.02, Color3.new(1, 1, 1)
+        -- 电视（黑白）：白天阿哈加尔的沙子本来就亮，原来再加亮、加对比一片发白（12-02 用户「吊舱在白天看东西发白」）——
+        --   压暗两成、对比放缓，照战雷截图那种中灰的画面（车、岩石、沙纹都分得出）
+        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.12, -0.2, RGB(214, 214, 214)
       elseif m == "whot" then
-        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.45, -0.3, RGB(225, 225, 225)
+        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.08, 0, RGB(255, 255, 255)
         eoHl.FillColor, eoHl.OutlineColor = Color3.new(1, 1, 1), Color3.new(1, 1, 1)
       else
-        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.25, 0.22, RGB(235, 235, 235)
+        eoCC.Saturation, eoCC.Contrast, eoCC.Brightness, eoCC.TintColor = -1, 0.08, 0.04, RGB(255, 255, 255)
         eoHl.FillColor, eoHl.OutlineColor = Color3.new(0, 0, 0), Color3.new(0, 0, 0)
       end
+      eoHl.FillTransparency, eoHl.OutlineTransparency = 0.3, 0.85
       eoHl.Adornee = G.viewFolder
     end
+    if G.stepDayNight then pcall(G.stepDayNight, 1) end   -- 进出吊舱、换模式：光照马上换过去（不等下一个 0.1 秒）
   end
   -- 光电视角的倍率：一进去 EO_Z0 倍，Z 一档档跳（EO_ZS），滚轮在 EO_ZMIN ～ EO_ZMAX 之间细调
   local EO_Z0, EO_ZS, EO_ZMIN, EO_ZMAX = 4, { 4, 8, 16, 30 }, 2, 40
@@ -995,6 +1372,8 @@ function Fly.init(G)
     if not em then return end
     local d = AD.get(vs.m)
     if not d then return end
+    if G.flyLast then G.flyLast.crashT = nil end   -- 上一架撞过的记号（阵亡镜头跟残骸用）：坐上新的一架就不算了
+    if G.vehLifeStart then G.vehLifeStart(vs.id, d.id, em:GetAttribute("TreeKey")) end   -- 被击毁时的小结（DeathFx）
     local cf = em.Root.CFrame
     local look = cf.LookVector
     local yaw = math.atan2(-look.X, -look.Z)
@@ -1045,7 +1424,12 @@ function Fly.init(G)
     buildList()
     if touchUI then for _, f in ipairs(touchUI) do f.Visible = st.pilot end end
     local m = workspace:FindFirstChild("Map")
-    mapParams.FilterDescendantsInstances = m and { m } or {}
+    -- 训练场的机库、塔台、沙袋在 workspace.Range 里（12-02 测试员复核：试驾时飞机直接穿过去）：撞障碍物的射线一起算上
+    local rg = workspace:FindFirstChild("Range")
+    local inc = {}
+    if m then inc[#inc + 1] = m end
+    if rg then inc[#inc + 1] = rg end
+    mapParams.FilterDescendantsInstances = inc
     heliCamParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
     -- 抖振的嗡嗡声（固定翼）：音量在镜头那里按抖得多厉害调
     if d.kind == "jet" and G.makeSound then
@@ -1060,6 +1444,11 @@ function Fly.init(G)
     end
     -- 发动机声（用户 11-21：声音要真，SoundLib 的真录音；没载上就没有这一层）：固定翼喷气发动机、直升机休伊的旋翼，坐后面的也听得到
     if G.realLoop then st.engSnd = G.realLoop((d.kind == "jet") and "jetEngine" or "heliRotor", game:GetService("SoundService")) end
+    if st.engSnd then   -- 12-03「飞机发动机太吵」：除了音量小一截，刺耳的高频也压下去（喷气的尖啸、旋翼的哗哗声）
+      local eq = Instance.new("EqualizerSoundEffect")
+      eq.LowGain, eq.MidGain, eq.HighGain = 0, -2, -8
+      eq.Parent = st.engSnd
+    end
     if G.playSound then G.playSound("capture") end
   end
 
@@ -1074,6 +1463,8 @@ function Fly.init(G)
     if G.bsOff then G.bsOff() end   -- 轰炸瞄准镜、目标点的画面
     if G.radarOff then G.radarOff() end   -- 雷达屏
     eoGui.Visible, eoCC.Enabled, eoHl.Enabled = false, false, false
+    G.podIr = nil   -- 热成像的光照（DayNight）也撤掉
+    gui.Enabled = true   -- 撞了收起来的（每帧那里）：下一次上飞机照常
     local old = st
     st = nil
     G.fly = nil
@@ -1207,6 +1598,13 @@ function Fly.init(G)
     end
   end
   G.flyMarkPoi = markPoi
+  -- 大地图上点一下标目标点（12-02 用户「按m能放大地图 标点」，WtMap.lua）：x、z 是世界坐标，高度按地面
+  function G.flySetPoi(x, z)
+    if not st or not st.pilot then return false end
+    st.poi, st.ccrpArm, st.ccrpRelT = V(x, math.max(ground(x, z), 0), z), nil, nil
+    G.toast(T("air.poiSet"), "info")
+    return true
+  end
   -- 中键归不归标目标点（用户 11-29「不要用到alt建」：原来 Alt + 中键）：开着挂炸弹的固定翼、选着炸弹（或者开着轰炸瞄准镜）——
   --   这时中键标目标点（对着天上取消），别的时候中键照旧标记敌人给全队（WtComms.lua 看这个让开）
   function G.flyWantsPoi()
@@ -1625,6 +2023,10 @@ function Fly.init(G)
   --   红外弹的导引头跟着雷达指（雷达锁着的在导引头视场里就先咬它），机炮的提前量优先算雷达锁着的（gunStick）
   --   手机还没有锁定键（第 7 步加：点亮点选、按钮锁）：R 选中就锁
   local function radarManual(w) return st ~= nil and st.rd ~= nil and w ~= nil and w.kind == "aam" and w.seeker == "radar" end
+  -- 直升机不开吊舱打对地弹（12-02 晚用户「不开吊舱的直升机锁定和战雷不一样」「有时候锁定的地方导弹却去打另一个目标」，用户说「直升机你动一下」）：
+  --   照战雷——准星压到车上出一个白框（st.agHover），按 Y 锁它（框跟着它走，锁上变红），再按 Y 解锁；不再自动挑离准星最近的那辆、
+  --   也不会锁着锁着自己换成别的车（原来丢了一下就自动挑下一辆，激光跟着照过去、弹就拐去打别的）
+  local function heliManual(w) return st ~= nil and st.d.kind == "heli" and w ~= nil and (w.kind == "agm" or (w.kind == "bomb" and w.guided == true)) end
   local function toastT(k, ...) if G.toast then G.toast(T(k, ...), "info") end end
   local function candOf(w, em)
     for _, c in ipairs(candidates(w)) do if c.em == em then return c end end
@@ -1782,13 +2184,37 @@ function Fly.init(G)
   local function key(k) return UIS:IsKeyDown(k) end
   -- why：谁判的（ground 机身碰到地面 / hit 顺着速度方向的射线撞到东西 / heli 直升机砸地），info：那一刻的数。
   --   12-01 用户「现在飞机测试驾驶开一下就会坠机」在我这边复现不出来：Studio 里把原因写在屏幕上、Output 里（截图就看得到是哪一条判的）
-  local function crash(why, info)
+  --   hit：撞楼 / 障碍物那一下（射线打到的点、面的法向）
+  local function crash(why, info, hit)
     if st.crashed then return end
     st.crashed = true
     st.crashWhy, st.crashInfo = why, info
     G.lastCrash = { why = why, info = info, t = os.clock() }
     G.R.Drive:FireServer({ op = "crash", hit = true, why = why })
     if G.shake then G.shake(1) end
+    -- 本机马上接着演残骸（12-02 测试员：撞地那一下「飞机一下钉住，然后不见了」——原来本机停下飞行物理、定在服务器最后收到的位置上，
+    --   等服务器判毁、Wreck 属性回来才起残骸，中间画面冻住一秒多；阵亡镜头又只认 1.5 秒内还在飞的，等来了就退回人物的位置（在地底下））：
+    --   撞上那一刻就按本机的位置、速度起残骸（同一套刚体物理：砸地、照坦克殉爆炸、刨着滑），服务器的 Wreck 回来不再从头起；
+    --   飞行镜头换成跟着残骸的追尾镜头，平显收起来（G.flyLast.crashT：阵亡镜头接着跟这一架）
+    local fl = G.flyLast or {}
+    fl.id, fl.crashT, fl.t = st.id, os.clock(), os.clock()
+    G.flyLast = fl
+    local v = G.views and G.views[st.em]
+    if v and v.def and v.M and not v.wreck then
+      v.cf = st.cf
+      local vel = st.vel or V()
+      if hit and hit.n then   -- 撞楼：顺着墙面弹开、只剩一成多的速度（地面物理不知道楼在哪），撞的那一点马上炸
+        local vn = vel:Dot(hit.n)
+        if vn < 0 then vel = (vel - hit.n * (vn * 1.5)) * 0.2 end
+      end
+      local ok, err = pcall(wreckStart, v, vel, "crash")
+      if not ok then
+        warn("[自己坠机的残骸] " .. tostring(err))
+      elseif v.wreck then
+        st.wreckV = v
+        if hit and hit.p then v.wreck.forceHit = { p = hit.p, v = st.vel or V() } end
+      end
+    end
     local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
     if okS and studio then
       local msg = "坠毁原因（调试）：" .. tostring(why) .. ((info and info ~= "") and ("——" .. tostring(info)) or "")
@@ -2519,8 +2945,11 @@ function Fly.init(G)
     else
       -- Q / E 的偏角：按住往那边加（尾桨的转速），最多 90°；松开停在那儿（用户 11-30「直升机的 qe 不要有回正」：原来松开收回 0、机头转回准心）。
       --   往右（E）是方位角减小；在地上不转
-      if (st.qeIn or 0) ~= 0 and not st.ground then
-        st.yawOff = clamp((st.yawOff or 0) - st.qeIn * maxR * dt, -math.pi / 2, math.pi / 2)
+      --   12-02 晚用户「直升机qe机头转向过于灵敏」：原来按住就按满尾桨转速（60～85°/秒）偏，点一下就是二三十度；
+      --   现在最快三成（18～25°/秒），起转、停住各要三分之一秒——点一下只偏两三度，按住一秒偏二十度左右
+      st.qeRate = approach(st.qeRate or 0, (st.ground and 0 or (st.qeIn or 0)) * maxR * 0.3, maxR * 0.9 * dt)
+      if st.qeRate ~= 0 then
+        st.yawOff = clamp((st.yawOff or 0) - st.qeRate * dt, -math.pi / 2, math.pi / 2)
       end
       st.yawOff = st.yawOff or 0
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
@@ -2683,7 +3112,7 @@ function Fly.init(G)
       end
     elseif k == Enum.KeyCode.T and st.d.kind == "jet" then   -- 解除 / 恢复迎角限制
       toggleOvr()
-    elseif k == Enum.KeyCode.M and st.d.kind == "jet" and not st.uav and not G.mobile then   -- 战雷式鼠标瞄准 ↔ 纯键盘驾驶
+    elseif k == Enum.KeyCode.K and st.d.kind == "jet" and not st.uav and not G.mobile then   -- 战雷式鼠标瞄准 ↔ 纯键盘驾驶（12-02 起 K；M 给大地图：用户「按m能放大地图 标点」）
       G.flyMouseAim(not mouseAim)   -- 一并存进设置（「固定翼操纵」）
       setAim((not st.ground and st.vdir) or st.cf.LookVector)   -- 从现在的航向接着飞，不猛地一转
       st.lookYaw, st.lookPitch = 0, 0
@@ -2705,7 +3134,13 @@ function Fly.init(G)
       setEO(not st.eo)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
-    elseif st.eo and k == Enum.KeyCode.V then   -- 光电：电视 → 热成像白热 → 黑热
+    elseif not st.eo and k == Enum.KeyCode.Y and heliManual(AD.W[st.wl[st.wi] or ""]) then   -- 直升机不开吊舱：Y 锁准星下那辆 / 再按解锁
+      if st.lock then
+        st.lock, st.lockT = nil, 0
+      elseif st.agHover then
+        st.lock, st.lockT = st.agHover, 0
+      end
+    elseif st.eo and k == Enum.KeyCode.V then   -- 光电：热成像白热 → 黑热 → 电视
       st.eoMode = (st.eoMode or 1) % #EO_MODES + 1
       eoApply()
     elseif st.uav and (k == Enum.KeyCode.V or io.UserInputType == Enum.UserInputType.MouseButton2) then   -- 平板：前视光电 ↔ 外部视角
@@ -2950,6 +3385,7 @@ function Fly.init(G)
         local ya = math.atan2(-al.X, -al.Z)
         local az = math.deg(angDiff(yc, ya))   -- 往右为正
         local el = math.deg(math.asin(clamp(lv0.Y, -1, 1)))
+        if TG.wt then TG.wt.az, TG.wt.el = az, el end   -- 战雷样子的那一层：下面框里的小十字按它摆
         TG.gimDot.Position = UDim2.fromScale(clamp(0.5 + az / 360, 0, 1), clamp((EL_TOP - el) / (EL_TOP - EL_BOT), 0, 1))
         TG.gimTxt.Text = string.format("AZ %+04d  EL %+03d", math.floor(az + 0.5), math.floor(el + 0.5))
         TG.brg.Text = string.format("BRG %03d", math.floor((math.deg(-yc) % 360) + 0.5) % 360)
@@ -2961,11 +3397,13 @@ function Fly.init(G)
     local dispW = vs.X
     -- 跟踪：吊舱正看着车、船、飞机 → POINT，框按它在画面里多大；锁着的目标不在中间就框到它那里；都没有是 AREA（中间一个小框）
     local point, bx, by, bs = false, dispW / 2, dispH / 2, MOB and 18 or 26
+    local bsRaw = nil   -- 目标在画面里实际多大（像素，没夹上下限：战雷样子的方框放大时按它撑开）
     local function sizeOf(model, at)
       local root = model and model:FindFirstChild("Root")
       local sz = root and math.max(root.Size.X, root.Size.Y, root.Size.Z) or 10
       local dist = math.max(1, (at - camP).Magnitude)
       local f = (vs.Y / 2) / math.tan(math.rad(cam.FieldOfView / 2))
+      bsRaw = sz / dist * f
       return clamp(sz / dist * f * 1.15, MOB and 20 or 28, MOB and 90 or 150)
     end
     -- 吊舱瞄准（podLock）：锁着车 POINT（框套住车、跟着走）；地面点 AREA（小框在瞄准点上，转角到头时不在正中）；十字下面有车、还没锁：细框
@@ -2990,6 +3428,9 @@ function Fly.init(G)
     end
     TG.box.Position = UDim2.fromOffset(bx, by)
     TG.box.Size = UDim2.fromOffset(bs, bs)
+    -- 战雷的样子：看着地面一点（AREA）就是正中那个小方框，不再套一个框；锁着车 / 十字下面有车画战雷那个方框 + 圆 + 十字（TG.wt.trk，下面）；
+    --   这个细框只剩转角到头、那一点不在正中时用
+    TG.box.Visible = not TG.wt and (point or hover) or (not point and not hover and (math.abs(bx - dispW / 2) + math.abs(by - dispH / 2) > 6))
     TG.boxStroke.Thickness = point and 2 or 1
     TG.boxStroke.Transparency = (hover and not point) and 0.45 or 0
     TG.track.Text = point and "POINT" or (tgp and "AREA" or "")
@@ -3005,6 +3446,90 @@ function Fly.init(G)
     local slant = (tgtP - camP).Magnitude / AD.M
     TG.rng.Text = string.format("D %.2f km", slant / 1000)
     TG.alt.Text = string.format("ALT %d m", math.floor(pos.Y / AD.M + 0.5))
+    -- 战雷样子的那一层（TG.wt，12-02）：按屏幕摆；航向带（镜头看的真方位）、十字下面的距离（米）、左边一列
+    local Wp = TG.wt
+    if Wp then
+      if Wp.zoom then Wp.zoom(st.zoomS or 1) end
+      Wp.layout(vs)
+      Wp.rng.Text = string.format(G.L("%d 米", "%d m"), math.floor(slant + 0.5))
+      local lv2 = cam.CFrame.LookVector
+      local b = math.deg(math.atan2(lv2.X, -lv2.Z)) % 360
+      local k = Wp.tapeK
+      local ti, li = 0, 0
+      local hh = math.ceil((b - 13) / 2.5) * 2.5
+      while hh <= b + 13 and ti < #Wp.ticks do
+        ti += 1
+        local tk = Wp.ticks[ti]
+        local x = Wp.cx + (hh - b) * k
+        local major = math.abs(hh / 5 - math.floor(hh / 5 + 0.5)) < 1e-6
+        local len = (major and 0.022 or 0.012) * vs.Y
+        Wp.put(tk, x, Wp.tapeY + 0.018 * vs.Y + len / 2, len, 90)   -- 竖着的一道（同粗细、带光晕）
+        Wp.vis(tk, true)
+        if major and li < #Wp.labs then
+          li += 1
+          local lb = Wp.labs[li]
+          lb.Text = tostring(math.floor(hh % 360 + 0.5) % 360)
+          lb.Position = UDim2.fromOffset(x, Wp.tapeY)
+          lb.Visible = true
+        end
+        hh += 2.5
+      end
+      for i = ti + 1, #Wp.ticks do Wp.vis(Wp.ticks[i], false) end
+      for i = li + 1, #Wp.labs do Wp.labs[i].Visible = false end
+      -- 锁着一个目标：方框 + 内切圆 + 十字（截图「它看坦克是这样的」），里面的小十字、斜刻度、小方框收起；十字下面有车还没锁：同一个框、淡一点
+      local showTrk = point or hover
+      Wp.trk.Visible = showTrk
+      if showTrk then
+        Wp.trk.Position = UDim2.fromOffset(bx, by)
+        -- 方框跟着放大（W.ts0 已经按倍率乘过）；目标在画面里比它还大就撑开套住（最多屏高一半）
+        local tsz = Wp.ts0 or 0
+        if bsRaw then tsz = math.max(tsz, math.min(bsRaw * 1.3, vs.Y * 0.5)) end
+        tsz = math.floor(tsz + 0.5)
+        if Wp.trk.Size.X.Offset ~= tsz then Wp.trk.Size = UDim2.fromOffset(tsz, tsz) end
+        -- 12-02 晚用户「准心对准载具就多一个白色框 然后锁定就让白色框变红吧」：十字下面有车、还没锁 → 白框；锁上 → 同一个框变红（只改颜色）
+        local col = point and RGB(255, 62, 54) or RGB(242, 242, 240)
+        if Wp.trkStroke.Color ~= col then
+          Wp.trkStroke.Color, Wp.trkCircle.Color = col, col
+          Wp.trkV.BackgroundColor3, Wp.trkH.BackgroundColor3 = col, col
+        end
+        local tr = point and 0 or 0.08
+        Wp.trkStroke.Transparency, Wp.trkCircle.Transparency = tr, tr
+        Wp.trkV.BackgroundTransparency, Wp.trkH.BackgroundTransparency = tr, tr
+      end
+      for kk = 1, 4 do
+        Wp.vis(Wp.lines["in" .. kk], not point)
+        Wp.vis(Wp.lines["dg" .. kk], not point)
+      end
+      Wp.sq.Visible = not point
+      -- 下面框里的小十字：吊舱指着哪（左右 −150°～150°、上下 +10°～−90°）
+      local gm = Wp.gim
+      if gm and Wp.az then
+        local px = gm.x0 + clamp((Wp.az + 150) / 300, 0, 1) * (gm.x1 - gm.x0)
+        local py = gm.y0 + clamp((10 - Wp.el) / 100, 0, 1) * (gm.y1 - gm.y0)
+        local r0 = Wp.bmR or 8
+        Wp.put(Wp.lines.bc1, px, py, r0 * 2, 0)
+        Wp.put(Wp.lines.bc2, px, py, r0 * 2, 90)
+        Wp.dia.Position = UDim2.fromOffset(px, py)
+      end
+      local I = Wp.info
+      -- 选着的武器：「空对地  6  KD-88」这样（没选对地 / 对空的弹就空着）
+      local KL = { aam = G.L("空对空", "AAM"), agm = G.L("空对地", "AGM"), bomb = G.L("炸弹", "Bombs"), rkt = G.L("火箭弹", "Rockets") }
+      local kl = w and KL[w.kind]
+      if kl and wid then
+        local okN, nm = pcall(T, "aw." .. wid)
+        I.wpn.cap.Text = kl
+        I.wpn.val.Text = string.format("%d   %s", left(wid) or 0, okN and nm or wid)
+      else
+        I.wpn.cap.Text, I.wpn.val.Text = "", ""
+      end
+      local thr = st.thrE or st.thr or 0
+      if thr > 100.5 then I.thr.val.Text, I.thr.val.TextColor3 = G.L("加力", "WEP"), RGB(255, 84, 70)
+      else I.thr.val.Text, I.thr.val.TextColor3 = string.format("%d %%", math.floor(thr + 0.5)), RGB(242, 242, 240) end
+      I.spd.val.Text = string.format("%d km/h", math.floor((st.spd or 0) / AD.M * 3.6 + 0.5))
+      I.alt.val.Text = string.format(G.L("%d 米", "%d m"), math.floor(pos.Y / AD.M + 0.5))
+      I.flr.val.Text = tostring(st.flares or 0)
+      I.chf.val.Text = tostring(st.flares or 0)
+    end
     local lv = cam.CFrame.LookVector
     TG.north.Rotation = -90 - math.deg(math.atan2(lv.X, -lv.Z))
     -- 投出去的弹还在飞：TTI 按它离瞄准点多远、多快；没投就按现在投下去要飞多久
@@ -3091,6 +3616,7 @@ function Fly.init(G)
     -- 镜头转动
     if not G.mobile then UIS.MouseBehavior = Enum.MouseBehavior.LockCenter end
     local md = G.mouseDelta and G.mouseDelta(st.eo or st.uav) or UIS:GetMouseDelta()   -- 设置里的灵敏度、反转 Y（Settings.lua）
+    if G.mslFollowing and G.mslFollowing() then md = Vector2.zero end   -- 导弹视角：鼠标转镜头看弹，飞机照原来的航向飞
     -- 平板前视光电变焦：倍率越大鼠标越慢（准星在画面上走得一样快）
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
     if st.uav or st.eo then md = md / st.zoomS end
@@ -3171,10 +3697,22 @@ function Fly.init(G)
       -- 撞楼、撞舰岛：沿着速度方向打一条射线
       local stepV = st.vel * dt * 1.6
       if stepV.Magnitude > 0.5 and not st.ground then
-        local res = workspace:Raycast(st.cf.Position, stepV + stepV.Unit * d.L * 0.4, mapParams)
+        -- 坦克交战区四周看不见的墙（HoggarBuild「Bounds」里的 Bound：拦坦克的，碰撞开着、射线也打得到）飞机穿过去——
+        --   12-02 测试员：试飞 7 次有 2 次出生六七秒、平飞着就被判「撞到 …Bounds.Bound」坠毁。打到墙就从墙后面接着打（墙后面的楼照样撞）
+        local o, dv = st.cf.Position, stepV + stepV.Unit * d.L * 0.4
+        local res = nil
+        for _ = 1, 3 do
+          res = workspace:Raycast(o, dv, mapParams)
+          if not (res and res.Instance and res.Instance.Name == "Bound" and res.Instance.Parent and res.Instance.Parent.Name == "Bounds") then break end
+          local used = (res.Position - o).Magnitude + 5
+          if used >= dv.Magnitude then res = nil break end
+          o = o + dv.Unit * used
+          dv = dv.Unit * (dv.Magnitude - used)
+          res = nil
+        end
         if res and res.Normal.Y < 0.6 then
           local okN, nm = pcall(function() return res.Instance:GetFullName() end)
-          crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y))
+          crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y), { p = res.Position, n = res.Normal })
         end
       end
       -- 飞出作战区（±Map.PLAY，约 5 公里）：自动掉头（喷气机掉头半径七八百格）；再往外硬拦住（服务器在 Map.PLAY + 1200 以外不认）
@@ -3206,6 +3744,10 @@ function Fly.init(G)
           st.fmCF, st.fmVel = st.cf, st.vel
         end
       end
+    elseif st.crashed and st.wreckV and st.wreckV.wreck then   -- 自己撞了：跟着本机演的残骸（不定在服务器最后收到的位置上）
+      st.cf = st.wreckV.cf
+      local B = st.wreckV.wreck.body
+      if B then st.vel = B.v end
     else
       st.cf = st.em.Root.CFrame   -- 坐在后面：跟着服务器
     end
@@ -3219,11 +3761,11 @@ function Fly.init(G)
         local tq = math.clamp((st.thrE or st.thr or 0) / 100, 0, 1.3)
         local rough = (wae and wae.eng < 1 and wae.eng > 0) and (1 - wae.eng) or 0
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
-        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie)
+        st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.3   -- 12-02 晚用户「飞机发动机噪音太大」× 0.55，12-03 又说「飞机发动机太吵」再降到 0.3
       else
         local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
         st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = 0.7 + 0.4 * load
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3   -- 同上
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -3246,7 +3788,27 @@ function Fly.init(G)
     -- 按 L 跟踪自己的导弹（MslCam.lua，用户 11-27「l没法看导弹视角」）：那边每帧摆镜头，这一帧飞行镜头算完照旧还给它——
     --   两边都在每帧写镜头，谁后写谁赢：原来飞行镜头在 RenderStepped 里后写，跟踪导弹的镜头一闪就被盖掉
     local mslHold = (G.mslFollowing ~= nil and G.mslFollowing()) and { cam.CFrame, cam.FieldOfView } or nil
-    if st.eo then
+    if st.crashed and st.wreckV and st.wreckV.wreck then
+      -- 自己撞了：镜头跟着残骸（同阵亡镜头 DeathFx：在它后上方、顺着它往哪冲慢慢转），永远在地面以上；阵亡镜头接手时从这里接着
+      local f = st.wreckV.cf.Position
+      local vv = st.vel or V()
+      local flat = V(vv.X, 0, vv.Z)
+      if flat.Magnitude > 8 then st.crashHead = (st.crashHead or flat.Unit):Lerp(flat.Unit, math.min(1, dt * 1.5)) end
+      if not st.crashHead then
+        local lk = V(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z)
+        st.crashHead = (lk.Magnitude > 0.05) and lk.Unit or V(0, 0, -1)
+      end
+      local head = (st.crashHead.Magnitude > 1e-3) and st.crashHead.Unit or V(0, 0, -1)
+      local dist = math.max(d.L, (d.W or 0) * 0.7) * 0.9 + 22
+      local off = -head * dist + V(0, dist * 0.35 + 6, 0)
+      st.crashOff = st.crashOff and st.crashOff:Lerp(off, math.min(1, dt * 2)) or (cam.CFrame.Position - f)
+      local want = f + st.crashOff
+      local gy = (G.camGroundAt and G.camGroundAt(want.X, want.Z, want.Y)) or ground(want.X, want.Z)
+      if want.Y < gy + 3 then want = V(want.X, gy + 3, want.Z) end
+      local fy = (G.camGroundAt and G.camGroundAt(f.X, f.Z, f.Y)) or ground(f.X, f.Z)
+      local look = (f.Y < fy + 1) and V(f.X, fy + 1, f.Z) or f
+      cam.CFrame = CFrame.lookAt(want, look)
+    elseif st.eo then
       PD.camera()
     elseif st.uav and st.dcam == "nose" then
       -- 无人机前视光电（机头下面的光电球）：顺着鼠标想去的方向看（手机上就是机头方向），不画镜头抖动
@@ -3486,7 +4048,7 @@ function Fly.init(G)
       if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
         if tg then
           if not tg.mask then spot, sid = tg.p, tg.id end
-        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent then   -- 没开吊舱瞄准、锁着目标：吊舱 / 光电球对着锁着的那个照
+        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then   -- 没开吊舱瞄准、锁着目标（锁上了才照，12-02 晚）：吊舱 / 光电球对着锁着的那个照
           local eye = PD.eye()
           local to = st.lock.pos - eye
           if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
@@ -3672,12 +4234,18 @@ function Fly.init(G)
           st.lock = nil
         end
       end
+      -- 直升机不开吊舱：按 Y 锁的是大圈（导引头视场）里离准星最近的那辆（见上面 heliManual）；
+      --   12-03「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」：原来准星压上去（4° 以内）出白框，现在不画框，进了大圈就锁得上
+      st.agHover = nil
+      if heliManual(w) and not st.eo and not st.lock then st.agHover = pickTarget(w) end
       if not st.lock then
-        if not radarManual(w) then st.lock = pickTarget(w) end   -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑
+        -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
+        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
         st.lockT = 0
       end
     else
       st.lock, st.lockT = nil, 0
+      st.agHover = nil
     end
     -- 报给服务器（每秒 15 次）
     -- 热诱弹：按住 X（手机按住 X 键）每 0.3 秒放一组
@@ -3849,13 +4417,22 @@ function Fly.init(G)
         end
       end
       if not site then landMark.Visible, landText.Visible = false, false end
+      -- 直升机：准星下的那辆、还没锁——白框（WtFlight 画）
+      info.hover = nil
+      if st.agHover and not st.lock and st.agHover.em and st.agHover.em.Parent then
+        local hr = st.agHover.em:FindFirstChild("Root")
+        if hr then
+          local hp, hon = project(hr.CFrame.Position)
+          if hon then info.hover = hp end
+        end
+      end
       -- 锁定框
       if st.lock then
         local lp, lon = project(st.lock.pos)
         local locked = st.lockT >= (w.lockTime or 1)
         lockBox.Position, lockBox.Visible = lp, lon
         lockStroke.Color = locked and RGB(255, 80, 70) or HUD
-        lockBox.Size = locked and UDim2.fromOffset(38, 38) or UDim2.fromOffset(52, 52)
+        lockBox.Size = UDim2.fromOffset(44, 44)   -- 12-03「锁定框不要给我变大变小 保持那个大小」
         lockText.Position = lp + UDim2.fromOffset(0, 30)
         lockText.Visible = lon
         -- 距离：MWT 式界面写在准星左边（AirHud），这里只写锁定的状态；无人机照旧带距离
@@ -3912,7 +4489,10 @@ function Fly.init(G)
     -- MWT 式的界面（AirHud.lua）：有人开 / 坐的飞机都用；遥控无人机（战术平板）、光电吊舱的画面不用
     if not st.uav then dcs.Visible = false end
     warnText.Position = UDim2.new(0.5, 0, 0.5, st.uav and -130 or -172)   -- 告警：让开准星上方的武器名牌
-    if not st.uav and not st.eo and not st.bsight then
+    -- 自己撞了：平显、雷达屏、这边的字全收（原来定在撞上那一刻一动不动，像卡死了）
+    local crashedUi = st.crashed == true
+    if gui.Enabled == crashedUi then gui.Enabled = not crashedUi end
+    if not st.uav and not st.eo and not st.bsight and not crashedUi then
       if st.pilot then info.aim = aimRing.Visible and aimRing.Position or nil end   -- 准星由 AirHud 画（发光的细圈），这里的「◯」字收起来
       -- 战雷式鼠标瞄准的小圈（屏幕上鼠标想去的方向）：AirHud 画白色细圈
       info.maim = nil
@@ -3923,8 +4503,13 @@ function Fly.init(G)
       -- 战雷式机炮提前量圈（AirHud 的 LeadMark）：敌机的提前量点、距离
       info.lead, info.leadDist = nil, nil
       if st.lead and st.lead.lead and st.pilot then
-        local lp, lon = project(st.lead.lead)
-        if lon then info.lead, info.leadDist = lp, st.lead.dist end
+        -- 只给空中目标画（12-02 晚用户「不要那个黄色的小环」「准心ui太乱了」：对地面车也挂一个琥珀色小圈 + 距离，跟投弹圈、目标框挤在一起）
+        local tem = st.lead.em
+        local cat = tem and tem.Parent and tem:GetAttribute("Cat")
+        if cat == "air" or cat == "jet" or cat == "heli" then
+          local lp, lon = project(st.lead.lead)
+          if lon then info.lead, info.leadDist = lp, st.lead.dist end
+        end
       end
       aimRing.Visible = false
       if G.airHudStep then G.try_(G.airHudStep, st, info) end
@@ -3933,7 +4518,9 @@ function Fly.init(G)
       G.airHudOff()
     end
     -- 战雷式机载雷达屏（Radar.lua）：搜索 / 边扫边跟 / 近战扫描、单目标跟踪（st.rdLock，跟选的什么弹无关）
-    if G.radarStep then G.try_(G.radarStep, st, dt) end
+    if crashedUi then
+      if G.radarOff then G.radarOff() end
+    elseif G.radarStep then G.try_(G.radarStep, st, dt) end
     -- 战雷的轰炸瞄准镜画面、CCRP 目标点的方框和箭头（Bombsight.lua）
     if G.bsDraw then
       local s2 = { on = st.bsight == true, poi = (st.pilot and not st.crashed) and st.poi or nil, ccrp = st.ccrp, relT = st.ccrpRelT }

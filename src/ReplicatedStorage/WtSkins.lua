@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（共用）——涂装、贴花（用户 11-25「全部都做」⑯：战雷里每辆车能换涂装、贴战术号码和国徽）
 --   CAMO：零件拼的车（没导入原模型）直接按 base / dark / light 上色（VehModels.build 的 paint）；导入的原模型有自己的贴图，
 --     只能把贴图整体乘一个色调（SurfaceAppearance.Color）——tint 是那个色调（冬季这种要变白的，乘色调做不到，原模型上看着只是灰一点）

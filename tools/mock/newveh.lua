@@ -58,6 +58,7 @@ local function ride(key)
   T.runUntil(function() return P.alive and P.vehicle ~= nil end, 20)
   R.run(1.5)
   T.runUntil(function() return C.drive ~= nil end, 8)
+  T.runUntil(function() return not (C.aaRadarPower and C.aaRadarPower() == "boot") end, 10, 0.1)   -- 防空车：等开机预热完（12-02）
   local e = P.vehicle
   return e, e and e.def, C.drive
 end

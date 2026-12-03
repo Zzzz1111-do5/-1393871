@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——坦克炮的真实外弹道和火控计算（服务器、客户端共用）
 --   用户 11-22 晚（发来钢铁猛兽 M1A2 热像截图：M830 HEAT-T、1790 米，曳光弹在画面左上方）：
 --     「开镜开炮炮弹从左上方落下去，符合真实物理学和火控系统」
@@ -319,6 +321,64 @@ function B.aimFor(wid, xm, los, key)
   local a = B.ammo(wid, key)
   if not a then return 0, 0 end
   return B.superElev(a, xm, los)
+end
+
+-- 车上机枪的弹道（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：
+--   原来是一条直线、打 900 格（约 320 米）就到头，曳光半路就没了，也没有散布、不往下掉。现在照真弹：初速、空气阻力、重力，
+--   飞到打中东西、或者飞满 maxM 米为止（7.62 毫米 1500 米、12.7 / 14.5 毫米 2000 米，曳光一路画到底）。
+--   平射近似：顺着出膛方向走 s(t) = ln(1 + k·v0·t) / k 米（速度平方阻力，k 每米），竖直往下掉 ½·g·t²
+--   （7.62 毫米：300 米掉 0.9 米、600 米掉 4.5 米、1000 米掉 19 米）。散布 sp：最大偏角（度），两个均匀数相加，中间密边上稀。
+--   服务器、客户端用同一套：客户端随出散布先画曳光，散布发给服务器，服务器照同一条弹道判
+B.MG = {
+  coax = { v0 = 825, k = 9.0e-4, maxM = 1500, sp = 0.13 },   -- 7.62×54R / 7.62×51 并列机枪
+  pkt = { v0 = 825, k = 9.0e-4, maxM = 1500, sp = 0.13 },
+  hmg = { v0 = 860, k = 4.6e-4, maxM = 2000, sp = 0.16 },    -- 12.7 毫米（M2HB、NSVT、QJC-88）
+  kpvt = { v0 = 1000, k = 3.5e-4, maxM = 2000, sp = 0.16 },  -- 14.5 毫米
+}
+function B.mgSpec(wid, w)
+  local m = B.MG[wid]
+  if m then return m end
+  if type(w) == "table" and (w.snd == "mg127" or (w.dmg or 0) >= 36) then return B.MG.hmg end
+  return B.MG.coax
+end
+local DOWN = Vector3.new(0, -1, 0)
+-- 飞了 t 秒：在哪（格）、这一刻的速度（格 / 秒）
+function B.mgAt(p0, u, m, t)
+  local kv = m.k * m.v0
+  local s = math.log(1 + kv * t) / m.k * S
+  local v = m.v0 / (1 + kv * t) * S
+  return p0 + u * s + DOWN * (0.5 * B.G * t * t), u * v + DOWN * (B.G * t)
+end
+function B.mgTmax(m) return (math.exp(m.k * m.maxM) - 1) / (m.k * m.v0) end
+-- 顺着弹道一段一段打射线（cast(起点, 位移) → 射线结果或 nil；前面几段短、越往后越长，弦和弧差不到半格）：
+--   返回 打中的结果（没打中 nil）、飞到那里用了几秒、终点
+function B.mgArc(p0, u, m, cast)
+  local tMax = B.mgTmax(m)
+  local t0, a, dt = 0, p0, 0.12
+  while t0 < tMax - 1e-4 do
+    local t1 = math.min(tMax, t0 + dt)
+    local b = B.mgAt(p0, u, m, t1)
+    local d = b - a
+    local res = cast(a, d)
+    if res then
+      local L = d.Magnitude
+      local f = (L > 1e-3) and math.clamp((res.Position - a).Magnitude / L, 0, 1) or 0
+      return res, t0 + (t1 - t0) * f, res.Position
+    end
+    a, t0 = b, t1
+    dt = math.min(dt * 1.5, 0.4)
+  end
+  return nil, tMax, a
+end
+-- 散布：两个小角度（弧度：枪管坐标里的左右、上下）；B.mgDir 把它加到出膛方向上
+function B.mgSpread(m, rnd)
+  rnd = rnd or math.random
+  local s = math.rad(m.sp)
+  return (rnd() + rnd() - 1) * s, (rnd() + rnd() - 1) * s
+end
+function B.mgDir(dir, ex, ey)
+  if (ex == 0 and ey == 0) or dir.Magnitude < 1e-6 then return dir.Unit end
+  return (CFrame.lookAt(Vector3.zero, dir) * CFrame.Angles(ey, ex, 0)).LookVector
 end
 
 return B

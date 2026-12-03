@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——坦克炮长瞄准镜里画的东西、车长望远镜（用户 11-27：「坦克的开镜你直接去按照战雷的做」+ 截图「这个样子」、
 --   「然后再做一个望远镜」；11-26：「照真镜子重画」）。Drive.lua 建它、每帧调；分划的数和算法在 ReplicatedStorage/SightDefs.lua。
 --   · 全屏，不套圆形目镜；分划是细线（白天黑色），尺寸按密位、跟着倍率缩放（每密位多少像素 = 屏幕半高 ÷ tan(半视场) × 一密位的弧度）
@@ -58,7 +60,13 @@ function GunSight.new(G, sightFrame, gui)
         f.Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), w)
         f.Rotation = math.deg(math.atan2(dy, dx))
       end
-      f.Position = UD2(0.5, math.floor((x1 + x2) / 2 + 0.5), 0.5, math.floor((y1 + y2) / 2 + 0.5))
+      local px, py = math.floor((x1 + x2) / 2 + 0.5), math.floor((y1 + y2) / 2 + 0.5)
+      -- 一像素（奇数宽）的横线 / 竖线：中心挪半个像素，正好压在一排像素上——不然糊成两排半透明的、看着又粗又虚
+      --   （12-02 用户：防空镜「而且线条一点也不细」）
+      if f.Rotation == 0 and (w % 2) == 1 then
+        if math.abs(dx) < 0.01 then px += 0.5 else py += 0.5 end
+      end
+      f.Position = UD2(0.5, px, 0.5, py)
       f.BackgroundColor3 = c.col
       f.BackgroundTransparency = c.tr
       f.Visible = true
@@ -109,8 +117,6 @@ function GunSight.new(G, sightFrame, gui)
   --   做法：一层层圆角矩形的描边（UIStroke 画在框外面），从清楚区的边往外一圈比一圈不透明（S 形曲线，看不出一道道环）；
   --   最外一圈描得很粗、纯黑，盖到屏幕边和四个角。窗口大小变了才重排。分划、读数的 ZIndex 在它上面（压着黑边的那截分划线跟着隐进黑里）
   --   进镜对焦（从糊到清楚 0.28 秒）、开炮那一下画面一糊（炮口冲击、镜子震）照旧
-  local NVIG = 22
-  local VIG = {}
   local function vigRing(tr, name)
     local f = Instance.new("Frame")
     f.Name = name or "Vig"
@@ -128,30 +134,85 @@ function GunSight.new(G, sightFrame, gui)
     sk.Parent = f
     return { f = f, s = sk, c = cr }
   end
-  for i = 1, NVIG do
-    local u = (i - 0.5) / NVIG   -- 0 清楚区的边 → 1 渐变带最外
-    VIG[i] = vigRing(1 - 0.97 * (u * u * (3 - 2 * u)) ^ 1.15)
+  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
+  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
+  -- 12-02 晚又说「改成圆形边框」：坦克瞄准镜也用圆的（中间一个圆的清楚区，边上一圈渐暗，外面全黑——像目镜），同防空镜那套圆环；
+  --   圆环两两重叠一倍宽（每一点都被相邻两圈盖住，各取一半的不透明度）：原来一圈挨一圈，抗锯齿在圈和圈之间留下细亮缝、看得出台阶
+  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
+  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
+  -- 12-03 用户（发了这一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回这一套（四边渐黑、圆角矩形那样的暗角）；
+  --   防空镜照旧用下面的圆框
+  local VIGE = {}
+  for i, rot in ipairs({ 0, 180, 90, 270 }) do   -- 左、右、上、下：渐变的 0 端在屏幕边上
+    local f = Instance.new("Frame")
+    f.Name = "VigG"
+    f.BackgroundColor3 = Color3.new(0, 0, 0)
+    f.BorderSizePixel = 0
+    f.ZIndex = 5
+    f.Parent = root
+    local g = Instance.new("UIGradient")
+    g.Rotation = rot
+    local kp = {}
+    for k = 0, 12 do
+      local x = k / 12   -- 0 屏幕边 → 1 清楚区的边
+      local op
+      if x <= 0.07 then op = 1
+      else
+        local u = 1 - (x - 0.07) / 0.93
+        op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15
+      end
+      kp[#kp + 1] = NumberSequenceKeypoint.new(x, 1 - op)
+    end
+    g.Transparency = NumberSequence.new(kp)
+    g.Parent = f
+    VIGE[i] = f
   end
-  local vigEdge = vigRing(0, "VigEdge")
+  -- 防空镜：圆形渐暗（12-03 用户「aa车那个也没有渐变现在 而且镜子太小了」，问了：清楚区和绿色圆圈都要大）。
+  --   原来 48 圈一圈挨一圈（各自的内沿、外沿都露着，抗锯齿在真机上留一道道细圈）→ 改成一圈套一圈：每一圈都从自己的内沿一直伸到
+  --   外面纯黑那一圈底下，只露出一条内沿；相邻两圈的不透明度差很小（每圈自己只加一点黑），叠出来是平滑的圆形渐暗
+  local NVIG_R = 28
+  local VIGR = {}
+  local function vigTot(k) local u = k / NVIG_R return 0.95 * (u * u * (3 - 2 * u)) ^ 1.1 end   -- 叠到第 k 圈总共多黑（S 形）
+  for i = 1, NVIG_R do
+    local a = 1 - (1 - vigTot(i)) / (1 - vigTot(i - 1))   -- 这一圈自己的不透明度
+    local r = vigRing(1 - a, "VigR")
+    r.f.Visible = false
+    VIGR[i] = r
+  end
+  local vigOut = vigRing(0, "VigOut")   -- 圆外面全黑（盖到屏幕边、四个角）
+  vigOut.f.ZIndex = 5
+  vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp)
-    local sig = vp.X .. "x" .. vp.Y
+  local function layoutVig(vp, round)   -- round：防空镜（圆框，只有四个角黑）；不是：坦克镜（四边渐黑）
+    local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
     if sig == vigSig then return end
     vigSig = sig
-    local H = vp.Y
-    local band, edge, rc = H * 0.2, H * 0.015, H * 0.18   -- 渐变带宽、贴边纯黑那一道、清楚区的圆角
-    local inset = band + edge
-    local wc, hc = math.max(vp.X - 2 * inset, 2), math.max(H - 2 * inset, 2)
-    local step = band / NVIG
-    for i, v in ipairs(VIG) do
-      local k = (i - 1) * step
-      v.f.Size = UDim2.fromOffset(wc + 2 * k, hc + 2 * k)
-      v.c.CornerRadius = UDim.new(0, rc + k)
-      v.s.Thickness = step
+    for _, f in ipairs(VIGE) do f.Visible = not round end
+    if not round then   -- 坦克镜：四边渐黑（12-03 退回）
+      for _, v in ipairs(VIGR) do v.f.Visible = false end
+      vigOut.f.Visible = false
+      local H = vp.Y
+      local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（渐变 0.2 屏高 + 贴边纯黑一道）
+      VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
+      VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
+      VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
+      VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
+      return
     end
-    vigEdge.f.Size = UDim2.fromOffset(wc + 2 * band, hc + 2 * band)
-    vigEdge.c.CornerRadius = UDim.new(0, rc + band)
-    vigEdge.s.Thickness = math.max(vp.X, H)
+    -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
+    local R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
+    local r0 = math.min(vp.Y * 0.45, R * 0.6)
+    for i, v in ipairs(VIGR) do
+      local rin = r0 + (R - r0) * (i - 1) / NVIG_R   -- 第 i 圈的内沿
+      v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
+      v.c.CornerRadius = UDim.new(0.5, 0)
+      v.s.Thickness = R - rin + 3   -- 往外伸到黑框底下 3 像素
+      v.f.Visible = true
+    end
+    vigOut.f.Size = UDim2.fromOffset(2 * R, 2 * R)
+    vigOut.c.CornerRadius = UDim.new(0.5, 0)
+    vigOut.s.Thickness = math.max(vp.X, vp.Y)
+    vigOut.f.Visible = true
   end
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
@@ -203,7 +264,41 @@ function GunSight.new(G, sightFrame, gui)
   readyS.Thickness = 1.5
   readyS.Parent = readyB
 
+  local AA_GREEN = RGB(70, 206, 98)   -- 防空瞄准镜的航向带（同防空火控的绿）
   local cur = { fam = nil, famName = nil, mode = "day", col = RGB(14, 14, 14), tr = 0, sig = nil, setMsg = nil, setT = -99, lastR = nil }
+  do   -- 防空瞄准镜的大圆圈（12-02 用户「它是圆形 非常细的线 清晰的线」）：和十字同心、一像素的绿线（UIStroke 描的圆，边缘干净）
+    local f = Instance.new("Frame")
+    f.Name = "AaRing"
+    f.BackgroundTransparency = 1
+    f.AnchorPoint = V2(0.5, 0.5)
+    f.Position = UDim2.fromScale(0.5, 0.5)
+    f.ZIndex = 6
+    f.Visible = false
+    f.Parent = root
+    local cr = Instance.new("UICorner")
+    cr.CornerRadius = UDim.new(0.5, 0)
+    cr.Parent = f
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness = AA_GREEN, 1
+    sk.Parent = f
+    cur.ring = f
+    -- 中间那个白色小圈：鼠标指的地方（12-02 用户「那个圆环不是提前量 是我的鼠标」）——镜头跟着鼠标，所以就在正中；一像素白线
+    local mf = Instance.new("Frame")
+    mf.Name = "AaMouse"
+    mf.BackgroundTransparency = 1
+    mf.AnchorPoint = V2(0.5, 0.5)
+    mf.Position = UDim2.fromScale(0.5, 0.5)
+    mf.ZIndex = 7
+    mf.Visible = false
+    mf.Parent = root
+    local mc = Instance.new("UICorner")
+    mc.CornerRadius = UDim.new(0.5, 0)
+    mc.Parent = mf
+    local ms = Instance.new("UIStroke")
+    ms.Color, ms.Thickness = RGB(244, 244, 242), 1
+    ms.Parent = mf
+    cur.mouse = mf
+  end
   o.cur = cur
   local COL = {
     day = RGB(14, 14, 14), nv = RGB(10, 18, 10), ir = RGB(206, 236, 206), whot = RGB(238, 238, 238), bhot = RGB(14, 14, 14),
@@ -214,7 +309,7 @@ function GunSight.new(G, sightFrame, gui)
   --   m 光电模式（day / nv / ir / whot / bhot），kit WtOptics.kit 的结果，st 正在开的车（retNight、retLvl、symLvl）
   function o.mode(m, kit, st)
     local tk = st and st.em and st.em:GetAttribute("TreeKey")
-    local name, fam = SD.familyOf(kit, st and st.d and st.d.id, tk)
+    local name, fam = SD.familyOf(kit, st and st.d and st.d.id, tk, st and st.d and st.d.cat)
     cur.famName, cur.fam, cur.mode, cur.kit = name, fam, m, kit
     cur.night = (G.isNight and G.isNight()) and true or false
     cur.east = kit and kit.east == true
@@ -224,6 +319,10 @@ function GunSight.new(G, sightFrame, gui)
     cur.tr = ({ 0, 0.25, 0.5, 0.75 })[((st and st.retLvl) or 0) + 1] or 0
     cur.symTr = ({ 0, 0.3, 0.6, 1 })[((st and st.symLvl) or 0) + 1] or 0
     for _, c in ipairs({ RC, DC, HC, MC }) do c.col, c.tr = col, cur.tr end
+    if fam and fam.aa then   -- 防空瞄准镜：顶上航向带是绿的；十字、刻度是深灰的细线（截图）
+      HC.col, MC.col = AA_GREEN, AA_GREEN
+      if col == COL.day then RC.col = RGB(30, 30, 30) end
+    end
     for _, t in ipairs({ rangeT, ammoT, statT, setT }) do t.TextColor3, t.TextTransparency = col, cur.symTr end
     readyS.Color, readyS.Transparency = col, cur.symTr
     readyB.BackgroundColor3 = col
@@ -351,9 +450,41 @@ function GunSight.new(G, sightFrame, gui)
     end
   end
 
+  -- 防空瞄准镜（SightDefs aa，12-02 用户「防空车开镜是这样的」）：横线、竖线铺满全屏、从中心穿过不留空；横线上每 4 密位一格、
+  --   每 8 密位写数（写在线上面），刻度上下都出头、写数的那根长一点。截图上这把尺子是电子分划、按屏幕大小画的（换倍率不缩放）：
+  --   ±32 一共占屏幕高的 0.53，每格（4）0.033 屏高
+  local function drawAa(c, P, L)
+    local H = P.vp.Y
+    c.line(-P.hw - 4, 0, P.hw + 4, 0)
+    c.line(0, -P.hh - 4, 0, P.hh + 4)
+    local u = H * 0.033 / L.step   -- 一个单位多少像素
+    local lenL, lenS = math.max(H * 0.022, 7), math.max(H * 0.014, 4)
+    local ts = math.max(9, math.floor(H * 0.0135))   -- 刻度上的数小小的（截图上约 0.012 屏高）
+    local k = L.step
+    while k <= L.ext + 1e-6 do
+      local x = k * u
+      if x > P.hw then break end
+      local lab = (k % L.label) == 0
+      local len = lab and lenL or lenS
+      for s = -1, 1, 2 do
+        c.line(s * x, -len, s * x, len)
+        if lab then c.text(s * x, -lenL - math.max(H * 0.014, 8), tostring(k), ts) end
+      end
+      k += L.step
+    end
+  end
+
   local function drawReticle(fam, P, info)
     RC.begin()
-    if fam then
+    local isAa = fam ~= nil and fam.aa == true
+    cur.ring.Visible, cur.mouse.Visible = isAa, isAa
+    if isAa then
+      drawAa(RC, P, fam.lat)
+      local d = math.floor(P.vp.Y * 0.6 + 0.5)   -- 截图上圆的半径约 0.215 屏高；12-03「镜子太小了」放大到直径 0.6 屏高
+      cur.ring.Size = UDim2.fromOffset(d, d)
+      local md = math.floor(P.vp.Y * 0.038 + 0.5)   -- 截图上小圈约 0.04 屏高
+      cur.mouse.Size = UDim2.fromOffset(md, md)
+    elseif fam then
       local classic = fam.ladder ~= nil
       drawLat(RC, P, fam.lat, classic)
       drawCenter(RC, P, fam)
@@ -426,7 +557,7 @@ function GunSight.new(G, sightFrame, gui)
     if nightNow ~= cur.night and cur.kit then o.mode(cur.mode, cur.kit, st) end
     local fov = cam.FieldOfView
     local P = geom(fov, fam.unit)
-    layoutVig(P.vp)
+    layoutVig(P.vp, fam.aa == true)
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
@@ -490,12 +621,13 @@ function GunSight.new(G, sightFrame, gui)
     rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible = digital and info.am ~= nil, digital and info.am ~= nil, digital and info.am ~= nil, digital
     if digital and info.am then
       local f = info.fcs or {}
-      rangeT.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("BS %04d", info.bs or 0))
+      -- 12-02 晚（「中间的分划和字」太丑）：只写四位数（没测距时是战斗装定距离，写淡一点），不再前面加「BS」
+      rangeT.Text = f.R and ((f.lrf == "FIRST" and "F " or "") .. string.format("%04d", f.R)) or (f.noRet and "----" or string.format("%04d", info.bs or 0))
+      rangeT.TextTransparency = f.R and cur.symTr or math.min(1, cur.symTr + 0.45)
       rangeT.Position = UD2(0.5, 0, 0.5, yb)
       ammoT.Text = info.am.sym or ""
       ammoT.Position = UD2(0.5, -120 * s, 0.5, yb)
-      readyB.Position = UD2(0.5, 96 * s, 0.5, yb)
-      readyB.BackgroundTransparency = info.ready and cur.symTr or 1
+      readyB.Visible = false   -- 待发的小黑方块不画了（12-02 晚）：待没待发看下面弹药栏
       statT.Text = info.status or ""
       statT.Position = UD2(0.5, 0, 0.5, yb - 26 * s)
     elseif digital then

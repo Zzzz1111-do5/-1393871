@@ -1,4 +1,5 @@
 --!native
+--!optimize 2
 -- 全面大战场地图「阿哈加尔」（ReplicatedStorage.MapHoggar，地图 id "hoggar"）：撒哈拉的沙丘海。纯数学，服务器、客户端算出来一样
 --   第三版（12-01 夜）。用户：「你就把这个地形当成8x8平方公里 然后 复制套用得了」「总之在能渲染非常远的基础上我不想看到任何棱角」
 --   「两边交战的地图我觉得也是从简 但是地形多变然后有点可以交互的仙人掌和枯木就行 以及像战雷那样你从sketch找一些大石头放上去
@@ -86,8 +87,9 @@ local function rng(seed)
 end
 
 ---------------------------------------------------------------- 高度（整张图一张面：沙丘地块）
-local natural = HT.natural
-local function heightAt(x, z) return natural(x, z, 0) end
+-- 同 HT.natural(x, z, 0)（地块最低处 + 沙丘高）：直接调沙丘的取高函数（12-02：每次取地形高度少一层函数）
+local DTh, HBASE = HT.DT.h, HT.PLAIN
+local function heightAt(x, z) return HBASE + DTh(x, z, 0) end
 function Map.height(x, z) return heightAt(x, z), 1e9 end
 function Map.ground(x, z) return heightAt(x, z) end
 function Map.groundAir(x, z) return heightAt(x, z) end
@@ -371,12 +373,50 @@ Map.ROCK_N = #ROCKS
 -- 寻路、视线：石头挡路、挡视线（房子没有了）
 function Map.navBlocked(x, z) return rockAt(x, z, 10) ~= nil end
 function Map.segBlocked(ax, az, bx, bz, pad)
+  -- 原来：沿线每 10 格取一个点（t = k / n），每个点问一次 rockAt。12-02 卡顿排查（服务器上电脑车寻路每步都问，服务器脚本里最热的一处）：
+  --   等价的算法——先把线段范围里（加上 pad 和石头最大占地 60，同 rockAt 找的范围）格子里的石头挑出来（通常一两块，没有就不挡），
+  --   每块石头只看离它最近的那两三个取样点（同样的取样点、同样的比法：点到线上的距离平方随 t 是开口向上的抛物线，最近的取样点就在投影两边）。
+  --   占地半径不超过 60 的石头（rockAt 按这个找）这样算和原来逐点问一模一样；碰到更大的、或者线段太长（范围超过 64 格），照旧逐点问
+  pad = pad or 8
   local dx, dz = bx - ax, bz - az
   local L = sqrt(dx * dx + dz * dz)
   local n = max(1, floor(L / 10))
-  for q = 0, n do
-    local t = q / n
-    if rockAt(ax + dx * t, az + dz * t, pad or 8) then return true end
+  local m = pad + 60
+  local g0, g1 = floor((min(ax, bx) - m) / QCELL), floor((max(ax, bx) + m) / QCELL)
+  local h0, h1 = floor((min(az, bz) - m) / QCELL), floor((max(az, bz) + m) / QCELL)
+  local function sampled()   -- 原来的逐点问
+    for q = 0, n do
+      local t = q / n
+      if rockAt(ax + dx * t, az + dz * t, pad) then return true end
+    end
+    return false
+  end
+  if (g1 - g0 + 1) * (h1 - h0 + 1) > 64 then return sampled() end
+  local LL = L * L
+  -- 取样点都在线段的外框里：外框四边各放 rr（再多一点点，盖住浮点误差）都框不住的石头，x 或 z 上就差了 rr 以上，哪个取样点都碰不到它——
+  --   不用找最近的点（12-02：扫的格子比线段宽 60 多格，扫到的石头大多在框外）
+  local x0, x1, z0, z1 = min(ax, bx) - 1e-6, max(ax, bx) + 1e-6, min(az, bz) - 1e-6, max(az, bz) + 1e-6
+  for gx = g0, g1 do
+    for gz = h0, h1 do
+      local l = qgrid[qkey(gx, gz)]
+      if l then
+        for _, q in ipairs(l) do
+          -- 占地半径超过 60 的大石头：rockAt 按 60 找，贴边的取样点会漏看它——照原来逐点问，结果才一样
+          if q.r > 60 then return sampled() end
+          local rr = q.r + pad
+          local qx, qz = q.x, q.z
+          if qx > x0 - rr and qx < x1 + rr and qz > z0 - rr and qz < z1 + rr then
+            local kc = (LL > 1e-12) and floor(((qx - ax) * dx + (qz - az) * dz) / LL * n) or 0
+            if kc < 0 then kc = 0 elseif kc > n then kc = n end
+            for k = max(0, kc - 1), min(n, kc + 2) do
+              local t = k / n
+              local ex, ez = ax + dx * t - qx, az + dz * t - qz
+              if ex * ex + ez * ez < rr * rr then return true end
+            end
+          end
+        end
+      end
+    end
   end
   return false
 end

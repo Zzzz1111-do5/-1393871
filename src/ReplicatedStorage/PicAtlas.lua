@@ -1,3 +1,4 @@
+--!optimize 2
 -- 自动生成（tools/models/picatlas.py），别手改：界面图的图集位置表（用户 11-30「进了游戏，那个科技树里面载具图片显示不出来」）——
 --   models/ui/picatlas.glb 的 N_uiatlas<张>__Body 各贴着一张图集（导入时上传成普通图片）；客户端 HudArt.lua 导入了就用
 --   ImageLabel.Image = 那张的贴图、ImageRectOffset = (x, y)、ImageRectSize = (w, h) 显示，不用 EditableImage

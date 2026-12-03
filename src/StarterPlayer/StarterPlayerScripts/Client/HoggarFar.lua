@@ -1,4 +1,5 @@
 --!native
+--!optimize 2
 -- 全面大战场（客户端）——阿哈加尔 65 × 65 公里的远处地形：坦克战场那一块（HoggarTerrain.CORE）是服务器写的体素，外面全是这里按同一个函数拼的地形
 --   用户 12-01：「在飞机交战的区域 非常大的区域内 我永远看不到地图的边界」「整个做到65kmx65km」；
 --   12-01 截图（三千米高空）：远处全是一块块平的色块、块之间漏出天——原来用客户端的可改网格（EditableMesh）建远处地形，
@@ -67,7 +68,8 @@ function HoggarFar.init(G)
   local VOX_D, VOX_D_GROUND = 3000, 7000   -- 体素那一块里拼替身：这一圈的内圈离镜头至少多远（飞着 / 镜头贴地）
   -- 开着流式加载（12-01 用户「把流逝加载开开 然后范围调大」：最小半径 2048 格、目标 8192 格）：体素地形也是一片片送来的，
   --   最小半径外面的那一圈可能还没到——替身从更近的地方就垫上（体素到了盖住它，没到的时候不露窟窿）
-  if G.streaming then VOX_D, VOX_D_GROUND = 1500, 2500 end
+  -- （12-02 起不再因为开着流式加载就提前到 1500 / 2500：没送到的块按块单独照真高度垫了（voxProbe），
+  --   提前垫只会在体素底下多压一大片零件、白画一层）
   -- 测试台（workspace 属性 FarMeshCfg = "圈数,半边格数[,远场半边格数]"）：调小了跑得快
   do
     local cfg = workspace:GetAttribute("FarMeshCfg")
@@ -125,7 +127,21 @@ function HoggarFar.init(G)
   local DUNE1 = nil   -- 这张图的沙丘地块从离中心多远起是「纯」的（HoggarTerrain.DUNE1；没有的图 nil）
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
-
+  -- 远处的沙色和近处统一（12-02 用户「远处的沙地和近处的颜色不一样」「我想看到颜色统一」，发了截图：近处金黄、远处一片发白）：
+  --   近处是体素地形，Settings.lua 的「交战区沙色」默认把体素沙子压深压黄一档（−20，用户 12-01、12-02 两回说交战区发白）；远处零件原来照原色、
+  --   零件的沙子材质本来就画得比体素淡——截图上近处约 (232, 172, 82)、四五公里外约 (240, 205, 145)（其中一成多是距离雾）。
+  --   远处零件的沙色按 FAR_K 压到和近处一样的金黄；「交战区沙色」调了，远处按同样的比例跟着变（默认 −20 时正好是 FAR_K）。
+  --   设置改了：顶点颜色缓存清掉、整片按新颜色慢慢重上一遍（同太阳转了）
+  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
+  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  local FAR_K = { 0.85, 0.745, 0.545 }
+  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  local function sandS() return tonumber(G.sandToneS) or -0.2 end
+  local function sandFar(c)
+    local r1, g1, b1 = toneK(sandS())
+    local r0, g0, b0 = toneK(-0.2)
+    return { math.clamp(c[1] * FAR_K[1] * r1 / r0, 0, 1), math.clamp(c[2] * FAR_K[2] * g1 / g0, 0, 1), math.clamp(c[3] * FAR_K[3] * b1 / b0, 0, 1) }
+  end
   local function say(msg)
     if st.errs > 3 then return end
     st.errs += 1
@@ -311,13 +327,19 @@ function HoggarFar.init(G)
   end
   local function setW(p, big, cf, t, h, l)
     h, l = max(h, 0.05), max(l, 0.05)
+    -- 大小一样就不写（12-02：重拼的格子大多几何没变，原来每块照写一遍）
     if big then
       local sy, sz = min(h, 2048), min(l, 2048)
-      p.Size = V(min(t, 2048), sy, sz)
+      local size = V(min(t, 2048), sy, sz)
+      if p.Size ~= size then p.Size = size end
       local m = p:FindFirstChildOfClass("SpecialMesh")
-      if m then m.Scale = V(1, h / sy, l / sz) end
+      if m then
+        local sc = V(1, h / sy, l / sz)
+        if m.Scale ~= sc then m.Scale = sc end
+      end
     else
-      p.Size = V(t, min(h, 2048), min(l, 2048))
+      local size = V(t, min(h, 2048), min(l, 2048))
+      if p.Size ~= size then p.Size = size end
     end
     moveL[#moveL + 1] = p
     moveCF[#moveCF + 1] = cf
@@ -433,6 +455,21 @@ function HoggarFar.init(G)
     cell.h = nil
     cell.shSeq = st.shadeSeq
     cell.built = true
+  end
+  -- 远场的板只重新上色（太阳挪了；同 cellRecolor）：板的斜面（farPlane，同一版远场记着的）没变，只按新的太阳算颜色
+  local function cellRecolorFar(cell)
+    local hc, sx, sz = farPlane(cell)
+    local i, k = cell.i, cell.k
+    local nrm = V(-sx, 1, -sz).Unit
+    local v00, v10, v01, v11 = vtx(FL, i, k), vtx(FL, i + 1, k), vtx(FL, i, k + 1), vtx(FL, i + 1, k + 1)
+    local gk = shadeK(nrm, v00.gx + v10.gx + v01.gx + v11.gx, v00.gz + v10.gz + v01.gz + v11.gz, 4)
+    local col = Color3.new(min(1, (v00.r + v10.r + v01.r + v11.r) * 0.25 * gk), min(1, (v00.g + v10.g + v01.g + v11.g) * 0.25 * gk),
+      min(1, (v00.b + v10.b + v01.b + v11.b) * 0.25 * gk))
+    local p = cell.w[1]
+    if p.Color ~= col then p.Color = col end
+    cell.shSeq = st.shadeSeq
+    st.recolors = (st.recolors or 0) + 1
+    local _ = hc
   end
 
   ---------------------------------------------------------------- 接缝：细圈外沿上的顶点落到粗一圈的面上
@@ -571,11 +608,40 @@ function HoggarFar.init(G)
     cell.shSeq = st.shadeSeq
     cell.built = true
   end
+  -- 只重新上色（12-02 卡顿排查：太阳每转过 4° 左右——游戏里十几二十秒——两千多个格子原来整格重拼一遍：重算三角形、改尺寸、挪位置，
+  --   几何一点没变）：用拼的时候记下的最终高度（沉过、对过缝的 cell.h）和对角线（cell.d）按同样的办法算两片三角形的颜色，只改颜色
+  local function cellRecolor(cell)
+    local L = cell.L
+    local c = lv[L].c
+    local i, k = cell.i, cell.k
+    local v00, v10, v01, v11 = vtx(L, i, k), vtx(L, i + 1, k), vtx(L, i, k + 1), vtx(L, i + 1, k + 1)
+    local hh = cell.h
+    local x0, z0 = i * c, k * c
+    local x1, z1 = x0 + c, z0 + c
+    local p00, p10, p01, p11 = V(x0, hh[1], z0), V(x1, hh[2], z0), V(x0, hh[3], z1), V(x1, hh[4], z1)
+    local ca, cb
+    if cell.d == 0 then
+      ca, cb = triColor(v00, v10, v11, p00, p10, p11), triColor(v00, v11, v01, p00, p11, p01)
+    else
+      ca, cb = triColor(v00, v10, v01, p00, p10, p01), triColor(v10, v11, v01, p10, p11, p01)
+    end
+    local w = cell.w
+    for j = 1, 4 do
+      local p = w[j]
+      local col = (j <= 2) and ca or cb
+      if p.Color ~= col then p.Color = col end
+    end
+    cell.shSeq = st.shadeSeq
+    st.recolors = (st.recolors or 0) + 1   -- 测试用
+  end
 
   ---------------------------------------------------------------- 排活
-  local function enqueue(cell)
+  -- recol：只要重新上色（太阳挪了，几何一点没变）——work 里走 cellRecolor，不整格重拼；别的原因排的（要整格拼）把它清掉
+  local function enqueue(cell, recol)
+    if not recol then cell.recol = nil end
     if cell.queued then return end
     cell.queued = true
+    if recol then cell.recol = true end
     local q = st.queue
     q[#q + 1] = cell
     st.sorted = false
@@ -587,23 +653,313 @@ function HoggarFar.init(G)
     local dz = (cell.k + 0.5) * c - P.Z
     return dx * dx + dz * dz
   end
+  -- 等着收的格子单独记一张表（12-02 卡顿排查：原来 reap 每帧把七圈加远场全部格子——六千来个——翻一遍找它们，飞着几乎一直有等着收的）
+  local dyingSet = {}
   local function kill(cell)
     if not cell.dying then
       cell.dying = now()
       st.nDying += 1
+      dyingSet[cell] = true
     end
   end
 
   -- 这一圈现在该有哪些格子：和已有的比，多的排上、少的等新的拼好了再收
   --   mb：这一格在这一圈最外面一排的哪几边（西 1、东 2、北 4、南 8；0 不在最外面一排）——外沿上的顶点要落到粗一圈的面上（cellBuild），
   --   圈挪了以后原来在最外面的不在了、新到最外面的都要重拼；force：整个重排（粗圈哪些格子沉下去可能变了），最外面一排都重拼
+  -- 服务器后台写体素地形时（地点文件没烘焙：workspace 属性 TerrainBusy）哪些 256 格的块已经写好了——客户端自己读一两个体素看，不用服务器发
+  --   （12-02 用户「开飞机我会看见地图区块没加载出来」）：原来写的时候整片体素区底下垫一层「沉下去」的替身，没写到的块看着就是一块块凹坑；
+  --   现在没写到的块按远处地形的真高度画（和外面接成一整片），写好了的块才让给体素（只在离得远、体素可能不画时垫沉下去的替身）
+  local VCH = 256
+  local voxOK = {}          -- [块号] = true：这一块的体素写好了
+  local voxTodo = nil       -- 还没写好的块（一轮轮探）
+  local voxIdx, voxNew = 1, 0
+  local voxHave, voxHaveIdx = {}, 1   -- 写好了的块（开着流式加载时一轮轮复查：内存紧了 Roblox 会把远处的卸掉）
+  local inHave = {}   -- [块号] = true：在 voxHave 里（被镜头附近那一轮先查出卸了的，条目留着，轮到它时再删；又到了不重复加）
+  local inTodo = {}   -- [块号] = true：在 voxTodo 里（镜头附近那一轮先认出到了的，条目留着，voxStep 轮到它时再删；卸了不重复加）
+  local nearOff, nearR, nearIdx = {}, -1, 1   -- 镜头附近先查的块偏移（由近到远）、按多大的半径排的、查到第几个
+  local nearCache = {}   -- [半径] = 排好的偏移表
+  local function vkey(cx, cz) return (cx + 4096) * 8192 + (cz + 4096) end
+  local AIR = Enum.Material.Air
+  local TERR = nil
+  -- 读一小条体素（pcall 直接调它：每探一块不再现建一个闭包——开着流式加载时一帧要探十几块）。
+  --   从地面往下读 20 格（12-02）：原来只读地面附近几格，那里被炮弹、核弹炸出坑（坑底比地面低 5.5 / 14 格，Map.height 不知道有坑）就全是空气，
+  --   会当成「这块没送到 / 被卸了」、远处地形在坑上盖一块原高度的板——原来复查两分多钟一圈不显，镜头附近每帧查（voxNear）以后就会冒出来。
+  --   壳有 24 格厚（Map.SHELL）、坑挖不穿：往下读到坑底下面的壳。可是不能读到服务器后台写之前垫的那层薄底（World.lua underlay：
+  --   地图最低处往下 8 格，顶在 PLAIN − 8）——低洼处读到它会把没写的块当成写好了：下沿不低于它上面那一格
+  local function readAt(x, z, h)
+    TERR = TERR or workspace.Terrain
+    local lo = max(h - 20, (Map.PLAIN or 12) - 8 + 4.5)   -- 换图时 PLAIN 跟着变：每次现取
+    if lo > h - 1 then lo = h - 1 end
+    return TERR:ReadVoxels(Region3.new(V(x - 2, lo, z - 2), V(x + 2, h + 4, z + 2)):ExpandToGrid(4), 4)
+  end
+  -- 换成往下打一条只认地形的射线（测试员 12-02 的 Script Profiler：ReadVoxels 占客户端脚本两成多）——先两种一起跑对一对：
+  --   workspace 属性 VoxRayAB = true 时每探一次两种都做，记不一致几次、各花多少（F7 面板一行），不一致是 0 再换。只是统计，判法照旧用 ReadVoxels
+  local rayAB = { n = 0, diff = 0, tv = 0, tr = 0, busyDiff = 0 }
+  local rpTerr = RaycastParams.new()
+  rpTerr.FilterType = Enum.RaycastFilterType.Include
+  rpTerr.IgnoreWater = true
+  local function rayAt(x, z, h)
+    TERR = TERR or workspace.Terrain
+    rpTerr.FilterDescendantsInstances = { TERR }
+    local lo = max(h - 20, (Map.PLAIN or 12) - 8 + 4.5)
+    if lo > h - 1 then lo = h - 1 end
+    local wlo = floor(lo / 4) * 4   -- ReadVoxels 按 4 格一格读：窗口下沿落在格线上；终点抬 0.25（落在垫底顶面上的不算，同 ReadVoxels）
+    return workspace:Raycast(V(x, h + 24, z), V(0, (wlo + 0.25) - (h + 24), 0), rpTerr) ~= nil
+  end
+  local function voxProbe(cx, cz, ox, oz)
+    -- 这一块最后写的那一份（后台按 16 份写：最后一份在 +X +Z 角上）的中间，地面那一层体素；ox、oz 给了就看块里那一点（镜头附近认「刚到」时再看对角）
+    local x, z = cx * VCH + (ox or 224), cz * VCH + (oz or 224)
+    local h = Map.height(x, z)
+    if type(h) ~= "number" or h ~= h then return false end
+    local ab = workspace:GetAttribute("VoxRayAB") == true
+    local t0 = ab and os.clock() or 0
+    local ok, mats = pcall(readAt, x, z, h)
+    local res = false
+    if ok and type(mats) == "table" then
+      for _, a in ipairs(mats) do
+        for _, b in ipairs(a) do
+          for _, m in ipairs(b) do
+            if m ~= AIR then res = true break end
+          end
+          if res then break end
+        end
+        if res then break end
+      end
+    end
+    if ab then
+      local t1 = os.clock()
+      local okR, rr = pcall(rayAt, x, z, h)
+      local t2 = os.clock()
+      rayAB.n += 1
+      rayAB.tv += t1 - t0
+      rayAB.tr += t2 - t1
+      if okR and rr ~= res then
+        rayAB.diff += 1
+        if workspace:GetAttribute("TerrainBusy") == true then rayAB.busyDiff += 1 end
+      end
+    end
+    return res
+  end
+  G.voxRayAB = function() return rayAB end   -- 性能面板、测试看
+  -- 每帧探几块（后台写着时才探）；有块变成写好了返回 true。还没写好的块每 4 秒按离镜头远近重排一次：
+  --   服务器先写真人身边的，近处的先探，看得见的地方状态变得最快
+  local voxSortT = -1e9
+  -- 还没到的块按离镜头远近排（近的先探）：12-02 卡顿排查——原来每 4 秒把整张表重建（六千多块、每块一张新表）再整体排序；
+  --   表是一直跟着改的（到了的删掉、卸掉的补回来），只用重排：按 512 格一桶分（近的桶在前），不建新表、不用比较函数
+  local VB = 512
+  local voxBk = {}
+  local function voxOrder(list, cam)
+    local nb = 0
+    for _, c in ipairs(list) do
+      local dx, dz = (c[1] + 0.5) * VCH - cam.X, (c[2] + 0.5) * VCH - cam.Z
+      local d2 = dx * dx + dz * dz
+      c[3] = d2
+      local b = floor(sqrt(d2) / VB) + 1
+      local bk = voxBk[b]
+      if not bk then bk = {} voxBk[b] = bk end
+      bk[#bk + 1] = c
+      if b > nb then nb = b end
+    end
+    local i = 0
+    for b = 1, nb do
+      local bk = voxBk[b]
+      if bk then
+        for j = 1, #bk do
+          i += 1
+          list[i] = bk[j]
+          bk[j] = nil
+        end
+      end
+    end
+  end
+  -- fdt：这一帧多长（秒）。探多少按每秒的量摊到每一帧（12-02 卡顿排查：原来跟着 0.1 秒一拍的规划走，在同一帧里一口气探 24 块——
+  --   二十几次 ReadVoxels 挤在一帧里，每 0.1 秒顿一下）：找新到的每秒 240 块（一整轮都没有新的：每秒 60 块）、复查写好了的每秒 40 块，同原来
+  local function voxStep(fdt, t, cam)
+    if not voxTodo then
+      voxSortT = t
+      local list = {}
+      table.clear(inTodo)
+      for cx = math.floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1 do
+        for cz = math.floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1 do
+          local key = vkey(cx, cz)
+          if not voxOK[key] then
+            list[#list + 1] = { cx, cz, 0 }
+            inTodo[key] = true
+          end
+        end
+      end
+      voxOrder(list, cam)
+      voxTodo = list
+      voxIdx = 1
+    elseif t - voxSortT > 4 then
+      voxSortT = t
+      voxOrder(voxTodo, cam)
+      voxIdx = 1
+    end
+    local got = false
+    -- 一整轮探下来没有新的（比如离镜头一万六千格以外、一直送不到的那几块）：降到每秒 60 块，有新的再回到每秒 240 块
+    local idle = (st.voxIdle or 0) >= #voxTodo
+    st.qTodo = min((st.qTodo or 0) + (idle and 60 or 240) * fdt, 48)
+    local n = floor(st.qTodo)
+    st.qTodo -= n
+    for _ = 1, min(n, #voxTodo) do
+      if voxIdx > #voxTodo then voxIdx = 1 end
+      local c = voxTodo[voxIdx]
+      if voxProbe(c[1], c[2]) then
+        local key = vkey(c[1], c[2])
+        local was = voxOK[key]   -- 镜头附近那一轮（voxNear）已经认出来了的：只把这一条删掉，不用再重排
+        voxOK[key] = true
+        if not inHave[key] then
+          inHave[key] = true
+          voxHave[#voxHave + 1] = { c[1], c[2] }
+        end
+        voxTodo[voxIdx] = voxTodo[#voxTodo]
+        voxTodo[#voxTodo] = nil
+        inTodo[key] = nil
+        if not was then
+          voxNew += 1
+          got = true
+        end
+        st.voxIdle = 0
+      else
+        voxIdx += 1
+        st.voxIdle = (st.voxIdle or 0) + 1
+      end
+      if #voxTodo == 0 then break end
+    end
+    -- 开着流式加载：写好了的也一轮轮复查（每秒 40 块；镜头附近的另外每帧查，见下面 voxNear）——内存紧的时候 Roblox 会把远处的卸掉，
+    --   卸了的改回「没有」、按真高度垫上
+    if G.streaming and #voxHave > 0 then
+      st.qHave = min((st.qHave or 0) + 40 * fdt, 8)
+      local nh = floor(st.qHave)
+      st.qHave -= nh
+      for _ = 1, min(nh, #voxHave) do
+        if voxHaveIdx > #voxHave then voxHaveIdx = 1 end
+        local c = voxHave[voxHaveIdx]
+        local key = vkey(c[1], c[2])
+        local was = voxOK[key]
+        if was and voxProbe(c[1], c[2]) then
+          voxHaveIdx += 1
+        else
+          voxOK[key] = nil
+          inHave[key] = nil
+          voxHave[voxHaveIdx] = voxHave[#voxHave]
+          voxHave[#voxHave] = nil
+          if was then   -- 这一次才发现卸了（镜头附近那一轮先发现的已经排进去了）
+            if voxTodo and not inTodo[key] then
+              voxTodo[#voxTodo + 1] = { c[1], c[2], 0 }
+              inTodo[key] = true
+            end
+            got = true
+            st.rrLost = (st.rrLost or 0) + 1   -- 性能面板：地形块被卸了几次（内存紧了 Roblox 卸的）
+          end
+        end
+      end
+    end
+    return got
+  end
+  -- 镜头附近先查（12-02 用户「开飞机我会看见地图区块没加载出来」）：开着流式加载时，内存紧了 Roblox 会把送来的地形块卸掉；
+  --   上面 voxStep 那一轮复查跟着远处地形的规划走（0.1 秒一次、一次 4 块），六千多块轮一圈要两分多钟——
+  --   可镜头 VOX_D（飞着 3000 格、贴地 7000 格）以内是不垫替身的，这一圈里的块被卸了就一直露着空。
+  --   这里每帧都查（不等 0.1 秒那一拍）：按离镜头由近到远的偏移，每秒接着往下查 360 块（60 帧时一帧 6 块）——飞着一秒半、贴地七八秒查完一圈；
+  --   写好了的看被没被卸（卸了的改回「没有」、排回待探的队，远处地形半秒内按真高度垫上），没到的看到没到（到了马上让给体素）
+  local function voxNear(cam, nmax)
+    local R = (st.air and VOX_D or VOX_D_GROUND) + VCH
+    if R ~= nearR then
+      nearR, nearIdx = R, 1
+      nearOff = nearCache[R]   -- 飞着 / 贴地两张，各排一次就留着（贴地那张三千多项，一切换就重排会顿一下）
+      if not nearOff then
+        nearOff = {}
+        local m = math.ceil(R / VCH) + 1
+        for dx = -m, m do
+          for dz = -m, m do
+            -- 这一块离镜头所在那一块最近的地方（偏保守：按块的边算）
+            local ex, ez = max(abs(dx) - 1, 0) * VCH, max(abs(dz) - 1, 0) * VCH
+            local d = sqrt(ex * ex + ez * ez)
+            if d <= R then nearOff[#nearOff + 1] = { dx, dz, d } end
+          end
+        end
+        table.sort(nearOff, function(a, b) return a[3] < b[3] end)
+        nearCache[R] = nearOff
+      end
+    end
+    local ccx, ccz = floor(cam.X / VCH), floor(cam.Z / VCH)
+    local bx0, bx1 = floor(CX0 / VCH), math.ceil(CX1 / VCH) - 1
+    local bz0, bz1 = floor(CZ0 / VCH), math.ceil(CZ1 / VCH) - 1
+    local nOff = #nearOff
+    local probed, looked = 0, 0
+    local got = false
+    while probed < nmax and looked < min(nOff, 256) do   -- 一帧最多翻 256 个偏移（战场外的偏移不算探）
+      looked += 1
+      if nearIdx > nOff then nearIdx = 1 end
+      local o = nearOff[nearIdx]
+      nearIdx += 1
+      local cx, cz = ccx + o[1], ccz + o[2]
+      if cx >= bx0 and cx <= bx1 and cz >= bz0 and cz <= bz1 then
+        local key = vkey(cx, cz)
+        probed += 1
+        local here = voxProbe(cx, cz)
+        -- 认「刚到」要对角两个点都在：流式加载送地形的单位要是比 256 格的块小，送到一半时一角先到——原来认得慢碰巧没事，现在一帧就认
+        if here and not voxOK[key] then here = voxProbe(cx, cz, 32, 32) end
+        if voxOK[key] then
+          if not here then
+            voxOK[key] = nil   -- voxHave 里那一条留着（inHave 还是 true），那一轮轮到它时删
+            if voxTodo and not inTodo[key] then
+              voxTodo[#voxTodo + 1] = { cx, cz, 0 }
+              inTodo[key] = true
+            end
+            got = true
+            st.nearLost = (st.nearLost or 0) + 1   -- 测试、性能面板用：镜头附近查出来卸了的块
+          end
+        elseif here then
+          -- 刚送到 / 刚写好的（飞进新的一片时）：马上让给体素——等 voxStep 那一轮（几千块轮着找）转到它要好几秒，
+          --   这几秒里远处地形照真高度画的格子和体素叠在一起（一块块插来插去的面）。voxTodo 里那一条留着，轮到它时删
+          voxOK[key] = true
+          if not inHave[key] then
+            inHave[key] = true
+            voxHave[#voxHave + 1] = { cx, cz }
+          end
+          got = true
+          st.nearGot = (st.nearGot or 0) + 1
+        end
+      end
+    end
+    return got
+  end
+  -- 一个格子（x0..x1, z0..z1）里的块：0 一块都没写好、1 全写好了、2 一半一半
+  local function voxState(x0, z0, x1, z1)
+    local any, all = false, true
+    for cx = math.floor(x0 / VCH), math.ceil(x1 / VCH) - 1 do
+      for cz = math.floor(z0 / VCH), math.ceil(z1 / VCH) - 1 do
+        if voxOK[vkey(cx, cz)] then any = true else all = false end
+        if any and not all then return 2 end
+      end
+    end
+    return all and 1 or 0
+  end
+  HoggarFar.voxDone = function() local n = 0 for _ in pairs(voxOK) do n += 1 end return n, voxTodo and #voxTodo or nil, st.nearLost or 0 end   -- 测试用
+  G.hoggarFarVoxDone = HoggarFar.voxDone
+  -- 测试用：块的状态全部清掉（像刚进图：一块都没认过）
+  G.hoggarFarVoxReset = function()
+    table.clear(voxOK)
+    table.clear(inHave)
+    table.clear(inTodo)
+    table.clear(voxHave)
+    voxTodo, voxHaveIdx = nil, 1
+    st.voxIdle = 0
+  end
+
   local function planLevel(L, force)
     local lev = lv[L]
+    lev.anyCh = false   -- 这一圈有没有格子变了（新拼、收掉、沉不沉换了）：细一圈最外一排的顶点要落到这一圈的面上，变了就得重新对缝
     if not lev.ox then return end
     local n, c = lev.n, lev.c
     local cells = lev.cells
     if L < st.act then   -- 没开的圈（太细）：都收（等粗的拼好）
-      for _, cell in pairs(cells) do kill(cell) end
+      for _, cell in pairs(cells) do
+        if not cell.dying then lev.anyCh = true end
+        kill(cell)
+      end
       return
     end
     local hi0, hi1, hk0, hk1 = 1, 0, 1, 0   -- 中间让给细一圈的洞（格子号）
@@ -646,7 +1002,15 @@ function HoggarFar.init(G)
           elseif inX and z0 >= CZ0 and z1 <= CZ1 then
             -- 体素还在写（没烘焙）/ 离镜头远（体素可能不画了）：拼一份替身垫着——里面的点取周围最低、再沉一点，战场边线上的点不动
             --   （12-01 夜：原来体素还在写时整格一起沉，战场四周一圈台阶，从天上看是一道黑线）
-            if busy or fi then want[ck(i, k)] = "far" end
+            --   12-02：体素还在写时按块看——这一格里的块一块都没写好：照真高度画（和外面接成一整片，不是一块块凹坑）；
+            --   全写好了：同没在写（只有离得远才垫沉下去的替身）；一半一半：沉下去的替身
+            if busy then
+              local vs = voxState(x0, z0, x1, z1)
+              if vs == 0 then want[ck(i, k)] = false
+              elseif vs == 2 or fi then want[ck(i, k)] = "far" end
+            elseif fi then
+              want[ck(i, k)] = "far"
+            end
           else
             local ride = tX and z1 > CZ0 and z0 < CZ1   -- 骑在坦克战场边上的：沉下去（远的几圈按替身拼）
             want[ck(i, k)] = ride and (fi and "far" or true) or false
@@ -666,13 +1030,17 @@ function HoggarFar.init(G)
     for key, cell in pairs(cells) do
       local w = want[key]
       if w == nil then
+        if not cell.dying then lev.anyCh = true end
         kill(cell)
       else
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
+          dyingSet[cell] = nil
+          lev.anyCh = true
         end
         local mb = maskOf(cell.i, cell.k)
+        if w ~= cell.sunk then lev.anyCh = true end
         if w ~= cell.sunk or mb ~= (cell.mb or 0) or (force and mb ~= 0) then
           cell.sunk = w
           cell.mb = mb
@@ -686,6 +1054,7 @@ function HoggarFar.init(G)
       cell.mb = maskOf(cell.i, cell.k)
       cells[key] = cell
       enqueue(cell)
+      lev.anyCh = true
     end
     trimVerts(lev)
   end
@@ -723,6 +1092,7 @@ function HoggarFar.init(G)
         if cell.dying then
           cell.dying = nil
           st.nDying -= 1
+          dyingSet[cell] = nil
         end
         if w ~= cell.sunk then
           cell.sunk = w
@@ -849,17 +1219,36 @@ function HoggarFar.init(G)
     local cc = lv[cell.L + 1].cells[ck(cell.i // 2, cell.k // 2)]
     return cc ~= nil and cc.built == true and not cc.dying
   end
+  local byL = {}   -- reap 用：等着收的按圈分开，照原来的先后（细的圈先）一圈圈看——收不收要看上下两圈的格子在不在
   local function reap(force)
     if st.nDying <= 0 then return end
     local t = now()
     for L = 1, FL do
+      local b = byL[L]
+      if b then table.clear(b) else byL[L] = {} end
+    end
+    for cell in pairs(dyingSet) do
+      if cell.dying then
+        local b = byL[cell.L]
+        b[#b + 1] = cell
+      else
+        dyingSet[cell] = nil
+      end
+    end
+    -- 一帧最多收 400 格（12-02：队列一空 force 把成千上万格一帧全收了、零件一次全挪走——一下卡顿；剩下的下一帧接着收）
+    local nRel = 0
+    for L = 1, FL do
       local cells = lv[L].cells
-      for key, cell in pairs(cells) do
-        local age = cell.dying and (t - cell.dying)
-        if age and (force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell)))) then
+      for _, cell in ipairs(byL[L]) do
+        if nRel >= 400 then break end
+        local age = t - cell.dying
+        if force or age > 6 or (age > 0.8 and (cell.sunk or not cell.built or fineCovers(cell) or coarseCovers(cell))) then
+          nRel += 1
           if cell.queued then cell.dead = true end
           cellRelease(cell)
-          cells[key] = nil
+          local key = ck(cell.i, cell.k)
+          if cells[key] == cell then cells[key] = nil end
+          dyingSet[cell] = nil
           st.nDying -= 1
         end
       end
@@ -923,7 +1312,14 @@ function HoggarFar.init(G)
     local t = now()
     local dt = max(1e-3, t - st.lastT)
     st.lastT = t
+    st.camP = inBattle and p or nil   -- voxNear 每帧用（镜头 0.1 秒挪不了几块）
     sunNow()
+    if COL.Sand0 and st.sandS ~= sandS() then   -- 「交战区沙色」改了：远处的沙子跟着重上色（同太阳转了那样慢慢扫一遍）
+      st.sandS = sandS()
+      COL.Sand = sandFar(COL.Sand0)
+      for L = 1, FL do table.clear(lv[L].vc) lv[L].nv = 0 end
+      st.shadeSeq += 1
+    end
     -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
     if #st.queue == 0 then
       local L, key = st.sweepL, st.sweepKey
@@ -937,7 +1333,7 @@ function HoggarFar.init(G)
           cells = lv[L].cells
           break
         end
-        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell) end
+        if cell.built and not cell.dying and cell.shSeq ~= st.shadeSeq then enqueue(cell, true) end
       end
       st.sweepL, st.sweepKey = L, key
     end
@@ -967,10 +1363,26 @@ function HoggarFar.init(G)
       st.hidden = not inBattle
       if folder then folder.Parent = inBattle and workspace or nil end
     end
-    local busy = cur == "battle" and workspace:GetAttribute("TerrainBusy") == true   -- 服务器在写战场的体素（训练场不看这个）
+    -- 服务器在写战场的体素（训练场不看这个）；开着流式加载（地点文件里开着：只在内存紧时卸，见 tools/build_rbxlx.py）时也当成「有的块可能还没有」——
+    --   没送到的块和没写到的一样，按真高度垫远处地形（voxStep / voxState），不露窟窿
+    local busy = cur == "battle" and (workspace:GetAttribute("TerrainBusy") == true or G.streaming == true)
     if busy ~= st.busy then
       st.busy = busy
       changed = true
+      if not busy then
+        voxTodo = nil
+        table.clear(inTodo)
+      end
+      st.voxIdle = 0
+    end
+    if busy and inBattle then   -- 哪些块写好了（voxStep / voxNear 每帧探，见下面 Heartbeat）：有新写好的、被卸了的，半秒内重排一次
+      if st.voxDirty and t - (st.voxPlanT or -1e9) > 0.5 then
+        st.voxDirty, st.voxPlanT = false, t
+        -- 12-02 卡顿排查：原来这里当成「全换」（changed：重算圈宽、远场、各圈带 force 重排）——每半秒把七圈边上的七八百格全拆了重拼一遍，
+        --   开着流式加载时一直在送新块，就一直在白拼。块到没到只改各格该怎么画（真高度 / 沉下去 / 让给体素）：各圈不带 force 重排就够，
+        --   哪格的画法变了才排队重拼
+        st.voxRe = true
+      end
     end
     -- 飞着：替身从 VOX_D 起拼；贴地（坦克）从 VOX_D_GROUND 起（见上面 farIn）。
     --   12-01（用户「然后就是游戏现在非常的卡」）：原来一条线——离地 150 格以上算飞着。直升机正好贴着这个高度飞、地面一起一伏，
@@ -1058,11 +1470,18 @@ function HoggarFar.init(G)
       planAll()
     else
       if base.moved or farCh then planFar() end
+      local vr = st.voxRe
       for L = NL, 1, -1 do
         local lev = lv[L]
-        if lev.moved or (L > 1 and lv[L - 1].moved) then planLevel(L) end
+        if vr or lev.moved or (L > 1 and lv[L - 1].moved) then
+          -- 块到没到变了（vr）：粗一圈（刚排过）有格子变了，这一圈最外一排重新对缝（force）；没变的圈不用
+          local up = (L < NL) and lv[L + 1] or nil
+          planLevel(L, vr and up ~= nil and up.anyCh == true)
+        end
       end
     end
+    for L = 1, NL do lv[L].anyCh = false end
+    st.voxRe = false
     for L = 1, NL do lv[L].moved = false end
     curtainUpdate()
   end
@@ -1076,7 +1495,7 @@ function HoggarFar.init(G)
       --   没用上网格：从地面飞到高空以后细的几圈收了，也是上万块闲着——留六千块（落回地面时不用现造），多的删
       local keepW = st.trim and 400 or 6000
       if st.nDying <= 0 and #poolW > keepW then
-        for _ = 1, math.min(600, #poolW - keepW) do
+        for _ = 1, math.min(150, #poolW - keepW) do   -- 一帧删一百五十块（原来六百块：一帧删几百个零件也是一下卡顿）
           local p = table.remove(poolW)
           p:Destroy()
           st.nParts -= 1
@@ -1084,7 +1503,7 @@ function HoggarFar.init(G)
       end
       -- 远场闲着的平板也一样（网格用上以后远场从七千块变成两千多块）：留 600 块
       if st.nDying <= 0 and #poolB > 600 then
-        for _ = 1, math.min(600, #poolB - 600) do
+        for _ = 1, math.min(150, #poolB - 600) do
           local p = table.remove(poolB)
           p:Destroy()
           st.nParts -= 1
@@ -1097,11 +1516,40 @@ function HoggarFar.init(G)
     local t0 = now()
     if not st.sorted and (#q <= 400 or t0 - (st.sortT or -1e9) >= 0.4) then
       local nNew = 0
+      local mx = 0
       for _, cell in ipairs(q) do
-        cell.pri = cellDist(cell)
+        local dd = cellDist(cell)
+        cell.pri = dd
+        if dd > mx then mx = dd end
         if not cell.built then nNew += 1 end
       end
-      table.sort(q, function(a, b) return a.pri > b.pri end)   -- 从尾巴拿：近的在后面
+      if #q <= 400 then
+        table.sort(q, function(a, b) return a.pri > b.pri end)   -- 从尾巴拿：近的在后面
+      else
+        -- 长队列（一万多项）不整个排：按远近分 64 桶一遍过（不调比较函数；12-02 测试员的性能面板：远处地形一帧时不时 14～19 毫秒）——
+        --   桶按距离的平方根分（近处的桶窄、远处的宽），桶里不排；远的桶在前、近的在后（照旧从尾巴拿）
+        local NB = 64
+        local B = st.sortB
+        if not B then
+          B = {}
+          for b = 1, NB do B[b] = {} end
+          st.sortB = B
+        end
+        for b = 1, NB do table.clear(B[b]) end
+        local inv = 1 / math.max(mx, 1e-6)
+        for _, cell in ipairs(q) do
+          local b = math.floor(math.sqrt(max(cell.pri, 0) * inv) * (NB - 1e-6)) + 1
+          local bk = B[b]
+          bk[#bk + 1] = cell
+        end
+        local n = 0
+        for b = NB, 1, -1 do
+          for _, cell in ipairs(B[b]) do
+            n += 1
+            q[n] = cell
+          end
+        end
+      end
       st.sorted = true
       st.sortT = t0
       st.qNew = nNew
@@ -1112,7 +1560,9 @@ function HoggarFar.init(G)
     -- 还没拼出来的格子多（窟窿）：多给时间；排着的只是重摆（接缝那一排）：按排着的多少给（2 → 6 毫秒，飞得快前头一直有新格子）。
     --   帧率低的时候一帧多拼一点（每秒拼的不能跟着帧率掉：13 帧时还按一帧 2 毫秒，一秒只拼得出三百格）：按这一帧多长放大，最多两倍
     local fk = clamp((st.frameDt or 0.0167) / 0.0167, 1, 2)
-    local budget = ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or (0.002 + 0.004 * min(#q, 300) / 300)) * pk * fk
+    -- 一帧最多 6 毫秒（12-02：原来再乘帧长、画质两个倍数，最多 15.6 毫秒——本来就慢的那一帧再多拼一大截，正好是测试员面板上
+    --   远处地形时不时一帧 14～19 毫秒的那一下；拼出来的一样，只是匀到后面几帧）
+    local budget = min(0.006, ((st.target < st.act or (st.qNew or 0) > 300) and 0.006 or (0.002 + 0.004 * min(#q, 300) / 300)) * pk * fk)
     if st.hidden then budget = 0.004 end
     if G.preload then budget = max(budget, 0.012) end   -- 进图前先加载（盖着加载画面）：这几秒只管快铺完，每帧给 12 毫秒
     -- 测试台（workspace 属性 FarWorkCap = 2 毫秒拼得出几格）：模拟器的时钟不走，按时间的预算拦不住——照真机器的速度数格子，量队列排多长
@@ -1123,7 +1573,14 @@ function HoggarFar.init(G)
       if not cell.dead and lv[cell.L].cells[ck(cell.i, cell.k)] == cell then
         done += 1
         if not cell.built then st.qNew = (st.qNew or 1) - 1 end
-        local ok, err = pcall((cell.L == FL) and cellBuildFar or cellBuild, cell)
+        local fn
+        if cell.L == FL then
+          fn = (cell.recol and cell.built and cell.w and cell.seq == FAR.seq) and cellRecolorFar or cellBuildFar
+        else
+          fn = (cell.recol and cell.built and cell.w and cell.h) and cellRecolor or cellBuild
+        end
+        cell.recol = nil
+        local ok, err = pcall(fn, cell)
         if ok then
           st.built += 1
         else
@@ -1152,8 +1609,11 @@ function HoggarFar.init(G)
     end
     table.clear(st.queue)
     st.nDying = 0
+    table.clear(dyingSet)
     flush()
   end
+  -- 远处地形这会儿在画（战场 / 训练场、有高度函数）：Scenery.lua 的远海 / 远处平地那一圈就不摆了（整个压在这里底下，看不见）
+  G.hoggarFarCovers = function() return running == true and not st.hidden end
   -- 这一块的地形（高度、材质、颜色、体素那片的范围）：战场是这一局地图的 HT（阿哈加尔），训练场是 MapRange.FAR_T
   local function provider(zone)
     if zone == "range" then return Map.Range and Map.Range.FAR_T or nil end
@@ -1185,9 +1645,14 @@ function HoggarFar.init(G)
       -- 训练场：照体素地形当时的材质颜色（服务器开服 SetMaterialColor 设的那套），和体素那片接得上
       if HT.liveColors and okM and m then
         local okC, cc = pcall(function() return workspace.Terrain:GetMaterialColor(m) end)
+        -- 沙色本机调过（Settings.lua 的「交战区沙色」：只为体素压深，零件这边要的是服务器设的原色）：沙子用调之前的
+        if name == "Sand" and G.sandBase then okC, cc = true, G.sandBase end
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
+    COL.Sand0 = COL.Sand   -- 调之前的（设置改了按它重算）
+    COL.Sand = sandFar(COL.Sand)
+    st.sandS = sandS()
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     if not folder then
@@ -1220,6 +1685,22 @@ function HoggarFar.init(G)
       st.lastPlan = t
       local ok, err = pcall(step)
       if not ok then say(err) end
+    end
+    -- 地形在写 / 开着流式加载、在战场：哪些块到了（voxStep：按每秒的量摊到每帧）、镜头附近写好了的块被没被卸掉（voxNear，开着流式加载时）——
+    --   查出来变了的，下一拍规划时重排
+    if st.busy and st.camP and cur == "battle" then
+      local fdt = (type(hdt) == "number" and hdt > 0) and min(hdt, 0.1) or 1 / 60
+      local okS, gotS = pcall(voxStep, fdt, t, st.camP)
+      if not okS then say(gotS) elseif gotS then st.voxDirty = true end
+      if G.streaming then   -- 每秒 360 块（60 帧时一帧 6 块）
+        st.qNear = min((st.qNear or 0) + 360 * fdt, 24)
+        local nn = floor(st.qNear)
+        st.qNear -= nn
+        if nn > 0 then
+          local okN, gotN = pcall(voxNear, st.camP, nn)
+          if okN and gotN then st.voxDirty = true end
+        end
+      end
     end
     work()
   end))
@@ -1295,7 +1776,16 @@ function HoggarFar.init(G)
     end
     return { cells = nC, parts = st.nParts, free = #poolW + #poolS + #poolB, queue = #st.queue, built = st.built, act = st.act, target = st.target,
       dying = st.nDying, levels = per, errs = st.errs, spd = st.spd, NL = NL, zone = cur, far = nF, farN = FAR.n, rimY = FAR.rimY, r1 = FAR.r1,
-      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n }
+      enq = st.enq, sorts = st.sorts, sortN = st.sortN, FL = FL, rim = CUR.n, recolors = st.recolors or 0,
+      lost = (st.nearLost or 0) + (st.rrLost or 0) }
+  end
+  -- 测试用：把拼好的格子都排成整格重拼（对照「只重新上色」和整格拼出来的颜色一样不一样）
+  G.hoggarFarRebuildAll = function()
+    for L = 1, FL do
+      for _, cell in pairs(lv[L].cells) do
+        if cell.built and not cell.dying then enqueue(cell) end
+      end
+    end
   end
   G.hoggarFarLevel = function(L) return lv[L] end
 end

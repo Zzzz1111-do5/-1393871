@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——坦克驾驶界面的补充（用户 11-19 给了一张手机坦克游戏的截图：「坦克驾驶操作界面改成这样」）
 --   照那张图的布局和感觉做（不照抄它的图标、配色细节）：
 --   · 敌人头顶：看得见的敌方车辆上面一个小牌子（红色的型号名、距离「183 米」），最多 6 个，离得远的、被挡住的不画
@@ -237,9 +239,14 @@ function TankHud.init(G)
   selfIc.ZIndex = 23
   selfIc.Visible = false
   local selfArt, arrowSaved = nil, nil
-  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」
+  local arrowRef = nil
+  local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」（找到一次记住：开飞机时每帧都要，原来每帧把小地图框里的子元素翻一遍）
+    if arrowRef and arrowRef.Parent == box then return arrowRef end
     for _, c in ipairs(box:GetChildren()) do
-      if c:IsA("TextLabel") and c.Text == "▲" then return c end
+      if c:IsA("TextLabel") and c.Text == "▲" then
+        arrowRef = c
+        return c
+      end
     end
   end
   -- 小地图挪到左下（开坦克）/ 左上（开飞机）变圆 / 恢复
@@ -358,7 +365,7 @@ function TankHud.init(G)
       local ar = hubArrow(box)
       if ar and selfArt then
         if arrowSaved == nil then arrowSaved = ar.TextTransparency end
-        ar.TextTransparency = 1
+        if ar.TextTransparency ~= 1 then ar.TextTransparency = 1 end
       end
     else
       if cone.Visible then cone.Visible = false end
@@ -419,7 +426,10 @@ function TankHud.init(G)
         end
       end
     end
-    for i = n + 1, #tags do tags[i].f.Visible = false end
+    for i = n + 1, #tags do   -- 没用上的牌子收起来（每帧都走：已经收着的不再写）
+      local f = tags[i].f
+      if f.Visible then f.Visible = false end
+    end
     -- 被发现：附近（500 格以内）的敌方车辆、敌方玩家看得见自己；或者刚挨了打
     if lastK and hpK < lastK - 0.001 then hurtT = t end
     lastK = hpK

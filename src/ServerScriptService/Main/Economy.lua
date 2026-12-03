@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——金币（用户 11-23：「把很多坦克飞机直升机搞成金币解锁吧 然后两边都可以用对方的载具 然后金币 pvp 或者打 pve 来……改枪配件也是需要解锁」）
 --   存档 P.data：coins 金币、ownVeh 买过的载具、ownAtt 买过的配件（"枪.位.配件"）、pve 打通到第几关（Store.lua 读档时调 G.econFromSave）
 --   写在玩家属性上给客户端（召唤点的机型卡片、改枪界面、部署界面）：Coins、OwnVeh（逗号隔开）、OwnAtt、PveCleared

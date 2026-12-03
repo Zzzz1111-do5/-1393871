@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（服务器）——科技树：研究、购买、出击阵容、出击（用户 11-25：「从1960到现代的战机和坦克 科技树」「再去做一个中 德 美 日 俄系」
 --   「不要让玩家拿枪之类的了 就跟战雷完全一样 不要让玩家作为个体活动」）
 --   存档 P.data.tree：res 研究完的、own 买下的、rp[key] 攒着的研究点、cur[系:树] 正在研究的、lineup[系] 出击阵容（最多 5 辆）、nat 现在用哪个系、
@@ -1091,7 +1092,9 @@ function Tech.init(G)
   --      离人（还没出生）太远、StreamOutBehavior 是 Opportunistic，转头就可能被卸掉；出车以后 PREP_FOCUS 秒收掉（那时人已经在那儿了）
   --   ⑥ 写完、送完以后发 "client"、等客户端回 preReady（G.ACT.preReady：它那边都铺好了）再往下走：最多等 CLIENT_MAX 秒；
   --      客户端压根没应声（没开始铺：HELLO_MAX 秒内没回 "start"）就不等。局内出击（下面 deployVeh）也走这一套
-  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 25, 30, 3, 12
+  -- 12-03「增加进入地图和测试场的时间 等他加载」：写地形最多 40 秒（原来 25）、等客户端铺好最多 60 秒（原来 30，客户端那边最多等 50 秒）、
+  --   加载中心出车以后再留 20 秒（原来 12）；请 Roblox 送那一片最多等 15 秒（原来 8）
+  local PREP_MAX, CLIENT_MAX, HELLO_MAX, PREP_FOCUS = 40, 60, 5, 20
   G.ACT.preReady = function(P, tok, what)
     if type(tok) ~= "number" or tok ~= P.prepTok then return end
     if what == "start" then P.preSeen = tok else P.preSeen, P.preReady = tok, tok end
@@ -1151,7 +1154,7 @@ function Tech.init(G)
     end
     if gone() then unfocus() return false end
     say(0.82, "stream")
-    if G.streamAround then G.streamAround(pl, at, 8) end
+    if G.streamAround then G.streamAround(pl, at, 15) end
     if gone() then unfocus() return false end
     -- ⑥ 等客户端把出生点一带铺好
     local t1, lastSay = now(), -1
@@ -1318,8 +1321,12 @@ function Tech.init(G)
       local function at(fwd, side) return s.base + s.dir * (fwd * M) + right * (side * M) end
       if air then
         local c = s.base
-        droneAt(s, 1, c, 1100, 450, 180)
-        droneAt(s, 2, c, 1600, 800, 220)
+        -- 两架喷气靶机飞在出生高度上下（12-02 测试员：米格-29G 试飞一分多钟雷达一个目标都没有——12-01 起固定翼在 1600 米出生，
+        --   靶机还在 450 / 800 米：在机头下面十几度，出了雷达的俯仰范围、又在地杂波里）；直升机靶机照旧贴地（打地面的练手）
+        local hS = 0
+        if skyAt and not heli then hS = (skyAt.Y - G.Map.height(c.X, c.Z)) / M end
+        droneAt(s, 1, c, 1100, math.max(450, hS - 150), 180)
+        droneAt(s, 2, c, 1600, math.max(800, hS + 100), 220)
         droneAt(s, 3, at(300, 200), 500, 90, 35, true)
         for i, g in ipairs(AIRGROUND) do
           local p = at(g[1], g[2])

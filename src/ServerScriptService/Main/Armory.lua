@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（服务器）——武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物
 --   然后所有坦克 飞机 直升机排成三排 来测试不同角度的效果」）
 --   · 进：机库「武器测试场」（客户端 TechUI → Act armoryEnter）。在哪摆：同试驾（Tech.lua chooseRM）——Studio、只发布了一个地点、战场这张图上
@@ -608,7 +609,7 @@ function Armory.init(G)
     s.fixT = (s.fixT or 0) - dt
     if s.fixT <= 0 then
       s.fixT = 0.15
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end

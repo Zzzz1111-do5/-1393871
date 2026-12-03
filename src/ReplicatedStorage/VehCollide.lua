@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——地面载具相撞、翻车、摔落的数学（服务器、客户端共用；用户「把123做掉」第 3 项：坦克互相穿过去、穿过残骸，
 --   没有撞击伤害，不会翻车，没有摔落伤害——照战雷做）
 --   · 车的盒子：实体的命中盒 Root（W × H × L）投到水平面上的有向矩形 + 上下的范围（侧翻、俯仰着的车按转过的盒子投）；
@@ -35,14 +36,16 @@ function C.box(cf, size, pad)
     return math.abs(R.X * ux + R.Z * uz) * hx + math.abs(U.X * ux + U.Z * uz) * hy + math.abs(B.X * ux + B.Z * uz) * hz
   end
   local hv = math.abs(R.Y) * hx + math.abs(U.Y) * hy + math.abs(B.Y) * hz
-  return { x = p.X, z = p.Z, fx = fx, fz = fz, rx = rx, rz = rz, hf = ext(fx, fz) + pad, hr = ext(rx, rz) + pad, y0 = p.Y - hv, y1 = p.Y + hv }
+  local hf, hr = ext(fx, fz) + pad, ext(rx, rz) + pad
+  return { x = p.X, z = p.Z, fx = fx, fz = fz, rx = rx, rz = rz, hf = hf, hr = hr, y0 = p.Y - hv, y1 = p.Y + hv, rc = math.sqrt(hf * hf + hr * hr) }
 end
 
 -- 车底在 (x, y, z)、车头朝 yaw 的车（d：VehDefs 的型号）平放着的盒子
 function C.boxYaw(x, y, z, yaw, d, pad)
   pad = pad or 0
   local fx, fz = -math.sin(yaw), -math.cos(yaw)
-  return { x = x, z = z, fx = fx, fz = fz, rx = -fz, rz = fx, hf = d.L / 2 + pad, hr = d.W / 2 + pad, y0 = y, y1 = y + d.H }
+  local hf, hr = d.L / 2 + pad, d.W / 2 + pad
+  return { x = x, z = z, fx = fx, fz = fz, rx = -fz, rz = fx, hf = hf, hr = hr, y0 = y, y1 = y + d.H, rc = math.sqrt(hf * hf + hr * hr) }
 end
 
 -- 水平面上两个盒子叠了多深（> 0 叠着；≤ 0 没碰上，负的是分离轴上的缝——比真的距离小一点，不会多算）、
@@ -71,6 +74,18 @@ end
 -- 上下叠了多少（格）：不到 Y_TOL 不算碰（腾空从车顶上飞过去、车压在桥上）
 function C.yOver(a, b) return math.min(a.y1, b.y1) - math.max(a.y0, b.y0) end
 
+-- 中心在 (ax, az)、外接圆半径 ra 的盒子和盒子 b 离得够远：C.sat 肯定 ≤ −SKIN（12-02 卡顿排查：服务器纯脚本里 SAT 那两行占了一成半，
+--   电脑车每一步对身边一百多格里的每辆车、每个残骸算好几遍，绝大多数隔得老远）。
+--   为什么：盒子在任何一条轴上的投影半长都不超过它的外接圆半径；a 的前、右两条轴互相垂直，中心连线在其中一条上的投影 ≥ 中心距 / √2——
+--   中心距 ≥ √2 ×（ra + rb + SKIN）时那条轴上叠的 ≤ −SKIN，四条轴取最浅的只会更小。resolve、sweep 里只有叠得比 −SKIN 深才管，
+--   跳过的结果和算出来的一样（再多留 0.05 格，不在边上让浮点误差翻过去）
+local function apart(ax, az, ra, b)
+  local dx, dz = ax - b.x, az - b.z
+  local s = ra + (b.rc or math.sqrt(b.hf * b.hf + b.hr * b.hr)) + C.SKIN + 0.05
+  return dx * dx + dz * dz >= 2 * s * s
+end
+C.apart = apart
+
 ---------------------------------------------------------------- 挡
 
 C.SKIN = 0.03     -- 推出来留一条缝（格）：不在「刚碰着 / 没碰着」之间来回跳
@@ -86,10 +101,11 @@ C.Y_TOL = 0.6
 function C.resolve(me, old, d, obs, dt)
   local px, pz = me.x, me.z
   local b0 = C.boxYaw(old.x, old.y, old.z, old.yaw, d)
+  local ra = b0.rc   -- 自己的外接圆半径（这一步盒子的大小不变）
   local allow = {}
   for i, o in ipairs(obs) do
     local a = -C.SKIN
-    if C.yOver(b0, o.box) > C.Y_TOL then
+    if not apart(old.x, old.z, ra, o.box) and C.yOver(b0, o.box) > C.Y_TOL then
       local dep0 = C.sat(b0, o.box)
       if dep0 > C.SKIN then a = dep0 end
     end
@@ -115,8 +131,8 @@ function C.resolve(me, old, d, obs, dt)
   for _ = 1, 3 do
     local moved = false
     for i, o in ipairs(obs) do
-      local b = C.boxYaw(px, me.y, pz, me.yaw, d)
-      if C.yOver(b, o.box) > C.Y_TOL then
+      local b = (not apart(px, pz, ra, o.box)) and C.boxYaw(px, me.y, pz, me.yaw, d) or nil
+      if b and C.yOver(b, o.box) > C.Y_TOL then
         local dep, nx, nz = C.sat(b, o.box)
         if dep > allow[i] then
           if not seen[i] then
@@ -141,9 +157,10 @@ function C.sweep(x, y, z, hx, hz, d, ahead, obs, skip)
   hx, hz = hx / m, hz / m
   local b = { x = x + hx * ahead / 2, z = z + hz * ahead / 2, fx = hx, fz = hz, rx = -hz, rz = hx, hf = d.L / 2 + ahead / 2, hr = d.W / 2 + 1.5,
     y0 = y, y1 = y + d.H }
+  local ra = math.sqrt(b.hf * b.hf + b.hr * b.hr)
   local best, bo = nil, nil
   for _, o in ipairs(obs) do
-    if o ~= skip and C.yOver(b, o.box) > C.Y_TOL and C.sat(b, o.box) > 0 then
+    if o ~= skip and not apart(b.x, b.z, ra, o.box) and C.yOver(b, o.box) > C.Y_TOL and C.sat(b, o.box) > 0 then
       local along = (o.box.x - x) * hx + (o.box.z - z) * hz
       if along > 0 and (not best or along < best) then best, bo = along, o end
     end

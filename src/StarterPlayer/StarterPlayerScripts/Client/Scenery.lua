@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——地图上的石头：按离镜头的距离摆出来（只在本机，不挡子弹、不挡人和车）
 --   用户：花草树木删掉，用 Roblox 自带的草更合适——树林、灌木、草丛、花丛不再摆（下面 LAYERS 只留 rock），草地上是地形自带的会动的草；
 --   下面的说明是原来摆树林时写的，树的代码留着（LAYERS 里加回 "tree" 等就恢复）
@@ -474,6 +476,44 @@ function Scenery.init(G)
   end
   local stats = { cells = 0, items = 0, live = 0, made = 0, genMs = 0 }
   G.sceneryStats = stats
+  -- byKey / tris（每一版摆了多少株、原模型一共多少三角形：调距离、测试看）谁读才现算（12-02 卡顿排查）——
+  --   原来每次更新（飞着的时候一秒十几次）都把所有格子再走一遍算它；性能面板不读这两项
+  local function countKinds()
+    local byKey, tris = {}, 0
+    for _, c in pairs(cells) do
+      for _, layer in ipairs(LAYERS) do
+        for _, it in ipairs(c[layer] or {}) do
+          if it.cur then
+            byKey[it.cur] = (byKey[it.cur] or 0) + 1
+            tris += (META[it.cur] and META[it.cur].tris or 0)
+          end
+        end
+      end
+    end
+    return byKey, tris
+  end
+  setmetatable(stats, { __index = function(t, k)
+    if k == "byKey" or k == "tris" then
+      local b, tr = countKinds()
+      rawset(t, "byKey", b)
+      rawset(t, "tris", tr)
+      return rawget(t, k)
+    end
+    return nil
+  end })
+  -- 由近到远的格子偏移（按格子中心的距离排好；半径变了才重排）：原来每次更新现建五千多个小表再整体排序
+  local offs, offsRc = nil, -1
+  local function offsetsFor(rc)
+    if offsRc == rc then return offs end
+    local list = {}
+    for dz = -rc, rc do
+      for dx = -rc, rc do list[#list + 1] = { dx, dz, dx * dx + dz * dz } end
+    end
+    table.sort(list, function(a, b) return a[3] < b[3] end)
+    offs, offsRc = list, rc
+    return list
+  end
+  local gen = 0   -- 第几次更新（格子上记着最近一次在范围里是哪一次：不再每次新建一张「这次见过哪些格子」的表）
 
   -- 车压着的草、花、灌木、石头不画（用户：坦克都卡在地底下——草丛一丛 2～3.5 格高、石头半埋，原来照样从车身里长出来，
   --   履带、车体下半截全被盖住，夜视里看着就像车陷在地里）。车的占地（长宽各放 3 格）按车头方向算；树不管（车从树林穿过去照旧）
@@ -539,10 +579,15 @@ function Scenery.init(G)
     local ccx, ccz = math.floor(cp.X / CELL), math.floor(cp.Z / CELL)
     local rc = math.ceil(maxR / CELL) + 1
     local changes = 0
-    local seen = {}
-    -- 由近到远：先摆近的（预算用完了远处下次再说）
+    gen += 1
+    local myGen = gen
+    -- 由近到远：先摆近的（预算用完了远处下次再说）。放大看（瞄准镜、吊舱）时照原来的办法现排（要按放大后的远近插队），
+    --   平时按排好的偏移走（offsetsFor）
+    local useOrder = focus ~= nil
     local order = {}
     local inOrder = {}
+    local fp, fz, FR = nil, 1, 0   -- 放大看的那一点、倍率、范围（下面逐株算远近也要用）
+    if useOrder then
     for dz = -rc, rc do
       for dx = -rc, rc do
         local x0, z0 = (ccx + dx) * CELL, (ccz + dz) * CELL
@@ -556,7 +601,6 @@ function Scenery.init(G)
       end
     end
     -- 放大看的那一点：四周 FR 格以内的格子按「离镜头的距离 ÷ 倍率」算远近（排进同一个由近到远的队）
-    local fp, fz, FR = nil, 1, 0
     if focus then
       fp, fz = focus.p, focus.zoom
       FR = math.clamp(maxR * 0.5, 240, 700)
@@ -583,15 +627,29 @@ function Scenery.init(G)
       end
     end
     table.sort(order, function(a, b) return a[3] < b[3] end)
-    for _, o in ipairs(order) do
-      local cx, cz, dCell = o[1], o[2], o[3]
+    end
+    local offL = (not useOrder) and offsetsFor(rc) or nil
+    for oi = 1, useOrder and #order or #offL do
+      local cx, cz, dCell
+      if useOrder then
+        local o = order[oi]
+        cx, cz, dCell = o[1], o[2], o[3]
+      else
+        local o = offL[oi]
+        cx, cz = ccx + o[1], ccz + o[2]
+        local x0, z0 = cx * CELL, cz * CELL
+        local ex = math.max(x0 - cp.X, 0, cp.X - (x0 + CELL))
+        local ez = math.max(z0 - cp.Z, 0, cp.Z - (z0 + CELL))
+        dCell = math.sqrt(ex * ex + ez * ez)
+      end
+      if dCell < maxR then
       local key = cellKey(cx, cz)
-      seen[key] = true
       local c = cells[key]
       if not c then
         c = { cx = cx, cz = cz }
         cells[key] = c
       end
+      c.gen = myGen
       for _, layer in ipairs(LAYERS) do
         if dCell < LAYER_R[layer] then
           local list = c[layer]
@@ -636,10 +694,11 @@ function Scenery.init(G)
           end
         end
       end
+      end   -- if dCell < maxR
     end
     -- 远得不在范围里的格子：收回、扔掉（再回来重新算）
     for key, c in pairs(cells) do
-      if not seen[key] then
+      if c.gen ~= myGen then
         for _, layer in ipairs(LAYERS) do
           for _, it in ipairs(c[layer] or {}) do if it.inst then give(it.inst) it.inst = nil end end
         end
@@ -654,19 +713,7 @@ function Scenery.init(G)
     local n = 0
     for _ in pairs(cells) do n += 1 end
     stats.cells, stats.live, stats.made = n, nLive, nMade
-    -- 按版本数：摆出来多少株、原模型的话一共多少三角形（调距离用）
-    local byKey, tris = {}, 0
-    for _, c in pairs(cells) do
-      for _, layer in ipairs(LAYERS) do
-        for _, it in ipairs(c[layer] or {}) do
-          if it.cur then
-            byKey[it.cur] = (byKey[it.cur] or 0) + 1
-            tris += (META[it.cur] and META[it.cur].tris or 0)
-          end
-        end
-      end
-    end
-    stats.byKey, stats.tris = byKey, tris
+    stats.byKey, stats.tris = nil, nil   -- 按版本数（摆出来多少株、多少三角形）：谁读才现算（上面 countKinds）
     if changes == 0 then fadeOn = true end   -- 身边这一圈摆齐了：之后再摆出来的是走过去才进范围的
     return changes
   end
@@ -848,15 +895,86 @@ function Scenery.init(G)
     local base = CF(it.x, it.y, it.z)
     local dn = it.id and down[it.id]
     if not dn then return base * CFrame.Angles(0, it.yaw, 0) end
+    if dn.gone then return HIDE end   -- 打爆了的仙人掌：整棵藏起来（碎块是 cactusBurst 另外撒的）
     local dir = V(math.sin(dn.yaw), 0, math.cos(dn.yaw))
     local axis = UPV:Cross(dir)   -- 绕它转：树顶往 dir 那边倒
     return base * CFrame.fromAxisAngle(axis, fallAngle(dn)) * CFrame.Angles(0, it.yaw, 0)
   end
   function G.treeIsDown(id) return down[id] ~= nil end
+  -- 仙人掌被打爆（12-02 晚用户「仙人掌要能被打爆」）：原来跟树一样整棵往一边倒下去；现在一下炸开——
+  --   一把绿色的肉块往四周、往上飞（有物理，落地滚几下，两三秒后淡掉），一团带绿的尘土，原地整棵没了
+  local function cactusBurst(t, yaw)
+    local s0 = t.s or 1
+    local h = t.h or 20
+    local c0 = V(t.x, t.y + h * 0.45, t.z)
+    local push = V(math.sin(yaw), 0, math.cos(yaw))   -- 打过来的方向：碎块多往这边飞
+    local n = math.clamp(math.floor(6 + h * 0.35), 6, 16)
+    local fx = Instance.new("Folder")
+    fx.Name = "CactusBurst"
+    fx.Parent = folder
+    for i = 1, n do
+      local p = Instance.new("Part")
+      local big = 0.5 + math.random() * 1.4 * s0
+      if math.random() < 0.5 then
+        p.Shape = Enum.PartType.Cylinder
+        p.Size = V(big * (1.2 + math.random()), big, big)
+      else
+        p.Shape = Enum.PartType.Ball
+        p.Size = V(big, big, big)
+      end
+      p.Color = (math.random() < 0.35) and RGB(150, 170, 96) or RGB(84 + math.random(0, 16), 118 + math.random(0, 14), 66)   -- 外皮绿、里面的肉浅一点
+      p.Material = Enum.Material.Grass
+      p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false
+      p.CFrame = CF(c0 + V((math.random() - 0.5) * 3, (math.random() - 0.3) * h * 0.7, (math.random() - 0.5) * 3)) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, 0)
+      p.Parent = fx
+      local out = V(math.random() - 0.5, 0, math.random() - 0.5)
+      if out.Magnitude < 1e-3 then out = push end
+      local v = out.Unit * (14 + math.random() * 26) + push * (8 + math.random() * 14) + V(0, 16 + math.random() * 30, 0)
+      pcall(function()
+        p.AssemblyLinearVelocity = v
+        p.AssemblyAngularVelocity = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
+      end)
+    end
+    -- 一团带绿的尘土 + 汁液雾（Fx.lua 的 G.emitBurst：软贴图粒子，受光照）
+    if G.emitBurst then
+      local holder = Instance.new("Part")
+      holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+      holder.Transparency = 1
+      holder.Size = V(0.2, 0.2, 0.2)
+      holder.CFrame = CF(t.x, t.y + h * 0.3, t.z)
+      holder.Parent = fx
+      pcall(G.emitBurst, holder, { life = { 1.2, 2.2 }, speed = { 6, 18 }, spread = 70, drag = 2.5, acc = V(0, 2, 0), size = { 3 * s0, 10 * s0 },
+        tr = 0.35, color = RGB(176, 168, 120), n = 10, dir = Enum.NormalId.Top, wind = true })
+      pcall(G.emitBurst, holder, { life = { 0.5, 0.9 }, speed = { 10, 24 }, spread = 80, drag = 3, size = { 1.5 * s0, 4 * s0 },
+        tr = 0.45, color = RGB(120, 150, 90), n = 8, dir = Enum.NormalId.Top })
+    end
+    task.delay(2.4, function()
+      for _, q in ipairs(fx:GetChildren()) do
+        if q:IsA("BasePart") and q.Transparency < 1 then
+          pcall(function() game:GetService("TweenService"):Create(q, TweenInfo.new(0.8), { Transparency = 1 }):Play() end)
+        end
+      end
+    end)
+    game:GetService("Debris"):AddItem(fx, 3.6)
+    if G.sfx then G.sfx("treeFall", c0, { rmax = 500 }) end
+    G.cactusBursts = (G.cactusBursts or 0) + 1   -- 测试用
+  end
+  local function isCactus(t) return type(t.k) == "string" and string.sub(t.k, 1, 6) == "cactus" end
   local function fall(id, yaw, animate)
     local M = G.Map
     local t = M and M.TREES and M.TREES[id]
     if not t or down[id] then return end
+    if isCactus(t) then   -- 仙人掌：炸开、整棵没了（不倒）
+      down[id] = { yaw = yaw, t0 = os.clock() - 10, gone = true }
+      if animate then pcall(cactusBurst, t, yaw) end
+      if t.inst then
+        queueMove(t.inst, G.treeItemCF(t))
+        workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
+        table.clear(moveP)
+        table.clear(moveC)
+      end
+      return
+    end
     down[id] = { yaw = yaw, t0 = animate and os.clock() or (os.clock() - 10) }
     if animate then
       falling[id] = t
@@ -1001,6 +1119,20 @@ function Scenery.init(G)
     local c = cam.CFrame.Position
     local zn = Map.Zones and Map.Zones.of(c.X, c.Z) or "battle"
     if zn ~= zoneNow then oceanStyle(zn) end
+    -- 远处地形（Client/HoggarFar.lua）在画的时候（阿哈加尔战场、训练场）：这一圈（2048 格一块、跟着镜头铺 ±3 万格）整个压在它底下，
+    --   从来看不见，却是八百多块半个屏幕大的平板（12-02 卡顿排查）——全挪到底下不画；大厅那圈（厂房外的地面）照旧
+    if zoneNow ~= "lobby" and G.hoggarFarCovers and G.hoggarFarCovers() then
+      if seaKey ~= "parked" then
+        seaKey = "parked"
+        for n, t in ipairs(tiles) do
+          moveL[n] = t
+          moveCF[n] = CF(0, -60000, 0)
+          shown[n] = false
+        end
+        workspace:BulkMoveTo(moveL, moveCF, Enum.BulkMoveMode.FireCFrameChanged)
+      end
+      return
+    end
     local gx, gz = math.floor(c.X / OS), math.floor(c.Z / OS)
     local key = gx * 65536 + gz
     if key == seaKey then return end
