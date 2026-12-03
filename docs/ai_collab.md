@@ -1566,6 +1566,35 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第三十四包：爆炸分拍 + 带火的碎块 + 远处（吊舱里）的爆炸**（用户 12-03「现在爆炸的特效不够丰富 要炮弹击中先有火花 再有各种 以及拖着火光和火花
+  四处炸射出去的一堆零件 要能在光电吊舱清晰看清」，之后「你这个爆炸过于卡通 我要和现实一模一样的」「我记得roblox自带烟啊 你不需要用贴图 也不需要自己建模」）：
+  - **引擎的限制（别再踩）**：Roblox 的粒子离镜头远了引擎自己淡掉、不画（按发射器离镜头多远 + 画质档，`Emit` 也躲不开；开镜、吊舱放大了照样；
+    论坛「Increase Particle Emitters View Distance」2017 起一直没解决）。
+  - **远处的粒子怎么画（VfxLib.lua「远处的：缩小了摆在镜头跟前」）**：`emitIn` 里 `L.farAt(p)`（离镜头 > `MINI.FAR` 900、< 16000）的喷到「缩小的一处」——
+    零件摆在 镜头 +（真位置 − 镜头）× sq（sq = 1.25^n，让它落在离镜头 `MINI.D` 200 格上下），发射器的配置是原来那一层 × sq（`miniCfg`：大小、速度、
+    加速度、出生范围、ZOffset 全乘；跟着风的换成等效加速度 阻力 × 风速 × sq），`LockedToPart = true`，每帧 `miniStep` 按镜头现在的位置重摆
+    （以镜头为中心的相似缩放：每颗粒子的视线方向、张角跟真的一样）。小亮点（最大 ≤ 1.2 格）按当时的倍率撑到 `MINI.px` 2.2 像素（1.5 倍一档，最多 7.6 倍）。
+    挡没挡着用 `G.farSee.clear`（64 格一格、0.35 秒一次），挡住的挪到地底下。上限 `MINI.max` 240 处；`G.farMini = false` 关掉。
+    所有走 `VL.emit / emitK` 的层自动生效（爆炸、殉爆、打地、炮口……），**不走池的常喷发射器（车身的火和烟、舱口火柱、碎块拖的）远处还是不画**——
+    残骸的火和烟 WreckFx `farBurn` 另用池里的层 `wfFire / wfSmoke` 一下下喷。
+  - **别再用零件 / 色块拼火和烟**：中间做过一版（FarBoom 用椭球、圆柱在 FarSee 视口里拼火球、烟团，还建过一套烟团模型），用户看了示意图说卡通、
+    又说不要自建模型不要贴图——都拆了。FarBoom.lua 现在只画带火碎块的亮点 + 亮线，和 `mark / blast / hit / pop`（给碎块登记「这一处」、殉爆时 `FS.veil`）。
+  - `FarSee.lua`：残骸也画替身（变残骸那帧重拷，活车排前面）；位置用 `v.cf`（不再每帧 GetPivot）；导出 `G.farSee = { world, vpf, mode, clear, veil, NEAR_ZOOM, NEAR_ANY }`
+    （`veil(p, R, 秒)`：替身是界面层、盖在粒子上面，车刚被打爆先收起来）；测试钩子 `G.farSeeMode` 强制颜色模式。
+  - 新模块 `Client/Shards.lua`（`G.shards`，在 WreckFx 后面）：带火的碎块，自己算弹道（重力 45、阻力、按 `Map.height` 落地弹，不走 Roblox 物理）。
+    `burst(p, o)`（n / big / v0 / v1 / axis + deg / low / burn / owner / keep / ev …）。近处（VfxLib.lod ≤ 2 且没有 ev）是池里的真零件：火光 = Trail
+    「Glow」（0.09～0.12 秒、收尖）、火星发射器「Sparks」（VelocityInheritance 0.35）、火苗「Flame」（VelocityInheritance 0.85：跟着走）、停住以后「Smoke」；
+    有 ev（远处）只算位置、FarBoom 画亮点。上限 MAX 44 块 / RIGS 26 套。**12-01 用户嫌过「零件的尾焰很出戏」**（那版是火颗粒留在原地拖成粗长的火尾巴）：
+    这次的火光是又短又细的亮带、火苗跟着碎块走——再改别改回留在原地的火颗粒。
+  - `Fx.lua`：`boom` 分两拍（`BX.LEAD` 0.045 秒，`G.fxLead` 可临时改——老测试 boom / boom3d / groundhit / vfxreal 设成 0 只数层）：第一拍 eFlash +
+    火星（地上新层 `eFrag`、车上 eMetal / eJet、半空 eSparkA），第二拍 `rest()` 是原来其余的层，再 `bits()` 崩碎块；`hotSparks` 三拍
+    （hsFlash + hsSpark + 新层 `hsRing` → `hsLong` + `hsPuff` + 碎块 → `hsSpurt`），远近按看上去的远近（原来真距离 1500 一刀切）；
+    几处「太远不画」的门槛遇到 `G.farFx.on(p)`（= `VL.farAt`）放行。
+  - `WreckFx.lua`：殉爆三拍（flashAt + wSpark + 新层 `wSparkRing` → `LEAD` 0.06 秒后 fireball / groundRing / chunks / `burning()`）；`farKill()`（登记 + veil + farBurn）；
+    烧着的钢板碎块加 `glowTrail` + 火星发射器（`c.gl` / `c.sk`）；cookOff 每下偶尔崩碎块。殉爆第一秒预算 350 → 600（vfxreal.lua，实测 ~570，多的全是小火星）。
+  - 测试：`tools/mock/blastfx.lua`（近处分拍、碎块）、`tools/mock/farboom.lua`（远处缩小画：在视线上、跟着镜头、比例、撑大、挡住、殉爆、上限）。
+  - **没验证的（模拟器验不了，要进游戏看）**：引擎是不是照常画那些缩小的近处粒子（按规则应该：发射器离镜头两百格）、LockedToPart 跟着零件挪的实际观感、
+    缩小的那一团画在远处所有东西前面（真被挡住的靠射线藏；半挡的会露出来）。
 - **B 第二十七包：炮塔顶笼子防攻顶 + 导弹自转**（用户 12-03「有个带帽子的坦克应该能防攻顶吧」「导弹飞起来应该要能顺时针旋转吧」）：
   TankMods `TM.COPE`（按 ImportedMeta 模型键：t72b3 那块笼子顶面在炮塔系里的范围）+ `TM.copeOf(id)`；Kit.lua `copeOf / copeCross`（来路往下超过 12° 穿过那一层）、
   `G.kitCopeShell`（Wt.lua 在 kitSlatShell 后面乘）、`G.kitRocket` 先判笼子（五成哑火，消息 kit.copeDud / kit.copeSaved）。笼子不在 slatSecs 里

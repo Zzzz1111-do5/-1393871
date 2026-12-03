@@ -14,7 +14,7 @@
 --   ② 同一帧在两处喷（两颗白闪）用两处零件；自行火炮仰 45° 时制退器横喷绕炮管自己的「上」转（垂直略往后）
 --   ③ 草地上的榴弹土柱、扬尘不减半（dustK 0.9）；长寿命的烟每处爆炸借一处零件、粒子没灭完不挪走，到寿命再还；
 --      高炮空炸火星四面八方；炮射导弹、反坦克导弹按破甲画；榴弹灯白天 ≤ 1.5 倍
---   ⑤ 殉爆第一秒所有粒子发射器（Emit + Rate × 时间）加起来 ≤ 350 颗（最费的连爆样子）；只点一盏大灯；服务器那一下大爆炸不重复画；
+--   ⑤ 殉爆第一秒所有粒子发射器（Emit + Rate × 时间）加起来 ≤ 600 颗（最费的连爆样子；12-03 加了火星，原来 350）；只点一盏大灯；服务器那一下大爆炸不重复画；
 --      老式扣血判毁的步战车、悍马有爆炸；老残骸、活着的车旁边 30 格内的工事被毁有爆炸；黑烟远近两个发射器换着喷（不改 Size）；
 --      碎块满 40 块收最早定住的
 --   ⑦ 曳光池（不每发新建零件）；发射器到上限后不返回空（借最近一档或收最久没用的）；火箭弹、导弹的弹种（服务器 Ents.rocketAm）
@@ -43,6 +43,7 @@ me:SetAttribute("Side", "def")
 G.pushOne(P)
 R.run(1)
 local C = T.C
+C.fxLead = 0   -- 12-03 起爆炸分两拍（火星先出、火晚 0.045 秒：tools/mock/blastfx.lua 测先后）；这里只数一次爆炸喷了哪些层，不分拍
 if C.menuShown and C.menuShown() then C.menuEnter() end
 T.actAs(me, "deploy", "rifle", "camp")
 R.run(1.5)
@@ -253,7 +254,8 @@ for _, nm in ipairs({ "eFlash", "eBurst", "eCol", "eSpray", "eSoot", "eClod", "e
 check(not has(Hd, "eBall"), "落地炸不画往四面八方胀的火球（12-01 用户「目前爆炸感觉像一个球型」）")
 -- 层数 11 → 13（12-01 用户「爆炸需要战雷那种不规则的烟雾和火焰 内心是白色的」）：加了白热的芯 eCore、火舌 eTongue 两层；
 --   颗数照旧 ≤ 140（火分成几团、土分成几道喷，每团、每道少几颗）
-check(nH <= 140 and kH <= 13, "≤ 140 颗、≤ 13 层（" .. nH .. " 颗、" .. kH .. " 层；11-28 夜加了立体烟团 eBillow，12-01 加了土的喷溅 eSpray、白热的芯 eCore、火舌 eTongue）")
+--   12-03（用户「要炮弹击中先有火花 再有各种」）：加了先迸出去的火星 eFrag 一层（十二三颗细火星），层数 13 → 14，颗数照旧 ≤ 140
+check(nH <= 140 and kH <= 14, "≤ 140 颗、≤ 14 层（" .. nH .. " 颗、" .. kH .. " 层；11-28 夜加了立体烟团 eBillow，12-01 加了土的喷溅 eSpray、白热的芯 eCore、火舌 eTongue，12-03 加了先迸出去的火星 eFrag）")
 for _, nm in ipairs({ "eCore", "eTongue" }) do check(has(Hd, nm), "有 " .. nm .. "（12-01：白热的芯、火舌）") end
 do
   -- 12-01「不规则」：落地的火是几团错开的（同一帧在不同的地方、各朝各的方向），不是一点往上喷的一股
@@ -526,7 +528,9 @@ R.run(0.4)
 local Lw3 = VL.log
 VL.logOn = false
 print(string.format("    殉爆第一秒（连爆）：Emit %d 颗 + 常喷的 %.0f 颗 = %.0f 颗", pcE, pcR, pcE + pcR))
-check(base1 ~= nil and pcE + pcR <= 350, string.format("殉爆第一秒所有发射器加起来 ≤ 350 颗（%.0f）", pcE + pcR))
+-- 12-03（用户「现在爆炸的特效不够丰富……拖着火光和火花四处炸射出去的一堆零件」）：350 → 600——多出来的全是火星（钢板碎块、带火的碎块一路掉的，
+--   一颗 0.06～0.34 格、屏幕上一两个像素）和每块每秒 5 颗的小火苗；贴脸的大块半透明火、烟（11-27 审查压的那些）一颗没多
+check(base1 ~= nil and pcE + pcR <= 600, string.format("殉爆第一秒所有发射器加起来 ≤ 600 颗（%.0f）", pcE + pcR))
 check(bigLights == 1, "殉爆只点一盏大灯（Range ≥ 60 的亮着 " .. bigLights .. " 盏）")
 check(srvSkip == true, "服务器殉爆那一下的大爆炸（c = wreck）：火球交给 WreckFx，不重复画")
 check(st.toss >= 1 and has(Lw3, "tFire") and has(Lw3, "tSpark"), "掀炮塔的火柱、火星走池（tFire、tSpark）")

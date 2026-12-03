@@ -1912,6 +1912,7 @@ function Fx.init(G)
     KR = { nade = 0.3, flak = 0.2 }, RMAX = { shell = 26, nade = 12, flak = 6 }, SSH = 0.4 * 9.6,
     KF = { nade = 0.5, shell = 0.75, rkt = 0.8, msl = 0.9, bomb = 1, flak = 0.6, wreck = 0.8 }, RMIN = { shell = 5, rkt = 6, msl = 9, bomb = 24, wreck = 10 },
     WPAT = { 1.35, 0.65, 1.15, 0.85, 1.0 },
+    LEAD = 0.045,   -- 12-03：火星先出，火、土、烟晚这么久（两三帧：看得出先后，又不觉得爆炸慢半拍）；G.fxLead 可以临时改（测试）
   }
   -- 大的（S > 5.5：r 14 以上）按 1.44 倍一档取（隔一档）：炸弹、导弹、炮兵的半径五花八门，一档一套发射器，档太多发射器池装不下
   --   （满了要借别的档、收别的层，回头又现建）；摆放、颗数照旧按 r 连续变，大小差不到两成看不出来（每颗粒子本身还有 ± 两成的起伏）
@@ -1929,7 +1930,40 @@ function Fx.init(G)
     local u = V(0, 0.55 + cosI, 0) + ((fwd.Magnitude > 1e-3) and fwd.Unit or V()) * (1 - cosI) * 0.9
     return u.Unit
   end
+  -- 12-03（用户「现在爆炸的特效不够丰富 要炮弹击中先有火花 再有各种 以及拖着火光和火花四处炸射出去的一堆零件」）：
+  --   起爆那一刻先迸出去的一把火星（烧红的破片）——比火早 BX.LEAD 秒，往四周上方又快又直地窜出去、拉成细长的亮线，
+  --   零点几秒到一秒多带着重力落下（榴弹十二三颗、炸弹二十六颗；破甲弹少四成）
+  VL.def("eFrag", function(S)
+    local R = 2.5 * S
+    return { tex = TX.GLOW, life = { 0.35, 1.1 }, spd = { 4 * R + 30, 9 * R + 60 }, spread = 78, drag = 1.6, acc = V(0, -46, 0),
+      size = nseq(0, 0.55, 1, 0.1), tr = nseq(0, 0, 0.8, 0.15, 1, 1), col = cseq(0, RGB(255, 248, 220), 0.35, RGB(255, 200, 100), 1, RGB(255, 110, 40)),
+      le = 1, li = 0, bright = 4, vp = true, sq = nseq(0, 2.6, 1, 1), prio = 3 }
+  end)
   -- 炮弹打在钢甲上（用户 11-21：打中目标，如果是金属也要有火花）：再迸一大把亮的火星（顺着飞的方向拉成线、带重力落下），一下白热的闪光
+  -- 12-03 起分三拍（hotSparks）：
+  --   0 秒       白闪 + 顺着装甲面法线迸的一大把（hsSpark）+ 贴着装甲面往四周溅开的一圈（hsRing）
+  --   0.04 秒    几颗又大又慢、飞得久的火星拉着弧落下去（hsLong）+ 一小团灰褐的烟（hsPuff）；两三块带火的小碎块崩出去（Shards.lua）；
+  --              榴弹、破甲弹的火和烟这时候才出来（boom 的第二拍）
+  --   0.1 秒起   弹着点再滋两三下小火星（hsSpurt：烧红的钢渣）
+  VL.def("hsRing", function()
+    return { tex = TX.GLOW, life = { 0.25, 0.7 }, spd = { 35, 95 }, dir = NID.Front, spread = { 180, 9 }, drag = 1.2, acc = V(0, -50, 0),
+      size = nseq(0, 0.5, 1, 0.1), tr = nseq(0, 0, 1, 0.3), col = cseq(RGB(255, 240, 196), RGB(255, 160, 70)), le = 1, li = 0, bright = 4,
+      vp = true, sq = nseq(0, 2.4, 1, 1), prio = 3 }
+  end, true)
+  VL.def("hsLong", function()
+    return { tex = TX.GLOW, life = { 1.0, 2.2 }, spd = { 22, 58 }, dir = NID.Front, spread = 50, drag = 0.35, acc = V(0, -42, 0),
+      size = nseq(0, 0.6, 0.6, 0.4, 1, 0.12), tr = nseq(0, 0, 0.75, 0.1, 1, 1), col = cseq(0, RGB(255, 246, 210), 0.3, RGB(255, 196, 96), 1, RGB(255, 96, 36)),
+      le = 1, li = 0, bright = 4, vp = true, sq = nseq(0, 1.8, 1, 0.5), prio = 3 }
+  end, true)
+  VL.def("hsPuff", function()
+    return { tex = TX.SMOKE, life = { 1.0, 1.9 }, spd = { 4, 12 }, dir = NID.Front, spread = 40, drag = 2.2, acc = V(0, 2, 0), wind = true, rot = 25,
+      size = nseq(0, 1.2, 0.4, 3.4, 1, 5.5), tr = nseq(0, 0.45, 0.5, 0.65, 1, 1), col = cseq(RGB(120, 110, 98), RGB(160, 154, 146)), prio = 2 }
+  end, true)
+  VL.def("hsSpurt", function()
+    return { tex = TX.GLOW, life = { 0.3, 0.8 }, spd = { 10, 34 }, dir = NID.Front, spread = 55, drag = 0.6, acc = V(0, -48, 0),
+      size = nseq(0, 0.38, 1, 0.08), tr = nseq(0, 0, 1, 0.3), col = cseq(RGB(255, 226, 150), RGB(255, 120, 44)), le = 1, li = 0, bright = 3.5,
+      vp = true, sq = nseq(0, 1.8, 1, 0.8), prio = 3 }
+  end, true)
   VL.def("hsSpark", function()
     return { tex = TX.GLOW, life = { 0.35, 1.1 }, spd = { 40, 120 }, spread = 65, dir = NID.Front, drag = 0.8, acc = V(0, -60, 0),
       size = nseq(0, 0.6, 1, 0.1), tr = nseq(0, 0, 1, 0.3), col = cseq(RGB(255, 236, 180), RGB(255, 160, 70)), le = 1, li = 0, bright = 4,
@@ -1939,12 +1973,52 @@ function Fx.init(G)
     return { tex = TX.GLOW, life = { 0.08, 0.14 }, spd = { 0, 0 }, size = nseq(0, 3 * s, 1, 5.5 * s), tr = nseq(0, 0, 1, 1),
       col = cseq(RGB(255, 245, 220), RGB(255, 210, 150)), le = 1, li = 0, bright = 6, z = 2, prio = 1 }
   end)
+  -- s：大小（服务器按口径：坦克炮 2.1 上下）。远近按看上去的远近（原来按真的距离 1500 格一刀切：开镜、吊舱里看远处打中的车什么都没有）；
+  --   远处的粒子 VfxLib 缩小了摆在镜头跟前画（引擎离远了不画粒子）；带火的小碎块远处由 FarBoom.lua 画亮点
+  G.hitSparkN = 0   -- 测试用
   local function hotSparks(p, n, s)
-    if (p - cam.CFrame.Position).Magnitude > 1500 then return end
+    local tl = VL.lod(p)
+    local far = G.farFx and G.farFx.hit(p, n, s) or nil   -- 远处：白闪 + 火星画在「远处的车」那一层上面（车的替身盖着粒子）
+    local SH = G.shards
+    G.hitSparkN += 1
+    if tl > 2 then   -- 看上去 1100 格以外：只留一下白闪；远处的照样崩两块带火的小碎块（亮点）
+      if tl == 3 then VL.emit("hsFlash", s, lookCF(p + n * 0.3, n), 1) end
+      if far and SH then
+        task.delay(0.04, function()
+          SH.burst(p + n * 0.5, { n = 2, axis = (n + UP * 0.7).Unit, deg = 55, v0 = 22, v1 = 55, burn = { 0.5, 1.3 }, size = 0.6, keep = 2, ev = far })
+        end)
+      end
+      return
+    end
+    local K = VL.perfK() * ((tl == 2) and 0.5 or 1)
     local cf = lookCF(p + n * 0.3, n)
-    VL.emit("hsSpark", 1, cf, 22 * s * VL.perfK())
+    -- ① 0 秒：白闪 + 顺着法线的一大把 + 贴着装甲面的一圈
     VL.emit("hsFlash", s, cf, 1)
+    VL.emit("hsSpark", 1, cf, 22 * s * K)
+    local tan = n:Cross((math.abs(n.Y) < 0.95) and UP or V(1, 0, 0)).Unit
+    local q = p + n * 0.25
+    VL.emit("hsRing", 1, CFrame.lookAt(q, q + tan, n), 12 * s * K)
+    -- ② 0.04 秒：又大又慢的几颗、一小团烟、带火的小碎块
+    local up = (n + UP * 0.7).Unit
+    task.delay(0.04, function()
+      VL.emit("hsLong", 1, lookCF(p + n * 0.3, up), (3 + 2.5 * s) * K)
+      if tl == 1 then VL.emit("hsPuff", 1, cf, 2 + s) end
+      if SH then
+        SH.burst(p + n * 0.5, { n = (s >= 2) and 3 or 2, axis = up, deg = 55, v0 = 22, v1 = 55, burn = { 0.5, 1.3 }, size = 0.6, keep = 3, sparkK = 0.7, ev = far })
+      end
+    end)
+    -- ③ 0.1 秒起：弹着点再滋两三下
+    if tl == 1 then
+      local t = 0.09
+      for _ = 1, (s >= 2) and 3 or 2 do
+        task.delay(t + VL.rand(0, 0.05), function()
+          VL.emit("hsSpurt", 1, lookCF(p + n * 0.25, VL.jitter((n + UP * 0.4).Unit, 25)), (3 + 2 * s) * K)
+        end)
+        t += 0.07
+      end
+    end
   end
+  G.hotSparks = hotSparks   -- 测试用
 
   -- 航炮、小口径炮弹（机炮榴弹）：白闪、一小团火、几颗火星、按地面一小团土 + 碎渣（水里一小柱水）；400 格内照亮一下
   -- 机关炮的榴弹炸在地上（用户 11-29「机炮打到地面效果再强一点」）：闪光、火球大三成、火球多一团留得久一点，土和碎土块多一倍，
@@ -2046,7 +2120,7 @@ function Fx.init(G)
     function G.fxTb(p, r, d, hs, dv, air, water, surf)
       boomSound(p, 8, "msl", d, false, false)   -- 「啪」：扩散装药
       task.delay(0.12, function() boomSound(p, math.max(30, r * 2), "bomb", d, water and not air, not (air or water)) end)   -- 「轰」：云爆
-      if d > 6000 then return end
+      if d > 6000 and not (G.farFx and G.farFx.on(p)) then return end   -- 太远不画——除非算远处（VfxLib 缩小了摆在镜头跟前画，12-03）
       local S0 = math.clamp(r / 11.5, 0.8, 3.2)
       local S = S0 * 4.0
       local shR = r * 16 + 90
@@ -2142,7 +2216,9 @@ function Fx.init(G)
       if am == "atgm" then rv = math.max(rv, 6) end
       rv = math.min(rv, BX.RMAX[c] or 80)
     end
-    if d > ((c == "gun") and 1600 or ((c == "bomb" or c == "wreck" or rv >= 25) and 9000 or 5000)) then return end
+    -- 太远不画——除非这一处算远处（VfxLib 把远处的粒子缩小了摆在镜头跟前画，12-03：原来炮弹 5000 格、航炮弹 1600 格以外整个不画，
+    --   吊舱里六七公里外看自己的弹落下去什么都没有）
+    if d > ((c == "gun") and 1600 or ((c == "bomb" or c == "wreck" or rv >= 25) and 9000 or 5000)) and not (G.farFx and G.farFx.on(p)) then return end
     if c ~= "gun" then   -- 离得近震一下
       local shR = rs * 12 + 60
       if d < shR then G.shake(math.clamp(rs / 32, 0.12, 0.85) * (1 - d / shR)) end
@@ -2179,19 +2255,53 @@ function Fx.init(G)
     local tl = (de <= 400 * g and 1) or (de <= 1100 * g and 2) or (de <= 2500 * g and 3) or 4
     local K = VL.perfK() * ((RT.boomN > 6) and 0.5 or 1) * ((tl == 2) and 0.5 or 1)
     local function n(x) return x * K end
+    local up = tiltUp(dv)
+    -- 远处的这一处（12-03 用户「要能在光电吊舱清晰看清」）：火、烟、火星是真的粒子，VfxLib 缩小了摆在镜头跟前画（见 VfxLib.lua 文件开头）；
+    --   这里只给 FarBoom 登记一下——带火的碎块远处由它画亮点（中间挡没挡着按这一处查）
+    local farEv = G.farFx and G.farFx.blast(p, rv) or nil
+    -- 带火的碎块（Shards.lua，12-03「拖着火光和火花四处炸射出去的一堆零件」）：跟着火一起炸出去——榴弹两三块、炸弹六到八块、残骸六块；
+    --   打在车上顺着装甲面朝外崩；半空的往四面八方。近处是真零件（看上去 1100 格以内），远处那一层只画亮点和亮线
+    local function bits()
+      local SH = G.shards
+      if not SH or water or c == "flak" or (rv < 7 and not wreck) then return end
+      if not (farEv or tl <= 2) then return end
+      local nb = wreck and 6 or math.clamp(math.floor(rv / 4.5), 2, 8)
+      local o = { n = nb, big = (rv >= 20 or wreck) and 1 or 0, v0 = 30 + rv, v1 = math.min(150, 60 + 2.2 * rv), burn = { 1.2, 3.5 },
+        size = (rv < 12 and not wreck) and 0.7 or 1, keep = 6, ev = farEv, spread = rv * 0.1 }
+      if metal then o.axis, o.deg, o.n = (dirU + UP * 0.6).Unit, 65, math.min(nb, 4)
+      elseif air then o.axis, o.deg, o.n = UP, 180, math.min(nb, 4) end
+      SH.burst(p + UP * 1.2, o)
+    end
+    local lead = (G.fxLead ~= nil) and G.fxLead or BX.LEAD
     if tl == 4 then   -- 很远（开镜也看着很远）：夜里闪一下；大的留两团烟（看得见落点）
       if dk < 0.5 then VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil) end
       if S >= 0.8 and not air then VL.emit(water and "wCol" or "eSoot", S, upCF(p, UP), 2) end
+      if farEv then task.delay(lead, bits) end
       return
     end
-    local up = tiltUp(dv)
     -- 这一下整团往哪边歪一点（12-01「不规则的烟雾和火焰」：火、烟顺着它偏，再加上各团自己乱歪，整团不对称）
     local la = xr(0, 2 * math.pi)
     local lean = V(math.cos(la), 0, math.sin(la)) * xr(0.12, 0.3)
     local fireUp = ((metal and dirU or up) + lean).Unit
     BI.rv, BI.S, BI.lean, BI.tl = rv, S, lean, tl
-    -- E1 白闪、E1' 白热的芯（12-01「内心是白色的」：一闪之后正中还亮着零点几秒的一团白，外面是火）
+    -- 12-03（用户「要炮弹击中先有火花 再有各种」）分两拍：
+    --   ① 0 秒：E1 白闪 + 火星先迸出去——地上：一把烧红的破片往四周上方窜（eFrag）；打在车上：金属火星迎着来弹溅（eMetal）；
+    --      半空：往四面八方（eSparkA）；破甲弹、多用途弹：聚能射流那一道白光（eJet）
+    --   ② lead 秒以后（rest）：白热的芯、火、土柱、土的喷溅、烟、扬尘圈、尘云、弹坑……（原来全在同一帧出来）；带火的碎块跟着火一起炸出去
     VL.emit("eFlash", S, CFrame.new(p), 1, heat and "H" or nil)
+    if tl <= 2 then
+      if air then
+        VL.emit("eSparkA", S, CFrame.new(p), n(6 + rv / 2))
+      elseif metal then
+        VL.emit("eMetal", 1, upCF(p, dirU), n(20))   -- 再加上 spark 消息那边的 hotSparks（服务器炮弹打在钢甲上另发一条 spark）
+        if heat then VL.emit("eJet", S, upCF(p, dirU), n(7)) end
+      elseif not water then
+        VL.emit("eFrag", S, upCF(p + up * 0.5, up), n(math.min(26, 6 + rv * 0.7) * ((heat and 0.6) or 1)))
+        if (heat or mp) and not wreck then VL.emit("eJet", S, upCF(p, dirU), n(heat and 7 or 4)) end
+      end
+    end
+    local function rest()
+    -- E1' 白热的芯（12-01「内心是白色的」：一闪之后正中还亮着零点几秒的一团白，外面是火）
     VL.emit("eCore", S, upCF(air and p or (p + up * (0.12 * rv)), UP), (tl == 3) and 2 or math.max(2, n(math.min(6, 3 + rv / 12))))
     -- （热浪不做：12-01 做过一版玻璃团，用户「坦克爆炸目前是在冒泡泡」，拆了——见 VfxLib.lua「热浪：不做」）
     -- E2 火：几团错开、各朝各的方向（12-01「爆炸需要战雷那种不规则的烟雾和火焰」；原来落地是一股 32° 往上喷的火、半空是一个火球）
@@ -2241,8 +2351,7 @@ function Fx.init(G)
       end
       return
     end
-    if air then   -- 半空炸：火星往四面八方（原来 180：不只往上半锥）；黑烟两三团错开、各往一边飘、大小不一（高炮的就是这几团），不是一个圆球
-      VL.emit("eSparkA", S, CFrame.new(p), n(6 + rv / 2))
+    if air then   -- 半空炸：黑烟两三团错开、各往一边飘、大小不一（高炮的就是这几团），不是一个圆球（火星 12-03 挪到第一拍先出）
       local ns = (rv >= 10) and 3 or 2
       local tot = 4 + rv / 4
       for i = 1, ns do
@@ -2259,10 +2368,8 @@ function Fx.init(G)
       VL.emit("wRing", S, upCF(V(p.X, 0.6, p.Z), UP), 1)
       return
     end
-    if metal then   -- 打在车上：黑烟（破甲弹灰烟）顺着歪的方向翻，金属火星迎着来弹溅
+    if metal then   -- 打在车上：黑烟（破甲弹灰烟）顺着歪的方向翻（金属火星、射流 12-03 挪到第一拍先出）
       VL.emit(heat and "eGrey" or "eSoot", S, upCF(p, jit(fireUp, 8)), n(heat and 4 or 9))
-      VL.emit("eMetal", 1, upCF(p, dirU), n(20))   -- 再加上 spark 消息那边的 hotSparks（服务器炮弹打在钢甲上另发一条 spark）
-      if heat then VL.emit("eJet", S, upCF(p, dirU), n(7)) end
       return
     end
     -- E3 土柱（车、飞机被打爆没有）、土的喷溅、射流、火星、冰晶
@@ -2282,8 +2389,7 @@ function Fx.init(G)
           VL.emitK("eSpray", S, upCF(p, jit(up, 35)), n(tot / nj * BX.WPAT[(j + o) % 5 + 1]), code, { v1 * k, v2 * k }, 16)
         end
       end
-      if heat or mp then VL.emit("eJet", S, upCF(p, dirU), n(heat and 7 or 4)) end
-      if P.spark and d < 1500 then VL.emit("eSpark", S, upCF(p, up), n(8 + rv / 2)) end
+      if P.spark and d < 1500 then VL.emit("eSpark", S, upCF(p, up), n(8 + rv / 2)) end   -- （射流 12-03 挪到第一拍先出）
       if P.snow then
         VL.emit("eIce", 1, upCF(p, up), n(12))
         -- 雪底下的冻土（11-28 晚）：一股褐色的土跟着雪一起掀起来——白地上看得见炸在哪
@@ -2374,6 +2480,16 @@ function Fx.init(G)
     end
     -- 大的留一会儿余火和黑烟（弹坑、残骸在烧）
     if long and tl == 1 then VL.burn(p, R, (c == "bomb") and 7 or 5) end
+    end   -- rest（第二拍）
+    if lead > 0 then
+      task.delay(lead, function()
+        rest()
+        bits()
+      end)
+    else
+      rest()
+      bits()
+    end
   end
   G.boom = boom
 
@@ -2396,6 +2512,7 @@ function Fx.init(G)
       local function add(name, s, var, nn) list[#list + 1] = { name, s, var, nn } end
       add("eFlash", S, heat and "H" or nil)
       add("eCore", S)
+      add("eFrag", S)
       add("eBurst", S * (heat and 0.75 or 1), nil, 3)
       add("eTongue", S)
       add("eCol", S, code .. (heat and "g" or ""))
@@ -4037,7 +4154,7 @@ function Fx.init(G)
         if typeof(e.p) == "Vector3" then
           local n = (typeof(e.n) == "Vector3" and e.n.Magnitude > 0.5) and e.n.Unit or V(0, 1, 0)
           impact(e.p, -n, e.h or "a", (e.s or 1) * 1.6, n)
-          if (e.s or 1) >= 1.5 then hotSparks(e.p, n, e.s) end   -- 炮弹打在钢甲上：再迸一大把亮的火星
+          if (e.s or 1) >= 1.5 then hotSparks(e.p, n, e.s) end   -- 炮弹打在钢甲上：再迸一大把亮的火星（12-03 起分三拍）
         end
       elseif k == "shot" then
         newShot(e)
@@ -4126,7 +4243,8 @@ function Fx.init(G)
     add("mLobe", 1, nil, 3)   -- 往前错开的三团：三处
     add("mBrake", 1, nil, 2)   -- 制退器左右：两处
     for _, nm in ipairs({ "mBall", "mTongue", "mShock", "mSpark", "eBall", "eGrey", "eSpark", "eSparkA", "eIce", "eMetal", "eJet", "eShock",
-      "acFlash", "acCore", "acSpark", "mzR", "mzH", "mzA", "mzAc", "hsSpark", "kSpark", "kIce", "Imp_mist", "Imp_ripple", "splash" }) do add(nm, 1) end
+      "acFlash", "acCore", "acSpark", "mzR", "mzH", "mzA", "mzAc", "hsSpark", "hsRing", "hsLong", "hsPuff", "hsSpurt", "kSpark", "kIce", "Imp_mist", "Imp_ripple",
+      "splash" }) do add(nm, 1) end
     add("hsFlash", 2.1)   -- 坦克炮弹打在钢甲上（大小按口径 2.1）
     add("kFlash", 2.1)    -- 穿甲弹打在硬地上
     for _, v in ipairs({ false, "C", "S" }) do
@@ -4151,6 +4269,8 @@ function Fx.init(G)
     add("eFlash", 0.4 * 6, "H")
     add("eCore", SSH)
     add("eCore", 0.4 * 6)
+    add("eFrag", SSH)   -- 12-03：先迸出去的那把火星
+    add("eFrag", 0.4 * 6)
     add("eTongue", SSH)
     add("eTongue", 0.4 * 6)
     add("eBall", SSH)

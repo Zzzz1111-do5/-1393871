@@ -8,6 +8,12 @@
 --   什么时候画：放大了（视场 ≤ 45°：吊舱、瞄准镜、望远镜）离镜头 1100 格以外，或者不管放没放大 2400 格以外；最多 30 辆（近的先）
 --   颜色：吊舱热成像白热整辆发白、黑热发黑、电视黑白（主画面那几层调色、高亮管不到这一层）；坦克瞄准镜的热像同样
 --   替身只留大零件（三边最长的那边 ≥ 0.8 格，最多 48 块）：远处小零件本来就看不见，少挪几百块
+--   12-03（用户「爆炸……要能在光电吊舱清晰看清」）：
+--   · 刚被打爆的车照样画替身（原来一成残骸就不画：远处的车被打掉那一刻整辆从吊舱里消失）——变成残骸那一帧重新拷一份
+--     （烧黑了的颜色、掀飞的炮塔照真车的零件走）；热成像里烧着的残骸是热的（白热发白 / 黑热发黑）。活着的车先排，残骸排后面
+--   · 这一层也给远处的爆炸用：G.farSee = { world（视口里的 WorldModel）、mode()（这一刻的颜色模式）、clear(a, b)（中间挡没挡着）、
+--     veil(p, R, 秒)、NEAR_ZOOM、NEAR_ANY }——FarBoom.lua 在这一层画带火的碎块；VfxLib.lua 用 clear 查远处的爆炸挡没挡着。
+--     veil：p 四周 R 格以内的替身先收起来这么多秒——替身是界面层、画在所有粒子上面，车刚被打爆时不收的话它一直盖在火球前面
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -84,7 +90,7 @@ function FarSee.init(G)
     if #map == 0 then m:Destroy() return nil end
     m.Parent = world
     nProx += 1
-    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color" }
+    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color", wrk = v.wrecked == true }
   end
   local function drop(v)
     local P = proxies[v]
@@ -96,6 +102,7 @@ function FarSee.init(G)
 
   -- 这一刻该用什么颜色（主画面的热成像、黑白调色、高亮管不到这一层）
   local function modeNow()
+    if G.farSeeMode then return G.farSeeMode end   -- 测试用：强制颜色模式
     local fl = G.fly
     if fl and fl.eo then
       if G.podIr == "whot" then return "white" elseif G.podIr == "bhot" then return "black" end
@@ -148,6 +155,16 @@ function FarSee.init(G)
     return ex
   end
 
+  -- 先收起来的地方（车被打爆的头一秒多：让火球盖住它）
+  local veils = {}
+  local function veiled(p, now)
+    for i = #veils, 1, -1 do
+      local v = veils[i]
+      if now > v.till then table.remove(veils, i)
+      elseif (v.p - p).Magnitude < v.R then return true end
+    end
+    return false
+  end
   local exT, sunT = 0, 0
   local function step(dt)
     local cam = workspace.CurrentCamera
@@ -171,27 +188,34 @@ function FarSee.init(G)
     -- 挑：近的先，最多 MAXN 辆
     local want = {}
     for _, v in pairs(G.views or {}) do
-      if (v.kind == "veh" or v.kind == "air") and v.model and v.model.Parent and not v.wrecked then
+      if (v.kind == "veh" or v.kind == "air") and v.model and v.model.Parent then
         local own = (G.drive and G.drive.em == v.em) or (G.fly and G.fly.em == v.em)
         if not own then
-          local ok, piv = pcall(function() return v.model:GetPivot().Position end)
+          -- 车在哪：View / Fly 每帧摆好的 v.cf（12-03：原来每帧问模型的 GetPivot——没有主零件的模型要现算包围盒，三十辆车一帧三十次）
+          local ok, piv = true, nil
+          if typeof(v.cf) == "CFrame" then piv = v.cf.Position
+          else ok, piv = pcall(function() return v.model:GetPivot().Position end) end
           if ok then
             local rel = piv - camPos
             local d = rel.Magnitude
             if (d > NEAR_ANY or (zoomed and d > NEAR_ZOOM)) and rel:Dot(look) > d * cosV then
-              want[#want + 1] = { v, d, piv }
+              want[#want + 1] = { v, d, piv, d + (v.wrecked and 1e6 or 0) }   -- 残骸排在活着的车后面（满 30 辆时先画活的）
             end
           end
         end
       end
     end
-    table.sort(want, function(a, b) return a[2] < b[2] end)
+    table.sort(want, function(a, b) return a[4] < b[4] end)
     local keep = {}
     local mode = modeNow()
     local built = false
     for i = 1, math.min(#want, MAXN) do
       local v, d, piv = want[i][1], want[i][2], want[i][3]
       local P = proxies[v]
+      if P and P.wrk ~= (v.wrecked == true) and not built then   -- 刚变成残骸（烧黑、去了贴图）：重新拷一份
+        drop(v)
+        P = nil
+      end
       if not P and not built then   -- 一帧最多新建一个替身
         P = build(v)
         proxies[v] = P
@@ -207,7 +231,7 @@ function FarSee.init(G)
           local okB, b = pcall(segClear, camPos, top)
           P.losOk = (okA and a) or (okB and b) or false
         end
-        if P.losOk then
+        if P.losOk and not (#veils > 0 and veiled(piv, os.clock())) then
           paint(P, mode)
           for _, it in ipairs(P.map) do
             local s = it.src
@@ -224,6 +248,18 @@ function FarSee.init(G)
       if not keep[v] then drop(v) end
     end
   end
+  -- 给远处的爆炸（FarBoom.lua）用：同一个视口（零件跟替身按深度互相挡：火球在车前面就盖住车、在车后面就被车挡住）
+  G.farSee = {
+    world = world, vpf = vpf, mode = modeNow, NEAR_ZOOM = NEAR_ZOOM, NEAR_ANY = NEAR_ANY,
+    veil = function(p, R, secs)
+      if #veils >= 12 then table.remove(veils, 1) end
+      veils[#veils + 1] = { p = p, R = R, till = os.clock() + secs }
+    end,
+    clear = function(a, b)
+      local ok, r = pcall(segClear, a, b)
+      return (ok and r) or false
+    end,
+  }
   if G.frameConn then G.frameConn("FarSee", function(dt) G.try_(step, dt) end)
   else RunService.RenderStepped:Connect(step) end
   G.farSeeStats = function()   -- 测试、性能面板看

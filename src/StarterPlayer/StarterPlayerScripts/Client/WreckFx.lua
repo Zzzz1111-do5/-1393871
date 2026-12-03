@@ -21,6 +21,17 @@
 --     多出来的二三十颗小火星；全局 1800 / 2800 的上限照样管着（tools/mock/vfxreal.lua 按炸三下查 ≤ 350）
 --   · 灯（6）：殉爆只点这里这一盏大灯（View 掀炮塔那盏去掉），白天最多亮 1.5 倍
 --   · 碎块（13）：碰撞组——只跟地形、建筑碰，不碰角色和车
+--   12-03（用户「现在爆炸的特效不够丰富 要炮弹击中先有火花 再有各种 以及拖着火光和火花四处炸射出去的一堆零件 要能在光电吊舱清晰看清」）：
+--   · 殉爆分三拍：0 秒白闪 + 一大把火星先迸出来（往上一股、贴着车身往四周一圈）；LEAD 秒（0.06）以后大火球、贴地冲击波、扬尘，
+--     钢板碎块和带火的碎块（Shards.lua）跟着火球一起炸出去；之后连爆、一发发殉爆照旧，殉爆的那几下也往外崩一两块带火的小碎块
+--   · 烧着的钢板碎块再拖一道很短的火光（亮带）、一路掉火星——不是 12-01 去掉的那种火尾巴（火的颗粒留在原地拖成又粗又长的一条）
+--   · 预算：殉爆第一秒从 ≤ 350 颗放宽到 ≤ 600 颗（实测连爆三下 560 上下）——多出来的两百来颗全是火星（钢板碎块、带火的碎块一路掉的，
+--     一颗 0.06～0.34 格：屏幕上一两个像素，不费填充；11-27 审查压的是贴脸的大块半透明火、烟，那些一颗没多）、火苗每块每秒 5 颗；
+--     火光是亮带（Trail），不算颗粒。全局 1800 / 2800 的上限、VfxLib.rateK 照样管着（粒子多了这些先少喷）
+--   · 远处（吊舱、瞄准镜里；粒子离镜头远了引擎不画）：这里喷的每一层照旧喷——VfxLib 把离镜头 900 格以外的缩小了摆在镜头跟前画
+--     （同一套粒子，近处什么样远处就什么样，见 VfxLib.lua 文件开头）；原来 6000 格以外整个不画，现在一万六千格以内都画。
+--     远处另外补两样：残骸接着烧的火和黑烟（车身上常喷的发射器离远了引擎不画：这里一下下喷 wfFire / wfSmoke 到残骸收走）、
+--     带火的碎块在 FarBoom.lua 那一层画亮点；车的替身头一秒多收起来（FarSee 的 veil：让火球盖住它）
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
@@ -186,6 +197,12 @@ function WreckFx.init(G)
       size = seq(0, 0.5, 1, 0.15), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 232, 170), RGB(255, 150, 70)), le = 1, li = 0, bright = 3,
       vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
   end, true)
+  -- 12-03：殉爆那一刻贴着车身往四周迸的一圈火星（跟 wSpark 往上的那一股一起先出来，火球晚 LEAD 秒）
+  VL.def("wSparkRing", function()
+    return { tex = TX.GLOW, life = { 0.5, 1.2 }, spd = { 45, 115 }, dir = Enum.NormalId.Front, spread = { 180, 16 }, drag = 0.9, acc = V(0, -34, 0),
+      size = seq(0, 0.5, 1, 0.12), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 236, 180), RGB(255, 150, 70)), le = 1, li = 0, bright = 3.5,
+      vp = true, sq = seq(0, 2.2, 1, 0.8), prio = 3 }
+  end, true)
   VL.def("wPillar", function(q)   -- B 座圈火柱
     local R = 14 * q
     return { tex = TX.FIRE, life = { 0.9, 1.4 }, spd = { 40, 80 }, spread = 12, drag = 1.5, acc = V(0, 8, 0), rot = 80,
@@ -315,7 +332,8 @@ function WreckFx.init(G)
   -- ② 火球 + 浓烟 + 火星（样子 A / B / C）
   G.wreckStyleOverride = nil   -- 测试用：强制样子（"A" / "B" / "C"）
   G.wreckBlastsOverride = nil  -- 测试用：连爆炸几下（2 / 3；最费的是 3 下）
-  local function fireball(p, R, k, style, L)
+  -- noSpark：火星已经先喷过了（殉爆：火星先出、火球晚 LEAD 秒）
+  local function fireball(p, R, k, style, L, noSpark)
     local q = R / 14
     local function blast(at, m)
       -- 12-01：火往上冲得远，颗数少一点也是一整股（殉爆第一秒的预算 ≤ 350 颗留出余量）
@@ -364,7 +382,7 @@ function WreckFx.init(G)
     else
       blast(p, 1)
     end
-    VL.emit("wSpark", 1, upCF(p, UP), N(28, k))
+    if not noSpark then VL.emit("wSpark", 1, upCF(p, UP), N(28, k)) end
   end
 
   -- ④ 地上：贴地冲击波圈、扬起一圈土
@@ -481,7 +499,28 @@ function WreckFx.init(G)
     stat.trails = (stat.trails or 0) + 1
     return t
   end
-  G.wreckSmokeTrail = smokeTrail   -- 测试用
+  G.wreckSmokeTrail = smokeTrail   -- 测试用；Shards.lua 的带火碎块也用这条烟带
+  -- 烧着的碎块拖的火光（12-03）：一道很短的亮带（0.1 秒上下：飞得快时七八格长、往后收成尖、越往后越红越淡），烧完 / 落地就不再拖
+  local function glowTrail(c, big)
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    local w = big and 0.7 or 0.4
+    a0.Position, a1.Position = V(0, w, 0), V(0, -w, 0)
+    a0.Parent, a1.Parent = c, c
+    local t = Instance.new("Trail")
+    t.Name = "Glow"
+    t.Attachment0, t.Attachment1 = a0, a1
+    t.FaceCamera = true
+    t.Lifetime = big and 0.12 or 0.09
+    t.MinLength = 0.05
+    t.WidthScale = seq(0, 1, 0.5, 0.55, 1, 0)
+    t.Transparency = seq(0, 0.15, 0.5, 0.45, 1, 1)
+    t.Color = cs(0, RGB(255, 240, 200), 0.35, RGB(255, 170, 70), 1, RGB(200, 60, 20))
+    t.LightEmission, t.LightInfluence = 1, 0
+    pcall(function() t.Brightness = 3 end)
+    t.Parent = c
+    stat.glows = (stat.glows or 0) + 1
+    return t
+  end
   -- v0：带着的速度（飞机在空中炸开：碎片顺着飞机原来的速度甩出去）；nil 就是原地炸
   --   12-02（用户「飞机爆炸后不符合物理引擎」）：空中炸开的碎块按飞机那套重力（1 g，同残骸、断翼）、带空气阻力（按速度平方，
   --   极限速度一百二十来格 / 秒：碎铁片翻着掉，很快被空气拽慢），原来按地上殉爆的 45 格 / 秒²、没有阻力；
@@ -519,7 +558,7 @@ function WreckFx.init(G)
       pcall(function() c.AssemblyAngularVelocity = av end)
       -- 拖着的火和黑烟：一多半烧着（原来大块 + 四分之一），每块一条烟带（Trail：连成一整道弧，不是一团团的烟——颗粒不算进预算）
       --   + 头上的火、稀稀的几团烟（落地以后接着冒一会儿）
-      local f, sm, tr
+      local f, sm, tr, gl, sk
       local burnT = 2.5 + math.random() * 3
       -- 11-28 晚：原来大块 + 小块各 55% 的机会——运气不好十块里只有三块冒烟（殉爆改成一打中就炸以后测试里正好抽到这一回）；
       --   现在保底：大块、隔一块的小块一定烧，其余三成机会（十块里六七块拖着烟带甩出去）
@@ -533,8 +572,15 @@ function WreckFx.init(G)
         sm = emitter(c, { tex = TX.SOOT, rate = big and 2 or 1, secs = 11, life = { 1.4, 2.6 }, spd = { 0.5, 2 }, spread = 30, acc = V(0, 3, 0), drag = 0.8, wind = true,
           size = seq(0, big and 1.6 or 1, 1, big and 6 or 4), tr = seq(0, 0.1, 1, 1), col = cs(RGB(255, 255, 255)), rot = 20, prio = 2 })
         tr = smokeTrail(c, big)
+        -- 12-03（用户「拖着火光和火花四处炸射出去的一堆零件」）：再拖一道很短的火光（亮带）、一路掉火星（带着碎块三成的速度甩出去、
+        --   各自往下落、顺着飞的方向拉成短线）。不是 12-01 去掉的那种火尾巴——那一版是火的颗粒留在原地，拖成又粗又长的一条
+        gl = glowTrail(c, big)
+        sk = emitter(c, { tex = TX.GLOW, rate = big and 9 or 6, secs = burnT, life = { 0.35, 0.9 }, spd = { 2, 10 }, spread = 180, drag = 0.5, acc = V(0, -36, 0),
+          size = seq(0, 0.34, 0.5, 0.2, 1, 0.06), tr = seq(0, 0, 0.7, 0.15, 1, 1), col = cs(0, RGB(255, 244, 200), 0.4, RGB(255, 190, 90), 1, RGB(255, 96, 36)),
+          le = 1, li = 0, bright = 3.5, vp = true, sq = seq(0, 1.6, 1, 0.6), prio = 3 })
+        pcall(function() sk.VelocityInheritance = 0.3 end)
       end
-      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT, air = v0 ~= nil, m = v0 and massOf(c) or nil })
+      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, gl = gl, sk = sk, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT, air = v0 ~= nil, m = v0 and massOf(c) or nil })
       stat.chunks += 1
     end
     -- 负重轮（战雷 Drone Age：飞出去的零件里有主动轮、负重轮，拖着烟，落地还会滚）
@@ -580,6 +626,8 @@ function WreckFx.init(G)
       else
         local age = now - c.t0
         if c.f and age > c.burnT and c.f.Enabled then c.f.Enabled = false end
+        if c.sk and c.sk.Enabled and (age > c.burnT or (c.land and now - c.land > 0.8)) then c.sk.Enabled = false end   -- 火星：烧完 / 落地一会儿就不掉了
+        if c.gl and c.gl.Enabled and (age > c.burnT or c.land) then c.gl.Enabled = false end                              -- 火光亮带：烧完 / 落地不再拖
         if c.tr and c.tr.Enabled and (age > c.burnT + 1.5 or (c.land and now - c.land > 0.5)) then c.tr.Enabled = false end   -- 烧完 / 落地：不再拖新的烟带
         if c.sm and not c.smThin and age > c.burnT + 1 then
           c.smThin = true
@@ -647,6 +695,11 @@ function WreckFx.init(G)
         VL.emit("wPopSmoke", 1, upCF(q, UP), bigOne and 5 or 3, var)
         pop(q, d, bigOne)
         stat.pops += 1
+        -- 12-03：远处那一层（吊舱里）也闪这一下；大的那几下、三成的小的往外崩一两块带火的小碎块
+        local pev = G.farFx and G.farFx.pop(q) or nil
+        if G.shards and (bigOne or math.random() < 0.3) then
+          G.shards.burst(q, { n = bigOne and 2 or 1, v0 = 24, v1 = 58, burn = { 0.8, 2.2 }, size = 0.7, owner = v.M.model, keep = 5, ev = pev })
+        end
       end)
     end
   end
@@ -829,6 +882,63 @@ function WreckFx.init(G)
   end
 
   local liveBig = 0
+  local LEAD = 0.06   -- 火星先出，大火球晚这么久（12-03「要炮弹击中先有火花 再有各种」）
+  G.wreckLead = LEAD
+  -- 远处的残骸接着烧（12-03）：车身上常喷的那几个发射器（View.lua 的 fire / black）离镜头远了引擎不画——吊舱里看打爆的车没有火、没有烟柱。
+  --   这里一下下喷（走发射器池，VfxLib 缩小了摆在镜头跟前画）：火苗一秒十来颗、黑烟一秒一两团，烧到残骸收走 / secs 秒；
+  --   镜头离近了（不算远处了）就不喷——那时候车身上的发射器看得见了
+  VL.def("wfFire", function(q)
+    local R = 14 * q
+    return { tex = TX.FIRE, life = { 0.5, 1.0 }, spd = { R * 0.35, R * 0.8 }, spread = 22, drag = 1.2, acc = V(0, R * 0.5, 0), rot = 70,
+      size = seq(0, R * 0.3, 0.4, R * 0.5, 1, R * 0.14), tr = seq(0, 0.05, 0.6, 0.3, 1, 1), col = cs(0, FIRE_WHITE, 0.25, FIRE_PALE, 0.55, FIRE_MID, 1, FIRE_DARK),
+      le = 0.9, li = 0, bright = 3.5, z = 1, box = V(R * 0.5, R * 0.1, R * 0.5), prio = 2, site = false }
+  end)
+  VL.def("wfSmoke", function(q)
+    local R = 14 * q
+    return { tex = TX.SOOT, life = { 5.5, 8.5 }, spd = { R * 0.55, R * 0.9 }, spread = 12, drag = 0.35, acc = V(0, 2.4, 0), wind = true, rot = 12, wup = true,
+      size = seq(0, R * 0.42, 0.25, R * 0.95, 1, R * 2.5), tr = seq(0, 0.05, 0.3, 0.1, 0.75, 0.5, 1, 1), col = cs(RGB(255, 255, 255)), prio = 2, site = false }
+  end)
+  local farBurns = 0
+  local function farBurn(model, p, R, secs)
+    if not model or farBurns >= 8 then return end
+    farBurns += 1
+    stat.farBurn = (stat.farBurn or 0) + 1
+    local q = math.clamp(R / 14, 0.8, 2)
+    local cfF, cfS = upCF(p, UP), upCF(p + V(0, R * 0.3, 0), UP)
+    task.spawn(function()
+      local t0, i = os.clock(), 0
+      while os.clock() - t0 < secs and model.Parent do
+        if G.farFx and G.farFx.on(p) then
+          i += 1
+          VL.emit("wfFire", q, cfF, 3)
+          if i % 2 == 0 then VL.emit("wfSmoke", q, cfS, 1) end
+        end
+        task.wait(0.3)
+      end
+      farBurns -= 1
+    end)
+  end
+  -- 远处的这一处：给 FarBoom 登记（带火的碎块远处由它画亮点；那辆车的替身先收起来一秒多），残骸接着烧。
+  --   返回那一处；不算远处返回 nil
+  local function farKill(model, p, R)
+    local FB = G.farFx
+    if not FB then return nil end
+    local ev = FB.blast(p, R, { wreck = true })
+    if not ev then return nil end
+    farBurn(model, p, R, 40)
+    return ev
+  end
+  -- 带火的碎块（Shards.lua）：殉爆时跟着大火球一起往四面八方炸出去；far：远处那一层的那一处（那边只画亮点和亮线，多给几块）
+  local function burning(p, R, model, far, n, o)
+    local SH = G.shards
+    if not SH then return end
+    o = o or {}
+    o.n, o.big = n or (far and 12 or 9), o.big or 2
+    o.v0, o.v1 = o.v0 or 38, o.v1 or 98
+    o.burn = o.burn or { 2.5, 6 }
+    o.owner, o.ev, o.spread = model, far, o.spread or R * 0.2
+    SH.burst(p, o)
+  end
   -- v：View.lua 的车（v.M 模型、v.def 型号）；why：服务器的 WtWhy（"ammo" 殉爆、"fire" 烧毁、"crew" 乘员打光、nil 老式血量打光）；base：车底的 CFrame
   function G.wreckFx(v, why, base)
     local d0 = v.def or {}
@@ -837,8 +947,9 @@ function WreckFx.init(G)
     local L, W, H = d0.L or 20, d0.W or 10, d0.hullH or (d0.H or 8) * 0.6
     local p = base.Position + V(0, H * 0.7, 0)
     local k, d, tl = lod(p)
-    if d > 6000 then return end
     local ammo = why == "ammo" or (why == nil and d0.cat == "tank")
+    -- 太远不画——除非算远处（VfxLib 把远处的粒子缩小了摆在镜头跟前画，12-03：原来 6000 格以外整个不画）
+    if d > 6000 and not (G.farFx and G.farFx.on(p)) then return end
     if ammo then
       -- 火球半径（格）：用户 11-28 给了战雷殉爆的截图（离得近时火球占满大半个屏幕）——原来车长的 0.55 倍（主战坦克 11 格、约 4 米）太小，
       --   改成约一个车长（主战坦克 20 格上下、约 7 米）；各层的速度、大小都按它放大，颗数不变（第一秒的预算照旧）
@@ -848,15 +959,29 @@ function WreckFx.init(G)
       stat.big += 1
       stat.style[style] = (stat.style[style] or 0) + 1
       stat.last = style
+      -- 12-03（用户「要炮弹击中先有火花 再有各种 以及拖着火光和火花四处炸射出去的一堆零件」）：分三拍——
+      --   ① 0 秒：白闪 + 一大把火星先迸出来（座圈往上一股 wSpark、贴着车身往四周一圈 wSparkRing）
+      --   ② LEAD 秒（0.06，三四帧）：大火球、贴地冲击波和扬尘；钢板碎块、带火的碎块跟着火球一起炸出去
+      --   ③ 之后：连爆的后几下（样子 C）、车里的弹一发发殉爆（cookOff：殉爆的那几下也往外崩带火的小碎块）
       flashAt(p, R, d)
-      if tl <= 3 then fireball(p, R, k, style, L) end
-      if tl <= 2 then groundRing(p, R, k) end
+      if tl <= 3 then
+        VL.emit("wSpark", 1, upCF(p, UP), N(28, k))
+        if tl <= 2 then VL.emit("wSparkRing", 1, lookCF(p + V(0, H * 0.15, 0), V(1, 0, 0)), N(16, k)) end
+      end
+      local far = farKill(M.model, p, R)   -- 算远处的：登记一下（碎块的亮点、收起替身）、残骸接着烧
       thump(p, d)
-      if d < 1500 and liveBig < 3 then
+      local chunkOk = d < 1500 and liveBig < 3
+      if chunkOk then
         liveBig += 1
         task.delay(16, function() liveBig -= 1 end)
-        chunks(p, R, k, 14, M.model, (d0.arch == "tracked") and (1 + ((style == "C") and 1 or 0)) or 0)
       end
+      local wheels = (d0.arch == "tracked") and (1 + ((style == "C") and 1 or 0)) or 0
+      task.delay(LEAD, function()
+        if tl <= 3 then fireball(p, R, k, style, L, true) end
+        if tl <= 2 then groundRing(p, R, k) end
+        if chunkOk then chunks(p, R, k, 14, M.model, wheels) end
+        if far or tl <= 2 then burning(p, R, M.model, far) end
+      end)
       if v.cookJets then cookJetsDown(v.cookJetList) else hatchJet(base, H, 3.5, true) end   -- 转盘车先烧的那两个舱口还在喷：小下去接着喷，不另加
       cookOff(v, base, L, W, H, k, d)
       if G.shake then
@@ -879,6 +1004,7 @@ function WreckFx.init(G)
       if G.flash then G.flash(q, RGB(255, 170, 90), 30, 5, 0.4, DAY) end
       hatchJet(base, H, 2.5, false)
       heavyBurn(M, true)
+      if G.farFx and G.farFx.on(q) then farBurn(M.model, q, 14, 40) end   -- 远处：接着烧的火和烟（车身上的发射器离远了引擎不画）
     else   -- 乘员打光：车停下、一缕黑烟
       VL.emit("wCrewSmoke", 1, upCF(p, UP), N(6, k))
       heavyBurn(M, false)
@@ -912,12 +1038,19 @@ function WreckFx.init(G)
     if not cf then return end
     local p = cf.Position
     local k, d, tl = lod(p)
-    if d > 7000 then return end
     local heli = d0.kind == "heli"
     local L = d0.L or 20
     local span = wingSpan(d0)
     local R = math.clamp(L * (heli and 0.55 or 0.45), 8, 16)   -- 一团火球的半径（格）
     local vel = (W and W.vel) or V()
+    -- 12-03：带火的碎片带着飞机的速度甩出去（远处由 FarBoom 画亮点）；原来 7000 格以外不画，算远处的（VfxLib 缩小了画）照样画
+    local far = G.farFx and G.farFx.blast(p, R, { wreck = true }) or nil
+    if far or tl <= 2 then
+      task.delay(LEAD, function()
+        burning(p, R, nil, far, far and 10 or 6, { big = 1, v0 = 25, v1 = 80, axis = UP, deg = 180, carry = vel * 0.8, burn = { 2.5, 5 }, keep = 5 })
+      end)
+    end
+    if d > 7000 and not far then return end
     stat.airBlast = (stat.airBlast or 0) + 1
     stat.lastAirBlastR = R
     flashAt(p, R * 1.5, d)
@@ -968,11 +1101,19 @@ function WreckFx.init(G)
   function G.airCrashFx(v, p, W)
     local d0 = v.def or {}
     local k, d, tl = lod(p)
-    if d > 7000 then return nil end
     local L = d0.L or 20
     local span = wingSpan(d0)
     local R = math.clamp(math.max(L, span) * 0.55, 14, 28)   -- 直升机（机长 44 格）24 格、战斗机二十五到二十八格：同主战坦克殉爆那一档
     local style = G.wreckStyleOverride or styleOf(v)
+    -- 12-03：算远处的登记一下（碎块的亮点、残骸接着烧）；带火的碎块顺着撞的方向往前甩
+    local far = farKill(v.model, p, R)
+    if far or tl <= 2 then
+      local hv0 = W and W.hitV
+      task.delay(LEAD, function()
+        burning(p, R, v.model, far, far and 12 or 8, { carry = hv0 and V(hv0.X, 0, hv0.Z) * 0.3 or nil })
+      end)
+    end
+    if d > 7000 and not far then return nil end
     stat.airCrash = (stat.airCrash or 0) + 1
     stat.crashIds = stat.crashIds or {}
     table.insert(stat.crashIds, tostring(v.id))   -- 测试用：哪一架砸的
@@ -1050,7 +1191,7 @@ function WreckFx.init(G)
       list[#list + 1] = { "wFire", q, nil, 2 }
     end
     list[#list + 1] = { "wFlash", 1 }   -- 连爆后几下的小闪光（q × 0.7）
-    for _, nm in ipairs({ "wSpark", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end
+    for _, nm in ipairs({ "wSpark", "wSparkRing", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end
     for _, nm in ipairs({ "wPopFlash", "wPopSpark", "wPopFire", "wPopSmoke" }) do
       list[#list + 1] = { nm, 1 }
       list[#list + 1] = { nm, 1, "B" }
