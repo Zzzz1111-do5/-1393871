@@ -394,6 +394,12 @@ local MOTOR = {
   pl8 = { smoke = "med", band = "1c" },
   pl5 = { smoke = "med", band = "1" },
 }
+-- 12-03 用户「目前投弹……爆炸范围太小」：炸弹的爆炸半径 × 1.6（Mk 82 30 → 48 格约 17 米、Mk 84 48 → 77 格约 27 米，接近公开资料里杀伤半径的量级）；
+--   伤害、对坦克的近炸（WtDamage 按装药算超压、破片）不变
+AirDefs.BOMB_SPLASH_K = 1.6
+for _, w in pairs(AirDefs.W) do
+  if w.kind == "bomb" and w.splash and not w.nuke then w.splash = math.floor(w.splash * AirDefs.BOMB_SPLASH_K + 0.5) end
+end
 for wid, m in pairs(MOTOR) do
   local w = AirDefs.W[wid]
   if w then
@@ -3153,7 +3159,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-03 15:31 1c0dd31"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-03 15:37 3ae2cb5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -50278,7 +50284,7 @@ function Air.init(G)
   end
 
   -- n、rip：战雷的投弹数量（客户端 Shift + B）——n 枚炸弹，双投两枚同时出，齐投（rip）一枚接一枚隔 BOMB_GAP 秒
-  local BOMB_GAP = 0.08
+  local BOMB_GAP = 0.05   -- 12-03「投弹间隔太长」：0.08 → 0.05（同客户端 SERIES_GAP）
   local function fireStore(P, e, wid, tid, aim, n, rip)
     local w = AD.W[type(wid) == "string" and wid or ""]
     if not w or w.kind == "gun" or w.kind == "tank" then return end   -- 副油箱不是弹（抛油箱走 jettison）
@@ -50360,7 +50366,7 @@ function Air.init(G)
         end
         if gap > 0 then task.delay(gap * (k - 1), nextOne) else nextOne() end
       end
-      e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.12 or 0.25)
+      e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.06 or 0.1)   -- 12-03：0.12 / 0.25 → 0.06 / 0.1（客户端 0.08 / 0.12，留一点余量）
       return   -- 上面每枚都扣过数了
     elseif w.kind == "rkt" then
       local dir = (fwd + V((math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02)).Unit
@@ -85303,7 +85309,7 @@ function Fly.init(G)
   --   （航向偏太多这一趟不投）。画面在 Bombsight.lua，地上的红方框在 Marks.lua
   local bombSeries = 1   -- 1 单投、2 双投、0 齐投（这种炸弹全部，一枚接一枚）
   G.flyBombSeries = function(v) if v ~= nil then bombSeries = v end return bombSeries end
-  local SERIES_GAP = 0.08   -- 齐投一枚接一枚的间隔（秒，跟服务器 Air.lua 的 BOMB_GAP 一样）
+  local SERIES_GAP = 0.05   -- 齐投一枚接一枚的间隔（秒，跟服务器 Air.lua 的 BOMB_GAP 一样；12-03「投弹间隔太长」0.08 → 0.05）
   -- 鼠标瞄准方向（用户：准星也要能控制飞行方向，WASD 也不要动）：固定翼的鼠标想去的方向；光电吊舱、飞出作战区时自动驾驶也用它
   local function autoDir() return (CFrame.Angles(0, st.aimYaw, 0) * CFrame.Angles(st.aimPitch, 0, 0)).LookVector end
   -- 镜头跟着机身（用户 11-21：飞机的飞行方向标志动来动去，应该固定位置）：原来镜头顺着鼠标瞄准方向看（战雷那样），
@@ -85683,7 +85689,9 @@ function Fly.init(G)
     local n = 1
     if w.kind == "bomb" then n = (bombSeries == 0) and left(wid) or math.min(bombSeries, left(wid)) end
     local rip = w.kind == "bomb" and bombSeries == 0 and n > 1
-    st.nextFire = t + ((w.kind == "rkt") and (w.rate or 0.12) or 0.4) + (rip and (n - 1) * SERIES_GAP or 0)
+    -- 12-03 用户「目前投弹间隔太长」：炸弹 0.4 秒 → 0.12 秒（轰炸机 0.08），按住 F 一直投（同火箭）
+    local gapW = (w.kind == "rkt") and (w.rate or 0.12) or ((w.kind == "bomb") and (st.d.bomber and 0.08 or 0.12)) or 0.4
+    st.nextFire = t + gapW + (rip and (n - 1) * SERIES_GAP or 0)
     -- 吊舱瞄准：卫星制导的打坐标（吊舱瞄准点 → 兴趣点 → 准心），不带锁的车；激光弹照着哪飞哪（服务器按吊舱报的照射点），没在照就提醒一句
     local aim, tid = aimAt or st.aimPt, locked and st.lock.id or nil
     if w.guide == "gps" then
@@ -87647,7 +87655,7 @@ function Fly.init(G)
         if G.nukeArmUI then G.nukeArmUI(left(wid) > 0, (st.nukeHold or 0) / HOLD) end
       elseif w and fireS then
         if G.nukeArmUI then G.nukeArmUI(false) end
-        if w.kind == "rkt" or not st.fireLatch then fireStore(wid, w) end
+        if w.kind == "rkt" or w.kind == "bomb" or not st.fireLatch then fireStore(wid, w) end   -- 火箭、炸弹按住连着放
         st.fireLatch = true
       else
         if G.nukeArmUI then G.nukeArmUI(false) end
