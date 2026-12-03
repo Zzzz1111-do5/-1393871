@@ -373,9 +373,16 @@ def make_desert():
     im.convert("RGB").save(os.path.join(DST, "宣传图_沙漠.png"), optimize=True)
 
 
+def make_desert_clean():
+    # 12-03 用户「把文字去掉」：同一张图只调色、暗角，不压暗角落、不放字
+    x = load("desert_final.png")
+    g = grade(x, contrast=1.14, shadow=(0.004, 0.0, -0.012), high=(0.03, 0.012, -0.022), sat=1.0, vig=0.42, grain=0.014)
+    sharpen(to_img(g)).save(os.path.join(DST, "宣传图_沙漠_无字.png"), optimize=True)
+
+
 if __name__ == "__main__":
     which = sys.argv[3:] or ["cover", "xray", "icon"]
     os.makedirs(DST, exist_ok=True)
     for w in which:
-        {"hero": make_hero, "cover": make_cover, "xray": make_xray, "icon": make_icon, "desert": make_desert}[w]()
+        {"hero": make_hero, "cover": make_cover, "xray": make_xray, "icon": make_icon, "desert": make_desert, "desert_clean": make_desert_clean}[w]()
         print("排好了", w)
