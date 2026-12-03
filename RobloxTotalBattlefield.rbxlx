@@ -412,6 +412,51 @@ local MOTOR = {
   pl8 = { smoke = "med", band = "1c" },
   pl5 = { smoke = "med", band = "1" },
 }
+-- 每型导弹 / 火箭弹怎么飞（12-03 用户「你去查询一下每个导弹的轨迹」「吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」「我需要完美还原」）：
+--   roll   弹体自转，转 / 秒。0 = 滚转稳定、不转（响尾蛇靠陀螺舵，雷达弹、地狱火、陶式靠自动驾驶仪 / 滚转陀螺）；
+--          滚转弹体的（一对舵面轮流管俯仰和偏航：便携防空弹、苏式 / 欧式的线导和无线电指令反坦克弹、驾束弹）照真弹的转速；火箭弹靠斜置尾翼转
+--   helix  绕瞄准线打的螺旋 { 起始半径米, 稳定以后的半径米, 收敛时间秒, 每秒几圈 }——滚转弹体的指令 / 驾束弹出筒以后的样子（只画在看得见的弹上，
+--          不改服务器的弹道：一两米的摆动不影响打没打中）
+--   beacon 弹尾信标（瞄准具靠它量弹在哪）："xenon" 陶式的氙灯（一闪一闪的白点）、"flare" 曳光管（橙红的亮点）；驾束弹、自寻的弹没有
+--   wire   拖着导线（只是数据：现在不画线）
+--   loft   抬高弹道（度）：先往目标上方爬、末段压下来（服务器 Air.lua guideMissile）
+--   来源：公开资料（维基百科各型条目、厂家 / 军方手册的公开数据）。标「估」的是查不到确切数、按同类弹和实拍的样子定的——
+--     确切的：9M14「婴儿」8.5 转 / 秒、9M113「竞技」5～7、米兰 12、Mk 66 火箭出管约 10 转 / 秒烧完约 35、毒刺 / 针是滚转弹体（十几转 / 秒）、
+--     地狱火 / 陶式 / 响尾蛇 / 各型雷达弹滚转稳定；估的：突击 / 攻击 / 旋风 / 短号 / 红箭-8 / HOT 的转速、各型螺旋的半径和快慢、AKD-10 的抬高角
+local SAC_S = { roll = 8, helix = { 1.6, 0.35, 2.4, 1.2 }, beacon = "flare" }      -- 9M114 突击：无线电指令、滚转弹体（转速估）
+local SAC_A = { roll = 8, helix = { 1.3, 0.30, 2.2, 1.3 }, beacon = "flare" }      -- 9M120 攻击（同一家，快一点）
+local TOW_F = { roll = 0, beacon = "xenon", wire = true }                           -- 陶式：滚转陀螺稳定、不转；氙灯信标；两根导线
+local SAGGER = { roll = 8.5, helix = { 2.0, 0.5, 3.0, 0.9 }, beacon = "flare", wire = true }   -- 9M14「婴儿」/ 红箭-73：8.5 转 / 秒，手控、晃得厉害
+AirDefs.FLIGHT = {
+  agm114 = { roll = 0, loft = 9 },   -- 地狱火：滚转稳定；发射后爬高、末段压下来（直接瞄准也带抬高）
+  akd10 = { roll = 0, loft = 7 },    -- AKD-10：同地狱火的打法（抬高角估）
+  tow = TOW_F,
+  hj8 = { roll = 6, helix = { 0.9, 0.2, 1.6, 1.4 }, beacon = "flare", wire = true },    -- 红箭-8：滚转弹体、单通道控制（转速估）
+  hot3 = { roll = 9, helix = { 0.5, 0.12, 1.2, 1.5 }, beacon = "flare", wire = true },  -- HOT：同米兰一家，单个燃气舵、弹体滚转（转速估）
+  shturm = SAC_S, ataka = SAC_A,
+  vikhr = { roll = 8, helix = { 1.4, 0.35, 3.0, 1.1 } },   -- 旋风：激光驾束，在光束里绕圈、越飞越收（转速估）
+  aim92 = { roll = 10 }, igla = { roll = 15 }, type91 = { roll = 10 },   -- 便携防空弹改的空空弹：滚转弹体
+  hydra = { roll = 20 }, hydra7 = { roll = 20 },   -- Mk 66 发动机：出管约 10 转 / 秒，烧完约 35
+  s8 = { roll = 22 }, ffar = { roll = 10 }, fl90 = { roll = 15 },   -- 估
+  -- 车载的（VehDefs.W 的键；客户端借机载型号的外形画）
+  tow1 = TOW_F, tow2 = TOW_F,
+  malyutka = SAGGER, hj73 = SAGGER, hj73c = SAGGER, hj73c4 = SAGGER,
+  konkurs = { roll = 6, helix = { 1.0, 0.25, 1.8, 1.3 }, beacon = "flare", wire = true },   -- 9M113「竞技」：5～7 转 / 秒
+  kornet = { roll = 7, helix = { 1.2, 0.3, 2.5, 1.2 } },                                    -- 9M133「短号」：激光驾束（转速估）
+  milan = { roll = 12, helix = { 0.6, 0.15, 1.2, 1.6 }, beacon = "flare", wire = true },    -- 米兰：12 转 / 秒
+  refleks = { roll = 8, helix = { 0.8, 0.2, 1.5, 1.3 } },                                   -- 9M119「反射」：炮射、激光驾束（转速估）
+  sfim92 = { roll = 10 }, sqw2 = { roll = 12 },   -- 毒刺、前卫-2：滚转弹体
+}
+local FLIGHT0 = { roll = 0 }
+-- 这一发的飞法：wid 这枚弹的武器号（车载的是 VehDefs.W 的键）、w 机载武器表（客户端借外形用的那一型，可以不给）
+function AirDefs.flightOf(wid, w)
+  return (wid and AirDefs.FLIGHT[wid]) or (w and w.id and AirDefs.FLIGHT[w.id]) or FLIGHT0
+end
+for wid, f in pairs(AirDefs.FLIGHT) do   -- 抬高角并进武器表（服务器 guideMissile 看 w.loft）
+  local w = AirDefs.W[wid]
+  if w and f.loft then w.loft = f.loft end
+end
+
 -- 12-03 用户「目前投弹……爆炸范围太小」：炸弹的爆炸半径 × 1.6（Mk 82 30 → 48 格约 17 米、Mk 84 48 → 77 格约 27 米，接近公开资料里杀伤半径的量级）；
 --   伤害、对坦克的近炸（WtDamage 按装药算超压、破片）不变
 AirDefs.BOMB_SPLASH_K = 1.6
@@ -3247,7 +3292,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-03 23:11 1f0c07f"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-03 23:56 7f54fb5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -43696,11 +43741,14 @@ local function variant(src, over)
 end
 
 ---------------------------------------------------------------- 坦克
+-- lws = true：这一型自带激光告警（12-03，照战雷资料卡「Support systems」里有 LWS 的车：ZTZ99A / ZTZ99-II、T-90A / T-90M、BMPT、ZBD04A、10 式、
+--   74 式 G、M1A2 SEPv2；M1A2 / SEP / SEPv3、T-80U、T-72B3、豹 2、勒克莱尔、ZTZ96A 都没有）——被激光测距 / 照射 / 驾束照到就告警、报方向（Kit.lua G.lwsPing）；
+--   自动打烟幕、干扰照射还是改装件的事（TankMods.EW）
 -- 速度（用户 11-25「全部都做」⑦：原来车慢、加速太猛——M1A2 35 格 / 秒 ≈ 45 公里 / 时，加速 10 格 / 秒² ≈ 3.6 米 / 秒²，比真车快一倍）：
 --   speed / rev 照真车的公路最高速、倒车速度换成格 / 秒（1 米 = 2.8 格：公里 / 时 ÷ 3.6 × 2.8）；accel ≈ 0.22 × 马力 / 吨（格 / 秒²）。
 --   苏俄系倒车慢（T-72B3 约 4 公里 / 时、T-80U 11），北约的快（豹 2 31、M1 约 40）——战雷里也是这样
 
-D.ztz99a = tracked({ cat = "tank", L = 22, W = 10.2, H = 7.4, hullH = 4.2, clear = 1.3, speed = 54.4, accel = 6.1, rev = 19.4, turn = 36,
+D.ztz99a = tracked({ lws = true, cat = "tank", L = 22, W = 10.2, H = 7.4, hullH = 4.2, clear = 1.3, speed = 54.4, accel = 6.1, rev = 19.4, turn = 36,
   rw = { n = 6, r = 1.15, x = 4.0, z0 = -7.6, z1 = 7.2 }, era = true, skirt = true,
   turret = { pivot = V(0, 4.2, 0.6), size = V(7.4, 2.3, 8.2), style = "wedge", trav = 42, elev = { -6, 18 }, bustle = 2.2 },
   gun = { pivot = V(0, 0.9, -3.4), len = 14.5, cal = 0.46, brake = false, fume = true }, coax = V(1.1, 0.9, -3.6),
@@ -43779,7 +43827,7 @@ D.ztz96base = variant(D.ztz96, { like = "ztz96", noEra = true, era = false, spee
 D.ztz96a = variant(D.ztz96, { like = "ztz96", speed = 50.6, accel = 4.1, weapons = { "gun125c99", "coax" } })
 -- T-90M「突破-3」（用户 11-24「没事干了就去找俄系」）：46.5 吨、V-92S2F 1130 马力、公路 60 公里 / 时；2A46M-5 125 毫米滑膛炮、转盘式自动装弹机（22 发）；
 --   三人车组：炮长左、车长右（同 99A）；炮塔正面、侧面、首上、侧裙板都是「化石」（Relikt）重型爆反；原模型 mansoorsajidp（带车内）
-D.t90m = tracked({ cat = "tank", ess = true, L = 20.5, W = 10.2, H = 6.4, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.3, rev = 4.7, turn = 36,
+D.t90m = tracked({ lws = true, cat = "tank", ess = true, L = 20.5, W = 10.2, H = 6.4, hullH = 4.4, clear = 1.3, speed = 46.7, accel = 5.3, rev = 4.7, turn = 36,
   rw = { n = 6, r = 1.14, x = 3.93, z0 = -6.7, z1 = 5.4 }, era = true, skirt = true,
   turret = { pivot = V(0, 4.3, 0.34), size = V(7.0, 2.0, 7.4), style = "round", trav = 40, elev = { -6, 14 }, bustle = 1.6 },
   gun = { pivot = V(0, 1.28, -2.31), len = 14, cal = 0.45, fume = true }, coax = V(1.0, 0.9, -3.0),
@@ -43833,7 +43881,7 @@ D.type74 = tracked({ cat = "tank", L = 18.5, W = 9.0, H = 7.2, hullH = 4.6, clea
   sightZoom = { day = { 8 }, th = { 8 } },   -- J2 炮长瞄准镜 8 倍；夜里是主动红外（炮塔左边的大探照灯）
   weapons = { "gun105l7", "coax" } })
 -- 74 式改（1993）：38.7 吨；热像仪、侧裙板、93 式尾翼稳定脱壳穿甲弹（游戏里按 DM33（105）算）
-D.type74g = variant(D.type74, { skirt = true, accel = 4.1, weapons = { "gun105a5", "coax" }, sightZoom = { day = { 8 }, th = { 8 } } })
+D.type74g = variant(D.type74, { lws = true, skirt = true, accel = 4.1, weapons = { "gun105a5", "coax" }, sightZoom = { day = { 8 }, th = { 8 } } })
 -- 猎豹（用户 11-25「还有很多没有建模」：原来借 PGZ-07，换成真猎豹）：豹 1 底盘、47.5 吨、MTU MB 838 830 马力、公路 65 公里 / 时；
 --   炮塔两侧各一门 35 毫米厄利空 KDA（每门 550 发 / 分），后面的搜索雷达一直转、前面的跟踪雷达；三人车组。
 --   12-02 换模型（用户发的 OUTPISTON 的「Gepard 1A2」：带贴图、真实尺寸，tools/models/blveh.json gepard1a2；原来 Scout 的那个没有贴图，
@@ -43869,7 +43917,7 @@ D.bmp2m = variant(D.bmp2, { weapons = { "ac2a42", "kornet", "coax" }, sightZoom 
 --   炮长「松树-U」型瞄准镜（昼光 4 / 12 倍、热像，估：同 T-90M）。尺寸、负重轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta bmpt）
 -- 11-29（用户「你根据战雷资料把bmpt功能都实现哈」，战雷维基 ussr_bmpt）：前进 60、倒车 4 公里 / 时（rev 3.1）；炮长热像 4～12 倍、激光测距；
 --   双重控制（dualCtl：炮长没了车长直接接着打，Wt.lua）；发动机烟幕（ess：U 键，Armor.lua）；激光告警、附加爆反、推土铲照改装
-D.bmpt = tracked({ cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 3.1, turn = 36, dualCtl = true, ess = true,
+D.bmpt = tracked({ lws = true, cat = "tank", L = 19.3, W = 10.5, H = 8.6, hullH = 4.9, clear = 1.3, speed = 46.7, accel = 4.7, rev = 3.1, turn = 36, dualCtl = true, ess = true,
   rw = { n = 6, r = 1.02, x = 3.77, z0 = -5.72, z1 = 5.14 }, skirt = true,
   turret = { pivot = V(0, 3.87, 0.44), size = V(6.5, 2.6, 7.6), style = "ifv", trav = 40, elev = { -5, 45 } },
   -- 11-29（用户「猎豹这类双联防空炮还是从两门炮中间出弹」）：猎豹、PGZ-07、铠甲-S1 的两门炮也照这个左右交替（gun.barrels），原来从两门炮中间出弹
@@ -43907,7 +43955,7 @@ D.zbl08g = wheeled({ cat = "apc", L = 22.4, W = 8.6, H = 8.4, hullH = 6.0, clear
 --   （四根 1.2 米长的发射筒，游戏里当红箭-73C，四枚待发）、炮塔右侧九管火箭巢（80 毫米杀爆火箭弹）、
 --   车顶 12.7 毫米遥控武器站（tools/models/vehrws.py 拆出来的，第四栏）；
 --   车体焊接钢 + 附加装甲（正面防 25～30 毫米，估）。尺寸、负重轮、炮塔座圈、炮耳轴照模型量的（ImportedMeta zbd04g）
-D.zbd04g = tracked({ cat = "apc", L = 19.0, W = 9.3, H = 8.2, hullH = 5.1, clear = 1.2, speed = 50.6, accel = 5.0, rev = 15.6, turn = 36, amphib = true, boat = true,
+D.zbd04g = tracked({ lws = true, cat = "apc", L = 19.0, W = 9.3, H = 8.2, hullH = 5.1, clear = 1.2, speed = 50.6, accel = 5.0, rev = 15.6, turn = 36, amphib = true, boat = true,
   rw = { n = 6, r = 0.95, x = 3.61, z0 = -5.55, z1 = 5.73 }, skirt = true,
   turret = { pivot = V(0, 4.81, 0.49), size = V(6.7, 2.0, 7.3), style = "ifv", trav = 40, elev = { -8, 55 } },
   gun = { pivot = V(0, 0.97, -1.57), len = 7.25, cal = 0.2 }, coax = V(0.6, 0.97, -1.4),
@@ -43972,7 +44020,7 @@ D.m60a3 = tracked({ cat = "tank", L = 19.8, W = 10.1, H = 8.2, hullH = 4.5, clea
   weapons = { "gun105m68", "coax" } })
 -- 10 式（用户 11-25「坦克单独找建模很多坦克没有建模」：原来借 M1A2，换成真模型，MirzaArrafiERV_45）：44 吨、1200 马力、公路 70 公里 / 时，
 --   无级变速，倒车跟前进一样快；120 毫米 L/44 滑膛炮、尾舱自动装弹机，三人车组；模块化复合装甲；转轴、炮耳轴照模型量的（ImportedMeta type10）
-D.type10 = tracked({ cat = "tank", L = 21.7, W = 9.7, H = 7.4, hullH = 4.1, clear = 1.3, speed = 54.4, accel = 6.0, rev = 54.4, turn = 38,
+D.type10 = tracked({ lws = true, cat = "tank", L = 21.7, W = 9.7, H = 7.4, hullH = 4.1, clear = 1.3, speed = 54.4, accel = 6.0, rev = 54.4, turn = 38,
   rw = { n = 5, r = 1.1, x = 3.8, z0 = -6.4, z1 = 5.4 }, skirt = true,
   turret = { pivot = V(0.01, 4.14, -0.55), size = V(8.6, 2.4, 10.0), style = "wedge", trav = 40, elev = { -8, 15 }, bustle = 3.2 },
   gun = { pivot = V(-0.01, 1.09, -7.68), len = 7.8, cal = 0.42 }, coax = V(1.0, 1.0, -7.2),
@@ -44000,7 +44048,7 @@ D.m60 = variant(D.m60a1, { like = "m60a3", noStab = true, speed = 37.3, accel = 
 -- M60A1 RISE（1977，Reliability Improved Selected Equipment）：约 50.5 吨（估）、AVDS-1790-2C 750 马力；M735 钨合金尾翼稳定脱壳穿甲弹（1978）；
 --   还是合像测距（激光测距是 M60A3 才有）、加装稳定器；RISE Passive 型被动微光夜视
 D.m60a1rise = variant(D.m60a1, { like = "m60a3", noStab = false, speed = 37.3, accel = 3.3, rev = 13.2, weapons = { "gun105m60r", "coax" } })
-D.m1a2 = tracked({ cat = "tank", turbine = true, L = 23, W = 10.2, H = 7.6, hullH = 4.2, clear = 1.4, speed = 52.1, accel = 5.2, rev = 29.6, turn = 35,
+D.m1a2 = tracked({ lws = true, cat = "tank", turbine = true, L = 23, W = 10.2, H = 7.6, hullH = 4.2, clear = 1.4, speed = 52.1, accel = 5.2, rev = 29.6, turn = 35,
   rw = { n = 7, r = 1.05, x = 4.0, z0 = -7.8, z1 = 7.6 }, era = false, skirt = true, tusk = false,
   turret = { pivot = V(0, 4.2, 0.9), size = V(7.8, 2.4, 9.4), style = "abrams", trav = 42, elev = { -9, 20 }, bustle = 3.0 },
   gun = { pivot = V(0, 0.95, -4.0), len = 14, cal = 0.44 }, coax = V(1.2, 0.95, -4.1),
@@ -44033,11 +44081,11 @@ D.m1a1base = variant(D.m1a1, { like = "m1a1", noEra = true, weapons = { "gun120a
 -- M1A1 HC（1988）：约 61 吨（估）、公路限速 67 公里 / 时；M256 120 毫米滑膛炮（M829A1「银弹」、M830、M829）、40 发；炮塔正面加贫铀装甲
 D.m1a1hc = variant(D.m1a1, { like = "m1a1", noEra = true, speed = 52.1, accel = 5.4, weapons = { "gun120hc", "coax" } })
 -- M1A2（1992）：约 62.5 吨（估）；车长独立热像仪（CITV）——猎歼式，IVIS 车际信息、定位导航；炮长镜第一代热像 3 / 10 倍；M829A1 / M830 / M830A1、42 发
-D.m1a2base = variant(D.m1a2, { like = "m1a2", noEra = true, accel = 5.3, weapons = { "gun120a2", "coax" }, sightZoom = { day = { 3, 10 }, th = { 3, 10 } } })
+D.m1a2base = variant(D.m1a2, { lws = false, like = "m1a2", noEra = true, accel = 5.3, weapons = { "gun120a2", "coax" }, sightZoom = { day = { 3, 10 }, th = { 3, 10 } } })
 -- M1A2 SEP（2000）：约 63 吨；第二代前视红外（炮长镜、CITV 都换了，倍率同 SEPv2）、数字地图、第三代贫铀装甲（同 SEPv2）；M829A2（M829A3 2003 年起）
-D.m1a2sep = variant(D.m1a2, { like = "m1a2", noEra = true, accel = 5.2, weapons = { "gun120sep", "coax" } })
+D.m1a2sep = variant(D.m1a2, { lws = false, like = "m1a2", noEra = true, accel = 5.2, weapons = { "gun120sep", "coax" } })
 -- M1A2 SEPv3（2017）：66.8 吨（73.6 短吨）；弹药数据链（ADL）打 M829A4、车内辅助动力单元、加厚的炮塔前装甲；ARAT / TUSK / Trophy 照真车能装（改装页照 SEPv2）
-D.m1a2sep3 = variant(D.m1a2, { like = "m1a2", accel = 4.9, weapons = { "gun120sep3", "coax" } })
+D.m1a2sep3 = variant(D.m1a2, { lws = false, like = "m1a2", accel = 4.9, weapons = { "gun120sep3", "coax" } })
 
 -- 11-24 夜 C 从 Sketchfab 找的坦克（用户：「自己去 Sketchfab 找坦克加进来」「新弄的坦克不搞内饰了」——C 没有做车内，按 C 不进车里）：
 --   原模型见 tools/models/blveh.json（leo2a6 / leclerc / t72b3 / t80u）、署名见 models/veh/credits.txt；尺寸、炮塔座圈、炮耳轴照转换报告（格）
@@ -49934,6 +49982,17 @@ function Air.init(G)
     end
     if e.laseBlocked then e.lase = nil return end
     e.lase = { p = p, tgt = tg, t = tn }
+    -- 被照的车带激光告警：一照上就报（战雷：照射一开告警器就响，不用等导弹飞近）。没报车的 id 时找照射点旁边 14 格以内的敌车
+    if G.lwsPing and tn >= (e.lasePingT or 0) then
+      e.lasePingT = tn + 0.5
+      local vt = tg
+      if not vt then
+        for _, v in ipairs(G.vehicles or {}) do
+          if v.alive and v.root and v.team ~= e.team and (v.root.CFrame.Position - p).Magnitude < 14 then vt = v break end
+        end
+      end
+      if vt and vt.team ~= e.team and vt.def and not vt.air then G.lwsPing(vt, o) end
+    end
   end
   -- 这枚弹的发射机现在照着哪（没在照返回 nil）：报了车的按车的真位置
   -- 来袭导弹告警（12-02 晚）：红外弹只有装了导弹逼近告警（AD.MAWS）的飞机才知道；雷达 / 指令制导的照旧（雷达告警器收得到制导雷达）
@@ -49954,6 +50013,7 @@ function Air.init(G)
     return L.p, nil
   end
   G.airLaseOf = laseOf   -- 测试用
+  G.airLase = lase       -- 测试用
 
   -- 导弹：助推到额定速度、之后慢慢减速；比例导引（带提前量）、过载有限；导引头看不到目标就丢失；近炸
   -- 主动雷达弹（霹雳-15、AIM-120……；战雷式，用户 11-24 夜：「雷达扫描图……为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」）：
@@ -50126,6 +50186,23 @@ function Air.init(G)
       s.tgt, t = nil, nil
       tp = s.aimPt
     end
+    -- 抬高弹道（AirDefs 的 loft，度；12-03 用户「你去查询一下每个导弹的轨迹」）：地狱火、AKD-10 这类先往目标上方爬、末段压下来打顶——
+    --   中段朝「目标正上方」的一个点飞：抬高角 × 剩下的水平距离，越近抬得越少；进了末段（剩发射时水平距离的 38%、且不小于一公里）直指目标。
+    --   一公里多以内的近距离不抬。引信、导引头看不看得见还是按真目标算（下面 tp）；导引朝 tpG 飞
+    local tpG = tp
+    if tp and w.loft and not (t and t.decoy) then
+      local r0 = tp - s.pos
+      local hd = math.sqrt(r0.X * r0.X + r0.Z * r0.Z)
+      s.loftR0 = s.loftR0 or hd
+      local endD = math.max(1000 * AD.M, s.loftR0 * 0.38)
+      if s.loftR0 > endD * 1.25 and hd > endD then
+        local k = math.clamp((hd - endD) / math.max(s.loftR0 - endD, 1), 0, 1)
+        tpG = tp + V(0, math.tan(math.rad(w.loft)) * hd * math.sqrt(k), 0)
+        s.lofting = true
+      else
+        s.lofting = nil
+      end
+    end
     -- 按物理飞（用户 11-29「导弹运动不连贯 缺乏物理引擎」「玩家利用物理特征让直升机抬头，导弹根据物理轨迹运动」）：
     --   速度沿弹体（上面已经按推力、阻力、重力沿弹道那份算好 spd）；方向不再直接「转向目标」——
     --   重力垂直于弹体的那份一直把弹道往下压（没导引的弹就是一条下坠的弧线），导引头算出的横向过载（比例导引 N = 4，外加托住重力的那份）
@@ -50183,7 +50260,7 @@ function Air.init(G)
       if hold then
         vel = (s.ax * math.max(AD.motorAcc(w, s.age), GRAV) + gPerp).Unit * vel.Magnitude   -- 顺着推力 + 重力的合力走
       elseif tp then
-        local r = tp + tv * tsub - pos
+        local r = tpG + tv * tsub - pos
         local vr = tv - vel
         local Om = r:Cross(vr) / math.max(r:Dot(r), 1)   -- 视线的转动角速度
         aLat = Om:Cross(vel) * N - gPerp                 -- 比例导引 + 托住重力
@@ -59207,10 +59284,42 @@ function Kit.init(G)
   -- 激光制导的弹 s 冲着车 t 来（Air.lua guideMissile 每步问）：返回 true 就是导弹丢了目标
   --   指令制导的反坦克弹（陶式、HOT、攻击……）也问：只有「窗帘-1」（TM.EW.shtora，irJam）的红外干扰灯管用——
   --   发射架上的测角仪跟着弹尾的红外灯修正，干扰灯一晃就跟丢（这一发进到告警距离时掷一次）；激光告警看不到它（没有激光照射）
-  function G.kitLaser(s, t, dt)
+  -- 这辆车的激光告警：改装件（TM.EW）或者型号自带的（VehDefs 的 lws，照战雷资料卡；只告警、不自动打烟幕）
+  local LWS0 = { auto = false, dazzle = 0 }
+  local function lwsOf(t)
     local k = kitOf(t)
-    if not k or not k.ew or not t.alive or not t.root then return false end
-    local W = TM.EW[k.ew]
+    local W = k and k.ew and TM.EW[k.ew] or nil
+    if W then return W end
+    if t and t.def and t.def.lws then return LWS0 end
+    return nil
+  end
+  G.kitLwsOf = lwsOf   -- 测试用
+  -- 被激光照到（12-03 用户「激光制导导弹跟战雷一样 整套机制」；战雷：激光测距、照射、驾束制导一照上告警器就响、报方向）：
+  --   t 被照的车、from 激光从哪来（世界坐标）。同一辆车 2.5 秒报一次；带自动烟幕的改装件 20 秒打一组
+  function G.lwsPing(t, from)
+    if not (t and t.alive and t.root and t.def) then return false end
+    local W = lwsOf(t)
+    if not W then return false end
+    local tn = now()
+    if tn < (t.lwsPingT or 0) then return true end
+    t.lwsPingT = tn + 2.5
+    local az = TM.bearing(t.root.CFrame * CF(0, -t.def.H / 2, 0), 0, from)
+    local D = t.driver
+    if D and D.pl then
+      local oc = math.floor((az + 360) % 360 / 30 + 0.5) % 12
+      G.msg(D.pl, "bad", "kit.lwsWarn", oc == 0 and 12 or oc)
+      G.R.Drive:FireClient(D.pl, { op = "lws", az = az })
+    end
+    if W.auto and G.vehSmoke and tn >= (t.lwsSmokeT or 0) then
+      t.lwsSmokeT = tn + 20
+      G.vehSmoke(t)
+    end
+    G.lwsPings = (G.lwsPings or 0) + 1   -- 测试用
+    return true
+  end
+  function G.kitLaser(s, t, dt)
+    if not t.alive or not t.root then return false end
+    local W = lwsOf(t)
     if not W then return false end
     local tp = t.root.CFrame.Position
     if s.w and s.w.guide == "cmd" then
@@ -89910,7 +90019,10 @@ function Fx.init(G)
       local e = math.abs(math.log(rps / (k * MG_RPS) / want))
       if e < best - 1e-9 then n, best = k, e end
     end
-    local sp = math.clamp(rps / (n * MG_RPS), math.max(0.58, want * 0.8), want * 1.2)
+    -- 放速下限：一般不低于想要的速度的八成；射速刚过门槛的炮（XM301 每秒 25 发，12-03 照真炮改成 1500 发 / 分）一份录音要放到 0.56 倍才对得上射速，
+    --   放到 0.55 倍为止（再慢就不像炮了）
+    local exact = rps / (n * MG_RPS)
+    local sp = math.clamp(exact, math.max(0.55, math.min(exact, math.max(0.58, want * 0.8))), want * 1.2)
     return n, sp, math.clamp((cal - 0.14) * 60, 0, 6)
   end
   G.gunFastPlan = fastPlan   -- 测试用
@@ -92229,6 +92341,125 @@ function Fx.init(G)
     if not s.my then G.sfx("msl", s.p) end   -- 自己打的：开火那一下 Fly.lua 已经放过
     FL.ignite(s)
   end
+  -- 远处也看得见的导弹（12-03 用户「吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」）：尾焰、尾烟都是粒子，离镜头一千格上下引擎就不画了
+  --   （见 VfxLib 开头的说明）——吊舱里看几公里外的导弹只剩一个不到几个像素的弹体。这里给每枚导弹加三样不靠粒子的东西：
+  --   · 喷口亮点：一个一直朝着镜头的小圆点（BillboardGui，同坦克炮弹的曳光管），发动机烧着才亮；大小按尾焰在屏幕上该有多大算
+  --     （吊舱放大了跟着变大），最小 4 个像素、最大 26；离镜头 500 格以内不画（近处有粒子的尾焰）
+  --   · 烟线：一条很细很淡的带子（Trail）跟在弹后面，近处埋在粒子烟里看不出来，远处粒子没了就剩它——几公里外看正好是一道细烟；
+  --     粗细、留多久按这型弹的烟（低烟 3 秒、一般 8 秒、浓烟 12 秒）；发动机关了不再拖，已经拖出去的自己淡完
+  --   · 弹尾信标（陶式的氙灯、苏式 / 欧式指令弹的曳光管）：从后面 60° 以内看得见的一个小亮点，发动机烧完了照样亮到弹没了为止
+  local FARM = {}
+  local FAR_TRAIL = { low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
+  local function farDot(parent, col, core)
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "FarDot"
+    bb.Size = UDim2.fromOffset(6, 6)
+    bb.LightInfluence = 0
+    bb.AlwaysOnTop = false
+    bb.MaxDistance = 40000
+    pcall(function() bb.Brightness = 3 end)
+    bb.Adornee = parent
+    bb.Enabled = false
+    local f = Instance.new("Frame")
+    f.AnchorPoint = Vector2.new(0.5, 0.5)
+    f.Position = UDim2.fromScale(0.5, 0.5)
+    f.Size = UDim2.fromScale(1, 1)
+    f.BackgroundColor3 = col
+    f.BackgroundTransparency = 0.25
+    f.BorderSizePixel = 0
+    local cr = Instance.new("UICorner")
+    cr.CornerRadius = UDim.new(0.5, 0)
+    cr.Parent = f
+    local c2 = f:Clone()
+    c2.Size = UDim2.fromScale(0.5, 0.5)
+    c2.BackgroundColor3 = core
+    c2.BackgroundTransparency = 0
+    c2.Parent = f
+    f.Parent = bb
+    bb.Parent = parent
+    return bb
+  end
+  function FARM.attach(s, glow, aw, fp)
+    local F = { d = math.max(0.35, (aw and aw.shape and aw.shape.d) or 0.6) }
+    F.flame = farDot(glow, RGB(255, 176, 96), RGB(255, 244, 224))
+    if fp and fp.beacon then
+      F.beacon = farDot(glow, (fp.beacon == "xenon") and RGB(210, 226, 255) or RGB(255, 96, 60), RGB(255, 244, 232))
+      F.beacon.Name = "Beacon"
+      F.beaconKind = fp.beacon
+    end
+    -- 烟线：挂在一个跟着弹走的空零件上（弹没了它留在原地，带子自己淡完）
+    local cls = FAR_TRAIL[AD.smokeOf and AD.smokeOf(aw, 0) or "med"] or FAR_TRAIL.med
+    local tp = part(BALL, V(0.2, 0.2, 0.2), glow.CFrame, RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
+    tp.Name = "MslFarTrail"
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Position, a1.Position = V(0, cls[1] / 2, 0), V(0, -cls[1] / 2, 0)
+    a0.Parent, a1.Parent = tp, tp
+    local tr = Instance.new("Trail")
+    tr.Attachment0, tr.Attachment1 = a0, a1
+    tr.Lifetime = cls[2]
+    tr.MinLength = 2
+    tr.FaceCamera = true
+    tr.LightEmission, tr.LightInfluence = 0, 1
+    tr.Color = ColorSequence.new(RGB(226, 226, 222))
+    tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, cls[3]), NumberSequenceKeypoint.new(0.6, cls[3] + (1 - cls[3]) * 0.5), NumberSequenceKeypoint.new(1, 1) })
+    tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 2.4) })
+    tr.Enabled = false
+    tr.Parent = tp
+    F.trailP, F.trail = tp, tr
+    s.far = F
+  end
+  function FARM.step(s, burning, camP, pxA)
+    local F = s.far
+    local gp = s.glow and s.glow.Position or s.p
+    local to = gp - camP
+    local dist = to.Magnitude
+    -- 喷口亮点
+    local on = burning and dist > 500
+    if F.flameOn ~= on then
+      F.flameOn = on
+      F.flame.Enabled = on
+    end
+    if on then
+      local px = math.clamp(math.floor(F.d * 5 / math.max(dist * pxA, 1e-6) + 0.5), 4, 26)
+      if px ~= F.flamePx then
+        F.flamePx = px
+        F.flame.Size = UDim2.fromOffset(px, px)
+      end
+    end
+    -- 弹尾信标：从弹的后半球（60° 以内）才看得见
+    if F.beacon then
+      local vis = dist > 60 and s.v.Magnitude > 1 and (-to.Unit):Dot(-s.v.Unit) > 0.5
+      if F.beaconKind == "xenon" then vis = vis and (os.clock() * 12) % 1 < 0.6 end   -- 氙灯：一闪一闪
+      if F.beaconOn ~= vis then
+        F.beaconOn = vis
+        F.beacon.Enabled = vis
+      end
+      if vis then
+        local px = math.clamp(math.floor(F.d * 2.2 / math.max(dist * pxA, 1e-6) + 0.5), 3, 12)
+        if px ~= F.beaconPx then
+          F.beaconPx = px
+          F.beacon.Size = UDim2.fromOffset(px, px)
+        end
+      end
+    end
+    -- 烟线
+    if F.trailP then
+      F.trailP.CFrame = s.glow and s.glow.CFrame or CFrame.new(s.p)
+      if F.trailOn ~= burning then
+        F.trailOn = burning
+        F.trail.Enabled = burning
+      end
+    end
+  end
+  function FARM.stop(s)
+    local F = s.far
+    if F and F.trailP then
+      F.trail.Enabled = false
+      Debris:AddItem(F.trailP, F.trail.Lifetime + 0.3)
+    end
+    s.far = nil
+  end
+  G.fxFarMsl = FARM   -- 测试用
   -- 车载反坦克导弹（VehDefs 的 kornet、konkurs、tow1……，机载武器表里没有）：借外形最像的机载型号画（XrRound.ATGM_LIKE，同 X 光回放）
   local XRm = nil
   do
@@ -92263,9 +92494,17 @@ function Fx.init(G)
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
-        -- 绕纵轴顺时针转着飞（从后面看）：指令 / 驾束制导的反坦克弹（突击、攻击、旋风……，用户 11-27「激光制导导弹是顺时针旋转着这样打过去的」）
-        --   一秒两圈多；12-03 用户「目前导弹飞起来应该要能顺时针旋转吧」：别的导弹也转，慢一点（一秒一圈多）；炸弹不转
-        spin = (kind == "missile") and (((aw.guide == "cmd" or aw.beam == true) and 15) or 8) or nil, roll = 0 }
+        -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
+        --   红箭-8 / 73、米兰、HOT、毒刺、针）照各自的转速转（从后面看顺时针）；滚转稳定的（响尾蛇、雷达弹、地狱火、陶式……）不转；炸弹不转
+        spin = nil, roll = 0 }
+      do
+        local fs = flying[e.id]
+        local fp = AD.flightOf(e.w, aw)
+        fs.fp = fp
+        if kind == "missile" and (fp.roll or 0) > 0 then fs.spin = fp.roll * 2 * math.pi end
+        if kind == "missile" and fp.helix then fs.helix, fs.helixPh = fp.helix, math.random() * 2 * math.pi end
+        if kind == "missile" and glow then FARM.attach(fs, glow, aw, fp) end
+      end
       if aw.hyper and glow then   -- 高超音速（惊雷-1）：先掉一下不点火；点火后一大团白热尾焰 + 一条很长的尾迹（速度太快，一颗颗烟球连不起来）
         local fs = flying[e.id]
         fs.hyper, fs.lit = true, false
@@ -92400,6 +92639,7 @@ function Fx.init(G)
         s.trail.Enabled = false
         Debris:AddItem(s.trailP, (s.trail.Lifetime or 1.6) + 0.2)
       end
+      if s.far then FARM.stop(s) end
       flying[id] = nil
     end
   end
@@ -92460,6 +92700,13 @@ function Fx.init(G)
       end
       if s.wm then   -- 按型号拼的弹：整枚一起挪，导弹尾焰烧完就灭、尾烟跟着淡
         local cf = CFrame.lookAt(s.p, s.p + ((s.v.Magnitude > 0.1) and s.v or V(0, -1, 0)))
+        if s.helix and not s.ejUntil then   -- 绕瞄准线打螺旋（滚转弹体的指令 / 驾束弹）：半径从起始慢慢收到稳定值，整枚弹连尾焰、尾烟一起挪
+          local hx = s.helix
+          local th = s.t - (s.ejDur or 0)
+          local r = (hx[2] + (hx[1] - hx[2]) * math.exp(-th / hx[3])) * AD.M * math.min(1, th / 0.35)
+          local ph = s.helixPh + th * hx[4] * 2 * math.pi
+          cf = cf * CFrame.new(math.cos(ph) * r, math.sin(ph) * r, 0)
+        end
         if s.spin then   -- 自转（从后面看顺时针：绕弹轴转负角）
           s.roll = (s.roll + s.spin * dt) % (math.pi * 2)
           cf = cf * CFrame.Angles(0, 0, -s.roll)
@@ -92472,6 +92719,7 @@ function Fx.init(G)
         if s.hyper then burning = s.lit end
         if s.ejUntil then burning = false end   -- 抛射的弹：还没点火
         if not burning and s.roar then stopRoar(s) end
+        if s.far then FARM.step(s, burning, camP, pxA) end
         if s.glow then
           s.glow.CFrame = cf * CFrame.new(0, 0, s.half + (s.hyper and 2.5 or 0.5))
           if s.flame then FL.on(s, burning) else s.glow.Transparency = burning and 0 or 1 end
