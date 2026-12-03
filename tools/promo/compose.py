@@ -22,7 +22,7 @@ def font(weight, size):
         p = os.path.join(FONTS, "NotoSansCJK-Regular.ttc")
     if not os.path.exists(p):   # 没装 Noto 的机器：文泉驿正黑（只有一种粗细，粗体靠描边加粗）
         f = ImageFont.truetype("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", size, index=0)
-        f.fake_bold = {"black": 0.06, "bold": 0.04, "medium": 0.02}.get(weight, 0)
+        f.fake_bold = {"black": 0.035, "bold": 0.025, "medium": 0.012}.get(weight, 0)
         return f
     for i in range(10):   # .ttc 里挑简体中文（SC）那一个字形
         try:
