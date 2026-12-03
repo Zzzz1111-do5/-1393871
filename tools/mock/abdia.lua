@@ -248,7 +248,8 @@ for _, spec in ipairs({ { "j20", false, "歼-20（零件拼的）" }, { "j20", t
     local nWall = walls()
     pose(M, { thr = 100 })
     local nWallMil = walls()
-    check(nWall >= #day and nWallMil == 0, string.format("%s：喷口内壁铜橙色，加力才亮（加力 %d 片、军推 %d 片）", label, nWall, nWallMil))
+    -- 12-03 用户「飞机发动机的圆片火光去掉」：喷口里的发光圆片（热芯、铜色内壁）不再画
+    check(nWall == 0 and nWallMil == 0, string.format("%s：喷口里不再垫发光圆片（加力 %d 片、军推 %d 片）", label, nWall, nWallMil))
   end
   -- ⑤ 推力矢量
   if id == "j20" and imp then
