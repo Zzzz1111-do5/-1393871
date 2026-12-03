@@ -1,4 +1,4 @@
-# 宣传图：全部导弹、炸弹排在一起（用户 12-03「再给导弹做一张」）——借 storepics_blender.py 按真实尺寸建的每一枚弹（同挂载窗口的写实挂弹图）
+# 宣传图：全部导弹、炸弹、炮弹排在一起（用户 12-03「再给导弹做一张」「导弹和炮弹哈」）——借 storepics_blender.py 按真实尺寸建的每一枚弹（同挂载窗口的写实挂弹图）
 #   /usr/local/bin/blender -b --factory-startup -P tools/models/promo_missiles.py -- <输出.png> [w=2560] [h=1440] [samples=96]
 #   摆法：弹头朝上竖着站，按种类分三排台阶（前排炸弹、中排空地 / 反坦克 / 反舰、后排空空 / 地空），每排从矮到高往中间排；深色展台、影棚光
 import bpy, math, os, sys
@@ -18,6 +18,13 @@ sys.argv = [sys.argv[0], '--', '/tmp/promo_msl_unused']
 g = {'__name__': 'storepics', '__file__': os.path.join(HERE, 'storepics_blender.py')}
 exec(compile(src, 'storepics_blender.py', 'exec'), g)
 ITEMS = g['ITEMS']
+# 炮弹（同弹药栏的写实弹种图：tools/models/ammopics_blender.py 按真弹结构建的，带药筒）
+src2 = open(os.path.join(HERE, 'ammopics_blender.py'), encoding='utf-8').read()
+src2 = src2[:src2.rindex('\nmain()')]
+sys.argv = [sys.argv[0], '--', '/tmp/promo_ammo_unused']
+g2 = {'__name__': 'ammopics', '__file__': os.path.join(HERE, 'ammopics_blender.py')}
+exec(compile(src2, 'ammopics_blender.py', 'exec'), g2)
+AMMO = {k: v for k, v in g2['ITEMS'].items() if v['kind'] == 'ammo' and not v['extra']}
 
 SKIP = {'hydra', 's8', 'fl90', 'tk800', 'tk370', 'tkh', 'tk230'}   # 火箭巢、副油箱不是弹
 BOMBS = {'mk82', 'mk84', 'b250', 'b2503', 'fab500', 'gbu12', 'gbu31', 'ls6', 'gbu39'}
@@ -47,14 +54,43 @@ for nm, fn in ITEMS.items():
 
 # 竖起来：弹轴 +X（弹头）→ +Z
 UP = Matrix.Rotation(math.radians(-90), 4, 'Y')   # +X 转到 +Z
-rows = {0: [], 1: [], 2: []}
+g2['init_mats']()
+shells = []
+for nm, it in AMMO.items():
+    before = set(bpy.data.objects)
+    g2['CUR']['k'] = None
+    try:
+        it['fn']()
+    except Exception as ex:
+        print('跳过', nm, ex)
+        continue
+    new = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+    if not new:
+        continue
+    root = bpy.data.objects.new('S_' + nm, None)
+    s.collection.objects.link(root)
+    bpy.context.view_layer.update()
+    mn, mx = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in new:
+        if o.parent is None or o.parent.name.startswith('S_') is False and o.parent not in new:
+            o.parent = root
+        for c in o.bound_box:
+            q = o.matrix_world @ Vector(c)
+            mn = Vector(map(min, mn, q))
+            mx = Vector(map(max, mx, q))
+    shells.append((nm, root, mn, mx))
+shells.sort(key=lambda t: (t[3] - t[2]).x)
+MSL = {'malyutka', 'konkurs', 'kornet', 'tow2', 's57e6', 's9m31', 'refleks', 'mlrs'}   # 弹药栏里的导弹 / 火箭：放导弹那排
+msl2 = [t for t in shells if t[0] in MSL]
+shells = [t for t in shells if t[0] not in MSL]
+rows = {0: shells[0::2], 1: shells[1::2], 2: [], 3: list(msl2), 4: []}
 for t in built:
-    rows[0 if t[0] in BOMBS else (2 if t[0] in AAM else 1)].append(t)
-ROW_Y = {0: 0.0, 1: 1.3, 2: 2.6}
-ROW_Z = {0: 0.0, 1: 0.35, 2: 0.7}   # 台阶
+    rows[2 if t[0] in BOMBS else (4 if t[0] in AAM else 3)].append(t)
+ROW_Y = {0: -1.0, 1: -0.1, 2: 0.9, 3: 2.2, 4: 3.5}
+ROW_Z = {0: 0.0, 1: 0.25, 2: 0.5, 3: 0.85, 4: 1.2}   # 台阶
 for ri, row in rows.items():
     row.sort(key=lambda t: (t[3] - t[2]).x)
-    order = row[0::2][::-1] + row[1::2]   # 高的在中间
+    order = row[1::2] + row[0::2][::-1]   # 高的在中间
     widths = [max((mx - mn).y, (mx - mn).z) + 0.16 for (_, _, mn, mx) in order]
     x = -sum(widths) / 2
     for (nm, root, mn, mx), w in zip(order, widths):
@@ -64,7 +100,7 @@ for ri, row in rows.items():
     # 台阶
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, ROW_Y[ri], ROW_Z[ri] - 0.5))
     st = bpy.context.object
-    st.scale = (sum(widths) + 1.2, 1.3, 1.0)
+    st.scale = (sum(widths) + 1.2, 1.3 if ri >= 2 else 0.9, 1.0)
 
 # 展台、背景材质
 dark = bpy.data.materials.new('stage')
@@ -93,12 +129,12 @@ area('rim', (0, 9, 7), (0, 1, 2), 2600, 10, (1.0, 0.8, 0.55))
 area('top', (0, 1.5, 9), (0, 1.5, 0), 700, 12)
 
 cam = bpy.data.cameras.new('cam')
-cam.lens = float(opt.get('lens', 30))
+cam.lens = float(opt.get('lens', 26))
 co = bpy.data.objects.new('cam', cam)
 s.collection.objects.link(co)
 s.camera = co
-eye = Vector((0, -12.5, float(opt.get('cz', 3.2))))
-tgt = Vector((0, 1.3, float(opt.get('tz', 2.0))))
+eye = Vector((0, -13.5, float(opt.get('cz', 3.6))))
+tgt = Vector((0, 1.3, float(opt.get('tz', 2.3))))
 co.location = eye
 co.rotation_euler = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
 s.render.film_transparent = False
