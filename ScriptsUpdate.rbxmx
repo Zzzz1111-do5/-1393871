@@ -3144,7 +3144,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-03 15:16 e417ce3"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-03 15:23 b500566"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -72910,7 +72910,7 @@ local PLUME_STYLE = {
     mid = { L = 0.66, W = 1.0, tr = 0.2, c0 = RGB(255, 214, 132), c1 = RGB(255, 136, 60), le = 0.8, br = 1.7 },
     core = { L = 0.32, W = 0.66, tr = 0.12, c0 = RGB(255, 246, 220), c1 = RGB(255, 196, 128), le = 0.85, br = 2 },
     glow = { W = 1.5, tr = 0.4, col = RGB(255, 196, 120), br = 1.6 },
-    dia = { A = 0.9, An = 0.96, col0 = RGB(255, 250, 230), col1 = RGB(255, 198, 120), W = 0.56, br = 1.8 },
+    dia = { A = 0.9, An = 0.96, col0 = RGB(255, 250, 230), col1 = RGB(255, 198, 120), W = 0.56, br = 1.8, sp = 0.85 },   -- sp：间距倍数（老式涡喷的激波格子密）
     len = 1.15, blast = 1.35,
   },
   blue = {
@@ -73010,26 +73010,43 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
     Gl.Brightness = Gs.br
     Gl.Rate = lowQ and 18 or 40
   end
-  -- 马赫环
-  local s = D * (1.05 + 0.2 * ab) * (1 + 0.6 * hk)                                  -- 间距：满加力 1.25 D，高空拉长
+  -- 马赫环（12-03 用户「马赫环再优化一下」，照 F100 / F119 / J58 试车台和夜航加力的照片）：
+  --   · 一颗 = 一个激波格子里最亮的那段：外面一层有颜色的柔光晕 + 里面一条细细的白芯（原来只有一条一样粗、一样亮的光带，看着是一串白团子）
+  --   · 第一颗离喷口约 0.75 D，间距 1.05～1.25 D（加力越大越开、高空欠膨胀拉得更开），往后一颗比一颗稍长、稍细、更淡、更偏橙
+  --   · 越靠火舌尾巴越淡，火舌外面不画（原来排到焰尾外 1.3 倍，火灭了还飘着几颗）
+  --   · 近处每帧轻轻闪、前后挪一点（激波格子本来就在抖）：见 pose 里「火舌长短抖一点」那段
+  local sp = S.dia.sp or 1
+  local s = D * (1.05 + 0.2 * ab) * (1 + 0.6 * hk) * sp                             -- 间距：满加力 1.25 D，高空拉长
   local tau = (3 + 1.5 * (1 - dk)) * (0.45 + 0.55 * ab) * (1 - 0.35 * hk)            -- 往后几颗淡到 1/e
   local A0 = (S.dia.A * dk + S.dia.An * (1 - dk)) * (0.35 + 0.65 * ab ^ 0.8)         -- 第一颗的不透明度
   for k1, dm in ipairs(P.dia) do
     local k = k1 - 1
-    local z = D * 0.6 + s * k * (1 - 0.015 * k)
-    local a = A0 * math.exp(-k / tau)
-    local show = on and near and not lowQ and a >= 0.05 and z <= Lv * 1.3               -- 太淡的不画；排到焰尾再往后一点（照片上钻石比火舌长）
+    local z = D * 0.75 * sp + s * k * (1 - 0.02 * k)
+    local tail = 1 - math.clamp((z / math.max(Lv, 0.1) - 0.6) / 0.5, 0, 1) ^ 1.6       -- 火舌后半截慢慢淡掉
+    local a = A0 * math.exp(-k / tau) * tail
+    local show = on and near and not lowQ and a >= 0.04 and z <= Lv * 1.08
     dm.z, dm.a, dm.on = z, a, show
     dm.bm.Enabled = show
+    if dm.core then dm.core.bm.Enabled = show end
     if show then
-      local hl = D * 0.45 * (1 + 0.25 * hk)
+      local hl = D * (0.36 + 0.05 * k) * (1 + 0.3 * hk)                              -- 半长：往后一颗比一颗长
+      dm.hl = hl
       dm.a0.Position, dm.a1.Position = V(0, 0, z - hl), V(0, 0, z + hl)
-      local w = D * S.dia.W * (1 - 0.07 * k) * (1 + 0.25 * hk)
+      local w = D * S.dia.W * (1 - 0.06 * k) * (1 + 0.25 * hk)
       dm.w = w
       dm.bm.Width0, dm.bm.Width1 = w, w
       dm.bm.Transparency = NumberSequence.new(1 - a)
-      dm.bm.Color = ColorSequence.new(S.dia.col0:Lerp(S.dia.col1, k / (DIA_N - 1)))
+      local col = S.dia.col0:Lerp(S.dia.col1, (k / (DIA_N - 1)) ^ 0.8)
+      dm.bm.Color = ColorSequence.new(col)
       dm.bm.Brightness = (S.dia.br or 1.2) + 0.8 * (1 - dk)
+      local C = dm.core
+      if C then
+        C.a0.Position, C.a1.Position = V(0, 0, z - hl * 0.72), V(0, 0, z + hl * 0.72)
+        C.bm.Width0, C.bm.Width1 = w * 0.38, w * 0.38
+        C.bm.Transparency = NumberSequence.new(1 - math.min(1, a * 1.15))
+        C.bm.Color = ColorSequence.new(col:Lerp(Color3.new(1, 1, 1), 0.65))
+        C.bm.Brightness = (S.dia.br or 1.2) + 0.6 + 0.8 * (1 - dk)
+      end
     end
   end
 end
@@ -73068,7 +73085,12 @@ local function rearApply(P, cz)
   end
   -- 马赫环：顺着火焰看过去一颗颗排成一串白团（追尾镜头）：往后看越正越淡
   for _, dm in ipairs(P.dia) do
-    if dm.on then dm.bm.Transparency = NumberSequence.new(1 - dm.a * (1 - 0.6 * kb) * (1 - 0.3 * rk)) end
+    if dm.on then
+      local k3 = (1 - 0.6 * kb) * (1 - 0.3 * rk)
+      dm.vk = k3   -- 每帧闪的时候按它乘
+      dm.bm.Transparency = NumberSequence.new(1 - dm.a * k3)
+      if dm.core then dm.core.bm.Transparency = NumberSequence.new(1 - math.min(1, dm.a * 1.15) * k3) end
+    end
   end
   local Gl = P.glow
   if Gl and P.on then
@@ -74249,7 +74271,10 @@ function AM.build(d, team, load)
             pe.Parent = at
             P.rear[k] = { at = at, pe = pe }
           end
-          for k = 1, DIA_N do P.dia[k] = strip("AbDiamond", 0.15) end
+          for k = 1, DIA_N do   -- 马赫环：外面一层有颜色的光晕 + 里面一条细的白芯（12-03「马赫环再优化一下」）
+            P.dia[k] = strip("AbDiamond", 0.15)
+            P.dia[k].core = strip("AbDiamondCore", 0.2)
+          end
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
           table.insert(M.plumes, P)
@@ -75075,6 +75100,23 @@ function AM.pose(M, cf, c, now, world)
           for _, name in ipairs(LAYERS) do
             local B = P.layers[name]
             if B.on then B.a1.Position = V(0, 0, B.vis * 1.1 * fl) end
+          end
+          -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖
+          local tnow = now or 0
+          for k, dm in ipairs(P.dia) do
+            if dm.on and dm.hl then
+              local f = 0.88 + 0.12 * math.sin(tnow * 29 + k * 1.7) * math.sin(tnow * 13 + k)
+              local dz = P.D * 0.04 * math.sin(tnow * 23 + k * 2.3)
+              local z = dm.z + dz
+              dm.a0.Position, dm.a1.Position = V(0, 0, z - dm.hl), V(0, 0, z + dm.hl)
+              local a = dm.a * (dm.vk or 1) * f
+              dm.bm.Transparency = NumberSequence.new(1 - a)
+              local C = dm.core
+              if C then
+                C.a0.Position, C.a1.Position = V(0, 0, z - dm.hl * 0.72), V(0, 0, z + dm.hl * 0.72)
+                C.bm.Transparency = NumberSequence.new(1 - math.min(1, a * 1.15))
+              end
+            end
           end
         end
         tr = 1
