@@ -96,7 +96,7 @@ do   -- 从弹舱弹射下去：先只往下掉、不加速不导引，ejT 秒�
   check(s.age == 0, string.format("弹射的 %.2f 秒里发动机没开（age %.2f）", n * dt, s.age))
   check(s.vel.Y < -E.d - 5 and math.abs(s.vel.X) < 1, string.format("只往下掉、不往目标拐（下落 %.0f 格/秒，横向 %.1f）", -s.vel.Y, s.vel.X))
   for _ = 1, 45 do G.airGuideMissile(s, dt) s.pos = s.pos + s.vel * dt end
-  check(s.age > 1 and s.vel.Magnitude > 400 and s.vel.X > 50, string.format("点火以后加速、往目标拐（%.0f 格/秒）", s.vel.Magnitude))
+  check(s.age > 1 and s.vel.Magnitude > 400 and s.vel.X > 50, string.format("点火以后加速、往目标拐（%.0f 格/秒，横向 %.0f）", s.vel.Magnitude, s.vel.X))
 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

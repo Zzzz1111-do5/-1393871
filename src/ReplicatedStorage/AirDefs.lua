@@ -354,23 +354,32 @@ function AirDefs.motorOn(w, t)
 end
 -- 发动机这一刻往前推多少（格 / 秒²；不算阻力、重力）：服务器 Air.lua 的导弹、客户端 Fx.lua 开头没收到校正之前的预测都按它
 --   用户 11-30「导弹是要从 0 加速飞出去的」：弹离开挂架时是载机的速度，全靠发动机加上去（原来出轨就多给 60 格 / 秒）
+AirDefs.BOOST_K = 1.8   -- 助推段拉长几倍（见 motorAcc）
+AirDefs.BOOST_DV = 1.055   -- 助推拉长以后多掉的速度补回来（mslbalance：到顶马赫对得上）
 function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
   local burn = math.max(w.burn or 3, 0.5)
   local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
+  -- 12-03 用户「导弹加速太快了」：助推段拉长到 1.8 倍（最多占整段的七成）——这一段一共加的速度不变（到顶的速度、射程差不多），
+  --   推力只有原来一半左右，看得出弹是一点点加上去的；单推力的不动（本来就匀在整段里）
+  --   （只拉短的：本来就长的助推（AIM-7 的 4.5 秒）不用拉——拉到最多 1.8 秒）
+  local tb0 = burn * bf
+  local tb = math.min(math.max(tb0, math.min(tb0 * AirDefs.BOOST_K, 1.8)), burn * 0.7)
+  local stretch = tb / tb0
+  bf = tb / burn
   local a, seg
   if w.pulse and t >= w.pulse.at then   -- 双脉冲第二次点火（霹雳-15、K-77M）：再加一截，远距离还有能量
     return w.speed * (w.pulse.dv or 0.4) / math.max(w.pulse.t or 4, 0.5)
   elseif (w.mt or "bs") == "single" then   -- 单推力：整段匀着推
     a, seg = w.speed * (w.dv or 0.95) / burn, burn
   elseif t < burn * bf then   -- 助推：前 bf（默认 35%）一共加 dv 倍额定速度（地上发射的防空弹也够得到）
-    a, seg = w.speed * (w.dv or 0.9) / (burn * bf), burn * bf
+    a, seg = w.speed * (w.dv or 0.9) * (1 + (AirDefs.BOOST_DV - 1) * (stretch - 1) / (AirDefs.BOOST_K - 1)) / (burn * bf), burn * bf   -- BOOST_DV：助推拉长、多耗在阻力上的那一截补回来（到顶的马赫照旧）
   else
     return w.speed * math.max(0.35 / burn, 0.8 * (w.bleed or 0.12))   -- 续航：差不多顶住九成速度时的阻力
   end
   -- 推力起来要时间（地空弹的 ramp 秒，12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：点着以后推力从零
   --   涨到满（弹先慢慢离开发射筒、再猛地窜出去），少加的那一截在这一段后面补上——这一段的速度增量不变，射程、拦截照旧
-  local rp = w.ramp
+  local rp = w.ramp or math.min(0.3, seg / 4)   -- 12-03：没写的也有一点点起推（点火那一下推力从零涨上去）
   if rp and rp > 0 and seg > rp * 1.5 then
     if t < rp then return a * (t / rp) ^ 1.5 end
     return a * (1 + 0.6 * rp / (seg - rp))
