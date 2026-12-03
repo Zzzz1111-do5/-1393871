@@ -204,11 +204,16 @@ check(js.tgp ~= nil and js.tgp.em == nil, "再按 Y：回到地面点（AREA）"
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "又锁上车")
-R.mouseDelta = R.Vector2.new(4, 0)   -- 真挪一下鼠标（走 Fly.lua 鼠标那段：挪吊舱 + 放开锁的车；原来只设了 tgpSlew，车没放开）
+R.mouseDelta = R.Vector2.new(4, 0)   -- 手抖一下（12-03「吊舱锁定不太好对准」：小抖动不放开锁）
 R.run(1 / 30)
 R.mouseDelta = R.Vector2.new(0, 0)
 R.run(0.1)
-check(js.tgp ~= nil and js.tgp.em == nil, "挪一下鼠标：放开车，瞄准点照新的地方（AREA）")
+check(js.tgp ~= nil and js.tgp.em == tank.model, "手抖一下（4 像素）：还锁着车")
+R.mouseDelta = R.Vector2.new(30, 0)   -- 真挪鼠标（走 Fly.lua 鼠标那段：挪吊舱 + 放开锁的车）
+R.run(1 / 30)
+R.mouseDelta = R.Vector2.new(0, 0)
+R.run(0.1)
+check(js.tgp ~= nil and js.tgp.em == nil, "挪一下鼠标（30 像素）：放开车，瞄准点照新的地方（AREA）")
 lookAt(tankTop())
 R.run(0.2)
 T.tap(Enum.KeyCode.Y)
@@ -228,6 +233,19 @@ T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(onGround and js.tgp ~= nil and js.tgp.em == tank.model, string.format("十字落在车旁 4 格的地上（打中%s）：按 Y 也锁上这辆车（跟踪门）",
   onGround and "地面" or tostring(js.aimEnt and js.aimEnt.Name or "天上")))
+
+-- 屏幕上的跟踪框：十字落在车旁 12 格（地面跟踪门外）也锁上（画面上离十字最近、看得见的那辆）
+T.tap(Enum.KeyCode.Y)
+R.run(0.1)
+do
+  local rc = tank.root.CFrame
+  local side = rc.Position + rc.RightVector * (tank.root.Size.X / 2 + 12)
+  lookAt(V3(side.X, Map.height(side.X, side.Z), side.Z))
+end
+R.run(0.2)
+T.tap(Enum.KeyCode.Y)
+R.run(0.1)
+check(js.tgp ~= nil and js.tgp.em == tank.model, "十字落在车旁 12 格（地面跟踪门外）：屏幕上的跟踪框也锁上这辆车")
 
 print("④ 激光弹：吊舱一直照着，服务器按照射点修正")
 check(selW("lt2"), "选上雷石-2")

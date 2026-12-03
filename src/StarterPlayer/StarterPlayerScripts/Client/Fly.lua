@@ -1969,6 +1969,7 @@ function Fly.init(G)
       if visible and PD.sees(PD.eye(), p, visible) then em = visible end
     end
     if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end   -- 跟踪门：十字落在车旁几格（半截在坡后）也锁这辆
+    if not (em and em.Parent) then em = PD.nearScreen() end   -- 12-03「吊舱锁定不太好对准」：画面上离十字最近、看得见的那辆（屏幕上的跟踪框）
     if em and em.Parent then
       local root = em:FindFirstChild("Root")
       local view = G.views and G.views[em]
@@ -1998,6 +1999,30 @@ function Fly.init(G)
     end
     return best
   end
+  -- 屏幕上的跟踪框（12-03 用户「目前吊舱锁定不太好对准」）：五公里外一辆车在画面上就几个像素，十字很难正好压在上面——
+  --   按 Y 时十字没打中车、地面跟踪门里也没有，就找画面上离十字最近、在框里（屏幕高的 6%，至少 28 像素）、吊舱看得见的那辆
+  function PD.nearScreen()
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return nil end
+    local vp = cam.ViewportSize
+    local c = Vector2.new(vp.X / 2, vp.Y / 2)
+    local best, bd = nil, math.max(28, vp.Y * 0.06)
+    local eye = PD.eye()
+    for _, m in ipairs(f:GetChildren()) do
+      local r = m ~= st.em and m:GetAttribute("EntId") ~= nil and not m:GetAttribute("Wreck") and m:FindFirstChild("Root")
+      if r and r:IsA("BasePart") and (r.Position - eye).Magnitude < PD.R then
+        local view = G.views and G.views[m]
+        local p = view and view.cf and view.cf.Position or r.Position
+        local sp, on = cam:WorldToViewportPoint(p)
+        if on and sp.Z > 0 then
+          local dpx = (Vector2.new(sp.X, sp.Y) - c).Magnitude
+          if dpx < bd and PD.sees(eye, p, m) then best, bd = m, dpx end
+        end
+      end
+    end
+    return best
+  end
+  G.flyPodNearScreen = PD.nearScreen   -- 测试用
   function PD.laserW(w) return w ~= nil and w.guide == "laser" end
   function PD.laserFlying()   -- 自己打出去的激光弹还在飞
     for _, s2 in pairs(G.flyingShots or {}) do
@@ -3633,8 +3658,16 @@ function Fly.init(G)
     if G.mslFollowing and G.mslFollowing() then md = Vector2.zero end   -- 导弹视角：鼠标转镜头看弹，飞机照原来的航向飞
     -- 平板前视光电变焦：倍率越大鼠标越慢（准星在画面上走得一样快）
     st.zoomS = st.zoomS + ((((st.uav and st.dcam == "nose") or st.eo) and st.zoom or 1) - st.zoomS) * math.min(1, dt * 8)
+    local mdRaw = md
     if st.uav or st.eo then md = md / st.zoomS end
     if st.eo then   -- 光电：鼠标只转吊舱（飞机按自动驾驶飞）
+      -- 锁着车时手抖不放开（12-03「吊舱锁定不太好对准」）：鼠标连着挪够 18 像素（0.3 秒里攒的）才回到地面点，小抖动吃掉
+      if os.clock() - (st.slewT or 0) > 0.3 then st.slewAcc = 0 end
+      if (md.X ~= 0 or md.Y ~= 0) and st.tgp and st.tgp.em then
+        st.slewAcc = (st.slewAcc or 0) + mdRaw.Magnitude
+        st.slewT = os.clock()
+        if st.slewAcc < 18 then md = Vector2.zero end
+      end
       if md.X ~= 0 or md.Y ~= 0 then   -- 挪吊舱：瞄准点跟着挪（下面按新的方向重新找地面点），锁着车就放开
         st.tgpSlew = true
         if st.tgp then PD.area(st.tgp) end
