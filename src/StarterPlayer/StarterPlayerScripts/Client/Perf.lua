@@ -79,14 +79,15 @@ function Perf.init(G)
           ng.IgnoreGuiInset = true
           ng.DisplayOrder = 899
           nl = Instance.new("TextLabel")
-          nl.AnchorPoint = Vector2.new(0.5, 0)
-          nl.Position = UDim2.new(0.5, 0, 0, 92)
-          nl.Size = UDim2.fromOffset(240, 22)
+          -- 右下角一小行（原来在屏幕上方正中，压着顶栏下面的东西）
+          nl.AnchorPoint = Vector2.new(1, 1)
+          nl.Position = UDim2.new(1, -14, 1, -10)
+          nl.Size = UDim2.fromOffset(200, 20)
           nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-          nl.BackgroundTransparency = 0.25
+          nl.BackgroundTransparency = 0.45
           nl.TextColor3 = Color3.fromRGB(255, 214, 140)
           nl.Font = Enum.Font.GothamMedium
-          nl.TextSize = 13
+          nl.TextSize = 12
           nl.TextWrapped = true
           nl.Parent = ng
           ng.Parent = me:WaitForChild("PlayerGui")
