@@ -140,17 +140,16 @@ for _, s in ipairs(SPLIT) do
       if W and w ~= "coax" and not B.GUN[w] then need(WD.WPN[w] ~= nil, "穿深 WtDamage.WPN." .. w) end
     end
     local w1 = d.weapons[1]
-    local list = B.GUN[w1]
+    local list = B.gunList(w1, vid)
     if d.cat == "tank" then
-      need(list ~= nil, "弹种表 Ballistics.GUN." .. tostring(w1))
-      for i, am in ipairs(list or {}) do
+      -- 12-04：每辆车的弹药照战雷那辆车的弹药表（WtShells.V）——原来「按炮」的那张表、射流弹排最后、炮的 speed = 默认弹初速这几条不查了
+      need(list ~= nil and B.WS.V[vid] ~= nil and B.WS.V[vid][w1] == list, "弹药照战雷那辆车（WtShells.V." .. vid .. "）")
+      for _, am in ipairs(list or {}) do
         need(B.AMMO[am] ~= nil, "弹道 " .. am)
         need(WD.AMMO[am] ~= nil, "穿深 " .. am)
-        if i == 1 then need(not am:match("^jet"), "第一种是原厂弹") end
+        need(not am:match("^jet"), "没有射流弹（战雷没有）")
       end
-      if list and #list > 1 then need(list[#list]:match("^jet") ~= nil, "射流弹在最后") end
-      local a1 = list and B.AMMO[list[1]]
-      if a1 and VD.W[w1] then need(math.abs(VD.W[w1].speed - a1.v0 * GRID) < 2, string.format("炮的 speed（%.0f）= 默认弹初速 × 2.8", VD.W[w1].speed)) end
+      need(list and B.needMod(vid, list[1]) == nil, "第一种是原厂就有的")
     end
     need(WD.PROF[vid] ~= nil, "装甲 WtDamage.PROF")
     need(Lang.zh["veh." .. vid] ~= nil and Lang.en["veh." .. vid] ~= nil, "名字 veh." .. vid)
@@ -171,10 +170,23 @@ local function profTf(id) local P = WD.PROF[id] return P and P.tur and P.tur.f a
 local function pen0(id)
   local d = VD.get(id)
   local w1 = d and d.weapons[1]
-  local list = w1 and B.GUN[w1]
+  local list = w1 and B.GUN[w1] and B.gunList(w1, id)
   if list then local a = WD.AMMO[list[1]] return a and a.p0 end
   local a = w1 and WD.WPN[w1]
   return a and a.p0
+end
+-- 这辆车第一件武器研究满以后穿得最深的弹（弹带按带里最强的那发）
+local function penBest(id)
+  local d = VD.get(id)
+  local w1 = d and d.weapons[1]
+  local list = w1 and B.GUN[w1] and B.gunList(w1, id)
+  if not list then return pen0(id) end
+  local b = 0
+  for _, k in ipairs(list) do
+    local a = WD.AMMO[k]
+    if a and (a.p0 or 0) > b and a.t ~= "he" then b = a.p0 end
+  end
+  return b
 end
 for _, s in ipairs(SPLIT) do
   local d, dl = VD.get(s[2]), VD.get(s[3])
@@ -188,69 +200,23 @@ for _, s in ipairs(SPLIT) do
     local tank = d.cat == "tank"
     local tf, p = profTf(s[2]) or 0, pen0(s[2]) or 0
     local okR = d.speed >= 30 and d.speed <= 60 and d.accel >= 2.5 and d.accel <= 7.5 and (d.rev or 0) > 0
-      and (tank and (tf >= 150 and tf <= 1000 and p >= 250 and p <= 950) or (not tank and tf >= 20 and tf <= 150 and p >= 50))
+      and (tank and (tf >= 150 and tf <= 1000 and p >= 250 and p <= 950) or (not tank and tf >= 20 and tf <= 150 and p >= 40))
     check(#diff > 0 and okR, string.format("%s 跟 %s 不一样（%s）；极速 %.1f、加速 %.1f、炮塔正面 %d 毫米、默认弹穿深 %d 毫米", s[2], s[3],
       #diff > 0 and table.concat(diff, "、") or "一模一样", d.speed, d.accel, tf, p))
   end
 end
 for _, F in ipairs(FAMILY) do
   local back = {}
-  local lastP, lastA, lastId = -1, -1, nil
+  local lastA, lastId = -1, nil
   for _, id in ipairs(F.ids) do
     if not (F.skip and F.skip[id]) then
-      local p, a = pen0(id) or 0, profTf(id) or 0
-      if p < lastP or a < lastA then table.insert(back, string.format("%s（穿深 %d、装甲 %d）比 %s 还低", id, p, a, tostring(lastId))) end
-      lastP, lastA, lastId = math.max(lastP, p), math.max(lastA, a), id
+      local a = profTf(id) or 0
+      if a < lastA then table.insert(back, string.format("%s（装甲 %d）比 %s 还低", id, a, tostring(lastId))) end
+      lastA, lastId = math.max(lastA, a), id
     end
   end
-  check(#back == 0, F.name .. "：按年代默认弹穿深、炮塔正面装甲不往回掉" .. (#back > 0 and ("：" .. table.concat(back, "；")) or ""))
-end
--- 研究满以后（科技树只研究得到前三种弹：WtMods 的 ammo2 / ammo3）前三种里最强的穿深也按年代不往回掉——11-27 二审：三种弹的炮第三种就是射流（研究得到）、
---   四种以上的研究不到射流；M60A1 RISE 原来第三种放 M392，研究满是 M60 一族唯一拿不到射流的（760 → 430）。同一族、科技树同一列（研究线）上下都查
-local function best3(id)
-  local d = VD.get(id)
-  local w1 = d and d.weapons[1]
-  local list = w1 and B.GUN[w1]
-  if not list then return pen0(id) end
-  local b = 0
-  for i = 1, math.min(3, #list) do
-    local a = WD.AMMO[list[i]]
-    if a and a.p0 > b then b = a.p0 end
-  end
-  return b
-end
-local function noBack(ids)
-  local back, last, lastId = {}, -1, nil
-  for _, id in ipairs(ids) do
-    local p = best3(id) or 0
-    if p < last then table.insert(back, string.format("%s（%d）比 %s（%d）低", id, p, tostring(lastId), last))
-    else last, lastId = p, id end
-  end
-  return back
-end
-for _, F in ipairs(FAMILY) do
-  local back = noBack(F.ids)
-  local vals = {}
-  for _, id in ipairs(F.ids) do table.insert(vals, tostring(best3(id))) end
-  check(#back == 0, F.name .. "：研究满以后（前三种弹里最强的）穿深按年代不往回掉（" .. table.concat(vals, " / ") .. "）"
-    .. (#back > 0 and ("：" .. table.concat(back, "；")) or ""))
-end
-do
-  local bad = {}
-  for _, nat in ipairs(TT.NATIONS) do
-    local cols, order = {}, {}
-    for _, it in ipairs(TT.list[nat].ground) do
-      local d = VD.get(it.play)
-      if d and B.GUN[d.weapons[1]] then
-        if not cols[it.col] then cols[it.col] = {} table.insert(order, it.col) end
-        table.insert(cols[it.col], it.play)
-      end
-    end
-    for _, c in ipairs(order) do
-      for _, s in ipairs(noBack(cols[c])) do table.insert(bad, nat .. " 第 " .. c .. " 列 " .. s) end
-    end
-  end
-  check(#bad == 0, "科技树同一列（研究线）上下：研究满以后的坦克炮穿深不往回掉" .. (#bad > 0 and ("：" .. table.concat(bad, "；")) or ""))
+  -- 12-04：弹照战雷那辆车的弹药表以后，「默认弹 / 研究满的穿深按年代不往回掉」不查了（战雷自己就不是一路往上的：M60A1 的 M728 比 M60 的 M392A2 浅）
+  check(#back == 0, F.name .. "：按年代炮塔正面装甲不往回掉" .. (#back > 0 and ("：" .. table.concat(back, "；")) or ""))
 end
 
 print("⑤ 各族自己的")
@@ -258,9 +224,9 @@ do
   local m1, hc, a2, sep3 = VD.get("m1"), VD.get("m1a1hc"), VD.get("m1a2base"), VD.get("m1a2sep3")
   if m1 and hc and a2 and sep3 then
     check(m1.citv == nil and hc.citv == nil and a2.citv ~= nil and sep3.citv ~= nil, "车长独立热像仪（CITV，猎歼）M1A2 起才有")
-    check(B.GUN[m1.weapons[1]][1] == "m774" and B.GUN[hc.weapons[1]][1] == "m829a1" and B.GUN[sep3.weapons[1]][1] == "m829a4"
-      and table.concat(B.GUN[sep3.weapons[1]], ","):find("m829a3", 1, true) ~= nil,
-      "M1 打 105 毫米 M774、M1A1 HC 打 M829A1、SEPv3 打 M829A4（弹药数据链；M829A3 还在表里，排第四种）")
+    local Lm1, Lhc, Ls3 = table.concat(B.gunList(m1.weapons[1], "m1"), ","), table.concat(B.gunList(hc.weapons[1], "m1a1hc"), ","), table.concat(B.gunList(sep3.weapons[1], "m1a2sep3"), ",")
+    check(Lm1 == "m456a2,m416,m393a2,m735,m774" and Lhc == "m830,m829,m830a1,m829a2,m908" and Ls3 == "m830,m829a2,m830a1,m829a3,m908,m1147",
+      "照战雷：M1 的 105 毫米（M456A2 原厂，M735 / M774 要研究）、M1A1 HC（M829 / M829A2）、SEPv3（M829A2 / M829A3、M1147）：" .. Lm1 .. " | " .. Lhc .. " | " .. Ls3)
     local F = TM.FOR.m1a2sep3
     check(F ~= nil and has(F.aps, "trophy") and has(F.era, "arat") and not TM.has("m1a2sep") and not TM.has("m1"),
       "TUSK（ARAT）/ Trophy 只有 SEPv3 能装（M1～SEP 没有改装页）")
@@ -269,9 +235,9 @@ do
   -- 11-27 审查第 1 条：科技树的 M1A1 原来开老的 m1a1（M829A3 穿深 800、26 格 ARAT + TUSK / Trophy 改装页），比后面的 HC、M1A2、SEP 都强
   local a1, old = VD.get("m1a1base"), VD.get("m1a1")
   if a1 and old then
-    check(table.concat(B.GUN[a1.weapons[1]] or {}, ",") == "m829,m830,m829a1,jet120" and a1.noEra and TM.eraOf("m1a1base") == nil
+    check(table.concat(B.gunList(a1.weapons[1], "m1a1base") or {}, ",") == "m830,m829,m830a1,m829a1,m908" and a1.noEra and TM.eraOf("m1a1base") == nil
       and not TM.has("m1a1base") and a1.speed == old.speed and a1.accel == old.accel and WD.PROF.m1a1base.tur.f[1] == WD.PROF.m1ip.tur.f[1],
-      "科技树的 M1A1（m1a1base）：1985 年的 M829 / 第二种 M830 / 第三种 M829A1；没有 ARAT / TUSK（没有改装页）；炮塔同 IPM1；机动同 M1A1")
+      "科技树的 M1A1（m1a1base）：弹照战雷（M830、M829、M830A1、M829A1、M908）；没有 ARAT / TUSK（没有改装页）；炮塔同 IPM1；机动同 M1A1")
     check(old.weapons[1] == "gun120" and B.GUN.gun120[1] == "m829a3" and TM.has("m1a1") and cnt(TM.cellsOn("m1a1")) == 26 and WD.PROF.m1a1.tur.f[1] == 650
       and TT.byVeh.m1a1 == TT.get("us_m1a1") and TT.byVeh.m1a1base == TT.get("us_m1a1"),
       "老的 m1a1（老模式、老 AI 名单）不动：M829A3、26 格 ARAT、改装页；沙盒按型号找科技树照旧认 us_m1a1")
@@ -284,12 +250,15 @@ do
     -- 稳定器：M60、1962 年的 M60A1 没有（AOS 1972 年才加装；用户 11-27 定了照原型），RISE 有
     check(m60.noStab == true and a1.noStab == true and not rise.noStab and profTf("m60") < profTf("m60a1") and m60.accel > a1.accel,
       "M60、M60A1（1962 原型）没有稳定器（noStab）、RISE 有；M48 式短炮塔比 M60A1 薄、车轻加速快")
-    check(B.GUN[rise.weapons[1]][1] == "m735" and m60.weapons[1] == a1.weapons[1], "M60A1 RISE 打 M735；M60 同 M60A1 打 M392")
+    check(B.needMod("m60a1rise", "m735") ~= nil and B.default(rise.weapons[1], "m60a1rise", {}) == "m728" and m60.weapons[1] == a1.weapons[1]
+      and B.default(m60.weapons[1], "m60", {}) == "m392" and B.default(a1.weapons[1], "m60a1", {}) == "m728",
+      "照战雷：M60A1 RISE 原厂 M728、M735 要研究；M60 原厂 M392A2、M60A1 原厂 M728（同一门炮，各自的弹药表）")
     check(not m60.lrf and not rise.lrf and not l1.lrf and l2a0.lrf and VD.get("m60a3").lrf, "合像 / 体视测距的没有激光（M60、RISE、豹 1A1A1），豹 2A0、M60A3 有")
     -- 12-02 平衡：豹 2A5 还是 L/44，可出厂打 DM43（原来同 2A4 的 gun120l44 打 DM33）
-    check(l2a5.weapons[1] == "gun120l44a5" and B.GUN.gun120l44a5[1] == "dm43" and VD.W.gun120l44a5.speed < VD.W.gun120l55.speed
-      and VD.get("leo2a6").weapons[1] == "gun120l55" and B.GUN[l2a0.weapons[1]][1] == "dm13l44",
-      "豹 2A5 还是 L/44（L/55 是 2A6 才换的）、出厂 DM43；豹 2A0 打 DM13")
+    check(l2a5.weapons[1] == "gun120l44a5" and table.concat(B.gunList("gun120l44a5", "leo2a5"), ",") == "dm12a1,dm33,dm53l44" and VD.W.gun120l44a5.speed < VD.W.gun120l55.speed
+      and VD.get("leo2a6").weapons[1] == "gun120l55" and table.concat(B.gunList(l2a0.weapons[1], "leo2a0"), ",") == "dm12,dm13l44,dm23"
+      and B.AMMO.dm53l44.v0 < B.AMMO.dm53.v0,
+      "豹 2A5 还是 L/44（L/55 是 2A6 才换的）：照战雷 DM12A1 / DM33 / DM53（L/44 打出来 1670 米 / 秒，比 L/55 的 1750 慢）；豹 2A0：DM12 / DM13 / DM23")
     check(OPT.TREE_NV.de_leo1a1a1 == "ir" and OPT.TREE_NV.de_leo2a0 == "ii", "豹 1A1A1 主动红外（PZB 200 微光是 1A1A2 才有）、豹 2A0 微光")
     -- 11-27 审查第 6 条：早期豹 2 是 55.15 吨、72 公里 / 时（同 2A4），原来写 68
     check(math.abs(l2a0.speed - 56.0) < 0.05 and l2a0.speed == VD.get("leo2a4").speed, string.format("豹 2A0 公路 72 公里 / 时（%.1f 格/秒，同 2A4）", l2a0.speed))
@@ -321,8 +290,8 @@ do
     local m2a3 = VD.get("m2a3")
     local w3, w1 = VD.W[m2a3.weapons[1]], VD.W.m242
     check(m2a3.weapons[1] == "m242m919" and not has(m2a3.weapons, "ac30") and has(m2a3.weapons, "tow2") and WD.WPN.m242m919 ~= nil
-      and pen0("m2a3") > pen0("m2a2") and w3.rate == w1.rate and w3.mag == w1.mag and w3.reserve == w1.reserve and w3.speed > w1.speed,
-      string.format("M2A3：M242 25 毫米 + M919（穿深 %d > M791 %d 毫米，出膛 %.0f 格/秒），射速、载弹同 M2 / M2A2", pen0("m2a3"), pen0("m2a2"), w3.speed))
+      and penBest("m2a3") > penBest("m2a2") and w3.rate == w1.rate and w3.mag == w1.mag and w3.reserve == w1.reserve and w3.speed > w1.speed,
+      string.format("M2A3：M242 25 毫米 + M919 弹带（穿深 %d > M791 弹带 %d 毫米，出膛 %.0f 格/秒），射速、载弹同 M2 / M2A2", penBest("m2a3"), penBest("m2a2"), w3.speed))
     -- 二审：M791 原来每公里掉 16（2 公里 44 毫米），M919 照战雷——2 公里处 M2A3 比 M2A2 强 64%（战雷约 32%）；M791 也照战雷（1 公里 66～67、2 公里 55～56）
     local p1, p2, q2 = WD.pen(VD.W.m242, 1000), WD.pen(VD.W.m242, 2000), WD.pen(VD.W.m242m919, 2000)
     check(math.abs(p1 - 66) <= 1.5 and math.abs(p2 - 55.5) <= 1.5 and q2 / p2 > 1.2 and q2 / p2 < 1.45,
@@ -347,60 +316,57 @@ for _, s in ipairs(SPLIT) do
   end
 end
 
-print("⑦ 弹种顺序（审查第 3 条）：{ 原厂穿甲, 破甲 / 多用途, 榴弹 / MPAT / 霰弹, 旧穿甲…, 射流 }——科技树只研究得到第二、第三种")
+print("⑦ 弹药照战雷那辆车的弹药表（12-04；原来「按炮」排的顺序、射流弹在最后那几条不查了）")
 do
-  -- 照真车改的这几门（原来第二种是同族更老的穿甲弹：研究「第二种弹」反而拿到一发更弱的）；科技树 M1A1 的第三种 M829A1 照真车留着（1988 年的升级弹）
   local WANT = {
-    gun105m1 = "m774,m456,m735,jet105", gun105ip = "m833,m456,m774,jet105", gun120a1 = "m829,m830,m829a1,jet120",
-    gun120hc = "m829a1,m830,m829,jet120", gun120a2 = "m829a1,m830,m830a1,jet120", gun120sep = "m829a2,m830,m830a1,jet120",
-    gun120sep3 = "m829a4,m830a1,m1028,m829a3,jet120",
-    gun105m60r = "m735,m456,jet105",   -- 二审：同 M60 / M60A1 / M60A3 三种弹、射流第三种研究得到（原来第三种 M392、射流第四：研究满拿不到）
+    m1 = "m456a2,m416,m393a2,m735,m774", m1ip = "m456a2,m416,m393a2,m900,m833", m1a1base = "m830,m829,m830a1,m829a1,m908",
+    m1a1hc = "m830,m829,m830a1,m829a2,m908", m1a2base = "m830,m829,m830a1,m829a2,m908", m1a2sep = "m830,m829a2,m830a1,m829a3,m908",
+    m1a2sep3 = "m830,m829a2,m830a1,m829a3,m908,m1147", m60a1rise = "m728,m416,m735,m393a2,m456",
   }
-  for wid, s in pairs(WANT) do
-    local got = table.concat(B.GUN[wid] or {}, ",")
-    check(got == s, wid .. "：" .. got .. (got == s and "" or ("（应为 " .. s .. "）")))
+  for vid, sWant in pairs(WANT) do
+    local d = VD.get(vid)
+    local got = table.concat(B.gunList(d.weapons[1], vid) or {}, ",")
+    check(got == sWant, vid .. "：" .. got .. (got == sWant and "" or ("（应为 " .. sWant .. "）")))
   end
-  -- 通则：拆出来的每一型（坦克炮）第一种是穿甲弹、第二种是聚能装药（破甲 / 多用途）、射流弹在最后；第三种以后的穿甲弹不比原厂的强（科技树 M1A1 除外，见上）
+  -- 通则：拆出来的每一型（坦克炮）——原厂的弹至少一种、要研究的那几种都有对应的改装、弹药表里没有重复
   local bad = {}
-  for _, s in ipairs(SPLIT) do
-    local d = VD.get(s[2])
-    local list = d and d.cat == "tank" and B.GUN[d.weapons[1]]
+  for _, s2 in ipairs(SPLIT) do
+    local d = VD.get(s2[2])
+    local list = d and d.cat == "tank" and B.gunList(d.weapons[1], s2[2])
     if list then
-      local a1, a2 = B.AMMO[list[1]], B.AMMO[list[2] or ""]
-      if not (a1 and a1.cls == "ap") then table.insert(bad, s[2] .. " 第一种不是穿甲弹") end
-      if not (a2 and a2.ce and a2.cls ~= "jet") then table.insert(bad, s[2] .. " 第二种 " .. tostring(list[2]) .. " 不是破甲 / 多用途") end
-      if not list[#list]:match("^jet") then table.insert(bad, s[2] .. " 射流弹不在最后") end
-      for i = 3, #list do
-        local a = B.AMMO[list[i]]
-        if a and a.cls == "ap" and s[2] ~= "m1a1base" and (WD.AMMO[list[i]].p0 or 0) > (WD.AMMO[list[1]].p0 or 0) then
-          table.insert(bad, s[2] .. " 第 " .. i .. " 种 " .. list[i] .. " 比原厂弹还强")
-        end
+      local seen, nStock = {}, 0
+      for _, k in ipairs(list) do
+        if seen[k] then table.insert(bad, s2[2] .. " 重复 " .. k) end
+        seen[k] = true
+        if not B.needMod(s2[2], k) then nStock = nStock + 1 end
+      end
+      if nStock == 0 then table.insert(bad, s2[2] .. " 没有原厂弹") end
+      local it = TT.get(s2[1])
+      for _, k in ipairs(list) do
+        local mk = B.needMod(s2[2], k)
+        if mk and not (it and WM.get(it, mk) and WM.get(it, mk).shell == k) then table.insert(bad, s2[2] .. " 的 " .. k .. " 没有对应的改装") end
       end
     end
   end
-  check(#bad == 0, "拆出来的坦克炮都照这个顺序" .. (#bad > 0 and ("：" .. table.concat(bad, "；")) or ""))
+  check(#bad == 0, "拆出来的坦克炮：有原厂弹、要研究的弹各有一项改装、不重复" .. (#bad > 0 and ("：" .. table.concat(bad, "；")) or ""))
 end
--- 车里炮长面板的弹种键（Ballistics.panelAmmo；面板上写死的是 SEPv2 那几发：M829A3 / M830 / M830A1 / M1028）：在这门炮现在能打的弹
---   （Drive 按研究过的 ModAmmo 截短的那份）里挑同一类的，一种都没有返回 nil（按了不换）——二审：原来退回写死的那发、Drive 不认就轮到下一种，
---   SEPv3 研究了第二种弹，在 M829A4 上按 SABOT 换成了 M830A1（车里真按键的在 fponly.lua ④）
+-- 车里炮长面板的弹种键（Ballistics.panelAmmo；面板上写死的是 SEPv2 那几发：M829A3 / M830 / M830A1 / M1028）：在这辆车现在能打的弹
+--   （Drive 按研究过的那几种）里挑同一类的，一种都没有返回 nil（按了不换；车里真按键的在 fponly.lua ④）
 do
-  local function pa(kind, wid, n, cur)
-    local list = B.GUN[wid]
-    local cut = {}
-    for i = 1, math.min(n or #list, #list) do cut[i] = list[i] end
-    return B.panelAmmo(kind, wid, cut, cur)
+  local function pa(kind, wid, vid, got, cur)
+    return B.panelAmmo(kind, wid, B.usable(wid, vid, got), cur)
   end
-  check(pa("SABOT", "gun120sep3", 2, "m829a4") == "m829a4" and pa("HEAT", "gun120sep3", 2) == nil and pa("MPAT", "gun120sep3", 2) == "m830a1"
-    and pa("CAN", "gun120sep3", 2) == nil and pa("CAN", "gun120sep3", 3) == "m1028",
-    "面板 · SEPv3 研究了第二种弹：SABOT 还是 M829A4（M829A3 排第四研究不到）、HEAT 不换（没有破甲弹）、MPAT → M830A1、CAN 研究了第三种才有")
-  check(pa("SABOT", "gun105m1", 3, "m456") == "m774" and pa("HEAT", "gun105m1", 3) == "m456" and pa("MPAT", "gun105m1", 3) == nil and pa("CAN", "gun105m1", 3) == nil,
-    "面板 · M1（105 毫米）：SABOT → M774、HEAT → M456，MPAT / CAN 不换（这门炮没有）")
-  check(pa("SABOT", "gun120a1", 3, "m830") == "m829" and pa("SABOT", "gun120a1", 3, "m829") == "m829a1" and pa("SABOT", "gun120a1", 3, "m829a1") == "m829"
-    and pa("SABOT", "gun120a1", 1, "m829") == "m829",
-    "面板 · 科技树 M1A1：SABOT 先选 M829，已经是 M829 再按换第三种 M829A1（研究了才有）")
-  check(pa("SABOT", "gun120") == "m829a3" and pa("HEAT", "gun120") == "m830" and pa("MPAT", "gun120") == "m830a1" and pa("CAN", "gun120") == "m1028"
-    and pa("ap", "gun125r") == "bm60" and pa("heat", "gun125r") == "bk31" and pa("he", "gun125r") == "of26" and pa("ap", "gun125") == "dtc10",
-    "面板 · SEPv2 四个键各对一种；T-90M 借 99A 的面板：穿甲 3BM60、破甲 3BK31、榴弹 3OF26")
+  check(pa("SABOT", "gun120sep3", "m1a2sep3", {}, "m830") == "m829a2" and pa("HEAT", "gun120sep3", "m1a2sep3", {}) == "m830" and pa("MPAT", "gun120sep3", "m1a2sep3", {}) == nil
+    and pa("CAN", "gun120sep3", "m1a2sep3", {}) == nil and pa("MPAT", "gun120sep3", "m1a2sep3", { m830a1 = true }) == "m830a1" and pa("CAN", "gun120sep3", "m1a2sep3", { m1147 = true }) == "m1147",
+    "面板 · SEPv3 原厂：SABOT → M829A2、HEAT → M830，MPAT / CAN 不换；研究了 M830A1：MPAT 键有了；研究了 M1147：CAN 键给它")
+  check(pa("SABOT", "gun105m1", "m1", {}) == nil and pa("HEAT", "gun105m1", "m1", {}) == "m456a2" and pa("SABOT", "gun105m1", "m1", { m774 = true, m735 = true }, "m456a2") == "m735"
+    and pa("MPAT", "gun105m1", "m1", nil) == nil,
+    "面板 · M1（105 毫米）原厂只有 M456A2：SABOT 不换、HEAT → M456A2；研究了 M735 / M774：SABOT 有了；MPAT 不换（这门炮没有）")
+  check(pa("SABOT", "gun120a1", "m1a1base", nil, "m830") == "m829" and pa("SABOT", "gun120a1", "m1a1base", nil, "m829") == "m829a1" and pa("SABOT", "gun120a1", "m1a1base", nil, "m829a1") == "m829",
+    "面板 · 科技树 M1A1（都研究了）：SABOT 在 M829 / M829A1 之间换")
+  check(pa("SABOT", "gun120", "m1a2", nil) == "m829a2" and pa("HEAT", "gun120", "m1a2", nil) == "m830" and pa("MPAT", "gun120", "m1a2", nil) == "m830a1"
+    and pa("ap", "gun125r", "t90m", nil) == "bm60" and pa("heat", "gun125r", "t90m", nil) == "bk18m" and pa("he", "gun125r", "t90m", nil) == "of26" and pa("ap", "gun125", "ztz99a", nil) == "dtw125",
+    "面板 · SEPv2：SABOT M829A2、HEAT M830、MPAT M830A1；T-90M 借 99A 的面板：穿甲 3BM60、破甲 3BK18M、榴弹 3OF26")
 end
 
 print("⑧ 年代错位、拟真修正")

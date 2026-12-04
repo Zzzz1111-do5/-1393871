@@ -34,7 +34,10 @@ end
 
 -- 车载反坦克导弹 → 外形最像的机载型号（WeaponModels 有描述的）
 XrRound.ATGM_LIKE = { tow1 = "tow", tow2 = "tow", kornet = "vikhr", konkurs = "hot3", milan = "hot3", malyutka = "shturm",
-  hj73 = "shturm", hj73c = "shturm", hj73c4 = "shturm", ataka = "ataka", refleks = "vikhr", hj8 = "hj8" }
+  hj73 = "shturm", hj73c = "shturm", hj73c4 = "shturm", ataka = "ataka", refleks = "vikhr", hj8 = "hj8",
+  -- 12-04 照战雷的弹药表新加的导弹（按弹的键；炮射的没有发射架那个键）：橡树棍、眼镜蛇、GP125、9M119 借外形最像的
+  mgm51b = "tow", mgm51c = "tow", m112 = "vikhr", m119 = "vikhr", gp125 = "vikhr", m113 = "hot3", m14 = "shturm", hj73e = "shturm",
+  m133 = "vikhr", m133fm3 = "vikhr", tow = "tow", tow2a = "tow", tow2b = "tow", m120 = "ataka", m120f = "ataka" }
 -- 口径（毫米）：键里的数不是口径的
 XrRound.CAL = { ac2a42 = 30, ac30x2 = 30, ac30 = 30, ac30aa = 30, ac30fk = 30, zpt99 = 30, m242 = 25, m242m919 = 25, rh202 = 20, ac25 = 25, ac25g = 25,
   ac25q = 25, ac35 = 35, kpvt = 14.5, vulcan = 20, bofors40 = 40, gun152 = 152, gun152k70 = 152 }
@@ -165,6 +168,7 @@ function XrRound.spec(xr)
     local like = XrRound.ATGM_LIKE[wid or ""] or (a and a.cls == "atgm" and XrRound.ATGM_LIKE[am or ""]) or nil
     local vw = wid and VD.W[wid]
     if not like and vw and (vw.kind == "atgm" or vw.kind == "sam") then like = (vw.kind == "sam") and "igla" or "hot3" end
+    if not like and a and a.cls == "atgm" then like = "hot3" end   -- 没登记的炮射 / 车载导弹：通用的筒射导弹外形
     aw = like and AD.W[like] or nil
   end
   if aw and WM and aw.kind ~= "gun" and aw.kind ~= "tank" then

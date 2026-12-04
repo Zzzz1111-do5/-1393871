@@ -225,8 +225,11 @@ check(hit, "打中了靶车（剩 " .. math.floor(tgt.hp) .. "）")
 local midAp = report("穿甲弹")
 
 print("④ Q 换破甲弹（M830），测距再打")
-T.tap(Enum.KeyCode.Q)
-R.run(0.1)
+for _ = 1, 6 do   -- Q 一下下轮着换（12-04：弹药表照战雷那辆车——M830、M829A2、M830A1、M829A3、M908；首发弹是 M829A3）
+  T.tap(Enum.KeyCode.Q)
+  R.run(0.1)
+  if st.fcs.am == "m830" then break end
+end
 check(st.fcs.am == "m830", "Q 换成 " .. tostring(st.fcs.am))
 for _ = 1, 17 do aimAt(tc) R.run(0.4) end   -- 换了弹种要重新装填（6 秒多）
 R.as("client", function() C.driveLase() end)
@@ -256,20 +259,27 @@ else
   check(true, "靶车不够远（" .. math.floor(trueR) .. " 米），战斗瞄准距离照样打得中")
 end
 check(tgt.hp <= hpB, "（剩 " .. math.floor(tgt.hp) .. "）")
-print("⑥ SEPv2 的第四种弹：M1028 霰弹（没有弹药数据链，没有 AMP）")
-for _ = 1, 7 do   -- Q 一下下轮着换到霰弹为止（穿甲 → 破甲 → 多用途 → 霰弹 → 金属射流弹……，弹种表加过新弹）
-  if st.fcs.am == "m1028" then break end
-  T.tap(Enum.KeyCode.Q)
-  R.run(0.05)
+print("⑥ 弹药表照战雷那辆车（M1A2 SEP V2）：Q 轮一圈五种，没有霰弹、金属射流弹")
+do
+  local seen, order = {}, {}
+  for _ = 1, 8 do
+    if not seen[st.fcs.am] then seen[st.fcs.am] = true order[#order + 1] = st.fcs.am end
+    T.tap(Enum.KeyCode.Q)
+    R.run(0.05)
+  end
+  local n = 0
+  for _ in pairs(seen) do n = n + 1 end
+  check(n == 5 and seen.m830 and seen.m829a2 and seen.m830a1 and seen.m829a3 and seen.m908 and not seen.m1028 and not seen.jet120,
+    "Q 轮到的弹：" .. table.concat(order, "、"))
+  for _ = 1, 20 do R.run(0.4) end   -- 等装填
+  lastShell = nil
+  local nb, bs0 = 0, G.botShot
+  G.botShot = function(...) nb = nb + 1 return bs0(...) end
+  T.remoteAs(me, "Drive", { op = "fire", w = "gun120", am = "m1028", dir = P.vehicle.root.CFrame.LookVector, ty = P.vehicle.ty or 0, gp = P.vehicle.gp or 0 })
+  R.run(0.1)
+  G.botShot = bs0
+  check(nb == 0 and lastShell ~= nil and lastShell.w and lastShell.w.ammo ~= "m1028",
+    "绕过客户端要打霰弹：服务器不认（打出去的是 " .. tostring(lastShell and lastShell.w and lastShell.w.ammo) .. "，弹丸 " .. nb .. " 道）")
 end
-check(st.fcs.am == "m1028", "Q 换到 " .. tostring(st.fcs.am))
-for _ = 1, 17 do aimAt(tc) R.run(0.4) end
-local nb, ns0 = 0, #G.shots
-local bs0 = G.botShot
-G.botShot = function(...) nb = nb + 1 return bs0(...) end
-R.as("client", function() C.driveTryFire() end)
-R.run(0.2)
-G.botShot = bs0
-check(nb == BAL.AMMO.m1028.pellets and #G.shots == ns0, string.format("霰弹打出去一锥 %d 道弹丸，没有飞炮弹（%d 发）", nb, #G.shots - ns0))
 check(#R.errors == 0, "全程没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

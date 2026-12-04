@@ -37,6 +37,9 @@ function AaFcs.init(G)
   local function L(cn, en) return G.L(cn, en) end   -- 多语言（11-28）
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
+  local BAL = nil
+  pcall(function() BAL = require(RS:WaitForChild("Ballistics", 5)) end)
+  local balNow = nil   -- 这一帧选着的弹（Drive.lua 给的 o.bal：机炮的弹带照战雷以后，炮弹按真弹道飞——初速、空气阻力、重力）
   -- 地面防空车的雷达（用户 11-28 夜「然后 部分地面载具开雷达要会暴露自身位置」「然后地面载具也要有雷达探测能力和雷达图标哈」）：
   --   开着（0 开关；开着在发射，敌方飞行员的告警器看得到你）才发现得了；关着雷达：不标框、不算提前量，有光电跟踪的还能锁。
   --   没有雷达表的（高炮工事 Gunner.lua、没登记的车）照旧：射程里的都标、一直更新
@@ -479,6 +482,15 @@ function AaFcs.init(G)
   end
   -- 炮弹从 o 以速度 s 打出去、重力 g（向下）：打中速度 v 的目标该瞄哪（含下坠的抬高），飞行时间
   local function intercept(o, p, v, s, g)
+    local a = balNow
+    if a and BAL and (a.k or 0) > 0 and (a.v0 or 0) > 0 then
+      -- 真弹道（12-04：服务器按这种弹的初速、阻力打出去，提前量也要按它算）：到那么远要飞多久、掉多少照 Ballistics.flight
+      local t = (p - o).Magnitude / (a.v0 * BAL.S)
+      for _ = 1, 5 do t = BAL.flight(a, math.min(((p + v * t) - o).Magnitude / BAL.S, 9000)) end
+      local hit = p + v * t
+      local _, drop = BAL.flight(a, math.min((hit - o).Magnitude / BAL.S, 9000))
+      return hit, hit + V(0, drop * BAL.S, 0), t
+    end
     local t = (p - o).Magnitude / s
     for _ = 1, 4 do t = ((p + v * t) - o).Magnitude / s end
     local hit = p + v * t
@@ -660,6 +672,7 @@ function AaFcs.init(G)
     gui.Enabled = true
     local vp = cam.ViewportSize
     list = collect(o.side)
+    balNow = o.bal
     local look = o.look or cam.CFrame.LookVector
     -- 雷达：这辆车有没有、电源（关 / 自检预热 / 开着）
     local rd = radarOf(o)

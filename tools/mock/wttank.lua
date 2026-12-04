@@ -81,7 +81,7 @@ local slots = C.wtTankSlots and C.wtTankSlots() or {}
 local list = {}
 for _, sd in ipairs(slots) do table.insert(list, (sd.am or sd.wid or sd.k) .. (sd.num and ("[" .. sd.num .. "]") or "")) end
 print("  弹药栏：" .. table.concat(list, " "))
-local nGun = #(R.require(R.services.ReplicatedStorage:FindFirstChild("Ballistics")).GUN[def.weapons[1]] or { 1 })
+local nGun = #(R.require(R.services.ReplicatedStorage:FindFirstChild("Ballistics")).gunList(def.weapons[1], VEH) or { 1 })   -- 这辆车的弹药表（12-04 照战雷那辆车）
 local extra = ((def.cat == "apc" or def.cat == "aa") and 1 or 0) + ((def.cat ~= "aa") and 1 or 0)   -- 侦察（轻型车）、火炮支援（不是防空车）
 check(#slots == nGun + (#def.weapons - 1) + 3 + extra, "弹药栏格数 = 主炮 " .. nGun .. " 种弹 + 别的武器 + 烟幕 + 维修 + 望远镜 + 侦察 / 火炮（" .. #slots .. "）")   -- 11-27 加了望远镜（C）
 -- 弹药栏的图：每格一张写实弹种图（AmmoPic）；用不了 EditableImage 时每格是单色剪影（Icon 里有零件），不报错
@@ -142,7 +142,10 @@ check(old == nil or not T.visible(old), "原来的车组图标面板收起")
 
 print("② 数字键选弹种")
 local BAL = R.require(R.services.ReplicatedStorage:FindFirstChild("Ballistics"))
-local gl = BAL.GUN[def.weapons[1]]
+local gl = BAL.gunList(def.weapons[1], VEH)
+-- 12-04：弹药照战雷那辆车的弹药表（第一种常是破甲弹）——穿甲弹挑穿得最深的那种，另一种挑表里头一种不是它的
+local kAP = BAL.aiAmmo(def.weapons[1], VEH, true)
+local kHE = gl and ((gl[1] ~= kAP) and gl[1] or gl[#gl])
 if gl and #gl >= 2 then
   T.tap(Enum.KeyCode.Two)
   R.run(0.2)
@@ -187,20 +190,20 @@ local cAP, cHE, pc
 for _, dy in ipairs({ -0.5, 0.3, 1.0, -1.0, 1.6 }) do
   tgt = e2.root.Position + V3(0, dy, d2.L / 2 - 1)
   C.wtPenLast = nil
-  cAP = colFor(gl and gl[1])
+  cAP = colFor(kAP)
   -- 12-01 真外形：客户端穿深指示按的那块板（hitPlate 的结果表每帧复用，马上抄下来）
   local hC = C.wtPenLast
   pc = hC and { label = hC.label, eff = hC.eff, rp = hC.rp, mm = hC.mm, ang = hC.ang } or nil
-  cHE = colFor(gl and gl[#gl])
+  cHE = colFor(kHE)
   if cAP ~= cHE then break end
 end
-print("  " .. tostring(gl and gl[1]) .. "：" .. cAP .. "   " .. tostring(gl and gl[#gl]) .. "：" .. cHE)
+print("  " .. tostring(kAP) .. "：" .. cAP .. "   " .. tostring(kHE) .. "：" .. cHE)
 check(cAP ~= "240,244,244", "穿甲弹对着敌车不是白的")
-check(cAP ~= cHE, "穿甲弹、" .. tostring(gl and gl[#gl]) .. " 颜色不一样")
+check(cAP ~= cHE, "穿甲弹、" .. tostring(kHE) .. " 颜色不一样")
 -- 同一条弹道，服务器（G.wtShapeRay：炮弹真打过去时 Ents.lua / Wt.lua 走的那一套）打在同一块板上，板厚、入射角、等效厚度、跳弹机会都一样
 do
   local wid = def.weapons[1]
-  local wA = G.tankWeaponOf(wid, VD.W[wid], gl and gl[1])
+  local wA = G.tankWeaponOf(wid, VD.W[wid], kAP)
   local o = gcf.Position
   local dv = tgt - o
   local Hs = G.wtShapeRay(e2, o, dv.Unit * (dv.Magnitude + 6), wA)

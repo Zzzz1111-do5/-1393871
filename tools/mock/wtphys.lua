@@ -156,7 +156,7 @@ end
 
 print("⑤ 破甲射流")
 do
-  local r = shot("t72b3", { ammo = "heat125", sub = "heat", eff = 500, p = sideMid, dir = RIGHT })
+  local r = shot("t72b3", { ammo = "heat125", sub = "heat", eff = 400, p = sideMid, dir = RIGHT })   -- 12-04：DTP-125 的射流穿深照战雷资料卡 480 毫米（原来 500 的等效装甲现在穿不过了）
   local mp = mainPath(r)
   check(mp and mp.k == "jet", "有射流")
   local hot = 0

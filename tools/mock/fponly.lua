@@ -129,9 +129,10 @@ for _, c in ipairs({ { "m1a2sep3", "m1a2", "M1A2 SEPv3" }, { "m1", "m1a1", "M1" 
   if A and A.ammo and st and st.fcs and st.em then
     local f = st.fcs
     local function press(kind) local r = nil R.as("client", function() r = A.ammo(kind) end) R.run(0.1) return r end
+    -- 12-04：弹药照战雷那辆车的弹药表、研究过的弹写在车上的 ModShells（「弹,弹」；沙盒出的车没写 = 都能打）
     if c[1] == "m1a2sep3" then
-      st.em:SetAttribute("ModAmmo", 2)   -- 研究了「第二种弹」（服务器出车时写；沙盒出的车没写 = 都能打）
-      f.am = "m829a4"
+      st.em:SetAttribute("ModShells", "m830a1")   -- 只研究了 M830A1：原厂的 M830、M829A2 加上它
+      f.am = "m829a2"
       local rS = press("SABOT")
       local amS = f.am
       local rH = press("HEAT")
@@ -140,25 +141,25 @@ for _, c in ipairs({ { "m1a2sep3", "m1a2", "M1A2 SEPv3" }, { "m1", "m1a1", "M1" 
       local amM = f.am
       local rC = press("CAN")
       local amC = f.am
-      R.as("client", function() A.ammoIdx(3) end)   -- 弹种旋钮从 MPAT 转一档到 CAN：没有 CAN（第三种没研究）就接着跳到 SABOT
+      R.as("client", function() A.ammoIdx(3) end)   -- 弹种旋钮从 MPAT 转一档到 CAN：没有（M1147 没研究）就接着跳到 SABOT
       R.run(0.1)
       local amK = f.am
-      check(rS == true and amS == "m829a4" and rH == false and amH == "m829a4" and amM == "m830a1" and rC == false and amC == "m830a1" and amK == "m829a4",
-        string.format("SEPv3 研究了第二种弹：SABOT 还是 M829A4（%s）、HEAT 不换（%s，没有破甲弹）、MPAT → %s、CAN 不换（%s）、旋钮转到 CAN 跳到 %s",
+      check(rS == true and amS == "m829a2" and rH == true and amH == "m830" and amM == "m830a1" and rC == false and amC == "m830a1" and amK == "m829a2",
+        string.format("SEPv3 研究了 M830A1：SABOT 是 M829A2（%s）、HEAT → %s、MPAT → %s、CAN 不换（%s，M1147 没研究）、旋钮转到 CAN 跳到 %s",
           tostring(amS), tostring(amH), tostring(amM), tostring(amC), tostring(amK)))
-      st.em:SetAttribute("ModAmmo", nil)
+      st.em:SetAttribute("ModShells", nil)
     else
-      st.em:SetAttribute("ModAmmo", 3)
-      f.am = "m456"
+      st.em:SetAttribute("ModShells", "m735,m774")
+      f.am = "m456a2"
       local rM = press("MPAT")
       local amM = f.am
       local rC = press("CAN")
       local amC = f.am
       press("SABOT")
       local amS = f.am
-      check(rM == false and rC == false and amM == "m456" and amC == "m456" and amS == "m774",
+      check(rM == false and rC == false and amM == "m456a2" and amC == "m456a2" and amS == "m735",
         string.format("%s（105 毫米）：MPAT / CAN 不换（%s / %s，这门炮没有）、SABOT → %s", c[3], tostring(amM), tostring(amC), tostring(amS)))
-      st.em:SetAttribute("ModAmmo", nil)
+      st.em:SetAttribute("ModShells", nil)
     end
   else
     check(false, c[3] .. "：拿不到车里面板的动作（interiorState().cur.env.act）")

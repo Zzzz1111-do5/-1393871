@@ -22,6 +22,7 @@ function Tech.init(G)
   local VD = require(RS:WaitForChild("VehDefs"))
   local AD = require(RS:WaitForChild("AirDefs"))
   local WM = require(RS:WaitForChild("WtMods"))   -- 每辆车的改装（研究点逐项研究，效果真的生效）
+  local BALt = require(RS:WaitForChild("Ballistics"))
   local WC = require(RS:WaitForChild("WtCrew"))   -- 乘员（阵容每个位置一组，攒经验、点技能）
   local BAL = require(RS:WaitForChild("Ballistics"))   -- 弹种（存档里的配弹只认认得的弹）
   local SKS = require(RS:WaitForChild("WtSkins"))      -- 涂装（存档里的涂装只认认得的）
@@ -879,6 +880,12 @@ function Tech.init(G)
         for k in pairs(fx.shells) do table.insert(ks, k) end
         table.sort(ks)
         m:SetAttribute("ModShells", table.concat(ks, ","))
+      end
+      if fx.shells and e.def and e.def.weapons then   -- 地空导弹换了型（FB-10A、FIM-92K）：射程是原厂那型的几倍（客户端防空火控的射程圈按它）
+        for _, wid in ipairs(e.def.weapons) do
+          local sv = BALt.samVar(wid, e.def.id, fx.shells)
+          if sv then m:SetAttribute("SamRk", sv.rng) end
+        end
       end
       m:SetAttribute("FcsGen", fx.gen)   -- 火控（WtMods.FCS）：是哪一代——客户端 Drive.lua 开镜瞄准按它（没研究激光测距的按光学算）
       m:SetAttribute("ModFcs", fx.gen and fx.fcs or nil)

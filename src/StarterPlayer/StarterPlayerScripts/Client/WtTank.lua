@@ -375,7 +375,7 @@ function WtTank.init(G)
       return T("wtt.jet", cal), ty, tag
     end
     local i = AMMO_INFO[k]
-    if i then return i[1], ty, tag end
+    if i and not (a and a.wt) then return i[1], ty, tag end   -- 照战雷弹药表盖过的弹（a.wt）：名字用战雷资料卡上的
     return (BAL.desig and BAL.desig(k)) or (a and a.name) or k, ty, tag
   end
   G.ammoInfo = ammoInfo   -- 型号、类型、短类型（测试、别的界面用）

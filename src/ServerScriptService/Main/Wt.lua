@@ -1047,15 +1047,16 @@ function Wt.init(G)
         sum += n
       end
     end
-    if sum <= 0 then   -- 没配过：按默认比例配满
+    if sum <= 0 then   -- 没配过：按默认比例配满（首发弹最多，别的照弹药表的顺序，烟幕弹最后：Ballistics.loadOrder）
+      local order = BALs.loadOrder(wid, e.def.id, G.wtGot(e)) or usable
       local tw = 0
-      for i = 1, #usable do tw += SPLIT[i] or 1 end
+      for i = 1, #order do tw += SPLIT[i] or 1 end
       sum = 0
-      for i, k in ipairs(usable) do
+      for i, k in ipairs(order) do
         L[k] = math.floor(cap * (SPLIT[i] or 1) / tw)
         sum += L[k]
       end
-      L[usable[1]] += cap - sum
+      L[order[1]] += cap - sum
       sum = cap
     end
     e.amL = e.amL or {}

@@ -562,7 +562,7 @@ function Ents.init(G)
       local done = false
       if s.killed then   -- 被防空车打掉了（G.killShot）：收掉
         done = true
-      elseif G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and G.apsCheck(s, dt) then   -- 被坦克的主动防御打掉了（Aps.lua）
+      elseif G.apsCheck and (s.kind == "rocket" or s.kind == "missile") and not s.efp and G.apsCheck(s, dt) then   -- efp：陶 2B 往下打的自锻弹丸，拦不了   -- 被坦克的主动防御打掉了（Aps.lua）
         done = true
       elseif s.step then   -- 自己带导引的弹（机载导弹、制导炸弹、火箭弹）：每步先由它改速度；返回 true 是已经炸了
         G.blastDir = s.vel   -- 导引弹自己引爆时（step 里调 G.explode）爆反按这个来向找块
@@ -586,6 +586,30 @@ function Ents.init(G)
       if not done and muns and s.kind == "shell" and s.src and s.src.team then
         local m, mp = munHit(s, s.vel * dt, dt, muns)
         if m and G.killShot(m, mp, s.src) then done = true end
+      end
+      -- 近炸 / 定时引信的坦克炮弹（12-04 照战雷的弹药：HE-VT、HE-TF——DTB12-125、3OF82、DM11、M1147……）：从敌方飞机 / 直升机旁边
+      --   proxAir 格以内飞过就炸（引信的作用半径战雷资料卡上没有，估 3 米多）
+      if not done and s.kind == "shell" and s.w and s.w.proxAir and s.src and s.src.team then
+        local a, st0 = s.pos, s.vel * dt
+        local L = st0.Magnitude
+        if L > 1e-3 then
+          local u = st0 / L
+          for _, x in ipairs(G.ents) do
+            if x.alive and x.air and x.root and x.team ~= s.src.team then
+              local c = x.root.CFrame.Position
+              local tt = math.clamp((c - a):Dot(u), 0, L)
+              local pp = a + u * tt
+              if (c - pp).Magnitude <= s.w.proxAir + x.root.Size.Magnitude * 0.25 then
+                G.blastDir = s.vel
+                G.explode(pp, s.w, s.src)
+                G.blastDir = nil
+                G.proxBursts = (G.proxBursts or 0) + 1   -- 测试用
+                done = true
+                break
+              end
+            end
+          end
+        end
       end
       if not done then
         local step
@@ -697,6 +721,7 @@ function Ents.init(G)
           G.fx({ k = "spark", p = res.Position, n = res.Normal, h = "m", s = 1 })
           done = true
         elseif res and s.kind == "shell" then   -- 炮弹：直接命中算足伤害，再炸一圈（三成）
+          if s.w.smokeShell and G.smokeAt then G.smokeAt(res.Position, s.w.smokeShell) end   -- 烟幕弹（12-04 照战雷：M416、3D3、XM410E1）：落点起一团烟
           local hitE = res.Instance and G.eraShell and G.entOf(res.Instance)
           local ek = hitE and G.eraShell(hitE, s, res.Position)   -- 重型爆反挡穿甲弹（Era.lua）
           if ek then G.dmgK = { [hitE] = ek } end

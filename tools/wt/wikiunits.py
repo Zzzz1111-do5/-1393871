@@ -201,6 +201,30 @@ def parse(s):
             mm = re.search(r'([\d.]+) → ([\d.]+) s', ' '.join(hl))
             if mm:
                 g['reload'] = [float(mm.group(1)), float(mm.group(2))]
+            else:   # 自动装弹机：只有一个数（乘员练不练都一样）
+                v = after('Reload')
+                mm = re.match(r'([\d.]+) s$', v or '')
+                if mm:
+                    g['reload'] = [float(mm.group(1)), float(mm.group(1))]
+            # 这件武器自己的转速（主炮：炮塔；车顶机枪：枪架）：水平 / 俯仰各八个数——
+            #   基础乘员 [历史满改, 历史原厂, 街机满改, 街机原厂] → 王牌乘员 [同样四个]；这里留历史模式的 [满改, 原厂, 王牌满改, 王牌原厂]
+            def rot(word):
+                if 'Turret Rotation Speed' not in hl or word not in hl:
+                    return None
+                z = hl.index(word, hl.index('Turret Rotation Speed'))
+                seg = hl[z + 1:z + 10]
+                if len(seg) >= 9 and seg[4] == '→':
+                    a = [num(x) for x in seg[0:4]]
+                    b = [num(x) for x in seg[5:9]]
+                    if None not in a and None not in b:
+                        return [a[0], a[1], b[0], b[1]]
+                return None
+            v = rot('Horizontal')
+            if v:
+                g['trav'] = v
+            v = rot('Vertical')
+            if v:
+                g['travV'] = v
             for f in ('Two-plane stabilizer', 'Vertical stabilizer', 'Horizontal stabilizer', 'Shoulder stop', 'Autoloader'):
                 if f in hl:
                     g.setdefault('feat', []).append(f)
@@ -295,9 +319,53 @@ def parse(s):
     m = re.search(r'Crew</span>\s*<span class="game-unit_chars-value">\s*(\d+) persons', s)
     if m:
         st['crew'] = int(m.group(1))
+    # 主炮（第一件武器）的装填：上面那条正则碰到自动装弹机的车会抓到后面机枪的「6.5 → 5 s」——照第一件武器那一块里解析出来的
+    if guns and guns[0].get('reload'):
+        st['reload'] = guns[0]['reload']
+    elif guns:
+        st.pop('reload', None)
+    # 基础装甲（资料卡上的「车体 / 炮塔：正面 / 侧面 / 后面」，钢板厚度，不是复合装甲的等效）、可见度
+    i = idx('front / side / back')
+    if i >= 0:
+        seg = L[i:i + 8]
+        arm = {}
+        for word, key in (('Hull', 'hull'), ('Turret', 'tur')):
+            if word in seg:
+                mm = re.match(r'([\d.]+) / ([\d.]+) / ([\d.]+)\s*mm', seg[seg.index(word) + 1].replace('\xa0', ' '))
+                if mm:
+                    arm[key] = [float(mm.group(1)), float(mm.group(2)), float(mm.group(3))]
+        if arm:
+            d['armor'] = arm
+    i = idx('Visibility')
+    if i >= 0:
+        mm = re.match(r'([\d.]+) %', L[i + 1])
+        if mm:
+            st['vis'] = float(mm.group(1))
     if st:
         d['stats'] = st
-    # 机动：前进 / 倒车速度（历史模式那一列是第二个数）、重量
+    # 经济：维修费（历史模式：原厂 → 满改）、乘员训练 / 专家 / 王牌、收益倍数（银狮：街机 / 历史 / 全真，研发点）
+    i = idx('Repair cost')
+    if i >= 0:
+        seg = L[i:i + 40]
+        ec = d.setdefault('eco', {})
+        if 'RB' in seg:
+            mm = re.match(r'([\d,]+) → ([\d,]+)', seg[seg.index('RB') + 1])
+            if mm:
+                ec['repair'] = [num(mm.group(1)), num(mm.group(2))]
+        for word, key in (('Crew training', 'crewSl'), ('Experts', 'expertSl'), ('Aces', 'aceGe'), ('Research Aces', 'aceRp')):
+            if word in seg:
+                v = num(seg[seg.index(word) + 1])
+                if v is not None:
+                    ec[key] = v
+        if 'Reward multiplier' in seg:
+            z = seg.index('Reward multiplier')
+            mm = re.match(r'(\d+) / (\d+) / (\d+) %', seg[z + 2] if z + 2 < len(seg) else '')
+            if mm:
+                ec['slMul'] = [int(mm.group(1)), int(mm.group(2)), int(mm.group(3))]
+            mm = re.match(r'(\d+) %', seg[z + 3] if z + 3 < len(seg) else '')
+            if mm:
+                ec['rpMul'] = int(mm.group(1))
+    # 机动：前进 / 倒车速度（两个数：历史模式、街机——街机的快一成，取第一个）、重量
     i = idx('Max speed')
     if i >= 0:
         seg = L[i:i + 30]
@@ -311,6 +379,9 @@ def parse(s):
         if 'Weight' in seg:
             z = seg.index('Weight')
             mob['t'] = num(seg[z + 1])
+        if 'Power-to-weight ratio' in seg:   # 功重比（马力 / 吨）：[历史满改, 历史原厂]
+            z = seg.index('Power-to-weight ratio')
+            mob['pw'] = [num(seg[z + 1]), num(seg[z + 2])]
         d['mobility'] = mob
     return d
 

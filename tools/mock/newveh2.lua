@@ -160,13 +160,15 @@ if G.aiVehThink then
   ae.ai = { state = "hold", goal = nil, hold = ae.root.CFrame.Position, tgt = { pos = tgt.root.CFrame.Position, kind = "veh", ref = tgt },
     seekT = math.huge, aimT = 0, stuckT = 0, lastP = ae.root.CFrame.Position, holdT = os.clock() + 1e6, sideT = 0, crew = { name = "AI" } }
   local ticks = 0
+  local t1 = 0
   for i = 1, 80 do   -- 每 0.1 秒想一次（转速 30°/秒 → 一次 3°）；转到射界里就停
     G.aiVehThink(ae, 0.1)
     R.run(0.1)
     ticks = i
-    if ae.ai.arcOver == 0 then break end
+    t1 = math.max(t1, rel(y0 - yawOf(ae)))
+    -- 12-04：弹照战雷以后 BR-412D 一炮就能打掉 T-34-85——打掉了目标（它接着回原位）也算转到了，按转得最多的那一刻量
+    if ae.ai.arcOver == 0 or not tgt.alive then break end
   end
-  local t1 = rel(y0 - yawOf(ae))
   local tgtOk = ae.ai.tgt ~= nil and tgt.alive
   check(t1 > 70, string.format("目标在右边 90°：%d 次转了 %.0f°（射界外还差 %s°、状态 %s、能动 %s、目标还在 %s）", ticks, t1,
     tostring(ae.ai.arcOver), tostring(ae.ai.state), tostring(not (ae.wt and ae.wt.mob == false)), tostring(tgtOk)))

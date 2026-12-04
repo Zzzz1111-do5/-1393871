@@ -28,11 +28,22 @@ function Armor.init(G)
       c.splash = (w.splash or 6) * (a.splash or 1)
       c.tb = a.hef or nil   -- 温压战斗部（9M120-1F）：爆炸画成燃料雾 + 云爆火球（Ents.lua boomKind → "tb"）
       c.ammo, c.base = k, w   -- base：原来那门炮的武器表（比较是哪门炮用）
+      -- 12-04（弹药照战雷那辆车的弹药表）：烟幕弹落点起烟（Ents.lua → G.smokeAt）；近炸 / 定时引信的榴弹从飞机旁边飞过就炸（Ents.lua proxAir）、也打得掉来袭的弹（prox）；
+      --   发射架上换一型导弹（BMP-1P 的 9M113、陶式 2A / 2B、9M133FM-3……）：速度、射程照那一型（战雷资料卡；原来整具发射架一个数）
+      if a.smoke then c.smokeShell = 1.25 end
+      if a.prox then c.prox, c.proxAir = true, 9 end
+      if a.ota then c.ota = a.ota * BAL.S end   -- 掠飞攻顶（G.atgmStep）
+      if w.kind == "atgm" and a.cls == "atgm" and a.wt then
+        if a.wt.spd then c.speed = a.wt.spd * BAL.S end
+        if a.wt.rng then c.range = a.wt.rng * 1000 * BAL.S end
+        if a.beam ~= nil then c.beam = a.beam end
+      end
       ammoW[id] = c
     end
     return ammoW[id], a, k
   end
   G.tankWeaponOf = weaponOf   -- AIVeh.lua 也用
+  local samW = {}   -- 换了型的地空导弹的飞行参数（[武器][哪一型] = 表）
   -- 弹带里的一发（Ballistics 的 belt：BMPT 的 2A42 一发 AP-T 一发榴弹……）：k 是那一发的弹（不在这门炮的弹种表里，单独做一份武器表）
   local function roundOf(wid, w, k)
     local a = BAL.AMMO[k]
@@ -678,6 +689,9 @@ function Armor.init(G)
     end
     return n
   end
+  -- 掠飞攻顶（陶 2B，12-04 照战雷）：导弹在瞄准线上方 ota 格飞，飞到敌车正上方，两枚自锻弹丸一前一后往下打车顶（资料卡：穿深 100 毫米）
+  local otaP = RaycastParams.new()
+  otaP.FilterType = Enum.RaycastFilterType.Exclude
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
@@ -685,10 +699,45 @@ function Armor.init(G)
     sp = math.min(vmax, sp + vmax * 1.2 * dt)
     local dir = (sp > 0.01 and s.vel.Unit) or Vector3.new(0, 0, -1)
     local e = s.byEnt and G.entById[s.byEnt]
+    local ota = s.w and s.w.ota
+    if ota and s.age > 0.25 and s.src then
+      -- 这一步要飞过的那一段每隔六七格往下看一次（服务器卡的时候一步能飞出去几十格，车身才二十来格长）：
+      --   正下方是敌车车体的中段（炮塔、发动机舱那一截；不算伸出去的炮管、车头车尾的斜面）就起爆
+      otaP.FilterDescendantsInstances = s.ignore or {}
+      local x, at
+      local seg = s.vel * dt
+      local n = math.clamp(math.ceil(seg.Magnitude / 7), 1, 24)
+      for i = 0, n - 1 do
+        local p = s.pos + seg * (i / n)
+        local res = workspace:Raycast(p, Vector3.new(0, -(ota + 12), 0), otaP)
+        local y = res and res.Instance and G.entOf(res.Instance)
+        if y and y.alive and y.def and y.root and not y.air and y.team ~= s.src.team and y.id ~= s.byEnt then
+          local lp = y.root.CFrame:PointToObjectSpace(res.Position)
+          if math.abs(lp.X) <= (y.def.W or 10) * 0.5 and math.abs(lp.Z) <= math.max(4, (y.def.L or 20) * 0.27) then x, at = y, p break end
+        end
+      end
+      if x then
+        s.pos = at
+        local w2 = s.w.efpW
+        if not w2 then
+          w2 = table.clone(s.w)
+          w2.dmg, w2.splash, w2.ota, w2.efpW = (s.w.dmg or 600) * 0.5, (s.w.splash or 4) * 0.6, nil, nil
+          s.w.efpW = w2
+        end
+        for i = 1, 2 do
+          G.launch({ kind = "missile", pos = s.pos + dir * ((i - 1.5) * 3), vel = Vector3.new(0, -1800, 0) + dir * 120, w = w2, src = s.src,
+            ignore = s.ignore, life = 0.2, efp = true })
+        end
+        G.fx({ k = "boom", p = s.pos, s = 0.3, r = 3, c = "gun" })
+        G.otaShots = (G.otaShots or 0) + 1   -- 测试用
+        return true
+      end
+    end
     if e and e.alive and e.def and s.age > 0.2 then
       local d = e.def
       local mz = VD.muzzle(d, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
       local o, ld = mz.Position, mz.LookVector
+      if ota then o += Vector3.new(0, ota, 0) end
       if s.beam then   -- 驾束导弹（短号、9M120-1、炮射的「反射」）：制导光束一直指着瞄准线，线上的车激光告警响
         s.lwsT = (s.lwsT or 0) - dt
         if s.lwsT <= 0 then
@@ -697,7 +746,7 @@ function Armor.init(G)
         end
       end
       local along = math.max(0, (s.pos - o):Dot(ld))
-      local want = ((o + ld * (along + sp * 0.4)) - s.pos)
+      local want = ((o + ld * (along + sp * (ota and 0.22 or 0.4))) - s.pos)   -- 掠飞攻顶的弹出筒就往上爬到掠飞高度（往线上靠得急一些）
       if want.Magnitude > 0.01 then
         want = want.Unit
         local ang = math.acos(math.clamp(dir:Dot(want), -1, 1))
@@ -827,7 +876,24 @@ function Armor.init(G)
       local tg = (type(msg) == "table" and type(msg.tgt) == "string") and (G.entById[msg.tgt] or (G.shotProxy and G.shotProxy(msg.tgt, e.team))) or nil
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
-      if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) then G.msg(P.pl, "bad", "ui.outOfRange") return end
+      -- 12-04 照战雷：换一型导弹是一项改装（FB-10 → FB-10A、FIM-92E → FIM-92K）——研究了的用新的那型：射程、速度、制导时间按战雷资料卡上两型的比例
+      --   （FIM-92K 带近炸引信：爆炸半径大四成，估）
+      local sv = BAL.samVar(wid, e.def.id, G.wtGot and G.wtGot(e) or nil)
+      if sv then
+        samW[wid] = samW[wid] or {}
+        local c = samW[wid][sv.key]
+        if not c then
+          c = table.clone(aw)
+          c.base, c.ammo = aw, sv.key   -- base：原来那型的武器表（认是哪具发射架用）
+          c.range, c.speed = (aw.range or 4000) * sv.rng, (aw.speed or 500) * sv.spd
+          c.life = (aw.life or 13) * sv.gt
+          if aw.burn then c.burn = aw.burn * math.sqrt(sv.rng) end
+          if sv.prox then c.splash = (aw.splash or 10) * 1.4 end
+          samW[wid][sv.key] = c
+        end
+        aw = c
+      end
+      if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) * (sv and sv.rng or 1) then G.msg(P.pl, "bad", "ui.outOfRange") return end
       -- 从哪出去：型号表写了发射筒位置的（VehDefs d.sam.tubes，12-02 新加的防空车：照模型上每个筒口 / 发射口量的，一枚一个口轮着来；
       --   frame = "turret" 是固定在炮塔上的发射箱，不写是跟着炮俯仰的）照那个口；没写的还是炮两边左右轮流。
       --   sam.up：垂直冷发射（红旗-17）——从炮塔顶上的口竖着弹出去，带着往目标那边的偏角（真弹弹到 20 米高，燃气舵把弹体扳向目标再点火；
@@ -884,8 +950,10 @@ function Armor.init(G)
       -- 只有一具发射架、不在炮旁边的（黄鼠狼 1A3 炮塔右边的「米兰」）：VehDefs atgmAt（炮塔系）就是发射口
       if d.atgmAt then lp = (VD.turretCF(d, base, e.ty) * CF(d.atgmAt)).Position end
       local amB = ww.ammo and BAL.AMMO[ww.ammo]
-      G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
-        step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true) })
+      -- 速度、射程照选的那一型导弹（12-04：ww 是 weaponOf 按战雷资料卡盖过的；没换弹的就是发射架原来的数）
+      local mv, mr = ww.speed or w.speed, ww.range or w.range
+      G.launch({ kind = "missile", pos = lp, vel = gdir * mv * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = mr / mv + 3,
+        step = G.atgmStep, byEnt = e.id, vmax = mv, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true) })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
     elseif w.kind == "rkt" then
       -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
@@ -957,6 +1025,13 @@ function Armor.init(G)
     return false
   end
 
+  -- 一团烟（烟幕弹落点，Ents.lua）：k 半径倍数
+  function G.smokeAt(p, k)
+    local r = SM.r * (k or 1)
+    table.insert(smokes, { p = p, r = r, t0 = now(), t1 = now() + SM.life })
+    G.fx({ k = "smokeCloud", p = p, r = r, life = SM.life })
+    G.smokeShells = (G.smokeShells or 0) + 1   -- 测试用
+  end
   local function smoke(P, e)
     local t = now()
     if e.locked or e.smokeLeft <= 0 or t < e.smokeNext then return end

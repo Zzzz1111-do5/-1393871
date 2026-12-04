@@ -1898,109 +1898,10 @@ function TechUI.init(G)
     ks.ZIndex = z + 2
   end
 
-  ---------------------------------------------------------------- 改装（WtMods）：三列（机动 / 防护 / 火力）× 四级，点一项设成研究目标
-  local modsP = frame(root, UDim2.fromScale(1, 1), nil, RGB(2, 3, 4), 0.35)
-  modsP.Name = "Mods"
-  modsP.Visible = false
-  modsP.ZIndex = 10
-  G.modsGui = modsP   -- 测试用
-  local mCard = frame(modsP, UDim2.fromScale(0.94, 0.86), UDim2.fromScale(0.03, 0.07), RGB(12, 14, 17), 0.03)
-  local mLim = Instance.new("UISizeConstraint")
-  mLim.MaxSize = Vector2.new(820, 560)
-  mLim.Parent = mCard
-  mCard.AnchorPoint, mCard.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-  local mStroke = Instance.new("UIStroke")
-  mStroke.Color, mStroke.Transparency = RGB(90, 96, 100), 0.5
-  mStroke.Parent = mCard
-  local mTitle = text(mCard, "", UDim2.new(1, -140, 0, 30), UDim2.new(0, 18, 0, 14), 20)
-  mTitle.Font = Enum.Font.BuilderSansMedium
-  local mSub = text(mCard, "", UDim2.new(1, -36, 0, 18), UDim2.new(0, 18, 0, 46), 12, DIM)
-  local mClose = button(mCard, L("关闭", "Close"), UDim2.new(0, 100, 0, 32), UDim2.new(1, -118, 0, 14))
-  mClose.Name = "Close"
-  mClose.MouseButton1Click:Connect(function() modsP.Visible = false end)
-  local mGrid = frame(mCard, UDim2.new(1, -36, 1, -124), UDim2.new(0, 18, 0, 76), nil, 1)
-  local mFoot = text(mCard, L("这辆车每打一局，结束时它挣的研究点先给正在研究的那项改装（没选就按顺序自动研究）；研究完自动装上。每一级研究完两项，开下一级。",
-    "Research points this vehicle earns go to the selected modification (or the next one in order); researched mods install automatically. Two per tier unlock the next tier."),
-    UDim2.new(1, -36, 0, 34), UDim2.new(0, 18, 1, -44), 12, FAINT)
-  mFoot.TextWrapped, mFoot.TextTruncate = true, Enum.TextTruncate.None
-  local modsIt = nil
-  local function refreshMods()
-    local it = modsIt
-    if not it or not modsP.Visible then return end
-    clear(mGrid)
-    local md = (tree.mods and tree.mods[it.key]) or {}
-    local done = md.done or {}
-    local nDone, nAll = WM.count(it, done)
-    mTitle.Text = nm(it) .. L("  ·  改装", "  ·  Modifications")
-    mSub.Text = L("已装 ", "Installed ") .. nDone .. " / " .. nAll .. (md.cur and (L("   ·   正在研究：", "   ·   Researching: ") .. (function(m) return m and G.L(m.zh or m.en or "", m.en or m.zh or "") or "" end)(WM.get(it, md.cur))) or "")
-    local classes = {}
-    for _, c in ipairs(WM.CLS) do
-      for _, m in ipairs(WM.list(it)) do if m.cls == c then classes[c] = true end end
-    end
-    local cols = {}
-    for _, c in ipairs(WM.CLS) do if classes[c] then table.insert(cols, c) end end
-    local nC = #cols
-    local headH, rowGap, colGap, tierW = 24, 8, 10, 34
-    -- 左边 tierW 像素是等级栏，上面 headH 像素是表头；其余按比例分：横坐标比例 sx → 位置 (sx, tierW·(1 − sx))，纵坐标比例 sy → (sy, headH·(1 − sy))
-    local function px(sx) return sx, tierW * (1 - sx) end
-    local function py(sy) return sy, headH * (1 - sy) end
-    for ci, c in ipairs(cols) do   -- 表头：机动 / 防护 / 火力
-      local sx, ox = px((ci - 1) / nC)
-      local h = text(mGrid, L(WM.CLS_NAME[c][1], WM.CLS_NAME[c][2]), UDim2.new(1 / nC, -colGap - tierW / nC, 0, headH),
-        UDim2.new(sx, ox, 0, 0), 13, DIM, Enum.TextXAlignment.Center)
-      h.Font = Enum.Font.BuilderSansMedium
-    end
-    for tier = 1, 4 do
-      local open = WM.tierOpen(it, done, tier)
-      local sy, oy = py((tier - 1) / 4)
-      local rl = text(mGrid, ({ "I", "II", "III", "IV" })[tier], UDim2.new(0, tierW, 0.25, -rowGap - headH / 4), UDim2.new(0, 0, sy, oy), 15, open and WHITE or FAINT, Enum.TextXAlignment.Center)
-      rl.Font = Enum.Font.BuilderSansMedium
-      for ci, c in ipairs(cols) do
-        local list = {}
-        for _, m in ipairs(WM.list(it)) do if m.tier == tier and m.cls == c then table.insert(list, m) end end
-        for mi, m in ipairs(list) do
-          local isDone, isCur = done[m.key] == true, md.cur == m.key
-          local can = WM.canResearch(it, done, m.key)
-          local bg = isDone and RGB(38, 74, 50) or (isCur and RGB(104, 84, 30)) or (can and RGB(36, 40, 46)) or RGB(20, 22, 25)
-          local w = 1 / nC / #list
-          local cell = Instance.new("TextButton")
-          cell.Name = "Mod_" .. m.key
-          cell.AutoButtonColor = can and not isDone
-          cell.Text = ""
-          cell.BackgroundColor3, cell.BackgroundTransparency, cell.BorderSizePixel = bg, 0.05, 0
-          local sx, ox = px((ci - 1) / nC + (mi - 1) * w)
-          cell.Size = UDim2.new(w, -colGap - tierW * w, 0.25, -rowGap - headH / 4)
-          cell.Position = UDim2.new(sx, ox, sy, oy)
-          cell.Parent = mGrid
-          local cs = Instance.new("UIStroke")
-          cs.Color = isCur and GOLD or (isDone and GOOD or RGB(70, 76, 80))
-          cs.Transparency = (isCur or isDone) and 0.2 or 0.6
-          cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-          cs.Parent = cell
-          text(cell, G.L(m.zh, m.en), UDim2.new(1, -12, 0, 18), UDim2.new(0, 8, 0, 6), 13, (can or isDone) and WHITE or FAINT)
-          local dsc = text(cell, G.L(m.dz, m.de), UDim2.new(1, -12, 1, -48), UDim2.new(0, 8, 0, 26), 11, (can or isDone) and DIM or FAINT)
-          dsc.TextWrapped, dsc.TextTruncate, dsc.TextYAlignment = true, Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
-          local cost = WM.cost(it, m)
-          local st = isDone and L("已装上", "Installed") or (isCur and (L("研究中 ", "Researching ") .. (md.rp or 0) .. " / " .. cost))
-            or (can and (L("点一下研究 · ", "Click to research · ") .. cost)) or (L("还没开 · ", "Locked · ") .. cost)
-          text(cell, st, UDim2.new(1, -12, 0, 16), UDim2.new(0, 8, 1, -20), 11, isDone and GOOD or (isCur and GOLD or FAINT)).Name = "State"
-          if isCur then   -- 进度条
-            local bar = frame(cell, UDim2.new(math.clamp((md.rp or 0) / math.max(cost, 1), 0, 1), 0, 0, 3), UDim2.new(0, 0, 1, -3), GOLD, 0)
-            bar.Name = "Bar"
-          end
-          if can and not isDone then
-            cell.MouseButton1Click:Connect(function() act("treeMod", it.key, m.key) end)
-          end
-        end
-      end
-    end
-  end
+  ---------------------------------------------------------------- 改装：每辆车自己的一棵改装树（12-04，ModTree.lua：画法同下面的载具科技树）
   local function openMods(it)
-    modsIt = it
-    modsP.Visible = true
-    refreshMods()
+    if G.openMods then G.openMods(it) end
   end
-  G.openMods = openMods
 
   ---------------------------------------------------------------- 资料卡、装甲查看器（详情里「资料卡」）：左边 3D 车模按装甲厚度上色（拖动转、滚轮缩放），
   --   右边性能：极速、炮塔转速 / 俯仰、各处装甲（动能 / 破甲毫米）、主炮每种弹的初速和 0 / 500 / 1000 / 2000 米穿深；飞机写速度、挂载
@@ -2756,7 +2657,6 @@ function TechUI.init(G)
   me:GetAttributeChangedSignal("Tree"):Connect(function()
     readTree()
     if panel.Visible then refreshTree() end
-    if modsP.Visible then refreshMods() end
     if crewP.Visible then refreshCrew() end
     if hangar.Visible then refreshHangar() end
   end)

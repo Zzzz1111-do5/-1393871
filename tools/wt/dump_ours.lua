@@ -10,7 +10,9 @@ local RS = R.services.ReplicatedStorage
 local VD = R.require(RS:FindFirstChild("VehDefs"))
 local BAL = R.require(RS:FindFirstChild("Ballistics"))
 local TT = R.require(RS:FindFirstChild("TechTree"))
+local WD = R.require(RS:FindFirstChild("WtDamage"))
 local out = {}
+local function n(x) return (type(x) == "number") and string.format("%.4g", x) or "null" end
 local function q(s) return '"' .. tostring(s):gsub('\\', '\\\\'):gsub('"', '\\"') .. '"' end
 local items = {}
 for _, it in pairs(TT.byKey) do items[#items + 1] = it end
@@ -36,7 +38,15 @@ for _, it in ipairs(items) do
       .. "," .. q("nat") .. ":" .. q(it.nat or "") .. "," .. q("name") .. ":" .. q(it.name or "") .. "," .. q("br") .. ":" .. tostring(it.br or 0)
       .. "," .. q("ess") .. ":" .. tostring(d and d.ess == true) .. "," .. q("lrf") .. ":" .. tostring(not (d and d.lrf == false)) .. "," .. q("lws") .. ":" .. tostring(d and d.lws == true)
       .. "," .. q("smoke") .. ":" .. tostring(d and d.smoke ~= nil) .. "," .. q("wheeled") .. ":" .. tostring(d and d.arch == "wheeled")
-      .. "," .. q("cat") .. ":" .. q(d and d.cat or "") .. "," .. q("weapons") .. ":[" .. table.concat(ws, ",") .. "]}"
+      .. "," .. q("cat") .. ":" .. q(d and d.cat or "")
+      -- 12-04（第四十一包：每辆车的数对到战雷资料卡）：机动、炮塔、重量、乘员布置——跟资料卡并排比用
+      .. "," .. q("kmh") .. ":" .. n(d and d.speed and d.speed / 2.8 * 3.6) .. "," .. q("revKmh") .. ":" .. n(d and d.rev and d.rev / 2.8 * 3.6)
+      .. "," .. q("accel") .. ":" .. n(d and d.accel) .. "," .. q("turn") .. ":" .. n(d and d.turn)
+      .. "," .. q("trav") .. ":" .. n(d and d.turret and d.turret.trav)
+      .. "," .. q("elevLo") .. ":" .. n(d and d.turret and d.turret.elev and d.turret.elev[1]) .. "," .. q("elevHi") .. ":" .. n(d and d.turret and d.turret.elev and d.turret.elev[2])
+      .. "," .. q("mass") .. ":" .. n(d and d.mass) .. "," .. q("rdyN") .. ":" .. n(d and d.rdyN)
+      .. "," .. q("lay") .. ":" .. q(d and WD.prof(d) and WD.prof(d).lay or "")
+      .. "," .. q("weapons") .. ":[" .. table.concat(ws, ",") .. "]}"
   end
 end
 local f = io.open(TEST_ARGS, "w")

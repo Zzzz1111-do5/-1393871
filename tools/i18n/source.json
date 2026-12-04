@@ -1392,13 +1392,18 @@
 },
 {
 "key": "tree.modDone",
+"zh": "{1}：「{2}」已安装",
+"en": "{1}: {2} installed"
+},
+{
+"key": "tree.modRes",
 "zh": "{1}：「{2}」研究完成",
 "en": "{1}: {2} researched"
 },
 {
 "key": "tree.modLocked",
-"zh": "未解锁：先研究上一级的两项改装",
-"en": "Locked: research two modifications of the previous tier"
+"zh": "未解锁：先购买上一级的两项改装",
+"en": "Locked: purchase two modifications of the previous tier"
 },
 {
 "key": "tree.crewLv",
@@ -1461,14 +1466,14 @@
 "en": "Test drive: {1}"
 },
 {
-"key": "wt.needParts",
-"zh": "无法维修：未研究「零件」",
-"en": "Cannot repair: Parts not researched"
+"key": "wt.extNone",
+"zh": "灭火器已用完",
+"en": "No extinguisher charges left"
 },
 {
-"key": "wt.needFpe",
-"zh": "无法灭火：未研究「灭火器」",
-"en": "Cannot extinguish: FPE not researched"
+"key": "wt.artyNeed",
+"zh": "未研究「炮火支援」",
+"en": "Artillery Support not researched"
 },
 {
 "key": "ui.youKilled",
@@ -1776,6 +1781,56 @@
 "en": "HEAT-FS (tandem)"
 },
 {
+"key": "ammo.t.aphebc",
+"zh": "风帽穿甲爆破弹",
+"en": "APHEBC"
+},
+{
+"key": "ammo.t.apcbc",
+"zh": "被帽风帽穿甲弹",
+"en": "APCBC"
+},
+{
+"key": "ammo.t.hetf",
+"zh": "定时引信高爆弹",
+"en": "HE-TF"
+},
+{
+"key": "ammo.t.hevt",
+"zh": "近炸引信高爆弹",
+"en": "HE-VT"
+},
+{
+"key": "ammo.t.heor",
+"zh": "破障弹",
+"en": "HE-OR"
+},
+{
+"key": "ammo.t.smoke",
+"zh": "烟幕弹",
+"en": "Smoke"
+},
+{
+"key": "ammo.t.atgmt",
+"zh": "串联战斗部反坦克导弹",
+"en": "ATGM (tandem)"
+},
+{
+"key": "ammo.t.atgmhe",
+"zh": "高爆反坦克导弹",
+"en": "ATGM-HE"
+},
+{
+"key": "ammo.t.atgmvt",
+"zh": "近炸引信反坦克导弹",
+"en": "ATGM-VT"
+},
+{
+"key": "ammo.t.sam",
+"zh": "防空导弹",
+"en": "SAM"
+},
+{
 "key": "ammo.s.apfsds",
 "zh": "尾翼脱壳",
 "en": "APFSDS"
@@ -1849,6 +1904,56 @@
 "key": "ammo.s.jet",
 "zh": "串联破甲",
 "en": "HEAT-FS"
+},
+{
+"key": "ammo.s.aphebc",
+"zh": "风帽穿爆",
+"en": "APHEBC"
+},
+{
+"key": "ammo.s.apcbc",
+"zh": "被帽穿甲",
+"en": "APCBC"
+},
+{
+"key": "ammo.s.hetf",
+"zh": "定时高爆",
+"en": "HE-TF"
+},
+{
+"key": "ammo.s.hevt",
+"zh": "近炸高爆",
+"en": "HE-VT"
+},
+{
+"key": "ammo.s.heor",
+"zh": "破障",
+"en": "HE-OR"
+},
+{
+"key": "ammo.s.smoke",
+"zh": "烟幕",
+"en": "SMOKE"
+},
+{
+"key": "ammo.s.atgmt",
+"zh": "串联导弹",
+"en": "ATGM"
+},
+{
+"key": "ammo.s.atgmhe",
+"zh": "高爆导弹",
+"en": "ATGM-HE"
+},
+{
+"key": "ammo.s.atgmvt",
+"zh": "近炸导弹",
+"en": "ATGM-VT"
+},
+{
+"key": "ammo.s.sam",
+"zh": "防空导弹",
+"en": "SAM"
 },
 {
 "key": "place.going",
@@ -4999,6 +5104,11 @@
 "key": "ammo.s.belt",
 "zh": "弹带",
 "en": "BELT"
+},
+{
+"key": "belt.def",
+"zh": "默认弹带",
+"en": "Default"
 },
 {
 "key": "belt.b30def",
@@ -12518,36 +12628,64 @@
 ]
 },
 {
-"zh": "第二种弹",
-"en": "2nd ammo type",
+"zh": "灭火器多一次，灭火更快",
+"en": "A second extinguisher charge, faster extinguishing",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "第三种弹",
-"en": "3rd ammo type",
+"zh": "首上加焊 16 毫米钢板",
+"en": "Add-on 16 mm plate on the upper glacis",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "9M120-1F 温压导弹",
-"en": "9M120-1F thermobaric ATGM",
+"zh": "附加装甲",
+"en": "Add-on Armor",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "加速快 5%、转向快 4%",
-"en": "Accel +5%, turning +4%",
+"zh": "车底加装防雷装甲",
+"en": "Add-on belly armor",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "加速快 8%、极速 +2%",
-"en": "Accel +8%, top speed +2%",
+"zh": "车体侧面加装附加装甲",
+"en": "Add-on side armor",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "附加爆反套件",
+"en": "Additional ERA Kit",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "附加爆反套件",
+"en": "Additional ERA Package",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "加装侧面爆反和格栅装甲",
+"en": "Additional side ERA and slat armor",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "火炮校正",
+"en": "Adjustment of Fire",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12560,8 +12698,57 @@
 ]
 },
 {
-"zh": "带热焰弹（没有它挂不了）",
+"zh": "空袭",
+"en": "Airstrike",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "炮火支援",
+"en": "Artillery Support",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "制动系统",
+"en": "Brake System",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以呼叫炮火覆盖指定地点",
+"en": "Call an artillery strike on a chosen point",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "伪装网",
+"en": "Camouflage net",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "车体披挂伪装网",
+"en": "Camouflage net on the hull",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以带热焰弹",
 "en": "Carry flares",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "侦察到的敌人被队友击毁，出动飞机的点数降低",
+"en": "Cheaper aircraft spawn for each scouted enemy an ally destroys",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12588,8 +12775,8 @@
 ]
 },
 {
-"zh": "横风、药温、炮耳倾斜传感器：散布少 40%、弹道解算快一倍",
-"en": "Crosswind / temperature / cant sensors: −40% dispersion, 2× faster solution",
+"zh": "乘员补充",
+"en": "Crew Replenishment",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12602,6 +12789,76 @@
 ]
 },
 {
+"zh": "推土铲",
+"en": "Dozer Blade",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "车首加装推土铲",
+"en": "Dozer blade on the hull front",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "发动机烟幕",
+"en": "ESS",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "高低机",
+"en": "Elevation Mechanism",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以使用夜视 / 热成像",
+"en": "Enables night vision and thermal sights",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以使用发动机烟幕",
+"en": "Enables the engine smoke system",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以使用激光测距",
+"en": "Enables the laser rangefinder",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以使用激光测距和激光告警",
+"en": "Enables the laser rangefinder and laser warning system",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以使用光学测距仪",
+"en": "Enables the optical rangefinder",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以使用烟幕弹发射器",
+"en": "Enables the smoke grenade launchers",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
 "zh": "发动机",
 "en": "Engine",
 "files": [
@@ -12609,35 +12866,42 @@
 ]
 },
 {
-"zh": "火控 I · 测距",
-"en": "FCS I · Ranging",
+"zh": "加速、原地转向更快",
+"en": "Faster acceleration and pivot turning",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "火控 II · 弹道传感器",
-"en": "FCS II · Ballistic sensors",
+"zh": "战场维修更快",
+"en": "Faster field repairs",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "火控 III · 数字火控",
-"en": "FCS III · Digital FCS",
+"zh": "火炮俯仰速度提高",
+"en": "Faster gun elevation",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "灭火器",
-"en": "FPE",
+"zh": "转向更快，松软地面不易陷",
+"en": "Faster turning, better off-road traction",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "空滤",
+"zh": "炮塔转速提高",
+"en": "Faster turret traverse",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "滤清器",
 "en": "Filters",
 "files": [
 "ReplicatedStorage/WtMods.lua"
@@ -12658,8 +12922,15 @@
 ]
 },
 {
-"zh": "炮塔驱动",
-"en": "Horizontal drive",
+"zh": "炮长夜视仪换成热成像",
+"en": "Gunner night sight replaced with a thermal imager",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "水平驱动",
+"en": "Horizontal Drive",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12672,8 +12943,57 @@
 ]
 },
 {
-"zh": "工具箱",
-"en": "Improved parts",
+"zh": "改进型灭火设备",
+"en": "Improved FPE",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "改进型零备件",
+"en": "Improved Parts",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "改进型光学设备",
+"en": "Improved optics",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "加强防护，换装 1130 马力发动机",
+"en": "Improved protection and a 1,130 hp engine",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "加装「接触-1」爆反",
+"en": "Kontakt-1 ERA installed",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "「接触-1」",
+"en": "Kontakt-I",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "激光告警 / 激光测距",
+"en": "LWS/LR",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "激光测距仪",
+"en": "Laser rangefinder",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12681,6 +13001,34 @@
 {
 "zh": "激光测距 + 模拟弹道计算机",
 "en": "Laser rangefinder + analog computer",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "可以放出侦察无人机",
+"en": "Launch a scout UAV",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "车体晃动小，行进间打得准",
+"en": "Less hull rocking, better accuracy on the move",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "侦察距离增大",
+"en": "Longer scouting range",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "防雷套件",
+"en": "Mine protection",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12694,8 +13042,36 @@
 ]
 },
 {
+"zh": "发动机功率提高",
+"en": "More engine power",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "夜视设备",
+"en": "NVD",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "夜视设备升级",
+"en": "NVD upgrade",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
 "zh": "新发动机",
 "en": "New engines",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "换装新一代反坦克导弹",
+"en": "New-generation ATGM",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12715,22 +13091,8 @@
 ]
 },
 {
-"zh": "零件",
-"en": "Parts",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
 "zh": "防护",
 "en": "Protection",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
-"zh": "着火能自己扑灭（没有它只能等火烧完）",
-"en": "Put out fires yourself",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12743,29 +13105,50 @@
 ]
 },
 {
-"zh": "能在战场上修坏了的模块（没有它坏了就修不了）",
-"en": "Repair damaged modules in battle",
+"zh": "测距仪",
+"en": "Rangefinder",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "修车快四分之一",
-"en": "Repairs 25% faster",
+"zh": "在己方占领的据点补回一名乘员",
+"en": "Replace one crew member at a friendly capture point",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "车上装烟幕弹发射器",
-"en": "Smoke grenade launchers",
+"zh": "侦察无人机",
+"en": "Scout UAV",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "刹车距离缩短",
+"en": "Shorter braking distance",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "车体侧面加装爆反，车底加装防护",
+"en": "Side ERA and belly protection",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
 "zh": "烟幕弹",
-"en": "Smoke grenades",
+"en": "Smoke grenade",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "车体挂备用履带板",
+"en": "Spare track links as add-on armor",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12773,6 +13156,13 @@
 {
 "zh": "悬挂",
 "en": "Suspension",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "T-72A（1983）",
+"en": "T-72A (1983)",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12806,15 +13196,15 @@
 ]
 },
 {
-"zh": "极速 +3%、加速快 5%",
-"en": "Top speed +3%, accel +5%",
+"zh": "射击散布减小",
+"en": "Tighter shot dispersion",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
 },
 {
-"zh": "极速 +6%、加速快 10%",
-"en": "Top speed +6%, accel +10%",
+"zh": "轮胎",
+"en": "Tires",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12827,43 +13217,8 @@
 ]
 },
 {
-"zh": "传动",
+"zh": "传动装置",
 "en": "Transmission",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
-"zh": "转向快 6%",
-"en": "Turning +6%",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
-"zh": "炮塔转得快 15%",
-"en": "Turret traverse +15%",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
-"zh": "解锁「攻击-T」的 9M120-1F 温压导弹（打步兵、工事、轻车）；配弹窗里跟串联破甲弹按发数配",
-"en": "Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
-"zh": "解锁这门炮的第二种弹",
-"en": "Unlocks the gun's 2nd shell",
-"files": [
-"ReplicatedStorage/WtMods.lua"
-]
-},
-{
-"zh": "解锁这门炮的第三种弹",
-"en": "Unlocks the gun's 3rd shell",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -12871,6 +13226,13 @@
 {
 "zh": "机翼修理",
 "en": "Wings repair",
+"files": [
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
+"zh": "86 式后期型",
+"en": "ZBD86 Late",
 "files": [
 "ReplicatedStorage/WtMods.lua"
 ]
@@ -13337,6 +13699,7 @@
 "en": " coins",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua",
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
@@ -13386,7 +13749,8 @@
 "zh": "金币",
 "en": "coins",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
+"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua",
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
 },
 {
@@ -14302,6 +14666,235 @@
 ]
 },
 {
+"zh": "   ·   研究中：",
+"en": "   ·   Researching: ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "  ·  改装",
+"en": "  ·  Modifications",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": " 级改装（",
+"en": " (",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": " 项 ",
+"en": " more tier ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "）",
+"en": ")",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "10 米 · 30° / 60°",
+"en": "10 m · 30° / 60°",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "射流穿深",
+"en": "Armor penetration",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "穿深（毫米）",
+"en": "Armor penetration (mm)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "激光驾束",
+"en": "Beam riding",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "口径",
+"en": "Caliber",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "金币 ",
+"en": "Coins ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "装药",
+"en": "Explosive",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "制导",
+"en": "Guidance",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "高爆穿深",
+"en": "HE penetration",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "红外",
+"en": "IR",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "红外 + 惯导 + 数据链",
+"en": "IR + IOG + DL",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "已安装",
+"en": "Installed",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "已安装 ",
+"en": "Installed ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "射程",
+"en": "Launch range",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "未解锁 · ",
+"en": "Locked · ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "未解锁 · 再购买 ",
+"en": "Locked · purchase ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "手动指令",
+"en": "MCLOS",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "最大速度",
+"en": "Maximum speed",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "初速",
+"en": "Muzzle velocity",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "弹丸质量",
+"en": "Projectile mass",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "购买价 ",
+"en": "Purchase ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "购买 · ",
+"en": "Purchase · ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "研究 · ",
+"en": "Research · ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "研究完成",
+"en": "Researched",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "研究中 ",
+"en": "Researching ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "半自动指令",
+"en": "SACLOS",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "TNT 当量",
+"en": "TNT equivalent",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
 "zh": " 毫秒",
 "en": " ms",
 "files": [
@@ -14327,14 +14920,6 @@
 "en": " · writing terrain (not baked",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
-]
-},
-{
-"zh": "）",
-"en": ")",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Perf.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15333,20 +15918,6 @@
 ]
 },
 {
-"zh": "   ·   正在研究：",
-"en": "   ·   Researching: ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "  ·  改装",
-"en": "  ·  Modifications",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "  ·  资料卡",
 "en": "  ·  Stats",
 "files": [
@@ -15393,14 +15964,6 @@
 "en": "  ·  voted",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " 级车（",
-"en": " (",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
 {
@@ -15663,8 +16226,8 @@
 ]
 },
 {
-"zh": "（穿深：0 / 500 / 1000 / 2000 米）",
-"en": "(pen at 0 / 500 / 1000 / 2000 m)",
+"zh": "（穿深：10 / 500 / 1000 / 2000 米）",
+"en": "(pen at 10 / 500 / 1000 / 2000 m)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15859,13 +16422,6 @@
 ]
 },
 {
-"zh": "点一下研究 · ",
-"en": "Click to research · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "金币 +",
 "en": "Coins +",
 "files": [
@@ -16041,20 +16597,6 @@
 ]
 },
 {
-"zh": "已装上",
-"en": "Installed",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "已装 ",
-"en": "Installed ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "内油 ",
 "en": "Internal fuel ",
 "files": [
@@ -16111,13 +16653,6 @@
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "还没开 · ",
-"en": "Locked · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -16375,13 +16910,6 @@
 ]
 },
 {
-"zh": "这辆车每打一局，结束时它挣的研究点先给正在研究的那项改装（没选就按顺序自动研究）；研究完自动装上。每一级研究完两项，开下一级。",
-"en": "Research points this vehicle earns go to the selected modification (or the next one in order); researched mods install automatically. Two per tier unlock the next tier.",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "研究载具",
 "en": "Research vehicles",
 "files": [
@@ -16396,22 +16924,8 @@
 ]
 },
 {
-"zh": "已研究，可以买",
-"en": "Researched",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "正在研究",
 "en": "Researching",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "研究中 ",
-"en": "Researching ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17282,8 +17796,9 @@
 "{1} destroyed {2} ({3})",
 "destroyed",
 "BR {1} too high: battle {2}, max {3}",
+"{1}: {2} installed",
 "{1}: {2} researched",
-"Locked: research two modifications of the previous tier",
+"Locked: purchase two modifications of the previous tier",
 "Crew {1} reached level {2}",
 "Not enough skill points",
 "Deploying in {1} s",
@@ -17292,8 +17807,8 @@
 "Test range is being prepared",
 "Test drive on the training range",
 "Battle is starting: test drive over",
-"Cannot repair: Parts not researched",
-"Cannot extinguish: FPE not researched",
+"No extinguisher charges left",
+"Artillery Support not researched",
 "Killed {1}",
 "You died",
 "EN / 中文",
@@ -17350,6 +17865,17 @@
 "HESH",
 "Canister",
 "ATGM",
+"APHEBC",
+"APCBC",
+"HE-TF",
+"HE-VT",
+"HE-OR",
+"Smoke",
+"ATGM (tandem)",
+"ATGM-HE",
+"ATGM-VT",
+"SAM",
+"SMOKE",
 "Heading to the {1} server…",
 "Teleport failed — staying on this server",
 "Test driving on this server's range",
@@ -17371,7 +17897,6 @@
 "Building {1} — matchmaking starts when it's ready",
 "MG",
 "AC",
-"SAM",
 "HE",
 "RKT",
 "Sight {1} m",
@@ -17934,6 +18459,7 @@
 "7.62 mm PKTM coaxial MG",
 "Belt",
 "BELT",
+"Default",
 "Default belt (AP-T/HEF-I)",
 "30 mm HEI belt (HEF-I×3/AP-T)",
 "30 mm AP-T belt (AP-T×3/HEF-T)",
@@ -18074,7 +18600,6 @@
 "SW",
 "NW",
 "HULL",
-"SMOKE",
 "CIWS",
 "LOADED",
 "PENETRATION",
@@ -18393,7 +18918,6 @@
 "not researched",
 "Penetration (0 / 500 / 1000 / 2000 m)",
 "Pen {1} mm",
-"Default",
 "Half",
 "Done",
 "No shells to configure",
@@ -19154,54 +19678,89 @@
 "Repair time −8% per level",
 "Turret traverse +4% per level",
 "Vitality",
-"2nd ammo type",
-"3rd ammo type",
-"9M120-1F thermobaric ATGM",
-"Accel +5%, turning +4%",
-"Accel +8%, top speed +2%",
+"A second extinguisher charge, faster extinguishing",
+"Add-on 16 mm plate on the upper glacis",
+"Add-on Armor",
+"Add-on belly armor",
+"Add-on side armor",
+"Additional ERA Kit",
+"Additional ERA Package",
+"Additional side ERA and slat armor",
+"Adjustment of Fire",
 "Airframe HP +5%",
+"Airstrike",
+"Artillery Support",
+"Brake System",
+"Call an artillery strike on a chosen point",
+"Camouflage net",
+"Camouflage net on the hull",
 "Carry flares",
+"Cheaper aircraft spawn for each scouted enemy an ally destroys",
 "Cockpit armor",
 "Compressor",
 "Countermeasures",
-"Crosswind / temperature / cant sensors: −40% dispersion, 2× faster solution",
+"Crew Replenishment",
 "Digital FCS + thermal sight",
-"FCS I · Ranging",
-"FCS II · Ballistic sensors",
-"FCS III · Digital FCS",
-"FPE",
+"Dozer Blade",
+"Dozer blade on the hull front",
+"ESS",
+"Elevation Mechanism",
+"Enables night vision and thermal sights",
+"Enables the engine smoke system",
+"Enables the laser rangefinder",
+"Enables the laser rangefinder and laser warning system",
+"Enables the optical rangefinder",
+"Enables the smoke grenade launchers",
+"Faster acceleration and pivot turning",
+"Faster field repairs",
+"Faster gun elevation",
+"Faster turning, better off-road traction",
+"Faster turret traverse",
 "Filters",
 "Firepower",
 "Fuselage repair",
-"Horizontal drive",
+"Gunner night sight replaced with a thermal imager",
+"Horizontal Drive",
 "Hunter-killer digital FCS (auto-tracker)",
-"Improved parts",
+"Improved FPE",
+"Improved Parts",
+"Improved optics",
+"Improved protection and a 1,130 hp engine",
+"Kontakt-1 ERA installed",
+"Kontakt-I",
+"LWS/LR",
+"Laser rangefinder",
 "Laser rangefinder + analog computer",
+"Launch a scout UAV",
+"Less hull rocking, better accuracy on the move",
+"Longer scouting range",
+"Mine protection",
+"More engine power",
+"NVD",
+"NVD upgrade",
 "New engines",
+"New-generation ATGM",
 "Optical rangefinder + mechanical computer",
 "Optical sight (stadia ranging)",
-"Parts",
 "Protection",
-"Put out fires yourself",
 "Radiator",
-"Repair damaged modules in battle",
-"Repairs 25% faster",
-"Smoke grenade launchers",
-"Smoke grenades",
+"Rangefinder",
+"Replace one crew member at a friendly capture point",
+"Scout UAV",
+"Shorter braking distance",
+"Side ERA and belly protection",
+"Smoke grenade",
+"Spare track links as add-on armor",
 "Suspension",
 "Thrust +2%",
 "Thrust +3%",
 "Thrust +4%",
 "Thrust +5%",
-"Top speed +3%, accel +5%",
-"Top speed +6%, accel +10%",
+"Tighter shot dispersion",
+"Tires",
 "Tracks",
-"Turning +6%",
-"Turret traverse +15%",
-"Unlocks the 9M120-1F thermobaric missile for the Ataka-T; mix it with tandem rounds in the loadout window",
-"Unlocks the gun's 2nd shell",
-"Unlocks the gun's 3rd shell",
 "Wings repair",
+"ZBD86 Late",
 "Active IR",
 "Digital FCS reticle",
 "Early ballistic reticle (range drop lines)",
@@ -19369,6 +19928,33 @@
 "Turn time",
 "kg",
 "kgf",
+"   ·   Researching: ",
+"  ·  Modifications",
+" more tier ",
+"Armor penetration",
+"Armor penetration (mm)",
+"Beam riding",
+"Caliber",
+"Coins ",
+"Explosive",
+"HE penetration",
+"IR + IOG + DL",
+"Installed",
+"Installed ",
+"Launch range",
+"Locked · ",
+"Locked · purchase ",
+"MCLOS",
+"Maximum speed",
+"Muzzle velocity",
+"Projectile mass",
+"Purchase ",
+"Purchase · ",
+"Research · ",
+"Researched",
+"Researching ",
+"SACLOS",
+"TNT equivalent",
 " ms",
 " · %d drawn",
 " · terrain chunks streamed out %d× (low memory)",
@@ -19506,8 +20092,6 @@
 "View distance",
 "With mouse aim the horizon always stays level",
 "You already have everything from this code",
-"   ·   Researching: ",
-"  ·  Modifications",
 "  ·  Stats",
 "  ·  bots fill in",
 "  ·  current",
@@ -19549,7 +20133,7 @@
 " · thrust vectoring",
 " · wave ",
 "'s model & stats",
-"(pen at 0 / 500 / 1000 / 2000 m)",
+"(pen at 10 / 500 / 1000 / 2000 m)",
 "(vs HEAT)",
 "(vs KE)",
 ", int. fuel ",
@@ -19573,7 +20157,6 @@
 "CREW SKILLS",
 "CREW · ",
 "Can research",
-"Click to research · ",
 "Coins +",
 "Combat weight ",
 "Cost ",
@@ -19593,14 +20176,11 @@
 "Hide UI",
 "Hull front",
 "Inertia ",
-"Installed",
-"Installed ",
 "Internal fuel ",
 "Leave battle",
 "Level ",
 "Lineup BR ",
 "Lineup is empty",
-"Locked · ",
 "Locked · research ",
 "Locked: research the previous vehicle first",
 "MAIN MENU",
@@ -19637,12 +20217,9 @@
 "Remove from lineup",
 "Research",
 "Research a vehicle first",
-"Research points this vehicle earns go to the selected modification (or the next one in order); researched mods install automatically. Two per tier unlock the next tier.",
 "Research vehicles",
 "Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
-"Researched",
 "Researching",
-"Researching ",
 "Roof",
 "SHOW INTERFACE",
 "SPECTATE",

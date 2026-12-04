@@ -482,7 +482,8 @@ do
         else
           if r.he then a.p0 = r.he end
         end
-        if r.tnt then a.tnt = r.tnt end
+        -- 装药：维基资料卡上的 TNT 当量只留两位有效数字（5.2）；原来表里有更细的数（5.24，战雷维基讲高爆机制那一页）、两边对得上的留细的
+        if r.tnt and not (a.tnt and math.abs(a.tnt - r.tnt) <= 0.03 * r.tnt + 0.06) then a.tnt = r.tnt end
         a.p0 = a.p0 or 1
         a.wt = r
       end
@@ -596,6 +597,10 @@ function W.hePen(tnt)
     end
   end
   return T[#T][2]
+end
+-- 资料卡上没写高爆穿深的弹（几型地空导弹）：按装药查表
+for _, a in pairs(W.AMMO) do
+  if type(a) == "table" and a.wt and a.t == "he" and a.wt.he == nil and a.tnt then a.p0 = W.hePen(a.tnt) end
 end
 -- kill / hurt：超压必死、开始伤的压力（千帕）；apheMin：穿甲爆破弹算超压的最小装药（公斤 TNT）；
 --   brZ：高爆穿深贴着炸是满的，炸点离装甲远了线性降到 brZ·∛C 米处为 0（估：战雷只说「对装甲车辆的最大伤害半径按 TNT 当量重算了」，

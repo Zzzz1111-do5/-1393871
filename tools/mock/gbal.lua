@@ -22,13 +22,15 @@ for _, nat in ipairs(TT.NATIONS) do
       local wl = d.weapons or {}
       local gid = wl[1]
       local w = gid and VD.W[gid]
-      local ammo = gid and B.GUN[gid]
+      -- 12-04：这辆车的弹药表照战雷那辆车（Ballistics.gunList）；出厂弹 = 不用研究的那几种里穿得最深的，研究满 = 整张表里穿得最深的（不算导弹）
+      local ammo = gid and B.GUN[gid] and B.gunList(gid, id)
       local stockP, maxP, stockT = 0, 0, "-"
       if ammo then
-        for i = 1, math.min(3, #ammo) do
-          local p, a = WD.pen({ ammo = ammo[i] }, 1000)
-          if a then
-            if i == 1 then stockP, stockT = p, a.t end
+        for _, k in ipairs(ammo) do
+          local bb = B.AMMO[k]
+          local p, a = WD.pen({ ammo = k }, 1000)
+          if a and bb and bb.cls ~= "atgm" and not bb.smoke then
+            if not B.needMod(id, k) and p > stockP then stockP, stockT = p, a.t end
             if p > maxP then maxP = p end
           end
         end
@@ -45,8 +47,7 @@ for _, nat in ipairs(TT.NATIONS) do
         end
       end
       if ammo then
-        for i = 1, math.min(3, #ammo) do   -- 只算研究得到的前三种（第四种起研究不到：苏系的 9M119「反射」排第四，游戏里没有）
-          local a = ammo[i]
+        for _, a in ipairs(ammo) do   -- 炮射导弹
           local bb = B.AMMO[a]
           if bb and bb.cls == "atgm" then
             local p = WD.pen({ ammo = a }, 1000)
@@ -81,31 +82,12 @@ local check = T.check
 local byKey = {}
 for _, r in ipairs(rows) do byKey[r.key] = r end
 print("── 平衡检查")
--- ① 射流弹：比同口径最好的常规破甲弹高不过 15%（原来 105 / 120 / 125 是 760 / 900 / 950，战斗等级 7.0 的 M60、豹 1 研究满正面打穿高两三档的车）
-for jet, heats in pairs({ jet105 = { "m456", "dm12h" }, jet120 = { "m830", "m830a1", "dm12" }, jet125 = { "bk31", "bk18m", "heat125" } }) do
-  local pj = WD.pen({ ammo = jet }, 1000)
-  local best = 0
-  for _, h in ipairs(heats) do
-    local p = WD.pen({ ammo = h }, 1000)
-    if p and p > best then best = p end
-  end
-  check(pj and best > 0 and pj <= best * 1.15, string.format("%s 1 公里穿深 %d，同口径最好的破甲弹 %d（不超 15%%）", jet, math.floor(pj or 0), math.floor(best)))
-end
--- ② 战斗等级 9.0 以下的主战坦克研究满也打不穿 560 毫米（9.7 以上车的正面）
+-- ①②③（12-04 改）：弹的穿深不再是我们自己调的数——每辆车的弹药表、每种弹的穿深照战雷那辆车的资料卡（WtShells，测试 wtshells.lua）。
+--   原来守的那几条（射流弹不超同口径破甲弹 15%、9.0 以下研究满 ≤ 560、10 式 / 豹 2A5 出厂弹 ≥ 550）是我们自己定的平衡线，
+--   射流弹战雷里没有、已经从各车的弹药表里去掉；这里只留一条：每辆有炮的主战坦克出厂弹、研究满都查得到穿深，研究满不比出厂弹差
 for _, r in ipairs(rows) do
-  if r.col <= 2 and r.br < 9.0 then
-    check(r.max <= 560, string.format("%s（%.1f）研究满穿深 %d ≤ 560", r.key, r.br, math.floor(r.max)))
-  end
-end
--- ③ 10 式、豹 2A5 出厂弹 ≥ 550（原来借豹 2A4 的 DM33：490，离了射流弹 10.7 / 11.3 打不动同档的车）；
---   10.7 以上的主战坦克研究满 ≥ 550（苏系 T-80U、T-90A 出厂 3BM42 才 530，靠装甲、破甲弹——同战雷，不算错）
-for _, k in ipairs({ "de_leo2a5", "jp_type10" }) do
-  local r = byKey[k]
-  check(r ~= nil and r.stock >= 550, string.format("%s（%.1f）出厂弹穿深 %d ≥ 550", k, r and r.br or 0, math.floor(r and r.stock or 0)))
-end
-for _, r in ipairs(rows) do
-  if r.col <= 2 and r.br >= 10.7 then
-    check(r.max >= 550, string.format("%s（%.1f）研究满穿深 %d ≥ 550", r.key, r.br, math.floor(r.max)))
+  if r.col <= 2 and B.GUN[r.gun] then
+    check(r.stock > 0 and r.max >= r.stock, string.format("%s（%.1f）出厂弹 %d、研究满 %d 毫米（1000 米）", r.key, r.br, math.floor(r.stock), math.floor(r.max)))
   end
 end
 -- ④ 同一门炮、同样装甲档次的车放在一起：74 式改 = 豹 1A5（同一门 105 炮、同 DM33）；豹 2A0 不低于同代 M1；BMPT 不超 11.0（30 毫米炮打不动 12.0 正面）

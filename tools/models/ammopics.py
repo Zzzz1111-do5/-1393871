@@ -14,6 +14,7 @@
 #     <名字>_nt.png（不带字），1 倍那套从它缩；meta 里 extra 的（125 穿甲弹的装填形态，留给配弹界面）不打包
 #   → src/ReplicatedStorage/AmmoPics.lua
 #   python3 -I tools/models/ammopics.py <渲染目录> [colors1=96] [bleed=2]
+#   python3 -I tools/models/ammopics.py alias          不重新渲：只把「弹 → 图」那张表重写（并上 WtShells.lua 里新加的弹借的图）
 #   型号 → 图：ammo 按 Ballistics.AMMO 的键（弹种）、w 按 VehDefs.W 的键（机枪、机炮、导弹……）、tool 按弹药栏的工具格
 import base64, json, os, re, sys
 import numpy as np
@@ -21,6 +22,39 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+DST = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'AmmoPics.lua')
+
+
+def shell_pics():
+    """WtShells.lua（tools/wt/modtrees.py 生成：每辆车的弹药照战雷）里的弹 → 借哪张图"""
+    path = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'WtShells.lua')
+    if not os.path.exists(path):
+        return {}
+    txt = open(path, encoding='utf-8').read()
+    m = re.search(r'\nS\.PIC = \{(.*?)\n\}', txt, flags=re.S)
+    return dict(re.findall(r'(\w+) = "(\w+)"', m.group(1))) if m else {}
+
+
+def alias_only():
+    """python3 -I tools/models/ammopics.py alias：不动图，只把 AmmoPics.lua 里「弹 → 图」那一行重写（原来的 + WtShells.PIC 里借的）"""
+    txt = open(DST, encoding='utf-8').read()
+    names = set(re.findall(r'\n    (\w+) = \{ w = ', txt.split('\n  pics1 = {')[0]))
+    m = re.search(r'\n  ammo = \{ (.*?) \},\n', txt)
+    cur = dict(re.findall(r'(\w+) = "(\w+)"', m.group(1)))
+    add = {k: v for k, v in shell_pics().items() if v in names}
+    miss = sorted(k for k, v in shell_pics().items() if v not in names)
+    cur.update(add)
+    line = '\n  ammo = { ' + ', '.join('%s = "%s"' % kv for kv in sorted(cur.items())) + ' },\n'
+    txt = txt[:m.start()] + line + txt[m.end():]
+    open(DST, 'w', encoding='utf-8').write(txt)
+    print('弹 → 图：%d 条（其中借图 %d 条）' % (len(cur), len(add)))
+    if miss:
+        print('图不存在的：', ', '.join(miss))
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'alias':
+    alias_only()
+    sys.exit(0)
 SRC = sys.argv[1]
 OPT = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a)
 COLORS2 = int(OPT.get('colors2', 254))   # 2 倍那套每张几色（≤ 254：255 留给「重复上一色」）
@@ -159,6 +193,8 @@ for name in sorted(meta):
     pnt = os.path.join(SRC, name + '_nt.png')
     im1 = Image.open(pnt).convert('RGBA') if (m.get('nt') and os.path.exists(pnt)) else im
     pics1[name] = encode(shrink(im1, m['w'], m['h']), COLORS1)
+AMMO_ALIAS = {**shell_pics(), **AMMO_ALIAS}   # WtShells.lua 里的弹（每辆车的弹药照战雷）借的图；上面手写的优先
+AMMO_KEYS |= set(shell_pics())
 ammo = {k: AMMO_ALIAS.get(k, k) for k in sorted(AMMO_KEYS) if AMMO_ALIAS.get(k, k) in pics2}
 w = {k: W_ALIAS.get(k, k) for k in sorted(W_KEYS) if W_ALIAS.get(k, k) in pics2}
 tool = {k: k for k in TOOLS if k in pics2}
@@ -186,7 +222,7 @@ for tb, dd in (('ammo', ammo), ('w', w), ('tool', tool)):
     L.append('  %s = { ' % tb + ', '.join('%s = "%s"' % kv for kv in sorted(dd.items())) + ' },')
 L.append('  fade = { ' + ', '.join('%s = true' % k for k in fade) + ' },')
 L.append('}')
-dst = os.path.join(ROOT, 'src', 'ReplicatedStorage', 'AmmoPics.lua')
+dst = DST
 open(dst, 'w', encoding='utf-8').write('\n'.join(L) + '\n')
 sz2 = sum(len(p) + len(d) for (_, _, p, d) in pics2.values())
 sz1 = sum(len(p) + len(d) for (_, _, p, d) in pics1.values())

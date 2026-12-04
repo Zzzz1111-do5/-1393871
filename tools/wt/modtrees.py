@@ -182,6 +182,8 @@ def shell_rec(r):
     c = r.get('card', {})
     pt = r.get('pt', {})
     rec = {'n': NAME.get(r['name'], r['name']), 'ty': r.get('type') or '', 'full': r.get('full') or ''}
+    if not rec['ty'] and rec['full'] in ('Air-to-Air Missile', 'Surface-to-air missile'):     # 地空导弹：表里「类型」那一格是空的
+        rec['ty'] = 'SAM'
     for k, src in (('cal', 'Caliber'), ('kg', 'Projectile Mass'), ('v', 'Muzzle Velocity'), ('tnt', 'TNT equivalent'), ('ex', 'Explosive Mass'),
                    ('fd', 'Fuze Delay'), ('fs', 'Fuze Sensitivity'), ('rng', 'Launch range'), ('spd', 'Maximum speed'), ('gt', 'Missile guidance time'),
                    ('g', 'Maximum overload'), ('lock', 'Lock range in all-aspect'), ('lockR', 'Lock range in rear-aspect'), ('lockA', 'Lock range')):
@@ -284,6 +286,79 @@ def belt_keys(g, r, where):
     return bk, title
 
 
+# ---------------------------------------------------------------- 弹种图（动作栏、改装树、配弹界面里那张立体图）
+# 现在渲好的图（tools/models/ammopics_blender.py）只有三十几张：新加的弹先借同口径、同一类、同一家里最接近的那张
+#   （弹托颜色、杆长跟真弹有出入的，按型号单独渲是后面的事）。键 → AmmoPics.pics 里的图名
+def pic_of(key, r):
+    n, ty, cal = r.get('n', ''), r.get('ty', ''), int(r.get('cal') or 0)
+    if r.get('belt') or r.get('est'):
+        return 'vulcan' if cal <= 20 else ('ac25' if cal <= 25 else ('ac30' if cal <= 30 else 'ac35'))
+    east = bool(re.match(r'^(3|9M|BR-|OF-|O-|PG-|OG-|DT|DY|GP|HJ|Type [1567])', n))
+    if ty == 'SAM' and r.get('lock'):               # 红外的近程地空导弹（毒刺、FB-10……）
+        return 's9m31'
+    if ty.startswith('ATGM') or ty == 'SAM':
+        if re.match(r'^(9M14|HJ-73)', n):
+            return 'malyutka'
+        if n.startswith('9M113') or n == 'MILAN':
+            return 'konkurs'
+        if n.startswith('9M133') or n.startswith('9M120') or n == 'MIM-146':
+            return 'kornet'
+        if n.startswith('TOW'):
+            return 'tow2'
+        if ty == 'SAM':
+            return 's57e6'
+        return 'refleks'
+    if ty == 'VOG':
+        return 'ac30'
+    if ty == 'APFSDS':
+        if cal == 125:
+            if not n.startswith('3BM'):
+                return 'dtc10'
+            m = re.match(r'^3BM(\d+)', n)
+            num = int(m.group(1)) if m else 42
+            return 'bm15' if num <= 15 else ('bm22' if num <= 22 else ('bm42' if num <= 46 else 'bm60'))
+        if cal == 120:
+            if n.startswith('M8'):
+                return 'm829a3'
+            return 'dm53' if n in ('DM53', 'Type 10') else 'dm33'
+        if cal == 105:
+            if n == 'M900':
+                return 'm900'
+            return 'dm33l7' if n.startswith('DM') else 'm833'
+        if cal == 100:
+            return 'apfsds69'
+        return 'm392'
+    if ty == 'APDS':
+        return 'dm13' if (n.startswith('DM') or east) else 'm392'
+    if ty == 'APCR':
+        return 'dm13'
+    if ty in ('APHE', 'APHEBC', 'APCBC'):
+        return 'br412d'
+    if ty == 'HEATFS':
+        if cal == 125:
+            return 'bk18m' if n.startswith('3BK') else 'heat125'
+        if cal == 120:
+            return 'm830' if n.startswith('M') else 'dm12'
+        if cal == 105:
+            return 'dm12h' if n.startswith('DM') else 'm456'
+        return 'bk5m'
+    if ty == 'HEAT':
+        return 'm409' if cal >= 150 else 'gun73'
+    if ty in ('HEAT MP', 'HE-OR'):
+        return 'm830a1'
+    if ty in ('HE', 'HE-TF', 'HE-VT', 'HESH', 'Smoke'):
+        if cal == 125:
+            return 'of26' if n.startswith('3OF') else 'he125'
+        if cal == 120:
+            return 'm830a1'
+        if cal >= 150:
+            return 'm409'
+        if cal <= 73:
+            return 'gun73'
+        return 'of412'
+    return None
+
+
 # ---------------------------------------------------------------- 每辆车
 def norm(s):
     return re.sub(r'[^a-z0-9]', '', s.lower())
@@ -354,6 +429,10 @@ def build_vehicle(key):
     if vid in VEH and VEH[vid] != lists:
         REPORT.append('!! %s：车 %s 的弹药表跟前面另一棵树里的不一样' % (key, vid))
     for g, wid, k in pairs:
+        # 借来的改装表：没有对应改装的导弹发射架不换弹（我们这辆车的导弹本来就不是借来那辆的那型：M2A2 是陶式 2，战雷的 M3 是基型陶式）
+        if d.get('near') and k == 'atgm' and wid in lists and not any(m.get('w') == wid for m in mods):
+            del lists[wid]
+            continue
         if k == 'sam' and wid in lists and not any(m.get('w') == wid for m in mods):
             for a in lists[wid]:
                 SAMREF.setdefault(wid, []).append(a)      # 资料卡留着（给以后对导弹数据用），不进这辆车的弹药表
@@ -450,6 +529,16 @@ def write_shells():
     for vid in sorted(VEH):
         if VEH[vid]:
             L.append('  %s = { %s },' % (lkey(vid), ', '.join('%s = %s' % (lkey(w), lua(ks)) for w, ks in VEH[vid].items())))
+    L.append('}')
+    L.append('-- 弹 → 弹种图（AmmoPics.pics 里的图名：新加的弹先借同口径同类里最接近的那张；tools/models/ammopics.py 并进 AmmoPics.ammo）')
+    L.append('S.PIC = {')
+    row = []
+    for k in sorted(SHELLS):
+        pn = pic_of(k, SHELLS[k])
+        if pn:
+            row.append('%s = %s' % (lkey(k), lua(pn)))
+    for i in range(0, len(row), 8):
+        L.append('  ' + ', '.join(row[i:i + 8]) + ',')
     L.append('}')
     L.append('-- 地空导弹对应战雷的哪一型（只是资料卡，A 里查；这几具发射架不分弹种）')
     L.append('S.SAM = { %s }' % ', '.join('%s = %s' % (lkey(w), lua(sorted(set(ks)))) for w, ks in sorted(SAMREF.items())))

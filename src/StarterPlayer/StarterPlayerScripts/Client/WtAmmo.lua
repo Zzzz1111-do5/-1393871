@@ -78,10 +78,15 @@ function WtAmmo.init(G)
     local groups = {}
     for _, wid0 in ipairs(d.weapons or {}) do
       local w0 = VD.W[wid0]
-      -- 12-04：这辆车的这门炮打哪几种弹照战雷那辆车的弹药表，要研究的那几种研究了才配得上（fx.shells；没给 = 不限）
-      local list0 = BAL.GUN[wid0] and BAL.usable(wid0, d.id, fx.shells)
+      -- 12-04：这辆车的这门炮打哪几种弹照战雷那辆车的弹药表（Ballistics.gunList）；要研究的那几种没研究的锁着、配不了（fx.shells；没给 = 不限）
+      local list0 = BAL.GUN[wid0] and BAL.gunList(wid0, d.id)
       if list0 and w0 then
-        table.insert(groups, { wid = wid0, list = list0, cap = (w0.mag or 1) + (w0.reserve or 0), n = #list0 })
+        local ok, nOk = {}, 0
+        for _, k in ipairs(list0) do
+          ok[k] = BAL.canUse(wid0, d.id, fx.shells, k)
+          if ok[k] then nOk += 1 end
+        end
+        table.insert(groups, { wid = wid0, list = list0, ok = ok, cap = (w0.mag or 1) + (w0.reserve or 0), n = nOk })
       end
     end
     if #groups == 0 then
@@ -93,15 +98,18 @@ function WtAmmo.init(G)
     -- 现在的配法：配过的照旧，没配过的按默认比例
     local cur = {}
     local prev = saved[key]
-    local function defaultsOf(g)
+    local function defaultsOf(g)   -- 能配的那几种按 5 : 3 : 2 : 1 : 1 分（同服务器 Wt.lua：首发弹最多，别的照弹药表的顺序，烟幕弹最后）
+      local order = BAL.loadOrder(g.wid, d.id, fx.shells) or {}
       local tw = 0
-      for i = 1, g.n do tw += SPLIT[i] or 1 end
+      for j = 1, #order do tw += SPLIT[j] or 1 end
+      for _, k in ipairs(g.list) do cur[k] = 0 end
       local sum = 0
-      for i, k in ipairs(g.list) do
-        cur[k] = (i <= g.n) and math.floor(g.cap * (SPLIT[i] or 1) / tw) or 0
+      for j, k in ipairs(order) do
+        cur[k] = math.floor(g.cap * (SPLIT[j] or 1) / math.max(tw, 1))
         sum += cur[k]
       end
-      cur[g.list[1]] += g.cap - sum
+      local first = order[1] or g.list[1]
+      cur[first] = (cur[first] or 0) + g.cap - sum
     end
     local function defaults() for _, g in ipairs(groups) do defaultsOf(g) end end
     if prev then
@@ -152,10 +160,10 @@ function WtAmmo.init(G)
       local ph = text(panel, T("wta2.penHead"), UD2(0, 260, 0, 14), UD2(0.42, 16, 0, y + 10), 11, DIM, MED)
       ph.Name = "PenHead"
       y = y + 26
-      for i, k in ipairs(g.list) do
+      for _, k in ipairs(g.list) do
         local a = BAL.AMMO[k] or {}
         local wa = WD.AMMO and WD.AMMO[k]
-        local okType = i <= g.n
+        local okType = g.ok[k] == true
         local row = frame(panel, UD2(1, -24, 0, 34), UD2(0, 12, 0, y), RGB(22, 25, 29), 0.1)
         row.Name = "Ammo_" .. k
         y = y + 40

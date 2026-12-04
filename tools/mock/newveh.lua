@@ -99,7 +99,7 @@ for _, vk in ipairs({ "brdm2", "type87rcv" }) do
     fireFor(0.8)
     R.run(0.3)
     local mine = 0
-    for _, s in ipairs(shots) do if s.w == VD.W[w1] or (s.w and s.w.id == w1) then mine = mine + 1 end end
+    for _, s in ipairs(shots) do if s.w == VD.W[w1] or (s.w and (s.w.id == w1 or s.w.base == VD.W[w1])) then mine = mine + 1 end end   -- base：弹带里的一发是武器表的克隆（12-04）
     check(mine >= 2, string.format("%s 的 %s 打出去 %d 发（弹匣 %s → %s）", vk, w1, mine, tostring(mag0), tostring(e.wst[w1] and e.wst[w1].mag)))
   end
 end

@@ -2,7 +2,7 @@
 --   用户 11-29 的七条差距里这几条：
 --   ① 机库配弹：「攻击-T」单独一栏，能配成 2 发串联 + 2 发温压（按 − / + 配），发给服务器的就是这个数；没研究 9M120-1F 那一行锁着、点 + 不动
 --   ② 出车照配的配：试驾的 BMPT 带 2 串联 + 2 温压；选着串联连打四发 → 串联、串联、温压、温压（打光了换还有的那种）
---   ③ 研究分开：9M120-1F 看自己那项（atgm），跟弹带的「第二种弹」（ammo）不搭界——没研究温压就只带串联
+--   ③ 研究分开：9M120-1F 是自己的一项改装（12-04 照战雷：每种弹一项），跟弹带那几项不搭界——没研究温压就只带串联
 --   ④ 温压爆炸：9M120-1F 打在地上，服务器发的爆炸是「tb」那一类，客户端画温压那一套（G.fxTb）没报错
 --   ⑤ 双联防空炮：猎豹、铠甲两门炮的炮口一左一右（照模型量的），试驾猎豹连打几发——出膛点左右轮流、开火特效带门号
 --   ⑥ 爆反被旁边的大榴弹炸掉：T-90M 侧面的爆反块旁边炸一发 152 毫米榴弹，附近几块跟着炸；机关炮榴弹不够
@@ -50,7 +50,7 @@ local function cntOf(k)
 end
 
 print("① 机库配弹：「攻击-T」单独一栏")
-R.as("client", function() C.openAmmo("ru_bmpt", { ammo = 1, atgm = 2 }) end)
+R.as("client", function() C.openAmmo("ru_bmpt", { shells = { m120f = true } }) end)
 R.run(0.3)
 local rT, rF = rowOf("m120"), rowOf("m120f")
 check(rT ~= nil and rF ~= nil, "有 9M120-1 串联、9M120-1F 温压两行")
@@ -80,7 +80,7 @@ R.as("client", function() if C.closeAmmo then C.closeAmmo() end end)
 R.run(0.2)
 -- 没研究温压：那一行锁着，点 + 不动
 local saved = want and copy(want)
-R.as("client", function() C.openAmmo("ru_bmpt", { ammo = 1, atgm = 1 }) end)
+R.as("client", function() C.openAmmo("ru_bmpt", { shells = {} }) end)
 R.run(0.3)
 local rF2 = rowOf("m120f")
 local before = cntOf("m120f")
@@ -128,10 +128,10 @@ print("   选着串联连打四发：" .. table.concat(kinds, " "))
 check(#kinds == 4 and kinds[1] == "m120" and kinds[2] == "m120" and kinds[3] == "m120f" and kinds[4] == "m120f", "串联、串联、温压、温压")
 
 print("③ 研究分开")
-check(e.wtFx and (e.wtFx.atgm or 0) >= 2, "试驾：9M120-1F 那项研究也装上了（atgm " .. tostring(e.wtFx and e.wtFx.atgm) .. "）")
+check(e.wtFx and e.wtFx.shells and e.wtFx.shells.m120f == true, "试驾：9M120-1F 那项研究也装上了")
 local fx1 = e.wtFx
 e.wtFx = copy(fx1)
-e.wtFx.atgm, e.wtFx.ammo = 1, 3
+e.wtFx.shells = { b30apt = true, b30apds = true }   -- 弹带研究了两条、9M120-1F 没研究
 P.wtAmmo.ru_bmpt = nil
 G.wtAmmoInit(e, P)
 local L2 = e.amL.ataka
@@ -140,7 +140,7 @@ check(L2 and L2.m120 == 4 and (L2.m120f or 0) == 0, "没研究 9M120-1F：只带
 local Lb = e.amL.ac30x2
 local nb = 0
 for _, v in pairs(Lb or {}) do if v > 0 then nb = nb + 1 end end
-check(nb >= 3, "弹带那边照「第二种弹」那项研究：能配三种以上（" .. nb .. "）")
+check(nb >= 3, "弹带那边照各自的改装（研究了 AP-T、APDS 两条）：能配三种以上（" .. nb .. "）")
 e.wtFx = fx1
 P.wtAmmo.ru_bmpt = saved
 G.wtAmmoInit(e, P)

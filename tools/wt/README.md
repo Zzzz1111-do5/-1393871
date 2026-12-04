@@ -12,3 +12,15 @@
 
 unit id 从索引页找：`https://wiki.warthunder.com/helicopters`、`/aviation`、`/ground` 里的 `/unit/<id>` 链接。
 我们的型号 ↔ 战雷 id 的对应见 docs/ai_collab.md「B 第三十六包」。
+
+## 改装科技树 / 每辆车的弹药（B 第四十包，12-04）
+
+- `wikiunits.py fetch <网页缓存目录> [我们的键…]`：下载（已有的不重下）；`build <缓存目录>` → `units.json`（72 辆地面车）；`show <键>` 看一辆。
+  每辆车：`eco`（研发点、购买价、BR）、`mods`（栏 → 级 → 改装 id / 名字 / 研发点 / 银狮）、`guns`（每门炮：备弹、射速、俯仰、装填，
+  每种弹的资料卡——口径、弹丸质量、初速、六个距离的穿深、30° / 60°、射流穿深、高爆穿深、装药和 TNT 当量、引信，导弹的制导方式 / 射程 / 速度 / 制导时间；
+  机炮的弹带和整条弹带的穿深）、`stats`（功率、炮塔水平 / 俯仰转速、装填：满改 / 原厂两套）、`optics`、`support`、`mobility`。
+  `MAP` 我们的键 → 战雷 id，`NEAR` 战雷里没有、借最接近的一辆。只取数据，不取网站上的图
+- `dump_ours.lua`：`python3 tools/mock/run.py tools/wt/dump_ours.lua tools/wt/ours.json`——我们每辆地面车的武器、弹药（合并战雷数据以前的 `Ballistics.GUN0`）
+- `modtrees.py`：`python3 -I tools/wt/modtrees.py [report]`——`units.json` + `ours.json` → `src/ReplicatedStorage/WtModTrees.lua`、`WtShells.lua`；
+  `report` 另外打印每辆车对上了哪些武器、哪些弹是新的。两边的武器按类别配对（主炮 / 机炮 / 反坦克导弹 / 地空导弹 / 榴弹发射器 / 火箭；机枪不管）。
+  改了维基缓存或者我们的武器表以后：重新 `dump_ours` → `modtrees.py` → `python3 -I tools/models/ammopics.py alias` → 跑 `tools/mock/wtmods.lua`、`wtshells.lua`

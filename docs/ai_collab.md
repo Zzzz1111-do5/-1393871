@@ -1566,6 +1566,48 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十包：每辆车自己的改装科技树 + 每辆车的弹药照战雷（12-04）**（用户 12-04「每一个坦克的改造都开一个科技树 且要有合载具科技树一样的风格」
+  「我需要完美还原 完美还原 百分百还原 这是硬要求」「机制还原是基础 ui还原是最重要的」）
+  - **数据从哪来**：战雷官方维基每辆车的页面（`tools/wt/wikiunits.py`：这一包加了每门炮每种弹的资料卡、弹带、原厂 / 满改两套数、研发和购买价）→ `tools/wt/units.json`（72 辆）；
+    我们这边每辆车的武器 `tools/wt/dump_ours.lua` → `ours.json`；`python3 -I tools/wt/modtrees.py [report]` 把两边对起来，生成两个模块（**不要手改，改生成器**）：
+    - `ReplicatedStorage/WtModTrees.lua`：`T[科技树键] = { unit, near, like, hp = { 满改, 原厂 }, trav, elev, rp, sl, mods = { { 战雷改装 id, 栏, 级, 第几个, 研究点, 银狮, w = 武器, a = 弹 }, … } }`
+    - `ReplicatedStorage/WtShells.lua`：`S.A[弹] = { n, ty, cal, kg, v, tab[6], a30, a60, jet[3], he, tnt, ex, exp, gd, rng, spd, gt, belt, est }`（资料卡）、
+      `S.V[车][武器] = { 弹… }`（这辆车这门炮打得了的，战雷的顺序）、`S.NEED[车][弹] = 改装 id`（要研究的）、`S.PIC`（没有立体图的弹借哪种的图）、`S.SAM`
+    - 战雷里没有的车：`near`（借最接近的一辆，wikiunits.py 的 `NEAR`）或 `like`（BRDM-2、C-RAM、爱国者：`modtrees.py` 的 `GENERIC` 通用排法）；
+      借来的车不照搬人家的发射架弹药表
+    - 弹的键：能对上老键的用老键（`ALIAS`：3BM42 → `bm42`、DM53 L/55 → `dm53`、DTP-125 → `heat125`、1985-I → `dtw125`……存档、配弹、图标都认老键），新的按名字生成；
+      机炮弹带 `BELT_GUN` 前缀（`b30` 2A42、`z30` ZPT99、`m25` M242、`k35` 厄利空……），带里每一发 `est = true`（资料卡只给整条的穿深，单发的初速 / 装药是估的）
+  - **`Ballistics.lua`**：`B.AMMO` / `B.GUN` 在文件后半段按 WtShells 合并（老键只换名字、初速、弹种；新键按弹种模板 `TPL` 建）；`B.GUN0` = 合并前的表（`dump_ours.lua` 用）。
+    每辆车的弹药一律走这几个函数，**不要再直接读 `B.GUN[wid]`**（那是所有车的并集，只用来判「这门炮有没有弹种可换」）：
+    `B.gunList(wid, 车 id)`、`B.needMod(车 id, 弹)`、`B.gotSet(表 或 "a,b" 或 "*")`、`B.usable(wid, 车 id, got)`（got = nil → 全部）、`B.canUse`、`B.default`、
+    `B.samVar(wid, 车 id, got)`（地空导弹换型：射程 / 速度 / 制导时间和原厂那型的比）、`B.aiAmmo(wid, 车 id, 打硬目标)`
+  - **`WtDamage.lua`**：`W.AMMO` 同样按 WtShells 合并；动能弹带 `tab`（六个距离的穿深）、`W.tabAt(tab, 米)`、`W.pen(w, 米)` 照表线性插值（2000 米以外照最后一段接着掉）；
+    破甲弹 `p0 = jet[1]`、碎甲弹 `t = "hesh"`、榴弹 `p0 = he`；**装甲那一侧（`W.PROF`）还是我们自己估的**，没动
+  - **`WtMods.lua`**（重写）：`M.DEF[战雷改装 id] = { zh, en, pic, fx, dz, de }`（44 项通用 / 专用改装；弹药类的不用登记，名字就是弹名）、`M.KIT`（防护套件折成各面加厚 + 重量）、
+    `M.list(it)` / `M.tree(it)` / `M.get` / `M.cost`（研究点）/ `M.price`（金币；0 = 研究完直接装上，飞机那套）/ `M.tierOpen` / `M.canResearch(it, done, key, res)` / `M.nextKey` /
+    `M.migrate(it, 老存档的 done)` / `M.fx(it, done)` / `M.all(it)`。`M.fx` 的字段见函数上面的注释（`power`、`accel`、`turn`、`brake`、`susp`、`trav`、`elev`、`disp`、`repK`、`extN`、`extK`、
+    `smoke`、`ess`、`arty`、`crewRep`、`lws`、`lrf`、`rf`、`nvd` 0/1/2、`shells`、`kits`、`gen`）。飞机 / 直升机还是 `M.AIR` 那八项
+  - **`Tech.lua`**：存档 `tree.mods[键] = { done, res, rp, cur }`（`res` = 研究完还没买）；`addModRp` 研究完进 `res`（`M.price > 0`）并提示 `tree.modRes`；
+    `G.ACT.treeMod(键, 改装)` 选研究目标、`G.ACT.treeModBuy(键, 改装)` 买下（`Config.Economy.infinite` 时不扣）；`applyFx` 往车模上写
+    `ModSpd / ModAcc / ModTurn / ModTrav / ModElev / ModBrake / ModDisp / ModSusp / ModNvd / ModLrf / ModArty / ModEss / ModSmoke / ExtN / ModShells（"a,b"）/ SamRk / FcsGen / ModFcs / CrewRel`，
+    `e.essOff`、`e.lwsOff`、`e.extLeft`、`G.wtKitArmor(e, fx.kits)`（`e.wtArmorAdd[zone][face] = { 动能, 破甲 }`，Wt.lua 判穿时加上）。没有 `e.wtFx` 的车（老模式放出来的、电脑车）= 全部可用
+  - **服务器别处**：`Wt.lua` `G.wtGot(e)`、`ammoInitOne` / 补给按 `B.usable`、`wtExt` 按 `e.extLeft`、乘员补充一条命一次；`Armor.lua` 开火时 `msg.am` 要过 `gunList` + `canUse`，
+    `weaponOf` 给克隆的武器表写 `smokeShell`（烟幕弹，`Ents.lua` 落点 `G.smokeAt`）、`prox` / `proxAir`（近炸 / 定时引信：`Ents.lua` 每步查离敌机多近）、发射架换弹的 `speed` / `range` / `beam`；
+    地空导弹换型 `samW` 克隆；`AIVeh.lua` `e.ai.amPick` 缓存 `B.aiAmmo`；`WtMatch.lua` 炮火支援要改装、侦察距离、`s.airCut`；`Kit.lua` `lwsOf` 看 `lwsOff`
+  - **客户端**：`ModTree.lua`（新，`"ModTree"` 排在 `"TechUI"` 后面加载）——`G.openMods(it)` / `G.modTreeClose` / `G.modTreeOpen()` / `G.modTreeRefresh` / `G.modTreeSelect(改装)` /
+    `G.modTreeState(it, 改装)`（own / res / cur / can / lock）/ `G.modTreeLayout()`（测试量位置）/ `G.modsGui`。卡片 `Mod_<id>`（属性 `St`）、栏头 `Head_<栏>`、级带 `Tier_<n>`、
+    锁 `Locked_<级>`、右边 `Detail`（`Research` / `Buy` 两个按钮、`Pen1..6`）。样式全走 `Theme.lua`（`rankColor`、`rankGrad`、`glow`、`stroke`），没有蓝色。
+    图标：弹药 `G.ammoPicName("ammo", 弹)`；改装 `M.DEF[id].pic` → `ActionPics`（**第三张图集** `models/ui/actpics3.glb`，网格名 `N_uiact2__Body`，
+    `tools/models/actionicons_blender.py` 里 `m_tracks … m_kit` 22 个、`actionicons_pack.py` 的 `NAMES3`）；零备件 / 灭火 / 炮火 / 烟幕 / 光学借动作栏原来的图
+    `Drive.lua` / `WtTank.lua` / `WtAmmo.lua` / `GunSight.lua` / `TechUI.lua` 的弹药表都改成 `B.usable` / `B.gunList`；`TechUI.lua` 里原来的改装弹窗删了（`openMods` 只是转给 `G.openMods`）
+  - **图标的立体图**：`python3 -I tools/models/ammopics.py alias` 把 `WtShells.PIC`（新弹借哪种老弹的图）并进 `AmmoPics.lua`；新弹自己的立体图（#137 / #142 一起）还没做
+  - **测试**：`wtmods.lua`（重写：数据 / 效果 / 原厂出击 / 研究 / 购买 / 重新出击 / 界面 / 乘员 / 老存档）、`wtshells.lua`（新：数据、烟幕弹、近炸、发射架换弹、电脑挑弹）；
+    `variants.lua`、`bmpt2.lua`、`wttank.lua`、`fponly.lua` 跟着改了。界面预览：`tools/mock/uidump.lua` 记 `actpic`、`hud_render.py` 画 ActionPics
+  - **还没做 / 要接着做的**（卡片在、功能不全）：推土铲（`fx.dozer` 只是个标记）、侦察无人机（`fx.uav`）、伪装网（`fx.net`）；空袭 / 改进型光学设备是简化的；
+    各车俯仰速度没按车分（固定 35°/s × `ModElev`）；客户端的穿深指示没算防护套件加的装甲；9M14、HJ-73 在战雷是手控（MCLOS），这里还是半自动；
+    陶 2B 的攻顶没做；飞机 / 直升机的改装还是通用八项；新弹的立体图
+  - **标「估」的**：`M.TIER_NEED = 2`、`HP_FILTER / HP_ENGINE` 怎么分、履带 0.94 / 传动 0.96、0.97 / 制动 0.8 / 火炮校正 1.3 / 零备件 1.5、`M.KIT` 各面加厚、
+    近炸半径 `proxAir = 9` 格、烟幕弹半径 ×1.25、弹带单发的初速 / 装药、`B.aiAmmo` 给老弹带打的分、空袭一成 / 光学 ×1.2
 - **B 第三十九包：界面文字不出戏（12-04）**（用户 12-04「不要有任何的出戏文字表达 机制还原是基础 ui还原是最重要的」）
   - **写法（以后新加的字都照这个）**：玩家看得到的字只写状态 / 短句；不解释机制、不提别的游戏、不写「估」、不写出处、不写开发口吻；
     信息不够靠界面元素表达，不靠一句长话。「估」和出处写在代码注释、文档里。占位符 `{1}` `{2}`（`Lang.t` 不认 `%s`）

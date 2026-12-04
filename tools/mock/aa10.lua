@@ -334,7 +334,8 @@ for _, g in ipairs({ { "hq17", "cn_hq17", "shq17" }, { "fk2000", "cn_fk2000", "s
       fireFor(0.1)
       R.run(0.3)
       local L = launched[1]
-      check(#launched == 1 and L.s.tgt == foe and L.s.w == AD.W[wid], string.format("%s：发了 %d 枚 %s，目标是锁住的那架", id, #launched, wid))
+      -- 12-04：换了型的地空导弹（猎豹 1A2 的 FIM-92K）是原来那型的一份克隆（base 指回原来那张表）
+      check(#launched == 1 and L.s.tgt == foe and (L.s.w == AD.W[wid] or L.s.w.base == AD.W[wid]), string.format("%s：发了 %d 枚 %s，目标是锁住的那架", id, #launched, wid))
       check(mag0 == VD.W[wid].mag and e.wst[wid].mag == mag0 - 1, string.format("%s：%d → %d 枚", id, mag0, e.wst[wid].mag))
       if L then
         check(L.off < 0.3, string.format("%s：从型号表写的发射口出去（差 %.2f 格）", id, L.off))

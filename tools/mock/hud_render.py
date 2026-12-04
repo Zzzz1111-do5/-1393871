@@ -299,6 +299,50 @@ def apic_img(name, k=2):
     return Image.frombytes('RGBA', (w, h), bytes(px))
 
 
+_actpics = None
+
+
+def actpic_img(name):
+    """src/ReplicatedStorage/ActionPics.lua 的立体图标（编码同弹种图；「#g」= 去色）"""
+    global _actpics
+    import base64, re, os
+    if _actpics is None:
+        _actpics = {}
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'ActionPics.lua')
+        if os.path.exists(p):
+            txt = open(p, encoding='utf-8').read()
+            for nm, w, h, f, pal, d in re.findall(r'(\w+) = \{ w = (\d+), h = (\d+), (?:f = "(\w+)", )?p = "([^"]*)", d = "([^"]*)" \}', txt):
+                _actpics[nm] = (int(w), int(h), f, pal, d)
+    gray = name.endswith('#g')
+    key = name[:-2] if gray else name
+    if key not in _actpics:
+        return None
+    w, h, f, pal, d = _actpics[key]
+    pal, raw = bytearray(base64.b64decode(pal)), base64.b64decode(d)
+    if gray:
+        for q in range(0, len(pal), 4):
+            l = int(pal[q] * 0.299 + pal[q + 1] * 0.587 + pal[q + 2] * 0.114 + 0.5)
+            pal[q], pal[q + 1], pal[q + 2] = l, l, l
+    px = bytearray(w * h * 4)
+    o, i = 0, 0
+    while i < len(raw) and o < w * h:
+        b = raw[i]
+        if b == 0:
+            o += raw[i + 1]; i += 2
+        elif f == 'r' and b == 255:
+            n = raw[i + 1]
+            last = px[(o - 1) * 4:o * 4]
+            for _ in range(n):
+                px[o * 4:o * 4 + 4] = last
+                o += 1
+            i += 2
+        else:
+            q = (b - 1) * 4
+            px[o * 4:o * 4 + 4] = pal[q:q + 4]
+            o += 1; i += 1
+    return Image.frombytes('RGBA', (w, h), bytes(px))
+
+
 VPIMG = {}   # 视口名 → 图片（命令行 vp:名字=图片.png）
 def quad_layer(it):
     """机头的全息标记：3D 的一块面（hudshot 导出了四个角在屏幕上的位置）——图按透视贴到这四个角上"""
@@ -414,8 +458,8 @@ def main():
                 src.putalpha(ImageChops.multiply(src.getchannel('A'), mk))
             ov.alpha_composite(src, (int(round(x)), int(round(y))))
         pic_done = False
-        if (it.get('pic') or it.get('apic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）
-            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else pic_img(it['pic'])
+        if (it.get('pic') or it.get('apic') or it.get('actpic')) and (it.get('iT') or 0) < 0.99 and int(w) > 0 and int(h) > 0:   # 写实车图（ScaleType Fit 按比例塞进框里）/ 弹种图（铺满）/ 立体图标
+            src = apic_img(it['apic'], it.get('apicK') or 2) if it.get('apic') else (actpic_img(it['actpic']) if it.get('actpic') else pic_img(it['pic']))
             if src is not None:
                 sw, sh = src.size
                 k = min(w / sw, h / sh) if it.get('fit') else None

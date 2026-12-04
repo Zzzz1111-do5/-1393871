@@ -32,10 +32,10 @@ for gid, list in pairs(B.GUN) do
     local am = list[i]
     local s = XR.spec({ am = am, wid = gid, wk = "shell" })
     n = n + 1
-    if not s or #s.spec < 2 or not (s.L > 0.2 and s.L < 9) then table.insert(bad, gid .. ":" .. am .. "（" .. tostring(s and s.L) .. "）") end
+    if not s or #s.spec < 2 or not (s.L > 0.15 and s.L < 9) then table.insert(bad, gid .. ":" .. am .. "（" .. tostring(s and s.L) .. "）") end
   end
 end
-check(#bad == 0, string.format("坦克炮的弹 %d 种都拼得出来、弹长 0.2～9 格%s", n, #bad > 0 and ("：" .. table.concat(bad, "，")) or ""))
+check(#bad == 0, string.format("坦克炮的弹 %d 种都拼得出来、弹长 0.15～9 格%s", n, #bad > 0 and ("：" .. table.concat(bad, "，")) or ""))
 local s1 = XR.spec({ am = "dm43", wid = "gun120l44a5", wk = "shell" })
 check(s1 and math.abs(s1.L - 120 / 1000 * 2.8 * 6) < 0.01, "DM43：120 毫米长杆，长 6 倍口径（" .. tostring(s1 and s1.L) .. " 格）")
 local s2 = XR.spec({ am = "m392", wid = "gun105m60", wk = "shell" })

@@ -273,6 +273,8 @@ for key, r in pairs(WS.A) do
       local f = WS.A[r.belt[1]]
       local fr = f and beltRound(f) or {}
       B.AMMO[key] = { cls = "belt", name = r.n, belt = r.belt, v0 = (f and f.v) or 1000, k = fr.k or 3.0e-4, bs = fr.bs or 1000, tr = true, wt = r }
+    else
+      a.wt = r   -- 原来就有的弹带（BMPT 的 2A42）：带上战雷那条弹带的数（电脑挑弹、界面上的穿深用）
     end
   elseif r.est then
     if not a then
@@ -312,15 +314,26 @@ for key, r in pairs(WS.A) do
   end
 end
 -- 每门炮「这门炮可能打的所有弹」（各辆车的并起来，接在老表后面）：B.ammo(wid, key) 认弹用；哪辆车能打哪几种、顺序看 B.gunList
+--   地空导弹的发射架不进这张表：换一型导弹（FIM-92E → FIM-92K、FB-10 → FB-10A）是一项改装，整架换掉，不是「两种弹挑着打」——
+--   进了表的话弹药栏、配弹页、换弹键、武器测试场都会把它当成能换弹种的炮（哪一型看 B.samVar）
+local function samList(list)
+  for _, k in ipairs(list) do
+    local r = WS.A[k]
+    if not (r and r.ty == "SAM") then return false end
+  end
+  return #list > 0
+end
 for _, guns in pairs(WS.V) do
   for wid, list in pairs(guns) do
-    local g = B.GUN[wid]
-    if not g then
-      g = {}
-      B.GUN[wid] = g
-    end
-    for _, k in ipairs(list) do
-      if not table.find(g, k) then table.insert(g, k) end
+    if not samList(list) then
+      local g = B.GUN[wid]
+      if not g then
+        g = {}
+        B.GUN[wid] = g
+      end
+      for _, k in ipairs(list) do
+        if not table.find(g, k) then table.insert(g, k) end
+      end
     end
   end
 end
@@ -366,11 +379,54 @@ function B.canUse(wid, vid, got, key)
   if not need or not need[key] or got == nil or got["*"] then return true end
   return got[key] == true
 end
--- 这辆车这门炮的默认弹（现在能打的第一种）
+-- 这辆车这门炮的首发弹（没自己挑的时候先装哪种；战雷里是配弹页排第一的那种，玩家都把最好的穿甲弹放第一）：
+--   现在能打的弹里，脱壳穿甲弹（尾翼稳定 / 旋转稳定）1000 米穿得最深的那种；没有就挑带装药的穿甲弹（穿甲爆破弹）穿得最深的；
+--   再没有就是别的穿甲弹；都没有（只有破甲弹 / 榴弹的炮、机炮的弹带、导弹）照弹药表的第一种
+local KE_RANK = { apfsds = 3, apds = 3, aphe = 2, aphebc = 2, apcbc = 2, ap = 1, apbc = 1, apc = 1, apcr = 1 }
 function B.default(wid, vid, got)
   local u = B.usable(wid, vid, got)
-  return u and u[1] or nil
+  if not u then return nil end
+  local best, br, bp = nil, 0, -1
+  for _, k in ipairs(u) do
+    local a = B.AMMO[k]
+    if a and a.cls == "ap" then
+      local r = KE_RANK[a.kind or ""] or ((a.sub == "fs" or a.sub == "ds") and 3) or 1
+      local p = (a.wt and a.wt.tab and a.wt.tab[4]) or 0
+      if r > br or (r == br and p > bp) then best, br, bp = k, r, p end
+    end
+  end
+  return best or u[1]
 end
+-- 默认配弹的先后（没配过弹的车按这个顺序 5 : 3 : 2 : 1 : 1 分，Wt.lua / WtAmmo.lua）：首发弹在最前，别的照弹药表的顺序，烟幕弹排最后
+function B.loadOrder(wid, vid, got)
+  local u = B.usable(wid, vid, got)
+  if not u then return nil end
+  local d = B.default(wid, vid, got)
+  local out, tail = { d }, {}
+  for _, k in ipairs(u) do
+    if k ~= d then
+      local a = B.AMMO[k]
+      if a and a.smoke then table.insert(tail, k) else table.insert(out, k) end
+    end
+  end
+  for _, k in ipairs(tail) do table.insert(out, k) end
+  return out
+end
+-- 地空导弹换型（12-04 照战雷：FB-10 → FB-10A、FIM-92E → FIM-92K 是一项改装）：这辆车这具发射架现在用哪一型（研究了的里面最后那型），
+--   相对原厂那型的射程 / 速度 / 制导时间倍数（战雷资料卡上的数相除）。没有换型的返回 nil
+function B.samVar(wid, vid, got)
+  local list = vid and WS.V[vid] and WS.V[vid][wid]
+  if not list or #list < 2 then return nil end
+  local u = B.usable(wid, vid, got)
+  local best, base = u[#u], list[1]
+  if best == base then return nil end
+  local r1, r0 = WS.A[best], WS.A[base]
+  if not (r1 and r0) then return nil end
+  return { key = best, name = r1.n, rng = (r1.rng or 1) / math.max(r0.rng or 1, 0.01), spd = (r1.spd or 1) / math.max(r0.spd or 1, 0.01),
+    gt = (r1.gt or 1) / math.max(r0.gt or 1, 0.01), prox = (best == "fim92k") or nil }
+end
+-- 掠飞攻顶的导弹（陶 2B）：在瞄准线上方多高飞（米；真弹掠飞高度两米多，战雷里没有公开的数，估）
+if B.AMMO.tow2b then B.AMMO.tow2b.ota = 2.25 end
 -- 电脑开的车打什么：对装甲目标挑穿得最深的炮弹（不挑导弹、烟幕弹），别的目标照默认
 function B.aiAmmo(wid, vid, hard)
   local list = B.gunList(wid, vid)
@@ -381,17 +437,33 @@ function B.aiAmmo(wid, vid, hard)
       if a and (a.cls == "he" or a.cls == "belt") and not a.smoke then return k end
     end
   end
-  local best, bp = list[1], -1
-  for _, k in ipairs(list) do
-    local a = B.AMMO[k]
-    local r = a and a.wt
-    if a and a.cls ~= "atgm" and not a.smoke and r then
-      local p = (r.jet and r.jet[1]) or (r.tab and r.tab[4]) or 0
-      if a.cls == "he" then p = r.he or 0 end
-      if p > bp then best, bp = k, p end
+  -- 先挑动能弹（1000 米处穿得最深的）；这辆车没有动能弹再挑破甲弹；都没有照默认
+  --   原来就有的那几条弹带（2A42，没有战雷那条弹带的穿深表）：看带里最好的那一发——脱壳 62、普通穿甲 35 毫米（1000 米，估）
+  local function score(a)
+    local r = a.wt
+    if r then return (r.jet and r.jet[1]) or (r.tab and r.tab[4]) or 0 end
+    local s = 0
+    for _, rk in ipairs(a.belt or {}) do
+      local x = B.AMMO[rk]
+      if x and x.cls == "ap" then s = math.max(s, (x.sub == "fs" and 82) or (x.sub == "ds" and 62) or 35) end
     end
+    return s
   end
-  return best
+  local best, bp = nil, -1
+  for pass = 1, 2 do
+    for _, k in ipairs(list) do
+      local a = B.AMMO[k]
+      if a and (a.wt or a.belt) and not a.smoke and a.cls ~= "atgm" and a.cls ~= "he" then
+        local ke = (a.cls == "ap") or (a.cls == "belt")
+        if (pass == 1) == ke then
+          local p = score(a)
+          if p > bp then best, bp = k, p end
+        end
+      end
+    end
+    if best then break end
+  end
+  return best or list[1]
 end
 
 -- 原厂比「第一种」多给几种（战雷 BMPT 的弹带：默认、HEI 两条原厂就有）：能打前 nA + FREE 种
@@ -421,6 +493,12 @@ function B.panelAmmo(kind, wid, list, cur)
   for _, k in ipairs(list) do
     local a = B.AMMO[k]
     if a and a.cls == a0.cls then table.insert(same, k) end
+  end
+  if #same == 0 and kind == "CAN" then   -- 12-04：弹药照战雷以后没有霰弹了——这个键给榴弹（SEPv3 的 M1147 多用途弹；别的型号没有榴弹照旧不换）
+    for _, k in ipairs(list) do
+      local a = B.AMMO[k]
+      if a and a.cls == "he" and not a.smoke and not a.hesh then table.insert(same, k) end
+    end
   end
   if #same == 0 then return nil end
   local i = cur and table.find(same, cur)

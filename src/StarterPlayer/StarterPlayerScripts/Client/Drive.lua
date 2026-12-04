@@ -2183,7 +2183,10 @@ function Drive.init(G)
       return a, wid
     end
     local al = ammoList(wid)
-    if st.fcs.am and not table.find(al, st.fcs.am) then st.fcs.am = al[1] end
+    if not (st.fcs.am and table.find(al, st.fcs.am)) then   -- 还没挑 / 挑的那种没带：首发弹（Ballistics.default；它没带就照表上第一种）
+      local d0 = BAL.default(wid, st.d and st.d.id, st.em and st.em:GetAttribute("ModShells"))
+      st.fcs.am = (d0 and table.find(al, d0)) and d0 or al[1]
+    end
     local a, k = BAL.ammo(wid, st.fcs.am)
     st.fcs.am = k
     return a, wid
@@ -2896,7 +2899,8 @@ function Drive.init(G)
       local zi = (G.opticsDead and G.opticsDead()) and 1 or st.zoom   -- 观瞄打坏了：只剩最低倍率
       cam.FieldOfView = cam.FieldOfView + (ZOOMS[zi] - cam.FieldOfView) * math.min(1, dt * 10)
       local am = fcsAmmo()
-      if am then
+      -- 防空车（12-04：机炮有了战雷的弹带以后也在 Ballistics.GUN 里）不走坦克那套火控：镜里就是炮的指向，提前量归防空火控（AaFcs.lua）
+      if am and d.cat ~= "aa" then
         -- 坦克炮（火控）：分划中心是瞄准线——鼠标给的方向；炮跟着瞄准线走、再抬超高角、加提前量。
         --   瞄准线离炮的指向（去掉超高角）最多 6°（主瞄准镜头部反射镜的活动范围），再远就被炮塔拖着走（炮塔转速有限）
         local want = dirCam.LookVector
@@ -2991,9 +2995,18 @@ function Drive.init(G)
         local gl = VD.gunCF(d, base, st.ty, st.gp).LookVector
         -- 地空导弹（铠甲-S1）：导弹自己追，火控不算提前量（当成飞得极快、不下坠的弹：炮塔对着飞机），Q 锁住的那架就是导弹的目标
         local sam = wa.kind == "sam"
-        local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or wa.speed, g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = wa.range or 2000,
+        local samRk = (sam and st.em and st.em:GetAttribute("SamRk")) or 1   -- 换了型的地空导弹（改装：FB-10A）：射程是原厂那型的几倍
+        -- 机炮选着的那条弹带（12-04 照战雷）：服务器按它第一发的初速、阻力打出去——火控的提前量、下坠也按它（没有弹带的老办法：武器表上的弹速）
+        local balA = nil
+        if not sam and BAL.GUN[weaponId() or ""] then
+          fcsAmmo()
+          balA = BAL.ammo(weaponId(), st.fcs.am)
+          if balA and balA.belt and BAL.AMMO[balA.belt[1]] then balA = BAL.AMMO[balA.belt[1]] end
+        end
+        local r = G.aaFcs({ origin = piv, speed = sam and 1e6 or (balA and balA.v0 * BAL.S or wa.speed), g = sam and 0 or workspace.Gravity * (wa.drop or 0.55), range = (wa.range or 2000) * samRk,
+          bal = balA,
           look = cam.CFrame.LookVector, side = me:GetAttribute("Side"), hullYaw = st.yaw, gunYaw = math.atan2(-gl.X, -gl.Z), vid = d.id, em = st.em,
-          msl = sam and weaponId() or nil, gunDir = gl, samRange = sam and (wa.range or 6000) or nil,   -- 地空导弹：准星上画飞机那种大圈小圈（只是界面，12-02）；射程外状态行写出来
+          msl = sam and weaponId() or nil, gunDir = gl, samRange = sam and (wa.range or 6000) * samRk or nil,   -- 地空导弹：准星上画飞机那种大圈小圈（只是界面，12-02）；射程外状态行写出来
           scope = st.sight == true })   -- 开着瞄准镜：防空瞄准镜那套绿色符号（12-02「防空车开镜是这样的」）
         if r.aimPt then st.aimPt, st.aimNoDrop = r.aimPt, true end
       end
