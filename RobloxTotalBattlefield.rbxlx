@@ -10,7 +10,8 @@
 -- 自动生成（tools/models/actionicons_pack.py），别手改：动作栏格子里的立体图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」；
 --   12-03「把另一个ai做的图标给3d化」：功能格 fRadar 雷达、fPod 光电吊舱、fDrop 副油箱、fFollow 跟踪导弹、fHover 悬停、fPlow 扫雷犁）
 --   Blender 渲（tools/models/actionicons_blender.py）：灰白金属、斜 45°；编码同 AmmoPics（f = "r"），HudArt.lua G.actionPicOn 解；
---   atlas[名字] = { x, y }：models/ui/actpics.glb 那张图集（N_uiact0__Body）里的左上角，宽高都是 size；<名字>_g 是去色那张
+--   atlas[名字] = { x, y }：models/ui/actpics.glb 那张图集（N_uiact0__Body）里的左上角，宽高都是 size；<名字>_g 是去色那张；
+--   第三项写着 "uiact1" 的在第二张图集 models/ui/actpics2.glb（N_uiact1__Body，12-04 起后加的图标：fLaser 激光照射器）
 return { size = 72, sheet = "uiact0", pics = {
   wAam = { w = 72, h = 72, f = "r", p = "AAAAALa4ufulpqj6fn5+A////wF1d3j6vr6+BWRnaf2Vl5n+qampBIeJiv3W19j6xcbH/LO1tTLk5OX+VlZWBIOEhc+cnqD9naCi+a+zs1E8PDwOVVdZ/Wlpak6XmZkKt7m6b15hZf5naGoSZGRmbn6Bg/6Ki4yMhoiJtKaqq2zExMWwycrLy2xtbTVkZmiQgoWIRiwxOfpxcXEpen6B/Y2Nj3Cnqq5Nu729ir2+wPy+wMH91tnZGT9/fwRVWFnMlJSURL7AwJXMzMwFw8TET8HExGrQ0dLc3+Dg/QAAVQMOHBwSGiEhJgBVVQMAf38CJyc6DSIlKUooKzCqKy8z2SEmLf80PDwiNjpB/zxARWpISEgHQ0lMU0ZGRqdPUlJXXV9ivVWqVQNxVXEJaWpsum1wdLxydXjcf3+BoH6AgN9/v78EkpKWPY6RkW2YmZukmZygQZ2foYafoqTNra2tMq2vsp2nqKyjqauv2ru9wJi+wMJ+wMLCn8rQ0DHX19dz0NLUid7f4P/h4eEa8vPz/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", d = "AP8AGi7/AQBEQlQJTQBDRgISBkkAQkQDEiZDPgBBYAkaJv8BPwBBNWQPFkFAFQBANQ//AQ3/AQg6AD5hLjQP/wEC/wEDDgA+XwwNNw8C/wEDUgA/Kwn/AQwtAgMxAD8FEwsC/wIDMQBAFBIC/wEDLAM5AD80Df8CAwIMDRgAPg4MDw0DLQ0iXQcAPQ4MDwID/wFcDgA/DgwPAv8BAykAQA4MDwID/wFTAEAODA8CA/8BKQBADgw3AgP/ASkAQA42YgID/wEeAEAHNgwCA/8BHgBAYyIMAgP/AR4AQBURDAID/wEeAEAYIgv/AQIDHgBACiIMAhYITwBACiIMAgMJRwBAGCEMAgMSHwBABCEMAgMJHwBBIQwCAwkfRQBAIQwCAwkfSwBAIQwCAwkRBABAXgwCAwkREABAMgwCAwkRBABAMgwCAwkRGwBAKwwCAwkRBABAKw0CAwkRGwBAGQ0CAwlQJwBAGQ0CAwkGIwBAGQ0CAwkGJwBAGQ0CAwkGJwBAGQ0CAwkGIwBAGQ0CAwsGIwBAFA0CAwsGIwBAFA0CAwsGFwBAFC0CAwsGFwBAFCwCAwsGFwBAFAL/AQMLBhcAQA4C/wEDCwYXAEAOAv8BEwsGHABAWAL/ARMLBhwAOiAqCgADDgL/ARILBhwAOiAC/wEDWSoOAv8BEgsGHAA6IAL/Aw0sAv8BEgsGHAA6IAIDHSj/AgYLAwsGJAA6IAIDBgj/BAkLHSQAOxQCBgj/AxoL/wISFwA7VQYaCP8CFgYd/wEJAiQAOyQI/wIaFggG/wELA/8BTgEAOj0wCBoWCAb/AR0JAwIRAQA7GwgWCAb/AgkTAwJaAD1MCP8CBgsJA/8BAlcAPRUwCAYLCRMD/wIlAD4BSB8TCRMD/wElAEJWA/8CJQBEKlslAEYVAP8AEw==" },
   wAgm = { w = 72, h = 72, f = "r", p = "AAAAALS2uP2mqKn+xMbH/ZWXmf6GiIr+dHd6/tbX1/x9fX0E5+jo/mhqbPy+wML8vb6+Bf///wF7foH+foGE/7y+wPuqqqoDnJ6g/lZYWvyeoKL+VVVVBN3e4P6ytLbW9fX3/z4+PgjDxceLJCoy/oWHim6Xl5cGs7W4Lra4u0mWlpixxMfFMltdYPxqbG4oZGdptXR4ejd/v78EmJibkpKUlc3Ky8xZAAD/ARwhKf81NzchMjM2i0ZLUv95en1GhIeJq5ydnXOpq6zLtba4bbCytZKztbe2ysrKC8HDxXvU1NQK0tPU2P//uAMrMDf9SkpQEVhaW7leYGP7ZmpxGYGEh1eBg4XJqqpVA7q9wFi/xsYkvsLCbdC9T//XxFP+1cuU/svHt//GxsfN0dPSaOTVcP3k14r+////JRISEhwbGxslFxwk/wD//wEqKjMeLC4yxDE1NUM2ODp2MjI0xDY5QO88QEj/RUhLVURERshZWVklW1teWVVVWGteXmcbVVWqA1VqagxmaWtmbG5xi2NkZ9xwcnOaf3+/BH9//wJ/iYkaf4KFWH+qqgaehhv/loI6/5qOaf+IiJkPiYuOhJmZZgWPk5NHnZ2qFZueoayeoKGRpo4gk6ydYv+mn4eLuaEo/7yuZ/+srKwlp6eqYKutsK+qqv8Dv79/BL+/yBy9v8Jlu77A3L+//wS/wL//vcXFH8yZzAXHry76y7Uw/8W0UUvDupH/18Vm/8jLzKff0Hn/1tG69szQ2ELf4OD//7+/BOPasFTk3bf+7+zb////AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", d = "AP8AFh5P/wEAQ1RmBQL/AUsgAEByCwUPB/8BBQZbAD5MCAsDAg8HCxRZLQA8TBcKAv8CL/8BDyMcVwA7KhcK/wEZAzwcLwoFHC4AOioICv8BGQr/AQYsWgUUHC4AOSoICv8BGQoIBAgFLFIc/wFWADiSCBcKGQoIBP8CkAM8LFUAOIlNkwoZCggE/wMCBAMLLQA3j45ITpQKCAT/AwL/AQMCNAA3IggKSUhOCAT/AwL/AQMCMgA3Igj/AQoZSUdNSgSEAv8BAwIyADciCP8BChkKF3qIjUoC/wED/wEyADciCP8BChkKCAT/AXd5i4oD/wEoADciCP8BCv8CCAT/AhFubIdHeAA3RQgX/wEK/wEIBP8CAv8CBm12ADeFOhcICv8BCAT/AQwC/wED/wECKAA1OQABgDoXCAr/AQgE/wERAv8BA/8CKAA3NzoXCAr/AQgE/wEC/wID/wIoADIbjBv/AjhLFwgK/wEIBP8BAv8CA/8CIQAyGwj/Bwr/AQgE/wEC/wID/wIhADIbCAT/BQIICggE/wEC/wID/wIhADIbCAT/AQL/AQMTBgMI/wEE/wEC/wED/wMhCQAxOAgE/wEFBv8DBQQIBAwC/wED/wEVAyEJADE4BP8CBQb/BAIE/wEMAv8BA/8BEwMpCQAxRgT/AgUG/wQDBP8BEQL/AQP/ARMDKQkAMUYE/wIFEAb/ARD/ARMC/wQD/wMpCQAxgQT/AgUQBv8BEA8FAwL/AwP/AgL/AQkAMUQE/wIFEAb/ARAHBQMC/wMD/wMINgAxIAT/AgUQBv8BDwcFA/8BAv8CA/8DBAh9ADBEBP8CBQ8G/wEPBwYD/wEC/wED/wQE/wEINQAvIAQMBAUPBv8BDwcGA/8IEQT/AQg0AC4gBAwEBQ8G/wEPBwYD/wcVAgT/Agg0AC0gBAz/AQUPBv8BDwcGFQP/BhUCDAT/Agh8ACwfDP8CEw8Q/wEPBwYFA/8GEwIM/wEE/wEIM0AAKx8EDP8BEwcQ/wEPBwYFA/8GBQIRDAT/AQgzGgArHwz/AhUHEP8BDwcGBQP/BRUFAhH/AQwECBg9ACsfDP8CFQcQ/wEPBxAFA/8EFRMFAhH/AQz/AQQYFgArHwz/AhUHEP8BB/8BDwUD/wQVEwUC/wIM/wEEGGAAKx8RDBEDBw8QBwsHBQP/BBP/AQUC/wIR/wEEGEAAKw2CDBEDBw//AQcLBwUVA/8CFQX/AgMC/wER/wEEAiQAKw0YDBEDBw//AQcLBwYFA/8CEwX/AgMC/wMEAiQAKw0YDAIDB/8BDwcLBwYFA/8CBf8DAwL/AwQCJAAsNgQCAwf/AwsHBgUD/wIF/wMDAv8DBAImAC02BAMH/wMLBwYFFQP/AQX/AwMC/wMEAiYALioCB/8DCwcGBRMDFQX/AwMC/wMEAiYALjl0B/8DC/8BBgX/ARUF/wQDAv8DBAIwAC9zB/8DC/8BBgX/ARMF/wMGAwL/AwwCMAAsDgAEZAf/AQv/AQYF/wYGFQL/AwwCMAArazEpdSA5RRgHC/8BDwX/BgYTAv8DDAJBACtvMQb/AgX/AREEBgsHBgX/AwYFBhMC/wMRAmoALB0FBv8DAgQCAwYF/wQGBQYFAv8DEQJBAC0JQgb/AgIEAv8CAwX/Awb/AgUDAv8EHQAvaQYFAgQC/wID/wEF/wIG/wIFAwL/BB0AMSYYBAL/AwP/AQUG/wEPBgUD/wEC/wMdADMzBAL/AgP/Agb/AQf/AQUC/wUdADQxAv8CA/8BAgYH/wELFCU1AhEC/wEdADU9QgP/AwYL/wMUGgABezUCcAA3LQsTAwYL/wMU/wFeAAMJADlRZRAL/wMjFP8BPgA+UFgUC/8BIxT/Aj8kAD4BLlw+FP8CIwdjAEJfFD8LJWIAQ10l/wEA/wBW" },
@@ -24,6 +25,7 @@ return { size = 72, sheet = "uiact0", pics = {
   fFollow = { w = 72, h = 72, f = "r", p = "AAAAAP///gK1trf9x8jK+/bqtPuVl5j9p6ip/IeIiv11dnf81NXW/PzyuvdmZ2j9//+xA39/fwL/+8H/qqqqBFZVVQW9vb0I8+ewLOXm5v1WV1j8//9/Ajs7OwX37LWO9PX2/Z2eoP24u7srvsDB/sXHyGrFxcYyx8jJuMbHyMj367NM9+y1ayUpMP0vMzv+SUtN/GhoacyBgoPLwsXET8TGx5HV19iO/7+/BPPnrBf47rao+O+3w/rxudIZHyf9Kiwwkjc8Qv1LR0sXWl5j/l1gYv1gX17/ZWdoaXV5eT53dnfMiYqKdL2+wPy/wMLQ/39/AvXYlgrl5eIy/Pe9lAcHByEcHBwJAFVVAwD//wEuLi43KSwxXDExNE46PT1gLjI42k1NTV9QUFA8WFtbVFhYWHlTU1OeXF5euFhYWdZgXFV3YFtgMmZmZgppaWkpampqSmFiYpNtbW+sc3N2YXNzdYd6fHyifX2BNX+Ag9R/gIH/hXxs/4OHh0KGhoibmZmZBZOVl52QkZHPjaqqCZ6gooGfoKH8o5qC/6usr6u4vLxBury8ZLW2ubu9vr/Wvb7By7zAvEm8wcEyv8HBodHCjdbPw53xzMzMBdTU1AbS0tRnz9LSqtHT09fc3eC4/wAAAf8A/wHlzJkK5dilFOHh8BH68LQzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", d = "AP8A/wD/AKM4HXUCAEI3XAb/AQgmAQA/PycGCgYlBxVBAD4dFBwaCCQyNElCADo/eB52FBn/ATQwJCP/AUYAOXQAASoZChn/ARQEAzIwIzEAOwIHBgoZCgP/AgYkMQA7HiAI/wEE/wED/wEHGgY6ADsdCgQDBAP/AQdmGmNbADoQKhT/AgoDB/8BBv8BYFMAOh53FP8BChwDBwYaBGIAOx0KFAoEAwf/AQYHChkqADkSHxQK/wEcAwcG/wEIOij/AWkAOCgK/wIEAwf/AQb/ASc4ADpkKQr/AQQcAwcGCP8BWhEAOhsgCgT/AQMH/wEGCAlYADsdBAoEA/8BBwYI/wE5VAA6Eh8KBP8BAwf/AQYICVkAO24ECgQD/wEHBgj/AQlVADspBP8BA/8BBxoIXQlXEQA6GyAEOwP/AQcGCAkMNwA7agT/AQP/AQcaCAn/ASZSADMSKR8bAAMQcAQD/wEH/wEGCAkMVhcAM28gCgT/AR0AARs8BAP/AQcGCAn/AQxMADQeBP8DCv8BHwMEAwf/AQYICQxPMwA1GwQcCAYHAwT/AQMHBggJDBVNADcCBwk1DP8BFQgDBwYIDP8BUEsAOCcMNQz/ARUMBv8BCAkMFU4zADlRDP8BFSU2CP8CCQwVSgA8JhUlNgn/AwgJRQA7fEByFQwJ/wMIBAZHADoiBQ8LZwz/AgkGAwQGSAA4Ey8PCwX/Al4MCQYD/wEEawA4IQv/AQX/Aw9xOQP/AjsEbQA3IgsF/wQPLgJ9bAQDBApoADYYCwX/BA8tPgACGwQKHGUANhgPBf8DCw8YAAUePF8ANXstDwX/Aw8vIQA9LC4PBf8CDwsiPgA9Ey8PBf8BC/8BLRMAPhML/wEFCw8uIQA/Ewv/AQUPCyIAQBML/wMYLABAEwsPBRgsAEETC/8BGBMAQiEFQBMAQxMYfgBFEwD/AP8A/wCm" },
   fHover = { w = 72, h = 72, f = "r", p = "AAAAAH2Bhf14fYH8g4eL/XR4e/x+fn4E////AVVVVQOqqqoDZWlt/VZYW/Y+Pj4EkpWW/rS3uf7n2HL7Z2doCHV4fCynqaz+xsjJ+///AAFzeHxMcnZ5z3l9gc/ZyW/3//9/AggKDC4kJihve32Bb6qqVQNHS07zFxkbT4GEiNg1Nzn9Oz5Cz0RHSrpdYWT88+Ny/zc5PJQvMzaqNTc5zHZ6fnF0eXyQdHh9sXd6gUh5fYGVeX2BooOFibqbnqD+1tfZ/uXUb9EVFRc0W15h/2dqbrB9goU2fYGFUn6Cho59goaxfYCHyYqIeP6opIj/9eaD//X19v8PDxFBAAD/ASMmKIE/P38ESk1PNkNFR3xRVVhNVFNS0XJdHIx/fwACeHiGFHt9gjV5hYUWfYGFdIWHii+ChYlhg4aKjZmWev2eoaP9qqyus7+/fwTQuGgL3M1xMdrJaUrayWpt0tJYCP8AAAH/f38C4M96/+rbgvwAAFUDAAC/BB4eLREfIyx5AFVVAwB/fwIA//8BJQkAGz4pAD0sLDcXJykqxy0uL/8kJEgHMjIyYDk5QR89P0D/P0VFLD5AQ2pPLwAQSUtPwVVVAANfX18oWFtdYlVWWa5XV2AdXV9jflxcixZcYGLHVapVA1WqqgNzXAALeGUjTnZpRClhZGiYjng0oZR/NdKIiHcPhYWFF5GRkQeWnJwnkZSY36pVqgOljSWrs5000rGfTPu9q1Luv6p/GL+/PwS7tI7/vb/C/M+/XxDDsE5EyLdevMC2fP/fz28Q3s53hNPFaKTaynfJwMDAJcDCw8H/qlUD4M9mtunWY1/g0Gd+49Rqi+TVbKX042wv7OzsDu3u7/z//1UD///MCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", d = "AP8A/wCQWJMAL1ZYABWeMp8ALZslmlQAE50l/wEYLAArFVAP/wEyjwARnCUPGAQCHAApEQX/ATsYDzJVAA97iA//ATsD/wEELgYAJgYWBf8COxglVwAQb4cFA/8DBBcRACQGFgMF/wIKUJUAE2ALAgP/AgIDLAAjKwMF/wMDKwAVHx4DAgP/AQL/ARwAISoDBf8DAxaBABYaIgUCA/8CBC4GAB4qAgX/BQYAGAEnCgQD/wIEFxEAHCkDBf8EAxEAGxsLAgP/AgIDFQAaFQMF/wQDFQAdHx4DAgP/AgIcABgRAwX/BAMVAB8aIgUCA/8CBC4QABURA/8BBf8DAikAIQEnCgQD/wIEFxEAEwYXAwX/AwIqACQbCwID/wICAywAEYMXAgX/AwIrACYfHgMCBf8BA/8BHAAQKwIF/wMCFgYAJxoiBQIFA/8BBC0IAA0qAgX/AwIXBgApAScKAgMFAwQXEQALKQIF/wMD/wERACxBCwID/wICAxUACRUCAwX/AgMCEQAuHx4DAgX/AQP/ARwABxUD/wEF/wIDAhUAMBoiBQIFA/8BBC0QAARKAgP/AgUDBCkAMgEnCgIFA/8BBDp1AAGghBcD/wQELQA1QQsCA/8DhZgT/wEOBAUD/wEELgA3Hx4DAgUNE/8CDv8CDQUEOQA5GiIFBDH/AY4SDv8BEv8BBBdLADhpAAFuIQQ+/wESDQQDDTAEEAA6bSP/AQ2hPjAkCwoFDSAAO3hSFgUOExI0HiQwUSAQADlEDRMwCgIN/wISMf8BEgUWLAA3lwMSDgQCBf8BAwQSEw4ECgUCHAA2Ug5RBAMC/wEFCv8BBf8CCv8BBQMELQA0cg4TBAMC/wQeaCELBf8BA/8CBDoGADJFExIFAv8DAwUL/wIoCgID/wMEAkoAMUMEAv8FAw0EAv8BKBskBAP/AwL/ARwAMEwEAv8EAxMOAgU0GwABGkYC/wED/wICBDgALjcEAv8EBQQOEgUKKAADASMDBAP/AwQvBgArNwQC/wMEAwoNAgULIR8ABSYFBAP/AQL/AQQgEQApNgT/AQL/BAs0CiQL/wFEAAcbJAQCAwIDBP8BHAAnSwT/AQL/AwR0ZyFsIShqAAkaCwQCAwL/AgQ4ACVJIAQC/wMENQACGjP/AQAMASMCBAMC/wIEL0kAIzkEAv8DBDUAFCYFBAL/AwQgNgAhOQQC/wMEFl8AFRsKBAL/AwT/AU4AHzgEAv8DBAVrABczCwT/AQL/AgT/AU8AHUwEAv8DBAVDABkBIwIEAgQCBP8BL4IAGjcE/wEC/wIEA0UAHCYFBAIE/wMgTQAYNgT/AQL/AgT/AXMAHhsKBP8GTgAWTQT/AQL/AgT/AXYAID8LBP8GTwAUdzoEAv8DBH4AIgFwBP8FDS+LABGjljwDAgQCBDUAJAEmBQT/AwKNMlUAEJE9D5IEAwQWAQAmGwoNBAI8Dz0YVAAPR4kP/wEYPBZmACg/CwQNGA//AVYAEWWAGD0YfQAqAUZbXP8BVwATAUeKkAAsAX9blAAWZAAvfAD/AP8AkQ==" },
   fPlow = { w = 72, h = 72, f = "r", p = "AAAAALK2pf6mqpj+fX59A////wJ1eWv9lJeN+73Bsf2ssJ79VldY8qmpqQTV1tf9VFRUBby8ugfDxrf9Z2xZ+rO2p82DiHT7aWpq/cnKy/WytqiQV1dWMVNVVcuIior+pKam/a+zo0c/Pz4FSUpLjX9/PwR8gmz7s7anLlZWV01obFhqxsbIr36AgP+EiXfMtLeobbK2pqrHyMmJyMnHx0lLSw5ERkdKU1RUj2RkZAx2empry8vLWUVHR/Jtcl7+f/9/Ao2SfP6Ul4zanaGP+77BsU8zNS74Tk5QaUlKS9Rma1dYdntmJHN4ZIh+g26se4Br2JiYmAmyt5gLyMnKdNbVzS3S1cyM4+PhJv//AAH//38CIiMlk01NTTROVT4oWFlYd1FRU7JbYkw6XmBh/1WqVQN4eFUHeHtmUHl9aK93e2fYfYJsTHuBbG5/v38EhYeHo5WVaQaMkX2ylpaQLZqxmguqqlUDrKyWDKWomt2nq6OQv79/BLTErhG+wrTcv8DA/erq6h7i4uRZ+Pj4JAAAACwPHgARERMTWhseFf8AfwACAP8AASoqAAYjJh2tIiIiFiwsLDQhJSVEKywuwTw8PEQ1NTWBOzs9rzw8QEM4QiUbSEg2HElNP/1KTka/Xl9g/1xgTE1fYlzsXWNjKWZmMwVmbFkoam5ahGJmWNZhYWEibG9pm250Xi5uc11fbXJca251XblsclzHe4FtjH+qfwaIi35fgIJ+f4GCermIi4ZfgYGD1IySfseZnI9QmJiabZCQkI+Xl5e4n6Gh/r+fnwimqppCpqamuayuodursp9Dq7Cda62xnqK/v8C5vr/A/77DtGe/w7WIvsDBjqr/qgPMzJkFz8+/EMXHu3zFx7ucwMS2v9jc1UPY2tFq0NPIrtvb4iTX4dca3eDaY//a2gfh5d1F//+qAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", d = "AP8A/wD/AP8At2SsQp8LADVfNSUABwWuQigP/wMaADNSPAkPAlkAA0OoqQ//AgL/AQkCCBUAMDpTPRL/ATQC/wE1p0IoD/8BCAL/BxEALQRPUAYeBv8CMgkDAg//AQL/DBoAKj4AATseBv8BEgf/AQP/AgL/CwkD/wIJCB8AIV8OAAhTBzQC/w8D/wQJAv8BCBFbAB0EUpsIEQAFqy6lYAgC/wwJA/8DCQL/Bg8VABs6Oz0eAwgCHwABQaSmAg8IAv8LA/8EAv8MGgAXBE9QBh4G/wEyAv8BEf8BCP8BAv8BCQL/CAkD/wMJAv8PEQAWLVEG/wMSMgcD/wEC/wEJAv8JERWAAwL/FRoAFSEe/wEHAwL/DyYlHwACAT0C/xURABOjNRUC/w8RFRo/AASJAAFIBwL/FR8AD0GeJgL/AwkDCQL/BgkD/wEJmgALIQMC/xMPFQANTiQHAv8CA/8BCf8CAv8EA/8ECQL/AR8ACyQC/xMIEQ4ADYcGBwIDCf8CAv8CA/8ECQL/BAgRPwAKSwcC/xMIHwAMDlcGBwIDAv8BA/8FAv8JDyUACzwC/xMPFQABBf8CAAg6EjISCQP/BAkC/w4fAApLAwL/EwNc/wGYYBoACHoeNAP/AgL/EQgmAAskCAL/DwMCBzYQEv8BAhUACXZRAv8WHwAKLQL/CwgC/wEHdzYTGQYQEv8BCSYACnUSAv8UCBUACkg0CAL/BQgC/wERNUkYGQpoLxgMBzASAwIOAAoWBwgC/xQOAAqPCAL/AQj/AQIRJYIYMwtlLwcUE2wKBxQHhlcVPgALfwL/FAgaAAqICAIRFYwHkwABZwoCFEEqExkMLm0KB2FdAA4BJAL/Ew8mAAqDMxmSAAFGEwgRrRwGAhRiKkwZDC4BChgCFQUADTkDAv8UPwAKcwYIFQEXIxQiAAErBgIUYip5GQxjLAoYGS0ADWskAv8TCBoAChYKBwwnAAEXIwwiAAErE2EUBSBMGQJYFgr/ASAADi0C/xMRGgALFgoHDCcAARcjDCIAASsTnQIOIAr/ASAAARZ8AA8bBwL/DyYkGFUADRYKBwxAAAEXIwycAAErE/8BFgABIP8BABQ8Av8LETMHiwABRhMUIgANFgoHDEANFwYTFgABSTcpABVWAAGEAv8IAweNAAFwIwIlATgYDCIADRYKGAYNLEo3KQAbZgcC/wMDB5BbOAcCH28KlAwuAQoYDCIADRYXHAAaWR8a/wGZGpYzAv8BJVh7B5eVchMCFEN0ChkMQAEKGAwiACk7EgYe/wMG/wEDXQABeBIUKAABHBMCFEMqChkMLgEXGAwnBAAnOTAQ/wYHCKAAARcjFCgAARwTAhSqcQoZDGMpFwb/AQ0AJ34Q/wUwEBICDCcAARcGDCgAARwTAgxkKgoHBgABgUocAChOEAb/BTASAwcMJwABFwYMKAABHBMZjgABIC8cAC05hSH/BS2KNhgMJwABOAYCVQABKwocAAIEADhuLwcUkSkXChwAAhYAPUcK/wEcAAENICwAQUc3KQD/AP8A/wD/ALc=" },
+  fLaser = { w = 72, h = 72, f = "r", p = "AAAAAGZoav63uLf+yMfG/fJLMvqoqKf+c3V3/tfY1/2Vl5b+MzU1/VNVVv5ISkv+h4mI/f0AAAH///8Bf35/BP5VVARVVVUF60oxLujo6P7tSjJR70oxse9LMtApKiz7qqqqA7+/vwa+wL7+xbm3/O5LMXPvSjGPvz8/BO1HMRP1yK36OTk5CT1AQf9dYGL+Zmlq08PHxqb/fwAC/9i4/jw+QPx/AAACdXh5RtxHLg/2Uzr+8qeP9zAxMcdqamoGfH6B9Z6hov+qVQADqZqZ/cTGxCjFx8VFxsnGbsjIx4rwPzEJ+VQzD+pqV/72f3YG/7+/BPjSsmkcHR/+KysrDikqK20lJieXKSkpqlVYWc1cXmL/ZGRoKGVobEZkZmh0ZGdpq3d6fSl2d3vefoGE/4qMjDiCg4Npm5ubDZSUk7OqVVUDsaupLr/BwP3Cv7+UysrKCcbFxNHV1dUO6lxI//9mMwX/qqoD98qsh////y4PDQ91Dw8PhQ0PD6QLDA3/AAD/ARUVFQwYGx5VGRoc0R0fIfkgJSA3MS4xSCYpLcsxODgkMzMzRTMwM2Q1NzmFMDAwpz5CRsQ/f38ERERED0lLSXpHR0eSRkhIolNTUz1PUlKRXl5kK1xdYK5jZmiadnd7r3+Af/9///8CjY2NCZqal1m/f38EoaCembCin/+yr69dqqiodqSmpLWio6TZur6+Q7Kysoa8vbzOvszPW6r//wPIAAAO1H9/BtWRif/coJj/wru7vsTAvr/c3tyO0NHQz9/g3//f5ub+6TYgL+w7JGPuPiT/8VA1JuxZQrTyblFR7WlQaOxhR4v/fz8E8YJoJ+WLf//znH8s/5mZBeWflv/zrZNF97ma+PnLq9391LWd+NOzo+Pf3///4cD/7OzsDuPo4y7n6emM9/DTI/f3968AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", d = "AP8A/wD/AA8gAEYTBSAAQzoTAAEFHQBDIAUd/wEFPABDFQUeF4oARBUFnT7/AZmUAEKfpCj/ASGaAEJbqCH/ASg+AEGVLqMuIShbAD8VFwU7LS4oIawAPRMWBf8BLQWbpqWiFhMAOiweBf8DHjoAAg4eFwUgADgVFwX/AhYTAAQRBRUWBTkANRMXBf8CFxUABxb/AQABHToAMxMWBf8DHTkACBMFEwAjXP8BAA4sHQX/Ax4TAAsVIAAhqq0IBDgPAAsVFwX/AhYTAC5XkBT/AQY0HI+pAAgTFgX/AhcVAC83CBQI/wEGNP8BHI5XAAUTHgX/Ax4sAC83FAj/AwaABv8BBFQAAyAdBf8DFhMAMDYECP8BFAj/AQMGAxwECIgAARUXBf8CFxUAMDUmBP8CCBT/AQgEAwT/AQiTHBYF/wIXHQAwGjgE/wQIFP8BCP8BAwQIBJ4tBf8CHiwAMDcE/wYIFP8BCP8BHP8BoVgF/wEtmJcAMDZWBP8FA/8BBAiSCP8CO5YF/wE7ISYAAYsALTUmBP8CUwQbA/8EBP8DCC4FWI0I/wEEUgArT6uRAwQbUwQbA/8HBP8CCP8BjBwIBP8Bp1QAKkcDFAT/ARv/AgP/Bgb/AQP/AwQI/wEDBP8CCFYQACg2DQME/wEb/wED/wYG/wUD/wIECBwE/wIIBFIAJjUmBAkDBP8BA/8HBv8DCf8CBv8CAwT/BQiBACRVOAT/Ag0DBP8BA/8GBv8CCf8CDf8CCf8BBv8BA/8BBP8BCBSCACMahwQD/wEECTIIBP8BAwn/AQMG/wIyCf8BDf8BB/8Ceg0J/wEG/wIcCP8BfQAjhQQD/wMGMQgEBgcCBwb/Agn/Ag3/AQf/AQL/Agf/AQ0J/wIG/wF/fAAjhgQD/wQHBjIC/wMHDQn/Aw0HAv8BC/8DAgcN/wEJUE0AJYMEA/8EDQcNAv8FBwkN/wEHAiQL/wEM/wILAv8BJSsAJ1AbA/8CBv8CAgcC/wQHAv8BBwIkC/8DDAsMc3JxQAAoTgP/AQb/BAcL/wFFAv8DBwv/Agz/Awv/AUR0ACxGCQb/Awn/AQ0LDP8BAv8DByQjDP8EC0kAAhL/AQApcG4HBv8BCf8CDf8BAgojCwL/AwcMCiMpIykKAkYALGkKDA0J/wEN/wEH/wECDBgjAv8FCv8EGAyEJk4rACpoGAsN/wEH/wEC/wELDBj/ASQC/wMHRGZsCv8BCw0J/wENSxAAKWM/ZQsHAv8BC/8BDAr/ARgKAv8ESwACGAwHCwz/AQIxSgAqX2AYC/8CDAr/BD8KAv8DB3lDDAcC/wEkCgxNACsBXl1tDP8BCv8GQncC/wMHAkwHAv8BKQpCADBDCv8CGAr/AS9qAAEQJQL/AwdFAgf/ASlBADJBLxgK/wFrAAISAAF1Av8DB/8CTDErADUiZ0AABGJkCwL/AQcC/wIHKwA+AS8HAv8DSXYAP0olAv8CJUcAQUgHAv8BSBIAQjAleBIARTAA/wD/AP8ABQ==" },
 }, atlas = {
   wAam = { 2, 2 },
   wAam_g = { 78, 2 },
@@ -43,6 +45,7 @@ return { size = 72, sheet = "uiact0", pics = {
   fFollow = { 230, 154 },
   fHover = { 306, 154 },
   fPlow = { 382, 154 },
+  fLaser = { 2, 2, "uiact1" },
 } }
 ]]></ProtectedString>
       </Properties>
@@ -336,6 +339,49 @@ AirDefs.W = {
 --   苏-57（101KS-U）、苏-35S、歼-20 / 歼-35 / 歼-16（光电分布孔径 / 告警，估）
 AirDefs.MAWS = { ka52 = true, mi28 = true, ah64e = true, tiger = true, z10 = true, f35 = true, f22 = true, su57 = true, su35 = true,
   j20 = true, j35 = true, j16 = true }
+-- 激光制导照战雷（12-04，用户「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」）：
+--   mode：salh 半主动激光（弹头上的导引头看照射器打在目标上的光斑）/ beam 驾束（弹尾的接收器跟着发射机的光束，弹自己不看目标）
+--   loal：没看见光斑也能发射——先按惯性飞向发射那一刻的瞄准点（越飞越偏），飞行中看见光斑再转成跟踪；没有 loal 的要导引头先截获光斑才给发射
+--   fov：导引头的视场半角（度，相对弹轴 / 炸弹的速度方向；导引头不扫描，没截获之前只看正前方这一个圆锥）
+--   gim：截获以后导引头跟着光斑转，最多转到偏弹轴多少度（云台限位；没写就是 fov——宝石路的导引头装在风标上、不带云台）
+--   rng：照射器和弹离目标一样远时，最远多远看得见光斑（米）；照射器离得更远光斑更暗，看得见的距离按反比缩短，不低于 min（米）
+--   查到的（战雷论坛「Laser Spot Tracking mechanics」，玩家实测 + 解包数值）：
+--     宝石路（GBU-12 / 24）最远截获 3657 米（12000 英尺），俄制激光炸弹 4 公里，国产 6 公里；照射器越远截获越晚——10 公里外照射约 1 公里才截获，
+--       再远趋近 610 米（2000 英尺）；游戏里导引头不扫描；GBU-24 视场 30°（按战雷红外导引头同一个参数的写法是全角，半角 15°；
+--       真的宝石路 II 是 ±16°，F-16C 手册）。GBU-12、雷石-2 在战雷里的视场没查到单独的数：按同一套宝石路导引头用 15°（估）
+--     「按反比缩短」是照那个帖子里的曲线拟的（估：3657 米照射 → 3657 米，10 公里照射 → 约 1.3 公里，保底 610 米）
+--   没查到战雷数值的（估）：导弹导引头的视场 ±30°、截获距离（地狱火 8 公里、AKD-10 7 公里、Kh-29L 10 公里——各自的最大射程，
+--     本游戏里导弹飞不了那么远，这一条实际卡不到）；跟踪时的限位 ±45°（地狱火导引头的云台约 ±30°，弹拉过载时弹轴比速度方向
+--     还多偏十几度——这里的弹没有单独的弹体轴、角度是对着速度方向量的，所以放到 45°）
+--   战雷里的规则（论坛实测）：激光弹只认发射机自己的照射（没有伙伴照射）；地狱火截获过光斑以后丢了（关激光、被挡、烟幕）就按弹道掉下去，
+--     不会再找、也不回惯性；没有惯性段的（Kh-25ML / Kh-29L 这类）要先看见光斑才给发射，光斑要打在地面 / 目标上（对着天不行）；
+--     驾束弹（旋风）不受目标处烟幕影响，同样触发对方的激光告警
+AirDefs.LASER = {
+  agm114 = { mode = "salh", loal = true, fov = 30, gim = 45, rng = 8000 },
+  akd10 = { mode = "salh", loal = true, fov = 30, gim = 45, rng = 7000 },
+  kh29 = { mode = "salh", fov = 30, gim = 45, rng = 10000 },
+  gbu12 = { mode = "salh", bomb = true, fov = 15, rng = 3657, min = 610 },
+  lt2 = { mode = "salh", bomb = true, fov = 15, rng = 6000, min = 610 },
+  vikhr = { mode = "beam" },
+}
+-- 照射器离光斑 dLtd 格时，导引头最远多远（格）看得见这个光斑
+function AirDefs.laserAcq(L, dLtd)
+  local M = AirDefs.M or 2.8
+  local rng = (L.rng or 8000) * M
+  local r = rng * rng / math.max(dLtd or 0, 1)
+  return math.clamp(r, (L.min or 0) * M, rng)
+end
+-- 导引头在 pos、朝 axis 看，看不看得见 sp 处的光斑（照射器离光斑 dLtd 格）：视场、距离（烟幕、遮挡调用方另查）
+--   trk：已经截获、正跟着（角度按云台限位 gim 卡；没截获按视场 fov）
+function AirDefs.laserSees(L, pos, axis, sp, dLtd, trk)
+  local to = sp - pos
+  local dist = to.Magnitude
+  if dist < 1 then return true end
+  if axis.Magnitude < 1e-3 then return false end
+  local lim = (trk and L.gim) or L.fov or 30
+  if axis.Unit:Dot(to / dist) < math.cos(math.rad(lim)) then return false end
+  return dist <= AirDefs.laserAcq(L, dLtd)
+end
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
@@ -2057,8 +2103,8 @@ return {
     tow2 = { w = 92, h = 40, f = "r", p = "09LUIKKkmd0dHRcZra6omaaTLP+wsK0g1dC8kiYoHF1ZWln1XFIj8Yx4If/p3aL/ycrL9C0vI6syNDbOSDsYb2lpZF6vqW79xL+V/zs8QP8+QS5ePUAtv0NDMi5OQRd5REY0ilVVRA9/gYX9vr/C/LzAuD2+wr5+wa8//8W6ZfvDw74zycvGXsrLxbqGiXD9cnVZ/mVoS/00NiX8Rkgx/lJVOf6Pknv+lJeD+3h7Yv4nKRz9WFtC/n2BZv0jJBtRXmFG/ba4rf0mKB1uPkEr/qWnlv62tq5RuLq1sCstI/3Ht1H/1sdq/jAyJajVyYX/ISEaNygpHocrLSCPxsfEcRwbFylkZmn9t6Y6/6yncf+mp5qSoqOUricpJ0yanYvUra6kbqepqfawsqhrwsO8+P///wwcIhkvKysrGTExHvw7OzFMVEga/G1aGPxjYjv/qKmeACcoHgDW1tUA0s68AEdEKwBYWFsASDsYAL3BuwA/QC8AJCUcALi5tQAqLCUA", d = "AP8A/wD/AD9V/wJf/wZYX1j/A1xX/wcAQ1X/Al//BlhfWP8DXFf/CgBAAgI3/wYEBwQH/wMeQP8EIgEBV/8DXwA+Nf8HAjL/Agz/AhMy/wVM/wIjQAFXX18APST/ChI6OiAk/wYqKzUyTA1ABl9VADwk/wpEOjpELyT/CSo1MjIGVf8CADoq/wYk/wMSOjpEJP8IL/8DJAJKBlX/AgA5K/8GKv8DEzw8RCQqJP8GLywl/wIsKwRVBlX/BF//AlxfWFf/CgAkK/8KPP8CRCQq/wMk/wMvLCX/BCQRVf8FX/8CXF9YV/8LVf8XX/8GWgADKv8GJP8CKjz/Aiok/wcvLCX/BglLSUk2/wUdBiEB/wZN/wNXVf8XX/8GWloAAiT/Cjr/AiT/By8sJf8GMSwr/xZI/wMCAgRG/wRF/wQESUtJS0s2/wQEN/8CEVpaAAEs/wkkOf8CJCz/BiX/BCz/AiUxLCok/xkq/xQrKisySkorCVFWViX/Cjn/AiX/DCz/AiUuMSX/Ciz/CS//ByT/Eyw1DQ0cSkIPVlYm/wklOf8CJSb/CyUlJiYpKCn/Ci7/AjH/BiYxJv8UJf8FMQlCQgIbJwNWJv8IMSZDH0MmMSb/DC4uKSf/EzT/Ayj/ESn/CCcULkJCCTtWVin/CVRD/wJULv8NKSgpGQP/AkH/Ak5BTj1BPT1OPQgw/wgz/wYIMz8+/wI//wQOO/8FDjg4JycPT2BgKP8DKf8GBf8CVCgp/wko/wQKGlZeVv8GXlZeXlZeVl7/D2BeYF7/AmD/BFb/BmBPR/8CT2BgAAE0/wMo/wYLBQUpNCj/DhdZWV5W/wZeVl5eVl5WXv8PYF5gXv8CYP8EVv8GYP8GAAIn/woKCwspJ/8KNDQoKBVZWQAzYP8EAAMt/wpSU1NSLVBQJ/8JFlFWXQA8Lf8KUApTUjj/Bif/AztRVv8CAD1BPf8CCDD/BTMQEBgIMzM+/wM/RwMDVv8DAD5WXv8CVl7/BltbWVZe/wVg/wJW/wIAQFZe/wJWXv8GW1tZVl7/BWD/AlYA/wD/AMg=" },
     vulcan = { w = 92, h = 40, f = "r", p = "YU0g5t/RqOzz7NiemC8m9O/t5l6bXTbtwate/u/nzN0eFRkR4dW2oMNlXPrOpIr2gmgpIlcpF/W1o1ntZiMdI04wHat5XysYa1gopeu4WCPo5OMl3MijY6tnUuzOs6dcyaOamVYyIV1bUVEIhxIPFYUsIFmRcjOfnmNEHq+VWWc7MR5vc1kqYoYkHZGliDT+uaZsqzwbD/+EXyNmu2ZfvrqdThq1qpGsw4R+XcOAeq/0yGQX0MF4/62WVv7Fs3X+STcY/rqmaP65p1L+hWgx/n1mNP2ynGL+1MWT/sKsb/6Zg0z+kHYv/XBYKfrn2a/8kXlF/qaKTv7Nuon9dkoQ+Uk6IeanlDv97+S5/rNLQv2YhDD/GRkZCltII/76/P8QIyMjDnpSF/iIWin78urH94RYG/mseEr+18up+/n7/SpIOSDW5ebxL7VSSv3a19pQ8O3pACAcHABbKx4AaFQlAIknIACHbC8A4tWvAM2mowCiXEgA26RmALilaABbUVEA", d = "AP8A4lVgAAJVAFZVVWBV/xsAPFVVSBtVVUhV/xwAN2BgGwIPUBlMCP8CA/8GBf8GUP8DSP8DVf8ZACFdXR8vPz8vLzY2Mv8DDD//Azc3T/8GAgI8PAgIAwVQVf8WW1X/AgAcX18gOD4+OP8CMv8ENi//Djb/Azg3TwgD/wUFUFBS/wZQFUj/AlVbVf8DXFUAGVtbCgI3ODz/AwI3/wQ/PzD/Azg4Mv8JNi8vMjD/Az8/DAw/N/8JT08CCgNUSFVcVVVcXAAWW1sKQwgwTAgITP8DQ/8DPP8CAjf/Aj8wMDgy/wI2L/8DNi82Mv8CODJOTjMH/wIzMwf/BjAwLj8MGRgVXP8DXQAUX18lOD8vMP8MODgy/wU2Ni//Az4v/wMyOD83AgIMDDD/DAczDy9EC/8DGRheXV0AE1hYEzQ1JDX/AzT/DzX/CDT/Ajo9PTk+PhdOMv8EODI4/wIyMjP/Ag8vREQGBkQLCygfXV0AElhYEzo9Oj3/Azn/Ej3/BDn/Bj3/AktLM/8PPkT/AlP/BBxZWQASWloeOjQ7L/8CNjYy/wM4/wMw/xA4/wQyMjZOTkL/BC9CQi//BwYE/wYdWVkAE1hYEwExMTv/BTX/BTQ0Oj3/CTk5PT01O0cBAUf/Aw4OOkX/DjoE/wIjHRBZ/wIAFFZWITFKSjEOMf8aQEo7/wNLSzRLBgY1/wM0/wQ6/wQGHh0QWf8CV1dZABVWVgk0DycBOjT/Bk3/A0r/AkD/CEr/Ak0eIBQtFP8EKVofEv8DDRISDf8GWlpZV1dZWVcAGFhYID8qGD88/wRDPEM8/wIC/wIK/wYW/wQVW/8DXv8EX15dWP8DWlhYWv8IWVcAHFhYIj43OEBAO0s0ND1OPj42Njg4P/8CNwICPP8ECExMCAMFSFX/FltVVQAcX18lOkBLOjQ7SkpA/w9N/wJLSzQ0Lzc8TAgIA/8EBf8EVP8FBRVSSFVbVf8CXFxVABhbWwI3PzZMQzz/AgICN/8CPzAwODgyL/8CPv8DBjr/AjRNTTQGPv8CL/8CBwc/Nz8/N/8FPzc/PwIKBVBVXFxVVV5VABVbWwI8QzBMQ/8IPP8DAjf/Az8w/wI4MjI2L/8CPjk+Pi8vMi8GBjP/DjA4DAwZGBVcXlVcABRWWA8v/xQ+/wQ5/wU+Pi8yOD83AjcMPzD/CzIzMw9OBEQLCxcsKxVdWQASVlYJATQ0OjX/CTT/AzX/EDT/Azo9NAY0M/8OD05EU0T/AlMLFxxZABNWVwY+PTovPi//Azb/ES//AzY2Mv8CNjYvLz4XTjMv/wMzLy8z/wdOBgZE/wQGHFkAE1paBjQ7Ozk5Pj4v/wM2/wIy/wc4/wQw/wI4MjI2L/8FPUs0Qv8CJEL/CzQE/wUjEFdXABNXVxExDjEB/wNH/wYBATv/CzU1OwFHMf8HJg46/w5FSw4OERoQV1lXVwAUV1cRMf8hUf8FQREREwH/Bzv/AgEBExMiEFf/BFlXABVXVxpBIQlRQf8ZUREaEElWV/8DG1dXWP8GVglGCQlY/wRX/wQAGVZWRlZWCUkJCUZJ/wgJCUb/CglWV1dWVlf/A2BXV1j/Blb/BVj/A1cAHlb/IFdXVgAFYAAKVv8DACVWAAJW/xsA/wD0" },
   },
-  ammo = { b30def = "ac30", b30hei = "ac30", b30apt = "ac30", b30heipd = "ac30", b30apds = "ac30", m120 = "kornet", m120f = "kornet", xm578 = "m392", dm43 = "dm33", t10ap = "dm53", br412 = "br412d", br365 = "br412d", br365p = "dm13", o365 = "of412", apfsds69 = "apfsds69", bk18m = "bk18m", bk31 = "bk31", bk5m = "bk5m", bm15 = "bm15", bm22 = "bm22", bm42 = "bm42", bm60 = "bm60", br412d = "br412d", dm12 = "dm12", dm12h = "dm12h", dm13 = "dm13", dm33 = "dm33", dm33l7 = "dm33l7", dm53 = "dm53", dtc10 = "dtc10", he125 = "he125", heat125 = "heat125", jet105 = "jet105", jet120 = "jet120", jet125 = "jet125", m1028 = "m1028", m392 = "m392", m409 = "m409", m456 = "m456", m829a3 = "m829a3", m830 = "m830", m830a1 = "m830a1", m833 = "m833", m900 = "m900", of26 = "of26", of412 = "of412", refleks = "refleks" },
-  w = { bofors40 = "ac35", ac25q = "ac25", ac30fk = "ac30", shq17 = "s57e6", sfk1000 = "s57e6", sadats = "s57e6", saim120 = "s57e6", sqw2 = "s9m31", sfim92 = "s9m31", ac2a42 = "ac30", ac30x2 = "ac30", ataka = "kornet", ag30 = "ac30", pkt = "coax", zpt99 = "ac30", hj73c = "konkurs", hj73c4 = "konkurs", rkt9 = "mlrs", rh202 = "ac25", milan = "konkurs", ac25 = "ac25", ac30 = "ac30", ac30aa = "ac30", ac35 = "ac35", coax = "coax", gau8 = "gau8", gun100 = "gun100", gun73 = "gun73", hmg = "hmg", how155 = "how155", konkurs = "konkurs", kornet = "kornet", kpvt = "kpvt", malyutka = "malyutka", mlrs = "mlrs", s57e6 = "s57e6", s9m31 = "s9m31", tow2 = "tow2", vulcan = "vulcan" },
+  ammo = { apfsds69 = "apfsds69", b30apds = "ac30", b30apt = "ac30", b30def = "ac30", b30hei = "ac30", b30heipd = "ac30", bk18m = "bk18m", bk31 = "bk31", bk5m = "bk5m", bm15 = "bm15", bm22 = "bm22", bm42 = "bm42", bm60 = "bm60", br365 = "br412d", br365p = "dm13", br412 = "br412d", br412d = "br412d", dm12 = "dm12", dm12h = "dm12h", dm13 = "dm13", dm13l44 = "dm33", dm33 = "dm33", dm33l7 = "dm33l7", dm43 = "dm33", dm53 = "dm53", dtc10 = "dtc10", dtw125 = "dtc10", dtw125b = "dtc10", he125 = "he125", heat125 = "heat125", jet105 = "jet105", jet120 = "jet120", jet125 = "jet125", m1028 = "m1028", m120 = "kornet", m120f = "kornet", m392 = "m392", m409 = "m409", m456 = "m456", m735 = "m833", m774 = "m833", m829 = "m829a3", m829a1 = "m829a3", m829a2 = "m829a3", m829a3 = "m829a3", m829a4 = "m829a3", m830 = "m830", m830a1 = "m830a1", m833 = "m833", m900 = "m900", o365 = "of412", of26 = "of26", of412 = "of412", refleks = "refleks", t10ap = "dm53", xm578 = "m392" },
+  w = { ac25 = "ac25", ac25g = "ac25", ac25q = "ac25", ac2a42 = "ac30", ac30 = "ac30", ac30aa = "ac30", ac30fk = "ac30", ac30x2 = "ac30", ac35 = "ac35", ag30 = "ac30", ataka = "kornet", bofors40 = "ac35", coax = "coax", gau8 = "gau8", gun100 = "gun100", gun73 = "gun73", hj73 = "malyutka", hj73c = "malyutka", hj73c4 = "malyutka", hmg = "hmg", how155 = "how155", konkurs = "konkurs", kornet = "kornet", kpvt = "kpvt", m242 = "ac25", m242m919 = "ac25", malyutka = "malyutka", milan = "konkurs", mlrs = "mlrs", pkt = "coax", rh202 = "ac25", rkt9 = "mlrs", s57e6 = "s57e6", s9m31 = "s9m31", sadats = "s57e6", saim120 = "s57e6", sfb10 = "s9m31", sfim92 = "s9m31", sfk1000 = "s57e6", shq17 = "s57e6", sqw2 = "s9m31", tow1 = "tow2", tow2 = "tow2", vulcan = "vulcan", zpt99 = "ac30" },
   tool = { arty = "arty", bino = "bino", ext = "ext", fix = "fix", scout = "scout", smoke = "smoke" },
   fade = { apfsds69 = true, bk5m = true, br412d = true, dm12 = true, dm12h = true, dm13 = true, dm33 = true, dm33l7 = true, dm53 = true, gun73 = true, jet105 = true, jet120 = true, konkurs = true, kornet = true, m1028 = true, m392 = true, m409 = true, m456 = true, m829a3 = true, m830 = true, m830a1 = true, m833 = true, m900 = true, mlrs = true, of412 = true, s57e6 = true, s9m31 = true, tow2 = true },
 }
@@ -2888,9 +2934,11 @@ B.AMMO = {
     vs = { inf = 0.8, light = 1.35, armor = 1.0, fort = 1.3 }, splash = 0.9 },
   jet105 = { cls = "jet", name = "105 金属射流弹", sym = "射流", v0 = 1180, k = 1.0e-4, bs = 900, tr = true, ce = true,
     vs = { inf = 0.8, light = 1.35, armor = 0.95, fort = 1.3 }, splash = 0.9 },
+  -- beam = true：激光驾束（12-04）——制导光束一直指着瞄准线，线上带激光告警的车会响（Armor.lua G.laserLine；战雷论坛实测：
+  --   旋风、9M120-1、炮射导弹都触发激光告警，有线 / 无线电指令的不触发）
   -- 炮射导弹（用户 11-25「全部都做」⑥）：9M119M「反射」——从 125 炮里打出去，激光驾束（这里按炮长瞄准线导引，同 Armor.lua G.atgmStep），
   --   350 米 / 秒、5 公里、串联破甲约 850 毫米；cls atgm：Armor.lua 开火时发导弹，不按炮弹的弹道
-  refleks = { cls = "atgm", name = "9M119M Refleks", sym = "导弹", v0 = 350, k = 0, bs = 900, tr = false, ce = true, range = 5000, turn = 2.2,
+  refleks = { cls = "atgm", beam = true, name = "9M119M Refleks", sym = "导弹", v0 = 350, k = 0, bs = 900, tr = false, ce = true, range = 5000, turn = 2.2,
     vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
   -- 科技树换真模型的几型车（用户 11-25「需要模型自己找」）按真车的弹：
   bm42 = { cls = "ap", name = "3BM42 Mango", sym = "穿甲", v0 = 1715, k = 3.6e-5, bs = 1200, tr = true,      -- T-80U：「芒果」钨合金长杆尾翼稳定脱壳穿甲弹
@@ -2987,9 +3035,9 @@ B.AMMO = {
   b30apds = { cls = "belt", name = "30 mm APDS", belt = { "ubr8", "ubr8", "ubr8", "ubr8", "uor6" }, v0 = 1120, k = 6.5e-5, bs = 1200, tr = true },
   -- 9M120「攻击-T」（BMPT 两侧的发射筒，战雷：4 发、两发之间 0.6 秒、发射俯仰 −5°～+25°）：9M120-1 串联破甲 800 毫米；
   --   9M120-1F 温压（ATGM-HE）：穿深 55 毫米、爆炸半径大，打步兵、工事、轻车
-  m120 = { cls = "atgm", name = "9M120-1", sym = "ATGM", v0 = 500, k = 0, bs = 1500, ce = true, range = 5800, turn = 2.0,
+  m120 = { cls = "atgm", beam = true, name = "9M120-1", sym = "ATGM", v0 = 500, k = 0, bs = 1500, ce = true, range = 5800, turn = 2.0,
     vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
-  m120f = { cls = "atgm", name = "9M120-1F", sym = "ATGM-HE", v0 = 500, k = 0, bs = 1500, range = 5800, turn = 2.0, hef = true,
+  m120f = { cls = "atgm", beam = true, name = "9M120-1F", sym = "ATGM-HE", v0 = 500, k = 0, bs = 1500, range = 5800, turn = 2.0, hef = true,
     vs = { inf = 2.0, light = 1.4, armor = 0.45, fort = 2.2 }, splash = 4.5 },
 }
 -- 每门炮能打的弹（第一个是默认），以及车里炮长控制面板上的弹种键（InteriorScreens 的 gcdp 页）对到哪种弹
@@ -3292,7 +3340,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-04 01:08 effc73b"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-04 02:11 33b5fb4"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -13105,8 +13153,8 @@ add("role.medic.desc", "M4 + 急救包，给身边的队友回血、快速救起
 -- PvE 关卡（Pve.lua、选地图界面）
 -- 第 9～16 关（用户 11-24：「做关卡 越多越逼真越好」）
 -- 作战简报（敌情、任务、友军）：关卡卡片上写、开局时在屏幕上播一遍
-add("air.mouseAimOn", "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（K 切换）", "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (K toggles)")
-add("air.mouseAimOff", "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（K 切换）", "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (K toggles)")
+add("air.mouseAimOn", "操纵方式：鼠标瞄准", "Control mode: mouse aim")
+add("air.mouseAimOff", "操纵方式：键盘", "Control mode: keyboard")
 add("air.ovrOn", "迎角限制已解除：拉满杆机头能仰过 90°（眼镜蛇），松杆飞控拉回；小心过载、失速和尾旋（T 恢复）", "AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)")
 add("air.ovrOnTvc", "迎角限制已解除（推力矢量）：低速一直拉杆能原地翻一圈（库尔比特），踩舵原地甩头；松杆飞控拉回（T 恢复）", "AoA limiter OFF (thrust vectoring): hold aft stick at low speed to flip in place (Kulbit), rudder to snap the nose; release to recover (T restores)")
 add("air.ovrOff", "迎角限制已恢复", "AoA limiter ON")
@@ -13717,11 +13765,11 @@ add("air.notYet", "尚未开战", "Weapons cold")
 add("air.needLock", "未锁定", "No lock")
 add("air.needRadar", "需要雷达锁定（半主动雷达弹要自己的雷达一直照着目标）", "Radar lock required (semi-active radar missiles need your radar on the target)")
 add("air.madDog", "未锁定发射：导弹飞出去自己开导引头找前方的目标", "Fired without lock: the missile turns on its own seeker and searches ahead")
-add("air.helpJet", "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
+add("air.helpJet", "鼠标 飞行方向 · W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
   "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out")
-add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
+add("air.helpJetKb", "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
   "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out")
-add("air.helpHeli", "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+add("air.helpHeli", "鼠标准心 定方向：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
   "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit")
 -- 飞机平显（Fly.lua）：速度、高度框的标题，右侧武器栏的热诱弹；光电吊舱（P）的画面
 add("hud.spd", "速度 km/h", "SPD km/h")
@@ -13743,7 +13791,22 @@ add("eo.point", "吊舱：锁车跟踪", "Pod: point track")
 add("eo.area", "吊舱：地面点跟踪", "Pod: area track")
 add("eo.noPoint", "十字下面没有车：瞄准点定在地面上", "No vehicle under the cross: area track on the ground")
 add("eo.lost", "吊舱跟丢了目标：退回地面点", "Pod lost the track: back to area track")
-add("eo.noLase", "没有激光照射：激光弹会按抛物线掉下去（先用吊舱 P 对准，或者锁定目标）", "No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)")
+add("eo.noLase", "激光照射器未开启", "Laser designator is off")
+-- 激光照射器（12-04，Fly.lua PD.laserSet 一段、服务器 Air.lua fireStore）。用户 12-04「不要有任何的出戏文字表达」：只写状态，不解释
+add("air.laserOn", "激光照射器 开", "Laser designator on")
+add("air.laserOff", "激光照射器 关", "Laser designator off")
+add("air.needBeam", "瞄准线受限", "Sight line limited")
+add("air.needAim", "无目标点", "No target point")
+add("air.needLaser", "导引头未截获激光", "Seeker: no laser spot")
+add("air.needLaserOn", "激光照射器未开启", "Laser designator is off")
+add("air.laserSet", "目标点已设定", "Target point set")
+add("air.laserNow", "开启激光照射", "TURN LASER ON")
+add("air.lsr.iog", "惯性", "IOG")
+add("air.lsr.trk", "跟踪", "TRK")
+add("air.lsr.lost", "丢失", "LOST")
+add("air.lsrOn", "激光 开", "LASER ON")
+add("air.lsrOff", "激光 关", "LASER OFF")
+add("eo.hintLsr", "[{1}] 激光照射器", "[{1}] laser designator")
 add("eo.range", "距离", "RNG")
 add("eo.hint", "[P] 退出吊舱 · 鼠标 转动 · 滚轮 变焦\n[Y] / 右键 锁车 ↔ 地面点 · 中键 标兴趣点\n[Z] 4 / 8 / 16 / 30 倍 · [V] 白热 / 黑热 / 电视\n左键 投放 / 开火 · 飞机自动保持平飞",
   "[P] exit pod · mouse slew · wheel zoom\n[Y] / RMB point ↔ area track · MMB set POI\n[Z] 4 / 8 / 16 / 30× · [V] white-hot / black-hot / TV\nclick release / fire · autopilot holds level")
@@ -13888,7 +13951,7 @@ add("coach.card.jet.1", "Shift 推油门（推满进加力），A / D 在跑道�
 add("coach.card.jet.2", "速度到 {1} km/h 按住 S 抬头离地，起落架会自动收起；W 低头、S 抬头、A / D 滚转，压坡度再拉 S 就转弯", "At {1} km/h hold S to lift off — the gear retracts by itself. W nose down, S nose up, A / D roll; bank and pull S to turn")
 add("coach.card.jet.3", "左键机炮（打机头标记那里），F 导弹（1–6 换挂载，先锁定），X 热诱弹；回去降落：G 放起落架、Ctrl 收油门、机头对着跑道，停稳就补弹修理", "LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them), F missile (1–6 stores, lock first), X flares. To land: G gear down, Ctrl throttle down, point the nose at the runway, stop to rearm and repair")
 add("coach.card.heli.1", "先等旋翼转起来（平显上的转速到 100%）", "Wait for the rotor to spin up (RPM 100% on the HUD)")
-add("coach.card.heli.2", "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）", "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)")
+add("coach.card.heli.2", "按住 W 升、S 降；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）", "Hold W to climb, S to descend; aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)")
 add("coach.card.heli.3", "速度有惯性：不会马上停，准心往上一抬机头后仰刹车。左键机炮，F 火箭 / 导弹，空格下飞机", "It keeps its momentum: aim higher to flare and brake. LMB gun, F rockets / missiles, Space to get out")
 add("coach.card.uav.1", "你端着平板遥控无人机，人还站在原地——当心被打", "You fly the drone from a tablet while standing where you are — stay covered")
 add("coach.card.uav.2", "鼠标管方向，W / S 加速减速，A / D 滚转", "The mouse steers, W / S speed, A / D roll")
@@ -15111,7 +15174,7 @@ add("tech.radar", "雷达", "Radar")
 add("tech.radar.none", "没有对空雷达", "No air-to-air radar")
 add("tech.radar.type", "{1} · {2}", "{1} · {2}")
 add("tech.radar.det", "发现距离 {1} km（真机，对战斗机迎头）· 游戏里搜索 {2} / 锁定 {3} km", "Detection {1} km (real, fighter head-on) · in game: search {2} / lock {3} km")
-add("tech.radar.est", "（估）", " (est.)")
+add("tech.radar.est", "", "")   -- 12-04「不要有任何的出戏文字表达」：界面上不写「估」（数据表里的 est 照旧留着，文档里标）
 add("tech.radar.fov", "方位 ±{1}° · 俯仰 +{2}° / −{3}°", "Azimuth ±{1}° · elevation +{2}° / −{3}°")
 add("tech.radar.bars", "±{1}°×{2} 行", "±{1}° × {2} bar")
 add("tech.radar.far", "（量程 ×{1}）", " (range ×{1})")
@@ -44292,7 +44355,7 @@ VehDefs.W = {
   tow2 = { kind = "atgm", dmg = 900, speed = 784, splash = 4, rate = 2.5, mag = 2, reload = 14, reserve = 5, range = 10500, fx = "msl", turn = 2.4 },
   malyutka = { kind = "atgm", dmg = 600, speed = 336, splash = 3, rate = 1, mag = 1, reload = 25, reserve = 4, range = 8400, fx = "msl", turn = 1.3 },
   konkurs = { kind = "atgm", dmg = 750, speed = 582, splash = 3, rate = 1, mag = 1, reload = 20, reserve = 4, range = 11200, fx = "msl", turn = 1.9 },   -- 9M113「竞技」：208 米 / 秒、4 公里、600 毫米（BMP-2）
-  kornet = { kind = "atgm", dmg = 1000, speed = 840, splash = 4, rate = 2, mag = 2, reload = 18, reserve = 4, range = 15400, fx = "msl", turn = 2.2 },   -- 9M133「短号」：300 米 / 秒、5.5 公里、串联 1100 毫米（BMP-2M 的「海岸」战斗模块四联装）
+  kornet = { kind = "atgm", beam = true, dmg = 1000, speed = 840, splash = 4, rate = 2, mag = 2, reload = 18, reserve = 4, range = 15400, fx = "msl", turn = 2.2 },   -- 9M133「短号」：300 米 / 秒、5.5 公里、串联 1100 毫米（BMP-2M 的「海岸」战斗模块四联装）
   -- 11-27 拆开重叠的版本：M2（1981）的 BGM-71C 改进型陶式（单装药、不串联，约 600 毫米；278 米 / 秒、3750 米；发射箱两枚 + 车里五枚）、
   --   86 式的红箭-73（仿 9M14「婴儿」：约 425 毫米、120 米 / 秒、3 公里，炮上导轨一枚 + 车里四枚）
   tow1 = { kind = "atgm", dmg = 750, speed = 778, splash = 4, rate = 2.5, mag = 2, reload = 14, reserve = 5, range = 10500, fx = "msl", turn = 2.4 },
@@ -50612,9 +50675,13 @@ function Air.init(G)
       e.laseBlocked = hit ~= nil and (hit.Position - p).Magnitude > 20
     end
     if e.laseBlocked then e.lase = nil return end
-    e.lase = { p = p, tgt = tg, t = tn }
+    -- 烟幕（12-04，照战雷：激光穿不过烟幕）：照射器到照射点中间隔着烟团，光斑打不到目标上（smoked）——半主动激光的导引头就没有光斑可看，
+    --   对方的激光告警也不响；驾束弹（旋风）不看光斑、只跟光束，目标那头有烟不碍事（论坛实测），所以这一条报告照样留着
+    local smoked = G.smokeBlocks ~= nil and G.smokeBlocks(o, p) == true
+    if smoked then G.laseSmoked = (G.laseSmoked or 0) + 1 end   -- 测试用
+    e.lase = { p = p, tgt = tg, t = tn, o = o, smoked = smoked }
     -- 被照的车带激光告警：一照上就报（战雷：照射一开告警器就响，不用等导弹飞近）。没报车的 id 时找照射点旁边 14 格以内的敌车
-    if G.lwsPing and tn >= (e.lasePingT or 0) then
+    if G.lwsPing and not smoked and tn >= (e.lasePingT or 0) then
       e.lasePingT = tn + 0.5
       local vt = tg
       if not vt then
@@ -50636,12 +50703,32 @@ function Air.init(G)
     end
     G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = shId, w = wid })
   end
+  -- 返回：照射点、照着的车（没有 nil）、照射器离照射点多远（格）、照射器在哪、光束被烟幕挡在半路（光斑没打到那一点上）
   local function laseOf(s)
     local e = s.byEnt and G.entById[s.byEnt]
     local L = e and e.alive and e.lase
     if not L or now() - L.t > 0.35 then return nil end
-    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then return L.tgt.root.CFrame.Position, L.tgt end
-    return L.p, nil
+    local o = (e.root and e.root.CFrame.Position) or L.o
+    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then
+      local tp = L.tgt.root.CFrame.Position
+      return tp, L.tgt, (tp - o).Magnitude, o, L.smoked == true
+    end
+    return L.p, nil, (L.p - o).Magnitude, o, L.smoked == true
+  end
+  -- 弹上的导引头到光斑中间有没有地形挡着（0.3 秒查一次，一条射线；同 lase 里照射器那一条）
+  local function seekerLos(s, sp)
+    if (s.losT or -1) > s.age then return s.losOk ~= false end
+    s.losT = s.age + 0.3
+    local to = sp - s.pos
+    local hit = workspace:Raycast(s.pos, to, laseRay)
+    s.losOk = not (hit ~= nil and (hit.Position - sp).Magnitude > 20)
+    return s.losOk
+  end
+  -- 激光弹的状态变了告诉客户端（平显上那一行：惯性 IOG / 跟踪 TRK / 丢失；惯性的带上它飞向的那一点，客户端算还有几秒到）
+  local function lsrSet(s, m)
+    if s.lsr == m then return end
+    s.lsr = m
+    if s.id then G.fx({ k = "shotLsr", id = s.id, m = m, p = (m == "iog") and s.iogPt or nil }) end
   end
   G.airLaseOf = laseOf   -- 测试用
   G.airLase = lase       -- 测试用
@@ -50796,15 +50883,51 @@ function Air.init(G)
         end
       end
     end
-    if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
-      local sp, stg = laseOf(s)
-      if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
-      if sp then
-        s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
-      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒（同炸弹），再没有才不修正
-        s.tgt, s.aimPt = nil, nil
+    if w.guide == "laser" then
+      -- 激光弹照战雷（12-04，AirDefs.LASER）：
+      --   半主动激光（地狱火、AKD-10、Kh-29L）：导引头看得见发射机打出的光斑（视场以内、够近、中间没有烟幕）才跟——s.lsr = "trk"；
+      --     没看见光斑就发射的（loal）先按惯性飞向发射时的瞄准点（"iog"，带漂移），飞行中看见光斑转成跟踪；
+      --     跟踪过以后丢了光斑 0.6 秒（关了激光、被山 / 烟幕挡住、光斑出了视场）——"lost"：舵面锁死按弹道掉下去，激光再打开也不会再找
+      --   驾束（旋风）：弹尾的接收器跟着光束——发射机一直照着就一直修；光束断了 0.6 秒以后，弹还在光束里（离光束轴线 3° 以内）才接得回来
+      local LZ = AD.LASER[s.wid or w.id or ""] or AD.LASER.agm114
+      local sp, stg, dLtd, eye, smoked = laseOf(s)
+      if LZ.mode == "beam" then
+        -- 光束到弹中间隔着烟团：弹尾的接收器收不到（目标那头的烟不管）
+        if sp and G.smokeBlocks and G.smokeBlocks(eye, s.pos) then sp, stg = nil, nil end
+        if sp and s.lsr == "lost" then
+          local ax = (sp - eye)
+          local tm = (s.pos - eye)
+          if ax.Magnitude < 1 or tm.Magnitude < 1 or ax.Unit:Dot(tm.Unit) < math.cos(math.rad(3)) then sp, stg = nil, nil end
+        end
+        if sp then
+          s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+          lsrSet(s, "trk")
+        elseif s.age - (s.laseLast or -9) > 0.6 then
+          s.tgt, s.aimPt = nil, nil
+          if s.laseLast then lsrSet(s, "lost") end
+        end
+        s.laseOn = sp ~= nil
+      else
+        local sees = false
+        if sp and not smoked and s.lsr ~= "lost" then
+          local axis = (s.age > 0.6) and dir or (sp - s.pos)   -- 刚离轨那一下弹轴还没稳住：不按视场卡
+          sees = AD.laserSees(LZ, s.pos, axis, sp, dLtd, s.lsr == "trk") and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
+        end
+        if sees then
+          s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+          lsrSet(s, "trk")
+        elseif s.lsr == "trk" then
+          if s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒，再没有就丢了（不再找）
+            s.tgt, s.aimPt = nil, nil
+            lsrSet(s, "lost")
+          end
+        elseif s.lsr == "iog" then
+          s.tgt, s.aimPt = nil, s.iogPt   -- 惯性段：朝发射时记下的那一点飞
+        else
+          s.tgt, s.aimPt = nil, nil
+        end
+        s.laseOn = sees
       end
-      s.laseOn = sp ~= nil
     end
     local t = s.tgt
     if t and t.decoy then t.pos += t.vel * dt t.vel += V(0, -GRAV * 0.4, 0) * dt end
@@ -50939,14 +51062,20 @@ function Air.init(G)
     s.age += dt
     s.vel += V(0, -GRAV, 0) * dt
     s.vel = s.vel * (1 - 0.02 * dt)
-    if s.w.guide == "laser" then   -- 激光制导炸弹（GBU-12、雷石-2）：导引头看得见的照射点才跟（弹速方向 70° 以内），照不到就按抛物线掉
-      local sp = laseOf(s)
-      local dv0 = sp and (sp - s.pos)
-      local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
+    if s.w.guide == "laser" then
+      -- 激光制导炸弹（GBU-12、雷石-2）照战雷（12-04，AirDefs.LASER）：导引头顺着弹的速度方向看、不扫描，光斑进了视场（±15°）、
+      --   而且够近才截获——照射器离目标越远光斑越暗、截获得越晚（3.7 公里照射 3.7 公里截获，10 公里照射只有一公里多，保底 610 米）；
+      --   没截获之前就是一枚普通炸弹（所以要投得准）；截获以后丢了光斑按抛物线掉，光斑回到视场里还能再截获（估：宝石路的导引头不记状态）
+      local LZ = AD.LASER[s.wid or s.w.id or ""] or AD.LASER.gbu12
+      local sp, _, dLtd, _, smoked = laseOf(s)
+      local sees = sp ~= nil and not smoked and s.vel.Magnitude > 1 and AD.laserSees(LZ, s.pos, s.vel, sp, dLtd)
+        and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
       if sees then
         s.aimPt, s.laseLast = sp, s.age
+        lsrSet(s, "trk")
       elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下（漏了一次报告、遮挡判断闪一下）先按上一个照射点飞 0.6 秒，再没有才按抛物线掉
         s.aimPt = nil
+        if s.lsr == "trk" then lsrSet(s, "lost") end
       end
       s.tgt = nil
       s.laseOn = sees
@@ -51115,14 +51244,51 @@ function Air.init(G)
     local S = src(P)
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
     local aimPt = (typeof(aim) == "Vector3" and aim.Magnitude < 1e6) and aim or nil
+    local lsr0, iogPt = nil, nil   -- 激光弹出膛时的状态（trk 已经跟着光斑 / iog 惯性飞向瞄准点）
     -- 吊舱瞄准：卫星 / 惯性制导的打坐标（投的那一刻的瞄准点；给了车就按车那一刻的位置），不追着车跑；
     --   激光弹不带锁的车：飞的时候按发射机的激光照射点（laseOf），一开始就照着的话从那一点开始
     if w.guide == "gps" then
       aimPt = aimPt or (tgt and tgtPos(tgt))
       tgt = nil
     elseif w.guide == "laser" then
+      -- 激光弹照战雷（12-04，AirDefs.LASER）：
+      --   驾束（旋风）：光束得开着（照着一个点）才给发射；
+      --   半主动的导弹：导引头已经看得见光斑（激光开着、光斑在视场里、够近、没有烟幕）——直接跟踪发射；
+      --     看不见：能发射后截获的（地狱火、AKD-10）按惯性飞向客户端报的瞄准点，落点带漂移（战雷里不开激光打出去偏五十到一百米：按发射距离的 1%～2%）；
+      --     不能的（Kh-29L）不给发射；
+      --   激光炸弹：照样投，没截获光斑之前是普通炸弹
+      local LZ = AD.LASER[wid] or AD.LASER.agm114
       local L = e.lase
-      tgt, aimPt = nil, (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      local spot = (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      local lit = spot ~= nil and not L.smoked   -- 光斑真的打在那一点上（没被烟幕挡在半路）
+      local o = e.root.CFrame.Position
+      local function refuse(key)
+        if P and P.pl then
+          G.msg(P.pl, "info", key)
+          G.R.Drive:FireClient(P.pl, { op = "storeFix" })   -- 客户端本地先扣过数：让它按服务器的数重新对一遍
+        end
+        G.laserRefused = (G.laserRefused or 0) + 1   -- 测试用
+      end
+      if LZ.bomb then
+        tgt, aimPt = nil, nil
+      elseif LZ.mode == "beam" then
+        if not spot then refuse("air.needBeam") return end
+        tgt, aimPt, lsr0 = nil, spot, "trk"
+      else
+        local sees = lit and AD.laserSees(LZ, scf.Position, fwd, spot, (spot - o).Magnitude)
+          and not (G.smokeBlocks and G.smokeBlocks(scf.Position, spot))
+        if sees then
+          tgt, aimPt, lsr0 = nil, spot, "trk"
+        elseif LZ.loal and aimPt then
+          local dist = (aimPt - o).Magnitude
+          local a = math.random() * math.pi * 2
+          iogPt = aimPt + V(math.cos(a), 0, math.sin(a)) * dist * (0.01 + math.random() * 0.01)
+          tgt, aimPt, lsr0 = nil, iogPt, "iog"
+        else
+          refuse(LZ.loal and "air.needAim" or "air.needLaser")
+          return
+        end
+      end
     end
     local base = e.vel or V()
     if w.nuke then   -- 「惊雷-1」高超音速战术核导弹（Nuke.lua）：先看这一队能不能发（冷却、开战多久），再按空射弹道导弹的弹道飞
@@ -51154,7 +51320,8 @@ function Air.init(G)
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
         search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
-        team = e.team, wid = wid })
+        team = e.team, wid = wid, iogPt = iogPt, laseLast = (lsr0 == "trk") and 0 or nil })
+      if lsr0 then lsrSet(sh, lsr0) end
       e.nextStore = t + 0.35
       if quiet then
         sh.rwrLate = wid
@@ -51166,7 +51333,7 @@ function Air.init(G)
         local c2 = stationWorld(e, e.def.st[j])
         local tg = (tgt and tgt.alive) and tgt or nil
         G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 30,
-          step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id })
+          step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id, wid = wid })
         spend(e, j)
         G.fx({ k = "storeOff", id = e.id, st = j, w = wid })
       end
@@ -52685,6 +52852,24 @@ function Armor.init(G)
     s.vel += Vector3.new(0, -workspace.Gravity * 0.25, 0) * dt
     return false
   end
+  -- 激光打在一条线上（坦克的激光测距、驾束导弹的制导光束）：线上（旁边 14 格以内）带激光告警的敌车报警。
+  --   12-04 照战雷（论坛实测）：激光测距、照射、驾束制导都触发激光告警（旋风、9M120-1、炮射导弹……）；有线 / 无线电指令的（陶式、竞技、米兰）不触发；
+  --   中间隔着烟幕的照不到（不响）。o 起点、ld 方向（单位向量）、maxD 最远多远（格）、team 自己这一队；返回报了几辆
+  function G.laserLine(o, ld, maxD, team)
+    if not G.lwsPing or not G.kitLwsOf then return 0 end
+    local n = 0
+    for _, v in ipairs(G.vehicles or {}) do
+      if v.alive and v.root and v.def and v.team ~= team and not v.air and G.kitLwsOf(v) then
+        local vp = v.root.CFrame.Position
+        local rel = vp - o
+        local along = rel:Dot(ld)
+        if along > 0 and along < maxD and (rel - ld * along).Magnitude < 14 and not G.smokeBlocks(o, vp) then
+          if G.lwsPing(v, o) then n += 1 end
+        end
+      end
+    end
+    return n
+  end
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
@@ -52696,6 +52881,13 @@ function Armor.init(G)
       local d = e.def
       local mz = VD.muzzle(d, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
       local o, ld = mz.Position, mz.LookVector
+      if s.beam then   -- 驾束导弹（短号、9M120-1、炮射的「反射」）：制导光束一直指着瞄准线，线上的车激光告警响
+        s.lwsT = (s.lwsT or 0) - dt
+        if s.lwsT <= 0 then
+          s.lwsT = 0.5
+          G.laserLine(o, ld, (s.vmax or sp) * (s.life or 12) + 400, e.team)
+        end
+      end
       local along = math.max(0, (s.pos - o):Dot(ld))
       local want = ((o + ld * (along + sp * 0.4)) - s.pos)
       if want.Magnitude > 0.01 then
@@ -52801,7 +52993,7 @@ function Armor.init(G)
       elseif a and a.cls == "atgm" then   -- 炮射导弹（9M119M「反射」，⑥）：从炮口出去，按炮长瞄准线导引（G.atgmStep）
         local vm = a.v0 * BAL.S
         G.launch({ kind = "missile", pos = mz.Position + gdir * 2, vel = gdir * vm * 0.7, w = ww, src = S, ignore = { e.model, P.char },
-          life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0 })
+          life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0, beam = a.beam == true })
       elseif a then
         local v0, drag, gs = BAL.launchArgs(a)
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
@@ -52886,8 +53078,9 @@ function Armor.init(G)
       local lp = (mz * CF(e.atgmSide * 1.2, 0.6, 1.0)).Position
       -- 只有一具发射架、不在炮旁边的（黄鼠狼 1A3 炮塔右边的「米兰」）：VehDefs atgmAt（炮塔系）就是发射口
       if d.atgmAt then lp = (VD.turretCF(d, base, e.ty) * CF(d.atgmAt)).Position end
+      local amB = ww.ammo and BAL.AMMO[ww.ammo]
       G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
-        step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0 })
+        step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true) })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
     elseif w.kind == "rkt" then
       -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
@@ -53016,6 +53209,16 @@ function Armor.init(G)
     if d.op == "state" then sync(P, e, d)
     elseif d.op == "fire" then fire(P, e, d.w, d.dir, d.aim, d)
     elseif d.op == "smoke" then smoke(P, e)
+    elseif d.op == "lrf" then   -- 激光测距打了一下（客户端 Drive.lua laseNow）：瞄准线上带激光告警的敌车报警（没有激光测距机的车不算；一秒最多两次）
+      local t = now()
+      if e.def.lrf ~= false and typeof(d.dir) == "Vector3" and d.dir.Magnitude > 0.5 and t >= (e.lrfT or 0) then
+        e.lrfT = t + 0.5
+        local mz = VD.muzzle(e.def, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
+        local ld = d.dir.Unit
+        if ld:Dot(mz.LookVector) > 0.5 then   -- 和服务器记的炮口方向差不多才认
+          G.lrfPings = (G.lrfPings or 0) + G.laserLine(mz.Position, ld, BAL.MAXR * BAL.S, e.team)   -- 测试用
+        end
+      end
     elseif d.op == "ess" then ess(P, e)
     elseif d.op == "plow" then if G.kitPlow then G.kitPlow(P, e, d.down == true) end   -- 扫雷犁放下 / 升起（Kit.lua）
     elseif d.op == "exit" then unseat(P, e, true) end
@@ -63301,7 +63504,8 @@ function Store.init(G)
     view = { s = { std = true, far = true, max = true } },   -- 视距（用户 11-29）
     -- 直升机按键（用户 11-30「设置里要能调这些」）：Enum.KeyCode 的名字（字母数字，客户端认不得就用默认）
     hkHover = { k = true }, hkUp = { k = true }, hkDown = { k = true }, hkRollL = { k = true }, hkRollR = { k = true }, hkFwd = { k = true },
-    hkBack = { k = true }, hkYawL = { k = true }, hkYawR = { k = true }, hkColUp = { k = true }, hkColDown = { k = true } }
+    hkBack = { k = true }, hkYawL = { k = true }, hkYawR = { k = true }, hkColUp = { k = true }, hkColDown = { k = true },
+    autoLaser = true, akLaser = { k = true } }   -- 激光照射器（12-04）：发射时自动打开、开关键
   local function prefsAttr(P)
     local t = (P.data and P.data.prefs) or P.prefsEarly or {}
     local ok, js = pcall(function() return Http:JSONEncode(t) end)
@@ -71989,6 +72193,8 @@ function M.init(G)
         beep(1320, 0.09, 0.30)
         beep(1760, 0.18, 0.30, 0.10)
       end
+    elseif name == "switch" then   -- 拨开关（激光照射器开 / 关）：一声轻的「嗒」
+      shot({ id = TICK, vol = 0.4, s = { 1.5, 1.6 } })
     elseif name == "damaged" then   -- 自己挨打：金属的「当」+ 一声闷响
       if not realShot("metalHit", 0.85, 0.9) then shot({ id = TICK, vol = 0.9, s = { 0.6, 0.65 } }) end
       shot({ id = EXP, vol = 0.35, s = { 1.5, 1.7 }, reg = { 0.0, 0.25 }, eq = { 6, 0, -10 } })
@@ -82805,6 +83011,10 @@ function Drive.init(G)
       left -= step
       if left <= 0 then break end
     end
+    -- 激光真的打出去了（不是车长估距）：告诉服务器——这条线上带激光告警的敌车会响（12-04 照战雷，Armor.lua "lrf"）
+    if not est and st.d.lrf ~= false and st.em then
+      pcall(function() G.R.Drive:FireServer({ op = "lrf", dir = dir }) end)
+    end
     local multi = #rets > 1
     local m = rets[1] and ((f.lrf == "FIRST") and rets[1] or rets[#rets]) or nil
     if est and m then m = m * (1 + (math.random() * 2 - 1) * (errK or 0.08)) end   -- 车长估的：上下差 8% 以内（火控好的少）
@@ -86944,7 +87154,152 @@ function Fly.init(G)
     end
     return false
   end
+  -- 激光照射器照战雷（12-04，用户「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」；规则、出处见 AirDefs.LASER）：
+  --   · 照射器是个开关（战雷「切换激光照射器」键，这里默认分号 ;，设置里能改）：开着才照、才把照射点报给服务器；原来选着激光弹就自动一直照
+  --   · 设置「发射激光制导武器时自动打开照射器」（战雷同名设置，默认开）：发射 / 投弹那一下自动打开，没有瞄准点的话把瞄准点定在准心对着的地方
+  --     （战雷的「发射后自动稳定瞄准」）。自动打开的：自己的激光弹都没了 1.5 秒以后自动关掉、自动定的瞄准点一起取消（战雷里关不关没查到，估）
+  --   · 照哪：吊舱稳定着的瞄准点 / 跟踪着的车 → 直升机按 Y 锁着的车 → 都没有就跟着准心走（战雷：没有目标点时照射器跟着视线）；
+  --     要打在地面 / 目标上（对着天没有光斑），转角、遮挡、距离照旧管；驾束弹（旋风）的光束是个方向，对着天也行
+  --   · 发射：激光炸弹随时能投（看见光斑之前是普通炸弹）；驾束弹发射时光束自己打开（它是制导通道，不看那个设置）；
+  --     地狱火 / AKD-10：导引头看得见光斑直接跟踪发射，看不见（激光关着）按惯性飞向瞄准点——平显上倒数，快到了提醒开激光；
+  --     Kh-29L 这类没有惯性段的：导引头先截获光斑才给发射（战雷里第一下只是定瞄准点、开激光，再按一下才发射）
+  --   · 固定翼选着激光弹不再自动挑目标（原来自动锁最近的车、自动照；战雷没有）：自己用准心 / 吊舱对准
+  function PD.hasLaser()   -- 这架飞机用得上照射器：挂着激光弹，或者自己的激光弹还在飞
+    for _, wid in ipairs(st.wl or {}) do
+      if PD.laserW(AD.W[wid]) and left(wid) > 0 then return true end
+    end
+    return PD.laserFlying()
+  end
+  function PD.beamNow()   -- 现在用的是驾束弹（选着，或者自己的还在飞）：光束对着天也算
+    local wid = storeW()
+    local LZ = wid and AD.LASER[wid]
+    if LZ and LZ.mode == "beam" then return true end
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.w and AD.LASER[s2.w] and AD.LASER[s2.w].mode == "beam" then return true end
+    end
+    return false
+  end
+  function PD.laserSet(on, auto, quiet)
+    on = on == true
+    if (st.laserOn == true) == on then return end
+    st.laserOn, st.laserAuto, st.laserIdleT = on, on and auto == true, nil
+    if not quiet and G.toast then G.toast(T(on and "air.laserOn" or "air.laserOff"), "info") end
+    if G.airAudioEvent then G.airAudioEvent("switch") end
+  end
+  G.flyLaser = function() return st ~= nil and st.laserOn == true, st ~= nil and st.lasing == true end   -- 动作栏那一格、平显
+  G.flyLaserSet = function(on) if st and st.pilot then PD.laserSet(on, false) end end                     -- 测试 / 手机按钮
+  -- 把瞄准点定在准心对着的地方（不开吊舱也行）：对着车 / 车旁边几格 → 跟着那辆车；对着地面 → 地面点；对着天 → 定不上。定上了返回 true
+  function PD.mark()
+    local em = st.aimEnt
+    if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end
+    if em and em.Parent then
+      local root = em:FindFirstChild("Root")
+      local view = G.views and G.views[em]
+      st.tgp = { p = root and root.Position or st.aimPt, viewP = view and view.cf and view.cf.Position,
+        em = em, id = em:GetAttribute("EntId"), maskT = 0, auto = true }
+      return true
+    elseif st.aimHit and st.aimPt then
+      st.tgp = { p = st.aimPt, maskT = 0, auto = true }
+      return true
+    end
+    return false
+  end
+  -- 照射器现在照着哪（照不到返回 nil）：返回照射点、照着的车的 id
+  function PD.spot(beam)
+    local eye = PD.eye()
+    local function ok(pt, em)
+      local to = pt - eye
+      return to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, pt, em)
+    end
+    local tg = st.tgp
+    if tg then
+      if tg.mask == nil and tg.p and ok(tg.p, tg.em) then return tg.p, tg.id end
+      return nil
+    end
+    local _, sw = storeW()
+    if st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then
+      if ok(st.lock.pos, st.lock.em) then return st.lock.pos, st.lock.id end
+      return nil
+    end
+    if st.aimPt and st.aimHit then
+      if ok(st.aimPt, st.aimEnt) then return st.aimPt, st.aimEnt and st.aimEnt:GetAttribute("EntId") or nil end
+      return nil
+    end
+    if beam and st.aimPt then
+      local to = st.aimPt - eye
+      if to.Magnitude > 1 and (PD.limit(to.Unit)) then return eye + to.Unit * math.min(to.Magnitude, PD.R * 0.98), nil end
+    end
+    return nil
+  end
+  function PD.laseSend(spot, sid)
+    if spot then
+      G.R.Drive:FireServer({ op = "lase", p = spot, id = sid })
+      st.lasing, st.laseSpot = true, spot
+    elseif st.lasing then
+      G.R.Drive:FireServer({ op = "lase" })
+      st.lasing = false
+    end
+  end
+  -- 按下发射 / 投弹键时激光弹这一下怎么办。返回：发不发、惯性段飞向的点（没有 nil）
+  function PD.laserFire(wid)
+    local LZ = AD.LASER[wid] or AD.LASER.agm114
+    local beam = LZ.mode == "beam"
+    local auto = beam or not G.autoLaserOff
+    local marked, turnedOn = false, false
+    if auto and not st.tgp and not (st.lock and st.lock.em) then marked = PD.mark() end
+    if auto and not st.laserOn then
+      PD.laserSet(true, true, true)
+      turnedOn = true
+    end
+    local spot, sid = nil, nil
+    if st.laserOn then spot, sid = PD.spot(beam) end
+    if spot then PD.laseSend(spot, sid) end   -- 这一下就报上去：服务器收到发射的时候光斑已经在了
+    if LZ.bomb then
+      if not st.laserOn and G.toast then G.toast(T("eo.noLase"), "info") end
+      return true
+    end
+    if beam then
+      if not spot then G.toast(T("air.needBeam"), "info") return false end
+      return true
+    end
+    local eye = st.cf.Position
+    local sees = spot ~= nil and AD.laserSees(LZ, eye, st.cf.LookVector, spot, (spot - eye).Magnitude)
+    if LZ.loal then
+      if sees then return true end
+      local pt = (st.tgp and st.tgp.p) or (st.lock and st.lock.pos) or (st.aimHit and st.aimPt) or nil
+      if not pt then G.toast(T("air.needAim"), "info") return false end
+      return true, pt   -- 没开激光：惯性发射（平显那一行写「惯性」和倒数，快到了闪「开启激光照射」）
+    end
+    -- 没有惯性段的（Kh-29L）：导引头先截获光斑
+    if (marked or turnedOn) and spot then G.toast(T("air.laserSet"), "info") return false end   -- 战雷：第一下只是定瞄准点、开激光
+    if sees then return true end
+    G.toast(T(st.laserOn and "air.needLaser" or "air.needLaserOn"), "info")
+    return false
+  end
   G.flyTgp = function() return st and st.tgp, st and st.lasing end   -- 平显（WtFlight.lua）画吊舱瞄准点用
+  -- 平显 / 吊舱页面要的激光那几样：has 用得上照射器、on 开着、lasing 真照着、key 开关键的名字；
+  --   m / tti / wid：自己最先打出去、还在飞的那枚激光弹的状态（iog 惯性 / trk 跟踪 / lost 丢了）、还有几秒到、型号；
+  --   alert：惯性飞着的那枚 5 秒以内就到了、激光还没照上——提醒「打开激光」（战雷：约五秒前提醒）
+  PD.info = {}
+  PD.KEYTXT = { Semicolon = ";", Quote = "'", Comma = ",", Period = ".", LeftBracket = "[", RightBracket = "]", Equals = "=", Minus = "-" }   -- 动作栏那一格上写的键名
+  G.flyLaserInfo = function()
+    local I = PD.info
+    if not st then I.has = false return I end
+    local kc = (G.airKeys and G.airKeys.laser) or Enum.KeyCode.Semicolon
+    I.has, I.on, I.lasing, I.key = PD.hasLaser(), st.laserOn == true, st.lasing == true, PD.KEYTXT[kc.Name] or kc.Name
+    I.m, I.tti, I.wid, I.alert = nil, nil, nil, false
+    local first = nil
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.aw and s2.aw.guide == "laser" and s2.lsr and (not first or (s2.t or 0) < (first.t or 0)) then first = s2 end
+    end
+    if first then
+      local goal = (first.lsr == "iog" and first.lsrP) or (st.tgp and st.tgp.p) or st.laseSpot or first.lsrP
+      I.m, I.wid = first.lsr, first.w
+      if goal and first.p and first.v and first.lsr ~= "lost" then I.tti = (goal - first.p).Magnitude / math.max(first.v.Magnitude, 1) end
+      I.alert = first.lsr == "iog" and not I.lasing and I.tti ~= nil and I.tti <= 5
+    end
+    return I
+  end
   local function pickTarget(w, skip)
     local best, bs = nil, math.huge
     if irAam(w) then   -- 红外空空弹：只截获导引头小圈里的（导引头指哪看哪；没随动雷达、没头盔的要先把机头前的小圈压到目标上）
@@ -87106,6 +87461,18 @@ function Fly.init(G)
       if w.seeker == "radar" then G.toast(T("air.madDog"), "info") end
     end
     if st.d.sideArm and select(2, bayOf(wid)) and st.bayS < 0.75 then return false end   -- 歼-20 侧弹舱：挂架还没把弹转出舱外（选中后约一秒）
+    -- 激光弹（照战雷，PD.laserFire）：自动开照射器 / 定瞄准点；导引头没截获、没有瞄准点的这一下不发
+    local iogAim = nil
+    if w.guide == "laser" then
+      -- 自动投弹（CCRP）投的激光炸弹：没有目标点就把目标点定在投弹用的那个兴趣点上（照射器照它）
+      if aimAt and not st.tgp and not G.autoLaserOff then st.tgp = { p = aimAt, maskT = 0, auto = true } end
+      local okL, pt = PD.laserFire(wid)
+      if not okL then
+        st.nextFire = t + 0.25
+        return false
+      end
+      iogAim = pt
+    end
     -- 炸弹按投弹数量（Shift + B）：单投一枚、双投两枚一起、齐投这种全部一枚接一枚
     local n = 1
     if w.kind == "bomb" then n = (bombSeries == 0) and left(wid) or math.min(bombSeries, left(wid)) end
@@ -87118,8 +87485,9 @@ function Fly.init(G)
     if w.guide == "gps" then
       aim = aimAt or (st.tgp and st.tgp.p) or st.poi or (locked and st.lock.pos) or st.aimPt
       tid = nil
-    elseif w.guide == "laser" and not st.lasing and G.toast then
-      G.toast(T("eo.noLase"), "info")
+    elseif w.guide == "laser" then
+      -- 服务器只在惯性发射（地狱火 / AKD-10 没看见光斑）时用这个点；别的看照射点
+      aim, tid = iogAim or (st.tgp and st.tgp.p) or (st.lock and st.lock.pos) or (st.aimHit and st.aimPt) or nil, nil
     end
     G.R.Drive:FireServer({ op = "fire", w = wid, tgt = tid, aim = aim, n = (n > 1) and n or nil, rip = rip or nil })
     local need = w.nuke and 0 or n   -- 本地先扣（服务器的数随后推过来）；核导弹不先扣（冷却中服务器不发，数不会推回来）
@@ -88087,6 +88455,8 @@ function Fly.init(G)
       G.flyNextTarget()
     elseif k == Enum.KeyCode.P then   -- 光电吊舱视角
       setEO(not st.eo)
+    elseif k == ((G.airKeys and G.airKeys.laser) or Enum.KeyCode.Semicolon) and PD.hasLaser() then   -- 战雷「切换激光照射器」
+      PD.laserSet(not st.laserOn, false)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
     elseif not st.eo and k == Enum.KeyCode.Y and heliManual(AD.W[st.wl[st.wi] or ""]) then   -- 直升机不开吊舱：Y 锁准星下那辆 / 再按解锁
@@ -88169,6 +88539,8 @@ function Fly.init(G)
       end
       if G.wtRwrEvent then G.wtRwrEvent("rwr", m) end   -- 战雷式雷达告警圆盘（WtFlight.lua）
       if G.playSound then G.playSound("capture", nil, 2.2) end
+    elseif m.op == "storeFix" then   -- 服务器没让发（激光弹：导引头没截获光斑……）：本地先扣的数按服务器下一次推来的重新对
+      st.storesSeen = nil
     elseif m.op == "rwrLock" then   -- 被敌机的雷达锁着（战雷的 RWR）：对方半秒报一次，停了一秒多就算丢了
       st.rwrLockT = os.clock() + 1.1
       if G.wtRwrEvent then G.wtRwrEvent("rwrLock", m) end
@@ -88394,7 +88766,8 @@ function Fly.init(G)
     local blinkOn = (os.clock() % 0.5) < 0.32
     TG.warn.Text = wk and T("eo.w." .. wk) or ""
     TG.warn.Visible = wk ~= nil and blinkOn
-    TG.laser.Text = st.lasing and (blinkOn and "LASE  1688" or "      1688") or "LSR  1688"
+    -- 激光照射器（12-04 照战雷是个开关）：关 LSR OFF / 开着但照不到（对着天、被挡、转不过去）LSR ARM / 真照着 LASE 一闪一闪
+    TG.laser.Text = st.lasing and (blinkOn and "LASE  1688" or "      1688") or (st.laserOn and "LSR ARM  1688" or "LSR OFF")
     TG.laser.TextColor3 = st.lasing and RGB(255, 120, 96) or MFD_DIM
     -- 目标距离（公里）、高度（米）、指北（照战雷用公制；原来照 F-16 写海里、英尺）
     local tgtP = (tgp and tgp.p) or st.aimPt   -- 激光测距：瞄准点有就量瞄准点
@@ -88518,11 +88891,16 @@ function Fly.init(G)
     TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm)
     TG.away.Text = live and (nm .. "  AWAY") or ""
     local laser = PD.laserW(w)
+    local LI = G.flyLaserInfo()
     TG.arm.Text = laser and "LASER ARM" or ((w and w.guide == "gps") and "GPS  COORD" or "")
-    TG.lst.Text = st.lasing and "LASING  ·  1688" or (laser and "LSR STBY  ·  1688" or "")
-    -- 提示一句：弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
-    TG.say.Text = (wk and T("eo.sayMask")) or (live and T("eo.sayHold")) or (point and T("eo.sayPoint")) or (tgp and T("eo.sayArea")) or T("eo.saySearch")
-    eoHint.Text = T("eo.hint")
+    -- 自己那枚激光弹的状态（服务器 "shotLsr"）：IOG 惯性 / TRK 跟踪 / LOST 丢了；没有弹在飞：照射器的状态
+    local lm = LI.m and (({ iog = "IOG", trk = "TRK", lost = "LOST" })[LI.m] or "") or nil
+    TG.lst.Text = (lm and (lm .. (LI.tti and string.format("  ·  %d s", math.ceil(LI.tti)) or "")))
+      or (st.lasing and "LASING  ·  1688") or (st.laserOn and "LSR ARM  ·  NO SPOT") or (laser and "LSR OFF") or ""
+    -- 提示一句：快到了激光还没开；弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
+    TG.say.Text = (LI.alert and blinkOn and T("air.laserNow")) or (LI.alert and "") or (wk and T("eo.sayMask")) or (live and T("eo.sayHold"))
+      or (point and T("eo.sayPoint")) or (tgp and T("eo.sayArea")) or T("eo.saySearch")
+    eoHint.Text = LI.has and (T("eo.hint") .. "\n" .. T("eo.hintLsr", LI.key)) or T("eo.hint")
   end
 
   function G.stepFly(dt)
@@ -89008,26 +89386,25 @@ function Fly.init(G)
       end
     end
     if chk then
-      local _, sw = storeW()
+      -- 激光照射器（PD.laserSet 上面的说明）：开着才照；照着哪见 PD.spot
       local spot, sid = nil, nil
-      if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
-        if tg then
-          if not tg.mask then spot, sid = tg.p, tg.id end
-        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then   -- 没开吊舱瞄准、锁着目标（锁上了才照，12-02 晚）：吊舱 / 光电球对着锁着的那个照
-          local eye = PD.eye()
-          local to = st.lock.pos - eye
-          if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
-            spot, sid = st.lock.pos, st.lock.id
+      if st.pilot and not st.crashed and st.laserOn then spot, sid = PD.spot(PD.beamNow()) end
+      PD.laseSend(spot, sid)
+      if st.laserOn and st.laserAuto then   -- 发射时自动打开的：自己的激光弹都没了 1.5 秒以后关掉，自动定的瞄准点一起取消
+        if PD.laserFlying() then
+          st.laserIdleT, st.laserSeen = nil, true
+        else
+          st.laserIdleT = st.laserIdleT or (os.clock() + (st.laserSeen and 1.5 or 4))   -- 刚发射、弹还没传到本机：多等一会
+          if os.clock() >= st.laserIdleT then
+            PD.laserSet(false, false, true)
+            st.laserSeen = nil
+            if st.tgp and st.tgp.auto and not st.eo then st.tgp = nil end
           end
         end
+      elseif not st.laserOn then
+        st.laserSeen = nil
       end
-      if spot then
-        G.R.Drive:FireServer({ op = "lase", p = spot, id = sid })
-        st.lasing = true
-      elseif st.lasing then
-        G.R.Drive:FireServer({ op = "lase" })
-        st.lasing = false
-      end
+      if st.laserOn and not PD.hasLaser() then PD.laserSet(false, false, true) end   -- 激光弹打光了：照射器用不上
     end
     -- 机头炮塔：跟着瞄准点转（鼠标瞄）
     local gid, gw = gunW()
@@ -89284,7 +89661,8 @@ function Fly.init(G)
       if heliManual(w) and not st.eo and not st.lock then st.agHover = pickTarget(w) end
       if not st.lock then
         -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
-        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
+        --   激光弹不自动挑目标（12-04，照战雷：照射器照哪是自己对准的——准心 / 吊舱瞄准点 / 直升机按 Y 锁的车）
+        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() and not PD.laserW(w) then st.lock = pickTarget(w) end
         st.lockT = 0
       end
     else
@@ -90008,7 +90386,7 @@ return FortView
 --   ① 照战雷的动作栏只留这辆车真有、真用得上的装备格（战雷的动作栏只放弹 / 武器、热诱弹、烟幕、维修、灭火、望远镜、火炮这些「东西」，
 --     起落架、减速板、地图、自由看、下车这些只是按键，不占格子）：飞机 / 直升机留雷达（有雷达才有）、光电吊舱（挂着对地弹才有）、
 --     副油箱（挂着才有）、跟踪导弹（有弹在飞才有）、悬停（直升机）；坦克留扫雷犁（装了才有）；防空车留雷达开关（有雷达才有）
---   ② 图标换成 Blender 渲的立体图（同立体弹：灰白金属、斜 45°，ReplicatedStorage.ActionPics 的 fRadar / fPod / fDrop / fFollow / fHover / fPlow，
+--   ② 图标换成 Blender 渲的立体图（同立体弹：灰白金属、斜 45°，ReplicatedStorage.ActionPics 的 fRadar / fPod / fDrop / fFollow / fHover / fPlow / fLaser，
 --     HudArt.lua G.actionPicOn：导入了 models/ui/actpics.glb 就截图集，没导入现解）；都用不了才退回下面线段画的白色剪影
 --   G.funcIcon(父, 名字, 边长像素) → 图标（ImageLabel 立体图，或剪影的框）；G.funcIconColor(图标, 颜色, 透明度) 换色
 --   G.FUNC_KEYS.air(st) / .tank(st)：这辆车有哪些功能格 { fn, key, label, on }（AirHud、WtTank 接在武器格后面）
@@ -90027,9 +90405,12 @@ function FuncIcons.init(G)
     follow = { { "l", 6, 26, 22, 10, 3 }, { "l", 22, 10, 26, 6, 2 }, { "l", 8, 20, 12, 24, 2 }, { "l", 11, 28, 6, 26, 2 }, { "o", 24, 24, 4, 1.5 } },
     hover = { { "o", 16, 16, 12, 2 }, { "t", "H", 17 } },
     plow = { { "l", 5, 10, 27, 10, 3 }, { "l", 8, 10, 8, 22, 2 }, { "l", 13, 10, 13, 22, 2 }, { "l", 19, 10, 19, 22, 2 }, { "l", 24, 10, 24, 22, 2 }, { "l", 16, 3, 16, 10, 3 } },
+    -- 激光照射器（12-04）：左上一个发射头，一道光打到右下，落点一个亮斑带四道短芒
+    laser = { { "b", 3, 5, 11, 8, 2, 2 }, { "l", 14, 11, 24, 21, 2 }, { "d", 25, 22, 2.6 }, { "l", 25, 14, 25, 17, 1.5 }, { "l", 17, 22, 20, 22, 1.5 },
+      { "l", 30, 22, 31, 22, 1.5 }, { "l", 25, 27, 25, 30, 1.5 } },
   }
   -- 功能 → 立体图（ActionPics）
-  local PIC = { radar = "fRadar", pod = "fPod", droptank = "fDrop", follow = "fFollow", hover = "fHover", plow = "fPlow" }
+  local PIC = { radar = "fRadar", pod = "fPod", droptank = "fDrop", follow = "fFollow", hover = "fHover", plow = "fPlow", laser = "fLaser" }
 
 
   local function seg(box, k, x1, y1, x2, y2, w)
@@ -90166,6 +90547,8 @@ function FuncIcons.init(G)
     if d.kind ~= "jet" then add("hover", "H", "悬停", "Hover", st.hover == true) end
     if st.rd then add("radar", "0", "雷达", "Radar", G.radarOn and G.radarOn() == true) end
     if hasAG then add("pod", "P", "光电吊舱", "Pod", st.eo == true) end
+    local li = G.flyLaserInfo and G.flyLaserInfo()   -- 激光照射器（挂着激光弹才有；开着亮框）
+    if li and li.has then add("laser", li.key or ";", "激光照射", "Laser", li.on == true) end
     if (st.tanks or 0) > 0 then add("droptank", "J", "抛油箱", "Drop tanks") end
     if G.mslFollowAvail and G.mslFollowAvail() then add("follow", "L", "跟踪导弹", "Follow msl", G.mslFollowing and G.mslFollowing() == true) end
     return out
@@ -93227,6 +93610,11 @@ function Fx.init(G)
         local fs = flying[e.id]
         local fp = AD.flightOf(e.w, aw)
         fs.fp = fp
+        local lw = RT.lsrWait and RT.lsrWait[e.id]   -- 激光弹的状态比弹先到的（"shotLsr"）
+        if lw then
+          fs.lsr, fs.lsrP = lw.m, (typeof(lw.p) == "Vector3") and lw.p or nil
+          RT.lsrWait[e.id] = nil
+        end
         if kind == "missile" and (fp.roll or 0) > 0 then fs.spin = fp.roll * 2 * math.pi end
         if kind == "missile" and fp.helix then fs.helix, fs.helixPh = fp.helix, math.random() * 2 * math.pi end
         if kind == "missile" and glow then FARM.attach(fs, glow, aw, fp) end
@@ -94533,6 +94921,15 @@ function Fx.init(G)
       elseif k == "shotAct" then   -- 主动雷达弹导引头开机（服务器 Air.lua arhStep）：雷达屏上数据链虚线变实线
         local fs = flying[e.id]
         if fs then fs.act, fs.lost = true, false end
+      elseif k == "shotLsr" then   -- 激光弹的状态（服务器 Air.lua lsrSet）：iog 惯性飞向 p / trk 跟着光斑 / lost 丢了（平显、吊舱页面上那一行）
+        local fs = flying[e.id]
+        if fs then
+          fs.lsr, fs.lsrP = e.m, (typeof(e.p) == "Vector3") and e.p or fs.lsrP
+        else   -- 弹还没传到本机（发射那一下两条消息前后脚）：先记着，弹一出现就补上
+          RT.lsrWait = RT.lsrWait or {}
+          for id2, w2 in pairs(RT.lsrWait) do if os.clock() - w2.t > 5 then RT.lsrWait[id2] = nil end end
+          RT.lsrWait[e.id] = { m = e.m, p = e.p, t = os.clock() }
+        end
       elseif k == "flares" then flares(e)
       elseif k == "eject" then eject(e)
       elseif k == "shell" then shell(e)
@@ -101026,12 +101423,14 @@ function HudArt.init(G)
   --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
   --   12-03：图集 models/ui/actpics.glb（N_uiact0__Body，同 storepics.glb）导入了就截图集（上线的游戏 EditableImage 不一定能用），
   --   去色那张是图集里的 <名字>_g；没导入照旧现解。功能格的立体图（fRadar、fPod……，FuncIcons.lua）也走这里
-  local actData, actCache, actAtlasId, actAtlasNext = nil, {}, nil, 0
-  local function actAtlas()
-    if actAtlasId then return actAtlasId end
-    if os.clock() < actAtlasNext then return nil end
-    local id = atlasTex(actData.sheet or "uiact0")
-    if id then actAtlasId = id else actAtlasNext = os.clock() + 3 end
+  --   12-04：后加的图标在第二张图集 models/ui/actpics2.glb（N_uiact1__Body；位置表第三项写着图集名）——第一张不动，导入过的不用重导
+  local actData, actCache, actAtlasId, actAtlasNext = nil, {}, {}, {}
+  local function actAtlas(sheet)
+    sheet = sheet or actData.sheet or "uiact0"
+    if actAtlasId[sheet] then return actAtlasId[sheet] end
+    if os.clock() < (actAtlasNext[sheet] or 0) then return nil end
+    local id = atlasTex(sheet)
+    if id then actAtlasId[sheet] = id else actAtlasNext[sheet] = os.clock() + 3 end
     return id
   end
   function G.actionPicOn(label, name, gray)
@@ -101042,7 +101441,7 @@ function HudArt.init(G)
     if not actData then return false end
     local ck = name .. (gray and "#g" or "")
     local at = actData.atlas and actData.atlas[name .. (gray and "_g" or "")]
-    local aid = at and actAtlas()
+    local aid = at and actAtlas(at[3])
     if aid then
       local S = actData.size or 72
       local ok = pcall(putPic, label, { atlas = { id = aid, x = at[1], y = at[2], w = S, h = S } })
@@ -120684,7 +121083,10 @@ function Settings.init(G)
     airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 3, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
-    hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
+    hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S",
+    -- 激光照射器照战雷（12-04）：autoLaser「发射前自动打开激光照射器」（战雷同名设置，默认开）、akLaser 开关键（战雷「切换激光照射器」；战雷默认没绑键，
+    --   这里给分号：字母键都占满了——U 在座舱 / 车内视角是「隐藏界面」，L 是跟踪导弹）
+    autoLaser = true, akLaser = "Semicolon" }
   -- 直升机按键：设置项的键 → Fly.lua 用的名字
   local HELI_KEYS = { hover = "hkHover", up = "hkUp", down = "hkDown", rollL = "hkRollL", rollR = "hkRollR", fwd = "hkFwd", back = "hkBack",
     yawL = "hkYawL", yawR = "hkYawR", colUp = "hkColUp", colDown = "hkColDown" }
@@ -120823,6 +121225,11 @@ function Settings.init(G)
       hk[name] = kc
     end
     G.heliKeys = hk
+    -- 飞机 / 直升机通用的键：激光照射器
+    local okL, kcL = pcall(function() return Enum.KeyCode[P.akLaser] end)
+    if not okL or kcL == nil then kcL = Enum.KeyCode[DEF.akLaser] end
+    G.airKeys = { laser = kcL }
+    G.autoLaserOff = P.autoLaser == false
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
     local wasK = G.gfxK
@@ -121046,13 +121453,14 @@ function Settings.init(G)
     { cat = "ground", key = "shake", kind = "check", zh = "镜头晃动", en = "Camera shake", note = L("爆炸、开炮、路面颠簸", "Explosions, gunfire, rough ground") },
     { cat = "air", key = "fovAir", kind = "slider", zh = "第三人称视野（飞机、直升机）", en = "Chase camera FOV (aircraft)", lo = 60, hi = 90, step = 1, fmt = deg },
     { cat = "air", key = "airAim", kind = "drop", zh = "固定翼操纵", en = "Aircraft controls",
-      opts = { { "mouse", L("鼠标瞄准（战雷式）", "Mouse aim") }, { "kb", L("纯键盘", "Keyboard") } },
+      opts = { { "mouse", L("鼠标瞄准", "Mouse aim") }, { "kb", L("键盘", "Keyboard") } },
       note = L("鼠标瞄准：准星随鼠标、飞机自己追过去，按 WASD 临时直接操纵；飞行中按 M 也能换", "Mouse aim: the plane follows the mouse, WASD overrides; M switches in flight") },
     { cat = "air", key = "camRoll", kind = "drop", zh = "纯键盘时镜头跟着滚转", en = "Camera roll (keyboard)",
       opts = { { 0, L("不跟（地平线水平）", "None (level horizon)") }, { 0.3, L("跟三成", "30%") }, { 1, L("完全跟着机身", "Full") } },
       note = L("鼠标瞄准时地平线一直是平的", "With mouse aim the horizon always stays level") },
-    { cat = "air", key = "autoGear", kind = "check", zh = "起飞后自动收起落架", en = "Auto-retract landing gear after takeoff",
-      note = L("战雷里要自己按 G；襟翼照战雷自动", "War Thunder leaves gear to you (G); flaps are automatic") },
+    { cat = "air", key = "autoGear", kind = "check", zh = "起飞后自动收起落架", en = "Auto-retract landing gear after takeoff" },
+    { cat = "air", key = "autoLaser", kind = "check", zh = "发射前自动开启激光照射器", en = "Enable laser designator before launch" },
+    { cat = "air", key = "akLaser", kind = "key", zh = "激光照射器（开 / 关）", en = "Toggle laser designator" },
     -- 直升机按键（点一下再按一个键改；Esc 取消；右下「恢复默认」恢复这一页）
     { cat = "heli", key = "hkHover", kind = "key", zh = "悬停（开 / 关）", en = "Hover (toggle)", note = L("短按切换；长按照旧是回机库", "Tap to toggle; hold still returns to hangar") },
     { cat = "heli", key = "hkUp", kind = "key", zh = "悬停时：上升", en = "Hover: climb" },
@@ -121194,7 +121602,8 @@ function Settings.init(G)
       b.Font = TH.F.mono
       local waiting = false
       local function keyName(n)
-        local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space") }
+        local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space"),
+          Semicolon = ";", Quote = "'", Comma = ",", Period = ".", LeftBracket = "[", RightBracket = "]", Equals = "=", Minus = "-" }
         return NICE[n] or n
       end
       local function refresh()
@@ -141458,6 +141867,18 @@ function WtFlight.init(G)
   tgpL.Text = "L"
   tgpMk.Visible, tgpTxt.Visible, tgpL.Visible = false, false, false
   W.tgpMark = tgpMk   -- 测试用
+  -- 激光照射器、自己那枚激光弹的状态（12-04 照战雷，Fly.lua G.flyLaserInfo）：
+  --   屏幕下方中间一行：「激光 开 / 关」，有激光弹在飞接着写它的状态——惯性 IOG / 跟踪 TRK / 丢失，后面是还有几秒到；
+  --   惯性飞着的那枚 5 秒以内就到、激光还没照上：顶上闪「开启激光照射」（战雷：约五秒前提醒）
+  local lsrTxt = label(gui, UDim2.fromOffset(320, 18), UD2(0.5, 0, 1, -126), 15, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+  lsrTxt.Name = "WtLaserState"
+  lsrTxt.TextStrokeTransparency = 0.3
+  lsrTxt.Visible = false
+  local lsrAlert = label(gui, UDim2.fromOffset(360, 26), UD2(0.5, 0, 0, 126), 22, ORG, SANS, V2(0.5, 0), Enum.TextXAlignment.Center)
+  lsrAlert.Name = "WtLaserAlert"
+  lsrAlert.TextStrokeTransparency = 0.2
+  lsrAlert.Visible = false
+  W.laserTxt, W.laserAlert = lsrTxt, lsrAlert   -- 测试用
 
   ---------------------------------------------------------------- 顶上：航向罗盘
   local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
@@ -141951,6 +142372,23 @@ function WtFlight.init(G)
       end
       tgpMk.Visible, tgpTxt.Visible = show, show
       if not show then tgpL.Visible = false end
+    end
+    -- 激光照射器、激光弹的状态
+    do
+      local LI = G.flyLaserInfo and G.flyLaserInfo() or nil
+      local showL = LI ~= nil and LI.has == true and not st.eo and not st.bsight and st.pilot == true
+      if showL then
+        local txt = T(LI.on and "air.lsrOn" or "air.lsrOff")
+        if LI.m then
+          txt = txt .. "   " .. T("air.lsr." .. LI.m) .. (LI.tti and string.format("  %d s", math.ceil(LI.tti)) or "")
+        end
+        lsrTxt.Text = txt
+        lsrTxt.TextColor3 = (LI.m == "lost" and RED) or (LI.lasing and ORG) or HUD
+      end
+      lsrTxt.Visible = showL
+      local al = LI ~= nil and LI.alert == true and not st.eo
+      if al then lsrAlert.Text = T("air.laserNow") end
+      lsrAlert.Visible = al and (os.clock() % 0.6) < 0.4
     end
     local w = info.w
     -- 12-03 用户：「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」——
