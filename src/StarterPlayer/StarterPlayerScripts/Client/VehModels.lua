@@ -795,8 +795,8 @@ function VehModels.build(d, team, mods, paint)
       local cf, w, h, t = TM.blockCF(L, b, CF(), 0, own and 1 or th)
       local g = (b[1] == "t") and "turret" or "hull"
       local e = { g = g, off = rel(b[1], cf), w = w, h = h, t = t, own = own, parts = {}, off2 = not fitted }   -- off2：这一格没贴（不画、炸不着）
-      -- 从模型里切出来的那一块（EraMeta 这一行的第 19～21 项：块号、组、后面是不是空的）：导入了切过的模型（这一组的合成块在）才算
-      if own and b[19] and eraG[b[20]] and eraT[b[19]] then e.ek, e.eg, e.open = b[19], b[20], b[21] == 1 end
+      -- 从模型里切出来的那一块（EraMeta 这一行的第 19～22 项：块号、组、后面是不是空的、离后面的车体表面多远）：导入了切过的模型（这一组的合成块在）才算
+      if own and b[19] and eraG[b[20]] and eraT[b[19]] then e.ek, e.eg, e.open, e.bk = b[19], b[20], b[21] == 1, b[22] end
       if fitted and extra.imported then
         local col = RGB(b[14], b[15], b[16])
         local base = rel(b[1], cf)
@@ -1134,15 +1134,17 @@ function VehModels.eraBlown(M, i)
       for sx = -1, 1, 2 do
         put(V(0.1, 0.22, 0.1), CF(sx * w * 0.36, h / 2 - 0.1, 0) * CFrame.Angles(0, 0, math.rad(sx * 24)), RGB(40, 38, 35), Enum.Material.CorrodedMetal)
       end
-    else
+    elseif e.bk and e.bk >= 0 then
+      -- 后面贴着一片和它平行的车体表面（tools/models/erasplit.py 量的，离块里面那一面 e.bk 格）：熏黑的一片正好贴在那个面上，上面两三片翻卷的残片
+      local z0 = -t / 2 - e.bk
       local m2 = math.min(w, h)
-      put(V(w * 1.1, h * 1.1, 0.04), CF(0, 0, -t / 2 + 0.03), RGB(22, 20, 18), Enum.Material.Slate, 0.35)   -- 熏黑的一片（贴着底下的车体）
+      put(V(w * 1.1, h * 1.1, 0.03), CF(0, 0, z0 + 0.02), RGB(22, 20, 18), Enum.Material.Slate, 0.35)
       for k = 1, 3 do
         local a = (i * 13 + k * 29) % 17 / 17
-        put(V(m2 * 0.3, m2 * 0.2, 0.04), CF((a - 0.5) * w * 0.7, ((k % 2) - 0.5) * h * 0.6, -t / 2 + 0.1) * CFrame.Angles(math.rad(30 + 35 * a), math.rad(25 * k - 50), 0),
+        put(V(m2 * 0.3, m2 * 0.2, 0.04), CF((a - 0.5) * w * 0.7, ((k % 2) - 0.5) * h * 0.6, z0 + 0.09) * CFrame.Angles(math.rad(30 + 35 * a), math.rad(25 * k - 50), 0),
           RGB(62, 58, 50), Enum.Material.CorrodedMetal)
       end
-    end
+    end   -- 后面是弯的 / 斜的（炮塔上的楔形块、裙片）：不贴底板——块没了，露出来的就是原模型的炮塔和支座
     return out
   end
   -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——

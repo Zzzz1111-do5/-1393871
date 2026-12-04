@@ -541,6 +541,47 @@ def preview(key, opt):
     return bricks
 
 
+def backing(b, g, soup):
+    """这块砖后面贴着的车体表面离它里面那一面多远（格）：从砖外面顺着法线往里打 5 根射线（中心 + 四个偏一点的），
+       打到的面和砖平行（法线夹角 20° 以内）、五根里至少四根深浅差不过 0.12 格才算——返回中位数；不然 -1（后面是空的、是斜的或者弯的：炸掉以后不贴熏黑的底板）"""
+    A, B, C = soup
+    if len(A) == 0:
+        return -1.0
+    n, u = g['n'], g['u']
+    v = np.cross(n, u)
+    cen = g['c'] + n * g['t']                       # 砖外面那一面的中心
+    near = np.linalg.norm((A + B + C) / 3 - cen, axis=1) < max(g['w'], g['h']) * 0.8 + g['t'] + 2.5
+    A, B, C = A[near], B[near], C[near]
+    if len(A) == 0:
+        return -1.0
+    e1, e2 = B - A, C - A
+    tn = np.cross(e1, e2)
+    tn /= np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-12)
+    d = -n
+    pv = np.cross(d, e2)
+    det = (e1 * pv).sum(1)
+    ok = np.abs(det) > 1e-10
+    inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+    out = []
+    for a, bb in ((0, 0), (0.3, 0.3), (-0.3, 0.3), (0.3, -0.3), (-0.3, -0.3)):
+        o = cen + u * (a * g['w'] / 2) + v * (bb * g['h'] / 2) + n * 0.05
+        sv = o - A
+        uu = (sv * pv).sum(1) * inv
+        q = np.cross(sv, e1)
+        vv = (q * d).sum(1) * inv
+        t = (q * e2).sum(1) * inv
+        hit = ok & (uu >= -1e-6) & (vv >= -1e-6) & (uu + vv <= 1 + 1e-6) & (t > 1e-4) & (t < g['t'] + 0.05 + 0.75)
+        if not hit.any():
+            continue
+        j = np.nonzero(hit)[0][np.argmin(t[hit])]
+        if abs(float(tn[j] @ n)) < 0.94:
+            continue
+        out.append(float(t[j]) - 0.05 - g['t'])
+    if len(out) < 4 or max(out) - min(out) > 0.12:
+        return -1.0
+    return round(max(0.0, float(np.median(out))), 3)
+
+
 def lua(v):
     if isinstance(v, dict):
         return '{ ' + ', '.join('%s = %s' % (k, lua(v[k])) for k in sorted(v)) + ' }'
@@ -706,6 +747,18 @@ def write(key, opt):
             return tot
         return sorted(d.values(), key=lambda pl: -area(pl))
 
+    # 没被切走的车体 / 炮塔三角形（砖后面贴着什么面：backing 用）
+    soup = {}
+    for gname in ('Body', 'Turret'):
+        As, Bs, Cs = [], [], []
+        for mi, m in enumerate(ms):
+            pn = glbio.part_name(m.node)
+            if not pn.startswith(gname) or len(m.idx) == 0:
+                continue
+            keep = own[mi] < 0 if mi in own else np.ones(len(m.idx), bool)
+            T = m.P[m.idx[keep]]
+            As.append(T[:, 0]); Bs.append(T[:, 1]); Cs.append(T[:, 2])
+        soup[gname] = (np.concatenate(As), np.concatenate(Bs), np.concatenate(Cs)) if As else (np.zeros((0, 3)),) * 3
     old = old_meta(key)
     new_nodes, meta, out = [], {}, []
     src_parts = {}   # 每一组用到了哪些原块（rep）
@@ -727,7 +780,8 @@ def write(key, opt):
         col = tcol[main.mi][main.tris].mean(axis=0)
         for c in b['core'] + b['extra']:
             src_parts.setdefault(b['eg'], set()).add(c.part)
-        out.append({'k': b['k'], 'z': b['z'], 'g': 't' if gname == 'Turret' else 'h', 'eg': b['eg'], 'open': bool(b['open']),
+        bk = -1.0 if b['open'] else backing(b, g, soup[gname])
+        out.append({'k': b['k'], 'z': b['z'], 'g': 't' if gname == 'Turret' else 'h', 'eg': b['eg'], 'open': bool(b['open']), 'bk': bk,
                     'c': [round(float(x), 3) for x in g['c']], 'n': [round(float(x), 4) for x in g['n']], 'u': [round(float(x), 4) for x in g['u']],
                     'w': round(g['w'], 3), 'h': round(g['h'], 3), 't': round(g['t'], 3), 'col': [int(round(x)) for x in col], 'parts': names})
     # 同一组的合成一块（平时画的）

@@ -103,9 +103,8 @@ local function firstOf(e, zone, skip)
   end
 end
 local rpg = { kind = "rkt", dmg = 110, splash = 4 }
--- 镜头挪到车旁边（离得远了客户端不画飞出去的块）
-local cam = R.services.Workspace.CurrentCamera
-if cam then cam.CFrame = CF(ve.root.CFrame.Position + V3(18, 8, -22)) end
+-- 模拟器里镜头停在机库那边（离车几十万格），客户端按远近分档、远了不画飞出去的块——这里让特效库当它就在跟前（30 格）
+if C.vfx and C.vfx.lod then C.vfx.lod = function() return 1, 30 end end
 local gi = E and firstOf(ve, "gl")
 local eg = gi and E.L.b[gi][20]
 if gi then

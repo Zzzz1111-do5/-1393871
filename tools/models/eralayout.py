@@ -5,7 +5,7 @@
 #   砖的朝向按四个角拟合的平面、大小按四个角实际的距离（斜面上不会拉长），颜色取砖底下贴图的颜色（迷彩接得上）；
 #   主动防御：炮塔两侧中段各一个发射器、炮塔四角各一块雷达板（贴在侧面上）。
 #   12-04：原模型上本来就有爆反网格的车（T-72B3、T-90M、T-80U、BMPT、M1A2 SEPv2），「原车自带」的块不再按网格估——
-#     tools/models/erasplit.py 已经把每一块从模型里认出来、切成单独的网格块，几何记在 tools/models/erabricks.json：这里直接用（每行多三项：块号、组、后面是不是空的）；
+#     tools/models/erasplit.py 已经把每一块从模型里认出来、切成单独的网格块，几何记在 tools/models/erabricks.json：这里直接用（每行多四项：块号、组、后面是不是空的、离后面的车体表面多远）；
 #     网格只剩给「自选位置」的候选格用。99A、96 的模型上没有一块块的爆反网格（首上、侧裙是整块光板），还是老办法
 #   写 src/ReplicatedStorage/EraMeta.lua；用法（仓库根目录）：python3 -I tools/models/eralayout.py [键 …]
 import io, json, os, struct, sys
@@ -402,7 +402,7 @@ def layout(key, sp, log=print):
     if ex:   # 逐块切出来的（erasplit.py）：几何照切出来的那块本身
         for e in ex['bricks']:
             blocks.append({'c': np.array(e['c'], float), 'n': np.array(e['n'], float), 'u': np.array(e['u'], float), 'w': e['w'], 'h': e['h'], 't': max(e['t'], 0.06),
-                           'col': np.array(e['col'], float), 'z': e['z'], 'ek': e['k'], 'eg': e['eg'], 'open': e['open']})
+                           'col': np.array(e['col'], float), 'z': e['z'], 'ek': e['k'], 'eg': e['eg'], 'open': e['open'], 'bk': e.get('bk', -1)})
         log(f'    逐块切出来的：{len(ex["bricks"])} 块（{sorted(set(e["z"] for e in ex["bricks"]))}）')
     # 主动防御：炮塔主体（去掉天线、机枪站、瞄具这些突出物）的顶面高、半宽按顶点统计量；两侧中段各一个发射器（装在侧墙外的支架上）、
     #   四角各一块雷达板（斜着朝外）
@@ -616,7 +616,8 @@ def write(res, tur):
          '--   tur 炮塔转轴；aps.l 发射器 { 中心, 朝外 }、aps.r 雷达板 { 中心, 朝外 }；tb 炮塔的包围盒、hb 车体的包围盒、roof 炮塔主体顶面高；',
          '--   own 这些区的块原模型上本来就有（平时不另画，炸了补焦黑空位）',
          '--   12-04：T-72B3、T-90M、T-80U、BMPT、M1A2 SEPv2 自带的块是从模型里一块块切出来的（tools/models/erasplit.py）——这些行多三项：',
-         '--     块号（模型里那一块叫 Body_E<块号> / Turret_E<块号>，多种材质的还有 …b、…c）、组（平时画合成的 Body_G<组> / Turret_G<组>）、后面是不是空的（1：侧裙板，炸掉了后面没有车体表面）',
+         '--     块号（模型里那一块叫 Body_E<块号> / Turret_E<块号>，多种材质的还有 …b、…c）、组（平时画合成的 Body_G<组> / Turret_G<组>）、后面是不是空的（1：侧裙板，炸掉了后面没有车体表面）、',
+         '--     后面贴着的车体表面离块里面那一面多远（格；-1：后面是空的 / 斜的 / 弯的，炸掉以后不贴熏黑的底板）',
          'return {']
     for key in sorted(set(res) | (set(old) & set(SPEC))):
         if key not in res:
@@ -631,7 +632,7 @@ def write(res, tur):
         for b, mi in zip(r['blocks'], mir):
             g = 't' if b['z'] in ('tf', 'ts', 'tr', 'tb') else 'h'
             c = b['col']
-            tail = ', %d, "%s", %d' % (b['ek'], b['eg'], 1 if b.get('open') else 0) if 'ek' in b else ''
+            tail = ', %d, "%s", %d, %s' % (b['ek'], b['eg'], 1 if b.get('open') else 0, ('%.2f' % b['bk']) if b.get('bk', -1) >= 0 else '-1') if 'ek' in b else ''
             L.append('      { "%s", %s, %s, %s, %.2f, %.2f, %.2f, %d, %d, %d, "%s", %d%s },' % (g, f3(b['c']), f3(b['n']), f3(b['u']), b['w'], b['h'], b['t'], c[0], c[1], c[2], b['z'], mi, tail))
         L.append('    },')
         L.append('    aps = { l = { %s }, r = { %s } } },' % (
