@@ -1207,8 +1207,7 @@ function UI.init(G)
       if G.refillAmmo then G.refillAmmo() end
       return
     end
-    if kind == "stage" then   -- Operation.lua 直接从战况读阶段，中途入场也会显示简报。
-      if not G.stepOperation then G.centerMsg(T(key)) end
+    if kind == "stage" then   -- 换阶段：屏幕中间不再弹「拿下 XX」那一行大字（12-04 用户「文字太尴尬了」；现在打哪个点看顶栏亮着的字母）
       return
     end
     local text = T(key, ...)

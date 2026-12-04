@@ -76,6 +76,9 @@ def our_kind(w):
     return k
 
 
+# 战雷里是金币车（改装没有研发价）的：价钱借哪辆普通车的
+PRICE_REF = {'de_leo2a0': 'de_leo2a4'}
+
 # 借来的改装表里，这辆车的这类武器跟战雷那辆不是一回事的：不对（那几项弹药改装不要）
 #   us_mshorad：战雷的 LAV-AD 是 25 毫米 GAU-12 + 毒刺 + 海德拉，M-SHORAD 是 30 毫米 XM914
 #   us_adats：我们只做了导弹，没有 M242
@@ -426,6 +429,30 @@ def build_vehicle(key):
                     dropped.append('%s（%s）' % (m['name'], m['id']))
                     continue
                 mods.append(rec)
+    # 战雷里是金币车的（改装不用研发、页面上研发点和银狮都是 0，比如「豹 2（第 123 装甲营）」）：价钱借同一系一辆普通车的——
+    #   同一项改装照那辆车的；那辆车没有的照同一级里最常见的价；整车的研发点 / 购买价也借它的（游戏里按比例折）
+    eco = dict(d.get('eco', {}))
+    if mods and not any(m['rp'] for m in mods):
+        ref = PRICE_REF.get(key)
+        rd = U.get(ref) if ref else None
+        if rd:
+            by_id, by_tier = {}, {}
+            for c in rd.get('mods', []):
+                for t, row in enumerate(c['tiers']):
+                    for m in row:
+                        by_id[m['id']] = (m['rp'] or 0, m['sl'] or 0)
+                        if 'tool_kit' not in m['id'] and 'extinguisher' not in m['id']:
+                            by_tier.setdefault(t + 1, []).append((m['rp'] or 0, m['sl'] or 0))
+            for m in mods:
+                v = by_id.get(m['id'])
+                if not v:
+                    L = by_tier.get(m['tier']) or [x for xs in by_tier.values() for x in xs]
+                    v = max(set(L), key=L.count) if L else (0, 0)
+                m['rp'], m['sl'] = v
+            for k in ('rp', 'sl'):
+                if not eco.get(k):
+                    eco[k] = (rd.get('eco') or {}).get(k)
+            REPORT.append('   %s：战雷里是金币车，改装的价钱借 %s 的' % (key, ref))
     if vid in VEH and VEH[vid] != lists:
         REPORT.append('!! %s：车 %s 的弹药表跟前面另一棵树里的不一样' % (key, vid))
     for g, wid, k in pairs:
@@ -440,7 +467,6 @@ def build_vehicle(key):
     VEH[vid] = lists
     NEED[vid] = need
     st = d.get('stats', {})
-    eco = d.get('eco', {})
     TREES[key] = {'unit': d['unit'], 'near': bool(d.get('near')), 'veh': vid, 'mods': mods,
                   'hp': st.get('hp'), 'trav': st.get('trav'), 'elev': st.get('elev'), 'eco': eco}
     REPORT.append('== %s（%s → %s%s）' % (key, vid, d['unit'], '，借' if d.get('near') else ''))

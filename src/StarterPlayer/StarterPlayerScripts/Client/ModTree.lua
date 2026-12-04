@@ -332,7 +332,7 @@ function ModTree.init(G)
     end
     local cols = {}
     for _, cl in ipairs(WM.CLS) do if per[cl] then table.insert(cols, cl) end end
-    -- 卡宽：三栏并排正好放进左边这一块的话就按它（不够宽的最窄 112，横着拖）
+    -- 卡宽：三栏并排正好放进左边这一块的话就按它（最多的车三栏一共七列：电脑上最窄 100 正好放得下；手机上放不下的横着拖）
     local nSlot, mxOf = 0, {}
     for _, cl in ipairs(cols) do
       local mx = 1
@@ -342,7 +342,8 @@ function ModTree.init(G)
     end
     local availW = scroll.AbsoluteSize.X
     if not availW or availW < 200 then availW = (mobile and 560 or 900) end
-    local CW = math.clamp(math.floor((availW - 8 - GUT - #cols * GAP) / math.max(nSlot, 1) - GAP), mobile and 104 or 112, CW0)
+    view.layW = availW
+    local CW = math.clamp(math.floor((availW - 8 - GUT - #cols * GAP) / math.max(nSlot, 1) - GAP), mobile and 104 or 100, CW0)
     local colX, colW, x = {}, {}, GUT
     for _, cl in ipairs(cols) do
       colX[cl], colW[cl] = x, mxOf[cl] * (CW + GAP) + GAP
@@ -546,6 +547,17 @@ function ModTree.init(G)
   end
   root:GetPropertyChangedSignal("Visible"):Connect(function()   -- 别处直接把它藏了（整备关面板）：当成关掉
     if not root.Visible and gui.Enabled then closeMods() end
+  end)
+  -- 左边这一块的宽度变了（刚打开那一帧还没排好、窗口缩放）：按新的宽度重排一遍卡片
+  scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+    local w = scroll.AbsoluteSize.X
+    if gui.Enabled and view.it and w >= 200 and view.layW and math.abs(w - view.layW) > 8 and not view.relay then
+      view.relay = true
+      task.defer(function()
+        view.relay = nil
+        if gui.Enabled and view.it then refresh() end
+      end)
+    end
   end)
   -- Esc 关掉（整备里开着的归整备自己管：它先关面板再退回全景，这里再关一遍会连退两步）
   game:GetService("UserInputService").InputBegan:Connect(function(io)

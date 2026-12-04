@@ -257,7 +257,7 @@ function KillFx.init(G)
     end
     amt("SP", m.sp, "SP")
     amt("Coins", m.coins, L("金币", "Coins"))
-    amt("RP", m.rp, L("研究点 · 结算时发", "Research · at round end"))
+    amt("RP", m.rp, L("研究点", "RP"))
     -- 加成小牌
     for _, c in ipairs(tagRow:GetChildren()) do c:Destroy() end
     local x = 0

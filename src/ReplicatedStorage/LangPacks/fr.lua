@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2033 / 2769 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2032 / 2769 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -2175,7 +2175,6 @@ return {
     ["Research"] = "Rechercher",
     ["Research a vehicle first"] = "Recherchez d'abord un véhicule",
     ["Research vehicles"] = "Rechercher des véhicules",
-    ["Research · at round end"] = "Recherche · en fin de manche",
     ["Researched"] = "Recherché",
     ["Researching"] = "En recherche",
     ["Researching "] = "En recherche ",

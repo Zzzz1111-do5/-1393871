@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2110 / 2769 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2109 / 2769 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -2263,7 +2263,6 @@ return {
     ["Research"] = "연구",
     ["Research a vehicle first"] = "먼저 차량을 연구하세요",
     ["Research vehicles"] = "차량 연구",
-    ["Research · at round end"] = "연구 포인트 · 라운드 종료 시 지급",
     ["Researched"] = "연구 완료",
     ["Researching"] = "연구 중",
     ["Researching "] = "연구 중 ",

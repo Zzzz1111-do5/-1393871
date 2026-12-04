@@ -24633,36 +24633,22 @@
   ],
   "armor": {
    "hull": [
-    59.0,
-    29.0,
-    12.0
+    80.0,
+    65.0,
+    25.0
    ],
    "tur": [
-    122.0,
-    45.0,
-    29.0
+    80.0,
+    80.0,
+    25.0
    ]
   },
   "eco": {
    "aceGe": 2100.0,
-   "aceRp": 1080000.0,
-   "br": 10.3,
-   "crewSl": 200000.0,
-   "expertSl": 710000.0,
-   "modRp": 210200.0,
-   "modSl": 351000.0,
-   "repair": [
-    4621.0,
-    6377.0
-   ],
-   "rp": 260000.0,
-   "rpMul": 232,
-   "sl": 710000.0,
-   "slMul": [
-    160,
-    200,
-    250
-   ]
+   "aceRp": 2150000.0,
+   "br": 11.0,
+   "crewSl": 10000.0,
+   "expertSl": 1160000.0
   },
   "guns": [
    {
@@ -24675,12 +24661,12 @@
      "Two-plane stabilizer"
     ],
     "preset": 0,
-    "ready": 11.0,
+    "ready": 15.0,
     "reload": [
-     8.7,
-     6.7
+     7.8,
+     6.0
     ],
-    "rounds": 41.0,
+    "rounds": 42.0,
     "rows": [
      {
       "card": {
@@ -24908,104 +24894,10 @@
      34.0
     ],
     "travV": [
-     14.0,
-     11.2,
-     20.0,
-     16.0
-    ]
-   },
-   {
-    "belts": true,
-    "elev": [
-     -9.0,
-     45.0
-    ],
-    "feat": [
-     "Two-plane stabilizer"
-    ],
-    "preset": 0,
-    "rof": 1030.0,
-    "rounds": 750.0,
-    "rows": [
-     {
-      "belt": [
-       "HEFI-T",
-       "HVAP-T"
-      ],
-      "beltNames": {
-       "HEFI-T": "High-explosive fragmentation incendiary tracer shell",
-       "HVAP-T": "High-velocity armor-piercing tracer shell"
-      },
-      "card": {
-       "Armor penetration (max.)": "57 mm"
-      },
-      "name": "Default",
-      "pen": [
-       57.0,
-       52.0,
-       37.0,
-       24.0,
-       15.0,
-       10.0
-      ],
-      "pt": {
-       "ke": [
-        [
-         57.0,
-         42.0,
-         13.0
-        ],
-        [
-         52.0,
-         39.0,
-         12.0
-        ],
-        [
-         37.0,
-         27.0,
-         8.0
-        ],
-        [
-         24.0,
-         18.0,
-         5.0
-        ],
-        [
-         15.0,
-         12.0,
-         4.0
-        ],
-        [
-         10.0,
-         8.0,
-         2.0
-        ]
-       ]
-      },
-      "raw": [
-       "Default",
-       "Armor penetration (max.)",
-       "57 mm",
-       "Belt filling: HEFI-T/HVAP-T",
-       "HEFI-T: High-explosive fragmentation incendiary tracer shell",
-       "HVAP-T: High-velocity armor-piercing tracer shell"
-      ],
-      "type": "HEFI-T/HVAP-T"
-     }
-    ],
-    "slug": "20mm_rh202",
-    "title": "20 mm Rh202 cannon",
-    "trav": [
-     63.0,
-     53.6,
-     90.0,
-     76.5
-    ],
-    "travV": [
-     42.0,
-     33.6,
-     60.0,
-     48.0
+     28.0,
+     22.4,
+     40.0,
+     32.0
     ]
    },
    {
@@ -25017,7 +24909,7 @@
      8.0
     ],
     "rof": 1200.0,
-    "rounds": 4000.0,
+    "rounds": 4600.0,
     "rows": [
      {
       "belt": [
@@ -25087,22 +24979,118 @@
     ],
     "slug": "7_62mm_mg3",
     "title": "7.62 mm MG3A1 machine gun (coaxial)"
+   },
+   {
+    "belt": 200.0,
+    "belts": true,
+    "elev": [
+     -10.0,
+     75.0
+    ],
+    "preset": 0,
+    "reload": [
+     10.4,
+     8.0
+    ],
+    "rof": 1200.0,
+    "rounds": 2000.0,
+    "rows": [
+     {
+      "belt": [
+       "AP",
+       "T"
+      ],
+      "beltNames": {
+       "AP": "Armor-piercing bullet",
+       "T": "Tracer bullet"
+      },
+      "card": {
+       "Armor penetration (max.)": "13 mm"
+      },
+      "name": "Default",
+      "pen": [
+       13.0,
+       12.0,
+       7.0,
+       3.0,
+       2.0,
+       0.0
+      ],
+      "pt": {
+       "ke": [
+        [
+         13.0,
+         10.0,
+         5.0
+        ],
+        [
+         12.0,
+         9.0,
+         5.0
+        ],
+        [
+         7.0,
+         6.0,
+         3.0
+        ],
+        [
+         3.0,
+         3.0,
+         1.0
+        ],
+        [
+         2.0,
+         1.0,
+         1.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0
+        ]
+       ]
+      },
+      "raw": [
+       "Default",
+       "Armor penetration (max.)",
+       "13 mm",
+       "Belt filling: AP/T",
+       "AP: Armor-piercing bullet",
+       "T: Tracer bullet"
+      ],
+      "type": "AP/T"
+     }
+    ],
+    "slug": "7_62mm_mg3",
+    "title": "7.62 mm MG3A1 machine gun",
+    "trav": [
+     63.0,
+     53.6,
+     90.0,
+     76.5
+    ],
+    "travV": [
+     63.0,
+     50.4,
+     90.0,
+     72.0
+    ]
    }
   ],
   "mobility": {
    "fwd": [
-    72.0,
-    80.0
+    68.0,
+    76.0
    ],
    "pw": [
-    30.0,
-    26.5
+    27.2,
+    24.0
    ],
    "rev": [
-    72.0,
-    80.0
+    31.0,
+    34.0
    ],
-   "t": 50.0
+   "t": 55.2
   },
   "mods": [
    {
@@ -25113,8 +25101,8 @@
        "desc": "Tracks maintenance. Replacement of worn tracks and pins, adjustment of track tension improve tank handling and passing ability.",
        "id": "new_tank_tracks",
        "name": "Tracks",
-       "rp": 11000,
-       "sl": 17000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25122,15 +25110,15 @@
        "desc": "Suspension maintenance and adjustment. Replacement of damaged and worn elastic elements, lubrication of guide roller and tank wheel bearings. These manipulations improve suspension damping capacity, decrease pitch, and increase fire accuracy in motion.",
        "id": "new_tank_suspension",
        "name": "Suspension",
-       "rp": 13000,
-       "sl": 20000
+       "rp": null,
+       "sl": null
       },
       {
        "desc": "Maintenance and adjustment of tank brake system increases braking efficiency.",
        "id": "new_tank_brakes",
        "name": "Brake System",
-       "rp": 13000,
-       "sl": 20000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25138,8 +25126,8 @@
        "desc": "Washing and cleaning of air, oil and fuel filters increases engine capacity.",
        "id": "new_tank_filter",
        "name": "Filters",
-       "rp": 14000,
-       "sl": 22000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25147,15 +25135,15 @@
        "desc": "Maintenance of transmission components, replacement of friction elements and nodes, lubrication of a gear box and adjustment of control rods. These manipulations improve tank handling ability, and decrease power loss of the transmission and final drives.",
        "id": "new_tank_transmission",
        "name": "Transmission",
-       "rp": 15000,
-       "sl": 23000
+       "rp": null,
+       "sl": null
       },
       {
        "desc": "Engine gearing train and adjustment, change of worn engine to one with unexpended capacity",
        "id": "new_tank_engine",
        "name": "Engine",
-       "rp": 15000,
-       "sl": 23000
+       "rp": null,
+       "sl": null
       }
      ]
     ]
@@ -25168,8 +25156,8 @@
        "desc": "Repair parts and tools. A kit of spare parts and tools for performing minor repairs in the field.",
        "id": "tank_tool_kit",
        "name": "Improved Parts",
-       "rp": 3300,
-       "sl": 17000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25177,8 +25165,8 @@
        "desc": "Improved Fire Prevention Equipment. Includes manual fire extinguishers or automatic sprinkler systems, allows second use on fire that may arise in a vehicle, increases the speed of fire extinguishing.",
        "id": "manual_extinguisher",
        "name": "Improved FPE",
-       "rp": 3900,
-       "sl": 20000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25186,11 +25174,19 @@
        "desc": "It allows you to replenish your crew in combat conditions.",
        "id": "tank_medical_kit",
        "name": "Crew Replenishment",
-       "rp": 14000,
-       "sl": 22000
+       "rp": null,
+       "sl": null
       }
      ],
-     []
+     [
+      {
+       "desc": "Camouflage net",
+       "id": "camouflage_net",
+       "name": "Camouflage net",
+       "rp": null,
+       "sl": null
+      }
+     ]
     ]
    },
    {
@@ -25201,15 +25197,15 @@
        "desc": "Maintenance and lubrication of turret or gun traversing mechanism, lubrication of ball-bearing turret ring. These manipulations improve smoothness of movement at turret traverse, slightly increasing its speed.",
        "id": "new_tank_horizontal_aiming",
        "name": "Horizontal Drive",
-       "rp": 11000,
-       "sl": 17000
+       "rp": null,
+       "sl": null
       },
       {
        "desc": "Allows the use of shell DM13. APFSDS - Armor-Piercing Fin-Stabilized Discarding Sabot shot",
        "id": "120mm_NATO_APDS_FS_ammo_pack",
        "name": "DM13",
-       "rp": 11000,
-       "sl": 17000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25217,8 +25213,8 @@
        "desc": "Gun calibration. Eliminates errors of misalignment between the gun and the target, improves fire accuracy.",
        "id": "tank_new_gun",
        "name": "Adjustment of Fire",
-       "rp": 13000,
-       "sl": 20000
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25226,15 +25222,22 @@
        "desc": "Maintenance and cleaning of the gun elevation mechanism increases its elevation speed. Gaps elimination improves pointing accuracy of the gun.",
        "id": "new_tank_vertical_aiming",
        "name": "Elevation Mechanism",
-       "rp": 14000,
-       "sl": 22000
+       "rp": null,
+       "sl": null
       },
       {
        "desc": "Allows the use of smoke screen system.",
        "id": "tank_smoke_screen_system_mod",
        "name": "Smoke grenade",
-       "rp": 14000,
-       "sl": 22000
+       "rp": null,
+       "sl": null
+      },
+      {
+       "desc": "Allows the use of night vision devices. Gunner: TVD, Generation 1 Commander: NVD, Generation 2 Driver: NVD, Generation 2",
+       "id": "night_vision_system",
+       "name": "NVD",
+       "rp": null,
+       "sl": null
       }
      ],
      [
@@ -25242,22 +25245,22 @@
        "desc": "A possibility of making a call for fire on indicated square.",
        "id": "art_support",
        "name": "Artillery Support",
-       "rp": 15000,
-       "sl": 23000
-      },
-      {
-       "desc": "Setting and adjustment of the tank rangefinder, allows you to more accurately measure the distance to the target.",
-       "id": "modern_tank_laser_rangefinder",
-       "name": "Laser rangefinder",
-       "rp": 15000,
-       "sl": 23000
+       "rp": null,
+       "sl": null
       },
       {
        "desc": "Allows the use of shell DM23. APFSDS - Armor-Piercing Fin-Stabilized Discarding Sabot shot",
        "id": "120mm_DM_APDS_FS_ammo_pack",
        "name": "DM23",
-       "rp": 15000,
-       "sl": 23000
+       "rp": null,
+       "sl": null
+      },
+      {
+       "desc": "Setting and adjustment of the tank rangefinder, allows you to more accurately measure the distance to the target.",
+       "id": "modern_tank_laser_rangefinder",
+       "name": "Laser rangefinder",
+       "rp": null,
+       "sl": null
       }
      ]
     ]
@@ -25266,7 +25269,7 @@
   "near": true,
   "optics": {
    "device": [
-    "Night vision device",
+    "Thermal imager",
     "Night vision device",
     "Night vision device"
    ],
@@ -25277,16 +25280,16 @@
     "Commander",
     "Driver",
     "Optics zoom",
-    "8.0x–15.9x",
+    "4.0x–12.0x",
     "2.0x–8.0x",
     "—",
     "Optical device",
-    "Night vision device",
+    "Thermal imager",
     "Night vision device",
     "Night vision device"
    ],
    "zoom": [
-    "8.0x–15.9x",
+    "4.0x–12.0x",
     "2.0x–8.0x",
     "—"
    ]
@@ -25294,29 +25297,29 @@
   "stats": {
    "crew": 4,
    "elev": [
-    14.0,
-    11.2
+    28.0,
+    22.4
    ],
    "hp": [
     1500.0,
     1327.0
    ],
    "reload": [
-    8.7,
-    6.7
+    7.8,
+    6.0
    ],
    "trav": [
     28.0,
     23.8
    ],
-   "vis": 88.0
+   "vis": 94.0
   },
   "support": [
    "Smoke grenades",
    "Dual control"
   ],
-  "title": "Leopard 2K | War Thunder Wiki",
-  "unit": "germ_leopard_2k"
+  "title": "Leopard 2 (PzBtl 123) | War Thunder Wiki",
+  "unit": "germ_leopard_2a4_pzbtl_123"
  },
  "de_leo2a4": {
   "ammo": [

@@ -2425,14 +2425,21 @@ function Drive.init(G)
   end
   G.driveApplySight = function() if st then syncZooms() applyMode() end end
 
-  -- 这辆车的机枪（并列机枪、车顶机枪：VehDefs.W 里 kind = gun 的第一件）——用户 11-27「坦克的机枪就用空格键触发吧」
-  local function mgWeapon()
+  -- 这辆车的机枪（并列机枪、车顶机枪：VehDefs.W 里 kind = gun 的）——用户 11-27「坦克的机枪就用空格键触发吧」；
+  --   12-04「空格要能同时操控所有机枪」：按住空格所有机枪一起打（原来只打第一挺，车顶那挺要换武器才打得出去）。
+  --   每挺各有各的弹数、射速、枪口（服务器 Armor.lua fire 一挺一条消息）
+  local function mgWeapons()
+    if st.mgList and st.mgListD == st.d then return st.mgList end
+    local out = {}
     for _, wid in ipairs(st.d.weapons or {}) do
       local w = VD.W[wid]
-      if w and w.kind == "gun" then return wid end
+      if w and w.kind == "gun" then table.insert(out, wid) end
     end
-    return nil
+    st.mgList, st.mgListD = out, st.d
+    return out
   end
+  local function mgWeapon() return mgWeapons()[1] end
+  G.driveMgList = function() return st and mgWeapons() or {} end   -- 测试、动作栏用
   -- widOverride：打指定的那件（空格打机枪，不用先换武器、主炮选着的弹种不动）
   local function tryFire(widOverride)
     local wid = widOverride or weaponId()
@@ -2724,8 +2731,7 @@ function Drive.init(G)
     elseif k == Enum.KeyCode.Space and (mgWeapon() ~= nil or not (G.hangarActive and G.hangarActive())) then   -- 用户 11-27「坦克的机枪就用空格键触发吧」：按住空格机枪连发
       --   （战雷模式也是：原来只开车的对局里空格只是刹车，机枪按不出来；没有机枪的车空格照旧是刹车，见上面 physics）
       st.mgFiring = true
-      local mw = mgWeapon()
-      if mw then tryFire(mw) end
+      for _, mw in ipairs(mgWeapons()) do tryFire(mw) end
     elseif (k == Enum.KeyCode.F or k == Enum.KeyCode.E) and not (G.hangarActive and G.hangarActive()) then   -- 用户：F / E 脱离载具（11-27 起空格是机枪）
       -- 战雷式（不当步兵）：没有「下车」——原来按空格下车 = 这辆车判毁、人阵亡（用户 11-25「在车上按空格也不要自动阵亡了」）；
       --   空格改成刹车（physics），回机库是长按 H（Hud.lua）
@@ -3063,15 +3069,14 @@ function Drive.init(G)
     -- 连发
     local w = VD.W[weaponId() or ""]
     if st.firing and w and w.rate < 0.5 and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
-    if st.mgFiring then   -- 按住空格：机枪连发
-      local mw = mgWeapon()
-      if mw then tryFire(mw) end
+    if st.mgFiring then   -- 按住空格：所有机枪连发
+      for _, mw in ipairs(mgWeapons()) do tryFire(mw) end
     end
-    if st.gsOn and next(st.gsOn) and G.gunSndOff then   -- 并列机枪松开扳机（左键、空格都没按着它）：连发循环马上收尾（Fx.lua）
+    if st.gsOn and next(st.gsOn) and G.gunSndOff then   -- 机枪松开扳机（左键、空格都没按着它）：连发循环马上收尾（Fx.lua）
       local a = st.firing and weaponId() or nil
-      local b = st.mgFiring and mgWeapon() or nil
+      local mgs = st.mgFiring and mgWeapons() or nil
       for wid in pairs(st.gsOn) do
-        if wid ~= a and wid ~= b then
+        if wid ~= a and not (mgs and table.find(mgs, wid)) then
           G.gunSndOff("me:" .. wid)
           st.gsOn[wid] = nil
         end

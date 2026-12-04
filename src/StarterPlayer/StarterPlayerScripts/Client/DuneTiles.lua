@@ -208,41 +208,13 @@ function DuneTiles.init(G)
     return i0 >= center[1] - R_XL and i1 <= center[1] + R_XL and k0 >= center[2] - R_XL and k1 <= center[2] + R_XL
   end
 
-  -- Studio 里：没导入（远处是零件拼的，有棱角）在屏幕上方提醒一行；网格精度不是 Precise 也说一声
-  local hintGui = nil
+  -- Studio 里：没导入（远处是零件拼的，有棱角）、网格精度不是 Precise——只在输出窗口说一声
+  --   （12-04 用户「文字太尴尬了」：原来在屏幕上方挂一大行 15 秒；用户每次都是新打开的游戏文件，每次都看见）
+  local hinted = {}
   local function hint(text)
-    if not RunService:IsStudio() then return end
-    if hintGui then hintGui:Destroy() hintGui = nil end
-    if not text then return end
-    pcall(function()
-      local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui", 5)
-      local gui = Instance.new("ScreenGui")
-      gui.Name = "DuneTilesHint"
-      gui.ResetOnSpawn = false
-      gui.DisplayOrder = 900
-      local l = Instance.new("TextLabel")
-      l.AnchorPoint = Vector2.new(0.5, 0)
-      l.Position = UDim2.new(0.5, 0, 0, 44)
-      l.Size = UDim2.fromOffset(880, 40)
-      l.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-      l.BackgroundTransparency = 0.25
-      l.TextColor3 = Color3.fromRGB(255, 196, 120)
-      l.Font = Enum.Font.GothamMedium
-      l.TextSize = 15
-      l.TextWrapped = true
-      l.Text = text
-      l.Parent = gui
-      gui.Parent = pg
-      hintGui = gui
-      -- 15 秒以后收掉（12-02 晚用户「ui很乱」：原来 40 秒后缩成一小行一直挂在屏幕顶上——用户每次都是新打开的游戏文件、从来不导入，
-      --   这一行永远在；输出窗口里照样有一条 warn）
-      warn("[全面大战场] " .. text)
-      task.delay(15, function()
-        if hintGui ~= gui then return end
-        gui:Destroy()
-        hintGui = nil
-      end)
-    end)
+    if not text or hinted[text] or not RunService:IsStudio() then return end
+    hinted[text] = true
+    warn("[全面大战场] " .. text)
   end
 
   local function start()

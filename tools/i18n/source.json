@@ -14300,8 +14300,8 @@
 ]
 },
 {
-"zh": "研究点 · 结算时发",
-"en": "Research · at round end",
+"zh": "研究点",
+"en": "RP",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/KillFx.lua"
 ]
@@ -19887,7 +19887,7 @@
 "Coins",
 "Higher BR",
 "One-shot",
-"Research · at round end",
+"RP",
 "SHOT DOWN",
 "%d hardpoints",
 "+ New custom preset",

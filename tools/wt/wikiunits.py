@@ -44,7 +44,7 @@ NEAR = {
     'us_m2': 'us_m3_bradley',           # 战雷里是 M3 Bradley（骑兵型，炮塔武器同 M2）
     'us_m2a2': 'us_m3_bradley',         # 战雷的 us_m2a2 是 1935 年的轻型坦克，不是布雷德利；M2A2 借 M3 布雷德利
     'us_m2a3': 'us_m3a3_bradley',
-    'de_leo2a0': 'germ_leopard_2k',     # 战雷没有 2A0；最接近的是原型 2K / 量产型 2A4
+    'de_leo2a0': 'germ_leopard_2a4_pzbtl_123',   # 战雷没有叫 2A0 的；最接近的是「豹 2（第 123 装甲营）」——最早一批量产型（原来借原型车 2K：它有门 20 毫米并列机炮，不像）
     'ru_t72': 'ussr_t_72a',             # 战雷没有 T-72 乌拉尔
     'cn_pgz95': 'cn_pgz_04a',           # 战雷里是 PGZ04A（PGZ95 的改进型：同样四管 25 毫米 + 四发前卫-2）
     'cn_zbl08g': 'cn_zbd_04a',          # 战雷没有 08 式；武器站同 04A（30 毫米 ZPT-99 + 红箭-73）

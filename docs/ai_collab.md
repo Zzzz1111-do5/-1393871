@@ -1603,6 +1603,23 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **图标的立体图**：`python3 -I tools/models/ammopics.py alias` 把 `WtShells.PIC`（新弹借哪种老弹的图）并进 `AmmoPics.lua`；新弹自己的立体图（#137 / #142 一起）还没做
   - **测试**：`wtmods.lua`（重写：数据 / 效果 / 原厂出击 / 研究 / 购买 / 重新出击 / 界面 / 乘员 / 老存档）、`wtshells.lua`（新：数据、烟幕弹、近炸、发射架换弹、电脑挑弹）；
     `variants.lua`、`bmpt2.lua`、`wttank.lua`、`fponly.lua` 跟着改了。界面预览：`tools/mock/uidump.lua` 记 `actpic`、`hud_render.py` 画 ActionPics
+  - **后来补的（同一包）**：`B.default(wid, 车, got)` = 首发弹（脱壳穿甲弹里 1000 米穿得最深的；`KE_RANK`），`B.loadOrder` = 默认配弹的先后（`Wt.lua ammoInitOne`、`WtAmmo.lua defaultsOf` 都按它分 5:3:2:1:1）；
+    `B.AMMO.tow2b.ota = 2.25`（米）→ `weaponOf` 的 `c.ota`（格）→ `G.atgmStep` 掠飞攻顶：瞄准线抬高 `ota`、每步沿要飞的那一段每 7 格往下打一条射线，
+    下面是敌车车体中段（`|z| ≤ max(4, L × 0.27)`、`|x| ≤ W / 2`）就放两发 `efp = true` 的往下飞的弹（主动防护不拦）；
+    **地空导弹的发射架不进 `B.GUN`**（`samList`：整张表都是 `ty == "SAM"` 的不并进去），不然弹药栏、配弹页、Q 换弹、武器测试场都把它当能换弹种的炮；
+    **防空车（`d.cat == "aa"`）不走坦克火控的开镜分支**（`Drive.lua`：`if am and d.cat ~= "aa"`），`G.aaFcs({ bal = 弹 })` → `AaFcs.lua intercept` 用 `BAL.flight` 算飞行时间和下坠；
+    `G.modsGui`（改装页外框）的 `Visible` 跟着开关走——`TechUI.stageFree`、`Workshop.panelOpen` 都按它认；`WtDamage`：地空导弹没有 `he` 的按装药查 `W.hePen`，
+    装药数和维基上四舍五入的对得上（差 3% 以内）就留原来更细的；`XrRound.ATGM_LIKE` 加了新导弹；`ArmoryDefs`：`v:kornet` 变成 `v:kornet:m133` / `:m133fm3`
+  - **用户 12-04 追加（同一包发）**：「空格要能同时操控所有机枪」——`Drive.lua` `mgWeapons()`（这辆车所有 `kind = "gun"` 的武器，缓存在 `st.mgList`）、
+    按下 / 按住空格每挺 `tryFire(wid)`，枪声循环按整张表收尾，`G.driveMgList()` 给测试；测试 `tankmg.lua` ④（59 式两挺一起打、各扣各的弹）。
+    「文字太尴尬了」——**屏幕上不放开发口吻的长句**：`Perf.lua` 的 TerrainNote 只显示 `shortText`（「战场地形生成中 N%」），Studio 的根治说明 `warn` 一次；
+    `DuneTiles.lua` 的 `hint` 只 `warn`；`Hud.lua` 的「目标与据点」（`G.hudTips == true` 才出）、`Coach.lua` 的三步卡（`G.coachCards == true` 才出）默认关；
+    顶栏 `s.name` / `goal` 清空、`mode` 只在准备 / 加时写字；`UI.lua` `kind == "stage"` 的屏幕中间大字不弹；`WtTank.lua` 准星旁不写 `wtt.rkey`、
+    左下只写待发弹架；`WtHud.showHit` 击毁不写部件清单（没击毁最多三样）；`Juice.juiceHit` 开着车 / 飞机直接返回；`KillFx` 的研究点那行改短；`Coins.lua` 打仗时不弹。
+    战斗界面整体照战雷重排（小地图右下方形、击杀栏右上、损伤图左下角……）是任务 #149
+  - **战雷里是金币车的**（`de_leo2a0` → `germ_leopard_2a4_pzbtl_123`）：页面上改装的研发点 / 银狮都是 0，`modtrees.py` 的 `PRICE_REF` 指一辆同系的普通车借价钱
+  - **回归怎么查的**：`<scratch>/sweep.sh <输出目录> <并发> <测试…>` 跑一遍 → 失败的那些再在上一包的检出里跑（`git worktree add --detach <目录> <上一包的提交>`，
+    `python3 <目录>/tools/mock/run.py <目录>/tools/mock/<t>.lua`）→ 逐个测试比「不对」的行。模拟器里老早就不过的一大批（步兵出生、岛图、整备的几处……约 40 个）不是这一包的
   - **还没做 / 要接着做的**（卡片在、功能不全）：推土铲（`fx.dozer` 只是个标记）、侦察无人机（`fx.uav`）、伪装网（`fx.net`）；空袭 / 改进型光学设备是简化的；
     各车俯仰速度没按车分（固定 35°/s × `ModElev`）；客户端的穿深指示没算防护套件加的装甲；9M14、HJ-73 在战雷是手控（MCLOS），这里还是半自动；
     陶 2B 的攻顶没做；飞机 / 直升机的改装还是通用八项；新弹的立体图

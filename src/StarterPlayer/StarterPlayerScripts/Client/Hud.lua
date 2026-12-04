@@ -465,7 +465,8 @@ function Hud.init(G)
   end
   local closeB, closeK, closeW = keyChip(tip, 20, 0)
   local nextB, nextK, nextW = keyChip(tip, -20, 1)
-  local tipI, tipDone = 1, false
+  -- 12-04 用户「文字太尴尬了」：第一次出生不再弹「目标与据点」那四页说明（G.hudTips = true 才出）
+  local tipI, tipDone = 1, G.hudTips ~= true
   local function tipText(i)
     if i == 1 then return T("faction." .. ((G.S and G.S.team) or "atk") .. ".desc") end
     return T("hud.tip." .. i)
@@ -559,41 +560,36 @@ function Hud.init(G)
         local c = teamColor(t)
         if conq then   -- 征服：两边都是兵力
           local v = (t == "atk") and (S.tickets or 0) or (S.ticketsDef or 0)
-          s.name.Text = T("hud." .. t) .. " · " .. T("hud.tickets")
+          s.name.Text = ""
           s.score.Text = tostring(v)
           s.bar.Size = UDim2.new(math.clamp(v / math.max(S.ticketsMax or v, 1), 0, 1), 0, 0, 2)
           s.score.TextColor3 = v <= 60 and RGB(255, 119, 105) or c:Lerp(WHITE, 0.15)
         elseif t == "atk" and tk then
-          s.name.Text = T("hud.atk") .. " · " .. T("hud.tickets")
+          s.name.Text = ""
           s.score.Text = tostring(tk)
           s.bar.Size = UDim2.new(math.clamp(tk / math.max(S.ticketsMax or tk, 1), 0, 1), 0, 0, 2)
           s.score.TextColor3 = tk <= 30 and RGB(255, 119, 105) or c:Lerp(WHITE, 0.15)
         else
-          s.name.Text = T("hud." .. t)
+          s.name.Text = ""
           s.score.Text = tostring(held[t] or 0)
           s.bar.Size = UDim2.new((held[t] or 0) / n, 0, 0, 2)
           s.score.TextColor3 = c:Lerp(WHITE, 0.15)
         end
         s.bar.BackgroundColor3 = c
       end
-      local stg = S.stageId and (T("hud.stage", S.stage or 1, S.stages or 3) .. " · " .. T("stage." .. S.stageId .. ".short")) or T("hud.mode")
+      -- 12-04 用户「文字太尴尬了」：顶栏只留两边的数、计时、据点字母——阵营名、「兵力」、「阶段 1/5 · 地名」、「进攻 A 地名」都不写
+      --   （哪边是自己看颜色和左右；现在打哪个点看亮着的字母）；准备阶段、加时各留两个字
       if S.phase == "prep" then
         timer.Text = fmtTime(S.left)
-        mode.Text = compactScore and T("hud.prep") or (T("hud.prep") .. " · " .. stg)
+        mode.Text = T("hud.prep")
       elseif S.ot then timer.Text = fmtTime(S.ot) mode.Text = T("hud.ot")
-      else timer.Text = fmtTime(S.left) mode.Text = stg end
+      else timer.Text = fmtTime(S.left) mode.Text = "" end
       -- 现在的目标：当前阶段开放的据点（侧翼另写）
       local main, flank = {}, {}
       for _, s in ipairs(pts) do
         if s.act and not s.locked then table.insert(s.flank and flank or main, compactScore and s.id or T("point." .. s.id)) end
       end
-      local gtext = ""
-      if #main > 0 then
-        local col = hex(teamColor(mine):Lerp(WHITE, 0.25))
-        gtext = '<font color="' .. col .. '">' .. T((mine == "atk") and "hud.goalAtk" or "hud.goalDef") .. "</font>  " .. table.concat(main, "  ·  ")
-        if #flank > 0 then gtext ..= '   <font color="#9aa0a6">' .. T("hud.goalFlank", table.concat(flank, "  ·  ")) .. "</font>" end
-      end
-      goal.Text = gtext
+      goal.Text = ""
     end   -- fresh
     local t = os.clock()
     for _, s in ipairs(pts) do

@@ -1296,8 +1296,9 @@ function WtTank.init(G)
     local crewKey = tostring(alive) .. "/" .. tostring(tot) .. "|" .. tostring(rdy) .. "/" .. tostring(rcap)
     if DC.crewKey ~= crewKey then
       DC.crewKey = crewKey
-      local ct = (tot > 0) and T("wtt.crew", alive, tot) or ""
-      if rdy and rcap then ct = ct .. "   " .. ((rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut")) end
+      -- 12-04 用户「文字太尴尬了」：乘员几个人看损伤图上的小人，不再写「车组 4 / 4」；待发弹架只写数
+      local ct = ""
+      if rdy and rcap then ct = (rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut") end
       put(diCrew, ct)
     end
   end
@@ -1368,8 +1369,7 @@ function WtTank.init(G)
         if f and f.estimating then AIM.rng.Text = T("wtt.est")
         elseif f and f.R and (f.man or (f.laseT and t - f.laseT < 10)) then AIM.rng.Text = (f.est and "≈" or "") .. T("vh.m", f.R)
         elseif f and f.noRet and f.laseT and t - f.laseT < 3 then AIM.rng.Text = "----"
-        elseif G.aaFcsActive and G.aaFcsActive() then AIM.rng.Text = ""   -- 防空火控开着：R 是雷达选目标，不写「R 测距」
-        else AIM.rng.Text = T("wtt.rkey") end
+        else AIM.rng.Text = "" end   -- 没测距：什么都不写（12-04 用户「文字太尴尬了」：原来一直挂着「R 测距」）
       end
     else
       AIM.root.Visible, AIM.gun.Visible = false, false

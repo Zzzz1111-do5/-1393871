@@ -125,10 +125,14 @@ local R0 = st.fcs.R or (am and am.bs) or 1000
 local function ladderY(r)
   for _, it in ipairs(SD.ladder(BAL, am, R0, 6000)) do if it.r == r then return it.y end end
 end
-local t16 = retText("16", 1)
-local y16 = ladderY(1600)
+-- 12-04：首发弹换成了这辆车最好的穿甲弹（59 式是脱壳穿甲弹，弹道很平，刻度挤，只隔几格写一个数）——挑一个写着数的格子量
+local t16, y16, lab16 = nil, nil, nil
+for _, r in ipairs({ 1600, 2000, 2400, 1200, 3200, 800, 2800, 400 }) do
+  local t = retText(tostring(r // 100), 1)
+  if t then t16, y16, lab16 = t, ladderY(r), tostring(r // 100) break end
+end
 check(t16 ~= nil and y16 ~= nil and math.abs(t16.Position.Y.Offset - geomNow().m(y16)) <= 1.5,
-  string.format("表尺「16」在按弹道算的位置（%s 像素，算的 %.1f）", t16 and tostring(t16.Position.Y.Offset) or "-", y16 and geomNow().m(y16) or -1))
+  string.format("表尺「%s」在按弹道算的位置（%s 像素，算的 %.1f）", tostring(lab16), t16 and tostring(t16.Position.Y.Offset) or "-", y16 and geomNow().m(y16) or -1))
 check(shown(find("Tape")) and visibleKids(find("Tape"), "L") >= 8 and visibleKids(find("Tape"), "T") >= 1, "顶上有方位刻度")
 -- 光学感（用户 11-27「没有3a游戏的感觉」）：四边渐黑的暗角、进镜对焦的模糊放完撤掉
 -- 12-03 用户（发了第五十六包那一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回四边各一块黑底 + 透明度渐变（外沿纯黑、往里变透明），

@@ -97,7 +97,9 @@ function Coins.init(G)
     acc = 0
     local has = type(player:GetAttribute("Coins")) == "number"
     local menu = (G.menuShown and G.menuShown()) or (G.menuOpen and G.menuOpen()) or false
-    badge.Visible = has and (menu or os.clock() < shownUntil)
+    -- 开着车 / 飞机打仗时不弹（12-04 用户「文字太尴尬了」：击毁奖励那一列已经写了 +金币，左上角再弹一个框是重复的）
+    local inBattle = G.drive ~= nil or G.fly ~= nil
+    badge.Visible = has and (menu or (not inBattle and os.clock() < shownUntil))
   end)
 end
 

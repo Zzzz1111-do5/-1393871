@@ -599,7 +599,8 @@ function Coach.init(G)
     if cardMode and (cardMode ~= mode or now - cardT0 > 30) then closeCard(now - cardT0 > 30) end
     -- 电脑上开坦克（VehHud 的 MWT 那套，G.tankHudActive）：屏幕上只留那一套——三步卡、按键条、目标箭头都不出（F1 照样能开全部按键）
     local mwt = G.tankHudActive == true
-    if not cardMode and mode and CARDS[mode] and not mobile and hudOn and not mwt and not isSeen(mode) and not hudTipOpen() then openCard(mode) end   -- Hud 的目标说明开着就先等它关上
+    -- 12-04 用户「文字太尴尬了」：第一次上某种载具不再弹「三步上手」卡（G.coachCards = true 才出；F1 的按键表照旧）
+    if G.coachCards == true and not cardMode and mode and CARDS[mode] and not mobile and hudOn and not mwt and not isSeen(mode) and not hudTipOpen() then openCard(mode) end   -- Hud 的目标说明开着就先等它关上
     card.Visible = cardMode ~= nil and not panelOpen and hudOn and not mwt
     -- 开飞机（AirHud，用户 11-19 照 MWT 截图改）：圆形雷达挪到了左上，三步卡挪到雷达和「被发现!」下面
     local airDock = G.airRadarDocked ~= nil and G.airRadarDocked() == true

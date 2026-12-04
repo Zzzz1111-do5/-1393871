@@ -115,6 +115,9 @@ function Juice.init(G)
     local head = string.find(kind, "head") ~= nil
     if head and G.sfx then G.sfx("headshot", nil, { vol = kill and 1.1 or 0.8 }) end
     if not kill then return end
+    -- 开着车 / 飞机：击毁那一下归 KillFx（「击毁 · 车名」+ 奖励）和战雷式的勋章条，这里的「+200 摧毁载具」、「双杀！」「势不可挡」不再叠上去
+    --   （12-04 用户「文字太尴尬了」：一次击毁屏幕中间叠了四套字）
+    if G.drive ~= nil or G.fly ~= nil then return end
     local pts, what = SC.botKill, T("juice.kill")
     if kind == "pkill" or kind == "headpkill" then pts = SC.kill
     elseif kind == "vkill" then pts, what = SC.vehicleKill, T("juice.vkill")

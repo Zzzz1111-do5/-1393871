@@ -106,7 +106,7 @@ function WtHud.init(G)
     end
     if m.blow then table.insert(bits, T("wt.blowout")) end
     if m.fire then table.insert(bits, T("wt.onFire")) end
-    return table.concat(bits, " · ")
+    return table.concat(bits, " · "), bits
   end
 
   ---------------------------------------------------------------- 命中提示（打出去的）
@@ -149,7 +149,14 @@ function WtHud.init(G)
     else top, col = T("wt.hit"), PEN end
     hitTop.Text, hitTop.TextColor3 = top, col
     if m.kill then G.wtKillShownAt = os.clock() end   -- Hud.lua 的 G.pop 看到就不再弹第二条「击毁 XX」（屏幕中间只留一处）
-    local sub = details(m)
+    -- 12-04 用户「文字太尴尬了」：击毁了只写那一个词（原来后面跟一长串「炮管损毁 · 观瞄损毁 · 驾驶员阵亡 · ……」）；
+    --   没击毁的最多写三样（伤了谁、坏了什么看命中回放）
+    local sub, bits = details(m)
+    if m.kill then
+      sub = ""
+    elseif bits and #bits > 3 then
+      sub = table.concat(bits, " · ", 1, 3)
+    end
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
     -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
     --   有超压的：「超压」照旧打头（12-01 超压那边的规矩），板的名字跟在后面

@@ -63,6 +63,12 @@ function Perf.init(G)
       end
       return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
     end
+    -- 12-04 用户「文字太尴尬了」：屏幕上只留一行短的「战场地形生成中 25%」；Studio 里那两大段怎么根治的说明只进输出窗口（一次）
+    local warned = false
+    local function shortText(pct)
+      local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
+    end
     task.spawn(function()
       while true do
         local busy = workspace:GetAttribute("TerrainBusy") == true
@@ -75,18 +81,22 @@ function Perf.init(G)
           nl = Instance.new("TextLabel")
           nl.AnchorPoint = Vector2.new(0.5, 0)
           nl.Position = UDim2.new(0.5, 0, 0, 92)
-          nl.Size = UDim2.fromOffset(studio and 900 or 320, studio and 44 or 24)
+          nl.Size = UDim2.fromOffset(240, 22)
           nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
           nl.BackgroundTransparency = 0.25
           nl.TextColor3 = Color3.fromRGB(255, 214, 140)
           nl.Font = Enum.Font.GothamMedium
-          nl.TextSize = studio and 14 or 13
+          nl.TextSize = 13
           nl.TextWrapped = true
           nl.Parent = ng
           ng.Parent = me:WaitForChild("PlayerGui")
         end
         if busy and nl then
-          local t = noteText(workspace:GetAttribute("TerrainPct"))
+          if studio and not warned then
+            warned = true
+            warn("[全面大战场] " .. noteText(nil))
+          end
+          local t = shortText(workspace:GetAttribute("TerrainPct"))
           if nl.Text ~= t then nl.Text = t end
         elseif not busy and ng then
           ng:Destroy()
