@@ -88,7 +88,7 @@ function MslCam.init(G)
   local info = label("Info", UDim2.new(1, -8, 1, -4), Vector2.new(1, 1), Enum.TextXAlignment.Right)
   local result = label("Result", UDim2.new(0.5, 0, 0.5, -14), Vector2.new(0.5, 0.5), Enum.TextXAlignment.Center, 22, RGB(255, 240, 200))
   result.Size = UDim2.fromOffset(280, 30)
-  result.Font = Enum.Font.BuilderSansBold
+  result.Font = Enum.Font.BuilderSansMedium
 
   local cur = nil   -- { id, w, tgt = { em, anchor, cl0 }, clone, ground, t0, done, endAt }
 

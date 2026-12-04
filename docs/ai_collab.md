@@ -1566,6 +1566,11 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十三包：界面去「AI 感 / 卡通感」第二轮（12-04）**：`Theme.lua` 加 `C.SEL`（选中 / 主按钮的底，比 RAISE 亮一档）；`Theme.button`、`Theme.setSelected`、
+  `TechUI.lua` 自己的 `button`、`Workshop.lua` 的 `paintTabs` 都改成平涂深灰 + 白字（不再白底黑字、不描边）；`Theme.F.title` 降成 `BuilderSansMedium`
+  （一处改动，所有用它的标题都不再是最粗）；`ModTree.lua` 照科技树的卡片收；`TechUI.lua` 装甲厚度色带去蓝；`AaFcs.lua` 友机绿；
+  `Fly.lua` 吊舱方位带 N/E/S/W；`TankHud.lua` 战雷式对局里不画 `RadarDeco`。新截图工具 `tools/mock/uishots2.lua`（机库里各个窗口）。
+  **新界面照这个做**：按钮用 `Theme.button`，别再自己写白底主按钮；标题用 `F.bold` + 17～21 号。
 - **B 第四十二包：界面去「AI 感 / 卡通感」第一轮 + 飞机参数表排版 + 手控导弹（12-04）**（用户 12-04「目前游戏ui ai感卡通感很强」「继续做」）
   - **依据**：战雷官方维基的机库 / 设置界面截图（`wiki.warthunder.com/mechanics/vehicle_presets`：车位卡、国家页签、预设页签、对话框、筛选窗；
     `cdk/creation_sight` 的瞄准镜设置页：面板、下拉、按钮）。量出来的画法：面板 / 按钮是**平涂的深色块**（没有描边、没有圆角、没有角标），

@@ -47,7 +47,7 @@ function AaFcs.init(G)
   local LOW = GR.LOW * GR.M   -- 贴地多少格以下算在地杂波里
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
-  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
+  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 214, 130)   -- 12-04：友机绿（原来蓝；界面不用蓝：docs/style.md）
   -- 开镜（防空瞄准镜，12-02 用户「防空车开镜是这样的」+ 截图）：符号一律绿色细线、导引头小圈白色，框边不写字
   local SCOPE_G, SCOPE_D, SCOPE_W = RGB(70, 206, 98), RGB(62, 130, 80), RGB(240, 240, 236)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
@@ -246,7 +246,7 @@ function AaFcs.init(G)
     f.Rotation = deg
     SC.ticks[k + 1] = { f = f, tr = major and 0.15 or (mid and 0.4 or 0.6) }
   end
-  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))   -- 车头方向
+  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(222, 228, 230), 0, Vector2.new(0.5, 0.5))   -- 车头方向
   SC.hull.Name = "AaHull"
   SC.hull.Rotation = 45
   SC.hull.ZIndex = 3
@@ -302,7 +302,7 @@ function AaFcs.init(G)
   SC.sweep.Name = "AaSweep"
   SC.gun = line(ppi, AMBER, 0.12, 2, 5)
   SC.gun.Name = "AaGun"
-  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
+  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(222, 228, 230), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
   -- 屏中间的大字：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
   SC.mid = label(ppi, UD2(0, 140, 0, 22), UD2(0, PR, 0, PR - 40), 18, OFFC, Vector2.new(0.5, 0.5), FONT)   -- 上半屏：别压着圆心、炮塔那根线
   SC.mid.Name = "AaRadarOff"

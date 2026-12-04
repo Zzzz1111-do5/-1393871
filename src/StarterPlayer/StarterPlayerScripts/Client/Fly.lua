@@ -3716,7 +3716,8 @@ function Fly.init(G)
         if major and li < #Wp.labs then
           li += 1
           local lb = Wp.labs[li]
-          lb.Text = tostring(math.floor(hh % 360 + 0.5) % 360)
+          local hv = math.floor(hh % 360 + 0.5) % 360
+          lb.Text = ({ [0] = "N", [90] = "E", [180] = "S", [270] = "W" })[hv] or tostring(hv)   -- 12-04：正向写字母（同坦克、飞机的方位带）
           lb.Position = UDim2.fromOffset(x, Wp.tapeY)
           lb.Visible = true
         end

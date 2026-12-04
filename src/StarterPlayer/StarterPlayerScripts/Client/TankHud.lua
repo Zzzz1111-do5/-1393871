@@ -323,7 +323,8 @@ function TankHud.init(G)
       if corner and saved.r then corner.CornerRadius = saved.r end
       if G.hudLayout then G.hudLayout.radarRight = saved.rr end
       if squad and saved.sq ~= nil then squad.Visible = saved.sq end
-      deco(true)
+      -- 12-04：战雷式对局里（吊舱画面这类小地图退回方框的时候）方框四角的括号、「000°」「1429m」读数不画了——只有老的步兵模式还画
+      deco(not (G.hangarActive and G.hangarActive()))
       dockAir = false
     end
     ring.Visible = on and air   -- 外圈的方位刻度只给圆的（飞机）

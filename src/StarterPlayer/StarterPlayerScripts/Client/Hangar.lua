@@ -61,7 +61,7 @@ function Hangar.init(G)
   vp.CurrentCamera = vcam
 
   local spots = ui.frame(bg, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
-  local title = ui.label(bg, "", UDim2.fromOffset(520, 30), UDim2.new(0.5, 0, 0, 22), 24, TEXT, Enum.Font.BuilderSansBold, Vector2.new(0.5, 0))
+  local title = ui.label(bg, "", UDim2.fromOffset(520, 30), UDim2.new(0.5, 0, 0, 22), 21, TEXT, Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0))
   -- 直角（跟新界面一样：深色、直角、细线）：ui.button 自带的圆角去掉
   local function square(x) for _, c in ipairs(x:GetChildren()) do if c:IsA("UICorner") then c:Destroy() end end return x end
   local symBtn = square(ui.button(bg, "", UDim2.fromOffset(150, 34), UDim2.new(1, -24, 0, 80), RGB(30, 34, 38), Vector2.new(1, 0)))

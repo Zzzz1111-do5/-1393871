@@ -322,7 +322,7 @@ function Settings.init(G)
   back.TextXAlignment = Enum.TextXAlignment.Left
   back.Parent = root
   text(root, "|", UD2(0, 10, 0, 22), UD2(0, 96, 0, 30), TH.S.body, TH.C.FAINT)
-  local head = text(root, L("游戏设置", "Game settings"), UD2(0, 300, 0, 34), UD2(0, 112, 0, 24), TH.S.big, TH.C.TEXT, TH.F.title)
+  local head = text(root, L("游戏设置", "Game settings"), UD2(0, 300, 0, 34), UD2(0, 112, 0, 24), TH.S.title, TH.C.TEXT, TH.F.bold)   -- 12-04：21 号中等粗细（原来 29 号最粗）
   head.Name = "Title"
   local closeX = Instance.new("TextButton")
   closeX.Name = "Close"

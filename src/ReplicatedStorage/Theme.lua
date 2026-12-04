@@ -23,6 +23,7 @@ Theme.C = {
   WARN = RGB(240, 182, 72),   -- 注意、受伤、进行中、金币
   NEUTRAL = RGB(200, 204, 204), -- 中立据点
   HUD = RGB(128, 255, 152),   -- 车上 / 飞机上的瞄准与飞行符号（亮绿：天空、沙地上都看得清）
+  SEL = RGB(74, 80, 86),      -- 选中的页签、主按钮的底（12-04：比 RAISE 亮一档的平涂深灰；原来选中 / 主按钮是白底黑字）
 }
 Theme.C.FRIEND = Theme.C.GOOD
 Theme.C.FOE = Theme.C.BAD
@@ -42,7 +43,7 @@ Theme.A = {
 Theme.F = {
   body = Enum.Font.BuilderSans,
   bold = Enum.Font.BuilderSansMedium,
-  title = Enum.Font.BuilderSansBold,
+  title = Enum.Font.BuilderSansMedium,   -- 12-04 用户「目前游戏ui ai感卡通感很强」：标题不再用最粗的 Bold（中文退到后备字体的粗黑体，一屏几个大粗标题很卡通）——和 bold 同一档，靠字号和位置分层次
   mono = Enum.Font.RobotoMono,
   cond = Enum.Font.RobotoCondensed,
 }
@@ -123,20 +124,21 @@ function Theme.label(parent, text, size, kind, col)
   return l
 end
 
--- 按钮：primary（白底黑字，一屏最多一个：出击、开始）/ 默认（灰底白字）
+-- 按钮：primary（主按钮，一屏最多一个）/ 默认。
+--   12-04 用户「目前游戏ui ai感卡通感很强」：照战雷官方截图里的按钮——一块平涂的深灰、白字、不描边；主按钮只是底色亮一档
+--   （原来主按钮白底黑字、别的灰底 + 细描边 + 粗字）。整个游戏只有机库顶上的「加入战斗」是琥珀色
 function Theme.button(parent, text, size, pos, primary)
   local b = Instance.new("TextButton")
   b.AutoButtonColor = true
   b.Size, b.Position = size, pos or UDim2.new()
-  b.BackgroundColor3 = primary and Theme.C.TEXT or Theme.C.RAISE
-  b.BackgroundTransparency = primary and 0 or 0.1
+  b.BackgroundColor3 = primary and Theme.C.SEL or Theme.C.RAISE
+  b.BackgroundTransparency = primary and 0 or 0.2
   b.BorderSizePixel = 0
   b.Text = text
-  b.Font = Theme.F.bold
+  b.Font = primary and Theme.F.bold or Theme.F.body
   b.TextSize = Theme.S.body
-  b.TextColor3 = primary and Theme.C.BG or Theme.C.TEXT
+  b.TextColor3 = Theme.C.TEXT
   Theme.corner(b)
-  if not primary then Theme.stroke(b) end
   b.Parent = parent
   return b
 end
@@ -161,12 +163,12 @@ function Theme.glow(o, col)
   return s
 end
 
--- 选中 / 没选中（页签、分段按钮）：选中白底黑字，没选中灰底白字
+-- 选中 / 没选中（页签、分段按钮）：选中底色亮一档、白字；没选中更暗、灰字（12-04：原来选中白底黑字——照战雷的页签改）
 function Theme.setSelected(b, on)
-  b.BackgroundColor3 = on and Theme.C.TEXT or Theme.C.RAISE
-  b.BackgroundTransparency = on and 0 or 0.1
+  b.BackgroundColor3 = on and Theme.C.SEL or Theme.C.RAISE
+  b.BackgroundTransparency = on and 0 or 0.45
   if b:IsA("TextButton") or b:IsA("TextLabel") then
-    b.TextColor3 = on and Theme.C.BG or Theme.C.TEXT
+    b.TextColor3 = on and Theme.C.TEXT or Theme.C.MUTE
   end
 end
 -- 次级选中（整备的预设、内油、我的方案……）：白底只给页签和主按钮（一屏白底最多两块），次级的选中不填白——

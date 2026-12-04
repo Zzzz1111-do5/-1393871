@@ -50,7 +50,7 @@ function WtAmmo.init(G)
   local function button(parent, s, size, pos, on)
     local b = Instance.new("TextButton")
     b.Size, b.Position = size, pos or UD2()
-    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = (on == false) and RGB(40, 42, 46) or RGB(52, 70, 58), 0.1, 0
+    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = (on == false) and RGB(40, 42, 46) or RGB(58, 64, 70), 0.1, 0   -- 12-04：按钮中性的深灰（原来发绿）
     b.Text, b.TextSize, b.TextColor3, b.Font = s, 14, (on == false) and DIM or WHITE, BOLD
     b.AutoButtonColor = on ~= false
     b.Parent = parent

@@ -176,18 +176,19 @@ function TechUI.init(G)
   local function button(parent, str, size, pos, primary)   -- 统一外观：主按钮白底黑字，其余灰底白字细边，2 像素圆角（docs/style.md）
     local b = Instance.new("TextButton")
     b.Size, b.Position = size, pos or UDim2.new()
-    b.BackgroundColor3 = primary and TH.C.TEXT or TH.C.RAISE
-    b.BackgroundTransparency = primary and 0 or 0.1
+    -- 12-04（去卡通感，同 Theme.button）：平涂深灰、白字、不描边；主按钮只是底色亮一档（原来白底黑字）
+    b.BackgroundColor3 = primary and TH.C.SEL or TH.C.RAISE
+    b.BackgroundTransparency = primary and 0 or 0.2
     b.BorderSizePixel = 0
     b.AutoButtonColor = true
-    b.Font = TH.F.bold
+    b.Font = primary and TH.F.bold or TH.F.body
     b.TextSize = TH.S.body
-    b.TextColor3 = primary and TH.C.BG or TH.C.TEXT
+    b.TextColor3 = TH.C.TEXT
     b.Text = str
     b.Parent = parent
     TH.corner(b)
     local s = TH.stroke(b)
-    if primary then s.Transparency = 1 end
+    s.Transparency = 1
     return b
   end
   local function clear(f) for _, c in ipairs(f:GetChildren()) do if not c:IsA("UIListLayout") then c:Destroy() end end end
@@ -1944,8 +1945,9 @@ function TechUI.init(G)
   vp.CurrentCamera = vcam
   local vpNote = text(vp, "", UDim2.new(1, -20, 0, 18), UDim2.new(0, 10, 1, -26), 12, FAINT)
   -- 图例：装甲厚度 → 颜色
-  local RAMP = { { 15, RGB(60, 120, 200) }, { 40, RGB(56, 168, 160) }, { 80, RGB(92, 190, 92) }, { 150, RGB(206, 200, 72) },
-    { 300, RGB(232, 150, 52) }, { 600, RGB(222, 72, 52) }, { 1e9, RGB(168, 42, 132) } }
+  --   12-04：最薄的两档原来是蓝、青（界面不用蓝：docs/style.md），最厚一档是品红——换成灰绿、淡绿……深红，一条由浅到深的色带
+  local RAMP = { { 15, RGB(142, 152, 146) }, { 40, RGB(126, 178, 132) }, { 80, RGB(92, 190, 92) }, { 150, RGB(206, 200, 72) },
+    { 300, RGB(232, 150, 52) }, { 600, RGB(222, 72, 52) }, { 1e9, RGB(146, 34, 42) } }
   local function rampCol(mm)
     for _, r in ipairs(RAMP) do if mm <= r[1] then return r[2] end end
     return RAMP[#RAMP][2]
@@ -2246,8 +2248,10 @@ function TechUI.init(G)
     if not it then return end
     iTitle.Text = nm(it) .. L("  ·  资料卡", "  ·  Stats")
     iSub.Text = TT.NAT[it.nat].name .. " · " .. TT.RANKS[it.rank].roman .. " · BR " .. TT.brText(it.br) .. " · " .. it.year
-    keBtn.BackgroundColor3, ceBtn.BackgroundColor3 = av.ce and RGB(30, 34, 38) or WHITE, av.ce and WHITE or RGB(30, 34, 38)
-    keBtn.TextColor3, ceBtn.TextColor3 = av.ce and WHITE or RGB(10, 10, 10), av.ce and RGB(10, 10, 10) or WHITE
+    -- 12-04（去卡通感）：选中的那个底色亮一档、白字（原来白底黑字）
+    keBtn.BackgroundColor3, ceBtn.BackgroundColor3 = av.ce and TH.C.RAISE or TH.C.SEL, av.ce and TH.C.SEL or TH.C.RAISE
+    keBtn.BackgroundTransparency, ceBtn.BackgroundTransparency = av.ce and 0.45 or 0, av.ce and 0 or 0.45
+    keBtn.TextColor3, ceBtn.TextColor3 = av.ce and TH.C.MUTE or WHITE, av.ce and WHITE or TH.C.MUTE
     buildView(it)
     clear(stats)
     local y = 0

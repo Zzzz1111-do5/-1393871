@@ -19,7 +19,7 @@ function WtBattle.init(G)
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MED, BLACK = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans, Enum.Font.BuilderSansBold
+  local BOLD, MED, BLACK = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans, Enum.Font.BuilderSansMedium   -- 12-04：不用最粗的那一档了
   local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local WHITE, MUTE, INK = TH.C.TEXT, TH.C.MUTE, TH.C.INK
@@ -482,7 +482,7 @@ function WtBattle.init(G)
   cdBox.Name = "PrepCountdown"
   cdBox.Visible = false
   local cdTitle = label(cdBox, "", UD2(1, 0, 0, 22), UD2(0.5, 0, 0, 0), 18, MUTE, MED, V2(0.5, 0), Enum.TextXAlignment.Center)
-  local cdNum = label(cdBox, "", UD2(1, 0, 0, 56), UD2(0.5, 0, 0, 24), 52, WHITE, BLACK, V2(0.5, 0), Enum.TextXAlignment.Center)
+  local cdNum = label(cdBox, "", UD2(1, 0, 0, 56), UD2(0.5, 0, 0, 24), 40, WHITE, TH.F.mono, V2(0.5, 0), Enum.TextXAlignment.Center)
   cdNum.TextStrokeTransparency, cdTitle.TextStrokeTransparency = 0.55, 0.7
   local function myTest()
     local st = G.drive or G.myVeh

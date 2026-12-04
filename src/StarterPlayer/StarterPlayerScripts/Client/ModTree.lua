@@ -369,7 +369,7 @@ function ModTree.init(G)
       g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(math.min(0.3, GUT / math.max(x, 1) * 1.6), 0.35), NumberSequenceKeypoint.new(1, 0.6) })
       g.Parent = band
       frame(band, UD2(1, 0, 0, 1), nil, TH.C.LINE, 0.88).ZIndex = 2
-      local h = text(band, ROMAN[t] or tostring(t), UD2(0, GUT - 8, 0, 30), UD2(0, 8, 0, 6), TH.S.big, WHITE, nil, TH.F.title)
+      local h = text(band, ROMAN[t] or tostring(t), UD2(0, GUT - 8, 0, 20), UD2(0, 8, 0, 8), TH.S.sub, WHITE, nil, TH.F.bold)   -- 12-04（去卡通感，同科技树）：17 号中等粗细（原来 29 号最粗）
       h.TextTransparency = 0.25
       h.ZIndex = 2
     end
@@ -398,14 +398,17 @@ function ModTree.init(G)
       cardB.ZIndex = 3
       cardB.Parent = scroll
       cardB:SetAttribute("St", st)
-      TH.corner(cardB, 3)
-      if sel then TH.glow(cardB) else TH.stroke(cardB, false, TH.C.LINE).Transparency = 0.86 end
-      local strip = frame(cardB, UD2(0, 3, 1, -6), UD2(0, 3, 0, 3), STRIP[st], (st == "can") and 0.45 or 0)
+      TH.corner(cardB, 2)
+      -- 12-04（去卡通感，同科技树的卡片）：选中 = 1 像素琥珀细线 + 贴底 2 像素；状态是左上角一个 6 像素的小方点（原来左边一道色条、选中 2 像素发光描边）
+      local cs = TH.stroke(cardB, false, sel and GOLD or TH.C.LINE)
+      cs.Transparency = sel and 0.15 or 0.86
+      if sel then frame(cardB, UD2(1, 0, 0, 2), UD2(0, 0, 1, -2), GOLD, 0).ZIndex = 6 end
+      local strip = frame(cardB, UD2(0, 6, 0, 6), UD2(0, 5, 0, 5), STRIP[st], (st == "can") and 0.45 or 0)
       strip.Name = "Strip"
+      strip.Visible = st ~= "lock"
       strip.ZIndex = 5
-      TH.corner(strip, 1)
       local bw = m.shell and math.floor(CW * 0.46) or (CH - 6)   -- 弹种图是横的（92 × 40）、改装图标是方的
-      local bay = frame(cardB, UD2(0, bw, 1, -6), UD2(0, 9, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
+      local bay = frame(cardB, UD2(0, bw, 1, -6), UD2(0, 3, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
       bay.Name = "Bay"
       bay.ZIndex = 3
       TH.corner(bay, 2)
@@ -413,7 +416,7 @@ function ModTree.init(G)
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size, img.Position = UD2(0, bw - 4, 1, -10), UD2(0, 11, 0, 5)
+      img.Size, img.Position = UD2(0, bw - 4, 1, -10), UD2(0, 5, 0, 5)
       img.ZIndex = 4
       img.Parent = cardB
       putPic(img, m)
@@ -421,7 +424,7 @@ function ModTree.init(G)
         img.ImageTransparency = 0.4
         img.ImageColor3 = RGB(130, 130, 130)
       end
-      local n1 = text(cardB, nameOf(m), UD2(1, -(bw + 18), 0, 32), UD2(0, bw + 13, 0, 4), mobile and TH.S.tiny or TH.S.small, lock and FAINT or WHITE, Enum.TextXAlignment.Right, TH.F.bold)
+      local n1 = text(cardB, nameOf(m), UD2(1, -(bw + 12), 0, 32), UD2(0, bw + 7, 0, 4), mobile and TH.S.tiny or TH.S.small, lock and FAINT or WHITE, Enum.TextXAlignment.Right, TH.F.body)
       n1.Name = "Name"
       n1.TextWrapped, n1.TextYAlignment, n1.TextTruncate = true, Enum.TextYAlignment.Top, Enum.TextTruncate.None
       if utf8.len(n1.Text) and utf8.len(n1.Text) > 12 then n1.TextSize = TH.S.tiny end   -- 长名字（「30 mm APDS-FS」「激光告警 / 激光测距」）：小一号、折两行
@@ -500,9 +503,9 @@ function ModTree.init(G)
         cover.ZIndex = 7
         cover.Active = false
         local t1 = text(cover, L("未解锁 · 再购买 ", "Locked · purchase ") .. math.max(0, need - have) .. L(" 项 ", " more tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装（", " (") .. have .. " / " .. need .. L("）", ")"),
-          UD2(0, 420, 0, 14), UD2(0, 8, 0, 0), TH.S.tiny, WHITE, nil, TH.F.bold)
+          UD2(0, 420, 0, 14), UD2(0, 8, 1, -15), TH.S.tiny, DIM, nil, TH.F.body)   -- 12-04：这一行的左下角（原来在左上角压着卡片）
         t1.ZIndex = 8
-        t1.TextStrokeTransparency = 0.4
+        t1.TextStrokeTransparency = 0.5
       end
     end
     scroll.CanvasSize = UD2(0, x + 8, 0, totalH + 8)

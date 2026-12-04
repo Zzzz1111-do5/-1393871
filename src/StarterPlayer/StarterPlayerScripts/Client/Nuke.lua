@@ -124,7 +124,7 @@ function Nuke.init(G)
   banner.Visible = false
   local bLine = frame(banner, UDim2.new(1, 0, 0, 3), nil, RED, 0)
   local bLine2 = frame(banner, UDim2.new(1, 0, 0, 3), UDim2.new(0, 0, 1, -3), RED, 0)
-  local bTitle = label(banner, UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 8), 28, RED, Enum.Font.BuilderSansBold)
+  local bTitle = label(banner, UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 8), 24, RED, Enum.Font.BuilderSansMedium)
   local bSub = label(banner, UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 46), 15, WHITE, Enum.Font.BuilderSans)
   local flashF = frame(gui, UDim2.fromScale(1, 1), nil, WHITE, 1)
   flashF.ZIndex = 10
