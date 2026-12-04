@@ -2074,7 +2074,151 @@ function Fly.init(G)
     end
     return false
   end
+  -- 激光照射器照战雷（12-04，用户「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」；规则、出处见 AirDefs.LASER）：
+  --   · 照射器是个开关（战雷「切换激光照射器」键，这里默认 U，设置里能改）：开着才照、才把照射点报给服务器；原来选着激光弹就自动一直照
+  --   · 设置「发射激光制导武器时自动打开照射器」（战雷同名设置，默认开）：发射 / 投弹那一下自动打开，没有瞄准点的话把瞄准点定在准心对着的地方
+  --     （战雷的「发射后自动稳定瞄准」）。自动打开的：自己的激光弹都没了 1.5 秒以后自动关掉、自动定的瞄准点一起取消（战雷里关不关没查到，估）
+  --   · 照哪：吊舱稳定着的瞄准点 / 跟踪着的车 → 直升机按 Y 锁着的车 → 都没有就跟着准心走（战雷：没有目标点时照射器跟着视线）；
+  --     要打在地面 / 目标上（对着天没有光斑），转角、遮挡、距离照旧管；驾束弹（旋风）的光束是个方向，对着天也行
+  --   · 发射：激光炸弹随时能投（看见光斑之前是普通炸弹）；驾束弹发射时光束自己打开（它是制导通道，不看那个设置）；
+  --     地狱火 / AKD-10：导引头看得见光斑直接跟踪发射，看不见（激光关着）按惯性飞向瞄准点——平显上倒数，快到了提醒开激光；
+  --     Kh-29L 这类没有惯性段的：导引头先截获光斑才给发射（战雷里第一下只是定瞄准点、开激光，再按一下才发射）
+  --   · 固定翼选着激光弹不再自动挑目标（原来自动锁最近的车、自动照；战雷没有）：自己用准心 / 吊舱对准
+  function PD.hasLaser()   -- 这架飞机用得上照射器：挂着激光弹，或者自己的激光弹还在飞
+    for _, wid in ipairs(st.wl or {}) do
+      if PD.laserW(AD.W[wid]) and left(wid) > 0 then return true end
+    end
+    return PD.laserFlying()
+  end
+  function PD.beamNow()   -- 现在用的是驾束弹（选着，或者自己的还在飞）：光束对着天也算
+    local wid = storeW()
+    local LZ = wid and AD.LASER[wid]
+    if LZ and LZ.mode == "beam" then return true end
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.w and AD.LASER[s2.w] and AD.LASER[s2.w].mode == "beam" then return true end
+    end
+    return false
+  end
+  function PD.laserSet(on, auto, quiet)
+    on = on == true
+    if (st.laserOn == true) == on then return end
+    st.laserOn, st.laserAuto, st.laserIdleT = on, on and auto == true, nil
+    if not quiet and G.toast then G.toast(T(on and "air.laserOn" or "air.laserOff"), "info") end
+    if G.airAudioEvent then G.airAudioEvent("switch") end
+  end
+  G.flyLaser = function() return st ~= nil and st.laserOn == true, st ~= nil and st.lasing == true end   -- 动作栏那一格、平显
+  G.flyLaserSet = function(on) if st and st.pilot then PD.laserSet(on, false) end end                     -- 测试 / 手机按钮
+  -- 把瞄准点定在准心对着的地方（不开吊舱也行）：对着车 / 车旁边几格 → 跟着那辆车；对着地面 → 地面点；对着天 → 定不上。定上了返回 true
+  function PD.mark()
+    local em = st.aimEnt
+    if not (em and em.Parent) and st.aimHit and st.aimPt then em = PD.near(st.aimPt) end
+    if em and em.Parent then
+      local root = em:FindFirstChild("Root")
+      local view = G.views and G.views[em]
+      st.tgp = { p = root and root.Position or st.aimPt, viewP = view and view.cf and view.cf.Position,
+        em = em, id = em:GetAttribute("EntId"), maskT = 0, auto = true }
+      return true
+    elseif st.aimHit and st.aimPt then
+      st.tgp = { p = st.aimPt, maskT = 0, auto = true }
+      return true
+    end
+    return false
+  end
+  -- 照射器现在照着哪（照不到返回 nil）：返回照射点、照着的车的 id
+  function PD.spot(beam)
+    local eye = PD.eye()
+    local function ok(pt, em)
+      local to = pt - eye
+      return to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, pt, em)
+    end
+    local tg = st.tgp
+    if tg then
+      if tg.mask == nil and tg.p and ok(tg.p, tg.em) then return tg.p, tg.id end
+      return nil
+    end
+    local _, sw = storeW()
+    if st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then
+      if ok(st.lock.pos, st.lock.em) then return st.lock.pos, st.lock.id end
+      return nil
+    end
+    if st.aimPt and st.aimHit then
+      if ok(st.aimPt, st.aimEnt) then return st.aimPt, st.aimEnt and st.aimEnt:GetAttribute("EntId") or nil end
+      return nil
+    end
+    if beam and st.aimPt then
+      local to = st.aimPt - eye
+      if to.Magnitude > 1 and (PD.limit(to.Unit)) then return eye + to.Unit * math.min(to.Magnitude, PD.R * 0.98), nil end
+    end
+    return nil
+  end
+  function PD.laseSend(spot, sid)
+    if spot then
+      G.R.Drive:FireServer({ op = "lase", p = spot, id = sid })
+      st.lasing, st.laseSpot = true, spot
+    elseif st.lasing then
+      G.R.Drive:FireServer({ op = "lase" })
+      st.lasing = false
+    end
+  end
+  -- 按下发射 / 投弹键时激光弹这一下怎么办。返回：发不发、惯性段飞向的点（没有 nil）
+  function PD.laserFire(wid)
+    local LZ = AD.LASER[wid] or AD.LASER.agm114
+    local beam = LZ.mode == "beam"
+    local auto = beam or not G.autoLaserOff
+    local marked, turnedOn = false, false
+    if auto and not st.tgp and not (st.lock and st.lock.em) then marked = PD.mark() end
+    if auto and not st.laserOn then
+      PD.laserSet(true, true, true)
+      turnedOn = true
+    end
+    local spot, sid = nil, nil
+    if st.laserOn then spot, sid = PD.spot(beam) end
+    if spot then PD.laseSend(spot, sid) end   -- 这一下就报上去：服务器收到发射的时候光斑已经在了
+    if LZ.bomb then
+      if not st.laserOn and G.toast then G.toast(T("eo.noLase"), "info") end
+      return true
+    end
+    if beam then
+      if not spot then G.toast(T("air.needBeam"), "info") return false end
+      return true
+    end
+    local eye = st.cf.Position
+    local sees = spot ~= nil and AD.laserSees(LZ, eye, st.cf.LookVector, spot, (spot - eye).Magnitude)
+    if LZ.loal then
+      if sees then return true end
+      local pt = (st.tgp and st.tgp.p) or (st.lock and st.lock.pos) or (st.aimHit and st.aimPt) or nil
+      if not pt then G.toast(T("air.needAim"), "info") return false end
+      return true, pt   -- 没开激光：惯性发射（平显那一行写「惯性」和倒数，快到了闪「开启激光照射」）
+    end
+    -- 没有惯性段的（Kh-29L）：导引头先截获光斑
+    if (marked or turnedOn) and spot then G.toast(T("air.laserSet"), "info") return false end   -- 战雷：第一下只是定瞄准点、开激光
+    if sees then return true end
+    G.toast(T(st.laserOn and "air.needLaser" or "air.needLaserOn"), "info")
+    return false
+  end
   G.flyTgp = function() return st and st.tgp, st and st.lasing end   -- 平显（WtFlight.lua）画吊舱瞄准点用
+  -- 平显 / 吊舱页面要的激光那几样：has 用得上照射器、on 开着、lasing 真照着、key 开关键的名字；
+  --   m / tti / wid：自己最先打出去、还在飞的那枚激光弹的状态（iog 惯性 / trk 跟踪 / lost 丢了）、还有几秒到、型号；
+  --   alert：惯性飞着的那枚 5 秒以内就到了、激光还没照上——提醒「打开激光」（战雷：约五秒前提醒）
+  PD.info = {}
+  G.flyLaserInfo = function()
+    local I = PD.info
+    if not st then I.has = false return I end
+    local kc = (G.airKeys and G.airKeys.laser) or Enum.KeyCode.U
+    I.has, I.on, I.lasing, I.key = PD.hasLaser(), st.laserOn == true, st.lasing == true, kc.Name
+    I.m, I.tti, I.wid, I.alert = nil, nil, nil, false
+    local first = nil
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.aw and s2.aw.guide == "laser" and s2.lsr and (not first or (s2.t or 0) < (first.t or 0)) then first = s2 end
+    end
+    if first then
+      local goal = (first.lsr == "iog" and first.lsrP) or (st.tgp and st.tgp.p) or st.laseSpot or first.lsrP
+      I.m, I.wid = first.lsr, first.w
+      if goal and first.p and first.v and first.lsr ~= "lost" then I.tti = (goal - first.p).Magnitude / math.max(first.v.Magnitude, 1) end
+      I.alert = first.lsr == "iog" and not I.lasing and I.tti ~= nil and I.tti <= 5
+    end
+    return I
+  end
   local function pickTarget(w, skip)
     local best, bs = nil, math.huge
     if irAam(w) then   -- 红外空空弹：只截获导引头小圈里的（导引头指哪看哪；没随动雷达、没头盔的要先把机头前的小圈压到目标上）
@@ -2236,6 +2380,18 @@ function Fly.init(G)
       if w.seeker == "radar" then G.toast(T("air.madDog"), "info") end
     end
     if st.d.sideArm and select(2, bayOf(wid)) and st.bayS < 0.75 then return false end   -- 歼-20 侧弹舱：挂架还没把弹转出舱外（选中后约一秒）
+    -- 激光弹（照战雷，PD.laserFire）：自动开照射器 / 定瞄准点；导引头没截获、没有瞄准点的这一下不发
+    local iogAim = nil
+    if w.guide == "laser" then
+      -- 自动投弹（CCRP）投的激光炸弹：没有目标点就把目标点定在投弹用的那个兴趣点上（照射器照它）
+      if aimAt and not st.tgp and not G.autoLaserOff then st.tgp = { p = aimAt, maskT = 0, auto = true } end
+      local okL, pt = PD.laserFire(wid)
+      if not okL then
+        st.nextFire = t + 0.25
+        return false
+      end
+      iogAim = pt
+    end
     -- 炸弹按投弹数量（Shift + B）：单投一枚、双投两枚一起、齐投这种全部一枚接一枚
     local n = 1
     if w.kind == "bomb" then n = (bombSeries == 0) and left(wid) or math.min(bombSeries, left(wid)) end
@@ -2248,8 +2404,9 @@ function Fly.init(G)
     if w.guide == "gps" then
       aim = aimAt or (st.tgp and st.tgp.p) or st.poi or (locked and st.lock.pos) or st.aimPt
       tid = nil
-    elseif w.guide == "laser" and not st.lasing and G.toast then
-      G.toast(T("eo.noLase"), "info")
+    elseif w.guide == "laser" then
+      -- 服务器只在惯性发射（地狱火 / AKD-10 没看见光斑）时用这个点；别的看照射点
+      aim, tid = iogAim or (st.tgp and st.tgp.p) or (st.lock and st.lock.pos) or (st.aimHit and st.aimPt) or nil, nil
     end
     G.R.Drive:FireServer({ op = "fire", w = wid, tgt = tid, aim = aim, n = (n > 1) and n or nil, rip = rip or nil })
     local need = w.nuke and 0 or n   -- 本地先扣（服务器的数随后推过来）；核导弹不先扣（冷却中服务器不发，数不会推回来）
@@ -3217,6 +3374,8 @@ function Fly.init(G)
       G.flyNextTarget()
     elseif k == Enum.KeyCode.P then   -- 光电吊舱视角
       setEO(not st.eo)
+    elseif k == ((G.airKeys and G.airKeys.laser) or Enum.KeyCode.U) and PD.hasLaser() then   -- 战雷「切换激光照射器」
+      PD.laserSet(not st.laserOn, false)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）
     elseif not st.eo and k == Enum.KeyCode.Y and heliManual(AD.W[st.wl[st.wi] or ""]) then   -- 直升机不开吊舱：Y 锁准星下那辆 / 再按解锁
@@ -3299,6 +3458,8 @@ function Fly.init(G)
       end
       if G.wtRwrEvent then G.wtRwrEvent("rwr", m) end   -- 战雷式雷达告警圆盘（WtFlight.lua）
       if G.playSound then G.playSound("capture", nil, 2.2) end
+    elseif m.op == "storeFix" then   -- 服务器没让发（激光弹：导引头没截获光斑……）：本地先扣的数按服务器下一次推来的重新对
+      st.storesSeen = nil
     elseif m.op == "rwrLock" then   -- 被敌机的雷达锁着（战雷的 RWR）：对方半秒报一次，停了一秒多就算丢了
       st.rwrLockT = os.clock() + 1.1
       if G.wtRwrEvent then G.wtRwrEvent("rwrLock", m) end
@@ -3524,7 +3685,8 @@ function Fly.init(G)
     local blinkOn = (os.clock() % 0.5) < 0.32
     TG.warn.Text = wk and T("eo.w." .. wk) or ""
     TG.warn.Visible = wk ~= nil and blinkOn
-    TG.laser.Text = st.lasing and (blinkOn and "LASE  1688" or "      1688") or "LSR  1688"
+    -- 激光照射器（12-04 照战雷是个开关）：关 LSR OFF / 开着但照不到（对着天、被挡、转不过去）LSR ARM / 真照着 LASE 一闪一闪
+    TG.laser.Text = st.lasing and (blinkOn and "LASE  1688" or "      1688") or (st.laserOn and "LSR ARM  1688" or "LSR OFF")
     TG.laser.TextColor3 = st.lasing and RGB(255, 120, 96) or MFD_DIM
     -- 目标距离（公里）、高度（米）、指北（照战雷用公制；原来照 F-16 写海里、英尺）
     local tgtP = (tgp and tgp.p) or st.aimPt   -- 激光测距：瞄准点有就量瞄准点
@@ -3648,11 +3810,16 @@ function Fly.init(G)
     TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm)
     TG.away.Text = live and (nm .. "  AWAY") or ""
     local laser = PD.laserW(w)
+    local LI = G.flyLaserInfo()
     TG.arm.Text = laser and "LASER ARM" or ((w and w.guide == "gps") and "GPS  COORD" or "")
-    TG.lst.Text = st.lasing and "LASING  ·  1688" or (laser and "LSR STBY  ·  1688" or "")
-    -- 提示一句：弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
-    TG.say.Text = (wk and T("eo.sayMask")) or (live and T("eo.sayHold")) or (point and T("eo.sayPoint")) or (tgp and T("eo.sayArea")) or T("eo.saySearch")
-    eoHint.Text = T("eo.hint")
+    -- 自己那枚激光弹的状态（服务器 "shotLsr"）：IOG 惯性 / TRK 跟踪 / LOST 丢了；没有弹在飞：照射器的状态
+    local lm = LI.m and (({ iog = "IOG", trk = "TRK", lost = "LOST" })[LI.m] or "") or nil
+    TG.lst.Text = (lm and (lm .. (LI.tti and string.format("  ·  %d s", math.ceil(LI.tti)) or "")))
+      or (st.lasing and "LASING  ·  1688") or (st.laserOn and "LSR ARM  ·  NO SPOT") or (laser and "LSR OFF") or ""
+    -- 提示一句：快到了激光还没开；弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
+    TG.say.Text = (LI.alert and blinkOn and T("air.laserNow")) or (LI.alert and "") or (wk and T("eo.sayMask")) or (live and T("eo.sayHold"))
+      or (point and T("eo.sayPoint")) or (tgp and T("eo.sayArea")) or T("eo.saySearch")
+    eoHint.Text = LI.has and (T("eo.hint") .. "\n" .. T("eo.hintLsr", LI.key)) or T("eo.hint")
   end
 
   function G.stepFly(dt)
@@ -4138,26 +4305,25 @@ function Fly.init(G)
       end
     end
     if chk then
-      local _, sw = storeW()
+      -- 激光照射器（PD.laserSet 上面的说明）：开着才照；照着哪见 PD.spot
       local spot, sid = nil, nil
-      if st.pilot and not st.crashed and (PD.laserW(sw) or PD.laserFlying()) then
-        if tg then
-          if not tg.mask then spot, sid = tg.p, tg.id end
-        elseif st.lock and st.lock.pos and st.lock.em and st.lock.em.Parent and (st.lockT or 0) >= ((sw and sw.lockTime) or 1) then   -- 没开吊舱瞄准、锁着目标（锁上了才照，12-02 晚）：吊舱 / 光电球对着锁着的那个照
-          local eye = PD.eye()
-          local to = st.lock.pos - eye
-          if to.Magnitude < PD.R and to.Magnitude > 1 and (PD.limit(to.Unit)) and PD.sees(eye, st.lock.pos, st.lock.em) then
-            spot, sid = st.lock.pos, st.lock.id
+      if st.pilot and not st.crashed and st.laserOn then spot, sid = PD.spot(PD.beamNow()) end
+      PD.laseSend(spot, sid)
+      if st.laserOn and st.laserAuto then   -- 发射时自动打开的：自己的激光弹都没了 1.5 秒以后关掉，自动定的瞄准点一起取消
+        if PD.laserFlying() then
+          st.laserIdleT, st.laserSeen = nil, true
+        else
+          st.laserIdleT = st.laserIdleT or (os.clock() + (st.laserSeen and 1.5 or 4))   -- 刚发射、弹还没传到本机：多等一会
+          if os.clock() >= st.laserIdleT then
+            PD.laserSet(false, false, true)
+            st.laserSeen = nil
+            if st.tgp and st.tgp.auto and not st.eo then st.tgp = nil end
           end
         end
+      elseif not st.laserOn then
+        st.laserSeen = nil
       end
-      if spot then
-        G.R.Drive:FireServer({ op = "lase", p = spot, id = sid })
-        st.lasing = true
-      elseif st.lasing then
-        G.R.Drive:FireServer({ op = "lase" })
-        st.lasing = false
-      end
+      if st.laserOn and not PD.hasLaser() then PD.laserSet(false, false, true) end   -- 激光弹打光了：照射器用不上
     end
     -- 机头炮塔：跟着瞄准点转（鼠标瞄）
     local gid, gw = gunW()
@@ -4414,7 +4580,8 @@ function Fly.init(G)
       if heliManual(w) and not st.eo and not st.lock then st.agHover = pickTarget(w) end
       if not st.lock then
         -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
-        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() then st.lock = pickTarget(w) end
+        --   激光弹不自动挑目标（12-04，照战雷：照射器照哪是自己对准的——准心 / 吊舱瞄准点 / 直升机按 Y 锁的车）
+        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() and not PD.laserW(w) then st.lock = pickTarget(w) end
         st.lockT = 0
       end
     else

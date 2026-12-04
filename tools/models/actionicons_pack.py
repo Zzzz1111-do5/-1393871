@@ -14,6 +14,9 @@ COLORS = int(OPT.get('colors', 200))
 NAMES = ['wAam', 'wAgm', 'wRkt', 'wBomb', 'wFlare', 'mg',
          'fRadar', 'fPod', 'fDrop', 'fFollow', 'fHover', 'fPlow']   # 后六张：功能格（12-03 用户「把另一个ai做的图标给3d化」）
 GRAY = ['wAam', 'wAgm', 'wRkt', 'wBomb', 'wFlare', 'mg']   # 打光了换去色的那张：图集里另放一份 <名字>_g
+# 后来加的图标放第二张图集（models/ui/actpics2.glb，N_uiact1__Body）：第一张（actpics.glb）一个像素都不动——
+#   已经导入过第一张的不用重导，原来的图标照常；没导入第二张的，新图标现解（解不了退回线条剪影）
+NAMES2 = ['fLaser']   # 12-04：激光照射器
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, '..', '..', 'src', 'ReplicatedStorage', 'ActionPics.lua'))
 
@@ -89,13 +92,18 @@ lines = ['--!optimize 2',
          '-- 自动生成（tools/models/actionicons_pack.py），别手改：动作栏格子里的立体图标（12-02 用户「我不要这种图标」→「像战雷那样的立体弹」；',
          '--   12-03「把另一个ai做的图标给3d化」：功能格 fRadar 雷达、fPod 光电吊舱、fDrop 副油箱、fFollow 跟踪导弹、fHover 悬停、fPlow 扫雷犁）',
          '--   Blender 渲（tools/models/actionicons_blender.py）：灰白金属、斜 45°；编码同 AmmoPics（f = "r"），HudArt.lua G.actionPicOn 解；',
-         '--   atlas[名字] = { x, y }：models/ui/actpics.glb 那张图集（N_uiact0__Body）里的左上角，宽高都是 size；<名字>_g 是去色那张',
+         '--   atlas[名字] = { x, y }：models/ui/actpics.glb 那张图集（N_uiact0__Body）里的左上角，宽高都是 size；<名字>_g 是去色那张；',
+         '--   第三项写着 "uiact1" 的在第二张图集 models/ui/actpics2.glb（N_uiact1__Body，12-04 起后加的图标：fLaser 激光照射器）',
          'return { size = %d, sheet = "uiact0", pics = {' % PX]
-for nm in NAMES:
+cells2 = []
+for nm in NAMES + NAMES2:
     im = shrink(Image.open(os.path.join(SRC, nm + '.png')), PX)
     p, d = encode(im)
     lines.append('  %s = { w = %d, h = %d, f = "r", p = "%s", d = "%s" },' % (nm, PX, PX, p, d))
     arr = np.asarray(im).copy()
+    if nm in NAMES2:
+        cells2.append((nm, arr))
+        continue
     cells.append((nm, arr))
     if nm in GRAY:
         g = arr.copy()
@@ -122,8 +130,28 @@ for nm, arr in cells:
     x += cell
 for nm, _ in cells:
     lines.append('  %s = { %d, %d },' % (nm, where[nm][0], where[nm][1]))
+# 第二张图集（256 × 128）：第三项是图集的名字
+SW2, SH2 = 256, 128
+sheet2 = np.zeros((SH2, SW2, 4), np.uint8)
+x = y = 0
+for nm, arr in cells2:
+    if x + cell > SW2:
+        x, y = 0, y + cell
+    if y + cell > SH2:
+        raise SystemExit('第二张图集放不下了：%d 张' % len(cells2))
+    padded = np.pad(bleed(arr), ((PAD, PAD), (PAD, PAD), (0, 0)), mode='edge')
+    padded[:PAD, :, 3] = 0
+    padded[-PAD:, :, 3] = 0
+    padded[:, :PAD, 3] = 0
+    padded[:, -PAD:, 3] = 0
+    sheet2[y:y + cell, x:x + cell] = padded
+    lines.append('  %s = { %d, %d, "uiact1" },' % (nm, x + PAD, y + PAD))
+    x += cell
 lines.append('} }')
 open(OUT, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 glb = os.path.normpath(os.path.join(HERE, '..', '..', 'models', 'ui', 'actpics.glb'))
-write_glb(sheet, glb, 'uiact0', 'tools/models/actionicons_pack.py')
-print('写好了', OUT, os.path.getsize(OUT), '字节；图集', glb, os.path.getsize(glb), '字节（%d 张）' % len(cells))
+if OPT.get('sheet1') == '1':   # 第一张只在明说要重写时才写（平时不动：导入过的人不用重导）
+    write_glb(sheet, glb, 'uiact0', 'tools/models/actionicons_pack.py')
+glb2 = os.path.normpath(os.path.join(HERE, '..', '..', 'models', 'ui', 'actpics2.glb'))
+write_glb(sheet2, glb2, 'uiact1', 'tools/models/actionicons_pack.py')
+print('写好了', OUT, os.path.getsize(OUT), '字节；图集', glb, os.path.getsize(glb), '字节（%d 张）；第二张' % len(cells), glb2, os.path.getsize(glb2), '字节（%d 张）' % len(cells2))

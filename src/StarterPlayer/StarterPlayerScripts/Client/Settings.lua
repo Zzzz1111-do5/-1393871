@@ -37,7 +37,9 @@ function Settings.init(G)
     airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 3, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
-    hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S" }
+    hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S",
+    -- 激光照射器照战雷（12-04）：autoLaser「发射前自动打开激光照射器」（战雷同名设置，默认开）、akLaser 开关键（战雷「切换激光照射器」；战雷默认没绑键，这里给 U）
+    autoLaser = true, akLaser = "U" }
   -- 直升机按键：设置项的键 → Fly.lua 用的名字
   local HELI_KEYS = { hover = "hkHover", up = "hkUp", down = "hkDown", rollL = "hkRollL", rollR = "hkRollR", fwd = "hkFwd", back = "hkBack",
     yawL = "hkYawL", yawR = "hkYawR", colUp = "hkColUp", colDown = "hkColDown" }
@@ -176,6 +178,11 @@ function Settings.init(G)
       hk[name] = kc
     end
     G.heliKeys = hk
+    -- 飞机 / 直升机通用的键：激光照射器
+    local okL, kcL = pcall(function() return Enum.KeyCode[P.akLaser] end)
+    if not okL or kcL == nil then kcL = Enum.KeyCode[DEF.akLaser] end
+    G.airKeys = { laser = kcL }
+    G.autoLaserOff = P.autoLaser == false
     -- 画质：定了档就把 G.perfK 钉在那一档（自动画质那段看 G.gfxK 就不调了）；「低」关场景阴影，别的档开回来
     G.viewDist = VIEW_R[P.view] or VIEW_R.far
     local wasK = G.gfxK
@@ -399,13 +406,14 @@ function Settings.init(G)
     { cat = "ground", key = "shake", kind = "check", zh = "镜头晃动", en = "Camera shake", note = L("爆炸、开炮、路面颠簸", "Explosions, gunfire, rough ground") },
     { cat = "air", key = "fovAir", kind = "slider", zh = "第三人称视野（飞机、直升机）", en = "Chase camera FOV (aircraft)", lo = 60, hi = 90, step = 1, fmt = deg },
     { cat = "air", key = "airAim", kind = "drop", zh = "固定翼操纵", en = "Aircraft controls",
-      opts = { { "mouse", L("鼠标瞄准（战雷式）", "Mouse aim") }, { "kb", L("纯键盘", "Keyboard") } },
+      opts = { { "mouse", L("鼠标瞄准", "Mouse aim") }, { "kb", L("键盘", "Keyboard") } },
       note = L("鼠标瞄准：准星随鼠标、飞机自己追过去，按 WASD 临时直接操纵；飞行中按 M 也能换", "Mouse aim: the plane follows the mouse, WASD overrides; M switches in flight") },
     { cat = "air", key = "camRoll", kind = "drop", zh = "纯键盘时镜头跟着滚转", en = "Camera roll (keyboard)",
       opts = { { 0, L("不跟（地平线水平）", "None (level horizon)") }, { 0.3, L("跟三成", "30%") }, { 1, L("完全跟着机身", "Full") } },
       note = L("鼠标瞄准时地平线一直是平的", "With mouse aim the horizon always stays level") },
-    { cat = "air", key = "autoGear", kind = "check", zh = "起飞后自动收起落架", en = "Auto-retract landing gear after takeoff",
-      note = L("战雷里要自己按 G；襟翼照战雷自动", "War Thunder leaves gear to you (G); flaps are automatic") },
+    { cat = "air", key = "autoGear", kind = "check", zh = "起飞后自动收起落架", en = "Auto-retract landing gear after takeoff" },
+    { cat = "air", key = "autoLaser", kind = "check", zh = "发射前自动开启激光照射器", en = "Enable laser designator before launch" },
+    { cat = "air", key = "akLaser", kind = "key", zh = "激光照射器（开 / 关）", en = "Toggle laser designator" },
     -- 直升机按键（点一下再按一个键改；Esc 取消；右下「恢复默认」恢复这一页）
     { cat = "heli", key = "hkHover", kind = "key", zh = "悬停（开 / 关）", en = "Hover (toggle)", note = L("短按切换；长按照旧是回机库", "Tap to toggle; hold still returns to hangar") },
     { cat = "heli", key = "hkUp", kind = "key", zh = "悬停时：上升", en = "Hover: climb" },

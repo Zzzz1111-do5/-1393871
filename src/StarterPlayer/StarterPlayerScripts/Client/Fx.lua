@@ -3035,6 +3035,11 @@ function Fx.init(G)
         local fs = flying[e.id]
         local fp = AD.flightOf(e.w, aw)
         fs.fp = fp
+        local lw = RT.lsrWait and RT.lsrWait[e.id]   -- 激光弹的状态比弹先到的（"shotLsr"）
+        if lw then
+          fs.lsr, fs.lsrP = lw.m, (typeof(lw.p) == "Vector3") and lw.p or nil
+          RT.lsrWait[e.id] = nil
+        end
         if kind == "missile" and (fp.roll or 0) > 0 then fs.spin = fp.roll * 2 * math.pi end
         if kind == "missile" and fp.helix then fs.helix, fs.helixPh = fp.helix, math.random() * 2 * math.pi end
         if kind == "missile" and glow then FARM.attach(fs, glow, aw, fp) end
@@ -4341,6 +4346,15 @@ function Fx.init(G)
       elseif k == "shotAct" then   -- 主动雷达弹导引头开机（服务器 Air.lua arhStep）：雷达屏上数据链虚线变实线
         local fs = flying[e.id]
         if fs then fs.act, fs.lost = true, false end
+      elseif k == "shotLsr" then   -- 激光弹的状态（服务器 Air.lua lsrSet）：iog 惯性飞向 p / trk 跟着光斑 / lost 丢了（平显、吊舱页面上那一行）
+        local fs = flying[e.id]
+        if fs then
+          fs.lsr, fs.lsrP = e.m, (typeof(e.p) == "Vector3") and e.p or fs.lsrP
+        else   -- 弹还没传到本机（发射那一下两条消息前后脚）：先记着，弹一出现就补上
+          RT.lsrWait = RT.lsrWait or {}
+          for id2, w2 in pairs(RT.lsrWait) do if os.clock() - w2.t > 5 then RT.lsrWait[id2] = nil end end
+          RT.lsrWait[e.id] = { m = e.m, p = e.p, t = os.clock() }
+        end
       elseif k == "flares" then flares(e)
       elseif k == "eject" then eject(e)
       elseif k == "shell" then shell(e)

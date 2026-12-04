@@ -447,12 +447,14 @@ function HudArt.init(G)
   --   G.actionPicOn(ImageLabel, 名字, 去色)：装上返回 true；没有模块、解不出、EditableImage 用不了返回 false（动作栏退回原来的白色图标）
   --   12-03：图集 models/ui/actpics.glb（N_uiact0__Body，同 storepics.glb）导入了就截图集（上线的游戏 EditableImage 不一定能用），
   --   去色那张是图集里的 <名字>_g；没导入照旧现解。功能格的立体图（fRadar、fPod……，FuncIcons.lua）也走这里
-  local actData, actCache, actAtlasId, actAtlasNext = nil, {}, nil, 0
-  local function actAtlas()
-    if actAtlasId then return actAtlasId end
-    if os.clock() < actAtlasNext then return nil end
-    local id = atlasTex(actData.sheet or "uiact0")
-    if id then actAtlasId = id else actAtlasNext = os.clock() + 3 end
+  --   12-04：后加的图标在第二张图集 models/ui/actpics2.glb（N_uiact1__Body；位置表第三项写着图集名）——第一张不动，导入过的不用重导
+  local actData, actCache, actAtlasId, actAtlasNext = nil, {}, {}, {}
+  local function actAtlas(sheet)
+    sheet = sheet or actData.sheet or "uiact0"
+    if actAtlasId[sheet] then return actAtlasId[sheet] end
+    if os.clock() < (actAtlasNext[sheet] or 0) then return nil end
+    local id = atlasTex(sheet)
+    if id then actAtlasId[sheet] = id else actAtlasNext[sheet] = os.clock() + 3 end
     return id
   end
   function G.actionPicOn(label, name, gray)
@@ -463,7 +465,7 @@ function HudArt.init(G)
     if not actData then return false end
     local ck = name .. (gray and "#g" or "")
     local at = actData.atlas and actData.atlas[name .. (gray and "_g" or "")]
-    local aid = at and actAtlas()
+    local aid = at and actAtlas(at[3])
     if aid then
       local S = actData.size or 72
       local ok = pcall(putPic, label, { atlas = { id = aid, x = at[1], y = at[2], w = S, h = S } })

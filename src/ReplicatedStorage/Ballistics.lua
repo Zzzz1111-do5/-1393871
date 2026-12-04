@@ -52,9 +52,11 @@ B.AMMO = {
     vs = { inf = 0.8, light = 1.35, armor = 1.0, fort = 1.3 }, splash = 0.9 },
   jet105 = { cls = "jet", name = "105 金属射流弹", sym = "射流", v0 = 1180, k = 1.0e-4, bs = 900, tr = true, ce = true,
     vs = { inf = 0.8, light = 1.35, armor = 0.95, fort = 1.3 }, splash = 0.9 },
+  -- beam = true：激光驾束（12-04）——制导光束一直指着瞄准线，线上带激光告警的车会响（Armor.lua G.laserLine；战雷论坛实测：
+  --   旋风、9M120-1、炮射导弹都触发激光告警，有线 / 无线电指令的不触发）
   -- 炮射导弹（用户 11-25「全部都做」⑥）：9M119M「反射」——从 125 炮里打出去，激光驾束（这里按炮长瞄准线导引，同 Armor.lua G.atgmStep），
   --   350 米 / 秒、5 公里、串联破甲约 850 毫米；cls atgm：Armor.lua 开火时发导弹，不按炮弹的弹道
-  refleks = { cls = "atgm", name = "9M119M Refleks", sym = "导弹", v0 = 350, k = 0, bs = 900, tr = false, ce = true, range = 5000, turn = 2.2,
+  refleks = { cls = "atgm", beam = true, name = "9M119M Refleks", sym = "导弹", v0 = 350, k = 0, bs = 900, tr = false, ce = true, range = 5000, turn = 2.2,
     vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
   -- 科技树换真模型的几型车（用户 11-25「需要模型自己找」）按真车的弹：
   bm42 = { cls = "ap", name = "3BM42 Mango", sym = "穿甲", v0 = 1715, k = 3.6e-5, bs = 1200, tr = true,      -- T-80U：「芒果」钨合金长杆尾翼稳定脱壳穿甲弹
@@ -151,9 +153,9 @@ B.AMMO = {
   b30apds = { cls = "belt", name = "30 mm APDS", belt = { "ubr8", "ubr8", "ubr8", "ubr8", "uor6" }, v0 = 1120, k = 6.5e-5, bs = 1200, tr = true },
   -- 9M120「攻击-T」（BMPT 两侧的发射筒，战雷：4 发、两发之间 0.6 秒、发射俯仰 −5°～+25°）：9M120-1 串联破甲 800 毫米；
   --   9M120-1F 温压（ATGM-HE）：穿深 55 毫米、爆炸半径大，打步兵、工事、轻车
-  m120 = { cls = "atgm", name = "9M120-1", sym = "ATGM", v0 = 500, k = 0, bs = 1500, ce = true, range = 5800, turn = 2.0,
+  m120 = { cls = "atgm", beam = true, name = "9M120-1", sym = "ATGM", v0 = 500, k = 0, bs = 1500, ce = true, range = 5800, turn = 2.0,
     vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
-  m120f = { cls = "atgm", name = "9M120-1F", sym = "ATGM-HE", v0 = 500, k = 0, bs = 1500, range = 5800, turn = 2.0, hef = true,
+  m120f = { cls = "atgm", beam = true, name = "9M120-1F", sym = "ATGM-HE", v0 = 500, k = 0, bs = 1500, range = 5800, turn = 2.0, hef = true,
     vs = { inf = 2.0, light = 1.4, armor = 0.45, fort = 2.2 }, splash = 4.5 },
 }
 -- 每门炮能打的弹（第一个是默认），以及车里炮长控制面板上的弹种键（InteriorScreens 的 gcdp 页）对到哪种弹

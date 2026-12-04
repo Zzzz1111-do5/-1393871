@@ -757,7 +757,7 @@ function Air.init(G)
         local sees = false
         if sp and not smoked and s.lsr ~= "lost" then
           local axis = (s.age > 0.6) and dir or (sp - s.pos)   -- 刚离轨那一下弹轴还没稳住：不按视场卡
-          sees = AD.laserSees(LZ, s.pos, axis, sp, dLtd) and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
+          sees = AD.laserSees(LZ, s.pos, axis, sp, dLtd, s.lsr == "trk") and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
         end
         if sees then
           s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
@@ -909,7 +909,7 @@ function Air.init(G)
     s.vel += V(0, -GRAV, 0) * dt
     s.vel = s.vel * (1 - 0.02 * dt)
     if s.w.guide == "laser" then
-      -- 激光制导炸弹（GBU-12、雷石-2）照战雷（12-04，AirDefs.LASER）：导引头顺着弹的速度方向看，光斑进了视场（±16°）、
+      -- 激光制导炸弹（GBU-12、雷石-2）照战雷（12-04，AirDefs.LASER）：导引头顺着弹的速度方向看、不扫描，光斑进了视场（±15°）、
       --   而且够近才截获——照射器离目标越远光斑越暗、截获得越晚（3.7 公里照射 3.7 公里截获，10 公里照射只有一公里多，保底 610 米）；
       --   没截获之前就是一枚普通炸弹（所以要投得准）；截获以后丢了光斑按抛物线掉，光斑回到视场里还能再截获（估：宝石路的导引头不记状态）
       local LZ = AD.LASER[s.wid or s.w.id or ""] or AD.LASER.gbu12

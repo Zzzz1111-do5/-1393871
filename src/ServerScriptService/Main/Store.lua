@@ -74,7 +74,8 @@ function Store.init(G)
     view = { s = { std = true, far = true, max = true } },   -- 视距（用户 11-29）
     -- 直升机按键（用户 11-30「设置里要能调这些」）：Enum.KeyCode 的名字（字母数字，客户端认不得就用默认）
     hkHover = { k = true }, hkUp = { k = true }, hkDown = { k = true }, hkRollL = { k = true }, hkRollR = { k = true }, hkFwd = { k = true },
-    hkBack = { k = true }, hkYawL = { k = true }, hkYawR = { k = true }, hkColUp = { k = true }, hkColDown = { k = true } }
+    hkBack = { k = true }, hkYawL = { k = true }, hkYawR = { k = true }, hkColUp = { k = true }, hkColDown = { k = true },
+    autoLaser = true, akLaser = { k = true } }   -- 激光照射器（12-04）：发射时自动打开、开关键
   local function prefsAttr(P)
     local t = (P.data and P.data.prefs) or P.prefsEarly or {}
     local ok, js = pcall(function() return Http:JSONEncode(t) end)

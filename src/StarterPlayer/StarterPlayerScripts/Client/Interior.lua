@@ -109,6 +109,11 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
 
   -- 拍片：把所有界面（除了 SurfaceGui 的屏幕，那是车里的东西）藏起来 / 放回来
   local hidden = {}
+  -- 开着飞机、挂着激光弹：这个键是激光照射器的开关（Fly.lua，默认也是 U）——让给它，不隐藏界面
+  local function laserKey(k)
+    if not (G.fly and G.flyLaserInfo) then return false end
+    return G.flyLaserInfo().has == true and ((G.airKeys and G.airKeys.laser) or Enum.KeyCode.U) == k
+  end
   local function setHideUI(on)
     hideUI = on
     local pg = me:FindFirstChild("PlayerGui")
@@ -2788,7 +2793,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
           free.yaw, free.pitch = math.atan2(-lv.X, -lv.Z), math.asin(clamp(lv.Y, -1, 1))
         end
       elseif k == Enum.KeyCode.L and cur and mode and not (G.mslFollowAvail and G.mslFollowAvail()) then lightMode = lightMode % #LIGHTS + 1   -- 有自己的导弹在飞：L 让给跟踪导弹（MslCam.lua）
-      elseif k == Enum.KeyCode.U and (mode or hideUI) then setHideUI(not hideUI) end
+      elseif k == Enum.KeyCode.U and (mode or hideUI) and not laserKey(k) then setHideUI(not hideUI) end
       return
     end
     local st = G.drive
@@ -2892,7 +2897,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       enterOptic(cur, slot)
     elseif k == Enum.KeyCode.L and cur and mode and not (G.mslFollowAvail and G.mslFollowAvail()) then
       lightMode = lightMode % #LIGHTS + 1
-    elseif k == Enum.KeyCode.U and (mode or hideUI) then
+    elseif k == Enum.KeyCode.U and (mode or hideUI) and not laserKey(k) then
       setHideUI(not hideUI)
     end
   end)

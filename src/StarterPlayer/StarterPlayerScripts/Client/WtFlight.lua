@@ -307,6 +307,18 @@ function WtFlight.init(G)
   tgpL.Text = "L"
   tgpMk.Visible, tgpTxt.Visible, tgpL.Visible = false, false, false
   W.tgpMark = tgpMk   -- 测试用
+  -- 激光照射器、自己那枚激光弹的状态（12-04 照战雷，Fly.lua G.flyLaserInfo）：
+  --   屏幕下方中间一行：「激光 开 / 关」，有激光弹在飞接着写它的状态——惯性 IOG / 跟踪 TRK / 丢失，后面是还有几秒到；
+  --   惯性飞着的那枚 5 秒以内就到、激光还没照上：顶上闪「开启激光照射」（战雷：约五秒前提醒）
+  local lsrTxt = label(gui, UDim2.fromOffset(320, 18), UD2(0.5, 0, 1, -126), 15, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+  lsrTxt.Name = "WtLaserState"
+  lsrTxt.TextStrokeTransparency = 0.3
+  lsrTxt.Visible = false
+  local lsrAlert = label(gui, UDim2.fromOffset(360, 26), UD2(0.5, 0, 0, 126), 22, ORG, SANS, V2(0.5, 0), Enum.TextXAlignment.Center)
+  lsrAlert.Name = "WtLaserAlert"
+  lsrAlert.TextStrokeTransparency = 0.2
+  lsrAlert.Visible = false
+  W.laserTxt, W.laserAlert = lsrTxt, lsrAlert   -- 测试用
 
   ---------------------------------------------------------------- 顶上：航向罗盘
   local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
@@ -800,6 +812,23 @@ function WtFlight.init(G)
       end
       tgpMk.Visible, tgpTxt.Visible = show, show
       if not show then tgpL.Visible = false end
+    end
+    -- 激光照射器、激光弹的状态
+    do
+      local LI = G.flyLaserInfo and G.flyLaserInfo() or nil
+      local showL = LI ~= nil and LI.has == true and not st.eo and not st.bsight and st.pilot == true
+      if showL then
+        local txt = T(LI.on and "air.lsrOn" or "air.lsrOff")
+        if LI.m then
+          txt = txt .. "   " .. T("air.lsr." .. LI.m) .. (LI.tti and string.format("  %d s", math.ceil(LI.tti)) or "")
+        end
+        lsrTxt.Text = txt
+        lsrTxt.TextColor3 = (LI.m == "lost" and RED) or (LI.lasing and ORG) or HUD
+      end
+      lsrTxt.Visible = showL
+      local al = LI ~= nil and LI.alert == true and not st.eo
+      if al then lsrAlert.Text = T("air.laserNow") end
+      lsrAlert.Visible = al and (os.clock() % 0.6) < 0.4
     end
     local w = info.w
     -- 12-03 用户：「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」——

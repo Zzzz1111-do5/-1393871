@@ -287,7 +287,8 @@ AirDefs.MAWS = { ka52 = true, mi28 = true, ah64e = true, tiger = true, z10 = tru
 -- 激光制导照战雷（12-04，用户「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」）：
 --   mode：salh 半主动激光（弹头上的导引头看照射器打在目标上的光斑）/ beam 驾束（弹尾的接收器跟着发射机的光束，弹自己不看目标）
 --   loal：没看见光斑也能发射——先按惯性飞向发射那一刻的瞄准点（越飞越偏），飞行中看见光斑再转成跟踪；没有 loal 的要导引头先截获光斑才给发射
---   fov：导引头的视场半角（度，相对弹轴 / 炸弹的速度方向；导引头不扫描，只看正前方这一个圆锥）
+--   fov：导引头的视场半角（度，相对弹轴 / 炸弹的速度方向；导引头不扫描，没截获之前只看正前方这一个圆锥）
+--   gim：截获以后导引头跟着光斑转，最多转到偏弹轴多少度（云台限位；没写就是 fov——宝石路的导引头装在风标上、不带云台）
 --   rng：照射器和弹离目标一样远时，最远多远看得见光斑（米）；照射器离得更远光斑更暗，看得见的距离按反比缩短，不低于 min（米）
 --   查到的（战雷论坛「Laser Spot Tracking mechanics」，玩家实测 + 解包数值）：
 --     宝石路（GBU-12 / 24）最远截获 3657 米（12000 英尺），俄制激光炸弹 4 公里，国产 6 公里；照射器越远截获越晚——10 公里外照射约 1 公里才截获，
@@ -295,14 +296,15 @@ AirDefs.MAWS = { ka52 = true, mi28 = true, ah64e = true, tiger = true, z10 = tru
 --       真的宝石路 II 是 ±16°，F-16C 手册）。GBU-12、雷石-2 在战雷里的视场没查到单独的数：按同一套宝石路导引头用 15°（估）
 --     「按反比缩短」是照那个帖子里的曲线拟的（估：3657 米照射 → 3657 米，10 公里照射 → 约 1.3 公里，保底 610 米）
 --   没查到战雷数值的（估）：导弹导引头的视场 ±30°、截获距离（地狱火 8 公里、AKD-10 7 公里、Kh-29L 10 公里——各自的最大射程，
---     本游戏里导弹飞不了那么远，这一条实际卡不到）
+--     本游戏里导弹飞不了那么远，这一条实际卡不到）；跟踪时的限位 ±45°（地狱火导引头的云台约 ±30°，弹拉过载时弹轴比速度方向
+--     还多偏十几度——这里的弹没有单独的弹体轴、角度是对着速度方向量的，所以放到 45°）
 --   战雷里的规则（论坛实测）：激光弹只认发射机自己的照射（没有伙伴照射）；地狱火截获过光斑以后丢了（关激光、被挡、烟幕）就按弹道掉下去，
 --     不会再找、也不回惯性；没有惯性段的（Kh-25ML / Kh-29L 这类）要先看见光斑才给发射，光斑要打在地面 / 目标上（对着天不行）；
 --     驾束弹（旋风）不受目标处烟幕影响，同样触发对方的激光告警
 AirDefs.LASER = {
-  agm114 = { mode = "salh", loal = true, fov = 30, rng = 8000 },
-  akd10 = { mode = "salh", loal = true, fov = 30, rng = 7000 },
-  kh29 = { mode = "salh", fov = 30, rng = 10000 },
+  agm114 = { mode = "salh", loal = true, fov = 30, gim = 45, rng = 8000 },
+  akd10 = { mode = "salh", loal = true, fov = 30, gim = 45, rng = 7000 },
+  kh29 = { mode = "salh", fov = 30, gim = 45, rng = 10000 },
   gbu12 = { mode = "salh", bomb = true, fov = 15, rng = 3657, min = 610 },
   lt2 = { mode = "salh", bomb = true, fov = 15, rng = 6000, min = 610 },
   vikhr = { mode = "beam" },
@@ -315,12 +317,14 @@ function AirDefs.laserAcq(L, dLtd)
   return math.clamp(r, (L.min or 0) * M, rng)
 end
 -- 导引头在 pos、朝 axis 看，看不看得见 sp 处的光斑（照射器离光斑 dLtd 格）：视场、距离（烟幕、遮挡调用方另查）
-function AirDefs.laserSees(L, pos, axis, sp, dLtd)
+--   trk：已经截获、正跟着（角度按云台限位 gim 卡；没截获按视场 fov）
+function AirDefs.laserSees(L, pos, axis, sp, dLtd, trk)
   local to = sp - pos
   local dist = to.Magnitude
   if dist < 1 then return true end
   if axis.Magnitude < 1e-3 then return false end
-  if axis.Unit:Dot(to / dist) < math.cos(math.rad(L.fov or 30)) then return false end
+  local lim = (trk and L.gim) or L.fov or 30
+  if axis.Unit:Dot(to / dist) < math.cos(math.rad(lim)) then return false end
   return dist <= AirDefs.laserAcq(L, dLtd)
 end
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",

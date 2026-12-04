@@ -5,7 +5,7 @@
 --   ① 照战雷的动作栏只留这辆车真有、真用得上的装备格（战雷的动作栏只放弹 / 武器、热诱弹、烟幕、维修、灭火、望远镜、火炮这些「东西」，
 --     起落架、减速板、地图、自由看、下车这些只是按键，不占格子）：飞机 / 直升机留雷达（有雷达才有）、光电吊舱（挂着对地弹才有）、
 --     副油箱（挂着才有）、跟踪导弹（有弹在飞才有）、悬停（直升机）；坦克留扫雷犁（装了才有）；防空车留雷达开关（有雷达才有）
---   ② 图标换成 Blender 渲的立体图（同立体弹：灰白金属、斜 45°，ReplicatedStorage.ActionPics 的 fRadar / fPod / fDrop / fFollow / fHover / fPlow，
+--   ② 图标换成 Blender 渲的立体图（同立体弹：灰白金属、斜 45°，ReplicatedStorage.ActionPics 的 fRadar / fPod / fDrop / fFollow / fHover / fPlow / fLaser，
 --     HudArt.lua G.actionPicOn：导入了 models/ui/actpics.glb 就截图集，没导入现解）；都用不了才退回下面线段画的白色剪影
 --   G.funcIcon(父, 名字, 边长像素) → 图标（ImageLabel 立体图，或剪影的框）；G.funcIconColor(图标, 颜色, 透明度) 换色
 --   G.FUNC_KEYS.air(st) / .tank(st)：这辆车有哪些功能格 { fn, key, label, on }（AirHud、WtTank 接在武器格后面）
@@ -24,9 +24,12 @@ function FuncIcons.init(G)
     follow = { { "l", 6, 26, 22, 10, 3 }, { "l", 22, 10, 26, 6, 2 }, { "l", 8, 20, 12, 24, 2 }, { "l", 11, 28, 6, 26, 2 }, { "o", 24, 24, 4, 1.5 } },
     hover = { { "o", 16, 16, 12, 2 }, { "t", "H", 17 } },
     plow = { { "l", 5, 10, 27, 10, 3 }, { "l", 8, 10, 8, 22, 2 }, { "l", 13, 10, 13, 22, 2 }, { "l", 19, 10, 19, 22, 2 }, { "l", 24, 10, 24, 22, 2 }, { "l", 16, 3, 16, 10, 3 } },
+    -- 激光照射器（12-04）：左上一个发射头，一道光打到右下，落点一个亮斑带四道短芒
+    laser = { { "b", 3, 5, 11, 8, 2, 2 }, { "l", 14, 11, 24, 21, 2 }, { "d", 25, 22, 2.6 }, { "l", 25, 14, 25, 17, 1.5 }, { "l", 17, 22, 20, 22, 1.5 },
+      { "l", 30, 22, 31, 22, 1.5 }, { "l", 25, 27, 25, 30, 1.5 } },
   }
   -- 功能 → 立体图（ActionPics）
-  local PIC = { radar = "fRadar", pod = "fPod", droptank = "fDrop", follow = "fFollow", hover = "fHover", plow = "fPlow" }
+  local PIC = { radar = "fRadar", pod = "fPod", droptank = "fDrop", follow = "fFollow", hover = "fHover", plow = "fPlow", laser = "fLaser" }
 
 
   local function seg(box, k, x1, y1, x2, y2, w)
@@ -163,6 +166,8 @@ function FuncIcons.init(G)
     if d.kind ~= "jet" then add("hover", "H", "悬停", "Hover", st.hover == true) end
     if st.rd then add("radar", "0", "雷达", "Radar", G.radarOn and G.radarOn() == true) end
     if hasAG then add("pod", "P", "光电吊舱", "Pod", st.eo == true) end
+    local li = G.flyLaserInfo and G.flyLaserInfo()   -- 激光照射器（挂着激光弹才有；开着亮框）
+    if li and li.has then add("laser", li.key or "U", "激光照射", "Laser", li.on == true) end
     if (st.tanks or 0) > 0 then add("droptank", "J", "抛油箱", "Drop tanks") end
     if G.mslFollowAvail and G.mslFollowAvail() then add("follow", "L", "跟踪导弹", "Follow msl", G.mslFollowing and G.mslFollowing() == true) end
     return out

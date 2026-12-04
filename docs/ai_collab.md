@@ -1566,6 +1566,28 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第三十八包：激光制导整套照战雷（12-04）**（用户 12-03「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」；12-04「不要有任何的出戏文字表达 机制还原是基础 ui还原是最重要的」）
+  - **数据**：`AirDefs.LASER[弹]` = `{ mode = "salh" | "beam", loal, bomb, fov, gim, rng, min }`；`AirDefs.laserAcq(L, 照射器离光斑多远)`、
+    `AirDefs.laserSees(L, pos, axis, 光斑, dLtd, 跟踪中)`。出处和标「估」的写在表上面（战雷论坛「Laser Spot Tracking mechanics」等帖子的玩家实测；
+    解包数据的仓库这边读不了）
+  - **服务器 `Air.lua`**：`lase()` 记 `e.lase = { p, tgt, t, o, smoked }`（烟幕只打标记：半主动的看不见、驾束的照用、告警不响）；`laseOf(s)` 多返回
+    照射距离、照射器位置、smoked；`guideMissile` 的激光那段分驾束 / 半主动，状态 `s.lsr` = `"trk"` / `"iog"`（朝 `s.iogPt` 飞）/ `"lost"`（不再找），
+    变了发 `G.fx({ k = "shotLsr", id, m, p })`；`guideBomb` 按视场和截获距离；`fireStore`：不给发的走 `refuse(键)`（提示 + `{ op = "storeFix" }`
+    让客户端按服务器的弹数重新对）。测试用的计数：`G.laserRefused`、`G.laseSmoked`
+  - **客户端 `Fly.lua`**（都挂在 `PD` 表上，`Fly.new` 的局部变量快到 200 个上限了）：`PD.laserSet(开, 自动的, 不提示)`、`PD.spot(驾束)`（照哪）、
+    `PD.mark()`（把目标点定在准心对着的地方）、`PD.laseSend`、`PD.laserFire(弹)`（按发射键时这一下发不发、惯性段飞向哪）、`PD.hasLaser()`；
+    `G.flyLaserInfo()` 给平显 / 吊舱页面 / 动作栏（has、on、lasing、key、m、tti、alert）；`G.flyLaserSet(开)` 给测试 / 手机按钮。
+    固定翼选着激光弹不再 `pickTarget`。按键 `G.airKeys.laser`（设置 `akLaser`，默认 U）、`G.autoLaserOff`（设置 `autoLaser`）；
+    驾驶舱里 U 原来是「隐藏界面」，挂着激光弹时让给照射器（`Interior.lua` 的 `laserKey`）
+  - **平显 `WtFlight.lua`**：`W.laserTxt`（下方中间那一行）、`W.laserAlert`（顶上闪的「开启激光照射」）；`Fx.lua` 收 `"shotLsr"`（弹还没传到时先记在 `RT.lsrWait`）
+  - **动作栏**：`FuncIcons` 多一格 `laser`（立体图 `fLaser`）。**后加的立体图标放第二张图集** `models/ui/actpics2.glb`（`N_uiact1__Body`）：
+    `ActionPics.atlas[名] = { x, y, "uiact1" }`，`HudArt.actAtlas(图集名)` 一张一张找；第一张 `actpics.glb` 不动（`actionicons_pack.py` 要 `sheet1=1` 才重写它）
+  - **地面的激光**：`Armor.lua` 的 `G.laserLine(o, 方向, 最远, 自己这队)`——线上（旁边 14 格以内）带激光告警的敌车 `G.lwsPing`；坦克测距时客户端发
+    `{ op = "lrf", dir }`（`Drive.lua` `laseNow`），驾束导弹（`VehDefs.W.kornet.beam`、`Ballistics.AMMO` 的 `refleks` / `m120` / `m120f` `.beam`）
+    `G.atgmStep` 里每 0.5 秒查一次
+  - **界面文字**（用户 12-04）：玩家看得到的字只写状态、短句，不解释机制、不提别的游戏、不写「估」；占位符是 `{1}` 不是 `%s`。
+    全游戏逐条过是下一步（任务 #146），各语言包里还有十几处提到别的游戏名字
+  - **测试**：`tools/mock/laserwt.lua`（新）；`tgp.lua` 第 ④ 项改成先开照射器、在弹道投弹点投；`barpics.lua`（新，给 #145 用：现在有 17 辆车的武器栏凑不齐立体图，会不过）
 - **B 第三十七包：爆反逐块切割（12-04）**（用户 12-03「精准识别我们的坦克的建模等每一块爆反等精确位置然后把那一块建模单独截取 然后做出爆反效果」）
   - **工具**：`tools/models/erasplit.py <键> scan|zones|preview|write`。原模型里一块爆反基本是一个独立的连通块（按位置焊接 2 毫米）：`SPEC[键].rules` 按
     「哪块网格 / 哪个盒子里 / 多大 / 多少三角形」或者点名（ids，scan / zones 图上的编号）挑；`merge` 把一块砖拆成的几个连通块并起来，`grab` 把落在种子块盒子里的

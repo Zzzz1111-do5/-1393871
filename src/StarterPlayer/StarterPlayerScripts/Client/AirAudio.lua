@@ -98,6 +98,8 @@ function M.init(G)
         beep(1320, 0.09, 0.30)
         beep(1760, 0.18, 0.30, 0.10)
       end
+    elseif name == "switch" then   -- 拨开关（激光照射器开 / 关）：一声轻的「嗒」
+      shot({ id = TICK, vol = 0.4, s = { 1.5, 1.6 } })
     elseif name == "damaged" then   -- 自己挨打：金属的「当」+ 一声闷响
       if not realShot("metalHit", 0.85, 0.9) then shot({ id = TICK, vol = 0.9, s = { 0.6, 0.65 } }) end
       shot({ id = EXP, vol = 0.35, s = { 1.5, 1.7 }, reg = { 0.0, 0.25 }, eq = { 6, 0, -10 } })

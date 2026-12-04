@@ -2257,6 +2257,10 @@ function Drive.init(G)
       left -= step
       if left <= 0 then break end
     end
+    -- 激光真的打出去了（不是车长估距）：告诉服务器——这条线上带激光告警的敌车会响（12-04 照战雷，Armor.lua "lrf"）
+    if not est and st.d.lrf ~= false and st.em then
+      pcall(function() G.R.Drive:FireServer({ op = "lrf", dir = dir }) end)
+    end
     local multi = #rets > 1
     local m = rets[1] and ((f.lrf == "FIRST") and rets[1] or rets[#rets]) or nil
     if est and m then m = m * (1 + (math.random() * 2 - 1) * (errK or 0.08)) end   -- 车长估的：上下差 8% 以内（火控好的少）

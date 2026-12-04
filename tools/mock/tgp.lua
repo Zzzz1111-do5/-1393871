@@ -3,7 +3,8 @@
 --   ① 开吊舱（P）：瞄准点定在十字对着的地面（AREA）；飞 3 秒吊舱还盯着那一点（原来只稳定方向，地面一直往后滑）
 --   ② 出了吊舱：平显上标着吊舱瞄准点（小菱形 + 距离）；再开吊舱还对着它
 --   ③ 十字对着车按 Y：锁车跟踪（POINT），车挪了吊舱跟着；挪鼠标回到 AREA（照新的点）
---   ④ 选着激光弹（雷石-2）：每 0.1 秒报照射点，服务器记着（带车的 id）；投下去落点离车近
+--   ④ 选着激光弹（雷石-2）：照射器是个开关（12-04 照战雷）——没开不照，按 U 打开以后每 0.1 秒报照射点，服务器记着（带车的 id）；
+--      在弹道投弹点投（导引头只看正前方 ±15°，投歪了看不见光斑），截获以后修到车上
 --   ⑤ 卫星制导（雷石-6）：按投的那一刻吊舱瞄准点的坐标飞，不带车
 --   ⑥ 瞄准点转不过去（机翼平面往上）：GIMBAL、不照了，服务器那边照射点过期；太远：RANGE
 local T = dofile(MOCK_DIR .. "/common.lua")
@@ -247,10 +248,14 @@ T.tap(Enum.KeyCode.Y)
 R.run(0.1)
 check(js.tgp ~= nil and js.tgp.em == tank.model, "十字落在车旁 12 格（地面跟踪门外）：屏幕上的跟踪框也锁上这辆车")
 
-print("④ 激光弹：吊舱一直照着，服务器按照射点修正")
+print("④ 激光弹：打开照射器、吊舱一直照着，服务器按照射点修正")
 check(selW("lt2"), "选上雷石-2")
 R.run(0.4)
-check(js.lasing == true, "选着激光弹：吊舱在照（LASE）")
+check(js.lasing ~= true and jet.lase == nil, "选着激光弹、照射器没开：不照（12-04 照战雷，照射器是个开关）")
+check(js.lock == nil, "选着激光弹不自动挑目标（照射器照哪是自己对准的）")
+T.tap(Enum.KeyCode.U)
+R.run(0.4)
+check(js.laserOn == true and js.lasing == true, "按 U 打开照射器：吊舱在照（LASE）")
 local L = jet.lase
 -- 时间按模拟器的钟（R.clock，同游戏里的 os.clock）：测试脚本自己的 os.clock 是真的 CPU 时间，原来拿它比，这一项一直不对
 check(L ~= nil and L.tgt == tank and R.clock() - L.t < 0.35, string.format("服务器记着照射点、照的是那辆车（%s）",
@@ -265,19 +270,26 @@ local function steer()
   local dd = V3(b.X - a.X, 0, b.Z - a.Z)
   if dd.Magnitude > 1 then js.aimYaw = math.atan2(-dd.X, -dd.Z) end
 end
--- 投弹点按速度、高度算（同 CCRP 的意思）：炸弹落地要 t 秒，飞机这么快，离车 0.8 × 速度 × t 以内投（制导再把速度减下来一点）
+-- 投弹点按速度、高度算（同 CCRP 的意思）：照服务器炸弹的掉法（重力 + 每秒 2% 阻力）一步步算出不制导时落多远，就在那么远投。
+--   12-04 起激光炸弹照战雷：导引头不扫描、只看速度方向 ±15°——原来离车 0.8 × 速度 × 落地时间就投（落点偏远六七百格），
+--   光斑一直在视场外面，弹不制导、落在车后 682 格。照弹道投弹点投：投下约两秒光斑进视场、截获，再修到车上
 local function relDist()
   local h = jet.root.CFrame.Position.Y - tank.root.CFrame.Position.Y
-  local t = math.sqrt(2 * math.max(h, 100) / 27.5)
   local v = js.vel and V3(js.vel.X, 0, js.vel.Z).Magnitude or 300
-  return v * t * 0.8
+  local x, y, vx, vy, dt = 0, math.max(h, 100), v, -4, 1 / 30
+  while y > 0 do
+    vy = vy - AD.GRAV * dt
+    vx, vy = vx * (1 - 0.02 * dt), vy * (1 - 0.02 * dt)
+    x, y = x + vx * dt, y + vy * dt
+  end
+  return x
 end
 do
   local tpos = tank.root.CFrame.Position
   local alt = math.min(tpos.Y + 3200, (Map.CEIL or 2600) - 150)
   local v = math.max(js.vel and js.vel.Magnitude or 600, 400)
   local t = math.sqrt(2 * (alt - tpos.Y) / 27.5)
-  local back = v * t * 0.8 + v * 3.5
+  local back = v * t + v * 3.5
   local start = V3(tpos.X, alt, tpos.Z + back)
   js.cf = R.CFrame.lookAt(start, V3(tpos.X, alt, tpos.Z - 10000))
   js.vel = js.cf.LookVector * v

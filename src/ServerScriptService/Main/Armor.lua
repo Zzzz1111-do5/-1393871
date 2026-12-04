@@ -660,6 +660,24 @@ function Armor.init(G)
     s.vel += Vector3.new(0, -workspace.Gravity * 0.25, 0) * dt
     return false
   end
+  -- 激光打在一条线上（坦克的激光测距、驾束导弹的制导光束）：线上（旁边 14 格以内）带激光告警的敌车报警。
+  --   12-04 照战雷（论坛实测）：激光测距、照射、驾束制导都触发激光告警（旋风、9M120-1、炮射导弹……）；有线 / 无线电指令的（陶式、竞技、米兰）不触发；
+  --   中间隔着烟幕的照不到（不响）。o 起点、ld 方向（单位向量）、maxD 最远多远（格）、team 自己这一队；返回报了几辆
+  function G.laserLine(o, ld, maxD, team)
+    if not G.lwsPing or not G.kitLwsOf then return 0 end
+    local n = 0
+    for _, v in ipairs(G.vehicles or {}) do
+      if v.alive and v.root and v.def and v.team ~= team and not v.air and G.kitLwsOf(v) then
+        local vp = v.root.CFrame.Position
+        local rel = vp - o
+        local along = rel:Dot(ld)
+        if along > 0 and along < maxD and (rel - ld * along).Magnitude < 14 and not G.smokeBlocks(o, vp) then
+          if G.lwsPing(v, o) then n += 1 end
+        end
+      end
+    end
+    return n
+  end
   function G.atgmStep(s, dt)
     s.age = (s.age or 0) + dt
     local sp = s.vel.Magnitude
@@ -671,6 +689,13 @@ function Armor.init(G)
       local d = e.def
       local mz = VD.muzzle(d, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
       local o, ld = mz.Position, mz.LookVector
+      if s.beam then   -- 驾束导弹（短号、9M120-1、炮射的「反射」）：制导光束一直指着瞄准线，线上的车激光告警响
+        s.lwsT = (s.lwsT or 0) - dt
+        if s.lwsT <= 0 then
+          s.lwsT = 0.5
+          G.laserLine(o, ld, (s.vmax or sp) * (s.life or 12) + 400, e.team)
+        end
+      end
       local along = math.max(0, (s.pos - o):Dot(ld))
       local want = ((o + ld * (along + sp * 0.4)) - s.pos)
       if want.Magnitude > 0.01 then
@@ -776,7 +801,7 @@ function Armor.init(G)
       elseif a and a.cls == "atgm" then   -- 炮射导弹（9M119M「反射」，⑥）：从炮口出去，按炮长瞄准线导引（G.atgmStep）
         local vm = a.v0 * BAL.S
         G.launch({ kind = "missile", pos = mz.Position + gdir * 2, vel = gdir * vm * 0.7, w = ww, src = S, ignore = { e.model, P.char },
-          life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0 })
+          life = (a.range or 5000) * BAL.S / vm + 2, step = G.atgmStep, byEnt = e.id, vmax = vm, turn = a.turn or 2.2, age = 0, beam = a.beam == true })
       elseif a then
         local v0, drag, gs = BAL.launchArgs(a)
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * v0, grav = true, gscale = gs, drag = drag, tracer = a.tr, cls = a.cls, w = ww, src = S, ignore = { e.model, P.char },
@@ -861,8 +886,9 @@ function Armor.init(G)
       local lp = (mz * CF(e.atgmSide * 1.2, 0.6, 1.0)).Position
       -- 只有一具发射架、不在炮旁边的（黄鼠狼 1A3 炮塔右边的「米兰」）：VehDefs atgmAt（炮塔系）就是发射口
       if d.atgmAt then lp = (VD.turretCF(d, base, e.ty) * CF(d.atgmAt)).Position end
+      local amB = ww.ammo and BAL.AMMO[ww.ammo]
       G.launch({ kind = "missile", pos = lp, vel = gdir * w.speed * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = w.range / w.speed + 3,
-        step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0 })
+        step = G.atgmStep, byEnt = e.id, vmax = w.speed, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true) })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
     elseif w.kind == "rkt" then
       -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
@@ -991,6 +1017,16 @@ function Armor.init(G)
     if d.op == "state" then sync(P, e, d)
     elseif d.op == "fire" then fire(P, e, d.w, d.dir, d.aim, d)
     elseif d.op == "smoke" then smoke(P, e)
+    elseif d.op == "lrf" then   -- 激光测距打了一下（客户端 Drive.lua laseNow）：瞄准线上带激光告警的敌车报警（没有激光测距机的车不算；一秒最多两次）
+      local t = now()
+      if e.def.lrf ~= false and typeof(d.dir) == "Vector3" and d.dir.Magnitude > 0.5 and t >= (e.lrfT or 0) then
+        e.lrfT = t + 0.5
+        local mz = VD.muzzle(e.def, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
+        local ld = d.dir.Unit
+        if ld:Dot(mz.LookVector) > 0.5 then   -- 和服务器记的炮口方向差不多才认
+          G.lrfPings = (G.lrfPings or 0) + G.laserLine(mz.Position, ld, BAL.MAXR * BAL.S, e.team)   -- 测试用
+        end
+      end
     elseif d.op == "ess" then ess(P, e)
     elseif d.op == "plow" then if G.kitPlow then G.kitPlow(P, e, d.down == true) end   -- 扫雷犁放下 / 升起（Kit.lua）
     elseif d.op == "exit" then unseat(P, e, true) end

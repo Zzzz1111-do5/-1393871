@@ -1,6 +1,6 @@
 # 飞机动作栏的格子图标（12-02 用户「我不要这种图标」→ 选「像战雷那样的立体弹」）：Blender 无界面渲染
 #   python（装了 bpy 模块的那个）tools/models/actionicons_blender.py -- <输出目录> [size=96] [ss=4] [samples=48]
-#   六种弹 + 六种功能（雷达、吊舱、副油箱、跟踪导弹、悬停、扫雷犁，见下面 radar() 起）：空对空（细长弹、前翼 + 尾翼）、空对地（粗弹、玻璃导引头、长条弹翼）、火箭巢（筒口一圈发射管）、炸弹（胖弹体、箱形尾翼、黄环）、
+#   六种弹 + 七种功能（雷达、吊舱、副油箱、跟踪导弹、悬停、扫雷犁、激光照射器，见下面 radar() 起）：空对空（细长弹、前翼 + 尾翼）、空对地（粗弹、玻璃导引头、长条弹翼）、火箭巢（筒口一圈发射管）、炸弹（胖弹体、箱形尾翼、黄环）、
 #   热焰弹（三根铝壳药柱、红色端盖）、机炮（三发炮弹：黄铜药筒、钢弹头、彩色弹尖）——程序化建模（不用网上的模型）。
 #   摆法：斜 45°（弹头朝右上），略朝镜头转，尾翼、弹头都看得见；灰白金属（铝、钢）+ 玻璃 + 漆环，影棚三点光 + 头顶一条长柔光（金属上一道长高光）；
 #   透明背景、正交相机、每张塞满方框（留 6% 边）。输出 <名字>.png（size × ss 像素）；打包 tools/models/actionicons_pack.py
@@ -392,6 +392,52 @@ def follow():
     return 1.93
 
 
+def emit(name, col, strength):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type != 'OUTPUT_MATERIAL':
+            nt.nodes.remove(n)
+    em = nt.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value = (*col, 1.0)
+    em.inputs['Strength'].default_value = strength
+    nt.links.new(em.outputs[0], nt.nodes['Material Output'].inputs['Surface'])
+    return m
+
+
+def laser():
+    # 激光照射器（12-04）：一个带遮光罩的发射头（灰白金属壳、深红镜片、底下一个俯仰叉），前面一道红光打到一个亮斑上
+    body = mat('body', (196, 198, 196), 0.35, 0.42)
+    ring = mat('ring', (150, 154, 158), 0.7, 0.3)
+    dark = mat('dark', DARK, 0.3, 0.5)
+    lens = mat('lens', (70, 10, 8), 0.0, 0.05, True)
+    r = 0.3
+    lathe([(0.0, 0.0), (0.0, r * 0.82), (0.06, r), (0.86, r), (0.9, r * 1.1), (1.12, r * 1.1), (1.12, r * 0.92), (0.96, r * 0.9), (0.96, 0.0)], body, 64, 'house')
+    lathe([(0.3, r), (0.3, r * 1.06), (0.38, r * 1.06), (0.38, r)], ring, 64, 'band')          # 壳上一道箍
+    cyl(0.93, 0.965, r * 0.88, lens, 48, 'lens')
+    lathe([(-0.12, 0.0), (-0.12, 0.1), (0.0, 0.13), (0.0, 0.0)], dark, 32, 'gland')            # 尾部的电缆接头
+    # 俯仰叉 + 底座
+    for y in (-r - 0.05, r + 0.05):
+        box((0.48, y, -0.18), (0.16, 0.06, 0.62), ring, 'arm')
+        o = cyl(0.0, 0.05, 0.09, dark, 24, 'pin')
+        o.rotation_euler = (0, 0, math.radians(90 if y > 0 else -90))
+        o.location = (0.48, y - (0.03 if y > 0 else -0.03), 0.0)
+    box((0.48, 0.0, -0.5), (0.3, 2 * r + 0.22, 0.08), ring, 'yoke')
+    o = lathe([(-0.14, 0.0), (-0.14, 0.24), (0.0, 0.2), (0.0, 0.0)], dark, 40, 'base')
+    o.rotation_euler = (0, math.radians(90), 0)
+    o.location = (0.48, 0.0, -0.54)
+    # 光束 + 落点的亮斑
+    beam = emit('beam', (1.0, 0.02, 0.01), 2.6)
+    spot = emit('spot', (1.0, 0.16, 0.08), 5.0)
+    cyl(1.0, 2.3, 0.045, beam, 16, 'beam')
+    lathe([(2.3 + 0.09 * math.sin(u * math.pi) * 0 + 0.09 * (-math.cos(u * math.pi)), 0.09 * math.sin(u * math.pi)) for u in [i / 12 for i in range(13)]], spot, 24, 'spot')
+    for a in (0, 60, 120, 180, 240, 300):
+        y, z = math.cos(math.radians(a)), math.sin(math.radians(a))
+        rod((2.3, 0.14 * y, 0.14 * z), (2.3, 0.28 * y, 0.28 * z), 0.022, beam, 8, 'ray')
+    return 2.42
+
+
 def hover():
     hub = mat('hub', GREY, 0.75, 0.32)
     blade = mat('blade', (60, 64, 68), 0.25, 0.45)
@@ -434,9 +480,9 @@ def plow():
 
 
 ITEMS = {'wAam': aam, 'wAgm': agm, 'wRkt': rkt, 'wBomb': bomb, 'wFlare': flare, 'mg': gun,
-         'fRadar': radar, 'fPod': pod, 'fDrop': droptank, 'fFollow': follow, 'fHover': hover, 'fPlow': plow}
+         'fRadar': radar, 'fPod': pod, 'fDrop': droptank, 'fFollow': follow, 'fHover': hover, 'fPlow': plow, 'fLaser': laser}
 # 火箭巢：筒口那一面朝镜头多转一些（看得见一圈发射管）；雷达：凹面朝右前上方；桨毂、扫雷犁：从斜上方看
-ROT = {'wRkt': (18, -40, -48), 'fRadar': (0, -18, -58), 'fHover': (62, 0, 20), 'fPlow': (14, 0, -62), 'fFollow': (18, -35, -14), 'fPod': (18, -30, -24), 'fDrop': (18, -30, -20)}
+ROT = {'wRkt': (18, -40, -48), 'fRadar': (0, -18, -58), 'fHover': (62, 0, 20), 'fPlow': (14, 0, -62), 'fFollow': (18, -35, -14), 'fPod': (18, -30, -24), 'fDrop': (18, -30, -20), 'fLaser': (16, -28, -22)}
 
 
 def render(name, fn):
