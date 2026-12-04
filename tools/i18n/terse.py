@@ -71,7 +71,7 @@ R = {
     'wt.ffKill': ('击毁友军 {1}：−{2} SP', 'Friendly {1} destroyed: −{2} SP'),
     'wt.scoutKill': ('侦察助攻：{1} 被击毁', 'Scouting assist: {1} destroyed'),
     'wt.artyFar': ('超出火炮支援范围（{1} 米）', 'Out of artillery range ({1} m)'),
-    'wt.xr.fs': ('尾翼稳定脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米', 'APFSDS · pen {1} / effective {2} mm'),
+    'wt.xr.fs': ('长杆穿甲弹 · 穿深 {1} / 等效 {2} 毫米', 'Long-rod APFSDS · pen {1} / effective {2} mm'),
     'wt.xr.ap': ('全口径穿甲弹 · 穿深 {1} / 等效 {2} 毫米', 'AP · pen {1} / effective {2} mm'),
     'wt.xr.aphe': ('穿甲爆破弹 · 穿深 {1} / 等效 {2} 毫米', 'APHE · pen {1} / effective {2} mm'),
     'wt.xr.he': ('高爆弹 · 穿深 {1} / 等效 {2} 毫米', 'HE · pen {1} / effective {2} mm'),

@@ -2513,17 +2513,17 @@
 {
 "key": "air.helpJet",
 "zh": "鼠标 飞行方向 · W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
-"en": "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out"
+"en": "Mouse sets the flight direction · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out"
 },
 {
 "key": "air.helpJetKb",
 "zh": "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
-"en": "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out"
+"en": "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out"
 },
 {
 "key": "air.helpHeli",
 "zh": "鼠标准心 定方向：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
-"en": "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit"
+"en": "Aim sets the direction: aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit"
 },
 {
 "key": "hud.spd",
@@ -7182,8 +7182,8 @@
 },
 {
 "key": "wt.xr.fs",
-"zh": "尾翼稳定脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "APFSDS · pen {1} / effective {2} mm"
+"zh": "长杆穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
+"en": "Long-rod APFSDS · pen {1} / effective {2} mm"
 },
 {
 "key": "wt.xr.ds",
@@ -7312,13 +7312,13 @@
 },
 {
 "key": "drv.nvCmd",
-"zh": "车长夜视：%s",
-"en": "Commander night vision: %s"
+"zh": "车长夜视：{1}",
+"en": "Commander night vision: {1}"
 },
 {
 "key": "drv.nvDrv",
-"zh": "驾驶员夜视：%s",
-"en": "Driver night vision: %s"
+"zh": "驾驶员夜视：{1}",
+"en": "Driver night vision: {1}"
 },
 {
 "key": "wt.tipAmmoFire",
@@ -17004,6 +17004,13 @@
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
+},
+{
+"zh": "连接服务器超时",
+"en": "Connection to the server timed out",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/init.client.lua"
+]
 }
 ],
 "strings": [
@@ -17470,9 +17477,9 @@
 "No lock",
 "Radar lock required",
 "Launched without lock",
-"Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out",
-"W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out",
-"Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit",
+"Mouse sets the flight direction · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out",
+"W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out",
+"Aim sets the direction: aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit",
 "SPD km/h",
 "ALT m",
 "Flares",
@@ -18317,7 +18324,7 @@
 "armour {1} mm / penetration {2} mm",
 "METAL JET · pen {1} / eff {2} mm",
 "SHAPED-CHARGE JET · pen {1} / eff {2} mm",
-"APFSDS · pen {1} / effective {2} mm",
+"Long-rod APFSDS · pen {1} / effective {2} mm",
 "APDS · pen {1} / eff {2} mm",
 "AP · pen {1} / effective {2} mm",
 "APHE · pen {1} / effective {2} mm",
@@ -18343,8 +18350,8 @@
 "No night vision device",
 "The commander has no night vision device",
 "The driver has no night vision device",
-"Commander night vision: %s",
-"Driver night vision: %s",
+"Commander night vision: {1}",
+"Driver night vision: {1}",
 "Ammo rack fire · extinguish (Y) within {1} s",
 "Fire extinguished",
 "Repairs complete",
@@ -19711,6 +19718,7 @@
 "neutral",
 "ours",
 "☆ Capture and hold the zones",
-"☆ Support ground forces, win air superiority"
+"☆ Support ground forces, win air superiority",
+"Connection to the server timed out"
 ]
 }

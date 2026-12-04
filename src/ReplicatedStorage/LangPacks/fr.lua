@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2063 / 2705 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（2061 / 2706 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -274,8 +274,6 @@ return {
     ["drv.hintOptic"] = "[V] Optique : {1}",
     ["drv.noNvCmd"] = "Le chef n’a pas de vision nocturne",
     ["drv.noNvDrv"] = "Le pilote n’a pas de vision nocturne",
-    ["drv.nvCmd"] = "Vision nocturne du chef : %s",
-    ["drv.nvDrv"] = "Vision nocturne du pilote : %s",
     ["drv.optic"] = "OPT",
     ["drv.smoke"] = "FUM",
     ["drv.xray"] = "RAYONS X",

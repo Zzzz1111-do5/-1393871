@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2140 / 2705 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2138 / 2706 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -277,8 +277,6 @@ return {
     ["drv.hintOptic"] = "[V] 광학: {1}",
     ["drv.noNvCmd"] = "전차장에게 야간투시 장비가 없습니다",
     ["drv.noNvDrv"] = "조종수에게 야간투시 장비가 없습니다",
-    ["drv.nvCmd"] = "전차장 야간투시：%s",
-    ["drv.nvDrv"] = "조종수 야간투시：%s",
     ["drv.optic"] = "광학",
     ["drv.smoke"] = "연막",
     ["drv.xray"] = "투시",

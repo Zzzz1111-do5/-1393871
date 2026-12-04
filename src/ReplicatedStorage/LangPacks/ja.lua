@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2140 / 2705 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2138 / 2706 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -277,8 +277,6 @@ return {
     ["drv.hintOptic"] = "[V] 光学：{1}",
     ["drv.noNvCmd"] = "車長には暗視装置がない",
     ["drv.noNvDrv"] = "操縦手には暗視装置がない",
-    ["drv.nvCmd"] = "車長暗視装置：%s",
-    ["drv.nvDrv"] = "操縦手暗視装置：%s",
     ["drv.optic"] = "光学",
     ["drv.smoke"] = "発煙",
     ["drv.xray"] = "X 線",

@@ -1760,7 +1760,7 @@ add("wt.mm", "装甲 {1} 毫米 / 穿深 {2} 毫米", "armour {1} mm / penetrati
 add("wt.xrName", "{1} · {2} 米", "{1} · {2} m")   -- 命中回放左下小字的第一行：车名 · 距离
 add("wt.xrJetB", "金属射流弹 · 穿深 {1} / 等效 {2} 毫米", "METAL JET · pen {1} / eff {2} mm")
 add("wt.xrJet", "聚能射流 · 穿深 {1} / 等效 {2} 毫米", "SHAPED-CHARGE JET · pen {1} / eff {2} mm")
-add("wt.xr.fs", "尾翼稳定脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "APFSDS · pen {1} / effective {2} mm")
+add("wt.xr.fs", "长杆穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "Long-rod APFSDS · pen {1} / effective {2} mm")
 add("wt.xr.ds", "脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "APDS · pen {1} / eff {2} mm")
 add("wt.xr.ap", "全口径穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "AP · pen {1} / effective {2} mm")
 add("wt.xr.aphe", "穿甲爆破弹 · 穿深 {1} / 等效 {2} 毫米", "APHE · pen {1} / effective {2} mm")
