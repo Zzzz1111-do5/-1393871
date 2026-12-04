@@ -117,6 +117,22 @@ function GunSight.new(G, sightFrame, gui)
   --   做法：一层层圆角矩形的描边（UIStroke 画在框外面），从清楚区的边往外一圈比一圈不透明（S 形曲线，看不出一道道环）；
   --   最外一圈描得很粗、纯黑，盖到屏幕边和四个角。窗口大小变了才重排。分划、读数的 ZIndex 在它上面（压着黑边的那截分划线跟着隐进黑里）
   --   进镜对焦（从糊到清楚 0.28 秒）、开炮那一下画面一糊（炮口冲击、镜子震）照旧
+  -- 12-04（照战雷的开镜截图）：暗角只压画面，不压界面——比分条、弹药栏、损伤图、小地图在镜里照样是亮的。
+  --   暗角单独放一层、垫在所有界面下面（DisplayOrder -1；主界面 Main 是 0），跟着瞄准镜的框显示 / 收起；分划、读数照旧在 root 里（在界面那一层）
+  local vgui = Instance.new("ScreenGui")
+  vgui.Name = "SightVig"
+  vgui.ResetOnSpawn = false
+  vgui.IgnoreGuiInset = true
+  vgui.DisplayOrder = -1
+  vgui.Enabled = sightFrame.Visible
+  vgui.Parent = gui.Parent
+  local vroot = Instance.new("Frame")
+  vroot.Name = "Vig"
+  vroot.BackgroundTransparency = 1
+  vroot.Size = UDim2.fromScale(1, 1)
+  vroot.Parent = vgui
+  sightFrame:GetPropertyChangedSignal("Visible"):Connect(function() vgui.Enabled = sightFrame.Visible end)
+  o.vigGui = vgui
   local function vigRing(tr, name)
     local f = Instance.new("Frame")
     f.Name = name or "Vig"
@@ -124,7 +140,7 @@ function GunSight.new(G, sightFrame, gui)
     f.AnchorPoint = V2(0.5, 0.5)
     f.Position = UDim2.fromScale(0.5, 0.5)
     f.ZIndex = 5
-    f.Parent = root
+    f.Parent = vroot
     local cr = Instance.new("UICorner")
     cr.Parent = f
     local sk = Instance.new("UIStroke")
@@ -149,7 +165,7 @@ function GunSight.new(G, sightFrame, gui)
     f.BackgroundColor3 = Color3.new(0, 0, 0)
     f.BorderSizePixel = 0
     f.ZIndex = 5
-    f.Parent = root
+    f.Parent = vroot
     local g = Instance.new("UIGradient")
     g.Rotation = rot
     local kp = {}
@@ -266,6 +282,27 @@ function GunSight.new(G, sightFrame, gui)
 
   local AA_GREEN = RGB(70, 206, 98)   -- 防空瞄准镜的航向带（同防空火控的绿）
   local cur = { fam = nil, famName = nil, mode = "day", col = RGB(14, 14, 14), tr = 0, sig = nil, setMsg = nil, setT = -99, lastR = nil }
+  do   -- 测距进度条（战雷默认瞄准镜：rangefinderProgressBarColor1 绿 0,255,0 / 2 白 255,255,255，都是四分之一不透明）
+    local W = SD.WT.rfBar
+    local back = Instance.new("Frame")
+    back.Name = "GsRfBar"
+    back.AnchorPoint = V2(0, 0.5)
+    back.BorderSizePixel = 0
+    back.BackgroundColor3 = RGB(W.back[1], W.back[2], W.back[3])
+    back.BackgroundTransparency = 1 - W.back[4] / 255
+    back.ZIndex = 7
+    back.Visible = false
+    back.Parent = root
+    local fill = Instance.new("Frame")
+    fill.Name = "Fill"
+    fill.BorderSizePixel = 0
+    fill.BackgroundColor3 = RGB(W.fill[1], W.fill[2], W.fill[3])
+    fill.BackgroundTransparency = 1 - W.fill[4] / 255
+    fill.Size = UDim2.new(0, 0, 1, 0)
+    fill.ZIndex = 7
+    fill.Parent = back
+    cur.rfBack, cur.rfFill = back, fill
+  end
   do   -- 防空瞄准镜的大圆圈（12-02 用户「它是圆形 非常细的线 清晰的线」）：和十字同心、一像素的绿线（UIStroke 描的圆，边缘干净）
     local f = Instance.new("Frame")
     f.Name = "AaRing"
@@ -474,11 +511,71 @@ function GunSight.new(G, sightFrame, gui)
     end
   end
 
+  -- 战雷的默认网格瞄准镜（SightDefs wt / S.WT，12-04）：横线、竖线从中心穿过铺满全屏；横线上每 4 密位一格（上下都出头：写数的 3 密位、
+  --   不写数的 2 密位，跟着倍率缩放）、每 8 密位写数；竖线左边一列距离刻度（位置、长短按屏幕高度的比例：不随倍率变）——每 200 米一根、
+  --   每 400 米一根长的写百米数；中心竖线上同样的距离各一根小刻度。刻度往下排到屏幕底；装定了距离整列往上挪（装定的那个距离对着横线）
+  local function drawWt(c, P, L, lad)
+    local W = SD.WT
+    local H, m = P.vp.Y, P.m
+    local lw = math.max(1, math.floor(H / 1080 * W.lineW + 0.5))
+    c.line(-P.hw - 4, 0, P.hw + 4, 0, lw)
+    c.line(0, -P.hh - 4, 0, P.hh + 4, lw)
+    local ts = math.max(9, math.floor(H * W.font + 0.5))
+    if m(L.step) >= 3 then
+      local labEvery = L.label
+      while m(labEvery) < ts * 2.2 do labEvery *= 2 end
+      local lenL = math.max(m(W.hTick[1]), 6)
+      local k = L.step
+      while k <= L.ext + 1e-6 do
+        local x = m(k)
+        if x > P.hw then break end
+        local lab = (k % L.label) == 0
+        local len = lab and lenL or math.max(m(W.hTick[2]), 4)
+        for sg = -1, 1, 2 do
+          c.line(sg * x, -len, sg * x, len, lw)
+          if lab and (k % labEvery) == 0 then c.text(sg * x, -lenL - H * W.hLabGap - ts * 0.5, tostring(k), ts) end
+        end
+        k += L.step
+      end
+    end
+    if not lad or #lad == 0 then return end
+    -- 低倍率、初速高的弹（尾翼稳定脱壳穿甲弹 200 米才一两个像素）刻度会糊成一块黑：两根之间不到 3 像素就隔几格画一根
+    --   （每 400 / 800 / 2000 米一根，长的那根照旧是隔一根一长、写百米数）。倍率够、弹道弯的照战雷：每 200 米一根、每 400 米写数
+    local stride = 1
+    do
+      local px = lad[2] and math.abs(m(lad[2].y) - m(lad[1].y)) or 99   -- 头两格的间距（越远越稀，头上最密）
+      for _, n in ipairs({ 1, 2, 4, 10, 20 }) do
+        stride = n
+        if px * n >= 3 then break end
+      end
+    end
+    local lastLab = -1e9
+    for _, it in ipairs(lad) do
+      local y = m(it.y)
+      if y > P.hh + 4 then break end
+      local idx = math.floor(it.r / 200 + 0.5)
+      if y > -P.hh and idx % stride == 0 then
+        local major = idx % (2 * stride) == 0
+        local e = major and W.ladMajor or W.ladMinor
+        c.line(e[1] * H, y, e[2] * H, y, lw)
+        local ah = (major and W.axis[2] or W.axis[1]) * H
+        if math.abs(y) > lw then c.line(-ah, y, ah, y, lw) end
+        if major and math.abs(y - lastLab) >= ts then
+          c.text(W.ladLab * H, y, tostring(math.floor(it.r / 100 + 0.5)), ts, 1)
+          lastLab = y
+        end
+      end
+    end
+  end
+
   local function drawReticle(fam, P, info)
     RC.begin()
     local isAa = fam ~= nil and fam.aa == true
     cur.ring.Visible, cur.mouse.Visible = isAa, isAa
-    if isAa then
+    if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
+    if fam and fam.wt then
+      drawWt(RC, P, fam.lat, info.ladder)
+    elseif isAa then
       drawAa(RC, P, fam.lat)
       local d = math.floor(P.vp.Y * 0.6 + 0.5)   -- 截图上圆的半径约 0.215 屏高；12-03「镜子太小了」放大到直径 0.6 屏高
       cur.ring.Size = UDim2.fromOffset(d, d)
@@ -502,10 +599,11 @@ function GunSight.new(G, sightFrame, gui)
   -- 顶上方位刻度：镜头朝向（度），刻度跟着视场——一度多少像素和画面上一样
   local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
   local tape = { vx = nil, vy = nil, px = nil, col = nil, tr = nil, base = 0, xo = nil }
-  local function drawTape(P, hdg)
+  local function drawTape(P, hdg, wt)
     local s = math.clamp(P.vp.Y / 720, 0.8, 1.6)
     local y = -P.hh + 128 * s   -- 顶上是比分条（Hud，到 82）和目标那行字（到 108）：刻度放在它们下面
     local half = P.hw * 0.34
+    if wt then half = P.vp.Y * SD.WT.tape.fade end   -- 战雷：窄窄一段，离中心越远越淡（下面每帧算）
     local pxDeg = P.F * math.rad(1)
     local d = ((hdg - tape.base + 540) % 360) - 180   -- 镜头离带子中间多少度
     if tape.vx ~= P.vp.X or tape.vy ~= P.vp.Y or math.abs((tape.px or 0) - pxDeg) > 1e-3 or tape.col ~= HC.col or tape.tr ~= HC.tr
@@ -520,15 +618,18 @@ function GunSight.new(G, sightFrame, gui)
       tapeClip.Position = UD2(0.5, 0, 0.5, math.floor(yc + 0.5))
       HC.root.Size = UDim2.fromOffset(math.floor(2 * span + 0.5), H)
       HC.begin()
-      local minor, major = SD.tapeSteps(pxDeg)
+      local minor, major = SD.tapeSteps(pxDeg, wt and P.vp.Y or nil)
       local a = math.floor((hdg - span / pxDeg) / minor) * minor
+      tape.items = wt and {} or nil
       while (a - hdg) * pxDeg <= span do
         local x = (a - hdg) * pxDeg
         if x >= -span then
           local aa = a % 360
           local big = (aa % major) == 0
-          HC.line(x, ty, x, ty + (big and 8 or 4) * s, 1)
-          if big then HC.text(x, ty - 8 * s, CARD[aa] or tostring(aa), 13) end
+          local ln = HC.line(x, ty, x, ty + (big and 8 or 4) * s, 1)
+          local tx = nil
+          if big then tx = HC.text(x, ty - 8 * s, (not wt and CARD[aa]) or tostring(aa), 13) end
+          if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
         end
         a += minor
       end
@@ -542,6 +643,17 @@ function GunSight.new(G, sightFrame, gui)
     if xo ~= tape.xo then
       tape.xo = xo
       HC.root.Position = UD2(0.5, xo, 0.5, 0)
+      if tape.items then   -- 战雷的方位带：正中间最清楚，往两边淡下去（只有带子挪了才算）
+        local base = HC.tr
+        for _, it in ipairs(tape.items) do
+          local u = math.abs(it.x + xo) / half
+          if u < 1.15 then
+            local tr = base + (1 - base) * math.clamp(u, 0, 1) ^ 1.6
+            if it.l.BackgroundTransparency ~= tr then it.l.BackgroundTransparency = tr end
+            if it.t and it.t.TextTransparency ~= tr then it.t.TextTransparency = tr end
+          end
+        end
+      end
     end
   end
   o.tapeState = function() return { base = tape.base, xo = tape.xo, clip = tapeClip, strip = HC.root } end   -- 测试用
@@ -578,14 +690,28 @@ function GunSight.new(G, sightFrame, gui)
       tostring(cur.col), cur.tr)
     if sig ~= cur.sig then
       cur.sig = sig
-      if fam.ladder and info.am then info.ladder = SD.ladder(BAL, info.am, R0, fam.unit) end
+      if fam.ladder and info.am then info.ladder = SD.ladder(BAL, info.am, R0, fam.unit, fam.wt and SD.WT.rmax or nil) end
       if fam.top and info.wid then info.top = SD.topScales(BAL, info.wid, key, R0, G.driveAmmoList and G.driveAmmoList() or nil) end
       drawReticle(fam, P, info)
       o.lastLadder, o.lastTop = info.ladder, info.top
     end
     -- 每帧：炮管指向（小圈）、自动跟踪框
     DC.begin()
-    if info.markPt then
+    local mouseOn = false
+    if info.markPt and info.markMouse and fam.wt then
+      -- 战雷式：画面跟着炮走，鼠标指的地方是一个小圆圈（炮塔正往那转；转到位了圈回到中心、收起）
+      local sp, on = cam:WorldToViewportPoint(info.markPt)
+      if on then
+        local dx, dy = sp.X - P.hw, sp.Y - P.hh
+        if dx * dx + dy * dy > 9 then
+          mouseOn = true
+          local md = math.max(9, math.floor(P.vp.Y * 0.0125 + 0.5))
+          cur.mouse.Size = UDim2.fromOffset(md, md)
+          cur.mouse.Position = UD2(0.5, math.floor(dx + 0.5), 0.5, math.floor(dy + 0.5))
+        end
+      end
+      if cur.mouse.Visible ~= mouseOn then cur.mouse.Visible = mouseOn end
+    elseif info.markPt then
       local sp, on = cam:WorldToViewportPoint(info.markPt)
       if on then
         local dx, dy = sp.X - P.hw, sp.Y - P.hh
@@ -613,12 +739,63 @@ function GunSight.new(G, sightFrame, gui)
     end
     DC.finish()
     -- 方位刻度
-    drawTape(P, SD.heading(info.yaw or 0))
+    drawTape(P, SD.heading(info.yaw or 0), fam.wt == true)
     -- 数字读数（数字火控、TPD-K1 一类有激光的）：镜下一行
     local digital = fam.digital == true or (fam.digital == "lrf" and info.lrf)
     local s = math.clamp(P.vp.Y / 720, 0.8, 1.6)
     local yb = P.hh * 0.44
     rangeT.Visible, ammoT.Visible, readyB.Visible, statT.Visible = digital and info.am ~= nil, digital and info.am ~= nil, digital and info.am ~= nil, digital
+    if fam.wt then
+      -- 战雷的默认瞄准镜：镜里只有两个读数——测距的结果（中心线右边、上方，一个数，单位米）和装定的距离（中心左下）。
+      --   测距中是一根进度条（绿的填充、半透明的底）。弹种、待发看下面的弹药栏
+      local W = SD.WT
+      local H = P.vp.Y
+      local f = info.fcs or {}
+      local fs = math.max(12, math.floor(H * W.rf.font + 0.5))
+      local measured = f.R ~= nil and f.laseT ~= nil and not f.man
+      rangeT.Visible = measured and not f.estimating
+      if rangeT.Visible then
+        rangeT.Text = tostring(math.floor(f.R + 0.5))
+        rangeT.TextSize = fs
+        rangeT.TextTransparency = cur.symTr
+        rangeT.TextXAlignment = Enum.TextXAlignment.Left
+        rangeT.AnchorPoint = V2(0, 0.5)
+        rangeT.Size = UDim2.fromOffset(fs * 5, fs + 6)
+        rangeT.Position = UD2(0.5, math.floor(H * W.rf.x + 0.5), 0.5, math.floor(H * W.rf.y + 0.5))
+      end
+      local bw, bh = math.floor(H * W.rfBar.w + 0.5), math.max(3, math.floor(H * W.rfBar.h + 0.5))
+      cur.rfBack.Visible = f.estimating == true
+      if f.estimating then
+        if not cur.rfT0 then cur.rfT0 = os.clock() end
+        local total = math.max((f.estT or (cur.rfT0 + 2)) - cur.rfT0, 0.05)
+        local k = math.clamp((os.clock() - cur.rfT0) / total, 0, 1)
+        cur.rfBack.Size = UDim2.fromOffset(bw, bh)
+        cur.rfBack.Position = UD2(0.5, math.floor(H * W.rf.x + 0.5), 0.5, math.floor(H * W.rf.y + 0.5))
+        cur.rfFill.Size = UDim2.new(k, 0, 1, 0)
+      else
+        cur.rfT0 = nil
+      end
+      -- 装定的距离（手动拨的、测距以后自动装的）：一直写着；0 不写
+      local R0n = math.floor((info.R0 or 0) + 0.5)
+      setT.Visible = R0n > 0 and info.am ~= nil
+      if setT.Visible then
+        setT.Text = T("gs.sightSet", R0n)
+        setT.TextTransparency = cur.symTr
+        local fz = math.max(11, math.floor(H * 0.0135 + 0.5))
+        setT.TextSize = fz
+        setT.AnchorPoint = V2(0.5, 0.5)   -- 以那一点为中心：左边是距离刻度（到 -0.18 屏高）、右边是中心竖线
+        setT.TextXAlignment = Enum.TextXAlignment.Center
+        setT.Size = UDim2.fromOffset(math.floor(H * 0.15), fz + 6)
+        setT.Position = UD2(0.5, math.floor(H * W.corr.x + 0.5), 0.5, math.floor(H * W.corr.y + 0.5))
+      end
+      cur.lastR = f.R or -1
+      return
+    end
+    if cur.rfBack.Visible then cur.rfBack.Visible = false end
+    if rangeT.AnchorPoint.X ~= 0.5 then   -- 从战雷那套换回来：读数的摆法复位
+      rangeT.AnchorPoint, rangeT.TextXAlignment, rangeT.TextSize, rangeT.Size = V2(0.5, 0.5), Enum.TextXAlignment.Center, 22, UDim2.fromOffset(260, 28)
+      setT.AnchorPoint, setT.TextXAlignment, setT.TextSize, setT.Size = V2(0, 0.5), Enum.TextXAlignment.Left, 15, UDim2.fromOffset(260, 21)
+    end
     if digital and info.am then
       local f = info.fcs or {}
       -- 12-02 晚（「中间的分划和字」太丑）：只写四位数（没测距时是战斗装定距离，写淡一点），不再前面加「BS」

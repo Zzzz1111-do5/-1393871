@@ -522,6 +522,8 @@ def lua(v):
     if isinstance(v, (int, float)):
         if float(v) == int(v):
             return str(int(v))
+        if v != 0 and abs(v) < 0.001:
+            return '%.3g' % v   # 掉速系数这种很小的数：科学计数法（3.8e-05）
         return ('%.4f' % v).rstrip('0').rstrip('.')
     if isinstance(v, str):
         return '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
@@ -534,18 +536,86 @@ def lkey(k):
     return k if re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', k) else '["%s"]' % k
 
 
+# ---------------------------------------------------------------- 掉速系数（弹道）
+# 用户 12-04「以及各种弹道 全部百分百还原战雷」：炮弹的弹道 = 初速 + 重力 + 掉速。初速照资料卡（v）；掉速战雷不直接公开，
+# 但资料卡上六个距离的穿深就是「那个距离上还剩多少速度」算出来的——反过来就能求出每种弹每米掉多少速度（dv/dx = -k·v）：
+#   · 全口径穿甲弹、硬芯弹、脱壳穿甲弹：战雷按德马尔公式算穿深，穿深 ∝ 速度^1.43 → v(x) / v0 = (P(x) / P(10))^(1/1.43)
+#   · 尾翼稳定脱壳穿甲弹（长杆）：战雷按兰茨-奥德马特公式，P = A·exp(-B / v²)，B = (c0 + c1·BHN)·BHN / 弹芯密度（速度千米 / 秒）——
+#     钨合金 c0 = 134.5、c1 = -0.148、密度 17500；贫铀 c0 = 90.0、c1 = -0.0849、密度 18600；靶板布氏硬度 260（这几个常数是论文里的，
+#     战雷用的是不是一模一样没法核对：估。验证：钨芯的 DM33 / DM43 反推出 3.8e-5 / 3.6e-5，贫铀的 M774 / M829A1 反推出 4.2e-5 / 4.4e-5，
+#     和公开的实弹数据（每公里掉 55～65 米 / 秒）对得上）
+#   六个点拟合一个 k（过原点的最小二乘）；残差都在 1% 以内（指数掉速和战雷的表吻合）。
+#   破甲弹、榴弹、碎甲弹的穿深不随距离变，反推不出来：照旧按同类弹估（Ballistics.lua 的模板）。
+PEN_X = [10, 100, 500, 1000, 1500, 2000]
+KE_143 = {'AP', 'APHE', 'APHEBC', 'APCBC', 'APBC', 'APC', 'APCR', 'APDS', 'AP-T', 'API-T', 'APHE-T', 'AP-I', 'APC-T', 'APCR-T', 'APDS-T', 'API', 'APIT'}
+LO_W = (134.5 - 0.148 * 260) * 260 / 17500.0
+LO_DU = (90.0 - 0.0849 * 260) * 260 / 18600.0
+# 贫铀弹芯的（公开资料）：美国 M774 / M833 / M900 / M829 一家 / M919，苏联 3BM32「万特」、3BM46「铅」、3BM59「铅-1」；别的按钨合金
+DU_NAMES = ('M774', 'M833', 'M900', 'M829', 'M919', '3BM32', '3BM46', '3BM59')
+# 钢弹体（钨芯 / 全钢）的早期长杆：兰茨-奥德马特对钢杆的常数不一样，这里照钨合金的算——估得粗（残差也大一点）
+STEEL_NAMES = ('3BM9', '3BM12', '3BM15', '3BM22', 'Type 71', 'XM578')
+
+
+def drag_fit(r):
+    """穿深表 → 掉速系数 k（每米）；反推不了的返回 None。返回 (k, 残差, 备注)"""
+    import math
+    tab, v0, ty = r.get('tab'), r.get('v'), r.get('ty') or ''
+    if not tab or not v0 or len(tab) != 6 or tab[0] <= 0 or r.get('belt'):
+        return None
+    lo = None
+    note = ''
+    if ty in ('APFSDS', 'APFSDS-T'):
+        n = r.get('n') or ''
+        lo = LO_DU if any(n.startswith(x) for x in DU_NAMES) else LO_W
+        note = 'du' if lo == LO_DU else ('steel' if any(n.startswith(x) for x in STEEL_NAMES) else 'w')
+    elif ty not in KE_143:
+        return None
+    if tab[5] >= tab[0]:
+        return None   # 穿深不随距离变（表是平的）
+    pts = []
+    for x, p in zip(PEN_X, tab):
+        if p <= 0:
+            continue
+        if lo is None:
+            vr = (p / tab[0]) ** (1 / 1.43)
+        else:
+            inv = 1 / (v0 / 1000.0) ** 2 - math.log(p / tab[0]) / lo
+            if inv <= 0:
+                return None
+            vr = (1 / math.sqrt(inv)) / (v0 / 1000.0)
+        pts.append((x - 10, math.log(vr)))
+    sxx = sum(x * x for x, _ in pts)
+    if sxx <= 0:
+        return None
+    k = -sum(x * y for x, y in pts) / sxx
+    res = max(abs(y + k * x) for x, y in pts)
+    if k <= 0:
+        return None
+    return float('%.3g' % k), res, note
+
+
 def write_shells():
+    for k in sorted(SHELLS):
+        f = drag_fit(SHELLS[k])
+        if f:
+            SHELLS[k]['k'] = f[0]
+            if f[2] == 'steel' or SHELLS[k].get('est'):
+                SHELLS[k]['kEst'] = True
+            if f[1] > 0.015:
+                REPORT.append('   掉速拟合残差大：%s（%s）k = %.3g，残差 %.3f' % (k, SHELLS[k].get('n'), f[0], f[1]))
     L = ['-- 自动生成（tools/wt/modtrees.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑',
          '-- 每辆车每件武器的弹药（战雷那辆车的弹药表：顺序照它，第一种是默认）、哪几种要研究（弹 → 改装 id）、每种弹的资料卡',
          '--   A[弹]：n 名字、ty 战雷写的弹种、cal 口径（毫米）、kg 弹重、v 初速（米 / 秒）、tab 六个距离的穿深（毫米，垂直；10 / 100 / 500 / 1000 / 1500 / 2000 米）、',
          '--     a30 / a60 斜 30° / 60° 时 10 米的穿深、jet 射流穿深 { 0°, 30°, 60° }、he 高爆穿深、tnt 当量（公斤）、ex 装药（公斤）、exp 炸药、',
          '--     fd 引信延迟（米）、fs 引信灵敏度（毫米）；导弹：gd 制导方式、rng 射程（公里）、spd 最大速度（米 / 秒）、gt 制导时间（秒）、g 过载、lock 锁定距离（公里）',
          '--     belt：弹带里一发一发轮的弹；est = true：这一发是弹带里的（战雷只给整条带的穿深，初速 / 装药按公开的真弹估）',
+         '--     k 掉速系数（每米，dv/dx = -k·v）：从这张穿深表反推的（生成器里 drag_fit：德马尔 / 兰茨-奥德马特反过来算速度，再拟合）；',
+         '--       kEst = true：反推得粗（钢弹体的早期长杆、弹带里的弹）。破甲弹 / 榴弹没有（穿深不随距离变，反推不出来）',
          'local S = {}', 'S.A = {']
     for k in sorted(SHELLS):
         r = SHELLS[k]
         parts = []
-        for f in ('n', 'ty', 'cal', 'kg', 'v', 'tab', 'a30', 'a60', 'jet', 'he', 'tnt', 'ex', 'exp', 'fd', 'fs', 'gd', 'rng', 'spd', 'gt', 'g', 'lock', 'lockR', 'lockA', 'belt', 'rc', 'est'):
+        for f in ('n', 'ty', 'cal', 'kg', 'v', 'k', 'kEst', 'tab', 'a30', 'a60', 'jet', 'he', 'tnt', 'ex', 'exp', 'fd', 'fs', 'gd', 'rng', 'spd', 'gt', 'g', 'lock', 'lockR', 'lockA', 'belt', 'rc', 'est'):
             if r.get(f) is not None and r.get(f) != '':
                 parts.append('%s = %s' % (f, lua(r[f])))
         L.append('  %s = { %s },' % (lkey(k), ', '.join(parts)))

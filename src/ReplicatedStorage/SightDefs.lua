@@ -19,6 +19,12 @@ S.UNIT = { east = 6000, west = 6400 }
 --   vline 中心往下那根竖线（从几密位开始）；ladder 表尺（"left" 竖线左边一列刻度，"bars" 北约式横杠）；
 --   top 上方各弹种表尺；stadia 测距曲线（目标高几米）；digital 镜下数字读数（距离、弹种、待发）
 S.FAMILY = {
+  -- 战雷的「默认网格瞄准镜」（Default grid sight）：战雷里每辆坦克默认都是这一套分划（各车不一样的是倍率、有没有激光测距、夜视 / 热像）。
+  --   12-04 用户「不同坦克的各种ui 准心 开镜等 全部跟战雷对齐」「ui也要完美还原」——照战雷官方维基「User-made sighting reticles」
+  --   （wiki.warthunder.com/cdk/creation_sight）列的默认参数 + 那一页上瞄准镜设置的官方截图（2560 × 1440）逐项量的尺寸，数在下面 S.WT。
+  --   横线、竖线从中心穿过铺满全屏；横线上每 4 密位一格、每 8 密位写数；竖线左边是这一发弹的距离刻度（每 200 米一格、每 400 米写百米数）
+  wt = { unit = 6000, center = "none", lat = { step = 4, label = 8, ext = 32, gap = 0 }, vline = 0, ladder = "wt", top = false, stadia = nil, digital = false,
+    wt = true, zh = "瞄准镜", en = "Gunner sight" },
   -- 苏式光学 TSh 系列（TSh-2B-32P、TSh-2B-41……：59 / 69 式、BMP-1 的 1PN22、BRDM-2 的 PP-61AM 照这个样子）
   tsh = { unit = 6000, center = "chev", lat = { step = 4, label = 8, ext = 32, gap = 3 }, vline = 3, ladder = "left", top = true, stadia = 2.7, digital = false,
     zh = "TSh 光学瞄准镜", en = "TSh optical sight" },
@@ -72,9 +78,40 @@ S.VEH = {
   pgz95 = "sovmod", pgz07 = "sovmod", hq17 = "sovmod", fk2000 = "sovmod", m42 = "nato1", adats = "natolrf", nasams = "natodig",   -- 12-02
 }
 
+-- 战雷默认网格瞄准镜的尺寸（S.FAMILY.wt）。来源：官方文档的默认参数（括号里是参数名）+ 官方截图上量的（屏高 1440）。
+--   「屏高」= 占屏幕高度的比例；密位的随倍率缩放（文档那两张不同倍率的图：刻度出头的长度跟着每密位的像素数变）
+S.WT = {
+  mil = 6000,                    -- thousandth "ussr"
+  hTick = { 3, 2 },              -- 横线上的刻度上下各出头几密位：写数的 3、不写数的 2（截图：每密位 23.9 像素，出头 71.5 / 47.5 像素）
+  hLabGap = 0.0097,              -- 刻度数字的底边离刻度顶多远（屏高；截图 14 像素）
+  font = 0.0115,                 -- 刻度数字的字号（屏高；截图上数字高 12 像素）
+  ladMinor = { -0.2257, -0.1958 },   -- 距离刻度不写数的那根：两端离中心（屏高，左负）——长 0.03（crosshairDistHorSizeMain 第一个数）
+  ladMajor = { -0.2347, -0.1806 },   -- 写数的那根：长 0.05（0.03 + 0.02）
+  ladLab = -0.2389,              -- 数字右边缘（屏高）
+  axis = { 0.005, 0.008 },       -- 中心竖线上同一距离的小刻度：半长（crosshairDistHorSizeAdditional 0.005, 0.003）
+  rf = { x = 0.007, y = -0.1556, font = 0.016 },   -- 测距读数：左边缘离中心线 0.007 屏高、在中心上方 0.1556 屏高（rangefinderVerticalOffset 15）
+  rfBar = { w = 0.05, h = 0.006, fill = { 0, 255, 0, 64 }, back = { 255, 255, 255, 64 } },   -- 测距进度条（rangefinderProgressBarColor1 / 2；宽高是估的）
+  corr = { x = -0.1, y = 0.05 }, -- 装定距离的读数（distanceCorrectionPos -0.1, -0.05：中心左边 0.1、下面 0.05 屏高）
+  lineW = 1.3,                   -- 线宽：屏高 1080 时 1 像素、1440 时 2 像素（lineSizeMult 1）
+  rmax = 6000,                   -- 距离刻度画到多远（米；截图上一直排到屏幕底，估）
+  tape = { fade = 0.185, lab = 0.1 },   -- 顶上方位带：离中心 0.185 屏高淡没（文档 2017 年的图）；字之间至少 0.1 屏高（那两张图都是每 2° 一个数）
+}
+
+-- 倍率 → 镜头的视场（竖直方向，度）。战雷：水平视场 ≈ 73° ÷ 倍率（16:9；官方文档那几张截图量的——T-55A 3.5 倍每密位 5.47 像素（屏高 1080）
+--   → 水平 20.8°，IT-1 8 倍 → 9.0°；估，差 1% 以内），竖直视场不随屏幕宽窄变。原来我们按「竖直 70° ÷ 倍率」，同样的倍率看着只有战雷的六成大
+S.FOV1 = 73
+function S.fovOf(mag)
+  local h = math.rad(S.FOV1 / math.max(mag or 1, 0.5))
+  return math.deg(2 * math.atan(math.tan(h / 2) * 9 / 16))
+end
+
+-- 分划用哪一套：nil / "wt" 战雷默认网格瞄准镜（所有坦克）；"real" 按真车的镜子分家（TSh、TPD、数字火控、北约……，下面 TREE / VEH）
+S.style = "wt"
+
 -- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空），cat 车种（"aa" 防空车一律防空瞄准镜）
 function S.familyOf(kit, vid, treeKey, cat)
   if cat == "aa" then return "aa", S.FAMILY.aa end
+  if S.style ~= "real" then return "wt", S.FAMILY.wt end
   local name = (treeKey and S.TREE[treeKey]) or (vid and S.VEH[vid])
   if not name then
     local ret = kit and kit.ret or "dig"
@@ -92,9 +129,9 @@ function S.rad(unit) return 2 * math.pi / (unit or 6000) end
 
 -- 表尺刻度：BAL = Ballistics 模块，a = 这发弹（Ballistics.AMMO 的一项），R0 = 装定距离（米），unit 密位制
 --   返回 { { r = 米, y = 密位（往下为正）, label = "4" / nil（每 400 米写百米数） } … }；破甲 / 榴弹 3 公里内、穿甲 4 公里内
-function S.ladder(BAL, a, R0, unit)
+function S.ladder(BAL, a, R0, unit, rmaxAll)
   if not a or a.cls == "atgm" or a.cls == "can" then return {} end
-  local rmax = ({ ap = 4000, jet = 3000, heat = 3000, mpat = 3000, he = 4000 })[a.cls] or 3000
+  local rmax = rmaxAll or ({ ap = 4000, jet = 3000, heat = 3000, mpat = 3000, he = 4000 })[a.cls] or 3000
   local k = 1 / S.rad(unit)
   local th0 = (R0 and R0 >= 1) and BAL.superElev(a, R0, 0) or 0
   local out = {}
@@ -150,7 +187,20 @@ function S.heading(yaw)
   return (360 - d) % 360
 end
 -- 刻度间隔：一度多少像素（pxPerDeg）→ 小刻度每几度、写数每几度（字之间至少 70 像素、小刻度至少 9 像素）
-function S.tapeSteps(pxPerDeg)
+--   H：屏幕高（给了就按战雷的方位带排：字之间至少 0.1 屏高，放大的瞄准镜里每 2° 一个数、每 1° 一根刻度）
+function S.tapeSteps(pxPerDeg, H)
+  if H then
+    local minor, major = 1, 2
+    for _, s in ipairs({ 1, 5, 10, 15, 30 }) do
+      minor = s
+      if s * pxPerDeg >= H * 0.03 then break end
+    end
+    for _, s in ipairs({ 2, 5, 10, 15, 30, 45, 90 }) do
+      major = s
+      if s >= minor and s % minor == 0 and s * pxPerDeg >= H * S.WT.tape.lab then break end
+    end
+    return minor, major
+  end
   local minor, major = 1, 5
   for _, s in ipairs({ 1, 2, 5, 10, 15, 30 }) do
     if s * pxPerDeg >= 9 then minor = s break end

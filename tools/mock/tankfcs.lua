@@ -142,8 +142,9 @@ R.as("client", function() C.driveLase() end)
 R.run(0.1)
 check(st.fcs.R ~= nil and math.abs(st.fcs.R - trueR) < 12, string.format("激光测距 %s 米（实际 %.0f 米）", tostring(st.fcs.R), trueR))
 for _ = 1, 8 do aimAt(tc) R.run(0.4) end   -- 等炮塔、炮到位（超高角）
-check(#T.texts(string.format("%04d", st.fcs.R or 0)) > 0 and #T.texts(BAL.AMMO[st.fcs.am].sym) > 0,
-  string.format("镜下沿显示测的距离 %04d、弹种 %s", st.fcs.R or 0, BAL.AMMO[st.fcs.am].sym))
+-- 12-04 照战雷的默认瞄准镜：测距的结果是中心线右上的一个数（米），装定的距离写在中心左下；弹种看弹药栏
+check(#T.texts(tostring(st.fcs.R or 0)) > 0 and #T.texts(C.T("gs.sightSet", st.fcs.R or 0)) > 0,
+  string.format("镜里写着测的距离 %d、装定的距离「%s」", st.fcs.R or 0, C.T("gs.sightSet", st.fcs.R or 0)))
 local se = st.fcsSE or 0
 check(se > 0.0015 and se < 0.012, string.format("超高角 %.2f 密位（%.3f°）", se * 1000, math.deg(se)))
 
@@ -171,6 +172,7 @@ do
 end
 local function shoot(wantAmmo)
   local hp0 = tgt.hp
+  local hits0 = G.wtHits or 0   -- 战雷式伤害：没击毁的命中不扣车的血（伤的是乘员、模块），按命中次数认
   local nShots = #G.shots
   lastShell = nil
   R.as("client", function() C.driveTryFire() end)
@@ -180,10 +182,10 @@ local function shoot(wantAmmo)
   for _ = 1, 260 do
     R.run(1 / 60)
     sample()
-    if tgt.hp < hp0 then break end
+    if tgt.hp < hp0 or (G.wtHits or 0) > hits0 then break end
   end
   R.run(0.3)
-  return tgt.hp < hp0, v0, nShots
+  return tgt.hp < hp0 or (G.wtHits or 0) > hits0, v0, nShots
 end
 local pathDump = TEST_ARGS:match("dump=(%S+)")   -- 把镜里看到的曳光弹路线写成 JSON（画图看）
 local dumped = {}
@@ -225,6 +227,15 @@ check(hit, "打中了靶车（剩 " .. math.floor(tgt.hp) .. "）")
 local midAp = report("穿甲弹")
 
 print("④ Q 换破甲弹（M830），测距再打")
+-- 第一发（M829A3）把靶车打毁了（战雷式伤害：弹药殉爆，血量锁不住）：原地换一辆新的——原来接着打残骸，炮弹从残骸里穿过去，这一段一直不过
+if not tgt.alive then
+  G.removeEnt(tgt)
+  R.run(0.3)
+  tgt = G.newVehicle("atk", "ztz99a", G.vehBaseAt(tdef, pick.tx, pick.tz, side))
+  R.run(0.6)
+  tgt.hp = 1e6
+  tc = tgt.root.CFrame.Position + V3(0, 0.6, 0)
+end
 for _ = 1, 6 do   -- Q 一下下轮着换（12-04：弹药表照战雷那辆车——M830、M829A2、M830A1、M829A3、M908；首发弹是 M829A3）
   T.tap(Enum.KeyCode.Q)
   R.run(0.1)

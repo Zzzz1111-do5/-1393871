@@ -302,10 +302,36 @@ function WtBattle.init(G)
   ---------------------------------------------------------------- 击杀信息（战雷左边那一栏）：「玩家A [豹 2A6] 击毁 玩家B [T-72B3]」
   --   服务器 WtMatch.lua 车被打掉时发 { op = "wtFeed", k 打的人, kt 他那队, kv 他开的车, v 车里的人, vt 那队, vv 那辆车, air 打下来的是飞机, why 殉爆 / 起火 / 超压 }；
   --   我方蓝、敌方红；最多 7 行，8 秒后淡掉；自己相关的那行底色亮一点
+  --   12-04（照战雷的坦克界面，用户「弄ui」）：开坦克时这一栏在右下角小地图的正上方、字靠右、新的在最下面（贴着小地图）往上顶，
+  --   不垫底色（字自带描边）；自己相关的那行垫一道很淡的底。别的时候（飞机、没上车）照旧在左边
   local FEED_N = 7
   local feedBox = frame(gui, UD2(0, 460, 0, FEED_N * 22), UD2(0, 16, 0.36, 0), INK, 1)
   feedBox.Name = "WtKillFeed"
   local feedRows, feedList = {}, {}
+  local feedRight = false
+  local function feedSlot(i)   -- 第 i 行（1 最新）摆在哪
+    if feedRight then return UD2(0, 0, 0, (FEED_N - i) * 22) end
+    return UD2(0, 0, 0, (i - 1) * 22)
+  end
+  local function feedLayout()
+    local mb = G.wtMiniBox
+    local right = mb ~= nil
+    local key = right and (mb.w .. "|" .. mb.m) or "L"
+    if feedBox:GetAttribute("Lay") == key then return end
+    feedBox:SetAttribute("Lay", key)
+    feedRight = right
+    if right then
+      feedBox.AnchorPoint, feedBox.Position = V2(1, 1), UD2(1, -mb.m, 1, -(mb.m + mb.w + 6))
+    else
+      feedBox.AnchorPoint, feedBox.Position = V2(0, 0), UD2(0, 16, 0.36, 0)
+    end
+    for i, R in ipairs(feedRows) do
+      R.f.Position = feedSlot(i)
+      R.l.TextXAlignment = right and Enum.TextXAlignment.Right or LEFT
+      R.l.TextStrokeTransparency = right and 0.45 or 1
+      R.bt = nil   -- 底色下一帧按新的摆法重算
+    end
+  end
   for i = 1, FEED_N do
     local r = frame(feedBox, UD2(1, 0, 0, 20), UD2(0, 0, 0, (i - 1) * 22), INK, 0.6)
     local l = label(r, "", UD2(1, -12, 1, 0), UD2(0, 6, 0, 0), 13, WHITE, BOLD, nil, LEFT)
@@ -347,6 +373,7 @@ function WtBattle.init(G)
         local a = math.clamp((t - e.t - 7.5) / 1.5, 0, 1)
         if R.a ~= a then R.a = a R.l.TextTransparency = a end
         local bt = (e.mine and 0.35 or 0.6) + a * 0.4
+        if feedRight then bt = e.mine and (0.72 + a * 0.28) or 1 end   -- 小地图上方那种：不垫底色（自己相关的垫一道淡的）
         if R.bt ~= bt then R.bt = bt R.f.BackgroundTransparency = bt end
       end
     end
@@ -362,9 +389,9 @@ function WtBattle.init(G)
     if G.reducedMotion and G.reducedMotion() then return end
     for i, R in ipairs(feedRows) do feedNow[i] = R.f.Position end
     for i, R in ipairs(feedRows) do
-      feedStart[i] = (i == 1) and UD2(0, -18, 0, -22) or feedNow[i - 1]
+      feedStart[i] = (i == 1) and (feedRight and UD2(0, 18, 0, FEED_N * 22) or UD2(0, -18, 0, -22)) or feedNow[i - 1]
       R.f.Position = feedStart[i]
-      TweenService:Create(R.f, SLIDE, { Position = UD2(0, 0, 0, (i - 1) * 22) }):Play()
+      TweenService:Create(R.f, SLIDE, { Position = feedSlot(i) }):Play()
     end
   end
   G.wtFeedSlide = function() return feedStart, feedRows, UD2 end   -- 测试用：上一次各行从哪开始滑、各行（UD2：测试拿来摆位置）
@@ -426,6 +453,7 @@ function WtBattle.init(G)
     if type(m) ~= "table" or m.op ~= "wtFeed" then return end
     table.insert(feedList, 1, { txt = feedLine(m), t = os.clock(), mine = m.vid == me.UserId or m.k == me.DisplayName })
     while #feedList > FEED_N do table.remove(feedList) end
+    feedLayout()
     redrawFeed()
     slideFeed()
   end)
@@ -469,7 +497,7 @@ function WtBattle.init(G)
   ---------------------------------------------------------------- 每帧
   local chipTxt, chipY, chipW = nil, nil, nil
   G.frameConn("WtBattle", function()
-    if #feedList > 0 then G.try_(redrawFeed) end
+    if #feedList > 0 then feedLayout() G.try_(redrawFeed) end
     for i = #artyMarks, 1, -1 do
       local a = artyMarks[i]
       if os.clock() > a.till then a.p:Destroy() table.remove(artyMarks, i) end

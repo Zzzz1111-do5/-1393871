@@ -42,6 +42,8 @@ check(P.alive, "出生了（阶段 " .. tostring(G.round and G.round.phase) .. "
 local RS = R.services.ReplicatedStorage
 local VD = R.require(RS:FindFirstChild("VehDefs"))
 local OPT = R.require(RS:FindFirstChild("WtOptics"))
+-- 12-04：坦克默认都是战雷的「默认网格瞄准镜」（gunsight.lua 测）；这里测的是按真车年代分家的那一套分划（SightDefs.style = "real"，留着备用）
+R.require(RS:FindFirstChild("SightDefs")).style = "real"
 local Map = G.Map
 local Lighting = R.services.Lighting
 local MODES = { "day", "nv", "whot", "bhot", "ir" }

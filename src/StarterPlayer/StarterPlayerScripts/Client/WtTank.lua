@@ -40,7 +40,7 @@ function WtTank.init(G)
   gui.Name = "WtTank"
   gui.ResetOnSpawn = false
   gui.IgnoreGuiInset = true
-  gui.DisplayOrder = 5
+  gui.DisplayOrder = 6   -- 瞄准镜的分划（Drive，5）上面：镜里弹药栏、损伤图照样是亮的（战雷）
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
 
@@ -1096,33 +1096,70 @@ function WtTank.init(G)
   end
 
   ---------------------------------------------------------------- 左下：损伤示意图
-  local DI = frame(gui, UD2(0, 250, 0, 160), UD2(0, 252, 1, -14), WHITE, 1, V2(0, 1))
+  -- 12-04（用户「弄ui」「ui也要完美还原」，照战雷官方文档里的坦克界面截图）：
+  --   · 左下角一个半透明的圆盘（半径 = 屏高的 0.148，圆心离左边 0.163、离下边 0.162 屏高），里面是车的俯视图——
+  --     画面朝哪个方向哪个方向就在上：车体跟着镜头转（开镜时炮管朝上），炮塔照旧相对车体转
+  --   · 圆盘左下角：乘员数（两个小人 + 还活着几个）
+  --   · 车速、档位、转速不在这里了：左上角一小块（档位 / 转速 / 速度 / 稳定器，下面 PR）
+  --   · 提示（着火、抢修、补给、待发弹架）在圆盘右边一小列
+  local RB = 107   -- 圆盘半径（按屏高 720 设计，跟着屏高缩放）
+  local DI = frame(gui, UD2(0, RB * 2, 0, RB * 2), UD2(0, 11, 1, -10), WHITE, 1, V2(0, 1))
   DI.Name = "WtDamageInd"
   local diScale = Instance.new("UIScale")
   diScale.Parent = DI
-  do   -- 很淡的黑底，左浓右淡
-    local bg = frame(DI, UD2(1, 0, 1, 0), nil, INK, 0.55)
-    round(bg, UDim.new(0, 4))
-    local g = Instance.new("UIGradient")
-    g.Transparency = NumberSequence.new({ nk(0, 0.1), nk(0.6, 0.35), nk(1, 1) })
-    g.Parent = bg
+  do
+    local disc = round(frame(DI, UD2(1, 0, 1, 0), nil, INK, 0.62))
+    disc.Name = "Disc"
+    stroke(disc, WHITE, 1, 0.9)
+    local ring = round(frame(DI, UD2(0.7, 0, 0.7, 0), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+    ring.Name = "Ring"
+    stroke(ring, WHITE, 1, 0.9)
   end
   local SCW, SCH = 112, 150
-  local sch = frame(DI, UD2(0, SCW, 0, SCH), UD2(0, 4, 0, 5), WHITE, 1)
+  local sch = frame(DI, UD2(0, SCW, 0, SCH), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
   sch.Name = "Schematic"
-  local diName = label(DI, "", UD2(0, 130, 0, 14), UD2(0, SCW + 10, 0, 8), 12, RGB(214, 220, 222), MED, nil, LEFT)
-  diName.TextTruncate = Enum.TextTruncate.AtEnd
-  local diSpd = label(DI, "0", UD2(0, 64, 0, 32), UD2(0, SCW + 10, 0, 26), 30, WHITE, BOLD, nil, LEFT)
-  label(DI, "km/h", UD2(0, 40, 0, 12), UD2(0, SCW + 11, 0, 58), 11, RGB(190, 196, 198), MED, nil, LEFT)
-  local gearBox = round(frame(DI, UD2(0, 28, 0, 28), UD2(0, SCW + 84, 0, 30), INK, 0.45), UDim.new(0, 3))
-  stroke(gearBox, WHITE, 1, 0.55)
-  local diGear = label(gearBox, "N", UD2(1, 0, 1, 0), nil, 17, WHITE, BOLD)
-  local diTip = label(DI, "", UD2(0, 130, 0, 34), UD2(0, SCW + 10, 0, 80), 12, WHITE, BOLD, nil, LEFT)
+  -- 乘员数：圆盘左下角（两个小人头 + 数字）
+  local diCrewIc = frame(DI, UD2(0, 26, 0, 16), UD2(0, 6, 1, -4), WHITE, 1, V2(0, 1))
+  diCrewIc.Name = "CrewIcon"
+  for i, x in ipairs({ 6, 17 }) do
+    local hd = round(frame(diCrewIc, UD2(0, 7, 0, 7), UD2(0, x, 0, 0), WHITE, 0.05, V2(0.5, 0)))
+    local bd = round(frame(diCrewIc, UD2(0, 12, 0, 8), UD2(0, x, 1, 0), WHITE, 0.05, V2(0.5, 1)), UDim.new(0, 3))
+    stroke(hd, INK, 1, 0.4)
+    stroke(bd, INK, 1, 0.4)
+    hd.ZIndex, bd.ZIndex = 2 + i, 2 + i
+  end
+  local diCrewN = label(DI, "", UD2(0, 26, 0, 18), UD2(0, 36, 1, -3), 15, WHITE, BOLD, V2(0, 1), LEFT)
+  diCrewN.Name = "CrewCount"
+  -- 圆盘右边一小列：提示（着火 / 抢修 …）、抢修进度、待发弹架
+  local DIT = frame(DI, UD2(0, 150, 0, 60), UD2(1, 8, 0.5, 4), WHITE, 1, V2(0, 1))
+  DIT.Name = "Tips"
+  local diTip = label(DIT, "", UD2(0, 150, 0, 34), UD2(0, 0, 0, 0), 12, WHITE, BOLD, nil, LEFT)
   diTip.TextWrapped = true
-  diTip.TextYAlignment = Enum.TextYAlignment.Top
-  local fixBg = frame(DI, UD2(0, 122, 0, 3), UD2(0, SCW + 10, 0, 122), WHITE, 0.82)
+  diTip.TextYAlignment = Enum.TextYAlignment.Bottom
+  local fixBg = frame(DIT, UD2(0, 122, 0, 3), UD2(0, 0, 0, 38), WHITE, 0.82)
   local fixFill = frame(fixBg, UD2(0, 0, 1, 0), nil, AMBER, 0)
-  local diCrew = label(DI, "", UD2(0, 130, 0, 14), UD2(0, SCW + 10, 0, 134), 11, RGB(190, 196, 198), MED, nil, LEFT)
+  local diCrew = label(DIT, "", UD2(0, 150, 0, 14), UD2(0, 0, 0, 44), 11, RGB(206, 210, 212), MED, nil, LEFT)
+
+  ---------------------------------------------------------------- 左上：档位 / 转速 / 速度 / 稳定器（战雷的坦克参数那一小块：白色小字，名字靠左、数靠右）
+  --   截图（1920 × 1080）：左边 30、第一行在 82，行距 22，字高约 17；这里放在左上角菜单键下面（Roblox 自己的按钮占了最上面一条）
+  local PR = frame(gui, UD2(0, 190, 0, 72), UD2(0, 20, 0, 116), WHITE, 1)
+  PR.Name = "WtParams"
+  local prScale = Instance.new("UIScale")
+  prScale.Parent = PR
+  local PRR = {}
+  for i, k in ipairs({ "gear", "rpm", "spd", "stab" }) do
+    local y = (i - 1) * 16
+    local n = label(PR, "", UD2(0, 60, 0, 16), UD2(0, 0, 0, y), 13, WHITE, MED, nil, LEFT)
+    local v = label(PR, "", UD2(0, 56, 0, 16), UD2(0, 60, 0, y), 13, WHITE, MED, nil, Enum.TextXAlignment.Right)
+    n.Name, v.Name = "N_" .. k, "V_" .. k
+    n.TextStrokeTransparency, v.TextStrokeTransparency = 0.55, 0.55
+    PRR[k] = { n = n, v = v }
+  end
+  do
+    local u = label(PR, "km/h", UD2(0, 40, 0, 16), UD2(0, 121, 0, 2 * 16 + 1), 10, WHITE, MED, nil, LEFT)
+    u.Name = "U_spd"
+    u.TextStrokeTransparency = 0.55
+  end
 
   local SC = { d = nil }
   -- 一个小人（头 + 身子）：乘员
@@ -1144,7 +1181,7 @@ function WtTank.init(G)
     local lay = SC.lay
     local L, Wd = d.L, d.W
     local k = math.min((SCH - 18) / L, (SCW - 34) / Wd)
-    local cx, cy = SCW / 2, SCH / 2 + 4
+    local cx, cy = SCW / 2, SCH / 2   -- 车体中心 = 框的中心（整张图跟着镜头绕它转）
     SC.k, SC.cx, SC.cy = k, cx, cy
     local function hullPx(x, z) return cx + x * k, cy + z * k end
     -- 车体轮廓（车头朝上），车头一道短横线
@@ -1210,6 +1247,18 @@ function WtTank.init(G)
     local t = os.clock()
     local yaw = st.ty or (em and em:GetAttribute("Ty")) or 0
     if SC.tg then SC.tg.Rotation = yaw end
+    -- 整张图跟着镜头转：画面朝哪边哪边在上（车头相对镜头顺时针偏多少度）
+    local rot = 0
+    if st.root then
+      local hv, cv = st.root.LookVector, cam.CFrame.LookVector
+      rot = math.deg(math.atan2(hv.X, -hv.Z) - math.atan2(cv.X, -cv.Z))
+      rot = math.floor(((rot + 180) % 360 - 180) + 0.5)
+    end
+    if SC.rot ~= rot then
+      SC.rot = rot
+      sch.Rotation = rot
+      for _, o in ipairs(SC.crew) do o.f.Rotation = -rot end   -- 小人不跟着歪
+    end
     -- 乘员：按座位（谁坐在这个位子上、活没活；换了位子的跟着人走）
     local wc = em and em:GetAttribute("WtC") or ""
     local seat, have, alive, tot = {}, {}, 0, 0
@@ -1263,15 +1312,30 @@ function WtTank.init(G)
     local DC = SC.dic
     if not DC then DC = {} SC.dic = DC end
     local function put(l, txt) if DC[l] ~= txt then DC[l] = txt l.Text = txt end end
-    if DC.nameId ~= d.id or t - (DC.nameT or -99) > 2 then   -- 车名：换车、或者每两秒（换了语言）
-      DC.nameId, DC.nameT = d.id, t
-      put(diName, string.match(T("veh." .. d.id), "^(%S+)") or d.id)
+    if DC.lang ~= G.lang then   -- 左上角那几行的名字：换了语言才重写
+      DC.lang = G.lang
+      PRR.gear.n.Text, PRR.rpm.n.Text, PRR.spd.n.Text, PRR.stab.n.Text = T("wtt.pGear"), T("wtt.pRpm"), T("wtt.pSpd"), T("wtt.pStab")
+      DC.stabKey = nil
     end
-    put(diSpd, tostring(math.floor(math.abs(st.speed or 0) / 2.8 * 3.6 + 0.5)))
+    put(PRR.spd.v, tostring(math.floor(math.abs(st.speed or 0) / 2.8 * 3.6 + 0.5)))
     local back = (st.speed or 0) < -0.4
     local gn = st.gearN or 0
-    put(diGear, st.locked and "-" or ((gn >= 1) and tostring(gn) or ((gn <= -1 or back) and ((st.gb and st.gb.nr > 1 and gn <= -1) and ("R" .. tostring(-gn)) or "R") or "N")))   -- 倒挡两档：R1 / R2
-    diGear.TextColor3 = back and AMBER or WHITE
+    put(PRR.gear.v, st.locked and "-" or ((gn >= 1) and tostring(gn) or ((gn <= -1 or back) and ((st.gb and st.gb.nr > 1 and gn <= -1) and ("R" .. tostring(-gn)) or "R") or "N")))   -- 倒挡两档：R1 / R2
+    -- 转速：变速箱那套算的（0.2 怠速 … 1 最高），换成每分钟多少转——怠速 / 最高转速按发动机种类（柴油 600～2200、燃气轮机 900～3000；估），整十
+    do
+      local turb = d.turbine == true
+      local lo, hi = d.rpmIdle or (turb and 900 or 600), d.rpmMax or (turb and 3000 or 2200)
+      local k = math.clamp(((st.rpmP or 0.2) - 0.2) / 0.8, 0, 1)
+      put(PRR.rpm.v, st.locked and "0" or tostring(math.floor((lo + (hi - lo) * k) / 10 + 0.5) * 10))
+    end
+    -- 稳定器：有的车才有这一行
+    local hasStab = d.gun ~= nil and d.noStab ~= true
+    local stabKey = hasStab and ((st.stab == false) and "off" or "on") or ""
+    if DC.stabKey ~= stabKey then
+      DC.stabKey = stabKey
+      PRR.stab.n.Visible, PRR.stab.v.Visible = hasStab, hasStab
+      PRR.stab.v.Text = (stabKey == "off") and T("wtt.off") or T("wtt.on")
+    end
     local fix = em and em:GetAttribute("WtFix")
     local anyBad = false
     for _, m in ipairs(SC.mods) do if m.last < 2 then anyBad = true break end end
@@ -1300,6 +1364,9 @@ function WtTank.init(G)
       local ct = ""
       if rdy and rcap then ct = (rdy > 0) and T("wtt.rack", rdy, rcap) or T("wtt.rackOut") end
       put(diCrew, ct)
+      put(diCrewN, tot > 0 and tostring(alive) or "")
+      diCrewIc.Visible = tot > 0
+      diCrewN.TextColor3 = (tot > 0 and alive <= 2) and PEN_NO or WHITE   -- 只剩两个人：红（再倒一个车就没了）
     end
   end
 
@@ -1310,16 +1377,20 @@ function WtTank.init(G)
     local bw = BAR.Size.X.Offset
     if vp == lastVp and bw == lastBarW then return end
     lastVp, lastBarW = vp, bw
-    local ds = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.8, 1.25)
+    local ds = math.clamp(vp.Y / 720, 0.8, 2.2)   -- 圆盘半径 = 屏高的 0.148（RB 107 / 720）
     diScale.Scale = ds
+    prScale.Scale = math.clamp(vp.Y / 720, 0.85, 2)
     -- 弹药栏按 1080p 设计：屏幕高 / 1080，夹在 0.85～1.4；底边上方 16 像素、水平居中——
-    --   左下的损伤示意图（小地图右边）挡着的时候整排往右让开；屏幕窄得放不下再缩小
+    --   左下角的损伤示意图、右下角的小地图（12-04 照战雷的布局）中间放不下就缩小；还放不下的偏向空的那一边
     local s = math.clamp(vp.Y / 1080, 0.85, 1.4)
-    local diRight = 252 + 250 * ds + 12
-    if bw > 0 and bw * s > vp.X - diRight - 12 then s = math.max(0.5, (vp.X - diRight - 12) / bw) end
-    local left = vp.X / 2 - bw * s / 2
+    local diRight = 11 + RB * 2 * ds + 8
+    local mb = G.wtMiniBox   -- 右下角的小地图（TankHud：边长屏高的 0.3）
+    local mapLeft = vp.X - ((mb and (mb.w + mb.m) or 0) + 12)
+    if bw > 0 and bw * s > mapLeft - diRight then s = math.max(0.5, (mapLeft - diRight) / bw) end
+    local half = bw * s / 2
+    local cx = math.clamp(vp.X / 2, diRight + half, math.max(diRight + half, mapLeft - half))
     barScale.Scale = s
-    BAR.Position = UD2(0.5, math.max(0, diRight - left), 1, -16 * s)
+    BAR.Position = UD2(0, cx, 1, -16 * s)
   end
   -- I：{ p 炮指的点、o 炮口、relK / ready / left 装填、wid / w 选中的武器、am 弹种 }；没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图
   function G.wtTankStep(st, I)

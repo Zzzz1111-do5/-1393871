@@ -99,7 +99,8 @@ check(ring and math.abs(ring.Size.X.Offset - vp.Y * 0.6) <= 2 and ring.Position.
   string.format("圆圈和十字同心、直径 %s 像素（屏高 %d 的 0.6；12-03「镜子太小了」从 0.43 放大）", ring and tostring(ring.Size.X.Offset) or "-", vp.Y))
 -- 12-03「aa车那个也没有渐变现在」：圆形渐暗——一圈套一圈（每圈伸到外面黑圈底下），从屏高 45% 的半径开始暗，外面纯黑
 do
-  local gs = find("GunSight")
+  local sv = me.PlayerGui:FindFirstChild("SightVig")
+  local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在界面下面
   local rs, inner, outerBlack = {}, nil, nil
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
     if f.Name == "VigR" and f.Visible then table.insert(rs, f) if not inner or f.Size.X.Offset < inner.Size.X.Offset then inner = f end end

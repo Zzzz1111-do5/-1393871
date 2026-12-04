@@ -269,6 +269,33 @@ function Hud.init(G)
   local rangeL = txt(box, math.floor(RC.range / M_PER + 0.5) .. "m", UDim2.fromOffset(52, 12), UDim2.new(1, -8, 1, -6), 9, LINE_DIM, NUM, V2(1, 1), Enum.TextXAlignment.Right, 0.6)
   rangeL.ZIndex = 22
   north.Name, heading.Name, rangeL.Name = "RadarDeco", "RadarDeco", "RadarDeco"
+  -- 战雷式的小地图（12-04 用户「弄ui」「ui 全部百分百还原」；开坦克时 TankHud 把小地图挪到右下角、设 G.miniFixed）：
+  --   整张战区固定显示（不跟着人走），10 × 10 的网格，行 A～J 写在左边、列 1～10 写在上边（同 B 键大地图 WtMap 的格子、G.mapGridRef），
+  --   自己那个箭头在地图上走。平时收着
+  --   （官方文档那几张截图：数字 1～10 写在图里最上面一排、每列正中；字母写在图里最左边一列、每行正中，A 那一格是「1」不写字母；
+  --     图上的网格线是地图自己的那层（WtComms 的 WtGrid，10 × 10），这里只写字）
+  local wtGrid = ui.frame(box, UDim2.fromScale(1, 1), nil, WHITE, 1)
+  wtGrid.Name = "WtGrid"
+  wtGrid.ZIndex = 21
+  wtGrid.Visible = false
+  local wtGridLabs = {}
+  do
+    local ROWS = { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" }
+    for i = 1, 10 do
+      local c = txt(wtGrid, tostring(i), UDim2.fromScale(0.1, 0.068), UDim2.fromScale((i - 1) / 10, 0), 10, WHITE, Enum.Font.BuilderSansMedium, V2(0, 0), nil, 0.45)
+      c.Name = "Col_" .. i
+      c.ZIndex = 21
+      c.TextTransparency = 0.12
+      table.insert(wtGridLabs, c)
+      if i > 1 then
+        local r = txt(wtGrid, ROWS[i], UDim2.fromScale(0.068, 0.1), UDim2.fromScale(0, (i - 1) / 10), 10, WHITE, Enum.Font.BuilderSansMedium, V2(0, 0), nil, 0.45)
+        r.Name = "Row_" .. ROWS[i]
+        r.ZIndex = 21
+        r.TextTransparency = 0.12
+        table.insert(wtGridLabs, r)
+      end
+    end
+  end
 
   -- 亮点（对象池）：kind inf 圆点 / veh 方块 / air 菱形 / ping 红圈
   local pool, used = {}, 0
@@ -657,10 +684,27 @@ function Hud.init(G)
     -- 视线从自己的眼睛（开车时从镜头）往外打：第三人称的镜头可能在墙外头
     local head = ch and ch:FindFirstChild("Head")
     local eye = (head and not G.drive) and head.CFrame.Position or cp
-    curR += (wantRange() - curR) * math.min(1, dt * 3)
+    -- 固定显示整张战区（战雷式，G.miniFixed）：中心是战区正中、半边就是半张图；平时跟着人走、范围按坐的东西
+    local fixed = G.miniFixed == true and G.mapWorld ~= nil
+    local center = pos
+    if fixed then
+      local cx, cz = G.mapWorld(0.5, 0.5)
+      center = Vector3.new(cx, pos.Y, cz)
+      curR = (G.mapSpan or MAPW) / 2
+    else
+      curR += (wantRange() - curR) * math.min(1, dt * 3)
+    end
+    if wtGrid.Visible ~= fixed then wtGrid.Visible = fixed end
+    local MSn = box.Size.X.Offset   -- 小地图现在多宽（挪到别处时大小不一样：TankHud）
+    if MSn < 8 then MSn = MS end
+    if fixed and wtGrid:GetAttribute("W") ~= MSn then   -- 坐标字的大小跟着小地图（截图：图宽 325、字 15 像素）
+      wtGrid:SetAttribute("W", MSn)
+      local ts = math.max(8, math.floor(MSn * 0.046 + 0.5))
+      for _, l in ipairs(wtGridLabs) do l.TextSize = ts end
+    end
     rangeL.Text = (curR >= 2000 * M_PER) and string.format("%.1fkm", curR / M_PER / 1000) or (math.floor(curR / M_PER + 0.5) .. "m")
     -- 整张图多宽按 MapUI 现在的范围（G.mapSpan）：沙漠 ±EXT 比海岛宽两倍多，原来按海岛的 6100 × K 算，沙漠的小地图比雷达范围小了一截、亮点和地图对不上
-    local ZOOM = (G.mapSpan or MAPW) * (MS / 2) / curR
+    local ZOOM = (G.mapSpan or MAPW) * (MSn / 2) / curR
     -- 训练场（Zones.RANGE，十万格外的另一张图）：小地图那张是战场的图，在训练场里收起来（雷达的亮点照旧）
     local Zn = G.Map and G.Map.Zones
     if root and Zn then
@@ -674,8 +718,8 @@ function Hud.init(G)
     end
     if root and (root.Parent == box or (P.miniClip ~= nil and root.Parent == P.miniClip)) and G.mapUV then
       if G.mapTheme then G.mapTheme("mini") end
-      if G.mapFocus then G.mapFocus(pos.X, pos.Z, curR, MS) end   -- 身边画细节块（MapUI 的卫星图；MS：小地图多宽，细节块按屏幕上多大画多细）
-      local u, v = G.mapUV(pos.X, pos.Z)
+      if G.mapFocus then G.mapFocus(center.X, center.Z, curR, MSn) end   -- 身边画细节块（MapUI 的卫星图；MS：小地图多宽，细节块按屏幕上多大画多细）
+      local u, v = G.mapUV(center.X, center.Z)
       root.AnchorPoint = V2(0, 0)
       root.Size = UDim2.fromOffset(ZOOM, ZOOM)
       root.Position = UDim2.new(0.5, -u * ZOOM, 0.5, -v * ZOOM)
@@ -688,6 +732,11 @@ function Hud.init(G)
     local hdg = (math.deg(math.atan2(lv.X, -lv.Z)) + 360) % 360   -- 北 = −Z（地图上方）
     heading.Text = string.format("%03d°", math.floor(hdg + 0.5) % 360)
     arrow.Rotation = hdg
+    do   -- 自己那个箭头：平时钉在正中；固定显示整张图时在地图上走
+      local k = fixed and ((MSn / 2) / curR) or 0
+      local ax, az = (pos.X - center.X) * k, (pos.Z - center.Z) * k
+      if arrow.Position.X.Offset ~= ax or arrow.Position.Y.Offset ~= az then arrow.Position = UDim2.new(0.5, ax, 0.5, az) end
+    end
     local now = os.clock()
     do   -- 开着坦克瞄准镜（战况表、战术平板没开）：小地图在目镜黑框上面
       local dv = G.myVeh
@@ -701,7 +750,7 @@ function Hud.init(G)
     local mine = me:GetAttribute("Side")
     if scanT <= 0 then
       scanT = 0.1
-      scan(pos, mine)
+      scan(center, mine)
       purgeT -= 0.1
       if purgeT <= 0 then   -- 阵亡、消失了的模型不留在表里（长时间开着越积越多）
         purgeT = 5
@@ -718,9 +767,9 @@ function Hud.init(G)
     end
     used = 0
     table.clear(G.radarShown)
-    local px = (MS / 2) / curR
+    local px = (MSn / 2) / curR
     local function place(b, wpos)
-      b.f.Position = UDim2.new(0.5, (wpos.X - pos.X) * px, 0.5, (wpos.Z - pos.Z) * px)
+      b.f.Position = UDim2.new(0.5, (wpos.X - center.X) * px, 0.5, (wpos.Z - center.Z) * px)
     end
     local pulse = 0.08 + 0.14 * (0.5 + 0.5 * math.sin(now * 5))   -- 敌人的亮点轻轻地一明一暗（不靠扫描线也一眼看得到）
     local strict = true   -- 只有历史（11-27）
@@ -747,7 +796,7 @@ function Hud.init(G)
       if age > RC.ping then
         table.remove(pings, i)
       else
-        local dx, dz = p.pos.X - pos.X, p.pos.Z - pos.Z
+        local dx, dz = p.pos.X - center.X, p.pos.Z - center.Z
         if math.abs(dx) <= curR and math.abs(dz) <= curR then
           local b = blip()
           shape(b, "ping", FOE, math.clamp(age / RC.ping, 0, 1) * 0.9)

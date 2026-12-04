@@ -21,6 +21,7 @@ function Drive.init(G)
   local BAL = require(RS:WaitForChild("Ballistics"))   -- 坦克炮的真实弹道、弹种（用户 11-22 晚：开镜开炮符合真实物理和火控）
   local WM = require(RS:WaitForChild("WtMods"))   -- 科技树改装：火控计算机哪一代、升级了几级（WtMods.FCS）
   local OPT = require(RS:WaitForChild("WtOptics"))   -- 观瞄按年代（用户 11-26）：夜视是哪一种、分划是哪一套、能切哪几种通道
+  local SDm = require(RS:WaitForChild("SightDefs"))   -- 分划用哪一套（style："wt" 战雷的默认网格瞄准镜）
   local TTr = require(RS:WaitForChild("TechTree"))
   local VC = require(RS:WaitForChild("VehCollide"))   -- 撞车、翻车、摔落的数学（用户「把123做掉」③）
   local V = Vector3.new
@@ -365,7 +366,7 @@ function Drive.init(G)
   cc.Parent = Lighting
   G.sightCC = cc
   local MODES = { "day", "nv", "whot", "bhot", "ir" }   -- 5 主动红外（WtOptics：六七十年代的车）；每辆车能切哪几种看 st.allow
-  local ZOOMS0 = { 20, 7 }   -- 瞄准镜视场（度）：约 3.5×、10×
+  local ZOOMS0 = { SDm.fovOf(3.5), SDm.fovOf(10) }   -- 瞄准镜视场（度，竖直）：3.5×、10×（倍率 → 视场照战雷：SightDefs.fovOf）
   -- 各型的视场（VehDefs 的 sightZoom：昼光、热像各几档倍率）：M1A2 SEPv2 第二代前视红外热像 3 / 6 / 13 / 25 / 50 倍、昼光 3 / 10 倍
   local ZOOMS = ZOOMS0
   local function zoomList()
@@ -377,7 +378,7 @@ function Drive.init(G)
     z._fov = z._fov or {}
     if not z._fov[key] then
       local t = {}
-      for i, m in ipairs(mags) do t[i] = 70 / m end
+      for i, m in ipairs(mags) do t[i] = SDm.fovOf(m) end
       z._fov[key] = t
     end
     return z._fov[key]
@@ -1975,6 +1976,13 @@ function Drive.init(G)
     if am then   -- 坦克炮：弹道计算机按到瞄准点的距离、弹种算超高角（瞄准镜里瞄准点在测的距离上；车外是准星打到的地方——自动测距）
       -- 手动方式（火控方式开关拨到 MANUAL：弹道计算机不工作）：炮管不抬超高角，要炮长自己用分划往上留
       local se = (f.mode == 3) and 0 or BAL.superElev(am, math.sqrt(horiz * horiz + rel.Y * rel.Y) / BAL.S, math.atan2(rel.Y, math.max(horiz, 1)))
+      -- 12-04 照战雷历史模式（SightDefs.style ~= "real"）：炮只按装定的距离抬（PageUp / PageDown 拨的、测距以后装的；不装定是 0）——
+      --   车外、镜里都一样，准星指着远处炮弹会落在下面，要用镜里的距离刻度往上留，或者先测距 / 拨瞄准距离。
+      --   原来是「准星打到哪就按那个距离自动抬炮」（街机式的自动补偿，战雷历史模式没有）
+      if SDm.style ~= "real" then
+        local R0 = f.R or (f.am and f.bsR[f.am]) or 0
+        se = (f.mode == 3 or R0 < 1) and 0 or BAL.superElev(am, R0, math.atan2(rel.Y, math.max(horiz, 1)))
+      end
       wantPitch += math.deg(se)
       st.fcsSE = se
       -- 炮管热弯曲没修正的那部分（开炮炮管上热下凉往下弯；炮口基准更新以后的变化计算机不知道）：炮比瞄准线低一点；校炮偏差（密位）
@@ -2037,7 +2045,9 @@ function Drive.init(G)
     local wid = d.weapons[st.wi]   -- （weaponId 在下面才定义，这里直接取）
     local w = wid and VD.W[wid]
     local am = w and w.kind == "shell" and BAL.GUN[wid] and BAL.ammo(wid, st.fcs.am)
+    local wtS = SDm.style ~= "real" and am ~= nil
     local function seOf(Rm)
+      if wtS then return st.fcsSE or 0 end   -- 战雷历史模式：标记 = 瞄准线（炮管去掉装定距离的超高角）直着打到的地方，不随距离算下坠
       if am then return BAL.superElev(am, math.max(Rm, 1), 0) end
       if w and w.kind == "shell" and (w.speed or 0) > 0 then
         local dist = Rm * BAL.S
@@ -2344,8 +2354,11 @@ function Drive.init(G)
     return wid and ammoList(wid) or nil
   end
   -- 战斗瞄准距离：这个弹种调过的（调整页）或者弹种自己的（穿甲 1200、破甲 / 多用途 900……）
+  --   12-04（照战雷，SightDefs.style ~= "real"）：没有「战斗瞄准距离」——不装定就是 0（分划中心 = 炮管指向，远的目标用左边的距离刻度往上留，
+  --   或者拨表尺 / 测距）；调整页里自己调过的照旧
   local function bsRange(am)
     local f = st and st.fcs
+    if SDm.style ~= "real" then return (f and f.am and f.bsR[f.am]) or 0 end
     return (f and f.am and f.bsR[f.am]) or (am and am.bs) or 1000
   end
   -- 表尺（用户 11-27「坦克的开镜按照战雷的做」）：PageUp / PageDown 每次 100 米装定距离（0 ~ 4000 米）——炮按这个距离抬超高角，
@@ -2912,14 +2925,18 @@ function Drive.init(G)
         local want = dirCam.LookVector
         local glos = (gcf * CFrame.Angles(-(st.fcsSE or 0), 0, 0)).LookVector
         local ang = math.acos(math.clamp(want:Dot(glos), -1, 1))
-        local MAXOFF = math.rad(6)
-        if ang > MAXOFF and ang < math.pi - 1e-3 then   -- 从炮的瞄准线往鼠标方向转 6°（球面插值）
+        -- 12-04 照战雷：瞄准镜是跟着炮走的——画面中心（分划）就是炮指的地方，鼠标指的地方是画面里一个小圈（GunSight 画），
+        --   炮塔按自己的转速追它；鼠标最多跑到画面边上（视场半高的 0.85）。原来反过来：画面跟鼠标、炮在后面追（最多差 6°）
+        local wtS = SDm.style ~= "real"
+        local MAXOFF = wtS and math.rad(cam.FieldOfView * 0.5 * 0.85) or math.rad(6)
+        if ang > MAXOFF and ang < math.pi - 1e-3 then   -- 从炮的瞄准线往鼠标方向最多转这么多（球面插值）
           local sa = math.sin(ang)
           want = (glos * math.sin(ang - MAXOFF) + want * math.sin(MAXOFF)) / sa
           st.camYaw = math.atan2(-want.X, -want.Z)
           st.camPitch = math.clamp(math.asin(math.clamp(want.Y, -1, 1)), -0.75, camPitchHi(st))
         end
-        cam.CFrame = CFrame.lookAt(eye, eye + want)
+        st.sightWant = want
+        cam.CFrame = CFrame.lookAt(eye, eye + (wtS and glos or want))
         -- 跟踪的角速度（弧度 / 秒，平滑 0.3 秒）：测距那一下记下来算提前量
         local f = st.fcs
         if f.ly then
@@ -2933,14 +2950,16 @@ function Drive.init(G)
         local tof = BAL.flight(am, R)
         -- 提前量：只有正常方式（应急、手动方式没有角速度传感器给的提前量）
         local lead = f.mode == 1 and f.R ~= nil and f.laseT ~= nil and (os.clock() - f.laseT < 10)
+        if SDm.style ~= "real" then lead = false end   -- 战雷的坦克炮没有自动提前量：打移动的车自己用横线上的密位刻度留
         -- 科技树的火控（WtMods.FCS）：没有角速度传感器的（第一代以前）没有提前量；数字火控随时按跟踪的角速度算（动态提前量）
         local P = st.fcsP
         local dyn = P ~= nil and P.lead == 2
-        if P then lead = f.mode == 1 and f.R ~= nil and P.lead > 0 and (dyn or (f.laseT ~= nil and os.clock() - f.laseT < 10)) end
+        if P and SDm.style == "real" then lead = f.mode == 1 and f.R ~= nil and P.lead > 0 and (dyn or (f.laseT ~= nil and os.clock() - f.laseT < 10)) end
         local ly = st.camYaw + (lead and (dyn and f.ry or (f.leadY or 0)) * tof or 0)
         local lp = st.camPitch + (lead and (dyn and f.rp or (f.leadP or 0)) * tof or 0)
         local dirL = (CFrame.Angles(0, ly, 0) * CFrame.Angles(lp, 0, 0)).LookVector
-        st.aimPt = eye + dirL * (R * BAL.S)
+        -- 战雷式：超高角单算（aimTurret 按装定的距离），这里的点只管方向——没装定时放远一点（两公里），炮和瞄准线差不多平行（视差只有半米来宽）
+        st.aimPt = eye + dirL * ((wtS and math.max(R, 2000) or R) * BAL.S)
         st.fcsAim = { eye = eye, R = R, tof = tof, bs = f.R == nil, lead = lead }
       else
         cam.CFrame = CFrame.lookAt(eye, eye + gcf.LookVector)
@@ -3137,6 +3156,10 @@ function Drive.init(G)
         local gcf = VD.gunCF(d, base, st.ty, st.gp)
         local glos = (gcf * CFrame.Angles(-(st.fcsSE or 0), 0, 0)).LookVector
         info.markPt = cam.CFrame.Position + glos * 2000
+        if SDm.style ~= "real" and st.sightWant then   -- 战雷式：画面跟炮，小圈画鼠标指的地方
+          info.markPt = cam.CFrame.Position + st.sightWant * 2000
+          info.markMouse = true
+        end
         local parts = {}
         if f.mode == 2 then table.insert(parts, "EMER") elseif f.mode == 3 then table.insert(parts, "MAN") end
         if st.stab == false then table.insert(parts, "STAB OFF") end

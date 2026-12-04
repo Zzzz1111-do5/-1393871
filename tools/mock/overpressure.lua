@@ -308,7 +308,7 @@ do
   end
   print(string.format("   命中提示：「%s」/「%s」", res and res.Text or "?", det and det.Text or "?"))
   check(res and res.Text == C.T("wt.killOvp"), "击毁写「已击毁——超压」")
-  check(det and string.find(det.Text, C.T("wt.ovp"), 1, true) == 1, "下面一行打头写「超压」")
+  check(det and string.find(det.Text, C.T("wt.ovp"), 1, true) == nil, "下面一行不再重复写「超压」（12-04 用户「文字太尴尬了」：怎么死的已经在上面那行；这里只剩打在哪）")
   check(xr and xr.Visible, "X 光回放开着")
   local O = C.wtXrOvp and C.wtXrOvp()
   print(string.format("   红球：里 %s、外 %s（直径 %.1f / %.1f 格，缩放 %.2f）", tostring(inner ~= nil), tostring(outer ~= nil), O and O.d1 or -1, O and O.d2 or -1, O and O.k or -1))

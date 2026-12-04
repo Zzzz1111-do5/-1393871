@@ -79,9 +79,9 @@ function Perf.init(G)
           ng.IgnoreGuiInset = true
           ng.DisplayOrder = 899
           nl = Instance.new("TextLabel")
-          -- 右下角一小行（原来在屏幕上方正中，压着顶栏下面的东西）
-          nl.AnchorPoint = Vector2.new(1, 1)
-          nl.Position = UDim2.new(1, -14, 1, -10)
+          -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
+          nl.AnchorPoint = Vector2.new(0, 0)
+          nl.Position = UDim2.new(0, 62, 0, 78)
           nl.Size = UDim2.fromOffset(200, 20)
           nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
           nl.BackgroundTransparency = 0.45

@@ -256,16 +256,42 @@ function TankHud.init(G)
   local AIR_RX = 26
   local function airPos() if G.wtFlightOn then return V2(1, 0), UD2(1, -AIR_RX, 0, AIR_Y) end return V2(0, 0), UD2(0, AIR_X, 0, AIR_Y) end
   local function airRing() if G.wtFlightOn then return UD2(1, -AIR_RX - MS / 2, 0, AIR_Y + MS / 2) end return UD2(0, AIR_X + MS / 2, 0, AIR_Y + MS / 2) end
+  -- 12-04（用户「弄ui」「ui 全部百分百还原」，照战雷的坦克界面）：开坦克时小地图在右下角、方的、固定显示整张战区、带网格坐标
+  --   （Hud.lua 看 G.miniFixed）；原来是左下角一个跟着车走的圆形雷达。开飞机的照旧是圆的（左上 / 战雷式飞行界面在右上）
+  --   大小、边距照官方文档的截图量的（1920 × 1080：图 325 见方，离右边 13、下边 14）：边长 = 屏高的 0.3
+  local tankVpY = nil
+  local function tankBox(box, corner, deco)
+    local H = cam.ViewportSize.Y
+    tankVpY = H
+    local TMS = math.max(180, math.floor(H * 0.3 + 0.5))
+    local mg = math.max(8, math.floor(H * 0.0125 + 0.5))
+    G.wtMiniBox = { w = TMS, m = mg }   -- WtTank 排弹药栏、WtBattle 摆击毁记录看
+    box.AnchorPoint, box.Position = V2(1, 1), UD2(1, -mg, 1, -mg)
+    box.Size = UDim2.fromOffset(TMS, TMS)
+    if corner then corner.CornerRadius = UDim.new(0, 2) end
+    deco(false)
+    G.miniFixed = true
+  end
+  local function airBox(box, corner, deco)
+    box.AnchorPoint, box.Position = airPos()
+    box.Size = UDim2.fromOffset(MS, MS)
+    if corner then corner.CornerRadius = UDim.new(0.5, 0) end
+    deco(false)
+    G.miniFixed, G.wtMiniBox = nil, nil
+  end
   local function dock(on, air)
     if mobile then on = false end
     air = on and air == true
-    if on and docked and air ~= dockAir then   -- 坦克 ↔ 飞机：只换位置
+    if on and docked and air ~= dockAir then   -- 坦克 ↔ 飞机：换位置、形状
       local box = G.hudParts and G.hudParts.miniBox
       if box then
-        if air then box.AnchorPoint, box.Position = airPos() else box.AnchorPoint, box.Position = V2(0, 1), UD2(0, 26, 1, -26) end
+        local corner = box:FindFirstChildOfClass("UICorner")
+        local function deco0() end
+        if air then airBox(box, corner, deco0) else tankBox(box, corner, deco0) end
       end
       dockAir = air
-      ring.Position = air and airRing() or UD2(0, 26 + MS / 2, 1, -26 - MS / 2)
+      ring.Position = airRing()
+      ring.Visible = air
       ringLook(air)
       return
     end
@@ -285,16 +311,14 @@ function TankHud.init(G)
     if on then
       saved = { a = box.AnchorPoint, p = box.Position, s = box.Size, r = corner and corner.CornerRadius,
         rr = G.hudLayout and G.hudLayout.radarRight, sq = squad and squad.Visible }
-      if air then box.AnchorPoint, box.Position = airPos() else box.AnchorPoint, box.Position = V2(0, 1), UD2(0, 26, 1, -26) end
-      box.Size = UDim2.fromOffset(MS, MS)
+      if air then airBox(box, corner, deco) else tankBox(box, corner, deco) end
       dockAir = air
-      ring.Position = air and airRing() or UD2(0, 26 + MS / 2, 1, -26 - MS / 2)
+      ring.Position = airRing()
       ringLook(air)
-      if corner then corner.CornerRadius = UDim.new(0.5, 0) end
       if G.hudLayout then G.hudLayout.radarRight = false end
       if squad then squad.Visible = false end
-      deco(false)
     elseif saved then
+      G.miniFixed, G.wtMiniBox = nil, nil
       box.AnchorPoint, box.Position, box.Size = saved.a, saved.p, saved.s
       if corner and saved.r then corner.CornerRadius = saved.r end
       if G.hudLayout then G.hudLayout.radarRight = saved.rr end
@@ -302,7 +326,7 @@ function TankHud.init(G)
       deco(true)
       dockAir = false
     end
-    ring.Visible = on
+    ring.Visible = on and air   -- 外圈的方位刻度只给圆的（飞机）
   end
   G.tankHudDocked = function() return docked end   -- 测试用
   G.airRadarDocked = function() return docked and dockAir end   -- 开飞机、小地图在左上（Coach.lua 把三步卡挪到它下面）
@@ -345,6 +369,10 @@ function TankHud.init(G)
     local air = mode == "air"
     gui.Enabled = true
     dock(true, air)
+    if not air and docked and tankVpY ~= cam.ViewportSize.Y then   -- 窗口大小变了：小地图跟着屏高重算
+      local box = G.hudParts and G.hudParts.miniBox
+      if box then tankBox(box, box:FindFirstChildOfClass("UICorner"), function() end) end
+    end
     local t = os.clock()
     if air then airT = t end
     local side = me:GetAttribute("Side")

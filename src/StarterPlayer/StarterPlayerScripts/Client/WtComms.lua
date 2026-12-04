@@ -1,6 +1,8 @@
 --!optimize 2
 -- Roblox全面大战场（客户端）——地图方格、标点、无线电（用户 11-25「全部都做」⑭，B 挑刺 13）
---   · 方格：大地图、小地图（同一张 MapUI 的图）上画 A～J（列）/ 1～10（行）的网格，每格左上角小字「C3」；G.gridRef(x, z) → "C3"
+--   · 方格：大地图、小地图（同一张 MapUI 的图）上画 10 × 10 的网格；G.gridRef(x, z) → "C3"
+--     12-04 照战雷：字母是行（A～J，从上到下）、数字是列（1～10，从左到右），「C3」= C 行 3 列（同 WtMap 的 G.mapGridRef；原来反着）；
+--     图上每格里不再写小字——坐标只写在边上（大地图 WtMap、小地图 Hud 各自画）
 --   · I 标点：把准星对着的地方标给全队（服务器 WtMatch.lua 的 G.ACT.wtPing 转发）——地图上一个黄圈、三维里一个黄菱形写「C3 · 谁」，10 秒
 --   · O 无线电：小菜单，按数字选一句（需要支援 / 跟我来 / 收到 / 不行 / 撤退 / 这里有敌人 / 进攻、守住最近的据点），全队左边一行字；
 --     「需要支援」「这里有敌人」顺手标点。菜单开着时数字键不换弹（Drive.lua 问 G.radioOpen）
@@ -26,7 +28,7 @@ function WtComms.init(G)
     local u, v = G.mapUV(x, z)
     local c = math.clamp(math.floor(u * 10) + 1, 1, 10)
     local r = math.clamp(math.floor(v * 10) + 1, 1, 10)
-    return COLS[c] .. r
+    return COLS[r] .. c
   end
   G.gridRef = gridRef
   task.spawn(function()
@@ -54,19 +56,9 @@ function WtComms.init(G)
         l.Parent = layer
       end
     end
-    for c = 1, 10 do
-      for r = 1, 10 do
-        local t = Instance.new("TextLabel")
-        t.BackgroundTransparency = 1
-        t.Size = UD2(0.1, -4, 0, 12)
-        t.Position = UD2((c - 1) / 10, 3, (r - 1) / 10, 2)
-        t.Text = COLS[c] .. r
-        t.TextSize, t.Font = 10, MED
-        t.TextColor3, t.TextTransparency = WHITE, 0.45
-        t.TextXAlignment = Enum.TextXAlignment.Left
-        t.ZIndex = 3
-        t.Parent = layer
-      end
+    -- MapUI 自己那套 8 × 8 的细网格和这里的 10 × 10 对不上：收起
+    for _, g in ipairs(root:GetChildren()) do
+      if g.Name == "Grid" and g:IsA("GuiObject") then g.Visible = false end
     end
   end)
 
