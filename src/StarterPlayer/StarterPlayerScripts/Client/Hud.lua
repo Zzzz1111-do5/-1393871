@@ -267,6 +267,15 @@ function Hud.init(G)
   local rangeL = txt(box, math.floor(RC.range / M_PER + 0.5) .. "m", UDim2.fromOffset(52, 12), UDim2.new(1, -8, 1, -6), 9, LINE_DIM, NUM, V2(1, 1), Enum.TextXAlignment.Right, 0.6)
   rangeL.ZIndex = 22
   north.Name, heading.Name, rangeL.Name = "RadarDeco", "RadarDeco", "RadarDeco"
+  -- 12-04（去卡通感）：战雷式对局（玩家不当步兵）里，小地图是方框的时候（还没上车、吊舱画面……）四角的括号、网格、「180°」「186m」读数不画——
+  --   这些是老的步兵模式那套「雷达」装饰。TechUI 定了 G.hangarActive 以后查一次（开车时 TankHud 自己管：见它的 deco）
+  task.delay(1.5, function()
+    if G.hangarActive and G.hangarActive() and not (G.tankHudDocked and G.tankHudDocked()) then
+      for _, c in ipairs(box:GetChildren()) do
+        if c.Name == "RadarDeco" and c:IsA("GuiObject") then c.Visible = false end
+      end
+    end
+  end)
   -- 战雷式的小地图（12-04 用户「弄ui」「ui 全部百分百还原」；开坦克时 TankHud 把小地图挪到右下角、设 G.miniFixed）：
   --   整张战区固定显示（不跟着人走），10 × 10 的网格，行 A～J 写在左边、列 1～10 写在上边（同 B 键大地图 WtMap 的格子、G.mapGridRef），
   --   自己那个箭头在地图上走。平时收着

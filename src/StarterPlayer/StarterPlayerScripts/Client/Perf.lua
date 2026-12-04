@@ -81,7 +81,7 @@ function Perf.init(G)
           nl = Instance.new("TextLabel")
           -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
           nl.AnchorPoint = Vector2.new(1, 0)
-          nl.Position = UDim2.new(1, -12, 0, 6)   -- 右上角最顶上：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
+          nl.Position = UDim2.new(1, -262, 0, 6)   -- 屏幕顶上靠右、让开右上角的小地图：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
           nl.Size = UDim2.fromOffset(200, 18)
           nl.BackgroundTransparency = 1   -- 12-04：只是一行灰白小字（原来深色底 + 琥珀字的一块牌子）
           nl.TextColor3 = Color3.fromRGB(190, 196, 198)

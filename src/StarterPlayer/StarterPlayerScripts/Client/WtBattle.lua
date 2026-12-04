@@ -68,19 +68,13 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- SP 那一块
-  local chip = frame(gui, UD2(0, 260, 0, 26), UD2(0.5, 0, 0, 80), RGB(8, 12, 14), 0.32, V2(0.5, 0))
+  -- 12-04（去卡通感）：一行带描边的字（原来圆角深色底 + 金色描边的小牌子）
+  local chip = frame(gui, UD2(0, 260, 0, 26), UD2(0.5, 0, 0, 80), RGB(8, 12, 14), 1, V2(0.5, 0))
   chip.Name = "WtSp"
   chip.Visible = false
-  do
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 4)
-    c.Parent = chip
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.Transparency = GOLD, 1, 0.7
-    s.Parent = chip
-  end
-  local chipT = label(chip, "", UD2(1, -16, 1, 0), UD2(0, 8, 0, 0), 13, WHITE, BOLD)
+  local chipT = label(chip, "", UD2(1, -16, 1, 0), UD2(0, 8, 0, 0), 13, WHITE, MED)
   chipT.RichText = true
+  chipT.TextStrokeTransparency = 0.45
   local gainT = label(gui, "", UD2(0, 160, 0, 18), UD2(0.5, 0, 0, 110), 15, GOLD, BLACK, V2(0.5, 0))
   gainT.Name = "WtSpGain"
   gainT.Visible = false
