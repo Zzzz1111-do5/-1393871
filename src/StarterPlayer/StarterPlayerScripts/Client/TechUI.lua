@@ -501,12 +501,12 @@ function TechUI.init(G)
     local x = button(p, "×", UDim2.new(0, 32, 0, 28), UDim2.new(1, -44, 0, 10))
     x.MouseButton1Click:Connect(function() p.Visible = false end)
     local lines = {
-      L("「研究」开科技树：打仗挣研究点，研究完用金币买下，再放进出击阵容（最多 5 辆）。", "RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5)."),
-      L("底下点一张卡片选中，再点右下的「战斗」：直接坐在车里 / 飞机里出现在自己基地；车没了回到这里。", "Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here."),
-      L("准备阶段第一辆免费；开战以后出车要出击点（SP），打得好挣得多。每辆车有一次备用。", "The first vehicle is free during preparation; after that deploying costs spawn points (SP) earned in battle. Each vehicle has one backup."),
-      L("「技能树」给这一位的乘员加点；齿轮是这辆车的改装，炮弹是配弹，「i」是资料卡和装甲；右边「试驾」开出去试。", "CREW spends crew skill points; the gear opens modifications, the shells open the ammo loadout, \"i\" shows stats and armor; TEST DRIVE is on the right."),
-      L("右下投票选这一局的地图（准备阶段按票数定）。换系：点左上的国旗打开科技树，在科技树里点国旗。「观战」看队友。", "Bottom right: vote for the next map (decided by votes during preparation). To switch nation, click the flag at the top left to open the tech tree and pick a flag there. SPECTATE watches teammates."),
-      L("按住空白处拖动转着看车，滚轮拉近拉远；「只看车」把界面藏起来。进了车按 F1 看全部按键。", "Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys."),
+      L("研究：用研究点解锁载具，购买后可编入出击阵容（最多 5 辆）。", "Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5)."),
+      L("选中阵容里的载具，点「战斗」出击；载具被毁后返回机库。", "Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed."),
+      L("准备阶段首次出击免费；开战后出击消耗重生点数（SP）。每辆载具有一次备用。", "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup."),
+      L("技能树：乘员技能 · 扳手：改装 · 炮弹：弹药 · i：资料卡与装甲 · 试驾：试用载具", "Crew: crew skills · wrench: modifications · shell: ammunition · i: stat card and armour · Test drive"),
+      L("右下角投票选择地图。点左上角国旗打开科技树并切换国家。观战：观看队友。", "Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates."),
+      L("拖动旋转、滚轮缩放 ·「只看车」隐藏界面 · 车内按 F1 查看按键", "Drag to rotate, wheel to zoom · View only hides the interface · F1 in a vehicle shows the controls"),
     }
     for i, s in ipairs(lines) do
       local l = text(p, s, UDim2.new(1, -36, 0, 36), UDim2.new(0, 18, 0, 48 + (i - 1) * 42), 13, TH.C.TEXT)
@@ -2128,7 +2128,7 @@ function TechUI.init(G)
     av.hl = nil
     av.d = d
     av.dist = math.max(d.L or 20, d.W or 10) * 1.75
-    vpNote.Text = L("拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚", "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness")
+    vpNote.Text = L("拖动旋转 · 滚轮缩放 · 颜色表示装甲厚度", "Drag to rotate · wheel to zoom · colour shows armour thickness")
   end
   -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 炮塔座圈……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
   --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
@@ -2328,7 +2328,7 @@ function TechUI.init(G)
     local md = tree.mods and tree.mods[it.key]
     if TT.owned(tree, it.key) then
       local nDone, nAll = WM.count(it, md and md.done)
-      add(L("改装 ", "Modifications ") .. nDone .. " / " .. nAll .. L("（研究完的效果出车时生效）", " (researched ones apply when you deploy)"), GOOD, 12)
+      add(L("改装 ", "Modifications ") .. nDone .. " / " .. nAll .. L("", ""), GOOD, 12)
     end
     return rows
   end
@@ -2397,7 +2397,7 @@ function TechUI.init(G)
   local function showDetail(it)
     clear(detail)
     if not it then
-      local t = text(detail, L("点一张卡片看详情：研究、购买、放进出击阵容、试驾", "Select a vehicle to research, buy, add to the lineup or test drive"),
+      local t = text(detail, L("选择载具查看详情", "Select a vehicle for details"),
         UDim2.new(1, -24, 0, 60), UDim2.new(0, 12, 0, 12), TH.S.small, FAINT)
       t.TextWrapped, t.TextTruncate = true, Enum.TextTruncate.None
       t.TextYAlignment = Enum.TextYAlignment.Top
@@ -2428,7 +2428,7 @@ function TechUI.init(G)
     line(L("等级 ", "Rank ") .. TT.RANKS[it.rank].roman .. "（" .. TT.RANKS[it.rank].years .. "）· " .. L("战斗等级 ", "BR ") .. TT.brText(it.br), 13, DIM)
     local stt = status(it)
     local stName = ({ own = L("已买下", "Owned"), res = L("已研究，可以买", "Researched"), cur = L("正在研究", "Researching"),
-      can = L("可以研究", "Can research"), lock = L("还没开（先研究前一辆 / 上一级）", "Locked") })[stt]
+      can = L("可以研究", "Can research"), lock = L("未解锁：先研究前置载具", "Locked: research the previous vehicle first") })[stt]
     line(stName, 14, WHITE)
     if stt ~= "own" and stt ~= "res" then
       line(L("研究点 ", "RP ") .. tostring(tree.rp[it.key] or 0) .. " / " .. it.rp, 13, DIM)
@@ -2489,7 +2489,7 @@ function TechUI.init(G)
           act("treeLineup", it.nat, L0)
         end).Name = "LineupIn"
       else
-        line(L("出击阵容满了（5 辆）：先移出一辆", "Lineup full (5)"), 12, DIM)
+        line(L("出击阵容已满", "Lineup is full"), 12, DIM)
       end
     end
   end

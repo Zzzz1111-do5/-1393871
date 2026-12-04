@@ -170,7 +170,10 @@ for _, e in ipairs(initErrs) do
 end
 
 task.delay(25, function()
-  if not G.S then G.toast("Server data has not arrived after 25 s — the server script may have stopped. Check the Output window.", "bad") end
+  if not G.S then   -- 服务器的数据 25 秒还没到（服务器脚本多半停了：开发时看输出窗口）
+    warn("[全面大战场] 服务器的数据 25 秒还没到——服务器脚本可能停了，看输出窗口")
+    G.toast((G.L and G.L("连接服务器超时", "Connection to the server timed out")) or "Connection to the server timed out", "bad")
+  end
 end)
 
 G.R.Err.OnClientEvent:Connect(function(msg) G.showError("server " .. tostring(msg)) end)

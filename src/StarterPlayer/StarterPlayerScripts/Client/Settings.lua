@@ -386,7 +386,7 @@ function Settings.init(G)
     { cat = "main", key = "gamma", kind = "slider", zh = "灰度校正", en = "Brightness", lo = -0.1, hi = 0.1, step = 0.01, fmt = function(v) return string.format("%+.2f", v) end },
     { cat = "main", key = "sand", kind = "slider", zh = "交战区沙色", en = "Battle-zone sand tone", lo = -50, hi = 20, step = 2,
       fmt = function(v) return string.format("%+d%%", v) end,
-      note = L("交战区的沙子和外面深浅不一样时调：往左更深更黄，往右更浅；只改你自己看到的", "If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)") },
+      note = L("调整交战区沙地的色调", "Adjusts the sand tone of the battle area") },
     { cat = "main", key = "gfx", kind = "drop", zh = "画质", en = "Graphics quality",
       opts = { { "auto", L("自动（按帧率调）", "Auto (follows frame rate)") }, { "low", L("低", "Low") }, { "mid", L("中", "Medium") }, { "high", L("高", "High") },
         { "ultra", L("极高", "Ultra") } },
@@ -394,12 +394,12 @@ function Settings.init(G)
         "Low: no shadows, depth of field or sun rays, half the particles, shorter scenery range; Ultra: draws farther and finer") },
     { cat = "main", key = "view", kind = "drop", zh = "视距", en = "View distance",
       opts = { { "std", L("标准", "Standard") }, { "far", L("远", "Far") }, { "max", L("很远", "Very far") } },
-      note = L("远处山坡上的树林画多远（远处只画轮廓片，很省）；机器吃力就选标准", "How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices") },
+      note = L("远处树林的绘制距离", "Draw distance of distant forests") },
     { cat = "ctl", key = "sens", kind = "slider", zh = "鼠标灵敏度", en = "Mouse sensitivity", lo = 0.25, hi = 2.5, step = 0.05, fmt = mult },
     { cat = "ctl", key = "sensAir", kind = "slider", zh = "开飞机的鼠标灵敏度", en = "Aircraft mouse sensitivity", lo = 0.25, hi = 2.5, step = 0.05, fmt = mult,
-      note = L("鼠标瞄准时准星走多快（再乘上面的总灵敏度）", "How fast the mouse-aim reticle moves (times the overall setting)") },
+      note = L("鼠标瞄准时准星的移动速度", "Cursor speed in mouse aim") },
     { cat = "ctl", key = "sensVeh", kind = "slider", zh = "开车的鼠标灵敏度", en = "Vehicle mouse sensitivity", lo = 0.25, hi = 2.5, step = 0.05, fmt = mult,
-      note = L("坦克转炮塔、看四周（再乘上面的总灵敏度）", "Turret traverse and looking around (times the overall setting)") },
+      note = L("转动炮塔与环视的速度", "Turret traverse and look speed") },
     { cat = "ctl", key = "aim", kind = "slider", zh = "开镜灵敏度", en = "Aim sensitivity", lo = 0.25, hi = 2, step = 0.05, fmt = mult,
       note = L("瞄准镜、光电吊舱里再乘一次", "Extra factor in sights and pods") },
     { cat = "ctl", key = "invY", kind = "check", zh = "反转鼠标上下", en = "Invert mouse Y" },
@@ -408,7 +408,7 @@ function Settings.init(G)
     { cat = "air", key = "fovAir", kind = "slider", zh = "第三人称视野（飞机、直升机）", en = "Chase camera FOV (aircraft)", lo = 60, hi = 90, step = 1, fmt = deg },
     { cat = "air", key = "airAim", kind = "drop", zh = "固定翼操纵", en = "Aircraft controls",
       opts = { { "mouse", L("鼠标瞄准", "Mouse aim") }, { "kb", L("键盘", "Keyboard") } },
-      note = L("鼠标瞄准：准星随鼠标、飞机自己追过去，按 WASD 临时直接操纵；飞行中按 M 也能换", "Mouse aim: the plane follows the mouse, WASD overrides; M switches in flight") },
+      note = L("鼠标瞄准：飞机跟随准星；键盘：直接操纵", "Mouse aim: the aircraft follows the cursor; keyboard: direct control") },
     { cat = "air", key = "camRoll", kind = "drop", zh = "纯键盘时镜头跟着滚转", en = "Camera roll (keyboard)",
       opts = { { 0, L("不跟（地平线水平）", "None (level horizon)") }, { 0.3, L("跟三成", "30%") }, { 1, L("完全跟着机身", "Full") } },
       note = L("鼠标瞄准时地平线一直是平的", "With mouse aim the horizon always stays level") },
@@ -416,7 +416,7 @@ function Settings.init(G)
     { cat = "air", key = "autoLaser", kind = "check", zh = "发射前自动开启激光照射器", en = "Enable laser designator before launch" },
     { cat = "air", key = "akLaser", kind = "key", zh = "激光照射器（开 / 关）", en = "Toggle laser designator" },
     -- 直升机按键（点一下再按一个键改；Esc 取消；右下「恢复默认」恢复这一页）
-    { cat = "heli", key = "hkHover", kind = "key", zh = "悬停（开 / 关）", en = "Hover (toggle)", note = L("短按切换；长按照旧是回机库", "Tap to toggle; hold still returns to hangar") },
+    { cat = "heli", key = "hkHover", kind = "key", zh = "悬停（开 / 关）", en = "Hover (toggle)", note = L("短按切换；长按返回机库", "Tap to toggle; hold to return to hangar") },
     { cat = "heli", key = "hkUp", kind = "key", zh = "悬停时：上升", en = "Hover: climb" },
     { cat = "heli", key = "hkDown", kind = "key", zh = "悬停时：下降", en = "Hover: descend" },
     { cat = "heli", key = "hkFwd", kind = "key", zh = "悬停时：往前", en = "Hover: forward" },
@@ -608,7 +608,7 @@ function Settings.init(G)
       go.Name = "RedeemBtn"
       local res = text(r, "", UD2(0, CW + 120, 0, 20), UD2(0, CX, 0, 40), TH.S.body, TH.C.MUTE, TH.F.bold)
       res.Name = "RedeemRes"
-      local n = text(r, L("活动、更新送的兑换码填在这里，不分大小写；兑换的东西直接进存档。", "Codes from events and updates (not case sensitive); rewards go straight to your profile."),
+      local n = text(r, L("在此输入兑换码（不区分大小写）", "Enter a redeem code here (not case-sensitive)"),
         UD2(0, CW + 120, 0, 34), UD2(0, CX, 0, 64), TH.S.small, TH.C.MUTE)
       n.TextWrapped, n.TextTruncate, n.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
       local function send()

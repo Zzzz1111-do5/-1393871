@@ -1566,6 +1566,18 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第三十九包：界面文字不出戏（12-04）**（用户 12-04「不要有任何的出戏文字表达 机制还原是基础 ui还原是最重要的」）
+  - **写法（以后新加的字都照这个）**：玩家看得到的字只写状态 / 短句；不解释机制、不提别的游戏、不写「估」、不写出处、不写开发口吻；
+    信息不够靠界面元素表达，不靠一句长话。「估」和出处写在代码注释、文档里。占位符 `{1}` `{2}`（`Lang.t` 不认 `%s`）
+  - **工具**：`tools/i18n/terse.py`（一张「键 → 新中文 / 新英文」的表，`python3 -I tools/i18n/terse.py` 写进 Lang.lua；键对不上不动文件）。
+    改完跑 `tools/i18n/extract.py`、`build.py` 重新生成各语言包（按英文原文对译文：改过英文的那几条旧译文作废，退回英文，等在 `tools/i18n/tr/` 里补新行）。
+    这台机器没有命令行的 `lua5.4`（只有 liblua5.4）：extract.py 要的话用 ctypes 包一个最小的 `lua5.4 脚本 参数…` 放进 PATH；繁中要 `pip install opencc-python-reimplemented`
+  - **测试**：`tools/mock/uitext.lua`（新）——Lang.lua 的中 / 英文里不出现别的游戏名字、「估」、出处、开发口吻；战斗提示那几组（air / veh / drv / eo / kit / wt / wta / nuke / aa / aps / rd / nvg，
+    不算成排键位和帮助）不超过 30 个字；没有 `%s` / `%d`。`i18n.lua` 的「只有简体才有的字」表里去掉了「装」「会」（日文也用：原来日文包的「性能 · 装甲」一直被判成漏翻）
+  - **战雷官方维基的车辆数据**（给 #143 瞄准镜、#144 改装科技树、#138 逐系统对照用）：`tools/wt/wikiunits.py fetch | build | show`——
+    `https://wiki.warthunder.com/unit/<单位 id>`（curl 带浏览器 UA、`-L`；id 表从 `/ground`、`/helicopters`、`/aviation` 三个列表页来），解析出
+    辅助系统、观瞄（炮长 / 车长 / 驾驶员的倍率和热像 / 夜视、有没有激光测距）、改装表（栏 → 级 → 名字 / 研发点数 / 说明）、弹药穿深表、前进 / 倒车速度、重量，
+    写 `tools/wt/units.json`（67 辆地面车；`MAP` 我们的键 → 战雷 id，`NEAR` 是战雷里没有、借最接近的——用它的数据时标「估」）。只取数据，不取网站的图标图片
 - **B 第三十八包：激光制导整套照战雷（12-04）**（用户 12-03「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」；12-04「不要有任何的出戏文字表达 机制还原是基础 ui还原是最重要的」）
   - **数据**：`AirDefs.LASER[弹]` = `{ mode = "salh" | "beam", loal, bomb, fov, gim, rng, min }`；`AirDefs.laserAcq(L, 照射器离光斑多远)`、
     `AirDefs.laserSees(L, pos, axis, 光斑, dLtd, 跟踪中)`。出处和标「估」的写在表上面（战雷论坛「Laser Spot Tracking mechanics」等帖子的玩家实测；

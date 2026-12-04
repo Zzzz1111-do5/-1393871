@@ -29,7 +29,7 @@ MAP = {
     # 美国
     'us_m60': 'us_m60', 'us_m60a1': 'us_m60a1', 'us_m60a1rise': 'us_m60a1_rise_passive_era', 'us_m60a3': 'us_m60a3_tts', 'us_m1': 'us_m1_abrams', 'us_m1ip': 'us_m1_ip_abrams',
     'us_m1a1': 'us_m1a1_abrams', 'us_m1a1hc': 'us_m1a1_hc_abrams', 'us_m1a2': 'us_m1a2_abrams', 'us_m1a2sep': 'us_m1a2_sep_abrams', 'us_m1a2sep2': 'us_m1a2_sep2_abrams',
-    'us_m1a2sep3': 'us_m1a2_sep3_abrams', 'us_m551': 'us_m551', 'us_m2': 'us_m3_bradley', 'us_m2a2': 'us_m2a2', 'us_m2a3': 'us_m3a3_bradley',
+    'us_m1a2sep3': 'us_m1a2_sep3_abrams', 'us_m551': 'us_m551',
     'us_m42': 'us_m42_duster', 'us_m163': 'us_m163_vulcan', 'us_adats': 'us_adats_bradley', 'us_nasams': 'us_nasams_launcher',
     # 日本
     'jp_type74': 'jp_type_74', 'jp_type74g': 'jp_type_74_mod_g_kai', 'jp_type10': 'jp_type_10', 'jp_type87rcv': 'jp_type_87_rcv',
@@ -42,6 +42,7 @@ MAP = {
 NEAR = {
     'cn_t80u': 'ussr_t_80u',            # 我们的「进口 T-80U」
     'us_m2': 'us_m3_bradley',           # 战雷里是 M3 Bradley（骑兵型，炮塔武器同 M2）
+    'us_m2a2': 'us_m3_bradley',         # 战雷的 us_m2a2 是 1935 年的轻型坦克，不是布雷德利；M2A2 借 M3 布雷德利
     'us_m2a3': 'us_m3a3_bradley',
     'de_leo2a0': 'germ_leopard_2k',     # 战雷没有 2A0；最接近的是原型 2K / 量产型 2A4
     'ru_t72': 'ussr_t_72a',             # 战雷没有 T-72 乌拉尔
@@ -62,7 +63,7 @@ def fetch(cache, keys):
             todo.append(uid)
     for n, uid in enumerate(todo):
         url = 'https://wiki.warthunder.com/unit/' + uid
-        r = subprocess.run(['curl', '-sS', '-m', '60', '-A', UA, '-o', page_path(cache, uid), '-w', '%{http_code}', url], capture_output=True, text=True)
+        r = subprocess.run(['curl', '-sS', '-L', '-m', '60', '-A', UA, '-o', page_path(cache, uid), '-w', '%{http_code}', url], capture_output=True, text=True)   # -L：有几个 id 会跳到大小写不同的地址
         code = r.stdout.strip()
         size = os.path.getsize(page_path(cache, uid)) if os.path.exists(page_path(cache, uid)) else 0
         print('%3d / %d  %s  %s  %d 字节' % (n + 1, len(todo), uid, code, size))

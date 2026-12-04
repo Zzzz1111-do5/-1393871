@@ -192,23 +192,23 @@
 },
 {
 "key": "air.mouseAimOn",
-"zh": "战雷式鼠标瞄准：鼠标给方向、飞机自己追过去；按 WASD 直接操纵，按住 C 自由看（M 切换）",
-"en": "Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)"
+"zh": "操纵方式：鼠标瞄准",
+"en": "Control mode: mouse aim"
 },
 {
 "key": "air.mouseAimOff",
-"zh": "纯键盘驾驶：W / S 俯仰、A / D 滚转、Q / E 方向舵，按住右键拖动自由看（M 切换）",
-"en": "Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (M toggles)"
+"zh": "操纵方式：键盘",
+"en": "Control mode: keyboard"
 },
 {
 "key": "air.ovrOn",
-"zh": "迎角限制已解除：拉满杆机头能仰过 90°（眼镜蛇），松杆飞控拉回；小心过载、失速和尾旋（T 恢复）",
-"en": "AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)"
+"zh": "迎角限制器 关",
+"en": "AoA limiter off"
 },
 {
 "key": "air.ovrOnTvc",
-"zh": "迎角限制已解除（推力矢量）：低速一直拉杆能原地翻一圈（库尔比特），踩舵原地甩头；松杆飞控拉回（T 恢复）",
-"en": "AoA limiter OFF (thrust vectoring): hold aft stick at low speed to flip in place (Kulbit), rudder to snap the nose; release to recover (T restores)"
+"zh": "迎角限制器 关",
+"en": "AoA limiter off"
 },
 {
 "key": "air.ovrOff",
@@ -217,8 +217,8 @@
 },
 {
 "key": "air.ovrMech",
-"zh": "这架飞机是机械操纵，没有迎角限制器（本来就能拉进失速）",
-"en": "This aircraft has mechanical controls and no AoA limiter"
+"zh": "无迎角限制器",
+"en": "No AoA limiter"
 },
 {
 "key": "air.ovrTag",
@@ -227,23 +227,23 @@
 },
 {
 "key": "air.bombN1",
-"zh": "投弹：单投（一次一枚）",
-"en": "Bombs: single"
+"zh": "投弹：单投",
+"en": "Bomb series: 1"
 },
 {
 "key": "air.bombN2",
-"zh": "投弹：双投（两枚一起）",
-"en": "Bombs: pair"
+"zh": "投弹：双投",
+"en": "Bomb series: 2"
 },
 {
 "key": "air.bombN0",
-"zh": "投弹：齐投（这种炸弹全部，一枚接一枚）",
-"en": "Bombs: salvo (all of this type, one after another)"
+"zh": "投弹：齐投",
+"en": "Bomb series: all"
 },
 {
 "key": "air.poiSet",
-"zh": "目标点标好了：照着箭头修航向，落点走到红方框自动投弹（中键对着天上取消）",
-"en": "Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)"
+"zh": "目标点已设定",
+"en": "Target point set"
 },
 {
 "key": "air.poiOff",
@@ -257,8 +257,8 @@
 },
 {
 "key": "air.bsHint",
-"zh": "F7 退出 · F 投弹 · Shift+B 单投 / 双投 / 齐投 · 中键 标目标点（落点到了自动投）· Z 变焦 · 鼠标左右 修航向",
-"en": "F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading"
+"zh": "F7 退出 · F 投弹 · Shift+B 投弹数量 · 中键 目标点 · Z 变焦",
+"en": "F7 exit · F drop · Shift+B series · MMB target point · Z zoom"
 },
 {
 "key": "air.bsAlt",
@@ -337,8 +337,8 @@
 },
 {
 "key": "air.radarLostNotch",
-"zh": "目标置零（侧着飞），雷达丢失锁定",
-"en": "Target notched (beaming) — radar lock lost"
+"zh": "雷达丢失锁定",
+"en": "Radar lock lost"
 },
 {
 "key": "eco.coins",
@@ -367,13 +367,13 @@
 },
 {
 "key": "save.off",
-"zh": "存档连不上：这一次的进度存不下来（只留在这台服务器上）。Studio 里要先发布，再在「游戏设置 → 安全」打开「允许 Studio 访问 API 服务」",
-"en": "Saving is unavailable: progress from this session can't be saved (it stays on this server only). In Studio, publish the place and turn on Studio Access to API Services in Game Settings → Security"
+"zh": "存档服务不可用：本局进度无法保存",
+"en": "Save service unavailable: progress will not be saved"
 },
 {
 "key": "save.fail",
-"zh": "存档这次没写进去，过一会儿自动再试",
-"en": "Couldn't save your progress just now — retrying shortly"
+"zh": "存档失败，稍后自动重试",
+"en": "Save failed; retrying shortly"
 },
 {
 "key": "tree.done",
@@ -387,8 +387,8 @@
 },
 {
 "key": "tree.loadSaved",
-"zh": "{1}：挂载已保存，出击、试驾都按这一套",
-"en": "{1}: loadout saved for battle and test drives"
+"zh": "{1}：挂载已保存",
+"en": "{1}: loadout saved"
 },
 {
 "key": "redeem.ok",
@@ -412,8 +412,8 @@
 },
 {
 "key": "tree.airMax",
-"zh": "出击阵容里最多带 {1} 个飞行单位（飞机、直升机）",
-"en": "Your lineup can hold at most {1} aircraft (planes and helicopters)"
+"zh": "出击阵容最多 {1} 个飞行单位",
+"en": "Lineup allows up to {1} aircraft"
 },
 {
 "key": "tree.rp",
@@ -482,8 +482,8 @@
 },
 {
 "key": "eco.needVeh",
-"zh": "这型还没解锁（{1} 金币）",
-"en": "Not unlocked yet ({1} coins)"
+"zh": "未解锁（{1} 金币）",
+"en": "Locked ({1} coins)"
 },
 {
 "key": "eco.attLock",
@@ -1387,23 +1387,23 @@
 },
 {
 "key": "tree.brHigh",
-"zh": "这一辆战斗等级 {1}：这一局是 {2}，最高能出 {3}",
-"en": "This vehicle is BR {1}: this battle is BR {2}, up to {3}"
+"zh": "战斗等级 {1} 过高：本局 {2}，上限 {3}",
+"en": "BR {1} too high: battle {2}, max {3}"
 },
 {
 "key": "tree.modDone",
-"zh": "{1}：改装「{2}」研究完了，已经装上",
-"en": "{1}: modification \"{2}\" researched and installed"
+"zh": "{1}：「{2}」研究完成",
+"en": "{1}: {2} researched"
 },
 {
 "key": "tree.modLocked",
-"zh": "这项改装还没开：上一级先研究完两项",
-"en": "Locked: research two modifications of the previous tier first"
+"zh": "未解锁：先研究上一级的两项改装",
+"en": "Locked: research two modifications of the previous tier"
 },
 {
 "key": "tree.crewLv",
-"zh": "阵容第 {1} 位的乘员升到 {2} 级：有新的技能点",
-"en": "Crew in slot {1} reached level {2}: new skill points"
+"zh": "第 {1} 位乘员升至 {2} 级",
+"en": "Crew {1} reached level {2}"
 },
 {
 "key": "tree.crewNoPts",
@@ -1417,58 +1417,58 @@
 },
 {
 "key": "tree.testOn",
-"zh": "训练场试驾：{1}（改装全装上；你的靶道前面 300～2000 米七辆靶车，两辆在跑；天上三架靶机；都不还手；下车回机库）",
-"en": "Test range: {1} (all modifications; seven target vehicles down your lane at 300-2000 m, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)"
+"zh": "试驾：{1}",
+"en": "Test drive: {1}"
 },
 {
 "key": "tree.testOnAir",
-"zh": "训练场试飞：{1}（改装全装上；在空中出发：在靶区南边朝北飞，靶区就在正前方；三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）",
-"en": "Test flight: {1} (all modifications; you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)"
+"zh": "试飞：{1}",
+"en": "Test flight: {1}"
 },
 {
 "key": "tree.testInAir",
-"zh": "训练场试飞：{1}（改装全装上；跑道 / 直升机坪上没摆下，直接在空中出发，靶区就在前面；三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）",
-"en": "Test flight: {1} (all modifications; there was no room on the runway / helipad, so you start in the air with the target area ahead; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)"
+"zh": "试飞：{1}",
+"en": "Test flight: {1}"
 },
 {
 "key": "tree.testOnPad",
-"zh": "训练场试飞：{1}（改装全装上；在训练场直升机坪上，拉总距起飞；北边靶区三架靶机绕圈、地上一排靶车，都不还手；下飞机回机库）",
-"en": "Test flight: {1} (all modifications; you start on the test range helipad, raise the collective to lift off; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)"
+"zh": "试飞：{1}",
+"en": "Test flight: {1}"
 },
 {
 "key": "tree.rangeBusy",
-"zh": "训练场还在准备（刚开服），好了自动开始试驾",
-"en": "The test range is still being set up (server just started) — your test drive starts by itself when it's ready"
+"zh": "试驾场地准备中",
+"en": "Test range is being prepared"
 },
 {
 "key": "tree.snowBusy",
-"zh": "阿哈加尔图还在生成（刚开服），好了自动开始试驾",
-"en": "The Ahaggar map is still being generated (server just started) — your test drive starts by itself when it's ready"
+"zh": "试驾场地准备中",
+"en": "Test range is being prepared"
 },
 {
 "key": "tree.rangeMatch",
-"zh": "阿哈加尔图上正在打一局：这次在训练场试驾",
-"en": "A battle is on the Ahaggar map right now: this test drive is on the test range"
+"zh": "本次在训练场试驾",
+"en": "Test drive on the training range"
 },
 {
 "key": "tree.testMatch",
-"zh": "阿哈加尔图要开打一局了：试驾结束，回到机库",
-"en": "A battle is starting on the Ahaggar map: test drive over, back to the hangar"
+"zh": "战斗即将开始：试驾结束",
+"en": "Battle is starting: test drive over"
 },
 {
 "key": "tree.testOnSnow",
-"zh": "阿哈加尔图上试驾：{1}（改装全装上；靶道前面几百米到一两公里摆着靶车，两辆在跑；天上三架靶机；都不还手；下车回机库）",
-"en": "Test drive on Ahaggar: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)"
+"zh": "试驾：{1}",
+"en": "Test drive: {1}"
 },
 {
 "key": "wt.needParts",
-"zh": "修不了：这辆车还没研究改装「零件」",
-"en": "Can't repair: research the \"Parts\" modification first"
+"zh": "无法维修：未研究「零件」",
+"en": "Cannot repair: Parts not researched"
 },
 {
 "key": "wt.needFpe",
-"zh": "灭不了火：这辆车还没研究改装「灭火器」",
-"en": "No extinguisher: research the \"FPE\" modification first"
+"zh": "无法灭火：未研究「灭火器」",
+"en": "Cannot extinguish: FPE not researched"
 },
 {
 "key": "ui.youKilled",
@@ -1657,8 +1657,8 @@
 },
 {
 "key": "drv.hintSmoke",
-"zh": "[M] 释放烟雾弹（剩 {1} 发）",
-"en": "[M] Smoke ({1} left)"
+"zh": "[M] 烟幕弹 ×{1}",
+"en": "[M] Smoke ×{1}"
 },
 {
 "key": "drv.hintLine",
@@ -1867,8 +1867,8 @@
 },
 {
 "key": "place.noBattle",
-"zh": "训练场服务器不打对战：没有能去的对战服务器",
-"en": "No battle server to go to from the test range"
+"zh": "当前没有可加入的对战",
+"en": "No battle available to join"
 },
 {
 "key": "place.range",
@@ -1907,8 +1907,8 @@
 },
 {
 "key": "map.gotoNote",
-"zh": "这张图有自己的服务器：点了传送过去",
-"en": "This map has its own server — you'll be teleported"
+"zh": "点击前往该地图",
+"en": "Click to travel to this map"
 },
 {
 "key": "wtm.prepTitle",
@@ -1927,8 +1927,8 @@
 },
 {
 "key": "map.switchNew",
-"zh": "换到「{1}」：开一个新服务器传过去……",
-"en": "Switching to {1}: moving you to a new server…"
+"zh": "正在前往「{1}」……",
+"en": "Travelling to {1}…"
 },
 {
 "key": "map.switchStudio",
@@ -2017,13 +2017,13 @@
 },
 {
 "key": "drv.xrayInside",
-"zh": "车内视角看不了透视：先回到车外",
-"en": "X-ray isn't available from inside the vehicle: go outside first"
+"zh": "车内视角无法透视",
+"en": "X-ray unavailable from inside"
 },
 {
 "key": "drv.trackOn",
-"zh": "自动目标跟踪：激光锁住了这辆车，瞄准线跟着它转（动一下鼠标就解除）",
-"en": "Auto-tracker: the laser locked this vehicle and the sight follows it (move the mouse to release)"
+"zh": "自动跟踪 开",
+"en": "Auto-tracker on"
 },
 {
 "key": "ui.enterVeh",
@@ -2132,8 +2132,8 @@
 },
 {
 "key": "nuke.cd",
-"zh": "核打击还要等 {1} 秒（每队发射后要冷却）",
-"en": "Nuclear strike available in {1}s (team cooldown)"
+"zh": "核打击冷却中：{1} 秒",
+"en": "Nuclear strike cooldown: {1} s"
 },
 {
 "key": "nuke.early",
@@ -2147,8 +2147,8 @@
 },
 {
 "key": "nuke.launchedSub",
-"zh": "惊雷-1 · 预计 {1} 秒后命中 · 我方不受伤害",
-"en": "HN-1 · impact in about {1}s · friendly units are safe"
+"zh": "惊雷-1 · {1} 秒后命中",
+"en": "Thunderclap-1 · impact in {1} s"
 },
 {
 "key": "nuke.incoming",
@@ -2157,8 +2157,8 @@
 },
 {
 "key": "nuke.incomingSub",
-"zh": "敌方高超音速核导弹 · 预计 {1} 秒 · 立刻远离红圈",
-"en": "Enemy hypersonic nuke · impact in about {1}s · get out of the red circle"
+"zh": "敌方核导弹 · {1} 秒后命中",
+"en": "Enemy nuclear missile · impact in {1} s"
 },
 {
 "key": "nuke.dive",
@@ -2172,8 +2172,8 @@
 },
 {
 "key": "nuke.fallout",
-"zh": "辐射区：快离开",
-"en": "Radiation zone: get out"
+"zh": "辐射区",
+"en": "Radiation zone"
 },
 {
 "key": "nuke.feed",
@@ -2202,8 +2202,8 @@
 },
 {
 "key": "nuke.bomberFoeSub",
-"zh": "{1} 挂着核弹 · 在它发射前打下来",
-"en": "{1} is carrying a nuke · shoot it down before it launches"
+"zh": "{1} 携带核弹",
+"en": "{1} is carrying a nuclear weapon"
 },
 {
 "key": "nuke.bomberOurs",
@@ -2457,18 +2457,18 @@
 },
 {
 "key": "air.restWait",
-"zh": "停稳了 · {1} 秒后地勤开始补给",
-"en": "Holding · ground crew in {1}s"
+"zh": "{1} 秒后开始补给",
+"en": "Rearming starts in {1} s"
 },
 {
 "key": "air.restRoll",
-"zh": "己方机场 · 停稳就加油补弹、维修",
-"en": "Friendly field · stop to refuel, rearm and repair"
+"zh": "己方机场 · 停稳后补给",
+"en": "Friendly airfield · stop to rearm"
 },
 {
 "key": "air.restFix",
-"zh": "补给中 {1}% · 加油、挂弹、维修",
-"en": "Resupplying {1}% · refuel, rearm, repair"
+"zh": "补给中 {1}%",
+"en": "Rearming {1}%"
 },
 {
 "key": "air.restDone",
@@ -2477,8 +2477,8 @@
 },
 {
 "key": "air.restNo",
-"zh": "这里不能补给 · 回己方机场 / 甲板",
-"en": "No resupply here · return to a friendly field or deck"
+"zh": "此处无法补给",
+"en": "Cannot rearm here"
 },
 {
 "key": "air.locking",
@@ -2502,27 +2502,27 @@
 },
 {
 "key": "air.needRadar",
-"zh": "需要雷达锁定（半主动雷达弹要自己的雷达一直照着目标）",
-"en": "Radar lock required (semi-active radar missiles need your radar on the target)"
+"zh": "需要雷达锁定",
+"en": "Radar lock required"
 },
 {
 "key": "air.madDog",
-"zh": "未锁定发射：导弹飞出去自己开导引头找前方的目标",
-"en": "Fired without lock: the missile turns on its own seeker and searches ahead"
+"zh": "未锁定发射",
+"en": "Launched without lock"
 },
 {
 "key": "air.helpJet",
-"zh": "鼠标 飞行方向（战雷式鼠标瞄准：飞机自己追过去）· W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
+"zh": "鼠标 飞行方向 · W/S 俯仰 · A/D 滚转 · Q/E 方向舵（按着就直接操纵，松开回到鼠标）· 按住右键（或 C）拖动自由看 · M 切纯键盘驾驶 · Shift 加油门 · Ctrl 收油门 · 滚轮 油门（地上收到底按住倒退）· B 减速板 · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 / 炸弹（雷达弹：R 选雷达屏上的目标、Y 锁定，对方侧着飞会丢锁） · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（落点到了自动投）· P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · 空格 跳伞",
 "en": "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out"
 },
 {
 "key": "air.helpJetKb",
-"zh": "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切战雷式鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
+"zh": "W 低头 · S 抬头 · A/D 滚转 · Q/E 方向舵 · Shift 加油门 · Ctrl 收油门（地上收到底按住倒退）· 滚轮 油门 · B 减速板 · 按住右键拖动自由看（看的方向不跟着飞机转，松开回到身后） · 左键 机炮（顺着机头打，敌机前面的小圈是提前量）· F 导弹 · 1-6 选弹 · R 换目标 · 0 雷达开关 · 7 雷达量程 · 8 雷达模式（RWS / TWS / ACM）· 9 扫描方式 · ←/→ 雷达左右偏转 · ↑/↓ 雷达天线俯仰 · - 天线回中 · Y 雷达锁定 / 解锁 · P 光电吊舱 · N 夜视 / 热成像 · X 热诱弹 · J 抛副油箱 · G 起落架 · M 切鼠标瞄准 · F7 轰炸瞄准镜 · Shift+B 单投 / 双投 / 齐投 · 中键（选着炸弹时） 标目标点（自动投弹）· 空格 跳伞",
 "en": "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out"
 },
 {
 "key": "air.helpHeli",
-"zh": "鼠标准心 定方向（同战雷）：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
+"zh": "鼠标准心 定方向：往下 桨盘前倾往前飞，往上 往后仰（减速、往上顶）· W 升 / S 降（松开自动定高）· A/D 左右滚转（最多 180°，松开慢慢回平）· Q/E 转机头（最多偏 90°，松开停在那儿）· H 悬停（开着时 Shift 升、Z 降，A/D 定高左右倾斜，W/S 前后；按键在设置「直升机按键」里改）· 按住 C 自由看 · 左键 机炮 · F 导弹 / 火箭 · 1-6 选弹 · R 换目标 · P 光电 · N 夜视 / 热成像 · X 热诱弹 · J 抛油箱 · 空格 下飞机",
 "en": "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit"
 },
 {
@@ -2562,18 +2562,18 @@
 },
 {
 "key": "eo.sayHold",
-"zh": "弹已投出：吊舱一直对着目标，激光弹要照到落地。",
-"en": "Weapon away. Keep the pod on target until impact."
+"zh": "保持照射直至命中",
+"en": "Keep lasing until impact"
 },
 {
 "key": "eo.sayPoint",
-"zh": "已锁车跟踪（POINT），左键投放；Y 放开。",
-"en": "Point track. Click to release; Y to drop the track."
+"zh": "点跟踪 · 左键 投放 · Y 解除",
+"en": "Point track · click release · Y unlock"
 },
 {
 "key": "eo.sayArea",
-"zh": "瞄准点定在地面上（AREA）。十字对着车按 Y 锁车。",
-"en": "Area track on the ground. Put the cross on a vehicle and press Y."
+"zh": "区域跟踪 · Y 锁定目标",
+"en": "Area track · Y lock target"
 },
 {
 "key": "eo.saySearch",
@@ -2582,8 +2582,8 @@
 },
 {
 "key": "eo.sayMask",
-"zh": "吊舱看不到瞄准点：激光照不到，激光弹会飞丢——转回来。",
-"en": "Pod can't see the point: no laser, laser weapons will go stupid. Turn back."
+"zh": "视线受阻",
+"en": "Line of sight blocked"
 },
 {
 "key": "eo.w.gimbal",
@@ -2602,28 +2602,98 @@
 },
 {
 "key": "eo.point",
-"zh": "吊舱：锁车跟踪",
-"en": "Pod: point track"
+"zh": "点跟踪",
+"en": "Point track"
 },
 {
 "key": "eo.area",
-"zh": "吊舱：地面点跟踪",
-"en": "Pod: area track"
+"zh": "区域跟踪",
+"en": "Area track"
 },
 {
 "key": "eo.noPoint",
-"zh": "十字下面没有车：瞄准点定在地面上",
-"en": "No vehicle under the cross: area track on the ground"
+"zh": "区域跟踪",
+"en": "Area track"
 },
 {
 "key": "eo.lost",
-"zh": "吊舱跟丢了目标：退回地面点",
-"en": "Pod lost the track: back to area track"
+"zh": "跟踪丢失",
+"en": "Track lost"
 },
 {
 "key": "eo.noLase",
-"zh": "没有激光照射：激光弹会按抛物线掉下去（先用吊舱 P 对准，或者锁定目标）",
-"en": "No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)"
+"zh": "激光照射器未开启",
+"en": "Laser designator is off"
+},
+{
+"key": "air.laserOn",
+"zh": "激光照射器 开",
+"en": "Laser designator on"
+},
+{
+"key": "air.laserOff",
+"zh": "激光照射器 关",
+"en": "Laser designator off"
+},
+{
+"key": "air.needBeam",
+"zh": "瞄准线受限",
+"en": "Sight line limited"
+},
+{
+"key": "air.needAim",
+"zh": "无目标点",
+"en": "No target point"
+},
+{
+"key": "air.needLaser",
+"zh": "导引头未截获激光",
+"en": "Seeker: no laser spot"
+},
+{
+"key": "air.needLaserOn",
+"zh": "激光照射器未开启",
+"en": "Laser designator is off"
+},
+{
+"key": "air.laserSet",
+"zh": "目标点已设定",
+"en": "Target point set"
+},
+{
+"key": "air.laserNow",
+"zh": "开启激光照射",
+"en": "TURN LASER ON"
+},
+{
+"key": "air.lsr.iog",
+"zh": "惯性",
+"en": "IOG"
+},
+{
+"key": "air.lsr.trk",
+"zh": "跟踪",
+"en": "TRK"
+},
+{
+"key": "air.lsr.lost",
+"zh": "丢失",
+"en": "LOST"
+},
+{
+"key": "air.lsrOn",
+"zh": "激光 开",
+"en": "LASER ON"
+},
+{
+"key": "air.lsrOff",
+"zh": "激光 关",
+"en": "LASER OFF"
+},
+{
+"key": "eo.hintLsr",
+"zh": "[{1}] 激光照射器",
+"en": "[{1}] laser designator"
 },
 {
 "key": "eo.range",
@@ -2707,8 +2777,8 @@
 },
 {
 "key": "hangar.weight",
-"zh": "重量 {1}（比一半内油、不挂副油箱）",
-"en": "Weight {1} (vs. half fuel, no tanks)"
+"zh": "重量 {1}",
+"en": "Weight {1}"
 },
 {
 "key": "hangar.tankFuel",
@@ -2832,8 +2902,8 @@
 },
 {
 "key": "coach.redeploy",
-"zh": "重新部署（目标太远，不算阵亡）",
-"en": "Redeploy (objective far away, no death)"
+"zh": "重新部署",
+"en": "Redeploy"
 },
 {
 "key": "coach.brake",
@@ -2842,13 +2912,13 @@
 },
 {
 "key": "coach.hangar",
-"zh": "长按：回机库",
-"en": "Hold: back to hangar"
+"zh": "长按：返回机库",
+"en": "Hold: return to hangar"
 },
 {
 "key": "ui.holdHangar",
-"zh": "按住 H：回机库",
-"en": "Hold H: back to hangar"
+"zh": "按住 H 返回机库",
+"en": "Hold H to return to hangar"
 },
 {
 "key": "tload.cap",
@@ -2987,8 +3057,8 @@
 },
 {
 "key": "coach.spool",
-"zh": "旋翼正在转起来，等转速到 100%",
-"en": "Rotor spinning up — wait for 100%"
+"zh": "旋翼加速中",
+"en": "Rotor spooling up"
 },
 {
 "key": "coach.updown",
@@ -3091,6 +3161,11 @@
 "en": "Turn nose"
 },
 {
+"key": "coach.lockY",
+"zh": "锁定大圈里的车",
+"en": "Lock the vehicle inside the big circle"
+},
+{
 "key": "coach.bank",
 "zh": "左右滚转",
 "en": "Roll"
@@ -3147,8 +3222,8 @@
 },
 {
 "key": "coach.bail",
-"zh": "下飞机（天上跳伞）",
-"en": "Jump out (parachute)"
+"zh": "离开飞机",
+"en": "Leave the aircraft"
 },
 {
 "key": "coach.panel",
@@ -3167,8 +3242,8 @@
 },
 {
 "key": "coach.common",
-"zh": "Tab 战况 · M 地图 · H 重新部署（不算阵亡）· N 夜视 · V 第一 / 第三人称 · F1 全部按键",
-"en": "Tab scoreboard · M map · H redeploy (no death) · N night vision · V 1st / 3rd person · F1 all keys"
+"zh": "Tab 战况 · M 地图 · H 重新部署 · N 夜视 · V 视角 · F1 按键",
+"en": "Tab scoreboard · M map · H redeploy · N night vision · V view · F1 controls"
 },
 {
 "key": "coach.mode.inf",
@@ -3292,8 +3367,8 @@
 },
 {
 "key": "coach.card.heli.2",
-"zh": "按住 W 升、S 降（同战雷）；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）",
-"en": "Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)"
+"zh": "按住 W 升、S 降；准心往下机头前倾往前飞，准心往上往后仰减速；A / D 左右滚转（最多 180°），Q / E 转机头（最多偏 90°；停在地上不能原地转）",
+"en": "Hold W to climb, S to descend; aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)"
 },
 {
 "key": "coach.card.heli.3",
@@ -3367,13 +3442,13 @@
 },
 {
 "key": "sys.unbaked",
-"zh": "地形还没烘焙：服务器正在后台生成地形，这几分钟会卡、地面一块块出现。停止游戏，等输出窗口出现「烘焙完了」后保存（⌘S），之后就不会了",
-"en": "Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S)."
+"zh": "地形生成中，可能出现卡顿",
+"en": "Terrain is being generated; performance may drop"
 },
 {
 "key": "sys.perfAuto",
-"zh": "帧率低：左边是性能面板（按 F7 关，Mac 上是 Fn+F7）——截个图就知道卡在哪",
-"en": "Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes."
+"zh": "帧率过低：已打开性能面板（` 键关闭）",
+"en": "Low frame rate: performance panel opened (` to close)"
 },
 {
 "key": "mcam.title",
@@ -3797,8 +3872,8 @@
 },
 {
 "key": "map.sub",
-"zh": "大家投票选这个服务器打哪张（能改票），票最多的开；后进来的直接加入",
-"en": "Everyone votes for this server's map (you can change your vote) — most votes wins; later players join it"
+"zh": "投票选择地图，票数最多的开战",
+"en": "Vote for the map; the most voted one is played"
 },
 {
 "key": "map.back",
@@ -3867,8 +3942,8 @@
 },
 {
 "key": "map.voteIdle",
-"zh": "投一票就开始倒计时：{1} 秒后按票数最多的开（平票随机）",
-"en": "The first vote starts a {1}s countdown — most votes wins (ties are random)"
+"zh": "首票后 {1} 秒开战",
+"en": "Battle starts {1} s after the first vote"
 },
 {
 "key": "map.decided",
@@ -4032,18 +4107,18 @@
 },
 {
 "key": "hud.tip.2",
-"zh": "看屏幕上方的目标，再跟着菱形标记走。进入据点圈后，上方会显示占领进度。攻方要在圈内取得人数优势，才能推进占领。",
-"en": "Follow the objective at the top of the screen and its diamond marker. The capture meter appears inside the zone. Attackers must outnumber defenders in the zone to advance it."
+"zh": "跟随屏幕上的目标标记前往据点，进入据点范围即可占领。",
+"en": "Follow the objective markers; enter a capture zone to capture it."
 },
 {
 "key": "hud.tip.3",
-"zh": "地图上的载具生成点按 E 生成坦克、直升机、飞机和艇，走过去按 E 上车。",
-"en": "Press E at a vehicle pad to spawn tanks, helicopters, jets and boats; walk up and press E to get in."
+"zh": "载具被击毁后返回机库，选择下一辆载具出击。",
+"en": "When your vehicle is destroyed you return to the hangar; choose the next one."
 },
 {
 "key": "hud.tip.4",
-"zh": "阵亡以后在部署界面底下的装备格换枪械和装备。目标离得太远就按 H 重新部署（不算阵亡）。按 Tab 看战况。",
-"en": "After you die, change weapons and gear in the loadout slots at the bottom of the deploy screen. Objective too far away? Press H to redeploy (no death counted). Hold Tab for the scoreboard."
+"zh": "按 Tab 查看战况，按 M 查看地图。",
+"en": "Press Tab for the scoreboard and M for the map."
 },
 {
 "key": "stage.beach",
@@ -4277,8 +4352,8 @@
 },
 {
 "key": "hud.redeployTip",
-"zh": "新目标离你很远：按 H 重新部署（不算阵亡）",
-"en": "New objective is far away: press H to redeploy (no death counted)"
+"zh": "按 H 重新部署",
+"en": "Press H to redeploy"
 },
 {
 "key": "ui.redeployHot",
@@ -4337,8 +4412,8 @@
 },
 {
 "key": "nvg.dawn",
-"zh": "天亮了：夜视仪收起（N 再开）",
-"en": "Daybreak: NVG stowed (N to use)"
+"zh": "夜视仪 关",
+"en": "Night vision off"
 },
 {
 "key": "air.helpUav",
@@ -4637,18 +4712,18 @@
 },
 {
 "key": "pass.thanks",
-"zh": "已解锁：{1}，谢谢支持！",
-"en": "Unlocked: {1}. Thanks for the support!"
+"zh": "已解锁：{1}",
+"en": "Unlocked: {1}"
 },
 {
 "key": "shop.thanks",
-"zh": "充值成功：{1} 金币已到账，谢谢支持！",
-"en": "Purchase complete: {1} coins added. Thanks for the support!"
+"zh": "充值成功：{1} 金币已到账",
+"en": "Purchase complete: {1} coins added"
 },
 {
 "key": "shop.saveFail",
-"zh": "充值的金币暂时存不进存档，Roblox 会稍后自动重试（不会重复扣款）",
-"en": "Couldn't save your coins yet; Roblox will retry automatically (you won't be charged twice)"
+"zh": "金币暂未入账，系统将自动重试",
+"en": "Coins not credited yet; the system will retry"
 },
 {
 "key": "shop.notListed",
@@ -4882,28 +4957,28 @@
 },
 {
 "key": "veh.samNeedLock",
-"zh": "先按 Q 用雷达锁住一架飞机（或来袭的导弹、炸弹），再发射导弹",
-"en": "Lock an aircraft (or an incoming missile / bomb) with the radar (Q) before launching"
+"zh": "需要雷达锁定",
+"en": "Radar lock required"
 },
 {
 "key": "aa.munKill",
-"zh": "拦截：打掉一发来袭的敌方弹药",
-"en": "Intercept: incoming enemy munition destroyed"
+"zh": "拦截成功",
+"en": "Target intercepted"
 },
 {
 "key": "veh.atgmElev",
-"zh": "导弹发射俯仰只有 −5°～+25°",
-"en": "ATGM launch elevation is limited to −5°…+25°"
+"zh": "超出发射俯仰范围",
+"en": "Outside launch elevation limits"
 },
 {
 "key": "veh.essOn",
-"zh": "发动机烟幕：喷 10 秒（45 秒后才能再用）",
-"en": "Engine smoke: 10 s (ready again in 45 s)"
+"zh": "发动机烟幕 开",
+"en": "Engine smoke on"
 },
 {
 "key": "veh.aglArc",
-"zh": "瞄准点不在榴弹发射器的射界里（车头左右各 27°）",
-"en": "Target outside the grenade launchers' arcs (27° left / right of the bow)"
+"zh": "超出射界",
+"en": "Outside firing arc"
 },
 {
 "key": "vw.ag30",
@@ -5112,8 +5187,8 @@
 },
 {
 "key": "aps.hit",
-"zh": "主动防御拦截了来袭弹（剩 {1} 发）",
-"en": "APS intercepted the threat ({1} left)"
+"zh": "主动防护系统拦截 · 剩 {1} 发",
+"en": "APS intercept · {1} left"
 },
 {
 "key": "aps.blocked",
@@ -5147,8 +5222,8 @@
 },
 {
 "key": "gar.opt.era",
-"zh": "标配（车上自带）",
-"en": "Standard (built in)"
+"zh": "标配",
+"en": "Stock"
 },
 {
 "key": "gar.opt.none",
@@ -5172,18 +5247,18 @@
 },
 {
 "key": "gar.d.era",
-"zh": "火箭弹、导弹打在爆反块上，那一块炸开，伤害只剩两三成；重型爆反对穿甲弹也能削掉一些。炸掉的块不会再挡。",
-"en": "A rocket or missile hitting a block sets it off and most of the damage is stopped; heavy ERA also blunts kinetic rounds. Spent blocks are gone."
+"zh": "爆炸反应装甲。被破甲弹、导弹命中的模块引爆并抵消大部分射流；重型模块对穿甲弹也有削弱。引爆过的模块不再提供防护。",
+"en": "Explosive reactive armour. A block hit by a shaped charge detonates and defeats most of the jet; heavy blocks also degrade kinetic rounds. A spent block gives no protection."
 },
 {
 "key": "gar.d.none",
-"zh": "不装主动防御：车更轻、快一点。",
-"en": "No APS: lighter and a little faster."
+"zh": "不安装主动防护系统。",
+"en": "No active protection system."
 },
 {
 "key": "gar.d.hk",
-"zh": "炮塔两侧的发射器在车外十来米打爆来袭的火箭弹、导弹；4 发、每 30 秒补一发，拦不了炮弹和头顶砸下来的。车速 −3%。",
-"en": "Launchers on the turret sides kill incoming rockets and missiles about 10 m out. 4 shots, one back every 30 s; can't stop tank rounds or steep top attacks. Speed −3%."
+"zh": "硬杀伤主动防护系统：在车体外拦截来袭的火箭弹与导弹。无法拦截炮弹和攻顶弹药。",
+"en": "Hard-kill active protection system: intercepts incoming rockets and missiles away from the hull. Cannot stop shells or top-attack munitions."
 },
 {
 "key": "gar.d.stock",
@@ -5192,8 +5267,8 @@
 },
 {
 "key": "gar.d.gau8",
-"zh": "炮塔顶上加一门 30 毫米加特林和两个弹鼓（2048 发），按 3 切换；打步兵、轻装甲、工事、低空飞机。车速 −5%。",
-"en": "A 30 mm Gatling with two drums (2048 rounds) on the turret roof; press 3. Great against infantry, light armour, defences and low aircraft. Speed −5%."
+"zh": "炮塔顶部加装 30 毫米转管机炮，按 3 切换。",
+"en": "A 30 mm rotary cannon on the turret roof. Press 3 to select."
 },
 {
 "key": "gar.speed",
@@ -5247,13 +5322,13 @@
 },
 {
 "key": "gar.zoneOwn",
-"zh": "原车自带（拆不掉）",
-"en": "Factory fitted (fixed)"
+"zh": "标配",
+"en": "Stock"
 },
 {
 "key": "gar.d.eraZones",
-"zh": "点左边的区（或者车上的白圈）选在哪里贴爆反：炮塔正面、炮塔侧面、首上、侧裙板。火箭弹、导弹打在贴了爆反的地方，那一块炸开、伤害只剩两三成；没贴的地方直接挨。每少贴一个区车轻一点、快 1% 多。",
-"en": "Pick where to fit reactive armour (cards on the left or the circles on the tank): turret front, turret sides, upper glacis, side skirts. Rockets and missiles hitting a fitted area set off that brick and lose most of their damage; bare areas take the full hit. Each area left bare makes the tank a little lighter and faster."
+"zh": "选择爆炸反应装甲的安装区域：炮塔正面、炮塔侧面、首上、侧裙板。",
+"en": "Choose where explosive reactive armour is fitted: turret front, turret sides, upper glacis, side skirts."
 },
 {
 "key": "gar.zone.tb",
@@ -5347,13 +5422,13 @@
 },
 {
 "key": "gar.d.shtora",
-"zh": "T-90A 的「窗帘-1」：炮两边各一个 OTShU-1-7 红外干扰灯（就是那一对红色的大灯），加激光告警。被激光照上自动打烟；指令制导的反坦克弹（陶式、HOT、攻击……靠发射架盯着弹尾的红外灯修正）进到八百多米时约一半被干扰灯骗偏。",
-"en": "T-90A's Shtora-1: an OTShU-1-7 IR dazzler on each side of the gun (the pair of red lamps) plus laser warning. Laser illumination triggers auto smoke; command-guided ATGMs (TOW, HOT, Ataka…) are spoofed about half the time once within ~850 m."
+"zh": "「窗帘-1」光电对抗系统：激光告警接收机与红外干扰机。受激光照射时自动施放烟幕，并干扰半自动指令制导的反坦克导弹。",
+"en": "Shtora-1 electro-optical countermeasures: laser warning receivers and IR jammers. Deploys smoke automatically when lased and jams SACLOS anti-tank missiles."
 },
 {
 "key": "kit.irJam",
-"zh": "「窗帘-1」干扰灯骗偏了来袭的反坦克导弹",
-"en": "Shtora-1 dazzlers spoofed the incoming ATGM"
+"zh": "红外干扰生效",
+"en": "IR jammer effective"
 },
 {
 "key": "gar.opt.slat",
@@ -5377,73 +5452,73 @@
 },
 {
 "key": "gar.d.fy2",
-"zh": "第二代爆反：对单装药破甲弹（火箭筒）很有效，打在块上伤害只剩三成；串联装药的导弹前级会先把它引爆，只挡一点；对穿甲弹没用。每格约 22 千克（估）。",
-"en": "2nd-gen ERA: very effective against single-charge HEAT (RPGs) — a hit on a tile does 30% damage; tandem missiles defeat it with their precursor; useless against APFSDS. About 22 kg per tile (est.)."
+"zh": "FY-2 爆炸反应装甲。对单级破甲战斗部效果显著，对串联战斗部效果有限，对穿甲弹无效。",
+"en": "FY-2 explosive reactive armour. Effective against single shaped charges, limited against tandem warheads, no effect on kinetic rounds."
 },
 {
 "key": "gar.d.fy4",
-"zh": "重型爆反（和接触-5 同一类：钢板厚、能把长杆穿甲弹打偏打断）：破甲弹剩两成多，串联导弹剩六成，穿甲弹削掉约两成（接触-5 官方说法：削掉约 20% 穿深）。每格约 45 千克（估）。",
-"en": "Heavy ERA (Kontakt-5 class: thick plates that deflect and break long rods): HEAT down to ~22%, tandem missiles ~60%, APFSDS loses ~20% (Kontakt-5 official claim: ~20% penetration). About 45 kg per tile (est.)."
+"zh": "FY-4 重型爆炸反应装甲。可同时削弱破甲战斗部与长杆穿甲弹。",
+"en": "FY-4 heavy explosive reactive armour. Degrades both shaped charges and long-rod penetrators."
 },
 {
 "key": "gar.d.arat",
-"zh": "美军 TUSK 的 ARAT-1：M19 爆反块，每块 65 磅（约 29.5 千克，美国陆军 2020 年报道），对付火箭筒；串联装药导弹挡不住多少，对穿甲弹没用。",
-"en": "US TUSK ARAT-1: M19 reactive tiles, 65 lb each (about 29.5 kg, US Army 2020), aimed at RPGs; little effect on tandem missiles, none on APFSDS."
+"zh": "ARAT-1 爆炸反应装甲（M19 模块）。用于防御单级破甲战斗部。",
+"en": "ARAT-1 explosive reactive armour (M19 tiles). Protects against single shaped charges."
 },
 {
 "key": "gar.d.arat2",
-"zh": "TUSK II：在 M19 外面再叠一层 ARAT-2（M32，像屋顶的筒瓦），专门对付串联装药——导弹剩五成、火箭弹剩四分之一。原车自带的 M19 外面也会叠上。M32 的重量公开资料没有，按每格约 22 千克算（估）。",
-"en": "TUSK II: a second ARAT-2 layer (M32, curved like roof tiles) over the M19s, made for tandem warheads — missiles down to 50%, rockets to 25%. Also stacked over the factory M19s. M32 weight is not public; ~22 kg per tile assumed (est.)."
+"zh": "ARAT-2 爆炸反应装甲（M32 模块），叠装在 M19 外侧，用于防御串联战斗部。",
+"en": "ARAT-2 explosive reactive armour (M32 tiles) over the M19 tiles. Protects against tandem warheads."
 },
 {
 "key": "gar.d.gl5",
-"zh": "北方工业 GL5：炮塔四角四个发射单元、四部毫米波雷达，方位 360°、高低只到 20°（陡着砸下来的攻顶弹拦不了），雷达 100 米外开始跟踪、离车约 10 米把来袭弹打爆。北方工业说要装 99 式（公开资料只到这一步，估）。每个单元一发，游戏里 60 秒补一发；只拦火箭弹、导弹。",
-"en": "NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. NORINCO says it is meant for the Type 99 (public sources go no further; estimated). One round per unit; one refill every 60 s in game; rockets and missiles only."
+"zh": "GL5 主动防护系统：四个发射单元与四部毫米波雷达，方位 360°、俯仰 20° 以内拦截来袭弹药。",
+"en": "GL5 active protection system: four launchers and four millimetre-wave radars intercept threats through 360° in azimuth and up to 20° in elevation."
 },
 {
 "key": "gar.d.trophy",
-"zh": "拉斐尔 Trophy（美军 M1A2 SEPv2 / SEPv3、陆战队 M1A1、德军豹 2A7A1 装）：两侧各一个能转的发射器，EL/M-2133 雷达四块平板天线 360° 覆盖，拦截时发射器转过去打一锥爆炸成形弹丸，同一个发射器两发至少隔 1.5 秒。加重约 5000 磅（2.3 吨），美军试验发现炮塔失衡、转得慢（这里炮塔转速 −10%）。每个发射器带几发没公开，游戏里按 2 发、60 秒补一发；只拦火箭弹、导弹。",
-"en": "Rafael Trophy (fitted to US Army M1A2 SEPv2 / SEPv3, USMC M1A1 and German Leopard 2A7A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage; a launcher swings round and fires a cone of explosively formed pellets, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 2 per launcher in game, one refill every 60 s; rockets and missiles only."
+"zh": "Trophy 主动防护系统：炮塔两侧各一个可旋转的发射器，雷达 360° 覆盖。加装后炮塔转速下降。",
+"en": "Trophy active protection system: a rotating launcher on each side of the turret with 360° radar coverage. Reduces turret traverse speed."
 },
 {
 "key": "gar.d.arenam",
-"zh": "KBM 竞技场-M（T-90M、T-72B3M，2025～2026 年报道装车）：炮塔座圈一圈往外上斜的对抗弹发射盒、炮塔顶上一根桅杆雷达；来袭弹进了跟踪距离，那一扇区的对抗弹往上抛到它上方炸开、往下打。只管前方 270°（后面 90° 不管）、高低只到 20°。游戏里四个扇区各 2 发、60 秒补一发；只拦火箭弹、导弹。重约 1.3 吨（估）。",
-"en": "KBM Arena-M (T-90M, T-72B3M; reported fitted 2025–2026): a ring of outward-angled countermeasure boxes round the turret ring and a mast radar on the roof; when a threat comes in, that sector's munition is thrown above it and bursts downwards. Covers the front 270° only (not the rear 90°) and up to 20° elevation. Two rounds per sector, four sectors, one refill every 60 s in game; rockets and missiles only. About 1.3 t (est.)."
+"zh": "竞技场-M 主动防护系统：炮塔周围的对抗弹向上抛射，在来袭弹药上方起爆。覆盖前方 270°、俯仰 20° 以内。",
+"en": "Arena-M active protection system: countermeasures are thrown upward and detonate above the incoming round. Covers the frontal 270°, up to 20° in elevation."
 },
 {
 "key": "gar.d.lws",
-"zh": "激光告警接收机：激光制导的导弹 / 炸弹一照上你就报警、报方向，自动打一组烟幕弹——烟幕挡住激光照射点，导弹丢了目标。约 60 千克（估）。",
-"en": "Laser warning receivers: warn and give a bearing as soon as a laser-guided missile or bomb is aimed at you, and fire a smoke salvo automatically — the smoke hides the laser spot and the missile loses lock. About 60 kg (est.)."
+"zh": "激光告警接收机：受激光照射时报警、指示方位，并自动施放烟幕。",
+"en": "Laser warning receiver: alerts and gives the bearing when lased, and deploys smoke automatically."
 },
 {
 "key": "gar.d.jd3",
-"zh": "99A 的 JD-3：激光告警 + 激光压制（干扰对方的激光照射）+ 自动烟幕。公开资料很少，游戏里按：报警、自动打烟，并有约四成五的机会直接让来袭导弹丢失目标（估）。约 120 千克（估）。",
-"en": "The 99A's JD-3: laser warning + laser countermeasure (jamming the designator) + auto smoke. Little is public; in game it warns, fires smoke, and has about a 45% chance to break the missile's lock outright (est.). About 120 kg (est.)."
+"zh": "JD-3 激光对抗系统：激光告警、激光压制与自动烟幕。",
+"en": "JD-3 laser countermeasure system: laser warning, laser dazzler and automatic smoke."
 },
 {
 "key": "gar.d.slat",
-"zh": "车尾、侧面后段（发动机舱外）、炮塔尾部后面离车身约半米的一排扁钢条：火箭弹（单装药破甲）打在上面，约一半被卡坏引信、不炸（维基百科：大约挡下 50%）；对导弹、炮弹没用。约 650 千克（估）。",
-"en": "Flat steel bars about half a metre off the hull rear, rear sides (engine bay) and turret bustle: roughly half of single-charge rockets hitting them have their fuze crushed and fail to detonate (Wikipedia: about 50%); no effect on missiles or shells. About 650 kg (est.)."
+"zh": "格栅装甲：装在车体后部、侧后部与炮塔尾部，可使单级破甲战斗部的引信失效。对导弹和炮弹无效。",
+"en": "Slat armour on the hull rear, rear sides and turret bustle. Can defeat the fuze of single shaped charges. No effect on missiles or shells."
 },
 {
 "key": "gar.d.belly",
-"zh": "车底加一整块防雷板：压上反坦克雷、炸药在车底炸，这辆车挨的减半（估）。约 1.3 吨（估）。",
-"en": "A full belly plate: anti-tank mines or charges under the hull do half damage (est.). About 1.3 t (est.)."
+"zh": "车底防雷板：减轻地雷与车底爆炸造成的损伤。",
+"en": "Belly armour plate: reduces damage from mines and under-hull blasts."
 },
 {
 "key": "gar.d.plow",
-"zh": "Pearson 全宽扫雷犁：3600 千克，扫出 4.2 米宽、175–300 毫米深的通路，犁地时车速 1–15 公里 / 时，升起要 11 秒。开车时按 J 放下 / 升起：放下时车头前面这条通路里的雷被翻到两边、不炸。",
-"en": "Pearson full-width mine plough: 3,600 kg, clears a 4.2 m lane 175–300 mm deep at 1–15 km/h, 11 s to raise. Press J while driving to lower or raise it: mines in the lane ahead are turned aside without detonating."
+"zh": "全宽扫雷犁：开辟 4.2 米宽的通路。按 J 放下 / 升起。",
+"en": "Full-width mine plough: clears a 4.2 m lane. Press J to lower / raise."
 },
 {
 "key": "gar.d.mcs",
-"zh": "多光谱伪装网（萨博梭鱼 MCS 这一类）：挡可见光、近红外、热红外和雷达，敌方机器人、车辆发现你的距离只剩七成（估）。只披在侧面、后面，不盖车顶、不挡观瞄。约 300 千克（估）。",
-"en": "Multispectral camouflage (Saab Barracuda MCS class): covers visual, near-IR, thermal and radar bands; enemy bots and vehicles spot you at 70% of the usual range (est.). Only on the sides and rear — not the roof, not over optics. About 300 kg (est.)."
+"zh": "多光谱伪装网：降低可见光、红外与雷达特征，缩短被发现的距离。",
+"en": "Multispectral camouflage net: lowers visual, infrared and radar signature and shortens detection range."
 },
 {
 "key": "gar.d.ep",
-"zh": "点车身上的格子贴 / 拆爆反：车顶不贴，观瞄、潜望镜、车灯、烟幕弹发射器、舱盖旁边的不贴，炮塔转动、炮管压低扫过的地方也不贴。原车自带的块拆不掉。",
-"en": "Click cells on the hull to fit or remove ERA: nothing on the roof, nothing over sights, periscopes, lights, smoke launchers or hatches, nothing where the turret or a depressed gun would sweep. Factory tiles cannot be removed."
+"zh": "逐格选择爆炸反应装甲的安装位置。标配的模块无法拆除。",
+"en": "Place explosive reactive armour tile by tile. Stock tiles cannot be removed."
 },
 {
 "key": "gar.weight",
@@ -5474,6 +5549,16 @@
 "key": "kit.slatSaved",
 "zh": "栅栏装甲卡住了一发火箭弹",
 "en": "Slat armour stopped a rocket"
+},
+{
+"key": "kit.copeDud",
+"zh": "来袭弹未引爆",
+"en": "Incoming round failed to detonate"
+},
+{
+"key": "kit.copeSaved",
+"zh": "炮塔顶的笼子卡住了一发火箭弹",
+"en": "The roof cage stopped a rocket"
 },
 {
 "key": "kit.lwsWarn",
@@ -5562,8 +5647,8 @@
 },
 {
 "key": "air.irOn",
-"zh": "热成像（N：夜视 → 热成像 → 关）",
-"en": "Thermal (N: night vision → thermal → off)"
+"zh": "热成像",
+"en": "Thermal view"
 },
 {
 "key": "air.outCone",
@@ -7097,8 +7182,8 @@
 },
 {
 "key": "wt.xr.fs",
-"zh": "长杆穿甲弹 · 杆头被啃短、钻得深 · 穿深 {1} / 等效 {2} 毫米",
-"en": "APFSDS · rod erodes, goes deep · pen {1} / eff {2} mm"
+"zh": "尾翼稳定脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
+"en": "APFSDS · pen {1} / effective {2} mm"
 },
 {
 "key": "wt.xr.ds",
@@ -7107,13 +7192,13 @@
 },
 {
 "key": "wt.xr.ap",
-"zh": "全口径穿甲弹 · 装甲塞子顶进来、破片又宽又重 · 穿深 {1} / 等效 {2} 毫米",
-"en": "AP · armour plug, wide heavy spall · pen {1} / eff {2} mm"
+"zh": "全口径穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
+"en": "AP · pen {1} / effective {2} mm"
 },
 {
 "key": "wt.xr.aphe",
-"zh": "穿甲爆破弹 · 钻进去延时爆炸 · 穿深 {1} / 等效 {2} 毫米",
-"en": "APHE · delayed burst inside · pen {1} / eff {2} mm"
+"zh": "穿甲爆破弹 · 穿深 {1} / 等效 {2} 毫米",
+"en": "APHE · pen {1} / effective {2} mm"
 },
 {
 "key": "wt.xr.ac",
@@ -7122,18 +7207,18 @@
 },
 {
 "key": "wt.xr.he",
-"zh": "杀爆弹 · 车外炸开 · 穿深 {1} / 等效 {2} 毫米",
-"en": "HE · bursts outside · pen {1} / eff {2} mm"
+"zh": "高爆弹 · 穿深 {1} / 等效 {2} 毫米",
+"en": "HE · pen {1} / effective {2} mm"
 },
 {
 "key": "wt.xr.hesh",
-"zh": "碎甲弹 · 装甲没打穿、内壁崩落 · 当量 {1} / 等效 {2} 毫米",
-"en": "HESH · no hole, inner wall spalls · eq {1} / eff {2} mm"
+"zh": "碎甲弹 · 当量 {1} / 等效 {2} 毫米",
+"en": "HESH · equivalent {1} / effective {2} mm"
 },
 {
 "key": "wt.xr.tandem",
-"zh": "串联破甲弹 · 前级先炸 · 穿深 {1} / 等效 {2} 毫米",
-"en": "TANDEM HEAT · precursor first · pen {1} / eff {2} mm"
+"zh": "串联破甲弹 · 穿深 {1} / 等效 {2} 毫米",
+"en": "Tandem HEAT · pen {1} / effective {2} mm"
 },
 {
 "key": "wt.tipFire",
@@ -7142,13 +7227,13 @@
 },
 {
 "key": "wt.tipFixing",
-"zh": "维修中 {1}%（按 Y 取消）",
-"en": "Repairing {1}% (Y to cancel)"
+"zh": "维修中 {1}% · Y 取消",
+"en": "Repairing {1}% · Y cancel"
 },
 {
 "key": "wt.tipFix",
-"zh": "有部件损坏：按 Y 维修",
-"en": "Parts damaged: press Y to repair"
+"zh": "按 Y 维修",
+"en": "Press Y to repair"
 },
 {
 "key": "wt.youPen",
@@ -7212,8 +7297,8 @@
 },
 {
 "key": "drv.noNv",
-"zh": "这辆车没有夜视（只有昼光瞄准镜）",
-"en": "This vehicle has no night vision (day sight only)"
+"zh": "无夜视设备",
+"en": "No night vision device"
 },
 {
 "key": "drv.noNvCmd",
@@ -7237,8 +7322,8 @@
 },
 {
 "key": "wt.tipAmmoFire",
-"zh": "弹药架起火！{1} 秒内按 Y 灭火，不然殉爆",
-"en": "AMMO FIRE! Press Y in {1}s"
+"zh": "弹药架起火 · {1} 秒内按 Y 灭火",
+"en": "Ammo rack fire · extinguish (Y) within {1} s"
 },
 {
 "key": "wt.extOk",
@@ -7262,8 +7347,8 @@
 },
 {
 "key": "wt.noGun",
-"zh": "主炮打不了：炮长阵亡或炮闩 / 炮管损毁",
-"en": "Main gun out: gunner KO or breech / barrel destroyed"
+"zh": "主炮无法射击",
+"en": "Main gun inoperable"
 },
 {
 "key": "wt.fixing",
@@ -7287,18 +7372,18 @@
 },
 {
 "key": "wtm.mi.break",
-"zh": "突破（A～E 一个阶段一个阶段打）",
-"en": "Breakthrough (A to E, stage by stage)"
+"zh": "突破",
+"en": "Breakthrough"
 },
 {
 "key": "wtm.mi.dom",
-"zh": "统治（抢 B、C、D 三个据点，据点多的扣对面兵力）",
-"en": "Domination (hold B, C, D)"
+"zh": "统治",
+"en": "Domination"
 },
 {
 "key": "wtm.mi.conq",
-"zh": "征服（抢镇子 C 一个点）",
-"en": "Conquest (capture C)"
+"zh": "征服",
+"en": "Conquest"
 },
 {
 "key": "wsk.title",
@@ -7322,8 +7407,8 @@
 },
 {
 "key": "wsk.note",
-"zh": "零件拼的车整车换颜色；导入的原模型有自己的贴图，只能整体加个色调（冬季这种要变白的，原模型上只是偏灰）",
-"en": "Part-built vehicles are repainted; imported models keep their texture and only get a tint"
+"zh": "涂装只改变外观",
+"en": "Camouflage is cosmetic only"
 },
 {
 "key": "wt.kcTitle",
@@ -7467,7 +7552,7 @@
 },
 {
 "key": "wtt.rackOut",
-"zh": "待发弹打空：车体取弹",
+"zh": "待发弹架已空",
 "en": "Ready rack empty"
 },
 {
@@ -7487,18 +7572,18 @@
 },
 {
 "key": "wt.lineupFull",
-"zh": "出击阵容已满（这局最多开 {1} 种车）：只能开阵容里的车",
-"en": "Your lineup is full ({1} vehicle types per battle): only lineup vehicles can spawn"
+"zh": "出击阵容已满",
+"en": "Lineup is full"
 },
 {
 "key": "wt.noBackup",
-"zh": "{1} 这局已经出过 {2} 次，没有备用了",
-"en": "{1} has already spawned {2} times this battle — no backups left"
+"zh": "{1} 没有备用载具",
+"en": "No backup for {1}"
 },
 {
 "key": "wt.needSp",
-"zh": "SP 不够：这辆要 {1}，你只有 {2}——击毁、占点能攒 SP",
-"en": "Not enough SP: this costs {1}, you have {2} — kills and captures earn SP"
+"zh": "重生点数不足：需要 {1}，现有 {2}",
+"en": "Not enough spawn points: need {1}, have {2}"
 },
 {
 "key": "xr.crew",
@@ -7697,8 +7782,8 @@
 },
 {
 "key": "wt.groundFirst",
-"zh": "第一辆必须是地面车：先开地面车打出分、攒够 SP 才能出飞机",
-"en": "Your first vehicle must be a ground vehicle — earn SP before spawning aircraft"
+"zh": "首次出击须选择地面载具",
+"en": "First spawn must be a ground vehicle"
 },
 {
 "key": "wtm.sp",
@@ -7797,8 +7882,8 @@
 },
 {
 "key": "wt.noScout",
-"zh": "只有轻型车（步战车、装甲车、防空车）能侦察",
-"en": "Only light vehicles (IFVs, APCs, SPAA) can scout"
+"zh": "该载具无法侦察",
+"en": "This vehicle cannot scout"
 },
 {
 "key": "wt.scoutNone",
@@ -7807,8 +7892,8 @@
 },
 {
 "key": "wt.scoutAgain",
-"zh": "这辆车刚被侦察过（{1} 秒后才能再侦察）",
-"en": "That vehicle was just scouted (again in {1}s)"
+"zh": "目标已被侦察 · {1} 秒",
+"en": "Target already scouted · {1} s"
 },
 {
 "key": "wt.scouted",
@@ -7817,13 +7902,13 @@
 },
 {
 "key": "wt.tipRearm",
-"zh": "补给中：停在据点里，弹一发发补回来",
-"en": "Resupplying: hold still in the zone"
+"zh": "补给中",
+"en": "Resupplying"
 },
 {
 "key": "air.gunJam",
-"zh": "机炮过热卡壳：{1} 秒后才能再打",
-"en": "Cannon jammed from overheating: {1} s to clear"
+"zh": "机炮过热 · {1} 秒",
+"en": "Gun overheated · {1} s"
 },
 {
 "key": "air.gunJamT",
@@ -7842,8 +7927,8 @@
 },
 {
 "key": "wt.ffKill",
-"zh": "你击毁了友军的 {1}：扣 {2} SP",
-"en": "You destroyed an allied {1}: -{2} SP"
+"zh": "击毁友军 {1}：−{2} SP",
+"en": "Friendly {1} destroyed: −{2} SP"
 },
 {
 "key": "wt.ffKilledBy",
@@ -7852,8 +7937,8 @@
 },
 {
 "key": "wt.scoutKill",
-"zh": "侦察助攻：你侦察的 {1} 被击毁（多一次火炮支援）",
-"en": "Scout assist: the {1} you scouted was destroyed (+1 artillery strike)"
+"zh": "侦察助攻：{1} 被击毁",
+"en": "Scouting assist: {1} destroyed"
 },
 {
 "key": "wt.artyNo",
@@ -7862,8 +7947,8 @@
 },
 {
 "key": "wt.artyFar",
-"zh": "太远了（最远 {1} 米）",
-"en": "Too far (max {1} m)"
+"zh": "超出火炮支援范围（{1} 米）",
+"en": "Out of artillery range ({1} m)"
 },
 {
 "key": "wt.artyCd",
@@ -7922,8 +8007,8 @@
 },
 {
 "key": "wtm.lineupTitle",
-"zh": "出击：点一辆车直接在车里出生",
-"en": "To battle: pick a vehicle to spawn in it"
+"zh": "选择出击载具",
+"en": "Choose a vehicle"
 },
 {
 "key": "wt.noPad",
@@ -8047,18 +8132,18 @@
 },
 {
 "key": "wta.e.overspeed",
-"zh": "超速：机翼撕掉了",
-"en": "overspeed: wing torn off"
+"zh": "超速：机翼损毁",
+"en": "Overspeed: wing lost"
 },
 {
 "key": "wta.e.overG",
-"zh": "过载过大：机翼断了",
-"en": "over-G: wing broke"
+"zh": "过载：机翼损毁",
+"en": "Over-G: wing lost"
 },
 {
 "key": "wta.e.gearOff",
-"zh": "起落架超速：坏了",
-"en": "gear overspeed: broken"
+"zh": "超速：起落架损毁",
+"en": "Overspeed: landing gear lost"
 },
 {
 "key": "wta.warnSpeed",
@@ -8132,8 +8217,8 @@
 },
 {
 "key": "wta.tWing",
-"zh": "断翼——飞机要掉了",
-"en": "Wing lost — going down"
+"zh": "机翼折断",
+"en": "Wing lost"
 },
 {
 "key": "wta.tRotor",
@@ -8142,23 +8227,23 @@
 },
 {
 "key": "wta.tEngDead",
-"zh": "发动机坏了：只能滑翔",
-"en": "Engine dead: gliding"
+"zh": "发动机损毁",
+"en": "Engine destroyed"
 },
 {
 "key": "wta.tEng",
-"zh": "发动机受损：推力下降",
-"en": "Engine damaged: less thrust"
+"zh": "发动机受损",
+"en": "Engine damaged"
 },
 {
 "key": "wta.tEngLDead",
-"zh": "左发打坏：剩一半推力",
-"en": "Left engine dead: half thrust"
+"zh": "左发动机损毁",
+"en": "Left engine destroyed"
 },
 {
 "key": "wta.tEngRDead",
-"zh": "右发打坏：剩一半推力",
-"en": "Right engine dead: half thrust"
+"zh": "右发动机损毁",
+"en": "Right engine destroyed"
 },
 {
 "key": "wta.tEngL",
@@ -8172,18 +8257,18 @@
 },
 {
 "key": "wta.tTail",
-"zh": "尾翼打断：俯仰失控",
-"en": "Tail lost: no pitch control"
+"zh": "尾翼损毁",
+"en": "Tail destroyed"
 },
 {
 "key": "wta.tTailRotor",
-"zh": "尾桨打断：机身打转",
-"en": "Tail rotor lost: spinning"
+"zh": "尾桨损毁",
+"en": "Tail rotor destroyed"
 },
 {
 "key": "wta.tCtrl",
-"zh": "操纵面受损：舵不灵",
-"en": "Controls damaged: sluggish"
+"zh": "操纵面受损",
+"en": "Control surfaces damaged"
 },
 {
 "key": "wt.thr",
@@ -8241,6 +8326,16 @@
 "en": "IR jammer"
 },
 {
+"key": "wt.gunLim",
+"zh": "转角到头",
+"en": "TURRET LIMIT"
+},
+{
+"key": "wt.gunFar",
+"zh": "超出射程",
+"en": "OUT OF RANGE"
+},
+{
 "key": "wt.on",
 "zh": "开",
 "en": "ON"
@@ -8257,13 +8352,13 @@
 },
 {
 "key": "air.hoverOn",
-"zh": "悬停：开（Shift 升、Z 降，A / D 左右倾斜，W / S 前后，高度定住）",
-"en": "Hover ON (Shift up, Z down, A / D bank, W / S fore-aft, altitude held)"
+"zh": "悬停 开",
+"en": "Hover on"
 },
 {
 "key": "air.hoverOff",
-"zh": "悬停：关",
-"en": "Hover OFF"
+"zh": "悬停 关",
+"en": "Hover off"
 },
 {
 "key": "wt.ab",
@@ -8442,18 +8537,18 @@
 },
 {
 "key": "rd.m.rws",
-"zh": "搜索（边搜索边测距）",
-"en": "range-while-search"
+"zh": "边搜索边测距",
+"en": "Range while search"
 },
 {
 "key": "rd.m.tws",
-"zh": "边扫描边跟踪（对指定航迹打主动雷达弹不用锁定）",
-"en": "track-while-scan (fire Fox-3 at the selected track without a lock)"
+"zh": "边扫描边跟踪",
+"en": "Track while scan"
 },
 {
 "key": "rd.m.acm",
-"zh": "近战（近处第一个扫到的自动锁定）",
-"en": "air combat (auto-locks the first close contact)"
+"zh": "近距格斗",
+"en": "Air combat manoeuvring"
 },
 {
 "key": "rd.center",
@@ -8472,8 +8567,8 @@
 },
 {
 "key": "rd.isOff",
-"zh": "雷达关着（按 0 打开）",
-"en": "Radar is off (press 0)"
+"zh": "雷达 关",
+"en": "Radar off"
 },
 {
 "key": "rd.cantSee",
@@ -8482,13 +8577,13 @@
 },
 {
 "key": "rd.lockFar",
-"zh": "太远，锁不上（{1} km 以内）",
-"en": "Too far to lock (within {1} km)"
+"zh": "超出锁定距离（{1} km）",
+"en": "Beyond lock range ({1} km)"
 },
 {
 "key": "rd.whyFov",
-"zh": "准星附近的目标出了雷达的视场：把机头转过去",
-"en": "That target is outside the radar's field of view: turn toward it"
+"zh": "目标超出雷达视场",
+"en": "Target outside radar field of view"
 },
 {
 "key": "rd.whyRange",
@@ -8497,13 +8592,13 @@
 },
 {
 "key": "rd.whyNotch",
-"zh": "准星附近的目标侧着飞，被雷达滤掉了（置零）",
-"en": "That target is flying across you and is filtered out (notch)"
+"zh": "目标处于多普勒盲区",
+"en": "Target in the Doppler notch"
 },
 {
 "key": "rd.whyClutter",
-"zh": "准星附近的目标贴着地面，埋在地杂波里",
-"en": "That target is hidden in ground clutter"
+"zh": "目标被地杂波遮蔽",
+"en": "Target masked by ground clutter"
 },
 {
 "key": "am.lockKey",
@@ -8612,13 +8707,13 @@
 },
 {
 "key": "tech.radar.det",
-"zh": "发现距离 {1} km（真机，对战斗机迎头）· 游戏里搜索 {2} / 锁定 {3} km",
-"en": "Detection {1} km (real, fighter head-on) · in game: search {2} / lock {3} km"
+"zh": "搜索距离 {2} km · 锁定距离 {3} km",
+"en": "Search {2} km · lock {3} km"
 },
 {
 "key": "tech.radar.est",
-"zh": "（估）",
-"en": " (est.)"
+"zh": "",
+"en": ""
 },
 {
 "key": "tech.radar.fov",
@@ -8647,28 +8742,28 @@
 },
 {
 "key": "tech.radar.stt",
-"zh": "只能单目标跟踪（没有边扫边跟）",
-"en": "Single-target track only (no TWS)"
+"zh": "仅单目标跟踪",
+"en": "Single-target track only"
 },
 {
 "key": "tech.radar.iff",
-"zh": "带敌我识别（IFF）：友机在雷达屏上标出来、不能锁",
-"en": "IFF: friendlies are marked on the scope and can't be locked"
+"zh": "敌我识别：有",
+"en": "IFF: yes"
 },
 {
 "key": "tech.radar.noIff",
-"zh": "没有敌我识别：友机和敌机在屏上一个样",
-"en": "No IFF: friendlies look the same as enemies"
+"zh": "敌我识别：无",
+"en": "IFF: no"
 },
 {
 "key": "tech.rcs",
-"zh": "RCS（迎头、干净构型）约 {1} m² · 被雷达发现的距离约为三代机的 {2}%",
-"en": "RCS (frontal, clean) ~{1} m² · detected at ~{2}% of a 4th-gen fighter's range"
+"zh": "雷达反射截面约 {1} m²",
+"en": "RCS about {1} m²"
 },
 {
 "key": "rd.iffFriend",
-"zh": "敌我识别：友机，不能锁",
-"en": "IFF: friendly, can't lock"
+"zh": "友机",
+"en": "Friendly"
 },
 {
 "key": "tech.radar.acm",
@@ -8769,6 +8864,16 @@
 "key": "vw.gun120l44a0",
 "zh": "120 毫米炮（Rh-120 L/44）",
 "en": "120 mm Rh-120 L/44"
+},
+{
+"key": "vw.gun120l44a5",
+"zh": "120 毫米炮（Rh-120 L/44）",
+"en": "120 mm Rh-120 L/44"
+},
+{
+"key": "vw.gun120t10",
+"zh": "120 毫米炮（日本制钢所 L/44）",
+"en": "120 mm JSW L/44"
 },
 {
 "key": "veh.ztz96base",
@@ -9287,43 +9392,43 @@
 },
 {
 "key": "arm.queued",
-"zh": "正在排队匹配：先取消匹配再进武器测试场",
-"en": "You are queued for a match: cancel it before entering the weapons range"
+"zh": "匹配中：先取消匹配",
+"en": "In queue: cancel matchmaking first"
 },
 {
 "key": "arm.busyZone",
-"zh": "训练场还在准备（刚开服），好了自动进武器测试场",
-"en": "The test range is still being set up (server just started) — you enter the weapons range by yourself when it's ready"
+"zh": "武器测试场准备中",
+"en": "Weapons range is being prepared"
 },
 {
 "key": "arm.busySnow",
-"zh": "战场的图还在生成（刚开服），好了自动进武器测试场",
-"en": "The battle map is still being generated (server just started) — you enter the weapons range by yourself when it's ready"
+"zh": "武器测试场准备中",
+"en": "Weapons range is being prepared"
 },
 {
 "key": "arm.inZone",
-"zh": "战场上正在打一局：这次在训练场摆靶子",
-"en": "A battle is on the battle map: the targets are set up on the test range this time"
+"zh": "本次在训练场",
+"en": "Using the training range"
 },
 {
 "key": "arm.moved",
-"zh": "武器测试场换到了别处：回到机库，再点一次就去新的靶场",
-"en": "The weapons range moved: back in the hangar, click it again to go to the new one"
+"zh": "武器测试场已迁移：请重新进入",
+"en": "Weapons range moved: enter again"
 },
 {
 "key": "arm.match",
-"zh": "战场要开打一局了：武器测试场结束，回到机库",
-"en": "A battle is starting: weapons range closed, back to the hangar"
+"zh": "战斗即将开始：武器测试结束",
+"en": "Battle is starting: weapons test over"
 },
 {
 "key": "arm.building",
-"zh": "第一次进：正在找地方、摆三排靶子",
-"en": "First visit: finding a spot and lining up three rows of targets"
+"zh": "武器测试场准备中",
+"en": "Weapons range is being prepared"
 },
 {
 "key": "arm.on",
-"zh": "武器测试场：{1} 辆地面车、{2} 架固定翼、{3} 架直升机排成三排。准星打出去，Tab 换武器，按住 H 回机库",
-"en": "Weapons range: {1} ground vehicles, {2} jets and {3} helicopters in three rows. Fire at the crosshair, Tab to pick a weapon, hold H for the hangar"
+"zh": "武器测试场 · 地面 {1} · 固定翼 {2} · 直升机 {3}",
+"en": "Weapons range · ground {1} · fixed-wing {2} · helicopters {3}"
 },
 {
 "key": "arm.reset",
@@ -9332,8 +9437,8 @@
 },
 {
 "key": "arm.needGround",
-"zh": "这一种要瞄着地面（准星下没有落点）",
-"en": "This one needs a point on the ground under the crosshair"
+"zh": "需要瞄准地面",
+"en": "Aim at the ground"
 },
 {
 "key": "arm.nukeNo",
@@ -9342,13 +9447,13 @@
 },
 {
 "key": "arm.where.battle",
-"zh": "{1}（现在没在打仗）",
-"en": "{1} (no battle running)"
+"zh": "{1}",
+"en": "{1}"
 },
 {
 "key": "arm.where.zone",
-"zh": "训练场（战场上正在打一局）",
-"en": "Test range (a battle is running)"
+"zh": "训练场",
+"en": "Training range"
 },
 {
 "key": "arm.where.range",
@@ -9842,13 +9947,13 @@
 },
 {
 "key": "veh.flipHangar",
-"zh": "开不了、转不了炮塔、打不了炮——按住 H 回机库",
-"en": "Can't drive, traverse or fire — hold H to return to the hangar"
+"zh": "车辆倾覆 · 按住 H 返回机库",
+"en": "Vehicle overturned · hold H to return to hangar"
 },
 {
 "key": "veh.flipExit",
-"zh": "开不了、转不了炮塔、打不了炮——按 F 下车",
-"en": "Can't drive, traverse or fire — press F to bail out"
+"zh": "车辆倾覆 · 按 F 离开",
+"en": "Vehicle overturned · F to leave"
 },
 {
 "key": "wt.ram",
@@ -12174,6 +12279,13 @@
 ]
 },
 {
+"zh": "防空瞄准镜",
+"en": "AA sight",
+"files": [
+"ReplicatedStorage/SightDefs.lua"
+]
+},
+{
 "zh": "弹道分划望远镜",
 "en": "Ballistic telescope",
 "files": [
@@ -12918,50 +13030,8 @@
 ]
 },
 {
-"zh": " · R 选目标 · P 量程",
-"en": " · R select · P scale",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": " · 跟不住：",
-"en": " · losing track: ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": " · 贴地多路径：跟踪偏低",
-"en": " · low-level multipath: track low",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "来袭弹药 %d 发！· 准星转过去 · R 选目标 · Q 锁定",
-"en": "%d INBOUND munition(s)! · swing toward them · R select · Q lock",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "射程内敌机 %d 架 · 准星转过去",
-"en": "%d hostile aircraft in range · swing toward them",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "%s %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁",
-"en": "%s %s · %.1f km · turret tracking · LMB fire · Q unlock",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "0 雷达 · R 选目标 · Q 锁定 · P 量程",
-"en": "0 radar · R select · Q lock · P scale",
+"zh": "0 开机",
+"en": "0 · POWER ON",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -12974,22 +13044,22 @@
 ]
 },
 {
+"zh": "天线起转",
+"en": "ANTENNA SPIN-UP",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "自检",
+"en": "BIT",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
 "zh": "炸弹",
 "en": "BOMB",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "超出跟踪距离",
-"en": "Beyond tracking range",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "被地形挡住了",
-"en": "Blocked by terrain",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -13002,8 +13072,8 @@
 ]
 },
 {
-"zh": "火控",
-"en": "FCS",
+"zh": "地杂波",
+"en": "Ground clutter",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -13023,6 +13093,13 @@
 ]
 },
 {
+"zh": "来袭 ×%d",
+"en": "INBOUND ×%d",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
 "zh": "锁定",
 "en": "LOCK",
 "files": [
@@ -13030,8 +13107,8 @@
 ]
 },
 {
-"zh": "贴地、速度太慢：被地杂波滤掉",
-"en": "Low and slow: lost in ground clutter",
+"zh": "丢失 · ",
+"en": "Lost · ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -13052,64 +13129,99 @@
 ]
 },
 {
-"zh": "跟踪区里没有雷达目标（转炮塔、等扫描线扫过去）",
-"en": "No radar target in the tracking zone (turn the turret, wait for the sweep)",
+"zh": "多路径",
+"en": "Multipath",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "准星附近没有能锁的目标",
-"en": "Nothing lockable near the crosshair",
+"zh": "无雷达",
+"en": "NO RADAR",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "准星压在提前量圈上：开火 · Q 雷达锁定",
-"en": "On the lead circle: fire · Q radar lock",
+"zh": "无可锁定目标",
+"en": "No lockable target",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "不在跟踪区里（炮塔转过去）",
-"en": "Outside the tracking zone (turn the turret)",
+"zh": "跟踪区内无目标",
+"en": "No target in zone",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "准星对准提前量圈开火 · Q 雷达锁定",
-"en": "Put the pipper on the lead circle · Q radar lock",
+"zh": "关机",
+"en": "OFF",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "Q 锁定",
-"en": "Q lock",
+"zh": "对准",
+"en": "ON TARGET",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "雷达锁定",
-"en": "RADAR LOCK",
+"zh": "光学",
+"en": "OPTICAL",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "雷达关",
-"en": "RADAR OFF",
+"zh": "超出射程",
+"en": "OUT OF RANGE",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "雷达关（光电还能锁）",
-"en": "RADAR OFF (EO can still lock)",
+"zh": "超出跟踪距离",
+"en": "Out of tracking range",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "不在跟踪区",
+"en": "Outside tracking zone",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "电源",
+"en": "PWR",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "测距",
+"en": "RANGING",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "测距雷达",
+"en": "RANGING ONLY",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
+]
+},
+{
+"zh": "量程",
+"en": "RNG",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -13122,92 +13234,64 @@
 ]
 },
 {
-"zh": "雷达关着：按 0 打开雷达才能锁定",
-"en": "Radar is off: press 0 to switch it on before locking",
+"zh": "雷达未开机",
+"en": "Radar off",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "雷达关着（不会被敌机告警器发现）· 按 0 打开",
-"en": "Radar off (enemy RWRs can't see you) · press 0 to switch on",
+"zh": "搜索",
+"en": "SEARCH",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "只有测距雷达：炮手视角准星压住按 Q 锁",
-"en": "Ranging radar only: put the crosshair on it, Q to lock",
+"zh": "选目标",
+"en": "SEL",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "搜索 %.1f 公里 · 目标 %d",
-"en": "SEARCH %.1f km · TGT %d",
+"zh": "自检",
+"en": "SELF-TEST",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "搜索中：射程内没有敌机",
-"en": "Searching: no aircraft in range",
+"zh": "跟踪",
+"en": "TRACK",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "太近了，跟踪雷达锁不住",
-"en": "Too close for the tracking radar",
+"zh": "地形遮挡",
+"en": "Terrain masked",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "贴地太低：多路径把跟踪拽进地里",
-"en": "Too low: multipath dragged the track into the ground",
+"zh": "距离太近",
+"en": "Too close",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "跟踪跳到了友机上！",
-"en": "Track jumped to a FRIENDLY!",
+"zh": "跟踪跳到其他目标",
+"en": "Track jumped",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
 },
 {
-"zh": "跟踪跳到了另一个目标",
-"en": "Track jumped to another target",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "目标丢失：",
-"en": "Track lost: ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "◉ 雷达 · 搜索（开着会暴露位置）· ",
-"en": "◉ RADAR · SEARCH (emitting, reveals you) · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "◉ 雷达 · 跟踪（敌机告警器在响）· ",
-"en": "◉ RADAR · TRACK (enemy RWR alerted) · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
-]
-},
-{
-"zh": "○ 雷达关 · 0 打开 · ",
-"en": "○ RADAR OFF · 0 · ",
+"zh": "跟踪跳到友机",
+"en": "Track jumped to FRIENDLY",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -13223,7 +13307,8 @@
 "zh": "%d 米",
 "en": "%d m",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/ArtyView.lua"
+"StarterPlayer/StarterPlayerScripts/Client/ArtyView.lua",
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
@@ -13277,6 +13362,13 @@
 ]
 },
 {
+"zh": "暂未上架",
+"en": "Not available yet",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
+]
+},
+{
 "zh": "未上架",
 "en": "Not on sale",
 "files": [
@@ -13291,17 +13383,38 @@
 ]
 },
 {
-"zh": "这一档还没上架（创作者后台建好开发者产品、把编号填进 Config.CoinPacks）",
-"en": "This pack isn't on sale yet",
+"zh": "金币",
+"en": "coins",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
 ]
 },
 {
-"zh": "金币",
-"en": "coins",
+"zh": "%s　·　出战 %d 分 %02d 秒",
+"en": "%s  ·  in action %d:%02d",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/CoinShop.lua"
+"StarterPlayer/StarterPlayerScripts/Client/DeathFx.lua"
+]
+},
+{
+"zh": "击落",
+"en": "Air kills",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/DeathFx.lua"
+]
+},
+{
+"zh": "击毁",
+"en": "Ground kills",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/DeathFx.lua"
+]
+},
+{
+"zh": "得分",
+"en": "Score",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/DeathFx.lua"
 ]
 },
 {
@@ -13318,6 +13431,80 @@
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Drive.lua",
 "StarterPlayer/StarterPlayerScripts/Client/GunSight.lua"
+]
+},
+{
+"zh": "空对空",
+"en": "AAM",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "空对地",
+"en": "AGM",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "高度",
+"en": "Altitude",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "炸弹",
+"en": "Bombs",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "干扰箔",
+"en": "Chaff",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "热焰弹",
+"en": "Flares",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "火箭弹",
+"en": "Rockets",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "速度",
+"en": "Speed",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "节流阀",
+"en": "Throttle",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "加力",
+"en": "WEP",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
@@ -13777,20 +13964,6 @@
 ]
 },
 {
-"zh": "空空导弹",
-"en": "AAM",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "空地导弹",
-"en": "AGM",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
 "zh": "添加收藏标记",
 "en": "Add favorite mark",
 "files": [
@@ -13840,13 +14013,6 @@
 ]
 },
 {
-"zh": "炸弹",
-"en": "Bombs",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
 "zh": "中",
 "en": "C",
 "files": [
@@ -13889,8 +14055,8 @@
 ]
 },
 {
-"zh": "复制选中的方案，或者在整备里一个挂点一个挂点配",
-"en": "Copy the selected preset, or set it up pylon by pylon in the workshop",
+"zh": "复制选中的方案，或在整备中逐个挂点配置",
+"en": "Copy the selected preset, or configure each pylon in the workshop",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -13903,18 +14069,18 @@
 ]
 },
 {
-"zh": "当前挂载（整备里改过）",
-"en": "Current (customised)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
 "zh": "当前挂载",
 "en": "Current loadout",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua",
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "当前挂载（已修改）",
+"en": "Current loadout (modified)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
@@ -13932,8 +14098,8 @@
 ]
 },
 {
-"zh": "自定义方案满了（三个）：先在整备里清掉一个",
-"en": "Custom presets are full (3): clear one in the workshop first",
+"zh": "自定义方案已满（3 个）",
+"en": "Custom presets are full (3)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14080,15 +14246,15 @@
 ]
 },
 {
-"zh": "取消收藏标记",
-"en": "Remove favorite mark",
+"zh": "相对无挂载 · 满内油、1000 米",
+"en": "Relative to clean · full internal fuel, 1000 m",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
 },
 {
-"zh": "火箭弹",
-"en": "Rockets",
+"zh": "取消收藏标记",
+"en": "Remove favorite mark",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14103,13 +14269,6 @@
 {
 "zh": "回转时间",
 "en": "Turn time",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
-"zh": "比不挂 · 满内油、1000 米；寄生阻力按 1 千克力 / 平方米 的动压算",
-"en": "Versus clean · full internal fuel, 1,000 m; drag at 1 kgf/m² dynamic pressure",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14157,15 +14316,37 @@
 ]
 },
 {
-"zh": " · 后台在写地形（没烘焙）",
-"en": " · writing terrain (not baked)",
+"zh": " · 地形块被卸 %d 次（内存紧）",
+"en": " · terrain chunks streamed out %d× (low memory)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
 },
 {
-"zh": "F7 关掉这个面板",
-"en": "F7 hides this panel",
+"zh": " · 后台在写地形（没烘焙",
+"en": " · writing terrain (not baked",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "）",
+"en": ")",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "，每帧 %d 份",
+"en": ", %d/frame",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "2022 新版",
+"en": "2022",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -14185,8 +14366,22 @@
 ]
 },
 {
+"zh": "坏坐标 %d 次 · 头一次 %s",
+"en": "bad coords %d · first %s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "圆球（没导入 rocks.glb）",
 "en": "balls (rocks.glb not imported)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "大石头",
+"en": "bigRocks",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -14234,8 +14429,22 @@
 ]
 },
 {
+"zh": "沙丘网格",
+"en": "duneTiles",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）",
 "en": "far terrain %d parts (queue %d, finest ring %d)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "远处地形",
+"en": "farTerrain",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -14276,8 +14485,29 @@
 ]
 },
 {
+"zh": "旧版（会发白）",
+"en": "legacy (washed out)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "长帧 %d 次（超过 %d 毫秒的一帧只按 %d 毫秒算）",
+"en": "long frames %d (a frame over %d ms counts as %d ms)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "地图",
 "en": "map",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "内存分项（MB）",
+"en": "memory (MB) ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -14332,6 +14562,13 @@
 ]
 },
 {
+"zh": "碎石",
+"en": "pebbles",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "物理 %s 毫秒 · 心跳 %s 毫秒 · 内存 %d MB",
 "en": "physics %s ms · heartbeat %s ms · memory %d MB",
 "files": [
@@ -14341,6 +14578,20 @@
 {
 "zh": "步兵操作",
 "en": "play",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "按 ` 键（Esc 下面那个）关掉这个面板",
+"en": "press ` (below Esc) to hide this panel",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "画质 %s（设置 %s）· 地形材质 %s",
+"en": "quality %s (setting %s) · terrain materials %s",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -14458,6 +14709,13 @@
 ]
 },
 {
+"zh": "调整交战区沙地的色调",
+"en": "Adjusts the sand tone of the battle area",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "开镜灵敏度",
 "en": "Aim sensitivity",
 "files": [
@@ -14550,13 +14808,6 @@
 ]
 },
 {
-"zh": "活动、更新送的兑换码填在这里，不分大小写；兑换的东西直接进存档。",
-"en": "Codes from events and updates (not case sensitive); rewards go straight to your profile.",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
 "zh": "平时：降（总距）",
 "en": "Collective down",
 "files": [
@@ -14592,8 +14843,36 @@
 ]
 },
 {
+"zh": "鼠标瞄准时准星的移动速度",
+"en": "Cursor speed in mouse aim",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "远处树林的绘制距离",
+"en": "Draw distance of distant forests",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "发射前自动开启激光照射器",
+"en": "Enable laser designator before launch",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
 "zh": "先输入兑换码",
 "en": "Enter a code first",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "在此输入兑换码（不区分大小写）",
+"en": "Enter a redeem code here (not case-sensitive)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -14718,27 +14997,6 @@
 ]
 },
 {
-"zh": "远处山坡上的树林画多远（远处只画轮廓片，很省）；机器吃力就选标准",
-"en": "How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "鼠标瞄准时准星走多快（再乘上面的总灵敏度）",
-"en": "How fast the mouse-aim reticle moves (times the overall setting)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "交战区的沙子和外面深浅不一样时调：往左更深更黄，往右更浅；只改你自己看到的",
-"en": "If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
 "zh": "界面比例",
 "en": "Interface scale",
 "files": [
@@ -14760,7 +15018,7 @@
 ]
 },
 {
-"zh": "纯键盘",
+"zh": "键盘",
 "en": "Keyboard",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
@@ -14830,15 +15088,15 @@
 ]
 },
 {
-"zh": "鼠标瞄准（战雷式）",
+"zh": "鼠标瞄准",
 "en": "Mouse aim",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
-"zh": "鼠标瞄准：准星随鼠标、飞机自己追过去，按 WASD 临时直接操纵；飞行中按 M 也能换",
-"en": "Mouse aim: the plane follows the mouse, WASD overrides; M switches in flight",
+"zh": "鼠标瞄准：飞机跟随准星；键盘：直接操纵",
+"en": "Mouse aim: the aircraft follows the cursor; keyboard: direct control",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -14998,8 +15256,15 @@
 ]
 },
 {
-"zh": "短按切换；长按照旧是回机库",
-"en": "Tap to toggle; hold still returns to hangar",
+"zh": "短按切换；长按返回机库",
+"en": "Tap to toggle; hold to return to hangar",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
+]
+},
+{
+"zh": "激光照射器（开 / 关）",
+"en": "Toggle laser designator",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -15012,8 +15277,8 @@
 ]
 },
 {
-"zh": "坦克转炮塔、看四周（再乘上面的总灵敏度）",
-"en": "Turret traverse and looking around (times the overall setting)",
+"zh": "转动炮塔与环视的速度",
+"en": "Turret traverse and look speed",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -15042,13 +15307,6 @@
 {
 "zh": "视距",
 "en": "View distance",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
-]
-},
-{
-"zh": "战雷里要自己按 G；襟翼照战雷自动",
-"en": "War Thunder leaves gear to you (G); flaps are automatic",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
@@ -15176,13 +15434,6 @@
 {
 "zh": "（放宽静稳定）",
 "en": " (relaxed)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（研究完的效果出车时生效）",
-"en": " (researched ones apply when you deploy)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15433,13 +15684,6 @@
 ]
 },
 {
-"zh": "）",
-"en": ")",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "、",
 "en": ", ",
 "files": [
@@ -15497,6 +15741,13 @@
 },
 {
 "zh": "弹药",
+"en": "Ammo",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "弹药",
 "en": "Ammo loadout",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
@@ -15540,13 +15791,6 @@
 {
 "zh": "本局 BR ",
 "en": "BR ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "右下投票选这一局的地图（准备阶段按票数定）。换系：点左上的国旗打开科技树，在科技树里点国旗。「观战」看队友。",
-"en": "Bottom right: vote for the next map (decided by votes during preparation). To switch nation, click the flag at the top left to open the tech tree and pick a flag there. SPECTATE watches teammates.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15601,13 +15845,6 @@
 ]
 },
 {
-"zh": "「技能树」给这一位的乘员加点；齿轮是这辆车的改装，炮弹是配弹，「i」是资料卡和装甲；右边「试驾」开出去试。",
-"en": "CREW spends crew skill points; the gear opens modifications, the shells open the ammo loadout, \"i\" shows stats and armor; TEST DRIVE is on the right.",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "乘员 · ",
 "en": "CREW · ",
 "files": [
@@ -15650,6 +15887,13 @@
 ]
 },
 {
+"zh": "乘员",
+"en": "Crew",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "乘员经验 +",
 "en": "Crew XP +",
 "files": [
@@ -15664,15 +15908,22 @@
 ]
 },
 {
-"zh": "按住空白处拖动转着看车，滚轮拉近拉远；「只看车」把界面藏起来。进了车按 F1 看全部按键。",
-"en": "Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys.",
+"zh": "技能树：乘员技能 · 扳手：改装 · 炮弹：弹药 · i：资料卡与装甲 · 试驾：试用载具",
+"en": "Crew: crew skills · wrench: modifications · shell: ammunition · i: stat card and armour · Test drive",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "拖动转、滚轮缩放 · 颜色是这一处的装甲厚度 · 鼠标指哪显示那一块多厚",
-"en": "Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness",
+"zh": "拖动旋转 · 滚轮缩放 · 颜色表示装甲厚度",
+"en": "Drag to rotate · wheel to zoom · colour shows armour thickness",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "拖动旋转、滚轮缩放 ·「只看车」隐藏界面 · 车内按 F1 查看按键",
+"en": "Drag to rotate, wheel to zoom · View only hides the interface · F1 in a vehicle shows the controls",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15708,6 +15959,13 @@
 {
 "zh": "自由研究点 ",
 "en": "Free RP ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "正面装甲  ",
+"en": "Front armor  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15833,13 +16091,6 @@
 ]
 },
 {
-"zh": "出击阵容满了（5 辆）：先移出一辆",
-"en": "Lineup full (5)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "出击阵容是空的",
 "en": "Lineup is empty",
 "files": [
@@ -15848,18 +16099,18 @@
 ]
 },
 {
-"zh": "挂载",
+"zh": "出击阵容已满",
+"en": "Lineup is full",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "挂载 / 武器",
 "en": "Loadout",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "还没开（先研究前一辆 / 上一级）",
-"en": "Locked",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15872,6 +16123,13 @@
 {
 "zh": "未解锁 · 再研究 ",
 "en": "Locked · research ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "未解锁：先研究前置载具",
+"en": "Locked: research the previous vehicle first",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -15905,6 +16163,13 @@
 ]
 },
 {
+"zh": "最大速度  ",
+"en": "Max speed  ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "最大速度（加力）",
 "en": "Max speed (AB) ",
 "files": [
@@ -15914,6 +16179,13 @@
 {
 "zh": "最大速度（军推）",
 "en": "Max speed (mil) ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "军推速度  ",
+"en": "Military  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16024,13 +16296,6 @@
 ]
 },
 {
-"zh": "底下点一张卡片选中，再点右下的「战斗」：直接坐在车里 / 飞机里出现在自己基地；车没了回到这里。",
-"en": "Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here.",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "技能点 ",
 "en": "Points ",
 "files": [
@@ -16052,8 +16317,8 @@
 ]
 },
 {
-"zh": "「研究」开科技树：打仗挣研究点，研究完用金币买下，再放进出击阵容（最多 5 辆）。",
-"en": "RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5).",
+"zh": "挂点  ",
+"en": "Pylons  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16124,6 +16389,13 @@
 ]
 },
 {
+"zh": "研究：用研究点解锁载具，购买后可编入出击阵容（最多 5 辆）。",
+"en": "Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "已研究，可以买",
 "en": "Researched",
 "files": [
@@ -16173,8 +16445,15 @@
 ]
 },
 {
-"zh": "点一张卡片看详情：研究、购买、放进出击阵容、试驾",
-"en": "Select a vehicle to research, buy, add to the lineup or test drive",
+"zh": "选择载具查看详情",
+"en": "Select a vehicle for details",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "选中阵容里的载具，点「战斗」出击；载具被毁后返回机库。",
+"en": "Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16196,6 +16475,13 @@
 {
 "zh": "失速速度 ",
 "en": "Stall speed ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "失速速度  ",
+"en": "Stall speed  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16257,8 +16543,8 @@
 ]
 },
 {
-"zh": "准备阶段第一辆免费；开战以后出车要出击点（SP），打得好挣得多。每辆车有一次备用。",
-"en": "The first vehicle is free during preparation; after that deploying costs spawn points (SP) earned in battle. Each vehicle has one backup.",
+"zh": "准备阶段首次出击免费；开战后出击消耗重生点数（SP）。每辆载具有一次备用。",
+"en": "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16280,6 +16566,13 @@
 {
 "zh": "公路极速 ",
 "en": "Top speed ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "公路极速  ",
+"en": "Top speed  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16322,6 +16615,13 @@
 {
 "zh": "备用也用完了",
 "en": "Used up",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "右下角投票选择地图。点左上角国旗打开科技树并切换国家。观战：观看队友。",
+"en": "Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16378,6 +16678,13 @@
 {
 "zh": "自由研究点 ",
 "en": "free RP ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "最大穿深 ",
+"en": "max pen ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16622,8 +16929,8 @@
 ]
 },
 {
-"zh": "挂载表…（全部方案、每个挂点挂什么）",
-"en": "Loadout table… (all presets)",
+"zh": "挂载方案…",
+"en": "Loadout presets…",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -16738,20 +17045,19 @@
 "Rocket launcher against tanks, APCs and bunkers",
 "Shoulder SAM that locks onto helicopters and jets",
 "M4 and a medkit that heals nearby teammates and quickly revives downed ones",
-"Mouse aim (War Thunder style): the plane follows the mouse; WASD flies directly, hold C to look around (M toggles)",
-"Keyboard flight: W/S pitch, A/D roll, Q/E rudder, hold RMB to look around (M toggles)",
-"AoA limiter OFF: full aft stick pitches past 90° (Cobra), release to recover; watch g, stall and spins (T restores)",
-"AoA limiter OFF (thrust vectoring): hold aft stick at low speed to flip in place (Kulbit), rudder to snap the nose; release to recover (T restores)",
+"Control mode: mouse aim",
+"Control mode: keyboard",
+"AoA limiter off",
 "AoA limiter ON",
-"This aircraft has mechanical controls and no AoA limiter",
+"No AoA limiter",
 "AoA LIM OFF",
-"Bombs: single",
-"Bombs: pair",
-"Bombs: salvo (all of this type, one after another)",
-"Target point set: steer by the arrow, bombs release automatically over the red box (MMB at the sky clears it)",
+"Bomb series: 1",
+"Bomb series: 2",
+"Bomb series: all",
+"Target point set",
 "Target point cleared",
 "BOMBSIGHT",
-"F7 exit · F drop · Shift+B single / pair / salvo · MMB target point (auto release) · Z zoom · mouse left/right adjusts heading",
+"F7 exit · F drop · Shift+B series · MMB target point · Z zoom",
 "ALT  {1} m",
 "GS  {1} km/h",
 "FALL  {1} s",
@@ -16767,22 +17073,22 @@
 "NOTCH",
 "CLUTTER",
 "Radar lost the target",
-"Target notched (beaming) — radar lock lost",
+"Radar lock lost",
 "{1} coins",
 "+{1} coins this round",
 "Level reward +{1} coins",
 "Your profile is still loading",
 "Not enough coins ({1} short)",
-"Saving is unavailable: progress from this session can't be saved (it stays on this server only). In Studio, publish the place and turn on Studio Access to API Services in Game Settings → Security",
-"Couldn't save your progress just now — retrying shortly",
+"Save service unavailable: progress will not be saved",
+"Save failed; retrying shortly",
 "Research complete: {1}",
 "Purchased {1} ({2} coins)",
-"{1}: loadout saved for battle and test drives",
+"{1}: loadout saved",
 "Code redeemed: {1} vehicles unlocked",
 "Everything from this code is already unlocked",
 "Invalid code",
 "L  Follow missile",
-"Your lineup can hold at most {1} aircraft (planes and helicopters)",
+"Lineup allows up to {1} aircraft",
 "Earned {1} research points",
 "Research it first",
 "You don't own this vehicle",
@@ -16795,7 +17101,7 @@
 "Unlocked {1} (-{2} coins)",
 "{1} coins to unlock",
 "Click again to unlock {2} for {1} coins",
-"Not unlocked yet ({1} coins)",
+"Locked ({1} coins)",
 "Lv.{1} or {2} coins",
 "Squad: {1}",
 "SQUAD {1}",
@@ -16968,23 +17274,19 @@
 "{1} ({2}) destroyed {3} ({4})",
 "{1} destroyed {2} ({3})",
 "destroyed",
-"This vehicle is BR {1}: this battle is BR {2}, up to {3}",
-"{1}: modification \"{2}\" researched and installed",
-"Locked: research two modifications of the previous tier first",
-"Crew in slot {1} reached level {2}: new skill points",
+"BR {1} too high: battle {2}, max {3}",
+"{1}: {2} researched",
+"Locked: research two modifications of the previous tier",
+"Crew {1} reached level {2}",
 "Not enough skill points",
 "Deploying in {1} s",
-"Test range: {1} (all modifications; seven target vehicles down your lane at 300-2000 m, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)",
-"Test flight: {1} (all modifications; you start in the air south of the target area, heading straight for it; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)",
-"Test flight: {1} (all modifications; there was no room on the runway / helipad, so you start in the air with the target area ahead; three target aircraft circle there and a row of targets sits on the ground; none shoot back; bail out to return)",
-"Test flight: {1} (all modifications; you start on the test range helipad, raise the collective to lift off; three target aircraft circle over the target area to the north and a row of targets sits on the ground; none shoot back; bail out to return)",
-"The test range is still being set up (server just started) — your test drive starts by itself when it's ready",
-"The Ahaggar map is still being generated (server just started) — your test drive starts by itself when it's ready",
-"A battle is on the Ahaggar map right now: this test drive is on the test range",
-"A battle is starting on the Ahaggar map: test drive over, back to the hangar",
-"Test drive on Ahaggar: {1} (all modifications; target vehicles down your lane from a few hundred metres out to 1-2 km, two moving; three target aircraft overhead; none shoot back; leave the vehicle to return)",
-"Can't repair: research the \"Parts\" modification first",
-"No extinguisher: research the \"FPE\" modification first",
+"Test drive: {1}",
+"Test flight: {1}",
+"Test range is being prepared",
+"Test drive on the training range",
+"Battle is starting: test drive over",
+"Cannot repair: Parts not researched",
+"Cannot extinguish: FPE not researched",
 "Killed {1}",
 "You died",
 "EN / 中文",
@@ -17019,7 +17321,7 @@
 "W/S throttle · A/D steer (sharper at speed, the stern slides out) · Mouse turret · Run up the beach to unload, then drive off · Space exit",
 "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Space exit",
 "[V] Optics: {1}",
-"[M] Smoke ({1} left)",
+"[M] Smoke ×{1}",
 "Shift leave sight · R range · PgUp / PgDn sight range · Q / 1-5 shell · Z / Wheel zoom · C binoculars · LMB fire · Space MG",
 "SPC",
 "Loading {1} s",
@@ -17044,7 +17346,7 @@
 "Heading to the {1} server…",
 "Teleport failed — staying on this server",
 "Test driving on this server's range",
-"No battle server to go to from the test range",
+"No battle available to join",
 "test range",
 "lobby",
 "Steel City",
@@ -17052,11 +17354,11 @@
 "Sea of Sand",
 "Test range server · Ahaggar",
 "Go to",
-"This map has its own server — you'll be teleported",
+"Click to travel to this map",
 "PREPARATION · HOLD POSITION",
 "BATTLE STARTS IN {1}",
 "SWITCH",
-"Switching to {1}: moving you to a new server…",
+"Travelling to {1}…",
 "In Studio a server builds only one map: stop, press Play again and pick {1} in the hangar's match box first",
 "Couldn't open a new server — staying here",
 "Building {1} — matchmaking starts when it's ready",
@@ -17073,8 +17375,8 @@
 "OPT",
 "SMK",
 "X-RAY",
-"X-ray isn't available from inside the vehicle: go outside first",
-"Auto-tracker: the laser locked this vehicle and the sight follows it (move the mouse to release)",
+"X-ray unavailable from inside",
+"Auto-tracker on",
 "Press F to enter",
 "Port lost",
 "Alongside the pier: missiles reloaded, repairing",
@@ -17096,21 +17398,21 @@
 "Fire",
 "Hold {1} to launch the nuke",
 "Arming nuke… {1}%",
-"Nuclear strike available in {1}s (team cooldown)",
+"Nuclear strike cooldown: {1} s",
 "Nukes unlock {1}s after the battle starts",
 "Nuke launched",
-"HN-1 · impact in about {1}s · friendly units are safe",
+"Thunderclap-1 · impact in {1} s",
 "⚠ NUCLEAR STRIKE INBOUND ⚠",
-"Enemy hypersonic nuke · impact in about {1}s · get out of the red circle",
+"Enemy nuclear missile · impact in {1} s",
 "Nuke in terminal dive",
 "Nuclear detonation",
-"Radiation zone: get out",
+"Radiation zone",
 "nuclear strike",
 "☢ Ground zero",
 "Radar ON: searching (emitting — enemy RWRs can see you)",
 "Radar OFF: enemy RWRs can't see you, and you get no radar contacts",
 "⚠ ENEMY NUCLEAR BOMBER AIRBORNE ⚠",
-"{1} is carrying a nuke · shoot it down before it launches",
+"{1} is carrying a nuclear weapon",
 "☢ Friendly nuclear bomber airborne",
 "{1} is carrying a nuke · escort it",
 "Nuke",
@@ -17158,16 +17460,16 @@
 "PULL UP",
 "TOO FAST · CUT THROTTLE",
 "A/THR",
-"Holding · ground crew in {1}s",
-"Friendly field · stop to refuel, rearm and repair",
-"Resupplying {1}% · refuel, rearm, repair",
+"Rearming starts in {1} s",
+"Friendly airfield · stop to rearm",
+"Rearming {1}%",
 "Resupplied and repaired · ready for takeoff",
-"No resupply here · return to a friendly field or deck",
+"Cannot rearm here",
 "LOCKING {1}%",
 "Weapons cold",
 "No lock",
-"Radar lock required (semi-active radar missiles need your radar on the target)",
-"Fired without lock: the missile turns on its own seeker and searches ahead",
+"Radar lock required",
+"Launched without lock",
 "Mouse sets the flight direction (War Thunder mouse aim: the plane follows) · W/S pitch · A/D roll · Q/E rudder (held = direct control, release to follow the mouse) · hold RMB (or C) and drag to look around · M keyboard flight · Shift/Ctrl/mouse wheel throttle (hold Ctrl at idle on the ground to back up) · B airbrake · LMB gun (fires along the nose; the small circle ahead of enemy planes is the lead) · F missile / bomb (radar missiles: R picks a target on the radar screen, Y locks it; beaming breaks the lock) · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · Space bail out",
 "W nose down · S nose up · A/D roll · Q/E rudder · Shift throttle up · Ctrl throttle down (hold at idle on the ground to back up) · hold RMB and drag to look around (view stays put while the plane maneuvers) · LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them) · F missile · 1-6 select · R next target · 0 radar on/off · 7 radar range · 8 radar mode (RWS / TWS / ACM) · 9 scan pattern · ←/→ slew the radar left / right · ↑/↓ radar antenna elevation · - center antenna · Y radar lock / unlock · P targeting pod · N night vision / thermal · X flares · J drop tanks · G gear · M mouse aim (War Thunder) · F7 bombsight · Shift+B single / pair / salvo · MMB (bombs selected) mark target point (auto release) · Space bail out",
 "Aim sets the direction (like War Thunder): aim lower to tilt the rotor forward and fly ahead, aim higher to pitch back (slow down, rise) · W up / S down (holds altitude when released) · A/D roll left / right (up to 180°, levels out when released) · Q/E turn nose (up to 90°, stays when released) · H hover (Shift up, Z down, A/D bank holding altitude, W/S fore-aft; rebind in Settings › Helicopter keys) · hold C free look · LMB gun · F missiles/rockets · 1-6 select · R next target · P pod · N night vision / thermal · X flares · J drop tanks · Space exit",
@@ -17178,19 +17480,30 @@
 "CCD",
 "WHOT",
 "BHOT",
-"Weapon away. Keep the pod on target until impact.",
-"Point track. Click to release; Y to drop the track.",
-"Area track on the ground. Put the cross on a vehicle and press Y.",
+"Keep lasing until impact",
+"Point track · click release · Y unlock",
+"Area track · Y lock target",
 "Slew to search. Wheel to zoom.",
-"Pod can't see the point: no laser, laser weapons will go stupid. Turn back.",
+"Line of sight blocked",
 "GIMBAL",
 "MASK",
 "RANGE",
-"Pod: point track",
-"Pod: area track",
-"No vehicle under the cross: area track on the ground",
-"Pod lost the track: back to area track",
-"No laser designation: the weapon will fall unguided (aim the pod with P or lock a target first)",
+"Point track",
+"Area track",
+"Track lost",
+"Laser designator is off",
+"Laser designator on",
+"Laser designator off",
+"Sight line limited",
+"No target point",
+"Seeker: no laser spot",
+"TURN LASER ON",
+"IOG",
+"TRK",
+"LOST",
+"LASER ON",
+"LASER OFF",
+"[{1}] laser designator",
 "RNG",
 "[P] exit pod · mouse slew · wheel zoom\n[Y] / RMB point ↔ area track · MMB set POI\n[Z] 4 / 8 / 16 / 30× · [V] white-hot / black-hot / TV\nclick release / fire · autopilot holds level",
 "FUEL {1}%",
@@ -17207,7 +17520,7 @@
 "INTERNAL FUEL",
 "About {1} min cruise",
 "(tanks +{1} min)",
-"Weight {1} (vs. half fuel, no tanks)",
+"Weight {1}",
 "Fuel",
 "Top speed",
 "Extra endurance",
@@ -17231,10 +17544,10 @@
 "Reload",
 "Enter / use",
 "All keys",
-"Redeploy (objective far away, no death)",
+"Redeploy",
 "Brake",
-"Hold: back to hangar",
-"Hold H: back to hangar",
+"Hold: return to hangar",
+"Hold H to return to hangar",
 "Test range",
 "Generating terrain…",
 "Loading the area…",
@@ -17259,7 +17572,7 @@
 "Roll",
 "Missile",
 "Throttle down",
-"Rotor spinning up — wait for 100%",
+"Rotor spooling up",
 "Up / down",
 "Forward / back",
 "Turn",
@@ -17280,6 +17593,7 @@
 "Tilt fwd / brake",
 "Sidestep",
 "Turn nose",
+"Lock the vehicle inside the big circle",
 "Rockets / missiles",
 "Close tablet",
 "Engine order",
@@ -17290,11 +17604,11 @@
 "Point at target",
 "Zoom",
 "Look around",
-"Jump out (parachute)",
+"Leave the aircraft",
 "ALL KEYS · {1}",
 "F1 to close",
 "GENERAL",
-"Tab scoreboard · M map · H redeploy (no death) · N night vision · V 1st / 3rd person · F1 all keys",
+"Tab scoreboard · M map · H redeploy · N night vision · V view · F1 controls",
 "On foot",
 "Tanks & APCs",
 "Hovercraft",
@@ -17315,7 +17629,7 @@
 "At {1} km/h hold S to lift off — the gear retracts by itself. W nose down, S nose up, A / D roll; bank and pull S to turn",
 "LMB gun (fires at the nose marker; sticks to enemy vehicles within 6° and leads them), F missile (1–6 stores, lock first), X flares. To land: G gear down, Ctrl throttle down, point the nose at the runway, stop to rearm and repair",
 "Wait for the rotor to spin up (RPM 100% on the HUD)",
-"Hold W to climb, S to descend (like War Thunder); aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)",
+"Hold W to climb, S to descend; aim lower to dip the nose and fly ahead, aim higher to pitch back and slow; A / D roll left / right (up to 180°), Q / E turn the nose (up to 90°; no turning in place on the ground)",
 "It keeps its momentum: aim higher to flare and brake. LMB gun, F rockets / missiles, Space to get out",
 "You fly the drone from a tablet while standing where you are — stay covered",
 "The mouse steers, W / S speed, A / D roll",
@@ -17330,8 +17644,8 @@
 "LMB fires — shells take a few seconds to land",
 "RMB to zoom in, Space to leave",
 "Gear retracted",
-"Terrain is not baked: the server is generating it in the background, expect lag and terrain popping in for a few minutes. Stop the game, wait for \"烘焙完了\" in Output, then save (Cmd+S).",
-"Low frame rate: the performance panel is on the left (F7 hides it). A screenshot of it shows where the time goes.",
+"Terrain is being generated; performance may drop",
+"Low frame rate: performance panel opened (` to close)",
 "WEAPON CAM · {1}",
 "HIT",
 "MISS",
@@ -17412,7 +17726,7 @@
 "SKETCHFAB AUTHORS (CC-BY)",
 "BETA",
 "VOTE FOR A MAP",
-"Everyone votes for this server's map (you can change your vote) — most votes wins; later players join it",
+"Vote for the map; the most voted one is played",
 "STEEL CITY",
 "URBAN WARFARE",
 "Each side's main base has its own runway; a city sits in between (about 2 km across): old blocks, towers, a park, the rail station, a steel works and a TV tower · trees fall when rammed or shot, buildings collapse",
@@ -17425,7 +17739,7 @@
 "VOTED",
 "{1} VOTES",
 "VOTING · {1}s LEFT · {2} / {3} VOTED",
-"The first vote starts a {1}s countdown — most votes wins (ties are random)",
+"Battle starts {1} s after the first vote",
 "VOTE OVER: {1}",
 "NOW PLAYING",
 "This server is playing {1}",
@@ -17451,9 +17765,9 @@
 "OT",
 "ASSAULT",
 "OBJECTIVES",
-"Follow the objective at the top of the screen and its diamond marker. The capture meter appears inside the zone. Attackers must outnumber defenders in the zone to advance it.",
-"Press E at a vehicle pad to spawn tanks, helicopters, jets and boats; walk up and press E to get in.",
-"After you die, change weapons and gear in the loadout slots at the bottom of the deploy screen. Objective too far away? Press H to redeploy (no death counted). Hold Tab for the scoreboard.",
+"Follow the objective markers; enter a capture zone to capture it.",
+"When your vehicle is destroyed you return to the hangar; choose the next one.",
+"Press Tab for the scoreboard and M for the map.",
 "STORM THE BEACH",
 "Storm Outpost Island and take objective A",
 "Hold Outpost A against the landing.",
@@ -17497,7 +17811,7 @@
 "RECOMMENDED",
 "{1} Rally Point",
 "{1} Assault Position",
-"New objective is far away: press H to redeploy (no death counted)",
+"Press H to redeploy",
 "Can't redeploy while under fire",
 "Leave the vehicle to redeploy",
 "NEXT",
@@ -17507,7 +17821,7 @@
 "ACTIVE IR",
 "Press N for night vision",
 "Tap NV for night vision",
-"Daybreak: NVG stowed (N to use)",
+"Night vision off",
 "Mouse steer (aim) · W speed up · S slow down · A/D roll · LMB gun · F missile · 1-6 select · R next target · RMB/V switch view · Z zoom (wheel fine-tune) · G gear · Space stow tablet",
 "UAV shot down — link lost",
 "TAC-UAV · GROUND CONTROL",
@@ -17560,9 +17874,9 @@
 "B-2 Spirit",
 "{1} must be unlocked with Robux",
 "UNLOCK R$ {1}",
-"Unlocked: {1}. Thanks for the support!",
-"Purchase complete: {1} coins added. Thanks for the support!",
-"Couldn't save your coins yet; Roblox will retry automatically (you won't be charged twice)",
+"Unlocked: {1}",
+"Purchase complete: {1} coins added",
+"Coins not credited yet; the system will retry",
 "This pack isn't on sale yet",
 "Still cooling down — {1} s",
 "A squadmate just called it — {1} s",
@@ -17605,11 +17919,10 @@
 "FIM-92 Stinger",
 "25 mm KBA autocannon",
 "14.5 mm KPVT HMG",
-"Lock an aircraft (or an incoming missile / bomb) with the radar (Q) before launching",
-"Intercept: incoming enemy munition destroyed",
-"ATGM launch elevation is limited to −5°…+25°",
-"Engine smoke: 10 s (ready again in 45 s)",
-"Target outside the grenade launchers' arcs (27° left / right of the bow)",
+"Target intercepted",
+"Outside launch elevation limits",
+"Engine smoke on",
+"Outside firing arc",
 "2 × 30 mm AG-30M automatic grenade launchers",
 "7.62 mm PKTM coaxial MG",
 "Belt",
@@ -17649,23 +17962,23 @@
 "HJ-73C ATGM (quad box)",
 "80 mm rockets (9-tube pod)",
 "30 mm Gatling",
-"APS intercepted the threat ({1} left)",
+"APS intercept · {1} left",
 "Intercepted by the enemy tank's APS",
 "TANK LOADOUT",
 "Drag to rotate · pick a slot on the left",
 "Reactive armour",
 "Active protection",
 "Roof weapon",
-"Standard (built in)",
+"Stock",
 "None",
 "Hard-kill APS (4 shots)",
 "Stock machine gun",
 "GAU-8 Gatling turret kit",
-"A rocket or missile hitting a block sets it off and most of the damage is stopped; heavy ERA also blunts kinetic rounds. Spent blocks are gone.",
-"No APS: lighter and a little faster.",
-"Launchers on the turret sides kill incoming rockets and missiles about 10 m out. 4 shots, one back every 30 s; can't stop tank rounds or steep top attacks. Speed −3%.",
+"Explosive reactive armour. A block hit by a shaped charge detonates and defeats most of the jet; heavy blocks also degrade kinetic rounds. A spent block gives no protection.",
+"No active protection system.",
+"Hard-kill active protection system: intercepts incoming rockets and missiles away from the hull. Cannot stop shells or top-attack munitions.",
 "The tank's own roof machine gun.",
-"A 30 mm Gatling with two drums (2048 rounds) on the turret roof; press 3. Great against infantry, light armour, defences and low aircraft. Speed −5%.",
+"A 30 mm rotary cannon on the turret roof. Press 3 to select.",
 "Speed {1} km/h",
 "STANDARD",
 "Turret front",
@@ -17674,8 +17987,7 @@
 "Side skirts",
 "Fitted ✓",
 "Not fitted",
-"Factory fitted (fixed)",
-"Pick where to fit reactive armour (cards on the left or the circles on the tank): turret front, turret sides, upper glacis, side skirts. Rockets and missiles hitting a fitted area set off that brick and lose most of their damage; bare areas take the full hit. Each area left bare makes the tank a little lighter and faster.",
+"Choose where explosive reactive armour is fitted: turret front, turret sides, upper glacis, side skirts.",
 "Turret rear sides",
 "Lower front plate",
 "Rear side skirts",
@@ -17694,32 +18006,34 @@
 "Laser warning + auto smoke",
 "JD-3 laser warning & countermeasure",
 "Shtora-1 (IR dazzlers)",
-"T-90A's Shtora-1: an OTShU-1-7 IR dazzler on each side of the gun (the pair of red lamps) plus laser warning. Laser illumination triggers auto smoke; command-guided ATGMs (TOW, HOT, Ataka…) are spoofed about half the time once within ~850 m.",
-"Shtora-1 dazzlers spoofed the incoming ATGM",
+"Shtora-1 electro-optical countermeasures: laser warning receivers and IR jammers. Deploys smoke automatically when lased and jams SACLOS anti-tank missiles.",
+"IR jammer effective",
 "Rear, rear-side & bustle slat cage",
 "Belly mine plate",
 "Full-width mine plough",
 "Multispectral camouflage",
-"2nd-gen ERA: very effective against single-charge HEAT (RPGs) — a hit on a tile does 30% damage; tandem missiles defeat it with their precursor; useless against APFSDS. About 22 kg per tile (est.).",
-"Heavy ERA (Kontakt-5 class: thick plates that deflect and break long rods): HEAT down to ~22%, tandem missiles ~60%, APFSDS loses ~20% (Kontakt-5 official claim: ~20% penetration). About 45 kg per tile (est.).",
-"US TUSK ARAT-1: M19 reactive tiles, 65 lb each (about 29.5 kg, US Army 2020), aimed at RPGs; little effect on tandem missiles, none on APFSDS.",
-"TUSK II: a second ARAT-2 layer (M32, curved like roof tiles) over the M19s, made for tandem warheads — missiles down to 50%, rockets to 25%. Also stacked over the factory M19s. M32 weight is not public; ~22 kg per tile assumed (est.).",
-"NORINCO GL5: four launch units and four millimetre-wave radars at the turret corners; 360° azimuth but only 20° elevation (no top-attack defence); tracks from beyond 100 m and kills the threat about 10 m out. NORINCO says it is meant for the Type 99 (public sources go no further; estimated). One round per unit; one refill every 60 s in game; rockets and missiles only.",
-"Rafael Trophy (fitted to US Army M1A2 SEPv2 / SEPv3, USMC M1A1 and German Leopard 2A7A1): two rotating launchers, four EL/M-2133 radar panels for 360° coverage; a launcher swings round and fires a cone of explosively formed pellets, at least 1.5 s between shots from one launcher. Adds about 5,000 lb (2.3 t); US testing found turret imbalance and slower traverse (−10% here). Rounds per launcher are not public; 2 per launcher in game, one refill every 60 s; rockets and missiles only.",
-"KBM Arena-M (T-90M, T-72B3M; reported fitted 2025–2026): a ring of outward-angled countermeasure boxes round the turret ring and a mast radar on the roof; when a threat comes in, that sector's munition is thrown above it and bursts downwards. Covers the front 270° only (not the rear 90°) and up to 20° elevation. Two rounds per sector, four sectors, one refill every 60 s in game; rockets and missiles only. About 1.3 t (est.).",
-"Laser warning receivers: warn and give a bearing as soon as a laser-guided missile or bomb is aimed at you, and fire a smoke salvo automatically — the smoke hides the laser spot and the missile loses lock. About 60 kg (est.).",
-"The 99A's JD-3: laser warning + laser countermeasure (jamming the designator) + auto smoke. Little is public; in game it warns, fires smoke, and has about a 45% chance to break the missile's lock outright (est.). About 120 kg (est.).",
-"Flat steel bars about half a metre off the hull rear, rear sides (engine bay) and turret bustle: roughly half of single-charge rockets hitting them have their fuze crushed and fail to detonate (Wikipedia: about 50%); no effect on missiles or shells. About 650 kg (est.).",
-"A full belly plate: anti-tank mines or charges under the hull do half damage (est.). About 1.3 t (est.).",
-"Pearson full-width mine plough: 3,600 kg, clears a 4.2 m lane 175–300 mm deep at 1–15 km/h, 11 s to raise. Press J while driving to lower or raise it: mines in the lane ahead are turned aside without detonating.",
-"Multispectral camouflage (Saab Barracuda MCS class): covers visual, near-IR, thermal and radar bands; enemy bots and vehicles spot you at 70% of the usual range (est.). Only on the sides and rear — not the roof, not over optics. About 300 kg (est.).",
-"Click cells on the hull to fit or remove ERA: nothing on the roof, nothing over sights, periscopes, lights, smoke launchers or hatches, nothing where the turret or a depressed gun would sweep. Factory tiles cannot be removed.",
+"FY-2 explosive reactive armour. Effective against single shaped charges, limited against tandem warheads, no effect on kinetic rounds.",
+"FY-4 heavy explosive reactive armour. Degrades both shaped charges and long-rod penetrators.",
+"ARAT-1 explosive reactive armour (M19 tiles). Protects against single shaped charges.",
+"ARAT-2 explosive reactive armour (M32 tiles) over the M19 tiles. Protects against tandem warheads.",
+"GL5 active protection system: four launchers and four millimetre-wave radars intercept threats through 360° in azimuth and up to 20° in elevation.",
+"Trophy active protection system: a rotating launcher on each side of the turret with 360° radar coverage. Reduces turret traverse speed.",
+"Arena-M active protection system: countermeasures are thrown upward and detonate above the incoming round. Covers the frontal 270°, up to 20° in elevation.",
+"Laser warning receiver: alerts and gives the bearing when lased, and deploys smoke automatically.",
+"JD-3 laser countermeasure system: laser warning, laser dazzler and automatic smoke.",
+"Slat armour on the hull rear, rear sides and turret bustle. Can defeat the fuze of single shaped charges. No effect on missiles or shells.",
+"Belly armour plate: reduces damage from mines and under-hull blasts.",
+"Full-width mine plough: clears a 4.2 m lane. Press J to lower / raise.",
+"Multispectral camouflage net: lowers visual, infrared and radar signature and shortens detection range.",
+"Place explosive reactive armour tile by tile. Stock tiles cannot be removed.",
 "Combat weight {1} t (+{2} t)",
 "{1} hp/t",
 "Road speed {1} km/h",
 "ERA {1} tiles",
 "Your rocket hit slat armour and failed to detonate",
 "Slat armour stopped a rocket",
+"Incoming round failed to detonate",
+"The roof cage stopped a rocket",
 "LASER WARNING. {1} o'clock",
 "J Mine plough",
 "LOADING {1}",
@@ -17733,7 +18047,7 @@
 "BOMB",
 "DROP TANK",
 "FUEL {1}%  {2}",
-"Thermal (N: night vision → thermal → off)",
+"Thermal view",
 "Target outside launch angle",
 "ERA {1}/{2}",
 "APS {1}/{2}",
@@ -17982,7 +18296,6 @@
 "BARREL DESTROYED",
 "ENG",
 "TRN",
-"TRK",
 "BRL",
 "BRC",
 "TRV",
@@ -18004,17 +18317,17 @@
 "armour {1} mm / penetration {2} mm",
 "METAL JET · pen {1} / eff {2} mm",
 "SHAPED-CHARGE JET · pen {1} / eff {2} mm",
-"APFSDS · rod erodes, goes deep · pen {1} / eff {2} mm",
+"APFSDS · pen {1} / effective {2} mm",
 "APDS · pen {1} / eff {2} mm",
-"AP · armour plug, wide heavy spall · pen {1} / eff {2} mm",
-"APHE · delayed burst inside · pen {1} / eff {2} mm",
+"AP · pen {1} / effective {2} mm",
+"APHE · pen {1} / effective {2} mm",
 "AUTOCANNON AP · pen {1} / eff {2} mm",
-"HE · bursts outside · pen {1} / eff {2} mm",
-"HESH · no hole, inner wall spalls · eq {1} / eff {2} mm",
-"TANDEM HEAT · precursor first · pen {1} / eff {2} mm",
+"HE · pen {1} / effective {2} mm",
+"HESH · equivalent {1} / effective {2} mm",
+"Tandem HEAT · pen {1} / effective {2} mm",
 "ON FIRE. Press Y to extinguish",
-"Repairing {1}% (Y to cancel)",
-"Parts damaged: press Y to repair",
+"Repairing {1}% · Y cancel",
+"Press Y to repair",
 "Penetrated",
 "Fire spreading",
 "Enemy shell ricocheted",
@@ -18027,29 +18340,29 @@
 "Burst penetrations ×{1}",
 "Overpressure: 100 kPa {1} m · 30 kPa {2} m",
 "turret ring",
-"This vehicle has no night vision (day sight only)",
+"No night vision device",
 "The commander has no night vision device",
 "The driver has no night vision device",
 "Commander night vision: %s",
 "Driver night vision: %s",
-"AMMO FIRE! Press Y in {1}s",
+"Ammo rack fire · extinguish (Y) within {1} s",
 "Fire extinguished",
 "Repairs complete",
 "Nothing to repair",
 "Extinguisher recharging ({1} s)",
-"Main gun out: gunner KO or breech / barrel destroyed",
+"Main gun inoperable",
 "Repairing — main gun unavailable",
 "Crew {1} / {2}",
 "Estimating…",
 "Mission: {1}",
-"Breakthrough (A to E, stage by stage)",
-"Domination (hold B, C, D)",
-"Conquest (capture C)",
+"Breakthrough",
+"Domination",
+"Conquest",
 "Camouflage · Decals",
 "Tactical number",
 "Emblem: on",
 "Emblem: off",
-"Part-built vehicles are repainted; imported models keep their texture and only get a tint",
+"Camouflage is cosmetic only",
 "DESTROYED",
 "Spectate team",
 "Back to hangar",
@@ -18081,9 +18394,9 @@
 "Ready rack empty",
 "Resupply: ammo +1",
 "Crew replenished: {1}",
-"Your lineup is full ({1} vehicle types per battle): only lineup vehicles can spawn",
-"{1} has already spawned {2} times this battle — no backups left",
-"Not enough SP: this costs {1}, you have {2} — kills and captures earn SP",
+"Lineup is full",
+"No backup for {1}",
+"Not enough spawn points: need {1}, have {2}",
 "Crew",
 "Ammo",
 "Traverse / elevation drives",
@@ -18110,7 +18423,7 @@
 "Commander's sight",
 "Commander's thermal viewer",
 "ATGM launcher",
-"Your first vehicle must be a ground vehicle — earn SP before spawning aircraft",
+"First spawn must be a ground vehicle",
 "SP {1}",
 "Lineup {1} / {2}",
 "first vehicle free",
@@ -18125,20 +18438,20 @@
 "Ground",
 "Air",
 "This battle: score {1}  ·  XP +{2}  ·  {3} SP earned  ·  ground kills {4}  ·  air kills {5}",
-"Only light vehicles (IFVs, APCs, SPAA) can scout",
+"This vehicle cannot scout",
 "No visible enemy vehicle near your crosshair",
-"That vehicle was just scouted (again in {1}s)",
+"Target already scouted · {1} s",
 "{1} scouted a {2}",
-"Resupplying: hold still in the zone",
-"Cannon jammed from overheating: {1} s to clear",
+"Resupplying",
+"Gun overheated · {1} s",
 "JAMMED {1}s",
 "OVERHEAT",
 "Friendly fire!",
-"You destroyed an allied {1}: -{2} SP",
+"Friendly {1} destroyed: −{2} SP",
 "You were destroyed by friendly fire from {1}",
-"Scout assist: the {1} you scouted was destroyed (+1 artillery strike)",
+"Scouting assist: {1} destroyed",
 "SPAA cannot call artillery",
-"Too far (max {1} m)",
+"Out of artillery range ({1} m)",
 "{1} called in artillery",
 "Destroyed by {1}'s {2}",
 "Destroyed by {1}",
@@ -18148,7 +18461,7 @@
 "burned",
 "overpressured",
 "+{1} pts",
-"To battle: pick a vehicle to spawn in it",
+"Choose a vehicle",
 "No spawn pad for this vehicle at your base",
 "All spawn pads are busy, wait a moment",
 "First Strike",
@@ -18172,9 +18485,9 @@
 "control surfaces",
 "main rotor",
 "left wing off",
-"overspeed: wing torn off",
-"over-G: wing broke",
-"gear overspeed: broken",
+"Overspeed: wing lost",
+"Over-G: wing lost",
+"Overspeed: landing gear lost",
 "OVERSPEED. throttle back",
 "OVER-G. ease off",
 "right wing off",
@@ -18187,17 +18500,17 @@
 "fuel leak",
 "fire is out",
 "Fuel leak",
-"Wing lost — going down",
+"Wing lost",
 "Rotor lost",
-"Engine dead: gliding",
-"Engine damaged: less thrust",
-"Left engine dead: half thrust",
-"Right engine dead: half thrust",
+"Engine destroyed",
+"Engine damaged",
+"Left engine destroyed",
+"Right engine destroyed",
 "Left engine damaged",
 "Right engine damaged",
-"Tail lost: no pitch control",
-"Tail rotor lost: spinning",
-"Controls damaged: sluggish",
+"Tail destroyed",
+"Tail rotor destroyed",
+"Control surfaces damaged",
 "Rotor",
 "RPM",
 "Collective",
@@ -18206,11 +18519,13 @@
 "CCIP",
 "Chaff",
 "IR jammer",
+"TURRET LIMIT",
+"OUT OF RANGE",
 "ON",
 "Rate",
 "HIGH",
-"Hover ON (Shift up, Z down, A / D bank, W / S fore-aft, altitude held)",
-"Hover OFF",
+"Hover on",
+"Hover off",
 "WEP",
 "IAS",
 "TAS",
@@ -18237,19 +18552,19 @@
 "0 on/off · 7 range · 8 mode · 9 scan",
 "←→ slew · ↑↓ elev · - center · R target · Y lock",
 "Scan ±{1}° · {2} bar (frame {3} s)",
-"range-while-search",
-"track-while-scan (fire Fox-3 at the selected track without a lock)",
-"air combat (auto-locks the first close contact)",
+"Range while search",
+"Track while scan",
+"Air combat manoeuvring",
 "Radar antenna centered",
 "hi {1} / lo {2} km",
 "No radar contacts",
-"Radar is off (press 0)",
+"Radar off",
 "The radar can't see that target",
-"Too far to lock (within {1} km)",
-"That target is outside the radar's field of view: turn toward it",
+"Beyond lock range ({1} km)",
+"Target outside radar field of view",
 "That target is beyond radar range",
-"That target is flying across you and is filtered out (notch)",
-"That target is hidden in ground clutter",
+"Target in the Doppler notch",
+"Target masked by ground clutter",
 "Y  LOCK",
 "F  FIRE",
 "Target too far off the nose — turn toward it",
@@ -18269,18 +18584,17 @@
 "auto acquisition",
 "Radar",
 "No air-to-air radar",
-"Detection {1} km (real, fighter head-on) · in game: search {2} / lock {3} km",
-" (est.)",
+"Search {2} km · lock {3} km",
 "Azimuth ±{1}° · elevation +{2}° / −{3}°",
 "±{1}° × {2} bar",
 " (range ×{1})",
 "Scans {1} ({2}°/s, default frame {3} s)",
 "Track-while-scan {1} targets · engage {2}",
-"Single-target track only (no TWS)",
-"IFF: friendlies are marked on the scope and can't be locked",
-"No IFF: friendlies look the same as enemies",
-"RCS (frontal, clean) ~{1} m² · detected at ~{2}% of a 4th-gen fighter's range",
-"IFF: friendly, can't lock",
+"Single-target track only",
+"IFF: yes",
+"IFF: no",
+"RCS about {1} m²",
+"Friendly",
 "ACM modes: {1}",
 "M1 Abrams",
 "IPM1 Abrams",
@@ -18296,6 +18610,7 @@
 "Leopard 1A1A1 MBT",
 "Leopard 2A0 MBT",
 "Leopard 2A5 MBT",
+"120 mm JSW L/44",
 "Type 96 MBT",
 "Type 96A MBT",
 "Type 96B MBT",
@@ -18383,19 +18698,16 @@
 "Weapons range",
 "WEAPONS RANGE",
 "Placing the targets…",
-"You are queued for a match: cancel it before entering the weapons range",
-"The test range is still being set up (server just started) — you enter the weapons range by yourself when it's ready",
-"The battle map is still being generated (server just started) — you enter the weapons range by yourself when it's ready",
-"A battle is on the battle map: the targets are set up on the test range this time",
-"The weapons range moved: back in the hangar, click it again to go to the new one",
-"A battle is starting: weapons range closed, back to the hangar",
-"First visit: finding a spot and lining up three rows of targets",
-"Weapons range: {1} ground vehicles, {2} jets and {3} helicopters in three rows. Fire at the crosshair, Tab to pick a weapon, hold H for the hangar",
+"In queue: cancel matchmaking first",
+"Weapons range is being prepared",
+"Using the training range",
+"Weapons range moved: enter again",
+"Battle is starting: weapons test over",
+"Weapons range · ground {1} · fixed-wing {2} · helicopters {3}",
 "Reset {1} targets",
-"This one needs a point on the ground under the crosshair",
+"Aim at the ground",
 "Nuclear weapons can only be tried on a server with no battle running",
-"{1} (no battle running)",
-"Test range (a battle is running)",
+"Training range",
 "Range server",
 "Ground {1} · Jets {2} · Helicopters {3}",
 "Facing: {1} · turned {2}° · turrets {3}°",
@@ -18443,6 +18755,7 @@
 "T turn targets 30° (Shift: back)",
 "U turn turrets 45°",
 "B ballistic correction on / off",
+"Hold H: back to hangar",
 "SELECT WEAPON",
 "Search (name, model)",
 "Nothing found",
@@ -18483,8 +18796,8 @@
 "Track",
 " · behind the track (spaced armour)",
 "VEHICLE OVERTURNED!",
-"Can't drive, traverse or fire — hold H to return to the hangar",
-"Can't drive, traverse or fire — press F to bail out",
+"Vehicle overturned · hold H to return to hangar",
+"Vehicle overturned · F to leave",
 "RAM",
 "Collision",
 "Hard landing",
@@ -18803,6 +19116,7 @@
 "RP-26 Taifun-M pulse",
 "SL-8A (Type 208A) monopulse",
 "Type 1493 pulse-Doppler (also reported as Type 1474)",
+"AA sight",
 "Ballistic telescope",
 "Digital FCS sight",
 "LRF sight",
@@ -18902,54 +19216,52 @@
 "Urban grey",
 "Winter",
 "Woodland",
-" · R select · P scale",
-" · losing track: ",
-" · low-level multipath: track low",
-"%d INBOUND munition(s)! · swing toward them · R select · Q lock",
-"%d hostile aircraft in range · swing toward them",
-"%s %s · %.1f km · turret tracking · LMB fire · Q unlock",
-"0 radar · R select · Q lock · P scale",
+"0 · POWER ON",
 "AIR",
-"Beyond tracking range",
-"Blocked by terrain",
+"ANTENNA SPIN-UP",
+"BIT",
 "EO LOCK",
-"FCS",
+"Ground clutter",
 "HELO",
 "INBOUND",
+"INBOUND ×%d",
 "LOCK",
-"Low and slow: lost in ground clutter",
+"Lost · ",
 "MEM",
-"No radar target in the tracking zone (turn the turret, wait for the sweep)",
-"Nothing lockable near the crosshair",
-"On the lead circle: fire · Q radar lock",
-"Outside the tracking zone (turn the turret)",
-"Put the pipper on the lead circle · Q radar lock",
-"Q lock",
-"RADAR LOCK",
-"RADAR OFF (EO can still lock)",
+"Multipath",
+"NO RADAR",
+"No lockable target",
+"No target in zone",
+"OFF",
+"ON TARGET",
+"OPTICAL",
+"Out of tracking range",
+"Outside tracking zone",
+"PWR",
+"RANGING",
+"RANGING ONLY",
 "ROCKET",
-"Radar is off: press 0 to switch it on before locking",
-"Radar off (enemy RWRs can't see you) · press 0 to switch on",
-"Ranging radar only: put the crosshair on it, Q to lock",
-"SEARCH %.1f km · TGT %d",
-"Searching: no aircraft in range",
-"Too close for the tracking radar",
-"Too low: multipath dragged the track into the ground",
-"Track jumped to a FRIENDLY!",
-"Track jumped to another target",
-"Track lost: ",
-"◉ RADAR · SEARCH (emitting, reveals you) · ",
-"◉ RADAR · TRACK (enemy RWR alerted) · ",
-"○ RADAR OFF · 0 · ",
+"SEARCH",
+"SEL",
+"SELF-TEST",
+"TRACK",
+"Terrain masked",
+"Too close",
+"Track jumped",
+"Track jumped to FRIENDLY",
 "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown",
 "Reloading %.1f s",
 " coins",
 "Balance ",
 "Bonus +",
 "Buy coins",
+"Not available yet",
 "Not on sale",
 "Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree.",
 "coins",
+"%s  ·  in action %d:%02d",
+"Air kills",
+"Ground kills",
 "MP",
 "COMMANDER",
 "COPILOT",
@@ -19022,12 +19334,12 @@
 "Climb rate",
 "Copied to custom preset #%d",
 "Copy",
-"Copy the selected preset, or set it up pylon by pylon in the workshop",
+"Copy the selected preset, or configure each pylon in the workshop",
 "Create",
-"Current (customised)",
 "Current loadout",
+"Current loadout (modified)",
 "Custom #%d",
-"Custom presets are full (3): clear one in the workshop first",
+"Custom presets are full (3)",
 "Double-click a row to equip it",
 "Drag to rotate",
 "Empty weight",
@@ -19044,40 +19356,51 @@
 "No presets match the filter",
 "Parasitic drag",
 "Preset",
+"Relative to clean · full internal fuel, 1000 m",
 "Remove favorite mark",
 "Select",
 "Turn time",
-"Versus clean · full internal fuel, 1,000 m; drag at 1 kgf/m² dynamic pressure",
 "kg",
 "kgf",
 " ms",
 " · %d drawn",
-" · writing terrain (not baked)",
-"F7 hides this panel",
+" · terrain chunks streamed out %d× (low memory)",
+" · writing terrain (not baked",
+", %d/frame",
 "FPS %d · worst %d ms · quality %.2f",
 "airfx",
+"bad coords %d · first %s",
 "balls (rocks.glb not imported)",
+"bigRocks",
 "chute",
 "coach",
 "daynight",
 "drive",
 "dune meshes: OFF — ",
 "dune meshes: ON, %d placed (queue %d)%s",
+"duneTiles",
 "far terrain %d parts (queue %d, finest ring %d)",
+"farTerrain",
 "fly",
 "forts",
 "fx",
 "hud",
 "instances %d · parts %d · moving %d · contacts %d",
+"legacy (washed out)",
+"long frames %d (a frame over %d ms counts as %d ms)",
 "map",
+"memory (MB) ",
 "menu",
 "models",
 "mslcam",
 "network in %s KB/s · out %s KB/s",
 "off",
 "operation",
+"pebbles",
 "physics %s ms · heartbeat %s ms · memory %d MB",
 "play",
+"press ` (below Esc) to hide this panel",
+"quality %s (setting %s) · terrain materials %s",
 "render CPU %s ms · GPU %s ms",
 "rocks: ",
 "sail",
@@ -19093,6 +19416,7 @@
 "vehicle parts moved %d/frame · glows %d/%d",
 "view",
 " studs",
+"Adjusts the sand tone of the battle area",
 "Aim sensitivity",
 "Air battles",
 "Aircraft controls",
@@ -19105,13 +19429,16 @@
 "Camera shake",
 "Chase camera FOV (aircraft)",
 "Chase camera FOV (vehicles)",
-"Codes from events and updates (not case sensitive); rewards go straight to your profile.",
 "Collective down",
 "Collective up",
 "Compact (85%)",
 "Controls",
 "Crew voice",
+"Cursor speed in mouse aim",
+"Draw distance of distant forests",
+"Enable laser designator before launch",
 "Enter a code first",
+"Enter a redeem code here (not case-sensitive)",
 "Enter code",
 "Explosions, gunfire, rough ground",
 "Extra factor in sights and pods",
@@ -19128,9 +19455,6 @@
 "Hover: climb",
 "Hover: descend",
 "Hover: forward",
-"How far away forests are drawn (cheap silhouettes in the distance); pick Standard on slow devices",
-"How fast the mouse-aim reticle moves (times the overall setting)",
-"If the battle-zone sand looks lighter or darker than the terrain around it: left = deeper, right = paler (local only)",
 "Interface scale",
 "Invert mouse Y",
 "Keyboard",
@@ -19144,7 +19468,7 @@
 "Medium",
 "Most screens switch after rejoining",
 "Mouse aim",
-"Mouse aim: the plane follows the mouse, WASD overrides; M switches in flight",
+"Mouse aim: the aircraft follows the cursor; keyboard: direct control",
 "Mouse sensitivity",
 "Navigation",
 "No matches",
@@ -19165,14 +19489,14 @@
 "Sound",
 "Standard (100%)",
 "System",
-"Tap to toggle; hold still returns to hangar",
+"Tap to toggle; hold to return to hangar",
+"Toggle laser designator",
 "Too fast — wait two seconds",
-"Turret traverse and looking around (times the overall setting)",
+"Turret traverse and look speed",
 "Ultra",
 "Vehicle mouse sensitivity",
 "Very far",
 "View distance",
-"War Thunder leaves gear to you (G); flaps are automatic",
 "With mouse aim the horizon always stays level",
 "You already have everything from this code",
 "   ·   Researching: ",
@@ -19189,7 +19513,6 @@
 " (mode ×",
 " (own stats)",
 " (relaxed)",
-" (researched ones apply when you deploy)",
 " (up to ",
 " (voted)",
 " XP",
@@ -19235,14 +19558,12 @@
 "Armor (mm: vs KE / vs HEAT)",
 "At most two aircraft in the lineup",
 "BR ",
-"Bottom right: vote for the next map (decided by votes during preparation). To switch nation, click the flag at the top left to open the tech tree and pick a flag there. SPECTATE watches teammates.",
 "Building map ",
 "Buy (",
 "CD0 ",
 "CLmax ",
 "CREW",
 "CREW SKILLS",
-"CREW spends crew skill points; the gear opens modifications, the shells open the ammo loadout, \"i\" shows stats and armor; TEST DRIVE is on the right.",
 "CREW · ",
 "Can research",
 "Click to research · ",
@@ -19251,12 +19572,14 @@
 "Cost ",
 "Crew XP +",
 "Crew level ",
-"Drag on empty space to orbit the vehicle, wheel to zoom; HIDE UI hides the interface. Press F1 in a vehicle for all keys.",
-"Drag to rotate, wheel to zoom · color = armor · hover a plate for its thickness",
+"Crew: crew skills · wrench: modifications · shell: ammunition · i: stat card and armour · Test drive",
+"Drag to rotate · wheel to zoom · colour shows armour thickness",
+"Drag to rotate, wheel to zoom · View only hides the interface · F1 in a vehicle shows the controls",
 "Elevation ",
 "Family model: ",
 "Flight physics",
 "Free RP ",
+"Front armor  ",
 "G limits ",
 "Ground · ",
 "Help",
@@ -19269,17 +19592,18 @@
 "Leave battle",
 "Level ",
 "Lineup BR ",
-"Lineup full (5)",
 "Lineup is empty",
-"Locked",
 "Locked · ",
 "Locked · research ",
+"Locked: research the previous vehicle first",
 "MAIN MENU",
 "Matching ",
 "Matchmaking ",
 "Max",
+"Max speed  ",
 "Max speed (AB) ",
 "Max speed (mil) ",
+"Military  ",
 "Model borrowed from ",
 "Model from ",
 "Modifications",
@@ -19295,11 +19619,10 @@
 "Performance",
 "Pick a map",
 "Pick a map above, ",
-"Pick a slot, then press TO BATTLE: you spawn inside it at your base. Lose it and you come back here.",
 "Points ",
 "Preparing ",
 "Press TO BATTLE to queue",
-"RESEARCH opens the tech tree: earn research points in battle, buy researched vehicles with coins, then add them to your lineup (up to 5).",
+"Pylons  ",
 "RP ",
 "RP +",
 "Rank ",
@@ -19309,16 +19632,19 @@
 "Research a vehicle first",
 "Research points this vehicle earns go to the selected modification (or the next one in order); researched mods install automatically. Two per tier unlock the next tier.",
 "Research vehicles",
+"Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
 "Researched",
 "Researching",
 "Researching ",
 "Roof",
 "SHOW INTERFACE",
 "SPECTATE",
-"Select a vehicle to research, buy, add to the lineup or test drive",
+"Select a vehicle for details",
+"Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed.",
 "Settings (codes here)",
 "Slot ",
 "Stall speed ",
+"Stall speed  ",
 "Stand-in model: ",
 "Static margin ",
 "Stats · armor",
@@ -19327,13 +19653,15 @@
 "TO BATTLE",
 "Tech tree",
 "Test drive",
-"The first vehicle is free during preparation; after that deploying costs spawn points (SP) earned in battle. Each vehicle has one backup.",
+"The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
 "Thrust ",
 "Time left ",
 "Top speed ",
+"Top speed  ",
 "Traverse ",
 "Turret traverse ",
 "Used up",
+"Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates.",
 "Voted. ",
 "Wing area ",
 "XP ",
@@ -19341,6 +19669,7 @@
 "family model",
 "fly-by-wire",
 "free RP ",
+"max pen ",
 "mechanical",
 "mechanical + CAS",
 "pen ",
@@ -19372,7 +19701,7 @@
 "Ground vehicle",
 "In battle",
 "Join battle!",
-"Loadout table… (all presets)",
+"Loadout presets…",
 "Mission objective",
 "Nothing to spawn",
 "Spectate",

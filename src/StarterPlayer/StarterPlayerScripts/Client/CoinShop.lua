@@ -146,7 +146,7 @@ function CoinShop.init(G)
     b.MouseLeave:Connect(function() st.Transparency, st.Color = 0.5, RGB(90, 96, 104) end)
     b.MouseButton1Click:Connect(function()
       if not listed() then
-        if G.toast then G.toast(L("这一档还没上架（创作者后台建好开发者产品、把编号填进 Config.CoinPacks）", "This pack isn't on sale yet"), "info") end
+        if G.toast then G.toast(L("暂未上架", "Not available yet"), "info") end
         return
       end
       act("buyCoins", p.key)

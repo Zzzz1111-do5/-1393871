@@ -505,7 +505,7 @@ function LoadoutWin.init(G)
       end
       m.row:SetAttribute("Value", v)
     end
-    note.Text = (cur.D and L("比不挂 · 满内油、1000 米；寄生阻力按 1 千克力 / 平方米 的动压算", "Versus clean · full internal fuel, 1,000 m; drag at 1 kgf/m² dynamic pressure"))
+    note.Text = (cur.D and L("相对无挂载 · 满内油、1000 米", "Relative to clean · full internal fuel, 1000 m"))
       or L("直升机：只算重量和阻力", "Helicopter: weight and drag only")
   end
   local function favKey(r)
@@ -721,7 +721,7 @@ function LoadoutWin.init(G)
     for _, list in ipairs({ airP, gndP, custom }) do for _, e in ipairs(list) do if same(e.load, curL) then found = true end end end
     local shown = 0
     if not found and curL then
-      local e = { kind = "current", load = curL, title = L("当前挂载（整备里改过）", "Current (customised)"), name = "Current" }
+      local e = { kind = "current", load = curL, title = L("当前挂载（已修改）", "Current loadout (modified)"), name = "Current" }
       if inFilter(e) then
         header(L("当前挂载", "Current loadout"), "GroupCur")
         row(e)
@@ -742,7 +742,7 @@ function LoadoutWin.init(G)
     if #custom < 3 and filter == "all" then
       if #custom == 0 then header(L("自定义武器", "Custom"), "GroupCustom") end
       local e = { kind = "new", title = L("＋ 新建自定义方案", "+ New custom preset"), name = "CustomNew",
-        subText = L("复制选中的方案，或者在整备里一个挂点一个挂点配", "Copy the selected preset, or set it up pylon by pylon in the workshop") }
+        subText = L("复制选中的方案，或在整备中逐个挂点配置", "Copy the selected preset, or configure each pylon in the workshop") }
       e.onClick = function() if G.loadoutCreate then G.loadoutCreate() end end
       row(e)
     end
@@ -909,7 +909,7 @@ function LoadoutWin.init(G)
     local slot = nil
     for i = 1, 3 do if not slot and type(sets[tostring(i)]) ~= "table" then slot = i end end
     if not slot then
-      if G.toast then G.toast(L("自定义方案满了（三个）：先在整备里清掉一个", "Custom presets are full (3): clear one in the workshop first"), "info") end
+      if G.toast then G.toast(L("自定义方案已满（3 个）", "Custom presets are full (3)"), "info") end
       return
     end
     local _, _, f = G.treeAirLoad(cur.it)
