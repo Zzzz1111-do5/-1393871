@@ -1371,12 +1371,13 @@ function WtTank.init(G)
   end
 
   ---------------------------------------------------------------- 每帧（VehHud.stepTank 调）
-  local shownT, lastVp, lastBarW = -9, nil, nil
+  local shownT, lastVp, lastBarW, lastMapW = -9, nil, nil, nil
   local function layout()
     local vp = cam.ViewportSize
     local bw = BAR.Size.X.Offset
-    if vp == lastVp and bw == lastBarW then return end
-    lastVp, lastBarW = vp, bw
+    local mbw = G.wtMiniBox and G.wtMiniBox.w or 0   -- 右下角的小地图晚一两帧才挪过来：它来了要重排（不然弹药栏右端伸到它下面）
+    if vp == lastVp and bw == lastBarW and mbw == lastMapW then return end
+    lastVp, lastBarW, lastMapW = vp, bw, mbw
     local ds = math.clamp(vp.Y / 720, 0.8, 2.2)   -- 圆盘半径 = 屏高的 0.148（RB 107 / 720）
     diScale.Scale = ds
     prScale.Scale = math.clamp(vp.Y / 720, 0.85, 2)

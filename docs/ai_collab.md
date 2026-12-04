@@ -1566,6 +1566,36 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十一包：坦克战斗界面、瞄准镜、开镜手感、动能弹掉速照战雷（12-04）**（用户 12-04「资料卡过了 弄ui」「以及各种弹道 全部百分百还原战雷」「ui也要完美还原」）
+  - **依据**：战雷官方维基的 CDK 文档「User-made sighting reticles」（`wiki.warthunder.com/cdk/creation_sight`）：默认瞄准镜的参数表（`thousandth`、`crosshairHorVertSize`、
+    `crosshairDistHorSizeMain / Additional`、`rangefinderVerticalOffset / HorizontalOffset`、`distanceCorrectionPos`、`crosshair_distances`、`crosshair_hor_ranges` ……）
+    和几张官方截图（2017 年 1920 × 1080 的坦克界面、2024 年 2560 × 1440 的瞄准镜设置页）。文档没写的尺寸在截图上按像素量——量法和数都在
+    `ReplicatedStorage/SightDefs.lua` 的 `S.WT`（每个数后面写着是哪个参数 / 截图上多少像素）。数据源还是不能用数据挖掘仓库（见第四十包）。
+  - **瞄准镜**：`SightDefs.FAMILY.wt`（战雷的 Default grid sight），`S.familyOf` 默认都返回它（防空车照旧 `aa`）；`S.style = "real"` 时才走原来按真车分家的
+    那几套（TSh / TPD / 数字火控 / 北约……，`optics.lua` 测试里用）。`GunSight.lua` 的 `drawWt`：横竖线铺满；横刻度按密位（随倍率缩放，写数的 ±3、不写数的 ±2）；
+    距离刻度的位置 / 长短按屏高比例（不随倍率变），纵向按 `Ballistics.superElev` 的真弹道；刻度挤到不足 3 像素时隔格画（`stride`）。
+    测距读数 `GsRange`（中心线右 0.007、上 0.1556 屏高，只写数）、进度条 `GsRfBar`、装定距离 `GsSet`（中心左 0.1、下 0.05 屏高，一直写着）。
+    方位带 `drawTape(P, hdg, wt)`：`SD.tapeSteps(pxDeg, H)` 定几度一格，带子上每一项记在 `tape.items`，带子挪了才按离中心多远改透明度。
+  - **暗角**：挪到单独的 ScreenGui `SightVig`（DisplayOrder −1，垫在主界面 Main 下面），跟着 `sightFrame.Visible` 开关；`WtTank` 的 DisplayOrder 5 → 6。
+    找暗角零件的测试改成看 `PlayerGui.SightVig.Vig`。
+  - **倍率 → 视场**：`SightDefs.fovOf(mag)` = 水平 73° ÷ 倍率（16:9）折成竖直视场；`Drive.lua` 的 `zoomList` / `ZOOMS0` 用它（原来 70 / 倍率）。
+  - **开镜手感（Drive.lua，都在 `SDm.style ~= "real"` 分支里）**：
+    - 镜里 `cam.CFrame = lookAt(eye, eye + glos)`（glos = 炮管去掉超高角）；鼠标方向 `st.sightWant` 最多离 glos 视场半高的 0.85；`info.markPt` 给鼠标方向、
+      `info.markMouse = true`，`GunSight` 画小圈（复用防空镜的 `AaMouse`）。瞄准点 `st.aimPt` 放在鼠标方向上 `max(装定距离, 2000 米)`（只管方向）。
+    - `aimTurret`：超高角 = `BAL.superElev(弹, 装定距离)`，装定距离 = `f.R`（测距 / 手拨）或调整页调过的 `f.bsR`，都没有就是 0——不再按瞄准点的几何距离算。
+      `bsRange` 默认返回 0；自动提前量关掉。
+    - `gunImpact`（车外小十字、穿深指示用的那条射线）：`seOf` 固定用 `st.fcsSE`——标记 = 瞄准线直着打到的地方。
+    - 靠「瞄哪打哪」的测试要先装定距离：`C.driveRange(米)` 或 `C.driveLase()`（见 `wtreal.lua` 的 `fireAt`）。
+  - **界面布局**：`TankHud.tankBox`（小地图右下、边长屏高 0.3、`G.miniFixed = true`、`G.wtMiniBox = { w, m }`）；`Hud.lua` 小地图在 `G.miniFixed` 时以战区中心为中心、
+    半边 = `G.mapSpan / 2`，自己的「▲」按位置摆，`WtGrid`（图内的数字 / 字母，只有字）；地图根上的 10 × 10 网格线是 `WtComms` 画的（每格小字删了、
+    MapUI 自己的 8 × 8 网格收起），`G.gridRef` 改成「字母行 + 数字列」（同 `G.mapGridRef`）。
+    `WtTank.lua`：`DI`（`WtDamageInd`）改成圆盘（`RB = 107` × 屏高 / 720），`sch.Rotation` = 车头相对镜头的角度、小人反着转回来；乘员数 `CrewCount`；
+    提示 / 抢修进度 / 待发弹架在 `Tips`；左上角 `WtParams`（档位 / 转速 / 速度 / 稳定器：转速按 `st.rpmP`，怠速 / 最高转速按是不是燃气轮机，估）。
+    `WtBattle.lua`：`feedLayout()`——有 `G.wtMiniBox` 时击毁记录挂在小地图上方（`feedSlot(i)` 从下往上排），没有照旧在左边。
+  - **动能弹掉速**：`tools/wt/modtrees.py` 的 `drag_fit`（文件里有推导）→ `WtShells.lua` 每种动能弹多一个 `k`（`kEst`：钢弹体长杆 / 弹带里的弹）；
+    `Ballistics.lua` 并表时 `r.k` 盖掉手写 / 模板的 `k`。破甲弹、榴弹没有（反推不出来）。
+  - **修了的测试**：`tankfcs.lua` ④ 一直不过的原因是第一发把靶车打毁了、后面打的是残骸——换一辆新靶车、按命中次数认；`overpressure.lua`、`optics.lua`、
+    `gunsight.lua`、`aascope.lua`、`wtreal.lua` 跟着这一包的改动更新。
 - **B 第四十包：每辆车自己的改装科技树 + 每辆车的弹药照战雷（12-04）**（用户 12-04「每一个坦克的改造都开一个科技树 且要有合载具科技树一样的风格」
   「我需要完美还原 完美还原 百分百还原 这是硬要求」「机制还原是基础 ui还原是最重要的」）
   - **数据从哪来**：战雷官方维基每辆车的页面（`tools/wt/wikiunits.py`：这一包加了每门炮每种弹的资料卡、弹带、原厂 / 满改两套数、研发和购买价）→ `tools/wt/units.json`（72 辆）；

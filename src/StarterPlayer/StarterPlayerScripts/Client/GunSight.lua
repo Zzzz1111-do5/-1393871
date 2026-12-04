@@ -245,10 +245,27 @@ function GunSight.new(G, sightFrame, gui)
   tapeClip.ClipsDescendants = true
   tapeClip.AnchorPoint = V2(0.5, 0.5)
   tapeClip.ZIndex = 7
-  tapeClip.Parent = root
+  tapeClip.Visible = false
+  -- 12-04：方位带放在 Drive 的界面层上（不在瞄准镜的框里）——战雷车外也一直有这条带子（o.tape3），镜里照旧（o.step）；
+  --   哪边都没调（望远镜、下车）0.25 秒后自己收起
+  tapeClip.Parent = gui
   local HC = canvas(tapeClip, "Tape", 7)     -- 带子（名字、子零件跟原来一样：L 线、T 字）
   HC.root.AnchorPoint = V2(0.5, 0.5)
-  local MC = canvas(root, "TapeMark", 7)     -- 中间那个 ^（不跟着挪）
+  local MC = canvas(gui, "TapeMark", 7)     -- 中间那个 ^（不跟着挪）
+  MC.root.Visible = false
+  local tapeOn, tapeT = false, 0
+  local function tapeShow(on)
+    if on then tapeT = os.clock() end
+    if tapeOn ~= on then
+      tapeOn = on
+      tapeClip.Visible, MC.root.Visible = on, on
+    end
+  end
+  if G.frameConn then
+    G.frameConn("GsTape", function()
+      if tapeOn and os.clock() - tapeT > 0.25 then tapeShow(false) end
+    end)
+  end
   -- 镜下读数（数字火控）
   local function lbl(name, size, z)
     local t = Instance.new("TextLabel")
@@ -599,16 +616,16 @@ function GunSight.new(G, sightFrame, gui)
   -- 顶上方位刻度：镜头朝向（度），刻度跟着视场——一度多少像素和画面上一样
   local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
   local tape = { vx = nil, vy = nil, px = nil, col = nil, tr = nil, base = 0, xo = nil }
-  local function drawTape(P, hdg, wt)
+  local function drawTape(P, hdg, wt, tp)   -- tp：车外（第三人称）那条——位置高一点、白字带描边
     local s = math.clamp(P.vp.Y / 720, 0.8, 1.6)
-    local y = -P.hh + 128 * s   -- 顶上是比分条（Hud，到 82）和目标那行字（到 108）：刻度放在它们下面
+    local y = -P.hh + (tp and 112 or 128) * s   -- 顶上是比分条（Hud，到 82）：刻度放在它下面（车外再往上一点，让开下面的嘉奖条）
     local half = P.hw * 0.34
     if wt then half = P.vp.Y * SD.WT.tape.fade end   -- 战雷：窄窄一段，离中心越远越淡（下面每帧算）
     local pxDeg = P.F * math.rad(1)
     local d = ((hdg - tape.base + 540) % 360) - 180   -- 镜头离带子中间多少度
     if tape.vx ~= P.vp.X or tape.vy ~= P.vp.Y or math.abs((tape.px or 0) - pxDeg) > 1e-3 or tape.col ~= HC.col or tape.tr ~= HC.tr
-      or math.abs(d) * pxDeg > half then
-      tape.vx, tape.vy, tape.px, tape.col, tape.tr = P.vp.X, P.vp.Y, pxDeg, HC.col, HC.tr
+      or tape.tp ~= tp or tape.wt ~= wt or math.abs(d) * pxDeg > half then
+      tape.vx, tape.vy, tape.px, tape.col, tape.tr, tape.tp, tape.wt = P.vp.X, P.vp.Y, pxDeg, HC.col, HC.tr, tp, wt
       tape.base, d, tape.xo = hdg, 0, nil
       local H = math.floor(34 * s + 0.5)
       local yc = y - 2 * s   -- 框的中线：字在上、刻度在下
@@ -629,6 +646,7 @@ function GunSight.new(G, sightFrame, gui)
           local ln = HC.line(x, ty, x, ty + (big and 8 or 4) * s, 1)
           local tx = nil
           if big then tx = HC.text(x, ty - 8 * s, (not wt and CARD[aa]) or tostring(aa), 13) end
+          if tx then tx.TextStrokeTransparency = tp and 0.5 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
           if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
         end
         a += minor
@@ -649,8 +667,15 @@ function GunSight.new(G, sightFrame, gui)
           local u = math.abs(it.x + xo) / half
           if u < 1.15 then
             local tr = base + (1 - base) * math.clamp(u, 0, 1) ^ 1.6
-            if it.l.BackgroundTransparency ~= tr then it.l.BackgroundTransparency = tr end
-            if it.t and it.t.TextTransparency ~= tr then it.t.TextTransparency = tr end
+            tr = math.floor(tr * 16 + 0.5) / 16   -- 十六档：转镜头时大多数刻度这一帧不用写
+            if it.tr ~= tr then
+              it.tr = tr
+              it.l.BackgroundTransparency = tr
+              if it.t then
+                it.t.TextTransparency = tr
+                if tp then it.t.TextStrokeTransparency = 0.5 + 0.5 * tr end
+              end
+            end
           end
         end
       end
@@ -739,7 +764,12 @@ function GunSight.new(G, sightFrame, gui)
     end
     DC.finish()
     -- 方位刻度
-    drawTape(P, SD.heading(info.yaw or 0), fam.wt == true)
+    do   -- 镜里的方位带：颜色跟分划（防空镜是绿的）
+      local tc = (fam.aa and AA_GREEN) or cur.col
+      HC.col, HC.tr, MC.col, MC.tr = tc, cur.tr, tc, cur.tr
+      tapeShow(true)
+      drawTape(P, SD.heading(info.yaw or 0), fam.wt == true, false)
+    end
     -- 数字读数（数字火控、TPD-K1 一类有激光的）：镜下一行
     local digital = fam.digital == true or (fam.digital == "lrf" and info.lrf)
     local s = math.clamp(P.vp.Y / 720, 0.8, 1.6)
@@ -833,6 +863,15 @@ function GunSight.new(G, sightFrame, gui)
     else
       setT.Visible = false
     end
+  end
+
+  -- 车外（第三人称）的方位带（12-04 照战雷：顶上比分条下面一直有一条，镜头朝哪边哪边在中间）；Drive 每帧调，yaw 镜头偏航
+  local TP_COL = RGB(240, 242, 244)
+  function o.tape3(yaw)
+    local P = geom(cam.FieldOfView, 6000)
+    HC.col, HC.tr, MC.col, MC.tr = TP_COL, 0.08, TP_COL, 0.08
+    tapeShow(true)
+    drawTape(P, SD.heading(yaw or 0), true, true)
   end
 
   function o.reset(on)   -- 进镜 / 出镜（Drive setSight）：下次进镜从头画；进镜对焦、出镜撤掉模糊

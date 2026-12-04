@@ -206,7 +206,8 @@ B.GUN = {
 -- 用户 12-04「每一个坦克的改造都开一个科技树」「机制还原是基础」：每辆车的每门炮打哪几种弹、哪几种原厂就有、哪几种要研究，照战雷那辆车的弹药表
 --   （WtShells.lua：tools/wt/modtrees.py 从战雷官方维基的车型页生成）。上面 B.GUN 是老的「按炮」的表：没有对应战雷车型的、老模式里的车接着用它；
 --   有对应车型的看 B.gunList(wid, 车 id)。弹的初速、名字、弹种照战雷资料卡盖到 B.AMMO 上；表里原来没有的弹按弹种的模板补一份
---   （阻力系数、对各类目标的伤害倍数战雷没有公开对应的数：估，照同类弹）。
+--   （对各类目标的伤害倍数战雷没有公开对应的数：估，照同类弹。阻力系数：动能弹 12-04 起从战雷的穿深表反推——WtShells 的 k；
+--     破甲弹、榴弹反推不出来，还是照同类弹估）。
 local WS = require(game:GetService("ReplicatedStorage"):WaitForChild("WtShells"))
 B.WS = WS
 B.GUN0 = table.clone(B.GUN)   -- 手写的那张（tools/wt/dump_ours.lua 导出对照用）
@@ -272,7 +273,7 @@ for key, r in pairs(WS.A) do
     if not a then   -- 弹带：初速、阻力照带里第一发（火控按它算超高角）
       local f = WS.A[r.belt[1]]
       local fr = f and beltRound(f) or {}
-      B.AMMO[key] = { cls = "belt", name = r.n, belt = r.belt, v0 = (f and f.v) or 1000, k = fr.k or 3.0e-4, bs = fr.bs or 1000, tr = true, wt = r }
+      B.AMMO[key] = { cls = "belt", name = r.n, belt = r.belt, v0 = (f and f.v) or 1000, k = (f and f.k) or fr.k or 3.0e-4, bs = fr.bs or 1000, tr = true, wt = r }
     else
       a.wt = r   -- 原来就有的弹带（BMPT 的 2A42）：带上战雷那条弹带的数（电脑挑弹、界面上的穿深用）
     end
@@ -280,6 +281,7 @@ for key, r in pairs(WS.A) do
     if not a then
       local t = beltRound(r)
       t.name, t.sym, t.v0, t.wt = r.ty, r.ty, r.v or 1000, r
+      if r.k then t.k = r.k end   -- 掉速：从战雷那条弹带的穿深表反推的（WtShells 的 k，12-04）
       B.AMMO[key] = t
     end
   else
@@ -292,6 +294,9 @@ for key, r in pairs(WS.A) do
         if r.rng then a.range = r.rng * 1000 end
       end
       if T then a.kind = a.kind or ((a.cls == "mpat" or a.cls == "can") and a.cls or T.kind) end
+      -- 12-04（用户「以及各种弹道 全部百分百还原战雷」）：掉速系数照战雷——从这发弹资料卡上六个距离的穿深反推的（WtShells 的 k，
+      --   tools/wt/modtrees.py drag_fit）；破甲弹 / 榴弹反推不出来（穿深不随距离变），照旧用上面手写的 / 模板的
+      if r.k then a.k = r.k end
       a.wt = r
     elseif T then
       local t = table.clone(T)
@@ -308,6 +313,7 @@ for key, r in pairs(WS.A) do
         t.splash = (r.cal >= 150 and 1.8) or (r.cal >= 120 and 1.6) or (r.cal >= 100 and 1.5) or (r.cal >= 85 and 1.4) or (r.cal >= 70 and 1.2) or T.splash
         if T.kind == "hesh" then t.splash = 1.3 end
       end
+      if r.k then t.k = r.k end
       t.wt = r
       B.AMMO[key] = t
     end

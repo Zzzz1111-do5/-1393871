@@ -303,7 +303,7 @@ function WtBattle.init(G)
   --   服务器 WtMatch.lua 车被打掉时发 { op = "wtFeed", k 打的人, kt 他那队, kv 他开的车, v 车里的人, vt 那队, vv 那辆车, air 打下来的是飞机, why 殉爆 / 起火 / 超压 }；
   --   我方蓝、敌方红；最多 7 行，8 秒后淡掉；自己相关的那行底色亮一点
   --   12-04（照战雷的坦克界面，用户「弄ui」）：开坦克时这一栏在右下角小地图的正上方、字靠右、新的在最下面（贴着小地图）往上顶，
-  --   不垫底色（字自带描边）；自己相关的那行垫一道很淡的底。别的时候（飞机、没上车）照旧在左边
+  --   不垫底色（字自带描边）。别的时候（飞机、没上车）照旧在左边
   local FEED_N = 7
   local feedBox = frame(gui, UD2(0, 460, 0, FEED_N * 22), UD2(0, 16, 0.36, 0), INK, 1)
   feedBox.Name = "WtKillFeed"
@@ -373,7 +373,7 @@ function WtBattle.init(G)
         local a = math.clamp((t - e.t - 7.5) / 1.5, 0, 1)
         if R.a ~= a then R.a = a R.l.TextTransparency = a end
         local bt = (e.mine and 0.35 or 0.6) + a * 0.4
-        if feedRight then bt = e.mine and (0.72 + a * 0.28) or 1 end   -- 小地图上方那种：不垫底色（自己相关的垫一道淡的）
+        if feedRight then bt = 1 end   -- 小地图上方那种：不垫底色（字自带描边，同战雷的战斗日志）
         if R.bt ~= bt then R.bt = bt R.f.BackgroundTransparency = bt end
       end
     end

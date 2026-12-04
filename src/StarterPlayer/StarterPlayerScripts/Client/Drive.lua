@@ -3114,6 +3114,11 @@ function Drive.init(G)
     local sp, on = cam:WorldToViewportPoint(gp)
     gunMark.Visible = on and not st.sight and not st.binoc and not G.vehHudOn and not inside
     gunMark.Position = UDim2.fromOffset(sp.X, sp.Y)
+    -- 车外的方位带（战雷：顶上一直有）：只在战雷式的坦克界面开着时画
+    if not st.sight and not st.binoc and not inside and not st.arty and d.turret and G.wtTankShown and G.wtTankShown() then
+      local lv = cam.CFrame.LookVector
+      GS.tape3(math.atan2(-lv.X, -lv.Z))
+    end
     cross.Visible = not st.sight and not st.binoc and not G.vehHudOn and not inside
     -- 车翻了：画面上方挂着「车翻了」+ 怎么办（战雷式：按住 H 回机库，Hud.lua；能下车的模式：按 F 下车）
     flipNote.Visible = st.flip ~= nil
