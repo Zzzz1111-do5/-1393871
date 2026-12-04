@@ -1416,6 +1416,22 @@ function Drive.init(G)
     end
     if G.interiorEngineOff then thr = 0 end   -- 驾驶员显示器上按了熄火（Interior.lua）：再按起动才走得了
     if G.wtHold and G.wtHold() then thr, str = 0, 0 end   -- 准备阶段在出发点等开战（用户 11-28 晚，WtBattle.lua 倒计时）：开不了
+    -- 手控导弹在飞（12-04 照战雷：9M14、红箭-73 是手控的；服务器 Armor.lua G.atgmStep 每 0.3 秒把车上的 Mclos 序号加一）：
+    --   W / S / A / D 交给导弹（上 / 下 / 左 / 右），车停住；序号 0.9 秒没变 = 导弹炸了 / 飞到头了，按键还给车
+    do
+      local seq = st.em and st.em:GetAttribute("Mclos")
+      if not st.mclosInit then   -- 刚上车：车上留着以前的序号不算
+        st.mclosInit, st.mclosSeq = true, seq
+      elseif seq ~= st.mclosSeq then
+        st.mclosSeq, st.mclosAt = seq, os.clock()
+      end
+      if st.mclosAt and os.clock() - st.mclosAt < 0.9 then
+        st.mc = { str, thr }
+        thr, str = 0, 0
+      else
+        st.mc = nil
+      end
+    end
     -- 没有炮塔的车（SU-100 这类，VehDefs turret.arc）：自己不打方向、瞄的地方在炮的射界外面——车体自己转过去对准（同战雷歼击车），
     --   超出 6° 以上满舵；按住 A / D 照常自己转
     if str == 0 and st.arcPull and st.arcPull ~= 0 and d.turret and (d.turret.arc or st.travDead) then
@@ -3105,7 +3121,8 @@ function Drive.init(G)
     st.sendT -= dt
     if st.sendT <= 0 and not st.locked then
       st.sendT = (st.flip and st.flip.down) and 0.5 or (1 / 15)   -- 翻完侧躺着不动了：半秒报一次就够
-      G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil })
+      G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil,
+        mc = st.mc })   -- mc：手控导弹的操纵量（没有在飞的手控导弹是 nil）
     end
     -- 炮现在指着哪（追尾镜头里画一个黄十字）
     local base = st.root * CF(0, -d.H / 2, 0)

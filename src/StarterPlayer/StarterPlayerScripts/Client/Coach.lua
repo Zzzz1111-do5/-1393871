@@ -611,6 +611,9 @@ function Coach.init(G)
     local list, dim = nil, false
     local d = G.drive
     local hidden = mobile or not hudOn or panelOpen or G.scopeOn or (d and (d.sight or d.eo)) or mwt
+    -- 12-04（用户「文字太尴尬了」「ui也要完美还原」）：战雷的战斗界面上没有按键提示——从机库出的车 / 飞机 / 直升机屏幕上不挂这一行
+    --   （G.coachKeys = true 才挂；按 F1 照样看全部按键）
+    if G.coachKeys ~= true and G.hangarActive and G.hangarActive() and mode ~= "inf" then hidden = true end
     if not hidden and mode then
       if mode == "inf" then
         local od = G.objDist and G.objDist()

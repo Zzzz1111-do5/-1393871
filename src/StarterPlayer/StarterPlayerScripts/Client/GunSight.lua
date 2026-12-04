@@ -642,10 +642,13 @@ function GunSight.new(G, sightFrame, gui)
         local x = (a - hdg) * pxDeg
         if x >= -span then
           local aa = a % 360
-          local big = (aa % major) == 0
+          local big = math.abs(aa / major - math.floor(aa / major + 0.5)) < 1e-6   -- 小刻度可能是 2.5°：不能用 % 判整除
           local ln = HC.line(x, ty, x, ty + (big and 8 or 4) * s, 1)
           local tx = nil
-          if big then tx = HC.text(x, ty - 8 * s, (not wt and CARD[aa]) or tostring(aa), 13) end
+          if big then
+            local ai = math.floor(aa + 0.5) % 360
+            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
+          end
           if tx then tx.TextStrokeTransparency = tp and 0.5 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
           if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
         end
@@ -666,7 +669,7 @@ function GunSight.new(G, sightFrame, gui)
         for _, it in ipairs(tape.items) do
           local u = math.abs(it.x + xo) / half
           if u < 1.15 then
-            local tr = base + (1 - base) * math.clamp(u, 0, 1) ^ 1.6
+            local tr = base + (1 - base) * math.clamp((u - 0.85) / 0.15, 0, 1)   -- 中间一大段清楚，最外一成半淡出
             tr = math.floor(tr * 16 + 0.5) / 16   -- 十六档：转镜头时大多数刻度这一帧不用写
             if it.tr ~= tr then
               it.tr = tr

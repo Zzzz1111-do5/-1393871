@@ -299,13 +299,13 @@ function WtTank.init(G)
   local AW, AH, TW = 96, 60, 60      -- 弹种 / 机枪格、工具格（按 1080p 的像素，整排再按屏幕高缩放，layout）
   local GAP, GRP = 4, 10             -- 格间距；组之间各空 10 像素、中间一道 1 像素的线
   local PLATE = 22                   -- 名牌那一行
+  local TAB = 15                     -- 键位牌：格子上面一条（12-04 照战雷的动作栏：键位在格子上方的小牌子里、发数在格子右下）
   local IMG_Y, IMG_H = 10, 40        -- 图区：x 0～92（工具格 2～58）、y 10～50（弹轴压在 y 30）
-  local KEY = 12                     -- 键位框
   local COND_F = (TH.F and TH.F.cond) or MED
   local SZ = TH.S or { tiny = 12, small = 13, body = 15 }
   local MUTE, FAINT = TH.C.MUTE, TH.C.FAINT
   local ICON = TH.C.TEXT
-  local BAR = frame(gui, UD2(0, 0, 0, AH + PLATE), UD2(0.5, 0, 1, -16), WHITE, 1, V2(0.5, 1))
+  local BAR = frame(gui, UD2(0, 0, 0, AH + TAB + PLATE), UD2(0.5, 0, 1, -16), WHITE, 1, V2(0.5, 1))
   BAR.Name = "WtAmmoBar"
   local barScale = Instance.new("UIScale")
   barScale.Parent = BAR
@@ -500,24 +500,30 @@ function WtTank.init(G)
     s.mask.Name = "Cooldown"
     s.mask.ZIndex = 3
     s.mask.Visible = false
-    s.keyBox = frame(s.f, UD2(0, KEY, 0, KEY), UD2(0, 4, 0, 4), WHITE, 1)
+    -- 12-04 照战雷的动作栏（官方文档的坦克界面截图；我们飞机那一排动作栏本来就是这样）：
+    --   键位在格子上面的一条小牌子里（跟格子等宽、键位居中），发数在格子右下角，冷却秒数在格子正中。
+    --   牌子挂在 BAR 上（格子自己裁剪子零件），位置在排格子时跟着格子摆
+    s.keyBox = frame(BAR, UD2(0, AW, 0, TAB), UD2(0, 0, 1, -AH - 1), TH.C.PANEL, 0.35, V2(0, 1))
+    s.keyBox.Name = "KeyTab" .. i
     s.keyBox.ZIndex = 4
-    s.keyS = stroke(s.keyBox, MUTE, 1, 0)
+    s.keyS = stroke(s.keyBox, WHITE, 1, 0.85)
     s.key = label(s.keyBox, "", UD2(1, 0, 1, 0), nil, SZ.tiny, MUTE, MONO_F)
+    s.key.Name = "Key"
     s.key.ZIndex = 4
-    s.rdy = round(frame(s.f, UD2(0, 4, 0, 4), UD2(0, 4 + KEY + 4, 0, 4 + KEY / 2), WHITE, 0, V2(0, 0.5)))   -- 装好了：键位框右边一个白点
+    s.rdy = round(frame(s.f, UD2(0, 4, 0, 4), UD2(0, 6, 0, 7), WHITE, 0, V2(0, 0.5)))   -- 装好了：格子左上角一个白点
     s.rdy.Name = "Ready"
     s.rdy.ZIndex = 4
     s.rdy.Visible = false
-    s.nBg = frame(s.f, UD2(0, 28, 0, 16), UD2(1, -3, 0, 2), WHITE, 1, V2(1, 0))   -- 补给：发数后面白闪一下
+    s.nBg = frame(s.f, UD2(0, 28, 0, 16), UD2(1, -3, 1, -3), WHITE, 1, V2(1, 1))   -- 补给：发数后面白闪一下
     s.nBg.ZIndex = 4
-    s.n = label(s.f, "", UD2(0, 46, 0, 16), UD2(1, -6, 0, 2), SZ.body, WHITE, MONO_F, V2(1, 0), RIGHT)
+    s.n = label(s.f, "", UD2(0, 46, 0, 16), UD2(1, -5, 1, -3), SZ.body, WHITE, MONO_F, V2(1, 1), RIGHT)
+    s.n.Name = "Count"
     s.n.ZIndex = 5
     s.tag = label(s.f, "", UD2(1, -10, 0, 13), UD2(0, 6, 1, -4), SZ.tiny, TH.C.TEXT, COND_F, V2(0, 1), LEFT)   -- 弹种短名（每格都写，选中的白）
     s.tag.Name = "Tag"
     s.tag.ZIndex = 4
     s.tag.Visible = false
-    s.tm = label(s.f, "", UD2(0, 40, 0, 13), UD2(1, -6, 1, -4), SZ.tiny, MUTE, MONO_F, V2(1, 1), RIGHT)   -- 冷却秒数
+    s.tm = label(s.f, "", UD2(0, 46, 0, 16), UD2(0.5, 0, 0.5, 0), SZ.body, WHITE, MONO_F, V2(0.5, 0.5))   -- 冷却秒数：格子正中
     s.tm.Name = "Secs"
     s.tm.ZIndex = 4
     s.line = frame(s.f, UD2(1, 0, 0, 2), UD2(0, 0, 1, 0), WHITE, 0.85, V2(0, 1))   -- 底边：装填 / 维修的进度条（平时不画）
@@ -624,6 +630,7 @@ function WtTank.init(G)
     for i, s in ipairs(slots) do
       local sd = slotDef[i]
       s.f.Visible = sd ~= nil
+      s.keyBox.Visible = sd ~= nil
       if sd then
         local grp = (sd.k == "am") and 1 or ((sd.k == "w") and 2 or ((sd.k == "fn") and 4 or 3))
         local wide = grp == 1 or grp == 2   -- 弹种 / 武器宽格；工具、功能窄格
@@ -642,15 +649,12 @@ function WtTank.init(G)
         s.lastN = nil
         -- 机枪那格写「空格」（11-27 起按住空格打机枪；数字键照样能把它选成左键的武器）
         s.key.Text = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
-        local kw = 4.5   -- 键位框跟着字宽：等宽 12 号一个英文字母约 7.5 像素、中文约 12.5（一个数字 12 × 12）
-        for _, cp in utf8.codes(s.key.Text) do kw += (cp < 128) and 7.5 or 12.5 end
-        kw = math.max(KEY, math.ceil(kw))
-        s.keyBox.Size = UD2(0, kw, 0, KEY)
-        s.rdy.Position = UD2(0, 4 + kw + 4, 0, 4 + KEY / 2)
         s.tag.Text = sd.tag or ""
         local sw = wide and AW or TW
         s.f.Size = UD2(0, sw, 0, AH)
         s.f.Position = UD2(0, x, 1, 0)
+        s.keyBox.Size = UD2(0, sw, 0, TAB)   -- 键位牌：格子正上方、等宽
+        s.keyBox.Position = UD2(0, x, 1, -AH - 1)
         -- 图片区：弹种 / 机枪格 x 0～92、工具格 x 2～58，都是 y 10～50（弹轴压在 y 30）
         s.img.Size = wide and UD2(0, 92, 0, IMG_H) or UD2(0, 56, 0, IMG_H)
         s.img.Position = UD2(0, wide and 0 or 2, 0, IMG_Y)
@@ -662,7 +666,7 @@ function WtTank.init(G)
     end
     for k = nDiv + 1, #dividers do dividers[k].Visible = false end
     local w = math.max(0, x - GAP)
-    BAR.Size = UD2(0, w, 0, AH + PLATE)
+    BAR.Size = UD2(0, w, 0, AH + TAB + PLATE)
     loadTxt.Position = UD2(0, (loadX > 0) and loadX or w, 0, 0)
     return slotDef
   end
@@ -1009,7 +1013,7 @@ function WtTank.init(G)
         put(c, "maskS", s.mask, "Size", UD2(1, 0, 1 - math.floor(math.clamp(fillK or 0, 0, 1) * 200 + 0.5) / 200, 0))
         put(c, "maskT", s.mask, "BackgroundTransparency", A(0.3))
       end
-      -- 右上：发数（白；剩两成琥珀；0 红）；主炮坏了发数照写、变暗（FAINT、透明 0.4）——「主炮损坏」只在名牌右边写一次
+      -- 右下：发数（白；剩两成琥珀；0 红）；主炮坏了发数照写、变暗（FAINT、透明 0.4）——「主炮损坏」只在名牌右边写一次
       --   （11-27 美术审查第二轮：原来 5 个弹种格都换成红字「损坏」，加上左下损伤图、「按 Y 维修」，同一件事说了 5 遍）
       local nDim = dmg and sd.k == "am"
       put(c, "nTx", s.n, "Text", cnt)
@@ -1018,19 +1022,20 @@ function WtTank.init(G)
       put(c, "nS", s.n, "TextStrokeTransparency", A(0.45))
       local nf = t - s.nFlashT < 0.08
       put(c, "nBg", s.nBg, "BackgroundTransparency", nf and A(0.55) or 1)
-      -- 左上键位框（主炮坏了变暗）；装好了键位框右边一个白点（选中、装好、有弹、炮能打）
+      -- 格子上面的键位牌（主炮坏了变暗）；装好了格子左上角一个白点（选中、装好、有弹、炮能打）
       local keyDim = dmg and sd.k == "am"
       local keyCol = keyDim and FAINT or (sel and TH.C.TEXT or MUTE)
       put(c, "kCol", s.key, "TextColor3", keyCol)
-      put(c, "kSCol", s.keyS, "Color", keyCol)
       put(c, "kT", s.key, "TextTransparency", A(keyDim and 0.4 or 0))
       put(c, "kS", s.key, "TextStrokeTransparency", A(0.45))
-      put(c, "kST", s.keyS, "Transparency", A(keyDim and 0.5 or 0))
+      put(c, "kbT", s.keyBox, "BackgroundTransparency", A(0.35))   -- 键位牌：同格子的底色，选中的那格描边跟着亮
+      put(c, "kSCol", s.keyS, "Color", stCol)
+      put(c, "kST", s.keyS, "Transparency", A(stTr))
       local ready = sel and (sd.k == "am" or sd.k == "w") and not reloading and not empty and gunOk
       put(c, "rdyV", s.rdy, "Visible", ready)
       if ready then put(c, "rdyT", s.rdy, "BackgroundTransparency", A(0)) end
       -- 左下类型：每一格都写（用户 11-28「目前局内我分辨不出来弹种」：原来只写选中那格，别的格子只有图，几种弹的图看着差不多）——
-      --   选中那格白字，别的灰字；主炮坏了跟发数一样变暗。右下：冷却秒数
+      --   选中那格白字，别的灰字；主炮坏了跟发数一样变暗。正中：冷却秒数
       local tagOn = s.tag.Text ~= "" and (sel or sd.k == "am" or sd.k == "w" or sd.k == "fn")
       put(c, "tagV", s.tag, "Visible", tagOn)
       if tagOn then

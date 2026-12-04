@@ -337,6 +337,9 @@ end
 
 -- clean=1：截图前收起新手三步卡、开局的作战简报（只为了截图好看）
 if TEST_ARGS:find("clean=1", 1, true) then
+  -- 正式服是战雷式（Config.Wt.noInfantry）：屏幕上不挂按键提示那一行（Coach.lua）；老测试默认当步兵出生，截图前切回正式服的样子
+  T.C.forceInfantry = nil
+  R.run(0.4)
   for _, d in ipairs(me.PlayerGui:GetDescendants()) do
     if d.Name == "CoachCard" or d.Name == "OperationBrief" then d.Visible = false end
   end

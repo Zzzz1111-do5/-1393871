@@ -94,7 +94,7 @@ S.WT = {
   corr = { x = -0.1, y = 0.05 }, -- 装定距离的读数（distanceCorrectionPos -0.1, -0.05：中心左边 0.1、下面 0.05 屏高）
   lineW = 1.3,                   -- 线宽：屏高 1080 时 1 像素、1440 时 2 像素（lineSizeMult 1）
   rmax = 6000,                   -- 距离刻度画到多远（米；截图上一直排到屏幕底，估）
-  tape = { fade = 0.185, lab = 0.1 },   -- 顶上方位带：离中心 0.185 屏高淡没（文档 2017 年的图）；字之间至少 0.1 屏高（那两张图都是每 2° 一个数）
+  tape = { fade = 0.23, lab = 0.06 },   -- 顶上方位带：两头各 0.23 屏高（「Airborne radars」那张 1920 × 1080 的图上带子宽 ±250 像素；最外一成半淡出）；字之间至少 0.06 屏高
 }
 
 -- 倍率 → 镜头的视场（竖直方向，度）。战雷：水平视场 ≈ 73° ÷ 倍率（16:9；官方文档那几张截图量的——T-55A 3.5 倍每密位 5.47 像素（屏高 1080）
@@ -190,16 +190,14 @@ end
 --   H：屏幕高（给了就按战雷的方位带排：字之间至少 0.1 屏高，放大的瞄准镜里每 2° 一个数、每 1° 一根刻度）
 function S.tapeSteps(pxPerDeg, H)
   if H then
-    local minor, major = 1, 2
-    for _, s in ipairs({ 1, 5, 10, 15, 30 }) do
-      minor = s
-      if s * pxPerDeg >= H * 0.03 then break end
-    end
+    -- 官方截图两种情况都对得上的规则：写数的间隔从 2 / 5 / 10 / 15 / 30 / 45 / 90 度里挑第一个「字之间 ≥ 0.06 屏高」的，小刻度是它的一半
+    --   （飞机第三人称：每度 0.0148 屏高 → 每 5° 写数、2.5° 一根小刻度；坦克 3.5 倍瞄准镜：每度 0.0815 屏高 → 每 2° 写数、1° 一根小刻度）
+    local major = 90
     for _, s in ipairs({ 2, 5, 10, 15, 30, 45, 90 }) do
       major = s
-      if s >= minor and s % minor == 0 and s * pxPerDeg >= H * S.WT.tape.lab then break end
+      if s * pxPerDeg >= H * S.WT.tape.lab then break end
     end
-    return minor, major
+    return major / 2, major
   end
   local minor, major = 1, 5
   for _, s in ipairs({ 1, 2, 5, 10, 15, 30 }) do

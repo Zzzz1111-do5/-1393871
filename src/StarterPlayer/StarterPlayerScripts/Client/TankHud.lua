@@ -210,7 +210,7 @@ function TankHud.init(G)
     s.Color, s.Thickness, s.Transparency = TH.C.TEXT, 1.4, 0.35   -- 小地图的框是导航用的：中性白（统一外观，平显绿只给瞄准、飞行符号）
     s.Parent = edge
     ringStroke = s
-    for _, b in ipairs({ { 0, "0" }, { 90, "90" }, { 180, "180" }, { 270, "270" } }) do
+    for _, b in ipairs({ { 0, "N" }, { 90, "E" }, { 180, "S" }, { 270, "W" } }) do   -- 12-04 照战雷飞行界面的官方截图：字母（原来写 0 / 90 / 180 / 270）
       local a = math.rad(b[1])
       table.insert(ringLabs, label(ring, b[2], UDim2.fromOffset(30, 12), UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10)), 9, TH.C.MUTE, MONO, V2(0.5, 0.5)))
     end

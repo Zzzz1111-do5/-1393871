@@ -25,6 +25,17 @@ function WtBattle.init(G)
   local WHITE, MUTE, INK = TH.C.TEXT, TH.C.MUTE, TH.C.INK
   local GOOD, BAD, GOLD = TH.C.GOOD, TH.C.BAD, TH.C.WARN
 
+  -- 聊天窗（12-04）：Roblox 自带的默认在左上角——那里现在是档位 / 转速 / 速度（坦克）、飞行参数表（飞机）。
+  --   战雷的聊天记录在屏幕左边中间偏下、损伤图上面：把自带的聊天窗挪到左边中间、收窄收矮（位置只能选 上 / 中 / 下，没法再细调）
+  pcall(function()
+    local cw = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+    if cw then
+      cw.HorizontalAlignment = Enum.HorizontalAlignment.Left
+      cw.VerticalAlignment = Enum.VerticalAlignment.Center
+      cw.HeightScale, cw.WidthScale = 0.6, 0.8
+    end
+  end)
+
   local gui = Instance.new("ScreenGui")
   gui.Name = "WtBattle"
   gui.ResetOnSpawn = false

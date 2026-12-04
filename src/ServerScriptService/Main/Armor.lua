@@ -37,6 +37,7 @@ function Armor.init(G)
         if a.wt.spd then c.speed = a.wt.spd * BAL.S end
         if a.wt.rng then c.range = a.wt.rng * 1000 * BAL.S end
         if a.beam ~= nil then c.beam = a.beam end
+        if a.wt.gd == "Manual (MCLOS)" then c.mclos = true end   -- 手控导弹（战雷资料卡的制导方式：9M14、红箭-73）
       end
       ammoW[id] = c
     end
@@ -589,6 +590,10 @@ function Armor.init(G)
     if e.locked then return end
     local cf = d.cf
     if typeof(cf) ~= "CFrame" then return end
+    if type(d.mc) == "table" then   -- 手控导弹的操纵量（G.atgmStep 的 mclos）：{ 左右, 上下 }，各 -1～1
+      local x, y = tonumber(d.mc[1]) or 0, tonumber(d.mc[2]) or 0
+      if x == x and y == y then e.mclosCmd = { x = math.clamp(x, -1, 1), y = math.clamp(y, -1, 1), t = now() } end
+    end
     local t = now()
     local dt = math.max(0.02, t - (e.lastSync or t))
     local p0, p1 = e.root.CFrame.Position, cf.Position
@@ -733,7 +738,27 @@ function Armor.init(G)
         return true
       end
     end
-    if e and e.alive and e.def and s.age > 0.2 then
+    if s.mclos and e and e.alive then
+      -- 手控导弹（12-04 用户「以及各种弹道 全部百分百还原战雷」；战雷资料卡上 9M14、红箭-73 的制导方式是 Manual (MCLOS)）：
+      --   导弹不往瞄准线上靠——打出去照直飞，车里的人用 W / S / A / D 直接掰它（Drive.lua 每秒 15 次报 mc = { 左右, 上下 }），松手保持方向。
+      --   掰得多快：每秒 0.3 弧度（17°；140 米 / 秒时约 4 个过载——估，战雷没有公开这个数）。电脑开的车、没人手控的还是照下面跟瞄准线
+      local c = e.mclosCmd
+      local cx, cy = 0, 0
+      if c and now() - c.t < 0.4 then cx, cy = c.x, c.y end
+      if s.age > 0.3 and (cx ~= 0 or cy ~= 0) then
+        local right = dir:Cross(Vector3.yAxis)
+        right = (right.Magnitude > 1e-3) and right.Unit or Vector3.xAxis
+        local up = right:Cross(dir).Unit
+        dir = (dir + (right * cx + up * cy) * (0.3 * dt)).Unit
+      end
+      s.mcT = (s.mcT or 0) - dt
+      if s.mcT <= 0 then   -- 告诉开车的客户端「导弹还在飞」（它按这个把 W / S / A / D 交给导弹、车停住）：一个每 0.3 秒加一的序号，
+        s.mcT = 0.3        --   客户端看它「多久没变」（不比两边的钟：服务器卡一下、两边钟差一点都不会误判）
+        e.mclosSeq = (e.mclosSeq or 0) + 1
+        e.model:SetAttribute("Mclos", e.mclosSeq)
+      end
+      G.mclosSteps = (G.mclosSteps or 0) + 1   -- 测试用
+    elseif e and e.alive and e.def and s.age > 0.2 then
       local d = e.def
       local mz = VD.muzzle(d, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
       local o, ld = mz.Position, mz.LookVector
@@ -952,8 +977,16 @@ function Armor.init(G)
       local amB = ww.ammo and BAL.AMMO[ww.ammo]
       -- 速度、射程照选的那一型导弹（12-04：ww 是 weaponOf 按战雷资料卡盖过的；没换弹的就是发射架原来的数）
       local mv, mr = ww.speed or w.speed, ww.range or w.range
+      -- 手控的那几种（ww.mclos）：有人开的车才手控（电脑不会掰，照旧跟瞄准线）
+      local manual = ww.mclos == true and P ~= nil and P.pl ~= nil
+      if manual then
+        e.mclosCmd = nil
+        e.mclosSeq = (e.mclosSeq or 0) + 1
+        e.model:SetAttribute("Mclos", e.mclosSeq)
+      end
       G.launch({ kind = "missile", pos = lp, vel = gdir * mv * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = mr / mv + 3,
-        step = G.atgmStep, byEnt = e.id, vmax = mv, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true) })
+        step = G.atgmStep, byEnt = e.id, vmax = mv, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true),
+        mclos = manual or nil })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
     elseif w.kind == "rkt" then
       -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：

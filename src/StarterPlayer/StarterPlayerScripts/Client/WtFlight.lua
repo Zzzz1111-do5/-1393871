@@ -95,14 +95,24 @@ function WtFlight.init(G)
   list.Name = "WtParams"
   local ROW, COL1, COL2 = 16, 74, 178
   -- 行距、字号、两列的位置：飞机一套固定的；直升机按屏幕高度放大（米-24 截图：字大、行距约屏高 2.2%，参数表占屏高 46%～83%）
-  local LAY = { rh = ROW, fs = 13, c1 = COL1, c2 = COL2 }
+  -- x1 > 0（飞机，12-04 照官方截图——维基「Airborne radars」那篇 1920 × 1080 的图）：数右对齐到一条竖线（x1），单位 / 型号在线右边另起一列（xu）、
+  --   单位颜色暗一档；行距屏高的 2.04%（1080 高 22 像素）、字高按大写字母 13 像素反推约屏高的 1.65%；标签那一列离屏幕左边屏高的 2.84%。
+  --   官方图是英文（标签最长 5 个字母，线在屏高 13.8% 处）：列宽跟着字走——我们的标签长（「机　炮 自动」），线按字宽往右排
+  local LAY = { rh = ROW, fs = 13, c1 = COL1, c2 = COL2, x1 = 0, xu = 0 }
   local rows = {}
   local function place(r, i)
     local y = (i - 1) * LAY.rh
     r.mk.Size, r.mk.Position, r.mk.TextSize = UDim2.fromOffset(10, LAY.rh), UD2(0, -2 - (LAY.fs - 13), 0, y), LAY.fs
     r.lab.Size, r.lab.Position, r.lab.TextSize = UDim2.fromOffset(LAY.c1 - 10, LAY.rh), UD2(0, 10, 0, y), LAY.fs
-    r.val.Size, r.val.Position, r.val.TextSize = UDim2.fromOffset(LAY.c2 - LAY.c1, LAY.rh), UD2(0, LAY.c1 + 8, 0, y), LAY.fs
-    r.ext.Size, r.ext.Position, r.ext.TextSize = UDim2.fromOffset(160, LAY.rh), UD2(0, LAY.c2 + 8, 0, y), LAY.fs
+    if LAY.x1 > 0 then
+      r.val.Size, r.val.Position, r.val.TextSize = UDim2.fromOffset(LAY.x1 - 10, LAY.rh), UD2(0, 10, 0, y), LAY.fs
+      r.val.TextXAlignment = Enum.TextXAlignment.Right
+      r.ext.Size, r.ext.Position, r.ext.TextSize = UDim2.fromOffset(220, LAY.rh), UD2(0, LAY.xu, 0, y), LAY.fs
+    else
+      r.val.Size, r.val.Position, r.val.TextSize = UDim2.fromOffset(LAY.c2 - LAY.c1, LAY.rh), UD2(0, LAY.c1 + 8, 0, y), LAY.fs
+      r.val.TextXAlignment = Enum.TextXAlignment.Left
+      r.ext.Size, r.ext.Position, r.ext.TextSize = UDim2.fromOffset(160, LAY.rh), UD2(0, LAY.c2 + 8, 0, y), LAY.fs
+    end
   end
   local function row(i)
     local r = rows[i]
@@ -117,9 +127,9 @@ function WtFlight.init(G)
     rows[i] = r
     return r
   end
-  local layKey = "j"
+  local layKey = ""
   local function layoutRows(heli, vh)
-    local key = heli and ("h" .. math.floor(vh / 8)) or "j"
+    local key = (heli and "h" or "j") .. math.floor(vh / 8)
     if key == layKey then return end
     layKey = key
     if heli then
@@ -128,8 +138,16 @@ function WtFlight.init(G)
       local fs = (vh >= 1000) and 21 or ((vh >= 780) and 17 or 15)
       LAY.rh, LAY.fs, LAY.c1 = rh, fs, math.floor(fs * 5.4)
       LAY.c2 = LAY.c1 + math.floor(fs * 5.2)
+      LAY.x1, LAY.xu = 0, 0
     else
-      LAY.rh, LAY.fs, LAY.c1, LAY.c2 = ROW, 13, COL1, COL2
+      -- 飞机：按屏高放大（手机屏矮：照旧 16 像素一行、13 号字）
+      local rh = mobile and ROW or math.floor(clamp(vh * 0.02037, 15, 34) + 0.5)
+      local fs = mobile and 13 or math.floor(clamp(vh * 0.0165, 12, 26) + 0.5)
+      LAY.rh, LAY.fs = rh, fs
+      LAY.c1 = 10 + math.floor(fs * 6.2)          -- 标签一列：最长「机　炮 自动」
+      LAY.x1 = LAY.c1 + math.floor(fs * 4.1)      -- 数右对齐到这（最长「38[左]」「12:28」）
+      LAY.xu = LAY.x1 + math.floor(fs * 0.45 + 0.5)
+      LAY.c2 = LAY.xu
     end
     for i, r in pairs(rows) do place(r, i) end
   end
@@ -140,14 +158,22 @@ function WtFlight.init(G)
   local function setC(l, v) if l.TextColor3 ~= v then l.TextColor3 = v end end
   local function setV(l, v) if l.Visible ~= v then l.Visible = v end end
   local function setC2(f, v) if f.BackgroundColor3 ~= v then f.BackgroundColor3 = v end end
-  local function put(mk, lab, val, ext, labCol, valCol)
+  -- unit = true：ext 那一格是单位（%、km/h、米、°C）——飞机的表里暗一档（官方截图：数是亮的粗字，单位细、灰）；
+  --   飞机的表 val 里带着单位的（「558 km/h」「375 米」「94 °C 熄火」）在这里从第一个空格拆开：数留在 val、右对齐，后面的进 ext
+  local function put(mk, lab, val, ext, labCol, valCol, unit)
     nRows += 1
     local r = row(nRows)
     if heliMode and lab then lab = string.gsub(lab, "　", "") end   -- 直升机的表：标签不用全角空格撑齐（「转　速」→「转速」），一律左对齐
+    if unit and not heliMode and val and not ext then
+      local a, b = string.match(val, "^(%S+)%s+(.+)$")
+      if a then val, ext = a, b end
+    end
     setT(r.mk, mk or "") setT(r.lab, lab or "") setT(r.val, val or "") setT(r.ext, ext or "")
     local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
     if heliMode and valCol == TXT then valCol = nil end
-    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, valCol or dv)
+    local uc = valCol or dv
+    if unit and not heliMode and (valCol == nil or valCol == TXT) then uc = LAB end
+    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, uc)
     setV(r.mk, true) setV(r.lab, true) setV(r.val, true) setV(r.ext, true)
   end
   local function gap()
@@ -321,19 +347,22 @@ function WtFlight.init(G)
   W.laserTxt, W.laserAlert = lsrTxt, lsrAlert   -- 测试用
 
   ---------------------------------------------------------------- 顶上：航向罗盘
-  local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
+  -- 12-04 对官方截图（维基「Airborne radars」那篇，1920 × 1080）：带子按视场画——画面上一度多宽带子上就多宽（那张图每度 16 像素），
+  --   两头各 0.23 屏高（±250 像素）；每 5° 写一个数、每 2.5° 一根小刻度，正北 / 东 / 南 / 西写字母；整条是平显的绿色。
+  --   原来是固定的 ±30° 挤在 380 像素里、只有写数的刻度、白字
+  local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度（每帧按屏高、视场重算）
   -- 12-03：电脑上从屏幕顶（y = 6）挪到比分条下面（y = 112）——原来压在比分条的数字上；直升机不画（战雷的直升机平显没有航向带，方位看右上小地图）
   local TAPE_Y = mobile and 40 or 112
   local tape = frame(gui, UDim2.fromOffset(TAPE_W, 34), UD2(0.5, 0, 0, TAPE_Y), INK, 1, V2(0.5, 0))
   tape.Name = "WtHeading"
   tape.ClipsDescendants = true
   local tapeMarks = {}
-  for i = 1, 16 do
-    local l = label(tape, UDim2.fromOffset(40, 14), UD2(), 12, TXT, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
-    local tk = frame(tape, UDim2.fromOffset(1.4, 5), UD2(), TXT, 0.2, V2(0.5, 0))
+  for i = 1, 26 do   -- 一格 2.5°：整 5° 的写数、刻度长一点
+    local l = label(tape, UDim2.fromOffset(40, 14), UD2(), 12, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+    local tk = frame(tape, UDim2.fromOffset(1.4, 5), UD2(), HUD, 0.1, V2(0.5, 0))
     tapeMarks[i] = { l = l, tk = tk }
   end
-  local caret = label(gui, UDim2.fromOffset(20, 12), UD2(0.5, 0, 0, TAPE_Y + 30), 11, TXT, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+  local caret = label(gui, UDim2.fromOffset(20, 12), UD2(0.5, 0, 0, TAPE_Y + 30), 11, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
   caret.Text = "^"
   caret.Name = "WtHeadingCaret"
   local tapeTri = {}   -- 雷达看到的敌机：罗盘上一个小菱形（锁着的换成方框）
@@ -545,26 +574,33 @@ function WtFlight.init(G)
     -- ① 左上参数表（直升机：画面中间偏左、全绿，转速 / 总距 / 速度，用户 11-30 的截图）
     nRows = 0
     heliMode = not jet
+    local vhL = cam.ViewportSize.Y
+    local listY = mobile and 64 or 58
     if heliMode then
       list.Position = UD2(0.156, 0, mobile and 0.3 or 0.405, 0)   -- 战雷截图：画面横向 15.6%、第一行在屏高 41.5%
+    elseif mobile then
+      list.Position = UD2(0, LIST_X, 0, listY)
     else
-      list.Position = UD2(0, LIST_X, 0, mobile and 64 or 58)
+      -- 官方截图：标签离左边屏高的 2.84%、第一行顶在屏高 4.56%（Roblox 自己的顶栏占 58 像素：矮屏上让到它下面）
+      listY = math.max(58, math.floor(vhL * 0.0456 + 0.5))
+      list.Position = UD2(0, math.max(10, math.floor(vhL * 0.0284 + 0.5) - 10), 0, listY)
     end
-    layoutRows(heliMode, cam.ViewportSize.Y)
-    -- 雷达告警圆盘：直升机挪到右下（截图），左边让给参数表；手机上右下是开火键，照旧在左边
-    rwr.Position = (heliMode and not mobile) and UD2(0.802, -RW / 2, 0.8, 0) or UD2(0, mobile and 18 or 46, 0.5, 70)   -- 战雷截图：圆心在横向 80.2%、屏高 80%
+    layoutRows(heliMode, vhL)
+    -- 雷达告警圆盘：直升机挪到右下（截图），左边让给参数表；手机上右下是开火键，照旧在左边（飞机的在下面填完表以后摆：别压着表）
+    if heliMode and not mobile then rwr.Position = UD2(0.802, -RW / 2, 0.8, 0)   -- 战雷截图：圆心在横向 80.2%、屏高 80%
+    elseif mobile then rwr.Position = UD2(0, 18, 0.5, 70) end
     local thr = st.thr or 0
     local hM = pos.Y / AD.M
     local rho, a = atmo(hM)
     local tas = st.vel.Magnitude / AD.M
     if jet then
-      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED)
-      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5))) end
-      put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)))
-      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED, true)
+      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5)), nil, nil, nil, true) end
+      put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)), nil, nil, nil, true)
+      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)), nil, nil, nil, true)
       put(nil, T("wt.mach"), string.format("%.2f", tas / a))
-      put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)))
-      put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)))
+      put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)), nil, nil, nil, true)
+      put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)), nil, nil, nil, true)
     else
       put(nil, T("wt.hRotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
       put(nil, T("wt.coll"), string.format("%d %%", math.floor(50 + 50 * clamp((st.c and st.c.col) or st.col or 0, -1, 1) + 0.5)))
@@ -647,14 +683,21 @@ function WtFlight.init(G)
     local nShow = jet and math.min(nEng, 3) or (d.engines or 2)   -- 直升机：几台发动机照型号（AH-1S、OH-58D 单发；AirDefs 的 engines，不写是双发）
     for ei = 1, nShow do
       local sfx = jet and "" or (" " .. ei)
-      put("", T("wt.oil") .. sfx, string.format("%d°C", math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col)
-      put("", T("wt.eng") .. sfx, dead and string.format("%d°C %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format("%d°C", math.floor(eng.egt + 0.5)),
-        nil, (dead or hurt) and col or nil, col)
+      local dg = jet and "%d °C" or "%d°C"   -- 飞机：数和单位分两列（「76 °C」，官方截图）；直升机照原来连着写
+      put("", T("wt.oil") .. sfx, string.format(dg, math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col, true)
+      put("", T("wt.eng") .. sfx, dead and string.format(dg .. " %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format(dg, math.floor(eng.egt + 0.5)),
+        nil, (dead or hurt) and col or nil, col, true)
     end
     if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
       setV(r.mk, false) setV(r.lab, false) setV(r.val, false) setV(r.ext, false)
+    end
+    -- 飞机：左边的告警圆盘别压着参数表——表长的（双发、挂的弹种多）圆盘跟着往下让
+    --   （原来固定在屏高一半往下 70 像素：A-10 那样 18 行的表最后两行被圈压着）
+    if jet and not mobile then
+      local cy = math.max(vhL * 0.5 + 70, listY + nRows * LAY.rh + 12 + RW / 2)
+      rwr.Position = UD2(0, 46, 0, math.floor(cy + 0.5))
     end
 
     -- ② 机头 ⊕、导弹的大圈小圈
@@ -817,6 +860,7 @@ function WtFlight.init(G)
     do
       local LI = G.flyLaserInfo and G.flyLaserInfo() or nil
       local showL = LI ~= nil and LI.has == true and not st.eo and not st.bsight and st.pilot == true
+      if showL and not LI.on and not LI.m and not LI.lasing then showL = false end   -- 关着、也没有激光弹在飞：不挂「激光 关」（12-04 文字收拾；开没开看动作栏那一格）
       if showL then
         local txt = T(LI.on and "air.lsrOn" or "air.lsrOff")
         if LI.m then
@@ -1024,23 +1068,38 @@ function WtFlight.init(G)
     setV(tape, jet) setV(caret, jet)
     local lv = cf.LookVector
     local hdg = (deg(math.atan2(lv.X, -lv.Z)) + 360) % 360
-    local base = math.floor((hdg - TAPE_DEG) / 5) * 5
+    do   -- 带子多宽、两头各多少度：按屏高和镜头视场（一度多少像素 = 画面中心那一度的宽）
+      local vpT = cam.ViewportSize
+      local pxDeg = (vpT.Y / 2) / math.tan(math.rad(cam.FieldOfView) / 2) * math.rad(1)
+      local half = math.floor(vpT.Y * 0.23 + 0.5)
+      if mobile then half = math.min(half, 150) end
+      local w = half * 2
+      if w ~= TAPE_W then
+        TAPE_W = w
+        tape.Size = UDim2.fromOffset(w, 34)
+      end
+      TAPE_DEG = math.clamp(half / math.max(pxDeg, 0.1), 6, 30)
+    end
+    local base = math.floor((hdg - TAPE_DEG) / 2.5) * 2.5
     local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
     for i, mk in ipairs(tapeMarks) do
-      local h = base + (i - 1) * 5
+      local h = base + (i - 1) * 2.5
       local off = h - hdg
       local x = TAPE_W / 2 + off / TAPE_DEG * (TAPE_W / 2)
       local hh = (h % 360 + 360) % 360
-      local on = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
-      setV(mk.l, on) setV(mk.tk, on)
+      local lab = (hh % 5) == 0   -- 整 5° 写数；中间那根只有短刻度
+      if lab then hh = math.floor(hh + 0.5) % 360 end   -- 写数用整数（2.5 一格以后 h 是小数：tostring 会写成「345.0」）
+      local on = x > 8 and x < TAPE_W - 8
+      setV(mk.l, on and lab) setV(mk.tk, on)
       if on then
-        if mk.x ~= x then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
-          mk.x = x
+        x = math.floor(x + 0.5)
+        if mk.x ~= x or mk.lab ~= lab then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
+          mk.x, mk.lab = x, lab
           mk.l.Position = UDim2.fromOffset(x, 0)
           mk.tk.Position = UDim2.fromOffset(x, 15)
+          mk.tk.Size = UDim2.fromOffset(1.4, lab and 7 or 4)
         end
-        setT(mk.l, CARD[hh] or tostring(hh))
-        setC(mk.l, CARD[hh] and HUD or TXT)
+        if lab then setT(mk.l, CARD[hh] or tostring(hh)) end
       end
     end
     local contacts = G.airRadarContacts and G.airRadarContacts() or {}   -- Radar.lua（Hud.lua 的 G.radarContacts 是小地图那份）
