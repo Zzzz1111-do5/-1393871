@@ -3666,7 +3666,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-04 22:40 b7e6d45"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-04 22:49 7849805"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -102149,6 +102149,15 @@ function Hud.init(G)
   local rangeL = txt(box, math.floor(RC.range / M_PER + 0.5) .. "m", UDim2.fromOffset(52, 12), UDim2.new(1, -8, 1, -6), 9, LINE_DIM, NUM, V2(1, 1), Enum.TextXAlignment.Right, 0.6)
   rangeL.ZIndex = 22
   north.Name, heading.Name, rangeL.Name = "RadarDeco", "RadarDeco", "RadarDeco"
+  -- 12-04（去卡通感）：战雷式对局（玩家不当步兵）里，小地图是方框的时候（还没上车、吊舱画面……）四角的括号、网格、「180°」「186m」读数不画——
+  --   这些是老的步兵模式那套「雷达」装饰。TechUI 定了 G.hangarActive 以后查一次（开车时 TankHud 自己管：见它的 deco）
+  task.delay(1.5, function()
+    if G.hangarActive and G.hangarActive() and not (G.tankHudDocked and G.tankHudDocked()) then
+      for _, c in ipairs(box:GetChildren()) do
+        if c.Name == "RadarDeco" and c:IsA("GuiObject") then c.Visible = false end
+      end
+    end
+  end)
   -- 战雷式的小地图（12-04 用户「弄ui」「ui 全部百分百还原」；开坦克时 TankHud 把小地图挪到右下角、设 G.miniFixed）：
   --   整张战区固定显示（不跟着人走），10 × 10 的网格，行 A～J 写在左边、列 1～10 写在上边（同 B 键大地图 WtMap 的格子、G.mapGridRef），
   --   自己那个箭头在地图上走。平时收着
@@ -120127,7 +120136,7 @@ function Perf.init(G)
           nl = Instance.new("TextLabel")
           -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
           nl.AnchorPoint = Vector2.new(1, 0)
-          nl.Position = UDim2.new(1, -12, 0, 6)   -- 右上角最顶上：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
+          nl.Position = UDim2.new(1, -262, 0, 6)   -- 屏幕顶上靠右、让开右上角的小地图：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
           nl.Size = UDim2.fromOffset(200, 18)
           nl.BackgroundTransparency = 1   -- 12-04：只是一行灰白小字（原来深色底 + 琥珀字的一块牌子）
           nl.TextColor3 = Color3.fromRGB(190, 196, 198)
@@ -143150,19 +143159,13 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- SP 那一块
-  local chip = frame(gui, UD2(0, 260, 0, 26), UD2(0.5, 0, 0, 80), RGB(8, 12, 14), 0.32, V2(0.5, 0))
+  -- 12-04（去卡通感）：一行带描边的字（原来圆角深色底 + 金色描边的小牌子）
+  local chip = frame(gui, UD2(0, 260, 0, 26), UD2(0.5, 0, 0, 80), RGB(8, 12, 14), 1, V2(0.5, 0))
   chip.Name = "WtSp"
   chip.Visible = false
-  do
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 4)
-    c.Parent = chip
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.Transparency = GOLD, 1, 0.7
-    s.Parent = chip
-  end
-  local chipT = label(chip, "", UD2(1, -16, 1, 0), UD2(0, 8, 0, 0), 13, WHITE, BOLD)
+  local chipT = label(chip, "", UD2(1, -16, 1, 0), UD2(0, 8, 0, 0), 13, WHITE, MED)
   chipT.RichText = true
+  chipT.TextStrokeTransparency = 0.45
   local gainT = label(gui, "", UD2(0, 160, 0, 18), UD2(0.5, 0, 0, 110), 15, GOLD, BLACK, V2(0.5, 0))
   gainT.Name = "WtSpGain"
   gainT.Visible = false
