@@ -3662,7 +3662,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-04 22:49 7849805"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-04 22:52 69e7678"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -81252,7 +81252,9 @@ function CoinShop.init(G)
   note.TextWrapped = true
 
   -- 一摞金币（几片扁圆叠起来，越贵的档叠得越高）
+  --   12-04（去卡通感）：不画了——一摞摞扁圆的金币是手游商店的画法；卡片上只留数目和价钱（G.coinStacks = true 时照旧画）
   local function stack(parent, n, cx, by)
+    if G.coinStacks ~= true then return end
     for i = 1, n do
       local c = frame(parent, U2.fromOffset(58, 16), U2.fromOffset(cx - 29 + ((i % 2 == 0) and 3 or -2), by - i * 7), GOLD, 0, "Disc")
       corner(c, 8)
@@ -147884,7 +147886,7 @@ function WtSpawn.init(G)
     b.AutoButtonColor = false
     b.Text = s
     b.Size, b.Position = size, pos or U2.new()
-    b.Font = primary and TH.F.title or TH.F.bold
+    b.Font = primary and TH.F.bold or TH.F.body
     b.TextSize = primary and TH.S.sub or TH.S.small
     b.TextColor3 = primary and RGB(24, 18, 8) or TEXT
     b.BackgroundColor3 = primary and AMBER or TH.C.RAISE
@@ -147893,7 +147895,8 @@ function WtSpawn.init(G)
     if name then b.Name = name end
     b.Parent = parent
     TH.corner(b, 2)
-    if primary then TH.grad(b, RGB(255, 214, 120), RGB(200, 132, 30)) else TH.stroke(b, false, TH.C.LINE).Transparency = 0.86 end
+    -- 12-04（去卡通感，同机库的「加入战斗」）：主按钮渐变收窄（原来亮黄到橙）；别的按钮平涂、不描边
+    if primary then TH.grad(b, RGB(226, 168, 62), RGB(196, 134, 38)) end
     b.MouseEnter:Connect(function() if not primary then b.BackgroundColor3 = RGB(48, 54, 60) end end)
     b.MouseLeave:Connect(function() if not primary then b.BackgroundColor3 = TH.C.RAISE end end)
     return b
@@ -148153,7 +148156,10 @@ function WtSpawn.init(G)
       table.insert(cards, card)
       local isSel = c ~= nil and sel ~= nil and c.key == sel.key
       if c and c.lock then card:SetAttribute("Locked", true) end   -- 禁选（还没出过地面车的飞机）
-      if isSel then TH.glow(card) else TH.stroke(card, false, TH.C.LINE).Transparency = 0.84 end
+      -- 12-04：选中 = 1 像素琥珀细线 + 贴底 2 像素（同机库的车位卡；原来 2 像素发光描边）
+      local cs = TH.stroke(card, false, isSel and AMBER or TH.C.LINE)
+      cs.Transparency = isSel and 0.15 or 0.86
+      if isSel then frame(card, U2.new(1, 0, 0, 2), U2.new(0, 0, 1, -2), AMBER, 0, "SelLine").ZIndex = 5 end
       if c then
         local dead = c.can ~= true
         local bay = frame(card, U2.fromScale(1, 1), nil, RGB(255, 255, 255), dead and 0.8 or 0.35, "Bay")
