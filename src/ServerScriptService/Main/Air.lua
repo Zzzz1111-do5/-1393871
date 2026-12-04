@@ -521,9 +521,13 @@ function Air.init(G)
       e.laseBlocked = hit ~= nil and (hit.Position - p).Magnitude > 20
     end
     if e.laseBlocked then e.lase = nil return end
-    e.lase = { p = p, tgt = tg, t = tn }
+    -- 烟幕（12-04，照战雷：激光穿不过烟幕）：照射器到照射点中间隔着烟团，光斑打不到目标上（smoked）——半主动激光的导引头就没有光斑可看，
+    --   对方的激光告警也不响；驾束弹（旋风）不看光斑、只跟光束，目标那头有烟不碍事（论坛实测），所以这一条报告照样留着
+    local smoked = G.smokeBlocks ~= nil and G.smokeBlocks(o, p) == true
+    if smoked then G.laseSmoked = (G.laseSmoked or 0) + 1 end   -- 测试用
+    e.lase = { p = p, tgt = tg, t = tn, o = o, smoked = smoked }
     -- 被照的车带激光告警：一照上就报（战雷：照射一开告警器就响，不用等导弹飞近）。没报车的 id 时找照射点旁边 14 格以内的敌车
-    if G.lwsPing and tn >= (e.lasePingT or 0) then
+    if G.lwsPing and not smoked and tn >= (e.lasePingT or 0) then
       e.lasePingT = tn + 0.5
       local vt = tg
       if not vt then
@@ -545,12 +549,32 @@ function Air.init(G)
     end
     G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = shId, w = wid })
   end
+  -- 返回：照射点、照着的车（没有 nil）、照射器离照射点多远（格）、照射器在哪、光束被烟幕挡在半路（光斑没打到那一点上）
   local function laseOf(s)
     local e = s.byEnt and G.entById[s.byEnt]
     local L = e and e.alive and e.lase
     if not L or now() - L.t > 0.35 then return nil end
-    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then return L.tgt.root.CFrame.Position, L.tgt end
-    return L.p, nil
+    local o = (e.root and e.root.CFrame.Position) or L.o
+    if L.tgt and L.tgt.alive and L.tgt.root and L.tgt.root.Parent then
+      local tp = L.tgt.root.CFrame.Position
+      return tp, L.tgt, (tp - o).Magnitude, o, L.smoked == true
+    end
+    return L.p, nil, (L.p - o).Magnitude, o, L.smoked == true
+  end
+  -- 弹上的导引头到光斑中间有没有地形挡着（0.3 秒查一次，一条射线；同 lase 里照射器那一条）
+  local function seekerLos(s, sp)
+    if (s.losT or -1) > s.age then return s.losOk ~= false end
+    s.losT = s.age + 0.3
+    local to = sp - s.pos
+    local hit = workspace:Raycast(s.pos, to, laseRay)
+    s.losOk = not (hit ~= nil and (hit.Position - sp).Magnitude > 20)
+    return s.losOk
+  end
+  -- 激光弹的状态变了告诉客户端（平显上那一行：惯性 IOG / 跟踪 TRK / 丢失；惯性的带上它飞向的那一点，客户端算还有几秒到）
+  local function lsrSet(s, m)
+    if s.lsr == m then return end
+    s.lsr = m
+    if s.id then G.fx({ k = "shotLsr", id = s.id, m = m, p = (m == "iog") and s.iogPt or nil }) end
   end
   G.airLaseOf = laseOf   -- 测试用
   G.airLase = lase       -- 测试用
@@ -705,15 +729,51 @@ function Air.init(G)
         end
       end
     end
-    if w.guide == "laser" then   -- 激光弹（地狱火、AKD-10、旋风）：只往发射机照着的那一点飞，没在照就不修正（直着飞、按弧线掉）
-      local sp, stg = laseOf(s)
-      if sp and s.age > 0.6 and dir:Dot((sp - s.pos).Unit) < math.cos(math.rad(75)) then sp, stg = nil, nil end   -- 照射点到了导引头后面：看不见
-      if sp then
-        s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
-      elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒（同炸弹），再没有才不修正
-        s.tgt, s.aimPt = nil, nil
+    if w.guide == "laser" then
+      -- 激光弹照战雷（12-04，AirDefs.LASER）：
+      --   半主动激光（地狱火、AKD-10、Kh-29L）：导引头看得见发射机打出的光斑（视场以内、够近、中间没有烟幕）才跟——s.lsr = "trk"；
+      --     没看见光斑就发射的（loal）先按惯性飞向发射时的瞄准点（"iog"，带漂移），飞行中看见光斑转成跟踪；
+      --     跟踪过以后丢了光斑 0.6 秒（关了激光、被山 / 烟幕挡住、光斑出了视场）——"lost"：舵面锁死按弹道掉下去，激光再打开也不会再找
+      --   驾束（旋风）：弹尾的接收器跟着光束——发射机一直照着就一直修；光束断了 0.6 秒以后，弹还在光束里（离光束轴线 3° 以内）才接得回来
+      local LZ = AD.LASER[s.wid or w.id or ""] or AD.LASER.agm114
+      local sp, stg, dLtd, eye, smoked = laseOf(s)
+      if LZ.mode == "beam" then
+        -- 光束到弹中间隔着烟团：弹尾的接收器收不到（目标那头的烟不管）
+        if sp and G.smokeBlocks and G.smokeBlocks(eye, s.pos) then sp, stg = nil, nil end
+        if sp and s.lsr == "lost" then
+          local ax = (sp - eye)
+          local tm = (s.pos - eye)
+          if ax.Magnitude < 1 or tm.Magnitude < 1 or ax.Unit:Dot(tm.Unit) < math.cos(math.rad(3)) then sp, stg = nil, nil end
+        end
+        if sp then
+          s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+          lsrSet(s, "trk")
+        elseif s.age - (s.laseLast or -9) > 0.6 then
+          s.tgt, s.aimPt = nil, nil
+          if s.laseLast then lsrSet(s, "lost") end
+        end
+        s.laseOn = sp ~= nil
+      else
+        local sees = false
+        if sp and not smoked and s.lsr ~= "lost" then
+          local axis = (s.age > 0.6) and dir or (sp - s.pos)   -- 刚离轨那一下弹轴还没稳住：不按视场卡
+          sees = AD.laserSees(LZ, s.pos, axis, sp, dLtd) and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
+        end
+        if sees then
+          s.tgt, s.aimPt, s.laseLast = stg, (not stg) and sp or nil, s.age
+          lsrSet(s, "trk")
+        elseif s.lsr == "trk" then
+          if s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下先按上一个点飞 0.6 秒，再没有就丢了（不再找）
+            s.tgt, s.aimPt = nil, nil
+            lsrSet(s, "lost")
+          end
+        elseif s.lsr == "iog" then
+          s.tgt, s.aimPt = nil, s.iogPt   -- 惯性段：朝发射时记下的那一点飞
+        else
+          s.tgt, s.aimPt = nil, nil
+        end
+        s.laseOn = sees
       end
-      s.laseOn = sp ~= nil
     end
     local t = s.tgt
     if t and t.decoy then t.pos += t.vel * dt t.vel += V(0, -GRAV * 0.4, 0) * dt end
@@ -848,14 +908,20 @@ function Air.init(G)
     s.age += dt
     s.vel += V(0, -GRAV, 0) * dt
     s.vel = s.vel * (1 - 0.02 * dt)
-    if s.w.guide == "laser" then   -- 激光制导炸弹（GBU-12、雷石-2）：导引头看得见的照射点才跟（弹速方向 70° 以内），照不到就按抛物线掉
-      local sp = laseOf(s)
-      local dv0 = sp and (sp - s.pos)
-      local sees = dv0 ~= nil and dv0.Magnitude > 1 and s.vel.Magnitude > 1 and dv0.Unit:Dot(s.vel.Unit) > math.cos(math.rad(70))
+    if s.w.guide == "laser" then
+      -- 激光制导炸弹（GBU-12、雷石-2）照战雷（12-04，AirDefs.LASER）：导引头顺着弹的速度方向看，光斑进了视场（±16°）、
+      --   而且够近才截获——照射器离目标越远光斑越暗、截获得越晚（3.7 公里照射 3.7 公里截获，10 公里照射只有一公里多，保底 610 米）；
+      --   没截获之前就是一枚普通炸弹（所以要投得准）；截获以后丢了光斑按抛物线掉，光斑回到视场里还能再截获（估：宝石路的导引头不记状态）
+      local LZ = AD.LASER[s.wid or s.w.id or ""] or AD.LASER.gbu12
+      local sp, _, dLtd, _, smoked = laseOf(s)
+      local sees = sp ~= nil and not smoked and s.vel.Magnitude > 1 and AD.laserSees(LZ, s.pos, s.vel, sp, dLtd)
+        and not (G.smokeBlocks and G.smokeBlocks(s.pos, sp)) and seekerLos(s, sp)
       if sees then
         s.aimPt, s.laseLast = sp, s.age
+        lsrSet(s, "trk")
       elseif s.age - (s.laseLast or -9) > 0.6 then   -- 丢了一下（漏了一次报告、遮挡判断闪一下）先按上一个照射点飞 0.6 秒，再没有才按抛物线掉
         s.aimPt = nil
+        if s.lsr == "trk" then lsrSet(s, "lost") end
       end
       s.tgt = nil
       s.laseOn = sees
@@ -1024,14 +1090,51 @@ function Air.init(G)
     local S = src(P)
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
     local aimPt = (typeof(aim) == "Vector3" and aim.Magnitude < 1e6) and aim or nil
+    local lsr0, iogPt = nil, nil   -- 激光弹出膛时的状态（trk 已经跟着光斑 / iog 惯性飞向瞄准点）
     -- 吊舱瞄准：卫星 / 惯性制导的打坐标（投的那一刻的瞄准点；给了车就按车那一刻的位置），不追着车跑；
     --   激光弹不带锁的车：飞的时候按发射机的激光照射点（laseOf），一开始就照着的话从那一点开始
     if w.guide == "gps" then
       aimPt = aimPt or (tgt and tgtPos(tgt))
       tgt = nil
     elseif w.guide == "laser" then
+      -- 激光弹照战雷（12-04，AirDefs.LASER）：
+      --   驾束（旋风）：光束得开着（照着一个点）才给发射；
+      --   半主动的导弹：导引头已经看得见光斑（激光开着、光斑在视场里、够近、没有烟幕）——直接跟踪发射；
+      --     看不见：能发射后截获的（地狱火、AKD-10）按惯性飞向客户端报的瞄准点，落点带漂移（战雷里不开激光打出去偏五十到一百米：按发射距离的 1%～2%）；
+      --     不能的（Kh-29L）不给发射；
+      --   激光炸弹：照样投，没截获光斑之前是普通炸弹
+      local LZ = AD.LASER[wid] or AD.LASER.agm114
       local L = e.lase
-      tgt, aimPt = nil, (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      local spot = (L and now() - L.t < 0.35) and ((L.tgt and tgtPos(L.tgt)) or L.p) or nil
+      local lit = spot ~= nil and not L.smoked   -- 光斑真的打在那一点上（没被烟幕挡在半路）
+      local o = e.root.CFrame.Position
+      local function refuse(key)
+        if P and P.pl then
+          G.msg(P.pl, "info", key)
+          G.R.Drive:FireClient(P.pl, { op = "storeFix" })   -- 客户端本地先扣过数：让它按服务器的数重新对一遍
+        end
+        G.laserRefused = (G.laserRefused or 0) + 1   -- 测试用
+      end
+      if LZ.bomb then
+        tgt, aimPt = nil, nil
+      elseif LZ.mode == "beam" then
+        if not spot then refuse("air.needBeam") return end
+        tgt, aimPt, lsr0 = nil, spot, "trk"
+      else
+        local sees = lit and AD.laserSees(LZ, scf.Position, fwd, spot, (spot - o).Magnitude)
+          and not (G.smokeBlocks and G.smokeBlocks(scf.Position, spot))
+        if sees then
+          tgt, aimPt, lsr0 = nil, spot, "trk"
+        elseif LZ.loal and aimPt then
+          local dist = (aimPt - o).Magnitude
+          local a = math.random() * math.pi * 2
+          iogPt = aimPt + V(math.cos(a), 0, math.sin(a)) * dist * (0.01 + math.random() * 0.01)
+          tgt, aimPt, lsr0 = nil, iogPt, "iog"
+        else
+          refuse(LZ.loal and "air.needAim" or "air.needLaser")
+          return
+        end
+      end
     end
     local base = e.vel or V()
     if w.nuke then   -- 「惊雷-1」高超音速战术核导弹（Nuke.lua）：先看这一队能不能发（冷却、开战多久），再按空射弹道导弹的弹道飞
@@ -1063,7 +1166,8 @@ function Air.init(G)
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
         search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
-        team = e.team, wid = wid })
+        team = e.team, wid = wid, iogPt = iogPt, laseLast = (lsr0 == "trk") and 0 or nil })
+      if lsr0 then lsrSet(sh, lsr0) end
       e.nextStore = t + 0.35
       if quiet then
         sh.rwrLate = wid
@@ -1075,7 +1179,7 @@ function Air.init(G)
         local c2 = stationWorld(e, e.def.st[j])
         local tg = (tgt and tgt.alive) and tgt or nil
         G.launch({ kind = "bomb", pos = c2.Position - c2.UpVector * 1.5, vel = (e.vel or V()) - c2.UpVector * 4, w = w, src = S, ignore = ignoreOf(e), life = 30,
-          step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id })
+          step = guideBomb, age = 0, tgt = tg, tgId = tg and tg.id or nil, aimPt = aimPt, byEnt = e.id, wid = wid })
         spend(e, j)
         G.fx({ k = "storeOff", id = e.id, st = j, w = wid })
       end

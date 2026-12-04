@@ -284,6 +284,45 @@ AirDefs.W = {
 --   苏-57（101KS-U）、苏-35S、歼-20 / 歼-35 / 歼-16（光电分布孔径 / 告警，估）
 AirDefs.MAWS = { ka52 = true, mi28 = true, ah64e = true, tiger = true, z10 = true, f35 = true, f22 = true, su57 = true, su35 = true,
   j20 = true, j35 = true, j16 = true }
+-- 激光制导照战雷（12-04，用户「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」）：
+--   mode：salh 半主动激光（弹头上的导引头看照射器打在目标上的光斑）/ beam 驾束（弹尾的接收器跟着发射机的光束，弹自己不看目标）
+--   loal：没看见光斑也能发射——先按惯性飞向发射那一刻的瞄准点（越飞越偏），飞行中看见光斑再转成跟踪；没有 loal 的要导引头先截获光斑才给发射
+--   fov：导引头的视场半角（度，相对弹轴 / 炸弹的速度方向；导引头不扫描，只看正前方这一个圆锥）
+--   rng：照射器和弹离目标一样远时，最远多远看得见光斑（米）；照射器离得更远光斑更暗，看得见的距离按反比缩短，不低于 min（米）
+--   查到的（战雷论坛「Laser Spot Tracking mechanics」，玩家实测 + 解包数值）：
+--     宝石路（GBU-12 / 24）最远截获 3657 米（12000 英尺），俄制激光炸弹 4 公里，国产 6 公里；照射器越远截获越晚——10 公里外照射约 1 公里才截获，
+--       再远趋近 610 米（2000 英尺）；游戏里导引头不扫描；GBU-24 视场 30°（按战雷红外导引头同一个参数的写法是全角，半角 15°；
+--       真的宝石路 II 是 ±16°，F-16C 手册）。GBU-12、雷石-2 在战雷里的视场没查到单独的数：按同一套宝石路导引头用 15°（估）
+--     「按反比缩短」是照那个帖子里的曲线拟的（估：3657 米照射 → 3657 米，10 公里照射 → 约 1.3 公里，保底 610 米）
+--   没查到战雷数值的（估）：导弹导引头的视场 ±30°、截获距离（地狱火 8 公里、AKD-10 7 公里、Kh-29L 10 公里——各自的最大射程，
+--     本游戏里导弹飞不了那么远，这一条实际卡不到）
+--   战雷里的规则（论坛实测）：激光弹只认发射机自己的照射（没有伙伴照射）；地狱火截获过光斑以后丢了（关激光、被挡、烟幕）就按弹道掉下去，
+--     不会再找、也不回惯性；没有惯性段的（Kh-25ML / Kh-29L 这类）要先看见光斑才给发射，光斑要打在地面 / 目标上（对着天不行）；
+--     驾束弹（旋风）不受目标处烟幕影响，同样触发对方的激光告警
+AirDefs.LASER = {
+  agm114 = { mode = "salh", loal = true, fov = 30, rng = 8000 },
+  akd10 = { mode = "salh", loal = true, fov = 30, rng = 7000 },
+  kh29 = { mode = "salh", fov = 30, rng = 10000 },
+  gbu12 = { mode = "salh", bomb = true, fov = 15, rng = 3657, min = 610 },
+  lt2 = { mode = "salh", bomb = true, fov = 15, rng = 6000, min = 610 },
+  vikhr = { mode = "beam" },
+}
+-- 照射器离光斑 dLtd 格时，导引头最远多远（格）看得见这个光斑
+function AirDefs.laserAcq(L, dLtd)
+  local M = AirDefs.M or 2.8
+  local rng = (L.rng or 8000) * M
+  local r = rng * rng / math.max(dLtd or 0, 1)
+  return math.clamp(r, (L.min or 0) * M, rng)
+end
+-- 导引头在 pos、朝 axis 看，看不看得见 sp 处的光斑（照射器离光斑 dLtd 格）：视场、距离（烟幕、遮挡调用方另查）
+function AirDefs.laserSees(L, pos, axis, sp, dLtd)
+  local to = sp - pos
+  local dist = to.Magnitude
+  if dist < 1 then return true end
+  if axis.Magnitude < 1e-3 then return false end
+  if axis.Unit:Dot(to / dist) < math.cos(math.rad(L.fov or 30)) then return false end
+  return dist <= AirDefs.laserAcq(L, dLtd)
+end
 local GUIDE = { igla = "ir", type91 = "ir", ataka = "cmd", shturm = "cmd", hot3 = "cmd", tow = "cmd", hj8 = "cmd", vikhr = "laser",
   r73 = "ir", r74 = "ir", r27r = "radar", k77m = "radar", r27er = "radar", r77 = "radar", r60 = "ir", r98mr = "radar", r98mt = "ir", kh29 = "laser",
   pl10 = "ir", aim9x = "ir", ty90 = "ir", aim92 = "ir", pl15 = "radar", pl12 = "radar", aim120 = "radar", aim54 = "radar", akd10 = "laser", agm114 = "laser",
