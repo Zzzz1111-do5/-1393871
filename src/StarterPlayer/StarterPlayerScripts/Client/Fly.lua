@@ -2075,7 +2075,7 @@ function Fly.init(G)
     return false
   end
   -- 激光照射器照战雷（12-04，用户「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」；规则、出处见 AirDefs.LASER）：
-  --   · 照射器是个开关（战雷「切换激光照射器」键，这里默认 U，设置里能改）：开着才照、才把照射点报给服务器；原来选着激光弹就自动一直照
+  --   · 照射器是个开关（战雷「切换激光照射器」键，这里默认分号 ;，设置里能改）：开着才照、才把照射点报给服务器；原来选着激光弹就自动一直照
   --   · 设置「发射激光制导武器时自动打开照射器」（战雷同名设置，默认开）：发射 / 投弹那一下自动打开，没有瞄准点的话把瞄准点定在准心对着的地方
   --     （战雷的「发射后自动稳定瞄准」）。自动打开的：自己的激光弹都没了 1.5 秒以后自动关掉、自动定的瞄准点一起取消（战雷里关不关没查到，估）
   --   · 照哪：吊舱稳定着的瞄准点 / 跟踪着的车 → 直升机按 Y 锁着的车 → 都没有就跟着准心走（战雷：没有目标点时照射器跟着视线）；
@@ -2201,11 +2201,12 @@ function Fly.init(G)
   --   m / tti / wid：自己最先打出去、还在飞的那枚激光弹的状态（iog 惯性 / trk 跟踪 / lost 丢了）、还有几秒到、型号；
   --   alert：惯性飞着的那枚 5 秒以内就到了、激光还没照上——提醒「打开激光」（战雷：约五秒前提醒）
   PD.info = {}
+  PD.KEYTXT = { Semicolon = ";", Quote = "'", Comma = ",", Period = ".", LeftBracket = "[", RightBracket = "]", Equals = "=", Minus = "-" }   -- 动作栏那一格上写的键名
   G.flyLaserInfo = function()
     local I = PD.info
     if not st then I.has = false return I end
-    local kc = (G.airKeys and G.airKeys.laser) or Enum.KeyCode.U
-    I.has, I.on, I.lasing, I.key = PD.hasLaser(), st.laserOn == true, st.lasing == true, kc.Name
+    local kc = (G.airKeys and G.airKeys.laser) or Enum.KeyCode.Semicolon
+    I.has, I.on, I.lasing, I.key = PD.hasLaser(), st.laserOn == true, st.lasing == true, PD.KEYTXT[kc.Name] or kc.Name
     I.m, I.tti, I.wid, I.alert = nil, nil, nil, false
     local first = nil
     for _, s2 in pairs(G.flyingShots or {}) do
@@ -3374,7 +3375,7 @@ function Fly.init(G)
       G.flyNextTarget()
     elseif k == Enum.KeyCode.P then   -- 光电吊舱视角
       setEO(not st.eo)
-    elseif k == ((G.airKeys and G.airKeys.laser) or Enum.KeyCode.U) and PD.hasLaser() then   -- 战雷「切换激光照射器」
+    elseif k == ((G.airKeys and G.airKeys.laser) or Enum.KeyCode.Semicolon) and PD.hasLaser() then   -- 战雷「切换激光照射器」
       PD.laserSet(not st.laserOn, false)
     elseif st.eo and ((k == Enum.KeyCode.Y and not st.rd) or io.UserInputType == Enum.UserInputType.MouseButton2) then
       PD.lock()   -- 吊舱：锁车跟踪 ↔ 地面点（有雷达的飞机 Y 归 Radar.lua，那边转回 podLock）

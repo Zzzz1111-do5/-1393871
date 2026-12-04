@@ -1577,8 +1577,7 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - **客户端 `Fly.lua`**（都挂在 `PD` 表上，`Fly.new` 的局部变量快到 200 个上限了）：`PD.laserSet(开, 自动的, 不提示)`、`PD.spot(驾束)`（照哪）、
     `PD.mark()`（把目标点定在准心对着的地方）、`PD.laseSend`、`PD.laserFire(弹)`（按发射键时这一下发不发、惯性段飞向哪）、`PD.hasLaser()`；
     `G.flyLaserInfo()` 给平显 / 吊舱页面 / 动作栏（has、on、lasing、key、m、tti、alert）；`G.flyLaserSet(开)` 给测试 / 手机按钮。
-    固定翼选着激光弹不再 `pickTarget`。按键 `G.airKeys.laser`（设置 `akLaser`，默认 U）、`G.autoLaserOff`（设置 `autoLaser`）；
-    驾驶舱里 U 原来是「隐藏界面」，挂着激光弹时让给照射器（`Interior.lua` 的 `laserKey`）
+    固定翼选着激光弹不再 `pickTarget`。按键 `G.airKeys.laser`（设置 `akLaser`，默认分号——字母键都占满了，U 在座舱 / 车内是「隐藏界面」）、`G.autoLaserOff`（设置 `autoLaser`）
   - **平显 `WtFlight.lua`**：`W.laserTxt`（下方中间那一行）、`W.laserAlert`（顶上闪的「开启激光照射」）；`Fx.lua` 收 `"shotLsr"`（弹还没传到时先记在 `RT.lsrWait`）
   - **动作栏**：`FuncIcons` 多一格 `laser`（立体图 `fLaser`）。**后加的立体图标放第二张图集** `models/ui/actpics2.glb`（`N_uiact1__Body`）：
     `ActionPics.atlas[名] = { x, y, "uiact1" }`，`HudArt.actAtlas(图集名)` 一张一张找；第一张 `actpics.glb` 不动（`actionicons_pack.py` 要 `sheet1=1` 才重写它）

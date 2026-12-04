@@ -38,8 +38,9 @@ function Settings.init(G)
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S",
-    -- 激光照射器照战雷（12-04）：autoLaser「发射前自动打开激光照射器」（战雷同名设置，默认开）、akLaser 开关键（战雷「切换激光照射器」；战雷默认没绑键，这里给 U）
-    autoLaser = true, akLaser = "U" }
+    -- 激光照射器照战雷（12-04）：autoLaser「发射前自动打开激光照射器」（战雷同名设置，默认开）、akLaser 开关键（战雷「切换激光照射器」；战雷默认没绑键，
+    --   这里给分号：字母键都占满了——U 在座舱 / 车内视角是「隐藏界面」，L 是跟踪导弹）
+    autoLaser = true, akLaser = "Semicolon" }
   -- 直升机按键：设置项的键 → Fly.lua 用的名字
   local HELI_KEYS = { hover = "hkHover", up = "hkUp", down = "hkDown", rollL = "hkRollL", rollR = "hkRollR", fwd = "hkFwd", back = "hkBack",
     yawL = "hkYawL", yawR = "hkYawR", colUp = "hkColUp", colDown = "hkColDown" }
@@ -555,7 +556,8 @@ function Settings.init(G)
       b.Font = TH.F.mono
       local waiting = false
       local function keyName(n)
-        local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space") }
+        local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space"),
+          Semicolon = ";", Quote = "'", Comma = ",", Period = ".", LeftBracket = "[", RightBracket = "]", Equals = "=", Minus = "-" }
         return NICE[n] or n
       end
       local function refresh()

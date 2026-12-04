@@ -167,7 +167,7 @@ function FuncIcons.init(G)
     if st.rd then add("radar", "0", "雷达", "Radar", G.radarOn and G.radarOn() == true) end
     if hasAG then add("pod", "P", "光电吊舱", "Pod", st.eo == true) end
     local li = G.flyLaserInfo and G.flyLaserInfo()   -- 激光照射器（挂着激光弹才有；开着亮框）
-    if li and li.has then add("laser", li.key or "U", "激光照射", "Laser", li.on == true) end
+    if li and li.has then add("laser", li.key or ";", "激光照射", "Laser", li.on == true) end
     if (st.tanks or 0) > 0 then add("droptank", "J", "抛油箱", "Drop tanks") end
     if G.mslFollowAvail and G.mslFollowAvail() then add("follow", "L", "跟踪导弹", "Follow msl", G.mslFollowing and G.mslFollowing() == true) end
     return out

@@ -334,6 +334,8 @@ do
   local o = heli.root.CFrame.Position
   local p90 = t90.root.CFrame.Position
   local ld = (p90 - o).Unit
+  -- 第 ③ 项照过这辆 T-90A：它的「窗帘」一报警就自动打了一组烟幕弹（烟要三十秒才散）——先把场上的烟清掉再量
+  for i = #G.smokes, 1, -1 do table.remove(G.smokes, i) end
   t90.lwsPingT = 0
   local n0 = G.lwsPings or 0
   local got = 0
@@ -374,21 +376,21 @@ do
     return nil
   end
   local c0 = cell()
-  check(c0 ~= nil and c0.key == "U" and c0.on == false, "动作栏有「激光照射」那一格（U），关着")
+  check(c0 ~= nil and c0.key == ";" and c0.on == false, "动作栏有「激光照射」那一格（;），关着")
   -- 瞄准点定在车上，按 U
   st.tgp = { p = p2(), em = tgt2.model, id = tgt2.id, maskT = 0 }
-  T.tap(Enum.KeyCode.U)
+  T.tap(Enum.KeyCode.Semicolon)
   R.run(0.4)
   LI = C.flyLaserInfo()
-  check(st.laserOn == true and LI.on == true and st.lasing == true, "按 U：照射器打开，照着瞄准点")
+  check(st.laserOn == true and LI.on == true and st.lasing == true, "按 ;：照射器打开，照着瞄准点")
   check(heli.lase ~= nil and heli.lase.tgt == tgt2, "服务器记着照射点（照的是那辆车）")
   check(cell() ~= nil and cell().on == true, "动作栏那一格亮了")
   local W = C.wtFlight
   check(W ~= nil and W.laserTxt ~= nil and W.laserTxt.Visible == true and W.laserTxt.Text:find(C.T("air.lsrOn"), 1, true) ~= nil,
     "平显下面写着「激光 开」（" .. tostring(W and W.laserTxt and W.laserTxt.Text) .. "）")
-  T.tap(Enum.KeyCode.U)
+  T.tap(Enum.KeyCode.Semicolon)
   R.run(0.6)
-  check(st.laserOn ~= true and st.lasing ~= true and G.airLaseOf({ byEnt = heli.id }) == nil, "再按 U：关了，服务器那边照射点过期")
+  check(st.laserOn ~= true and st.lasing ~= true and G.airLaseOf({ byEnt = heli.id }) == nil, "再按 ;：关了，服务器那边照射点过期")
 
   -- 发射时自动打开（默认）
   check(C.autoLaserOff ~= true, "默认：发射激光制导武器时自动打开照射器")
@@ -442,9 +444,9 @@ do
       if W.laserAlert.Visible then seen = true end
     end
     check(seen and W.laserAlert.Text == C.T("air.laserNow") and not W.laserAlert.Text:find("%", 1, true), "平显顶上闪「" .. tostring(W.laserAlert.Text) .. "」")
-    T.tap(Enum.KeyCode.U)
+    T.tap(Enum.KeyCode.Semicolon)
     R.run(0.4)
-    check(st.laserOn == true and s2.lsr == "trk", "按 U 打开：导引头截获，转跟踪（" .. tostring(s2.lsr) .. "）")
+    check(st.laserOn == true and s2.lsr == "trk", "按 ; 打开：导引头截获，转跟踪（" .. tostring(s2.lsr) .. "）")
     LI = C.flyLaserInfo()
     check(LI.alert == false, "提醒没了")
     kill(s2)
@@ -452,7 +454,7 @@ do
   -- 自己手动打开的不会自动关
   R.run(3)
   check(st.laserOn == true, "手动打开的：弹没了也不自动关")
-  T.tap(Enum.KeyCode.U)
+  T.tap(Enum.KeyCode.Semicolon)
   R.run(0.3)
   -- 服务器不让发的（没激光、没瞄准点）：客户端本地先扣过的数按服务器的重新对
   local si = nil

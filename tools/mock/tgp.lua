@@ -253,9 +253,9 @@ check(selW("lt2"), "选上雷石-2")
 R.run(0.4)
 check(js.lasing ~= true and jet.lase == nil, "选着激光弹、照射器没开：不照（12-04 照战雷，照射器是个开关）")
 check(js.lock == nil, "选着激光弹不自动挑目标（照射器照哪是自己对准的）")
-T.tap(Enum.KeyCode.U)
+T.tap(Enum.KeyCode.Semicolon)
 R.run(0.4)
-check(js.laserOn == true and js.lasing == true, "按 U 打开照射器：吊舱在照（LASE）")
+check(js.laserOn == true and js.lasing == true, "按 ; 打开照射器：吊舱在照（LASE）")
 local L = jet.lase
 -- 时间按模拟器的钟（R.clock，同游戏里的 os.clock）：测试脚本自己的 os.clock 是真的 CPU 时间，原来拿它比，这一项一直不对
 check(L ~= nil and L.tgt == tank and R.clock() - L.t < 0.35, string.format("服务器记着照射点、照的是那辆车（%s）",

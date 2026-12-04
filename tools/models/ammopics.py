@@ -33,12 +33,21 @@ TOOLS = ('smoke', 'fix', 'ext', 'bino', 'arty', 'scout')
 # 武器格借同类弹图的（ac30aa：2A42 / 2A38 都打 30×165；其余原来是生成以后手加进 AmmoPics.lua 的，12-02 合并时收进来，重新生成不丢）
 W_ALIAS = {'ac25q': 'ac25', 'ac2a42': 'ac30', 'ac30aa': 'ac30', 'ac30fk': 'ac30', 'ac30x2': 'ac30', 'ag30': 'ac30', 'ataka': 'kornet',
            'bofors40': 'ac35', 'hj73c': 'konkurs', 'hj73c4': 'konkurs', 'milan': 'konkurs', 'pkt': 'coax', 'rh202': 'ac25', 'rkt9': 'mlrs',
-           'sadats': 's57e6', 'saim120': 's57e6', 'sfim92': 's9m31', 'sfk1000': 's57e6', 'shq17': 's57e6', 'sqw2': 's9m31', 'zpt99': 'ac30'}
+           'sadats': 's57e6', 'saim120': 's57e6', 'sfim92': 's9m31', 'sfk1000': 's57e6', 'shq17': 's57e6', 'sqw2': 's9m31', 'zpt99': 'ac30',
+           # 12-04 用户「部分载具再游戏里的武器选项栏图标是2d的」：一排里有一格没图整排退回剪影——这几件武器原来没有图（tools/mock/barpics.lua 查出来的），
+           #   先借最接近的：M242 / M919 弹带、25 毫米转管炮借 25 毫米机炮弹；陶式基型借陶 2；FB-10 借近程防空弹；
+           #   红箭-73 是「婴儿」的仿制型，借「婴儿」（73C 原来借的「竞技」，一起改过来）
+           'm242': 'ac25', 'm242m919': 'ac25', 'ac25g': 'ac25', 'tow1': 'tow2', 'sfb10': 's9m31', 'hj73': 'malyutka'}
+W_ALIAS['hj73c'] = W_ALIAS['hj73c4'] = 'malyutka'
 # 没有单独渲图、借同类弹的图的弹种（原来是生成以后手加进 AmmoPics.lua 的，重新生成会丢——收在这里）：
 #   30 毫米各弹借 ac30；120 毫米迫击炮弹借 kornet；XM578 借 M392（同是 105 脱壳穿甲）；BR-412 / BR-365 借 BR-412D、BR-365P 借 DM13、O-365 借 OF-412；
 #   12-02 平衡新加的 DM43（豹 2A5）借 DM33、10 式穿甲弹借 DM53（同是 120 尾翼稳定脱壳穿甲弹）
 AMMO_ALIAS = {'b30def': 'ac30', 'b30hei': 'ac30', 'b30apt': 'ac30', 'b30heipd': 'ac30', 'b30apds': 'ac30', 'm120': 'kornet', 'm120f': 'kornet',
-              'xm578': 'm392', 'br412': 'br412d', 'br365': 'br412d', 'br365p': 'dm13', 'o365': 'of412', 'dm43': 'dm33', 't10ap': 'dm53'}
+              'xm578': 'm392', 'br412': 'br412d', 'br365': 'br412d', 'br365p': 'dm13', 'o365': 'of412', 'dm43': 'dm33', 't10ap': 'dm53',
+              # 12-04（同上）：没有单独渲图的穿甲弹先借同口径同一家的——M829 / A1 / A2 / A4 借 M829A3，M774 / M735 借 M833（105 毫米），
+              #   120 毫米 DM13 借 DM33，DTW-125 I / II 借 DTC10-125。弹托颜色、杆长和真弹有出入（M829 / A1 是铝弹托），按型号单独渲是后面的事
+              'm829': 'm829a3', 'm829a1': 'm829a3', 'm829a2': 'm829a3', 'm829a4': 'm829a3', 'm774': 'm833', 'm735': 'm833',
+              'dm13l44': 'dm33', 'dtw125': 'dtc10', 'dtw125b': 'dtc10'}
 
 
 def keys_of(path, pat):
