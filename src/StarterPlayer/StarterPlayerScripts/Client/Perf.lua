@@ -80,13 +80,14 @@ function Perf.init(G)
           ng.DisplayOrder = 899
           nl = Instance.new("TextLabel")
           -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
-          nl.AnchorPoint = Vector2.new(0, 0)
-          nl.Position = UDim2.new(0, 62, 0, 78)
-          nl.Size = UDim2.fromOffset(200, 20)
-          nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-          nl.BackgroundTransparency = 0.45
-          nl.TextColor3 = Color3.fromRGB(255, 214, 140)
-          nl.Font = Enum.Font.GothamMedium
+          nl.AnchorPoint = Vector2.new(1, 0)
+          nl.Position = UDim2.new(1, -12, 0, 6)   -- 右上角最顶上：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
+          nl.Size = UDim2.fromOffset(200, 18)
+          nl.BackgroundTransparency = 1   -- 12-04：只是一行灰白小字（原来深色底 + 琥珀字的一块牌子）
+          nl.TextColor3 = Color3.fromRGB(190, 196, 198)
+          nl.TextStrokeTransparency = 0.5
+          nl.TextXAlignment = Enum.TextXAlignment.Right
+          nl.Font = Enum.Font.BuilderSans
           nl.TextSize = 12
           nl.TextWrapped = true
           nl.Parent = ng
@@ -99,13 +100,6 @@ function Perf.init(G)
           end
           local t = shortText(workspace:GetAttribute("TerrainPct"))
           if nl.Text ~= t then nl.Text = t end
-          -- 开飞机 / 直升机时左上角是飞行参数那一列（WtFlight.lua）：这行挪到右上角、圆地图上面的空处，别压着字
-          local air = G.fly ~= nil
-          if air ~= nl:GetAttribute("Air") then
-            nl:SetAttribute("Air", air)
-            nl.AnchorPoint = Vector2.new(air and 1 or 0, 0)
-            nl.Position = air and UDim2.new(1, -12, 0, 14) or UDim2.new(0, 62, 0, 78)
-          end
         elseif not busy and ng then
           ng:Destroy()
           ng, nl = nil, nil

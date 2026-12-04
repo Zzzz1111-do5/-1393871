@@ -1646,32 +1646,23 @@ function WtHud.init(G)
 
   ---------------------------------------------------------------- 左下：自己这辆车的车组 / 模块
 
-  local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(6, 10, 12), 0.35, V2(0, 1))
+  -- 12-04（去卡通感）：原来深绿底、绿描边、绿色粗字的一块（像终端窗口）——改成中性的深色、不描边；
+  --   完好的字灰白（只有受伤琥珀、失能红才上颜色：docs/style.md「颜色只表示意思」）
+  local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(12, 14, 16), 0.4, V2(0, 1))
   panel.Name = "WtCrew"
   panel.Visible = false
-  do
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.Transparency = RGB(120, 200, 140), 1, 0.55
-    s.Parent = panel
-  end
   local crewIcons, modIcons = {}, {}
   local CREW_ROW = { "drv", "gnr", "cmd", "ldr" }
   for i, r in ipairs(CREW_ROW) do
-    local f = frame(panel, UDim2.fromOffset(48, 30), UD2(0, 6 + (i - 1) * 54, 0, 6), RGB(20, 30, 26), 0.2)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 4)
-    c.Parent = f
-    local l = label(f, T("wt.rs." .. r), UD2(1, 0, 1, 0), UD2(), 15, OK, BOLD)
+    local f = frame(panel, UDim2.fromOffset(48, 30), UD2(0, 6 + (i - 1) * 54, 0, 6), RGB(40, 44, 48), 0.35)
+    local l = label(f, T("wt.rs." .. r), UD2(1, 0, 1, 0), UD2(), 14, GREY, BOLD)
     f.Name = "Crew_" .. r
     crewIcons[r] = { f = f, l = l }
   end
   local MOD_ROW = { "engine", "trans", "track", "barrel", "breech", "tdrive", "edrive", "ammo", "fuel" }
   for i, k in ipairs(MOD_ROW) do
-    local f = frame(panel, UDim2.fromOffset(25, 20), UD2(0, 6 + (i - 1) * 27, 0, 42), RGB(20, 30, 26), 0.2)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 3)
-    c.Parent = f
-    local l = label(f, T("wt.ms." .. k), UD2(1, 0, 1, 0), UD2(), 11, OK, BOLD)
+    local f = frame(panel, UDim2.fromOffset(25, 20), UD2(0, 6 + (i - 1) * 27, 0, 42), RGB(40, 44, 48), 0.35)
+    local l = label(f, T("wt.ms." .. k), UD2(1, 0, 1, 0), UD2(), 11, GREY, BOLD)
     f.Name = "Mod_" .. k
     modIcons[k] = { f = f, l = l }
   end
@@ -1689,13 +1680,15 @@ function WtHud.init(G)
     hurtUntil = os.clock() + (dur or 3)
   end
 
-  local function colOf(s) return (s == 0) and DEAD or ((s == 1) and HURT or OK) end
+  local FINE = TH.C.MUTE:Lerp(TH.C.TEXT, 0.5)   -- 完好：灰白（不上颜色）
+  local function colOf(s) return (s == 0) and DEAD or ((s == 1) and HURT or FINE) end
   local function updatePanel()
     local st = G.myVeh
     local em = st and st.em
     local wc = em and em:GetAttribute("WtC")
     if not wc or (G.S and G.S.veh == nil and not st) then panel.Visible = false return end
     if G.wtTankShown and G.wtTankShown() then panel.Visible = false return end   -- 电脑上是战雷那套的损伤示意图（WtTank.lua）
+    if G.boardShown and G.boardShown() then panel.Visible = false return end   -- 战况表开着（Tab）：不从表底下冒出来
     panel.Visible = true
     local d = st.d or (VD.get and VD.get(em:GetAttribute("Model") or ""))
     if not d then panel.Visible = false return end

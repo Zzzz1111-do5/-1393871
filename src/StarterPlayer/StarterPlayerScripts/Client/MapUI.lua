@@ -193,19 +193,30 @@ function MapUI.init(G)
     f.BackgroundColor3 = color
     f.BorderSizePixel = 0
     f.Text = text or ""
-    f.TextColor3 = Color3.new(1, 1, 1)
-    f.TextScaled = true
-    f.Font = Enum.Font.BuilderSansBold
     f.ZIndex = z or 4
     f.Parent = parent
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0.5, 0)
     c.Parent = f
     local s = Instance.new("UIStroke")
-    s.Thickness = 1.5
-    s.Color = Color3.new(0, 0, 0)
-    s.Transparency = 0.3
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = f
+    -- 12-04 用户「目前游戏ui ai感卡通感很强」：据点原来是实心的队色圆 + 白色最粗的字（像玩具按钮）——
+    --   改成一个细圈、里面淡淡一层队色、字和圈同色（战雷地图上的据点也是圈里一个字母）。
+    --   别处照旧只改 BackgroundColor3（G.mapRefresh 按归属换色）：圈和字跟着它走
+    f.BackgroundTransparency = 0.78
+    f.TextScaled = false
+    f.TextSize = math.max(9, math.floor(size * 0.66))
+    f.Font = Enum.Font.BuilderSansMedium
+    f.TextStrokeTransparency, f.TextStrokeColor3 = 0.55, Color3.new(0, 0, 0)
+    s.Thickness, s.Transparency = 1.5, 0.05
+    local function paint()
+      local col = f.BackgroundColor3
+      s.Color = col
+      f.TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35)
+    end
+    paint()
+    f:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
     return f
   end
   G.mapDot = dot

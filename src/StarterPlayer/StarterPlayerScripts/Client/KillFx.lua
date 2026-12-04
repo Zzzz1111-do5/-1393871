@@ -102,14 +102,16 @@ function KillFx.init(G)
     local col = M.head and HEADC or WHITE
     if M.kill then
       -- 斜杠：先弹大（0.07 秒）再回到常态，0.6 秒后淡出
-      local pop = 1 + 0.35 * (1 - ease(t / 0.09))
+      local pop = 1 + 0.2 * (1 - ease(t / 0.09))
       local tr = math.clamp((t - 0.6) / 0.4, 0, 1)
-      place(9 * pop, 13 * pop, 3, 0, col, tr)
-      -- 环：从 24 扩到 84，越扩越淡
+      place(9 * pop, 12 * pop, 2, 0, col, tr)
+      -- 12-04 用户「目前游戏ui ai感卡通感很强」：击毁时往外扩的琥珀环、四个转着往里收的折角是街机味的装饰，不画了——
+      --   击毁就是四根斜杠长一点、留得久一点（G.killFxFancy = true 时照原来那套）
+      local fancy = G.killFxFancy == true
       local q = ease(t / 0.5)
       local d = 24 + 60 * q
       ring.Size = UD2(0, d, 0, d)
-      ring.Visible = true
+      ring.Visible = fancy
       ringSt.Transparency = math.clamp(0.1 + 0.9 * q, 0, 1)
       ringSt.Thickness = 2.5 - 1.5 * q
       -- 折角：0.18 秒里从半径 34、斜 45° 收到半径 22、转正，停一会儿再淡
@@ -117,6 +119,7 @@ function KillFx.init(G)
       local rr = 34 - 12 * k
       local rot = 45 * (1 - k)
       local ctr = math.clamp((t - 0.55) / 0.4, 0, 1)
+      if not fancy then ctr = 1 end
       for _, c in ipairs(brk) do
         local cx, cy = c.sx * rr, c.sy * rr
         local ca, sa = math.cos(math.rad(rot)), math.sin(math.rad(rot))
@@ -125,7 +128,7 @@ function KillFx.init(G)
         c.v.Position = UD2(0.5, px, 0.5, py - c.sy * 3.5)
         c.h.Rotation, c.v.Rotation = rot, rot
         c.h.BackgroundTransparency, c.v.BackgroundTransparency = ctr, ctr
-        c.h.Visible, c.v.Visible = true, true
+        c.h.Visible, c.v.Visible = fancy, fancy
       end
     else
       local pop = 1 + 0.3 * (1 - ease(t / 0.06))
@@ -217,26 +220,29 @@ function KillFx.init(G)
     return f
   end
   local r1 = row(0, 28)
-  local killT = label(r1, L("击毁", "DESTROYED"), UD2(0, 70, 1, 0), nil, mobile and 20 or 24, WHITE, TH.F.title)
+  -- 12-04（去卡通感）：「击毁」17 号中等粗细（原来 24 号最粗）+ 车名同一行灰字；下面不画琥珀线；
+  --   金额 15 号等宽白字、后面灰色小字写是什么（原来 19 号、SP 琥珀 / 金币金黄 / 研究点绿三种颜色）
+  local killT = label(r1, L("击毁", "DESTROYED"), UD2(0, 52, 1, 0), nil, TH.S.sub, WHITE, TH.F.bold)
   killT.Name = "Title"
-  local vehT = label(r1, "", UD2(1, -74, 1, -4), UD2(0, 74, 0, 4), TH.S.body, TH.C.MUTE, TH.F.bold)
+  local vehT = label(r1, "", UD2(1, -56, 1, 0), UD2(0, 56, 0, 0), TH.S.body, TH.C.MUTE, TH.F.body)
   vehT.Name = "Veh"
   vehT.TextTruncate = Enum.TextTruncate.AtEnd
-  local underline = frame(panel, UD2(0, 0, 0, 2), UD2(0, 0, 0, 31), AMBER, 0)
+  local underline = frame(panel, UD2(0, 0, 0, 1), UD2(0, 0, 0, 27), WHITE, 1)
   underline.Name = "Line"
+  underline.Visible = false
   local lines = {}
   local function amountRow(y, col, name)
-    local f = row(y, 22)
+    local f = row(y, 18)
     f.Name = name
-    local v = label(f, "", UD2(0, 90, 1, 0), nil, mobile and 17 or 19, col, TH.F.mono)
+    local v = label(f, "", UD2(0, 60, 1, 0), nil, TH.S.body, col, TH.F.mono)
     v.Name = "Val"
-    local lb = label(f, "", UD2(1, -96, 1, 0), UD2(0, 96, 0, 0), TH.S.small, TH.C.MUTE, TH.F.bold)
+    local lb = label(f, "", UD2(1, -66, 1, 0), UD2(0, 66, 0, 0), TH.S.small, TH.C.MUTE, TH.F.body)
     lb.Name = "Lbl"
     lines[name] = { f = f, v = v, lb = lb }
   end
-  amountRow(38, AMBER, "SP")
-  amountRow(62, GOLD, "Coins")
-  amountRow(86, GREEN, "RP")
+  amountRow(38, TH.C.TEXT, "SP")
+  amountRow(62, TH.C.TEXT, "Coins")
+  amountRow(86, TH.C.TEXT, "RP")
   local tagRow = row(114, 22)
   tagRow.Name = "Tags"
   local TAGS = { ammo = L("弹药殉爆", "Ammo detonation"), one = L("一发击毁", "One-shot"), up = L("越级击毁", "Higher BR") }
@@ -267,14 +273,12 @@ function KillFx.init(G)
         -- 宽度按字数估：中日韩一个字约 14 像素、拉丁 / 西里尔字母约 7（原来按字节数：俄文一个字母两字节、估宽了一倍）
         local cjk = G.isZh() or G.lang == "ja" or G.lang == "ko"
         local w = 14 + (utf8.len(txt) or #txt) * (cjk and 14 or 7)
-        local chip = frame(tagRow, UD2(0, w, 0, 20), UD2(0, x, 0, 0), RGB(0, 0, 0), 0.4)
-        TH.corner(chip, 2)
-        local st = Instance.new("UIStroke")
-        st.Color, st.Transparency, st.Thickness = AMBER, 0.2, 1
-        st.Parent = chip
-        local t = label(chip, txt, UD2(1, 0, 1, 0), nil, TH.S.tiny, AMBER, TH.F.bold, Enum.TextXAlignment.Center)
+        -- 加成：一行琥珀小字，一个个排开（原来每个套一块带琥珀描边的小牌）
+        local chip = frame(tagRow, UD2(0, w, 0, 18), UD2(0, x, 0, 0), RGB(0, 0, 0), 1)
+        chip.Name = ""
+        local t = label(chip, txt, UD2(1, 0, 1, 0), nil, TH.S.tiny, AMBER, TH.F.body, Enum.TextXAlignment.Left)
         t.Name = "Tag"
-        x += w + 6
+        x += w
       end
     end
     tagRow.Visible = x > 0
@@ -282,7 +286,7 @@ function KillFx.init(G)
     -- 排好：一行行往下摆（没有的那行不占位）
     local y = 0
     for i, f in ipairs(order) do
-      if i == 2 then y += 8 end   -- 标题和金额之间留出下划线的位置
+      if i == 2 then y += 2 end
       f.Position = UD2(0, 0, 0, y)
       y += f.Size.Y.Offset + 2
     end
@@ -296,11 +300,9 @@ function KillFx.init(G)
     local t = os.clock() - R.t0
     if t > 4.4 then panel.Visible = false return end
     local out = math.clamp((t - 3.8) / 0.6, 0, 1)
-    underline.Size = UD2(0, math.floor((RW - 40) * ease(t / 0.35)), 0, 2)
-    underline.BackgroundTransparency = out
     for i, f in ipairs(R.order) do
       local q = ease((t - 0.06 * (i - 1)) / 0.22)
-      f.Position = UD2(0, 24 * (1 - q), 0, f.Position.Y.Offset)
+      f.Position = UD2(0, 10 * (1 - q), 0, f.Position.Y.Offset)
       for _, d in ipairs(f:GetDescendants()) do
         if d:IsA("TextLabel") then d.TextTransparency = math.max(1 - q, out) d.TextStrokeTransparency = math.max(0.45, math.max(1 - q, out)) end
         if d:IsA("Frame") then d.BackgroundTransparency = math.max(d.Name == "" and 1 or 0.4, math.max(1 - q, out)) end

@@ -111,9 +111,9 @@ function WtTank.init(G)
   AIM.scale = Instance.new("UIScale")
   AIM.scale.Parent = AIM.root
   -- 黑色的底：每一道白线后面垫一道半透明黑（亮沙地上白线会看不见）
-  stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3.4, 0.62)
+  stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 2.6, 0.7)   -- 12-04：圈细一档（原来白 1.6 + 黑 3.4，像贴纸）
   AIM.ring = round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
-  AIM.ringS = stroke(AIM.ring, WHITE, 1.6, 0.02)
+  AIM.ringS = stroke(AIM.ring, WHITE, 1.2, 0.05)
   -- 小十字：炮真打到的地方（Drive gunImpact 的落点），颜色 = 打不打得穿
   --   用户 11-29「然后最中间那个小环改成小十字吧」：原来是一个 11 像素的小圈；现在横竖两道（长 12、粗 2），底下垫一圈半透明黑（亮雪地上看得清）
   AIM.gun = frame(gui, UD2(0, 24, 0, 24), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))

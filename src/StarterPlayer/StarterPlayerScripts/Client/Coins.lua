@@ -24,12 +24,12 @@ function Coins.init(G)
   badge.Position = UDim2.fromOffset(16, 10)
   badge.Size = UDim2.fromOffset(150, 28)
   badge.BackgroundColor3 = RGB(8, 9, 11)
-  badge.BackgroundTransparency = 0.3
+  badge.BackgroundTransparency = 1   -- 12-04（去卡通感）：一行带描边的字，不套金边的深色牌子、前面不挂「◉」
   badge.BorderSizePixel = 0
   badge.Visible = false
   badge.Parent = gui
   local st = Instance.new("UIStroke")
-  st.Color, st.Transparency, st.Thickness = GOLD, 0.6, 1
+  st.Color, st.Transparency, st.Thickness = GOLD, 1, 1
   st.Parent = badge
   local txt = Instance.new("TextLabel")
   txt.Name = "Amount"
@@ -38,7 +38,8 @@ function Coins.init(G)
   txt.Size = UDim2.new(1, -16, 1, 0)
   txt.Font = Enum.Font.BuilderSansMedium
   txt.TextSize = 14
-  txt.TextColor3 = GOLD
+  txt.TextColor3 = RGB(226, 196, 132)
+  txt.TextStrokeTransparency = 0.45
   txt.TextXAlignment = Enum.TextXAlignment.Left
   txt.Parent = badge
   local pop = Instance.new("TextLabel")
@@ -46,8 +47,8 @@ function Coins.init(G)
   pop.BackgroundTransparency = 1
   pop.Position = UDim2.fromOffset(170, 4)
   pop.Size = UDim2.fromOffset(120, 20)
-  pop.Font = Enum.Font.BuilderSansBold
-  pop.TextSize = 16
+  pop.Font = Enum.Font.BuilderSansMedium
+  pop.TextSize = 14
   pop.TextXAlignment = Enum.TextXAlignment.Left
   pop.TextTransparency = 1
   pop.TextStrokeTransparency = 1
@@ -66,11 +67,11 @@ function Coins.init(G)
     local c = player:GetAttribute("Coins")
     if type(c) ~= "number" then return end
     if player:GetAttribute("CoinsInf") == true then   -- 无限金币（Config.Economy.infinite）：写 ∞，不弹加减
-      txt.Text = "◉ " .. T("eco.coins", "∞")
+      txt.Text = T("eco.coins", "∞")
       last = c
       return
     end
-    txt.Text = "◉ " .. T("eco.coins", fmt(c))
+    txt.Text = T("eco.coins", fmt(c))
     if last ~= nil and c ~= last then
       local d = c - last
       pop.Text = (d > 0 and "+" or "-") .. fmt(math.abs(d))

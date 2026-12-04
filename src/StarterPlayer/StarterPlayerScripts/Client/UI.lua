@@ -1077,16 +1077,14 @@ function UI.init(G)
   toastList.SortOrder = Enum.SortOrder.LayoutOrder
   toastList.Parent = toasts
   local order = 0
-  -- 跟新界面一个样子（深色、直角、细线）：底是深色，左边一道颜色细条分好消息、坏消息、击杀
-  local KIND_COL = { good = TH.C.GOOD, bad = TH.C.BAD, info = TH.C.MUTE, kill = TH.C.WARN }
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：原来每条消息是一块深色牌子 + 左边一道颜色细条（「信息卡片」的套路）——
+  --   改成一行带描边的字，不垫底、不挂色条；好消息绿、坏消息红、击杀琥珀、别的灰白（战雷的战斗提示也只是一行字）
+  local KIND_COL = { good = TH.C.GOOD, bad = TH.C.BAD, info = TEXT, kill = TH.C.WARN }
   function G.toast(text, kind)
     order += 1
-    local l = label(toasts, text, UDim2.fromOffset(420, 28), nil, 14, TEXT, Enum.Font.BuilderSans)
-    l.BackgroundColor3 = RGB(6, 8, 10)
-    l.BackgroundTransparency = 0.2
+    local l = label(toasts, text, UDim2.fromOffset(420, 20), nil, 13, KIND_COL[kind or "info"] or TEXT, Enum.Font.BuilderSans)
+    l.TextStrokeTransparency = 0.4
     l.LayoutOrder = order
-    stroke(l, LINE, 1, 0.9)
-    frame(l, UDim2.new(0, 3, 1, 0), nil, KIND_COL[kind or "info"] or KIND_COL.info, 0)
     task.delay(4, function() l:Destroy() end)
   end
   function G.centerMsg(text)
@@ -1223,17 +1221,23 @@ function UI.init(G)
   ---------------------------------------------------------------- 战况表（按住 Tab）
 
   -- 跟新界面一个样子：深色、直角、细线（用户：要精致简洁，不要卡通）
-  local board = frame(gui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(6, 8, 10), 0.08, Vector2.new(0.5, 0.5))
+  -- 12-04：战况表放进自己的一层（盖在准星旁的击毁奖励、奖章、命中字上面——原来这些从表上透出来，叠成一团）
+  local boardGui = Instance.new("ScreenGui")
+  boardGui.Name = "Scoreboard"
+  boardGui.ResetOnSpawn = false
+  boardGui.IgnoreGuiInset = gui.IgnoreGuiInset
+  boardGui.DisplayOrder = 30
+  boardGui.Parent = player:WaitForChild("PlayerGui")
+  local board = frame(boardGui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(12, 14, 16), 0.03, Vector2.new(0.5, 0.5))
   board.Visible = false
   board.ZIndex = 20
-  stroke(board, LINE, 1, 0.88)
   local boardTitle = label(board, "", UDim2.new(1, -48, 0, 40), UDim2.fromOffset(24, 8), 16, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
   boardTitle.ZIndex = 21
   local cols = {}
   for i, t in ipairs({ "atk", "def" }) do
     local c = frame(board, UDim2.new(0.5, -36, 1, -64), UDim2.new((i - 1) * 0.5, 24, 0, 52), RGB(0, 0, 0), 1)
     c.ZIndex = 21
-    local tl = frame(c, UDim2.new(1, 0, 0, 2), nil, teamColor(t), 0)   -- 顶上一道队色细线
+    local tl = frame(c, UDim2.new(1, 0, 0, 1), nil, teamColor(t), 0.2)   -- 顶上一道队色细线（颜色在 drawBoard 里按看的人重算）
     tl.ZIndex = 22
     local h = label(c, "", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, 6), 14, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
     h.ZIndex = 22
@@ -1246,7 +1250,7 @@ function UI.init(G)
     local ll = Instance.new("UIListLayout")
     ll.SortOrder = Enum.SortOrder.LayoutOrder
     ll.Parent = list
-    cols[t] = { head = h, list = list }
+    cols[t] = { head = h, list = list, line = tl }
   end
   local boardData = {}
   local drawnData, drawnLang = nil, nil   -- 上次画的是哪一份数据、哪种语言：按 Tab 打开时数据没变就不再整张重建（几十行、上百个字）
@@ -1256,6 +1260,8 @@ function UI.init(G)
     drawnData, drawnLang = boardData, G.lang
     boardTitle.Text = T("ui.scoreboard")
     for t, c in pairs(cols) do
+      -- 12-04：队色线按看的人算（自己这边绿、对面红）——原来建界面时就定了色，那时还不知道自己是哪边，两边颜色是反的
+      if c.line then c.line.BackgroundColor3 = TH.side(t) end
       for _, k in ipairs(c.list:GetChildren()) do if k:IsA("Frame") then k:Destroy() end end
       local rows = {}
       for _, e in ipairs(boardData) do if e.t == t then table.insert(rows, e) end end

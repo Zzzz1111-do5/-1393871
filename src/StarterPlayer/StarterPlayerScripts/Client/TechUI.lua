@@ -238,7 +238,10 @@ function TechUI.init(G)
     return s
   end
   -- 括号角：左上、右下各一个「L」（len 长、th 粗、往外探 off）
+  --   12-04 用户「目前游戏ui ai感卡通感很强」：按钮、面板四角的括号是「科幻界面」的套路装饰，战雷的机库没有这种东西
+  --   （官方维基 vehicle_presets 那篇的机库截图：平涂的深色块、细字、没有描边和角标）——一律不画了；要画回来设 G.uiBrackets = true
   local function corners(b, col, len, th, off)
+    if G.uiBrackets ~= true then return end
     for i = 1, 2 do
       local tl = i == 1
       local s = tl and 0 or 1
@@ -267,25 +270,19 @@ function TechUI.init(G)
     if out:sub(1, 1) == "," then out = out:sub(2) end
     return out
   end
-  -- 黑底括号角按钮：一行字，或者大字底下一行小的英文
+  -- 顶栏的导航键：平涂的深色块、一行字（12-04：原来黑底 + 括号角 + 字底下一行小的英文「MENU / CREW / SPECTATE」，去掉）
+  local NAV, NAV_TR = TH.C.RAISE, 0.45
   local function navBtn(parent, label, sub, size, pos, col)
     local b = Instance.new("TextButton")
     b.AutoButtonColor = false
     b.Text = ""
     b.Size, b.Position = size, pos
-    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = INK, 0.06, 0
+    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = NAV, NAV_TR, 0
     b.Parent = parent
-    corners(b, col or TH.C.TEXT, 9, 2, 4)
-    local two = sub ~= nil and sub ~= ""
-    local t1 = text(b, label, UDim2.new(1, -8, two and 0.56 or 1, 0), UDim2.new(0, 4, two and 0.08 or 0, 0), mobile and TH.S.small or TH.S.body, col or TH.C.TEXT, Enum.TextXAlignment.Center)
+    local t1 = text(b, label, UDim2.new(1, -8, 1, 0), UDim2.new(0, 4, 0, 0), mobile and TH.S.small or TH.S.body, col or TH.C.TEXT, Enum.TextXAlignment.Center)
     t1.Name = "Label"
-    t1.Font = TH.F.bold
-    if two then
-      local t2 = text(b, sub, UDim2.new(1, -8, 0.3, 0), UDim2.new(0, 4, 0.62, 0), 8, TH.C.MUTE, Enum.TextXAlignment.Center)
-      t2.Name = "Sub"
-    end
-    b.MouseEnter:Connect(function() b.BackgroundColor3 = HOVER end)
-    b.MouseLeave:Connect(function() b.BackgroundColor3 = b:GetAttribute("Lit") and HOVER or INK end)
+    b.MouseEnter:Connect(function() b.BackgroundTransparency = 0.1 end)
+    b.MouseLeave:Connect(function() b.BackgroundTransparency = b:GetAttribute("Lit") and 0.1 or NAV_TR end)
     return b, t1
   end
 
@@ -369,9 +366,9 @@ function TechUI.init(G)
       local dim = frame(fl, UDim2.fromScale(1, 1), nil, TH.C.BG, on and 1 or 0.5)   -- 没选中的压暗
       dim.ZIndex = 3
       if on then
-        local br = frame(b, UDim2.new(1, 0, 0, fh), nil, nil, 1)   -- 括号角画在旗子外面（旗子自己裁剪）
+        local br = frame(b, UDim2.new(1, 0, 0, fh), nil, nil, 1)   -- 选中：旗子下面一道白线（原来四角括号）
         br.Name = "Sel"
-        corners(br, TH.C.TEXT, 8, 2, 4)
+        frame(br, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, 1), TH.C.TEXT, 0)
       end
       local nt = text(b, G.L(N.name, N.en), UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 0, fh + 2), TH.S.tiny, on and TH.C.TEXT or TH.C.MUTE, Enum.TextXAlignment.Center)
       nt.TextStrokeTransparency = 0.6
@@ -534,7 +531,6 @@ function TechUI.init(G)
     -- 经验条（右端斜的）+ 压在它左头上的等级圈
     local xpBg = frame(top, UDim2.new(0, XW, 0, 18), UDim2.new(0, LX + 20, 0, TY + (THh - 18) / 2), INK, 0.1)
     xpBg.Name = "Xp"
-    slant(xpBg, XW, 18)
     local xpFill = frame(xpBg, UDim2.new(0, 0, 1, 0), nil, RGB(58, 150, 76), 0)   -- 绿（不用蓝：docs/style.md）；比 GOOD 暗一点，白字压在上面看得清
     xpFill.Name = "Fill"
     local xpT = text(xpBg, "", UDim2.new(1, -26, 1, 0), UDim2.new(0, 18, 0, 0), TH.S.tiny, TH.C.TEXT)
@@ -544,9 +540,8 @@ function TechUI.init(G)
     lv.Name = "Level"
     table.insert(leftEls, { lv, 0 })
     table.insert(leftEls, { xpBg, 20 })
-    edge(lv, TH.C.TEXT, 0, 2)
-    local lvT = text(lv, "1", UDim2.fromScale(1, 1), nil, mobile and TH.S.body or TH.S.sub, TH.C.TEXT, Enum.TextXAlignment.Center)
-    lvT.Font = TH.F.bold
+    edge(lv, TH.C.TEXT, 0.35, 1)   -- 细圈（原来 2 像素实白圈）
+    local lvT = text(lv, "1", UDim2.fromScale(1, 1), nil, TH.S.body, TH.C.TEXT, Enum.TextXAlignment.Center)
     H.xpW, H.xpFill, H.xpT, H.lvT = XW, xpFill, xpT, lvT
     -- 四个大键
     local x = LX + 20 + XW + 14
@@ -569,7 +564,7 @@ function TechUI.init(G)
     x0nav = x - NG - LX   -- 左边那组（等级圈 + 经验条 + 导航键）一共多宽
     G.hangarHasSpec = true   -- WtCam.lua：机库顶上已经有「观战」，它自己那个按钮不画
     -- 四个方图标键（图标是拼的：齿轮、两发炮弹、圈里的 ? 和 i）；鼠标放上去底下出一行字
-    local LIGHT = TH.C.TEXT
+    local LIGHT = TH.C.MUTE:Lerp(TH.C.TEXT, 0.6)   -- 图标灰白一档（原来纯白的粗块）
     local function gear(b)
       local c = frame(b, UDim2.new(0, 20, 0, 20), UDim2.new(0.5, -10, 0.5, -10), nil, 1)
       for i = 0, 3 do frame(c, UDim2.new(0, 4, 0, 20), UDim2.new(0.5, -2, 0, 0), LIGHT, 0).Rotation = i * 45 end
@@ -596,8 +591,8 @@ function TechUI.init(G)
     local function letter(ch)
       return function(b)
         local c = round(frame(b, UDim2.new(0, 20, 0, 20), UDim2.new(0.5, -10, 0.5, -10), nil, 1))
-        edge(c, LIGHT, 0, 2)
-        text(c, ch, UDim2.fromScale(1, 1), nil, TH.S.body, LIGHT, Enum.TextXAlignment.Center).Font = TH.F.bold
+        edge(c, LIGHT, 0.2, 1)
+        text(c, ch, UDim2.fromScale(1, 1), nil, TH.S.small, LIGHT, Enum.TextXAlignment.Center)
       end
     end
     local icons = {
@@ -639,17 +634,17 @@ function TechUI.init(G)
       bb.BackgroundColor3, bb.BackgroundTransparency, bb.BorderSizePixel = AMBER, 0, 0
       bb.Size, bb.Position = UDim2.new(0, JW, 0, JH), UDim2.new(0.5, -JW / 2, 0, TY - (JH - THh) / 2)
       bb.Parent = top
-      TH.corner(bb, 3)
-      TH.grad(bb, RGB(255, 214, 120), RGB(200, 132, 30))
-      TH.stroke(bb, true, RGB(255, 236, 190)).Transparency = 0.5
+      TH.corner(bb, 2)
+      -- 12-04（去卡通感）：渐变收窄（原来亮黄 → 橙，像糖果键）、不描亮边、字用中等粗细（原来最粗的标题体）
+      local GO0, GO1 = RGB(226, 168, 62), RGB(196, 134, 38)
+      TH.grad(bb, GO0, GO1)
       -- 上面一行大字、下面一行小字（车名 · 免费），两行不叠
-      local bt = text(bb, L("加入战斗", "TO BATTLE"), UDim2.new(1, 0, 0, JH - 17), UDim2.new(0, 0, 0, 2), mobile and TH.S.sub or 22, RGB(24, 18, 8), Enum.TextXAlignment.Center)
-      bt.Font = TH.F.title
+      local bt = text(bb, L("加入战斗", "TO BATTLE"), UDim2.new(1, 0, 0, JH - 17), UDim2.new(0, 0, 0, 2), mobile and TH.S.sub or 19, RGB(24, 18, 8), Enum.TextXAlignment.Center)
+      bt.Font = TH.F.bold
       local bs = text(bb, "", UDim2.new(1, -12, 0, 13), UDim2.new(0, 6, 1, -15), TH.S.tiny, RGB(60, 42, 14), Enum.TextXAlignment.Center)
       bs.Name = "GoSub"
-      bs.Font = TH.F.bold
-      bb.MouseEnter:Connect(function() if H.goKey then TH.grad(bb, RGB(255, 228, 150), RGB(220, 150, 40)) end end)
-      bb.MouseLeave:Connect(function() TH.grad(bb, RGB(255, 214, 120), RGB(200, 132, 30)) end)
+      bb.MouseEnter:Connect(function() if H.goKey then TH.grad(bb, RGB(238, 184, 80), RGB(208, 146, 46)) end end)
+      bb.MouseLeave:Connect(function() TH.grad(bb, GO0, GO1) end)
       H.goBtn = bb
       -- 用户 11-26「点开战先匹配」：匹配中点一下排上（带着选中的这一辆）、再点取消；已经打起来了就直接加入（WtMatch.lua）
       bb.MouseButton1Click:Connect(function()
@@ -748,17 +743,16 @@ function TechUI.init(G)
       b.Name = ic[1]
       b.AutoButtonColor = false
       b.Text = ""
-      b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = INK, 0.06, 0
+      b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = NAV, NAV_TR, 0
       b.Size, b.Position = UDim2.new(0, IW, 0, IW), UDim2.new(0.5, x, 0, TY + (THh - IW) / 2)
       b.Parent = top
-      corners(b, TH.C.TEXT, 7, 2, 3)
       ic[3](b)
       local tip = text(b, ic[2], UDim2.new(0, 140, 0, 16), UDim2.new(0.5, -70, 1, 9), TH.S.tiny, TH.C.TEXT, Enum.TextXAlignment.Center)
       tip.Name = "Tip"
       tip.TextStrokeTransparency = 0.4
       tip.Visible = false
-      b.MouseEnter:Connect(function() b.BackgroundColor3 = HOVER tip.Visible = true end)
-      b.MouseLeave:Connect(function() b.BackgroundColor3 = INK tip.Visible = false end)
+      b.MouseEnter:Connect(function() b.BackgroundTransparency = 0.1 tip.Visible = true end)
+      b.MouseLeave:Connect(function() b.BackgroundTransparency = NAV_TR tip.Visible = false end)
       b.MouseButton1Click:Connect(ic[4])
       if ic[1] == "AmmoBtn" then H.ammoBtn, H.ammoTip = b, tip end
       H.icons = H.icons or {}
@@ -767,25 +761,22 @@ function TechUI.init(G)
     end
     -- 右上：金币（硬币 + 斜头的条），左边一格 SP（这一局的出击点）
     local CWd = mobile and 112 or 134
-    local coin = frame(top, UDim2.new(0, CWd, 0, 22), UDim2.new(1, -M0 - CWd, 0, TY + (THh - 22) / 2), INK, 0.1)
+    local coin = frame(top, UDim2.new(0, CWd, 0, 22), UDim2.new(1, -M0 - CWd, 0, TY + (THh - 22) / 2), NAV, NAV_TR)
     coin.Name = "Coins"
-    slant(coin, CWd, 22)
     local coinT = text(coin, "", UDim2.new(1, -46, 1, 0), UDim2.new(0, 22, 0, 0), TH.S.body, TH.C.TEXT)   -- 右头让给「+」
     coinT.Font = TH.F.mono
     -- 「+」：金币充值（CoinShop.lua，用户 11-28「你做个金币充值界面好了收robux」）——金币条右头
     local plus = Instance.new("TextButton")
     plus.Name = "CoinShopBtn"
-    plus.Text, plus.Font, plus.TextSize, plus.TextColor3 = "+", TH.F.title, TH.S.body, RGB(24, 18, 8)
-    plus.Size, plus.Position = UDim2.new(0, 20, 0, 18), UDim2.new(1, -22, 0.5, -9)
-    plus.BackgroundColor3, plus.BorderSizePixel, plus.AutoButtonColor = RGB(236, 184, 64), 0, true
+    plus.Text, plus.Font, plus.TextSize, plus.TextColor3 = "+", TH.F.body, TH.S.body, TH.C.TEXT
+    plus.Size, plus.Position = UDim2.new(0, 22, 1, 0), UDim2.new(1, -22, 0, 0)
+    plus.BackgroundColor3, plus.BackgroundTransparency, plus.BorderSizePixel, plus.AutoButtonColor = TH.C.RAISE, 0.1, 0, true
     plus.ZIndex = coin.ZIndex + 2
     plus.Parent = coin
-    do local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, 3) c.Parent = plus end
     plus.MouseButton1Click:Connect(function() if G.openCoinShop then G.openCoinShop() end end)
-    local disc = round(frame(top, UDim2.new(0, 26, 0, 26), UDim2.new(1, -M0 - CWd - 12, 0, TY + (THh - 26) / 2), RGB(226, 172, 48), 0))
+    -- 金币的记号：条左头里面一个小圆点（原来条外面压着一枚 26 像素的大硬币，两圈描边）
+    local disc = round(frame(coin, UDim2.new(0, 10, 0, 10), UDim2.new(0, 7, 0.5, -5), AMBER, 0))
     disc.Name = "Coin"
-    edge(disc, RGB(140, 96, 18), 0, 1.5)
-    edge(round(frame(disc, UDim2.new(0, 16, 0, 16), UDim2.new(0.5, -8, 0.5, -8), RGB(246, 204, 92), 0)), RGB(168, 118, 26), 0.2, 1)
     local spT = text(top, "", UDim2.new(0, 96, 0, 22), UDim2.new(1, -M0 - CWd - 12 - 104, 0, TY + (THh - 22) / 2), TH.S.small, TH.C.TEXT, Enum.TextXAlignment.Right)
     spT.Name = "SpChip"
     spT.Font = TH.F.mono
@@ -845,31 +836,28 @@ function TechUI.init(G)
     cb.Name = "CrewBtn"
     cb.AutoButtonColor = false
     cb.Text = ""
-    cb.BackgroundColor3, cb.BackgroundTransparency, cb.BorderSizePixel = INK, 0.06, 0
+    cb.BackgroundColor3, cb.BackgroundTransparency, cb.BorderSizePixel = NAV, NAV_TR, 0
     cb.Size, cb.Position = UDim2.new(0, cw, 0, 32), UDim2.new(1, -M0 - cw, 0, FY)
     cb.Parent = mid
-    corners(cb, TH.C.TEXT, 8, 2, 4)
-    local cbT = text(cb, "", UDim2.new(1, -40, 1, 0), UDim2.new(0, 12, 0, 0), TH.S.small, AMBER)
-    cbT.Font = TH.F.title
-    text(cb, "+", UDim2.new(0, 20, 1, 0), UDim2.new(1, -26, 0, 0), TH.S.sub, TH.C.TEXT, Enum.TextXAlignment.Center)
-    cb.MouseEnter:Connect(function() cb.BackgroundColor3 = HOVER end)
-    cb.MouseLeave:Connect(function() cb.BackgroundColor3 = INK end)
+    local cbT = text(cb, "", UDim2.new(1, -40, 1, 0), UDim2.new(0, 12, 0, 0), TH.S.small, TH.C.TEXT)
+    text(cb, "+", UDim2.new(0, 20, 1, 0), UDim2.new(1, -26, 0, 0), TH.S.body, TH.C.MUTE, Enum.TextXAlignment.Center)
+    cb.MouseEnter:Connect(function() cb.BackgroundTransparency = 0.1 end)
+    cb.MouseLeave:Connect(function() cb.BackgroundTransparency = NAV_TR end)
     cb.MouseButton1Click:Connect(navs[2][4])
     H.crewBoxT = cbT
     -- 12-02 用户「这套ui也没做出来」（战雷机库截图）：选中这一辆的名字、等级、乘员、改装、几项性能挪到左边一块深色面板里；
     --   挂载 / 弹药 / 改装 / 乘员 / 资料卡 / 试驾 / 武器测试场 / 只看车竖着排在右边（下面 menu），国家页签和出击车位在底下
     local sbox = frame(mid, UDim2.new(0, 360, 0, 236), UDim2.new(0, M0, 0, FY), TH.C.PANEL, 0.3)
     sbox.Name = "Selected"
-    TH.corner(sbox, 3)
-    TH.stroke(sbox)
+    H.selBox = sbox
+    TH.corner(sbox, 2)
     local function right(y, ts, col, h)   -- （名字留着：原来右对齐，现在靠左）
       local t = text(sbox, "", UDim2.new(1, -28, 0, h or 16), UDim2.new(0, 14, 0, y + 10), ts, col, Enum.TextXAlignment.Left)
       t.TextStrokeTransparency = 1
       return t
     end
-    H.selName = right(0, mobile and TH.S.title or TH.S.big, TH.C.TEXT, 30)
+    H.selName = right(0, TH.S.title, TH.C.TEXT, 30)   -- 12-04：21 号（原来 29 号粗体，一块面板里一行大标题）
     H.selName.Name = "SelName"
-    H.selName.Font = TH.F.bold
     H.selSub = right(32, TH.S.small, TH.C.TEXT)
     H.selSub.Font = TH.F.mono
     H.selCrew = right(50, TH.S.small, TH.C.MUTE)
@@ -888,12 +876,20 @@ function TechUI.init(G)
     menu.Name = "VehMenu"
     do
       local ll = Instance.new("UIListLayout")
-      ll.Padding = UDim.new(0, 6)
+      ll.Padding = UDim.new(0, 4)
       ll.SortOrder = Enum.SortOrder.LayoutOrder
       ll.Parent = menu
     end
+    local function flat(b)   -- 12-04：平涂、不描边、字不加粗（战雷的按钮是一块平的灰色）
+      local st = b:FindFirstChildOfClass("UIStroke")
+      if st then st.Transparency = 1 end
+      b.BackgroundTransparency = 0.25
+      b.Font = TH.F.body
+      return b
+    end
+    H.flatBtn = flat
     local function menuBtn(name, label, order, fn)
-      local b = button(menu, label, UDim2.new(1, 0, 0, 30), nil)
+      local b = flat(button(menu, label, UDim2.new(1, 0, 0, 28), nil))
       b.Name, b.LayoutOrder, b.TextSize = name, order, TH.S.small
       if fn then b.MouseButton1Click:Connect(fn) end
       return b
@@ -910,7 +906,8 @@ function TechUI.init(G)
       if key then act("testDrive", key) end
     end)
     H.testBtn = tb   -- 局内选车（S.pick）藏起来：下面按阶段刷新那段
-    tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 6
+    tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 6
+    flat(tb)
     -- 武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物 然后所有坦克 飞机 直升机排成三排 来测试不同角度的效果」）：
     --   试驾下面一行（服务器 Main/Armory.lua：三排靶子、准星打出所有能打的东西；客户端 Armory.lua）。局内选车同「试驾」一样藏起来
     local ab = button(sbox, (G.T and G.T("arm.btn")) or "武器测试场", UDim2.new(0, 174, 0, 26), UDim2.new(1, -174, 0, 140))
@@ -918,13 +915,15 @@ function TechUI.init(G)
     ab.TextSize = TH.S.small
     ab.MouseButton1Click:Connect(function() act("armoryEnter") end)
     H.armBtn = ab
-    ab.Parent, ab.Size, ab.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 7
+    ab.Parent, ab.Size, ab.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 7
+    flat(ab)
     local vb = button(sbox, L("只看车", "Hide UI"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -174, 0, 108))
     vb.Name = "ViewBtn"
     vb.TextSize = TH.S.small
     vb.MouseButton1Click:Connect(function() ui.Visible = false back.Visible = true end)
     H.viewBtn = vb
-    vb.Parent, vb.Size, vb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 8
+    vb.Parent, vb.Size, vb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 8
+    flat(vb)
     -- 挂载表（战雷的「挂载」窗口，LoadoutWin.lua；用户 11-28「飞机选挂载我还是没找到位置 你给我做成这样」）：选中的是有挂点的飞机 / 直升机才出来
     local lb = button(sbox, L("挂载 / 武器", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
     lb.Name = "LoadoutBtn"
@@ -936,7 +935,8 @@ function TechUI.init(G)
       if key and G.openLoadout then G.openLoadout(key) end
     end)
     H.loadBtn = lb
-    lb.Parent, lb.Size, lb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 1
+    lb.Parent, lb.Size, lb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 1
+    flat(lb)
   end
 
   do   -- 底下（11-25 照战雷重排）：一条「科技树」把手 + 各国页签（点哪国换哪国），下面五个阵容槽位（refreshHangar 里填）
@@ -1301,7 +1301,6 @@ function TechUI.init(G)
     H.xpFill.Visible = w >= 6
     if w >= 6 then
       H.xpFill.Size = UDim2.new(0, w, 1, 0)
-      slant(H.xpFill, w, 18)
     end
     local c = me:GetAttribute("Coins")
     H.coinT.Text = (me:GetAttribute("CoinsInf") == true) and "∞" or ((type(c) == "number") and fmtNum(c) or "—")
@@ -1354,13 +1353,19 @@ function TechUI.init(G)
       -- 同科技树卡片（11-25「没有设计感」）：深色底、选中的琥珀描边 + 左边琥珀色条，车图在渐变底板上
       card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel = RGB(27, 31, 36), on and 0.02 or 0.12, 0
       card.Parent = H.row
-      TH.corner(card, 3)
-      if on and it then TH.glow(card) else TH.stroke(card, false, TH.C.LINE).Transparency = 0.84 end
+      TH.corner(card, 2)
+      -- 12-04（去卡通感，照战雷官方截图里的车位卡）：选中 = 1 像素琥珀细线 + 贴底 2 像素琥珀线（同弹药栏那套，docs/style.md），
+      --   不再套 2 像素的发光描边、左边也不挂色条；车名小字靠右上、战斗等级在它下面，底下一窄条写车位号和出击状态
+      local cs = TH.stroke(card, false, (on and it) and AMBER or TH.C.LINE)
+      cs.Transparency = (on and it) and 0.15 or 0.86
+      local FOOT = 20
       if it then
         local over = cap ~= nil and it.br > cap + 0.05   -- 超出这一局能出的战斗等级（点了服务器也会说）
         local lock = locked(key)   -- 禁选（还没出过地面车的飞机）：整张卡压暗，点了不理
-        local strip = frame(card, UDim2.new(0, 3, 1, -8), UDim2.new(0, 3, 0, 4), on and AMBER or RGB(80, 86, 92), 0)
-        TH.corner(strip, 1)
+        local foot = frame(card, UDim2.new(1, 0, 0, FOOT), UDim2.new(0, 0, 1, -FOOT), TH.C.BG, 0.35)
+        foot.Name = "Foot"
+        foot.ZIndex = 2
+        if on then frame(card, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), AMBER, 0).ZIndex = 3 end
         -- 等级底色铺满整张卡（用户 11-26「坦克背景颜色没有填满」）：上面等级色、往下淡进深色（名字压在暗的那头）
         local bay = frame(card, UDim2.fromScale(1, 1), nil, RGB(255, 255, 255), 0.3)
         bay.Name = "Bay"
@@ -1376,7 +1381,7 @@ function TechUI.init(G)
         img.Name = "Pic"
         img.BackgroundTransparency = 1
         img.ScaleType = Enum.ScaleType.Fit
-        img.Size, img.Position = UDim2.new(1, -20, 1, -46), UDim2.new(0, 10, 0, 18)
+        img.Size, img.Position = UDim2.new(0.74, 0, 1, -FOOT - 6), UDim2.new(0, 2, 0, 4)   -- 车图靠左、占大半张卡（名字压在右上）
         img.ImageColor3 = on and TH.C.TEXT or TH.C.MUTE
         img.ImageTransparency = over and 0.55 or 0.1
         img.Parent = card
@@ -1393,19 +1398,20 @@ function TechUI.init(G)
           card.AutoButtonColor = false
           card:SetAttribute("Locked", true)
         end
-        local no = text(card, tostring(i), UDim2.new(0, 14, 0, 14), UDim2.new(0, 7, 0, 4), TH.S.tiny, FAINT)
+        local no = text(card, tostring(i), UDim2.new(0, 14, 0, FOOT), UDim2.new(0, 7, 1, -FOOT), TH.S.tiny, TH.C.MUTE)
         no.Font = TH.F.mono
-        if G.unitGlyph and G.unitClass then   -- 兵种图标（战雷的阵容卡片：编号旁边）
-          local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 13, on and TH.C.TEXT or TH.C.MUTE, "ClassGlyph")
+        no.ZIndex = 3
+        if G.unitGlyph and G.unitClass then   -- 兵种图标（战雷的阵容卡片：战斗等级旁边）
+          local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 12, on and TH.C.TEXT or TH.C.MUTE, "ClassGlyph")
           gl.AnchorPoint = Vector2.new(1, 0)
-          gl.Position = UDim2.new(1, -52, 0, 4)
+          gl.Position = UDim2.new(1, -40, 0, 26)
         end
         if it.stand then   -- 还没有自己的模型：借的是哪一型写在右边和科技树详情里
-          text(card, L("暂用模型", "stand-in"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 22, 0, 4), 10, GOLD)
+          text(card, L("暂用模型", "stand-in"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 6, 1, -FOOT - 16), 10, GOLD)
         elseif it.model then   -- 性能是自己的，模型借同族的
-          text(card, L("同族模型", "family model"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 22, 0, 4), 10, TH.C.MUTE)
+          text(card, L("同族模型", "family model"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 6, 1, -FOOT - 16), 10, TH.C.MUTE)
         end
-        local br = text(card, TT.brText(it.br), UDim2.new(0, 44, 0, 14), UDim2.new(1, -50, 0, 4), TH.S.small, over and BAD or (on and TH.C.TEXT or TH.C.MUTE), Enum.TextXAlignment.Right)
+        local br = text(card, TT.brText(it.br), UDim2.new(0, 34, 0, 14), UDim2.new(1, -42, 0, 25), TH.S.small, over and BAD or (on and TH.C.TEXT or TH.C.MUTE), Enum.TextXAlignment.Right)
         br.Name = "Br"
         br.Font = TH.F.mono
         -- 挂载（用户 11-28「飞机选挂载我还是没找到位置」、12-02「我也不知道飞机在哪设置挂载」）：有挂点的飞机 / 直升机，
@@ -1415,7 +1421,7 @@ function TechUI.init(G)
           local lb = Instance.new("TextButton")
           lb.Name = "LoadoutChip"
           lb.AutoButtonColor = true
-          lb.Size, lb.Position = UDim2.fromOffset(52, 18), UDim2.new(1, -58, 0, 21)
+          lb.Size, lb.Position = UDim2.fromOffset(46, 16), UDim2.new(1, -52, 0, 44)
           lb.BackgroundColor3, lb.BackgroundTransparency, lb.BorderSizePixel = RGB(16, 18, 21), 0.12, 0
           lb.Text = L("挂载", "Loadout")
           lb.TextColor3 = AMBER
@@ -1423,21 +1429,22 @@ function TechUI.init(G)
           lb.TextSize = TH.S.tiny
           lb.ZIndex = card.ZIndex + 2
           lb.Parent = card
-          TH.corner(lb, 3)
-          TH.stroke(lb, false, AMBER).Transparency = 0.4
+          TH.corner(lb, 2)
+          TH.stroke(lb, false, AMBER).Transparency = 0.55
           local k2 = key
           lb.MouseButton1Click:Connect(function() G.openLoadout(k2) end)
           card.MouseButton2Click:Connect(function() G.openLoadout(k2) end)
         end
-        local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 1, -36), mobile and TH.S.body or TH.S.sub, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Center)
+        local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 4, 0, 5), TH.S.small, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
         n1.Name = "VehName"
+        n1.ZIndex = 3
         if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
-        n1.Font = TH.F.bold
-        n1.TextStrokeTransparency = 0.5
+        n1.TextStrokeTransparency = 0.4
         local spTx, spC = spState(it)
         if over then spTx, spC = L("超出本局战斗等级", "Above battle BR"), BAD end
-        local st = text(card, spTx or "", UDim2.new(1, -12, 0, 14), UDim2.new(0, 6, 1, -19), TH.S.tiny, spC or DIM, Enum.TextXAlignment.Center)
+        local st = text(card, spTx or "", UDim2.new(1, -30, 0, FOOT), UDim2.new(0, 24, 1, -FOOT), TH.S.tiny, spC or DIM, Enum.TextXAlignment.Right)
         st.Name = "Sp"
+        st.ZIndex = 3
         local slotI = i
         card.MouseButton1Click:Connect(function()
           if lock then return end
@@ -1447,8 +1454,7 @@ function TechUI.init(G)
           end
         end)
       else
-        text(card, "+", UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 0.5, -26), TH.S.title, FAINT, Enum.TextXAlignment.Center)
-        text(card, L("研究载具", "Research vehicles"), UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0.5, 2), TH.S.tiny, FAINT, Enum.TextXAlignment.Center)
+        text(card, L("研究载具", "Research vehicles"), UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0.5, -8), TH.S.tiny, FAINT, Enum.TextXAlignment.Center)
         card.MouseButton1Click:Connect(function() if openTree then openTree() end end)
       end
     end
@@ -1505,6 +1511,8 @@ function TechUI.init(G)
           end
         end
         H.selPerf.Text = table.concat(lines, "\n")
+        -- 面板的高跟着内容走（原来固定 236：三行性能底下空着一大块）
+        if H.selBox then H.selBox.Size = UDim2.new(0, 360, 0, 128 + math.max(1, #lines) * 17 + 12) end
       end
     else
       H.selName.Text = L("出击阵容是空的", "Lineup is empty")
@@ -1778,7 +1786,7 @@ function TechUI.init(G)
   --   点一张卡片：右边出详情（研究 / 购买 / 放进阵容 / 试驾 / 资料卡）
   local WIN_TOP = H.TY + H.TH + 12
   -- 窗口下沿到出击阵容卡片的上沿（盖住阵容上面那行字，卡片还看得见）：720 高的屏幕上坦克树五行不用上下滚
-  local panel = frame(root, UDim2.new(1, -2 * M0, 1, -(WIN_TOP + H.winBottom)), UDim2.new(0, M0, 0, WIN_TOP), TH.C.PANEL, 0.04)
+  local panel = frame(root, UDim2.new(1, -2 * M0, 1, -(WIN_TOP + H.winBottom)), UDim2.new(0, M0, 0, WIN_TOP), TH.C.PANEL, 0)
   panel.Name = "TechTree"
   panel.Visible = false
   panel.ZIndex = 5
@@ -1793,8 +1801,8 @@ function TechUI.init(G)
   frame(top, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), TH.C.LINE, 0.8)
   local tFlag = frame(top, UDim2.new(0, 30, 0, 19), UDim2.new(0, 16, 0.5, -9), TH.C.BG, 0)
   tFlag.Name = "TreeFlag"
-  local tTitle = text(top, "", UDim2.new(0, 220, 1, 0), UDim2.new(0, 56, 0, 0), TH.S.title, TH.C.TEXT)
-  tTitle.Font = TH.F.title
+  local tTitle = text(top, "", UDim2.new(0, 220, 1, 0), UDim2.new(0, 56, 0, 0), TH.S.sub, TH.C.TEXT)   -- 12-04：17 号中等粗细（原来 21 号最粗）
+  tTitle.Font = TH.F.bold
   local tBr = frame(top, UDim2.new(0, 360, 1, 0), UDim2.new(0, 286, 0, 0), nil, 1)   -- 坦克 / 战机 / 直升机三棵树（字 + 下划线的页签）
   local bl = Instance.new("UIListLayout")
   bl.FillDirection = Enum.FillDirection.Horizontal
@@ -1825,6 +1833,7 @@ function TechUI.init(G)
   TH.corner(detail)
   local function treeShown(on)   -- 开着科技树：底下的「科技树」把手亮着、箭头朝下，机库中间那一层（乘员、选中的车）让开（整备开着时也让开）
     H.mid.Visible = not on and not H.wsOn
+    if H.match and not H.wsOn then H.match.Visible = not on end   -- 「这一局」那块正好在科技树抬头后面：开着时收起
     H.treeOpen = on
     for _, b in ipairs(H.bays or {}) do if b.Parent then b.Visible = on or (G.S ~= nil and G.S.pick == true) end end   -- 阵容卡片的等级底色：科技树开着、局内选车时画
     if H.navTree then
@@ -2479,12 +2488,14 @@ function TechUI.init(G)
         h.Font = TH.F.cond
         h.ZIndex = 2
       else
-        local h = text(band, TT.RANKS[r].roman, UDim2.new(0, GUT - 8, 0, 30), UDim2.new(0, 8, 0, 6), TH.S.big, TH.C.TEXT)
-        h.Font = TH.F.title
-        h.TextTransparency = 0.25
+        -- 12-04（去卡通感）：等级用 17 号中等粗细的罗马数字（原来 29 号最粗），年份另起一行小字、写全不截断
+        local h = text(band, TT.RANKS[r].roman, UDim2.new(0, GUT - 8, 0, 20), UDim2.new(0, 8, 0, 8), TH.S.sub, TH.C.TEXT)
+        h.Font = TH.F.bold
+        h.TextTransparency = 0.15
         h.ZIndex = 2
-        local yr = text(band, L("级 · ", "") .. TT.RANKS[r].years, UDim2.new(0, GUT - 6, 0, 14), UDim2.new(0, 8, 0, 38), TH.S.tiny, FAINT)
+        local yr = text(band, TT.RANKS[r].years, UDim2.new(0, GUT - 6, 0, 28), UDim2.new(0, 8, 0, 30), 11, FAINT)
         yr.Font = TH.F.cond
+        yr.TextWrapped, yr.TextTruncate, yr.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
         yr.ZIndex = 2
       end
     end
@@ -2520,13 +2531,18 @@ function TechUI.init(G)
       card.AutoButtonColor = false
       card.ZIndex = 3
       card.Parent = scroll
-      TH.corner(card, 3)
-      if sel then TH.glow(card) else TH.stroke(card, false, TH.C.LINE).Transparency = 0.86 end
+      TH.corner(card, 2)
+      -- 12-04（去卡通感）：选中 = 1 像素琥珀细线 + 贴底 2 像素琥珀线（原来 2 像素发光描边）；左边那道状态色条去掉，
+      --   状态改成左上角一个 6 像素的小方点（已拥有绿、研究完淡绿、正在研究琥珀、能研究白、没开不画）
+      local cs = TH.stroke(card, false, sel and AMBER or TH.C.LINE)
+      cs.Transparency = sel and 0.15 or 0.86
+      if sel then frame(card, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), AMBER, 0).ZIndex = 6 end
       local STRIP = ({ own = TH.C.GOOD, res = RGB(120, 170, 126), cur = AMBER, can = TH.C.TEXT, lock = RGB(70, 74, 78) })[stt]
-      local strip = frame(card, UDim2.new(0, 3, 1, -6), UDim2.new(0, 3, 0, 3), STRIP, (stt == "can") and 0.45 or 0)
+      local strip = frame(card, UDim2.new(0, 6, 0, 6), UDim2.new(0, 5, 0, 5), STRIP, (stt == "can") and 0.45 or 0)
+      strip.Name = "State"
+      strip.Visible = stt ~= "lock"
       strip.ZIndex = 5
-      TH.corner(strip, 1)
-      local bay = frame(card, UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 9, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
+      local bay = frame(card, UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
       bay.Name = "Bay"
       bay.ZIndex = 3
       TH.corner(bay, 2)
@@ -2536,7 +2552,7 @@ function TechUI.init(G)
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 9, 0, 3)
+      img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3)
       img.ImageColor3 = (stt == "own") and TH.C.TEXT or (lock and FAINT or DIM)
       img.ImageTransparency = lock and 0.45 or 0.1
       img.ZIndex = 4
@@ -2546,11 +2562,13 @@ function TechUI.init(G)
         img.ImageTransparency = lock and 0.35 or 0
         img.ImageColor3 = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
       end
-      local n1 = text(card, nm(it), UDim2.new(0.44, -14, 0, 34), UDim2.new(0.56, 8, 0, 4), mobile and TH.S.small or TH.S.body, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
-      n1.Font = TH.F.bold
-      n1.TextWrapped, n1.TextTruncate, n1.TextYAlignment = true, Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
-      n1.ZIndex = 4
-      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.body, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      -- 名字：13 号、靠右上、压着车图写全（战雷的卡片也是字压在图上；原来只占右边 44% 宽，「59式中…」截断）
+      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      n1.Name = "VehName"
+      n1.TextTruncate, n1.TextYAlignment = Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
+      n1.TextStrokeTransparency = 0.35
+      n1.ZIndex = 5
+      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
       brL.Font = TH.F.mono
       local brTag = text(card, "BR", UDim2.new(0, 20, 0, 12), UDim2.new(1, -62, 1, -18), TH.S.tiny, FAINT, Enum.TextXAlignment.Right)
       brTag.Font = TH.F.cond
@@ -2604,10 +2622,9 @@ function TechUI.init(G)
         cover.Name = "Locked_" .. r
         cover.ZIndex = 7
         local t1 = text(cover, L("未解锁 · 再研究 ", "Locked · research ") .. math.max(0, need - have) .. L(" 辆 ", " more rank ") .. TT.RANKS[pr].roman .. L(" 级车（", " (") .. have .. " / " .. need .. L("）", ")"),
-          UDim2.new(0, 460, 0, 14), UDim2.new(0, 8, 0, 0), TH.S.tiny, TH.C.TEXT, Enum.TextXAlignment.Left)   -- 左上角（右头常常卷在看不见的地方）
-        t1.Font = TH.F.bold
+          UDim2.new(0, 460, 0, 14), UDim2.new(0, 8, 1, -16), TH.S.tiny, TH.C.MUTE, Enum.TextXAlignment.Left)   -- 12-04：这一行的左下角（原来在左上角，压着卡片的上沿）
         t1.ZIndex = 8
-        t1.TextStrokeTransparency = 0.4
+        t1.TextStrokeTransparency = 0.5
       end
     end
     scroll.CanvasSize = UDim2.new(0, x + 8, 0, totalH + 8)

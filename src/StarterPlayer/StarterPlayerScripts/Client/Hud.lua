@@ -67,13 +67,11 @@ function Hud.init(G)
   ---------------------------------------------------------------- 顶部比分
 
   local BW, BH = mobile and 470 or 600, mobile and 62 or 72
-  local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(8, 17, 24), 0.3, V2(0.5, 0))
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：四角括号、发蓝的深色底去掉——战雷的比分条没有框，就是两条兵力线、数字和时间；
+  --   这里留一层很淡的中性深色（天亮的时候字还看得清），不描边不画角
+  local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(10, 12, 14), 0.62, V2(0.5, 0))
   top.Name = "ScoreBar"
   top.ZIndex = 12
-  for _, a in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do   -- 四角括号
-    line(top, UDim2.fromOffset(14, 1), UDim2.fromScale(a[1], a[2]), WHITE, 0.25, V2(a[1], a[2]))
-    line(top, UDim2.fromOffset(1, 14), UDim2.fromScale(a[1], a[2]), WHITE, 0.25, V2(a[1], a[2]))
-  end
   local sides = {}
   for _, sx in ipairs({ -1, 1 }) do
     local left = sx < 0

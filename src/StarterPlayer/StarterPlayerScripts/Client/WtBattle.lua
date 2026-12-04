@@ -207,8 +207,11 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- 结算页
-  local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(4, 6, 8), 0.22)
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：结算页的底原来透 22%——后面的提示条、小地图、小队名单、屏幕中间的大字全透出来叠成一团；
+  --   改成完全不透。标题不用 46 号最粗的字，下面那道金线去掉；表头的队色线 1 像素；奖励两行用白 / 灰字（原来整行金黄）
+  local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(10, 12, 14), 0)
   res.Name = "WtResults"
+  res.Active = true
   res.Visible = false
   local resScale = Instance.new("UIScale")
   resScale.Parent = res
@@ -219,18 +222,19 @@ function WtBattle.init(G)
       NumberSequenceKeypoint.new(0.75, 0.2), NumberSequenceKeypoint.new(1, 1) })
     g.Parent = ban
   end
-  local banLine = frame(ban, UD2(0.5, 0, 0, 2), UD2(0.5, 0, 1, -2), GOLD, 0, V2(0.5, 0))
-  local banT = label(ban, "", UD2(1, 0, 0, 56), UD2(0, 0, 0, 8), 46, WHITE, BLACK)
+  local banLine = frame(ban, UD2(0.5, 0, 0, 1), UD2(0.5, 0, 1, -1), GOLD, 1, V2(0.5, 0))
+  banLine.Visible = false
+  local banT = label(ban, "", UD2(1, 0, 0, 44), UD2(0, 0, 0, 18), 30, WHITE, BOLD)
   banT.Name = "Title"
-  local banS = label(ban, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 68), 15, MUTE, MED)
+  local banS = label(ban, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 66), 14, MUTE, MED)
   local COLS = { { "#", 26 }, { "wtm.cName", 150 }, { "wtm.cScore", 58 }, { "wtm.cVk", 48 }, { "wtm.cAk", 48 }, { "wtm.cK", 48 }, { "wtm.cC", 48 }, { "wtm.cD", 48 } }
   local TW = 0
   for _, c in ipairs(COLS) do TW += c[2] end
   local NROW = 10
   local function makeTable(x)
     local o = { root = frame(res, UD2(0, TW + 16, 0, 34 + NROW * 24 + 8), UD2(0.5, x, 0, 196), RGB(10, 14, 16), 0.3, V2(0.5, 0)), rows = {} }
-    o.title = label(o.root, "", UD2(1, -16, 0, 22), UD2(0, 8, 0, 4), 15, WHITE, BLACK, nil, LEFT)
-    o.bar = frame(o.root, UD2(1, 0, 0, 2), UD2(0, 0, 0, 0), WHITE, 0)
+    o.title = label(o.root, "", UD2(1, -16, 0, 22), UD2(0, 8, 0, 4), 14, WHITE, BOLD, nil, LEFT)
+    o.bar = frame(o.root, UD2(1, 0, 0, 1), UD2(0, 0, 0, 0), WHITE, 0.3)
     local hx = 8
     for _, c in ipairs(COLS) do
       label(o.root, (c[1] == "#") and "#" or T(c[1]), UD2(0, c[2], 0, 14), UD2(0, hx, 0, 28), 11, MUTE, MED, nil, (c[2] >= 100) and LEFT or Enum.TextXAlignment.Center)
@@ -250,9 +254,9 @@ function WtBattle.init(G)
   end
   local GAPX = (TW + 16) / 2 + 12
   local tA, tB = makeTable(-GAPX), makeTable(GAPX)
-  local rewards = label(res, "", UD2(0, 900, 0, 22), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 28), 16, GOLD, BOLD, V2(0.5, 0))
+  local rewards = label(res, "", UD2(0, 900, 0, 22), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 28), 14, WHITE, MED, V2(0.5, 0))
   -- 科技树的明细（TechUI.lua G.treeResultText）：研究点、记在哪辆上、改装、乘员经验
-  local treeT = label(res, "", UD2(0, 1100, 0, 36), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 54), 13, GOLD, MED, V2(0.5, 0))
+  local treeT = label(res, "", UD2(0, 1100, 0, 36), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 54), 12, MUTE, MED, V2(0.5, 0))
   treeT.Name = "TreeResult"
   treeT.TextWrapped = true
   local nextT = label(res, "", UD2(0, 600, 0, 18), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 96), 13, MUTE, MED, V2(0.5, 0))
@@ -299,7 +303,6 @@ function WtBattle.init(G)
     local won = S.winner == S.team
     banT.Text = T(won and "wtm.win" or "wtm.lose")
     banT.TextColor3 = won and RGB(236, 240, 236) or RGB(240, 120, 104)
-    banLine.BackgroundColor3 = won and GOLD or BAD
     banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
     local mine = S.team or "atk"
     fill(tA, mine, board, me.DisplayName)
@@ -428,12 +431,14 @@ function WtBattle.init(G)
   end)
   -- 战场奖章：屏幕上方一条——左边一道琥珀细条 + 名字 + 加了多少分，几个一起来就排队
   --   （统一外观 docs/style.md：不再画金色圆章、星星、22 号金字；用户 11-25「四不像」）
-  local award = frame(gui, UD2(0, 260, 0, 44), UD2(0.5, 0, 0, 150), TH.C.PANEL, TH.A.panel, V2(0.5, 0))
+  --   12-04 用户「目前游戏ui ai感卡通感很强」：深色牌子 + 左边一道色条是「信息卡片」的套路——改成屏幕上方正中两行字
+  --   （名字 15 号白字、下面一行灰色小字写加了多少分），带描边，不垫底
+  local award = frame(gui, UD2(0, 260, 0, 40), UD2(0.5, 0, 0, 150), TH.C.PANEL, 1, V2(0.5, 0))
   award.Name = "WtAward"
   award.Visible = false
-  frame(award, UD2(0, 3, 1, 0), UD2(0, 0, 0, 0), GOLD, 0)
-  local awName = label(award, "", UD2(1, -18, 0, 22), UD2(0, 14, 0, 3), 16, WHITE, BOLD, nil, LEFT)
-  local awPts = label(award, "", UD2(1, -18, 0, 16), UD2(0, 14, 0, 24), 13, GOLD, TH.F.mono, nil, LEFT)
+  local awName = label(award, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 2), 15, WHITE, BOLD, nil, Enum.TextXAlignment.Center)
+  local awPts = label(award, "", UD2(1, 0, 0, 16), UD2(0, 0, 0, 22), 12, MUTE, TH.F.mono, nil, Enum.TextXAlignment.Center)
+  awName.TextStrokeTransparency, awPts.TextStrokeTransparency = 0.4, 0.5
   local awQueue, awUntil = {}, 0
   local function nextAward()
     local a = table.remove(awQueue, 1)
@@ -455,7 +460,7 @@ function WtBattle.init(G)
       local t = os.clock()
       local k = math.clamp(1 - (awUntil - t) / 0.25, 0, 1)   -- 刚出来的 0.25 秒：从大缩到正常
       local pop = 1 - math.clamp((t - (awUntil - 2.6)) / 0.25, 0, 1)
-      award.Size = UD2(0, 260 * (1 + 0.06 * pop), 0, 44 * (1 + 0.06 * pop))
+      local _p = pop
       if t > awUntil then nextAward() end
       local _ = k
     end
@@ -508,6 +513,7 @@ function WtBattle.init(G)
   ---------------------------------------------------------------- 每帧
   local chipTxt, chipY, chipW = nil, nil, nil
   G.frameConn("WtBattle", function()
+    if feedBox.Visible == res.Visible then feedBox.Visible = not res.Visible end   -- 结算页开着：击杀记录收起（原来压在结算表上）
     if #feedList > 0 then feedLayout() G.try_(redrawFeed) end
     for i = #artyMarks, 1, -1 do
       local a = artyMarks[i]
