@@ -4,6 +4,9 @@
 #   在每个区域（炮塔正面、炮塔侧面前半、首上、侧裙板前半）打一格一格的射线：一块砖的中心和四个角都打在同一个面上（深浅差不过 0.2 格）才放，
 #   砖的朝向按四个角拟合的平面、大小按四个角实际的距离（斜面上不会拉长），颜色取砖底下贴图的颜色（迷彩接得上）；
 #   主动防御：炮塔两侧中段各一个发射器、炮塔四角各一块雷达板（贴在侧面上）。
+#   12-04：原模型上本来就有爆反网格的车（T-72B3、T-90M、T-80U、BMPT、M1A2 SEPv2），「原车自带」的块不再按网格估——
+#     tools/models/erasplit.py 已经把每一块从模型里认出来、切成单独的网格块，几何记在 tools/models/erabricks.json：这里直接用（每行多三项：块号、组、后面是不是空的）；
+#     网格只剩给「自选位置」的候选格用。99A、96 的模型上没有一块块的爆反网格（首上、侧裙是整块光板），还是老办法
 #   写 src/ReplicatedStorage/EraMeta.lua；用法（仓库根目录）：python3 -I tools/models/eralayout.py [键 …]
 import io, json, os, struct, sys
 import numpy as np
@@ -20,25 +23,32 @@ SPEC = {
     'ztz99a2': {'kind': 'fy4', 'zones': ['tfront', 'troof', 'tside', 'glacis', 'skirt'], 'own': ['ts', 'gl', 'sk'], 'brick': (1.25, 0.78, 0.3), 'skirt': (1.9, 1.15, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},   # 99A 炮塔正面原模型没有：贴（用户 11-19）
     # T-90M（用户 11-24 找的俄系）：炮塔正面、侧面、首上、侧裙板都是「化石」重型爆反，原模型上就有——四个区都用模型自带的
     # T-80U（用户 11-25「需要模型自己找」，javanilga 的模型）：炮塔正面、首上挂「接触-5」重型爆反，原模型上就有；炮塔侧面、侧裙板能补贴
-    't80u': {'kind': 'fy4', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['tf', 'gl'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.8, 1.1, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
-    't90m': {'kind': 'fy4', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['tf', 'ts', 'gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.8, 1.1, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
+    #   12-04 逐块切过（erabricks.json）：T-80U 自带的是炮塔正面一圈裙片 tf、炮塔顶 tr、首上 gl、侧裙前三节 sk——炮塔侧面还能补贴；
+    #   T-90M 自带 tf、tr、gl、sk（炮塔侧面后半是栅栏，模型上没有爆反块：原来按网格估的「自带」ts 去掉）
+    't80u': {'kind': 'fy4', 'zones': ['tside'], 'own': ['tf', 'tr', 'gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.8, 1.1, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
+    't90m': {'kind': 'fy4', 'zones': [], 'own': ['tf', 'tr', 'gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.8, 1.1, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
     # T-72B3（用户 11-26「很多载具自带爆反，识别并实现它们的效果」）：原模型炮塔正面一对「眉毛」（接触-5）、首上、侧裙板（「遗物」侧屏）都挂着，
     #   原来没登记、挨打不起作用——三个区都用模型自带的；炮塔侧面能补贴。同一个模型的 T-72A / B / 乌拉尔也一样（看得见的就管用）
-    't72b3': {'kind': 'fy4', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['tf', 'gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.8, 1.1, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
+    't72b3': {'kind': 'fy4', 'zones': ['tside'], 'own': ['tf', 'gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.8, 1.1, 0.34), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
     'ztz96': {'kind': 'fy2', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['tf', 'ts', 'gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'skirt': (1.9, 1.15, 0.32), 'dep': 6, 'more': ['tback', 'skirt2', 'lfp']},
     # 15 式轻坦 11-19 删掉了（用户：建模非常粗糙）
     # M1A2 SEPv2、M1A1 这两个模型侧裙板本来就挂着 ARAT 爆反块（TUSK）：own = 用模型自带的，游戏里平时不另画砖，炸掉了才补焦黑的空位
     #   用户 11-22：「坦克我能选择在哪个地方贴爆反」——再算炮塔正面、炮塔侧面、首上能补贴的位置（改装界面里每个区自己选贴不贴）
-    'm1a2dc': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},
+    'm1a2dc': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},
     'm1a1': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},   # 用户 11-19：M1A1 也自带
     # 用户 11-23「原模型也换成这个」：M1A1 从 Sketchfab 原文件直接转的（m1a1i，带炮塔内饰）——几何和 m1a1 一样，炮塔转轴按座圈重新量过
     # BMPT「终结者」（用户 11-29「bmpt侧面是有爆反的哈」「bmpt侧面贴的那几个 你看建模能看出来」）：T-90 底盘——首上一整片接触-5（模型自带，按格铺）、
     #   两侧侧裙前三分之二一排独立的爆反盒（模型自带）：按模型里那一个个盒子本身的位置、大小登记（boxes：Body_2 里的连通块，厚度方向 X、
     #   在 |x| ≥ 4.55 的外侧，厚 0.25～0.6、高 1.2～1.9、长 0.55～0.9 格），不按网格铺；无人炮塔模块上没有爆反
-    'bmpt': {'kind': 'fy4', 'zones': ['glacis'], 'own': ['gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'dep': 5, 'more': [],
-             'boxes': [{'node': 'V_bmpt__Body_2', 'zone': 'sk', 'ax': 0, 'min': (0.25, 1.2, 0.55), 'max': (0.6, 1.9, 0.9), 'out': 4.55, 'col': (92, 98, 72)}]},
+    #   12-04：首上 12 块、两侧 24 个盒都按 erabricks.json（erasplit.py 切出来的）——原来的 boxes 规则、首上的网格不用了
+    'bmpt': {'kind': 'fy4', 'zones': [], 'own': ['gl', 'sk'], 'brick': (1.2, 0.75, 0.3), 'dep': 5, 'more': []},
     'm1a1i': {'kind': 'arat', 'zones': ['tfront', 'tside', 'glacis', 'skirt'], 'own': ['sk'], 'brick': (1.3, 0.85, 0.3), 'skirt': (1.7, 1.25, 0.34), 'roofz': 0.68, 'dep': 9, 'more': ['tback', 'skirt2', 'lfp']},
 }
+BRICKS = os.path.join(ROOT, 'tools', 'models', 'erabricks.json')
+try:
+    EXACT = json.load(open(BRICKS, encoding='utf-8'))
+except OSError:
+    EXACT = {}
 GAP = 0.12        # 砖缝
 FLAT = 0.2        # 四个角和中心离拟合平面最多差多少（格），超了说明跨在棱上 / 有东西挡着，不放
 
@@ -388,6 +398,12 @@ def layout(key, sp, log=print):
                 blocks += tile(mesh, Bd, o0, Z, Y, -side * X, z1 - z0, min(hhi[1], tlo[1]) - 0.6, sk, acc_, log, 'sk')
     for rb in sp.get('boxes', []):   # 模型里一个个独立的爆反盒（BMPT 侧裙）：按盒子本身登记
         blocks += comp_boxes(fn, rb, log)
+    ex = EXACT.get(key)
+    if ex:   # 逐块切出来的（erasplit.py）：几何照切出来的那块本身
+        for e in ex['bricks']:
+            blocks.append({'c': np.array(e['c'], float), 'n': np.array(e['n'], float), 'u': np.array(e['u'], float), 'w': e['w'], 'h': e['h'], 't': max(e['t'], 0.06),
+                           'col': np.array(e['col'], float), 'z': e['z'], 'ek': e['k'], 'eg': e['eg'], 'open': e['open']})
+        log(f'    逐块切出来的：{len(ex["bricks"])} 块（{sorted(set(e["z"] for e in ex["bricks"]))}）')
     # 主动防御：炮塔主体（去掉天线、机枪站、瞄具这些突出物）的顶面高、半宽按顶点统计量；两侧中段各一个发射器（装在侧墙外的支架上）、
     #   四角各一块雷达板（斜着朝外）
     k = mesh.G == 'Turret'
@@ -599,6 +615,8 @@ def write(res, tur):
          '--     区：tf 炮塔正面、ts 炮塔侧面、gl 首上、sk 侧裙板；自选位置多给的候选格：tr 炮塔顶、tb 炮塔侧面后半、sr 侧裙板后半、lf 下首',
          '--   tur 炮塔转轴；aps.l 发射器 { 中心, 朝外 }、aps.r 雷达板 { 中心, 朝外 }；tb 炮塔的包围盒、hb 车体的包围盒、roof 炮塔主体顶面高；',
          '--   own 这些区的块原模型上本来就有（平时不另画，炸了补焦黑空位）',
+         '--   12-04：T-72B3、T-90M、T-80U、BMPT、M1A2 SEPv2 自带的块是从模型里一块块切出来的（tools/models/erasplit.py）——这些行多三项：',
+         '--     块号（模型里那一块叫 Body_E<块号> / Turret_E<块号>，多种材质的还有 …b、…c）、组（平时画合成的 Body_G<组> / Turret_G<组>）、后面是不是空的（1：侧裙板，炸掉了后面没有车体表面）',
          'return {']
     for key in sorted(set(res) | (set(old) & set(SPEC))):
         if key not in res:
@@ -613,7 +631,8 @@ def write(res, tur):
         for b, mi in zip(r['blocks'], mir):
             g = 't' if b['z'] in ('tf', 'ts', 'tr', 'tb') else 'h'
             c = b['col']
-            L.append('      { "%s", %s, %s, %s, %.2f, %.2f, %.2f, %d, %d, %d, "%s", %d },' % (g, f3(b['c']), f3(b['n']), f3(b['u']), b['w'], b['h'], b['t'], c[0], c[1], c[2], b['z'], mi))
+            tail = ', %d, "%s", %d' % (b['ek'], b['eg'], 1 if b.get('open') else 0) if 'ek' in b else ''
+            L.append('      { "%s", %s, %s, %s, %.2f, %.2f, %.2f, %d, %d, %d, "%s", %d%s },' % (g, f3(b['c']), f3(b['n']), f3(b['u']), b['w'], b['h'], b['t'], c[0], c[1], c[2], b['z'], mi, tail))
         L.append('    },')
         L.append('    aps = { l = { %s }, r = { %s } } },' % (
             ', '.join('{ %s, %s }' % (f3(a['c']), f3(a['n'])) for a in r['aps']['l']),

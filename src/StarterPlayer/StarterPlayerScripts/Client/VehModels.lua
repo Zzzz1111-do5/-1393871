@@ -144,6 +144,10 @@ function VehModels.build(d, team, mods, paint)
 
   local W, L, H, hh, clear = d.W, d.L, d.H, d.hullH, d.clear
   local extra = {}   -- 原模型的炮塔 / 炮转轴、悬架行程（View 用）
+  -- 原模型上逐块切出来的爆反（12-04，tools/models/erasplit.py；用户：「把那一块建模单独截取 然后做出爆反效果」）：
+  --   eraG[组] = 平时画的合成块（同一区同一侧的砖合成一个网格：没挨打的车只多这几块零件）；
+  --   eraT[块号] = 那一块砖自己的网格（模板名、元数据）——这一组有块被炸掉了才克隆出来换上（VehModels.eraBlown）
+  local eraG, eraT, eraSpawn = {}, {}, nil
 
   ---------------------------------------------------------------- 原模型
   local ikey, info, folder = importedFor(d)
@@ -221,8 +225,20 @@ function VehModels.build(d, team, mods, paint)
     for name, p in pairs(info.parts) do
       if p.g == "RwsGun" and folder:FindFirstChild("V_" .. ikey .. "__" .. name) then splitIn = true break end
     end
+    -- 真车没有这些爆反块的同模型型号（VehDefs 的 noEra：T-72 乌拉尔 / A / B、T-80B、M1A2 早期型……）：切出来的爆反块不画——
+    --   块底下的车体表面原模型是完整的（T-72 的光首上、艾布拉姆斯的光裙板）；侧裙板本身那几组（eo）照画
+    local noEraLook = d.noEra == true
     for name, p in pairs(info.parts) do
       local src = folder:FindFirstChild("V_" .. ikey .. "__" .. name)
+      if p.k == "era" then   -- 一块块的砖：先只记下模板，炸到这一组才用
+        if src and src:IsA("BasePart") then
+          eraT[p.ek] = eraT[p.ek] or {}
+          table.insert(eraT[p.ek], { src = src, p = p })
+        end
+        src = nil
+      elseif p.k == "erag" and noEraLook and not p.eo then
+        src = nil
+      end
       if p.s0 and not splitIn then p = setmetatable({ s = p.s0, c = p.c0 }, { __index = p }) end
       if p.old and splitIn then src = nil end   -- 整块拆走了的旧块（元数据标 old）：导入了拆过的新块就不画它
       -- k = int：原模型自带的车内（M1A1 的炮塔内饰，拆成 Int_* 十几块）不放进车模——坐进车里时内饰（InteriorAbrams）自己克隆、按组摆（炮尾后坐、握把摆）
@@ -291,7 +307,28 @@ function VehModels.build(d, team, mods, paint)
         end
         mp.Parent = m
         table.insert(parts, { mp, grp, off, wi })
+        if p.k == "erag" then
+          eraG[p.eg] = eraG[p.eg] or { parts = {} }
+          table.insert(eraG[p.eg].parts, mp)
+        end
       end
+    end
+    -- 一块砖的网格（可能两三种材质各一块）克隆出来摆好：返回 { { 零件, 组, 相对位置 }… }（接进零件表，View 以后照样跟着车体 / 炮塔摆）
+    eraSpawn = function(ek)
+      local out = {}
+      for _, t in ipairs(eraT[ek] or {}) do
+        local mp = Tint.fix(t.src:Clone(), t.src)
+        mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
+        mp.Size = v3(t.p.s)
+        local c = v3(t.p.c)
+        local grp, off = "hull", CF(c)
+        if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
+        off = off * TURN
+        mp.CFrame = off
+        mp.Parent = m
+        table.insert(out, { mp, grp, off })
+      end
+      return out
     end
     -- 原模型没有机枪的（悍马 M998 软篷）：篷顶上补一挺零件拼的 M2——座圈、枪盾、枪架跟着炮塔转，枪身跟着俯仰，
     --   枪口正好在服务器算的炮口上（耳轴前 d.gun.len；用户：很多载具的机枪塔没法旋转、开火位置要对）
@@ -758,6 +795,8 @@ function VehModels.build(d, team, mods, paint)
       local cf, w, h, t = TM.blockCF(L, b, CF(), 0, own and 1 or th)
       local g = (b[1] == "t") and "turret" or "hull"
       local e = { g = g, off = rel(b[1], cf), w = w, h = h, t = t, own = own, parts = {}, off2 = not fitted }   -- off2：这一格没贴（不画、炸不着）
+      -- 从模型里切出来的那一块（EraMeta 这一行的第 19～21 项：块号、组、后面是不是空的）：导入了切过的模型（这一组的合成块在）才算
+      if own and b[19] and eraG[b[20]] and eraT[b[19]] then e.ek, e.eg, e.open = b[19], b[20], b[21] == 1 end
       if fitted and extra.imported then
         local col = RGB(b[14], b[15], b[16])
         local base = rel(b[1], cf)
@@ -1042,7 +1081,7 @@ function VehModels.build(d, team, mods, paint)
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
     nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
-    era = era, eraL = L, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
+    era = era, eraL = L, eraG = eraG, eraSpawn = eraSpawn, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
     slat = (next(slatParts) ~= nil) and slatParts or nil }
 end
 
@@ -1067,6 +1106,45 @@ function VehModels.eraBlown(M, i)
     return p
   end
   local w, h, t = e.w, e.h, e.t
+  -- 从模型里切出来的块（12-04）：这一组头一回有块被炸——合成的那块藏起来，换成一块块的（被炸的这块不放；先前已经炸掉的也不放）；
+  --   以后这一组再有块被炸，把那一块自己的零件藏起来。块没了露出底下原模型的车体表面，留一片熏黑、两三片翻卷的残片；
+  --   侧裙板（open：后面是空的）整节没了，只在上沿留两截扯断的挂架
+  if e.ek and M.eraG and M.eraSpawn then
+    local G = M.eraG[e.eg]
+    if G and not G.split then
+      G.split = true
+      for _, mp in ipairs(G.parts) do
+        mp.Transparency = 1
+        mp.Size = Vector3.new(0.05, 0.05, 0.05)   -- 缩成一点：别处就算把透明度改回来也看不见
+      end
+      for j, ej in pairs(M.era) do
+        if ej.eg == e.eg and j ~= i and not ej.blown and not ej.off2 then
+          for _, it in ipairs(M.eraSpawn(ej.ek)) do
+            table.insert(ej.parts, it[1])
+            table.insert(out, it)
+          end
+        end
+      end
+    end
+    for _, p in ipairs(e.parts) do
+      p.Transparency = 1
+      p.Size = Vector3.new(0.05, 0.05, 0.05)
+    end
+    if e.open then
+      for sx = -1, 1, 2 do
+        put(V(0.1, 0.22, 0.1), CF(sx * w * 0.36, h / 2 - 0.1, 0) * CFrame.Angles(0, 0, math.rad(sx * 24)), RGB(40, 38, 35), Enum.Material.CorrodedMetal)
+      end
+    else
+      local m2 = math.min(w, h)
+      put(V(w * 1.1, h * 1.1, 0.04), CF(0, 0, -t / 2 + 0.03), RGB(22, 20, 18), Enum.Material.Slate, 0.35)   -- 熏黑的一片（贴着底下的车体）
+      for k = 1, 3 do
+        local a = (i * 13 + k * 29) % 17 / 17
+        put(V(m2 * 0.3, m2 * 0.2, 0.04), CF((a - 0.5) * w * 0.7, ((k % 2) - 0.5) * h * 0.6, -t / 2 + 0.1) * CFrame.Angles(math.rad(30 + 35 * a), math.rad(25 * k - 50), 0),
+          RGB(62, 58, 50), Enum.Material.CorrodedMetal)
+      end
+    end
+    return out
+  end
   -- 原模型自带、凸出来的爆反盒（BMPT 侧裙那一排，用户 11-29「侧面贴的那几个 你看建模能看出来」）：那块藏不掉（跟车身是一整块网格）——
   --   整块罩一层焦黑炸裂的残壳（比盒子大一圈、熏黑、表面翻起几片），一眼看得出少了哪块
   if e.own and t > 0.2 then

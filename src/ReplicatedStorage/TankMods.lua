@@ -272,7 +272,9 @@ function TM.eraZones(id)
   return list, own
 end
 
--- 爆反位置串：每格一位（原车自带的那几格不算，总是装着），6 位一个字符（base64url）
+-- 爆反位置串：每格一位，6 位一个字符（base64url）
+--   12-04 起（TM.epOf / TM.epCells）："+" 开头，只数「不是原车自带」的格（按 EraMeta 里的先后）——原车自带的块换成从模型里逐块切出来的以后
+--   （tools/models/erasplit.py，块数变了），自选的位置不跟着错位。老的串（没有 "+"，按全部格的序号数）对不上现在的布局：作废，照出厂重选
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local B64I = {}
 for i = 1, #B64 do B64I[string.sub(B64, i, i)] = i - 1 end
@@ -304,6 +306,39 @@ function TM.epDecode(s, n)
   end
   return on
 end
+-- 不是原车自带的格的序号表（能自己选贴不贴的那些）
+local optCache = setmetatable({}, { __mode = "k" })
+local function optCells(L)
+  local t = optCache[L]
+  if not t then
+    t = {}
+    for i, b in ipairs(L.b) do
+      if not (L.own and table.find(L.own, b[17])) then t[#t + 1] = i end
+    end
+    optCache[L] = t
+  end
+  return t
+end
+-- 贴了哪些格（{ [格号] = true }，自带的不用给）→ 位置串
+function TM.epOf(id, on)
+  local L = TM.eraOf(id)
+  if not L or not L.b then return "+-" end
+  local opt = optCells(L)
+  local bits = {}
+  for k, i in ipairs(opt) do if on[i] then bits[k] = true end end
+  return "+" .. TM.epEncode(bits, #opt)
+end
+-- 位置串 → 贴了哪些格（不含自带的）；老的串、不合法的返回 nil（照出厂）
+function TM.epCells(id, ep)
+  local L = TM.eraOf(id)
+  if not L or not L.b or type(ep) ~= "string" or string.sub(ep, 1, 1) ~= "+" then return nil end
+  local body = string.sub(ep, 2)
+  if body == "" or string.find(body, "[^%w%-_]") then return nil end
+  local opt = optCells(L)
+  local on = {}
+  for k in pairs(TM.epDecode(body, #opt)) do on[opt[k]] = true end
+  return on
+end
 
 -- 按区选格：zones 是区名的表（集合或列表）
 function TM.cellsInZones(id, zones)
@@ -325,9 +360,8 @@ function TM.cellsOn(id, m)
   local L = TM.eraOf(id)
   if not L or not L.b then return {} end
   if type(m) == "string" then m = TM.decode(m) end
-  local on
   local ep = type(m) == "table" and m.ep or nil
-  if type(ep) == "string" then on = TM.epDecode(ep, #L.b) else on = TM.defaultCells(id) end
+  local on = TM.epCells(id, ep) or TM.defaultCells(id)
   for i, b in ipairs(L.b) do if TM.own(L, b) then on[i] = true end end
   return on
 end
@@ -393,16 +427,15 @@ function TM.clean(id, m)
     if type(ep) ~= "string" and era ~= "era" then
       local zs = {}
       if era ~= "none" then for z in string.gmatch(era, "%a+") do zs[z] = true end end
-      ep = TM.epEncode(TM.cellsInZones(id, zs), n)
+      ep = TM.epOf(id, TM.cellsInZones(id, zs))
     end
     era = nil
   end
   out.era = (era and table.find(F.era, era)) and era or F.era[1]
   if n > 0 then
-    local on
-    if type(ep) == "string" and (ep == "-" or not string.find(ep, "[^%w%-_]")) then on = TM.epDecode(ep, n) else on = TM.defaultCells(id) end
+    local on = TM.epCells(id, ep) or TM.defaultCells(id)
     for i, b in ipairs(L.b) do if TM.own(L, b) then on[i] = nil end end   -- 自带的不记（总是装着）
-    out.ep = TM.epEncode(on, n)
+    out.ep = TM.epOf(id, on)
   end
   local aps = m.aps
   if aps == "hk" then aps = F.aps[2] end

@@ -74,7 +74,8 @@ local FAMILY = {
 -- 借同族模型、真车没有爆反的老车（11-27 一起修的老 bug：原来 T-80B 22 格接触-5、T-72 乌拉尔 / A / B 各 37 格）
 local NOERA_OLD = { "t80b", "t72ural", "t72a", "t72b" }
 -- 自己有爆反的照旧（几格是 11-27 修之前探针量的）
-local KEEP = { { "t80u", 22 }, { "t80bvm", 22 }, { "t72b3", 37 }, { "ztz96", 36 }, { "m1a1", 26 }, { "m1a2", 10 } }
+-- 12-04：T-80U、T-72B3、M1A2 SEPv2 自带的块换成从模型里逐块切出来的（tools/models/erasplit.py）——格数是模型上真实的块数（原来按网格估的 22 / 37 / 10）
+local KEEP = { { "t80u", 45 }, { "t80bvm", 45 }, { "t72b3", 81 }, { "ztz96", 36 }, { "m1a1", 26 }, { "m1a2", 64 } }
 
 print("① 爆反：借来的模型上后来才有的块不起作用")
 for _, id in ipairs(NOERA_OLD) do
@@ -91,7 +92,7 @@ for _, s in ipairs(SPLIT) do
 end
 for _, k in ipairs(KEEP) do
   local n = cnt(TM.cellsOn(k[1]))
-  check(TM.eraOf(k[1]) ~= nil and n == k[2], string.format("%s：自己的爆反照旧（%d 格，原来 %d 格）", k[1], n, k[2]))
+  check(TM.eraOf(k[1]) ~= nil and n == k[2], string.format("%s：自己的爆反照旧（%d 格，应为 %d 格）", k[1], n, k[2]))
 end
 
 print("② 科技树：原来写 base 的地面项有了自己的型号")

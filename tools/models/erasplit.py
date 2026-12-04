@@ -74,7 +74,7 @@ SPEC = {
     # M1A2 SEPv2（Muhamad Mirza Arrafi）：两侧侧裙各两排 ARAT 瓦——每块 = 里面的方盒（Body_16）+ 外面的弯瓦（Body_18）+ 顶上的压条、两条绑带
     'm1a2dc': {'orig': 'ce5722576bf0b6e23acdc8e8b172cf06c61d0798', 'rules': [
         {'z': 'sk', 'parts': ['Body_16', 'Body_17'], 'sym': True, 'box': [5.2, 1.9, -8.6, 5.6, 3.5, 7.2], 'a': (0.95, 1.4), 'b': (0.85, 1.35), 'c': (0.45, 0.6), 'tris': (18, 32),
-         'grab': {'aabb': (0.6, 0.0, 0.0), 'max': 1.3}},
+         'grab': {'aabb': (0.6, 0.0, 0.0), 'max': 1.3, 'amax': 1.3}},   # amax：裙板顶上一米多长的压条不是哪一块瓦的，不收
     ]},
 }
 
@@ -255,7 +255,7 @@ def select(key, comps, ms=None):
                 b = bricks[bi]
                 seed = max(b['core'], key=lambda c: c.area)
                 for c in pool:
-                    if c.uid in taken or c.grp != b['g'] or c.size[0] > seed.size[0] * gb.get('max', 1.08):
+                    if c.uid in taken or c.grp != b['g'] or c.size[0] > min(seed.size[0] * gb.get('max', 1.08), gb.get('amax', 1e9)):
                         continue
                     if 'obb' in gb:
                         q = np.abs((c.pts - seed.oc) @ seed.ax)
@@ -746,6 +746,8 @@ def write(key, opt):
             name = '%s_G%s%s' % (gname, gid, '' if j == 0 else chr(ord('a') + j))
             c_, s_, n_ = add_node(name, pl)
             meta[name] = {'g': gname, 'c': c_, 's': s_, 'k': 'erag', 'eg': gid, 'rep': sorted(src_parts[gid])}
+            if all(b['open'] for b in groups[gid]):
+                meta[name]['eo'] = True   # 这一组是侧裙板本身（后面是空的）：真车没有爆反的同模型型号也照画（不然裙板缺一截）
             gparts.setdefault(gid, []).append(name)
     # 被切过的原块：剩下的三角形换个名字（rep 顶替原块）
     gone = []
