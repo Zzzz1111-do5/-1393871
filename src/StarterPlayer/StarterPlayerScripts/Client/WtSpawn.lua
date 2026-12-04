@@ -64,7 +64,7 @@ function WtSpawn.init(G)
     b.AutoButtonColor = false
     b.Text = s
     b.Size, b.Position = size, pos or U2.new()
-    b.Font = primary and TH.F.title or TH.F.bold
+    b.Font = primary and TH.F.bold or TH.F.body
     b.TextSize = primary and TH.S.sub or TH.S.small
     b.TextColor3 = primary and RGB(24, 18, 8) or TEXT
     b.BackgroundColor3 = primary and AMBER or TH.C.RAISE
@@ -73,7 +73,8 @@ function WtSpawn.init(G)
     if name then b.Name = name end
     b.Parent = parent
     TH.corner(b, 2)
-    if primary then TH.grad(b, RGB(255, 214, 120), RGB(200, 132, 30)) else TH.stroke(b, false, TH.C.LINE).Transparency = 0.86 end
+    -- 12-04（去卡通感，同机库的「加入战斗」）：主按钮渐变收窄（原来亮黄到橙）；别的按钮平涂、不描边
+    if primary then TH.grad(b, RGB(226, 168, 62), RGB(196, 134, 38)) end
     b.MouseEnter:Connect(function() if not primary then b.BackgroundColor3 = RGB(48, 54, 60) end end)
     b.MouseLeave:Connect(function() if not primary then b.BackgroundColor3 = TH.C.RAISE end end)
     return b
@@ -333,7 +334,10 @@ function WtSpawn.init(G)
       table.insert(cards, card)
       local isSel = c ~= nil and sel ~= nil and c.key == sel.key
       if c and c.lock then card:SetAttribute("Locked", true) end   -- 禁选（还没出过地面车的飞机）
-      if isSel then TH.glow(card) else TH.stroke(card, false, TH.C.LINE).Transparency = 0.84 end
+      -- 12-04：选中 = 1 像素琥珀细线 + 贴底 2 像素（同机库的车位卡；原来 2 像素发光描边）
+      local cs = TH.stroke(card, false, isSel and AMBER or TH.C.LINE)
+      cs.Transparency = isSel and 0.15 or 0.86
+      if isSel then frame(card, U2.new(1, 0, 0, 2), U2.new(0, 0, 1, -2), AMBER, 0, "SelLine").ZIndex = 5 end
       if c then
         local dead = c.can ~= true
         local bay = frame(card, U2.fromScale(1, 1), nil, RGB(255, 255, 255), dead and 0.8 or 0.35, "Bay")

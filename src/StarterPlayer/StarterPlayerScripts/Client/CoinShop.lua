@@ -87,7 +87,9 @@ function CoinShop.init(G)
   note.TextWrapped = true
 
   -- 一摞金币（几片扁圆叠起来，越贵的档叠得越高）
+  --   12-04（去卡通感）：不画了——一摞摞扁圆的金币是手游商店的画法；卡片上只留数目和价钱（G.coinStacks = true 时照旧画）
   local function stack(parent, n, cx, by)
+    if G.coinStacks ~= true then return end
     for i = 1, n do
       local c = frame(parent, U2.fromOffset(58, 16), U2.fromOffset(cx - 29 + ((i % 2 == 0) and 3 or -2), by - i * 7), GOLD, 0, "Disc")
       corner(c, 8)
