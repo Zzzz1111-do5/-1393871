@@ -1566,6 +1566,26 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十二包：界面去「AI 感 / 卡通感」第一轮 + 飞机参数表排版 + 手控导弹（12-04）**（用户 12-04「目前游戏ui ai感卡通感很强」「继续做」）
+  - **依据**：战雷官方维基的机库 / 设置界面截图（`wiki.warthunder.com/mechanics/vehicle_presets`：车位卡、国家页签、预设页签、对话框、筛选窗；
+    `cdk/creation_sight` 的瞄准镜设置页：面板、下拉、按钮）。量出来的画法：面板 / 按钮是**平涂的深色块**（没有描边、没有圆角、没有角标），
+    字是细而小的灰白字（1080 高约 15 像素），选中的页签只是底色亮一档，强调只用一种橙黄色的字。只照这套「克制」，美术还是我们自己的；
+    战雷的面板偏蓝灰——我们守「不用蓝」的规矩，用中性的深灰。图存在草稿目录，没进仓库。
+  - **什么算「AI 感 / 卡通感」**（这一轮按这张清单改，后面的界面也照它查）：① 四角括号、斜切的条、发光描边这类「科幻界面」装饰；
+    ② 深色牌子 + 左边一道色条的「信息卡片」；③ 实心圆 / 圆环套粗字（等级圈、硬币、据点）；④ 一屏里 29～46 号的最粗标题；
+    ⑤ 中文底下再挂一行小英文；⑥ 同一块里三四种饱和色的数字；⑦ 半透明的层互相透出来叠在一起、字被截断。
+  - **改了哪**：`TechUI.lua`（`corners()` 默认不画，`G.uiBrackets = true` 才画；`navBtn` 平涂、不带副标题；车位卡 `Foot` 条；科技树卡片 `State` 小方点、
+    `VehName` 写全；`treeShown` 收起 `H.match`；`H.selBox` 高度跟内容）、`Hud.lua`（比分条）、`UI.lua`（`G.toast` 一行字；战况表挪进 `Scoreboard` 这层，
+    `cols[t].line` 在 `drawBoard` 里按 `TH.side` 上色；`boardBtn` 只在触屏显示）、`WtBattle.lua`（奖章、结算页、聊天窗位置）、`KillFx.lua`
+    （`G.killFxFancy = true` 才画环和折角）、`MapUI.lua`（`dot`：细圈，圈和字跟着 `BackgroundColor3` 走）、`WtHud.lua`（`WtCrew` 面板）、`Coins.lua`、`Perf.lua`、`WtTank.lua`（准星圈）。
+  - **飞机参数表**（`WtFlight.lua`）：`LAY.x1 > 0` 时数右对齐到一条竖线、`ext` 那一格是单位 / 型号（`put(..., unit = true)` 把「558 km/h」从空格拆开）；
+    行距 `0.02037 × 屏高`、字号 `0.0165 × 屏高`（官方 1920 × 1080 的图上量：行距 22 像素、大写字母高 13 像素）；直升机那套不动（照用户的截图）。
+  - **手控导弹**：`Armor.lua` `weaponOf` 见资料卡 `gd == "Manual (MCLOS)"` 记 `mclos`；发射时车模型属性 `Mclos` 递增（客户端 `Drive.lua` 见它在变就把 W/S/A/D
+    发成 `mc = { x, y }`、不给车）；`G.atgmStep` 的 `s.mclos` 分支按指令转（0.3 弧度 / 秒，估）。测试 `tools/mock/mclos.lua`。
+  - **机载武器资料卡**：`tools/wt/airweapons.py fetch|build|show` → `tools/wt/airweapons.json`（62 架、185 种挂载的制导方式、锁定 / 发射距离、速度、过载、制导时间、装药）。
+    我们的空战是压缩尺度（导弹 480～820 格 / 秒、射程 1100～4600 格），绝对数不能直接抄，下一步按比例对。
+  - **没用多代理**：用户点了 workflow，但启动被自动权限判定拦下（之前有「别搞子代理、你自己做」的话），这一轮是我自己逐屏审、逐屏改的。
+  - **下一轮**：整备 / 挂载页的白底页签和主按钮（`Theme.setSelected` / `Theme.button` 的白底）、出击选车页（`WtSpawn.lua`）、设置、阵亡镜头、吊舱画面、图标键那几个拼出来的图标。
 - **B 第四十一包：坦克战斗界面、瞄准镜、开镜手感、动能弹掉速照战雷（12-04）**（用户 12-04「资料卡过了 弄ui」「以及各种弹道 全部百分百还原战雷」「ui也要完美还原」）
   - **依据**：战雷官方维基的 CDK 文档「User-made sighting reticles」（`wiki.warthunder.com/cdk/creation_sight`）：默认瞄准镜的参数表（`thousandth`、`crosshairHorVertSize`、
     `crosshairDistHorSizeMain / Additional`、`rangefinderVerticalOffset / HorizontalOffset`、`distanceCorrectionPos`、`crosshair_distances`、`crosshair_hor_ranges` ……）

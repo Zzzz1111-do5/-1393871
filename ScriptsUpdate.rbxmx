@@ -3666,7 +3666,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-04 17:47 c112c70"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-04 22:22 0ef59c9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -13851,8 +13851,8 @@ add("ui.lcac", "气垫艇正把你的车送上滩……", "The hovercraft is bri
 add("ui.lcacOn", "{1}  ·  甲板上：{2}", "{1}  ·  carrying {2}")
 add("ui.lcacHelp", "W/S 油门 · A/D 转向（越快越灵，转弯会甩尾）· 鼠标 转炮塔 · 冲上沙滩自动放下车，接着开下去 · 空格 下车",
   "W/S throttle · A/D steer (sharper at speed, the stern slides out) · Mouse turret · Run up the beach to unload, then drive off · Space exit")
-add("ui.vehHelp", "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 空格 下车",
-  "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Space exit")
+add("ui.vehHelp", "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 手控导弹（9M14、红箭-73）打出去以后 WASD 操纵 · 空格 下车",
+  "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit")
 -- 坦克瞄准镜里的提示（Drive.lua）：用户——开镜上面写一下，按 V 切换光电模式、按 M 释放烟雾弹
 add("drv.hintOptic", "[V] 切换光电模式：{1}", "[V] Optics: {1}")
 add("drv.hintSmoke", "[M] 烟幕弹 ×{1}", "[M] Smoke ×{1}")
@@ -40951,7 +40951,7 @@ S.WT = {
   corr = { x = -0.1, y = 0.05 }, -- 装定距离的读数（distanceCorrectionPos -0.1, -0.05：中心左边 0.1、下面 0.05 屏高）
   lineW = 1.3,                   -- 线宽：屏高 1080 时 1 像素、1440 时 2 像素（lineSizeMult 1）
   rmax = 6000,                   -- 距离刻度画到多远（米；截图上一直排到屏幕底，估）
-  tape = { fade = 0.185, lab = 0.1 },   -- 顶上方位带：离中心 0.185 屏高淡没（文档 2017 年的图）；字之间至少 0.1 屏高（那两张图都是每 2° 一个数）
+  tape = { fade = 0.23, lab = 0.06 },   -- 顶上方位带：两头各 0.23 屏高（「Airborne radars」那张 1920 × 1080 的图上带子宽 ±250 像素；最外一成半淡出）；字之间至少 0.06 屏高
 }
 
 -- 倍率 → 镜头的视场（竖直方向，度）。战雷：水平视场 ≈ 73° ÷ 倍率（16:9；官方文档那几张截图量的——T-55A 3.5 倍每密位 5.47 像素（屏高 1080）
@@ -41047,16 +41047,14 @@ end
 --   H：屏幕高（给了就按战雷的方位带排：字之间至少 0.1 屏高，放大的瞄准镜里每 2° 一个数、每 1° 一根刻度）
 function S.tapeSteps(pxPerDeg, H)
   if H then
-    local minor, major = 1, 2
-    for _, s in ipairs({ 1, 5, 10, 15, 30 }) do
-      minor = s
-      if s * pxPerDeg >= H * 0.03 then break end
-    end
+    -- 官方截图两种情况都对得上的规则：写数的间隔从 2 / 5 / 10 / 15 / 30 / 45 / 90 度里挑第一个「字之间 ≥ 0.06 屏高」的，小刻度是它的一半
+    --   （飞机第三人称：每度 0.0148 屏高 → 每 5° 写数、2.5° 一根小刻度；坦克 3.5 倍瞄准镜：每度 0.0815 屏高 → 每 2° 写数、1° 一根小刻度）
+    local major = 90
     for _, s in ipairs({ 2, 5, 10, 15, 30, 45, 90 }) do
       major = s
-      if s >= minor and s % minor == 0 and s * pxPerDeg >= H * S.WT.tape.lab then break end
+      if s * pxPerDeg >= H * S.WT.tape.lab then break end
     end
-    return minor, major
+    return major / 2, major
   end
   local minor, major = 1, 5
   for _, s in ipairs({ 1, 2, 5, 10, 15, 30 }) do
@@ -53553,6 +53551,7 @@ function Armor.init(G)
         if a.wt.spd then c.speed = a.wt.spd * BAL.S end
         if a.wt.rng then c.range = a.wt.rng * 1000 * BAL.S end
         if a.beam ~= nil then c.beam = a.beam end
+        if a.wt.gd == "Manual (MCLOS)" then c.mclos = true end   -- 手控导弹（战雷资料卡的制导方式：9M14、红箭-73）
       end
       ammoW[id] = c
     end
@@ -54105,6 +54104,10 @@ function Armor.init(G)
     if e.locked then return end
     local cf = d.cf
     if typeof(cf) ~= "CFrame" then return end
+    if type(d.mc) == "table" then   -- 手控导弹的操纵量（G.atgmStep 的 mclos）：{ 左右, 上下 }，各 -1～1
+      local x, y = tonumber(d.mc[1]) or 0, tonumber(d.mc[2]) or 0
+      if x == x and y == y then e.mclosCmd = { x = math.clamp(x, -1, 1), y = math.clamp(y, -1, 1), t = now() } end
+    end
     local t = now()
     local dt = math.max(0.02, t - (e.lastSync or t))
     local p0, p1 = e.root.CFrame.Position, cf.Position
@@ -54249,7 +54252,27 @@ function Armor.init(G)
         return true
       end
     end
-    if e and e.alive and e.def and s.age > 0.2 then
+    if s.mclos and e and e.alive then
+      -- 手控导弹（12-04 用户「以及各种弹道 全部百分百还原战雷」；战雷资料卡上 9M14、红箭-73 的制导方式是 Manual (MCLOS)）：
+      --   导弹不往瞄准线上靠——打出去照直飞，车里的人用 W / S / A / D 直接掰它（Drive.lua 每秒 15 次报 mc = { 左右, 上下 }），松手保持方向。
+      --   掰得多快：每秒 0.3 弧度（17°；140 米 / 秒时约 4 个过载——估，战雷没有公开这个数）。电脑开的车、没人手控的还是照下面跟瞄准线
+      local c = e.mclosCmd
+      local cx, cy = 0, 0
+      if c and now() - c.t < 0.4 then cx, cy = c.x, c.y end
+      if s.age > 0.3 and (cx ~= 0 or cy ~= 0) then
+        local right = dir:Cross(Vector3.yAxis)
+        right = (right.Magnitude > 1e-3) and right.Unit or Vector3.xAxis
+        local up = right:Cross(dir).Unit
+        dir = (dir + (right * cx + up * cy) * (0.3 * dt)).Unit
+      end
+      s.mcT = (s.mcT or 0) - dt
+      if s.mcT <= 0 then   -- 告诉开车的客户端「导弹还在飞」（它按这个把 W / S / A / D 交给导弹、车停住）：一个每 0.3 秒加一的序号，
+        s.mcT = 0.3        --   客户端看它「多久没变」（不比两边的钟：服务器卡一下、两边钟差一点都不会误判）
+        e.mclosSeq = (e.mclosSeq or 0) + 1
+        e.model:SetAttribute("Mclos", e.mclosSeq)
+      end
+      G.mclosSteps = (G.mclosSteps or 0) + 1   -- 测试用
+    elseif e and e.alive and e.def and s.age > 0.2 then
       local d = e.def
       local mz = VD.muzzle(d, baseOf(e), e.ty, e.gp, nil, e.my, e.mp)
       local o, ld = mz.Position, mz.LookVector
@@ -54468,8 +54491,16 @@ function Armor.init(G)
       local amB = ww.ammo and BAL.AMMO[ww.ammo]
       -- 速度、射程照选的那一型导弹（12-04：ww 是 weaponOf 按战雷资料卡盖过的；没换弹的就是发射架原来的数）
       local mv, mr = ww.speed or w.speed, ww.range or w.range
+      -- 手控的那几种（ww.mclos）：有人开的车才手控（电脑不会掰，照旧跟瞄准线）
+      local manual = ww.mclos == true and P ~= nil and P.pl ~= nil
+      if manual then
+        e.mclosCmd = nil
+        e.mclosSeq = (e.mclosSeq or 0) + 1
+        e.model:SetAttribute("Mclos", e.mclosSeq)
+      end
       G.launch({ kind = "missile", pos = lp, vel = gdir * mv * 0.5, w = ww, src = S, ignore = { e.model, P.char }, life = mr / mv + 3,
-        step = G.atgmStep, byEnt = e.id, vmax = mv, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true) })
+        step = G.atgmStep, byEnt = e.id, vmax = mv, turn = w.turn or 2.4, age = 0, beam = (w.beam == true) or (amB ~= nil and amB.beam == true),
+        mclos = manual or nil })
       G.fx({ k = "vfire", p = lp, d = gdir, f = "msl", id = e.id })
     elseif w.kind == "rkt" then
       -- 车载火箭巢（04 式改炮塔右侧的九管，用户 11-29「还有一个密集火箭弹槽吗」；VehDefs d.rkt.at 九个管口，炮塔系）：
@@ -81082,6 +81113,9 @@ function Coach.init(G)
     local list, dim = nil, false
     local d = G.drive
     local hidden = mobile or not hudOn or panelOpen or G.scopeOn or (d and (d.sight or d.eo)) or mwt
+    -- 12-04（用户「文字太尴尬了」「ui也要完美还原」）：战雷的战斗界面上没有按键提示——从机库出的车 / 飞机 / 直升机屏幕上不挂这一行
+    --   （G.coachKeys = true 才挂；按 F1 照样看全部按键）
+    if G.coachKeys ~= true and G.hangarActive and G.hangarActive() and mode ~= "inf" then hidden = true end
     if not hidden and mode then
       if mode == "inf" then
         local od = G.objDist and G.objDist()
@@ -81360,12 +81394,12 @@ function Coins.init(G)
   badge.Position = UDim2.fromOffset(16, 10)
   badge.Size = UDim2.fromOffset(150, 28)
   badge.BackgroundColor3 = RGB(8, 9, 11)
-  badge.BackgroundTransparency = 0.3
+  badge.BackgroundTransparency = 1   -- 12-04（去卡通感）：一行带描边的字，不套金边的深色牌子、前面不挂「◉」
   badge.BorderSizePixel = 0
   badge.Visible = false
   badge.Parent = gui
   local st = Instance.new("UIStroke")
-  st.Color, st.Transparency, st.Thickness = GOLD, 0.6, 1
+  st.Color, st.Transparency, st.Thickness = GOLD, 1, 1
   st.Parent = badge
   local txt = Instance.new("TextLabel")
   txt.Name = "Amount"
@@ -81374,7 +81408,8 @@ function Coins.init(G)
   txt.Size = UDim2.new(1, -16, 1, 0)
   txt.Font = Enum.Font.BuilderSansMedium
   txt.TextSize = 14
-  txt.TextColor3 = GOLD
+  txt.TextColor3 = RGB(226, 196, 132)
+  txt.TextStrokeTransparency = 0.45
   txt.TextXAlignment = Enum.TextXAlignment.Left
   txt.Parent = badge
   local pop = Instance.new("TextLabel")
@@ -81382,8 +81417,8 @@ function Coins.init(G)
   pop.BackgroundTransparency = 1
   pop.Position = UDim2.fromOffset(170, 4)
   pop.Size = UDim2.fromOffset(120, 20)
-  pop.Font = Enum.Font.BuilderSansBold
-  pop.TextSize = 16
+  pop.Font = Enum.Font.BuilderSansMedium
+  pop.TextSize = 14
   pop.TextXAlignment = Enum.TextXAlignment.Left
   pop.TextTransparency = 1
   pop.TextStrokeTransparency = 1
@@ -81402,11 +81437,11 @@ function Coins.init(G)
     local c = player:GetAttribute("Coins")
     if type(c) ~= "number" then return end
     if player:GetAttribute("CoinsInf") == true then   -- 无限金币（Config.Economy.infinite）：写 ∞，不弹加减
-      txt.Text = "◉ " .. T("eco.coins", "∞")
+      txt.Text = T("eco.coins", "∞")
       last = c
       return
     end
-    txt.Text = "◉ " .. T("eco.coins", fmt(c))
+    txt.Text = T("eco.coins", fmt(c))
     if last ~= nil and c ~= last then
       local d = c - last
       pop.Text = (d > 0 and "+" or "-") .. fmt(math.abs(d))
@@ -83725,6 +83760,22 @@ function Drive.init(G)
     end
     if G.interiorEngineOff then thr = 0 end   -- 驾驶员显示器上按了熄火（Interior.lua）：再按起动才走得了
     if G.wtHold and G.wtHold() then thr, str = 0, 0 end   -- 准备阶段在出发点等开战（用户 11-28 晚，WtBattle.lua 倒计时）：开不了
+    -- 手控导弹在飞（12-04 照战雷：9M14、红箭-73 是手控的；服务器 Armor.lua G.atgmStep 每 0.3 秒把车上的 Mclos 序号加一）：
+    --   W / S / A / D 交给导弹（上 / 下 / 左 / 右），车停住；序号 0.9 秒没变 = 导弹炸了 / 飞到头了，按键还给车
+    do
+      local seq = st.em and st.em:GetAttribute("Mclos")
+      if not st.mclosInit then   -- 刚上车：车上留着以前的序号不算
+        st.mclosInit, st.mclosSeq = true, seq
+      elseif seq ~= st.mclosSeq then
+        st.mclosSeq, st.mclosAt = seq, os.clock()
+      end
+      if st.mclosAt and os.clock() - st.mclosAt < 0.9 then
+        st.mc = { str, thr }
+        thr, str = 0, 0
+      else
+        st.mc = nil
+      end
+    end
     -- 没有炮塔的车（SU-100 这类，VehDefs turret.arc）：自己不打方向、瞄的地方在炮的射界外面——车体自己转过去对准（同战雷歼击车），
     --   超出 6° 以上满舵；按住 A / D 照常自己转
     if str == 0 and st.arcPull and st.arcPull ~= 0 and d.turret and (d.turret.arc or st.travDead) then
@@ -85414,7 +85465,8 @@ function Drive.init(G)
     st.sendT -= dt
     if st.sendT <= 0 and not st.locked then
       st.sendT = (st.flip and st.flip.down) and 0.5 or (1 / 15)   -- 翻完侧躺着不动了：半秒报一次就够
-      G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil })
+      G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil,
+        mc = st.mc })   -- mc：手控导弹的操纵量（没有在飞的手控导弹是 nil）
     end
     -- 炮现在指着哪（追尾镜头里画一个黄十字）
     local base = st.root * CF(0, -d.H / 2, 0)
@@ -97325,10 +97377,13 @@ function GunSight.new(G, sightFrame, gui)
         local x = (a - hdg) * pxDeg
         if x >= -span then
           local aa = a % 360
-          local big = (aa % major) == 0
+          local big = math.abs(aa / major - math.floor(aa / major + 0.5)) < 1e-6   -- 小刻度可能是 2.5°：不能用 % 判整除
           local ln = HC.line(x, ty, x, ty + (big and 8 or 4) * s, 1)
           local tx = nil
-          if big then tx = HC.text(x, ty - 8 * s, (not wt and CARD[aa]) or tostring(aa), 13) end
+          if big then
+            local ai = math.floor(aa + 0.5) % 360
+            tx = HC.text(x, ty - 8 * s, CARD[ai] or tostring(ai), 13)   -- 正北 / 东 / 南 / 西写字母（官方截图：345 350 355 N 5 10）
+          end
           if tx then tx.TextStrokeTransparency = tp and 0.5 or 1 end   -- 车外：白字压在景物上，带一圈暗描边
           if wt then table.insert(tape.items, { x = x, l = ln, t = tx }) end
         end
@@ -97349,7 +97404,7 @@ function GunSight.new(G, sightFrame, gui)
         for _, it in ipairs(tape.items) do
           local u = math.abs(it.x + xo) / half
           if u < 1.15 then
-            local tr = base + (1 - base) * math.clamp(u, 0, 1) ^ 1.6
+            local tr = base + (1 - base) * math.clamp((u - 0.85) / 0.15, 0, 1)   -- 中间一大段清楚，最外一成半淡出
             tr = math.floor(tr * 16 + 0.5) / 16   -- 十六档：转镜头时大多数刻度这一帧不用写
             if it.tr ~= tr then
               it.tr = tr
@@ -101891,13 +101946,11 @@ function Hud.init(G)
   ---------------------------------------------------------------- 顶部比分
 
   local BW, BH = mobile and 470 or 600, mobile and 62 or 72
-  local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(8, 17, 24), 0.3, V2(0.5, 0))
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：四角括号、发蓝的深色底去掉——战雷的比分条没有框，就是两条兵力线、数字和时间；
+  --   这里留一层很淡的中性深色（天亮的时候字还看得清），不描边不画角
+  local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(10, 12, 14), 0.62, V2(0.5, 0))
   top.Name = "ScoreBar"
   top.ZIndex = 12
-  for _, a in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do   -- 四角括号
-    line(top, UDim2.fromOffset(14, 1), UDim2.fromScale(a[1], a[2]), WHITE, 0.25, V2(a[1], a[2]))
-    line(top, UDim2.fromOffset(1, 14), UDim2.fromScale(a[1], a[2]), WHITE, 0.25, V2(a[1], a[2]))
-  end
   local sides = {}
   for _, sx in ipairs({ -1, 1 }) do
     local left = sx < 0
@@ -114060,14 +114113,16 @@ function KillFx.init(G)
     local col = M.head and HEADC or WHITE
     if M.kill then
       -- 斜杠：先弹大（0.07 秒）再回到常态，0.6 秒后淡出
-      local pop = 1 + 0.35 * (1 - ease(t / 0.09))
+      local pop = 1 + 0.2 * (1 - ease(t / 0.09))
       local tr = math.clamp((t - 0.6) / 0.4, 0, 1)
-      place(9 * pop, 13 * pop, 3, 0, col, tr)
-      -- 环：从 24 扩到 84，越扩越淡
+      place(9 * pop, 12 * pop, 2, 0, col, tr)
+      -- 12-04 用户「目前游戏ui ai感卡通感很强」：击毁时往外扩的琥珀环、四个转着往里收的折角是街机味的装饰，不画了——
+      --   击毁就是四根斜杠长一点、留得久一点（G.killFxFancy = true 时照原来那套）
+      local fancy = G.killFxFancy == true
       local q = ease(t / 0.5)
       local d = 24 + 60 * q
       ring.Size = UD2(0, d, 0, d)
-      ring.Visible = true
+      ring.Visible = fancy
       ringSt.Transparency = math.clamp(0.1 + 0.9 * q, 0, 1)
       ringSt.Thickness = 2.5 - 1.5 * q
       -- 折角：0.18 秒里从半径 34、斜 45° 收到半径 22、转正，停一会儿再淡
@@ -114075,6 +114130,7 @@ function KillFx.init(G)
       local rr = 34 - 12 * k
       local rot = 45 * (1 - k)
       local ctr = math.clamp((t - 0.55) / 0.4, 0, 1)
+      if not fancy then ctr = 1 end
       for _, c in ipairs(brk) do
         local cx, cy = c.sx * rr, c.sy * rr
         local ca, sa = math.cos(math.rad(rot)), math.sin(math.rad(rot))
@@ -114083,7 +114139,7 @@ function KillFx.init(G)
         c.v.Position = UD2(0.5, px, 0.5, py - c.sy * 3.5)
         c.h.Rotation, c.v.Rotation = rot, rot
         c.h.BackgroundTransparency, c.v.BackgroundTransparency = ctr, ctr
-        c.h.Visible, c.v.Visible = true, true
+        c.h.Visible, c.v.Visible = fancy, fancy
       end
     else
       local pop = 1 + 0.3 * (1 - ease(t / 0.06))
@@ -114175,26 +114231,29 @@ function KillFx.init(G)
     return f
   end
   local r1 = row(0, 28)
-  local killT = label(r1, L("击毁", "DESTROYED"), UD2(0, 70, 1, 0), nil, mobile and 20 or 24, WHITE, TH.F.title)
+  -- 12-04（去卡通感）：「击毁」17 号中等粗细（原来 24 号最粗）+ 车名同一行灰字；下面不画琥珀线；
+  --   金额 15 号等宽白字、后面灰色小字写是什么（原来 19 号、SP 琥珀 / 金币金黄 / 研究点绿三种颜色）
+  local killT = label(r1, L("击毁", "DESTROYED"), UD2(0, 52, 1, 0), nil, TH.S.sub, WHITE, TH.F.bold)
   killT.Name = "Title"
-  local vehT = label(r1, "", UD2(1, -74, 1, -4), UD2(0, 74, 0, 4), TH.S.body, TH.C.MUTE, TH.F.bold)
+  local vehT = label(r1, "", UD2(1, -56, 1, 0), UD2(0, 56, 0, 0), TH.S.body, TH.C.MUTE, TH.F.body)
   vehT.Name = "Veh"
   vehT.TextTruncate = Enum.TextTruncate.AtEnd
-  local underline = frame(panel, UD2(0, 0, 0, 2), UD2(0, 0, 0, 31), AMBER, 0)
+  local underline = frame(panel, UD2(0, 0, 0, 1), UD2(0, 0, 0, 27), WHITE, 1)
   underline.Name = "Line"
+  underline.Visible = false
   local lines = {}
   local function amountRow(y, col, name)
-    local f = row(y, 22)
+    local f = row(y, 18)
     f.Name = name
-    local v = label(f, "", UD2(0, 90, 1, 0), nil, mobile and 17 or 19, col, TH.F.mono)
+    local v = label(f, "", UD2(0, 60, 1, 0), nil, TH.S.body, col, TH.F.mono)
     v.Name = "Val"
-    local lb = label(f, "", UD2(1, -96, 1, 0), UD2(0, 96, 0, 0), TH.S.small, TH.C.MUTE, TH.F.bold)
+    local lb = label(f, "", UD2(1, -66, 1, 0), UD2(0, 66, 0, 0), TH.S.small, TH.C.MUTE, TH.F.body)
     lb.Name = "Lbl"
     lines[name] = { f = f, v = v, lb = lb }
   end
-  amountRow(38, AMBER, "SP")
-  amountRow(62, GOLD, "Coins")
-  amountRow(86, GREEN, "RP")
+  amountRow(38, TH.C.TEXT, "SP")
+  amountRow(62, TH.C.TEXT, "Coins")
+  amountRow(86, TH.C.TEXT, "RP")
   local tagRow = row(114, 22)
   tagRow.Name = "Tags"
   local TAGS = { ammo = L("弹药殉爆", "Ammo detonation"), one = L("一发击毁", "One-shot"), up = L("越级击毁", "Higher BR") }
@@ -114225,14 +114284,12 @@ function KillFx.init(G)
         -- 宽度按字数估：中日韩一个字约 14 像素、拉丁 / 西里尔字母约 7（原来按字节数：俄文一个字母两字节、估宽了一倍）
         local cjk = G.isZh() or G.lang == "ja" or G.lang == "ko"
         local w = 14 + (utf8.len(txt) or #txt) * (cjk and 14 or 7)
-        local chip = frame(tagRow, UD2(0, w, 0, 20), UD2(0, x, 0, 0), RGB(0, 0, 0), 0.4)
-        TH.corner(chip, 2)
-        local st = Instance.new("UIStroke")
-        st.Color, st.Transparency, st.Thickness = AMBER, 0.2, 1
-        st.Parent = chip
-        local t = label(chip, txt, UD2(1, 0, 1, 0), nil, TH.S.tiny, AMBER, TH.F.bold, Enum.TextXAlignment.Center)
+        -- 加成：一行琥珀小字，一个个排开（原来每个套一块带琥珀描边的小牌）
+        local chip = frame(tagRow, UD2(0, w, 0, 18), UD2(0, x, 0, 0), RGB(0, 0, 0), 1)
+        chip.Name = ""
+        local t = label(chip, txt, UD2(1, 0, 1, 0), nil, TH.S.tiny, AMBER, TH.F.body, Enum.TextXAlignment.Left)
         t.Name = "Tag"
-        x += w + 6
+        x += w
       end
     end
     tagRow.Visible = x > 0
@@ -114240,7 +114297,7 @@ function KillFx.init(G)
     -- 排好：一行行往下摆（没有的那行不占位）
     local y = 0
     for i, f in ipairs(order) do
-      if i == 2 then y += 8 end   -- 标题和金额之间留出下划线的位置
+      if i == 2 then y += 2 end
       f.Position = UD2(0, 0, 0, y)
       y += f.Size.Y.Offset + 2
     end
@@ -114254,11 +114311,9 @@ function KillFx.init(G)
     local t = os.clock() - R.t0
     if t > 4.4 then panel.Visible = false return end
     local out = math.clamp((t - 3.8) / 0.6, 0, 1)
-    underline.Size = UD2(0, math.floor((RW - 40) * ease(t / 0.35)), 0, 2)
-    underline.BackgroundTransparency = out
     for i, f in ipairs(R.order) do
       local q = ease((t - 0.06 * (i - 1)) / 0.22)
-      f.Position = UD2(0, 24 * (1 - q), 0, f.Position.Y.Offset)
+      f.Position = UD2(0, 10 * (1 - q), 0, f.Position.Y.Offset)
       for _, d in ipairs(f:GetDescendants()) do
         if d:IsA("TextLabel") then d.TextTransparency = math.max(1 - q, out) d.TextStrokeTransparency = math.max(0.45, math.max(1 - q, out)) end
         if d:IsA("Frame") then d.BackgroundTransparency = math.max(d.Name == "" and 1 or 0.4, math.max(1 - q, out)) end
@@ -115447,19 +115502,30 @@ function MapUI.init(G)
     f.BackgroundColor3 = color
     f.BorderSizePixel = 0
     f.Text = text or ""
-    f.TextColor3 = Color3.new(1, 1, 1)
-    f.TextScaled = true
-    f.Font = Enum.Font.BuilderSansBold
     f.ZIndex = z or 4
     f.Parent = parent
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0.5, 0)
     c.Parent = f
     local s = Instance.new("UIStroke")
-    s.Thickness = 1.5
-    s.Color = Color3.new(0, 0, 0)
-    s.Transparency = 0.3
+    s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     s.Parent = f
+    -- 12-04 用户「目前游戏ui ai感卡通感很强」：据点原来是实心的队色圆 + 白色最粗的字（像玩具按钮）——
+    --   改成一个细圈、里面淡淡一层队色、字和圈同色（战雷地图上的据点也是圈里一个字母）。
+    --   别处照旧只改 BackgroundColor3（G.mapRefresh 按归属换色）：圈和字跟着它走
+    f.BackgroundTransparency = 0.78
+    f.TextScaled = false
+    f.TextSize = math.max(9, math.floor(size * 0.66))
+    f.Font = Enum.Font.BuilderSansMedium
+    f.TextStrokeTransparency, f.TextStrokeColor3 = 0.55, Color3.new(0, 0, 0)
+    s.Thickness, s.Transparency = 1.5, 0.05
+    local function paint()
+      local col = f.BackgroundColor3
+      s.Color = col
+      f.TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35)
+    end
+    paint()
+    f:GetPropertyChangedSignal("BackgroundColor3"):Connect(paint)
     return f
   end
   G.mapDot = dot
@@ -120054,13 +120120,14 @@ function Perf.init(G)
           ng.DisplayOrder = 899
           nl = Instance.new("TextLabel")
           -- 左上角菜单键右边一小行（原来在屏幕上方正中，压着顶栏下面的东西；右下角是小地图）
-          nl.AnchorPoint = Vector2.new(0, 0)
-          nl.Position = UDim2.new(0, 62, 0, 78)
-          nl.Size = UDim2.fromOffset(200, 20)
-          nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
-          nl.BackgroundTransparency = 0.45
-          nl.TextColor3 = Color3.fromRGB(255, 214, 140)
-          nl.Font = Enum.Font.GothamMedium
+          nl.AnchorPoint = Vector2.new(1, 0)
+          nl.Position = UDim2.new(1, -12, 0, 6)   -- 右上角最顶上：左上角是档位 / 转速（坦克）、飞行参数表（飞机）、机库的顶栏和资料面板，都不压
+          nl.Size = UDim2.fromOffset(200, 18)
+          nl.BackgroundTransparency = 1   -- 12-04：只是一行灰白小字（原来深色底 + 琥珀字的一块牌子）
+          nl.TextColor3 = Color3.fromRGB(190, 196, 198)
+          nl.TextStrokeTransparency = 0.5
+          nl.TextXAlignment = Enum.TextXAlignment.Right
+          nl.Font = Enum.Font.BuilderSans
           nl.TextSize = 12
           nl.TextWrapped = true
           nl.Parent = ng
@@ -125630,7 +125697,7 @@ function TankHud.init(G)
     s.Color, s.Thickness, s.Transparency = TH.C.TEXT, 1.4, 0.35   -- 小地图的框是导航用的：中性白（统一外观，平显绿只给瞄准、飞行符号）
     s.Parent = edge
     ringStroke = s
-    for _, b in ipairs({ { 0, "0" }, { 90, "90" }, { 180, "180" }, { 270, "270" } }) do
+    for _, b in ipairs({ { 0, "N" }, { 90, "E" }, { 180, "S" }, { 270, "W" } }) do   -- 12-04 照战雷飞行界面的官方截图：字母（原来写 0 / 90 / 180 / 270）
       local a = math.rad(b[1])
       table.insert(ringLabs, label(ring, b[2], UDim2.fromOffset(30, 12), UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10)), 9, TH.C.MUTE, MONO, V2(0.5, 0.5)))
     end
@@ -126217,7 +126284,10 @@ function TechUI.init(G)
     return s
   end
   -- 括号角：左上、右下各一个「L」（len 长、th 粗、往外探 off）
+  --   12-04 用户「目前游戏ui ai感卡通感很强」：按钮、面板四角的括号是「科幻界面」的套路装饰，战雷的机库没有这种东西
+  --   （官方维基 vehicle_presets 那篇的机库截图：平涂的深色块、细字、没有描边和角标）——一律不画了；要画回来设 G.uiBrackets = true
   local function corners(b, col, len, th, off)
+    if G.uiBrackets ~= true then return end
     for i = 1, 2 do
       local tl = i == 1
       local s = tl and 0 or 1
@@ -126246,25 +126316,19 @@ function TechUI.init(G)
     if out:sub(1, 1) == "," then out = out:sub(2) end
     return out
   end
-  -- 黑底括号角按钮：一行字，或者大字底下一行小的英文
+  -- 顶栏的导航键：平涂的深色块、一行字（12-04：原来黑底 + 括号角 + 字底下一行小的英文「MENU / CREW / SPECTATE」，去掉）
+  local NAV, NAV_TR = TH.C.RAISE, 0.45
   local function navBtn(parent, label, sub, size, pos, col)
     local b = Instance.new("TextButton")
     b.AutoButtonColor = false
     b.Text = ""
     b.Size, b.Position = size, pos
-    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = INK, 0.06, 0
+    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = NAV, NAV_TR, 0
     b.Parent = parent
-    corners(b, col or TH.C.TEXT, 9, 2, 4)
-    local two = sub ~= nil and sub ~= ""
-    local t1 = text(b, label, UDim2.new(1, -8, two and 0.56 or 1, 0), UDim2.new(0, 4, two and 0.08 or 0, 0), mobile and TH.S.small or TH.S.body, col or TH.C.TEXT, Enum.TextXAlignment.Center)
+    local t1 = text(b, label, UDim2.new(1, -8, 1, 0), UDim2.new(0, 4, 0, 0), mobile and TH.S.small or TH.S.body, col or TH.C.TEXT, Enum.TextXAlignment.Center)
     t1.Name = "Label"
-    t1.Font = TH.F.bold
-    if two then
-      local t2 = text(b, sub, UDim2.new(1, -8, 0.3, 0), UDim2.new(0, 4, 0.62, 0), 8, TH.C.MUTE, Enum.TextXAlignment.Center)
-      t2.Name = "Sub"
-    end
-    b.MouseEnter:Connect(function() b.BackgroundColor3 = HOVER end)
-    b.MouseLeave:Connect(function() b.BackgroundColor3 = b:GetAttribute("Lit") and HOVER or INK end)
+    b.MouseEnter:Connect(function() b.BackgroundTransparency = 0.1 end)
+    b.MouseLeave:Connect(function() b.BackgroundTransparency = b:GetAttribute("Lit") and 0.1 or NAV_TR end)
     return b, t1
   end
 
@@ -126348,9 +126412,9 @@ function TechUI.init(G)
       local dim = frame(fl, UDim2.fromScale(1, 1), nil, TH.C.BG, on and 1 or 0.5)   -- 没选中的压暗
       dim.ZIndex = 3
       if on then
-        local br = frame(b, UDim2.new(1, 0, 0, fh), nil, nil, 1)   -- 括号角画在旗子外面（旗子自己裁剪）
+        local br = frame(b, UDim2.new(1, 0, 0, fh), nil, nil, 1)   -- 选中：旗子下面一道白线（原来四角括号）
         br.Name = "Sel"
-        corners(br, TH.C.TEXT, 8, 2, 4)
+        frame(br, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, 1), TH.C.TEXT, 0)
       end
       local nt = text(b, G.L(N.name, N.en), UDim2.new(1, 0, 0, 16), UDim2.new(0, 0, 0, fh + 2), TH.S.tiny, on and TH.C.TEXT or TH.C.MUTE, Enum.TextXAlignment.Center)
       nt.TextStrokeTransparency = 0.6
@@ -126513,7 +126577,6 @@ function TechUI.init(G)
     -- 经验条（右端斜的）+ 压在它左头上的等级圈
     local xpBg = frame(top, UDim2.new(0, XW, 0, 18), UDim2.new(0, LX + 20, 0, TY + (THh - 18) / 2), INK, 0.1)
     xpBg.Name = "Xp"
-    slant(xpBg, XW, 18)
     local xpFill = frame(xpBg, UDim2.new(0, 0, 1, 0), nil, RGB(58, 150, 76), 0)   -- 绿（不用蓝：docs/style.md）；比 GOOD 暗一点，白字压在上面看得清
     xpFill.Name = "Fill"
     local xpT = text(xpBg, "", UDim2.new(1, -26, 1, 0), UDim2.new(0, 18, 0, 0), TH.S.tiny, TH.C.TEXT)
@@ -126523,9 +126586,8 @@ function TechUI.init(G)
     lv.Name = "Level"
     table.insert(leftEls, { lv, 0 })
     table.insert(leftEls, { xpBg, 20 })
-    edge(lv, TH.C.TEXT, 0, 2)
-    local lvT = text(lv, "1", UDim2.fromScale(1, 1), nil, mobile and TH.S.body or TH.S.sub, TH.C.TEXT, Enum.TextXAlignment.Center)
-    lvT.Font = TH.F.bold
+    edge(lv, TH.C.TEXT, 0.35, 1)   -- 细圈（原来 2 像素实白圈）
+    local lvT = text(lv, "1", UDim2.fromScale(1, 1), nil, TH.S.body, TH.C.TEXT, Enum.TextXAlignment.Center)
     H.xpW, H.xpFill, H.xpT, H.lvT = XW, xpFill, xpT, lvT
     -- 四个大键
     local x = LX + 20 + XW + 14
@@ -126548,7 +126610,7 @@ function TechUI.init(G)
     x0nav = x - NG - LX   -- 左边那组（等级圈 + 经验条 + 导航键）一共多宽
     G.hangarHasSpec = true   -- WtCam.lua：机库顶上已经有「观战」，它自己那个按钮不画
     -- 四个方图标键（图标是拼的：齿轮、两发炮弹、圈里的 ? 和 i）；鼠标放上去底下出一行字
-    local LIGHT = TH.C.TEXT
+    local LIGHT = TH.C.MUTE:Lerp(TH.C.TEXT, 0.6)   -- 图标灰白一档（原来纯白的粗块）
     local function gear(b)
       local c = frame(b, UDim2.new(0, 20, 0, 20), UDim2.new(0.5, -10, 0.5, -10), nil, 1)
       for i = 0, 3 do frame(c, UDim2.new(0, 4, 0, 20), UDim2.new(0.5, -2, 0, 0), LIGHT, 0).Rotation = i * 45 end
@@ -126575,8 +126637,8 @@ function TechUI.init(G)
     local function letter(ch)
       return function(b)
         local c = round(frame(b, UDim2.new(0, 20, 0, 20), UDim2.new(0.5, -10, 0.5, -10), nil, 1))
-        edge(c, LIGHT, 0, 2)
-        text(c, ch, UDim2.fromScale(1, 1), nil, TH.S.body, LIGHT, Enum.TextXAlignment.Center).Font = TH.F.bold
+        edge(c, LIGHT, 0.2, 1)
+        text(c, ch, UDim2.fromScale(1, 1), nil, TH.S.small, LIGHT, Enum.TextXAlignment.Center)
       end
     end
     local icons = {
@@ -126618,17 +126680,17 @@ function TechUI.init(G)
       bb.BackgroundColor3, bb.BackgroundTransparency, bb.BorderSizePixel = AMBER, 0, 0
       bb.Size, bb.Position = UDim2.new(0, JW, 0, JH), UDim2.new(0.5, -JW / 2, 0, TY - (JH - THh) / 2)
       bb.Parent = top
-      TH.corner(bb, 3)
-      TH.grad(bb, RGB(255, 214, 120), RGB(200, 132, 30))
-      TH.stroke(bb, true, RGB(255, 236, 190)).Transparency = 0.5
+      TH.corner(bb, 2)
+      -- 12-04（去卡通感）：渐变收窄（原来亮黄 → 橙，像糖果键）、不描亮边、字用中等粗细（原来最粗的标题体）
+      local GO0, GO1 = RGB(226, 168, 62), RGB(196, 134, 38)
+      TH.grad(bb, GO0, GO1)
       -- 上面一行大字、下面一行小字（车名 · 免费），两行不叠
-      local bt = text(bb, L("加入战斗", "TO BATTLE"), UDim2.new(1, 0, 0, JH - 17), UDim2.new(0, 0, 0, 2), mobile and TH.S.sub or 22, RGB(24, 18, 8), Enum.TextXAlignment.Center)
-      bt.Font = TH.F.title
+      local bt = text(bb, L("加入战斗", "TO BATTLE"), UDim2.new(1, 0, 0, JH - 17), UDim2.new(0, 0, 0, 2), mobile and TH.S.sub or 19, RGB(24, 18, 8), Enum.TextXAlignment.Center)
+      bt.Font = TH.F.bold
       local bs = text(bb, "", UDim2.new(1, -12, 0, 13), UDim2.new(0, 6, 1, -15), TH.S.tiny, RGB(60, 42, 14), Enum.TextXAlignment.Center)
       bs.Name = "GoSub"
-      bs.Font = TH.F.bold
-      bb.MouseEnter:Connect(function() if H.goKey then TH.grad(bb, RGB(255, 228, 150), RGB(220, 150, 40)) end end)
-      bb.MouseLeave:Connect(function() TH.grad(bb, RGB(255, 214, 120), RGB(200, 132, 30)) end)
+      bb.MouseEnter:Connect(function() if H.goKey then TH.grad(bb, RGB(238, 184, 80), RGB(208, 146, 46)) end end)
+      bb.MouseLeave:Connect(function() TH.grad(bb, GO0, GO1) end)
       H.goBtn = bb
       -- 用户 11-26「点开战先匹配」：匹配中点一下排上（带着选中的这一辆）、再点取消；已经打起来了就直接加入（WtMatch.lua）
       bb.MouseButton1Click:Connect(function()
@@ -126727,17 +126789,16 @@ function TechUI.init(G)
       b.Name = ic[1]
       b.AutoButtonColor = false
       b.Text = ""
-      b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = INK, 0.06, 0
+      b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = NAV, NAV_TR, 0
       b.Size, b.Position = UDim2.new(0, IW, 0, IW), UDim2.new(0.5, x, 0, TY + (THh - IW) / 2)
       b.Parent = top
-      corners(b, TH.C.TEXT, 7, 2, 3)
       ic[3](b)
       local tip = text(b, ic[2], UDim2.new(0, 140, 0, 16), UDim2.new(0.5, -70, 1, 9), TH.S.tiny, TH.C.TEXT, Enum.TextXAlignment.Center)
       tip.Name = "Tip"
       tip.TextStrokeTransparency = 0.4
       tip.Visible = false
-      b.MouseEnter:Connect(function() b.BackgroundColor3 = HOVER tip.Visible = true end)
-      b.MouseLeave:Connect(function() b.BackgroundColor3 = INK tip.Visible = false end)
+      b.MouseEnter:Connect(function() b.BackgroundTransparency = 0.1 tip.Visible = true end)
+      b.MouseLeave:Connect(function() b.BackgroundTransparency = NAV_TR tip.Visible = false end)
       b.MouseButton1Click:Connect(ic[4])
       if ic[1] == "AmmoBtn" then H.ammoBtn, H.ammoTip = b, tip end
       H.icons = H.icons or {}
@@ -126746,25 +126807,22 @@ function TechUI.init(G)
     end
     -- 右上：金币（硬币 + 斜头的条），左边一格 SP（这一局的出击点）
     local CWd = mobile and 112 or 134
-    local coin = frame(top, UDim2.new(0, CWd, 0, 22), UDim2.new(1, -M0 - CWd, 0, TY + (THh - 22) / 2), INK, 0.1)
+    local coin = frame(top, UDim2.new(0, CWd, 0, 22), UDim2.new(1, -M0 - CWd, 0, TY + (THh - 22) / 2), NAV, NAV_TR)
     coin.Name = "Coins"
-    slant(coin, CWd, 22)
     local coinT = text(coin, "", UDim2.new(1, -46, 1, 0), UDim2.new(0, 22, 0, 0), TH.S.body, TH.C.TEXT)   -- 右头让给「+」
     coinT.Font = TH.F.mono
     -- 「+」：金币充值（CoinShop.lua，用户 11-28「你做个金币充值界面好了收robux」）——金币条右头
     local plus = Instance.new("TextButton")
     plus.Name = "CoinShopBtn"
-    plus.Text, plus.Font, plus.TextSize, plus.TextColor3 = "+", TH.F.title, TH.S.body, RGB(24, 18, 8)
-    plus.Size, plus.Position = UDim2.new(0, 20, 0, 18), UDim2.new(1, -22, 0.5, -9)
-    plus.BackgroundColor3, plus.BorderSizePixel, plus.AutoButtonColor = RGB(236, 184, 64), 0, true
+    plus.Text, plus.Font, plus.TextSize, plus.TextColor3 = "+", TH.F.body, TH.S.body, TH.C.TEXT
+    plus.Size, plus.Position = UDim2.new(0, 22, 1, 0), UDim2.new(1, -22, 0, 0)
+    plus.BackgroundColor3, plus.BackgroundTransparency, plus.BorderSizePixel, plus.AutoButtonColor = TH.C.RAISE, 0.1, 0, true
     plus.ZIndex = coin.ZIndex + 2
     plus.Parent = coin
-    do local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, 3) c.Parent = plus end
     plus.MouseButton1Click:Connect(function() if G.openCoinShop then G.openCoinShop() end end)
-    local disc = round(frame(top, UDim2.new(0, 26, 0, 26), UDim2.new(1, -M0 - CWd - 12, 0, TY + (THh - 26) / 2), RGB(226, 172, 48), 0))
+    -- 金币的记号：条左头里面一个小圆点（原来条外面压着一枚 26 像素的大硬币，两圈描边）
+    local disc = round(frame(coin, UDim2.new(0, 10, 0, 10), UDim2.new(0, 7, 0.5, -5), AMBER, 0))
     disc.Name = "Coin"
-    edge(disc, RGB(140, 96, 18), 0, 1.5)
-    edge(round(frame(disc, UDim2.new(0, 16, 0, 16), UDim2.new(0.5, -8, 0.5, -8), RGB(246, 204, 92), 0)), RGB(168, 118, 26), 0.2, 1)
     local spT = text(top, "", UDim2.new(0, 96, 0, 22), UDim2.new(1, -M0 - CWd - 12 - 104, 0, TY + (THh - 22) / 2), TH.S.small, TH.C.TEXT, Enum.TextXAlignment.Right)
     spT.Name = "SpChip"
     spT.Font = TH.F.mono
@@ -126824,31 +126882,28 @@ function TechUI.init(G)
     cb.Name = "CrewBtn"
     cb.AutoButtonColor = false
     cb.Text = ""
-    cb.BackgroundColor3, cb.BackgroundTransparency, cb.BorderSizePixel = INK, 0.06, 0
+    cb.BackgroundColor3, cb.BackgroundTransparency, cb.BorderSizePixel = NAV, NAV_TR, 0
     cb.Size, cb.Position = UDim2.new(0, cw, 0, 32), UDim2.new(1, -M0 - cw, 0, FY)
     cb.Parent = mid
-    corners(cb, TH.C.TEXT, 8, 2, 4)
-    local cbT = text(cb, "", UDim2.new(1, -40, 1, 0), UDim2.new(0, 12, 0, 0), TH.S.small, AMBER)
-    cbT.Font = TH.F.title
-    text(cb, "+", UDim2.new(0, 20, 1, 0), UDim2.new(1, -26, 0, 0), TH.S.sub, TH.C.TEXT, Enum.TextXAlignment.Center)
-    cb.MouseEnter:Connect(function() cb.BackgroundColor3 = HOVER end)
-    cb.MouseLeave:Connect(function() cb.BackgroundColor3 = INK end)
+    local cbT = text(cb, "", UDim2.new(1, -40, 1, 0), UDim2.new(0, 12, 0, 0), TH.S.small, TH.C.TEXT)
+    text(cb, "+", UDim2.new(0, 20, 1, 0), UDim2.new(1, -26, 0, 0), TH.S.body, TH.C.MUTE, Enum.TextXAlignment.Center)
+    cb.MouseEnter:Connect(function() cb.BackgroundTransparency = 0.1 end)
+    cb.MouseLeave:Connect(function() cb.BackgroundTransparency = NAV_TR end)
     cb.MouseButton1Click:Connect(navs[2][4])
     H.crewBoxT = cbT
     -- 12-02 用户「这套ui也没做出来」（战雷机库截图）：选中这一辆的名字、等级、乘员、改装、几项性能挪到左边一块深色面板里；
     --   挂载 / 弹药 / 改装 / 乘员 / 资料卡 / 试驾 / 武器测试场 / 只看车竖着排在右边（下面 menu），国家页签和出击车位在底下
     local sbox = frame(mid, UDim2.new(0, 360, 0, 236), UDim2.new(0, M0, 0, FY), TH.C.PANEL, 0.3)
     sbox.Name = "Selected"
-    TH.corner(sbox, 3)
-    TH.stroke(sbox)
+    H.selBox = sbox
+    TH.corner(sbox, 2)
     local function right(y, ts, col, h)   -- （名字留着：原来右对齐，现在靠左）
       local t = text(sbox, "", UDim2.new(1, -28, 0, h or 16), UDim2.new(0, 14, 0, y + 10), ts, col, Enum.TextXAlignment.Left)
       t.TextStrokeTransparency = 1
       return t
     end
-    H.selName = right(0, mobile and TH.S.title or TH.S.big, TH.C.TEXT, 30)
+    H.selName = right(0, TH.S.title, TH.C.TEXT, 30)   -- 12-04：21 号（原来 29 号粗体，一块面板里一行大标题）
     H.selName.Name = "SelName"
-    H.selName.Font = TH.F.bold
     H.selSub = right(32, TH.S.small, TH.C.TEXT)
     H.selSub.Font = TH.F.mono
     H.selCrew = right(50, TH.S.small, TH.C.MUTE)
@@ -126867,12 +126922,20 @@ function TechUI.init(G)
     menu.Name = "VehMenu"
     do
       local ll = Instance.new("UIListLayout")
-      ll.Padding = UDim.new(0, 6)
+      ll.Padding = UDim.new(0, 4)
       ll.SortOrder = Enum.SortOrder.LayoutOrder
       ll.Parent = menu
     end
+    local function flat(b)   -- 12-04：平涂、不描边、字不加粗（战雷的按钮是一块平的灰色）
+      local st = b:FindFirstChildOfClass("UIStroke")
+      if st then st.Transparency = 1 end
+      b.BackgroundTransparency = 0.25
+      b.Font = TH.F.body
+      return b
+    end
+    H.flatBtn = flat
     local function menuBtn(name, label, order, fn)
-      local b = button(menu, label, UDim2.new(1, 0, 0, 30), nil)
+      local b = flat(button(menu, label, UDim2.new(1, 0, 0, 28), nil))
       b.Name, b.LayoutOrder, b.TextSize = name, order, TH.S.small
       if fn then b.MouseButton1Click:Connect(fn) end
       return b
@@ -126889,7 +126952,8 @@ function TechUI.init(G)
       if key then act("testDrive", key) end
     end)
     H.testBtn = tb   -- 局内选车（S.pick）藏起来：下面按阶段刷新那段
-    tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 6
+    tb.Parent, tb.Size, tb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 6
+    flat(tb)
     -- 武器测试场（用户 12-01「然后我需要一个训练场测试 我可以用我的准心发射所有可发射物 然后所有坦克 飞机 直升机排成三排 来测试不同角度的效果」）：
     --   试驾下面一行（服务器 Main/Armory.lua：三排靶子、准星打出所有能打的东西；客户端 Armory.lua）。局内选车同「试驾」一样藏起来
     local ab = button(sbox, (G.T and G.T("arm.btn")) or "武器测试场", UDim2.new(0, 174, 0, 26), UDim2.new(1, -174, 0, 140))
@@ -126897,13 +126961,15 @@ function TechUI.init(G)
     ab.TextSize = TH.S.small
     ab.MouseButton1Click:Connect(function() act("armoryEnter") end)
     H.armBtn = ab
-    ab.Parent, ab.Size, ab.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 7
+    ab.Parent, ab.Size, ab.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 7
+    flat(ab)
     local vb = button(sbox, L("只看车", "Hide UI"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -174, 0, 108))
     vb.Name = "ViewBtn"
     vb.TextSize = TH.S.small
     vb.MouseButton1Click:Connect(function() ui.Visible = false back.Visible = true end)
     H.viewBtn = vb
-    vb.Parent, vb.Size, vb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 8
+    vb.Parent, vb.Size, vb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 8
+    flat(vb)
     -- 挂载表（战雷的「挂载」窗口，LoadoutWin.lua；用户 11-28「飞机选挂载我还是没找到位置 你给我做成这样」）：选中的是有挂点的飞机 / 直升机才出来
     local lb = button(sbox, L("挂载 / 武器", "Loadout"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -264, 0, 108))
     lb.Name = "LoadoutBtn"
@@ -126915,7 +126981,8 @@ function TechUI.init(G)
       if key and G.openLoadout then G.openLoadout(key) end
     end)
     H.loadBtn = lb
-    lb.Parent, lb.Size, lb.LayoutOrder = menu, UDim2.new(1, 0, 0, 30), 1
+    lb.Parent, lb.Size, lb.LayoutOrder = menu, UDim2.new(1, 0, 0, 28), 1
+    flat(lb)
   end
 
   do   -- 底下（11-25 照战雷重排）：一条「科技树」把手 + 各国页签（点哪国换哪国），下面五个阵容槽位（refreshHangar 里填）
@@ -127280,7 +127347,6 @@ function TechUI.init(G)
     H.xpFill.Visible = w >= 6
     if w >= 6 then
       H.xpFill.Size = UDim2.new(0, w, 1, 0)
-      slant(H.xpFill, w, 18)
     end
     local c = me:GetAttribute("Coins")
     H.coinT.Text = (me:GetAttribute("CoinsInf") == true) and "∞" or ((type(c) == "number") and fmtNum(c) or "—")
@@ -127333,13 +127399,19 @@ function TechUI.init(G)
       -- 同科技树卡片（11-25「没有设计感」）：深色底、选中的琥珀描边 + 左边琥珀色条，车图在渐变底板上
       card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel = RGB(27, 31, 36), on and 0.02 or 0.12, 0
       card.Parent = H.row
-      TH.corner(card, 3)
-      if on and it then TH.glow(card) else TH.stroke(card, false, TH.C.LINE).Transparency = 0.84 end
+      TH.corner(card, 2)
+      -- 12-04（去卡通感，照战雷官方截图里的车位卡）：选中 = 1 像素琥珀细线 + 贴底 2 像素琥珀线（同弹药栏那套，docs/style.md），
+      --   不再套 2 像素的发光描边、左边也不挂色条；车名小字靠右上、战斗等级在它下面，底下一窄条写车位号和出击状态
+      local cs = TH.stroke(card, false, (on and it) and AMBER or TH.C.LINE)
+      cs.Transparency = (on and it) and 0.15 or 0.86
+      local FOOT = 20
       if it then
         local over = cap ~= nil and it.br > cap + 0.05   -- 超出这一局能出的战斗等级（点了服务器也会说）
         local lock = locked(key)   -- 禁选（还没出过地面车的飞机）：整张卡压暗，点了不理
-        local strip = frame(card, UDim2.new(0, 3, 1, -8), UDim2.new(0, 3, 0, 4), on and AMBER or RGB(80, 86, 92), 0)
-        TH.corner(strip, 1)
+        local foot = frame(card, UDim2.new(1, 0, 0, FOOT), UDim2.new(0, 0, 1, -FOOT), TH.C.BG, 0.35)
+        foot.Name = "Foot"
+        foot.ZIndex = 2
+        if on then frame(card, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), AMBER, 0).ZIndex = 3 end
         -- 等级底色铺满整张卡（用户 11-26「坦克背景颜色没有填满」）：上面等级色、往下淡进深色（名字压在暗的那头）
         local bay = frame(card, UDim2.fromScale(1, 1), nil, RGB(255, 255, 255), 0.3)
         bay.Name = "Bay"
@@ -127355,7 +127427,7 @@ function TechUI.init(G)
         img.Name = "Pic"
         img.BackgroundTransparency = 1
         img.ScaleType = Enum.ScaleType.Fit
-        img.Size, img.Position = UDim2.new(1, -20, 1, -46), UDim2.new(0, 10, 0, 18)
+        img.Size, img.Position = UDim2.new(0.74, 0, 1, -FOOT - 6), UDim2.new(0, 2, 0, 4)   -- 车图靠左、占大半张卡（名字压在右上）
         img.ImageColor3 = on and TH.C.TEXT or TH.C.MUTE
         img.ImageTransparency = over and 0.55 or 0.1
         img.Parent = card
@@ -127372,19 +127444,20 @@ function TechUI.init(G)
           card.AutoButtonColor = false
           card:SetAttribute("Locked", true)
         end
-        local no = text(card, tostring(i), UDim2.new(0, 14, 0, 14), UDim2.new(0, 7, 0, 4), TH.S.tiny, FAINT)
+        local no = text(card, tostring(i), UDim2.new(0, 14, 0, FOOT), UDim2.new(0, 7, 1, -FOOT), TH.S.tiny, TH.C.MUTE)
         no.Font = TH.F.mono
-        if G.unitGlyph and G.unitClass then   -- 兵种图标（战雷的阵容卡片：编号旁边）
-          local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 13, on and TH.C.TEXT or TH.C.MUTE, "ClassGlyph")
+        no.ZIndex = 3
+        if G.unitGlyph and G.unitClass then   -- 兵种图标（战雷的阵容卡片：战斗等级旁边）
+          local gl = G.unitGlyph(card, G.unitClass(it.play or it.veh or it.base or "") or "mt", 12, on and TH.C.TEXT or TH.C.MUTE, "ClassGlyph")
           gl.AnchorPoint = Vector2.new(1, 0)
-          gl.Position = UDim2.new(1, -52, 0, 4)
+          gl.Position = UDim2.new(1, -40, 0, 26)
         end
         if it.stand then   -- 还没有自己的模型：借的是哪一型写在右边和科技树详情里
-          text(card, L("暂用模型", "stand-in"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 22, 0, 4), 10, GOLD)
+          text(card, L("暂用模型", "stand-in"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 6, 1, -FOOT - 16), 10, GOLD)
         elseif it.model then   -- 性能是自己的，模型借同族的
-          text(card, L("同族模型", "family model"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 22, 0, 4), 10, TH.C.MUTE)
+          text(card, L("同族模型", "family model"), UDim2.new(0, 70, 0, 14), UDim2.new(0, 6, 1, -FOOT - 16), 10, TH.C.MUTE)
         end
-        local br = text(card, TT.brText(it.br), UDim2.new(0, 44, 0, 14), UDim2.new(1, -50, 0, 4), TH.S.small, over and BAD or (on and TH.C.TEXT or TH.C.MUTE), Enum.TextXAlignment.Right)
+        local br = text(card, TT.brText(it.br), UDim2.new(0, 34, 0, 14), UDim2.new(1, -42, 0, 25), TH.S.small, over and BAD or (on and TH.C.TEXT or TH.C.MUTE), Enum.TextXAlignment.Right)
         br.Name = "Br"
         br.Font = TH.F.mono
         -- 挂载（用户 11-28「飞机选挂载我还是没找到位置」、12-02「我也不知道飞机在哪设置挂载」）：有挂点的飞机 / 直升机，
@@ -127394,7 +127467,7 @@ function TechUI.init(G)
           local lb = Instance.new("TextButton")
           lb.Name = "LoadoutChip"
           lb.AutoButtonColor = true
-          lb.Size, lb.Position = UDim2.fromOffset(52, 18), UDim2.new(1, -58, 0, 21)
+          lb.Size, lb.Position = UDim2.fromOffset(46, 16), UDim2.new(1, -52, 0, 44)
           lb.BackgroundColor3, lb.BackgroundTransparency, lb.BorderSizePixel = RGB(16, 18, 21), 0.12, 0
           lb.Text = L("挂载", "Loadout")
           lb.TextColor3 = AMBER
@@ -127402,21 +127475,22 @@ function TechUI.init(G)
           lb.TextSize = TH.S.tiny
           lb.ZIndex = card.ZIndex + 2
           lb.Parent = card
-          TH.corner(lb, 3)
-          TH.stroke(lb, false, AMBER).Transparency = 0.4
+          TH.corner(lb, 2)
+          TH.stroke(lb, false, AMBER).Transparency = 0.55
           local k2 = key
           lb.MouseButton1Click:Connect(function() G.openLoadout(k2) end)
           card.MouseButton2Click:Connect(function() G.openLoadout(k2) end)
         end
-        local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 6, 1, -36), mobile and TH.S.body or TH.S.sub, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Center)
+        local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 4, 0, 5), TH.S.small, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
         n1.Name = "VehName"
+        n1.ZIndex = 3
         if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
-        n1.Font = TH.F.bold
-        n1.TextStrokeTransparency = 0.5
+        n1.TextStrokeTransparency = 0.4
         local spTx, spC = spState(it)
         if over then spTx, spC = L("超出本局战斗等级", "Above battle BR"), BAD end
-        local st = text(card, spTx or "", UDim2.new(1, -12, 0, 14), UDim2.new(0, 6, 1, -19), TH.S.tiny, spC or DIM, Enum.TextXAlignment.Center)
+        local st = text(card, spTx or "", UDim2.new(1, -30, 0, FOOT), UDim2.new(0, 24, 1, -FOOT), TH.S.tiny, spC or DIM, Enum.TextXAlignment.Right)
         st.Name = "Sp"
+        st.ZIndex = 3
         local slotI = i
         card.MouseButton1Click:Connect(function()
           if lock then return end
@@ -127426,8 +127500,7 @@ function TechUI.init(G)
           end
         end)
       else
-        text(card, "+", UDim2.new(1, 0, 0, 24), UDim2.new(0, 0, 0.5, -26), TH.S.title, FAINT, Enum.TextXAlignment.Center)
-        text(card, L("研究载具", "Research vehicles"), UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0.5, 2), TH.S.tiny, FAINT, Enum.TextXAlignment.Center)
+        text(card, L("研究载具", "Research vehicles"), UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0.5, -8), TH.S.tiny, FAINT, Enum.TextXAlignment.Center)
         card.MouseButton1Click:Connect(function() if openTree then openTree() end end)
       end
     end
@@ -127484,6 +127557,8 @@ function TechUI.init(G)
           end
         end
         H.selPerf.Text = table.concat(lines, "\n")
+        -- 面板的高跟着内容走（原来固定 236：三行性能底下空着一大块）
+        if H.selBox then H.selBox.Size = UDim2.new(0, 360, 0, 128 + math.max(1, #lines) * 17 + 12) end
       end
     else
       H.selName.Text = L("出击阵容是空的", "Lineup is empty")
@@ -127757,7 +127832,7 @@ function TechUI.init(G)
   --   点一张卡片：右边出详情（研究 / 购买 / 放进阵容 / 试驾 / 资料卡）
   local WIN_TOP = H.TY + H.TH + 12
   -- 窗口下沿到出击阵容卡片的上沿（盖住阵容上面那行字，卡片还看得见）：720 高的屏幕上坦克树五行不用上下滚
-  local panel = frame(root, UDim2.new(1, -2 * M0, 1, -(WIN_TOP + H.winBottom)), UDim2.new(0, M0, 0, WIN_TOP), TH.C.PANEL, 0.04)
+  local panel = frame(root, UDim2.new(1, -2 * M0, 1, -(WIN_TOP + H.winBottom)), UDim2.new(0, M0, 0, WIN_TOP), TH.C.PANEL, 0)
   panel.Name = "TechTree"
   panel.Visible = false
   panel.ZIndex = 5
@@ -127772,8 +127847,8 @@ function TechUI.init(G)
   frame(top, UDim2.new(1, 0, 0, 1), UDim2.new(0, 0, 1, -1), TH.C.LINE, 0.8)
   local tFlag = frame(top, UDim2.new(0, 30, 0, 19), UDim2.new(0, 16, 0.5, -9), TH.C.BG, 0)
   tFlag.Name = "TreeFlag"
-  local tTitle = text(top, "", UDim2.new(0, 220, 1, 0), UDim2.new(0, 56, 0, 0), TH.S.title, TH.C.TEXT)
-  tTitle.Font = TH.F.title
+  local tTitle = text(top, "", UDim2.new(0, 220, 1, 0), UDim2.new(0, 56, 0, 0), TH.S.sub, TH.C.TEXT)   -- 12-04：17 号中等粗细（原来 21 号最粗）
+  tTitle.Font = TH.F.bold
   local tBr = frame(top, UDim2.new(0, 360, 1, 0), UDim2.new(0, 286, 0, 0), nil, 1)   -- 坦克 / 战机 / 直升机三棵树（字 + 下划线的页签）
   local bl = Instance.new("UIListLayout")
   bl.FillDirection = Enum.FillDirection.Horizontal
@@ -127804,6 +127879,7 @@ function TechUI.init(G)
   TH.corner(detail)
   local function treeShown(on)   -- 开着科技树：底下的「科技树」把手亮着、箭头朝下，机库中间那一层（乘员、选中的车）让开（整备开着时也让开）
     H.mid.Visible = not on and not H.wsOn
+    if H.match and not H.wsOn then H.match.Visible = not on end   -- 「这一局」那块正好在科技树抬头后面：开着时收起
     H.treeOpen = on
     for _, b in ipairs(H.bays or {}) do if b.Parent then b.Visible = on or (G.S ~= nil and G.S.pick == true) end end   -- 阵容卡片的等级底色：科技树开着、局内选车时画
     if H.navTree then
@@ -128458,12 +128534,14 @@ function TechUI.init(G)
         h.Font = TH.F.cond
         h.ZIndex = 2
       else
-        local h = text(band, TT.RANKS[r].roman, UDim2.new(0, GUT - 8, 0, 30), UDim2.new(0, 8, 0, 6), TH.S.big, TH.C.TEXT)
-        h.Font = TH.F.title
-        h.TextTransparency = 0.25
+        -- 12-04（去卡通感）：等级用 17 号中等粗细的罗马数字（原来 29 号最粗），年份另起一行小字、写全不截断
+        local h = text(band, TT.RANKS[r].roman, UDim2.new(0, GUT - 8, 0, 20), UDim2.new(0, 8, 0, 8), TH.S.sub, TH.C.TEXT)
+        h.Font = TH.F.bold
+        h.TextTransparency = 0.15
         h.ZIndex = 2
-        local yr = text(band, L("级 · ", "") .. TT.RANKS[r].years, UDim2.new(0, GUT - 6, 0, 14), UDim2.new(0, 8, 0, 38), TH.S.tiny, FAINT)
+        local yr = text(band, TT.RANKS[r].years, UDim2.new(0, GUT - 6, 0, 28), UDim2.new(0, 8, 0, 30), 11, FAINT)
         yr.Font = TH.F.cond
+        yr.TextWrapped, yr.TextTruncate, yr.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
         yr.ZIndex = 2
       end
     end
@@ -128499,13 +128577,18 @@ function TechUI.init(G)
       card.AutoButtonColor = false
       card.ZIndex = 3
       card.Parent = scroll
-      TH.corner(card, 3)
-      if sel then TH.glow(card) else TH.stroke(card, false, TH.C.LINE).Transparency = 0.86 end
+      TH.corner(card, 2)
+      -- 12-04（去卡通感）：选中 = 1 像素琥珀细线 + 贴底 2 像素琥珀线（原来 2 像素发光描边）；左边那道状态色条去掉，
+      --   状态改成左上角一个 6 像素的小方点（已拥有绿、研究完淡绿、正在研究琥珀、能研究白、没开不画）
+      local cs = TH.stroke(card, false, sel and AMBER or TH.C.LINE)
+      cs.Transparency = sel and 0.15 or 0.86
+      if sel then frame(card, UDim2.new(1, 0, 0, 2), UDim2.new(0, 0, 1, -2), AMBER, 0).ZIndex = 6 end
       local STRIP = ({ own = TH.C.GOOD, res = RGB(120, 170, 126), cur = AMBER, can = TH.C.TEXT, lock = RGB(70, 74, 78) })[stt]
-      local strip = frame(card, UDim2.new(0, 3, 1, -6), UDim2.new(0, 3, 0, 3), STRIP, (stt == "can") and 0.45 or 0)
+      local strip = frame(card, UDim2.new(0, 6, 0, 6), UDim2.new(0, 5, 0, 5), STRIP, (stt == "can") and 0.45 or 0)
+      strip.Name = "State"
+      strip.Visible = stt ~= "lock"
       strip.ZIndex = 5
-      TH.corner(strip, 1)
-      local bay = frame(card, UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 9, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
+      local bay = frame(card, UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
       bay.Name = "Bay"
       bay.ZIndex = 3
       TH.corner(bay, 2)
@@ -128515,7 +128598,7 @@ function TechUI.init(G)
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 9, 0, 3)
+      img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3)
       img.ImageColor3 = (stt == "own") and TH.C.TEXT or (lock and FAINT or DIM)
       img.ImageTransparency = lock and 0.45 or 0.1
       img.ZIndex = 4
@@ -128525,11 +128608,13 @@ function TechUI.init(G)
         img.ImageTransparency = lock and 0.35 or 0
         img.ImageColor3 = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
       end
-      local n1 = text(card, nm(it), UDim2.new(0.44, -14, 0, 34), UDim2.new(0.56, 8, 0, 4), mobile and TH.S.small or TH.S.body, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
-      n1.Font = TH.F.bold
-      n1.TextWrapped, n1.TextTruncate, n1.TextYAlignment = true, Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
-      n1.ZIndex = 4
-      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.body, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      -- 名字：13 号、靠右上、压着车图写全（战雷的卡片也是字压在图上；原来只占右边 44% 宽，「59式中…」截断）
+      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      n1.Name = "VehName"
+      n1.TextTruncate, n1.TextYAlignment = Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
+      n1.TextStrokeTransparency = 0.35
+      n1.ZIndex = 5
+      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
       brL.Font = TH.F.mono
       local brTag = text(card, "BR", UDim2.new(0, 20, 0, 12), UDim2.new(1, -62, 1, -18), TH.S.tiny, FAINT, Enum.TextXAlignment.Right)
       brTag.Font = TH.F.cond
@@ -128583,10 +128668,9 @@ function TechUI.init(G)
         cover.Name = "Locked_" .. r
         cover.ZIndex = 7
         local t1 = text(cover, L("未解锁 · 再研究 ", "Locked · research ") .. math.max(0, need - have) .. L(" 辆 ", " more rank ") .. TT.RANKS[pr].roman .. L(" 级车（", " (") .. have .. " / " .. need .. L("）", ")"),
-          UDim2.new(0, 460, 0, 14), UDim2.new(0, 8, 0, 0), TH.S.tiny, TH.C.TEXT, Enum.TextXAlignment.Left)   -- 左上角（右头常常卷在看不见的地方）
-        t1.Font = TH.F.bold
+          UDim2.new(0, 460, 0, 14), UDim2.new(0, 8, 1, -16), TH.S.tiny, TH.C.MUTE, Enum.TextXAlignment.Left)   -- 12-04：这一行的左下角（原来在左上角，压着卡片的上沿）
         t1.ZIndex = 8
-        t1.TextStrokeTransparency = 0.4
+        t1.TextStrokeTransparency = 0.5
       end
     end
     scroll.CanvasSize = UDim2.new(0, x + 8, 0, totalH + 8)
@@ -130610,16 +130694,14 @@ function UI.init(G)
   toastList.SortOrder = Enum.SortOrder.LayoutOrder
   toastList.Parent = toasts
   local order = 0
-  -- 跟新界面一个样子（深色、直角、细线）：底是深色，左边一道颜色细条分好消息、坏消息、击杀
-  local KIND_COL = { good = TH.C.GOOD, bad = TH.C.BAD, info = TH.C.MUTE, kill = TH.C.WARN }
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：原来每条消息是一块深色牌子 + 左边一道颜色细条（「信息卡片」的套路）——
+  --   改成一行带描边的字，不垫底、不挂色条；好消息绿、坏消息红、击杀琥珀、别的灰白（战雷的战斗提示也只是一行字）
+  local KIND_COL = { good = TH.C.GOOD, bad = TH.C.BAD, info = TEXT, kill = TH.C.WARN }
   function G.toast(text, kind)
     order += 1
-    local l = label(toasts, text, UDim2.fromOffset(420, 28), nil, 14, TEXT, Enum.Font.BuilderSans)
-    l.BackgroundColor3 = RGB(6, 8, 10)
-    l.BackgroundTransparency = 0.2
+    local l = label(toasts, text, UDim2.fromOffset(420, 20), nil, 13, KIND_COL[kind or "info"] or TEXT, Enum.Font.BuilderSans)
+    l.TextStrokeTransparency = 0.4
     l.LayoutOrder = order
-    stroke(l, LINE, 1, 0.9)
-    frame(l, UDim2.new(0, 3, 1, 0), nil, KIND_COL[kind or "info"] or KIND_COL.info, 0)
     task.delay(4, function() l:Destroy() end)
   end
   function G.centerMsg(text)
@@ -130756,17 +130838,23 @@ function UI.init(G)
   ---------------------------------------------------------------- 战况表（按住 Tab）
 
   -- 跟新界面一个样子：深色、直角、细线（用户：要精致简洁，不要卡通）
-  local board = frame(gui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(6, 8, 10), 0.08, Vector2.new(0.5, 0.5))
+  -- 12-04：战况表放进自己的一层（盖在准星旁的击毁奖励、奖章、命中字上面——原来这些从表上透出来，叠成一团）
+  local boardGui = Instance.new("ScreenGui")
+  boardGui.Name = "Scoreboard"
+  boardGui.ResetOnSpawn = false
+  boardGui.IgnoreGuiInset = gui.IgnoreGuiInset
+  boardGui.DisplayOrder = 30
+  boardGui.Parent = player:WaitForChild("PlayerGui")
+  local board = frame(boardGui, UDim2.fromOffset(780, 520), UDim2.fromScale(0.5, 0.52), RGB(12, 14, 16), 0.03, Vector2.new(0.5, 0.5))
   board.Visible = false
   board.ZIndex = 20
-  stroke(board, LINE, 1, 0.88)
   local boardTitle = label(board, "", UDim2.new(1, -48, 0, 40), UDim2.fromOffset(24, 8), 16, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
   boardTitle.ZIndex = 21
   local cols = {}
   for i, t in ipairs({ "atk", "def" }) do
     local c = frame(board, UDim2.new(0.5, -36, 1, -64), UDim2.new((i - 1) * 0.5, 24, 0, 52), RGB(0, 0, 0), 1)
     c.ZIndex = 21
-    local tl = frame(c, UDim2.new(1, 0, 0, 2), nil, teamColor(t), 0)   -- 顶上一道队色细线
+    local tl = frame(c, UDim2.new(1, 0, 0, 1), nil, teamColor(t), 0.2)   -- 顶上一道队色细线（颜色在 drawBoard 里按看的人重算）
     tl.ZIndex = 22
     local h = label(c, "", UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, 6), 14, TEXT, Enum.Font.BuilderSansMedium, nil, Enum.TextXAlignment.Left)
     h.ZIndex = 22
@@ -130779,7 +130867,7 @@ function UI.init(G)
     local ll = Instance.new("UIListLayout")
     ll.SortOrder = Enum.SortOrder.LayoutOrder
     ll.Parent = list
-    cols[t] = { head = h, list = list }
+    cols[t] = { head = h, list = list, line = tl }
   end
   local boardData = {}
   local drawnData, drawnLang = nil, nil   -- 上次画的是哪一份数据、哪种语言：按 Tab 打开时数据没变就不再整张重建（几十行、上百个字）
@@ -130789,6 +130877,8 @@ function UI.init(G)
     drawnData, drawnLang = boardData, G.lang
     boardTitle.Text = T("ui.scoreboard")
     for t, c in pairs(cols) do
+      -- 12-04：队色线按看的人算（自己这边绿、对面红）——原来建界面时就定了色，那时还不知道自己是哪边，两边颜色是反的
+      if c.line then c.line.BackgroundColor3 = TH.side(t) end
       for _, k in ipairs(c.list:GetChildren()) do if k:IsA("Frame") then k:Destroy() end end
       local rows = {}
       for _, e in ipairs(boardData) do if e.t == t then table.insert(rows, e) end end
@@ -130831,6 +130921,7 @@ function UI.init(G)
   boardBtn.TextColor3 = RGB(200, 206, 210)
   for _, c in ipairs(boardBtn:GetChildren()) do if c:IsA("UICorner") then c:Destroy() end end   -- 直角，跟新界面一样
   boardBtn.TextSize = 22
+  boardBtn.Visible = mobile   -- 12-04：有键盘的按 Tab 看战况表，战斗界面左上角不挂按钮；只有触屏留着这一颗
   -- 开 / 关战况表（v 不给就是切换）：左上「≡」、局内出击页的「数据统计」（WtSpawn.lua）
   function G.boardToggle(v)
     if v == nil then v = not board.Visible end
@@ -143004,6 +143095,17 @@ function WtBattle.init(G)
   local WHITE, MUTE, INK = TH.C.TEXT, TH.C.MUTE, TH.C.INK
   local GOOD, BAD, GOLD = TH.C.GOOD, TH.C.BAD, TH.C.WARN
 
+  -- 聊天窗（12-04）：Roblox 自带的默认在左上角——那里现在是档位 / 转速 / 速度（坦克）、飞行参数表（飞机）。
+  --   战雷的聊天记录在屏幕左边中间偏下、损伤图上面：把自带的聊天窗挪到左边中间、收窄收矮（位置只能选 上 / 中 / 下，没法再细调）
+  pcall(function()
+    local cw = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+    if cw then
+      cw.HorizontalAlignment = Enum.HorizontalAlignment.Left
+      cw.VerticalAlignment = Enum.VerticalAlignment.Center
+      cw.HeightScale, cw.WidthScale = 0.6, 0.8
+    end
+  end)
+
   local gui = Instance.new("ScreenGui")
   gui.Name = "WtBattle"
   gui.ResetOnSpawn = false
@@ -143175,8 +143277,11 @@ function WtBattle.init(G)
   end
 
   ---------------------------------------------------------------- 结算页
-  local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(4, 6, 8), 0.22)
+  -- 12-04 用户「目前游戏ui ai感卡通感很强」：结算页的底原来透 22%——后面的提示条、小地图、小队名单、屏幕中间的大字全透出来叠成一团；
+  --   改成完全不透。标题不用 46 号最粗的字，下面那道金线去掉；表头的队色线 1 像素；奖励两行用白 / 灰字（原来整行金黄）
+  local res = frame(gui, UD2(1, 0, 1, 0), nil, RGB(10, 12, 14), 0)
   res.Name = "WtResults"
+  res.Active = true
   res.Visible = false
   local resScale = Instance.new("UIScale")
   resScale.Parent = res
@@ -143187,18 +143292,19 @@ function WtBattle.init(G)
       NumberSequenceKeypoint.new(0.75, 0.2), NumberSequenceKeypoint.new(1, 1) })
     g.Parent = ban
   end
-  local banLine = frame(ban, UD2(0.5, 0, 0, 2), UD2(0.5, 0, 1, -2), GOLD, 0, V2(0.5, 0))
-  local banT = label(ban, "", UD2(1, 0, 0, 56), UD2(0, 0, 0, 8), 46, WHITE, BLACK)
+  local banLine = frame(ban, UD2(0.5, 0, 0, 1), UD2(0.5, 0, 1, -1), GOLD, 1, V2(0.5, 0))
+  banLine.Visible = false
+  local banT = label(ban, "", UD2(1, 0, 0, 44), UD2(0, 0, 0, 18), 30, WHITE, BOLD)
   banT.Name = "Title"
-  local banS = label(ban, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 68), 15, MUTE, MED)
+  local banS = label(ban, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 66), 14, MUTE, MED)
   local COLS = { { "#", 26 }, { "wtm.cName", 150 }, { "wtm.cScore", 58 }, { "wtm.cVk", 48 }, { "wtm.cAk", 48 }, { "wtm.cK", 48 }, { "wtm.cC", 48 }, { "wtm.cD", 48 } }
   local TW = 0
   for _, c in ipairs(COLS) do TW += c[2] end
   local NROW = 10
   local function makeTable(x)
     local o = { root = frame(res, UD2(0, TW + 16, 0, 34 + NROW * 24 + 8), UD2(0.5, x, 0, 196), RGB(10, 14, 16), 0.3, V2(0.5, 0)), rows = {} }
-    o.title = label(o.root, "", UD2(1, -16, 0, 22), UD2(0, 8, 0, 4), 15, WHITE, BLACK, nil, LEFT)
-    o.bar = frame(o.root, UD2(1, 0, 0, 2), UD2(0, 0, 0, 0), WHITE, 0)
+    o.title = label(o.root, "", UD2(1, -16, 0, 22), UD2(0, 8, 0, 4), 14, WHITE, BOLD, nil, LEFT)
+    o.bar = frame(o.root, UD2(1, 0, 0, 1), UD2(0, 0, 0, 0), WHITE, 0.3)
     local hx = 8
     for _, c in ipairs(COLS) do
       label(o.root, (c[1] == "#") and "#" or T(c[1]), UD2(0, c[2], 0, 14), UD2(0, hx, 0, 28), 11, MUTE, MED, nil, (c[2] >= 100) and LEFT or Enum.TextXAlignment.Center)
@@ -143218,9 +143324,9 @@ function WtBattle.init(G)
   end
   local GAPX = (TW + 16) / 2 + 12
   local tA, tB = makeTable(-GAPX), makeTable(GAPX)
-  local rewards = label(res, "", UD2(0, 900, 0, 22), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 28), 16, GOLD, BOLD, V2(0.5, 0))
+  local rewards = label(res, "", UD2(0, 900, 0, 22), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 28), 14, WHITE, MED, V2(0.5, 0))
   -- 科技树的明细（TechUI.lua G.treeResultText）：研究点、记在哪辆上、改装、乘员经验
-  local treeT = label(res, "", UD2(0, 1100, 0, 36), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 54), 13, GOLD, MED, V2(0.5, 0))
+  local treeT = label(res, "", UD2(0, 1100, 0, 36), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 54), 12, MUTE, MED, V2(0.5, 0))
   treeT.Name = "TreeResult"
   treeT.TextWrapped = true
   local nextT = label(res, "", UD2(0, 600, 0, 18), UD2(0.5, 0, 0, 196 + 34 + NROW * 24 + 96), 13, MUTE, MED, V2(0.5, 0))
@@ -143267,7 +143373,6 @@ function WtBattle.init(G)
     local won = S.winner == S.team
     banT.Text = T(won and "wtm.win" or "wtm.lose")
     banT.TextColor3 = won and RGB(236, 240, 236) or RGB(240, 120, 104)
-    banLine.BackgroundColor3 = won and GOLD or BAD
     banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
     local mine = S.team or "atk"
     fill(tA, mine, board, me.DisplayName)
@@ -143396,12 +143501,14 @@ function WtBattle.init(G)
   end)
   -- 战场奖章：屏幕上方一条——左边一道琥珀细条 + 名字 + 加了多少分，几个一起来就排队
   --   （统一外观 docs/style.md：不再画金色圆章、星星、22 号金字；用户 11-25「四不像」）
-  local award = frame(gui, UD2(0, 260, 0, 44), UD2(0.5, 0, 0, 150), TH.C.PANEL, TH.A.panel, V2(0.5, 0))
+  --   12-04 用户「目前游戏ui ai感卡通感很强」：深色牌子 + 左边一道色条是「信息卡片」的套路——改成屏幕上方正中两行字
+  --   （名字 15 号白字、下面一行灰色小字写加了多少分），带描边，不垫底
+  local award = frame(gui, UD2(0, 260, 0, 40), UD2(0.5, 0, 0, 150), TH.C.PANEL, 1, V2(0.5, 0))
   award.Name = "WtAward"
   award.Visible = false
-  frame(award, UD2(0, 3, 1, 0), UD2(0, 0, 0, 0), GOLD, 0)
-  local awName = label(award, "", UD2(1, -18, 0, 22), UD2(0, 14, 0, 3), 16, WHITE, BOLD, nil, LEFT)
-  local awPts = label(award, "", UD2(1, -18, 0, 16), UD2(0, 14, 0, 24), 13, GOLD, TH.F.mono, nil, LEFT)
+  local awName = label(award, "", UD2(1, 0, 0, 20), UD2(0, 0, 0, 2), 15, WHITE, BOLD, nil, Enum.TextXAlignment.Center)
+  local awPts = label(award, "", UD2(1, 0, 0, 16), UD2(0, 0, 0, 22), 12, MUTE, TH.F.mono, nil, Enum.TextXAlignment.Center)
+  awName.TextStrokeTransparency, awPts.TextStrokeTransparency = 0.4, 0.5
   local awQueue, awUntil = {}, 0
   local function nextAward()
     local a = table.remove(awQueue, 1)
@@ -143423,7 +143530,7 @@ function WtBattle.init(G)
       local t = os.clock()
       local k = math.clamp(1 - (awUntil - t) / 0.25, 0, 1)   -- 刚出来的 0.25 秒：从大缩到正常
       local pop = 1 - math.clamp((t - (awUntil - 2.6)) / 0.25, 0, 1)
-      award.Size = UD2(0, 260 * (1 + 0.06 * pop), 0, 44 * (1 + 0.06 * pop))
+      local _p = pop
       if t > awUntil then nextAward() end
       local _ = k
     end
@@ -143476,6 +143583,7 @@ function WtBattle.init(G)
   ---------------------------------------------------------------- 每帧
   local chipTxt, chipY, chipW = nil, nil, nil
   G.frameConn("WtBattle", function()
+    if feedBox.Visible == res.Visible then feedBox.Visible = not res.Visible end   -- 结算页开着：击杀记录收起（原来压在结算表上）
     if #feedList > 0 then feedLayout() G.try_(redrawFeed) end
     for i = #artyMarks, 1, -1 do
       local a = artyMarks[i]
@@ -144056,14 +144164,24 @@ function WtFlight.init(G)
   list.Name = "WtParams"
   local ROW, COL1, COL2 = 16, 74, 178
   -- 行距、字号、两列的位置：飞机一套固定的；直升机按屏幕高度放大（米-24 截图：字大、行距约屏高 2.2%，参数表占屏高 46%～83%）
-  local LAY = { rh = ROW, fs = 13, c1 = COL1, c2 = COL2 }
+  -- x1 > 0（飞机，12-04 照官方截图——维基「Airborne radars」那篇 1920 × 1080 的图）：数右对齐到一条竖线（x1），单位 / 型号在线右边另起一列（xu）、
+  --   单位颜色暗一档；行距屏高的 2.04%（1080 高 22 像素）、字高按大写字母 13 像素反推约屏高的 1.65%；标签那一列离屏幕左边屏高的 2.84%。
+  --   官方图是英文（标签最长 5 个字母，线在屏高 13.8% 处）：列宽跟着字走——我们的标签长（「机　炮 自动」），线按字宽往右排
+  local LAY = { rh = ROW, fs = 13, c1 = COL1, c2 = COL2, x1 = 0, xu = 0 }
   local rows = {}
   local function place(r, i)
     local y = (i - 1) * LAY.rh
     r.mk.Size, r.mk.Position, r.mk.TextSize = UDim2.fromOffset(10, LAY.rh), UD2(0, -2 - (LAY.fs - 13), 0, y), LAY.fs
     r.lab.Size, r.lab.Position, r.lab.TextSize = UDim2.fromOffset(LAY.c1 - 10, LAY.rh), UD2(0, 10, 0, y), LAY.fs
-    r.val.Size, r.val.Position, r.val.TextSize = UDim2.fromOffset(LAY.c2 - LAY.c1, LAY.rh), UD2(0, LAY.c1 + 8, 0, y), LAY.fs
-    r.ext.Size, r.ext.Position, r.ext.TextSize = UDim2.fromOffset(160, LAY.rh), UD2(0, LAY.c2 + 8, 0, y), LAY.fs
+    if LAY.x1 > 0 then
+      r.val.Size, r.val.Position, r.val.TextSize = UDim2.fromOffset(LAY.x1 - 10, LAY.rh), UD2(0, 10, 0, y), LAY.fs
+      r.val.TextXAlignment = Enum.TextXAlignment.Right
+      r.ext.Size, r.ext.Position, r.ext.TextSize = UDim2.fromOffset(220, LAY.rh), UD2(0, LAY.xu, 0, y), LAY.fs
+    else
+      r.val.Size, r.val.Position, r.val.TextSize = UDim2.fromOffset(LAY.c2 - LAY.c1, LAY.rh), UD2(0, LAY.c1 + 8, 0, y), LAY.fs
+      r.val.TextXAlignment = Enum.TextXAlignment.Left
+      r.ext.Size, r.ext.Position, r.ext.TextSize = UDim2.fromOffset(160, LAY.rh), UD2(0, LAY.c2 + 8, 0, y), LAY.fs
+    end
   end
   local function row(i)
     local r = rows[i]
@@ -144078,9 +144196,9 @@ function WtFlight.init(G)
     rows[i] = r
     return r
   end
-  local layKey = "j"
+  local layKey = ""
   local function layoutRows(heli, vh)
-    local key = heli and ("h" .. math.floor(vh / 8)) or "j"
+    local key = (heli and "h" or "j") .. math.floor(vh / 8)
     if key == layKey then return end
     layKey = key
     if heli then
@@ -144089,8 +144207,16 @@ function WtFlight.init(G)
       local fs = (vh >= 1000) and 21 or ((vh >= 780) and 17 or 15)
       LAY.rh, LAY.fs, LAY.c1 = rh, fs, math.floor(fs * 5.4)
       LAY.c2 = LAY.c1 + math.floor(fs * 5.2)
+      LAY.x1, LAY.xu = 0, 0
     else
-      LAY.rh, LAY.fs, LAY.c1, LAY.c2 = ROW, 13, COL1, COL2
+      -- 飞机：按屏高放大（手机屏矮：照旧 16 像素一行、13 号字）
+      local rh = mobile and ROW or math.floor(clamp(vh * 0.02037, 15, 34) + 0.5)
+      local fs = mobile and 13 or math.floor(clamp(vh * 0.0165, 12, 26) + 0.5)
+      LAY.rh, LAY.fs = rh, fs
+      LAY.c1 = 10 + math.floor(fs * 6.2)          -- 标签一列：最长「机　炮 自动」
+      LAY.x1 = LAY.c1 + math.floor(fs * 4.1)      -- 数右对齐到这（最长「38[左]」「12:28」）
+      LAY.xu = LAY.x1 + math.floor(fs * 0.45 + 0.5)
+      LAY.c2 = LAY.xu
     end
     for i, r in pairs(rows) do place(r, i) end
   end
@@ -144101,14 +144227,22 @@ function WtFlight.init(G)
   local function setC(l, v) if l.TextColor3 ~= v then l.TextColor3 = v end end
   local function setV(l, v) if l.Visible ~= v then l.Visible = v end end
   local function setC2(f, v) if f.BackgroundColor3 ~= v then f.BackgroundColor3 = v end end
-  local function put(mk, lab, val, ext, labCol, valCol)
+  -- unit = true：ext 那一格是单位（%、km/h、米、°C）——飞机的表里暗一档（官方截图：数是亮的粗字，单位细、灰）；
+  --   飞机的表 val 里带着单位的（「558 km/h」「375 米」「94 °C 熄火」）在这里从第一个空格拆开：数留在 val、右对齐，后面的进 ext
+  local function put(mk, lab, val, ext, labCol, valCol, unit)
     nRows += 1
     local r = row(nRows)
     if heliMode and lab then lab = string.gsub(lab, "　", "") end   -- 直升机的表：标签不用全角空格撑齐（「转　速」→「转速」），一律左对齐
+    if unit and not heliMode and val and not ext then
+      local a, b = string.match(val, "^(%S+)%s+(.+)$")
+      if a then val, ext = a, b end
+    end
     setT(r.mk, mk or "") setT(r.lab, lab or "") setT(r.val, val or "") setT(r.ext, ext or "")
     local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
     if heliMode and valCol == TXT then valCol = nil end
-    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, valCol or dv)
+    local uc = valCol or dv
+    if unit and not heliMode and (valCol == nil or valCol == TXT) then uc = LAB end
+    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, uc)
     setV(r.mk, true) setV(r.lab, true) setV(r.val, true) setV(r.ext, true)
   end
   local function gap()
@@ -144282,19 +144416,22 @@ function WtFlight.init(G)
   W.laserTxt, W.laserAlert = lsrTxt, lsrAlert   -- 测试用
 
   ---------------------------------------------------------------- 顶上：航向罗盘
-  local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度
+  -- 12-04 对官方截图（维基「Airborne radars」那篇，1920 × 1080）：带子按视场画——画面上一度多宽带子上就多宽（那张图每度 16 像素），
+  --   两头各 0.23 屏高（±250 像素）；每 5° 写一个数、每 2.5° 一根小刻度，正北 / 东 / 南 / 西写字母；整条是平显的绿色。
+  --   原来是固定的 ±30° 挤在 380 像素里、只有写数的刻度、白字
+  local TAPE_W, TAPE_DEG = 380, 30   -- 宽多少像素、两头各多少度（每帧按屏高、视场重算）
   -- 12-03：电脑上从屏幕顶（y = 6）挪到比分条下面（y = 112）——原来压在比分条的数字上；直升机不画（战雷的直升机平显没有航向带，方位看右上小地图）
   local TAPE_Y = mobile and 40 or 112
   local tape = frame(gui, UDim2.fromOffset(TAPE_W, 34), UD2(0.5, 0, 0, TAPE_Y), INK, 1, V2(0.5, 0))
   tape.Name = "WtHeading"
   tape.ClipsDescendants = true
   local tapeMarks = {}
-  for i = 1, 16 do
-    local l = label(tape, UDim2.fromOffset(40, 14), UD2(), 12, TXT, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
-    local tk = frame(tape, UDim2.fromOffset(1.4, 5), UD2(), TXT, 0.2, V2(0.5, 0))
+  for i = 1, 26 do   -- 一格 2.5°：整 5° 的写数、刻度长一点
+    local l = label(tape, UDim2.fromOffset(40, 14), UD2(), 12, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+    local tk = frame(tape, UDim2.fromOffset(1.4, 5), UD2(), HUD, 0.1, V2(0.5, 0))
     tapeMarks[i] = { l = l, tk = tk }
   end
-  local caret = label(gui, UDim2.fromOffset(20, 12), UD2(0.5, 0, 0, TAPE_Y + 30), 11, TXT, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
+  local caret = label(gui, UDim2.fromOffset(20, 12), UD2(0.5, 0, 0, TAPE_Y + 30), 11, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
   caret.Text = "^"
   caret.Name = "WtHeadingCaret"
   local tapeTri = {}   -- 雷达看到的敌机：罗盘上一个小菱形（锁着的换成方框）
@@ -144506,26 +144643,33 @@ function WtFlight.init(G)
     -- ① 左上参数表（直升机：画面中间偏左、全绿，转速 / 总距 / 速度，用户 11-30 的截图）
     nRows = 0
     heliMode = not jet
+    local vhL = cam.ViewportSize.Y
+    local listY = mobile and 64 or 58
     if heliMode then
       list.Position = UD2(0.156, 0, mobile and 0.3 or 0.405, 0)   -- 战雷截图：画面横向 15.6%、第一行在屏高 41.5%
+    elseif mobile then
+      list.Position = UD2(0, LIST_X, 0, listY)
     else
-      list.Position = UD2(0, LIST_X, 0, mobile and 64 or 58)
+      -- 官方截图：标签离左边屏高的 2.84%、第一行顶在屏高 4.56%（Roblox 自己的顶栏占 58 像素：矮屏上让到它下面）
+      listY = math.max(58, math.floor(vhL * 0.0456 + 0.5))
+      list.Position = UD2(0, math.max(10, math.floor(vhL * 0.0284 + 0.5) - 10), 0, listY)
     end
-    layoutRows(heliMode, cam.ViewportSize.Y)
-    -- 雷达告警圆盘：直升机挪到右下（截图），左边让给参数表；手机上右下是开火键，照旧在左边
-    rwr.Position = (heliMode and not mobile) and UD2(0.802, -RW / 2, 0.8, 0) or UD2(0, mobile and 18 or 46, 0.5, 70)   -- 战雷截图：圆心在横向 80.2%、屏高 80%
+    layoutRows(heliMode, vhL)
+    -- 雷达告警圆盘：直升机挪到右下（截图），左边让给参数表；手机上右下是开火键，照旧在左边（飞机的在下面填完表以后摆：别压着表）
+    if heliMode and not mobile then rwr.Position = UD2(0.802, -RW / 2, 0.8, 0)   -- 战雷截图：圆心在横向 80.2%、屏高 80%
+    elseif mobile then rwr.Position = UD2(0, 18, 0.5, 70) end
     local thr = st.thr or 0
     local hM = pos.Y / AD.M
     local rho, a = atmo(hM)
     local tas = st.vel.Magnitude / AD.M
     if jet then
-      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED)
-      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5))) end
-      put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)))
-      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      if thr > 100.5 then put(nil, T("wt.thr"), string.format("%d %% %s", math.floor(thr + 0.5), T("wt.ab")), nil, nil, RED, true)
+      else put(nil, T("wt.thr"), string.format("%d %%", math.floor(thr + 0.5)), nil, nil, nil, true) end
+      put(nil, T("wt.ias"), string.format("%d km/h", math.floor(tas * math.sqrt(rho) * 3.6 + 0.5)), nil, nil, nil, true)
+      put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)), nil, nil, nil, true)
       put(nil, T("wt.mach"), string.format("%.2f", tas / a))
-      put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)))
-      put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)))
+      put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)), nil, nil, nil, true)
+      put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)), nil, nil, nil, true)
     else
       put(nil, T("wt.hRotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
       put(nil, T("wt.coll"), string.format("%d %%", math.floor(50 + 50 * clamp((st.c and st.c.col) or st.col or 0, -1, 1) + 0.5)))
@@ -144608,14 +144752,21 @@ function WtFlight.init(G)
     local nShow = jet and math.min(nEng, 3) or (d.engines or 2)   -- 直升机：几台发动机照型号（AH-1S、OH-58D 单发；AirDefs 的 engines，不写是双发）
     for ei = 1, nShow do
       local sfx = jet and "" or (" " .. ei)
-      put("", T("wt.oil") .. sfx, string.format("%d°C", math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col)
-      put("", T("wt.eng") .. sfx, dead and string.format("%d°C %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format("%d°C", math.floor(eng.egt + 0.5)),
-        nil, (dead or hurt) and col or nil, col)
+      local dg = jet and "%d °C" or "%d°C"   -- 飞机：数和单位分两列（「76 °C」，官方截图）；直升机照原来连着写
+      put("", T("wt.oil") .. sfx, string.format(dg, math.floor(eng.oil + 0.5)), nil, (dead or hurt) and col or nil, col, true)
+      put("", T("wt.eng") .. sfx, dead and string.format(dg .. " %s", math.floor(eng.egt + 0.5), T("wt.engOff")) or string.format(dg, math.floor(eng.egt + 0.5)),
+        nil, (dead or hurt) and col or nil, col, true)
     end
     if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
       setV(r.mk, false) setV(r.lab, false) setV(r.val, false) setV(r.ext, false)
+    end
+    -- 飞机：左边的告警圆盘别压着参数表——表长的（双发、挂的弹种多）圆盘跟着往下让
+    --   （原来固定在屏高一半往下 70 像素：A-10 那样 18 行的表最后两行被圈压着）
+    if jet and not mobile then
+      local cy = math.max(vhL * 0.5 + 70, listY + nRows * LAY.rh + 12 + RW / 2)
+      rwr.Position = UD2(0, 46, 0, math.floor(cy + 0.5))
     end
 
     -- ② 机头 ⊕、导弹的大圈小圈
@@ -144778,6 +144929,7 @@ function WtFlight.init(G)
     do
       local LI = G.flyLaserInfo and G.flyLaserInfo() or nil
       local showL = LI ~= nil and LI.has == true and not st.eo and not st.bsight and st.pilot == true
+      if showL and not LI.on and not LI.m and not LI.lasing then showL = false end   -- 关着、也没有激光弹在飞：不挂「激光 关」（12-04 文字收拾；开没开看动作栏那一格）
       if showL then
         local txt = T(LI.on and "air.lsrOn" or "air.lsrOff")
         if LI.m then
@@ -144985,23 +145137,38 @@ function WtFlight.init(G)
     setV(tape, jet) setV(caret, jet)
     local lv = cf.LookVector
     local hdg = (deg(math.atan2(lv.X, -lv.Z)) + 360) % 360
-    local base = math.floor((hdg - TAPE_DEG) / 5) * 5
+    do   -- 带子多宽、两头各多少度：按屏高和镜头视场（一度多少像素 = 画面中心那一度的宽）
+      local vpT = cam.ViewportSize
+      local pxDeg = (vpT.Y / 2) / math.tan(math.rad(cam.FieldOfView) / 2) * math.rad(1)
+      local half = math.floor(vpT.Y * 0.23 + 0.5)
+      if mobile then half = math.min(half, 150) end
+      local w = half * 2
+      if w ~= TAPE_W then
+        TAPE_W = w
+        tape.Size = UDim2.fromOffset(w, 34)
+      end
+      TAPE_DEG = math.clamp(half / math.max(pxDeg, 0.1), 6, 30)
+    end
+    local base = math.floor((hdg - TAPE_DEG) / 2.5) * 2.5
     local CARD = { [0] = "N", [90] = "E", [180] = "S", [270] = "W" }
     for i, mk in ipairs(tapeMarks) do
-      local h = base + (i - 1) * 5
+      local h = base + (i - 1) * 2.5
       local off = h - hdg
       local x = TAPE_W / 2 + off / TAPE_DEG * (TAPE_W / 2)
       local hh = (h % 360 + 360) % 360
-      local on = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
-      setV(mk.l, on) setV(mk.tk, on)
+      local lab = (hh % 5) == 0   -- 整 5° 写数；中间那根只有短刻度
+      if lab then hh = math.floor(hh + 0.5) % 360 end   -- 写数用整数（2.5 一格以后 h 是小数：tostring 会写成「345.0」）
+      local on = x > 8 and x < TAPE_W - 8
+      setV(mk.l, on and lab) setV(mk.tk, on)
       if on then
-        if mk.x ~= x then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
-          mk.x = x
+        x = math.floor(x + 0.5)
+        if mk.x ~= x or mk.lab ~= lab then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
+          mk.x, mk.lab = x, lab
           mk.l.Position = UDim2.fromOffset(x, 0)
           mk.tk.Position = UDim2.fromOffset(x, 15)
+          mk.tk.Size = UDim2.fromOffset(1.4, lab and 7 or 4)
         end
-        setT(mk.l, CARD[hh] or tostring(hh))
-        setC(mk.l, CARD[hh] and HUD or TXT)
+        if lab then setT(mk.l, CARD[hh] or tostring(hh)) end
       end
     end
     local contacts = G.airRadarContacts and G.airRadarContacts() or {}   -- Radar.lua（Hud.lua 的 G.radarContacts 是小地图那份）
@@ -146808,32 +146975,23 @@ function WtHud.init(G)
 
   ---------------------------------------------------------------- 左下：自己这辆车的车组 / 模块
 
-  local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(6, 10, 12), 0.35, V2(0, 1))
+  -- 12-04（去卡通感）：原来深绿底、绿描边、绿色粗字的一块（像终端窗口）——改成中性的深色、不描边；
+  --   完好的字灰白（只有受伤琥珀、失能红才上颜色：docs/style.md「颜色只表示意思」）
+  local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(12, 14, 16), 0.4, V2(0, 1))
   panel.Name = "WtCrew"
   panel.Visible = false
-  do
-    local s = Instance.new("UIStroke")
-    s.Color, s.Thickness, s.Transparency = RGB(120, 200, 140), 1, 0.55
-    s.Parent = panel
-  end
   local crewIcons, modIcons = {}, {}
   local CREW_ROW = { "drv", "gnr", "cmd", "ldr" }
   for i, r in ipairs(CREW_ROW) do
-    local f = frame(panel, UDim2.fromOffset(48, 30), UD2(0, 6 + (i - 1) * 54, 0, 6), RGB(20, 30, 26), 0.2)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 4)
-    c.Parent = f
-    local l = label(f, T("wt.rs." .. r), UD2(1, 0, 1, 0), UD2(), 15, OK, BOLD)
+    local f = frame(panel, UDim2.fromOffset(48, 30), UD2(0, 6 + (i - 1) * 54, 0, 6), RGB(40, 44, 48), 0.35)
+    local l = label(f, T("wt.rs." .. r), UD2(1, 0, 1, 0), UD2(), 14, GREY, BOLD)
     f.Name = "Crew_" .. r
     crewIcons[r] = { f = f, l = l }
   end
   local MOD_ROW = { "engine", "trans", "track", "barrel", "breech", "tdrive", "edrive", "ammo", "fuel" }
   for i, k in ipairs(MOD_ROW) do
-    local f = frame(panel, UDim2.fromOffset(25, 20), UD2(0, 6 + (i - 1) * 27, 0, 42), RGB(20, 30, 26), 0.2)
-    local c = Instance.new("UICorner")
-    c.CornerRadius = UDim.new(0, 3)
-    c.Parent = f
-    local l = label(f, T("wt.ms." .. k), UD2(1, 0, 1, 0), UD2(), 11, OK, BOLD)
+    local f = frame(panel, UDim2.fromOffset(25, 20), UD2(0, 6 + (i - 1) * 27, 0, 42), RGB(40, 44, 48), 0.35)
+    local l = label(f, T("wt.ms." .. k), UD2(1, 0, 1, 0), UD2(), 11, GREY, BOLD)
     f.Name = "Mod_" .. k
     modIcons[k] = { f = f, l = l }
   end
@@ -146851,13 +147009,15 @@ function WtHud.init(G)
     hurtUntil = os.clock() + (dur or 3)
   end
 
-  local function colOf(s) return (s == 0) and DEAD or ((s == 1) and HURT or OK) end
+  local FINE = TH.C.MUTE:Lerp(TH.C.TEXT, 0.5)   -- 完好：灰白（不上颜色）
+  local function colOf(s) return (s == 0) and DEAD or ((s == 1) and HURT or FINE) end
   local function updatePanel()
     local st = G.myVeh
     local em = st and st.em
     local wc = em and em:GetAttribute("WtC")
     if not wc or (G.S and G.S.veh == nil and not st) then panel.Visible = false return end
     if G.wtTankShown and G.wtTankShown() then panel.Visible = false return end   -- 电脑上是战雷那套的损伤示意图（WtTank.lua）
+    if G.boardShown and G.boardShown() then panel.Visible = false return end   -- 战况表开着（Tab）：不从表底下冒出来
     panel.Visible = true
     local d = st.d or (VD.get and VD.get(em:GetAttribute("Model") or ""))
     if not d then panel.Visible = false return end
@@ -148212,9 +148372,9 @@ function WtTank.init(G)
   AIM.scale = Instance.new("UIScale")
   AIM.scale.Parent = AIM.root
   -- 黑色的底：每一道白线后面垫一道半透明黑（亮沙地上白线会看不见）
-  stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3.4, 0.62)
+  stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 2.6, 0.7)   -- 12-04：圈细一档（原来白 1.6 + 黑 3.4，像贴纸）
   AIM.ring = round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
-  AIM.ringS = stroke(AIM.ring, WHITE, 1.6, 0.02)
+  AIM.ringS = stroke(AIM.ring, WHITE, 1.2, 0.05)
   -- 小十字：炮真打到的地方（Drive gunImpact 的落点），颜色 = 打不打得穿
   --   用户 11-29「然后最中间那个小环改成小十字吧」：原来是一个 11 像素的小圈；现在横竖两道（长 12、粗 2），底下垫一圈半透明黑（亮雪地上看得清）
   AIM.gun = frame(gui, UD2(0, 24, 0, 24), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
@@ -148400,13 +148560,13 @@ function WtTank.init(G)
   local AW, AH, TW = 96, 60, 60      -- 弹种 / 机枪格、工具格（按 1080p 的像素，整排再按屏幕高缩放，layout）
   local GAP, GRP = 4, 10             -- 格间距；组之间各空 10 像素、中间一道 1 像素的线
   local PLATE = 22                   -- 名牌那一行
+  local TAB = 15                     -- 键位牌：格子上面一条（12-04 照战雷的动作栏：键位在格子上方的小牌子里、发数在格子右下）
   local IMG_Y, IMG_H = 10, 40        -- 图区：x 0～92（工具格 2～58）、y 10～50（弹轴压在 y 30）
-  local KEY = 12                     -- 键位框
   local COND_F = (TH.F and TH.F.cond) or MED
   local SZ = TH.S or { tiny = 12, small = 13, body = 15 }
   local MUTE, FAINT = TH.C.MUTE, TH.C.FAINT
   local ICON = TH.C.TEXT
-  local BAR = frame(gui, UD2(0, 0, 0, AH + PLATE), UD2(0.5, 0, 1, -16), WHITE, 1, V2(0.5, 1))
+  local BAR = frame(gui, UD2(0, 0, 0, AH + TAB + PLATE), UD2(0.5, 0, 1, -16), WHITE, 1, V2(0.5, 1))
   BAR.Name = "WtAmmoBar"
   local barScale = Instance.new("UIScale")
   barScale.Parent = BAR
@@ -148601,24 +148761,30 @@ function WtTank.init(G)
     s.mask.Name = "Cooldown"
     s.mask.ZIndex = 3
     s.mask.Visible = false
-    s.keyBox = frame(s.f, UD2(0, KEY, 0, KEY), UD2(0, 4, 0, 4), WHITE, 1)
+    -- 12-04 照战雷的动作栏（官方文档的坦克界面截图；我们飞机那一排动作栏本来就是这样）：
+    --   键位在格子上面的一条小牌子里（跟格子等宽、键位居中），发数在格子右下角，冷却秒数在格子正中。
+    --   牌子挂在 BAR 上（格子自己裁剪子零件），位置在排格子时跟着格子摆
+    s.keyBox = frame(BAR, UD2(0, AW, 0, TAB), UD2(0, 0, 1, -AH - 1), TH.C.PANEL, 0.35, V2(0, 1))
+    s.keyBox.Name = "KeyTab" .. i
     s.keyBox.ZIndex = 4
-    s.keyS = stroke(s.keyBox, MUTE, 1, 0)
+    s.keyS = stroke(s.keyBox, WHITE, 1, 0.85)
     s.key = label(s.keyBox, "", UD2(1, 0, 1, 0), nil, SZ.tiny, MUTE, MONO_F)
+    s.key.Name = "Key"
     s.key.ZIndex = 4
-    s.rdy = round(frame(s.f, UD2(0, 4, 0, 4), UD2(0, 4 + KEY + 4, 0, 4 + KEY / 2), WHITE, 0, V2(0, 0.5)))   -- 装好了：键位框右边一个白点
+    s.rdy = round(frame(s.f, UD2(0, 4, 0, 4), UD2(0, 6, 0, 7), WHITE, 0, V2(0, 0.5)))   -- 装好了：格子左上角一个白点
     s.rdy.Name = "Ready"
     s.rdy.ZIndex = 4
     s.rdy.Visible = false
-    s.nBg = frame(s.f, UD2(0, 28, 0, 16), UD2(1, -3, 0, 2), WHITE, 1, V2(1, 0))   -- 补给：发数后面白闪一下
+    s.nBg = frame(s.f, UD2(0, 28, 0, 16), UD2(1, -3, 1, -3), WHITE, 1, V2(1, 1))   -- 补给：发数后面白闪一下
     s.nBg.ZIndex = 4
-    s.n = label(s.f, "", UD2(0, 46, 0, 16), UD2(1, -6, 0, 2), SZ.body, WHITE, MONO_F, V2(1, 0), RIGHT)
+    s.n = label(s.f, "", UD2(0, 46, 0, 16), UD2(1, -5, 1, -3), SZ.body, WHITE, MONO_F, V2(1, 1), RIGHT)
+    s.n.Name = "Count"
     s.n.ZIndex = 5
     s.tag = label(s.f, "", UD2(1, -10, 0, 13), UD2(0, 6, 1, -4), SZ.tiny, TH.C.TEXT, COND_F, V2(0, 1), LEFT)   -- 弹种短名（每格都写，选中的白）
     s.tag.Name = "Tag"
     s.tag.ZIndex = 4
     s.tag.Visible = false
-    s.tm = label(s.f, "", UD2(0, 40, 0, 13), UD2(1, -6, 1, -4), SZ.tiny, MUTE, MONO_F, V2(1, 1), RIGHT)   -- 冷却秒数
+    s.tm = label(s.f, "", UD2(0, 46, 0, 16), UD2(0.5, 0, 0.5, 0), SZ.body, WHITE, MONO_F, V2(0.5, 0.5))   -- 冷却秒数：格子正中
     s.tm.Name = "Secs"
     s.tm.ZIndex = 4
     s.line = frame(s.f, UD2(1, 0, 0, 2), UD2(0, 0, 1, 0), WHITE, 0.85, V2(0, 1))   -- 底边：装填 / 维修的进度条（平时不画）
@@ -148725,6 +148891,7 @@ function WtTank.init(G)
     for i, s in ipairs(slots) do
       local sd = slotDef[i]
       s.f.Visible = sd ~= nil
+      s.keyBox.Visible = sd ~= nil
       if sd then
         local grp = (sd.k == "am") and 1 or ((sd.k == "w") and 2 or ((sd.k == "fn") and 4 or 3))
         local wide = grp == 1 or grp == 2   -- 弹种 / 武器宽格；工具、功能窄格
@@ -148743,15 +148910,12 @@ function WtTank.init(G)
         s.lastN = nil
         -- 机枪那格写「空格」（11-27 起按住空格打机枪；数字键照样能把它选成左键的武器）
         s.key.Text = (sd.k == "w" and sd.icon == "mg") and T("wtt.space") or (sd.num and tostring(sd.num) or (sd.keyTxt or ""))
-        local kw = 4.5   -- 键位框跟着字宽：等宽 12 号一个英文字母约 7.5 像素、中文约 12.5（一个数字 12 × 12）
-        for _, cp in utf8.codes(s.key.Text) do kw += (cp < 128) and 7.5 or 12.5 end
-        kw = math.max(KEY, math.ceil(kw))
-        s.keyBox.Size = UD2(0, kw, 0, KEY)
-        s.rdy.Position = UD2(0, 4 + kw + 4, 0, 4 + KEY / 2)
         s.tag.Text = sd.tag or ""
         local sw = wide and AW or TW
         s.f.Size = UD2(0, sw, 0, AH)
         s.f.Position = UD2(0, x, 1, 0)
+        s.keyBox.Size = UD2(0, sw, 0, TAB)   -- 键位牌：格子正上方、等宽
+        s.keyBox.Position = UD2(0, x, 1, -AH - 1)
         -- 图片区：弹种 / 机枪格 x 0～92、工具格 x 2～58，都是 y 10～50（弹轴压在 y 30）
         s.img.Size = wide and UD2(0, 92, 0, IMG_H) or UD2(0, 56, 0, IMG_H)
         s.img.Position = UD2(0, wide and 0 or 2, 0, IMG_Y)
@@ -148763,7 +148927,7 @@ function WtTank.init(G)
     end
     for k = nDiv + 1, #dividers do dividers[k].Visible = false end
     local w = math.max(0, x - GAP)
-    BAR.Size = UD2(0, w, 0, AH + PLATE)
+    BAR.Size = UD2(0, w, 0, AH + TAB + PLATE)
     loadTxt.Position = UD2(0, (loadX > 0) and loadX or w, 0, 0)
     return slotDef
   end
@@ -149110,7 +149274,7 @@ function WtTank.init(G)
         put(c, "maskS", s.mask, "Size", UD2(1, 0, 1 - math.floor(math.clamp(fillK or 0, 0, 1) * 200 + 0.5) / 200, 0))
         put(c, "maskT", s.mask, "BackgroundTransparency", A(0.3))
       end
-      -- 右上：发数（白；剩两成琥珀；0 红）；主炮坏了发数照写、变暗（FAINT、透明 0.4）——「主炮损坏」只在名牌右边写一次
+      -- 右下：发数（白；剩两成琥珀；0 红）；主炮坏了发数照写、变暗（FAINT、透明 0.4）——「主炮损坏」只在名牌右边写一次
       --   （11-27 美术审查第二轮：原来 5 个弹种格都换成红字「损坏」，加上左下损伤图、「按 Y 维修」，同一件事说了 5 遍）
       local nDim = dmg and sd.k == "am"
       put(c, "nTx", s.n, "Text", cnt)
@@ -149119,19 +149283,20 @@ function WtTank.init(G)
       put(c, "nS", s.n, "TextStrokeTransparency", A(0.45))
       local nf = t - s.nFlashT < 0.08
       put(c, "nBg", s.nBg, "BackgroundTransparency", nf and A(0.55) or 1)
-      -- 左上键位框（主炮坏了变暗）；装好了键位框右边一个白点（选中、装好、有弹、炮能打）
+      -- 格子上面的键位牌（主炮坏了变暗）；装好了格子左上角一个白点（选中、装好、有弹、炮能打）
       local keyDim = dmg and sd.k == "am"
       local keyCol = keyDim and FAINT or (sel and TH.C.TEXT or MUTE)
       put(c, "kCol", s.key, "TextColor3", keyCol)
-      put(c, "kSCol", s.keyS, "Color", keyCol)
       put(c, "kT", s.key, "TextTransparency", A(keyDim and 0.4 or 0))
       put(c, "kS", s.key, "TextStrokeTransparency", A(0.45))
-      put(c, "kST", s.keyS, "Transparency", A(keyDim and 0.5 or 0))
+      put(c, "kbT", s.keyBox, "BackgroundTransparency", A(0.35))   -- 键位牌：同格子的底色，选中的那格描边跟着亮
+      put(c, "kSCol", s.keyS, "Color", stCol)
+      put(c, "kST", s.keyS, "Transparency", A(stTr))
       local ready = sel and (sd.k == "am" or sd.k == "w") and not reloading and not empty and gunOk
       put(c, "rdyV", s.rdy, "Visible", ready)
       if ready then put(c, "rdyT", s.rdy, "BackgroundTransparency", A(0)) end
       -- 左下类型：每一格都写（用户 11-28「目前局内我分辨不出来弹种」：原来只写选中那格，别的格子只有图，几种弹的图看着差不多）——
-      --   选中那格白字，别的灰字；主炮坏了跟发数一样变暗。右下：冷却秒数
+      --   选中那格白字，别的灰字；主炮坏了跟发数一样变暗。正中：冷却秒数
       local tagOn = s.tag.Text ~= "" and (sel or sd.k == "am" or sd.k == "w" or sd.k == "fn")
       put(c, "tagV", s.tag, "Visible", tagOn)
       if tagOn then
