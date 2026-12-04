@@ -3666,7 +3666,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-04 22:22 0ef59c9"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-04 22:40 b7e6d45"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -42617,6 +42617,7 @@ Theme.C = {
   WARN = RGB(240, 182, 72),   -- 注意、受伤、进行中、金币
   NEUTRAL = RGB(200, 204, 204), -- 中立据点
   HUD = RGB(128, 255, 152),   -- 车上 / 飞机上的瞄准与飞行符号（亮绿：天空、沙地上都看得清）
+  SEL = RGB(74, 80, 86),      -- 选中的页签、主按钮的底（12-04：比 RAISE 亮一档的平涂深灰；原来选中 / 主按钮是白底黑字）
 }
 Theme.C.FRIEND = Theme.C.GOOD
 Theme.C.FOE = Theme.C.BAD
@@ -42636,7 +42637,7 @@ Theme.A = {
 Theme.F = {
   body = Enum.Font.BuilderSans,
   bold = Enum.Font.BuilderSansMedium,
-  title = Enum.Font.BuilderSansBold,
+  title = Enum.Font.BuilderSansMedium,   -- 12-04 用户「目前游戏ui ai感卡通感很强」：标题不再用最粗的 Bold（中文退到后备字体的粗黑体，一屏几个大粗标题很卡通）——和 bold 同一档，靠字号和位置分层次
   mono = Enum.Font.RobotoMono,
   cond = Enum.Font.RobotoCondensed,
 }
@@ -42717,20 +42718,21 @@ function Theme.label(parent, text, size, kind, col)
   return l
 end
 
--- 按钮：primary（白底黑字，一屏最多一个：出击、开始）/ 默认（灰底白字）
+-- 按钮：primary（主按钮，一屏最多一个）/ 默认。
+--   12-04 用户「目前游戏ui ai感卡通感很强」：照战雷官方截图里的按钮——一块平涂的深灰、白字、不描边；主按钮只是底色亮一档
+--   （原来主按钮白底黑字、别的灰底 + 细描边 + 粗字）。整个游戏只有机库顶上的「加入战斗」是琥珀色
 function Theme.button(parent, text, size, pos, primary)
   local b = Instance.new("TextButton")
   b.AutoButtonColor = true
   b.Size, b.Position = size, pos or UDim2.new()
-  b.BackgroundColor3 = primary and Theme.C.TEXT or Theme.C.RAISE
-  b.BackgroundTransparency = primary and 0 or 0.1
+  b.BackgroundColor3 = primary and Theme.C.SEL or Theme.C.RAISE
+  b.BackgroundTransparency = primary and 0 or 0.2
   b.BorderSizePixel = 0
   b.Text = text
-  b.Font = Theme.F.bold
+  b.Font = primary and Theme.F.bold or Theme.F.body
   b.TextSize = Theme.S.body
-  b.TextColor3 = primary and Theme.C.BG or Theme.C.TEXT
+  b.TextColor3 = Theme.C.TEXT
   Theme.corner(b)
-  if not primary then Theme.stroke(b) end
   b.Parent = parent
   return b
 end
@@ -42755,12 +42757,12 @@ function Theme.glow(o, col)
   return s
 end
 
--- 选中 / 没选中（页签、分段按钮）：选中白底黑字，没选中灰底白字
+-- 选中 / 没选中（页签、分段按钮）：选中底色亮一档、白字；没选中更暗、灰字（12-04：原来选中白底黑字——照战雷的页签改）
 function Theme.setSelected(b, on)
-  b.BackgroundColor3 = on and Theme.C.TEXT or Theme.C.RAISE
-  b.BackgroundTransparency = on and 0 or 0.1
+  b.BackgroundColor3 = on and Theme.C.SEL or Theme.C.RAISE
+  b.BackgroundTransparency = on and 0 or 0.45
   if b:IsA("TextButton") or b:IsA("TextLabel") then
-    b.TextColor3 = on and Theme.C.BG or Theme.C.TEXT
+    b.TextColor3 = on and Theme.C.TEXT or Theme.C.MUTE
   end
 end
 -- 次级选中（整备的预设、内油、我的方案……）：白底只给页签和主按钮（一屏白底最多两块），次级的选中不填白——
@@ -72507,7 +72509,7 @@ function AaFcs.init(G)
   local LOW = GR.LOW * GR.M   -- 贴地多少格以下算在地杂波里
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
-  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
+  local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 214, 130)   -- 12-04：友机绿（原来蓝；界面不用蓝：docs/style.md）
   -- 开镜（防空瞄准镜，12-02 用户「防空车开镜是这样的」+ 截图）：符号一律绿色细线、导引头小圈白色，框边不写字
   local SCOPE_G, SCOPE_D, SCOPE_W = RGB(70, 206, 98), RGB(62, 130, 80), RGB(240, 240, 236)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
@@ -72706,7 +72708,7 @@ function AaFcs.init(G)
     f.Rotation = deg
     SC.ticks[k + 1] = { f = f, tr = major and 0.15 or (mid and 0.4 or 0.6) }
   end
-  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))   -- 车头方向
+  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(222, 228, 230), 0, Vector2.new(0.5, 0.5))   -- 车头方向
   SC.hull.Name = "AaHull"
   SC.hull.Rotation = 45
   SC.hull.ZIndex = 3
@@ -72762,7 +72764,7 @@ function AaFcs.init(G)
   SC.sweep.Name = "AaSweep"
   SC.gun = line(ppi, AMBER, 0.12, 2, 5)
   SC.gun.Name = "AaGun"
-  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
+  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(222, 228, 230), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
   -- 屏中间的大字：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
   SC.mid = label(ppi, UD2(0, 140, 0, 22), UD2(0, PR, 0, PR - 40), 18, OFFC, Vector2.new(0.5, 0.5), FONT)   -- 上半屏：别压着圆心、炮塔那根线
   SC.mid.Name = "AaRadarOff"
@@ -90437,7 +90439,8 @@ function Fly.init(G)
         if major and li < #Wp.labs then
           li += 1
           local lb = Wp.labs[li]
-          lb.Text = tostring(math.floor(hh % 360 + 0.5) % 360)
+          local hv = math.floor(hh % 360 + 0.5) % 360
+          lb.Text = ({ [0] = "N", [90] = "E", [180] = "S", [270] = "W" })[hv] or tostring(hv)   -- 12-04：正向写字母（同坦克、飞机的方位带）
           lb.Position = UDim2.fromOffset(x, Wp.tapeY)
           lb.Visible = true
         end
@@ -97960,7 +97963,7 @@ function Hangar.init(G)
   vp.CurrentCamera = vcam
 
   local spots = ui.frame(bg, UDim2.fromScale(1, 1), nil, RGB(0, 0, 0), 1)
-  local title = ui.label(bg, "", UDim2.fromOffset(520, 30), UDim2.new(0.5, 0, 0, 22), 24, TEXT, Enum.Font.BuilderSansBold, Vector2.new(0.5, 0))
+  local title = ui.label(bg, "", UDim2.fromOffset(520, 30), UDim2.new(0.5, 0, 0, 22), 21, TEXT, Enum.Font.BuilderSansMedium, Vector2.new(0.5, 0))
   -- 直角（跟新界面一样：深色、直角、细线）：ui.button 自带的圆角去掉
   local function square(x) for _, c in ipairs(x:GetChildren()) do if c:IsA("UICorner") then c:Destroy() end end return x end
   local symBtn = square(ui.button(bg, "", UDim2.fromOffset(150, 34), UDim2.new(1, -24, 0, 80), RGB(30, 34, 38), Vector2.new(1, 0)))
@@ -117315,7 +117318,7 @@ function ModTree.init(G)
       g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(math.min(0.3, GUT / math.max(x, 1) * 1.6), 0.35), NumberSequenceKeypoint.new(1, 0.6) })
       g.Parent = band
       frame(band, UD2(1, 0, 0, 1), nil, TH.C.LINE, 0.88).ZIndex = 2
-      local h = text(band, ROMAN[t] or tostring(t), UD2(0, GUT - 8, 0, 30), UD2(0, 8, 0, 6), TH.S.big, WHITE, nil, TH.F.title)
+      local h = text(band, ROMAN[t] or tostring(t), UD2(0, GUT - 8, 0, 20), UD2(0, 8, 0, 8), TH.S.sub, WHITE, nil, TH.F.bold)   -- 12-04（去卡通感，同科技树）：17 号中等粗细（原来 29 号最粗）
       h.TextTransparency = 0.25
       h.ZIndex = 2
     end
@@ -117344,14 +117347,17 @@ function ModTree.init(G)
       cardB.ZIndex = 3
       cardB.Parent = scroll
       cardB:SetAttribute("St", st)
-      TH.corner(cardB, 3)
-      if sel then TH.glow(cardB) else TH.stroke(cardB, false, TH.C.LINE).Transparency = 0.86 end
-      local strip = frame(cardB, UD2(0, 3, 1, -6), UD2(0, 3, 0, 3), STRIP[st], (st == "can") and 0.45 or 0)
+      TH.corner(cardB, 2)
+      -- 12-04（去卡通感，同科技树的卡片）：选中 = 1 像素琥珀细线 + 贴底 2 像素；状态是左上角一个 6 像素的小方点（原来左边一道色条、选中 2 像素发光描边）
+      local cs = TH.stroke(cardB, false, sel and GOLD or TH.C.LINE)
+      cs.Transparency = sel and 0.15 or 0.86
+      if sel then frame(cardB, UD2(1, 0, 0, 2), UD2(0, 0, 1, -2), GOLD, 0).ZIndex = 6 end
+      local strip = frame(cardB, UD2(0, 6, 0, 6), UD2(0, 5, 0, 5), STRIP[st], (st == "can") and 0.45 or 0)
       strip.Name = "Strip"
+      strip.Visible = st ~= "lock"
       strip.ZIndex = 5
-      TH.corner(strip, 1)
       local bw = m.shell and math.floor(CW * 0.46) or (CH - 6)   -- 弹种图是横的（92 × 40）、改装图标是方的
-      local bay = frame(cardB, UD2(0, bw, 1, -6), UD2(0, 9, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
+      local bay = frame(cardB, UD2(0, bw, 1, -6), UD2(0, 3, 0, 3), RGB(0, 0, 0), lock and 0.55 or 0.7)
       bay.Name = "Bay"
       bay.ZIndex = 3
       TH.corner(bay, 2)
@@ -117359,7 +117365,7 @@ function ModTree.init(G)
       img.Name = "Pic"
       img.BackgroundTransparency = 1
       img.ScaleType = Enum.ScaleType.Fit
-      img.Size, img.Position = UD2(0, bw - 4, 1, -10), UD2(0, 11, 0, 5)
+      img.Size, img.Position = UD2(0, bw - 4, 1, -10), UD2(0, 5, 0, 5)
       img.ZIndex = 4
       img.Parent = cardB
       putPic(img, m)
@@ -117367,7 +117373,7 @@ function ModTree.init(G)
         img.ImageTransparency = 0.4
         img.ImageColor3 = RGB(130, 130, 130)
       end
-      local n1 = text(cardB, nameOf(m), UD2(1, -(bw + 18), 0, 32), UD2(0, bw + 13, 0, 4), mobile and TH.S.tiny or TH.S.small, lock and FAINT or WHITE, Enum.TextXAlignment.Right, TH.F.bold)
+      local n1 = text(cardB, nameOf(m), UD2(1, -(bw + 12), 0, 32), UD2(0, bw + 7, 0, 4), mobile and TH.S.tiny or TH.S.small, lock and FAINT or WHITE, Enum.TextXAlignment.Right, TH.F.body)
       n1.Name = "Name"
       n1.TextWrapped, n1.TextYAlignment, n1.TextTruncate = true, Enum.TextYAlignment.Top, Enum.TextTruncate.None
       if utf8.len(n1.Text) and utf8.len(n1.Text) > 12 then n1.TextSize = TH.S.tiny end   -- 长名字（「30 mm APDS-FS」「激光告警 / 激光测距」）：小一号、折两行
@@ -117446,9 +117452,9 @@ function ModTree.init(G)
         cover.ZIndex = 7
         cover.Active = false
         local t1 = text(cover, L("未解锁 · 再购买 ", "Locked · purchase ") .. math.max(0, need - have) .. L(" 项 ", " more tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装（", " (") .. have .. " / " .. need .. L("）", ")"),
-          UD2(0, 420, 0, 14), UD2(0, 8, 0, 0), TH.S.tiny, WHITE, nil, TH.F.bold)
+          UD2(0, 420, 0, 14), UD2(0, 8, 1, -15), TH.S.tiny, DIM, nil, TH.F.body)   -- 12-04：这一行的左下角（原来在左上角压着卡片）
         t1.ZIndex = 8
-        t1.TextStrokeTransparency = 0.4
+        t1.TextStrokeTransparency = 0.5
       end
     end
     scroll.CanvasSize = UD2(0, x + 8, 0, totalH + 8)
@@ -117618,7 +117624,7 @@ function MslCam.init(G)
   local info = label("Info", UDim2.new(1, -8, 1, -4), Vector2.new(1, 1), Enum.TextXAlignment.Right)
   local result = label("Result", UDim2.new(0.5, 0, 0.5, -14), Vector2.new(0.5, 0.5), Enum.TextXAlignment.Center, 22, RGB(255, 240, 200))
   result.Size = UDim2.fromOffset(280, 30)
-  result.Font = Enum.Font.BuilderSansBold
+  result.Font = Enum.Font.BuilderSansMedium
 
   local cur = nil   -- { id, w, tgt = { em, anchor, cl0 }, clone, ground, t0, done, endAt }
 
@@ -118844,7 +118850,7 @@ function Nuke.init(G)
   banner.Visible = false
   local bLine = frame(banner, UDim2.new(1, 0, 0, 3), nil, RED, 0)
   local bLine2 = frame(banner, UDim2.new(1, 0, 0, 3), UDim2.new(0, 0, 1, -3), RED, 0)
-  local bTitle = label(banner, UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 8), 28, RED, Enum.Font.BuilderSansBold)
+  local bTitle = label(banner, UDim2.new(1, 0, 0, 34), UDim2.fromOffset(0, 8), 24, RED, Enum.Font.BuilderSansMedium)
   local bSub = label(banner, UDim2.new(1, -24, 0, 20), UDim2.fromOffset(12, 46), 15, WHITE, Enum.Font.BuilderSans)
   local flashF = frame(gui, UDim2.fromScale(1, 1), nil, WHITE, 1)
   flashF.ZIndex = 10
@@ -123883,7 +123889,7 @@ function Settings.init(G)
   back.TextXAlignment = Enum.TextXAlignment.Left
   back.Parent = root
   text(root, "|", UD2(0, 10, 0, 22), UD2(0, 96, 0, 30), TH.S.body, TH.C.FAINT)
-  local head = text(root, L("游戏设置", "Game settings"), UD2(0, 300, 0, 34), UD2(0, 112, 0, 24), TH.S.big, TH.C.TEXT, TH.F.title)
+  local head = text(root, L("游戏设置", "Game settings"), UD2(0, 300, 0, 34), UD2(0, 112, 0, 24), TH.S.title, TH.C.TEXT, TH.F.bold)   -- 12-04：21 号中等粗细（原来 29 号最粗）
   head.Name = "Title"
   local closeX = Instance.new("TextButton")
   closeX.Name = "Close"
@@ -125810,7 +125816,8 @@ function TankHud.init(G)
       if corner and saved.r then corner.CornerRadius = saved.r end
       if G.hudLayout then G.hudLayout.radarRight = saved.rr end
       if squad and saved.sq ~= nil then squad.Visible = saved.sq end
-      deco(true)
+      -- 12-04：战雷式对局里（吊舱画面这类小地图退回方框的时候）方框四角的括号、「000°」「1429m」读数不画了——只有老的步兵模式还画
+      deco(not (G.hangarActive and G.hangarActive()))
       dockAir = false
     end
     ring.Visible = on and air   -- 外圈的方位刻度只给圆的（飞机）
@@ -126222,18 +126229,19 @@ function TechUI.init(G)
   local function button(parent, str, size, pos, primary)   -- 统一外观：主按钮白底黑字，其余灰底白字细边，2 像素圆角（docs/style.md）
     local b = Instance.new("TextButton")
     b.Size, b.Position = size, pos or UDim2.new()
-    b.BackgroundColor3 = primary and TH.C.TEXT or TH.C.RAISE
-    b.BackgroundTransparency = primary and 0 or 0.1
+    -- 12-04（去卡通感，同 Theme.button）：平涂深灰、白字、不描边；主按钮只是底色亮一档（原来白底黑字）
+    b.BackgroundColor3 = primary and TH.C.SEL or TH.C.RAISE
+    b.BackgroundTransparency = primary and 0 or 0.2
     b.BorderSizePixel = 0
     b.AutoButtonColor = true
-    b.Font = TH.F.bold
+    b.Font = primary and TH.F.bold or TH.F.body
     b.TextSize = TH.S.body
-    b.TextColor3 = primary and TH.C.BG or TH.C.TEXT
+    b.TextColor3 = TH.C.TEXT
     b.Text = str
     b.Parent = parent
     TH.corner(b)
     local s = TH.stroke(b)
-    if primary then s.Transparency = 1 end
+    s.Transparency = 1
     return b
   end
   local function clear(f) for _, c in ipairs(f:GetChildren()) do if not c:IsA("UIListLayout") then c:Destroy() end end end
@@ -127990,8 +127998,9 @@ function TechUI.init(G)
   vp.CurrentCamera = vcam
   local vpNote = text(vp, "", UDim2.new(1, -20, 0, 18), UDim2.new(0, 10, 1, -26), 12, FAINT)
   -- 图例：装甲厚度 → 颜色
-  local RAMP = { { 15, RGB(60, 120, 200) }, { 40, RGB(56, 168, 160) }, { 80, RGB(92, 190, 92) }, { 150, RGB(206, 200, 72) },
-    { 300, RGB(232, 150, 52) }, { 600, RGB(222, 72, 52) }, { 1e9, RGB(168, 42, 132) } }
+  --   12-04：最薄的两档原来是蓝、青（界面不用蓝：docs/style.md），最厚一档是品红——换成灰绿、淡绿……深红，一条由浅到深的色带
+  local RAMP = { { 15, RGB(142, 152, 146) }, { 40, RGB(126, 178, 132) }, { 80, RGB(92, 190, 92) }, { 150, RGB(206, 200, 72) },
+    { 300, RGB(232, 150, 52) }, { 600, RGB(222, 72, 52) }, { 1e9, RGB(146, 34, 42) } }
   local function rampCol(mm)
     for _, r in ipairs(RAMP) do if mm <= r[1] then return r[2] end end
     return RAMP[#RAMP][2]
@@ -128292,8 +128301,10 @@ function TechUI.init(G)
     if not it then return end
     iTitle.Text = nm(it) .. L("  ·  资料卡", "  ·  Stats")
     iSub.Text = TT.NAT[it.nat].name .. " · " .. TT.RANKS[it.rank].roman .. " · BR " .. TT.brText(it.br) .. " · " .. it.year
-    keBtn.BackgroundColor3, ceBtn.BackgroundColor3 = av.ce and RGB(30, 34, 38) or WHITE, av.ce and WHITE or RGB(30, 34, 38)
-    keBtn.TextColor3, ceBtn.TextColor3 = av.ce and WHITE or RGB(10, 10, 10), av.ce and RGB(10, 10, 10) or WHITE
+    -- 12-04（去卡通感）：选中的那个底色亮一档、白字（原来白底黑字）
+    keBtn.BackgroundColor3, ceBtn.BackgroundColor3 = av.ce and TH.C.RAISE or TH.C.SEL, av.ce and TH.C.SEL or TH.C.RAISE
+    keBtn.BackgroundTransparency, ceBtn.BackgroundTransparency = av.ce and 0.45 or 0, av.ce and 0 or 0.45
+    keBtn.TextColor3, ceBtn.TextColor3 = av.ce and TH.C.MUTE or WHITE, av.ce and WHITE or TH.C.MUTE
     buildView(it)
     clear(stats)
     local y = 0
@@ -137673,9 +137684,10 @@ function Workshop.init(G)
   local function paintTabs()
     for key, t in pairs(ui.tabs or {}) do
       local on = key == W.tab
-      t.b.BackgroundColor3 = C.TEXT
+      -- 12-04（去卡通感）：选中的页签底色亮一档、白字（原来白底黑字）
+      t.b.BackgroundColor3 = C.SEL or C.RAISE
       t.b.BackgroundTransparency = on and 0 or 1
-      t.b.TextColor3 = on and C.BG or C.MUTE
+      t.b.TextColor3 = on and C.TEXT or C.MUTE
     end
   end
   -- 现有的面板开着没有 / 关上
@@ -142882,7 +142894,7 @@ function WtAmmo.init(G)
   local function button(parent, s, size, pos, on)
     local b = Instance.new("TextButton")
     b.Size, b.Position = size, pos or UD2()
-    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = (on == false) and RGB(40, 42, 46) or RGB(52, 70, 58), 0.1, 0
+    b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = (on == false) and RGB(40, 42, 46) or RGB(58, 64, 70), 0.1, 0   -- 12-04：按钮中性的深灰（原来发绿）
     b.Text, b.TextSize, b.TextColor3, b.Font = s, 14, (on == false) and DIM or WHITE, BOLD
     b.AutoButtonColor = on ~= false
     b.Parent = parent
@@ -143089,7 +143101,7 @@ function WtBattle.init(G)
   local me = Players.LocalPlayer
   local cam = workspace.CurrentCamera
   local function T(k, ...) return G.T and G.T(k, ...) or k end
-  local BOLD, MED, BLACK = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans, Enum.Font.BuilderSansBold
+  local BOLD, MED, BLACK = Enum.Font.BuilderSansMedium, Enum.Font.BuilderSans, Enum.Font.BuilderSansMedium   -- 12-04：不用最粗的那一档了
   local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
   local TH = G.Theme   -- 统一外观（docs/style.md）
   local WHITE, MUTE, INK = TH.C.TEXT, TH.C.MUTE, TH.C.INK
@@ -143552,7 +143564,7 @@ function WtBattle.init(G)
   cdBox.Name = "PrepCountdown"
   cdBox.Visible = false
   local cdTitle = label(cdBox, "", UD2(1, 0, 0, 22), UD2(0.5, 0, 0, 0), 18, MUTE, MED, V2(0.5, 0), Enum.TextXAlignment.Center)
-  local cdNum = label(cdBox, "", UD2(1, 0, 0, 56), UD2(0.5, 0, 0, 24), 52, WHITE, BLACK, V2(0.5, 0), Enum.TextXAlignment.Center)
+  local cdNum = label(cdBox, "", UD2(1, 0, 0, 56), UD2(0.5, 0, 0, 24), 40, WHITE, TH.F.mono, V2(0.5, 0), Enum.TextXAlignment.Center)
   cdNum.TextStrokeTransparency, cdTitle.TextStrokeTransparency = 0.55, 0.7
   local function myTest()
     local st = G.drive or G.myVeh
