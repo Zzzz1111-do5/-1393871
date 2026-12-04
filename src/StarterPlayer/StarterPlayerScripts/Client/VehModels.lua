@@ -839,7 +839,7 @@ function VehModels.build(d, team, mods, paint)
             put(V(0.07, 0.17, 0.17), CF(sx * (w / 2 - 0.2), h / 2 - 0.17, t / 2 + 0.03) * CFrame.Angles(0, math.pi / 2, 0), RGB(48, 46, 40), MAT.Metal, CYL)
           end
         end
-        if mm and mm.era == "arat2" then
+        if mm and mm.era == "arat2" and not (own and b[19]) then   -- 12-04：从模型里切出来的那 64 块本身就带着外面的弯瓦（SEPv2 的模型是 TUSK II 的样子），不再叠
           -- ARAT-2（M32）：叠在 M19 外面的弯瓦（中间往里凹，像屋顶的筒瓦）——两片斜板拼出弯度，上下两道边筋
           local c2 = col:Lerp(RGB(150, 134, 98), 0.4)
           local z0 = t / 2 + 0.16

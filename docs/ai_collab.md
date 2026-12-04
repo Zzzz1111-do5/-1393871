@@ -1566,6 +1566,26 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第三十七包：爆反逐块切割（12-04）**（用户 12-03「精准识别我们的坦克的建模等每一块爆反等精确位置然后把那一块建模单独截取 然后做出爆反效果」）
+  - **工具**：`tools/models/erasplit.py <键> scan|zones|preview|write`。原模型里一块爆反基本是一个独立的连通块（按位置焊接 2 毫米）：`SPEC[键].rules` 按
+    「哪块网格 / 哪个盒子里 / 多大 / 多少三角形」或者点名（ids，scan / zones 图上的编号）挑；`merge` 把一块砖拆成的几个连通块并起来，`grab` 把落在种子块盒子里的
+    顶面片 / 压条 / 里外两层收进来，`cut` 把和别的东西连成一块的裙板沿板缝切出来，`extra` 规则是只跟着走的（贴花、绑带、橡胶帘、卡箍），
+    同一块网格里贴在砖上的小件（≤ 0.34 格）自动跟着走。**永远从切之前的原样开始**（`orig` = git blob），调规则可以反复重跑。
+    `tools/models/zrender.py` 是带深度缓冲的正交渲染（按像素取贴图），预览、核对都用它；写完以后和原模型逐像素比过（合成组 / 全拆开两种状态都一致）
+  - **写出来的东西**：GLB 里每块砖一个节点 `Body_E<n>` / `Turret_E<n>`（多种材质的再有 `…b`、`…c`；元数据 `k = "era"`, `ek`, `eg`）、
+    同一区同一侧的砖合成 `Body_G<组>` / `Turret_G<组>`（`k = "erag"`, `eg`, `rep` = 用到的原块；`eo` = 这一组是侧裙板本身）、被切过的原块改名 `<原名>x`（`rep = { 原名 }`）。
+    原块的元数据留着：没重新导入的照旧用原块。`tools/models/erabricks.json` 记每块的几何（c 里面那一面的中心、n、u、w、h、t、颜色、open、bk）
+  - **重新生成的顺序**：`erasplit.py <键> write` → `eralayout.py <键>`（EraMeta：自带的块直接用 erabricks.json，每行多四项 [19] 块号 [20] 组 [21] 后面是空的 [22] 离后面的车体表面多远）
+    → `tint.py`（ImportedTint 补新块的平均色）。**履带那几块（TrackLoops 的 trk）不能动**，工具自己跳过
+  - **客户端**：`VehModels.build` 里 `p.k == "era"` 的不建（只记模板 `eraT[块号]`）、`"erag"` 的照常建并登记 `M.eraG[组]`；`VehModels.eraBlown(M, i)`：
+    这一组头一回有块被炸 → 合成块藏起来（透明 + 缩成一点）、别的块克隆出来（`M.eraSpawn(块号)`，接进 M.parts）；以后只藏被炸的那块。
+    `ArmorFx` 的 era 特效：`flyBrick` 克隆那一块熏黑了飞出去（离得远、`VfxLib.lod` 第 3 档以上不画）。`d.noEra` 的型号不建 `erag`（`eo` 的除外）
+  - **服务器**：`Era.lua` 的 `rayBlock` 先按块本身的大小找（弹道真穿过哪块就是哪块），都没穿过才按放大的盒子；`blockAt` 取面上最近的那块
+  - **TankMods**：爆反位置串换成 `TM.epOf(id, cells)` / `TM.epCells(id, ep)`（"+" 开头，只数不是自带的格）；老串作废照出厂。`TM.epEncode / epDecode` 还在（底层）
+  - **块数变了**：T-72B3 37 → 81、T-80U 22 → 45、M1A2 10 → 64、T-90M 50、BMPT 36（variants.lua 的 KEEP 表、tankkit.lua 已照改）。
+    ARAT-2 的增重按块数算，M1A2 挂 ARAT-2 现在多一吨多（原来两百多公斤）
+  - **没切的**：ztz99a2、ztz96（模型上没有爆反块的网格，EraMeta 还是网格估的、没有 [19]）；m1a1i（裙板和 ARAT 是一整张网格）；m1a1.glb 没人用
+  - 测试 `tools/mock/erabrick.lua`（数据一致、只炸打中的那块、分组拆开、真块飞出去、noEra 不画、没重新导入照旧、位置串）
 - **B 第三十六包：导弹照真弹飞 + 激光告警按车型 + 吊舱里看得见远处的导弹**（用户 12-03「你去查询一下每个导弹的轨迹…吊舱视角要能清晰看到导弹 尾焰 轨迹 自转等」
   「激光制导导弹跟战雷一样哈 整套机制 从前端到后端」）：
   - `AirDefs.FLIGHT`（`AirDefs.flightOf(武器号, 机载武器表)`）：每型 roll 转 / 秒（0 = 滚转稳定）、helix { 起始半径米, 稳定半径米, 收敛秒, 圈 / 秒 }、beacon、wire、loft。
