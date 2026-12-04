@@ -1487,7 +1487,7 @@ function TechUI.init(G)
           local w1 = d.weapons and d.weapons[1]
           if w1 then
             local best = 0
-            for _, k in ipairs(BAL.GUN[w1] or {}) do
+            for _, k in ipairs(BAL.gunList(w1, d.id) or {}) do
               local pa = WD.AMMO[k]
               if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
             end
@@ -2258,13 +2258,12 @@ function TechUI.init(G)
       add(L("武器", "Weapons"), WHITE, 15)
       for _, wid in ipairs(d.weapons or {}) do
         add(T2("vw." .. wid), WHITE, 13)
-        for _, k in ipairs(BAL.GUN[wid] or {}) do
+        for _, k in ipairs(BAL.gunList(wid, d.id) or {}) do
           local a, pa = BAL.AMMO[k], WD.AMMO[k]
           if a then
             local pens = {}
-            for _, m in ipairs({ 0, 500, 1000, 2000 }) do
-              local p0 = pa and pa.p0 or 0
-              table.insert(pens, math.floor(pa and pa.fall and math.max(p0 * 0.4, p0 - pa.fall * m / 1000) or p0))
+            for _, m in ipairs({ 10, 500, 1000, 2000 }) do
+              table.insert(pens, pa and math.floor(WD.pen({ ammo = k }, m) + 0.5) or 0)
             end
             local kd = BAL.kindOf and BAL.kindOf(k)   -- 弹种按语言写（用户 11-28）
             local nm = ((BAL.desig and BAL.desig(k)) or a.name or k) .. (kd and (" " .. T2("ammo.t." .. kd)) or "")
@@ -2272,7 +2271,7 @@ function TechUI.init(G)
           end
         end
       end
-      add(L("（穿深：0 / 500 / 1000 / 2000 米）", "(pen at 0 / 500 / 1000 / 2000 m)"), FAINT, 11)
+      add(L("（穿深：10 / 500 / 1000 / 2000 米）", "(pen at 10 / 500 / 1000 / 2000 m)"), FAINT, 11)
     else
       local a = AD.get(it.play, it.key)
       if a then

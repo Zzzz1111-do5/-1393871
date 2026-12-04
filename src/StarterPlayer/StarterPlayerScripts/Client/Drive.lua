@@ -1035,6 +1035,15 @@ function Drive.init(G)
       st.kit = OPT.kit(tk or (itT and itT.key), d.id, fg, itT and itT.year, itT and itT.nat)
       if (em:GetAttribute("ModFcs") or 0) >= 3 and (fg or 0) >= 3 then st.kit.ret = "hk" end   -- 火控升满：数字火控加自动跟踪
       st.allow = st.kit.modes
+      -- 12-04 照战雷：夜视 / 热像是一项改装（NVD）——没研究只有昼光；研究了、热像还要「夜视设备升级」的（T-80B 一类）先只有微光 / 主动红外
+      local nvd = em:GetAttribute("ModNvd")
+      if nvd == 0 or nvd == 1 then
+        local out = {}
+        for _, mo in ipairs(st.allow) do
+          if mo == 1 or (nvd == 1 and (mo == 2 or mo == 5)) then table.insert(out, mo) end
+        end
+        st.allow = out
+      end
       local pref = G.sightPref[nightNow() and "night" or "day"]
       if pref and table.find(st.allow, pref) then
         st.mode = pref
@@ -1536,7 +1545,7 @@ function Drive.init(G)
     elseif thr ~= 0 then
       -- 刹车（反着推油门）：战雷约 0.5 g、0.1 秒多一点踩到底（原来按发动机 accel 的 3.2 倍——马力大的车刹得也猛，0.5～0.7 g 不等）
       st.brkK = math.min(1, (st.brkK or 0) + dt / 0.12)
-      a = thr * 15.1 * math.clamp(sf.grip or 1, 0.15, 1.1) * st.brkK
+      a = thr * 15.1 * math.clamp(sf.grip or 1, 0.15, 1.1) * st.brkK * ((em0 and em0:GetAttribute("ModBrake")) or 1)   -- 改装「制动系统」：原厂刹得弱两成（估）
     else
       st.brkK = 0
       -- 用户 11-25 晚「没有战雷那种纸片的脆感」：松油门履带车很快收住（原来 1.1 倍加速度，滑得肉）；
@@ -2002,7 +2011,9 @@ function Drive.init(G)
     local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
     -- 没稳定器（或稳定器关着）、车在走：炮长手摇高低机跟不上车身的起伏——炮管跟着车身颠，每秒只追回 6°（同战雷：没稳定器行进间打不准）
     local unstab = (st.stab == false) and math.abs(st.speed or 0) > 1.5
-    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * dt) end
+    -- 改装「高低机」（12-04 照战雷）：原厂俯仰速度是满改的八成（服务器出车时写 ModElev）
+    local elevK = (st.em and st.em:GetAttribute("ModElev")) or 1
+    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * elevK * dt) end
     -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
     --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
     if d.rws then
@@ -2125,13 +2136,12 @@ function Drive.init(G)
   --   R 激光测距：瞄准线打到哪、多远（5 米一档；4 公里外、没打到东西是没回波 ----）；Q 换弹种（换了要重新装填）；
   --   没测距时按战斗瞄准距离装定（穿甲弹 1200 米、破甲 / 多用途弹 900 米）——打得比这远的目标就会打低；
   --   测距那一下记下瞄准线跟踪的角速度，乘飞行时间就是提前量（再测一次更新，10 秒后作废）
-  -- 科技树改装（WtMods）：原厂车只有第一种弹，研究了「第二种弹」「第三种弹」才能换（服务器出车时写 ModAmmo）
+  -- 科技树改装（WtMods，12-04 照战雷）：这辆车的这门炮打哪几种弹照战雷那辆车的弹药表（Ballistics.gunList），要研究的那几种研究了才能换
+  --   （服务器出车时把研究过的写在车上的 ModShells：「弹,弹,弹」；没走科技树的车没有这个属性 = 不限）
   local function ammoList(wid)
-    local list = BAL.GUN[wid]
+    if not BAL.GUN[wid] then return nil end
+    local list = BAL.usable(wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells"))
     if not list then return nil end
-    local n = st and st.em and st.em:GetAttribute((BAL.RESATTR and BAL.RESATTR[BAL.resKey(wid)]) or "ModAmmo")   -- 这件武器看哪项研究（「攻击-T」看 ModAtgm）
-    if type(n) == "number" and BAL.nUse then n = BAL.nUse(wid, n) end   -- 原厂多给的（BMPT 的弹带原厂两种）
-    if type(n) == "number" and n < #list then list = table.move(list, 1, math.max(1, n), 1, {}) end
     -- 没带的弹种不轮（用户 11-27「如果我没有携带 就不要显示了吧」；同底部弹药栏，WtTank G.wtCarried）
     local car = G.wtCarried and st and G.wtCarried(st.em)
     if car then
@@ -2164,7 +2174,10 @@ function Drive.init(G)
     local wid = weaponId()
     if not (wid and BAL.GUN[wid]) then return nil end
     if wid ~= mainBal() then   -- 不是主炮（「攻击-T」）：按它自己的那种算（导弹不抬炮）
-      local a, k = BAL.ammo(wid, curAm(wid))
+      local al2 = ammoList(wid)
+      local c2 = curAm(wid)
+      if al2 and not (c2 and table.find(al2, c2)) then c2 = al2[1] end
+      local a, k = BAL.ammo(wid, c2)
       st.amAlt = st.amAlt or {}
       st.amAlt[wid] = k
       return a, wid
@@ -2374,7 +2387,7 @@ function Drive.init(G)
   end
   G.driveBsOf = function(key)
     if not st then return nil end
-    local list = BAL.GUN[weaponId() or ""]
+    local list = BAL.gunList(weaponId() or "", st.d and st.d.id)   -- 这辆车这门炮的弹（照战雷那辆车的弹药表）
     local am = key and BAL.AMMO and BAL.AMMO[key]
     return st.fcs.bsR[key] or (am and am.bs), list
   end
@@ -2454,8 +2467,11 @@ function Drive.init(G)
     local P = BAL.GUN[wid] and st.fcsP
     if P and P.sig > 0 then
       local function g() return (math.random() + math.random() + math.random() - 1.5) * 1.15 end   -- 近似正态
-      st.gp += g() * P.sig * 0.0573
-      st.ty += g() * P.sig * 0.0573
+      -- 改装（12-04 照战雷）：没有「火炮校正」散布大三成（ModDisp）；没有「悬挂」的车开着打再大三成（ModSusp；估）
+      local dk = (st.em and st.em:GetAttribute("ModDisp")) or 1
+      if st.em and st.em:GetAttribute("ModSusp") == 0 and math.abs(st.speed or 0) > 1.5 then dk *= 1.3 end
+      st.gp += g() * P.sig * 0.0573 * dk
+      st.ty += g() * P.sig * 0.0573 * dk
     end
     -- 车体上的榴弹发射器（BMPT 的两具 AG-30M）：瞄准点（st.aimPt）在哪一具的射界里、那一具的射速到了就用它（左右轮流），
     --   出膛方向按抛物线解好（VehDefs.aglAim）发给服务器；两具都打不到提示一下

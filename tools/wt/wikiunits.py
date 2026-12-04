@@ -36,7 +36,7 @@ MAP = {
     # 俄罗斯
     'ru_t72a': 'ussr_t_72a', 'ru_t72b': 'ussr_t_72b', 'ru_t90a': 'ussr_t_90a', 'ru_t72b3': 'ussr_t_72b3_2011', 'ru_t90m': 'ussr_t_90m_2020', 'ru_t64a': 'ussr_t_64a_1971',
     'ru_t64b': 'ussr_t_64_b_1984', 'ru_t80b': 'ussr_t_80b', 'ru_t80u': 'ussr_t_80u', 'ru_t80bvm': 'ussr_t_80bvm', 'ru_bmp1': 'ussr_bmp_1', 'ru_bmp2': 'ussr_bmp_2',
-    'ru_bmp2m': 'ussr_bmp_2m', 'ru_bmpt': 'ussr_bmpt',
+    'ru_bmp2m': 'ussr_bmp_2m', 'ru_bmpt': 'ussr_bmpt', 'ru_pantsir': 'ussr_pantsyr_s1',
 }
 # 战雷里没有同名的：借最接近的一辆（用它的数据时标「估」）
 NEAR = {
@@ -46,6 +46,10 @@ NEAR = {
     'us_m2a3': 'us_m3a3_bradley',
     'de_leo2a0': 'germ_leopard_2k',     # 战雷没有 2A0；最接近的是原型 2K / 量产型 2A4
     'ru_t72': 'ussr_t_72a',             # 战雷没有 T-72 乌拉尔
+    'cn_pgz95': 'cn_pgz_04a',           # 战雷里是 PGZ04A（PGZ95 的改进型：同样四管 25 毫米 + 四发前卫-2）
+    'cn_zbl08g': 'cn_zbd_04a',          # 战雷没有 08 式；武器站同 04A（30 毫米 ZPT-99 + 红箭-73）
+    'ru_strela1': 'ussr_9a35_m2',       # 战雷没有箭-1（9P31）；最接近的是箭-10M2
+    'us_mshorad': 'us_lav_ad',          # 战雷没有 M-SHORAD；最接近的是 LAV-AD（机炮 + 毒刺）
 }
 
 
@@ -100,6 +104,18 @@ def parse(s):
             if L[i] == word:
                 return i
         return -1
+    # 这辆车自己的研究点 / 购买价（数在标签前面一行）、历史模式的战斗等级、改装整套的研究点 / 银狮
+    def before(word):
+        i0 = idx(word)
+        return num(L[i0 - 1]) if i0 > 0 else None
+    eco = {'rp': before('Research'), 'sl': before('Purchase')}
+    i0 = idx('Rank')
+    if i0 >= 0 and L[i0 + 3:i0 + 4] == ['RB']:
+        eco['br'] = num(L[i0 + 4])
+    i0 = idx('Total cost of modifications')
+    if i0 >= 0:
+        eco['modRp'], eco['modSl'] = num(L[i0 + 1]), num(L[i0 + 2])
+    d['eco'] = {k: v for k, v in eco.items() if v is not None}
     # 辅助系统：Support systems 到 Mobility 之间的每一行
     i, j = idx('Support systems'), idx('Mobility')
     if 0 <= i < j:
@@ -143,22 +159,144 @@ def parse(s):
         mods.append({'cat': cat, 'tiers': tiers})
     if mods:
         d['mods'] = mods
-    # 弹药：Available ammunition 后面的表（名字、类型、六个距离的穿深）
-    ammo = []
-    for i in [k for k, x in enumerate(L) if x == 'Available ammunition']:
-        k = i + 1
-        while k < len(L) and L[k] != '2000 m':
-            k += 1
-        k += 1
-        while k + 7 < len(L):
-            row = L[k:k + 8]
-            if all(num(v) is not None for v in row[2:8]) and num(row[0]) is None:
-                ammo.append({'name': row[0], 'type': row[1], 'pen': [num(v) for v in row[2:8]]})
-                k += 8
-            else:
-                break
+    # 弹药：每件武器一张 <table class="game-unit_belt-list">（炮弹表：名字、类型、六个距离的穿深；机炮 / 机枪是弹链表）。
+    #   每一行的名字按钮上带一张资料卡（data-feature-popover，转义了两层）：弹的全称、口径、弹重、初速、引信、装药、TNT 当量、
+    #   导弹的制导方式 / 射程 / 速度 / 制导时间；里面再套一张穿深表（0° / 30° / 60° × 六个距离；破甲弹是射流穿深、榴弹是高爆穿深）
+    ammo, guns = [], []
+    # 武器按「预设」分页（weapon-preset-N：有的车装了某项改装换一套武器，比如 BMP-1 → BMP-1P）；每件武器一块 game-unit_weapon：
+    #   标题（型号）、备弹、弹链 / 弹匣容量、装填（基础乘员 → 王牌）、射速、俯仰范围，后面跟它的弹药表
+    presets = re.split(r'<div id="weapon-preset-(\d+)"', s)
+    blocks = []
+    if len(presets) > 1:
+        for q in range(1, len(presets), 2):
+            blocks.append((int(presets[q]), presets[q + 1]))
+    else:
+        blocks.append((0, s))
+    for pi, body in blocks:
+        for wb in body.split('<div class="game-unit_weapon">')[1:]:
+            tm = re.search(r'game-unit_weapon-title">(.*?)</span>', wb, flags=re.S)
+            sm = re.search(r'href="/collections/weapon/([^"]*)"', tm.group(1)) if tm else None
+            g = {'preset': pi, 'title': re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', tm.group(1)))).strip() if tm else '?', 'slug': sm.group(1) if sm else None}
+            head = wb.split('<table class="game-unit_belt-list">')[0]
+            hl = [x.replace('\xa0', ' ') for x in text_of(re.sub(r'data-feature-popover="[^"]*"', '', head))]
+            def after(word):
+                return hl[hl.index(word) + 1] if word in hl and hl.index(word) + 1 < len(hl) else None
+            v = after('Ammunition')
+            if v:
+                g['rounds'] = num(v.split()[0])
+            v = after('Belt capacity')
+            if v:
+                g['belt'] = num(v.split()[0])
+            v = after('First-order')
+            if v:
+                g['ready'] = num(v.split()[0])
+            v = after('Fire rate')
+            if v:
+                g['rof'] = num(v.split()[0])
+            v = after('Vertical guidance')
+            if v:
+                mm = re.match(r'(-?[\d.]+) / (-?[\d.]+)', v)
+                if mm:
+                    g['elev'] = [float(mm.group(1)), float(mm.group(2))]
+            mm = re.search(r'([\d.]+) → ([\d.]+) s', ' '.join(hl))
+            if mm:
+                g['reload'] = [float(mm.group(1)), float(mm.group(2))]
+            for f in ('Two-plane stabilizer', 'Vertical stabilizer', 'Horizontal stabilizer', 'Shoulder stop', 'Autoloader'):
+                if f in hl:
+                    g.setdefault('feat', []).append(f)
+            tb = re.search(r'<table class="game-unit_belt-list">(.*?)</table>', wb, flags=re.S)
+            rows = []
+            belts = False
+            if tb:
+                tb = tb.group(1)
+                belts = '>Type<' not in tb.split('</thead>')[0]
+                for tr in re.findall(r'<tr>(.*?)</tr>', tb.split('<tbody>', 1)[1] if '<tbody>' in tb else tb, flags=re.S):
+                    pm = re.search(r'data-feature-popover="([^"]*)"', tr)
+                    cells = [re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'data-feature-popover="[^"]*"', '', c)))).strip()
+                             for c in re.findall(r'<td[^>]*>(.*?)</td>', tr, flags=re.S)]
+                    if not cells:
+                        continue
+                    a = {'name': cells[0]}
+                    nums = [num(c) for c in cells[1:]]
+                    if len(cells) >= 8 and all(v is not None for v in nums[-6:]):
+                        a['pen'] = nums[-6:]
+                        if nums[0] is None:
+                            a['type'] = cells[1]
+                    if pm:
+                        p1 = html.unescape(pm.group(1))
+                        inner = re.search(r'data-bs-content="([^"]*)"', p1)
+                        card = [c.replace('\xa0', ' ') for c in text_of(re.sub(r'data-bs-content="[^"]*"', '', p1))]
+                        if len(card) > 1 and card[1] not in ('Armor penetration (max.)',):
+                            a['full'] = card[1]
+                        kv = {}
+                        for i2 in range(len(card) - 1):
+                            if card[i2] in ('Caliber', 'Projectile Mass', 'Muzzle Velocity', 'Fuze Delay', 'Fuze Sensitivity', 'Explosive Type', 'Explosive Mass',
+                                            'TNT equivalent', 'Guidance', 'Launch range', 'Maximum speed', 'Missile guidance time', 'Armor penetration (max.)',
+                                            'Arming distance', 'Trigger radius', 'Ricochet', 'Maximum overload', 'Aspect', 'Lock range', 'Lock range in rear-aspect',
+                                            'Seeker', 'Guidance time', 'Self-destruction time', 'Fire on the move', 'Speed', 'Range', 'Launch range in all-aspect',
+                                            'Lock range in all-aspect', 'Flight range', 'ECCM', 'Type'):
+                                kv[card[i2]] = card[i2 + 1]
+                        if kv:
+                            a['card'] = kv
+                        a['raw'] = card
+                        fill = [c for c in card if c.startswith('Belt filling:')]
+                        if fill:
+                            a['belt'] = fill[0].split(':', 1)[1].strip().split('/')
+                            a['beltNames'] = {c.split(':', 1)[0].strip(): c.split(':', 1)[1].strip() for c in card if ':' in c and not c.startswith('Belt filling')}
+                        if inner:
+                            it = [c.replace('\xa0', ' ') for c in text_of(html.unescape(inner.group(1)))]
+                            pt = {}
+                            if 'Cumulative jet' in it:
+                                z = it.index('Cumulative jet')
+                                pt['jet'] = [num(v.replace(' mm', '')) for v in it[z + 4:z + 7]]
+                            if 'High-explosive fragmentation' in it:
+                                z = it.index('High-explosive fragmentation')
+                                pt['he'] = num(it[z + 1].replace(' mm', ''))
+                            for z, c in enumerate(it):
+                                if c == '10 m' and z + 3 < len(it):
+                                    pt['ke'] = [[num(v) for v in it[z + q * 4 + 1:z + q * 4 + 4]] for q in range(6)]   # 六个距离 × [0°, 30°, 60°]
+                                    break
+                            a['pt'] = pt
+                    rows.append(a)
+            g['belts'] = bool(belts)
+            g['rows'] = rows
+            guns.append(g)
+            if not belts and pi == 0:
+                ammo.extend(rows)
     if ammo:
         d['ammo'] = ammo
+    if guns:
+        d['guns'] = guns
+    # 原厂 / 满改两套数（历史模式）：页面上同一格里放了四个数，类名 show-char-rb-mod-ref（历史模式、改装全装上）、
+    #   show-char-rb-mod-basic（历史模式、原厂）、show-char-ab-mod-*（街机，不要）。发动机功率、炮塔转速（水平 / 俯仰，基础乘员那一组在前）
+    def two(label, start=0):
+        j = s.find(label, start)
+        if j < 0:
+            return None
+        seg = s[j:j + 900]
+        a = re.search(r'show-char-rb-mod-ref[^>]*>([\d.,]+)<', seg)
+        b = re.search(r'show-char-rb-mod-basic[^>]*>([\d.,]+)<', seg)
+        return [num(a.group(1)), num(b.group(1))] if a and b else None
+    st = {}
+    v = two('<span>Engine power</span>')
+    if v:
+        st['hp'] = v
+    j = s.find('Turret Rotation Speed')
+    if j >= 0:
+        v = two('<span>Horizontal</span>', j)
+        if v:
+            st['trav'] = v
+        v = two('<span>Vertical</span>', j)
+        if v:
+            st['elev'] = v
+    m = re.search(r'Reload</span>\s*<span class="game-unit_chars-info">basic crew → aces</span>\s*</div>\s*<div class="game-unit_chars-subline">\s*<span></span>\s*<span class="game-unit_chars-value">\s*([\d.]+) → ([\d.]+) s', s)
+    if m:
+        st['reload'] = [float(m.group(1)), float(m.group(2))]
+    m = re.search(r'Crew</span>\s*<span class="game-unit_chars-value">\s*(\d+) persons', s)
+    if m:
+        st['crew'] = int(m.group(1))
+    if st:
+        d['stats'] = st
     # 机动：前进 / 倒车速度（历史模式那一列是第二个数）、重量
     i = idx('Max speed')
     if i >= 0:

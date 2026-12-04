@@ -59,7 +59,9 @@ function WtMatch.init(G)
     local R = G.round
     if not R or R.phase ~= "battle" then return 0 end
     if s.free then return 0 end
-    return Config.WtCost(vid, catOf(vid, kind), s.paid)
+    local c0 = Config.WtCost(vid, catOf(vid, kind), s.paid)
+    if (s.airCut or 0) > 0 and isAir(vid, kind) then c0 = math.floor(c0 * (1 - s.airCut) / 10 + 0.5) * 10 end   -- 「空袭」改装：侦察助攻攒的折扣
+    return c0
   end
   -- 能不能出这辆：阵容满了、备用用完了、SP 不够都说一声
   -- 阵容按什么记：科技树出的车（Tech.lua 出车时设 P.wtKey）按科技树的键——借同一型号的两辆算两种；别的按型号
@@ -194,7 +196,7 @@ function WtMatch.init(G)
       if x.alive and x.team and x.team ~= P.team and x.root and (x.cat == "armor" or x.cat == "light") then
         local to = x.root.CFrame.Position - from
         local d = to.Magnitude
-        if d > 4 and d < SC.range then
+        if d > 4 and d < SC.range * ((e.wtFx and e.wtFx.optics) and 1.2 or 1) then   -- 改进型光学设备（12-04）：侦察得远两成（估）
           local dot = to.Unit:Dot(look)
           if dot > bestDot then
             rp.FilterDescendantsInstances = { e.model, P.char }
@@ -211,7 +213,7 @@ function WtMatch.init(G)
       return
     end
     best.wtScoutT = t
-    best.wtScout = { P = P, till = t + SC.time }
+    best.wtScout = { P = P, till = t + SC.time, air = (e.wtFx and e.wtFx.airstrike) or nil }   -- air：侦察的车研究了「空袭」
     if G.spotted and G.spotted[P.team] then G.spotted[P.team][best.id] = t + SC.time end
     G.addScore(P, Config.Score.spot or 15)
     G.msgTeam(P.team, "info", "wt.scouted", P.pl.DisplayName, { k = "veh." .. best.def.id })
@@ -236,6 +238,7 @@ function WtMatch.init(G)
     local e = myVeh(P)
     if not e or not G.round or G.round.phase ~= "battle" then return end
     if e.def.cat == "aa" then G.msg(P.pl, "bad", "wt.artyNo") return end
+    if e.wtFx and e.wtFx.arty == false then G.msg(P.pl, "bad", "wt.artyNeed") return end   -- 12-04 照战雷：炮火支援是一项改装，研究了才能叫
     local d = (Vector3.new(aim.X, 0, aim.Z) - Vector3.new(e.root.Position.X, 0, e.root.Position.Z)).Magnitude
     if d > AR.range then G.msg(P.pl, "bad", "wt.artyFar", math.floor(AR.range / 2.8)) return end
     if not artyReady(P) then G.msg(P.pl, "bad", "wt.artyCd", math.ceil((P.wtArtyT or 0) - now())) return end
@@ -342,6 +345,10 @@ function WtMatch.init(G)
       G.addScore(sc.P, SC.kill)
       sc.P.wtArtyBonus = math.min(2, (sc.P.wtArtyBonus or 0) + 1)
       pushArty(sc.P)
+      if sc.air then   -- 「空袭」（12-04 照战雷）：侦察到的敌人被队友打掉一个，这一局出飞机的点数降一成，最多三成（估：战雷没有公开每次降多少）
+        local s2 = S(sc.P)
+        s2.airCut = math.min(0.3, (s2.airCut or 0) + 0.1)
+      end
       G.msg(sc.P.pl, "good", "wt.scoutKill", { k = "veh." .. (e.def and e.def.id or "") })
     end
     -- 战场奖章（战雷屏幕上方弹出来的那种）：首杀、双杀 / 三杀、坦克狂暴者（不死连杀 5 辆）、复仇者、神射手（1.5 公里外）

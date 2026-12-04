@@ -642,6 +642,13 @@ function AIVeh.init(G)
     local wid = (tgt.kind == "inf") and (mg or main) or (main or mg)
     if not wid then return end
     local w = VD.W[wid]
+    if BAL.GUN[wid] and BAL.aiAmmo then   -- 12-04：每辆车的弹药照战雷那辆车（第一种常是破甲弹）——打车挑穿得最深的炮弹，打人挑榴弹
+      local hard = tgt.kind ~= "inf"
+      local ck = wid .. (hard and "#h" or "#s")
+      e.ai.amPick = e.ai.amPick or {}
+      if e.ai.amPick[ck] == nil then e.ai.amPick[ck] = BAL.aiAmmo(wid, d.id, hard) or false end
+      e.ai.ammo = e.ai.amPick[ck] or nil
+    end
     local base = G.vehBaseOf(e)
     local pos = targetPos(tgt) or tgt.pos
     if d.rws and VD.mgWhich(d, wid) == "rws" then   -- 遥控武器站：机枪塔自己转向目标、M2 自己俯仰，对准了开火（主炮不跟着转）

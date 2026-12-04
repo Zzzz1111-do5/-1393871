@@ -74,15 +74,14 @@ function WtAmmo.init(G)
     local vid = (it and (it.veh or it.base)) or key
     local d = VD.get and VD.get(vid) or VD[vid]
     if not d then return end
-    local fx = (type(nA) == "table") and nA or { ammo = nA }
+    local fx = (type(nA) == "table") and nA or {}
     local groups = {}
     for _, wid0 in ipairs(d.weapons or {}) do
-      local list0 = BAL.GUN[wid0]
       local w0 = VD.W[wid0]
+      -- 12-04：这辆车的这门炮打哪几种弹照战雷那辆车的弹药表，要研究的那几种研究了才配得上（fx.shells；没给 = 不限）
+      local list0 = BAL.GUN[wid0] and BAL.usable(wid0, d.id, fx.shells)
       if list0 and w0 then
-        local nR = fx[(BAL.resKey and BAL.resKey(wid0)) or "ammo"]
-        local n0 = math.max(1, math.min(#list0, (BAL.nUse and BAL.nUse(wid0, nR)) or nR or #list0))   -- 原厂多给的（BMPT 的弹带原厂两种）
-        table.insert(groups, { wid = wid0, list = list0, cap = (w0.mag or 1) + (w0.reserve or 0), n = n0 })
+        table.insert(groups, { wid = wid0, list = list0, cap = (w0.mag or 1) + (w0.reserve or 0), n = #list0 })
       end
     end
     if #groups == 0 then

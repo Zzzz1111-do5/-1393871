@@ -285,7 +285,7 @@ function Kit.init(G)
     local k = kitOf(t)
     local W = k and k.ew and TM.EW[k.ew] or nil
     if W then return W end
-    if t and t.def and t.def.lws then return LWS0 end
+    if t and t.def and t.def.lws and not t.lwsOff then return LWS0 end   -- lwsOff：这辆车的激光告警是改装（LWS/LR），还没研究（Tech.lua applyFx）
     return nil
   end
   G.kitLwsOf = lwsOf   -- 测试用

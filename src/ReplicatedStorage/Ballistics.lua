@@ -202,6 +202,198 @@ B.GUN = {
   ac30x2 = { "b30def", "b30hei", "b30apt", "b30heipd", "b30apds" },
   ataka = { "m120", "m120f" },
 }
+---------------------------------------------------------------- 每辆车自己的弹药（12-04：照战雷那一辆车）
+-- 用户 12-04「每一个坦克的改造都开一个科技树」「机制还原是基础」：每辆车的每门炮打哪几种弹、哪几种原厂就有、哪几种要研究，照战雷那辆车的弹药表
+--   （WtShells.lua：tools/wt/modtrees.py 从战雷官方维基的车型页生成）。上面 B.GUN 是老的「按炮」的表：没有对应战雷车型的、老模式里的车接着用它；
+--   有对应车型的看 B.gunList(wid, 车 id)。弹的初速、名字、弹种照战雷资料卡盖到 B.AMMO 上；表里原来没有的弹按弹种的模板补一份
+--   （阻力系数、对各类目标的伤害倍数战雷没有公开对应的数：估，照同类弹）。
+local WS = require(game:GetService("ReplicatedStorage"):WaitForChild("WtShells"))
+B.WS = WS
+B.GUN0 = table.clone(B.GUN)   -- 手写的那张（tools/wt/dump_ours.lua 导出对照用）
+local VS_KE = { inf = 0.55, light = 1.0, armor = 1.1, fort = 0.8 }
+local VS_HEAT = { inf = 0.9, light = 1.3, armor = 0.9, fort = 1.3 }
+local VS_HE = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.6 }
+-- 战雷写的弹种 → 模板（kind：界面上写的弹种，Lang 的 ammo.t.<kind>）
+local TPL = {
+  APFSDS = { cls = "ap", sub = "fs", kind = "apfsds", k = 3.6e-5, bs = 1200, tr = true, vs = VS_KE, splash = 0.6 },
+  APDS = { cls = "ap", sub = "ds", kind = "apds", k = 7.0e-5, bs = 1000, tr = true, vs = VS_KE, splash = 0.6 },
+  APCR = { cls = "ap", kind = "apcr", k = 1.6e-4, bs = 1000, tr = true, vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.5 },
+  APHE = { cls = "ap", kind = "aphe", k = 1.15e-4, bs = 1000, tr = true, vs = { inf = 0.7, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 1.0 },
+  APHEBC = { cls = "ap", kind = "aphebc", k = 1.1e-4, bs = 1000, tr = true, vs = { inf = 0.7, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 1.0 },
+  APCBC = { cls = "ap", kind = "apcbc", k = 1.1e-4, bs = 1000, tr = true, vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.8 },
+  HEATFS = { cls = "heat", kind = "heatfs", ce = true, k = 1.0e-4, bs = 900, tr = true, vs = VS_HEAT, splash = 1.0 },
+  HEAT = { cls = "heat", kind = "heat", ce = true, k = 1.4e-4, bs = 700, tr = true, vs = VS_HEAT, splash = 1.0 },
+  ["HEAT MP"] = { cls = "mpat", kind = "mpat", ce = true, k = 8.5e-5, bs = 900, tr = true, vs = { inf = 1.0, light = 1.3, armor = 0.85, fort = 1.2, air = 1.4 }, splash = 1.1 },
+  ["HE-OR"] = { cls = "heat", kind = "heor", ce = true, k = 8.5e-5, bs = 900, tr = true, vs = { inf = 1.0, light = 1.3, armor = 0.8, fort = 1.6 }, splash = 1.1 },
+  HE = { cls = "he", kind = "hefrag", k = 1.0e-4, bs = 800, tr = false, vs = VS_HE, splash = 1.6 },
+  ["HE-TF"] = { cls = "he", kind = "hetf", prox = true, k = 1.0e-4, bs = 800, tr = true, vs = { inf = 1.5, light = 1.0, armor = 0.5, fort = 1.4, air = 1.4 }, splash = 1.6 },
+  ["HE-VT"] = { cls = "he", kind = "hevt", prox = true, k = 1.0e-4, bs = 800, tr = true, vs = { inf = 1.5, light = 1.0, armor = 0.5, fort = 1.4, air = 1.4 }, splash = 1.6 },
+  HESH = { cls = "he", hesh = true, kind = "hesh", k = 1.2e-4, bs = 700, tr = true, vs = { inf = 1.2, light = 1.2, armor = 0.9, fort = 1.5 }, splash = 1.3 },
+  Smoke = { cls = "he", smoke = true, kind = "smoke", k = 1.2e-4, bs = 700, tr = false, vs = { inf = 0.05, light = 0.05, armor = 0.02, fort = 0.02 }, splash = 0.3 },
+  VOG = { cls = "he", kind = "hefrag", k = 6.0e-4, bs = 400, tr = false, vs = { inf = 1.3, light = 0.8, armor = 0.2, fort = 0.8 }, splash = 0.8 },
+  ATGM = { cls = "atgm", kind = "atgm", k = 0, bs = 1500, ce = true, turn = 2.0, vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
+  ["ATGM (tandem)"] = { cls = "atgm", kind = "atgmt", k = 0, bs = 1500, ce = true, turn = 2.0, vs = { inf = 0.8, light = 1.3, armor = 1.0, fort = 1.2 }, splash = 1.0 },
+  ["ATGM-HE"] = { cls = "atgm", kind = "atgmhe", k = 0, bs = 1500, hef = true, turn = 2.0, vs = { inf = 2.0, light = 1.4, armor = 0.45, fort = 2.2 }, splash = 4.5 },
+  ["ATGM-VT"] = { cls = "atgm", kind = "atgmvt", k = 0, bs = 1500, prox = true, turn = 2.0, vs = { inf = 1.8, light = 1.3, armor = 0.4, fort = 1.8, air = 1.6 }, splash = 3.2 },
+  SAM = { cls = "atgm", kind = "sam", k = 0, bs = 1500, turn = 3.0, vs = { inf = 1.0, light = 1.2, armor = 0.4, fort = 0.8, air = 1.6 }, splash = 1.6 },
+}
+-- 弹带里的一发（战雷只给缩写）：rc 0 穿甲 / 穿甲燃烧、1 榴弹、2 脱壳穿甲、3 尾翼稳定脱壳穿甲；阻力系数按口径估（小口径掉速快）
+local function beltRound(r)
+  local small = (r.cal or 30) <= 25
+  if r.rc == 1 then
+    return { cls = "he", kind = "hefrag", k = small and 3.6e-4 or 3.0e-4, bs = 900, tr = string.find(r.ty or "", "T", 1, true) ~= nil,
+      prox = (string.find(r.ty or "", "TF", 1, true) or string.find(r.ty or "", "VT", 1, true) or r.ty == "AHEAD") and true or nil,
+      vs = { inf = 1.4, light = 1.0, armor = 0.3, air = 1.3, fort = 1.2 }, splash = 1.2 }
+  elseif r.rc == 2 then
+    return { cls = "ap", sub = "ds", kind = "apds", k = 6.5e-5, bs = 1200, tr = true, vs = { inf = 0.5, light = 1.1, armor = 1.15, fort = 0.7 }, splash = 0.25 }
+  elseif r.rc == 3 then
+    return { cls = "ap", sub = "fs", kind = "apfsds", k = 5.0e-5, bs = 1200, tr = true, vs = { inf = 0.5, light = 1.1, armor = 1.2, fort = 0.7 }, splash = 0.25 }
+  end
+  return { cls = "ap", kind = "ap", k = small and 3.2e-4 or 2.7e-4, bs = 1000, tr = true, vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.8 }, splash = 0.3 }
+end
+-- 界面上的短名（车里面板、瞄准镜角上那几个字）：按哪国的弹
+local function symOf(n, kind)
+  local east = string.match(n, "^[39]") or string.match(n, "^BR%-") or string.match(n, "^OF%-") or string.match(n, "^O%-") or string.match(n, "^[PO]G%-")
+    or string.match(n, "^D[TY]") or string.match(n, "^GP") or string.match(n, "^HJ") or string.match(n, "^Type [1567]")
+  local ke = kind == "apfsds" or kind == "apds" or kind == "apcr" or kind == "aphe" or kind == "aphebc" or kind == "apcbc" or kind == "ap"
+  local heat = kind == "heatfs" or kind == "heat" or kind == "mpat" or kind == "heor"
+  if kind == "atgm" or kind == "atgmt" or kind == "atgmhe" or kind == "atgmvt" then return east and "导弹" or "ATGM" end
+  if kind == "smoke" then return east and "烟幕" or "SMOKE" end
+  if kind == "hesh" then return "HESH" end
+  if east then return ke and "穿甲" or (heat and "破甲" or "榴弹") end
+  if string.match(n, "^DM") then return ke and "KE" or (heat and "MZ" or "HE") end
+  if kind == "mpat" then return "MPAT" end
+  if ke then return (kind == "apfsds" or kind == "apds") and "SABOT" or "AP" end
+  return heat and "HEAT" or "HE"
+end
+for key, r in pairs(WS.A) do
+  local a = B.AMMO[key]
+  if r.belt then
+    if not a then   -- 弹带：初速、阻力照带里第一发（火控按它算超高角）
+      local f = WS.A[r.belt[1]]
+      local fr = f and beltRound(f) or {}
+      B.AMMO[key] = { cls = "belt", name = r.n, belt = r.belt, v0 = (f and f.v) or 1000, k = fr.k or 3.0e-4, bs = fr.bs or 1000, tr = true, wt = r }
+    end
+  elseif r.est then
+    if not a then
+      local t = beltRound(r)
+      t.name, t.sym, t.v0, t.wt = r.ty, r.ty, r.v or 1000, r
+      B.AMMO[key] = t
+    end
+  else
+    local T = TPL[r.ty]
+    if a then   -- 原来就有的弹：名字、初速、弹种照战雷；别的（阻力、伤害倍数、面板上的短名）不动
+      a.name = r.n
+      if r.v then a.v0 = r.v
+      elseif a.cls == "atgm" and r.spd then
+        a.v0 = r.spd
+        if r.rng then a.range = r.rng * 1000 end
+      end
+      if T then a.kind = a.kind or ((a.cls == "mpat" or a.cls == "can") and a.cls or T.kind) end
+      a.wt = r
+    elseif T then
+      local t = table.clone(T)
+      t.vs = table.clone(T.vs)
+      t.name = r.n
+      t.sym = symOf(r.n, T.kind)
+      t.v0 = r.v or r.spd or 300
+      if T.cls == "atgm" then
+        t.range = (r.rng or 4) * 1000
+        t.beam = (r.gd == "Beam riding") or nil
+        t.sym = symOf(r.n, "atgm")
+      end
+      if T.cls == "he" and not T.smoke and r.cal then   -- 榴弹的爆炸半径倍数按口径（估：同原来手写的几发）
+        t.splash = (r.cal >= 150 and 1.8) or (r.cal >= 120 and 1.6) or (r.cal >= 100 and 1.5) or (r.cal >= 85 and 1.4) or (r.cal >= 70 and 1.2) or T.splash
+        if T.kind == "hesh" then t.splash = 1.3 end
+      end
+      t.wt = r
+      B.AMMO[key] = t
+    end
+  end
+end
+-- 每门炮「这门炮可能打的所有弹」（各辆车的并起来，接在老表后面）：B.ammo(wid, key) 认弹用；哪辆车能打哪几种、顺序看 B.gunList
+for _, guns in pairs(WS.V) do
+  for wid, list in pairs(guns) do
+    local g = B.GUN[wid]
+    if not g then
+      g = {}
+      B.GUN[wid] = g
+    end
+    for _, k in ipairs(list) do
+      if not table.find(g, k) then table.insert(g, k) end
+    end
+  end
+end
+-- 这辆车的这门炮打哪几种弹（战雷那辆车的顺序，第一种是默认）；没有对应车型的照老表
+function B.gunList(wid, vid)
+  local v = vid and WS.V[vid]
+  return (v and v[wid]) or B.GUN[wid]
+end
+-- 这种弹在这辆车上要不要研究（返回改装 id；原厂就有的 nil）
+function B.needMod(vid, key)
+  local n = vid and WS.NEED[vid]
+  return n and n[key] or nil
+end
+-- 研究过的弹：got 是表 { [弹] = true }，或者车上属性里那串「弹,弹,弹」（"*" = 全都有：试驾、电脑车），nil = 不限
+local gotCache = {}
+function B.gotSet(got)
+  if type(got) ~= "string" then return got end
+  local c = gotCache[got]
+  if not c then
+    c = {}
+    for k in string.gmatch(got, "[^,]+") do c[k] = true end
+    gotCache[got] = c
+  end
+  return c
+end
+-- 这辆车的这门炮现在能打的弹（原厂的 + 研究了的），顺序照 B.gunList
+function B.usable(wid, vid, got)
+  local list = B.gunList(wid, vid)
+  if not list then return nil end
+  local need = vid and WS.NEED[vid]
+  got = B.gotSet(got)
+  if not need or got == nil or got["*"] then return list end
+  local out = {}
+  for _, k in ipairs(list) do
+    if not need[k] or got[k] then table.insert(out, k) end
+  end
+  if #out == 0 then out[1] = list[1] end
+  return out
+end
+function B.canUse(wid, vid, got, key)
+  local need = vid and WS.NEED[vid]
+  got = B.gotSet(got)
+  if not need or not need[key] or got == nil or got["*"] then return true end
+  return got[key] == true
+end
+-- 这辆车这门炮的默认弹（现在能打的第一种）
+function B.default(wid, vid, got)
+  local u = B.usable(wid, vid, got)
+  return u and u[1] or nil
+end
+-- 电脑开的车打什么：对装甲目标挑穿得最深的炮弹（不挑导弹、烟幕弹），别的目标照默认
+function B.aiAmmo(wid, vid, hard)
+  local list = B.gunList(wid, vid)
+  if not list then return nil end
+  if not hard then
+    for _, k in ipairs(list) do
+      local a = B.AMMO[k]
+      if a and (a.cls == "he" or a.cls == "belt") and not a.smoke then return k end
+    end
+  end
+  local best, bp = list[1], -1
+  for _, k in ipairs(list) do
+    local a = B.AMMO[k]
+    local r = a and a.wt
+    if a and a.cls ~= "atgm" and not a.smoke and r then
+      local p = (r.jet and r.jet[1]) or (r.tab and r.tab[4]) or 0
+      if a.cls == "he" then p = r.he or 0 end
+      if p > bp then best, bp = k, p end
+    end
+  end
+  return best
+end
+
 -- 原厂比「第一种」多给几种（战雷 BMPT 的弹带：默认、HEI 两条原厂就有）：能打前 nA + FREE 种
 B.FREE = { ac30x2 = 1 }
 -- 这门炮解锁弹种看哪一项研究（WtMods 效果表的键；没写的看 ammo「第二种弹 / 第三种弹」）：
@@ -284,6 +476,7 @@ local HEAT_FS = { heat125 = true, bk31 = true, bk18m = true, bk5m = true }   -- 
 function B.kindOf(k)
   local a = (type(k) == "table") and k or B.AMMO[k]
   if type(a) ~= "table" then return nil end
+  if a.kind then return a.kind end   -- 照战雷弹药表盖过的弹：弹种写明了
   local c, n = a.cls, a.name or ""
   if c == "jet" or c == "atgm" or c == "can" or c == "mpat" or c == "hesh" or c == "belt" then return c end
   if c == "he" then return "hefrag" end

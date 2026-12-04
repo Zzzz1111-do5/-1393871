@@ -777,15 +777,13 @@ function Armor.init(G)
       -- 坦克炮（Ballistics.lua 认得的炮）：按客户端选的弹种（msg.am，这门炮能打的才认）用真实初速、重力、空气阻力，带曳光
       -- 科技树改装：没研究的弹种不认（原厂只有第一种；Tech.lua 写的 e.wtFx.ammo = 能打前几种）
       local am = type(msg) == "table" and msg.am or nil
-      local nA = e.wtFx and e.wtFx.ammo
-      local nU = BAL.nUse(wid, nA)
-      if nU and am then
-        local list = BAL.GUN[wid]
-        local i = list and table.find(list, am)
-        if i and i > nU then am = list[1] end
+      if BAL.GUN[wid] then   -- 12-04：这辆车的弹药表、研究过的弹照战雷那辆车（Ballistics.gunList / canUse）；不认的、没研究的换成默认那种
+        local vid, got0 = e.def.id, G.wtGot and G.wtGot(e) or nil
+        local list = BAL.gunList(wid, vid)
+        if not (am and table.find(list, am) and BAL.canUse(wid, vid, got0, am)) then am = BAL.default(wid, vid, got0) end
       end
       if G.wtAmmoTake then   -- ④ 配弹：这种弹打光了换还有的那一种；一发都没了就不打
-        local got = G.wtAmmoTake(e, wid, am, nA)
+        local got = G.wtAmmoTake(e, wid, am)
         if got == false then return end
         am = got
       end
@@ -870,11 +868,10 @@ function Armor.init(G)
       -- 几种导弹（Ballistics.GUN[wid]：BMPT 的 9M120-1 / 9M120-1F）：客户端选的那种（研究过的才认）
       local ww = w
       if BAL.GUN[wid] then
-        local list = BAL.GUN[wid]
+        local vid, got0 = e.def.id, G.wtGot and G.wtGot(e) or nil
+        local list = BAL.gunList(wid, vid)
         local am = type(msg) == "table" and msg.am or nil
-        local i = am and table.find(list, am)
-        local nU = BAL.nUse(wid, e.wtFx and e.wtFx[BAL.resKey(wid)])   -- 「攻击-T」看自己那项研究（9M120-1F）
-        if not i or (nU and i > nU) then am = list[1] end
+        if not (am and table.find(list, am) and BAL.canUse(wid, vid, got0, am)) then am = BAL.default(wid, vid, got0) end   -- 没研究的那种导弹不认
         if G.wtAmmoTake then   -- 机库配的几发串联、几发温压：这种打光了换还有的那种
           local got = G.wtAmmoTake(e, wid, am)
           if got == false then return end
@@ -991,7 +988,7 @@ function Armor.init(G)
   local ESS = { dur = 10, gap = 0.45, cd = 45, r = 9, life = 30 }
   local function ess(P, e)
     local t = now()
-    if e.locked or not e.def.ess or t < (e.essCd or 0) then return end
+    if e.locked or not e.def.ess or e.essOff or t < (e.essCd or 0) then return end   -- essOff：发动机烟幕是改装，还没研究（Tech.lua applyFx）
     e.essUntil, e.essCd, e.essNext = t + ESS.dur, t + ESS.cd, t
     e.model:SetAttribute("EssCd", workspace:GetServerTimeNow() + ESS.cd)   -- 客户端弹药栏那一格按服务器时间倒数
     if P then G.msg(P.pl, "good", "veh.essOn") end

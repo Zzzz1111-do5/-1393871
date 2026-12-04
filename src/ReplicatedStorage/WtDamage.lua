@@ -429,6 +429,77 @@ W.KIND = {
   -- 11-29：反坦克导弹（kind = "atgm"）原来没有这一行——没写表项的导弹落到 gun（8 毫米）；兜底按单装药破甲 600 毫米
   atgm = { p0 = 600, t = "ce", spall = 20, n = 12, core = 2.2, tnt = 2.4 },
 }
+
+---------------------------------------------------------------- 战雷弹药表里的弹（12-04：每辆车的弹药照战雷那一辆，Ballistics.WS = WtShells.lua）
+-- 穿深照战雷资料卡：动能弹六个距离的表（tab）、破甲弹 / 导弹的射流穿深、榴弹的高爆穿深；装药的 TNT 当量照资料卡。
+-- 战雷没有公开对应的数、照同类弹估的：破片锥半角 spall、破片数 n、弹芯 / 射流往里钻多远 core、爆炸倍数 blast。
+-- 上面手写的同名弹：穿深、当量、串联换成战雷的数，破片那几项不动。
+do
+  local ok, WS = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("WtShells")) end)
+  if ok and type(WS) == "table" then
+    local function tpl(r)
+      local ty, cal = r.ty or "", r.cal or 100
+      local big = cal >= 120
+      if r.est then   -- 弹带里的一发
+        if r.rc == 1 then return { t = "he", spall = 22, n = 6, core = 0, blast = (cal >= 35 and 1.2) or 1.0 } end
+        if r.rc == 2 then return { t = "ke", spall = 12, n = 3, core = 1.0, sub = "ac" } end
+        if r.rc == 3 then return { t = "ke", spall = 12, n = 3, core = 1.2, sub = "ac" } end
+        return { t = "ke", spall = 14, n = 4, core = 1.0, sub = "ac" }
+      end
+      if ty == "APFSDS" then return { t = "ke", spall = 16, n = big and 16 or 14, core = (cal >= 120 and 3.1) or 2.9, sub = "fs" } end
+      if ty == "APDS" then return { t = "ke", spall = 14, n = 12, core = 2.6, sub = "ds" } end
+      if ty == "APCR" then return { t = "ke", spall = 12, n = 8, core = 1.6, sub = "ap" } end
+      if ty == "APHE" or ty == "APHEBC" or ty == "APCBC" then return { t = "ke", spall = 24, n = 16, core = 2.4, sub = "aphe" } end
+      if ty == "HEATFS" or ty == "HEAT" then return { t = "ce", spall = 20, n = big and 12 or 10, core = big and 2.2 or 2.0 } end
+      if ty == "HEAT MP" or ty == "HE-OR" then return { t = "ce", spall = 22, n = 12, core = 2.0 } end
+      if ty == "HESH" then return { t = "hesh", spall = 22, n = 14, core = 0 } end
+      if ty == "Smoke" then return { t = "he", spall = 0, n = 0, core = 0, blast = 0.2 } end
+      if ty == "ATGM" then return { t = "ce", spall = 20, n = 12, core = 2.2 } end
+      if ty == "ATGM (tandem)" then return { t = "ce", spall = 20, n = 14, core = 2.6, tandem = true } end
+      if ty == "ATGM-HE" or ty == "ATGM-VT" then return { t = "he", spall = 50, n = 26, core = 0, blast = 4.0 } end
+      if ty == "SAM" then return { t = "he", spall = 30, n = 6, core = 0, blast = 1.6 } end
+      if ty == "VOG" then return { t = "he", spall = 24, n = 7, core = 0, blast = 1.2 } end
+      -- 榴弹（HE / HE-TF / HE-VT）：爆炸倍数按口径
+      return { t = "he", spall = (cal >= 100 and 40) or 35, n = (cal >= 120 and 20) or (cal >= 100 and 18) or 16, core = 0,
+        blast = (cal >= 150 and 2.6) or (cal >= 120 and 2.4) or (cal >= 100 and 2.2) or (cal >= 85 and 2.0) or 1.6 }
+    end
+    for key, r in pairs(WS.A) do
+      if not r.belt then
+        local a = W.AMMO[key]
+        local T = tpl(r)
+        if not a then
+          a = T
+          W.AMMO[key] = a
+        end
+        a.sub = a.sub or T.sub   -- 弹种写明（原来按「每公里掉多少」推脱壳穿甲弹：换成穿深表以后没有那个数了）
+        if a.t == "ke" then
+          if r.tab then a.tab, a.p0, a.fall = r.tab, r.tab[1], nil end
+        elseif a.t == "ce" then
+          if r.jet then a.p0 = r.jet[1] end
+          a.tandem = (r.ty == "ATGM (tandem)") or a.tandem or nil
+        elseif a.t == "hesh" then
+          if r.tab then a.p0 = r.tab[1] end
+        else
+          if r.he then a.p0 = r.he end
+        end
+        if r.tnt then a.tnt = r.tnt end
+        a.p0 = a.p0 or 1
+        a.wt = r
+      end
+    end
+    -- 弹带本身（配弹、资料卡显示穿深用）：带里穿得最深的那一发
+    for key, r in pairs(WS.A) do
+      if r.belt and not W.AMMO[key] then
+        local best
+        for _, k in ipairs(r.belt) do
+          local a = W.AMMO[k]
+          if a and (not best or (a.t == "ke" and (best.t ~= "ke" or a.p0 > best.p0))) then best = a end
+        end
+        W.AMMO[key] = best
+      end
+    end
+  end
+end
 -- 按武器号给的装药（公斤 TNT 当量；12-01 超压用）：炸弹、空地导弹、火箭弹、炮兵、舰炮、高炮、航炮（这些武器表有 id，但没有自己的穿深表项，
 --   落到上面按种类的那一行）；比按种类的、W.AMMO / W.WPN 里写的都先查。来源：
 --   · 战雷维基各炸弹页：Mk 82 AIR 117.59、Mk 84 578.61（同一个弹体的制导炸弹照用）；OFAB-250sv 装药 97 公斤
@@ -475,10 +546,25 @@ function W.ammoOf(w)
   return (w.ammo and W.AMMO[w.ammo]) or (w.id and W.WPN[w.id]) or (w.base and w.base.id and W.WPN[w.base.id])
     or W.WPN[widOf(w) or ""] or W.WPN[widOf(w.base) or ""] or W.KIND[w.kind] or W.KIND.gun
 end
+-- tab：战雷资料卡上六个距离的穿深（10 / 100 / 500 / 1000 / 1500 / 2000 米，垂直）——中间线性插，2000 米以外照最后一段接着掉（不小于 0）
+local TABD = { 10, 100, 500, 1000, 1500, 2000 }
+W.TABD = TABD
+function W.tabAt(tab, distM)
+  local d = distM or 10
+  if d <= TABD[1] then return tab[1] end
+  for i = 2, 6 do
+    if d <= TABD[i] then
+      return tab[i - 1] + (tab[i] - tab[i - 1]) * (d - TABD[i - 1]) / (TABD[i] - TABD[i - 1])
+    end
+  end
+  return math.max(0, tab[6] + (tab[6] - tab[5]) * (d - 2000) / 500)
+end
 function W.pen(w, distM)
   local a = W.ammoOf(w)
   local p = a.p0
-  if a.fall and distM then p = math.max(a.p0 * (a.lo or 0.4), a.p0 - a.fall * distM / 1000) end
+  if a.tab then
+    if distM then p = W.tabAt(a.tab, distM) end
+  elseif a.fall and distM then p = math.max(a.p0 * (a.lo or 0.4), a.p0 - a.fall * distM / 1000) end
   return p, a
 end
 

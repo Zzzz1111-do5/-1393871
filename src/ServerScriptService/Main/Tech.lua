@@ -353,9 +353,12 @@ function Tech.init(G)
     for k, m in pairs(type(src.mods) == "table" and src.mods or {}) do   -- 改装：只留认得的车、认得的改装
       local it = TT.byKey[k]
       if it and type(m) == "table" then
-        local o = { done = {}, rp = 0 }
-        for mk, v in pairs(type(m.done) == "table" and m.done or {}) do if v == true and WM.get(it, mk) then o.done[mk] = true end end
-        if type(m.cur) == "string" and WM.canResearch(it, o.done, m.cur) then o.cur = m.cur end
+        local o = { done = {}, res = {}, rp = 0 }
+        -- 12-04：地面车的改装换成照战雷每辆车各自的一棵树——老存档里那套通用的十几项对到现在这辆车的对应项（WtMods.migrate），对不上的不要
+        local old = WM.migrate(it, type(m.done) == "table" and m.done or {})
+        for mk, v in pairs(old) do if v == true and WM.get(it, mk) then o.done[mk] = true end end
+        for mk, v in pairs(type(m.res) == "table" and m.res or {}) do if v == true and WM.get(it, mk) and not o.done[mk] then o.res[mk] = true end end
+        if type(m.cur) == "string" and WM.canResearch(it, o.done, m.cur, o.res) then o.cur = m.cur end
         if type(m.rp) == "number" and m.rp > 0 then o.rp = math.floor(m.rp) end
         t.mods[k] = o
       end
@@ -405,9 +408,10 @@ function Tech.init(G)
     t.mods = t.mods or {}
     local m = t.mods[key]
     if not m then
-      m = { done = {}, rp = 0 }
+      m = { done = {}, res = {}, rp = 0 }
       t.mods[key] = m
     end
+    m.res = m.res or {}
     return m
   end
   local function addModRp(P, key, n)
@@ -417,7 +421,7 @@ function Tech.init(G)
     local m = modsOf(t, key)
     local used = 0
     for _ = 1, 20 do
-      if not (m.cur and WM.canResearch(it, m.done, m.cur)) then m.cur = WM.nextKey(it, m.done) m.rp = 0 end
+      if not (m.cur and WM.canResearch(it, m.done, m.cur, m.res)) then m.cur = WM.nextKey(it, m.done, m.res) m.rp = 0 end
       if not m.cur or n <= 0 then break end
       local need = WM.cost(it, WM.get(it, m.cur)) - (m.rp or 0)
       if n < need then
@@ -427,9 +431,15 @@ function Tech.init(G)
       else
         n -= need
         used += need
-        m.done[m.cur] = true
         local mm = WM.get(it, m.cur)
-        if P.pl and mm then G.msg(P.pl, "good", "tree.modDone", it.name, mm.zh) end
+        -- 战雷：研究完还要用银狮买下才装上（地面车照战雷那辆车的改装表：WtMods.price > 0）；不要钱的（飞机那套通用改装）直接装上
+        if mm and WM.price(it, mm) > 0 then
+          m.res[m.cur] = true
+          if P.pl then G.msg(P.pl, "good", "tree.modRes", it.name, mm.zh) end
+        else
+          m.done[m.cur] = true
+          if P.pl and mm then G.msg(P.pl, "good", "tree.modDone", it.name, mm.zh) end
+        end
         P.treeModFin = P.treeModFin or {}   -- 结算页（t.last）写这一局研究完了哪几项
         P.treeModFin[key] = P.treeModFin[key] or {}
         table.insert(P.treeModFin[key], m.cur)
@@ -444,11 +454,33 @@ function Tech.init(G)
     local it = type(key) == "string" and TT.byKey[key]
     if not t or not it or type(mk) ~= "string" or not TT.owned(t, key) then return end
     local m = modsOf(t, key)
-    if not WM.canResearch(it, m.done, mk) then G.msg(P.pl, "bad", "tree.modLocked") return end
+    if not WM.canResearch(it, m.done, mk, m.res) then G.msg(P.pl, "bad", "tree.modLocked") return end
     if m.cur ~= mk then m.cur, m.rp = mk, 0 end
     publish(P)
     save(P)
   end
+  -- 买下研究完了的改装（战雷：研究完用银狮买）：金币够就装上
+  G.ACT.treeModBuy = function(P, key, mk)
+    local t = T(P)
+    local it = type(key) == "string" and TT.byKey[key]
+    if not t or not it or type(mk) ~= "string" or not TT.owned(t, key) then return end
+    local m = modsOf(t, key)
+    local mm = WM.get(it, mk)
+    if not mm or m.done[mk] or not m.res[mk] then return end
+    local price = WM.price(it, mm)
+    local E = Config.Economy or {}
+    if price > 0 and not E.infinite then
+      local d = P.data
+      if (d.coins or 0) < price then G.msg(P.pl, "bad", "eco.poor", price - (d.coins or 0)) return end
+      if G.addCoins then G.addCoins(P, -price) else d.coins -= price end
+    end
+    m.res[mk] = nil
+    m.done[mk] = true
+    G.msg(P.pl, "good", "tree.modDone", it.name, mm.zh)
+    publish(P)
+    save(P)
+  end
+  G.treeModsOf = modsOf   -- 测试用
   -- 乘员：这辆车在阵容第几位，用那一位的乘员
   local function crewOf(t, nat, slot)
     t.crew = t.crew or {}
@@ -803,8 +835,12 @@ function Tech.init(G)
     return true
   end
 
-  -- 改装（WtMods）、乘员（WtCrew）的效果写到车上——机动、炮塔按倍率（客户端 Drive / Fly 乘）；零件、灭火器、工具箱给 Wt.lua 查；
-  --   烟幕弹、热焰弹没研究就没有；弹种只认前 ModAmmo 种；飞机血量按倍率；装填、乘员血量按乘员技能
+  -- 改装（WtMods）、乘员（WtCrew）的效果写到车上——机动、炮塔按倍率（客户端 Drive / Fly 乘）；修车 / 灭火给 Wt.lua 查；
+  --   飞机：推力、血量按倍率，热焰弹没研究就没有。
+  --   地面车（12-04 照战雷那辆车的改装表，WtMods.fx）：原厂的功率 / 炮塔转速 / 俯仰速度比资料卡低，装满回到 1；
+  --     烟幕弹、发动机烟幕、夜视 / 热像、激光测距、激光告警、炮火支援、乘员补充——在这辆车的改装表里的，研究了才有；
+  --     弹：研究了哪几种（ModShells「弹,弹」，客户端 Drive / WtTank 按它列能换的弹；服务器 Armor.lua 按 e.wtFx.shells 认）；
+  --     防护套件：装甲加在这辆车自己的那份装甲表上（e.wtArmor，WtDamage.armor 认）；装填、乘员血量按乘员技能
   local function applyFx(e, air, fx, cf)
     if not fx then return end
     cf = cf or WC.fx({})
@@ -828,13 +864,34 @@ function Tech.init(G)
       m:SetAttribute("ModAcc", fx.accel * cf.drive)
       m:SetAttribute("ModTurn", fx.turn * cf.drive)
       m:SetAttribute("ModTrav", fx.trav * cf.trav)
-      m:SetAttribute("ModAmmo", fx.ammo)
-      m:SetAttribute("ModAtgm", fx.atgm)   -- BMPT「攻击-T」能打前几种（WtMods.EXTRA：9M120-1F 单独研究）
-      m:SetAttribute("FcsGen", fx.gen)   -- 火控（WtMods.FCS）：原厂是哪一代、升级了几级——客户端 Drive.lua 开镜瞄准按它
+      m:SetAttribute("ModElev", fx.elev)
+      m:SetAttribute("ModBrake", fx.brake)
+      m:SetAttribute("ModDisp", fx.disp)
+      m:SetAttribute("ModSusp", fx.susp and 1 or 0)
+      m:SetAttribute("ModNvd", fx.nvd)
+      m:SetAttribute("ModLrf", fx.lrf and 1 or 0)
+      m:SetAttribute("ModArty", fx.arty and 1 or 0)
+      m:SetAttribute("ModEss", fx.ess and 1 or 0)
+      m:SetAttribute("ModSmoke", fx.smoke and 1 or 0)
+      m:SetAttribute("ExtN", fx.extN)
+      if fx.shells then   -- 研究了的弹（没有这张表的：飞机那套 / 没有改装表的车，不写 = 不限）
+        local ks = {}
+        for k in pairs(fx.shells) do table.insert(ks, k) end
+        table.sort(ks)
+        m:SetAttribute("ModShells", table.concat(ks, ","))
+      end
+      m:SetAttribute("FcsGen", fx.gen)   -- 火控（WtMods.FCS）：是哪一代——客户端 Drive.lua 开镜瞄准按它（没研究激光测距的按光学算）
       m:SetAttribute("ModFcs", fx.gen and fx.fcs or nil)
       m:SetAttribute("CrewRel", cf.rel)   -- 装填（服务器 Armor.lua、客户端 Drive.lua 都乘）
       e.crewRel = cf.rel
       if not fx.smoke then e.smokeLeft = 0 end
+      if not fx.ess then e.essOff = true end
+      if fx.lws == false and e.def and e.def.lws then   -- 激光告警要研究（LWS/LR）：没研究的不响
+        e.lwsOff = true
+        m:SetAttribute("LwsOff", true)
+      end
+      e.extLeft = fx.extN   -- 灭火器几次（Wt.lua wtExt）
+      if G.wtKitArmor then G.wtKitArmor(e, fx.kits) end   -- 防护套件（Wt.lua）
       if e.wt and cf.vital ~= 1 then   -- 耐力：车里每个乘员的血（Wt.lua）
         for _, c in ipairs(e.wt.crew or {}) do
           c.max = c.max * cf.vital

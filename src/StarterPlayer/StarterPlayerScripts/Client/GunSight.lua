@@ -579,7 +579,7 @@ function GunSight.new(G, sightFrame, gui)
     if sig ~= cur.sig then
       cur.sig = sig
       if fam.ladder and info.am then info.ladder = SD.ladder(BAL, info.am, R0, fam.unit) end
-      if fam.top and info.wid then info.top = SD.topScales(BAL, info.wid, key, R0) end
+      if fam.top and info.wid then info.top = SD.topScales(BAL, info.wid, key, R0, G.driveAmmoList and G.driveAmmoList() or nil) end
       drawReticle(fam, P, info)
       o.lastLadder, o.lastTop = info.ladder, info.top
     end

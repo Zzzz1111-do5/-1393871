@@ -202,7 +202,8 @@ function WtTank.init(G)
     if me.Character then table.insert(ex, me.Character) end
     if G.viewFolder then table.insert(ex, G.viewFolder) end
     rayP.FilterDescendantsInstances = ex
-    wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] or {})[1], I.wid, I.w and I.w.kind   -- 还没换过弹种：这门炮的默认弹
+    wq.ammo, wq.id, wq.kind = I.am or (BAL.GUN[I.wid or ""] and BAL.default(I.wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells"))) or nil,
+      I.wid, I.w and I.w.kind   -- 还没换过弹种：这辆车这门炮的默认弹
     local _, a0 = W.pen(wq, 0)
     local res = G.rayThrough(I.o, dir.Unit * (dir.Magnitude + 6), rayP, ex, a0.t, W.subOf(a0), hp)
     local H = (type(res) == "table") and res.plate or nil   -- 打到地形 / 别的东西是原生的 RaycastResult：取 .plate 会报错（原来每帧报、被 pcall 吞了）
@@ -364,7 +365,11 @@ function WtTank.init(G)
     local kd = BAL.kindOf and BAL.kindOf(k)
     local ty = kd and T("ammo.t." .. kd) or ""
     local tag = kd and T("ammo.s." .. kd) or ((a and a.sym) or "")
-    if a and a.cls == "belt" then return T("belt." .. k), ty, tag end   -- 弹带（BMPT 的 2A42）：按语言写弹带名
+    if a and a.cls == "belt" then   -- 弹带：BMPT 的 2A42 那几条按语言写了全名；别的（12-04 照战雷每辆车的弹带）用战雷的叫法，「Default」按语言写
+      local nm = T("belt." .. k)
+      if nm == nil or nm == "" or nm == "belt." .. k then nm = (a.name == "Default") and T("belt.def") or (a.name or k) end
+      return nm, ty, tag
+    end
     if a and a.cls == "jet" then   -- 游戏里的「金属射流弹」：按口径叫
       local cal = string.match(k, "%d+") or ""
       return T("wtt.jet", cal), ty, tag
@@ -557,13 +562,13 @@ function WtTank.init(G)
   local lastBuild = {}   -- 上一帧的（车型、研究到第几种、AmL 字串）：都没变就直接用排好的格子（不每帧拼键、排序）
   local function buildSlots(d, st)
     local em = st and st.em
-    local nAm = em and em:GetAttribute("ModAmmo")
+    local nAm = em and em:GetAttribute("ModShells")   -- 研究过的弹（「弹,弹,弹」；没有 = 不限）
     local aml = em and em:GetAttribute("AmL")
     local fnTag = tostring(G.aaFcsActive ~= nil and G.aaFcsActive() == true) .. tostring(em and em:GetAttribute("Plow") ~= nil)
       .. tostring(G.aaRadarPower ~= nil and G.aaRadarPower() ~= nil)
+      .. tostring(em and em:GetAttribute("ModSmoke")) .. tostring(em and em:GetAttribute("ModEss")) .. tostring(em and em:GetAttribute("ModArty"))
     if lastBuild.d == d and lastBuild.nAm == nAm and lastBuild.aml == aml and lastBuild.em == em and lastBuild.fn == fnTag and slotKey then return slotDef end
     lastBuild.d, lastBuild.nAm, lastBuild.aml, lastBuild.em, lastBuild.fn = d, nAm, aml, em, fnTag
-    nAm = (type(nAm) == "number") and math.max(1, nAm) or nil
     local car = carriedOf(em)
     local carKeys = {}
     for k in pairs(car or {}) do table.insert(carKeys, k) end
@@ -577,20 +582,14 @@ function WtTank.init(G)
     slotDef = {}
     for wi, wid in ipairs(d.weapons or {}) do
       local w = VD.W[wid]
-      local list = BAL.GUN[wid]
+      local list = BAL.GUN[wid] and BAL.usable(wid, d.id, nAm)   -- 这辆车的这门炮现在能打的弹（照战雷那辆车的弹药表 + 研究了的）
       if list then
-        local nR = nAm
-        if BAL.resKey and BAL.resKey(wid) ~= "ammo" then   -- 这件武器看自己那项研究（BMPT「攻击-T」：ModAtgm）
-          local v = em and em:GetAttribute(BAL.RESATTR[BAL.resKey(wid)])
-          nR = (type(v) == "number") and math.max(1, v) or nil
-        end
-        local nU = BAL.nUse and BAL.nUse(wid, nR) or nR   -- 原厂多给的（BMPT 的弹带原厂两种）
         local carHere = false   -- 带弹的账（AmL）只记主炮那一门：别的（BMPT 的「攻击-T」两种弹）不按它筛
         for _, k in ipairs(list) do if car and car[k] then carHere = true break end end
-        for ai, k in ipairs(list) do
+        for _, k in ipairs(list) do
           local a = BAL.AMMO[k]
           local cls = a and a.cls or "ap"
-          local usable = (nU == nil or ai <= nU) and (not carHere or car[k] == true)
+          local usable = (not carHere or car[k] == true)
           if usable then
             local _, _, tag = ammoInfo(k)
             table.insert(slotDef, { k = "am", wi = wi, wid = wid, am = k, icon = (cls == "atgm") and "sam" or cls, tag = tag })
@@ -603,12 +602,14 @@ function WtTank.init(G)
       end
     end
     for i, sd in ipairs(slotDef) do sd.num = (i <= 9) and i or nil end   -- 1～9（BMPT 研究满了九格）
-    table.insert(slotDef, { k = "smoke", icon = "smoke", keyTxt = "M" })   -- 11-25 起烟幕是 M（X 是按住透视自己的车）
-    if d.ess then table.insert(slotDef, { k = "ess", icon = "smoke", keyTxt = "U" }) end   -- 发动机烟幕（战雷的 ESS：BMPT、T-90、T-72B3、T-80U）
+    -- 12-04 照战雷：烟幕弹、发动机烟幕、炮火支援是改装——没研究的那一格不出（服务器出车时写 ModSmoke / ModEss / ModArty = 0）
+    local function modOn(attr) return not (em and em:GetAttribute(attr) == 0) end
+    if modOn("ModSmoke") then table.insert(slotDef, { k = "smoke", icon = "smoke", keyTxt = "M" }) end   -- 11-25 起烟幕是 M（X 是按住透视自己的车）
+    if d.ess and modOn("ModEss") then table.insert(slotDef, { k = "ess", icon = "smoke", keyTxt = "U" }) end   -- 发动机烟幕（战雷的 ESS：BMPT、T-90、T-72B3、T-80U）
     table.insert(slotDef, { k = "fix", icon = "fix", keyTxt = "Y" })
     table.insert(slotDef, { k = "bino", icon = "bino", keyTxt = "C" })   -- 车长望远镜（用户 11-27，Drive / GunSight）
     if d.cat == "apc" or d.cat == "aa" then table.insert(slotDef, { k = "scout", icon = "scout", keyTxt = "G" }) end   -- 轻型车才能侦察（战雷）
-    if d.cat ~= "aa" then table.insert(slotDef, { k = "arty", icon = "arty", keyTxt = "K" }) end   -- 防空车不能叫火炮
+    if d.cat ~= "aa" and modOn("ModArty") then table.insert(slotDef, { k = "arty", icon = "arty", keyTxt = "K" }) end   -- 防空车不能叫火炮
     -- 12-03 用户「载具工具列表显示不全 … 包括坦克aa车」「像选择武器挂载的那样有图标」「而且要在武器的那一排」：
     --   工具格后面接着这辆车的功能格（G.FUNC_KEYS.tank），一格一个图标（FuncIcons.lua）、左上按键、左下名字；开着的那格亮框。
     --   12-03 再改（「图标太多 只把用得上留住 参考战雷」）：战雷的坦克动作栏只有弹、烟幕、维修、灭火、望远镜、火炮——功能格只留
@@ -859,7 +860,7 @@ function WtTank.init(G)
         cnt = tot and tostring(tot) or "∞"
         empty = tot == 0
         if sd.k == "am" then
-          local c0 = (f and f.am) or (BAL.GUN[sd.wid] and BAL.GUN[sd.wid][1])
+          local c0 = (f and f.am) or (BAL.GUN[sd.wid] and BAL.default(sd.wid, st and st.d and st.d.id, st and st.em and st.em:GetAttribute("ModShells")))
           sel = st.wi == sd.wi and c0 == sd.am
           dmg = not gunOk
           gunDmg = gunDmg or dmg

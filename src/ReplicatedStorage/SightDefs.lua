@@ -108,8 +108,8 @@ end
 -- 上方各弹种表尺（苏式）：这门炮的每种弹一列（穿甲、破甲、榴弹……，不画导弹、霰弹、射流），同一个「多抬几密位」的比例尺——
 --   指示线一根横着跨所有列，读哪一列就是那种弹装定了多远（真 TSh 镜子的表尺就是这么排的）
 --   返回 { cols = { { key, cls, ticks = { { r, t（0 顶 … 1 底）, label } … } } … }, ind = 指示线位置（0…1），thMax }
-function S.topScales(BAL, wid, curKey, R0)
-  local list = BAL.GUN[wid or ""]
+function S.topScales(BAL, wid, curKey, R0, list)
+  list = list or BAL.GUN[wid or ""]   -- list：这辆车这门炮现在能打的弹（没给照这门炮的整张表）
   if not list then return nil end
   local RMAX = { ap = 4000, heat = 3000, mpat = 3000, he = 4000 }
   local cols, thMax = {}, 0
