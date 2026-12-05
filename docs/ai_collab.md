@@ -1590,6 +1590,25 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     （lune 那份顺手把早就过期的几条断言也对上了：28 部雷达、单键、资料卡不写「估」）。
   - **留着的坑**：① 机载雷达的 `km` 是真机公开数，不是战雷游戏里的（新维基载具页只有型号 / 波段 / TWS / IFF）；② `IR.sun / swap / fov` 是估的；
     ③ 友机在平显上没有特别的标记（战雷也没有：靠名字牌的颜色认）；④ 机器人不会利用太阳，也不会被友机挡住就不打。
+  - **画面第一批（用户 12-05「画面还原度仔放大一百倍」，接着「不做要agent你自己做」：不开子代理 / 工作流，自己做）**：
+    - **参照物**：战雷官方开发日志的演示视频（warthunder.com/en/news/ 下 `10314-…eagles-shadow-new-visual-effects`、`9710-…tusk-force`、
+      `7843-…drone-age`、`8451-…sons-of-attila`、`7612-…dagor-engine-6-5`、`6911-…visual-effects-for-aviation`、`6984-…visual-effects-for-ground-vehicles`，
+      视频在 staticfiles.warthunder.com/upload/video/…）。下在 scratchpad `wtvis/vid/`（**只用来看 / 量，不进仓库**），`ffmpeg` 抽帧拼成 3×3 的联系表
+      （`sheets/`）用看图工具看。十二段：Missilesmoketrails、NozzleSmoke、Muzzle_Flashes、Ground_Impacts、SmokeTrailsfromBulletsandShells、
+      FlashesfromIncendiaryandHEShells、BulletHitsonAircraft、NEW_GF_exp、NEW_GF_Damage_FX、NEW_Plane_Burn、FireEffects、Effects。
+      这是目前唯一能「看见」的参照：我们自己的游戏在这边出不了图（模拟器不渲染）。用户发过的图里没有我们游戏的实机截图（都是战雷 / 参考）。
+    - **`VfxLib.trailWide(tr, seq)`**：Trail 的 `WidthScale` 官方文档写明只能 0～1（宽 = 附着点间距 × 倍数）。以前写大于 1 的：`AirFire.lua`（黑烟到 6.5）、
+      `WreckFx.lua` 碎块烟（4.2）、`AirFx.lua` 翼尖涡（3）、`Fx.lua` 炮弹烟线（3.8）/ 惊雷-1 尾迹（3.2）/ 导弹远处那条细线（2.4）——都被截成等宽。
+      现在：附着点拉开到最宽、倍数归一。**以后写 Trail 的宽度一律用它**（或者自己保证 ≤ 1）。
+    - **`MslSmoke.rope(cls, d, lifeK, thin)` / `ropeOn` / `ropeEnd`**：导弹的烟绳（`ROPE` 表：low 一层；med 五层——GLOW 打底 + SMOKE 两层的「新烟」3.4 秒，
+      GLOW + SMOKE 的「老烟」14 秒，头 17% 藏着、接新烟的班；heavy 同样的层宽 1.5 倍、20 秒）。`TextureMode.Static`（团块钉在世界里）、`LightEmission 0`。
+      `Fx.lua` 的 `FARM`（远处也看得见的那三样）里原来那条细线换成它：`FARM.step` 按这一刻的烟档（`AD.smokeOf`）和是不是续航段（`aw.thr` 第二段）建 / 换，
+      `s.camFollow` 时关。数是照视频估的：白天量到的烟色 (232～244, 234～244, 240～247)。**用户 11-30 嫌过「白色的光带」、12-02 要过「烟淡一点」**——
+      这次按官方视频又做实了，文档里请用户看了反馈；他要是再嫌，先调 `ROPE` 里新烟的透明度 / 宽度，别整条删。
+    - **`FL.samLaunch(M, dir, tl, wid)`**：地空弹发射的烟尘按弹重（卡上的 kg）的立方根分大小（0.8～2.2），四面 / 后喷方向 `muzzleDust`；服务器 `vfire` 事件带 `w`。
+    - **接下来**（同一批视频）：NEW_GF_exp（殉爆：整屏白闪 → 橙黄火球 → 拖深灰烟带的负重轮 / 装甲板 → 舱口一根翻滚的火柱 + 大团黑烟）、
+      Muzzle_Flashes、Ground_Impacts、SmokeTrailsfromBulletsandShells、NEW_Plane_Burn（着火的发动机后面一条比机身还长的翻滚火舌 → 黑烟）——
+      先看图、对着我们的层（`WreckFx` / `Fx` / `WtVfx` / `AirFire`）列差距再改。光照那块（`LightLooks.lua`）11-27 已经照 Eagle's Shadow 调过一轮，没动。
 - **B 第四十五包：导弹照战雷全部对齐（12-05）**（用户「导弹还原不对 跟战雷全部对齐」）
   - **数据从哪来**：`tools/wt/missiles.py`（新）把我们的 50 型导弹对到战雷官方维基的资料卡——机载的在 `tools/wt/airweapons.json`
     （`airweapons.py` 这次修了一个漏：没有收藏页链接的武器原来被跳过，天燕-90、鹰击-83K、R-98、阿斯派德……都漏了；185 → 219 种），

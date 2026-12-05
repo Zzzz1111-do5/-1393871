@@ -1580,7 +1580,7 @@ VER.de_mig29g = { base = "mig29",
 
 -- 对空雷达（用户 11-24 夜：「战雷……不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」；
 --   11-27「飞机雷达按型号照战雷做」）：每型、每个科技树版本的雷达在 **ReplicatedStorage/Radars.lua**（27 部真机雷达：型号、脉冲 / 脉冲多普勒、
---   机械扫描 / 无源 / 有源相控阵、发现 / 锁定距离（按 √公里 压缩）、万向架、扫描方式和速度、边扫边跟、近战模式、置零门限、告警器代号）。
+--   机械扫描 / 无源 / 有源相控阵、发现 / 锁定距离（真实公里，12-05 起不压缩）、万向架、扫描方式和速度、边扫边跟、近战模式、置零门限、告警器代号）。
 --   下面 d.radar 是这一型的默认雷达（Radars.OF）；科技树里借型号的版本（F-16A、苏-30SM……）要按 AirDefs.radarOf(型号, 科技树键) 取。
 --   kind pd 脉冲多普勒（有源 / 无源相控阵也是）：能下视，但会滤掉相对地面的径向速度太小的目标（置零、3/9 机动）；pulse 脉冲（老雷达）：不怕置零、怕地杂波。
 --   客户端 Radar.lua 画雷达屏（B 显）、Fly.lua 雷达弹只能锁雷达看得见的；服务器 Air.lua 的雷达弹按发射机的雷达跟踪（数据链）飞、近了自己开导引头（act）
@@ -1607,7 +1607,7 @@ end
 --   射程一公里多）：上面的数是原来手调的（各型之间的比例照旧），这里统一放大——喷气机军推 / 加力速度 ×2.25（低空 1300 公里 / 时上下）、失速 ×1.7、
 --   直升机最大平飞 ×2.4（约 290 公里 / 时）；空空、空地导弹速度 ×3.5（雷达弹约 3 马赫）、射程 ×6、能飞多久 ×1.8、发动机烧的时间 ×1.3
 --   （转弯按过载 w.g 限，快了转弯半径自然变大）；火箭弹速度、射程 ×2.5；雷达弹开导引头的距离 ×2.5
---   （机载雷达的搜索 / 锁定距离 11-27 起在 Radars.lua 里按 √真实公里 算好，这里不再乘）。
+--   （机载雷达的搜索 / 锁定距离在 Radars.lua 里：12-05 起就是真实公里，这里不再乘）。
 --   作战区 ±Map.PLAY（沙海 3.7 万格，约 ±13 公里）够喷气机按真速度飞；推重比（accel）不变（A 的飞行手感）
 AirDefs.REAL = { jet = 2.25, stall = 1.7, heli = 2.4, mslSpeed = 3.5, mslRange = 6, mslLife = 1.8, mslBurn = 1.3, rkt = 2.5, radar = 2.5 }
 do
@@ -1808,6 +1808,24 @@ end
 AirDefs.FLARE = { k = 1.15, near = 600, nearMin = 0.3, susp = 0.5, suspFov = 1.8, tau = 0.3, slow = 0.65 }
 AirDefs.IRCCM = { aim9m = "susp", r73 = 0.75, r74 = 0.75, pl8 = 1.0, aim92 = 1.0, sfim92 = 1.0, igla = 1.0, ty90 = 1.0, type91 = 1.0,
   sqw2 = 1.0, sfb10 = 0.75, s9m31 = 1.0, aim9x = 0.5, pl10 = 0.5 }
+-- 太阳、别的飞机（友机）也会被红外导引头咬上（12-05 照战雷官方「Infrared Missiles in War Thunder」：
+--   「Infrared homing missiles will lock on to any suitably strong infrared light source; this includes friendly aircraft (RB and SB) and the sun」；
+--   发射以后「if a friendly flies in front of your missile be prepared for the missile to start chasing them instead. Likewise, if the sun is in the
+--   background of your target, expect the missile to fly towards the sun」）。我们只有历史模式（RB），两条都算。
+--   sun：CDK 的 minAngleToSun（「How close the missile has to look towards to sun before locking it」）——导引头看的方向离太阳多少度以内就咬太阳。
+--     逐型的数在解包文件里（不让取），按代估：只能后半球的老导引头 20°（真弹 AIM-9B 的使用限制也是离太阳 20° 以内别打）、全向的 7°、
+--     成像的（AIM-9X、霹雳-10：IRCCM 表里 0.5 的那一类）3°
+--   swap / fov：发射以后导引头的瞬时视场（fov 度；带缩视场抗干扰的用 IRCCM 表里它那个更小的数）里出现另一架飞机、信号比现在追的强 swap 倍
+--     （信号 = 这个方位 / 油门下的截获距离 ÷ 现在的距离，同热诱弹那套）——不分敌我，改追它（两个数都是估的）
+AirDefs.IR.sun = { rear = 20, all = 7, img = 3 }
+AirDefs.IR.swap = 1.15
+AirDefs.IR.fov = 2.0
+function AirDefs.sunAngle(w, wid)
+  local S = AirDefs.IR.sun
+  if w.rear then return S.rear end
+  if AirDefs.IRCCM[wid or w.id or ""] == 0.5 then return S.img end
+  return S.all
+end
 -- w / wid 导弹、mpos 导弹（导引头）在哪、tpos / tfwd / tvel 飞机的位置 / 机头方向 / 速度、thr 油门、heli 直升机；
 --   返回 "decoy" 改追诱弹 / "susp" 暂停制导 / nil 不上当
 function AirDefs.flareHit(w, wid, mpos, tpos, tfwd, tvel, thr, heli)
@@ -3845,7 +3863,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-05 07:36 4ae05cc"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-05 15:44 5eb3e4c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -6914,7 +6932,8 @@ return GD
 --       跟踪 16 公里、左右各 90°、至少 36 公里 / 时；铠甲-S1 搜索 50 公里（360° × 60°、2 秒一圈）、跟踪 30 公里、光电 23 公里；
 --       M163 的 AN/VPS-2 只有跟踪（测距）、7 公里、最近 100 米、炮塔转到哪跟到哪；M-SHORAD 的 RPS-42 四块阵面 360°、30 公里、最近 100 米。
 --     战雷里没有的（07 式、625、LD-2000、密集阵、爱国者）按公开资料估，写「估」
---   数照公开资料 / 战雷；游戏量程同机载雷达（Radars.lua）：K·√真实公里（作战区只有十几公里，按根号压缩）
+--   数照公开资料 / 战雷；游戏量程 = 真实公里（12-05 起同机载雷达 Radars.lua 不再按根号压缩：地图是真实比例，地空弹的射程 / 速度已经是战雷卡上的真实单位——
+--     猎豹的雷达就是 15 公里、铠甲搜索 50 / 跟踪 30 公里，屏上写的公里数就是战雷的数）
 --   字段：km 搜索雷达作用距离（公里；没有搜索雷达的写 nil）、tkm 跟踪雷达（能锁）的作用距离、rwr 敌方告警器上的代号、
 --     notch 速度门（目标径向速度低于它、又贴着地面飞的看不见：悬停在地杂波里的直升机，格 / 秒）、name / en 雷达名字；
 --     per 搜索雷达转一圈几秒（扫描线扫过才更新）；sec 扇区雷达（不转一圈，车头左右各几度来回扫：爱国者的相控阵）；
@@ -6925,8 +6944,7 @@ return GD
 --     boot 开机预热几秒（12-02 用户「没有雷达开机关机这个机制」：按 0 开机先自检、发射机预热，这几秒里不发射、看不到目标；游戏里的数，越大越老越慢）；
 --     short 雷达屏上面一行写的短型号
 local GR = {}
-GR.K = 3220   -- 同 Radars.lua RD.K：游戏量程 = K·√真实公里（格）
-GR.M = 2.8    -- 1 米多少格
+GR.M = 2.8    -- 1 米多少格；游戏量程 = 真实公里 × 1000 × M（格）
 GR.MUN_K = 0.45   -- 导弹、炸弹截面小：发现 / 锁定距离乘几
 GR.LOW = 100      -- 贴地多少米以下算在地杂波里（速度门、多路径：战雷 wiki「about 100 m above ground」）
 
@@ -6980,14 +6998,14 @@ function GR.of(id)
   c = {
     id = id, rwr = d.rwr, notch = d.notch or 22, name = d.name, en = d.en, km = d.km, tkm = d.tkm, boot = d.boot or 3, short = d.short or d.rwr,
     search = d.km ~= nil,
-    range = d.km and math.floor(GR.K * math.sqrt(d.km)) or 0,       -- 搜索雷达看得到多远（格）
-    track = math.floor(GR.K * math.sqrt(d.tkm or d.km or 1)),       -- 能锁多远（格）
+    range = d.km and math.floor(d.km * 1000 * M) or 0,              -- 搜索雷达看得到多远（格）
+    track = math.floor((d.tkm or d.km or 1) * 1000 * M),            -- 能锁多远（格）
     per = d.per or 1, sec = d.sec, el = d.el or 30,
     smin = (d.smin or 0.3) * 1000 * M,                               -- 搜索最近（格）
     arc = d.arc or 180, tmin = (d.tmin or 100) * M,                  -- 跟踪区（炮塔左右各几度）、跟踪最近（格）
     vmin = (d.vmin or 15) * M,                                       -- 速度门（格 / 秒）
     iff = d.iff == true, mun = d.mun == true,
-    eo = d.eo and math.floor(GR.K * math.sqrt(d.eo)) or nil,         -- 光电跟踪（格）
+    eo = d.eo and math.floor(d.eo * 1000 * M) or nil,                -- 光电跟踪（格）
   }
   c.emit = math.max(c.range, c.track)   -- 敌方告警器收得到多远（开着雷达就在发射）
   cache[id] = c
@@ -40950,15 +40968,21 @@ return {
 --   用户 11-24 夜：「战雷我记得不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」
 --   用户 11-27：「飞机雷达按型号照战雷做、能用键控制雷达方向」
 --   数照真机（公开资料取中间值，出处在文件末尾）；拿不准的数在注释里标「估」，整部雷达多是外界说法的写 est = true（资料卡上也写「估」）
---   km：对战斗机（3～5 m²）迎头的发现距离；游戏量程 range = K·√km（作战区只有十几公里，按根号压缩；APG-68 80 km → 28801 格 ≈ 10.3 km，
---     跟原来 AirDefs RADAR 表 ×2.5 的比例差 5% 以内）；lock = range × lockK（单目标跟踪 STT 能锁的距离）
+--   km：对战斗机（3～5 m²）迎头的发现距离（真实公里）；游戏量程 range = km × 1000 × M（格）——12-05 起**不再按根号压缩**：
+--     地图是真实比例（沙海 ±13 公里），导弹已经全用战雷资料卡上的真实单位（AirDefs.applyCard）；雷达再压缩（原来 K·√km，最远才 16 公里）的话
+--     主动雷达弹一出架就在导引头开机距离（卡上 16 公里）以内、没有数据链段，半主动弹的截获距离也对不上。lock = range × lockK（单目标跟踪 STT 能锁的距离）
+--   sc：屏上的量程档（公里，RD.LADDER 的键；7 键换档，同战雷「Change radar scope scale」——档位和雷达的作用距离无关，可以比作用距离大）。
+--     美 / 日的雷达按海里分档（5 / 10 / 20 / 40 / 80 / 160 海里 → 9 / 19 / 37 / 74 / 148 / 296 公里，战雷里就是这么写的）；
+--     苏 / 俄按公里（10 / 25 / 50 / 100 / 150）；中国的按公里（10 / 20 / 40 / 80 / 160）。逐部雷达的档位表战雷新维基的载具页上没有
+--     （只有型号、波段、有没有 TWS / IFF），除了海里那一套是战雷论坛上 APG-65 的数，别的是估的。默认档：够盖住整张图的最小一档（≥ 35 公里）
 --   字段：name 中文全名、en 英文全名、short 屏上写的短名（shortEn：英文界面另写）；kind pd 脉冲多普勒 / pulse 脉冲（pulse = true：另有脉冲模式，不怕置零、怕地杂波）；
 --     arr mech 机械扫描 / pesa 无源相控阵 / aesa 有源相控阵；ldK 下视时量程乘几；az 方位万向架 ±°；elU / elD 俯仰万向架（往上 / 往下）；
 --     rate 扫描速度 °/s（照战雷比真机快：机械扫描 110～150、无源相控阵 200、有源 260～360；真机机械扫描约 60）；scans 搜索方式 { 方位半宽°, 行数[, far = 量程乘几] }（第一个是默认）；
 --     tws 边扫边跟批数（0 = 没有）、eng 同时攻击几个、twsScans 边扫边跟只能用的扫描方式（序号）；
 --     acm 近战模式（RD.ACM 的键）、acmGeo 改写这部雷达的近战扫描区、acmTag 改写屏上的缩写；notch 置零门限（目标对地速度在视线上的分量低于它就看不见，格 / 秒）；
 --     rwr 敌方告警器上的代号；lpi 敌方告警器发现距离乘几（低截获）
---   算好的（老代码照旧读 name / kind / range / lock / az / el / notch）：key、range、lock、el = max(elU, elD)、ldK（没写是 1）
+--   算好的（老代码照旧读 name / kind / range / lock / az / el / notch）：key、range、lock、el = max(elU, elD)、ldK（没写是 1）、
+--     scales（量程档，公里）、scale0（默认第几档）
 --   RD.of(id, treeKey)：这一型（科技树的版本优先，同 FlightModel.VAR）的雷达，没有对空雷达返回 nil。**不退回 like**：苏-27 借苏-35S 的模型，雷达照旧是 N001
 --   RD.frame(r, i)：第 i 种扫描方式扫一帧几秒（行数 × 2 × 半宽 / 扫描速度）；RD.half(r)：默认扫描方式的方位半宽（告警器，第 6 步换成对方的真实扫描区）
 --   RD.modes(r)：这部雷达有的模式（rws 总有；tws 要 r.tws > 0；acm 要有近战模式）；RD.scanOk(r, mode, i)：这种模式能不能用第 i 种扫描方式
@@ -40967,12 +40991,14 @@ return {
 --   **以后加有雷达的飞机**：RD.OF 加一行（AirDefs 型号 → 雷达键）；科技树里借型号（base）的版本雷达不一样的，RD.VAR 加一行（科技树键 → 雷达键）；
 --     给借型号的版本建了自己的 AirDefs 型号以后，RD.OF 补上新型号、RD.VAR 删掉那一行
 local RD = {}
-RD.K = 3220        -- 游戏量程 = K·√真实公里（格）
-RD.M = 2.8         -- 1 米多少格（AirDefs 载入时改成 AirDefs.M）
+RD.M = 2.8         -- 1 米多少格（同 AirDefs.M）；游戏量程 = 真实公里 × 1000 × M（格）
 RD.BAR = 3.5       -- 一行的俯仰间隔°
 RD.BEAM = 2        -- 波束半宽°
-RD.ACM_KM = 18.5   -- 近战自动截获（真机 10 海里 → RD.K·√18.5 ≈ 13850 格）
-RD.ACQ = math.floor(RD.K * math.sqrt(RD.ACM_KM) + 0.5)   -- 近战模式里这个距离以内第一个扫到的自动进单目标跟踪（格）
+RD.ACM_KM = 18.5   -- 近战自动截获（真机 10 海里 = 18.5 公里 → 51800 格）
+RD.ACQ = math.floor(RD.ACM_KM * 1000 * RD.M + 0.5)   -- 近战模式里这个距离以内第一个扫到的自动进单目标跟踪（格）
+-- 屏上的量程档（公里）：nmi 美 / 日（5 / 10 / 20 / 40 / 80 / 160 海里）、awg9（5 / 10 / 20 / 50 / 100 / 200 海里）、ru 苏 / 俄、cn 中国。见文件头 sc
+RD.LADDER = { nmi = { 9, 19, 37, 74, 148, 296 }, awg9 = { 9, 19, 37, 93, 185, 370 }, ru = { 10, 25, 50, 100, 150, 200, 400 }, cn = { 10, 20, 40, 80, 160, 320 } }
+RD.SCALE_MIN = 35   -- 默认档：≥ 这么多公里的最小一档（沙海对角线 37 公里：一屏看得全）
 RD.MEM = 2         -- 单目标跟踪丢了目标：先按记忆外推几秒（屏上 STT MEM），还是没有再丢锁、回到原来的扫描
 RD.SLEW = { az = 40, el = 25, wheel = 2 }   -- 挪扫描中心：←→ 方位 °/秒（11-28 起不用按 Alt）、Alt+↑↓ 俯仰 °/秒、Alt+滚轮 一格几度（像真机油门杆上的天线俯仰轮）
 -- 近战扫描区（机体坐标）：平显 30°×20°、竖扫 10°×60°、瞄准线、可挪 60°×10°、头盔
@@ -41094,7 +41120,8 @@ RD.VAR = { cn_j10a = "klj3", cn_j11 = "n001e", us_f16a = "apg66", jp_f2a = "japg
 ---------------------------------------------------------------- RCS（雷达反射截面）
 -- 用户 11-28「引入一下rcs这个概念」：每型迎头、干净构型的 RCS（m²）。公开资料多是估的说法（隐身机各家差一两个数量级），取常见的中间值。
 --   雷达方程：同一部雷达能发现的距离 ∝ RCS 的四次方根。km（真实公里）是对 RD.SIGMA0（5 m²，三代战斗机迎头）说的；
---   游戏量程 = K·√km（按根号压缩），所以游戏里按 (σ / σ0)^(1/8) 缩放（RD.rangeK）：F-22（0.0003 m²）只剩三成，轰-6K（60 m²）远三成
+--   量程是真实公里（12-05 起不压缩），所以就按 (σ / σ0)^(1/4) 缩放（RD.rangeK）：F-22（0.0003 m²）只剩不到一成（APG-68 的 80 公里 → 7 公里），
+--   歼-20（0.01 m²）两成，轰-6K（60 m²）远八成半
 --   外挂（弹舱里的不算）每件加一点（RD.STORE_RCS）：隐身机挂了外挂就不再隐身。
 --   方位（RD.aspectK）：侧面比迎头大得多（机身侧面、垂尾），尾后也大一点（喷口）：σ(θ) = σ迎头 ·（1 + 7 sin²θ + 1.5·max(0, −cos θ)）
 RD.SIGMA0 = 5
@@ -41109,6 +41136,7 @@ RD.RCS = {
   z20 = 8, uh60 = 10, ch47 = 30, mi24 = 15, mi28 = 10, ka52 = 8, tiger = 3, ah1w = 3, ah1s = 3, oh1 = 1, ah64dj = 4, mi8 = 15, nh90 = 6,
   uh1n = 5, z8 = 20, ch47j = 30, uh60ja = 10,
   ah1z = 3, oh58d = 1.5, mh60l = 10, ah64a = 4, ah64d = 4,
+  z10 = 3, z10w = 3, z21 = 4, z9w = 3, z9wa = 3, mi171 = 15, ka58 = 0.5,   -- 12-05 补（估）：武直-10 / 直-9 窄机身照 AH-1 / 虎，直-21 照 AH-64，米-171 照米-8，卡-58 是隐身外形的方案机
   rah66 = 0.1,   -- 科曼奇：隐身外形、内弹舱、旋翼桨毂整流罩（公开说法比 AH-64 小几百倍；这里照直升机的量级估，挂了外挂照旧加）
 }
 RD.RCS_DEF = { jet = 5, heli = 8 }   -- 表里没有的按种类
@@ -41136,12 +41164,30 @@ function RD.aspectK(cosT)
   local c = math.clamp(cosT or 1, -1, 1)
   return 1 + 7 * (1 - c * c) + 1.5 * math.max(0, -c)
 end
-function RD.rangeK(sigma) return (math.max(sigma or RD.SIGMA0, 1e-6) / RD.SIGMA0) ^ 0.125 end
+function RD.rangeK(sigma) return (math.max(sigma or RD.SIGMA0, 1e-6) / RD.SIGMA0) ^ 0.25 end
 
+-- 量程档按哪一套（RD.LADDER；没写的是 cn）
+local SC_OF = { nmi = { "apg66", "apg68", "japg1", "apg63", "apg63c", "apg70", "apg63v1", "apg77", "apg81" }, awg9 = { "awg9" },
+  ru = { "rp26", "n019", "n001", "n001e", "n001ve", "n011m", "n035", "n036t", "n036" } }
+for sc, keys in pairs(SC_OF) do
+  for _, k in ipairs(keys) do T[k].sc = sc end
+end
 for k, r in pairs(T) do
   r.key = k
-  r.range = math.floor(RD.K * math.sqrt(r.km))
+  r.range = math.floor(r.km * 1000 * RD.M)
   r.lock = math.floor(r.range * (r.lockK or 0.8))
+  -- 量程档：从最小一档到第一档够得着作用距离的（窄扇区的 far 一起算）；默认档 = ≥ SCALE_MIN 公里的最小一档
+  local top = r.km
+  for _, s in ipairs(r.scans) do top = math.max(top, r.km * (s.far or 1)) end
+  r.scales = {}
+  for _, v in ipairs(RD.LADDER[r.sc or "cn"]) do
+    table.insert(r.scales, v)
+    if v >= top then break end
+  end
+  r.scale0 = #r.scales
+  for i, v in ipairs(r.scales) do
+    if v >= RD.SCALE_MIN then r.scale0 = i break end
+  end
   r.el = math.max(r.elU, r.elD)
   r.ldK = r.ldK or 1
   if r.iff == nil then r.iff = r.kind == "pd" end   -- 敌我识别（用户 11-28「iff」）：脉冲多普勒这一代都带询问机；老脉冲雷达分不出敌我
@@ -52525,6 +52571,14 @@ function Air.init(G)
   end
 
   -- 上飞机：自己队的、离机身够近；有人开的运输直升机还有空座就坐后面
+  -- 太阳在哪（客户端 DayNight.lua 隔一会儿报一次 Lighting:GetSunDirection()：服务器不渲染，自己的 Lighting 不跟钟点走）——
+  --   飞行中的红外弹看它（irDistract）。各客户端是同一个钟点、同一张图的纬度，报上来的是同一个方向，记最新的就行
+  G.ACT.sunDir = function(_, d)
+    if typeof(d) ~= "Vector3" then return end
+    local m = d.Magnitude
+    if m ~= m or m < 0.9 or m > 1.1 then return end
+    G.sunDir, G.sunT = d / m, now()
+  end
   local enter0 = G.ACT.enterVeh
   G.ACT.enterVeh = function(P, entId)
     local e = type(entId) == "string" and G.entById[entId] or nil
@@ -52753,7 +52807,14 @@ function Air.init(G)
       return
     end
     local sh = s.byEnt and G.entById[s.byEnt]
-    local lit = sh ~= nil and sh.alive and sh.radarTgt == ref.id and sh.radarTws == nil and now() - (sh.radarT or -9) < 1.3
+    local lit
+    if s.cmdSam then
+      -- 防空车的指令 / 驾束弹（铠甲 95Ya6、红旗-17、FK-2000、ADATS；12-05 照战雷资料卡的制导方式）：火控得一直跟踪着目标
+      --   （客户端 AaFcs.lua 每 0.3 秒报 samTrack），断了一秒弹就失控；重新跟上、目标还在弹头前面——接回来
+      lit = sh ~= nil and sh.alive and sh.samTrkId == ref.id and workspace:GetServerTimeNow() - (sh.samTrkT or -9) < 1.0
+    else
+      lit = sh ~= nil and sh.alive and sh.radarTgt == ref.id and sh.radarTws == nil and now() - (sh.radarT or -9) < 1.3
+    end
     local rp = ref.root.CFrame.Position
     local dist = (rp - s.pos).Magnitude
     s.lit = lit
@@ -52804,7 +52865,8 @@ function Air.init(G)
     local rng = arh and ((w.wt and w.act) or math.max(w.act or 2600, 1500) * 1.3) or (w.range or 1900) * 1.1
     local best, bs = nil, math.huge
     for _, t in ipairs(G.ents or {}) do
-      if t.alive and t.air and t.team ~= s.team and t.root and t.root.Parent then
+      -- 红外弹不分敌我（战雷官方：导引头咬任何够强的热源，友机也算）——只有发射机自己不算；主动雷达弹照旧只找敌机
+      if t.alive and t.air and (t.team ~= s.team or (not arh and t.id ~= s.byEnt)) and t.root and t.root.Parent then
         local to = t.root.CFrame.Position - s.pos
         local dist = to.Magnitude
         if dist > 50 and dist < rng then
@@ -52822,6 +52884,46 @@ function Air.init(G)
     return best
   end
   G.airSearchFor = searchFor   -- 测试用
+
+  -- 太阳、别的飞机把飞行中的红外弹引走（12-05 照战雷官方「Infrared Missiles in War Thunder」，数和说明见 AirDefs.IR.sun / swap / fov）：
+  --   · 太阳在目标背后（导引头看目标的方向离太阳不到这一型的 minAngleToSun）：改追太阳——朝太阳直飞到制导时间结束，不再回头
+  --     （太阳方向 G.sunDir 是客户端报上来的：服务器不渲染，自己的 Lighting 不跟钟点走；没人报过就不算这一条）
+  --   · 导引头视场里另一架信号更强的飞机（更近 / 开着加力 / 拿喷口对着弹），不分敌我：改追它
+  local function irDistract(s, w)
+    local t = s.tgt
+    local to = t.root.CFrame.Position - s.pos
+    local d = to.Magnitude
+    if d < 1 then return end
+    local u = to / d
+    local sd = G.sunDir
+    if sd and sd.Y > 0.03 and now() - (G.sunT or -1e9) < 180 and u:Dot(sd) > math.cos(math.rad(AD.sunAngle(w, s.wid))) then
+      s.tgt, s.tgId, s.search, s.sun = nil, nil, nil, true
+      s.aimPt = s.pos + sd * 1e6
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
+      return
+    end
+    local cc = AD.IRCCM[s.wid or ""]
+    local cosF = math.cos(math.rad((type(cc) == "number") and cc or AD.IR.fov))
+    local best = nil
+    local bs = AD.irRange(w, t.root.CFrame.LookVector:Dot(u), t.model and t.model:GetAttribute("Thr"), t.def ~= nil and t.def.kind == "heli") / d * AD.IR.swap
+    for _, o in ipairs(G.ents or {}) do
+      if o ~= t and o.alive and o.air and o.id ~= s.byEnt and o.root and o.root.Parent then
+        local to2 = o.root.CFrame.Position - s.pos
+        local d2 = to2.Magnitude
+        if d2 > 30 then
+          local u2 = to2 / d2
+          if u2:Dot(u) > cosF then
+            local sig = AD.irRange(w, o.root.CFrame.LookVector:Dot(u2), o.model and o.model:GetAttribute("Thr"), o.def ~= nil and o.def.kind == "heli") / d2
+            if sig > 1 and sig > bs then best, bs = o, sig end   -- sig > 1：在导引头看得见它的距离以内
+          end
+        end
+      end
+    end
+    if best then
+      s.tgt, s.tgId, s.swapped = best, best.id, (s.swapped or 0) + 1
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
+    end
+  end
 
   local function guideMissile(s, dt)
     -- 抛射（用户 11-25「部分直升机我记得发射导弹是抛射」「或许不止直升机」）：弹舱、机身半埋挂点的中距弹被弹射器推出去，
@@ -52879,6 +52981,11 @@ function Air.init(G)
           G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
         end
       end
+    end
+    -- 红外弹（空空、红外地空）：太阳 / 别的飞机会把它引走（irDistract）；刚出架那一下不看（0.3 秒：还没离开载机）
+    if w.seeker == "ir" and (w.kind == "aam" or w.kind == "sam") and s.age > 0.3 then
+      local tg0 = s.tgt
+      if tg0 and not tg0.decoy and tg0.alive and tg0.root and tg0.air then irDistract(s, w) end
     end
     local spd = s.vel.Magnitude
     local dir = s.vel.Unit
@@ -53278,7 +53385,9 @@ function Air.init(G)
   -- 目标：客户端锁定的实体（服务器再看一眼：射程、导引头视场放宽一点）
   local function validTarget(e, w, tid)
     local t = (type(tid) == "string") and G.entById[tid] or nil
-    if not t or not t.alive or t.team == e.team then return nil end
+    if not t or not t.alive or t == e then return nil end
+    -- 同一队的：只有红外空空弹锁得住（战雷官方：红外导引头咬任何够强的热源，历史模式里友机也算——打出去就是误伤）
+    if t.team == e.team and not (w.kind == "aam" and w.seeker ~= "radar" and t.air) then return nil end
     local p0 = e.root.CFrame.Position
     local to = t.root.CFrame.Position - p0
     if to.Magnitude > (w.range or 3200) * 1.25 then return nil end   -- 炸弹没写射程
@@ -53292,6 +53401,8 @@ function Air.init(G)
     if w.kind == "aam" and w.seeker ~= "radar" and w.lockR and not irSees(w, p0, t, 1.2) then return nil end
     return t
   end
+
+  G.airValidTarget = validTarget   -- 测试用
 
   -- n、rip：战雷的投弹数量（客户端 Shift + B）——n 枚炸弹，双投两枚同时出，齐投（rip）一枚接一枚隔 BOMB_GAP 秒
   local BOMB_GAP = 0.05   -- 12-03「投弹间隔太长」：0.08 → 0.05（同客户端 SERIES_GAP）
@@ -53387,14 +53498,17 @@ function Air.init(G)
       local E = ej and (type(ej) == "table" and ej or AD.EJ[ej]) or nil
       -- 对边扫边跟的航迹打主动雷达弹（没有 STT，客户端报的 lockOn 带 tws）：对方的告警器这时不报，等导引头开机（arhStep）
       local quiet = tgt ~= nil and w.seeker == "radar" and w.act ~= nil and e.radarTws ~= nil and e.radarTgt == tgt.id
+      -- 红外弹的导引头咬着太阳打出去的（客户端 Fly.lua 报 tid = "sun"）：朝太阳飞，不找别的
+      local sunPt = (tid == "sun" and not tgt and w.kind == "aam" and w.seeker ~= "radar" and G.sunDir ~= nil) and (launch + G.sunDir * 1e6) or nil
       local sh = G.launch({ kind = "missile", pos = launch, vel = E and (base + fwd * E.f - scf.UpVector * E.d) or (base + fwd * 4),
         w = w, src = S, ignore = ignoreOf(e), life = (w.life or 8) + (E and E.t or 0),
-        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
+        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or sunPt, byEnt = e.id,
+        sun = (sunPt ~= nil) or nil,
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
         sref = (w.seeker == "radar" and not w.act and w.wt) and tgt or nil,   -- 半主动雷达弹：发射机得一直照着它（sarhStep）
         saclos = saclos or nil, sightLast = saclos and 0 or nil,                  -- 半自动指令弹：跟瞄准线（guideMissile）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
-        search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
+        search = (not tgt and not sunPt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
         team = e.team, wid = wid, iogPt = iogPt, laseLast = (lsr0 == "trk") and 0 or nil })
       if lsr0 then lsrSet(sh, lsr0) end
       e.nextStore = t + 0.35
@@ -55248,8 +55362,15 @@ function Armor.init(G)
       local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
         step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id,
         tilt = (sm and sm.up and ejT ~= nil) or nil })   -- 垂直冷发射：点火前弹体先扳向目标（Air.lua guideMissile）
+      -- 指令 / 驾束制导的（卡上写 Semi-Automatic (SACLOS) / Beam riding：铠甲、红旗-17、FK-2000、ADATS）：弹自己没有导引头，靠火控的跟踪线——
+      --   发射以后火控得一直跟踪着目标（Air.lua sarhStep 的 cmdSam）。打来袭导弹 / 炸弹的替身、电脑开的车不管这条
+      local gdS = aw.wt and aw.wt.gd or ""
+      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true)) and tg.def and P and P.pl then
+        sh.sref, sh.cmdSam = tg, true
+        e.samTrkId, e.samTrkT = tg.id, workspace:GetServerTimeNow()   -- 发射这一下算跟踪着（客户端的报告 0.3 秒一次）
+      end
       if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
-      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
+      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id, w = wid })   -- w：哪型弹（客户端按弹的大小画发射那一下的烟尘）
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——
       --   炮长的十字线一直压着目标，导弹自己往瞄准线上靠（G.atgmStep）；速度、射程照真弹（VehDefs.W.tow2 / malyutka）
@@ -61705,6 +61826,13 @@ function GroundRadar.init(G)
     end)
   end
 
+  -- 防空火控正跟踪着这一架（雷达或光电；客户端 AaFcs.lua 每 0.3 秒报一次）：指令 / 驾束制导的地空弹按它算「跟踪线还在不在」（Air.lua sarhStep）
+  G.ACT.samTrack = function(P, tid)
+    local e = P and P.vehicle
+    if not e or not e.alive or e.air then return end
+    if type(tid) ~= "string" then return end
+    e.samTrkId, e.samTrkT = tid, workspace:GetServerTimeNow()
+  end
   G.ACT.gRadarLock = function(P, tid)
     local e, rd = myRadarVeh(P)
     if not e or not GR.on(e.model) then return end
@@ -74091,6 +74219,12 @@ function AaFcs.init(G)
     local curP, curV = cur and cur.p, cur and cur.v
     if locked then curP, curV = lockP, lockV end
     -- 锁着（雷达在发射、目标是飞机）：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
+    -- 跟踪着（雷达或者光电，记忆外推的不算）：0.3 秒报一次——指令 / 驾束的地空弹（铠甲、红旗-17、FK-2000、ADATS）靠这条跟踪线飞，
+    --   断了弹就失控（12-05 照战雷资料卡的制导方式；服务器 GroundRadar.lua samTrack → Air.lua sarhStep）
+    if locked and not locked.mun and not rad.mem and (tnow - (rad.trkT or 0)) > 0.3 then
+      rad.trkT = tnow
+      if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("samTrack", locked.id) end) end
+    end
     if locked and rd and rOn and not locked.mun and not rad.mem and (tnow - rad.pingT) > 0.5 then
       rad.pingT = tnow
       if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
@@ -74827,6 +74961,19 @@ function AirFire.new(G)
     return o
   end
 
+  local function trailWide(tr, seq)   -- Trail 的 WidthScale 只能 0～1（见 VfxLib.trailWide 的说明）：附着点拉开到最宽，倍数归一
+    local kp, mx = seq.Keypoints, 1
+    for _, k in ipairs(kp) do mx = math.max(mx, k.Value) end
+    if mx > 1 then
+      local a0, a1 = tr.Attachment0, tr.Attachment1
+      local mid = (a0.Position + a1.Position) / 2
+      a0.Position, a1.Position = mid + (a0.Position - mid) * mx, mid + (a1.Position - mid) * mx
+      local out = {}
+      for i, k in ipairs(kp) do out[i] = NumberSequenceKeypoint.new(k.Time, k.Value / mx) end
+      seq = NumberSequence.new(out)
+    end
+    tr.WidthScale = seq
+  end
   -- 烟带：kind = smoke 着火的浓黑烟 / dark 打坏、熄火的深灰烟 / haze 轻伤的淡灰烟 / leak 漏油的白雾
   local KIND = {
     smoke = { tex = "SOOT", col = cs(0, RGB(34, 31, 28), 0.5, RGB(52, 48, 44), 1, RGB(92, 88, 84)), life = 12, w = 2.2, ws = ns(0, 0.7, 0.06, 1.3, 0.4, 3.2, 1, 6.5),
@@ -74852,7 +74999,7 @@ function AirFire.new(G)
     t.FaceCamera = true
     t.Lifetime = K.life
     t.MinLength = 0.2
-    t.WidthScale = K.ws
+    trailWide(t, K.ws)   -- 越往后越宽（黑烟到 6.5 倍）：12-05 以前倍数大于 1 被引擎截掉，烟带一直是出口那么细
     t.Transparency = K.tr
     t.Color = K.col
     t.LightEmission, t.LightInfluence = 0, 1
@@ -74985,7 +75132,9 @@ function AirFx.init(G)
         tr.LightEmission, tr.LightInfluence = 0.35, 0.7
         tr.Color = ColorSequence.new(RGB(240, 244, 248))
         tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3) })
+        -- 越往后越宽（3 倍）：WidthScale 只能 0～1（见 VfxLib.trailWide）——附着点按最宽摆（上面 ±0.14 → ±0.42），倍数 1/3 → 1
+        a0.Position, a1.Position = V(0, 0.42, 0), V(0, -0.42, 0)
+        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 / 3), NumberSequenceKeypoint.new(1, 1) })
         tr.Enabled = false
         tr.Parent = p
         table.insert(S.trails, tr)
@@ -75888,7 +76037,7 @@ function AirHud.init(G)
       A.lockBox.Color = col
       A.lkName.Text = lk.name or ""
       local m = (lk.dist or info.lockDist or 0) / 2.8
-      A.lkDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+      A.lkDist.Text = lk.sun and "" or ((m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5)))   -- 导引头咬着太阳：没有距离
       A.lkVc.Text = lk.vc and string.format("%d m/s", math.floor(lk.vc + 0.5)) or ""
       A.lkName.TextColor3, A.lkDist.TextColor3, A.lkVc.TextColor3 = col, col, col
       if ir then   -- 红外：导引头圈从机头滑到目标上，锁上了收小一点套住目标
@@ -82627,6 +82776,24 @@ function DayNight.init(G)
   end)
   G.stepDayNight = step
   step(1)
+  -- 太阳现在在哪（世界方向）：红外导引头会咬太阳（Fly.lua）；隔一会儿报给服务器——飞行中的红外弹也会被它引走（Air.lua irDistract；
+  --   服务器不渲染，自己的 Lighting 不跟钟点走）。每两秒看一眼，方向转了 0.3° 以上、或者隔了 30 秒才报
+  function G.sunDirNow()
+    local ok, d = pcall(function() return Lighting:GetSunDirection() end)
+    if not ok or typeof(d) ~= "Vector3" or d.Magnitude < 0.5 then return nil end
+    return d.Unit
+  end
+  local sunSent, sunSentT, sunChkT = nil, -1e9, -1e9
+  G.frameConn("SunReport", function()
+    local t = os.clock()
+    if t - sunChkT < 2 then return end
+    sunChkT = t
+    local d = G.sunDirNow()
+    if not d or not (G.R and G.R.Act) then return end
+    if sunSent and t - sunSentT < 30 and sunSent:Dot(d) > 0.99998 then return end
+    sunSent, sunSentT = d, t
+    pcall(function() G.R.Act:FireServer("sunDir", d) end)
+  end)
   -- 测试用：现在用的哪一套、纬度、风、混合好的数、缓过的权重
   G.lightLook = function() return { key = look, lat = lat, wind = LL.WIND[look], v = cur, vk = vk, vw = vw, vt = vt } end
 
@@ -89156,10 +89323,32 @@ function Fly.init(G)
   -- 红外导引头多远看得见 em 这一架（格）：u 是从我到它的方向；它的机头方向、油门（Thr 属性：加力 100 以上）、是不是直升机
   --   （挂在 G 上：这个文件的主函数里局部变量已经顶到 200 个的上限，不能再加 local）
   G.flyIrRange = function(w, em, root, u)
+    if em:GetAttribute("Sun") then return math.huge end   -- 太阳：多远都看得见
     local dd = AD.D[em:GetAttribute("Model") or ""]
     return AD.irRange(w, root.CFrame.LookVector:Dot(u), em:GetAttribute("Thr"), dd ~= nil and dd.kind == "heli")
   end
-  -- 能锁的目标：敌方实体（空空弹打飞机，空地弹 / 炸弹打地面、海上的）
+  -- 太阳（12-05 照战雷官方「Infrared Missiles in War Thunder」：红外导引头咬任何够强的热源，「this includes friendly aircraft (RB and SB) and the sun」）：
+  --   导引头看的方向离太阳不到这一型的 minAngleToSun（AirDefs.sunAngle）就咬太阳——比飞机亮得多，圈被拉过去、锁定音照响，打出去就朝太阳飞。
+  --   锁定那一套（st.lock）要一个带 Root 的实体：给太阳做一个看不见的假目标，摆在太阳方向 60000 格外（跟着自己走）
+  G.flySunEm = function(pos)
+    local m = G.flySunModel
+    if not m or not m.Parent then
+      m = Instance.new("Model")
+      m.Name = "SeekerSun"
+      local r = Instance.new("Part")
+      r.Name = "Root"
+      r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
+      r.Transparency = 1
+      r.Size = V(1, 1, 1)
+      r.Parent = m
+      m:SetAttribute("Sun", true)
+      m.Parent = workspace
+      G.flySunModel = m
+    end
+    m.Root.CFrame = CFrame.new(pos)
+    return m
+  end
+  -- 能锁的目标：敌方实体（空空弹打飞机，空地弹 / 炸弹打地面、海上的）；红外空空弹的导引头不分敌我——友机、太阳也在里面
   local GROUND_KINDS = { veh = true, bot = true, fort = true, lcm = true, lcac = true, ship = true }
   local function candidates(w)
     local out = {}
@@ -89170,7 +89359,9 @@ function Fly.init(G)
     for _, em in ipairs(f:GetChildren()) do
       local kind = em:GetAttribute("Kind")
       local root = em:FindFirstChild("Root")
-      if root and em ~= st.em and em:GetAttribute("Team") ~= myTeam and not em:GetAttribute("Wreck") and (em:GetAttribute("Hp") or 1) > 0 then
+      local foe = em:GetAttribute("Team") ~= myTeam
+      -- 红外空空弹：友机也咬（历史模式；打出去就是误伤）
+      if root and em ~= st.em and (foe or (w.kind == "aam" and w.seeker ~= "radar" and kind == "air")) and not em:GetAttribute("Wreck") and (em:GetAttribute("Hp") or 1) > 0 then
         local ok = (w.kind == "aam") and kind == "air" or ((w.kind == "agm" or w.kind == "bomb") and GROUND_KINDS[kind])
         -- 雷达弹（战雷，用户 11-24 夜）：只能锁自己雷达看得见的（Radar.lua：扫描范围、距离、置零、地杂波）
         if ok and w.seeker == "radar" and st.rd and G.radarSees and not G.radarSees(st, em) then ok = false end
@@ -89180,8 +89371,17 @@ function Fly.init(G)
           local rng = w.range or 3200
           -- 红外空空弹（12-05 照战雷资料卡）：导引头多远看得见它，看它的方位（后半球 / 全向的截获距离）、开没开加力（AirDefs.irRange）
           if w.lockR and w.kind == "aam" and w.seeker ~= "radar" and dist > 1 then rng = G.flyIrRange(w, em, root, to / dist) end
-          if dist < rng and dist > 30 then table.insert(out, { em = em, id = em:GetAttribute("EntId"), dir = to.Unit, dist = dist, pos = root.CFrame.Position }) end
+          if dist < rng and dist > 30 then
+            table.insert(out, { em = em, id = em:GetAttribute("EntId"), dir = to.Unit, dist = dist, pos = root.CFrame.Position, friend = (not foe) or nil })
+          end
         end
+      end
+    end
+    if w.kind == "aam" and w.seeker ~= "radar" and G.sunDirNow then
+      local sd = G.sunDirNow()
+      if sd and sd.Y > 0.03 then   -- 太阳在地平线上面；sun = 离导引头轴线多近就咬它（余弦）
+        local sp = p0 + sd * 60000
+        table.insert(out, { em = G.flySunEm(sp), id = "sun", dir = sd, dist = 60000, pos = sp, sun = math.cos(rad(AD.sunAngle(w))) })
       end
     end
     return out
@@ -89769,7 +89969,8 @@ function Fly.init(G)
   function PD.seekState(w)
     if not (st and st.seekOn) then return "off" end
     local tn = os.clock()
-    if st.seekW ~= st.wl[st.wi] or tn - (st.seekT or tn) > AD.IR.work then
+    -- 换了弹、通电太久、这种弹打光了（挂架上没有弹，就没有导引头可开）：关掉
+    if st.seekW ~= st.wl[st.wi] or tn - (st.seekT or tn) > AD.IR.work or left(st.seekW) <= 0 then
       st.seekOn = false
       return "off"
     end
@@ -89804,10 +90005,10 @@ function Fly.init(G)
       local ax = seekAxis(w)
       local cr = math.cos(seekR(w))
       for _, c in ipairs(candidates(w)) do
-        if c.id ~= skip and inCone(w, c) then
+        if c.id ~= skip and (c.sun or inCone(w, c)) then
           local dd = ax:Dot(c.dir)
-          if dd > cr then
-            local sc = 1 - dd + c.dist / 200000
+          if dd > (c.sun or cr) then
+            local sc = c.sun and -1 or (1 - dd + c.dist / 200000)   -- 太阳比什么飞机都亮：进了它那个角度圈就被拉过去
             if sc < bs then best, bs = c, sc end
           end
         end
@@ -92117,6 +92318,10 @@ function Fly.init(G)
         if c and inCone(w, c) then st.lock, st.lockT = c, 0 end
       end
       if st.lock and (not st.lock.em.Parent or st.lock.em:GetAttribute("Wreck")) then st.lock = nil end
+      if st.lock and st.lock.sun then   -- 咬着太阳：假目标跟着自己挪（太阳在无穷远）；太阳落山 / 换了不是红外的弹就没了
+        local sd = irAam(w) and G.sunDirNow and G.sunDirNow() or nil
+        if sd and sd.Y > 0.03 then G.flySunEm(pos + sd * 60000) else st.lock, st.lockT = nil, 0 end
+      end
       if st.lock then
         local root = st.lock.em:FindFirstChild("Root")
         if root then
@@ -92145,12 +92350,12 @@ function Fly.init(G)
           local irDrop = false
           if irAam(w) then
             local lockedNow = st.lockT >= (w.lockTime or 1)
-            if w.caged then   -- 旧式：导引头不离轴，目标一直得在机头前的小圈里
-              inside = st.cf.LookVector:Dot(st.lock.dir) > math.cos(seekR(w))
+            if w.caged then   -- 旧式：导引头不离轴，目标一直得在机头前的小圈里（太阳：在它那个角度里）
+              inside = st.cf.LookVector:Dot(st.lock.dir) > (st.lock.sun or math.cos(seekR(w)))
               irDrop = not inside and lockedNow
             elseif not lockedNow then   -- 还没锁上：目标得在导引头的小圈里（导引头还没跟着它转）
               local ax = seekAxis(w)
-              inside = inside and ax:Dot(st.lock.dir) > math.cos(seekR(w))
+              inside = inside and ax:Dot(st.lock.dir) > (st.lock.sun or math.cos(seekR(w)))
             end
             if not inside and not lockedNow then irDrop = true end   -- 截获的时候出了小圈：重新找（下面 pickTarget）
           end
@@ -92385,7 +92590,7 @@ function Fly.init(G)
         -- 距离：MWT 式界面写在准星左边（AirHud），这里只写锁定的状态；无人机照旧带距离
         lockText.Text = locked and (T("air.locked") .. (st.uav and string.format("  %dm", math.floor(st.lock.dist / AD.M)) or "")) or T("air.locking", math.floor(st.lockT / (w.lockTime or 1) * 100))
         lockText.TextColor3 = locked and RGB(255, 80, 70) or HUD
-        info.lockDist = st.lock.dist
+        info.lockDist = (not st.lock.sun) and st.lock.dist or nil
         -- 战雷式锁定（AirHud）：目标型号写在框上面，距离、接近速度写在右边；红外弹的导引头圈从机头滑到目标上
         local mdl = st.lock.em and st.lock.em:GetAttribute("Model")
         local nm = nil
@@ -92397,7 +92602,8 @@ function Fly.init(G)
           nm = nm or string.upper(mdl)
         end
         info.lock = { p = lp, on = lon, k = st.lockT / (w.lockTime or 1), locked = locked, inCone = not st.lock.out,
-          name = nm, dist = st.lock.dist, vc = st.lock.vc, seeker = w.seeker or w.guide, bore = bp }
+          name = nm, dist = (not st.lock.sun) and st.lock.dist or nil, vc = (not st.lock.sun) and st.lock.vc or nil, seeker = w.seeker or w.guide, bore = bp,
+          sun = st.lock.sun ~= nil or nil, friend = st.lock.friend }
         if not st.uav then lockBox.Visible, lockText.Visible = false, false end   -- MWT 式界面：AirHud 画菱形和四个直角
       else
         lockBox.Visible, lockText.Visible = false, false
@@ -95980,8 +96186,9 @@ function Fx.init(G)
   --   （见 VfxLib 开头的说明）——吊舱里看几公里外的导弹只剩一个不到几个像素的弹体。这里给每枚导弹加三样不靠粒子的东西：
   --   · 喷口亮点：一个一直朝着镜头的小圆点（BillboardGui，同坦克炮弹的曳光管），发动机烧着才亮；大小按尾焰在屏幕上该有多大算
   --     （吊舱放大了跟着变大），最小 4 个像素、最大 26；离镜头 500 格以内不画（近处有粒子的尾焰）
-  --   · 烟线：一条很细很淡的带子（Trail）跟在弹后面，近处埋在粒子烟里看不出来，远处粒子没了就剩它——几公里外看正好是一道细烟；
-  --     粗细、留多久按这型弹的烟（低烟 3 秒、一般 8 秒、浓烟 12 秒）；发动机关了不再拖，已经拖出去的自己淡完
+  --   · 烟绳（12-05 起，MslSmoke.rope：照战雷官方演示视频——又白又实的一条，越老越宽，挂十几二十秒，几公里外看得清）：
+  --     原来这里是一条 0.4～0.8 米宽、两三成不透明的细线（而且「越往后越宽」的倍数大于 1，被引擎截掉了），远处等于看不见。
+  --     发动机关了不再拖，已经拖出去的自己淡完；换了档（巡航弹助推完、助推 → 续航）另起一条；导弹视角跟着这一枚时不拖（镜头就在烟里）
   --   · 弹尾信标（陶式的氙灯、苏式 / 欧式指令弹的曳光管）：从后面 60° 以内看得见的一个小亮点，发动机烧完了照样亮到弹没了为止
   local FARM = {}
   local FAR_TRAIL = { low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
@@ -96022,7 +96229,13 @@ function Fx.init(G)
       F.beacon.Name = "Beacon"
       F.beaconKind = fp.beacon
     end
-    -- 烟线：挂在一个跟着弹走的空零件上（弹没了它留在原地，带子自己淡完）
+    -- 烟绳（MslSmoke.rope）：FARM.step 里按这一刻的档建 / 换；没有 MslSmoke 模块时退回原来那条细线
+    F.aw = aw
+    F.lifeK = math.clamp(((aw and aw.burn) or 4) / 4, 0.45, 1)   -- 发动机烧得短的（反坦克导弹、两级弹的助推器）烟散得快
+    if MS and MS.rope then
+      s.far = F
+      return
+    end
     local cls = FAR_TRAIL[AD.smokeOf and AD.smokeOf(aw, 0) or "med"] or FAR_TRAIL.med
     local tp = part(BALL, V(0.2, 0.2, 0.2), glow.CFrame, RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
     tp.Name = "MslFarTrail"
@@ -96077,8 +96290,23 @@ function Fx.init(G)
         end
       end
     end
-    -- 烟线
-    if F.trailP then
+    -- 烟绳：按这一刻的档（巡航弹助推完变低烟；有两段推力的过了第一段是续航：细一点）
+    if MS and MS.rope then
+      local aw = F.aw
+      local tm = s.t - (s.ejDur or 0)
+      local cls = AD.smokeOf(aw, tm)
+      local thin = aw ~= nil and aw.thr ~= nil and #aw.thr >= 2 and tm > aw.thr[1][1]
+      local R = F.rope
+      if burning and (not R or R.cls ~= cls or R.thin ~= thin) then
+        MS.ropeEnd(R)
+        R = MS.rope(cls, F.d, F.lifeK, thin)
+        F.rope = R
+      end
+      if R then
+        R.h.CFrame = CFrame.new(gp)
+        MS.ropeOn(R, burning and not s.camFollow)
+      end
+    elseif F.trailP then
       F.trailP.CFrame = s.glow and s.glow.CFrame or CFrame.new(s.p)
       if F.trailOn ~= burning then
         F.trailOn = burning
@@ -96088,6 +96316,10 @@ function Fx.init(G)
   end
   function FARM.stop(s)
     local F = s.far
+    if F and F.rope and MS then
+      MS.ropeEnd(F.rope)
+      F.rope = nil
+    end
     if F and F.trailP then
       F.trail.Enabled = false
       Debris:AddItem(F.trailP, F.trail.Lifetime + 0.3)
@@ -96095,6 +96327,7 @@ function Fx.init(G)
     s.far = nil
   end
   G.fxFarMsl = FARM   -- 测试用
+  G.fxMslFL = FL      -- 测试用（发射那一下按多大画：FL.samK）
   -- 车载反坦克导弹（VehDefs 的 kornet、konkurs、tow1……，机载武器表里没有）：借外形最像的机载型号画（XrRound.ATGM_LIKE，同 X 光回放）
   local XRm = nil
   do
@@ -96160,7 +96393,7 @@ function Fx.init(G)
         tr.LightEmission = 0.6
         tr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 236, 200)), ColorSequenceKeypoint.new(0.15, RGB(255, 170, 90)), ColorSequenceKeypoint.new(1, RGB(210, 210, 214)) })
         tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(1, 1) })
-        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 3.2) })
+        VL.trailWide(tr, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 3.2) }))   -- 越往后越宽（见 VfxLib.trailWide）
         tr.Enabled = false
         tr.Parent = glow
         fs.trail = tr
@@ -96233,7 +96466,7 @@ function Fx.init(G)
         tr.MinLength = 0.2
         tr.Color = ColorSequence.new(RGB(236, 236, 232))
         tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(1, 1) })
-        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.8) })
+        VL.trailWide(tr, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.8) }))   -- 越往后越宽（见 VfxLib.trailWide）
         tr.LightEmission, tr.LightInfluence = 0.15, 0.7
         tr.Parent = tc
         flying[e.id].trailP, flying[e.id].trail = tc, tr
@@ -96989,7 +97222,9 @@ function Fx.init(G)
   end
   -- 车上发射地空弹（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：发射筒口一团往前涌、慢慢胀开的白烟，
   --   筒后面燃气往后冲出一道（后喷），贴地的话掀一圈尘——弹「推开空气离开发射架」的分量；放在 FL 表里（Fx.init 的局部变量快到上限）
-  FL.samLaunch = function(M, dir, tl)
+  --   12-05（画面）：照战雷官方演示视频（Missile smoke trails）——地空弹起飞，发射车罩在一大团淡土色的烟尘里、几秒才散，弹越大越猛：
+  --   按弹重分大小（毒刺十公斤、铠甲七十五公斤、红旗-17 一百六十多公斤：边长按立方根），烟团更多更大、发射车周围掀一圈尘
+  FL.samLaunch = function(M, dir, tl, wid)
     if not VL then return end
     if not FL.samDefs then
       FL.samDefs = true
@@ -97002,9 +97237,22 @@ function Fx.init(G)
     end
     if tl > 3 then return end
     local n = (tl <= 1) and 1 or 0.6
-    VL.emit("samPuff", 1, lookCF(M + dir * 1.5, dir), math.floor(10 * n + 0.5))
-    VL.emit("samBlast", 1, lookCF(M - dir * 2.5, -dir), math.floor(8 * n + 0.5))
-    if tl <= 2 then muzzleDust(M - dir * 2, -dir, 0.7, false, tl, false, false, 0.6) end
+    local aw = wid and AD.W[wid]
+    local k = math.clamp((((aw and aw.wt and aw.wt.kg) or 60) / 75) ^ (1 / 3), 0.8, 2.2)
+    FL.samK = k   -- 测试用：这一发按多大画的
+    VL.emit("samPuff", k, lookCF(M + dir * 1.5 * k, dir), math.floor(10 * n * k + 0.5))
+    VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor(8 * n * k + 0.5))
+    if tl <= 2 then
+      if math.abs(dir.Y) > 0.8 then   -- 竖着发射的（红旗-17）：后喷朝下 / 朝天，贴着地朝四面各掀一下
+        for i = 0, 3 do
+          local a = i * math.pi / 2
+          muzzleDust(M, V(math.cos(a), 0, math.sin(a)), 0.7 * k, false, tl, false, false, 0.5 * k)
+        end
+      else
+        muzzleDust(M - dir * 2, -dir, 0.9 * k, false, tl, false, false, 0.8 * k)   -- 后喷那一边
+        muzzleDust(M, dir, 0.6 * k, false, tl, false, false, 0.4 * k)              -- 往前也带起一点
+      end
+    end
   end
   local function vfire(e)
     local big = e.f == "tank" or e.f == "arty"
@@ -97021,7 +97269,7 @@ function Fx.init(G)
         G.acMuzzle(M + dir * 0.3, dir, e.c, key, dd < 40, sight0)
       elseif f == "msl" then
         if tl <= 2 then G.muzzleSmall("a", M + dir * 0.6, dir, key) end
-        FL.samLaunch(M, dir, tl)
+        FL.samLaunch(M, dir, tl, e.w)
       elseif tl <= 2 then
         G.mgMuzzle((VD.W[e.w or ""] and VD.W[e.w or ""].snd == "mg127") and "h" or "r", M + dir * 0.3, dir, key, sight0)
       end
@@ -118842,6 +119090,17 @@ return MslCam
 --   · 助推段浓、粗，续航段淡、细（各用自己的发射器）；喷口那一点暖色（火光映的），越老越灰
 --   · 不卡：同时在飘的烟团上限 1400（多了按比例少撒），离镜头一千六百格外少撒六成、四千格外只撒一成半；画质低再少一半
 --   贴图只用 Roblox 自带的（VfxLib.TX.SMOKE），不上传图片
+--   12-05（用户「画面还原度再放大一百倍」）烟绳 M.rope——照战雷官方开发日志「New Effects & Detailed Cockpits Coming in Tusk Force!」的演示视频
+--   （Missile smoke trails：「rocket and missile smoke trails have now been made thicker and more apparent with extra details」）抽帧对的：
+--   · 战雷的导弹烟是一条**不透明的白绳**：白天量出来 (232～244, 234～244, 240～247)，盖在 (115, 166, 220) 的蓝天上几乎不透底；
+--     刚出喷口一米上下粗，越老越宽、边上一团团鼓出来，在天上挂十几二十秒（地空弹起飞那一段是一根十几米粗的白柱子），几公里外看得清清楚楚
+--   · 我们原来：烟全靠粒子——自带的烟贴图本身最多三成不透明，再按 12-02 调淡以后一团只有不到两成；而且 Roblox 的粒子离镜头一千格上下
+--     引擎就不画了（VfxLib 开头的说明），空战距离上导弹只剩 Fx.lua 那条 0.4～0.8 米宽、两三成不透明的细线——等于看不见
+--   · 现在：每枚导弹一条烟绳（几层 Trail 叠着：对着镜头的带子，多远都画、再快也连着）——
+--     底子用柔边圆点贴图（GLOW：中间不透明、边是虚的），上面叠烟团贴图（SMOKE）出一团团的毛边；两段接力：
+--     「新烟」头三四秒又白又实、一米多粗胀到两三米；「老烟」接着挂到十四 / 二十秒，胀到五六米、慢慢淡掉、偏灰。
+--     带子的宽度倍数只能 0～1（官方文档）：附着点按最宽摆，倍数归一。低烟发动机（AIM-120、AIM-9M / 9X、霹雳-15）只有一层细而淡的。
+--     近处的粒子烟团照旧（带子是平的，烟团给它立体的毛边）。各层的数是照视频估的
 local MslSmoke = {}
 
 function MslSmoke.new(G, FXF, VL)
@@ -118850,6 +119109,7 @@ function MslSmoke.new(G, FXF, VL)
   local NSK, CSK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
   local Debris = game:GetService("Debris")
   local SMOKE_TEX = (VL and VL.TX and VL.TX.SMOKE) or "rbxasset://textures/particles/smoke_main.dds"
+  local GLOW_TEX = (VL and VL.TX and VL.TX.GLOW) or "rbxasset://textures/particles/explosion01_implosion_main.dds"
   M.stat = { trails = 0, emitters = 0, emitted = 0, live = 0, holders = 0 }
 
   -- 三档（格；1 米 = 2.8 格）：w 烟多粗（发射器的小零件横截面）、gap 每飞几格撒一团（比出生的大小小：团和团叠着连起来）、
@@ -119016,6 +119276,82 @@ function MslSmoke.new(G, FXF, VL)
       end
     end
     S.last = p
+  end
+
+  -- 烟绳（见文件头 12-05）。每层：tex 贴图、life 留几秒、w 宽度曲线（格：时间、宽…）、tr 透明度曲线、tl 贴图一格多长（格）、c0 / c1 头尾颜色
+  --   med 一般的发动机（R-27、R-73、AIM-9L、霹雳-12……）；heavy 老式发动机 / 助推器 / 地空弹（宽 1.5 倍、挂 20 秒）；low 低烟（只有一层）
+  local W0, W1, G0, G1 = RGB(244, 245, 248), RGB(232, 234, 240), RGB(226, 228, 234), RGB(210, 214, 224)
+  local ROPE = {
+    low = { k = 1, layers = {
+      { tex = "SMOKE", life = 3, w = { 0, 0.5, 0.2, 1.0, 1, 2.4 }, tr = { 0, 0.72, 0.4, 0.82, 1, 1 }, tl = 4, c0 = W1, c1 = G1 },
+    } },
+    med = { k = 1, layers = {
+      { tex = "GLOW", life = 3.4, w = { 0, 1.0, 0.08, 2.4, 1, 5.0 }, tr = { 0, 0.4, 0.06, 0.12, 0.6, 0.4, 1, 1 }, tl = 3.2, c0 = W0, c1 = W1 },
+      { tex = "SMOKE", life = 3.4, w = { 0, 1.2, 0.08, 3.0, 1, 6.4 }, tr = { 0, 0.3, 0.06, 0.1, 0.6, 0.35, 1, 1 }, tl = 5, c0 = G0, c1 = G0 },
+      { tex = "SMOKE", life = 3.4, w = { 0, 1.2, 0.08, 3.0, 1, 6.4 }, tr = { 0, 0.3, 0.06, 0.1, 0.6, 0.35, 1, 1 }, tl = 7.3, c0 = W1, c1 = G0 },
+      { tex = "GLOW", life = 14, w = { 0, 2.6, 0.24, 5.0, 1, 13 }, tr = { 0, 1, 0.17, 1, 0.26, 0.5, 0.7, 0.78, 1, 1 }, tl = 10, c0 = W1, c1 = G1 },
+      { tex = "SMOKE", life = 14, w = { 0, 3.0, 0.24, 6.4, 1, 16 }, tr = { 0, 1, 0.17, 1, 0.26, 0.25, 0.7, 0.6, 1, 1 }, tl = 14, c0 = G0, c1 = G1 },
+    } },
+  }
+  ROPE.heavy = { k = 1.5, layers = {} }
+  for i, L in ipairs(ROPE.med.layers) do   -- 浓烟：同样的层，宽 1.5 倍（k）、新烟 3.8 秒、老烟 20 秒（Trail 最多留 20 秒）
+    local c = table.clone(L)
+    c.life = (L.life > 5) and 20 or 3.8
+    ROPE.heavy.layers[i] = c
+  end
+  M.ROPE = ROPE
+  local function seqK(a, k, add)   -- (时间, 值…) → NumberSequence；值 × k + add（透明度不超过 1）
+    local kp = {}
+    for i = 1, #a, 2 do kp[#kp + 1] = NSK(a[i], math.min(a[i + 1] * k + (add or 0), (add ~= nil) and 1 or math.huge)) end
+    return NumberSequence.new(kp)
+  end
+  -- 建一条烟绳：cls 档、d 弹径（格：粗细跟着弹的大小）、lifeK 留多久的倍数（发动机烧得短的散得快）、thin 续航段（细一点、淡一点）
+  --   返回 { h 跟着弹走的小零件, trails, life 最长的那层留几秒 }；开关用 M.ropeOn，不要了用 M.ropeEnd（带子留在原地自己淡完）
+  function M.rope(cls, d, lifeK, thin)
+    local R = ROPE[cls] or ROPE.med
+    local k = R.k * math.clamp((d or 0.6) / 0.6, 0.6, 2) * (thin and 0.7 or 1)
+    local wMax = 0
+    for _, L in ipairs(R.layers) do
+      for i = 2, #L.w, 2 do wMax = math.max(wMax, L.w[i] * k) end
+    end
+    local h = holder("MslRope")
+    -- 两个附着点按最宽的那层摆（WidthScale 只能 0～1：各层的倍数 = 宽 ÷ 最宽）
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Position, a1.Position = V(0, wMax / 2, 0), V(0, -wMax / 2, 0)
+    a0.Parent, a1.Parent = h, h
+    local out = { h = h, trails = {}, life = 0, on = false, cls = cls, thin = thin == true, wMax = wMax }
+    for _, L in ipairs(R.layers) do
+      local tr = Instance.new("Trail")
+      tr.Name = "Rope" .. L.tex
+      tr.Attachment0, tr.Attachment1 = a0, a1
+      tr.Texture = (L.tex == "GLOW") and GLOW_TEX or SMOKE_TEX
+      pcall(function() tr.TextureMode = Enum.TextureMode.Static end)   -- 贴图钉在世界里：一团团留在原地，不跟着弹往前溜
+      tr.TextureLength = math.max(1, L.tl * k)
+      tr.FaceCamera = true
+      tr.Lifetime = math.min(20, L.life * math.clamp(lifeK or 1, 0.3, 1))
+      tr.MinLength = 0.5
+      tr.WidthScale = seqK(L.w, k / wMax)
+      tr.Transparency = seqK(L.tr, 1, thin and 0.12 or 0)
+      tr.Color = csq(0, L.c0, 1, L.c1)
+      tr.LightEmission, tr.LightInfluence = 0, 1   -- 受光照的烟，不是自己发亮的光带
+      tr.Enabled = false
+      tr.Parent = h
+      out.trails[#out.trails + 1] = tr
+      out.life = math.max(out.life, tr.Lifetime)
+      M.stat.trails += 1
+    end
+    M.stat.ropes = (M.stat.ropes or 0) + 1
+    return out
+  end
+  function M.ropeOn(R, on)
+    if not R or R.on == on then return end
+    R.on = on
+    for _, tr in ipairs(R.trails) do tr.Enabled = on end
+  end
+  function M.ropeEnd(R)
+    if not R then return end
+    M.ropeOn(R, false)
+    Debris:AddItem(R.h, R.life + 0.5)
   end
 
   -- 弹没了（打中、自毁、出了范围）：不再冒烟，烟团留到散完再收（发射器的小零件按烟团寿命收）
@@ -122132,7 +122468,7 @@ return Play
 --   ⑥ RCS（用户 11-28「引入一下rcs这个概念」）：量程按目标的 RCS 缩放（Radars.lua rcsOf / aspectK / rangeK：型号、外挂、方位）——隐身机近了才看得见；
 --      敌我识别（「iff」）：友机也扫得到；带 IFF 的雷达（脉冲多普勒这一代）给它上面一道横线、不能选、不能锁、不建航迹，没有 IFF 的分不出来
 --   G.radarSees(st, em) → 看得见吗、原因（off / gone / fov / range / notch / clutter）、机体方位°、俯仰°、距离（只看万向架：扫描区由波束管）
---   G.radarStep(st, dt)：每帧扫描、画屏；G.radarOff()；G.radarReset(st)：开飞（每架次）时雷达开着、量程最大、RWS、默认扫描方式、天线回中
+--   G.radarStep(st, dt)：每帧扫描、画屏；G.radarOff()；G.radarReset(st)：开飞（每架次）时雷达开着、量程回默认档、RWS、默认扫描方式、天线回中
 --   G.airRadarContacts()：屏上的 { em, az, dist, locked }；G.radarHas(st, em)：在不在屏上；G.radarNext(st, cur)：下一个（TWS 在航迹里轮）；
 --   G.radarStt(st, em) / G.radarUnlock(st)：进 / 出单目标跟踪；G.radarTrackOf(st, em)：TWS 航迹；G.radarTwsSel(st)：指定的航迹（Fly.lua 的雷达弹锁它）；
 --   G.radarState()：模式、扫描区、波束、一帧几秒（测试；以后同步给服务器、座舱雷达页用）；G.radarAcmZone()：近战扫描区（WtFlight 画在平显上）
@@ -122156,7 +122492,7 @@ function Radar.init(G)
   local BAR = (RD and RD.BAR) or 3.5
   local BEAM = (RD and RD.BEAM) or 2
   local MEM = (RD and RD.MEM) or 2
-  local ACQ = (RD and RD.ACQ) or 13850
+  local ACQ = (RD and RD.ACQ) or 51800
   local SLEW = (RD and RD.SLEW) or { az = 40, el = 25, wheel = 2 }
   local SIN_B, TAN_B = math.sin(rad(BEAM)), math.tan(rad(BEAM))
 
@@ -122188,7 +122524,7 @@ function Radar.init(G)
   end
 
   -- RCS（用户 11-28「引入一下rcs这个概念」，Radars.lua）：这架飞机迎头的 RCS（型号、科技树版本、外挂；Model / TreeKey / Load 属性变了才重算）
-  --   × 方位（侧面大、尾后稍大），量程按 (σ / 5 m²)^(1/8) 缩放（雷达方程四次方根、游戏量程再按根号压缩）
+  --   × 方位（侧面大、尾后稍大），量程按 (σ / 5 m²)^(1/4) 缩放（雷达方程四次方根；12-05 起量程是真实公里、不压缩）
   local rcsCache = setmetatable({}, { __mode = "k" })
   local function rcsClean(em)
     local id, tk, ld = em:GetAttribute("Model"), em:GetAttribute("TreeKey"), em:GetAttribute("Load")
@@ -122488,11 +122824,16 @@ function Radar.init(G)
   local seen = setmetatable({}, { __mode = "k" })   -- 扫到过的：[em] = { t = 扫到的时刻, az（屏上的方位）, dist }
   local tracks = {}                                   -- 边扫边跟的航迹：[em] = { em, id, p, v, t（最后一次扫到）, t0, az, dist }
   local S = {}
-  local SCALES = { 1, 0.5, 0.25 }
+  -- 屏上的量程档（公里）：这部雷达的 scales（Radars.lua，同战雷「Change radar scope scale」：和作用距离无关），S.scale 是第几档（nil = 默认档）
+  local function scaleKm(rd)
+    local sc = rd and rd.scales
+    if not sc then return rd and (rd.range / AD.M / 1000) or 37 end
+    return sc[S.scale or rd.scale0 or #sc] or sc[#sc]
+  end
   local lastSt = nil
   local contacts = {}
   local function newS()
-    S.on, S.scale, S.mode, S.scan, S.sub = true, 1, "rws", 1, 1
+    S.on, S.scale, S.mode, S.scan, S.sub = true, nil, "rws", 1, 1
     S.ctrAz, S.ctrEl, S.slewAz, S.slewEl = 0, 0, 0, 0   -- 扫描中心（地平坐标）；近战「可挪」的扫描区挪了多少（机体坐标）
     S.zone, S.bx, S.bar, S.dir = nil, 0, 1, 1            -- 波束：在扫描区长的那边上的位置（相对中心）、第几行、往哪扫
     S.bAz, S.bEl = 0, 0                                  -- 波束（屏上画的）方位、俯仰
@@ -122514,7 +122855,7 @@ function Radar.init(G)
     local Rm = G.R
     if Rm and Rm.Drive then Rm.Drive:FireServer(m) end
   end
-  -- 每架次重置（Fly.lua 开飞时调）：雷达开着、量程最大、RWS、默认扫描方式、天线回中，上一架的亮点、航迹清掉
+  -- 每架次重置（Fly.lua 开飞时调）：雷达开着、量程回默认档（rd.scale0）、RWS、默认扫描方式、天线回中，上一架的亮点、航迹清掉
   function G.radarReset(st)
     newS()
     dropAll()
@@ -122633,9 +122974,8 @@ function Radar.init(G)
       toast(S.on and "wt.radarOn" or "wt.radarOff")
       pcall(function() G.R.Drive:FireServer({ op = "radarPow", on = S.on }) end)   -- 告诉服务器：对方的告警器按它看我开没开（12-02 晚）
     elseif what == "range" then
-      S.scale = S.scale % #SCALES + 1
-      local sc = rd.scans[S.scan] or rd.scans[1]
-      toast("wt.radarRange", string.format("%.0f", rd.range * (sc.far or 1) * SCALES[S.scale] / AD.M / 1000))
+      S.scale = (S.scale or rd.scale0 or 1) % #(rd.scales or { 1 }) + 1
+      toast("wt.radarRange", string.format("%.0f", scaleKm(rd)))
     elseif what == "mode" then
       nextMode(st, rd)
     elseif what == "scan" then
@@ -122712,7 +123052,7 @@ function Radar.init(G)
     if ci then return list[ci % #list + 1].em end
     local best, bs = nil, math.huge
     for _, c in ipairs(list) do
-      local s2 = math.abs(c.az - S.ctrAz) + c.dist / 4000
+      local s2 = math.abs(c.az - S.ctrAz) + c.dist / 28000   -- 先看离扫描中心几度，同方位的近的优先（10 公里顶 1°；量程是真实公里以后原来的 4000 格太重）
       if s2 < bs then best, bs = c.em, s2 end
     end
     return best
@@ -122889,7 +123229,7 @@ function Radar.init(G)
     end
     if S.bar > #z.lines then S.bar = 1 end
     S.bx = clamp(S.bx, -z.half, z.half)
-    local range = rd.range * z.far * SCALES[S.scale]   -- 屏上的量程（窄扇区的 far 一起放大）
+    local range = scaleKm(rd) * 1000 * AD.M   -- 屏上的量程（格）：档位，和雷达看得到多远无关（看不到的本来就不会扫到）
     local fade = (S.mode == "acm") and 2.6 or RD.fade(rd, S.scan)
 
     ---- 单目标跟踪：天线跟着目标；看不见了先按记忆外推 MEM 秒
@@ -123245,7 +123585,8 @@ function Radar.init(G)
   function G.radarState()
     local st = lastSt
     local lk = st and st.rdLock
-    RST.on, RST.mode, RST.scan, RST.sub, RST.scale = S.on, S.mode, S.scan, S.sub, S.scale
+    RST.on, RST.mode, RST.scan, RST.sub, RST.scale = S.on, S.mode, S.scan, S.sub, S.scale or (st and st.rd and st.rd.scale0) or 1
+    RST.scaleKm = st and st.rd and scaleKm(st.rd) or nil
     RST.ctrAz, RST.ctrEl, RST.slewAz, RST.slewEl = S.ctrAz, S.ctrEl, S.slewAz, S.slewEl
     RST.w, RST.h, RST.bars, RST.zAz, RST.zEl = Z.A, Z.H, #Z.lines, Z.cAz, Z.cEl
     RST.bAz, RST.bEl, RST.bar, RST.dir = S.bAz, S.bEl, S.bar, S.dir
@@ -134789,6 +135130,23 @@ function VfxLib.new(G, FXF)
     GRIT = "rbxasset://textures/particles/fire_sparks_main.dds",             -- 一片细碎的深色点：一颗就是一把砂砾
   }
   L.TX = TX
+  -- 带子（Trail）越老越宽：官方文档写明 WidthScale 的值只能在 0～1（「values can range between 0 and 1, acting as a multiplier on the distance
+  --   between the trail's attachments」）——宽度 = 两个附着点的间距 × 这个倍数。12-05 以前好几处写了大于 1 的倍数（烟带「越往后越宽」），引擎会截到 1：
+  --   那些烟带实际上从头到尾一样宽，看着就是一条等宽的带子。这里统一改成：把两个附着点拉开到最宽时的宽度，倍数除以最大值（都不超过 1）。
+  --   seq：想要的「相对原来间距」的倍数序列（可以大于 1）
+  function L.trailWide(tr, seq)
+    local kp, mx = seq.Keypoints, 1
+    for _, k in ipairs(kp) do mx = math.max(mx, k.Value) end
+    if mx > 1 then
+      local a0, a1 = tr.Attachment0, tr.Attachment1
+      local mid = (a0.Position + a1.Position) / 2
+      a0.Position, a1.Position = mid + (a0.Position - mid) * mx, mid + (a1.Position - mid) * mx
+      local out = {}
+      for i, k in ipairs(kp) do out[i] = NumberSequenceKeypoint.new(k.Time, k.Value / mx) end
+      seq = NumberSequence.new(out)
+    end
+    tr.WidthScale = seq
+  end
 
   ---------------------------------------------------------------- 序列
   -- ns(t0, v0, t1, v1, …) 或 ns(v)；cs(c) / cs(a, b) / cs(t0, c0, t1, c1, …)
@@ -139508,7 +139866,7 @@ function WreckFx.init(G)
     t.Lifetime = big and 3.4 or 2.6
     t.MinLength = 0.2
     -- 12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：烟带头上不再是一截亮橙白（看着像拖着一道火），从头到尾都是黑灰的烟，细一点、起头淡一点
-    t.WidthScale = seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0)
+    VL.trailWide(t, seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0))   -- 越往后越宽（倍数大于 1：见 VfxLib.trailWide）
     t.Transparency = seq(0, 0.35, 0.1, 0.2, 0.6, 0.45, 1, 1)
     t.Color = cs(0, RGB(36, 33, 30), 0.5, RGB(56, 52, 48), 1, RGB(96, 92, 88))
     t.LightEmission, t.LightInfluence = 0, 1
