@@ -1588,7 +1588,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     `PD.seekToggle / seekState`、`G.flySeeker(on)`、`G.flySeekerSkipWarm(sec)`；R（`G.flyNextTarget`）选着红外弹时是开关导引头；`G.flyIrRange`；
     `G.flyOnFlares`（`Fx.lua` 收到 flares 转过来）；`PD.cmdFlying` + chk 里报 `sight`；发射半自动指令弹不带锁。`WtFlight.lua` 圈的状态
     （off 不画 / warm 常亮 / search 闪 / lock 红；红外弹的圈是 `HUD` 绿）、`AirAudio.lua`（off / warm 不出声）。
-  - **`Armor.lua` / `VehDefs.lua`**：地空弹射程 = 卡；换型用 `WM.V` 的卡（`AD.applyCard` 盖在克隆上）；红外地空弹发射前 `G.airIrSees`。
+  - **`Armor.lua` / `VehDefs.lua`**：地空弹射程 = 卡；换型用 `WM.V` 的卡（`AD.applyCard` 盖在克隆上）；红外地空弹发射前 `G.airIrSees`；
+    垂直冷发射（`sam.up`）的弹带 `tilt`——`guideMissile` 在抛射段结束那一下把速度方向、`s.ax` 扳向目标。
+  - **`Fx.lua`**：没收到校正之前的本地预测也减阻力、封顶；`fixShot` 里「差太远一下跳过去」的门槛从固定 300 格改成 `max(300, 0.35 秒的路程)`。
+    `mslcam.lua` 的「一帧最多转几度」在这台机器上本来就时过时不过（第四十一包的代码同样：2.1° / 12.6° / 2.2°），跟这一包无关。
+  - 仓库根目录误提交的 `01_menu.json` … `07_results.json`（跑 `uishots.lua` 没给 `dir=` 写在当前目录、被 `git add -A` 带进去的）删了。
+    **跑截图类的测试记得给 `dir=`**；`loadshots.lua` 进了回归列表的话会往仓库根写一堆 JSON，跑完看一眼 `git status`。
   - **界面**：`WsArms.lua` 详情卡对有卡的导弹画 `ui.dCard`（14 行，栏目 / 数），卡片高度跟行数；`Hangar.lua` 四行挑制导、发射距离、最大速度、最大过载。
     字：`wc.*`、`wgd.*`、`wt.seekOff / seekWarm`（七种语言 + 繁中补了：`tools/i18n/tr/b45_missiles.tsv`；这台机器没有 `lua5.4` 可执行文件，
     `extract.py` 要它——用 liblua5.4 包一个同名脚本放进 PATH 就能跑）。
