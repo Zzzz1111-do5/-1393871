@@ -958,6 +958,13 @@ function Armor.init(G)
       local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
         step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id,
         tilt = (sm and sm.up and ejT ~= nil) or nil })   -- 垂直冷发射：点火前弹体先扳向目标（Air.lua guideMissile）
+      -- 指令 / 驾束制导的（卡上写 Semi-Automatic (SACLOS) / Beam riding：铠甲、红旗-17、FK-2000、ADATS）：弹自己没有导引头，靠火控的跟踪线——
+      --   发射以后火控得一直跟踪着目标（Air.lua sarhStep 的 cmdSam）。打来袭导弹 / 炸弹的替身、电脑开的车不管这条
+      local gdS = aw.wt and aw.wt.gd or ""
+      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true)) and tg.def and P and P.pl then
+        sh.sref, sh.cmdSam = tg, true
+        e.samTrkId, e.samTrkT = tg.id, workspace:GetServerTimeNow()   -- 发射这一下算跟踪着（客户端的报告 0.3 秒一次）
+      end
       if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
       G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then

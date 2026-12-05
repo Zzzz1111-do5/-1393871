@@ -7,7 +7,8 @@
 --   ⑤ 主动雷达弹：离目标 16 公里（卡上的截获距离）以内导引头开机
 --   ⑥ 热诱弹：信号比飞机强才骗得走（后半球不开加力骗得走、开加力骗不走、迎头一放就掉）；缩视场的只有顺着航迹看才上当；AIM-9M 暂停制导
 --   ⑦ 直升机的半自动指令弹跟着瞄准线：瞄准点挪了弹跟着挪；瞄准线断了、飞出发射距离就失控
---   ⑧ 地空弹：铠甲的 95Ya6 两秒到 1300 米 / 秒、打得中三公里外横飞的靶机；毒刺打得中一公里半外的
+--   ⑧ 地空弹：铠甲的 95Ya6 两秒到 1300 米 / 秒、打得中三公里外横飞的靶机；毒刺打得中两公里外慢的
+--   ⑨ 防空车的指令 / 驾束弹（铠甲、红旗-17、FK-2000、ADATS）：火控的跟踪断了弹就失控，重新跟上接回来
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF = T.R, T.V3, T.CF
@@ -386,6 +387,30 @@ do
   check(hit and pk > 800 and pk <= 885.5, string.format("红旗-17：4 公里外——%.1f 秒打中，最快 %.0f 米 / 秒（卡 885）", t, pk))
   hit, t, pk = shoot("sadats", 4000 * M, 1500)
   check(hit and pk > 1000 and pk <= 1065.5, string.format("ADATS 的 MIM-146：4 公里外——%.1f 秒打中，最快 %.0f 米 / 秒（卡 1065）", t, pk))
+end
+print("⑨ 防空车的指令 / 驾束弹：火控得一直跟踪着目标")
+do
+  local w = AD.W.s57e6
+  local lp = V3(20000, gy + 30, -20000)
+  local veh = G.newEnt({ kind = "veh", team = "atk", cat = "light", hp = 900, size = V3(10, 8, 20), cf = CF(lp.X, lp.Y, lp.Z) })
+  local foe = G.newEnt({ kind = "air", team = "def", cat = "air", hp = 9000, size = V3(16, 6, 24), cf = CF(lp.X, gy + 4000, lp.Z - 9000 * M), air = true })
+  foe.def = AD.D.su27
+  foe.vel = V3(150 * M, 0, 0)
+  veh.samTrkId, veh.samTrkT = foe.id, 1e15   -- 一直跟踪着
+  local to = (foe.root.CFrame.Position - lp).Unit
+  local s = fire(w, lp + V3(0, 60, 0), to * 80 + V3(0, 12, 0), { tgt = foe, tgId = foe.id, sref = foe, cmdSam = true, byEnt = veh.id, wid = "s57e6" })   -- 从车顶上方出去（不撞自己的车）
+  run(2)
+  check(alive(s) and s.tgt == foe and s.lit == true, "95Ya6：火控跟踪着——弹朝目标飞")
+  veh.samTrkId = nil
+  run(1.2)
+  check(alive(s) and s.tgt == nil and s.aimPt == nil, "跟踪断了一秒：弹失控（不再修，按弹道飞）")
+  veh.samTrkId = foe.id
+  run(0.5)
+  check(alive(s) and s.tgt == foe, "重新跟踪上、目标还在弹头前面：接回来")
+  s.life = 0
+  G.removeEnt(veh)
+  G.removeEnt(foe)
+  run(0.3)
 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()

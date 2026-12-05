@@ -669,7 +669,14 @@ function Air.init(G)
       return
     end
     local sh = s.byEnt and G.entById[s.byEnt]
-    local lit = sh ~= nil and sh.alive and sh.radarTgt == ref.id and sh.radarTws == nil and now() - (sh.radarT or -9) < 1.3
+    local lit
+    if s.cmdSam then
+      -- 防空车的指令 / 驾束弹（铠甲 95Ya6、红旗-17、FK-2000、ADATS；12-05 照战雷资料卡的制导方式）：火控得一直跟踪着目标
+      --   （客户端 AaFcs.lua 每 0.3 秒报 samTrack），断了一秒弹就失控；重新跟上、目标还在弹头前面——接回来
+      lit = sh ~= nil and sh.alive and sh.samTrkId == ref.id and workspace:GetServerTimeNow() - (sh.samTrkT or -9) < 1.0
+    else
+      lit = sh ~= nil and sh.alive and sh.radarTgt == ref.id and sh.radarTws == nil and now() - (sh.radarT or -9) < 1.3
+    end
     local rp = ref.root.CFrame.Position
     local dist = (rp - s.pos).Magnitude
     s.lit = lit

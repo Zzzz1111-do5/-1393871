@@ -50,6 +50,13 @@ function GroundRadar.init(G)
     end)
   end
 
+  -- 防空火控正跟踪着这一架（雷达或光电；客户端 AaFcs.lua 每 0.3 秒报一次）：指令 / 驾束制导的地空弹按它算「跟踪线还在不在」（Air.lua sarhStep）
+  G.ACT.samTrack = function(P, tid)
+    local e = P and P.vehicle
+    if not e or not e.alive or e.air then return end
+    if type(tid) ~= "string" then return end
+    e.samTrkId, e.samTrkT = tid, workspace:GetServerTimeNow()
+  end
   G.ACT.gRadarLock = function(P, tid)
     local e, rd = myRadarVeh(P)
     if not e or not GR.on(e.model) then return end

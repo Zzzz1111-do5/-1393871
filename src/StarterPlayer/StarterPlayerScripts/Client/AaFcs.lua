@@ -839,6 +839,12 @@ function AaFcs.init(G)
     local curP, curV = cur and cur.p, cur and cur.v
     if locked then curP, curV = lockP, lockV end
     -- 锁着（雷达在发射、目标是飞机）：半秒报一次服务器（转告那架的飞行员：告警器上这辆车变虚线、嘀嘀响）
+    -- 跟踪着（雷达或者光电，记忆外推的不算）：0.3 秒报一次——指令 / 驾束的地空弹（铠甲、红旗-17、FK-2000、ADATS）靠这条跟踪线飞，
+    --   断了弹就失控（12-05 照战雷资料卡的制导方式；服务器 GroundRadar.lua samTrack → Air.lua sarhStep）
+    if locked and not locked.mun and not rad.mem and (tnow - (rad.trkT or 0)) > 0.3 then
+      rad.trkT = tnow
+      if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("samTrack", locked.id) end) end
+    end
     if locked and rd and rOn and not locked.mun and not rad.mem and (tnow - rad.pingT) > 0.5 then
       rad.pingT = tnow
       if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
