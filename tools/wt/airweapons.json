@@ -213,6 +213,7 @@
    "paveway_ii|GBU-10 Paveway II guided bomb",
    "paveway_iii|EGBU-24B Paveway III guided bomb",
    "gbu_15|GBU-15(V)22/B guided bomb",
+   "-|AGM-130A-12 guided bomb",
    "jdam|GBU-38 JDAM guided bomb",
    "jdam|GBU-54B LJDAM guided bomb",
    "jdam|GBU-31 JDAM guided bomb",
@@ -311,21 +312,43 @@
    "pl_12|PL-12 air-to-air missiles",
    "ld_10|LD-10 anti-radiation missiles",
    "cm_102|CM-102 anti-radiation missiles",
+   "-|Type 90-1 HEAT rockets",
+   "-|Type 130-1 rockets",
    "250kg_250_3|250 kg 250-3 bomb",
-   "250kg_250_3|250 kg 250-4 parachute retarded bomb"
+   "-|500 kg 500-3 bomb",
+   "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|GB250 guided bomb",
+   "-|GB500 guided bomb",
+   "-|LS-6 250 guided bomb",
+   "-|LS-6(IR) 250 guided bomb",
+   "-|LS-6 500 guided bomb"
   ],
   "j_10c": [
    "python_3|PL-8B air-to-air missiles",
    "pl_12|PL-12 air-to-air missiles",
    "pl_12|PL-12A air-to-air missiles",
    "ld_10|LD-10 anti-radiation missiles",
+   "-|Type 90-1 HEAT rockets",
+   "-|Type 130-1 rockets",
    "250kg_250_3|250 kg 250-3 bomb",
+   "-|500 kg 500-3 bomb",
    "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|GB250 guided bomb",
+   "-|GB500 guided bomb",
+   "-|LS-6 250 guided bomb",
+   "-|LS-6(IR) 250 guided bomb",
+   "-|LS-6 500 guided bomb",
+   "-|GB3 guided bomb",
    "kd_88|KD-88 air-to-ground missiles",
    "kd_88|KD-88A air-to-ground missiles",
    "kh_31a|YJ-91 anti-ship missile",
    "kh_31p|YJ-91A anti-radiation missiles",
-   "cm_102|CM-102 anti-radiation missiles"
+   "cm_102|CM-102 anti-radiation missiles",
+   "-|GB1000 guided bomb"
   ],
   "j_11": [
    "r73|R-73E air-to-air missiles",
@@ -373,10 +396,19 @@
   "j_11b": [
    "python_3|PL-8B air-to-air missiles",
    "250kg_250_3|250 kg 250-3 bomb",
+   "-|500 kg 500-3 bomb",
    "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|GB250 guided bomb",
+   "-|GB500 guided bomb",
+   "-|LS-6 250 guided bomb",
+   "-|LS-6(IR) 250 guided bomb",
+   "-|LS-6 500 guided bomb",
    "pl_12|PL-12 air-to-air missiles",
    "ld_10|LD-10 anti-radiation missiles",
    "s-8ko|S-8KO rockets",
+   "-|Type 90-1 HEAT rockets",
    "s13of|S-13OF rockets",
    "s_25|S-25O rockets",
    "s_25|S-25OF rockets",
@@ -390,15 +422,26 @@
    "python_3|PL-8B air-to-air missiles",
    "250kg_250_3|250 kg 250-3 bomb",
    "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|LS-6 250 guided bomb",
+   "-|LS-6(IR) 250 guided bomb",
+   "-|GB3 guided bomb",
    "pl_12|PL-12 air-to-air missiles",
    "pl_12|PL-12A air-to-air missiles",
    "ld_10|LD-10 anti-radiation missiles",
+   "-|Type 90-1 HEAT rockets",
    "s13of|S-13OF rockets",
    "kh_31p|YJ-91A anti-radiation missiles",
    "kd_88|KD-88 air-to-ground missiles",
    "kd_88|KD-88A air-to-ground missiles",
    "kh_31a|YJ-91 anti-ship missile",
-   "cm_102|CM-102 anti-radiation missiles"
+   "-|YJ-83K anti-ship missile",
+   "cm_102|CM-102 anti-radiation missiles",
+   "-|500 kg 500-3 bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|LS-6 500 guided bomb",
+   "-|LS-6(IR) 500 guided bomb",
+   "-|GB1000 guided bomb"
   ],
   "j_16": [
    "python_3|PL-8B air-to-air missiles",
@@ -407,36 +450,70 @@
    "ld_10|LD-10 anti-radiation missiles",
    "250kg_250_3|250 kg 250-3 bomb",
    "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|LS-6 250 guided bomb",
+   "-|LS-6(IR) 250 guided bomb",
+   "-|GB3 guided bomb",
+   "-|GB250 guided bomb",
+   "-|Type 90-1 HEAT rockets",
    "s13of|S-13OF rockets",
    "kh_31p|YJ-91A anti-radiation missiles",
    "kh29|Kh-29TE missiles",
    "kd_88|KD-88 air-to-ground missiles",
    "kd_88|KD-88A air-to-ground missiles",
    "kh_31a|YJ-91 anti-ship missile",
-   "cm_102|CM-102 anti-radiation missiles"
+   "-|YJ-83K anti-ship missile",
+   "cm_102|CM-102 anti-radiation missiles",
+   "-|500 kg 500-3 bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|LS-6 500 guided bomb",
+   "-|LS-6(IR) 500 guided bomb",
+   "-|GB500 guided bomb",
+   "-|GB1000 guided bomb"
   ],
   "j_8b": [
+   "-|Type 90-1 HEAT rockets",
    "pl_5|PL-5B air-to-air missiles",
+   "-|Aspide-1A air-to-air missiles",
    "250kg_250_3|250 kg 250-3 bomb",
-   "250kg_250_3|250 kg 250-4 parachute retarded bomb"
+   "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|500 kg 500-3 bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb"
   ],
   "j_8f": [
    "pl_5|PL-5B air-to-air missiles",
    "pl_5|PL-5EII air-to-air missiles",
    "python_3|PL-8 air-to-air missiles",
+   "-|Type 90-1 HEAT rockets",
    "pl_12|PL-12 air-to-air missiles",
    "250kg_250_3|250 kg 250-3 bomb",
-   "250kg_250_3|250 kg 250-4 parachute retarded bomb"
+   "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|500 kg 500-3 bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb"
   ],
   "jh_7a": [
    "pl_5|PL-5B air-to-air missiles",
    "pl_5|PL-5C air-to-air missiles",
    "pl_5|PL-5EII air-to-air missiles",
    "python_3|PL-8 air-to-air missiles",
+   "-|Type 90-1 HEAT rockets",
    "250kg_250_3|250 kg 250-3 bomb",
    "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|GB250 guided bomb",
+   "-|Type 130-1 rockets",
+   "-|500 kg 500-3 bomb",
+   "-|500 kg 500-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|GB500 guided bomb",
+   "-|GB1000 guided bomb",
+   "-|LS-6 250 guided bomb",
+   "-|LS-6(IR) 250 guided bomb",
+   "-|LS-6 500 guided bomb",
    "kh29|Kh-29T missiles",
    "kd_88|KD-88 air-to-ground missiles",
+   "-|YJ-83K anti-ship missile",
    "kh_31a|YJ-91 anti-ship missile",
    "kh_31p|YJ-91 L111 anti-radiation missiles",
    "kh_31p|YJ-91 L112 anti-radiation missiles",
@@ -493,8 +570,11 @@
    "9m39|9M39 Igla air-to-air missiles",
    "s-8ko|S-8KO rockets",
    "s13of|S-13OF rockets",
+   "-|9M123M Khrizantema-VM missiles",
    "9m120|9M120-1 Ataka missiles",
    "9m127|9K127 Vikhr air-to-ground missiles",
+   "-|LMUR \"Izdeliye 305\" (MITL) missiles",
+   "-|LMUR \"Izdeliye 305\" missiles",
    "250kg_fab250|250 kg FAB-250M-62 bomb",
    "500kg_fab500|500 kg FAB-500M-62 bomb",
    "23mm_gsh23l|23 mm GSh-23L cannon"
@@ -576,7 +656,15 @@
   ],
   "q_5l": [
    "250kg_250_3|250 kg 250-3 bomb",
-   "250kg_250_3|250 kg 250-4 parachute retarded bomb"
+   "250kg_250_3|250 kg 250-4 parachute retarded bomb",
+   "-|250 kg 250-3 cluster bomb",
+   "-|250-2 incendiary bomb",
+   "-|Type 90-1 HEAT rockets",
+   "-|Type 130-1 rockets",
+   "-|GB250 guided bomb",
+   "-|GB500 guided bomb",
+   "-|500 kg 500-3 bomb",
+   "-|500 kg 500-4 parachute retarded bomb"
   ],
   "rah_66": [
    "hydra_70|70 mm Hydra-70 M247 rocket",
@@ -584,6 +672,8 @@
    "fim92_stinger|ATAS (AIM-92) missiles"
   ],
   "su_15tm": [
+   "-|R-98MR air-to-air missiles",
+   "-|R-98MT air-to-air missiles",
    "s_24|S-24 rockets",
    "s5_rocket|S-5KP rockets",
    "100kg_ofab100|100 kg OFAB-100 bomb",
@@ -741,6 +831,7 @@
    "kh_59|Kh-59MK missiles",
    "kh_38|Kh-38ML missiles",
    "kh_38|Kh-38MT missiles",
+   "-|Grom-2 guided bomb",
    "100kg_ofab100|100 kg OFAB-100 bomb",
    "250kg_ofab250|250 kg OFAB-250-270 bomb",
    "250kg_fab250|250 kg FAB-250M-62 bomb",
@@ -750,11 +841,14 @@
    "rbk_500|500 kg RBK-500 Combined Effects Munition",
    "rbk_500|500 kg RBK-500-PTAB Combined Effects Munition",
    "zb500|ZB-500 incendiary bomb",
+   "-|250 kg KAB-250LG guided bomb",
    "500kg_kab500|500 kg KAB-500Kr-M guided bomb",
    "500kg_kab500|500 kg KAB-500LG guided bomb",
+   "-|500 kg UPAB-500B guided bomb",
    "kh_59|Kh-59M missiles",
    "1500kg_kab1500|1500 kg KAB-1500Kr guided bomb",
    "1500kg_kab1500|1500 kg KAB-1500LG guided bomb",
+   "-|1500 kg UPAB-1500B guided bomb",
    "1500kg_fab1500|1500 kg FAB-1500M-54 bomb"
   ],
   "su_33": [
@@ -797,6 +891,7 @@
    "kh_31a|Kh-31AD anti-ship missile",
    "kh_35|Kh-35U anti-ship missile",
    "kh_59|Kh-59MK missiles",
+   "-|Grom-2 guided bomb",
    "kh_38|Kh-38ML missiles",
    "kh_38|Kh-38MT missiles",
    "100kg_ofab100|100 kg OFAB-100 bomb",
@@ -809,11 +904,15 @@
    "rbk_500|500 kg RBK-500-PTAB Combined Effects Munition",
    "zb500|ZB-500 incendiary bomb",
    "500kg_kab500|500 kg KAB-500Kr-M guided bomb",
+   "-|250 kg KAB-250LG guided bomb",
    "500kg_kab500|500 kg KAB-500LG guided bomb",
+   "-|500 kg UPAB-500B guided bomb",
    "kh_59|Kh-59M missiles",
    "1500kg_fab1500|1500 kg FAB-1500M-54 bomb",
    "1500kg_kab1500|1500 kg KAB-1500Kr guided bomb",
    "1500kg_kab1500|1500 kg KAB-1500LG guided bomb",
+   "-|1500 kg UPAB-1500B guided bomb",
+   "-|3000 kg FAB-3000 UMPK guided bomb",
    "3000kg_fab3000|3000 kg FAB-3000M-54 bomb"
   ],
   "tiger_had_france": [
@@ -825,6 +924,7 @@
   ],
   "tiger_uht": [
    "fim92_stinger|ATAS (AIM-92) missiles",
+   "-|PARS 3 LR air-to-ground missiles",
    "ffar_mighty_mouse|FFAR Mighty Mouse rockets",
    "apkws_missile|AGR-20A (APKWS II M151) missiles",
    "apkws_missile|AGR-20B (APKWS II M282) missiles",
@@ -833,44 +933,714 @@
   ],
   "uh_1d": [
    "ffar_mighty_mouse|FFAR Mighty Mouse rockets",
+   "-|68 mm TDA rocket",
    "ss11|AGM-22 missiles",
    "7_62mm_m134|7.62 mm M134 Minigun machine gun"
   ],
   "z_10": [
+   "-|FS70 rockets",
    "akd_10|AKD-9 air-to-ground missiles",
    "akd_10|AKD-10 air-to-ground missiles",
+   "-|TY-90 air-to-air missiles",
+   "-|Type 57-1 rockets",
    "12_7mm_qjk99|12.7 mm QJK99-12.7-1 machine gun"
   ],
   "z_10a": [
+   "-|FS70 rockets",
    "akd_10|AKD-9 air-to-ground missiles",
    "akd_10|AKD-10 air-to-ground missiles",
+   "-|TY-90 air-to-air missiles",
+   "-|Type 57-1 rockets",
    "12_7mm_qjk99|12.7 mm QJK99-12.7-1 machine gun"
   ],
   "z_10me": [
+   "-|FS70 rockets",
    "akd_10|AKD-9 air-to-ground missiles",
    "akd_10|AKD-10 air-to-ground missiles",
+   "-|CM-502KG (MITL) air-to-ground missiles",
+   "-|Blue Arrow 11 air-to-ground missiles",
+   "-|TY-90 air-to-air missiles",
+   "-|Type 57-1 rockets",
    "12_7mm_qjk99|12.7 mm QJK99-12.7-1 machine gun"
   ],
   "z_19": [
+   "-|Type 57-1 rockets",
+   "-|FS70 rockets",
    "akd_10|AKD-9 air-to-ground missiles",
+   "-|TY-90 air-to-air missiles",
    "12_7mm_qjk99|12.7 mm QJK99-12.7-1 machine gun"
   ],
   "z_9w": [
+   "-|Type 57-1 rockets",
+   "-|Type 90-1 HEAT rockets",
    "hj8|HJ-8A missiles",
    "hj8|HJ-8C missiles",
    "hj8|HJ-8E missiles",
    "12_7mm_qjk99|12.7 mm QJK99-12.7-1 machine gun",
-   "23mm_nr23|23 mm Type 23-2K autocannon"
+   "23mm_nr23|23 mm Type 23-2K autocannon",
+   "-|TY-90 air-to-air missiles"
   ],
   "z_9wa": [
+   "-|Type 57-1 rockets",
+   "-|Type 90-1 HEAT rockets",
    "hj8|HJ-8E missiles",
    "hj8|HJ-8H missiles",
    "akd_10|AKD-9 air-to-ground missiles",
    "12_7mm_qjk99|12.7 mm QJK99-12.7-1 machine gun",
-   "23mm_nr23|23 mm Type 23-2K autocannon"
+   "23mm_nr23|23 mm Type 23-2K autocannon",
+   "-|TY-90 air-to-air missiles"
   ]
  },
  "weapons": {
+  "-|1500 kg UPAB-1500B guided bomb": {
+   "ex": 440.0,
+   "exp": "TGAF-5M",
+   "gd": "GNSS",
+   "gt": 200.0,
+   "kg": 1525.0,
+   "n": "1500 kg UPAB-1500B guided bomb",
+   "raw": {
+    "Explosive Mass": "440 kg",
+    "Explosive Type": "TGAF-5M",
+    "Guidance": "GNSS",
+    "Missile guidance time": "200 s",
+    "Projectile Mass": "1,525 kg",
+    "TNT equivalent": "704 kg"
+   },
+   "tnt": 704.0
+  },
+  "-|250 kg 250-3 cluster bomb": {
+   "ex": 228.0,
+   "exp": "RDX/TNT",
+   "kg": 611.0,
+   "n": "250 kg 250-3 cluster bomb",
+   "raw": {
+    "Explosive Mass": "228 g",
+    "Explosive Type": "RDX/TNT",
+    "Projectile Mass": "611 lbs",
+    "TNT equivalent": "292 g"
+   },
+   "tnt": 292.0
+  },
+  "-|250 kg KAB-250LG guided bomb": {
+   "ex": 96.0,
+   "exp": "TGAF-5M",
+   "gd": "Laser+IOG+GNSS",
+   "kg": 256.0,
+   "n": "250 kg KAB-250LG guided bomb",
+   "raw": {
+    "Explosive Mass": "96 kg",
+    "Explosive Type": "TGAF-5M",
+    "Guidance": "Laser+IOG+GNSS",
+    "Projectile Mass": "256 kg",
+    "TNT equivalent": "153.6 kg"
+   },
+   "tnt": 153.6
+  },
+  "-|250-2 incendiary bomb": {
+   "ex": 60.0,
+   "exp": "Napalm-B",
+   "kg": 135.0,
+   "n": "250-2 incendiary bomb",
+   "raw": {
+    "Explosive Mass": "60 kg",
+    "Explosive Type": "Napalm-B",
+    "Projectile Mass": "135 kg"
+   }
+  },
+  "-|3000 kg FAB-3000 UMPK guided bomb": {
+   "ex": 1387.0,
+   "exp": "TGAG-5",
+   "gd": "GNSS",
+   "gt": 400.0,
+   "kg": 3320.0,
+   "n": "3000 kg FAB-3000 UMPK guided bomb",
+   "raw": {
+    "Explosive Mass": "1,387 kg",
+    "Explosive Type": "TGAG-5",
+    "Guidance": "GNSS",
+    "Missile guidance time": "400 s",
+    "Projectile Mass": "3,320 kg",
+    "TNT equivalent": "2,219.2 kg"
+   },
+   "tnt": 2219.2
+  },
+  "-|500 kg 500-3 bomb": {
+   "ex": 218.6,
+   "exp": "TNT",
+   "kg": 469.0,
+   "n": "500 kg 500-3 bomb",
+   "raw": {
+    "Explosive Mass": "218.6 kg",
+    "Explosive Type": "TNT",
+    "Projectile Mass": "469 kg"
+   }
+  },
+  "-|500 kg 500-4 parachute retarded bomb": {
+   "ex": 325.0,
+   "exp": "TNT",
+   "kg": 508.3,
+   "n": "500 kg 500-4 parachute retarded bomb",
+   "raw": {
+    "Explosive Mass": "325 kg",
+    "Explosive Type": "TNT",
+    "Projectile Mass": "508.3 kg"
+   }
+  },
+  "-|500 kg UPAB-500B guided bomb": {
+   "ex": 185.0,
+   "exp": "TGAF-5M",
+   "gd": "GNSS",
+   "gt": 200.0,
+   "kg": 505.0,
+   "n": "500 kg UPAB-500B guided bomb",
+   "raw": {
+    "Explosive Mass": "185 kg",
+    "Explosive Type": "TGAF-5M",
+    "Guidance": "GNSS",
+    "Missile guidance time": "200 s",
+    "Projectile Mass": "505 kg",
+    "TNT equivalent": "296 kg"
+   },
+   "tnt": 296.0
+  },
+  "-|68 mm TDA rocket": {
+   "cal": 68.0,
+   "ex": 340.0,
+   "exp": "RDX/TNT",
+   "kg": 5.1,
+   "n": "68 mm TDA rocket",
+   "raw": {
+    "Caliber": "68 mm",
+    "Explosive Mass": "340 g",
+    "Explosive Type": "RDX/TNT",
+    "Maximum speed": "2,000 m/s",
+    "Projectile Mass": "5.1 kg",
+    "TNT equivalent": "435 g"
+   },
+   "spd": 2000.0,
+   "tnt": 435.0
+  },
+  "-|9M123M Khrizantema-VM missiles": {
+   "cal": 155.0,
+   "ex": 4.0,
+   "exp": "A-IX-2",
+   "gd": "Beam riding",
+   "gt": 30.0,
+   "kg": 46.0,
+   "n": "9M123M Khrizantema-VM missiles",
+   "raw": {
+    "Caliber": "155 mm",
+    "Explosive Mass": "4 kg",
+    "Explosive Type": "A-IX-2",
+    "Firing range": "10 km",
+    "Guidance": "Beam riding",
+    "Maximum speed": "400 m/s",
+    "Missile guidance time": "30 s",
+    "Projectile Mass": "46 kg",
+    "TNT equivalent": "6.2 kg"
+   },
+   "rng": 10.0,
+   "spd": 400.0,
+   "tnt": 6.2
+  },
+  "-|AGM-130A-12 guided bomb": {
+   "cal": 457.2,
+   "ex": 428.6,
+   "exp": "Comp. H6",
+   "fd": 0.1,
+   "fs": 0.1,
+   "gd": "IR+IOG+GNSS",
+   "gt": 300.0,
+   "kg": 1323.0,
+   "mach": 1.0,
+   "n": "AGM-130A-12 guided bomb",
+   "raw": {
+    "Caliber": "457.2 mm",
+    "Explosive Mass": "428.6 kg",
+    "Explosive Type": "Comp. H6",
+    "Fuze Delay": "0.1 m",
+    "Fuze Sensitivity": "0.1 mm",
+    "Guidance": "IR+IOG+GNSS",
+    "Launch range": "64.4 km",
+    "Maximum speed": "1 M",
+    "Missile guidance time": "300 s",
+    "Projectile Mass": "1,323 kg",
+    "TNT equivalent": "578.6 kg"
+   },
+   "rng": 64.4,
+   "tnt": 578.6
+  },
+  "-|Aspide-1A air-to-air missiles": {
+   "band": "I",
+   "ex": 8.0,
+   "exp": "PBXN-104",
+   "g": 25.0,
+   "gd": "SARH",
+   "gt": 45.0,
+   "kg": 230.0,
+   "lock": 30.0,
+   "mach": 5.0,
+   "n": "Aspide-1A air-to-air missiles",
+   "raw": {
+    "Band": "I",
+    "Explosive Mass": "8 kg",
+    "Explosive Type": "PBXN-104",
+    "Guidance": "SARH",
+    "Launch range": "80 km",
+    "Lock range": "30 km",
+    "Maximum overload": "25 G",
+    "Maximum speed": "5 M",
+    "Missile guidance time": "45 s",
+    "Projectile Mass": "230 kg",
+    "Shoot down": "Front-aspect",
+    "TNT equivalent": "8.4 kg"
+   },
+   "rng": 80.0,
+   "shoot": "Front-aspect",
+   "tnt": 8.4
+  },
+  "-|Blue Arrow 11 air-to-ground missiles": {
+   "cal": 170.0,
+   "ex": 5.2,
+   "exp": "HTA",
+   "gd": "IR",
+   "gt": 60.0,
+   "kg": 52.0,
+   "n": "Blue Arrow 11 air-to-ground missiles",
+   "raw": {
+    "Caliber": "170 mm",
+    "Explosive Mass": "5.2 kg",
+    "Explosive Type": "HTA",
+    "Firing range": "16 km",
+    "Guidance": "IR",
+    "Maximum speed": "310 m/s",
+    "Missile guidance time": "60 s",
+    "Projectile Mass": "52 kg",
+    "TNT equivalent": "6.3 kg"
+   },
+   "rng": 16.0,
+   "spd": 310.0,
+   "tnt": 6.3
+  },
+  "-|CM-502KG (MITL) air-to-ground missiles": {
+   "cal": 140.0,
+   "ex": 4.5,
+   "exp": "Hexal",
+   "gd": "IR+IOG+GNSS",
+   "gt": 150.0,
+   "kg": 40.0,
+   "mach": 0.6,
+   "n": "CM-502KG (MITL) air-to-ground missiles",
+   "raw": {
+    "Caliber": "140 mm",
+    "Explosive Mass": "4.5 kg",
+    "Explosive Type": "Hexal",
+    "Guidance": "IR+IOG+GNSS",
+    "Launch range": "25 km",
+    "Maximum speed": "0.6 M",
+    "Missile guidance time": "150 s",
+    "Projectile Mass": "40 kg",
+    "TNT equivalent": "7.7 kg"
+   },
+   "rng": 25.0,
+   "tnt": 7.7
+  },
+  "-|FS70 rockets": {
+   "cal": 70.0,
+   "ex": 1.1,
+   "exp": "DHL-1",
+   "kg": 10.7,
+   "n": "FS70 rockets",
+   "raw": {
+    "Caliber": "70 mm",
+    "Explosive Mass": "1.1 kg",
+    "Explosive Type": "DHL-1",
+    "Maximum speed": "2,000 m/s",
+    "Projectile Mass": "10.7 kg",
+    "TNT equivalent": "1.7 kg"
+   },
+   "spd": 2000.0,
+   "tnt": 1.7
+  },
+  "-|GB1000 guided bomb": {
+   "ex": 420.0,
+   "exp": "RDX/TNT",
+   "gd": "Laser+IOG+GNSS",
+   "gt": 105.0,
+   "kg": 1090.0,
+   "n": "GB1000 guided bomb",
+   "raw": {
+    "Explosive Mass": "420 kg",
+    "Explosive Type": "RDX/TNT",
+    "Guidance": "Laser+IOG+GNSS",
+    "Missile guidance time": "105 s",
+    "Projectile Mass": "1,090 kg",
+    "TNT equivalent": "537.6 kg"
+   },
+   "tnt": 537.6
+  },
+  "-|GB250 guided bomb": {
+   "ex": 91.0,
+   "exp": "TNT",
+   "gd": "Laser+IOG+GNSS",
+   "gt": 80.0,
+   "kg": 260.0,
+   "n": "GB250 guided bomb",
+   "raw": {
+    "Explosive Mass": "91 kg",
+    "Explosive Type": "TNT",
+    "Guidance": "Laser+IOG+GNSS",
+    "Missile guidance time": "80 s",
+    "Projectile Mass": "260 kg"
+   }
+  },
+  "-|GB3 guided bomb": {
+   "ex": 87.1,
+   "exp": "Comp. H6",
+   "gd": "Laser+IOG+GNSS",
+   "gt": 200.0,
+   "kg": 500.0,
+   "n": "GB3 guided bomb",
+   "raw": {
+    "Explosive Mass": "87.1 kg",
+    "Explosive Type": "Comp. H6",
+    "Guidance": "Laser+IOG+GNSS",
+    "Missile guidance time": "200 s",
+    "Projectile Mass": "500 lbs",
+    "TNT equivalent": "117.6 kg"
+   },
+   "tnt": 117.6
+  },
+  "-|GB500 guided bomb": {
+   "ex": 220.0,
+   "exp": "TNT",
+   "gd": "Laser",
+   "gt": 60.0,
+   "kg": 570.0,
+   "n": "GB500 guided bomb",
+   "raw": {
+    "Explosive Mass": "220 kg",
+    "Explosive Type": "TNT",
+    "Guidance": "Laser",
+    "Missile guidance time": "60 s",
+    "Projectile Mass": "570 kg"
+   }
+  },
+  "-|Grom-2 guided bomb": {
+   "ex": 260.0,
+   "exp": "TGAF-5M",
+   "gd": "GNSS",
+   "gt": 260.0,
+   "kg": 598.0,
+   "n": "Grom-2 guided bomb",
+   "raw": {
+    "Explosive Mass": "260 kg",
+    "Explosive Type": "TGAF-5M",
+    "Guidance": "GNSS",
+    "Missile guidance time": "260 s",
+    "Projectile Mass": "598 kg",
+    "TNT equivalent": "416 kg"
+   },
+   "tnt": 416.0
+  },
+  "-|LMUR \"Izdeliye 305\" (MITL) missiles": {
+   "cal": 200.0,
+   "ex": 12.0,
+   "exp": "TGAF-5M",
+   "gd": "IR+IOG+GNSS",
+   "gt": 75.0,
+   "kg": 105.0,
+   "mach": 0.8,
+   "n": "LMUR \"Izdeliye 305\" (MITL) missiles",
+   "raw": {
+    "Caliber": "200 mm",
+    "Explosive Mass": "12 kg",
+    "Explosive Type": "TGAF-5M",
+    "Guidance": "IR+IOG+GNSS",
+    "Launch range": "17 km",
+    "Maximum speed": "0.8 M",
+    "Missile guidance time": "75 s",
+    "Projectile Mass": "105 kg",
+    "TNT equivalent": "19.2 kg"
+   },
+   "rng": 17.0,
+   "tnt": 19.2
+  },
+  "-|LMUR \"Izdeliye 305\" missiles": {
+   "cal": 200.0,
+   "ex": 12.0,
+   "exp": "TGAF-5M",
+   "gd": "IR+IOG+GNSS",
+   "gt": 75.0,
+   "kg": 105.0,
+   "mach": 0.8,
+   "n": "LMUR \"Izdeliye 305\" missiles",
+   "raw": {
+    "Caliber": "200 mm",
+    "Explosive Mass": "12 kg",
+    "Explosive Type": "TGAF-5M",
+    "Guidance": "IR+IOG+GNSS",
+    "Launch range": "17 km",
+    "Maximum speed": "0.8 M",
+    "Missile guidance time": "75 s",
+    "Projectile Mass": "105 kg",
+    "TNT equivalent": "19.2 kg"
+   },
+   "rng": 17.0,
+   "tnt": 19.2
+  },
+  "-|LS-6 250 guided bomb": {
+   "ex": 91.4,
+   "exp": "TNT",
+   "gd": "GNSS",
+   "gt": 600.0,
+   "kg": 294.0,
+   "n": "LS-6 250 guided bomb",
+   "raw": {
+    "Explosive Mass": "91.4 kg",
+    "Explosive Type": "TNT",
+    "Guidance": "GNSS",
+    "Missile guidance time": "600 s",
+    "Projectile Mass": "294 kg"
+   }
+  },
+  "-|LS-6 500 guided bomb": {
+   "ex": 220.0,
+   "exp": "TNT",
+   "gd": "GNSS",
+   "gt": 300.0,
+   "kg": 630.0,
+   "n": "LS-6 500 guided bomb",
+   "raw": {
+    "Explosive Mass": "220 kg",
+    "Explosive Type": "TNT",
+    "Guidance": "GNSS",
+    "Missile guidance time": "300 s",
+    "Projectile Mass": "630 kg"
+   }
+  },
+  "-|LS-6(IR) 250 guided bomb": {
+   "ex": 91.4,
+   "exp": "TNT",
+   "gd": "IR+IOG+GNSS",
+   "gt": 600.0,
+   "kg": 300.0,
+   "n": "LS-6(IR) 250 guided bomb",
+   "raw": {
+    "Explosive Mass": "91.4 kg",
+    "Explosive Type": "TNT",
+    "Guidance": "IR+IOG+GNSS",
+    "Missile guidance time": "600 s",
+    "Projectile Mass": "300 kg"
+   }
+  },
+  "-|LS-6(IR) 500 guided bomb": {
+   "ex": 220.0,
+   "exp": "TNT",
+   "gd": "IR+IOG+GNSS",
+   "gt": 300.0,
+   "kg": 640.0,
+   "n": "LS-6(IR) 500 guided bomb",
+   "raw": {
+    "Explosive Mass": "220 kg",
+    "Explosive Type": "TNT",
+    "Guidance": "IR+IOG+GNSS",
+    "Missile guidance time": "300 s",
+    "Projectile Mass": "640 kg"
+   }
+  },
+  "-|PARS 3 LR air-to-ground missiles": {
+   "cal": 159.0,
+   "ex": 3.1,
+   "exp": "HTA",
+   "gd": "IR",
+   "gt": 35.0,
+   "kg": 41.0,
+   "mach": 0.9,
+   "n": "PARS 3 LR air-to-ground missiles",
+   "raw": {
+    "Caliber": "159 mm",
+    "Explosive Mass": "3.1 kg",
+    "Explosive Type": "HTA",
+    "Firing range": "7 km",
+    "Guidance": "IR",
+    "Launch range": "7 km",
+    "Maximum speed": "0.9 M",
+    "Missile guidance time": "35 s",
+    "Projectile Mass": "41 kg",
+    "TNT equivalent": "3.7 kg"
+   },
+   "rng": 7.0,
+   "tnt": 3.7
+  },
+  "-|R-98MR air-to-air missiles": {
+   "band": "J",
+   "ex": 13.0,
+   "exp": "TGAF-5",
+   "g": 15.0,
+   "gd": "SARH",
+   "gt": 40.0,
+   "kg": 301.0,
+   "lock": 25.0,
+   "mach": 3.5,
+   "n": "R-98MR air-to-air missiles",
+   "raw": {
+    "Band": "J",
+    "Explosive Mass": "13 kg",
+    "Explosive Type": "TGAF-5",
+    "Guidance": "SARH",
+    "Launch range": "50 km",
+    "Lock range": "25 km",
+    "Maximum overload": "15 G",
+    "Maximum speed": "3.5 M",
+    "Missile guidance time": "40 s",
+    "Projectile Mass": "301 kg",
+    "Shoot down": "Front-aspect",
+    "TNT equivalent": "20.8 kg"
+   },
+   "rng": 50.0,
+   "shoot": "Front-aspect",
+   "tnt": 20.8
+  },
+  "-|R-98MT air-to-air missiles": {
+   "aspect": "Rear-aspect",
+   "ex": 13.0,
+   "exp": "TGAF-5",
+   "g": 15.0,
+   "gd": "IR",
+   "gt": 40.0,
+   "kg": 301.0,
+   "lockR": 6.88,
+   "mach": 3.5,
+   "n": "R-98MT air-to-air missiles",
+   "raw": {
+    "Aspect": "Rear-aspect",
+    "Explosive Mass": "13 kg",
+    "Explosive Type": "TGAF-5",
+    "Guidance": "IR",
+    "Launch range": "50 km",
+    "Lock range in rear-aspect": "6.88 km",
+    "Maximum overload": "15 G",
+    "Maximum speed": "3.5 M",
+    "Missile guidance time": "40 s",
+    "Projectile Mass": "301 kg",
+    "TNT equivalent": "20.8 kg"
+   },
+   "rng": 50.0,
+   "tnt": 20.8
+  },
+  "-|TY-90 air-to-air missiles": {
+   "aspect": "All-aspects",
+   "ex": 1.3,
+   "exp": "HTA",
+   "g": 20.0,
+   "gd": "IR",
+   "gt": 12.0,
+   "irccm": "",
+   "kg": 24.0,
+   "lockA": 6.0,
+   "lockR": 11.0,
+   "mach": 2.2,
+   "n": "TY-90 air-to-air missiles",
+   "raw": {
+    "Aspect": "All-aspects",
+    "Explosive Mass": "1.3 kg",
+    "Explosive Type": "HTA",
+    "Guidance": "IR",
+    "IRCCM": "",
+    "Launch range": "6 km",
+    "Lock range in all-aspect": "6 km",
+    "Lock range in rear-aspect": "11 km",
+    "Maximum overload": "20 G",
+    "Maximum speed": "2.2 M",
+    "Missile guidance time": "12 s",
+    "Projectile Mass": "24 kg",
+    "TNT equivalent": "1.5 kg"
+   },
+   "rng": 6.0,
+   "tnt": 1.5
+  },
+  "-|Type 130-1 rockets": {
+   "cal": 130.0,
+   "ex": 7.3,
+   "exp": "RDX/TNT",
+   "kg": 45.7,
+   "n": "Type 130-1 rockets",
+   "raw": {
+    "Caliber": "130 mm",
+    "Explosive Mass": "7.3 kg",
+    "Explosive Type": "RDX/TNT",
+    "Maximum speed": "2,000 m/s",
+    "Projectile Mass": "45.7 kg",
+    "TNT equivalent": "9.3 kg"
+   },
+   "spd": 2000.0,
+   "tnt": 9.3
+  },
+  "-|Type 57-1 rockets": {
+   "cal": 57.0,
+   "ex": 372.0,
+   "exp": "A-IX-1",
+   "kg": 3.6,
+   "n": "Type 57-1 rockets",
+   "raw": {
+    "Caliber": "57 mm",
+    "Explosive Mass": "372 g",
+    "Explosive Type": "A-IX-1",
+    "Maximum speed": "2,000 m/s",
+    "Projectile Mass": "3.6 kg",
+    "TNT equivalent": "465 g"
+   },
+   "spd": 2000.0,
+   "tnt": 465.0
+  },
+  "-|Type 90-1 HEAT rockets": {
+   "cal": 90.0,
+   "ex": 863.0,
+   "exp": "RDX/TNT",
+   "kg": 14.6,
+   "n": "Type 90-1 HEAT rockets",
+   "raw": {
+    "Caliber": "90 mm",
+    "Explosive Mass": "863 g",
+    "Explosive Type": "RDX/TNT",
+    "Maximum speed": "2,000 m/s",
+    "Projectile Mass": "14.6 kg",
+    "TNT equivalent": "1.1 kg"
+   },
+   "spd": 2000.0,
+   "tnt": 1.1
+  },
+  "-|YJ-83K anti-ship missile": {
+   "band": "I",
+   "cal": 360.0,
+   "ex": 70.5,
+   "exp": "PBXN-3",
+   "gd": "ARH+IOG",
+   "gt": 600.0,
+   "kg": 670.0,
+   "lock": 15.0,
+   "mach": 0.9,
+   "n": "YJ-83K anti-ship missile",
+   "raw": {
+    "Band": "I",
+    "Caliber": "360 mm",
+    "Explosive Mass": "70.5 kg",
+    "Explosive Type": "PBXN-3",
+    "Guidance": "ARH+IOG",
+    "Launch range": "180 km",
+    "Lock range": "15 km",
+    "Maximum speed": "0.9 M",
+    "Missile guidance time": "600 s",
+    "Projectile Mass": "670 kg",
+    "Shoot down": "All-aspects",
+    "TNT equivalent": "90.9 kg"
+   },
+   "rng": 180.0,
+   "shoot": "All-aspects",
+   "tnt": 90.9
+  },
   "1000lb_mk_83|1000 lb LDGP Mk 83 bomb": {
    "ex": 201.8,
    "exp": "Comp. H6",

@@ -66,9 +66,13 @@ def parse_page(path):
         pop = re.sub(r'<svg.*?</svg>', '', pop, flags=re.S)
         mid = re.search(r'href="/collections/weapon/([^"]+)"', pop)
         mname = re.search(r'game-unit_popover-header">\s*<span>(.*?)</span>', pop, flags=re.S)
-        if not mid or not mname:
+        if not mname:
             continue
-        rec = {'id': mid.group(1), 'n': html.unescape(re.sub(r'<[^>]+>', '', mname.group(1))).strip()}
+        # 没有收藏页链接的（挂它的载具太少：天燕-90、鹰击-83K、R-98、LS-6……）也要——12-05 以前这里直接跳过，这些弹的卡就漏了；
+        #   发动机的卡（WS-10B、AL-31F）没有制导 / 装药那几栏，不要
+        if not mid and not re.search(r'>(Guidance|Explosive Mass|Explosive Type|TNT equivalent)<', pop):
+            continue
+        rec = {'id': mid.group(1) if mid else '-', 'n': html.unescape(re.sub(r'<[^>]+>', '', mname.group(1))).strip()}
         rec['n'] = re.sub(r'^\d+\s*[×x]\s*', '', rec['n'])   # 「2 × AIM-9M …」→「AIM-9M …」
         raw = {}
         for h, v in re.findall(r'game-unit_chars-header">(.*?)</div>\s*<div class="game-unit_chars-value">(.*?)</div>', pop, flags=re.S):
