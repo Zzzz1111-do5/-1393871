@@ -51,7 +51,9 @@ def font_kind(name):
         return 'title'
     if 'Bold' in name:
         return 'bold'
-    if 'Medium' in name or name in ('Gotham', 'BuilderSans', 'SourceSans', 'Roboto', 'Arial', 'Legacy'):
+    if name == 'Roboto':   # 12-05：全游戏的正文换成 Roboto 常规体——用 Inter Regular 代（细一档）
+        return 'reg'
+    if 'Medium' in name or name in ('Gotham', 'BuilderSans', 'SourceSans', 'Arial', 'Legacy'):
         return 'body'
     return 'reg'
 

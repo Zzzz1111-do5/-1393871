@@ -88,7 +88,7 @@ function MslCam.init(G)
   local info = label("Info", UDim2.new(1, -8, 1, -4), Vector2.new(1, 1), Enum.TextXAlignment.Right)
   local result = label("Result", UDim2.new(0.5, 0, 0.5, -14), Vector2.new(0.5, 0.5), Enum.TextXAlignment.Center, 22, RGB(255, 240, 200))
   result.Size = UDim2.fromOffset(280, 30)
-  result.Font = Enum.Font.BuilderSansMedium
+  result.Font = Enum.Font.Roboto
 
   local cur = nil   -- { id, w, tgt = { em, anchor, cl0 }, clone, ground, t0, done, endAt }
 
@@ -197,7 +197,7 @@ function MslCam.init(G)
   hint.Position = UDim2.new(0.5, 0, 1, -150)
   hint.Size = UDim2.fromOffset(260, 26)
   hint.BackgroundColor3, hint.BackgroundTransparency, hint.BorderSizePixel = RGB(8, 10, 12), 0.35, 0
-  hint.Font = (TH and TH.F.bold) or Enum.Font.BuilderSansMedium
+  hint.Font = (TH and TH.F.bold) or Enum.Font.Roboto
   hint.TextSize = 15
   hint.TextColor3 = RGB(236, 238, 236)
   hint.TextStrokeTransparency = 0.5

@@ -36,7 +36,7 @@ function Coins.init(G)
   txt.BackgroundTransparency = 1
   txt.Position = UDim2.fromOffset(10, 0)
   txt.Size = UDim2.new(1, -16, 1, 0)
-  txt.Font = Enum.Font.BuilderSansMedium
+  txt.Font = Enum.Font.Roboto
   txt.TextSize = 14
   txt.TextColor3 = RGB(226, 196, 132)
   txt.TextStrokeTransparency = 0.45
@@ -47,7 +47,7 @@ function Coins.init(G)
   pop.BackgroundTransparency = 1
   pop.Position = UDim2.fromOffset(170, 4)
   pop.Size = UDim2.fromOffset(120, 20)
-  pop.Font = Enum.Font.BuilderSansMedium
+  pop.Font = Enum.Font.Roboto
   pop.TextSize = 14
   pop.TextXAlignment = Enum.TextXAlignment.Left
   pop.TextTransparency = 1

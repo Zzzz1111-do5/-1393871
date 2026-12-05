@@ -67,7 +67,7 @@ function DeathFx.init(G)
   title.Position = UDim2.new(0.5, 0, 0, 9)
   title.Size = UDim2.new(1, -24, 0, 24)
   title.BackgroundTransparency = 1
-  title.Font = Enum.Font.BuilderSansMedium
+  title.Font = Enum.Font.Roboto
   title.TextSize = 20
   title.TextColor3 = TH.C.TEXT or RGB(236, 238, 236)
   title.TextTransparency = 1
@@ -79,7 +79,7 @@ function DeathFx.init(G)
   sub.Position = UDim2.new(0.5, 0, 0, 37)
   sub.Size = UDim2.new(1, -24, 0, 20)
   sub.BackgroundTransparency = 1
-  sub.Font = Enum.Font.BuilderSans
+  sub.Font = Enum.Font.Roboto
   sub.TextSize = 15
   sub.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
   sub.TextTransparency = 1
@@ -96,7 +96,7 @@ function DeathFx.init(G)
   SUM.info.Position = UDim2.new(0.5, 0, 0, 72)
   SUM.info.Size = UDim2.new(1, -24, 0, 18)
   SUM.info.BackgroundTransparency = 1
-  SUM.info.Font = Enum.Font.BuilderSans
+  SUM.info.Font = Enum.Font.Roboto
   SUM.info.TextSize = 14
   SUM.info.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
   SUM.info.TextTransparency = 1
@@ -111,7 +111,7 @@ function DeathFx.init(G)
     num.BackgroundTransparency = 1
     num.Size = UDim2.new(1, 0, 0, 28)
     num.Position = UDim2.fromOffset(0, 3)
-    num.Font = Enum.Font.BuilderSansMedium
+    num.Font = Enum.Font.Roboto
     num.TextSize = 24
     num.TextColor3 = TH.C.TEXT or RGB(236, 238, 236)
     num.TextTransparency = 1
@@ -122,7 +122,7 @@ function DeathFx.init(G)
     cap.BackgroundTransparency = 1
     cap.Size = UDim2.new(1, 0, 0, 16)
     cap.Position = UDim2.fromOffset(0, 31)
-    cap.Font = Enum.Font.BuilderSans
+    cap.Font = Enum.Font.Roboto
     cap.TextSize = 12
     cap.TextColor3 = TH.C.MUTE or RGB(160, 166, 164)
     cap.TextTransparency = 1

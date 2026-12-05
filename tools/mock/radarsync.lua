@@ -209,8 +209,8 @@ do
   local fs = C.aaFcsState and C.aaFcsState()
   check(fs and fs.lockId ~= nil, "Q 锁上了（" .. tostring(fs and fs.lockId) .. "）")
   sc, sh = strokeOf(cone), strokeOf(head)
-  check(sc and sc.Color.R > 0.9 and sc.Color.G < 0.4, "锁上：大圈变红")
-  check(sh and sh.Color.R > 0.9 and sh.Color.G < 0.4, "小圈也变红")
+  check(sc and sc.Color.R > 0.8 and sc.Color.G < 0.4, "锁上：大圈变红")
+  check(sh and sh.Color.R > 0.8 and sh.Color.G < 0.4, "小圈也变红")
   local tp = cam:WorldToViewportPoint(foe.root.CFrame.Position)
   check(head and math.abs(head.Position.X.Offset - tp.X) < 40 and math.abs(head.Position.Y.Offset - tp.Y) < 40, "小圈滑到锁着的那一架上")
   st.wi = 1

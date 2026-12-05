@@ -102,7 +102,7 @@ function Night.init(G)
   hint.BackgroundTransparency = 1
   hint.TextColor3 = RGB(232, 236, 236)
   hint.TextTransparency = 1
-  hint.Font = Enum.Font.BuilderSans
+  hint.Font = Enum.Font.Roboto
   hint.TextSize = 15
   hint.Visible = false
   hint.Parent = hintGui

@@ -207,7 +207,7 @@ function MapUI.init(G)
     f.BackgroundTransparency = 0.78
     f.TextScaled = false
     f.TextSize = math.max(9, math.floor(size * 0.66))
-    f.Font = Enum.Font.BuilderSansMedium
+    f.Font = Enum.Font.Roboto
     f.TextStrokeTransparency, f.TextStrokeColor3 = 0.55, Color3.new(0, 0, 0)
     s.Thickness, s.Transparency = 1.5, 0.05
     local function paint()

@@ -128,7 +128,7 @@ local cone, head = find("SeekerCone"), find("SeekerHead")
 local function strokeOf(f) return f and f:FindFirstChildOfClass("UIStroke") end
 check(cone and head and T.visible(cone) and T.visible(head), "大圈、小圈都在")
 local function isWhite(c) return c.R > 0.95 and c.G > 0.95 and c.B > 0.95 end
-local function isRed(c) return c.R > 0.9 and c.G < 0.45 and c.B < 0.4 end
+local function isRed(c) return c.R > 0.8 and c.G < 0.45 and c.B < 0.4 end   -- 12-05：红压了一档（Theme.C.BAD 216,84,68）
 if st.lock then st.lockT = 0.05 end
 R.run(1 / 30)
 check(cone and isWhite(strokeOf(cone).Color) and isWhite(strokeOf(head).Color), "锁定前：都是白的")
@@ -211,7 +211,7 @@ if pl15i and fe then
         if d.Name == "Missile" and T.visible(d) then dot = d end
         if d.Name == "DlSeg" and T.visible(d) then
           local c = d.BackgroundColor3
-          if c.R > 0.9 and c.G < 0.5 then red = red + 1 else white = white + 1 end
+          if c.R > 0.8 and c.G < 0.5 then red = red + 1 else white = white + 1 end
         end
       end
       return dot, red, white

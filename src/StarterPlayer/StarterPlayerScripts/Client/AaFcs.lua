@@ -50,7 +50,7 @@ function AaFcs.init(G)
   local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 214, 130)   -- 12-04：友机绿（原来蓝；界面不用蓝：docs/style.md）
   -- 开镜（防空瞄准镜，12-02 用户「防空车开镜是这样的」+ 截图）：符号一律绿色细线、导引头小圈白色，框边不写字
   local SCOPE_G, SCOPE_D, SCOPE_W = RGB(70, 206, 98), RGB(62, 130, 80), RGB(240, 240, 236)
-  local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
+  local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.Roboto
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "AaFcs"

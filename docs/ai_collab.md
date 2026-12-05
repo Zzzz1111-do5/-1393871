@@ -1566,6 +1566,16 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十四包：换字体、整套配色重定、顶栏图标换成字（12-05）**（用户「大胆做」）
+  - **字体**：`Theme.F` 的 body / bold / title 全是 `Enum.Font.Roboto`（常规体），各模块里直接写的 `Enum.Font.BuilderSans*` 217 处一并换掉（`WsKit.lua` 的 `BOLD_FAMILY` 也是）。
+    **新界面别再写 Builder Sans，也别靠字重分层次**——用字号、`C.TEXT` / `C.MUTE` 和位置。
+  - **配色**（`Theme.C`）：照官方截图量的——对话框主体 22,31,41、标题条 45,52,60、选中页签 49,58,65、按钮 58,71,79、正文字 187,190,194、标题字 231,234,238（都偏蓝，
+    我们取同样深浅的中性灰）：`BG 16,18,20`、`PANEL 25,28,31`、`RAISE 60,66,71`、`SEL 86,93,99`、`TEXT 220,224,227`、`MUTE 156,162,166`；
+    `GOOD 120,186,112`、`BAD 216,84,68`、`WARN 222,174,80`、`HUD 84,222,104`。模块里写死的高饱和红 / 琥珀还有一百多种（多数是火、曳光这类效果色），没动。
+  - **机库顶栏**：`TechUI.lua` 图标键改成文字键（`word()`；`G.uiPictoIcons = true` 时还画原来拼的图标）；`AmmoBtn` 的字跟着选中的车换「弹药 / 挂载」。
+  - **测试**：`hud.lua`、`wtflight.lua`、`radarsync.lua` 里「是红的 / 是黄的」的门槛从 R > 0.9 放到 R > 0.8（按色相）。`tools/mock/hud_render.py` 把 Roboto 画成 Inter Regular。
+  - **看官方空战截图时记下的差别（没做）**：战雷飞机右上角的圆图是机头朝上、跟着转的半透明灰盘（外圈 N / E / S / W 跟着转、视野扇形朝上、没有地图底图）；
+    我们是北朝上 + 地图底图。位置（右上）、圆形、外圈字母是对的。
 - **B 第四十三包：界面去「AI 感 / 卡通感」第二轮（12-04）**：`Theme.lua` 加 `C.SEL`（选中 / 主按钮的底，比 RAISE 亮一档）；`Theme.button`、`Theme.setSelected`、
   `TechUI.lua` 自己的 `button`、`Workshop.lua` 的 `paintTabs` 都改成平涂深灰 + 白字（不再白底黑字、不描边）；`Theme.F.title` 降成 `BuilderSansMedium`
   （一处改动，所有用它的标题都不再是最粗）；`ModTree.lua` 照科技树的卡片收；`TechUI.lua` 装甲厚度色带去蓝；`AaFcs.lua` 友机绿；

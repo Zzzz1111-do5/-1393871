@@ -120,7 +120,7 @@ function FuncIcons.init(G)
         t.BackgroundTransparency = 1
         t.Size = UDim2.fromScale(1, 1)
         t.Text = p[2]
-        t.Font = Enum.Font.BuilderSansBold
+        t.Font = Enum.Font.Roboto
         t.TextSize = p[3] * k
         t.TextColor3 = WHITE
         t.Parent = box

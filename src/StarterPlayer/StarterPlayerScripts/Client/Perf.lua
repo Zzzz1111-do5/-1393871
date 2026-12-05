@@ -87,7 +87,7 @@ function Perf.init(G)
           nl.TextColor3 = Color3.fromRGB(190, 196, 198)
           nl.TextStrokeTransparency = 0.5
           nl.TextXAlignment = Enum.TextXAlignment.Right
-          nl.Font = Enum.Font.BuilderSans
+          nl.Font = Enum.Font.Roboto
           nl.TextSize = 12
           nl.TextWrapped = true
           nl.Parent = ng

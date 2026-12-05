@@ -277,7 +277,7 @@ if js and foe then
     holdFoe(0.3)   -- 敌机在正前方
     check(box and box.Color.G > 0.8 and box.Color.R < 0.6, "在离轴角里：框是绿的")
     holdFoe(0.3, CF(520, 20, -640))   -- 往右偏 39°（霹雳-15 离轴角 22°、跟踪 48°）
-    check(js.lock ~= nil and js.lock.out == true and lm:GetAttribute("InCone") == false and box.Color.R > 0.9 and box.Color.G > 0.7 and box.Color.B < 0.4,
+    check(js.lock ~= nil and js.lock.out == true and lm:GetAttribute("InCone") == false and box.Color.R > 0.8 and box.Color.G > 0.6 and box.Color.B < 0.45,
       "出了导弹的离轴角：锁还在、框变黄")
     local function stores() local n = 0 for i, v in ipairs(js.stores or {}) do n = n + v end return n end
     local s0 = stores()

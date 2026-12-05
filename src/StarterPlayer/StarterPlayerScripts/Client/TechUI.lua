@@ -518,7 +518,10 @@ function TechUI.init(G)
     local TY, THh = mobile and 14 or 28, mobile and 30 or 34
     local LX, XW = mobile and 14 or 24, mobile and 80 or 120   -- 11-25 照战雷重排：正中留给「加入战斗」，等级、大键都往左挪
     local NW, NG = mobile and 76 or 100, mobile and 8 or 12
-    local IW, IG = mobile and 30 or 34, mobile and 8 or 14
+    -- 12-05 用户「大胆做」：那几个用色块拼出来的图标（扳手、两发炮弹、齿轮、圈里的 ? 和 i）粗糙、像小游戏——换成两个字的文字键
+    --   （战雷的机库顶栏也是一排字）。键宽跟着字走，间隔收窄，总宽和原来差不多
+    local IW, IG = mobile and 38 or 46, mobile and 4 or 6
+    local IH = mobile and 30 or 34
     H.TY, H.TH = TY, THh
     -- 顶上一整条装进自己的一层（用户 11-25 截图：右边那排图标压在「加入战斗」上、等级圈压着 Roblox 的菜单键）：
     --   「加入战斗」按屏幕居中，图标跟着中线排（原来按 1280 宽的屏幕算死了绝对位置，屏幕一宽就压上去）；
@@ -596,9 +599,17 @@ function TechUI.init(G)
         text(c, ch, UDim2.fromScale(1, 1), nil, TH.S.small, LIGHT, Enum.TextXAlignment.Center)
       end
     end
+    local function word(zh, en)
+      return function(b)
+        local t = text(b, L(zh, en), UDim2.fromScale(1, 1), nil, mobile and TH.S.tiny or TH.S.small, TH.C.TEXT, Enum.TextXAlignment.Center)
+        t.Name = "Word"
+      end
+    end
+    local _ = { gear, wrench, shells, letter }   -- 原来拼图标的那几个函数留着（G.uiPictoIcons = true 时还用它们）
+    local PICTO = G.uiPictoIcons == true
     local icons = {
-      { "ModsBtn", L("改装", "Modifications"), wrench, function() local it = selIt() if it and G.openMods then G.openMods(it) end end },
-      { "AmmoBtn", L("弹药", "Ammo loadout"), shells, function()   -- 配弹（C：WtAmmo.lua）：地面车的主炮每种弹带几发
+      { "ModsBtn", L("改装", "Modifications"), PICTO and wrench or word("改装", "Mods"), function() local it = selIt() if it and G.openMods then G.openMods(it) end end },
+      { "AmmoBtn", L("弹药", "Ammo loadout"), PICTO and shells or word("弹药", "Ammo"), function()   -- 配弹（C：WtAmmo.lua）：地面车的主炮每种弹带几发
         local it, key = selIt()
         if it and it.branch == "ground" and G.openAmmo then
           local md = tree.mods and tree.mods[key]
@@ -620,9 +631,9 @@ function TechUI.init(G)
           end, pk, { fuel = fuel, key = key })
         end
       end },
-      { "HelpBtn", L("帮助", "Help"), letter("?"), toggleHelp },
-      { "SettingsBtn", L("设置（兑换码在这里）", "Settings (codes here)"), gear, function() if G.openSettings then G.openSettings() end end },   -- 用户 11-25：设置界面重做、兑换码放在设置里（Settings.lua）
-      { "InfoBtn", L("资料卡 · 装甲", "Stats · armor"), letter("i"), function() local it = selIt() if it and G.openInfo then G.openInfo(it) end end },
+      { "HelpBtn", L("帮助", "Help"), PICTO and letter("?") or word("帮助", "Help"), toggleHelp },
+      { "SettingsBtn", L("设置（兑换码在这里）", "Settings (codes here)"), PICTO and gear or word("设置", "Setup"), function() if G.openSettings then G.openSettings() end end },   -- 用户 11-25：设置界面重做、兑换码放在设置里（Settings.lua）
+      { "InfoBtn", L("资料卡 · 装甲", "Stats · armor"), PICTO and letter("i") or word("资料", "Info"), function() local it = selIt() if it and G.openInfo then G.openInfo(it) end end },
     }
     -- 正中「加入战斗」（同战雷：主按钮在顶栏正中；名字仍叫 HangarGo）+ 底下这一局：地图、阶段和时间、战斗等级
     local JW, JH = mobile and 150 or 210, mobile and 38 or 46
@@ -745,7 +756,7 @@ function TechUI.init(G)
       b.AutoButtonColor = false
       b.Text = ""
       b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = NAV, NAV_TR, 0
-      b.Size, b.Position = UDim2.new(0, IW, 0, IW), UDim2.new(0.5, x, 0, TY + (THh - IW) / 2)
+      b.Size, b.Position = UDim2.new(0, IW, 0, IH), UDim2.new(0.5, x, 0, TY + (THh - IH) / 2)
       b.Parent = top
       ic[3](b)
       local tip = text(b, ic[2], UDim2.new(0, 140, 0, 16), UDim2.new(0.5, -70, 1, 9), TH.S.tiny, TH.C.TEXT, Enum.TextXAlignment.Center)
@@ -1216,7 +1227,7 @@ function TechUI.init(G)
   cSt.Color, cSt.Transparency = RGB(90, 96, 100), 0.5
   cSt.Parent = cCard
   local cTitle = text(cCard, "", UDim2.new(1, -140, 0, 28), UDim2.new(0, 18, 0, 14), 19)
-  cTitle.Font = Enum.Font.BuilderSansMedium
+  cTitle.Font = Enum.Font.Roboto
   local cClose = button(cCard, L("关闭", "Close"), UDim2.new(0, 100, 0, 32), UDim2.new(1, -118, 0, 12))
   cClose.MouseButton1Click:Connect(function() crewP.Visible = false end)
   local cLv = text(cCard, "", UDim2.new(1, -36, 0, 18), UDim2.new(0, 18, 0, 50), 13, DIM)
@@ -1533,6 +1544,10 @@ function TechUI.init(G)
       H.ammoBtn.BackgroundTransparency = can and 0.06 or 0.5
       H.ammoBtn:SetAttribute("Off", not can)
       if H.ammoTip then H.ammoTip.Text = (it and it.branch ~= "ground") and L("挂载", "Loadout") or L("弹药", "Ammo loadout") end
+      do   -- 键上的两个字跟着换（飞机、直升机是「挂载」）
+        local w = H.ammoBtn and H.ammoBtn:FindFirstChild("Word")
+        if w then w.Text = (it and it.branch ~= "ground") and L("挂载", "Load") or L("弹药", "Ammo") end
+      end
     end
     -- 右下「战斗」：出选中的那一辆；出不了（超出战斗等级、备用用完、SP 不够）就灰掉、写原因
     local can, why = it ~= nil, nil
@@ -1929,7 +1944,7 @@ function TechUI.init(G)
   iSt.Color, iSt.Transparency = RGB(90, 96, 100), 0.5
   iSt.Parent = iCard
   local iTitle = text(iCard, "", UDim2.new(1, -140, 0, 30), UDim2.new(0, 18, 0, 14), 20)
-  iTitle.Font = Enum.Font.BuilderSansMedium
+  iTitle.Font = Enum.Font.Roboto
   local iSub = text(iCard, "", UDim2.new(1, -150, 0, 18), UDim2.new(0, 18, 0, 46), 12, DIM)
   local iClose = button(iCard, L("关闭", "Close"), UDim2.new(0, 100, 0, 32), UDim2.new(1, -118, 0, 14))
   iClose.MouseButton1Click:Connect(function() infoP.Visible = false end)

@@ -78,7 +78,7 @@ local function sign(p, text, height, w, h, color, maxDist)
   local t = Instance.new("TextLabel")
   t.Size = UDim2.fromScale(1, 1)
   t.BackgroundTransparency = 1
-  t.Font = Enum.Font.BuilderSansBold
+  t.Font = Enum.Font.Roboto
   t.TextScaled = true
   t.TextColor3 = color or Color3.new(1, 1, 1)
   t.TextStrokeTransparency = 0.3
