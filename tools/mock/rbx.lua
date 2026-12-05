@@ -1433,6 +1433,7 @@ def("ParticleEmitter", "Instance", {
 }, { methods = { Emit = function(o, n)
   if n ~= nil and type(n) ~= "number" then error("Emit 要数字", 2) end
   if R.peCount and R.peCounted(o) then R.peCount.emit = R.peCount.emit + (n or 1) end   -- 粒子计数（tools/mock/vfxreal.lua）
+  if R.peLog then R.peLog(o, n or 16) end   -- 每喷一次记一笔（tools/mock/boomshot.lua：把一次爆炸的粒子导出来画成图；不给颗数真 Roblox 喷 16 颗）
 end, Clear = function() end } })
 def("SpotLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 16 }, Angle = { T.number, 90 }, Color = { T.Color3, newC3(1, 1, 1) },
   Face = { E("NormalId"), Enum.NormalId.Front }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
