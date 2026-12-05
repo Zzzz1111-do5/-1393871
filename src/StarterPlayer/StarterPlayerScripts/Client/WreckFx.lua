@@ -147,7 +147,8 @@ function WreckFx.init(G)
   --   飞机、直升机在半空炸开（airBlastFx）照旧往四面八方（var "A"）；闪光小一圈
   VL.def("wFlash", function(q)   -- A0 闪光
     local R = 14 * q
-    return { tex = TX.GLOW, life = { 0.14, 0.2 }, spd = { 0, 0 }, size = seq(0, R * 1.4, 1, R * 2.5), tr = seq(0, 0, 1, 1),
+    -- 12-05（对着战雷官方演示视频逐帧量）：白闪头 0.2 秒几乎盖住三个车长——大一圈（R × 1.4～2.5 → 1.8～3.4）、长一点（0.14～0.2 → 0.16～0.24 秒）
+    return { tex = TX.GLOW, life = { 0.16, 0.24 }, spd = { 0, 0 }, size = seq(0, R * 1.8, 1, math.min(R * 3.4, 98)), tr = seq(0, 0, 1, 1),
       col = cs(RGB(255, 250, 236), RGB(255, 200, 140)), le = 1, li = 0, bright = 6, z = 4, prio = 1 }
   end)
   VL.def("wCore", function(q, v)   -- A1 火球芯：从车身上往上冲（var A：半空炸开，往四面八方胀）
@@ -156,26 +157,42 @@ function WreckFx.init(G)
     -- 车上往上冲：阻力小一点、往上快一点，火冲出去的高度比一团火大，看着是一根往上冒的火柱（不是一个胀开的球）
     -- 12-02 用户（战雷截图）「爆炸窜出来的是大面积不规则的这种东西 应该不是烟」：主体是一大团翻滚的亮火云——
     --   一团团火从车身上一大片范围里往上、往外涌（散得开、速度不一），胀得大、亮得久（白黄的芯 → 橙 → 暗橙），慢慢淡掉，不是一根细火柱
-    return { tex = TX.CORE, life = { 1.1, 2.1 }, spd = a and { R * 0.5, R * 1.6 } or { R * 0.5, R * 2.0 }, spread = a and 180 or 62, drag = a and 4.5 or 2.4,
+    -- 12-05（用户「这个游戏还是不够还原」；对着战雷官方演示视频的殉爆镜头一帧帧量，示意图 tools/mock/boom_render.py 上对的）：
+    --   战雷是白闪 0.2 秒 → 0.3～0.6 秒一大团黄褐色的火云（芯是白的）→ 0.7 秒上下整团转成深褐 / 黑的烟，慢慢散；座圈上留一根火柱接着烧。
+    --   我们原来火云白亮一秒多（寿命 1.1～2.1 秒、几乎全加色、亮度 4：叠起来是一大团白），然后直接淡没了。
+    --   现在（车上炸的那种；半空炸开的 var A 照旧）：寿命 0.9～1.6 秒，颜色白 → 淡黄（一成二）→ 黄褐（三成）→ 橙褐（一半）→ 深褐（七成）→ 灰褐，
+    --   加色降到 0.55（再低就得算「受光照的层」：VfxLib 的规矩是加色 > 0.5 的不受光照）、亮度 3——后半段颜色暗了以后不再发亮，是压暗背景的深色团（加色高了叠在蓝天上发粉红）；烟的那一半交给 wChar（下面）接着慢慢散
+    return { tex = TX.CORE, life = a and { 1.1, 2.1 } or { 0.9, 1.6 }, spd = a and { R * 0.5, R * 1.6 } or { R * 0.5, R * 2.0 }, spread = a and 180 or 62, drag = a and 4.5 or 2.4,
       acc = V(0, R * (a and 0.7 or 1.0), 0), rot = 70,
       size = a and seq(0, R * 0.7, 0.25, R * 1.5, 1, R * 1.9) or seq(0, R * 0.6, 0.25, R * 1.35, 1, R * 1.8), tr = seq(0, 0, 0.45, 0.12, 0.75, 0.45, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
-      col = cs(0, FIRE_WHITE, 0.25, RGB(255, 240, 200), 0.5, RGB(255, 186, 90), 0.78, RGB(214, 104, 40), 1, RGB(120, 70, 44)),
-      le = 0.95, li = 0, bright = 4, z = 3, shape = a and { "Sphere", "Volume", "Outward" } or nil,
+      col = a and cs(0, FIRE_WHITE, 0.25, RGB(255, 240, 200), 0.5, RGB(255, 186, 90), 0.78, RGB(214, 104, 40), 1, RGB(120, 70, 44))
+        or cs(0, FIRE_WHITE, 0.12, RGB(255, 236, 180), 0.32, RGB(236, 182, 86), 0.52, RGB(158, 108, 52), 0.72, RGB(74, 52, 36), 1, RGB(52, 44, 38)),
+      le = a and 0.95 or 0.55, li = 0, bright = a and 4 or 3, z = 3, shape = a and { "Sphere", "Volume", "Outward" } or nil,
       box = a and V(R * 0.9, R * 0.9, R * 0.9) or V(R * 1.5, R * 0.5, R * 1.5), prio = 1 }
   end)
   VL.def("wHeart", function(q)   -- A1′ 白热的芯（用户 11-28「战雷的火中心偏白」）：火球正中几团叠加发光的白光，比火球芯活得久一点，慢慢转金黄、淡掉
     local R = 14 * q
-    return { tex = TX.GLOW, life = { 0.55, 0.95 }, spd = { 0, R * 0.25 }, spread = 180, drag = 4, acc = V(0, R * 0.5, 0),
+    return { tex = TX.GLOW, life = { 0.32, 0.6 }, spd = { 0, R * 0.25 }, spread = 180, drag = 4, acc = V(0, R * 0.5, 0),   -- 12-05：0.55～0.95 → 0.32～0.6 秒（战雷的白芯半秒就收到座圈那根火柱里）
       size = seq(0, R * 0.8, 0.35, R * 1.35, 1, R * 1.1), tr = seq(0, 0.15, 0.55, 0.4, 1, 1),
       col = cs(0, RGB(255, 255, 250), 0.5, RGB(255, 244, 214), 1, RGB(255, 200, 120)), le = 1, li = 0, bright = 4, z = 3, prio = 1 }
   end)
   VL.def("wFire", function(q, v)   -- A2 翻滚的火：往上冲、被空气挡住、往上卷（var A：半空，往四面八方）
     local R = 14 * q
     local a = v == "A"
-    return { tex = TX.FIRE, life = { 1.0, 2.0 }, spd = a and { R * 0.8, R * 2.4 } or { R * 1.1, R * 3.0 }, spread = a and 180 or 42, drag = a and 4 or 2.8,
+    return { tex = TX.FIRE, life = a and { 1.0, 2.0 } or { 0.7, 1.3 }, spd = a and { R * 0.8, R * 2.4 } or { R * 1.1, R * 3.0 }, spread = a and 180 or 42, drag = a and 4 or 2.8,   -- 12-05：车上炸的短一点
       acc = V(0, R * (a and 1.1 or 1.4), 0), rot = 70, box = (not a) and V(R * 0.9, R * 0.3, R * 0.9) or nil,
-      size = seq(0, R * 0.5, 0.25, R * 1.1, 1, R * 0.7), tr = seq(0, 0.05, 0.5, 0.25, 1, 1), col = cs(0, FIRE_WHITE, 0.2, FIRE_PALE, 0.5, FIRE_MID, 1, FIRE_DARK),
-      le = 0.9, li = 0, bright = 3.5, z = 2, prio = 1 }
+      size = seq(0, R * 0.5, 0.25, R * 1.1, 1, R * 0.7), tr = a and seq(0, 0.05, 0.5, 0.25, 1, 1) or seq(0, 0.05, 0.45, 0.3, 0.8, 0.85, 1, 1),
+      col = a and cs(0, FIRE_WHITE, 0.2, FIRE_PALE, 0.5, FIRE_MID, 1, FIRE_DARK) or cs(0, FIRE_WHITE, 0.2, FIRE_PALE, 0.5, RGB(240, 160, 66), 1, RGB(112, 60, 28)),   -- 12-05：后半段不那么红（战雷是黄褐转深褐）
+      le = 0.9, li = 0, bright = a and 3.5 or 3, z = 2, prio = 1 }
+  end)
+  -- 12-05：火云烧成的烟——跟火云同一片范围、差不多大的一团团深褐 / 黑烟，火云转暗的时候（0.3 秒起）淡入接上，五六秒慢慢散。
+  --   （12-02 用户嫌过「坦克爆炸的烟雾过于大 过于规律」：这层不比火云大，从同一片扁的范围里各朝各的方向出来，颗数也少）
+  VL.def("wChar", function(q)
+    local R = 14 * q
+    return { tex = TX.SOOT, life = { 3.5, 7 }, spd = { R * 0.4, R * 1.7 }, spread = 62, drag = 2.2, acc = V(0, R * 0.35 + 2, 0), wind = true, rot = 20, wup = true,
+      box = V(R * 1.5, R * 0.5, R * 1.5),
+      size = VL.nsE(0, R * 0.7, R * 0.15, 0.2, R * 1.4, R * 0.3, 1, R * 2.0, R * 0.4), tr = seq(0, 1, 0.08, 0.05, 0.5, 0.25, 0.8, 0.62, 1, 1),
+      col = cs(0, RGB(70, 52, 40), 0.3, RGB(48, 44, 42), 1, RGB(112, 108, 104)), li = 1, z = 1, prio = 2 }
   end)
   -- 12-02 用户「坦克爆炸的烟雾过于大 过于规律」：黑烟收小一半（最后 R × 3.4 → 1.9）、活得短一点、速度和方向散得开（不再是一根整齐往上胀的烟柱），
   --   从车身上一片扁的范围里出来（不是一个点）；下面发射时再分成大小不一的几团、各自歪向一边
@@ -387,6 +404,10 @@ function WreckFx.init(G)
       VL.emit("wSoot", q * xr(0.6, 0.8), upCF(at + V(0, R * 0.3, 0), up), N(3 * m, k))
       VL.emit("wEdge", q, upCF(at + V(0, R * 0.2, 0), up), N(5 * m, k))
       VL.emit("wEdge", q * xr(0.6, 0.85), upCF(side + V(0, R * 0.1, 0), sup), N(3 * m, k))
+      task.delay(0.28, function()   -- 12-05：火云烧成烟
+        VL.emit("wChar", q, upCF(at + V(0, R * 0.3, 0), up), N(16 * m, k))
+        VL.emit("wChar", q * xr(0.75, 0.95), upCF(side + V(0, R * 0.2, 0), sup), N(8 * m, k))
+      end)
     end
     if style == "C" then   -- 连爆：两三下，隔 0.15～0.3 秒，位置在车里错开（后几下的闪光不另点大灯：一盏小的）
       local nb = G.wreckBlastsOverride or (2 + ((math.random() < 0.5) and 1 or 0))
@@ -733,8 +754,11 @@ function WreckFx.init(G)
   local function hatchJet(base, H, secs, strong)
     local p = base.Position + V(0, H + 0.5, 0)
     local h = holder(CFrame.lookAt(p, p + V(0, 1, 0)))
-    local f = emitter(h, { tex = TX.FIRE, rate = strong and 26 or 16, secs = secs + secs * 1.2 * 0.3, life = { 0.45, 0.9 }, spd = { strong and 16 or 9, strong and 34 or 18 }, spread = 14,
-      dir = Enum.NormalId.Front, drag = 1.5, acc = V(0, 8, 0), size = seq(0, 2.6, 0.4, strong and 6 or 4, 1, 1.5), tr = seq(0, 0.05, 0.7, 0.35, 1, 1),
+    -- 12-05：殉爆的那根（strong）照战雷的座圈火柱——一个车高上下、三四米粗的一团团火往上翻（原来 6 格粗、十来格高的一道细火）：
+    --   每团 4.5 → 11 → 5 格、初速 22～44、活 0.6～1.15 秒（冲二三十格高）；柱顶接一股黑烟
+    local f = emitter(h, { tex = TX.FIRE, rate = strong and 24 or 16, secs = secs + secs * 1.2 * 0.3, life = strong and { 0.6, 1.15 } or { 0.45, 0.9 },
+      spd = { strong and 22 or 9, strong and 44 or 18 }, spread = strong and 16 or 14,
+      dir = Enum.NormalId.Front, drag = 1.5, acc = V(0, 8, 0), size = strong and seq(0, 4.5, 0.4, 11, 1, 5) or seq(0, 2.6, 0.4, 4, 1, 1.5), tr = seq(0, 0.05, 0.7, 0.35, 1, 1),
       col = cs(0, FIRE_WHITE, 0.3, FIRE_PALE, 0.6, FIRE_MID, 1, FIRE_DARK), le = 0.95, li = 0, bright = 3.5, rot = 80, z = 2, prio = 1 })
     stat.jets += 1
     task.delay(secs, function() f.Rate = f.Rate * 0.3 end)
@@ -747,6 +771,10 @@ function WreckFx.init(G)
       task.delay(secs, function() sp.Rate = sp.Rate * 0.4 end)
       task.delay(secs * 1.7, function() sp.Enabled = false end)
       stat.fount = (stat.fount or 0) + 1
+      local sm = emitter(h, { tex = TX.SOOT, rate = 5, secs = secs * 1.6, life = { 3, 5.5 }, spd = { 10, 20 }, spread = 16, dir = Enum.NormalId.Front,
+        drag = 0.9, acc = V(0, 5, 0), wind = true, rot = 18, wup = true, size = seq(0, 6, 0.3, 13, 1, 22), tr = seq(0, 1, 0.12, 0.12, 0.6, 0.35, 1, 1),
+        col = cs(RGB(72, 60, 50), RGB(110, 106, 102)), li = 1, prio = 2 })
+      task.delay(secs * 1.6, function() sm.Enabled = false end)
     end
     Debris:AddItem(h, secs * 2.2 + 1.2)
   end
@@ -1255,6 +1283,7 @@ function WreckFx.init(G)
     local function mapCodes() return Map.NAME == "snow" and { "d", "v", "r", "i" } or { "d", "v", "n", "r" } end
     for _, q in ipairs({ 1.2, 1.44 }) do
       for _, nm in ipairs({ "wFlash", "wHeart", "wSoot", "wEdge", "wPillar", "wShock" }) do list[#list + 1] = { nm, q } end
+      list[#list + 1] = { "wChar", q, nil, 2 }
       list[#list + 1] = { "wCore", q, nil, 2 }   -- 12-01：火分主团、边上一团，同一帧两处喷
       list[#list + 1] = { "wFire", q, nil, 2 }
     end
