@@ -173,6 +173,7 @@ function Hud.init(G)
   local FRIEND, FOE = TH.C.FRIEND, TH.C.FOE
   local MS = mobile and 122 or 216   -- 手机：左上，往下是开车的方向键，小一点免得压着
   local box = P.miniBox
+  local BOX_BG0 = box.BackgroundColor3
   box.AnchorPoint = mobile and V2(0, 0) or V2(1, 0)
   box.Position = mobile and UDim2.new(0, 16, 0, 118) or UDim2.new(1, -18, 0, 18)
   box.Size = UDim2.fromOffset(MS, MS)
@@ -232,6 +233,7 @@ function Hud.init(G)
   -- 雷达范围跟着坐的东西变（用户：飞机的雷达有点近）：步兵 RC.range，地面载具 RC.veh，直升机 RC.heli，固定翼 RC.jet；换的时候慢慢缩放
   local curR = RC.range
   local hudMapHid = false   -- 训练场里把小地图收起来了（出来时放回去）
+  local headHid = false     -- 飞机的圆图（机头朝上的灰盘，G.miniHeadUp）开着：地图底图收起来了
   local function wantRange()
     local f = G.fly
     if f and f.d then return (f.d.kind == "jet") and (RC.jet or 9000) or (RC.heli or 4000) end
@@ -739,6 +741,20 @@ function Hud.init(G)
     local hdg = (math.deg(math.atan2(lv.X, -lv.Z)) + 360) % 360   -- 北 = −Z（地图上方）
     heading.Text = string.format("%03d°", math.floor(hdg + 0.5) % 360)
     arrow.Rotation = hdg
+    -- 12-05 飞机的圆图照战雷官方空战截图（维基「Airborne radars」那篇）：机头朝上、整张盘跟着机头转（TankHud 设 G.miniHeadUp、G.miniDialHdg），
+    --   半透明的灰盘、没有地图底图——亮点按机头方向转过去摆。坦克的固定大图、别的情况照旧北朝上
+    local headUp = G.miniHeadUp == true and not fixed
+    local hsin, hcos = 0, 1
+    if headUp then
+      local a = -math.rad(G.miniDialHdg or hdg)
+      hsin, hcos = math.sin(a), math.cos(a)
+    end
+    if headUp ~= headHid then
+      headHid = headUp
+      if root then root.Visible = (not headUp) and not G.scopeOn and not hudMapHid end
+      box.BackgroundColor3 = headUp and RGB(64, 72, 80) or BOX_BG0
+      box.BackgroundTransparency = headUp and 0.45 or 1
+    end
     do   -- 自己那个箭头：平时钉在正中；固定显示整张图时在地图上走
       local k = fixed and ((MSn / 2) / curR) or 0
       local ax, az = (pos.X - center.X) * k, (pos.Z - center.Z) * k
@@ -776,7 +792,9 @@ function Hud.init(G)
     table.clear(G.radarShown)
     local px = (MSn / 2) / curR
     local function place(b, wpos)
-      b.f.Position = UDim2.new(0.5, (wpos.X - center.X) * px, 0.5, (wpos.Z - center.Z) * px)
+      local dx, dz = (wpos.X - center.X) * px, (wpos.Z - center.Z) * px
+      if headUp then dx, dz = dx * hcos - dz * hsin, dx * hsin + dz * hcos end   -- 机头朝上：整盘转过去
+      b.f.Position = UDim2.new(0.5, dx, 0.5, dz)
     end
     local pulse = 0.08 + 0.14 * (0.5 + 0.5 * math.sin(now * 5))   -- 敌人的亮点轻轻地一明一暗（不靠扫描线也一眼看得到）
     local strict = true   -- 只有历史（11-27）

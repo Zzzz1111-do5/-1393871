@@ -212,7 +212,68 @@ function TankHud.init(G)
     ringStroke = s
     for _, b in ipairs({ { 0, "N" }, { 90, "E" }, { 180, "S" }, { 270, "W" } }) do   -- 12-04 照战雷飞行界面的官方截图：字母（原来写 0 / 90 / 180 / 270）
       local a = math.rad(b[1])
-      table.insert(ringLabs, label(ring, b[2], UDim2.fromOffset(30, 12), UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10)), 9, TH.C.MUTE, MONO, V2(0.5, 0.5)))
+      local l = label(ring, b[2], UDim2.fromOffset(30, 12), UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10)), 9, TH.C.MUTE, MONO, V2(0.5, 0.5))
+      l:SetAttribute("Brg", b[1])
+      table.insert(ringLabs, l)
+    end
+  end
+  -- 12-05 战雷式飞机圆图（官方空战截图：半透明灰盘、机头朝上、整盘跟着机头转）：盘里两圈淡淡的距离圈、一个跟着北转的十字，
+  --   外圈每 30° 一根短刻度（正向那四个位置是字母）；字母、刻度、十字每帧按机头方位摆（dialTurn）。只在 G.miniHeadUp 时显示
+  local dial = { ticks = {}, last = nil }
+  do
+    local function circ(k)
+      local f = Instance.new("Frame")
+      f.Size = UDim2.fromOffset(MS * k, MS * k)
+      f.AnchorPoint, f.Position = V2(0.5, 0.5), UD2(0.5, 0, 0.5, 0)
+      f.BackgroundTransparency = 1
+      f.Visible = false
+      f.Parent = ring
+      local c = Instance.new("UICorner")
+      c.CornerRadius = UDim.new(0.5, 0)
+      c.Parent = f
+      local s = Instance.new("UIStroke")
+      s.Color, s.Thickness, s.Transparency = TH.C.TEXT, 1, 0.86
+      s.Parent = f
+      return f
+    end
+    dial.c1, dial.c2 = circ(0.34), circ(0.67)
+    local function bar(len)
+      local f = Instance.new("Frame")
+      f.Size = UDim2.fromOffset(len, 1)
+      f.AnchorPoint, f.Position = V2(0.5, 0.5), UD2(0.5, 0, 0.5, 0)
+      f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel = TH.C.TEXT, 0.84, 0
+      f.Visible = false
+      f.Parent = ring
+      return f
+    end
+    dial.ns, dial.ew = bar(MS - 4), bar(MS - 4)
+    for i = 1, 8 do
+      local brg = ({ 30, 60, 120, 150, 210, 240, 300, 330 })[i]
+      local f = bar(6)
+      f.BackgroundTransparency = 0.35
+      dial.ticks[i] = { f = f, brg = brg }
+    end
+  end
+  local function dialShow(on)
+    if dial.on == on then return end
+    dial.on = on
+    dial.c1.Visible, dial.c2.Visible, dial.ns.Visible, dial.ew.Visible = on, on, on, on
+    for _, t in ipairs(dial.ticks) do t.f.Visible = on end
+    dial.last = nil
+  end
+  local function dialTurn(ah)   -- ah：机头方位（度）；不朝上的时候传 0（字母回到上右下左）
+    if dial.last ~= nil and math.abs(dial.last - ah) < 0.25 then return end
+    dial.last = ah
+    for _, l in ipairs(ringLabs) do
+      local a = math.rad((l:GetAttribute("Brg") or 0) - ah)
+      l.Position = UD2(0.5, math.sin(a) * (MS / 2 + 10), 0.5, -math.cos(a) * (MS / 2 + 10))
+    end
+    if not dial.on then return end
+    dial.ns.Rotation, dial.ew.Rotation = 90 - ah, -ah
+    for _, t in ipairs(dial.ticks) do
+      local a = math.rad(t.brg - ah)
+      t.f.Position = UD2(0.5, math.sin(a) * (MS / 2 - 1), 0.5, -math.cos(a) * (MS / 2 - 1))
+      t.f.Rotation = (t.brg - ah) - 90
     end
   end
   local function ringLook(air)
@@ -271,6 +332,7 @@ function TankHud.init(G)
     if corner then corner.CornerRadius = UDim.new(0, 2) end
     deco(false)
     G.miniFixed = true
+    G.miniHeadUp, G.miniDialHdg = nil, nil
   end
   local function airBox(box, corner, deco)
     box.AnchorPoint, box.Position = airPos()
@@ -278,6 +340,7 @@ function TankHud.init(G)
     if corner then corner.CornerRadius = UDim.new(0.5, 0) end
     deco(false)
     G.miniFixed, G.wtMiniBox = nil, nil
+    G.miniHeadUp = G.wtFlightOn == true or nil   -- 战雷式飞行界面：机头朝上的灰盘（Hud.lua 摆亮点时跟着转）
   end
   local function dock(on, air)
     if mobile then on = false end
@@ -319,6 +382,7 @@ function TankHud.init(G)
       if squad then squad.Visible = false end
     elseif saved then
       G.miniFixed, G.wtMiniBox = nil, nil
+      G.miniHeadUp, G.miniDialHdg = nil, nil
       box.AnchorPoint, box.Position, box.Size = saved.a, saved.p, saved.s
       if corner and saved.r then corner.CornerRadius = saved.r end
       if G.hudLayout then G.hudLayout.radarRight = saved.rr end
@@ -328,6 +392,8 @@ function TankHud.init(G)
       dockAir = false
     end
     ring.Visible = on and air   -- 外圈的方位刻度只给圆的（飞机）
+    dialShow(on and air and G.miniHeadUp == true)
+    if not (on and air and G.miniHeadUp == true) then dialTurn(0) end
   end
   G.tankHudDocked = function() return docked end   -- 测试用
   G.airRadarDocked = function() return docked and dockAir end   -- 开飞机、小地图在左上（Coach.lua 把三步卡挪到它下面）
@@ -384,12 +450,18 @@ function TankHud.init(G)
       if cone.Parent ~= box then cone.Parent = box end
       if coneArt == nil then coneArt = G.hudIconOn ~= nil and G.hudIconOn(cone, "viewCone") == true end
       local lv = cam.CFrame.LookVector
-      cone.Rotation = math.deg(math.atan2(lv.X, -lv.Z))
+      local nose = st.cf and st.cf.LookVector or lv
+      local noseH = math.deg(math.atan2(nose.X, -nose.Z))
+      -- 机头朝上（G.miniHeadUp）：盘跟着机头转，机头永远朝上，视野扇形是镜头相对机头的方向；不朝上（老的飞行界面）：北朝上
+      local ah = (G.miniHeadUp == true) and noseH or 0
+      G.miniDialHdg = (G.miniHeadUp == true) and noseH or nil
+      dialShow(G.miniHeadUp == true)
+      dialTurn(ah)
+      cone.Rotation = math.deg(math.atan2(lv.X, -lv.Z)) - ah
       cone.Visible = coneArt
       if selfIc.Parent ~= box then selfIc.Parent = box end
       if selfArt == nil then selfArt = G.hudIconOn ~= nil and G.hudIconOn(selfIc, "radarJet") == true end
-      local nose = st.cf and st.cf.LookVector or lv
-      selfIc.Rotation = math.deg(math.atan2(nose.X, -nose.Z))
+      selfIc.Rotation = noseH - ah
       selfIc.Visible = selfArt
       local ar = hubArrow(box)
       if ar and selfArt then

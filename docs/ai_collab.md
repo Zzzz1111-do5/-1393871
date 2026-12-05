@@ -1574,8 +1574,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     `GOOD 120,186,112`、`BAD 216,84,68`、`WARN 222,174,80`、`HUD 84,222,104`。模块里写死的高饱和红 / 琥珀还有一百多种（多数是火、曳光这类效果色），没动。
   - **机库顶栏**：`TechUI.lua` 图标键改成文字键（`word()`；`G.uiPictoIcons = true` 时还画原来拼的图标）；`AmmoBtn` 的字跟着选中的车换「弹药 / 挂载」。
   - **测试**：`hud.lua`、`wtflight.lua`、`radarsync.lua` 里「是红的 / 是黄的」的门槛从 R > 0.9 放到 R > 0.8（按色相）。`tools/mock/hud_render.py` 把 Roboto 画成 Inter Regular。
-  - **看官方空战截图时记下的差别（没做）**：战雷飞机右上角的圆图是机头朝上、跟着转的半透明灰盘（外圈 N / E / S / W 跟着转、视野扇形朝上、没有地图底图）；
-    我们是北朝上 + 地图底图。位置（右上）、圆形、外圈字母是对的。
+  - **飞机的圆图（机头朝上的灰盘）**：`TankHud.lua` `airBox` 在战雷式飞行界面里设 `G.miniHeadUp`，每帧写 `G.miniDialHdg`（机头方位）、`dialTurn()` 摆外圈字母 / 刻度 / 十字；
+    `Hud.lua` 见 `G.miniHeadUp` 就把地图底图（`G.mapRoot`）收起、盘底设成半透明灰、`place()` 把亮点按机头方位转过去。坦克的 `G.miniFixed` 那套不变。
+    依据：官方空战截图右上角的圆图（半透明灰盘、N 偏在右上、视野扇形朝正上）。测试 `tools/mock/airdial.lua`。
 - **B 第四十三包：界面去「AI 感 / 卡通感」第二轮（12-04）**：`Theme.lua` 加 `C.SEL`（选中 / 主按钮的底，比 RAISE 亮一档）；`Theme.button`、`Theme.setSelected`、
   `TechUI.lua` 自己的 `button`、`Workshop.lua` 的 `paintTabs` 都改成平涂深灰 + 白字（不再白底黑字、不描边）；`Theme.F.title` 降成 `BuilderSansMedium`
   （一处改动，所有用它的标题都不再是最粗）；`ModTree.lua` 照科技树的卡片收；`TechUI.lua` 装甲厚度色带去蓝；`AaFcs.lua` 友机绿；
