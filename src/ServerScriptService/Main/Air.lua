@@ -746,7 +746,19 @@ function Air.init(G)
       s.ejAge = (s.ejAge or 0) + dt
       s.vel += V(0, -GRAV, 0) * dt
       s.vel = s.vel * (1 - 0.04 * dt)
-      if s.ejAge >= s.ejT then G.fx({ k = "shotIgn", id = s.id }) end   -- 客户端：这时候才喷火、拖烟
+      if s.ejAge >= s.ejT then
+        -- 垂直冷发射的（红旗-17，Armor.lua 发射时带 tilt）：弹到空中、点火之前，弹上的燃气发生器先把弹体扳向目标（真弹就是这样）——
+        --   12-05 照战雷的卡飞以后刚点火那一两秒过载很小（过载按速度²），不扳的话朝天飞出去再也拐不回来，一两公里内的都打不着
+        if s.tilt then
+          local tp0 = tgtPos(s.tgt)
+          if tp0 and (tp0 - s.pos).Magnitude > 1 then
+            local to = (tp0 - s.pos).Unit
+            s.vel = to * math.max(s.vel.Magnitude, 1)
+            s.ax = to
+          end
+        end
+        G.fx({ k = "shotIgn", id = s.id })   -- 客户端：这时候才喷火、拖烟
+      end
       s.fixT = (s.fixT or 0) + dt
       if s.fixT > 0.15 then
         s.fixT = 0
@@ -1520,7 +1532,8 @@ function Air.init(G)
           else
             chance = 0.07
           end
-          hit = (G.flareRoll or math.random)() < chance   -- G.flareRoll：测试里把运气定死
+          -- 箔条照旧只在弹飞到 785 米以内才起作用（这一条 12-05 没动：主动弹现在 16 公里就开机，不加这个距离的话一路撒箔条几乎必掉）
+          hit = (s.pos - p).Magnitude < 2200 and (G.flareRoll or math.random)() < chance   -- G.flareRoll：测试里把运气定死
         end
         if hit then
           s.tgt = { decoy = true, pos = p - (e.vel or V()) * 0.15, vel = (e.vel or V()) * 0.35 + V(0, -10, 0) }

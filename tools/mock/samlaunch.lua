@@ -135,10 +135,10 @@ T.runUntil(function() return (s.ejAge or 0) >= (s.ejT or 0) end, 2, 1 / 60)
 local t0 = R.clock()
 R.run(0.12)
 local v1 = s.vel.Magnitude
-R.run(1.3)
+R.run(math.max(1.3, w.burn - 0.2))   -- 12-05：照战雷的卡，毒刺的发动机烧 2.2 秒才到最大速度（原来一秒多）
 local v2 = s.vel.Magnitude
 check(v1 < w.speed * 0.45, string.format("点着 0.12 秒：还慢（%.0f，额定的 %.0f%%）", v1, v1 / w.speed * 100))
-check(v2 > w.speed * 0.75, string.format("一秒多以后接近额定速度（%.0f，额定的 %.0f%%）", v2, v2 / w.speed * 100))
+check(v2 > w.speed * 0.75, string.format("发动机快烧完时接近最大速度（%.0f，最大的 %.0f%%）", v2, v2 / w.speed * 100))
 
 print("③ 发射烟、车身一顿")
 local puff, blast = 0, 0

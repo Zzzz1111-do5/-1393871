@@ -956,7 +956,8 @@ function Armor.init(G)
       local ejT = aw.ejT
       if ejT and not (sm and sm.up) then v0 = gdir * 60 + V(0, 6, 0) end   -- 抛射药推出来比导轨上冲出去慢
       local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
-        step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id })
+        step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id,
+        tilt = (sm and sm.up and ejT ~= nil) or nil })   -- 垂直冷发射：点火前弹体先扳向目标（Air.lua guideMissile）
       if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
       G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then

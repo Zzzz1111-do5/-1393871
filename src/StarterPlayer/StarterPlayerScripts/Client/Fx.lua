@@ -3415,7 +3415,9 @@ function Fx.init(G)
         if nv.Magnitude > 1 then ev = nv.Unit * e.v.Magnitude end
       end
     end
-    if (s.p - ep).Magnitude > 300 then
+    -- 差太远才一下跳过去：「太远」按弹速算（0.35 秒的路程，至少 300 格）。12-05：导弹照战雷的速度飞（地空弹一秒三千多格），
+    --   原来固定 300 格——不到 0.1 秒的路程，网络抖一下就跳，跳的那一帧方向也一起换，跟着看就是拐了个角
+    if (s.p - ep).Magnitude > math.max(300, ev.Magnitude * 0.35) then
       s.p, s.v, s.pErr = ep, ev, nil
     else
       s.pErr = ep - s.p
