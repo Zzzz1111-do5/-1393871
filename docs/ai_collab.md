@@ -1566,6 +1566,37 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十五包：导弹照战雷全部对齐（12-05）**（用户「导弹还原不对 跟战雷全部对齐」）
+  - **数据从哪来**：`tools/wt/missiles.py`（新）把我们的 50 型导弹对到战雷官方维基的资料卡——机载的在 `tools/wt/airweapons.json`
+    （`airweapons.py` 这次修了一个漏：没有收藏页链接的武器原来被跳过，天燕-90、鹰击-83K、R-98、阿斯派德……都漏了；185 → 219 种），
+    地空弹在 `tools/wt/units.json`，霹雳-2 / 91 式两张从页面上抄在生成器里。输出 `src/ReplicatedStorage/WtMissiles.lua`：
+    `C[武器]` 卡（原样）、`K[武器]` 飞行参数（估）、`V[WtShells 的弹]` 地空弹换型。**改数改生成器再跑，别手改 Lua**。
+    不碰解包仓库（`add_repo` 被拒过）；维基的 `/api/search` 也被拒过，别再试。
+  - **机制的依据**（都是官方维基）：`/cdk/2452-cdk-missile-variables`（导弹的变量：rangeBand0 / 1 后半球 / 全向截获、fov 小圈、lockAngleMax 大圈、
+    warmUpTime、workTime、gateWidth、endSpeed 封顶、timeLife、reqAccelMax、timeOut、force / timeFire）、`/129-infrared-missiles-in-war-thunder`
+    （开导引头 → 冷却约一秒 → 绿圈闪 + 嗡嗡 → 实心红圈 + 变调；通电有时限；小圈 / 大圈；雷达随动；头盔）、
+    `/mechanics/5026-aerial-infrared-countermeasures-flares`（诱弹信号更强才被拉走、越近越难骗、关加力；IRCCM 两类：缩视场 / 暂停制导）、
+    `/212-avoiding-air-to-air-missiles`（置零 + 箔条、主动弹要对弹自己的雷达置零、指令 / 驾束弹拉几个 G 就跟不上）。
+  - **`AirDefs.lua`**：`applyCard(w, c, kn)` 在原来 W / MOTOR / REAL / BAL 之后把卡盖上去——`speed` = 卡上的最大速度（`w.cap`：封顶）、`g`、`life` = 制导时间、
+    `rng` 发射距离、`lockR / lockA / rear`、`act`（主动弹 16 公里）/ `seekLock` + `iog`（半主动）、`thr`（推力段）/ `k` / `bleed` / `vG`（满过载速度）、`out = 0`、
+    `lockTime = 0.05`、`saclos`。`motorAcc` 认 `w.thr`。`irRange(w, cosT, thr, heli)`：红外截获距离（方位、加力、慢车、直升机；`AirDefs.IR` 里的系数是估的）。
+    `flareHit(...)` → `"decoy" / "susp" / nil`（`AirDefs.FLARE`、`AirDefs.IRCCM`）。`cardRows(w, T)`：资料卡的行。**BAL 表只剩 tvc（推力矢量）还在用**。
+  - **`Air.lua`**：`guideMissile` 封顶、`vG`、巡航弹加速、`s.susp`（暂停制导）、`s.saclos`（跟 `sightOf`）；`sarhStep`（发射时带 `sref`）；`irSees`（`G.airIrSees`）；
+    `sight(e, p, id)` / op `"sight"`；`flare` 改成调 `AD.flareHit`（雷达弹的箔条还是原来的几率）；`lockOn` 的距离上限 7 公里 → 整张图；
+    近炸炸点 = `tp + relM + dvR * tt`（相对目标的最近点）。`G.airFlare(e)`、`G.airSight`、`G.airSarhStep` 测试用。
+  - **`Fly.lua`**（主函数局部变量顶到 200 个上限了——**不能再加 `local`**，新东西挂 `PD` / `G`；`syntax.lua` 查不出这个，要真跑一个进飞机的测试）：
+    `PD.seekToggle / seekState`、`G.flySeeker(on)`、`G.flySeekerSkipWarm(sec)`；R（`G.flyNextTarget`）选着红外弹时是开关导引头；`G.flyIrRange`；
+    `G.flyOnFlares`（`Fx.lua` 收到 flares 转过来）；`PD.cmdFlying` + chk 里报 `sight`；发射半自动指令弹不带锁。`WtFlight.lua` 圈的状态
+    （off 不画 / warm 常亮 / search 闪 / lock 红；红外弹的圈是 `HUD` 绿）、`AirAudio.lua`（off / warm 不出声）。
+  - **`Armor.lua` / `VehDefs.lua`**：地空弹射程 = 卡；换型用 `WM.V` 的卡（`AD.applyCard` 盖在克隆上）；红外地空弹发射前 `G.airIrSees`。
+  - **界面**：`WsArms.lua` 详情卡对有卡的导弹画 `ui.dCard`（14 行，栏目 / 数），卡片高度跟行数；`Hangar.lua` 四行挑制导、发射距离、最大速度、最大过载。
+    字：`wc.*`、`wgd.*`、`wt.seekOff / seekWarm`（七种语言 + 繁中补了：`tools/i18n/tr/b45_missiles.tsv`；这台机器没有 `lua5.4` 可执行文件，
+    `extract.py` 要它——用 liblua5.4 包一个同名脚本放进 PATH 就能跑）。
+  - **测试**：新 `wtmissiles.lua`；改写 `seeker.lua`、`mslbalance.lua`；`missiles.lua`、`mslenergy.lua`、`wtflight.lua`、`hud.lua`、`radar.lua`（测数据链那几段临时把
+    开机距离改回 7000 格）、`aaradar.lua`、`laserwt.lua`、`samlaunch.lua`、`aa10.lua`（靶机放到 1.5 公里）按新机制改了前提。
+  - **留着的坑**：① 雷达量程（`Radars.lua` / `GroundRadars.lua` 的 `K·√公里`）没动——最远 16 公里，跟 16 公里开机的主动弹凑在一起，数据链段基本用不上；
+    要对战雷得把量程放回真的；② 防空车的指令 / 驾束弹还是锁住自寻的；③ 不锁太阳 / 友机；④ `AirDefs.IR / FLARE / IRCCM` 和 `K` 里的数是估的；
+    ⑤ 每架的挂载表没逐架对（#154）；⑥ 直升机指令弹的提示（准星要压住）界面上没写。
 - **B 第四十四包：换字体、整套配色重定、顶栏图标换成字（12-05）**（用户「大胆做」）
   - **字体**：`Theme.F` 的 body / bold / title 全是 `Enum.Font.Roboto`（常规体），各模块里直接写的 `Enum.Font.BuilderSans*` 217 处一并换掉（`WsKit.lua` 的 `BOLD_FAMILY` 也是）。
     **新界面别再写 Builder Sans，也别靠字重分层次**——用字号、`C.TEXT` / `C.MUTE` 和位置。
