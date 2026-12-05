@@ -121,4 +121,50 @@ R.run(8)
 check(lastE.Parent ~= nil, "八秒后还在（烟挂得久）")
 R.run(10)
 check(lastE.Parent == nil, "过了烟的寿命收掉")
+
+print("⑧ 烟绳（12-05：照战雷官方演示视频——又白又实的一条，越老越宽，挂十几二十秒；多远都画）")
+do
+  local function maxOf(seq) local m = -1 for _, k in ipairs(seq.Keypoints) do m = math.max(m, k.Value) end return m end
+  local function minOf(seq) local m = 9 for _, k in ipairs(seq.Keypoints) do m = math.min(m, k.Value) end return m end
+  local function gap(Rp)
+    local a = {}
+    for _, d in ipairs(Rp.h:GetChildren()) do if d.ClassName == "Attachment" then a[#a + 1] = d end end
+    return (#a == 2) and (a[1].Position - a[2].Position).Magnitude or -1
+  end
+  local med = M.rope("med", 0.6, 1)
+  local okW, widest, dense, lit, tex, lifeMax, lifeMin = true, 0, 9, true, true, 0, 99
+  for _, tr in ipairs(med.trails) do
+    if maxOf(tr.WidthScale) > 1 + 1e-6 or minOf(tr.WidthScale) < 0 then okW = false end
+    widest = math.max(widest, maxOf(tr.WidthScale))
+    dense = math.min(dense, minOf(tr.Transparency))
+    if tr.LightEmission ~= 0 or tr.LightInfluence ~= 1 or tr.FaceCamera ~= true then lit = false end
+    if tr.Texture == "" or tr.Texture == nil then tex = false end
+    lifeMax, lifeMin = math.max(lifeMax, tr.Lifetime), math.min(lifeMin, tr.Lifetime)
+  end
+  check(#med.trails == 5 and tex, "一般的发动机：五层带子，都带贴图（柔边圆点打底 + 烟团出毛边）")
+  check(okW and math.abs(widest - 1) < 1e-6, "宽度倍数都在 0～1（官方文档的范围），最宽的那层到 1")
+  check(math.abs(gap(med) - med.wMax) < 1e-6 and med.wMax >= 14 and med.wMax <= 18, string.format("两个附着点按最宽摆：%.1f 格（老烟最后 %.1f 米粗）", gap(med), med.wMax / 2.8))
+  check(dense <= 0.15, string.format("新烟是实的（最不透明的地方透明度 %.2f）", dense))
+  check(lit, "受光照、不自己发亮（不是光带），一直对着镜头")
+  check(lifeMin >= 3 and lifeMin <= 4 and lifeMax == 14, string.format("新烟 %.1f 秒、老烟挂 %d 秒", lifeMin, lifeMax))
+  check(med.on == false and med.trails[1].Enabled == false, "建出来先关着")
+  M.ropeOn(med, true)
+  check(med.trails[1].Enabled == true and med.trails[5].Enabled == true, "发动机烧着：开")
+  local heavy, low = M.rope("heavy", 0.6, 1), M.rope("low", 0.6, 1)
+  check(#heavy.trails == 5 and math.abs(heavy.wMax - med.wMax * 1.5) < 1e-6 and heavy.life == 20, string.format("浓烟：宽 1.5 倍（%.1f 格）、挂 %d 秒", heavy.wMax, heavy.life))
+  check(#low.trails == 1 and minOf(low.trails[1].Transparency) >= 0.7 and low.life == 3 and low.wMax < 3, string.format("低烟发动机：只有一层，细（%.1f 格）、淡、三秒就散", low.wMax))
+  local thin = M.rope("med", 0.6, 1, true)
+  check(math.abs(thin.wMax - med.wMax * 0.7) < 1e-6 and minOf(thin.trails[1].Transparency) > minOf(med.trails[1].Transparency), "续航段：细三成、淡一点")
+  local big, short = M.rope("med", 1.2, 1), M.rope("med", 0.6, 0.5)
+  check(math.abs(big.wMax - med.wMax * 2) < 1e-6, "弹粗一倍，烟也粗一倍")
+  check(math.abs(short.life - 7) < 1e-6, "发动机烧得短的：烟散得快（留一半时间）")
+  local hMed = med.h
+  M.ropeEnd(med)
+  check(med.on == false and med.trails[1].Enabled == false and hMed.Parent ~= nil, "发动机关了：不再拖，已经拖出去的留在原地")
+  R.run(13)
+  check(hMed.Parent ~= nil, "十三秒后带子还在淡（老烟挂 14 秒）")
+  R.run(3)
+  check(hMed.Parent == nil, "淡完了收掉")
+  for _, x in ipairs({ heavy, low, thin, big, short }) do M.ropeEnd(x) end
+end
 T.summary()

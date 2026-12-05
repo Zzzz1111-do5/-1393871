@@ -491,7 +491,7 @@ function WreckFx.init(G)
     t.Lifetime = big and 3.4 or 2.6
     t.MinLength = 0.2
     -- 12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：烟带头上不再是一截亮橙白（看着像拖着一道火），从头到尾都是黑灰的烟，细一点、起头淡一点
-    t.WidthScale = seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0)
+    VL.trailWide(t, seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0))   -- 越往后越宽（倍数大于 1：见 VfxLib.trailWide）
     t.Transparency = seq(0, 0.35, 0.1, 0.2, 0.6, 0.45, 1, 1)
     t.Color = cs(0, RGB(36, 33, 30), 0.5, RGB(56, 52, 48), 1, RGB(96, 92, 88))
     t.LightEmission, t.LightInfluence = 0, 1

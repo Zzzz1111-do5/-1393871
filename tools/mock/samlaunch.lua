@@ -147,6 +147,15 @@ for _, x in ipairs(C.vfx.log or {}) do
   if x.name == "samBlast" then blast = blast + 1 end
 end
 check(puff >= 1 and blast >= 1, string.format("发射筒口一团白烟（%d）、后喷一道（%d）", puff, blast))
+do   -- 12-05：发射那一下的烟尘按弹的大小（弹重的立方根；毒刺 10 公斤 0.8、铠甲 75 公斤 1、红旗-17 一百六十多公斤 1.3）
+  local kg = w.wt and w.wt.kg or 60
+  local want = math.clamp((kg / 75) ^ (1 / 3), 0.8, 2.2)
+  local got = C.fxMslFL and C.fxMslFL.samK
+  check(got ~= nil and math.abs(got - want) < 1e-6, string.format("发射烟尘按弹重 %.0f 公斤画成 %.2f 倍", kg, got or -1))
+  local dust = 0
+  for _, x in ipairs(C.vfx.log or {}) do if x.name == "gFan" or x.name == "gRise" then dust = dust + 1 end end
+  print(string.format("   发射车周围的扬尘：%d 次（贴着地才有）", dust))
+end
 C.vfx.logOn = false
 
 print("④ 照样追得上")

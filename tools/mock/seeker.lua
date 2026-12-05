@@ -55,11 +55,12 @@ local function board(id)
   R.run(0.4)
   return C.fly, jet
 end
--- 机头朝 −Z 钉在原地（测锁定，不管飞）
+-- 机头朝 −Z 钉在原地（测锁定，不管飞）；holdDir：机头朝哪（测太阳的时候抬头）
+local holdDir = V3(0, 0, -1)
 local hold = R.Heartbeat:Connect(function()
   if C.fly then
-    C.fly.cf = CFr.lookAt(holdP, holdP + V3(0, 0, -1))
-    C.fly.vdir, C.fly.spd, C.fly.vel = V3(0, 0, -1), 0, V3()
+    C.fly.cf = CFr.lookAt(holdP, holdP + holdDir)
+    C.fly.vdir, C.fly.spd, C.fly.vel = holdDir, 0, V3()
     C.fly.ground, C.fly.gear, C.fly.gearWant = false, 0, 0
   end
 end)
@@ -340,14 +341,115 @@ do
     T.key(R.Enum.KeyCode.F, true) R.run(0.1) T.key(R.Enum.KeyCode.F, false)
     R.run(0.3)
     check(C.flySeeker() == "off" and s9.lock == nil, "打出去以后导引头关了")
+    -- 这种弹还有没有（挂架上没有弹就没有导引头可开）
+    local function leftOf(stx, wid)
+      local n = 0
+      for i in ipairs(stx.d.st or {}) do if stx.load[i] == wid then n = n + ((stx.stores and stx.stores[i]) or 0) end end
+      return n
+    end
+    local widJ = s9.wl[sJ]
     T.tap(R.Enum.KeyCode.R)
     R.run(0.1)
     C.flySeekerSkipWarm()
     R.run(0.2)
-    check(C.flySeeker() == "on", "再按 R：又开了")
+    if leftOf(s9, widJ) > 0 then
+      check(C.flySeeker() == "on", "再按 R：又开了")
+    else
+      check(C.flySeeker() == "off", "这种弹打光了：按 R 也开不了导引头")
+      s9 = board("f16")   -- 换一架新的接着测通电时限
+      s9.wi = sJ
+      seekOn()
+      check(C.flySeeker() == "on", "换一架（挂着弹）：开得了")
+    end
     C.flySeekerSkipWarm(AD.IR.work + 1)
     R.run(0.2)
     check(C.flySeeker() == "off", "通电 " .. AD.IR.work .. " 秒：自己关了")
+  end
+end
+print("⑩ 导引头不分敌我、会咬太阳（战雷官方：「this includes friendly aircraft (RB and SB) and the sun」）")
+do
+  local sx = board("f16")
+  local sJ = sx and slotOf(sx, function(w) return w.kind == "aam" and w.seeker ~= "radar" and not w.rear and (w.lockA or 0) > 0 end)
+  local sRd = sx and slotOf(sx, function(w) return w.kind == "aam" and w.seeker == "radar" end)
+  if sJ then
+    sx.wi = sJ
+    local wJ = AD.W[sx.wl[sJ]]
+    -- 友机：同一队的飞机进了小圈照样锁
+    foeAway, foeMove = true, false
+    foe.model:SetAttribute("Team", "atk")
+    foe.team = "atk"
+    putFoe(0.5, 1500)
+    seekOn()
+    R.run(0.4)
+    check(sx.lock ~= nil and sx.lock.em == foe.model and sx.lock.friend == true, "同一队的飞机进了小圈：导引头照样咬上（友机）")
+    -- 打出去：服务器也认（误伤）
+    local n0 = #G.shots
+    sx.nextFire = 0
+    T.key(R.Enum.KeyCode.F, true) R.run(0.1) T.key(R.Enum.KeyCode.F, false)
+    R.run(0.3)
+    local shot = nil
+    for i = n0 + 1, #G.shots do if G.shots[i].w == wJ then shot = G.shots[i] end end
+    check(shot ~= nil and shot.tgt == foe, "打出去：弹追着那架友机（" .. tostring(shot and shot.tgt and shot.tgt.id) .. "）")
+    if shot then shot.life = 0 end
+    if sRd then   -- 雷达弹不锁友机（敌我识别）
+      sx.wi = sRd
+      R.run(0.3)
+      check(sx.lock == nil, "换成雷达弹：不锁友机")
+      sx.wi = sJ
+    end
+    foe.model:SetAttribute("Team", "def")
+    foe.team = "def"
+    -- 太阳：机头抬 10°，太阳在机头上方 5°（全向的导引头 7° 以内就咬；仰角 15°，在地平线上面）
+    putFoe(60, 30000)   -- 敌机挪到看不见的地方
+    local function el(deg) local r = math.rad(deg) return V3(0, math.sin(r), -math.cos(r)) end
+    holdDir = el(10)
+    local sunV = el(15)
+    R.sunDir = function() return sunV end
+    seekOn()
+    R.run(0.4)
+    check(AD.sunAngle(wJ) == ((AD.IRCCM[sx.wl[sJ]] == 0.5) and 3 or 7), "这一型离太阳多少度就咬：" .. AD.sunAngle(wJ) .. "°")
+    local want = 5 < AD.sunAngle(wJ)
+    check((sx.lock ~= nil and sx.lock.sun ~= nil) == want, string.format("太阳在机头前 5°：%s（%s）", want and "导引头被太阳拉走" or "成像导引头不上当", tostring(sx.lock and sx.lock.id)))
+    -- 把太阳挪到离机头 1°：哪一型都咬
+    sunV = el(11)
+    sx.lock, sx.lockT = nil, 0
+    R.run(0.4)
+    check(sx.lock ~= nil and sx.lock.id == "sun", "太阳在机头正前方 1°：咬太阳")
+    local lkD = ui("LkDist")
+    check(lkD == nil or lkD.Text == "" or not T.visible(lkD), "咬着太阳：不写距离")
+    -- 敌机也在小圈里（机头正前方 1500 格）：还是太阳（比飞机亮得多）
+    foeP = holdP + holdDir * 1500
+    R.run(0.05)
+    sx.lock, sx.lockT = nil, 0
+    R.run(0.4)
+    check(sx.lock ~= nil and sx.lock.id == "sun", "敌机和太阳都在圈里：咬的是太阳")
+    -- 咬着太阳打出去：服务器让弹朝太阳飞
+    R.run(2.5)   -- 等客户端把太阳方向报上去（两秒看一次）
+    check(G.sunDir ~= nil and (G.sunDir - sunV).Magnitude < 0.01, "客户端把太阳方向报给了服务器")
+    sx = board("f16")   -- 这一型的红外弹只挂了一枚（刚才打友机用掉了）：换一架新的
+    sx.wi = sJ
+    foeP = holdP + holdDir * 1500
+    R.run(0.05)
+    n0 = #G.shots
+    sx.nextFire = 0
+    seekOn()
+    R.run(0.3)
+    check(sx.lock ~= nil and sx.lock.id == "sun", "换了一架：导引头照样咬太阳")
+    T.key(R.Enum.KeyCode.F, true) R.run(0.1) T.key(R.Enum.KeyCode.F, false)
+    R.run(0.3)
+    shot = nil
+    for i = n0 + 1, #G.shots do if G.shots[i].w == wJ then shot = G.shots[i] end end
+    check(shot ~= nil and shot.sun == true and shot.tgt == nil and shot.search == nil, "咬着太阳打出去：弹朝太阳飞，不追那架敌机")
+    if shot then shot.life = 0 end
+    -- 太阳落山：不咬
+    sunV = V3(0, -0.2, -0.98).Unit
+    sx.lock, sx.lockT = nil, 0
+    putFoe(60, 30000)
+    seekOn()
+    R.run(0.4)
+    check(sx.lock == nil, "太阳在地平线下面：不咬")
+    R.sunDir = nil
+    holdDir = V3(0, 0, -1)
   end
 end
 hold:Disconnect()

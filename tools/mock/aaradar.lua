@@ -186,7 +186,7 @@ R.run(0.5)
 C.aaRadarLock()
 R.run(0.2)
 check(C.aaFcsState().lockId == aid, "锁上了")
-A.p = o0 + fwd * 16000 + V3(0, 1400, 0)   -- 跟踪雷达 15 公里（√ 压缩后约 12500 格）以外
+A.p = o0 + fwd * 46000 + V3(0, 1400, 0)   -- 跟踪雷达 15 公里（12-05 起量程是真实公里：42000 格）以外
 R.run(0.4)
 fs = C.aaFcsState()
 check(fs.lockId == aid and fs.mem == true, "跟不住了：先按记忆外推（MEM，锁还在）")
@@ -200,7 +200,7 @@ local function enemyMissile(p, v)
 end
 -- 12-05：4500 → 3600 格。画框要在所选武器射程的 1.6 倍以内（炮：约 3800 格）；这枚靶弹没有服务器的导引步（不发校正），
 --   客户端照发动机自己往前推——原来的推力模型一秒多就把它推进 3800 格以内，照战雷卡的推力（慢得多）推不进去
-local m1p = o0 + fwd * 3600 + right * 300 + V3(0, 700, 0)   -- 弹药截面小：猎豹看得见 / 锁得住的距离 × 0.45（约 5600 格）
+local m1p = o0 + fwd * 3600 + right * 300 + V3(0, 700, 0)   -- 弹药截面小：猎豹看得见 / 锁得住的距离 × 0.45（15 公里 × 0.45 ≈ 18900 格）
 local m1 = enemyMissile(m1p, (o0 - m1p).Unit * 120)   -- 慢一点（测锁定、显示）
 R.run(1.6)
 local dbg = C.aaRadarDbg()

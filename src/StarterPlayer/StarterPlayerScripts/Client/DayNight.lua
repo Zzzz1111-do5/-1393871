@@ -348,6 +348,24 @@ function DayNight.init(G)
   end)
   G.stepDayNight = step
   step(1)
+  -- 太阳现在在哪（世界方向）：红外导引头会咬太阳（Fly.lua）；隔一会儿报给服务器——飞行中的红外弹也会被它引走（Air.lua irDistract；
+  --   服务器不渲染，自己的 Lighting 不跟钟点走）。每两秒看一眼，方向转了 0.3° 以上、或者隔了 30 秒才报
+  function G.sunDirNow()
+    local ok, d = pcall(function() return Lighting:GetSunDirection() end)
+    if not ok or typeof(d) ~= "Vector3" or d.Magnitude < 0.5 then return nil end
+    return d.Unit
+  end
+  local sunSent, sunSentT, sunChkT = nil, -1e9, -1e9
+  G.frameConn("SunReport", function()
+    local t = os.clock()
+    if t - sunChkT < 2 then return end
+    sunChkT = t
+    local d = G.sunDirNow()
+    if not d or not (G.R and G.R.Act) then return end
+    if sunSent and t - sunSentT < 30 and sunSent:Dot(d) > 0.99998 then return end
+    sunSent, sunSentT = d, t
+    pcall(function() G.R.Act:FireServer("sunDir", d) end)
+  end)
   -- 测试用：现在用的哪一套、纬度、风、混合好的数、缓过的权重
   G.lightLook = function() return { key = look, lat = lat, wind = LL.WIND[look], v = cur, vk = vk, vw = vw, vt = vt } end
 

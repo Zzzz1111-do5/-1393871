@@ -669,7 +669,7 @@ function AirHud.init(G)
       A.lockBox.Color = col
       A.lkName.Text = lk.name or ""
       local m = (lk.dist or info.lockDist or 0) / 2.8
-      A.lkDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
+      A.lkDist.Text = lk.sun and "" or ((m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5)))   -- 导引头咬着太阳：没有距离
       A.lkVc.Text = lk.vc and string.format("%d m/s", math.floor(lk.vc + 0.5)) or ""
       A.lkName.TextColor3, A.lkDist.TextColor3, A.lkVc.TextColor3 = col, col, col
       if ir then   -- 红外：导引头圈从机头滑到目标上，锁上了收小一点套住目标

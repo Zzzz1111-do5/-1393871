@@ -26,6 +26,17 @@
 --   · 助推段浓、粗，续航段淡、细（各用自己的发射器）；喷口那一点暖色（火光映的），越老越灰
 --   · 不卡：同时在飘的烟团上限 1400（多了按比例少撒），离镜头一千六百格外少撒六成、四千格外只撒一成半；画质低再少一半
 --   贴图只用 Roblox 自带的（VfxLib.TX.SMOKE），不上传图片
+--   12-05（用户「画面还原度再放大一百倍」）烟绳 M.rope——照战雷官方开发日志「New Effects & Detailed Cockpits Coming in Tusk Force!」的演示视频
+--   （Missile smoke trails：「rocket and missile smoke trails have now been made thicker and more apparent with extra details」）抽帧对的：
+--   · 战雷的导弹烟是一条**不透明的白绳**：白天量出来 (232～244, 234～244, 240～247)，盖在 (115, 166, 220) 的蓝天上几乎不透底；
+--     刚出喷口一米上下粗，越老越宽、边上一团团鼓出来，在天上挂十几二十秒（地空弹起飞那一段是一根十几米粗的白柱子），几公里外看得清清楚楚
+--   · 我们原来：烟全靠粒子——自带的烟贴图本身最多三成不透明，再按 12-02 调淡以后一团只有不到两成；而且 Roblox 的粒子离镜头一千格上下
+--     引擎就不画了（VfxLib 开头的说明），空战距离上导弹只剩 Fx.lua 那条 0.4～0.8 米宽、两三成不透明的细线——等于看不见
+--   · 现在：每枚导弹一条烟绳（几层 Trail 叠着：对着镜头的带子，多远都画、再快也连着）——
+--     底子用柔边圆点贴图（GLOW：中间不透明、边是虚的），上面叠烟团贴图（SMOKE）出一团团的毛边；两段接力：
+--     「新烟」头三四秒又白又实、一米多粗胀到两三米；「老烟」接着挂到十四 / 二十秒，胀到五六米、慢慢淡掉、偏灰。
+--     带子的宽度倍数只能 0～1（官方文档）：附着点按最宽摆，倍数归一。低烟发动机（AIM-120、AIM-9M / 9X、霹雳-15）只有一层细而淡的。
+--     近处的粒子烟团照旧（带子是平的，烟团给它立体的毛边）。各层的数是照视频估的
 local MslSmoke = {}
 
 function MslSmoke.new(G, FXF, VL)
@@ -34,6 +45,7 @@ function MslSmoke.new(G, FXF, VL)
   local NSK, CSK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
   local Debris = game:GetService("Debris")
   local SMOKE_TEX = (VL and VL.TX and VL.TX.SMOKE) or "rbxasset://textures/particles/smoke_main.dds"
+  local GLOW_TEX = (VL and VL.TX and VL.TX.GLOW) or "rbxasset://textures/particles/explosion01_implosion_main.dds"
   M.stat = { trails = 0, emitters = 0, emitted = 0, live = 0, holders = 0 }
 
   -- 三档（格；1 米 = 2.8 格）：w 烟多粗（发射器的小零件横截面）、gap 每飞几格撒一团（比出生的大小小：团和团叠着连起来）、
@@ -200,6 +212,82 @@ function MslSmoke.new(G, FXF, VL)
       end
     end
     S.last = p
+  end
+
+  -- 烟绳（见文件头 12-05）。每层：tex 贴图、life 留几秒、w 宽度曲线（格：时间、宽…）、tr 透明度曲线、tl 贴图一格多长（格）、c0 / c1 头尾颜色
+  --   med 一般的发动机（R-27、R-73、AIM-9L、霹雳-12……）；heavy 老式发动机 / 助推器 / 地空弹（宽 1.5 倍、挂 20 秒）；low 低烟（只有一层）
+  local W0, W1, G0, G1 = RGB(244, 245, 248), RGB(232, 234, 240), RGB(226, 228, 234), RGB(210, 214, 224)
+  local ROPE = {
+    low = { k = 1, layers = {
+      { tex = "SMOKE", life = 3, w = { 0, 0.5, 0.2, 1.0, 1, 2.4 }, tr = { 0, 0.72, 0.4, 0.82, 1, 1 }, tl = 4, c0 = W1, c1 = G1 },
+    } },
+    med = { k = 1, layers = {
+      { tex = "GLOW", life = 3.4, w = { 0, 1.0, 0.08, 2.4, 1, 5.0 }, tr = { 0, 0.4, 0.06, 0.12, 0.6, 0.4, 1, 1 }, tl = 3.2, c0 = W0, c1 = W1 },
+      { tex = "SMOKE", life = 3.4, w = { 0, 1.2, 0.08, 3.0, 1, 6.4 }, tr = { 0, 0.3, 0.06, 0.1, 0.6, 0.35, 1, 1 }, tl = 5, c0 = G0, c1 = G0 },
+      { tex = "SMOKE", life = 3.4, w = { 0, 1.2, 0.08, 3.0, 1, 6.4 }, tr = { 0, 0.3, 0.06, 0.1, 0.6, 0.35, 1, 1 }, tl = 7.3, c0 = W1, c1 = G0 },
+      { tex = "GLOW", life = 14, w = { 0, 2.6, 0.24, 5.0, 1, 13 }, tr = { 0, 1, 0.17, 1, 0.26, 0.5, 0.7, 0.78, 1, 1 }, tl = 10, c0 = W1, c1 = G1 },
+      { tex = "SMOKE", life = 14, w = { 0, 3.0, 0.24, 6.4, 1, 16 }, tr = { 0, 1, 0.17, 1, 0.26, 0.25, 0.7, 0.6, 1, 1 }, tl = 14, c0 = G0, c1 = G1 },
+    } },
+  }
+  ROPE.heavy = { k = 1.5, layers = {} }
+  for i, L in ipairs(ROPE.med.layers) do   -- 浓烟：同样的层，宽 1.5 倍（k）、新烟 3.8 秒、老烟 20 秒（Trail 最多留 20 秒）
+    local c = table.clone(L)
+    c.life = (L.life > 5) and 20 or 3.8
+    ROPE.heavy.layers[i] = c
+  end
+  M.ROPE = ROPE
+  local function seqK(a, k, add)   -- (时间, 值…) → NumberSequence；值 × k + add（透明度不超过 1）
+    local kp = {}
+    for i = 1, #a, 2 do kp[#kp + 1] = NSK(a[i], math.min(a[i + 1] * k + (add or 0), (add ~= nil) and 1 or math.huge)) end
+    return NumberSequence.new(kp)
+  end
+  -- 建一条烟绳：cls 档、d 弹径（格：粗细跟着弹的大小）、lifeK 留多久的倍数（发动机烧得短的散得快）、thin 续航段（细一点、淡一点）
+  --   返回 { h 跟着弹走的小零件, trails, life 最长的那层留几秒 }；开关用 M.ropeOn，不要了用 M.ropeEnd（带子留在原地自己淡完）
+  function M.rope(cls, d, lifeK, thin)
+    local R = ROPE[cls] or ROPE.med
+    local k = R.k * math.clamp((d or 0.6) / 0.6, 0.6, 2) * (thin and 0.7 or 1)
+    local wMax = 0
+    for _, L in ipairs(R.layers) do
+      for i = 2, #L.w, 2 do wMax = math.max(wMax, L.w[i] * k) end
+    end
+    local h = holder("MslRope")
+    -- 两个附着点按最宽的那层摆（WidthScale 只能 0～1：各层的倍数 = 宽 ÷ 最宽）
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Position, a1.Position = V(0, wMax / 2, 0), V(0, -wMax / 2, 0)
+    a0.Parent, a1.Parent = h, h
+    local out = { h = h, trails = {}, life = 0, on = false, cls = cls, thin = thin == true, wMax = wMax }
+    for _, L in ipairs(R.layers) do
+      local tr = Instance.new("Trail")
+      tr.Name = "Rope" .. L.tex
+      tr.Attachment0, tr.Attachment1 = a0, a1
+      tr.Texture = (L.tex == "GLOW") and GLOW_TEX or SMOKE_TEX
+      pcall(function() tr.TextureMode = Enum.TextureMode.Static end)   -- 贴图钉在世界里：一团团留在原地，不跟着弹往前溜
+      tr.TextureLength = math.max(1, L.tl * k)
+      tr.FaceCamera = true
+      tr.Lifetime = math.min(20, L.life * math.clamp(lifeK or 1, 0.3, 1))
+      tr.MinLength = 0.5
+      tr.WidthScale = seqK(L.w, k / wMax)
+      tr.Transparency = seqK(L.tr, 1, thin and 0.12 or 0)
+      tr.Color = csq(0, L.c0, 1, L.c1)
+      tr.LightEmission, tr.LightInfluence = 0, 1   -- 受光照的烟，不是自己发亮的光带
+      tr.Enabled = false
+      tr.Parent = h
+      out.trails[#out.trails + 1] = tr
+      out.life = math.max(out.life, tr.Lifetime)
+      M.stat.trails += 1
+    end
+    M.stat.ropes = (M.stat.ropes or 0) + 1
+    return out
+  end
+  function M.ropeOn(R, on)
+    if not R or R.on == on then return end
+    R.on = on
+    for _, tr in ipairs(R.trails) do tr.Enabled = on end
+  end
+  function M.ropeEnd(R)
+    if not R then return end
+    M.ropeOn(R, false)
+    Debris:AddItem(R.h, R.life + 0.5)
   end
 
   -- 弹没了（打中、自毁、出了范围）：不再冒烟，烟团留到散完再收（发射器的小零件按烟团寿命收）

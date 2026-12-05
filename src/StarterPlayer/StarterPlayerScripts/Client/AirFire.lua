@@ -121,6 +121,19 @@ function AirFire.new(G)
     return o
   end
 
+  local function trailWide(tr, seq)   -- Trail 的 WidthScale 只能 0～1（见 VfxLib.trailWide 的说明）：附着点拉开到最宽，倍数归一
+    local kp, mx = seq.Keypoints, 1
+    for _, k in ipairs(kp) do mx = math.max(mx, k.Value) end
+    if mx > 1 then
+      local a0, a1 = tr.Attachment0, tr.Attachment1
+      local mid = (a0.Position + a1.Position) / 2
+      a0.Position, a1.Position = mid + (a0.Position - mid) * mx, mid + (a1.Position - mid) * mx
+      local out = {}
+      for i, k in ipairs(kp) do out[i] = NumberSequenceKeypoint.new(k.Time, k.Value / mx) end
+      seq = NumberSequence.new(out)
+    end
+    tr.WidthScale = seq
+  end
   -- 烟带：kind = smoke 着火的浓黑烟 / dark 打坏、熄火的深灰烟 / haze 轻伤的淡灰烟 / leak 漏油的白雾
   local KIND = {
     smoke = { tex = "SOOT", col = cs(0, RGB(34, 31, 28), 0.5, RGB(52, 48, 44), 1, RGB(92, 88, 84)), life = 12, w = 2.2, ws = ns(0, 0.7, 0.06, 1.3, 0.4, 3.2, 1, 6.5),
@@ -146,7 +159,7 @@ function AirFire.new(G)
     t.FaceCamera = true
     t.Lifetime = K.life
     t.MinLength = 0.2
-    t.WidthScale = K.ws
+    trailWide(t, K.ws)   -- 越往后越宽（黑烟到 6.5 倍）：12-05 以前倍数大于 1 被引擎截掉，烟带一直是出口那么细
     t.Transparency = K.tr
     t.Color = K.col
     t.LightEmission, t.LightInfluence = 0, 1

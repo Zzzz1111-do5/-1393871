@@ -81,7 +81,9 @@ function AirFx.init(G)
         tr.LightEmission, tr.LightInfluence = 0.35, 0.7
         tr.Color = ColorSequence.new(RGB(240, 244, 248))
         tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
-        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3) })
+        -- 越往后越宽（3 倍）：WidthScale 只能 0～1（见 VfxLib.trailWide）——附着点按最宽摆（上面 ±0.14 → ±0.42），倍数 1/3 → 1
+        a0.Position, a1.Position = V(0, 0.42, 0), V(0, -0.42, 0)
+        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 / 3), NumberSequenceKeypoint.new(1, 1) })
         tr.Enabled = false
         tr.Parent = p
         table.insert(S.trails, tr)

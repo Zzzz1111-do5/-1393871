@@ -2879,8 +2879,9 @@ function Fx.init(G)
   --   （见 VfxLib 开头的说明）——吊舱里看几公里外的导弹只剩一个不到几个像素的弹体。这里给每枚导弹加三样不靠粒子的东西：
   --   · 喷口亮点：一个一直朝着镜头的小圆点（BillboardGui，同坦克炮弹的曳光管），发动机烧着才亮；大小按尾焰在屏幕上该有多大算
   --     （吊舱放大了跟着变大），最小 4 个像素、最大 26；离镜头 500 格以内不画（近处有粒子的尾焰）
-  --   · 烟线：一条很细很淡的带子（Trail）跟在弹后面，近处埋在粒子烟里看不出来，远处粒子没了就剩它——几公里外看正好是一道细烟；
-  --     粗细、留多久按这型弹的烟（低烟 3 秒、一般 8 秒、浓烟 12 秒）；发动机关了不再拖，已经拖出去的自己淡完
+  --   · 烟绳（12-05 起，MslSmoke.rope：照战雷官方演示视频——又白又实的一条，越老越宽，挂十几二十秒，几公里外看得清）：
+  --     原来这里是一条 0.4～0.8 米宽、两三成不透明的细线（而且「越往后越宽」的倍数大于 1，被引擎截掉了），远处等于看不见。
+  --     发动机关了不再拖，已经拖出去的自己淡完；换了档（巡航弹助推完、助推 → 续航）另起一条；导弹视角跟着这一枚时不拖（镜头就在烟里）
   --   · 弹尾信标（陶式的氙灯、苏式 / 欧式指令弹的曳光管）：从后面 60° 以内看得见的一个小亮点，发动机烧完了照样亮到弹没了为止
   local FARM = {}
   local FAR_TRAIL = { low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
@@ -2921,7 +2922,13 @@ function Fx.init(G)
       F.beacon.Name = "Beacon"
       F.beaconKind = fp.beacon
     end
-    -- 烟线：挂在一个跟着弹走的空零件上（弹没了它留在原地，带子自己淡完）
+    -- 烟绳（MslSmoke.rope）：FARM.step 里按这一刻的档建 / 换；没有 MslSmoke 模块时退回原来那条细线
+    F.aw = aw
+    F.lifeK = math.clamp(((aw and aw.burn) or 4) / 4, 0.45, 1)   -- 发动机烧得短的（反坦克导弹、两级弹的助推器）烟散得快
+    if MS and MS.rope then
+      s.far = F
+      return
+    end
     local cls = FAR_TRAIL[AD.smokeOf and AD.smokeOf(aw, 0) or "med"] or FAR_TRAIL.med
     local tp = part(BALL, V(0.2, 0.2, 0.2), glow.CFrame, RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
     tp.Name = "MslFarTrail"
@@ -2976,8 +2983,23 @@ function Fx.init(G)
         end
       end
     end
-    -- 烟线
-    if F.trailP then
+    -- 烟绳：按这一刻的档（巡航弹助推完变低烟；有两段推力的过了第一段是续航：细一点）
+    if MS and MS.rope then
+      local aw = F.aw
+      local tm = s.t - (s.ejDur or 0)
+      local cls = AD.smokeOf(aw, tm)
+      local thin = aw ~= nil and aw.thr ~= nil and #aw.thr >= 2 and tm > aw.thr[1][1]
+      local R = F.rope
+      if burning and (not R or R.cls ~= cls or R.thin ~= thin) then
+        MS.ropeEnd(R)
+        R = MS.rope(cls, F.d, F.lifeK, thin)
+        F.rope = R
+      end
+      if R then
+        R.h.CFrame = CFrame.new(gp)
+        MS.ropeOn(R, burning and not s.camFollow)
+      end
+    elseif F.trailP then
       F.trailP.CFrame = s.glow and s.glow.CFrame or CFrame.new(s.p)
       if F.trailOn ~= burning then
         F.trailOn = burning
@@ -2987,6 +3009,10 @@ function Fx.init(G)
   end
   function FARM.stop(s)
     local F = s.far
+    if F and F.rope and MS then
+      MS.ropeEnd(F.rope)
+      F.rope = nil
+    end
     if F and F.trailP then
       F.trail.Enabled = false
       Debris:AddItem(F.trailP, F.trail.Lifetime + 0.3)
@@ -2994,6 +3020,7 @@ function Fx.init(G)
     s.far = nil
   end
   G.fxFarMsl = FARM   -- 测试用
+  G.fxMslFL = FL      -- 测试用（发射那一下按多大画：FL.samK）
   -- 车载反坦克导弹（VehDefs 的 kornet、konkurs、tow1……，机载武器表里没有）：借外形最像的机载型号画（XrRound.ATGM_LIKE，同 X 光回放）
   local XRm = nil
   do
@@ -3059,7 +3086,7 @@ function Fx.init(G)
         tr.LightEmission = 0.6
         tr.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, RGB(255, 236, 200)), ColorSequenceKeypoint.new(0.15, RGB(255, 170, 90)), ColorSequenceKeypoint.new(1, RGB(210, 210, 214)) })
         tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(1, 1) })
-        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 3.2) })
+        VL.trailWide(tr, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 3.2) }))   -- 越往后越宽（见 VfxLib.trailWide）
         tr.Enabled = false
         tr.Parent = glow
         fs.trail = tr
@@ -3132,7 +3159,7 @@ function Fx.init(G)
         tr.MinLength = 0.2
         tr.Color = ColorSequence.new(RGB(236, 236, 232))
         tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.2, 0.55), NumberSequenceKeypoint.new(1, 1) })
-        tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.8) })
+        VL.trailWide(tr, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.8) }))   -- 越往后越宽（见 VfxLib.trailWide）
         tr.LightEmission, tr.LightInfluence = 0.15, 0.7
         tr.Parent = tc
         flying[e.id].trailP, flying[e.id].trail = tc, tr
@@ -3888,7 +3915,9 @@ function Fx.init(G)
   end
   -- 车上发射地空弹（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：发射筒口一团往前涌、慢慢胀开的白烟，
   --   筒后面燃气往后冲出一道（后喷），贴地的话掀一圈尘——弹「推开空气离开发射架」的分量；放在 FL 表里（Fx.init 的局部变量快到上限）
-  FL.samLaunch = function(M, dir, tl)
+  --   12-05（画面）：照战雷官方演示视频（Missile smoke trails）——地空弹起飞，发射车罩在一大团淡土色的烟尘里、几秒才散，弹越大越猛：
+  --   按弹重分大小（毒刺十公斤、铠甲七十五公斤、红旗-17 一百六十多公斤：边长按立方根），烟团更多更大、发射车周围掀一圈尘
+  FL.samLaunch = function(M, dir, tl, wid)
     if not VL then return end
     if not FL.samDefs then
       FL.samDefs = true
@@ -3901,9 +3930,22 @@ function Fx.init(G)
     end
     if tl > 3 then return end
     local n = (tl <= 1) and 1 or 0.6
-    VL.emit("samPuff", 1, lookCF(M + dir * 1.5, dir), math.floor(10 * n + 0.5))
-    VL.emit("samBlast", 1, lookCF(M - dir * 2.5, -dir), math.floor(8 * n + 0.5))
-    if tl <= 2 then muzzleDust(M - dir * 2, -dir, 0.7, false, tl, false, false, 0.6) end
+    local aw = wid and AD.W[wid]
+    local k = math.clamp((((aw and aw.wt and aw.wt.kg) or 60) / 75) ^ (1 / 3), 0.8, 2.2)
+    FL.samK = k   -- 测试用：这一发按多大画的
+    VL.emit("samPuff", k, lookCF(M + dir * 1.5 * k, dir), math.floor(10 * n * k + 0.5))
+    VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor(8 * n * k + 0.5))
+    if tl <= 2 then
+      if math.abs(dir.Y) > 0.8 then   -- 竖着发射的（红旗-17）：后喷朝下 / 朝天，贴着地朝四面各掀一下
+        for i = 0, 3 do
+          local a = i * math.pi / 2
+          muzzleDust(M, V(math.cos(a), 0, math.sin(a)), 0.7 * k, false, tl, false, false, 0.5 * k)
+        end
+      else
+        muzzleDust(M - dir * 2, -dir, 0.9 * k, false, tl, false, false, 0.8 * k)   -- 后喷那一边
+        muzzleDust(M, dir, 0.6 * k, false, tl, false, false, 0.4 * k)              -- 往前也带起一点
+      end
+    end
   end
   local function vfire(e)
     local big = e.f == "tank" or e.f == "arty"
@@ -3920,7 +3962,7 @@ function Fx.init(G)
         G.acMuzzle(M + dir * 0.3, dir, e.c, key, dd < 40, sight0)
       elseif f == "msl" then
         if tl <= 2 then G.muzzleSmall("a", M + dir * 0.6, dir, key) end
-        FL.samLaunch(M, dir, tl)
+        FL.samLaunch(M, dir, tl, e.w)
       elseif tl <= 2 then
         G.mgMuzzle((VD.W[e.w or ""] and VD.W[e.w or ""].snd == "mg127") and "h" or "r", M + dir * 0.3, dir, key, sight0)
       end

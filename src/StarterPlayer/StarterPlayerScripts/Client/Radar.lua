@@ -613,7 +613,7 @@ function Radar.init(G)
     if ci then return list[ci % #list + 1].em end
     local best, bs = nil, math.huge
     for _, c in ipairs(list) do
-      local s2 = math.abs(c.az - S.ctrAz) + c.dist / 4000
+      local s2 = math.abs(c.az - S.ctrAz) + c.dist / 28000   -- 先看离扫描中心几度，同方位的近的优先（10 公里顶 1°；量程是真实公里以后原来的 4000 格太重）
       if s2 < bs then best, bs = c.em, s2 end
     end
     return best

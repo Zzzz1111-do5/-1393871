@@ -1639,10 +1639,32 @@ function Fly.init(G)
   -- 红外导引头多远看得见 em 这一架（格）：u 是从我到它的方向；它的机头方向、油门（Thr 属性：加力 100 以上）、是不是直升机
   --   （挂在 G 上：这个文件的主函数里局部变量已经顶到 200 个的上限，不能再加 local）
   G.flyIrRange = function(w, em, root, u)
+    if em:GetAttribute("Sun") then return math.huge end   -- 太阳：多远都看得见
     local dd = AD.D[em:GetAttribute("Model") or ""]
     return AD.irRange(w, root.CFrame.LookVector:Dot(u), em:GetAttribute("Thr"), dd ~= nil and dd.kind == "heli")
   end
-  -- 能锁的目标：敌方实体（空空弹打飞机，空地弹 / 炸弹打地面、海上的）
+  -- 太阳（12-05 照战雷官方「Infrared Missiles in War Thunder」：红外导引头咬任何够强的热源，「this includes friendly aircraft (RB and SB) and the sun」）：
+  --   导引头看的方向离太阳不到这一型的 minAngleToSun（AirDefs.sunAngle）就咬太阳——比飞机亮得多，圈被拉过去、锁定音照响，打出去就朝太阳飞。
+  --   锁定那一套（st.lock）要一个带 Root 的实体：给太阳做一个看不见的假目标，摆在太阳方向 60000 格外（跟着自己走）
+  G.flySunEm = function(pos)
+    local m = G.flySunModel
+    if not m or not m.Parent then
+      m = Instance.new("Model")
+      m.Name = "SeekerSun"
+      local r = Instance.new("Part")
+      r.Name = "Root"
+      r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
+      r.Transparency = 1
+      r.Size = V(1, 1, 1)
+      r.Parent = m
+      m:SetAttribute("Sun", true)
+      m.Parent = workspace
+      G.flySunModel = m
+    end
+    m.Root.CFrame = CFrame.new(pos)
+    return m
+  end
+  -- 能锁的目标：敌方实体（空空弹打飞机，空地弹 / 炸弹打地面、海上的）；红外空空弹的导引头不分敌我——友机、太阳也在里面
   local GROUND_KINDS = { veh = true, bot = true, fort = true, lcm = true, lcac = true, ship = true }
   local function candidates(w)
     local out = {}
@@ -1653,7 +1675,9 @@ function Fly.init(G)
     for _, em in ipairs(f:GetChildren()) do
       local kind = em:GetAttribute("Kind")
       local root = em:FindFirstChild("Root")
-      if root and em ~= st.em and em:GetAttribute("Team") ~= myTeam and not em:GetAttribute("Wreck") and (em:GetAttribute("Hp") or 1) > 0 then
+      local foe = em:GetAttribute("Team") ~= myTeam
+      -- 红外空空弹：友机也咬（历史模式；打出去就是误伤）
+      if root and em ~= st.em and (foe or (w.kind == "aam" and w.seeker ~= "radar" and kind == "air")) and not em:GetAttribute("Wreck") and (em:GetAttribute("Hp") or 1) > 0 then
         local ok = (w.kind == "aam") and kind == "air" or ((w.kind == "agm" or w.kind == "bomb") and GROUND_KINDS[kind])
         -- 雷达弹（战雷，用户 11-24 夜）：只能锁自己雷达看得见的（Radar.lua：扫描范围、距离、置零、地杂波）
         if ok and w.seeker == "radar" and st.rd and G.radarSees and not G.radarSees(st, em) then ok = false end
@@ -1663,8 +1687,17 @@ function Fly.init(G)
           local rng = w.range or 3200
           -- 红外空空弹（12-05 照战雷资料卡）：导引头多远看得见它，看它的方位（后半球 / 全向的截获距离）、开没开加力（AirDefs.irRange）
           if w.lockR and w.kind == "aam" and w.seeker ~= "radar" and dist > 1 then rng = G.flyIrRange(w, em, root, to / dist) end
-          if dist < rng and dist > 30 then table.insert(out, { em = em, id = em:GetAttribute("EntId"), dir = to.Unit, dist = dist, pos = root.CFrame.Position }) end
+          if dist < rng and dist > 30 then
+            table.insert(out, { em = em, id = em:GetAttribute("EntId"), dir = to.Unit, dist = dist, pos = root.CFrame.Position, friend = (not foe) or nil })
+          end
         end
+      end
+    end
+    if w.kind == "aam" and w.seeker ~= "radar" and G.sunDirNow then
+      local sd = G.sunDirNow()
+      if sd and sd.Y > 0.03 then   -- 太阳在地平线上面；sun = 离导引头轴线多近就咬它（余弦）
+        local sp = p0 + sd * 60000
+        table.insert(out, { em = G.flySunEm(sp), id = "sun", dir = sd, dist = 60000, pos = sp, sun = math.cos(rad(AD.sunAngle(w))) })
       end
     end
     return out
@@ -2252,7 +2285,8 @@ function Fly.init(G)
   function PD.seekState(w)
     if not (st and st.seekOn) then return "off" end
     local tn = os.clock()
-    if st.seekW ~= st.wl[st.wi] or tn - (st.seekT or tn) > AD.IR.work then
+    -- 换了弹、通电太久、这种弹打光了（挂架上没有弹，就没有导引头可开）：关掉
+    if st.seekW ~= st.wl[st.wi] or tn - (st.seekT or tn) > AD.IR.work or left(st.seekW) <= 0 then
       st.seekOn = false
       return "off"
     end
@@ -2287,10 +2321,10 @@ function Fly.init(G)
       local ax = seekAxis(w)
       local cr = math.cos(seekR(w))
       for _, c in ipairs(candidates(w)) do
-        if c.id ~= skip and inCone(w, c) then
+        if c.id ~= skip and (c.sun or inCone(w, c)) then
           local dd = ax:Dot(c.dir)
-          if dd > cr then
-            local sc = 1 - dd + c.dist / 200000
+          if dd > (c.sun or cr) then
+            local sc = c.sun and -1 or (1 - dd + c.dist / 200000)   -- 太阳比什么飞机都亮：进了它那个角度圈就被拉过去
             if sc < bs then best, bs = c, sc end
           end
         end
@@ -4600,6 +4634,10 @@ function Fly.init(G)
         if c and inCone(w, c) then st.lock, st.lockT = c, 0 end
       end
       if st.lock and (not st.lock.em.Parent or st.lock.em:GetAttribute("Wreck")) then st.lock = nil end
+      if st.lock and st.lock.sun then   -- 咬着太阳：假目标跟着自己挪（太阳在无穷远）；太阳落山 / 换了不是红外的弹就没了
+        local sd = irAam(w) and G.sunDirNow and G.sunDirNow() or nil
+        if sd and sd.Y > 0.03 then G.flySunEm(pos + sd * 60000) else st.lock, st.lockT = nil, 0 end
+      end
       if st.lock then
         local root = st.lock.em:FindFirstChild("Root")
         if root then
@@ -4628,12 +4666,12 @@ function Fly.init(G)
           local irDrop = false
           if irAam(w) then
             local lockedNow = st.lockT >= (w.lockTime or 1)
-            if w.caged then   -- 旧式：导引头不离轴，目标一直得在机头前的小圈里
-              inside = st.cf.LookVector:Dot(st.lock.dir) > math.cos(seekR(w))
+            if w.caged then   -- 旧式：导引头不离轴，目标一直得在机头前的小圈里（太阳：在它那个角度里）
+              inside = st.cf.LookVector:Dot(st.lock.dir) > (st.lock.sun or math.cos(seekR(w)))
               irDrop = not inside and lockedNow
             elseif not lockedNow then   -- 还没锁上：目标得在导引头的小圈里（导引头还没跟着它转）
               local ax = seekAxis(w)
-              inside = inside and ax:Dot(st.lock.dir) > math.cos(seekR(w))
+              inside = inside and ax:Dot(st.lock.dir) > (st.lock.sun or math.cos(seekR(w)))
             end
             if not inside and not lockedNow then irDrop = true end   -- 截获的时候出了小圈：重新找（下面 pickTarget）
           end
@@ -4868,7 +4906,7 @@ function Fly.init(G)
         -- 距离：MWT 式界面写在准星左边（AirHud），这里只写锁定的状态；无人机照旧带距离
         lockText.Text = locked and (T("air.locked") .. (st.uav and string.format("  %dm", math.floor(st.lock.dist / AD.M)) or "")) or T("air.locking", math.floor(st.lockT / (w.lockTime or 1) * 100))
         lockText.TextColor3 = locked and RGB(255, 80, 70) or HUD
-        info.lockDist = st.lock.dist
+        info.lockDist = (not st.lock.sun) and st.lock.dist or nil
         -- 战雷式锁定（AirHud）：目标型号写在框上面，距离、接近速度写在右边；红外弹的导引头圈从机头滑到目标上
         local mdl = st.lock.em and st.lock.em:GetAttribute("Model")
         local nm = nil
@@ -4880,7 +4918,8 @@ function Fly.init(G)
           nm = nm or string.upper(mdl)
         end
         info.lock = { p = lp, on = lon, k = st.lockT / (w.lockTime or 1), locked = locked, inCone = not st.lock.out,
-          name = nm, dist = st.lock.dist, vc = st.lock.vc, seeker = w.seeker or w.guide, bore = bp }
+          name = nm, dist = (not st.lock.sun) and st.lock.dist or nil, vc = (not st.lock.sun) and st.lock.vc or nil, seeker = w.seeker or w.guide, bore = bp,
+          sun = st.lock.sun ~= nil or nil, friend = st.lock.friend }
         if not st.uav then lockBox.Visible, lockText.Visible = false, false end   -- MWT 式界面：AirHud 画菱形和四个直角
       else
         lockBox.Visible, lockText.Visible = false, false

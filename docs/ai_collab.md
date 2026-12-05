@@ -1566,6 +1566,30 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十六包：雷达量程放回真实值、防空车指令弹、红外弹咬友机 / 太阳（12-05）**（接着第四十五包「留着的坑」①②③）
+  - **雷达量程不压缩了**：`Radars.lua` `r.range = km × 1000 × M`（原来 `K·√km`，`RD.K` 没了）、`RD.ACQ` = 51800 格（10 海里）、`RD.rangeK` 指数 0.125 → 0.25
+    （雷达方程的四次方根）；每部雷达多了 `scales`（量程档，公里）/ `scale0`（默认档）——`RD.LADDER` 四套（nmi / awg9 / ru / cn，`SC_OF` 指派，没写的是 cn），
+    档位表只有海里那一套有出处（战雷论坛 APG-65），别的是估的。`GroundRadars.lua` 的 range / track / eo 也是线性的（`GR.K` 没了）——这些公里数本来就是战雷的。
+    `Client/Radar.lua`：屏上的量程 = `scaleKm(rd)`（`S.scale` 是第几档，nil = 默认档；和 `rd.range` 无关——同战雷，目标在档位外面不画）；
+    `G.radarNext` 没有当前目标时挑「离扫描中心近的」那条的距离权重从 4000 格 → 28000 格一度。补了七型直升机的 RCS（`RD.RCS`）。
+    **谁还在假设「雷达最远一万多格」**：测试里摆靶机的距离（`radar.lua` 数据链段现在放 60000 格、近战自动截获的反例 60000 格、F-22 可见距离 0.07 倍量程；
+    `aaradar.lua` 丢锁的反例 46000 格）。服务器那边本来就不看雷达量程（`lockOn` 的上限早改成整张图）。
+  - **防空车的指令 / 驾束弹**：`AaFcs.lua` 锁着目标（不是弹药、不是记忆外推）每 0.3 秒 `Act("samTrack", id)` → `GroundRadar.lua` `G.ACT.samTrack` 记
+    `e.samTrkId / samTrkT`（服务器时间）→ `Armor.lua` 玩家打的 SACLOS / Beam-riding 地空弹带 `sref = 目标, cmdSam = true` → `Air.lua` `sarhStep` 的
+    `cmdSam` 分支：跟踪断了 1 秒丢、回来接上（同半主动弹的照射那一套）。机器人的防空车不带 `cmdSam`（照旧自寻）。
+  - **红外弹咬友机 / 太阳**（官方维基「Infrared Missiles in War Thunder」的原话抄在 `AirDefs.lua`）：
+    `AirDefs.IR.sun`（20 / 7 / 3 度，估——CDK 的 `minAngleToSun`）、`IR.swap`（1.15）、`IR.fov`（2°）、`AirDefs.sunAngle(w, wid)`。
+    服务器 `Air.lua`：`irDistract(s, w)`（`guideMissile` 里红外空空 / 地空弹每步调：太阳在目标背后 → `s.sun = true`、`aimPt` = 朝太阳的远点、不再找；
+    视场里另一架信号强 `swap` 倍的飞机 → 换目标，不分敌我、不算发射机 `s.byEnt`）；`validTarget` 红外空空弹收同队的飞机（`G.airValidTarget` 测试用）；
+    `searchFor` 红外的不分敌我；`fireStore` 收 `tid == "sun"`。**太阳方向是客户端报的**：`DayNight.lua` `G.sunDirNow()` + 每两秒看一眼、转了 0.3° 或隔 30 秒
+    `Act("sunDir", 方向)` → `G.sunDir / G.sunT`（服务器不渲染，自己的 Lighting 不跟钟点走；没人报过就没有太阳这一条）。
+    客户端 `Fly.lua`：`candidates(w)` 红外空空弹把友机（`friend = true`）和太阳（`id = "sun"`、`sun = cos(那个角度)`、假目标 `G.flySunEm`——
+    workspace 下一个叫 SeekerSun 的看不见的零件，摆在太阳方向 60000 格外）也放进去；`pickTarget` 太阳优先；锁定维持那一段太阳的角度代替小圈；
+    `G.flyIrRange` 太阳返回无穷远；`info.lock.sun / friend`（`AirHud.lua` 咬着太阳不写距离）。模拟器里太阳方向用 `R.sunDir = function() … end` 给。
+  - **测试**：`wtmissiles.lua` ⑩（太阳 / 换目标 / 友机）、`seeker.lua` ⑩（客户端：友机、太阳、报方向、朝太阳打）、`radar.lua` / `aaradar.lua` / `tools/test/radar.luau` 改前提
+    （lune 那份顺手把早就过期的几条断言也对上了：28 部雷达、单键、资料卡不写「估」）。
+  - **留着的坑**：① 机载雷达的 `km` 是真机公开数，不是战雷游戏里的（新维基载具页只有型号 / 波段 / TWS / IFF）；② `IR.sun / swap / fov` 是估的；
+    ③ 友机在平显上没有特别的标记（战雷也没有：靠名字牌的颜色认）；④ 机器人不会利用太阳，也不会被友机挡住就不打。
 - **B 第四十五包：导弹照战雷全部对齐（12-05）**（用户「导弹还原不对 跟战雷全部对齐」）
   - **数据从哪来**：`tools/wt/missiles.py`（新）把我们的 50 型导弹对到战雷官方维基的资料卡——机载的在 `tools/wt/airweapons.json`
     （`airweapons.py` 这次修了一个漏：没有收藏页链接的武器原来被跳过，天燕-90、鹰击-83K、R-98、阿斯派德……都漏了；185 → 219 种），

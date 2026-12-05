@@ -966,7 +966,7 @@ function Armor.init(G)
         e.samTrkId, e.samTrkT = tg.id, workspace:GetServerTimeNow()   -- 发射这一下算跟踪着（客户端的报告 0.3 秒一次）
       end
       if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
-      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
+      G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id, w = wid })   -- w：哪型弹（客户端按弹的大小画发射那一下的烟尘）
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——
       --   炮长的十字线一直压着目标，导弹自己往瞄准线上靠（G.atgmStep）；速度、射程照真弹（VehDefs.W.tow2 / malyutka）

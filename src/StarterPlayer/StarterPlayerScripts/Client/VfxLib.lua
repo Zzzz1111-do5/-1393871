@@ -58,6 +58,23 @@ function VfxLib.new(G, FXF)
     GRIT = "rbxasset://textures/particles/fire_sparks_main.dds",             -- 一片细碎的深色点：一颗就是一把砂砾
   }
   L.TX = TX
+  -- 带子（Trail）越老越宽：官方文档写明 WidthScale 的值只能在 0～1（「values can range between 0 and 1, acting as a multiplier on the distance
+  --   between the trail's attachments」）——宽度 = 两个附着点的间距 × 这个倍数。12-05 以前好几处写了大于 1 的倍数（烟带「越往后越宽」），引擎会截到 1：
+  --   那些烟带实际上从头到尾一样宽，看着就是一条等宽的带子。这里统一改成：把两个附着点拉开到最宽时的宽度，倍数除以最大值（都不超过 1）。
+  --   seq：想要的「相对原来间距」的倍数序列（可以大于 1）
+  function L.trailWide(tr, seq)
+    local kp, mx = seq.Keypoints, 1
+    for _, k in ipairs(kp) do mx = math.max(mx, k.Value) end
+    if mx > 1 then
+      local a0, a1 = tr.Attachment0, tr.Attachment1
+      local mid = (a0.Position + a1.Position) / 2
+      a0.Position, a1.Position = mid + (a0.Position - mid) * mx, mid + (a1.Position - mid) * mx
+      local out = {}
+      for i, k in ipairs(kp) do out[i] = NumberSequenceKeypoint.new(k.Time, k.Value / mx) end
+      seq = NumberSequence.new(out)
+    end
+    tr.WidthScale = seq
+  end
 
   ---------------------------------------------------------------- 序列
   -- ns(t0, v0, t1, v1, …) 或 ns(v)；cs(c) / cs(a, b) / cs(t0, c0, t1, c1, …)

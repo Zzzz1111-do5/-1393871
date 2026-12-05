@@ -1708,6 +1708,24 @@ end
 AirDefs.FLARE = { k = 1.15, near = 600, nearMin = 0.3, susp = 0.5, suspFov = 1.8, tau = 0.3, slow = 0.65 }
 AirDefs.IRCCM = { aim9m = "susp", r73 = 0.75, r74 = 0.75, pl8 = 1.0, aim92 = 1.0, sfim92 = 1.0, igla = 1.0, ty90 = 1.0, type91 = 1.0,
   sqw2 = 1.0, sfb10 = 0.75, s9m31 = 1.0, aim9x = 0.5, pl10 = 0.5 }
+-- 太阳、别的飞机（友机）也会被红外导引头咬上（12-05 照战雷官方「Infrared Missiles in War Thunder」：
+--   「Infrared homing missiles will lock on to any suitably strong infrared light source; this includes friendly aircraft (RB and SB) and the sun」；
+--   发射以后「if a friendly flies in front of your missile be prepared for the missile to start chasing them instead. Likewise, if the sun is in the
+--   background of your target, expect the missile to fly towards the sun」）。我们只有历史模式（RB），两条都算。
+--   sun：CDK 的 minAngleToSun（「How close the missile has to look towards to sun before locking it」）——导引头看的方向离太阳多少度以内就咬太阳。
+--     逐型的数在解包文件里（不让取），按代估：只能后半球的老导引头 20°（真弹 AIM-9B 的使用限制也是离太阳 20° 以内别打）、全向的 7°、
+--     成像的（AIM-9X、霹雳-10：IRCCM 表里 0.5 的那一类）3°
+--   swap / fov：发射以后导引头的瞬时视场（fov 度；带缩视场抗干扰的用 IRCCM 表里它那个更小的数）里出现另一架飞机、信号比现在追的强 swap 倍
+--     （信号 = 这个方位 / 油门下的截获距离 ÷ 现在的距离，同热诱弹那套）——不分敌我，改追它（两个数都是估的）
+AirDefs.IR.sun = { rear = 20, all = 7, img = 3 }
+AirDefs.IR.swap = 1.15
+AirDefs.IR.fov = 2.0
+function AirDefs.sunAngle(w, wid)
+  local S = AirDefs.IR.sun
+  if w.rear then return S.rear end
+  if AirDefs.IRCCM[wid or w.id or ""] == 0.5 then return S.img end
+  return S.all
+end
 -- w / wid 导弹、mpos 导弹（导引头）在哪、tpos / tfwd / tvel 飞机的位置 / 机头方向 / 速度、thr 油门、heli 直升机；
 --   返回 "decoy" 改追诱弹 / "susp" 暂停制导 / nil 不上当
 function AirDefs.flareHit(w, wid, mpos, tpos, tfwd, tvel, thr, heli)

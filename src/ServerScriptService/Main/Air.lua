@@ -441,6 +441,14 @@ function Air.init(G)
   end
 
   -- 上飞机：自己队的、离机身够近；有人开的运输直升机还有空座就坐后面
+  -- 太阳在哪（客户端 DayNight.lua 隔一会儿报一次 Lighting:GetSunDirection()：服务器不渲染，自己的 Lighting 不跟钟点走）——
+  --   飞行中的红外弹看它（irDistract）。各客户端是同一个钟点、同一张图的纬度，报上来的是同一个方向，记最新的就行
+  G.ACT.sunDir = function(_, d)
+    if typeof(d) ~= "Vector3" then return end
+    local m = d.Magnitude
+    if m ~= m or m < 0.9 or m > 1.1 then return end
+    G.sunDir, G.sunT = d / m, now()
+  end
   local enter0 = G.ACT.enterVeh
   G.ACT.enterVeh = function(P, entId)
     local e = type(entId) == "string" and G.entById[entId] or nil
@@ -727,7 +735,8 @@ function Air.init(G)
     local rng = arh and ((w.wt and w.act) or math.max(w.act or 2600, 1500) * 1.3) or (w.range or 1900) * 1.1
     local best, bs = nil, math.huge
     for _, t in ipairs(G.ents or {}) do
-      if t.alive and t.air and t.team ~= s.team and t.root and t.root.Parent then
+      -- 红外弹不分敌我（战雷官方：导引头咬任何够强的热源，友机也算）——只有发射机自己不算；主动雷达弹照旧只找敌机
+      if t.alive and t.air and (t.team ~= s.team or (not arh and t.id ~= s.byEnt)) and t.root and t.root.Parent then
         local to = t.root.CFrame.Position - s.pos
         local dist = to.Magnitude
         if dist > 50 and dist < rng then
@@ -745,6 +754,46 @@ function Air.init(G)
     return best
   end
   G.airSearchFor = searchFor   -- 测试用
+
+  -- 太阳、别的飞机把飞行中的红外弹引走（12-05 照战雷官方「Infrared Missiles in War Thunder」，数和说明见 AirDefs.IR.sun / swap / fov）：
+  --   · 太阳在目标背后（导引头看目标的方向离太阳不到这一型的 minAngleToSun）：改追太阳——朝太阳直飞到制导时间结束，不再回头
+  --     （太阳方向 G.sunDir 是客户端报上来的：服务器不渲染，自己的 Lighting 不跟钟点走；没人报过就不算这一条）
+  --   · 导引头视场里另一架信号更强的飞机（更近 / 开着加力 / 拿喷口对着弹），不分敌我：改追它
+  local function irDistract(s, w)
+    local t = s.tgt
+    local to = t.root.CFrame.Position - s.pos
+    local d = to.Magnitude
+    if d < 1 then return end
+    local u = to / d
+    local sd = G.sunDir
+    if sd and sd.Y > 0.03 and now() - (G.sunT or -1e9) < 180 and u:Dot(sd) > math.cos(math.rad(AD.sunAngle(w, s.wid))) then
+      s.tgt, s.tgId, s.search, s.sun = nil, nil, nil, true
+      s.aimPt = s.pos + sd * 1e6
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
+      return
+    end
+    local cc = AD.IRCCM[s.wid or ""]
+    local cosF = math.cos(math.rad((type(cc) == "number") and cc or AD.IR.fov))
+    local best = nil
+    local bs = AD.irRange(w, t.root.CFrame.LookVector:Dot(u), t.model and t.model:GetAttribute("Thr"), t.def ~= nil and t.def.kind == "heli") / d * AD.IR.swap
+    for _, o in ipairs(G.ents or {}) do
+      if o ~= t and o.alive and o.air and o.id ~= s.byEnt and o.root and o.root.Parent then
+        local to2 = o.root.CFrame.Position - s.pos
+        local d2 = to2.Magnitude
+        if d2 > 30 then
+          local u2 = to2 / d2
+          if u2:Dot(u) > cosF then
+            local sig = AD.irRange(w, o.root.CFrame.LookVector:Dot(u2), o.model and o.model:GetAttribute("Thr"), o.def ~= nil and o.def.kind == "heli") / d2
+            if sig > 1 and sig > bs then best, bs = o, sig end   -- sig > 1：在导引头看得见它的距离以内
+          end
+        end
+      end
+    end
+    if best then
+      s.tgt, s.tgId, s.swapped = best, best.id, (s.swapped or 0) + 1
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
+    end
+  end
 
   local function guideMissile(s, dt)
     -- 抛射（用户 11-25「部分直升机我记得发射导弹是抛射」「或许不止直升机」）：弹舱、机身半埋挂点的中距弹被弹射器推出去，
@@ -802,6 +851,11 @@ function Air.init(G)
           G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
         end
       end
+    end
+    -- 红外弹（空空、红外地空）：太阳 / 别的飞机会把它引走（irDistract）；刚出架那一下不看（0.3 秒：还没离开载机）
+    if w.seeker == "ir" and (w.kind == "aam" or w.kind == "sam") and s.age > 0.3 then
+      local tg0 = s.tgt
+      if tg0 and not tg0.decoy and tg0.alive and tg0.root and tg0.air then irDistract(s, w) end
     end
     local spd = s.vel.Magnitude
     local dir = s.vel.Unit
@@ -1201,7 +1255,9 @@ function Air.init(G)
   -- 目标：客户端锁定的实体（服务器再看一眼：射程、导引头视场放宽一点）
   local function validTarget(e, w, tid)
     local t = (type(tid) == "string") and G.entById[tid] or nil
-    if not t or not t.alive or t.team == e.team then return nil end
+    if not t or not t.alive or t == e then return nil end
+    -- 同一队的：只有红外空空弹锁得住（战雷官方：红外导引头咬任何够强的热源，历史模式里友机也算——打出去就是误伤）
+    if t.team == e.team and not (w.kind == "aam" and w.seeker ~= "radar" and t.air) then return nil end
     local p0 = e.root.CFrame.Position
     local to = t.root.CFrame.Position - p0
     if to.Magnitude > (w.range or 3200) * 1.25 then return nil end   -- 炸弹没写射程
@@ -1215,6 +1271,8 @@ function Air.init(G)
     if w.kind == "aam" and w.seeker ~= "radar" and w.lockR and not irSees(w, p0, t, 1.2) then return nil end
     return t
   end
+
+  G.airValidTarget = validTarget   -- 测试用
 
   -- n、rip：战雷的投弹数量（客户端 Shift + B）——n 枚炸弹，双投两枚同时出，齐投（rip）一枚接一枚隔 BOMB_GAP 秒
   local BOMB_GAP = 0.05   -- 12-03「投弹间隔太长」：0.08 → 0.05（同客户端 SERIES_GAP）
@@ -1310,14 +1368,17 @@ function Air.init(G)
       local E = ej and (type(ej) == "table" and ej or AD.EJ[ej]) or nil
       -- 对边扫边跟的航迹打主动雷达弹（没有 STT，客户端报的 lockOn 带 tws）：对方的告警器这时不报，等导引头开机（arhStep）
       local quiet = tgt ~= nil and w.seeker == "radar" and w.act ~= nil and e.radarTws ~= nil and e.radarTgt == tgt.id
+      -- 红外弹的导引头咬着太阳打出去的（客户端 Fly.lua 报 tid = "sun"）：朝太阳飞，不找别的
+      local sunPt = (tid == "sun" and not tgt and w.kind == "aam" and w.seeker ~= "radar" and G.sunDir ~= nil) and (launch + G.sunDir * 1e6) or nil
       local sh = G.launch({ kind = "missile", pos = launch, vel = E and (base + fwd * E.f - scf.UpVector * E.d) or (base + fwd * 4),
         w = w, src = S, ignore = ignoreOf(e), life = (w.life or 8) + (E and E.t or 0),
-        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
+        step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or sunPt, byEnt = e.id,
+        sun = (sunPt ~= nil) or nil,
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
         sref = (w.seeker == "radar" and not w.act and w.wt) and tgt or nil,   -- 半主动雷达弹：发射机得一直照着它（sarhStep）
         saclos = saclos or nil, sightLast = saclos and 0 or nil,                  -- 半自动指令弹：跟瞄准线（guideMissile）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
-        search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
+        search = (not tgt and not sunPt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
         team = e.team, wid = wid, iogPt = iogPt, laseLast = (lsr0 == "trk") and 0 or nil })
       if lsr0 then lsrSet(sh, lsr0) end
       e.nextStore = t + 0.35

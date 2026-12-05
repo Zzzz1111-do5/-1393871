@@ -98,7 +98,14 @@ do
   R.run(0.3)
   local f3 = C.flyingShots[s3.id]
   local far = f3 and f3.far
-  check(far ~= nil and far.flame ~= nil and far.trail ~= nil, "导弹带着远处用的喷口亮点、烟线")
+  check(far ~= nil and far.flame ~= nil and far.rope ~= nil and #far.rope.trails >= 1, "导弹带着远处用的喷口亮点、烟绳（12-05：MslSmoke.rope 换掉了原来那条细线）")
+  if far and far.rope then
+    local okW = true
+    for _, tr in ipairs(far.rope.trails) do
+      for _, k in ipairs(tr.WidthScale.Keypoints) do if k.Value > 1 + 1e-6 then okW = false end end
+    end
+    check(okW and far.rope.cls == AD.smokeOf(AD.W.agm114, 0), "烟绳按这一型的烟（" .. tostring(far.rope.cls) .. "），宽度倍数都不超过 1")
+  end
   if far then
     local dist = (f3.p - cam.CFrame.Position).Magnitude
     check(dist < 500 and far.flame.Enabled == false, string.format("离镜头近（%.0f 格）：不画亮点（有粒子的尾焰）", dist))
@@ -109,10 +116,10 @@ do
       local burning = f3.t < (AD.W.agm114.burn or 3)
       check(f3.far.flame.Enabled == burning and (not burning or f3.far.flame.Size.X.Offset >= 4), string.format("飞远了（%.0f 格）、发动机%s：亮点%s", (f3.p - cam.CFrame.Position).Magnitude,
         burning and "烧着" or "烧完了", f3.far.flame.Enabled and "亮着（" .. f3.far.flame.Size.X.Offset .. " 像素）" or "灭了"))
-      check(f3.far.trail.Enabled == burning, "烟线跟着发动机开关")
+      check(f3.far.rope.on == burning and f3.far.rope.trails[1].Enabled == burning, "烟绳跟着发动机开关")
       T.runUntil(function() local f = C.flyingShots[s3.id] return f == nil or f.t > (AD.W.agm114.burn or 3) + 0.5 end, 8)
       f3 = C.flyingShots[s3.id]
-      if f3 then check(f3.far.flame.Enabled == false and f3.far.trail.Enabled == false, "发动机烧完：亮点灭、不再拖烟") end
+      if f3 then check(f3.far.flame.Enabled == false and f3.far.rope.on == false, "发动机烧完：亮点灭、不再拖烟") end
     end
   end
   -- 信标：陶式从后面看得见

@@ -9,6 +9,7 @@
 --   ⑦ 直升机的半自动指令弹跟着瞄准线：瞄准点挪了弹跟着挪；瞄准线断了、飞出发射距离就失控
 --   ⑧ 地空弹：铠甲的 95Ya6 两秒到 1300 米 / 秒、打得中三公里外横飞的靶机；毒刺打得中两公里外慢的
 --   ⑨ 防空车的指令 / 驾束弹（铠甲、红旗-17、FK-2000、ADATS）：火控的跟踪断了弹就失控，重新跟上接回来
+--   ⑩ 飞行中的红外弹会被太阳（各型的 minAngleToSun）、视场里更亮的另一架飞机（不分敌我）引走；红外弹锁得住友机、雷达弹锁不住
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF = T.R, T.V3, T.CF
@@ -411,6 +412,113 @@ do
   G.removeEnt(veh)
   G.removeEnt(foe)
   run(0.3)
+end
+print("⑩ 飞行中的红外弹会被太阳、别的飞机引走；红外弹锁得住友机")
+do
+  check(AD.sunAngle(AD.W.pl2) == 20 and AD.sunAngle(AD.W.aim9l) == 7 and AD.sunAngle(AD.W.aim9x) == 3,
+    string.format("离太阳多少度就咬：只能后半球的霹雳-2 %d°、全向的 AIM-9L %d°、成像的 AIM-9X %d°", AD.sunAngle(AD.W.pl2), AD.sunAngle(AD.W.aim9l), AD.sunAngle(AD.W.aim9x)))
+  local function dirEl(deg) local a = math.rad(deg) return V3(0, math.sin(a), -math.cos(a)) end
+  G.ACT.sunDir(nil, V3(0, 5, 0))
+  check(G.sunDir == nil, "不是单位向量的太阳方向不收")
+  G.ACT.sunDir(nil, dirEl(30))   -- 太阳在正北、仰角 30°
+  check(G.sunDir ~= nil and near(G.sunDir.Y, 0.5, 1e-3), "客户端报的太阳方向记下了")
+  local O = V3(-20000, HIGH, 30000)
+  -- 打一枚：目标在 O 的 el 度仰角方向、3 公里外，背对着弹飞；返回一秒后弹的状态
+  local function shoot(wid, el)
+    local d = dirEl(el)
+    local fp = O + d * 3000 * M
+    local foe = G.newEnt({ kind = "air", team = "def", cat = "air", hp = 9000, size = V3(16, 6, 24), cf = R.CFrame.lookAt(fp, fp + d), air = true })
+    foe.def = AD.D.su27
+    foe.model:SetAttribute("Thr", 90)
+    foe.vel = d * 200 * M
+    local conn = R.Heartbeat:Connect(function(dt)
+      if foe.alive then
+        local p = foe.root.CFrame.Position
+        G.moveEnt(foe, R.CFrame.lookAt(p + foe.vel * dt, p + foe.vel * (dt + 1)))
+      end
+    end)
+    local s = fire(AD.W[wid], O, d * 300 * M, { tgt = foe, tgId = foe.id, wid = wid, byEnt = "none", team = "atk" })
+    run(1.0)
+    local r = { sun = s.sun == true, tgt = s.tgt, aim = s.aimPt, foe = foe }
+    conn:Disconnect()
+    s.life = 0
+    G.removeEnt(foe)
+    run(0.2)
+    return r
+  end
+  local r = shoot("aim9l", 0)
+  check(not r.sun and r.tgt == r.foe, "AIM-9L 打正北平飞的目标（离太阳 30°）：照常追")
+  r = shoot("aim9l", 27)
+  check(r.sun and r.tgt == nil and r.aim ~= nil and (r.aim - O).Unit:Dot(dirEl(30)) > 0.999, "目标背后 3° 就是太阳：弹改追太阳（朝太阳直飞）")
+  r = shoot("aim9l", 15)
+  local r2 = shoot("pl2", 15)
+  check(not r.sun and r2.sun, "离太阳 15°：全向的 AIM-9L（7°）不上当，只能后半球的霹雳-2（20°）被拉走")
+  r = shoot("aim9x", 25)
+  r2 = shoot("aim9x", 28.5)
+  check(not r.sun and r2.sun, "成像的 AIM-9X（3°）：离太阳 5° 不上当、1.5° 才被拉走")
+  G.ACT.sunDir(nil, V3(0, 0.02, -1).Unit)
+  r = shoot("aim9l", 1)
+  check(not r.sun, "太阳贴着地平线（落山了）：不算")
+  G.sunDir = nil
+  r = shoot("aim9l", 27)
+  check(not r.sun, "没人报过太阳方向：不算这一条")
+
+  -- 别的飞机：弹追着 3 公里外的 A，更近的 B 进了视场——改追 B
+  local function swap(wid, offDeg, bTeam, asLauncher)
+    local d = V3(0, 0, -1)
+    local function mk(pos, team, thr)
+      local e = G.newEnt({ kind = "air", team = team, cat = "air", hp = 9000, size = V3(16, 6, 24), cf = R.CFrame.lookAt(pos, pos + d), air = true })
+      e.def = AD.D.su27
+      e.model:SetAttribute("Thr", thr)
+      e.vel = d * 200 * M
+      return e
+    end
+    local A = mk(O + d * 3000 * M, "def", 90)
+    local a = math.rad(offDeg)
+    local B = mk(O + V3(math.sin(a), 0, -math.cos(a)) * 1500 * M, bTeam, 125)
+    local conn = R.Heartbeat:Connect(function(dt)
+      for _, e in ipairs({ A, B }) do
+        if e.alive then
+          local p = e.root.CFrame.Position
+          G.moveEnt(e, R.CFrame.lookAt(p + e.vel * dt, p + e.vel * (dt + 1)))
+        end
+      end
+    end)
+    local s = fire(AD.W[wid], O, d * 300 * M, { tgt = A, tgId = A.id, wid = wid, byEnt = asLauncher and B.id or "none", team = "atk" })
+    run(0.6)
+    local got = (s.tgt == B) and "B" or ((s.tgt == A) and "A" or "无")
+    conn:Disconnect()
+    s.life = 0
+    G.removeEnt(A)
+    G.removeEnt(B)
+    run(0.2)
+    return got
+  end
+  check(swap("aim9l", 0.5, "atk") == "B", "AIM-9L 追着敌机，一架开着加力的友机横进视场（更近）：改追友机")
+  check(swap("aim9l", 0.5, "def") == "B", "进来的是另一架敌机：一样改追（不分敌我）")
+  check(swap("aim9l", 8, "atk") == "A", "那架在视场外（偏 8°）：不换")
+  check(swap("aim9l", 1.5, "atk") == "B" and swap("r73", 1.5, "atk") == "A", "偏 1.5°：AIM-9L（视场 2°）换了，R-73（缩视场 0.75°）不换")
+  check(swap("aim9l", 0.5, "atk", true) == "A", "发射机自己不算")
+
+  -- 发射前：红外弹锁得住友机，雷达弹锁不住
+  local sh = G.newEnt({ kind = "air", team = "atk", cat = "air", hp = 9000, size = V3(16, 6, 24), cf = R.CFrame.lookAt(O, O + V3(0, 0, -1)), air = true })
+  sh.def = AD.D.f16
+  local fr = G.newEnt({ kind = "air", team = "atk", cat = "air", hp = 9000, size = V3(16, 6, 24), cf = R.CFrame.lookAt(O + V3(0, 0, -2000 * M), O + V3(0, 0, -3000 * M)), air = true })
+  fr.def = AD.D.su27
+  fr.model:SetAttribute("Thr", 90)
+  check(G.airValidTarget(sh, AD.W.aim9l, fr.id) == fr, "红外空空弹：同一队的飞机也算目标（误伤）")
+  check(G.airValidTarget(sh, AD.W.aim120, fr.id) == nil, "雷达弹：同一队的不算")
+  check(G.airValidTarget(sh, AD.W.aim9l, sh.id) == nil, "自己不算")
+  -- 没锁就打的红外弹：前面只有友机，也咬
+  local found = G.airSearchFor({ w = AD.W.aim9l, pos = O, vel = V3(0, 0, -300 * M), team = "atk", search = "ir", byEnt = sh.id })
+  check(found == fr, "没锁就打出去的红外弹：前面的友机也咬")
+  found = G.airSearchFor({ w = AD.W.aim9l, pos = O, vel = V3(0, 0, -300 * M), team = "atk", search = "ir", byEnt = fr.id })
+  check(found == nil, "发射机自己不咬")
+  found = G.airSearchFor({ w = AD.W.aim120, pos = O, vel = V3(0, 0, -300 * M), team = "atk", search = "arh", byEnt = sh.id })
+  check(found == nil, "「疯狗」打出去的主动雷达弹：不找友机")
+  G.removeEnt(sh)
+  G.removeEnt(fr)
+  run(0.2)
 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()
