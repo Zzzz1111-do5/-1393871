@@ -112,7 +112,7 @@ check(mode.Text == "ACM VS" and nEdge == 2, "9：ACM VS（竖扫），平显上�
 altKey(Enum.KeyCode.E)
 check(mode.Text == "RWS" and not T.visible(az), "再按 8 回到 RWS，平显上的近战扫描区收起来")
 
-print("③ 红外弹的大圈小圈：锁定前白、锁上红；锁定框")
+print("③ 红外弹的大圈小圈：开了导引头才有，锁定前绿、锁上红；锁定框")
 -- 靶机放在前面 3000 格（原来 600 格：歼-20 现在七百多格 / 秒，等界面那零点几秒就飞到它旁边了——离我 78 格、离轴 39°，导引头的圈里早没它了）
 local fe = G.spawnAircraft("def", "f16", st.cf * CF(40, 15, -3000), nil, nil)
 R.run(0.3)
@@ -126,14 +126,19 @@ local w = AD.W[st.wl[st.wi]]
 check(w and w.seeker == "ir", "选了红外弹：" .. tostring(st.wl[st.wi]))
 local cone, head = find("SeekerCone"), find("SeekerHead")
 local function strokeOf(f) return f and f:FindFirstChildOfClass("UIStroke") end
-check(cone and head and T.visible(cone) and T.visible(head), "大圈、小圈都在")
+-- 12-05 照战雷：导引头要先开（R）、冷却一秒；关着不画圈。这里把机头对准靶机以外的方向不好摆——先开导引头看冷却中的圈（常亮、绿），再让它锁
+check(C.flySeeker() == "off" and not (head and T.visible(head)), "导引头关着：没有圈")
+T.tap(Enum.KeyCode.R)
+R.run(0.3)
+check(C.flySeeker() == "warm" and cone and head and T.visible(cone) and T.visible(head), "按 R 开导引头（冷却中）：大圈、小圈都在")
 local function isWhite(c) return c.R > 0.95 and c.G > 0.95 and c.B > 0.95 end
 local function isRed(c) return c.R > 0.8 and c.G < 0.45 and c.B < 0.4 end   -- 12-05：红压了一档（Theme.C.BAD 216,84,68）
-if st.lock then st.lockT = 0.05 end
-R.run(1 / 30)
-check(cone and isWhite(strokeOf(cone).Color) and isWhite(strokeOf(head).Color), "锁定前：都是白的")
-if st.lock and w then st.lockT = (w.lockTime or 1) + 0.1 end
-R.run(1 / 30)
+local function isGreen(c) return c.G > 0.7 and c.R < 0.6 and c.B < 0.6 end
+check(cone and isGreen(strokeOf(cone).Color) and isGreen(strokeOf(head).Color), "锁定前：都是绿的（战雷：绿圈，锁上变红）")
+C.flySeekerSkipWarm()
+-- 小圈压到靶机上（机头朝它）：冷却完了进圈就锁
+st.cf = R.CFrame.lookAt(st.cf.Position, fe.root.CFrame.Position)
+R.run(0.3)
 check(st.lock ~= nil and cone and isRed(strokeOf(cone).Color) and isRed(strokeOf(head).Color), "锁上了：都变红")
 -- 12-03「雷达锁定框不要给我变大变小 保持那个大小 就用这三个锁定就行 其他图标去掉」：锁定框只给雷达锁着的那一架，导弹的锁看小圈
 local lb = find("WtLockBox")

@@ -126,7 +126,7 @@ check(s ~= nil, "打出去了一发（" .. tostring(s and s.id) .. "）")
 if not s then T.summary() return end
 local w = s.w
 check(s.ejT ~= nil and (s.ejAge or 0) < s.ejT, string.format("抛射段：%.2f 秒里不点火（已经 %.2f 秒）", s.ejT or -1, s.ejAge or -1))
-check(s.vel.Magnitude < w.speed * 0.15, string.format("出筒速度很低（%.0f 格 / 秒，额定 %d）", s.vel.Magnitude, w.speed))
+check(s.vel.Magnitude < w.speed * 0.15, string.format("出筒速度很低（%.0f 格 / 秒，额定 %.0f）", s.vel.Magnitude, w.speed))
 local fs = C.flyingShots and C.flyingShots[s.id]
 check(fs ~= nil and fs.ejUntil ~= nil, "客户端：抛射段不喷火（等点火）")
 

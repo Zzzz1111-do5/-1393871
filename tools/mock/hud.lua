@@ -238,12 +238,10 @@ if js and foe then
     end
   end
   if js.lock and lm then   -- 战雷式锁定（用户 11-23）：细的绿方框、框上型号、右边距离和接近速度
-    js.lockT = 0.5 * (w.lockTime or 1)
-    R.run(1 / 60)
+    -- 12-05 照战雷：没有「锁定进度」——雷达跟上了、导引头看得见就是锁上（原来这里先看半截进度）
     local box = lm:FindFirstChildOfClass("UIStroke")
-    check(T.visible(lm) and lm:GetAttribute("Locked") == false and math.abs((lm:GetAttribute("Progress") or 0) - 0.5) < 0.1,
-      string.format("锁定中：目标上的方框（进度 %.2f），还没锁上", lm:GetAttribute("Progress") or -1))
-    holdFoe((w.lockTime or 1) * 0.6)
+    holdFoe(0.3)
+    check(T.visible(lm), "目标上有方框")
     local nm, rg = lm:FindFirstChild("TargetName"), lm:FindFirstChild("TargetRange")
     check(lm:GetAttribute("Locked") == true and box ~= nil and box.Transparency < 0.5, "锁上了：方框常亮")
     check(nm ~= nil and nm.Text ~= "" and rg ~= nil and rg.Text:match("%d") ~= nil,

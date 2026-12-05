@@ -312,7 +312,9 @@ def kin_of(wid, c, K):
         k = 0.5 * RHO * K['cd'] * area / m1
         out['pulse'] = pulse
     elif mode == 'cruise':
-        thr = [(K['boost'], (vcap - v0) / K['boost'] * 1.25)]
+        # 助推那一下每秒加多少：从参考发射速度加到巡航速度；涡喷的（巡航速度就是 0.9 马赫，跟载机差不多）至少每秒 25 米——
+        #   载机飞得慢时打出去也追得上巡航速度
+        thr = [(K['boost'], max((vcap - v0) / K['boost'] * 1.25, 25.0))]
         k = 0.0
         out['cruise'] = True
     else:

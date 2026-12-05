@@ -189,6 +189,23 @@ function Hangar.init(G)
       return
     end
     local data = { { T("hangar.guide"), T("guide." .. (w.guide or "none")) } }
+    -- 有战雷资料卡的导弹（12-05）：照卡上的栏目，挑四行——制导方式、发射距离、最大速度、最大过载（没有过载的写制导时间）
+    local card = AD.cardRows and AD.cardRows(w, T) or nil
+    if card then
+      local want = { [T("wc.guid")] = 1, [T("wc.rng")] = 2, [T("wc.vmax")] = 3, [T("wc.g")] = 4, [T("wc.gt")] = 5 }
+      local pick = {}
+      for _, e in ipairs(card) do
+        local i = want[e[1]]
+        if i then pick[i] = e end
+      end
+      data = {}
+      for i = 1, 5 do if pick[i] and #data < 4 then table.insert(data, pick[i]) end end
+      for k, r in ipairs(rows) do
+        local e = data[k]
+        r[1].Text, r[2].Text = e and e[1] or "", e and e[2] or ""
+      end
+      return
+    end
     if w.range then table.insert(data, { T("hangar.range"), T("hangar.km", km(w.range)) }) end
     if w.kind == "rkt" then table.insert(data, { T("hangar.count"), tostring(w.tubes or 1) }) else table.insert(data, { T("hangar.count"), "×" .. tostring(n or 1) }) end
     if w.lockTime then table.insert(data, { T("hangar.lock"), T("hangar.sec", string.format("%.1f", w.lockTime)) }) end

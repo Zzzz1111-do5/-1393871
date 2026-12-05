@@ -77,6 +77,11 @@ function WsArms.new(G, ws)
       local m = FM and FM.storeMass and FM.storeMass(w, AD.M) or nil
       return { m and { K.int(m), " kg" } or nil, nil, cnt }
     end
+    -- 有战雷资料卡的导弹：卡上的发射距离、最大过载（原来是射程 + 锁定几秒：战雷没有「锁定时间」）
+    if w.wt then
+      local c = w.wt
+      return { c.rng and { string.format("%g", c.rng), " km" } or nil, c.g and { string.format("%g", c.g), " G" } or nil, cnt }
+    end
     return { w.range and { km(w.range), " km" } or nil, (w.lockTime and w.lockTime > 0) and { f1(w.lockTime), " s" } or nil, cnt }
   end
   -- 挂点在哪（翼尖 / 外侧 / 中段 / 内侧 / 机腹……）：按挂点名字；弹舱按 bay
@@ -1266,7 +1271,19 @@ function WsArms.new(G, ws)
       dv.Name = "Diff"
       ui.dRows[k] = { nm = nm, bar = bar, v = v, tr = tr, tick = tick, dv = dv }
     end
-    K.frame(pnl, UD2(0, w - 24, 0, 1), UD2(0, 12, 0, 210), C.LINE, 0.9).Name = "Sep"
+    ui.dPnl = pnl
+    ui.dSep = K.frame(pnl, UD2(0, w - 24, 0, 1), UD2(0, 12, 0, 210), C.LINE, 0.9)
+    ui.dSep.Name = "Sep"
+    -- 导弹（有战雷资料卡的）：换成那张卡的栏目，一行一行——栏目灰、数白，靠右（12-05「导弹还原不对 跟战雷全部对齐」；AirDefs.cardRows）
+    ui.dCard = {}
+    for k = 1, 14 do
+      local y = 126 + (k - 1) * 17
+      local a = K.text(pnl, "", S.tiny, "cond", C.MUTE, UD2(0, 150, 0, 16), UD2(0, 12, 0, y))
+      local b = K.text(pnl, "", S.tiny, "mono", C.TEXT, UD2(0, w - 24 - 150, 0, 16), UD2(1, -12, 0, y), RIGHT, V2(1, 0))
+      a.Name, b.Name = "CardK" .. k, "CardV" .. k
+      a.Visible, b.Visible = false, false
+      ui.dCard[k] = { a = a, b = b }
+    end
     ui.dVs = {}
     local cw = (w - 24) / 6
     for k = 1, 6 do
@@ -1321,6 +1338,26 @@ function WsArms.new(G, ws)
     else   -- 视口拼不出来（模块没到）：退回剪影
       local W2 = LAY.DW - 24
       K.weaponArt(ui.dPlate, wid, W2, 72, { px = K.artScale(s.opts, W2, 72, 8), col = C.TEXT })
+    end
+    -- 有战雷资料卡的导弹：照那张卡写；别的（炸弹、火箭弹、副油箱）照旧四个数 + 条
+    local card = AD.cardRows and AD.cardRows(w, T) or nil
+    for k, c in ipairs(ui.dCard) do
+      local e = card and card[k]
+      c.a.Text, c.b.Text = e and e[1] or "", e and e[2] or ""
+      c.a.Visible, c.b.Visible = e ~= nil, e ~= nil
+    end
+    local hCard = card and (126 + #card * 17 + 10) or 250
+    ui.dPnl.Size = UD2(0, LAY.DW, 0, hCard)
+    ws.detail.Size = UD2(0, math.max(LAY.DW, 10) + 2, 0, hCard + 2)
+    ui.dSep.Visible = card == nil
+    for _, r in ipairs(ui.dRows) do
+      r.nm.Visible, r.v.Visible, r.dv.Visible = card == nil, card == nil, card == nil
+      if card then r.tr.Visible = false end
+    end
+    for _, c in ipairs(ui.dVs) do c.a.Visible, c.b.Visible = false, false end
+    if card then
+      ws.detailShow(true)
+      return
     end
     local mine = rowsOf(w, s)
     local ref = (Wc and Wc.kind == w.kind and cur ~= wid) and rowsOf(Wc, s) or nil

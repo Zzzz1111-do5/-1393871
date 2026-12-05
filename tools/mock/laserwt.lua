@@ -267,7 +267,7 @@ do
     check(heli.lase ~= nil and heli.lase.smoked == true and s.lsr == "trk" and s.aimPt ~= nil, "光束那一头有烟：光斑打不过去，驾束弹照样跟着光束")
     for i = #G.smokes, 1, -1 do if G.smokes[i] == sm then table.remove(G.smokes, i) end end
     -- 光束断 1 秒：丢；再接上：弹还在光束里（3° 以内）接得回来
-    run(1.2, function() laseAt(bp, nil) end)   -- 先让它飞进光束里
+    run(2.4, function() laseAt(bp, nil) end)   -- 先让它飞进光束里（12-05：旋风照战雷的卡从悬停起步、六秒才烧到 600 米 / 秒，头两秒还慢，多给一点时间）
     run(1.0)
     check(s.lsr == "lost", "光束断了 1 秒：丢了")
     local offDeg = deg(bp - eye, s.pos - eye)

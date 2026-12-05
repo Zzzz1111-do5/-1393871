@@ -1783,6 +1783,44 @@ if WM then
     if w then AirDefs.applyCard(w, c, WM.K[id]) end
   end
 end
+-- 一枚弹的资料卡，一行一行（机库 / 整备的挂载页用）：照战雷那张卡的栏目和顺序——质量、制导方式、方位、后半球 / 全向锁定距离、
+--   抗红外干扰、发射距离、最大速度、最大过载、导弹制导时间、炸药类型、装药质量、TNT 当量。T 是客户端的取字函数（Lang 的键 wc.* / wgd.*）；
+--   返回 { { 栏目, 值 }, ... }，没有卡的返回 nil。数照卡上的写法（2.5 M、475 m/s、不到一公斤写克）
+function AirDefs.cardRows(w, T)
+  local c = w and w.wt
+  if not c then return nil end
+  local function num(v)
+    local s2 = string.format("%.2f", v)
+    s2 = string.gsub(string.gsub(s2, "0+$", ""), "%.$", "")
+    return s2
+  end
+  local function mass(v) return (v < 1) and (num(v * 1000) .. " g") or (num(v) .. " kg") end
+  local rows = {}
+  local function add(k, v) rows[#rows + 1] = { T(k), v } end
+  if c.kg then add("wc.mass", mass(c.kg)) end
+  if c.gd then
+    local parts = {}
+    for tok in string.gmatch(c.gd, "[^+]+") do
+      local key = "wgd." .. string.gsub(string.gsub(tok, "[%s%-]", ""), "[%(%)]", "")
+      local tx = T(key)
+      parts[#parts + 1] = (tx == key) and tok or tx
+    end
+    add("wc.guid", table.concat(parts, " + "))
+  end
+  if c.asp then add("wc.aspect", T(c.asp == "rear" and "wc.aspRear" or "wc.aspAll")) end
+  if c.lockR then add("wc.lockR", num(c.lockR) .. " km") end
+  if c.lockA then add("wc.lockA", num(c.lockA) .. " km") end
+  if c.lock then add("wc.lock", num(c.lock) .. " km") end
+  if c.irccm then add("wc.irccm", T("wc.yes")) end
+  if c.rng then add("wc.rng", num(c.rng) .. " km") end
+  if c.mach then add("wc.vmax", num(c.mach) .. " M") elseif c.v then add("wc.vmax", num(c.v) .. " m/s") end
+  if c.g then add("wc.g", num(c.g) .. " G") end
+  if c.gt then add("wc.gt", num(c.gt) .. " s") end
+  if c.exp then add("wc.exp", c.exp) end
+  if c.ex then add("wc.ex", mass(c.ex)) end
+  if c.tnt then add("wc.tnt", mass(c.tnt)) end
+  return rows
+end
 
 -- 飞行物理（FlightModel，用户 11-26 晚「每个飞机要有不同的参数」）：喷气机的平飞最大速度（军推 / 加力）、失速速度改按每型的真实物理量算
 --   （1000 米、一半内油 + 两枚中距弹）——AI、平显、服务器限速、起降速度都跟玩家开的那套物理一致；FlightModel 没登记的型号照旧用上面的数

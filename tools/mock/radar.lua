@@ -164,6 +164,10 @@ for i, w2 in ipairs(st.wl) do if AD.W[w2] and AD.W[w2].seeker == "ir" then st.wi
 st.lock, st.lockT = nil, 0
 R.run(0.6)
 local pl = AD.W.pl15
+-- 12-05：主动弹照战雷的卡 16 公里开导引头（44800 格）——这一段、还有后面边扫边跟那一段测的是「没开机之前靠数据链」的逻辑，
+--   靶子都摆在一万格以内（游戏里机载雷达的量程是按根号压过的，实战也基本是一出架就开机）。测试里把开机距离临时改回原来的 7000 格，测完改回去
+local ACT0 = {}
+for id, x in pairs(AD.W) do if x.kind == "aam" and x.act then ACT0[id] = x.act x.act = 7000 end end
 local function launch(from, vel)
   return G.launch({ kind = "missile", pos = from, vel = vel, w = pl, src = { team = "atk", name = "test" }, ignore = {}, life = 20,
     step = G.airGuideMissile, age = 0, tgt = foe, tgId = foe.id, byEnt = jet.id, ref = foe })
@@ -499,7 +503,13 @@ placeFoe2(3, 0, 2500, 60)   -- 离机头更近的另一架：红外弹自己挑�
 sF.wi = slotI or sF.wi
 sF.lock, sF.lockT = nil, 0
 R.run(0.3)
-check(sF.lock ~= nil and sF.lock.em == fem and sF.lock.slaved == true, "换红外弹：导引头先咬雷达锁着的那架（不是离机头最近的那架）")
+-- 12-05：红外弹的导引头要先开（R 归导引头；这时雷达锁着的那架在导引头视场里就先咬它）
+T.tap(Enum.KeyCode.R)
+R.run(0.05)
+C.flySeekerSkipWarm()
+R.run(0.3)
+check(sF.lock ~= nil and sF.lock.em == fem and sF.lock.slaved == true, "换红外弹、开导引头：先咬雷达锁着的那架（不是离机头最近的那架）")
+for id, a in pairs(ACT0) do AD.W[id].act = a end   -- 开机距离改回卡上的 16 公里
 print("⑩ RCS、敌我识别（用户 11-28「引入一下rcs这个概念」「iff」）")
 foe.model:SetAttribute("Model", "f22")
 altKey(Enum.KeyCode.E)   -- 近战 → RWS

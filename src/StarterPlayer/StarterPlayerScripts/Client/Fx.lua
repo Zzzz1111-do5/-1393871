@@ -3212,8 +3212,16 @@ function Fx.init(G)
       if s.aw and s.kind == "missile" and not s.acc and not s.ejUntil and not s.hyper and not s.path then
         local am = AD.motorAcc(s.aw, s.t - (s.ejDur or 0))
         if am > 0 and s.v.Magnitude > 0.01 then
-          s.v = s.v.Unit * (s.v.Magnitude + am * dt)
-          if s.vT then s.vT = s.vT.Unit * (s.vT.Magnitude + am * dt) end
+          -- 12-05：同服务器 guideMissile——减掉阻力、不超过卡上的最大速度（导弹照战雷的推力飞以后，光加不减的话没等到校正就窜过头）
+          local aw = s.aw
+          local function nextSp(v)
+            local sp = v + am * dt
+            if aw.bleed and aw.speed then sp = sp - aw.bleed * aw.speed * (sp / aw.speed) ^ 2 * dt end
+            if aw.cap then sp = math.min(sp, aw.speed) end
+            return math.max(sp, 1)
+          end
+          s.v = s.v.Unit * nextSp(s.v.Magnitude)
+          if s.vT then s.vT = s.vT.Unit * nextSp(s.vT.Magnitude) end
         end
       end
       if s.vT then   -- 导弹：服务器校过的速度按它最近的转弯角速度接着转（预测），本地的速度慢慢跟上去——不再一下拐个角
