@@ -1,0 +1,190 @@
+-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
+--   11-29 第六包（用户「这些低画质山看起来太难受了」「我想要游戏画质更高」）：上一版插件把导入的山体、树、房子的网格精度改成了 Performance
+--   （Roblox 这一档为了帧数会牺牲外观，山成了一块块棱角）。这里改回来：谷外的雪山 Precise、岩石扫描山和房子、树 Automatic。
+--   旧插件（没有 ver 号）换完脚本还会再跑一遍它自己的「改成 Performance」，所以这里等一秒再改；
+--   以后每次打开地点旧插件还会改回去——Output 里提醒换插件（Workspace 里「全面大战场插件_右键存成本地插件」右键存成本地插件、覆盖旧的）
+--   11-29 第八包（用户「然后现在飞机还是会撞空气坠毁 而且飞机还是卡」）：地形没烘焙、或者烘的是旧版本，换完脚本自动烘焙一次雪山图——
+--   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
+--   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
+return function(ctx)
+	-- 12-02：流式加载开着，但只在内存紧时才卸、目标半径 16384（用户「开飞机我会看见地图区块没加载出来」；没送到的块客户端按真高度垫远处地形）——下面是 12-01 打开时的说明
+	-- 12-01（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：流式加载重新打开、范围调大。
+	--   11-29「能不能不做流式优化」那次插件把它关了；现在一张图 65 公里、东西多，全收到本机太卡。
+	--   这几项游戏脚本改不了，插件在编辑状态下能改：
+	--   · StreamingEnabled 开；最小半径 2048 格（这一圈以内一定先送到）、目标半径 8192 格（约 2.9 公里；关掉以前是 512 / 4096）
+	--   · 出了目标半径的才卸（Opportunistic：身边留着的东西有个上限，不会越飞越多）；不暂停等加载（飞机一秒飞上千格，暂停会一直卡住）
+	--   平滑：新流进来的东西在客户端淡入、远处先有简化的替身垫着（Client/Stream.lua、Client/FarLod.lua）。改不动（Studio 不让）就在 Output 里提示手动改
+	do
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		if not (okR and running) then
+			local changed, failed = {}, {}
+			local function set(k, v, show)
+				local cur = nil
+				local okG = pcall(function() cur = workspace[k] end)
+				if okG and cur == v then return end
+				pcall(function() workspace[k] = v end)
+				local now = nil
+				pcall(function() now = workspace[k] end)
+				if now == v then table.insert(changed, k) else table.insert(failed, k .. " = " .. show) end
+			end
+			-- 12-02：开着，只在内存紧的时候才卸（LowMemory，原来 Opportunistic）、目标半径 16384（见 tools/build_rbxlx.py 同一处）
+			set("StreamingEnabled", true, "勾上")
+			set("StreamingMinRadius", 2048, "2048")
+			set("StreamingTargetRadius", 16384, "16384")
+			for _, kv in ipairs({ { "ModelStreamingBehavior", "Improved" }, { "StreamOutBehavior", "LowMemory" }, { "StreamingIntegrityMode", "Disabled" } }) do
+				local okE, e = pcall(function() return Enum[kv[1]][kv[2]] end)
+				if okE and e then set(kv[1], e, kv[2]) end
+			end
+			if #failed > 0 then
+				warn("[全面大战场] 流式加载这几项没改动：资源管理器里点 Workspace，属性面板里改成 " .. table.concat(failed, "、") .. "，再保存（⌘S / Ctrl+S）")
+			end
+			if #changed > 0 then
+				pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("StreamingLowMemory") end)
+				print("[全面大战场] 更新包：流式加载改成只在内存紧时才卸（目标半径 16384 格；改了 " .. table.concat(changed, "、") .. "）。记得保存（⌘S / Ctrl+S）")
+			elseif #failed == 0 then
+				print("[全面大战场] 流式加载已经是只在内存紧时才卸（目标半径 16384 格）")
+			end
+		end
+	end
+	local FID = Enum.RenderFidelity
+	local function fix()
+		local n = 0
+		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("MeshPart") then
+					local nm = d.Name
+					local want, force = nil, false
+					local pk = string.match(nm, "^P_(%w+)__")
+					if pk then
+						want, force = (pk == "rockscan") and FID.Automatic or FID.Precise, true
+					elseif string.match(nm, "^[NB]_[%w_]-__") then
+						want = FID.Automatic
+					end
+					if want then
+						local ok, cur = pcall(function() return d.RenderFidelity end)
+						if ok and cur ~= want and (force or cur == FID.Performance) then
+							if pcall(function() d.RenderFidelity = want end) then n += 1 end
+						end
+					end
+				end
+			end
+		end
+		if n > 0 then
+			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("FidelityFix") end)
+			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（地形网格、大石头 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
+		end
+	end
+	-- 地形自动烘焙：等插件把新脚本换上去（PluginTasks 在换之前跑）再开始；游戏在跑、没有烘焙脚本、已经烘好了这一版的都不动
+	task.delay(3, function()
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		if okR and running then return end
+		local main = ctx.SSS:FindFirstChild("Main")
+		local tb = main and main:FindFirstChild("TerrainBake")
+		local ms = ctx.RS:FindFirstChild("MapHoggar")
+		if not (tb and tb:IsA("ModuleScript") and ms and ms:IsA("ModuleScript")) then return end
+		local okV, ver = pcall(function() return require(ms).TERRAIN_VER end)
+		if not okV or not ver then return end
+		local cur = nil
+		pcall(function() cur = workspace.Terrain:GetAttribute("Baked") end)
+		if cur == "hoggar|" .. tostring(ver) then
+			print("[全面大战场] 地形已经烘焙好了（" .. tostring(cur) .. "）")
+			return
+		end
+		warn("[全面大战场] 地形" .. (cur and ("烘的是旧版本（" .. tostring(cur) .. "）") or "还没烘焙") .. "：现在自动烘焙阿哈加尔图（" .. tostring(ver)
+			.. "）。要几分钟，这期间 Studio 会有点卡，Output 每 5 秒报一次进度；出现「烘焙完了」以后按 ⌘S 保存——之后开服不再在后台写地形")
+		-- 12-01（用户「然后就是游戏现在非常的卡」）：烘焙要几分钟，原来只在 Output 里报进度——没看 Output 就点了「开始」的话，
+		--   这一局的地形是半截的、服务器还要在后台重写一遍（很卡、地面一块块冒出来）。在 Studio 的画面正上方写一行大字：正在烘焙、到百分之几、完了提醒保存
+		local gui, label = nil, nil
+		pcall(function()
+			gui = Instance.new("ScreenGui")
+			gui.Name = "TotalWarBake"
+			gui.DisplayOrder = 1000
+			label = Instance.new("TextLabel")
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.new(0.5, 0, 0, 12)
+			label.Size = UDim2.fromOffset(760, 56)
+			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+			label.BackgroundTransparency = 0.15
+			label.TextColor3 = Color3.fromRGB(255, 214, 120)
+			label.Font = Enum.Font.GothamBold
+			label.TextSize = 18
+			label.TextWrapped = true
+			label.Text = "全面大战场：正在烘焙地形 0%（要几分钟）——烘完以前先不要点「开始」"
+			label.Parent = gui
+			gui.Parent = game:GetService("CoreGui")
+		end)
+		local function say(text, col)
+			if label then pcall(function() label.Text = text if col then label.TextColor3 = col end end) end
+		end
+		local done = false
+		local phase, last = 1, 0   -- 进度分两段报（先基地一带、再整张图，各从 0 到 1）：拼成一个不回头的百分比（前一段算三成）
+		local okB, err = pcall(function()
+			done = require(tb)("hoggar", function(k)
+				k = math.clamp(tonumber(k) or 0, 0, 1)
+				if k < last - 0.5 then phase = 2 end
+				last = k
+				local pct = (phase == 1) and (k * 30) or (30 + k * 70)
+				say(string.format("全面大战场：正在烘焙地形 %d%%（要几分钟）——烘完以前先不要点「开始」", math.floor(pct)))
+			end) == true
+		end)
+		if not okB then warn("[全面大战场] 烘焙地形出错：" .. tostring(err)) end
+		if okB and done then
+			say("全面大战场：地形烘焙完了——现在按 ⌘S（Ctrl+S）保存，然后再点「开始」", Color3.fromRGB(140, 230, 150))
+			task.delay(45, function() if gui then pcall(function() gui:Destroy() end) end end)
+		else
+			say("全面大战场：地形没烘完（看 Output）——不要保存，重新打开地点再插入一次更新包", Color3.fromRGB(255, 120, 110))
+			task.delay(30, function() if gui then pcall(function() gui:Destroy() end) end end)
+		end
+	end)
+	-- 12-01 夜（阿哈加尔第三版）：远处地形的光滑网格（models/terrain/dune_arrakis.glb，零件 P_dune__…）、交战区的大石头
+	--   （models/rocks/rocks.glb，零件 P_rk…）要在 Studio 里「导入 3D」各导一次——没导入的在 Output 里说一声、画面上方挂一行字
+	--   （没导入也能玩：远处地形用零件拼、有棱角，石头用圆球代替）
+	task.delay(6, function()
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		if okR and running then return end
+		local haveDune, haveRock = false, false
+		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("MeshPart") then
+					if string.sub(d.Name, 1, 8) == "P_dune__" then haveDune = true
+					elseif string.sub(d.Name, 1, 4) == "P_rk" then haveRock = true end
+				end
+			end
+			if haveDune and haveRock then break end
+		end
+		local miss = {}
+		if not haveDune then table.insert(miss, "远处地形的光滑网格 models/terrain/dune_arrakis.glb（不导的话远处是零件拼的，有棱角）") end
+		if not haveRock then table.insert(miss, "交战区的大石头 models/rocks/rocks.glb（不导的话用圆球代替）") end
+		if #miss == 0 then
+			print("[全面大战场] 远处地形的光滑网格、大石头的模型都导入了")
+			return
+		end
+		warn("[全面大战场] 还没导入：" .. table.concat(miss, "；") .. "。首页「导入 3D」选文件、点导入（导进 Workspace 就行，位置大小不用管），然后保存")
+		pcall(function()
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "TotalWarImportHint"
+			gui.DisplayOrder = 999
+			local label = Instance.new("TextLabel")
+			label.AnchorPoint = Vector2.new(0.5, 0)
+			label.Position = UDim2.new(0.5, 0, 0, 76)
+			label.Size = UDim2.fromOffset(860, 30 + 22 * #miss)
+			label.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+			label.BackgroundTransparency = 0.15
+			label.TextColor3 = Color3.fromRGB(255, 214, 120)
+			label.Font = Enum.Font.GothamMedium
+			label.TextSize = 15
+			label.TextWrapped = true
+			label.Text = "全面大战场：还没「导入 3D」——" .. table.concat(miss, "；")
+			label.Parent = gui
+			gui.Parent = game:GetService("CoreGui")
+			task.delay(90, function() pcall(function() gui:Destroy() end) end)
+		end)
+	end)
+	if (ctx.ver or 1) < 2 then
+		task.delay(1, fix)
+		warn("[全面大战场] 插件是旧版本：请在资源管理器 Workspace 里右键「全面大战场插件_右键存成本地插件」→「Save as Local Plugin…」覆盖旧插件，"
+			.. "再把它删掉、保存。不换的话下次打开地点，旧插件又会把雪山的网格精度改回 Performance（山又变成一块块棱角）")
+	else
+		fix()
+	end
+end

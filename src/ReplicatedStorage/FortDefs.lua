@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——守方工事的型号与摆放（服务器、客户端共用）：地图自带，每局开局时系统摆好，玩家不用（也不能）自己部署
 --   工事：机枪碉堡（12.7 毫米机枪，从射孔里打，左右各 60°）、岸防炮（127 毫米舰炮改的岸炮，打登陆艇、舰艇，也打滩上的车）、
 --     高炮（双联 35 毫米，近炸引信，只打飞机）、M777 榴弹炮阵地（155 毫米，山脊后面，曲射）；
@@ -14,7 +15,7 @@ local V = Vector3.new
 --   rate 两发间隔、burst 一个点射几发、pause 点射之间歇多久；range 射程；spread 散布（度）、spreadPer 每格距离多几度
 FortDefs.W = {
   hmg = { kind = "gun", dmg = 34, rate = 0.12, burst = { 5, 9 }, pause = { 1.0, 1.8 }, range = 820, spread = 1.2, spreadPer = 0.0035,
-    vs = { inf = 1, light = 0.5, armor = 0.04, air = 0.4, ship = 0.05, fort = 0.12 }, fx = "lmg", head = 1 },
+    vs = { inf = 1, light = 0.5, armor = 0.04, air = 0.4, ship = 0.05, fort = 0.12 }, fx = "lmg", head = 1, snd = "mg127" },   -- snd：客户端声音（Fx.lua G.gunSnd）
   naval127 = { kind = "shell", dmg = 520, speed = 950, gscale = 0.5, splash = 15, rate = 10, range = 3300, minR = 160,   -- rate 原来 8：攻方还没有舰艇压制岸防炮
     vs = { inf = 1, light = 1.4, armor = 0.9, air = 0, ship = 1.4, fort = 1 }, fx = "tank" },
   flak35 = { kind = "flak", dmg = 70, speed = 1150, gscale = 0.15, splash = 11, rate = 0.25, range = 2300, fuse = 9, spread = 1.1,
@@ -100,147 +101,32 @@ local function faceCF(Map, x, z, tx, tz)
   if look.Magnitude < 0.1 then look = V(0, 0, 1) end
   return CFrame.lookAt(p, p + look.Unit)
 end
-
--- 全部工事：{ id, kind（bunker / coastal / aaa）, cf（底面中心，−Z 朝前）, pt（附近的据点：据点被攻方拿下后这处工事就废了）, tag（位置名） }
-function FortDefs.layout(Map)
+local function layoutBases(Map)
   local out = {}
   local n = 0
-  local function add(kind, x, z, tx, tz, pt, tag, r)
-    local d = FortDefs.D[kind]
-    local sx, sz = siteNear(Map, x, z, r or 26, d.size)
-    n += 1
-    table.insert(out, { id = "f" .. n, kind = kind, cf = faceCF(Map, sx, sz, tx, tz), pt = pt, tag = tag })
-  end
-  -- 南岸四处海滩：每处两座机枪碉堡，在滩后高处、离岸约 100 格，射孔斜对着滩中间（交叉火力）
-  for _, b in ipairs(Map.BEACHES) do
-    if not b.north then
-      local w = b.x1 - b.x0
-      for _, f in ipairs({ 0.12, 0.88 }) do
-        local x = b.x0 + w * f
-        local zc = Map.coastS(x) or b.z
-        add("bunker", x, zc - 105, b.cx, b.z + 40, nil, b.id)
-      end
-    else   -- 东北侧翼滩：一座，朝北
-      local x = b.cx + 30
-      local zc = Map.coastN(x) or b.z
-      add("bunker", x, zc + 95, b.cx, b.z - 40, nil, b.id)
+  for side, HB in pairs(Map.BASES) do
+    for _, o in ipairs({ { -500, -100 }, { 500, 0 }, { -1500, 900 }, { 1500, 900 } }) do
+      local x, z = Map.baseW(HB, o[1], o[2])
+      local tx, tz = Map.baseW(HB, o[1], o[2] - 2000)
+      local d = FortDefs.D.aaa
+      local sx, sz = siteNear(Map, x, z, 26, d.size)
+      n += 1
+      table.insert(out, { id = "f" .. n, kind = "aaa", cf = faceCF(Map, sx, sz, tx, tz), tag = "base_" .. side, home = side })
     end
   end
-  -- 港湾：湾口两侧各一座，对着湾里
-  local BAY = Map.BAY
-  for s = -1, 1, 2 do
-    local x = BAY.x + s * (BAY.w + 55)
-    local zc = Map.coastS(x) or Map.PORT.z
-    add("bunker", x, zc - 45, BAY.x, (Map.coastS(BAY.x) or Map.PORT.z) + 160, "C", "port")
-  end
-  -- 据点
-  local P = {}
-  for _, p in ipairs(Map.POINTS) do P[p.id] = p end
-  add("bunker", P.A.x - 75, P.A.z + 95, P.A.x - 40, P.A.z + 400, "A", "outpost")
-  add("bunker", P.A.x + 75, P.A.z + 95, P.A.x + 40, P.A.z + 400, "A", "outpost")
-  add("bunker", P.B.x - 90, P.B.z + 120, P.B.x - 120, P.B.z + 500, "B", "lighthouse")
-  add("bunker", P.B.x + 60, P.B.z + 125, P.B.x + 80, P.B.z + 500, "B", "lighthouse")
-  add("bunker", P.D.x, P.D.z + 150, P.D.x, P.D.z + 600, "D", "airfield")
-  add("bunker", P.E.x - 70, P.E.z + 70, P.E.x - 120, P.E.z + 500, "E", "command")
-  add("bunker", P.E.x + 70, P.E.z + 70, P.E.x + 120, P.E.z + 500, "E", "command")
-  -- 岸防炮：东西两个岬角的崖顶、西礁岛炮台、灯塔岛西南角；炮口朝南（舰队、登陆艇来的方向）
-  for _, cape in ipairs(Map.CAPES) do
-    local cx = cape.x
-    local zc = Map.coastS(cx) or -700
-    add("coastal", cx, zc - 48, cx * 0.6, zc + 1200, nil, "cape", 20)
-  end
-  local WR = Map.WESTREEF
-  add("coastal", WR.x + 40, WR.z + 60, WR.x + 900, WR.z + 1000, nil, "westreef", 18)
-  local LH = Map.LIGHTHOUSE
-  add("coastal", LH.x - 130, LH.z + 110, LH.x - 900, LH.z + 1100, "B", "lighthouse", 20)
-  -- 高炮：机场两座、指挥所、港口、两座小岛据点、后方营地
-  local A = Map.AIRFIELD
-  local ax = math.min(1100, A.len * 0.3) + 60   -- 跑道两头停机坪外（飞机生成点在跑道中间偏西，别挡着）
-  add("aaa", A.x - ax, A.z - A.wid / 2 - 70, A.x - ax, A.z + 400, "D", "airfield")
-  add("aaa", A.x + ax, A.z - A.wid / 2 - 70, A.x + ax, A.z + 400, "D", "airfield")
-  add("aaa", P.E.x + 55, P.E.z - 45, P.E.x, P.E.z + 400, "E", "command")
-  add("aaa", P.C.x + 95, P.C.z - 55, P.C.x, P.C.z + 400, "C", "port")
-  add("aaa", P.A.x + 55, P.A.z - 40, P.A.x, P.A.z + 400, "A", "outpost")
-  add("aaa", P.B.x - 60, P.B.z - 55, P.B.x, P.B.z + 400, "B", "lighthouse")
-  add("aaa", Map.CAMP.x - 95, Map.CAMP.z + 15, Map.CAMP.x, Map.CAMP.z + 400, nil, "camp")
-  -- M777 榴弹炮阵地：指挥所东北、山脊背面（从海上看不见），两门炮口朝南，够得着南岸各处海滩
-  local C = Map.COMMAND
-  add("howitzer", C.x + 150, C.z - 70, C.x + 150, C.z + 1000, "E", "battery", 30)
-  add("howitzer", C.x + 185, C.z - 62, C.x + 185, C.z + 1000, "E", "battery", 30)
   return out
 end
 
--- 滩头的通道：中间一条清空的（登陆艇、气垫艇冲滩的地方），两侧各一个钢刺猬缺口；缺口后面不埋雷（雷区在滩的两翼）
---   （钢刺猬间隔 12 格、两排错开 6 格：缺口在离滩中间 22～42 格之间，两排都空出来的地方中心约在 ±33）
-FortDefs.LANE = { half = 15, gap0 = 22, gap1 = 42, gapC = 33 }
-function FortDefs.lanes(b)
-  if not b.x0 then return { b.cx } end
-  local g = FortDefs.LANE.gapC
-  return { b.cx, b.cx - g, b.cx + g }
+-- 全部工事：{ id, kind（bunker / coastal / aaa）, cf（底面中心，−Z 朝前）, pt（附近的据点：据点被攻方拿下后这处工事就废了）, tag（位置名） }
+-- 地图自带工事的布置：雪山两边主基地的防空阵地（岛图的岸防炮台、碉堡、沙海的阵地 11-29 删了）
+function FortDefs.layout(Map)
+  if Map.BASES then return layoutBases(Map) end
+  return {}
 end
 
--- 滩头障碍：钢刺猬（水线一带两排，留出通道和缺口）、铁丝网（两道、隔段留缺口）、雷区（滩的两翼各一片）；用固定种子，每局一样
+-- 障碍（钢刺猬、铁丝网、雷区、警示牌）：雪山没有（岛图的滩头、沙海的边境沙墙 11-29 删了）
 function FortDefs.obstacles(Map)
-  local rng = Random.new(20240611)
-  local L = FortDefs.LANE
-  local hog, wire, mines, signs = {}, {}, {}, {}
-  for bi, b in ipairs(Map.BEACHES) do
-    local coast = b.north and Map.coastN or Map.coastS
-    local inland = b.north and 1 or -1   -- 往岛里是 +Z（北岸）还是 −Z（南岸）
-    -- 钢刺猬：两排，前排在水线外 6 格（浅水里），后排在滩上 7 格、错开半格
-    for x = b.x0 + 6, b.x1 - 6, 12 do
-      for row = 0, 1 do
-        local xx = x + row * 6
-        local rel = math.abs(xx - b.cx)
-        if rel >= L.half and not (rel > L.gap0 and rel < L.gap1) and xx <= b.x1 - 4 then
-          local zc = coast(xx)
-          if zc then
-            local rot = rng:NextNumber(0, math.pi)
-            -- 前排在水线外 6 格；坡缓的滩那里已经两格多深（原来夹在 −1.4 格高，整个浮在水面上——用户 11-18：这些建筑漂在水里），
-            --   太深就往岸边挪，挪到水深两格以内：立在海底，尖头露出水面
-            local off = (row == 0) and 6 or -7
-            while off > 0 and Map.height(xx, zc - inland * off) < -2 do off -= 1 end
-            table.insert(hog, { x = xx, z = zc - inland * off, rot = rot })
-          end
-        end
-      end
-    end
-    -- 铁丝网：离岸 45 格、72 格两道，各隔段留缺口
-    for line = 0, 1 do
-      local d = (line == 0) and 45 or 72
-      local i = 0
-      local x = b.x0 + (line == 0 and 0 or 8)
-      while x + FortDefs.WIRE.len <= b.x1 + 10 do
-        i += 1
-        if i % 3 ~= ((line == 0) and 2 or 0) then
-          local xa, xb = x, x + FortDefs.WIRE.len
-          local za, zb = coast(xa), coast(xb)
-          if za and zb then
-            table.insert(wire, { a = V(xa, 0, za + inland * d), b = V(xb, 0, zb + inland * d), beach = b.id })
-          end
-        end
-        x += FortDefs.WIRE.len
-      end
-    end
-    -- 雷区：滩的两翼（离岸 48～88 格），四角立警示牌
-    for _, side in ipairs({ -1, 1 }) do
-      local cx = (side < 0) and (b.x0 + 22) or (b.x1 - 22)
-      local zc = coast(cx)
-      if zc then
-        local cz = zc + inland * 68
-        local field = { w = 32, d = 40 }
-        for _ = 1, 8 do
-          local x = cx + rng:NextNumber(-field.w / 2, field.w / 2)
-          local z = cz + rng:NextNumber(-field.d / 2, field.d / 2)
-          if Map.isLand(x, z) then table.insert(mines, { x = x, z = z, at = rng:NextNumber() < 0.35, field = bi * 2 + (side > 0 and 1 or 0) }) end
-        end
-        for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
-          table.insert(signs, { x = cx + c[1] * (field.w / 2 + 3), z = cz + c[2] * (field.d / 2 + 3), face = -inland })
-        end
-      end
-    end
-  end
-  return { hog = hog, wire = wire, mines = mines, signs = signs }
+  return { hog = {}, wire = {}, mines = {}, signs = {} }
 end
 
 return FortDefs

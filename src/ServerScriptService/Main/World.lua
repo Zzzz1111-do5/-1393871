@@ -1,5 +1,9 @@
+--!native
+--!optimize 2
 -- 全面大战场：地图——光影、地形（Map.lua 的高度按块写体素）、整片海水和海底、远海平面、
---   5 个据点（旗杆、旗、地上的圈、沙袋）、守方机场、港口镇、指挥所、北岸营地、灯塔、西礁岛岸防炮台、攻方机场岛、攻方舰队（固定平台，打不掉）
+--   5 个据点（旗杆、旗、地上的圈、沙袋）、守方机场、港口镇（崖下的码头：挡土墙、坡道、木码头、吊车、集装箱堆场、油罐）、指挥所、北岸营地、灯塔、
+--   西礁岛岸防炮台、攻方机场岛、攻方舰队（固定平台，打不掉）；细节（World.details）：防爆掩体、油库、雷达、HESCO 墙、瞭望塔、停机坪、
+--   海滩后面的沙袋战壕、烧毁的坦克 / 卡车 / 登陆艇 / 直升机、路口检查站、镇上的路灯和车
 --   都是锚定的静态零件；小装饰不挡人、不挡射线、不投影，省性能
 local RS = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
@@ -8,7 +12,7 @@ local Map = require(RS:WaitForChild("Map"))
 local World = {}
 
 local V, CF, RGB, MAT = Vector3.new, CFrame.new, Color3.fromRGB, Enum.Material
-local CYL, BALL, WEDGE = Enum.PartType.Cylinder, Enum.PartType.Ball, nil
+local CYL = Enum.PartType.Cylinder
 local UP = CFrame.Angles(0, 0, math.pi / 2)   -- Roblox 圆柱的轴在 X：转 90° 立起来
 
 local C = {
@@ -55,6 +59,10 @@ local function folder(name, parent)
   f.Parent = parent or workspace
   return f
 end
+-- 开了流式加载（Workspace.StreamingEnabled）：一栋房子整栋一起流进流出（不会先来了看不见的碰撞盒、墙还没到，或者只剩半栋）
+local function atomic(m)
+  pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+end
 -- 地面高度上的一点（海上是海面）
 local function at(x, z, dy) return V(x, Map.ground(x, z) + (dy or 0), z) end
 
@@ -70,7 +78,7 @@ local function sign(p, text, height, w, h, color, maxDist)
   local t = Instance.new("TextLabel")
   t.Size = UDim2.fromScale(1, 1)
   t.BackgroundTransparency = 1
-  t.Font = Enum.Font.GothamBlack
+  t.Font = Enum.Font.Roboto
   t.TextScaled = true
   t.TextColor3 = color or Color3.new(1, 1, 1)
   t.TextStrokeTransparency = 0.3
@@ -123,86 +131,340 @@ World.floodPole = floodPole
 
 ---------------------------------------------------------------- 光影
 
--- 夜战（用户：交战全部设成夜晚——夜晚弥补画质，做出 3A 的质感）：凌晨两点多，月亮偏西、冷蓝的月光，环境光压得很低，远处深蓝灰的雾；
---   主要的光是枪口焰、爆炸、热诱弹、航行灯、跑道灯、甲板灯、营地探照灯（Future 光照：地图文件里设好了，脚本改不了）；夜视仪在客户端 Night.lua
+-- 昼夜更替（用户 11-25「给沙漠地图做个昼夜更替」；11-26「所有地图开局默认白天」）：光照由客户端 DayNight.lua 按钟点画，
+--   这里开服时先按当前钟点设一套（数和客户端同一份：ReplicatedStorage/LightLooks.lua）——原来这里写死夜里那套，开局在白天时，
+--   服务器这一下复制到客户端，画面先闪一下夜里、过 0.1 秒 DayNight 才改回来。还建好客户端要调的几样：大气、天空、泛光、调色
+--   用户 11-27 光影照战雷（LightLooks.lua 开头写了为什么这么调）：按图设纬度（太阳低一点、影子长一点）、全局风（烟尘、草顺着一个方向飘）
+-- LightLooks 读不到（脚本没换全）时的兜底：原来写死的那套（11-25 DayNight 的白天 / 夜里、11-22「视野无限远」的大气），按开服的钟点二选一——
+--   不能落到 Roblox 的默认值（Atmosphere 默认 Density 0.395：几百格外就灰成一片；泛光、调色也是默认的）。客户端 DayNight 那时也起不来，
+--   画面就停在这一套上（钟点不走），能玩、不难看
+local FALLBACK = {
+  day = { bright = 3.3, amb = RGB(56, 58, 64), oamb = RGB(104, 108, 116), top = RGB(255, 246, 230), bot = RGB(42, 38, 32), diff = 1, spec = 1, exp = 0.05,
+    shadow = 0.12, dens = 0.07, off = 0.06, acol = RGB(196, 208, 224), adec = RGB(96, 112, 136), glare = 0.35, haze = 0.3,
+    bloomI = 0.6, bloomS = 26, bloomT = 1.3, ccB = 0.02, ccC = 0.12, ccS = 0.08, ccTint = RGB(255, 251, 244) },
+  night = { bright = 2.2, amb = RGB(14, 17, 24), oamb = RGB(38, 45, 62), top = RGB(140, 160, 210), bot = RGB(8, 10, 16), diff = 0.35, spec = 0.9, exp = 0.55,
+    shadow = 0.3, dens = 0.085, off = 0.06, acol = RGB(44, 54, 76), adec = RGB(12, 15, 24), glare = 0.15, haze = 0.5,
+    bloomI = 1.1, bloomS = 36, bloomT = 1.05, ccB = 0.02, ccC = 0.14, ccS = -0.12, ccTint = RGB(222, 232, 255) },
+}
+World.LIGHT_FALLBACK = FALLBACK   -- 测试用
 function World.lighting()
+  -- 开服记一次这一圈从哪一刻起算，之后跨局接着走（ReplicatedStorage/DayClock.lua；每局开局 Round.lua 拨回早上）
   pcall(function()
-    Lighting.ClockTime = 2.3
-    Lighting.GeographicLatitude = 23
-    Lighting.Brightness = 2.2
-    Lighting.GlobalShadows = true
-    Lighting.Ambient = RGB(14, 17, 24)
-    Lighting.OutdoorAmbient = RGB(38, 45, 62)
-    Lighting.ColorShift_Top = RGB(140, 160, 210)
-    Lighting.ColorShift_Bottom = RGB(8, 10, 16)
-    Lighting.EnvironmentDiffuseScale = 0.35
-    Lighting.EnvironmentSpecularScale = 0.9
-    Lighting.ShadowSoftness = 0.3
-    Lighting.ExposureCompensation = 0.55
-    Lighting.FogColor = RGB(16, 20, 30)
-    Lighting.FogStart = 900
-    Lighting.FogEnd = 12000   -- 地图放大了：看得远一点（远海客户端铺到镜头外一万格）
+    if type(workspace:GetAttribute("DayT0")) ~= "number" then
+      local DC = require(RS:WaitForChild("DayClock"))
+      local DN = require(RS:WaitForChild("Config")).DayNight or {}
+      workspace:SetAttribute("DayT0", DC.t0For(DN.start or 15.5))
+    end
   end)
+  -- 这一局的战场那套（训练场那块由客户端按镜头换）；LightLooks 没换进来（脚本没换全）就用上面的兜底那套
+  local LL, v, key, clock = nil, nil, "hoggar", 2.3
+  local okL, errL = pcall(function()
+    local DC = require(RS:WaitForChild("DayClock"))
+    clock = DC.clock()
+    LL = require(RS:WaitForChild("LightLooks", 10))   -- 等 10 秒（项目里等模块的规矩；原来 20 秒）
+    key = LL.keyFor(Map, nil)
+    v = LL.at(key, LL.weights(clock, DC))
+  end)
+  if not okL then
+    warn("[全面大战场] 光照参数（ReplicatedStorage.LightLooks）读不了，先用原来的那套：" .. tostring(errL))
+    LL = nil
+    local okD, dk = pcall(function() return require(RS:WaitForChild("DayClock", 5)).dayK(clock) end)
+    v = (okD and type(dk) == "number" and dk >= 0.5) and FALLBACK.day or FALLBACK.night
+  end
+  -- 新版光照（Technology 弃用了）：LightingStyle = Realistic（写实：硬的太阳影子、高光）、PrioritizeLightingQuality = false。
+  --   后一项官方说明：画质档往下降的时候先降什么——true 先保住近处的高级阴影、高质量着色器（视野距离先缩），false 先保住视野距离
+  --   （光照、着色先降）；满画质时两样一样。用户 11-22 要「视野无限远」、11-27 要 M3 上非常丝滑（M3 跟不上时 Roblox 自动把画质档往下调）：false。
+  --   这两项游戏脚本写不了（API 的写权限是 PluginOrOpenCloud：只有插件、命令栏、Open Cloud 能改，同 Terrain.Decoration、StreamingEnabled），
+  --   真游戏里下面两行会被 pcall 吞掉，以地点文件为准：tools/build.luau、build_rbxlx.py 写好了；已经导入过的地点要在 Studio 里改一次
+  --   （Lighting 的属性里 PrioritizeLightingQuality 取消勾选，docs/import_guide.txt「三、只换脚本」）。留着这两行：模拟器里能写，测试照这个查
+  pcall(function() Lighting.LightingStyle = Enum.LightingStyle.Realistic end)
+  pcall(function() Lighting.PrioritizeLightingQuality = false end)
+  if v then pcall(function()
+    Lighting.ClockTime = math.floor(clock / 0.02 + 0.5) * 0.02
+    Lighting.GeographicLatitude = LL and (LL.LAT[key] or LL.LAT0) or 23
+    Lighting.Brightness = v.bright
+    Lighting.GlobalShadows = true
+    Lighting.Ambient = v.amb
+    Lighting.OutdoorAmbient = v.oamb
+    Lighting.ColorShift_Top = v.top
+    Lighting.ColorShift_Bottom = v.bot
+    Lighting.EnvironmentDiffuseScale = v.diff
+    Lighting.EnvironmentSpecularScale = v.spec
+    Lighting.ShadowSoftness = v.shadow
+    Lighting.ExposureCompensation = v.exp
+    Lighting.FogColor = v.acol
+    Lighting.FogStart = 900
+    Lighting.FogEnd = 100000   -- 视野放到很远（用户 11-22：「视野给我改成无限远」；远处的层次交给大气）
+  end) end
+  -- 全局风（格/秒）：WindAffectsDrag 的烟尘、地形的草、云都顺着它；暴风雨（客户端 Warfx.lua）在这个基础上往大了插
+  if LL then pcall(function() workspace.GlobalWind = LL.WIND[key] end) end
   pcall(function()
     local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-    atm.Density = 0.21   -- 原来 0.3（用户：视野很短）：远处的岛、舰、飞机看得更远
-    atm.Offset = 0.06
-    atm.Color = RGB(44, 54, 76)
-    atm.Decay = RGB(12, 15, 24)
-    atm.Glare = 0.15
-    atm.Haze = 1.1
+    if v then atm.Density, atm.Offset, atm.Color, atm.Decay, atm.Glare, atm.Haze = v.dens, v.off, v.acol, v.adec, v.glare, v.haze end
     atm.Parent = Lighting
   end)
-  pcall(function()   -- 星空、大一点的月亮
+  pcall(function()   -- 星空、大一点的月亮（雪山客户端换成银河天空盒、木卫三：SnowLook.lua）
     local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
     sky.StarCount = 6000
     sky.MoonAngularSize = 13
     sky.CelestialBodiesShown = true
     sky.Parent = Lighting
   end)
-  pcall(function()   -- 后期：亮的东西（灯、火、曳光）泛光；整体冷一点、对比高一点
+  pcall(function()   -- 后期：亮的东西（火球、闪光、灯、曳光）泛光；调色（DayNight 跟着钟点改）
     local bloom = Lighting:FindFirstChild("NightBloom") or Instance.new("BloomEffect")
     bloom.Name = "NightBloom"
-    bloom.Intensity, bloom.Size, bloom.Threshold = 1.1, 36, 1.05
+    if v then bloom.Intensity, bloom.Size, bloom.Threshold = v.bloomI, v.bloomS, v.bloomT end
     bloom.Parent = Lighting
     local cc = Lighting:FindFirstChild("NightGrade") or Instance.new("ColorCorrectionEffect")
     cc.Name = "NightGrade"
-    cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = 0.02, 0.14, -0.12, RGB(222, 232, 255)
+    if v then cc.Brightness, cc.Contrast, cc.Saturation, cc.TintColor = v.ccB, v.ccC, v.ccS, v.ccTint end
     cc.Parent = Lighting
   end)
 end
 
 ---------------------------------------------------------------- 地形
 
-local TERRAIN_COLORS = { Grass = RGB(96, 146, 64), LeafyGrass = RGB(70, 124, 52), Sand = RGB(226, 208, 160), Rock = RGB(124, 118, 110), Slate = RGB(98, 98, 104), Ground = RGB(122, 98, 70) }
+-- Mud：弹坑烧焦的地面（Battle.lua 把坑里坑边的草、土、沙换成它；地图别处不用泥）——焦黑偏褐
+-- LeafyGrass：草地（用户 11-21：坦克还是半截身子在地里——Roblox 会动的草叶只长在 Grass 材质上，脚本又改不了 Decoration / GrassLength，
+--   writeChunk 把 Grass 都写成 LeafyGrass，染成原来草地的颜色）
+local TERRAIN_COLORS = { Grass = RGB(96, 146, 64), LeafyGrass = RGB(98, 148, 64), Sand = RGB(226, 208, 160), Rock = RGB(124, 118, 110), Slate = RGB(98, 98, 104), Ground = RGB(122, 98, 70),
+  Mud = RGB(54, 47, 40), Concrete = RGB(150, 148, 140), Asphalt = RGB(70, 72, 76) }   -- 水泥、柏油：港口的码头平地、坡道
 
--- 一块 64 × 64 列（256 × 256 格）：按高度写体素，海平面以下没土的格子是水
-local function writeChunk(T, x0, z0)
-  local RES, N, D = Map.RES, 64, Map.SEA_DEPTH
-  local hs = table.create(N * N)
-  local ymin, ymax = 1e9, -1e9
-  for i = 0, N - 1 do
-    local x = x0 + (i + 0.5) * RES
-    for k = 0, N - 1 do
-      local h = Map.height(x, z0 + (k + 0.5) * RES)
-      hs[i * N + k + 1] = h
-      if h < ymin then ymin = h end
-      if h > ymax then ymax = h end
+---------------------------------------------------------------- 地形网格器校准
+-- 用户 11-22：「无数个 AI 修了半天修不好，坦克半截身子卡在地里」。
+--   车、机器人小兵、沙袋、工事全按 Map.height（一个数）摆；地形是 4 格见方的体素，最上面那个体素填几成（占有率）是我们写的，
+--   画出来的地面到底在哪是 Roblox 的网格器定的——它不是「填几成，地面就在几成高」（2017 年有人试过一块全是一成满的体素，看着是满的；
+--   2024 年有人把占有率乘 10 才去掉棱）。画出来的地面比 Map.height 高一截，车就像半截陷在地里，草叶去掉了也一样。
+--   办法：开服写地图之前，在地图外面很深的地方（谁也看不见）写两排试验平台，最上面一层体素分别填 0、5%、10%……100%，
+--   用射线量每块的地面实际在哪，得到「占有率 → 地面在这一层体素里几成高」的对照表；写地图时倒过来查：想让地面在 Map.height，
+--   就填对照表里对应的占有率。量不出来（射线打不到、数不对）就照原来的写法，Output 里说一声。
+--   量出来的表写在 Terrain 的属性 SurfCal 上（客户端性能面板、测试看），Output 里也打一行
+local CAL_OCC = { 0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1 }
+local CAL_PAD, CAL_GAP = 6, 4   -- 每块试验平台 6 × 6 列，平台之间空 4 列（边上的斜坡不影响中间）
+local CAL = {}                  -- [材质名] = { o = {…}, s = {…} }：s 单调不减，s[1] 是全空（下面一层满）、s[#] 是这一层也满
+local function calibrate(T, mats)
+  local RES = Map.RES
+  local SR = Map.SEA_R or Map.R
+  local x0 = math.floor((SR + 2048) / RES) * RES   -- 地图外面
+  local y0 = -2048                                  -- 很深：海底下面空着
+  local z0 = 0
+  local n = #CAL_OCC
+  local NX, NY, NZ = n * (CAL_PAD + CAL_GAP), 5, #mats * (CAL_PAD + CAL_GAP)
+  local M, O = table.create(NX), table.create(NX)
+  for i = 1, NX do
+    local Mi, Oi = table.create(NY), table.create(NY)
+    for j = 1, NY do
+      local mr, orow = table.create(NZ, MAT.Air), table.create(NZ, 0)
+      Mi[j], Oi[j] = mr, orow
+    end
+    M[i], O[i] = Mi, Oi
+  end
+  -- 第 0、1 层满（底座），第 2 层是试验的那层（占有率按平台），第 3、4 层空
+  for a = 0, n - 1 do
+    for b = 0, #mats - 1 do
+      for di = 0, CAL_PAD - 1 do
+        for dk = 0, CAL_PAD - 1 do
+          local i, k = a * (CAL_PAD + CAL_GAP) + di + 1, b * (CAL_PAD + CAL_GAP) + dk + 1
+          M[i][1][k], O[i][1][k] = MAT.Ground, 1
+          M[i][2][k], O[i][2][k] = mats[b + 1], 1
+          local oc = CAL_OCC[a + 1]
+          if oc > 0 then M[i][3][k], O[i][3][k] = mats[b + 1], oc end
+        end
+      end
     end
   end
-  -- 海底只写上面 30 格（大陆坡再往下是开头铺好的海水和远海海底：深水里看不见，写全了近岸的块要多两三倍体素）
-  local DW = math.min(D, 30)
-  if ymax <= -DW + 0.5 then return 0 end   -- 整块都比 30 格深（海水、海底已经铺了）
-  local yb0 = math.floor((math.max(ymin, -DW) - RES) / RES)
-  local yb1 = math.ceil((math.max(ymax, 0) + RES) / RES)
-  local NY = yb1 - yb0
+  local reg = Region3.new(V(x0, y0, z0), V(x0 + NX * RES, y0 + NY * RES, z0 + NZ * RES))
+  local okW = pcall(function() T:WriteVoxels(reg, RES, M, O) end)
+  if not okW then return false, "写试验平台失败" end
+  local params = RaycastParams.new()
+  params.FilterType = Enum.RaycastFilterType.Include
+  params.FilterDescendantsInstances = { T }
+  params.IgnoreWater = true
+  local ybT = y0 + 2 * RES   -- 试验那层的底
+  local res, why = nil, "射线打不到试验平台"
+  for _ = 1, 40 do   -- 刚写的体素物理那边可能还没好：最多等两秒左右
+    local all = {}
+    local ok = true
+    for b = 1, #mats do
+      local o, sv = {}, {}
+      for a = 1, n do
+        local cx = x0 + ((a - 1) * (CAL_PAD + CAL_GAP) + CAL_PAD / 2) * RES
+        local cz = z0 + ((b - 1) * (CAL_PAD + CAL_GAP) + CAL_PAD / 2) * RES
+        local hit = workspace:Raycast(V(cx, y0 + NY * RES + 6, cz), V(0, -(NY * RES + 12), 0), params)
+        if not hit then ok = false break end
+        o[a], sv[a] = CAL_OCC[a], (hit.Position.Y - ybT) / RES
+      end
+      if not ok then break end
+      all[mats[b].Name] = { o = o, s = sv }
+    end
+    if ok then res = all break end
+    task.wait(0.05)
+  end
+  pcall(function() T:FillBlock(CFrame.new(reg.CFrame.Position), reg.Size + V(8, 8, 8), MAT.Air) end)   -- 量完拆掉
+  if not res then return false, why end
+  -- 检查：全空那块的地面在层底附近、全满那块正好高一层（换个位置的同一种摆法）；数值整理成单调不减
+  for name, t in pairs(res) do
+    local s0, s1 = t.s[1], t.s[#t.s]
+    if math.abs(s0) > 0.8 or math.abs(s1 - s0 - 1) > 0.2 then
+      return false, string.format("%s 量出来不对：全空 %.2f、全满 %.2f", name, s0, s1)
+    end
+    for a = 2, #t.s do t.s[a] = math.max(t.s[a], t.s[a - 1]) end
+    t.s[#t.s] = t.s[1] + 1   -- 全满就是上一层全空：按定义对齐
+  end
+  return true, res
+end
+-- 想让地面在高度 h：返回最上面那层体素的序号（y / RES 向下取整的那种）和它的占有率；这层下面全满、上面全空。
+--   没校准：同原来的写法（地面在几成高就填几成，最少 5%）
+local function surfAt(h, t)
+  local x = h / Map.RES
+  if not t then
+    local j = math.floor(x)
+    local f = x - j
+    if f <= 1e-6 then return j, 0 end
+    return j, math.max(f, 0.05)
+  end
+  local s, o = t.s, t.o
+  local j = math.floor(x - s[1])
+  local g = x - j   -- 在 [s0, s0 + 1) 里
+  if g <= s[1] then return j, 0 end
+  for a = 2, #s do
+    if g <= s[a] then
+      local s0, s1 = s[a - 1], s[a]
+      if a == 2 and s1 - s0 > 0.1 then   -- 全空和最小的一档之间差得多（网格器画不出这么薄）：挑近的那个
+        return j, ((g - s0) < (s1 - g)) and 0 or o[2]
+      end
+      if s1 - s0 < 1e-4 then return j, o[a] end
+      return j, o[a - 1] + (g - s0) / (s1 - s0) * (o[a] - o[a - 1])
+    end
+  end
+  return j, 1
+end
+local function calFor(mat) return CAL[mat.Name] or CAL.LeafyGrass end
+World.surfAt = function(h, matName) return surfAt(h, matName and (CAL[matName] or CAL.LeafyGrass) or CAL.LeafyGrass) end   -- 测试用
+World.terrainCal = function() return CAL end
+
+-- 一块 64 × 64 列（256 × 256 格）：按高度写体素，海平面以下没土的格子是水。
+--   n、yFloor（Battle.lua 填弹坑用）：只写 n × n 列的一小块，至少从 yFloor 往上写（坑底比这一小块里最低的地面还深）
+-- 雪山（MapSnow）：谷边山体模型脚下的体素只写一层壳（Map.shellCol 说这一列是壳）——几百上千格高的山整列填实心要几十亿个体素；
+--   壳从这一列和四邻里最低的那个往下 SHELL 格写到地面（陡坡上相邻两列的壳上下搭得上，侧面不漏缝），下面是空的（模型盖着，进不去）
+local SHELL = 16
+-- 训练场那一块（Zones.RANGE）的地形按训练场自己的图写（11-28：原来体素高度、壳、缓存、材质这几样问的是当前战场那张——
+--   雪山的 voxelHeight 在十万格外给的是海底，训练场的挡弹墙、丘陵在雪山图上写成了塌坑）
+local RANGE_P = nil
+local function chunkProfile(x0, z0)
+  local R = Map.Range
+  if R and Map.zoneOf and Map.zoneOf(x0 + 1, z0 + 1) == "range" then
+    RANGE_P = RANGE_P or { RES = 4, SEA_DEPTH = 30, height = R.height, material = R.material, underMat = R.underMat, GRASS = false }
+    return RANGE_P
+  end
+  return Map
+end
+-- WriteVoxels 的材质 / 占有率三维表：按形状（列数 N、层数 NY）建一次反复用（12-02 卡顿排查）——每一格下面都会重新写一遍，
+--   WriteVoxels 把数据拷走、不留着这些表；原来每写一份（16 × 16 列）新建三百来个小表，一张图写下来几千万个，垃圾回收一直在忙
+local voxPool, hsPool, colPool = {}, {}, {}
+local voxPoolN = 0   -- 存着几种形状：层数（NY）每份不一样，一种一份，写全图会攒几十上百种——超过 40 种就整个清掉重攒（常用的几种马上又建回来）
+local function voxArrays(N, NY)
+  local key = N * 4096 + NY
+  local a = voxPool[key]
+  if a then return a[1], a[2] end
+  if voxPoolN >= 40 then
+    table.clear(voxPool)
+    voxPoolN = 0
+  end
+  voxPoolN += 1
   local M, O = table.create(N), table.create(N)
   for i = 1, N do
     local Mi, Oi = table.create(NY), table.create(NY)
     for j = 1, NY do Mi[j], Oi[j] = table.create(N), table.create(N) end
     M[i], O[i] = Mi, Oi
   end
+  voxPool[key] = { M, O }
+  return M, O
+end
+local function writeChunk(T, x0, z0, n, yFloor, baseY)
+  local MP = chunkProfile(x0, z0)
+  local RES, N, D = MP.RES or 4, n or 64, MP.SEA_DEPTH or 30
+  local hfun = MP.voxelHeight or MP.height   -- 雪山：体素比山体模型表面低 4 格（藏在模型下面）
+  local shellCol = MP.shellCol
+  local SHELL = MP.SHELL or SHELL   -- 阿哈加尔第三版（整片沙丘都是壳）：24 格厚
+  if shellCol and N > 16 and MP.hollowAt and MP.hollowAt(x0, z0) then
+    -- 大块里有壳：拆成 16 × 16 列一份写（一份上下跨度小，空气体素少）
+    local v = 0
+    for q = 0, (N // 16) * (N // 16) - 1 do
+      v += writeChunk(T, x0 + (q % (N // 16)) * 16 * RES, z0 + (q // (N // 16)) * 16 * RES, 16, yFloor, baseY)
+    end
+    return v
+  end
+  if MP.colCache then MP.colCache(true) end   -- 沙漠图：先算的高度顺手记下地貌，定材质时不用再算一遍
+  local hs = hsPool[N]   -- 高度表也按列数复用（下面每一格都会重新写）
+  if not hs then hs = table.create(N * N) hsPool[N] = hs end
+  local ymin, ymax = 1e9, -1e9
+  for i = 0, N - 1 do
+    local x = x0 + (i + 0.5) * RES
+    for k = 0, N - 1 do
+      local h = hfun(x, z0 + (k + 0.5) * RES)
+      hs[i * N + k + 1] = h
+      if h < ymin then ymin = h end
+      if h > ymax then ymax = h end
+    end
+  end
+  -- 壳的下沿（只有雪山有）：lo[列] = 这一列和四邻（块外的邻列另算）里最低的往下 SHELL 格；不是壳的列 nil（照旧实心到底）
+  local lo, anyShell = nil, false
+  if shellCol then
+    lo = table.create(N * N, false)
+    -- 四邻的高：块里的查表，块外的现算（12-02：原来每列四次走一个带边界判断的小函数）
+    local min = math.min
+    for i = 0, N - 1 do
+      local x = x0 + (i + 0.5) * RES
+      local r = i * N
+      for k = 0, N - 1 do
+        local h = hs[r + k + 1]
+        local z = z0 + (k + 0.5) * RES
+        if shellCol(x, z, h) then
+          local hl = (i > 0) and hs[r - N + k + 1] or hfun(x - RES, z)
+          local hr = (i < N - 1) and hs[r + N + k + 1] or hfun(x + RES, z)
+          local hd = (k > 0) and hs[r + k] or hfun(x, z - RES)
+          local hu = (k < N - 1) and hs[r + k + 2] or hfun(x, z + RES)
+          local m = min(h, hl, hr, hd, hu)
+          lo[r + k + 1] = m - SHELL
+          anyShell = true
+          if m - SHELL < ymin then ymin = m - SHELL end
+        end
+      end
+    end
+    if anyShell then
+      baseY = nil   -- 有壳：底下不补实心的底
+      -- 同一份里不是壳的列（山脚和谷底交界）：至少也有 SHELL 格厚（弹坑最深 5.5 格，挖不穿）
+      for q = 1, N * N do
+        if not lo[q] and hs[q] - SHELL < ymin then ymin = hs[q] - SHELL end
+      end
+    end
+  end
+  -- 海底只写上面 30 格（大陆坡再往下是开头铺好的海水和远海海底：深水里看不见，写全了近岸的块要多两三倍体素）
+  local DW = math.min(D, 30)
+  if ymax <= -DW + 0.5 then   -- 整块都比 30 格深（海水、海底已经铺了）
+    if MP.colCache then MP.colCache(false) end
+    return 0
+  end
+  local yb0 = math.floor((math.max(ymin, -DW) - RES) / RES)
+  if yFloor then yb0 = math.min(yb0, math.floor(yFloor / RES)) end
+  local yb1 = math.ceil((math.max(ymax, 0) + RES) / RES)
+  local NY = yb1 - yb0
+  if baseY and yb0 * RES > baseY then   -- 沙漠：下面没灌海水，补一块实心的底（弹坑挖不穿）
+    T:FillBlock(CFrame.new(x0 + N * RES / 2, (baseY + yb0 * RES) / 2, z0 + N * RES / 2), V(N * RES, yb0 * RES - baseY, N * RES), MAT.Sand)
+  end
+  local M, O = voxArrays(N, NY)
   local Water, Air, Sand, Ground, Rock = MAT.Water, MAT.Air, MAT.Sand, MAT.Ground, MAT.Rock
+  local Grass, Leafy = MAT.Grass, MAT.LeafyGrass
+  -- 一行（同一个 i）先按列把材质、最上面那层、壳的下沿算好，再一层一层填（同一层的一行是一张表：每个体素少查两层表）——
+  --   12-02 卡顿排查：没烘焙时边玩边写、插件烘焙都走这里；写出来的跟原来逐个体素一样
+  local C = colPool[N]
+  if not C then
+    C = { top = table.create(N), under = table.create(N), jT = table.create(N), oT = table.create(N), sl = table.create(N), h = table.create(N) }
+    colPool[N] = C
+  end
+  local cTop, cUnder, cJT, cOT, cSL, cH = C.top, C.under, C.jT, C.oT, C.sl, C.h
+  local min = math.min
   for i = 0, N - 1 do
     local x = x0 + (i + 0.5) * RES
     for k = 0, N - 1 do
@@ -212,102 +474,798 @@ local function writeChunk(T, x0, z0)
       if h > 0.3 then
         local hx1 = hs[math.min(N - 1, i + 1) * N + k + 1] - hs[math.max(0, i - 1) * N + k + 1]
         local hz1 = hs[i * N + math.min(N - 1, k + 1) + 1] - hs[i * N + math.max(0, k - 1) + 1]
-        top = Map.material(x, z, h, math.sqrt(hx1 * hx1 + hz1 * hz1) / (2 * RES))
+        top = MP.material(x, z, h, math.sqrt(hx1 * hx1 + hz1 * hz1) / (2 * RES))
+        -- 草地：图上开了 Map.GRASS（海岛，用户 11-24 发截图「这种草给海岛地图加上」）照写 Grass，长 Roblox 会动的草叶——
+        --   开关（Terrain.Decoration）和草长（GrassLength）脚本改不了，地点文件里的 Terrain 写好了（tools/build.luau）；
+        --   别的图写成 LeafyGrass（不长草叶；用户 11-21 嫌草叶盖住履带、车轮、小人的腿，看着像半截身子在地里）
+        if top == Grass and not MP.GRASS then top = Leafy end
       end
-      local under = (h > 20) and Rock or (h > 0.3 and Ground or Sand)
-      for j = 0, NY - 1 do
-        local yb = (yb0 + j) * RES
-        local m, o
-        if yb + RES <= h then
-          m, o = (yb + RES > h - 5) and top or under, 1
-        elseif yb < h then
-          m, o = top, math.clamp((h - yb) / RES, 0.05, 1)
-        elseif yb + RES <= 0 then
-          m, o = Water, 1
+      local under = MP.underMat and MP.underMat(top) or ((h > 20) and Rock or (h > 0.3 and Ground or Sand))
+      -- 最上面那层：序号 jT、占有率 oT（按开服量的网格器对照表，地面画出来正好在 h；没量出来同原来的写法）
+      local jT, oT = surfAt(h, calFor(top))
+      local sl = lo and lo[i * N + k + 1]   -- 壳的下沿（雪山山脚）：再往下是空的
+      cTop[k + 1], cUnder[k + 1], cJT[k + 1], cOT[k + 1], cSL[k + 1], cH[k + 1] = top, under, jT, oT, sl or false, h
+    end
+    local Mi, Oi = M[i + 1], O[i + 1]
+    for j = 0, NY - 1 do
+      local ja = yb0 + j
+      local yb = ja * RES
+      local wet = yb + RES <= 0
+      local Mj, Oj = Mi[j + 1], Oi[j + 1]
+      for k = 1, N do
+        local jT = cJT[k]
+        if ja < jT then
+          local sl = cSL[k]
+          if sl and yb + RES <= sl then
+            Mj[k], Oj[k] = Air, 0
+          else
+            Mj[k], Oj[k] = (yb + RES > cH[k] - 5) and cTop[k] or cUnder[k], 1
+          end
+        elseif ja == jT and cOT[k] > 0 then
+          Mj[k], Oj[k] = cTop[k], min(cOT[k], 1)
+        elseif wet then
+          Mj[k], Oj[k] = Water, 1
         else
-          m, o = Air, 0
+          Mj[k], Oj[k] = Air, 0
         end
-        M[i + 1][j + 1][k + 1] = m
-        O[i + 1][j + 1][k + 1] = o
       end
     end
   end
+  if MP.colCache then MP.colCache(false) end
   local region = Region3.new(V(x0, yb0 * RES, z0), V(x0 + N * RES, yb1 * RES, z0 + N * RES))
   T:WriteVoxels(region, RES, M, O)
   return N * N * NY
 end
 
+-- 沙漠地图（沙海 MapSands：没有海）：按 2048 格一大块、里面 8 × 8 个 256 格小块看；平地小块按矩形合并成尽量大的一次 FillBlock，
+--   有起伏的小块逐列写体素。
+-- 开服前只写两边主基地一带（Map.CORES，出生只在自己基地），写完就让人出生；其余全在后台一小份一小份写（每帧 4 毫秒左右），顺序：
+--   ① 插队：真人、机器人、车、飞机身边（±6 个小块，约 1500 格）还没写的，先写；② 据点一带（Map.HOTS）写全；
+--   ③ 全图的平地（起伏块先垫一层薄底，不是窟窿）；④ 剩下的起伏块，离据点近的先。
+-- 用户 11-24 晚：「目前游戏的优化没有效果 沙海地图还是加载不出来」——卡在「正在生成地图……%」：原来开服前要把全图平地都铺完
+--   （3 万多次 FillBlock、16 亿个体素，进度条涨 1% 要铺一千多次），Roblox 里地形引擎铺这些远比算高度慢；现在开服前只剩基地一带几百次
+-- 地底只填到这里（原来 −40：整张图平地填 13 层体素——用户 11-24「沙海加载时间太长」；弹坑最深 5.5 格（Config.Battle.crater.maxDepth），16 格厚的地壳够了）
+local DESERT_BASE = -4
+local BG_BUDGET = 0.004   -- 开服以后后台铺地形：每帧最多花几秒（见下面 terrainDesert 的后台那段）
+-- 后台写地形的「这一轮」（World.bake 换一个编号，正在跑的那一轮在下一次让帧时停下）：烘焙前先停掉开服时起的后台——
+--   不然它照自己的进度（它不知道烘焙写过哪些块）往烘好的山上垫底（模拟器 terrainbake ①：烘焙时后台还在跑，垫了 3002 块）
+World.bgGen, World.bgRunning = 0, false
+local BG_STOP = "__terrain_bg_stop__"
+local function terrainDesert(T, onProgress, G, bake)
+  local SR, TILE, CH = Map.SEA_R, 2048, 256
+  local NT = math.floor(2 * SR / TILE)   -- 一边几个大块
+  local PH = (Map.PLAIN or 12) - 8       -- 垫底那层的顶
+  local PLAY = Map.PLAY or SR
+  local diag = { fills = 0, vox = 0, fillT = 0, chunks = 0, chunkT = 0, bgMax = 0, bgFills = 0, bgPieces = 0 }
+  local t0 = os.clock()
+  local budget = 0.03   -- 让一帧：开服前 30 毫秒一让，后台 4 毫秒一让（开打以后服务器不卡）
+  local function pace(b)
+    if os.clock() - t0 > (b or budget) then task.wait() t0 = os.clock() end
+  end
+  -- 后台（开打以后）：一次只铺一小份、每份之后看一眼——用户 11-25「把抽搐bug弄完」：11-22 那条「加载地图的时候坦克飞机抽搐」又回来了，
+  --   这回是后台写地形：平地按矩形合并成一次 FillBlock，最大一次 2048 × 2048 × 16 格（一百万体素），Roblox 铺这么一块要几十上百毫秒，
+  --   「每帧 8 毫秒」拦不住单次调用——服务器停一下，车、飞机、人的同步跟着一顿；插队扫描每半秒把所有人身边 ±6 块的地貌一口气算完也是。
+  --   现在后台的平地切成 bgSide 见方一块块铺（量着每次的耗时自己调：超过 6 毫秒减半、不到 1.5 毫秒加倍，64～512 格），起伏块 16 × 16 列一份，
+  --   扫描算地貌也分着算；每份之后超了 4 毫秒就让一帧。测试台的 os.clock 是模拟时钟（同一步里不走），再按份数让（8 份一让）
+  local bg, bgSide, since = false, 256, 0
+  local myGen = nil   -- 后台这一轮的编号（World.bgGen 变了就停：见上面 BG_STOP）
+  local function alive()
+    if myGen and World.bgGen ~= myGen then error(BG_STOP, 0) end
+  end
+  -- 后台一帧写几份（bgK）：照服务器这一帧实际多长自己调。12-01 夜用户截图（没烘焙，Studio 里服务器 159 毫秒 / 帧、最慢 318，客户端 13 帧）：
+  --   那天把「8 份一让」改成了 24 份——脚本这边一份只要零点几毫秒，可是每写一份引擎都要重建那一片地形的网格、碰撞、再发给客户端，
+  --   这些不在脚本的计时里；一帧写 24 份，引擎一帧要花一百多毫秒收拾。现在量「让出去到下一帧回来」这一整帧多长：
+  --   超过 40 毫秒就少写（× 0.6），不到 22 毫秒慢慢加（+ 1），1～24 份。真人身边还有没写的（开着车等地面）不少于 3 份；
+  --   场上没有活人（都在机库 / 菜单）不少于 8 份；有人盖着加载画面等试驾的那一片：照旧 24 份（卡一点没关系，快写完要紧）
+  local bgK, bgMinK, bgRush = 6, 1, false
+  -- 客户端每帧多长（12-02：Studio 里服务器和客户端并行跑——12-01 截图服务器 159 毫秒一帧、客户端 13 帧，两边不同步；
+  --   客户端收到写好的地形还要建网格、碰撞，这份开销服务器量不到）：只在 Studio 里、后台写着的时候，客户端每秒报一次（Client/Perf.lua，
+  --   操作 cliMs）；最近 3 秒里最慢的那个客户端一帧超过 40 毫秒（不到 25 帧）也照「这一帧太长」少写，不过每帧至少还写 4 份
+  --   （真服务器上不看：一个卡的手机不该拖慢全服写地形）
+  local studio = false
+  pcall(function() studio = game:GetService("RunService"):IsStudio() end)
+  local function cliSlow()
+    if not studio or not G or not G.P then return nil end
+    local worst, t = nil, os.clock()
+    for _, Q in pairs(G.P) do
+      local ms = Q.cliMs
+      if type(ms) == "number" and t - (Q.cliMsT or -1e9) < 3 and (not worst or ms > worst) then worst = ms end
+    end
+    return worst
+  end
+  if G and G.ACT and not G.ACT.cliMs then
+    G.ACT.cliMs = function(P, ms)
+      if type(ms) ~= "number" or ms ~= ms then return end
+      P.cliMs, P.cliMsT = math.clamp(ms, 0, 2000), os.clock()
+    end
+  end
+  local function step(w)
+    since += (w or 1)   -- w：这一下算几份（reliefBg 一组 4 份）
+    -- 烘焙（Studio 编辑模式、没人在玩）：按 0.1 秒的预算让，不按份数（8 份一让的话一帧只写半块起伏地形，烘得慢一倍）
+    if os.clock() - t0 > budget or since >= (bake and 64 or (bgRush and 24 or math.max(bgK, bgMinK))) then
+      local w0 = os.clock()
+      task.wait()
+      if not bake then
+        local fr = os.clock() - w0
+        local cms = cliSlow()
+        if fr > 0.040 then bgK = math.max(1, math.floor(bgK * 0.6))
+        elseif cms and cms > 40 then bgK = math.max(math.min(bgK, 4), math.floor(bgK * 0.6))   -- 客户端卡（见上面 cliSlow）：少写，不低于 4 份（本来就不到 4 份的不动）
+        elseif fr < 0.022 and not (cms and cms > 30) then bgK = math.min(24, bgK + 1) end
+        diag.bgK, diag.bgFrame, diag.cliMs = bgK, fr, cms
+        if G then G.terrainBgK = bgK end
+      end
+      t0 = os.clock()
+      since = 0
+      alive()
+    end
+  end
+  -- Roblox 论坛（2025-02，Roblox 员工）：Terrain 的 SmoothVoxelsUpgraded 是没做完的功能，开着时 FillBlock 慢几千到几万倍，要关着——读得到就查一下
+  do
+    local okS, sv = pcall(function() return T.SmoothVoxelsUpgraded end)
+    if okS and sv == true then
+      warn("[地形] Workspace → Terrain 的 SmoothVoxelsUpgraded 开着：写地形会慢几千倍（地图生成卡住）。在 Studio 里选中 Terrain，属性里取消勾选再保存")
+      -- 12-02：只在输出窗口说一声看不到——屏幕上方那条地形提示也写出来（Client/Perf.lua）
+      pcall(function() workspace:SetAttribute("TerrainSVU", true) end)
+    end
+  end
+  local function fill(x0, z0, w, d, y, mat, ybOver)
+    -- 平的海（chunkKind 给 Water 的块；11-29 以前雪山冰岛岛外那一圈海用）：先铺一层玄武岩海底，上面灌 SEA_FLOOR 格海水
+    if mat == MAT.Water and not ybOver then
+      local SF = Map.SEA_FLOOR or 26
+      fill(x0, z0, w, d, y - SF, MAT.Basalt, y - SF - 4)
+      fill(x0, z0, w, d, y, MAT.Water, y - SF)
+      return
+    end
+    -- 作战区里地壳 16 格厚（弹坑挖不穿）；作战区外面那一圈只是远景，8 格（PLAY 正好落在 2048 的格线上，一个大块不会跨两边）
+    local inner = math.abs(x0 + w / 2) < PLAY and math.abs(z0 + d / 2) < PLAY
+    local yb = ybOver or math.max(math.min(DESERT_BASE, y - 8), y - (inner and 16 or 8))
+    while yb < y do   -- 一次 FillBlock 别超过四百万体素：按 60 格一层（2048 × 2048 × 60 格 ≈ 390 万）
+      local h = math.min(60, y - yb)
+      if not bg then
+        local c0 = os.clock()
+        T:FillBlock(CF(x0 + w / 2, yb + h / 2, z0 + d / 2), V(w, h, d), mat)
+        diag.fills += 1
+        diag.vox += (w / 4) * (h / 4) * (d / 4)
+        diag.fillT += os.clock() - c0
+        pace()
+      else   -- 后台：切成 bgSide 见方一块块铺
+        local xs = 0
+        while xs < w do
+          local ww = math.min(bgSide, w - xs)
+          local zs = 0
+          while zs < d do
+            local dd = math.min(bgSide, d - zs)
+            local c0 = os.clock()
+            T:FillBlock(CF(x0 + xs + ww / 2, yb + h / 2, z0 + zs + dd / 2), V(ww, h, dd), mat)
+            local dt = os.clock() - c0
+            diag.fills += 1
+            diag.bgFills += 1
+            diag.vox += (ww / 4) * (h / 4) * (dd / 4)
+            diag.fillT += dt
+            if dt > diag.bgMax then diag.bgMax = dt end
+            if dt > 0.006 and bgSide > 64 then bgSide //= 2 elseif dt < 0.0015 and bgSide < 512 then bgSide *= 2 end
+            diag.side = bgSide
+            zs += dd
+            step()
+          end
+          xs += ww
+        end
+      end
+      yb += h
+    end
+  end
+  local function relief(x0, z0, n)
+    local c0 = os.clock()
+    local v = writeChunk(T, x0, z0, n, nil, DESERT_BASE)
+    diag.chunks += 1
+    diag.chunkT += os.clock() - c0
+    return v
+  end
+  -- 后台的一个起伏小块（256 格见方）：分 16 份写（64 格见方、16 × 16 列），每份之后看一眼
+  local curK = nil   -- 后台正在写的那块（分 16 份写、中间让帧：写完之前不算写全，G.terrainAreaLeft）
+  local function reliefBg(x0, z0)
+    curK = x0 * 1048576 + z0
+    -- 12-02（用户「目前非常非常卡」）：按 128 格一组写——Roblox 地形内部一块是 32 体素（128 格）见方，
+    --   原来一份（64 格）一让，同一块分在四帧里写，引擎就重建四遍网格、碰撞，往客户端发四遍；现在同一块的四份在同一帧里写完再让
+    --   （脚本这边的活一样多；一帧写几份照旧按 bgK 量着调）
+    for qd = 0, 3 do
+      local bx, bz = x0 + (qd % 2) * 128, z0 + (qd // 2) * 128
+      for q = 0, 3 do
+        relief(bx + (q % 2) * 64, bz + (q // 2) * 64, 16)
+        diag.bgPieces += 1
+      end
+      step(4)
+    end
+    curK = nil
+  end
+  local function tileOf(x, z) return math.floor((x + SR) / TILE), math.floor((z + SR) / TILE) end
+  local function ckey(x0, z0) return x0 * 1048576 + z0 end
+  -- 到一组圈（核心区 / 据点）圈边多远
+  local function distTo(list, x, z)
+    local best = math.huge
+    for _, C in ipairs(list) do best = math.min(best, math.sqrt((x - C.x) ^ 2 + (z - C.z) ^ 2) - C.r) end
+    return best
+  end
+  local cores = Map.CORES or { Map.CORE or { x = 0, z = 0, r = 12000 } }
+  local hots = Map.HOTS or cores
+
+  -- 一个大块的平地：8 × 8 小块分类，同一级、同材质的平地小块贪心合并成矩形一次 FillBlock；起伏小块（没写过的）先垫一层薄底、交出去
+  local tileDone, reliefDone, kindOf = {}, {}, {}
+  -- "none"：这块不写体素（阿哈加尔：体素只写坦克战场那一块，外面是客户端的地形网格 Client/HoggarFar.lua）——不铺、不垫底、不排进后台
+  local NONE = { none = true }
+  local function kindAt(x0, z0)   -- Map.chunkKind 要在块里打 81 个点：算过的记下来（插队扫描每半秒要看几百块）
+    local k = ckey(x0, z0)
+    local v = kindOf[k]
+    if v == nil then
+      local kind, L, M = Map.chunkKind(x0, z0)
+      v = (kind == "flat") and { L, M } or ((kind == "none") and NONE or false)
+      kindOf[k] = v
+    end
+    return v
+  end
+  -- 起伏小块写全之前垫的那层薄底（后台写到它之前这里不是个窟窿：车、人不会掉下去，天上看不到洞）：原来一律在平地往下 8 格铺沙——
+  --   雪山图的「沙」染成了黑沙滩的深灰，没写到的一块块成了深灰的大坑，车、树、靶车悬在半空（用户 11-28 晚截图「雪山图这一块一直加载不」）。
+  --   图上开了 Map.UNDERLAY_FOLLOW（雪山）：按这一块 3 × 3 个点里最低的地面往下 3 格铺、用这一块中间的地面材质（雪），
+  --   后台写全之前看着是一块略低一点的雪地，写的时候整块盖掉
+  local underTop = {}   -- [ckey] = 垫底那层的顶：这块起伏写全之前看得见的地面（G.terrainSeenH）
+  local function underlay(x0, z0)
+    alive()
+    local yTop, mat = PH, MAT.Sand
+    if Map.UNDERLAY_FOLLOW then
+      local hf = Map.voxelHeight or Map.height
+      local lo = math.huge
+      for i = 0, 2 do
+        for k = 0, 2 do
+          local h = hf(x0 + 16 + i * 112, z0 + 16 + k * 112)
+          if h < lo then lo = h end
+        end
+      end
+      if lo > 2 and lo < 1e6 then
+        yTop = math.floor((lo - 3) / 4) * 4
+        mat = Map.material(x0 + CH / 2, z0 + CH / 2, lo, 0)
+        if mat == MAT.Water or mat == MAT.Air then mat = Map.UNDER_MAT or MAT.Sand end
+      end
+    end
+    T:FillBlock(CF(x0 + CH / 2, yTop - 2, z0 + CH / 2), V(CH, 4, CH), mat)
+    underTop[ckey(x0, z0)] = yTop
+  end
+  -- 看得见的地面（用户 11-28 夜「目前飞机开一会就自动爆炸显示被ground击杀」）：后台还没写全的起伏块，真的山还没出来——只垫了底的
+  --   看得见的是垫的那层顶；整个大块还没铺的什么都没有（按海面算）；写全了的、平地照 Map.height（返回 nil）。
+  --   原来飞机按地图的高度函数判撞地，飞进没写到的山里（看着是一片低低的雪地、或者什么都没有）就炸了、显示被 ground 击杀。
+  --   Air.lua 判撞地按这个（客户端 Fly.lua 地形还在写时也先打一条射线看那里真有没有地形）；烘焙过的地形开服就全了，不走这里
+  if G then
+    G.terrainSeenH = function(x, z)
+      local x0, z0 = math.floor(x / CH) * CH, math.floor(z / CH) * CH
+      local k = ckey(x0, z0)
+      if reliefDone[k] then return nil end
+      local ix, iz = tileOf(x0 + 1, z0 + 1)
+      if ix < 0 or iz < 0 or ix >= NT or iz >= NT then return nil end   -- 地形外面（远处的平地、山）：照旧
+      if not tileDone[ix * 4096 + iz] then return -2 end
+      if kindOf[k] then return nil end   -- 平地：铺大块的时候就铺好了
+      return underTop[k] or -2
+    end
+  end
+  -- 试驾出车前先把那一片写出来（用户 11-28 夜「然后我能不能提前把训练场的地图加载好再进入啊」「因为我在图内 你不给我加载好 看起来太别扭了」）：
+  --   Tech.lua 出车前把要看的几片（出生点一带、往靶车那一线 / 跑道、空中靶区）交给 G.terrainWant——后台马上扫一次、排在最前面
+  --   （按离出生点多远排，同真人身边那一套），这期间每帧多给一点；G.terrainAreaLeft 说这几片还剩几块没写，写完了才把人放进去
+  local forced, forceScan = {}, false   -- forced[token] = { pts = { { p = 位置, rad = 半径（块） }, ... }, ref = 按离哪儿多远排, till = 截止（os.clock） }
+  local function areaChunks(pts, f)
+    for _, w in ipairs(pts) do
+      local cx0, cz0 = math.floor(w.p.X / CH), math.floor(w.p.Z / CH)
+      local rad = w.rad or 6
+      local r2 = (rad + 0.5) ^ 2
+      for dx = -rad, rad do
+        for dz = -rad, rad do
+          if dx * dx + dz * dz <= r2 then   -- 一圈，不是方的（方的四个角多三成）
+            local x0, z0 = (cx0 + dx) * CH, (cz0 + dz) * CH
+            if math.abs(x0 + CH / 2) < SR and math.abs(z0 + CH / 2) < SR then f(x0, z0) end
+          end
+        end
+      end
+    end
+  end
+  if G then
+    G.terrainAreaLeft = function(pts)
+      local left, all, got = 0, 0, {}
+      areaChunks(pts, function(x0, z0)
+        local k = ckey(x0, z0)
+        if got[k] then return end
+        got[k] = true
+        all += 1
+        if reliefDone[k] then
+          if k == curK then left += 1 end   -- 正写着（分 16 份写，中间让帧）
+          return
+        end
+        local ix, iz = tileOf(x0 + 1, z0 + 1)
+        if not tileDone[ix * 4096 + iz] then left += 1 return end
+        if kindOf[k] then return end   -- 平地：铺大块时就铺好了
+        left += 1   -- 起伏块：只垫了底
+      end)
+      return left, all
+    end
+    local nTok = 0
+    G.terrainWant = function(pts, ref, secs)
+      nTok += 1
+      forced[nTok] = { pts = pts, ref = ref or (pts[1] and pts[1].p), till = os.clock() + (secs or 30) }
+      forceScan = true
+      return nTok
+    end
+    G.terrainUnwant = function(tok) if tok then forced[tok] = nil end end
+  end
+  local function tileFlat(ix, iz, onRelief)
+    local tk = ix * 4096 + iz
+    if tileDone[tk] then return false end
+    tileDone[tk] = true
+    local tx, tz = -SR + ix * TILE, -SR + iz * TILE
+    local K = table.create(64)
+    for i = 0, 7 do
+      for k = 0, 7 do
+        K[i * 8 + k + 1] = kindAt(tx + i * CH, tz + k * CH)
+        if bg and k % 2 == 1 then step() end   -- 后台：一块要打 81 个点，64 块一口气算完要几十毫秒（服务器顿一下）
+      end
+    end
+    local used = {}
+    local function same(i, k, e)
+      local f = K[i * 8 + k + 1]
+      return f and f ~= NONE and not used[i * 8 + k] and f[1] == e[1] and f[2] == e[2]
+    end
+    for k = 0, 7 do
+      for i = 0, 7 do
+        local e = K[i * 8 + k + 1]
+        if e == NONE then
+          used[i * 8 + k] = true
+        elseif e and not used[i * 8 + k] then
+          local i1 = i
+          while i1 < 7 and same(i1 + 1, k, e) do i1 += 1 end
+          local k1, grow = k, true
+          while grow and k1 < 7 do
+            for ii = i, i1 do
+              if not same(ii, k1 + 1, e) then grow = false break end
+            end
+            if grow then k1 += 1 end
+          end
+          for ii = i, i1 do for kk = k, k1 do used[ii * 8 + kk] = true end end
+          fill(tx + i * CH, tz + k * CH, (i1 - i + 1) * CH, (k1 - k + 1) * CH, e[1], e[2])
+        elseif not e then
+          local x0, z0 = tx + i * CH, tz + k * CH
+          -- onRelief 返回 true：这块马上就写全，不用垫；否则先垫一层薄底——后台写到它之前这里不是个窟窿（车、人不会掉下去，天上看不到洞）
+          if not reliefDone[ckey(x0, z0)] and not (onRelief and onRelief(x0, z0)) and not bake then   -- 烘焙：整张图一口气写全，不用垫
+            underlay(x0, z0)
+            diag.fills += 1
+            if bg then step() else pace() end
+          end
+        end
+      end
+    end
+    return true
+  end
+
+  -- ① 开服前：两边基地一带（核心圈碰到的大块铺平地，圈里的起伏块写全）
+  local coreTiles, coreSet, coreRelief = {}, {}, {}
+  for _, C in ipairs(cores) do
+    local a0, b0 = tileOf(C.x - C.r - CH, C.z - C.r - CH)
+    local a1, b1 = tileOf(C.x + C.r + CH, C.z + C.r + CH)
+    for ix = math.max(0, a0), math.min(NT - 1, a1) do
+      for iz = math.max(0, b0), math.min(NT - 1, b1) do
+        local tk = ix * 4096 + iz
+        if not coreSet[tk] then
+          coreSet[tk] = true
+          table.insert(coreTiles, { ix, iz })
+        end
+      end
+    end
+  end
+  local laterRelief = {}   -- 核心大块里、圈外面的起伏块：交给后台
+  local nPre = #coreTiles
+  local doneUnits = 0
+  for _, t in ipairs(coreTiles) do
+    tileFlat(t[1], t[2], function(x0, z0)
+      if distTo(cores, x0 + CH / 2, z0 + CH / 2) <= CH then
+        table.insert(coreRelief, { x0, z0 })
+        return true
+      end
+      table.insert(laterRelief, { x0, z0 })
+      return false
+    end)
+    doneUnits += 1
+    if onProgress then onProgress(0.3 * doneUnits / math.max(1, nPre)) end
+    pace(0.03)
+  end
+  table.sort(coreRelief, function(a, b) return distTo(cores, a[1], a[2]) < distTo(cores, b[1], b[2]) end)
+  local total = 0
+  for n, c in ipairs(coreRelief) do
+    reliefDone[ckey(c[1], c[2])] = true
+    total += relief(c[1], c[2])
+    if onProgress then onProgress(0.3 + 0.7 * n / #coreRelief) end
+    if n % 2 == 0 then task.wait() t0 = os.clock() else pace(0.03) end   -- 也按块数让：测试台里 os.clock 是模拟时钟，同一步里不走
+  end
+  print(string.format("[地形] 开服前写了基地一带：%d 次 FillBlock（%.2f 亿体素，共 %.1f 秒，平均每次 %.1f 毫秒）、%d 块起伏（共 %.1f 秒，平均每块 %.0f 毫秒）",
+    diag.fills, diag.vox / 1e8, diag.fillT, diag.fills > 0 and diag.fillT * 1000 / diag.fills or 0, diag.chunks, diag.chunkT, diag.chunks > 0 and diag.chunkT * 1000 / diag.chunks or 0))
+  if diag.fills > 20 and diag.fillT * 1000 / diag.fills > 40 then
+    warn("[地形] Roblox 写地形特别慢（每次 FillBlock 平均 " .. math.floor(diag.fillT * 1000 / diag.fills) .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性"
+      .. "，SmoothVoxelsUpgraded 要是勾着，取消勾（Roblox 说这是没做完的功能，开着地形操作慢几千倍）")
+  end
+  -- 起伏块也看（12-02：沙漠图整片都是起伏块、一次 FillBlock 都没有，上面那条从来不会触发）：开服前写的起伏块平均一块超过 1.5 秒
+  --   （256 格见方的一块平常几十毫秒）——多半是 SmoothVoxelsUpgraded 开着：屏幕上方那条地形提示写出来怎么改（Client/Perf.lua）
+  if not bake and diag.chunks >= 4 and diag.chunkT * 1000 / diag.chunks > 1500 then
+    local ms = math.floor(diag.chunkT * 1000 / diag.chunks)
+    warn("[地形] Roblox 写地形特别慢（开服前的起伏块平均每块 " .. ms .. " 毫秒）：在 Studio 里看一下 Workspace → Terrain 的属性，SmoothVoxelsUpgraded 要是勾着，取消勾、保存")
+    pcall(function() workspace:SetAttribute("TerrainSlowMs", ms) end)
+  end
+  if G then G.terrainDiag = diag end
+
+  -- 后台：剩下的大块、起伏块
+  local tilesLeft, reliefQ = {}, {}
+  for ix = 0, NT - 1 do
+    for iz = 0, NT - 1 do
+      if not tileDone[ix * 4096 + iz] then
+        local cx, cz = -SR + (ix + 0.5) * TILE, -SR + (iz + 0.5) * TILE
+        table.insert(tilesLeft, { ix, iz, distTo(hots, cx, cz) })
+      end
+    end
+  end
+  table.sort(tilesLeft, function(a, b) return a[3] < b[3] end)
+  local function queueRelief(x0, z0)
+    if not reliefDone[ckey(x0, z0)] then table.insert(reliefQ, { x0, z0, distTo(hots, x0 + CH / 2, z0 + CH / 2) }) end
+  end
+  for _, c in ipairs(laterRelief) do queueRelief(c[1], c[2]) end
+  if G then G.terrainRest, G.terrainTilesLeft = #tilesLeft + #reliefQ, #tilesLeft end
+  local function bgLoop()
+    if not bake then
+      myGen = World.bgGen
+      World.bgRunning = true
+    end
+    local Players = game:GetService("Players")
+    -- 客户端看这个：地形还在后台写（Fly.lua 判撞地先看那里真有没有地形）；写完去掉
+    if not bake then pcall(function() workspace:SetAttribute("TerrainBusy", true) end) end
+    -- 后台每帧最多 4 毫秒（B：原来 8——用户 11-25「然后现在特别卡」「坦克一直在抽搐」：开服后十几分钟一直在铺远处的平地，
+    --   Studio 里点「开始」时服务器和客户端在同一台电脑上，服务器每帧花 8 毫秒铺地形，客户端跟着掉帧）；铺得慢一点，近处的照样插队先铺
+    --   D：后台的平地切成 bgSide 见方一块块铺、起伏块分 16 份写（fill / reliefBg），单次调用也不会让服务器停一下
+    budget = bake and 0.1 or BG_BUDGET   -- 烘焙（Studio 编辑模式里一次写全）：每 0.1 秒让一帧，Studio 不会卡死
+    bg = true
+    local bgT0, bgSay = os.clock(), os.clock() + (bake and 5 or 30)
+    local pctT = 0   -- 进度（workspace 属性 TerrainPct，客户端屏幕上方那一行用：Client/Perf.lua）每秒写一次
+    local urgentTiles, urgentRelief = {}, {}
+    local seen = {}
+    -- 这一点身边 ±6 个小块：还没铺的大块、还没写的起伏块排进插队。pri 0：真人（和他开的车、试驾的靶子）——先写；
+    --   pri 1：电脑开的车、机器人（开车按 Map.height 算，不用看画面）——真人身边的都写完了再写。用户 11-28 晚截图「雪山图这一块一直加载不」：
+    --   原来真人和十几辆电脑车身边的块混在一起按离各自多远排，真人身边那几块要跟两千多块抢
+    local function want(p, pri, rad)
+      pri, rad = pri or 0, rad or 6
+      local cx0, cz0 = math.floor(p.X / CH), math.floor(p.Z / CH)
+      local here = ckey(cx0, cz0) * 2 + pri
+      if seen[here] then return end   -- 好几个人挤在同一块：看一次就够
+      seen[here] = true
+      for dx = -rad, rad do
+        for dz = -rad, rad do
+          local x0, z0 = (cx0 + dx) * CH, (cz0 + dz) * CH
+          if math.abs(x0 + CH / 2) < SR and math.abs(z0 + CH / 2) < SR then
+            local ix, iz = tileOf(x0 + 1, z0 + 1)
+            local sc0 = dx * dx + dz * dz + pri * 1000
+            if not tileDone[ix * 4096 + iz] then
+              local ut = urgentTiles[ix * 4096 + iz]
+              if not ut then urgentTiles[ix * 4096 + iz] = { ix, iz, sc0 } elseif sc0 < ut[3] then ut[3] = sc0 end
+            end
+            local k = ckey(x0, z0)
+            if kindOf[k] == nil then step() end   -- 这块的地貌还没算过（要打 81 个点）：算之前看一眼预算，扫描不再一口气算几千个点
+            if not reliefDone[k] and kindAt(x0, z0) == false then
+              local sc = dx * dx + dz * dz + pri * 1000
+              local u = urgentRelief[k]
+              if not u then urgentRelief[k] = { x0, z0, sc } elseif sc < u[3] then u[3] = sc end
+            end
+          end
+        end
+      end
+    end
+    -- 每帧给后台多少：真人身边还有没写的块——8 毫秒（先把他身边写出来）；一个真人都没在场上（都在机库、主菜单）——12 毫秒（趁没人在打多写点）；
+    --   别的时候照旧 4 毫秒（开打以后服务器不卡）
+    local function setBudget()
+      if bake then return end
+      local mine = false
+      for _, c in pairs(urgentRelief) do if c[3] < 1000 then mine = true break end end
+      local anyAlive = false
+      for _, Q in pairs(G and G.P or {}) do if Q.alive then anyAlive = true break end end
+      -- 有人在等试驾出车（G.terrainWant，盖着加载画面）：15 毫秒——几秒写完他要看的那一片，比慢慢写、人进去以后看着山一块块长出来强
+      -- 12-02（用户「目前非常非常卡」）：一个真人都没在场上（都在机库、菜单）时 12 → 25 毫秒、至少 12 份：趁着还没进战场多写，进去以后剩得少
+      budget = (next(forced) ~= nil and 0.015) or (mine and 0.008) or ((not anyAlive) and 0.025) or BG_BUDGET
+      bgRush = next(forced) ~= nil
+      bgMinK = (mine and 3) or ((not anyAlive) and 12) or 1
+      if G then G.terrainBudget, G.terrainMinePending = budget, mine end
+    end
+    -- 试驾出车前要写的那几片（G.terrainWant）：按离出生点多远排（真人身边那一套：离得近的先写），不看 seen（跟真人身边的不是一回事）
+    local function wantForced(F)
+      local ref = F.ref
+      local rx, rz = ref.X / CH - 0.5, ref.Z / CH - 0.5
+      areaChunks(F.pts, function(x0, z0)
+        local sc0 = (x0 / CH - rx) ^ 2 + (z0 / CH - rz) ^ 2
+        local ix, iz = tileOf(x0 + 1, z0 + 1)
+        if not tileDone[ix * 4096 + iz] then
+          local ut = urgentTiles[ix * 4096 + iz]
+          if not ut then urgentTiles[ix * 4096 + iz] = { ix, iz, sc0 } elseif sc0 < ut[3] then ut[3] = sc0 end
+        end
+        local k = ckey(x0, z0)
+        if kindOf[k] == nil then step() end
+        if not reliefDone[k] and kindAt(x0, z0) == false then
+          local u = urgentRelief[k]
+          if not u then urgentRelief[k] = { x0, z0, sc0 } elseif sc0 < u[3] then u[3] = sc0 end
+        end
+      end)
+    end
+    local function scan()
+      table.clear(seen)
+      local tNow = os.clock()
+      for tok, F in pairs(forced) do
+        if tNow > F.till then forced[tok] = nil else wantForced(F) end
+      end
+      -- 真人（和他开的车、试驾的靶子）先扫、先定预算：身边 ±6 块（一千五百格）。原来十几辆电脑车也一样 ±6 块、按实体的顺序扫——
+      --   头一回扫到一块要打 81 个点定地貌，十辆车两千来块，扫完才轮到真人
+      for _, pl in ipairs(Players:GetPlayers()) do
+        local ch = pl.Character
+        local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+        if hrp then
+          -- 12-01 夜：开着飞机在高处的不插队——他脚下看到的是远处地形（零件 / 光滑网格），飞机撞地也不靠体素；
+          --   原来喷气机飞到哪、哪里 ±6 块（一千五百格见方）就排到最前面写，一秒换一片，服务器一直按「真人等着」的档写、一直卡
+          local p = hrp.CFrame.Position
+          local Q = G and G.P and G.P[pl]
+          local e = Q and Q.vehicle
+          local high = false
+          if e and e.air then
+            local okH, h = pcall(Map.height, p.X, p.Z)
+            high = okH and type(h) == "number" and p.Y > h + 400
+          end
+          if not high then want(p, 0) end
+        end
+      end
+      local others = {}
+      for _, e in ipairs(G and G.ents or {}) do   -- 机器人、车、飞机（飞得高的不管：底下没铺好看着是远景，不会掉下去）
+        if e.alive and e.root and e.root.Parent then
+          local p = e.root.CFrame.Position
+          if not e.air or p.Y < (Map.PLAIN or 12) + 600 then
+            -- 试驾的靶机满天飞（用户 11-28 夜：真人飞机脚下的山一直排不上——靶机不停地把新的大块排进插队）：天上的靶子排在真人后面
+            if (e.driver ~= nil and e.driver.pl ~= nil) or e.testDrive == true or (e.testDummy == true and not e.air) then want(p, 0)
+            else others[#others + 1] = p end
+          end
+        end
+      end
+      setBudget()
+      -- 电脑开的车、机器人：身边 ±3 块（开车按 Map.height 算、不用看画面；炮弹打到它们附近的地面要有地形）
+      for _, p in ipairs(others) do want(p, 1, 3) end
+      setBudget()
+    end
+    -- 真人开的飞机正在这块里、而且比这块真的地面还低（飞进了还没写出来的山——看着是垫底的雪地，World.lua G.terrainSeenH /
+    --   Air.lua 按看得见的判、不炸）：这块先不写，等它飞走（不然山一下子长出来把飞机埋在里面，照样炸。用户 11-28 夜「飞机开一会就自动爆炸」）
+    local function airInside(x0, z0)
+      if not G then return false end
+      for _, e in ipairs(G.ents or {}) do
+        if e.air and e.alive and e.driver ~= nil and e.driver.pl ~= nil and e.root and e.root.Parent then
+          local p = e.root.CFrame.Position
+          if p.X > x0 - 96 and p.X < x0 + CH + 96 and p.Z > z0 - 96 and p.Z < z0 + CH + 96 then
+            local okH, h = pcall(Map.height, p.X, p.Z)
+            if okH and type(h) == "number" and p.Y < h + 40 then return true end
+          end
+        end
+      end
+      return false
+    end
+    local function urgentStep()
+      -- 插队的大块、起伏块一起按「离真人多近」排（原来先把插队的大块一个个铺完才轮到起伏块：靶机、电脑车身边不停冒出新的大块，
+      --   真人脚下的起伏块一直排不上）
+      local tBest, tk = nil, nil
+      for k, t in pairs(urgentTiles) do
+        if tileDone[k] then urgentTiles[k] = nil
+        elseif not tBest or (t[3] or 0) < (tBest[3] or 0) then tBest, tk = t, k end
+      end
+      local best, bk = nil, nil
+      for k, c in pairs(urgentRelief) do
+        if reliefDone[k] then urgentRelief[k] = nil
+        elseif (not best or c[3] < best[3]) and not airInside(c[1], c[2]) then best, bk = c, k end
+      end
+      if tBest and (not best or (tBest[3] or 0) <= best[3]) then
+        urgentTiles[tk] = nil
+        if tileFlat(tBest[1], tBest[2], queueRelief) then return true end
+      end
+      if best then
+        urgentRelief[bk] = nil
+        reliefDone[bk] = true
+        reliefBg(best[1], best[2])
+        return true
+      end
+      return false
+    end
+    local scanAt, ti, ri, sorted = 0, 1, 1, false
+    -- 据点一带的起伏块：铺大块时排进来、一块一块写（原来在铺大块那一下里一口气写全——一个大块里几十块、一块六十多毫秒，
+    --   按每帧 4 毫秒要十几秒，这期间不看真人在哪：用户 11-28 晚截图「雪山图这一块一直加载不」，真人身边那块一直排不上）
+    local hotQ, hi = {}, 1
+    while true do
+      alive()
+      if os.clock() >= scanAt or forceScan then
+        forceScan = false
+        scanAt = os.clock() + 0.5
+        local okS, errS = pcall(scan)   -- 扫描出错（某个实体的零件刚被删之类）不能把整个后台写地形停掉
+        if not okS then warn("[地形] 插队扫描出错：" .. tostring(errS)) end
+      end
+      if not urgentStep() then
+        if hi <= #hotQ then
+          local c = hotQ[hi]
+          hi += 1
+          local k = ckey(c[1], c[2])
+          if not reliefDone[k] then
+            if airInside(c[1], c[2]) then
+              table.insert(hotQ, c)   -- 飞机正在这块的山里：排到后面，等它飞走
+              task.wait(0.05)   -- 一次只看一眼（直升机悬停在里面时别空转、别把队排长）
+              t0, since = os.clock(), 0
+            else
+              reliefDone[k] = true
+              reliefBg(c[1], c[2])
+            end
+          end
+        elseif ti <= #tilesLeft then
+          -- ②③ 大块：据点一带的先（tilesLeft 按离据点的距离排好了）；据点圈里的起伏块跟着写全
+          local t = tilesLeft[ti]
+          ti += 1
+          local hot = t[3] <= TILE
+          local did = tileFlat(t[1], t[2], function(x0, z0)
+            if hot and distTo(hots, x0 + CH / 2, z0 + CH / 2) <= 0 then
+              table.insert(hotQ, { x0, z0 })   -- 先垫底，紧接着一块一块写（上面 hotQ）
+              return false
+            end
+            queueRelief(x0, z0)
+            return false
+          end)
+          if did then   -- 插队时已经铺过的大块：不白等一帧
+            task.wait()
+            t0 = os.clock()
+          end
+        else
+          -- ④ 剩下的起伏块：离据点近的先
+          if not sorted then
+            sorted = true
+            table.sort(reliefQ, function(a, b) return a[3] < b[3] end)
+          end
+          local c = reliefQ[ri]
+          if not c then break end
+          ri += 1
+          local k = ckey(c[1], c[2])
+          if not reliefDone[k] then
+            if airInside(c[1], c[2]) then
+              table.insert(reliefQ, c)   -- 飞机正在这块的山里：排到最后，等它飞走
+              task.wait(0.05)   -- 一次只看一眼（直升机悬停在里面时别空转、别把队排长）
+              t0, since = os.clock(), 0
+            else
+              reliefDone[k] = true
+              reliefBg(c[1], c[2])
+            end
+          end
+        end
+      end
+      if G then
+        G.terrainRest = math.max(0, #tilesLeft - ti + 1) + math.max(0, #reliefQ - ri + 1) + math.max(0, #hotQ - hi + 1)
+        G.terrainTilesLeft = math.max(0, #tilesLeft - ti + 1)   -- 还没铺的大块（只减不增；terrainRest 里的起伏块是铺大块时才排进来的）
+      end
+      if not bake and os.clock() >= pctT then
+        pctT = os.clock() + 1
+        local doneN = (ti - 1) + (ri - 1) + (hi - 1)
+        local rest = (G and G.terrainRest) or 0
+        pcall(function() workspace:SetAttribute("TerrainPct", math.floor(100 * doneN / math.max(1, doneN + rest))) end)
+        pcall(function() workspace:SetAttribute("TerrainBgK", bgK) end)   -- 性能面板看：后台一帧写几份（客户端、服务器卡了会降）
+      end
+      if os.clock() >= bgSay then   -- 每 30 秒说一声还剩多少（卡不卡、是不是在铺地形，对照 Output 就知道）；烘焙时 5 秒一次、带百分比
+        bgSay = os.clock() + (bake and 5 or 30)
+        if bake then
+          local doneN = (ti - 1) + (ri - 1) + (hi - 1)
+          local all = #tilesLeft + #reliefQ + #hotQ
+          print(string.format("[烘焙地形] %d%%（已经 %.0f 秒）", math.floor(100 * doneN / math.max(1, all)), os.clock() - bgT0))
+          if onProgress then onProgress(doneN / math.max(1, all)) end
+        else
+          print(string.format("[地形] 后台还在铺远处：剩 %d 项（已经 %.0f 秒，一共 %d 次 FillBlock）", G and G.terrainRest or -1, os.clock() - bgT0, diag.fills))
+        end
+      end
+    end
+    if G then G.terrainRest = 0 end
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
+    print(string.format("[地形] 后台写完：一共 %d 次 FillBlock（%.2f 亿体素）、%d 块起伏（后台用了 %.0f 秒）；后台单次 FillBlock 最长 %.1f 毫秒，小块边长最后 %d 格",
+      diag.fills, diag.vox / 1e8, diag.chunks, os.clock() - bgT0, diag.bgMax * 1000, bgSide))
+  end
+  if bake then
+    bgLoop()
+  else
+    task.spawn(function()
+      local okB, errB = pcall(bgLoop)
+      World.bgRunning = false
+      if not okB then
+        pcall(function() workspace:SetAttribute("TerrainBusy", nil) workspace:SetAttribute("TerrainPct", nil) workspace:SetAttribute("TerrainBgK", nil) end)
+        if errB == BG_STOP then print("[地形] 后台写地形停了（要烘焙）")
+        else warn("[地形] 后台写地形出错停了：" .. tostring(errB)) end
+      end
+    end)
+  end
+  return total, #coreRelief + #reliefQ
+end
+
 -- 整个地形：海底沙、海水（分块 FillBlock），再按块写岛（每块之间让出一帧）；返回写了多少体素
-function World.terrain(onProgress)
+-- 烘焙好的地形（World.bake，用户 11-28 夜「然后卡顿问题你给他想办法解决」）：在 Studio 编辑模式里把整张图的地形一次写全、跟地点文件一起存下来，
+--   Terrain 的属性 Baked = 「图 | 地形版本」（Map.TERRAIN_VER，地形的算法一改就换版本号）。开服对得上：不再写地形——
+--   原来雪山图开服前只写两边基地一带，其余四千七百多块起伏地块开服以后在后台写十几二十分钟：服务器一直占着、客户端一直在重建地形网格，
+--   没写到的地方是一块块垫底的平地（截图「雪山图这一块一直加载不 这个图非常卡顿」）。对不上（烘的是别的图、旧版本）：清掉，照旧开服现写
+local function bakeKey() return tostring(Map.id) .. "|" .. tostring(Map.TERRAIN_VER) end
+function World.terrain(onProgress, G, bake)
   local T = workspace.Terrain
-  local R, D = Map.R, Map.SEA_DEPTH
+  local baked = nil
+  pcall(function() baked = T:GetAttribute("Baked") end)
+  if not bake and Map.TERRAIN_VER and baked == bakeKey() then
+    print("[地形] 地点文件里已经烘焙好了这张图的地形（" .. baked .. "）：开服不再写")
+    if G then G.terrainRest, G.terrainTilesLeft, G.terrainBaked = 0, 0, true end
+    pcall(function() workspace:SetAttribute("TerrainBusy", nil) end)
+    if onProgress then onProgress(1) end
+    return 0, 0
+  end
+  if baked ~= nil or bake then
+    if baked ~= nil and not bake then
+      warn("[地形] 地点文件里烘焙的地形是「" .. tostring(baked) .. "」，跟这一局的图（" .. bakeKey() .. "）对不上：清掉，开服现写（卡十几分钟）。"
+        .. "要重新烘焙：停止游戏，在 Studio 的命令栏里跑 require(game.ServerScriptService.Main.TerrainBake)() ，跑完存档")
+    end
+    T:Clear()
+    pcall(function() T:SetAttribute("Baked", nil) end)
+  end
   pcall(function()
-    T.WaterColor = RGB(30, 112, 136)
+    T.WaterColor = Map.WATER_COLOR or RGB(30, 112, 136)   -- 雪山：冷水的深灰蓝
     T.WaterTransparency = 0.5
     T.WaterReflectance = 0.5
     T.WaterWaveSize = 0.15
     T.WaterWaveSpeed = 8
-    T.Decoration = true   -- 地形草（Grass 材质上会动的草叶；Map.material 让大片草地用 Grass）
-    -- 草叶长度（默认 0.7 约两格高）：0.3（约一格高）——长了小兵的腿、车轮、沙袋下半截都埋在草里，看着像半截身子在地下
-    --   （用户 11-18：现在所有单位都是半截身子在地下的——上午调到 0.55 就是这样；草多用 Roblox 自带的那种，是铺得更满，不是更高）
-    T.GrassLength = 0.3
+    -- 地形草叶：Roblox 不许脚本改 GrassLength、Decoration（文档写着 Not Scriptable，一改就报错，被 pcall 吞了；以前调过的 0.55 / 0.45 / 0.28 / 0.22、
+    --   关 Decoration 都没生效）。用户 11-21 嫌草叶盖住车：writeChunk 改写 LeafyGrass（不长草叶）；用户 11-24 又要回来（发了截图）：
+    --   海岛图（Map.GRASS）照写 Grass，开关、草长写在地点文件的 Terrain 上（tools/build.luau：Decoration 开、GrassLength 1）
   end)
-  for m, c in pairs(TERRAIN_COLORS) do pcall(function() T:SetMaterialColor(MAT[m], c) end) end
-  local TILE = 2048
-  for x = -R, R - TILE, TILE do
-    for z = -R, R - TILE, TILE do
-      T:FillBlock(CF(x + TILE / 2, -D - 2, z + TILE / 2), V(TILE, 4, TILE), MAT.Sand)
-      -- 海水按 60 格一层灌（海加深到 110 格后一块 2048 见方要七百多万体素：分层每次不到四百万，免得一次填太大）
-      local y1 = 0
-      while y1 > -D do
-        local h = math.min(60, y1 + D)
-        T:FillBlock(CF(x + TILE / 2, y1 - h / 2, z + TILE / 2), V(TILE, h, TILE), MAT.Water)
-        y1 -= h
-      end
-    end
-    task.wait()
-  end
-  -- 远海（用户 11-18：要一望无际的海，不要这种割裂感——原来 ±R 以外是客户端跟着镜头铺的一圈不透明平面，颜色、反光和地形水面不一样，
-  --   从天上看海面中间一道分界线）：±R 到 ±SEA_R 也灌成地形海水，水面和近海一模一样；只灌 24 格深，底下铺一层玄武岩，
-  --   玄武岩染成深海的颜色（地图别处不用玄武岩），透过水看着和 110 格深的海一样暗。再往外才是客户端的平面（Scenery.lua），已经在雾里了
-  local SR = Map.SEA_R or R
-  if SR > R then
-    pcall(function() T:SetMaterialColor(MAT.Basalt, RGB(18, 58, 70)) end)
-    local FD = 24
-    for x = -SR, SR - TILE, TILE do
-      for z = -SR, SR - TILE, TILE do
-        if not (x >= -R and x < R and z >= -R and z < R) then
-          T:FillBlock(CF(x + TILE / 2, -FD - 2, z + TILE / 2), V(TILE, 4, TILE), MAT.Basalt)
-          T:FillBlock(CF(x + TILE / 2, -FD / 2, z + TILE / 2), V(TILE, FD, TILE), MAT.Water)
+  for m, c in pairs(Map.COLORS or TERRAIN_COLORS) do pcall(function() T:SetMaterialColor(MAT[m], c) end) end
+  -- 先量网格器（见上面 calibrate）：量出来的对照表写地图时用
+  do
+    local calMats = Map.GRASS and { MAT.Grass, MAT.LeafyGrass, MAT.Sand } or { MAT.LeafyGrass, MAT.Sand }   -- 长草叶的图草地写 Grass：也量它
+    local okC, res = calibrate(T, calMats)
+    if okC then
+      CAL = res
+      local parts = {}
+      for _, name in ipairs({ "Grass", "LeafyGrass", "Sand" }) do
+        local t = res[name]
+        if t then
+          local bits = {}
+          for a = 1, #t.o do table.insert(bits, string.format("%g:%.2f", t.o[a], t.s[a])) end
+          table.insert(parts, name .. "=" .. table.concat(bits, ","))
         end
       end
-      task.wait()
+      local str = table.concat(parts, ";")
+      pcall(function() T:SetAttribute("SurfCal", str) end)
+      print("[地形] 网格器校准：占有率 → 地面在体素里几成高（" .. str .. "）")
+    else
+      CAL = {}
+      pcall(function() T:SetAttribute("SurfCal", "fail:" .. tostring(res)) end)
+      warn("[地形] 网格器校准没做成（" .. tostring(res) .. "）：照原来的写法")
     end
   end
-  local CH = 64 * Map.RES
-  local seen, list = {}, {}
-  for _, b in ipairs(Map.landBoxes()) do
-    for cz = math.floor(b[2] / CH), math.floor(b[4] / CH) do
-      for cx = math.floor(b[1] / CH), math.floor(b[3] / CH) do
-        local key = cx .. "," .. cz
-        if not seen[key] then
-          seen[key] = true
-          table.insert(list, { cx * CH, cz * CH })
-        end
-      end
-    end
-  end
-  local total = 0
+  -- 现在只剩雪山（Map.chunkKind：平地按块 FillBlock、起伏的块逐列写）；岛图那条路（海底沙、海水、逐块写岛）11-29 删了
+  if not Map.chunkKind then error("这张图没有 Map.chunkKind：写不了地形（" .. tostring(Map.id) .. "）") end
+  return terrainDesert(T, onProgress, G, bake)
+end
+
+-- 烘焙地形（Studio 编辑模式的命令栏：require(game.ServerScriptService.Main.TerrainBake)() ，见 TerrainBake.lua）：清掉 Terrain，
+--   整张图一口气写全（同开服前 + 后台那一套，不垫底、不看人，每 0.1 秒让一帧），写完记下 Baked = 「图 | 地形版本」；存档以后开服就不再写
+function World.bake(mapId, onProgress)
+  mapId = mapId or "hoggar"
+  if Map.id ~= mapId and not Map.use(mapId) then error("没有这张图：" .. tostring(mapId)) end
+  if not Map.TERRAIN_VER then error("这张图（" .. tostring(mapId) .. "）没有地形版本号 Map.TERRAIN_VER：不能烘焙") end
+  -- 开服时起的后台写地形还在跑（这个服务器开着）：先停下来再烘（见上面 World.bgGen）
+  World.bgGen += 1
+  local tw = os.clock()
+  while World.bgRunning and os.clock() - tw < 10 do task.wait(0.05) end
   local t0 = os.clock()
-  for n, c in ipairs(list) do
-    total += writeChunk(T, c[1], c[2])
-    if onProgress then onProgress(n / #list) end
-    if os.clock() - t0 > 0.03 then   -- 按时间片让帧（地图大了块多：每块都等一帧，光等帧就要半分钟）
-      task.wait()
-      t0 = os.clock()
-    end
-  end
-  return total, #list
+  local n, chunks = World.terrain(onProgress, nil, true)
+  workspace.Terrain:SetAttribute("Baked", bakeKey())
+  return n, chunks, os.clock() - t0
+end
+World.bakeKey = bakeKey   -- 测试用
+
+World.writeChunk = function(T, x0, z0, n, yFloor)   -- 填坑（Battle.lua、Nuke.lua）：按当前地图的写法
+  return writeChunk(T, x0, z0, n, yFloor)
 end
 
 ---------------------------------------------------------------- 小建筑
@@ -323,28 +1281,7 @@ local function sandbags(f, c, r, a0, a1, h)   -- 一圈 / 一段沙袋墙（圆�
 end
 World.sandbags = sandbags
 
-local function house(f, x, z, w, d, h, rot, wall, roof)
-  local y = Map.ground(x, z)
-  local base = CF(x, y, z) * CFrame.Angles(0, rot or 0, 0)
-  part(f, V(w, h, d), base * CF(0, h / 2, 0), wall or C.wall, MAT.Concrete, nil, true)
-  part(f, V(w + 1.5, 1, d + 1.5), base * CF(0, h + 0.5, 0), roof or C.roof, MAT.Slate, nil, true)
-  for s = -1, 1, 2 do   -- 窗
-    for i = 1, math.max(1, math.floor(w / 9)) do
-      local wx = -w / 2 + (i - 0.5) * w / math.max(1, math.floor(w / 9))
-      part(f, V(3, 3, 0.4), base * CF(wx, h * 0.6, s * (d / 2 + 0.15)), C.glass, MAT.Glass)
-    end
-  end
-  part(f, V(4, 7, 0.4), base * CF(0, 3.5, d / 2 + 0.2), C.wood, MAT.Wood)   -- 门
-  return base
-end
-World.house = house
 
-local function tent(f, x, z, rot, color)
-  local y = Map.ground(x, z)
-  local base = CF(x, y, z) * CFrame.Angles(0, rot or 0, 0)
-  wedge(f, V(14, 7, 6), base * CF(0, 3.5, -3), color or C.tent, MAT.Fabric, true)
-  wedge(f, V(14, 7, 6), base * CF(0, 3.5, 3) * CFrame.Angles(0, math.pi, 0), color or C.tent, MAT.Fabric, true)
-end
 
 ---------------------------------------------------------------- 建筑（用户：继续把游戏内地图的建筑的建模优化）
 -- 导入了 models/bld/buildings.glb（网页版地图用的写实模型，带贴图）：摆原模型，外加看不见的碰撞盒挡人、挡子弹、挡车（G.spotClear 也靠它判断）；
@@ -352,6 +1289,40 @@ end
 --   尺寸都照 BuildingMeta（导没导入占地一样，出生点、停车位、掩体的判断都一样）
 local BM, TURN = nil, CFrame.new()
 pcall(function() BM = require(RS:WaitForChild("BuildingMeta", 5)) end)
+-- 雪山的写实房子（SnowMeta，models/bld/snow.glb；用户 11-26 晚「多搞点房屋 你自己去sketchfeb找 再加点坏掉的屋子」）：同上并进来
+pcall(function()
+  local sm = RS:FindFirstChild("SnowMeta") and require(RS.SnowMeta)
+  if type(sm) == "table" then
+    BM = BM or {}
+    for k, v in pairs(sm) do if BM[k] == nil then BM[k] = v end end
+  end
+end)
+-- 雪山的车辆残骸（WreckMeta，models/bld/wrecks.glb；用户 11-28「废弃的各种车等等让这个地图丰富起来」）：轿车、卡车、客车、拖拉机、
+--   铁路车皮、机车、飞机残骸 wk_*，同上并进来（MapSnow 的 Map.CIV 照它摆，SnowBuild.lua 盖）
+pcall(function()
+  local wm = RS:FindFirstChild("WreckMeta") and require(RS.WreckMeta)
+  if type(wm) == "table" then
+    BM = BM or {}
+    for k, v in pairs(wm) do if BM[k] == nil then BM[k] = v end end
+  end
+end)
+-- 雪山中间的合掌村（VillageMeta，models/bld/village.glb；用户 11-27：村子照白川乡合掌村复刻）：合掌造 gs_*、神社鸟居灯笼钟楼 jp_*，同上并进来
+pcall(function()
+  local vm = RS:FindFirstChild("VillageMeta") and require(RS.VillageMeta)
+  if type(vm) == "table" then
+    BM = BM or {}
+    for k, v in pairs(vm) do if BM[k] == nil then BM[k] = v end end
+  end
+end)
+-- 阿哈加尔的沙漠村落（DesertMeta，models/bld/desert.glb；12-01 用户「交战区的各种你从sketchfeb找模型换上吧」）：
+--   泥砖 / 水泥民房 ds_h* ds_c*、抹灰平房、石楼、塌了的泥砖房、清真寺、残破的宣礼塔、图阿雷格帐篷，同上并进来（HoggarBuild.lua 按占地挑、缩放）
+pcall(function()
+  local dm = RS:FindFirstChild("DesertMeta") and require(RS.DesertMeta)
+  if type(dm) == "table" then
+    BM = BM or {}
+    for k, v in pairs(dm) do if BM[k] == nil then BM[k] = v end end
+  end
+end)
 pcall(function() TURN = require(RS:WaitForChild("ImportTurn", 5)).TURN end)
 World.BM = BM
 
@@ -375,15 +1346,6 @@ end
 World.footY = footY
 
 -- 占地全在陆上（四角、四边中点都不是海）：港口镇、机场摆房子前先看一眼
-local function footOnLand(x, z, w, d, rot)
-  local c, s = math.cos(rot or 0), math.sin(rot or 0)
-  for _, o in ipairs({ { 0, 0 }, { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 }, { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
-    local lx, lz = o[1] * w / 2, o[2] * d / 2
-    if not Map.isLand(x + lx * c + lz * s, z - lx * s + lz * c) then return false end
-  end
-  return true
-end
-World.footOnLand = footOnLand
 
 -- 零件拼的建筑用的小工具：deco 装饰（不挡人、不挡射线）、slab 实心
 local function deco(m, size, cf, col, mat, shape) return part(m, size, cf, col, mat, shape) end
@@ -636,7 +1598,8 @@ local function building(f, key, x, z, rot, opt)
   opt = opt or {}
   local info = BM and BM[key]
   local spec = BLD[key] or BLD.conc1
-  local w, h, d = (info and info.w) or opt.w or 24, (info and info.h) or opt.h or 16, (info and info.d) or opt.d or 24
+  local sc = opt.scale or 1   -- 整体缩放（钢城按街坊大小把楼缩放 0.72～1.2 倍凑进去）
+  local w, h, d = ((info and info.w) or opt.w or 24) * sc, ((info and info.h) or opt.h or 16) * sc, ((info and info.d) or opt.d or 24) * sc
   local y = footY(x, z, w * 0.9, d * 0.9, rot) - 0.25
   local base = CF(x, y, z) * CFrame.Angles(0, rot or 0, 0)
   local m = Instance.new("Model")
@@ -651,8 +1614,8 @@ local function building(f, key, x, z, rot, opt)
         local mp = s0:Clone()
         mp.Anchored = true
         mp.CanCollide, mp.CanQuery, mp.CanTouch = false, false, false
-        mp.Size = V(p.s[1], p.s[2], p.s[3])
-        mp.CFrame = base * CF(p.c[1], p.c[2], p.c[3]) * TURN
+        mp.Size = V(p.s[1], p.s[2], p.s[3]) * sc
+        mp.CFrame = base * CF(p.c[1] * sc, p.c[2] * sc, p.c[3] * sc) * TURN
         if p.col then
           local okT, tid = pcall(function() return mp.TextureID end)
           if not mp:FindFirstChildOfClass("SurfaceAppearance") and (not okT or (tid or "") == "") then mp.Color = RGB(p.col[1], p.col[2], p.col[3]) end
@@ -662,7 +1625,7 @@ local function building(f, key, x, z, rot, opt)
       end
     end
     if n > 0 then
-      for _, c in ipairs(spec.coll or COLL_DEF) do   -- 看不见的碰撞盒：挡人、挡车、挡子弹（原模型的网格不参与碰撞：窗洞、门洞会卡人）
+      for _, c in ipairs(opt.coll or spec.coll or COLL_DEF) do   -- 看不见的碰撞盒：挡人、挡车、挡子弹（原模型的网格不参与碰撞：窗洞、门洞会卡人）
         local bx = part(m, V(w * c[4], h * c[5], d * c[6]), base * CF(w * c[1], h * c[2], d * c[3]), C.concrete, MAT.SmoothPlastic, nil, true)
         bx.Name = "Collision"
         bx.Transparency = 1
@@ -672,38 +1635,42 @@ local function building(f, key, x, z, rot, opt)
   end
   if n == 0 then spec.fb(m, base, w, h, d, spec) end
   -- 夜里：正门边一盏暖黄的壁灯（机库、塔台不要：机库有停机坪的探照灯，塔台顶上有红灯）
-  if key ~= "hangar" and key ~= "atc" then
+  if key ~= "hangar" and key ~= "atc" and not opt.noLight then   -- noLight：车辆残骸（雪山 Map.CIV）不要壁灯
     light(m, (base * CF(math.min(4.2, w * 0.18), math.min(8.6, h * 0.45), -d / 2 - 0.7)).Position, RGB(255, 196, 132), 0.5, 16, 0.9, nil, 2)
   end
   m:SetAttribute("Imported", n > 0)
+  -- 标签 Bld：客户端（Perf.lua）按离镜头的距离开关这座的影子（远处的房子、废车不投影子，11-29 优化）
+  pcall(function() game:GetService("CollectionService"):AddTag(m, "Bld") end)
+  -- 占地（Battle.lua 炸塌房子用：废墟按这个摆）
+  m:SetAttribute("BldBase", base)
+  m:SetAttribute("BldSize", V(w, h, d))
+  atomic(m)
   m.Parent = f
   return base, m, w, h, d
 end
 World.building = building
 
-local function mast(f, x, z, h)   -- 天线杆：顶上红灯一闪一闪
-  local y = Map.ground(x, z)
-  cyl(f, h, 0.8, CF(x, y + h / 2, z), C.metal, MAT.Metal, true)
-  local l = light(f, V(x, y + h + 0.7, z), RGB(255, 40, 40), 1.2, 16, 1.6)
-  l:SetAttribute("Anim", "blink")   -- 客户端 Night.lua 让它一闪一闪
-  l:SetAttribute("Spd", 0.8)
-end
 
 ---------------------------------------------------------------- 据点
 
 -- 据点：地上一圈（颜色跟着归属变）、旗杆和旗、一圈断续的沙袋、远处也看得到的字母牌；Round 按属性 Owner 改颜色
+-- 开了 streaming（地点文件的 Workspace.StreamingEnabled）也一直留在每个客户端上：据点（远处九千格就看得见旗杆上的字母）、舰队（航母甲板上站着人、远处就看得见）
+local function persist(m)
+  pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent end)
+end
+
 function World.points(f)
   local list = {}
   for _, p in ipairs(Map.POINTS) do
     local m = Instance.new("Model")
     m.Name = "Point_" .. p.id
     local y = Map.ground(p.x, p.z)
-    local ring = part(m, V(0.3, Map.POINT_R * 2, Map.POINT_R * 2), CF(p.x, y + 0.2, p.z) * UP, RGB(60, 120, 230), MAT.Neon, CYL)
+    local ring = part(m, V(0.3, Map.POINT_R * 2, Map.POINT_R * 2), CF(p.x, y + 0.2, p.z) * UP, RGB(64, 186, 92), MAT.Neon, CYL)   -- 开局归守方：守方的绿（同 Config.Teams.def）
     ring.Name = "Ring"
     ring.Transparency = 0.82
     local pole = cyl(m, 34, 0.9, CF(p.x, y + 17, p.z), C.white, MAT.Metal, true)
     pole.Name = "Pole"
-    local flag = part(m, V(10, 6, 0.3), CF(p.x + 5.4, y + 30, p.z), RGB(60, 120, 230), MAT.Fabric)
+    local flag = part(m, V(10, 6, 0.3), CF(p.x + 5.4, y + 30, p.z), RGB(64, 186, 92), MAT.Fabric)
     flag.Name = "Flag"
     local _, lbl = sign(pole, p.id, 24, 9, 9, Color3.new(1, 1, 1), 9000)
     lbl.Name = "Letter"
@@ -711,6 +1678,7 @@ function World.points(f)
     sandbags(m, V(p.x, 0, p.z), 16, 3.5, 5.6, 3)
     m:SetAttribute("Id", p.id)
     m:SetAttribute("Owner", "def")
+    persist(m)
     m.Parent = f
     list[p.id] = m
   end
@@ -757,263 +1725,79 @@ local function airfield(f, A, team)   -- 跑道东西向、北面停机坪、机
   local lights = Instance.new("Folder")
   lights.Name = "RunwayLights"
   lights.Parent = f
+  -- 用户 11-24：「现在所有显示屏的清晰度非常低」——每盏灯一个 BillboardGui 光晕，整张图上千个，引擎画 3D 界面的预算被占满，
+  --   车里、座舱的屏幕跟着降分辨率：大部分灯只是一块霓虹，每隔几盏、跑道头两边那几盏留光晕（远处飞机看得到）
+  local function neon(pos, col, sz)
+    local p = part(lights, V(sz, sz * 0.6, sz), CF(pos), col, MAT.Neon)
+    p.CastShadow = false
+  end
+  local k = 0
   for xx = -A.len / 2 + 10, A.len / 2 - 10, 60 do   -- 跑道长了：60 格一盏（灯太多费）
-    for sd = -1, 1, 2 do light(lights, (base * CF(xx, 1.2, sd * (A.wid / 2 + 1.5))).Position, RGB(255, 246, 220), 0.6, nil, nil, nil, 3) end
+    k += 1
+    for sd = -1, 1, 2 do
+      local pos = (base * CF(xx, 1.2, sd * (A.wid / 2 + 1.5))).Position
+      if k % 4 == 1 then light(lights, pos, RGB(255, 246, 220), 0.6, nil, nil, nil, 3) else neon(pos, RGB(255, 246, 220), 0.6) end
+    end
   end
   for zz = -A.wid / 2 + 3, A.wid / 2 - 3, 8 do
-    light(lights, (base * CF(-A.len / 2 - 2, 1.2, zz)).Position, RGB(60, 255, 120), 0.6, nil, nil, nil, 3)
-    light(lights, (base * CF(A.len / 2 + 2, 1.2, zz)).Position, RGB(255, 50, 40), 0.6, nil, nil, nil, 3)
+    local edge = math.abs(zz) > A.wid / 2 - 12
+    local pa, pb = (base * CF(-A.len / 2 - 2, 1.2, zz)).Position, (base * CF(A.len / 2 + 2, 1.2, zz)).Position
+    if edge then
+      light(lights, pa, RGB(60, 255, 120), 0.6, nil, nil, nil, 3)
+      light(lights, pb, RGB(255, 50, 40), 0.6, nil, nil, nil, 3)
+    else
+      neon(pa, RGB(60, 255, 120), 0.6)
+      neon(pb, RGB(255, 50, 40), 0.6)
+    end
   end
-  for xx = -math.min(1000, A.len * 0.3), math.min(1000, A.len * 0.3), 50 do light(lights, (base * CF(xx, 1.2, -A.wid / 2 - 9)).Position, RGB(70, 120, 255), 0.5, nil, nil, nil, 3) end
+  for xx = -math.min(1000, A.len * 0.3), math.min(1000, A.len * 0.3), 50 do neon((base * CF(xx, 1.2, -A.wid / 2 - 9)).Position, RGB(70, 120, 255), 0.5) end
   for i = -1, 1 do floodPole(lights, A.x + i * A.len * 0.24, y, A.z - A.wid / 2 - 84, 22, RGB(255, 222, 170), 120) end
   local _ = team
 end
 
-local function portTown(f)
-  local P = Map.PORT
-  -- 码头：从湾底伸进湾里
-  local zs = Map.coastS(P.x) or P.z
-  for i = -1, 1 do
-    local px = P.x + i * 70
-    part(f, V(14, 2, 90), CF(px, 1, zs + 40), C.wood, MAT.WoodPlanks, nil, true)
-    for k = 0, 3 do   -- 木桩：打到海底（原来木板直接摆在水面上，像漂着；用户 11-18：这些建筑漂在水里）
-      for _, sx in ipairs({ -1, 1 }) do
-        local x, z = px + sx * 6, zs + 40 - 45 + 8 + k * 25
-        local bed = math.min(-1, math.max(Map.height(x, z), -40))
-        cyl(f, -bed + 0.2, 1.1, CF(x, bed / 2 + 0.1, z), RGB(70, 58, 44), MAT.Wood, true)
+World.airfield = function(f, A, team) return airfield(f, A, team) end   -- 训练场（Range.lua）也照这个建跑道
+
+-- 开服时建整张地图；地形分块写（要好几秒），写完才让人出生
+-- 小零件不投影子（用户 11-28「现在感觉有点卡」）：雪山一张图三万多块零件、一万六千块投影子——阴影图每帧要把它们再画一遍；
+--   一两格大的木桩、铁丝网、沙袋、栏杆、碎块投下的影子几乎看不出来。最长边不到 3 格、或者体积不到 6 立方格的不投影子（房子、墙、车壳照旧投）
+--   11-28 晚（「这个图非常卡顿」）：量过还有一万块在投（两边基地的防爆墙一边一千二、营房六百、谷里的工事五百）——门槛放宽：
+--   最长边不到 8 格（约 3 米）、体积不到 60 立方格、或者薄板（最薄的一边不到半格、最长边不到 24 格：栅栏、木板、铁皮）都不投；
+--   房子的墙、屋顶、桥、大的掩体照旧投
+function World.trimShadows(root)
+  local n = 0
+  for _, d in ipairs(root:GetDescendants()) do
+    if d:IsA("BasePart") and d.CastShadow then
+      local s = d.Size
+      local mx, mn = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+      if mx < 8 or s.X * s.Y * s.Z < 60 or (mn < 0.5 and mx < 24) then
+        d.CastShadow = false
+        n += 1
       end
     end
   end
-  -- 镇上的房子（用户：继续把地图建筑的建模优化）：民房、瓦房、水泥楼混着摆，街北的正门朝南、街南的朝北（都朝着镇中心那条街），
-  --   每座稍微歪一点；湾边一排库房、码头根上一座小库房（大门朝海）
-  local bf = folder("Buildings", f)
-  local spots = { { -60, -40, "jph1" }, { -20, -55, "conc2" }, { 25, -45, "house" }, { 65, -30, "jph3" }, { -70, 10, "conc1" },
-    { 70, 15, "jph2" }, { -30, 40, "jph1" }, { 35, 45, "conc3" }, { -95, -75, "house" }, { 100, -70, "conc1" } }
-  for k, s in ipairs(spots) do
-    local x, z = P.x + s[1], P.z + s[2]
-    local info = BM and BM[s[3]]
-    local rot = ((s[2] < 0) and math.pi or 0) + ((k % 3) - 1) * 0.06
-    if footOnLand(x, z, info and info.w or 20, info and info.d or 20, rot) then building(bf, s[3], x, z, rot) end
-  end
-  local wz = zs - 48
-  if footOnLand(P.x, wz, 132, 30, math.pi) then building(bf, "wh3", P.x, wz, math.pi) end
-  if footOnLand(P.x - 150, zs - 40, 30, 34, math.pi) then building(bf, "smallwh", P.x - 150, zs - 40, math.pi) end
-  if footOnLand(P.x + 150, zs - 60, 46, 64, math.pi) then building(bf, "sawtooth", P.x + 150, zs - 60, math.pi) end
-  -- 吊车
-  local cx, cz = P.x + 70, zs + 20
-  local y = Map.ground(cx, cz)
-  part(f, V(3, 40, 3), CF(cx, y + 20, cz), C.yellow, MAT.Metal, nil, true)
-  part(f, V(3, 3, 40), CF(cx, y + 40, cz + 14), C.yellow, MAT.Metal, nil, true)
+  return n
 end
 
-local function commandPost(f)
-  local P = Map.COMMAND
-  local y = Map.ground(P.x, P.z)
-  part(f, V(36, 10, 26), CF(P.x - 30, y + 4, P.z - 25), C.concrete, MAT.Concrete, nil, true)   -- 半埋的掩体
-  part(f, V(40, 2, 30), CF(P.x - 30, y + 9.5, P.z - 25), RGB(110, 112, 100), MAT.Concrete, nil, true)
-  mast(f, P.x + 30, P.z - 30, 46)
-  tent(f, P.x + 32, P.z + 22, 0.3)
-  sandbags(f, V(P.x - 30, 0, P.z - 25), 30, 0, math.pi * 2, 3)
-end
-
-local function camp(f)
-  local P = Map.CAMP
-  for i = -2, 2 do tent(f, P.x + i * 24, P.z - 20, 0, C.tent) end
-  local bf = folder("Buildings", f)
-  for _, sx in ipairs({ -1, 1 }) do building(bf, "quonset", P.x + sx * 50, P.z + 20, math.pi / 2) end   -- 铁皮营房：长边东西向，门朝东西两头
-  local y = Map.ground(P.x, P.z)
-  cyl(f, 30, 0.8, CF(P.x, y + 15, P.z + 40), C.white, MAT.Metal, true)
-  -- 夜里：车场一排探照灯（车场在南面 z + 70）、北面直升机停机坪两盏、帐篷门口小灯
-  for i = -2, 2 do floodPole(f, P.x + i * 72, Map.ground(P.x + i * 72, P.z + 44), P.z + 44, 18, RGB(255, 220, 168), 90) end
-  for _, dx in ipairs({ -140, 146 }) do floodPole(f, P.x + dx, Map.ground(P.x + dx, P.z - 62), P.z - 62, 18, RGB(255, 226, 180), 90) end
-  for i = -2, 2 do light(f, V(P.x + i * 24, y + 6.5, P.z - 16.5), RGB(255, 200, 140), 0.4, 12, 0.9) end
-end
-
-local function lighthouse(f)
-  local I = Map.LIGHTHOUSE
-  local x, z = I.x + I.a * 0.55, I.z + 30   -- 东岸崖顶
-  local y = Map.ground(x, z)
-  f = folder("Lighthouse", f)
-  for i = 0, 5 do cyl(f, 8, 12 - i * 0.6, CF(x, y + 4 + i * 8, z), (i % 2 == 0) and C.white or C.red, MAT.Concrete, true) end
-  local lantern = CF(x, y + 51, z)
-  local warm = RGB(255, 226, 170)
-  cyl(f, 1.2, 14, lantern * CF(0, -3, 0), C.dark, MAT.Metal)
-  cyl(f, 1, 11, lantern * CF(0, 3, 0), C.red, MAT.Metal)
-  cyl(f, 1.3, 7, lantern * CF(0, 4.1, 0), C.dark, MAT.Metal)
-  for i = 0, 7 do
-    local corner = lantern * CFrame.Angles(0, i * math.pi / 4, 0)
-    part(f, V(0.26, 6, 0.26), corner * CF(0, 0, -4.3), C.dark, MAT.Metal)
-    part(f, V(5.3, 0.23, 0.23), corner * CF(0, -1.2, -6.45), C.metal, MAT.Metal)
-  end
-  local lamp = part(f, V(3.2, 3.2, 3.2), lantern, warm, MAT.Neon, BALL)
-  local pl = Instance.new("PointLight")
-  pl.Range, pl.Brightness, pl.Color = 28, 1.4, warm
-  pl.Parent = lamp
-
-  -- 两层渐隐光束共用一个转轴，客户端按服务器时钟同步扫过海面。
-  local sweep = part(f, V(1, 1, 1), lantern, warm)
-  sweep.Name = "LighthouseSweep"
-  sweep.Transparency = 1
-  sweep:SetAttribute("Anim", "spin")
-  sweep:SetAttribute("Spd", 0.08)
-  sweep:SetAttribute("Pivot", lantern.Position)
-  local lens = Instance.new("Attachment")
-  lens.Position = V(0, 0, -4.7)
-  lens.Parent = sweep
-  for _, spec in ipairs({
-    { name = "LanternCore", distance = 220, width0 = 1.8, width1 = 10, alpha = 0.88 },
-    { name = "SeaHaze", distance = 650, width0 = 4, width1 = 48, alpha = 0.94 },
-  }) do
-    local reach = Instance.new("Attachment")
-    reach.Position = V(0, -0.025 * spec.distance, -spec.distance)
-    reach.Parent = sweep
-    local beam = Instance.new("Beam")
-    beam.Name = spec.name
-    beam.Attachment0, beam.Attachment1 = lens, reach
-    beam.Width0, beam.Width1 = spec.width0, spec.width1
-    beam.FaceCamera, beam.LightEmission, beam.LightInfluence = true, 0.7, 0
-    beam.Color = ColorSequence.new(warm, RGB(172, 199, 215))
-    beam.Transparency = NumberSequence.new({
-      NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.10, spec.alpha),
-      NumberSequenceKeypoint.new(0.37, spec.alpha), NumberSequenceKeypoint.new(1, 1),
-    })
-    beam.Parent = sweep
-  end
-  local sl = Instance.new("SpotLight")
-  sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color = Enum.NormalId.Front, 20, 60, 2.5, warm
-  sl.Shadows = false
-  sl.Parent = sweep
-  building(f, "jph2", x - 30, z + 12, 0.2 + math.pi / 2)   -- 看守的小屋
-end
-
-local function battery(f)   -- 西礁岛岸防炮台：营房（炮本身是 Forts 管的工事实体，能开火、能被打掉、玩家能操作）
-  local I = Map.WESTREEF
-  building(f, "conc3", I.x - 50, I.z - 20, 0.5)   -- 炮台营房：水泥楼
-end
-
--- 攻方舰队：固定的大平台（航母、两栖攻击舰、登陆舰），甲板离水面约 30 格；出生点在甲板上
-local SHIPS = {
-  carrier = { L = 620, W = 116, H = 34, deck = 30, island = { 0.18, 0.42 }, color = C.hull },
-  lhd = { L = 480, W = 90, H = 30, deck = 26, island = { 0.2, 0.4 }, color = C.hull },
-  lst = { L = 300, W = 56, H = 22, deck = 18, island = { -0.3, 0.3 }, color = C.hull },
-}
--- 航母甲板：弹射轨道（深色槽 + 黄色中线 + 起点的滑块）、偏流板（起点后面放平的一块）、斜角甲板的白线、拦阻索
---   位置照 AirDefs.CATS / WIRES（飞机端按同一套数判断卡没卡上弹射器、落没落在拦阻索区）
-function World.carrierDeck(m, top)
-  local AD = require(game:GetService("ReplicatedStorage"):WaitForChild("AirDefs"))
-  for i, c in ipairs(AD.CATS) do
-    local start = top * CF(c.x, 0, c.z) * CFrame.Angles(0, c.a, 0)
-    part(m, V(2.6, 0.12, c.len), start * CF(0, 0.06, -c.len / 2), RGB(40, 42, 46), MAT.Metal)
-    for k = 0, c.len - 10, 20 do part(m, V(0.5, 0.14, 10), start * CF(0, 0.08, -k - 5), C.yellow) end
-    local shuttle = part(m, V(1.6, 0.6, 3), start * CF(0, 0.3, 0), RGB(70, 72, 76), MAT.Metal)
-    shuttle.Name = "Shuttle" .. i
-    local jbd = part(m, V(16, 0.4, 9), start * CF(0, 0.2, 22), RGB(96, 100, 104), MAT.DiamondPlate)   -- 偏流板（放平）
-    jbd.Name = "JBD" .. i
-    part(m, V(0.4, 0.15, 30), start * CF(-6, 0.08, 8), C.white)
-    part(m, V(0.4, 0.15, 30), start * CF(6, 0.08, 8), C.white)
-  end
-  local Wd = AD.WIRES
-  local deckA = top * CF(Wd.x, 0, (Wd.z0 + Wd.z1) / 2) * CFrame.Angles(0, Wd.a, 0)
-  for k = 0, Wd.n - 1 do   -- 拦阻索：横跨斜角甲板的四根钢索
-    local z = -((Wd.z1 - Wd.z0) / 2) + (k + 0.5) * (Wd.z1 - Wd.z0) / Wd.n
-    part(m, V(70, 0.35, 0.35), deckA * CF(0, 0.25, z), RGB(30, 30, 32), MAT.Metal)
-  end
-  for s = -1, 1, 2 do   -- 斜角甲板两边的白色虚线
-    local edge = top * CF(Wd.x + s * 34, 0, 60) * CFrame.Angles(0, Wd.a, 0)
-    for k = -240, 240, 24 do part(m, V(0.6, 0.12, 12), edge * CF(0, 0.07, k), C.white) end
-  end
-  part(m, V(1.2, 0.12, 470), top * CF(Wd.x, 0.07, 60) * CFrame.Angles(0, Wd.a, 0), C.yellow)   -- 着舰中线
-  -- 夜间着舰的灯（位置照真航母）：中线嵌入式白灯、斜角甲板两边的边灯、舰尾往下一列琥珀色下降灯（对准中线）、
-  --   左舷着舰区旁边的光学着舰指示器（中间琥珀色「肉球」、两边一排绿色基准灯）、弹射器轨道两侧蓝灯
-  local landLine = top * CF(Wd.x, 0, 60) * CFrame.Angles(0, Wd.a, 0)
-  for k = -230, 230, 26 do light(m, (landLine * CF(0, 0.2, k)).Position, RGB(255, 250, 236), 0.5, nil, nil, nil, 3) end
-  for sd = -1, 1, 2 do
-    for k = -230, 230, 40 do light(m, (landLine * CF(sd * 33, 0.2, k)).Position, RGB(90, 150, 255), 0.5, nil, nil, nil, 3) end
-  end
-  local stern = (landLine * CF(0, 0, 240)).Position
-  for k = 1, 5 do light(m, stern + V(0, -k * 2.4, 3), RGB(255, 170, 60), 0.6, (k == 1) and 12 or nil, 1, nil, 3) end
-  local fl = top * CF(-58, 0, 150)   -- 光学着舰指示器：左舷边上
-  part(m, V(2, 6, 3), fl * CF(0, 3, 0), RGB(40, 42, 46), MAT.Metal)
-  light(m, (fl * CF(0, 6.4, -1.6)).Position, RGB(255, 170, 40), 0.9, 10, 2, nil, 5)
-  for k = -3, 3 do
-    if k ~= 0 then light(m, (fl * CF(0, 6.4, -1.6 + k * 1.4)).Position, RGB(60, 255, 110), 0.55, nil, nil, nil, 3) end
-  end
-  for _, c in ipairs(AD.CATS) do
-    local start = top * CF(c.x, 0, c.z) * CFrame.Angles(0, c.a, 0)
-    for k = 0, c.len, 40 do
-      for sd = -1, 1, 2 do light(m, (start * CF(sd * 2.2, 0.15, -k)).Position, RGB(80, 140, 255), 0.35, nil, nil, nil, 2) end
-    end
-  end
-end
-
-function World.fleet(f)
-  local decks = {}
-  for i, s in ipairs(Map.FLEET) do
-    local D = SHIPS[s.kind]
-    local m = Instance.new("Model")
-    m.Name = "Ship_" .. s.kind .. i
-    local base = CF(s.x, 0, s.z) * CFrame.Angles(0, s.rot or 0, 0)
-    part(m, V(D.W, D.H, D.L), base * CF(0, D.deck - D.H / 2 - 1, 0), D.color, MAT.Metal, nil, true)   -- 船体（往下伸进水里）
-    wedge(m, V(D.W, D.H, 40), base * CF(0, D.deck - D.H / 2 - 1, -D.L / 2 - 20) * CFrame.Angles(0, math.pi, 0), D.color, MAT.Metal, true)   -- 船头
-    local deck = part(m, V(D.W + 4, 1.5, D.L), base * CF(0, D.deck - 0.25, 0), C.deck, MAT.Asphalt, nil, true)
-    deck.Name = "Deck"
-    for k = -D.L / 2 + 30, D.L / 2 - 30, 40 do part(m, V(1, 0.1, 16), base * CF(0, D.deck + 0.6, k), C.yellow) end
-    local ix = D.W / 2 - 16
-    local iz = D.L * (D.island[1] - 0.5) + D.L * 0.3
-    part(m, V(18, 36, D.L * 0.16), base * CF(ix, D.deck + 18, iz), RGB(108, 114, 118), MAT.Metal, nil, true)   -- 舰岛
-    -- 航行灯（照船舶避碰规则的位置）：桅杆顶白灯、舰岛左右两侧红 / 绿舷灯、舰尾白灯；舰岛上往甲板照的探照灯
-    part(m, V(1, 14, 1), base * CF(ix, D.deck + 43, iz), RGB(90, 94, 98), MAT.Metal)
-    light(m, (base * CF(ix, D.deck + 50.5, iz)).Position, RGB(255, 250, 236), 0.9, 18, 1.4, nil, 4)
-    light(m, (base * CF(ix - 9.4, D.deck + 30, iz - 6)).Position, RGB(255, 50, 40), 0.8, 14, 1.4, nil, 4)
-    light(m, (base * CF(ix + 9.4, D.deck + 30, iz - 6)).Position, RGB(60, 255, 120), 0.8, 14, 1.4, nil, 4)
-    light(m, (base * CF(0, D.deck - 2, D.L / 2 + 0.6)).Position, RGB(255, 250, 236), 0.8, 14, 1.2, nil, 4)
-    for _, dz in ipairs({ -D.L * 0.12, D.L * 0.12 }) do
-      light(m, (base * CF(ix - 9.6, D.deck + 22, iz + dz)).Position, RGB(255, 214, 160), 1.1, 140, 1.8, { face = Enum.NormalId.Left, angle = 70 }, 3)
-    end
-    if s.kind == "carrier" then
-      local ok, err = pcall(World.carrierDeck, m, base * CF(0, D.deck + 0.5, 0))
-      if not ok then warn("[全面大战场] 航母甲板出错：" .. tostring(err)) end
-    end
-    m:SetAttribute("Kind", s.kind)
-    m.Parent = f
-    table.insert(decks, { kind = s.kind, cf = base * CF(0, D.deck + 1, 0), L = D.L, W = D.W, model = m })
-  end
-  return decks
-end
-
-local function attackerAirfield(f)
-  local A = Map.AFIELD2
-  airfield(f, { x = A.x, z = A.z, y = A.y, len = A.len, wid = A.wid }, "atk")
-end
-
--- 海滩：每处海滩中间一根带颜色的标杆（从海上看得到往哪儿冲）；钢刺猬、铁丝网、雷区在 Forts 里摆
-function World.beaches(f)
-  for _, b in ipairs(Map.BEACHES) do
-    local z = b.z - b.dir * 30
-    local y = Map.ground(b.cx, z)
-    cyl(f, 20, 0.8, CF(b.cx, y + 10, z), C.white, MAT.Metal)
-    part(f, V(8, 5, 0.3), CF(b.cx + 4.3, y + 17, z), b.color, MAT.Fabric)
-  end
-end
-
--- 开服时建整张地图；地形分块写（要好几秒），写完才让人出生
 function World.build(G)
   World.lighting()
   local root = folder("Map")
   local deco = folder("Scenery", root)
-  local n, chunks = World.terrain(function(p) G.worldProgress = p end)
+  local n, chunks = World.terrain(function(p) G.worldProgress = p end, G)
   G.terrainVoxels, G.terrainChunks = n, chunks
   -- 远海改在客户端跟着镜头铺（Scenery.lua）：地图放大以后服务器这一圈不够远，飞机飞出去看得到海的尽头
-  G.try("机场", airfield, deco, Map.AIRFIELD, "def")
-  G.try("港口镇", portTown, deco)
-  G.try("指挥所", commandPost, deco)
-  G.try("营地", camp, deco)
-  G.try("灯塔", lighthouse, deco)
-  G.try("岸防炮台", battery, deco)
-  G.try("攻方机场岛", attackerAirfield, deco)
-  G.try("海滩标杆", World.beaches, deco)
+  -- 雪山（MapSnow.lua，用户 11-26 晚）：两边主基地（FOB.lua）+ 谷里的山村、小村落、锯木厂、雷达站、水电站、检查站、桥（SnowBuild.lua）；
+  --   岛图、沙海、钢城 11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」）
+  if not Map.NOMIDAF then G.try("机场", airfield, deco, Map.AIRFIELD, "def") end
+  local FOB = require(script.Parent:WaitForChild("FOB"))
+  G.fobParts = {}
+  for _, side in ipairs({ "atk", "def" }) do
+    G.try("主基地 " .. side, function() G.fobParts[side] = FOB.build(World, deco, side) end)
+  end
+  -- 这张图自己的房子、据点设施、打过仗的痕迹（阿哈加尔：HoggarBuild.lua）
+  local bname = Map.BUILD or "HoggarBuild"
+  G.try(bname, function() require(script.Parent:WaitForChild(bname)).build(World, deco, G) end)
   G.pointModels = World.points(folder("Points", root))
-  G.decks = World.fleet(folder("Fleet", root))
+  G.shadowTrim = World.trimShadows(root)
   G.worldReady = true
 end
 

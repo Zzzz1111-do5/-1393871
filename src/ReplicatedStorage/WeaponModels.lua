@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——机载武器的外形（服务器、客户端共用）：按型号拼零件
 --   挂在飞机上（AirModels）、飞出去的弹（Fx）、挂载编辑器（Hangar）都用这一套，所以同一枚弹在哪儿看都一样
 --   坐标：弹体中心为原点，−Z 朝前（弹头），+Y 朝上（挂架那边）；长度、直径按 AirDefs.W[...].shape（格，1 米约 2.8 格）
@@ -28,12 +29,38 @@ local GLASS = RGB(60, 80, 96)
 -- 型号的外形描述（比例都按弹长 L、弹径 d）
 local D = {
   -- 空空导弹
-  pl10 = { nose = "ir", col = LGREY, bands = { { 0.22, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.11, s = 2.2 }, mid = { at = 0.28, c = 0.05, s = 0.9, strake = 0.5 } },
+  -- 霹雳-10 / 霹雳-15 的尾翼照真弹的比例（用户 11-23 核对歼-20 弹舱：原来的尾翼翼展快一米，四枚霹雳-15 塞不进主弹舱、霹雳-10 收不进侧弹舱）：
+  --   霹雳-15 歼-20 用的是切短的尾翼，尾翼尖离弹轴约 0.18 米；霹雳-10 的舵面大一点，约 0.2 米
+  pl2 = { nose = "ir", col = LGREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.13, s = 2.3 }, can = { at = 0.16, c = 0.07, s = 1.6 } },   -- 霹雳-2：前面四片小舵、后面四片大尾翼（响尾蛇 B 的样子）
+  -- 俄制（用户 11-26 苏-57、米格-29）：R-73 前面一圈小的「去稳定翼」+ 四片鸭翼、后面四片带副翼的尾翼；R-74M2 同样子、尾翼短（装得进侧弹舱）；
+  --   R-27R 弹体中前部四片很宽的蝶形舵、尾部四片翼；K-77M 弹体两侧细长的边条、尾翼短（原来 R-77 的栅格尾翼换掉了）
+  r73 = { nose = "ir", col = WHITE, bands = { { 0.26, 0.025, YELLOW } }, tail = { at = 0.9, c = 0.12, s = 1.7 }, can = { at = 0.12, c = 0.07, s = 1.5 } },
+  r74 = { nose = "ir", col = LGREY, bands = { { 0.26, 0.025, YELLOW } }, tail = { at = 0.9, c = 0.1, s = 1.1 }, can = { at = 0.12, c = 0.06, s = 1.1 } },
+  r27r = { nose = "radar", col = WHITE, bands = { { 0.18, 0.02, YELLOW } }, tail = { at = 0.92, c = 0.09, s = 1.5 }, mid = { at = 0.3, c = 0.16, s = 2.2 } },
+  k77m = { nose = "radar", col = WHITE, bands = { { 0.22, 0.02, YELLOW } }, tail = { at = 0.94, c = 0.07, s = 0.8 }, mid = { at = 0.5, c = 0.3, s = 0.5, strake = 1 } },
+  r27er = { nose = "radar", col = WHITE, bands = { { 0.16, 0.02, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 1.5 }, mid = { at = 0.28, c = 0.14, s = 2.1 } },
+  r77 = { nose = "radar", col = WHITE, bands = { { 0.22, 0.02, YELLOW } }, tail = { at = 0.95, c = 0.05, s = 1.6, grid = true }, mid = { at = 0.5, c = 0.3, s = 0.5, strake = 1 } },
+  r60 = { nose = "ir", col = LGREY, bands = { { 0.24, 0.03, YELLOW } }, tail = { at = 0.88, c = 0.13, s = 1.8 }, can = { at = 0.1, c = 0.06, s = 1.3 } },
+  -- R-98（苏-15TM，12-01）：又粗又长的白弹体，尾部四片大三角翼（翼展 1.3 米）、弹体前部四片小舵；MR 是尖的雷达头，MT 是圆的红外头
+  r98mr = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW } }, tail = { at = 0.84, c = 0.26, s = 2.3 }, can = { at = 0.2, c = 0.06, s = 1.1 } },
+  r98mt = { nose = "ir", col = WHITE, bands = { { 0.2, 0.02, YELLOW } }, tail = { at = 0.84, c = 0.26, s = 2.3 }, can = { at = 0.2, c = 0.06, s = 1.1 } },
+  kh29 = { nose = "laser", col = LGREY, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.14, s = 1.5 }, can = { at = 0.18, c = 0.08, s = 1.2 } },
+  pl10 = { nose = "ir", col = LGREY, bands = { { 0.22, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.11, s = 0.75 }, mid = { at = 0.28, c = 0.05, s = 0.9, strake = 0.5 } },
   aim9x = { nose = "ir", col = GREY, bands = { { 0.2, 0.025, YELLOW }, { 0.3, 0.025, BROWN } }, tail = { at = 0.93, c = 0.09, s = 2.4 }, mid = { at = 0.24, c = 0.035, s = 1.2 } },
-  pl15 = { nose = "radar", col = WHITE, bands = { { 0.25, 0.025, YELLOW } }, tail = { at = 0.92, c = 0.08, s = 1.9 }, mid = { at = 0.5, c = 0.32, s = 0.55, strake = 1 } },
+  pl15 = { nose = "radar", col = WHITE, bands = { { 0.25, 0.025, YELLOW } }, tail = { at = 0.92, c = 0.08, s = 0.6 }, mid = { at = 0.5, c = 0.32, s = 0.55, strake = 1 } },
   pl12 = { nose = "radar", col = WHITE, bands = { { 0.24, 0.025, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.0 }, mid = { at = 0.42, c = 0.12, s = 1.6 } },
   aim120 = { nose = "radar", col = WHITE, bands = { { 0.22, 0.025, YELLOW }, { 0.34, 0.025, BROWN } }, tail = { at = 0.94, c = 0.075, s = 2.1 }, mid = { at = 0.4, c = 0.1, s = 1.5 } },
+  aim54 = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW }, { 0.3, 0.02, BROWN } }, tail = { at = 0.9, c = 0.11, s = 1.5 }, mid = { at = 0.42, c = 0.22, s = 1.2 } },   -- 不死鸟：粗、四片长弦弹翼
   ty90 = { nose = "ir", col = LGREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.1, s = 2.6 }, can = { at = 0.14, c = 0.06, s = 1.4 } },
+  -- 12-01 挂载照战雷补的（尺寸照真弹，同 tools/models/storepics_blender.py）：AIM-9L / M 前面一对大双三角鸭翼、尾翼带滚转陀螺；
+  --   AIM-7 / 阿斯派德中段四片大三角弹翼 + 尾翼；霹雳-8B（「怪蛇」3）后部大后掠弹翼；霹雳-5B 同 AIM-9 的布局
+  aim9l = { nose = "ir", col = GREY, bands = { { 0.12, 0.014, YELLOW }, { 0.28, 0.014, BROWN } }, tail = { at = 0.88, c = 0.14, s = 2.0 }, can = { at = 0.1, c = 0.07, s = 2.0 } },
+  aim9m = { nose = "ir", col = GREY, bands = { { 0.12, 0.014, YELLOW }, { 0.28, 0.014, BROWN } }, tail = { at = 0.88, c = 0.14, s = 2.0 }, can = { at = 0.1, c = 0.07, s = 2.0 } },
+  aim7f = { nose = "radar", col = WHITE, bands = { { 0.2, 0.014, YELLOW }, { 0.4, 0.014, BROWN } }, tail = { at = 0.9, c = 0.1, s = 1.5 }, mid = { at = 0.38, c = 0.15, s = 2.0 } },
+  aim7m = { nose = "radar", col = WHITE, bands = { { 0.2, 0.014, YELLOW }, { 0.4, 0.014, BROWN } }, tail = { at = 0.9, c = 0.1, s = 1.5 }, mid = { at = 0.38, c = 0.15, s = 2.0 } },
+  aspide = { nose = "radar", col = WHITE, bands = { { 0.2, 0.014, YELLOW } }, tail = { at = 0.9, c = 0.1, s = 1.4 }, mid = { at = 0.38, c = 0.14, s = 1.7 } },
+  pl8 = { nose = "ir", col = WHITE, bands = { { 0.12, 0.014, YELLOW } }, tail = { at = 0.78, c = 0.24, s = 2.2 }, can = { at = 0.1, c = 0.08, s = 1.9 } },
+  pl5 = { nose = "ir", col = WHITE, bands = { { 0.12, 0.014, YELLOW } }, tail = { at = 0.88, c = 0.13, s = 2.1 }, can = { at = 0.1, c = 0.08, s = 1.5 } },
   aim92 = { nose = "ir", col = GREY, bands = { { 0.2, 0.03, YELLOW }, { 0.3, 0.03, BROWN } }, tail = { at = 0.93, c = 0.08, s = 2.6 }, can = { at = 0.12, c = 0.05, s = 1.5 } },
   -- 空地导弹
   akd10 = { nose = "laser", col = DGREEN, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.12, s = 1.6 }, mid = { at = 0.55, c = 0.18, s = 1.3 } },
@@ -43,9 +70,14 @@ local D = {
   yj83k = { nose = "radar", col = LGREY, bands = { { 0.22, 0.025, YELLOW } }, tail = { at = 0.92, c = 0.07, s = 1.5 }, wing = { at = 0.42, c = 0.11, span = 3.4 } },   -- 鹰击-83K：十字形弹翼在中段、尾翼在最后
   yj91 = { nose = "arm", col = GREY, bands = { { 0.26, 0.025, YELLOW } }, tail = { at = 0.92, c = 0.09, s = 1.6 }, mid = { at = 0.45, c = 0.14, s = 1.4 }, can = { at = 0.18, c = 0.06, s = 1.2 } },
   agm88 = { nose = "arm", col = WHITE, bands = { { 0.24, 0.025, YELLOW }, { 0.55, 0.025, BROWN } }, tail = { at = 0.94, c = 0.08, s = 1.8 }, mid = { at = 0.38, c = 0.18, s = 2.0 } },
+  -- 惊雷-1 高超音速战术核导弹（虚构）：白色弹体、深色烧蚀弹头、红黄两道警示带、尾部四片小舵（空射弹道导弹的样子）
+  hn1 = { nose = "arm", col = WHITE, bands = { { 0.24, 0.018, RED }, { 0.285, 0.018, YELLOW }, { 0.72, 0.012, DARK } }, tail = { at = 0.93, c = 0.1, s = 1.25 } },
   -- 炸弹
   mk82 = { nose = "bomb", col = OLIVE, bands = { { 0.18, 0.025, YELLOW } }, kit = "mk" },
   b250 = { nose = "bomb", col = DGREEN, bands = { { 0.2, 0.025, YELLOW } }, kit = "mk" },
+  b2503 = { nose = "bomb", col = RGB(126, 134, 122), bands = { { 0.16, 0.022, YELLOW } }, kit = "mk" },   -- 250-3（12-01）：低阻外形、灰绿
+  fab500 = { nose = "bomb", col = RGB(126, 134, 122), bands = { { 0.24, 0.016, YELLOW } }, kit = "mk" },  -- FAB-500M-62（12-01）：灰绿
+  mk84 = { nose = "bomb", col = OLIVE, bands = { { 0.15, 0.018, YELLOW }, { 0.19, 0.018, YELLOW } }, kit = "mk" },   -- Mk 84（12-01）：两道黄带
   gbu31 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
   gbu32 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
   gbu38 = { nose = "jdam", col = OLIVE, bands = { { 0.16, 0.025, YELLOW } }, kit = "jdam" },
@@ -53,8 +85,22 @@ local D = {
   lt2 = { nose = "laser", col = DGREEN, bands = { { 0.32, 0.025, YELLOW } }, kit = "paveway" },
   ls6 = { nose = "jdam", col = LGREY, bands = { { 0.18, 0.025, YELLOW } }, kit = "jdam", wing = { at = 0.42, c = 0.09, span = 3.6 } },
   gbu39 = { nose = "jdam", col = GREY, bands = { { 0.16, 0.03, YELLOW } }, kit = "sdb", wing = { at = 0.4, c = 0.12, span = 4.0 } },
+  -- 直升机的反坦克 / 防空导弹（用户 11-25「直升机也做一下各个国家的」）：攻击、突击装在发射筒里（筒是橄榄绿），旋风是细长的弹，
+  --   HOT、陶式短粗、尾部大翼；针-V、91 式是细细的红外弹
+  ataka = { nose = "laser", col = DGREEN, bands = { { 0.18, 0.03, YELLOW } }, tail = { at = 0.88, c = 0.1, s = 1.4 }, can = { at = 0.15, c = 0.06, s = 1.2 } },
+  shturm = { nose = "laser", col = DGREEN, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.88, c = 0.1, s = 1.4 } },
+  vikhr = { nose = "laser", col = OLIVE2, bands = { { 0.22, 0.025, YELLOW } }, tail = { at = 0.9, c = 0.08, s = 1.6 }, can = { at = 0.1, c = 0.05, s = 1.3 } },
+  hot3 = { nose = "laser", col = OLIVE, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.82, c = 0.16, s = 2.0 } },
+  tow = { nose = "laser", col = OLIVE, bands = { { 0.32, 0.03, YELLOW }, { 0.6, 0.03, BROWN } }, tail = { at = 0.8, c = 0.16, s = 2.1 }, mid = { at = 0.45, c = 0.12, s = 1.8 } },
+  -- 红箭-8E（直-9W）：短粗、四片前翼 + 四片尾翼，橄榄绿（12-01）
+  hj8 = { nose = "laser", col = OLIVE2, bands = { { 0.3, 0.03, YELLOW } }, tail = { at = 0.84, c = 0.15, s = 2.0 }, mid = { at = 0.42, c = 0.1, s = 1.6 } },
+  igla = { nose = "ir", col = OLIVE2, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.4 }, can = { at = 0.12, c = 0.05, s = 1.4 } },
+  type91 = { nose = "ir", col = GREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.4 }, can = { at = 0.12, c = 0.05, s = 1.4 } },
   -- 火箭巢
   hydra = { pod = true, col = OLIVE },
+  ffar = { pod = true, col = OLIVE },   -- LAU-3 / LAU-61 十九管巢装 FFAR（12-01）：同九头蛇的巢
+  hydra7 = { pod = true, col = OLIVE },   -- LAU-68 七管（OH-58D）
+  s8 = { pod = true, col = DGREEN },
   fl90 = { pod = true, col = DGREEN },
   -- 副油箱：浅灰（解放军 800 升，尾部三片小安定面）、美军灰、直升机墨绿 / 橄榄绿
   tk800 = { tank = true, col = LGREY, fins = true },
@@ -80,6 +126,34 @@ local function impMesh(id)
   return nil
 end
 WM.impMesh = impMesh
+-- 真弹 3D 模型（用户 12-01 晚「挂弹和发射导弹和观察导弹视角……主要在视觉效果上」跟战雷区别很大）：tools/models/stores2glb.py 按真弹尺寸
+--   建的模（同挂载表的写实小图那一套）导出 models/stores/stores.glb，导入以后 Imports 收进 ReplicatedStorage.Imported.Stores.<型号>，
+--   每枚几块（按材质分：弹体、色带、导引头玻璃罩、弹翼……），StoreMeta.lua 记着各块摆在弹体里哪儿、什么颜色材质。
+--   上面那份合集（Sketchfab，带贴图）有的型号先用它；都没有照旧零件拼。同族没单独建模的借一个（按弹长等比缩放）
+local okSM, SM = pcall(function() return require(script.Parent:WaitForChild("StoreMeta", 5)) end)
+if not okSM or type(SM) ~= "table" then SM = {} end
+local STORE_ALIAS = { aim7f = "aim7m", aspide = "aim7m", aim9m = "aim9l", r27er = "r27r", r74 = "r73", shturm = "ataka", ffar = "hydra", lt2 = "gbu12",
+  -- 12-02 合并：F 第三十五包新加的地空弹里和机载弹是同一种弹的，飞出去也用真模型——NASAMS 的 AIM-120C、猎豹 1A2 的「毒刺」；前卫-2 借「针」（同一路的肩射弹）
+  saim120 = "aim120", sfim92 = "aim92", sqw2 = "igla" }
+WM.STORE_ALIAS = STORE_ALIAS
+-- 这一型的真模型：返回 表上那一条, { { mp = MeshPart, p = 那一块 } … }；没导入、块不全 nil
+local function impStore(id)
+  local key = (id and SM[id]) and id or STORE_ALIAS[id or ""]
+  local meta = key and SM[key]
+  if not meta then return nil end
+  local f = game:GetService("ReplicatedStorage"):FindFirstChild("Imported")
+  f = f and f:FindFirstChild("Stores")
+  f = f and f:FindFirstChild(key)
+  if not f then return nil end
+  local list = {}
+  for _, p in ipairs(meta.parts) do
+    local mp = f:FindFirstChild("X_" .. key .. "__" .. p.n)
+    if not (mp and mp:IsA("MeshPart")) then return nil end
+    table.insert(list, { mp = mp, p = p })
+  end
+  return meta, list
+end
+WM.impStore = impStore
 -- flight：飞出去的样子（折叠翼展开）；挂在飞机上是折着的
 function WM.spec(w, flight)
   local tpl = impMesh(w.id)
@@ -89,6 +163,22 @@ function WM.spec(w, flight)
     if c and c[1].src == tpl then return c end
     local L = (w.shape and w.shape.L) or tpl.Size.Z
     c = { { t = "mesh", src = tpl, size = tpl.Size * (L / math.max(tpl.Size.Z, 0.01)), cf = TURN } }
+    cache[mk] = c
+    return c
+  end
+  local meta, list = impStore(w.id)
+  if meta then
+    local mk = (w.id or "?") .. "X"
+    local c = cache[mk]
+    if c and c[1] and c[1].src == list[1].mp then return c end
+    local k = ((w.shape and w.shape.L) or meta.L) / math.max(meta.L, 0.01)   -- 按游戏里这一型的弹长等比缩放（挂点、弹舱照它摆的）
+    c = {}
+    for _, it in ipairs(list) do
+      local p = it.p
+      local ok, mat = pcall(function() return Enum.Material[p.m] end)
+      table.insert(c, { t = "mesh", src = it.mp, size = it.mp.Size * k, cf = CFrame.new(p.o[1] * k, p.o[2] * k, p.o[3] * k) * TURN,
+        col = Color3.fromRGB(p.c[1], p.c[2], p.c[3]), mat = ok and mat or MAT.SmoothPlastic, glass = p.m == "Glass" })
+    end
     cache[mk] = c
     return c
   end
@@ -181,7 +271,16 @@ function WM.spec(w, flight)
     local chord, span = F.c * L, F.s * d
     for k = 0, 3 do
       local a = k * math.pi / 2 + math.pi / 4
-      if F.strake then   -- 长边条：贴着弹体的细长翼
+      if F.grid then   -- 栅格翼（R-77）：一片翼是个扁方框，竖着两道、横着两道格子
+        local base = CF(0, 0, z) * CFrame.Angles(0, 0, a) * CF(0, d / 2 + span / 2, 0)
+        local t = math.max(0.04, span * 0.06)
+        for _, yy in ipairs({ -span / 2, span / 2 }) do put("box", V(span, t, chord), base * CF(0, yy, 0), c2 or col) end
+        for _, xx in ipairs({ -span / 2, span / 2 }) do put("box", V(t, span, chord), base * CF(xx, 0, 0), c2 or col) end
+        for _, k2 in ipairs({ -1 / 6, 1 / 6 }) do
+          put("box", V(t * 0.6, span, chord), base * CF(k2 * span * 2, 0, 0), c2 or col)
+          put("box", V(span, t * 0.6, chord), base * CF(0, k2 * span * 2, 0), c2 or col)
+        end
+      elseif F.strake then   -- 长边条：贴着弹体的细长翼
         put("box", V(0.05, span * 0.5, chord), CF(0, 0, z) * CFrame.Angles(0, 0, a) * CF(0, d / 2 + span * 0.25, 0), c2 or col)
       else   -- 切角三角翼：楔形（前缘斜、后缘平）
         put("wedge", V(0.06, span, chord), CF(0, 0, z) * CFrame.Angles(0, 0, a) * CF(0, d / 2 + span / 2, 0), c2 or col)
@@ -244,6 +343,12 @@ function WM.part(e, parent)
     p = e.src:Clone()
     p.Size = e.size
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    if e.col then   -- 真弹模型（StoreMeta）：导入的网格没有颜色，照表上色；导入时自带的表面外观去掉（不然盖住颜色）
+      for _, sa in ipairs(p:GetChildren()) do if sa:IsA("SurfaceAppearance") then sa:Destroy() end end
+      pcall(function() p.TextureID = "" end)
+      p.Color, p.Material = e.col, e.mat or MAT.SmoothPlastic
+      if e.glass then p.Transparency, p.Reflectance = 0.15, 0.25 end
+    end
     p.Parent = parent
     return p
   elseif e.t == "wedge" then
