@@ -1973,7 +1973,7 @@ function Fly.init(G)
   --   返回 落点、飞了几秒、是不是在弹的寿命里落了地（没落地：往天上打 / 超出有效射程，落点是弹飞到头那一点）
   local impParams = RaycastParams.new()
   impParams.FilterType = Enum.RaycastFilterType.Exclude
-  local function shotImpact(o, v0, life, drag, g)
+  local function shotImpact(o, v0, life, drag, g, rk)   -- rk：火箭弹的飞法（AirDefs.RKT 的一行）——给了就照 AirDefs.rocketStep 走
     local ex = { G.viewFolder, st.em }
     if me.Character then table.insert(ex, me.Character) end
     local bf = PD.bounds()
@@ -1985,7 +1985,8 @@ function Fly.init(G)
     local ray = G.rayFar or function(a, b, c) return workspace:Raycast(a, b, c) end
     local last, lastT, n = o, 0, 0   -- 上一条射线打到哪了（射线四步打一条弦：0.13 秒的弧和弦差不到 0.1 格）
     while t < life do
-      local np, nv = AD.shellStep(p, v, DT, drag, g)
+      local np, nv
+      if rk then np, nv = AD.rocketStep(p, v, DT, rk, t) else np, nv = AD.shellStep(p, v, DT, drag, g) end
       t += DT
       n += 1
       local gy = math.max(ground(np.X, np.Z), 0)
@@ -4511,15 +4512,22 @@ function Fly.init(G)
       st.gunAt, st.gunFc, st.gunSol = nil, nil, nil
     end
     if not (d.gunPos and gw and gw.turret) then st.gunDirW = nil end
-    -- 直升机的火箭弹：连续计算弹着点（战雷带弹道计算机的直升机的火箭准星；真机 AH-64 的火箭也由火控解算）——火箭顺着机头打，
-    --   照服务器的飞法（Air.lua guideRocket：出膛速度 + 四分之一重力）积分到落地；平显在落点画火箭准星（工字）、写多远
-    if d.kind == "heli" and st.pilot and w and w.kind == "rkt" and not st.ground then
+    -- 火箭弹：连续计算弹着点（战雷带弹道计算机的飞机 / 直升机选着火箭弹时的命中点标记；真机 AH-64 的火箭也由火控解算）——火箭顺着机头打，
+    --   照服务器的飞法（Air.lua guideRocket = AirDefs.rocketStep：发动机加速、阻力、全重力）积分到落地；平显在落点画火箭准星（工字）、写多远。
+    --   12-05（用户「准心和火箭弹」）：原来只有直升机有、按匀速 + 四分之一重力算；现在固定翼也有，按新弹道算
+    if st.pilot and w and w.kind == "rkt" and not st.ground then
       local tn = os.clock()
       if not st.rktFc or tn - (st.rktFcT or 0) >= 1 / 30 then
         st.rktFcT = tn
         local fwd = st.cf.LookVector
         local o = st.cf.Position + fwd * 3
-        local imp, itof, landed = shotImpact(o, (st.vel or V()) + fwd * w.speed, w.range / w.speed + 1, nil, AD.GRAV * 0.25)
+        local rk = w.rk
+        local imp, itof, landed
+        if rk then
+          imp, itof, landed = shotImpact(o, (st.vel or V()) + fwd * (rk.v0 * AD.M), rk.life, nil, AD.GRAV, rk)
+        else
+          imp, itof, landed = shotImpact(o, (st.vel or V()) + fwd * w.speed, w.range / w.speed + 1, nil, AD.GRAV * 0.25)
+        end
         st.rktFc = { imp = imp, tof = itof, landed = landed, rng = (imp - o).Magnitude }
       end
     else
@@ -4954,6 +4962,30 @@ function Fly.init(G)
         pipper.Position, pipper.Visible = gp2, gon
       else
         pipper.Visible = false
+      end
+      -- 火箭弹的落点（固定翼；直升机的在 WtFlight 里画）：工字 + 下面写几公里。零件挂在 PD 上（这个函数的局部变量满了）
+      do
+        local rf = (d.kind ~= "heli") and st.rktFc or nil
+        local rm = PD.rktMark
+        if rf and rf.imp and not (st.eo or st.bsight) then
+          if not rm then
+            rm = { f = ui.frame(gui, UDim2.fromOffset(14, 46), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5)) }
+            rm.f.Name = "RktRet"
+            for _, q in ipairs({ { 14, 2, 0.5, 0, 0.5, 0 }, { 14, 2, 0.5, 1, 0.5, 1 }, { 2, 18, 0.5, 0, 0.5, 0 }, { 2, 18, 0.5, 1, 0.5, 1 }, { 3, 3, 0.5, 0.5, 0.5, 0.5 } }) do
+              ui.frame(rm.f, UDim2.fromOffset(q[1], q[2]), UDim2.fromScale(q[3], q[4]), HUD, 0, Vector2.new(q[5], q[6]))
+            end
+            rm.t = hud("", UDim2.fromOffset(70, 15), UDim2.new(), 13, Vector2.new(0.5, 0))
+            PD.rktMark = rm
+          end
+          local rp2, ron = project(rf.imp)
+          rm.f.Position, rm.f.Visible = rp2, ron
+          rm.t.Position, rm.t.Visible = rp2 + UDim2.fromOffset(0, 27), ron
+          rm.t.Text = string.format("%.1f", rf.rng / AD.M / 1000)
+          local tr = rf.landed and 0 or 0.55   -- 打不到地（往天上 / 太远）：淡掉
+          for _, c in ipairs(rm.f:GetChildren()) do c.BackgroundTransparency = tr end
+        elseif rm then
+          rm.f.Visible, rm.t.Visible = false, false
+        end
       end
       if st.eo or st.bsight then   -- 吊舱 / 轰炸瞄准镜画面里：平显的落点、降落菱形、锁定框、机头标记、大圈都收起来（各自画自己的）
         pipper.Visible, landMark.Visible, landText.Visible, lockBox.Visible, lockText.Visible, restText.Visible = false, false, false, false, false, false

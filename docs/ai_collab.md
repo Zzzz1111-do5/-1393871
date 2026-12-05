@@ -1566,6 +1566,17 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十九包：火箭弹照真弹道飞、落点准星（12-05）**（用户「准心和火箭弹」）
+  - **`AirDefs.RKT[武器]`**（v0 出管速度、dv 烧完多出来的速度、burn、k 阻力、disp 散布、life；挂在武器上是 `w.rk`）+ **`AirDefs.rocketStep(p, v, dt, r, age)`**：
+    推力顺着速度方向、阻力 k·v²、全重力；**里面按 1/60 秒一小步走**——出管那零点几秒速度低，方向对步长很敏感：服务器的弹 0.1 秒走一步、
+    客户端一帧一步、准星 1/30 秒一步，不切成一样的小步三处的弹道对不上（一开始差了二十来米才查出来）。
+  - 三处都用它：`Air.lua guideRocket`（`s.rv` 是真速度，`s.vel` 给成这一步的平均速度，引擎 `pos += vel × dt` 正好落在算出来的点上）、
+    `Fx.lua stepShots`（`s.rk`：机载火箭弹不走通用的匀速那条路）、`Fly.lua shotImpact(…, rk)`（落点准星）。
+    表里的 `speed` / `range` 现在只是「头两公里的平均速度 / 有效射程」，给挂载界面和电脑的提前量用，不决定弹道。
+  - 准星：`st.rktFc` 所有飞机都算；直升机的工字在 `WtFlight.lua`（`HeliRktRet`，14 × 52），固定翼的在 `Fly.lua`（`PD.rktMark`，名字 `RktRet`——
+    Fly.lua 主函数局部变量满了，零件挂在 PD 上）。烟：`MslSmoke.ROPE.rkt`（两层细带子），`Fx.lua` 里火箭弹 `s.rope`。
+  - `tools/mock/hudshot.lua` 多了 `rkt=1`（能挂火箭弹的挂点全挂上、进去就选着）、`pitch=-8`（压机头）。新测试 `tools/mock/rockets.lua`。
+  - 「准心」用户没说是哪个，按火箭弹的落点准星做的；别的准心（普通准心、机炮、坦克）等他说。
 - **B 第四十八包：殉爆的火和烟照战雷的节奏重排（12-05）**（用户「这个游戏还是不够还原」——没说哪里，先做刚看过的殉爆）
   - **怎么对的**：官方视频 NEW_GF_exp.mp4（虎式殉爆）`ffmpeg -vf fps=10` 抽帧拼联系表（scratchpad `wtvis/exp10/sheet_*.jpg`，只看不进仓库），
     我们的用 `boomshot.lua at=0.1,0.3,0.5,0.7,1.1,1.6,3,6` + `boom_render.py … cols=4 wide=99` 出同样时刻的图，并排比。

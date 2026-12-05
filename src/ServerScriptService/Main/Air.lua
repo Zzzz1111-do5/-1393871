@@ -1144,11 +1144,23 @@ function Air.init(G)
     return false
   end
   G.airBombStep = guideBomb   -- 测试用（客户端 Marks.lua 的炸弹落点按同一套算）
+  -- 火箭弹（12-05「准心和火箭弹」）：发动机加速 → 惯性飞、被空气拖慢、全重力（AirDefs.rocketStep：客户端画的弹、落点准星同一套）；
+  --   没登记飞法的（AirDefs.RKT 里没有）照旧匀速 + 四分之一重力
   local function guideRocket(s, dt)
+    local r = s.w and s.w.rk
+    if r then
+      -- s.rv 是弹真的速度；s.vel 给成这一步的平均速度——引擎接着按 pos += vel × dt 挪，正好落在 rocketStep 算的位置上
+      --   （跟客户端画的弹、落点准星走的是同一条线；直接把新速度给 vel 的话加速那一秒每步差一格多，两公里外落点差二十来米）
+      local np, nv = AD.rocketStep(s.pos, s.rv or s.vel, dt, r, s.age)
+      s.rv = nv
+      s.vel = (np - s.pos) / dt
+    else
+      s.vel += V(0, -GRAV * 0.25, 0) * dt
+    end
     s.age += dt
-    s.vel += V(0, -GRAV * 0.25, 0) * dt
     return false
   end
+  G.airRocketStep = guideRocket   -- 测试用
 
   -- 挂点的世界位置
   --   歼-20 侧弹舱（AirDefs 的 sideArm）：霹雳-10 在挂架转出舱外的位置发射（s.pos 是收在舱里的位置）
@@ -1410,9 +1422,11 @@ function Air.init(G)
       e.nextStore = t + gap * (cnt - 1) + ((e.def.bomber) and 0.06 or 0.1)   -- 12-03：0.12 / 0.25 → 0.06 / 0.1（客户端 0.08 / 0.12，留一点余量）
       return   -- 上面每枚都扣过数了
     elseif w.kind == "rkt" then
-      local dir = (fwd + V((math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02, (math.random() - 0.5) * 0.02)).Unit
-      G.launch({ kind = "rocket", pos = scf.Position + fwd * 3, vel = base + dir * w.speed, w = w, src = S, ignore = ignoreOf(e), life = w.range / w.speed + 1,
-        step = guideRocket, age = 0, byEnt = e.id })
+      local r = w.rk
+      local sd = r and math.tan(math.rad(r.disp)) * 2 or 0.02   -- 散布：各轴 ± disp 度（原来一律 ± 0.57°）
+      local dir = (fwd + V((math.random() - 0.5) * sd, (math.random() - 0.5) * sd, (math.random() - 0.5) * sd)).Unit
+      G.launch({ kind = "rocket", pos = scf.Position + fwd * 3, vel = base + dir * (r and r.v0 * AD.M or w.speed), w = w, src = S, ignore = ignoreOf(e),
+        life = r and r.life or (w.range / w.speed + 1), step = guideRocket, age = 0, byEnt = e.id })
       e.nextStore = t + w.rate
     end
     spend(e, i)

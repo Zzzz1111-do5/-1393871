@@ -171,7 +171,7 @@ AirDefs.W = {
   mk82 = { kind = "bomb", dmg = 1100, splash = 30, vs = VS_BOMB, shape = { L = 6.4, d = 0.75, fin = 1.0 } },
   b250 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.6, d = 0.95, fin = 1.0 } },
 
-  hydra = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
+  hydra = { kind = "rkt", dmg = 300, splash = 16, speed = 1260, range = 5600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 4.6, d = 1.1 } },
 
   -- 副油箱（用户：可以选择挂载副油箱）：fuel 一个能加内油的几成，drag 挂着时最大速度、加速度少几成；油用完自动抛掉，J 键手动抛
   tk800 = { kind = "tank", fuel = 0.3, drag = 0.03, shape = { L = 12.6, d = 1.75 } },    -- 解放军 800 升（歼-10 / 歼-20 那种）
@@ -193,7 +193,7 @@ AirDefs.W = {
   gbu38 = { kind = "bomb", guided = true, dmg = 1100, splash = 28, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 6.6, d = 0.76, fin = 1.0 } },
   gbu39 = { kind = "bomb", guided = true, dmg = 700, splash = 18, lockTime = 0.8, cone = 70, vs = VS_BOMB, shape = { L = 5.0, d = 0.53, fin = 0.6, wing = 4.0 } },
   lt2 = { kind = "bomb", guided = true, dmg = 1350, splash = 30, lockTime = 0.8, cone = 60, vs = VS_BOMB, shape = { L = 11, d = 1.04, fin = 1.2 } },
-  fl90 = { kind = "rkt", dmg = 320, splash = 16, speed = 720, range = 1800, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
+  fl90 = { kind = "rkt", dmg = 320, splash = 16, speed = 1100, range = 5000, rate = 0.13, tubes = 12, vs = VS_RKT, shape = { L = 5.0, d = 1.2 } },
   -- 各国直升机的武器（用户 11-25「直升机也做一下各个国家的」）：底子照相近的那种（反坦克导弹照 AGM-114、火箭照 Hydra / 飞龙-90、
   --   防空弹照毒刺、炮照 M230 的炮塔），速度、射程、威力按真弹之间的比例调（下面统一按真实尺度放大）
   --   2A42（30×165）：960 米 / 秒、高射速 550 发 / 分（战雷 546）、弹链 穿甲曳光 3UBR6 / 榴弹燃烧 3UOF8 一发隔一发；2000 米飞约 3 秒
@@ -225,7 +225,7 @@ AirDefs.W = {
   xm301 = { kind = "gun", rate = 0.04, dmg = 28, speed = 1500, range = 1500, splash = 2.5, cal = 0.16, turret = true,
     mv = 1030, kd = 0.0009, effM = 1500, belt = { "m56", "m53", "m53", "pgu28" }, disp = 0.004, hot = 5,
     vs = { inf = 1, light = 1.05, armor = 0.18, air = 1.2, ship = 0.25, fort = 0.5 } },
-  hydra7 = { kind = "rkt", dmg = 300, splash = 16, speed = 760, range = 1800, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
+  hydra7 = { kind = "rkt", dmg = 300, splash = 16, speed = 1260, range = 5600, rate = 0.11, tubes = 7, vs = VS_RKT, shape = { L = 4.6, d = 0.75 } },   -- LAU-68 七管 Hydra 火箭巢（OH-58D 这种小直升机挂的）
   ataka = { kind = "agm", eject = "tube", dmg = 950, splash = 10, speed = 430, range = 2200, lockTime = 1.4, cone = 25, turn = 35, burn = 6, life = 9, vs = VS_AGM,   -- 9M120 攻击（米-28N）：无线电指令
     shape = { L = 6.1, d = 0.45, fin = 0.7 } },
   shturm = { kind = "agm", eject = "tube", dmg = 800, splash = 9, speed = 350, range = 2000, lockTime = 1.4, cone = 22, turn = 30, burn = 5, life = 9, vs = VS_AGM,   -- 9M114 突击（米-24V）
@@ -238,7 +238,7 @@ AirDefs.W = {
     shape = { L = 3.3, d = 0.45, fin = 0.8 } },
   hj8 = { kind = "agm", eject = { t = 0.18, f = 188, d = 0 }, dmg = 820, splash = 9, speed = 250, range = 1900, lockTime = 1.3, cone = 22, turn = 30, burn = 5, life = 10, vs = VS_AGM,   -- 红箭-8E（直-9W / 直-9WA）：有线指令、发射筒
     shape = { L = 3.5, d = 0.5, fin = 0.8 } },
-  s8 = { kind = "rkt", dmg = 310, splash = 16, speed = 700, range = 1700, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
+  s8 = { kind = "rkt", dmg = 310, splash = 16, speed = 1120, range = 5000, rate = 0.1, tubes = 20, vs = VS_RKT, shape = { L = 4.4, d = 1.2 } },        -- S-8 80 毫米（B-8V20 火箭巢）
   igla = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM,   -- 9K38 针-V
     shape = { L = 4.4, d = 0.2, fin = 0.5 } },
   type91 = { kind = "aam", eject = "tube", seeker = "ir", seekR = 4.5, dmg = 320, splash = 10, speed = 470, range = 1200, lockTime = 1.0, cone = 28, turn = 55, burn = 3, life = 5.5, vs = VS_AAM, -- 91 式便携防空导弹（OH-1）
@@ -275,7 +275,7 @@ AirDefs.W = {
   --   250-3：中国的低阻 250 公斤航弹（250-2 的后继，外形同 Mk 82 一类）；歼-8II、歼-10A / C、歼-11B、歼-16、歼-15T 挂（250-2 留给歼-6、轰-6K）
   b2503 = { kind = "bomb", dmg = 1150, splash = 30, vs = VS_BOMB, shape = { L = 5.9, d = 0.84, fin = 1.0 } },
   --   FFAR「巨鼠」（Mk 4 70 毫米折叠尾翼火箭，LAU-3 / LAU-61 十九管巢）：九头蛇的前身，战斗部小一点；F-16A、F-2A、AH-1W / S、虎式、UH-1N 挂
-  ffar = { kind = "rkt", dmg = 260, splash = 14, speed = 700, range = 1600, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
+  ffar = { kind = "rkt", dmg = 260, splash = 14, speed = 1060, range = 4200, rate = 0.11, tubes = 19, vs = VS_RKT, shape = { L = 5.0, d = 1.15 } },
 }
 -- 导引方式：ir 红外、radar 主动雷达、laser 激光、gps 卫星 / 惯性、tv 电视 / 红外成像、arm 被动雷达（反辐射）、none 无制导
 -- 导弹逼近告警（MAWS：紫外 / 红外看导弹的尾焰；12-02 晚，测试员对照战雷、用户转来：「所有飞机都会收到红外弹来袭告警」）——
@@ -438,6 +438,48 @@ AirDefs.FLIGHT = {
   refleks = { roll = 8, helix = { 0.8, 0.2, 1.5, 1.3 } },                                   -- 9M119「反射」：炮射、激光驾束（转速估）
   sfim92 = { roll = 10 }, sqw2 = { roll = 12 },   -- 毒刺、前卫-2：滚转弹体
 }
+-- 火箭弹怎么飞（12-05 用户「这个游戏还是不够还原」「准心和火箭弹」）：原来是出巢就 250 来米 / 秒匀速飞、只受四分之一重力、飞六百多米就没——
+--   弹道又慢又平又短，跟战雷（和真弹）差得远。现在照真的航空火箭弹：出管时比载机快几十米 / 秒，发动机烧一秒上下把它推到六七百米 / 秒，
+--   烧完靠惯性飞、被空气拖慢，全程受全重力往下掉（一两公里外要明显抬机头）。服务器（Air.lua guideRocket）、客户端画的弹（Fx.lua）、
+--   落点准星（Fly.lua）三处都用下面的 AirDefs.rocketStep，算出来是同一条弹道。
+--   v0 出管速度（相对载机，米 / 秒）、dv 发动机烧完多出来的速度（米 / 秒）、burn 烧几秒、k 阻力（每米：减速 = k·v²）、disp 散布（度，各轴 ± 这么多）、life 最多飞几秒
+--   来源（维基百科各型条目）：Hydra 70 的 Mk 66 发动机烧 1.05～1.10 秒、烧完 739 米 / 秒；S-8KO 610 米 / 秒、烧 0.69 秒；Mk 4「巨鼠」约 600 米 / 秒。
+--   估的：出管速度、阻力（按 Hydra 飞 3 公里约 6.6 秒反推 k ≈ 0.0004 / 米，别的按弹重比着给）、散布（巨鼠出名的不准，给大一些）、90-1 式的全部
+--   表里的 speed / range 留给别处用（挂载界面写的射程、电脑算提前量）：speed 是头两公里的平均速度，range 是有效射程（两公里上下）
+AirDefs.RKT = {
+  hydra = { v0 = 45, dv = 694, burn = 1.07, k = 4.0e-4, disp = 0.35, life = 10 },
+  s8 = { v0 = 45, dv = 565, burn = 0.69, k = 3.6e-4, disp = 0.30, life = 10 },
+  ffar = { v0 = 40, dv = 560, burn = 1.2, k = 4.6e-4, disp = 0.60, life = 9 },
+  fl90 = { v0 = 45, dv = 555, burn = 0.9, k = 3.4e-4, disp = 0.40, life = 10 },   -- 90-1 式 90 毫米：估
+}
+AirDefs.RKT.hydra7 = AirDefs.RKT.hydra
+for wid, r in pairs(AirDefs.RKT) do
+  if AirDefs.W[wid] then AirDefs.W[wid].rk = r end
+end
+-- 火箭弹走一步：p 位置、v 速度（格 / 秒）、dt 秒、r 上面那张表的一行、age 出管以后几秒 → 新位置、新速度。
+--   推力顺着现在的速度方向（火箭弹带尾翼，弹头总朝着迎面来的气流）。里面按 1/60 秒一小步走（梯形）：出管那零点几秒速度低、
+--   重力一拽方向就变，步子大小不一样弹道就不一样——服务器 0.1 秒走一步、客户端一帧一步、准星 1/30 秒一步，都切成一样的小步才对得上；
+--   发动机在一小步中间烧完的按烧了几成算推力
+function AirDefs.rocketStep(p, v, dt, r, age)
+  local n = math.max(1, math.ceil(dt * 60 - 1e-6))
+  local h = dt / n
+  local g = Vector3.new(0, -AirDefs.GRAV, 0)
+  local thr, kd = r.dv * AirDefs.M / r.burn, r.k / AirDefs.M
+  for i = 1, n do
+    local a = age + (i - 1) * h
+    local sp = v.Magnitude
+    local acc = g
+    if sp > 1e-3 then
+      local f = math.clamp((r.burn - a) / h, 0, 1)
+      if f > 0 then acc += v * (thr * f / sp) end
+      acc -= v * (kd * sp)
+    end
+    local nv = v + acc * h
+    p += (v + nv) * (0.5 * h)
+    v = nv
+  end
+  return p, v
+end
 local FLIGHT0 = { roll = 0 }
 -- 这一发的飞法：wid 这枚弹的武器号（车载的是 VehDefs.W 的键）、w 机载武器表（客户端借外形用的那一型，可以不给）
 function AirDefs.flightOf(wid, w)

@@ -504,13 +504,14 @@ function WtFlight.init(G)
   HG.gunTag = label(gui, UDim2.fromOffset(110, 15), UD2(), 12, ORG, SANS, V2(0, 0))
   HG.gunTag.Name = "HeliGunTag"
   -- 火箭准星（工字）
-  HG.rkt = frame(gui, UDim2.fromOffset(16, 30), UD2(), INK, 1, V2(0.5, 0.5))
+  -- 12-05：照用户 11-30 那张战雷截图量——工字又细又高（约 14 × 54 像素，1080p），原来 16 × 30 矮了一半
+  HG.rkt = frame(gui, UDim2.fromOffset(14, 52), UD2(), INK, 1, V2(0.5, 0.5))
   HG.rkt.Name = "HeliRktRet"
   do
-    ol(frame(HG.rkt, UDim2.fromOffset(16, 1.8), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "Top"
-    ol(frame(HG.rkt, UDim2.fromOffset(16, 1.8), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "Bottom"
-    ol(frame(HG.rkt, UDim2.fromOffset(1.8, 11), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "StemU"
-    ol(frame(HG.rkt, UDim2.fromOffset(1.8, 11), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "StemD"
+    ol(frame(HG.rkt, UDim2.fromOffset(14, 1.8), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "Top"
+    ol(frame(HG.rkt, UDim2.fromOffset(14, 1.8), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "Bottom"
+    ol(frame(HG.rkt, UDim2.fromOffset(1.8, 22), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "StemU"
+    ol(frame(HG.rkt, UDim2.fromOffset(1.8, 22), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "StemD"
     ol(frame(HG.rkt, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "Dot"
   end
   HG.rktTxt = label(gui, UDim2.fromOffset(70, 15), UD2(), 13, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
@@ -798,12 +799,12 @@ function WtFlight.init(G)
       local rk = info.rkt
       if rk and rk.p then
         local col = rk.far and ORG or HUD
-        HG.rkt.Size = UDim2.fromOffset(math.floor(16 * ks + 0.5), math.floor(30 * ks + 0.5))
+        HG.rkt.Size = UDim2.fromOffset(math.floor(14 * ks + 0.5), math.floor(52 * ks + 0.5))
         HG.rkt.Position, HG.rkt.Visible = rk.p, true
         for _, f in ipairs(HG.rkt:GetChildren()) do
           if f:IsA("Frame") then setC2(f, col) end
         end
-        HG.rktTxt.Position = UDim2.fromOffset(rk.p.X.Offset, rk.p.Y.Offset + 18 * ks)
+        HG.rktTxt.Position = UDim2.fromOffset(rk.p.X.Offset, rk.p.Y.Offset + 29 * ks)
         HG.rktTxt.Text = rk.far and T("wt.gunFar") or string.format("%.1f", rk.rng / 1000)
         HG.rktTxt.TextColor3 = col
         HG.rktTxt.Visible = true

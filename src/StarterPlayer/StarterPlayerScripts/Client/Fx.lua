@@ -3183,7 +3183,7 @@ function Fx.init(G)
       glow.Parent = body
     end
     flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, t = 0, kind = kind, trailT = 0, half = body.Size.X / 2 + 0.1, w = e.w,
-      tm = e.tm, tg = e.tg }   -- tm：导弹 / 炸弹 / 火箭弹是哪一队的、tg：在追谁（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）
+      tm = e.tm, tg = e.tg, rk = (kind == "rocket" and aw and aw.rk) or nil }   -- rk：机载火箭弹的飞法（AirDefs.RKT，12-05）   -- tm：导弹 / 炸弹 / 火箭弹是哪一队的、tg：在追谁（防空车雷达分敌我、平显标来袭的敌方导弹，12-02）
     if (kind == "rocket" or kind == "missile") and not mine(e) then
       G.sfx((kind == "missile" and (e.w == "asm" or e.w == "sam")) and "msl" or "rkt", e.p, { vol = aw and 1 or 0.85 })
     end
@@ -3207,6 +3207,7 @@ function Fx.init(G)
         Debris:AddItem(s.trailP, (s.trail.Lifetime or 1.6) + 0.2)
       end
       if s.far then FARM.stop(s) end
+      if s.rope then MS.ropeEnd(s.rope) end
       flying[id] = nil
     end
   end
@@ -3229,6 +3230,9 @@ function Fx.init(G)
       local xdStep = nil   -- 照真弹道飞的航炮弹（直升机机炮，12-03）：同服务器用 AirDefs.shellStep 走（这一步的位移在下面加）
       if s.xd then
         local np, nv = AD.shellStep(s.p, s.v, dt, s.dr, -GRAV.Y * (s.gs or 1))
+        xdStep, s.v = np - s.p, nv
+      elseif s.rk then   -- 机载火箭弹（12-05）：同服务器 Air.lua guideRocket——发动机加速、阻力、全重力
+        local np, nv = AD.rocketStep(s.p, s.v, dt, s.rk, s.t - dt)
         xdStep, s.v = np - s.p, nv
       else
         if s.g then s.v += GRAV * (s.gs or 1) * dt end
@@ -3366,7 +3370,12 @@ function Fx.init(G)
         if MS and (s.kind == "missile" or s.kind == "rocket") then
           -- 尾烟（MslSmoke.lua）：火箭弹的发动机烧一秒多就灭（后面靠惯性飞、不冒烟）；舰艇导弹先是助推器的浓烟，然后续航
           local ship = s.w == "asm" or s.w == "sam"
-          local on = (s.kind ~= "rocket") or s.t < 1.2
+          local on = (s.kind ~= "rocket") or s.t < (s.rk and s.rk.burn or 1.2)
+          if s.rk and MS.rope then   -- 12-05：火箭弹拖一条细白烟（带子：多远都画、再快也连着），发动机一灭就不拖，拖出去的留在原地四秒散
+            if not s.rope then s.rope = MS.rope("rkt", 0.6, 1) end
+            s.rope.h.CFrame = CFrame.new(s.p - s.v.Unit * back)
+            MS.ropeOn(s.rope, on)
+          end
           local cls, ph = "med", 1
           if ship then
             cls = (s.t < 2.5) and "heavy" or ((s.w == "asm") and "low" or "med")

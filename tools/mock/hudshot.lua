@@ -1,4 +1,4 @@
--- 开坦克时屏幕上画了什么（模拟器）：python3 tools/mock/run.py tools/mock/hudshot.lua out=<文件.json> [kind=tank|ifv|ship|inf] [hp=0.5] [erax=1,2,5] [fire=1] [noedit=1]
+-- 开坦克时屏幕上画了什么（模拟器）：python3 tools/mock/run.py tools/mock/hudshot.lua out=<文件.json> [kind=tank|ifv|ship|inf] [hp=0.5] [erax=1,2,5] [fire=1] [noedit=1] [rkt=1] [pitch=-8]
 --   kind=ads：步兵开镜（第一人称，M4 + ACOG；[gun=sniper] 狙击枪、[build=改枪码] 换瞄具）——看 Scope.lua 的镜片那一层（用户 11-21：瞄准镜照使命召唤做）；
 --     tools/weapons/gunrender.mjs ads=… 拍同一个开镜画面的 3D 背景，hud_render.py 叠上去
 --   kind=jet / heli：开飞机（空中出发，前方一架敌机、地上一辆敌车）[id=j20] [alt=700]——看开飞机的界面（AirHud，用户 11-19 照 MWT 截图改）
@@ -49,7 +49,20 @@ if kind == "jet" or kind == "heli" then
   local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
   local ft = G.Config.Vehicles[foeSide].tank[1]
   pcall(function() G.newVehicle(foeSide, ft, G.vehBaseAt(VD.get(ft), x - 160, z - 1500, V3(0, 0, 1))) end)
-  local e = G.spawnAircraft(mySide, id, cf, nil, P)
+  -- [rkt=1]：能挂火箭弹的挂点全挂火箭弹、进去就选着它（看火箭准星）；[pitch=-8]：机头压几度（落点落在画面里）
+  local load = nil
+  local pitch = tonumber(TEST_ARGS:match("pitch=(%-?[%d%.]+)") or "")
+  if pitch then cf = cf * R.CFrame.Angles(math.rad(pitch), 0, 0) end
+  if TEST_ARGS:find("rkt=1", 1, true) then
+    local ADx = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
+    load = {}
+    for i, sx in ipairs(ADx.get(id).st or {}) do
+      for _, o in ipairs(sx.opts or {}) do
+        if ADx.W[o] and ADx.W[o].kind == "rkt" then load[i] = o end
+      end
+    end
+  end
+  local e = G.spawnAircraft(mySide, id, cf, load, P)
   me.Character:PivotTo(cf * CF(4, 0, 0))
   T.act("enterVeh", e.id)
   R.run(0.2)
@@ -113,6 +126,13 @@ if kind == "jet" or kind == "heli" then
     R.run(0.25)
     where("挪开以后")
     check(st2.lock ~= nil and st2.lock.out == true, "敌机出了离轴角：锁还在、算在发射角度外")
+  end
+  if load and st2 then
+    local ADx = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
+    for i, w in ipairs(st2.wl or {}) do
+      if ADx.W[w] and ADx.W[w].kind == "rkt" then st2.wi = i end
+    end
+    R.run(0.5)
   end
   local wiN = tonumber(TEST_ARGS:match("wi=(%d+)") or "")   -- wi=2：选第二种弹（比如歼-20 的霹雳-10 红外弹：不用雷达也能锁）
   if wiN and st2 then

@@ -258,12 +258,22 @@ if es and es.air and C.fly then
     for _, k in ipairs(es.stores or {}) do n = n + k end
     return n
   end
+  -- 12-05：选上火箭弹再打（第四十五包起红外弹要先按 R 开导引头、锁上才打得出去——原来按「选中的第一种」打，第一种是 R-60 就打不出去）
+  local selW = nil
+  for i, w in ipairs(C.fly.wl or {}) do
+    if AD.W[w] and AD.W[w].kind == "rkt" then
+      C.fly.wi = i
+      selW = w
+      break
+    end
+  end
+  R.run(0.2)
   local s0 = left()
   T.key(Enum.KeyCode.F, true)
-  R.run(0.2)
+  R.run(0.3)
   T.key(Enum.KeyCode.F, false)
   R.run(1)
-  check(left() < s0 and #T.texts("尚未开战") == 0, string.format("匹配中试驾也能打挂着的弹（服务器那边挂的 %d → %d，没弹「尚未开战」）", s0, left()))
+  check(left() < s0 and #T.texts("尚未开战") == 0, string.format("匹配中试驾也能打挂着的弹（%s：服务器那边挂的 %d → %d，没弹「尚未开战」）", tostring(selW), s0, left()))
 end
 backToHangar()
 
