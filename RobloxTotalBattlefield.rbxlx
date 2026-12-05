@@ -3863,7 +3863,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-05 15:44 5eb3e4c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-05 17:11 2af051c"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -119097,10 +119097,10 @@ return MslCam
 --   · 我们原来：烟全靠粒子——自带的烟贴图本身最多三成不透明，再按 12-02 调淡以后一团只有不到两成；而且 Roblox 的粒子离镜头一千格上下
 --     引擎就不画了（VfxLib 开头的说明），空战距离上导弹只剩 Fx.lua 那条 0.4～0.8 米宽、两三成不透明的细线——等于看不见
 --   · 现在：每枚导弹一条烟绳（几层 Trail 叠着：对着镜头的带子，多远都画、再快也连着）——
---     底子用柔边圆点贴图（GLOW：中间不透明、边是虚的），上面叠烟团贴图（SMOKE）出一团团的毛边；两段接力：
---     「新烟」头三四秒又白又实、一米多粗胀到两三米；「老烟」接着挂到十四 / 二十秒，胀到五六米、慢慢淡掉、偏灰。
---     带子的宽度倍数只能 0～1（官方文档）：附着点按最宽摆，倍数归一。低烟发动机（AIM-120、AIM-9M / 9X、霹雳-15）只有一层细而淡的。
---     近处的粒子烟团照旧（带子是平的，烟团给它立体的毛边）。各层的数是照视频估的
+--     烟身是四层不带贴图的带子一层套一层（沿弹道连续，中间实、边上淡），外面再叠带烟团贴图的毛边；越老越宽越淡，挂 14 秒
+--     （老式发动机 / 助推器 / 地空弹 20 秒）。带子的宽度倍数只能 0～1（官方文档）：附着点按最宽摆，倍数归一。
+--     低烟发动机（AIM-120、AIM-9M / 9X、霹雳-15）只有两层细而淡的。近处的粒子烟团照旧（带子是平的，烟团给它立体的毛边）。
+--     各层的数是照视频估的；改数先用 tools/mock/rope_preview.py 画出来和官方视频的帧对一下（它按这张表画，能看出连不连、多粗、多实）
 local MslSmoke = {}
 
 function MslSmoke.new(G, FXF, VL)
@@ -119109,7 +119109,6 @@ function MslSmoke.new(G, FXF, VL)
   local NSK, CSK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
   local Debris = game:GetService("Debris")
   local SMOKE_TEX = (VL and VL.TX and VL.TX.SMOKE) or "rbxasset://textures/particles/smoke_main.dds"
-  local GLOW_TEX = (VL and VL.TX and VL.TX.GLOW) or "rbxasset://textures/particles/explosion01_implosion_main.dds"
   M.stat = { trails = 0, emitters = 0, emitted = 0, live = 0, holders = 0 }
 
   -- 三档（格；1 米 = 2.8 格）：w 烟多粗（发射器的小零件横截面）、gap 每飞几格撒一团（比出生的大小小：团和团叠着连起来）、
@@ -119278,67 +119277,94 @@ function MslSmoke.new(G, FXF, VL)
     S.last = p
   end
 
-  -- 烟绳（见文件头 12-05）。每层：tex 贴图、life 留几秒、w 宽度曲线（格：时间、宽…）、tr 透明度曲线、tl 贴图一格多长（格）、c0 / c1 头尾颜色
-  --   med 一般的发动机（R-27、R-73、AIM-9L、霹雳-12……）；heavy 老式发动机 / 助推器 / 地空弹（宽 1.5 倍、挂 20 秒）；low 低烟（只有一层）
-  local W0, W1, G0, G1 = RGB(244, 245, 248), RGB(232, 234, 240), RGB(226, 228, 234), RGB(210, 214, 224)
+  -- 烟绳（见文件头 12-05）。单位：格（1 米 = 2.8 格）；曲线写成（时间, 值, 时间, 值…），时间是占这一层寿命的几成
+  --   body 烟身：不带贴图的带子一层套一层（nest：各层宽度占几成）——**沿弹道是连续的**。第一版（第四十六包头一次发的）烟身用的是带贴图的
+  --     带子（柔边圆点贴图一格一格铺），画示意图（tools/mock/rope_preview.py）才发现每一格之间是空的：一串珠子，而且偏细。
+  --     带子没法「中间实、边上虚」，就用四层套着叠：中间四层都盖得到（每层四成半不透明，叠起来九成），往边上一层层少。
+  --     w 宽度（照战雷官方视频量的：出喷口不到一米、半秒一米六、一秒两米四、三秒四米、六秒六米、最后九米）、a 每一层的不透明度
+  --   lumps 毛边：带烟团贴图的带子（SMOKE，自带的贴图最多三成不透明），比烟身宽四分之一、颜色灰一点——边上鼓出一团团、里面有深浅。
+  --     贴图一格一格铺、格和格之间是空的，所以只拿它做点缀；新烟（四秒）、老烟（接着挂到头）各两层，格长不一样（错开）
+  --   med 一般的发动机（R-27、R-73、AIM-9L、霹雳-12……）；heavy 老式发动机 / 助推器 / 地空弹（宽 1.5 倍、挂 20 秒）；low 低烟（两层淡的，没有毛边）
+  local W0, W1, G1 = RGB(244, 245, 248), RGB(232, 234, 240), RGB(214, 218, 226)
   local ROPE = {
-    low = { k = 1, layers = {
-      { tex = "SMOKE", life = 3, w = { 0, 0.5, 0.2, 1.0, 1, 2.4 }, tr = { 0, 0.72, 0.4, 0.82, 1, 1 }, tl = 4, c0 = W1, c1 = G1 },
-    } },
-    med = { k = 1, layers = {
-      { tex = "GLOW", life = 3.4, w = { 0, 1.0, 0.08, 2.4, 1, 5.0 }, tr = { 0, 0.4, 0.06, 0.12, 0.6, 0.4, 1, 1 }, tl = 3.2, c0 = W0, c1 = W1 },
-      { tex = "SMOKE", life = 3.4, w = { 0, 1.2, 0.08, 3.0, 1, 6.4 }, tr = { 0, 0.3, 0.06, 0.1, 0.6, 0.35, 1, 1 }, tl = 5, c0 = G0, c1 = G0 },
-      { tex = "SMOKE", life = 3.4, w = { 0, 1.2, 0.08, 3.0, 1, 6.4 }, tr = { 0, 0.3, 0.06, 0.1, 0.6, 0.35, 1, 1 }, tl = 7.3, c0 = W1, c1 = G0 },
-      { tex = "GLOW", life = 14, w = { 0, 2.6, 0.24, 5.0, 1, 13 }, tr = { 0, 1, 0.17, 1, 0.26, 0.5, 0.7, 0.78, 1, 1 }, tl = 10, c0 = W1, c1 = G1 },
-      { tex = "SMOKE", life = 14, w = { 0, 3.0, 0.24, 6.4, 1, 16 }, tr = { 0, 1, 0.17, 1, 0.26, 0.25, 0.7, 0.6, 1, 1 }, tl = 14, c0 = G0, c1 = G1 },
-    } },
+    low = { k = 1,
+      body = { life = 3, nest = { 1, 0.6 }, w = { 0, 1.2, 0.1, 2.0, 1, 4.5 }, a = { 0, 0.16, 0.5, 0.10, 1, 0 }, c0 = W1, c1 = G1 },
+      lumps = {} },
+    med = { k = 1,
+      body = { life = 14, nest = { 1, 0.8, 0.6, 0.4 },
+        w = { 0, 2.2, 0.02, 4.5, 0.07, 6.7, 0.21, 11.8, 0.43, 16.8, 1, 25 },
+        a = { 0, 0.30, 0.01, 0.45, 0.15, 0.42, 0.30, 0.26, 0.6, 0.12, 1, 0 }, c0 = W0, c1 = W1 },
+      lumps = {
+        { life = 4.2, w = { 0, 2.8, 0.07, 5.6, 0.24, 8.4, 1, 16 }, tr = { 0, 0.2, 0.7, 0.2, 1, 1 }, tl = 9, c = G1 },
+        { life = 4.2, w = { 0, 2.8, 0.07, 5.6, 0.24, 8.4, 1, 16 }, tr = { 0, 0.2, 0.7, 0.2, 1, 1 }, tl = 13, c = W1 },
+        { life = 14, w = { 0, 3, 0.3, 16, 0.43, 21, 1, 31 }, tr = { 0, 1, 0.26, 1, 0.34, 0.15, 0.7, 0.45, 1, 1 }, tl = 26, c = G1 },
+        { life = 14, w = { 0, 3, 0.3, 16, 0.43, 21, 1, 31 }, tr = { 0, 1, 0.26, 1, 0.34, 0.15, 0.7, 0.45, 1, 1 }, tl = 37, c = W1 },
+      } },
   }
-  ROPE.heavy = { k = 1.5, layers = {} }
-  for i, L in ipairs(ROPE.med.layers) do   -- 浓烟：同样的层，宽 1.5 倍（k）、新烟 3.8 秒、老烟 20 秒（Trail 最多留 20 秒）
-    local c = table.clone(L)
-    c.life = (L.life > 5) and 20 or 3.8
-    ROPE.heavy.layers[i] = c
+  do   -- 浓烟：同一套，宽 1.5 倍、烟身和老烟挂 20 秒（Trail 最多留 20 秒）、新烟 4.8 秒
+    local H = { k = 1.5, body = table.clone(ROPE.med.body), lumps = {} }
+    H.body.life = 20
+    for i, L in ipairs(ROPE.med.lumps) do
+      local c = table.clone(L)
+      c.life = (L.life > 5) and 20 or 4.8
+      H.lumps[i] = c
+    end
+    ROPE.heavy = H
   end
   M.ROPE = ROPE
-  local function seqK(a, k, add)   -- (时间, 值…) → NumberSequence；值 × k + add（透明度不超过 1）
+  local function seqK(a, k, add, inv)   -- (时间, 值…) → NumberSequence；值 × k + add；inv：取 1 − 值（不透明度 → 透明度）；都夹在 0～1
     local kp = {}
-    for i = 1, #a, 2 do kp[#kp + 1] = NSK(a[i], math.min(a[i + 1] * k + (add or 0), (add ~= nil) and 1 or math.huge)) end
+    for i = 1, #a, 2 do
+      local v = a[i + 1] * k + (add or 0)
+      if inv then v = 1 - v end
+      kp[#kp + 1] = NSK(a[i], math.clamp(v, 0, 1))
+    end
     return NumberSequence.new(kp)
   end
-  -- 建一条烟绳：cls 档、d 弹径（格：粗细跟着弹的大小）、lifeK 留多久的倍数（发动机烧得短的散得快）、thin 续航段（细一点、淡一点）
-  --   返回 { h 跟着弹走的小零件, trails, life 最长的那层留几秒 }；开关用 M.ropeOn，不要了用 M.ropeEnd（带子留在原地自己淡完）
+  -- 建一条烟绳：cls 档、d 弹径（格：粗细跟着弹的大小）、lifeK 留多久的倍数（发动机烧得短的散得快）、thin 续航段（细三成、淡两成）
+  --   返回 { h 跟着弹走的小零件, trails, nBody 前几条是烟身, life 最长的那层留几秒, wMax 最宽多少格 }；
+  --   开关用 M.ropeOn，不要了用 M.ropeEnd（带子留在原地自己淡完）
   function M.rope(cls, d, lifeK, thin)
     local R = ROPE[cls] or ROPE.med
     local k = R.k * math.clamp((d or 0.6) / 0.6, 0.6, 2) * (thin and 0.7 or 1)
+    local lk = math.clamp(lifeK or 1, 0.3, 1)
+    local B = R.body
     local wMax = 0
-    for _, L in ipairs(R.layers) do
+    for i = 2, #B.w, 2 do wMax = math.max(wMax, B.w[i] * k) end
+    for _, L in ipairs(R.lumps) do
       for i = 2, #L.w, 2 do wMax = math.max(wMax, L.w[i] * k) end
     end
     local h = holder("MslRope")
-    -- 两个附着点按最宽的那层摆（WidthScale 只能 0～1：各层的倍数 = 宽 ÷ 最宽）
+    -- 两个附着点按最宽的那层摆（Trail 的 WidthScale 只能 0～1：各层的倍数 = 宽 ÷ 最宽）
     local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
     a0.Position, a1.Position = V(0, wMax / 2, 0), V(0, -wMax / 2, 0)
     a0.Parent, a1.Parent = h, h
-    local out = { h = h, trails = {}, life = 0, on = false, cls = cls, thin = thin == true, wMax = wMax }
-    for _, L in ipairs(R.layers) do
-      local tr = Instance.new("Trail")
-      tr.Name = "Rope" .. L.tex
-      tr.Attachment0, tr.Attachment1 = a0, a1
-      tr.Texture = (L.tex == "GLOW") and GLOW_TEX or SMOKE_TEX
-      pcall(function() tr.TextureMode = Enum.TextureMode.Static end)   -- 贴图钉在世界里：一团团留在原地，不跟着弹往前溜
-      tr.TextureLength = math.max(1, L.tl * k)
-      tr.FaceCamera = true
-      tr.Lifetime = math.min(20, L.life * math.clamp(lifeK or 1, 0.3, 1))
-      tr.MinLength = 0.5
-      tr.WidthScale = seqK(L.w, k / wMax)
-      tr.Transparency = seqK(L.tr, 1, thin and 0.12 or 0)
-      tr.Color = csq(0, L.c0, 1, L.c1)
-      tr.LightEmission, tr.LightInfluence = 0, 1   -- 受光照的烟，不是自己发亮的光带
-      tr.Enabled = false
-      tr.Parent = h
-      out.trails[#out.trails + 1] = tr
-      out.life = math.max(out.life, tr.Lifetime)
+    local out = { h = h, trails = {}, nBody = #B.nest, life = 0, on = false, cls = cls, thin = thin == true, wMax = wMax }
+    local function add(name, life, ws, tr, col, tex, tl)
+      local t = Instance.new("Trail")
+      t.Name = name
+      t.Attachment0, t.Attachment1 = a0, a1
+      if tex then
+        t.Texture = tex
+        pcall(function() t.TextureMode = Enum.TextureMode.Static end)   -- 贴图钉在世界里：一团团留在原地，不跟着弹往前溜
+        t.TextureLength = math.max(1, tl)
+      end
+      t.FaceCamera = true
+      t.Lifetime = math.min(20, life * lk)
+      t.MinLength = 0.5
+      t.WidthScale, t.Transparency, t.Color = ws, tr, col
+      t.LightEmission, t.LightInfluence = 0, 1   -- 受光照的烟，不是自己发亮的光带
+      t.Enabled = false
+      t.Parent = h
+      out.trails[#out.trails + 1] = t
+      out.life = math.max(out.life, t.Lifetime)
       M.stat.trails += 1
+    end
+    for _, nest in ipairs(B.nest) do
+      add("RopeBody", B.life, seqK(B.w, k * nest / wMax), seqK(B.a, thin and 0.8 or 1, 0, true), csq(0, B.c0, 1, B.c1))
+    end
+    for _, L in ipairs(R.lumps) do
+      add("RopeLump", L.life, seqK(L.w, k / wMax), seqK(L.tr, 1, thin and 0.1 or 0), ColorSequence.new(L.c), SMOKE_TEX, L.tl * k)
     end
     M.stat.ropes = (M.stat.ropes or 0) + 1
     return out
@@ -135274,7 +135300,7 @@ function VfxLib.new(G, FXF)
   --   le LightEmission、li LightInfluence（不写：le > 0.5 的 0，别的 1）、bright Brightness（不写：火的贴图 3，别的 1）、z ZOffset、
   --   dir EmissionDirection、spread 数或 {左右, 上下}、rot 转速、flat 平躺（VelocityPerpendicular）、vp 顺着速度拉长（VelocityParallel）、
   --   sq Squash、wind 跟着风、shape {"Sphere"/"Box"/…, 体积或表面, 往外或往里}、box 小零件的大小（出生的体积）、
-  --   prio 1 要紧（闪光、火球）/ 2 一般 / 3 碎屑火星（粒子多了先砍）、cat "imp"（弹着点：另有 600 颗的上限）、
+  --   prio 1 要紧（闪光、火球）/ 2 一般 / 3 碎屑火星（粒子多了先砍）、wt 记进预算时一颗算几颗（不写 1；小火星 0.35）、cat "imp"（弹着点：另有 600 颗的上限）、
   --   site true / false：一处一个零件、粒子没灭完不挪（不写：寿命上限 ≥ 3 秒、prio 不是 3 的算）
   function L.def(name, f, fixed)
     DEFS[name] = { f = f, fixed = fixed }
@@ -135518,7 +135544,8 @@ function VfxLib.new(G, FXF)
       L.liveImp += n
     end
   end
-  local function account(e, n) accountAt(n, os.clock() + e.life, e.o.cat == "imp") end
+  -- wt：这一层一颗算几颗（12-05：半格上下的火星占的屏幕小，一颗算 0.35——不然「大量火星子」一下就把预算占满、别的层被砍）
+  local function account(e, n) accountAt(n * (e.o.wt or 1), os.clock() + e.life, e.o.cat == "imp") end
   -- 全局：活着的超过 SOFT 开始砍（碎屑火星先砍、一般的少砍、闪光火球不砍），到 HARD 只留要紧的
   L.SOFT, L.HARD, L.IMP_MAX = 1800, 2800, 600
   local function budgetK(pr)
@@ -135546,11 +135573,11 @@ function VfxLib.new(G, FXF)
   --   一次殉爆一下记了九百多颗（真同时活着的两百出头），两三辆车接连殉爆就提前砍火星、一般的层也少喷，画面无故变素。
   --   现在按喷稳了以后的量记一笔：rate × min(life, secs)；停喷以后一颗颗灭（线性减到 0），分四份在 [max(secs, life), secs + life] 里到期
   --   （刚开喷那一下多记了一点：宁可多算）
-  function L.rateK(rate, secs, life, prio)
+  function L.rateK(rate, secs, life, prio, wt)
     advance()
     local k = budgetK(prio or 2)
     rate, secs, life = rate or 0, max(0, secs or 0), max(0.05, life or 1)
-    local m = rate * k * min(life, secs)
+    local m = rate * k * min(life, secs) * (wt or 1)
     if m > 0 then
       local now = os.clock()
       local t1, span = max(secs, life), min(secs, life)
@@ -139445,7 +139472,7 @@ function WreckFx.init(G)
   local function emitter(h, o)
     local pe = Instance.new("ParticleEmitter")
     if o.rate and o.rate > 0 then
-      local kb = VL.rateK(o.rate, o.secs or 3, o.life[2], o.prio or 2)
+      local kb = VL.rateK(o.rate, o.secs or 3, o.life[2], o.prio or 2, o.wt)
       o.rate = o.rate * kb
     end
     VL.apply(pe, o)
@@ -139459,6 +139486,7 @@ function WreckFx.init(G)
     return k, d, t
   end
   local function N(x, k) return math.max(1, math.floor(x * k + 0.5)) end
+  local SPK = {}   -- 火星（12-05「要有大量火星子」）：storm 殉爆那一下的全套、jet 一串连着的亮点、pop 车里的弹一发发殉爆时的一小把（定义在下面 LEAD 后面）
   local stat = { big = 0, chunks = 0, pops = 0, scorch = 0, jets = 0, wheels = 0, anchored = 0, style = {}, toss = 0, land = 0 }   -- 给测试看的（tools/mock/wreckfx.lua、vfxreal.lua）
   G.wreckStat = stat
   local function groundAt(p) return math.max(Map.height(p.X, p.Z), 0) end
@@ -139568,15 +139596,40 @@ function WreckFx.init(G)
   -- 12-02 用户「火花目前是横着出来的」：原来往上 ±70° 撒、速度慢——大半斜着往两边飞再掉下来，看着是横的；
   --   改成主要往上喷（±32°）、快，飞高了再拉着弧落下来
   VL.def("wSpark", function()   -- A4 火星：往上方撒，顺着飞的方向拉成线，带重力落
-    return { tex = TX.GLOW, life = { 1.0, 2.2 }, spd = { 50, 130 }, spread = 32, drag = 0.7, acc = V(0, -32, 0),
-      size = seq(0, 0.5, 1, 0.15), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 232, 170), RGB(255, 150, 70)), le = 1, li = 0, bright = 3,
-      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
+    return { tex = TX.GLOW, life = { 1.4, 3.4 }, spd = { 50, 140 }, spread = 38, drag = 0.7, acc = V(0, -32, 0),   -- 12-05：飞得久一点（原来 1～2.2 秒，飞到半空就没了）——拉着弧落回地面
+      size = seq(0, 0.6, 1, 0.2), tr = seq(0, 0, 0.85, 0.15, 1, 1), col = cs(RGB(255, 232, 170), RGB(255, 150, 70)), le = 1, li = 0, bright = 3.5,
+      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3, wt = 0.35 }
   end, true)
   -- 12-03：殉爆那一刻贴着车身往四周迸的一圈火星（跟 wSpark 往上的那一股一起先出来，火球晚 LEAD 秒）
   VL.def("wSparkRing", function()
     return { tex = TX.GLOW, life = { 0.5, 1.2 }, spd = { 45, 115 }, dir = Enum.NormalId.Front, spread = { 180, 16 }, drag = 0.9, acc = V(0, -34, 0),
       size = seq(0, 0.5, 1, 0.12), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 236, 180), RGB(255, 150, 70)), le = 1, li = 0, bright = 3.5,
-      vp = true, sq = seq(0, 2.2, 1, 0.8), prio = 3 }
+      vp = true, sq = seq(0, 2.2, 1, 0.8), prio = 3, wt = 0.35 }
+  end, true)
+  -- 12-05 用户「火花不够」「要有大量火星子」——照战雷官方演示视频（开发日志 Sons of Attila 里「New ground vehicle explosion effects」的殉爆镜头）：
+  --   炸开那一下四面八方迸出几十道拉得很长的白热亮线；接着两三秒里浓烟里外飘着几百颗一闪一闪的小火星，慢慢往下落；
+  --   还有一串串连着的亮点（烧着的发射药一颗接一颗窜出去，走同一条弧线）。原来整下殉爆只有往上一股 28 颗 + 贴地一圈 16 颗。
+  --   现在（全套，镜头 400 格内）：往上一股 110、长亮线 60、烟里的小火星分三拍 360、贴地一圈 36、六串亮点各二十来颗——七百来颗；
+  --   舱口火柱旁边再加一股火星喷泉（座圈里的发射药接着烧：头两秒每秒 60 颗，六秒里越来越稀）。
+  --   都是半格上下的亮点（占的屏幕小，不费）：记进 VfxLib 的预算时一颗只算 0.35 颗（wt），prio 3——同时活着的粒子多了最先少喷的还是它们
+  VL.def("wStreak", function()   -- 迸出去的长亮线：快、短命、拉得很长
+    return { tex = TX.GLOW, life = { 0.22, 0.6 }, spd = { 160, 340 }, spread = 80, drag = 1.7, acc = V(0, -24, 0),
+      size = seq(0, 0.75, 1, 0.25), tr = seq(0, 0, 0.6, 0.15, 1, 1), col = cs(RGB(255, 246, 220), RGB(255, 176, 90)), le = 1, li = 0, bright = 4,
+      vp = true, sq = seq(0, 2.8, 1, 1.8), prio = 3, wt = 0.35 }
+  end, true)
+  VL.def("wEmber", function(q)   -- 飘在烟里的小火星：从火球那一大团里往外散，被空气拖住、挂在半空慢慢落，一颗颗大小亮度不一样（一闪一闪）
+    local R = 14 * q
+    -- 初速 R 的一倍半到七倍、阻力 1.8：飞出去二三十到一百多格才慢下来——散在火球外面一大圈（闷在火球里的看不见），再以每秒六七格慢慢落
+    return { tex = TX.GLOW, life = { 2.0, 5.0 }, spd = { R * 1.5, R * 7 }, spread = 86, drag = 1.8, acc = V(0, -9, 0), wind = true,
+      box = V(R * 0.9, R * 0.35, R * 0.9), site = true,
+      size = VL.nsE(0, 0.55, 0.18, 0.5, 0.4, 0.14, 1, 0.18, 0.06), tr = VL.nsE(0, 0.05, 0.02, 0.25, 0.2, 0.09, 0.8, 0.3, 0.13, 1, 1, 0),
+      col = cs(0, RGB(255, 242, 206), 0.35, RGB(255, 190, 104), 1, RGB(255, 112, 44)), le = 1, li = 0, bright = 5,
+      vp = true, sq = seq(0, 1.3, 0.25, 0.4, 1, 0.2), prio = 3, wt = 0.35 }
+  end)
+  VL.def("wJet", function()   -- 一串连着的亮点：一帧一颗、同一个方向同一个初速，排成一条弧线
+    return { tex = TX.GLOW, life = { 1.1, 1.9 }, spd = { 95, 105 }, spread = 1.5, drag = 0.25, acc = V(0, -34, 0),
+      size = seq(0, 1.1, 0.7, 0.8, 1, 0.4), tr = seq(0, 0, 0.75, 0.1, 1, 1), col = cs(RGB(255, 247, 224), RGB(255, 184, 96)), le = 1, li = 0, bright = 4.5,
+      vp = true, sq = seq(0, 0.9, 1, 0.5), prio = 3, wt = 0.35 }
   end, true)
   VL.def("wPillar", function(q)   -- B 座圈火柱
     local R = 14 * q
@@ -139604,7 +139657,7 @@ function WreckFx.init(G)
   VL.def("wPopSpark", function(_, v)
     return { tex = TX.GLOW, life = { 0.5, 1.3 }, spd = { 20, (v == "B") and 70 or 50 }, spread = 60, drag = 0.5, acc = V(0, -40, 0),
       size = seq(0, 0.4, 1, 0.1), tr = seq(0, 0, 1, 0.4), col = cs(RGB(255, 230, 160), RGB(255, 140, 60)), le = 1, li = 0, bright = 3,
-      vp = true, sq = seq(0, 2, 1, 1), prio = 3 }
+      vp = true, sq = seq(0, 2, 1, 1), prio = 3, wt = 0.35 }
   end, true)
   VL.def("wPopFire", function(_, v)
     local b = v == "B"
@@ -139644,7 +139697,7 @@ function WreckFx.init(G)
   VL.def("tSpark", function()
     return { tex = TX.GLOW, life = { 0.8, 1.8 }, spd = { 30, 70 }, spread = 60, drag = 0.4, acc = V(0, -40, 0),
       size = seq(0, 0.45, 1, 0.12), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 210, 120)), le = 1, li = 0, bright = 3,
-      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
+      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3, wt = 0.35 }
   end, true)
   VL.def("tSmoke", function()
     return { tex = TX.SOOT, life = { 2.5, 4.5 }, spd = { 14, 30 }, spread = 30, drag = 1.2, acc = V(0, 2, 0), wind = true, rot = 15,
@@ -139662,14 +139715,14 @@ function WreckFx.init(G)
   VL.def("tLandSpark", function()
     return { tex = TX.GLOW, life = { 0.3, 0.7 }, spd = { 20, 40 }, spread = 80, drag = 0.5, acc = V(0, -40, 0),
       size = seq(0, 0.35, 1, 0.1), tr = seq(0, 0, 1, 0.3), col = cs(RGB(255, 200, 120)), le = 1, li = 0, bright = 3,
-      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
+      vp = true, sq = seq(0, 2, 1, 0.8), prio = 3, wt = 0.35 }
   end, true)
   -- p 座圈的位置；big 坦克（WreckFx 同时画殉爆的大火球：火柱、火星、黑烟都少一点）
   function G.wreckTossFx(p, big)
     local k, d = lod(p)
     if d > 4000 then return end
     VL.emit("tFire", 1, upCF(p, UP), N(big and 16 or 30, k))
-    VL.emit("tSpark", 1, upCF(p, UP), N(big and 14 or 30, k))
+    VL.emit("tSpark", 1, upCF(p, UP), N(big and 36 or 44, k))   -- 12-05「要有大量火星子」：原来 14 / 30
     VL.emit("tSmoke", 1, upCF(p, UP), N(big and 5 or 10, k))
     stat.toss += 1
   end
@@ -139679,7 +139732,7 @@ function WreckFx.init(G)
     if d > 2500 then return end
     VL.emit("tRing", 1, upCF(p + V(0, 0.2, 0), UP), 1)
     VL.emit("tDust", 1, upCF(p, UP), N(14, k), codeAt(p))
-    VL.emit("tLandSpark", 1, upCF(p, UP), N(14, k))
+    VL.emit("tLandSpark", 1, upCF(p, UP), N(34, k))   -- 12-05：原来 14
     stat.land += 1
   end
 
@@ -139757,7 +139810,7 @@ function WreckFx.init(G)
     else
       blast(p, 1)
     end
-    if not noSpark then VL.emit("wSpark", 1, upCF(p, UP), N(28, k)) end
+    if not noSpark then SPK.storm(p, R, k, 2, 0.5) end
   end
 
   -- ④ 地上：贴地冲击波圈、扬起一圈土
@@ -140065,7 +140118,8 @@ function WreckFx.init(G)
         local var = bigOne and "B" or nil
         if G.flash then G.flash(q, RGB(255, 186, 110), bigOne and 34 or 20, bigOne and 7 or 4, 0.18, DAY) end
         VL.emit("wPopFlash", 1, CF(q), 1, var)
-        VL.emit("wPopSpark", 1, upCF(q, UP), bigOne and 22 or 10, var)
+        VL.emit("wPopSpark", 1, upCF(q, UP), bigOne and 48 or 24, var)   -- 12-05「要有大量火星子」：原来 22 / 10
+        SPK.pop(q, k, bigOne)
         VL.emit("wPopFire", 1, upCF(q, UP), bigOne and 9 or 5, var)
         VL.emit("wPopSmoke", 1, upCF(q, UP), bigOne and 5 or 3, var)
         pop(q, d, bigOne)
@@ -140087,6 +140141,15 @@ function WreckFx.init(G)
     stat.jets += 1
     task.delay(secs, function() f.Rate = f.Rate * 0.3 end)
     task.delay(secs * 2.2, function() f.Enabled = false end)
+    if strong then   -- 12-05「要有大量火星子」：座圈里的发射药接着烧——一股火星喷泉往上窜，头两秒最密，之后越来越稀
+      local sp = emitter(h, { tex = TX.GLOW, rate = 60, secs = secs * 0.9, life = { 0.9, 2.2 }, spd = { 45, 125 }, spread = 30, dir = Enum.NormalId.Front,
+        drag = 0.6, acc = V(0, -34, 0), size = seq(0, 0.5, 1, 0.14), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 240, 196), RGB(255, 150, 66)),
+        le = 1, li = 0, bright = 4, vp = true, sq = seq(0, 1.8, 1, 0.8), prio = 3, wt = 0.35 })
+      task.delay(secs * 0.55, function() sp.Rate = sp.Rate * 0.5 end)
+      task.delay(secs, function() sp.Rate = sp.Rate * 0.4 end)
+      task.delay(secs * 1.7, function() sp.Enabled = false end)
+      stat.fount = (stat.fount or 0) + 1
+    end
     Debris:AddItem(h, secs * 2.2 + 1.2)
   end
 
@@ -140258,6 +140321,41 @@ function WreckFx.init(G)
 
   local liveBig = 0
   local LEAD = 0.06   -- 火星先出，大火球晚这么久（12-03「要炮弹击中先有火花 再有各种」）
+  -- 一串连着的亮点：secs 秒里每帧往同一个方向喷一颗（初速几乎一样），在天上排成一条弧线
+  function SPK.jet(p, dir, spd, secs)
+    local cf = upCF(p, dir)
+    local t, conn = 0, nil
+    conn = RunService.RenderStepped:Connect(function(dt)
+      t += dt
+      if t > secs then
+        conn:Disconnect()
+        return
+      end
+      VL.emitK("wJet", 1, cf, 1, nil, { spd * 0.97, spd * 1.03 }, 1.5)
+    end)
+    stat.jetsSpark = (stat.jetsSpark or 0) + 1
+  end
+  -- 殉爆 / 大爆炸那一下的火星全套。R 火球半径、k 画质和远近的倍数、tl 远近档（1：400 格内全套；2：不要那几串亮点；3：只留往上的一股）、
+  --   m 分量（1 = 殉爆）、H 车体多高（贴地那一圈喷在哪）
+  function SPK.storm(p, R, k, tl, m, H)
+    VL.emit("wSpark", 1, upCF(p, UP), N(110 * m, k))
+    if tl > 2 then return end
+    VL.emit("wStreak", 1, upCF(p, UP), N(60 * m, k))
+    VL.emit("wSparkRing", 1, lookCF(p + V(0, (H or 6) * 0.15, 0), V(1, 0, 0)), N(36 * m, k))
+    local q, at = R / 14, p + V(0, R * 0.2, 0)
+    VL.emit("wEmber", q, upCF(at, UP), N(140 * m, k))   -- 小火星分三拍：跟着火球一层层往外冒，不是一下子全出来
+    task.delay(LEAD + 0.1, function() VL.emit("wEmber", q, upCF(at, jit(UP, 14)), N(120 * m, k)) end)
+    task.delay(0.36, function() VL.emit("wEmber", q, upCF(at + V(0, R * 0.25, 0), jit(UP, 18)), N(100 * m, k)) end)
+    if tl > 1 then return end
+    for _ = 1, math.max(1, math.floor(6 * m * math.min(1, k) + 0.5)) do
+      task.delay(xr(0, 0.3), function() SPK.jet(p, jit(UP, 48), xr(80, 135), xr(0.3, 0.5)) end)
+    end
+  end
+  -- 车里的弹一发发殉爆：每一下带一小把飘着的小火星，大的那几下再窜一串亮点
+  function SPK.pop(q, k, big)
+    VL.emit("wEmber", big and 0.5 or 0.32, upCF(q, UP), N(big and 40 or 20, k))
+    if big then SPK.jet(q, jit(UP, 40), xr(70, 110), xr(0.16, 0.26)) end
+  end
   G.wreckLead = LEAD
   -- 远处的残骸接着烧（12-03）：车身上常喷的那几个发射器（View.lua 的 fire / black）离镜头远了引擎不画——吊舱里看打爆的车没有火、没有烟柱。
   --   这里一下下喷（走发射器池，VfxLib 缩小了摆在镜头跟前画）：火苗一秒十来颗、黑烟一秒一两团，烧到残骸收走 / secs 秒；
@@ -140339,10 +140437,7 @@ function WreckFx.init(G)
       --   ② LEAD 秒（0.06，三四帧）：大火球、贴地冲击波和扬尘；钢板碎块、带火的碎块跟着火球一起炸出去
       --   ③ 之后：连爆的后几下（样子 C）、车里的弹一发发殉爆（cookOff：殉爆的那几下也往外崩带火的小碎块）
       flashAt(p, R, d)
-      if tl <= 3 then
-        VL.emit("wSpark", 1, upCF(p, UP), N(28, k))
-        if tl <= 2 then VL.emit("wSparkRing", 1, lookCF(p + V(0, H * 0.15, 0), V(1, 0, 0)), N(16, k)) end
-      end
+      if tl <= 3 then SPK.storm(p, R, k, tl, 1, H) end   -- 12-05「要有大量火星子」：原来一股 28 颗 + 一圈 16 颗
       local far = farKill(M.model, p, R)   -- 算远处的：登记一下（碎块的亮点、收起替身）、残骸接着烧
       thump(p, d)
       local chunkOk = d < 1500 and liveBig < 3
@@ -140566,7 +140661,9 @@ function WreckFx.init(G)
       list[#list + 1] = { "wFire", q, nil, 2 }
     end
     list[#list + 1] = { "wFlash", 1 }   -- 连爆后几下的小闪光（q × 0.7）
-    for _, nm in ipairs({ "wSpark", "wSparkRing", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end
+    for _, nm in ipairs({ "wSpark", "wSparkRing", "wStreak", "wCrackle", "wFireBurst", "wFireSmoke", "wCrewSmoke", "tFire", "tSpark", "tSmoke", "tRing", "tLandSpark" }) do list[#list + 1] = { nm, 1 } end
+    list[#list + 1] = { "wJet", 1, nil, 4 }   -- 四串亮点同一帧各喷各的方向
+    for _, q in ipairs({ 1.44, 0.48, 0.33 }) do list[#list + 1] = { "wEmber", q } end   -- 主战坦克殉爆那一档 + 一发发殉爆的两档
     for _, nm in ipairs({ "wPopFlash", "wPopSpark", "wPopFire", "wPopSmoke" }) do
       list[#list + 1] = { nm, 1 }
       list[#list + 1] = { nm, 1, "B" }
