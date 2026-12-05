@@ -202,7 +202,7 @@ function VfxLib.new(G, FXF)
   --   le LightEmission、li LightInfluence（不写：le > 0.5 的 0，别的 1）、bright Brightness（不写：火的贴图 3，别的 1）、z ZOffset、
   --   dir EmissionDirection、spread 数或 {左右, 上下}、rot 转速、flat 平躺（VelocityPerpendicular）、vp 顺着速度拉长（VelocityParallel）、
   --   sq Squash、wind 跟着风、shape {"Sphere"/"Box"/…, 体积或表面, 往外或往里}、box 小零件的大小（出生的体积）、
-  --   prio 1 要紧（闪光、火球）/ 2 一般 / 3 碎屑火星（粒子多了先砍）、cat "imp"（弹着点：另有 600 颗的上限）、
+  --   prio 1 要紧（闪光、火球）/ 2 一般 / 3 碎屑火星（粒子多了先砍）、wt 记进预算时一颗算几颗（不写 1；小火星 0.35）、cat "imp"（弹着点：另有 600 颗的上限）、
   --   site true / false：一处一个零件、粒子没灭完不挪（不写：寿命上限 ≥ 3 秒、prio 不是 3 的算）
   function L.def(name, f, fixed)
     DEFS[name] = { f = f, fixed = fixed }
@@ -446,7 +446,8 @@ function VfxLib.new(G, FXF)
       L.liveImp += n
     end
   end
-  local function account(e, n) accountAt(n, os.clock() + e.life, e.o.cat == "imp") end
+  -- wt：这一层一颗算几颗（12-05：半格上下的火星占的屏幕小，一颗算 0.35——不然「大量火星子」一下就把预算占满、别的层被砍）
+  local function account(e, n) accountAt(n * (e.o.wt or 1), os.clock() + e.life, e.o.cat == "imp") end
   -- 全局：活着的超过 SOFT 开始砍（碎屑火星先砍、一般的少砍、闪光火球不砍），到 HARD 只留要紧的
   L.SOFT, L.HARD, L.IMP_MAX = 1800, 2800, 600
   local function budgetK(pr)
@@ -474,11 +475,11 @@ function VfxLib.new(G, FXF)
   --   一次殉爆一下记了九百多颗（真同时活着的两百出头），两三辆车接连殉爆就提前砍火星、一般的层也少喷，画面无故变素。
   --   现在按喷稳了以后的量记一笔：rate × min(life, secs)；停喷以后一颗颗灭（线性减到 0），分四份在 [max(secs, life), secs + life] 里到期
   --   （刚开喷那一下多记了一点：宁可多算）
-  function L.rateK(rate, secs, life, prio)
+  function L.rateK(rate, secs, life, prio, wt)
     advance()
     local k = budgetK(prio or 2)
     rate, secs, life = rate or 0, max(0, secs or 0), max(0.05, life or 1)
-    local m = rate * k * min(life, secs)
+    local m = rate * k * min(life, secs) * (wt or 1)
     if m > 0 then
       local now = os.clock()
       local t1, span = max(secs, life), min(secs, life)

@@ -530,7 +530,18 @@ VL.logOn = false
 print(string.format("    殉爆第一秒（连爆）：Emit %d 颗 + 常喷的 %.0f 颗 = %.0f 颗", pcE, pcR, pcE + pcR))
 -- 12-03（用户「现在爆炸的特效不够丰富……拖着火光和火花四处炸射出去的一堆零件」）：350 → 600——多出来的全是火星（钢板碎块、带火的碎块一路掉的，
 --   一颗 0.06～0.34 格、屏幕上一两个像素）和每块每秒 5 颗的小火苗；贴脸的大块半透明火、烟（11-27 审查压的那些）一颗没多
-check(base1 ~= nil and pcE + pcR <= 600, string.format("殉爆第一秒所有发射器加起来 ≤ 600 颗（%.0f）", pcE + pcR))
+-- 12-05（用户「火花不够」「要有大量火星子」）：火星另算——殉爆那一下往上一股、长亮线、贴地一圈、烟里飘的小火星、几串亮点，池里一共六七百颗，
+--   都是半格上下的亮点（屏幕上几个像素；VfxLib 记预算时一颗算 0.35）。别的（半透明的大块火、烟、土，加碎块 / 舱口常喷的）照旧：
+--   ≤ 660（比原来多的 60 是舱口火柱旁边那股常喷的火星喷泉，每秒 60 颗）
+local SPARKS = { wSpark = true, wSparkRing = true, wStreak = true, wEmber = true, wJet = true, tSpark = true, tLandSpark = true, wPopSpark = true }
+local sparkN = 0
+for _, x in ipairs(Lw3) do if SPARKS[x.name] then sparkN = sparkN + x.n end end
+print(string.format("    其中池里的火星 %d 颗", sparkN))
+check(base1 ~= nil and pcE + pcR - sparkN <= 660, string.format("殉爆第一秒：火星以外的所有发射器加起来 ≤ 660 颗（%.0f）", pcE + pcR - sparkN))
+check(sparkN >= 500 and sparkN <= 950, string.format("殉爆的火星一大片：500～950 颗（%d；原来四十几颗）", sparkN))
+for _, nm in ipairs({ "wStreak", "wEmber", "wJet", "wSparkRing" }) do check(has(Lw3, nm), "有 " .. nm) end
+check((st.jetsSpark or 0) >= 4 and (st.fount or 0) >= 1, string.format("几串连着的亮点（%s 串）、舱口的火星喷泉（%s 股）", tostring(st.jetsSpark), tostring(st.fount)))
+check(VL.live <= VL.SOFT, string.format("一辆车殉爆不会把粒子预算占满（记了 %.0f，%d 以上才开始少喷）", VL.live, VL.SOFT))
 check(bigLights == 1, "殉爆只点一盏大灯（Range ≥ 60 的亮着 " .. bigLights .. " 盏）")
 check(srvSkip == true, "服务器殉爆那一下的大爆炸（c = wreck）：火球交给 WreckFx，不重复画")
 check(st.toss >= 1 and has(Lw3, "tFire") and has(Lw3, "tSpark"), "掀炮塔的火柱、火星走池（tFire、tSpark）")
@@ -543,8 +554,8 @@ check(ws and ws.tex == "explosion01_smoke_main" and ws.li == 1 and ws.wind, "黑
 local wsp = find(Lw3, "wSpark")
 check(wsp and wsp.vp and wsp.tex == "explosion01_implosion_main", "火星：白点拉成线")
 local first = 0
-for _, x in ipairs(Lw3) do if x.name:sub(1, 1) == "w" and x.name ~= "wPopFlash" and x.name ~= "wPopSpark" and x.name ~= "wPopFire" and x.name ~= "wPopSmoke" and x.name ~= "wCrackle" then first = first + x.n end end
-check(first <= 300, "池里的殉爆几层（不算接连殉爆）≤ 300 颗（" .. first .. "）")
+for _, x in ipairs(Lw3) do if x.name:sub(1, 1) == "w" and not SPARKS[x.name] and x.name ~= "wPopFlash" and x.name ~= "wPopFire" and x.name ~= "wPopSmoke" and x.name ~= "wCrackle" then first = first + x.n end end
+check(first <= 300, "池里的殉爆几层（不算接连殉爆、不算火星）≤ 300 颗（" .. first .. "）")
 check(big120, "殉爆的大灯 Range 120")
 local nForce, okForce = 0, true
 for _, c in ipairs(C.wreckChunkList()) do

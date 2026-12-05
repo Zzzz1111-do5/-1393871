@@ -1566,6 +1566,26 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第四十七包：殉爆的火星一大片、导弹烟绳改连续、出示意图的工具（12-05）**（用户「坦克爆炸效果截图发我」「火花不够」「要有大量火星子」）
+  - **出示意图的工具（以后改特效先用它看）**：这边没有 Roblox 的渲染器。`tools/mock/boomshot.lua out=<json> [veh=] [why=ammo] [dist=150] [secs=12] [at=…]`
+    在模拟器里打爆一辆车、导出：每个 ParticleEmitter 每一次喷（`rbx.lua` 的 `R.peLog` 钩子记 Emit；开着的 Rate 每帧按 Rate × dt 记）带当时的全部属性，
+    点光源每帧多亮，`at=` 那几个时刻附近的零件，碎块 / 负重轮（物理零件，模拟器里不动）的出生位置和速度、拖的 Trail。
+    **镜头要摆到车旁边**（脚本里 `holdCam`）：进局以后模拟器的镜头停在七百多格高，特效按远近分档只出一半。
+    `tools/mock/boom_render.py <json> <jpg> [w=] [cols=] [fov=] [cam=] [cam2=] [wide=] [dir=]` 照 Roblox 粒子的规则重放（散开角、Drag 每 1/Drag 秒减半、
+    加速度、WindAffectsDrag、大小 / 透明度带起伏、颜色曲线、LightEmission 加色、Brightness、ZOffset、VelocityParallel / Perpendicular、按零件和地面遮挡），
+    碎块按抛物线（重力 45）、Trail 沿弹道画，灯照地面 / 零件 / 受光的烟，泛光 + 压高光。`DEBUG=1` 列出最大的那些粒子（查「这一团是哪层」）。
+    **是示意图**：贴图是照 `VfxLib.TX` 的说明仿的，Squash 按 2^s 算（官方没给公式），亮度 / 泛光 / 色调映射是估的（`EXPO`）；
+    形状、大小、颜色走向、先后次序是真参数。给用户看的时候图上已经写明「不是游戏截图」。
+  - **殉爆的火星**（`WreckFx.lua`）：新层 `wStreak`（长亮线）、`wEmber`（烟里飘的小火星，`site = true`、带 `box`、大小 / 透明度带起伏）、`wJet`（一串亮点）；
+    `SPK.storm(p, R, k, tl, m, H)` 一下的全套（tl 3 只留往上一股；2 没有那几串；1 全套）、`SPK.jet(p, dir, spd, secs)`（RenderStepped 里每帧 `emitK` 一颗，
+    同一个 CFrame、初速 ±3%）、`SPK.pop`（一发发殉爆）；`hatchJet(strong)` 多一股常喷的火星喷泉。`fireball(…, noSpark = false)` 那条路也走 `SPK.storm(…, 2, 0.5)`。
+    **`wt`（VfxLib 新字段）**：记进粒子预算时一颗算几颗——小火星 0.35（`account`、`rateK` 第五个参数）；一辆车殉爆记 735（SOFT 1800）。
+    颗数（k = 1）：wSpark 110、wStreak 60、wSparkRing 36、wEmber 140 + 120 + 100、wJet 6 串 × 18～30、喷泉 60 / 秒起。
+    用户要的是「大量」：以后别为了省又砍回去；真卡了先看 `VL.stat.cut`。
+  - **导弹烟绳第二版**（`MslSmoke.lua` 的 `ROPE`）：烟身 `body` 是四层**不带贴图**的 Trail 一层套一层（`nest` 1 / 0.8 / 0.6 / 0.4），`lumps` 是带 SMOKE 贴图的毛边。
+    第一版（第四十六包）烟身用带贴图的 Trail——贴图沿长度一格格铺、格间是空的，是一串珠子（示意图上才看出来）。**带贴图的 Trail 只能做点缀，不能当主体**。
+  - **示意图上看出来、还没改的**（下一步）：火球白亮的时间偏长（wCore / wFire 寿命 1.1～2.1 秒、加色叠起来一秒多还是一大团白——战雷是一闪就转橙、
+    很快被黑烟裹住）；`eBillow` 五处烟团炸开那一刻就摆在车顶上方 17～51 格（透明度从 0.7 起，等于凭空出现）；爆炸的烟被风吹走（每秒十格）跟残骸的烟柱断开。
 - **B 第四十六包：雷达量程放回真实值、防空车指令弹、红外弹咬友机 / 太阳（12-05）**（接着第四十五包「留着的坑」①②③）
   - **雷达量程不压缩了**：`Radars.lua` `r.range = km × 1000 × M`（原来 `K·√km`，`RD.K` 没了）、`RD.ACQ` = 51800 格（10 海里）、`RD.rangeK` 指数 0.125 → 0.25
     （雷达方程的四次方根）；每部雷达多了 `scales`（量程档，公里）/ `scale0`（默认档）——`RD.LADDER` 四套（nmi / awg9 / ru / cn，`SC_OF` 指派，没写的是 cn），
