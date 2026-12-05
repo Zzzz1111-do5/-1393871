@@ -354,6 +354,7 @@ def kin_of(wid, c, K):
                 k = 1e-6
             thr = [(tb, solve_a(k))]
         out['v0'] = vs
+    out.setdefault('v0', v0)
     out['thr'] = [(round(t, 3), round(a, 1)) for t, a in thr]
     out['k'] = k
     # 满过载要多快（估）：升力 ∝ v²；低空密度大，不用到封顶速度就拉得满——空空 / 地空弹 2.2 马赫（封顶更低的按封顶的 85%），反坦克弹按封顶的 70%
@@ -396,6 +397,9 @@ def kin_lua(kn):
         parts.append('pulse = { at = %s, t = %s, a = %s }' % (lua(p[0]), lua(p[1]), lua(round(p[2], 1))))
     if kn.get('cruise'):
         parts.append('cruise = true')
+    # 对照用（测试 tools/mock/wtmissiles.lua 拿服务器真飞出来的数跟它比）：v0 参考发射速度、pk 那样打出去最快到多少（米 / 秒）
+    parts.append('v0 = %s' % lua(round(kn.get('v0', 0), 1)))
+    parts.append('pk = %s' % lua(round(kn['ref']['vpk'], 1)))
     return '{ ' + ', '.join(parts) + ' }'
 
 
@@ -429,7 +433,8 @@ def main():
     L.append('--   g 最大过载、gt 制导时间（秒）、ex 装药 / tnt 当量（公斤）、exp 炸药、irccm 抗红外干扰、band 雷达波段、cal 口径（毫米）；')
     L.append('--   est = true：战雷里没有这一型，照 like 那张卡 + 公开资料估的')
     L.append('-- K[武器号] = 飞行参数（卡上没有、战雷也没公开，按公开资料和卡上的数反推——估，怎么推的见生成器文件头）：')
-    L.append('--   thr 几段推力 { 秒, 米 / 秒² }、k 阻力（每米：减速度 = k·v²）、vG 满过载要多快（米 / 秒）、pulse 第二脉冲、cruise 巡航弹')
+    L.append('--   thr 几段推力 { 秒, 米 / 秒² }、k 阻力（每米：减速度 = k·v²）、vG 满过载要多快（米 / 秒）、pulse 第二脉冲、cruise 巡航弹；')
+    L.append('--   v0 / pk 对照用：从 v0 米 / 秒打出去、直飞，最快到 pk 米 / 秒（测试拿服务器飞出来的数跟它比）')
     L.append('-- V[WtShells 的弹] = 地空弹换型的卡（base：哪具发射架）')
     L.append('local M = {}')
     L.append('M.C = {')

@@ -939,7 +939,10 @@ function Air.init(G)
         local tt = math.clamp(-relM:Dot(dvR) / math.max(dvR:Dot(dvR), 1e-6), 0, dt)
         local dmin = (relM + dvR * tt).Magnitude
         if dist < fuse or dmin < fuse then
-          fuseHit = (dist < fuse) and s.pos or (s.pos + dir * spd * tt)
+          -- 炸点：两者最近那一刻导弹相对目标在哪，摆到目标现在的位置旁边。12-05：原来摆在「导弹那一刻的世界位置」——可那一刻目标也往前走了
+          --   （每秒两百米横飞的靶机一步走二十米），G.explode 按目标这一步开头的位置算波及，炸点离它十几米、算不上（红旗-17 打四公里外横飞的靶机：
+          --   引信明明响了，一点血不掉）。导弹照战雷的速度飞（一步七八十米）以后这个差就大了
+          fuseHit = (dist < fuse) and s.pos or (tp + relM + dvR * tt)
         end
       end
     end
@@ -1526,8 +1529,9 @@ function Air.init(G)
         end
       end
     end
-    G.pushOne(P)
+    if P then G.pushOne(P) end
   end
+  G.airFlare = function(e) flare(nil, e) end   -- 测试用：让这一架放一组诱弹
 
   ---------------------------------------------------------------- 飞行同步
 
