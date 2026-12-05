@@ -633,6 +633,55 @@ function Air.init(G)
     end
   end
   G.airArhStep = arhStep   -- 测试用
+  -- 半主动雷达弹（12-05 照战雷：「发射以后发射机的雷达要一直锁着目标」——AIM-7、R-27R / ER、阿斯派德、R-98MR）：
+  --   发射机的雷达单目标跟踪着它（客户端 STT 每半秒报一次 lockOn；边扫边跟不算照射）——导引头才有回波可跟；
+  --   照射断了（解锁、被置零 / 地杂波甩掉、发射机没了）0.6 秒：导引头丢目标——带惯导的（卡上写 SARH+IOG+DL：R-27R / ER）朝最后估的拦截点飞，
+  --   别的直飞；照射回来、目标还在弹头前面 60° 以内：重新接上。
+  --   卡上的 Lock range（导引头截获距离：R-27R 25 公里、AIM-7F 80 公里）：比它远时导引头看不见回波，带惯导 + 数据链的照样朝目标飞，别的要等飞近
+  local function sarhStep(s, dt)
+    local w, ref = s.w, s.sref
+    if not ref then return end
+    if not ref.alive or not ref.root then
+      s.sref = nil
+      return
+    end
+    local sh = s.byEnt and G.entById[s.byEnt]
+    local lit = sh ~= nil and sh.alive and sh.radarTgt == ref.id and sh.radarTws == nil and now() - (sh.radarT or -9) < 1.3
+    local rp = ref.root.CFrame.Position
+    local dist = (rp - s.pos).Magnitude
+    s.lit = lit
+    if lit and (w.iog or dist <= (w.seekLock or math.huge)) then
+      s.unlitT = nil
+      if s.tgt ~= ref and not (s.tgt and s.tgt.decoy) then
+        local dir = s.vel.Magnitude > 1 and s.vel.Unit or nil
+        if not dir or dir:Dot((rp - s.pos) / math.max(dist, 1)) > math.cos(math.rad(60)) then
+          s.tgt, s.tgId, s.aimPt = ref, ref.id, nil
+          G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
+        end
+      end
+    elseif s.tgt == ref then
+      s.unlitT = (s.unlitT or 0) + dt
+      if s.unlitT > 0.6 then
+        s.tgt, s.tgId = nil, nil
+        s.aimPt = w.iog and (rp + tgtVel(ref) * math.min(dist / math.max(s.vel.Magnitude, 1), 6)) or nil
+        G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel, lost = true })
+      end
+    end
+  end
+  G.airSarhStep = sarhStep   -- 测试用
+
+  -- 红外导引头从 from 看 t 这一架，看不看得见（12-05 照战雷资料卡：后半球 / 全向的截获距离、目标开没开加力——AirDefs.irRange）；
+  --   slack：服务器复核客户端的锁定时放宽一点（两边的位置差一两帧）。来袭导弹 / 炸弹的替身（没有型号表）不按这条卡
+  local function irSees(w, from, t, slack)
+    if not (t and t.root) then return false end
+    if not t.def then return true end
+    local to = t.root.CFrame.Position - from
+    local dist = to.Magnitude
+    if dist < 1 then return true end
+    local thr = t.model and t.model:GetAttribute("Thr") or nil
+    return dist <= AD.irRange(w, t.root.CFrame.LookVector:Dot(to / dist), thr, t.def.kind == "heli") * (slack or 1)
+  end
+  G.airIrSees = irSees   -- 地空弹（Armor.lua）、测试也用
 
   -- 不锁就打出去的导弹自己找目标（用户 11-28 夜「然后有的导弹不需要雷达锁定就能发射吧」，照战雷）：
   --   主动雷达弹（w.act：AIM-120、R-77、霹雳-12 / 15……）——「疯狗」：先直飞，1.5 秒后开导引头，咬弹头前方 40°、开机距离 1.3 倍以内
@@ -644,7 +693,8 @@ function Air.init(G)
     local dir = s.vel.Magnitude > 1 and s.vel.Unit or V(0, 0, -1)
     local arh = s.search == "arh"
     local cosA = math.cos(math.rad(arh and 40 or (w.caged and 5 or 12)))
-    local rng = arh and math.max(w.act or 2600, 1500) * 1.3 or (w.range or 1900) * 1.1
+    -- 12-05 照战雷资料卡：主动弹的导引头看 w.act 那么远（战雷一律 16 公里）；红外弹看不看得见按方位、加力算（irSees）
+    local rng = arh and ((w.wt and w.act) or math.max(w.act or 2600, 1500) * 1.3) or (w.range or 1900) * 1.1
     local best, bs = nil, math.huge
     for _, t in ipairs(G.ents or {}) do
       if t.alive and t.air and t.team ~= s.team and t.root and t.root.Parent then
@@ -654,6 +704,7 @@ function Air.init(G)
           local u = to / dist
           local c = dir:Dot(u)
           local seen = c > cosA and not (arh and dist > 250 and math.abs(tgtVel(t):Dot(u)) < (w.notch or 50))
+          if seen and not arh and w.lockR then seen = G.airIrSees(w, s.pos, t) end
           if seen then
             local sc = (1 - c) * 6 + dist / rng
             if sc < bs then best, bs = t, sc end
@@ -683,6 +734,7 @@ function Air.init(G)
     s.age += dt
     local w = s.w
     if w.seeker == "radar" and w.act and s.ref then arhStep(s, dt) end
+    if s.sref then sarhStep(s, dt) end
     local spd = s.vel.Magnitude
     local dir = s.vel.Unit
     -- 导弹能量（用户 11-28「导弹能量都搞一下」，照战雷；11-24 夜「不同导弹尾烟 动能 速度都是不一样的」）：
@@ -693,14 +745,16 @@ function Air.init(G)
     --   发动机关了、掉到各型的 out（默认 0.3）倍额定速度以下：没能量了——导引头放弃，再过 1 秒自毁（战雷的「导弹能量耗尽」；原来最低 0.22 倍一直飞）
     local motor = AD.motorOn(w, s.age)
     if w.cruise then
-      spd = spd + math.clamp(w.speed - spd, -w.speed * 0.5 * dt, w.speed * 0.8 * dt)
+      -- 巡航弹往巡航速度上靠；助推那一下多猛按这一型的推力段（冲压的鹰击-91 每秒加两百多米，原来一律每秒 0.8 倍巡航速度）
+      local up = (w.thr and w.thr[1] and w.thr[1][2]) or w.speed * 0.8
+      spd = spd + math.clamp(w.speed - spd, -w.speed * 0.5 * dt, up * dt)
     else
       if motor then   -- 各型自己的发动机（AirDefs.motorAcc：mt、dv、pulse.dv；用户 11-28「不同导弹的数据要不一样别忘了」）
         spd = spd + AD.motorAcc(w, s.age) * dt
       end
       spd = spd - (w.bleed or 0.12) * w.speed * (spd / w.speed) ^ 2 * dt
       spd = spd - GRAV * dir.Y * dt
-      spd = math.min(spd, w.speed * 1.3)
+      spd = math.min(spd, w.cap and w.speed or w.speed * 1.3)   -- 照战雷资料卡的弹：卡上的最大速度就是封顶（战雷的 endSpeed）
     end
     s.spdK = spd / w.speed   -- 测试用：现在是额定速度的几成
     if not motor and not w.cruise and spd < w.speed * (w.out or 0.3) then   -- 各型自己的「没能量」线（大弹翼面大、低速还能飞）
@@ -836,13 +890,17 @@ function Air.init(G)
       G.explode(fuseHit, w, s.src)
       return true
     end
-    local aMax = (w.g or 30) * GRAV * (spd / math.max(w.speed, 1)) ^ 2   -- 升力 ∝ v²：慢了拉不动
+    -- 升力 ∝ v²：慢了拉不动。照战雷资料卡的弹：到 w.vG（低空约 2.2 马赫）就拉得满卡上的过载，再快也不超过它
+    local kq = (spd / math.max(w.vG or w.speed, 1)) ^ 2
+    if w.vG then kq = math.min(kq, 1) end
+    local aMax = (w.g or 30) * GRAV * kq
     -- 推力矢量（燃气舵：R-73、R-74、AIM-9X、霹雳-10；12-01 夜「导弹机动性……平衡」）：发动机烧着的时候额外 tvc G，不靠气流——刚出架还慢也拉得动；烧完就没了
     if w.tvc and motor then aMax = aMax + w.tvc * GRAV end
     -- 刚点火、还慢（不到额定速度三成；用户 11-30「导弹是要从 0 加速飞出去的」——悬停的直升机打出去就是从 0 开始）：
     --   弹体还朝着发射时的方向（这么慢没有气流把它扳过来），推力顺着弹体推，重力只让弹道垂一点（推力十几 g 对 1 g：垂三五度）——
     --   不按「速度方向 = 弹体」算（那样几格每秒的时候重力一帧就把弹头扳下去好几度，悬停打出去直接栽地上）；这段也不制导（拉不动）
-    local hold = s.ax ~= nil and motor and spd < w.speed * 0.3
+    --   照战雷资料卡的弹 w.speed 是封顶速度（比原来的额定速度高）：这条线不超过 120 米 / 秒，喷气机上打出去的不走这一段
+    local hold = s.ax ~= nil and motor and spd < (w.cap and math.min(w.speed * 0.3, 120 * AD.M) or w.speed * 0.3)
     if s.ax and not hold then s.ax = nil end
     local kStab = (s.age < 0.25) and 0.4 or 1   -- 刚出架先稳一下
     local tv = tgtVel(t)
@@ -1070,6 +1128,8 @@ function Air.init(G)
     local cone = (w.kind == "bomb") and 75 or (w.cone * 1.6 + 6)
     if e.def.kind == "heli" and w.kind == "agm" then cone = cone + 20 end
     if w.kind ~= "bomb" and fwd:Dot(to.Unit) < math.cos(math.rad(cone)) then return nil end
+    -- 红外空空弹：导引头得看得见它（后半球 / 全向的截获距离、加力，12-05 照战雷；放宽两成）
+    if w.kind == "aam" and w.seeker ~= "radar" and w.lockR and not irSees(w, p0, t, 1.2) then return nil end
     return t
   end
 
@@ -1164,6 +1224,7 @@ function Air.init(G)
         w = w, src = S, ignore = ignoreOf(e), life = (w.life or 8) + (E and E.t or 0),
         step = guideMissile, age = 0, ejT = E and E.t or nil, ax = fwd, tgt = tgt, tgId = tgt and tgt.id or nil, aimPt = (not tgt and w.kind == "agm") and aimPt or nil, byEnt = e.id,
         ref = (w.seeker == "radar" and w.act) and tgt or nil,   -- 主动雷达弹：记住真正的目标（数据链 / 开导引头按它）
+        sref = (w.seeker == "radar" and not w.act and w.wt) and tgt or nil,   -- 半主动雷达弹：发射机得一直照着它（sarhStep）
         -- 没锁就打的空空弹：主动雷达弹「疯狗」、红外弹，飞出去自己找（searchFor）；半主动的没有雷达照着就是直飞
         search = (not tgt and w.kind == "aam") and ((w.seeker == "radar" and w.act and "arh") or (w.seeker ~= "radar" and "ir") or nil) or nil,
         team = e.team, wid = wid, iogPt = iogPt, laseLast = (lsr0 == "trk") and 0 or nil })
@@ -1214,13 +1275,15 @@ function Air.init(G)
     if not tg or not tg.alive or not tg.air or tg.team == e.team or not tg.root or not e.root then return end
     local tn = now()
     local twsS = (type(tws) == "number" and tws == tws) and math.clamp(tws, 0.2, 12) or nil
-    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude < 20000 then
-      e.radarTgt, e.radarT, e.radarTws = tg.id, tn, twsS   -- 雷达跟踪着它：飞出去的主动雷达弹按这个走数据链（arhStep）
+    -- 12-05 照战雷：导弹的距离都是真的了（主动弹 16 公里开机、半主动弹全程要照射），这里原来按老比例尺只认 7 公里以内、告警只报 4 公里以内——
+    --   放到整张图都够（雷达自己锁不锁得上在客户端按各型雷达算过了）
+    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude < 150000 then
+      e.radarTgt, e.radarT, e.radarTws = tg.id, tn, twsS   -- 雷达跟踪着它：飞出去的主动雷达弹按这个走数据链（arhStep）、半主动弹按它算照射（sarhStep）
     end
     if twsS then return end
     if tn < (e.lockPingT or 0) then return end
     e.lockPingT = tn + 0.35
-    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > 12000 then return end
+    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > 150000 then return end
     if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwrLock", by = e.id, full = full == true }) end
   end
 

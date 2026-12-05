@@ -468,12 +468,35 @@ function AirDefs.motorOn(w, t)
   local p = w.pulse
   return p ~= nil and t >= p.at and t < p.at + p.t
 end
+-- 照战雷资料卡的弹（12-05，w.thr：几段推力 { 秒, 格 / 秒² }，WtMissiles.K）：这一刻推多少。
+--   第一段开头推力从零涨上去（地空弹的 ramp，别的最多 0.25 秒），少加的在这一段后面补上——整段的速度增量不变
+local function thrAcc(w, t)
+  local p = w.pulse
+  if p and t >= p.at and t < p.at + p.t then return p.a end
+  local acc = 0
+  for i, seg in ipairs(w.thr) do
+    if t < acc + seg[1] then
+      local a = seg[2]
+      if i == 1 then
+        local rp = w.ramp or math.min(0.25, seg[1] / 4)
+        if rp > 0 and seg[1] > rp * 1.5 then
+          if t < rp then return a * (t / rp) ^ 1.5 end
+          return a * (1 + 0.6 * rp / (seg[1] - rp))
+        end
+      end
+      return a
+    end
+    acc += seg[1]
+  end
+  return 0
+end
 -- 发动机这一刻往前推多少（格 / 秒²；不算阻力、重力）：服务器 Air.lua 的导弹、客户端 Fx.lua 开头没收到校正之前的预测都按它
 --   用户 11-30「导弹是要从 0 加速飞出去的」：弹离开挂架时是载机的速度，全靠发动机加上去（原来出轨就多给 60 格 / 秒）
 AirDefs.BOOST_K = 1.8   -- 助推段拉长几倍（见 motorAcc）
 AirDefs.BOOST_DV = 1.055   -- 助推拉长以后多掉的速度补回来（mslbalance：到顶马赫对得上）
 function AirDefs.motorAcc(w, t)
   if not w or w.cruise or not AirDefs.motorOn(w, t) then return 0 end
+  if w.thr then return thrAcc(w, t) end
   local burn = math.max(w.burn or 3, 0.5)
   local bf = w.bf or 0.35   -- 助推段占几成（12-01 夜：各型自己的，见下面 BAL）
   -- 12-03 用户「导弹加速太快了」：助推段拉长到 1.8 倍（最多占整段的七成）——这一段一共加的速度不变（到顶的速度、射程差不多），
@@ -1636,6 +1659,95 @@ for wid, b in pairs(BAL) do
     for k, v in pairs(b) do
       if k == "M" then w.speed = v * 340 * AirDefs.M else w[k] = v end
     end
+  end
+end
+
+-- 导弹照战雷资料卡（用户 12-05「导弹还原不对 跟战雷全部对齐」）：上面 W / MOTOR / REAL / BAL 里手调的速度、射程、过载、飞行时间
+--   都是按老的比例尺压过的（地空弹没放大：57E6 才 393 米 / 秒、毒刺 200 米 / 秒；空空弹阻力加倍、十几秒就自毁）——
+--   这里按 WtMissiles（tools/wt/missiles.py 生成：每型一张战雷官方维基的资料卡）整个盖掉，单位是真的（1 米 = M 格）：
+--     speed  卡上的最大速度——封顶（战雷的 endSpeed），guideMissile 里不超过它（w.cap）
+--     g      卡上的最大过载（卡上没写的指令 / 驾束弹留着原来的估值）；vG 满过载要多快（升力 ∝ v²，估）
+--     life   卡上的制导时间：飞满了才自毁（战雷的 timeLife）；不再「没能量就自毁」（out = 0）
+--     rng    卡上的发射距离（格）
+--     lockR / lockA  红外导引头后半球 / 全向的截获距离（格），rear = 只能后半球；实际多远看得见还看方位、加力（AirDefs.irRange）
+--     act    主动雷达弹的导引头多远开机（卡上的 Lock range，战雷一律 16 公里）；seekLock 半主动弹导引头的截获距离
+--     thr / k / burn / bleed  推力段、阻力（卡上没有、战雷没公开：按公开资料和卡上的数反推，估——见生成器）
+--     lockTime  战雷没有「锁定进度」：导引头看得见就是锁上（红外弹先要开导引头、冷却一秒，Fly.lua）
+--   range（客户端挑目标、服务器复核时的粗筛）：红外空空弹 = 最远的截获距离 × 加力的倍数；别的 = 卡上的发射距离
+AirDefs.IR = {
+  rearFull = 40, rearNone = 100,   -- 离正尾后 40° 以内按后半球的距离，往侧面线性减到 100° 为零（估：战雷按方位怎么过渡没有公开）
+  ab = 1.5,                        -- 目标开着加力：看得见的距离 × 1.5（估；官方文档只说加力的尾焰全向都看得见、关加力信号小得多）
+  abRear = 0.25,                   -- 只能后半球的导引头：开加力的目标从侧面 / 前面也看得见，按后半球距离的四分之一（估）
+  idle = 0.6,                      -- 收到慢车：× 0.6（估）
+  heli = 0.5,                      -- 直升机（发动机小、排气往上 / 带散热）：× 0.5（估）
+  warm = 1.0,                      -- 导引头开机到能用（冷却）：官方文档「一般一秒」
+  work = 40,                       -- 导引头通电多久自己关（官方文档：有时限，各型不一样；数没公开，估）
+}
+-- 红外导引头多远看得见这个目标（格）：cosT = 目标的机头方向 · 导引头看过去的方向（1 正尾后、−1 迎头）、thr 目标油门（0～100，加力 100～130）
+function AirDefs.irRange(w, cosT, thr, heli)
+  local I = AirDefs.IR
+  local a = math.deg(math.acos(math.clamp(cosT or 1, -1, 1)))
+  local f = math.clamp((I.rearNone - a) / (I.rearNone - I.rearFull), 0, 1)
+  thr = thr or 100
+  local ab = thr > 100
+  local sig = ab and I.ab or ((thr < 40) and (I.idle + (1 - I.idle) * math.max(thr, 0) / 40) or 1)
+  if heli then sig = sig * I.heli end
+  local all = w.lockA or 0
+  if all <= 0 and ab then all = (w.lockR or 0) * I.abRear end
+  return math.max(all, (w.lockR or w.range or 0) * f) * sig
+end
+local WM = nil
+pcall(function() WM = require(script.Parent:WaitForChild("WtMissiles", 5)) end)
+AirDefs.WM = WM
+-- 把一张战雷的卡（和它的飞行参数）盖到一个武器表上；地空弹换型（Armor.lua）也用它
+function AirDefs.applyCard(w, c, kn)
+  local M = AirDefs.M
+  w.wt = c
+  w.speed = c.v * M
+  w.cap = true
+  w.life = c.gt
+  w.out = 0
+  w.lockTime = 0.05
+  if c.g then w.g = c.g end
+  w.rng = c.rng and c.rng * 1000 * M or nil
+  if kn then
+    local thr, burn = {}, 0
+    for i, seg in ipairs(kn.thr) do
+      thr[i] = { seg[1], seg[2] * M }
+      burn += seg[1]
+    end
+    w.thr, w.burn = thr, burn
+    w.k = kn.k / M                 -- 每格
+    w.bleed = kn.k * c.v           -- 老公式用的写法：封顶速度时每秒掉几成（guideMissile：bleed × speed ×（v / speed）²，就是 k·v²）
+    w.vG = kn.vG * M
+    w.pulse = kn.pulse and { at = kn.pulse.at, t = kn.pulse.t, a = kn.pulse.a * M } or nil
+    w.cruise = kn.cruise or nil
+    w.mt, w.dv, w.bf = nil, nil, nil
+  end
+  if c.lockR or c.lockA then
+    w.lockR, w.lockA = (c.lockR or 0) * 1000 * M, (c.lockA or 0) * 1000 * M
+    w.rear = (c.asp == "rear") or nil
+  end
+  if c.lock and w.seeker == "radar" then
+    -- 「SARH」里也有「ARH」三个字母：先认半主动
+    if string.find(c.gd or "", "SARH", 1, true) then
+      w.seekLock, w.act = c.lock * 1000 * M, nil
+      w.iog = string.find(c.gd, "IOG", 1, true) ~= nil or nil   -- 带惯导的（R-27R / ER）：丢了照射先按惯性飞，照射回来还能接上
+    else
+      w.act = c.lock * 1000 * M
+    end
+  end
+  if c.lockR or c.lockA then
+    w.range = math.max(w.lockR, w.lockA) * AirDefs.IR.ab
+  elseif w.rng then
+    w.range = w.rng
+  end
+  return w
+end
+if WM then
+  for id, c in pairs(WM.C) do
+    local w = AirDefs.W[id]
+    if w then AirDefs.applyCard(w, c, WM.K[id]) end
   end
 end
 

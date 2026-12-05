@@ -882,10 +882,18 @@ function WtFlight.init(G)
     local guidedBomb = w and w.kind == "bomb" and w.guided == true
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
     if (missile or guidedBomb) and bon and not st.eo and not st.bsight then
-      local sk = info.seek   -- 空空弹的导引头（Fly.lua）：state search / acq / lock
+      local sk = info.seek   -- 空空弹的导引头（Fly.lua）：state off / warm / search / acq / lock
       local locked
       if sk then locked = sk.state == "lock" else locked = lk ~= nil and lk.on == true and lk.locked == true and lk.inCone ~= false end
       local col = locked and RED or WHITE
+      -- 红外空空弹（12-05 照战雷官方文档）：开了导引头出绿圈——冷却中常亮，能用了一闪一闪，锁上实心红；导引头关着不画圈
+      local irRing = sk ~= nil and w.kind == "aam" and w.seeker ~= "radar"
+      local ringOff, blink = false, false
+      if irRing then
+        if not locked then col = HUD end
+        ringOff = sk.state == "off"
+        blink = sk.state == "search" and (os.clock() * 2.5) % 1 > 0.55
+      end
       -- 大圈：直升机的空地弹按 Fly.lua inCone 多 20°；最大只画到平显中间的空当里（屏幕高的 64%，12-01「有一些重叠」）。
       --   制导炸弹的视场在飞机下前方、不在机头前：不画大圈，只画锁上以后压在目标上的小圈
       local cone = (w.cone or 0) + ((not jet and w.kind == "agm") and 20 or 0)
@@ -895,7 +903,7 @@ function WtFlight.init(G)
       --   原来夹到屏高 64% 画一个假的大白圈，套住整个准星区。按 Y 会锁哪一辆，看小圈：没锁时小圈停在那一辆身上（白），锁上变红
       local showBig = missile and not (sk and sk.caged) and (jet or dTrue <= cam.ViewportSize.Y * 0.9)
       if not jet then r0 = dTrue end
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, showBig
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, showBig and not ringOff
       bigS.Color = col
       -- 小圈：大小固定（空空弹按导引头截获圈 3.4°，放大镜头跟着变大；空地弹 26 像素），锁没锁只换位置和颜色
       local d0 = sk and math.max(px(sk.r) * 2, 28) or 26
@@ -909,7 +917,7 @@ function WtFlight.init(G)
       if not cur or not smallC.Visible then cur = want
       else cur = cur:Lerp(want, math.min(1, dt * 14)) end
       W.seekCur = cur
-      local show = missile or locked   -- 制导炸弹：锁上了才有小圈
+      local show = (missile or locked) and not ringOff and not blink   -- 制导炸弹：锁上了才有小圈
       smallC.Position, smallC.Visible = cur, show
       smallC.Size = UDim2.fromOffset(d0, d0)
       smallS.Color = col
@@ -1228,7 +1236,7 @@ function WtFlight.init(G)
       if w.kind == "aam" or (w.kind == "agm" and (w.cone or 0) > 0) then
         local sk = info.seek
         local stt
-        if sk then stt = (sk.state == "lock") and "wt.seekLock" or ((sk.state == "acq") and "wt.seekTrack" or "wt.seekOn")
+        if sk then stt = (sk.state == "lock") and "wt.seekLock" or ((sk.state == "acq") and "wt.seekTrack" or ((sk.state == "off") and "wt.seekOff" or ((sk.state == "warm") and "wt.seekWarm" or "wt.seekOn")))
         else stt = (lk and lk.on) and (lk.locked and "wt.seekLock" or "wt.seekTrack") or "wt.seekOn" end
         selS.Text = T("wt.seeker", T(stt))
         selS.TextColor3 = (stt == "wt.seekLock") and RED or TXT

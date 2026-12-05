@@ -1636,6 +1636,12 @@ function Fly.init(G)
     return main, side
   end
 
+  -- 红外导引头多远看得见 em 这一架（格）：u 是从我到它的方向；它的机头方向、油门（Thr 属性：加力 100 以上）、是不是直升机
+  --   （挂在 G 上：这个文件的主函数里局部变量已经顶到 200 个的上限，不能再加 local）
+  G.flyIrRange = function(w, em, root, u)
+    local dd = AD.D[em:GetAttribute("Model") or ""]
+    return AD.irRange(w, root.CFrame.LookVector:Dot(u), em:GetAttribute("Thr"), dd ~= nil and dd.kind == "heli")
+  end
   -- 能锁的目标：敌方实体（空空弹打飞机，空地弹 / 炸弹打地面、海上的）
   local GROUND_KINDS = { veh = true, bot = true, fort = true, lcm = true, lcac = true, ship = true }
   local function candidates(w)
@@ -1654,7 +1660,10 @@ function Fly.init(G)
         if ok then
           local to = root.CFrame.Position - p0
           local dist = to.Magnitude
-          if dist < (w.range or 3200) and dist > 30 then table.insert(out, { em = em, id = em:GetAttribute("EntId"), dir = to.Unit, dist = dist, pos = root.CFrame.Position }) end
+          local rng = w.range or 3200
+          -- 红外空空弹（12-05 照战雷资料卡）：导引头多远看得见它，看它的方位（后半球 / 全向的截获距离）、开没开加力（AirDefs.irRange）
+          if w.lockR and w.kind == "aam" and w.seeker ~= "radar" and dist > 1 then rng = G.flyIrRange(w, em, root, to / dist) end
+          if dist < rng and dist > 30 then table.insert(out, { em = em, id = em:GetAttribute("EntId"), dir = to.Unit, dist = dist, pos = root.CFrame.Position }) end
         end
       end
     end
@@ -2220,6 +2229,36 @@ function Fly.init(G)
     end
     return I
   end
+  -- 红外空空弹的导引头（12-05 照战雷官方文档「Infrared Missiles in War Thunder」）：
+  --   选上弹导引头是关的——按 R（手机上的 R 键）开：先冷却 AD.IR.warm 秒（圈常亮、没声音），冷却完圈一闪一闪、嗡嗡响，这时小圈压到目标上、
+  --   够近、方位对，立刻锁上（实心红圈、变调）——没有「锁定进度」；再按一下关（关了再开 = 丢掉现在咬住的、重新找）；
+  --   通电 AD.IR.work 秒自己关；换弹、打出去一枚以后也关（下一枚要再开）
+  function PD.seekToggle(on)
+    if not st then return end
+    if on == nil then on = not st.seekOn end
+    st.seekOn = on == true
+    st.seekT = os.clock()
+    st.seekW = st.wl[st.wi]
+    st.lock, st.lockT = nil, 0
+    if G.airAudioEvent then G.airAudioEvent("switch") end
+  end
+  -- 导引头现在的状态：off 关着 / warm 冷却中 / on 能用；顺手把该关的关掉（换了弹、通电太久）
+  function PD.seekState(w)
+    if not (st and st.seekOn) then return "off" end
+    local tn = os.clock()
+    if st.seekW ~= st.wl[st.wi] or tn - (st.seekT or tn) > AD.IR.work then
+      st.seekOn = false
+      return "off"
+    end
+    return (tn - (st.seekT or tn) >= AD.IR.warm) and "on" or "warm"
+  end
+  G.flySeeker = function(on)   -- 测试 / 手机用：开（true）、关（false）、不给就是看一眼；返回现在的状态
+    if not st then return "off" end
+    local _, w = storeW()
+    if on ~= nil and irAam(w) then PD.seekToggle(on) end
+    return PD.seekState(w)
+  end
+  G.flySeekerSkipWarm = function() if st and st.seekOn then st.seekT = os.clock() - AD.IR.warm end end   -- 测试用：不等冷却
   local function pickTarget(w, skip)
     local best, bs = nil, math.huge
     if irAam(w) then   -- 红外空空弹：只截获导引头小圈里的（导引头指哪看哪；没随动雷达、没头盔的要先把机头前的小圈压到目标上）
@@ -2285,7 +2324,8 @@ function Fly.init(G)
   function G.flyNextTarget(radarKey)
     if not st then return end
     local _, w = storeW()
-    if st.rd and (radarKey == true or radarManual(w) or st.rdLock ~= nil) then
+    -- 选着红外空空弹：R 是开 / 关导引头（12-05 照战雷：先开导引头才锁得上，关了再开 = 重新找）；这时雷达换目标先按 Y 解锁再选
+    if st.rd and (radarKey == true or radarManual(w) or (st.rdLock ~= nil and not irAam(w))) then
       local lk = st.rdLock
       local cur = (lk and lk.em) or st.rdSel
       local nx = G.radarNext and G.radarNext(st, cur)
@@ -2304,6 +2344,7 @@ function Fly.init(G)
       return
     end
     if not w or w.kind == "gun" or w.kind == "rkt" then return end
+    if irAam(w) then PD.seekToggle() return end
     local c = pickTarget(w, st.lock and st.lock.id)
     st.lock, st.lockT = c, 0
   end
@@ -2410,6 +2451,7 @@ function Fly.init(G)
       aim, tid = iogAim or (st.tgp and st.tgp.p) or (st.lock and st.lock.pos) or (st.aimHit and st.aimPt) or nil, nil
     end
     G.R.Drive:FireServer({ op = "fire", w = wid, tgt = tid, aim = aim, n = (n > 1) and n or nil, rip = rip or nil })
+    if irAam(w) then st.seekOn = false end   -- 照战雷：打出去一枚，下一枚的导引头要再开
     local need = w.nuke and 0 or n   -- 本地先扣（服务器的数随后推过来）；核导弹不先扣（冷却中服务器不发，数不会推回来）
     for i in ipairs(st.d.st or {}) do
       while need > 0 and st.load[i] == wid and (st.stores[i] or 0) > 0 do
@@ -4494,6 +4536,9 @@ function Fly.init(G)
     -- 锁定：选中的弹要锁的话，目标在视场里待够锁定时间
     if st.pilot and w and (w.kind == "aam" or w.kind == "agm" or (w.kind == "bomb" and w.guided)) then
       local rdl = st.rdLock   -- 雷达的单目标跟踪（Radar.lua）：跟选的什么弹无关
+      -- 红外空空弹：导引头开着、冷却完了才看得见东西（PD.seekState）
+      local irOn = not irAam(w) or PD.seekState(w) == "on"
+      if not irOn then st.lock, st.lockT = nil, 0 end
       if radarManual(w) then
         -- 雷达弹锁的就是雷达跟踪着的：STT，或者 TWS 里指定的航迹（不用 STT：对方告警器不报锁定，Radar.lua 每次航迹更新报一次数据链）
         local want = (rdl and rdl.em) or (G.radarTwsSel and G.radarTwsSel(st)) or nil
@@ -4506,7 +4551,7 @@ function Fly.init(G)
             st.lock, st.lockT = c, 0
           end
         end
-      elseif rdl and not rdl.mem and w.kind == "aam" and w.seeker == "ir" and not w.caged and not (st.lock and st.lock.em == rdl.em) then
+      elseif irOn and rdl and not rdl.mem and w.kind == "aam" and w.seeker == "ir" and not w.caged and not (st.lock and st.lock.em == rdl.em) then
         -- 红外弹的导引头跟着雷达指：雷达锁着的在导引头视场里就先咬它（不按离机头最近的挑）
         local c = candOf(w, rdl.em)
         if c and inCone(w, c) then
@@ -4558,9 +4603,12 @@ function Fly.init(G)
             end
             if not inside and not lockedNow then irDrop = true end   -- 截获的时候出了小圈：重新找（下面 pickTarget）
           end
+          -- 多远还咬得住：红外空空弹按它现在的方位 / 加力（它掉头迎着你、收了加力，信号弱了就丢）
+          local keepR = w.range or 3200
+          if irAam(w) and w.lockR then keepR = G.flyIrRange(w, st.lock.em, root, st.lock.dir) end
           if irDrop then
             st.lock, st.lockT = nil, 0
-          elseif st.lock.dist < (w.range or 3200) * 1.1 and (inside or inTrack(w, st.lock)) then
+          elseif st.lock.dist < keepR * 1.1 and (inside or inTrack(w, st.lock)) then
             st.lock.out = not inside
             if inside then
               st.lockT += dt
@@ -4583,7 +4631,7 @@ function Fly.init(G)
       if not st.lock then
         -- 雷达弹照战雷手动锁（R 选、Y 锁），不自动挑；直升机对地弹按 Y 锁；激光弹还在飞的时候也不自动换（不然照射点跟着跳到别的车上）
         --   激光弹不自动挑目标（12-04，照战雷：照射器照哪是自己对准的——准心 / 吊舱瞄准点 / 直升机按 Y 锁的车）
-        if not radarManual(w) and not heliManual(w) and not PD.laserFlying() and not PD.laserW(w) then st.lock = pickTarget(w) end
+        if irOn and not radarManual(w) and not heliManual(w) and not PD.laserFlying() and not PD.laserW(w) then st.lock = pickTarget(w) end
         st.lockT = 0
       end
     else
@@ -4725,6 +4773,7 @@ function Fly.init(G)
       if G.airAudioStep then
         local lk = st.lock
         G.airAudioStep(dt, { on = st.pilot == true and not st.crashed and not st.uav, w = w, hasTgt = lk ~= nil, lockT = st.lockT or 0,
+          seek = (w ~= nil and irAam(w)) and PD.seekState(w) or nil,
           locked = lk ~= nil and w ~= nil and (st.lockT or 0) >= (w.lockTime or 1), out = lk ~= nil and lk.out == true,
           rwr = st.rwrT ~= nil and os.clock() < st.rwrT, flameout = (st.out == true or (G.wtaFlight and (G.wtaFlight(st.em) or {}).eng == 0)) and not st.ground,   -- 发动机打坏了也报熄火
           rwrLock = st.rwrLockT ~= nil and os.clock() < st.rwrLockT, rwrFull = st.rwrLockFull == true,   -- 被敌机雷达锁着（A 加的，服务器转告）
@@ -4816,8 +4865,13 @@ function Fly.init(G)
           ax = seekAxis(w)
         end
         local sp, son = project(pos + ax * 400)
-        info.seek = { p = sp, on = son, r = deg(seekR(w)), caged = w.caged == true,
-          state = (locked2 and not st.lock.out) and "lock" or (st.lock and "acq" or "search") }
+        -- 红外弹：off 关着（不画圈）/ warm 冷却中（圈常亮）/ search 能用了在找（圈闪、嗡嗡）/ lock 锁上（实心红、变调）
+        local sst = (locked2 and not st.lock.out) and "lock" or (st.lock and "acq" or "search")
+        if irAam(w) then
+          local ss = PD.seekState(w)
+          if ss ~= "on" then sst = ss end
+        end
+        info.seek = { p = sp, on = son, r = deg(seekR(w)), caged = w.caged == true, state = sst }
       end
       -- 锁定音（导引头嗡嗡、雷达弹嘀声）：B 的 AirAudio.lua（上面 G.airAudioStep），A 原来在这里那套 11-24 合并时去掉了（两套一起响）
       -- 雷达锁着敌机报服务器（lockOn：数据链、对方的告警）挪到了 Radar.lua：STT 跟踪着半秒一次、TWS 指定的航迹每次更新一次——跟选的什么弹无关

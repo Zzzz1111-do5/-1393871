@@ -122,7 +122,9 @@ function M.init(G)
     --   一下子响起来、变尖，越接近锁上越尖；锁上——尖的长音。原来选上红外弹就一直是响的嗡嗡（有没有目标一个样）
     local growlV, lockV, gHz = 0, 0, 320
     if isIR then
-      if locked then
+      if a.seek == "off" or a.seek == "warm" then
+        -- 导引头关着 / 还在冷却（12-05 照战雷官方文档）：没声音；冷却完了才开始嗡嗡
+      elseif locked then
         lockV = 0.30 * busy
       elseif a.hasTgt then
         growlV = 0.27 * busy
