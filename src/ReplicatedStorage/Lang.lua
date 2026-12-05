@@ -1108,8 +1108,8 @@ add("nvg.hint", "按 N 开启夜视", "Press N for night vision")
 add("nvg.hintTouch", "点 NV 开启夜视", "Tap NV for night vision")
 add("nvg.dawn", "夜视仪 关", "Night vision off")
 -- 无人机战术平板（Tablet.lua）
-add("air.helpUav", "鼠标 飞行方向（准心）· W 加速 · S 减速 · A/D 滚转 · 左键 机炮 · F 导弹 · 1-6 选弹 · R 换目标 · 右键/V 切镜头 · Z 变焦（滚轮细调）· G 起落架 · 空格 收起平板",
-  "Mouse steer (aim) · W speed up · S slow down · A/D roll · LMB gun · F missile · 1-6 select · R next target · RMB/V switch view · Z zoom (wheel fine-tune) · G gear · Space stow tablet")
+add("air.helpUav", "鼠标 飞行方向（准心）· W 加速 · S 减速 · A/D 滚转 · 左键 机炮 · F 导弹 · 1-6 选弹 · R 换目标（红外弹：导引头开 / 关）· 右键/V 切镜头 · Z 变焦（滚轮细调）· G 起落架 · 空格 收起平板",
+  "Mouse steer (aim) · W speed up · S slow down · A/D roll · LMB gun · F missile · 1-6 select · R next target (IR missiles: seeker on/off) · RMB/V switch view · Z zoom (wheel fine-tune) · G gear · Space stow tablet")
 add("ui.uavLost", "无人机被击落，数据链中断", "UAV shot down — link lost")
 add("uav.brand", "TAC-UAV · 地面控制终端", "TAC-UAV · GROUND CONTROL")
 add("uav.kCam", "镜头", "CAM")

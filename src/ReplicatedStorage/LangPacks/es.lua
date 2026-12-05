@@ -31,7 +31,7 @@ return {
     ["air.gunJam"] = "Cañón encasquillado por sobrecalentamiento: {1} s para despejarlo",
     ["air.gunJamT"] = "ENCASQUILLADO {1} s",
     ["air.helpPass"] = "Eres pasajero · ratón mirar · Espacio saltar (paracaídas si estás en el aire)",
-    ["air.helpUav"] = "Ratón dirigir (mira) · W acelerar · S frenar · A/D alabeo · clic izq. cañón · F misil · 1-6 seleccionar · R siguiente objetivo · clic der./V cambiar vista · Z zoom (rueda para afinar) · G tren · Espacio guardar la tableta",
+    ["air.helpUav"] = "Ratón dirigir (mira) · W acelerar · S frenar · A/D alabeo · clic izq. cañón · F misil · 1-6 seleccionar · R siguiente objetivo (misiles IR: buscador sí/no) · clic der./V cambiar vista · Z zoom (rueda para afinar) · G tren · Espacio guardar la tableta",
     ["air.k.aam"] = "AIRE-AIRE",
     ["air.k.agm"] = "AIRE-TIERRA",
     ["air.k.bomb"] = "BOMBA",

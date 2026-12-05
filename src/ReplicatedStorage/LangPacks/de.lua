@@ -32,7 +32,7 @@ return {
     ["air.gunJam"] = "Kanone durch Überhitzung blockiert: {1} s bis zur Behebung",
     ["air.gunJamT"] = "BLOCKIERT {1} s",
     ["air.helpPass"] = "Du bist Mitfahrer · Maus umsehen · Leertaste abspringen (Fallschirm in der Luft)",
-    ["air.helpUav"] = "Maus lenken (Zielen) · W schneller · S langsamer · A/D rollen · LMT Bordkanone · F Rakete · 1-6 wählen · R nächstes Ziel · RMT/V Ansicht wechseln · Z Zoom (Rad zum Feinjustieren) · G Fahrwerk · Leertaste Tablet wegstecken",
+    ["air.helpUav"] = "Maus lenken (Zielen) · W schneller · S langsamer · A/D rollen · LMT Bordkanone · F Rakete · 1-6 wählen · R nächstes Ziel (IR-Raketen: Suchkopf an/aus) · RMT/V Ansicht wechseln · Z Zoom (Rad zum Feinjustieren) · G Fahrwerk · Leertaste Tablet wegstecken",
     ["air.k.aam"] = "LUFT-LUFT",
     ["air.k.agm"] = "LUFT-BODEN",
     ["air.k.bomb"] = "BOMBE",

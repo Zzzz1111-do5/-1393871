@@ -31,7 +31,7 @@ return {
     ["air.gunJam"] = "Canon enrayé par surchauffe : {1} s pour le dégager",
     ["air.gunJamT"] = "ENRAYÉ {1} s",
     ["air.helpPass"] = "Vous êtes passager · souris regarder · Espace sauter (parachute en vol)",
-    ["air.helpUav"] = "Souris diriger (visée) · W accélérer · S ralentir · A/D roulis · clic gauche canon · F missile · 1-6 sélection · R cible suivante · clic droit/V changer de vue · Z zoom (molette pour affiner) · G train · Espace ranger la tablette",
+    ["air.helpUav"] = "Souris diriger (visée) · W accélérer · S ralentir · A/D roulis · clic gauche canon · F missile · 1-6 sélection · R cible suivante (missiles IR : autodirecteur marche/arrêt) · clic droit/V changer de vue · Z zoom (molette pour affiner) · G train · Espace ranger la tablette",
     ["air.k.aam"] = "AIR-AIR",
     ["air.k.agm"] = "AIR-SOL",
     ["air.k.bomb"] = "BOMBE",

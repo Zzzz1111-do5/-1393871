@@ -31,7 +31,7 @@ return {
     ["air.gunJam"] = "Canhão emperrado por superaquecimento: {1} s para liberar",
     ["air.gunJamT"] = "EMPERRADO {1} s",
     ["air.helpPass"] = "Você é passageiro · mouse olhar · Espaço saltar (paraquedas se estiver no ar)",
-    ["air.helpUav"] = "Mouse dirigir (mira) · W acelerar · S desacelerar · A/D rolagem · botão esq. canhão · F míssil · 1-6 selecionar · R próximo alvo · botão dir./V trocar vista · Z zoom (roda para ajustar) · G trem · Espaço guardar o tablet",
+    ["air.helpUav"] = "Mouse dirigir (mira) · W acelerar · S desacelerar · A/D rolagem · botão esq. canhão · F míssil · 1-6 selecionar · R próximo alvo (mísseis IR: buscador liga/desliga) · botão dir./V trocar vista · Z zoom (roda para ajustar) · G trem · Espaço guardar o tablet",
     ["air.k.aam"] = "AR-AR",
     ["air.k.agm"] = "AR-TERRA",
     ["air.k.bomb"] = "BOMBA",
