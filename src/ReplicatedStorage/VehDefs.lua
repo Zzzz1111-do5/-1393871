@@ -1146,4 +1146,17 @@ function VehDefs.smokeTubes(d, base, yaw)
   return out
 end
 
+-- 地空导弹的射程照战雷资料卡的发射距离（12-05 用户「导弹还原不对 跟战雷全部对齐」；WtMissiles.C[武器].rng 公里 → 格，1 米 = 2.8 格）：
+--   上面表里手写的 range 是老比例尺的（57E6 才 3.9 公里、毒刺 1.4 公里），这里盖掉——防空火控的「够不够得着」、服务器发射时的复核都看它。
+--   飞行参数（速度、过载、制导时间、推力）在 AirDefs.W（同一张卡，AirDefs.applyCard）
+do
+  local okWM, WM = pcall(function() return require(script.Parent:WaitForChild("WtMissiles", 5)) end)
+  if okWM and type(WM) == "table" and WM.C then
+    for id, w in pairs(VehDefs.W) do
+      local c = WM.C[id]
+      if w.kind == "sam" and c and c.rng then w.range = c.rng * 1000 * 2.8 end
+    end
+  end
+end
+
 return VehDefs

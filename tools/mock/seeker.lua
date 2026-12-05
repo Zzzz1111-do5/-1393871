@@ -68,9 +68,11 @@ local foe = G.newEnt({ kind = "air", team = "def", cat = "air", hp = 900, size =
 foe.model:SetAttribute("Model", "su27")
 local foeP = p0 + V3(0, 0, -3000)
 local foeMove = false   -- 雷达看多普勒：要真的在动（钉在原地只给速度，雷达当它置零看不见）；测红外的时候钉住
+local foeAway = false   -- 背对着我飞（给我看尾喷口）：只能后半球的导引头要这样才锁得上
 local conn = R.Heartbeat:Connect(function(dt)
   if foe.alive then
     local v = (holdP - foeP).Unit * 150
+    if foeAway then v = -v end
     if foeMove then foeP = foeP + v * (dt or 1 / 60) end
     G.moveEnt(foe, CFr.lookAt(foeP, foeP + v))
     foe.vel = v
@@ -90,6 +92,13 @@ end
 local RED = nil
 local function isRed(col) return col and col.R > 0.8 and col.G < 0.5 and col.B < 0.5 end
 local function isWhite(col) return col and col.R > 0.85 and col.G > 0.85 and col.B > 0.85 end
+local function isGreen(col) return col and col.G > 0.7 and col.R < 0.6 and col.B < 0.6 end
+-- 开导引头、跳过冷却（12-05 照战雷：选上红外弹导引头是关的，R 开，冷却一秒）
+local function seekOn()
+  if C.flySeeker() == "off" then T.tap(R.Enum.KeyCode.R) R.run(0.05) end
+  C.flySeekerSkipWarm()
+  R.run(0.1)
+end
 local function scr(p)
   local cam = R.workspace.CurrentCamera
   local v = cam:WorldToViewportPoint(p)
@@ -115,25 +124,49 @@ local sI = slotOf(st, function(w) return w.kind == "aam" and w.seeker ~= "radar"
 check(sI ~= nil, "挂着红外弹（" .. tostring(sI and st.wl[sI]) .. "）")
 st.wi = sI
 local wI = AD.W[st.wl[sI]]
-putFoe(15, 1500)
-R.run(2)
+putFoe(1.5, 1500)
+R.run(1)
 local head, cone = ui("SeekerHead"), ui("SeekerCone")
+local sel = ui("WtSeeker")
+-- 12-05 照战雷官方文档：先开导引头——选上弹是关的（没有圈、目标在正前方也不锁），R 开；冷却一秒（圈常亮、还不锁）；之后才看得见
+check(C.flySeeker() == "off" and not (head and head.Visible) and st.lock == nil, "选上红外弹：导引头关着——没有圈、正前方的目标也不锁")
+check(sel and sel.Text:find(C.T("wt.seekOff"), 1, true) ~= nil, "底下写「导引头：关闭」（" .. tostring(sel and sel.Text) .. "）")
+T.tap(R.Enum.KeyCode.R)
+R.run(0.3)
+check(C.flySeeker() == "warm" and head.Visible and st.lock == nil, "按 R 开导引头：先冷却——圈出来了、还不锁")
+check(sel.Text:find(C.T("wt.seekWarm"), 1, true) ~= nil, "底下写「导引头：冷却中」（" .. tostring(sel.Text) .. "）")
+R.run(AD.IR.warm)
+check(C.flySeeker() == "on" and st.lock ~= nil and st.lock.em == foe.model and st.lockT >= (wI.lockTime or 1), "冷却完（" .. AD.IR.warm .. " 秒）：正前方的目标立刻锁上（没有锁定进度）")
+T.tap(R.Enum.KeyCode.R)
+R.run(0.2)
+check(C.flySeeker() == "off" and st.lock == nil, "再按 R：关了，丢掉咬着的")
+putFoe(15, 1500)
+seekOn()
+R.run(1)
+T.runUntil(function() return head.Visible end, 1, 0.03)   -- 搜索时小圈一闪一闪：等它亮的那一下
 check(head and head.Visible and cone and cone.Visible, "大圈、小圈都在")
 local vh = R.workspace.CurrentCamera.ViewportSize.Y
 local dHead = head and head.Size.X.Offset or 0
 print(string.format("   小圈直径 %.0f 像素（屏幕高 %.0f 的 %.1f%%）、大圈直径 %.0f 像素；%s 的离轴角 %d°", dHead, vh, 100 * dHead / vh, cone and cone.Size.X.Offset or 0, st.wl[sI], wI.cone))
 check(dHead / vh > 0.075 and dHead / vh < 0.12, "小圈约占屏幕高的 8～9%（战雷截图；原来 26 像素）")
 check(st.lock == nil, "目标偏 15°（大圈里、小圈外）：导引头不截获（原来大圈里自动挑）")
-local sel = ui("WtSeeker")
 check(sel and sel.Text:find(C.T("wt.seekOn"), 1, true) ~= nil, "底下写「导引头：开启」（" .. tostring(sel and sel.Text) .. "）")
-check(isWhite(strokeOf(head) and strokeOf(head).Color) and isWhite(strokeOf(cone) and strokeOf(cone).Color), "没锁：两个圈都是白的")
+check(isGreen(strokeOf(head) and strokeOf(head).Color) and isGreen(strokeOf(cone) and strokeOf(cone).Color), "没锁：两个圈都是绿的（战雷：绿圈，锁上变红）")
+do   -- 搜索的时候小圈一闪一闪（官方文档：冷却完圈开始闪）
+  local seen, hid = false, false
+  for _ = 1, 30 do
+    R.run(0.05)
+    if head.Visible then seen = true else hid = true end
+  end
+  check(seen and hid, "没锁上：小圈一闪一闪")
+end
 
 print("② 目标进了小圈：截获、锁上，两个圈变红")
 putFoe(1.5, 1500)
 R.run(0.3)
 check(st.lock ~= nil and st.lock.em == foe.model, "截获（目标在小圈里）")
-R.run((wI.lockTime or 1) + 0.3)
-check(st.lock ~= nil and st.lockT >= (wI.lockTime or 1), "锁上了（" .. string.format("%.1f / %.1f 秒", st.lockT or 0, wI.lockTime or 1) .. "）")
+check(st.lock ~= nil and st.lockT >= (wI.lockTime or 1), "进圈就锁上（" .. string.format("%.2f 秒", st.lockT or 0) .. "；战雷没有锁定进度）")
+R.run(0.3)
 check(isRed(strokeOf(head).Color) and isRed(strokeOf(cone).Color), "大圈、小圈一起变红")
 local okP, why = near2(head, foeP, 25)
 check(okP, "小圈套在目标上（" .. why .. "）")
@@ -150,7 +183,7 @@ print("④ 出了大圈：圈变白（不能发射），过一会儿丢锁")
 putFoe(wI.cone + 12, 1500)
 R.run(0.4)
 check(st.lock ~= nil and st.lock.out == true, "出了离轴角：锁还留着、标成出界")
-check(isWhite(strokeOf(cone).Color), "大圈变白（不能发射）")
+check(not isRed(strokeOf(cone).Color), "大圈不红了（不能发射）")
 R.run(4.5)
 check(st.lock == nil or st.lock.em ~= foe.model, "偏出去 4 秒：丢锁")
 
@@ -166,14 +199,9 @@ if sR then
   T.runUntil(function() return C.flyRadarLockOn and C.flyRadarLockOn(foe.model) end, 8, 0.25)
   R.run(0.2)
   check(st.rdLock ~= nil and st.rdLock.em == foe.model, "雷达锁上（单目标跟踪）")
-  local x, y = scr(foeP)
-  check(st.lock ~= nil and (st.lockT or 0) < (wR.lockTime or 2), "导弹还没锁上")
-  -- 12-03 用户「小圈 没锁上时停在圈中间，也就是机头正前方，白色 锁上以后，小圈滑到目标身上跟着它走，并变红」
-  local dc = math.sqrt((head.Position.X.Offset - cone.Position.X.Offset) ^ 2 + (head.Position.Y.Offset - cone.Position.Y.Offset) ^ 2)
-  check(dc < 3 and isWhite(strokeOf(head).Color), string.format("导弹没锁上：小圈停在大圈正中（偏 %.1f 像素）、白的", dc))
-  check(isWhite(strokeOf(cone).Color), "大圈还是白的")
-  R.run((wR.lockTime or 2) + 0.4)
-  check(st.lockT >= (wR.lockTime or 2), "导弹锁上了")
+  -- 12-05 照战雷：雷达弹没有自己的「锁定进度」——雷达单目标跟踪着它，弹就能打（原来还要再等两秒）
+  R.run(0.6)
+  check(st.lock ~= nil and st.lockT >= (wR.lockTime or 2), "雷达锁上、导弹就锁上了")
   check(isRed(strokeOf(cone).Color) and isRed(strokeOf(head).Color), "大环、小圈一起变红")
   okP, why = near2(head, foeP, 30)
   check(okP, "锁上了：小圈滑到目标身上（" .. why .. "）")
@@ -188,13 +216,23 @@ if not sC then
 else
   s6.wi = sC
   local wC = AD.W[s6.wl[sC]]
+  -- 12-05 照战雷资料卡：霹雳-2 只能后半球（卡上只有后半球截获 3.5 公里）——迎头过来的锁不上，背对着飞的才行
   putFoe(0.5, 800)
-  R.run((wC.lockTime or 1.5) + 0.5)
-  check(s6.lock ~= nil and s6.lockT >= (wC.lockTime or 1.5), "正前方：锁上")
+  seekOn()
+  R.run(0.5)
+  check(wC.rear == true and s6.lock == nil, "迎头飞过来的：锁不上（只能后半球）")
+  foeAway = true
+  R.run(0.5)
+  check(s6.lock ~= nil and s6.lockT >= (wC.lockTime or 1.5), "背对着飞（看得见尾喷口）、正前方：锁上")
   check(not ui("SeekerCone").Visible, "只有一个圈（没有大圈）")
   for a = 1, 9, 2 do putFoe(a, 800) end
   R.run(0.5)
   check(s6.lock == nil, "目标偏到 9°（出了小圈）：丢锁（导引头不跟着转）")
+  -- 后半球 3.5 公里以外看不见
+  putFoe(0.5, 3.5 * 2800 * 1.15)
+  R.run(0.5)
+  check(s6.lock == nil, "背对着飞、4 公里：锁不上（卡上后半球 3.5 公里）")
+  foeAway = false
 end
 print("⑦ 不锁发射（用户「有的导弹不需要雷达锁定就能发射吧」）：主动雷达弹「疯狗」、红外弹打出去自己找；半主动没锁不让打")
 local function newShot(n0, wid)
@@ -235,6 +273,8 @@ if sI7 then
   s7.wi = sI7
   putFoe(6, 1500)
   R.run(0.5)
+  seekOn()
+  R.run(0.3)
   check(s7.lock == nil, "目标偏 6°（小圈外）：没锁")
   s7.nextFire = 0
   local n0 = #G.shots
@@ -258,6 +298,57 @@ else
   R.run(0.2)
   check(newShot(n0, s8.wl[sS]) == nil, "半主动雷达弹（" .. s8.wl[sS] .. "）没锁：打不出去")
   check(#T.texts(C.T("air.needRadar")) > 0, "提示「需要雷达锁定」")
+end
+print("⑧ 全向的导引头：截获距离看方位和加力（战雷资料卡：后半球 / 全向各一个数）")
+do
+  local s9 = board("f16")
+  local sJ = s9 and slotOf(s9, function(w) return w.kind == "aam" and w.seeker ~= "radar" and not w.rear and (w.lockA or 0) > 0 end)
+  check(sJ ~= nil, "F-16C 挂着全向红外弹（" .. tostring(sJ and s9.wl[sJ]) .. "）")
+  if sJ then
+    s9.wi = sJ
+    local wJ = AD.W[s9.wl[sJ]]
+    local c = wJ.wt
+    print(string.format("   %s：后半球 %.1f 公里、全向 %.1f 公里", c.n, c.lockR, c.lockA))
+    foeAway, foeMove = false, false
+    foe.model:SetAttribute("Thr", 90)
+    putFoe(0.5, c.lockA * 2800 * 0.85)
+    seekOn()
+    R.run(0.4)
+    check(s9.lock ~= nil, string.format("迎头、%.1f 公里（全向距离以内）：锁上", c.lockA * 0.85))
+    putFoe(0.5, c.lockA * 2800 * 1.3)
+    R.run(0.5)
+    check(s9.lock == nil, string.format("迎头、%.1f 公里（全向距离以外）：锁不上", c.lockA * 1.3))
+    foe.model:SetAttribute("Thr", 120)
+    R.run(0.5)
+    check(s9.lock ~= nil, "它开了加力：同一个距离锁上了")
+    foe.model:SetAttribute("Thr", 90)
+    R.run(0.5)
+    check(s9.lock == nil, "收了加力：丢了")
+    foeAway = true
+    putFoe(0.5, c.lockR * 2800 * 0.85)
+    R.run(0.5)
+    check(s9.lock ~= nil, string.format("背对着飞、%.1f 公里（后半球距离以内）：锁上", c.lockR * 0.85))
+    putFoe(0.5, c.lockR * 2800 * 1.25)
+    R.run(0.5)
+    check(s9.lock == nil, string.format("背对着飞、%.1f 公里（后半球距离以外）：锁不上", c.lockR * 1.25))
+    foeAway = false
+    print("⑨ 打出去一枚：下一枚的导引头要再开；通电太久自己关")
+    putFoe(0.5, 1500)
+    R.run(0.4)
+    check(s9.lock ~= nil, "正前方 1500 格：锁着")
+    s9.nextFire = 0
+    T.key(R.Enum.KeyCode.F, true) R.run(0.1) T.key(R.Enum.KeyCode.F, false)
+    R.run(0.3)
+    check(C.flySeeker() == "off" and s9.lock == nil, "打出去以后导引头关了")
+    T.tap(R.Enum.KeyCode.R)
+    R.run(0.1)
+    C.flySeekerSkipWarm()
+    R.run(0.2)
+    check(C.flySeeker() == "on", "再按 R：又开了")
+    C.flySeekerSkipWarm(AD.IR.work + 1)
+    R.run(0.2)
+    check(C.flySeeker() == "off", "通电 " .. AD.IR.work .. " 秒：自己关了")
+  end
 end
 hold:Disconnect()
 conn:Disconnect()

@@ -2077,6 +2077,12 @@ function Fly.init(G)
   end
   G.flyPodNearScreen = PD.nearScreen   -- 测试用
   function PD.laserW(w) return w ~= nil and w.guide == "laser" end
+  function PD.cmdFlying()   -- 自己打出去的半自动指令弹还在飞
+    for _, s2 in pairs(G.flyingShots or {}) do
+      if s2.my and s2.aw and s2.aw.saclos then return true end
+    end
+    return false
+  end
   function PD.laserFlying()   -- 自己打出去的激光弹还在飞
     for _, s2 in pairs(G.flyingShots or {}) do
       if s2.my and s2.aw and s2.aw.guide == "laser" then return true end
@@ -2258,7 +2264,23 @@ function Fly.init(G)
     if on ~= nil and irAam(w) then PD.seekToggle(on) end
     return PD.seekState(w)
   end
-  G.flySeekerSkipWarm = function() if st and st.seekOn then st.seekT = os.clock() - AD.IR.warm end end   -- 测试用：不等冷却
+  -- 被我的红外导引头咬着的那架放了热诱弹（Fx.lua 转过来；官方文档：「你会看到导引头的圈挪到诱弹上去」）：
+  --   同服务器对飞着的弹那一套判断（AirDefs.flareHit）——骗走了就丢锁，瞎一会儿（追着诱弹）再重新找
+  G.flyOnFlares = function(ev)
+    if not (st and st.lock and st.lock.em and ev and st.lock.id == ev.id) then return end
+    local wid, w = storeW()
+    if not irAam(w) or typeof(ev.p) ~= "Vector3" then return end
+    local root = st.lock.em:FindFirstChild("Root")
+    if not root then return end
+    local dd = AD.D[st.lock.em:GetAttribute("Model") or ""]
+    local r = AD.flareHit(w, wid, st.cf.Position, ev.p, root.CFrame.LookVector, (typeof(ev.v) == "Vector3") and ev.v or Vector3.zero,
+      st.lock.em:GetAttribute("Thr"), dd ~= nil and dd.kind == "heli")
+    if r then
+      st.lock, st.lockT = nil, 0
+      st.seekBlindT = os.clock() + ((r == "susp") and AD.FLARE.susp or 1.5)
+    end
+  end
+  G.flySeekerSkipWarm = function(sec) if st and st.seekOn then st.seekT = os.clock() - (sec or AD.IR.warm) end end   -- 测试用：不等冷却（sec：当它已经开了这么久）
   local function pickTarget(w, skip)
     local best, bs = nil, math.huge
     if irAam(w) then   -- 红外空空弹：只截获导引头小圈里的（导引头指哪看哪；没随动雷达、没头盔的要先把机头前的小圈压到目标上）
@@ -2449,6 +2471,13 @@ function Fly.init(G)
     elseif w.guide == "laser" then
       -- 服务器只在惯性发射（地狱火 / AKD-10 没看见光斑）时用这个点；别的看照射点
       aim, tid = iogAim or (st.tgp and st.tgp.p) or (st.lock and st.lock.pos) or (st.aimHit and st.aimPt) or nil, nil
+    elseif w.saclos then
+      -- 半自动指令弹（12-05 照战雷：陶式、HOT、突击、攻击、红箭-8）：弹跟着瞄准线走——发射这一下先把瞄准点报上去，
+      --   之后自己的指令弹在飞时每 0.1 秒报一次（下面 chk 那一段）；瞄着哪：吊舱的瞄准点 / 按 Y 跟踪着的车 / 准心
+      local sp, sid = PD.spot(true)
+      if sp then G.R.Drive:FireServer({ op = "sight", p = sp, id = sid }) end
+      aim, tid = sp or st.aimPt, nil
+      st.sightUntil = t + 1.2   -- 弹还没传回本机之前也接着报
     end
     G.R.Drive:FireServer({ op = "fire", w = wid, tgt = tid, aim = aim, n = (n > 1) and n or nil, rip = rip or nil })
     if irAam(w) then st.seekOn = false end   -- 照战雷：打出去一枚，下一枚的导引头要再开
@@ -4349,6 +4378,11 @@ function Fly.init(G)
       end
     end
     if chk then
+      -- 半自动指令弹的瞄准线：自己的指令弹在飞（或者刚发射、弹还没传回来）——把瞄准点报给服务器（Air.lua sight）
+      if st.pilot and not st.crashed and (os.clock() < (st.sightUntil or 0) or PD.cmdFlying()) then
+        local sp2, sid2 = PD.spot(true)
+        if sp2 then G.R.Drive:FireServer({ op = "sight", p = sp2, id = sid2 }) end
+      end
       -- 激光照射器（PD.laserSet 上面的说明）：开着才照；照着哪见 PD.spot
       local spot, sid = nil, nil
       if st.pilot and not st.crashed and st.laserOn then spot, sid = PD.spot(PD.beamNow()) end
@@ -4537,7 +4571,7 @@ function Fly.init(G)
     if st.pilot and w and (w.kind == "aam" or w.kind == "agm" or (w.kind == "bomb" and w.guided)) then
       local rdl = st.rdLock   -- 雷达的单目标跟踪（Radar.lua）：跟选的什么弹无关
       -- 红外空空弹：导引头开着、冷却完了才看得见东西（PD.seekState）
-      local irOn = not irAam(w) or PD.seekState(w) == "on"
+      local irOn = not irAam(w) or (PD.seekState(w) == "on" and os.clock() >= (st.seekBlindT or 0))
       if not irOn then st.lock, st.lockT = nil, 0 end
       if radarManual(w) then
         -- 雷达弹锁的就是雷达跟踪着的：STT，或者 TWS 里指定的航迹（不用 STT：对方告警器不报锁定，Radar.lua 每次航迹更新报一次数据链）

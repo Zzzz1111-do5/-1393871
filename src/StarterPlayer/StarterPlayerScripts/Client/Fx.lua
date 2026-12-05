@@ -4355,7 +4355,9 @@ function Fx.init(G)
           for id2, w2 in pairs(RT.lsrWait) do if os.clock() - w2.t > 5 then RT.lsrWait[id2] = nil end end
           RT.lsrWait[e.id] = { m = e.m, p = e.p, t = os.clock() }
         end
-      elseif k == "flares" then flares(e)
+      elseif k == "flares" then
+        flares(e)
+        if G.flyOnFlares then G.flyOnFlares(e) end   -- 我的红外导引头正咬着它：看会不会被诱弹拉走（Fly.lua）
       elseif k == "eject" then eject(e)
       elseif k == "shell" then shell(e)
       elseif k == "splash" then splash(e.p)

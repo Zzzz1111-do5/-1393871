@@ -1696,6 +1696,36 @@ function AirDefs.irRange(w, cosT, thr, heli)
   if all <= 0 and ab then all = (w.lockR or 0) * I.abRear end
   return math.max(all, (w.lockR or w.range or 0) * f) * sig
 end
+-- 热诱弹骗不骗得走一枚红外弹（12-05 照战雷官方文档「Aerial Infrared Countermeasures (Flares)」「Avoiding air-to-air missiles」）：
+--   · 诱弹进了导引头的视场、信号比飞机强，导引头就改追诱弹；飞机信号多强看导引头从哪个方位看它、它开没开加力（同 irRange：
+--     信号 ∝ 截获距离²）——所以放了诱弹要收加力、别拿喷口对着弹；迎头 / 侧面被锁的（全向截获，信号弱）一放就掉
+--   · 弹离得越近越难骗（诱弹要一会儿才烧到最亮、飞机在导引头里更大）：near 米以内按距离打折
+--   · 抗干扰（卡上的 IRCCM）两类：缩小视场——诱弹离开飞机一点就出了导引头的小视场，只有顺着航迹看过去（正尾后 / 正迎头）才分不开；
+--     暂停制导——看见诱弹先不动舵、按原来的提前量飞 susp 秒，再看飞机还在不在原来估的方向上（suspFov 度以内接着追，机动甩开了就丢）
+--   数（估）：战雷的诱弹亮度、各型导引头的视场 / 门限在解包文件里，没有公开——k 取 1.15：平飞不开加力的后半球目标放诱弹就骗得走、开着加力骗不走；
+--     缩视场的门限 R-73 0.75°（公开讨论里常见的数），别的 1°，成像导引头（AIM-9X、霹雳-10）0.5°；哪型是哪一类：AIM-9M 是暂停制导
+--     （官方维基的机型文章写的），其余带 IRCCM 的按缩视场
+AirDefs.FLARE = { k = 1.15, near = 600, nearMin = 0.3, susp = 0.5, suspFov = 1.8, tau = 0.3, slow = 0.65 }
+AirDefs.IRCCM = { aim9m = "susp", r73 = 0.75, r74 = 0.75, pl8 = 1.0, aim92 = 1.0, sfim92 = 1.0, igla = 1.0, ty90 = 1.0, type91 = 1.0,
+  sqw2 = 1.0, sfb10 = 0.75, s9m31 = 1.0, aim9x = 0.5, pl10 = 0.5 }
+-- w / wid 导弹、mpos 导弹（导引头）在哪、tpos / tfwd / tvel 飞机的位置 / 机头方向 / 速度、thr 油门、heli 直升机；
+--   返回 "decoy" 改追诱弹 / "susp" 暂停制导 / nil 不上当
+function AirDefs.flareHit(w, wid, mpos, tpos, tfwd, tvel, thr, heli)
+  local F = AirDefs.FLARE
+  local to = tpos - mpos
+  local d = to.Magnitude
+  if d < 1 then return nil end
+  local u = to / d
+  local rTgt = AirDefs.irRange(w, tfwd:Dot(u), thr, heli)
+  local rFl = (w.lockR or w.range or 0) * F.k * math.clamp(d / (F.near * AirDefs.M), F.nearMin, 1)
+  if rFl <= rTgt then return nil end
+  local cc = AirDefs.IRCCM[wid or w.id or ""]
+  if cc == nil then return "decoy" end
+  if cc == "susp" then return "susp" end
+  local sep = tvel * (-F.slow * F.tau)          -- 诱弹放出来 tau 秒以后落在飞机后面多远
+  local perp = (sep - u * sep:Dot(u)).Magnitude  -- 从导弹看过去，两者横着分开多少
+  return (math.deg(math.atan2(perp, d)) <= cc) and "decoy" or nil
+end
 local WM = nil
 pcall(function() WM = require(script.Parent:WaitForChild("WtMissiles", 5)) end)
 AirDefs.WM = WM
@@ -1742,6 +1772,9 @@ function AirDefs.applyCard(w, c, kn)
   elseif w.rng then
     w.range = w.rng
   end
+  -- 半自动指令的空地弹（卡上写 Semi-Automatic (SACLOS)：陶式、HOT、突击、攻击、红箭-8）：弹跟着发射机的瞄准线飞，不自己找目标
+  --   （Air.lua sight / Fly.lua 每 0.1 秒报瞄准点）；出了卡上的发射距离导线到头 / 指令够不着，失控
+  if w.kind == "agm" and string.find(c.gd or "", "SACLOS", 1, true) then w.saclos = true end
   return w
 end
 if WM then

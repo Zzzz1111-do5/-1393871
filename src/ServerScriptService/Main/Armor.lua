@@ -910,15 +910,26 @@ function Armor.init(G)
         if not c then
           c = table.clone(aw)
           c.base, c.ammo = aw, sv.key   -- base：原来那型的武器表（认是哪具发射架用）
-          c.range, c.speed = (aw.range or 4000) * sv.rng, (aw.speed or 500) * sv.spd
-          c.life = (aw.life or 13) * sv.gt
-          if aw.burn then c.burn = aw.burn * math.sqrt(sv.rng) end
+          -- 12-05：换的那一型有自己的战雷卡（WtMissiles.V：FB-10A、FIM-92K）——整张卡盖上去（速度、射程、制导时间、推力段）；没有卡的照旧按两型的比例
+          local WMv = AD.WM
+          local vc = WMv and WMv.V and WMv.V[sv.key]
+          if vc and AD.applyCard then
+            AD.applyCard(c, vc, WMv.K[sv.key])
+          else
+            c.range, c.speed = (aw.range or 4000) * sv.rng, (aw.speed or 500) * sv.spd
+            c.life = (aw.life or 13) * sv.gt
+            if aw.burn then c.burn = aw.burn * math.sqrt(sv.rng) end
+          end
           if sv.prox then c.splash = (aw.splash or 10) * 1.4 end
           samW[wid][sv.key] = c
         end
         aw = c
       end
-      if (tg.root.CFrame.Position - mz.Position).Magnitude > (w.range or 6000) * (sv and sv.rng or 1) then G.msg(P.pl, "bad", "ui.outOfRange") return end
+      -- 够不够得着：卡上的发射距离（换了型的按新那型）
+      local maxR = aw.rng or ((w.range or 6000) * (sv and sv.rng or 1))
+      if (tg.root.CFrame.Position - mz.Position).Magnitude > maxR then G.msg(P.pl, "bad", "ui.outOfRange") return end
+      -- 红外导引头的地空弹（毒刺、FB-10、前卫-2、箭-1；12-05 照战雷资料卡）：导引头得看得见它——后半球 / 全向的截获距离、它开没开加力（Air.lua irSees）
+      if aw.seeker == "ir" and aw.lockR and G.airIrSees and not G.airIrSees(aw, mz.Position, tg, 1.1) then G.msg(P.pl, "bad", "ui.outOfRange") return end
       -- 从哪出去：型号表写了发射筒位置的（VehDefs d.sam.tubes，12-02 新加的防空车：照模型上每个筒口 / 发射口量的，一枚一个口轮着来；
       --   frame = "turret" 是固定在炮塔上的发射箱，不写是跟着炮俯仰的）照那个口；没写的还是炮两边左右轮流。
       --   sam.up：垂直冷发射（红旗-17）——从炮塔顶上的口竖着弹出去，带着往目标那边的偏角（真弹弹到 20 米高，燃气舵把弹体扳向目标再点火；
