@@ -164,16 +164,14 @@ for i, w2 in ipairs(st.wl) do if AD.W[w2] and AD.W[w2].seeker == "ir" then st.wi
 st.lock, st.lockT = nil, 0
 R.run(0.6)
 local pl = AD.W.pl15
--- 12-05：主动弹照战雷的卡 16 公里开导引头（44800 格）——这一段、还有后面边扫边跟那一段测的是「没开机之前靠数据链」的逻辑，
---   靶子都摆在一万格以内（游戏里机载雷达的量程是按根号压过的，实战也基本是一出架就开机）。测试里把开机距离临时改回原来的 7000 格，测完改回去
-local ACT0 = {}
-for id, x in pairs(AD.W) do if x.kind == "aam" and x.act then ACT0[id] = x.act x.act = 7000 end end
+-- 12-05：主动弹照战雷的卡 16 公里开导引头（44800 格）；机载雷达的量程也放回真实公里了——数据链段按真实距离测：靶子摆在 21 公里外（60000 格）
+check(pl.act == 16 * 1000 * AD.M, string.format("霹雳-15 导引头开机距离 %.0f 公里（卡上的数）", pl.act / AD.M / 1000))
 local function launch(from, vel)
   return G.launch({ kind = "missile", pos = from, vel = vel, w = pl, src = { team = "atk", name = "test" }, ignore = {}, life = 20,
     step = G.airGuideMissile, age = 0, tgt = foe, tgId = foe.id, byEnt = jet.id, ref = foe })
 end
--- 远：9500 格（霹雳-15 开导引头的距离 11-25 照真实尺度放大成 2800 × 2.5 = 7000 格以后，原来 7000 格的靶子一打出去就开机，走不到数据链）
-setFoe(p0 + V3(0, 0, -9500), V3(0, 0, 150))
+-- 远：60000 格（21 公里，比导引头开机的 16 公里远）
+setFoe(p0 + V3(0, 0, -60000), V3(0, 0, 150))
 jet.radarTgt, jet.radarT = foe.id, 1e12   -- 很大的数：一直算「刚报过」（服务器的时钟和测试脚本的 os.clock 不是一个）
 local m1 = launch(p0 + V3(0, -10, -30), V3(0, 0, -700))
 R.run(0.4)
@@ -257,8 +255,9 @@ check(kyQ < -0.3, string.format("Q 照旧打左舵（%.2f）：量程改到 7 �
 local sc0 = C.radarState().scale
 T.tap(Enum.KeyCode.Seven)
 check(C.radarState().scale ~= sc0, "7：换量程")
-T.tap(Enum.KeyCode.Seven)
-T.tap(Enum.KeyCode.Seven)
+for _ = 1, #st.rd.scales - 1 do T.tap(Enum.KeyCode.Seven) end   -- 转一圈回到默认档
+check(C.radarState().scale == sc0 and C.radarState().scaleKm == st.rd.scales[st.rd.scale0],
+  string.format("7 按一圈回到默认档（%d 公里；这部雷达 %d 档：%s）", C.radarState().scaleKm or 0, #st.rd.scales, table.concat(st.rd.scales, " / ")))
 st.thr = 60
 local el0 = C.radarState().ctrEl
 T.key(Enum.KeyCode.Up, true)
@@ -294,7 +293,8 @@ end
 local s2 = fly2("f16", "us_f16a", 80)
 local nm2 = gui:FindFirstChild("RadarName", true)
 check(s2 ~= nil and s2 ~= st and s2.rd and s2.rd.short == "APG-66", "F-16A（TreeKey us_f16a）：APG-66（" .. tostring(s2 and s2.rd and s2.rd.short) .. "）")
-check(C.radarOn() == true and rng and rng.Text == string.format("%.0f km", s2.rd.range / AD.M / 1000), "换了一架：雷达开着、量程最大（" .. tostring(rng and rng.Text) .. "）")
+check(C.radarOn() == true and rng and rng.Text == string.format("%.0f km", s2.rd.scales[s2.rd.scale0]) and rng.Text == "37 km",
+  "换了一架：雷达开着、量程回默认档（" .. tostring(rng and rng.Text) .. "：20 海里那一档，盖得住整张图）")
 check(nm2 and nm2.Text == "APG-66", "雷达屏上写 APG-66：" .. tostring(nm2 and nm2.Text))
 local s3 = fly2("j16", "ru_su30sm", 160)
 check(s3 and s3.rd and s3.rd.short == "N011M" and nm2.Text == "N011M", "苏-30SM（歼-16 + ru_su30sm）：N011M（" .. tostring(s3 and s3.rd and s3.rd.short) .. "）")
@@ -435,7 +435,7 @@ altKey(Enum.KeyCode.E)
 sF.rdSel = nil   -- ⑦ 里选着的那架先不算（不然一成航迹就是指定的）
 R.run(1 / 30)
 check(RSt().mode == "tws" and mode.Text == "TWS", "8：边扫边跟（屏上 " .. tostring(mode.Text) .. "）")
-placeFoe(-10, 0, 14000, 120)   -- 远一点：等锁、等数据链空档的这十几秒里它飞近了，打出去时还在导引头开机的距离（6500 格）外
+placeFoe(-10, 0, 50000, 120)   -- 18 公里：等锁、等数据链空档的这十几秒里它飞近了，打出去时还在导引头开机的距离（16 公里 = 44800 格）外
 placeFoe2(20, 0, 8000, 100)
 local two = T.runUntil(function() return RSt().tracks >= 2 end, 9)
 local nSq = 0
@@ -471,7 +471,7 @@ T.key(Enum.KeyCode.F, false)
 T.runUntil(function() return shot == nil or shot.dl ~= nil or shot.active == true end, 0.5)
 check(shot ~= nil and shot.dl == true and not shot.active, string.format("打出去了：离上次航迹更新 %.1f 秒（原来 1.3 秒就断），数据链照旧通（等一帧）", gap))
 check(shot ~= nil and sentOps(n1, "rwr") == 0, "发射的时候对方告警器不报导弹（边扫边跟打的）")
-local act = shot ~= nil and T.runUntil(function() return shot.active == true end, 8)   -- 靶机钉在原地（发射速度 0）：11-28 导弹能量以后助推三秒才到满速，飞到开机距离要四秒多
+local act = shot ~= nil and T.runUntil(function() return shot.active == true end, 12)   -- 载机钉在原地（发射速度 0）：弹从零加速，飞进 16 公里要几秒
 R.run(1 / 30)
 check(act and sentOps(n1, "rwr") >= 1, "导引头开机：对方这时才收到「导弹来袭」（rwr " .. sentOps(n1, "rwr") .. " 次）")
 if shot then shot.life = 0 end
@@ -489,10 +489,10 @@ altKey(Enum.KeyCode.E)
 altKey(Enum.KeyCode.Z)
 R.run(1 / 30)
 check(RSt().mode == "acm" and RSt().acm == "vert" and sF.rdLock == nil and mode.Text == "ACM VS", "8 进近战（断开了 STT）、9 换竖扫：屏上 " .. tostring(mode.Text))
-placeFoe(0, 30, 16000)
+placeFoe(0, 30, 60000)   -- 21 公里：比近战自动截获的 10 海里（18.5 公里 = 51800 格）远
 placeFoe2(12, 0, 9000)   -- 竖扫区外（方位 ±5°）
 R.run(3.5)
-check(sF.rdLock == nil, "竖扫区里、13850 格外的不自动锁；区外的也不锁")
+check(sF.rdLock == nil, "竖扫区里、51800 格（10 海里）外的不自动锁；区外的也不锁")
 placeFoe(0, 30, 3000)
 local tA = R.clock()
 local acq = T.runUntil(function() return sF.rdLock ~= nil end, 3.5)
@@ -509,23 +509,23 @@ R.run(0.05)
 C.flySeekerSkipWarm()
 R.run(0.3)
 check(sF.lock ~= nil and sF.lock.em == fem and sF.lock.slaved == true, "换红外弹、开导引头：先咬雷达锁着的那架（不是离机头最近的那架）")
-for id, a in pairs(ACT0) do AD.W[id].act = a end   -- 开机距离改回卡上的 16 公里
 print("⑩ RCS、敌我识别（用户 11-28「引入一下rcs这个概念」「iff」）")
 foe.model:SetAttribute("Model", "f22")
 altKey(Enum.KeyCode.E)   -- 近战 → RWS
 R.run(1 / 30)
 sF.rdLock, sF.lock, sF.rdSel = nil, nil, nil
 local Rr = sF.rd.range
-placeFoe(0, 0, Rr * 0.6)       -- F-22 迎头、0.6 倍量程
-placeFoe2(10, 0, Rr * 0.6)     -- 苏-27 同距离
+-- 量程是真实公里（APG-68 80 公里）、按 (σ / 5)^(1/4)：F-22（0.0003 m²）只剩 9%（7 公里），苏-27（15 m²）远三成
+placeFoe(0, 0, Rr * 0.15)       -- F-22 迎头、0.15 倍量程（12 公里）
+placeFoe2(10, 0, Rr * 0.15)     -- 苏-27 同距离
 R.run(0.3)
 local okF, whyF = C.radarSees(sF, fem)
 local okS = C.radarSees(sF, foe2.model)
-check(not okF and whyF == "range" and okS == true, string.format("同在 %.0f 格：F-22（0.0003 m²，量程只剩 %.0f%%）看不见（%s）、苏-27（15 m²）看得见",
-  Rr * 0.6, (C.radarRcsK(fem, sF) or 0) * 100, tostring(whyF)))
-placeFoe(0, 0, Rr * 0.22)
+check(not okF and whyF == "range" and okS == true, string.format("同在 %.0f 格（%.0f 公里）：F-22（0.0003 m²，量程只剩 %.0f%%）看不见（%s）、苏-27（15 m²）看得见",
+  Rr * 0.15, Rr * 0.15 / AD.M / 1000, (C.radarRcsK(fem, sF) or 0) * 100, tostring(whyF)))
+placeFoe(0, 0, Rr * 0.07)
 R.run(0.3)
-check(C.radarSees(sF, fem) == true, "F-22 近到 0.22 倍量程才看得见")
+check(C.radarSees(sF, fem) == true, string.format("F-22 近到 0.07 倍量程（%.1f 公里）才看得见", Rr * 0.07 / AD.M / 1000))
 local kNose = C.radarRcsK(foe2.model, sF)
 fly3.v = V3(1, 0, 0) * 150   -- 苏-27 侧过来（机头朝侧面）
 R.run(0.2)
