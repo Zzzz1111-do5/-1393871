@@ -1,0 +1,30 @@
+@wt.seekOff⟫オフ⟫꺼짐⟫выкл⟫aus⟫arrêt⟫apagado⟫desligado
+@wt.seekWarm⟫冷却中⟫냉각 중⟫охлаждение⟫Kühlung⟫refroidissement⟫enfriando⟫resfriando
+@wc.mass⟫質量⟫질량⟫Масса⟫Masse⟫Masse⟫Masa⟫Massa
+@wc.guid⟫誘導方式⟫유도 방식⟫Наведение⟫Lenkung⟫Guidage⟫Guiado⟫Guiamento
+@wc.aspect⟫アスペクト⟫방위⟫Ракурс⟫Aspekt⟫Aspect⟫Aspecto⟫Aspecto
+@wc.aspAll⟫全方位⟫전방위⟫Всеракурсная⟫Allaspekt⟫Tous secteurs⟫Todo aspecto⟫Todos os aspectos
+@wc.aspRear⟫後方⟫후방⟫Задняя полусфера⟫Heckaspekt⟫Secteur arrière⟫Aspecto trasero⟫Aspecto traseiro
+@wc.lockR⟫後方ロック距離⟫후방 락온 거리⟫Дальность захвата в ЗПС⟫Aufschaltreichweite (Heck)⟫Portée de verrouillage (arrière)⟫Alcance de blocaje (trasero)⟫Alcance de travamento (traseiro)
+@wc.lockA⟫全方位ロック距離⟫전방위 락온 거리⟫Дальность захвата всеракурсная⟫Aufschaltreichweite (Allaspekt)⟫Portée de verrouillage (tous secteurs)⟫Alcance de blocaje (todo aspecto)⟫Alcance de travamento (todos os aspectos)
+@wc.lock⟫ロック距離⟫락온 거리⟫Дальность захвата⟫Aufschaltreichweite⟫Portée de verrouillage⟫Alcance de blocaje⟫Alcance de travamento
+@wc.irccm⟫IRCCM⟫IRCCM⟫IRCCM⟫IRCCM⟫IRCCM⟫IRCCM⟫IRCCM
+@wc.yes⟫あり⟫있음⟫Да⟫Ja⟫Oui⟫Sí⟫Sim
+@wc.rng⟫発射距離⟫발사 거리⟫Дальность пуска⟫Startreichweite⟫Portée de tir⟫Alcance de lanzamiento⟫Alcance de lançamento
+@wc.vmax⟫最大速度⟫최대 속도⟫Максимальная скорость⟫Höchstgeschwindigkeit⟫Vitesse maximale⟫Velocidad máxima⟫Velocidade máxima
+@wc.g⟫最大荷重⟫최대 과부하⟫Максимальная перегрузка⟫Maximale Überlast⟫Facteur de charge maximal⟫Sobrecarga máxima⟫Sobrecarga máxima
+@wc.gt⟫ミサイル誘導時間⟫미사일 유도 시간⟫Время наведения ракеты⟫Lenkzeit der Rakete⟫Durée de guidage du missile⟫Tiempo de guiado del misil⟫Tempo de guiamento do míssil
+@wc.exp⟫炸薬の種類⟫폭약 종류⟫Тип ВВ⟫Sprengstofftyp⟫Type d'explosif⟫Tipo de explosivo⟫Tipo de explosivo
+@wc.ex⟫炸薬量⟫폭약 질량⟫Масса ВВ⟫Sprengstoffmasse⟫Masse d'explosif⟫Masa de explosivo⟫Massa de explosivo
+@wc.tnt⟫TNT換算⟫TNT 환산⟫Тротиловый эквивалент⟫TNT-Äquivalent⟫Équivalent TNT⟫Equivalente en TNT⟫Equivalente em TNT
+@wgd.IR⟫赤外線⟫적외선⟫ИК⟫IR⟫IR⟫IR⟫IR
+@wgd.SARH⟫セミアクティブレーダー⟫반능동 레이더⟫ПАРГСН⟫SARH⟫SARH⟫SARH⟫SARH
+@wgd.ARH⟫アクティブレーダー⟫능동 레이더⟫АРГСН⟫ARH⟫ARH⟫ARH⟫ARH
+@wgd.IOG⟫慣性⟫관성⟫ИНС⟫INS⟫INS⟫INS⟫INS
+@wgd.DL⟫データリンク⟫데이터링크⟫Линия связи⟫DL⟫DL⟫DL⟫DL
+@wgd.GNSS⟫衛星⟫위성⟫ГНСС⟫GNSS⟫GNSS⟫GNSS⟫GNSS
+@wgd.Laser⟫レーザー⟫레이저⟫Лазер⟫Laser⟫Laser⟫Láser⟫Laser
+@wgd.TV⟫TV⟫TV⟫ТВ⟫TV⟫TV⟫TV⟫TV
+@wgd.Beamriding⟫ビームライディング⟫빔 라이딩⟫По лучу⟫Leitstrahl⟫Guidage sur faisceau⟫Haz director⟫Feixe diretor
+@wgd.SemiAutomaticSACLOS⟫半自動（SACLOS）⟫반자동(SACLOS)⟫Полуавтоматическое⟫Halbautomatisch (SACLOS)⟫Semi-automatique (SACLOS)⟫Semiautomático (SACLOS)⟫Semiautomático (SACLOS)
+@wgd.ManualMCLOS⟫手動（MCLOS）⟫수동(MCLOS)⟫Ручное⟫Manuell (MCLOS)⟫Manuel (MCLOS)⟫Manual (MCLOS)⟫Manual (MCLOS)

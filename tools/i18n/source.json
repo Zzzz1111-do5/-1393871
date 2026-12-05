@@ -1652,8 +1652,8 @@
 },
 {
 "key": "ui.vehHelp",
-"zh": "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 空格 下车",
-"en": "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Space exit"
+"zh": "WASD 驾驶 · 鼠标 瞄准 · 左键 开火 · 1～5 选弹种 / 武器 · Shift 瞄准镜 · V 光电模式（昼光 / 夜视 / 热成像）· M 烟幕弹 · X 透视自己的车 · B 大地图 · Y 维修 / 灭火 · G 侦察 · K 火炮支援 · 手控导弹（9M14、红箭-73）打出去以后 WASD 操纵 · 空格 下车",
+"en": "WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit"
 },
 {
 "key": "drv.hintOptic",
@@ -2077,8 +2077,38 @@
 },
 {
 "key": "gs.sightSet",
-"zh": "表尺 {1} 米",
-"en": "Sight {1} m"
+"zh": "瞄准距离 {1} 米",
+"en": "Sight distance {1} m"
+},
+{
+"key": "wtt.pGear",
+"zh": "档位",
+"en": "GEAR"
+},
+{
+"key": "wtt.pRpm",
+"zh": "转速",
+"en": "RPM"
+},
+{
+"key": "wtt.pSpd",
+"zh": "速度",
+"en": "SPD"
+},
+{
+"key": "wtt.pStab",
+"zh": "稳定器",
+"en": "STAB"
+},
+{
+"key": "wtt.on",
+"zh": "开",
+"en": "ON"
+},
+{
+"key": "wtt.off",
+"zh": "关",
+"en": "OFF"
 },
 {
 "key": "gs.estR",
@@ -8591,6 +8621,156 @@
 "en": "on"
 },
 {
+"key": "wt.seekOff",
+"zh": "关闭",
+"en": "off"
+},
+{
+"key": "wc.mass",
+"zh": "质量",
+"en": "Mass"
+},
+{
+"key": "wc.guid",
+"zh": "制导方式",
+"en": "Guidance"
+},
+{
+"key": "wc.aspect",
+"zh": "方位",
+"en": "Aspect"
+},
+{
+"key": "wc.aspAll",
+"zh": "全向",
+"en": "All-aspects"
+},
+{
+"key": "wc.aspRear",
+"zh": "后半球",
+"en": "Rear-aspect"
+},
+{
+"key": "wc.lockR",
+"zh": "后半球锁定距离",
+"en": "Lock range in rear-aspect"
+},
+{
+"key": "wc.lockA",
+"zh": "全向锁定距离",
+"en": "Lock range in all-aspect"
+},
+{
+"key": "wc.lock",
+"zh": "锁定距离",
+"en": "Lock range"
+},
+{
+"key": "wc.irccm",
+"zh": "抗红外干扰",
+"en": "IRCCM"
+},
+{
+"key": "wc.yes",
+"zh": "有",
+"en": "Yes"
+},
+{
+"key": "wc.rng",
+"zh": "发射距离",
+"en": "Launch range"
+},
+{
+"key": "wc.vmax",
+"zh": "最大速度",
+"en": "Maximum speed"
+},
+{
+"key": "wc.g",
+"zh": "最大过载",
+"en": "Maximum overload"
+},
+{
+"key": "wc.gt",
+"zh": "导弹制导时间",
+"en": "Missile guidance time"
+},
+{
+"key": "wc.exp",
+"zh": "炸药类型",
+"en": "Explosive Type"
+},
+{
+"key": "wc.ex",
+"zh": "装药质量",
+"en": "Explosive Mass"
+},
+{
+"key": "wc.tnt",
+"zh": "TNT 当量",
+"en": "TNT equivalent"
+},
+{
+"key": "wgd.IR",
+"zh": "红外",
+"en": "IR"
+},
+{
+"key": "wgd.SARH",
+"zh": "半主动雷达",
+"en": "SARH"
+},
+{
+"key": "wgd.ARH",
+"zh": "主动雷达",
+"en": "ARH"
+},
+{
+"key": "wgd.IOG",
+"zh": "惯性",
+"en": "IOG"
+},
+{
+"key": "wgd.DL",
+"zh": "数据链",
+"en": "DL"
+},
+{
+"key": "wgd.GNSS",
+"zh": "卫星",
+"en": "GNSS"
+},
+{
+"key": "wgd.Laser",
+"zh": "激光",
+"en": "Laser"
+},
+{
+"key": "wgd.TV",
+"zh": "电视",
+"en": "TV"
+},
+{
+"key": "wgd.Beamriding",
+"zh": "驾束",
+"en": "Beam riding"
+},
+{
+"key": "wgd.SemiAutomaticSACLOS",
+"zh": "半自动指令",
+"en": "Semi-Automatic (SACLOS)"
+},
+{
+"key": "wgd.ManualMCLOS",
+"zh": "手动指令",
+"en": "Manual (MCLOS)"
+},
+{
+"key": "wt.seekWarm",
+"zh": "冷却中",
+"en": "cooling"
+},
+{
 "key": "wt.seekTrack",
 "zh": "正在追踪",
 "en": "tracking"
@@ -12405,6 +12585,13 @@
 {
 "zh": "数字火控瞄准镜",
 "en": "Digital FCS sight",
+"files": [
+"ReplicatedStorage/SightDefs.lua"
+]
+},
+{
+"zh": "瞄准镜",
+"en": "Gunner sight",
 "files": [
 "ReplicatedStorage/SightDefs.lua"
 ]
@@ -16648,6 +16835,13 @@
 ]
 },
 {
+"zh": "挂载",
+"en": "Load",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "挂载 / 武器",
 "en": "Loadout",
 "files": [
@@ -17841,7 +18035,7 @@
 "The hovercraft is bringing your vehicle ashore...",
 "{1}  ·  carrying {2}",
 "W/S throttle · A/D steer (sharper at speed, the stern slides out) · Mouse turret · Run up the beach to unload, then drive off · Space exit",
-"WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Space exit",
+"WASD drive · Mouse aim · LMB fire · 1-5 shell / weapon · Shift gunner sight · V optics (day / NV / thermal) · M smoke · X X-ray own vehicle · B map · Y repair / extinguish · G scout · K artillery · Manually guided missiles (9M14, HJ-73): steer with WASD after launch · Space exit",
 "[V] Optics: {1}",
 "[M] Smoke ×{1}",
 "Shift leave sight · R range · PgUp / PgDn sight range · Q / 1-5 shell · Z / Wheel zoom · C binoculars · LMB fire · Space MG",
@@ -17899,7 +18093,13 @@
 "AC",
 "HE",
 "RKT",
-"Sight {1} m",
+"Sight distance {1} m",
+"GEAR",
+"RPM",
+"SPD",
+"STAB",
+"ON",
+"OFF",
 "Bearing {1}°",
 "R range",
 "BINO",
@@ -18572,7 +18772,6 @@
 "LOADING {1}",
 "SPOTTED!",
 "ALT",
-"SPD",
 "CANNON",
 "AIR-TO-AIR",
 "AIR-TO-GROUND",
@@ -19043,7 +19242,6 @@
 "Tail rotor destroyed",
 "Control surfaces damaged",
 "Rotor",
-"RPM",
 "Collective",
 "Hover",
 "ALT HOLD",
@@ -19052,7 +19250,6 @@
 "IR jammer",
 "TURRET LIMIT",
 "OUT OF RANGE",
-"ON",
 "Rate",
 "HIGH",
 "Hover on",
@@ -19073,6 +19270,33 @@
 "Selected weapon: {1} {2}",
 "Seeker: {1}",
 "on",
+"off",
+"Mass",
+"Aspect",
+"All-aspects",
+"Rear-aspect",
+"Lock range in rear-aspect",
+"Lock range in all-aspect",
+"Lock range",
+"IRCCM",
+"Yes",
+"Launch range",
+"Maximum speed",
+"Maximum overload",
+"Missile guidance time",
+"Explosive Type",
+"Explosive Mass",
+"TNT equivalent",
+"IR",
+"SARH",
+"ARH",
+"DL",
+"GNSS",
+"TV",
+"Beam riding",
+"Semi-Automatic (SACLOS)",
+"Manual (MCLOS)",
+"cooling",
 "tracking",
 "locked",
 "RADAR OFF",
@@ -19398,8 +19622,6 @@
 "Passive radar",
 "Command",
 "GPS",
-"IR",
-"TV",
 "Air superiority",
 "Ground attack",
 "Anti-ship",
@@ -19650,6 +19872,7 @@
 "AA sight",
 "Ballistic telescope",
 "Digital FCS sight",
+"Gunner sight",
 "LRF sight",
 "TPD rangefinder sight",
 "TSh optical sight",
@@ -19798,7 +20021,6 @@
 "NO RADAR",
 "No lockable target",
 "No target in zone",
-"OFF",
 "ON TARGET",
 "OPTICAL",
 "Out of tracking range",
@@ -19933,7 +20155,6 @@
 " more tier ",
 "Armor penetration",
 "Armor penetration (mm)",
-"Beam riding",
 "Caliber",
 "Coins ",
 "Explosive",
@@ -19941,11 +20162,9 @@
 "IR + IOG + DL",
 "Installed",
 "Installed ",
-"Launch range",
 "Locked · ",
 "Locked · purchase ",
 "MCLOS",
-"Maximum speed",
 "Muzzle velocity",
 "Projectile mass",
 "Purchase ",
@@ -19954,7 +20173,6 @@
 "Researched",
 "Researching ",
 "SACLOS",
-"TNT equivalent",
 " ms",
 " · %d drawn",
 " · terrain chunks streamed out %d× (low memory)",
@@ -19987,7 +20205,6 @@
 "models",
 "mslcam",
 "network in %s KB/s · out %s KB/s",
-"off",
 "operation",
 "pebbles",
 "physics %s ms · heartbeat %s ms · memory %d MB",
@@ -20181,6 +20398,7 @@
 "Level ",
 "Lineup BR ",
 "Lineup is empty",
+"Load",
 "Locked · research ",
 "Locked: research the previous vehicle first",
 "MAIN MENU",

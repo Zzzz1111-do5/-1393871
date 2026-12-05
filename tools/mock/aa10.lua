@@ -291,7 +291,9 @@ for _, g in ipairs({ { "hq17", "cn_hq17", "shq17" }, { "fk2000", "cn_fk2000", "s
       end
       -- 靶机放多远：12-02 合并以后防空车的雷达照战雷（GroundRadars：跟踪雷达有最近距离 tmin——红旗-17、NASAMS 500 米），放在最近距离外面 500 格、至少 1000 格
       local rdr = GR.of(id)
-      local slant = math.max(1000, (rdr and rdr.tmin or 0) + 500)
+      -- 12-05：导弹照战雷的卡飞（毒刺 13 G、前卫-2 / HN-6 12 G，从零加速，过载按速度²）——三四百米的靶机还没等它快起来就错过去了
+      --   （真弹、战雷里这些弹的最近射程也是几百米到一公里多）：靶机放到一公里半（4200 格）
+      local slant = math.max(4200, (rdr and rdr.tmin or 0) + 500)
       local p0 = V3(vp.X, gy + 320, vp.Z) + fwd * math.sqrt(slant * slant - 320 * 320) - right * 100
       local foe = G.newEnt({ kind = "air", team = (e.team == "atk") and "def" or "atk", cat = "air", hp = 900, size = V3(16, 6, 24), cf = R.CFrame.lookAt(p0, p0 + right), air = true })
       foe.model:SetAttribute("Model", "j20")
