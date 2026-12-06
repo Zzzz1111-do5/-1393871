@@ -176,17 +176,20 @@ do
     if f.Name == "VigG" and f.Visible then table.insert(edges, f) end
     if (f.Name == "VigR" or f.Name == "VigOut") and f.Visible then rings = rings + 1 end
   end
-  check(#edges == 4 and rings == 0, string.format("坦克镜：四边渐黑（%d 块），没有圆框（%d 圈）", #edges, rings))
-  local okG = #edges == 4
-  for _, f in ipairs(edges) do
-    local g = f:FindFirstChildOfClass("UIGradient")
-    local ks = g and g.Transparency.Keypoints
-    if not ks or ks[1].Value > 0.05 or ks[#ks].Value < 0.9 or f.BackgroundTransparency > 0.01 then okG = false end
+  -- 12-06 用户「为什么外框是方的」：坦克镜照战雷改回圆框（四边渐黑那套不用了）。老式光学镜子（这辆 59 式没有热像）：
+  --   半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑（官方维基《Optics》历史模式的截图量的）；带热像的新镜子只压暗四个角（0.744 ～ 1.093）
+  check(#edges == 0 and rings >= 20, string.format("坦克镜：圆框（%d 圈），没有四边渐黑的方框（%d 块）", rings, #edges))
+  local SDx = R.require(R.services.ReplicatedStorage:FindFirstChild("SightDefs"))
+  local rIn, rOut = 1e9, 0
+  for _, f in ipairs(gs and gs:GetChildren() or {}) do
+    if f.Name == "VigR" and f.Visible then rIn = math.min(rIn, f.Size.X.Offset / 2) end
+    if f.Name == "VigOut" and f.Visible then rOut = f.Size.X.Offset / 2 end
   end
-  check(okG, "每块贴着屏幕边纯黑、往里渐渐透明")
-  local cover = 0
-  for _, f in ipairs(edges) do cover = math.max(cover, math.min(f.Size.X.Offset, f.Size.Y.Offset)) end
-  check(cover > vp.Y * 0.15 and cover < vp.Y * 0.3, string.format("渐变带宽 %.0f 像素（屏幕高 %.0f）：中间一大块清楚", cover, vp.Y))
+  local thermal = C.gunSightKit ~= nil and string.sub(C.gunSightKit.nv or "", 1, 2) == "th"
+  local mk = SDx.WT.mask[thermal and "mod" or "old"]
+  print(string.format("  圆框：%.0f 像素以内清楚、%.0f 像素以外全黑（屏幕高 %.0f；该是 %.0f / %.0f）", rIn, rOut, vp.Y, vp.Y * mk[1], vp.Y * mk[2]))
+  check(math.abs(rIn - vp.Y * mk[1]) <= 2 and math.abs(rOut - vp.Y * mk[2]) <= 2, "圆框的大小是官方截图量的那个")
+  check(rOut < vp.X / 2 or thermal, "老式光学镜子：屏幕左右两边在圆框外面（全黑）")
 end
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：瞄准镜里最低倍再往后滚，不退回第三人称（同战雷：进 / 出只用 Shift / 右键）
 local UISv = R.services.UserInputService
@@ -405,7 +408,7 @@ check(st.sight == true and st.binoc ~= true and not shown(find("Binoculars")), "
 R.as("client", function() C.driveSetSight(false) end)
 settle(0.3)
 
-print("⑧ 第三人称：炮管标记在真落点、炮口被挡画叉")
+print("⑧ 第三人称：炮管标记在真落点、炮口被挡时小圈落在挡着的东西上、半透明小圈先到")
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：第三人称拉到最近再往前滚，不进瞄准镜（原来坦克世界那样滚进去）
 check(not st.sight, "现在是第三人称")
 for _ = 1, 12 do wheel(1) end
@@ -452,11 +455,51 @@ wall.CFrame = CF(V3(wp.X, Map.height(wp.X, wp.Z) + 4, wp.Z))
 wall.Parent = R.services.Workspace
 for _ = 1, 10 do aimAt(tgt.root.CFrame.Position + V3(0, 1, 0)) R.run(0.1) end
 gh = C.driveGunHit and C.driveGunHit()
-check(gh ~= nil and gh.blocked == true, string.format("墙挡着炮口：标记画叉（落点 %s 米）", gh and string.format("%.1f", gh.R) or "-"))
-local blk = find("WtGunBlocked")
-check(shown(blk), "准星圈里画了叉（WtGunBlocked）")
+check(gh ~= nil and gh.blocked == true, string.format("墙挡着炮口：落点在墙上（%s 米）", gh and string.format("%.1f", gh.R) or "-"))
+-- 12-06 照战雷（官方新闻 3781 的三个标记）：不画红叉——不透明小圈落在挡着的东西上，离开大圈（镜头瞄的靶车）
+do
+  local vp = cam.ViewportSize
+  local mk = find("WtGunMark")
+  local dx = mk and (mk.Position.X.Offset - vp.X / 2) or 0
+  local dy = mk and (mk.Position.Y.Offset - vp.Y / 2) or 0
+  local off = math.sqrt(dx * dx + dy * dy)
+  check(shown(mk) and off > 12, string.format("小圈落在墙上：离大圈中心 %.0f 像素", off))
+  check(find("WtGunBlocked") == nil, "不画红叉了")
+  local gw = C.driveGunWant and C.driveGunWant()
+  check(gw ~= nil and gh ~= nil and (gw.p - gh.p).Magnitude < 1, "炮已经到位：半透明小圈和不透明小圈在同一点（" .. (gw and gh and string.format("%.2f", (gw.p - gh.p).Magnitude) or "-") .. " 格）")
+  check(not shown(find("WtGunWant")), "两个小圈叠着：半透明那个不另画")
+end
 wall:Destroy()
 R.run(0.5)
+-- 半透明小圈：镜头一下子甩到旁边 40°，炮塔还在转——它先到镜头瞄的地方（大圈里），不透明小圈还在后面跟
+do
+  local vp = cam.ViewportSize
+  local o1 = cam.CFrame.Position
+  local dv = tgt.root.CFrame.Position - o1
+  local yaw = math.atan(-dv.X, -dv.Z) + math.rad(40)
+  local far = o1 + V3(-math.sin(yaw), 0, -math.cos(yaw)) * 1500
+  far = V3(far.X, Map.height(far.X, far.Z) + 2, far.Z)
+  aimAt(far)
+  R.run(0.25)
+  aimAt(far)
+  R.run(0.1)
+  local mk, wn = find("WtGunMark"), find("WtGunWant")
+  local function offOf(f) return f and math.sqrt((f.Position.X.Offset - vp.X / 2) ^ 2 + (f.Position.Y.Offset - vp.Y / 2) ^ 2) or -1 end
+  local gh2, gw2 = C.driveGunHit(), C.driveGunWant()
+  print(string.format("  甩镜头 0.35 秒后：半透明小圈离大圈中心 %.0f 像素（%s），不透明小圈 %s",
+    offOf(wn), shown(wn) and "画着" or "没画", shown(mk) and string.format("%.0f 像素", offOf(mk)) or "在屏幕外"))
+  check(gw2 ~= nil and gh2 ~= nil and (gw2.p - gh2.p).Magnitude > 20, "炮塔还在转：两个小圈不在一处")
+  check(shown(wn) and offOf(wn) < 40, "半透明小圈已经在镜头瞄的地方（大圈里）")
+  check((not shown(mk)) or offOf(mk) > offOf(wn) + 30, "不透明小圈还没跟上")
+  for _ = 1, 150 do
+    aimAt(far)
+    R.run(0.1)
+    local a, b = C.driveGunHit(), C.driveGunWant()
+    if a and b and (a.p - b.p).Magnitude < 0.5 then break end
+  end
+  R.run(0.3)
+  check(shown(mk) and offOf(mk) < 40 and not shown(wn), string.format("炮塔转到位：不透明小圈进大圈（%.0f 像素），半透明小圈收起", offOf(mk)))
+end
 G.removeEnt(tgt)
 dismount(e)
 

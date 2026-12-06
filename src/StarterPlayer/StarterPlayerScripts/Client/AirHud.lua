@@ -272,10 +272,12 @@ function AirHud.init(G)
   A.aim.Visible = false
   A.aim.Size = UDim2.fromOffset(18, 18)   -- 战雷的提前量小圈
   -- 战雷式鼠标瞄准的小圈（Fly.lua 的 info.maim：鼠标想去的方向；飞机往这里追，机头的「+」跟过来）：白色细圈、中间一个点
-  A.maim = round(frame(gui, UDim2.fromOffset(22, 22), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
+  --   12-05 晚（用户「所有准心」）：照战雷官方维基的截图量——直径 40 像素（1080 高）的灰白细圈、半透明、中间没有点（原来 22 像素 + 中心点）
+  A.maim = round(frame(gui, UDim2.fromOffset(40, 40), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
   A.maim.Name = "MouseAim"
-  stroke(A.maim, WHITE, 1.4, 0.15)
-  round(frame(A.maim, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), WHITE, 0.15, V2(0.5, 0.5)))
+  stroke(A.maim, Color3.fromRGB(232, 232, 228), 1.5, 0.3)
+  A.maimScale = Instance.new("UIScale")
+  A.maimScale.Parent = A.maim
   A.maim.Visible = false
   -- 直升机机头炮塔真朝着的那一点（Fly.lua 的 info.gunAt）：一个小十字——炮塔随动追鼠标环，追上了叠在圈中间
   A.gunX = frame(gui, UDim2.fromOffset(14, 14), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
@@ -642,7 +644,10 @@ function AirHud.init(G)
     -- 直升机的鼠标环、机炮准星由战雷式平显画（WtFlight.lua：绿色细圈 + 落在弹着点上的方框准星，12-03）；这里只在那一套关着时画
     local heliWt = G.wtFlightOn == true and info.d ~= nil and info.d.kind == "heli"
     A.maim.Visible = pilot and info.maim ~= nil and not heliWt
-    if info.maim then A.maim.Position = info.maim end
+    if info.maim then
+      A.maim.Position = info.maim
+      A.maimScale.Scale = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+    end
     A.gunX.Visible = pilot and info.gunAt ~= nil and not heliWt
     if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil

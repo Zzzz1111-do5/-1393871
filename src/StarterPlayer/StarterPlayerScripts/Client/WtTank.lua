@@ -100,47 +100,49 @@ function WtTank.init(G)
     return o
   end
 
-  ---------------------------------------------------------------- 准星（照战雷：大圈 = 鼠标 / 镜头瞄的地方，小圈 = 炮这一刻开火真打到的地方）
-  --   用户 11-28「坦克准心不是有两个圈吗 中间还有个小十字去掉 然后 较大那个环改成鼠标光标的位置 跟战雷一样 中间那个小的是坦克炮口实际会打到的位置吧」：
-  --   大圈钉在鼠标那点（屏幕正中、镜头瞄的地方），装填弧、测距、装填秒数跟着它；小圈跟着炮管（炮塔还没转过来时在外面，转到位滑进大圈里），
-  --   小圈的颜色 = 打不打得穿，炮口被挡时小圈上画红叉。原来反着画：大圈在炮的落点、镜头那里一个小圈（VehHud 的 CamAim，战雷界面里收起）；
-  --   大圈左右下三道刻度、中心那一点去掉
+  ---------------------------------------------------------------- 准星（照战雷第三人称的三个标记）
+  --   12-06 用户「所有准心」「不够还原」：照官方说明（warthunder.com 新闻 3781「Parallax and Updated Sights for Ground Vehicles」）和里面的截图量的重画——
+  --     大圈（the large central marker）：镜头瞄的地方，炮往这里转。白色细圈，1080p 上中线直径 46 像素、线宽 2
+  --     不透明小圈（the small opaque marker）：炮这一刻开火真打到的地方。直径 21 像素（大圈的 0.445）
+  --     半透明小圈（the half-transparent small marker）：炮转到位以后会指着的地方（算上射界 / 俯仰限位、火线上的障碍）——
+  --       和不透明小圈重合、又都在目标上，就可以开火；炮塔还在转时它先到，前面有矮墙 / 土坡挡着时它落在挡着的东西上
+  --   历史模式没有穿深指示（战雷只有街机有）：小圈一直是白的，不再按打不打得穿变色；炮口被挡也不再画红叉（战雷是小圈落在挡着的东西上）。
+  --   原来（用户 11-28 / 11-29）：28 像素的大圈 + 按穿深变色的小十字 + 被挡时的红叉
+  --   尺寸跟着屏幕高度缩放（1080p 是 1 倍，同飞机的准星）
   local AIM = {}
   AIM.root = frame(gui, UD2(0, 90, 0, 90), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
   AIM.root.Name = "WtGunAim"
   AIM.scale = Instance.new("UIScale")
   AIM.scale.Parent = AIM.root
-  -- 黑色的底：每一道白线后面垫一道半透明黑（亮沙地上白线会看不见）
-  stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 2.6, 0.7)   -- 12-04：圈细一档（原来白 1.6 + 黑 3.4，像贴纸）
-  AIM.ring = round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
-  AIM.ringS = stroke(AIM.ring, WHITE, 1.2, 0.05)
-  -- 小十字：炮真打到的地方（Drive gunImpact 的落点），颜色 = 打不打得穿
-  --   用户 11-29「然后最中间那个小环改成小十字吧」：原来是一个 11 像素的小圈；现在横竖两道（长 12、粗 2），底下垫一圈半透明黑（亮雪地上看得清）
-  AIM.gun = frame(gui, UD2(0, 24, 0, 24), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
-  AIM.gun.Name = "WtGunMark"
-  AIM.cross = frame(AIM.gun, UD2(1, 0, 1, 0), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
-  AIM.cross.Name = "Cross"
-  for _, sz in ipairs({ UD2(0, 14, 0, 4), UD2(0, 4, 0, 14) }) do   -- 黑底
-    frame(AIM.cross, sz, UD2(0.5, 0, 0.5, 0), INK, 0.5, V2(0.5, 0.5))
+  -- 黑色的底：白线后面垫一道半透明黑（亮沙地上白线会看不见）
+  stroke(round(frame(AIM.root, UD2(0, 43, 0, 43), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3, 0.72)
+  AIM.ring = round(frame(AIM.root, UD2(0, 44, 0, 44), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+  AIM.ring.Name = "Ring"
+  AIM.ringS = stroke(AIM.ring, WHITE, 2, 0.05)
+  -- 两个小圈（不在大圈里面：各自跟着世界里的点走）
+  local function smallRing(name, tr, z)
+    local f = frame(gui, UD2(0, 30, 0, 30), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
+    f.Name = name
+    f.ZIndex = z
+    local sc = Instance.new("UIScale")
+    sc.Parent = f
+    local sh = round(frame(f, UD2(0, 18, 0, 18), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+    sh.Name = "Shade"
+    sh.ZIndex = z
+    stroke(sh, INK, 3, 1 - (1 - tr) * 0.3)
+    local r = round(frame(f, UD2(0, 19, 0, 19), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+    r.Name = "Ring"
+    r.ZIndex = z
+    return f, sc, stroke(r, WHITE, 2, tr)
   end
-  AIM.crossH = frame(AIM.cross, UD2(0, 12, 0, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.02, V2(0.5, 0.5))
-  AIM.crossH.Name = "CrossH"
-  AIM.crossV = frame(AIM.cross, UD2(0, 2, 0, 12), UD2(0.5, 0, 0.5, 0), WHITE, 0.02, V2(0.5, 0.5))
-  AIM.crossV.Name = "CrossV"
-  -- 炮口被挡（用户 11-27「坦克准心对标战雷」）：炮塔转到位了，这一发却会打在前面的坡 / 墙上——小圈上画一个红叉（Drive gunImpact 判的）
-  AIM.block = frame(AIM.gun, UD2(0, 20, 0, 20), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
-  AIM.block.Name = "WtGunBlocked"
-  AIM.block.Visible = false
-  for _, r in ipairs({ 45, -45 }) do
-    local b = frame(AIM.block, UD2(0, 18, 0, 2), UD2(0.5, 0, 0.5, 0), PEN_NO, 0, V2(0.5, 0.5))
-    b.Rotation = r
-  end
+  AIM.want, AIM.wantScale, AIM.wantS = smallRing("WtGunWant", 0.6, 1)   -- 半透明：炮转到位以后
+  AIM.gun, AIM.gunScale, AIM.gunS = smallRing("WtGunMark", 0.03, 2)   -- 不透明：这一刻
   -- 装填弧（用户 11-25「坦克开炮后外面那个大环装弹是顺时针从红色变成绿色」）：从正上方顺时针走满，颜色跟着进度从红经琥珀变绿，
-  --   装好那一下整圈绿亮一下再收。用户 11-29「那个打完炮显示装弹的绿色环能不能和鼠标环合并」：原来是圈外另一道大环（54 像素），
-  --   现在就画在鼠标那个圈上（同一道线：装填时白圈压暗，进度弧盖在上面走）
-  AIM.rel = progRing(AIM.root, 32, 2, PEN_NO)
-  AIM.relT = label(AIM.root, "", UD2(0, 50, 0, 14), UD2(0.5, -36, 0.5, 0), 14, AMBER, BOLD, V2(1, 0.5), RIGHT)
-  AIM.rng = label(AIM.root, "", UD2(0, 70, 0, 14), UD2(0.5, 36, 0.5, 0), 14, WHITE, BOLD, V2(0, 0.5), LEFT)
+  --   装好那一下整圈绿亮一下再收。用户 11-29「那个打完炮显示装弹的绿色环能不能和鼠标环合并」：就画在大圈上
+  --   （同一道线：装填时白圈压暗，进度弧盖在上面走）
+  AIM.rel = progRing(AIM.root, 48, 2, PEN_NO)
+  AIM.relT = label(AIM.root, "", UD2(0, 50, 0, 14), UD2(0.5, -34, 0.5, 0), 14, AMBER, BOLD, V2(1, 0.5), RIGHT)
+  AIM.rng = label(AIM.root, "", UD2(0, 70, 0, 14), UD2(0.5, 34, 0.5, 0), 14, WHITE, BOLD, V2(0, 0.5), LEFT)
   local function relColor(k)   -- 装填进度 → 红 → 琥珀 → 绿
     k = math.clamp(k or 0, 0, 1)
     if k < 0.5 then return PEN_NO:Lerp(AMBER, k / 0.5) end
@@ -259,6 +261,9 @@ function WtTank.init(G)
     if pen >= eff * 1.12 and rp < 0.15 then return PEN_OK end
     return PEN_MAYBE
   end
+  -- 12-06：准星不再按它变色（战雷的穿深指示只有街机模式有，历史模式没有）。算法留着：测试照样拿它和服务器对「打在同一块板上」，
+  --   以后做街机模式再接回准星
+  G.wtPenColor = penColor
 
   ---------------------------------------------------------------- 底部正中：弹药栏
   -- 用户 11-27 晚：「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」（嫌上一版的单色剪影还是卡通）——
@@ -1398,7 +1403,8 @@ function WtTank.init(G)
     barScale.Scale = s
     BAR.Position = UD2(0, cx, 1, -16 * s)
   end
-  -- I：{ p 炮指的点、o 炮口、relK / ready / left 装填、wid / w 选中的武器、am 弹种 }；没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图
+  -- I：{ p 炮这一刻打到的点、q 炮转到位以后会指着的点、o 炮口、relK / ready / left 装填、wid / w 选中的武器、am 弹种 }；
+  --   没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图
   function G.wtTankStep(st, I)
     shownT = os.clock()
     usedSt = st
@@ -1408,22 +1414,23 @@ function WtTank.init(G)
     if I and I.p then
       -- 大圈：鼠标 / 镜头瞄的那点（第三人称鼠标锁在屏幕正中，镜头的瞄准射线就从这里出去）
       local vp = cam.ViewportSize
+      local ks = math.clamp(vp.Y / 1080, 0.75, 1.5)
       AIM.root.Visible = true
       AIM.root.Position = UD2(0, vp.X / 2, 0, vp.Y / 2)
-      -- 小圈：炮这一刻开火真打到的地方
+      -- 不透明小圈：炮这一刻开火真打到的地方
       local sp, on = cam:WorldToViewportPoint(I.p)
       AIM.gun.Visible = on
       AIM.gun.Position = UD2(0, sp.X, 0, sp.Y)
-      local col = WHITE
-      AIM.block.Visible = on and I.blocked == true
-      if I.blocked then
-        col = PEN_NO   -- 炮口被挡：不算穿深，圈红
-      elseif on and I.w then
-        local ok, c = pcall(penColor, st, I)
-        if ok and c then col = c end
+      AIM.gunScale.Scale = ks
+      -- 半透明小圈：炮转到位以后会指着的地方；和不透明小圈叠在一起（炮已经到位）时不用画
+      local apart = false
+      if I.q then
+        local sq, onq = cam:WorldToViewportPoint(I.q)
+        apart = onq and (not on or math.abs(sq.X - sp.X) + math.abs(sq.Y - sp.Y) > 1.5)
+        if apart then AIM.want.Position = UD2(0, sq.X, 0, sq.Y) end
       end
-      AIM.crossH.BackgroundColor3, AIM.crossV.BackgroundColor3 = col, col
-      AIM.cross.Visible = not (on and I.blocked == true)   -- 炮口被挡：十字换成红叉
+      AIM.want.Visible = apart
+      AIM.wantScale.Scale = ks
       -- 装填：弧走着（琥珀），装好那一下圈涨一下
       local ready = I.ready ~= false
       if ready and not wasReady then
@@ -1438,7 +1445,7 @@ function WtTank.init(G)
       AIM.relT.TextColor3 = relColor(I.relK)
       AIM.relT.Text = ready and "" or string.format("%.1f", I.left or 0)
       local pop = math.clamp(1 - (t - readyT) / 0.25, 0, 1)
-      AIM.scale.Scale = 1 + 0.18 * pop
+      AIM.scale.Scale = ks * (1 + 0.18 * pop)
       -- 测距（用户 11-25「全部都做」⑤）：按 R 才有（只有历史模式）——有激光测距的马上准，
       --   没有的（豹 1、M60A1、BMP-1）车长估两秒、报个整 50 米的数（≈）；10 秒后作废
       do   -- 只有历史（11-27）：按 R 才测距
@@ -1449,7 +1456,7 @@ function WtTank.init(G)
         else AIM.rng.Text = "" end   -- 没测距：什么都不写（12-04 用户「文字太尴尬了」：原来一直挂着「R 测距」）
       end
     else
-      AIM.root.Visible, AIM.gun.Visible = false, false
+      AIM.root.Visible, AIM.gun.Visible, AIM.want.Visible = false, false, false
     end
     local ok, err = pcall(stepBar, st, I)
     if not ok and G.showError then G.showError("战雷弹药栏：" .. tostring(err)) end

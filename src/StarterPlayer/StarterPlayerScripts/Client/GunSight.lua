@@ -87,6 +87,7 @@ function GunSight.new(G, sightFrame, gui)
       end
       size = size or 13
       ax = ax or 0.5
+      if t.Font ~= (c.font or FONT) then t.Font = c.font or FONT end   -- 战雷的分划用粗体（drawWt 设 c.font）
       t.Text = s
       t.TextSize = size
       t.TextColor3 = c.col
@@ -199,25 +200,23 @@ function GunSight.new(G, sightFrame, gui)
   vigOut.f.ZIndex = 5
   vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp, round)   -- round：防空镜（圆框，只有四个角黑）；不是：坦克镜（四边渐黑）
-    local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
+  -- kind："aa" 防空镜；"old" / "mod" 坦克镜的圆框（SightDefs.WT.mask：老式光学镜子是紧一点的黑圈，带热像的新镜子只压暗四个角）。
+  --   12-06 用户「为什么外框是方的」：12-03 退回去的四边渐黑（方框）和战雷不一样——战雷是圆的；这次照官方截图量的半径做回圆形。
+  --   四条边那套（VIGE）不再用
+  local function layoutVig(vp, kind)
+    local sig = vp.X .. "x" .. vp.Y .. kind
     if sig == vigSig then return end
     vigSig = sig
-    for _, f in ipairs(VIGE) do f.Visible = not round end
-    if not round then   -- 坦克镜：四边渐黑（12-03 退回）
-      for _, v in ipairs(VIGR) do v.f.Visible = false end
-      vigOut.f.Visible = false
-      local H = vp.Y
-      local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（渐变 0.2 屏高 + 贴边纯黑一道）
-      VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
-      VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
-      VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
-      VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
-      return
+    for _, f in ipairs(VIGE) do f.Visible = false end
+    local r0, R
+    if kind == "aa" then
+      -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
+      R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
+      r0 = math.min(vp.Y * 0.45, R * 0.6)
+    else
+      local mk = SD.WT.mask[kind] or SD.WT.mask.mod
+      r0, R = vp.Y * mk[1], vp.Y * mk[2]
     end
-    -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
-    local R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
-    local r0 = math.min(vp.Y * 0.45, R * 0.6)
     for i, v in ipairs(VIGR) do
       local rin = r0 + (R - r0) * (i - 1) / NVIG_R   -- 第 i 圈的内沿
       v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
@@ -230,6 +229,7 @@ function GunSight.new(G, sightFrame, gui)
     vigOut.s.Thickness = math.max(vp.X, vp.Y)
     vigOut.f.Visible = true
   end
+  o.vigState = function() return { sig = vigSig, rings = VIGR, out = vigOut, edges = VIGE } end   -- 测试用
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
   focus.Size = 0
@@ -382,6 +382,7 @@ function GunSight.new(G, sightFrame, gui)
     readyB.BackgroundColor3 = col
     cur.sig = nil
     G.gunSightFamily = name   -- 测试、车里的面板看
+    G.gunSightKit = kit   -- 测试看（圆框按有没有热像分两种）
   end
 
   -- 密位 → 像素
@@ -534,13 +535,16 @@ function GunSight.new(G, sightFrame, gui)
   local function drawWt(c, P, L, lad)
     local W = SD.WT
     local H, m = P.vp.Y, P.m
+    local K = P.k or 1   -- 当前倍率 ÷ 最低倍率：按「屏高」定的那些尺寸（字、距离刻度的位置和长短）跟着放大（12-06，见 SightDefs.WT）
+    local HK = H * K
+    c.font = Enum.Font.SourceSansBold
     local lw = math.max(1, math.floor(H / 1080 * W.lineW + 0.5))
     c.line(-P.hw - 4, 0, P.hw + 4, 0, lw)
     c.line(0, -P.hh - 4, 0, P.hh + 4, lw)
-    local ts = math.max(9, math.floor(H * W.font + 0.5))
+    local ts = math.max(9, math.floor(HK * W.font + 0.5))
     if m(L.step) >= 3 then
       local labEvery = L.label
-      while m(labEvery) < ts * 2.2 do labEvery *= 2 end
+      while m(labEvery) < ts * 1.6 do labEvery *= 2 end
       local lenL = math.max(m(W.hTick[1]), 6)
       local k = L.step
       while k <= L.ext + 1e-6 do
@@ -550,7 +554,7 @@ function GunSight.new(G, sightFrame, gui)
         local len = lab and lenL or math.max(m(W.hTick[2]), 4)
         for sg = -1, 1, 2 do
           c.line(sg * x, -len, sg * x, len, lw)
-          if lab and (k % labEvery) == 0 then c.text(sg * x, -lenL - H * W.hLabGap - ts * 0.5, tostring(k), ts) end
+          if lab and (k % labEvery) == 0 then c.text(sg * x, -lenL - HK * W.hLabGap - ts * 0.36, tostring(k), ts) end
         end
         k += L.step
       end
@@ -574,11 +578,11 @@ function GunSight.new(G, sightFrame, gui)
       if y > -P.hh and idx % stride == 0 then
         local major = idx % (2 * stride) == 0
         local e = major and W.ladMajor or W.ladMinor
-        c.line(e[1] * H, y, e[2] * H, y, lw)
-        local ah = (major and W.axis[2] or W.axis[1]) * H
+        c.line(e[1] * HK, y, e[2] * HK, y, lw)
+        local ah = (major and W.axis[2] or W.axis[1]) * HK
         if math.abs(y) > lw then c.line(-ah, y, ah, y, lw) end
-        if major and math.abs(y - lastLab) >= ts then
-          c.text(W.ladLab * H, y, tostring(math.floor(it.r / 100 + 0.5)), ts, 1)
+        if major and math.abs(y - lastLab) >= ts * 0.82 then
+          c.text(W.ladLab * HK, y, tostring(math.floor(it.r / 100 + 0.5)), ts, 1)
           lastLab = y
         end
       end
@@ -587,6 +591,7 @@ function GunSight.new(G, sightFrame, gui)
 
   local function drawReticle(fam, P, info)
     RC.begin()
+    RC.font = nil   -- 别的分划用等宽字；战雷那套在 drawWt 里换粗体
     local isAa = fam ~= nil and fam.aa == true
     cur.ring.Visible, cur.mouse.Visible = isAa, isAa
     if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
@@ -697,7 +702,9 @@ function GunSight.new(G, sightFrame, gui)
     if nightNow ~= cur.night and cur.kit then o.mode(cur.mode, cur.kit, st) end
     local fov = cam.FieldOfView
     local P = geom(fov, fam.unit)
-    layoutVig(P.vp, fam.aa == true)
+    -- 当前倍率 ÷ 最低倍率（战雷的分划跟着放大）：视场的正切之比
+    P.k = (fam.wt and info.fov1) and math.max(1, math.tan(math.rad(info.fov1) / 2) / math.tan(math.rad(fov) / 2)) or 1
+    layoutVig(P.vp, (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old"))
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
@@ -782,9 +789,10 @@ function GunSight.new(G, sightFrame, gui)
       -- 战雷的默认瞄准镜：镜里只有两个读数——测距的结果（中心线右边、上方，一个数，单位米）和装定的距离（中心左下）。
       --   测距中是一根进度条（绿的填充、半透明的底）。弹种、待发看下面的弹药栏
       local W = SD.WT
-      local H = P.vp.Y
+      local H = P.vp.Y * (P.k or 1)   -- 位置、字号跟着倍率放大（同分划）
       local f = info.fcs or {}
       local fs = math.max(12, math.floor(H * W.rf.font + 0.5))
+      if rangeT.Font ~= Enum.Font.SourceSansBold then rangeT.Font, setT.Font = Enum.Font.SourceSansBold, Enum.Font.SourceSansBold end
       local measured = f.R ~= nil and f.laseT ~= nil and not f.man
       rangeT.Visible = measured and not f.estimating
       if rangeT.Visible then
@@ -814,17 +822,18 @@ function GunSight.new(G, sightFrame, gui)
       if setT.Visible then
         setT.Text = T("gs.sightSet", R0n)
         setT.TextTransparency = cur.symTr
-        local fz = math.max(11, math.floor(H * 0.0135 + 0.5))
+        local fz = math.max(11, math.floor(H * W.corr.font + 0.5))
         setT.TextSize = fz
-        setT.AnchorPoint = V2(0.5, 0.5)   -- 以那一点为中心：左边是距离刻度（到 -0.18 屏高）、右边是中心竖线
+        setT.AnchorPoint = V2(0.5, 0.5)   -- 以那一点为中心（战雷：距离刻度的左上方）
         setT.TextXAlignment = Enum.TextXAlignment.Center
-        setT.Size = UDim2.fromOffset(math.floor(H * 0.15), fz + 6)
+        setT.Size = UDim2.fromOffset(math.floor(H * 0.2), fz + 6)
         setT.Position = UD2(0.5, math.floor(H * W.corr.x + 0.5), 0.5, math.floor(H * W.corr.y + 0.5))
       end
       cur.lastR = f.R or -1
       return
     end
     if cur.rfBack.Visible then cur.rfBack.Visible = false end
+    if rangeT.Font ~= Enum.Font.RobotoMono then rangeT.Font, setT.Font = Enum.Font.RobotoMono, Enum.Font.RobotoMono end
     if rangeT.AnchorPoint.X ~= 0.5 then   -- 从战雷那套换回来：读数的摆法复位
       rangeT.AnchorPoint, rangeT.TextXAlignment, rangeT.TextSize, rangeT.Size = V2(0.5, 0.5), Enum.TextXAlignment.Center, 22, UDim2.fromOffset(260, 28)
       setT.AnchorPoint, setT.TextXAlignment, setT.TextSize, setT.Size = V2(0, 0.5), Enum.TextXAlignment.Left, 15, UDim2.fromOffset(260, 21)

@@ -1029,6 +1029,7 @@ function VehHud.init(G)
       -- 炮管标记画在这一刻开炮的真落点（Drive gunImpact，用户 11-27「坦克准心对标战雷」）；炮口被挡时 WtTank 画叉
       local gh = st.gunHit
       G.wtTankStep(st, { p = gh and gh.p or pt, o = gh and gh.o or gcf.Position, blocked = gh and gh.blocked or false,
+        q = st.gunWant and st.gunWant.p,   -- 炮转到位以后会指着的点（半透明小圈）
         relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })
     else
       if w then penC, penT = penState(w, gcf.Position, pt, st.em) end

@@ -531,7 +531,7 @@ add("ammo.w.sam", "防空导弹", "SAM")
 add("ammo.w.he", "榴弹", "HE")
 add("ammo.w.rkt", "火箭弹", "RKT")   -- 11-29：04 式改的九管火箭巢
 -- 炮长瞄准镜、车长望远镜（GunSight.lua，用户 11-27 照战雷）
-add("gs.sightSet", "瞄准距离 {1} 米", "Sight distance {1} m")
+add("gs.sightSet", "距离: {1}", "Distance: {1}")   -- 12-06 照战雷镜里那一行（Distance: 800）
 add("wtt.pGear", "档位", "GEAR")
 add("wtt.pRpm", "转速", "RPM")
 add("wtt.pSpd", "速度", "SPD")

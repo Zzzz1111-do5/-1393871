@@ -2038,6 +2038,9 @@ function Drive.init(G)
     -- 改装「高低机」（12-04 照战雷）：原厂俯仰速度是满改的八成（服务器出车时写 ModElev）
     local elevK = (st.em and st.em:GetAttribute("ModElev")) or 1
     if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * elevK * dt) end
+    -- 炮最后会停在的方位 / 高低（射界、俯仰限位里夹过；方向机 / 高低机坏了就是现在这个角度）：gunImpact 按它算半透明小圈（战雷的第三个标记）
+    st.wantTy = (st.travDead and st.ty) or (d.turret.arc and VD.arcYaw(d, wantYaw)) or (wantYaw % 360)
+    st.wantGp = elevOk and math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]) or st.gp
     -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
     --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
     if d.rws then
@@ -2073,9 +2076,21 @@ function Drive.init(G)
       return 0
     end
     local old = st.gunHit
+    -- 半透明小圈（战雷官方 2016-06「三个标记」：the point at which the gun will be aimed after aiming is complete，算上射界、俯仰限位和火线上的障碍）：
+    --   按炮最后会停的方位 / 高低（aimTurret 记的 wantTy / wantGp）从炮口打一条射线；炮已经到位（差不到 0.05°）就是不透明那个圈的点
+    local ty2, gp2 = st.wantTy or st.ty, st.wantGp or st.gp
+    local settled = math.abs(angDiff(st.ty, ty2)) < 0.05 and math.abs(st.gp - gp2) < 0.05
     if not full and old then
       local dir = (gcf * CFrame.Angles(-seOf(old.R), 0, 0)).LookVector
       old.o, old.dir, old.p = o, dir, o + dir * (old.R * BAL.S)
+      local ow = st.gunWant
+      if ow then
+        if settled then ow.p = old.p
+        else
+          local g2 = VD.gunCF(d, base, ty2, gp2)
+          ow.p = g2.Position + (g2 * CFrame.Angles(-seOf(ow.R), 0, 0)).LookVector * (ow.R * BAL.S)
+        end
+      end
       return
     end
     local Rw = st.aimPt and (st.aimPt - o).Magnitude / BAL.S or 1000
@@ -2105,8 +2120,19 @@ function Drive.init(G)
       blocked = (not veh) and aligned and Rm < math.min(0.9 * Rw, Rw - 7)
     end
     st.gunHit = { p = p, o = o, dir = dir, R = Rm, inst = hit and hit.Instance, blocked = blocked }
+    if settled then
+      st.gunWant = { p = p, R = Rm }
+    else
+      local g2 = VD.gunCF(d, base, ty2, gp2)
+      local o2 = g2.Position
+      local dir2 = (g2 * CFrame.Angles(-seOf(Rw), 0, 0)).LookVector
+      local h2 = G.rayFar(o2, dir2 * len, aimParams)
+      local R2 = h2 and (h2.Position - o2).Magnitude / BAL.S or Rw
+      st.gunWant = { p = o2 + dir2 * (R2 * BAL.S), R = R2, inst = h2 and h2.Instance }
+    end
   end
   G.driveGunHit = function() return st and st.gunHit end   -- VehHud / WtTank、测试
+  G.driveGunWant = function() return st and st.gunWant end
 
   -- 坐在车里（第一人称）：方向键转炮塔、抬压炮（用户 11-22：「坦克第一人称的话，炮管转动用上下左右键，然后 WASD 继续管车体移动」）
   --   瞄准线记在世界坐标里（炮塔有稳定：车身怎么转、怎么颠，炮还指着原来的方向）；← → 最快按炮塔的转速、↑ ↓ 最快每秒 10°，
@@ -3073,7 +3099,7 @@ function Drive.init(G)
       local full = st.ghT <= 0 or st.gunHit == nil
       if full then st.ghT = 1 / 15 end
       local ok, err = pcall(gunImpact, full)
-      if not ok then st.gunHit = nil G.driveGunErr = err end   -- 测试看
+      if not ok then st.gunHit, st.gunWant = nil, nil G.driveGunErr = err end   -- 测试看
     end
     -- 路面颠簸的细抖（瞄准、炮塔都按没晃的镜头算过了）
     if st.camShake and not st.sight and not G.noShake then cam.CFrame = cam.CFrame * st.camShake end   -- 设置里能关镜头晃动
@@ -3196,6 +3222,7 @@ function Drive.init(G)
         -- 不是坦克炮（机炮、机枪）：镜头顺着炮管看，中心就是炮的指向；小十字画鼠标想去的地方（炮塔正往那转）
         info.markPt = st.aimPt
       end
+      info.fov1 = ZOOMS[1]   -- 这一档光电通道最低倍率的视场：战雷的分划按「当前倍率 ÷ 最低倍率」放大（GunSight drawWt）
       GS.step(st, info)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]

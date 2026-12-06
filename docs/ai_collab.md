@@ -1566,6 +1566,37 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第五十包：所有准心照官方截图重画（12-06）**（用户「所有准心」「不够还原」）
+  - **参照在哪**：官方维基 `wiki.warthunder.com/mechanics/177-ballistic-computer`（`curl` 直接取，页面里十六张图，把 `_preview-680` 去掉就是 1920×1080 原图）；
+    坦克第三人称：官网新闻 3781《Parallax and Updated Sights for Ground Vehicles》（三个标记的定义 + 截图）。都下在 scratchpad `wtret/`（只看不进仓库）。
+    **量法：裁出准星、`Image.NEAREST` 放大十倍，再把那几行像素的亮度直接打印出来看**（哪几个像素白、哪几个黑、多宽）。头一轮只在 LANCZOS 放大图上目测，
+    线画粗了一倍、颜色太实，用户一眼看出「不够还原」。**以后做界面先找官方图、量到像素，别凭印象。**
+  - **坦克第三人称改成战雷的三个标记**（`WtTank.lua` 的 `AIM`）：`WtGunAim.Ring`（大圈，中线直径 46）、`WtGunMark`（不透明小圈 21，炮此刻的落点 `I.p`）、
+    `WtGunWant`（半透明小圈，炮转到位以后的落点 `I.q`；和不透明小圈重合时不画）。小十字、穿深变色、红叉（`WtGunBlocked`）去掉了——
+    `penColor` 留着挂在 `G.wtPenColor`（测试照样拿它和服务器对板；历史模式不画穿深指示）。大小跟屏幕高度缩放（`AIM.scale` / `gunScale` / `wantScale`）。
+    `Drive.lua`：`aimTurret` 记 `st.wantTy / st.wantGp`（射界、俯仰限位里夹过的目标角），`gunImpact` 多算 `st.gunWant = { p, R, inst }`
+    （按目标角从炮口打射线；炮已到位就抄 `st.gunHit` 的点）；`G.driveGunWant()` 给测试。`VehHud.lua` 把 `q` 传给 `G.wtTankStep`。
+    这是替掉用户 11-28 / 11-29 自己定的样子（大圈在鼠标、小十字在炮口落点、颜色 = 打不打得穿）——已在导入说明里写明、可换回。
+  - 固定翼：`WtFlight.lua` 的 `bore`（名字还叫 `WtBore`）= 四道 `Stem`（1.2 粗黑线，离中心 5.5～9.5）+ 四道 `Dash`（白芯黑边，9.5～13）+ `Dot`（3 像素）
+    + 四道 `Diag`（`info.gunCc` 有值时亮、整个挪到落点）；`dashOf()` 画一小段短杠。
+    `Fly.lua`：`st.gunCc`（机炮落点，≤ 2600 米）、`PD.rktMark = { x = RktRet（四道 Dash + 每道四颗 Bead + Dot）, lad = RktLadder（Stem + 四道 Rung） }`
+    （落点 ≤ 5200 米用 X；颜色暗土黄 118,112,56 半透明 + 亮珠 206,198,142）、`PD.bombRet`（`BombRet`：十字 + 十二个 `Diamond` 每 22.5° 一个，
+    竖线和椭圆都按视线俯角压扁）；原来的 `pipper`「◎」不再显示。`AirHud.lua` 的 `A.maim` 40 像素。
+  - 直升机（`WtFlight.lua` 的 `HG`）：`aim` 38、`gun` = `Side` × 4 + `Mid` × 4 + `Whisker` × 4、`rkt` = `Top` / `Bottom` / `StemL` / `StemR` + `Whisker` × 4；距离数字不显示了。
+  - **`tools/mock/hud_render.py` 修了旋转**：带圆角或描边的框原来不跟 `Rotation` 转（只有「没圆角、没描边」的才转）——准星上竖着的小胶囊画成横的、
+    斜条的描边留在原地是个没转的方框。现在 `rotated_box()` 放大四倍画平的、转完缩回来。**凡是之前拿它出的带旋转小零件的图都不可信，要重出。**
+  - `tools/mock/hudshot.lua` 加了 `bomb=1`、`maim=1`、`swing=<度>`（截图前甩一下镜头、炮塔还在转：三个标记都看得见）、
+    坦克的 `id=<型号>`、开镜后的 `zoom=<档>` / `range=<米>` / `lase=1`。
+  - **坦克炮长瞄准镜（同一包，用户「坦克炮瞄准镜不够还原」「为什么外框是方的」）**：参照 = 官方维基 `mechanics/235-optics` 的十一张 1080p 开镜截图
+    + 官方新闻 9066 的视频（`staticfiles.warthunder.com/upload/video/DevBlogs/2024/en_tank_reticles_….mp4`，里面是瞄准镜设置的预览）。scratchpad `wtsight/`。
+    - `SightDefs.WT` 重量了一遍（数都在注释里）：字号、距离刻度的位置 / 长短、中心小刻度、测距读数、装定距离读数（`corr` 现在是文字中心、在左上）、
+      新加 `mask = { old, mod }`。**这些「屏高」尺寸是最低倍率时的；`GunSight.drawWt` 里乘 `P.k`（= tan(最低倍率视场 / 2) ÷ tan(当前视场 / 2)，
+      `Drive` 给 `info.fov1 = ZOOMS[1]`）**——12-04 那版当成不随倍率变，而且量的那张图不是最低倍率，数大了三成。
+    - `GunSight.layoutVig(vp, kind)`：`"aa"` 防空镜（照旧）、`"old"` / `"mod"` 坦克镜的圆框（`cur.kit.nv` 是 th1 / th2 / th3 算 mod）；四条边那套 `VIGE` 不再显示。
+      12-03 用户让「恢复」的方框就是 `VIGE`——这次他自己问「为什么外框是方的」，所以改回圆的；别再退回去。
+    - 分划的字：`RC.font = SourceSansBold`（`c.text` 认 `c.font`），别的分划家族还是等宽字；`rangeT` / `setT` 进战雷那套时也换粗体。
+    - `Lang` 的 `gs.sightSet` 改成「距离: {1}」。
+    - 圆框分老 / 新两种尺寸是我从两组官方图推的（见导入说明「还没对上的 ⑦」），用户要是说现代车也该是整圈黑，把 `mask.mod` 改成 `mask.old` 的数就行。
 - **B 第四十九包：火箭弹照真弹道飞、落点准星（12-05）**（用户「准心和火箭弹」）
   - **`AirDefs.RKT[武器]`**（v0 出管速度、dv 烧完多出来的速度、burn、k 阻力、disp 散布、life；挂在武器上是 `w.rk`）+ **`AirDefs.rocketStep(p, v, dt, r, age)`**：
     推力顺着速度方向、阻力 k·v²、全重力；**里面按 1/60 秒一小步走**——出管那零点几秒速度低，方向对步长很敏感：服务器的弹 0.1 秒走一步、

@@ -163,26 +163,50 @@ if gl and #gl >= 2 then
   end
 end
 
-print("③ 正前方一辆敌方 T-90M：准星的颜色（穿深指示）")
+print("③ 正前方一辆敌方 T-90M：穿深的算法（12-06 起准星不变色——战雷历史模式没有穿深指示，只有街机有）")
 local d2 = VD.get("t90m")
 local e2 = G.newVehicle("atk", "t90m", G.vehBaseAt(d2, bx, bz - 180, V3(0, 0, 1)))
 check(e2 ~= nil, "放了敌车")
 R.run(1.5)
-local ring = aim and aim:FindFirstChild("Frame") or nil
--- 穿深指示的颜色在小十字上（用户 11-28：大圈是鼠标瞄的地方、小的是炮真打到的地方——WtGunMark；11-29 小圈改成小十字 CrossH / CrossV）
+-- 准星照战雷的三个标记（官方新闻 3781）：大圈 WtGunAim.Ring（镜头瞄的地方）、不透明小圈 WtGunMark（炮这一刻打到的地方）、
+--   半透明小圈 WtGunWant（炮转到位以后会指着的地方）；原来按穿深变色的小十字（CrossH / CrossV）、被挡的红叉（WtGunBlocked）没有了
 local mark = find("WtGunMark")
+local function strokeOf(f)
+  local r = f and f:FindFirstChild("Ring")
+  for _, c in ipairs(r and r:GetChildren() or {}) do if c.ClassName == "UIStroke" then return c, r end end
+  return nil, r
+end
+local function rgb(c) return c and string.format("%d,%d,%d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)) or "?" end
 local function ringColor()
-  local h = mark and mark:FindFirstChild("CrossH", true)
-  return h and h.BackgroundColor3
+  local sk = strokeOf(mark)
+  return sk and sk.Color
+end
+do
+  local bigS, bigR = strokeOf(aim)
+  local smS, smR = strokeOf(mark)
+  local want = find("WtGunWant")
+  local wS, wR = strokeOf(want)
+  check(bigS ~= nil and smS ~= nil and wS ~= nil, "准星：一个大圈、两个小圈（WtGunAim.Ring / WtGunMark / WtGunWant）")
+  if bigS and smS and wS then
+    local D = bigR.Size.X.Offset + bigS.Thickness   -- 描边画在框外面：中线直径 = 框 + 线宽
+    local dS = smR.Size.X.Offset + smS.Thickness
+    print(string.format("  大圈中线直径 %.0f 像素、线宽 %.1f；小圈 %.0f 像素、线宽 %.1f（比 %.3f；官方截图量的 0.445）；半透明小圈透明度 %.2f",
+      D, bigS.Thickness, dS, smS.Thickness, dS / D, wS.Transparency))
+    check(math.abs(D - 46) <= 1 and math.abs(dS / D - 0.445) < 0.03, "大圈 46 像素、小圈是它的 0.445（官方截图量的）")
+    check(smS.Transparency < 0.1 and wS.Transparency >= 0.5 and wS.Transparency <= 0.7 and wR.Size.X.Offset == smR.Size.X.Offset, "一个小圈不透明、一个半透明，一样大")
+  end
+  check(find("WtGunBlocked") == nil and (mark == nil or mark:FindFirstChild("CrossH", true) == nil), "小十字、红叉没有了")
 end
 -- 直接按炮口 → 敌车车体正面中间算一次（镜头在模拟器里不一定对着它）
 local base = st.root * CF(0, -def.H / 2, 0)
 local gcf = VD.gunCF(def, base, st.ty or 0, st.gp or 0)
 local tgt = e2.root.Position + V3(0, -0.5, d2.L / 2 - 1)
+local markCols = {}
 local function colFor(am)
-  C.wtTankStep(st, { p = tgt, o = gcf.Position, relK = 1, ready = true, left = 0, wid = def.weapons[1], w = VD.W[def.weapons[1]], am = am })
-  local c = ringColor()
-  return c and string.format("%d,%d,%d", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)) or "?"
+  local I = { p = tgt, o = gcf.Position, relK = 1, ready = true, left = 0, wid = def.weapons[1], w = VD.W[def.weapons[1]], am = am }
+  C.wtTankStep(st, I)
+  markCols[rgb(ringColor())] = true   -- 画出来的小圈：不管打不打得穿都是白的
+  return rgb(C.wtPenColor(st, I))   -- 穿深的算法（不画了，照样和服务器对）
 end
 -- 车体正面从下往上几个高度挨个试，取头一处两种弹颜色不一样的（12-01 夜：阿哈加尔第三版整张图是沙丘，敌车停在坡上会仰 / 俯，
 --   原来固定往车体中间下 0.5 格瞄，在坡上瞄到了首下——两种弹都打得穿，颜色一样）
@@ -198,8 +222,13 @@ for _, dy in ipairs({ -0.5, 0.3, 1.0, -1.0, 1.6 }) do
   if cAP ~= cHE then break end
 end
 print("  " .. tostring(kAP) .. "：" .. cAP .. "   " .. tostring(kHE) .. "：" .. cHE)
-check(cAP ~= "240,244,244", "穿甲弹对着敌车不是白的")
-check(cAP ~= cHE, "穿甲弹、" .. tostring(kHE) .. " 颜色不一样")
+check(cAP ~= rgb((strokeOf(aim)).Color) and cAP ~= "?", "穿甲弹对着敌车：算得出打不打得穿")
+check(cAP ~= cHE, "穿甲弹、" .. tostring(kHE) .. " 结果不一样")
+do
+  local n, only = 0, nil
+  for k in pairs(markCols) do n = n + 1 only = k end
+  check(n == 1 and only == rgb((strokeOf(aim)).Color), "历史模式没有穿深指示：小圈一直是白的，同大圈一个颜色（" .. tostring(only) .. (n > 1 and " 等 " .. n .. " 种颜色" or "") .. "）")
+end
 -- 同一条弹道，服务器（G.wtShapeRay：炮弹真打过去时 Ents.lua / Wt.lua 走的那一套）打在同一块板上，板厚、入射角、等效厚度、跳弹机会都一样
 do
   local wid = def.weapons[1]
@@ -239,7 +268,8 @@ end
 local tc = e2.root.CFrame.Position + V3(0, 0.6, 0)
 for _ = 1, 12 do aimAt(tc) R.run(0.4) end
 local c2 = ringColor()
-print("  对着敌车时游戏里的准星：" .. (c2 and string.format("%d,%d,%d", math.floor(c2.R * 255 + 0.5), math.floor(c2.G * 255 + 0.5), math.floor(c2.B * 255 + 0.5)) or "?"))
+print("  对着敌车时游戏里的准星小圈：" .. rgb(c2))
+check(c2 ~= nil and rgb(c2) == rgb((strokeOf(aim)).Color) and c2.R > 0.8 and c2.G > 0.8 and c2.B > 0.8, "对着敌车：小圈还是白的")
 -- 换了弹种要装完这一发才打得出去：一直扣扳机直到真打出去（T-80U 的炮 6.5 秒一发，原来扣一下正好卡在装填完之前）
 local f0 = st.fireT
 for _ = 1, 300 do

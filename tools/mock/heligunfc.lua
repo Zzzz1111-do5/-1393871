@@ -263,7 +263,8 @@ do
     local vp = R.services.Workspace.CurrentCamera.ViewportSize
     local gx, gy = HG.gun.Position.X.Offset, HG.gun.Position.Y.Offset
     check(math.abs(gx - vp.X / 2) < 30 and math.abs(gy - vp.Y / 2) < 30, string.format("炮转到位：准星回到鼠标环里（偏 %.0f, %.0f 像素）", gx - vp.X / 2, gy - vp.Y / 2))
-    check(HG.gunTxt.Visible and tonumber(HG.gunTxt.Text) ~= nil, "准星旁写着距离「" .. tostring(HG.gunTxt.Text) .. "」公里")
+    -- 12-06（第五十包，照战雷）：机炮准星旁边不再写距离（官方截图上没有）；原来这里查「写着距离」
+    check(not (HG.gunTxt.Visible and tonumber(HG.gunTxt.Text) ~= nil), "准星旁不写距离（战雷不写）")
     check(HG.aim.Visible == true, "鼠标环画着")
   end
   local big = W and me.PlayerGui:FindFirstChild("WtFlight")

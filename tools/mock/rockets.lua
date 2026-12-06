@@ -4,7 +4,7 @@
 --   服务器、客户端画的弹、落点准星用同一套；固定翼也画落点准星
 --   ① 弹道（纯算）：Hydra 平射——烧完多快、两公里飞几秒、掉多少；四型都登记了
 --   ② 游戏里打一发（固定翼）：服务器那发弹先加速后减速、往下掉、飞得到两公里外；客户端的落点准星跟服务器真的落点对得上
---   ③ 准星：固定翼选着火箭弹平显上有工字（RktRet）+ 距离；直升机的工字（HeliRktRet）又细又高
+--   ③ 准星（12-05 晚照战雷官方截图重画）：固定翼有落点解是 X + 点（RktRet）、没解是梯子（RktLadder）；直升机是双竖线的工字（HeliRktRet）
 --   ④ 客户端画的那发弹跟服务器的走同一条弹道；发动机烧着的时候拖细烟绳，烧完不拖
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
@@ -130,13 +130,65 @@ if st and wid then
   R.run(0.3)
   local fc = st.rktFc
   check(fc ~= nil and fc.imp ~= nil and fc.landed == true, "落点准星算出来了（" .. (fc and string.format("%.0f 米外", fc.rng / M) or "没有") .. "）")
+  -- 12-05 晚（「所有准心」）：固定翼的火箭准星照战雷——有落点解是四道斜杠的 X + 中心点，没解（对着天）是机炮准星下面的「梯子」
   local mark = ui("RktRet")
-  check(mark ~= nil and mark.Visible == true, "平显上有火箭准星（工字）")
+  check(mark ~= nil and mark.Visible == true, "平显上有火箭准星（X）")
   if mark then
     local cam = R.workspace.CurrentCamera
     local v = fc and cam:WorldToViewportPoint(fc.imp)
-    check(v and math.abs(mark.Position.X.Offset - v.X) < 3 and math.abs(mark.Position.Y.Offset - v.Y) < 3, "工字画在落点上")
-    check(mark.Size.Y.Offset > mark.Size.X.Offset * 2.5, "工字又细又高")
+    check(v and math.abs(mark.Position.X.Offset - v.X) < 3 and math.abs(mark.Position.Y.Offset - v.Y) < 3, "X 画在落点上")
+    local nd, dot = 0, false
+    for _, c in ipairs(mark:GetChildren()) do
+      if c.Name == "Dash" then nd = nd + 1 end
+      if c.Name == "Dot" then dot = true end
+    end
+    check(nd == 4 and dot, "四道斜杠 + 中间一个点")
+    local lad = ui("RktLadder")
+    check(lad ~= nil and lad.Visible == false, "有落点解的时候梯子收着")
+    -- 12-06：X 的每道斜杠里一排四颗亮珠（官方截图逐像素看到的）；机炮准星（WtBore）这时也挪到炮弹的落点上、四道斜杠亮着
+    do
+      local nb = 0
+      for _, c in ipairs(mark:GetChildren()) do if c.Name == "Bead" then nb = nb + 1 end end
+      check(nb == 16, "X 的斜杠里一共十六颗亮珠（" .. nb .. "）")
+      local bore = ui("WtBore")
+      local gc = st.gunCc
+      local nDiag, nStem, nDash = 0, 0, 0
+      for _, c in ipairs(bore and bore:GetChildren() or {}) do
+        if c.Name == "Diag" and c.Visible then nDiag = nDiag + 1 end
+        if c.Name == "Stem" then nStem = nStem + 1 end
+        if c.Name == "Dash" then nDash = nDash + 1 end
+      end
+      check(nStem == 4 and nDash == 4, "机炮准星：四道黑线 + 四道白芯短杠")
+      check(gc == nil and nDiag == 0, "压十度、五百米高：地面在三公里外（超出 2.6 公里），机炮准星不挪、斜杠不亮")
+      -- 机炮的落点只在炮弹飞得到的距离里有（我们的机炮射程比战雷短：这架的炮弹飞 860 米就没了）——压到六十度，地面 580 米
+      holdDir = V3(0, -1.7, -1).Unit
+      R.run(0.4)
+      gc = st.gunCc
+      nDiag = 0
+      for _, c in ipairs(bore and bore:GetChildren() or {}) do if c.Name == "Diag" and c.Visible then nDiag = nDiag + 1 end end
+      check(gc ~= nil, "压到六十度：机炮的落点算出来了（" .. (gc and string.format("%.0f 米外", (gc - st.cf.Position).Magnitude / M) or "没有") .. "）")
+      if gc and bore then
+        local gv = cam:WorldToViewportPoint(gc)
+        check(bore.Visible and math.abs(bore.Position.X.Offset - gv.X) < 3 and math.abs(bore.Position.Y.Offset - gv.Y) < 3 and nDiag == 4,
+          "机炮准星挪到落点上、四道斜杠亮着（" .. nDiag .. "）")
+      end
+      holdDir = V3(0, -0.17, -1).Unit
+      R.run(0.4)
+    end
+    holdDir = V3(0, 0.3, -1).Unit   -- 机头抬起来对着天：没有落点
+    R.run(0.4)
+    local nr = 0
+    for _, c in ipairs(lad and lad:GetChildren() or {}) do if c.Name == "Rung" then nr = nr + 1 end end
+    check(mark.Visible == false and lad ~= nil and lad.Visible == true and nr == 4, "对着天：X 收起、换成四道横档的梯子")
+    do
+      local bore = ui("WtBore")
+      local nDiag = 0
+      for _, c in ipairs(bore and bore:GetChildren() or {}) do if c.Name == "Diag" and c.Visible then nDiag = nDiag + 1 end end
+      check(st.gunCc == nil and nDiag == 0, "对着天：机炮准星回到机头方向、斜杠收起")
+    end
+    holdDir = V3(0, -0.17, -1).Unit
+    R.run(0.4)
+    fc = st.rktFc
   end
   local n0 = #G.shots
   local Fk = R.Enum.KeyCode.F
@@ -209,7 +261,8 @@ if hid then
   R.run(0.5)
   local hm = ui("HeliRktRet")
   check(hm ~= nil and hm.Visible == true, "平显上有工字")
-  check(hm and hm.Size.Y.Offset >= hm.Size.X.Offset * 3, hm and string.format("又细又高（%d × %d）", hm.Size.X.Offset, hm.Size.Y.Offset) or "没有")
+  check(hm and hm.Size.Y.Offset >= hm.Size.X.Offset * 2 and hm:FindFirstChild("StemL") ~= nil and hm:FindFirstChild("StemR") ~= nil,
+    hm and string.format("双竖线的工字（%d × %d）", hm.Size.X.Offset, hm.Size.Y.Offset) or "没有")
   local fc2 = sh2 and sh2.rktFc
   check(fc2 and fc2.landed and fc2.rng / M > 1200, fc2 and string.format("落点在 %.0f 米外（原来最多六百多米）", fc2.rng / M) or "没算出来")
 end

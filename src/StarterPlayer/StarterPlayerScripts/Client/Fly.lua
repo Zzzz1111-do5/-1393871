@@ -4512,6 +4512,20 @@ function Fly.init(G)
       st.gunAt, st.gunFc, st.gunSol = nil, nil, nil
     end
     if not (d.gunPos and gw and gw.turret) then st.gunDirW = nil end
+    -- 固定翼机炮的落点（12-05 晚「所有准心」）：战雷带弹道计算机的飞机，机头对着 2.6 公里内的地面时机炮准星挪到炮弹的落点上、
+    --   多出一组斜杠（WtFlight 画）。一秒算 20 次
+    if d.kind == "jet" and gw and st.pilot and not st.ground and not st.uav then
+      local tn2 = os.clock()
+      if tn2 - (st.gunCcT or 0) >= 1 / 20 then
+        st.gunCcT = tn2
+        local look = st.cf.LookVector
+        local o = st.cf.Position + look * 4
+        local imp, _, landed = gunImpact(o, look, gw)
+        st.gunCc = (landed and (imp - o).Magnitude <= 2600 * AD.M) and imp or nil
+      end
+    else
+      st.gunCc = nil
+    end
     -- 火箭弹：连续计算弹着点（战雷带弹道计算机的飞机 / 直升机选着火箭弹时的命中点标记；真机 AH-64 的火箭也由火控解算）——火箭顺着机头打，
     --   照服务器的飞法（Air.lua guideRocket = AirDefs.rocketStep：发动机加速、阻力、全重力）积分到落地；平显在落点画火箭准星（工字）、写多远。
     --   12-05（用户「准心和火箭弹」）：原来只有直升机有、按匀速 + 四分之一重力算；现在固定翼也有，按新弹道算
@@ -4957,39 +4971,124 @@ function Fly.init(G)
       -- 锁定音（导引头嗡嗡、雷达弹嘀声）：B 的 AirAudio.lua（上面 G.airAudioStep），A 原来在这里那套 11-24 合并时去掉了（两套一起响）
       -- 雷达锁着敌机报服务器（lockOn：数据链、对方的告警）挪到了 Radar.lua：STT 跟踪着半秒一次、TWS 指定的航迹每次更新一次——跟选的什么弹无关
       -- 炸弹落点（不制导的、或者没锁上的制导炸弹）
-      if w and w.kind == "bomb" and not (st.lock and st.lockT >= (w.lockTime or 1)) then
-        local gp2, gon = project((bombNow()))   -- 按服务器的炸弹物理算（跟地上的红圈、瞄准镜十字一个点）
-        pipper.Position, pipper.Visible = gp2, gon
-      else
-        pipper.Visible = false
+      -- 12-05 晚（「所有准心」）：炸弹的落点照战雷的样子（官方维基截图）——地面上一个大十字（横线两百像素、两头各一个小方块，
+      --   竖线一百像素、上下各一道横档）外面一圈十二个小菱形（地上的一个圆，斜着看是扁的）；深色半透明。原来是一个琥珀色的「◎」字
+      pipper.Visible = false
+      do
+        local bm = PD.bombRet
+        if w and w.kind == "bomb" and not (st.lock and st.lockT >= (w.lockTime or 1)) then
+          local ip = bombNow()   -- 按服务器的炸弹物理算（跟地上的红圈、瞄准镜十字一个点）
+          local gp2, gon = project(ip)
+          if not bm then
+            local DK, LT = RGB(46, 42, 30), RGB(232, 228, 204)
+            local function bar(w2, h2, x, y, rot)
+              local f = ui.frame(PD.bombRetF, UDim2.fromOffset(w2, h2), UDim2.new(0.5, x, 0.5, y), DK, 0.25, Vector2.new(0.5, 0.5))
+              f.Rotation = rot or 0
+              ui.stroke(f, LT, 1, 0.72)
+              return f
+            end
+            PD.bombRetF = ui.frame(gui, UDim2.fromOffset(220, 220), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+            PD.bombRetF.Name = "BombRet"
+            bm = { f = PD.bombRetF, dia = {}, sc = Instance.new("UIScale") }
+            bm.sc.Parent = bm.f
+            bar(200, 1.6, 0, 0).Name = "H"
+            bar(7, 7, -100, 0).Name = "End"
+            bar(7, 7, 100, 0).Name = "End"
+            bm.v = bar(1.6, 100, 0, 0)
+            bm.v.Name = "V"
+            bm.capT, bm.capB = bar(14, 3, 0, -50), bar(18, 3, 0, 50)
+            bm.capT.Name, bm.capB.Name = "Cap", "Cap"
+            for i = 1, 12 do
+              bm.dia[i] = bar(6, 6, 0, 0, 45)
+              bm.dia[i].Name = "Diamond"
+            end
+            PD.bombRet = bm
+          end
+          bm.sc.Scale = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+          bm.f.Position, bm.f.Visible = gp2, gon
+          local to = ip - cam.CFrame.Position
+          local flat = (to.Magnitude > 1) and math.clamp(math.abs(to.Unit.Y), 0.12, 1) or 0.4   -- 看过去越平，地上的圆越扁
+          if bm.flat ~= flat then
+            bm.flat = flat
+            -- 12-06（像素级对官方截图）：整个标记是铺在地上的——竖线也跟着压扁（长 = 圆的直径 × 扁率，不是固定 100 像素）；
+            --   十二个菱形在圆上每 22.5° 一个、让开横竖线的四个端点（四个端点上是方块 / 横档），不是每 30° 一个
+            bm.v.Size = UDim2.fromOffset(1.6, 200 * flat)
+            bm.capT.Position, bm.capB.Position = UDim2.new(0.5, 0, 0.5, -100 * flat), UDim2.new(0.5, 0, 0.5, 100 * flat)
+            local sz = 4 + 3 * flat   -- 斜着看菱形也扁：这里只能整个缩小一点（Roblox 画不了压扁的菱形）
+            for i, f in ipairs(bm.dia) do
+              local q = math.floor((i - 1) / 3)   -- 第几个象限
+              local a2 = q * math.pi / 2 + ((i - 1) % 3 + 1) * math.pi / 8
+              f.Position = UDim2.new(0.5, math.cos(a2) * 100, 0.5, math.sin(a2) * 100 * flat)
+              f.Size = UDim2.fromOffset(sz, sz)
+            end
+          end
+        elseif bm then
+          bm.f.Visible = false
+        end
       end
-      -- 火箭弹的落点（固定翼；直升机的在 WtFlight 里画）：工字 + 下面写几公里。零件挂在 PD 上（这个函数的局部变量满了）
+      -- 火箭弹的准星（固定翼；直升机的在 WtFlight 里画）。12-05 晚（用户「所有准心」）照战雷官方维基《Ballistic Computer》的截图量了重画：
+      --   · 弹道计算机算得出落点（机头对着 5.2 公里内的地面）：四道斜杠围成的 X、中间一个点，画在火箭弹真会落下去的地方
+      --   · 算不出（对着天、太远）：机炮准星下面一个「梯子」——一根竖线、四道越往下越宽的横档（没有弹道计算机时的固定准星）
+      --   颜色是战雷那种半透明的土黄。零件挂在 PD 上（这个函数的局部变量满了）
       do
         local rf = (d.kind ~= "heli") and st.rktFc or nil
         local rm = PD.rktMark
-        if rf and rf.imp and not (st.eo or st.bsight) then
+        if rf and not (st.eo or st.bsight) then
           if not rm then
-            rm = { f = ui.frame(gui, UDim2.fromOffset(14, 46), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5)) }
-            rm.f.Name = "RktRet"
-            for _, q in ipairs({ { 14, 2, 0.5, 0, 0.5, 0 }, { 14, 2, 0.5, 1, 0.5, 1 }, { 2, 18, 0.5, 0, 0.5, 0 }, { 2, 18, 0.5, 1, 0.5, 1 }, { 3, 3, 0.5, 0.5, 0.5, 0.5 } }) do
-              ui.frame(rm.f, UDim2.fromOffset(q[1], q[2]), UDim2.fromScale(q[3], q[4]), HUD, 0, Vector2.new(q[5], q[6]))
+            -- 12-06（用户「不够还原」）：把官方截图放大到逐个像素量了重画。战雷这两个准星是半透明的暗土黄（天上看比背景暗一点、偏黄），
+            --   不是实心的亮黄；X 的每道斜杠是一颗暗色的胶囊（离中心 22～39 像素、连边 5.6 粗），里面一排四颗亮珠；中心一个亮点带暗边；
+            --   梯子：竖线 4 粗、107 长，四道圆头横档宽 21 / 26 / 36 / 50、粗 4.5 / 4 / 4 / 6，离顶 4 / 36.5 / 68.5 / 103.5
+            local KH, KO, KL = RGB(118, 112, 56), RGB(60, 56, 28), RGB(206, 198, 142)
+            local function bar(parent, w, h, x, y, rot, col, tr)
+              local f = ui.frame(parent, UDim2.fromOffset(w, h), UDim2.new(0.5, x, 0.5, y), col or KH, tr or 0.45, Vector2.new(0.5, 0.5))
+              f.Rotation = rot or 0
+              local rc = Instance.new("UICorner")
+              rc.CornerRadius = UDim.new(0.5, 0)
+              rc.Parent = f
+              ui.stroke(f, KO, 1, 0.7)
+              return f
             end
-            rm.t = hud("", UDim2.fromOffset(70, 15), UDim2.new(), 13, Vector2.new(0.5, 0))
+            rm = { x = ui.frame(gui, UDim2.fromOffset(84, 84), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5)),
+              lad = ui.frame(gui, UDim2.fromOffset(52, 108), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0)) }
+            rm.x.Name, rm.lad.Name = "RktRet", "RktLadder"
+            for i = 0, 3 do
+              local a2 = math.pi / 4 + i * math.pi / 2
+              bar(rm.x, 17, 3.6, math.cos(a2) * 30.5, math.sin(a2) * 30.5, math.deg(a2)).Name = "Dash"
+              for _, rb in ipairs({ 24.5, 28.5, 32.5, 36.5 }) do
+                local bd = ui.frame(rm.x, UDim2.fromOffset(2.4, 2.4), UDim2.new(0.5, math.cos(a2) * rb, 0.5, math.sin(a2) * rb), KL, 0.3, Vector2.new(0.5, 0.5))
+                bd.Name = "Bead"
+                local bc = Instance.new("UICorner")
+                bc.CornerRadius = UDim.new(0.5, 0)
+                bc.Parent = bd
+              end
+            end
+            bar(rm.x, 5.5, 5.5, 0, 0, 0, KL, 0.22).Name = "Dot"
+            bar(rm.lad, 4, 107, 0, 0).Name = "Stem"
+            for _, q in ipairs({ { 21, -49.5, 4.5 }, { 26, -17, 4 }, { 36, 15, 4 }, { 50, 50, 6 } }) do bar(rm.lad, q[1], q[3], 0, q[2]).Name = "Rung" end
+            rm.sx, rm.sl = Instance.new("UIScale"), Instance.new("UIScale")
+            rm.sx.Parent, rm.sl.Parent = rm.x, rm.lad
             PD.rktMark = rm
           end
-          local rp2, ron = project(rf.imp)
-          rm.f.Position, rm.f.Visible = rp2, ron
-          rm.t.Position, rm.t.Visible = rp2 + UDim2.fromOffset(0, 27), ron
-          rm.t.Text = string.format("%.1f", rf.rng / AD.M / 1000)
-          local tr = rf.landed and 0 or 0.55   -- 打不到地（往天上 / 太远）：淡掉
-          for _, c in ipairs(rm.f:GetChildren()) do c.BackgroundTransparency = tr end
+          local ks = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+          rm.sx.Scale, rm.sl.Scale = ks, ks
+          local ccip = rf.imp ~= nil and rf.landed == true and rf.rng <= 5200 * AD.M
+          local rp2, ron = nil, false
+          if ccip then rp2, ron = project(rf.imp) end
+          if ccip and ron then
+            rm.x.Position, rm.x.Visible, rm.lad.Visible = rp2, true, false
+          else
+            local bp3, bon3 = project(st.cf.Position + st.cf.LookVector * 600)
+            rm.x.Visible = false
+            rm.lad.Position, rm.lad.Visible = bp3 + UDim2.fromOffset(0, 200 * ks), bon3
+          end
         elseif rm then
-          rm.f.Visible, rm.t.Visible = false, false
+          rm.x.Visible, rm.lad.Visible = false, false
         end
       end
       if st.eo or st.bsight then   -- 吊舱 / 轰炸瞄准镜画面里：平显的落点、降落菱形、锁定框、机头标记、大圈都收起来（各自画自己的）
         pipper.Visible, landMark.Visible, landText.Visible, lockBox.Visible, lockText.Visible, restText.Visible = false, false, false, false, false, false
         bore.Visible, ring.Visible, ringText.Visible, aimRing.Visible = false, false, false, false
+        if PD.bombRet then PD.bombRet.f.Visible = false end
       end
     end
     -- MWT 式的界面（AirHud.lua）：有人开 / 坐的飞机都用；遥控无人机（战术平板）、光电吊舱的画面不用
@@ -5001,7 +5100,11 @@ function Fly.init(G)
     if not st.uav and not st.eo and not st.bsight and not crashedUi then
       if st.pilot then info.aim = aimRing.Visible and aimRing.Position or nil end   -- 准星由 AirHud 画（发光的细圈），这里的「◯」字收起来
       -- 战雷式鼠标瞄准的小圈（屏幕上鼠标想去的方向）：AirHud 画白色细圈
-      info.maim = nil
+      info.maim, info.gunCc = nil, nil
+      if st.gunCc then
+        local cp2, con = project(st.gunCc)
+        if con then info.gunCc = cp2 end
+      end
       if st.pilot and d.kind == "jet" and mouseAim and not st.uav and not G.mobile and not st.eo and not st.ground then
         local mp, mon = project(pos + aimRingDir() * 400)
         if mon then info.maim = mp end

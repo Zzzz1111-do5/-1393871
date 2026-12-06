@@ -1,4 +1,4 @@
--- 开坦克时屏幕上画了什么（模拟器）：python3 tools/mock/run.py tools/mock/hudshot.lua out=<文件.json> [kind=tank|ifv|ship|inf] [hp=0.5] [erax=1,2,5] [fire=1] [noedit=1] [rkt=1] [pitch=-8]
+-- 开坦克时屏幕上画了什么（模拟器）：python3 tools/mock/run.py tools/mock/hudshot.lua out=<文件.json> [kind=tank|ifv|ship|inf] [hp=0.5] [erax=1,2,5] [fire=1] [swing=25] [noedit=1] [rkt=1] [pitch=-8]
 --   kind=ads：步兵开镜（第一人称，M4 + ACOG；[gun=sniper] 狙击枪、[build=改枪码] 换瞄具）——看 Scope.lua 的镜片那一层（用户 11-21：瞄准镜照使命召唤做）；
 --     tools/weapons/gunrender.mjs ads=… 拍同一个开镜画面的 3D 背景，hud_render.py 叠上去
 --   kind=jet / heli：开飞机（空中出发，前方一架敌机、地上一辆敌车）[id=j20] [alt=700]——看开飞机的界面（AirHud，用户 11-19 照 MWT 截图改）
@@ -53,15 +53,18 @@ if kind == "jet" or kind == "heli" then
   local load = nil
   local pitch = tonumber(TEST_ARGS:match("pitch=(%-?[%d%.]+)") or "")
   if pitch then cf = cf * R.CFrame.Angles(math.rad(pitch), 0, 0) end
-  if TEST_ARGS:find("rkt=1", 1, true) then
+  local loadKind = (TEST_ARGS:find("rkt=1", 1, true) and "rkt") or (TEST_ARGS:find("bomb=1", 1, true) and "bomb") or nil   -- [bomb=1]：同 rkt=1，挂不制导的炸弹
+  if loadKind then
     local ADx = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
     load = {}
     for i, sx in ipairs(ADx.get(id).st or {}) do
       for _, o in ipairs(sx.opts or {}) do
-        if ADx.W[o] and ADx.W[o].kind == "rkt" then load[i] = o end
+        local wo = ADx.W[o]
+        if wo and wo.kind == loadKind and not wo.guided and not load[i] then load[i] = o end
       end
     end
   end
+  if TEST_ARGS:find("maim=1", 1, true) and C.flyMouseAim then C.flyMouseAim(true) end   -- [maim=1]：战雷式鼠标瞄准（看鼠标圈）
   local e = G.spawnAircraft(mySide, id, cf, load, P)
   me.Character:PivotTo(cf * CF(4, 0, 0))
   T.act("enterVeh", e.id)
@@ -130,7 +133,7 @@ if kind == "jet" or kind == "heli" then
   if load and st2 then
     local ADx = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
     for i, w in ipairs(st2.wl or {}) do
-      if ADx.W[w] and ADx.W[w].kind == "rkt" then st2.wi = i end
+      if ADx.W[w] and ADx.W[w].kind == loadKind then st2.wi = i end
     end
     R.run(0.5)
   end
@@ -250,7 +253,7 @@ elseif kind ~= "inf" and kind ~= "jet" and kind ~= "heli" and kind ~= "ads" then
   local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
   local list = G.Config.Vehicles[mySide][kind] or G.Config.Vehicles[mySide].tank
   local foeSide = mySide == "def" and "atk" or "def"
-  local tid = list[1]
+  local tid = TEST_ARGS:match("id=([%w_]+)") or list[1]   -- [id=leo1]：指定型号（12-06：看老式光学镜子的圆框）
   local d = VD.get(tid)
   local hrp = me.Character.HumanoidRootPart
   local p = hrp.Position
@@ -306,6 +309,21 @@ elseif kind ~= "inf" and kind ~= "jet" and kind ~= "heli" and kind ~= "ads" then
       check(C.drive.mode == MODES[want], "瞄准镜换到 " .. want .. "（现在第 " .. tostring(C.drive.mode) .. " 档）")
     end
     R.run(1)
+    -- [zoom=2]：瞄准镜拨到第几档倍率；[range=1600]：装定距离（PageUp 一下一百米）；[lase=1]：测一次距（12-06：对官方开镜截图用）
+    local zl = tonumber(TEST_ARGS:match("zoom=(%d+)") or "")
+    if zl and C.driveZoomStep then
+      R.as("client", function() C.driveZoomStep(zl) end)
+      R.run(1.2)
+    end
+    local rg = tonumber(TEST_ARGS:match("range=(%d+)") or "")
+    if rg then
+      for _ = 1, math.floor(rg / 100 + 0.5) do T.tap(Enum.KeyCode.PageUp) R.run(0.05) end
+      R.run(0.4)
+    end
+    if TEST_ARGS:find("lase=1", 1, true) and C.driveLase then
+      R.as("client", function() C.driveLase() end)
+      R.run(1.5)
+    end
   end
   -- erax=1,2,5：这几块爆反算炸掉了（看视角图上爆反的缺口）
   local ex = TEST_ARGS:match("erax=([%d,]+)")
@@ -362,6 +380,15 @@ if TEST_ARGS:find("clean=1", 1, true) then
   R.run(0.4)
   for _, d in ipairs(me.PlayerGui:GetDescendants()) do
     if d.Name == "CoachCard" or d.Name == "OperationBrief" then d.Visible = false end
+  end
+end
+-- swing=25：截图前把镜头往右甩这么多度、只等 0.3 秒（炮塔还在转）——看坦克准星的三个标记都在的样子
+--   （大圈 + 里面的半透明小圈在镜头瞄的地方，不透明小圈还在后面跟；12-06）
+do
+  local sw = tonumber(TEST_ARGS:match("swing=(%-?[%d%.]+)") or "")
+  if sw and C.drive then
+    C.drive.camYaw = C.drive.camYaw - math.rad(sw)
+    R.run(tonumber(TEST_ARGS:match("swingt=([%d%.]+)") or "") or 0.3)
   end
 end
 -- 排版：算每个显示着的界面元素在屏幕上的方框
