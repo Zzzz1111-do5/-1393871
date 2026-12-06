@@ -78,8 +78,9 @@ do
 end
 
 print("⑤ 尾烟")
-check(AD.smokeOf(AD.W.aim54, 1) == "heavy" and AD.smokeOf(AD.W.aim120, 1) == "low", "AIM-54 浓烟、AIM-120 低烟")
-check(AD.smokeOf(AD.W.yj83k, 1) == "heavy" and AD.smokeOf(AD.W.yj83k, 5) == "low", "巡航弹起飞助推那一下浓烟，之后涡喷淡")
+check(AD.smokeOf(AD.W.aim54, 1) == "heavy" and AD.smokeOf(AD.W.aim120, 1) == "none" and AD.smokeOf(AD.W.aim9m, 1) == "none"
+  and AD.smokeOf(AD.W.r73, 1) ~= "none", "AIM-54 浓烟；AIM-120、AIM-9M 无烟发动机（12-06：只有火、不冒烟）；R-73 照样有烟")
+check(AD.smokeOf(AD.W.yj83k, 1) == "heavy" and AD.smokeOf(AD.W.yj83k, 5) == "none", "巡航弹起飞助推那一下浓烟，之后涡喷不冒烟")
 check(AD.motorOn(AD.W.aim9x, 2) == true and AD.motorOn(AD.W.aim9x, 6) == false, "AIM-9X 第 6 秒发动机关了（不冒烟、不发光）")
 check(AD.motorOn(AD.W.pl15, 10) == true, "霹雳-15 第 10 秒第二次脉冲开着")
 

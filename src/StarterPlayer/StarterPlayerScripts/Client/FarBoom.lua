@@ -7,9 +7,9 @@
 --   这里只剩三样：
 --   · 炮弹打在远处车上的那一下（F.hit）：一下白闪 + 一把火星（细长的亮条）画在 FarSee 那层视口里——远处的车是那一层的替身（界面层），
 --     盖在所有粒子上面，打在车身上的粒子火花被它挡住；这一下画在同一层、在车前面，「击中先有火花」在吊舱里才看得见
---   · 带火的碎块（Shards.lua 算位置：一块块抛物线飞出去、落地弹、接着烧几秒）：远处不建真零件（零件上的火星、火苗离镜头远了引擎不画），
---     在 FarSee 那层视口里画一个亮点 + 后面拖的一道亮线（飞着的时候）；亮点不小于 3.6 个像素、亮线不短于 11 个像素；
---     颜色按 FarSee 的模式（热成像白热发白 / 黑热发黑 / 电视灰白 / 平时火的颜色）；停住以后一闪一闪，凉了收掉
+--   · 带火的碎块：12-06 起不在这里画了（用户「远处看那个爆炸的带着火光的零件有bug」：这一层是压在整个画面上面的界面，
+--     亮点、亮线盖在爆炸自己的火球、黑烟前面，Neon 不发光、像贴在屏幕上的小方块）——Shards.lua 在 3D 世界里画（按深度被挡）；
+--     这里只给它登记「这一处」（F.blast / F.pop 返回的，有就是远处）
 --   · 「这一处」：F.blast / F.hit / F.pop / F.mark 给远处的一处爆炸登记一下（给碎块用：中间被山、楼挡住就不画，0.35 秒查一次）；
 --     车被打爆时顺手让 FarSee 把那辆车的替身收起来一秒多（veil：替身是界面层，画在粒子上面——不收的话车一直盖在火球前面）
 --   G.farFx.on(p)：这里的爆炸算不算远处（= VfxLib.farAt）
@@ -26,8 +26,7 @@ function FarBoom.init(G)
 
   local F = {}
   G.farFx = F
-  F.MAXB = 48          -- 同时最多画几块碎块
-  F.stat = { events = 0, made = 0, bits = 0, hidden = 0, blasts = 0, hits = 0, pops = 0 }
+  F.stat = { events = 0, made = 0, hidden = 0, blasts = 0, hits = 0, pops = 0 }
 
   local FS = nil       -- G.farSee（FarSee.lua：视口、颜色模式、挡没挡着、收起替身）
   local folder = nil   -- 视口里放这些零件的模型
@@ -178,19 +177,8 @@ function FarBoom.init(G)
     end
   end
 
-  ---------------------------------------------------------------- 带火的碎块
-  local bits = {}
-  -- b：Shards 的一块（p 位置、v 速度、hot 0～1、rest 停住了没、sz 多大、dead 没了）；ev：这块是哪一处爆炸的（F.blast / F.hit / F.mark 返回的）
-  function F.bit(b, ev)
-    if not ev or not ready() then return false end
-    if #bits >= F.MAXB then return false end
-    bits[#bits + 1] = { b = b, ev = ev, head = nil, tail = nil, fl = 1, flT = 0 }
-    F.stat.bits += 1
-    return true
-  end
-
   local function step(dt)
-    if #bits == 0 and #events == 0 and #live == 0 then return end
+    if #events == 0 and #live == 0 then return end
     if not ready() then return end
     local cam = workspace.CurrentCamera
     if not cam then return end
@@ -252,50 +240,6 @@ function FarBoom.init(G)
         end
       end
     end
-    for i = #bits, 1, -1 do
-      local it = bits[i]
-      local b = it.b
-      local hot = b.hot or 0
-      if b.dead or it.ev.gone or (hot <= 0.03 and b.rest) then
-        give(it.head)
-        give(it.tail)
-        bits[i] = bits[#bits]
-        bits[#bits] = nil
-      elseif not it.ev.show then
-        if it.head then showPart(it.head, false) end
-        if it.tail then showPart(it.tail, false) end
-        hidden += 1
-      else
-        it.head = it.head or { shape = "Ball", cm = nil, ch = -1 }
-        local hp = showPart(it.head, true)
-        local px = pxK * (b.p - camPos).Magnitude
-        if now >= it.flT then   -- 一闪一闪（每秒十来次）
-          it.flT = now + 0.07
-          it.fl = xr(0.75, 1.3)
-        end
-        local base = max((b.sz or 1) * 1.4, 3.6 * px) * (0.55 + 0.45 * hot)
-        local D = base * ((b.rest and it.fl) or 1)
-        paint(it.head, hp, mode, hot)
-        hp.Size = V(D, D, D)
-        hp.CFrame = CF(b.p)
-        hp.Transparency = (hot > 0.25) and 0 or (1 - hot * 4)
-        local sp = b.v and b.v.Magnitude or 0
-        if not b.rest and sp > 6 and hot > 0.15 then   -- 飞着、烧着：后面拖一道亮线（火光）
-          it.tail = it.tail or { shape = "Block", cm = nil, ch = -1 }
-          local tp = showPart(it.tail, true)
-          local wd = max(base * 0.5, 1.8 * px)
-          local len = max(sp * 0.1, 11 * px)
-          local dir = b.v / sp
-          local back = b.p - dir * (len / 2)
-          paint(it.tail, tp, mode, hot * 0.8)
-          tp.Size = V(wd, wd, len)
-          tp.CFrame = (math.abs(dir.Y) > 0.99) and CFrame.lookAt(back, b.p, V(1, 0, 0)) or CFrame.lookAt(back, b.p)
-          tp.Transparency = 0.25
-        elseif it.tail then
-          showPart(it.tail, false)
-        end
-      end
-    end
     F.stat.hidden = hidden
   end
   F.step = step   -- 测试用
@@ -310,21 +254,13 @@ function FarBoom.init(G)
         out[#out + 1] = { shape = s.shape, kind = kind, p = p.CFrame.Position, cf = p.CFrame, size = p.Size, tr = p.Transparency, color = p.Color, mat = p.Material }
       end
     end
-    for _, it in ipairs(bits) do
-      put(it.head, "bit")
-      put(it.tail, "bitTail")
-    end
     for _, s2 in ipairs(live) do put(s2, (s2.shape == "Block") and "spark" or "flash") end
     return out
   end
-  function F.counts() return #bits, #events, #live end
+  function F.counts() return 0, #events, #live end
   function F.clear()   -- 全收掉（换图、测试）
-    for _, it in ipairs(bits) do
-      give(it.head)
-      give(it.tail)
-    end
     for _, s2 in ipairs(live) do give(s2) end
-    bits, events, live = {}, {}, {}
+    events, live = {}, {}
   end
 
   if G.frameConn then G.frameConn("FarBoom", function(dt) G.try_(step, dt) end)

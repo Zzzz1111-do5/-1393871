@@ -523,30 +523,80 @@ function WreckFx.init(G)
     vf.Parent = c
     return vf
   end
-  -- 碎块拖的烟带（Trail）：两个附着点隔 1.2 格（宽度 = 间距 × WidthScale），越往后越宽、越淡、越灰（烟散开了）；
-  --   一直对着镜头；烧完（burnT）以后不再拖新的，已经拖出来的照常淡掉。贴图是烟团，按 4 格一段重复（看上去是一团团连着的浓烟）
+  -- 碎块拖的黑烟（Trail，一直对着镜头；烧完（burnT）/ 落地以后不再拖新的，已经拖出来的照常淡掉）
+  --   12-06（用户「爆炸零件拖拽的黑烟不连贯」）：原来是一条贴了烟团图的带子（按 4 格一段重复）——图一格一格铺、格和格之间是空的，
+  --   拖出来是一串断开的黑珠子（导弹烟 12-05 也是这个毛病，见 MslSmoke 的烟绳）。现在同导弹烟绳：三层不贴图的带子一层套一层
+  --   （沿弹道连续：中间三层都盖到、浓，往边上一层层淡），外面再叠一层带烟团贴图的毛边（Static：一团团钉在原地、比烟身宽两成、淡）；
+  --   越往后越宽（出来不到一格、一秒三格多、最后六格）、越淡、越灰（12-01 那条照旧：头上不是亮橙白，从头到尾都是黑灰的烟）。
+  --   带子的宽度倍数只能 0～1（官方文档）：两个附着点按最宽摆，各层倍数 = 宽 ÷ 最宽。
+  --   返回最里那条；一整套的开关、清空、远处加粗用 G.wreckSmokeOn / G.wreckSmokeClear / G.wreckSmokeScale
+  local ROPES = setmetatable({}, { __mode = "k" })   -- 最里那条 → { trails, a0, a1, w }
+  local SMOKE_NEST = { 1, 0.66, 0.38 }
+  local SMOKE_W = { 0, 0.7, 0.08, 1.5, 0.35, 3.2, 1, 6 }   -- 宽（格）随寿命
   local function smokeTrail(c, big)
+    local k = big and 1.35 or 1
+    local wMax = 6 * k * 1.2
     local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-    a0.Position, a1.Position = V(0, 0.6, 0), V(0, -0.6, 0)
+    a0.Name, a1.Name = "SR0", "SR1"
+    a0.Position, a1.Position = V(0, wMax / 2, 0), V(0, -wMax / 2, 0)
     a0.Parent, a1.Parent = c, c
-    local t = Instance.new("Trail")
-    t.Attachment0, t.Attachment1 = a0, a1
-    t.Texture = TX.SOOT
-    pcall(function() t.TextureMode = Enum.TextureMode.Wrap end)
-    t.TextureLength = 4
-    t.FaceCamera = true
-    t.Lifetime = big and 3.4 or 2.6
-    t.MinLength = 0.2
-    -- 12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：烟带头上不再是一截亮橙白（看着像拖着一道火），从头到尾都是黑灰的烟，细一点、起头淡一点
-    VL.trailWide(t, seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0))   -- 越往后越宽（倍数大于 1：见 VfxLib.trailWide）
-    t.Transparency = seq(0, 0.35, 0.1, 0.2, 0.6, 0.45, 1, 1)
-    t.Color = cs(0, RGB(36, 33, 30), 0.5, RGB(56, 52, 48), 1, RGB(96, 92, 88))
-    t.LightEmission, t.LightInfluence = 0, 1
-    t.Parent = c
-    stat.trails = (stat.trails or 0) + 1
-    return t
+    local life = big and 3.4 or 2.6
+    local list = {}
+    local function wseq(mult)
+      local kp = {}
+      for i = 1, #SMOKE_W, 2 do kp[#kp + 1] = NumberSequenceKeypoint.new(SMOKE_W[i], math.clamp(SMOKE_W[i + 1] * k * mult / wMax, 0, 1)) end
+      return NumberSequence.new(kp)
+    end
+    local function add(ws, tr, col, tex, tl)
+      local t = Instance.new("Trail")
+      t.Name = "SmokeRope"
+      t.Attachment0, t.Attachment1 = a0, a1
+      if tex then
+        t.Texture = tex
+        pcall(function() t.TextureMode = Enum.TextureMode.Static end)   -- 一团团钉在世界里，不跟着碎块往前溜
+        t.TextureLength = tl
+      end
+      t.FaceCamera = true
+      t.Lifetime = life
+      t.MinLength = 0.2
+      t.WidthScale, t.Transparency, t.Color = ws, tr, col
+      t.LightEmission, t.LightInfluence = 0, 1
+      t.Parent = c
+      list[#list + 1] = t
+      return t
+    end
+    local col = cs(0, RGB(30, 28, 26), 0.45, RGB(52, 49, 46), 1, RGB(92, 89, 86))
+    local core = nil
+    for _, nest in ipairs(SMOKE_NEST) do   -- 烟身：每层四成上下不透明，三层叠在中间八成
+      local t = add(wseq(nest), seq(0, 0.66, 0.08, 0.6, 0.5, 0.76, 1, 1), col)
+      core = core or t
+    end
+    add(wseq(1.2), seq(0, 0.8, 0.15, 0.58, 0.6, 0.78, 1, 1), cs(0, RGB(46, 43, 40), 1, RGB(104, 100, 96)), TX.SOOT, 3.2 * k)   -- 毛边
+    ROPES[core] = { trails = list, a0 = a0, a1 = a1, w = wMax }
+    stat.trails = (stat.trails or 0) + #list
+    return core
   end
-  G.wreckSmokeTrail = smokeTrail   -- 测试用；Shards.lua 的带火碎块也用这条烟带
+  local function smokeOn(core, on)
+    local Rp = core and ROPES[core]
+    if not Rp then
+      if core then core.Enabled = on end
+      return
+    end
+    for _, t in ipairs(Rp.trails) do t.Enabled = on end
+  end
+  local function smokeClear(core)
+    local Rp = core and ROPES[core]
+    for _, t in ipairs(Rp and Rp.trails or { core }) do pcall(function() t:Clear() end) end
+  end
+  local function smokeScale(core, s)   -- 远处加粗：附着点挪开（只影响新拖出来的那一截）
+    local Rp = core and ROPES[core]
+    if not Rp then return end
+    local h = Rp.w * s / 2
+    Rp.a0.Position, Rp.a1.Position = V(0, h, 0), V(0, -h, 0)
+  end
+  G.wreckSmokeTrail = smokeTrail   -- 测试用；Shards.lua 的带火碎块也用这条烟
+  G.wreckSmokeOn, G.wreckSmokeClear, G.wreckSmokeScale = smokeOn, smokeClear, smokeScale
+  G.wreckSmokeParts = function(core) return core and ROPES[core] end   -- 测试用
   -- 烧着的碎块拖的火光（12-03）：一道很短的亮带（0.1 秒上下：飞得快时七八格长、往后收成尖、越往后越红越淡），烧完 / 落地就不再拖
   local function glowTrail(c, big)
     local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
@@ -675,7 +725,7 @@ function WreckFx.init(G)
         if c.f and age > c.burnT and c.f.Enabled then c.f.Enabled = false end
         if c.sk and c.sk.Enabled and (age > c.burnT or (c.land and now - c.land > 0.8)) then c.sk.Enabled = false end   -- 火星：烧完 / 落地一会儿就不掉了
         if c.gl and c.gl.Enabled and (age > c.burnT or c.land) then c.gl.Enabled = false end                              -- 火光亮带：烧完 / 落地不再拖
-        if c.tr and c.tr.Enabled and (age > c.burnT + 1.5 or (c.land and now - c.land > 0.5)) then c.tr.Enabled = false end   -- 烧完 / 落地：不再拖新的烟带
+        if c.tr and c.tr.Enabled and (age > c.burnT + 1.5 or (c.land and now - c.land > 0.5)) then smokeOn(c.tr, false) end   -- 烧完 / 落地：不再拖新的烟
         if c.sm and not c.smThin and age > c.burnT + 1 then
           c.smThin = true
           c.sm.Rate = c.wheel and 0 or math.min(c.sm.Rate, 1.5)

@@ -8,7 +8,8 @@
 --   ④ 小火星撑到看得见（16 倍 ≥ 2.2 像素；4 倍撑到头）
 --   ⑤ 近处的照旧（不缩）
 --   ⑥ 中间挡住了藏起来；到寿命收回
---   ⑦ 坦克殉爆（远处）：同近处那一套粒子；车的替身先收起来一秒多再出来；带火的碎块画亮点和亮线（像素够大、颜色按模式）；残骸接着烧到收走
+--   ⑦ 坦克殉爆（远处）：同近处那一套粒子；车的替身先收起来一秒多再出来；带火的碎块画在 3D 世界里（亮点按深度被挡、像素够大、颜色按模式，
+--      12-06 起不在 FarSee 那层界面里）；残骸接着烧到收走
 --   ⑧ 上限
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
@@ -156,7 +157,7 @@ do
     check(false, "找到火那一层缩小的和原来的")
   end
 end
-check(SH.count() >= 2 and FB.stat.bits >= 2, string.format("带火的碎块：%d 块，远处画亮点（%d 块登记了）", SH.count(), FB.stat.bits))
+check(SH.count() >= 2 and SH.stat.far >= 2, string.format("带火的碎块：%d 块，远处的画在 3D 世界里（%d 块）", SH.count(), SH.stat.far))
 
 print("③ 镜头动了、换了倍率：跟着挪")
 do
@@ -252,7 +253,7 @@ do
   SH.clear()
   FB.clear()
   local st = C.wreckStat
-  local big0, bits0, burn0 = st.big, FB.stat.bits, st.farBurn or 0
+  local big0, bits0, burn0 = st.big, SH.stat.far, st.farBurn or 0
   C.wreckStyleOverride = "A"
   ent.model:SetAttribute("WtWhy", "ammo")
   ent.wtWhy = "ammo"
@@ -283,38 +284,44 @@ do
   local m2 = true
   for _, x in ipairs(L2) do if not x.mini and not isSpark(x) then m2 = false end end   -- 火星（wEmber）照真位置喷
   check(n2.wCore and n2.wFire and n2.wHeart and n2.wSoot and m2, "之后：大火球、翻滚的火、黑烟——同近处殉爆那一套粒子（" .. s2 .. "）")
-  check(FB.stat.bits - bits0 >= 10 and (st.farBurn or 0) == burn0 + 1, string.format("带火的碎块 %d 块（远处多给几块）；残骸接着烧登记了", FB.stat.bits - bits0))
-  -- 碎块：亮点、亮线够大，颜色按模式
-  local D = FB.dump()
-  local hMin, tMin, nH, nT = 1e9, 1e9, 0, 0
-  for _, s in ipairs(D) do
-    if s.kind == "bit" then
-      nH = nH + 1
-      hMin = math.min(hMin, pxOf(s.size.X, s.p))
-    elseif s.kind == "bitTail" then
-      nT = nT + 1
-      tMin = math.min(tMin, pxOf(s.size.Z, s.p))
+  check(SH.stat.far - bits0 >= 10 and (st.farBurn or 0) == burn0 + 1, string.format("带火的碎块 %d 块（远处多给几块）；残骸接着烧登记了", SH.stat.far - bits0))
+  -- 碎块（12-06，用户「远处看那个爆炸的带着火光的零件有bug」）：远处的画在 3D 世界里——每块一个看不见的小零件，身上一个亮点
+  --   （BillboardGui，AlwaysOnTop 关着：按深度被山、楼、车挡住，烟盖在它前面）、飞着的一道火光、一半拖黑烟；
+  --   不再画在 FarSee 那层界面里（那一层压在整个画面最上面：盖在火球、黑烟前面）
+  local farOn, dotMin, glowOn, smokeN, onTop = 0, 1e9, 0, 0, 0
+  for _, r in ipairs(SH.farRigs()) do
+    if r.busy then
+      farOn = farOn + 1
+      if r.bb.Enabled then dotMin = math.min(dotMin, r.bb.Size.X.Offset) end
+      if r.bb.AlwaysOnTop then onTop = onTop + 1 end
+      if r.glow.Enabled then glowOn = glowOn + 1 end
+      if r.smokeLive then smokeN = smokeN + 1 end
     end
   end
-  check(nH >= 8 and nT >= 4 and hMin >= 3.5 and tMin >= 10.5, string.format("碎块：%d 个亮点（最小 %.1f 像素）、%d 道亮线（最短 %.1f 像素）", nH, hMin, nT, tMin))
+  local inFS = 0
+  for _, d in ipairs(FS.world:GetDescendants()) do if d.Name == "FarBall" or d.Name == "FarBlock" then inFS = inFS + 1 end end
+  check(farOn >= 8 and dotMin >= 3 and glowOn >= 4 and smokeN >= 3 and onTop == 0 and inFS == 0,
+    string.format("碎块画在 3D 世界里：%d 块（亮点最小 %d 像素、%d 道火光、%d 道黑烟；压在最上面的 %d 个、界面层里 %d 个）", farOn, dotMin, glowOn, smokeN, onTop, inFS))
   local function tone()
-    local lo, hi, neon = 1, 0, 0
-    for _, s in ipairs(FB.dump()) do
-      lo, hi = math.min(lo, s.color.R), math.max(hi, s.color.R)
-      if s.mat == R.Enum.Material.Neon then neon = neon + 1 end
+    local lo, hi, warm = 1, 0, 0
+    for _, r in ipairs(SH.farRigs()) do
+      if r.busy and r.bb.Enabled then
+        local c = r.outer.BackgroundColor3
+        lo, hi = math.min(lo, c.R), math.max(hi, c.R)
+        if c.R > c.B + 0.1 then warm = warm + 1 end
+      end
     end
-    return lo, hi, neon
+    return lo, hi, warm
   end
   local wl = tone()
   C.farSeeMode = "black"
   R.run(0.05)
-  local _, bh, bn = tone()
+  local _, bh = tone()
   C.farSeeMode = "color"
   R.run(0.05)
-  local warm = 0
-  for _, s in ipairs(FB.dump()) do if s.color.R > s.color.B + 0.1 then warm = warm + 1 end end
+  local _, _, warm = tone()
   C.farSeeMode = "white"
-  check(wl >= 0.58 and bh <= 0.26 and bn == 0 and warm > 0, string.format("碎块的颜色：白热发白（%.2f）、黑热发黑（%.2f）、平时是火的颜色", wl, bh))
+  check(wl >= 0.58 and bh <= 0.26 and warm > 0, string.format("碎块的颜色：白热发白（%.2f）、黑热发黑（%.2f）、平时是火的颜色（%d 块）", wl, bh, warm))
   R.run(1.6)
   local stW = C.farSeeStats()
   check(stW.n >= 1 and stW.shown >= 1, string.format("一秒多以后残骸的替身又画出来（%d 辆、显示 %d）——原来一成残骸整辆从吊舱里消失", stW.n, stW.shown))

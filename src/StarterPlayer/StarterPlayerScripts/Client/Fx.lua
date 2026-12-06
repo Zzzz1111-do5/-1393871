@@ -2739,6 +2739,7 @@ function Fx.init(G)
 
   -- 导弹尾烟三档（AirDefs.smokeOf）：gap 多久一团、s0 / s1 起始 / 最后的大小、tr 起始透明度、life 留多久
   local MSL_SMOKE = {
+    none = { gap = 1e9, s0 = 0, s1 = 0, tr = 1, life = 0.1, col = RGB(226, 226, 222) },   -- 无烟发动机：不冒烟
     low = { gap = 0.07, s0 = 0.9, s1 = 3.2, tr = 0.55, life = 1.3, col = RGB(226, 226, 222) },
     med = { gap = 0.04, s0 = 1.3, s1 = 5.5, tr = 0.32, life = 2.4, col = RGB(222, 222, 218) },
     heavy = { gap = 0.022, s0 = 2.0, s1 = 9.0, tr = 0.12, life = 4.5, col = RGB(214, 212, 206) },
@@ -2787,8 +2788,40 @@ function Fx.init(G)
   --   火舌照旧是 MslSmoke 的那截（白黄 → 橙）；那颗球只当挂灯光、声音、粒子的架子（不画）。
   --   点火那一下（导轨上发射：一出来；抛射的：掉一下以后）：一闪——大一圈的白光一瞬间收回去、灯光猛一亮，喷口往后喷一团烟（挂架、机翼底下罩一下）
   local FL = {}   -- 导弹尾焰（柔边光点 + 点火一闪）：收成一张表，Fx.init 的局部变量快 200 个了
-  function FL.fx(holder, d)
+  -- 12-06（用户「导弹火光不够还原」）：对着战雷官方演示视频（La Royale 更新「导弹飞行特效全部重做」那段 4K）量的：喷口是一个很亮的
+  --   白黄色长圆亮芯（约 2 个弹径粗、4～5 个弹径长，不是一颗圆球），后面拖一长截被火光照成橙粉色的烟（约 3 个弹径粗、十几个弹径长），
+  --   再慢慢过渡成灰白的烟；无烟发动机（AIM-9M、AIM-9X、ADATS……）没有那截烟，只剩短一点、淡一点的热燃气。
+  --   亮芯、橙色那一截都是 Beam（两端固定在喷口后面，长度不随速度变；多远都画）；马赫环只给超音速的弹（战雷同样只给超音速导弹加）
+  function FL.fx(holder, d, aw)
     d = math.max(0.35, d or 0.6)
+    local smokeless = aw ~= nil and AD.smokeOf and AD.smokeOf(aw, 99) == "none"
+    local function beam(name, z0, z1, w0, w1, tex, c0, c1, t0, t1, le)
+      local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+      a0.Name, a1.Name = name .. "0", name .. "1"
+      a0.Position, a1.Position = Vector3.new(0, 0, z0), Vector3.new(0, 0, z1)
+      a0.Parent, a1.Parent = holder, holder
+      local b = Instance.new("Beam")
+      b.Name = name
+      b.Attachment0, b.Attachment1 = a0, a1
+      b.FaceCamera = true
+      b.Segments = 1
+      b.Width0, b.Width1 = w0, w1
+      b.Texture = tex
+      b.TextureMode = Enum.TextureMode.Stretch
+      b.TextureLength = 1
+      b.Color = ColorSequence.new(c0, c1)
+      b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t1) })
+      b.LightEmission, b.LightInfluence = le, 0
+      b.Enabled = false
+      b.Parent = holder
+      return b
+    end
+    -- 亮芯：白黄的长圆（柔边圆点贴图拉长），喷口往后 4.5 个弹径
+    local coreB = beam("FlameCore", -0.2 * d, 4.6 * d, 2.1 * d, 1.5 * d, VL.TX.GLOW, RGB(255, 252, 236), RGB(255, 222, 160), 0, 0.15, 1)
+    -- 橙粉的那一截：有烟的十六个弹径（被火光照亮的烟），无烟的七个弹径、淡一半（只是热燃气）
+    local plL = smokeless and 7 or 16
+    local plumeB = beam("FlamePlume", 1.2 * d, plL * d, 2.4 * d, smokeless and 2.4 * d or 3.8 * d, VL.TX.GLOW,
+      RGB(255, 196, 140), RGB(232, 140, 118), smokeless and 0.55 or 0.22, 1, smokeless and 0.75 or 0.5)
     local function em(size, col, tr, rate, life, le)
       local pe = Instance.new("ParticleEmitter")
       pe.Texture = VL.TX.GLOW
@@ -2808,7 +2841,8 @@ function Fx.init(G)
     -- 马赫环（12-02 用户「导弹要有马赫环」）：喷口后面顺着尾焰一串四颗菱形亮斑，一颗比一颗小、淡（锁在喷口零件上，
     --   跟着弹走、不拖尾）；发动机关了一起灭
     local dia = {}
-    for i = 1, 4 do
+    local superK = (aw == nil) or ((aw.speed or 0) >= 600)   -- 反坦克导弹、亚音速的（陶式、霍特、红箭-8……）没有马赫环
+    for i = 1, superK and 4 or 0 do
       local at = Instance.new("Attachment")
       at.Position = Vector3.new(0, 0, d * (0.9 + 1.25 * i))   -- 喷口零件的 +Z 朝后（顺着尾焰）
       at.Parent = holder
@@ -2830,8 +2864,9 @@ function Fx.init(G)
       dia[i] = pe
     end
     return {
-      core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯
-      halo = em(d * 6.5, RGB(255, 172, 92), 0.55, 30, 0.08, 0.9),     -- 暖色光晕
+      core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯（亮芯 Beam 的头上再亮一点）
+      halo = em(d * 5, RGB(255, 172, 92), 0.7, 30, 0.08, 0.9),       -- 暖色光晕（淡一点：长条的亮芯、橙色那一截是主体）
+      coreB = coreB, plumeB = plumeB,
       flash = em(d * 16, RGB(255, 232, 200), 0.15, 0, 0.16, 1),       -- 点火那一闪（只 Emit 一下）
       fsz = d * 16,
       dia = dia,
@@ -2842,6 +2877,7 @@ function Fx.init(G)
     if not f or s.flameShown == on then return end
     s.flameShown = on
     f.core.Enabled, f.halo.Enabled = on, on
+    if f.coreB then f.coreB.Enabled, f.plumeB.Enabled = on, on end
     for _, pe in ipairs(f.dia or {}) do pe.Enabled = on end
   end
   function FL.ignite(s)
@@ -2854,8 +2890,8 @@ function Fx.init(G)
       pl.Brightness = 12
       tween(pl, 0.35, { Brightness = 4 })
     end
-    -- 喷口往后一团烟（发射的那一下挂架、机翼底下罩一下：战雷里导轨上一出来就是一团白烟）
-    if s.glow and s.v.Magnitude > 1 then
+    -- 喷口往后一团烟（发射的那一下挂架、机翼底下罩一下：战雷里导轨上一出来就是一团白烟）；无烟发动机（12-06）不喷
+    if s.glow and s.v.Magnitude > 1 and not (s.aw and AD.smokeOf and AD.smokeOf(s.aw, 0) == "none") then
       local pe = Instance.new("ParticleEmitter")
       pe.Texture = VL.TX.SMOKE
       pe.Lifetime = NumberRange.new(1.2, 2.4)
@@ -2889,7 +2925,7 @@ function Fx.init(G)
   --     发动机关了不再拖，已经拖出去的自己淡完；换了档（巡航弹助推完、助推 → 续航）另起一条；导弹视角跟着这一枚时不拖（镜头就在烟里）
   --   · 弹尾信标（陶式的氙灯、苏式 / 欧式指令弹的曳光管）：从后面 60° 以内看得见的一个小亮点，发动机烧完了照样亮到弹没了为止
   local FARM = {}
-  local FAR_TRAIL = { low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
+  local FAR_TRAIL = { none = { 0.2, 0.1, 1 }, low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
   local function farDot(parent, col, core)
     local bb = Instance.new("BillboardGui")
     bb.Name = "FarDot"
@@ -2997,7 +3033,7 @@ function Fx.init(G)
       local R = F.rope
       if burning and (not R or R.cls ~= cls or R.thin ~= thin) then
         MS.ropeEnd(R)
-        R = MS.rope(cls, F.d, F.lifeK, thin)
+        R = (cls ~= "none") and MS.rope(cls, F.d, F.lifeK, thin) or nil   -- 无烟发动机（12-06）：不拖烟
         F.rope = R
       end
       if R then
@@ -3054,7 +3090,7 @@ function Fx.init(G)
         glowOn(glow, RGB(255, 180, 100), 22, 4)   -- 尾焰照亮弹体和周围
         if not aw.hyper then   -- 喷口的亮光：柔边光点（见 FL.fx），球本身不画
           glow.Transparency = 1
-          flame = FL.fx(glow, aw.shape and aw.shape.d)
+          flame = FL.fx(glow, aw.shape and aw.shape.d, aw)
         end
       end
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声

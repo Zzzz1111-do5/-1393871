@@ -41,6 +41,7 @@ function Shards.init(G)
   S.stat = { bursts = 0, bits = 0, rigs = 0, made = 0, bounce = 0, rest = 0, far = 0, capKill = 0, noRig = 0 }
   local list = {}
   local DARK, RED = RGB(46, 43, 40), RGB(186, 82, 30)
+  local freeFarRig, takeFarRig, dressFar   -- 远处那一套（下面定义）
 
   VL.def("sbSpark", function()   -- 碎块落地迸的火星
     return { tex = TX.GLOW, life = { 0.3, 0.75 }, spd = { 12, 36 }, spread = 70, drag = 0.6, acc = V(0, -40, 0),
@@ -53,6 +54,14 @@ function Shards.init(G)
       size = seq(0, 0.8, 1, 3.4), tr = seq(0, 0.35, 1, 1), col = cs(P.dust, P.dust2), prio = 3 }
   end, true)
   VL.prewarmLater({ { "sbSpark", 1, nil, 3 } })
+
+  -- 黑烟（WreckFx 的烟绳：几层带子一整套开关；12-06 用户「爆炸零件拖拽的黑烟不连贯」）
+  local function smokeOn(t, on)
+    if G.wreckSmokeOn then G.wreckSmokeOn(t, on) elseif t then t.Enabled = on end
+  end
+  local function smokeClear(t)
+    if G.wreckSmokeClear then G.wreckSmokeClear(t) elseif t then pcall(function() t:Clear() end) end
+  end
 
   ---------------------------------------------------------------- 近处的真零件（池子）
   local rigs = {}   -- { part, glow, smoke, sp, fl, sm, busy }
@@ -114,7 +123,7 @@ function Shards.init(G)
   local function freeRig(r)
     r.busy = false
     r.glow.Enabled = false
-    if r.smoke then r.smoke.Enabled = false end
+    if r.smoke then smokeOn(r.smoke, false) end
     r.sp.Rate, r.fl.Rate, r.sm.Rate = 0, 0, 0
     r.part.Transparency = 0
     r.part.CFrame = HIDE
@@ -160,8 +169,8 @@ function Shards.init(G)
         r.smoke = ok and tr or nil
       end
       if r.smoke then
-        pcall(function() r.smoke:Clear() end)
-        r.smoke.Enabled = true
+        smokeClear(r.smoke)
+        smokeOn(r.smoke, true)
       end
     end
     -- 火星、火苗：记进全局粒子预算（粒子太多时少喷）；中远（400～1100 格）火星减半、不画火苗
@@ -175,6 +184,181 @@ function Shards.init(G)
     r.fl.Rate = b.flRate
     r.sm.Rate = 0
   end
+
+  ---------------------------------------------------------------- 远处的碎块（12-06）
+  -- 用户「远处看那个爆炸的带着火光的零件有bug」：远处（看上去 900 格以外，FarBoom 登记了的那一处）原来交给 FarBoom 画在 FarSee 那层视口里——
+  --   那是一整层界面（全屏 ViewportFrame）、压在画面最上面：亮点、亮线盖在爆炸自己的火球和黑烟前面（烟挡不住），被山挡住要等 0.35 秒才藏，
+  --   界面层的 Neon 不发光，看着是贴在屏幕上的橙色小方块、小棍；停住以后还按大小一跳一跳地闪。
+  --   现在画在 3D 世界里（同导弹的远处亮点，Fx.lua FARM）：每块一个看不见的小零件，身上
+  --   · 亮点（BillboardGui，AlwaysOnTop 关着：按深度被山、楼、车挡住，烟一层层盖在它前面）：白热的芯 + 一圈火色，按距离撑到 3～4 像素，
+  --     烧完了慢慢暗下去；停住以后不再一跳一跳
+  --   · 火光：一道很短的亮带（同近处那道），宽度按距离撑到 1.8 个像素、长度撑到 11 个像素左右（Lifetime 按速度算）
+  --   · 一半的碎块拖黑烟（同近处的烟绳，按距离加粗，远处至少两个像素粗）
+  --   吊舱热成像（白热 / 黑热）、电视黑白：照 FarSee 的模式换颜色（主画面的调色管不到 BillboardGui）
+  local farRigs = {}
+  S.FARS = 40
+  local HOTC = { RGB(120, 48, 24), RGB(255, 140, 56), RGB(255, 214, 140), RGB(255, 250, 232) }
+  local function hotColor(mode, h)   -- h：1 白热 → 0 快凉了（同 FarBoom 原来那套）
+    if mode == "white" then
+      local l = floor(150 + 105 * h + 0.5)
+      return RGB(l, l, l)
+    elseif mode == "black" then
+      local l = floor(62 - 52 * h + 0.5)
+      return RGB(l, l, l)
+    elseif mode == "gray" then
+      local l = floor(150 + 100 * h + 0.5)
+      return RGB(l, l, l)
+    end
+    if h > 0.66 then return HOTC[3]:Lerp(HOTC[4], (h - 0.66) / 0.34) end
+    if h > 0.33 then return HOTC[2]:Lerp(HOTC[3], (h - 0.33) / 0.33) end
+    return HOTC[1]:Lerp(HOTC[2], h / 0.33)
+  end
+  S.hotColor = hotColor   -- 测试用
+  local function circle(parent, scale, col, tr)
+    local f = Instance.new("Frame")
+    f.AnchorPoint = Vector2.new(0.5, 0.5)
+    f.Position = UDim2.fromScale(0.5, 0.5)
+    f.Size = UDim2.fromScale(scale, scale)
+    f.BackgroundColor3 = col
+    f.BackgroundTransparency = tr
+    f.BorderSizePixel = 0
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0.5, 0)
+    c.Parent = f
+    f.Parent = parent
+    return f
+  end
+  local function newFarRig()
+    local p = Instance.new("Part")
+    p.Name = "ShardFar"
+    p.Size = V(0.2, 0.2, 0.2)
+    p.Transparency = 1
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.CFrame = HIDE
+    p.Parent = FXF
+    local r = { part = p, busy = false }
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "Dot"
+    bb.Size = UDim2.fromOffset(4, 4)
+    bb.LightInfluence = 0
+    bb.AlwaysOnTop = false   -- 按深度被挡：山、楼、车后面的看不见
+    bb.MaxDistance = 40000
+    pcall(function() bb.Brightness = 2.5 end)
+    bb.Adornee = p
+    bb.Enabled = false
+    r.outer = circle(bb, 1, HOTC[2], 0.35)
+    r.core = circle(r.outer, 0.5, HOTC[4], 0)
+    bb.Parent = p
+    r.bb = bb
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Name, a1.Name = "G0", "G1"
+    a0.Parent, a1.Parent = p, p
+    r.a0, r.a1 = a0, a1
+    local t = Instance.new("Trail")
+    t.Name = "Glow"
+    t.Attachment0, t.Attachment1 = a0, a1
+    t.FaceCamera = true
+    t.Lifetime = 0.12
+    t.MinLength = 0.05
+    t.WidthScale = seq(0, 1, 0.5, 0.55, 1, 0)
+    t.Transparency = seq(0, 0.1, 0.5, 0.4, 1, 1)
+    t.Color = cs(0, RGB(255, 240, 200), 0.35, RGB(255, 170, 70), 1, RGB(200, 60, 20))
+    t.LightEmission, t.LightInfluence = 1, 0
+    pcall(function() t.Brightness = 3 end)
+    t.Enabled = false
+    t.Parent = p
+    r.glow = t
+    farRigs[#farRigs + 1] = r
+    S.stat.farMade = (S.stat.farMade or 0) + 1
+    return r
+  end
+  function freeFarRig(r)
+    r.busy = false
+    r.bb.Enabled = false
+    r.glow.Enabled = false
+    if r.smoke then smokeOn(r.smoke, false) end
+    r.smokeLive = false
+    r.part.CFrame = HIDE
+    S.stat.farRigs = (S.stat.farRigs or 1) - 1
+  end
+  function takeFarRig()
+    for _, r in ipairs(farRigs) do
+      if not r.busy then return r end
+    end
+    if #farRigs < S.FARS then return newFarRig() end
+    return nil
+  end
+  function dressFar(b, r)
+    r.busy = true
+    S.stat.farRigs = (S.stat.farRigs or 0) + 1
+    b.frig = r
+    r.part.CFrame = CF(b.p)
+    r.cm, r.ch, r.px, r.tr = nil, -1, -1, -1
+    r.bb.Enabled = true
+    pcall(function() r.glow:Clear() end)
+    r.glow.Enabled = true
+    if b.smoke then
+      if not r.smoke and G.wreckSmokeTrail then
+        local ok, tr = pcall(G.wreckSmokeTrail, r.part, false)
+        r.smoke = ok and tr or nil
+      end
+      if r.smoke then
+        smokeClear(r.smoke)
+        smokeOn(r.smoke, true)
+        r.smokeLive = true
+      end
+    elseif r.smoke then
+      smokeOn(r.smoke, false)
+      r.smokeLive = false
+    end
+  end
+  -- 每帧：摆到碎块的位置；亮点、火光按距离撑到看得见；颜色按热度和模式
+  local function stepFar(b, r, hot, camPos, pxK, mode)
+    r.part.CFrame = CF(b.p)
+    local spx = max(pxK * (b.p - camPos).Magnitude, 1e-4)   -- 这么远一个像素合几格
+    local px = clamp(floor(max(b.sz * 1.4 / spx, 3.4) * (0.55 + 0.45 * hot) + 0.5), 2, 16)
+    if px ~= r.px then
+      r.px = px
+      r.bb.Size = UDim2.fromOffset(px, px)
+    end
+    local hq = floor(hot * 16 + 0.5)
+    if r.cm ~= mode or r.ch ~= hq then
+      r.cm, r.ch = mode, hq
+      local c = hotColor(mode, hq / 16)
+      if mode == "color" then   -- 平时：外圈是火的橙色、芯白黄
+        r.outer.BackgroundColor3 = hotColor(mode, hq / 16 * 0.55)
+        r.core.BackgroundColor3 = c:Lerp(HOTC[4], 0.5)
+      else
+        r.outer.BackgroundColor3 = c
+        r.core.BackgroundColor3 = c
+      end
+    end
+    local tr = (hot > 0.25) and 0 or (1 - hot * 4)
+    if tr ~= r.tr then
+      r.tr = tr
+      r.outer.BackgroundTransparency = 0.35 + 0.65 * tr
+      r.core.BackgroundTransparency = tr
+      local on = tr < 0.98
+      if r.bb.Enabled ~= on then r.bb.Enabled = on end
+    end
+    local sp = b.v and b.v.Magnitude or 0
+    local flying = not b.rest and sp > 6 and hot > 0.15
+    if flying then
+      local w = max(b.sz * 0.9, 1.8 * spx)
+      r.a0.Position, r.a1.Position = V(0, w / 2, 0), V(0, -w / 2, 0)
+      r.glow.Lifetime = clamp(11 * spx / sp, 0.1, 0.45)
+    end
+    if r.glow.Enabled ~= flying then r.glow.Enabled = flying end
+    if r.smoke and r.smokeLive then
+      if b.rest then   -- 停住：不再拖新的烟（拖出去的自己淡完）
+        smokeOn(r.smoke, false)
+        r.smokeLive = false
+      elseif G.wreckSmokeScale then
+        G.wreckSmokeScale(r.smoke, clamp(2.2 * spx / 0.7, 1, 4))
+      end
+    end
+  end
+  S.farRigs = function() return farRigs end   -- 测试用
 
   ---------------------------------------------------------------- 炸出去
   local function rndDir(axis, deg)   -- axis 四周 deg 度以内随机一个方向
@@ -196,6 +380,7 @@ function Shards.init(G)
       local b = list[oi]
       b.dead = true
       if b.rig then freeRig(b.rig) b.rig = nil end
+      if b.frig then freeFarRig(b.frig) b.frig = nil end
       table.remove(list, oi)
       S.stat.capKill += 1
     end
@@ -256,9 +441,15 @@ function Shards.init(G)
         local r = takeRig()
         if r then dress(b, r, tl) else S.stat.noRig += 1 end
       end
-      if o.ev and G.farFx and G.farFx.bit and G.farFx.bit(b, o.ev) then
-        b.far = true
-        S.stat.far += 1
+      if o.ev then   -- 远处的（FarBoom 登记了的那一处）：3D 世界里的亮点 + 火光 + 黑烟（12-06，见上面「远处的碎块」）
+        local fr = takeFarRig()
+        if fr then
+          dressFar(b, fr)
+          b.far = true
+          S.stat.far += 1
+        else
+          S.stat.noFar = (S.stat.noFar or 0) + 1
+        end
       end
     end
     return out
@@ -269,6 +460,7 @@ function Shards.init(G)
     for _, b in ipairs(list) do
       b.dead = true
       if b.rig then freeRig(b.rig) b.rig = nil end
+      if b.frig then freeFarRig(b.frig) b.frig = nil end
     end
     list = {}
   end
@@ -292,6 +484,7 @@ function Shards.init(G)
     dt = min(dt or 1 / 60, 1 / 20)
     local now = os.clock()
     local grav = V(0, -S.GRAV * dt, 0)
+    local farCtx = nil   -- 远处那一套要的镜头位置、一格合几个像素、颜色模式（这一帧第一次用到时算）
     for i = n, 1, -1 do
       local b = list[i]
       local age = now - b.t0
@@ -300,6 +493,7 @@ function Shards.init(G)
       if not b.dead and not b.rest and age > 14 then b.dead = true end   -- 一直没落地（掉出地图）
       if b.dead then
         if b.rig then freeRig(b.rig) b.rig = nil end
+        if b.frig then freeFarRig(b.frig) b.frig = nil end
         table.remove(list, i)
       else
         local r = b.rig
@@ -323,7 +517,7 @@ function Shards.init(G)
               S.stat.rest += 1
               if r then   -- 停住：亮带、烟带不再拖；接着烧的换成小火苗 + 一缕烟
                 r.glow.Enabled = false
-                if r.smoke then r.smoke.Enabled = false end
+                if r.smoke then smokeOn(r.smoke, false) end
                 r.sp.Rate = (b.hot >= 1) and (b.spRate or 0) * 0.2 or 0   -- 还烧着的偶尔蹦几颗；半空就烧完了的不再掉
                 pcall(function() r.part.AssemblyLinearVelocity = V() end)
               end
@@ -370,6 +564,15 @@ function Shards.init(G)
             r.part.CFrame = b.cf + b.p
             pcall(function() r.part.AssemblyLinearVelocity = b.v end)   -- 火星、火苗带着它的速度甩出去（VelocityInheritance）
           end
+        end
+        if b.frig then
+          if not farCtx then
+            local cam = workspace.CurrentCamera
+            local FSx = G.farSee
+            farCtx = { cam and cam.CFrame.Position or V(), cam and (2 * math.tan(math.rad(cam.FieldOfView / 2)) / max(200, cam.ViewportSize.Y)) or 0.0013,
+              (FSx and FSx.mode and FSx.mode()) or "color" }
+          end
+          stepFar(b, b.frig, hot, farCtx[1], farCtx[2], farCtx[3])
         end
         b.hot = hot
       end

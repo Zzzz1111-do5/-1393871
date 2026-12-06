@@ -139,10 +139,10 @@ AirDefs.W = {
   sfk1000 = { kind = "sam", ramp = 0.35, dmg = 500, splash = 16, speed = 880, range = 11160, turn = 50, burn = 5, life = 16, vs = VS_AAM,
     shape = { L = 8.4, d = 0.5, fin = 0.8 } },
   --   MIM-146 ADATS：2.05 米、0.152 米、51 公斤，3 马赫以上、对空约 10 公里，激光驾束（没有 seeker：热诱弹不骗它）
-  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 7200, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
+  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 7200, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "none",
     life = 9, vs = VS_AAM, shape = { L = 5.8, d = 0.43, fin = 0.6 } },
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
-  saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
+  saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "none",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
   sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
@@ -359,18 +359,18 @@ end
 --   12-01 夜起空空弹的发动机、能量、过载都在下面 BAL（真实单位、按公开数据和分级平衡）：这里只剩空空弹的尾烟、红外导引头分代
 local MOTOR = {
   pl2 = { smoke = "heavy", band = "1" },
-  pl10 = { smoke = "low", band = "img" },
-  aim9x = { smoke = "low", band = "img" },
+  pl10 = { smoke = "none", band = "img" },   -- 12-06：无烟发动机（同 AIM-9X 一代）
+  aim9x = { smoke = "none", band = "img" },   -- 12-06：无烟（战雷论坛：25 年 9 月一次更新误加了烟，当 bug 报）
   ty90 = { smoke = "med", band = "2" },
   aim92 = { smoke = "low", band = "2" },
   pl12 = { smoke = "med" },
-  aim120 = { smoke = "low" },
-  pl15 = { smoke = "low" },
+  aim120 = { smoke = "none" },   -- 12-06（用户「先进导弹我记得没有烟」）：低烟 HTPB 发动机，看不出烟
+  pl15 = { smoke = "none" },
   aim54 = { smoke = "heavy" },
   r73 = { smoke = "med", band = "1c" },
   r74 = { smoke = "low", band = "2" },
   r27r = { smoke = "med" },
-  k77m = { smoke = "low" },   -- 双脉冲（同霹雳-15）
+  k77m = { smoke = "none" },   -- 双脉冲（同霹雳-15）
   r27er = { smoke = "med" },
   r77 = { smoke = "low" },
   r60 = { smoke = "med", band = "1" },
@@ -385,18 +385,18 @@ local MOTOR = {
   shturm = { burn = 3.0, g = 12, bleed = 0.07, smoke = "med" },
   vikhr = { burn = 3.5, g = 16, bleed = 0.05, smoke = "med" },
   hot3 = { burn = 2.5, g = 12, bleed = 0.08, smoke = "heavy" },
-  tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "heavy" },
+  tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "none" },   -- 12-06：战雷里陶式没有烟迹（真弹也没有），只有发动机的火 + 弹尾的氙灯
   hj8 = { burn = 2.2, g = 12, bleed = 0.08, smoke = "heavy" },
   igla = { smoke = "med", band = "2" },
   type91 = { smoke = "low", band = "img" },
   agm65 = { burn = 4.5, g = 12, bleed = 0.06, smoke = "med" },
-  kd88 = { cruise = true, boost = 1.5, g = 6, smoke = "low" },
-  yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "low" },
+  kd88 = { cruise = true, boost = 1.5, g = 6, smoke = "none" },   -- 助推器烧完是涡喷：不冒烟
+  yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "none" },
   yj91 = { burn = 8, g = 12, bleed = 0.05, smoke = "med" },
   agm88 = { burn = 7, g = 15, bleed = 0.05, smoke = "med" },
   -- 12-01 补的（同战雷那几型）：AIM-9L 的 Mk 36 发动机尾烟明显、9M 换了少烟药；AIM-7 / 阿斯派德的 Mk 58 双推力；霹雳-8B 同「怪蛇」3（制冷单色）、霹雳-5B 非制冷
   aim9l = { smoke = "med", band = "1c" },
-  aim9m = { smoke = "low", band = "2" },
+  aim9m = { smoke = "none", band = "2" },   -- 12-06：战雷维基「AIM-9M 带无烟发动机」
   aim7f = { smoke = "med" },
   aim7m = { smoke = "med" },
   aspide = { smoke = "med" },

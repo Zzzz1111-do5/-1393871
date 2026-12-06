@@ -42,6 +42,12 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-06 B 第五十九包（导弹的火和烟照战雷、爆炸碎块的黑烟和远处的亮点）：只换脚本
+    · 爆炸飞出去的碎块拖的黑烟连成一道了（原来断成一串黑珠子）
+    · 远处爆炸的带火碎块画在 3D 世界里：会被山、楼、车、烟挡住，不再像贴在屏幕上的橙色小方块、小棍，停住后也不再一跳一跳地闪
+    · 导弹的火照战雷：喷口一个很亮的白黄长圆亮芯，后面拖一长截被火照成橙粉色的烟；亚音速的反坦克导弹没有马赫环
+    · 无烟发动机的导弹只有火、没有烟：AIM-9M、AIM-9X、AIM-120（含 NASAMS）、ADATS、陶式、霹雳-10、霹雳-15、K-77M（鹰击-83K、KD-88 助推完也不冒烟）
+
   12-06 B 第五十八包（飞机小图标换成真飞机的样子）：换脚本 + 导入一个小文件 models/ui/airtop.glb
     · 要做的：换脚本。models/ui/airtop.glb（0.14 MB，一张图集）「导入 3D」导进 Workspace（同 actpics.glb 的做法，开服自动收好）——
       没导入也能玩：Studio 里照样显示（现解）；上线后没导入的话，这几处退回原来方块拼的样子

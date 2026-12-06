@@ -51,6 +51,8 @@ function MslSmoke.new(G, FXF, VL)
   --   nps 每秒最多几团、pl 烟团寿命、ps 烟团 出生 / 一会儿 / 最后 多大、ptr 烟团起始透明度（贴图本身 alpha 只到 0.33）；flame 火舌多长（× 弹径系数）
   --   低烟发动机（AIM-120、霹雳-15、AIM-9X）细、淡、两三秒就散；一般的（R-27、反坦克导弹）挂七八秒；浓烟（老式发动机、助推器）挂十几秒
   local CLS = {
+    -- 12-06（用户「先进导弹我记得没有烟」）：无烟发动机（战雷里 AIM-9M、AIM-9X、ADATS 的 MIM-146、陶式……）——只有火，不冒烟、不拖烟绳
+    none = { w = 0, gap = 1e9, nps = 0, pl = { 1, 1 }, ps = { 0, 0, 0 }, ptr = 1, flame = 2.0, none = true },
     -- 12-02 用户「那个白色烟雾也弄的淡一点」：起始透明度都往上提（低烟 0.62 → 0.74、一般 0.22 → 0.45、浓烟 0.12 → 0.32）
     low = { w = 1.4, gap = 5, nps = 200, pl = { 2, 3.5 }, ps = { 3.6, 7.5, 12 }, ptr = 0.74, flame = 2.4 },
     med = { w = 2.4, gap = 4.5, nps = 330, pl = { 6, 9 }, ps = { 5, 13, 28 }, ptr = 0.45, flame = 3.4 },
@@ -172,7 +174,7 @@ function MslSmoke.new(G, FXF, VL)
     S.flame.MaxLength = c.flame * fk * dk
     -- 导弹视角正跟着这一枚（MslCam.lua 记 s.camFollow）：不撒烟团——镜头贴在弹后面，等于钻在自己的烟里飞：
     --   画面上一条白带（12-02 用户「导弹视角里的白条」），几十团大烟叠在镜头前面也卡（「观看导弹的时候有点卡」）
-    if s.camFollow then
+    if s.camFollow or c.none then   -- 无烟发动机：只有火
       S.last = p
       return
     end
