@@ -4812,7 +4812,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 19:10 3473197"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 21:48 4f9f898"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -91119,7 +91119,7 @@ function Fly.init(G)
   --   不要影响我的视角位置 驾驶飞机时我也要有自由准心」——纯键盘时镜头钉在机身上、准心就是机头。默认改回战雷鼠标瞄准（准星自由、镜头跟着鼠标、
   --   地平线水平），设置「固定翼操纵」里能换纯键盘（存档），飞行中按 M 也能换（一并存进设置）
   -- 11-28 用户「默认飞机不要准心控制吧 就键盘控制」：默认又是纯键盘（Settings.lua 的默认值；设置还没读到时也按纯键盘）
-  local mouseAim = G.airMouseAim == true
+  local mouseAim = G.airMouseAim ~= false   -- 12-06 起默认战雷鼠标瞄准（设置还没读到时也按它）
   G.flyMouseAim = function(v, fromPrefs)
     if v ~= nil then
       mouseAim = v == true
@@ -91201,8 +91201,12 @@ function Fly.init(G)
   -- 瞄准 / 挑目标的方向：固定翼是鼠标瞄准方向（手机上是机头），直升机是镜头（鼠标瞄机头炮塔）
   local function aimDirNow()
     if st.d.kind == "jet" then return (G.mobile or not st.uav) and st.cf.LookVector or autoDir() end   -- 有人开的固定翼：机头（WASD 飞，没有准心）
+    -- 12-06（用户「右键摁住屏幕推动视角」「直升机机炮跟着准心」）：直升机自由看（按住右键 / C）时准心停在按下那一刻——
+    --   机头、炮塔、瞄准点都不跟着镜头转（原来机头停住了，炮塔还跟着镜头中心转）
+    if st.freeLook then return (CFrame.Angles(0, st.freeLook[1], 0) * CFrame.Angles(st.freeLook[2], 0, 0)).LookVector end
     return cam.CFrame.LookVector
   end
+  G.flyAimDir = function() return st and aimDirNow() end   -- 测试用
   -- 光电吊舱看着的方向（世界方向，鼠标转）；瞄准、挑目标用的方向：开着光电就是吊舱，不然是鼠标瞄准方向
   local function eoDir() return (CFrame.Angles(0, st.eoYaw or 0, 0) * CFrame.Angles(st.eoPitch or 0, 0, 0)).LookVector end
   local function lookDir() return st.eo and eoDir() or aimDirNow() end
@@ -92800,6 +92804,8 @@ function Fly.init(G)
       st.aimYaw, st.aimPitch = math.atan2(-lk.X, -lk.Z), math.asin(clamp(lk.Y, -1, 1))
     elseif io.UserInputType == Enum.UserInputType.MouseButton2 and st.d.kind == "jet" and not st.uav and not st.eo and not st.bsight then
       flStart("rmb")   -- 自由视角：按住右键拖动
+    elseif io.UserInputType == Enum.UserInputType.MouseButton2 and st.d.kind == "heli" and not st.uav and not st.eo then
+      st.rmbLook = true   -- 12-06（用户「右键摁住屏幕推动视角」）：直升机按住右键自由看（同按住 C：机头、炮塔停在按下那一刻的准心上，松开回去）
     elseif k == Enum.KeyCode.C and st.d.kind == "jet" and st.pilot then
       if mouseAim and not st.ground then flStart("c") else st.fl, st.kbLook = nil, nil end   -- 战雷鼠标瞄准：按住 C 也是自由视角；纯键盘、地上：C 镜头回到身后
     elseif k == Enum.KeyCode.X then   -- 热诱弹：按住连续放（用户），每帧里按节拍发（stepFly）
@@ -92885,6 +92891,7 @@ function Fly.init(G)
       end
     end
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
+    if st and io.UserInputType == Enum.UserInputType.MouseButton2 then st.rmbLook = nil end
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end
     if st and ((io.UserInputType == Enum.UserInputType.MouseButton2 and st.fl and st.fl.by == "rmb") or (io.KeyCode == Enum.KeyCode.C and st.fl and st.fl.by == "c")) then flStop() end
@@ -93494,7 +93501,8 @@ function Fly.init(G)
       if d.kind == "heli" then
         if (G.mobile or not st.pilot) and st.yawSeen then st.camYaw += angDiff(st.yawSeen, st.yaw) end
         -- 按住 C 自由看（原来按住 Alt，用户 11-29「不要用到alt建」）：机头停在按下时的准心上；松开回到原来的准心
-        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.C)
+        --   12-06：按住右键也是（「右键摁住屏幕推动视角」，同固定翼）
+        local alt = st.pilot and not G.mobile and (key(Enum.KeyCode.C) or st.rmbLook == true) and not st.eo
         if alt and not st.freeLook then
           st.freeLook = { st.camYaw, st.camPitch }
           st.noseYaw, st.nosePitch = st.camYaw, st.camPitch   -- 机头的方位、俯仰都停在按下那一刻
@@ -94341,6 +94349,10 @@ function Fly.init(G)
         end
       else
         aimRing.Position, aimRing.Visible = UDim2.fromScale(0.5, 0.5), d.kind == "heli"
+        if d.kind == "heli" and st.freeLook then   -- 自由看：准心圈画在停住的那个方向上（不在画面正中）
+          local fp, fon = project(cam.CFrame.Position + aimDirNow() * 400)
+          aimRing.Position, aimRing.Visible = fp, fon
+        end
       end
       -- 警告
       local warn = nil
@@ -94598,7 +94610,13 @@ function Fly.init(G)
       -- 直升机：鼠标环（镜头中间 = 鼠标想打的地方）+ 机头炮塔真朝着的那一点（炮塔随动追过去，追上了两个圈叠在一起）
       info.gunAt, info.gun = nil, nil
       if st.pilot and d.kind == "heli" and not st.eo then
-        if not G.mobile then info.maim = UDim2.fromScale(0.5, 0.5) end
+        if not G.mobile then
+          info.maim = UDim2.fromScale(0.5, 0.5)
+          if st.freeLook then   -- 自由看（按住右键 / C）：鼠标环画在停住的准心方向上，跟着画面挪开
+            local fp, fon = project(cam.CFrame.Position + aimDirNow() * 400)
+            info.maim = fon and fp or nil
+          end
+        end
         -- 机炮的弹着点（上面火控那段算的 st.gunFc）：平显在那里画机炮准星、写多远；炮塔转到头 / 还没转到位 / 超出有效射程各有样子（WtFlight）
         info.rkt = nil
         local rf = st.rktFc
@@ -127288,11 +127306,13 @@ function Settings.init(G)
   ---------------------------------------------------------------- 设置项和默认值
   -- airAim 固定翼操纵（mouse 战雷鼠标瞄准 / kb 纯键盘）、camRoll 纯键盘时镜头跟着机身滚转几成（0 地平线水平）
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
+  --   12-06 用户「直升机和战机都改成圆环跟着准心 然后右键摁住屏幕推动视角」：默认改回战雷鼠标瞄准（鼠标转视角 = 准心，飞机追着准星圈飞；
+  --   按住右键拖动是自由视角），老存档里的 kb 不认（RESET.airAim = 4）；照样能在设置里、按 M 换回纯键盘
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
   --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 3, gfx = "auto", view = "far", sand = -20,
+    airAim = "mouse", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 4, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S",
@@ -127476,7 +127496,7 @@ function Settings.init(G)
     local spv = (type(t.pv) == "number") and t.pv or 1
     local old = spv < DEF.pv
     -- 存档的设置版本低于这个数：这一项不读、用现在的默认（airAim：11-28 默认改纯键盘；sand：12-02 交战区沙色默认调深——老存档里的 0 是当时的默认）
-    local RESET = { airAim = 2, sand = 3 }
+    local RESET = { airAim = 4, sand = 3 }   -- airAim 4：12-06 默认改回战雷鼠标瞄准
     for k, v in pairs(DEF) do
       local skip = (k == "pv" and old) or (RESET[k] ~= nil and spv < RESET[k])
       if type(t[k]) == type(v) and not skip then P[k] = t[k] end
@@ -149217,10 +149237,11 @@ function WtFlight.init(G)
       else
         for _, f in ipairs(HG.arr) do f.Visible = false end
       end
-      -- 鼠标环（钉在画面正中；手机上没有鼠标：不画）
+      -- 鼠标环（钉在画面正中；手机上没有鼠标：不画）。12-06：按住右键 / C 自由看时画在停住的准心方向上（Fly.lua info.maim）
       local aimD = math.floor(38 * ks + 0.5)
       HG.aim.Size = UDim2.fromOffset(aimD, aimD)
       HG.aim.Visible = info.maim ~= nil
+      if info.maim and HG.aim.Position ~= info.maim then HG.aim.Position = info.maim end
       -- 机炮准星：画在弹着点上（Fly.lua 的 info.gun）
       local g = info.gun
       -- 12-06（用户「火箭弹ui太复杂」）：选着火箭弹时机炮准星收起来——画面中间只剩火箭准星（工字）、鼠标环、W 形符号，
