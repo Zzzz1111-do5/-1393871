@@ -83,7 +83,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
         rockets.lua 按新准星改（加了机炮落点、亮珠的检查）、heligunfc.lua 按「不写距离」改。四十一项回归里不过的：
         air 8、heli 2、wtfeel 2、wtcrisp 1、cockpit 1、ammonames 1、tankkeys 1、sightturn 1、fcsrange 1、optics 2——
         在改之前的提交上各跑了一遍，一样不过，不是这一包弄坏的。
-        瞄准镜（圆框、粗体、跟倍率）是最后加的：gunsight.lua 里方框那三条检查已经改成圆框的，改完以后这一项还没重跑完就按你说的先发了
+        瞄准镜（圆框、粗体、跟倍率）是最后加的：gunsight.lua 里方框那三条检查改成了圆框的（量出来 373 / 507 像素，屏幕高 720），重跑全部通过
     · 还没对上的（实话）：
         ① 梯子摆在机炮准星下面两百像素是照截图量的一个位置，战雷里它按瞄准具的角度固定，各机型不一样
         ② 我们所有飞机都当成有弹道计算机（落点一直算）；战雷里老飞机没有，火箭弹只有梯子、机炮准星不挪
