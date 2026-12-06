@@ -576,7 +576,7 @@ function AIVeh.init(G)
   end
 
   local function fire(e, wid)
-    local d, w, st = e.def, VD.W[wid], e.wst[wid]
+    local d, w, st = e.def, VD.wOf(e.def, wid), e.wst[wid]   -- 机枪照战雷那一辆车（射速、弹带，VehDefs.wOf）
     local t = now()
     if not st or t < st.next then return end
     if w and w.kind == "atgm" then return end   -- 反坦克导弹（⑥）要人一直压着十字线导引：电脑车不用
@@ -620,7 +620,10 @@ function AIVeh.init(G)
       G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
       if G.mgShot and w.kind == "gun" then   -- 车上机枪照真弹道（12-02 晚，Weapons.lua G.mgShot）：瞄的误差照旧，枪本身的散布那边再加
-        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid)
+        e.mgN = e.mgN or {}
+        local nB = (e.mgN[wid] or 0) + 1   -- 弹带：第几发（照战雷默认弹带定是不是曳光弹，12-06 夜）
+        e.mgN[wid] = nB
+        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid, nil, nil, { tr = BAL.mgTracer(w.trc, nB), vid = e.id })
       else
         G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
       end
@@ -651,8 +654,28 @@ function AIVeh.init(G)
     end
     local base = G.vehBaseOf(e)
     local pos = targetPos(tgt) or tgt.pos
+    -- 机枪弹要飞一会儿（12-06 夜起服务器按飞行时间判，Weapons.lua G.mgShot）：车长 / 炮长照目标跑的方向打提前量、按距离往上抬枪口
+    --   （0.5 g t²：7.62 毫米 300 米约 0.9 米、600 米 4.5 米）。目标速度按前后两次看到的位置估（水平的；跑得比 60 格 / 秒还快的不算）
+    local mgDrop = 0
+    if w and w.kind == "gun" and G.mgShot and pos then
+      local A0 = e.ai
+      local tNow = now()
+      local tv = A0.tv
+      if not tv or tv.ref ~= tgt.ref then
+        tv = { ref = tgt.ref, p = pos, t = tNow, v = V() }
+        A0.tv = tv
+      elseif tNow - tv.t > 0.08 then
+        local v1 = (pos - tv.p) / (tNow - tv.t)
+        tv.v = tv.v:Lerp(V(v1.X, 0, v1.Z), 0.5)
+        tv.p, tv.t = pos, tNow
+      end
+      local m = BAL.mgSpec(wid, w)
+      local tf = BAL.mgTof(m, (pos - base.Position).Magnitude / BAL.S)
+      if tv.v.Magnitude < 60 then pos = pos + tv.v * tf end
+      mgDrop = 0.5 * BAL.G * tf * tf
+    end
     if d.rws and VD.mgWhich(d, wid) == "rws" then   -- 遥控武器站：机枪塔自己转向目标、M2 自己俯仰，对准了开火（主炮不跟着转）
-      local myW, mpW = VD.rwsAim(d, base, e.ty, pos + V(0, (tgt.kind == "inf") and 1.5 or 1, 0))
+      local myW, mpW = VD.rwsAim(d, base, e.ty, pos + V(0, ((tgt.kind == "inf") and 1.5 or 1) + mgDrop, 0))
       e.my = (e.my or 0) + approach(0, angDiff(myW, e.my or 0), d.rws.trav * dt)
       e.mp = approach(e.mp or 0, mpW, d.rws.rate * dt)
       e.model:SetAttribute("My", math.floor(e.my * 2 + 0.5) / 2)
@@ -663,7 +686,7 @@ function AIVeh.init(G)
     local l = base:PointToObjectSpace(pos + V(0, (tgt.kind == "inf") and 1.5 or 1, 0)) - d.turret.pivot
     local horiz = math.sqrt(l.X * l.X + l.Z * l.Z)
     local wantYaw = math.deg(math.atan2(l.X, -l.Z))
-    local drop = 0
+    local drop = mgDrop
     local se = 0
     if w.kind == "shell" then
       if BAL.GUN[wid] then   -- 坦克炮：车长、炮长有激光测距，按真实弹道算超高角（Ballistics.lua；默认弹种）

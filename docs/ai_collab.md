@@ -1566,6 +1566,25 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第五十四包（12-06 夜）**：用户「现在机枪弹道不太真实 不太还原」
+  - **数据**：`tools/wt/mgtable.py` 读 `units.json`（官方维基车型页，`wikiunits.py` 抓的）→ `src/ReplicatedStorage/WtMg.lua`：VehDefs 的 id →
+    `coax / hmg / pkt` → `{ n 型号, rof 发/分, belt, rounds, rl {基础, 王牌}, tr 曳光顺序（"." / "T"）, fill, pen[6] }`。对法：coax ↔ 标 (coaxial) 的、
+    7.62 / 5.8 优先；hmg ↔ ≥ 12 毫米且不是并列的；pkt ↔ BMPT 的并列。豹 2 的车顶机枪战雷是 7.62 MG3，我们是 12.7 的 hmg：不对（没盖），留着。
+  - `VehDefs.wOf(d, wid)`：机枪按 WtMg 克隆一张（`base` 指回 `VehDefs.W[wid]`，`rate = 60 / rof`、`mag`、`reserve = rounds − belt`、`reload = rl[1]`、
+    `trc`、`wtName`、`pen`），按 d 缓存；不是机枪 / 没数据的原样返回 `VehDefs.W[wid]`。**用到的地方**：Armor（`wst` 初始化、`fire`）、AIVeh `fire`、
+    Drive `tryFire` 和连发判断、VehHud 的装填条 / 弹药行。其余 80 多处读 `VD.W[wid]` 的只看 kind / 炮的参数，没改。
+  - `Armor.fire`：机枪早到 30% 以内也认，`st.next = max(t, st.next) + rate`（平均射速不变；MG3 一秒 20 发，网络一抖就挤在一起）。
+  - **服务器子弹在飞**（`Weapons.lua`）：`G.mgShot(from, dir, w, src, ignore, wid, ex, ey, opt)` 不再当场打——进 `mgFly` 表，`G.onFrame` 里每颗
+    每 `MG_DT = 0.05` 秒 `mgAdvance` 到 `now − t0`（子段 ≤ 0.12 秒，`BAL.mgAt`），每段 `cast` + 真人的 `G.rewindShot`（每段按「现在 − 画面晚 − 延迟」判）；
+    打中 `mgHit`（`hitRewound` / `hitThing`、`treeRay`、`G.shotDir`）。上限 `MG_CAP = 800`（超了最早那颗当场飞完）。`G.mgFlying()` 测试用。
+    `opt = { tr = 曳光弹?, vid = 车 id }`；fx：`{ k = "gun", a, u, m, fly = true, tr / nt, vid, … }`——**不带 b / tf / h**。
+  - 弹带：`Ballistics.mgTracer(trc, n)`（没数据按 ".T"，估）；`BAL.mgTof(m, 米)`。第几发：服务器 `e.mgN[wid]`（Armor、AIVeh），客户端 `st.mgN[wid]`（Drive）。
+  - 客户端 `Fx.lua`：`RT.mgResolve(e)`（`RT.mgP`；离镜头 900 格外、弧线也不从 300 格内过的不算）照 `BAL.mgArc` + `G.rayThrough` / `G.rayFar` 算 `e.b / e.tf / e.h`，
+    排除开火那辆车的 `v.em`、`v.model`；`gunFx` 的 `arc.nt` → 不画曳光和光晕。`nearMiss`：`e.fly` 时按 `mgTof` 延迟响。
+  - `AIVeh.aimAndFire`：机枪按目标水平速度（`e.ai.tv`，0.08 秒以上两次位置差，平滑一半）× 飞行时间打提前量，抬 `0.5 g t²`（`mgDrop`，RWS 也加）。
+  - 测试：`tools/mock/mgfly.lua`。aiveh 五处 / impact 三处 / hitreg 一处是老问题（干净副本上一样）。
+  - **还欠着**：机枪穿深接到伤害上（`pen` 已经在 WtMg 里）；QJT 5.8 毫米自己的弹道；曳光颜色 / 烧完距离（没有公开数据）。
+
 - **B 第五十三包（12-06 夜）**：用户「直升机坠毁很奇怪」
   - 原因：`Fly.lua` 直升机残骸（`why` 不是 crash / blast / wing、桨叶还在）用 `gk 0.45→0.85`（旋翼托着）、`yaw`（反扭矩越转越快）、`wob`，
     `WreckPhys` 碰地以后照旧加，而且硬撞以后弹性还是 0.12～0.15：机身边角一碰地就被撬起来（实测弹回 12 米、二十几秒不停）。

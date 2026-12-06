@@ -381,7 +381,7 @@ function Armor.init(G)
     e.smokeNext = 0
     e.wst = {}
     for _, wid in ipairs(d.weapons) do
-      local w = VD.W[wid]
+      local w = VD.wOf(d, wid)   -- 机枪照战雷那一辆车（WtMg：一条弹带几发、一共带几发）
       e.wst[wid] = { mag = w.mag, reserve = w.reserve or 0, next = 0 }
     end
     e.lastSync = now()
@@ -795,10 +795,12 @@ function Armor.init(G)
     local d = e.def
     if type(wid) ~= "string" or not table.find(d.weapons, wid) then return end
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害（Wt.lua）：炮长没了、炮闩 / 炮管坏了、正在修车
-    local w = VD.W[wid]
+    local w = VD.wOf(d, wid)   -- 机枪：射速、弹带、换弹照战雷那一辆车（WtMg，12-06 夜）
     local st = e.wst[wid]
     local t = now()
-    if t < st.next then return end
+    -- 机枪一秒十几发，网络抖一下前后两条消息就挤在一起：早到三成以内也认，下一发从「该到的时刻」往后排（平均射速还是那么多）
+    local early = (w.kind == "gun") and w.rate * 0.3 or 0
+    if t < st.next - early then return end
     if st.mag <= 0 then
       if st.reserve <= 0 then return end
       local n = math.min(w.mag, st.reserve)
@@ -892,7 +894,11 @@ function Armor.init(G)
         local lim = math.rad(BAL.mgSpec(wid, w).sp) * 1.05
         ex, ey = math.clamp(sp[1], -lim, lim), math.clamp(sp[2], -lim, lim)
       end
-      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey)
+      -- 弹带（12-06 夜）：这挺枪打到第几发了，照战雷那辆车的默认弹带定这一发是不是曳光弹（他自己的客户端也照这个数画）
+      e.mgN = e.mgN or {}
+      local nB = (e.mgN[wid] or 0) + 1
+      e.mgN[wid] = nB
+      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey, { tr = BAL.mgTracer(w.trc, nB), vid = e.id })
       else G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0) end
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
@@ -1039,7 +1045,7 @@ function Armor.init(G)
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：别人凑合装填，慢六成
     if w.kind == "shell" and e.crewRel then rk *= e.crewRel end   -- 乘员技能「装填」（WtCrew，Tech.lua 出车时写的）
     if w.kind == "shell" and BAL.GUN[wid] and G.wtRackK then rk *= G.wtRackK(e) end   -- ④ 待发弹架空了：从车体弹架里拿，装得慢
-    st.next = t + w.rate * rk
+    st.next = ((w.kind == "gun") and math.max(t, st.next) or t) + w.rate * rk
     if st.mag <= 0 and st.reserve > 0 then   -- 弹匣打空：换弹
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n

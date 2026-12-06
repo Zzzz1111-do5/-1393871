@@ -635,6 +635,16 @@ function B.mgAt(p0, u, m, t)
   return p0 + u * s + DOWN * (0.5 * B.G * t * t), u * v + DOWN * (B.G * t)
 end
 function B.mgTmax(m) return (math.exp(m.k * m.maxM) - 1) / (m.k * m.v0) end
+-- 顺着出膛方向飞 sm 米要几秒（s(t) 的反函数；AI 打提前量、客户端算子弹什么时候从耳边擦过）
+function B.mgTof(m, sm) return (math.exp(m.k * math.max(0, sm)) - 1) / (m.k * m.v0) end
+-- 弹带（12-06 夜，用户「机枪弹道不太还原」）：这挺枪打的第 n 发是不是曳光弹。trc 照战雷那辆车的默认弹带（VehDefs.wOf 的 trc，
+--   WtMg.lua：「.T」两发一颗——PKT、M240、MG3A1、86 式；「..T」74 式三发一颗；「T..T」M2HB；「T.T.」NSVT / QJC88A；「....T」M85）。
+--   没有战雷数据的（BRDM-2 的 KPVT）按大多数默认弹带两发一颗（估）
+function B.mgTracer(trc, n)
+  if type(trc) ~= "string" or #trc == 0 then trc = ".T" end
+  local i = (math.max(1, math.floor(n or 1)) - 1) % #trc + 1
+  return string.sub(trc, i, i) == "T"
+end
 -- 顺着弹道一段一段打射线（cast(起点, 位移) → 射线结果或 nil；前面几段短、越往后越长，弦和弧差不到半格）：
 --   返回 打中的结果（没打中 nil）、飞到那里用了几秒、终点
 function B.mgArc(p0, u, m, cast)

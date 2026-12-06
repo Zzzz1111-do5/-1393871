@@ -87,6 +87,13 @@ G.botShot = function(a, b, w, src, ...)
   table.insert(shots, { kind = "gun", w = w, src = src })
   return bot0(a, b, w, src, ...)
 end
+local mg0 = G.mgShot   -- 车上的机枪走 G.mgShot（12-02 起照真弹道；12-06 起子弹在飞）
+if mg0 then
+  G.mgShot = function(a, dir, w, src, ...)
+    table.insert(shots, { kind = "gun", w = w, src = src })
+    return mg0(a, dir, w, src, ...)
+  end
+end
 for _, vk in ipairs({ "brdm2", "type87rcv" }) do
   local e, def, st = ride(KEYS[vk])
   check(e ~= nil and e.def.id == vk and st ~= nil, "坐上了 " .. vk .. "（" .. tostring(e and e.def.id) .. "）")
@@ -159,5 +166,6 @@ if st then
   conn:Disconnect()
 end
 G.launch, G.botShot = launch0, bot0
+if mg0 then G.mgShot = mg0 end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 T.summary()

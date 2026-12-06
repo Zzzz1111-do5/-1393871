@@ -13,6 +13,11 @@
 unit id 从索引页找：`https://wiki.warthunder.com/helicopters`、`/aviation`、`/ground` 里的 `/unit/<id>` 链接。
 我们的型号 ↔ 战雷 id 的对应见 docs/ai_collab.md「B 第三十六包」。
 
+## 每辆车的机枪（B 第五十四包，12-06）
+
+- `mgtable.py`：`python3 -I tools/wt/mgtable.py [report]`——`units.json` + `ours.json` → `src/ReplicatedStorage/WtMg.lua`（每辆车并列 / 车长机枪的
+  型号、射速、弹带容量、备弹、换弹时间、默认弹带里哪几发是曳光弹、六个距离的穿深）。游戏里 `VehDefs.wOf(d, wid)` 读它
+
 ## 改装科技树 / 每辆车的弹药（B 第四十包，12-04）
 
 - `wikiunits.py fetch <网页缓存目录> [我们的键…]`：下载（已有的不重下）；`build <缓存目录>` → `units.json`（72 辆地面车）；`show <键>` 看一辆。

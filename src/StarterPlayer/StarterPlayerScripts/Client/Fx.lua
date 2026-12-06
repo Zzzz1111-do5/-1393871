@@ -1157,8 +1157,12 @@ function Fx.init(G)
       du0 = arc.u
     end
     local wkC = hv and hv.mg and { r0 = r, len = len, px = 1.6 } or nil
-    streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, durA or tFly, nil, arcA, wkC)   -- 曳光（池里的零件，每帧挪）
-    if hv and not lite then   -- 光晕：同一条线上粗一圈、淡
+    -- 不是曳光弹（12-06 夜，arc.nt：弹带里几发才一颗曳光弹，照战雷那辆车的默认弹带）：没有那道光，只有枪口焰和落点
+    local noTr = arc ~= nil and arc.nt == true
+    if not noTr then
+      streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, durA or tFly, nil, arcA, wkC)   -- 曳光（池里的零件，每帧挪）
+    end
+    if hv and not lite and not noTr then   -- 光晕：同一条线上粗一圈、淡
       local wkG = hv.mg and { r0 = hv.glow, len = len * 0.8, px = 4 } or nil
       streak(tk .. "_g", V(hv.glow, hv.glow, len * 0.8), col, 0.7, a + du0 * (len / 2), du0, L - len * 0.9, durA or tFly, nil, arcG, wkG)
     end
@@ -4334,8 +4338,54 @@ function Fx.init(G)
     local q = e.a + ab * u
     local d = (q - p).Magnitude
     if d > 7 then return end
-    if G.sfx then G.sfx("whiz", q, { vol = 1.15 - d / 9, rmax = 60 }) end
-    if G.suppress then G.suppress(math.clamp(1 - d / 7, 0.2, 1) * 0.32) end
+    local function crack()
+      if G.sfx then G.sfx("whiz", q, { vol = 1.15 - d / 9, rmax = 60 }) end
+      if G.suppress then G.suppress(math.clamp(1 - d / 7, 0.2, 1) * 0.32) end
+    end
+    -- 车上机枪的弹在飞（12-06 夜）：子弹飞到耳边那一刻才响（原来开枪那一刻就响，几百米外打过来的也是）
+    local m = e.fly and MG762.bal.MG[e.m or ""]
+    if m then
+      local tp = MG762.bal.mgTof(m, (q - e.a).Magnitude / MG762.bal.S)
+      if tp > 0.03 then task.delay(tp, crack) return end
+    end
+    crack()
+  end
+  -- 车上机枪（12-06 夜，服务器 Weapons.lua G.mgShot 改成子弹真的在飞、飞到才判）：服务器开火那一刻不知道打在哪，只发出膛点、方向、弹种——
+  --   这里照同一条弧线（Ballistics.mgArc：初速、阻力、重力）在自己这边的世界里打射线算落点、飞行时间、打在什么上面（车按真外形：WtTank 的 G.rayThrough），
+  --   开火的那辆车（vid）自己的命中盒和模型不算。离镜头很远、整条弹道也没从镜头旁边过的不算（同 gunFx 的「不画」）：省射线
+  RT.mgP = RaycastParams.new()
+  RT.mgP.FilterType = Enum.RaycastFilterType.Exclude
+  function RT.mgResolve(e)
+    local A = MG762.bal
+    local m = A.MG[e.m or ""] or A.MG.coax
+    local a, u = e.a, e.u
+    if typeof(a) ~= "Vector3" or typeof(u) ~= "Vector3" or u.Magnitude < 0.5 then return false end
+    u = u.Unit
+    local cm = workspace.CurrentCamera
+    local c = cm and cm.CFrame.Position or a
+    if (a - c).Magnitude > 900 then
+      local Lm = m.maxM * A.S
+      local sA = math.clamp((c - a):Dot(u), 0, Lm)
+      local tA = A.mgTof(m, sA / A.S)
+      if (a + u * sA - Vector3.new(0, 0.5 * A.G * tA * tA, 0) - c).Magnitude > 300 then return false end
+    end
+    local ex = { FXF }
+    local v = e.vid and G.viewById and G.viewById(e.vid)
+    if v then
+      if v.em then ex[#ex + 1] = v.em end
+      if v.model then ex[#ex + 1] = v.model end
+    end
+    if G.boundsFolder and G.boundsFolder.Parent then ex[#ex + 1] = G.boundsFolder end
+    RT.mgP.FilterDescendantsInstances = ex
+    local res, tf, endP = A.mgArc(a, u, m, function(o, d)
+      local r = G.rayThrough and G.rayThrough(o, d, RT.mgP, ex) or workspace:Raycast(o, d, RT.mgP)
+      if not r and G.rayFar then r = G.rayFar(o, d, RT.mgP) end
+      return r
+    end)
+    e.b = res and res.Position or endP
+    e.tf = tf
+    e.h = (res and res.Instance) and HitSurf.of(res.Instance, res.Material) or nil
+    return true
   end
 
   function G.onFx(list)
@@ -4370,11 +4420,19 @@ function Fx.init(G)
           if mz and (mz - e.a).Magnitude < 8 then e.a = mz end
         end
         if e.by ~= me.UserId then
-          nearMiss(e)
+          -- 车上机枪（fly：子弹在飞）：落点自己算；离得太远、弹道也不从旁边过的只放声音、雷达闪
+          local seen = true
+          if e.fly then
+            local okR, r = pcall(RT.mgResolve, e)
+            seen = okR and r == true
+          end
+          if seen then nearMiss(e) end
           -- 车上、工事上的机枪（服务器 botShot 带 s = VehDefs 的 snd）：连发循环 / 单发连放（G.gunSnd），放了就不再放原来那一声
           local snd = e.s and not e.pel and typeof(e.a) == "Vector3" and G.gunSnd(nil, e.s, e.a) or nil
-          G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s,
-            (typeof(e.u) == "Vector3" and type(e.tf) == "number" and MG762.bal.MG[e.m or ""]) and { u = e.u, tf = e.tf, m = MG762.bal.MG[e.m] } or nil)
+          if seen and typeof(e.b) == "Vector3" then
+            G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s,
+              (typeof(e.u) == "Vector3" and type(e.tf) == "number" and MG762.bal.MG[e.m or ""]) and { u = e.u, tf = e.tf, m = MG762.bal.MG[e.m], nt = e.nt == true } or nil)
+          end
           if G.radarShot then G.radarShot(e.a, e.t, e.q) end   -- 雷达：敌人开枪的地方闪一下（Hud.lua）
         end
       elseif k == "boom" then

@@ -885,7 +885,7 @@ function VehHud.init(G)
     for i, r in ipairs(TK.rows) do
       local wid = d.weapons[i]
       if wid then
-        local w = VD.W[wid]
+        local w = VD.wOf(d, wid)
         local ammo = vs and vs.ammo and vs.ammo[wid]
         if rowsOn then setRow(r, tostring(i), T("vw." .. wid), ammo and string.format("%d / %d", ammo[1], ammo[2]) or "∞", i == st.wi, ammo and ammo[1] + ammo[2] == 0) end
         if i == st.wi and w then
@@ -1021,7 +1021,7 @@ function VehHud.init(G)
     local aim = st.aimPt or (gcf.Position + gcf.LookVector * 200)
     local pt = gcf.Position + gcf.LookVector * math.max(30, (aim - gcf.Position).Magnitude)
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local penC, penT = nil, nil
     if wtMode then
       -- 战雷那套：准星（穿深指示按毫米算）、底部弹药栏、左下损伤图都在 WtTank.lua
@@ -1188,7 +1188,7 @@ function VehHud.init(G)
     local d = st.d
     local vs = G.S and G.S.veh
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local ammo = vs and vs.ammo and wid and vs.ammo[wid]
     local relK, ready, left = 1, true, 0
     if w then
@@ -1241,7 +1241,7 @@ function VehHud.init(G)
     if not G.wtTankStep then return end
     local d = st.d
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local vs = G.S and G.S.veh
     local ammo = vs and vs.ammo and wid and vs.ammo[wid]
     local relK, ready, left = 1, true, 0

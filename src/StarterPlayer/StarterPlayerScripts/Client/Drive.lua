@@ -2498,7 +2498,7 @@ function Drive.init(G)
   -- widOverride：打指定的那件（空格打机枪，不用先换武器、主炮选着的弹种不动）
   local function tryFire(widOverride)
     local wid = widOverride or weaponId()
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(st.d, wid)   -- 机枪照战雷那一辆车（射速、弹带、换弹，VehDefs.wOf；12-06 夜）
     if not w or st.locked then return end
     if st.flip then   -- 车翻了：打不了（服务器也不认，Armor.lua fire）
       local t0 = os.clock()
@@ -2632,7 +2632,11 @@ function Drive.init(G)
         if not r then r = G.rayFar(a, d, aimParams) end
         return r
       end)
-      G.gunFx(wid, mz.Position, res and res.Position or endP, true, nil, nil, nil, snd, nil, { u = u, tf = tf, m = mgM })
+      -- 弹带（12-06 夜，照战雷那辆车的默认弹带：并列机枪多是两发一颗曳光、74 式三发一颗）：不是曳光弹的只有枪口焰和落点，不画那道光
+      st.mgN = st.mgN or {}
+      local nB = (st.mgN[wid] or 0) + 1
+      st.mgN[wid] = nB
+      G.gunFx(wid, mz.Position, res and res.Position or endP, true, nil, nil, nil, snd, nil, { u = u, tf = tf, m = mgM, nt = (not BAL.mgTracer(w.trc, nB)) or nil })
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
@@ -3137,7 +3141,7 @@ function Drive.init(G)
       engineStep(dt, thrK, math.abs(st.speed) / math.max(d.speed, 1))
     end
     -- 连发
-    local w = VD.W[weaponId() or ""]
+    local w = VD.wOf(d, weaponId() or "")
     if st.firing and w and w.rate < 0.5 and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
     if st.mgFiring then   -- 按住空格：所有机枪连发
       for _, mw in ipairs(mgWeapons()) do tryFire(mw) end

@@ -1191,4 +1191,47 @@ function VehDefs.recoilRel(d, wid)
   return (I / math.max((d and d.mass) or 30, 1)) / RECOIL_REF
 end
 
+-- 这辆车的这件武器（12-06 夜，用户「现在机枪弹道不太真实 不太还原」）：机枪照战雷那一辆车（WtMg.lua，tools/wt/mgtable.py 从官方维基生成）——
+--   射速（发 / 分）、一条弹带几发、一共带几发、换弹带几秒（基础乘员）、默认弹带里哪几发是曳光弹（trc）、型号（wtName）、穿深（pen）。
+--   原来所有坦克共用一挺 750 发 / 分、200 发一条的「并列机枪」：M240 实际 940、MG3A1 1200、PKT 700、M73 500……
+--   不是机枪、或者战雷里没有这辆车（BRDM-2）的照 VehDefs.W。伤害、射程、声音、弹道（Ballistics.MG）照旧按武器
+local WtMg = false
+local wofCache = setmetatable({}, { __mode = "k" })
+function VehDefs.wOf(d, wid)
+  local w = VehDefs.W[wid]
+  if not w or w.kind ~= "gun" or type(d) ~= "table" or not d.id then return w end
+  if WtMg == false then
+    WtMg = nil
+    pcall(function()
+      local m = script.Parent:FindFirstChild("WtMg") or script.Parent:WaitForChild("WtMg", 3)
+      WtMg = m and require(m) or nil
+    end)
+  end
+  local per = wofCache[d]
+  if not per then
+    per = {}
+    wofCache[d] = per
+  end
+  local c = per[wid]
+  if c ~= nil then return c or w end
+  local m = WtMg and WtMg[d.id] and WtMg[d.id][wid]
+  if type(m) ~= "table" or type(m.rof) ~= "number" or m.rof <= 0 then
+    per[wid] = false
+    return w
+  end
+  c = table.clone(w)
+  c.base = w   -- 原来那张（按武器表查键的地方用：Ents.lua shotWid）
+  c.rate = 60 / m.rof
+  if type(m.belt) == "number" and m.belt > 0 then
+    c.mag = m.belt
+    if type(m.rounds) == "number" then c.reserve = math.max(0, m.rounds - m.belt) end
+  end
+  if type(m.rl) == "table" and type(m.rl[1]) == "number" then c.reload = m.rl[1] end
+  c.trc = (type(m.tr) == "string" and #m.tr > 0) and m.tr or nil
+  c.wtName = m.n
+  c.pen = m.pen
+  per[wid] = c
+  return c
+end
+
 return VehDefs
