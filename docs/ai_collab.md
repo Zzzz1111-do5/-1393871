@@ -1566,6 +1566,15 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第五十三包（12-06 夜）**：用户「直升机坠毁很奇怪」
+  - 原因：`Fly.lua` 直升机残骸（`why` 不是 crash / blast / wing、桨叶还在）用 `gk 0.45→0.85`（旋翼托着）、`yaw`（反扭矩越转越快）、`wob`，
+    `WreckPhys` 碰地以后照旧加，而且硬撞以后弹性还是 0.12～0.15：机身边角一碰地就被撬起来（实测弹回 12 米、二十几秒不停）。
+  - `WreckPhys.new` 新字段 `rotor`；`sub()` 里 `contact and b.rotor` → 断桨：`rotor = false`、`gk = 1`、`gkTo = nil`、`yaw = wob = 0`、`w *= 0.35`；
+    硬撞（法向速度 > `hard`）以后 `b.e = min(b.e, 0.03)`。
+  - `Fly.lua`：直升机 `crash` 不随机翻（`w0` 0.05～0.25），`blast / wing / bladesGone` 1.8 以内，其余带 `rotor = true`、`yawMax 5`；`wreckMove` 里
+    `B.everContact` 第一次为真 → `W.rotorBroke`、调 `G.airBreakApart`（桨叶飞出去）；旋翼转动条件加 `not v.wreck.rotorBroke`。
+  - 测试：`tools/mock/wreckphys.lua` ⑩（100 米掉落：最大角速度 ≤ 5.5、碰地断桨、碰地后高度 < 机身高、4 秒内停稳）。heli 两处老问题照旧。
+
 - **B 第五十二包（12-06 夜）**：用户「开镜那个白圈去掉吧」「为什么开镜能看穿障碍物后的载具」「为什么那个爆炸的火花是一个动图 非常诡异」
   「为什么步战车开机炮后坐力那么大」「给所有载具在所有环节的所有动作都还原物理引擎」
   - `GunSight`：镜里的 `cur.mouse`（`AaMouse`）坦克镜不画；防空镜只在 `info.sam`（`Drive` 给：选着防空导弹）时画（导引头圈）。

@@ -42,6 +42,7 @@ function WP.new(cf, v, w, o)
     kw = o.kw or 0, kd = o.kd or 0, roll = o.roll or 0, yaw = o.yaw or 0, yawMax = o.yawMax, wob = o.wob or 0,
     gk = o.gk or 1, gkTo = o.gkTo, gkT = o.gkT or 0, mu = o.mu or 0.55, e = o.e or 0.15, plow = o.plow or 0.6, breakK = o.breakK or 0.45,
     hard = o.hard or 14,   -- 法向速度超过这个（格 / 秒）算重砸
+    rotor = o.rotor == true,   -- 直升机旋翼还在转（托着、反扭矩转着）：一碰地桨叶就打碎（下面 sub）
     contact = false, everContact = false, hit = nil, rest = false, restT = 0, slideT = 0,
   }
   return b
@@ -134,9 +135,19 @@ local function sub(b, h, env)
           local keep = (1 - (1 - b.breakK) * math.clamp(steep * 2.5, 0, 1)) * (1 - 0.7 * math.clamp((steep - 0.5) * 2, 0, 1))
           v = vnn + (v - vnn) * keep
           w *= 0.6
+          -- 12-06 夜（用户「直升机坠毁很奇怪」）：砸扁了的机体不再弹（原来弹性照旧 0.12～0.15，转着的机身边角一碰地就把它撬起来，
+          --   一架七吨的直升机能弹回十几米高、翻过来又翻回去，二十几秒都停不下来）
+          b.e = math.min(b.e, 0.03)
         end
       end
     end
+  end
+  if contact and b.rotor then
+    -- 直升机旋翼一碰地：桨叶打碎、主轴卡死——旋翼不再托着（重力回到 1 g）、反扭矩没了（不再越转越快）、不再左右晃；
+    --   桨叶抽地把机身的转动吃掉一大半（原来落地以后反扭矩照旧加、旋翼照旧托着八成五，机身在地上一边打转一边被边角撬起来乱弹）
+    b.rotor = false
+    b.gk, b.gkTo, b.yaw, b.wob = 1, nil, 0, 0
+    w *= 0.35
   end
   if contact then
     -- 推出地面（沿地面法向）、在地上刨着走：切向速度、角速度每秒掉一截

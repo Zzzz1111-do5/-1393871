@@ -159,4 +159,28 @@ do
   check(b.cf.Position.X > 8 and not b.rest, string.format("往下坡（+X）滑了 %.0f 格、还在滑（坡比摩擦角陡，不算停住）", b.cf.Position.X))
 end
 
+print("⑩ 直升机（旋翼还转、尾桨没了）从 100 米掉下来：一碰地旋翼就打碎（不再托着、不再加反扭矩），砸扁了不弹，两三秒停稳")
+do
+  -- 12-06 夜用户「直升机坠毁很奇怪」：原来落地以后旋翼照旧托着八成五、反扭矩照旧加，转着的机身被边角撬起来弹回十几米、二十几秒停不下来
+  local d = AD.get("ah64e")
+  local cs, inert = WP.aircraftShape(d, {})
+  local b = WP.new(CF(0, 280, 0), V3(0, 0, 0), V3(0, 0.1, 0), { corners = cs, inertia = inert, g = G0, vt = 150, kw = 4e-6, kd = 0.004,
+    gk = 0.45, gkTo = 0.85, gkT = 6, yaw = 2, yawMax = 5, wob = 1.0, rotor = true, mu = 0.6, e = 0.08, plow = 0.9 })
+  local maxW, hiAfter, t, tHit = 0, 0, 0, nil
+  for _ = 1, 60 * 30 do
+    WP.step(b, 1 / 60, flat)
+    t = t + 1 / 60
+    maxW = math.max(maxW, b.w.Magnitude)
+    if b.everContact then
+      tHit = tHit or t
+      hiAfter = math.max(hiAfter, b.cf.Position.Y)
+    end
+    if b.rest then break end
+  end
+  check(maxW <= 5.5, string.format("空中打转最快 %.1f 弧度 / 秒（≤ 5）", maxW))
+  check(tHit ~= nil and not b.rotor and b.gk == 1 and b.yaw == 0, "一碰地：旋翼打碎（不托、不转）")
+  check(hiAfter < d.H, string.format("碰地以后机身中心最高 %.1f 格（机高 %.1f：没弹起来）", hiAfter, d.H))
+  check(b.rest and tHit and t - tHit < 4, string.format("碰地以后 %.1f 秒停稳", tHit and (t - tHit) or -1))
+end
+
 print(fails == 0 and "全部通过" or ("不对 " .. fails .. " 处"))
