@@ -726,6 +726,7 @@ add("eo.point", "点跟踪", "Point track")
 add("eo.area", "区域跟踪", "Area track")
 add("eo.noPoint", "区域跟踪", "Area track")
 add("eo.lost", "跟踪丢失", "Track lost")
+add("eo.stabOff", "瞄准具稳定：关", "Sight stabilization off")
 add("eo.noLase", "激光照射器未开启", "Laser designator is off")
 -- 激光照射器（12-04，Fly.lua PD.laserSet 一段、服务器 Air.lua fireStore）。用户 12-04「不要有任何的出戏文字表达」：只写状态，不解释
 add("air.laserOn", "激光照射器 开", "Laser designator on")

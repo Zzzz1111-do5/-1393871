@@ -235,6 +235,19 @@ function WtFlight.init(G)
   local smallC, smallS = ringOf(gui, 26, WHITE, 1.6)
   smallC.Name = "SeekerHead"
   smallC.Visible = false
+  -- 电视 / 红外成像导引头的对地弹、制导炸弹（AGM-65、KD-88……）：战雷平显上是个方框（官方 2021「平显」开发日志：方框 + 点 = 导引头在找，
+  --   方框 + 十字 = 截获了目标；2.47 更新：只有方框 = 截获的是地面上的一点）
+  local tvSq = frame(gui, UDim2.fromOffset(26, 26), UD2(), INK, 1, V2(0.5, 0.5))
+  tvSq.Name = "SeekerTvBox"
+  tvSq.Visible = false
+  local tvSqS = Instance.new("UIStroke")
+  tvSqS.Color, tvSqS.Thickness = WHITE, 1.6
+  tvSqS.Parent = tvSq
+  local tvDot = frame(tvSq, UDim2.fromOffset(3, 3), UDim2.fromScale(0.5, 0.5), WHITE, 0, V2(0.5, 0.5))
+  tvDot.Name = "Dot"
+  local tvH = frame(tvSq, UDim2.new(1, 0, 0, 2), UDim2.fromScale(0.5, 0.5), WHITE, 0, V2(0.5, 0.5))
+  local tvV = frame(tvSq, UDim2.new(0, 2, 1, 0), UDim2.fromScale(0.5, 0.5), WHITE, 0, V2(0.5, 0.5))
+  tvH.Name, tvV.Name = "Cross", "Cross"
   -- 雷达近战模式的扫描区（Radar.lua 的 G.radarAcmZone，机体坐标）：竖扫两条竖线、平显视场 / 可挪一个框、瞄准线 / 头盔一个小圈
   local acmZ = frame(gui, UDim2.fromScale(1, 1), UD2(), INK, 1)
   acmZ.Name = "WtAcmZone"
@@ -880,7 +893,8 @@ function WtFlight.init(G)
       local tg, lasing = nil, false
       if G.flyTgp then tg, lasing = G.flyTgp() end
       local show = false
-      if tg and tg.p and not st.eo and not st.bsight then
+      -- 12-06 夜：吊舱稳定的那一点就是兴趣点（Fly.lua），第三人称照战雷画兴趣点标记（Bombsight.lua：红四角 + 距离 + 跟踪短线）——这里的小菱形不再画
+      if tg and tg.p and not st.eo and not st.bsight and not (G.fly and G.fly.poi) then
         local sp, on = cam:WorldToViewportPoint(tg.p)
         if on and sp.Z > 0 then
           show = true
@@ -959,12 +973,36 @@ function WtFlight.init(G)
       else cur = cur:Lerp(want, math.min(1, dt * 14)) end
       W.seekCur = cur
       local show = (missile or locked) and not ringOff and not blink   -- 制导炸弹：锁上了才有小圈
-      smallC.Position, smallC.Visible = cur, show
+      -- 电视 / 红外成像导引头：方框代替小圈——在找：方框 + 点（白）；截获了车：方框 + 十字（红）；截获的是吊舱稳定的地面点：只有方框（红）
+      local tv = w.guide == "tv"
+      local onPoint = false
+      if tv and not locked and G.flyTgp then
+        local tg0 = G.flyTgp()
+        if tg0 and tg0.p and not tg0.em then
+          local _, _, spT = proj(tg0.p)
+          if spT.Z > 0 then
+            onPoint, cur = true, UDim2.fromOffset(spT.X, spT.Y)
+            W.seekCur = cur
+          end
+        end
+      end
+      if tv then
+        local sqCol = (locked or onPoint) and RED or WHITE
+        tvSq.Position, tvSq.Size, tvSq.Visible = cur, UDim2.fromOffset(d0, d0), show or onPoint
+        tvSqS.Color = sqCol
+        tvDot.BackgroundColor3, tvH.BackgroundColor3, tvV.BackgroundColor3 = sqCol, sqCol, sqCol
+        tvDot.Visible = not locked and not onPoint
+        tvH.Visible, tvV.Visible = locked, locked
+        smallC.Visible = false
+      else
+        tvSq.Visible = false
+        smallC.Position, smallC.Visible = cur, show
+      end
       smallC.Size = UDim2.fromOffset(d0, d0)
       smallS.Color = col
       smallS.Thickness = 1.6
     else
-      bigC.Visible, smallC.Visible = false, false
+      bigC.Visible, smallC.Visible, tvSq.Visible = false, false, false
       W.seekCur = nil
     end
     -- 雷达近战模式的扫描区：按机体坐标的角度投到画面上（离机头 800 格的那个面）；竖扫的上头（+50°）多半在画面外，线照样画（屏幕边上截断）

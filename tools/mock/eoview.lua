@@ -57,11 +57,14 @@ T.tap(R.Enum.KeyCode.P)
 R.run(1)
 st = C.fly
 check(st and st.eo == true, "进了光电视角")
-check(st and math.abs(st.zoom - 4) < 0.01, "一进去就是 4 倍（" .. tostring(st and st.zoom) .. "）")
+-- 12-06 夜照战雷：一进去是这一型光学的最小倍率（倍率范围按机型，C.podZr）；进去不会自己稳定
+local zr = C.podZr()
+check(st and math.abs(st.zoom - zr[1]) < 0.01, string.format("一进去是这型光学的最小倍率（%s，范围 %s～%s）", tostring(st and st.zoom), tostring(zr[1]), tostring(zr[2])))
+check(st and st.tgp == nil, "进去没有自己稳定（吊舱跟着机体走）")
 print(string.format("   视场 %.1f°", cam.FieldOfView))
-check(cam.FieldOfView < 22, "画面真的放大了（视场 " .. string.format("%.1f", cam.FieldOfView) .. "°）")
+check(cam.FieldOfView < 70 / zr[1] + 2, "画面真的放大了（视场 " .. string.format("%.1f", cam.FieldOfView) .. "°）")
 
-print("② Z 一档档")
+print("② Z：在最小、最大倍率之间跳（战雷的变焦键；滚轮连续变）")
 local seq = {}
 for _ = 1, 4 do
   T.tap(R.Enum.KeyCode.Z)
@@ -69,7 +72,7 @@ for _ = 1, 4 do
   table.insert(seq, tostring(st.zoom))
 end
 print("   " .. table.concat(seq, " → "))
-check(table.concat(seq, ",") == "8,16,30,4", "4 → 8 → 16 → 30 → 4 倍")
+check(table.concat(seq, ",") == table.concat({ zr[2], zr[1], zr[2], zr[1] }, ","), "Z：最小 ↔ 最大（" .. table.concat(seq, " → ") .. "）")
 
 print("③ 锁定跟踪坦克")
 local function lookAt(p)
@@ -77,7 +80,7 @@ local function lookAt(p)
   local d = (p - eye).Unit
   st.eoYaw = math.atan2(-d.X, -d.Z)
   st.eoPitch = math.asin(d.Y)
-  st.tgpSlew = true   -- 同挪鼠标：转过去以后瞄准点照新的地方定
+  if st.tgp then st.tgpSlew = true else C.podRelFrom(d) end   -- 同挪鼠标：稳定着挪稳定点；没稳定挪的是相对机头的角度
 end
 local troot = tank and tank.root
 check(troot ~= nil, "前方有一辆敌方坦克")
@@ -100,7 +103,7 @@ if troot then
   check(off < 1.5, "坦克开走、直升机挪动：镜头一直对着它")
   T.tap(R.Enum.KeyCode.Y)
   R.run(0.2)
-  check(st.tgp ~= nil and st.tgp.em == nil, "再按 Y：放开这辆车，回到地面点（AREA）")
+  check(st.tgp == nil, "再按 Y：放开（战雷：跟着车再按瞄准具稳定 = 解除稳定）")
 end
 
 print("④ 地面点（AREA）")
@@ -130,9 +133,11 @@ if not gp then gp = V3(x + 300, G.Map.ground(x + 300, z - 900), z - 900) end
 lookAt(gp)
 R.run(0.3)
 lookAt(gp)
-R.run(0.3)
+R.run(0.1)
+T.tap(R.Enum.KeyCode.Y)   -- 战雷：十字对着空地按瞄准具稳定 → 相对地面稳定在这一点
+R.run(0.2)
 check(st.tgp ~= nil and st.tgp.em == nil and (st.tgp.p - gp).Magnitude < 60,
-  string.format("十字挪到空地：瞄准点定在地上那一点（离它 %.0f 格）", st.tgp and (st.tgp.p - gp).Magnitude or -1))
+  string.format("十字对着空地按 Y：稳定在地上那一点（离它 %.0f 格）", st.tgp and (st.tgp.p - gp).Magnitude or -1))
 local pt0 = st.tgp and st.tgp.p
 st.cf = st.cf + V3(150, 0, 0)
 R.run(1)

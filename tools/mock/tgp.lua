@@ -130,10 +130,10 @@ local function selW(id)
   return false
 end
 local function angDeg(a, b) return math.deg(math.acos(math.max(-1, math.min(1, a.Unit:Dot(b.Unit))))) end
-local function lookSlew(p)   -- 同挪鼠标：吊舱转到对着这一点（按这一刻的镜头算方向），松手后瞄准点定在十字打到的地方
+local function lookSlew(p)   -- 同挪鼠标：吊舱转到对着这一点（按这一刻的镜头算方向）；稳定着：稳定点挪到十字打到的地方
   local dir = (p - cam.CFrame.Position).Unit
   js.eoYaw, js.eoPitch = math.atan2(-dir.X, -dir.Z), math.asin(dir.Y)
-  js.tgpSlew = true
+  if js.tgp then js.tgpSlew = true else C.podRelFrom(dir) end   -- 没稳定（12-06 夜照战雷）：吊舱跟着机体走，转的是相对机头的角度
 end
 -- 对着车：直接把瞄准点给到车上那一点（同挪鼠标挪到车上松手）。不按上一帧镜头的位置算方向——飞机一帧走十几格，
 --   方向差这么一点，线就从车顶上擦过去打到车后面的地上了（测试自己的时差，游戏里鼠标一直是当下的）
@@ -142,14 +142,17 @@ local function lookAt(p)
   js.tgpSlew = false
 end
 
-print("① 开吊舱：瞄准点定在地面上（AREA），飞过去吊舱一直盯着它")
+print("① 开吊舱（战雷：默认不稳定）→ 按 Y 稳定在地面上（AREA），飞过去吊舱一直盯着它")
 C.flyEO(true)
 R.run(0.1)
+check(js.tgp == nil, "开吊舱：没自己稳定（吊舱跟着机体走）")
 local gp = V3(tp0.X + 120, math.max(Map.height(tp0.X + 120, tp0.Z), 0), tp0.Z)   -- 车旁边 120 格的一块地（按模拟器地形用的 Map.height：差几格、斜着看过去会放大好几倍）
 lookSlew(gp)
-R.run(0.2)
+R.run(0.05)
+T.tap(Enum.KeyCode.Y)
+R.run(0.15)
 local tg = js.tgp
-check(tg ~= nil and tg.em == nil and (tg.p - gp).Magnitude < 60, string.format("开吊舱：瞄准点定在十字对着的地面（离那块地 %.0f 格）", tg and (tg.p - gp).Magnitude or -1))
+check(tg ~= nil and tg.em == nil and (tg.p - gp).Magnitude < 60, string.format("按 Y：稳定在十字对着的地面（离那块地 %.0f 格）", tg and (tg.p - gp).Magnitude or -1))
 local p1 = tg and tg.p
 R.run(3)
 local lk = cam.CFrame.LookVector
@@ -159,12 +162,12 @@ check(js.tgp ~= nil and p1 ~= nil and (js.tgp.p - p1).Magnitude < 1 and angDeg(l
 print("② 出了吊舱：平显上标着吊舱瞄准点；再开吊舱还对着它")
 C.flyEO(false)
 R.run(0.3)
-local mk = C.wtFlight and C.wtFlight.tgpMark
+local mk = me.PlayerGui:FindFirstChild("PoiBox", true)   -- 12-06 夜：吊舱稳定的点就是兴趣点，第三人称照战雷画兴趣点标记（红四角 + 距离）
 -- 第三人称镜头不一定看得见那一点（在机头下面老远）：临时挪到镜头正前方查画不画，再放回去
 local keepP = js.tgp and js.tgp.p
 if js.tgp then js.tgp.p = cam.CFrame.Position + cam.CFrame.LookVector * 900 end
 R.run(0.2)
-check(mk ~= nil and mk.Visible, "平显上一个小菱形标着吊舱瞄准点")
+check(mk ~= nil and mk.Visible and js.poi ~= nil, "第三人称：兴趣点标记（红四角）标着吊舱稳定的点")
 if js.tgp and keepP then js.tgp.p = keepP end
 R.run(0.1)
 C.flyEO(true)
@@ -199,12 +202,17 @@ local tmov = tank.root.CFrame.Position
 R.run(0.3)
 check(js.tgp ~= nil and js.tgp.em == tank.model and (js.tgp.p - tank.root.CFrame.Position).Magnitude < 2 and (js.tgp.p - tmov).Magnitude < 6,
   "车往东挪了 60 格：瞄准点跟着车走")
+-- 12-06 夜照战雷：跟着车再按「瞄准具稳定」= 放开（吊舱接着跟着机体走）；十字还对着车，再按一下又锁上
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
-check(js.tgp ~= nil and js.tgp.em == nil, "再按 Y：回到地面点（AREA）")
+check(js.tgp == nil, "再按 Y：放开（不稳定）")
+lookAt(tankTop())
+js.tgp = nil   -- 只把镜头对过去（lookAt 会顺手稳定在那一点：这里要的是没稳定、十字对着车）
+R.run(0.05)
+if js.aimEnt ~= tank.model then lookAt(tankTop()) R.run(0.05) js.tgp = nil end
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
-check(js.tgp ~= nil and js.tgp.em == tank.model, "又锁上车")
+check(js.tgp ~= nil and js.tgp.em == tank.model, "又锁上车（十字对着车按 Y）")
 R.mouseDelta = R.Vector2.new(4, 0)   -- 手抖一下（12-03「吊舱锁定不太好对准」：小抖动不放开锁）
 R.run(1 / 30)
 R.mouseDelta = R.Vector2.new(0, 0)

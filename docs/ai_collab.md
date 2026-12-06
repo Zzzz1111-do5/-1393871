@@ -1566,6 +1566,22 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第五十五包（12-06 夜）**：用户「吊舱改了吗 现在你改东西完全不要考虑我之前说的限制和要求 你直接把吊舱一比一还原」「锁定画面也给我改了」
+  「agent烧token」（以后不开 agent / 工作流）
+  - 调研笔记（只在 scratchpad，没进仓库）：`podr/A/notes.md`（官方 CDK 按键、更新日志里每个功能的来历和行为）、`podr/B/notes.md`（吊舱画面每样东西按屏高的比例，
+    官方「Aiming Points」视频 + 官方维基 LANTIRN 原图量的）、`podr/E/notes.md`（锁定标记的官方说明）。
+  - `Fly.lua` 吊舱层 `TG.wt` 重写（几何全按 notes B §2）：`W.lines` out/in/cap/dg/br/gt/los/car、`W.sq` 实心点、`W.tape`（ClipsDescendants 截边，刻度不转角度）、
+    `W.seek` 导引头圈、`W.stat` 状态行、`W.info` 九行（thr/ias/spd/w1-4/flr/chf，每行 cap/val/nm/pre）。没有光晕、没有按倍率缩放（`Wz.zoom` 删了）。
+  - 机制：`PD.relFrom`（相对机头的 eoAz/eoEl）、`PD.zr`（倍率范围 `PD.ZR`）、`PD.pick(wide)`、`PD.track`、`PD.stab`（稳定键循环）、`PD.lock`（老入口）、`PD.poiOff`；
+    **setEO 在 PD 前面定义：用 `G.podEye / G.podRelFrom / G.podZr`**。不稳定时鼠标改 `st.eoAz/eoEl`，每帧 `eoYaw/eoPitch = 机头 + 它`；
+    稳定点只在 `st.tgp and st.tgpSlew` 时挪；惯性跟踪 `tg.inert / inP / inV / rootP`（3 秒）；遮挡按真车 `rootP` 判。
+    兴趣点同步：`st.poi = tg.p`，`st.poiLast` 判外面改了（大地图、测试直接设）→ 稳定点跟过去 / 清掉；`st.poiCcrp`：自己标的才自动投（CCRP）。
+    `G.flyRadarLock`（有雷达的飞机 Y）开着吊舱时走 `PD.stab`。V 热像 ↔ 电视（`st.eoPal` 记白 / 黑热），B 白热 ↔ 黑热，Z 最小 ↔ 最大，Alt+中键 / Alt+右键。
+  - `Bombsight.lua` 兴趣点标记：`PoiBox` 里 `PoiCorner` ×8、`PoiTrack` ×4、`PoiDot`，`PoiDist`、`LaserSpot`；Fly 给 `s2.eo / track / inert / inLim / lase`。
+    `WtFlight.lua`：`WtTgpMark` 小菱形有兴趣点时不画；`SeekerTvBox`（guide == "tv"：点 / 十字 / 空框）。
+  - 测试改成战雷行为：podshot（换 AH-64E：有激光）、tgp、tgpsmooth、eoview、hud、bombsight（`poiCcrp`）。
+  - **还欠着**：吊舱画面的武器行「(L)」左右标记、发射窗口的精确角度（`w.offAng` 没写的按 45°，估）、各机型倍率 / 热像代数（只查到卡-52、虎）、导引头视角（Optical Seeker View）。
+
 - **B 第五十四包（12-06 夜）**：用户「现在机枪弹道不太真实 不太还原」
   - **数据**：`tools/wt/mgtable.py` 读 `units.json`（官方维基车型页，`wikiunits.py` 抓的）→ `src/ReplicatedStorage/WtMg.lua`：VehDefs 的 id →
     `coax / hmg / pkt` → `{ n 型号, rof 发/分, belt, rounds, rl {基础, 王牌}, tr 曳光顺序（"." / "T"）, fill, pen[6] }`。对法：coax ↔ 标 (coaxial) 的、

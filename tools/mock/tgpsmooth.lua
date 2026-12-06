@@ -103,7 +103,12 @@ T.check(C.views[model].farPut == false, "远处锁定载具逐帧摆放")
 local last = C.views[model].cf.Position
 T.tap(Enum.KeyCode.Y)
 R.run(0.1)
-T.check(st.tgp and not st.tgp.em and (st.tgp.p - last).Magnitude < 0.1, "解锁后停在最后看到的位置")
+-- 12-06 夜照战雷：跟着车再按「瞄准具稳定」= 解除稳定（不是改成地面点）；视线停在原来的方向（接着跟着机体走）
+do
+  local cp = camera.CFrame.Position
+  local ang = math.deg(math.acos(math.max(-1, math.min(1, camera.CFrame.LookVector:Dot((last - cp).Unit)))))
+  T.check(st.tgp == nil and ang < 1.5, string.format("跟着车按 Y：解除稳定，视线停在最后看到的方向（偏 %.2f°）", ang))
+end
 -- Acquire the vehicle from its visible pose while its server root is ahead.
 root.CFrame = root.CFrame + V(15, 0, 0)
 st.tgp = { p = C.views[model].cf.Position, maskT = 0 }
@@ -111,9 +116,16 @@ R.run(1 / 60)
 T.tap(Enum.KeyCode.Y)
 R.run(1 / 60)
 T.check(st.tgp and st.tgp.em == model, "重新锁定屏幕上显示的载具")
+-- 战雷的修正模式：跟着车时小幅挪鼠标只修正瞄准点、不丢跟踪；挪出车在画面里那一圈才改成稳定在地面点
 R.mouseDelta = R.Vector2.new(10, 0)
 R.run(1 / 60)
-T.check(st.tgp == nil or st.tgp.em == nil, "鼠标移开立即交还手动操控")
+R.mouseDelta = R.Vector2.new(0, 0)
+T.check(st.tgp ~= nil and st.tgp.em == model, "小幅挪鼠标（10 像素）：还跟着车（修正）")
+R.mouseDelta = R.Vector2.new(400, 0)
+R.run(1 / 60)
+R.mouseDelta = R.Vector2.new(0, 0)
+R.run(1 / 60)
+T.check(st.tgp == nil or st.tgp.em == nil, "挪出这辆车（400 像素）：改成稳定在地面点")
 st.tgp = { p = root.CFrame.Position, em = model, id = tank.id, maskT = 0 }
 R.run(0.1)
 last = C.views[model].cf.Position
