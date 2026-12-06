@@ -3909,7 +3909,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 02:15 5036b95"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 02:32 a919323"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -45676,6 +45676,7 @@ function WP.new(cf, v, w, o)
     kw = o.kw or 0, kd = o.kd or 0, roll = o.roll or 0, yaw = o.yaw or 0, yawMax = o.yawMax, wob = o.wob or 0,
     gk = o.gk or 1, gkTo = o.gkTo, gkT = o.gkT or 0, mu = o.mu or 0.55, e = o.e or 0.15, plow = o.plow or 0.6, breakK = o.breakK or 0.45,
     hard = o.hard or 14,   -- 法向速度超过这个（格 / 秒）算重砸
+    rotor = o.rotor == true,   -- 直升机旋翼还在转（托着、反扭矩转着）：一碰地桨叶就打碎（下面 sub）
     contact = false, everContact = false, hit = nil, rest = false, restT = 0, slideT = 0,
   }
   return b
@@ -45768,9 +45769,19 @@ local function sub(b, h, env)
           local keep = (1 - (1 - b.breakK) * math.clamp(steep * 2.5, 0, 1)) * (1 - 0.7 * math.clamp((steep - 0.5) * 2, 0, 1))
           v = vnn + (v - vnn) * keep
           w *= 0.6
+          -- 12-06 夜（用户「直升机坠毁很奇怪」）：砸扁了的机体不再弹（原来弹性照旧 0.12～0.15，转着的机身边角一碰地就把它撬起来，
+          --   一架七吨的直升机能弹回十几米高、翻过来又翻回去，二十几秒都停不下来）
+          b.e = math.min(b.e, 0.03)
         end
       end
     end
+  end
+  if contact and b.rotor then
+    -- 直升机旋翼一碰地：桨叶打碎、主轴卡死——旋翼不再托着（重力回到 1 g）、反扭矩没了（不再越转越快）、不再左右晃；
+    --   桨叶抽地把机身的转动吃掉一大半（原来落地以后反扭矩照旧加、旋翼照旧托着八成五，机身在地上一边打转一边被边角撬起来乱弹）
+    b.rotor = false
+    b.gk, b.gkTo, b.yaw, b.wob = 1, nil, 0, 0
+    w *= 0.35
   end
   if contact then
     -- 推出地面（沿地面法向）、在地上刨着走：切向速度、角速度每秒掉一截
@@ -88042,15 +88053,22 @@ function Fly.init(G)
     local sp = vel.Magnitude
     local w0 = rndAxis() * rnd(0.05, 0.2)
     if heli then
-      if why == "blast" or why == "wing" or why == "crash" or (M and M.bladesGone) then   -- 桨叶没了 / 砸地了：没有升力，翻着往下掉
+      if why == "crash" then
+        -- 自己撞地（12-06 夜用户「直升机坠毁很奇怪」）：原来同空中炸开一样随便挑个方向翻滚（每秒 0.8～1.8 弧度）——贴着地撞上去的
+        --   一下子满天乱翻。现在接着撞的那一刻的速度、姿态往前冲，旋翼一碰地打碎（WreckPhys：托力、反扭矩没了），往前栽、侧翻，靠地面冲量翻过去
+        o.vt, o.kw, o.kd = 190, 2e-6, 0.002
+        w0 = rndAxis() * rnd(0.05, 0.25)
+      elseif why == "blast" or why == "wing" or (M and M.bladesGone) then   -- 桨叶没了：没有升力，翻着往下掉
         o.vt, o.kw, o.kd = 190, 2e-6, 0.002
         w0 = rndAxis() * rnd(0.8, 1.8)
-      else   -- 旋翼还在转、尾桨没了：反扭矩越转越快（到每秒 9 弧度）、旋翼还托着一点（六秒里慢慢托不住）、左右晃
+      else   -- 旋翼还在转、尾桨没了：反扭矩越转越快、旋翼还托着一点（六秒里慢慢托不住）、左右晃；一碰地旋翼打碎（WreckPhys rotor）
+        --   12-06 夜：转速上限每秒 9 → 5 弧度（快一圈多 / 秒是陀螺，掉尾桨的直升机大约一两秒一圈）、角加速度 3.2 → 2
         o.vt, o.kw, o.kd = 150, 4e-6, 0.004
         o.gk, o.gkTo, o.gkT = 0.45, 0.85, 6
-        o.yaw, o.yawMax, o.wob = ((rng() < 0.5) and -1 or 1) * 3.2, 9, 1.4
+        o.yaw, o.yawMax, o.wob = ((rng() < 0.5) and -1 or 1) * 2, 5, 1.0
+        o.rotor = true
       end
-      o.mu, o.e, o.plow = 0.6, 0.12, 0.9
+      o.mu, o.e, o.plow = 0.6, 0.08, 0.9
     else
       local cl0 = 0.9 * GR / math.max(sp, 300) ^ 2   -- 被打掉那一刻的速度上，升力差不多托得住九成
       if why == "blast" then
@@ -88169,6 +88187,16 @@ function Fly.init(G)
     end
     G.wreckPhys.step(B, dt, G.wreckEnv)
     v.cf = B.cf
+    -- 直升机残骸一碰地：转着的桨叶抽到地上打碎、甩出去（同空中炸开那一套 WtAir G.airBreakApart），桨盘没了、不再转
+    --   （12-06 夜用户「直升机坠毁很奇怪」：原来躺在地上滑的时候旋翼还照转，WreckPhys 里旋翼也还托着、还在加反扭矩）
+    if W.heli and B.everContact and not W.rotorBroke then
+      W.rotorBroke = true
+      W.vel = B.v
+      if G.airBreakApart and v.M and not v.M.bladesGone then
+        local ok, err = pcall(G.airBreakApart, v, W)
+        if not ok then warn("[直升机桨叶打碎] " .. tostring(err)) end
+      end
+    end
     local lk = B.cf.LookVector
     W.yaw = math.atan2(-lk.X, -lk.Z)
     -- 撞毁：第一下重砸（法向速度大），或者高速擦地（肚皮贴着地滑也碎了）——照坦克殉爆炸，只炸一次；残骸接着滑、翻。
@@ -88231,7 +88259,7 @@ function Fly.init(G)
       local ok = pcall(function()
         wreckMove(v, dt)
         local d = v.def
-        if d.rotor and v.c and not (v.wreck and v.wreck.down) then   -- 主旋翼还在转（尾桨没了）
+        if d.rotor and v.c and not (v.wreck and (v.wreck.down or v.wreck.rotorBroke)) then   -- 主旋翼还在转（尾桨没了；碰地以后桨叶打碎、不转）
           v.spin1 = ((v.spin1 or 0) + 0.7 * d.rotor.rpm / 60 * math.pi * 2 * 0.3 * dt) % (math.pi * 2)
           v.c.spin1 = v.spin1
         end
