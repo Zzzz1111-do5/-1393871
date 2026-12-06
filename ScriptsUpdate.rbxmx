@@ -4816,7 +4816,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 18:08 4100077"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 19:10 3473197"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -54544,6 +54544,12 @@ function Air.init(G)
         lost = true
       else
         local fuse = 8 + ((t and not t.decoy and t.root) and math.min(14, t.root.Size.Magnitude * 0.18) or 0)
+        -- 12-06（用户「一旦我直升机导弹命中一次目标后再命中就不显示了」）：对地导弹（地狱火、旋风、攻击、红箭……）打地面目标 / 地面的点是碰炸——
+        --   撞上车由 Ents.lua 的射线交给 G.wtShellHit 按穿深判（破甲射流、击穿 / 未击穿、X 光，每一发都有命中提示），撞地就地爆炸。
+        --   原来一律近炸：离车中心四五米就在半空炸了，走的是近炸那条路（只算冲击波、破片，破甲战斗部的穿深没用上）——
+        --   重坦克第一发炸坏履带、观瞄，后面几发什么新东西都没炸坏，就连「命中」都不报。打飞机、诱饵弹、来袭弹药照旧近炸
+        local contact = w.kind == "agm" and not (t and (t.air or t.decoy or t.shot))
+        if contact then fuse = -1 end
         -- 这一步里离目标最近是多远（导弹、目标都在动）：导弹一步四五十格，只看步头会从近炸圈里穿过去
         local dvR = dir * spd - tgtVel(t)
         local relM = s.pos - tp
@@ -88272,11 +88278,9 @@ function DuneTiles.init(G)
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
   --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  -- 12-06（用户「指的是交战区内外地图颜色」）：「交战区沙色」只调里面的体素，外面固定（同 HoggarFar.lua sandFar）
   local function sandFar()
-    local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
-    local r0, g0, b0 = toneK(-0.2)
-    return Color3.new(math.clamp(SANDC0.R * FAR_K[1] * r1 / r0, 0, 1), math.clamp(SANDC0.G * FAR_K[2] * g1 / g0, 0, 1), math.clamp(SANDC0.B * FAR_K[3] * b1 / b0, 0, 1))
+    return Color3.new(math.clamp(SANDC0.R * FAR_K[1], 0, 1), math.clamp(SANDC0.G * FAR_K[2], 0, 1), math.clamp(SANDC0.B * FAR_K[3], 0, 1))
   end
   local sandS = nil
   local function HT() return Map.HT end
@@ -91552,7 +91556,10 @@ function Fly.init(G)
     local beam = LZ.mode == "beam"
     local auto = beam or not G.autoLaserOff
     local marked, turnedOn = false, false
-    if auto and not st.tgp and not (st.lock and st.lock.em) then marked = PD.mark() end
+    -- 12-06（用户「激光制导没法跟着准心飞」）：导弹不再在发射那一下把瞄准点钉死在准心当时对着的地方——没开吊舱稳定、没按 Y 锁车时，
+    --   照射器一直跟着准心走（PD.spot 的最后一档：准心打到的地面 / 车），挪准心导弹跟着拐（导引头视场 ±30° 以内）。
+    --   激光炸弹照旧钉住（投完要拉起、转弯，准心早就不在目标上了）
+    if auto and LZ.bomb and not st.tgp and not (st.lock and st.lock.em) then marked = PD.mark() end
     if auto and not st.laserOn then
       PD.laserSet(true, true, true)
       turnedOn = true
@@ -93797,7 +93804,8 @@ function Fly.init(G)
     aimParams.FilterDescendantsInstances = ex
     local adir = lookDir()
     local o = (d.kind == "jet" and not st.eo) and pos or cam.CFrame.Position
-    local far = (st.eo or st.uav) and 24000 or 9000   -- 光电吊舱、前视光电看得远（八公里多）
+    -- 光电吊舱、前视光电看得远（八公里多）；挂着激光弹 / 自己的激光弹在飞（12-06：照射点跟着准心）也打这么远——地狱火打八公里，九千格（三公里多）外准心打不到地、照不上
+    local far = (st.eo or st.uav or PD.hasLaser()) and 24000 or 9000
     local res = G.rayFar(o + adir * (d.L * 0.6), adir * far, aimParams)   -- 光电吊舱看八公里外：远处没加载的地形按高度算（Stream.lua）
     st.aimPt = res and res.Position or (o + adir * far)
     st.aimHit = res ~= nil
@@ -103421,12 +103429,11 @@ function HoggarFar.init(G)
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
   --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
   local function sandS() return tonumber(G.sandToneS) or -0.2 end
+  -- 12-06（用户截图「颜色不一样」「指的是交战区内外地图颜色」）：「交战区沙色」只调交战区里面（体素），外面不再按同样的比例跟着变——
+  --   原来两边一起变，拖滑条永远对不齐；现在拖它就是在把里面往外面对。外面固定照默认（−20）时的 FAR_K
   local function sandFar(c)
-    local r1, g1, b1 = toneK(sandS())
-    local r0, g0, b0 = toneK(-0.2)
-    return { math.clamp(c[1] * FAR_K[1] * r1 / r0, 0, 1), math.clamp(c[2] * FAR_K[2] * g1 / g0, 0, 1), math.clamp(c[3] * FAR_K[3] * b1 / b0, 0, 1) }
+    return { math.clamp(c[1] * FAR_K[1], 0, 1), math.clamp(c[2] * FAR_K[2], 0, 1), math.clamp(c[3] * FAR_K[3], 0, 1) }
   end
   local function say(msg)
     if st.errs > 3 then return end
@@ -127374,7 +127381,7 @@ function Settings.init(G)
   --   服务器开服、换图时会重设地形颜色（复制过来把本机改的盖掉）：两秒看一次，不一样就再设一遍
   local function sandTone()
     local s = (tonumber(P.sand) or 0) / 100
-    G.sandToneS = s   -- 远处地形（HoggarFar.lua sandFar）按它跟一半
+    G.sandToneS = s   -- 12-06 起远处地形（HoggarFar / DuneTiles 的 sandFar）不跟：这一条只调交战区里面，拖它把里面往外面对
     local Map = G.Map
     if not Map then
       local okM, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)
@@ -148955,11 +148962,7 @@ function WtFlight.init(G)
     ol(frame(HG.rkt, UD2(1, 0, 0, 1.8), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "Bottom"
     ol(frame(HG.rkt, UD2(0, 1.6, 1, 0), UD2(0.5, -2.4, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "StemL"
     ol(frame(HG.rkt, UD2(0, 1.6, 1, 0), UD2(0.5, 2.4, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "StemR"
-    for _, c in ipairs({ { -7, 0.25, 45 }, { 7, 0.25, -45 }, { -7, 0.75, -45 }, { 7, 0.75, 45 } }) do
-      local f = ol(frame(HG.rkt, UDim2.fromOffset(5, 1.6), UD2(0.5, c[1], c[2], 0), HUD, 0, V2(0.5, 0.5)))
-      f.Rotation = c[3]
-      f.Name = "Whisker"
-    end
+    -- 12-06（用户「火箭弹ui太复杂」）：上下四道往外伸的小斜线去掉，只留工字本身
   end
   HG.rktTxt = label(gui, UDim2.fromOffset(70, 15), UD2(), 13, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
   HG.rktTxt.Name = "HeliRktRange"
@@ -149215,6 +149218,10 @@ function WtFlight.init(G)
       HG.aim.Visible = info.maim ~= nil
       -- 机炮准星：画在弹着点上（Fly.lua 的 info.gun）
       local g = info.gun
+      -- 12-06（用户「火箭弹ui太复杂」）：选着火箭弹时机炮准星收起来——画面中间只剩火箭准星（工字）、鼠标环、W 形符号，
+      --   原来三样准星叠在一起（工字、机炮方框、鼠标环）分不清该看哪个；机炮照样能打（左键），换回机炮准星就回来
+      local rktSel = info.w and info.w.kind == "rkt" and info.rkt ~= nil
+      if rktSel then g = nil end
       if g and g.p then
         local hk = clamp(info.hk or 0, 0, 1)   -- 打中东西：放大一下、变红
         local col = HUD
