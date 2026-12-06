@@ -3905,7 +3905,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 01:56 8bcad70"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 02:15 5036b95"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -44987,6 +44987,38 @@ do
   end
 end
 
+-- 开炮的后坐（12-06 夜用户「为什么步战车开机炮后坐力那么大」「给所有载具在所有环节的所有动作都还原物理引擎」）：
+--   原来按「大炮 / 小炮」两档写死（坦克、自行火炮一档；别的一档），车里每打一发都按 120 毫米主炮那么震——步战车机炮一分钟两百发就一直猛晃。
+--   现在按真的后坐冲量算：冲量 ≈ 弹丸动量 + 火药燃气动量（千牛·秒；公开的弹重、装药、初速估的，都标了估），行程 = 炮管往后坐多少（米）。
+--   车被推多少看「冲量 ÷ 车重」，跟 M1A2 打 120 毫米（28 千牛·秒 ÷ 64.6 吨）比：一样就是 1，步战车的 25 毫米只有 0.03
+--   估：120 / 125 毫米滑膛炮 ≈ 28～30（尾翼稳定脱壳穿甲弹连弹托 8～9 公斤 × 1600～1750 米 / 秒 + 装药 8～10 公斤的燃气），行程 0.34 米（M256 / 2A46 后坐长约 0.3～0.34 米）；
+--   105 毫米 ≈ 19、行程 0.3；100 毫米 D-10T ≈ 23、0.5（后坐长 570 毫米）；85 毫米 ≈ 13；BMP-3 的 100 毫米低膛压炮 ≈ 6；BMP-1 的 73 毫米 ≈ 2；
+--   30 毫米 ≈ 0.55（0.39 公斤 × 960 + 0.12 公斤燃气）、25 毫米 ≈ 0.35、35 毫米 ≈ 1.15、40 毫米 ≈ 1.2、20 毫米 ≈ 0.2；行程 2～6 厘米；
+--   14.5 毫米 ≈ 0.1、12.7 毫米 ≈ 0.06、7.62 毫米 ≈ 0.02
+local RECOIL = {
+  { "^gun152k70", 36, 0.4 }, { "^gun125", 30, 0.34 }, { "^gun120", 28, 0.34 }, { "^gun105", 19, 0.3 }, { "^gun100d", 23, 0.5 }, { "^gun100s", 23, 0.5 },
+  { "^gun100$", 6, 0.3 }, { "^gun152$", 18, 0.4 }, { "^gun85", 13, 0.45 }, { "^gun73", 2, 0.2 },
+  { "^bofors40", 1.2, 0.06 }, { "^ac35", 1.15, 0.05 }, { "^ac30", 0.55, 0.04 }, { "^ac2a42", 0.55, 0.04 }, { "^zpt99", 0.55, 0.04 }, { "^ac25", 0.35, 0.035 },
+  { "^m242", 0.35, 0.035 }, { "^rh202", 0.2, 0.025 }, { "^vulcan", 0.2, 0.02 }, { "^kpvt", 0.1, 0.02 },
+}
+local RECOIL_REF = 28 / 64.6   -- M1A2 打 120 毫米：冲量 ÷ 车重
+function VehDefs.recoilOf(wid)
+  local w = VehDefs.W[wid or ""]
+  for _, r in ipairs(RECOIL) do
+    if string.find(wid or "", r[1]) then return r[2], r[3] end
+  end
+  if not w then return 0, 0 end
+  if w.kind == "gun" then return ((w.snd == "mg127") and 0.06 or 0.02), 0.01 end
+  if w.kind == "shell" and (w.rate or 1) < 0.5 then return 0.5, 0.04 end   -- 没登记的机关炮（估）
+  if w.kind == "shell" then return (w.dmg or 0) >= 300 and 25 or 10, 0.3 end   -- 没登记的炮（估）
+  return 0, 0
+end
+-- 这一发把这辆车推多少（跟 M1A2 打 120 毫米比，1 = 一样）
+function VehDefs.recoilRel(d, wid)
+  local I = VehDefs.recoilOf(wid)
+  return (I / math.max((d and d.mass) or 30, 1)) / RECOIL_REF
+end
+
 return VehDefs
 ]]></ProtectedString>
       </Properties>
@@ -55354,7 +55386,7 @@ function Armor.init(G)
         G.launch({ kind = "shell", pos = mz.Position, vel = gdir * w.speed, grav = true, gscale = w.drop / 0.55, w = w, src = S, ignore = { e.model, P.char },
           life = 60 })   -- 用户 11-26「炮弹飞久了会消失」：飞到落地 / 打中 / 出地图才收（Ents.lua），60 秒保底
       end
-      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
+      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi, w = wid })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
     elseif w.kind == "gun" then
       S.own = true   -- 他自己的客户端已经本地画了、响了（Weapons.lua botShot 给这一发带上 by）
       -- 真弹道（12-02 晚，Weapons.lua G.mgShot）：散布是他客户端随的（曳光照它画好了），这里限一下大小
@@ -79525,6 +79557,7 @@ function ArmorFx.init(G)
   G.fxExtra.essPuff = function(e)
     local p = e.p
     if typeof(p) ~= "Vector3" then return end
+    if G.smokeAddC then G.smokeAddC(p, 9, 30) end   -- 挡视线（同服务器 ESS：半径 9、30 秒）：远处车辆那一层按它藏（FarSee）
     VLe = VLe or G.vfx
     if not VLe then return end
     if not essDef then
@@ -86016,24 +86049,33 @@ function Drive.init(G)
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
+    -- 12-06 夜（用户「为什么步战车开机炮后坐力那么大」）：车被推多少、镜头晃多少都按真的后坐冲量 ÷ 车重算（VehDefs.recoilRel：
+    --   M1A2 打 120 毫米 = 1；步战车的 25 / 30 毫米只有 0.03～0.07，整车几乎不动；BMP-3 的 100 毫米 0.7；M551 打 152 毫米 2.7）
+    local rel = VD.recoilRel(st.d, wid)
     if (w.kind == "shell" or w.kind == "arty") and autoGun then
-      if G.vehRecoil then G.vehRecoil(st.id, bi) end   -- 炮管往后一缩（模型上的，不动镜头；双联炮是打的那一门）
+      if G.vehRecoil then G.vehRecoil(st.id, bi, wid) end   -- 炮管往后一缩（模型上的，不动镜头；双联炮是打的那一门）
+      local S = st.sus   -- 车身照冲量推一下（很小：连发时只是轻轻地抖）
+      if S then
+        local rr = math.rad(st.ty or 0)
+        S.vp = (S.vp or 0) + rel * 0.95 * math.cos(rr)
+        S.vr = (S.vr or 0) + rel * 0.75 * math.sin(rr)
+      end
       st.fireT = t
     elseif w.kind == "shell" or w.kind == "arty" then
-      if G.vehRecoil then G.vehRecoil(st.id) end
-      if G.shake then G.shake((w.dmg > 300) and 0.35 or 0.06) end
+      if G.vehRecoil then G.vehRecoil(st.id, nil, wid) end
+      if G.shake then G.shake(0.35 * math.clamp(rel, 0.05, 1.3)) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
-      --   炮越大晃得越厉害（120 毫米约 2～3°，小炮只抖一下），悬挂弹簧再把它晃回来
+      --   按冲量 ÷ 车重（rel）：120 毫米打在 60 吨的坦克上约 2～3°，轻车打大炮晃得更厉害，悬挂弹簧再把它晃回来
       local S = st.sus
       if S then
-        local big = math.clamp((w.dmg or 0) / 600, 0.12, 1.1)
+        local big = math.clamp(rel, 0.05, 1.6)
         local rel = math.rad(st.ty or 0)   -- 炮塔相对车体：正的往右
         S.vp = (S.vp or 0) + big * 0.95 * math.cos(rel)
         S.vr = (S.vr or 0) + big * 0.75 * math.sin(rel)
         if not st.airS then st.speed = (st.speed or 0) - big * 1.1 * math.cos(rel) end   -- 往后一顿（很小）
       end
       -- 镜头跟着后坐一下（追尾镜头往后上方一顿；瞄准镜里往上一跳再晃回来）、镜里一阵炮口烟（VehHud 按 hazeT 画）
-      st.kickA, st.kickT = (w.dmg > 300) and 1 or 0.35, 0
+      st.kickA, st.kickT = math.clamp(rel, 0.08, 1.2), 0
       st.kick = st.kickA * 0.3
       st.fireT = t
       st.hazeT = t   -- 炮口烟、开炮那一糊只给单发的炮（用户 11-29「开镜打机炮会闪白色圈」：机炮每发都涌一圈烟，一闪一闪）
@@ -86603,6 +86645,7 @@ function Drive.init(G)
         info.markPt = st.aimPt
       end
       info.fov1 = ZOOMS[1]   -- 这一档光电通道最低倍率的视场：战雷的分划按「当前倍率 ÷ 最低倍率」放大（GunSight drawWt）
+      do local wsel = VD.W[st.d.weapons[st.wi] or ""] info.sam = wsel ~= nil and wsel.kind == "sam" end   -- 选着防空导弹：镜里正中那个细圈是导引头（GunSight）
       GS.step(st, info)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
@@ -87043,7 +87086,8 @@ function FarBoom.init(G)
     local ev = F.mark(p, 4)
     if ev then
       F.stat.hits += 1
-      if ready() then sparkHit(ev, p, n, s) end
+      -- 12-06 夜（用户「爆炸的火花是一个动图 非常诡异」）：不再在界面层画那一下白闪 + 一把扁平的亮条（界面层的零件不发光、不晕开，
+      --   看着是贴上去的动图）；远处中弹的火花照真的粒子喷（Fx.lua）
     end
     return ev
   end
@@ -87527,7 +87571,13 @@ function FarSee.init(G)
   local me = Players.LocalPlayer
   local V = Vector3.new
   local RGB = Color3.fromRGB
-  local NEAR_ZOOM, NEAR_ANY, MAXN, MAXP = 1100, 2400, 30, 48
+  -- 12-06 夜（用户「为什么开镜能看穿障碍物后的载具」）：替身画在所有东西上面（界面层没法按深度被山、楼、树挡住半截），所以——
+  --   · 只在真车确实可能被引擎剔掉的距离才用：放大了 2200 格（约 790 米）以外、不放大 4000 格以外（原来 1100 / 2400：坦克镜里
+  --     四百米外的车就全换成了替身，躲在土坡、矮墙后面露个炮塔，整辆车照样画在坡上）
+  --   · 整辆车都露着才画（车身六个点：中间、顶、前、后、左、右，每一条视线都没被挡）；挡住一点就不画，交给真车（引擎按深度画，露多少看多少）
+  --   · 挡的东西：地形、楼、树、远处楼的简化替身（FarLod，原来排除在外——远处的楼挡不住）、没加载的远山（G.terrainBlocks）、烟幕（G.smokeBlocksC）
+  --   · 0.2 秒查一次（原来 0.3 秒：车开到墙后面还露 0.3 秒）
+  local NEAR_ZOOM, NEAR_ANY, MAXN, MAXP = 2200, 4000, 30, 48
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "FarSee"
@@ -87651,7 +87701,7 @@ function FarSee.init(G)
     local ex = {}
     if G.viewFolder then ex[#ex + 1] = G.viewFolder end
     if me.Character then ex[#ex + 1] = me.Character end
-    for _, n in ipairs({ "ClientFx", "Marks", "Ents", "OwnAir", "FarLod" }) do
+    for _, n in ipairs({ "ClientFx", "Marks", "Ents", "OwnAir" }) do   -- FarLod（远处楼的简化替身）不排除：它也挡视线
       local f = workspace:FindFirstChild(n)
       if f then ex[#ex + 1] = f end
     end
@@ -87667,6 +87717,24 @@ function FarSee.init(G)
       elseif (v.p - p).Magnitude < v.R then return true end
     end
     return false
+  end
+  -- 整辆车都露着没有：车身六个点（中间、顶、前、后、左、右）到镜头的视线都没被地形、楼、树、远山、烟挡住
+  local function fullyClear(v, piv, camPos)
+    local d = v.def or {}
+    local H, L, W = d.H or 4, d.L or 12, d.W or 6
+    local cf = (typeof(v.cf) == "CFrame") and v.cf or CFrame.new(piv)
+    local pts = {
+      piv, cf * V(0, H * 0.45, 0),
+      cf * V(0, 0, -L * 0.42), cf * V(0, 0, L * 0.42),
+      cf * V(-W * 0.42, 0, 0), cf * V(W * 0.42, 0, 0),
+    }
+    for _, p in ipairs(pts) do
+      local ok, clear = pcall(segClear, camPos, p)
+      if not (ok and clear) then return false end
+      if G.terrainBlocks and G.terrainBlocks(camPos, p) then return false end
+    end
+    if G.smokeBlocksC and G.smokeBlocksC(camPos, piv) then return false end
+    return true
   end
   local exT, sunT = 0, 0
   local function step(dt)
@@ -87728,11 +87796,8 @@ function FarSee.init(G)
         keep[v] = true
         P.losT -= dt
         if P.losT <= 0 then
-          P.losT = 0.3 + (i % 5) * 0.03
-          local top = piv + V(0, (v.def and v.def.H or 4) * 0.6, 0)
-          local okA, a = pcall(segClear, camPos, piv)
-          local okB, b = pcall(segClear, camPos, top)
-          P.losOk = (okA and a) or (okB and b) or false
+          P.losT = 0.2 + (i % 5) * 0.02
+          P.losOk = fullyClear(v, piv, camPos)
         end
         if P.losOk and not (#veils > 0 and veiled(piv, os.clock())) then
           paint(P, mode)
@@ -97521,7 +97586,7 @@ function Fx.init(G)
       elseif f ~= "msl" then
         G.playSound("lmg", M)
       end
-      if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g) end
+      if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
       return
     end
     local k, brake = gunInfo(e)
@@ -97580,7 +97645,7 @@ function Fx.init(G)
     end
     -- L11 声音（tankGunSnd）：炸裂 + 本体 + 低频冲击 + 回声，远了换成一记闷响；自己在车里 / 炮长镜里是车内的；车体后坐、离得近震屏
     tankGunSnd(M, dd, k, mine and (sight or (G.interiorOn ~= nil and G.interiorOn() == true)))
-    if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g) end
+    if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
     if dd < 200 then G.shake(0.38 * (1 - dd / 200)) end
   end
   G.vfire = vfire   -- 测试用
@@ -97682,6 +97747,26 @@ function Fx.init(G)
       end
     end
   end)
+  -- 线段 a→b 穿不穿过一团烟（同服务器 Armor.lua G.smokeBlocks 一样的大小）：远处车辆那一层（FarSee）按它藏——
+  --   12-06 夜用户「为什么开镜能看穿障碍物后的载具」：远处的车是界面层上的替身，画在所有东西上面，烟幕里的车原来照样看得见
+  function G.smokeBlocksC(a, b)
+    if #smokeList == 0 then return false end
+    local t = os.clock()
+    local ab = b - a
+    local L2 = ab:Dot(ab)
+    for _, sm in ipairs(smokeList) do
+      local r = smokeR(sm, t)
+      if r > 0 then
+        local k = (L2 > 0) and math.clamp((sm.p - a):Dot(ab) / L2, 0, 1) or 0
+        if (a + ab * k - sm.p).Magnitude < r * 0.85 then return true end
+      end
+    end
+    return false
+  end
+  function G.smokeAddC(p, r, life)   -- 发动机烟幕一团团（ArmorFx essPuff，服务器同 Armor.lua ESS：半径 9、30 秒）
+    local t0 = os.clock()
+    table.insert(smokeList, { p = p, r = r, t0 = t0, t1 = t0 + life })
+  end
   local function smokeCloud(e)
     if typeof(e.p) == "Vector3" then
       local t0 = os.clock()
@@ -98690,7 +98775,7 @@ function GunSight.new(G, sightFrame, gui)
     RC.begin()
     RC.font = nil   -- 别的分划用等宽字；战雷那套在 drawWt 里换粗体
     local isAa = fam ~= nil and fam.aa == true
-    cur.ring.Visible, cur.mouse.Visible = isAa, isAa
+    cur.ring.Visible, cur.mouse.Visible = isAa, false   -- 12-06 夜用户「开镜那个白圈去掉吧」：镜里不画鼠标的白圈（坦克、防空车都不画）
     if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
     if fam and fam.wt then
       drawWt(RC, P, fam.lat, info.ladder)
@@ -98833,20 +98918,12 @@ function GunSight.new(G, sightFrame, gui)
     DC.begin()
     local mouseOn = false
     if info.markPt and info.markMouse and fam.wt then
-      -- 战雷式：画面跟着炮走，鼠标指的地方是一个白圈——就是车外那个大圈（同一个东西、一样大：1080 高时 46 像素、线宽 2），
-      --   一直在：炮塔正往那转时它在一边，转到位了它在中心。
-      --   12-06 夜用户「开镜之所以有白色圈 是因为那是鼠标的圈啊而且没那么小」：原来画成 13 像素的小圈、转到位就收起
-      local sp, on = cam:WorldToViewportPoint(info.markPt)
-      if on then
-        local dx, dy = sp.X - P.hw, sp.Y - P.hh
-        mouseOn = true
-        local ks = math.clamp(P.vp.Y / 1080, 0.75, 1.5)
-        local md = math.floor(44 * ks + 0.5)
-        cur.mouse.Size = UDim2.fromOffset(md, md)
-        cur.mouseS.Thickness = 2 * ks
-        cur.mouse.Position = UD2(0.5, math.floor(dx + 0.5), 0.5, math.floor(dy + 0.5))
-      end
+      -- 战雷式：画面跟着炮走。镜里不画鼠标的圈（12-06 夜用户先说「那是鼠标的圈啊而且没那么小」，接着「开镜那个白圈去掉吧」）
       if cur.mouse.Visible ~= mouseOn then cur.mouse.Visible = mouseOn end
+    elseif fam.aa then
+      -- 防空镜：正中那个白色细圈只在选着防空导弹时画（它就是导引头的圈：没锁时停在正中）；打炮时不画（用户「开镜那个白圈去掉吧」）
+      local want = info.sam == true
+      if cur.mouse.Visible ~= want then cur.mouse.Visible = want end
     elseif info.markPt then
       local sp, on = cam:WorldToViewportPoint(info.markPt)
       if on then
@@ -105399,10 +105476,15 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       c.recoilT = 0
       c.loaded = false
       c.fired = true
-      shake = math.max(shake, 1)
-      for _, L in ipairs(b.lights) do if L.role == "flash" then L.pulse = 1 end end
-      c.fxp.CFrame = CF(at(c, "turret", V(0, 0.3, 0)))
-      c.dust:Emit(28)
+      -- 12-06 夜（用户「为什么步战车开机炮后坐力那么大」）：原来每打一发都按 120 毫米主炮那么震（满幅、闪一下、扬一把灰）——
+      --   步战车的 25 / 30 毫米一分钟两百发就一直猛晃。按这一发的后坐冲量 ÷ 车重（View 记的 v.shotRel：M1A2 打 120 毫米 = 1）
+      local rel = v.shotRel or 1
+      shake = math.max(shake, math.clamp(rel, 0.03, 1))
+      if rel > 0.25 then
+        for _, L in ipairs(b.lights) do if L.role == "flash" then L.pulse = math.min(1, rel) end end
+        c.fxp.CFrame = CF(at(c, "turret", V(0, 0.3, 0)))
+        c.dust:Emit(math.floor(28 * math.min(1, rel) + 0.5))
+      end
     end
     c.lastRecoil = rc
     c.lastShots = shots
@@ -136036,6 +136118,10 @@ function VfxLib.new(G, FXF)
     if n < 1 then return e end
     local now = os.clock()
     local far, fd = L.farAt(cf.Position)
+    -- 12-06 夜（用户「为什么那个爆炸的火花是一个动图 非常诡异」）：火星那种小亮点（prio 3、顺着速度拉长的）不再缩小了摆到镜头跟前——
+    --   缩到跟前还得撑大到 2.2 个像素（最多放大 7.6 倍），锁在跟着镜头挪的零件上整团一起动，看着是贴在画面上的一张动图。
+    --   远处的火星照真的位置喷：引擎画得出来就画，画不出来就算了（几百米外真的火星本来就只是几个亮点）
+    if far and e.o.prio == 3 and e.o.vp then far = false end
     if far then   -- 远处：缩小了摆在镜头跟前喷（位置满了、这一层不要紧的就不喷）
       local ms = miniEmit(e, cf, n, spd, spread, fd, now)
       if ms then
@@ -136933,25 +137019,36 @@ function View.init(G)
     return 0
   end
   G.recoilCurve = recoilCurve
-  function G.vehRecoil(id, g)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
+  -- wid：打的是哪门炮（12-06 夜用户「为什么步战车开机炮后坐力那么大」）：炮管往后坐多少按这门炮真的后坐行程（VehDefs.recoilOf：
+  --   120 / 125 毫米 0.34 米、机关炮 3～6 厘米），车身晃多少按后坐冲量 ÷ 车重（VehDefs.recoilRel）。没给 wid 的（老的调用）照原来两档
+  function G.vehRecoil(id, g, wid)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
     local v = byId[id]
     if v and v.kind == "veh" and g and v.M and v.M.nBarrels then   -- 双联炮（BMPT）：只有打的那一门往后坐（两根炮管是单独的零件组 Gun1 / Gun2）
       v.brT = v.brT or {}
       v.brT[g] = 0
       v.shots = (v.shots or 0) + 1
+      v.shotRel = wid and VD.recoilRel(v.def, wid) or 0.05
       return
     end
     if v and v.kind == "veh" then
       local big = v.def.cat == "tank" or v.def.cat == "arty"
-      v.recoilA, v.recoilT, v.recoilBig = big and 1.7 or 0.35, 0, big
+      local stroke, rel = nil, nil
+      if wid and VD.W[wid] then
+        local _, st0 = VD.recoilOf(wid)
+        stroke, rel = st0 * 2.8, VD.recoilRel(v.def, wid)
+        big = (VD.W[wid].rate or 1) >= 0.5   -- 后坐的快慢：单发的炮 0.6 秒复进完，连发的机关炮 0.14 秒
+      end
+      v.recoilA, v.recoilT, v.recoilBig = stroke or (big and 1.7 or 0.35), 0, big
       v.shots = (v.shots or 0) + 1   -- 开了第几炮（Interior 按这个数接着放炮闩、装填手的动作）
+      v.shotRel = rel or (big and 1 or 0.05)   -- 这一发推车身多少（Interior 车里震多少按它）
       v.recoil = v.recoilA * recoilCurve(0.25 / 60, big)
-      if big and not v.wrecked then
+      local kick = rel or (big and 1 or 0)
+      if kick > 0.01 and not v.wrecked then
         local a = math.rad(v.ty or 0)
-        local k = (v.def.cat == "arty") and 0.95 or 0.8
+        local k = ((v.def.cat == "arty") and 0.95 or 0.8) * math.min(kick, 1.6)
         v.pitchV = (v.pitchV or 0) + k * math.cos(a)
         v.rollV = (v.rollV or 0) + k * math.sin(a)
-        v.bobV = (v.bobV or 0) - 2.5
+        v.bobV = (v.bobV or 0) - 2.5 * math.min(kick, 1.6)
       end
     elseif v and v.ext and v.ext.recoil then v.ext.recoil(v, g) end
   end
@@ -140587,19 +140684,9 @@ function WreckFx.init(G)
   local liveBig = 0
   local LEAD = 0.06   -- 火星先出，大火球晚这么久（12-03「要炮弹击中先有火花 再有各种」）
   -- 一串连着的亮点：secs 秒里每帧往同一个方向喷一颗（初速几乎一样），在天上排成一条弧线
-  function SPK.jet(p, dir, spd, secs)
-    local cf = upCF(p, dir)
-    local t, conn = 0, nil
-    conn = RunService.RenderStepped:Connect(function(dt)
-      t += dt
-      if t > secs then
-        conn:Disconnect()
-        return
-      end
-      VL.emitK("wJet", 1, cf, 1, nil, { spd * 0.97, spd * 1.03 }, 1.5)
-    end)
-    stat.jetsSpark = (stat.jetsSpark or 0) + 1
-  end
+  -- 12-06 夜（用户「为什么那个爆炸的火花是一个动图 非常诡异」）：「一串连着的亮点」不再喷——一帧一颗、同一个方向同一个初速，
+  --   排成一条整整齐齐往前走的点线，看着就是一张循环的动图。火星只留各自随机方向、速度、寿命的那几层（wSpark、wStreak、wEmber、wSparkRing）
+  function SPK.jet() end
   -- 殉爆 / 大爆炸那一下的火星全套。R 火球半径、k 画质和远近的倍数、tl 远近档（1：400 格内全套；2：不要那几串亮点；3：只留往上的一股）、
   --   m 分量（1 = 殉爆）、H 车体多高（贴地那一圈喷在哪）
   function SPK.storm(p, R, k, tl, m, H)
