@@ -135,12 +135,11 @@ function HoggarFar.init(G)
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
   --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
   local function sandS() return tonumber(G.sandToneS) or -0.2 end
+  -- 12-06（用户截图「颜色不一样」「指的是交战区内外地图颜色」）：「交战区沙色」只调交战区里面（体素），外面不再按同样的比例跟着变——
+  --   原来两边一起变，拖滑条永远对不齐；现在拖它就是在把里面往外面对。外面固定照默认（−20）时的 FAR_K
   local function sandFar(c)
-    local r1, g1, b1 = toneK(sandS())
-    local r0, g0, b0 = toneK(-0.2)
-    return { math.clamp(c[1] * FAR_K[1] * r1 / r0, 0, 1), math.clamp(c[2] * FAR_K[2] * g1 / g0, 0, 1), math.clamp(c[3] * FAR_K[3] * b1 / b0, 0, 1) }
+    return { math.clamp(c[1] * FAR_K[1], 0, 1), math.clamp(c[2] * FAR_K[2], 0, 1), math.clamp(c[3] * FAR_K[3], 0, 1) }
   end
   local function say(msg)
     if st.errs > 3 then return end

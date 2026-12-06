@@ -2279,7 +2279,10 @@ function Fly.init(G)
     local beam = LZ.mode == "beam"
     local auto = beam or not G.autoLaserOff
     local marked, turnedOn = false, false
-    if auto and not st.tgp and not (st.lock and st.lock.em) then marked = PD.mark() end
+    -- 12-06（用户「激光制导没法跟着准心飞」）：导弹不再在发射那一下把瞄准点钉死在准心当时对着的地方——没开吊舱稳定、没按 Y 锁车时，
+    --   照射器一直跟着准心走（PD.spot 的最后一档：准心打到的地面 / 车），挪准心导弹跟着拐（导引头视场 ±30° 以内）。
+    --   激光炸弹照旧钉住（投完要拉起、转弯，准心早就不在目标上了）
+    if auto and LZ.bomb and not st.tgp and not (st.lock and st.lock.em) then marked = PD.mark() end
     if auto and not st.laserOn then
       PD.laserSet(true, true, true)
       turnedOn = true
@@ -4524,7 +4527,8 @@ function Fly.init(G)
     aimParams.FilterDescendantsInstances = ex
     local adir = lookDir()
     local o = (d.kind == "jet" and not st.eo) and pos or cam.CFrame.Position
-    local far = (st.eo or st.uav) and 24000 or 9000   -- 光电吊舱、前视光电看得远（八公里多）
+    -- 光电吊舱、前视光电看得远（八公里多）；挂着激光弹 / 自己的激光弹在飞（12-06：照射点跟着准心）也打这么远——地狱火打八公里，九千格（三公里多）外准心打不到地、照不上
+    local far = (st.eo or st.uav or PD.hasLaser()) and 24000 or 9000
     local res = G.rayFar(o + adir * (d.L * 0.6), adir * far, aimParams)   -- 光电吊舱看八公里外：远处没加载的地形按高度算（Stream.lua）
     st.aimPt = res and res.Position or (o + adir * far)
     st.aimHit = res ~= nil

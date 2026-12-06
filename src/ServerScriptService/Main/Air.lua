@@ -1006,6 +1006,12 @@ function Air.init(G)
         lost = true
       else
         local fuse = 8 + ((t and not t.decoy and t.root) and math.min(14, t.root.Size.Magnitude * 0.18) or 0)
+        -- 12-06（用户「一旦我直升机导弹命中一次目标后再命中就不显示了」）：对地导弹（地狱火、旋风、攻击、红箭……）打地面目标 / 地面的点是碰炸——
+        --   撞上车由 Ents.lua 的射线交给 G.wtShellHit 按穿深判（破甲射流、击穿 / 未击穿、X 光，每一发都有命中提示），撞地就地爆炸。
+        --   原来一律近炸：离车中心四五米就在半空炸了，走的是近炸那条路（只算冲击波、破片，破甲战斗部的穿深没用上）——
+        --   重坦克第一发炸坏履带、观瞄，后面几发什么新东西都没炸坏，就连「命中」都不报。打飞机、诱饵弹、来袭弹药照旧近炸
+        local contact = w.kind == "agm" and not (t and (t.air or t.decoy or t.shot))
+        if contact then fuse = -1 end
         -- 这一步里离目标最近是多远（导弹、目标都在动）：导弹一步四五十格，只看步头会从近炸圈里穿过去
         local dvR = dir * spd - tgtVel(t)
         local relM = s.pos - tp

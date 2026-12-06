@@ -560,11 +560,7 @@ function WtFlight.init(G)
     ol(frame(HG.rkt, UD2(1, 0, 0, 1.8), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "Bottom"
     ol(frame(HG.rkt, UD2(0, 1.6, 1, 0), UD2(0.5, -2.4, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "StemL"
     ol(frame(HG.rkt, UD2(0, 1.6, 1, 0), UD2(0.5, 2.4, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "StemR"
-    for _, c in ipairs({ { -7, 0.25, 45 }, { 7, 0.25, -45 }, { -7, 0.75, -45 }, { 7, 0.75, 45 } }) do
-      local f = ol(frame(HG.rkt, UDim2.fromOffset(5, 1.6), UD2(0.5, c[1], c[2], 0), HUD, 0, V2(0.5, 0.5)))
-      f.Rotation = c[3]
-      f.Name = "Whisker"
-    end
+    -- 12-06（用户「火箭弹ui太复杂」）：上下四道往外伸的小斜线去掉，只留工字本身
   end
   HG.rktTxt = label(gui, UDim2.fromOffset(70, 15), UD2(), 13, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
   HG.rktTxt.Name = "HeliRktRange"
@@ -820,6 +816,10 @@ function WtFlight.init(G)
       HG.aim.Visible = info.maim ~= nil
       -- 机炮准星：画在弹着点上（Fly.lua 的 info.gun）
       local g = info.gun
+      -- 12-06（用户「火箭弹ui太复杂」）：选着火箭弹时机炮准星收起来——画面中间只剩火箭准星（工字）、鼠标环、W 形符号，
+      --   原来三样准星叠在一起（工字、机炮方框、鼠标环）分不清该看哪个；机炮照样能打（左键），换回机炮准星就回来
+      local rktSel = info.w and info.w.kind == "rkt" and info.rkt ~= nil
+      if rktSel then g = nil end
       if g and g.p then
         local hk = clamp(info.hk or 0, 0, 1)   -- 打中东西：放大一下、变红
         local col = HUD

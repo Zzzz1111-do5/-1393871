@@ -128,7 +128,7 @@ function Settings.init(G)
   --   服务器开服、换图时会重设地形颜色（复制过来把本机改的盖掉）：两秒看一次，不一样就再设一遍
   local function sandTone()
     local s = (tonumber(P.sand) or 0) / 100
-    G.sandToneS = s   -- 远处地形（HoggarFar.lua sandFar）按它跟一半
+    G.sandToneS = s   -- 12-06 起远处地形（HoggarFar / DuneTiles 的 sandFar）不跟：这一条只调交战区里面，拖它把里面往外面对
     local Map = G.Map
     if not Map then
       local okM, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Map", 5)) end)

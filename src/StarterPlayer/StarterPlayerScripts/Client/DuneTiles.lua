@@ -95,11 +95,9 @@ function DuneTiles.init(G)
   -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
   --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  -- 12-06（用户「指的是交战区内外地图颜色」）：「交战区沙色」只调里面的体素，外面固定（同 HoggarFar.lua sandFar）
   local function sandFar()
-    local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
-    local r0, g0, b0 = toneK(-0.2)
-    return Color3.new(math.clamp(SANDC0.R * FAR_K[1] * r1 / r0, 0, 1), math.clamp(SANDC0.G * FAR_K[2] * g1 / g0, 0, 1), math.clamp(SANDC0.B * FAR_K[3] * b1 / b0, 0, 1))
+    return Color3.new(math.clamp(SANDC0.R * FAR_K[1], 0, 1), math.clamp(SANDC0.G * FAR_K[2], 0, 1), math.clamp(SANDC0.B * FAR_K[3], 0, 1))
   end
   local sandS = nil
   local function HT() return Map.HT end
