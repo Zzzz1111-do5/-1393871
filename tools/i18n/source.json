@@ -6817,8 +6817,8 @@
 },
 {
 "key": "map.hoggar.desc",
-"zh": "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 6 × 6 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒",
-"en": "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down"
+"zh": "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 8 × 8 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒",
+"en": "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down"
 },
 {
 "key": "faction.sub@hoggar",
@@ -18956,7 +18956,7 @@
 "PASS",
 "AHAGGAR",
 "DESERT BREAKTHROUGH",
-"Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down",
+"Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down",
 "AHAGGAR · DUNE SEA ARMOR",
 "ATTACK  ·  PUSH NORTH ACROSS THE DUNES",
 "DEFEND  ·  HOLD THE NORTHERN DUNES",

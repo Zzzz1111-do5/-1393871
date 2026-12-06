@@ -8,7 +8,10 @@
 --   同一种网格重复摆，引擎合并着画；全用远档时一共十八万片三角形。只有近处那一档投影子
 --   · 不挡人、不挡射线、不碰撞（挡的是服务器那份碰撞体：中档的网格，全透明）
 --   · 没导入 rocks.glb：服务器摆的是看得见的圆球（workspace 属性 HoggarRocks = "ball"），这里不画
---   · 镜头在大厅 / 训练场、离交战区四万格以外：收起来
+--   · 镜头在大厅 / 训练场：收起来
+--   · 12-06（用户「交战区有点小 衔接有点不自然」）：石头越过交战区慢慢变稀、整张图零星散着岩体（Map.ROCKS 七千来块）——
+--     交战区和界外 2600 格以内的（q.col）照旧一直画着；再远的按大小定多远以内画（占地半径 × 450 格：碎石四五千格、
+--     放大的方山两万五到四万二千格，远到在屏幕上不到四五个像素才收起来；收 / 摆有一成滞回）
 local BigRocks = {}
 
 function BigRocks.init(G)
@@ -16,16 +19,19 @@ function BigRocks.init(G)
   local RunService = game:GetService("RunService")
   local Map = G.Map
   local V, CF = Vector3.new, CFrame.new
-  local max, abs = math.max, math.abs
+  -- （12-06 起石头按距离收起来，不再按交战区的方框：math.max / abs 不用了）
   local RM = require(RS:WaitForChild("RockMeta"))
   local TURN = require(RS:WaitForChild("ImportTurn")).TURN
   local D_H, D_M = 700, 2600       -- 近档 / 中档画到多远（格）；换档有一成多的滞回
   local HYST = 1.14
   local PER_FRAME = 50
-  local FAR_OFF = 40000
+  local CULL_K, CULL_MIN, CULL_MAX = 450, 2400, 42000   -- 交战区外远处的石头：占地半径 × CULL_K 格以外不画（屏幕上不到四五个像素）
+  local function cullOf(q) return math.clamp(q.r * CULL_K, CULL_MIN, CULL_MAX) end
 
   local state = { on = false, n = 0, why = "没导入", lods = { H = 0, M = 0, L = 0 }, queue = 0 }
   G.bigRocks = state
+  local rocks = {}     -- [编号] = { q, tag 现在哪一档, part, cull 远处的按大小多远收起 }
+  function state.has(id) local r = rocks[id] return r ~= nil and r.part ~= nil end   -- 测试用：这一块现在画着没有
 
   local tmpl = nil   -- [键][档] = { part, lod }
   local function scan()
@@ -54,12 +60,20 @@ function BigRocks.init(G)
   end
 
   local folder = nil
-  local rocks = {}     -- [编号] = { q, tag 现在哪一档, part }
   local queue = {}
   local hidden = true
   local function usable() return Map.NAME == "hoggar" and Map.ROCKS ~= nil end
+  local function hide(r)
+    if not r.part then return end
+    table.insert(tmpl[r.q.k][r.tag].pool, r.part)
+    r.part.Parent = nil
+    state.lods[r.tag] -= 1
+    state.n -= 1
+    r.part, r.tag = nil, nil
+  end
   local function place(r, tag)
     local q = r.q
+    if tag == false then hide(r) return end
     local rec = tmpl[q.k] and tmpl[q.k][tag]
     if not rec then return end
     local p = table.remove(rec.pool)
@@ -104,6 +118,8 @@ function BigRocks.init(G)
   end
   local function wantOf(r, d)
     local cur = r.tag
+    local cd = r.cull
+    if cd and d > (cur and cd * 1.1 or cd) then return false end   -- 远处的小石头：在屏幕上只剩几个像素，不画
     if cur == "H" then
       if d < D_H * HYST then return "H" end
       return (d < D_M) and "M" or "L"
@@ -129,7 +145,7 @@ function BigRocks.init(G)
       tmpl = t
       folder = Instance.new("Folder")
       folder.Name = "BigRocks"
-      for _, q in ipairs(Map.ROCKS) do rocks[q.id] = { q = q } end
+      for _, q in ipairs(Map.ROCKS) do rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil } end
       state.on = true
       print("[全面大战场] 大石头的模型导入了：整个交战区 " .. #Map.ROCKS .. " 块石头一直画着（近 / 中 / 远三档）")
       return
@@ -143,8 +159,7 @@ function BigRocks.init(G)
       local ps = p.X + p.Y + p.Z
       if ps - ps ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一拍不动
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
-      local Z = Map.ZONE or 8400
-      local show = zn == "battle" and usable() and max(abs(p.X), abs(p.Z)) < Z + FAR_OFF
+      local show = zn == "battle" and usable()
       if show ~= not hidden then
         hidden = not show
         folder.Parent = show and workspace or nil
@@ -158,7 +173,7 @@ function BigRocks.init(G)
           local dx, dy, dz = q.x - p.X, q.gy - p.Y, q.z - p.Z
           local d = math.sqrt(dx * dx + dy * dy + dz * dz) - q.r
           local w = wantOf(r, d)
-          if w ~= r.tag then
+          if w ~= (r.tag or false) then
             r.want, r.d = w, d
             queue[#queue + 1] = r
           end
@@ -170,7 +185,7 @@ function BigRocks.init(G)
     local per = G.preload and PER_FRAME * 6 or PER_FRAME   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
     while #queue > 0 and n < per do
       local r = table.remove(queue)
-      if r.want and r.want ~= r.tag then place(r, r.want) end
+      if r.want ~= nil and r.want ~= (r.tag or false) then place(r, r.want) end
       r.want = nil
       n += 1
     end

@@ -1,7 +1,7 @@
 -- 阿哈加尔第三版的客户端（模拟器）：python3 tools/mock/run.py tools/mock/hoggarclient.lua [noimp=1 不假装导入]
 --   假装导入过 models/terrain/dune_arrakis.glb（沙丘地块的光滑网格）、models/rocks/rocks.glb（大石头），开服、进一个玩家、点坦克试驾：
 --   ① 远处地形：DuneTiles 用上了，三档各铺多少块、位置都对；HoggarFar 一圈圈的楔形一块不拼，只剩最外面封口的平板
---   ② 大石头：BigRocks 整个战区的石头都摆上了（一块不少），近的用近档、远的用远档
+--   ② 大石头：BigRocks 交战区和界外一圈的石头都摆上了（一块不少），近的用近档、远的用远档；交战区外远处的岩体按大小收（12-06）
 --   ③ 仙人掌 / 枯树：身边的画出来了（零件拼的），服务器说哪棵倒了本机跟着倒
 --   ④ 没有报错
 --   noimp=1：两样都没导入——DuneTiles、BigRocks 都不画（服务器摆圆球），HoggarFar 照旧用楔形拼
@@ -123,16 +123,34 @@ local br = C.bigRocks
 if NOIMP then
   check(br ~= nil and br.on == false, "没导入：BigRocks 不画（" .. tostring(br and br.why) .. "）")
 else
-  T.runUntil(function() return br and br.on and br.n == #Map.ROCKS and br.queue == 0 end, 30)
-  check(br.on and br.n == #Map.ROCKS, string.format("整个战区的石头都摆上了（%d / %d）", br.n, #Map.ROCKS))
-  check(br.lods.H + br.lods.M + br.lods.L == #Map.ROCKS and br.lods.L > br.lods.H, string.format("近的近档、远的远档（H %d、M %d、L %d）", br.lods.H, br.lods.M, br.lods.L))
+  -- 12-06：交战区和界外 2600 格以内的（q.col）一直画着、一块不少；交战区外远处的岩体按大小收（占地半径 × 450 格，2400～42000，一成滞回）
+  local nCol = 0
+  for _, q in ipairs(Map.ROCKS) do if q.col then nCol = nCol + 1 end end
+  T.runUntil(function() return br and br.on and br.n >= nCol and br.queue == 0 end, 30)
+  R.run(1)
+  local camP = nil
+  R.as("client", function() camP = R.workspace.CurrentCamera.CFrame.Position end)
+  local miss, farOn, farBad = 0, 0, 0
+  for _, q in ipairs(Map.ROCKS) do
+    local on = br.has and br.has(q.id)
+    if q.col then
+      if not on then miss = miss + 1 end
+    elseif on then
+      farOn = farOn + 1
+      local d = (V3(q.x, q.gy, q.z) - camP).Magnitude - q.r
+      if d > math.max(2400, math.min(42000, q.r * 450)) * 1.1 + 60 then farBad = farBad + 1 end
+    end
+  end
+  check(br.on and miss == 0, string.format("交战区和界外一圈的石头都摆上了（%d 块，少了 %d；一共 %d 块石头）", nCol, miss, #Map.ROCKS))
+  check(farBad == 0, string.format("远处的岩体按大小收：画着的 %d 块都在收起的距离以内（超了的 %d）", farOn, farBad))
+  check(br.lods.H + br.lods.M + br.lods.L == br.n and br.lods.L > br.lods.H, string.format("近的近档、远的远档（H %d、M %d、L %d）", br.lods.H, br.lods.M, br.lods.L))
   local f = R.workspace:FindFirstChild("BigRocks")
   local nP, bad = 0, 0
   for _, p in ipairs(f and f:GetChildren() or {}) do
     nP = nP + 1
     if p.CanCollide or p.CanQuery then bad = bad + 1 end
   end
-  check(nP == #Map.ROCKS and bad == 0, "每块一个零件，不挡人、不挡射线（" .. nP .. " 块）")
+  check(nP == br.n and bad == 0, "每块一个零件，不挡人、不挡射线（" .. nP .. " 块）")
   -- 离镜头最近的那块：700 格以内的用近档
   local best, bd = nil, 1e9
   for _, q in ipairs(Map.ROCKS) do

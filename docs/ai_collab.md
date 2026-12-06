@@ -1566,6 +1566,36 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第五十六包（12-06 夜）**：用户「地图不够还原战雷」→「不是 我意思是整个地图 / 交战区有点小 衔接有点不自然」
+  - 依据：战雷官方论坛 2026-11「The 30-second destruction timer when leaving the map boundaries」（地面车出界：大红字「return to the battlefield」、
+    读 30 秒、最后一段闪，读完判毁；没有看不见的墙）、「True ground map size in war thunder」（交战区外地形一直铺到四十多公里，只是画得粗）、
+    官方维基地面图尺寸（交战区 1.2～2.7 公里见方，大的 4 公里）。我们的交战区按用户要的放大，比战雷大。
+  - **尺寸**：`HoggarTerrain.ZONE` 8400 → **11200**（8 × 8 公里，正好一块沙丘地块见方，交战区里地形不重复）；体素 `HT.CORE` ±10240 → **±12288**
+    （12 × 12 块 2048；`Map.SEA_R` 跟着、`Map.COLL / landBoxes` 自动）；`Map.TERRAIN_VER` 1201p → **1206z**（插件开 Studio 自动重烘，体素多四成四）；
+    `Map.R` 12288 → 14336（地面车 / 炮弹的硬边：出界读 30 秒开不到）；`Map.UIBOX` ±12288（坦克的小地图 / 大地图：交战区 + 界外一圈）；`Map.NAVBOX` ±11264。
+    出生点、据点没动（还是 dune_layout.py 挑的那几处）。
+  - **没有墙了**：`HoggarBuild` 的 `Bounds` 整段删了（别处 `Name == "Bound"` 的跳过判断留着，没有墙时不起作用）。
+    `Armor.lua` 出界：`OOB_T` 10 → **30**，读秒线就是 `Map.ZONE`（原来离墙 260 格）；剩几秒写车的 **`Oob` 属性**（不再每秒发 `center` 字）；`G.vehOobStep` 测试用。
+    新客户端模块 **`OobWarn.lua`**（init.client 列表里 WtMap 后面）：开着的地面车有 `Oob` 时屏幕上方正中大红字 `ui.oobBig`「返回战场！」+ `m:ss`，≤ 10 秒一秒闪两下；
+    `G.oobWarnLeft()` 测试用。飞机出界照旧（Air.lua、平显上写）。
+  - **石头 / 树越过界线慢慢变稀**（`MapHoggar`）：`Map.edgeD(x, z)` = 圆角方距离（|x|⁴ + |z|⁴ 开四次方）+ 值噪声 `Map.vnoise`（整数哈希，不用 math.noise / sin：
+    服务器、各家客户端算出来一样）起伏 ±1300；`Map.edgeW(x, z, d0, ext)` 0～1。石头 ③（700 格一格，**格子里随便哪儿**，原来留边看得出一排排）按
+    `edgeW(ZONE − 1200 → EXT = ZONE + 4800)`；新的 **⑤**：3200 格一格整张图，挨着交战区那圈就开始（`smooth(ZONE + 300, ZONE + 3000)`），
+    再乘大尺度起伏 `rocky`（0.1～0.9：多石的一片片 / 光沙丘），方山（1.3～2.9 倍）/ 矮崖（2.2～3.8 倍）/ 一簇石柱 + 两到五块碎石，`q.far = true`；
+    ④ 地标 9 → 14 个。`q.col` = 界外 2600 格（`Map.COLR`）以内：**服务器只给这些摆碰撞体**（1715 块），远处的只在客户端画。
+    占地半径 > 60 的石头登记在它盖到的每一格（`rockAt` 原来只找中心那格往外 60 格）。仙人掌 / 枯树：`edgeW(ZONE − 600 → TEXT = ZONE + 2400)`。
+    数：石头 7441（交战区里 1362）、树 4640；载入（模拟器）0.2 秒。俯视对比图：scratchpad `mapr/cmp40.png`（工具 `mapr/py/topview.py`）。
+  - `BigRocks.lua`：`q.col` 的照旧一直画；远处的按大小收（占地半径 × 450 格，2400～42000，一成滞回；`place(r, false)` 收回池子）；
+    整张图都画（原来离交战区四万格外收起）。离地 1600 米在正中：远处画着的 155 块、9.4 万片三角形；交战区那批全用远档 35.6 万片。
+  - `Pebbles.lua`：碎石越过界线按 `edgeW(ZONE − 600 → TEXT)` 变稀。`Fly.lua`：撞进 `q.col == false` 的岩体（八成半径、八成高）照撞石头判坠毁。
+  - `MapUI.lua` **界外红区**：`Bounds` 层（ZIndex 2，地图和标记之间）——坦克按 `Map.ZONE`、飞机按 `Map.PLAY`：界外四条带子淡红底 + 45° 红斜线（间隔地图宽 2.2%，
+    转 45° 的细条、带子 ClipsDescendants），界线 2 像素红线；开飞机时坦克那一块描 1 像素细框（`ZoneEdge`）。换图 / 上下飞机 `rebuildAll` 里重画。
+  - 文案：`map.hoggar.desc` 6 × 6 → 8 × 8（Lang + 8 个语言包 + `tools/i18n/source.json` + `tr/hoggar3.tsv`）；`ui.oobBig` 新增（语言包手加 + `tr/b56_map.tsv`；
+    `extract.py` 要 lua5.4，这台机器没有，source.json 没重抽）。
+  - 测试：hoggarmap（改：碰撞的在 COLR 里、界线两边密度比、远处岩体、天上的三角形预算、树到 TEXT、体素到 ±12288、新校验数）、hoggar（没有墙、只有 col 的有碰撞体）、
+    farlod（没导入石头模型时界外放大方山的圆球过了 160 格，记成大块零件——只许是 Rock_）、bounds ⑤（Oob 属性 30 秒、开回来停、20 秒还活着、读完判毁）。
+  - **没在真 Roblox 里看过**：体素多四成四以后烘焙的时间、内存；远处岩体在雾里的样子；红区斜线在小地图上的密度。
+
 - **B 第五十五包（12-06 夜）**：用户「吊舱改了吗 现在你改东西完全不要考虑我之前说的限制和要求 你直接把吊舱一比一还原」「锁定画面也给我改了」
   「agent烧token」（以后不开 agent / 工作流）
   - 调研笔记（只在 scratchpad，没进仓库）：`podr/A/notes.md`（官方 CDK 按键、更新日志里每个功能的来历和行为）、`podr/B/notes.md`（吊舱画面每样东西按屏高的比例，

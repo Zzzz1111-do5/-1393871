@@ -4,11 +4,13 @@
 --   第三版（12-01 夜）。用户：「你就把这个地形当成8x8平方公里 然后 复制套用得了」「总之在能渲染非常远的基础上我不想看到任何棱角」
 --   「两边交战的地图我觉得也是从简 但是地形多变然后有点可以交互的仙人掌和枯木就行 以及像战雷那样你从sketch找一些大石头放上去
 --   让坦克交战打起来有意思」「我想驾驶坦克的时候 能够渲染出整个战区的石头」——
---   · 地形：整张图（65 × 65 公里）就是沙丘地块一块接一块平铺（HoggarTerrain / DuneTile），坦克交战区（6 × 6 公里，四周看不见的墙在 ±8400）
---     里也一点不改——远处的光滑网格、近处的体素、判撞地的高度是同一张面；交战区里从洼地（高 12 格）到丘顶（八百多格）都有
+--   · 地形：整张图（65 × 65 公里）就是沙丘地块一块接一块平铺（HoggarTerrain / DuneTile），坦克交战区（8 × 8 公里，界在 ±11200；
+--     12-06 以前 6 × 6 公里、四周一道看不见的墙）里也一点不改——远处的光滑网格、近处的体素、判撞地的高度是同一张面；交战区里从洼地（高 12 格）到丘顶（八百多格）都有
+--   · 12-06 用户「交战区有点小 衔接有点不自然」——照战雷：交战区边上没有墙（出了界读 30 秒，Armor.lua；小地图、大地图上界外画红色斜线，MapUI.lua），
+--     出了交战区地照样是那片地：石头、仙人掌、枯树越过界线照样有，往外慢慢变稀（下面 edgeW）；再往外整张图零星散着风化的岩体（ROCKS ⑤）
 --   · 原来谷里那一套（村子、清真寺、大坝、老堡、路、桥、干河、战壕、沙袋、废车、椰枣林）都拿掉了：只留两边的出生点、五个据点
 --   · 掩体：摆上去的大石头（Map.ROCKS：Sketchfab 上 CC BY 的石头模型，RockMeta.lua）——据点四周一圈、出生点前面一道、丘顶和丘肩上
---     （车体隐蔽的位置）、洼地里零散几堆；只摆在交战区里（外面只有飞机去，当不了掩体）。服务器摆碰撞（HoggarBuild.lua），
+--     （车体隐蔽的位置）、洼地里零散几堆；交战区外面慢慢变稀（12-06）。服务器只给界外 2600 格以内的摆碰撞（HoggarBuild.lua，q.col），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua）：整个战区的石头一直画着，不是走近了才冒出来
 --   · 仙人掌、枯树、枯灌木（Map.TREES）：撞得倒、炸得倒、打得断（Trees.lua），只在本机画（Scenery.lua）
 --   · 出生点、据点的位置是在地块上挑的平缓处（tools/models/dune_layout.py）：两边出生的洼地一样高（差两格）、中间隔着沙丘互相看不见
@@ -49,9 +51,9 @@ function Map.farTol(x, z)
 end
 local K, HK = 3, 2
 Map.K, Map.HK = K, HK
-Map.R = 12288          -- 地图（坦克那一块）的范围
+Map.R = 14336          -- 地面车、炮弹能到的半边长（Zones.land）：交战区（±11200）外面再留 3136 格——出了界读 30 秒（Armor.lua），开最快的车也到不了
 Map.PLAY = 88000       -- 飞机的作战区：整张图 65 × 65 公里（±91000 格，边上留 3000 格掉头）
-Map.SEA_R = 10240      -- 体素地形只写坦克战场那一块（HT.CORE：±10240）；外面是客户端画的远处地形（光滑网格 / 楔形零件）
+Map.SEA_R = 12288      -- 体素地形只写坦克战场那一块（HT.CORE：±12288，12-06 以前 ±10240）；外面是客户端画的远处地形（光滑网格 / 楔形零件）
 Map.SEA_LIM = 0
 Map.SEA_DEPTH = 60
 Map.WATER_COLOR = Color3.fromRGB(52, 92, 84)
@@ -61,12 +63,12 @@ Map.RES = 4
 Map.UNDERLAY_FOLLOW = true
 Map.UNDER_MAT = Enum.Material.Sand
 -- 地形版本（World.bake 烘焙地形 / World.terrain 开服对版本）：地形一改就换一个
-Map.TERRAIN_VER = "1201p"   -- 第三版：整张图沙丘地块（地块对着地图 5,7），体素只写一层壳
+Map.TERRAIN_VER = "1206z"   -- 12-06：交战区 8 × 8 公里，体素写到 ±12288（第三版：整张图沙丘地块，地块对着地图 5,7，体素只写一层壳）
 Map.CEIL = 22400       -- 飞机最高飞到多高（8 公里）
 Map.HALF = 12000
 local PLAIN = HT.PLAIN
 Map.PLAIN = PLAIN
-Map.ZONE = HT.ZONE     -- 交战区半边长：四周看不见的墙（HoggarBuild.lua）
+Map.ZONE = HT.ZONE     -- 交战区半边长（11200）：出了界读秒（Armor.lua），没有墙（12-06 以前 HoggarBuild.lua 在这里立了一圈看不见的墙）
 -- 客户端远处那圈平地（Scenery.lua）：沉在沙丘最低处的底下
 Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
 Map.FAR_N = 14
@@ -202,15 +204,62 @@ Map.PROPS = { sandbag = {}, wire = {}, fence = {}, pole = {}, logs = {}, hay = {
 Map.PEAKS, Map.SPIRES, Map.STARTS = {}, {}, {}
 function Map.peakH() return nil end
 
+---------------------------------------------------------------- 交战区里外的疏密（12-06）
+-- 用户 12-06「交战区有点小 衔接有点不自然」：原来石头、仙人掌、枯树只摆在交战区（6 × 6 公里）里，边上一刀切，再往外一道看不见的墙——
+--   从天上看是一块方的「有东西的地」贴在光秃秃的沙丘海上，开到边上又一头撞在墙上。战雷的图出了交战区地照样是那片地（只是远处画得粗一点），
+--   界线只画在小地图上。现在：交战区边上疏密不变（界线在地上看不出来），往外慢慢变稀，到 EXT（交战区外 4800 格）没有；
+--   再往外整张图零星散着风化的岩体（ROCKS ⑤），从天上看一直到雾里都不是光板。
+--   变稀的那一圈按「圆角方」距离（|x|⁴ + |z|⁴ 开四次方）再加一点低频起伏量——不是一条直线、也不是正方形
+local ZONE = HT.ZONE
+local EXT = ZONE + 4800    -- 一般的石头摆到哪（交战区外 4800 格，约 1.7 公里）
+local TEXT = ZONE + 2400   -- 仙人掌、枯树摆到哪（从天上看不见，只管地上开到边上看过去）
+local COLR = ZONE + 2600   -- 服务器给石头摆碰撞体的范围：出了界读 30 秒，开最快的车也就开出去一千六百多格
+Map.EXT, Map.TEXT, Map.COLR = EXT, TEXT, COLR
+-- 整数格点上的伪随机（0～1）：只用乘、取余（不用 math.noise / sin——服务器、各种客户端算出来一模一样，碰撞体和画的石头对得上）
+local function hash2(i, k)
+  local v = (i * 7919 + k * 104729 + 1013904223) % 2147483647
+  v = (v * 48271) % 2147483647
+  v = (v * 48271) % 2147483647
+  return v / 2147483647
+end
+-- 平滑的值噪声（0～1）
+local function vnoise(x, z)
+  local i, k = floor(x), floor(z)
+  local fx, fz = x - i, z - k
+  local u, v = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
+  local a, b2 = hash2(i, k), hash2(i + 1, k)
+  local c, d = hash2(i, k + 1), hash2(i + 1, k + 1)
+  return a + (b2 - a) * u + (c - a) * v + (a - b2 - c + d) * u * v
+end
+Map.vnoise = vnoise
+-- 离交战区中心多远（圆角方、带起伏）
+local function edgeD(x, z)
+  local a, b2 = x * x, z * z
+  return (a * a + b2 * b2) ^ 0.25 + (vnoise(x / 4600, z / 4600) - 0.5) * 2600
+end
+Map.edgeD = edgeD
+-- 这一点的「有东西长」的疏密（0～1）：离中心 d0 以内是 1，往外平滑落到 ext 处的 0。
+--   石头从交战区里离边 1200 格起慢慢变稀（交战区靠边那一圈离对打的地方三四公里，石头少一点不碍事）——从天上看是一片边缘不齐的多石的地，
+--   不是一个方块；界线在地上一点看不出来（界线只在小地图上）
+local function edgeW(x, z, d0, ext)
+  local d = edgeD(x, z)
+  d0 = d0 or (ZONE - 1200)
+  if d <= d0 then return 1 end
+  ext = ext or EXT
+  if d >= ext then return 0 end
+  return 1 - smooth(d0, ext, d)
+end
+Map.edgeW = edgeW
+
 ---------------------------------------------------------------- 大石头（Map.ROCKS）
---   { id, x, y 底面埋到哪, z, k 模型键（RockMeta）, s 缩放, yaw, r 占地半径（格）, h 露出地面多高（格）, top 顶面的高 }
+--   { id, x, y 底面埋到哪, z, k 模型键（RockMeta）, s 缩放, yaw, r 占地半径（格）, h 露出地面多高（格）, top 顶面的高, gy 地面高, col 服务器摆不摆碰撞体 }
 --   硬掩体：坦克开不上去、炮弹打不穿（服务器摆的碰撞体）。按 128 格的格子登记：寻路、视线、摆树都问 Map.rockAt
+--   （12-06：占地半径超过 60 格的大岩体登记在它盖到的每一格里——原来只登记在中心那一格，rockAt 只往外找 60 格，大岩体的边上漏看）
 local ROCKS = {}
 Map.ROCKS = ROCKS
 local QCELL = 128
 local qgrid = {}
 local function qkey(gx, gz) return (gx + 1024) * 4096 + (gz + 1024) end
-local ZONE = HT.ZONE
 local function rockAt(x, z, pad)
   pad = pad or 0
   local g0, g1 = floor((x - pad - 60) / QCELL), floor((x + pad + 60) / QCELL)
@@ -237,10 +286,11 @@ local function nearPoint(x, z, pad)
   end
   return false
 end
+local LIM = Map.PLAY       -- 整张图的作战区（±88000）
 local function addRock(x, z, k, s, yaw, force)
   local m = RM[k]
   if not m then return nil end
-  if abs(x) > ZONE - 120 or abs(z) > ZONE - 120 then return nil end
+  if abs(x) > LIM or abs(z) > LIM then return nil end
   local r = m.r * s
   if not force then
     if inBase(x, z, 60 + r) or nearPoint(x, z, 30 + r) then return nil end
@@ -253,11 +303,23 @@ local function addRock(x, z, k, s, yaw, force)
   local sink = m.sink * s + r * sl * 0.7
   local q = { id = #ROCKS + 1, x = x, y = gy - sink, z = z, k = k, s = s, yaw = yaw, r = r * 0.86, h = max(2, m.h * s - sink), gy = gy }
   q.top = q.y + m.h * s
+  q.col = max(abs(x), abs(z)) - q.r < COLR
   ROCKS[q.id] = q
-  local key = qkey(floor(x / QCELL), floor(z / QCELL))
-  local l = qgrid[key]
-  if not l then l = {} qgrid[key] = l end
-  table.insert(l, q)
+  if q.r <= 60 then
+    local key = qkey(floor(x / QCELL), floor(z / QCELL))
+    local l = qgrid[key]
+    if not l then l = {} qgrid[key] = l end
+    table.insert(l, q)
+  else
+    for gx = floor((x - q.r) / QCELL), floor((x + q.r) / QCELL) do
+      for gz = floor((z - q.r) / QCELL), floor((z + q.r) / QCELL) do
+        local key = qkey(gx, gz)
+        local l = qgrid[key]
+        if not l then l = {} qgrid[key] = l end
+        table.insert(l, q)
+      end
+    end
+  end
   return q
 end
 do
@@ -310,17 +372,17 @@ do
       cluster(x, z, pick(BIG), 0.85 + R() * 0.5, 2 + floor(R() * 2), 44)
     end
   end
-  -- ③ 整个交战区：700 格一格，一格里试一处——丘顶、丘肩（比四周高）摆大石头堆 / 石柱（开到后面只露炮塔），
-  --   平缓的洼地、坡脚摆几块零散的圆石头；陡的落沙坡上不摆
+  -- ③ 整个交战区和界外一圈（到 EXT）：700 格一格，一格里试一处——丘顶、丘肩（比四周高）摆大石头堆 / 石柱（开到后面只露炮塔），
+  --   平缓的洼地、坡脚摆几块零散的圆石头；陡的落沙坡上不摆。界外按 edgeW 慢慢变稀（12-06：原来摆到交战区边上一刀切）
   local STEP = 700
-  local nc = floor(ZONE * 2 / STEP)
+  local nc = floor(EXT * 2 / STEP)
   for i = 0, nc - 1 do
     for k = 0, nc - 1 do
-      local x = -ZONE + (i + 0.15 + R() * 0.7) * STEP
-      local z = -ZONE + (k + 0.15 + R() * 0.7) * STEP
-      local roll, roll2 = R(), R()
+      local x = -EXT + (i + 0.05 + R() * 0.9) * STEP   -- 12-06：格子里随便哪儿（原来留着两边各 15%：一排排看得出格子）
+      local z = -EXT + (k + 0.05 + R() * 0.9) * STEP
+      local roll, roll2, keep = R(), R(), R()
       local sl = slopeAt(x, z)
-      if sl < 0.34 then
+      if sl < 0.34 and keep < edgeW(x, z) then
         local pr = prominence(x, z, 240)
         if pr > 14 then
           if roll < 0.62 then
@@ -338,7 +400,7 @@ do
       end
     end
   end
-  -- ④ 几处大的地标（方山一样的大岩体）：交战区里比四周高得最多的几个丘顶——老远就认得出来，也是制高点上的硬掩体
+  -- ④ 几处大的地标（方山一样的大岩体）：交战区里比四周高得最多的十四个丘顶（12-06 以前 6 × 6 公里里九个）——老远就认得出来，也是制高点上的硬掩体
   do
     local cand = {}
     for x = -ZONE + 500, ZONE - 500, 350 do
@@ -351,7 +413,7 @@ do
     table.sort(cand, function(a, b) return a[3] > b[3] end)
     local got = {}
     for _, c in ipairs(cand) do
-      if #got >= 9 then break end
+      if #got >= 14 then break end
       local ok = true
       for _, g in ipairs(got) do
         if (g[1] - c[1]) ^ 2 + (g[2] - c[2]) ^ 2 < 2600 * 2600 then ok = false break end
@@ -363,6 +425,50 @@ do
           for _ = 1, 3 do
             local a, d = R() * TAU, q.r + 14 + R() * 40
             addRock(c[1] + cos(a) * d, c[2] + sin(a) * d, pick(MID), 0.9 + R() * 0.8, R() * TAU)
+          end
+        end
+      end
+    end
+  end
+  -- ⑤ 交战区外整张图零星的岩体（12-06：从天上看一直到雾里都不是光板，交战区不再是一块方的「有东西的地」）：
+  --   3200 格一格，挨着交战区那一圈就开始有（和上面 ③ 慢慢变稀的那些接上，中间不空出一道），再往外按大尺度的起伏分出
+  --   「多石的一片片」和「光沙丘」（同一张图上有的地方一格里九成有、有的地方一成）；格子里挑三处最平的一处摆一处岩体：
+  --   方山一样的大岩体（放大 1.3～2.9 倍：高六七十到两百来格）、一道砂岩矮崖、或者一簇石柱，四周两到五块碎石堆 / 圆石头。
+  --   界外 2600 格以内的服务器摆碰撞体（col），再远的只画（坦克开不到；飞机撞上照 Map.rockAt 判：Fly.lua）
+  local FC = 3200
+  local nf = floor(LIM / FC)
+  local OUTER = { "pile", "slab", "pile", "boulder", "round", "slab" }
+  for i = -nf, nf - 1 do
+    for k = -nf, nf - 1 do
+      local roll, kind, sc, yaw, nb = R(), R(), R(), R() * TAU, 2 + floor(R() * 4)
+      local bx, bz, bs = 0, 0, 1e9
+      for _ = 1, 3 do
+        local x = (i + 0.12 + R() * 0.76) * FC
+        local z = (k + 0.12 + R() * 0.76) * FC
+        local sl = slopeAt(x, z)
+        if sl < bs then bx, bz, bs = x, z, sl end
+      end
+      local rocky = 0.1 + 0.8 * smooth(0.3, 0.72, vnoise(bx / 15000 + 17.3, bz / 15000 - 4.1))
+      if bs < 0.2 and roll < rocky * smooth(ZONE + 300, ZONE + 3000, edgeD(bx, bz)) then
+        local q
+        if kind < 0.55 then q = addRock(bx, bz, "butte", 1.3 + sc * 1.6, yaw, true)
+        elseif kind < 0.8 then q = addRock(bx, bz, "slab", 2.2 + sc * 1.6, yaw, true)
+        else
+          q = addRock(bx, bz, "pillar", 1.4 + sc * 1.1, yaw, true)
+          if q then   -- 一簇石柱：旁边再立两三根矮一点的
+            for _ = 1, 2 + floor(R() * 2) do
+              local a, dd = R() * TAU, q.r * (1.4 + R() * 1.2)
+              local q3 = addRock(bx + cos(a) * dd, bz + sin(a) * dd, "pillar", (1.4 + sc * 1.1) * (0.55 + R() * 0.35), R() * TAU)
+              if q3 then q3.far = true end
+            end
+          end
+        end
+        if q then
+          q.far = true
+          for _ = 1, nb do
+            local a, dd = R() * TAU, q.r + 10 + R() * (60 + q.r * 0.8)
+            local q2 = addRock(bx + cos(a) * dd, bz + sin(a) * dd, pick(OUTER), 0.7 + R() * 1.1, R() * TAU)
+            if q2 then q2.far = true end
           end
         end
       end
@@ -465,14 +571,15 @@ for _, c in ipairs(Map.CORES) do table.insert(Map.HOTS, c) end
 for _, p in ipairs(Map.POINTS) do table.insert(Map.HOTS, { x = p.x, z = p.z, r = 900 }) end
 table.insert(Map.HOTS, { x = 0, z = 0, r = 4200 })
 function Map.landBoxes() return { { HT.CORE.x0, HT.CORE.z0, HT.CORE.x1, HT.CORE.z1 } } end
-Map.UIBOX = { x0 = -9000, z0 = -9000, x1 = 9000, z1 = 9000 }   -- 6 × 6 公里的交战区（墙在 ±8400）
+-- 坦克的小地图 / 大地图（M）：8 × 8 公里的交战区（界在 ±11200）再带界外一圈 1088 格——照战雷，界外画红色斜线（MapUI.lua）
+Map.UIBOX = { x0 = -12288, z0 = -12288, x1 = 12288, z1 = 12288 }
 -- 开飞机时的地图（M 图、小地图）：整张 65 × 65 公里（照战雷：飞机看整个空域，坦克只看坦克那一块）
 Map.AIRBOX = { x0 = -91000, z0 = -91000, x1 = 91000, z1 = 91000 }
-Map.NAVBOX = { x0 = -8448, z0 = -8448, x1 = 8448, z1 = 8448 }
+Map.NAVBOX = { x0 = -11264, z0 = -11264, x1 = 11264, z1 = 11264 }   -- 电脑车寻路的网格：盖住交战区
 Map.NAVCELL = 64
 
 ---------------------------------------------------------------- 仙人掌、枯树、枯灌木（Map.TREES）：撞得倒、炸得倒、打得断（Trees.lua）
---   { id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记。只在交战区里（外面只有飞机去）。
+--   { id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记。交战区里，界外慢慢变稀（到 TEXT：12-06）。
 --   洼地、坡脚（有一点水汽的地方）枯树、枯灌木多；开阔的缓坡上是一棵棵仙人掌（柱状的大仙人掌、分叉的、一丛丛矮的）；陡的落沙坡上不长
 local TREES = {}
 Map.TREES = TREES
@@ -514,23 +621,23 @@ do
   local R = rng(73311)
   local TAU = math.pi * 2
   local function try(x, z, k, s, gap)
-    if abs(x) > ZONE - 60 or abs(z) > ZONE - 60 then return false end
+    if abs(x) > TEXT or abs(z) > TEXT then return false end
     if inBase(x, z, 40) or nearPoint(x, z, 20) then return false end
     if rockAt(x, z, 6) or nearTree(x, z, gap) then return false end
     if slopeAt(x, z) > 0.4 then return false end
     addTree(x, z, k, s, R() * TAU)
     return true
   end
-  -- 320 格一格：一格里一处「有东西长」的地方，按地势定长什么、长几棵
+  -- 320 格一格：一格里一处「有东西长」的地方，按地势定长什么、长几棵；界外按 edgeW 慢慢变稀，到 TEXT 没有（12-06）
   local STEP = 320
-  local nc = floor(ZONE * 2 / STEP)
+  local nc = floor(TEXT * 2 / STEP)
   for i = 0, nc - 1 do
     for k = 0, nc - 1 do
-      local x = -ZONE + (i + 0.1 + R() * 0.8) * STEP
-      local z = -ZONE + (k + 0.1 + R() * 0.8) * STEP
+      local x = -TEXT + (i + 0.1 + R() * 0.8) * STEP
+      local z = -TEXT + (k + 0.1 + R() * 0.8) * STEP
       local roll = R()
       local sl = slopeAt(x, z)
-      if sl < 0.36 and roll < 0.5 then
+      if sl < 0.36 and roll < 0.5 * edgeW(x, z, ZONE - 600, TEXT) then
         -- 洼不洼：比四周 200 格一圈低的算洼地
         local s8 = 0
         for q = 0, 7 do s8 += heightAt(x + cos(q * TAU / 8) * 200, z + sin(q * TAU / 8) * 200) end

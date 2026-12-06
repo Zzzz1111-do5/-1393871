@@ -560,9 +560,14 @@ function Armor.init(G)
   end
 
   -- 开出战场区域：读秒，读完判毁（用户 11-27「超出战场区域开始读秒吧 读完了自动炸」，同战雷）——界在地形边上往里 OOB_IN 格
-  --   （三张战场图的基地都在 ±6656～16000，离界很远；训练场靶道在中间），出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
-  --   剩几秒写在屏幕正中（G.msg center，每秒一条）
-  local OOB_T, OOB_IN = 10, 1200
+  --   （训练场靶道在中间）；交战区有界的图（阿哈加尔 Map.ZONE）就是那条界。出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
+  --   12-06（用户「交战区有点小 衔接有点不自然」，照战雷）：边上的墙拆了，读秒 10 → 30 秒（战雷：出了界屏幕上一行大红字「返回战场」、
+  --   读 30 秒，最后 10 秒闪）；剩几秒写在车的 Oob 属性上（整数秒），客户端 OobWarn.lua 照着画
+  local OOB_T, OOB_IN = 30, 1200
+  G.OOB_T = OOB_T
+  local function oobShow(e, left)
+    if e.model and e.model.Parent and e.model:GetAttribute("Oob") ~= left then e.model:SetAttribute("Oob", left) end
+  end
   local function oobStep(e, P, out)
     if not e.alive then return end
     if out then
@@ -571,21 +576,23 @@ function Armor.init(G)
       local left = math.ceil(e.oobUntil - t)
       if left <= 0 then
         e.oobUntil, e.oobShown = nil, nil
+        oobShow(e, nil)
         G.wtRaw = true   -- 战雷式伤害：整车直接判毁（不按零件算）
         local ok, err = pcall(G.damageEnt, e, 1e9, e.lastHitBy or { team = "none", name = "bounds" })
         G.wtRaw = false
         if not ok and G.reportError then G.reportError("出界判毁", err) end
         return
       end
-      if e.oobShown ~= left and P and P.pl then
+      if e.oobShown ~= left then
         e.oobShown = left
-        G.msg(P.pl, "center", "ui.oobT", left)
+        oobShow(e, left)
       end
     elseif e.oobUntil then
       e.oobUntil, e.oobShown = nil, nil
-      if P and P.pl then G.msg(P.pl, "center", "ui.oobOk") end
+      oobShow(e, nil)
     end
   end
+  G.vehOobStep = oobStep   -- 测试用
   local function sync(P, e, d)
     if e.locked then return end
     local cf = d.cf
@@ -615,10 +622,10 @@ function Armor.init(G)
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
       -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
-      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区四周有看不见的墙（Map.ZONE）的图，
-      --   原来读秒线在 ±11088 格、墙在 ±8400，根本开不到——改成离墙 260 格以内就开始读秒
+      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区有界的图（Map.ZONE）按那条界读秒；
+      --   12-06 墙拆了，读秒线就是界（原来离墙 260 格就开始读）
       local oobLim = lim - OOB_IN
-      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE - 260) end
+      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE) end
       oobOut = math.abs(rx) > oobLim or math.abs(rz) > oobLim
     end
     e.lastSync = t

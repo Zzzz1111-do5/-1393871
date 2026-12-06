@@ -114,13 +114,21 @@ function Pebbles.init(G)
     local f = G.farGround and G.farGround(x, z)
     return f or Map.height(x, z)
   end
-  -- 交战区外（沙海）：不撒。阿哈加尔第三版（整张图纯沙丘）：四周看不见的墙在 ±Map.ZONE（6 × 6 公里的方框），墙外不撒；
-  --   第二版的地形有 HT.outK（交战区里 0 ～ 墙外 1 的过渡）就按它
+  -- 交战区外（沙海）：不撒。阿哈加尔第三版（整张图纯沙丘）：原来交战区（±Map.ZONE）外一刀切不撒；
+  --   12-06（交战区 8 × 8 公里、边上没有墙）：照仙人掌、枯树的疏密（Map.edgeW）越过界线慢慢变稀，到界外 2400 格（Map.TEXT）没有——
+  --   开到边上看出去，地上的碎石不是在一条直线上断掉。第二版的地形有 HT.outK（交战区里 0 ～ 墙外 1 的过渡）就按它
   local function outside(x, z)
     local HT = Map.HT
     if HT ~= nil and HT.outK ~= nil then return HT.outK(x, z) > 0.6 end
     local Z = Map.ZONE or (HT and HT.ZONE)
-    return Z ~= nil and (math.abs(x) > Z + 64 or math.abs(z) > Z + 64)
+    if Z == nil then return false end
+    if Map.edgeW then
+      local ax, az = math.abs(x), math.abs(z)
+      if ax < Z - 700 and az < Z - 700 then return false end
+      local w = Map.edgeW(x, z, Z - 600, Map.TEXT or (Z + 2400))
+      return w <= 0 or rnd(math.floor(x / 37), math.floor(z / 37), 7) > w
+    end
+    return math.abs(x) > Z + 64 or math.abs(z) > Z + 64
   end
   local function fill(i, k, fade)
     local list = false

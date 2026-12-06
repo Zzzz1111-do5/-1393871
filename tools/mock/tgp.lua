@@ -260,7 +260,9 @@ print("④ 激光弹：打开照射器、吊舱一直照着，服务器按照射
 check(selW("lt2"), "选上雷石-2")
 R.run(0.4)
 check(js.lasing ~= true and jet.lase == nil, "选着激光弹、照射器没开：不照（12-04 照战雷，照射器是个开关）")
-check(js.lock == nil, "选着激光弹不自动挑目标（照射器照哪是自己对准的）")
+-- 不自己挑目标：没锁，或者锁的就是吊舱自己跟着的那辆（Fly.lua「吊舱锁着车：空地弹、制导炸弹的锁就是它」）。
+--   12-06：原来这一处碰巧有块石头挡着车（candOf 看不见）才是 nil；石头摆法一变就看得见了
+check(js.lock == nil or (js.tgp ~= nil and js.lock.em == js.tgp.em), "选着激光弹不自动挑目标（锁的只能是吊舱跟着的那辆；照射器照哪是自己对准的）")
 T.tap(Enum.KeyCode.Semicolon)
 R.run(0.4)
 check(js.laserOn == true and js.lasing == true, "按 ; 打开照射器：吊舱在照（LASE）")

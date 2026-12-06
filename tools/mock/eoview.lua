@@ -35,7 +35,24 @@ local x, z = p0.X, p0.Z
 local cf = CF(x, math.max(G.Map.ground(x, z), 0) + 160, z)   -- 朝 −Z
 local VD = R.require(R.services.ReplicatedStorage:FindFirstChild("VehDefs"))
 local ft = G.Config.Vehicles[foeSide].tank[1]
-local tank = G.newVehicle(foeSide, ft, G.vehBaseAt(VD.get(ft), x - 160, z - 1500, V3(0, 0, 1)))
+-- 坦克摆在前方 1500 格：12-06 起石头摆法变了，挑一处四周 70 格没有石头、和直升机之间视线不被石头挡着的地方（原来正好摆在一块大圆石上）
+local tx, tz = x - 160, z - 1500
+do
+  local Mp = G.Map
+  local best = nil
+  for k = 0, 40 do
+    local a = k * 2.4
+    local rr = (k == 0) and 0 or (40 + k * 18)
+    local cx, cz = tx + math.cos(a) * rr, tz + math.sin(a) * rr
+    local clear = not (Mp.rockAt and Mp.rockAt(cx, cz, 70))
+    if clear and Mp.lineClear then
+      clear = Mp.lineClear(V3(x, math.max(Mp.ground(x, z), 0) + 160, z), V3(cx, Mp.ground(cx, cz) + 6, cz), 8)
+    end
+    if clear then best = { cx, cz } break end
+  end
+  if best then tx, tz = best[1], best[2] end
+end
+local tank = G.newVehicle(foeSide, ft, G.vehBaseAt(VD.get(ft), tx, tz, V3(0, 0, 1)))
 local e = G.spawnAircraft(mySide, id, cf, nil, P)
 me.Character:PivotTo(cf * CF(4, 0, 0))
 T.act("enterVeh", e.id)

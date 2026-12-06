@@ -685,6 +685,7 @@ add("air.oob", "返回作战区域", "RETURN TO BATTLE AREA")
 add("air.oobT", "返回作战区域  {1}", "RETURN TO BATTLE AREA  {1}")   -- 出作战区读秒（Air.lua oobStep，读完判毁）
 add("ui.oobT", "返回战场区域  {1}", "RETURN TO BATTLE AREA  {1}")   -- 地面车开出战场区域读秒（Armor.lua）
 add("ui.oobOk", "已回到战场区域", "Back in the battle area")
+add("ui.oobBig", "返回战场！", "RETURN TO THE BATTLEFIELD!")   -- 地面车开出交战区（OobWarn.lua：大红字，下面读 30 秒，最后 10 秒闪；12-06 照战雷）
 add("air.stall", "失速", "STALL")
 add("air.pullup", "拉起", "PULL UP")
 add("air.tooFast", "太快 · 收油门再落", "TOO FAST · CUT THROTTLE")
@@ -1683,7 +1684,7 @@ add("stage.pass.short@snow", "山口", "PASS")
 ---------------------------------------------------------------- 阿哈加尔（MapHoggar.lua，地图 id hoggar；用户 12-01「目前这个雪山图太卡了 删掉」「根据阿哈加尔山做一个坦克战的地图吧」）
 add("map.hoggar.name", "阿哈加尔", "AHAGGAR")
 add("map.hoggar.mode", "沙漠突破", "DESERT BREAKTHROUGH")
-add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 6 × 6 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒", "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down")
+add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 8 × 8 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒", "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down")
 add("faction.sub@hoggar", "阿哈加尔 · 沙丘海装甲战", "AHAGGAR · DUNE SEA ARMOR")
 add("faction.atk.role@hoggar", "进攻  ·  从南边打进沙丘海", "ATTACK  ·  PUSH NORTH ACROSS THE DUNES")
 add("faction.def.role@hoggar", "防守  ·  守住北边的沙丘", "DEFEND  ·  HOLD THE NORTHERN DUNES")

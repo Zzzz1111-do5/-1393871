@@ -640,6 +640,89 @@ function MapUI.init(G)
     end
   end
 
+  -- 交战区的界（12-06，用户「交战区有点小 衔接有点不自然」，照战雷）：边上没有墙了，界只画在地图上——界外盖一层淡红、
+  --   画一道道红色斜线（战雷小地图上的「红区」），界线一道红线。坦克看坦克的界（Map.ZONE）；开飞机看飞机的作战区（Map.PLAY），
+  --   坦克那一块只描一圈细红框（看得出地面在哪打）
+  local bounds = Instance.new("Frame")
+  bounds.Name = "Bounds"
+  bounds.BackgroundTransparency = 1
+  bounds.Size = UDim2.fromScale(1, 1)
+  bounds.ZIndex = 2
+  bounds.Parent = root
+  local OOB_FILL, OOB_LINE = RGB(150, 24, 18), RGB(226, 54, 40)
+  local HATCH = 0.022   -- 斜线间隔（地图宽的几分之一）
+  local function boxUV(A)
+    local u0, v0 = toUV(-A, -A)
+    local u1, v1 = toUV(A, A)
+    return u0, v0, u1, v1
+  end
+  local function band(u0, v0, u1, v1)
+    local bw, bh = u1 - u0, v1 - v0
+    if bw <= 1e-4 or bh <= 1e-4 then return end
+    local f = Instance.new("Frame")
+    f.Name = "OobBand"
+    f.BorderSizePixel = 0
+    f.BackgroundColor3 = OOB_FILL
+    f.BackgroundTransparency = 0.74
+    f.ClipsDescendants = true
+    f.Position = UDim2.fromScale(u0, v0)
+    f.Size = UDim2.fromScale(bw, bh)
+    f.ZIndex = 2
+    f.Parent = bounds
+    -- 45° 的斜线（x + y = c，c 每隔 HATCH 一条）：竖着的一根细条转 45°，长度够斜着穿过这一条
+    local len = (bw + bh) * 1.5
+    local c = HATCH * 0.5
+    while c < bw + bh do
+      local cx, cy = c - bh / 2, bh / 2
+      local l = Instance.new("Frame")
+      l.Name = "Hatch"
+      l.BorderSizePixel = 0
+      l.BackgroundColor3 = OOB_LINE
+      l.BackgroundTransparency = 0.45
+      l.AnchorPoint = Vector2.new(0.5, 0.5)
+      l.Position = UDim2.fromScale(cx / bw, cy / bh)
+      l.Size = UDim2.new(0, 1, len / bh, 0)
+      l.Rotation = 45
+      l.ZIndex = 2
+      l.Parent = f
+      c += HATCH
+    end
+  end
+  local function outline(u0, v0, u1, v1, px, tr, name)
+    for _, e in ipairs({ { u0, v0, u1 - u0, 0 }, { u0, v1, u1 - u0, 0 }, { u0, v0, 0, v1 - v0 }, { u1, v0, 0, v1 - v0 } }) do
+      local l = Instance.new("Frame")
+      l.Name = name or "OobEdge"
+      l.BorderSizePixel = 0
+      l.BackgroundColor3 = OOB_LINE
+      l.BackgroundTransparency = tr
+      l.AnchorPoint = Vector2.new(e[3] == 0 and 0.5 or 0, e[4] == 0 and 0.5 or 0)
+      l.Position = UDim2.fromScale(e[1], e[2])
+      l.Size = UDim2.new(e[3], (e[3] == 0) and px or 0, e[4], (e[4] == 0) and px or 0)
+      l.ZIndex = 2
+      l.Parent = bounds
+    end
+  end
+  local function drawBounds()
+    bounds:ClearAllChildren()
+    local A = airView and Map.PLAY or Map.ZONE
+    if not A then return end
+    local u0, v0, u1, v1 = boxUV(A)
+    if u0 > 0 or v0 > 0 or u1 < 1 or v1 < 1 then
+      u0, v0, u1, v1 = math.max(0, u0), math.max(0, v0), math.min(1, u1), math.min(1, v1)
+      band(0, 0, 1, v0)
+      band(0, v1, 1, 1)
+      band(0, v0, u0, v1)
+      band(u1, v0, 1, v1)
+      outline(u0, v0, u1, v1, 2, 0.05)
+    end
+    if airView and Map.ZONE then   -- 开飞机：坦克打的那一块描一圈细框
+      local a0, b0, a1, b1 = boxUV(Map.ZONE)
+      outline(a0, b0, a1, b1, 1, 0.3, "ZoneEdge")
+    end
+  end
+  drawBounds()
+  G.mapBounds = bounds   -- 测试用
+
   -- 放到某个界面里：size 是 UDim2，pos 位置
   function G.mapMount(parent, size, pos, anchor)
     root.Parent = parent
@@ -679,6 +762,7 @@ function MapUI.init(G)
     table.clear(queue)
     drawBase()
     drawMarks()
+    drawBounds()
     startSat(0.2)
   end
   if G.onMap then G.onMap(rebuildAll) end

@@ -4247,6 +4247,17 @@ function Fly.init(G)
           crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y), { p = res.Position, n = res.Normal })
         end
       end
+      -- 交战区外远处的岩体（12-06，MapHoggar ROCKS ⑤：只在本机画、服务器不摆碰撞体）：插进岩体（占地八成半径以内、八成高以下）照撞石头算
+      if not st.crashed and Map.rockAt then
+        local p = st.cf.Position
+        local q = Map.rockAt(p.X, p.Z, 0)
+        if q and q.col == false and p.Y > q.y and p.Y < q.y + (q.top - q.y) * 0.8 then
+          local dx, dz = p.X - q.x, p.Z - q.z
+          if dx * dx + dz * dz < (q.r * 0.85) ^ 2 then
+            crash("hit", string.format("撞到岩体 %s#%d", tostring(q.k), q.id), { p = p, n = Vector3.new(dx, 0, dz).Unit })
+          end
+        end
+      end
       -- 飞出作战区（±Map.PLAY，约 5 公里）：自动掉头（喷气机掉头半径七八百格）；再往外硬拦住（服务器在 Map.PLAY + 1200 以外不认）
       local p = st.cf.Position
       -- 作战区按所在的区块算（Zones.lua：训练场在十万格外，边界、掉头的方向都按训练场中心）

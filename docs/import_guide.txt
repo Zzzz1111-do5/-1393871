@@ -42,6 +42,17 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-06 B 第五十六包（整张地图照战雷：交战区放大、和外面自然衔接）：换脚本 + 地形会自动重烘一次
+    · 交战区 6 × 6 公里 → 8 × 8 公里；出生点、五个据点位置不变，四周多出来的地方可以绕
+    · 边上的看不见的墙拆了（战雷也没有墙）：开出界，屏幕上方正中大红字「返回战场！」+ 读秒 30 秒，最后 10 秒闪；开回来就消失，读完车判毁
+    · 小地图、M 大地图：界外盖一层淡红 + 红色斜线（战雷的「红区」），界线一道红线；开飞机时看整张图，坦克打的那一块描一圈细红框
+    · 交战区不再是「一块方的有东西的地」：石头、仙人掌、枯树越过界线慢慢变稀（边缘不齐，不是一条直线）；再往外整张 65 × 65 公里
+        零星散着成片的风化岩体（方山、矮崖、石柱群），从天上看一直到雾里都不是光板；远处的岩体按大小，远到屏幕上只剩几个像素才不画
+    · 飞机撞进远处的岩体也算坠毁（远处的岩体服务器不摆碰撞体，客户端按位置判）
+    · 体素地形从 ±10240 扩到 ±12288（交战区外留一圈）：地形版本换了（1206z），装着插件的 Studio 打开会自动重新烘焙一次（比原来多四成多，要多等一会儿），
+        烘完按 Ctrl + S 存档
+    · 测试：hoggarmap、hoggar、hoggarclient、bounds、farlod、airwall、segblock、vehtip、viewdist、minitiles、voxfill、hoggarfar、hoggarair 全部通过
+
   12-06 B 第五十五包（吊舱 / 直升机光电一比一照战雷 + 锁定画面）：只换脚本
     · 依据：战雷官方更新日志（1.95、Ground Breaking、Drone Age、La Royale、Sons of Attila、Sky Odyssey、Eagle's Shadow、Spectre 35 测试服）、
         官方 CDK 按键表和提示文字、官方开发日志「Aiming Points」视频（F-15E 狙击手吊舱 1920×1080）、官方维基里 LANTIRN 吊舱 3440×1440 原图——

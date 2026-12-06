@@ -1,14 +1,15 @@
 --!native
 --!optimize 2
--- 全面大战场：阿哈加尔（MapHoggar.lua）开服时摆的东西——第三版（12-01 夜）：纯沙丘，只有大石头和交战区四周看不见的墙
+-- 全面大战场：阿哈加尔（MapHoggar.lua）开服时摆的东西——第三版（12-01 夜）：纯沙丘，只有大石头的碰撞体
 --   用户：「两边交战的地图我觉得也是从简…像战雷那样你从sketch找一些大石头放上去 让坦克交战打起来有意思」
 --   「我想驾驶坦克的时候 能够渲染出整个战区的石头」。原来谷里的村子、清真寺、大坝、老堡、沙袋、废车都不盖了
---   · 大石头（Map.ROCKS，八百来块，只在 6 × 6 公里的交战区里）：这里摆的是碰撞体——坦克开不上去、炮弹子弹打不穿。
+--   · 大石头（Map.ROCKS）：这里摆的是碰撞体——坦克开不上去、炮弹子弹打不穿。12-06 起石头越过交战区慢慢变稀、整张图零星有岩体（七千来块），
+--     碰撞体只摆交战区和界外 2600 格以内的（q.col，一千七百来块：出了界读 30 秒，车开不远；再远的只在客户端画）。
 --     导入过 models/rocks/rocks.glb（Sketchfab 上 CC BY 的石头，RockMeta.lua）：用中档的网格当碰撞体，看不见（全透明），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua：近 / 中 / 远三档，整个战区一直画着——流式加载只送身边约三公里的零件，
 --     远处的石头得在本机另画）。没导入：用圆球（半埋在沙里的圆石头，球是光滑的）代替，看得见、也挡车
 --   · 仙人掌、枯树、枯灌木（Map.TREES）不在这里：只在客户端画（Scenery.lua），谁倒了由 Trees.lua 同步
---   · 交战区四周看不见的墙（±8400 格的方框）：只挡人和车；飞机是锚住的、子弹炮弹是射线，都过得去
+--   · 交战区四周原来有一道看不见的墙（±8400 格的方框，只挡人和车）——12-06 拆了：照战雷，边上没有墙，出了界读 30 秒（Armor.lua）
 local RS = game:GetService("ReplicatedStorage")
 local Map = require(RS:WaitForChild("Map"))
 
@@ -59,7 +60,9 @@ function HoggarBuild.build(World, root, G)
   for _, q in ipairs(Map.ROCKS or {}) do
     local m = RM[q.k]
     local t = template(q.k)
-    if t then
+    if q.col == false then
+      -- 交战区外远处的岩体：不摆碰撞（坦克开不到），只在客户端画（BigRocks.lua）
+    elseif t then
       local L = t.lod
       local p = t.p:Clone()
       p.Name = "Rock_" .. q.id
@@ -102,36 +105,9 @@ function HoggarBuild.build(World, root, G)
     warn("[阿哈加尔] 大石头的模型还没导入：现在用圆球代替。在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
   end
 
-  ---------------------------------------------------------------- 交战区四周看不见的墙
-  --   6 × 6 公里的方框（±Map.ZONE）；从地底下立到 2340 格高（里面最高的丘顶八百多格）——再往上什么都没有
-  --   （12-01「天上有空气墙会撞死飞机」：飞机本来就穿得过，跳伞的人也不会挂在半空的墙上）
-  local wf = folder("Bounds", sf)
-  do
-    local Z = Map.ZONE or 8400
-    local function wallSeg(a, b2)
-      local mid = (a + b2) / 2
-      local L = (b2 - a).Magnitude
-      for y0 = -60, 1200, 1200 do
-        local p = part(wf, V(4, 1200, L + 4), CFrame.lookAt(V(mid.X, y0 + 600, mid.Z), V(b2.X, y0 + 600, b2.Z)), RGB(255, 255, 255), MAT.SmoothPlastic, nil, true)
-        p.Transparency = 1
-        p.CanQuery, p.CanTouch, p.CastShadow = false, false, false
-        p.Name = "Bound"
-      end
-    end
-    local n = math.ceil(2 * Z / 1680)
-    local step = 2 * Z / n
-    for i = 0, n - 1 do
-      local a, b = -Z + i * step, -Z + (i + 1) * step
-      wallSeg(V(a, 0, -Z), V(b, 0, -Z))
-      wallSeg(V(a, 0, Z), V(b, 0, Z))
-      wallSeg(V(-Z, 0, a), V(-Z, 0, b))
-      wallSeg(V(Z, 0, a), V(Z, 0, b))
-    end
-  end
-
   local n = 0
   for _, d in ipairs(sf:GetDescendants()) do if d:IsA("BasePart") then n += 1 end end
-  print(string.format("[阿哈加尔] 大石头 %d 块（%s）；零件 %d 块", #(Map.ROCKS or {}), (nMesh > 0) and "导入的模型当碰撞体" or "圆球", n))
+  print(string.format("[阿哈加尔] 大石头 %d 块（摆碰撞的 %d 块，%s）；零件 %d 块", #(Map.ROCKS or {}), nMesh + nBall, (nMesh > 0) and "导入的模型当碰撞体" or "圆球", n))
 end
 
 return HoggarBuild
