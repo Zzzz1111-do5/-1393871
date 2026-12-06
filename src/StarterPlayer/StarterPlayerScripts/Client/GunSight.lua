@@ -134,102 +134,81 @@ function GunSight.new(G, sightFrame, gui)
   vroot.Parent = vgui
   sightFrame:GetPropertyChangedSignal("Visible"):Connect(function() vgui.Enabled = sightFrame.Visible end)
   o.vigGui = vgui
-  local function vigRing(tr, name)
+  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框换一种画法。
+  --   上一版（第五十包）圆框用的是一圈套一圈的圆环描边（UIStroke）——这一套 12-02、12-03 用户两次说过「一道道台阶」「没有渐变」，
+  --   真机上渐变出不来；用户认可过的平滑渐变只有「一块黑底 + UIGradient 透明度渐变」（引擎逐像素插值）。
+  --   现在：十六块转了角度的长方形绕成一圈，每一块是一条从里往外由透明变黑的线性渐变（UIGradient），叠起来是一个圆——
+  --   渐变曲线配过（每块 smoothstep 的 1.8 次方、从 0.88～0.9 r0 到 1.04～1.06 r1）：十六个方向叠出来的不透明度和目标的 S 形曲线
+  --   差不到 0.025，看不出棱角。四条边那套、圆环那套都不用了
+  local NVIG_P = 16
+  local VIGP = {}
+  for i = 1, NVIG_P do
     local f = Instance.new("Frame")
-    f.Name = name or "Vig"
-    f.BackgroundTransparency = 1
-    f.AnchorPoint = V2(0.5, 0.5)
-    f.Position = UDim2.fromScale(0.5, 0.5)
-    f.ZIndex = 5
-    f.Parent = vroot
-    local cr = Instance.new("UICorner")
-    cr.Parent = f
-    local sk = Instance.new("UIStroke")
-    sk.Color = Color3.new(0, 0, 0)
-    sk.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    sk.Transparency = tr
-    sk.Parent = f
-    return { f = f, s = sk, c = cr }
-  end
-  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
-  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
-  -- 12-02 晚又说「改成圆形边框」：坦克瞄准镜也用圆的（中间一个圆的清楚区，边上一圈渐暗，外面全黑——像目镜），同防空镜那套圆环；
-  --   圆环两两重叠一倍宽（每一点都被相邻两圈盖住，各取一半的不透明度）：原来一圈挨一圈，抗锯齿在圈和圈之间留下细亮缝、看得出台阶
-  -- 12-02 晚用户「开镜这个 太丑」（问了：「四周暗角一道道台阶」）：一圈圈描边叠出来的渐变看得见台阶和描边之间的细亮缝——
-  --   改成四条边各一块黑底 + UIGradient 透明度渐变（引擎插值，平滑、没有台阶），外沿纯黑、往里 S 形变透明；四个角两条边叠着更暗
-  -- 12-03 用户（发了这一版的截图）「坦克开镜你先给我恢复这个 aa车不用」：坦克镜退回这一套（四边渐黑、圆角矩形那样的暗角）；
-  --   防空镜照旧用下面的圆框
-  local VIGE = {}
-  for i, rot in ipairs({ 0, 180, 90, 270 }) do   -- 左、右、上、下：渐变的 0 端在屏幕边上
-    local f = Instance.new("Frame")
-    f.Name = "VigG"
+    f.Name = "VigP"
     f.BackgroundColor3 = Color3.new(0, 0, 0)
     f.BorderSizePixel = 0
+    f.AnchorPoint = V2(0.5, 0.5)
     f.ZIndex = 5
+    f.Visible = false
     f.Parent = vroot
     local g = Instance.new("UIGradient")
-    g.Rotation = rot
-    local kp = {}
-    for k = 0, 12 do
-      local x = k / 12   -- 0 屏幕边 → 1 清楚区的边
-      local op
-      if x <= 0.07 then op = 1
-      else
-        local u = 1 - (x - 0.07) / 0.93
-        op = 0.97 * (u * u * (3 - 2 * u)) ^ 1.15
-      end
-      kp[#kp + 1] = NumberSequenceKeypoint.new(x, 1 - op)
-    end
-    g.Transparency = NumberSequence.new(kp)
     g.Parent = f
-    VIGE[i] = f
+    VIGP[i] = { f = f, g = g }
   end
-  -- 防空镜：圆形渐暗（12-03 用户「aa车那个也没有渐变现在 而且镜子太小了」，问了：清楚区和绿色圆圈都要大）。
-  --   原来 48 圈一圈挨一圈（各自的内沿、外沿都露着，抗锯齿在真机上留一道道细圈）→ 改成一圈套一圈：每一圈都从自己的内沿一直伸到
-  --   外面纯黑那一圈底下，只露出一条内沿；相邻两圈的不透明度差很小（每圈自己只加一点黑），叠出来是平滑的圆形渐暗
-  local NVIG_R = 28
-  local VIGR = {}
-  local function vigTot(k) local u = k / NVIG_R return 0.95 * (u * u * (3 - 2 * u)) ^ 1.1 end   -- 叠到第 k 圈总共多黑（S 形）
-  for i = 1, NVIG_R do
-    local a = 1 - (1 - vigTot(i)) / (1 - vigTot(i - 1))   -- 这一圈自己的不透明度
-    local r = vigRing(1 - a, "VigR")
-    r.f.Visible = false
-    VIGR[i] = r
-  end
-  local vigOut = vigRing(0, "VigOut")   -- 圆外面全黑（盖到屏幕边、四个角）
-  vigOut.f.ZIndex = 5
-  vigOut.f.Visible = false
-  local vigSig = nil
-  -- kind："aa" 防空镜；"old" / "mod" 坦克镜的圆框（SightDefs.WT.mask：老式光学镜子是紧一点的黑圈，带热像的新镜子只压暗四个角）。
-  --   12-06 用户「为什么外框是方的」：12-03 退回去的四边渐黑（方框）和战雷不一样——战雷是圆的；这次照官方截图量的半径做回圆形。
-  --   四条边那套（VIGE）不再用
+  -- 进镜那一下从黑里淡出来（0.22 秒）：原来一按就整屏硬切到镜里（用户 12-06 夜「开镜…太生硬了」）；同对焦的模糊一起放
+  local vfade = Instance.new("Frame")
+  vfade.Name = "VigFade"
+  vfade.BackgroundColor3 = Color3.new(0, 0, 0)
+  vfade.BackgroundTransparency = 1
+  vfade.BorderSizePixel = 0
+  vfade.Size = UDim2.fromScale(1, 1)
+  vfade.ZIndex = 6
+  vfade.Parent = vroot
+  local vigSig, vigR = nil, nil
+  -- kind："aa" 防空镜；"old" / "mod" 坦克镜（SightDefs.WT.mask）。
+  --   old：老式光学镜子——半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑（官方维基《Optics》历史模式的截图逐点量的）
+  --   mod：带热像的新镜子——按半条对角线算（0.705 开始暗、1.035 全黑：四个角是黑的；官方 2024 视频是 1600 × 860 量的，
+  --        换成对角线的比例，16:10 的屏幕上四个角照样黑——原来按屏高算，窄屏上暗角几乎出不来）
   local function layoutVig(vp, kind)
     local sig = vp.X .. "x" .. vp.Y .. kind
     if sig == vigSig then return end
     vigSig = sig
-    for _, f in ipairs(VIGE) do f.Visible = false end
+    local hd = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)
     local r0, R
     if kind == "aa" then
       -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
-      R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
+      R = hd * 0.92
       r0 = math.min(vp.Y * 0.45, R * 0.6)
+    elseif kind == "old" then
+      r0, R = vp.Y * SD.WT.mask.old[1], vp.Y * SD.WT.mask.old[2]
     else
-      local mk = SD.WT.mask[kind] or SD.WT.mask.mod
-      r0, R = vp.Y * mk[1], vp.Y * mk[2]
+      r0, R = hd * SD.WT.mask.mod[1], hd * SD.WT.mask.mod[2]
     end
-    for i, v in ipairs(VIGR) do
-      local rin = r0 + (R - r0) * (i - 1) / NVIG_R   -- 第 i 圈的内沿
-      v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
-      v.c.CornerRadius = UDim.new(0.5, 0)
-      v.s.Thickness = R - rin + 3   -- 往外伸到黑框底下 3 像素
+    vigR = { r0, R }
+    local a, b = r0 * 0.89, R * 1.05   -- 每一块的渐变从 a 开始、到 b 全黑
+    local xEnd = math.max(hd * 1.3, b + 8)   -- 每一块往外盖到屏幕角外面
+    local w, h = xEnd - a, hd * 2.8
+    local tb = (b - a) / w
+    local kp = {}
+    for k = 0, 14 do
+      local u = k / 14
+      local sm = u * u * (3 - 2 * u)
+      kp[#kp + 1] = NumberSequenceKeypoint.new(tb * u, 1 - sm ^ 1.8)
+    end
+    kp[#kp + 1] = NumberSequenceKeypoint.new(1, 0)
+    local seq = NumberSequence.new(kp)
+    for i, v in ipairs(VIGP) do
+      local th = (i - 1) * 2 * math.pi / NVIG_P
+      local c = (a + xEnd) / 2
+      v.f.Size = UDim2.fromOffset(w, h)
+      v.f.Position = UDim2.new(0.5, math.cos(th) * c, 0.5, math.sin(th) * c)
+      v.f.Rotation = math.deg(th)
+      v.g.Transparency = seq
       v.f.Visible = true
     end
-    vigOut.f.Size = UDim2.fromOffset(2 * R, 2 * R)
-    vigOut.c.CornerRadius = UDim.new(0.5, 0)
-    vigOut.s.Thickness = math.max(vp.X, vp.Y)
-    vigOut.f.Visible = true
   end
-  o.vigState = function() return { sig = vigSig, rings = VIGR, out = vigOut, edges = VIGE } end   -- 测试用
+  o.vigState = function() return { sig = vigSig, parts = VIGP, r = vigR } end   -- 测试用
+  G.gunSightVig = o.vigState
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
   focus.Size = 0
@@ -351,7 +330,7 @@ function GunSight.new(G, sightFrame, gui)
     local ms = Instance.new("UIStroke")
     ms.Color, ms.Thickness = RGB(244, 244, 242), 1
     ms.Parent = mf
-    cur.mouse = mf
+    cur.mouse, cur.mouseS = mf, ms
   end
   o.cur = cur
   local COL = {
@@ -717,6 +696,8 @@ function GunSight.new(G, sightFrame, gui)
       if cur.fireSeen then fs += 3 * math.exp(-(now - cur.fireSeen) * 10) end
       focus.Size = fs
       focus.Enabled = fs > 0.05
+      local ft = cur.focusT and math.clamp((now - cur.focusT) / 0.22, 0, 1) or 1
+      vfade.BackgroundTransparency = ft * ft * (3 - 2 * ft)
     end
     -- 表尺、上方表尺（弹种、装定距离变了才重算）
     local R0 = info.R0 or 0
@@ -734,16 +715,18 @@ function GunSight.new(G, sightFrame, gui)
     DC.begin()
     local mouseOn = false
     if info.markPt and info.markMouse and fam.wt then
-      -- 战雷式：画面跟着炮走，鼠标指的地方是一个小圆圈（炮塔正往那转；转到位了圈回到中心、收起）
+      -- 战雷式：画面跟着炮走，鼠标指的地方是一个白圈——就是车外那个大圈（同一个东西、一样大：1080 高时 46 像素、线宽 2），
+      --   一直在：炮塔正往那转时它在一边，转到位了它在中心。
+      --   12-06 夜用户「开镜之所以有白色圈 是因为那是鼠标的圈啊而且没那么小」：原来画成 13 像素的小圈、转到位就收起
       local sp, on = cam:WorldToViewportPoint(info.markPt)
       if on then
         local dx, dy = sp.X - P.hw, sp.Y - P.hh
-        if dx * dx + dy * dy > 9 then
-          mouseOn = true
-          local md = math.max(9, math.floor(P.vp.Y * 0.0125 + 0.5))
-          cur.mouse.Size = UDim2.fromOffset(md, md)
-          cur.mouse.Position = UD2(0.5, math.floor(dx + 0.5), 0.5, math.floor(dy + 0.5))
-        end
+        mouseOn = true
+        local ks = math.clamp(P.vp.Y / 1080, 0.75, 1.5)
+        local md = math.floor(44 * ks + 0.5)
+        cur.mouse.Size = UDim2.fromOffset(md, md)
+        cur.mouseS.Thickness = 2 * ks
+        cur.mouse.Position = UD2(0.5, math.floor(dx + 0.5), 0.5, math.floor(dy + 0.5))
       end
       if cur.mouse.Visible ~= mouseOn then cur.mouse.Visible = mouseOn end
     elseif info.markPt then
@@ -891,9 +874,11 @@ function GunSight.new(G, sightFrame, gui)
     if on then
       cur.focusT, cur.lastFire = os.clock(), nil
       focus.Size, focus.Enabled = 9, true
+      vfade.BackgroundTransparency = 0
     else
       cur.focusT = nil
       focus.Size, focus.Enabled = 0, false
+      vfade.BackgroundTransparency = 1
     end
   end
 

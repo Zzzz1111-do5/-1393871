@@ -171,25 +171,73 @@ do
   local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在所有界面下面（战雷：镜里比分条、弹药栏、损伤图、小地图照样亮）
   check(sv ~= nil and sv.Enabled and sv.DisplayOrder < 0, "暗角垫在界面下面（DisplayOrder " .. tostring(sv and sv.DisplayOrder) .. "）")
   local vp = cam.ViewportSize
-  local edges, rings = {}, 0
+  -- 12-06 夜（用户「开镜没有渐变 太生硬了」）：圆框 = 十六块转了角度的长方形，每块一条从里往外由透明变黑的 UIGradient（引擎逐像素插值，
+  --   不是一圈圈描边）；四条边那套、圆环那套都没有了。老式光学镜子（这辆 59 式没有热像）：半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑
+  local parts, old = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigG" and f.Visible then table.insert(edges, f) end
-    if (f.Name == "VigR" or f.Name == "VigOut") and f.Visible then rings = rings + 1 end
+    if f.Name == "VigP" and f.Visible then table.insert(parts, f) end
+    if (f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
   end
-  -- 12-06 用户「为什么外框是方的」：坦克镜照战雷改回圆框（四边渐黑那套不用了）。老式光学镜子（这辆 59 式没有热像）：
-  --   半径 0.5185 屏高以内清楚、0.7037 屏高以外全黑（官方维基《Optics》历史模式的截图量的）；带热像的新镜子只压暗四个角（0.744 ～ 1.093）
-  check(#edges == 0 and rings >= 20, string.format("坦克镜：圆框（%d 圈），没有四边渐黑的方框（%d 块）", rings, #edges))
+  check(#parts == 16 and old == 0, string.format("坦克镜：十六块渐变拼的圆框（%d 块），没有方框 / 圆环（%d）", #parts, old))
+  local okG, rots = #parts == 16, {}
+  for _, f in ipairs(parts) do
+    local g = f:FindFirstChildOfClass("UIGradient")
+    local ks = g and g.Transparency.Keypoints
+    if not ks or #ks < 8 or ks[1].Value < 0.99 or ks[#ks].Value > 0.01 or f.BackgroundTransparency > 0.01 then okG = false end
+    if ks then for q = 2, #ks do if ks[q].Value > ks[q - 1].Value + 1e-6 then okG = false end end end   -- 一路变黑、不回头
+    rots[math.floor(f.Rotation + 0.5) % 360] = true
+  end
+  local nRot = 0
+  for _ in pairs(rots) do nRot = nRot + 1 end
+  check(okG and nRot == 16, "每块从里往外由全透明平滑变成全黑，十六个方向各一块")
   local SDx = R.require(R.services.ReplicatedStorage:FindFirstChild("SightDefs"))
-  local rIn, rOut = 1e9, 0
-  for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigR" and f.Visible then rIn = math.min(rIn, f.Size.X.Offset / 2) end
-    if f.Name == "VigOut" and f.Visible then rOut = f.Size.X.Offset / 2 end
-  end
+  local vs = C.gunSightVig and C.gunSightVig() or nil
   local thermal = C.gunSightKit ~= nil and string.sub(C.gunSightKit.nv or "", 1, 2) == "th"
   local mk = SDx.WT.mask[thermal and "mod" or "old"]
-  print(string.format("  圆框：%.0f 像素以内清楚、%.0f 像素以外全黑（屏幕高 %.0f；该是 %.0f / %.0f）", rIn, rOut, vp.Y, vp.Y * mk[1], vp.Y * mk[2]))
-  check(math.abs(rIn - vp.Y * mk[1]) <= 2 and math.abs(rOut - vp.Y * mk[2]) <= 2, "圆框的大小是官方截图量的那个")
+  local unit = thermal and (0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y)) or vp.Y
+  local rIn, rOut = vs and vs.r and vs.r[1] or -1, vs and vs.r and vs.r[2] or -1
+  print(string.format("  圆框：%.0f 像素以内清楚、%.0f 像素以外全黑（屏幕高 %.0f；该是 %.0f / %.0f）", rIn, rOut, vp.Y, unit * mk[1], unit * mk[2]))
+  check(math.abs(rIn - unit * mk[1]) <= 2 and math.abs(rOut - unit * mk[2]) <= 2, "圆框的大小是官方截图量的那个")
   check(rOut < vp.X / 2 or thermal, "老式光学镜子：屏幕左右两边在圆框外面（全黑）")
+  -- 叠出来是不是圆的、是不是平滑：按每块的渐变算几个方向上的不透明度，和目标的 S 形曲线比
+  do
+    local function opAt(px, py)
+      local t = 1
+      for _, f in ipairs(parts) do
+        local th = math.rad(f.Rotation)
+        local cxp, cyp = f.Position.X.Offset, f.Position.Y.Offset
+        local lx = (px - cxp) * math.cos(th) + (py - cyp) * math.sin(th)   -- 这块自己的横坐标（中心为 0）
+        local u = lx / f.Size.X.Offset + 0.5
+        if u > 0 then
+          u = math.min(u, 1)
+          local ks = f:FindFirstChildOfClass("UIGradient").Transparency.Keypoints
+          local tr = ks[#ks].Value
+          for q = 2, #ks do
+            if u <= ks[q].Time then
+              local a0, b0 = ks[q - 1], ks[q]
+              tr = a0.Value + (b0.Value - a0.Value) * ((u - a0.Time) / math.max(b0.Time - a0.Time, 1e-9))
+              break
+            end
+          end
+          t = t * tr
+        end
+      end
+      return 1 - t
+    end
+    local worst = 0
+    for _, deg in ipairs({ 0, 11.25, 22.5, 45, 101.25, 200 }) do
+      for q = 0, 10 do
+        local rr = rIn * 0.9 + (rOut * 1.1 - rIn * 0.9) * q / 10
+        local uu = math.max(0, math.min(1, (rr - rIn) / (rOut - rIn)))
+        local want = uu * uu * (3 - 2 * uu)
+        local got = opAt(rr * math.cos(math.rad(deg)), rr * math.sin(math.rad(deg)))
+        worst = math.max(worst, math.abs(got - want))
+      end
+    end
+    check(worst < 0.05, string.format("各个方向叠出来都是同一条平滑的曲线（和目标最多差 %.3f）：是圆的、没有台阶", worst))
+  end
+  local vf = gs and gs:FindFirstChild("VigFade")
+  check(vf ~= nil and vf.BackgroundTransparency > 0.99, "进镜的淡入放完了（黑幕全透明）")
 end
 -- 用户 11-28「坦克不要有视野拉近自动开镜了」：瞄准镜里最低倍再往后滚，不退回第三人称（同战雷：进 / 出只用 Shift / 右键）
 local UISv = R.services.UserInputService
@@ -268,7 +316,17 @@ do   -- 画面中心是炮指的地方（去掉超高角），不是鼠标
   check(ringOff() <= vp.Y * 0.5, "鼠标最多跑到画面边上（没出画面）")
 end
 settle(6)
-check(ring ~= nil and not ring.Visible, "炮塔转过来以后小圈回到中心（收起）")
+-- 12-06 夜（用户「开镜之所以有白色圈 是因为那是鼠标的圈啊而且没那么小」）：这个圈就是车外那个大圈——转到位以后留在中心、一直画着，
+--   大小同车外的大圈（1080 高时框 44 + 线宽 2 = 中线直径 46；屏幕矮按比例缩，最小 0.75 倍）
+do
+  local vpY = cam.ViewportSize.Y
+  local ks = math.max(0.75, math.min(1.5, vpY / 1080))
+  local sk = nil
+  for _, c in ipairs(ring and ring:GetChildren() or {}) do if c.ClassName == "UIStroke" then sk = c end end
+  check(ring ~= nil and ring.Visible and ringOff() < 4, string.format("炮塔转过来以后鼠标圈在中心、还画着（离中心 %.0f 像素）", ringOff()))
+  check(ring ~= nil and sk ~= nil and math.abs(ring.Size.X.Offset - 44 * ks) <= 1 and math.abs(sk.Thickness - 2 * ks) < 0.1,
+    string.format("鼠标圈和车外的大圈一样大（框 %s 像素、线宽 %s；该是 %.0f / %.1f）", ring and tostring(ring.Size.X.Offset) or "-", sk and tostring(sk.Thickness) or "-", 44 * ks, 2 * ks))
+end
 
 print("⑤ 镜里的弹药栏、损伤图")
 local wt = me.PlayerGui:FindFirstChild("WtTank")

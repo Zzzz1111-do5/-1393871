@@ -776,7 +776,9 @@ function WreckFx.init(G)
         col = cs(RGB(72, 60, 50), RGB(110, 106, 102)), li = 1, prio = 2 })
       task.delay(secs * 1.6, function() sm.Enabled = false end)
     end
-    Debris:AddItem(h, secs * 2.2 + 1.2)
+    -- 12-06 夜（用户「爆炸效果也有 bug」，查出来的一处）：柱顶那股黑烟最后一团要活 5.5 秒（发到 1.6 × secs 为止），
+    --   原来这个挂点在 2.2 × secs + 1.2 秒就删——火柱烧到一半，上面的黑烟整团一下子没了。等最后一团烟自己散完再删
+    Debris:AddItem(h, strong and (secs * 1.6 + 5.5 + 0.5) or (secs * 2.2 + 1.2))
   end
 
   -- ⑥ 车身的大火、烟柱：View.lua 的 fire / black 发射器（平时关着）调粗、调黑、升高、顺风；fire 的贴图本身暗：LightInfluence 0 + Brightness 3；

@@ -476,10 +476,11 @@ def main():
                     cx, cy = x + w / 2, y + h / 2
                     fr = fill.rotate(-rot, resample=Image.BICUBIC, expand=True)
                     ox, oy = int(round(cx - fr.width / 2)), int(round(cy - fr.height / 2))
-                    if ox < 0 or oy < 0:
-                        fr = fr.crop((max(0, -ox), max(0, -oy), fr.width, fr.height))
-                        ox, oy = max(0, ox), max(0, oy)
-                    ov.alpha_composite(fr, (ox, oy))
+                    if -ox < fr.width and -oy < fr.height and ox < W and oy < H:   # 整块在屏幕外面的不画（转了角度的大块渐变：瞄准镜的圆框）
+                        if ox < 0 or oy < 0:
+                            fr = fr.crop((max(0, -ox), max(0, -oy), fr.width, fr.height))
+                            ox, oy = max(0, ox), max(0, oy)
+                        ov.alpha_composite(fr, (ox, oy))
                 else:
                     ov.alpha_composite(fill, (int(x), int(y)))
             elif abs(rot) > 0.5 and r <= 0.5:

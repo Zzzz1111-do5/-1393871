@@ -147,9 +147,12 @@ if st and wid then
     check(lad ~= nil and lad.Visible == false, "有落点解的时候梯子收着")
     -- 12-06：X 的每道斜杠里一排四颗亮珠（官方截图逐像素看到的）；机炮准星（WtBore）这时也挪到炮弹的落点上、四道斜杠亮着
     do
-      local nb = 0
-      for _, c in ipairs(mark:GetChildren()) do if c.Name == "Bead" then nb = nb + 1 end end
-      check(nb == 16, "X 的斜杠里一共十六颗亮珠（" .. nb .. "）")
+      local nb, solid = 0, true
+      for _, c in ipairs(mark:GetChildren()) do
+        if c.Name == "Bead" then nb = nb + 1 end
+        if (c.Name == "Dash" or c.Name == "Dot") and c.BackgroundTransparency > 0.1 then solid = false end
+      end
+      check(nb == 0 and solid, "X 是干净的实线（没有半透明的底和一排小亮珠——12-06 夜用户「丑死了」）")
       local bore = ui("WtBore")
       local gc = st.gunCc
       local nDiag, nStem, nDash = 0, 0, 0

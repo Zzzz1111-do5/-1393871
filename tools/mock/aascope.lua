@@ -101,21 +101,15 @@ check(ring and math.abs(ring.Size.X.Offset - vp.Y * 0.6) <= 2 and ring.Position.
 do
   local sv = me.PlayerGui:FindFirstChild("SightVig")
   local gs = sv and sv:FindFirstChild("Vig")   -- 12-04：暗角单独一层、垫在界面下面
-  local rs, inner, outerBlack = {}, nil, nil
+  -- 12-06 夜：圆框换成十六块转了角度的渐变拼的（GunSight layoutVig；一圈圈描边那套真机上渐变出不来）
+  local parts, old = {}, 0
   for _, f in ipairs(gs and gs:GetChildren() or {}) do
-    if f.Name == "VigR" and f.Visible then table.insert(rs, f) if not inner or f.Size.X.Offset < inner.Size.X.Offset then inner = f end end
-    if f.Name == "VigOut" and f.Visible then outerBlack = f end
+    if f.Name == "VigP" and f.Visible then table.insert(parts, f) end
+    if (f.Name == "VigG" or f.Name == "VigR" or f.Name == "VigOut") and f.Visible then old = old + 1 end
   end
-  local nested = outerBlack ~= nil
-  for _, f in ipairs(rs) do
-    local k = f:FindFirstChildOfClass("UIStroke")
-    if not k or f.Size.X.Offset + 2 * k.Thickness < outerBlack.Size.X.Offset then nested = false end
-  end
-  check(#rs >= 16 and nested, string.format("防空镜：%d 圈套着的圆形渐暗，每圈伸到外面的黑圈底下（不对缝）", #rs))
-  check(inner and inner.Size.X.Offset >= vp.Y * 0.88, string.format("中间清楚的圆够大（直径 %s，屏高 %d）", inner and tostring(inner.Size.X.Offset) or "-", vp.Y))
-  local edge = 0
-  for _, f in ipairs(gs and gs:GetChildren() or {}) do if f.Name == "VigG" and f.Visible then edge = edge + 1 end end
-  check(edge == 0, "防空镜不用坦克镜的四边渐黑")
+  check(#parts == 16 and old == 0, string.format("防空镜：十六块渐变拼的圆形渐暗（%d 块；旧的圆环 / 四边 %d）", #parts, old))
+  local vs = C.gunSightVig and C.gunSightVig() or nil
+  check(vs ~= nil and vs.r ~= nil and vs.r[1] * 2 >= vp.Y * 0.88, string.format("中间清楚的圆够大（直径 %s，屏高 %d）", vs and vs.r and tostring(math.floor(vs.r[1] * 2)) or "-", vp.Y))
 end
 
 print("② 前面一架敌机：整个绿方框带小三角，不写字")

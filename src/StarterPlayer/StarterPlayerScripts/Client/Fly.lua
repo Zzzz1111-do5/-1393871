@@ -5035,17 +5035,17 @@ function Fly.init(G)
         local rm = PD.rktMark
         if rf and not (st.eo or st.bsight) then
           if not rm then
-            -- 12-06（用户「不够还原」）：把官方截图放大到逐个像素量了重画。战雷这两个准星是半透明的暗土黄（天上看比背景暗一点、偏黄），
-            --   不是实心的亮黄；X 的每道斜杠是一颗暗色的胶囊（离中心 22～39 像素、连边 5.6 粗），里面一排四颗亮珠；中心一个亮点带暗边；
-            --   梯子：竖线 4 粗、107 长，四道圆头横档宽 21 / 26 / 36 / 50、粗 4.5 / 4 / 4 / 6，离顶 4 / 36.5 / 68.5 / 103.5
-            local KH, KO, KL = RGB(118, 112, 56), RGB(60, 56, 28), RGB(206, 198, 142)
-            local function bar(parent, w, h, x, y, rot, col, tr)
-              local f = ui.frame(parent, UDim2.fromOffset(w, h), UDim2.new(0.5, x, 0.5, y), col or KH, tr or 0.45, Vector2.new(0.5, 0.5))
+            -- 12-06 夜（用户「目前火箭弹的那个标丑死了」）：上一版照压缩过的截图抠细节——半透明的暗土黄胶囊里塞一排 2.4 像素的亮珠、
+            --   再套一圈半透明描边——放进真游戏里是一坨糊的脏点。改回干净的：实心的土黄细线（3 像素粗、圆头）+ 一圈细黑边，
+            --   形状、大小还是官方图量的（X：四道斜杠离中心 22～39 像素 + 中心点；梯子：竖线 107 长，横档宽 21 / 26 / 36 / 50）
+            local KH, KO = RGB(206, 196, 128), RGB(28, 26, 16)
+            local function bar(parent, w, h, x, y, rot)
+              local f = ui.frame(parent, UDim2.fromOffset(w, h), UDim2.new(0.5, x, 0.5, y), KH, 0.04, Vector2.new(0.5, 0.5))
               f.Rotation = rot or 0
               local rc = Instance.new("UICorner")
               rc.CornerRadius = UDim.new(0.5, 0)
               rc.Parent = f
-              ui.stroke(f, KO, 1, 0.7)
+              ui.stroke(f, KO, 1, 0.45)
               return f
             end
             rm = { x = ui.frame(gui, UDim2.fromOffset(84, 84), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5)),
@@ -5053,18 +5053,11 @@ function Fly.init(G)
             rm.x.Name, rm.lad.Name = "RktRet", "RktLadder"
             for i = 0, 3 do
               local a2 = math.pi / 4 + i * math.pi / 2
-              bar(rm.x, 17, 3.6, math.cos(a2) * 30.5, math.sin(a2) * 30.5, math.deg(a2)).Name = "Dash"
-              for _, rb in ipairs({ 24.5, 28.5, 32.5, 36.5 }) do
-                local bd = ui.frame(rm.x, UDim2.fromOffset(2.4, 2.4), UDim2.new(0.5, math.cos(a2) * rb, 0.5, math.sin(a2) * rb), KL, 0.3, Vector2.new(0.5, 0.5))
-                bd.Name = "Bead"
-                local bc = Instance.new("UICorner")
-                bc.CornerRadius = UDim.new(0.5, 0)
-                bc.Parent = bd
-              end
+              bar(rm.x, 17, 3, math.cos(a2) * 30.5, math.sin(a2) * 30.5, math.deg(a2)).Name = "Dash"
             end
-            bar(rm.x, 5.5, 5.5, 0, 0, 0, KL, 0.22).Name = "Dot"
-            bar(rm.lad, 4, 107, 0, 0).Name = "Stem"
-            for _, q in ipairs({ { 21, -49.5, 4.5 }, { 26, -17, 4 }, { 36, 15, 4 }, { 50, 50, 6 } }) do bar(rm.lad, q[1], q[3], 0, q[2]).Name = "Rung" end
+            bar(rm.x, 6, 6, 0, 0, 0).Name = "Dot"
+            bar(rm.lad, 3, 107, 0, 0).Name = "Stem"
+            for _, q in ipairs({ { 21, -49.5 }, { 26, -17 }, { 36, 15 }, { 50, 50 } }) do bar(rm.lad, q[1], 3, 0, q[2]).Name = "Rung" end
             rm.sx, rm.sl = Instance.new("UIScale"), Instance.new("UIScale")
             rm.sx.Parent, rm.sl.Parent = rm.x, rm.lad
             PD.rktMark = rm

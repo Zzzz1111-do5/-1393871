@@ -1429,6 +1429,12 @@ function WtTank.init(G)
         apart = onq and (not on or math.abs(sq.X - sp.X) + math.abs(sq.Y - sp.Y) > 1.5)
         if apart then AIM.want.Position = UD2(0, sq.X, 0, sq.Y) end
       end
+      -- 防空车（12-06 夜用户「aa车为什么现在有那么多个圈乱七八糟的 给我简化」）：只留大圈；炮还没转到位（离大圈中心 10 像素以外）才画那个不透明小圈，
+      --   半透明小圈不画——防空车上还有提前量圈、雷达锁定框，再叠三个圈就乱了
+      if st.d and st.d.cat == "aa" then
+        apart = false
+        if on and math.abs(sp.X - vp.X / 2) + math.abs(sp.Y - vp.Y / 2) < 10 * ks then AIM.gun.Visible = false end
+      end
       AIM.want.Visible = apart
       AIM.wantScale.Scale = ks
       -- 装填：弧走着（琥珀），装好那一下圈涨一下
