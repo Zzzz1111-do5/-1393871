@@ -529,10 +529,15 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
       c.recoilT = 0
       c.loaded = false
       c.fired = true
-      shake = math.max(shake, 1)
-      for _, L in ipairs(b.lights) do if L.role == "flash" then L.pulse = 1 end end
-      c.fxp.CFrame = CF(at(c, "turret", V(0, 0.3, 0)))
-      c.dust:Emit(28)
+      -- 12-06 夜（用户「为什么步战车开机炮后坐力那么大」）：原来每打一发都按 120 毫米主炮那么震（满幅、闪一下、扬一把灰）——
+      --   步战车的 25 / 30 毫米一分钟两百发就一直猛晃。按这一发的后坐冲量 ÷ 车重（View 记的 v.shotRel：M1A2 打 120 毫米 = 1）
+      local rel = v.shotRel or 1
+      shake = math.max(shake, math.clamp(rel, 0.03, 1))
+      if rel > 0.25 then
+        for _, L in ipairs(b.lights) do if L.role == "flash" then L.pulse = math.min(1, rel) end end
+        c.fxp.CFrame = CF(at(c, "turret", V(0, 0.3, 0)))
+        c.dust:Emit(math.floor(28 * math.min(1, rel) + 0.5))
+      end
     end
     c.lastRecoil = rc
     c.lastShots = shots

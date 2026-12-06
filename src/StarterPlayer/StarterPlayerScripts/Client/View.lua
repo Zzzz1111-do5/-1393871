@@ -572,25 +572,36 @@ function View.init(G)
     return 0
   end
   G.recoilCurve = recoilCurve
-  function G.vehRecoil(id, g)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
+  -- wid：打的是哪门炮（12-06 夜用户「为什么步战车开机炮后坐力那么大」）：炮管往后坐多少按这门炮真的后坐行程（VehDefs.recoilOf：
+  --   120 / 125 毫米 0.34 米、机关炮 3～6 厘米），车身晃多少按后坐冲量 ÷ 车重（VehDefs.recoilRel）。没给 wid 的（老的调用）照原来两档
+  function G.vehRecoil(id, g, wid)   -- g：第几门炮（舰艇有前后两门的；双联炮是哪一门）
     local v = byId[id]
     if v and v.kind == "veh" and g and v.M and v.M.nBarrels then   -- 双联炮（BMPT）：只有打的那一门往后坐（两根炮管是单独的零件组 Gun1 / Gun2）
       v.brT = v.brT or {}
       v.brT[g] = 0
       v.shots = (v.shots or 0) + 1
+      v.shotRel = wid and VD.recoilRel(v.def, wid) or 0.05
       return
     end
     if v and v.kind == "veh" then
       local big = v.def.cat == "tank" or v.def.cat == "arty"
-      v.recoilA, v.recoilT, v.recoilBig = big and 1.7 or 0.35, 0, big
+      local stroke, rel = nil, nil
+      if wid and VD.W[wid] then
+        local _, st0 = VD.recoilOf(wid)
+        stroke, rel = st0 * 2.8, VD.recoilRel(v.def, wid)
+        big = (VD.W[wid].rate or 1) >= 0.5   -- 后坐的快慢：单发的炮 0.6 秒复进完，连发的机关炮 0.14 秒
+      end
+      v.recoilA, v.recoilT, v.recoilBig = stroke or (big and 1.7 or 0.35), 0, big
       v.shots = (v.shots or 0) + 1   -- 开了第几炮（Interior 按这个数接着放炮闩、装填手的动作）
+      v.shotRel = rel or (big and 1 or 0.05)   -- 这一发推车身多少（Interior 车里震多少按它）
       v.recoil = v.recoilA * recoilCurve(0.25 / 60, big)
-      if big and not v.wrecked then
+      local kick = rel or (big and 1 or 0)
+      if kick > 0.01 and not v.wrecked then
         local a = math.rad(v.ty or 0)
-        local k = (v.def.cat == "arty") and 0.95 or 0.8
+        local k = ((v.def.cat == "arty") and 0.95 or 0.8) * math.min(kick, 1.6)
         v.pitchV = (v.pitchV or 0) + k * math.cos(a)
         v.rollV = (v.rollV or 0) + k * math.sin(a)
-        v.bobV = (v.bobV or 0) - 2.5
+        v.bobV = (v.bobV or 0) - 2.5 * math.min(kick, 1.6)
       end
     elseif v and v.ext and v.ext.recoil then v.ext.recoil(v, g) end
   end

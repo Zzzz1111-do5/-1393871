@@ -2636,24 +2636,33 @@ function Drive.init(G)
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
+    -- 12-06 夜（用户「为什么步战车开机炮后坐力那么大」）：车被推多少、镜头晃多少都按真的后坐冲量 ÷ 车重算（VehDefs.recoilRel：
+    --   M1A2 打 120 毫米 = 1；步战车的 25 / 30 毫米只有 0.03～0.07，整车几乎不动；BMP-3 的 100 毫米 0.7；M551 打 152 毫米 2.7）
+    local rel = VD.recoilRel(st.d, wid)
     if (w.kind == "shell" or w.kind == "arty") and autoGun then
-      if G.vehRecoil then G.vehRecoil(st.id, bi) end   -- 炮管往后一缩（模型上的，不动镜头；双联炮是打的那一门）
+      if G.vehRecoil then G.vehRecoil(st.id, bi, wid) end   -- 炮管往后一缩（模型上的，不动镜头；双联炮是打的那一门）
+      local S = st.sus   -- 车身照冲量推一下（很小：连发时只是轻轻地抖）
+      if S then
+        local rr = math.rad(st.ty or 0)
+        S.vp = (S.vp or 0) + rel * 0.95 * math.cos(rr)
+        S.vr = (S.vr or 0) + rel * 0.75 * math.sin(rr)
+      end
       st.fireT = t
     elseif w.kind == "shell" or w.kind == "arty" then
-      if G.vehRecoil then G.vehRecoil(st.id) end
-      if G.shake then G.shake((w.dmg > 300) and 0.35 or 0.06) end
+      if G.vehRecoil then G.vehRecoil(st.id, nil, wid) end
+      if G.shake then G.shake(0.35 * math.clamp(rel, 0.05, 1.3)) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
-      --   炮越大晃得越厉害（120 毫米约 2～3°，小炮只抖一下），悬挂弹簧再把它晃回来
+      --   按冲量 ÷ 车重（rel）：120 毫米打在 60 吨的坦克上约 2～3°，轻车打大炮晃得更厉害，悬挂弹簧再把它晃回来
       local S = st.sus
       if S then
-        local big = math.clamp((w.dmg or 0) / 600, 0.12, 1.1)
+        local big = math.clamp(rel, 0.05, 1.6)
         local rel = math.rad(st.ty or 0)   -- 炮塔相对车体：正的往右
         S.vp = (S.vp or 0) + big * 0.95 * math.cos(rel)
         S.vr = (S.vr or 0) + big * 0.75 * math.sin(rel)
         if not st.airS then st.speed = (st.speed or 0) - big * 1.1 * math.cos(rel) end   -- 往后一顿（很小）
       end
       -- 镜头跟着后坐一下（追尾镜头往后上方一顿；瞄准镜里往上一跳再晃回来）、镜里一阵炮口烟（VehHud 按 hazeT 画）
-      st.kickA, st.kickT = (w.dmg > 300) and 1 or 0.35, 0
+      st.kickA, st.kickT = math.clamp(rel, 0.08, 1.2), 0
       st.kick = st.kickA * 0.3
       st.fireT = t
       st.hazeT = t   -- 炮口烟、开炮那一糊只给单发的炮（用户 11-29「开镜打机炮会闪白色圈」：机炮每发都涌一圈烟，一闪一闪）
@@ -3223,6 +3232,7 @@ function Drive.init(G)
         info.markPt = st.aimPt
       end
       info.fov1 = ZOOMS[1]   -- 这一档光电通道最低倍率的视场：战雷的分划按「当前倍率 ÷ 最低倍率」放大（GunSight drawWt）
+      do local wsel = VD.W[st.d.weapons[st.wi] or ""] info.sam = wsel ~= nil and wsel.kind == "sam" end   -- 选着防空导弹：镜里正中那个细圈是导引头（GunSight）
       GS.step(st, info)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]

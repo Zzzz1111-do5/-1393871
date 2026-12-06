@@ -73,7 +73,8 @@ function FarBoom.init(G)
     local ev = F.mark(p, 4)
     if ev then
       F.stat.hits += 1
-      if ready() then sparkHit(ev, p, n, s) end
+      -- 12-06 夜（用户「爆炸的火花是一个动图 非常诡异」）：不再在界面层画那一下白闪 + 一把扁平的亮条（界面层的零件不发光、不晕开，
+      --   看着是贴上去的动图）；远处中弹的火花照真的粒子喷（Fx.lua）
     end
     return ev
   end

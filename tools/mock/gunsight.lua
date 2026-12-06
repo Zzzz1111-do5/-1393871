@@ -304,8 +304,8 @@ check(tp2 and tp2.base ~= tp1.base and visibleKids(find("Tape"), "L") >= 5, "镜
 -- 12-04 照战雷：画面跟着炮走，鼠标指的地方是一个小圆圈；炮塔按自己的转速追它，追上了圈回到中心、收起
 local ring = find("AaMouse")
 local function ringOff() return ring and math.sqrt(ring.Position.X.Offset ^ 2 + ring.Position.Y.Offset ^ 2) or -1 end
-check(ring ~= nil and ring.Visible and ringOff() > 20 and visibleKids(dyn, "L") == 0,
-  string.format("鼠标甩过去、炮塔还没跟上：鼠标那个小圈偏在一边（离中心 %.0f 像素）", ringOff()))
+-- 12-06 夜用户「开镜那个白圈去掉吧」：镜里不画鼠标的圈（甩过去、炮塔还没跟上也不画）
+check(ring ~= nil and not ring.Visible and visibleKids(dyn, "L") == 0, "鼠标甩过去、炮塔还没跟上：镜里不画鼠标的白圈")
 do   -- 画面中心是炮指的地方（去掉超高角），不是鼠标
   local base = st.root * CF(0, -st.d.H / 2, 0)
   local gcf = VD.gunCF(st.d, base, st.ty, st.gp)
@@ -313,20 +313,9 @@ do   -- 画面中心是炮指的地方（去掉超高角），不是鼠标
   local off = math.deg(math.acos(math.min(1, cam.CFrame.LookVector:Dot(glos))))
   check(off < 2, string.format("画面中心 = 炮指的方向（差 %.2f°：炮塔这一帧又转了一点，模拟器一帧 0.1 秒）", off))
   local vp = cam.ViewportSize
-  check(ringOff() <= vp.Y * 0.5, "鼠标最多跑到画面边上（没出画面）")
 end
 settle(6)
--- 12-06 夜（用户「开镜之所以有白色圈 是因为那是鼠标的圈啊而且没那么小」）：这个圈就是车外那个大圈——转到位以后留在中心、一直画着，
---   大小同车外的大圈（1080 高时框 44 + 线宽 2 = 中线直径 46；屏幕矮按比例缩，最小 0.75 倍）
-do
-  local vpY = cam.ViewportSize.Y
-  local ks = math.max(0.75, math.min(1.5, vpY / 1080))
-  local sk = nil
-  for _, c in ipairs(ring and ring:GetChildren() or {}) do if c.ClassName == "UIStroke" then sk = c end end
-  check(ring ~= nil and ring.Visible and ringOff() < 4, string.format("炮塔转过来以后鼠标圈在中心、还画着（离中心 %.0f 像素）", ringOff()))
-  check(ring ~= nil and sk ~= nil and math.abs(ring.Size.X.Offset - 44 * ks) <= 1 and math.abs(sk.Thickness - 2 * ks) < 0.1,
-    string.format("鼠标圈和车外的大圈一样大（框 %s 像素、线宽 %s；该是 %.0f / %.1f）", ring and tostring(ring.Size.X.Offset) or "-", sk and tostring(sk.Thickness) or "-", 44 * ks, 2 * ks))
-end
+check(ring ~= nil and not ring.Visible, "炮塔转过来以后：镜里也不画鼠标的白圈")
 
 print("⑤ 镜里的弹药栏、损伤图")
 local wt = me.PlayerGui:FindFirstChild("WtTank")

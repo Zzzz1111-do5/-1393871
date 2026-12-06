@@ -444,6 +444,7 @@ function ArmorFx.init(G)
   G.fxExtra.essPuff = function(e)
     local p = e.p
     if typeof(p) ~= "Vector3" then return end
+    if G.smokeAddC then G.smokeAddC(p, 9, 30) end   -- 挡视线（同服务器 ESS：半径 9、30 秒）：远处车辆那一层按它藏（FarSee）
     VLe = VLe or G.vfx
     if not VLe then return end
     if not essDef then

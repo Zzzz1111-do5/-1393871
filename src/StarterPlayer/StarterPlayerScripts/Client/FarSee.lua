@@ -24,7 +24,13 @@ function FarSee.init(G)
   local me = Players.LocalPlayer
   local V = Vector3.new
   local RGB = Color3.fromRGB
-  local NEAR_ZOOM, NEAR_ANY, MAXN, MAXP = 1100, 2400, 30, 48
+  -- 12-06 夜（用户「为什么开镜能看穿障碍物后的载具」）：替身画在所有东西上面（界面层没法按深度被山、楼、树挡住半截），所以——
+  --   · 只在真车确实可能被引擎剔掉的距离才用：放大了 2200 格（约 790 米）以外、不放大 4000 格以外（原来 1100 / 2400：坦克镜里
+  --     四百米外的车就全换成了替身，躲在土坡、矮墙后面露个炮塔，整辆车照样画在坡上）
+  --   · 整辆车都露着才画（车身六个点：中间、顶、前、后、左、右，每一条视线都没被挡）；挡住一点就不画，交给真车（引擎按深度画，露多少看多少）
+  --   · 挡的东西：地形、楼、树、远处楼的简化替身（FarLod，原来排除在外——远处的楼挡不住）、没加载的远山（G.terrainBlocks）、烟幕（G.smokeBlocksC）
+  --   · 0.2 秒查一次（原来 0.3 秒：车开到墙后面还露 0.3 秒）
+  local NEAR_ZOOM, NEAR_ANY, MAXN, MAXP = 2200, 4000, 30, 48
 
   local gui = Instance.new("ScreenGui")
   gui.Name = "FarSee"
@@ -148,7 +154,7 @@ function FarSee.init(G)
     local ex = {}
     if G.viewFolder then ex[#ex + 1] = G.viewFolder end
     if me.Character then ex[#ex + 1] = me.Character end
-    for _, n in ipairs({ "ClientFx", "Marks", "Ents", "OwnAir", "FarLod" }) do
+    for _, n in ipairs({ "ClientFx", "Marks", "Ents", "OwnAir" }) do   -- FarLod（远处楼的简化替身）不排除：它也挡视线
       local f = workspace:FindFirstChild(n)
       if f then ex[#ex + 1] = f end
     end
@@ -164,6 +170,24 @@ function FarSee.init(G)
       elseif (v.p - p).Magnitude < v.R then return true end
     end
     return false
+  end
+  -- 整辆车都露着没有：车身六个点（中间、顶、前、后、左、右）到镜头的视线都没被地形、楼、树、远山、烟挡住
+  local function fullyClear(v, piv, camPos)
+    local d = v.def or {}
+    local H, L, W = d.H or 4, d.L or 12, d.W or 6
+    local cf = (typeof(v.cf) == "CFrame") and v.cf or CFrame.new(piv)
+    local pts = {
+      piv, cf * V(0, H * 0.45, 0),
+      cf * V(0, 0, -L * 0.42), cf * V(0, 0, L * 0.42),
+      cf * V(-W * 0.42, 0, 0), cf * V(W * 0.42, 0, 0),
+    }
+    for _, p in ipairs(pts) do
+      local ok, clear = pcall(segClear, camPos, p)
+      if not (ok and clear) then return false end
+      if G.terrainBlocks and G.terrainBlocks(camPos, p) then return false end
+    end
+    if G.smokeBlocksC and G.smokeBlocksC(camPos, piv) then return false end
+    return true
   end
   local exT, sunT = 0, 0
   local function step(dt)
@@ -225,11 +249,8 @@ function FarSee.init(G)
         keep[v] = true
         P.losT -= dt
         if P.losT <= 0 then
-          P.losT = 0.3 + (i % 5) * 0.03
-          local top = piv + V(0, (v.def and v.def.H or 4) * 0.6, 0)
-          local okA, a = pcall(segClear, camPos, piv)
-          local okB, b = pcall(segClear, camPos, top)
-          P.losOk = (okA and a) or (okB and b) or false
+          P.losT = 0.2 + (i % 5) * 0.02
+          P.losOk = fullyClear(v, piv, camPos)
         end
         if P.losOk and not (#veils > 0 and veiled(piv, os.clock())) then
           paint(P, mode)

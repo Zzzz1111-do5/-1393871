@@ -3986,7 +3986,7 @@ function Fx.init(G)
       elseif f ~= "msl" then
         G.playSound("lmg", M)
       end
-      if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g) end
+      if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
       return
     end
     local k, brake = gunInfo(e)
@@ -4045,7 +4045,7 @@ function Fx.init(G)
     end
     -- L11 声音（tankGunSnd）：炸裂 + 本体 + 低频冲击 + 回声，远了换成一记闷响；自己在车里 / 炮长镜里是车内的；车体后坐、离得近震屏
     tankGunSnd(M, dd, k, mine and (sight or (G.interiorOn ~= nil and G.interiorOn() == true)))
-    if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g) end
+    if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
     if dd < 200 then G.shake(0.38 * (1 - dd / 200)) end
   end
   G.vfire = vfire   -- 测试用
@@ -4147,6 +4147,26 @@ function Fx.init(G)
       end
     end
   end)
+  -- 线段 a→b 穿不穿过一团烟（同服务器 Armor.lua G.smokeBlocks 一样的大小）：远处车辆那一层（FarSee）按它藏——
+  --   12-06 夜用户「为什么开镜能看穿障碍物后的载具」：远处的车是界面层上的替身，画在所有东西上面，烟幕里的车原来照样看得见
+  function G.smokeBlocksC(a, b)
+    if #smokeList == 0 then return false end
+    local t = os.clock()
+    local ab = b - a
+    local L2 = ab:Dot(ab)
+    for _, sm in ipairs(smokeList) do
+      local r = smokeR(sm, t)
+      if r > 0 then
+        local k = (L2 > 0) and math.clamp((sm.p - a):Dot(ab) / L2, 0, 1) or 0
+        if (a + ab * k - sm.p).Magnitude < r * 0.85 then return true end
+      end
+    end
+    return false
+  end
+  function G.smokeAddC(p, r, life)   -- 发动机烟幕一团团（ArmorFx essPuff，服务器同 Armor.lua ESS：半径 9、30 秒）
+    local t0 = os.clock()
+    table.insert(smokeList, { p = p, r = r, t0 = t0, t1 = t0 + life })
+  end
   local function smokeCloud(e)
     if typeof(e.p) == "Vector3" then
       local t0 = os.clock()

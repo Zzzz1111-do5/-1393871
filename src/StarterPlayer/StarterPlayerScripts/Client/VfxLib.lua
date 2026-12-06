@@ -703,6 +703,10 @@ function VfxLib.new(G, FXF)
     if n < 1 then return e end
     local now = os.clock()
     local far, fd = L.farAt(cf.Position)
+    -- 12-06 夜（用户「为什么那个爆炸的火花是一个动图 非常诡异」）：火星那种小亮点（prio 3、顺着速度拉长的）不再缩小了摆到镜头跟前——
+    --   缩到跟前还得撑大到 2.2 个像素（最多放大 7.6 倍），锁在跟着镜头挪的零件上整团一起动，看着是贴在画面上的一张动图。
+    --   远处的火星照真的位置喷：引擎画得出来就画，画不出来就算了（几百米外真的火星本来就只是几个亮点）
+    if far and e.o.prio == 3 and e.o.vp then far = false end
     if far then   -- 远处：缩小了摆在镜头跟前喷（位置满了、这一层不要紧的就不喷）
       local ms = miniEmit(e, cf, n, spd, spread, fd, now)
       if ms then

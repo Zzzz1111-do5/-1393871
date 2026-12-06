@@ -572,7 +572,7 @@ function GunSight.new(G, sightFrame, gui)
     RC.begin()
     RC.font = nil   -- 别的分划用等宽字；战雷那套在 drawWt 里换粗体
     local isAa = fam ~= nil and fam.aa == true
-    cur.ring.Visible, cur.mouse.Visible = isAa, isAa
+    cur.ring.Visible, cur.mouse.Visible = isAa, false   -- 12-06 夜用户「开镜那个白圈去掉吧」：镜里不画鼠标的白圈（坦克、防空车都不画）
     if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
     if fam and fam.wt then
       drawWt(RC, P, fam.lat, info.ladder)
@@ -715,20 +715,12 @@ function GunSight.new(G, sightFrame, gui)
     DC.begin()
     local mouseOn = false
     if info.markPt and info.markMouse and fam.wt then
-      -- 战雷式：画面跟着炮走，鼠标指的地方是一个白圈——就是车外那个大圈（同一个东西、一样大：1080 高时 46 像素、线宽 2），
-      --   一直在：炮塔正往那转时它在一边，转到位了它在中心。
-      --   12-06 夜用户「开镜之所以有白色圈 是因为那是鼠标的圈啊而且没那么小」：原来画成 13 像素的小圈、转到位就收起
-      local sp, on = cam:WorldToViewportPoint(info.markPt)
-      if on then
-        local dx, dy = sp.X - P.hw, sp.Y - P.hh
-        mouseOn = true
-        local ks = math.clamp(P.vp.Y / 1080, 0.75, 1.5)
-        local md = math.floor(44 * ks + 0.5)
-        cur.mouse.Size = UDim2.fromOffset(md, md)
-        cur.mouseS.Thickness = 2 * ks
-        cur.mouse.Position = UD2(0.5, math.floor(dx + 0.5), 0.5, math.floor(dy + 0.5))
-      end
+      -- 战雷式：画面跟着炮走。镜里不画鼠标的圈（12-06 夜用户先说「那是鼠标的圈啊而且没那么小」，接着「开镜那个白圈去掉吧」）
       if cur.mouse.Visible ~= mouseOn then cur.mouse.Visible = mouseOn end
+    elseif fam.aa then
+      -- 防空镜：正中那个白色细圈只在选着防空导弹时画（它就是导引头的圈：没锁时停在正中）；打炮时不画（用户「开镜那个白圈去掉吧」）
+      local want = info.sam == true
+      if cur.mouse.Visible ~= want then cur.mouse.Visible = want end
     elseif info.markPt then
       local sp, on = cam:WorldToViewportPoint(info.markPt)
       if on then

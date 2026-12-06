@@ -98,21 +98,33 @@ check(VL.farAt(target) == false, "700 格：不算（真的粒子看得见）")
 pod(17000, 30, 3000)
 check(VL.farAt(target) == false, "一万七千格：不画")
 
+-- 12-06 夜（用户「爆炸的火花是一个动图 非常诡异」）：火星那种小亮点（prio 3、顺着速度拉长）不再缩小摆到镜头跟前，照真位置喷
+local function isSpark(x)
+  for _, e in pairs(VL.pools) do
+    if e.name == x.name then return e.o ~= nil and e.o.prio == 3 and e.o.vp == true end
+  end
+  return false
+end
 print("② 远处的榴弹（吊舱 16 倍、6000 格外）：缩小了摆在镜头跟前")
 pod(6000, 16)
 R.run(0.1)
 local L0 = logged(he)
 local n0, s0 = names(L0)
-local allMini0 = true
-for _, x in ipairs(L0) do if not x.mini then allMini0 = false end end
-check(n0.eFlash and n0.eFrag and not n0.eBurst and allMini0, "第一拍：白闪 + 先迸出去的火星，都喷在缩小的那一处（" .. s0 .. "）")
+local allMini0, sparkReal0 = true, true
+for _, x in ipairs(L0) do
+  if isSpark(x) then if x.mini then sparkReal0 = false end
+  elseif not x.mini then allMini0 = false end
+end
+check(n0.eFlash and n0.eFrag and not n0.eBurst and allMini0 and sparkReal0, "第一拍：白闪喷在缩小的那一处，先迸出去的火星照真位置喷（" .. s0 .. "）")
 local L1 = logged(nil, 0.1)
 local n1, s1 = names(L1)
 local allMini, bad = true, 0
 local camP = cam.CFrame.Position
 local dMin, dMax, errMax, locked = 1e9, 0, 0, 0
+local nL1 = 0
 for _, x in ipairs(L1) do
-  if not x.mini then allMini = false end
+  if not x.mini and not isSpark(x) then allMini = false end
+  if x.mini then nL1 = nL1 + 1 end
   local ms = x.mini
   if ms then
     local d = (ms.h.CFrame.Position - camP).Magnitude
@@ -126,7 +138,7 @@ check(n1.eCore and n1.eBurst and n1.eCol and n1.eSoot and n1.eBillow and n1.eRin
   "第二拍：白热的芯、火、土柱、黑烟、烟团、扬尘圈、尘云——同近处那一套，全喷在缩小的那几处（" .. s1 .. "）")
 check(dMin > 150 and dMax < 270, string.format("缩小的那几处离镜头两百格上下（%.0f～%.0f 格；真位置 6000 格）", dMin, dMax))
 check(errMax < 0.01, string.format("正好在镜头到真位置的连线上（最大偏 %.4f 格）", errMax))
-check(locked == #L1, "粒子锁在零件上（" .. locked .. " / " .. #L1 .. " 处）")
+check(locked == nL1, "粒子锁在零件上（" .. locked .. " / " .. nL1 .. " 处）")
 -- 大小、速度、加速度乘同一个比例：拿火（eBurst）那一处对一下原来那一层
 do
   local ms, real = nil, nil
@@ -161,22 +173,17 @@ do
   check(#list >= 15 and e2 < 0.01, string.format("%d 处都还压在真位置的视线上（最大偏 %.4f 格）", #list, e2))
 end
 
-print("④ 小火星撑到看得见")
+print("④ 远处的火星不缩、不撑大（照真位置喷：几百米外真的火星本来就只是几个亮点）")
 clearAll()
-for _, z in ipairs({ 16, 4 }) do
-  pod(6000, z)
-  R.run(0.1)
-  -- 16 倍看榴弹；4 倍里榴弹看上去在一千五百格外（中远档：不喷火星），看 500 磅炸弹
-  local L = logged(function()
-    if z >= 16 then he() else R.as("client", function() C.boom(target, 2.5, "bomb", "n", V3(0, -1, 0), nil, 30) end) end
-  end)
-  local fr = nil
-  for _, x in ipairs(L) do if x.name == "eFrag" then fr = x.mini end end
-  local px = fr and pxOf(fr.pe.Size.Keypoints[1].Value / fr.sq, target) or -1   -- 换回真大小再算像素
-  if z == 16 then check(px >= 2.2, string.format("16 倍：火星 %.1f 像素（≥ 2.2）", px))
-  else check(px >= 1.2, string.format("4 倍：火星撑到头（7.6 倍）%.1f 像素（原来 0.2）", px)) end
-  clearAll()
+pod(6000, 16)
+R.run(0.1)
+do
+  local L = logged(he)
+  local fr, frMini = false, false
+  for _, x in ipairs(L) do if x.name == "eFrag" then fr = true if x.mini then frMini = true end end end
+  check(fr and not frMini, "16 倍、6000 格外：火星（eFrag）照真位置喷，不摆到镜头跟前")
 end
+clearAll()
 
 print("⑤ 近处的照旧")
 pod(300, 1)
@@ -236,7 +243,7 @@ do
       wMin, lMin = math.min(wMin, pxOf(q.size.X, q.p)), math.min(lMin, pxOf(q.size.Z, q.p))
     end
   end
-  check(nFl == 1 and nSp >= 8 and wMin >= 1.95 and lMin >= 8.9, string.format("打在车上：一下白闪 + 火星 %d 颗（不细于 2 像素、不短于 9 像素：%.1f / %.1f），画在车的替身上面", nSp, wMin, lMin))
+  check(nFl == 0 and nSp == 0, string.format("打在车上：界面层不再画白闪和扁平的亮条（%d / %d；12-06 夜用户「火花是一个动图」）", nFl, nSp))
   R.run(0.1)
   check(SH.stat.far >= 2, "再崩出带火的小碎块（" .. SH.stat.far .. " 块，远处画亮点）")
   R.run(2)
@@ -266,15 +273,15 @@ do
   VL.log = {}
   local nf, sf = names(first or {})
   local fm = first ~= nil
-  for _, x in ipairs(first or {}) do if not x.mini then fm = false end end
-  check(first ~= nil and nf.wFlash and nf.wSpark and not nf.wCore and fm, "炸的那一帧：白闪 + 火星先出，喷在缩小的那一处（" .. sf .. "）")
+  for _, x in ipairs(first or {}) do if not x.mini and not isSpark(x) then fm = false end end
+  check(first ~= nil and nf.wFlash and nf.wSpark and not nf.wCore and fm, "炸的那一帧：白闪 + 火星先出（白闪缩小了摆在跟前，火星照真位置喷；" .. sf .. "）")
   R.run(0.03)
   local stV = C.farSeeStats()
   check(stV.n >= 1 and stV.shown == 0, string.format("刚炸：车的替身先收起来（让火球盖住它；%d 辆、显示 %d）", stV.n, stV.shown))
   local L2 = logged(nil, 0.3)
   local n2, s2 = names(L2)
   local m2 = true
-  for _, x in ipairs(L2) do if not x.mini then m2 = false end end
+  for _, x in ipairs(L2) do if not x.mini and not isSpark(x) then m2 = false end end   -- 火星（wEmber）照真位置喷
   check(n2.wCore and n2.wFire and n2.wHeart and n2.wSoot and m2, "之后：大火球、翻滚的火、黑烟——同近处殉爆那一套粒子（" .. s2 .. "）")
   check(FB.stat.bits - bits0 >= 10 and (st.farBurn or 0) == burn0 + 1, string.format("带火的碎块 %d 块（远处多给几块）；残骸接着烧登记了", FB.stat.bits - bits0))
   -- 碎块：亮点、亮线够大，颜色按模式

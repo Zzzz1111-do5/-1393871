@@ -950,19 +950,9 @@ function WreckFx.init(G)
   local liveBig = 0
   local LEAD = 0.06   -- 火星先出，大火球晚这么久（12-03「要炮弹击中先有火花 再有各种」）
   -- 一串连着的亮点：secs 秒里每帧往同一个方向喷一颗（初速几乎一样），在天上排成一条弧线
-  function SPK.jet(p, dir, spd, secs)
-    local cf = upCF(p, dir)
-    local t, conn = 0, nil
-    conn = RunService.RenderStepped:Connect(function(dt)
-      t += dt
-      if t > secs then
-        conn:Disconnect()
-        return
-      end
-      VL.emitK("wJet", 1, cf, 1, nil, { spd * 0.97, spd * 1.03 }, 1.5)
-    end)
-    stat.jetsSpark = (stat.jetsSpark or 0) + 1
-  end
+  -- 12-06 夜（用户「为什么那个爆炸的火花是一个动图 非常诡异」）：「一串连着的亮点」不再喷——一帧一颗、同一个方向同一个初速，
+  --   排成一条整整齐齐往前走的点线，看着就是一张循环的动图。火星只留各自随机方向、速度、寿命的那几层（wSpark、wStreak、wEmber、wSparkRing）
+  function SPK.jet() end
   -- 殉爆 / 大爆炸那一下的火星全套。R 火球半径、k 画质和远近的倍数、tl 远近档（1：400 格内全套；2：不要那几串亮点；3：只留往上的一股）、
   --   m 分量（1 = 殉爆）、H 车体多高（贴地那一圈喷在哪）
   function SPK.storm(p, R, k, tl, m, H)

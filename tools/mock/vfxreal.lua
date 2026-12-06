@@ -539,8 +539,9 @@ for _, x in ipairs(Lw3) do if SPARKS[x.name] then sparkN = sparkN + x.n end end
 print(string.format("    其中池里的火星 %d 颗", sparkN))
 check(base1 ~= nil and pcE + pcR - sparkN <= 660, string.format("殉爆第一秒：火星以外的所有发射器加起来 ≤ 660 颗（%.0f）", pcE + pcR - sparkN))
 check(sparkN >= 500 and sparkN <= 950, string.format("殉爆的火星一大片：500～950 颗（%d；原来四十几颗）", sparkN))
-for _, nm in ipairs({ "wStreak", "wEmber", "wJet", "wSparkRing" }) do check(has(Lw3, nm), "有 " .. nm) end
-check((st.jetsSpark or 0) >= 4 and (st.fount or 0) >= 1, string.format("几串连着的亮点（%s 串）、舱口的火星喷泉（%s 股）", tostring(st.jetsSpark), tostring(st.fount)))
+for _, nm in ipairs({ "wStreak", "wEmber", "wSparkRing" }) do check(has(Lw3, nm), "有 " .. nm) end
+check(not has(Lw3, "wJet"), "没有一串串整齐的亮点（12-06 夜用户「火花是一个动图」）")
+check((st.jetsSpark or 0) == 0 and (st.fount or 0) >= 1, string.format("没有亮点串（%s）、舱口的火星喷泉（%s 股）", tostring(st.jetsSpark or 0), tostring(st.fount or 0)))
 check(VL.live <= VL.SOFT, string.format("一辆车殉爆不会把粒子预算占满（记了 %.0f，%d 以上才开始少喷）", VL.live, VL.SOFT))
 check(bigLights == 1, "殉爆只点一盏大灯（Range ≥ 60 的亮着 " .. bigLights .. " 盏）")
 check(srvSkip == true, "服务器殉爆那一下的大爆炸（c = wreck）：火球交给 WreckFx，不重复画")
