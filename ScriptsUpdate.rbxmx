@@ -3809,6 +3809,16 @@ function B.mgAt(p0, u, m, t)
   return p0 + u * s + DOWN * (0.5 * B.G * t * t), u * v + DOWN * (B.G * t)
 end
 function B.mgTmax(m) return (math.exp(m.k * m.maxM) - 1) / (m.k * m.v0) end
+-- 顺着出膛方向飞 sm 米要几秒（s(t) 的反函数；AI 打提前量、客户端算子弹什么时候从耳边擦过）
+function B.mgTof(m, sm) return (math.exp(m.k * math.max(0, sm)) - 1) / (m.k * m.v0) end
+-- 弹带（12-06 夜，用户「机枪弹道不太还原」）：这挺枪打的第 n 发是不是曳光弹。trc 照战雷那辆车的默认弹带（VehDefs.wOf 的 trc，
+--   WtMg.lua：「.T」两发一颗——PKT、M240、MG3A1、86 式；「..T」74 式三发一颗；「T..T」M2HB；「T.T.」NSVT / QJC88A；「....T」M85）。
+--   没有战雷数据的（BRDM-2 的 KPVT）按大多数默认弹带两发一颗（估）
+function B.mgTracer(trc, n)
+  if type(trc) ~= "string" or #trc == 0 then trc = ".T" end
+  local i = (math.max(1, math.floor(n or 1)) - 1) % #trc + 1
+  return string.sub(trc, i, i) == "T"
+end
 -- 顺着弹道一段一段打射线（cast(起点, 位移) → 射线结果或 nil；前面几段短、越往后越长，弦和弧差不到半格）：
 --   返回 打中的结果（没打中 nil）、飞到那里用了几秒、终点
 function B.mgArc(p0, u, m, cast)
@@ -3909,7 +3919,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 02:32 a919323"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 02:50 be9c978"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -45023,6 +45033,49 @@ function VehDefs.recoilRel(d, wid)
   return (I / math.max((d and d.mass) or 30, 1)) / RECOIL_REF
 end
 
+-- 这辆车的这件武器（12-06 夜，用户「现在机枪弹道不太真实 不太还原」）：机枪照战雷那一辆车（WtMg.lua，tools/wt/mgtable.py 从官方维基生成）——
+--   射速（发 / 分）、一条弹带几发、一共带几发、换弹带几秒（基础乘员）、默认弹带里哪几发是曳光弹（trc）、型号（wtName）、穿深（pen）。
+--   原来所有坦克共用一挺 750 发 / 分、200 发一条的「并列机枪」：M240 实际 940、MG3A1 1200、PKT 700、M73 500……
+--   不是机枪、或者战雷里没有这辆车（BRDM-2）的照 VehDefs.W。伤害、射程、声音、弹道（Ballistics.MG）照旧按武器
+local WtMg = false
+local wofCache = setmetatable({}, { __mode = "k" })
+function VehDefs.wOf(d, wid)
+  local w = VehDefs.W[wid]
+  if not w or w.kind ~= "gun" or type(d) ~= "table" or not d.id then return w end
+  if WtMg == false then
+    WtMg = nil
+    pcall(function()
+      local m = script.Parent:FindFirstChild("WtMg") or script.Parent:WaitForChild("WtMg", 3)
+      WtMg = m and require(m) or nil
+    end)
+  end
+  local per = wofCache[d]
+  if not per then
+    per = {}
+    wofCache[d] = per
+  end
+  local c = per[wid]
+  if c ~= nil then return c or w end
+  local m = WtMg and WtMg[d.id] and WtMg[d.id][wid]
+  if type(m) ~= "table" or type(m.rof) ~= "number" or m.rof <= 0 then
+    per[wid] = false
+    return w
+  end
+  c = table.clone(w)
+  c.base = w   -- 原来那张（按武器表查键的地方用：Ents.lua shotWid）
+  c.rate = 60 / m.rof
+  if type(m.belt) == "number" and m.belt > 0 then
+    c.mag = m.belt
+    if type(m.rounds) == "number" then c.reserve = math.max(0, m.rounds - m.belt) end
+  end
+  if type(m.rl) == "table" and type(m.rl[1]) == "number" then c.reload = m.rl[1] end
+  c.trc = (type(m.tr) == "string" and #m.tr > 0) and m.tr or nil
+  c.wtName = m.n
+  c.pen = m.pen
+  per[wid] = c
+  return c
+end
+
 return VehDefs
 ]]></ProtectedString>
         </Properties>
@@ -47589,6 +47642,227 @@ return W
       </Item>
       <Item class="ModuleScript" referent="147">
         <Properties>
+          <string name="Name">WtMg</string>
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/wt/mgtable.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑
+-- 每辆车（VehDefs 的 id）每挺机枪（coax 并列、hmg 车长的大口径、pkt BMPT 的并列）照战雷那一辆车：
+--   n 型号、rof 射速（发 / 分）、belt 一条弹带几发、rounds 一共带几发、rl 换弹带（秒：基础乘员、王牌乘员）、
+--   tr 默认弹带每一发是不是曳光弹（T 是、. 不是，按顺序循环）、fill 默认弹带、pen 10 / 100 / 500 / 1000 / 1500 / 2000 米的穿深（毫米）
+--   用法：VehDefs.wOf(d, wid)（射速、弹带、备弹、换弹）、Ballistics.mgTracer（哪几发画曳光）
+return {
+  adats = {
+    coax = { n = "12.7 mm M3P", rof = 1100, belt = 100, rounds = 600, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+    hmg = { n = "12.7 mm M3P", rof = 1100, belt = 100, rounds = 600, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  bmp1 = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 1000, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  bmp2 = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  bmp2m = {
+    coax = { n = "7.62 mm PKTM", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  bmpt = {
+    pkt = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  kpz70 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 6000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo1 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 5400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo1a1a1 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo1a5 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4600, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo2a0 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4600, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo2a4 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4600, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo2a5 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo2a6 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  leo2a7v = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  m1 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 900, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1a1base = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 900, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1a1hc = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 900, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1a2 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 400, rounds = 800, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1a2base = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 900, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1a2sep = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 900, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1a2sep3 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 400, rounds = 800, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m1ip = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 10000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 900, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m2a0 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  m2a2 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  m2a3 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  m551 = {
+    coax = { n = "7.62 mm M73", rof = 500, belt = 250, rounds = 3000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 1000, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  m60 = {
+    coax = { n = "7.62 mm M73", rof = 500, belt = 250, rounds = 6000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M85", rof = 625, belt = 180, rounds = 900, rl = { 10.4, 8 }, tr = "....T", fill = "AP-I/AP-I/AP-I/AP-I/API-T", pen = { 28, 26, 18, 11, 7, 4 } },
+  },
+  m60a1 = {
+    coax = { n = "7.62 mm M73", rof = 500, belt = 250, rounds = 6000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M85", rof = 625, belt = 180, rounds = 900, rl = { 10.4, 8 }, tr = "....T", fill = "AP-I/AP-I/AP-I/AP-I/API-T", pen = { 28, 26, 18, 11, 7, 4 } },
+  },
+  m60a1rise = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 6000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M85", rof = 625, belt = 180, rounds = 900, rl = { 10.4, 8 }, tr = "....T", fill = "AP-I/AP-I/AP-I/AP-I/API-T", pen = { 28, 26, 18, 11, 7, 4 } },
+  },
+  m60a3 = {
+    coax = { n = "7.62 mm M240", rof = 940, belt = 200, rounds = 6000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M85", rof = 625, belt = 180, rounds = 900, rl = { 10.4, 8 }, tr = "....T", fill = "AP-I/AP-I/AP-I/AP-I/API-T", pen = { 28, 26, 18, 11, 7, 4 } },
+  },
+  marder1a3 = {
+    coax = { n = "7.62 mm MG3A1", rof = 1200, belt = 200, rounds = 4400, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  strela1 = {
+    coax = { n = "7.62 mm PKMB", rof = 700, belt = 250, rounds = 1000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  t3485 = {
+    coax = { n = "7.62 mm DT", rof = 600, belt = 63, rounds = 1890, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  t64a = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  t64b = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 1250, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 150, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t72a = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 60, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t72b = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 60, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t72b3 = {
+    coax = { n = "7.62 mm PKTM", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm 6P49", rof = 700, belt = 60, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t72ural = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 60, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t80b = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 1250, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 100, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t80bvm = {
+    coax = { n = "7.62 mm PKTM", rof = 700, belt = 250, rounds = 1250, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 100, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t80u = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 1250, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm NSVT", rof = 700, belt = 100, rounds = 500, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t90a = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm 6P49", rof = 700, belt = 150, rounds = 300, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  t90m = {
+    coax = { n = "7.62 mm PKT", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm 6P49MT", rof = 700, belt = nil, rounds = 300, rl = nil, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  type10 = {
+    coax = { n = "7.62 mm Type 74", rof = 700, belt = 250, rounds = 3000, rl = { 10.4, 8 }, tr = "..T", fill = "AP/AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 1000, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  type59 = {
+    coax = { n = "7.62 mm Type 59", rof = 600, belt = 250, rounds = 3000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm Type 54", rof = 600, belt = 50, rounds = 500, rl = { 10.4, 8 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  type69 = {
+    coax = { n = "7.62 mm Type 59", rof = 600, belt = 250, rounds = 3500, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm Type 54", rof = 600, belt = 50, rounds = 500, rl = { 10.4, 8 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  type74 = {
+    coax = { n = "7.62 mm Type 74", rof = 700, belt = 250, rounds = 4500, rl = { 10.4, 8 }, tr = "..T", fill = "AP/AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 600, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  type74g = {
+    coax = { n = "7.62 mm Type 74", rof = 700, belt = 250, rounds = 4500, rl = { 10.4, 8 }, tr = "..T", fill = "AP/AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm M2HB", rof = 575, belt = 100, rounds = 600, rl = { 10.4, 8 }, tr = "T..T", fill = "API-T/I/AP/API-T", pen = { 31, 29, 21, 14, 9, 6 } },
+  },
+  type86 = {
+    coax = { n = "7.62 mm Type 86", rof = 700, belt = 250, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  type87rcv = {
+    coax = { n = "7.62 mm Type 74", rof = 700, belt = 250, rounds = 4000, rl = { 10.4, 8 }, tr = "..T", fill = "AP/AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  zbd04g = {
+    coax = { n = "5.8 mm QJT", rof = 800, belt = 200, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  zbl08g = {
+    coax = { n = "5.8 mm QJT", rof = 800, belt = 200, rounds = 2000, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+  },
+  ztz96 = {
+    coax = { n = "7.62 mm Type 86", rof = 700, belt = 250, rounds = 2500, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm QJC88A", rof = 600, belt = 150, rounds = 600, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  ztz96a = {
+    coax = { n = "7.62 mm Type 86", rof = 700, belt = 250, rounds = 2500, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm QJC88A", rof = 600, belt = 150, rounds = 600, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  ztz96base = {
+    coax = { n = "7.62 mm Type 86", rof = 700, belt = 250, rounds = 2500, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm QJC88A", rof = 600, belt = 150, rounds = 600, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  ztz99a = {
+    coax = { n = "5.8 mm QJT", rof = 800, belt = 200, rounds = 2600, rl = { 10.4, 8 }, tr = ".T", fill = "AP/T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm QJC88A", rof = 600, belt = 150, rounds = 600, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+  ztz99base = {
+    coax = { n = "7.62 mm Type 86", rof = 700, belt = 250, rounds = 2500, rl = { 10.4, 8 }, tr = ".T", fill = "AP-I/API-T", pen = { 13, 12, 7, 3, 2, 0 } },
+    hmg = { n = "12.7 mm QJC88A", rof = 600, belt = 150, rounds = 600, rl = { 6.5, 5 }, tr = "T.T.", fill = "API-T/IAI/API-T/AP-I(c)", pen = { 34, 32, 24, 17, 12, 8 } },
+  },
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="148">
+        <Properties>
           <string name="Name">WtMissiles</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 自动生成（tools/wt/missiles.py）——不要手改，改生成器再跑。用户 12-05「导弹还原不对 跟战雷全部对齐」
@@ -47716,7 +47990,7 @@ return M
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="148">
+      <Item class="ModuleScript" referent="149">
         <Properties>
           <string name="Name">WtModTrees</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/wt/modtrees.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑
@@ -49277,7 +49551,7 @@ return T
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="149">
+      <Item class="ModuleScript" referent="150">
         <Properties>
           <string name="Name">WtMods</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -49663,7 +49937,7 @@ return M
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="150">
+      <Item class="ModuleScript" referent="151">
         <Properties>
           <string name="Name">WtOptics</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -49797,7 +50071,7 @@ return O
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="151">
+      <Item class="ModuleScript" referent="152">
         <Properties>
           <string name="Name">WtPhys</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50430,7 +50704,7 @@ return WtPhys
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="152">
+      <Item class="ModuleScript" referent="153">
         <Properties>
           <string name="Name">WtShells</string>
           <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/wt/modtrees.py，数据是战雷官方维基各车型页：tools/wt/units.json）——不要手改，改生成器再跑
@@ -50801,7 +51075,7 @@ return S
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="153">
+      <Item class="ModuleScript" referent="154">
         <Properties>
           <string name="Name">WtSkins</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50837,7 +51111,7 @@ return S
 ]]></ProtectedString>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="154">
+      <Item class="ModuleScript" referent="155">
         <Properties>
           <string name="Name">Zones</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -50907,11 +51181,11 @@ return Z
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="155">
+    <Item class="Folder" referent="156">
       <Properties>
         <string name="Name">ServerScriptService</string>
       </Properties>
-      <Item class="Script" referent="156">
+      <Item class="Script" referent="157">
         <Properties>
           <string name="Name">Main</string>
           <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -51319,7 +51593,7 @@ end)
 print("[全面大战场] " .. Config.Version .. "（脚本构建 " .. tostring(Config.Build) .. "）服务器启动" .. ((#G.bootErrors > 0) and ("（有 " .. #G.bootErrors .. " 处出错，见上面的警告）") or ""))
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="157">
+        <Item class="ModuleScript" referent="158">
           <Properties>
             <string name="Name">AIVeh</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -51900,7 +52174,7 @@ function AIVeh.init(G)
   end
 
   local function fire(e, wid)
-    local d, w, st = e.def, VD.W[wid], e.wst[wid]
+    local d, w, st = e.def, VD.wOf(e.def, wid), e.wst[wid]   -- 机枪照战雷那一辆车（射速、弹带，VehDefs.wOf）
     local t = now()
     if not st or t < st.next then return end
     if w and w.kind == "atgm" then return end   -- 反坦克导弹（⑥）要人一直压着十字线导引：电脑车不用
@@ -51944,7 +52218,10 @@ function AIVeh.init(G)
       G.fx({ k = "vfire", p = mz.Position, d = dir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）
     else
       if G.mgShot and w.kind == "gun" then   -- 车上机枪照真弹道（12-02 晚，Weapons.lua G.mgShot）：瞄的误差照旧，枪本身的散布那边再加
-        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid)
+        e.mgN = e.mgN or {}
+        local nB = (e.mgN[wid] or 0) + 1   -- 弹带：第几发（照战雷默认弹带定是不是曳光弹，12-06 夜）
+        e.mgN[wid] = nB
+        G.mgShot(mz.Position, spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK), w, S, { e.model }, wid, nil, nil, { tr = BAL.mgTracer(w.trc, nB), vid = e.id })
       else
         G.botShot(mz.Position, mz.Position + spread(mz.LookVector, (w.spread or 0.5) * 1.6 * optK) * (w.range or 600), w, S, { e.model }, 0)
       end
@@ -51975,8 +52252,28 @@ function AIVeh.init(G)
     end
     local base = G.vehBaseOf(e)
     local pos = targetPos(tgt) or tgt.pos
+    -- 机枪弹要飞一会儿（12-06 夜起服务器按飞行时间判，Weapons.lua G.mgShot）：车长 / 炮长照目标跑的方向打提前量、按距离往上抬枪口
+    --   （0.5 g t²：7.62 毫米 300 米约 0.9 米、600 米 4.5 米）。目标速度按前后两次看到的位置估（水平的；跑得比 60 格 / 秒还快的不算）
+    local mgDrop = 0
+    if w and w.kind == "gun" and G.mgShot and pos then
+      local A0 = e.ai
+      local tNow = now()
+      local tv = A0.tv
+      if not tv or tv.ref ~= tgt.ref then
+        tv = { ref = tgt.ref, p = pos, t = tNow, v = V() }
+        A0.tv = tv
+      elseif tNow - tv.t > 0.08 then
+        local v1 = (pos - tv.p) / (tNow - tv.t)
+        tv.v = tv.v:Lerp(V(v1.X, 0, v1.Z), 0.5)
+        tv.p, tv.t = pos, tNow
+      end
+      local m = BAL.mgSpec(wid, w)
+      local tf = BAL.mgTof(m, (pos - base.Position).Magnitude / BAL.S)
+      if tv.v.Magnitude < 60 then pos = pos + tv.v * tf end
+      mgDrop = 0.5 * BAL.G * tf * tf
+    end
     if d.rws and VD.mgWhich(d, wid) == "rws" then   -- 遥控武器站：机枪塔自己转向目标、M2 自己俯仰，对准了开火（主炮不跟着转）
-      local myW, mpW = VD.rwsAim(d, base, e.ty, pos + V(0, (tgt.kind == "inf") and 1.5 or 1, 0))
+      local myW, mpW = VD.rwsAim(d, base, e.ty, pos + V(0, ((tgt.kind == "inf") and 1.5 or 1) + mgDrop, 0))
       e.my = (e.my or 0) + approach(0, angDiff(myW, e.my or 0), d.rws.trav * dt)
       e.mp = approach(e.mp or 0, mpW, d.rws.rate * dt)
       e.model:SetAttribute("My", math.floor(e.my * 2 + 0.5) / 2)
@@ -51987,7 +52284,7 @@ function AIVeh.init(G)
     local l = base:PointToObjectSpace(pos + V(0, (tgt.kind == "inf") and 1.5 or 1, 0)) - d.turret.pivot
     local horiz = math.sqrt(l.X * l.X + l.Z * l.Z)
     local wantYaw = math.deg(math.atan2(l.X, -l.Z))
-    local drop = 0
+    local drop = mgDrop
     local se = 0
     if w.kind == "shell" then
       if BAL.GUN[wid] then   -- 坦克炮：车长、炮长有激光测距，按真实弹道算超高角（Ballistics.lua；默认弹种）
@@ -52221,7 +52518,7 @@ return AIVeh
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="158">
+        <Item class="ModuleScript" referent="159">
           <Properties>
             <string name="Name">Air</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -54370,7 +54667,7 @@ return Air
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="159">
+        <Item class="ModuleScript" referent="160">
           <Properties>
             <string name="Name">Aps</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -54509,7 +54806,7 @@ return Aps
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="160">
+        <Item class="ModuleScript" referent="161">
           <Properties>
             <string name="Name">Armor</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -54895,7 +55192,7 @@ function Armor.init(G)
     e.smokeNext = 0
     e.wst = {}
     for _, wid in ipairs(d.weapons) do
-      local w = VD.W[wid]
+      local w = VD.wOf(d, wid)   -- 机枪照战雷那一辆车（WtMg：一条弹带几发、一共带几发）
       e.wst[wid] = { mag = w.mag, reserve = w.reserve or 0, next = 0 }
     end
     e.lastSync = now()
@@ -55309,10 +55606,12 @@ function Armor.init(G)
     local d = e.def
     if type(wid) ~= "string" or not table.find(d.weapons, wid) then return end
     if G.wtCanFire and not G.wtCanFire(e, wid) then return end   -- 战雷式伤害（Wt.lua）：炮长没了、炮闩 / 炮管坏了、正在修车
-    local w = VD.W[wid]
+    local w = VD.wOf(d, wid)   -- 机枪：射速、弹带、换弹照战雷那一辆车（WtMg，12-06 夜）
     local st = e.wst[wid]
     local t = now()
-    if t < st.next then return end
+    -- 机枪一秒十几发，网络抖一下前后两条消息就挤在一起：早到三成以内也认，下一发从「该到的时刻」往后排（平均射速还是那么多）
+    local early = (w.kind == "gun") and w.rate * 0.3 or 0
+    if t < st.next - early then return end
     if st.mag <= 0 then
       if st.reserve <= 0 then return end
       local n = math.min(w.mag, st.reserve)
@@ -55406,7 +55705,11 @@ function Armor.init(G)
         local lim = math.rad(BAL.mgSpec(wid, w).sp) * 1.05
         ex, ey = math.clamp(sp[1], -lim, lim), math.clamp(sp[2], -lim, lim)
       end
-      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey)
+      -- 弹带（12-06 夜）：这挺枪打到第几发了，照战雷那辆车的默认弹带定这一发是不是曳光弹（他自己的客户端也照这个数画）
+      e.mgN = e.mgN or {}
+      local nB = (e.mgN[wid] or 0) + 1
+      e.mgN[wid] = nB
+      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey, { tr = BAL.mgTracer(w.trc, nB), vid = e.id })
       else G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0) end
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
@@ -55553,7 +55856,7 @@ function Armor.init(G)
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：别人凑合装填，慢六成
     if w.kind == "shell" and e.crewRel then rk *= e.crewRel end   -- 乘员技能「装填」（WtCrew，Tech.lua 出车时写的）
     if w.kind == "shell" and BAL.GUN[wid] and G.wtRackK then rk *= G.wtRackK(e) end   -- ④ 待发弹架空了：从车体弹架里拿，装得慢
-    st.next = t + w.rate * rk
+    st.next = ((w.kind == "gun") and math.max(t, st.next) or t) + w.rate * rk
     if st.mag <= 0 and st.reserve > 0 then   -- 弹匣打空：换弹
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
@@ -55897,7 +56200,7 @@ return Armor
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="161">
+        <Item class="ModuleScript" referent="162">
           <Properties>
             <string name="Name">Armory</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -56966,7 +57269,7 @@ return Armory
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="162">
+        <Item class="ModuleScript" referent="163">
           <Properties>
             <string name="Name">Battle</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -57470,7 +57773,7 @@ return Battle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="163">
+        <Item class="ModuleScript" referent="164">
           <Properties>
             <string name="Name">Depots</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -58039,7 +58342,7 @@ return Depots
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="164">
+        <Item class="ModuleScript" referent="165">
           <Properties>
             <string name="Name">Economy</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -58199,7 +58502,7 @@ return Economy
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="165">
+        <Item class="ModuleScript" referent="166">
           <Properties>
             <string name="Name">Ents</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -59044,7 +59347,7 @@ return Ents
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="166">
+        <Item class="ModuleScript" referent="167">
           <Properties>
             <string name="Name">Era</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -59280,7 +59583,7 @@ return Era
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="167">
+        <Item class="ModuleScript" referent="168">
           <Properties>
             <string name="Name">FOB</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -60507,7 +60810,7 @@ return FOB
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="168">
+        <Item class="ModuleScript" referent="169">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -60651,7 +60954,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="169">
+        <Item class="ModuleScript" referent="170">
           <Properties>
             <string name="Name">Forts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -61881,7 +62184,7 @@ return Forts
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="170">
+        <Item class="ModuleScript" referent="171">
           <Properties>
             <string name="Name">GroundRadar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -61962,7 +62265,7 @@ return GroundRadar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="171">
+        <Item class="ModuleScript" referent="172">
           <Properties>
             <string name="Name">HoggarBuild</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -62105,7 +62408,7 @@ return HoggarBuild
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="172">
+        <Item class="ModuleScript" referent="173">
           <Properties>
             <string name="Name">Imports</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -62329,7 +62632,7 @@ return Imports
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="173">
+        <Item class="ModuleScript" referent="174">
           <Properties>
             <string name="Name">Kit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -62695,7 +62998,7 @@ return Kit
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="174">
+        <Item class="ModuleScript" referent="175">
           <Properties>
             <string name="Name">Nav</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -62937,7 +63240,7 @@ return Nav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="175">
+        <Item class="ModuleScript" referent="176">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -63243,7 +63546,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="176">
+        <Item class="ModuleScript" referent="177">
           <Properties>
             <string name="Name">Passes</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -63328,7 +63631,7 @@ return Passes
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="177">
+        <Item class="ModuleScript" referent="178">
           <Properties>
             <string name="Name">Places</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -63571,7 +63874,7 @@ return Places
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="178">
+        <Item class="ModuleScript" referent="179">
           <Properties>
             <string name="Name">Range</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -63844,7 +64147,7 @@ return Range
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="179">
+        <Item class="ModuleScript" referent="180">
           <Properties>
             <string name="Name">Rewind</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -64091,7 +64394,7 @@ return Rewind
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="180">
+        <Item class="ModuleScript" referent="181">
           <Properties>
             <string name="Name">Round</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -65597,7 +65900,7 @@ return Round
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="181">
+        <Item class="ModuleScript" referent="182">
           <Properties>
             <string name="Name">Shop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -65696,7 +65999,7 @@ return Shop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="182">
+        <Item class="ModuleScript" referent="183">
           <Properties>
             <string name="Name">SnowRange</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -65903,7 +66206,7 @@ return SR
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="183">
+        <Item class="ModuleScript" referent="184">
           <Properties>
             <string name="Name">Store</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -66287,7 +66590,7 @@ return Store
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="184">
+        <Item class="ModuleScript" referent="185">
           <Properties>
             <string name="Name">Tactical</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -66515,7 +66818,7 @@ return Tactical
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="185">
+        <Item class="ModuleScript" referent="186">
           <Properties>
             <string name="Name">Tech</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -68117,7 +68420,7 @@ return Tech
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="186">
+        <Item class="ModuleScript" referent="187">
           <Properties>
             <string name="Name">TerrainBake</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -68160,7 +68463,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="187">
+        <Item class="ModuleScript" referent="188">
           <Properties>
             <string name="Name">Trees</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -68328,7 +68631,7 @@ return Trees
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="188">
+        <Item class="ModuleScript" referent="189">
           <Properties>
             <string name="Name">Weapons</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -69111,36 +69414,112 @@ function Weapons.init(G)
     return res and res.Instance or nil, res and res.Position or nil   -- 打中了什么、打在哪（机器人、工事用来判断是不是被墙挡着）
   end
 
-  -- 车上的机枪（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：照真弹道一段段打（Ballistics.mgArc：
-  --   初速、阻力、重力，飞满 1500～2000 米），不再是一条 900 格的直线。ex、ey：散布（真人开的车由他的客户端随好、画好曳光再发过来；
-  --   没给就这里随）。客户端照 a、u、tf、m 把同一条弹道画出来
+  -- 车上的机枪（12-02 晚用户「坦克机枪要有一点散步下坠且打远距离不要半路给我机枪子弹刷掉」）：照真弹道（Ballistics.mgAt：
+  --   初速、阻力、重力，飞满 1500～2000 米）。ex、ey：散布（真人开的车由他的客户端随好、画好曳光再发过来；没给就这里随）。
+  -- 12-06 夜（用户「现在机枪弹道不太真实 不太还原」）：原来开火那一刻就把整条弹道一次打完、当场扣血——一千米外的人在曳光还没飞到时
+  --   就已经倒了，跑动的目标也不用打提前量。战雷里子弹真的在飞：现在每颗弹按它自己的时间往前推（每 0.05 秒一段，顺着弧线打射线），
+  --   飞到了才算打中；真人开的照样做延迟补偿（每一段按他屏幕上那一刻的位置再判一次：Rewind.lua）。
+  --   客户端照 a、u、m 自己沿同一条弧线画曳光、算落点（不再发终点：服务器开火时也不知道），tr：这一发是不是曳光弹
+  --   （默认弹带里几发一颗，VehDefs.wOf 的 trc；由开火的地方按这挺枪打了第几发算）。opt = { tr = 是不是曳光弹, vid = 开火的车（客户端照它排除车身） }
   local BAL = require(RS:WaitForChild("Ballistics"))
-  function G.mgShot(from, dir, w, srcInfo, ignore, wid, ex, ey)
+  local mgFly = {}       -- 在飞的机枪弹
+  local MG_DT = 0.05     -- 每颗弹多久往前推一段
+  local MG_CAP = 800     -- 同时在飞的上限：超了把最早的那颗当场一次飞完（原来那样）
+  G.mgFlying = function() return #mgFly end   -- 测试用
+
+  local function mgHit(b, res, rw, hitP)
+    local w, srcInfo = b.w, b.src
+    if G.treeRay then G.treeRay(b.p0, hitP, w) end   -- 钢城：车上的机枪、工事打在树干上（Trees.lua）
+    G.shotDir = b.u   -- 这一枪的方向（打在带爆反的车上：Era.lua G.eraChip 顺着它找打中的那块）
+    if rw then
+      G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
+      b.hit, b.hitP = (rw.e and rw.e.root) or rw.part, rw.pos
+    elseif res and res.Instance then
+      G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position)
+      b.hit, b.hitP = res.Instance, res.Position
+    end
+    G.shotDir = nil
+  end
+
+  -- 往前推到这颗弹自己的 tEnd 秒：一小段一小段（最长 0.12 秒，弦和弧差不到半格）顺着弧线打射线；打中了 / 飞完了返回 true
+  local function mgAdvance(b, tEnd)
+    tEnd = math.min(tEnd, b.tMax)
+    local P = b.src and b.src.P
+    while b.t < tEnd - 1e-4 do
+      local t1 = math.min(tEnd, b.t + 0.12)
+      local pb = BAL.mgAt(b.p0, b.u, b.m, t1)
+      local d = pb - b.a
+      local L = d.Magnitude
+      if L > 1e-3 then
+        params.FilterDescendantsInstances = b.ignore or {}
+        local res = cast(b.a, d, b.ignore, b.w)
+        -- 延迟补偿：这一段按现在的位置没打中人 / 车，按他屏幕上那一刻的位置再判（往回推的量同步枪：画面晚的 + 网络延迟）
+        local rw = (P and G.rewindShot) and G.rewindShot(P, b.a, d / L, L, res) or nil
+        if rw or (res and res.Instance) then
+          mgHit(b, res, rw, (rw and rw.pos) or res.Position)
+          return true
+        end
+      end
+      b.a, b.t = pb, t1
+    end
+    return b.t >= b.tMax - 1e-4
+  end
+
+  G.onFrame(function()
+    local n = #mgFly
+    if n == 0 then return end
+    local t = now()
+    local i = 1
+    while i <= #mgFly do
+      local b = mgFly[i]
+      local done = false
+      if t >= b.nextT then
+        b.nextT = t + MG_DT
+        local ok, r = pcall(mgAdvance, b, t - b.t0)
+        if not ok then
+          G.reportError("机枪弹", r)
+          done = true
+        else
+          done = r
+        end
+      end
+      if done then
+        mgFly[i] = mgFly[#mgFly]
+        mgFly[#mgFly] = nil
+      else
+        i += 1
+      end
+    end
+  end)
+
+  function G.mgShot(from, dir, w, srcInfo, ignore, wid, ex, ey, opt)
     if dir.Magnitude < 1e-3 then return end
     local m = BAL.mgSpec(wid, w)
     if ex == nil or ey == nil then ex, ey = BAL.mgSpread(m) end
     local u = BAL.mgDir(dir.Unit, ex, ey)
-    params.FilterDescendantsInstances = ignore or {}
-    local res, tf, endP = BAL.mgArc(from, u, m, function(a, d) return cast(a, d, ignore, w) end)
-    local hitP = res and res.Position or endP
-    local chord = hitP - from
     local P = srcInfo and srcInfo.P
-    local rw = P and G.rewindShot and chord.Magnitude > 1 and G.rewindShot(P, from, chord.Unit, chord.Magnitude, res) or nil   -- 延迟补偿：按出膛到落点的那条弦
-    local hit = (rw and rw.pos) or hitP
     local B = srcInfo and srcInfo.bot
-    G.fx({ k = "gun", w = w.fx or "lmg", a = from, b = hit, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,
-      h = surfOf(rw, res), s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil,
-      u = u, tf = rw and nil or tf, m = (BAL.MG[wid] and wid) or ((m == BAL.MG.hmg) and "hmg" or "coax") })   -- u、tf、m：客户端照这条弹道画曳光
-    if G.treeRay then G.treeRay(from, hit, w) end
-    G.shotDir = u
-    if rw then
-      G.hitRewound(rw, w, w.dmg, srcInfo, w.head or 1)
-      G.shotDir = nil
-      return (rw.e and rw.e.root) or rw.part, rw.pos
+    local tr = true
+    if type(opt) == "table" and opt.tr ~= nil then tr = opt.tr == true end
+    G.fx({ k = "gun", w = w.fx or "lmg", a = from, t = srcInfo and srcInfo.team, ent = B and B.e and B.e.id or nil,
+      s = w.snd, by = (srcInfo and srcInfo.own and P and P.pl) and P.pl.UserId or nil,
+      u = u, m = (BAL.MG[wid] and wid) or ((m == BAL.MG.hmg) and "hmg" or "coax"), fly = true,
+      tr = tr or nil, nt = (not tr) or nil,   -- nt：不是曳光弹（客户端不画那道光，只画枪口焰和落点）
+      vid = type(opt) == "table" and opt.vid or nil })
+    if #mgFly >= MG_CAP then   -- 太多了：最早的那颗当场飞完
+      local oi, ot = 1, math.huge
+      for j, x in ipairs(mgFly) do
+        if x.t0 < ot then oi, ot = j, x.t0 end
+      end
+      local old = mgFly[oi]
+      mgFly[oi] = mgFly[#mgFly]
+      mgFly[#mgFly] = nil
+      pcall(mgAdvance, old, old.tMax)
     end
-    if res and res.Instance then G.hitThing(res.Instance, w, w.dmg, srcInfo, w.head or 1, res.Position) end
-    G.shotDir = nil
-    return res and res.Instance or nil, res and res.Position or nil
+    local t = now()
+    mgFly[#mgFly + 1] = { p0 = from, a = from, u = u, m = m, w = w, src = srcInfo, ignore = ignore, t0 = t, t = 0, nextT = t + MG_DT,
+      tMax = BAL.mgTmax(m) }
+    return nil, nil   -- 打没打中要等它飞到（mgHit）
   end
 end
 
@@ -69148,7 +69527,7 @@ return Weapons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="189">
+        <Item class="ModuleScript" referent="190">
           <Properties>
             <string name="Name">World</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -70958,7 +71337,7 @@ return World
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="190">
+        <Item class="ModuleScript" referent="191">
           <Properties>
             <string name="Name">Wt</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -72236,7 +72615,7 @@ return Wt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="191">
+        <Item class="ModuleScript" referent="192">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -72545,7 +72924,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="192">
+        <Item class="ModuleScript" referent="193">
           <Properties>
             <string name="Name">WtMatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -73237,11 +73616,11 @@ return WtMatch
         </Item>
       </Item>
     </Item>
-    <Item class="Folder" referent="193">
+    <Item class="Folder" referent="194">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="194">
+      <Item class="LocalScript" referent="195">
         <Properties>
           <string name="Name">Client</string>
           <ProtectedString name="Source"><![CDATA[--!native
@@ -73481,7 +73860,7 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 ]]></ProtectedString>
         </Properties>
-        <Item class="ModuleScript" referent="195">
+        <Item class="ModuleScript" referent="196">
           <Properties>
             <string name="Name">AaFcs</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -74705,7 +75084,7 @@ return AaFcs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="196">
+        <Item class="ModuleScript" referent="197">
           <Properties>
             <string name="Name">AirAudio</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -74941,7 +75320,7 @@ return M
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="197">
+        <Item class="ModuleScript" referent="198">
           <Properties>
             <string name="Name">AirFire</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -75152,7 +75531,7 @@ return AirFire
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="198">
+        <Item class="ModuleScript" referent="199">
           <Properties>
             <string name="Name">AirFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -75469,7 +75848,7 @@ return AirFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="199">
+        <Item class="ModuleScript" referent="200">
           <Properties>
             <string name="Name">AirHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -76267,7 +76646,7 @@ return AirHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="200">
+        <Item class="ModuleScript" referent="201">
           <Properties>
             <string name="Name">AirMarks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -76547,7 +76926,7 @@ return AirMarks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="201">
+        <Item class="ModuleScript" referent="202">
           <Properties>
             <string name="Name">AirModels</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -79114,7 +79493,7 @@ return AM
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="202">
+        <Item class="ModuleScript" referent="203">
           <Properties>
             <string name="Name">ArmorFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -79652,7 +80031,7 @@ return ArmorFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="203">
+        <Item class="ModuleScript" referent="204">
           <Properties>
             <string name="Name">Armory</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -80716,7 +81095,7 @@ return Armory
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="204">
+        <Item class="ModuleScript" referent="205">
           <Properties>
             <string name="Name">ArtyView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -80986,7 +81365,7 @@ return ArtyView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="205">
+        <Item class="ModuleScript" referent="206">
           <Properties>
             <string name="Name">BigRocks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -81174,7 +81553,7 @@ return BigRocks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="206">
+        <Item class="ModuleScript" referent="207">
           <Properties>
             <string name="Name">Bombsight</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -81394,7 +81773,7 @@ return Bombsight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="207">
+        <Item class="ModuleScript" referent="208">
           <Properties>
             <string name="Name">Chute</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -81552,7 +81931,7 @@ return Chute
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="208">
+        <Item class="ModuleScript" referent="209">
           <Properties>
             <string name="Name">Coach</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -82208,7 +82587,7 @@ return Coach
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="209">
+        <Item class="ModuleScript" referent="210">
           <Properties>
             <string name="Name">CoinShop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -82422,7 +82801,7 @@ return CoinShop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="210">
+        <Item class="ModuleScript" referent="211">
           <Properties>
             <string name="Name">Coins</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -82535,7 +82914,7 @@ return Coins
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="211">
+        <Item class="ModuleScript" referent="212">
           <Properties>
             <string name="Name">DayNight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -82946,7 +83325,7 @@ return DayNight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="212">
+        <Item class="ModuleScript" referent="213">
           <Properties>
             <string name="Name">DeathFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -83414,7 +83793,7 @@ return DeathFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="213">
+        <Item class="ModuleScript" referent="214">
           <Properties>
             <string name="Name">Drive</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -85917,7 +86296,7 @@ function Drive.init(G)
   -- widOverride：打指定的那件（空格打机枪，不用先换武器、主炮选着的弹种不动）
   local function tryFire(widOverride)
     local wid = widOverride or weaponId()
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(st.d, wid)   -- 机枪照战雷那一辆车（射速、弹带、换弹，VehDefs.wOf；12-06 夜）
     if not w or st.locked then return end
     if st.flip then   -- 车翻了：打不了（服务器也不认，Armor.lua fire）
       local t0 = os.clock()
@@ -86051,7 +86430,11 @@ function Drive.init(G)
         if not r then r = G.rayFar(a, d, aimParams) end
         return r
       end)
-      G.gunFx(wid, mz.Position, res and res.Position or endP, true, nil, nil, nil, snd, nil, { u = u, tf = tf, m = mgM })
+      -- 弹带（12-06 夜，照战雷那辆车的默认弹带：并列机枪多是两发一颗曳光、74 式三发一颗）：不是曳光弹的只有枪口焰和落点，不画那道光
+      st.mgN = st.mgN or {}
+      local nB = (st.mgN[wid] or 0) + 1
+      st.mgN[wid] = nB
+      G.gunFx(wid, mz.Position, res and res.Position or endP, true, nil, nil, nil, snd, nil, { u = u, tf = tf, m = mgM, nt = (not BAL.mgTracer(w.trc, nB)) or nil })
     end
     -- 连发的机炮（射击间隔 < 0.5 秒：M2A3 25 毫米、BMP 30 毫米、防空炮……）开火不晃镜头、不后坐、不推车身
     --   （用户 11-27「机炮开打的时候屏幕不要往前拉 就正常就行 也别搞后坐力」）；单发的主炮照旧（11-25 要的战雷手感）
@@ -86556,7 +86939,7 @@ function Drive.init(G)
       engineStep(dt, thrK, math.abs(st.speed) / math.max(d.speed, 1))
     end
     -- 连发
-    local w = VD.W[weaponId() or ""]
+    local w = VD.wOf(d, weaponId() or "")
     if st.firing and w and w.rate < 0.5 and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
     if st.mgFiring then   -- 按住空格：所有机枪连发
       for _, mw in ipairs(mgWeapons()) do tryFire(mw) end
@@ -86690,7 +87073,7 @@ return Drive
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="214">
+        <Item class="ModuleScript" referent="215">
           <Properties>
             <string name="Name">DuneTiles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -87014,7 +87397,7 @@ return DuneTiles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="215">
+        <Item class="ModuleScript" referent="216">
           <Properties>
             <string name="Name">FarBoom</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -87355,7 +87738,7 @@ return FarBoom
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="216">
+        <Item class="ModuleScript" referent="217">
           <Properties>
             <string name="Name">FarLod</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -87548,7 +87931,7 @@ return FarLod
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="217">
+        <Item class="ModuleScript" referent="218">
           <Properties>
             <string name="Name">FarSee</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -87850,7 +88233,7 @@ return FarSee
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="218">
+        <Item class="ModuleScript" referent="219">
           <Properties>
             <string name="Name">Fly</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -93060,7 +93443,7 @@ return Fly
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="219">
+        <Item class="ModuleScript" referent="220">
           <Properties>
             <string name="Name">FortView</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -93424,7 +93807,7 @@ return FortView
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="220">
+        <Item class="ModuleScript" referent="221">
           <Properties>
             <string name="Name">FuncIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -93618,7 +94001,7 @@ return FuncIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="221">
+        <Item class="ModuleScript" referent="222">
           <Properties>
             <string name="Name">Fx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -94780,8 +95163,12 @@ function Fx.init(G)
       du0 = arc.u
     end
     local wkC = hv and hv.mg and { r0 = r, len = len, px = 1.6 } or nil
-    streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, durA or tFly, nil, arcA, wkC)   -- 曳光（池里的零件，每帧挪）
-    if hv and not lite then   -- 光晕：同一条线上粗一圈、淡
+    -- 不是曳光弹（12-06 夜，arc.nt：弹带里几发才一颗曳光弹，照战雷那辆车的默认弹带）：没有那道光，只有枪口焰和落点
+    local noTr = arc ~= nil and arc.nt == true
+    if not noTr then
+      streak(tk, V(r, r, len), col, hv and 0 or 0.1, a + du0 * (len / 2), du0, L - len, durA or tFly, nil, arcA, wkC)   -- 曳光（池里的零件，每帧挪）
+    end
+    if hv and not lite and not noTr then   -- 光晕：同一条线上粗一圈、淡
       local wkG = hv.mg and { r0 = hv.glow, len = len * 0.8, px = 4 } or nil
       streak(tk .. "_g", V(hv.glow, hv.glow, len * 0.8), col, 0.7, a + du0 * (len / 2), du0, L - len * 0.9, durA or tFly, nil, arcG, wkG)
     end
@@ -97957,8 +98344,54 @@ function Fx.init(G)
     local q = e.a + ab * u
     local d = (q - p).Magnitude
     if d > 7 then return end
-    if G.sfx then G.sfx("whiz", q, { vol = 1.15 - d / 9, rmax = 60 }) end
-    if G.suppress then G.suppress(math.clamp(1 - d / 7, 0.2, 1) * 0.32) end
+    local function crack()
+      if G.sfx then G.sfx("whiz", q, { vol = 1.15 - d / 9, rmax = 60 }) end
+      if G.suppress then G.suppress(math.clamp(1 - d / 7, 0.2, 1) * 0.32) end
+    end
+    -- 车上机枪的弹在飞（12-06 夜）：子弹飞到耳边那一刻才响（原来开枪那一刻就响，几百米外打过来的也是）
+    local m = e.fly and MG762.bal.MG[e.m or ""]
+    if m then
+      local tp = MG762.bal.mgTof(m, (q - e.a).Magnitude / MG762.bal.S)
+      if tp > 0.03 then task.delay(tp, crack) return end
+    end
+    crack()
+  end
+  -- 车上机枪（12-06 夜，服务器 Weapons.lua G.mgShot 改成子弹真的在飞、飞到才判）：服务器开火那一刻不知道打在哪，只发出膛点、方向、弹种——
+  --   这里照同一条弧线（Ballistics.mgArc：初速、阻力、重力）在自己这边的世界里打射线算落点、飞行时间、打在什么上面（车按真外形：WtTank 的 G.rayThrough），
+  --   开火的那辆车（vid）自己的命中盒和模型不算。离镜头很远、整条弹道也没从镜头旁边过的不算（同 gunFx 的「不画」）：省射线
+  RT.mgP = RaycastParams.new()
+  RT.mgP.FilterType = Enum.RaycastFilterType.Exclude
+  function RT.mgResolve(e)
+    local A = MG762.bal
+    local m = A.MG[e.m or ""] or A.MG.coax
+    local a, u = e.a, e.u
+    if typeof(a) ~= "Vector3" or typeof(u) ~= "Vector3" or u.Magnitude < 0.5 then return false end
+    u = u.Unit
+    local cm = workspace.CurrentCamera
+    local c = cm and cm.CFrame.Position or a
+    if (a - c).Magnitude > 900 then
+      local Lm = m.maxM * A.S
+      local sA = math.clamp((c - a):Dot(u), 0, Lm)
+      local tA = A.mgTof(m, sA / A.S)
+      if (a + u * sA - Vector3.new(0, 0.5 * A.G * tA * tA, 0) - c).Magnitude > 300 then return false end
+    end
+    local ex = { FXF }
+    local v = e.vid and G.viewById and G.viewById(e.vid)
+    if v then
+      if v.em then ex[#ex + 1] = v.em end
+      if v.model then ex[#ex + 1] = v.model end
+    end
+    if G.boundsFolder and G.boundsFolder.Parent then ex[#ex + 1] = G.boundsFolder end
+    RT.mgP.FilterDescendantsInstances = ex
+    local res, tf, endP = A.mgArc(a, u, m, function(o, d)
+      local r = G.rayThrough and G.rayThrough(o, d, RT.mgP, ex) or workspace:Raycast(o, d, RT.mgP)
+      if not r and G.rayFar then r = G.rayFar(o, d, RT.mgP) end
+      return r
+    end)
+    e.b = res and res.Position or endP
+    e.tf = tf
+    e.h = (res and res.Instance) and HitSurf.of(res.Instance, res.Material) or nil
+    return true
   end
 
   function G.onFx(list)
@@ -97993,11 +98426,19 @@ function Fx.init(G)
           if mz and (mz - e.a).Magnitude < 8 then e.a = mz end
         end
         if e.by ~= me.UserId then
-          nearMiss(e)
+          -- 车上机枪（fly：子弹在飞）：落点自己算；离得太远、弹道也不从旁边过的只放声音、雷达闪
+          local seen = true
+          if e.fly then
+            local okR, r = pcall(RT.mgResolve, e)
+            seen = okR and r == true
+          end
+          if seen then nearMiss(e) end
           -- 车上、工事上的机枪（服务器 botShot 带 s = VehDefs 的 snd）：连发循环 / 单发连放（G.gunSnd），放了就不再放原来那一声
           local snd = e.s and not e.pel and typeof(e.a) == "Vector3" and G.gunSnd(nil, e.s, e.a) or nil
-          G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s,
-            (typeof(e.u) == "Vector3" and type(e.tf) == "number" and MG762.bal.MG[e.m or ""]) and { u = e.u, tf = e.tf, m = MG762.bal.MG[e.m] } or nil)
+          if seen and typeof(e.b) == "Vector3" then
+            G.gunFx(e.w, e.a, e.b, false, e.h, e.q, e.pel, snd, e.s,
+              (typeof(e.u) == "Vector3" and type(e.tf) == "number" and MG762.bal.MG[e.m or ""]) and { u = e.u, tf = e.tf, m = MG762.bal.MG[e.m], nt = e.nt == true } or nil)
+          end
           if G.radarShot then G.radarShot(e.a, e.t, e.q) end   -- 雷达：敌人开枪的地方闪一下（Hud.lua）
         end
       elseif k == "boom" then
@@ -98221,7 +98662,7 @@ return Fx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="222">
+        <Item class="ModuleScript" referent="223">
           <Properties>
             <string name="Name">GunSight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -99371,7 +99812,7 @@ return GunSight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="223">
+        <Item class="ModuleScript" referent="224">
           <Properties>
             <string name="Name">Hangar</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -99907,7 +100348,7 @@ return Hangar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="224">
+        <Item class="ModuleScript" referent="225">
           <Properties>
             <string name="Name">HangarStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -100846,7 +101287,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="225">
+        <Item class="ModuleScript" referent="226">
           <Properties>
             <string name="Name">Hatch</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -101569,7 +102010,7 @@ return Hatch
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="226">
+        <Item class="ModuleScript" referent="227">
           <Properties>
             <string name="Name">HoggarFar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -103368,7 +103809,7 @@ return HoggarFar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="227">
+        <Item class="ModuleScript" referent="228">
           <Properties>
             <string name="Name">Hud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -104395,7 +104836,7 @@ return Hud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="228">
+        <Item class="ModuleScript" referent="229">
           <Properties>
             <string name="Name">HudArt</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -104965,7 +105406,7 @@ return HudArt
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="229">
+        <Item class="ModuleScript" referent="230">
           <Properties>
             <string name="Name">Interior</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -107890,7 +108331,7 @@ return Interior
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="230">
+        <Item class="ModuleScript" referent="231">
           <Properties>
             <string name="Name">InteriorAFV</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -108605,7 +109046,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="231">
+        <Item class="ModuleScript" referent="232">
           <Properties>
             <string name="Name">InteriorAbrams</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -109150,7 +109591,7 @@ end
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="232">
+        <Item class="ModuleScript" referent="233">
           <Properties>
             <string name="Name">InteriorCav</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -109303,7 +109744,7 @@ return Cav
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="233">
+        <Item class="ModuleScript" referent="234">
           <Properties>
             <string name="Name">InteriorDefs</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -111438,7 +111879,7 @@ return Defs
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="234">
+        <Item class="ModuleScript" referent="235">
           <Properties>
             <string name="Name">InteriorKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -112514,7 +112955,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="235">
+        <Item class="ModuleScript" referent="236">
           <Properties>
             <string name="Name">InteriorScreens</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115259,7 +115700,7 @@ return Screens
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="236">
+        <Item class="ModuleScript" referent="237">
           <Properties>
             <string name="Name">Juice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115532,7 +115973,7 @@ return Juice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="237">
+        <Item class="ModuleScript" referent="238">
           <Properties>
             <string name="Name">KillFx</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -115863,7 +116304,7 @@ return KillFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="238">
+        <Item class="ModuleScript" referent="239">
           <Properties>
             <string name="Name">LoadoutWin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -116830,7 +117271,7 @@ return LoadoutWin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="239">
+        <Item class="ModuleScript" referent="240">
           <Properties>
             <string name="Name">MapUI</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117533,7 +117974,7 @@ return MapUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="240">
+        <Item class="ModuleScript" referent="241">
           <Properties>
             <string name="Name">Marks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -117810,7 +118251,7 @@ return Marks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="241">
+        <Item class="ModuleScript" referent="242">
           <Properties>
             <string name="Name">Menu</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -118143,7 +118584,7 @@ return Menu
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="242">
+        <Item class="ModuleScript" referent="243">
           <Properties>
             <string name="Name">MenuStage</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -118467,7 +118908,7 @@ return Stage
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="243">
+        <Item class="ModuleScript" referent="244">
           <Properties>
             <string name="Name">ModTree</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119054,7 +119495,7 @@ return ModTree
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="244">
+        <Item class="ModuleScript" referent="245">
           <Properties>
             <string name="Name">MslCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -119396,7 +119837,7 @@ return MslCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="245">
+        <Item class="ModuleScript" referent="246">
           <Properties>
             <string name="Name">MslSmoke</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -119735,7 +120176,7 @@ return MslSmoke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="246">
+        <Item class="ModuleScript" referent="247">
           <Properties>
             <string name="Name">Night</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -120360,7 +120801,7 @@ return Night
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="247">
+        <Item class="ModuleScript" referent="248">
           <Properties>
             <string name="Name">Nuke</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -121049,7 +121490,7 @@ return Nuke
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="248">
+        <Item class="ModuleScript" referent="249">
           <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -121358,7 +121799,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="249">
+        <Item class="ModuleScript" referent="250">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -121680,7 +122121,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="250">
+        <Item class="ModuleScript" referent="251">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -122095,7 +122536,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -122799,7 +123240,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -123983,7 +124424,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125206,7 +125647,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126002,7 +126443,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126402,7 +126843,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126491,7 +126932,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -126676,7 +127117,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127132,7 +127573,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -127764,7 +128205,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -130471,7 +130912,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -130915,7 +131356,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -131035,7 +131476,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -131354,7 +131795,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -132816,7 +133257,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -132922,7 +133363,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133812,7 +134253,7 @@ function VehHud.init(G)
     for i, r in ipairs(TK.rows) do
       local wid = d.weapons[i]
       if wid then
-        local w = VD.W[wid]
+        local w = VD.wOf(d, wid)
         local ammo = vs and vs.ammo and vs.ammo[wid]
         if rowsOn then setRow(r, tostring(i), T("vw." .. wid), ammo and string.format("%d / %d", ammo[1], ammo[2]) or "∞", i == st.wi, ammo and ammo[1] + ammo[2] == 0) end
         if i == st.wi and w then
@@ -133948,7 +134389,7 @@ function VehHud.init(G)
     local aim = st.aimPt or (gcf.Position + gcf.LookVector * 200)
     local pt = gcf.Position + gcf.LookVector * math.max(30, (aim - gcf.Position).Magnitude)
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local penC, penT = nil, nil
     if wtMode then
       -- 战雷那套：准星（穿深指示按毫米算）、底部弹药栏、左下损伤图都在 WtTank.lua
@@ -134115,7 +134556,7 @@ function VehHud.init(G)
     local d = st.d
     local vs = G.S and G.S.veh
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local ammo = vs and vs.ammo and wid and vs.ammo[wid]
     local relK, ready, left = 1, true, 0
     if w then
@@ -134168,7 +134609,7 @@ function VehHud.init(G)
     if not G.wtTankStep then return end
     local d = st.d
     local wid = d.weapons[st.wi]
-    local w = wid and VD.W[wid]
+    local w = wid and VD.wOf(d, wid)
     local vs = G.S and G.S.veh
     local ammo = vs and vs.ammo and wid and vs.ammo[wid]
     local relK, ready, left = 1, true, 0
@@ -134225,7 +134666,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -135433,7 +135874,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -136465,7 +136906,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -138197,7 +138638,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139111,7 +139552,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -139752,7 +140193,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -141060,7 +141501,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143026,7 +143467,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144208,7 +144649,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -144732,7 +145173,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144970,7 +145411,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145537,7 +145978,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145666,7 +146107,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145963,7 +146404,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -147272,7 +147713,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -149177,7 +149618,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149354,7 +149795,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149598,7 +150039,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149743,7 +150184,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150208,7 +150649,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -151695,7 +152136,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -152071,7 +152512,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152178,7 +152619,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152422,7 +152863,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154218,7 +154659,7 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="291">
+    <Item class="ModuleScript" referent="292">
       <Properties>
         <string name="Name">PluginTasks</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -154415,7 +154856,7 @@ end
       </Properties>
     </Item>
   </Item>
-  <Item class="Script" referent="292">
+  <Item class="Script" referent="293">
     <Properties>
       <string name="Name">全面大战场插件_右键存成本地插件</string>
       <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
