@@ -243,10 +243,10 @@ AirDefs.W = {
   sfk1000 = { kind = "sam", ramp = 0.35, dmg = 500, splash = 16, speed = 880, range = 11160, turn = 50, burn = 5, life = 16, vs = VS_AAM,
     shape = { L = 8.4, d = 0.5, fin = 0.8 } },
   --   MIM-146 ADATS：2.05 米、0.152 米、51 公斤，3 马赫以上、对空约 10 公里，激光驾束（没有 seeker：热诱弹不骗它）
-  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 7200, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "low",
+  sadats = { kind = "sam", ramp = 0.3, dmg = 560, splash = 14, speed = 880, range = 7200, turn = 55, burn = 3, g = 34, bleed = 0.08, smoke = "none",
     life = 9, vs = VS_AAM, shape = { L = 5.8, d = 0.43, fin = 0.6 } },
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
-  saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "low",
+  saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "none",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
   sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
@@ -463,18 +463,18 @@ end
 --   12-01 夜起空空弹的发动机、能量、过载都在下面 BAL（真实单位、按公开数据和分级平衡）：这里只剩空空弹的尾烟、红外导引头分代
 local MOTOR = {
   pl2 = { smoke = "heavy", band = "1" },
-  pl10 = { smoke = "low", band = "img" },
-  aim9x = { smoke = "low", band = "img" },
+  pl10 = { smoke = "none", band = "img" },   -- 12-06：无烟发动机（同 AIM-9X 一代）
+  aim9x = { smoke = "none", band = "img" },   -- 12-06：无烟（战雷论坛：25 年 9 月一次更新误加了烟，当 bug 报）
   ty90 = { smoke = "med", band = "2" },
   aim92 = { smoke = "low", band = "2" },
   pl12 = { smoke = "med" },
-  aim120 = { smoke = "low" },
-  pl15 = { smoke = "low" },
+  aim120 = { smoke = "none" },   -- 12-06（用户「先进导弹我记得没有烟」）：低烟 HTPB 发动机，看不出烟
+  pl15 = { smoke = "none" },
   aim54 = { smoke = "heavy" },
   r73 = { smoke = "med", band = "1c" },
   r74 = { smoke = "low", band = "2" },
   r27r = { smoke = "med" },
-  k77m = { smoke = "low" },   -- 双脉冲（同霹雳-15）
+  k77m = { smoke = "none" },   -- 双脉冲（同霹雳-15）
   r27er = { smoke = "med" },
   r77 = { smoke = "low" },
   r60 = { smoke = "med", band = "1" },
@@ -489,18 +489,18 @@ local MOTOR = {
   shturm = { burn = 3.0, g = 12, bleed = 0.07, smoke = "med" },
   vikhr = { burn = 3.5, g = 16, bleed = 0.05, smoke = "med" },
   hot3 = { burn = 2.5, g = 12, bleed = 0.08, smoke = "heavy" },
-  tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "heavy" },
+  tow = { burn = 2.0, g = 12, bleed = 0.08, smoke = "none" },   -- 12-06：战雷里陶式没有烟迹（真弹也没有），只有发动机的火 + 弹尾的氙灯
   hj8 = { burn = 2.2, g = 12, bleed = 0.08, smoke = "heavy" },
   igla = { smoke = "med", band = "2" },
   type91 = { smoke = "low", band = "img" },
   agm65 = { burn = 4.5, g = 12, bleed = 0.06, smoke = "med" },
-  kd88 = { cruise = true, boost = 1.5, g = 6, smoke = "low" },
-  yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "low" },
+  kd88 = { cruise = true, boost = 1.5, g = 6, smoke = "none" },   -- 助推器烧完是涡喷：不冒烟
+  yj83k = { cruise = true, boost = 2.0, g = 6, smoke = "none" },
   yj91 = { burn = 8, g = 12, bleed = 0.05, smoke = "med" },
   agm88 = { burn = 7, g = 15, bleed = 0.05, smoke = "med" },
   -- 12-01 补的（同战雷那几型）：AIM-9L 的 Mk 36 发动机尾烟明显、9M 换了少烟药；AIM-7 / 阿斯派德的 Mk 58 双推力；霹雳-8B 同「怪蛇」3（制冷单色）、霹雳-5B 非制冷
   aim9l = { smoke = "med", band = "1c" },
-  aim9m = { smoke = "low", band = "2" },
+  aim9m = { smoke = "none", band = "2" },   -- 12-06：战雷维基「AIM-9M 带无烟发动机」
   aim7f = { smoke = "med" },
   aim7m = { smoke = "med" },
   aspide = { smoke = "med" },
@@ -4816,7 +4816,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 17:33 6322465"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 18:08 4100077"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -88508,9 +88508,9 @@ return DuneTiles
 --   这里只剩三样：
 --   · 炮弹打在远处车上的那一下（F.hit）：一下白闪 + 一把火星（细长的亮条）画在 FarSee 那层视口里——远处的车是那一层的替身（界面层），
 --     盖在所有粒子上面，打在车身上的粒子火花被它挡住；这一下画在同一层、在车前面，「击中先有火花」在吊舱里才看得见
---   · 带火的碎块（Shards.lua 算位置：一块块抛物线飞出去、落地弹、接着烧几秒）：远处不建真零件（零件上的火星、火苗离镜头远了引擎不画），
---     在 FarSee 那层视口里画一个亮点 + 后面拖的一道亮线（飞着的时候）；亮点不小于 3.6 个像素、亮线不短于 11 个像素；
---     颜色按 FarSee 的模式（热成像白热发白 / 黑热发黑 / 电视灰白 / 平时火的颜色）；停住以后一闪一闪，凉了收掉
+--   · 带火的碎块：12-06 起不在这里画了（用户「远处看那个爆炸的带着火光的零件有bug」：这一层是压在整个画面上面的界面，
+--     亮点、亮线盖在爆炸自己的火球、黑烟前面，Neon 不发光、像贴在屏幕上的小方块）——Shards.lua 在 3D 世界里画（按深度被挡）；
+--     这里只给它登记「这一处」（F.blast / F.pop 返回的，有就是远处）
 --   · 「这一处」：F.blast / F.hit / F.pop / F.mark 给远处的一处爆炸登记一下（给碎块用：中间被山、楼挡住就不画，0.35 秒查一次）；
 --     车被打爆时顺手让 FarSee 把那辆车的替身收起来一秒多（veil：替身是界面层，画在粒子上面——不收的话车一直盖在火球前面）
 --   G.farFx.on(p)：这里的爆炸算不算远处（= VfxLib.farAt）
@@ -88527,8 +88527,7 @@ function FarBoom.init(G)
 
   local F = {}
   G.farFx = F
-  F.MAXB = 48          -- 同时最多画几块碎块
-  F.stat = { events = 0, made = 0, bits = 0, hidden = 0, blasts = 0, hits = 0, pops = 0 }
+  F.stat = { events = 0, made = 0, hidden = 0, blasts = 0, hits = 0, pops = 0 }
 
   local FS = nil       -- G.farSee（FarSee.lua：视口、颜色模式、挡没挡着、收起替身）
   local folder = nil   -- 视口里放这些零件的模型
@@ -88679,19 +88678,8 @@ function FarBoom.init(G)
     end
   end
 
-  ---------------------------------------------------------------- 带火的碎块
-  local bits = {}
-  -- b：Shards 的一块（p 位置、v 速度、hot 0～1、rest 停住了没、sz 多大、dead 没了）；ev：这块是哪一处爆炸的（F.blast / F.hit / F.mark 返回的）
-  function F.bit(b, ev)
-    if not ev or not ready() then return false end
-    if #bits >= F.MAXB then return false end
-    bits[#bits + 1] = { b = b, ev = ev, head = nil, tail = nil, fl = 1, flT = 0 }
-    F.stat.bits += 1
-    return true
-  end
-
   local function step(dt)
-    if #bits == 0 and #events == 0 and #live == 0 then return end
+    if #events == 0 and #live == 0 then return end
     if not ready() then return end
     local cam = workspace.CurrentCamera
     if not cam then return end
@@ -88753,50 +88741,6 @@ function FarBoom.init(G)
         end
       end
     end
-    for i = #bits, 1, -1 do
-      local it = bits[i]
-      local b = it.b
-      local hot = b.hot or 0
-      if b.dead or it.ev.gone or (hot <= 0.03 and b.rest) then
-        give(it.head)
-        give(it.tail)
-        bits[i] = bits[#bits]
-        bits[#bits] = nil
-      elseif not it.ev.show then
-        if it.head then showPart(it.head, false) end
-        if it.tail then showPart(it.tail, false) end
-        hidden += 1
-      else
-        it.head = it.head or { shape = "Ball", cm = nil, ch = -1 }
-        local hp = showPart(it.head, true)
-        local px = pxK * (b.p - camPos).Magnitude
-        if now >= it.flT then   -- 一闪一闪（每秒十来次）
-          it.flT = now + 0.07
-          it.fl = xr(0.75, 1.3)
-        end
-        local base = max((b.sz or 1) * 1.4, 3.6 * px) * (0.55 + 0.45 * hot)
-        local D = base * ((b.rest and it.fl) or 1)
-        paint(it.head, hp, mode, hot)
-        hp.Size = V(D, D, D)
-        hp.CFrame = CF(b.p)
-        hp.Transparency = (hot > 0.25) and 0 or (1 - hot * 4)
-        local sp = b.v and b.v.Magnitude or 0
-        if not b.rest and sp > 6 and hot > 0.15 then   -- 飞着、烧着：后面拖一道亮线（火光）
-          it.tail = it.tail or { shape = "Block", cm = nil, ch = -1 }
-          local tp = showPart(it.tail, true)
-          local wd = max(base * 0.5, 1.8 * px)
-          local len = max(sp * 0.1, 11 * px)
-          local dir = b.v / sp
-          local back = b.p - dir * (len / 2)
-          paint(it.tail, tp, mode, hot * 0.8)
-          tp.Size = V(wd, wd, len)
-          tp.CFrame = (math.abs(dir.Y) > 0.99) and CFrame.lookAt(back, b.p, V(1, 0, 0)) or CFrame.lookAt(back, b.p)
-          tp.Transparency = 0.25
-        elseif it.tail then
-          showPart(it.tail, false)
-        end
-      end
-    end
     F.stat.hidden = hidden
   end
   F.step = step   -- 测试用
@@ -88811,21 +88755,13 @@ function FarBoom.init(G)
         out[#out + 1] = { shape = s.shape, kind = kind, p = p.CFrame.Position, cf = p.CFrame, size = p.Size, tr = p.Transparency, color = p.Color, mat = p.Material }
       end
     end
-    for _, it in ipairs(bits) do
-      put(it.head, "bit")
-      put(it.tail, "bitTail")
-    end
     for _, s2 in ipairs(live) do put(s2, (s2.shape == "Block") and "spark" or "flash") end
     return out
   end
-  function F.counts() return #bits, #events, #live end
+  function F.counts() return 0, #events, #live end
   function F.clear()   -- 全收掉（换图、测试）
-    for _, it in ipairs(bits) do
-      give(it.head)
-      give(it.tail)
-    end
     for _, s2 in ipairs(live) do give(s2) end
-    bits, events, live = {}, {}, {}
+    events, live = {}, {}
   end
 
   if G.frameConn then G.frameConn("FarBoom", function(dt) G.try_(step, dt) end)
@@ -98044,6 +97980,7 @@ function Fx.init(G)
 
   -- 导弹尾烟三档（AirDefs.smokeOf）：gap 多久一团、s0 / s1 起始 / 最后的大小、tr 起始透明度、life 留多久
   local MSL_SMOKE = {
+    none = { gap = 1e9, s0 = 0, s1 = 0, tr = 1, life = 0.1, col = RGB(226, 226, 222) },   -- 无烟发动机：不冒烟
     low = { gap = 0.07, s0 = 0.9, s1 = 3.2, tr = 0.55, life = 1.3, col = RGB(226, 226, 222) },
     med = { gap = 0.04, s0 = 1.3, s1 = 5.5, tr = 0.32, life = 2.4, col = RGB(222, 222, 218) },
     heavy = { gap = 0.022, s0 = 2.0, s1 = 9.0, tr = 0.12, life = 4.5, col = RGB(214, 212, 206) },
@@ -98092,8 +98029,40 @@ function Fx.init(G)
   --   火舌照旧是 MslSmoke 的那截（白黄 → 橙）；那颗球只当挂灯光、声音、粒子的架子（不画）。
   --   点火那一下（导轨上发射：一出来；抛射的：掉一下以后）：一闪——大一圈的白光一瞬间收回去、灯光猛一亮，喷口往后喷一团烟（挂架、机翼底下罩一下）
   local FL = {}   -- 导弹尾焰（柔边光点 + 点火一闪）：收成一张表，Fx.init 的局部变量快 200 个了
-  function FL.fx(holder, d)
+  -- 12-06（用户「导弹火光不够还原」）：对着战雷官方演示视频（La Royale 更新「导弹飞行特效全部重做」那段 4K）量的：喷口是一个很亮的
+  --   白黄色长圆亮芯（约 2 个弹径粗、4～5 个弹径长，不是一颗圆球），后面拖一长截被火光照成橙粉色的烟（约 3 个弹径粗、十几个弹径长），
+  --   再慢慢过渡成灰白的烟；无烟发动机（AIM-9M、AIM-9X、ADATS……）没有那截烟，只剩短一点、淡一点的热燃气。
+  --   亮芯、橙色那一截都是 Beam（两端固定在喷口后面，长度不随速度变；多远都画）；马赫环只给超音速的弹（战雷同样只给超音速导弹加）
+  function FL.fx(holder, d, aw)
     d = math.max(0.35, d or 0.6)
+    local smokeless = aw ~= nil and AD.smokeOf and AD.smokeOf(aw, 99) == "none"
+    local function beam(name, z0, z1, w0, w1, tex, c0, c1, t0, t1, le)
+      local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+      a0.Name, a1.Name = name .. "0", name .. "1"
+      a0.Position, a1.Position = Vector3.new(0, 0, z0), Vector3.new(0, 0, z1)
+      a0.Parent, a1.Parent = holder, holder
+      local b = Instance.new("Beam")
+      b.Name = name
+      b.Attachment0, b.Attachment1 = a0, a1
+      b.FaceCamera = true
+      b.Segments = 1
+      b.Width0, b.Width1 = w0, w1
+      b.Texture = tex
+      b.TextureMode = Enum.TextureMode.Stretch
+      b.TextureLength = 1
+      b.Color = ColorSequence.new(c0, c1)
+      b.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t1) })
+      b.LightEmission, b.LightInfluence = le, 0
+      b.Enabled = false
+      b.Parent = holder
+      return b
+    end
+    -- 亮芯：白黄的长圆（柔边圆点贴图拉长），喷口往后 4.5 个弹径
+    local coreB = beam("FlameCore", -0.2 * d, 4.6 * d, 2.1 * d, 1.5 * d, VL.TX.GLOW, RGB(255, 252, 236), RGB(255, 222, 160), 0, 0.15, 1)
+    -- 橙粉的那一截：有烟的十六个弹径（被火光照亮的烟），无烟的七个弹径、淡一半（只是热燃气）
+    local plL = smokeless and 7 or 16
+    local plumeB = beam("FlamePlume", 1.2 * d, plL * d, 2.4 * d, smokeless and 2.4 * d or 3.8 * d, VL.TX.GLOW,
+      RGB(255, 196, 140), RGB(232, 140, 118), smokeless and 0.55 or 0.22, 1, smokeless and 0.75 or 0.5)
     local function em(size, col, tr, rate, life, le)
       local pe = Instance.new("ParticleEmitter")
       pe.Texture = VL.TX.GLOW
@@ -98113,7 +98082,8 @@ function Fx.init(G)
     -- 马赫环（12-02 用户「导弹要有马赫环」）：喷口后面顺着尾焰一串四颗菱形亮斑，一颗比一颗小、淡（锁在喷口零件上，
     --   跟着弹走、不拖尾）；发动机关了一起灭
     local dia = {}
-    for i = 1, 4 do
+    local superK = (aw == nil) or ((aw.speed or 0) >= 600)   -- 反坦克导弹、亚音速的（陶式、霍特、红箭-8……）没有马赫环
+    for i = 1, superK and 4 or 0 do
       local at = Instance.new("Attachment")
       at.Position = Vector3.new(0, 0, d * (0.9 + 1.25 * i))   -- 喷口零件的 +Z 朝后（顺着尾焰）
       at.Parent = holder
@@ -98135,8 +98105,9 @@ function Fx.init(G)
       dia[i] = pe
     end
     return {
-      core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯
-      halo = em(d * 6.5, RGB(255, 172, 92), 0.55, 30, 0.08, 0.9),     -- 暖色光晕
+      core = em(d * 2.4, RGB(255, 246, 226), 0.05, 50, 0.06, 1),     -- 白芯（亮芯 Beam 的头上再亮一点）
+      halo = em(d * 5, RGB(255, 172, 92), 0.7, 30, 0.08, 0.9),       -- 暖色光晕（淡一点：长条的亮芯、橙色那一截是主体）
+      coreB = coreB, plumeB = plumeB,
       flash = em(d * 16, RGB(255, 232, 200), 0.15, 0, 0.16, 1),       -- 点火那一闪（只 Emit 一下）
       fsz = d * 16,
       dia = dia,
@@ -98147,6 +98118,7 @@ function Fx.init(G)
     if not f or s.flameShown == on then return end
     s.flameShown = on
     f.core.Enabled, f.halo.Enabled = on, on
+    if f.coreB then f.coreB.Enabled, f.plumeB.Enabled = on, on end
     for _, pe in ipairs(f.dia or {}) do pe.Enabled = on end
   end
   function FL.ignite(s)
@@ -98159,8 +98131,8 @@ function Fx.init(G)
       pl.Brightness = 12
       tween(pl, 0.35, { Brightness = 4 })
     end
-    -- 喷口往后一团烟（发射的那一下挂架、机翼底下罩一下：战雷里导轨上一出来就是一团白烟）
-    if s.glow and s.v.Magnitude > 1 then
+    -- 喷口往后一团烟（发射的那一下挂架、机翼底下罩一下：战雷里导轨上一出来就是一团白烟）；无烟发动机（12-06）不喷
+    if s.glow and s.v.Magnitude > 1 and not (s.aw and AD.smokeOf and AD.smokeOf(s.aw, 0) == "none") then
       local pe = Instance.new("ParticleEmitter")
       pe.Texture = VL.TX.SMOKE
       pe.Lifetime = NumberRange.new(1.2, 2.4)
@@ -98194,7 +98166,7 @@ function Fx.init(G)
   --     发动机关了不再拖，已经拖出去的自己淡完；换了档（巡航弹助推完、助推 → 续航）另起一条；导弹视角跟着这一枚时不拖（镜头就在烟里）
   --   · 弹尾信标（陶式的氙灯、苏式 / 欧式指令弹的曳光管）：从后面 60° 以内看得见的一个小亮点，发动机烧完了照样亮到弹没了为止
   local FARM = {}
-  local FAR_TRAIL = { low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
+  local FAR_TRAIL = { none = { 0.2, 0.1, 1 }, low = { 1.0, 3, 0.80 }, med = { 1.6, 8, 0.70 }, heavy = { 2.2, 12, 0.62 } }   -- 宽（格）、留几秒、起始透明度
   local function farDot(parent, col, core)
     local bb = Instance.new("BillboardGui")
     bb.Name = "FarDot"
@@ -98302,7 +98274,7 @@ function Fx.init(G)
       local R = F.rope
       if burning and (not R or R.cls ~= cls or R.thin ~= thin) then
         MS.ropeEnd(R)
-        R = MS.rope(cls, F.d, F.lifeK, thin)
+        R = (cls ~= "none") and MS.rope(cls, F.d, F.lifeK, thin) or nil   -- 无烟发动机（12-06）：不拖烟
         F.rope = R
       end
       if R then
@@ -98359,7 +98331,7 @@ function Fx.init(G)
         glowOn(glow, RGB(255, 180, 100), 22, 4)   -- 尾焰照亮弹体和周围
         if not aw.hyper then   -- 喷口的亮光：柔边光点（见 FL.fx），球本身不画
           glow.Transparency = 1
-          flame = FL.fx(glow, aw.shape and aw.shape.d)
+          flame = FL.fx(glow, aw.shape and aw.shape.d, aw)
         end
       end
       if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
@@ -121416,6 +121388,8 @@ function MslSmoke.new(G, FXF, VL)
   --   nps 每秒最多几团、pl 烟团寿命、ps 烟团 出生 / 一会儿 / 最后 多大、ptr 烟团起始透明度（贴图本身 alpha 只到 0.33）；flame 火舌多长（× 弹径系数）
   --   低烟发动机（AIM-120、霹雳-15、AIM-9X）细、淡、两三秒就散；一般的（R-27、反坦克导弹）挂七八秒；浓烟（老式发动机、助推器）挂十几秒
   local CLS = {
+    -- 12-06（用户「先进导弹我记得没有烟」）：无烟发动机（战雷里 AIM-9M、AIM-9X、ADATS 的 MIM-146、陶式……）——只有火，不冒烟、不拖烟绳
+    none = { w = 0, gap = 1e9, nps = 0, pl = { 1, 1 }, ps = { 0, 0, 0 }, ptr = 1, flame = 2.0, none = true },
     -- 12-02 用户「那个白色烟雾也弄的淡一点」：起始透明度都往上提（低烟 0.62 → 0.74、一般 0.22 → 0.45、浓烟 0.12 → 0.32）
     low = { w = 1.4, gap = 5, nps = 200, pl = { 2, 3.5 }, ps = { 3.6, 7.5, 12 }, ptr = 0.74, flame = 2.4 },
     med = { w = 2.4, gap = 4.5, nps = 330, pl = { 6, 9 }, ps = { 5, 13, 28 }, ptr = 0.45, flame = 3.4 },
@@ -121537,7 +121511,7 @@ function MslSmoke.new(G, FXF, VL)
     S.flame.MaxLength = c.flame * fk * dk
     -- 导弹视角正跟着这一枚（MslCam.lua 记 s.camFollow）：不撒烟团——镜头贴在弹后面，等于钻在自己的烟里飞：
     --   画面上一条白带（12-02 用户「导弹视角里的白条」），几十团大烟叠在镜头前面也卡（「观看导弹的时候有点卡」）
-    if s.camFollow then
+    if s.camFollow or c.none then   -- 无烟发动机：只有火
       S.last = p
       return
     end
@@ -128109,6 +128083,7 @@ function Shards.init(G)
   S.stat = { bursts = 0, bits = 0, rigs = 0, made = 0, bounce = 0, rest = 0, far = 0, capKill = 0, noRig = 0 }
   local list = {}
   local DARK, RED = RGB(46, 43, 40), RGB(186, 82, 30)
+  local freeFarRig, takeFarRig, dressFar   -- 远处那一套（下面定义）
 
   VL.def("sbSpark", function()   -- 碎块落地迸的火星
     return { tex = TX.GLOW, life = { 0.3, 0.75 }, spd = { 12, 36 }, spread = 70, drag = 0.6, acc = V(0, -40, 0),
@@ -128121,6 +128096,14 @@ function Shards.init(G)
       size = seq(0, 0.8, 1, 3.4), tr = seq(0, 0.35, 1, 1), col = cs(P.dust, P.dust2), prio = 3 }
   end, true)
   VL.prewarmLater({ { "sbSpark", 1, nil, 3 } })
+
+  -- 黑烟（WreckFx 的烟绳：几层带子一整套开关；12-06 用户「爆炸零件拖拽的黑烟不连贯」）
+  local function smokeOn(t, on)
+    if G.wreckSmokeOn then G.wreckSmokeOn(t, on) elseif t then t.Enabled = on end
+  end
+  local function smokeClear(t)
+    if G.wreckSmokeClear then G.wreckSmokeClear(t) elseif t then pcall(function() t:Clear() end) end
+  end
 
   ---------------------------------------------------------------- 近处的真零件（池子）
   local rigs = {}   -- { part, glow, smoke, sp, fl, sm, busy }
@@ -128182,7 +128165,7 @@ function Shards.init(G)
   local function freeRig(r)
     r.busy = false
     r.glow.Enabled = false
-    if r.smoke then r.smoke.Enabled = false end
+    if r.smoke then smokeOn(r.smoke, false) end
     r.sp.Rate, r.fl.Rate, r.sm.Rate = 0, 0, 0
     r.part.Transparency = 0
     r.part.CFrame = HIDE
@@ -128228,8 +128211,8 @@ function Shards.init(G)
         r.smoke = ok and tr or nil
       end
       if r.smoke then
-        pcall(function() r.smoke:Clear() end)
-        r.smoke.Enabled = true
+        smokeClear(r.smoke)
+        smokeOn(r.smoke, true)
       end
     end
     -- 火星、火苗：记进全局粒子预算（粒子太多时少喷）；中远（400～1100 格）火星减半、不画火苗
@@ -128243,6 +128226,181 @@ function Shards.init(G)
     r.fl.Rate = b.flRate
     r.sm.Rate = 0
   end
+
+  ---------------------------------------------------------------- 远处的碎块（12-06）
+  -- 用户「远处看那个爆炸的带着火光的零件有bug」：远处（看上去 900 格以外，FarBoom 登记了的那一处）原来交给 FarBoom 画在 FarSee 那层视口里——
+  --   那是一整层界面（全屏 ViewportFrame）、压在画面最上面：亮点、亮线盖在爆炸自己的火球和黑烟前面（烟挡不住），被山挡住要等 0.35 秒才藏，
+  --   界面层的 Neon 不发光，看着是贴在屏幕上的橙色小方块、小棍；停住以后还按大小一跳一跳地闪。
+  --   现在画在 3D 世界里（同导弹的远处亮点，Fx.lua FARM）：每块一个看不见的小零件，身上
+  --   · 亮点（BillboardGui，AlwaysOnTop 关着：按深度被山、楼、车挡住，烟一层层盖在它前面）：白热的芯 + 一圈火色，按距离撑到 3～4 像素，
+  --     烧完了慢慢暗下去；停住以后不再一跳一跳
+  --   · 火光：一道很短的亮带（同近处那道），宽度按距离撑到 1.8 个像素、长度撑到 11 个像素左右（Lifetime 按速度算）
+  --   · 一半的碎块拖黑烟（同近处的烟绳，按距离加粗，远处至少两个像素粗）
+  --   吊舱热成像（白热 / 黑热）、电视黑白：照 FarSee 的模式换颜色（主画面的调色管不到 BillboardGui）
+  local farRigs = {}
+  S.FARS = 40
+  local HOTC = { RGB(120, 48, 24), RGB(255, 140, 56), RGB(255, 214, 140), RGB(255, 250, 232) }
+  local function hotColor(mode, h)   -- h：1 白热 → 0 快凉了（同 FarBoom 原来那套）
+    if mode == "white" then
+      local l = floor(150 + 105 * h + 0.5)
+      return RGB(l, l, l)
+    elseif mode == "black" then
+      local l = floor(62 - 52 * h + 0.5)
+      return RGB(l, l, l)
+    elseif mode == "gray" then
+      local l = floor(150 + 100 * h + 0.5)
+      return RGB(l, l, l)
+    end
+    if h > 0.66 then return HOTC[3]:Lerp(HOTC[4], (h - 0.66) / 0.34) end
+    if h > 0.33 then return HOTC[2]:Lerp(HOTC[3], (h - 0.33) / 0.33) end
+    return HOTC[1]:Lerp(HOTC[2], h / 0.33)
+  end
+  S.hotColor = hotColor   -- 测试用
+  local function circle(parent, scale, col, tr)
+    local f = Instance.new("Frame")
+    f.AnchorPoint = Vector2.new(0.5, 0.5)
+    f.Position = UDim2.fromScale(0.5, 0.5)
+    f.Size = UDim2.fromScale(scale, scale)
+    f.BackgroundColor3 = col
+    f.BackgroundTransparency = tr
+    f.BorderSizePixel = 0
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0.5, 0)
+    c.Parent = f
+    f.Parent = parent
+    return f
+  end
+  local function newFarRig()
+    local p = Instance.new("Part")
+    p.Name = "ShardFar"
+    p.Size = V(0.2, 0.2, 0.2)
+    p.Transparency = 1
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.CFrame = HIDE
+    p.Parent = FXF
+    local r = { part = p, busy = false }
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "Dot"
+    bb.Size = UDim2.fromOffset(4, 4)
+    bb.LightInfluence = 0
+    bb.AlwaysOnTop = false   -- 按深度被挡：山、楼、车后面的看不见
+    bb.MaxDistance = 40000
+    pcall(function() bb.Brightness = 2.5 end)
+    bb.Adornee = p
+    bb.Enabled = false
+    r.outer = circle(bb, 1, HOTC[2], 0.35)
+    r.core = circle(r.outer, 0.5, HOTC[4], 0)
+    bb.Parent = p
+    r.bb = bb
+    local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+    a0.Name, a1.Name = "G0", "G1"
+    a0.Parent, a1.Parent = p, p
+    r.a0, r.a1 = a0, a1
+    local t = Instance.new("Trail")
+    t.Name = "Glow"
+    t.Attachment0, t.Attachment1 = a0, a1
+    t.FaceCamera = true
+    t.Lifetime = 0.12
+    t.MinLength = 0.05
+    t.WidthScale = seq(0, 1, 0.5, 0.55, 1, 0)
+    t.Transparency = seq(0, 0.1, 0.5, 0.4, 1, 1)
+    t.Color = cs(0, RGB(255, 240, 200), 0.35, RGB(255, 170, 70), 1, RGB(200, 60, 20))
+    t.LightEmission, t.LightInfluence = 1, 0
+    pcall(function() t.Brightness = 3 end)
+    t.Enabled = false
+    t.Parent = p
+    r.glow = t
+    farRigs[#farRigs + 1] = r
+    S.stat.farMade = (S.stat.farMade or 0) + 1
+    return r
+  end
+  function freeFarRig(r)
+    r.busy = false
+    r.bb.Enabled = false
+    r.glow.Enabled = false
+    if r.smoke then smokeOn(r.smoke, false) end
+    r.smokeLive = false
+    r.part.CFrame = HIDE
+    S.stat.farRigs = (S.stat.farRigs or 1) - 1
+  end
+  function takeFarRig()
+    for _, r in ipairs(farRigs) do
+      if not r.busy then return r end
+    end
+    if #farRigs < S.FARS then return newFarRig() end
+    return nil
+  end
+  function dressFar(b, r)
+    r.busy = true
+    S.stat.farRigs = (S.stat.farRigs or 0) + 1
+    b.frig = r
+    r.part.CFrame = CF(b.p)
+    r.cm, r.ch, r.px, r.tr = nil, -1, -1, -1
+    r.bb.Enabled = true
+    pcall(function() r.glow:Clear() end)
+    r.glow.Enabled = true
+    if b.smoke then
+      if not r.smoke and G.wreckSmokeTrail then
+        local ok, tr = pcall(G.wreckSmokeTrail, r.part, false)
+        r.smoke = ok and tr or nil
+      end
+      if r.smoke then
+        smokeClear(r.smoke)
+        smokeOn(r.smoke, true)
+        r.smokeLive = true
+      end
+    elseif r.smoke then
+      smokeOn(r.smoke, false)
+      r.smokeLive = false
+    end
+  end
+  -- 每帧：摆到碎块的位置；亮点、火光按距离撑到看得见；颜色按热度和模式
+  local function stepFar(b, r, hot, camPos, pxK, mode)
+    r.part.CFrame = CF(b.p)
+    local spx = max(pxK * (b.p - camPos).Magnitude, 1e-4)   -- 这么远一个像素合几格
+    local px = clamp(floor(max(b.sz * 1.4 / spx, 3.4) * (0.55 + 0.45 * hot) + 0.5), 2, 16)
+    if px ~= r.px then
+      r.px = px
+      r.bb.Size = UDim2.fromOffset(px, px)
+    end
+    local hq = floor(hot * 16 + 0.5)
+    if r.cm ~= mode or r.ch ~= hq then
+      r.cm, r.ch = mode, hq
+      local c = hotColor(mode, hq / 16)
+      if mode == "color" then   -- 平时：外圈是火的橙色、芯白黄
+        r.outer.BackgroundColor3 = hotColor(mode, hq / 16 * 0.55)
+        r.core.BackgroundColor3 = c:Lerp(HOTC[4], 0.5)
+      else
+        r.outer.BackgroundColor3 = c
+        r.core.BackgroundColor3 = c
+      end
+    end
+    local tr = (hot > 0.25) and 0 or (1 - hot * 4)
+    if tr ~= r.tr then
+      r.tr = tr
+      r.outer.BackgroundTransparency = 0.35 + 0.65 * tr
+      r.core.BackgroundTransparency = tr
+      local on = tr < 0.98
+      if r.bb.Enabled ~= on then r.bb.Enabled = on end
+    end
+    local sp = b.v and b.v.Magnitude or 0
+    local flying = not b.rest and sp > 6 and hot > 0.15
+    if flying then
+      local w = max(b.sz * 0.9, 1.8 * spx)
+      r.a0.Position, r.a1.Position = V(0, w / 2, 0), V(0, -w / 2, 0)
+      r.glow.Lifetime = clamp(11 * spx / sp, 0.1, 0.45)
+    end
+    if r.glow.Enabled ~= flying then r.glow.Enabled = flying end
+    if r.smoke and r.smokeLive then
+      if b.rest then   -- 停住：不再拖新的烟（拖出去的自己淡完）
+        smokeOn(r.smoke, false)
+        r.smokeLive = false
+      elseif G.wreckSmokeScale then
+        G.wreckSmokeScale(r.smoke, clamp(2.2 * spx / 0.7, 1, 4))
+      end
+    end
+  end
+  S.farRigs = function() return farRigs end   -- 测试用
 
   ---------------------------------------------------------------- 炸出去
   local function rndDir(axis, deg)   -- axis 四周 deg 度以内随机一个方向
@@ -128264,6 +128422,7 @@ function Shards.init(G)
       local b = list[oi]
       b.dead = true
       if b.rig then freeRig(b.rig) b.rig = nil end
+      if b.frig then freeFarRig(b.frig) b.frig = nil end
       table.remove(list, oi)
       S.stat.capKill += 1
     end
@@ -128324,9 +128483,15 @@ function Shards.init(G)
         local r = takeRig()
         if r then dress(b, r, tl) else S.stat.noRig += 1 end
       end
-      if o.ev and G.farFx and G.farFx.bit and G.farFx.bit(b, o.ev) then
-        b.far = true
-        S.stat.far += 1
+      if o.ev then   -- 远处的（FarBoom 登记了的那一处）：3D 世界里的亮点 + 火光 + 黑烟（12-06，见上面「远处的碎块」）
+        local fr = takeFarRig()
+        if fr then
+          dressFar(b, fr)
+          b.far = true
+          S.stat.far += 1
+        else
+          S.stat.noFar = (S.stat.noFar or 0) + 1
+        end
       end
     end
     return out
@@ -128337,6 +128502,7 @@ function Shards.init(G)
     for _, b in ipairs(list) do
       b.dead = true
       if b.rig then freeRig(b.rig) b.rig = nil end
+      if b.frig then freeFarRig(b.frig) b.frig = nil end
     end
     list = {}
   end
@@ -128360,6 +128526,7 @@ function Shards.init(G)
     dt = min(dt or 1 / 60, 1 / 20)
     local now = os.clock()
     local grav = V(0, -S.GRAV * dt, 0)
+    local farCtx = nil   -- 远处那一套要的镜头位置、一格合几个像素、颜色模式（这一帧第一次用到时算）
     for i = n, 1, -1 do
       local b = list[i]
       local age = now - b.t0
@@ -128368,6 +128535,7 @@ function Shards.init(G)
       if not b.dead and not b.rest and age > 14 then b.dead = true end   -- 一直没落地（掉出地图）
       if b.dead then
         if b.rig then freeRig(b.rig) b.rig = nil end
+        if b.frig then freeFarRig(b.frig) b.frig = nil end
         table.remove(list, i)
       else
         local r = b.rig
@@ -128391,7 +128559,7 @@ function Shards.init(G)
               S.stat.rest += 1
               if r then   -- 停住：亮带、烟带不再拖；接着烧的换成小火苗 + 一缕烟
                 r.glow.Enabled = false
-                if r.smoke then r.smoke.Enabled = false end
+                if r.smoke then smokeOn(r.smoke, false) end
                 r.sp.Rate = (b.hot >= 1) and (b.spRate or 0) * 0.2 or 0   -- 还烧着的偶尔蹦几颗；半空就烧完了的不再掉
                 pcall(function() r.part.AssemblyLinearVelocity = V() end)
               end
@@ -128438,6 +128606,15 @@ function Shards.init(G)
             r.part.CFrame = b.cf + b.p
             pcall(function() r.part.AssemblyLinearVelocity = b.v end)   -- 火星、火苗带着它的速度甩出去（VelocityInheritance）
           end
+        end
+        if b.frig then
+          if not farCtx then
+            local cam = workspace.CurrentCamera
+            local FSx = G.farSee
+            farCtx = { cam and cam.CFrame.Position or V(), cam and (2 * math.tan(math.rad(cam.FieldOfView / 2)) / max(200, cam.ViewportSize.Y)) or 0.0013,
+              (FSx and FSx.mode and FSx.mode()) or "color" }
+          end
+          stepFar(b, b.frig, hot, farCtx[1], farCtx[2], farCtx[3])
         end
         b.hot = hot
       end
@@ -142336,30 +142513,80 @@ function WreckFx.init(G)
     vf.Parent = c
     return vf
   end
-  -- 碎块拖的烟带（Trail）：两个附着点隔 1.2 格（宽度 = 间距 × WidthScale），越往后越宽、越淡、越灰（烟散开了）；
-  --   一直对着镜头；烧完（burnT）以后不再拖新的，已经拖出来的照常淡掉。贴图是烟团，按 4 格一段重复（看上去是一团团连着的浓烟）
+  -- 碎块拖的黑烟（Trail，一直对着镜头；烧完（burnT）/ 落地以后不再拖新的，已经拖出来的照常淡掉）
+  --   12-06（用户「爆炸零件拖拽的黑烟不连贯」）：原来是一条贴了烟团图的带子（按 4 格一段重复）——图一格一格铺、格和格之间是空的，
+  --   拖出来是一串断开的黑珠子（导弹烟 12-05 也是这个毛病，见 MslSmoke 的烟绳）。现在同导弹烟绳：三层不贴图的带子一层套一层
+  --   （沿弹道连续：中间三层都盖到、浓，往边上一层层淡），外面再叠一层带烟团贴图的毛边（Static：一团团钉在原地、比烟身宽两成、淡）；
+  --   越往后越宽（出来不到一格、一秒三格多、最后六格）、越淡、越灰（12-01 那条照旧：头上不是亮橙白，从头到尾都是黑灰的烟）。
+  --   带子的宽度倍数只能 0～1（官方文档）：两个附着点按最宽摆，各层倍数 = 宽 ÷ 最宽。
+  --   返回最里那条；一整套的开关、清空、远处加粗用 G.wreckSmokeOn / G.wreckSmokeClear / G.wreckSmokeScale
+  local ROPES = setmetatable({}, { __mode = "k" })   -- 最里那条 → { trails, a0, a1, w }
+  local SMOKE_NEST = { 1, 0.66, 0.38 }
+  local SMOKE_W = { 0, 0.7, 0.08, 1.5, 0.35, 3.2, 1, 6 }   -- 宽（格）随寿命
   local function smokeTrail(c, big)
+    local k = big and 1.35 or 1
+    local wMax = 6 * k * 1.2
     local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-    a0.Position, a1.Position = V(0, 0.6, 0), V(0, -0.6, 0)
+    a0.Name, a1.Name = "SR0", "SR1"
+    a0.Position, a1.Position = V(0, wMax / 2, 0), V(0, -wMax / 2, 0)
     a0.Parent, a1.Parent = c, c
-    local t = Instance.new("Trail")
-    t.Attachment0, t.Attachment1 = a0, a1
-    t.Texture = TX.SOOT
-    pcall(function() t.TextureMode = Enum.TextureMode.Wrap end)
-    t.TextureLength = 4
-    t.FaceCamera = true
-    t.Lifetime = big and 3.4 or 2.6
-    t.MinLength = 0.2
-    -- 12-01（用户「爆炸弹出来的零件的尾焰很出戏」）：烟带头上不再是一截亮橙白（看着像拖着一道火），从头到尾都是黑灰的烟，细一点、起头淡一点
-    VL.trailWide(t, seq(0, big and 0.9 or 0.6, 0.3, big and 2.0 or 1.4, 1, big and 4.2 or 3.0))   -- 越往后越宽（倍数大于 1：见 VfxLib.trailWide）
-    t.Transparency = seq(0, 0.35, 0.1, 0.2, 0.6, 0.45, 1, 1)
-    t.Color = cs(0, RGB(36, 33, 30), 0.5, RGB(56, 52, 48), 1, RGB(96, 92, 88))
-    t.LightEmission, t.LightInfluence = 0, 1
-    t.Parent = c
-    stat.trails = (stat.trails or 0) + 1
-    return t
+    local life = big and 3.4 or 2.6
+    local list = {}
+    local function wseq(mult)
+      local kp = {}
+      for i = 1, #SMOKE_W, 2 do kp[#kp + 1] = NumberSequenceKeypoint.new(SMOKE_W[i], math.clamp(SMOKE_W[i + 1] * k * mult / wMax, 0, 1)) end
+      return NumberSequence.new(kp)
+    end
+    local function add(ws, tr, col, tex, tl)
+      local t = Instance.new("Trail")
+      t.Name = "SmokeRope"
+      t.Attachment0, t.Attachment1 = a0, a1
+      if tex then
+        t.Texture = tex
+        pcall(function() t.TextureMode = Enum.TextureMode.Static end)   -- 一团团钉在世界里，不跟着碎块往前溜
+        t.TextureLength = tl
+      end
+      t.FaceCamera = true
+      t.Lifetime = life
+      t.MinLength = 0.2
+      t.WidthScale, t.Transparency, t.Color = ws, tr, col
+      t.LightEmission, t.LightInfluence = 0, 1
+      t.Parent = c
+      list[#list + 1] = t
+      return t
+    end
+    local col = cs(0, RGB(30, 28, 26), 0.45, RGB(52, 49, 46), 1, RGB(92, 89, 86))
+    local core = nil
+    for _, nest in ipairs(SMOKE_NEST) do   -- 烟身：每层四成上下不透明，三层叠在中间八成
+      local t = add(wseq(nest), seq(0, 0.66, 0.08, 0.6, 0.5, 0.76, 1, 1), col)
+      core = core or t
+    end
+    add(wseq(1.2), seq(0, 0.8, 0.15, 0.58, 0.6, 0.78, 1, 1), cs(0, RGB(46, 43, 40), 1, RGB(104, 100, 96)), TX.SOOT, 3.2 * k)   -- 毛边
+    ROPES[core] = { trails = list, a0 = a0, a1 = a1, w = wMax }
+    stat.trails = (stat.trails or 0) + #list
+    return core
   end
-  G.wreckSmokeTrail = smokeTrail   -- 测试用；Shards.lua 的带火碎块也用这条烟带
+  local function smokeOn(core, on)
+    local Rp = core and ROPES[core]
+    if not Rp then
+      if core then core.Enabled = on end
+      return
+    end
+    for _, t in ipairs(Rp.trails) do t.Enabled = on end
+  end
+  local function smokeClear(core)
+    local Rp = core and ROPES[core]
+    for _, t in ipairs(Rp and Rp.trails or { core }) do pcall(function() t:Clear() end) end
+  end
+  local function smokeScale(core, s)   -- 远处加粗：附着点挪开（只影响新拖出来的那一截）
+    local Rp = core and ROPES[core]
+    if not Rp then return end
+    local h = Rp.w * s / 2
+    Rp.a0.Position, Rp.a1.Position = V(0, h, 0), V(0, -h, 0)
+  end
+  G.wreckSmokeTrail = smokeTrail   -- 测试用；Shards.lua 的带火碎块也用这条烟
+  G.wreckSmokeOn, G.wreckSmokeClear, G.wreckSmokeScale = smokeOn, smokeClear, smokeScale
+  G.wreckSmokeParts = function(core) return core and ROPES[core] end   -- 测试用
   -- 烧着的碎块拖的火光（12-03）：一道很短的亮带（0.1 秒上下：飞得快时七八格长、往后收成尖、越往后越红越淡），烧完 / 落地就不再拖
   local function glowTrail(c, big)
     local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
@@ -142488,7 +142715,7 @@ function WreckFx.init(G)
         if c.f and age > c.burnT and c.f.Enabled then c.f.Enabled = false end
         if c.sk and c.sk.Enabled and (age > c.burnT or (c.land and now - c.land > 0.8)) then c.sk.Enabled = false end   -- 火星：烧完 / 落地一会儿就不掉了
         if c.gl and c.gl.Enabled and (age > c.burnT or c.land) then c.gl.Enabled = false end                              -- 火光亮带：烧完 / 落地不再拖
-        if c.tr and c.tr.Enabled and (age > c.burnT + 1.5 or (c.land and now - c.land > 0.5)) then c.tr.Enabled = false end   -- 烧完 / 落地：不再拖新的烟带
+        if c.tr and c.tr.Enabled and (age > c.burnT + 1.5 or (c.land and now - c.land > 0.5)) then smokeOn(c.tr, false) end   -- 烧完 / 落地：不再拖新的烟
         if c.sm and not c.smThin and age > c.burnT + 1 then
           c.smThin = true
           c.sm.Rate = c.wheel and 0 or math.min(c.sm.Rate, 1.5)
