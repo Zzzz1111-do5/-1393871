@@ -3909,7 +3909,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-05 23:31 9887dc8"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 01:14 944bc94"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -14191,7 +14191,7 @@ add("ammo.w.sam", "防空导弹", "SAM")
 add("ammo.w.he", "榴弹", "HE")
 add("ammo.w.rkt", "火箭弹", "RKT")   -- 11-29：04 式改的九管火箭巢
 -- 炮长瞄准镜、车长望远镜（GunSight.lua，用户 11-27 照战雷）
-add("gs.sightSet", "瞄准距离 {1} 米", "Sight distance {1} m")
+add("gs.sightSet", "距离: {1}", "Distance: {1}")   -- 12-06 照战雷镜里那一行（Distance: 800）
 add("wtt.pGear", "档位", "GEAR")
 add("wtt.pRpm", "转速", "RPM")
 add("wtt.pSpd", "速度", "SPD")
@@ -41478,23 +41478,33 @@ S.VEH = {
   pgz95 = "sovmod", pgz07 = "sovmod", hq17 = "sovmod", fk2000 = "sovmod", m42 = "nato1", adats = "natolrf", nasams = "natodig",   -- 12-02
 }
 
--- 战雷默认网格瞄准镜的尺寸（S.FAMILY.wt）。来源：官方文档的默认参数（括号里是参数名）+ 官方截图上量的（屏高 1440）。
---   「屏高」= 占屏幕高度的比例；密位的随倍率缩放（文档那两张不同倍率的图：刻度出头的长度跟着每密位的像素数变）
+-- 战雷默认网格瞄准镜的尺寸（S.FAMILY.wt）。来源：官方文档的默认参数（括号里是参数名）+ 官方图上逐像素量的。
+--   12-06 重量（用户「坦克炮瞄准镜不够还原」）：参照换成官方 2024 年「Customizable Tank Reticles」视频里的 Default grid sight（1600 × 860）
+--   和官方维基《Optics》的十一张 1080p 截图。和 12-04 那一版（按文档页一张 1440p 的图量的）差在三处：
+--     ① 那张图不是最低倍率——「屏高」这一类的尺寸在战雷里跟着倍率放大（当前倍率 ÷ 最低倍率 = k：距离刻度离中心多远、线多长、字多大、
+--        测距读数的位置都乘 k；维基上 2.1 倍、3.5 倍的两张图量出来都对得上），我当成了不随倍率变、数又大了三成
+--     ② 字是粗体、比原来大（数字本身高 0.0128 屏高；原来 0.0083、细体等宽字）
+--     ③ 外框是圆的（下面 mask），不是四边渐黑的方框
+--   「屏高」= 最低倍率时占屏幕高度的比例；密位的随视场走
 S.WT = {
   mil = 6000,                    -- thousandth "ussr"
-  hTick = { 3, 2 },              -- 横线上的刻度上下各出头几密位：写数的 3、不写数的 2（截图：每密位 23.9 像素，出头 71.5 / 47.5 像素）
-  hLabGap = 0.0097,              -- 刻度数字的底边离刻度顶多远（屏高；截图 14 像素）
-  font = 0.0115,                 -- 刻度数字的字号（屏高；截图上数字高 12 像素）
-  ladMinor = { -0.2257, -0.1958 },   -- 距离刻度不写数的那根：两端离中心（屏高，左负）——长 0.03（crosshairDistHorSizeMain 第一个数）
-  ladMajor = { -0.2347, -0.1806 },   -- 写数的那根：长 0.05（0.03 + 0.02）
-  ladLab = -0.2389,              -- 数字右边缘（屏高）
-  axis = { 0.005, 0.008 },       -- 中心竖线上同一距离的小刻度：半长（crosshairDistHorSizeAdditional 0.005, 0.003）
-  rf = { x = 0.007, y = -0.1556, font = 0.016 },   -- 测距读数：左边缘离中心线 0.007 屏高、在中心上方 0.1556 屏高（rangefinderVerticalOffset 15）
+  hTick = { 3, 2 },              -- 横线上的刻度上下各出头几密位：写数的 3、不写数的 2（2024 视频：每密位 9.94 像素，出头 30 / 20 像素）
+  hLabGap = 0.0105,              -- 刻度数字的底边离刻度顶多远（屏高；视频 9 像素）
+  font = 0.0194,                 -- 刻度数字的字号（屏高；数字本身高 11 像素 = 0.0128 屏高，粗体）
+  ladMinor = { -0.175, -0.1512 },    -- 距离刻度不写数的那根：两端离中心（屏高，左负；视频 -150.5 ～ -130 像素）
+  ladMajor = { -0.1814, -0.1395 },   -- 写数的那根（-156 ～ -120 像素）
+  ladLab = -0.186,               -- 数字右边缘（-160 像素）
+  axis = { 0.0035, 0.0058 },     -- 中心竖线上同一距离的小刻度：半长（不写数 3 像素、写数 5 像素）
+  rf = { x = 0.0067, y = -0.1227, font = 0.0247 },   -- 测距读数：左边缘离中心线 0.0067 屏高、中心在横线上方 0.1227 屏高；数字高 0.0163 屏高
   rfBar = { w = 0.05, h = 0.006, fill = { 0, 255, 0, 64 }, back = { 255, 255, 255, 64 } },   -- 测距进度条（rangefinderProgressBarColor1 / 2；宽高是估的）
-  corr = { x = -0.1, y = 0.05 }, -- 装定距离的读数（distanceCorrectionPos -0.1, -0.05：中心左边 0.1、下面 0.05 屏高）
+  corr = { x = -0.203, y = -0.077, font = 0.0168 },   -- 装定距离的读数「距离: 800」：中心在中心左边 0.203、上面 0.077 屏高（维基《Optics》两张图一致）
   lineW = 1.3,                   -- 线宽：屏高 1080 时 1 像素、1440 时 2 像素（lineSizeMult 1）
   rmax = 6000,                   -- 距离刻度画到多远（米；截图上一直排到屏幕底，估）
   tape = { fade = 0.23, lab = 0.06 },   -- 顶上方位带：两头各 0.23 屏高（「Airborne radars」那张 1920 × 1080 的图上带子宽 ±250 像素；最外一成半淡出）；字之间至少 0.06 屏高
+  -- 圆形的外框（镜筒的黑边）：{ 从多大半径开始暗, 到多大半径全黑 }（屏高），中间按 S 形变黑（量的那几个点和 smoothstep 差不到 0.04）
+  --   old：老式光学瞄准镜（没有热像的车）——维基《Optics》历史模式的三张图：半径 560 像素（屏高 1080）以内是清楚的、760 像素以外全黑
+  --   mod：带热像的新镜子——2024 视频：640 像素（屏高 860）开始暗、940 像素全黑（只有四个角是黑的，左右两边中间只暗一半）
+  mask = { old = { 0.5185, 0.7037 }, mod = { 0.744, 1.093 } },
 }
 
 -- 倍率 → 镜头的视场（竖直方向，度）。战雷：水平视场 ≈ 73° ÷ 倍率（16:9；官方文档那几张截图量的——T-55A 3.5 倍每密位 5.47 像素（屏高 1080）
@@ -75693,10 +75703,12 @@ function AirHud.init(G)
   A.aim.Visible = false
   A.aim.Size = UDim2.fromOffset(18, 18)   -- 战雷的提前量小圈
   -- 战雷式鼠标瞄准的小圈（Fly.lua 的 info.maim：鼠标想去的方向；飞机往这里追，机头的「+」跟过来）：白色细圈、中间一个点
-  A.maim = round(frame(gui, UDim2.fromOffset(22, 22), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
+  --   12-05 晚（用户「所有准心」）：照战雷官方维基的截图量——直径 40 像素（1080 高）的灰白细圈、半透明、中间没有点（原来 22 像素 + 中心点）
+  A.maim = round(frame(gui, UDim2.fromOffset(40, 40), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5)))
   A.maim.Name = "MouseAim"
-  stroke(A.maim, WHITE, 1.4, 0.15)
-  round(frame(A.maim, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), WHITE, 0.15, V2(0.5, 0.5)))
+  stroke(A.maim, Color3.fromRGB(232, 232, 228), 1.5, 0.3)
+  A.maimScale = Instance.new("UIScale")
+  A.maimScale.Parent = A.maim
   A.maim.Visible = false
   -- 直升机机头炮塔真朝着的那一点（Fly.lua 的 info.gunAt）：一个小十字——炮塔随动追鼠标环，追上了叠在圈中间
   A.gunX = frame(gui, UDim2.fromOffset(14, 14), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
@@ -76063,7 +76075,10 @@ function AirHud.init(G)
     -- 直升机的鼠标环、机炮准星由战雷式平显画（WtFlight.lua：绿色细圈 + 落在弹着点上的方框准星，12-03）；这里只在那一套关着时画
     local heliWt = G.wtFlightOn == true and info.d ~= nil and info.d.kind == "heli"
     A.maim.Visible = pilot and info.maim ~= nil and not heliWt
-    if info.maim then A.maim.Position = info.maim end
+    if info.maim then
+      A.maim.Position = info.maim
+      A.maimScale.Scale = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+    end
     A.gunX.Visible = pilot and info.gunAt ~= nil and not heliWt
     if info.gunAt then A.gunX.Position = info.gunAt end
     A.lead.Visible = pilot and info.lead ~= nil
@@ -85398,6 +85413,9 @@ function Drive.init(G)
     -- 改装「高低机」（12-04 照战雷）：原厂俯仰速度是满改的八成（服务器出车时写 ModElev）
     local elevK = (st.em and st.em:GetAttribute("ModElev")) or 1
     if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * elevK * dt) end
+    -- 炮最后会停在的方位 / 高低（射界、俯仰限位里夹过；方向机 / 高低机坏了就是现在这个角度）：gunImpact 按它算半透明小圈（战雷的第三个标记）
+    st.wantTy = (st.travDead and st.ty) or (d.turret.arc and VD.arcYaw(d, wantYaw)) or (wantYaw % 360)
+    st.wantGp = elevOk and math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]) or st.gp
     -- 遥控武器站（M1A2 的 CROWS）：自己转向准心、M2 自己俯仰（用户：机枪也要能转动），比炮塔快
     --   车长单独操纵它的时候（车里看 CROWS 屏：Interior.lua 给 st.rwsPt）朝车长瞄的那一点，炮塔还归炮长的准星
     if d.rws then
@@ -85433,9 +85451,21 @@ function Drive.init(G)
       return 0
     end
     local old = st.gunHit
+    -- 半透明小圈（战雷官方 2016-06「三个标记」：the point at which the gun will be aimed after aiming is complete，算上射界、俯仰限位和火线上的障碍）：
+    --   按炮最后会停的方位 / 高低（aimTurret 记的 wantTy / wantGp）从炮口打一条射线；炮已经到位（差不到 0.05°）就是不透明那个圈的点
+    local ty2, gp2 = st.wantTy or st.ty, st.wantGp or st.gp
+    local settled = math.abs(angDiff(st.ty, ty2)) < 0.05 and math.abs(st.gp - gp2) < 0.05
     if not full and old then
       local dir = (gcf * CFrame.Angles(-seOf(old.R), 0, 0)).LookVector
       old.o, old.dir, old.p = o, dir, o + dir * (old.R * BAL.S)
+      local ow = st.gunWant
+      if ow then
+        if settled then ow.p = old.p
+        else
+          local g2 = VD.gunCF(d, base, ty2, gp2)
+          ow.p = g2.Position + (g2 * CFrame.Angles(-seOf(ow.R), 0, 0)).LookVector * (ow.R * BAL.S)
+        end
+      end
       return
     end
     local Rw = st.aimPt and (st.aimPt - o).Magnitude / BAL.S or 1000
@@ -85465,8 +85495,19 @@ function Drive.init(G)
       blocked = (not veh) and aligned and Rm < math.min(0.9 * Rw, Rw - 7)
     end
     st.gunHit = { p = p, o = o, dir = dir, R = Rm, inst = hit and hit.Instance, blocked = blocked }
+    if settled then
+      st.gunWant = { p = p, R = Rm }
+    else
+      local g2 = VD.gunCF(d, base, ty2, gp2)
+      local o2 = g2.Position
+      local dir2 = (g2 * CFrame.Angles(-seOf(Rw), 0, 0)).LookVector
+      local h2 = G.rayFar(o2, dir2 * len, aimParams)
+      local R2 = h2 and (h2.Position - o2).Magnitude / BAL.S or Rw
+      st.gunWant = { p = o2 + dir2 * (R2 * BAL.S), R = R2, inst = h2 and h2.Instance }
+    end
   end
   G.driveGunHit = function() return st and st.gunHit end   -- VehHud / WtTank、测试
+  G.driveGunWant = function() return st and st.gunWant end
 
   -- 坐在车里（第一人称）：方向键转炮塔、抬压炮（用户 11-22：「坦克第一人称的话，炮管转动用上下左右键，然后 WASD 继续管车体移动」）
   --   瞄准线记在世界坐标里（炮塔有稳定：车身怎么转、怎么颠，炮还指着原来的方向）；← → 最快按炮塔的转速、↑ ↓ 最快每秒 10°，
@@ -86433,7 +86474,7 @@ function Drive.init(G)
       local full = st.ghT <= 0 or st.gunHit == nil
       if full then st.ghT = 1 / 15 end
       local ok, err = pcall(gunImpact, full)
-      if not ok then st.gunHit = nil G.driveGunErr = err end   -- 测试看
+      if not ok then st.gunHit, st.gunWant = nil, nil G.driveGunErr = err end   -- 测试看
     end
     -- 路面颠簸的细抖（瞄准、炮塔都按没晃的镜头算过了）
     if st.camShake and not st.sight and not G.noShake then cam.CFrame = cam.CFrame * st.camShake end   -- 设置里能关镜头晃动
@@ -86556,6 +86597,7 @@ function Drive.init(G)
         -- 不是坦克炮（机炮、机枪）：镜头顺着炮管看，中心就是炮的指向；小十字画鼠标想去的地方（炮塔正往那转）
         info.markPt = st.aimPt
       end
+      info.fov1 = ZOOMS[1]   -- 这一档光电通道最低倍率的视场：战雷的分划按「当前倍率 ÷ 最低倍率」放大（GunSight drawWt）
       GS.step(st, info)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
@@ -92249,6 +92291,20 @@ function Fly.init(G)
       st.gunAt, st.gunFc, st.gunSol = nil, nil, nil
     end
     if not (d.gunPos and gw and gw.turret) then st.gunDirW = nil end
+    -- 固定翼机炮的落点（12-05 晚「所有准心」）：战雷带弹道计算机的飞机，机头对着 2.6 公里内的地面时机炮准星挪到炮弹的落点上、
+    --   多出一组斜杠（WtFlight 画）。一秒算 20 次
+    if d.kind == "jet" and gw and st.pilot and not st.ground and not st.uav then
+      local tn2 = os.clock()
+      if tn2 - (st.gunCcT or 0) >= 1 / 20 then
+        st.gunCcT = tn2
+        local look = st.cf.LookVector
+        local o = st.cf.Position + look * 4
+        local imp, _, landed = gunImpact(o, look, gw)
+        st.gunCc = (landed and (imp - o).Magnitude <= 2600 * AD.M) and imp or nil
+      end
+    else
+      st.gunCc = nil
+    end
     -- 火箭弹：连续计算弹着点（战雷带弹道计算机的飞机 / 直升机选着火箭弹时的命中点标记；真机 AH-64 的火箭也由火控解算）——火箭顺着机头打，
     --   照服务器的飞法（Air.lua guideRocket = AirDefs.rocketStep：发动机加速、阻力、全重力）积分到落地；平显在落点画火箭准星（工字）、写多远。
     --   12-05（用户「准心和火箭弹」）：原来只有直升机有、按匀速 + 四分之一重力算；现在固定翼也有，按新弹道算
@@ -92694,39 +92750,124 @@ function Fly.init(G)
       -- 锁定音（导引头嗡嗡、雷达弹嘀声）：B 的 AirAudio.lua（上面 G.airAudioStep），A 原来在这里那套 11-24 合并时去掉了（两套一起响）
       -- 雷达锁着敌机报服务器（lockOn：数据链、对方的告警）挪到了 Radar.lua：STT 跟踪着半秒一次、TWS 指定的航迹每次更新一次——跟选的什么弹无关
       -- 炸弹落点（不制导的、或者没锁上的制导炸弹）
-      if w and w.kind == "bomb" and not (st.lock and st.lockT >= (w.lockTime or 1)) then
-        local gp2, gon = project((bombNow()))   -- 按服务器的炸弹物理算（跟地上的红圈、瞄准镜十字一个点）
-        pipper.Position, pipper.Visible = gp2, gon
-      else
-        pipper.Visible = false
+      -- 12-05 晚（「所有准心」）：炸弹的落点照战雷的样子（官方维基截图）——地面上一个大十字（横线两百像素、两头各一个小方块，
+      --   竖线一百像素、上下各一道横档）外面一圈十二个小菱形（地上的一个圆，斜着看是扁的）；深色半透明。原来是一个琥珀色的「◎」字
+      pipper.Visible = false
+      do
+        local bm = PD.bombRet
+        if w and w.kind == "bomb" and not (st.lock and st.lockT >= (w.lockTime or 1)) then
+          local ip = bombNow()   -- 按服务器的炸弹物理算（跟地上的红圈、瞄准镜十字一个点）
+          local gp2, gon = project(ip)
+          if not bm then
+            local DK, LT = RGB(46, 42, 30), RGB(232, 228, 204)
+            local function bar(w2, h2, x, y, rot)
+              local f = ui.frame(PD.bombRetF, UDim2.fromOffset(w2, h2), UDim2.new(0.5, x, 0.5, y), DK, 0.25, Vector2.new(0.5, 0.5))
+              f.Rotation = rot or 0
+              ui.stroke(f, LT, 1, 0.72)
+              return f
+            end
+            PD.bombRetF = ui.frame(gui, UDim2.fromOffset(220, 220), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
+            PD.bombRetF.Name = "BombRet"
+            bm = { f = PD.bombRetF, dia = {}, sc = Instance.new("UIScale") }
+            bm.sc.Parent = bm.f
+            bar(200, 1.6, 0, 0).Name = "H"
+            bar(7, 7, -100, 0).Name = "End"
+            bar(7, 7, 100, 0).Name = "End"
+            bm.v = bar(1.6, 100, 0, 0)
+            bm.v.Name = "V"
+            bm.capT, bm.capB = bar(14, 3, 0, -50), bar(18, 3, 0, 50)
+            bm.capT.Name, bm.capB.Name = "Cap", "Cap"
+            for i = 1, 12 do
+              bm.dia[i] = bar(6, 6, 0, 0, 45)
+              bm.dia[i].Name = "Diamond"
+            end
+            PD.bombRet = bm
+          end
+          bm.sc.Scale = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+          bm.f.Position, bm.f.Visible = gp2, gon
+          local to = ip - cam.CFrame.Position
+          local flat = (to.Magnitude > 1) and math.clamp(math.abs(to.Unit.Y), 0.12, 1) or 0.4   -- 看过去越平，地上的圆越扁
+          if bm.flat ~= flat then
+            bm.flat = flat
+            -- 12-06（像素级对官方截图）：整个标记是铺在地上的——竖线也跟着压扁（长 = 圆的直径 × 扁率，不是固定 100 像素）；
+            --   十二个菱形在圆上每 22.5° 一个、让开横竖线的四个端点（四个端点上是方块 / 横档），不是每 30° 一个
+            bm.v.Size = UDim2.fromOffset(1.6, 200 * flat)
+            bm.capT.Position, bm.capB.Position = UDim2.new(0.5, 0, 0.5, -100 * flat), UDim2.new(0.5, 0, 0.5, 100 * flat)
+            local sz = 4 + 3 * flat   -- 斜着看菱形也扁：这里只能整个缩小一点（Roblox 画不了压扁的菱形）
+            for i, f in ipairs(bm.dia) do
+              local q = math.floor((i - 1) / 3)   -- 第几个象限
+              local a2 = q * math.pi / 2 + ((i - 1) % 3 + 1) * math.pi / 8
+              f.Position = UDim2.new(0.5, math.cos(a2) * 100, 0.5, math.sin(a2) * 100 * flat)
+              f.Size = UDim2.fromOffset(sz, sz)
+            end
+          end
+        elseif bm then
+          bm.f.Visible = false
+        end
       end
-      -- 火箭弹的落点（固定翼；直升机的在 WtFlight 里画）：工字 + 下面写几公里。零件挂在 PD 上（这个函数的局部变量满了）
+      -- 火箭弹的准星（固定翼；直升机的在 WtFlight 里画）。12-05 晚（用户「所有准心」）照战雷官方维基《Ballistic Computer》的截图量了重画：
+      --   · 弹道计算机算得出落点（机头对着 5.2 公里内的地面）：四道斜杠围成的 X、中间一个点，画在火箭弹真会落下去的地方
+      --   · 算不出（对着天、太远）：机炮准星下面一个「梯子」——一根竖线、四道越往下越宽的横档（没有弹道计算机时的固定准星）
+      --   颜色是战雷那种半透明的土黄。零件挂在 PD 上（这个函数的局部变量满了）
       do
         local rf = (d.kind ~= "heli") and st.rktFc or nil
         local rm = PD.rktMark
-        if rf and rf.imp and not (st.eo or st.bsight) then
+        if rf and not (st.eo or st.bsight) then
           if not rm then
-            rm = { f = ui.frame(gui, UDim2.fromOffset(14, 46), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5)) }
-            rm.f.Name = "RktRet"
-            for _, q in ipairs({ { 14, 2, 0.5, 0, 0.5, 0 }, { 14, 2, 0.5, 1, 0.5, 1 }, { 2, 18, 0.5, 0, 0.5, 0 }, { 2, 18, 0.5, 1, 0.5, 1 }, { 3, 3, 0.5, 0.5, 0.5, 0.5 } }) do
-              ui.frame(rm.f, UDim2.fromOffset(q[1], q[2]), UDim2.fromScale(q[3], q[4]), HUD, 0, Vector2.new(q[5], q[6]))
+            -- 12-06（用户「不够还原」）：把官方截图放大到逐个像素量了重画。战雷这两个准星是半透明的暗土黄（天上看比背景暗一点、偏黄），
+            --   不是实心的亮黄；X 的每道斜杠是一颗暗色的胶囊（离中心 22～39 像素、连边 5.6 粗），里面一排四颗亮珠；中心一个亮点带暗边；
+            --   梯子：竖线 4 粗、107 长，四道圆头横档宽 21 / 26 / 36 / 50、粗 4.5 / 4 / 4 / 6，离顶 4 / 36.5 / 68.5 / 103.5
+            local KH, KO, KL = RGB(118, 112, 56), RGB(60, 56, 28), RGB(206, 198, 142)
+            local function bar(parent, w, h, x, y, rot, col, tr)
+              local f = ui.frame(parent, UDim2.fromOffset(w, h), UDim2.new(0.5, x, 0.5, y), col or KH, tr or 0.45, Vector2.new(0.5, 0.5))
+              f.Rotation = rot or 0
+              local rc = Instance.new("UICorner")
+              rc.CornerRadius = UDim.new(0.5, 0)
+              rc.Parent = f
+              ui.stroke(f, KO, 1, 0.7)
+              return f
             end
-            rm.t = hud("", UDim2.fromOffset(70, 15), UDim2.new(), 13, Vector2.new(0.5, 0))
+            rm = { x = ui.frame(gui, UDim2.fromOffset(84, 84), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5)),
+              lad = ui.frame(gui, UDim2.fromOffset(52, 108), UDim2.new(), RGB(0, 0, 0), 1, Vector2.new(0.5, 0)) }
+            rm.x.Name, rm.lad.Name = "RktRet", "RktLadder"
+            for i = 0, 3 do
+              local a2 = math.pi / 4 + i * math.pi / 2
+              bar(rm.x, 17, 3.6, math.cos(a2) * 30.5, math.sin(a2) * 30.5, math.deg(a2)).Name = "Dash"
+              for _, rb in ipairs({ 24.5, 28.5, 32.5, 36.5 }) do
+                local bd = ui.frame(rm.x, UDim2.fromOffset(2.4, 2.4), UDim2.new(0.5, math.cos(a2) * rb, 0.5, math.sin(a2) * rb), KL, 0.3, Vector2.new(0.5, 0.5))
+                bd.Name = "Bead"
+                local bc = Instance.new("UICorner")
+                bc.CornerRadius = UDim.new(0.5, 0)
+                bc.Parent = bd
+              end
+            end
+            bar(rm.x, 5.5, 5.5, 0, 0, 0, KL, 0.22).Name = "Dot"
+            bar(rm.lad, 4, 107, 0, 0).Name = "Stem"
+            for _, q in ipairs({ { 21, -49.5, 4.5 }, { 26, -17, 4 }, { 36, 15, 4 }, { 50, 50, 6 } }) do bar(rm.lad, q[1], q[3], 0, q[2]).Name = "Rung" end
+            rm.sx, rm.sl = Instance.new("UIScale"), Instance.new("UIScale")
+            rm.sx.Parent, rm.sl.Parent = rm.x, rm.lad
             PD.rktMark = rm
           end
-          local rp2, ron = project(rf.imp)
-          rm.f.Position, rm.f.Visible = rp2, ron
-          rm.t.Position, rm.t.Visible = rp2 + UDim2.fromOffset(0, 27), ron
-          rm.t.Text = string.format("%.1f", rf.rng / AD.M / 1000)
-          local tr = rf.landed and 0 or 0.55   -- 打不到地（往天上 / 太远）：淡掉
-          for _, c in ipairs(rm.f:GetChildren()) do c.BackgroundTransparency = tr end
+          local ks = math.clamp(cam.ViewportSize.Y / 1080, 0.75, 1.5)
+          rm.sx.Scale, rm.sl.Scale = ks, ks
+          local ccip = rf.imp ~= nil and rf.landed == true and rf.rng <= 5200 * AD.M
+          local rp2, ron = nil, false
+          if ccip then rp2, ron = project(rf.imp) end
+          if ccip and ron then
+            rm.x.Position, rm.x.Visible, rm.lad.Visible = rp2, true, false
+          else
+            local bp3, bon3 = project(st.cf.Position + st.cf.LookVector * 600)
+            rm.x.Visible = false
+            rm.lad.Position, rm.lad.Visible = bp3 + UDim2.fromOffset(0, 200 * ks), bon3
+          end
         elseif rm then
-          rm.f.Visible, rm.t.Visible = false, false
+          rm.x.Visible, rm.lad.Visible = false, false
         end
       end
       if st.eo or st.bsight then   -- 吊舱 / 轰炸瞄准镜画面里：平显的落点、降落菱形、锁定框、机头标记、大圈都收起来（各自画自己的）
         pipper.Visible, landMark.Visible, landText.Visible, lockBox.Visible, lockText.Visible, restText.Visible = false, false, false, false, false, false
         bore.Visible, ring.Visible, ringText.Visible, aimRing.Visible = false, false, false, false
+        if PD.bombRet then PD.bombRet.f.Visible = false end
       end
     end
     -- MWT 式的界面（AirHud.lua）：有人开 / 坐的飞机都用；遥控无人机（战术平板）、光电吊舱的画面不用
@@ -92738,7 +92879,11 @@ function Fly.init(G)
     if not st.uav and not st.eo and not st.bsight and not crashedUi then
       if st.pilot then info.aim = aimRing.Visible and aimRing.Position or nil end   -- 准星由 AirHud 画（发光的细圈），这里的「◯」字收起来
       -- 战雷式鼠标瞄准的小圈（屏幕上鼠标想去的方向）：AirHud 画白色细圈
-      info.maim = nil
+      info.maim, info.gunCc = nil, nil
+      if st.gunCc then
+        local cp2, con = project(st.gunCc)
+        if con then info.gunCc = cp2 end
+      end
       if st.pilot and d.kind == "jet" and mouseAim and not st.uav and not G.mobile and not st.eo and not st.ground then
         local mp, mon = project(pos + aimRingDir() * 400)
         if mon then info.maim = mp end
@@ -98062,6 +98207,7 @@ function GunSight.new(G, sightFrame, gui)
       end
       size = size or 13
       ax = ax or 0.5
+      if t.Font ~= (c.font or FONT) then t.Font = c.font or FONT end   -- 战雷的分划用粗体（drawWt 设 c.font）
       t.Text = s
       t.TextSize = size
       t.TextColor3 = c.col
@@ -98174,25 +98320,23 @@ function GunSight.new(G, sightFrame, gui)
   vigOut.f.ZIndex = 5
   vigOut.f.Visible = false
   local vigSig = nil
-  local function layoutVig(vp, round)   -- round：防空镜（圆框，只有四个角黑）；不是：坦克镜（四边渐黑）
-    local sig = vp.X .. "x" .. vp.Y .. (round and "r" or "t")
+  -- kind："aa" 防空镜；"old" / "mod" 坦克镜的圆框（SightDefs.WT.mask：老式光学镜子是紧一点的黑圈，带热像的新镜子只压暗四个角）。
+  --   12-06 用户「为什么外框是方的」：12-03 退回去的四边渐黑（方框）和战雷不一样——战雷是圆的；这次照官方截图量的半径做回圆形。
+  --   四条边那套（VIGE）不再用
+  local function layoutVig(vp, kind)
+    local sig = vp.X .. "x" .. vp.Y .. kind
     if sig == vigSig then return end
     vigSig = sig
-    for _, f in ipairs(VIGE) do f.Visible = not round end
-    if not round then   -- 坦克镜：四边渐黑（12-03 退回）
-      for _, v in ipairs(VIGR) do v.f.Visible = false end
-      vigOut.f.Visible = false
-      local H = vp.Y
-      local bw = math.floor(H * 0.215 + 0.5)   -- 渐变带宽（渐变 0.2 屏高 + 贴边纯黑一道）
-      VIGE[1].Position, VIGE[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(bw, H)
-      VIGE[2].Position, VIGE[2].Size = UDim2.fromOffset(vp.X - bw, 0), UDim2.fromOffset(bw, H)
-      VIGE[3].Position, VIGE[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(vp.X, bw)
-      VIGE[4].Position, VIGE[4].Size = UDim2.fromOffset(0, H - bw), UDim2.fromOffset(vp.X, bw)
-      return
+    for _, f in ipairs(VIGE) do f.Visible = false end
+    local r0, R
+    if kind == "aa" then
+      -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
+      R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
+      r0 = math.min(vp.Y * 0.45, R * 0.6)
+    else
+      local mk = SD.WT.mask[kind] or SD.WT.mask.mod
+      r0, R = vp.Y * mk[1], vp.Y * mk[2]
     end
-    -- 防空镜：从屏幕高的 45%（半径）开始往外慢慢暗，到半条对角线的 0.92 纯黑——上下边几乎是亮的、左右两边和四个角暗
-    local R = 0.5 * math.sqrt(vp.X * vp.X + vp.Y * vp.Y) * 0.92
-    local r0 = math.min(vp.Y * 0.45, R * 0.6)
     for i, v in ipairs(VIGR) do
       local rin = r0 + (R - r0) * (i - 1) / NVIG_R   -- 第 i 圈的内沿
       v.f.Size = UDim2.fromOffset(2 * rin, 2 * rin)
@@ -98205,6 +98349,7 @@ function GunSight.new(G, sightFrame, gui)
     vigOut.s.Thickness = math.max(vp.X, vp.Y)
     vigOut.f.Visible = true
   end
+  o.vigState = function() return { sig = vigSig, rings = VIGR, out = vigOut, edges = VIGE } end   -- 测试用
   local focus = Instance.new("BlurEffect")
   focus.Name = "SightFocus"
   focus.Size = 0
@@ -98357,6 +98502,7 @@ function GunSight.new(G, sightFrame, gui)
     readyB.BackgroundColor3 = col
     cur.sig = nil
     G.gunSightFamily = name   -- 测试、车里的面板看
+    G.gunSightKit = kit   -- 测试看（圆框按有没有热像分两种）
   end
 
   -- 密位 → 像素
@@ -98509,13 +98655,16 @@ function GunSight.new(G, sightFrame, gui)
   local function drawWt(c, P, L, lad)
     local W = SD.WT
     local H, m = P.vp.Y, P.m
+    local K = P.k or 1   -- 当前倍率 ÷ 最低倍率：按「屏高」定的那些尺寸（字、距离刻度的位置和长短）跟着放大（12-06，见 SightDefs.WT）
+    local HK = H * K
+    c.font = Enum.Font.SourceSansBold
     local lw = math.max(1, math.floor(H / 1080 * W.lineW + 0.5))
     c.line(-P.hw - 4, 0, P.hw + 4, 0, lw)
     c.line(0, -P.hh - 4, 0, P.hh + 4, lw)
-    local ts = math.max(9, math.floor(H * W.font + 0.5))
+    local ts = math.max(9, math.floor(HK * W.font + 0.5))
     if m(L.step) >= 3 then
       local labEvery = L.label
-      while m(labEvery) < ts * 2.2 do labEvery *= 2 end
+      while m(labEvery) < ts * 1.6 do labEvery *= 2 end
       local lenL = math.max(m(W.hTick[1]), 6)
       local k = L.step
       while k <= L.ext + 1e-6 do
@@ -98525,7 +98674,7 @@ function GunSight.new(G, sightFrame, gui)
         local len = lab and lenL or math.max(m(W.hTick[2]), 4)
         for sg = -1, 1, 2 do
           c.line(sg * x, -len, sg * x, len, lw)
-          if lab and (k % labEvery) == 0 then c.text(sg * x, -lenL - H * W.hLabGap - ts * 0.5, tostring(k), ts) end
+          if lab and (k % labEvery) == 0 then c.text(sg * x, -lenL - HK * W.hLabGap - ts * 0.36, tostring(k), ts) end
         end
         k += L.step
       end
@@ -98549,11 +98698,11 @@ function GunSight.new(G, sightFrame, gui)
       if y > -P.hh and idx % stride == 0 then
         local major = idx % (2 * stride) == 0
         local e = major and W.ladMajor or W.ladMinor
-        c.line(e[1] * H, y, e[2] * H, y, lw)
-        local ah = (major and W.axis[2] or W.axis[1]) * H
+        c.line(e[1] * HK, y, e[2] * HK, y, lw)
+        local ah = (major and W.axis[2] or W.axis[1]) * HK
         if math.abs(y) > lw then c.line(-ah, y, ah, y, lw) end
-        if major and math.abs(y - lastLab) >= ts then
-          c.text(W.ladLab * H, y, tostring(math.floor(it.r / 100 + 0.5)), ts, 1)
+        if major and math.abs(y - lastLab) >= ts * 0.82 then
+          c.text(W.ladLab * HK, y, tostring(math.floor(it.r / 100 + 0.5)), ts, 1)
           lastLab = y
         end
       end
@@ -98562,6 +98711,7 @@ function GunSight.new(G, sightFrame, gui)
 
   local function drawReticle(fam, P, info)
     RC.begin()
+    RC.font = nil   -- 别的分划用等宽字；战雷那套在 drawWt 里换粗体
     local isAa = fam ~= nil and fam.aa == true
     cur.ring.Visible, cur.mouse.Visible = isAa, isAa
     if cur.mouse.Position.X.Offset ~= 0 or cur.mouse.Position.Y.Offset ~= 0 then cur.mouse.Position = UDim2.fromScale(0.5, 0.5) end
@@ -98672,7 +98822,9 @@ function GunSight.new(G, sightFrame, gui)
     if nightNow ~= cur.night and cur.kit then o.mode(cur.mode, cur.kit, st) end
     local fov = cam.FieldOfView
     local P = geom(fov, fam.unit)
-    layoutVig(P.vp, fam.aa == true)
+    -- 当前倍率 ÷ 最低倍率（战雷的分划跟着放大）：视场的正切之比
+    P.k = (fam.wt and info.fov1) and math.max(1, math.tan(math.rad(info.fov1) / 2) / math.tan(math.rad(fov) / 2)) or 1
+    layoutVig(P.vp, (fam.aa == true) and "aa" or ((cur.kit and string.sub(cur.kit.nv or "", 1, 2) == "th") and "mod" or "old"))
     -- 对焦、开炮的一糊
     do
       local now = os.clock()
@@ -98757,9 +98909,10 @@ function GunSight.new(G, sightFrame, gui)
       -- 战雷的默认瞄准镜：镜里只有两个读数——测距的结果（中心线右边、上方，一个数，单位米）和装定的距离（中心左下）。
       --   测距中是一根进度条（绿的填充、半透明的底）。弹种、待发看下面的弹药栏
       local W = SD.WT
-      local H = P.vp.Y
+      local H = P.vp.Y * (P.k or 1)   -- 位置、字号跟着倍率放大（同分划）
       local f = info.fcs or {}
       local fs = math.max(12, math.floor(H * W.rf.font + 0.5))
+      if rangeT.Font ~= Enum.Font.SourceSansBold then rangeT.Font, setT.Font = Enum.Font.SourceSansBold, Enum.Font.SourceSansBold end
       local measured = f.R ~= nil and f.laseT ~= nil and not f.man
       rangeT.Visible = measured and not f.estimating
       if rangeT.Visible then
@@ -98789,17 +98942,18 @@ function GunSight.new(G, sightFrame, gui)
       if setT.Visible then
         setT.Text = T("gs.sightSet", R0n)
         setT.TextTransparency = cur.symTr
-        local fz = math.max(11, math.floor(H * 0.0135 + 0.5))
+        local fz = math.max(11, math.floor(H * W.corr.font + 0.5))
         setT.TextSize = fz
-        setT.AnchorPoint = V2(0.5, 0.5)   -- 以那一点为中心：左边是距离刻度（到 -0.18 屏高）、右边是中心竖线
+        setT.AnchorPoint = V2(0.5, 0.5)   -- 以那一点为中心（战雷：距离刻度的左上方）
         setT.TextXAlignment = Enum.TextXAlignment.Center
-        setT.Size = UDim2.fromOffset(math.floor(H * 0.15), fz + 6)
+        setT.Size = UDim2.fromOffset(math.floor(H * 0.2), fz + 6)
         setT.Position = UD2(0.5, math.floor(H * W.corr.x + 0.5), 0.5, math.floor(H * W.corr.y + 0.5))
       end
       cur.lastR = f.R or -1
       return
     end
     if cur.rfBack.Visible then cur.rfBack.Visible = false end
+    if rangeT.Font ~= Enum.Font.RobotoMono then rangeT.Font, setT.Font = Enum.Font.RobotoMono, Enum.Font.RobotoMono end
     if rangeT.AnchorPoint.X ~= 0.5 then   -- 从战雷那套换回来：读数的摆法复位
       rangeT.AnchorPoint, rangeT.TextXAlignment, rangeT.TextSize, rangeT.Size = V2(0.5, 0.5), Enum.TextXAlignment.Center, 22, UDim2.fromOffset(260, 28)
       setT.AnchorPoint, setT.TextXAlignment, setT.TextSize, setT.Size = V2(0, 0.5), Enum.TextXAlignment.Left, 15, UDim2.fromOffset(260, 21)
@@ -133714,6 +133868,7 @@ function VehHud.init(G)
       -- 炮管标记画在这一刻开炮的真落点（Drive gunImpact，用户 11-27「坦克准心对标战雷」）；炮口被挡时 WtTank 画叉
       local gh = st.gunHit
       G.wtTankStep(st, { p = gh and gh.p or pt, o = gh and gh.o or gcf.Position, blocked = gh and gh.blocked or false,
+        q = st.gunWant and st.gunWant.p,   -- 炮转到位以后会指着的点（半透明小圈）
         relK = relK, ready = ready, left = left, wid = wid, w = w, am = (G.driveCurAm and G.driveCurAm()) or (st.fcs and st.fcs.am) })
     else
       if w then penC, penT = penState(w, gcf.Position, pt, st.em) end
@@ -145913,16 +146068,39 @@ function WtFlight.init(G)
   local KIND_LAB = { aam = "wt.aam", agm = "wt.agm", bomb = "wt.bomb", rkt = "wt.rkt" }
 
   ---------------------------------------------------------------- 机头 ⊕、导弹的大圈小圈
-  local bore = frame(gui, UDim2.fromOffset(26, 26), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
-  bore.Name = "WtBore"
-  do
-    local _, s = ringOf(bore, 16, HUD, 1.4)
-    s.Parent.Name = "Ring"
-    for _, a in ipairs({ { 0, -10, 1.4, 8 }, { 0, 10, 1.4, 8 }, { -10, 0, 8, 1.4 }, { 10, 0, 8, 1.4 } }) do   -- 十字从圈里伸出来一点
-      local f = frame(bore, UDim2.fromOffset(a[3], a[4]), UD2(0.5, a[1], 0.5, a[2]), HUD, 0, V2(0.5, 0.5))
-      f.Name = "Tick"
-    end
+  -- 12-05（用户「所有准心」）：照战雷官方维基《Ballistic Computer》那几张 1920×1080 截图量了重画——
+  --   战雷的机炮准星是中心一个点 + 上下左右四道短杠（离中心 7～13 像素、粗 2.5，白芯黑边），不是圈；开着弹道计算机、机头对着 2.6 公里内的
+  --   地面时挪到炮弹的落点上、多出四道斜杠（八芒星）。原来画的是一个 16 像素的绿圈 + 四道刻度。
+  --   一小段短杠：ang 朝哪（弧度，0 朝右、顺时针）、r0～r1 离中心多远、th 粗细
+  local function dashOf(parent, ang, r0, r1, th, col, name, strokeCol, strokeTr)
+    local f = frame(parent, UDim2.fromOffset(r1 - r0, th), UD2(0.5, math.cos(ang) * (r0 + r1) / 2, 0.5, math.sin(ang) * (r0 + r1) / 2), col, 0, V2(0.5, 0.5))
+    f.Rotation = math.deg(ang)
+    f.Name = name
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0.5, 0)
+    c.Parent = f
+    local sk = Instance.new("UIStroke")
+    sk.Color, sk.Thickness, sk.Transparency = strokeCol or INK, 1, strokeTr or 0.25
+    sk.Parent = f
+    return f
   end
+  local bore = frame(gui, UDim2.fromOffset(30, 30), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  bore.Name = "WtBore"
+  local boreScale = Instance.new("UIScale")
+  boreScale.Parent = bore
+  -- 12-06（用户「不够还原」）：把官方截图放大到逐个像素看了重画——每道杠分两截：靠中心的半截是一根 1 像素的黑线（离中心 5.5～9.5），
+  --   外半截才是白芯（1 像素宽、离中心 9.5～13）外面包 1 像素黑边；斜杠（弹道计算机）是白芯黑边、离中心 7.5～13.5；中心点 3 像素。
+  --   上一版是 2.5 像素粗的白胶囊（比战雷粗一倍，显得卡通）
+  local boreDiag = {}
+  for i = 0, 3 do
+    dashOf(bore, i * math.pi / 2, 5.5, 9.5, 1.2, INK, "Stem", INK, 1)
+    dashOf(bore, i * math.pi / 2, 9.5, 13, 1.2, WHITE, "Dash", INK, 0.05)
+  end
+  for i = 0, 3 do
+    boreDiag[i + 1] = dashOf(bore, math.pi / 4 + i * math.pi / 2, 7.5, 13.5, 1.2, WHITE, "Diag", INK, 0.05)
+    boreDiag[i + 1].Visible = false
+  end
+  dashOf(bore, 0, -1.5, 1.5, 3, WHITE, "Dot", INK, 0.35)
   bore.Visible = false
   local bigC, bigS = ringOf(gui, 200, WHITE, 1.5)
   bigC.Name = "SeekerCone"
@@ -146191,7 +146369,7 @@ function WtFlight.init(G)
   for i = 1, 3 do HG.arr[i] = ol(seg(gui, HUD, 1.6)) end
   for i = 1, 3 do HG.tri[i] = ol(seg(gui, HUD, 1.6)) end
   -- 鼠标环
-  HG.aim = frame(gui, UDim2.fromOffset(44, 44), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))
+  HG.aim = frame(gui, UDim2.fromOffset(38, 38), UD2(0.5, 0, 0.5, 0), INK, 1, V2(0.5, 0.5))   -- 12-05：官方截图上量是 37～38 像素（1080 高），原来 44
   HG.aim.Name = "HeliAim"
   do
     local c = Instance.new("UICorner")
@@ -146202,20 +146380,27 @@ function WtFlight.init(G)
     sk.Parent = HG.aim
   end
   -- 机炮准星
-  HG.gun = frame(gui, UDim2.fromOffset(24, 24), UD2(), INK, 1, V2(0.5, 0.5))
+  -- 12-05（「所有准心」，官方截图放大了量）：战雷直升机的机炮准星是一个闭合的小方框（边长 18 像素），四条边的中点各一道小刻度；
+  --   弹道计算机开着（我们一直开着）四个角再各往外伸一道斜线。原来画的是四个直角 + 中心点、24 像素
+  HG.gun = frame(gui, UDim2.fromOffset(18, 18), UD2(), INK, 1, V2(0.5, 0.5))
   HG.gun.Name = "HeliGunRet"
   HG.gunParts = {}
-  for _, c in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
-    local hb = ol(frame(HG.gun, UDim2.fromOffset(8, 1.8), UD2(c[1], 0, c[2], 0), HUD, 0, V2(c[1], c[2])))
-    local vb = ol(frame(HG.gun, UDim2.fromOffset(1.8, 8), UD2(c[1], 0, c[2], 0), HUD, 0, V2(c[1], c[2])))
-    hb.Name, vb.Name = "Corner", "Corner"
-    table.insert(HG.gunParts, hb)
-    table.insert(HG.gunParts, vb)
+  for _, q in ipairs({
+    { 1, 0, 0, 1.8, 0.5, 0, 0.5, 0, "Side" }, { 1, 0, 0, 1.8, 0.5, 1, 0.5, 1, "Side" },     -- 上、下边
+    { 0, 1.8, 1, 0, 0, 0.5, 0, 0.5, "Side" }, { 0, 1.8, 1, 0, 1, 0.5, 1, 0.5, "Side" },     -- 左、右边
+    { 0, 1.8, 0, 4.4, 0.5, 0, 0.5, 0.5, "Mid" }, { 0, 1.8, 0, 4.4, 0.5, 1, 0.5, 0.5, "Mid" },   -- 上、下边中点的刻度（12-06 逐像素量：只比边线每侧多出 1 像素，原来画了 6 长）
+    { 0, 4.4, 0, 1.8, 0, 0.5, 0.5, 0.5, "Mid" }, { 0, 4.4, 0, 1.8, 1, 0.5, 0.5, 0.5, "Mid" },   -- 左、右边中点的刻度
+  }) do
+    local f = ol(frame(HG.gun, UD2(q[1], q[2], q[3], q[4]), UD2(q[5], 0, q[6], 0), HUD, 0, V2(q[7], q[8])))
+    f.Name = q[9]
+    table.insert(HG.gunParts, f)
   end
-  do
-    local dot = ol(frame(HG.gun, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), HUD, 0, V2(0.5, 0.5)))
-    dot.Name = "Dot"
-    table.insert(HG.gunParts, dot)
+  for _, c in ipairs({ { 0, 0, -135 }, { 1, 0, -45 }, { 1, 1, 45 }, { 0, 1, 135 } }) do   -- 四个角往外的斜线
+    local a = math.rad(c[3])
+    local f = ol(frame(HG.gun, UDim2.fromOffset(6, 1.8), UD2(c[1], math.cos(a) * 3.5, c[2], math.sin(a) * 3.5), HUD, 0, V2(0.5, 0.5)))
+    f.Rotation = c[3]
+    f.Name = "Whisker"
+    table.insert(HG.gunParts, f)
   end
   HG.gunTxt = label(gui, UDim2.fromOffset(70, 15), UD2(), 13, HUD, MONO, V2(0, 0))
   HG.gunTxt.Name = "HeliGunRange"
@@ -146223,14 +146408,20 @@ function WtFlight.init(G)
   HG.gunTag.Name = "HeliGunTag"
   -- 火箭准星（工字）
   -- 12-05：照用户 11-30 那张战雷截图量——工字又细又高（约 14 × 54 像素，1080p），原来 16 × 30 矮了一半
-  HG.rkt = frame(gui, UDim2.fromOffset(14, 52), UD2(), INK, 1, V2(0.5, 0.5))
+  -- 12-05 晚（「所有准心」，官方截图放大了量）：战雷直升机的火箭准星是双竖线的工字（上下两横宽 19、高 42，两道竖线隔 4 像素）；
+  --   弹道计算机开着，上下四分之一处各往外伸一对斜线
+  HG.rkt = frame(gui, UDim2.fromOffset(19, 42), UD2(), INK, 1, V2(0.5, 0.5))
   HG.rkt.Name = "HeliRktRet"
   do
-    ol(frame(HG.rkt, UDim2.fromOffset(14, 1.8), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "Top"
-    ol(frame(HG.rkt, UDim2.fromOffset(14, 1.8), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "Bottom"
-    ol(frame(HG.rkt, UDim2.fromOffset(1.8, 22), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "StemU"
-    ol(frame(HG.rkt, UDim2.fromOffset(1.8, 22), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "StemD"
-    ol(frame(HG.rkt, UDim2.fromOffset(3, 3), UD2(0.5, 0, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "Dot"
+    ol(frame(HG.rkt, UD2(1, 0, 0, 1.8), UD2(0.5, 0, 0, 0), HUD, 0, V2(0.5, 0))).Name = "Top"
+    ol(frame(HG.rkt, UD2(1, 0, 0, 1.8), UD2(0.5, 0, 1, 0), HUD, 0, V2(0.5, 1))).Name = "Bottom"
+    ol(frame(HG.rkt, UD2(0, 1.6, 1, 0), UD2(0.5, -2.4, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "StemL"
+    ol(frame(HG.rkt, UD2(0, 1.6, 1, 0), UD2(0.5, 2.4, 0.5, 0), HUD, 0, V2(0.5, 0.5))).Name = "StemR"
+    for _, c in ipairs({ { -7, 0.25, 45 }, { 7, 0.25, -45 }, { -7, 0.75, -45 }, { 7, 0.75, 45 } }) do
+      local f = ol(frame(HG.rkt, UDim2.fromOffset(5, 1.6), UD2(0.5, c[1], c[2], 0), HUD, 0, V2(0.5, 0.5)))
+      f.Rotation = c[3]
+      f.Name = "Whisker"
+    end
   end
   HG.rktTxt = label(gui, UDim2.fromOffset(70, 15), UD2(), 13, HUD, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
   HG.rktTxt.Name = "HeliRktRange"
@@ -146421,7 +146612,11 @@ function WtFlight.init(G)
 
     -- ② 机头 ⊕、导弹的大圈小圈
     local bp, bon = proj(pos + cf.LookVector * 600)
-    bore.Position, bore.Visible = bp, bon and not st.eo and not st.bsight and jet
+    -- 机炮的落点（Fly.lua 的 info.gunCc：机头对着 2.6 公里内的地面）：准星挪过去、斜杠亮起来
+    local gcc = jet and info.gunCc or nil
+    bore.Position, bore.Visible = gcc or bp, (gcc ~= nil or bon) and not st.eo and not st.bsight and jet
+    boreScale.Scale = clamp((cam.ViewportSize.Y) / 1080, 0.75, 1.5)
+    for _, f in ipairs(boreDiag) do f.Visible = gcc ~= nil end
     -- 直升机：机头 W 标记（跟着机身滚转转）、速度矢量、右边高度尺
     local heliOn = not jet and not st.eo and not st.bsight
     heliShow(heliOn)
@@ -146477,7 +146672,7 @@ function WtFlight.init(G)
         for _, f in ipairs(HG.arr) do f.Visible = false end
       end
       -- 鼠标环（钉在画面正中；手机上没有鼠标：不画）
-      local aimD = math.floor(44 * ks + 0.5)
+      local aimD = math.floor(38 * ks + 0.5)
       HG.aim.Size = UDim2.fromOffset(aimD, aimD)
       HG.aim.Visible = info.maim ~= nil
       -- 机炮准星：画在弹着点上（Fly.lua 的 info.gun）
@@ -146492,7 +146687,7 @@ function WtFlight.init(G)
         elseif g.hot and g.hot >= 1 then tag = T("air.gunHot") end
         if hk > 0.02 then col = col:Lerp(RED, hk * 0.8) end
         local tr = (g.ready or not g.turret) and 0 or 0.45   -- 炮塔还在转：淡一半
-        local sz = math.floor(24 * ks * (1 + 0.35 * hk) + 0.5)
+        local sz = math.floor(18 * ks * (1 + 0.35 * hk) + 0.5)
         HG.gun.Size = UDim2.fromOffset(sz, sz)
         HG.gun.Position, HG.gun.Visible = g.p, true
         for _, f in ipairs(HG.gunParts) do
@@ -146501,9 +146696,9 @@ function WtFlight.init(G)
         end
         local gx, gy = g.p.X.Offset, g.p.Y.Offset
         HG.gunTxt.Position = UDim2.fromOffset(gx + sz / 2 + 6, gy + sz / 2 - 4)
-        HG.gunTxt.Text = g.far and "" or string.format("%.1f", g.rng / 1000)
+        HG.gunTxt.Text = ""
         HG.gunTxt.TextColor3 = col
-        HG.gunTxt.Visible = not g.far
+        HG.gunTxt.Visible = false   -- 12-05：战雷的机炮准星旁边不写距离
         HG.gunTag.Visible = tag ~= nil
         if tag then
           HG.gunTag.Position = UDim2.fromOffset(gx + sz / 2 + 6, gy - sz / 2 - 11)
@@ -146517,15 +146712,15 @@ function WtFlight.init(G)
       local rk = info.rkt
       if rk and rk.p then
         local col = rk.far and ORG or HUD
-        HG.rkt.Size = UDim2.fromOffset(math.floor(14 * ks + 0.5), math.floor(52 * ks + 0.5))
+        HG.rkt.Size = UDim2.fromOffset(math.floor(19 * ks + 0.5), math.floor(42 * ks + 0.5))
         HG.rkt.Position, HG.rkt.Visible = rk.p, true
         for _, f in ipairs(HG.rkt:GetChildren()) do
           if f:IsA("Frame") then setC2(f, col) end
         end
-        HG.rktTxt.Position = UDim2.fromOffset(rk.p.X.Offset, rk.p.Y.Offset + 29 * ks)
-        HG.rktTxt.Text = rk.far and T("wt.gunFar") or string.format("%.1f", rk.rng / 1000)
+        HG.rktTxt.Position = UDim2.fromOffset(rk.p.X.Offset, rk.p.Y.Offset + 24 * ks)
+        HG.rktTxt.Text = rk.far and T("wt.gunFar") or ""   -- 12-05：战雷的火箭准星下面不写距离；打不到地才提示
         HG.rktTxt.TextColor3 = col
-        HG.rktTxt.Visible = true
+        HG.rktTxt.Visible = rk.far == true
       else
         HG.rkt.Visible, HG.rktTxt.Visible = false, false
       end
@@ -150023,47 +150218,49 @@ function WtTank.init(G)
     return o
   end
 
-  ---------------------------------------------------------------- 准星（照战雷：大圈 = 鼠标 / 镜头瞄的地方，小圈 = 炮这一刻开火真打到的地方）
-  --   用户 11-28「坦克准心不是有两个圈吗 中间还有个小十字去掉 然后 较大那个环改成鼠标光标的位置 跟战雷一样 中间那个小的是坦克炮口实际会打到的位置吧」：
-  --   大圈钉在鼠标那点（屏幕正中、镜头瞄的地方），装填弧、测距、装填秒数跟着它；小圈跟着炮管（炮塔还没转过来时在外面，转到位滑进大圈里），
-  --   小圈的颜色 = 打不打得穿，炮口被挡时小圈上画红叉。原来反着画：大圈在炮的落点、镜头那里一个小圈（VehHud 的 CamAim，战雷界面里收起）；
-  --   大圈左右下三道刻度、中心那一点去掉
+  ---------------------------------------------------------------- 准星（照战雷第三人称的三个标记）
+  --   12-06 用户「所有准心」「不够还原」：照官方说明（warthunder.com 新闻 3781「Parallax and Updated Sights for Ground Vehicles」）和里面的截图量的重画——
+  --     大圈（the large central marker）：镜头瞄的地方，炮往这里转。白色细圈，1080p 上中线直径 46 像素、线宽 2
+  --     不透明小圈（the small opaque marker）：炮这一刻开火真打到的地方。直径 21 像素（大圈的 0.445）
+  --     半透明小圈（the half-transparent small marker）：炮转到位以后会指着的地方（算上射界 / 俯仰限位、火线上的障碍）——
+  --       和不透明小圈重合、又都在目标上，就可以开火；炮塔还在转时它先到，前面有矮墙 / 土坡挡着时它落在挡着的东西上
+  --   历史模式没有穿深指示（战雷只有街机有）：小圈一直是白的，不再按打不打得穿变色；炮口被挡也不再画红叉（战雷是小圈落在挡着的东西上）。
+  --   原来（用户 11-28 / 11-29）：28 像素的大圈 + 按穿深变色的小十字 + 被挡时的红叉
+  --   尺寸跟着屏幕高度缩放（1080p 是 1 倍，同飞机的准星）
   local AIM = {}
   AIM.root = frame(gui, UD2(0, 90, 0, 90), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
   AIM.root.Name = "WtGunAim"
   AIM.scale = Instance.new("UIScale")
   AIM.scale.Parent = AIM.root
-  -- 黑色的底：每一道白线后面垫一道半透明黑（亮沙地上白线会看不见）
-  stroke(round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 2.6, 0.7)   -- 12-04：圈细一档（原来白 1.6 + 黑 3.4，像贴纸）
-  AIM.ring = round(frame(AIM.root, UD2(0, 28, 0, 28), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
-  AIM.ringS = stroke(AIM.ring, WHITE, 1.2, 0.05)
-  -- 小十字：炮真打到的地方（Drive gunImpact 的落点），颜色 = 打不打得穿
-  --   用户 11-29「然后最中间那个小环改成小十字吧」：原来是一个 11 像素的小圈；现在横竖两道（长 12、粗 2），底下垫一圈半透明黑（亮雪地上看得清）
-  AIM.gun = frame(gui, UD2(0, 24, 0, 24), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
-  AIM.gun.Name = "WtGunMark"
-  AIM.cross = frame(AIM.gun, UD2(1, 0, 1, 0), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
-  AIM.cross.Name = "Cross"
-  for _, sz in ipairs({ UD2(0, 14, 0, 4), UD2(0, 4, 0, 14) }) do   -- 黑底
-    frame(AIM.cross, sz, UD2(0.5, 0, 0.5, 0), INK, 0.5, V2(0.5, 0.5))
+  -- 黑色的底：白线后面垫一道半透明黑（亮沙地上白线会看不见）
+  stroke(round(frame(AIM.root, UD2(0, 43, 0, 43), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))), INK, 3, 0.72)
+  AIM.ring = round(frame(AIM.root, UD2(0, 44, 0, 44), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+  AIM.ring.Name = "Ring"
+  AIM.ringS = stroke(AIM.ring, WHITE, 2, 0.05)
+  -- 两个小圈（不在大圈里面：各自跟着世界里的点走）
+  local function smallRing(name, tr, z)
+    local f = frame(gui, UD2(0, 30, 0, 30), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
+    f.Name = name
+    f.ZIndex = z
+    local sc = Instance.new("UIScale")
+    sc.Parent = f
+    local sh = round(frame(f, UD2(0, 18, 0, 18), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+    sh.Name = "Shade"
+    sh.ZIndex = z
+    stroke(sh, INK, 3, 1 - (1 - tr) * 0.3)
+    local r = round(frame(f, UD2(0, 19, 0, 19), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5)))
+    r.Name = "Ring"
+    r.ZIndex = z
+    return f, sc, stroke(r, WHITE, 2, tr)
   end
-  AIM.crossH = frame(AIM.cross, UD2(0, 12, 0, 2), UD2(0.5, 0, 0.5, 0), WHITE, 0.02, V2(0.5, 0.5))
-  AIM.crossH.Name = "CrossH"
-  AIM.crossV = frame(AIM.cross, UD2(0, 2, 0, 12), UD2(0.5, 0, 0.5, 0), WHITE, 0.02, V2(0.5, 0.5))
-  AIM.crossV.Name = "CrossV"
-  -- 炮口被挡（用户 11-27「坦克准心对标战雷」）：炮塔转到位了，这一发却会打在前面的坡 / 墙上——小圈上画一个红叉（Drive gunImpact 判的）
-  AIM.block = frame(AIM.gun, UD2(0, 20, 0, 20), UD2(0.5, 0, 0.5, 0), WHITE, 1, V2(0.5, 0.5))
-  AIM.block.Name = "WtGunBlocked"
-  AIM.block.Visible = false
-  for _, r in ipairs({ 45, -45 }) do
-    local b = frame(AIM.block, UD2(0, 18, 0, 2), UD2(0.5, 0, 0.5, 0), PEN_NO, 0, V2(0.5, 0.5))
-    b.Rotation = r
-  end
+  AIM.want, AIM.wantScale, AIM.wantS = smallRing("WtGunWant", 0.6, 1)   -- 半透明：炮转到位以后
+  AIM.gun, AIM.gunScale, AIM.gunS = smallRing("WtGunMark", 0.03, 2)   -- 不透明：这一刻
   -- 装填弧（用户 11-25「坦克开炮后外面那个大环装弹是顺时针从红色变成绿色」）：从正上方顺时针走满，颜色跟着进度从红经琥珀变绿，
-  --   装好那一下整圈绿亮一下再收。用户 11-29「那个打完炮显示装弹的绿色环能不能和鼠标环合并」：原来是圈外另一道大环（54 像素），
-  --   现在就画在鼠标那个圈上（同一道线：装填时白圈压暗，进度弧盖在上面走）
-  AIM.rel = progRing(AIM.root, 32, 2, PEN_NO)
-  AIM.relT = label(AIM.root, "", UD2(0, 50, 0, 14), UD2(0.5, -36, 0.5, 0), 14, AMBER, BOLD, V2(1, 0.5), RIGHT)
-  AIM.rng = label(AIM.root, "", UD2(0, 70, 0, 14), UD2(0.5, 36, 0.5, 0), 14, WHITE, BOLD, V2(0, 0.5), LEFT)
+  --   装好那一下整圈绿亮一下再收。用户 11-29「那个打完炮显示装弹的绿色环能不能和鼠标环合并」：就画在大圈上
+  --   （同一道线：装填时白圈压暗，进度弧盖在上面走）
+  AIM.rel = progRing(AIM.root, 48, 2, PEN_NO)
+  AIM.relT = label(AIM.root, "", UD2(0, 50, 0, 14), UD2(0.5, -34, 0.5, 0), 14, AMBER, BOLD, V2(1, 0.5), RIGHT)
+  AIM.rng = label(AIM.root, "", UD2(0, 70, 0, 14), UD2(0.5, 34, 0.5, 0), 14, WHITE, BOLD, V2(0, 0.5), LEFT)
   local function relColor(k)   -- 装填进度 → 红 → 琥珀 → 绿
     k = math.clamp(k or 0, 0, 1)
     if k < 0.5 then return PEN_NO:Lerp(AMBER, k / 0.5) end
@@ -150182,6 +150379,9 @@ function WtTank.init(G)
     if pen >= eff * 1.12 and rp < 0.15 then return PEN_OK end
     return PEN_MAYBE
   end
+  -- 12-06：准星不再按它变色（战雷的穿深指示只有街机模式有，历史模式没有）。算法留着：测试照样拿它和服务器对「打在同一块板上」，
+  --   以后做街机模式再接回准星
+  G.wtPenColor = penColor
 
   ---------------------------------------------------------------- 底部正中：弹药栏
   -- 用户 11-27 晚：「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」（嫌上一版的单色剪影还是卡通）——
@@ -151321,7 +151521,8 @@ function WtTank.init(G)
     barScale.Scale = s
     BAR.Position = UD2(0, cx, 1, -16 * s)
   end
-  -- I：{ p 炮指的点、o 炮口、relK / ready / left 装填、wid / w 选中的武器、am 弹种 }；没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图
+  -- I：{ p 炮这一刻打到的点、q 炮转到位以后会指着的点、o 炮口、relK / ready / left 装填、wid / w 选中的武器、am 弹种 }；
+  --   没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图
   function G.wtTankStep(st, I)
     shownT = os.clock()
     usedSt = st
@@ -151331,22 +151532,23 @@ function WtTank.init(G)
     if I and I.p then
       -- 大圈：鼠标 / 镜头瞄的那点（第三人称鼠标锁在屏幕正中，镜头的瞄准射线就从这里出去）
       local vp = cam.ViewportSize
+      local ks = math.clamp(vp.Y / 1080, 0.75, 1.5)
       AIM.root.Visible = true
       AIM.root.Position = UD2(0, vp.X / 2, 0, vp.Y / 2)
-      -- 小圈：炮这一刻开火真打到的地方
+      -- 不透明小圈：炮这一刻开火真打到的地方
       local sp, on = cam:WorldToViewportPoint(I.p)
       AIM.gun.Visible = on
       AIM.gun.Position = UD2(0, sp.X, 0, sp.Y)
-      local col = WHITE
-      AIM.block.Visible = on and I.blocked == true
-      if I.blocked then
-        col = PEN_NO   -- 炮口被挡：不算穿深，圈红
-      elseif on and I.w then
-        local ok, c = pcall(penColor, st, I)
-        if ok and c then col = c end
+      AIM.gunScale.Scale = ks
+      -- 半透明小圈：炮转到位以后会指着的地方；和不透明小圈叠在一起（炮已经到位）时不用画
+      local apart = false
+      if I.q then
+        local sq, onq = cam:WorldToViewportPoint(I.q)
+        apart = onq and (not on or math.abs(sq.X - sp.X) + math.abs(sq.Y - sp.Y) > 1.5)
+        if apart then AIM.want.Position = UD2(0, sq.X, 0, sq.Y) end
       end
-      AIM.crossH.BackgroundColor3, AIM.crossV.BackgroundColor3 = col, col
-      AIM.cross.Visible = not (on and I.blocked == true)   -- 炮口被挡：十字换成红叉
+      AIM.want.Visible = apart
+      AIM.wantScale.Scale = ks
       -- 装填：弧走着（琥珀），装好那一下圈涨一下
       local ready = I.ready ~= false
       if ready and not wasReady then
@@ -151361,7 +151563,7 @@ function WtTank.init(G)
       AIM.relT.TextColor3 = relColor(I.relK)
       AIM.relT.Text = ready and "" or string.format("%.1f", I.left or 0)
       local pop = math.clamp(1 - (t - readyT) / 0.25, 0, 1)
-      AIM.scale.Scale = 1 + 0.18 * pop
+      AIM.scale.Scale = ks * (1 + 0.18 * pop)
       -- 测距（用户 11-25「全部都做」⑤）：按 R 才有（只有历史模式）——有激光测距的马上准，
       --   没有的（豹 1、M60A1、BMP-1）车长估两秒、报个整 50 米的数（≈）；10 秒后作废
       do   -- 只有历史（11-27）：按 R 才测距
@@ -151372,7 +151574,7 @@ function WtTank.init(G)
         else AIM.rng.Text = "" end   -- 没测距：什么都不写（12-04 用户「文字太尴尬了」：原来一直挂着「R 测距」）
       end
     else
-      AIM.root.Visible, AIM.gun.Visible = false, false
+      AIM.root.Visible, AIM.gun.Visible, AIM.want.Visible = false, false, false
     end
     local ok, err = pcall(stepBar, st, I)
     if not ok and G.showError then G.showError("战雷弹药栏：" .. tostring(err)) end
