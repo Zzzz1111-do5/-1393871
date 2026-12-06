@@ -30,11 +30,13 @@ function Settings.init(G)
   ---------------------------------------------------------------- 设置项和默认值
   -- airAim 固定翼操纵（mouse 战雷鼠标瞄准 / kb 纯键盘）、camRoll 纯键盘时镜头跟着机身滚转几成（0 地平线水平）
   --   用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘（设置里、飞行中按 M 照样能换成鼠标瞄准）
+  --   12-06 用户「直升机和战机都改成圆环跟着准心 然后右键摁住屏幕推动视角」：默认改回战雷鼠标瞄准（鼠标转视角 = 准心，飞机追着准星圈飞；
+  --   按住右键拖动是自由视角），老存档里的 kb 不认（RESET.airAim = 4）；照样能在设置里、按 M 换回纯键盘
   -- pv 设置的版本：老存档（没有 pv）里的 airAim 是当时的默认（鼠标瞄准），读的时候不认，换成现在的默认；存一次就带上 pv
   -- sand：交战区沙色（见下面 sandTone）。12-02 默认 −20（用户第二次说「沙漠地图交战区发白」）：Roblox 体素地形的沙子贴图比零件的亮，
   --   同一个色值写到地形上要亮一截，交战区正好是体素那一块；默认把本机体素的沙色压深、压黄一档（外面的零件 / 网格不动），还不对在设置里拖
   local DEF = { sens = 1, aim = 1, invY = false, fov = 70, fovAir = 70, shake = true, vol = 1, voice = true, ui = 1, gamma = 0, lang = "",
-    airAim = "kb", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 3, gfx = "auto", view = "far", sand = -20,
+    airAim = "mouse", camRoll = 0, autoGear = true, sensAir = 1, sensVeh = 1, pv = 4, gfx = "auto", view = "far", sand = -20,
     -- 直升机按键（用户 11-30「h 键改成悬停……设置里要能调这些」，照战雷的按键设置那页）：存的是 Enum.KeyCode 的名字，Fly.lua 读 G.heliKeys
     hkHover = "H", hkUp = "LeftShift", hkDown = "Z", hkRollL = "A", hkRollR = "D", hkFwd = "W", hkBack = "S",
     hkYawL = "Q", hkYawR = "E", hkColUp = "W", hkColDown = "S",
@@ -218,7 +220,7 @@ function Settings.init(G)
     local spv = (type(t.pv) == "number") and t.pv or 1
     local old = spv < DEF.pv
     -- 存档的设置版本低于这个数：这一项不读、用现在的默认（airAim：11-28 默认改纯键盘；sand：12-02 交战区沙色默认调深——老存档里的 0 是当时的默认）
-    local RESET = { airAim = 2, sand = 3 }
+    local RESET = { airAim = 4, sand = 3 }   -- airAim 4：12-06 默认改回战雷鼠标瞄准
     for k, v in pairs(DEF) do
       local skip = (k == "pv" and old) or (RESET[k] ~= nil and spv < RESET[k])
       if type(t[k]) == type(v) and not skip then P[k] = t[k] end

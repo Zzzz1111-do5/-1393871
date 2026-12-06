@@ -810,10 +810,11 @@ function WtFlight.init(G)
       else
         for _, f in ipairs(HG.arr) do f.Visible = false end
       end
-      -- 鼠标环（钉在画面正中；手机上没有鼠标：不画）
+      -- 鼠标环（钉在画面正中；手机上没有鼠标：不画）。12-06：按住右键 / C 自由看时画在停住的准心方向上（Fly.lua info.maim）
       local aimD = math.floor(38 * ks + 0.5)
       HG.aim.Size = UDim2.fromOffset(aimD, aimD)
       HG.aim.Visible = info.maim ~= nil
+      if info.maim and HG.aim.Position ~= info.maim then HG.aim.Position = info.maim end
       -- 机炮准星：画在弹着点上（Fly.lua 的 info.gun）
       local g = info.gun
       -- 12-06（用户「火箭弹ui太复杂」）：选着火箭弹时机炮准星收起来——画面中间只剩火箭准星（工字）、鼠标环、W 形符号，

@@ -42,6 +42,11 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-06 B 第六十一包（飞机鼠标操纵）：只换脚本
+    · 战斗机默认改成战雷式鼠标瞄准：鼠标转视角，飞机追着准星圈飞（设置里「固定翼操纵」、飞行中按 K 能换回纯键盘）
+    · 直升机、战斗机都是按住右键拖动转视角（自由看），松开回到准心
+    · 直升机自由看时机头、机炮、准心都停在原来的方向；机炮照旧跟着准心打
+
   12-06 B 第六十包（导弹命中每一发都显示、激光跟着准心、火箭弹界面）：只换脚本
     · 直升机的对地导弹打车改成碰炸：每一发都按穿深判、都有命中提示和 X 光（原来离车四五米就炸，第二发以后不显示）
     · 激光制导：不开吊舱、不按 Y 锁车时，照射点跟着准心走，挪准心导弹跟着拐

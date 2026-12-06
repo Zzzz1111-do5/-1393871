@@ -1837,7 +1837,7 @@ function Fly.init(G)
   --   不要影响我的视角位置 驾驶飞机时我也要有自由准心」——纯键盘时镜头钉在机身上、准心就是机头。默认改回战雷鼠标瞄准（准星自由、镜头跟着鼠标、
   --   地平线水平），设置「固定翼操纵」里能换纯键盘（存档），飞行中按 M 也能换（一并存进设置）
   -- 11-28 用户「默认飞机不要准心控制吧 就键盘控制」：默认又是纯键盘（Settings.lua 的默认值；设置还没读到时也按纯键盘）
-  local mouseAim = G.airMouseAim == true
+  local mouseAim = G.airMouseAim ~= false   -- 12-06 起默认战雷鼠标瞄准（设置还没读到时也按它）
   G.flyMouseAim = function(v, fromPrefs)
     if v ~= nil then
       mouseAim = v == true
@@ -1919,8 +1919,12 @@ function Fly.init(G)
   -- 瞄准 / 挑目标的方向：固定翼是鼠标瞄准方向（手机上是机头），直升机是镜头（鼠标瞄机头炮塔）
   local function aimDirNow()
     if st.d.kind == "jet" then return (G.mobile or not st.uav) and st.cf.LookVector or autoDir() end   -- 有人开的固定翼：机头（WASD 飞，没有准心）
+    -- 12-06（用户「右键摁住屏幕推动视角」「直升机机炮跟着准心」）：直升机自由看（按住右键 / C）时准心停在按下那一刻——
+    --   机头、炮塔、瞄准点都不跟着镜头转（原来机头停住了，炮塔还跟着镜头中心转）
+    if st.freeLook then return (CFrame.Angles(0, st.freeLook[1], 0) * CFrame.Angles(st.freeLook[2], 0, 0)).LookVector end
     return cam.CFrame.LookVector
   end
+  G.flyAimDir = function() return st and aimDirNow() end   -- 测试用
   -- 光电吊舱看着的方向（世界方向，鼠标转）；瞄准、挑目标用的方向：开着光电就是吊舱，不然是鼠标瞄准方向
   local function eoDir() return (CFrame.Angles(0, st.eoYaw or 0, 0) * CFrame.Angles(st.eoPitch or 0, 0, 0)).LookVector end
   local function lookDir() return st.eo and eoDir() or aimDirNow() end
@@ -3518,6 +3522,8 @@ function Fly.init(G)
       st.aimYaw, st.aimPitch = math.atan2(-lk.X, -lk.Z), math.asin(clamp(lk.Y, -1, 1))
     elseif io.UserInputType == Enum.UserInputType.MouseButton2 and st.d.kind == "jet" and not st.uav and not st.eo and not st.bsight then
       flStart("rmb")   -- 自由视角：按住右键拖动
+    elseif io.UserInputType == Enum.UserInputType.MouseButton2 and st.d.kind == "heli" and not st.uav and not st.eo then
+      st.rmbLook = true   -- 12-06（用户「右键摁住屏幕推动视角」）：直升机按住右键自由看（同按住 C：机头、炮塔停在按下那一刻的准心上，松开回去）
     elseif k == Enum.KeyCode.C and st.d.kind == "jet" and st.pilot then
       if mouseAim and not st.ground then flStart("c") else st.fl, st.kbLook = nil, nil end   -- 战雷鼠标瞄准：按住 C 也是自由视角；纯键盘、地上：C 镜头回到身后
     elseif k == Enum.KeyCode.X then   -- 热诱弹：按住连续放（用户），每帧里按节拍发（stepFly）
@@ -3603,6 +3609,7 @@ function Fly.init(G)
       end
     end
     if st and io.UserInputType == Enum.UserInputType.MouseButton1 then st.firing = false end
+    if st and io.UserInputType == Enum.UserInputType.MouseButton2 then st.rmbLook = nil end
     if st and io.KeyCode == Enum.KeyCode.F then st.missile = false end
     if st and io.KeyCode == Enum.KeyCode.X then st.flareHold = false end
     if st and ((io.UserInputType == Enum.UserInputType.MouseButton2 and st.fl and st.fl.by == "rmb") or (io.KeyCode == Enum.KeyCode.C and st.fl and st.fl.by == "c")) then flStop() end
@@ -4212,7 +4219,8 @@ function Fly.init(G)
       if d.kind == "heli" then
         if (G.mobile or not st.pilot) and st.yawSeen then st.camYaw += angDiff(st.yawSeen, st.yaw) end
         -- 按住 C 自由看（原来按住 Alt，用户 11-29「不要用到alt建」）：机头停在按下时的准心上；松开回到原来的准心
-        local alt = st.pilot and not G.mobile and key(Enum.KeyCode.C)
+        --   12-06：按住右键也是（「右键摁住屏幕推动视角」，同固定翼）
+        local alt = st.pilot and not G.mobile and (key(Enum.KeyCode.C) or st.rmbLook == true) and not st.eo
         if alt and not st.freeLook then
           st.freeLook = { st.camYaw, st.camPitch }
           st.noseYaw, st.nosePitch = st.camYaw, st.camPitch   -- 机头的方位、俯仰都停在按下那一刻
@@ -5059,6 +5067,10 @@ function Fly.init(G)
         end
       else
         aimRing.Position, aimRing.Visible = UDim2.fromScale(0.5, 0.5), d.kind == "heli"
+        if d.kind == "heli" and st.freeLook then   -- 自由看：准心圈画在停住的那个方向上（不在画面正中）
+          local fp, fon = project(cam.CFrame.Position + aimDirNow() * 400)
+          aimRing.Position, aimRing.Visible = fp, fon
+        end
       end
       -- 警告
       local warn = nil
@@ -5316,7 +5328,13 @@ function Fly.init(G)
       -- 直升机：鼠标环（镜头中间 = 鼠标想打的地方）+ 机头炮塔真朝着的那一点（炮塔随动追过去，追上了两个圈叠在一起）
       info.gunAt, info.gun = nil, nil
       if st.pilot and d.kind == "heli" and not st.eo then
-        if not G.mobile then info.maim = UDim2.fromScale(0.5, 0.5) end
+        if not G.mobile then
+          info.maim = UDim2.fromScale(0.5, 0.5)
+          if st.freeLook then   -- 自由看（按住右键 / C）：鼠标环画在停住的准心方向上，跟着画面挪开
+            local fp, fon = project(cam.CFrame.Position + aimDirNow() * 400)
+            info.maim = fon and fp or nil
+          end
+        end
         -- 机炮的弹着点（上面火控那段算的 st.gunFc）：平显在那里画机炮准星、写多远；炮塔转到头 / 还没转到位 / 超出有效射程各有样子（WtFlight）
         info.rkt = nil
         local rf = st.rktFc

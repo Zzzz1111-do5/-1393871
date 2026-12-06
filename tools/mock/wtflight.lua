@@ -48,6 +48,8 @@ R.run(0.2)
 local st = C.fly
 check(st ~= nil and st.pilot, "坐进了歼-20")
 if not st then T.summary() return end
+-- 12-06 起固定翼默认战雷鼠标瞄准：这个测试看的是界面，下面会直接把机头摆向靶机——鼠标瞄准时教官会把机头拉回准星圈。照原来的纯键盘跑
+if C.flyMouseAim then C.flyMouseAim(false) end
 st.ground = false
 st.spd = st.d.vMil * 0.8
 st.vel = st.cf.LookVector * st.spd

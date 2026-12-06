@@ -27,6 +27,8 @@ G.pushOne(P)
 R.run(1)
 local C = T.C
 local CFr = R.CFrame
+-- 12-06 起固定翼默认战雷鼠标瞄准：这里每帧把机身摆成固定姿态量准星——鼠标瞄准时教官会把机头拉回准星圈，照原来的纯键盘跑
+if C.flyMouseAim then C.flyMouseAim(false) end
 T.actAs(me, "deploy", "rifle", "base")
 R.run(2)
 T.runUntil(function() return G.round.phase == "battle" end, 120)

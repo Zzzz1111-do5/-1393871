@@ -43,17 +43,18 @@ check(C.invertY == true, "反转 Y 生效")
 local js = me:GetAttribute("Prefs")
 check(type(js) == "string" and js:find("invY") ~= nil and js:find("true") ~= nil, "服务器存下了设置：" .. tostring(js))
 check(P.data and P.data.prefs and P.data.prefs.invY == true, "存在存档里")
--- 用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘；老存档（没有 pv）里的「鼠标瞄准」是当时的默认值，换成键盘；新存档照存的
-check(C.airMouseAim == false, "固定翼默认纯键盘操纵（不是准心控制）")
-me:SetAttribute("Prefs", '{"airAim":"mouse","sens":1}')
+-- 用户 11-28「默认飞机不要准心控制吧 就键盘控制」：默认纯键盘；12-06「直升机和战机都改成圆环跟着准心 然后右键摁住屏幕推动视角」：
+--   默认改回战雷鼠标瞄准——设置版本 4 以前的存档里的 airAim（当时的默认纯键盘）不认，换成鼠标瞄准；新存档照存的
+check(C.airMouseAim == true, "固定翼默认战雷鼠标瞄准（12-06）")
+me:SetAttribute("Prefs", '{"airAim":"kb","pv":3,"sens":1}')
 R.run(0.5)
-check(C.airMouseAim == false, "老存档里的「鼠标瞄准」（当时的默认值）换成纯键盘")
+check(C.airMouseAim == true, "老存档里的「纯键盘」（当时的默认值）换成鼠标瞄准")
 R.run(1.5)   -- 换了新默认会马上存一次（带上 pv）：等它发完、服务器写回来
-check(P.data and P.data.prefs and P.data.prefs.pv == 3 and P.data.prefs.airAim == "kb", "换成新默认以后存了一次（带上设置版本 pv）")
-me:SetAttribute("Prefs", '{"airAim":"mouse","pv":2}')
+check(P.data and P.data.prefs and P.data.prefs.pv == 4 and P.data.prefs.airAim == "mouse", "换成新默认以后存了一次（带上设置版本 pv）")
+me:SetAttribute("Prefs", '{"airAim":"kb","pv":4}')
 R.run(0.5)
-check(C.airMouseAim == true, "新存档里自己选的鼠标瞄准照旧")
-C.setPref("airAim", "kb")
+check(C.airMouseAim == false, "新存档里自己选的纯键盘照旧")
+C.setPref("airAim", "mouse")
 R.run(1)
 -- 12-02（用户第二次说「沙漠地图交战区发白」）：交战区沙色默认 −20——本机体素的沙色压深、压黄；老存档（设置版本 2 以前）里的 0 是当时的默认，换成新的；
 --   新存档里自己调回 0 的照旧
