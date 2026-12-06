@@ -3915,7 +3915,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 16:07 6044b3e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 16:43 13dedf5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -13742,9 +13742,9 @@ add("air.bombN1", "投弹：单投", "Bomb series: 1")
 add("air.bombN2", "投弹：双投", "Bomb series: 2")
 add("air.bombN0", "投弹：齐投", "Bomb series: all")
 add("air.poiSet", "目标点已设定", "Target point set")
-add("air.poiOff", "目标点取消了", "Target point cleared")
+add("air.poiOff", "目标点已取消", "Target point cleared")
 add("air.bsTitle", "轰炸瞄准镜", "BOMBSIGHT")
-add("air.bsHint", "F7 退出 · F 投弹 · Shift+B 投弹数量 · 中键 目标点 · Z 变焦", "F7 exit · F drop · Shift+B series · MMB target point · Z zoom")
+add("air.bsHint", "[F7] 退出   [F] 投弹   [Shift+B] 数量   [中键] 目标点   [Z] 变焦", "[F7] Exit   [F] Release   [Shift+B] Count   [MMB] Target point   [Z] Zoom")
 add("air.bsAlt", "高度  {1} 米", "ALT  {1} m")
 add("air.bsSpd", "地速  {1} 千米/时", "GS  {1} km/h")
 add("air.bsFall", "落下  {1} 秒", "FALL  {1} s")
@@ -13752,9 +13752,9 @@ add("air.bsMode1", "单投", "SINGLE")
 add("air.bsMode2", "双投", "PAIR")
 add("air.bsMode0", "齐投", "SALVO")
 add("air.ccrpT", "{1} 秒后投弹", "release in {1} s")
-add("air.ccrpPassed", "飞过了 · 掉头再来", "passed · come around")
+add("air.ccrpPassed", "已飞过目标", "Target passed")
 add("air.ccrpRel", "投弹", "BOMBS AWAY")
-add("air.ccrpNoBomb", "没有炸弹了", "no bombs left")
+add("air.ccrpNoBomb", "无炸弹", "No bombs")
 add("air.radarTrack", "被雷达照射", "RADAR TRACKING")
 add("air.radarLock", "被雷达锁定", "Radar lock")
 add("air.radarNotch", "置零", "NOTCH")
@@ -13765,14 +13765,14 @@ add("air.radarLostNotch", "雷达丢失锁定", "Radar lock lost")
 add("eco.coins", "金币 {1}", "{1} coins")
 add("eco.round", "这一局 +{1} 金币", "+{1} coins this round")
 add("eco.pve", "关卡奖励 +{1} 金币", "Level reward +{1} coins")
-add("eco.notLoaded", "存档还没读好，稍等一下", "Your profile is still loading")
+add("eco.notLoaded", "存档读取中", "Loading profile")
 add("eco.poor", "金币不够，还差 {1}", "Not enough coins ({1} short)")
 -- 存档（Store.lua，用户 11-26「账号的载具解锁要能保留」）
 add("save.off", "存档服务不可用：本局进度无法保存", "Save service unavailable: progress will not be saved")
 add("save.fail", "存档失败，稍后自动重试", "Save failed; retrying shortly")
 -- 科技树（Tech.lua / TechTree.lua，用户 11-25）
 add("tree.done", "研究完成：{1}", "Research complete: {1}")
-add("tree.bought", "买下了 {1}（{2} 金币）", "Purchased {1} ({2} coins)")
+add("tree.bought", "已购买 {1}", "Purchased {1}")
 add("tree.loadSaved", "{1}：挂载已保存", "{1}: loadout saved")
 add("redeem.ok", "兑换成功：解锁了 {1} 辆载具", "Code redeemed: {1} vehicles unlocked")
 add("redeem.none", "这个兑换码的载具都已经解锁了", "Everything from this code is already unlocked")
@@ -13781,19 +13781,19 @@ add("mcam.followHint", "L  跟踪导弹", "L  Follow missile")
 add("tree.airMax", "出击阵容最多 {1} 个飞行单位", "Lineup allows up to {1} aircraft")
 add("tree.rp", "这一局挣了 {1} 研究点", "Earned {1} research points")
 add("tree.needRes", "先研究完才能买", "Research it first")
-add("tree.notOwned", "还没买下这一辆", "You don't own this vehicle")
+add("tree.notOwned", "未购买", "Not owned")
 add("tree.notInLineup", "这一辆不在出击阵容里", "Not in your lineup")
 add("tree.useHangar", "从机库的出击阵容里挑一辆车出击", "Deploy a vehicle from your hangar lineup")
 add("tree.walkIn", "车摆好了，走过去按 E 上车", "Vehicle ready — walk over and press E")
-add("tree.cant.done", "已经研究完了", "Already researched")
+add("tree.cant.done", "已研究", "Researched")
 add("tree.cant.prev", "先研究完上一辆", "Research the previous vehicle first")
 add("tree.cant.rank", "上一级研究完的还不够", "Research more vehicles of the previous rank first")
-add("eco.boughtVeh", "解锁了 {1}（-{2} 金币）", "Unlocked {1} (-{2} coins)")
-add("eco.boughtAtt", "解锁了 {1}（-{2} 金币）", "Unlocked {1} (-{2} coins)")
+add("eco.boughtVeh", "已解锁 {1}", "Unlocked {1}")
+add("eco.boughtAtt", "已解锁 {1}", "Unlocked {1}")
 add("eco.lockVeh", "{1} 金币解锁", "{1} coins to unlock")
 add("eco.confirm", "再点一次：用 {1} 金币解锁 {2}", "Click again to unlock {2} for {1} coins")
-add("eco.needVeh", "未解锁（{1} 金币）", "Locked ({1} coins)")
-add("eco.attLock", "Lv.{1} 解锁 · 或 {2} 金币", "Lv.{1} or {2} coins")
+add("eco.needVeh", "{1} 金币解锁", "Unlock for {1} coins")
+add("eco.attLock", "Lv.{1} 解锁 / {2} 金币", "Lv.{1} or {2} coins")
 -- 小队（Squads.lua 服务器 / 客户端）
 add("spawn.squad", "小队：{1}", "Squad: {1}")
 add("squad.title", "{1} 小队", "SQUAD {1}")
@@ -14033,8 +14033,8 @@ add("ui.deaths", "阵亡", "Deaths")
 add("ui.score", "得分", "Score")
 add("ui.captures", "占领", "Caps")
 add("ui.bot", "（AI）", "(AI)")
-add("ui.win.atk", "进攻方胜利：5 个据点全部拿下", "ATTACKERS WIN: all 5 points captured")
-add("ui.win.def", "防守方胜利：守住了据点", "DEFENDERS WIN: held the line")
+add("ui.win.atk", "进攻方胜利", "Attackers win")
+add("ui.win.def", "防守方胜利", "Defenders win")
 add("ui.youWon", "你们赢了", "Victory")
 add("ui.youLost", "你们输了", "Defeat")
 add("ui.nextRound", "{1} 秒后开下一局", "Next round in {1}s")   -- 开新一局不打乱分队（各自留在选的阵营）
@@ -14062,7 +14062,7 @@ add("tree.snowBusy", "试驾场地准备中", "Test range is being prepared")
 add("tree.rangeMatch", "本次在训练场试驾", "Test drive on the training range")
 add("tree.testMatch", "战斗即将开始：试驾结束", "Battle is starting: test drive over")
 add("tree.testOnSnow", "试驾：{1}", "Test drive: {1}")
-add("wt.extNone", "灭火器已用完", "No extinguisher charges left")
+add("wt.extNone", "灭火器已用完", "No extinguishers")
 add("wt.artyNeed", "未研究「炮火支援」", "Artillery Support not researched")
 add("ui.youKilled", "击毙 {1}", "Killed {1}")
 add("ui.killedBy", "你被 {1} 击毙", "Killed by {1}")
@@ -14185,8 +14185,8 @@ add("place.here.range", "训练场服务器 · 阿哈加尔", "Test range server
 add("map.goto", "前往", "Go to")
 add("map.gotoNote", "点击前往该地图", "Click to travel to this map")
 -- 开战倒计时（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：WtBattle.lua）
-add("wtm.prepTitle", "准备阶段 · 原地待命", "PREPARATION · HOLD POSITION")
-add("wtm.prepIn", "战斗将在 {1} 秒后开始", "BATTLE STARTS IN {1}")
+add("wtm.prepTitle", "准备阶段", "PREPARATION")
+add("wtm.prepIn", "战斗即将开始  {1}", "BATTLE STARTS IN {1}")
 -- 换图（用户 11-28 晚「然后目前没法切地图」：Places.lua G.switchMap、WtMatch.lua matchJoin）
 add("map.switch", "换到这张", "SWITCH")
 add("map.switchNew", "正在前往「{1}」……", "Travelling to {1}…")
@@ -14210,7 +14210,7 @@ add("gs.estR", "≈{1} 米", "≈{1} m")
 add("gs.hdg", "方位 {1}°", "Bearing {1}°")
 add("gs.binoR", "R 估距", "R range")
 add("gs.bino", "望远镜", "BINO")
-add("gs.binoHint", "车长望远镜 · 滚轮 缩放 · R 估距 · G 侦察 · C 收起 · Shift / 右键 进炮长瞄准镜", "Binoculars · Wheel zoom · R range · G spot · C close · Shift / RMB gunner sight")
+add("gs.binoHint", "车长望远镜", "Commander's binoculars")
 add("drv.optic", "光电", "OPT")
 add("drv.smoke", "烟幕", "SMK")
 add("drv.xray", "透视", "X-RAY")   -- 手机上按住透视自己的车（电脑上按住 X）
@@ -14323,7 +14323,7 @@ add("hangar.symOn", "左右对称：开", "Symmetric: ON")
 add("hangar.symOff", "左右对称：关", "Symmetric: OFF")
 add("hangar.back", "返回", "BACK")
 add("hangar.save", "保存", "SAVE")
-add("hangar.modified", "（已改）", " (modified)")
+add("hangar.modified", "已改装", "Modified")
 add("preset.sdb", "小直径炸弹", "Small Diameter Bombs")
 add("wcat.gun", "航炮", "Cannon")
 add("wcat.aam", "空空导弹", "Air-to-Air Missile")
@@ -14346,7 +14346,7 @@ add("air.flares", "热诱弹 {1}", "Flares {1}")
 add("air.gearState.down", "起落架 放下", "Gear down")
 add("air.gearState.up", "起落架 收起", "Gear up")
 add("air.noWeapon", "没有武器", "Unarmed")
-add("air.passenger", "（乘客）", "(passenger)")
+add("air.passenger", "乘客", "Passenger")
 add("air.ab", "加力", "AFTERBURNER")
 add("air.missile", "导弹来袭", "MISSILE")
 add("air.oob", "返回作战区域", "RETURN TO BATTLE AREA")
@@ -14356,12 +14356,12 @@ add("ui.oobOk", "已回到战场区域", "Back in the battle area")
 add("ui.oobBig", "返回战场！", "RETURN TO THE BATTLEFIELD!")   -- 地面车开出交战区（OobWarn.lua：大红字，下面读 30 秒，最后 10 秒闪；12-06 照战雷）
 add("air.stall", "失速", "STALL")
 add("air.pullup", "拉起", "PULL UP")
-add("air.tooFast", "太快 · 收油门再落", "TOO FAST · CUT THROTTLE")
+add("air.tooFast", "速度过快", "Too fast")
 add("air.apc", "自动油门", "A/THR")
 add("air.restWait", "{1} 秒后开始补给", "Rearming starts in {1} s")
-add("air.restRoll", "己方机场 · 停稳后补给", "Friendly airfield · stop to rearm")
+add("air.restRoll", "停稳后补给", "Stop to rearm")
 add("air.restFix", "补给中 {1}%", "Rearming {1}%")
-add("air.restDone", "补给、维修完毕 · 可以起飞", "Resupplied and repaired · ready for takeoff")
+add("air.restDone", "补给完毕", "Rearmed")
 add("air.restNo", "此处无法补给", "Cannot rearm here")
 add("air.locking", "锁定中 {1}%", "LOCKING {1}%")
 add("air.locked", "已锁定", "LOCKED")
@@ -14384,8 +14384,8 @@ add("eo.tv", "CCD", "CCD")   -- 吊舱页面左上的模式字（跟真的瞄准
 add("eo.whot", "WHOT", "WHOT")
 add("eo.bhot", "BHOT", "BHOT")
 add("eo.sayHold", "保持照射直至命中", "Keep lasing until impact")
-add("eo.sayPoint", "点跟踪 · 左键 投放 · Y 解除", "Point track · click release · Y unlock")
-add("eo.sayArea", "区域跟踪 · Y 锁定目标", "Area track · Y lock target")
+add("eo.sayPoint", "点跟踪", "Point track")
+add("eo.sayArea", "区域跟踪", "Area track")
 add("eo.saySearch", "移动鼠标找目标，滚轮放大。", "Slew to search. Wheel to zoom.")
 add("eo.sayMask", "视线受阻", "Line of sight blocked")
 add("eo.w.gimbal", "GIMBAL", "GIMBAL")   -- 吊舱瞄准的警告（照真的吊舱用英文缩写）：转不过去 / 被挡住 / 太远
@@ -14429,7 +14429,7 @@ add("aw.tk230", "230 加仑外挂油箱", "230 gal external tank")
 add("wcat.tank", "副油箱", "Drop Tank")
 add("hangar.fuel", "内油", "INTERNAL FUEL")
 add("hangar.endur", "巡航约 {1} 分钟", "About {1} min cruise")
-add("hangar.endurTank", "（副油箱 +{1} 分钟）", "(tanks +{1} min)")
+add("hangar.endurTank", "副油箱 +{1} 分钟", "Drop tanks +{1} min")
 add("hangar.weight", "重量 {1}", "Weight {1}")
 add("hangar.tankFuel", "加油", "Fuel")
 add("hangar.tankDrag", "最大速度", "Top speed")
@@ -14479,11 +14479,11 @@ add("coach.sight", "瞄准镜", "Sight")
 add("coach.exit", "下车", "Get out")
 add("coach.throttle", "油门", "Throttle")
 add("coach.lcacBeach", "冲上沙滩自动放车", "Beach it to unload")
-add("coach.throttleUp", "推油门（推满加力）", "Throttle up (full = afterburner)")
+add("coach.throttleUp", "推油门", "Throttle up")
 add("coach.taxi", "滑行转向", "Taxi steer")
-add("coach.rotate", "按住 S 抬头离地（{1} km/h）", "Hold S to lift off at {1} km/h")
+add("coach.rotate", "抬头离地 {1} km/h", "Rotate at {1} km/h")
 add("coach.pitch", "低头 / 抬头", "Nose down / up")   -- W 低头、S 抬头（用户 11-21：飞机 WASD 飞）
-add("coach.aimSteer", "方向（准心）", "Steer (aim)")
+add("coach.aimSteer", "方向", "Direction")
 add("coach.speed", "加速 / 减速", "Speed up / down")
 add("coach.reverse", "倒退", "Back up")
 add("coach.roll", "滚转", "Roll")
@@ -14518,7 +14518,7 @@ add("coach.lockY", "锁定大圈里的车", "Lock the vehicle inside the big cir
 add("coach.bank", "左右滚转", "Roll")
 add("coach.rockets", "火箭 / 导弹", "Rockets / missiles")
 add("coach.stowPad", "收起平板", "Close tablet")
-add("coach.telegraph", "车钟（一档一档加减速）", "Engine order")
+add("coach.telegraph", "车钟", "Telegraph")
 add("coach.rudder", "转舵", "Rudder")
 add("coach.asm", "反舰导弹", "Anti-ship missile")
 add("coach.leaveShip", "下船", "Leave ship")
@@ -14527,10 +14527,10 @@ add("coach.pointTarget", "指向落点", "Point at target")
 add("coach.zoom", "放大", "Zoom")
 add("coach.look", "看四周", "Look around")
 add("coach.bail", "离开飞机", "Leave the aircraft")
-add("coach.panel", "全部按键 · {1}", "ALL KEYS · {1}")
+add("coach.panel", "按键   {1}", "Controls   {1}")
 add("coach.panelClose", "F1 关上", "F1 to close")
 add("coach.commonTitle", "通用", "GENERAL")
-add("coach.common", "Tab 战况 · M 地图 · H 重新部署 · N 夜视 · V 视角 · F1 按键", "Tab scoreboard · M map · H redeploy · N night vision · V view · F1 controls")
+add("coach.common", "Tab 战况 · M 地图 · H 重新部署 · N 夜视 · V 视角 · F1 按键", "Tab scores · M map · H redeploy · N night vision · V view · F1 controls")
 add("coach.mode.inf", "步行", "On foot")
 add("coach.mode.veh", "开坦克 / 装甲车", "Tanks & APCs")
 add("coach.mode.lcac", "开气垫艇", "Hovercraft")
@@ -14572,7 +14572,7 @@ add("coach.card.arty.3", "右键放大看落点，空格离开", "RMB to zoom in
 add("coach.gearAuto", "起落架已自动收起", "Gear retracted")
 -- 地形没烘焙的提示（只在 Studio 里出：Client/Stream.lua；用户 12-01「然后就是游戏现在非常的卡」）
 add("sys.unbaked", "地形生成中，可能出现卡顿", "Terrain is being generated; performance may drop")
-add("sys.perfAuto", "帧率过低：已打开性能面板（` 键关闭）", "Low frame rate: performance panel opened (` to close)")
+add("sys.perfAuto", "帧率过低", "Low frame rate")
 -- 导弹视角小窗（MslCam.lua）
 add("mcam.title", "导弹视角 · {1}", "WEAPON CAM · {1}")
 add("mcam.hit", "命中", "HIT")
@@ -14597,8 +14597,7 @@ add("arole.aheli", "武装直升机", "Attack helicopter")
 add("arole.uheli", "通用直升机", "Utility helicopter")
 add("arole.theli", "运输直升机", "Transport helicopter")
 add("air.mouseGun", "左键 {1} ×{2}", "LMB {1} ×{2}")
-add("air.helpPass", "你坐在后面 · 鼠标 看四周 · 空格 下飞机（在天上就跳伞）",
-  "You're a passenger · Mouse look · Space jump out (parachute if airborne)")
+add("air.helpPass", "[鼠标] 看四周   [空格] 跳伞", "[Mouse] Look   [Space] Bail out")
 add("ui.smokeLeft", "烟幕弹 ×{1}", "Smoke ×{1}")
 add("ui.reloading", "装填中", "Reloading")
 add("ui.speed", "{1} 公里/时", "{1} km/h")
@@ -14679,7 +14678,7 @@ add("map.pick", "选这张", "SELECT")
 add("map.vote", "投这张", "VOTE")
 add("map.voted", "已投这张", "VOTED")
 add("map.votes", "{1} 票", "{1} VOTES")
-add("map.voteLeft", "投票中 · 还剩 {1} 秒 · {2} / {3} 人已投", "VOTING · {1}s LEFT · {2} / {3} VOTED")
+add("map.voteLeft", "地图投票  {1} 秒  {2}/{3}", "Map vote  {1}s  {2}/{3}")
 add("map.voteIdle", "首票后 {1} 秒开战", "Battle starts {1} s after the first vote")
 add("map.decided", "投票结束：打「{1}」", "VOTE OVER: {1}")
 add("map.join", "加入", "JOIN")
@@ -14862,11 +14861,11 @@ add("uav.relinkTouchAir", "点这里重新连接无人机（{1} · 自动盘旋 
 add("sight.whot", "热成像 · 白热", "THERMAL · WHT")
 add("sight.bhot", "热成像 · 黑热", "THERMAL · BHT")
 add("vw.gun125", "125 毫米炮", "125 mm gun")
-add("vw.gun125r", "125 毫米炮（2A46M-5）", "125 mm 2A46M-5")
-add("vw.gun100", "100 毫米炮（2A70）", "100 mm 2A70")
-add("vw.ac30aa", "30 毫米高炮（2A38M ×2）", "30 mm 2A38M ×2")
+add("vw.gun125r", "2A46M-5 125 毫米炮", "125 mm 2A46M-5")
+add("vw.gun100", "2A70 100 毫米炮", "100 mm 2A70")
+add("vw.ac30aa", "30 毫米高炮", "30 mm 2A38M ×2")
 add("vw.s57e6", "57E6 地空导弹", "57E6 SAM")
-add("vw.s9m31", "9M31 地空导弹（箭-1）", "9M31 SAM (Strela-1)")
+add("vw.s9m31", "9M31 地空导弹", "9M31 SAM (Strela-1)")
 add("vw.sfb10", "FB-10A 地空导弹", "FB-10A SAM")
 add("aw.sfb10", "FB-10A", "FB-10A")
 add("vw.ac25g", "25 毫米六管炮", "25 mm 6-barrel cannon")
@@ -14879,7 +14878,7 @@ add("vw.shq17", "红旗-17 地空导弹", "HQ-17 SAM")
 add("aw.shq17", "红旗-17", "HQ-17")
 add("vw.sfk1000", "FK-1000 地空导弹", "FK-1000 SAM")
 add("aw.sfk1000", "FK-1000", "FK-1000")
-add("vw.sadats", "ADATS 导弹（MIM-146）", "MIM-146 ADATS")
+add("vw.sadats", "MIM-146 ADATS 导弹", "MIM-146 ADATS")
 add("aw.sadats", "MIM-146 ADATS", "MIM-146 ADATS")
 add("vw.saim120", "AIM-120C 地空导弹", "AIM-120C (surface-launched)")
 add("aw.saim120", "AIM-120C", "AIM-120C")
@@ -14887,8 +14886,8 @@ add("vw.sqw2", "前卫-2 地空导弹", "QW-2 SAM")
 add("aw.sqw2", "前卫-2", "QW-2")
 add("vw.sfim92", "「毒刺」地空导弹", "FIM-92 Stinger")
 add("aw.sfim92", "「毒刺」", "FIM-92 Stinger")
-add("vw.ac25", "25 毫米机关炮（KBA）", "25 mm KBA autocannon")
-add("vw.kpvt", "14.5 毫米重机枪（KPVT）", "14.5 mm KPVT HMG")
+add("vw.ac25", "KBA 25 毫米机关炮", "25 mm KBA autocannon")
+add("vw.kpvt", "KPVT 14.5 毫米重机枪", "14.5 mm KPVT HMG")
 add("veh.samNeedLock", "需要雷达锁定", "Radar lock required")
 add("aa.munKill", "拦截成功", "Target intercepted")
 add("veh.atgmElev", "超出发射俯仰范围", "Outside launch elevation limits")
@@ -14908,34 +14907,34 @@ add("belt.b30apds", "30 毫米脱壳穿甲弹带（APDS ×4 / HEF-T）", "30 mm 
 add("aw.s57e6", "57E6 地空导弹", "57E6 SAM")
 add("vw.gun120", "120 毫米炮", "120 mm gun")
 add("vw.gun105", "105 毫米炮", "105 mm gun")
-add("vw.gun125u", "125 毫米炮（2A46M-1）", "125 mm 2A46M-1")
-add("vw.gun125b", "125 毫米炮（2A46-2）", "125 mm 2A46-2")
-add("vw.gun125a", "125 毫米炮（2A26M2）", "125 mm 2A26M2")
-add("vw.gun120l55", "120 毫米炮（Rh-120 L/55）", "120 mm Rh-120 L/55")
-add("vw.gun120l44", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
-add("vw.gun105l7", "105 毫米炮（L7A3）", "105 mm L7A3")
-add("vw.gun105a5", "105 毫米炮（L7A3）", "105 mm L7A3")
-add("vw.gun105m68", "105 毫米炮（M68E1）", "105 mm M68E1")
-add("vw.gun105m60", "105 毫米炮（M68）", "105 mm M68")
-add("vw.gun73", "73 毫米炮（2A28）", "73 mm 2A28 Grom")
-add("vw.gun85", "85 毫米炮（ZiS-S-53）", "85 mm ZiS-S-53")
-add("vw.gun100s", "100 毫米炮（D-10S）", "100 mm D-10S")
-add("vw.rh202", "20 毫米机关炮（Rh 202）", "20 mm Rh 202 autocannon")
+add("vw.gun125u", "2A46M-1 125 毫米炮", "125 mm 2A46M-1")
+add("vw.gun125b", "2A46-2 125 毫米炮", "125 mm 2A46-2")
+add("vw.gun125a", "2A26M2 125 毫米炮", "125 mm 2A26M2")
+add("vw.gun120l55", "Rh-120 L/55 120 毫米炮", "120 mm Rh-120 L/55")
+add("vw.gun120l44", "Rh-120 L/44 120 毫米炮", "120 mm Rh-120 L/44")
+add("vw.gun105l7", "L7A3 105 毫米炮", "105 mm L7A3")
+add("vw.gun105a5", "L7A3 105 毫米炮", "105 mm L7A3")
+add("vw.gun105m68", "M68E1 105 毫米炮", "105 mm M68E1")
+add("vw.gun105m60", "M68 105 毫米炮", "105 mm M68")
+add("vw.gun73", "2A28 73 毫米炮", "73 mm 2A28 Grom")
+add("vw.gun85", "ZiS-S-53 85 毫米炮", "85 mm ZiS-S-53")
+add("vw.gun100s", "D-10S 100 毫米炮", "100 mm D-10S")
+add("vw.rh202", "Rh 202 20 毫米机关炮", "20 mm Rh 202 autocannon")
 add("vw.milan", "「米兰」反坦克导弹", "MILAN ATGM")
-add("vw.gun152k70", "152 毫米炮 / 导弹发射器（XM150）", "152 mm XM150 gun-launcher")
-add("vw.gun100d", "100 毫米炮（59 式，仿 D-10T）", "100 mm Type 59 (D-10T)")   -- 原来武器栏显示成代码名 vw.gun100d（11-26 观瞄截图里看到的）
-add("vw.gun100d69", "100 毫米炮（69 式）", "100 mm Type 69")
-add("vw.gun152", "152 毫米炮 / 导弹发射器（M81）", "152 mm M81 gun-launcher")
+add("vw.gun152k70", "XM150 152 毫米炮 / 导弹发射器", "152 mm XM150 gun-launcher")
+add("vw.gun100d", "59 式 100 毫米炮", "100 mm Type 59 (D-10T)")   -- 原来武器栏显示成代码名 vw.gun100d（11-26 观瞄截图里看到的）
+add("vw.gun100d69", "69 式 100 毫米炮", "100 mm Type 69")
+add("vw.gun152", "M81 152 毫米炮 / 导弹发射器", "152 mm M81 gun-launcher")
 add("vw.tow2", "TOW-2 反坦克导弹", "TOW-2 ATGM")
 add("vw.malyutka", "9M14「婴儿」反坦克导弹", "9M14 Malyutka ATGM")
 add("vw.konkurs", "9M113「竞技」反坦克导弹", "9M113 Konkurs ATGM")
 add("vw.kornet", "9M133「短号」反坦克导弹", "9M133 Kornet ATGM")
-add("vw.ac30x2", "双联 30 毫米机关炮（2A42 ×2）", "Twin 30 mm 2A42 autocannons")
+add("vw.ac30x2", "双联 30 毫米机关炮", "Twin 30 mm 2A42 autocannons")
 add("vw.ataka", "9M120「攻击-T」反坦克导弹", "9M120 Ataka-T ATGM")
-add("vw.zpt99", "30 毫米机关炮（ZPT-99）", "30 mm ZPT-99 autocannon")
+add("vw.zpt99", "ZPT-99 30 毫米机关炮", "30 mm ZPT-99 autocannon")
 add("vw.hj73c", "红箭-73C 反坦克导弹", "HJ-73C ATGM")
-add("vw.hj73c4", "红箭-73C 反坦克导弹（四联箱）", "HJ-73C ATGM (quad box)")
-add("vw.rkt9", "80 毫米火箭弹（九管火箭巢）", "80 mm rockets (9-tube pod)")
+add("vw.hj73c4", "红箭-73C 反坦克导弹", "HJ-73C ATGM (quad box)")
+add("vw.rkt9", "80 毫米火箭弹", "80 mm rockets (9-tube pod)")
 add("vw.gau8", "30 毫米加特林", "30 mm Gatling")
 -- 坦克改装、爆反、主动防御（用户 11-19）
 add("aps.hit", "主动防护系统拦截 · 剩 {1} 发", "APS intercept · {1} left")
@@ -15037,7 +15036,7 @@ add("air.outCone", "目标不在发射角度内", "Target outside launch angle")
 add("vh.era", "爆反 {1}/{2}", "ERA {1}/{2}")
 add("vh.aps", "拦截 {1}/{2}", "APS {1}/{2}")
 add("vw.ac30", "30 毫米机关炮", "30 mm autocannon")
-add("vw.ac2a42", "30 毫米机关炮（2A42）", "30 mm 2A42 autocannon")
+add("vw.ac2a42", "2A42 30 毫米机关炮", "30 mm 2A42 autocannon")
 add("snow.peaksMissing", "雪山的山体模型没导入：{1}（那几座山不画，飞机也不会撞）", "Snow peak models not imported: {1} (those mountains are not drawn and aircraft will not hit them)")
 add("vw.ac35", "35 毫米高炮", "35 mm AA gun")
 add("vw.vulcan", "20 毫米加特林", "20 mm Gatling")
@@ -15352,7 +15351,7 @@ add("stage.pass.short@snow", "山口", "PASS")
 ---------------------------------------------------------------- 阿哈加尔（MapHoggar.lua，地图 id hoggar；用户 12-01「目前这个雪山图太卡了 删掉」「根据阿哈加尔山做一个坦克战的地图吧」）
 add("map.hoggar.name", "阿哈加尔", "AHAGGAR")
 add("map.hoggar.mode", "沙漠突破", "DESERT BREAKTHROUGH")
-add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 8 × 8 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒", "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down")
+add("map.hoggar.desc", "撒哈拉腹地，65 × 65 公里的沙丘海。坦克在中央 8 × 8 公里的交战区作战，丘顶和散落的岩石是主要掩体。", "Deep in the Sahara: a 65 × 65 km sea of dunes. Tanks fight in the central 8 × 8 km zone; crests and scattered rock outcrops are the main cover.")
 add("faction.sub@hoggar", "阿哈加尔 · 沙丘海装甲战", "AHAGGAR · DUNE SEA ARMOR")
 add("faction.atk.role@hoggar", "进攻  ·  从南边打进沙丘海", "ATTACK  ·  PUSH NORTH ACROSS THE DUNES")
 add("faction.def.role@hoggar", "防守  ·  守住北边的沙丘", "DEFEND  ·  HOLD THE NORTHERN DUNES")
@@ -15363,29 +15362,29 @@ add("point.B@hoggar", "B 西高丘", "B West Heights")
 add("point.C@hoggar", "C 中央丘顶", "C Central Crest")
 add("point.D@hoggar", "D 东深洼", "D East Hollow")
 add("point.E@hoggar", "E 北丘肩", "E North Shoulder")
-add("spawn.redbase@hoggar", "攻方出生点（车、直升机）", "Attacker spawn (vehicles, helos)")
-add("spawn.af2@hoggar", "攻方固定翼（空中出生）", "Attacker jets (air spawn)")
-add("spawn.camp@hoggar", "守方出生点（车、直升机）", "Defender spawn (vehicles, helos)")
+add("spawn.redbase@hoggar", "攻方出生点", "Attackers' spawn")
+add("spawn.af2@hoggar", "攻方空中出生点", "Attackers' air spawn")
+add("spawn.camp@hoggar", "守方出生点", "Defenders' spawn")
 add("operation.day@hoggar", "阿哈加尔突破", "AHAGGAR BREAKTHROUGH")
 add("stage.oasis@hoggar", "拿下南洼地", "TAKE THE SOUTH BASIN")
-add("stage.oasis.atk@hoggar", "下到南边的洼地里，拿下 A（四周的石头堆能藏车）", "Drop into the southern basin and take A (the rock piles around it hide tanks)")
-add("stage.oasis.def@hoggar", "守住南洼地 A，别让敌人翻过第一道沙丘", "Hold South Basin A, keep them from crossing the first dune line")
+add("stage.oasis.atk@hoggar", "占领 A 南洼地", "Capture A South Basin")
+add("stage.oasis.def@hoggar", "守住 A 南洼地", "Hold A South Basin")
 add("stage.oasis.short@hoggar", "南洼地", "S. BASIN")
 add("stage.assekrem@hoggar", "夺取西高丘", "TAKE THE WEST HEIGHTS")
-add("stage.assekrem.atk@hoggar", "爬上西边的高丘，拿下 B", "Climb the western heights and take B")
-add("stage.assekrem.def@hoggar", "守住西高丘 B：丘顶上看得远，压住南边的洼地", "Hold West Heights B: the crest overlooks the basin to the south")
+add("stage.assekrem.atk@hoggar", "占领 B 西高丘", "Capture B West Heights")
+add("stage.assekrem.def@hoggar", "守住 B 西高丘", "Hold B West Heights")
 add("stage.assekrem.short@hoggar", "西高丘", "W. HEIGHTS")
 add("stage.ksar@hoggar", "攻占中央丘顶", "TAKE THE CENTRAL CREST")
-add("stage.ksar.atk@hoggar", "翻上中间的丘顶，拿下 C（丘顶开阔，靠石头掩护）", "Push up the central crest and take C (it is open up there, use the rocks)")
-add("stage.ksar.def@hoggar", "守住中央丘顶 C，在石头后面打", "Hold Central Crest C from behind the rocks")
+add("stage.ksar.atk@hoggar", "占领 C 中央丘顶", "Capture C Central Crest")
+add("stage.ksar.def@hoggar", "守住 C 中央丘顶", "Hold C Central Crest")
 add("stage.ksar.short@hoggar", "中央丘顶", "CREST")
 add("stage.dam@hoggar", "夺取东深洼", "TAKE THE EAST HOLLOW")
-add("stage.dam.atk@hoggar", "下到东边的深洼里，拿下 D（四面坡上都可能有人往下打）", "Descend into the eastern hollow and take D (expect fire from every slope above)")
-add("stage.dam.def@hoggar", "守住东深洼 D", "Hold East Hollow D")
+add("stage.dam.atk@hoggar", "占领 D 东深洼", "Capture D East Hollow")
+add("stage.dam.def@hoggar", "守住 D 东深洼", "Hold D East Hollow")
 add("stage.dam.short@hoggar", "东深洼", "E. HOLLOW")
 add("stage.bordj@hoggar", "攻下北丘肩", "TAKE THE NORTH SHOULDER")
-add("stage.bordj.atk@hoggar", "最后一个：拿下北边的丘肩 E，结束战斗", "Last one: take North Shoulder E to win")
-add("stage.bordj.def@hoggar", "最后一道防线：死守北丘肩 E", "Last line: hold North Shoulder E")
+add("stage.bordj.atk@hoggar", "占领 E 北丘肩", "Capture E North Shoulder")
+add("stage.bordj.def@hoggar", "守住 E 北丘肩", "Hold E North Shoulder")
 add("stage.bordj.short@hoggar", "北丘肩", "N. SHOULDER")
 add("place.hoggar", "阿哈加尔", "Ahaggar")
 
@@ -15426,7 +15425,7 @@ add("wt.m.fuelR", "油箱", "Fuel tank")
 add("wt.m.troops", "载员舱", "Troop compartment")
 add("wt.m.optics", "观瞄", "Optics")
 add("wt.optDmg", "观瞄受损", "OPTICS DAMAGED")
-add("wt.optDead", "观瞄损毁 · 只剩最低倍率", "OPTICS DESTROYED · MIN ZOOM ONLY")
+add("wt.optDead", "观瞄损毁", "Optics destroyed")
 add("wt.ammoFire", "弹药架起火！", "AMMO FIRE!")
 add("wt.barrelDead", "炮管损毁", "BARREL DESTROYED")
 add("wt.ms.engine", "发", "ENG")
@@ -15442,7 +15441,7 @@ add("wt.dead", "阵亡", " KO")
 add("wt.hurt", "重伤", " wounded")
 add("wt.broken", "损毁", " destroyed")
 add("wt.damaged", "受损", " damaged")
-add("wt.blowout", "尾舱弹药殉爆（泄压板泄压）", "bustle ammo cooked off (blow-out panels)")
+add("wt.blowout", "尾舱弹药殉爆", "Turret bustle ammo blowout")
 add("wt.onFire", "起火", "set on fire")
 -- 超压（用户 12-01「加一个战雷那种的负压系统」，服务器 Wt.lua overpress）：命中提示、X 光损伤行打头一条；击毁原因；车里的人挨了；X 光写两个半径
 add("wt.ovp", "超压", "overpressure")
@@ -15455,31 +15454,31 @@ add("wt.ric", "跳弹", "RICOCHET")
 add("wt.np", "未击穿", "NON-PENETRATION")
 add("wt.hit", "命中", "HIT")
 add("wt.mm", "装甲 {1} 毫米 / 穿深 {2} 毫米", "armour {1} mm / penetration {2} mm")
-add("wt.xrName", "{1} · {2} 米", "{1} · {2} m")   -- 命中回放左下小字的第一行：车名 · 距离
-add("wt.xrJetB", "金属射流弹 · 穿深 {1} / 等效 {2} 毫米", "METAL JET · pen {1} / eff {2} mm")
-add("wt.xrJet", "聚能射流 · 穿深 {1} / 等效 {2} 毫米", "SHAPED-CHARGE JET · pen {1} / eff {2} mm")
-add("wt.xr.fs", "长杆穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "Long-rod APFSDS · pen {1} / effective {2} mm")
-add("wt.xr.ds", "脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "APDS · pen {1} / eff {2} mm")
-add("wt.xr.ap", "全口径穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "AP · pen {1} / effective {2} mm")
-add("wt.xr.aphe", "穿甲爆破弹 · 穿深 {1} / 等效 {2} 毫米", "APHE · pen {1} / effective {2} mm")
-add("wt.xr.ac", "机炮穿甲弹 · 穿深 {1} / 等效 {2} 毫米", "AUTOCANNON AP · pen {1} / eff {2} mm")
-add("wt.xr.he", "高爆弹 · 穿深 {1} / 等效 {2} 毫米", "HE · pen {1} / effective {2} mm")
-add("wt.xr.hesh", "碎甲弹 · 当量 {1} / 等效 {2} 毫米", "HESH · equivalent {1} / effective {2} mm")
-add("wt.xr.tandem", "串联破甲弹 · 穿深 {1} / 等效 {2} 毫米", "Tandem HEAT · pen {1} / effective {2} mm")
+add("wt.xrName", "{1}   {2} 米", "{1}   {2} m")   -- 命中回放左下小字的第一行：车名 · 距离
+add("wt.xrJetB", "金属射流弹   穿深 {1}   等效 {2} 毫米", "Metal jet   pen {1}   eff. {2} mm")
+add("wt.xrJet", "聚能射流   穿深 {1}   等效 {2} 毫米", "Shaped-charge jet   pen {1}   eff. {2} mm")
+add("wt.xr.fs", "长杆穿甲弹   穿深 {1}   等效 {2} 毫米", "APFSDS   pen {1}   eff. {2} mm")
+add("wt.xr.ds", "脱壳穿甲弹   穿深 {1}   等效 {2} 毫米", "APDS   pen {1}   eff. {2} mm")
+add("wt.xr.ap", "全口径穿甲弹   穿深 {1}   等效 {2} 毫米", "AP   pen {1}   eff. {2} mm")
+add("wt.xr.aphe", "穿甲爆破弹   穿深 {1}   等效 {2} 毫米", "APHE   pen {1}   eff. {2} mm")
+add("wt.xr.ac", "机炮穿甲弹   穿深 {1}   等效 {2} 毫米", "Autocannon AP   pen {1}   eff. {2} mm")
+add("wt.xr.he", "高爆弹   穿深 {1}   等效 {2} 毫米", "HE   pen {1}   eff. {2} mm")
+add("wt.xr.hesh", "碎甲弹   当量 {1}   等效 {2} 毫米", "HESH   eq. {1}   eff. {2} mm")
+add("wt.xr.tandem", "串联破甲弹   穿深 {1}   等效 {2} 毫米", "Tandem HEAT   pen {1}   eff. {2} mm")
 add("wt.tipFire", "起火，按 Y 灭火", "ON FIRE. Press Y to extinguish")
-add("wt.tipFixing", "维修中 {1}% · Y 取消", "Repairing {1}% · Y cancel")
+add("wt.tipFixing", "维修中 {1}%   [Y] 取消", "Repairing {1}%   [Y] Cancel")
 add("wt.tipFix", "按 Y 维修", "Press Y to repair")
 add("wt.youPen", "被击穿", "Penetrated")
 add("wt.youFire", "火势蔓延", "Fire spreading")
-add("wt.youRic", "敌弹跳开了", "Enemy shell ricocheted")
-add("wt.youNp", "装甲挡住了", "Armour held")
+add("wt.youRic", "敌弹跳弹", "Enemy round ricocheted")
+add("wt.youNp", "未被击穿", "Not penetrated")
 add("wt.youHit", "被炸", "Hit by blast")
 add("wt.youOvp", "挨了冲击波", "Caught by the blast")
 add("wt.swap", "{1} {3} 秒后接替{2}", "{1} takes the {2} seat in {3} s")
 add("wt.swapped", "{1}已接替{2}", "{1} took the {2} seat")
-add("wt.fireOut", "火熄灭了", "Fire is out")
+add("wt.fireOut", "火已扑灭", "Fire extinguished")
 add("wt.xrBurst", "连续贯穿 ×{1}", "Burst penetrations ×{1}")
-add("wt.xrOvp", "超压：100 千帕 {1} 米 · 30 千帕 {2} 米", "Overpressure: 100 kPa {1} m · 30 kPa {2} m")
+add("wt.xrOvp", "超压 100 kPa {1} 米   30 kPa {2} 米", "Overpressure 100 kPa {1} m   30 kPa {2} m")
 add("wt.ringHit", "炮塔座圈", "turret ring")   -- 命中回放字幕：这一发打在炮塔座圈（WtDamage.RING，12-01）
 add("drv.noNv", "无夜视设备", "No night vision device")
 -- 车长、驾驶员各自的夜视（用户 11-29「车长、驾驶员的夜视没有单独做」）：望远镜里按 N 是车长的，第三人称是驾驶员的
@@ -15487,16 +15486,16 @@ add("drv.noNvCmd", "车长没有夜视设备", "The commander has no night visio
 add("drv.noNvDrv", "驾驶员没有夜视设备", "The driver has no night vision device")
 add("drv.nvCmd", "车长夜视：{1}", "Commander night vision: {1}")
 add("drv.nvDrv", "驾驶员夜视：{1}", "Driver night vision: {1}")
-add("wt.tipAmmoFire", "弹药架起火 · {1} 秒内按 Y 灭火", "Ammo rack fire · extinguish (Y) within {1} s")
+add("wt.tipAmmoFire", "弹药架起火   [Y] 灭火 {1}", "Ammo rack fire   [Y] Extinguish {1}")
 add("wt.extOk", "灭火成功", "Fire extinguished")
 add("wt.fixed", "维修完成", "Repairs complete")
 add("wt.noFix", "没有要修的部件", "Nothing to repair")
-add("wt.extCd", "灭火器冷却中（{1} 秒）", "Extinguisher recharging ({1} s)")
+add("wt.extCd", "灭火器冷却 {1}", "Extinguisher {1}")
 add("wt.noGun", "主炮无法射击", "Main gun inoperable")
 add("wt.fixing", "正在维修，暂时不能开炮", "Repairing — main gun unavailable")
 add("wtt.crew", "车组 {1} / {2}", "Crew {1} / {2}")
 add("wtt.est", "车长估距…", "Estimating…")
-add("wtm.mission", "本局任务：{1}", "Mission: {1}")
+add("wtm.mission", "{1}", "{1}")
 add("wtm.mi.break", "突破", "Breakthrough")
 add("wtm.mi.dom", "统治", "Domination")
 add("wtm.mi.conq", "征服", "Conquest")
@@ -15508,9 +15507,9 @@ add("wsk.note", "涂装只改变外观", "Camouflage is cosmetic only")
 add("wt.kcTitle", "被击毁", "DESTROYED")
 add("wt.spec", "观战队友", "Spectate team")
 add("wt.specBack", "回机库", "Back to hangar")
-add("wt.specOn", "观战：{1}（← → 换人，Esc 回机库）", "Spectating {1} (← → switch, Esc back)")
+add("wt.specOn", "观战 {1}", "Spectating {1}")
 add("wt.specNone", "没有活着的队友可看", "No teammates to watch")
-add("wtr.menu", "无线电（按数字选，O 关）", "Radio (press a number, O closes)")
+add("wtr.menu", "无线电", "Radio")
 add("wtr.need", "需要支援！{1}", "Need support! {1}")
 add("wtr.follow", "跟我来！", "Follow me!")
 add("wtr.ok", "收到！", "Roger!")
@@ -15527,12 +15526,12 @@ add("wta2.rack", "待发弹架 {1} 发", "ready rack {1}")
 add("wta2.less", "少带弹：弹架不容易殉爆", "fewer rounds: less ammo detonation")
 add("wta2.locked", "没研究", "not researched")
 -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：配弹窗口的表头、战斗里弹药名牌上
-add("wta2.penHead", "穿深（0 / 500 / 1000 / 2000 米）", "Penetration (0 / 500 / 1000 / 2000 m)")
+add("wta2.penHead", "穿深  0 / 500 / 1000 / 2000 米", "Pen.  0 / 500 / 1000 / 2000 m")
 add("wta.pen", "穿深 {1} 毫米", "Pen {1} mm")
 -- 装甲查看器（资料卡）：鼠标指着的那一块（用户 11-28 夜「载具各个面也要鼠标光标点哪显示那一块的厚度 根据公开资料做」）
 add("wta2.def", "默认", "Default")
 add("wta2.half", "带一半", "Half")
-add("wta2.close", "好了", "Done")
+add("wta2.close", "确定", "OK")
 add("wta2.noGun", "这辆车没有可配的炮弹", "No shells to configure")
 add("wtt.rack", "待发 {1}/{2}", "Ready {1}/{2}")
 add("wtt.rackOut", "待发弹架已空", "Ready rack empty")
@@ -15542,7 +15541,7 @@ add("wtt.rkey", "R 测距", "R range")
 -- 战雷式对局（WtMatch.lua / WtBattle.lua）：重生点数 SP、出击阵容、结算
 add("wt.lineupFull", "出击阵容已满", "Lineup is full")
 add("wt.noBackup", "{1} 没有备用载具", "No backup for {1}")
-add("wt.needSp", "重生点数不足：需要 {1}，现有 {2}", "Not enough spawn points: need {1}, have {2}")
+add("wt.needSp", "SP 不足  {2} / {1}", "Not enough SP  {2} / {1}")
 -- X 透视的图例（XrayOwn.lua，用户 11-26）
 add("xr.crew", "乘员", "Crew")
 add("xr.engine", "发动机", "Engine")
@@ -15557,7 +15556,7 @@ add("xr.drives", "方向机 / 高低机", "Traverse / elevation drives")
 add("xr.optics", "观瞄", "Optics")
 add("xr.era", "爆反", "ERA")
 add("xr.other", "其他", "Other")
-add("xr.altHint", "按住 Ctrl：用鼠标指部件看名字、状态", "Hold Ctrl: point at parts to see names and status")
+add("xr.altHint", "[Ctrl] 查看部件", "[Ctrl] Inspect modules")
 add("xr.hurt", "受损", "Damaged")
 add("xr.dead", "坏了 / 阵亡", "Destroyed / KIA")
 -- 11-27「x 透视不够细节」：图例多的几类、鼠标指着的部件旁边写的名字 / 状态 / 细节
@@ -15603,22 +15602,22 @@ add("wtm.cAk", "击落", "Air")
 add("wtm.cK", "击杀", "Kills")
 add("wtm.cC", "占点", "Caps")
 add("wtm.cD", "阵亡", "Deaths")
-add("wtm.rewards", "本局：得分 {1}  ·  经验 +{2}  ·  攒了 {3} SP  ·  击毁地面 {4}  ·  击落 {5}", "This battle: score {1}  ·  XP +{2}  ·  {3} SP earned  ·  ground kills {4}  ·  air kills {5}")
+add("wtm.rewards", "得分 {1}   经验 +{2}   SP {3}   击毁 {4}   击落 {5}", "Score {1}   XP +{2}   SP {3}   Ground kills {4}   Air kills {5}")
 -- 战雷式侦察、火炮支援、击杀信息（WtMatch.lua / WtBattle.lua / WtTank.lua）
 add("wt.noScout", "该载具无法侦察", "This vehicle cannot scout")
 add("wt.scoutNone", "准星附近没有看得见的敌方车辆", "No visible enemy vehicle near your crosshair")
-add("wt.scoutAgain", "目标已被侦察 · {1} 秒", "Target already scouted · {1} s")
+add("wt.scoutAgain", "已侦察 {1}", "Already scouted {1}")
 add("wt.scouted", "{1} 侦察到了 {2}", "{1} scouted a {2}")
 add("wt.tipRearm", "补给中", "Resupplying")
-add("air.gunJam", "机炮过热 · {1} 秒", "Gun overheated · {1} s")
+add("air.gunJam", "机炮过热 {1}", "Gun overheated {1}")
 add("air.gunJamT", "卡壳 {1} 秒", "JAMMED {1}s")
 add("air.gunHot", "过热", "OVERHEAT")
 add("wt.ffHit", "误伤友军！", "Friendly fire!")
 add("wt.ffKill", "击毁友军 {1}：−{2} SP", "Friendly {1} destroyed: −{2} SP")
-add("wt.ffKilledBy", "你被友军 {1} 误伤击毁", "You were destroyed by friendly fire from {1}")
-add("wt.scoutKill", "侦察助攻：{1} 被击毁", "Scouting assist: {1} destroyed")
+add("wt.ffKilledBy", "被友军 {1} 击毁", "Destroyed by teammate {1}")
+add("wt.scoutKill", "侦察助攻  {1}", "Scout assist  {1}")
 add("wt.artyNo", "防空车不能呼叫火炮支援", "SPAA cannot call artillery")
-add("wt.artyFar", "超出火炮支援范围（{1} 米）", "Out of artillery range ({1} m)")
+add("wt.artyFar", "超出火炮支援范围", "Out of artillery range")
 add("wt.artyCd", "火炮支援还要 {1} 秒", "Artillery ready in {1}s")
 add("wt.artyCalled", "{1} 呼叫了火炮支援", "{1} called in artillery")
 add("wt.killedBy", "被 {1} 的 {2} 击毁", "Destroyed by {1}'s {2}")
@@ -15632,7 +15631,7 @@ add("wtm.ovp", "超压击毁", "overpressured")   -- 击杀信息：超压打死
 add("wtm.awardPts", "+{1} 分", "+{1} pts")
 add("wtm.lineupTitle", "选择出击载具", "Choose a vehicle")
 add("wt.noPad", "本队基地没有这一型的召唤位", "No spawn pad for this vehicle at your base")
-add("wt.padBusy", "召唤位都被占着，稍等一下", "All spawn pads are busy, wait a moment")
+add("wt.padBusy", "出生位被占用", "Spawn position occupied")
 add("wta.aw.first", "首杀", "First Strike")
 add("wta.aw.double", "双杀", "Double Strike")
 add("wta.aw.triple", "三杀", "Multi Strike")
@@ -15655,13 +15654,13 @@ add("wta.p.fuel", "油箱", "fuel tank")
 add("wta.p.pilot", "飞行员", "pilot")
 add("wta.p.ctrl", "操纵面", "control surfaces")
 add("wta.p.rotor", "旋翼", "main rotor")
-add("wta.e.wingLOff", "左翼断了", "left wing off")
+add("wta.e.wingLOff", "左翼断裂", "Left wing lost")
 add("wta.e.overspeed", "超速：机翼损毁", "Overspeed: wing lost")
 add("wta.e.overG", "过载：机翼损毁", "Over-G: wing lost")
 add("wta.e.gearOff", "超速：起落架损毁", "Overspeed: landing gear lost")
 add("wta.warnSpeed", "超速，收油门", "OVERSPEED. throttle back")
 add("wta.warnG", "过载过大，松杆", "OVER-G. ease off")
-add("wta.e.wingROff", "右翼断了", "right wing off")
+add("wta.e.wingROff", "右翼断裂", "Right wing lost")
 add("wta.e.tailOff", "尾翼打断", "tail destroyed")
 add("wta.e.engOff", "发动机打坏", "engine destroyed")
 add("wta.e.fuelOff", "油箱打穿", "fuel tank destroyed")
@@ -15670,7 +15669,7 @@ add("wta.e.ctrlOff", "操纵面打坏", "controls destroyed")
 add("wta.e.rotorOff", "旋翼打断", "rotor destroyed")
 add("wta.e.fire", "起火", "set on fire")
 add("wta.e.leak", "漏油", "fuel leak")
-add("wta.e.fireOut", "火灭了", "fire is out")
+add("wta.e.fireOut", "火已扑灭", "Fire extinguished")
 add("wta.tFire", "起火", "On fire")
 add("wta.tLeak", "漏油", "Fuel leak")
 add("wta.tWing", "机翼折断", "Wing lost")
@@ -15767,8 +15766,8 @@ add("wt.radarRange", "雷达量程 {1} km", "Radar range {1} km")
 add("wt.mslAct", "导弹导引头已开机", "Missile seeker active")
 add("wt.dlLost", "数据链中断", "Datalink lost")
 -- 机载雷达（Radar.lua / Fly.lua，用户 11-27「飞机雷达按型号照战雷做、能用键控制雷达方向」）：照战雷手动锁——R / Alt+T 选目标、Alt+F 锁定；模式字样用真机缩写（中英一样）
-add("rd.keys", "0 开关 · 7 量程 · 8 模式 · 9 扫描", "0 on/off · 7 range · 8 mode · 9 scan")   -- 屏下两行（各 316 像素宽）
-add("rd.keys2", "←→ 左右偏转 · ↑↓ 俯仰 · - 回中 · R 选目标 · Y 锁定", "←→ slew · ↑↓ elev · - center · R target · Y lock")   -- 11-28：左右偏转不用按 Alt
+add("rd.keys", "[0] 开关   [7] 量程   [8] 模式   [9] 扫描", "[0] Power   [7] Range   [8] Mode   [9] Scan")   -- 屏下两行（各 316 像素宽）
+add("rd.keys2", "[←→] 方位   [↑↓] 俯仰   [-] 回中   [R] 选择   [Y] 锁定", "[←→] Azimuth   [↑↓] Elevation   [-] Center   [R] Select   [Y] Lock")   -- 11-28：左右偏转不用按 Alt
 add("rd.scanT", "扫描 ±{1}° · {2} 行（一帧 {3} 秒）", "Scan ±{1}° · {2} bar (frame {3} s)")
 add("rd.modeT", "{1}：{2}", "{1}: {2}")
 add("rd.m.rws", "边搜索边测距", "Range while search")
@@ -15779,7 +15778,7 @@ add("rd.alt", "上 {1} / 下 {2} km", "hi {1} / lo {2} km")   -- 扫描区在光
 add("rd.noTgt", "雷达屏上没有目标", "No radar contacts")
 add("rd.isOff", "雷达 关", "Radar off")
 add("rd.cantSee", "雷达看不见这个目标", "The radar can't see that target")
-add("rd.lockFar", "超出锁定距离（{1} km）", "Beyond lock range ({1} km)")
+add("rd.lockFar", "超出锁定距离", "Beyond lock range")
 -- 按 Y 锁准星附近的那架、锁不上的原因（12-01 深夜：雷达「跟摆设一样」——说清楚为什么看不见）
 add("rd.whyFov", "目标超出雷达视场", "Target outside radar field of view")
 add("rd.whyRange", "准星附近的目标太远，雷达还看不见", "That target is beyond radar range")
@@ -15830,21 +15829,21 @@ add("veh.m1a1hc", "M1A1 HC 艾布拉姆斯", "M1A1 HC Abrams")
 add("veh.m1a2base", "M1A2 艾布拉姆斯", "M1A2 Abrams")
 add("veh.m1a2sep", "M1A2 SEP", "M1A2 SEP")
 add("veh.m1a2sep3", "M1A2 SEPv3", "M1A2 SEPv3")
-add("vw.gun105m1", "105 毫米炮（M68A1）", "105 mm M68A1")
-add("vw.gun105ip", "105 毫米炮（M68A1）", "105 mm M68A1")
-add("vw.gun120hc", "120 毫米炮（M256）", "120 mm M256")
-add("vw.gun120a2", "120 毫米炮（M256）", "120 mm M256")
-add("vw.gun120sep", "120 毫米炮（M256）", "120 mm M256")
-add("vw.gun120sep3", "120 毫米炮（M256，弹药数据链）", "120 mm M256 (ADL)")
+add("vw.gun105m1", "M68A1 105 毫米炮", "105 mm M68A1")
+add("vw.gun105ip", "M68A1 105 毫米炮", "105 mm M68A1")
+add("vw.gun120hc", "M256 120 毫米炮", "120 mm M256")
+add("vw.gun120a2", "M256 120 毫米炮", "120 mm M256")
+add("vw.gun120sep", "M256 120 毫米炮", "120 mm M256")
+add("vw.gun120sep3", "M256 120 毫米炮", "120 mm M256 (ADL)")
 add("veh.m60", "M60 主战坦克", "M60 MBT")
 add("veh.m60a1rise", "M60A1 RISE 主战坦克", "M60A1 RISE MBT")
 add("veh.leo1a1a1", "豹 1A1A1 主战坦克", "Leopard 1A1A1 MBT")
 add("veh.leo2a0", "豹 2A0 主战坦克", "Leopard 2A0 MBT")
 add("veh.leo2a5", "豹 2A5 主战坦克", "Leopard 2A5 MBT")
-add("vw.gun105m60r", "105 毫米炮（M68）", "105 mm M68")
-add("vw.gun120l44a0", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
-add("vw.gun120l44a5", "120 毫米炮（Rh-120 L/44）", "120 mm Rh-120 L/44")
-add("vw.gun120t10", "120 毫米炮（日本制钢所 L/44）", "120 mm JSW L/44")
+add("vw.gun105m60r", "M68 105 毫米炮", "105 mm M68")
+add("vw.gun120l44a0", "Rh-120 L/44 120 毫米炮", "120 mm Rh-120 L/44")
+add("vw.gun120l44a5", "Rh-120 L/44 120 毫米炮", "120 mm Rh-120 L/44")
+add("vw.gun120t10", "120 毫米炮", "120 mm JSW L/44")
 add("veh.ztz96base", "96 式主战坦克", "Type 96 MBT")
 add("veh.ztz96a", "96A 式主战坦克", "Type 96A MBT")
 add("veh.ztz96", "96B 式主战坦克", "Type 96B MBT")   -- 原来写「ZTZ-96 主战坦克」：这个型号就是 96B（TechTree cn_96b、TankMods.SPEC.ztz96 都是 96B），96 式拆成了 ztz96base
@@ -15853,16 +15852,16 @@ add("veh.type86", "86 式步兵战车", "Type 86 IFV")
 add("veh.t90a", "T-90A 主战坦克", "T-90A MBT")
 add("veh.m2a0", "M2 布雷德利", "M2 Bradley")
 add("veh.m2a2", "M2A2 布雷德利", "M2A2 Bradley")
-add("vw.gun125c96", "125 毫米炮（ZPT-98）", "125 mm ZPT-98")
-add("vw.gun125c99", "125 毫米炮（ZPT-98）", "125 mm ZPT-98")
-add("vw.gun125m2", "125 毫米炮（2A46M-2）", "125 mm 2A46M-2")
-add("vw.m242", "25 毫米链式炮（M242）", "25 mm M242 Bushmaster")
-add("vw.tow1", "改进型陶式反坦克导弹（BGM-71C）", "I-TOW ATGM (BGM-71C)")
+add("vw.gun125c96", "ZPT-98 125 毫米炮", "125 mm ZPT-98")
+add("vw.gun125c99", "ZPT-98 125 毫米炮", "125 mm ZPT-98")
+add("vw.gun125m2", "2A46M-2 125 毫米炮", "125 mm 2A46M-2")
+add("vw.m242", "M242 25 毫米链式炮", "25 mm M242 Bushmaster")
+add("vw.tow1", "BGM-71C 改进型陶式反坦克导弹", "I-TOW ATGM (BGM-71C)")
 add("vw.hj73", "红箭-73 反坦克导弹", "HJ-73 ATGM")
 -- 11-27 审查改的：科技树的 M1A1（1985 年的弹、没有 ARAT：m1a1base）、M2A3 的 M242 + M919
 add("veh.m1a1base", "M1A1 艾布拉姆斯", "M1A1 Abrams")
-add("vw.gun120a1", "120 毫米炮（M256）", "120 mm M256")
-add("vw.m242m919", "25 毫米链式炮（M242，M919 贫铀弹）", "25 mm M242 Bushmaster (M919 DU)")
+add("vw.gun120a1", "M256 120 毫米炮", "120 mm M256")
+add("vw.m242m919", "M242 25 毫米链式炮", "25 mm M242 Bushmaster (M919 DU)")
 
 -- 整备（Workshop.lua 外壳、WsArms.lua 挂载页；用户 11-27「整个给载具配置武器的系统 做的很粗糙 我需要非常艺术经验的效果 参考战雷」）
 add("ws.back", "机库", "Hangar")
@@ -16084,7 +16083,7 @@ add("wt.pl.ufp", "首上", "Upper front plate")
 add("wt.pl.lfp", "首下", "Lower front plate")
 add("wt.pl.drv", "驾驶员窗口一带", "Driver's hatch area")
 add("wt.pl.hside", "车体侧面", "Hull side")
-add("wt.pl.hsideTrk", "侧面（履带）", "Hull side (behind track)")
+add("wt.pl.hsideTrk", "侧面履带", "Side, tracks")
 add("wt.pl.hrear", "车体后部", "Hull rear")
 add("wt.pl.hroof", "车体顶部", "Hull roof")
 add("wt.pl.belly", "车底", "Belly")
@@ -16098,7 +16097,7 @@ add("wt.pl.tt", "炮塔顶部", "Turret roof")
 add("wt.pl.cup", "车长塔", "Commander's cupola")
 add("wt.pl.sight", "瞄准镜座", "Sight housing")
 add("wt.pl.trk", "履带", "Track")
-add("wt.plTrk", " · 隔着履带（间隔装甲）", " · behind the track (spaced armour)")
+add("wt.plTrk", "   隔着履带", "   through tracks")
 
 -- 科技树每一辆的名字（TechTree.lua）：tree.<键>——名牌、击毁提示、驾驶界面写科技树里的名字（借来的型号也写自己的名字）
 do
@@ -32831,7 +32830,7 @@ return {
     ["air.bombN2"] = "投彈：雙投",
     ["air.bsAlt"] = "高度  {1} 米",
     ["air.bsFall"] = "落下  {1} 秒",
-    ["air.bsHint"] = "F7 退出 · F 投彈 · Shift+B 投彈數量 · 中鍵 目標點 · Z 變焦",
+    ["air.bsHint"] = "[F7] 退出   [F] 投彈   [Shift+B] 數量   [中鍵] 目標點   [Z] 變焦",
     ["air.bsMode0"] = "齊投",
     ["air.bsMode1"] = "單投",
     ["air.bsMode2"] = "雙投",
@@ -32839,8 +32838,8 @@ return {
     ["air.bsTitle"] = "轟炸瞄準鏡",
     ["air.cap.alt"] = "高度",
     ["air.cap.spd"] = "速度",
-    ["air.ccrpNoBomb"] = "沒有炸彈了",
-    ["air.ccrpPassed"] = "飛過了 · 掉頭再來",
+    ["air.ccrpNoBomb"] = "無炸彈",
+    ["air.ccrpPassed"] = "已飛過目標",
     ["air.ccrpRel"] = "投彈",
     ["air.ccrpT"] = "{1} 秒後投彈",
     ["air.flameout"] = "燃油耗盡",
@@ -32852,12 +32851,12 @@ return {
     ["air.gearState.down"] = "起落架 放下",
     ["air.gearState.up"] = "起落架 收起",
     ["air.gunHot"] = "過熱",
-    ["air.gunJam"] = "機炮過熱 · {1} 秒",
+    ["air.gunJam"] = "機炮過熱 {1}",
     ["air.gunJamT"] = "卡殼 {1} 秒",
     ["air.helpHeli"] = "滑鼠準心 定方向：往下 槳盤前傾往前飛，往上 往後仰（減速、往上頂）· W 升 / S 降（鬆開自動定高）· A/D 左右滾轉（最多 180°，鬆開慢慢回平）· Q/E 轉機頭（最多偏 90°，鬆開停在那兒）· H 懸停（開著時 Shift 升、Z 降，A/D 定高左右傾斜，W/S 前後；按鍵在設定「直升機按鍵」裡改）· 按住 C 自由看 · 左鍵 機炮 · F 導彈 / 火箭 · 1-6 選彈 · R 紅外彈的導引頭開 / 關 · P 光電 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋油箱 · 空格 下飛機",
     ["air.helpJet"] = "滑鼠 飛行方向 · W/S 俯仰 · A/D 滾轉 · Q/E 方向舵（按著就直接操縱，鬆開回到滑鼠）· 按住右鍵（或 C）拖動自由看 · M 切純鍵盤駕駛 · Shift 加油門 · Ctrl 收油門 · 滾輪 油門（地上收到底按住倒退）· B 減速板 · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 / 炸彈（雷達彈：R 選雷達屏上的目標、Y 鎖定，對方側著飛會丟鎖） · 1-6 選彈 · R 紅外彈的導引頭開 / 關（雷達彈：換目標）· 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（落點到了自動投）· P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · 空格 跳傘",
     ["air.helpJetKb"] = "W 低頭 · S 抬頭 · A/D 滾轉 · Q/E 方向舵 · Shift 加油門 · Ctrl 收油門（地上收到底按住倒退）· 滾輪 油門 · B 減速板 · 按住右鍵拖動自由看（看的方向不跟著飛機轉，鬆開回到身後） · 左鍵 機炮（順著機頭打，敵機前面的小圈是提前量）· F 導彈 · 1-6 選彈 · R 紅外彈的導引頭開 / 關（雷達彈：換目標）· 0 雷達開關 · 7 雷達量程 · 8 雷達模式（RWS / TWS / ACM）· 9 掃描方式 · ←/→ 雷達左右偏轉 · ↑/↓ 雷達天線俯仰 · - 天線回中 · Y 雷達鎖定 / 解鎖 · P 光電吊艙 · N 夜視 / 熱成像 · X 熱誘彈 · J 拋副油箱 · G 起落架 · M 切滑鼠瞄準 · F7 轟炸瞄準鏡 · Shift+B 單投 / 雙投 / 齊投 · 中鍵（選著炸彈時） 標目標點（自動投彈）· 空格 跳傘",
-    ["air.helpPass"] = "你坐在後面 · 滑鼠 看四周 · 空格 下飛機（在天上就跳傘）",
+    ["air.helpPass"] = "[滑鼠] 看四周   [空格] 跳傘",
     ["air.helpUav"] = "滑鼠 飛行方向（準心）· W 加速 · S 減速 · A/D 滾轉 · 左鍵 機炮 · F 導彈 · 1-6 選彈 · R 換目標（紅外彈：導引頭開 / 關）· 右鍵/V 切鏡頭 · Z 變焦（滾輪細調）· G 起落架 · 空格 收起平板",
     ["air.hoverOff"] = "懸停 關",
     ["air.hoverOn"] = "懸停 開",
@@ -32900,8 +32899,8 @@ return {
     ["air.ovrOn"] = "迎角限制器 關",
     ["air.ovrOnTvc"] = "迎角限制器 關",
     ["air.ovrTag"] = "迎角限制 關",
-    ["air.passenger"] = "（乘客）",
-    ["air.poiOff"] = "目標點取消了",
+    ["air.passenger"] = "乘客",
+    ["air.poiOff"] = "目標點已取消",
     ["air.poiSet"] = "目標點已設定",
     ["air.pullup"] = "拉起",
     ["air.radarClutter"] = "地雜波",
@@ -32910,13 +32909,13 @@ return {
     ["air.radarLostNotch"] = "雷達丟失鎖定",
     ["air.radarNotch"] = "置零",
     ["air.radarTrack"] = "被雷達照射",
-    ["air.restDone"] = "補給、維修完畢 · 可以起飛",
+    ["air.restDone"] = "補給完畢",
     ["air.restFix"] = "補給中 {1}%",
     ["air.restNo"] = "此處無法補給",
-    ["air.restRoll"] = "己方機場 · 停穩後補給",
+    ["air.restRoll"] = "停穩後補給",
     ["air.restWait"] = "{1} 秒後開始補給",
     ["air.stall"] = "失速",
-    ["air.tooFast"] = "太快 · 收油門再落",
+    ["air.tooFast"] = "速度過快",
     ["air.vs"] = "{1} 米/秒",
     ["am.fireKey"] = "F 發射",
     ["am.lockKey"] = "Y 鎖定",
@@ -33267,7 +33266,7 @@ return {
     ["belt.b30heipd"] = "30 毫米近炸榴彈彈帶（HE-TF）",
     ["belt.def"] = "預設彈帶",
     ["coach.aim"] = "瞄準",
-    ["coach.aimSteer"] = "方向（準心）",
+    ["coach.aimSteer"] = "方向",
     ["coach.allKeys"] = "全部按鍵",
     ["coach.asm"] = "反艦導彈",
     ["coach.bail"] = "離開飛機",
@@ -33331,7 +33330,7 @@ return {
     ["coach.mode.veh"] = "開坦克 / 裝甲車",
     ["coach.moreKeys"] = "F1 全部按鍵",
     ["coach.nose"] = "機頭朝向",
-    ["coach.panel"] = "全部按鍵 · {1}",
+    ["coach.panel"] = "按鍵   {1}",
     ["coach.panelClose"] = "F1 關上",
     ["coach.pitch"] = "低頭 / 抬頭",
     ["coach.pointTarget"] = "指向落點",
@@ -33340,7 +33339,7 @@ return {
     ["coach.reverse"] = "倒退",
     ["coach.rockets"] = "火箭 / 導彈",
     ["coach.roll"] = "滾轉",
-    ["coach.rotate"] = "按住 S 抬頭離地（{1} km/h）",
+    ["coach.rotate"] = "抬頭離地 {1} km/h",
     ["coach.rudder"] = "轉舵",
     ["coach.sight"] = "瞄準鏡",
     ["coach.speed"] = "加速 / 減速",
@@ -33349,10 +33348,10 @@ return {
     ["coach.stowPad"] = "收起平板",
     ["coach.strafe"] = "側飛",
     ["coach.taxi"] = "滑行轉向",
-    ["coach.telegraph"] = "車鍾（一檔一檔加減速）",
+    ["coach.telegraph"] = "車鍾",
     ["coach.throttle"] = "油門",
     ["coach.throttleDown"] = "收油門",
-    ["coach.throttleUp"] = "推油門（推滿加力）",
+    ["coach.throttleUp"] = "推油門",
     ["coach.turn"] = "轉向",
     ["coach.updown"] = "升 / 降",
     ["coach.yawNose"] = "轉機頭",
@@ -33416,14 +33415,14 @@ return {
     ["drv.trackOn"] = "自動跟蹤 開",
     ["drv.xray"] = "透視",
     ["drv.xrayInside"] = "車內視角無法透視",
-    ["eco.attLock"] = "Lv.{1} 解鎖 · 或 {2} 金幣",
-    ["eco.boughtAtt"] = "解鎖了 {1}（-{2} 金幣）",
-    ["eco.boughtVeh"] = "解鎖了 {1}（-{2} 金幣）",
+    ["eco.attLock"] = "Lv.{1} 解鎖 / {2} 金幣",
+    ["eco.boughtAtt"] = "已解鎖 {1}",
+    ["eco.boughtVeh"] = "已解鎖 {1}",
     ["eco.coins"] = "金幣 {1}",
     ["eco.confirm"] = "再點一次：用 {1} 金幣解鎖 {2}",
     ["eco.lockVeh"] = "{1} 金幣解鎖",
-    ["eco.needVeh"] = "未解鎖（{1} 金幣）",
-    ["eco.notLoaded"] = "存檔還沒讀好，稍等一下",
+    ["eco.needVeh"] = "{1} 金幣解鎖",
+    ["eco.notLoaded"] = "存檔讀取中",
     ["eco.poor"] = "金幣不夠，還差 {1}",
     ["eco.pve"] = "關卡獎勵 +{1} 金幣",
     ["eco.round"] = "這一局 +{1} 金幣",
@@ -33436,10 +33435,10 @@ return {
     ["eo.noPoint"] = "區域跟蹤",
     ["eo.point"] = "點跟蹤",
     ["eo.range"] = "距離",
-    ["eo.sayArea"] = "區域跟蹤 · Y 鎖定目標",
+    ["eo.sayArea"] = "區域跟蹤",
     ["eo.sayHold"] = "保持照射直至命中",
     ["eo.sayMask"] = "視線受阻",
-    ["eo.sayPoint"] = "點跟蹤 · 左鍵 投放 · Y 解除",
+    ["eo.sayPoint"] = "點跟蹤",
     ["eo.saySearch"] = "移動滑鼠找目標，滾輪放大。",
     ["eo.title"] = "光電吊艙",
     ["eo.tv"] = "CCD",
@@ -33705,7 +33704,7 @@ return {
     ["grad.off"] = "雷達關閉：敵機的告警器看不到你，你也看不到雷達目標",
     ["grad.on"] = "雷達開啟：搜尋中（開著在發射，敵機的告警器看得到你）",
     ["gs.bino"] = "望遠鏡",
-    ["gs.binoHint"] = "車長望遠鏡 · 滾輪 縮放 · R 估距 · G 偵察 · C 收起 · Shift / 右鍵 進炮長瞄準鏡",
+    ["gs.binoHint"] = "車長望遠鏡",
     ["gs.binoR"] = "R 估距",
     ["gs.estR"] = "≈{1} 米",
     ["gs.hdg"] = "方位 {1}°",
@@ -33723,13 +33722,13 @@ return {
     ["hangar.count"] = "數量",
     ["hangar.empty"] = "不掛",
     ["hangar.endur"] = "巡航約 {1} 分鐘",
-    ["hangar.endurTank"] = "（副油箱 +{1} 分鐘）",
+    ["hangar.endurTank"] = "副油箱 +{1} 分鐘",
     ["hangar.fuel"] = "內油",
     ["hangar.guide"] = "導引方式",
     ["hangar.km"] = "{1} 公里",
     ["hangar.lock"] = "鎖定時間",
     ["hangar.min"] = "{1} 分鐘",
-    ["hangar.modified"] = "（已改）",
+    ["hangar.modified"] = "已改裝",
     ["hangar.pick"] = "點白圈選一個掛點",
     ["hangar.range"] = "射程",
     ["hangar.save"] = "儲存",
@@ -33824,7 +33823,7 @@ return {
     ["map.decided"] = "投票結束：打「{1}」",
     ["map.goto"] = "前往",
     ["map.gotoNote"] = "點選前往該地圖",
-    ["map.hoggar.desc"] = "撒哈拉腹地的阿哈加爾：65 × 65 公里的沙丘海，一道道兩三百米高的沙丘一直鋪到天邊；坦克在中間 8 × 8 公里的交戰區裡打——沙丘擋著視線，丘頂和散落的大石頭後面是射擊位，窪地裡有仙人掌和枯樹；兩邊不設基地，飛機從空中直接進場 · 仙人掌、枯樹撞得倒",
+    ["map.hoggar.desc"] = "撒哈拉腹地，65 × 65 公里的沙丘海。坦克在中央 8 × 8 公里的交戰區作戰，丘頂和散落的岩石是主要掩體。",
     ["map.hoggar.mode"] = "沙漠突破",
     ["map.hoggar.name"] = "阿哈加爾",
     ["map.join"] = "加入",
@@ -33848,7 +33847,7 @@ return {
     ["map.title"] = "投票選地圖",
     ["map.vote"] = "投這張",
     ["map.voteIdle"] = "首票後 {1} 秒開戰",
-    ["map.voteLeft"] = "投票中 · 還剩 {1} 秒 · {2} / {3} 人已投",
+    ["map.voteLeft"] = "地圖投票  {1} 秒  {2}/{3}",
     ["map.voted"] = "已投這張",
     ["map.votes"] = "{1} 票",
     ["match.found"] = "匹配完成：進入戰鬥（人不夠的位置由人機補上）",
@@ -34025,12 +34024,12 @@ return {
     ["rd.center"] = "雷達天線回中",
     ["rd.iffFriend"] = "友機",
     ["rd.isOff"] = "雷達 關",
-    ["rd.keys"] = "0 開關 · 7 量程 · 8 模式 · 9 掃描",
-    ["rd.keys2"] = "←→ 左右偏轉 · ↑↓ 俯仰 · - 回中 · R 選目標 · Y 鎖定",
+    ["rd.keys"] = "[0] 開關   [7] 量程   [8] 模式   [9] 掃描",
+    ["rd.keys2"] = "[←→] 方位   [↑↓] 俯仰   [-] 回中   [R] 選擇   [Y] 鎖定",
     ["rd.kind.pd"] = "脈衝多普勒",
     ["rd.kind.pdp"] = "脈衝多普勒 + 脈衝",
     ["rd.kind.pulse"] = "脈衝",
-    ["rd.lockFar"] = "超出鎖定距離（{1} km）",
+    ["rd.lockFar"] = "超出鎖定距離",
     ["rd.lockOff"] = "目標偏離機頭太多，轉過去再鎖",
     ["rd.m.acm"] = "近距格鬥",
     ["rd.m.rws"] = "邊搜尋邊測距",
@@ -34105,20 +34104,20 @@ return {
     ["sight.whot"] = "熱成像 · 白熱",
     ["snow.peaksMissing"] = "雪山的山體模型沒匯入：{1}（那幾座山不畫，飛機也不會撞）",
     ["spawn.af2"] = "攻方機場島",
-    ["spawn.af2@hoggar"] = "攻方固定翼（空中出生）",
+    ["spawn.af2@hoggar"] = "攻方空中出生點",
     ["spawn.af2@snow"] = "攻方主基地機場（固定翼）",
     ["spawn.af3"] = "守方主基地機場（固定翼）",
     ["spawn.afield"] = "守方機場（戰鬥機）",
     ["spawn.barge"] = "登陸平臺",
     ["spawn.base"] = "本方基地",
     ["spawn.camp"] = "後方營地",
-    ["spawn.camp@hoggar"] = "守方出生點（車、直升機）",
+    ["spawn.camp@hoggar"] = "守方出生點",
     ["spawn.camp@snow"] = "守方主基地（營區、車場、直升機）",
     ["spawn.cv"] = "航母甲板",
     ["spawn.fleet"] = "兩棲攻擊艦",
     ["spawn.para"] = "傘降",
     ["spawn.rally"] = "{1} 後方集結點",
-    ["spawn.redbase@hoggar"] = "攻方出生點（車、直升機）",
+    ["spawn.redbase@hoggar"] = "攻方出生點",
     ["spawn.redbase@snow"] = "攻方主基地（營區、車場、直升機）",
     ["spawn.squad"] = "小隊：{1}",
     ["spawn.staging"] = "{1} 攻擊出發陣地",
@@ -34131,20 +34130,20 @@ return {
     ["stage.airfield.atk"] = "拿下機場 D",
     ["stage.airfield.def"] = "守住機場 D",
     ["stage.airfield.short"] = "機場",
-    ["stage.assekrem.atk@hoggar"] = "爬上西邊的高丘，拿下 B",
-    ["stage.assekrem.def@hoggar"] = "守住西高丘 B：丘頂上看得遠，壓住南邊的窪地",
+    ["stage.assekrem.atk@hoggar"] = "佔領 B 西高丘",
+    ["stage.assekrem.def@hoggar"] = "守住 B 西高丘",
     ["stage.assekrem.short@hoggar"] = "西高丘",
     ["stage.assekrem@hoggar"] = "奪取西高丘",
     ["stage.beach"] = "搶灘登陸",
     ["stage.beach.atk"] = "衝上前哨島，拿下據點 A",
     ["stage.beach.def"] = "守住前哨島 A，擊退登陸部隊。",
     ["stage.beach.short"] = "搶灘",
-    ["stage.bordj.atk@hoggar"] = "最後一個：拿下北邊的丘肩 E，結束戰鬥",
-    ["stage.bordj.def@hoggar"] = "最後一道防線：死守北丘肩 E",
+    ["stage.bordj.atk@hoggar"] = "佔領 E 北丘肩",
+    ["stage.bordj.def@hoggar"] = "守住 E 北丘肩",
     ["stage.bordj.short@hoggar"] = "北丘肩",
     ["stage.bordj@hoggar"] = "攻下北丘肩",
-    ["stage.dam.atk@hoggar"] = "下到東邊的深窪裡，拿下 D（四面坡上都可能有人往下打）",
-    ["stage.dam.def@hoggar"] = "守住東深窪 D",
+    ["stage.dam.atk@hoggar"] = "佔領 D 東深窪",
+    ["stage.dam.def@hoggar"] = "守住 D 東深窪",
     ["stage.dam.short@hoggar"] = "東深窪",
     ["stage.dam@hoggar"] = "奪取東深窪",
     ["stage.hq"] = "決戰指揮部",
@@ -34155,16 +34154,16 @@ return {
     ["stage.hydro.def@snow"] = "守住水電站 D",
     ["stage.hydro.short@snow"] = "水電站",
     ["stage.hydro@snow"] = "奪取水電站",
-    ["stage.ksar.atk@hoggar"] = "翻上中間的丘頂，拿下 C（丘頂開闊，靠石頭掩護）",
-    ["stage.ksar.def@hoggar"] = "守住中央丘頂 C，在石頭後面打",
+    ["stage.ksar.atk@hoggar"] = "佔領 C 中央丘頂",
+    ["stage.ksar.def@hoggar"] = "守住 C 中央丘頂",
     ["stage.ksar.short@hoggar"] = "中央丘頂",
     ["stage.ksar@hoggar"] = "攻佔中央丘頂",
     ["stage.main"] = "登陸主島",
     ["stage.main.atk"] = "奪取港口 C 和機場 D。拿下側翼 B 可補充兵力。",
     ["stage.main.def"] = "守住港口 C 和機場 D",
     ["stage.main.short"] = "主島",
-    ["stage.oasis.atk@hoggar"] = "下到南邊的窪地裡，拿下 A（四周的石頭堆能藏車）",
-    ["stage.oasis.def@hoggar"] = "守住南窪地 A，別讓敵人翻過第一道沙丘",
+    ["stage.oasis.atk@hoggar"] = "佔領 A 南窪地",
+    ["stage.oasis.def@hoggar"] = "守住 A 南窪地",
     ["stage.oasis.short@hoggar"] = "南窪地",
     ["stage.oasis@hoggar"] = "拿下南窪地",
     ["stage.pass.atk@snow"] = "最後一個：拿下北邊的山口檢查站 E，結束戰鬥",
@@ -34198,7 +34197,7 @@ return {
     ["sw.tlam"] = "戰斧（海上打擊型）",
     ["sw.yj18"] = "鷹擊-18 反艦導彈",
     ["sw.yj83"] = "鷹擊-83 反艦導彈",
-    ["sys.perfAuto"] = "幀率過低：已開啟效能面板（` 鍵關閉）",
+    ["sys.perfAuto"] = "幀率過低",
     ["sys.unbaked"] = "地形生成中，可能出現卡頓",
     ["tac.brand"] = "TAC-PAD · 單兵終端",
     ["tac.call"] = "呼叫",
@@ -34277,9 +34276,9 @@ return {
     ["touch.swap"] = "切換",
     ["tree.airMax"] = "出擊陣容最多 {1} 個飛行單位",
     ["tree.backHangar"] = "回到機庫",
-    ["tree.bought"] = "買下了 {1}（{2} 金幣）",
+    ["tree.bought"] = "已購買 {1}",
     ["tree.brHigh"] = "戰鬥等級 {1} 過高：本局 {2}，上限 {3}",
-    ["tree.cant.done"] = "已經研究完了",
+    ["tree.cant.done"] = "已研究",
     ["tree.cant.prev"] = "先研究完上一輛",
     ["tree.cant.rank"] = "上一級研究完的還不夠",
     ["tree.crewLv"] = "第 {1} 位乘員升至 {2} 級",
@@ -34291,7 +34290,7 @@ return {
     ["tree.modRes"] = "{1}：「{2}」研究完成",
     ["tree.needRes"] = "先研究完才能買",
     ["tree.notInLineup"] = "這一輛不在出擊陣容裡",
-    ["tree.notOwned"] = "還沒買下這一輛",
+    ["tree.notOwned"] = "未購買",
     ["tree.rangeBusy"] = "試駕場地準備中",
     ["tree.rangeMatch"] = "本次在訓練場試駕",
     ["tree.rp"] = "這一局掙了 {1} 研究點",
@@ -34445,9 +34444,9 @@ return {
     ["ui.vehLost"] = "你的載具被擊毀了",
     ["ui.waitRespawn"] = "{1} 秒後可以重新部署",
     ["ui.weTook"] = "我方拿下了 {1}",
-    ["ui.win.atk"] = "進攻方勝利：5 個據點全部拿下",
+    ["ui.win.atk"] = "進攻方勝利",
     ["ui.win.atk@desert"] = "西線勝利：敵人的兵力打光了",
-    ["ui.win.def"] = "防守方勝利：守住了據點",
+    ["ui.win.def"] = "防守方勝利",
     ["ui.win.def@desert"] = "東線勝利：敵人的兵力打光了",
     ["ui.wireCut"] = "剪開了一段鐵絲網",
     ["ui.wireNear"] = "按住左鍵剪鐵絲網",
@@ -34651,84 +34650,84 @@ return {
     ["vh.sam"] = "防空導彈",
     ["vh.smoke"] = "煙幕彈",
     ["vh.spotted"] = "被發現!",
-    ["vw.ac25"] = "25 毫米機關炮（KBA）",
+    ["vw.ac25"] = "KBA 25 毫米機關炮",
     ["vw.ac25g"] = "25 毫米六管炮",
     ["vw.ac25q"] = "25 毫米高炮 ×4",
-    ["vw.ac2a42"] = "30 毫米機關炮（2A42）",
+    ["vw.ac2a42"] = "2A42 30 毫米機關炮",
     ["vw.ac30"] = "30 毫米機關炮",
-    ["vw.ac30aa"] = "30 毫米高炮（2A38M ×2）",
+    ["vw.ac30aa"] = "30 毫米高炮",
     ["vw.ac30fk"] = "30 毫米高炮 ×2",
-    ["vw.ac30x2"] = "雙聯 30 毫米機關炮（2A42 ×2）",
+    ["vw.ac30x2"] = "雙聯 30 毫米機關炮",
     ["vw.ac35"] = "35 毫米高炮",
     ["vw.ag30"] = "2 × 30 毫米 AG-30M 自動榴彈發射器",
     ["vw.ataka"] = "9M120「攻擊-T」反坦克導彈",
     ["vw.bofors40"] = "40 毫米博福斯炮 ×2",
     ["vw.coax"] = "並列機槍",
     ["vw.gau8"] = "30 毫米加特林",
-    ["vw.gun100"] = "100 毫米炮（2A70）",
-    ["vw.gun100d"] = "100 毫米炮（59 式，仿 D-10T）",
-    ["vw.gun100d69"] = "100 毫米炮（69 式）",
-    ["vw.gun100s"] = "100 毫米炮（D-10S）",
+    ["vw.gun100"] = "2A70 100 毫米炮",
+    ["vw.gun100d"] = "59 式 100 毫米炮",
+    ["vw.gun100d69"] = "69 式 100 毫米炮",
+    ["vw.gun100s"] = "D-10S 100 毫米炮",
     ["vw.gun105"] = "105 毫米炮",
-    ["vw.gun105a5"] = "105 毫米炮（L7A3）",
-    ["vw.gun105ip"] = "105 毫米炮（M68A1）",
-    ["vw.gun105l7"] = "105 毫米炮（L7A3）",
-    ["vw.gun105m1"] = "105 毫米炮（M68A1）",
-    ["vw.gun105m60"] = "105 毫米炮（M68）",
-    ["vw.gun105m60r"] = "105 毫米炮（M68）",
-    ["vw.gun105m68"] = "105 毫米炮（M68E1）",
+    ["vw.gun105a5"] = "L7A3 105 毫米炮",
+    ["vw.gun105ip"] = "M68A1 105 毫米炮",
+    ["vw.gun105l7"] = "L7A3 105 毫米炮",
+    ["vw.gun105m1"] = "M68A1 105 毫米炮",
+    ["vw.gun105m60"] = "M68 105 毫米炮",
+    ["vw.gun105m60r"] = "M68 105 毫米炮",
+    ["vw.gun105m68"] = "M68E1 105 毫米炮",
     ["vw.gun120"] = "120 毫米炮",
-    ["vw.gun120a1"] = "120 毫米炮（M256）",
-    ["vw.gun120a2"] = "120 毫米炮（M256）",
-    ["vw.gun120hc"] = "120 毫米炮（M256）",
-    ["vw.gun120l44"] = "120 毫米炮（Rh-120 L/44）",
-    ["vw.gun120l44a0"] = "120 毫米炮（Rh-120 L/44）",
-    ["vw.gun120l44a5"] = "120 毫米炮（Rh-120 L/44）",
-    ["vw.gun120l55"] = "120 毫米炮（Rh-120 L/55）",
-    ["vw.gun120sep"] = "120 毫米炮（M256）",
-    ["vw.gun120sep3"] = "120 毫米炮（M256，彈藥資料鏈）",
-    ["vw.gun120t10"] = "120 毫米炮（日本製鋼所 L/44）",
+    ["vw.gun120a1"] = "M256 120 毫米炮",
+    ["vw.gun120a2"] = "M256 120 毫米炮",
+    ["vw.gun120hc"] = "M256 120 毫米炮",
+    ["vw.gun120l44"] = "Rh-120 L/44 120 毫米炮",
+    ["vw.gun120l44a0"] = "Rh-120 L/44 120 毫米炮",
+    ["vw.gun120l44a5"] = "Rh-120 L/44 120 毫米炮",
+    ["vw.gun120l55"] = "Rh-120 L/55 120 毫米炮",
+    ["vw.gun120sep"] = "M256 120 毫米炮",
+    ["vw.gun120sep3"] = "M256 120 毫米炮",
+    ["vw.gun120t10"] = "120 毫米炮",
     ["vw.gun125"] = "125 毫米炮",
-    ["vw.gun125a"] = "125 毫米炮（2A26M2）",
-    ["vw.gun125b"] = "125 毫米炮（2A46-2）",
-    ["vw.gun125c96"] = "125 毫米炮（ZPT-98）",
-    ["vw.gun125c99"] = "125 毫米炮（ZPT-98）",
-    ["vw.gun125m2"] = "125 毫米炮（2A46M-2）",
-    ["vw.gun125r"] = "125 毫米炮（2A46M-5）",
-    ["vw.gun125u"] = "125 毫米炮（2A46M-1）",
-    ["vw.gun152"] = "152 毫米炮 / 導彈發射器（M81）",
-    ["vw.gun152k70"] = "152 毫米炮 / 導彈發射器（XM150）",
-    ["vw.gun73"] = "73 毫米炮（2A28）",
-    ["vw.gun85"] = "85 毫米炮（ZiS-S-53）",
+    ["vw.gun125a"] = "2A26M2 125 毫米炮",
+    ["vw.gun125b"] = "2A46-2 125 毫米炮",
+    ["vw.gun125c96"] = "ZPT-98 125 毫米炮",
+    ["vw.gun125c99"] = "ZPT-98 125 毫米炮",
+    ["vw.gun125m2"] = "2A46M-2 125 毫米炮",
+    ["vw.gun125r"] = "2A46M-5 125 毫米炮",
+    ["vw.gun125u"] = "2A46M-1 125 毫米炮",
+    ["vw.gun152"] = "M81 152 毫米炮 / 導彈發射器",
+    ["vw.gun152k70"] = "XM150 152 毫米炮 / 導彈發射器",
+    ["vw.gun73"] = "2A28 73 毫米炮",
+    ["vw.gun85"] = "ZiS-S-53 85 毫米炮",
     ["vw.hj73"] = "紅箭-73 反坦克導彈",
     ["vw.hj73c"] = "紅箭-73C 反坦克導彈",
-    ["vw.hj73c4"] = "紅箭-73C 反坦克導彈（四聯箱）",
+    ["vw.hj73c4"] = "紅箭-73C 反坦克導彈",
     ["vw.hmg"] = "12.7 毫米機槍",
     ["vw.how155"] = "155 毫米榴彈炮",
     ["vw.konkurs"] = "9M113「競技」反坦克導彈",
     ["vw.kornet"] = "9M133「短號」反坦克導彈",
-    ["vw.kpvt"] = "14.5 毫米重機槍（KPVT）",
-    ["vw.m242"] = "25 毫米鏈式炮（M242）",
-    ["vw.m242m919"] = "25 毫米鏈式炮（M242，M919 貧鈾彈）",
+    ["vw.kpvt"] = "KPVT 14.5 毫米重機槍",
+    ["vw.m242"] = "M242 25 毫米鏈式炮",
+    ["vw.m242m919"] = "M242 25 毫米鏈式炮",
     ["vw.malyutka"] = "9M14「嬰兒」反坦克導彈",
     ["vw.milan"] = "「米蘭」反坦克導彈",
     ["vw.mlrs"] = "火箭炮",
     ["vw.pkt"] = "7.62 毫米 PKTM 同軸機槍",
-    ["vw.rh202"] = "20 毫米機關炮（Rh 202）",
-    ["vw.rkt9"] = "80 毫米火箭彈（九管火箭巢）",
+    ["vw.rh202"] = "Rh 202 20 毫米機關炮",
+    ["vw.rkt9"] = "80 毫米火箭彈",
     ["vw.s57e6"] = "57E6 地空導彈",
-    ["vw.s9m31"] = "9M31 地空導彈（箭-1）",
-    ["vw.sadats"] = "ADATS 導彈（MIM-146）",
+    ["vw.s9m31"] = "9M31 地空導彈",
+    ["vw.sadats"] = "MIM-146 ADATS 導彈",
     ["vw.saim120"] = "AIM-120C 地空導彈",
     ["vw.sfb10"] = "FB-10A 地空導彈",
     ["vw.sfim92"] = "「毒刺」地空導彈",
     ["vw.sfk1000"] = "FK-1000 地空導彈",
     ["vw.shq17"] = "紅旗-17 地空導彈",
     ["vw.sqw2"] = "前衛-2 地空導彈",
-    ["vw.tow1"] = "改進型陶式反坦克導彈（BGM-71C）",
+    ["vw.tow1"] = "BGM-71C 改進型陶式反坦克導彈",
     ["vw.tow2"] = "TOW-2 反坦克導彈",
     ["vw.vulcan"] = "20 毫米加特林",
-    ["vw.zpt99"] = "30 毫米機關炮（ZPT-99）",
+    ["vw.zpt99"] = "ZPT-99 30 毫米機關炮",
     ["wc.aspAll"] = "全向",
     ["wc.aspRear"] = "後半球",
     ["wc.aspect"] = "方位",
@@ -34928,12 +34927,12 @@ return {
     ["wt.ammoFire"] = "彈藥架起火！",
     ["wt.artyCalled"] = "{1} 呼叫了火炮支援",
     ["wt.artyCd"] = "火炮支援還要 {1} 秒",
-    ["wt.artyFar"] = "超出火炮支援範圍（{1} 米）",
+    ["wt.artyFar"] = "超出火炮支援範圍",
     ["wt.artyNeed"] = "未研究「炮火支援」",
     ["wt.artyNo"] = "防空車不能呼叫火炮支援",
     ["wt.auto"] = "自動",
     ["wt.barrelDead"] = "炮管損毀",
-    ["wt.blowout"] = "尾艙彈藥殉爆（洩壓板洩壓）",
+    ["wt.blowout"] = "尾艙彈藥殉爆",
     ["wt.bomb"] = "炸　彈",
     ["wt.broken"] = "損毀",
     ["wt.ccip"] = "命中計算",
@@ -34945,13 +34944,13 @@ return {
     ["wt.dlLost"] = "資料鏈中斷",
     ["wt.eng"] = "引　擎",
     ["wt.engOff"] = "熄火",
-    ["wt.extCd"] = "滅火器冷卻中（{1} 秒）",
+    ["wt.extCd"] = "滅火器冷卻 {1}",
     ["wt.extNone"] = "滅火器已用完",
     ["wt.extOk"] = "滅火成功",
     ["wt.ffHit"] = "誤傷友軍！",
     ["wt.ffKill"] = "擊毀友軍 {1}：−{2} SP",
-    ["wt.ffKilledBy"] = "你被友軍 {1} 誤傷擊毀",
-    ["wt.fireOut"] = "火熄滅了",
+    ["wt.ffKilledBy"] = "被友軍 {1} 擊毀",
+    ["wt.fireOut"] = "火已撲滅",
     ["wt.fixed"] = "維修完成",
     ["wt.fixing"] = "正在維修，暫時不能開炮",
     ["wt.flare"] = "熱焰彈",
@@ -35004,7 +35003,7 @@ return {
     ["wt.ms.track"] = "履",
     ["wt.ms.trans"] = "傳",
     ["wt.mslAct"] = "導彈導引頭已開機",
-    ["wt.needSp"] = "重生點數不足：需要 {1}，現有 {2}",
+    ["wt.needSp"] = "SP 不足  {2} / {1}",
     ["wt.noBackup"] = "{1} 沒有備用載具",
     ["wt.noFix"] = "沒有要修的部件",
     ["wt.noGun"] = "主炮無法射擊",
@@ -35014,10 +35013,10 @@ return {
     ["wt.oil"] = "油　溫",
     ["wt.on"] = "開",
     ["wt.onFire"] = "起火",
-    ["wt.optDead"] = "觀瞄損毀 · 只剩最低倍率",
+    ["wt.optDead"] = "觀瞄損毀",
     ["wt.optDmg"] = "觀瞄受損",
     ["wt.ovp"] = "超壓",
-    ["wt.padBusy"] = "召喚位都被佔著，稍等一下",
+    ["wt.padBusy"] = "出生位被佔用",
     ["wt.pen"] = "擊穿",
     ["wt.pl.belly"] = "車底",
     ["wt.pl.cup"] = "車長塔",
@@ -35025,7 +35024,7 @@ return {
     ["wt.pl.hrear"] = "車體後部",
     ["wt.pl.hroof"] = "車體頂部",
     ["wt.pl.hside"] = "車體側面",
-    ["wt.pl.hsideTrk"] = "側面（履帶）",
+    ["wt.pl.hsideTrk"] = "側面履帶",
     ["wt.pl.lfp"] = "首下",
     ["wt.pl.mant"] = "炮盾",
     ["wt.pl.ring"] = "炮塔座圈",
@@ -35037,7 +35036,7 @@ return {
     ["wt.pl.tsf"] = "炮塔側面前部",
     ["wt.pl.tt"] = "炮塔頂部",
     ["wt.pl.ufp"] = "首上",
-    ["wt.plTrk"] = " · 隔著履帶（間隔裝甲）",
+    ["wt.plTrk"] = "   隔著履帶",
     ["wt.r.agl"] = "榴彈手",
     ["wt.r.aglL"] = "左榴彈手",
     ["wt.r.aglR"] = "右榴彈手",
@@ -35064,8 +35063,8 @@ return {
     ["wt.rs.drv"] = "駕",
     ["wt.rs.gnr"] = "炮",
     ["wt.rs.ldr"] = "裝",
-    ["wt.scoutAgain"] = "目標已被偵察 · {1} 秒",
-    ["wt.scoutKill"] = "偵察助攻：{1} 被擊毀",
+    ["wt.scoutAgain"] = "已偵察 {1}",
+    ["wt.scoutKill"] = "偵察助攻  {1}",
     ["wt.scoutNone"] = "準星附近沒有看得見的敵方車輛",
     ["wt.scouted"] = "{1} 偵察到了 {2}",
     ["wt.seekLock"] = "已鎖定",
@@ -35078,40 +35077,40 @@ return {
     ["wt.spec"] = "觀戰隊友",
     ["wt.specBack"] = "回機庫",
     ["wt.specNone"] = "沒有活著的隊友可看",
-    ["wt.specOn"] = "觀戰：{1}（← → 換人，Esc 回機庫）",
+    ["wt.specOn"] = "觀戰 {1}",
     ["wt.supAmmo"] = "據點補給：彈藥 +1",
     ["wt.supCrew"] = "補充乘員：{1}",
     ["wt.swap"] = "{1} {3} 秒後接替{2}",
     ["wt.swapped"] = "{1}已接替{2}",
     ["wt.tas"] = "速　度",
     ["wt.thr"] = "節流閥",
-    ["wt.tipAmmoFire"] = "彈藥架起火 · {1} 秒內按 Y 滅火",
+    ["wt.tipAmmoFire"] = "彈藥架起火   [Y] 滅火 {1}",
     ["wt.tipFire"] = "起火，按 Y 滅火",
     ["wt.tipFix"] = "按 Y 維修",
-    ["wt.tipFixing"] = "維修中 {1}% · Y 取消",
+    ["wt.tipFixing"] = "維修中 {1}%   [Y] 取消",
     ["wt.tipRearm"] = "補給中",
     ["wt.track"] = "追　蹤",
-    ["wt.xr.ac"] = "機炮穿甲彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xr.ap"] = "全口徑穿甲彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xr.aphe"] = "穿甲爆破彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xr.ds"] = "脫殼穿甲彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xr.fs"] = "長杆穿甲彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xr.he"] = "高爆彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xr.hesh"] = "碎甲彈 · 當量 {1} / 等效 {2} 毫米",
-    ["wt.xr.tandem"] = "串聯破甲彈 · 穿深 {1} / 等效 {2} 毫米",
+    ["wt.xr.ac"] = "機炮穿甲彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xr.ap"] = "全口徑穿甲彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xr.aphe"] = "穿甲爆破彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xr.ds"] = "脫殼穿甲彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xr.fs"] = "長杆穿甲彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xr.he"] = "高爆彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xr.hesh"] = "碎甲彈   當量 {1}   等效 {2} 毫米",
+    ["wt.xr.tandem"] = "串聯破甲彈   穿深 {1}   等效 {2} 毫米",
     ["wt.xrBurst"] = "連續貫穿 ×{1}",
-    ["wt.xrJet"] = "聚能射流 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xrJetB"] = "金屬射流彈 · 穿深 {1} / 等效 {2} 毫米",
-    ["wt.xrName"] = "{1} · {2} 米",
-    ["wt.xrOvp"] = "超壓：100 千帕 {1} 米 · 30 千帕 {2} 米",
+    ["wt.xrJet"] = "聚能射流   穿深 {1}   等效 {2} 毫米",
+    ["wt.xrJetB"] = "金屬射流彈   穿深 {1}   等效 {2} 毫米",
+    ["wt.xrName"] = "{1}   {2} 米",
+    ["wt.xrOvp"] = "超壓 100 kPa {1} 米   30 kPa {2} 米",
     ["wt.youFall"] = "摔落",
     ["wt.youFire"] = "火勢蔓延",
     ["wt.youHit"] = "被炸",
-    ["wt.youNp"] = "裝甲擋住了",
+    ["wt.youNp"] = "未被擊穿",
     ["wt.youOvp"] = "捱了衝擊波",
     ["wt.youPen"] = "被擊穿",
     ["wt.youRam"] = "撞車",
-    ["wt.youRic"] = "敵彈跳開了",
+    ["wt.youRic"] = "敵彈跳彈",
     ["wta.aw.avenger"] = "復仇者",
     ["wta.aw.double"] = "雙殺",
     ["wta.aw.first"] = "首殺",
@@ -35124,7 +35123,7 @@ return {
     ["wta.e.engOff"] = "發動機打壞",
     ["wta.e.engROff"] = "右發打壞",
     ["wta.e.fire"] = "起火",
-    ["wta.e.fireOut"] = "火滅了",
+    ["wta.e.fireOut"] = "火已撲滅",
     ["wta.e.fuelOff"] = "油箱打穿",
     ["wta.e.gearOff"] = "超速：起落架損毀",
     ["wta.e.leak"] = "漏油",
@@ -35133,8 +35132,8 @@ return {
     ["wta.e.pilotOff"] = "飛行員昏迷",
     ["wta.e.rotorOff"] = "旋翼打斷",
     ["wta.e.tailOff"] = "尾翼打斷",
-    ["wta.e.wingLOff"] = "左翼斷了",
-    ["wta.e.wingROff"] = "右翼斷了",
+    ["wta.e.wingLOff"] = "左翼斷裂",
+    ["wta.e.wingROff"] = "右翼斷裂",
     ["wta.hurt"] = "被擊中",
     ["wta.ko"] = "飛行員昏迷",
     ["wta.p.ctrl"] = "操縱面",
@@ -35163,13 +35162,13 @@ return {
     ["wta.tWing"] = "機翼折斷",
     ["wta.warnG"] = "過載過大，松杆",
     ["wta.warnSpeed"] = "超速，收油門",
-    ["wta2.close"] = "好了",
+    ["wta2.close"] = "確定",
     ["wta2.def"] = "預設",
     ["wta2.half"] = "帶一半",
     ["wta2.less"] = "少帶彈：彈架不容易殉爆",
     ["wta2.locked"] = "沒研究",
     ["wta2.noGun"] = "這輛車沒有可配的炮彈",
-    ["wta2.penHead"] = "穿深（0 / 500 / 1000 / 2000 米）",
+    ["wta2.penHead"] = "穿深  0 / 500 / 1000 / 2000 米",
     ["wta2.rack"] = "待發彈架 {1} 發",
     ["wta2.sum"] = "帶 {1} / {2} 發",
     ["wta2.title"] = "配彈",
@@ -35197,11 +35196,11 @@ return {
     ["wtm.mi.break"] = "突破",
     ["wtm.mi.conq"] = "征服",
     ["wtm.mi.dom"] = "統治",
-    ["wtm.mission"] = "本局任務：{1}",
+    ["wtm.mission"] = "{1}",
     ["wtm.ovp"] = "超壓擊毀",
-    ["wtm.prepIn"] = "戰鬥將在 {1} 秒後開始",
-    ["wtm.prepTitle"] = "準備階段 · 原地待命",
-    ["wtm.rewards"] = "本局：得分 {1}  ·  經驗 +{2}  ·  攢了 {3} SP  ·  擊毀地面 {4}  ·  擊落 {5}",
+    ["wtm.prepIn"] = "戰鬥即將開始  {1}",
+    ["wtm.prepTitle"] = "準備階段",
+    ["wtm.rewards"] = "得分 {1}   經驗 +{2}   SP {3}   擊毀 {4}   擊落 {5}",
     ["wtm.shotDown"] = "擊落",
     ["wtm.sp"] = "SP {1}",
     ["wtm.used"] = "備用用完",
@@ -35211,7 +35210,7 @@ return {
     ["wtr.enemy"] = "注意：{1} 有敵人！",
     ["wtr.follow"] = "跟我來！",
     ["wtr.line"] = "【無線電】{1}：{2}",
-    ["wtr.menu"] = "無線電（按數字選，O 關）",
+    ["wtr.menu"] = "無線電",
     ["wtr.need"] = "需要支援！{1}",
     ["wtr.no"] = "不行！",
     ["wtr.ok"] = "收到！",
@@ -35235,7 +35234,7 @@ return {
     ["wtt.rkey"] = "R 測距",
     ["wtt.space"] = "空格",
     ["wtt.tagJet"] = "串聯破甲",
-    ["xr.altHint"] = "按住 Ctrl：用滑鼠指部件看名字、狀態",
+    ["xr.altHint"] = "[Ctrl] 檢視部件",
     ["xr.ammo"] = "彈藥",
     ["xr.barrel"] = "炮管",
     ["xr.breech"] = "炮閂",
@@ -74785,7 +74784,7 @@ function AaFcs.init(G)
         else
           if not rad.mem then rad.mem = { t0 = tnow, p = rad.lastP or t.p, v = rad.lastV or t.v, why = w } end
           if tnow - rad.mem.t0 > 2 then
-            if G.toast then G.toast(L("丢失 · ", "Lost · ") .. why(rad.mem.why), "info") end
+            if G.toast then G.toast(L("丢失    ", "Lost    ") .. why(rad.mem.why), "info") end
             lockId, rad.mem = nil, nil
           else
             local age = tnow - rad.mem.t0
@@ -74979,7 +74978,7 @@ function AaFcs.init(G)
           status.TextColor3 = SCOPE_G
         end
         if o.samRange and cur.dist > o.samRange then   -- 地空弹：锁着的还在射程外（发不出去，Drive 那边同样拦）
-          status.Text = status.Text .. "  ·  " .. L("超出射程", "OUT OF RANGE")
+          status.Text = status.Text .. "    " .. L("超出射程", "OUT OF RANGE")
           status.TextColor3 = RGB(170, 120, 110)
         end
       elseif onT and not scope then
@@ -81299,8 +81298,7 @@ function ArtyView.init(G)
   local relT = lab("Reload", UDim2.new(0.5, 0, 0.5, 46), Vector2.new(0.5, 0), TH.S.small, TH.F.bold, TH.C.TEXT)
   local hintT = lab("Hint", UDim2.new(0.5, 0, 1, -118), Vector2.new(0.5, 1), TH.S.small, TH.F.bold, TH.C.TEXT)
   hintT.Size = UDim2.fromOffset(760, 24)
-  hintT.Text = L("炮兵视角 · 鼠标挪瞄准点 · 滚轮升降 · 左键开火 · Shift 退出 · 敌车只显示全队发现的",
-    "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown")
+  hintT.Text = L("[左键] 开火    [Shift] 退出", "[LMB] Fire    [Shift] Exit")   -- 12-06「ai感强」：原来一整行操作说明
   local cross = Instance.new("Frame")   -- 正中一个小点（瞄准点在屏幕中间）
   cross.Name = "Dot"
   cross.Size = UDim2.fromOffset(4, 4)
@@ -81964,7 +81962,7 @@ function Bombsight.init(G)
       T("air.bsAlt", math.max(0, math.floor((s.agl or 0) + 0.5))),
       T("air.bsSpd", math.floor((s.kmh or 0) + 0.5)),
       T("air.bsFall", string.format("%.1f", s.tf or 0)),
-      T("air.bsMode" .. tostring(s.mode or 1)) .. "  ·  " .. (s.wname or "") .. "  ×" .. tostring(s.left or 0),
+      T("air.bsMode" .. tostring(s.mode or 1)) .. "    " .. (s.wname or "") .. "  ×" .. tostring(s.left or 0),
     }
     if s.zoom and s.zoom > 1 then lines[#lines + 1] = string.format("%d×", s.zoom) end
     data.Text = table.concat(lines, "\n")
@@ -82714,7 +82712,7 @@ function Coach.init(G)
         m.bb.Adornee = v.anchor
         m.bb.StudsOffsetWorldSpace = V3(0, ((v.def and v.def.H) or 7) * 0.6 + 3, 0)
         m.d.TextColor3 = col
-        m.l.Text = T("coach.free") .. " · " .. T("veh." .. ((v.def and v.def.id) or ""))
+        m.l.Text = T("coach.free") .. "    " .. T("veh." .. ((v.def and v.def.id) or ""))
         m.bb.Enabled = true
       end
     end
@@ -83889,7 +83887,7 @@ function DeathFx.init(G)
       S.dur = math.max(S.dur, DC.vehDur or 6.4)
       S.sum = life
       local secs = math.max(0, math.floor(S.t0 - life.t0))
-      SUM.info.Text = string.format(G.L("%s　·　出战 %d 分 %02d 秒", "%s  ·  in action %d:%02d"), vehName(life), secs // 60, secs % 60)
+      SUM.info.Text = string.format(G.L("%s    出战 %d 分 %02d 秒", "%s    in action %d:%02d"), vehName(life), secs // 60, secs % 60)
     end
     plate.Size = S.sum and UDim2.fromOffset(460, 156) or UDim2.fromOffset(440, 66)
     plate.Position = S.sum and UDim2.new(0.5, 0, 0.78, 0) or UDim2.new(0.5, 0, 0.8, 0)
@@ -84552,7 +84550,7 @@ function Drive.init(G)
     rangeText.TextTransparency, modeText.TextTransparency, zoomText.TextTransparency, ammoText.TextTransparency, fcsText.TextTransparency = SB, SB, SB, SB, SB
     fcsText.TextColor3, multiBar.BackgroundColor3, multiBar.BackgroundTransparency = retCol, retCol, SB
     readyBox.BackgroundColor3, readyStroke.Color = retCol, retCol
-    modeText.Text = T("sight." .. m) .. ((thermal and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or "")
+    modeText.Text = T("sight." .. m) .. ((thermal and NVd.short) and ("    " .. G.L(NVd.short[1], NVd.short[2])) or "")
     for _, g in ipairs(dots) do g.BackgroundColor3 = (m == "nv") and RGB(200, 255, 200) or Color3.new(1, 1, 1) end
   end
 
@@ -87248,7 +87246,7 @@ function Drive.init(G)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
         local NVd = OPT.NV[(st.kit and st.kit.nv) or ""] or {}
-        local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or ""
+        local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("    " .. G.L(NVd.short[1], NVd.short[2])) or ""
         hintV.Text = T("drv.hintOptic", T("sight." .. mm) .. gen)
         hintM.Text = T("drv.hintSmoke", vs.smoke or 0)
         hintLine.Text = T("drv.hintLine")
@@ -91078,8 +91076,7 @@ function Fly.init(G)
     local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
     if okS and studio then
       local msg = "坠毁原因（调试）：" .. tostring(why) .. ((info and info ~= "") and ("——" .. tostring(info)) or "")
-      print("[全面大战场] " .. msg)
-      if G.toast and not G.perfFixed then G.toast(msg, "bad") end
+      print("[全面大战场] " .. msg)   -- 12-06：只打到输出窗口（原来还在屏幕上弹一条红字「坠毁原因（调试）」）
     end
   end
 
@@ -92519,14 +92516,14 @@ function Fly.init(G)
     local nm = wid and T("aw." .. wid) or "--"
     local cnt = 0
     if wid then for i, x in ipairs(st.load or {}) do if x == wid then cnt += (st.stores and st.stores[i]) or 0 end end end
-    TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm)
+    TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "    " .. nm)
     TG.away.Text = live and (nm .. "  AWAY") or ""
     local laser = PD.laserW(w)
     local LI = G.flyLaserInfo()
     TG.arm.Text = laser and "LASER ARM" or ((w and w.guide == "gps") and "GPS  COORD" or "")
     -- 自己那枚激光弹的状态（服务器 "shotLsr"）：IOG 惯性 / TRK 跟踪 / LOST 丢了；没有弹在飞：照射器的状态
     local lm = LI.m and (({ iog = "IOG", trk = "TRK", lost = "LOST" })[LI.m] or "") or nil
-    TG.lst.Text = (lm and (lm .. (LI.tti and string.format("  ·  %d s", math.ceil(LI.tti)) or "")))
+    TG.lst.Text = (lm and (lm .. (LI.tti and string.format("    %d s", math.ceil(LI.tti)) or "")))
       or (st.lasing and "LASING  ·  1688") or (st.laserOn and "LSR ARM  ·  NO SPOT") or (laser and "LSR OFF") or ""
     -- 提示一句：快到了激光还没开；弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
     TG.say.Text = (LI.alert and blinkOn and T("air.laserNow")) or (LI.alert and "") or (wk and T("eo.sayMask")) or (live and T("eo.sayHold"))
@@ -93441,7 +93438,7 @@ function Fly.init(G)
       info.thr = thrText.Text
       info.vs = T("air.vs", vsText.Text)
       info.gear = (d.kind == "jet" and st.gearWant > 0.5) and T("air.gearState.down") or nil
-      if d.kind == "jet" and st.ovr then info.gear = (info.gear and (info.gear .. " · ") or "") .. T("air.ovrTag") end
+      if d.kind == "jet" and st.ovr then info.gear = (info.gear and (info.gear .. "    ") or "") .. T("air.ovrTag") end
       local bp, bon = project(pos + st.cf.LookVector * 400)
       bore.Position, bore.Visible = bp, bon and not st.eo and not G.wtFlightOn   -- 战雷式界面（WtFlight.lua）有自己的机头 ⊕
       G.try_(dcsHud, pos, kmh)
@@ -100542,7 +100539,7 @@ function Hangar.init(G)
     local parts = {}
     if H.d.gun then table.insert(parts, T("aw." .. H.d.gun)) end
     for _, wid in ipairs(order) do table.insert(parts, T("aw." .. wid) .. " ×" .. count[wid]) end
-    summary.Text = table.concat(parts, "   ·   ")
+    summary.Text = table.concat(parts, "      ")
     if not H.sel then showInfo(nil) iName.Text = T("hangar.pick") end
     -- 油量：选中的那档白底；巡航续航（内油 + 副油箱）、比一半内油重多少；选了挂点时让开（左边是弹的列表，矮屏幕上会叠在一起）
     fuelBox.Visible = H.sel == nil
@@ -104901,7 +104898,7 @@ function Hud.init(G)
           if m.dist.Text ~= dt2 then m.dist.Text = dt2 end
           local atkVerb = (mine == "atk")
           if conq then atkVerb = s.owner ~= mine end   -- 征服：自己的据点「防守」，别的「进攻」
-          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
+          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and ("    " .. T("hud.flank")) or "")
           if m.verb.Text ~= vt then m.verb.Text = vt end
           local vc = teamColor(mine):Lerp(WHITE, 0.35)
           if m.verb.TextColor3 ~= vc then m.verb.TextColor3 = vc end
@@ -116610,9 +116607,11 @@ function KillFx.init(G)
   local r1 = row(0, 28)
   -- 12-04（去卡通感）：「击毁」17 号中等粗细（原来 24 号最粗）+ 车名同一行灰字；下面不画琥珀线；
   --   金额 15 号等宽白字、后面灰色小字写是什么（原来 19 号、SP 琥珀 / 金币金黄 / 研究点绿三种颜色）
-  local killT = label(r1, L("击毁", "DESTROYED"), UD2(0, 52, 1, 0), nil, TH.S.sub, WHITE, TH.F.bold)
+  -- 12-06 用户「现在的文字和ui ai感强」：准星下面已经写着「已击毁」（WtHud），这一列不再打头写一遍「击毁」——第一行只写车名
+  local killT = label(r1, "", UD2(0, 0, 1, 0), nil, TH.S.sub, WHITE, TH.F.bold)
   killT.Name = "Title"
-  local vehT = label(r1, "", UD2(1, -56, 1, 0), UD2(0, 56, 0, 0), TH.S.body, TH.C.MUTE, TH.F.body)
+  killT.Visible = false
+  local vehT = label(r1, "", UD2(1, 0, 1, 0), UD2(0, 0, 0, 0), TH.S.body, TH.C.TEXT, TH.F.body)
   vehT.Name = "Veh"
   vehT.TextTruncate = Enum.TextTruncate.AtEnd
   local underline = frame(panel, UD2(0, 0, 0, 1), UD2(0, 0, 0, 27), WHITE, 1)
@@ -116640,7 +116639,7 @@ function KillFx.init(G)
     if m.vk and G.T then vn = G.T("tree." .. m.vk) if vn == "tree." .. m.vk then vn = nil end end
     if not vn and m.vv and G.T then vn = G.T("veh." .. m.vv) end
     vehT.Text = vn or ""
-    killT.Text = m.air and L("击落", "SHOT DOWN") or L("击毁", "DESTROYED")
+    killT.Text = m.air and L("击落", "SHOT DOWN") or L("击毁", "DESTROYED")   -- 不显示（见上）：留着给测试 / 以后用
     local order = { rows[1] }
     local function amt(name, n, lbl)
       local x = lines[name]
@@ -117194,7 +117193,7 @@ function LoadoutWin.init(G)
     end
     selName.Text = rowTitle(r)
     local parts, total = summary(cur.a, r.load)
-    selSub.Text = (#parts > 0) and (string.format("×%d  ·  ", total) .. table.concat(parts, "，")) or L("不挂", "Clean")
+    selSub.Text = (#parts > 0) and (string.format("×%d    ", total) .. table.concat(parts, "，")) or L("不挂", "Clean")
     -- 性能参数变化（比不挂）
     local empty = {}
     for i = 1, #(cur.a.st or {}) do empty[i] = false end
@@ -117224,7 +117223,7 @@ function LoadoutWin.init(G)
       end
       m.row:SetAttribute("Value", v)
     end
-    note.Text = (cur.D and L("相对无挂载 · 满内油、1000 米", "Relative to clean · full internal fuel, 1000 m"))
+    note.Text = (cur.D and L("相对无挂载，满内油，1000 米", "Relative to clean, full internal fuel, 1000 m"))
       or L("直升机：只算重量和阻力", "Helicopter: weight and drag only")
   end
   local function favKey(r)
@@ -117249,7 +117248,7 @@ function LoadoutWin.init(G)
       all = nil, aam = L("空空导弹", "Air-to-air missiles"), agm = L("空地导弹", "Air-to-ground missiles"), bomb = L("炸弹", "Bombs"),
       rkt = L("火箭弹", "Rockets"), tank = L("副油箱", "Drop tanks"), fav = L("收藏", "Favorites"),
     }
-    bFilter.Text = fn[filter] and (L("筛选", "Filter") .. " · " .. fn[filter]) or L("筛选", "Filter")
+    bFilter.Text = fn[filter] and (L("筛选", "Filter") .. "    " .. fn[filter]) or L("筛选", "Filter")
   end
 
   ---------------------------------------------------------------- 表
@@ -117375,8 +117374,8 @@ function LoadoutWin.init(G)
             local w = AD.W[wid]
             local cat = CATN[catOf(w) or ""]
             local gd = w and w.guide and T("gds." .. w.guide)
-            tip.Text = fullName(wid) .. ((n > 1) and (" ×" .. n) or "") .. (cat and ("  ·  " .. L(cat[1], cat[2])) or "")
-              .. ((gd and gd ~= "gds." .. w.guide and w.guide ~= "none") and ("  ·  " .. gd) or "")
+            tip.Text = fullName(wid) .. ((n > 1) and (" ×" .. n) or "") .. (cat and ("    " .. L(cat[1], cat[2])) or "")
+              .. ((gd and gd ~= "gds." .. w.guide and w.guide ~= "none") and ("    " .. gd) or "")
             local ap, sc = cell.AbsolutePosition, (fit.Scale > 0) and fit.Scale or 1
             local bp = box.AbsolutePosition
             tip.Position = U2.fromOffset((ap.X - bp.X) / sc + (cw - 4) / 2, (ap.Y - bp.Y) / sc - 4)
@@ -117440,7 +117439,7 @@ function LoadoutWin.init(G)
     for _, list in ipairs({ airP, gndP, custom }) do for _, e in ipairs(list) do if same(e.load, curL) then found = true end end end
     local shown = 0
     if not found and curL then
-      local e = { kind = "current", load = curL, title = L("当前挂载（已修改）", "Current loadout (modified)"), name = "Current" }
+      local e = { kind = "current", load = curL, title = L("当前挂载  已修改", "Current loadout  modified"), name = "Current" }
       if inFilter(e) then
         header(L("当前挂载", "Current loadout"), "GroupCur")
         row(e)
@@ -117545,7 +117544,7 @@ function LoadoutWin.init(G)
     fPop.Visible = false
     local nm = G.L(it.name, it.en)
     local rk = it.rank and ({ "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ" })[it.rank] or ""
-    title.Text = string.format('%s<font color="%s">%s</font>  <font size="13" color="%s">%s  ·  %s  ·  %s</font>', L("挂载 - ", "Loadout - "), hex(TEXT), tostring(nm),
+    title.Text = string.format('%s<font color="%s">%s</font>  <font size="13" color="%s">%s    %s    %s</font>', L("挂载 - ", "Loadout - "), hex(TEXT), tostring(nm),
       hex(MUTE), rk, (a.kind == "heli") and L("直升机", "Helicopter") or L("固定翼", "Fixed-wing"), string.format(L("%d 个挂点", "%d hardpoints"), #a.st))
     fitScale()
     gui.Enabled = true
@@ -117628,7 +117627,7 @@ function LoadoutWin.init(G)
     local slot = nil
     for i = 1, 3 do if not slot and type(sets[tostring(i)]) ~= "table" then slot = i end end
     if not slot then
-      if G.toast then G.toast(L("自定义方案已满（3 个）", "Custom presets are full (3)"), "info") end
+      if G.toast then G.toast(L("自定义方案已满", "Custom presets are full"), "info") end
       return
     end
     local _, _, f = G.treeAirLoad(cur.it)
@@ -119063,7 +119062,7 @@ function Menu.init(G)
     local _ = team
     gTitle.Text = T("game.title")
     gSub.Text = T("menu.beta")
-    gVer.Text = tostring(Config.Version or "") .. ((Config.Build and Config.Build ~= "dev") and ("  ·  " .. Config.Build) or "")
+    gVer.Text = tostring(Config.Version or "") .. ((Config.Build and Config.Build ~= "dev") and ("    " .. Config.Build) or "")
   end
   -- 部署界面右上角「菜单」
   function G.showMenu()
@@ -119610,7 +119609,7 @@ function ModTree.init(G)
     local a = m.shell and BAL.AMMO[m.shell]
     local kd = a and BAL.kindOf and BAL.kindOf(m.shell)
     local cls = WM.CLS_NAME[m.cls]
-    local line2 = (cls and L(cls[1], cls[2]) or "") .. " · " .. (ROMAN[m.tier] or "") .. ((kd and (" · " .. T("ammo.t." .. kd))) or "")
+    local line2 = (cls and L(cls[1], cls[2]) or "") .. "    " .. (ROMAN[m.tier] or "") .. ((kd and ("    " .. T("ammo.t." .. kd))) or "")
     text(detail, line2, UD2(0, W, 0, 16), UD2(0, 10, 0, y), TH.S.tiny, DIM).Name = "Line2"
     y += 22
     local function row(k, v, col)
@@ -119653,7 +119652,7 @@ function ModTree.init(G)
       if r.jet then row(L("射流穿深", "Armor penetration"), fmtNum(r.jet[1]) .. " mm") end
       local ke = r.tab and not r.jet and (r.tab[1] or 0) > ((r.he or 0) + 1)
       if ke then   -- 动能弹：各距离的穿深（垂直）
-        local hd = text(detail, L("穿深（毫米）", "Armor penetration (mm)"), UD2(0, W, 0, 14), UD2(0, 10, 0, y), TH.S.tiny, DIM)
+        local hd = text(detail, L("穿深  毫米", "Penetration  mm"), UD2(0, W, 0, 14), UD2(0, 10, 0, y), TH.S.tiny, DIM)
         hd.Font = TH.F.cond
         y += 15
         local cw = W / 6
@@ -119664,7 +119663,7 @@ function ModTree.init(G)
           c2.Name = "Pen" .. i
         end
         y += 32
-        if r.a30 and r.a60 then row(L("10 米 · 30° / 60°", "10 m · 30° / 60°"), fmtNum(r.a30) .. " / " .. fmtNum(r.a60) .. " mm") end
+        if r.a30 and r.a60 then row(L("10 米  30° / 60°", "10 m  30° / 60°"), fmtNum(r.a30) .. " / " .. fmtNum(r.a60) .. " mm") end
       elseif r.he and not r.jet then
         row(L("高爆穿深", "HE penetration"), fmt1(r.he) .. " mm")
       end
@@ -119694,7 +119693,7 @@ function ModTree.init(G)
       bottomText(L("已安装", "Installed"), GOOD)
     elseif st == "res" then
       local short = (not inf and type(coins) == "number") and math.max(0, price - coins) or 0
-      local b = bottomBtn(L("购买 · ", "Purchase · ") .. fmtNum(price) .. L(" 金币", " coins"), true, "Buy", function()
+      local b = bottomBtn(L("购买  ", "Purchase  ") .. fmtNum(price) .. L(" 金币", " coins"), true, "Buy", function()
         if short > 0 and G.openCoinShop then G.openCoinShop() else act("treeModBuy", it.key, m.key) end
       end)
       if short > 0 then b:SetAttribute("Short", short) end
@@ -119706,10 +119705,10 @@ function ModTree.init(G)
       by -= 14
       bottomText(L("研究中 ", "Researching ") .. fmtNum(md.rp) .. " / " .. fmtNum(cost), GOLD)
     elseif st == "can" then
-      bottomBtn(L("研究 · ", "Research · ") .. fmtNum(cost) .. " RP", true, "Research", function() act("treeMod", it.key, m.key) end)
+      bottomBtn(L("研究  ", "Research  ") .. fmtNum(cost) .. " RP", true, "Research", function() act("treeMod", it.key, m.key) end)
       if price > 0 then bottomText(L("购买价 ", "Purchase ") .. fmtNum(price) .. L(" 金币", " coins"), DIM) end
     else
-      bottomText(L("未解锁 · ", "Locked · ") .. fmtNum(cost) .. " RP", FAINT)
+      bottomText(L("未解锁  ", "Locked  ") .. fmtNum(cost) .. " RP", FAINT)
     end
   end
 
@@ -119724,9 +119723,9 @@ function ModTree.init(G)
     local md = mdOf(it)
     local list = WM.list(it)
     local nDone, nAll = WM.count(it, md.done)
-    title.Text = G.L(it.name, it.en) .. L("  ·  改装", "  ·  Modifications")
+    title.Text = G.L(it.name, it.en) .. L("    改装", "    Modifications")
     local curM = md.cur and WM.get(it, md.cur)
-    sub.Text = L("已安装 ", "Installed ") .. nDone .. " / " .. nAll .. (curM and (L("   ·   研究中：", "   ·   Researching: ") .. nameOf(curM)) or "")
+    sub.Text = L("已安装 ", "Installed ") .. nDone .. " / " .. nAll .. (curM and (L("    研究中：", "    Researching: ") .. nameOf(curM)) or "")
     local c = me:GetAttribute("Coins")
     coinT.Text = L("金币 ", "Coins ") .. ((me:GetAttribute("CoinsInf") == true) and "∞" or ((type(c) == "number") and fmtNum(c) or "—"))
     if G.techPicOn then pcall(G.techPicOn, headPic, it) end
@@ -119909,7 +119908,7 @@ function ModTree.init(G)
         cover.Name = "Locked_" .. t
         cover.ZIndex = 7
         cover.Active = false
-        local t1 = text(cover, L("未解锁 · 再购买 ", "Locked · purchase ") .. math.max(0, need - have) .. L(" 项 ", " more tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装（", " (") .. have .. " / " .. need .. L("）", ")"),
+        local t1 = text(cover, L("需购买 ", "Requires tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装  ", " modifications  ") .. have .. "/" .. need,
           UD2(0, 420, 0, 14), UD2(0, 8, 1, -15), TH.S.tiny, DIM, nil, TH.F.body)   -- 12-04：这一行的左下角（原来在左上角压着卡片）
         t1.ZIndex = 8
         t1.TextStrokeTransparency = 0.5
@@ -120283,7 +120282,7 @@ function MslCam.init(G)
         local mps = s.v.Magnitude / 2.8
         local name = G.T and follow.w and G.T("aw." .. follow.w) or ""
         if name == ("aw." .. tostring(follow.w)) then name = "" end
-        info.Text = string.format("%s%sM %.1f · %d km/h", name, (name ~= "") and " · " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
+        info.Text = string.format("%s%sM %.1f    %d km/h", name, (name ~= "") and "    " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
         info.Visible = true
       end
   end
@@ -121938,7 +121937,7 @@ function Nuke.init(G)
       if not W.det then
         anyLive = true
         local left = math.max(0, W.eta - (t - W.t0))
-        if W.tl then W.tl.Text = T("nuke.tag") .. " · " .. string.format("%.0f", left) end
+        if W.tl then W.tl.Text = T("nuke.tag") .. "  " .. string.format("%.0f", left) end
         for i, pr in ipairs(W.rings) do
           if pr:IsA("BasePart") and pr.Material == Enum.Material.Neon then pr.Transparency = ((i % 2 == 0) and 0.2 or 0.35) + 0.4 * blink end
         end
@@ -122782,9 +122781,9 @@ function Perf.init(G)
     end
     -- 12-04 用户「文字太尴尬了」：屏幕上只留一行短的「战场地形生成中 25%」；Studio 里那两大段怎么根治的说明只进输出窗口（一次）
     local warned = false
-    local function shortText(pct)
+    local function shortText(pct)   -- 12-06「ai感强」：再短一点，像游戏里的加载提示
       local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
-      return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
+      return L("地形载入" .. p, "Loading terrain" .. p)
     end
     task.spawn(function()
       while true do
@@ -124321,7 +124320,7 @@ function Radar.init(G)
     setMode(st, rd, m)
     if m == "acm" then
       local k = rd.acm[S.sub]
-      toast("rd.modeT", RD.MODE_TAG.acm .. " " .. RD.tag(rd, k), T("rd.m.acm") .. " · " .. T("rd.acm." .. k))
+      toast("rd.modeT", RD.MODE_TAG.acm .. " " .. RD.tag(rd, k), T("rd.m.acm") .. "    " .. T("rd.acm." .. k))
     else
       toast("rd.modeT", RD.MODE_TAG[m], T("rd.m." .. m))
     end
@@ -127683,7 +127682,7 @@ function Stream.init(G)
           if workspace:GetAttribute("TerrainBusy") ~= true then break end
           local cam = workspace.CurrentCamera
           local zn = cam and Map.Zones and Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"
-          if zn == "battle" and G.toast and G.T then
+          if zn == "battle" and G.toast and G.T and G.unbakedToast == true then   -- 12-06：右上角已经写着「地形载入 %」，屏幕中间不再每 90 秒弹一条红字（G.unbakedToast = true 才弹）
             G.toast(G.T("sys.unbaked"), "bad")
             said += 1
             G.unbakedSaid = said   -- 测试用
@@ -128767,7 +128766,7 @@ function TankHud.init(G)
     -- 爆反还剩几块不显示了（用户 11-19：不要显示爆反了）；装了主动防御的照旧写还剩几发
     local aps = (not air) and em and em:GetAttribute("ApsMax")
     if aps then table.insert(parts, T("vh.aps", em:GetAttribute("Aps") or 0, aps)) end
-    armLine.Text = table.concat(parts, "   ·   ")
+    armLine.Text = table.concat(parts, "    ")
   end
 
   -- 不在开坦克：收起来，小地图放回去
@@ -129303,9 +129302,9 @@ function TechUI.init(G)
       L("研究：用研究点解锁载具，购买后可编入出击阵容（最多 5 辆）。", "Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5)."),
       L("选中阵容里的载具，点「战斗」出击；载具被毁后返回机库。", "Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed."),
       L("准备阶段首次出击免费；开战后出击消耗重生点数（SP）。每辆载具有一次备用。", "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup."),
-      L("技能树：乘员技能 · 扳手：改装 · 炮弹：弹药 · i：资料卡与装甲 · 试驾：试用载具", "Crew: crew skills · wrench: modifications · shell: ammunition · i: stat card and armour · Test drive"),
+      L("扳手：改装    炮弹：弹药    i：资料卡    试驾：试用载具", "Wrench: modifications    Shell: ammunition    i: stats    Test drive"),
       L("右下角投票选择地图。点左上角国旗打开科技树并切换国家。观战：观看队友。", "Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates."),
-      L("拖动旋转、滚轮缩放 ·「只看车」隐藏界面 · 车内按 F1 查看按键", "Drag to rotate, wheel to zoom · View only hides the interface · F1 in a vehicle shows the controls"),
+      L("拖动旋转，滚轮缩放。车内按 F1 查看按键。", "Drag to rotate, wheel to zoom. Press F1 in a vehicle for controls."),
     }
     for i, s in ipairs(lines) do
       local l = text(p, s, UDim2.new(1, -36, 0, 36), UDim2.new(0, 18, 0, 48 + (i - 1) * 42), 13, TH.C.TEXT)
@@ -129433,8 +129432,8 @@ function TechUI.init(G)
         end
       end },
       { "HelpBtn", L("帮助", "Help"), PICTO and letter("?") or word("帮助", "Help"), toggleHelp },
-      { "SettingsBtn", L("设置（兑换码在这里）", "Settings (codes here)"), PICTO and gear or word("设置", "Setup"), function() if G.openSettings then G.openSettings() end end },   -- 用户 11-25：设置界面重做、兑换码放在设置里（Settings.lua）
-      { "InfoBtn", L("资料卡 · 装甲", "Stats · armor"), PICTO and letter("i") or word("资料", "Info"), function() local it = selIt() if it and G.openInfo then G.openInfo(it) end end },
+      { "SettingsBtn", L("设置", "Settings"), PICTO and gear or word("设置", "Setup"), function() if G.openSettings then G.openSettings() end end },   -- 用户 11-25：设置界面重做、兑换码放在设置里（Settings.lua）
+      { "InfoBtn", L("资料卡", "Stats"), PICTO and letter("i") or word("资料", "Info"), function() local it = selIt() if it and G.openInfo then G.openInfo(it) end end },
     }
     -- 正中「加入战斗」（同战雷：主按钮在顶栏正中；名字仍叫 HangarGo）+ 底下这一局：地图、阶段和时间、战斗等级
     local JW, JH = mobile and 150 or 210, mobile and 38 or 46
@@ -129524,11 +129523,11 @@ function TechUI.init(G)
           local tag
           if not S.map then
             local nv = (S.vote and S.vote.n and S.vote.n[id]) or 0
-            tag = ((S.myVote == id) and L("  ·  已投", "  ·  voted") or "") .. ((nv > 0) and ("  ·  " .. nv .. L(" 票", " votes")) or "")
+            tag = ((S.myVote == id) and L("    已投", "    voted") or "") .. ((nv > 0) and ("    " .. nv .. L(" 票", " votes")) or "")
           elseif id == S.map then
-            tag = L("  ·  本局", "  ·  current")
+            tag = L("    本局", "    current")
           else
-            tag = L("  ·  换到这张", "  ·  switch here")
+            tag = ""
           end
           local t = text(b, nmT .. tag, UDim2.new(1, -16, 1, 0), UDim2.new(0, 10, 0, 0), TH.S.body, TH.C.TEXT)
           t.ZIndex = 32
@@ -129710,7 +129709,7 @@ function TechUI.init(G)
     H.menuAmmo = menuBtn("MenuAmmo", L("弹药", "Ammo"), 2, icons[2][4])
     menuBtn("MenuMods", L("改装", "Modifications"), 3, icons[1][4])
     menuBtn("MenuCrew", L("乘员", "Crew"), 4, navs[2][4])
-    menuBtn("MenuInfo", L("资料卡 · 装甲", "Stats · armor"), 5, icons[5][4])
+    menuBtn("MenuInfo", L("资料卡", "Stats"), 5, icons[5][4])
     local tb = button(sbox, L("试驾", "Test drive"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -84, 0, 108))
     tb.Name = "HangarTest"
     tb.TextSize = TH.S.small
@@ -129828,10 +129827,10 @@ function TechUI.init(G)
     local mid = S.map or S.myVote or (G.Map and G.Map.id) or "hoggar"
     local mname = (G.T and G.T("map." .. mid .. ".name")) or mid
     if mname == ("map." .. mid .. ".name") then mname = mid end
-    if not S.map then mname = S.myVote and (mname .. L("（已投）", " (voted)")) or L("选地图", "Pick a map") end   -- 图还没定：等人选（11-28 晚）
+    if not S.map then mname = S.myVote and mname or L("选择地图", "Choose a map") end   -- 图还没定：等人选（11-28 晚）
     local cur = "rb"
     local inMatch = S.pick == true   -- 局内：只写这一局打的是什么图，不能点开选图（没有 ▼）
-    H.mapT.Text = L("陆战 · ", "Ground · ") .. mname .. "  ·  " .. (MODE_NAME[cur] or MODE_NAME.rb) .. (inMatch and "" or "  ▼")
+    H.mapT.Text = mname .. "    " .. (MODE_NAME[cur] or MODE_NAME.rb) .. (inMatch and "" or "  ▼")   -- 12-06「ai感强」：不用「陆战 · … · …」串
     if H.mapB then H.mapB.Active = not inMatch H.mapB.AutoButtonColor = false end
     if inMatch and H.mapList then H.mapList.Visible = false end
   end
@@ -130003,7 +130002,7 @@ function TechUI.init(G)
       c = ok and v or 0
     end
     local txt = (c == 0) and L("免费", "Free") or ("SP " .. c .. " / " .. (w.sp or 0))
-    if n >= 1 then txt = txt .. L(" · 备用", " · backup") end
+    if n >= 1 then txt = txt .. L("  备用", "  backup") end
     return txt, (c == 0) and GOOD or ((c <= (w.sp or 0)) and GOLD or BAD)
   end
   -- 这一局的战斗等级（服务器 Tech.lua 写 workspace 属性 WtBr）：能出到 BR + brUp
@@ -130043,9 +130042,9 @@ function TechUI.init(G)
     local it = TT.get(crewAt.key)
     local lv = WC.level(cs.xp)
     local free = WC.free(cs)
-    cTitle.Text = L("阵容第 ", "Slot ") .. crewAt.slot .. L(" 位 · 乘员", " · Crew") .. (it and ("（" .. nm(it) .. "）") or "")
+    cTitle.Text = L("乘员", "Crew") .. "    " .. (it and nm(it) or (L("第 ", "Slot ") .. crewAt.slot .. L(" 位", "")))
     local a, b = WC.xpFor(lv), WC.xpFor(lv + 1)
-    cLv.Text = L("等级 ", "Level ") .. lv .. "   ·   " .. L("经验 ", "XP ") .. math.floor(cs.xp or 0) .. " / " .. b .. "   ·   " .. L("技能点 ", "Points ") .. free
+    cLv.Text = L("等级 ", "Level ") .. lv .. "      " .. L("经验 ", "XP ") .. math.floor(cs.xp or 0) .. " / " .. b .. "      " .. L("技能点 ", "Points ") .. free
     cBar.Size = UDim2.new(math.clamp(((cs.xp or 0) - a) / math.max(b - a, 1), 0, 1), 0, 1, 0)
     for i, s in ipairs(WC.SKILLS) do
       local y = (i - 1) * 58
@@ -130267,7 +130266,7 @@ function TechUI.init(G)
           end
         end)
       else
-        text(card, L("研究载具", "Research vehicles"), UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0.5, -8), TH.S.tiny, FAINT, Enum.TextXAlignment.Center)
+        text(card, L("空位", "Empty"), UDim2.new(1, -8, 0, 16), UDim2.new(0, 4, 0.5, -8), TH.S.tiny, FAINT, Enum.TextXAlignment.Center)
         card.MouseButton1Click:Connect(function() if openTree then openTree() end end)
       end
     end
@@ -130277,23 +130276,17 @@ function TechUI.init(G)
     if it then
       local N = TT.NAT[it.nat]
       H.selName.Text = nm(it)
-      H.selSub.Text = (G.L(N.name, N.en)) .. " · " .. L("等级 ", "Rank ") .. TT.RANKS[it.rank].roman .. " · BR " .. TT.brText(it.br) .. " · " .. tostring(it.year)
+      H.selSub.Text = (G.L(N.name, N.en)) .. "    " .. TT.RANKS[it.rank].roman .. "    BR " .. TT.brText(it.br)
       local cs = tree.crew and tree.crew[tree.nat] and tree.crew[tree.nat][tostring(selSlot)] or { xp = 0 }
       local cfree = WC.free(cs)
-      H.selCrew.Text = L("乘员 ", "Crew level ") .. WC.level(cs.xp) .. L(" 级", "") .. ((cfree > 0) and (" · " .. L("技能点 ", "points ") .. cfree) or "")
+      H.selCrew.Text = L("乘员等级 ", "Crew level ") .. WC.level(cs.xp) .. ((cfree > 0) and ("    " .. L("技能点 ", "Points ") .. cfree) or "")
       H.selCrew.TextColor3 = (cfree > 0) and GOLD or TH.C.MUTE
       local md = tree.mods and tree.mods[key]
       local nDone, nAll = WM.count(it, md and md.done)
-      H.selMods.Text = L("改装 ", "Mods ") .. nDone .. " / " .. nAll .. "  ·  " .. L("自由研究点 ", "free RP ") .. fmtNum(tree.free[tree.nat] or 0)
+      H.selMods.Text = L("改装 ", "Modifications ") .. nDone .. "/" .. nAll
       H.selMods.TextColor3 = (nDone == nAll) and GOOD or TH.C.MUTE
-      if it.stand then
-        H.selNote.Text = L("还没有自己的模型：暂用 ", "Stand-in model: ") .. vname(it.base or it.play)
-      elseif it.model then
-        H.selNote.Text = L("模型暂用同族的 ", "Family model: ") .. vname(it.model)
-      else
-        H.selNote.Text = ""
-      end
-      H.crewBoxT.Text = L("乘员 · ", "CREW · ") .. ((it.branch == "air") and L("战机", "AIRCRAFT") or (it.branch == "heli") and L("直升机", "HELICOPTERS") or L("坦克", "TANKS"))
+      H.selNote.Text = ""   -- 12-06：原来写「还没有自己的模型：暂用 …」「模型暂用同族的 …」——开发备注，玩家不用看
+      H.crewBoxT.Text = L("乘员", "CREW")
       do   -- 左边面板下半：几项关键性能（同战雷机库左边那块）
         local lines = {}
         local d = VD.get(it.play)
@@ -130311,7 +130304,8 @@ function TechUI.init(G)
               if pa and pa.p0 and pa.p0 > best then best = pa.p0 end
             end
             local wn = (G.T and G.T("vw." .. w1)) or w1
-            table.insert(lines, wn .. ((best > 0) and ("  ·  " .. L("最大穿深 ", "max pen ") .. math.floor(best) .. " mm") or ""))
+            table.insert(lines, L("主炮  ", "Gun  ") .. wn)
+            if best > 0 then table.insert(lines, L("最大穿深  ", "Max pen.  ") .. math.floor(best) .. " mm") end
           end
         else
           local a = AD.get(it.play, it.key)
@@ -130361,11 +130355,11 @@ function TechUI.init(G)
     H.goKey = can and key or nil
     H.goT.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
     if H.goBtn then H.goBtn.BackgroundTransparency = can and 0 or 0.45 end
-    H.goSub.Text = it and (nm(it) .. (why and ("  ·  " .. why) or "")) or L("先去研究一辆车", "Research a vehicle first")
+    H.goSub.Text = it and (why or nm(it)) or L("没有载具", "No vehicle")
     H.goSub.TextColor3 = (it and not can) and RGB(150, 30, 20) or RGB(60, 42, 14)
     -- 顶上这一局那块的第二行：阶段和时间（每次推状态写）后面接战斗等级
-    H.brStr = rb and (L("本局 BR ", "BR ") .. TT.brText(rb) .. L("（可出到 ", " (up to ") .. TT.brText(cap) .. L("）", ")"))
-      or (L("阵容 BR ", "Lineup BR ") .. TT.brText(TT.lineupBr(keys)))
+    H.brStr = rb and ("BR " .. TT.brText(rb) .. " – " .. TT.brText(cap))
+      or ("BR " .. TT.brText(TT.lineupBr(keys)))
     refreshTop()
     showVehicle(it)
   end
@@ -130523,17 +130517,17 @@ function TechUI.init(G)
         if S.phase == "boot" then   -- 图还没定（等人选，11-28 晚起不再替人定）/ 定了还在建
           if not S.map then
             local V = S.vote
-            local vl = (V and V.left) and (L("  ·  投票还剩 ", "  ·  vote ends in ") .. fmt(V.left)) or ""
-            H.phaseT.Text = (S.myVote and L("已投这张，", "Voted. ") or L("点上面选地图，", "Pick a map above, ")) .. L("点「开战」开打", "then TO BATTLE") .. vl
+            local vl = (V and V.left) and ("   " .. fmt(V.left)) or ""
+            H.phaseT.Text = (S.myVote and L("已投票", "Voted") or L("选择地图", "Choose a map")) .. vl
           else
-            H.phaseT.Text = L("地图生成中 ", "Building map ") .. tostring(math.floor((S.progress or 0) * 100)) .. "%" .. (S.queued and L("  ·  好了自动匹配", "  ·  then matchmaking") or "")
+            H.phaseT.Text = L("地图载入 ", "Loading map ") .. tostring(math.floor((S.progress or 0) * 100)) .. "%"
           end
         elseif S.phase == "queue" then   -- 匹配中（用户 11-26）：还剩几秒、排了几个人（人不够补人机）
-          H.phaseT.Text = ((Q and Q.left) and (L("匹配中 ", "Matchmaking ") .. fmt(Q.left) .. "  ·  " .. tostring(Q.n or 0) .. " / " .. tostring(Q.need or 16) .. L(" 人", ""))
-            or L("点「开战」开始匹配", "Press TO BATTLE to queue")) .. (H.brStr and ("  ·  " .. H.brStr) or "")
+          H.phaseT.Text = ((Q and Q.left) and (L("匹配中 ", "Matchmaking ") .. fmt(Q.left) .. "   " .. tostring(Q.n or 0) .. "/" .. tostring(Q.need or 16))
+            or L("等待匹配", "Ready")) .. (H.brStr and ("     " .. H.brStr) or "")
         else
-          H.phaseT.Text = ((S.phase == "prep") and (L("准备阶段 ", "Preparing ") .. fmt(S.left)) or (L("剩余时间 ", "Time left ") .. fmt(S.left)))
-            .. (H.brStr and ("  ·  " .. H.brStr) or "")
+          H.phaseT.Text = ((S.phase == "prep") and (L("准备阶段 ", "Preparing ") .. fmt(S.left)) or fmt(S.left))
+            .. (H.brStr and ("     " .. H.brStr) or "")
         end
         -- 这一局的账（SP、免费那一辆、出过几次）、战斗等级变了：卡片上的「免费 / SP / 备用 / 用完」跟着刷新
         local w = S.wt or {}
@@ -130546,11 +130540,11 @@ function TechUI.init(G)
         if S.phase == "queue" or S.phase == "boot" then
           H.goT.Text = S.queued and L("取消匹配", "CANCEL") or L("开战", "TO BATTLE")
           if S.queued and S.phase == "boot" then
-            H.goSub.Text = L("地图生成中 ", "Building map ") .. tostring(math.floor((S.progress or 0) * 100)) .. "%"
+            H.goSub.Text = L("地图载入 ", "Loading map ") .. tostring(math.floor((S.progress or 0) * 100)) .. "%"
             H.goSub.TextColor3 = RGB(60, 42, 14)
             if H.goBtn then H.goBtn.BackgroundTransparency = 0 end
           elseif S.queued then
-            H.goSub.Text = L("匹配中 ", "Matching ") .. fmt((Q and Q.left) or 0) .. L("  ·  人不够补人机", "  ·  bots fill in")
+            H.goSub.Text = L("匹配中 ", "Matching ") .. fmt((Q and Q.left) or 0)
             H.goSub.TextColor3 = RGB(60, 42, 14)
             if H.goBtn then H.goBtn.BackgroundTransparency = 0 end
           end
@@ -130856,7 +130850,7 @@ function TechUI.init(G)
     av.hl = nil
     av.d = d
     av.dist = math.max(d.L or 20, d.W or 10) * 1.75
-    vpNote.Text = L("拖动旋转 · 滚轮缩放 · 颜色表示装甲厚度", "Drag to rotate · wheel to zoom · colour shows armour thickness")
+    vpNote.Text = L("颜色表示装甲厚度", "Colour shows armour thickness")
   end
   -- 指着的那一块：名字（车体首上 / 首下、炮塔正面 / 炮盾 / 炮塔座圈……）、装甲（毫米，对动能弹 / 破甲弹，按资料卡上的数）、
   --   从这个角度打过去的入射角、等效厚度——同实战判定（WtDamage.where / armor / effective：服务器 Wt.lua、准星穿深指示一样的算法）
@@ -130906,11 +130900,10 @@ function TechUI.init(G)
     local ang = H.ang
     local eff = math.floor(H.eff + 0.5)
     tip1.Text = plateName(H.label)
-    tip2.Text = L("装甲 ", "Armor ") .. mm .. L(" 毫米", " mm") .. "  " .. ((t == "ce") and L("（对破甲弹）", "(vs HEAT)") or L("（对动能弹）", "(vs KE)"))
+    tip2.Text = L("装甲 ", "Armor ") .. mm .. L(" 毫米", " mm") .. "    " .. ((t == "ce") and L("对破甲弹", "vs HEAT") or L("对动能弹", "vs KE"))
     local est = ""
-    if not (WD.PROF and WD.PROF[d.id]) then est = L(" · 按同类车估算", " · class estimate")
-    elseif H.face == "ring" and not (WD.RING_WT and WD.RING_WT[d.id]) then est = L(" · 座圈厚度是估的", " · ring value estimated") end   -- 只有 M1 一族是战雷原样
-    tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "° · " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm")
+    -- 12-06：原来后面跟「 · 按同类车估算」「 · 座圈厚度是估的」——开发备注，不写
+    tip3.Text = L("入射角 ", "Angle ") .. math.floor(ang + 0.5) .. "°    " .. L("等效 ", "effective ") .. eff .. L(" 毫米", " mm")
       .. (H.trk and ((G.T and G.T("wt.plTrk")) or "") or "") .. est
     av.tip = { zone = H.zone, face = H.face, weak = H.weak, mm = mm, ang = ang, eff = eff, label = H.label, theta = H.theta, trk = H.trk }   -- 测试用
     local cp = iCard.AbsolutePosition
@@ -130963,8 +130956,7 @@ function TechUI.init(G)
     local rows = {}
     local function add(s, col, ts) table.insert(rows, { s, col or DIM, ts or 13 }) end
     local function T2(k) return G.T and G.T(k) or k end
-    if it.stand then add(L("还没有自己的模型：模型和性能暂用 ", "No model yet: model & stats from ") .. vname(it.play), GOLD, 12)
-    elseif it.model then add(L("模型暂用同族的 ", "Model borrowed from ") .. vname(it.model) .. L("（性能是本车的）", " (own stats)"), GOLD, 12) end
+    -- 12-06：原来这里写「还没有自己的模型：…暂用 …」「模型暂用同族的 …（性能是本车的）」——开发备注，不写
     local d = VD.get(it.play)
     if d then
       add(L("机动", "Mobility"), WHITE, 15)
@@ -130973,10 +130965,10 @@ function TechUI.init(G)
         local el = d.turret.elev
         local arc = d.turret.arc   -- 没有炮塔的车（SU-100 这类）：写炮的方向射界
         add((arc and (L("方向射界 ", "Traverse ") .. "−" .. -arc[1] .. "° / +" .. arc[2] .. "°") or (L("炮塔转速 ", "Turret traverse ") .. (d.turret.trav or 0) .. " °/s"))
-          .. "   ·   " .. L("俯仰 ", "Elevation ") .. (el and (el[1] .. "° / +" .. el[2] .. "°") or "—"))
+          .. "      " .. L("俯仰 ", "Elevation ") .. (el and (el[1] .. "° / +" .. el[2] .. "°") or "—"))
       end
       local prof = WD.prof(d)
-      add(L("装甲（毫米：对动能弹 / 对破甲弹）", "Armor (mm: vs KE / vs HEAT)"), WHITE, 15)
+      add(L("装甲  动能 / 破甲  毫米", "Armor  KE / HEAT  mm"), WHITE, 15)
       for _, f in ipairs({ { "tur", "f", L("炮塔正面", "Turret front") }, { "tur", "s", L("炮塔侧面", "Turret side") }, { "tur", "r", L("炮塔后面", "Turret rear") },
         { "hull", "f", L("车体正面", "Hull front") }, { "hull", "s", L("车体侧面", "Hull side") }, { "hull", "r", L("车体后面", "Hull rear") }, { "hull", "t", L("顶上", "Roof") } }) do
         local z = prof[f[1]]
@@ -130995,11 +130987,11 @@ function TechUI.init(G)
             end
             local kd = BAL.kindOf and BAL.kindOf(k)   -- 弹种按语言写（用户 11-28）
             local nm = ((BAL.desig and BAL.desig(k)) or a.name or k) .. (kd and (" " .. T2("ammo.t." .. kd)) or "")
-            add("   " .. nm .. " · " .. (a.v0 or 0) .. " m/s · " .. L("穿深 ", "pen ") .. table.concat(pens, " / ") .. " mm", DIM, 12)
+            add("   " .. nm .. "    " .. (a.v0 or 0) .. " m/s    " .. L("穿深 ", "pen ") .. table.concat(pens, " / ") .. " mm", DIM, 12)
           end
         end
       end
-      add(L("（穿深：10 / 500 / 1000 / 2000 米）", "(pen at 10 / 500 / 1000 / 2000 m)"), FAINT, 11)
+      add(L("穿深  10 / 500 / 1000 / 2000 米", "Pen.  10 / 500 / 1000 / 2000 m"), FAINT, 11)
     else
       local a = AD.get(it.play, it.key)
       if a then
@@ -131015,22 +131007,15 @@ function TechUI.init(G)
           local c = FM.card(D)
           local dg = 180 / math.pi
           local fcsName = ({ fbw = L("数字 / 模拟电传", "fly-by-wire"), cas = L("机械 + 控制增强", "mechanical + CAS"), mech = L("机械操纵", "mechanical") })[D.fcs] or D.fcs
-          add(L("飞行物理", "Flight physics"), WHITE, 15)
-          add(L("平飞最大速度 ", "Top speed ") .. math.floor(FM.vTop(D, c.m, 100) * 3.6 + 0.5) .. ((D.Ta > D.Tm) and (" / " .. math.floor(FM.vTop(D, c.m, 130) * 3.6 + 0.5)) or "")
-            .. L(" km/h（军推 / 加力，1000 米）", " km/h (mil / AB, 1000 m)"), DIM, 12)
-          add(L("作战重量 ", "Combat weight ") .. math.floor(c.m / 10 + 0.5) * 10 .. " kg" .. L("（空重 ", " (empty ") .. D.m0 .. L("，满内油 ", ", int. fuel ") .. D.fi .. "）", DIM, 12)
-          add(L("推力 ", "Thrust ") .. math.floor(D.Tm / 100 + 0.5) / 10 .. ((D.Ta > D.Tm) and (" / " .. math.floor(D.Ta / 100 + 0.5) / 10 .. L(" 千牛（军推 / 加力）", " kN (mil / AB)")) or L(" 千牛", " kN"))
-            .. L(" · 推重比 ", " · T/W ") .. string.format("%.2f", c.tw), DIM, 12)
-          add(L("翼面积 ", "Wing area ") .. D.S .. " m²" .. L(" · 翼载 ", " · loading ") .. math.floor(c.wl + 0.5) .. " kg/m²" .. L(" · 展弦比 ", " · AR ") .. string.format("%.1f", D.AR), DIM, 12)
-          add(L("最大升力系数 ", "CLmax ") .. string.format("%.2f", D.CLm) .. L(" · 失速迎角 ", " · stall AoA ") .. D.aS .. "°" .. (D.aL and (L(" · 迎角限制 ", " · AoA limit ") .. D.aL .. "°") or ""), DIM, 12)
-          add(L("零升阻力 ", "CD0 ") .. string.format("%.4f", D.CD0) .. L(" · 诱导阻力因子 ", " · K ") .. string.format("%.3f", D.Kc) .. L(" · 波阻峰值 ", " · wave ") .. string.format("%.3f", D.CDw), DIM, 12)
-          add(L("过载 ", "G limits ") .. D.nzN .. " / +" .. D.nzP .. " g" .. L(" · 最大滚转 ", " · roll ") .. D.pmax .. "°/s", DIM, 12)
-          local mI = c.m
-          add(L("转动惯量 ", "Inertia ") .. string.format("%.0f / %.0f / %.0f", mI * D.rx2 / 1000, mI * D.ry2 / 1000, mI * D.rz2 / 1000) .. L(" 吨·米²（滚 / 俯 / 偏）", " t·m² (roll/pitch/yaw)"), DIM, 12)
-          add(L("静稳定裕度 ", "Static margin ") .. string.format("%+.0f%%", D.sm * 100) .. (D.sm < 0 and L("（放宽静稳定）", " (relaxed)") or "") .. L(" · 操纵 ", " · controls ") .. fcsName
-            .. (D.tvc and L(" · 推力矢量", " · thrust vectoring") or ""), DIM, 12)
-          add(L("持续转弯 ", "Sustained turn ") .. string.format("%.1f°/s", c.str * dg) .. (c.strV and string.format(" @ %d km/h", math.floor(c.strV * 3.6 + 0.5)) or "")
-            .. L(" · 瞬时转弯 ", " · instant. ") .. string.format("%.1f°/s", c.itr * dg), DIM, 12)
+          -- 12-06 用户「现在的文字和ui ai感强」：原来这里列一整页气动参数（升力 / 阻力系数、转动惯量、静稳定裕度……）——战雷的资料卡只写玩家用得上的几项
+          add(L("飞行性能", "Flight performance"), WHITE, 15)
+          add(L("最大速度  ", "Top speed  ") .. math.floor(FM.vTop(D, c.m, (D.Ta > D.Tm) and 130 or 100) * 3.6 + 0.5) .. " km/h", DIM, 12)
+          add(L("推重比  ", "Thrust-to-weight  ") .. string.format("%.2f", c.tw), DIM, 12)
+          add(L("持续转弯  ", "Sustained turn  ") .. string.format("%.1f°/s", c.str * dg), DIM, 12)
+          add(L("瞬时转弯  ", "Instant turn  ") .. string.format("%.1f°/s", c.itr * dg), DIM, 12)
+          add(L("最大过载  ", "Max G  ") .. "+" .. D.nzP .. " g", DIM, 12)
+          add(L("最大滚转  ", "Roll rate  ") .. D.pmax .. "°/s", DIM, 12)
+          local _ = fcsName
         end
         -- 雷达（Radars.lua，按科技树的版本取：F-16A 是 APG-66、苏-30SM 是 N011M；没有的写「没有对空雷达」）
         --   第一行写这一型自己的 RCS（迎头、干净构型；用户 11-28「引入一下rcs这个概念」）
@@ -131039,14 +131024,13 @@ function TechUI.init(G)
         -- 当前挂载（整备里存的那套，没存过是第一套预设）：武器、内油；外挂重量、阻力增量用飞行物理同一套算（FlightModel.loadout）
         local cl, cpk, cf = airLoad(it)
         local pName = cpk and T2("preset." .. cpk) or nil
-        add(L("当前挂载", "Current loadout") .. ((pName and pName ~= "preset." .. cpk) and ("  ·  " .. pName) or ""), WHITE, 15)
+        add(L("当前挂载", "Current loadout") .. ((pName and pName ~= "preset." .. cpk) and ("    " .. pName) or ""), WHITE, 15)
         local okG, list = pcall(AD.groups, a, cl or AD.presetLoad(a))
         for _, wid in ipairs(okG and list or {}) do add("   " .. T2("aw." .. wid), DIM, 12) end
         if FM and FM.loadout and cl then
           local okL, Lo = pcall(FM.loadout, a, cl, cf, { key = it.key, AD = AD })
           if okL and Lo then
-            add(L("内油 ", "Internal fuel ") .. math.floor(cf * 100 + 0.5) .. "%" .. L(" · 外挂 ", " · stores ") .. math.floor(Lo.ext + 0.5) .. " kg"
-              .. (Lo.dCD0 and (L(" · 阻力 ΔCD0 +", " · drag ΔCD0 +") .. string.format("%.4f", Lo.dCD0)) or ""), DIM, 12)
+            add(L("内油 ", "Internal fuel ") .. math.floor(cf * 100 + 0.5) .. "%" .. L("    外挂 ", "    stores ") .. math.floor(Lo.ext + 0.5) .. " kg", DIM, 12)
           end
         end
       end
@@ -131062,8 +131046,8 @@ function TechUI.init(G)
   local function refreshInfo()
     local it = av.it
     if not it then return end
-    iTitle.Text = nm(it) .. L("  ·  资料卡", "  ·  Stats")
-    iSub.Text = TT.NAT[it.nat].name .. " · " .. TT.RANKS[it.rank].roman .. " · BR " .. TT.brText(it.br) .. " · " .. it.year
+    iTitle.Text = nm(it)
+    iSub.Text = TT.NAT[it.nat].name .. "    " .. TT.RANKS[it.rank].roman .. "    BR " .. TT.brText(it.br)
     -- 12-04（去卡通感）：选中的那个底色亮一档、白字（原来白底黑字）
     keBtn.BackgroundColor3, ceBtn.BackgroundColor3 = av.ce and TH.C.RAISE or TH.C.SEL, av.ce and TH.C.SEL or TH.C.RAISE
     keBtn.BackgroundTransparency, ceBtn.BackgroundTransparency = av.ce and 0.45 or 0, av.ce and 0 or 0.45
@@ -131098,7 +131082,8 @@ function TechUI.init(G)
     if S and S.round and last.n and last.n ~= S.round then return "" end
     local parts = {}
     local mk = last.mk or 1
-    table.insert(parts, L("研究点 +", "RP +") .. last.rp .. ((mk ~= 1) and (L("（模式 ×", " (mode ×") .. mk .. L("）", ")")) or ""))
+    table.insert(parts, L("研究点 +", "RP +") .. last.rp)   -- 12-06：不再接「（模式 ×1.3）」
+    local _ = mk
     if (last.coins or 0) > 0 then table.insert(parts, L("金币 +", "Coins +") .. fmtNum(last.coins)) end   -- 11-26 金币不再无限：这一局挣了多少
     for _, c in ipairs(last.cur or {}) do
       local it = TT.get(c.k)
@@ -131113,14 +131098,14 @@ function TechUI.init(G)
           local mm = WM.get(it, mkey)
           if mm then table.insert(fin, G.L(mm.zh, mm.en)) end
         end
-        if #fin > 0 then s ..= L("（研究完：", " (done: ") .. table.concat(fin, L("、", ", ")) .. L("）", ")") end
+        local _ = fin   -- 12-06：原来后面跟一串「（研究完：履带、…）」，不写
         table.insert(parts, s)
       end
     end
     local cx = 0
     for _, x in pairs(last.crew or {}) do cx = math.max(cx, x) end
     if cx > 0 then table.insert(parts, L("乘员经验 +", "Crew XP +") .. cx) end
-    return table.concat(parts, "   ·   ")
+    return table.concat(parts, "      ")
   end
 
   local function showDetail(it)
@@ -131153,8 +131138,8 @@ function TechUI.init(G)
     end
     line(nm(it), TH.S.title, WHITE, 26).Font = TH.F.title
     -- 第二行：中文界面写英文名、英文界面写中文名（原样）；别的语言写英文名（车名不翻译）
-    line(((zh and it.en) or ((G.lang == "en") and it.name) or it.en) .. " · " .. it.year, 13, DIM)
-    line(L("等级 ", "Rank ") .. TT.RANKS[it.rank].roman .. "（" .. TT.RANKS[it.rank].years .. "）· " .. L("战斗等级 ", "BR ") .. TT.brText(it.br), 13, DIM)
+    line(((zh and it.en) or ((G.lang == "en") and it.name) or it.en), 13, DIM)
+    line(L("等级 ", "Rank ") .. TT.RANKS[it.rank].roman .. "    " .. L("战斗等级 ", "BR ") .. TT.brText(it.br), 13, DIM)
     local stt = status(it)
     local stName = ({ own = L("已买下", "Owned"), res = L("已研究，可以买", "Researched"), cur = L("正在研究", "Researching"),
       can = L("可以研究", "Can research"), lock = L("未解锁：先研究前置载具", "Locked: research the previous vehicle first") })[stt]
@@ -131176,7 +131161,7 @@ function TechUI.init(G)
       y += 46
       return b
     end
-    btn(L("资料卡 · 装甲", "Stats · armor"), false, function() openInfo(it) end).Name = "InfoBtn"
+    btn(L("资料卡", "Stats"), false, function() openInfo(it) end).Name = "InfoBtn"
     -- 试驾：随便哪一辆都能试（服务器 Tech.lua testDrive：东边单独一块场地、三辆靶车、改装全装；下车回机库）
     btn(L("试驾", "Test drive"), false, function()
       closeTree()
@@ -131189,7 +131174,7 @@ function TechUI.init(G)
       local coins = me:GetAttribute("Coins")
       local short = (me:GetAttribute("CoinsInf") ~= true and type(coins) == "number") and (it.cost - coins) or 0
       -- 金币不够：点了打开金币充值（CoinShop.lua；用户 11-28「你做个金币充值界面好了收robux」）
-      local bb = btn(short > 0 and (L("金币不够（还差 ", "Not enough coins (") .. fmtNum(short) .. L("）· 充值", " short) · Top up")) or (L("购买（", "Buy (") .. fmtNum(it.cost) .. ")"),
+      local bb = btn(short > 0 and L("金币不足", "Not enough coins") or (L("购买  ", "Buy  ") .. fmtNum(it.cost)),
         short <= 0, function()
           if short > 0 and G.openCoinShop then G.openCoinShop() else act("treeBuy", it.key) end
         end)
@@ -131198,7 +131183,7 @@ function TechUI.init(G)
     elseif stt == "own" then
       local md = tree.mods and tree.mods[it.key]
       local nDone, nAll = WM.count(it, md and md.done)
-      btn(L("改装（", "Modifications (") .. nDone .. " / " .. nAll .. L("）", ")"), false, function() openMods(it) end).Name = "ModsBtn"
+      btn(L("改装  ", "Modifications  ") .. nDone .. "/" .. nAll, false, function() openMods(it) end).Name = "ModsBtn"
       local L0 = table.clone(lineupOf(it.nat))
       local idx = table.find(L0, it.key)
       if idx then
@@ -131224,7 +131209,7 @@ function TechUI.init(G)
   end
   refreshTree = function()
     local N = TT.NAT[view.nat]
-    tTitle.Text = L("科技树", "Tech tree") .. "  ·  " .. (G.L(N.name, N.en))
+    tTitle.Text = L("科技树", "Tech tree") .. "    " .. (G.L(N.name, N.en))
     clear(tFlag)
     drawFlag(tFlag, view.nat)
     flagStrip(tFlags, view.nat, function(nat)
@@ -131304,7 +131289,7 @@ function TechUI.init(G)
       end
       frame(band, UDim2.new(1, 0, 0, 1), nil, TH.C.LINE, 0.88).ZIndex = 2   -- 每一级顶上一道细线
       if rowHs[r] < rowH then   -- 窄条：一行写完
-        local h = text(band, TT.RANKS[r].roman .. L(" 级 · ", " · ") .. TT.RANKS[r].years .. L(" · 这一级暂无载具", " · no vehicles"), UDim2.new(1, -16, 1, 0), UDim2.new(0, 8, 0, 0), TH.S.small, FAINT)
+        local h = text(band, TT.RANKS[r].roman .. "    " .. TT.RANKS[r].years, UDim2.new(1, -16, 1, 0), UDim2.new(0, 8, 0, 0), TH.S.small, FAINT)
         h.Font = TH.F.cond
         h.ZIndex = 2
       else
@@ -131441,7 +131426,7 @@ function TechUI.init(G)
         local cover = frame(scroll, UDim2.new(0, x - GUT - 2, 0, rowHs[r] - 2), UDim2.new(0, GUT, 0, rowY[r]), TH.C.BG, 0.45)
         cover.Name = "Locked_" .. r
         cover.ZIndex = 7
-        local t1 = text(cover, L("未解锁 · 再研究 ", "Locked · research ") .. math.max(0, need - have) .. L(" 辆 ", " more rank ") .. TT.RANKS[pr].roman .. L(" 级车（", " (") .. have .. " / " .. need .. L("）", ")"),
+        local t1 = text(cover, L("需研究 ", "Requires rank ") .. TT.RANKS[pr].roman .. L(" 级载具  ", " vehicles  ") .. have .. "/" .. need,
           UDim2.new(0, 460, 0, 14), UDim2.new(0, 8, 1, -16), TH.S.tiny, TH.C.MUTE, Enum.TextXAlignment.Left)   -- 12-04：这一行的左下角（原来在左上角，压着卡片的上沿）
         t1.ZIndex = 8
         t1.TextStrokeTransparency = 0.5
@@ -133263,7 +133248,7 @@ function UI.init(G)
     menuBtn.Text = T("menu.open")
     -- 阵营一行
     facDot.BackgroundColor3 = tc
-    facLine.Text = T("faction." .. team .. ".name") .. "   ·   " .. T((team == "def") and "ui.goalDef" or "ui.goalAtk")
+    facLine.Text = T("faction." .. team .. ".name") .. "    " .. T((team == "def") and "ui.goalDef" or "ui.goalAtk")
     -- 换了阵营：装备格的样子（两边的模型不一样）重画
     if lastTeam ~= team then
       lastTeam = team
@@ -133314,7 +133299,7 @@ function UI.init(G)
     local fs = SLOTS[focus] or SLOTS[1]
     local fid = sel.kit[fs.id]
     bigName.Text = fid and itemName(fid) or T("deploy.none")
-    bigDesc.Text = T("deploy.slot." .. fs.id) .. "   ·   " .. (fid and T("gear." .. fid .. ".desc") or T("deploy.noneDesc"))
+    bigDesc.Text = T("deploy.slot." .. fs.id) .. "    " .. (fid and T("gear." .. fid .. ".desc") or T("deploy.noneDesc"))
     local rows = fid and statRows(fid) or {}
     for k, r in ipairs(stats) do
       local d = rows[k]
@@ -133343,7 +133328,7 @@ function UI.init(G)
         local it = b[slot] and GMods.ITEM[b[slot]]
         if it and it.model then table.insert(names, T("gm.item." .. b[slot])) end
       end
-      gsLine.Text = (#names > 0) and table.concat(names, " · ") or T("gm.stock")
+      gsLine.Text = (#names > 0) and table.concat(names, "    ") or T("gm.stock")
       local lv, a, nx = GMods.level(fid, player:GetAttribute("GunXp_" .. fid) or 0)
       gsLv.Text = T("gm.lv", lv) .. (nx and "" or ("  " .. T("gm.max")))
     end
@@ -133357,7 +133342,7 @@ function UI.init(G)
       local id = sel.kit[slot.id]
       if id then table.insert(names, itemName(id)) end
     end
-    kitLine.Text = T("deploy.kitLine", table.concat(names, " · "))
+    kitLine.Text = T("deploy.kitLine", table.concat(names, "    "))
     editKit.Text = T("deploy.editKit")
     if (S.wait or 0) > 0 then
       deployBtnT.Text = T("ui.waitRespawn", S.wait)
@@ -133657,7 +133642,7 @@ function UI.init(G)
       local rows = {}
       for _, e in ipairs(boardData) do if e.t == t then table.insert(rows, e) end end
       table.sort(rows, function(a, b) return (a.s or 0) > (b.s or 0) end)
-      c.head.Text = T("hud." .. t) .. "   ·   " .. T("team." .. t) .. "   " .. #rows
+      c.head.Text = T("hud." .. t) .. "   " .. #rows   -- 12-06：原来「联军 · 进攻方 1」（阵营名、攻守写两遍）
       local hdr = frame(c.list, UDim2.new(1, 0, 0, 18), nil, PANEL, 1)
       hdr.LayoutOrder = 0
       hdr.ZIndex = 22
@@ -133792,8 +133777,8 @@ function UI.init(G)
         c.n.Text = s.locked and "" or ((s.atk > 0 or s.def > 0) and (T("team.atk.short") .. s.atk .. " " .. T("team.def.short") .. s.def) or "")
       end
     end
-    counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "   ·   " .. T("team.def") .. " " .. (S.nDef or 0)
-    roleText.Text = (S.role and T("role." .. S.role) or "") .. "  ·  " .. T("team." .. (S.team or "atk"))
+    counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "    " .. T("team.def") .. " " .. (S.nDef or 0)
+    roleText.Text = (S.role and T("role." .. S.role) or "") .. "    " .. T("team." .. (S.team or "atk"))
     roleText.TextColor3 = teamColor(S.team)
     if S.phase == "end" then
       local won = S.winner == S.team
@@ -133801,14 +133786,14 @@ function UI.init(G)
       resCap.Text = T("ui.roundOver")
       resTitle.Text = T(won and "ui.youWon" or "ui.youLost")
       resTitle.TextColor3 = won and TEXT or RGB(236, 120, 108)
-      resSub.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
+      resSub.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def")
       local me = S.me or {}
       local vals = { me.k or 0, me.d or 0, me.c or 0, me.s or 0 }
       for i, r in ipairs(resNums) do
         r.n.Text = tostring(vals[i])
         r.c.Text = T(r.k)
       end
-      resXp.Text = T("ui.xp", me.gain or 0) .. "   ·   " .. Lang.rank(G.lang, me.rank or 1)
+      resXp.Text = T("ui.xp", me.gain or 0) .. "    " .. Lang.rank(G.lang, me.rank or 1)
       resNext.Text = T("ui.nextRound", S.left)
     end
   end
@@ -140061,7 +140046,7 @@ function Warfx.init(G)
     lab.TextSize = 18
     lab.TextColor3 = RGB(255, 236, 232)
     lab.TextStrokeTransparency = 0.4
-    lab.Text = string.format("%s  ·  %d m", tostring(e.name or "?"), math.floor(d / 2.8 + 0.5))
+    lab.Text = string.format("%s    %d m", tostring(e.name or "?"), math.floor(d / 2.8 + 0.5))
     lab.Parent = bb
     -- 真人：一圈红色描边
     if type(e.uid) == "number" then
@@ -145903,15 +145888,15 @@ function WtAmmo.init(G)
     end
     local nm = (it and G.T and T("tree." .. key)) or T("veh." .. vid)
     if nm == "tree." .. key then nm = T("veh." .. vid) end
-    text(panel, nm .. "  ·  " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
+    text(panel, nm .. "    " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
     local rows = {}
     local sums = {}
     local function redraw()
       for gi, g in ipairs(groups) do
         local s0 = total(g)
-        sums[gi].Text = ((#groups > 1) and (T("vw." .. g.wid) .. "   ·   ") or "") .. T("wta2.sum", s0, g.cap)
-          .. ((gi == 1 and rcap) and ("   ·   " .. T("wta2.rack", math.min(rcap, math.max(0, s0 - 1)))) or "")
-          .. ((s0 < g.cap) and ("   ·   " .. T("wta2.less")) or "")
+        sums[gi].Text = ((#groups > 1) and (T("vw." .. g.wid) .. "    ") or "") .. T("wta2.sum", s0, g.cap)
+          .. ((gi == 1 and rcap) and ("    " .. T("wta2.rack", math.min(rcap, math.max(0, s0 - 1)))) or "")
+          .. ((s0 < g.cap) and ("    " .. T("wta2.less")) or "")
       end
       for _, r in ipairs(rows) do r.cnt.Text = tostring(cur[r.k] or 0) end
     end
@@ -145939,7 +145924,7 @@ function WtAmmo.init(G)
         -- 型号 + 弹种（按现在的语言：用户 11-28「弹种这些还是根据语言改变吧」；原来写 [SABOT] / [穿甲] 这种火控上的字，中英混着）
         local kd = BAL.kindOf and BAL.kindOf(k)
         local nm2 = (G.ammoInfo and select(1, G.ammoInfo(k))) or (BAL.desig and BAL.desig(k)) or a.name or k
-        text(row, nm2 .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
+        text(row, nm2 .. (kd and ("    " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
         -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：0 / 500 / 1000 / 2000 米（同资料卡；破甲弹、榴弹不随距离掉）
         local pen = ""
         if wa and wa.p0 then
@@ -146103,7 +146088,7 @@ function WtBattle.init(G)
     local txt, col
     if c == 0 then txt, col = T("wtm.free"), GOOD
     else txt, col = T("wtm.cost", c), (c <= (w.sp or 0)) and GOLD or BAD end
-    if n >= 1 then txt ..= " · " .. T("wtm.backup") end   -- 已经出过一次：这次是备用
+    if n >= 1 then txt ..= "    " .. T("wtm.backup") end   -- 已经出过一次：这次是备用
     return txt, col
   end
   G.wtTagOf = function(id, cat) local S = G.S return (S and S.wt) and tagOf(id, cat, S.wt, S) or nil end   -- 测试用
@@ -146120,7 +146105,7 @@ function WtBattle.init(G)
     local S = G.S
     local w = S and S.wt
     if not w then return nil end
-    return T("wtm.sp", w.sp or 0) .. "  ·  " .. T("wtm.lineup", #(w.order or {}), w.max or 5)
+    return T("wtm.sp", w.sp or 0) .. "    " .. T("wtm.lineup", #(w.order or {}), w.max or 5)
   end
 
   ---------------------------------------------------------------- 出击栏（战雷：阵亡以后在出击界面直接选车，人在车里出生）
@@ -146198,7 +146183,7 @@ function WtBattle.init(G)
     -- 卡上的字、描边只跟服务器推的战况（G.S，一秒两次）有关：没来新的就不每帧重写几十张卡（11-27 M3 丝滑）
     if S == stripS and G.lang == stripLang and cardGen == stripGen then return end
     stripS, stripLang, stripGen = S, G.lang, cardGen
-    stripTitle.Text = T("wtm.lineupTitle") .. "   ·   " .. (G.wtSpLine() or "")
+    stripTitle.Text = T("wtm.lineupTitle") .. "    " .. (G.wtSpLine() or "")
     for _, c in ipairs(cards) do
       local txt, col = tagOf(c.id, c.cat, S.wt, S)
       c.tag.Text, c.tag.TextColor3 = txt, col
@@ -146304,7 +146289,7 @@ function WtBattle.init(G)
     local won = S.winner == S.team
     banT.Text = T(won and "wtm.win" or "wtm.lose")
     banT.TextColor3 = won and RGB(236, 240, 236) or RGB(240, 120, 104)
-    banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
+    banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def")   -- 12-06：不再接「 · MVP …」
     local mine = S.team or "atk"
     fill(tA, mine, board, me.DisplayName)
     fill(tB, (mine == "atk") and "def" or "atk", board, me.DisplayName)
@@ -146366,9 +146351,10 @@ function WtBattle.init(G)
     local side = me:GetAttribute("Side")
     local function who(name, team, veh, tk)
       local col = (team == side) and BLUE or RED
-      local nm = name or T("wtm.ai")
       local v = vehName(veh, tk)
-      return string.format('<font color="%s">%s</font>%s', hex(col), nm, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
+      -- 没有玩家名的（电脑车）：照战雷只写车名（原来写一个「AI」：12-06 用户「现在的文字和ui ai感强」）
+      if not name or name == "AI" then return string.format('<font color="%s">%s</font>', hex(col), v or "?") end
+      return string.format('<font color="%s">%s</font>%s', hex(col), name, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
     end
     local verb = T(m.air and "wtm.shotDown" or ((m.why == "ammo") and "wtm.ammoRack" or ((m.why == "fire") and "wtm.burned"
       or ((m.why == "ovp") and "wtm.ovp" or "wtm.destroyed"))))   -- ovp：超压打死的（12-01，服务器 Wt.lua after）
@@ -146543,8 +146529,8 @@ function WtBattle.init(G)
     if show then
       local y = ((G.hudLayout and G.hudLayout.scoreBottom) or 64) + 8
       local free = w.free and S.phase == "battle"
-      local txt = string.format('<font color="%s">%s</font>   ·   %s%s', hex(GOLD), T("wtm.sp", w.sp or 0), T("wtm.lineup", #(w.order or {}), w.max or 5),
-        free and ("   ·   " .. T("wtm.firstFree")) or "")
+      local txt = string.format('<font color="%s">%s</font>    %s%s', hex(GOLD), T("wtm.sp", w.sp or 0), T("wtm.lineup", #(w.order or {}), w.max or 5),
+        free and ("    " .. T("wtm.firstFree")) or "")
       -- 字、位置、宽度没变就不重设（11-27：原来每帧重设一遍字，界面每帧重排）；字宽照旧每帧量（字体刚载好时宽度会变）
       if txt ~= chipTxt then chipTxt = txt chipT.Text = txt end
       if y ~= chipY then
@@ -146690,7 +146676,7 @@ function WtCam.init(G)
     local pl = Players:GetPlayerByUserId(em:GetAttribute("Driver"))
     local tk = em:GetAttribute("TreeKey")
     local vn = tk and T("tree." .. tk) or T("veh." .. tostring(em:GetAttribute("Model") or ""))
-    info.Text = T("wt.specOn", ((pl and pl.DisplayName) or "?") .. " · " .. vn)
+    info.Text = T("wt.specOn", ((pl and pl.DisplayName) or "?") .. "    " .. vn)
   end)
 end
 
@@ -146826,7 +146812,7 @@ function WtComms.init(G)
     n.BackgroundTransparency = 1
     n.Size = UD2(1, 0, 0, 16)
     n.Position = UD2(0, 0, 0, 22)
-    n.Text = grid .. " · " .. (who or "")
+    n.Text = grid .. "    " .. (who or "")
     n.TextSize, n.Font = 12, BOLD
     n.TextColor3 = YEL
     n.TextStrokeTransparency = 0.3
@@ -147474,6 +147460,9 @@ function WtFlight.init(G)
   local selW = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -150 or -118), 14, TXT, SANS)
   local selS = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -132 or -100), 14, TXT, SANS)
   selW.Name, selS.Name = "WtSelWeapon", "WtSeeker"
+  -- 12-06 用户「现在的文字和ui ai感强」：底下这两行字（「已选武器：…」「导引头：…」）战雷没有——选的是哪种看左边参数表的「>」和底下亮着的武器格，
+  --   导引头开没开、咬没咬住看平显上的导引头圈（关：没圈；冷却 / 在找：白圈；咬住：红）。字照旧算（测试、调试看），不显示
+  selW.Visible, selS.Visible = false, false
 
   ---------------------------------------------------------------- 直升机：姿态指示 W、武器瞄准圈、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图；
   --   又说「这个准心不是随着机头移动的，你要根据战雷去解读这个准心各个 icon 的意义」）——照战雷直升机平显各个图标的意思：
@@ -148422,6 +148411,8 @@ function WtHud.init(G)
     return f
   end
 
+  -- 并列的几样用顿号隔开（中文「、」，别的语言「, 」）：12-06 用户「现在的文字和ui ai感强」——原来一律「 · 」串起来
+  local function sep() return (G.isZh and G.isZh()) and "、" or ", " end
   local function partName(p)
     if p.kind == "crew" then return T("wt.r." .. (p.seat or p.k)) end
     return T("wt.m." .. p.k)
@@ -148453,7 +148444,7 @@ function WtHud.init(G)
     end
     if m.blow then table.insert(bits, T("wt.blowout")) end
     if m.fire then table.insert(bits, T("wt.onFire")) end
-    return table.concat(bits, " · "), bits
+    return table.concat(bits, sep()), bits
   end
 
   ---------------------------------------------------------------- 命中提示（打出去的）
@@ -148502,7 +148493,7 @@ function WtHud.init(G)
     if m.kill then
       sub = ""
     elseif bits and #bits > 3 then
-      sub = table.concat(bits, " · ", 1, 3)
+      sub = table.concat(bits, sep(), 1, 3)
     end
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
     -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
@@ -148513,10 +148504,10 @@ function WtHud.init(G)
       if pn ~= pk then
         local ov = m.ovp and T("wt.ovp") or nil
         if ov and sub:sub(1, #ov) == ov then
-          local rest = sub:sub(#ov + 1):gsub("^%s*·%s*", "")
-          sub = ov .. " · " .. pn .. ((rest ~= "") and (" · " .. rest) or "")
+          local rest = sub:sub(#ov + 1):gsub("^[%s、,]*", "")
+          sub = ov .. sep() .. pn .. ((rest ~= "") and (sep() .. rest) or "")
         else
-          sub = pn .. ((sub ~= "") and (" · " .. sub) or "")
+          sub = pn .. ((sub ~= "") and ("   " .. sub) or "")
         end
       end
     end
@@ -148536,7 +148527,7 @@ function WtHud.init(G)
         if not seen[k] then seen[k] = true table.insert(bits, T("wta.p." .. k)) end
       end
     end
-    return table.concat(bits, " · ")
+    return table.concat(bits, sep())
   end
   local function showAirHit(m)
     local big = false
@@ -149962,7 +149953,7 @@ function WtHud.init(G)
     local w, c, rk = resultWord(m, anim)
     xTitle.Text, xTitle.TextColor3 = w, c
     xName = T("wt.xrName", nm, m.dist or 0)
-    if x.face == "ring" then xName = xName .. " · " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
+    if x.face == "ring" then xName = xName .. "   " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
     setInfo(nil)
     xInfo.TextColor3, xInfo.Visible = INFO, not anim
     if not anim and m.pen and m.arm then setInfo(T("wt.mm", m.arm, m.pen)) end
@@ -150187,7 +150178,7 @@ function WtHud.init(G)
       local bits = {}
       if m.ammo then table.insert(bits, T("wt.supAmmo")) end
       if m.crew then table.insert(bits, T("wt.supCrew", T("wt.r." .. m.crew))) end
-      say(table.concat(bits, " · "), OK, 2)
+      say(table.concat(bits, sep()), OK, 2)
     elseif op == "wtFixed" then
       if G.wtVoice then G.wtVoice("fixed") end
       say(T("wt.fixed"), OK, 2)
@@ -150478,19 +150469,21 @@ function WtMap.init(G)
   -- 左栏
   local LW = 320
   -- 锚点放在中间（11-27 审查）：打开时 G.uiPop 的 UIScale 以锚点为原点缩放——锚点在左上角时是从左上往右下长，看着像往右下飘了一下
-  local left = frame(dim, UDim2.new(0, LW, 1, -120), UDim2.new(0, 28 + LW / 2, 0.5, 0), TH.C.PANEL, 0.12)
+  -- 12-06：只剩时间 / SP 和五个据点，左栏缩成上面一小块（原来从上到下一整条，大半是空的）
+  local left = frame(dim, UDim2.new(0, LW, 0, 230), UDim2.new(0, 28 + LW / 2, 0, 60 + 115), TH.C.PANEL, 0.12)
   left.AnchorPoint = Vector2.new(0.5, 0.5)
   left.Name = "Side"
   TH.corner(left)
   TH.stroke(left)
   local title = text(left, L("战场地图", "BATTLE MAP"), UDim2.new(1, -24, 0, 30), UDim2.new(0, 12, 0, 8), TH.S.title, TH.C.TEXT, TH.F.title)
   title.Name = "Title"
-  local info = text(left, "", UDim2.new(1, -24, 0, 60), UDim2.new(0, 12, 0, 42), TH.S.small, TH.C.MUTE, TH.F.bold)
+  title.Visible = false   -- 12-06：不写「战场地图」标题（战雷没有）
+  local info = text(left, "", UDim2.new(1, -24, 0, 22), UDim2.new(0, 12, 0, 12), TH.S.small, TH.C.MUTE, TH.F.bold)
   info.Name = "Info"
   info.TextYAlignment = Enum.TextYAlignment.Top
   info.TextWrapped = true
-  local sec1 = text(left, L("目标", "OBJECTIVES"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 108), TH.S.sub, TH.C.TEXT, TH.F.bold)
-  local objList = frame(left, UDim2.new(1, -24, 0, 150), UDim2.new(0, 12, 0, 132), TH.C.BG, 1)
+  local sec1 = text(left, L("目标", "OBJECTIVES"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 42), TH.S.sub, TH.C.TEXT, TH.F.bold)
+  local objList = frame(left, UDim2.new(1, -24, 0, 150), UDim2.new(0, 12, 0, 66), TH.C.BG, 1)
   objList.Name = "Objectives"
   local sec2 = text(left, L("出过的车", "SPAWNED"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 292), TH.S.sub, TH.C.TEXT, TH.F.bold)
   local vehList = frame(left, UDim2.new(1, -24, 0, 200), UDim2.new(0, 12, 0, 316), TH.C.BG, 1)
@@ -150498,6 +150491,9 @@ function WtMap.init(G)
   local hint = text(dim, L("B / Esc 关闭", "B / Esc to close"), UDim2.new(0, 300, 0, 20), UDim2.new(0, 28, 1, -50), TH.S.small, TH.C.MUTE, TH.F.bold)
   hint.Name = "Hint"
   sec1.Name, sec2.Name = "SecObj", "SecVeh"
+  -- 12-06 用户「现在的文字和ui ai感强」：战雷的战术地图没有这些字——标题「战场地图」、「出过的车」那一栏（出击页里有）、「B / Esc 关闭」不显示
+  for _, x in ipairs({ sec2, vehList, hint }) do x.Visible = false end
+  sec1.Text = L("据点", "OBJECTIVES")
   -- 右边：大地图 + 网格
   local mapBox = frame(dim, UDim2.fromOffset(600, 600), UDim2.fromOffset(28 + LW + 40 + 300, 60 + 300), RGB(0, 0, 0), 0.2)
   mapBox.AnchorPoint = Vector2.new(0.5, 0.5)   -- 同左栏：锚点在中间（大小在 layout 里按屏幕定，位置跟着摆）
@@ -150551,8 +150547,9 @@ function WtMap.init(G)
     local modeName = L("历史", "Realistic")   -- 只有历史（11-27）
     local left = S.left and string.format("%d:%02d", math.floor(S.left / 60), math.floor(S.left % 60)) or "--:--"
     local w = S.wt
-    info.Text = string.format(L("陆战 · %s · %s\n剩余 %s · 我的 SP %d", "Ground · %s · %s\n%s left · SP %d"), modeName,
-      (S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "Battle"), left, w and w.sp or 0)
+    -- 12-06 用户「现在的文字和ui ai感强」：原来两行「陆战 · 历史 · 交战中 / 剩余 5:56 · 我的 SP 0」——只留时间和 SP
+    local _ = modeName
+    info.Text = ((S.phase == "prep") and (L("准备阶段  ", "Preparation  ")) or "") .. left .. "        SP " .. tostring(w and w.sp or 0)
     -- 目标据点
     local y = 0
     for _, p in ipairs(S.points or {}) do
@@ -150564,17 +150561,17 @@ function WtMap.init(G)
       TH.corner(badge, 2)
       text(badge, tostring(p.id), UDim2.fromScale(1, 1), nil, TH.S.small, RGB(16, 18, 20), TH.F.title, Enum.TextXAlignment.Center)
       local st = nm
-      if p.act and (p.prog or 0) > 0 and (p.prog or 0) < 1 then st = st .. L(" · 争夺中 ", " · contested ") .. math.floor((p.prog or 0) * 100) .. "%" end
-      if p.locked then st = st .. L(" · 未开放", " · locked") end
+      if p.act and (p.prog or 0) > 0 and (p.prog or 0) < 1 then st = st .. "  " .. math.floor((p.prog or 0) * 100) .. "%" end
+      if p.locked then st = st .. L("  未开放", "  locked") end
       local where = ""
       local MP = G.Map and G.Map.POINTS
       if MP then
-        for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "  " .. G.mapGridRef(q.x, q.z) end end
+        for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "    " .. G.mapGridRef(q.x, q.z) end end
       end
       text(row, st .. where, UDim2.new(1, -32, 1, 0), UDim2.fromOffset(30, 0), TH.S.small, col, TH.F.bold)
       y += 26
     end
-    if y == 0 then text(objList, L("这张图没有据点", "No objectives"), UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
+    if y == 0 then text(objList, "—", UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
     -- 出过的车（WtMatch 推的 S.wt：出了几次、备用还剩几次）
     y = 0
     for _, k in ipairs(w and w.order or {}) do
@@ -150583,12 +150580,12 @@ function WtMap.init(G)
       local left2 = math.max(0, 1 + (w.backup or 1) - n)
       local nm = (G.T and G.T("tree." .. k)) or k
       if nm == "tree." .. k then nm = (G.T and G.T("veh." .. k)) or k end
-      local row = text(vehList, string.format(L("%s　出了 %d 次 · 还能出 %d 次", "%s  spawned %d · %d left"), nm, n, left2),
+      local row = text(vehList, string.format("%s    %d / %d", nm, n, n + left2),
         UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, y), TH.S.small, (left2 > 0) and TH.C.TEXT or TH.C.MUTE, TH.F.bold)
       row.Name = "Veh_" .. k
       y += 24
     end
-    if y == 0 then text(vehList, L("这一局还没出车", "Nothing spawned yet"), UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
+    if y == 0 then text(vehList, "—", UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
   end
 
   local TweenService = game:GetService("TweenService")
@@ -150728,7 +150725,7 @@ function WtSkin.init(G)
     st.Color, st.Transparency = RGB(110, 120, 126), 0.35
     st.Parent = panel
     local nm = it and T("tree." .. key) or key
-    label(panel, nm .. "  ·  " .. T("wsk.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16)
+    label(panel, nm .. "    " .. T("wsk.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16)
     -- 涂装：一排色块
     local sw = {}
     local function redraw()
@@ -150964,7 +150961,7 @@ function WtSpawn.init(G)
   local goPad = Instance.new("UIPadding")
   goPad.PaddingTop = UDim.new(0, 4)
   goPad.Parent = go
-  local hint = text(root, L("回车 加入战斗 · Tab 战况", "Enter join · Tab scores"), U2.fromOffset(300, 14), U2.new(1, -328, 1, -66), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Right, "Hint")
+  local hint = text(root, L("[回车] 加入战斗    [Tab] 战况", "[Enter] Join    [Tab] Scores"), U2.fromOffset(300, 14), U2.new(1, -328, 1, -66), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Right, "Hint")
   if mobile then hint.Visible = false end
 
   ---------------------------------------------------------------- 状态
@@ -151017,7 +151014,7 @@ function WtSpawn.init(G)
     end
     selName.Text = sel.name or it.key
     local kind = (it.branch == "air") and L("战机", "Aircraft") or (it.branch == "heli") and L("直升机", "Helicopter") or L("地面车", "Ground vehicle")
-    selSub.Text = kind .. "  ·  BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("  ·  ☢ " .. T("nuke.badge")) or "")
+    selSub.Text = kind .. "    BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("    ☢ " .. T("nuke.badge")) or "")
     local a = (it.branch ~= "ground") and AD.get(it.play, it.key) or nil
     local y = 0
     if a and G.treeAirLoad and G.treeSaveLoad then
@@ -151059,7 +151056,7 @@ function WtSpawn.init(G)
       local fc = {}
       for _, fv in ipairs(AD.FUEL_OPTS or { 0.25, 0.5, 0.75, 1 }) do
         local mins = AD.fuelMin and AD.fuelMin(a, fv) or nil
-        table.insert(fc, { v = fv, label = string.format("%d%%", math.floor(fv * 100 + 0.5)) .. (mins and (L("（", " (") .. mins .. L(" 分）", " min)")) or "") })
+        table.insert(fc, { v = fv, label = string.format("%d%%", math.floor(fv * 100 + 0.5)) .. (mins and ("  " .. mins .. L(" 分", " min")) or "") })
       end
       local fNow = AD.cleanFuel(f)
       local best, bd = nil, math.huge
@@ -151099,7 +151096,7 @@ function WtSpawn.init(G)
       if MP and G.mapGridRef then
         for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "  " .. G.mapGridRef(q.x, q.z) end end
       end
-      text(objList, string.format("%s %s · %s%s", L("据点", "Zone"), tostring(p.id), who, where), U2.new(1, 0, 0, 18), U2.fromOffset(12, y), TH.S.small, col, TH.F.body)
+      text(objList, string.format("%s %s    %s%s", L("据点", "Zone"), tostring(p.id), who, where), U2.new(1, 0, 0, 18), U2.fromOffset(12, y), TH.S.small, col, TH.F.body)
       y += 20
     end
   end
@@ -151111,19 +151108,19 @@ function WtSpawn.init(G)
     local mid = S.map or (G.Map and G.Map.id) or ""
     local mapN = T("map." .. mid .. ".name")
     if mapN == "map." .. mid .. ".name" then mapN = mid end
-    info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("  ·  " .. mapN) or "")
-    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("  ·  剩余时间 ", "  ·  time left ") .. left
-      .. "  ·  SP " .. tostring(w.sp or 0)
+    info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("    " .. mapN) or "")
+    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("    剩余时间 ", "    time left ") .. left
+      .. "    SP " .. tostring(w.sp or 0)
   end
 
   local function setGo()
     local key = sel and sel.key
     local left = key and spawnsLeft(key)
-    go.Text = L("加入战斗！", "Join battle!") .. ((left ~= nil) and string.format(L("（重生次数：%d）", " (respawns: %d)"), left) or "")
+    go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format("  %d", left) or "")
     local can = sel ~= nil and sel.can == true
     go.BackgroundTransparency = can and 0 or 0.45
     go.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
-    goSub.Text = sel and ((sel.name or "") .. ((sel.sp and sel.sp ~= "") and ("  ·  " .. sel.sp) or "")) or L("阵容里没有能出的车", "Nothing to spawn")
+    goSub.Text = sel and ((sel.name or "") .. ((sel.sp and sel.sp ~= "") and ("    " .. sel.sp) or "")) or L("阵容里没有能出的车", "Nothing to spawn")
     goSub.TextColor3 = (sel and not can) and RGB(150, 30, 20) or RGB(60, 42, 14)
     tab.Visible = can
   end
@@ -152162,7 +152159,7 @@ function WtTank.init(G)
             -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：名牌上类型后面写这一发 0 米的穿深（同服务器、准星穿深指示的 WtDamage.pen）
             local okP, pm = pcall(W.pen, { ammo = sd.am, id = sd.wid }, 0)
             if okP and type(pm) == "number" and pm > 0 then
-              curType = ((curType ~= "") and (curType .. "  ·  ") or "") .. T("wta.pen", math.floor(pm + 0.5))
+              curType = ((curType ~= "") and (curType .. "   ") or "") .. T("wta.pen", math.floor(pm + 0.5))   -- 12-06「ai感强」：不用「·」串
             end
           end
         else
@@ -152346,7 +152343,7 @@ function WtTank.init(G)
       end
     end
     for k = 1, #dividers do put(plateC, "dv" .. k, dividers[k], "BackgroundTransparency", A(0.85)) end
-    -- 名牌：型号（白 15）+「· 类型」（灰 13）；按了打空的那格：「无弹」（红）——内容变了才重新拼字串
+    -- 名牌：型号（白 15）+ 类型、穿深（灰 13，空几格隔开：12-06 用户「ai感强」，不用「·」串）；按了打空的那格：「无弹」（红）——内容变了才重新拼字串
     local noAm = t - noAmmoT < 1.2
     local pk = noAm and "\0" or (curName .. "\1" .. curType)
     if plateC.key ~= pk then
@@ -152358,9 +152355,9 @@ function WtTank.init(G)
         for _, cp in utf8.codes(ammoName.Text) do w += (cp < 128) and 7.5 or 15 end
       else
         ammoName.TextColor3 = TH.C.TEXT
-        ammoName.Text = (curType ~= "") and string.format('%s<font size="%d" color="#%s">  ·  %s</font>', curName, SZ.small, MUTE_HEX, curType) or curName
+        ammoName.Text = (curType ~= "") and string.format('%s<font size="%d" color="#%s">   %s</font>', curName, SZ.small, MUTE_HEX, curType) or curName
         for _, cp in utf8.codes(curName) do w += (cp < 128) and 7.5 or 15 end
-        if curType ~= "" then for _, cp in utf8.codes("  ·  " .. curType) do w += (cp < 128) and 6.5 or 13 end end
+        if curType ~= "" then for _, cp in utf8.codes("   " .. curType) do w += (cp < 128) and 6.5 or 13 end end
       end
       plateC.nameW = w
     end
@@ -155022,7 +155019,7 @@ function XrayOwn.init(G)
       elseif s == 1 then st, col = T("xr.s.hurt", "受损"), TH.C.WARN
       else st = T("xr.s.ok", "完好") end
       if stateKey(c, x) == "fire" or (s == 0 and ((c.afire and x.cat == "ammo") or (c.fire and not c.afire and (x.k == "engine" or x.cat == "fuel")))) then
-        st, col = st .. " · " .. T("xr.s.fire", "起火"), (s == 0) and TH.C.BAD or STATE.fire
+        st, col = st .. "    " .. T("xr.s.fire", "起火"), (s == 0) and TH.C.BAD or STATE.fire
       end
     elseif x.k == "era" then
       st = T("xr.s.ok", "完好")
@@ -155044,7 +155041,7 @@ function XrayOwn.init(G)
     if (x.k == "barrel" or x.k == "breech") and c.A and c.A.cal then bits[#bits + 1] = T("xr.d.mm", c.A.cal .. " mm", c.A.cal) end
     local out = {}
     for _, b in ipairs(bits) do if b ~= "" then out[#out + 1] = b end end
-    return table.concat(out, " · ")
+    return table.concat(out, "    ")
   end
   local function setHover(c, x, slot, mx, my)
     if c.hoverX ~= x then
