@@ -299,7 +299,7 @@ function TankHud.init(G)
   selfIc.AnchorPoint, selfIc.Position, selfIc.Size = V2(0.5, 0.5), UD2(0.5, 0, 0.5, 0), UDim2.fromOffset(17, 17)
   selfIc.ZIndex = 23
   selfIc.Visible = false
-  local selfArt, arrowSaved = nil, nil
+  local selfArt, arrowSaved, selfKey = nil, nil, nil
   local arrowRef = nil
   local function hubArrow(box)   -- Hud.lua 小地图正中间的「▲」（找到一次记住：开飞机时每帧都要，原来每帧把小地图框里的子元素翻一遍）
     if arrowRef and arrowRef.Parent == box then return arrowRef end
@@ -460,7 +460,16 @@ function TankHud.init(G)
       cone.Rotation = math.deg(math.atan2(lv.X, -lv.Z)) - ah
       cone.Visible = coneArt
       if selfIc.Parent ~= box then selfIc.Parent = box end
-      if selfArt == nil then selfArt = G.hudIconOn ~= nil and G.hudIconOn(selfIc, "radarJet") == true end
+      -- 12-06（用户「飞机小图标太假」）：正中间画自己这架飞机原模型的俯视剪影（AirTop.lua 的 <模型键>/self；直升机带桨盘），
+      --   原来不管开什么都是同一架通用的小飞机（直升机也是）；没有这一型的图退回原来那张
+      local sk = G.airTopKey and st and st.d and G.airTopKey(st.d) or nil
+      local want = sk and (sk .. "/self") or "radarJet"
+      if selfKey ~= want then
+        selfKey = want
+        selfArt = (sk ~= nil and G.airTopOn ~= nil and G.airTopOn(selfIc, want) == true)
+          or (G.hudIconOn ~= nil and G.hudIconOn(selfIc, "radarJet") == true)
+        selfIc.Size = (selfArt and sk) and UDim2.fromOffset(22, 22) or UDim2.fromOffset(17, 17)
+      end
       selfIc.Rotation = noseH - ah
       selfIc.Visible = selfArt
       local ar = hubArrow(box)

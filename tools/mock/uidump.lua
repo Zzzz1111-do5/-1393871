@@ -20,7 +20,7 @@ end
 -- 排版（同 Roblox）：每个元素在父元素「没缩放」的坐标里按 Size / Position / AnchorPoint 排，再乘上祖先的 UIScale；
 --   元素自己的 UIScale 以它的锚点为中心放大它自己和子孙（ScreenGui 底下的 UIScale 当成每个顶层元素自己的）
 --   walk(o, ax, ay, uw, uh, s)：o 的框左上角在屏幕的 (ax, ay)，没缩放的大小 uw × uh，o 里面的坐标乘 s 才是屏幕像素
-local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
+local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
   ga = ga or 1
   -- 子元素：有 UIListLayout 的按顺序排
   local layout = o:FindFirstChildOfClass("UIListLayout")
@@ -102,6 +102,7 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
       rec.apic = c:GetAttribute("AmmoPic")   -- 写实弹种图（AmmoPics 里的名字，「#g」结尾的是去色的）
       rec.apicK = c:GetAttribute("AmmoPicK")   -- 用的哪一套（1 倍 / 2 倍）
       rec.actpic = c:GetAttribute("ActionPic")   -- 立体图标（ActionPics 里的名字：动作栏的弹、功能格、改装树的图标；「#g」结尾的是去色的）
+      rec.atop = c:GetAttribute("AirTop")   -- 飞机俯视图（AirTop 里的名字：<模型键>/<层>、<模型键>/self、cls/<兵种><16 | 32>；12-06）
       rec.fit = (c.ScaleType == Enum.ScaleType.Fit) or nil
     end
     rec.clip, rec.ga = clip, ga
@@ -127,7 +128,11 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU)
     elseif c.ClipsDescendants then
       kidClip = cut(clip, x, y, w, h, nil)
     end
-    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa) end
+    -- 转过的框里、居中摆着的子元素（小地图上按航向转的飞机图标：框转、里面一张图铺满）：Roblox 里子元素跟着父框一起转——这里把父框的角度加给它
+    if prot and prot ~= 0 and math.abs((x + w / 2) - (ax + uw * s / 2)) < 1.5 and math.abs((y + h / 2) - (ay + uh * s / 2)) < 1.5 then
+      rec.rot = (rec.rot or 0) + prot
+    end
+    if c._cls ~= "ViewportFrame" then walk(c, x, y, cuw, cuh, sc, guiName, depth + 1, kidClip, kidGa, nil, rec.rot) end
   end
 end
 local pg = me:FindFirstChildOfClass("PlayerGui")

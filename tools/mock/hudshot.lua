@@ -91,6 +91,16 @@ if kind == "jet" or kind == "heli" then
     G.damageEnt(e, e.maxHp * (1 - hpK), { team = foeSide, name = "test" })
     R.run(0.6)
   end
+  -- [wtap=39609495]：直接写部件血（WtaP，顺序同服务器 WtAir.lua：左翼 右翼 尾翼 发动机… / 直升机 旋翼 尾 发动机 油箱 飞行员 操纵），
+  --   看左下损伤图上色（12-06 俯视剪影）；[wfire=1] 起火、[wwing=L] 左翼断了
+  local wtap = TEST_ARGS:match("wtap=(%d+)")
+  if wtap and e and e.model then
+    e.model:SetAttribute("WtaP", wtap)
+    if TEST_ARGS:find("wfire=1", 1, true) then e.model:SetAttribute("WtaFire", true) end
+    local ww = TEST_ARGS:match("wwing=(%a)")
+    if ww then e.model:SetAttribute("WtaWing", ww) end
+    R.run(1.3)   -- 挨打那一下的白光闪完
+  end
   local AD = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs"))
   local st2 = C.fly
   if fe and fe.root and st2 then   -- 没人开的敌机停在原地、自己这架掉了一些高度：截图前把它重新摆到正前方 700 格、稍偏右上
@@ -389,6 +399,30 @@ do
   if sw and C.drive then
     C.drive.camYaw = C.drive.camYaw - math.rad(sw)
     R.run(tonumber(TEST_ARGS:match("swingt=([%d%.]+)") or "") or 0.3)
+  end
+end
+-- airs=1（12-06「飞机小图标太假」）：旁边放几架自己人的飞机（一架朝东飞的歼-20、一架朝东南的 A-10、一架直升机），击杀栏塞一条飞机打飞机的——
+--   看小地图上飞机的俯视剪影按航向转、击杀栏的飞机图标
+if TEST_ARGS:find("airs=1", 1, true) and kind ~= "jet" and kind ~= "heli" then
+  local me2 = G.P[me]
+  local hrp = me2 and me2.char and me2.char:FindFirstChild("HumanoidRootPart")
+  local base = (C.drive and C.drive.root and C.drive.root.Position) or (hrp and hrp.Position)
+  if base then
+    local function put(id, dx, dz, yawDeg, alt)
+      local d = R.require(R.services.ReplicatedStorage:FindFirstChild("AirDefs")).get(id)
+      if not d then return nil end
+      local cf = CF(base.X + dx, base.Y + (alt or 300), base.Z + dz) * R.CFrame.Angles(0, -math.rad(yawDeg), 0)
+      return G.spawnAircraft(me2.team, id, cf, nil, nil)
+    end
+    put("j20", 2200, -1600, 90)     -- 离远一点：方形大地图一个像素一百多格，近了全压在自己的箭头底下
+    put("a10c", -2600, -400, 135)
+    put("ah64e", 900, 2400, 0, 60)
+    R.run(0.8)
+  end
+  if C.onMsg then
+    C.onMsg("feed", "ui.killedVeh", "甲", { k = "tree.cn_j20" }, "乙", { k = "tree.us_a10c" })
+    C.onMsg("feed", "ui.killedVeh", "丙", { k = "tree.us_ah64e" }, "丁", { k = "tree.cn_h6k" })
+    R.run(0.2)
   end
 end
 -- 排版：算每个显示着的界面元素在屏幕上的方框

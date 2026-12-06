@@ -373,6 +373,44 @@ def actpic_img(name):
     return Image.frombytes('RGBA', (w, h), bytes(px))
 
 
+_atop = None
+
+
+def atop_img(name):
+    """src/ReplicatedStorage/AirTop.lua 的飞机俯视图（白色，4 位不透明度游程码：0x00 n 透明、0x0F n 不透明、别的一个半透明像素）"""
+    global _atop
+    import base64, re, os
+    if _atop is None:
+        _atop = ({}, {})
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'AirTop.lua')
+        if os.path.exists(p):
+            txt = open(p, encoding='utf-8').read()
+            for nm, s_, x, y, w, h in re.findall(r'\["([^"]+)"\] = \{ (\d+), (\d+), (\d+), (\d+), (\d+) \},', txt):
+                _atop[0][nm] = (int(w), int(h))
+            for nm, d in re.findall(r'\["([^"]+)"\] = "([^"]*)",', txt):
+                _atop[1][nm] = d
+    if name not in _atop[0] or name not in _atop[1]:
+        return None
+    w, h = _atop[0][name]
+    raw = base64.b64decode(_atop[1][name])
+    px = bytearray(w * h * 2)
+    o, i = 0, 0
+    while i < len(raw) and o < w * h:
+        b = raw[i]
+        if b == 0:
+            o += raw[i + 1]; i += 2
+        elif b == 15:
+            for _ in range(raw[i + 1]):
+                if o < w * h:
+                    px[o * 2], px[o * 2 + 1] = 255, 255
+                o += 1
+            i += 2
+        else:
+            px[o * 2], px[o * 2 + 1] = 255, b * 17
+            o += 1; i += 1
+    return Image.frombytes('LA', (w, h), bytes(px))
+
+
 VPIMG = {}   # 视口名 → 图片（命令行 vp:名字=图片.png）
 def quad_layer(it):
     """机头的全息标记：3D 的一块面（hudshot 导出了四个角在屏幕上的位置）——图按透视贴到这四个角上"""
@@ -523,8 +561,8 @@ def main():
                     im2.putalpha(a_)
                     ov.alpha_composite(im2, (int(round(x + (w - tw) / 2)), int(round(y + (h - th) / 2))))
                     pic_done = True
-        if not pic_done and it.get('icon') and (it.get('iT') or 0) < 0.99:
-            src = icon_img(it['icon'])
+        if not pic_done and (it.get('icon') or it.get('atop')) and (it.get('iT') or 0) < 0.99:
+            src = atop_img(it['atop']) if it.get('atop') else icon_img(it['icon'])
             if src is not None and int(w) > 0 and int(h) > 0:
                 src = src.resize((max(1, int(round(w))), max(1, int(round(h)))), Image.LANCZOS)
                 L, A = src.split()

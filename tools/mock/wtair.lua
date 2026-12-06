@@ -44,6 +44,19 @@ check(e.model:GetAttribute("WtaP") == "99999999", "八个部件都满（左翼�
 local hud = nil
 for _, dd in ipairs(me.PlayerGui:GetDescendants()) do if dd.Name == "WtAirDamage" then hud = dd end end
 check(hud ~= nil and T.visible(hud), "左下飞机损伤图")
+-- 12-06（用户「飞机小图标太假」）：损伤图是歼-20 原模型的俯视剪影（AirTop.lua），一块一块：机身、左右翼、尾翼、两台发动机、座舱……
+R.run(0.3)
+local art = C.wtaArt and C.wtaArt()
+local names = {}
+for k in pairs(art and art.L or {}) do table.insert(names, k) end
+table.sort(names)
+check(art ~= nil and art.ok and art.key == "j20_v6", "损伤图用的是歼-20 原模型的俯视剪影（" .. tostring(art and art.key) .. "：" .. table.concat(names, " ") .. "）")
+local need = { "fuse", "wingL", "wingR", "tail", "engL", "engR", "pilot", "ctrlL", "ctrlR" }
+local miss = {}
+for _, k in ipairs(need) do if not (art and art.L[k]) then table.insert(miss, k) end end
+check(#miss == 0, "机身、左右翼、尾翼、两台发动机、座舱、舵面都有（缺 " .. table.concat(miss, " ") .. "）")
+local okImg = art and art.L.fuse and art.L.fuse.im:GetAttribute("AirTop") == "j20_v6/fuse" and art.L.fuse.im.Visible
+check(okImg == true, "每层是一张图（ImageLabel，AirTop = j20_v6/fuse）")
 
 -- 打的人：另一队一个假的玩家（只要 P / pl 给命中提示）
 local foe = { P = { pl = me, team = (P.team == "atk") and "def" or "atk" }, team = (P.team == "atk") and "def" or "atk" }
@@ -109,6 +122,14 @@ check(e.wta.p.engL <= 0 and e.wta.p.engR >= 70 and math.abs((eng2 or 0) - 0.5) <
 local tipTxt = ""
 for _, dd in ipairs(me.PlayerGui:GetDescendants()) do if dd:IsA("TextLabel") and dd.Parent and dd.Parent.Name == "WtAirDamage" then tipTxt = tipTxt .. dd.Text end end
 check(string.find(tipTxt, C.T("wta.tEngLDead"), 1, true) ~= nil, "损伤图写着「左发打坏」")
+do   -- 剪影上左发那一块变红、右发还是好的颜色
+  R.run(1.2)   -- 挨打那一下白光闪完
+  local a2 = C.wtaArt and C.wtaArt()
+  local cl = a2 and a2.L.engL and a2.L.engL.im.ImageColor3
+  local cr = a2 and a2.L.engR and a2.L.engR.im.ImageColor3
+  check(cl ~= nil and cr ~= nil and cl.R > cl.G + 0.2 and math.abs(cr.R - cr.G) < 0.15,
+    string.format("剪影上左发变红（%.2f %.2f %.2f）、右发没事（%.2f %.2f %.2f）", cl and cl.R or -1, cl and cl.G or -1, cl and cl.B or -1, cr and cr.R or -1, cr and cr.G or -1, cr and cr.B or -1))
+end
 e.wta.p.engL = 100
 e.wta.fireT = nil
 e.hp = e.wta.maxHp

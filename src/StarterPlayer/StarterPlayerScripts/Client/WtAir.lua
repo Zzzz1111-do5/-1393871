@@ -10,7 +10,8 @@
 --   · 断翼（用户 11-25「飞机如果断了机翼 那机翼应该要能掉下去」「机翼应该会消失才对」）：WtaWing 一变，那边外翼从模型上消失
 --     （AirModels.breakWing：原模型按 wingcut.py 切出来的外翼块、挂在上面的弹、翼尖灯），断口一块烧黑的截面；
 --     复制出来的那截外翼带着飞机的速度往外甩出去，翻滚着掉（重力、阻力），拖油雾和烟，落地躺一会儿再消失
---   · 自己开的：左下一个俯视的飞机损伤图（机翼、尾翼、发动机、油箱、座舱、操纵面按状态上色：淡灰好、黄伤、红没了），
+--   · 自己开的：左下一个俯视的飞机损伤图（机翼、尾翼、发动机、油箱、座舱、操纵面按状态上色：淡灰好、黄伤、红没了；
+--     12-06 起是这架飞机原模型的俯视剪影，ReplicatedStorage.AirTop，用户「飞机小图标太假」），
 --     起火 / 漏油 / 断翼的字；飞行员昏迷整屏慢慢黑下去、写「飞行员昏迷」
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -183,7 +184,79 @@ function WtAir.init(G)
   PL.fuse.f.ZIndex, PL.fuel.f.ZIndex, PL.eng.f.ZIndex, PL.pilot.f.ZIndex = 1, 3, 3, 3
   PL.engL.f.ZIndex, PL.engR.f.ZIndex = 3, 3
   local fireDot = round(frame(DI, UD2(0, 16, 0, 16), UD2(0, CX, 0, CY + 22), RGB(255, 120, 30), 0.1, V2(0.5, 0.5)), UDim.new(0.5, 0))
-  fireDot.ZIndex = 5
+  fireDot.ZIndex = 8
+
+  -- 12-06（用户「飞机小图标太假」）：上面那些圆角方块是拼出来的「十字」，一看就假——换成这架飞机原模型从正上方投影的剪影
+  --   （ReplicatedStorage.AirTop，tools/models/airtop.py）：机身、左右机翼、尾翼一块一块（中间一道细缝），舵面、发动机、油箱、座舱盖叠在上面，
+  --   都按那一块的血上色（同战雷的损伤图：好的淡灰、伤了黄、重伤橙、坏了红）；直升机另画桨盘（细圈）和桨叶（细条，片数、角度照模型）。
+  --   图用不了（没模块、没导入图集又不能现解）退回上面方块拼的
+  local ART_BOX = 128
+  local ART = frame(DI, UD2(0, ART_BOX, 0, ART_BOX), UD2(0, 4, 0, 4), RGB(0, 0, 0), 1)
+  ART.Name = "Art"
+  ART.Visible = false
+  local ARTZ = { fuse = 1, wingL = 1, wingR = 1, tail = 1, ctrlL = 2, ctrlR = 2, ctrlT = 2, fuel = 3, engL = 3, engR = 3, engC = 3, eng = 3, pilot = 4 }
+  local MOD = { fuel = true, engL = true, engR = true, engC = true, eng = true, pilot = true }   -- 机体里面的（发动机、油箱、座舱）：好的时候深一点
+  local M_IN = M_OK:Lerp(Color3.new(0, 0, 0), 0.45)
+  local art = { key = false, L = {}, rot = {}, ok = false }
+  local function artClear()
+    for _, c in ipairs(ART:GetChildren()) do c:Destroy() end
+    art.L, art.rot, art.ok = {}, {}, false
+  end
+  local function artBuild(key)
+    artClear()
+    art.key = key or false
+    local A = G.airTop and G.airTop()
+    local m = key and A and A.m[key]
+    if not (m and G.airTopOn) then return false end
+    local k = ART_BOX / math.max(m.w, m.h)
+    local ox, oy = (ART_BOX - m.w * k) / 2, (ART_BOX - m.h * k) / 2
+    for name, xy in pairs(m.parts) do
+      local e = A.at[key .. "/" .. name]
+      if e then
+        local im = Instance.new("ImageLabel")
+        im.Name = name
+        im.BackgroundTransparency = 1
+        im.BorderSizePixel = 0
+        im.Size = UD2(0, e[4] * k, 0, e[5] * k)
+        im.Position = UD2(0, ox + xy[1] * k, 0, oy + xy[2] * k)
+        im.ImageColor3 = MOD[name] and M_IN or M_OK
+        im.ImageTransparency = 0.5
+        im.ZIndex = ARTZ[name] or 1
+        im.Parent = ART
+        if not G.airTopOn(im, key .. "/" .. name) then
+          artClear()
+          return false
+        end
+        art.L[name] = { im = im, last = 9, flash = 0, c = V2(ox + (xy[1] + e[4] / 2) * k, oy + (xy[2] + e[5] / 2) * k) }
+      end
+    end
+    -- 直升机的旋翼：桨盘一圈细线、桨叶一片一条（从桨毂往外）、桨毂一个点（操纵系统：倾斜盘）
+    for _, q in ipairs(m.rotors or {}) do
+      local cx, cy, R = ox + q.x * k, oy + q.y * k, q.r * k
+      local ring = frame(ART, UD2(0, 2 * R, 0, 2 * R), UD2(0, cx, 0, cy), RGB(0, 0, 0), 1, V2(0.5, 0.5))
+      round(ring, UDim.new(0.5, 0))
+      local rs = Instance.new("UIStroke")
+      rs.Color, rs.Thickness, rs.Transparency = M_OK, 1, 0.6
+      rs.Parent = ring
+      ring.Name, ring.ZIndex = "RotorDisc", 5
+      local blades = {}
+      local bw = math.max(1.5, q.w * k)
+      for i = 0, q.n - 1 do
+        local a = math.rad(q.a + 360 * i / q.n)
+        local b = frame(ART, UD2(0, bw, 0, R * 0.97), UD2(0, cx + math.sin(a) * R * 0.485, 0, cy - math.cos(a) * R * 0.485), M_OK, 0.35, V2(0.5, 0.5))
+        b.Rotation = math.deg(a)
+        b.Name, b.ZIndex = "Blade", 5
+        round(b, UDim.new(0.5, 0))
+        table.insert(blades, b)
+      end
+      local hub = round(frame(ART, UD2(0, 6, 0, 6), UD2(0, cx, 0, cy), M_IN, 0.1, V2(0.5, 0.5)), UDim.new(0.5, 0))
+      hub.Name, hub.ZIndex = "Hub", 6
+      table.insert(art.rot, { ring = ring, rs = rs, blades = blades, hub = hub, last = 9, flash = 0, hlast = 9, hflash = 0 })
+    end
+    art.ok = next(art.L) ~= nil
+    return art.ok
+  end
+  G.wtaArt = function() return art end   -- 测试用
   local tip = label(DI, "", UD2(0, 110, 0, 100), UD2(0, 118, 0, 12), 12)
   tip.TextWrapped = true
   tip.TextYAlignment = Enum.TextYAlignment.Top
@@ -211,8 +284,22 @@ function WtAir.init(G)
     local heli = st.d and st.d.kind == "heli"
     local twin2 = not heli and #wp == 8
     local order = heli and ORDER_HELI or (twin2 and ORDER_JET2 or ORDER_JET)
-    PL.wingL.f.Visible, PL.wingR.f.Visible, PL.rotor.f.Visible = not heli, not heli, heli
-    PL.eng.f.Visible, PL.engL.f.Visible, PL.engR.f.Visible = not twin2, twin2, twin2
+    -- 这架飞机的俯视剪影（换了飞机重建一次）；建不起来退回方块拼的
+    local key = (G.airTopKey and G.airTopKey(st.d)) or false
+    if key ~= art.key or (key and not art.ok and os.clock() > (art.retryT or 0)) then   -- 建不起来的（图集开局晚到）过 3 秒再试
+      artBuild(key)
+      art.retryT = os.clock() + 3
+    end
+    local useArt = art.ok
+    if ART.Visible ~= useArt then
+      ART.Visible = useArt
+      DI.Size = useArt and UD2(0, 252, 0, 136) or UD2(0, 230, 0, 128)
+      tip.Position = useArt and UD2(0, ART_BOX + 10, 0, 12) or UD2(0, 118, 0, 12)
+      if not useArt then fireDot.Position = UD2(0, CX, 0, CY + 22) end
+    end
+    PL.wingL.f.Visible, PL.wingR.f.Visible, PL.rotor.f.Visible = not heli and not useArt, not heli and not useArt, heli and not useArt
+    PL.eng.f.Visible, PL.engL.f.Visible, PL.engR.f.Visible = not twin2 and not useArt, twin2 and not useArt, twin2 and not useArt
+    PL.fuse.f.Visible, PL.pilot.f.Visible, PL.fuel.f.Visible, PL.tail.f.Visible = not useArt, not useArt, not useArt, not useArt
     local t = os.clock()
     local states = {}
     for i, k in ipairs(order) do
@@ -236,11 +323,67 @@ function WtAir.init(G)
         o.sc, o.st = col, sTr
       end
       if k == "ctrl" then
-        local v = s < 7
+        local v = s < 7 and not useArt
         if o.f.Visible ~= v then o.f.Visible = v end
       end
     end
     local fire = em:GetAttribute("WtaFire") == true
+    if useArt then
+      -- 每一层的血：机翼、尾翼、油箱、座舱、舵面照部件；发动机按左右（单发三层都是同一台）；机身按整架的血（Hp / MaxHp，同战雷机身挨打变黑）
+      local function stOf(name)
+        if name == "fuse" then
+          local hp, mx = em:GetAttribute("Hp"), em:GetAttribute("MaxHp")
+          if type(hp) == "number" and type(mx) == "number" and mx > 0 then return math.clamp(math.ceil(hp / mx * 9), 0, 9) end
+          return 9
+        elseif name == "engL" then return states.engL or states.eng or 9
+        elseif name == "engR" then return states.engR or states.eng or 9
+        elseif name == "engC" or name == "eng" then return states.eng or math.min(states.engL or 9, states.engR or 9)
+        elseif name == "ctrlL" or name == "ctrlR" or name == "ctrlT" then return states.ctrl or 9 end
+        return states[name] or 9
+      end
+      local broke = em:GetAttribute("WtaWing")
+      for name, o in pairs(art.L) do
+        local s = stOf(name)
+        if s < o.last then o.flash = t + 1 end
+        o.last = s
+        local inner, isCtrl = MOD[name] == true, string.sub(name, 1, 4) == "ctrl"
+        local col, tr
+        if s <= 0 then col, tr = M_DEAD, 0.12 elseif s <= 3 then col, tr = M_BAD, 0.15 elseif s <= 6 then col, tr = M_HURT, 0.2
+        elseif isCtrl then col, tr = M_OK, 1   -- 舵面好的时候不另外画（同机翼一个颜色）
+        else col, tr = inner and M_IN or M_OK, inner and 0.25 or 0.5 end
+        if (name == "wingL" and broke == "L") or (name == "wingR" and broke == "R") then col, tr = M_DEAD, 0.72 end   -- 断了：只剩个淡红的影子
+        if t < o.flash and (t * 8) % 1 < 0.5 then col, tr = Color3.new(1, 1, 1), 0 end
+        if o.ac ~= col or o.at ~= tr then
+          o.im.ImageColor3, o.im.ImageTransparency = col, tr
+          o.ac, o.at = col, tr
+        end
+      end
+      for _, r in ipairs(art.rot) do   -- 旋翼（桨叶、桨盘）照 rotor，桨毂照操纵（倾斜盘）
+        local s, hs = states.rotor or 9, states.ctrl or 9
+        if s < r.last then r.flash = t + 1 end
+        if hs < r.hlast then r.hflash = t + 1 end
+        r.last, r.hlast = s, hs
+        local col, tr = M_OK, 0.35
+        if s <= 0 then col, tr = M_DEAD, 0.55 elseif s <= 3 then col, tr = M_BAD, 0.15 elseif s <= 6 then col, tr = M_HURT, 0.2 end
+        if t < r.flash and (t * 8) % 1 < 0.5 then col, tr = Color3.new(1, 1, 1), 0 end
+        if r.ac ~= col or r.at ~= tr then
+          for _, b in ipairs(r.blades) do b.BackgroundColor3, b.BackgroundTransparency = col, tr end
+          r.rs.Color, r.rs.Transparency = col, (s >= 7) and 0.6 or 0.2
+          r.ac, r.at = col, tr
+        end
+        local hc = (hs <= 0 and M_DEAD) or (hs <= 3 and M_BAD) or (hs <= 6 and M_HURT) or M_IN
+        if t < r.hflash and (t * 8) % 1 < 0.5 then hc = Color3.new(1, 1, 1) end
+        if r.hc ~= hc then
+          r.hub.BackgroundColor3 = hc
+          r.hc = hc
+        end
+      end
+      if fire then   -- 火点在烧着的那台发动机上（双发按 WtaFireE 那一边）
+        local fe = em:GetAttribute("WtaFireE")
+        local L = art.L[(fe == "L" and "engL") or (fe == "R" and "engR") or "engC"] or art.L.eng or art.L.engL or art.L.engR or art.L.fuse
+        if L then fireDot.Position = UD2(0, ART.Position.X.Offset + L.c.X, 0, ART.Position.Y.Offset + L.c.Y) end
+      end
+    end
     fireDot.Visible = fire
     if fire then
       local pu = 0.5 + 0.5 * math.sin(t * 9)

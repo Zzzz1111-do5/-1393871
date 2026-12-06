@@ -50,7 +50,24 @@ check(n0 == #C.unitShapes.spaa and g:GetAttribute("Cls") == "spaa", "防空车�
 C.unitGlyphColor(g, R.Color3.new(0, 1, 0))
 check(g:GetChildren()[1].BackgroundColor3 == R.Color3.new(0, 1, 0), "换颜色")
 C.unitGlyphSet(g, "heli", 20, R.Color3.new(1, 1, 1))
-check(#g:GetChildren() == #C.unitShapes.heli and g:GetAttribute("Cls") == "heli", "同一个框换成直升机重画")
+do
+  -- 12-06（用户「飞机小图标太假」）：飞机的兵种图标是原模型的俯视剪影（一张图，AirTop.lua 的 cls/<兵种>16）
+  local kids = g:GetChildren()
+  local img = #kids == 1 and kids[1]:IsA("ImageLabel") and kids[1]:GetAttribute("AirTop") or nil
+  check(img == "cls/heli32" and g:GetAttribute("Cls") == "heli", "同一个框换成直升机重画：一张俯视剪影（20 像素用 32 的那张缩小：" .. tostring(img or (#kids .. " 块")) .. "）")
+  local f = C.unitGlyph(holder, "fighter", 14, R.Color3.new(1, 0, 0))
+  local k2 = f:GetChildren()
+  local im2 = #k2 == 1 and k2[1]:IsA("ImageLabel") and k2[1] or nil
+  check(im2 ~= nil and im2:GetAttribute("AirTop") == "cls/fighter16" and im2.ImageColor3 == R.Color3.new(1, 0, 0), "战斗机图标：苏-35 的俯视剪影，染成红色")
+  C.unitGlyphColor(f, R.Color3.new(0, 1, 0), 0.3)
+  check(im2 ~= nil and im2.ImageColor3 == R.Color3.new(0, 1, 0) and math.abs(im2.ImageTransparency - 0.3) < 1e-6, "换颜色、透明度（图）")
+  local b = C.unitGlyph(holder, "bomber", 32, R.Color3.new(1, 1, 1))
+  local k3 = b:GetChildren()
+  check(#k3 == 1 and k3[1]:GetAttribute("AirTop") == "cls/bomber32", "大一号的（32 像素）用 32 像素那张")
+  local a = C.unitGlyph(holder, "attacker", 16, R.Color3.new(1, 1, 1))
+  local k4 = a:GetChildren()
+  check(#k4 == 1 and k4[1]:GetAttribute("AirTop") == "cls/attacker16", "击杀栏那么大（16 像素）用 16 像素那张")
+end
 
 print("③ 小地图：自己人的坦克画成兵种图标")
 local hrp = me.Character.HumanoidRootPart.Position

@@ -812,6 +812,19 @@ function Hud.init(G)
         local cls = c.kind ~= "inf" and c.model and G.unitClass and G.unitClass(c.model) or nil
         shape(b, c.kind, enemy and FOE or FRIEND, enemy and pulse or 0.12, cls)
         place(b, c.pos)
+        -- 12-06（用户「飞机小图标太假」）：飞机的兵种图标换成了俯视剪影（WtIcons.lua）——按它的航向转（盘跟着机头转时减去自己的航向）
+        if b.g then
+          local rot = 0
+          if cls and G.unitTopView and G.unitTopView[cls] and b.g.Visible then
+            local r = c.model and c.model:FindFirstChild("Root")
+            local lv = r and r.CFrame.LookVector
+            if lv and (lv.X * lv.X + lv.Z * lv.Z) > 1e-4 then
+              rot = math.deg(math.atan2(lv.X, -lv.Z))
+              if headUp then rot -= (G.miniDialHdg or hdg) end
+            end
+          end
+          if b.g.Rotation ~= rot then b.g.Rotation = rot end
+        end
         table.insert(G.radarShown, { team = c.team, kind = c.kind, enemy = enemy, cls = cls })
       end
     end
