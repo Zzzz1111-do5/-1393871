@@ -3915,7 +3915,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-06 04:23 d1e56f5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-06 16:07 6044b3e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -4546,7 +4546,7 @@ return {
 --   D.h(x, z, lod)：这一点比地块最低处高多少格（0～RELIEF）。lod 是取样的间距（远处地形的格子）：比两格高度表还粗的换抹平过的那几层
 --   （一道沙丘只取到一两个点会一峰一谷地乱跳）
 --   地块怎么对着地图（12-01 夜，整张图都是它）：地图正中 (0, 0) 落在地块里第 OPX 列、第 OPZ 行那一块的西北角——挑的是这样摆
---   两边出生的地方都在平缓的洼地里、一样高（差两格），中间隔着几道沙丘互相看不见，6 × 6 公里的交战区里从最低处到最高的丘顶都有
+--   两边出生的地方都在平缓的洼地里、一样高（差两格），中间隔着几道沙丘互相看不见，8 × 8 公里的交战区（12-06 以前 6 × 6）里从最低处到最高的丘顶都有
 --   （tools/models/dune_layout.py 把 121 种摆法都量了一遍）。D.OPX / D.OPZ：网格那边（DuneTiles.lua）按它找哪一格用哪一块
 local D = {}
 local M = require(script.Parent:WaitForChild("ImportedDune"))
@@ -8260,7 +8260,7 @@ return HitSurf
 --   第三版（12-01 夜）。用户：「你就把这个地形当成8x8平方公里 然后 复制套用得了」「总之在能渲染非常远的基础上我不想看到任何棱角」
 --   「两边交战的地图我觉得也是从简 但是地形多变…」「地形保持纯沙丘，全图一套光滑网格，远近一致」——
 --   整张图（65 × 65 公里）就是一块沙丘地块（Rostenbach 的「Dune - Arrakis」，DuneTile.lua：约 8 公里见方、起伏 312 米）一块接一块平铺，
---   坦克交战区（6 × 6 公里）也在里面、地形一点不改：远处画的光滑网格（Client/DuneTiles.lua，同一块地块切的 11 × 11 块重复摆）
+--   坦克交战区（8 × 8 公里，12-06 以前 6 × 6）也在里面、地形一点不改：远处画的光滑网格（Client/DuneTiles.lua，同一块地块切的 11 × 11 块重复摆）
 --   和近处的体素、判撞地的高度是同一张面。原来雕的那一套（台地、火山高原、干河、石头城、村子脚下的平台……）都拿掉了：
 --   掩体改成摆上去的大石头（MapHoggar.ROCKS），不再是地形的一部分。
 --   T.sample(x, z, lod) → h 高, kind 种类（都是沙 0）, 其余 0（留着原来的八个返回值：HoggarFar 那边照旧接）；lod：采样间距（格）
@@ -8282,9 +8282,11 @@ local BASE = 12            -- 地块最低处落在多高（4 的倍数）
 T.PLAIN, T.DUNE_BASE = BASE, BASE
 T.DUNE0, T.DUNE1 = 0, 0    -- 「纯沙丘」从正中间起：整张图都是
 T.HALF = 91000
--- 体素那一块：6 × 6 公里的坦克交战区（四周看不见的墙在 ±ZONE）外面再留 1840 格，按 2048 对齐（正好是地块网格的 10 × 10 块）
-T.ZONE = 8400
-T.CORE = { x0 = -10240, x1 = 10240, z0 = -10240, z1 = 10240 }
+-- 坦克交战区：8 × 8 公里（±ZONE；12-06 用户「交战区有点小 衔接有点不自然」：原来 6 × 6 公里、四周一道看不见的墙）——
+--   照战雷：边上没有墙，出了界读秒（Armor.lua），小地图、大地图上界外画红色斜线（MapUI.lua）；正好一整块沙丘地块（22528 格）见方，交战区里地形不重复
+-- 体素那一块：交战区外面再留 1088 格，按 2048 对齐（正好是地块网格的 12 × 12 块；原来 ±10240、10 × 10 块）
+T.ZONE = 11200
+T.CORE = { x0 = -12288, x1 = 12288, z0 = -12288, z1 = 12288 }
 T.K = { sand = 0, rock = 9 }
 
 local dh = DT.h
@@ -14351,6 +14353,7 @@ add("air.oob", "返回作战区域", "RETURN TO BATTLE AREA")
 add("air.oobT", "返回作战区域  {1}", "RETURN TO BATTLE AREA  {1}")   -- 出作战区读秒（Air.lua oobStep，读完判毁）
 add("ui.oobT", "返回战场区域  {1}", "RETURN TO BATTLE AREA  {1}")   -- 地面车开出战场区域读秒（Armor.lua）
 add("ui.oobOk", "已回到战场区域", "Back in the battle area")
+add("ui.oobBig", "返回战场！", "RETURN TO THE BATTLEFIELD!")   -- 地面车开出交战区（OobWarn.lua：大红字，下面读 30 秒，最后 10 秒闪；12-06 照战雷）
 add("air.stall", "失速", "STALL")
 add("air.pullup", "拉起", "PULL UP")
 add("air.tooFast", "太快 · 收油门再落", "TOO FAST · CUT THROTTLE")
@@ -15349,7 +15352,7 @@ add("stage.pass.short@snow", "山口", "PASS")
 ---------------------------------------------------------------- 阿哈加尔（MapHoggar.lua，地图 id hoggar；用户 12-01「目前这个雪山图太卡了 删掉」「根据阿哈加尔山做一个坦克战的地图吧」）
 add("map.hoggar.name", "阿哈加尔", "AHAGGAR")
 add("map.hoggar.mode", "沙漠突破", "DESERT BREAKTHROUGH")
-add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 6 × 6 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒", "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 6 × 6 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down")
+add("map.hoggar.desc", "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 8 × 8 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒", "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down")
 add("faction.sub@hoggar", "阿哈加尔 · 沙丘海装甲战", "AHAGGAR · DUNE SEA ARMOR")
 add("faction.atk.role@hoggar", "进攻  ·  从南边打进沙丘海", "ATTACK  ·  PUSH NORTH ACROSS THE DUNES")
 add("faction.def.role@hoggar", "防守  ·  守住北边的沙丘", "DEFEND  ·  HOLD THE NORTHERN DUNES")
@@ -16743,7 +16746,7 @@ return {
     ["map.city.name"] = "STAHLSTADT",
     ["map.decided"] = "ABSTIMMUNG BEENDET: {1}",
     ["map.goto"] = "Gehe zu",
-    ["map.hoggar.desc"] = "Ahaggar, tief in der Sahara: ein 65 × 65 km großes Dünenmeer, Kamm um Kamm bis zu 300 m hoch bis zum Horizont; Panzer kämpfen in der zentralen 6 × 6 km großen Zone — Dünen versperren die Sicht, Kämme und verstreute Felsen bieten Feuerstellungen, in den Mulden stehen Kakteen und tote Bäume; keine Basen, Flugzeuge kommen aus der Luft · Kakteen und tote Bäume lassen sich umfahren",
+    ["map.hoggar.desc"] = "Ahaggar, tief in der Sahara: ein 65 × 65 km großes Dünenmeer, Kamm um Kamm bis zu 300 m hoch bis zum Horizont; Panzer kämpfen in der zentralen 8 × 8 km großen Zone — Dünen versperren die Sicht, Kämme und verstreute Felsen bieten Feuerstellungen, in den Mulden stehen Kakteen und tote Bäume; keine Basen, Flugzeuge kommen aus der Luft · Kakteen und tote Bäume lassen sich umfahren",
     ["map.hoggar.mode"] = "WÜSTENDURCHBRUCH",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "BEITRETEN",
@@ -17258,6 +17261,7 @@ return {
     ["ui.noTickets"] = "Keine Verstärkung mehr: kein Neueinsetzen möglich",
     ["ui.oobOk"] = "Zurück im Kampfgebiet",
     ["ui.oobT"] = "ZURÜCK INS KAMPFGEBIET  {1}",
+    ["ui.oobBig"] = "ZURÜCK ZUM SCHLACHTFELD!",
     ["ui.outOfAmmo"] = "Keine Munition",
     ["ui.outOfRange"] = "Außer Reichweite",
     ["ui.overtime"] = "Verlängerung",
@@ -19067,7 +19071,7 @@ return {
     ["map.city.name"] = "CIUDAD DE ACERO",
     ["map.decided"] = "VOTACIÓN TERMINADA: {1}",
     ["map.goto"] = "Ir a",
-    ["map.hoggar.desc"] = "Ahaggar, en lo profundo del Sahara: un mar de dunas de 65 × 65 km, cresta tras cresta de hasta 300 m de altura hasta el horizonte; los tanques combaten en la zona central de 6 × 6 km — las dunas tapan la vista, las crestas y las rocas dispersas dan posiciones de tiro, cactus y árboles secos salpican las hondonadas; sin bases, los aviones entran desde el aire · los cactus y los árboles secos se pueden derribar",
+    ["map.hoggar.desc"] = "Ahaggar, en lo profundo del Sahara: un mar de dunas de 65 × 65 km, cresta tras cresta de hasta 300 m de altura hasta el horizonte; los tanques combaten en la zona central de 8 × 8 km — las dunas tapan la vista, las crestas y las rocas dispersas dan posiciones de tiro, cactus y árboles secos salpican las hondonadas; sin bases, los aviones entran desde el aire · los cactus y los árboles secos se pueden derribar",
     ["map.hoggar.mode"] = "RUPTURA EN EL DESIERTO",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "UNIRSE",
@@ -19581,6 +19585,7 @@ return {
     ["ui.noTickets"] = "Sin refuerzos: no puedes redesplegar",
     ["ui.oobOk"] = "De vuelta en la zona de combate",
     ["ui.oobT"] = "VUELVE A LA ZONA DE COMBATE  {1}",
+    ["ui.oobBig"] = "¡VUELVE AL CAMPO DE BATALLA!",
     ["ui.outOfAmmo"] = "Sin munición",
     ["ui.outOfRange"] = "Fuera de alcance",
     ["ui.overtime"] = "Prórroga",
@@ -21413,7 +21418,7 @@ return {
     ["map.city.name"] = "CITÉ D'ACIER",
     ["map.decided"] = "VOTE TERMINÉ : {1}",
     ["map.goto"] = "Aller à",
-    ["map.hoggar.desc"] = "L'Ahaggar, au cœur du Sahara : une mer de dunes de 65 × 65 km, crête après crête jusqu'à 300 m de haut jusqu'à l'horizon ; les chars combattent dans la zone centrale de 6 × 6 km — les dunes coupent la vue, les crêtes et les rochers épars offrent des positions de tir, cactus et arbres morts parsèment les creux ; pas de bases, les avions arrivent par les airs · cactus et arbres morts peuvent être renversés",
+    ["map.hoggar.desc"] = "L'Ahaggar, au cœur du Sahara : une mer de dunes de 65 × 65 km, crête après crête jusqu'à 300 m de haut jusqu'à l'horizon ; les chars combattent dans la zone centrale de 8 × 8 km — les dunes coupent la vue, les crêtes et les rochers épars offrent des positions de tir, cactus et arbres morts parsèment les creux ; pas de bases, les avions arrivent par les airs · cactus et arbres morts peuvent être renversés",
     ["map.hoggar.mode"] = "PERCÉE DANS LE DÉSERT",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "REJOINDRE",
@@ -21927,6 +21932,7 @@ return {
     ["ui.noTickets"] = "Plus de renforts : redéploiement impossible",
     ["ui.oobOk"] = "De retour dans la zone de combat",
     ["ui.oobT"] = "RETOURNEZ DANS LA ZONE DE COMBAT  {1}",
+    ["ui.oobBig"] = "RETOURNEZ SUR LE CHAMP DE BATAILLE !",
     ["ui.outOfAmmo"] = "Plus de munitions",
     ["ui.outOfRange"] = "Hors de portée",
     ["ui.overtime"] = "Prolongation",
@@ -23781,7 +23787,7 @@ return {
     ["map.city.name"] = "スチールシティ",
     ["map.decided"] = "投票終了：{1}",
     ["map.goto"] = "移動",
-    ["map.hoggar.desc"] = "サハラ奥地のアハガル：65 × 65 km の砂丘の海。高さ 300 m に達する砂丘が地平線まで連なる。戦車は中央の 6 × 6 km の交戦区域で戦う — 砂丘が視界を遮り、稜線と点在する大岩が射撃位置になる。窪地にはサボテンと枯れ木。基地はなく、航空機は空中から進入する · サボテンと枯れ木はなぎ倒せる",
+    ["map.hoggar.desc"] = "サハラ奥地のアハガル：65 × 65 km の砂丘の海。高さ 300 m に達する砂丘が地平線まで連なる。戦車は中央の 8 × 8 km の交戦区域で戦う — 砂丘が視界を遮り、稜線と点在する大岩が射撃位置になる。窪地にはサボテンと枯れ木。基地はなく、航空機は空中から進入する · サボテンと枯れ木はなぎ倒せる",
     ["map.hoggar.mode"] = "砂漠突破",
     ["map.hoggar.name"] = "アハガル",
     ["map.join"] = "参加",
@@ -24298,6 +24304,7 @@ return {
     ["ui.noTickets"] = "兵力が尽きた：再配置できない",
     ["ui.oobOk"] = "戦闘区域に戻った",
     ["ui.oobT"] = "戦闘区域に戻れ  {1}",
+    ["ui.oobBig"] = "戦場に戻れ！",
     ["ui.outOfAmmo"] = "弾切れ",
     ["ui.outOfRange"] = "射程外",
     ["ui.overtime"] = "延長戦",
@@ -26219,7 +26226,7 @@ return {
     ["map.city.name"] = "강철 도시",
     ["map.decided"] = "투표 종료: {1}",
     ["map.goto"] = "이동",
-    ["map.hoggar.desc"] = "사하라 깊숙한 아하가르: 65 × 65 km의 사구의 바다. 높이 300 m에 이르는 사구가 지평선까지 이어진다. 전차는 중앙의 6 × 6 km 교전 구역에서 싸운다 — 사구가 시야를 가리고, 능선과 흩어진 큰 바위가 사격 진지가 된다. 분지에는 선인장과 고목이 있다. 기지는 없고 항공기는 공중에서 진입한다 · 선인장과 고목은 쓰러뜨릴 수 있다",
+    ["map.hoggar.desc"] = "사하라 깊숙한 아하가르: 65 × 65 km의 사구의 바다. 높이 300 m에 이르는 사구가 지평선까지 이어진다. 전차는 중앙의 8 × 8 km 교전 구역에서 싸운다 — 사구가 시야를 가리고, 능선과 흩어진 큰 바위가 사격 진지가 된다. 분지에는 선인장과 고목이 있다. 기지는 없고 항공기는 공중에서 진입한다 · 선인장과 고목은 쓰러뜨릴 수 있다",
     ["map.hoggar.mode"] = "사막 돌파",
     ["map.hoggar.name"] = "아하가르",
     ["map.join"] = "참가",
@@ -26736,6 +26743,7 @@ return {
     ["ui.noTickets"] = "병력 소진: 재배치 불가",
     ["ui.oobOk"] = "전투 구역으로 복귀함",
     ["ui.oobT"] = "전투 구역으로 복귀  {1}",
+    ["ui.oobBig"] = "전장으로 복귀하라!",
     ["ui.outOfAmmo"] = "탄약 없음",
     ["ui.outOfRange"] = "사거리 밖",
     ["ui.overtime"] = "연장전",
@@ -28641,7 +28649,7 @@ return {
     ["map.city.name"] = "CIDADE DE AÇO",
     ["map.decided"] = "VOTAÇÃO ENCERRADA: {1}",
     ["map.goto"] = "Ir para",
-    ["map.hoggar.desc"] = "Ahaggar, no coração do Saara: um mar de dunas de 65 × 65 km, crista após crista com até 300 m de altura até o horizonte; os tanques lutam na zona central de 6 × 6 km — as dunas bloqueiam a visão, cristas e rochas dispersas dão posições de tiro, cactos e árvores secas pontilham as depressões; sem bases, os aviões entram pelo ar · cactos e árvores secas podem ser derrubados",
+    ["map.hoggar.desc"] = "Ahaggar, no coração do Saara: um mar de dunas de 65 × 65 km, crista após crista com até 300 m de altura até o horizonte; os tanques lutam na zona central de 8 × 8 km — as dunas bloqueiam a visão, cristas e rochas dispersas dão posições de tiro, cactos e árvores secas pontilham as depressões; sem bases, os aviões entram pelo ar · cactos e árvores secas podem ser derrubados",
     ["map.hoggar.mode"] = "RUPTURA NO DESERTO",
     ["map.hoggar.name"] = "AHAGGAR",
     ["map.join"] = "ENTRAR",
@@ -29155,6 +29163,7 @@ return {
     ["ui.noTickets"] = "Sem reforços: não é possível reimplantar",
     ["ui.oobOk"] = "De volta à área de combate",
     ["ui.oobT"] = "VOLTE À ÁREA DE COMBATE  {1}",
+    ["ui.oobBig"] = "VOLTE AO CAMPO DE BATALHA!",
     ["ui.outOfAmmo"] = "Sem munição",
     ["ui.outOfRange"] = "Fora de alcance",
     ["ui.overtime"] = "Prorrogação",
@@ -31003,7 +31012,7 @@ return {
     ["map.city.name"] = "СТАЛЬНОЙ ГОРОД",
     ["map.decided"] = "ГОЛОСОВАНИЕ ОКОНЧЕНО: {1}",
     ["map.goto"] = "Перейти",
-    ["map.hoggar.desc"] = "Ахаггар в глубине Сахары: море дюн 65 × 65 км, гряда за грядой высотой до 300 м до самого горизонта; танки сражаются в центральной зоне 6 × 6 км — дюны закрывают обзор, гребни и разбросанные скалы дают огневые позиции, во впадинах растут кактусы и сухие деревья; баз нет, самолёты входят с воздуха · кактусы и сухие деревья можно свалить",
+    ["map.hoggar.desc"] = "Ахаггар в глубине Сахары: море дюн 65 × 65 км, гряда за грядой высотой до 300 м до самого горизонта; танки сражаются в центральной зоне 8 × 8 км — дюны закрывают обзор, гребни и разбросанные скалы дают огневые позиции, во впадинах растут кактусы и сухие деревья; баз нет, самолёты входят с воздуха · кактусы и сухие деревья можно свалить",
     ["map.hoggar.mode"] = "ПРОРЫВ В ПУСТЫНЕ",
     ["map.hoggar.name"] = "АХАГГАР",
     ["map.join"] = "ВСТУПИТЬ",
@@ -31520,6 +31529,7 @@ return {
     ["ui.noTickets"] = "Подкрепления кончились: возрождение невозможно",
     ["ui.oobOk"] = "Вы снова в зоне боя",
     ["ui.oobT"] = "ВЕРНИТЕСЬ В ЗОНУ БОЯ  {1}",
+    ["ui.oobBig"] = "ВЕРНИТЕСЬ НА ПОЛЕ БОЯ!",
     ["ui.outOfAmmo"] = "Нет боеприпасов",
     ["ui.outOfRange"] = "Вне дальности",
     ["ui.overtime"] = "Овертайм",
@@ -33814,7 +33824,7 @@ return {
     ["map.decided"] = "投票結束：打「{1}」",
     ["map.goto"] = "前往",
     ["map.gotoNote"] = "點選前往該地圖",
-    ["map.hoggar.desc"] = "撒哈拉腹地的阿哈加爾：65 × 65 公里的沙丘海，一道道兩三百米高的沙丘一直鋪到天邊；坦克在中間 6 × 6 公里的交戰區裡打——沙丘擋著視線，丘頂和散落的大石頭後面是射擊位，窪地裡有仙人掌和枯樹；兩邊不設基地，飛機從空中直接進場 · 仙人掌、枯樹撞得倒",
+    ["map.hoggar.desc"] = "撒哈拉腹地的阿哈加爾：65 × 65 公里的沙丘海，一道道兩三百米高的沙丘一直鋪到天邊；坦克在中間 8 × 8 公里的交戰區裡打——沙丘擋著視線，丘頂和散落的大石頭後面是射擊位，窪地裡有仙人掌和枯樹；兩邊不設基地，飛機從空中直接進場 · 仙人掌、枯樹撞得倒",
     ["map.hoggar.mode"] = "沙漠突破",
     ["map.hoggar.name"] = "阿哈加爾",
     ["map.join"] = "加入",
@@ -34390,6 +34400,7 @@ return {
     ["ui.noTickets"] = "攻方兵力已經打光，不能再出生",
     ["ui.oobOk"] = "已回到戰場區域",
     ["ui.oobT"] = "返回戰場區域  {1}",
+    ["ui.oobBig"] = "返回戰場！",
     ["ui.outOfAmmo"] = "沒有彈藥了",
     ["ui.outOfRange"] = "超出射程",
     ["ui.overtime"] = "加時",
@@ -36377,11 +36388,13 @@ return Map
 --   第三版（12-01 夜）。用户：「你就把这个地形当成8x8平方公里 然后 复制套用得了」「总之在能渲染非常远的基础上我不想看到任何棱角」
 --   「两边交战的地图我觉得也是从简 但是地形多变然后有点可以交互的仙人掌和枯木就行 以及像战雷那样你从sketch找一些大石头放上去
 --   让坦克交战打起来有意思」「我想驾驶坦克的时候 能够渲染出整个战区的石头」——
---   · 地形：整张图（65 × 65 公里）就是沙丘地块一块接一块平铺（HoggarTerrain / DuneTile），坦克交战区（6 × 6 公里，四周看不见的墙在 ±8400）
---     里也一点不改——远处的光滑网格、近处的体素、判撞地的高度是同一张面；交战区里从洼地（高 12 格）到丘顶（八百多格）都有
+--   · 地形：整张图（65 × 65 公里）就是沙丘地块一块接一块平铺（HoggarTerrain / DuneTile），坦克交战区（8 × 8 公里，界在 ±11200；
+--     12-06 以前 6 × 6 公里、四周一道看不见的墙）里也一点不改——远处的光滑网格、近处的体素、判撞地的高度是同一张面；交战区里从洼地（高 12 格）到丘顶（八百多格）都有
+--   · 12-06 用户「交战区有点小 衔接有点不自然」——照战雷：交战区边上没有墙（出了界读 30 秒，Armor.lua；小地图、大地图上界外画红色斜线，MapUI.lua），
+--     出了交战区地照样是那片地：石头、仙人掌、枯树越过界线照样有，往外慢慢变稀（下面 edgeW）；再往外整张图零星散着风化的岩体（ROCKS ⑤）
 --   · 原来谷里那一套（村子、清真寺、大坝、老堡、路、桥、干河、战壕、沙袋、废车、椰枣林）都拿掉了：只留两边的出生点、五个据点
 --   · 掩体：摆上去的大石头（Map.ROCKS：Sketchfab 上 CC BY 的石头模型，RockMeta.lua）——据点四周一圈、出生点前面一道、丘顶和丘肩上
---     （车体隐蔽的位置）、洼地里零散几堆；只摆在交战区里（外面只有飞机去，当不了掩体）。服务器摆碰撞（HoggarBuild.lua），
+--     （车体隐蔽的位置）、洼地里零散几堆；交战区外面慢慢变稀（12-06）。服务器只给界外 2600 格以内的摆碰撞（HoggarBuild.lua，q.col），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua）：整个战区的石头一直画着，不是走近了才冒出来
 --   · 仙人掌、枯树、枯灌木（Map.TREES）：撞得倒、炸得倒、打得断（Trees.lua），只在本机画（Scenery.lua）
 --   · 出生点、据点的位置是在地块上挑的平缓处（tools/models/dune_layout.py）：两边出生的洼地一样高（差两格）、中间隔着沙丘互相看不见
@@ -36422,9 +36435,9 @@ function Map.farTol(x, z)
 end
 local K, HK = 3, 2
 Map.K, Map.HK = K, HK
-Map.R = 12288          -- 地图（坦克那一块）的范围
+Map.R = 14336          -- 地面车、炮弹能到的半边长（Zones.land）：交战区（±11200）外面再留 3136 格——出了界读 30 秒（Armor.lua），开最快的车也到不了
 Map.PLAY = 88000       -- 飞机的作战区：整张图 65 × 65 公里（±91000 格，边上留 3000 格掉头）
-Map.SEA_R = 10240      -- 体素地形只写坦克战场那一块（HT.CORE：±10240）；外面是客户端画的远处地形（光滑网格 / 楔形零件）
+Map.SEA_R = 12288      -- 体素地形只写坦克战场那一块（HT.CORE：±12288，12-06 以前 ±10240）；外面是客户端画的远处地形（光滑网格 / 楔形零件）
 Map.SEA_LIM = 0
 Map.SEA_DEPTH = 60
 Map.WATER_COLOR = Color3.fromRGB(52, 92, 84)
@@ -36434,12 +36447,12 @@ Map.RES = 4
 Map.UNDERLAY_FOLLOW = true
 Map.UNDER_MAT = Enum.Material.Sand
 -- 地形版本（World.bake 烘焙地形 / World.terrain 开服对版本）：地形一改就换一个
-Map.TERRAIN_VER = "1201p"   -- 第三版：整张图沙丘地块（地块对着地图 5,7），体素只写一层壳
+Map.TERRAIN_VER = "1206z"   -- 12-06：交战区 8 × 8 公里，体素写到 ±12288（第三版：整张图沙丘地块，地块对着地图 5,7，体素只写一层壳）
 Map.CEIL = 22400       -- 飞机最高飞到多高（8 公里）
 Map.HALF = 12000
 local PLAIN = HT.PLAIN
 Map.PLAIN = PLAIN
-Map.ZONE = HT.ZONE     -- 交战区半边长：四周看不见的墙（HoggarBuild.lua）
+Map.ZONE = HT.ZONE     -- 交战区半边长（11200）：出了界读秒（Armor.lua），没有墙（12-06 以前 HoggarBuild.lua 在这里立了一圈看不见的墙）
 -- 客户端远处那圈平地（Scenery.lua）：沉在沙丘最低处的底下
 Map.FAR = { color = Color3.fromRGB(238, 192, 112), mat = "Sand", y = PLAIN - 16 }
 Map.FAR_N = 14
@@ -36575,15 +36588,62 @@ Map.PROPS = { sandbag = {}, wire = {}, fence = {}, pole = {}, logs = {}, hay = {
 Map.PEAKS, Map.SPIRES, Map.STARTS = {}, {}, {}
 function Map.peakH() return nil end
 
+---------------------------------------------------------------- 交战区里外的疏密（12-06）
+-- 用户 12-06「交战区有点小 衔接有点不自然」：原来石头、仙人掌、枯树只摆在交战区（6 × 6 公里）里，边上一刀切，再往外一道看不见的墙——
+--   从天上看是一块方的「有东西的地」贴在光秃秃的沙丘海上，开到边上又一头撞在墙上。战雷的图出了交战区地照样是那片地（只是远处画得粗一点），
+--   界线只画在小地图上。现在：交战区边上疏密不变（界线在地上看不出来），往外慢慢变稀，到 EXT（交战区外 4800 格）没有；
+--   再往外整张图零星散着风化的岩体（ROCKS ⑤），从天上看一直到雾里都不是光板。
+--   变稀的那一圈按「圆角方」距离（|x|⁴ + |z|⁴ 开四次方）再加一点低频起伏量——不是一条直线、也不是正方形
+local ZONE = HT.ZONE
+local EXT = ZONE + 4800    -- 一般的石头摆到哪（交战区外 4800 格，约 1.7 公里）
+local TEXT = ZONE + 2400   -- 仙人掌、枯树摆到哪（从天上看不见，只管地上开到边上看过去）
+local COLR = ZONE + 2600   -- 服务器给石头摆碰撞体的范围：出了界读 30 秒，开最快的车也就开出去一千六百多格
+Map.EXT, Map.TEXT, Map.COLR = EXT, TEXT, COLR
+-- 整数格点上的伪随机（0～1）：只用乘、取余（不用 math.noise / sin——服务器、各种客户端算出来一模一样，碰撞体和画的石头对得上）
+local function hash2(i, k)
+  local v = (i * 7919 + k * 104729 + 1013904223) % 2147483647
+  v = (v * 48271) % 2147483647
+  v = (v * 48271) % 2147483647
+  return v / 2147483647
+end
+-- 平滑的值噪声（0～1）
+local function vnoise(x, z)
+  local i, k = floor(x), floor(z)
+  local fx, fz = x - i, z - k
+  local u, v = fx * fx * (3 - 2 * fx), fz * fz * (3 - 2 * fz)
+  local a, b2 = hash2(i, k), hash2(i + 1, k)
+  local c, d = hash2(i, k + 1), hash2(i + 1, k + 1)
+  return a + (b2 - a) * u + (c - a) * v + (a - b2 - c + d) * u * v
+end
+Map.vnoise = vnoise
+-- 离交战区中心多远（圆角方、带起伏）
+local function edgeD(x, z)
+  local a, b2 = x * x, z * z
+  return (a * a + b2 * b2) ^ 0.25 + (vnoise(x / 4600, z / 4600) - 0.5) * 2600
+end
+Map.edgeD = edgeD
+-- 这一点的「有东西长」的疏密（0～1）：离中心 d0 以内是 1，往外平滑落到 ext 处的 0。
+--   石头从交战区里离边 1200 格起慢慢变稀（交战区靠边那一圈离对打的地方三四公里，石头少一点不碍事）——从天上看是一片边缘不齐的多石的地，
+--   不是一个方块；界线在地上一点看不出来（界线只在小地图上）
+local function edgeW(x, z, d0, ext)
+  local d = edgeD(x, z)
+  d0 = d0 or (ZONE - 1200)
+  if d <= d0 then return 1 end
+  ext = ext or EXT
+  if d >= ext then return 0 end
+  return 1 - smooth(d0, ext, d)
+end
+Map.edgeW = edgeW
+
 ---------------------------------------------------------------- 大石头（Map.ROCKS）
---   { id, x, y 底面埋到哪, z, k 模型键（RockMeta）, s 缩放, yaw, r 占地半径（格）, h 露出地面多高（格）, top 顶面的高 }
+--   { id, x, y 底面埋到哪, z, k 模型键（RockMeta）, s 缩放, yaw, r 占地半径（格）, h 露出地面多高（格）, top 顶面的高, gy 地面高, col 服务器摆不摆碰撞体 }
 --   硬掩体：坦克开不上去、炮弹打不穿（服务器摆的碰撞体）。按 128 格的格子登记：寻路、视线、摆树都问 Map.rockAt
+--   （12-06：占地半径超过 60 格的大岩体登记在它盖到的每一格里——原来只登记在中心那一格，rockAt 只往外找 60 格，大岩体的边上漏看）
 local ROCKS = {}
 Map.ROCKS = ROCKS
 local QCELL = 128
 local qgrid = {}
 local function qkey(gx, gz) return (gx + 1024) * 4096 + (gz + 1024) end
-local ZONE = HT.ZONE
 local function rockAt(x, z, pad)
   pad = pad or 0
   local g0, g1 = floor((x - pad - 60) / QCELL), floor((x + pad + 60) / QCELL)
@@ -36610,10 +36670,11 @@ local function nearPoint(x, z, pad)
   end
   return false
 end
+local LIM = Map.PLAY       -- 整张图的作战区（±88000）
 local function addRock(x, z, k, s, yaw, force)
   local m = RM[k]
   if not m then return nil end
-  if abs(x) > ZONE - 120 or abs(z) > ZONE - 120 then return nil end
+  if abs(x) > LIM or abs(z) > LIM then return nil end
   local r = m.r * s
   if not force then
     if inBase(x, z, 60 + r) or nearPoint(x, z, 30 + r) then return nil end
@@ -36626,11 +36687,23 @@ local function addRock(x, z, k, s, yaw, force)
   local sink = m.sink * s + r * sl * 0.7
   local q = { id = #ROCKS + 1, x = x, y = gy - sink, z = z, k = k, s = s, yaw = yaw, r = r * 0.86, h = max(2, m.h * s - sink), gy = gy }
   q.top = q.y + m.h * s
+  q.col = max(abs(x), abs(z)) - q.r < COLR
   ROCKS[q.id] = q
-  local key = qkey(floor(x / QCELL), floor(z / QCELL))
-  local l = qgrid[key]
-  if not l then l = {} qgrid[key] = l end
-  table.insert(l, q)
+  if q.r <= 60 then
+    local key = qkey(floor(x / QCELL), floor(z / QCELL))
+    local l = qgrid[key]
+    if not l then l = {} qgrid[key] = l end
+    table.insert(l, q)
+  else
+    for gx = floor((x - q.r) / QCELL), floor((x + q.r) / QCELL) do
+      for gz = floor((z - q.r) / QCELL), floor((z + q.r) / QCELL) do
+        local key = qkey(gx, gz)
+        local l = qgrid[key]
+        if not l then l = {} qgrid[key] = l end
+        table.insert(l, q)
+      end
+    end
+  end
   return q
 end
 do
@@ -36683,17 +36756,17 @@ do
       cluster(x, z, pick(BIG), 0.85 + R() * 0.5, 2 + floor(R() * 2), 44)
     end
   end
-  -- ③ 整个交战区：700 格一格，一格里试一处——丘顶、丘肩（比四周高）摆大石头堆 / 石柱（开到后面只露炮塔），
-  --   平缓的洼地、坡脚摆几块零散的圆石头；陡的落沙坡上不摆
+  -- ③ 整个交战区和界外一圈（到 EXT）：700 格一格，一格里试一处——丘顶、丘肩（比四周高）摆大石头堆 / 石柱（开到后面只露炮塔），
+  --   平缓的洼地、坡脚摆几块零散的圆石头；陡的落沙坡上不摆。界外按 edgeW 慢慢变稀（12-06：原来摆到交战区边上一刀切）
   local STEP = 700
-  local nc = floor(ZONE * 2 / STEP)
+  local nc = floor(EXT * 2 / STEP)
   for i = 0, nc - 1 do
     for k = 0, nc - 1 do
-      local x = -ZONE + (i + 0.15 + R() * 0.7) * STEP
-      local z = -ZONE + (k + 0.15 + R() * 0.7) * STEP
-      local roll, roll2 = R(), R()
+      local x = -EXT + (i + 0.05 + R() * 0.9) * STEP   -- 12-06：格子里随便哪儿（原来留着两边各 15%：一排排看得出格子）
+      local z = -EXT + (k + 0.05 + R() * 0.9) * STEP
+      local roll, roll2, keep = R(), R(), R()
       local sl = slopeAt(x, z)
-      if sl < 0.34 then
+      if sl < 0.34 and keep < edgeW(x, z) then
         local pr = prominence(x, z, 240)
         if pr > 14 then
           if roll < 0.62 then
@@ -36711,7 +36784,7 @@ do
       end
     end
   end
-  -- ④ 几处大的地标（方山一样的大岩体）：交战区里比四周高得最多的几个丘顶——老远就认得出来，也是制高点上的硬掩体
+  -- ④ 几处大的地标（方山一样的大岩体）：交战区里比四周高得最多的十四个丘顶（12-06 以前 6 × 6 公里里九个）——老远就认得出来，也是制高点上的硬掩体
   do
     local cand = {}
     for x = -ZONE + 500, ZONE - 500, 350 do
@@ -36724,7 +36797,7 @@ do
     table.sort(cand, function(a, b) return a[3] > b[3] end)
     local got = {}
     for _, c in ipairs(cand) do
-      if #got >= 9 then break end
+      if #got >= 14 then break end
       local ok = true
       for _, g in ipairs(got) do
         if (g[1] - c[1]) ^ 2 + (g[2] - c[2]) ^ 2 < 2600 * 2600 then ok = false break end
@@ -36736,6 +36809,50 @@ do
           for _ = 1, 3 do
             local a, d = R() * TAU, q.r + 14 + R() * 40
             addRock(c[1] + cos(a) * d, c[2] + sin(a) * d, pick(MID), 0.9 + R() * 0.8, R() * TAU)
+          end
+        end
+      end
+    end
+  end
+  -- ⑤ 交战区外整张图零星的岩体（12-06：从天上看一直到雾里都不是光板，交战区不再是一块方的「有东西的地」）：
+  --   3200 格一格，挨着交战区那一圈就开始有（和上面 ③ 慢慢变稀的那些接上，中间不空出一道），再往外按大尺度的起伏分出
+  --   「多石的一片片」和「光沙丘」（同一张图上有的地方一格里九成有、有的地方一成）；格子里挑三处最平的一处摆一处岩体：
+  --   方山一样的大岩体（放大 1.3～2.9 倍：高六七十到两百来格）、一道砂岩矮崖、或者一簇石柱，四周两到五块碎石堆 / 圆石头。
+  --   界外 2600 格以内的服务器摆碰撞体（col），再远的只画（坦克开不到；飞机撞上照 Map.rockAt 判：Fly.lua）
+  local FC = 3200
+  local nf = floor(LIM / FC)
+  local OUTER = { "pile", "slab", "pile", "boulder", "round", "slab" }
+  for i = -nf, nf - 1 do
+    for k = -nf, nf - 1 do
+      local roll, kind, sc, yaw, nb = R(), R(), R(), R() * TAU, 2 + floor(R() * 4)
+      local bx, bz, bs = 0, 0, 1e9
+      for _ = 1, 3 do
+        local x = (i + 0.12 + R() * 0.76) * FC
+        local z = (k + 0.12 + R() * 0.76) * FC
+        local sl = slopeAt(x, z)
+        if sl < bs then bx, bz, bs = x, z, sl end
+      end
+      local rocky = 0.1 + 0.8 * smooth(0.3, 0.72, vnoise(bx / 15000 + 17.3, bz / 15000 - 4.1))
+      if bs < 0.2 and roll < rocky * smooth(ZONE + 300, ZONE + 3000, edgeD(bx, bz)) then
+        local q
+        if kind < 0.55 then q = addRock(bx, bz, "butte", 1.3 + sc * 1.6, yaw, true)
+        elseif kind < 0.8 then q = addRock(bx, bz, "slab", 2.2 + sc * 1.6, yaw, true)
+        else
+          q = addRock(bx, bz, "pillar", 1.4 + sc * 1.1, yaw, true)
+          if q then   -- 一簇石柱：旁边再立两三根矮一点的
+            for _ = 1, 2 + floor(R() * 2) do
+              local a, dd = R() * TAU, q.r * (1.4 + R() * 1.2)
+              local q3 = addRock(bx + cos(a) * dd, bz + sin(a) * dd, "pillar", (1.4 + sc * 1.1) * (0.55 + R() * 0.35), R() * TAU)
+              if q3 then q3.far = true end
+            end
+          end
+        end
+        if q then
+          q.far = true
+          for _ = 1, nb do
+            local a, dd = R() * TAU, q.r + 10 + R() * (60 + q.r * 0.8)
+            local q2 = addRock(bx + cos(a) * dd, bz + sin(a) * dd, pick(OUTER), 0.7 + R() * 1.1, R() * TAU)
+            if q2 then q2.far = true end
           end
         end
       end
@@ -36838,14 +36955,15 @@ for _, c in ipairs(Map.CORES) do table.insert(Map.HOTS, c) end
 for _, p in ipairs(Map.POINTS) do table.insert(Map.HOTS, { x = p.x, z = p.z, r = 900 }) end
 table.insert(Map.HOTS, { x = 0, z = 0, r = 4200 })
 function Map.landBoxes() return { { HT.CORE.x0, HT.CORE.z0, HT.CORE.x1, HT.CORE.z1 } } end
-Map.UIBOX = { x0 = -9000, z0 = -9000, x1 = 9000, z1 = 9000 }   -- 6 × 6 公里的交战区（墙在 ±8400）
+-- 坦克的小地图 / 大地图（M）：8 × 8 公里的交战区（界在 ±11200）再带界外一圈 1088 格——照战雷，界外画红色斜线（MapUI.lua）
+Map.UIBOX = { x0 = -12288, z0 = -12288, x1 = 12288, z1 = 12288 }
 -- 开飞机时的地图（M 图、小地图）：整张 65 × 65 公里（照战雷：飞机看整个空域，坦克只看坦克那一块）
 Map.AIRBOX = { x0 = -91000, z0 = -91000, x1 = 91000, z1 = 91000 }
-Map.NAVBOX = { x0 = -8448, z0 = -8448, x1 = 8448, z1 = 8448 }
+Map.NAVBOX = { x0 = -11264, z0 = -11264, x1 = 11264, z1 = 11264 }   -- 电脑车寻路的网格：盖住交战区
 Map.NAVCELL = 64
 
 ---------------------------------------------------------------- 仙人掌、枯树、枯灌木（Map.TREES）：撞得倒、炸得倒、打得断（Trees.lua）
---   { id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记。只在交战区里（外面只有飞机去）。
+--   { id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记。交战区里，界外慢慢变稀（到 TEXT：12-06）。
 --   洼地、坡脚（有一点水汽的地方）枯树、枯灌木多；开阔的缓坡上是一棵棵仙人掌（柱状的大仙人掌、分叉的、一丛丛矮的）；陡的落沙坡上不长
 local TREES = {}
 Map.TREES = TREES
@@ -36887,23 +37005,23 @@ do
   local R = rng(73311)
   local TAU = math.pi * 2
   local function try(x, z, k, s, gap)
-    if abs(x) > ZONE - 60 or abs(z) > ZONE - 60 then return false end
+    if abs(x) > TEXT or abs(z) > TEXT then return false end
     if inBase(x, z, 40) or nearPoint(x, z, 20) then return false end
     if rockAt(x, z, 6) or nearTree(x, z, gap) then return false end
     if slopeAt(x, z) > 0.4 then return false end
     addTree(x, z, k, s, R() * TAU)
     return true
   end
-  -- 320 格一格：一格里一处「有东西长」的地方，按地势定长什么、长几棵
+  -- 320 格一格：一格里一处「有东西长」的地方，按地势定长什么、长几棵；界外按 edgeW 慢慢变稀，到 TEXT 没有（12-06）
   local STEP = 320
-  local nc = floor(ZONE * 2 / STEP)
+  local nc = floor(TEXT * 2 / STEP)
   for i = 0, nc - 1 do
     for k = 0, nc - 1 do
-      local x = -ZONE + (i + 0.1 + R() * 0.8) * STEP
-      local z = -ZONE + (k + 0.1 + R() * 0.8) * STEP
+      local x = -TEXT + (i + 0.1 + R() * 0.8) * STEP
+      local z = -TEXT + (k + 0.1 + R() * 0.8) * STEP
       local roll = R()
       local sl = slopeAt(x, z)
-      if sl < 0.36 and roll < 0.5 then
+      if sl < 0.36 and roll < 0.5 * edgeW(x, z, ZONE - 600, TEXT) then
         -- 洼不洼：比四周 200 格一圈低的算洼地
         local s8 = 0
         for q = 0, 7 do s8 += heightAt(x + cos(q * TAU / 8) * 200, z + sin(q * TAU / 8) * 200) end
@@ -55373,9 +55491,14 @@ function Armor.init(G)
   end
 
   -- 开出战场区域：读秒，读完判毁（用户 11-27「超出战场区域开始读秒吧 读完了自动炸」，同战雷）——界在地形边上往里 OOB_IN 格
-  --   （三张战场图的基地都在 ±6656～16000，离界很远；训练场靶道在中间），出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
-  --   剩几秒写在屏幕正中（G.msg center，每秒一条）
-  local OOB_T, OOB_IN = 10, 1200
+  --   （训练场靶道在中间）；交战区有界的图（阿哈加尔 Map.ZONE）就是那条界。出界读 OOB_T 秒，开回来就停；读完判毁（之前打过它的人照旧记功）。
+  --   12-06（用户「交战区有点小 衔接有点不自然」，照战雷）：边上的墙拆了，读秒 10 → 30 秒（战雷：出了界屏幕上一行大红字「返回战场」、
+  --   读 30 秒，最后 10 秒闪）；剩几秒写在车的 Oob 属性上（整数秒），客户端 OobWarn.lua 照着画
+  local OOB_T, OOB_IN = 30, 1200
+  G.OOB_T = OOB_T
+  local function oobShow(e, left)
+    if e.model and e.model.Parent and e.model:GetAttribute("Oob") ~= left then e.model:SetAttribute("Oob", left) end
+  end
   local function oobStep(e, P, out)
     if not e.alive then return end
     if out then
@@ -55384,21 +55507,23 @@ function Armor.init(G)
       local left = math.ceil(e.oobUntil - t)
       if left <= 0 then
         e.oobUntil, e.oobShown = nil, nil
+        oobShow(e, nil)
         G.wtRaw = true   -- 战雷式伤害：整车直接判毁（不按零件算）
         local ok, err = pcall(G.damageEnt, e, 1e9, e.lastHitBy or { team = "none", name = "bounds" })
         G.wtRaw = false
         if not ok and G.reportError then G.reportError("出界判毁", err) end
         return
       end
-      if e.oobShown ~= left and P and P.pl then
+      if e.oobShown ~= left then
         e.oobShown = left
-        G.msg(P.pl, "center", "ui.oobT", left)
+        oobShow(e, left)
       end
     elseif e.oobUntil then
       e.oobUntil, e.oobShown = nil, nil
-      if P and P.pl then G.msg(P.pl, "center", "ui.oobOk") end
+      oobShow(e, nil)
     end
   end
+  G.vehOobStep = oobStep   -- 测试用
   local function sync(P, e, d)
     if e.locked then return end
     local cf = d.cf
@@ -55428,10 +55553,10 @@ function Armor.init(G)
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
       -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
-      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区四周有看不见的墙（Map.ZONE）的图，
-      --   原来读秒线在 ±11088 格、墙在 ±8400，根本开不到——改成离墙 260 格以内就开始读秒
+      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区有界的图（Map.ZONE）按那条界读秒；
+      --   12-06 墙拆了，读秒线就是界（原来离墙 260 格就开始读）
       local oobLim = lim - OOB_IN
-      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE - 260) end
+      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE) end
       oobOut = math.abs(rx) > oobLim or math.abs(rz) > oobLim
     end
     e.lastSync = t
@@ -62272,15 +62397,16 @@ return GroundRadar
           <string name="Name">HoggarBuild</string>
           <ProtectedString name="Source"><![CDATA[--!native
 --!optimize 2
--- 全面大战场：阿哈加尔（MapHoggar.lua）开服时摆的东西——第三版（12-01 夜）：纯沙丘，只有大石头和交战区四周看不见的墙
+-- 全面大战场：阿哈加尔（MapHoggar.lua）开服时摆的东西——第三版（12-01 夜）：纯沙丘，只有大石头的碰撞体
 --   用户：「两边交战的地图我觉得也是从简…像战雷那样你从sketch找一些大石头放上去 让坦克交战打起来有意思」
 --   「我想驾驶坦克的时候 能够渲染出整个战区的石头」。原来谷里的村子、清真寺、大坝、老堡、沙袋、废车都不盖了
---   · 大石头（Map.ROCKS，八百来块，只在 6 × 6 公里的交战区里）：这里摆的是碰撞体——坦克开不上去、炮弹子弹打不穿。
+--   · 大石头（Map.ROCKS）：这里摆的是碰撞体——坦克开不上去、炮弹子弹打不穿。12-06 起石头越过交战区慢慢变稀、整张图零星有岩体（七千来块），
+--     碰撞体只摆交战区和界外 2600 格以内的（q.col，一千七百来块：出了界读 30 秒，车开不远；再远的只在客户端画）。
 --     导入过 models/rocks/rocks.glb（Sketchfab 上 CC BY 的石头，RockMeta.lua）：用中档的网格当碰撞体，看不见（全透明），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua：近 / 中 / 远三档，整个战区一直画着——流式加载只送身边约三公里的零件，
 --     远处的石头得在本机另画）。没导入：用圆球（半埋在沙里的圆石头，球是光滑的）代替，看得见、也挡车
 --   · 仙人掌、枯树、枯灌木（Map.TREES）不在这里：只在客户端画（Scenery.lua），谁倒了由 Trees.lua 同步
---   · 交战区四周看不见的墙（±8400 格的方框）：只挡人和车；飞机是锚住的、子弹炮弹是射线，都过得去
+--   · 交战区四周原来有一道看不见的墙（±8400 格的方框，只挡人和车）——12-06 拆了：照战雷，边上没有墙，出了界读 30 秒（Armor.lua）
 local RS = game:GetService("ReplicatedStorage")
 local Map = require(RS:WaitForChild("Map"))
 
@@ -62331,7 +62457,9 @@ function HoggarBuild.build(World, root, G)
   for _, q in ipairs(Map.ROCKS or {}) do
     local m = RM[q.k]
     local t = template(q.k)
-    if t then
+    if q.col == false then
+      -- 交战区外远处的岩体：不摆碰撞（坦克开不到），只在客户端画（BigRocks.lua）
+    elseif t then
       local L = t.lod
       local p = t.p:Clone()
       p.Name = "Rock_" .. q.id
@@ -62374,36 +62502,9 @@ function HoggarBuild.build(World, root, G)
     warn("[阿哈加尔] 大石头的模型还没导入：现在用圆球代替。在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
   end
 
-  ---------------------------------------------------------------- 交战区四周看不见的墙
-  --   6 × 6 公里的方框（±Map.ZONE）；从地底下立到 2340 格高（里面最高的丘顶八百多格）——再往上什么都没有
-  --   （12-01「天上有空气墙会撞死飞机」：飞机本来就穿得过，跳伞的人也不会挂在半空的墙上）
-  local wf = folder("Bounds", sf)
-  do
-    local Z = Map.ZONE or 8400
-    local function wallSeg(a, b2)
-      local mid = (a + b2) / 2
-      local L = (b2 - a).Magnitude
-      for y0 = -60, 1200, 1200 do
-        local p = part(wf, V(4, 1200, L + 4), CFrame.lookAt(V(mid.X, y0 + 600, mid.Z), V(b2.X, y0 + 600, b2.Z)), RGB(255, 255, 255), MAT.SmoothPlastic, nil, true)
-        p.Transparency = 1
-        p.CanQuery, p.CanTouch, p.CastShadow = false, false, false
-        p.Name = "Bound"
-      end
-    end
-    local n = math.ceil(2 * Z / 1680)
-    local step = 2 * Z / n
-    for i = 0, n - 1 do
-      local a, b = -Z + i * step, -Z + (i + 1) * step
-      wallSeg(V(a, 0, -Z), V(b, 0, -Z))
-      wallSeg(V(a, 0, Z), V(b, 0, Z))
-      wallSeg(V(-Z, 0, a), V(-Z, 0, b))
-      wallSeg(V(Z, 0, a), V(Z, 0, b))
-    end
-  end
-
   local n = 0
   for _, d in ipairs(sf:GetDescendants()) do if d:IsA("BasePart") then n += 1 end end
-  print(string.format("[阿哈加尔] 大石头 %d 块（%s）；零件 %d 块", #(Map.ROCKS or {}), (nMesh > 0) and "导入的模型当碰撞体" or "圆球", n))
+  print(string.format("[阿哈加尔] 大石头 %d 块（摆碰撞的 %d 块，%s）；零件 %d 块", #(Map.ROCKS or {}), nMesh + nBall, (nMesh > 0) and "导入的模型当碰撞体" or "圆球", n))
 end
 
 return HoggarBuild
@@ -73786,7 +73887,7 @@ end })
 -- 一个模块初始化出错、或者脚本没换全少了一个模块，不能把后面的都卡死（用户 11-20：deploy 进不去——原来出一个错就停在那里，部署界面都起不来）：
 --   每个模块单独 pcall；等不到的模块等 10 秒就跳过；出的错打到输出窗口，等界面起来以后也显示在屏幕上方的红字里
 local initErrs = {}
-for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
+for _, name in ipairs({ "Stream", "FarLod", "HudArt", "WtIcons", "FuncIcons", "Fx", "VehCam", "MapUI", "UI", "Menu", "Play", "View", "FarSee", "FarBoom", "Drive", "Hatch", "Fly", "Hangar", "Night", "DayNight", "Chute", "Tablet", "FortView", "AaFcs", "Optics", "Scenery", "BigRocks", "DuneTiles", "HoggarFar", "Pebbles", "Hud", "Coach", "AirFx", "Nuke", "MslCam", "Juice", "KillFx", "Warfx", "VehHud", "ArmorFx", "WreckFx", "Shards", "TankHud", "WtHud", "WtTank", "WtBattle", "TechUI", "ModTree", "TestLoad", "Armory", "WtAmmo", "WtSkin", "Workshop", "WtVoice", "WtComms", "WtCam", "Settings", "ArtyView", "Tracks", "WtVfx", "WtMap", "OobWarn", "WtSpawn", "LoadoutWin", "CoinShop", "XrayOwn", "WtAir", "AirHud", "AirAudio", "Bombsight", "Radar", "AirMarks", "WtFlight", "Marks", "Interior", "Shock", "DeathFx", "Coins", "Perf" }) do
   local mod = script:WaitForChild(name, 10)
   if not mod then
     table.insert(initErrs, "缺少模块 " .. name .. "（脚本没换全？）")
@@ -81384,7 +81485,10 @@ return ArtyView
 --   同一种网格重复摆，引擎合并着画；全用远档时一共十八万片三角形。只有近处那一档投影子
 --   · 不挡人、不挡射线、不碰撞（挡的是服务器那份碰撞体：中档的网格，全透明）
 --   · 没导入 rocks.glb：服务器摆的是看得见的圆球（workspace 属性 HoggarRocks = "ball"），这里不画
---   · 镜头在大厅 / 训练场、离交战区四万格以外：收起来
+--   · 镜头在大厅 / 训练场：收起来
+--   · 12-06（用户「交战区有点小 衔接有点不自然」）：石头越过交战区慢慢变稀、整张图零星散着岩体（Map.ROCKS 七千来块）——
+--     交战区和界外 2600 格以内的（q.col）照旧一直画着；再远的按大小定多远以内画（占地半径 × 450 格：碎石四五千格、
+--     放大的方山两万五到四万二千格，远到在屏幕上不到四五个像素才收起来；收 / 摆有一成滞回）
 local BigRocks = {}
 
 function BigRocks.init(G)
@@ -81392,16 +81496,19 @@ function BigRocks.init(G)
   local RunService = game:GetService("RunService")
   local Map = G.Map
   local V, CF = Vector3.new, CFrame.new
-  local max, abs = math.max, math.abs
+  -- （12-06 起石头按距离收起来，不再按交战区的方框：math.max / abs 不用了）
   local RM = require(RS:WaitForChild("RockMeta"))
   local TURN = require(RS:WaitForChild("ImportTurn")).TURN
   local D_H, D_M = 700, 2600       -- 近档 / 中档画到多远（格）；换档有一成多的滞回
   local HYST = 1.14
   local PER_FRAME = 50
-  local FAR_OFF = 40000
+  local CULL_K, CULL_MIN, CULL_MAX = 450, 2400, 42000   -- 交战区外远处的石头：占地半径 × CULL_K 格以外不画（屏幕上不到四五个像素）
+  local function cullOf(q) return math.clamp(q.r * CULL_K, CULL_MIN, CULL_MAX) end
 
   local state = { on = false, n = 0, why = "没导入", lods = { H = 0, M = 0, L = 0 }, queue = 0 }
   G.bigRocks = state
+  local rocks = {}     -- [编号] = { q, tag 现在哪一档, part, cull 远处的按大小多远收起 }
+  function state.has(id) local r = rocks[id] return r ~= nil and r.part ~= nil end   -- 测试用：这一块现在画着没有
 
   local tmpl = nil   -- [键][档] = { part, lod }
   local function scan()
@@ -81430,12 +81537,20 @@ function BigRocks.init(G)
   end
 
   local folder = nil
-  local rocks = {}     -- [编号] = { q, tag 现在哪一档, part }
   local queue = {}
   local hidden = true
   local function usable() return Map.NAME == "hoggar" and Map.ROCKS ~= nil end
+  local function hide(r)
+    if not r.part then return end
+    table.insert(tmpl[r.q.k][r.tag].pool, r.part)
+    r.part.Parent = nil
+    state.lods[r.tag] -= 1
+    state.n -= 1
+    r.part, r.tag = nil, nil
+  end
   local function place(r, tag)
     local q = r.q
+    if tag == false then hide(r) return end
     local rec = tmpl[q.k] and tmpl[q.k][tag]
     if not rec then return end
     local p = table.remove(rec.pool)
@@ -81480,6 +81595,8 @@ function BigRocks.init(G)
   end
   local function wantOf(r, d)
     local cur = r.tag
+    local cd = r.cull
+    if cd and d > (cur and cd * 1.1 or cd) then return false end   -- 远处的小石头：在屏幕上只剩几个像素，不画
     if cur == "H" then
       if d < D_H * HYST then return "H" end
       return (d < D_M) and "M" or "L"
@@ -81505,7 +81622,7 @@ function BigRocks.init(G)
       tmpl = t
       folder = Instance.new("Folder")
       folder.Name = "BigRocks"
-      for _, q in ipairs(Map.ROCKS) do rocks[q.id] = { q = q } end
+      for _, q in ipairs(Map.ROCKS) do rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil } end
       state.on = true
       print("[全面大战场] 大石头的模型导入了：整个交战区 " .. #Map.ROCKS .. " 块石头一直画着（近 / 中 / 远三档）")
       return
@@ -81519,8 +81636,7 @@ function BigRocks.init(G)
       local ps = p.X + p.Y + p.Z
       if ps - ps ~= 0 then return end   -- 镜头的位置不是正常的数（NaN、无穷大）：这一拍不动
       local zn = Map.Zones and Map.Zones.of(p.X, p.Z) or "battle"
-      local Z = Map.ZONE or 8400
-      local show = zn == "battle" and usable() and max(abs(p.X), abs(p.Z)) < Z + FAR_OFF
+      local show = zn == "battle" and usable()
       if show ~= not hidden then
         hidden = not show
         folder.Parent = show and workspace or nil
@@ -81534,7 +81650,7 @@ function BigRocks.init(G)
           local dx, dy, dz = q.x - p.X, q.gy - p.Y, q.z - p.Z
           local d = math.sqrt(dx * dx + dy * dy + dz * dz) - q.r
           local w = wantOf(r, d)
-          if w ~= r.tag then
+          if w ~= (r.tag or false) then
             r.want, r.d = w, d
             queue[#queue + 1] = r
           end
@@ -81546,7 +81662,7 @@ function BigRocks.init(G)
     local per = G.preload and PER_FRAME * 6 or PER_FRAME   -- 进图前先加载（盖着加载画面，TestLoad.lua）：这几秒只管快摆完
     while #queue > 0 and n < per do
       local r = table.remove(queue)
-      if r.want and r.want ~= r.tag then place(r, r.want) end
+      if r.want ~= nil and r.want ~= (r.tag or false) then place(r, r.want) end
       r.want = nil
       n += 1
     end
@@ -92576,6 +92692,17 @@ function Fly.init(G)
         if res and res.Normal.Y < 0.6 then
           local okN, nm = pcall(function() return res.Instance:GetFullName() end)
           crash("hit", string.format("撞到 %s（法线朝上 %.2f）", okN and nm or "?", res.Normal.Y), { p = res.Position, n = res.Normal })
+        end
+      end
+      -- 交战区外远处的岩体（12-06，MapHoggar ROCKS ⑤：只在本机画、服务器不摆碰撞体）：插进岩体（占地八成半径以内、八成高以下）照撞石头算
+      if not st.crashed and Map.rockAt then
+        local p = st.cf.Position
+        local q = Map.rockAt(p.X, p.Z, 0)
+        if q and q.col == false and p.Y > q.y and p.Y < q.y + (q.top - q.y) * 0.8 then
+          local dx, dz = p.X - q.x, p.Z - q.z
+          if dx * dx + dz * dz < (q.r * 0.85) ^ 2 then
+            crash("hit", string.format("撞到岩体 %s#%d", tostring(q.k), q.id), { p = p, n = Vector3.new(dx, 0, dz).Unit })
+          end
         end
       end
       -- 飞出作战区（±Map.PLAY，约 5 公里）：自动掉头（喷气机掉头半径七八百格）；再往外硬拦住（服务器在 Map.PLAY + 1200 以外不认）
@@ -118199,6 +118326,89 @@ function MapUI.init(G)
     end
   end
 
+  -- 交战区的界（12-06，用户「交战区有点小 衔接有点不自然」，照战雷）：边上没有墙了，界只画在地图上——界外盖一层淡红、
+  --   画一道道红色斜线（战雷小地图上的「红区」），界线一道红线。坦克看坦克的界（Map.ZONE）；开飞机看飞机的作战区（Map.PLAY），
+  --   坦克那一块只描一圈细红框（看得出地面在哪打）
+  local bounds = Instance.new("Frame")
+  bounds.Name = "Bounds"
+  bounds.BackgroundTransparency = 1
+  bounds.Size = UDim2.fromScale(1, 1)
+  bounds.ZIndex = 2
+  bounds.Parent = root
+  local OOB_FILL, OOB_LINE = RGB(150, 24, 18), RGB(226, 54, 40)
+  local HATCH = 0.022   -- 斜线间隔（地图宽的几分之一）
+  local function boxUV(A)
+    local u0, v0 = toUV(-A, -A)
+    local u1, v1 = toUV(A, A)
+    return u0, v0, u1, v1
+  end
+  local function band(u0, v0, u1, v1)
+    local bw, bh = u1 - u0, v1 - v0
+    if bw <= 1e-4 or bh <= 1e-4 then return end
+    local f = Instance.new("Frame")
+    f.Name = "OobBand"
+    f.BorderSizePixel = 0
+    f.BackgroundColor3 = OOB_FILL
+    f.BackgroundTransparency = 0.74
+    f.ClipsDescendants = true
+    f.Position = UDim2.fromScale(u0, v0)
+    f.Size = UDim2.fromScale(bw, bh)
+    f.ZIndex = 2
+    f.Parent = bounds
+    -- 45° 的斜线（x + y = c，c 每隔 HATCH 一条）：竖着的一根细条转 45°，长度够斜着穿过这一条
+    local len = (bw + bh) * 1.5
+    local c = HATCH * 0.5
+    while c < bw + bh do
+      local cx, cy = c - bh / 2, bh / 2
+      local l = Instance.new("Frame")
+      l.Name = "Hatch"
+      l.BorderSizePixel = 0
+      l.BackgroundColor3 = OOB_LINE
+      l.BackgroundTransparency = 0.45
+      l.AnchorPoint = Vector2.new(0.5, 0.5)
+      l.Position = UDim2.fromScale(cx / bw, cy / bh)
+      l.Size = UDim2.new(0, 1, len / bh, 0)
+      l.Rotation = 45
+      l.ZIndex = 2
+      l.Parent = f
+      c += HATCH
+    end
+  end
+  local function outline(u0, v0, u1, v1, px, tr, name)
+    for _, e in ipairs({ { u0, v0, u1 - u0, 0 }, { u0, v1, u1 - u0, 0 }, { u0, v0, 0, v1 - v0 }, { u1, v0, 0, v1 - v0 } }) do
+      local l = Instance.new("Frame")
+      l.Name = name or "OobEdge"
+      l.BorderSizePixel = 0
+      l.BackgroundColor3 = OOB_LINE
+      l.BackgroundTransparency = tr
+      l.AnchorPoint = Vector2.new(e[3] == 0 and 0.5 or 0, e[4] == 0 and 0.5 or 0)
+      l.Position = UDim2.fromScale(e[1], e[2])
+      l.Size = UDim2.new(e[3], (e[3] == 0) and px or 0, e[4], (e[4] == 0) and px or 0)
+      l.ZIndex = 2
+      l.Parent = bounds
+    end
+  end
+  local function drawBounds()
+    bounds:ClearAllChildren()
+    local A = airView and Map.PLAY or Map.ZONE
+    if not A then return end
+    local u0, v0, u1, v1 = boxUV(A)
+    if u0 > 0 or v0 > 0 or u1 < 1 or v1 < 1 then
+      u0, v0, u1, v1 = math.max(0, u0), math.max(0, v0), math.min(1, u1), math.min(1, v1)
+      band(0, 0, 1, v0)
+      band(0, v1, 1, 1)
+      band(0, v0, u0, v1)
+      band(u1, v0, 1, v1)
+      outline(u0, v0, u1, v1, 2, 0.05)
+    end
+    if airView and Map.ZONE then   -- 开飞机：坦克打的那一块描一圈细框
+      local a0, b0, a1, b1 = boxUV(Map.ZONE)
+      outline(a0, b0, a1, b1, 1, 0.3, "ZoneEdge")
+    end
+  end
+  drawBounds()
+  G.mapBounds = bounds   -- 测试用
+
   -- 放到某个界面里：size 是 UDim2，pos 位置
   function G.mapMount(parent, size, pos, anchor)
     root.Parent = parent
@@ -118238,6 +118448,7 @@ function MapUI.init(G)
     table.clear(queue)
     drawBase()
     drawMarks()
+    drawBounds()
     startSat(0.2)
   end
   if G.onMap then G.onMap(rebuildAll) end
@@ -121775,6 +121986,95 @@ return Nuke
         </Item>
         <Item class="ModuleScript" referent="250">
           <Properties>
+            <string name="Name">OobWarn</string>
+            <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 全面大战场（客户端）——开出交战区的警告（12-06，用户「交战区有点小 衔接有点不自然」，照战雷）
+--   战雷：交战区边上没有墙，界线只画在小地图上；车开出界，屏幕上方正中一行大红字「返回战场！」，下面读秒（30 秒），
+--   最后 10 秒字一闪一闪；读完车判毁。开回界里就消失。
+--   读秒在服务器（Armor.lua oobStep）：剩几秒写在车的 Oob 属性上（整数秒），这里照着画。飞机的出界在平显上写（Fly.lua / WtFlight），不归这里
+local OobWarn = {}
+
+function OobWarn.init(G)
+  local Players = game:GetService("Players")
+  local RunService = game:GetService("RunService")
+  local RS = game:GetService("ReplicatedStorage")
+  local TH = require(RS:WaitForChild("Theme"))
+  local player = Players.LocalPlayer
+  local RED = Color3.fromRGB(236, 58, 44)
+
+  local gui = Instance.new("ScreenGui")
+  gui.Name = "OobWarn"
+  gui.ResetOnSpawn = false
+  gui.IgnoreGuiInset = true
+  gui.DisplayOrder = 8
+  gui.Enabled = false
+  gui.Parent = player:WaitForChild("PlayerGui")
+  local box = Instance.new("Frame")
+  box.Name = "Box"
+  box.BackgroundTransparency = 1
+  box.AnchorPoint = Vector2.new(0.5, 0)
+  box.Position = UDim2.new(0.5, 0, 0.2, 0)
+  box.Size = UDim2.fromOffset(640, 96)
+  box.Parent = gui
+  local function label(name, y, h, size, font)
+    local l = Instance.new("TextLabel")
+    l.Name = name
+    l.BackgroundTransparency = 1
+    l.Position = UDim2.fromOffset(0, y)
+    l.Size = UDim2.new(1, 0, 0, h)
+    l.Font = font
+    l.TextSize = size
+    l.TextColor3 = RED
+    l.TextStrokeColor3 = Color3.new(0, 0, 0)
+    l.TextStrokeTransparency = 0.35
+    l.Text = ""
+    l.Parent = box
+    return l
+  end
+  local title = label("Title", 0, 44, TH.S.huge or 42, TH.F.title or Enum.Font.Roboto)
+  local count = label("Count", 48, 34, TH.S.big or 29, TH.F.bold or Enum.Font.Roboto)
+
+  local function T(k, ...) return G.T and G.T(k, ...) or k end
+  -- 现在开着的地面车的 Oob（服务器写的整数秒；没出界是 nil）
+  local function secsLeft()
+    local st = G.drive
+    local em = st and st.em
+    if not em or not em.Parent then return nil end
+    local v = em:GetAttribute("Oob")
+    return type(v) == "number" and v or nil
+  end
+  G.oobWarnLeft = secsLeft   -- 测试用
+
+  local shown = nil
+  RunService.RenderStepped:Connect(function()
+    local left = secsLeft()
+    if left == nil then
+      if shown ~= nil then
+        shown = nil
+        gui.Enabled = false
+      end
+      return
+    end
+    if shown ~= left then
+      shown = left
+      title.Text = T("ui.oobBig")
+      count.Text = string.format("%d:%02d", math.floor(left / 60), left % 60)
+    end
+    gui.Enabled = true
+    -- 最后 10 秒一闪一闪（一秒亮暗各半）
+    local blink = left <= 10 and (os.clock() % 0.5) > 0.25
+    local tr = blink and 1 or 0
+    title.TextTransparency, title.TextStrokeTransparency = tr, blink and 1 or 0.35
+    count.TextTransparency, count.TextStrokeTransparency = tr, blink and 1 or 0.35
+  end)
+end
+
+return OobWarn
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="251">
+          <Properties>
             <string name="Name">Optics</string>
             <ProtectedString name="Source"><![CDATA[--!native
 --!optimize 2
@@ -122082,7 +122382,7 @@ return Optics
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="251">
+        <Item class="ModuleScript" referent="252">
           <Properties>
             <string name="Name">Pebbles</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -122201,13 +122501,21 @@ function Pebbles.init(G)
     local f = G.farGround and G.farGround(x, z)
     return f or Map.height(x, z)
   end
-  -- 交战区外（沙海）：不撒。阿哈加尔第三版（整张图纯沙丘）：四周看不见的墙在 ±Map.ZONE（6 × 6 公里的方框），墙外不撒；
-  --   第二版的地形有 HT.outK（交战区里 0 ～ 墙外 1 的过渡）就按它
+  -- 交战区外（沙海）：不撒。阿哈加尔第三版（整张图纯沙丘）：原来交战区（±Map.ZONE）外一刀切不撒；
+  --   12-06（交战区 8 × 8 公里、边上没有墙）：照仙人掌、枯树的疏密（Map.edgeW）越过界线慢慢变稀，到界外 2400 格（Map.TEXT）没有——
+  --   开到边上看出去，地上的碎石不是在一条直线上断掉。第二版的地形有 HT.outK（交战区里 0 ～ 墙外 1 的过渡）就按它
   local function outside(x, z)
     local HT = Map.HT
     if HT ~= nil and HT.outK ~= nil then return HT.outK(x, z) > 0.6 end
     local Z = Map.ZONE or (HT and HT.ZONE)
-    return Z ~= nil and (math.abs(x) > Z + 64 or math.abs(z) > Z + 64)
+    if Z == nil then return false end
+    if Map.edgeW then
+      local ax, az = math.abs(x), math.abs(z)
+      if ax < Z - 700 and az < Z - 700 then return false end
+      local w = Map.edgeW(x, z, Z - 600, Map.TEXT or (Z + 2400))
+      return w <= 0 or rnd(math.floor(x / 37), math.floor(z / 37), 7) > w
+    end
+    return math.abs(x) > Z + 64 or math.abs(z) > Z + 64
   end
   local function fill(i, k, fade)
     local list = false
@@ -122404,7 +122712,7 @@ return Pebbles
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="252">
+        <Item class="ModuleScript" referent="253">
           <Properties>
             <string name="Name">Perf</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -122819,7 +123127,7 @@ return Perf
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="253">
+        <Item class="ModuleScript" referent="254">
           <Properties>
             <string name="Name">Play</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -123523,7 +123831,7 @@ return Play
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="254">
+        <Item class="ModuleScript" referent="255">
           <Properties>
             <string name="Name">Radar</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -124707,7 +125015,7 @@ return Radar
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="255">
+        <Item class="ModuleScript" referent="256">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -125930,7 +126238,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="256">
+        <Item class="ModuleScript" referent="257">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -126726,7 +127034,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="257">
+        <Item class="ModuleScript" referent="258">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127126,7 +127434,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="258">
+        <Item class="ModuleScript" referent="259">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127215,7 +127523,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="259">
+        <Item class="ModuleScript" referent="260">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -127400,7 +127708,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="260">
+        <Item class="ModuleScript" referent="261">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -127856,7 +128164,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="261">
+        <Item class="ModuleScript" referent="262">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -128488,7 +128796,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="262">
+        <Item class="ModuleScript" referent="263">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -131195,7 +131503,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="263">
+        <Item class="ModuleScript" referent="264">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -131639,7 +131947,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="264">
+        <Item class="ModuleScript" referent="265">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -131759,7 +132067,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="265">
+        <Item class="ModuleScript" referent="266">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -132078,7 +132386,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="266">
+        <Item class="ModuleScript" referent="267">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133540,7 +133848,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="267">
+        <Item class="ModuleScript" referent="268">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -133646,7 +133954,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="268">
+        <Item class="ModuleScript" referent="269">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -134949,7 +135257,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="269">
+        <Item class="ModuleScript" referent="270">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -136157,7 +136465,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="270">
+        <Item class="ModuleScript" referent="271">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -137189,7 +137497,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="271">
+        <Item class="ModuleScript" referent="272">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -138921,7 +139229,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="272">
+        <Item class="ModuleScript" referent="273">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139835,7 +140143,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="273">
+        <Item class="ModuleScript" referent="274">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -140476,7 +140784,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="274">
+        <Item class="ModuleScript" referent="275">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -141784,7 +142092,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="275">
+        <Item class="ModuleScript" referent="276">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143750,7 +144058,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="276">
+        <Item class="ModuleScript" referent="277">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144932,7 +145240,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="277">
+        <Item class="ModuleScript" referent="278">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -145456,7 +145764,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="278">
+        <Item class="ModuleScript" referent="279">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145694,7 +146002,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146261,7 +146569,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146390,7 +146698,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146687,7 +146995,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -148034,7 +148342,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -149939,7 +150247,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150116,7 +150424,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150360,7 +150668,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150505,7 +150813,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150970,7 +151278,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -152457,7 +152765,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -152833,7 +153141,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152940,7 +153248,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="291">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153184,7 +153492,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154981,7 +155289,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="293">
+  <Item class="Workspace" referent="294">
     <Properties>
       <string name="Name">Workspace</string>
       <token name="ModelStreamingBehavior">2</token>
@@ -154991,7 +155299,7 @@ return XrayOwn
       <int name="StreamingMinRadius">2048</int>
       <int name="StreamingTargetRadius">16384</int>
     </Properties>
-    <Item class="Terrain" referent="294">
+    <Item class="Terrain" referent="295">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>
@@ -155000,7 +155308,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="295">
+  <Item class="Lighting" referent="296">
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">2.2</float>
@@ -155012,21 +155320,21 @@ return XrayOwn
       <bool name="PrioritizeLightingQuality">false</bool>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="296">
+  <Item class="MaterialService" referent="297">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
     </Properties>
   </Item>
-  <Item class="ServerStorage" referent="297">
+  <Item class="ServerStorage" referent="298">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="298">
+    <Item class="Folder" referent="299">
       <Properties>
         <string name="Name">ScriptsUpdate</string>
       </Properties>
-      <Item class="ModuleScript" referent="299">
+      <Item class="ModuleScript" referent="300">
         <Properties>
           <string name="Name">PluginTasks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -155223,7 +155531,7 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="Script" referent="300">
+    <Item class="Script" referent="301">
       <Properties>
         <string name="Name">全面大战场插件_右键存成本地插件</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
