@@ -65,9 +65,9 @@ function Perf.init(G)
     end
     -- 12-04 用户「文字太尴尬了」：屏幕上只留一行短的「战场地形生成中 25%」；Studio 里那两大段怎么根治的说明只进输出窗口（一次）
     local warned = false
-    local function shortText(pct)
+    local function shortText(pct)   -- 12-06「ai感强」：再短一点，像游戏里的加载提示
       local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
-      return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
+      return L("地形载入" .. p, "Loading terrain" .. p)
     end
     task.spawn(function()
       while true do

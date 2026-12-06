@@ -545,7 +545,7 @@ function Drive.init(G)
     rangeText.TextTransparency, modeText.TextTransparency, zoomText.TextTransparency, ammoText.TextTransparency, fcsText.TextTransparency = SB, SB, SB, SB, SB
     fcsText.TextColor3, multiBar.BackgroundColor3, multiBar.BackgroundTransparency = retCol, retCol, SB
     readyBox.BackgroundColor3, readyStroke.Color = retCol, retCol
-    modeText.Text = T("sight." .. m) .. ((thermal and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or "")
+    modeText.Text = T("sight." .. m) .. ((thermal and NVd.short) and ("    " .. G.L(NVd.short[1], NVd.short[2])) or "")
     for _, g in ipairs(dots) do g.BackgroundColor3 = (m == "nv") and RGB(200, 255, 200) or Color3.new(1, 1, 1) end
   end
 
@@ -3241,7 +3241,7 @@ function Drive.init(G)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
         local NVd = OPT.NV[(st.kit and st.kit.nv) or ""] or {}
-        local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("  ·  " .. G.L(NVd.short[1], NVd.short[2])) or ""
+        local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("    " .. G.L(NVd.short[1], NVd.short[2])) or ""
         hintV.Text = T("drv.hintOptic", T("sight." .. mm) .. gen)
         hintM.Text = T("drv.hintSmoke", vs.smoke or 0)
         hintLine.Text = T("drv.hintLine")

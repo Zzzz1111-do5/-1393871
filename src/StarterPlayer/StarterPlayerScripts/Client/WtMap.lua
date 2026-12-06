@@ -49,19 +49,21 @@ function WtMap.init(G)
   -- 左栏
   local LW = 320
   -- 锚点放在中间（11-27 审查）：打开时 G.uiPop 的 UIScale 以锚点为原点缩放——锚点在左上角时是从左上往右下长，看着像往右下飘了一下
-  local left = frame(dim, UDim2.new(0, LW, 1, -120), UDim2.new(0, 28 + LW / 2, 0.5, 0), TH.C.PANEL, 0.12)
+  -- 12-06：只剩时间 / SP 和五个据点，左栏缩成上面一小块（原来从上到下一整条，大半是空的）
+  local left = frame(dim, UDim2.new(0, LW, 0, 230), UDim2.new(0, 28 + LW / 2, 0, 60 + 115), TH.C.PANEL, 0.12)
   left.AnchorPoint = Vector2.new(0.5, 0.5)
   left.Name = "Side"
   TH.corner(left)
   TH.stroke(left)
   local title = text(left, L("战场地图", "BATTLE MAP"), UDim2.new(1, -24, 0, 30), UDim2.new(0, 12, 0, 8), TH.S.title, TH.C.TEXT, TH.F.title)
   title.Name = "Title"
-  local info = text(left, "", UDim2.new(1, -24, 0, 60), UDim2.new(0, 12, 0, 42), TH.S.small, TH.C.MUTE, TH.F.bold)
+  title.Visible = false   -- 12-06：不写「战场地图」标题（战雷没有）
+  local info = text(left, "", UDim2.new(1, -24, 0, 22), UDim2.new(0, 12, 0, 12), TH.S.small, TH.C.MUTE, TH.F.bold)
   info.Name = "Info"
   info.TextYAlignment = Enum.TextYAlignment.Top
   info.TextWrapped = true
-  local sec1 = text(left, L("目标", "OBJECTIVES"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 108), TH.S.sub, TH.C.TEXT, TH.F.bold)
-  local objList = frame(left, UDim2.new(1, -24, 0, 150), UDim2.new(0, 12, 0, 132), TH.C.BG, 1)
+  local sec1 = text(left, L("目标", "OBJECTIVES"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 42), TH.S.sub, TH.C.TEXT, TH.F.bold)
+  local objList = frame(left, UDim2.new(1, -24, 0, 150), UDim2.new(0, 12, 0, 66), TH.C.BG, 1)
   objList.Name = "Objectives"
   local sec2 = text(left, L("出过的车", "SPAWNED"), UDim2.new(1, -24, 0, 20), UDim2.new(0, 12, 0, 292), TH.S.sub, TH.C.TEXT, TH.F.bold)
   local vehList = frame(left, UDim2.new(1, -24, 0, 200), UDim2.new(0, 12, 0, 316), TH.C.BG, 1)
@@ -69,6 +71,9 @@ function WtMap.init(G)
   local hint = text(dim, L("B / Esc 关闭", "B / Esc to close"), UDim2.new(0, 300, 0, 20), UDim2.new(0, 28, 1, -50), TH.S.small, TH.C.MUTE, TH.F.bold)
   hint.Name = "Hint"
   sec1.Name, sec2.Name = "SecObj", "SecVeh"
+  -- 12-06 用户「现在的文字和ui ai感强」：战雷的战术地图没有这些字——标题「战场地图」、「出过的车」那一栏（出击页里有）、「B / Esc 关闭」不显示
+  for _, x in ipairs({ sec2, vehList, hint }) do x.Visible = false end
+  sec1.Text = L("据点", "OBJECTIVES")
   -- 右边：大地图 + 网格
   local mapBox = frame(dim, UDim2.fromOffset(600, 600), UDim2.fromOffset(28 + LW + 40 + 300, 60 + 300), RGB(0, 0, 0), 0.2)
   mapBox.AnchorPoint = Vector2.new(0.5, 0.5)   -- 同左栏：锚点在中间（大小在 layout 里按屏幕定，位置跟着摆）
@@ -122,8 +127,9 @@ function WtMap.init(G)
     local modeName = L("历史", "Realistic")   -- 只有历史（11-27）
     local left = S.left and string.format("%d:%02d", math.floor(S.left / 60), math.floor(S.left % 60)) or "--:--"
     local w = S.wt
-    info.Text = string.format(L("陆战 · %s · %s\n剩余 %s · 我的 SP %d", "Ground · %s · %s\n%s left · SP %d"), modeName,
-      (S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "Battle"), left, w and w.sp or 0)
+    -- 12-06 用户「现在的文字和ui ai感强」：原来两行「陆战 · 历史 · 交战中 / 剩余 5:56 · 我的 SP 0」——只留时间和 SP
+    local _ = modeName
+    info.Text = ((S.phase == "prep") and (L("准备阶段  ", "Preparation  ")) or "") .. left .. "        SP " .. tostring(w and w.sp or 0)
     -- 目标据点
     local y = 0
     for _, p in ipairs(S.points or {}) do
@@ -135,17 +141,17 @@ function WtMap.init(G)
       TH.corner(badge, 2)
       text(badge, tostring(p.id), UDim2.fromScale(1, 1), nil, TH.S.small, RGB(16, 18, 20), TH.F.title, Enum.TextXAlignment.Center)
       local st = nm
-      if p.act and (p.prog or 0) > 0 and (p.prog or 0) < 1 then st = st .. L(" · 争夺中 ", " · contested ") .. math.floor((p.prog or 0) * 100) .. "%" end
-      if p.locked then st = st .. L(" · 未开放", " · locked") end
+      if p.act and (p.prog or 0) > 0 and (p.prog or 0) < 1 then st = st .. "  " .. math.floor((p.prog or 0) * 100) .. "%" end
+      if p.locked then st = st .. L("  未开放", "  locked") end
       local where = ""
       local MP = G.Map and G.Map.POINTS
       if MP then
-        for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "  " .. G.mapGridRef(q.x, q.z) end end
+        for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "    " .. G.mapGridRef(q.x, q.z) end end
       end
       text(row, st .. where, UDim2.new(1, -32, 1, 0), UDim2.fromOffset(30, 0), TH.S.small, col, TH.F.bold)
       y += 26
     end
-    if y == 0 then text(objList, L("这张图没有据点", "No objectives"), UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
+    if y == 0 then text(objList, "—", UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
     -- 出过的车（WtMatch 推的 S.wt：出了几次、备用还剩几次）
     y = 0
     for _, k in ipairs(w and w.order or {}) do
@@ -154,12 +160,12 @@ function WtMap.init(G)
       local left2 = math.max(0, 1 + (w.backup or 1) - n)
       local nm = (G.T and G.T("tree." .. k)) or k
       if nm == "tree." .. k then nm = (G.T and G.T("veh." .. k)) or k end
-      local row = text(vehList, string.format(L("%s　出了 %d 次 · 还能出 %d 次", "%s  spawned %d · %d left"), nm, n, left2),
+      local row = text(vehList, string.format("%s    %d / %d", nm, n, n + left2),
         UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, y), TH.S.small, (left2 > 0) and TH.C.TEXT or TH.C.MUTE, TH.F.bold)
       row.Name = "Veh_" .. k
       y += 24
     end
-    if y == 0 then text(vehList, L("这一局还没出车", "Nothing spawned yet"), UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
+    if y == 0 then text(vehList, "—", UDim2.new(1, 0, 0, 20), nil, TH.S.small, TH.C.MUTE) end
   end
 
   local TweenService = game:GetService("TweenService")

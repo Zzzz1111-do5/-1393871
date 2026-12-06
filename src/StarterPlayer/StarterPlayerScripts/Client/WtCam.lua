@@ -116,7 +116,7 @@ function WtCam.init(G)
     local pl = Players:GetPlayerByUserId(em:GetAttribute("Driver"))
     local tk = em:GetAttribute("TreeKey")
     local vn = tk and T("tree." .. tk) or T("veh." .. tostring(em:GetAttribute("Model") or ""))
-    info.Text = T("wt.specOn", ((pl and pl.DisplayName) or "?") .. " · " .. vn)
+    info.Text = T("wt.specOn", ((pl and pl.DisplayName) or "?") .. "    " .. vn)
   end)
 end
 

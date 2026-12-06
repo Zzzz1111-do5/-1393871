@@ -75,7 +75,7 @@ local function findAny(name)   -- T.findNamed 只找按钮：倒计时是一块 
 end
 local cdBox = findAny("PrepCountdown")
 check(cdBox ~= nil and cdBox.Visible, "屏幕正中倒计时")
-check(#T.texts("战斗将在") > 0, "写着「战斗将在 N 秒后开始」")
+check(#T.texts("战斗即将开始") > 0, "写着「战斗即将开始  N」（12-06 起不写「战斗将在 N 秒后开始」）")
 local mvP = P.vehicle
 local p0 = mvP.root.Position
 T.key(R.Enum.KeyCode.W, true)
@@ -180,7 +180,7 @@ local spTxt = nil
 for _, d in ipairs(card and card:GetDescendants() or {}) do if d.Name == "Sp" then spTxt = d.Text end end
 check(spTxt ~= nil and spTxt ~= "", "那一辆卡上写着这一局的账（" .. tostring(spTxt) .. "）")
 check(T.findNamed("HangarTest") == nil, "回到局内选车页：还是没有「试驾」")
-check(spawnGo() and spawnGo().Text:find("加入战斗！", 1, true) == 1, "主按钮是「加入战斗！（重生次数）」（" .. tostring(spawnGo() and spawnGo().Text) .. "）")
+check(spawnGo() and spawnGo().Text:find("加入战斗", 1, true) == 1, "主按钮是「加入战斗  重生次数」（" .. tostring(spawnGo() and spawnGo().Text) .. "）")
 check(T.findNamed("SpawnLeave") ~= nil, "底下有「退出战斗」")
 local holder = C.wtSpawnGui and C.wtSpawnGui:FindFirstChild("Holder", true)
 check(holder ~= nil and #holder:GetChildren() > 0, "右边是大地图（小地图那张挂过来了）")

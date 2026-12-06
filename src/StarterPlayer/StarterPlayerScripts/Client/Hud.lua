@@ -677,7 +677,7 @@ function Hud.init(G)
           if m.dist.Text ~= dt2 then m.dist.Text = dt2 end
           local atkVerb = (mine == "atk")
           if conq then atkVerb = s.owner ~= mine end   -- 征服：自己的据点「防守」，别的「进攻」
-          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and (" · " .. T("hud.flank")) or "")
+          local vt = T(atkVerb and "hud.markAtk" or "hud.markDef") .. (s.flank and ("    " .. T("hud.flank")) or "")
           if m.verb.Text ~= vt then m.verb.Text = vt end
           local vc = teamColor(mine):Lerp(WHITE, 0.35)
           if m.verb.TextColor3 ~= vc then m.verb.TextColor3 = vc end

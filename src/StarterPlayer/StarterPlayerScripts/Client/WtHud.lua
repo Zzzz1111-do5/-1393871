@@ -75,6 +75,8 @@ function WtHud.init(G)
     return f
   end
 
+  -- 并列的几样用顿号隔开（中文「、」，别的语言「, 」）：12-06 用户「现在的文字和ui ai感强」——原来一律「 · 」串起来
+  local function sep() return (G.isZh and G.isZh()) and "、" or ", " end
   local function partName(p)
     if p.kind == "crew" then return T("wt.r." .. (p.seat or p.k)) end
     return T("wt.m." .. p.k)
@@ -106,7 +108,7 @@ function WtHud.init(G)
     end
     if m.blow then table.insert(bits, T("wt.blowout")) end
     if m.fire then table.insert(bits, T("wt.onFire")) end
-    return table.concat(bits, " · "), bits
+    return table.concat(bits, sep()), bits
   end
 
   ---------------------------------------------------------------- 命中提示（打出去的）
@@ -155,7 +157,7 @@ function WtHud.init(G)
     if m.kill then
       sub = ""
     elseif bits and #bits > 3 then
-      sub = table.concat(bits, " · ", 1, 3)
+      sub = table.concat(bits, sep(), 1, 3)
     end
     if (m.r == "np" or m.r == "ric") and m.pen and m.arm then sub = T("wt.mm", m.arm, m.pen) .. ((sub ~= "") and ("   " .. sub) or "") end
     -- 打在哪块板上（12-01 真外形：服务器给的 lb，Lang 的 wt.pl.<名>：首上、炮盾、座圈……）
@@ -166,10 +168,10 @@ function WtHud.init(G)
       if pn ~= pk then
         local ov = m.ovp and T("wt.ovp") or nil
         if ov and sub:sub(1, #ov) == ov then
-          local rest = sub:sub(#ov + 1):gsub("^%s*·%s*", "")
-          sub = ov .. " · " .. pn .. ((rest ~= "") and (" · " .. rest) or "")
+          local rest = sub:sub(#ov + 1):gsub("^[%s、,]*", "")
+          sub = ov .. sep() .. pn .. ((rest ~= "") and (sep() .. rest) or "")
         else
-          sub = pn .. ((sub ~= "") and (" · " .. sub) or "")
+          sub = pn .. ((sub ~= "") and ("   " .. sub) or "")
         end
       end
     end
@@ -189,7 +191,7 @@ function WtHud.init(G)
         if not seen[k] then seen[k] = true table.insert(bits, T("wta.p." .. k)) end
       end
     end
-    return table.concat(bits, " · ")
+    return table.concat(bits, sep())
   end
   local function showAirHit(m)
     local big = false
@@ -1615,7 +1617,7 @@ function WtHud.init(G)
     local w, c, rk = resultWord(m, anim)
     xTitle.Text, xTitle.TextColor3 = w, c
     xName = T("wt.xrName", nm, m.dist or 0)
-    if x.face == "ring" then xName = xName .. " · " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
+    if x.face == "ring" then xName = xName .. "   " .. T("wt.ringHit") end   -- 打在炮塔座圈（12-01 单独一区，服务器 xr.face）：字幕第一行写出来
     setInfo(nil)
     xInfo.TextColor3, xInfo.Visible = INFO, not anim
     if not anim and m.pen and m.arm then setInfo(T("wt.mm", m.arm, m.pen)) end
@@ -1840,7 +1842,7 @@ function WtHud.init(G)
       local bits = {}
       if m.ammo then table.insert(bits, T("wt.supAmmo")) end
       if m.crew then table.insert(bits, T("wt.supCrew", T("wt.r." .. m.crew))) end
-      say(table.concat(bits, " · "), OK, 2)
+      say(table.concat(bits, sep()), OK, 2)
     elseif op == "wtFixed" then
       if G.wtVoice then G.wtVoice("fixed") end
       say(T("wt.fixed"), OK, 2)

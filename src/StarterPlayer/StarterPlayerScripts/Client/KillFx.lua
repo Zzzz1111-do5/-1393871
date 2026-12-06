@@ -222,9 +222,11 @@ function KillFx.init(G)
   local r1 = row(0, 28)
   -- 12-04（去卡通感）：「击毁」17 号中等粗细（原来 24 号最粗）+ 车名同一行灰字；下面不画琥珀线；
   --   金额 15 号等宽白字、后面灰色小字写是什么（原来 19 号、SP 琥珀 / 金币金黄 / 研究点绿三种颜色）
-  local killT = label(r1, L("击毁", "DESTROYED"), UD2(0, 52, 1, 0), nil, TH.S.sub, WHITE, TH.F.bold)
+  -- 12-06 用户「现在的文字和ui ai感强」：准星下面已经写着「已击毁」（WtHud），这一列不再打头写一遍「击毁」——第一行只写车名
+  local killT = label(r1, "", UD2(0, 0, 1, 0), nil, TH.S.sub, WHITE, TH.F.bold)
   killT.Name = "Title"
-  local vehT = label(r1, "", UD2(1, -56, 1, 0), UD2(0, 56, 0, 0), TH.S.body, TH.C.MUTE, TH.F.body)
+  killT.Visible = false
+  local vehT = label(r1, "", UD2(1, 0, 1, 0), UD2(0, 0, 0, 0), TH.S.body, TH.C.TEXT, TH.F.body)
   vehT.Name = "Veh"
   vehT.TextTruncate = Enum.TextTruncate.AtEnd
   local underline = frame(panel, UD2(0, 0, 0, 1), UD2(0, 0, 0, 27), WHITE, 1)
@@ -252,7 +254,7 @@ function KillFx.init(G)
     if m.vk and G.T then vn = G.T("tree." .. m.vk) if vn == "tree." .. m.vk then vn = nil end end
     if not vn and m.vv and G.T then vn = G.T("veh." .. m.vv) end
     vehT.Text = vn or ""
-    killT.Text = m.air and L("击落", "SHOT DOWN") or L("击毁", "DESTROYED")
+    killT.Text = m.air and L("击落", "SHOT DOWN") or L("击毁", "DESTROYED")   -- 不显示（见上）：留着给测试 / 以后用
     local order = { rows[1] }
     local function amt(name, n, lbl)
       local x = lines[name]

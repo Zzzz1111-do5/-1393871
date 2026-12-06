@@ -2631,8 +2631,7 @@ function Fly.init(G)
     local okS, studio = pcall(function() return game:GetService("RunService"):IsStudio() end)
     if okS and studio then
       local msg = "坠毁原因（调试）：" .. tostring(why) .. ((info and info ~= "") and ("——" .. tostring(info)) or "")
-      print("[全面大战场] " .. msg)
-      if G.toast and not G.perfFixed then G.toast(msg, "bad") end
+      print("[全面大战场] " .. msg)   -- 12-06：只打到输出窗口（原来还在屏幕上弹一条红字「坠毁原因（调试）」）
     end
   end
 
@@ -4072,14 +4071,14 @@ function Fly.init(G)
     local nm = wid and T("aw." .. wid) or "--"
     local cnt = 0
     if wid then for i, x in ipairs(st.load or {}) do if x == wid then cnt += (st.stores and st.stores[i]) or 0 end end end
-    TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "  ·  " .. nm)
+    TG.rel.Text = heli and (nm .. ((wid and cnt > 0) and ("  ×" .. cnt) or "")) or ((REL[w and w.kind or "gun"] or "PRE") .. "    " .. nm)
     TG.away.Text = live and (nm .. "  AWAY") or ""
     local laser = PD.laserW(w)
     local LI = G.flyLaserInfo()
     TG.arm.Text = laser and "LASER ARM" or ((w and w.guide == "gps") and "GPS  COORD" or "")
     -- 自己那枚激光弹的状态（服务器 "shotLsr"）：IOG 惯性 / TRK 跟踪 / LOST 丢了；没有弹在飞：照射器的状态
     local lm = LI.m and (({ iog = "IOG", trk = "TRK", lost = "LOST" })[LI.m] or "") or nil
-    TG.lst.Text = (lm and (lm .. (LI.tti and string.format("  ·  %d s", math.ceil(LI.tti)) or "")))
+    TG.lst.Text = (lm and (lm .. (LI.tti and string.format("    %d s", math.ceil(LI.tti)) or "")))
       or (st.lasing and "LASING  ·  1688") or (st.laserOn and "LSR ARM  ·  NO SPOT") or (laser and "LSR OFF") or ""
     -- 提示一句：快到了激光还没开；弹在飞要一直照着；照不到；锁着车；地面点；还没有瞄准点
     TG.say.Text = (LI.alert and blinkOn and T("air.laserNow")) or (LI.alert and "") or (wk and T("eo.sayMask")) or (live and T("eo.sayHold"))
@@ -4994,7 +4993,7 @@ function Fly.init(G)
       info.thr = thrText.Text
       info.vs = T("air.vs", vsText.Text)
       info.gear = (d.kind == "jet" and st.gearWant > 0.5) and T("air.gearState.down") or nil
-      if d.kind == "jet" and st.ovr then info.gear = (info.gear and (info.gear .. " · ") or "") .. T("air.ovrTag") end
+      if d.kind == "jet" and st.ovr then info.gear = (info.gear and (info.gear .. "    ") or "") .. T("air.ovrTag") end
       local bp, bon = project(pos + st.cf.LookVector * 400)
       bore.Position, bore.Visible = bp, bon and not st.eo and not G.wtFlightOn   -- 战雷式界面（WtFlight.lua）有自己的机头 ⊕
       G.try_(dcsHud, pos, kmh)

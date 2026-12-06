@@ -55,7 +55,7 @@ function WtSkin.init(G)
     st.Color, st.Transparency = RGB(110, 120, 126), 0.35
     st.Parent = panel
     local nm = it and T("tree." .. key) or key
-    label(panel, nm .. "  ·  " .. T("wsk.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16)
+    label(panel, nm .. "    " .. T("wsk.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16)
     -- 涂装：一排色块
     local sw = {}
     local function redraw()

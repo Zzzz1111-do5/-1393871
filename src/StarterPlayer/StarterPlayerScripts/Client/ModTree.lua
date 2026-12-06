@@ -203,7 +203,7 @@ function ModTree.init(G)
     local a = m.shell and BAL.AMMO[m.shell]
     local kd = a and BAL.kindOf and BAL.kindOf(m.shell)
     local cls = WM.CLS_NAME[m.cls]
-    local line2 = (cls and L(cls[1], cls[2]) or "") .. " · " .. (ROMAN[m.tier] or "") .. ((kd and (" · " .. T("ammo.t." .. kd))) or "")
+    local line2 = (cls and L(cls[1], cls[2]) or "") .. "    " .. (ROMAN[m.tier] or "") .. ((kd and ("    " .. T("ammo.t." .. kd))) or "")
     text(detail, line2, UD2(0, W, 0, 16), UD2(0, 10, 0, y), TH.S.tiny, DIM).Name = "Line2"
     y += 22
     local function row(k, v, col)
@@ -246,7 +246,7 @@ function ModTree.init(G)
       if r.jet then row(L("射流穿深", "Armor penetration"), fmtNum(r.jet[1]) .. " mm") end
       local ke = r.tab and not r.jet and (r.tab[1] or 0) > ((r.he or 0) + 1)
       if ke then   -- 动能弹：各距离的穿深（垂直）
-        local hd = text(detail, L("穿深（毫米）", "Armor penetration (mm)"), UD2(0, W, 0, 14), UD2(0, 10, 0, y), TH.S.tiny, DIM)
+        local hd = text(detail, L("穿深  毫米", "Penetration  mm"), UD2(0, W, 0, 14), UD2(0, 10, 0, y), TH.S.tiny, DIM)
         hd.Font = TH.F.cond
         y += 15
         local cw = W / 6
@@ -257,7 +257,7 @@ function ModTree.init(G)
           c2.Name = "Pen" .. i
         end
         y += 32
-        if r.a30 and r.a60 then row(L("10 米 · 30° / 60°", "10 m · 30° / 60°"), fmtNum(r.a30) .. " / " .. fmtNum(r.a60) .. " mm") end
+        if r.a30 and r.a60 then row(L("10 米  30° / 60°", "10 m  30° / 60°"), fmtNum(r.a30) .. " / " .. fmtNum(r.a60) .. " mm") end
       elseif r.he and not r.jet then
         row(L("高爆穿深", "HE penetration"), fmt1(r.he) .. " mm")
       end
@@ -287,7 +287,7 @@ function ModTree.init(G)
       bottomText(L("已安装", "Installed"), GOOD)
     elseif st == "res" then
       local short = (not inf and type(coins) == "number") and math.max(0, price - coins) or 0
-      local b = bottomBtn(L("购买 · ", "Purchase · ") .. fmtNum(price) .. L(" 金币", " coins"), true, "Buy", function()
+      local b = bottomBtn(L("购买  ", "Purchase  ") .. fmtNum(price) .. L(" 金币", " coins"), true, "Buy", function()
         if short > 0 and G.openCoinShop then G.openCoinShop() else act("treeModBuy", it.key, m.key) end
       end)
       if short > 0 then b:SetAttribute("Short", short) end
@@ -299,10 +299,10 @@ function ModTree.init(G)
       by -= 14
       bottomText(L("研究中 ", "Researching ") .. fmtNum(md.rp) .. " / " .. fmtNum(cost), GOLD)
     elseif st == "can" then
-      bottomBtn(L("研究 · ", "Research · ") .. fmtNum(cost) .. " RP", true, "Research", function() act("treeMod", it.key, m.key) end)
+      bottomBtn(L("研究  ", "Research  ") .. fmtNum(cost) .. " RP", true, "Research", function() act("treeMod", it.key, m.key) end)
       if price > 0 then bottomText(L("购买价 ", "Purchase ") .. fmtNum(price) .. L(" 金币", " coins"), DIM) end
     else
-      bottomText(L("未解锁 · ", "Locked · ") .. fmtNum(cost) .. " RP", FAINT)
+      bottomText(L("未解锁  ", "Locked  ") .. fmtNum(cost) .. " RP", FAINT)
     end
   end
 
@@ -317,9 +317,9 @@ function ModTree.init(G)
     local md = mdOf(it)
     local list = WM.list(it)
     local nDone, nAll = WM.count(it, md.done)
-    title.Text = G.L(it.name, it.en) .. L("  ·  改装", "  ·  Modifications")
+    title.Text = G.L(it.name, it.en) .. L("    改装", "    Modifications")
     local curM = md.cur and WM.get(it, md.cur)
-    sub.Text = L("已安装 ", "Installed ") .. nDone .. " / " .. nAll .. (curM and (L("   ·   研究中：", "   ·   Researching: ") .. nameOf(curM)) or "")
+    sub.Text = L("已安装 ", "Installed ") .. nDone .. " / " .. nAll .. (curM and (L("    研究中：", "    Researching: ") .. nameOf(curM)) or "")
     local c = me:GetAttribute("Coins")
     coinT.Text = L("金币 ", "Coins ") .. ((me:GetAttribute("CoinsInf") == true) and "∞" or ((type(c) == "number") and fmtNum(c) or "—"))
     if G.techPicOn then pcall(G.techPicOn, headPic, it) end
@@ -502,7 +502,7 @@ function ModTree.init(G)
         cover.Name = "Locked_" .. t
         cover.ZIndex = 7
         cover.Active = false
-        local t1 = text(cover, L("未解锁 · 再购买 ", "Locked · purchase ") .. math.max(0, need - have) .. L(" 项 ", " more tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装（", " (") .. have .. " / " .. need .. L("）", ")"),
+        local t1 = text(cover, L("需购买 ", "Requires tier ") .. (ROMAN[t - 1] or "") .. L(" 级改装  ", " modifications  ") .. have .. "/" .. need,
           UD2(0, 420, 0, 14), UD2(0, 8, 1, -15), TH.S.tiny, DIM, nil, TH.F.body)   -- 12-04：这一行的左下角（原来在左上角压着卡片）
         t1.ZIndex = 8
         t1.TextStrokeTransparency = 0.5

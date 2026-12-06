@@ -827,7 +827,7 @@ function Warfx.init(G)
     lab.TextSize = 18
     lab.TextColor3 = RGB(255, 236, 232)
     lab.TextStrokeTransparency = 0.4
-    lab.Text = string.format("%s  ·  %d m", tostring(e.name or "?"), math.floor(d / 2.8 + 0.5))
+    lab.Text = string.format("%s    %d m", tostring(e.name or "?"), math.floor(d / 2.8 + 0.5))
     lab.Parent = bb
     -- 真人：一圈红色描边
     if type(e.uid) == "number" then

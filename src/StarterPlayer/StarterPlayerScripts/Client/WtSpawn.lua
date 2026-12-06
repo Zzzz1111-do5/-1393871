@@ -146,7 +146,7 @@ function WtSpawn.init(G)
   local goPad = Instance.new("UIPadding")
   goPad.PaddingTop = UDim.new(0, 4)
   goPad.Parent = go
-  local hint = text(root, L("回车 加入战斗 · Tab 战况", "Enter join · Tab scores"), U2.fromOffset(300, 14), U2.new(1, -328, 1, -66), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Right, "Hint")
+  local hint = text(root, L("[回车] 加入战斗    [Tab] 战况", "[Enter] Join    [Tab] Scores"), U2.fromOffset(300, 14), U2.new(1, -328, 1, -66), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Right, "Hint")
   if mobile then hint.Visible = false end
 
   ---------------------------------------------------------------- 状态
@@ -199,7 +199,7 @@ function WtSpawn.init(G)
     end
     selName.Text = sel.name or it.key
     local kind = (it.branch == "air") and L("战机", "Aircraft") or (it.branch == "heli") and L("直升机", "Helicopter") or L("地面车", "Ground vehicle")
-    selSub.Text = kind .. "  ·  BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("  ·  ☢ " .. T("nuke.badge")) or "")
+    selSub.Text = kind .. "    BR " .. (sel.br or "?") .. ((G.treeNuke and G.treeNuke(it)) and ("    ☢ " .. T("nuke.badge")) or "")
     local a = (it.branch ~= "ground") and AD.get(it.play, it.key) or nil
     local y = 0
     if a and G.treeAirLoad and G.treeSaveLoad then
@@ -241,7 +241,7 @@ function WtSpawn.init(G)
       local fc = {}
       for _, fv in ipairs(AD.FUEL_OPTS or { 0.25, 0.5, 0.75, 1 }) do
         local mins = AD.fuelMin and AD.fuelMin(a, fv) or nil
-        table.insert(fc, { v = fv, label = string.format("%d%%", math.floor(fv * 100 + 0.5)) .. (mins and (L("（", " (") .. mins .. L(" 分）", " min)")) or "") })
+        table.insert(fc, { v = fv, label = string.format("%d%%", math.floor(fv * 100 + 0.5)) .. (mins and ("  " .. mins .. L(" 分", " min")) or "") })
       end
       local fNow = AD.cleanFuel(f)
       local best, bd = nil, math.huge
@@ -281,7 +281,7 @@ function WtSpawn.init(G)
       if MP and G.mapGridRef then
         for _, q in ipairs(MP) do if q.id == p.id and q.x then where = "  " .. G.mapGridRef(q.x, q.z) end end
       end
-      text(objList, string.format("%s %s · %s%s", L("据点", "Zone"), tostring(p.id), who, where), U2.new(1, 0, 0, 18), U2.fromOffset(12, y), TH.S.small, col, TH.F.body)
+      text(objList, string.format("%s %s    %s%s", L("据点", "Zone"), tostring(p.id), who, where), U2.new(1, 0, 0, 18), U2.fromOffset(12, y), TH.S.small, col, TH.F.body)
       y += 20
     end
   end
@@ -293,19 +293,19 @@ function WtSpawn.init(G)
     local mid = S.map or (G.Map and G.Map.id) or ""
     local mapN = T("map." .. mid .. ".name")
     if mapN == "map." .. mid .. ".name" then mapN = mid end
-    info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("  ·  " .. mapN) or "")
-    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("  ·  剩余时间 ", "  ·  time left ") .. left
-      .. "  ·  SP " .. tostring(w.sp or 0)
+    info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("    " .. mapN) or "")
+    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("    剩余时间 ", "    time left ") .. left
+      .. "    SP " .. tostring(w.sp or 0)
   end
 
   local function setGo()
     local key = sel and sel.key
     local left = key and spawnsLeft(key)
-    go.Text = L("加入战斗！", "Join battle!") .. ((left ~= nil) and string.format(L("（重生次数：%d）", " (respawns: %d)"), left) or "")
+    go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format("  %d", left) or "")
     local can = sel ~= nil and sel.can == true
     go.BackgroundTransparency = can and 0 or 0.45
     go.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
-    goSub.Text = sel and ((sel.name or "") .. ((sel.sp and sel.sp ~= "") and ("  ·  " .. sel.sp) or "")) or L("阵容里没有能出的车", "Nothing to spawn")
+    goSub.Text = sel and ((sel.name or "") .. ((sel.sp and sel.sp ~= "") and ("    " .. sel.sp) or "")) or L("阵容里没有能出的车", "Nothing to spawn")
     goSub.TextColor3 = (sel and not can) and RGB(150, 30, 20) or RGB(60, 42, 14)
     tab.Visible = can
   end

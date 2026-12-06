@@ -813,7 +813,7 @@ function AaFcs.init(G)
         else
           if not rad.mem then rad.mem = { t0 = tnow, p = rad.lastP or t.p, v = rad.lastV or t.v, why = w } end
           if tnow - rad.mem.t0 > 2 then
-            if G.toast then G.toast(L("丢失 · ", "Lost · ") .. why(rad.mem.why), "info") end
+            if G.toast then G.toast(L("丢失    ", "Lost    ") .. why(rad.mem.why), "info") end
             lockId, rad.mem = nil, nil
           else
             local age = tnow - rad.mem.t0
@@ -1007,7 +1007,7 @@ function AaFcs.init(G)
           status.TextColor3 = SCOPE_G
         end
         if o.samRange and cur.dist > o.samRange then   -- 地空弹：锁着的还在射程外（发不出去，Drive 那边同样拦）
-          status.Text = status.Text .. "  ·  " .. L("超出射程", "OUT OF RANGE")
+          status.Text = status.Text .. "    " .. L("超出射程", "OUT OF RANGE")
           status.TextColor3 = RGB(170, 120, 110)
         end
       elseif onT and not scope then

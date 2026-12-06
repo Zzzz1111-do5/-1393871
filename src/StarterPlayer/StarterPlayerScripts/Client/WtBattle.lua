@@ -96,7 +96,7 @@ function WtBattle.init(G)
     local txt, col
     if c == 0 then txt, col = T("wtm.free"), GOOD
     else txt, col = T("wtm.cost", c), (c <= (w.sp or 0)) and GOLD or BAD end
-    if n >= 1 then txt ..= " · " .. T("wtm.backup") end   -- 已经出过一次：这次是备用
+    if n >= 1 then txt ..= "    " .. T("wtm.backup") end   -- 已经出过一次：这次是备用
     return txt, col
   end
   G.wtTagOf = function(id, cat) local S = G.S return (S and S.wt) and tagOf(id, cat, S.wt, S) or nil end   -- 测试用
@@ -113,7 +113,7 @@ function WtBattle.init(G)
     local S = G.S
     local w = S and S.wt
     if not w then return nil end
-    return T("wtm.sp", w.sp or 0) .. "  ·  " .. T("wtm.lineup", #(w.order or {}), w.max or 5)
+    return T("wtm.sp", w.sp or 0) .. "    " .. T("wtm.lineup", #(w.order or {}), w.max or 5)
   end
 
   ---------------------------------------------------------------- 出击栏（战雷：阵亡以后在出击界面直接选车，人在车里出生）
@@ -191,7 +191,7 @@ function WtBattle.init(G)
     -- 卡上的字、描边只跟服务器推的战况（G.S，一秒两次）有关：没来新的就不每帧重写几十张卡（11-27 M3 丝滑）
     if S == stripS and G.lang == stripLang and cardGen == stripGen then return end
     stripS, stripLang, stripGen = S, G.lang, cardGen
-    stripTitle.Text = T("wtm.lineupTitle") .. "   ·   " .. (G.wtSpLine() or "")
+    stripTitle.Text = T("wtm.lineupTitle") .. "    " .. (G.wtSpLine() or "")
     for _, c in ipairs(cards) do
       local txt, col = tagOf(c.id, c.cat, S.wt, S)
       c.tag.Text, c.tag.TextColor3 = txt, col
@@ -297,7 +297,7 @@ function WtBattle.init(G)
     local won = S.winner == S.team
     banT.Text = T(won and "wtm.win" or "wtm.lose")
     banT.TextColor3 = won and RGB(236, 240, 236) or RGB(240, 120, 104)
-    banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
+    banS.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def")   -- 12-06：不再接「 · MVP …」
     local mine = S.team or "atk"
     fill(tA, mine, board, me.DisplayName)
     fill(tB, (mine == "atk") and "def" or "atk", board, me.DisplayName)
@@ -359,9 +359,10 @@ function WtBattle.init(G)
     local side = me:GetAttribute("Side")
     local function who(name, team, veh, tk)
       local col = (team == side) and BLUE or RED
-      local nm = name or T("wtm.ai")
       local v = vehName(veh, tk)
-      return string.format('<font color="%s">%s</font>%s', hex(col), nm, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
+      -- 没有玩家名的（电脑车）：照战雷只写车名（原来写一个「AI」：12-06 用户「现在的文字和ui ai感强」）
+      if not name or name == "AI" then return string.format('<font color="%s">%s</font>', hex(col), v or "?") end
+      return string.format('<font color="%s">%s</font>%s', hex(col), name, v and string.format(' <font color="#C8CDD0">[%s]</font>', v) or "")
     end
     local verb = T(m.air and "wtm.shotDown" or ((m.why == "ammo") and "wtm.ammoRack" or ((m.why == "fire") and "wtm.burned"
       or ((m.why == "ovp") and "wtm.ovp" or "wtm.destroyed"))))   -- ovp：超压打死的（12-01，服务器 Wt.lua after）
@@ -536,8 +537,8 @@ function WtBattle.init(G)
     if show then
       local y = ((G.hudLayout and G.hudLayout.scoreBottom) or 64) + 8
       local free = w.free and S.phase == "battle"
-      local txt = string.format('<font color="%s">%s</font>   ·   %s%s', hex(GOLD), T("wtm.sp", w.sp or 0), T("wtm.lineup", #(w.order or {}), w.max or 5),
-        free and ("   ·   " .. T("wtm.firstFree")) or "")
+      local txt = string.format('<font color="%s">%s</font>    %s%s', hex(GOLD), T("wtm.sp", w.sp or 0), T("wtm.lineup", #(w.order or {}), w.max or 5),
+        free and ("    " .. T("wtm.firstFree")) or "")
       -- 字、位置、宽度没变就不重设（11-27：原来每帧重设一遍字，界面每帧重排）；字宽照旧每帧量（字体刚载好时宽度会变）
       if txt ~= chipTxt then chipTxt = txt chipT.Text = txt end
       if y ~= chipY then

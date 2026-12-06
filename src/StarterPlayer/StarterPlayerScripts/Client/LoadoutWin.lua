@@ -475,7 +475,7 @@ function LoadoutWin.init(G)
     end
     selName.Text = rowTitle(r)
     local parts, total = summary(cur.a, r.load)
-    selSub.Text = (#parts > 0) and (string.format("×%d  ·  ", total) .. table.concat(parts, "，")) or L("不挂", "Clean")
+    selSub.Text = (#parts > 0) and (string.format("×%d    ", total) .. table.concat(parts, "，")) or L("不挂", "Clean")
     -- 性能参数变化（比不挂）
     local empty = {}
     for i = 1, #(cur.a.st or {}) do empty[i] = false end
@@ -505,7 +505,7 @@ function LoadoutWin.init(G)
       end
       m.row:SetAttribute("Value", v)
     end
-    note.Text = (cur.D and L("相对无挂载 · 满内油、1000 米", "Relative to clean · full internal fuel, 1000 m"))
+    note.Text = (cur.D and L("相对无挂载，满内油，1000 米", "Relative to clean, full internal fuel, 1000 m"))
       or L("直升机：只算重量和阻力", "Helicopter: weight and drag only")
   end
   local function favKey(r)
@@ -530,7 +530,7 @@ function LoadoutWin.init(G)
       all = nil, aam = L("空空导弹", "Air-to-air missiles"), agm = L("空地导弹", "Air-to-ground missiles"), bomb = L("炸弹", "Bombs"),
       rkt = L("火箭弹", "Rockets"), tank = L("副油箱", "Drop tanks"), fav = L("收藏", "Favorites"),
     }
-    bFilter.Text = fn[filter] and (L("筛选", "Filter") .. " · " .. fn[filter]) or L("筛选", "Filter")
+    bFilter.Text = fn[filter] and (L("筛选", "Filter") .. "    " .. fn[filter]) or L("筛选", "Filter")
   end
 
   ---------------------------------------------------------------- 表
@@ -656,8 +656,8 @@ function LoadoutWin.init(G)
             local w = AD.W[wid]
             local cat = CATN[catOf(w) or ""]
             local gd = w and w.guide and T("gds." .. w.guide)
-            tip.Text = fullName(wid) .. ((n > 1) and (" ×" .. n) or "") .. (cat and ("  ·  " .. L(cat[1], cat[2])) or "")
-              .. ((gd and gd ~= "gds." .. w.guide and w.guide ~= "none") and ("  ·  " .. gd) or "")
+            tip.Text = fullName(wid) .. ((n > 1) and (" ×" .. n) or "") .. (cat and ("    " .. L(cat[1], cat[2])) or "")
+              .. ((gd and gd ~= "gds." .. w.guide and w.guide ~= "none") and ("    " .. gd) or "")
             local ap, sc = cell.AbsolutePosition, (fit.Scale > 0) and fit.Scale or 1
             local bp = box.AbsolutePosition
             tip.Position = U2.fromOffset((ap.X - bp.X) / sc + (cw - 4) / 2, (ap.Y - bp.Y) / sc - 4)
@@ -721,7 +721,7 @@ function LoadoutWin.init(G)
     for _, list in ipairs({ airP, gndP, custom }) do for _, e in ipairs(list) do if same(e.load, curL) then found = true end end end
     local shown = 0
     if not found and curL then
-      local e = { kind = "current", load = curL, title = L("当前挂载（已修改）", "Current loadout (modified)"), name = "Current" }
+      local e = { kind = "current", load = curL, title = L("当前挂载  已修改", "Current loadout  modified"), name = "Current" }
       if inFilter(e) then
         header(L("当前挂载", "Current loadout"), "GroupCur")
         row(e)
@@ -826,7 +826,7 @@ function LoadoutWin.init(G)
     fPop.Visible = false
     local nm = G.L(it.name, it.en)
     local rk = it.rank and ({ "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ" })[it.rank] or ""
-    title.Text = string.format('%s<font color="%s">%s</font>  <font size="13" color="%s">%s  ·  %s  ·  %s</font>', L("挂载 - ", "Loadout - "), hex(TEXT), tostring(nm),
+    title.Text = string.format('%s<font color="%s">%s</font>  <font size="13" color="%s">%s    %s    %s</font>', L("挂载 - ", "Loadout - "), hex(TEXT), tostring(nm),
       hex(MUTE), rk, (a.kind == "heli") and L("直升机", "Helicopter") or L("固定翼", "Fixed-wing"), string.format(L("%d 个挂点", "%d hardpoints"), #a.st))
     fitScale()
     gui.Enabled = true
@@ -909,7 +909,7 @@ function LoadoutWin.init(G)
     local slot = nil
     for i = 1, 3 do if not slot and type(sets[tostring(i)]) ~= "table" then slot = i end end
     if not slot then
-      if G.toast then G.toast(L("自定义方案已满（3 个）", "Custom presets are full (3)"), "info") end
+      if G.toast then G.toast(L("自定义方案已满", "Custom presets are full"), "info") end
       return
     end
     local _, _, f = G.treeAirLoad(cur.it)

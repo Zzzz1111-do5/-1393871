@@ -879,7 +879,7 @@ function WtTank.init(G)
             -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：名牌上类型后面写这一发 0 米的穿深（同服务器、准星穿深指示的 WtDamage.pen）
             local okP, pm = pcall(W.pen, { ammo = sd.am, id = sd.wid }, 0)
             if okP and type(pm) == "number" and pm > 0 then
-              curType = ((curType ~= "") and (curType .. "  ·  ") or "") .. T("wta.pen", math.floor(pm + 0.5))
+              curType = ((curType ~= "") and (curType .. "   ") or "") .. T("wta.pen", math.floor(pm + 0.5))   -- 12-06「ai感强」：不用「·」串
             end
           end
         else
@@ -1063,7 +1063,7 @@ function WtTank.init(G)
       end
     end
     for k = 1, #dividers do put(plateC, "dv" .. k, dividers[k], "BackgroundTransparency", A(0.85)) end
-    -- 名牌：型号（白 15）+「· 类型」（灰 13）；按了打空的那格：「无弹」（红）——内容变了才重新拼字串
+    -- 名牌：型号（白 15）+ 类型、穿深（灰 13，空几格隔开：12-06 用户「ai感强」，不用「·」串）；按了打空的那格：「无弹」（红）——内容变了才重新拼字串
     local noAm = t - noAmmoT < 1.2
     local pk = noAm and "\0" or (curName .. "\1" .. curType)
     if plateC.key ~= pk then
@@ -1075,9 +1075,9 @@ function WtTank.init(G)
         for _, cp in utf8.codes(ammoName.Text) do w += (cp < 128) and 7.5 or 15 end
       else
         ammoName.TextColor3 = TH.C.TEXT
-        ammoName.Text = (curType ~= "") and string.format('%s<font size="%d" color="#%s">  ·  %s</font>', curName, SZ.small, MUTE_HEX, curType) or curName
+        ammoName.Text = (curType ~= "") and string.format('%s<font size="%d" color="#%s">   %s</font>', curName, SZ.small, MUTE_HEX, curType) or curName
         for _, cp in utf8.codes(curName) do w += (cp < 128) and 7.5 or 15 end
-        if curType ~= "" then for _, cp in utf8.codes("  ·  " .. curType) do w += (cp < 128) and 6.5 or 13 end end
+        if curType ~= "" then for _, cp in utf8.codes("   " .. curType) do w += (cp < 128) and 6.5 or 13 end end
       end
       plateC.nameW = w
     end

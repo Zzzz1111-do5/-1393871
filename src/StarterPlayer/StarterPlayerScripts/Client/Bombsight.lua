@@ -284,7 +284,7 @@ function Bombsight.init(G)
       T("air.bsAlt", math.max(0, math.floor((s.agl or 0) + 0.5))),
       T("air.bsSpd", math.floor((s.kmh or 0) + 0.5)),
       T("air.bsFall", string.format("%.1f", s.tf or 0)),
-      T("air.bsMode" .. tostring(s.mode or 1)) .. "  ·  " .. (s.wname or "") .. "  ×" .. tostring(s.left or 0),
+      T("air.bsMode" .. tostring(s.mode or 1)) .. "    " .. (s.wname or "") .. "  ×" .. tostring(s.left or 0),
     }
     if s.zoom and s.zoom > 1 then lines[#lines + 1] = string.format("%d×", s.zoom) end
     data.Text = table.concat(lines, "\n")

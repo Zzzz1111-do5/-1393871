@@ -598,7 +598,7 @@ function TankHud.init(G)
     -- 爆反还剩几块不显示了（用户 11-19：不要显示爆反了）；装了主动防御的照旧写还剩几发
     local aps = (not air) and em and em:GetAttribute("ApsMax")
     if aps then table.insert(parts, T("vh.aps", em:GetAttribute("Aps") or 0, aps)) end
-    armLine.Text = table.concat(parts, "   ·   ")
+    armLine.Text = table.concat(parts, "    ")
   end
 
   -- 不在开坦克：收起来，小地图放回去

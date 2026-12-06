@@ -872,7 +872,7 @@ function UI.init(G)
     menuBtn.Text = T("menu.open")
     -- 阵营一行
     facDot.BackgroundColor3 = tc
-    facLine.Text = T("faction." .. team .. ".name") .. "   ·   " .. T((team == "def") and "ui.goalDef" or "ui.goalAtk")
+    facLine.Text = T("faction." .. team .. ".name") .. "    " .. T((team == "def") and "ui.goalDef" or "ui.goalAtk")
     -- 换了阵营：装备格的样子（两边的模型不一样）重画
     if lastTeam ~= team then
       lastTeam = team
@@ -923,7 +923,7 @@ function UI.init(G)
     local fs = SLOTS[focus] or SLOTS[1]
     local fid = sel.kit[fs.id]
     bigName.Text = fid and itemName(fid) or T("deploy.none")
-    bigDesc.Text = T("deploy.slot." .. fs.id) .. "   ·   " .. (fid and T("gear." .. fid .. ".desc") or T("deploy.noneDesc"))
+    bigDesc.Text = T("deploy.slot." .. fs.id) .. "    " .. (fid and T("gear." .. fid .. ".desc") or T("deploy.noneDesc"))
     local rows = fid and statRows(fid) or {}
     for k, r in ipairs(stats) do
       local d = rows[k]
@@ -952,7 +952,7 @@ function UI.init(G)
         local it = b[slot] and GMods.ITEM[b[slot]]
         if it and it.model then table.insert(names, T("gm.item." .. b[slot])) end
       end
-      gsLine.Text = (#names > 0) and table.concat(names, " · ") or T("gm.stock")
+      gsLine.Text = (#names > 0) and table.concat(names, "    ") or T("gm.stock")
       local lv, a, nx = GMods.level(fid, player:GetAttribute("GunXp_" .. fid) or 0)
       gsLv.Text = T("gm.lv", lv) .. (nx and "" or ("  " .. T("gm.max")))
     end
@@ -966,7 +966,7 @@ function UI.init(G)
       local id = sel.kit[slot.id]
       if id then table.insert(names, itemName(id)) end
     end
-    kitLine.Text = T("deploy.kitLine", table.concat(names, " · "))
+    kitLine.Text = T("deploy.kitLine", table.concat(names, "    "))
     editKit.Text = T("deploy.editKit")
     if (S.wait or 0) > 0 then
       deployBtnT.Text = T("ui.waitRespawn", S.wait)
@@ -1266,7 +1266,7 @@ function UI.init(G)
       local rows = {}
       for _, e in ipairs(boardData) do if e.t == t then table.insert(rows, e) end end
       table.sort(rows, function(a, b) return (a.s or 0) > (b.s or 0) end)
-      c.head.Text = T("hud." .. t) .. "   ·   " .. T("team." .. t) .. "   " .. #rows
+      c.head.Text = T("hud." .. t) .. "   " .. #rows   -- 12-06：原来「联军 · 进攻方 1」（阵营名、攻守写两遍）
       local hdr = frame(c.list, UDim2.new(1, 0, 0, 18), nil, PANEL, 1)
       hdr.LayoutOrder = 0
       hdr.ZIndex = 22
@@ -1401,8 +1401,8 @@ function UI.init(G)
         c.n.Text = s.locked and "" or ((s.atk > 0 or s.def > 0) and (T("team.atk.short") .. s.atk .. " " .. T("team.def.short") .. s.def) or "")
       end
     end
-    counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "   ·   " .. T("team.def") .. " " .. (S.nDef or 0)
-    roleText.Text = (S.role and T("role." .. S.role) or "") .. "  ·  " .. T("team." .. (S.team or "atk"))
+    counts.Text = T("team.atk") .. " " .. (S.nAtk or 0) .. "    " .. T("team.def") .. " " .. (S.nDef or 0)
+    roleText.Text = (S.role and T("role." .. S.role) or "") .. "    " .. T("team." .. (S.team or "atk"))
     roleText.TextColor3 = teamColor(S.team)
     if S.phase == "end" then
       local won = S.winner == S.team
@@ -1410,14 +1410,14 @@ function UI.init(G)
       resCap.Text = T("ui.roundOver")
       resTitle.Text = T(won and "ui.youWon" or "ui.youLost")
       resTitle.TextColor3 = won and TEXT or RGB(236, 120, 108)
-      resSub.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def") .. (S.mvp and ("   ·   MVP  " .. S.mvp) or "")
+      resSub.Text = T((S.winner == "atk") and "ui.win.atk" or "ui.win.def")
       local me = S.me or {}
       local vals = { me.k or 0, me.d or 0, me.c or 0, me.s or 0 }
       for i, r in ipairs(resNums) do
         r.n.Text = tostring(vals[i])
         r.c.Text = T(r.k)
       end
-      resXp.Text = T("ui.xp", me.gain or 0) .. "   ·   " .. Lang.rank(G.lang, me.rank or 1)
+      resXp.Text = T("ui.xp", me.gain or 0) .. "    " .. Lang.rank(G.lang, me.rank or 1)
       resNext.Text = T("ui.nextRound", S.left)
     end
   end

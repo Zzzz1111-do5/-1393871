@@ -485,7 +485,7 @@ function Radar.init(G)
     setMode(st, rd, m)
     if m == "acm" then
       local k = rd.acm[S.sub]
-      toast("rd.modeT", RD.MODE_TAG.acm .. " " .. RD.tag(rd, k), T("rd.m.acm") .. " · " .. T("rd.acm." .. k))
+      toast("rd.modeT", RD.MODE_TAG.acm .. " " .. RD.tag(rd, k), T("rd.m.acm") .. "    " .. T("rd.acm." .. k))
     else
       toast("rd.modeT", RD.MODE_TAG[m], T("rd.m." .. m))
     end

@@ -474,6 +474,9 @@ function WtFlight.init(G)
   local selW = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -150 or -118), 14, TXT, SANS)
   local selS = label(gui, UDim2.fromOffset(420, 16), UD2(0.5, -130, 1, mobile and -132 or -100), 14, TXT, SANS)
   selW.Name, selS.Name = "WtSelWeapon", "WtSeeker"
+  -- 12-06 用户「现在的文字和ui ai感强」：底下这两行字（「已选武器：…」「导引头：…」）战雷没有——选的是哪种看左边参数表的「>」和底下亮着的武器格，
+  --   导引头开没开、咬没咬住看平显上的导引头圈（关：没圈；冷却 / 在找：白圈；咬住：红）。字照旧算（测试、调试看），不显示
+  selW.Visible, selS.Visible = false, false
 
   ---------------------------------------------------------------- 直升机：姿态指示 W、武器瞄准圈、右边高度尺（用户 11-30「直升机操作 ui 改成这样」，给了战雷直升机平显的截图；
   --   又说「这个准心不是随着机头移动的，你要根据战雷去解读这个准心各个 icon 的意义」）——照战雷直升机平显各个图标的意思：

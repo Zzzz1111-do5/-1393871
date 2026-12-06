@@ -155,7 +155,7 @@ function Stream.init(G)
           if workspace:GetAttribute("TerrainBusy") ~= true then break end
           local cam = workspace.CurrentCamera
           local zn = cam and Map.Zones and Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"
-          if zn == "battle" and G.toast and G.T then
+          if zn == "battle" and G.toast and G.T and G.unbakedToast == true then   -- 12-06：右上角已经写着「地形载入 %」，屏幕中间不再每 90 秒弹一条红字（G.unbakedToast = true 才弹）
             G.toast(G.T("sys.unbaked"), "bad")
             said += 1
             G.unbakedSaid = said   -- 测试用

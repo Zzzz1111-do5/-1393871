@@ -123,7 +123,7 @@ function WtComms.init(G)
     n.BackgroundTransparency = 1
     n.Size = UD2(1, 0, 0, 16)
     n.Position = UD2(0, 0, 0, 22)
-    n.Text = grid .. " · " .. (who or "")
+    n.Text = grid .. "    " .. (who or "")
     n.TextSize, n.Font = 12, BOLD
     n.TextColor3 = YEL
     n.TextStrokeTransparency = 0.3

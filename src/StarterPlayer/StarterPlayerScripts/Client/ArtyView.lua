@@ -92,8 +92,7 @@ function ArtyView.init(G)
   local relT = lab("Reload", UDim2.new(0.5, 0, 0.5, 46), Vector2.new(0.5, 0), TH.S.small, TH.F.bold, TH.C.TEXT)
   local hintT = lab("Hint", UDim2.new(0.5, 0, 1, -118), Vector2.new(0.5, 1), TH.S.small, TH.F.bold, TH.C.TEXT)
   hintT.Size = UDim2.fromOffset(760, 24)
-  hintT.Text = L("炮兵视角 · 鼠标挪瞄准点 · 滚轮升降 · 左键开火 · Shift 退出 · 敌车只显示全队发现的",
-    "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown")
+  hintT.Text = L("[左键] 开火    [Shift] 退出", "[LMB] Fire    [Shift] Exit")   -- 12-06「ai感强」：原来一整行操作说明
   local cross = Instance.new("Frame")   -- 正中一个小点（瞄准点在屏幕中间）
   cross.Name = "Dot"
   cross.Size = UDim2.fromOffset(4, 4)

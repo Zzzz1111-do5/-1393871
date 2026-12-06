@@ -350,7 +350,7 @@ function DeathFx.init(G)
       S.dur = math.max(S.dur, DC.vehDur or 6.4)
       S.sum = life
       local secs = math.max(0, math.floor(S.t0 - life.t0))
-      SUM.info.Text = string.format(G.L("%s　·　出战 %d 分 %02d 秒", "%s  ·  in action %d:%02d"), vehName(life), secs // 60, secs % 60)
+      SUM.info.Text = string.format(G.L("%s    出战 %d 分 %02d 秒", "%s    in action %d:%02d"), vehName(life), secs // 60, secs % 60)
     end
     plate.Size = S.sum and UDim2.fromOffset(460, 156) or UDim2.fromOffset(440, 66)
     plate.Position = S.sum and UDim2.new(0.5, 0, 0.78, 0) or UDim2.new(0.5, 0, 0.8, 0)

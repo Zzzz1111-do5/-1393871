@@ -638,7 +638,7 @@ function Nuke.init(G)
       if not W.det then
         anyLive = true
         local left = math.max(0, W.eta - (t - W.t0))
-        if W.tl then W.tl.Text = T("nuke.tag") .. " · " .. string.format("%.0f", left) end
+        if W.tl then W.tl.Text = T("nuke.tag") .. "  " .. string.format("%.0f", left) end
         for i, pr in ipairs(W.rings) do
           if pr:IsA("BasePart") and pr.Material == Enum.Material.Neon then pr.Transparency = ((i % 2 == 0) and 0.2 or 0.35) + 0.4 * blink end
         end

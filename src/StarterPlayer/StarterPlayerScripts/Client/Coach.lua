@@ -569,7 +569,7 @@ function Coach.init(G)
         m.bb.Adornee = v.anchor
         m.bb.StudsOffsetWorldSpace = V3(0, ((v.def and v.def.H) or 7) * 0.6 + 3, 0)
         m.d.TextColor3 = col
-        m.l.Text = T("coach.free") .. " · " .. T("veh." .. ((v.def and v.def.id) or ""))
+        m.l.Text = T("coach.free") .. "    " .. T("veh." .. ((v.def and v.def.id) or ""))
         m.bb.Enabled = true
       end
     end

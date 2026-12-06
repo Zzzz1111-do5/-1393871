@@ -1525,7 +1525,7 @@ function XrayOwn.init(G)
       elseif s == 1 then st, col = T("xr.s.hurt", "受损"), TH.C.WARN
       else st = T("xr.s.ok", "完好") end
       if stateKey(c, x) == "fire" or (s == 0 and ((c.afire and x.cat == "ammo") or (c.fire and not c.afire and (x.k == "engine" or x.cat == "fuel")))) then
-        st, col = st .. " · " .. T("xr.s.fire", "起火"), (s == 0) and TH.C.BAD or STATE.fire
+        st, col = st .. "    " .. T("xr.s.fire", "起火"), (s == 0) and TH.C.BAD or STATE.fire
       end
     elseif x.k == "era" then
       st = T("xr.s.ok", "完好")
@@ -1547,7 +1547,7 @@ function XrayOwn.init(G)
     if (x.k == "barrel" or x.k == "breech") and c.A and c.A.cal then bits[#bits + 1] = T("xr.d.mm", c.A.cal .. " mm", c.A.cal) end
     local out = {}
     for _, b in ipairs(bits) do if b ~= "" then out[#out + 1] = b end end
-    return table.concat(out, " · ")
+    return table.concat(out, "    ")
   end
   local function setHover(c, x, slot, mx, my)
     if c.hoverX ~= x then

@@ -134,15 +134,15 @@ function WtAmmo.init(G)
     end
     local nm = (it and G.T and T("tree." .. key)) or T("veh." .. vid)
     if nm == "tree." .. key then nm = T("veh." .. vid) end
-    text(panel, nm .. "  ·  " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
+    text(panel, nm .. "    " .. T("wta2.title"), UD2(1, -24, 0, 24), UD2(0, 12, 0, 10), 16, WHITE)
     local rows = {}
     local sums = {}
     local function redraw()
       for gi, g in ipairs(groups) do
         local s0 = total(g)
-        sums[gi].Text = ((#groups > 1) and (T("vw." .. g.wid) .. "   ·   ") or "") .. T("wta2.sum", s0, g.cap)
-          .. ((gi == 1 and rcap) and ("   ·   " .. T("wta2.rack", math.min(rcap, math.max(0, s0 - 1)))) or "")
-          .. ((s0 < g.cap) and ("   ·   " .. T("wta2.less")) or "")
+        sums[gi].Text = ((#groups > 1) and (T("vw." .. g.wid) .. "    ") or "") .. T("wta2.sum", s0, g.cap)
+          .. ((gi == 1 and rcap) and ("    " .. T("wta2.rack", math.min(rcap, math.max(0, s0 - 1)))) or "")
+          .. ((s0 < g.cap) and ("    " .. T("wta2.less")) or "")
       end
       for _, r in ipairs(rows) do r.cnt.Text = tostring(cur[r.k] or 0) end
     end
@@ -170,7 +170,7 @@ function WtAmmo.init(G)
         -- 型号 + 弹种（按现在的语言：用户 11-28「弹种这些还是根据语言改变吧」；原来写 [SABOT] / [穿甲] 这种火控上的字，中英混着）
         local kd = BAL.kindOf and BAL.kindOf(k)
         local nm2 = (G.ammoInfo and select(1, G.ammoInfo(k))) or (BAL.desig and BAL.desig(k)) or a.name or k
-        text(row, nm2 .. (kd and ("  ·  " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
+        text(row, nm2 .. (kd and ("    " .. T("ammo.t." .. kd)) or ""), UD2(0.42, 0, 1, 0), UD2(0, 8, 0, 0), 13, okType and WHITE or DIM)
         -- 穿深（用户 11-28 夜「然后各种炮弹类型都要显示穿深」）：0 / 500 / 1000 / 2000 米（同资料卡；破甲弹、榴弹不随距离掉）
         local pen = ""
         if wa and wa.p0 then

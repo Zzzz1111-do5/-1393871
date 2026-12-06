@@ -289,7 +289,7 @@ function MslCam.init(G)
         local mps = s.v.Magnitude / 2.8
         local name = G.T and follow.w and G.T("aw." .. follow.w) or ""
         if name == ("aw." .. tostring(follow.w)) then name = "" end
-        info.Text = string.format("%s%sM %.1f · %d km/h", name, (name ~= "") and " · " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
+        info.Text = string.format("%s%sM %.1f    %d km/h", name, (name ~= "") and "    " or "", mps / 340, math.floor(mps * 3.6 + 0.5))
         info.Visible = true
       end
   end

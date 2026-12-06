@@ -315,7 +315,7 @@ function Hangar.init(G)
     local parts = {}
     if H.d.gun then table.insert(parts, T("aw." .. H.d.gun)) end
     for _, wid in ipairs(order) do table.insert(parts, T("aw." .. wid) .. " ×" .. count[wid]) end
-    summary.Text = table.concat(parts, "   ·   ")
+    summary.Text = table.concat(parts, "      ")
     if not H.sel then showInfo(nil) iName.Text = T("hangar.pick") end
     -- 油量：选中的那档白底；巡航续航（内油 + 副油箱）、比一半内油重多少；选了挂点时让开（左边是弹的列表，矮屏幕上会叠在一起）
     fuelBox.Visible = H.sel == nil
