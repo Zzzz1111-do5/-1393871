@@ -5181,7 +5181,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-07 21:39 786a20e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-07 22:36 06e30e8"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -42788,6 +42788,12 @@ D.WH = {
   agm     = { inf = 0.45, light = 1.00, heavy = 1.15, heli = 0.00, jet = 0.00, bldg = 0.90 },   -- 机载对地导弹
   aa      = { inf = 0.00, light = 0.00, heavy = 0.00, heli = 1.00, jet = 1.00, bldg = 0.00 },   -- 防空导弹
   flak    = { inf = 0.00, light = 0.00, heavy = 0.00, heli = 1.00, jet = 0.80, bldg = 0.00 },   -- 高炮
+  -- 第六十七包（用户 12-07「体系太简单种类太少」）加的：
+  snipe   = { inf = 1.00, light = 0.06, heavy = 0.00, heli = 0.10, jet = 0.00, bldg = 0.02 },   -- 狙击步枪
+  gau     = { inf = 0.80, light = 1.00, heavy = 0.55, heli = 0.00, jet = 0.00, bldg = 0.40 },   -- 攻击机的 30 毫米航炮
+  bomb    = { inf = 1.10, light = 1.00, heavy = 0.70, heli = 0.00, jet = 0.00, bldg = 1.20 },   -- 航空炸弹
+  mine    = { inf = 0.60, light = 1.00, heavy = 0.90, heli = 0.00, jet = 0.00, bldg = 0.00 },   -- 反坦克地雷
+  c4      = { inf = 0.50, light = 0.80, heavy = 0.80, heli = 0.00, jet = 0.00, bldg = 1.00 },   -- 爆破炸药
 }
 function D.mult(wh, armor)
   local t = D.WH[wh]
@@ -42830,6 +42836,24 @@ D.W = {
   -- 支援技能「火箭炮齐射」：指挥中心呼叫，从地图边上打过来
   barrage = { wh = "cluster", dmg = 34, range = 99999, rof = 0, salvo = 16, sgap = 0.12, proj = "rocket", spd = 110, arc = true, acc = 1,
               scatter = 34, splash = 10, cluster = 8, ground = true, boomC = "rkt", boomR = 9 },
+  -- 第六十七包的新兵种：sup = 打中步兵压制几秒（走得慢、打得慢）
+  lmg     = { wh = "bullet", dmg = 7, range = 34, rof = 0.13, proj = "bullet", spd = 320, acc = 0.72, ground = true, sup = 1.6 },
+  snipe   = { wh = "snipe", dmg = 95, range = 64, rof = 3.6, proj = "snipe", spd = 600, acc = 0.95, ground = true, infOnly = true },
+  smg     = { wh = "bullet", dmg = 14, range = 28, rof = 0.55, proj = "bullet", spd = 320, acc = 0.85, ground = true },
+  mortar  = { wh = "he", dmg = 46, range = 120, minR = 16, rof = 4.2, proj = "mortar", spd = 70, arc = true, acc = 1, scatter = 7, splash = 7,
+              ground = true, boomC = "nade", boomR = 7 },
+  tdatgm  = { wh = "atgm", dmg = 120, range = 72, rof = 4.5, proj = "atgm", spd = 100, acc = 1, ground = true, boomC = "msl", boomR = 8 },
+  lsam    = { wh = "aa", dmg = 160, range = 130, minR = 18, rof = 5.5, salvo = 2, sgap = 0.5, proj = "sam", spd = 170, acc = 1, air = "both", boomC = "msl", boomR = 8 },
+  spg     = { wh = "he", dmg = 105, range = 220, minR = 45, rof = 7.5, proj = "shell", spd = 130, arc = true, acc = 1, scatter = 9, splash = 12,
+              ground = true, boomC = "shell", boomR = 14 },
+  -- 近防炮（近防炮车、近防炮塔）：平时打直升机；拦截落下来的炮弹、火箭弹、导弹另算（Combat.lua 的 interceptStep）
+  ciwsa   = { wh = "flak", dmg = 12, range = 40, rof = 0.12, proj = "flak", spd = 340, acc = 0.8, air = "both", boomC = "gun", boomR = 3 },
+  sgun    = { wh = "ac", dmg = 8, range = 30, rof = 0.22, proj = "ac", spd = 260, acc = 0.7, ground = true, air = "heli", boomC = "gun", boomR = 2 },
+  uagm    = { wh = "agm", dmg = 120, range = 76, rof = 9, proj = "agm", spd = 120, acc = 1, ground = true, boomC = "msl", boomR = 9 },
+  cagm    = { wh = "agm", dmg = 150, range = 60, rof = 0.8, ammo = 4, proj = "agm", spd = 130, acc = 1, ground = true, boomC = "msl", boomR = 12 },
+  gau     = { wh = "gau", dmg = 26, range = 44, rof = 0.18, proj = "ac", spd = 300, acc = 0.8, ground = true, boomC = "gun", boomR = 3 },
+  -- 支援技能「地毯轰炸」：轰炸机沿航线一颗颗丢
+  bomb    = { wh = "bomb", dmg = 260, range = 99999, rof = 0, proj = "bomb", spd = 60, acc = 1, splash = 16, ground = true, boomC = "bomb", boomR = 30 },
 }
 D.W_LIST = {}
 D.W_IDX = {}
@@ -42842,43 +42866,116 @@ end
 
 ---------------------------------------------------------------- 单位
 
--- cls：克制表上的一类（步兵 / 装甲 / 防空 / 直升机 / 战机 / 炮兵 / 车辆）；good / weak：选中面板上「克 / 怕」那两行
+-- cls：克制表上的一类（步兵 / 装甲 / 防空 / 直升机 / 战机 / 无人机 / 炮兵 / 车辆）；good / weak：选中面板上「克 / 怕」那两行
 -- from：在哪造（barracks 兵营 · factory 车辆厂 · helipad 直升机坪 · airfield 机场）；req：还要有哪些建筑
 -- model：veh:<槽> / air:<槽> 按装备体系换真模型；inf:<兵种> / harv / mcv 自己拼
 -- turret：武器装在炮塔上（转得快慢 tturn 度 / 秒）；没有炮塔的要车头对着打
+-- 第六十七包（用户 12-07「体系太简单种类太少」）加的字段：
+--   ability：主动技能（D.ABIL 的键，按 Q）· cargo：能载几名步兵（右键上车、E 卸载；碉堡是进驻）· camo：不开火的时候隐蔽（敌人得很近、或者有侦察单位才看得见）
+--   detector：看得见隐蔽单位（视野 × 0.7）· medic：附近步兵回血 · intercept：拦截落下来的炮弹、火箭弹、导弹 · fighter：机场附近有敌机自动起飞拦截
+--   ammo：飞机一次挂几发（g 对地、a 对空）· high：飞得高（机枪、机关炮够不着，只有防空导弹、高炮打得着）· noBuild：造不了（支援技能叫来的）
 D.U = {
+  -- 步兵（兵营）
   rifle = { name = "步枪兵", cls = "步兵", armor = "inf", hp = 100, cost = 100, time = 5, pop = 1, speed = 5.6, turn = 720, sight = 52, radius = 0.9,
-    weapons = { "rifle" }, from = "barracks", model = "inf:rifle", good = { "步兵" }, weak = { "装甲", "炮兵" } },
+    weapons = { "rifle" }, from = "barracks", model = "inf:rifle", ability = "sprint", good = { "步兵" }, weak = { "装甲", "炮兵" } },
+  mgun = { name = "机枪组", cls = "步兵", armor = "inf", hp = 110, cost = 300, time = 9, pop = 1, speed = 4.6, turn = 720, sight = 52, radius = 0.9,
+    weapons = { "lmg" }, from = "barracks", model = "inf:mg", good = { "步兵" }, weak = { "装甲", "炮兵" }, tip = "压制：中弹的步兵走得慢、打得慢" },
   at = { name = "反坦克兵", cls = "步兵", armor = "inf", hp = 90, cost = 250, time = 8, pop = 1, speed = 5.2, turn = 720, sight = 52, radius = 0.9,
     weapons = { "rpg" }, from = "barracks", model = "inf:at", good = { "装甲" }, weak = { "步兵" } },
   manpads = { name = "防空兵", cls = "步兵", armor = "inf", hp = 90, cost = 300, time = 9, pop = 1, speed = 5.2, turn = 720, sight = 60, radius = 0.9,
     weapons = { "manpads" }, from = "barracks", model = "inf:aa", good = { "直升机", "战机" }, weak = { "步兵", "装甲" } },
+  sniper = { name = "狙击手", cls = "步兵", armor = "inf", hp = 70, cost = 600, time = 12, pop = 1, speed = 5.0, turn = 720, sight = 72, radius = 0.9,
+    weapons = { "snipe" }, from = "barracks", req = { "radar" }, model = "inf:sniper", camo = true, good = { "步兵" }, weak = { "装甲", "侦察" },
+    tip = "隐蔽 · 射程 64 一枪一个步兵" },
+  mortar = { name = "迫击炮组", cls = "炮兵", armor = "inf", hp = 90, cost = 450, time = 10, pop = 1, speed = 4.4, turn = 720, sight = 52, radius = 0.9,
+    weapons = { "mortar" }, from = "barracks", model = "inf:mortar", ability = "rapid", good = { "步兵", "建筑" }, weak = { "装甲", "直升机" },
+    tip = "间瞄 · 射程 120 · 能对地面开炮（T）" },
+  medic = { name = "医护兵", cls = "步兵", armor = "inf", hp = 90, cost = 250, time = 8, pop = 1, speed = 5.6, turn = 720, sight = 48, radius = 0.9,
+    weapons = {}, from = "barracks", req = { "hospital" }, model = "inf:medic", medic = { r = 24, hp = 5 }, tip = "附近的步兵每秒回 5 血" },
   engineer = { name = "工程兵", cls = "步兵", armor = "inf", hp = 80, cost = 400, time = 10, pop = 1, speed = 6.5, turn = 720, sight = 44, radius = 0.9,
-    weapons = {}, from = "barracks", model = "inf:eng", engineer = true, tip = "占油井 · 修建筑" },
+    weapons = {}, from = "barracks", model = "inf:eng", engineer = true, ability = "mine", tip = "占油井 · 修建筑 · 布雷（Q）" },
+  sf = { name = "特种兵", cls = "步兵", armor = "inf", hp = 160, cost = 900, time = 16, pop = 2, speed = 6.8, turn = 720, sight = 60, radius = 0.9,
+    weapons = { "smg" }, from = "barracks", req = { "tech" }, model = "inf:sf", camo = true, ability = "c4", good = { "步兵", "建筑" }, weak = { "装甲" },
+    tip = "隐蔽 · 爆破敌方建筑（Q）" },
+  -- 车辆（车辆厂）
   harvester = { name = "采矿车", cls = "车辆", armor = "heavy", hp = 700, cost = 1200, time = 20, pop = 2, speed = 9, turn = 90, sight = 40, radius = 3.2,
     weapons = {}, from = "factory", model = "harv", harvester = true, tip = "采矿运回精炼厂" },
-  mcv = { name = "建设车", cls = "车辆", armor = "heavy", hp = 1000, cost = 3000, time = 30, pop = 4, speed = 6, turn = 70, sight = 48, radius = 3.6,
-    weapons = {}, from = "factory", req = { "tech" }, model = "mcv", deploys = "hq", tip = "展开成指挥中心" },
+  recon = { name = "侦察车", cls = "装甲", armor = "light", hp = 220, cost = 500, time = 8, pop = 1, speed = 17, turn = 220, sight = 100, radius = 2.2,
+    weapons = { "hmg" }, turret = true, tturn = 200, from = "factory", model = "veh:recon", detector = true, ability = "drone",
+    good = { "步兵", "隐蔽单位" }, weak = { "装甲" }, tip = "视野 100 · 看得见隐蔽单位 · 无人机（Q）" },
   ifv = { name = "步战车", cls = "装甲", armor = "light", hp = 300, cost = 600, time = 10, pop = 2, speed = 12, turn = 180, sight = 60, radius = 2.6,
-    weapons = { "ac30" }, turret = true, tturn = 140, from = "factory", model = "veh:ifv", good = { "步兵", "直升机" }, weak = { "装甲" } },
+    weapons = { "ac30" }, turret = true, tturn = 140, from = "factory", model = "veh:ifv", cargo = 4, ability = "smoke", good = { "步兵", "直升机" }, weak = { "装甲" },
+    tip = "载 4 名步兵" },
   mbt = { name = "主战坦克", cls = "装甲", armor = "heavy", hp = 650, cost = 900, time = 14, pop = 3, speed = 8.5, turn = 110, sight = 56, radius = 3.0,
-    weapons = { "gun125", "coax" }, turret = true, tturn = 90, from = "factory", model = "veh:mbt", good = { "装甲", "建筑" }, weak = { "直升机", "反坦克" } },
+    weapons = { "gun125", "coax" }, turret = true, tturn = 90, from = "factory", model = "veh:mbt", ability = "smoke", good = { "装甲", "建筑" }, weak = { "直升机", "反坦克" } },
+  td = { name = "反坦克导弹车", cls = "装甲", armor = "light", hp = 300, cost = 1000, time = 14, pop = 2, speed = 11, turn = 150, sight = 64, radius = 2.8,
+    weapons = { "tdatgm" }, turret = true, tturn = 90, from = "factory", req = { "radar" }, model = "veh:td", ability = "smoke", good = { "装甲" }, weak = { "步兵", "炮兵" },
+    tip = "导弹射程 72：远远打坦克" },
   spaa = { name = "防空车", cls = "防空", armor = "light", hp = 320, cost = 800, time = 12, pop = 2, speed = 10, turn = 150, sight = 70, radius = 2.8,
     weapons = { "flak" }, turret = true, tturn = 160, from = "factory", model = "veh:spaa", good = { "直升机", "战机" }, weak = { "装甲" } },
+  samv = { name = "防空导弹车", cls = "防空", armor = "light", hp = 280, cost = 1400, time = 18, pop = 3, speed = 9, turn = 120, sight = 80, radius = 3.0,
+    weapons = { "lsam" }, turret = true, tturn = 100, from = "factory", req = { "radar" }, model = "veh:samv", good = { "直升机", "战机", "无人机" }, weak = { "装甲", "步兵" },
+    tip = "射程 130 · 18 以内打不了" },
+  arty = { name = "自行火炮", cls = "炮兵", armor = "light", hp = 320, cost = 1500, time = 20, pop = 3, speed = 7.5, turn = 90, sight = 50, radius = 3.2,
+    weapons = { "spg" }, turret = true, tturn = 50, from = "factory", req = { "radar" }, model = "veh:arty", ability = "rapid", good = { "步兵", "建筑" }, weak = { "装甲", "直升机" },
+    tip = "射程 220 · 能对地面开炮（T）" },
   mlrs = { name = "火箭炮", cls = "炮兵", armor = "light", hp = 260, cost = 1300, time = 18, pop = 3, speed = 7.5, turn = 100, sight = 50, radius = 3.0,
     weapons = { "mlrs" }, turret = true, tturn = 60, from = "factory", req = { "radar" }, model = "veh:mlrs", good = { "步兵", "建筑" }, weak = { "装甲", "直升机" } },
+  cram = { name = "近防炮车", cls = "防空", armor = "light", hp = 300, cost = 1200, time = 16, pop = 2, speed = 9, turn = 120, sight = 70, radius = 2.8,
+    weapons = { "ciwsa" }, turret = true, tturn = 300, from = "factory", req = { "radar" }, model = "veh:cram", intercept = { r = 55, gap = 0.5, p = 0.75, pBig = 0.3 },
+    good = { "炮兵", "导弹" }, weak = { "装甲" }, tip = "拦截 55 以内落下来的炮弹、火箭弹、导弹" },
+  mcv = { name = "建设车", cls = "车辆", armor = "heavy", hp = 1000, cost = 3000, time = 30, pop = 4, speed = 6, turn = 70, sight = 48, radius = 3.6,
+    weapons = {}, from = "factory", req = { "tech" }, model = "mcv", deploys = "hq", tip = "展开成指挥中心" },
+  -- 空中（直升机坪、机场）
+  scout = { name = "侦察直升机", cls = "直升机", armor = "heli", hp = 260, cost = 700, time = 10, pop = 2, speed = 24, turn = 220, sight = 96, radius = 3.4,
+    weapons = { "sgun" }, from = "helipad", model = "air:scout", air = "heli", alt = 16, detector = true, ability = "flares",
+    good = { "步兵", "隐蔽单位" }, weak = { "防空", "战机" }, tip = "快 · 视野 96 · 看得见隐蔽单位" },
   heli = { name = "武装直升机", cls = "直升机", armor = "heli", hp = 420, cost = 1500, time = 20, pop = 3, speed = 18, turn = 180, sight = 64, radius = 4,
-    weapons = { "hatgm", "hgun" }, from = "helipad", model = "air:heli", air = "heli", alt = 18, good = { "装甲" }, weak = { "防空", "战机" } },
-  jet = { name = "战机", cls = "战机", armor = "jet", hp = 300, cost = 1800, time = 22, pop = 3, speed = 48, turn = 120, sight = 70, radius = 4,
-    weapons = { "jagm", "jaam" }, from = "airfield", req = { "tech" }, model = "air:jet", air = "jet", alt = 42, good = { "直升机", "装甲" }, weak = { "防空" },
-    tip = "出击一个目标，回机场挂弹" },
+    weapons = { "hatgm", "hgun" }, from = "helipad", model = "air:heli", air = "heli", alt = 18, ability = "flares", good = { "装甲" }, weak = { "防空", "战机" } },
+  theli = { name = "运输直升机", cls = "直升机", armor = "heli", hp = 520, cost = 900, time = 12, pop = 2, speed = 22, turn = 160, sight = 60, radius = 4.2,
+    weapons = {}, from = "helipad", model = "air:theli", air = "heli", alt = 18, cargo = 8, ability = "flares", tip = "载 8 名步兵（右键上机 · E 卸载）" },
+  uav = { name = "无人机", cls = "无人机", armor = "jet", hp = 180, cost = 1100, time = 14, pop = 2, speed = 14, turn = 60, sight = 120, radius = 4,
+    weapons = { "uagm" }, from = "airfield", model = "air:uav", air = "uav", alt = 46, high = true, detector = true,
+    good = { "装甲", "隐蔽单位" }, weak = { "防空", "战机" }, tip = "盘旋 · 视野 120 · 看得见隐蔽单位 · 机枪打不着" },
+  cas = { name = "攻击机", cls = "战机", armor = "jet", hp = 420, cost = 1700, time = 20, pop = 3, speed = 40, turn = 110, sight = 66, radius = 4,
+    weapons = { "cagm", "gau" }, from = "airfield", model = "air:cas", air = "jet", alt = 34, ammo = { g = 4 }, ability = "flares",
+    good = { "装甲", "建筑" }, weak = { "防空", "战机" }, tip = "出击一个地面目标：四发导弹 + 航炮，回机场挂弹" },
+  jet = { name = "战斗机", cls = "战机", armor = "jet", hp = 300, cost = 1800, time = 22, pop = 3, speed = 48, turn = 120, sight = 70, radius = 4,
+    weapons = { "jaam" }, from = "airfield", req = { "tech" }, model = "air:jet", air = "jet", alt = 42, ammo = { a = 4 }, fighter = 320, ability = "flares",
+    good = { "直升机", "战机", "无人机" }, weak = { "防空" }, tip = "制空：机场附近来了敌机自动起飞拦截" },
+  -- 支援技能叫来的（造不了）
+  bomber = { name = "轰炸机", cls = "战机", armor = "jet", hp = 1400, cost = 0, time = 0, pop = 0, speed = 46, turn = 30, sight = 60, radius = 6,
+    weapons = {}, from = "airfield", model = "air:bomber", air = "bomber", alt = 60, noBuild = true },
 }
 -- 每类在建造面板里的顺序
 D.U_ORDER = {
-  inf = { "rifle", "at", "manpads", "engineer" },
-  veh = { "harvester", "ifv", "mbt", "spaa", "mlrs", "mcv" },
-  air = { "heli", "jet" },
+  inf = { "rifle", "mgun", "at", "manpads", "sniper", "mortar", "medic", "engineer", "sf" },
+  veh = { "harvester", "recon", "ifv", "mbt", "td", "spaa", "samv", "arty", "mlrs", "cram", "mcv" },
+  air = { "scout", "heli", "theli", "uav", "cas", "jet" },
 }
+
+---------------------------------------------------------------- 主动技能、老兵、隐蔽、地雷（第六十七包）
+
+-- k：self 自己放 · point 点地面 · bld 点敌方建筑；cd 冷却（研究「战备演练」−30%）；dur 持续
+D.ABIL = {
+  sprint = { name = "冲刺", k = "self", cd = 30, dur = 6, tip = "6 秒内跑快 70%" },
+  rapid = { name = "急速射", k = "self", cd = 40, dur = 8, tip = "8 秒内射速翻倍" },
+  smoke = { name = "烟幕", k = "self", cd = 35, dur = 9, r = 14, tip = "身边一团烟 9 秒：外面的直瞄武器打不着烟里的" },
+  flares = { name = "诱饵弹", k = "self", cd = 25, dur = 4, tip = "4 秒内导弹打不着" },
+  mine = { name = "布雷", k = "self", cd = 8, max = 24, tip = "脚下埋一颗反坦克地雷（最多 24 颗）" },
+  c4 = { name = "爆破", k = "bld", cd = 45, fuse = 5, dmg = 1400, tip = "跑到敌方建筑边上放炸药，5 秒后炸" },
+  drone = { name = "无人机", k = "point", cd = 45, dur = 15, r = 60, range = 180, tip = "一片地方看得见 15 秒（含隐蔽单位）" },
+}
+-- 老兵：打掉东西攒经验（被打掉的那个值多少钱），到了一星 / 二星 / 三星：伤害、血上限各 +10% 一星；三星不挨打的时候自己回血
+D.RANK = { names = { "新兵", "老兵", "精锐", "王牌" }, need = { 1, 3, 6 }, base = 300, dmg = 0.1, hp = 0.1, regen = 0.01 }
+function D.rankNeed(def, rank)
+  return math.max(D.RANK.base, def.cost or 0) * (D.RANK.need[rank] or math.huge)
+end
+D.CAMO_T = 4          -- 隐蔽：多久没开火
+D.DETECT = 14         -- 隐蔽单位：敌人离多近能看见（研究「热成像」× 2）；侦察单位按视野 × 0.7
+D.MINE = { dmg = 260, wh = "mine", r = 2.8, splash = 4 }
+D.BOARD_R = 6         -- 上车：离车多近
+D.GARRISON_K = 1.2    -- 进驻碉堡的步兵射程 ×
 
 ---------------------------------------------------------------- 建筑
 
@@ -42929,6 +43026,9 @@ D.B = {
   lab = { name = "研究所", cat = "bld", tab = "mil", hp = 1100, cost = 1200, time = 16, power = -30, w = 3, d = 2, sight = 36, req = { "radar" }, tip = "研究升级" },
   tech = { name = "科研中心", cat = "bld", tab = "mil", hp = 1500, cost = 2000, time = 22, power = -60, w = 3, d = 3, sight = 40, req = { "lab" }, tip = "战机 · 核电站 · 战略武器" },
   uplink = { name = "卫星中心", cat = "bld", tab = "mil", hp = 1200, cost = 1500, time = 20, power = -50, w = 2, d = 2, sight = 60, req = { "tech" }, tip = "侦察卫星：全图看得见" },
+  -- 第六十七包：电子战中心（电子干扰；附近的隐蔽单位看得见）
+  ew = { name = "电子战中心", cat = "bld", tab = "mil", hp = 1100, cost = 1500, time = 18, power = -40, w = 2, d = 2, sight = 50, req = { "radar" }, detect = 80,
+    tip = "电子干扰 · 80 以内的隐蔽单位看得见" },
   silo = { name = "导弹发射井", cat = "bld", tab = "mil", hp = 2000, cost = 4000, time = 40, power = -80, w = 3, d = 3, sight = 36, req = { "tech" }, tip = "战术导弹" },
   -- 防御
   wall = { name = "防爆墙", cat = "def", tab = "def", hp = 500, cost = 50, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "barracks" }, wall = true },
@@ -42945,6 +43045,12 @@ D.B = {
     needPower = true, good = { "直升机", "战机" } },
   howitzer = { name = "火炮阵地", cat = "def", tab = "def", hp = 1100, cost = 1500, time = 18, power = -35, w = 2, d = 2, sight = 50, req = { "radar" }, weapons = { "how" }, turret = true, tturn = 40,
     needPower = true, good = { "步兵", "建筑" } },
+  -- 第六十七包：碉堡（步兵进驻、从里面打）、近防炮塔（拦截炮弹、火箭弹、导弹）
+  bunker = { name = "碉堡", cat = "def", tab = "def", hp = 2400, cost = 600, time = 10, power = 0, w = 1, d = 1, sight = 52, req = { "barracks" }, cargo = 4, garrison = true,
+    tip = "步兵进驻 4 人：射程 +20%，挨打的是碉堡" },
+  ciws = { name = "近防炮塔", cat = "def", tab = "def", hp = 900, cost = 900, time = 12, power = -20, w = 1, d = 1, sight = 60, req = { "radar" }, weapons = { "ciwsa" },
+    turret = true, tturn = 360, needPower = true, intercept = { r = 60, gap = 0.45, p = 0.8, pBig = 0.35 }, good = { "炮兵", "导弹" },
+    tip = "拦截 60 以内落下来的炮弹、火箭弹、导弹" },
   -- 中立：油井（工程兵占了每秒进账）、城镇的楼（挡路）
   oil = { name = "油井", cat = "neutral", hp = 900, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 24, oil = true, noBuild = true, tip = "工程兵占领 · 每秒进账" },
   civ = { name = "民房", cat = "neutral", hp = 1200, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 0, noBuild = true, civ = true },
@@ -42953,8 +43059,8 @@ D.B = {
 D.B_ORDER = {
   eco = { "power", "solar", "refinery", "oilplant", "market", "bank", "nuclear" },
   city = { "house", "housing", "tower", "hospital", "university" },
-  mil = { "barracks", "factory", "depot", "radar", "helipad", "lab", "tech", "airfield", "uplink", "silo" },
-  def = { "wall", "cwall", "mg", "atgm", "flakt", "gunt", "sam", "howitzer" },
+  mil = { "barracks", "factory", "depot", "radar", "helipad", "ew", "lab", "tech", "airfield", "uplink", "silo" },
+  def = { "wall", "cwall", "bunker", "mg", "atgm", "flakt", "ciws", "gunt", "sam", "howitzer" },
 }
 D.OIL_INCOME = 6            -- 每座油井每秒
 D.HARV_CAP = 600            -- 采矿车一车
@@ -42973,16 +43079,22 @@ D.DAY = { 6, 18.5 }         -- 白天（光伏发电、视野）几点到几点�
 D.CLOCK_RATE = 0.6 / 60
 D.NIGHT_SIGHT = 0.75        -- 夜里视野 × 0.75（研究「夜视装备」以后不减）
 -- 支援技能：哪座建筑给、第一次多久以后能用、冷却
+-- 第六十七包加了四个：无人机侦察（雷达站）、机降突击（直升机坪）、电子干扰（电子战中心）、地毯轰炸（机场）
 D.SUPPORT = {
   barrage = { name = "火箭炮齐射", from = "hq", first = 150, cd = 180, weapon = "barrage", tip = "子母弹覆盖一片" },
+  drone = { name = "无人机侦察", from = "radar", first = 90, cd = 150, dur = 25, r = 80, tip = "一片地方看得见 25 秒（含隐蔽单位）" },
+  paradrop = { name = "机降突击", from = "helipad", first = 150, cd = 240, squad = { "rifle", "rifle", "rifle", "mgun", "at", "at" },
+    tip = "运输直升机送 6 名步兵过去" },
+  jam = { name = "电子干扰", from = "ew", first = 120, cd = 210, dur = 15, r = 60, tip = "一片地方的防御塔、导弹哑火 15 秒" },
+  bomber = { name = "地毯轰炸", from = "airfield", first = 200, cd = 300, bombs = 12, gap = 9, tip = "轰炸机沿航线投 12 枚炸弹（能被打下来）" },
   satellite = { name = "侦察卫星", from = "uplink", first = 60, cd = 240, dur = 18, tip = "全图看得见 18 秒" },
   missile = { name = "战术导弹", from = "silo", first = 240, cd = 360, weapon = "tbm", tip = "一发炸平一片" },
 }
-D.SUPPORT_ORDER = { "barrage", "satellite", "missile" }
+D.SUPPORT_ORDER = { "barrage", "drone", "paradrop", "jam", "bomber", "satellite", "missile" }
 
 ---------------------------------------------------------------- 研究（研究所里一项一项研究，研究完对全国生效）
 
--- icon：建造卡上的 3D 小图用哪个单位 / 建筑；eff：作用（Sim / Combat / Econ / Unit 按它算）
+-- icon：建造卡上的 3D 小图用哪个单位 / 建筑；req：要有哪些建筑；pre：要先研究完哪几项（第六十七包起分层：前置研究）
 D.R = {
   armor = { name = "复合装甲", cost = 1500, time = 40, req = { "lab" }, icon = "mbt", tip = "车辆血 +25%" },
   sabot = { name = "贫铀穿甲弹", cost = 1200, time = 35, req = { "lab" }, icon = "mbt", tip = "坦克炮、加农炮伤害 +20%" },
@@ -42993,9 +43105,21 @@ D.R = {
   nvg = { name = "夜视装备", cost = 900, time = 30, req = { "lab" }, icon = "rifle", tip = "夜里视野不缩小" },
   turbine = { name = "燃气轮机", cost = 1000, time = 30, req = { "lab", "factory" }, icon = "ifv", tip = "车辆快 15%" },
   dpicm = { name = "增程子母弹", cost = 1600, time = 45, req = { "lab", "tech" }, icon = "mlrs", tip = "火箭炮、火炮伤害 +20%、射程 +15%" },
-  datalink = { name = "数据链", cost = 1800, time = 45, req = { "lab", "tech" }, icon = "heli", tip = "直升机、战机伤害 +20%" },
+  datalink = { name = "数据链", cost = 1800, time = 45, req = { "lab", "tech" }, icon = "heli", tip = "直升机、飞机伤害 +20%" },
+  -- 第六十七包
+  camonet = { name = "伪装网", cost = 1000, time = 30, req = { "lab" }, icon = "td", tip = "车辆停 6 秒不开火：隐蔽" },
+  drill = { name = "战备演练", cost = 1200, time = 35, req = { "lab" }, icon = "sf", tip = "单位技能冷却 −30%" },
+  fieldmed = { name = "战地救护", cost = 900, time = 28, req = { "lab" }, pre = { "plates" }, icon = "medic", tip = "步兵不挨打时每秒回 1.5 血" },
+  era = { name = "反应装甲", cost = 1400, time = 40, req = { "lab" }, pre = { "armor" }, icon = "mbt", tip = "车辆挨反坦克导弹、火箭筒 −25%" },
+  thermal = { name = "热成像", cost = 1300, time = 35, req = { "lab" }, pre = { "nvg" }, icon = "recon", tip = "看得见隐蔽单位的距离翻倍" },
+  lrm = { name = "增程导弹", cost = 1500, time = 40, req = { "lab", "radar" }, pre = { "aesa" }, icon = "samv", tip = "防空导弹、反坦克导弹射程 +15%" },
+  ecm = { name = "电子对抗", cost = 1600, time = 45, req = { "lab", "radar" }, pre = { "datalink" }, icon = "jet", tip = "直升机、飞机挨防空导弹 −25%" },
+  guided = { name = "精确制导炮弹", cost = 1800, time = 45, req = { "lab", "tech" }, pre = { "dpicm" }, icon = "arty", tip = "炮弹、火箭弹散布小一半、伤害 +10%" },
+  aps = { name = "主动防护", cost = 2200, time = 55, req = { "lab", "tech" }, pre = { "era" }, icon = "mbt", tip = "车辆每 8 秒有七成拦下一发反坦克弹" },
+  vet = { name = "实战训练", cost = 1800, time = 50, req = { "lab", "tech" }, icon = "rifle", tip = "新造的单位直接是老兵（一星）" },
 }
-D.R_ORDER = { "plates", "armor", "sabot", "tandem", "turbine", "mining", "nvg", "aesa", "dpicm", "datalink" }
+D.R_ORDER = { "plates", "armor", "sabot", "tandem", "turbine", "mining", "nvg", "aesa", "camonet", "drill", "fieldmed", "era", "thermal", "lrm",
+  "dpicm", "datalink", "ecm", "guided", "aps", "vet" }
 
 -- 建造面板的页签
 D.TABS = {
@@ -43073,37 +43197,49 @@ function D.isDay(h) return h >= D.DAY[1] and h < D.DAY[2] end
 --   各自的装备混编：同一种兵有两三种车型轮着出（按单位编号挑，所有客户端看到的一样），数值都一样（公平）。
 --   models：veh / air 槽有哪几型真模型（游戏里原有的，等比缩小）；phl03 / grad 两型火箭炮游戏里没有，自己拼
 --   sub：建造卡上名字下面那一行小字（型号）
+--   第六十七包加的槽（不分代）：侦察车、反坦克导弹车、防空导弹车、自行火炮、近防炮车、侦察直升机、运输直升机、无人机、攻击机、轰炸机；
+--     攻击机用了 A-10C / 苏-25，所以「战斗机」一代换成 F-14A / 歼-8II · 苏-15；近防炮车用了陆盾 2000、防空导弹车用了红旗-17，所以华约防空车二代、三代换成 FK-2000、PGL-625
 D.CAMPS = {
   west = { id = "west", name = "北约", code = "NATO", camo = 1, bld = "west",
     models = { mbt = { "m1a2", "leo2a6" }, ifv = { "m2a3", "marder1a3" }, spaa = { "gepard1a2", "mshorad" }, mlrs = { "m270" },
-      heli = { "ah64d", "tiger" }, jet = { "f16", "f35" } },
+      heli = { "ah64d", "tiger" }, jet = { "f16", "f35" },
+      recon = { "hmmwv", "jltv" }, td = { "m551" }, samv = { "nasams", "patriot" }, arty = { "m109a7" }, cram = { "cram" },
+      scout = { "oh58d", "rah66" }, theli = { "uh60", "ch47" }, uav = { "mq9" }, cas = { "a10c" }, bomber = { "b2" } },
     sub = { mbt = "M1A2 · 豹 2A6", ifv = "M2A3 · 黄鼠狼", spaa = "猎豹 · M-SHORAD", mlrs = "M270", heli = "AH-64D · 虎", jet = "F-16C · F-35A",
-      harvester = "重型矿车", mcv = "建设车", rifle = "M4 · G36", at = "标枪", manpads = "毒刺", engineer = "工兵" },
+      harvester = "重型矿车", mcv = "建设车", rifle = "M4 · G36", at = "标枪", manpads = "毒刺", engineer = "工兵",
+      mgun = "M249 · MG4", sniper = "M24 · G22", mortar = "M224 60 毫米", medic = "战地卫生员", sf = "M4A1 · 夜视", recon = "悍马 · JLTV", td = "M551 谢里登",
+      samv = "NASAMS · 爱国者", arty = "M109A7", cram = "C-RAM 密集阵", scout = "OH-58D · RAH-66", theli = "UH-60 · CH-47", uav = "MQ-9 死神", cas = "A-10C",
+      bomber = "B-2" },
     -- 三代装备（首都科技树解锁：一代 → 二代 → 三代）
     gens = {
-      { mbt = { "m60a3", "leo1a5" }, ifv = { "m2a0", "marder1a3" }, spaa = { "m42", "m163" }, heli = { "ah1s", "ah1w" }, jet = { "a10c", "f14" } },
+      { mbt = { "m60a3", "leo1a5" }, ifv = { "m2a0", "marder1a3" }, spaa = { "m42", "m163" }, heli = { "ah1s", "ah1w" }, jet = { "f14" } },
       { mbt = { "m1a1", "leo2a4" }, ifv = { "m2a2", "marder1a3" }, spaa = { "gepard1a1", "gepard1a2" }, heli = { "ah64a", "tiger" }, jet = { "f16", "f15" } },
       { mbt = { "m1a2sep3", "leo2a7v" }, ifv = { "m2a3", "marder1a3" }, spaa = { "mshorad", "adats" }, heli = { "ah64d", "ah1z" }, jet = { "f35", "f22" } },
     },
     genSub = {
-      { mbt = "M60A3 · 豹 1A5", ifv = "M2 · 黄鼠狼", spaa = "M42 · M163", heli = "AH-1S · AH-1W", jet = "A-10C · F-14A" },
+      { mbt = "M60A3 · 豹 1A5", ifv = "M2 · 黄鼠狼", spaa = "M42 · M163", heli = "AH-1S · AH-1W", jet = "F-14A" },
       { mbt = "M1A1 · 豹 2A4", ifv = "M2A2 · 黄鼠狼", spaa = "猎豹 1A1 · 1A2", heli = "AH-64A · 虎", jet = "F-16C · F-15C" },
       { mbt = "M1A2 SEPv3 · 豹 2A7V", ifv = "M2A3 · 黄鼠狼", spaa = "M-SHORAD · ADATS", heli = "AH-64D · AH-1Z", jet = "F-35A · F-22" },
     } },
   east = { id = "east", name = "华约", code = "WP", camo = 3, bld = "east",
     models = { mbt = { "t90m", "ztz99a" }, ifv = { "bmp2", "zbd04g" }, spaa = { "pantsir", "pgz07" }, mlrs = { "grad", "phl03" },
-      heli = { "mi28", "z10" }, jet = { "su35", "j10" } },
+      heli = { "mi28", "z10" }, jet = { "su35", "j10" },
+      recon = { "brdm2" }, td = { "bmpt" }, samv = { "hq17" }, arty = { "plz07" }, cram = { "ld2000" },
+      scout = { "ka58", "z9wa" }, theli = { "mi8", "z20" }, uav = { "gj2" }, cas = { "su25" }, bomber = { "h6k" } },
     sub = { mbt = "T-90M · 99A", ifv = "BMP-2 · 04 式", spaa = "铠甲 · 07 式", mlrs = "BM-21 · 03 式", heli = "米-28 · 直-10", jet = "苏-35 · 歼-10C",
-      harvester = "重型矿车", mcv = "建设车", rifle = "AK-12 · 95 式", at = "短号 · 红箭", manpads = "针 · 前卫", engineer = "工兵" },
+      harvester = "重型矿车", mcv = "建设车", rifle = "AK-12 · 95 式", at = "短号 · 红箭", manpads = "针 · 前卫", engineer = "工兵",
+      mgun = "PKM · 88 式", sniper = "SVD · 88 式", mortar = "2B14 · 93 式", medic = "卫生员", sf = "AK-105 · 夜视", recon = "BRDM-2", td = "BMPT 终结者",
+      samv = "红旗-17", arty = "PLZ-07", cram = "陆盾 2000", scout = "卡-58 · 直-9WA", theli = "米-8 · 直-20", uav = "翼龙 II", cas = "苏-25",
+      bomber = "轰-6K" },
     gens = {
-      { mbt = { "t64b", "type69" }, ifv = { "bmp1", "type86" }, spaa = { "strela1", "pgz95" }, heli = { "mi24", "z9w" }, jet = { "su25", "j8" } },
-      { mbt = { "t80u", "ztz96a" }, ifv = { "bmp2", "zbl08g" }, spaa = { "pgz07", "ld2000" }, heli = { "mi28", "z10" }, jet = { "mig29", "j10" } },
-      { mbt = { "t90m", "ztz99a" }, ifv = { "bmp2m", "zbd04g" }, spaa = { "pantsir", "hq17" }, heli = { "ka52", "z10w" }, jet = { "su57", "j20" } },
+      { mbt = { "t64b", "type69" }, ifv = { "bmp1", "type86" }, spaa = { "strela1", "pgz95" }, heli = { "mi24", "z9w" }, jet = { "j8", "su15" } },
+      { mbt = { "t80u", "ztz96a" }, ifv = { "bmp2", "zbl08g" }, spaa = { "pgz07", "fk2000" }, heli = { "mi28", "z10" }, jet = { "mig29", "j10" } },
+      { mbt = { "t90m", "ztz99a" }, ifv = { "bmp2m", "zbd04g" }, spaa = { "pantsir", "pgl625" }, heli = { "ka52", "z10w" }, jet = { "su57", "j20" } },
     },
     genSub = {
-      { mbt = "T-64B · 69 式", ifv = "BMP-1 · 86 式", spaa = "箭-1 · 95 式", heli = "米-24 · 直-9W", jet = "苏-25 · 歼-8II" },
-      { mbt = "T-80U · 96A", ifv = "BMP-2 · 08 式", spaa = "07 式 · 陆盾 2000", heli = "米-28 · 直-10", jet = "米格-29 · 歼-10C" },
-      { mbt = "T-90M · 99A", ifv = "BMP-2M · 04 式", spaa = "铠甲 · 红旗-17", heli = "卡-52 · 直-10W", jet = "苏-57 · 歼-20" },
+      { mbt = "T-64B · 69 式", ifv = "BMP-1 · 86 式", spaa = "箭-1 · 95 式", heli = "米-24 · 直-9W", jet = "歼-8II · 苏-15" },
+      { mbt = "T-80U · 96A", ifv = "BMP-2 · 08 式", spaa = "07 式 · FK-2000", heli = "米-28 · 直-10", jet = "米格-29 · 歼-10C" },
+      { mbt = "T-90M · 99A", ifv = "BMP-2M · 04 式", spaa = "铠甲 · PGL-625", heli = "卡-52 · 直-10W", jet = "苏-57 · 歼-20" },
     } },
 }
 -- 代际的数值（首都科技树：一代 / 二代 / 三代）：血 × 、伤害 ×（坦克、步战车、防空车、武装直升机、战机这五槽）
@@ -69206,25 +69342,30 @@ function AI.init(S)
   local rng = Random.new(777)
 
   -- 12-07 晚建筑扩充后：电脑也造光伏、商业区、医院、维修厂、研究所、核电站、炮塔、卫星中心、导弹发射井
+  -- 第六十七包：加碉堡、近防炮塔、电子战中心
   local ORDERS = {
-    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "house", "flakt", "housing", "radar", "market", "power", "depot",
-      "refinery", "helipad", "lab", "housing", "solar", "hospital", "gunt", "power" },
+    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "bunker", "house", "flakt", "housing", "radar", "market", "power", "depot",
+      "refinery", "helipad", "lab", "housing", "solar", "hospital", "gunt", "ciws", "power" },
     tech = { "power", "refinery", "barracks", "power", "factory", "housing", "refinery", "radar", "lab", "housing", "solar", "atgm", "market", "sam",
-      "depot", "helipad", "tech", "nuclear", "university", "tower", "gunt", "airfield", "howitzer", "uplink", "hospital", "silo", "flakt", "tower" },
+      "ciws", "depot", "helipad", "ew", "tech", "nuclear", "university", "tower", "gunt", "airfield", "howitzer", "uplink", "hospital", "silo", "flakt", "tower" },
     raid = { "power", "barracks", "refinery", "factory", "power", "housing", "radar", "helipad", "house", "lab", "power", "market", "flakt", "helipad",
-      "depot", "refinery", "housing", "tech", "uplink", "solar", "tower", "power" },
+      "ew", "depot", "refinery", "housing", "tech", "uplink", "solar", "tower", "airfield", "power" },
   }
-  -- 研究的先后
+  -- 研究的先后（有前置的排在前置后面；前置没好的跳过，下次再看）
   local RES = {
-    rush = { "plates", "turbine", "sabot", "armor", "tandem", "nvg", "mining" },
-    tech = { "mining", "armor", "sabot", "aesa", "dpicm", "datalink", "tandem", "nvg", "turbine", "plates" },
-    raid = { "turbine", "datalink", "nvg", "tandem", "plates", "armor", "mining" },
+    rush = { "plates", "turbine", "sabot", "armor", "tandem", "fieldmed", "era", "nvg", "drill", "mining", "aps" },
+    tech = { "mining", "armor", "sabot", "aesa", "dpicm", "datalink", "lrm", "guided", "era", "camonet", "thermal", "tandem", "nvg", "ecm", "aps", "vet",
+      "turbine", "plates" },
+    raid = { "turbine", "datalink", "nvg", "thermal", "drill", "tandem", "plates", "camonet", "ecm", "armor", "mining" },
   }
-  -- 出兵的权重（再按对面的兵调）
+  -- 出兵的权重（再按对面的兵调）；运输直升机电脑不造（机降用支援技能）
   local MIX = {
-    rush = { rifle = 3, at = 1.2, manpads = 0.3, ifv = 3, mbt = 2, spaa = 0.4, mlrs = 0.3, heli = 0.6, jet = 0 },
-    tech = { rifle = 1, at = 1.2, manpads = 0.6, ifv = 1, mbt = 3, spaa = 1, mlrs = 1.6, heli = 1.2, jet = 1.2 },
-    raid = { rifle = 1, at = 1, manpads = 0.4, ifv = 3, mbt = 1, spaa = 0.6, mlrs = 0.4, heli = 3, jet = 0.6 },
+    rush = { rifle = 3, mgun = 1.2, at = 1.2, manpads = 0.3, mortar = 0.6, medic = 0.3, recon = 0.4, ifv = 3, mbt = 2, td = 0.5, spaa = 0.4, samv = 0.1,
+      arty = 0.3, mlrs = 0.3, cram = 0.1, scout = 0.2, heli = 0.6, cas = 0.3, jet = 0.2 },
+    tech = { rifle = 1, mgun = 0.6, at = 1.2, manpads = 0.6, sniper = 0.4, mortar = 0.6, medic = 0.3, sf = 0.3, recon = 0.4, ifv = 1, mbt = 3, td = 1.2,
+      spaa = 1, samv = 0.8, arty = 1.2, mlrs = 1.6, cram = 0.5, scout = 0.4, heli = 1.2, uav = 0.6, cas = 1.0, jet = 0.8 },
+    raid = { rifle = 1, mgun = 0.6, at = 1, manpads = 0.4, sniper = 0.6, mortar = 0.3, medic = 0.2, sf = 0.8, recon = 1.5, ifv = 3, mbt = 1, td = 0.6,
+      spaa = 0.6, samv = 0.3, arty = 0.3, mlrs = 0.4, cram = 0.2, scout = 1.2, heli = 3, uav = 0.8, cas = 0.6, jet = 0.4 },
   }
   local FIRST_WAVE = { rush = { t = 90, v = 900 }, tech = { t = 270, v = 4200 }, raid = { t = 140, v = 1400 } }
   local NEXT_WAVE = { rush = { gap = 70, v = 1600, add = 300 }, tech = { gap = 120, v = 5000, add = 600 }, raid = { gap = 100, v = 2600, add = 400 } }
@@ -69412,10 +69553,10 @@ function AI.init(S)
     local s = { inf = 0, armor = 0, air = 0, arty = 0 }
     local team = n.team
     for _, u in ipairs(S.ulist) do
-      if S.enemy(n.id, u.owner) and S.visibleTo(team, u.x, u.z) then
+      if S.enemy(n.id, u.owner) and not u.temp and S.seeUnit(team, u) then
         local c = u.def.cls
         if c == "步兵" then s.inf += 1
-        elseif c == "直升机" or c == "战机" then s.air += 1
+        elseif c == "直升机" or c == "战机" or c == "无人机" then s.air += 1
         elseif c == "炮兵" then s.arty += 1
         elseif c == "装甲" or c == "防空" then s.armor += 1 end
       end
@@ -69431,10 +69572,15 @@ function AI.init(S)
     local total = 0
     for _, key in ipairs(D.U_ORDER[cat]) do
       local w = mix[key] or 0
-      if key == "spaa" or key == "manpads" then w += sn.air * 0.6 end
-      if key == "at" or key == "mbt" or key == "heli" then w += sn.armor * 0.25 end
-      if key == "ifv" or key == "rifle" then w += sn.inf * 0.15 end
-      if key == "mlrs" then w += sn.arty * 0.1 + sn.inf * 0.05 end
+      if w > 0 then
+        if key == "spaa" or key == "manpads" then w += sn.air * 0.6 end
+        if key == "samv" or key == "jet" then w += sn.air * 0.3 end
+        if key == "at" or key == "mbt" or key == "heli" or key == "td" then w += sn.armor * 0.25 end
+        if key == "ifv" or key == "rifle" or key == "mgun" then w += sn.inf * 0.15 end
+        if key == "mortar" then w += sn.inf * 0.08 end
+        if key == "mlrs" or key == "arty" then w += sn.arty * 0.1 + sn.inf * 0.05 end
+        if key == "cram" then w += sn.arty * 0.2 end
+      end
       if w > 0 and S.unlocked(n.id, key) then
         wts[#wts + 1] = { key, w }
         total += w
@@ -69476,9 +69622,9 @@ function AI.init(S)
       local cap = (cat == "inf") and 2 or 1
       if #q < cap then
         local key = pickUnit(n, st, cat)
-        if key and key ~= "harvester" and key ~= "mcv" and key ~= "engineer" then
-          -- 战机：机场有空位才造
-          if key ~= "jet" or S.producer(n, "jet") then S.enqueue(n.id, key, 1) end
+        if key and key ~= "harvester" and key ~= "mcv" and key ~= "engineer" and key ~= "theli" then
+          -- 战机、攻击机：机场有空位才造
+          if D.U[key].air ~= "jet" or S.producer(n, key) then S.enqueue(n.id, key, 1) end
         end
       end
     end
@@ -69533,7 +69679,8 @@ function AI.init(S)
   local function combatPool(units, st)
     local pool = {}
     for _, u in ipairs(units) do
-      if #u.def.weapons > 0 and not u.def.harvester and not st.assigned[u.id] and u.id ~= st.scout then pool[#pool + 1] = u end
+      -- 医护兵跟着部队走（没武器也算）；支援技能叫来的不算
+      if (#u.def.weapons > 0 or u.def.medic) and not u.def.harvester and not u.temp and not st.assigned[u.id] and u.id ~= st.scout then pool[#pool + 1] = u end
     end
     return pool
   end
@@ -69737,17 +69884,87 @@ function AI.init(S)
         end
       end
     end
-    -- 战机：挂满弹的出击，打对面的坦克、直升机、防御塔
+    -- 攻击机：挂满弹的出击，打对面的坦克、炮兵、防空车；战斗机：看得见的敌机（家门口的它自己会起飞拦）
+    local GROUND = { mbt = 3, td = 2.5, arty = 2.5, mlrs = 2.5, samv = 2, spaa = 1.5, cram = 1.5, harvester = 1.2, ifv = 1, recon = 0.8 }
     for _, u in ipairs(units) do
-      if u.def.air == "jet" and u.jet and u.jet.state == "landed" and not u.order and u.ammo and u.ammo[1] >= 2 then
+      if u.def.air == "jet" and u.jet and u.jet.state == "landed" and not u.order and u.ammo then
         local best, bs = nil, 1e18
-        for _, t in ipairs(S.ulist) do
-          if S.enemy(n.id, t.owner) and S.visibleTo(n.team, t.x, t.z) and (t.key == "mbt" or t.key == "heli" or t.key == "mlrs") then
-            local d = (t.x - u.x) ^ 2 + (t.z - u.z) ^ 2
-            if d < bs then bs, best = d, t end
+        if (u.ammo[1] or 0) >= 2 then
+          for _, t in ipairs(S.ulist) do
+            local wgt = GROUND[t.key]
+            if wgt and S.enemy(n.id, t.owner) and S.seeUnit(n.team, t) then
+              local d = ((t.x - u.x) ^ 2 + (t.z - u.z) ^ 2) / wgt
+              if d < bs then bs, best = d, t end
+            end
+          end
+        elseif (u.ammo[2] or 0) >= 2 then
+          for _, t in ipairs(S.ulist) do
+            if t.def.air and (t.alt or 0) >= 1 and S.enemy(n.id, t.owner) and S.seeUnit(n.team, t) then
+              local d = (t.x - u.x) ^ 2 + (t.z - u.z) ^ 2
+              if d < bs then bs, best = d, t end
+            end
           end
         end
         if best then S.orderAttack({ u }, best) end
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 技能（第六十七包）
+
+  local function abilityStep(n, st, units)
+    for _, u in ipairs(units) do
+      local k = u.def.ability
+      if k and S.abilReady(u) then
+        local hurtNow = (S.t - (u.hitT or -99)) < 1.5
+        local frac = u.hp / (u.mhp or u.def.hp)
+        if k == "smoke" and hurtNow and frac < 0.6 then
+          S.useAbility(u)
+        elseif k == "flares" and hurtNow and frac < 0.85 then
+          S.useAbility(u)
+        elseif k == "sprint" and hurtNow and u.order and u.order.k == "move" then
+          S.useAbility(u)
+        elseif k == "rapid" and u.target and not u.target.dead and (S.t - (u.fireT or -99)) < 1 then
+          S.useAbility(u)
+        elseif k == "drone" then
+          -- 往对面老家那边放一架
+          for _, o in pairs(S.nations) do
+            if S.enemy(n.id, o.id) and not o.defeated then
+              S.useAbility(u, o.sx, o.sz)
+              break
+            end
+          end
+        elseif k == "c4" and not u.order then
+          -- 特种兵：附近看得见的敌方建筑（防御塔优先），去炸
+          local best, bd = nil, 140 * 140
+          for _, b in ipairs(S.blist) do
+            if S.enemy(n.id, b.owner) and not b.def.wall and S.visibleTo(n.team, b.x, b.z) then
+              local d = ((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2) * (b.def.weapons and 0.6 or 1)
+              if d < bd then bd, best = d, b end
+            end
+          end
+          if best then S.useAbility(u, nil, nil, best) end
+        elseif k == "mine" and not u.order then
+          -- 工程兵没油井可占：去坡道底下（集结点前面）埋雷，最多埋 8 颗
+          local mine = 0
+          for _, m in ipairs(S.mines) do if m.owner == n.id then mine += 1 end end
+          local dir = S.map.starts[n.start].dirs[1]
+          local mx, mz = n.sx + dir[1] * 170, n.sz + dir[2] * 170
+          if mine < 8 and S.t > 150 then
+            local free = true
+            for _, b in ipairs(S.blist) do
+              if b.def.oil and b.owner ~= n.id and (b.owner == 0 or S.enemy(n.id, b.owner)) then free = false break end
+            end
+            if free then
+              if (u.x - mx) ^ 2 + (u.z - mz) ^ 2 < 30 * 30 then
+                S.useAbility(u)
+                S.orderMove({ u }, mx + (rng:NextNumber() - 0.5) * 50, mz + (rng:NextNumber() - 0.5) * 50, false)
+              else
+                S.orderMove({ u }, mx + (rng:NextNumber() - 0.5) * 40, mz + (rng:NextNumber() - 0.5) * 40, false)
+              end
+            end
+          end
+        end
       end
     end
   end
@@ -69767,12 +69984,52 @@ function AI.init(S)
 
   local function supportStep(n, st)
     if S.supportReady(n, "satellite") then S.useSupport(n.id, "satellite", n.sx, n.sz) end
-    local which = S.supportReady(n, "missile") and "missile" or (S.supportReady(n, "barrage") and "barrage" or nil)
+    -- 第六十七包：无人机侦察对面老家；电子干扰砸在自己部队前面的防御塔上；机降去对面的精炼厂、油井
+    local enemyN = nil
+    for _, o in pairs(S.nations) do
+      if S.enemy(n.id, o.id) and not o.defeated then enemyN = o break end
+    end
+    if enemyN and S.supportReady(n, "drone") then
+      S.useSupport(n.id, "drone", enemyN.sx * 0.85 + n.sx * 0.15, enemyN.sz * 0.85 + n.sz * 0.15)
+    end
+    if S.supportReady(n, "jam") then
+      local best, bs = nil, 0
+      for _, g in ipairs(st.groups) do
+        local gx, gz = centroid(g.units)
+        if gx and g.state == "attack" then
+          S.bldsNear(gx, gz, 160, function(b)
+            if S.enemy(n.id, b.owner) and b.def.weapons and S.visibleTo(n.team, b.x, b.z) then
+              local sc = 0
+              S.bldsNear(b.x, b.z, 50, function(o) if S.enemy(n.id, o.owner) and o.def.weapons then sc += 1 end return false end)
+              if sc > bs then bs, best = sc, { b.x, b.z } end
+            end
+            return false
+          end)
+        end
+      end
+      if best and bs >= 2 then S.useSupport(n.id, "jam", best[1], best[2]) end
+    end
+    if S.supportReady(n, "paradrop") then
+      local best, bd = nil, 1e18
+      for _, b in ipairs(S.blist) do
+        if S.enemy(n.id, b.owner) and (b.key == "refinery" or b.def.oil) and S.explored[n.team] and S.explored[n.team][S.map.idx(D.toCell(b.x, b.z))] then
+          local d = (b.x - n.sx) ^ 2 + (b.z - n.sz) ^ 2
+          if d < bd then bd, best = d, b end
+        end
+      end
+      if best then
+        -- 落在目标靠自己这边 30 格
+        local dx, dz = n.sx - best.x, n.sz - best.z
+        local L = math.max(1, sqrt(dx * dx + dz * dz))
+        S.useSupport(n.id, "paradrop", best.x + dx / L * 30, best.z + dz / L * 30)
+      end
+    end
+    local which = S.supportReady(n, "missile") and "missile" or (S.supportReady(n, "bomber") and "bomber") or (S.supportReady(n, "barrage") and "barrage" or nil)
     if not which then return end
     local best, bs = nil, 0
     local team = n.team
     for _, u in ipairs(S.ulist) do
-      if S.enemy(n.id, u.owner) and not u.def.air and S.visibleTo(team, u.x, u.z) then
+      if S.enemy(n.id, u.owner) and not u.def.air and S.seeUnit(team, u) then
         local sc = 0
         S.unitsNear(u.x, u.z, 30, function(v)
           if S.enemy(n.id, v.owner) and not v.def.air then sc += v.def.cost / 300 end
@@ -69788,7 +70045,7 @@ function AI.init(S)
         if sc > bs then bs, best = sc, { b.x, b.z } end
       end
     end
-    if best and bs >= ((which == "missile") and 8 or 5) then S.useSupport(n.id, which, best[1], best[2]) end
+    if best and bs >= ((which == "missile") and 8 or ((which == "bomber") and 6 or 5)) then S.useSupport(n.id, which, best[1], best[2]) end
   end
 
   ---------------------------------------------------------------- 每一步
@@ -69806,6 +70063,7 @@ function AI.init(S)
           buildStep(n, st)
           trainStep(n, st, units)
           armyStep(n, st, units)
+          abilityStep(n, st, units)
           researchStep(n, st)
           supportStep(n, st)
           -- 修被打坏的建筑（钱多的时候）
@@ -70348,14 +70606,15 @@ function Combat.init(S)
 
   -- 这件武器能不能打这个目标
   local function canHit(w, t)
-    if t.dead then return false end
+    if t.dead or t.inside then return false end
     if t.def.w then
       return w.ground == true and not w.infOnly and D.mult(w.wh, "bldg") > 0 and not t.def.civ and t.owner ~= 0
     end
     local a = t.def.air
     if a and (t.alt or 0) >= 1 then
       if not w.air then return false end
-      if w.air == "heli" and a ~= "heli" then return false end
+      -- 只打直升机的（机枪、机关炮）：够不着战机、飞得高的无人机、轰炸机
+      if w.air == "heli" and (a ~= "heli" or t.def.high) then return false end
       return true
     end
     if not w.ground then return false end
@@ -70363,6 +70622,56 @@ function Combat.init(S)
     return D.mult(w.wh, armorOf(t)) > 0
   end
   S.canHit = canHit
+
+  ---------------------------------------------------------------- 烟幕、电子干扰（第六十七包）
+
+  -- 在哪一团烟里（返回那团烟）
+  local function smokeAt(x, z)
+    for _, s in ipairs(S.smokes or {}) do
+      if s.untilT > S.t and (s.x - x) ^ 2 + (s.z - z) ^ 2 <= s.r * s.r then return s end
+    end
+    return nil
+  end
+  S.smokeAt = smokeAt
+  -- 直瞄武器（不是曲射的）从烟外面打不着烟里面的
+  local function smokeBlocks(src, w, t)
+    if w.arc or t.def.w or (t.def.air and (t.alt or 0) >= 1) then return false end
+    local s = smokeAt(t.x, t.z)
+    if not s then return false end
+    return smokeAt(src.x, src.z) ~= s
+  end
+  -- 被电子干扰了吗（干扰别人的那一方不算）
+  local function jammed(x, z, nid)
+    for _, j in ipairs(S.jams or {}) do
+      if j.untilT > S.t and S.enemy(j.owner, nid) and (j.x - x) ^ 2 + (j.z - z) ^ 2 <= j.r * j.r then return true end
+    end
+    return false
+  end
+  S.jammed = jammed
+  local function guided(w) return w.proj == "atgm" or w.proj == "sam" or w.proj == "agm" or w.proj == "aam" end
+
+  ---------------------------------------------------------------- 老兵（第六十七包）
+
+  -- 升到 rank 星：血上限、现在的血按比例涨；silent = 不发「晋升」（研究「实战训练」出厂就是一星）
+  function S.setRank(u, rank, silent)
+    rank = math.clamp(rank, 0, 3)
+    if rank <= (u.rank or 0) then return end
+    local old = u.rank or 0
+    u.rank = rank
+    u.xp = math.max(u.xp or 0, D.rankNeed(u.def, rank))
+    local k = (1 + D.RANK.hp * rank) / (1 + D.RANK.hp * old)
+    u.mhp *= k
+    u.hp *= k
+    if not silent then S.ev({ k = "rank", id = u.id, r = rank, n = u.owner, x = u.x, z = u.z }) end
+  end
+  local function giveXp(src, victim)
+    if not src or src.dead or src.def.w or not victim then return end
+    local v = victim.def.w and (victim.def.cost * 0.5) or victim.def.cost
+    src.xp = (src.xp or 0) + max(40, v)
+    local r = src.rank or 0
+    while r < 3 and src.xp >= D.rankNeed(src.def, r + 1) do r += 1 end
+    if r > (src.rank or 0) then S.setRank(src, r) end
+  end
 
   local function posY(o)
     if o.def.w then return o.y + 3 end
@@ -70379,12 +70688,15 @@ function Combat.init(S)
     if u.tandem and w.wh == "atgm" then m *= 1.2 end
     if u.dpicm and (w.key == "mlrs" or w.key == "how" or w.key == "barrage") then m *= 1.2 end
     if u.datalink and src and src.def and src.def.air then m *= 1.2 end
+    if u.guided and w.arc then m *= 1.1 end   -- 研究「精确制导炮弹」
     -- 首都科技树的装备代际：一代伤害低一点、三代高一点（只算单位打的，建筑、支援技能不算）
     if src and src.def and not src.def.w and n.gen and S.slotOfDef then
       local slot = S.slotOfDef(src.def)
       local g = slot and n.gen[slot]
       if g and D.GEN_DMG[g] then m *= D.GEN_DMG[g] end
     end
+    -- 老兵：一星伤害 +10%
+    if src and src.rank and src.rank > 0 and not src.def.w then m *= 1 + D.RANK.dmg * src.rank end
     return m
   end
   local function rangeOf(src, w, t)
@@ -70392,9 +70704,12 @@ function Combat.init(S)
     local n = S.nations[src.owner]
     if n then
       if n.upg.aesa and w.air then r *= 1.2 end
-      if n.upg.dpicm and (w.key == "mlrs" or w.key == "how") then r *= 1.15 end
+      if n.upg.dpicm and (w.key == "mlrs" or w.key == "how" or w.key == "spg") then r *= 1.15 end
+      if n.upg.lrm and (w.proj == "sam" or w.proj == "atgm") then r *= 1.15 end   -- 研究「增程导弹」
       if w.key == "mlrs" and n.perks and n.perks.mlrs then r *= 1 + n.perks.mlrs end   -- 首都科技「远程火箭」
     end
+    -- 碉堡里的步兵：射程 +20%
+    if src.inside then r *= D.GARRISON_K end
     -- 站在高处打低处：射程 +20%
     if not (src.def.air) and S.map.isHigh(src.x, src.z) and not (t.def.air) and not S.map.isHigh(t.x, t.z) then
       r *= (1 + D.HIGH_BONUS)
@@ -70405,13 +70720,22 @@ function Combat.init(S)
 
   ---------------------------------------------------------------- 伤害
 
-  local function hurt(t, amount, wh, byNid)
+  -- src：打的那个单位（老兵经验算给它）；sup：压制几秒（机枪打中步兵）
+  local function hurt(t, amount, wh, byNid, src, sup)
     if t.dead then return end
     local m = D.mult(wh, armorOf(t))
     local dmg = amount * m
     if dmg <= 0 then return end
+    local tn = S.nations[t.owner]
+    if tn and not t.def.w then
+      local veh = (t.def.armor == "light" or t.def.armor == "heavy") and not t.def.air
+      if tn.upg.era and veh and wh == "atgm" then dmg *= 0.75 end   -- 研究「反应装甲」
+      if tn.upg.ecm and t.def.air and wh == "aa" then dmg *= 0.75 end   -- 研究「电子对抗」
+    end
+    if sup and t.def.armor == "inf" and not t.def.w then t.supUntil = S.t + sup end
     t.hp -= dmg
     t.hitT, t.hitBy = S.t, byNid
+    if t.hp <= 0 and src then giveXp(src, t) end
     if t.def.w then
       t.dirty = true
       if t.owner ~= 0 then S.alert(t.owner, "baseHit", t.x, t.z) end
@@ -70434,18 +70758,18 @@ function Combat.init(S)
   S.hurt = hurt
 
   -- 溅射：半径里的敌人（中心满伤、边上 30%），天上的不伤
-  local function splash(x, z, r, dmg, wh, byNid, skip)
+  local function splash(x, z, r, dmg, wh, byNid, skip, src)
     S.unitsNear(x, z, r, function(u, d2)
       if u ~= skip and not u.dead and S.enemy(byNid, u.owner) and not (u.def.air and (u.alt or 0) >= 1) then
         local f = 1 - 0.7 * sqrt(d2) / r
-        hurt(u, dmg * f, wh, byNid)
+        hurt(u, dmg * f, wh, byNid, src)
       end
       return false
     end)
     S.bldsNear(x, z, r, function(b, d2)
       if b ~= skip and not b.dead and S.enemy(byNid, b.owner) then
         local f = 1 - 0.7 * sqrt(d2) / r
-        hurt(b, dmg * f, wh, byNid)
+        hurt(b, dmg * f, wh, byNid, src)
       end
       return false
     end)
@@ -70483,17 +70807,19 @@ function Combat.init(S)
       if t.moving then p *= 0.85 else p = min(1, p + 0.1) end
       hit = rng:NextNumber() < p
     end
-    -- 火箭炮（散开）：瞄的点随机偏一点
-    if w.scatter and w.arc and not ax then
+    -- 火箭炮、火炮（散开）：瞄的点随机偏一点（研究「精确制导炮弹」偏一半）；对地面开炮也一样散
+    if w.scatter and w.arc then
+      local n = S.nations[src.owner]
+      local k = (n and n.upg.guided) and 0.5 or 1
       local a = rng:NextNumber() * 2 * pi
-      local r = rng:NextNumber() * w.scatter * 0.6
+      local r = rng:NextNumber() * w.scatter * 0.6 * k
       tx += cos(a) * r
       tz += sin(a) * r
       ty = S.map.surfaceY(tx, tz)
     end
     seedN = (seedN % 9000) + 1
     local s = { w = w, wk = w.key, by = src.owner, src = src, t = t, at = S.t + flight, x = tx, z = tz, y = ty, hit = hit, seed = seedN,
-      homing = (w.proj == "atgm" or w.proj == "sam" or w.proj == "agm" or w.proj == "aam"), mul = S.dmgMul(src.owner, w, src) }
+      homing = guided(w), mul = S.dmgMul(src.owner, w, src), t0 = S.t, sx = sx, sz = sz }
     shots[#shots + 1] = s
     S.ev({ k = "f", w = D.W_IDX[w.key], s = isB and -src.id or src.id, t = t and (t.def.w and -t.id or t.id) or 0,
       x = tx, y = ty, z = tz, f = flight, h = hit, sd = seedN, n = src.owner, sx = sx, sz = sz })
@@ -70501,17 +70827,18 @@ function Combat.init(S)
   end
   S.fire = fire
 
-  -- 远处飞来的（支援技能）：从 (sx, sz) 打到 (tx, tz)
-  function S.fireFrom(nid, w, sx, sz, tx, tz, delay)
+  -- 远处飞来的（支援技能）：从 (sx, sz) 打到 (tx, tz)；absY：从多高丢下来（轰炸机的炸弹，世界坐标）
+  function S.fireFrom(nid, w, sx, sz, tx, tz, delay, absY)
     local ty = S.map.surfaceY(tx, tz)
-    local sy = 60
+    local sy = absY or 60
     local d = sqrt((tx - sx) ^ 2 + (tz - sz) ^ 2 + (ty - sy) ^ 2)
     local flight = d / w.spd * 1.25
     seedN = (seedN % 9000) + 1
     local s = { w = w, wk = w.key, by = nid, src = nil, at = S.t + (delay or 0) + flight, x = tx, z = tz, y = ty, hit = false, seed = seedN, fireAt = S.t + (delay or 0),
-      mul = S.dmgMul(nid, w, nil) }
+      mul = S.dmgMul(nid, w, nil), t0 = S.t + (delay or 0), sx = sx, sz = sz }
     shots[#shots + 1] = s
-    S.ev({ k = "f", w = D.W_IDX[w.key], s = 0, t = 0, x = tx, y = ty, z = tz, f = flight, h = false, sd = seedN, n = nid, sx = sx, sz = sz, sy = sy, dl = delay or 0 })
+    S.ev({ k = "f", w = D.W_IDX[w.key], s = 0, t = 0, x = tx, y = ty, z = tz, f = flight, h = false, sd = seedN, n = nid, sx = sx, sz = sz, sy = sy, dl = delay or 0,
+      ay = absY and 1 or nil })
     return s
   end
 
@@ -70521,15 +70848,34 @@ function Combat.init(S)
     local x, z = s.x, s.z
     if s.homing and t and not t.dead then x, z = t.x, t.z end
     local dmg = w.dmg * (s.mul or 1)
-    if s.hit and t and not t.dead and canHit(w, t) then
-      hurt(t, dmg, w.wh, s.by)
-      if w.splash then splash(x, z, w.splash, dmg * 0.5, w.wh, s.by, t) end
+    local src = s.src
+    if src and (src.dead or src.def.w) then src = nil end
+    local hitT = s.hit and t and not t.dead and canHit(w, t)
+    -- 诱饵弹：导弹打不着（砸在旁边）
+    if hitT and s.homing and (t.flareUntil or 0) > S.t then
+      hitT = false
+      S.ev({ k = "decoy", id = t.id, x = t.x, z = t.z })
+    end
+    -- 研究「主动防护」：车每 8 秒有七成拦下一发反坦克弹（火箭筒、反坦克导弹）
+    if hitT and w.wh == "atgm" and not t.def.w and not t.def.air then
+      local tn = S.nations[t.owner]
+      if tn and tn.upg.aps and S.t >= (t.apsT or 0) then
+        t.apsT = S.t + 8
+        if rng:NextNumber() < 0.7 then
+          S.ev({ k = "aps", id = t.id, x = t.x, z = t.z })
+          return
+        end
+      end
+    end
+    if hitT then
+      hurt(t, dmg, w.wh, s.by, src, w.sup)
+      if w.splash then splash(x, z, w.splash, dmg * 0.5, w.wh, s.by, t, src) end
     elseif w.cluster then
       for _, p in ipairs(S.bomblets(w, x, z, s.seed)) do
-        splash(p[1], p[2], w.splash * 0.55, dmg, w.wh, s.by, nil)
+        splash(p[1], p[2], w.splash * 0.55, dmg, w.wh, s.by, nil, src)
       end
     elseif w.splash then
-      splash(x, z, w.splash, dmg, w.wh, s.by, nil)
+      splash(x, z, w.splash, dmg, w.wh, s.by, nil, src)
     elseif s.homing and t and t.dead then
       -- 目标先没了：导弹砸在原地
     end
@@ -70540,6 +70886,7 @@ function Combat.init(S)
   -- 一个单位（或防御建筑）这件武器打 t 好不好：越小越好（−1 = 不行）
   local function score(src, w, t, d, cur)
     if not canHit(w, t) then return -1 end
+    if smokeBlocks(src, w, t) then return -1 end   -- 烟幕：外面的直瞄武器打不着
     local m = D.mult(w.wh, armorOf(t))
     local sc = d / max(0.15, m)
     if t == cur then sc *= 0.6 end
@@ -70565,7 +70912,13 @@ function Combat.init(S)
     local ws = src.def.weapons or {}
     local function consider(t, d)
       if not S.enemy(src.owner, t.owner) or t.dead then return end
-      if team and not S.visibleTo(team, t.x, t.z) then return end
+      if team then
+        if t.def.w then
+          if not S.visibleTo(team, t.x, t.z) then return end
+        elseif not S.seeUnit(team, t) then
+          return   -- 看不见（包括隐蔽着没被侦察到的）
+        end
+      end
       for _, wk in ipairs(ws) do
         local w = D.W[wk]
         local sc = score(src, w, t, d, cur)
@@ -70585,16 +70938,19 @@ function Combat.init(S)
 
   ---------------------------------------------------------------- 瞄准、打
 
-  -- 炮塔 / 车头转向目标；对准了返回 true
-  local function aim(src, isB, t, dt)
-    local want = S.yawTo(t.x - src.x, t.z - src.z)
+  -- 炮塔 / 车头转向目标（或者地面上一点 px, pz）；对准了返回 true
+  local function aim(src, isB, t, dt, px, pz)
+    local tx, tz = px or t.x, pz or t.z
+    local want = S.yawTo(tx - src.x, tz - src.z)
     local def = src.def
+    if src.inside then return true end   -- 碉堡里：从射击孔打
     if def.turret then
       local diff
       src.tyaw, diff = S.turnTo(src.tyaw or src.yaw or 0, want, rad(def.tturn or 120), dt)
       return abs(diff) < 0.14
     end
     if isB then return true end
+    if def.air == "uav" then return true end   -- 无人机：边绕边打
     if def.air == "heli" then
       return abs(S.wrap(want - src.yaw)) < 0.35
     end
@@ -70611,14 +70967,54 @@ function Combat.init(S)
     local ws = def.weapons
     if not ws or #ws == 0 then return end
     local n = S.nations[src.owner]
-    -- 建着的建筑不打；没电的防御塔打得慢
+    -- 建着的建筑不打；没电的防御塔打得慢；被电子干扰的防御塔不打
     local slow = 1
     if isB then
       if src.rise > 0 then return end
       if def.needPower and n and n.powUse > n.powProd then slow = 2 end
+      if jammed(src.x, src.z, src.owner) then return end
     end
+    -- 急速射：射速翻倍；被压制的步兵：打得慢
+    if (src.rapidUntil or 0) > S.t then slow *= 0.5 end
+    local cdK = 1
+    if not isB and def.armor == "inf" and (src.supUntil or 0) > S.t then cdK = 0.6 end
+    local jamU = (not isB) and jammed(src.x, src.z, src.owner)
     -- 选目标
     local o = src.order
+    -- 对地面开炮（迫击炮、自行火炮、火箭炮）：只用曲射的武器打那一点
+    if not isB and o and o.k == "fireAt" then
+      src.target = nil
+      local aimed = aim(src, isB, nil, dt, o.x, o.z)
+      local d = sqrt((o.x - src.x) ^ 2 + (o.z - src.z) ^ 2)
+      for i, wk in ipairs(ws) do
+        local w = D.W[wk]
+        src.cd[i] = (src.cd[i] or 0) - dt * cdK
+        if w.arc and w.ground and src.cd[i] <= 0 then
+          local rg = rangeOf(src, w, { x = o.x, z = o.z, def = {} })
+          if d <= rg and d >= (w.minR or 0) and aimed and not src.moving then
+            local salvo = w.salvo or 1
+            src.lastAimX, src.lastAimZ = o.x, o.z
+            if salvo > 1 then
+              src.salvo[i] = salvo
+              src.salvoAt = src.salvoAt or {}
+              src.salvoAt[i] = S.t
+              src.salvoT = src.salvoT or {}
+              src.salvoT[i] = nil
+            else
+              fire(src, isB, i, w, nil, o.x, o.z)
+            end
+            src.cd[i] = w.rof * slow * (0.92 + rng:NextNumber() * 0.16)
+            src.fireT = S.t
+          end
+        end
+        if (src.salvo[i] or 0) > 0 and src.salvoAt[i] <= S.t then
+          fire(src, isB, i, w, nil, src.lastAimX or o.x, src.lastAimZ or o.z)
+          src.salvo[i] -= 1
+          src.salvoAt[i] = S.t + (w.sgap or 0.15)
+        end
+      end
+      return
+    end
     local forced = (not isB) and o and (o.k == "attack" or o.k == "sortie") and o.t and not o.t.dead and o.t or nil
     if forced then
       src.target = forced
@@ -70627,16 +71023,18 @@ function Combat.init(S)
       local r = max(def.rangeG or 0, def.rangeA or 0)
       if not isB then
         if S.map.isHigh(src.x, src.z) then r *= (1 + D.HIGH_BONUS) end
+        if src.inside then r *= D.GARRISON_K end
         -- 闲着、攻击移动：看得见的都算（够不着的会追 / 站住打）
         local idle = (o == nil) or (o.k == "move" and o.am) or o.k == "guard"
         if idle and not def.air and def.armor ~= "inf" or (idle and def.armor == "inf") then r = max(r, def.sight) end
+        if src.inside then r = min(r, max(def.rangeG or 0, def.rangeA or 0) * D.GARRISON_K) end   -- 碉堡里的不追
         if def.air == "jet" then r = 0 end   -- 战机只打命令的目标
       end
       if r > 0 then
         local t = acquire(src, isB, r)
         src.target = t
         -- 闲着的地面单位：够不着就追一小段（Unit.lua）
-        if not isB and t and o == nil and not def.air and not def.harvester and not def.engineer then
+        if not isB and not src.inside and t and o == nil and not def.air and not def.harvester and not def.engineer then
           local rng0 = t.def.air and def.rangeA or def.rangeG
           if rng0 > 0 and S.distTo(src.x, src.z, t) > rng0 then src.chase = t else src.chase = nil end
         end
@@ -70645,7 +71043,7 @@ function Combat.init(S)
       end
     end
     local t = src.target
-    if t and (t.dead or not S.enemy(src.owner, t.owner)) then src.target = nil t = nil end
+    if t and (t.dead or t.inside or not S.enemy(src.owner, t.owner)) then src.target = nil t = nil end
     -- 沿着走（只动车头、炮塔不打的时候回正）
     if not t then
       if def.turret and not isB then src.tyaw = S.turnTo(src.tyaw or src.yaw, src.yaw, rad(def.tturn or 90) * 0.5, dt) end
@@ -70660,8 +71058,9 @@ function Combat.init(S)
     local d = S.distTo(src.x, src.z, t)
     for i, wk in ipairs(ws) do
       local w = D.W[wk]
-      src.cd[i] = (src.cd[i] or 0) - dt
-      if src.cd[i] <= 0 and canHit(w, t) then
+      src.cd[i] = (src.cd[i] or 0) - dt * cdK
+      local blocked = (jamU and guided(w)) or smokeBlocks(src, w, t)
+      if src.cd[i] <= 0 and canHit(w, t) and not blocked then
         local rg = rangeOf(src, w, t)
         local inRange = d <= rg and d >= (w.minR or 0)
         local ammoOK = true
@@ -70707,10 +71106,20 @@ function Combat.init(S)
 
   function S.combatStep(dt)
     for _, u in ipairs(S.ulist) do
-      if not u.dead then weaponsStep(u, false, dt) end
+      if not u.dead and not u.inside then weaponsStep(u, false, dt) end
     end
     for _, b in ipairs(S.blist) do
       if not b.dead and b.def.weapons and b.owner ~= 0 then weaponsStep(b, true, dt) end
+      -- 碉堡里的步兵：站在碉堡的位置上开火（射程 +20%）
+      if not b.dead and b.cargo and b.def.garrison and #b.cargo > 0 and b.rise <= 0 then
+        for _, p in ipairs(b.cargo) do
+          if not p.dead then
+            p.x, p.z = b.x, b.z
+            p.moving = false
+            weaponsStep(p, false, dt)
+          end
+        end
+      end
     end
     -- 飞到的弹
     local i = 1
@@ -70722,6 +71131,110 @@ function Combat.init(S)
         impact(s)
       else
         i += 1
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 拦截、地雷、烟幕、炸药、到时间的效果（第六十七包）
+
+  -- 拦得下的：曲射的（炮弹、迫击炮、火箭弹、战术导弹）、对地导弹、炸弹
+  local function interceptable(s)
+    local w = s.w
+    return w.arc or w.proj == "agm" or w.proj == "bomb" or w.big
+  end
+  local function interceptStep(src, isB)
+    local ic = src.def.intercept
+    if S.t < (src.icT or 0) then return end
+    if isB then
+      if src.rise > 0 then return end
+      local n = S.nations[src.owner]
+      if src.def.needPower and n and n.powUse > n.powProd then return end
+    end
+    if jammed(src.x, src.z, src.owner) then return end
+    local best, bt = nil, 1e9
+    local r2 = ic.r * ic.r
+    for _, s in ipairs(shots) do
+      if interceptable(s) and S.enemy(src.owner, s.by) and S.t >= (s.fireAt or 0) and s.at - S.t >= 0.35 then
+        if (s.x - src.x) ^ 2 + (s.z - src.z) ^ 2 <= r2 and s.at < bt then bt, best = s.at, s end
+      end
+    end
+    if not best then return end
+    src.icT = S.t + ic.gap
+    src.fireT = S.t
+    src.tyaw = S.yawTo(best.x - src.x, best.z - src.z)
+    -- 拦的那一刻弹在哪（开火点 → 落点按时间插一下，曲射的再往上抬一点）
+    local f = math.clamp((S.t - (best.t0 or S.t)) / max(0.05, best.at - (best.t0 or S.t)), 0, 1)
+    local px = (best.sx or best.x) + (best.x - (best.sx or best.x)) * f
+    local pz = (best.sz or best.z) + (best.z - (best.sz or best.z)) * f
+    local py = S.map.surfaceY(px, pz) + (best.w.arc and (4 * 22 * f * (1 - f) + 6) or 10)
+    local p = best.w.big and ic.pBig or ic.p
+    local ok = rng:NextNumber() < p
+    if ok then
+      for k, s in ipairs(shots) do
+        if s == best then
+          shots[k] = shots[#shots]
+          shots[#shots] = nil
+          break
+        end
+      end
+    end
+    S.ev({ k = "icpt", sd = best.seed, ok = ok, s = isB and -src.id or src.id, x = px, y = py, z = pz, n = src.owner })
+  end
+
+  local mineAcc = 0
+  function S.miscStep(dt)
+    -- 拦截（近防炮车、近防炮塔）
+    for _, u in ipairs(S.ulist) do
+      if not u.dead and u.def.intercept then interceptStep(u, false) end
+    end
+    for _, b in ipairs(S.blist) do
+      if not b.dead and b.def.intercept and b.owner ~= 0 then interceptStep(b, true) end
+    end
+    -- 地雷：敌人的车压上去就炸（步兵、天上的不炸）
+    mineAcc += dt
+    if mineAcc >= 0.2 then
+      mineAcc = 0
+      local k = 1
+      while k <= #S.mines do
+        local m = S.mines[k]
+        local hitU = nil
+        S.unitsNear(m.x, m.z, D.MINE.r, function(u)
+          if not u.dead and not u.def.air and u.def.armor ~= "inf" and S.enemy(m.owner, u.owner) then hitU = u return true end
+          return false
+        end)
+        if hitU then
+          table.remove(S.mines, k)
+          local src = nil
+          hurt(hitU, D.MINE.dmg, D.MINE.wh, m.owner, src)
+          splash(m.x, m.z, D.MINE.splash, D.MINE.dmg * 0.4, D.MINE.wh, m.owner, hitU)
+          S.ev({ k = "mineBoom", id = m.id, x = m.x, z = m.z, team = m.team })
+          if not hitU.dead and hitU.owner ~= 0 then S.alert(hitU.owner, "mineHit", m.x, m.z) end
+        else
+          k += 1
+        end
+      end
+    end
+    -- 炸药到时间：炸
+    local i = 1
+    while i <= #S.charges do
+      local c = S.charges[i]
+      if S.t >= c.at then
+        table.remove(S.charges, i)
+        local A = D.ABIL.c4
+        if c.b and not c.b.dead then
+          local src = (c.src and not c.src.dead) and c.src or nil
+          hurt(c.b, A.dmg, "c4", c.owner, src)
+        end
+        S.ev({ k = "c4boom", x = c.x, z = c.z, n = c.owner })
+      else
+        i += 1
+      end
+    end
+    -- 到时间的：烟幕、无人机侦察、电子干扰
+    for _, list in ipairs({ S.smokes, S.reveals, S.jams }) do
+      local j = 1
+      while j <= #list do
+        if list[j].untilT <= S.t then table.remove(list, j) else j += 1 end
       end
     end
   end
@@ -70769,7 +71282,7 @@ function Econ.init(S)
     n.popCap = min(D.POP_MAX, cap)
     local pu = 0
     for _, u in pairs(S.units) do
-      if u.owner == n.id then pu += u.def.pop end
+      if u.owner == n.id and not u.temp then pu += u.def.pop end   -- 支援技能叫来的飞机不占人口
     end
     n.popUse = pu
     n.popDirty, n.powDirty = false, false
@@ -70880,7 +71393,7 @@ function Econ.init(S)
     local x0, z0 = -D.HALF + b.i0 * CELL, -D.HALF + b.j0 * CELL
     local x1, z1 = x0 + def.w * CELL, z0 + def.d * CELL
     for _, u in pairs(S.units) do
-      if not u.def.air and u.x > x0 - 1 and u.x < x1 + 1 and u.z > z0 - 1 and u.z < z1 + 1 then
+      if not u.def.air and not u.inside and u.x > x0 - 1 and u.x < x1 + 1 and u.z > z0 - 1 and u.z < z1 + 1 then
         local i, j = D.toCell(u.x, u.z)
         local ni, nj = S.nearestFree(i, j, nil, 8)
         if ni then u.x, u.z = D.cellCenter(ni, nj) end
@@ -71112,6 +71625,81 @@ function Econ.init(S)
       S.ev({ k = "support", n = nid, w = which, x = x, z = z })
       return true
     end
+    -- 无人机侦察（雷达站）：一片地方看得见（隐蔽的也看得见）
+    if which == "drone" then
+      S.reveals[#S.reveals + 1] = { team = n.team, x = x, z = z, r = sp.r, untilT = S.t + sp.dur, detect = true }
+      S.ev({ k = "reveal", x = x, z = z, r = sp.r, d = sp.dur, n = nid, team = n.team, big = 1 })
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      return true
+    end
+    -- 电子干扰（电子战中心）：一片地方敌人的防御塔不打、导弹打不出去、近防炮不拦
+    if which == "jam" then
+      S.jams[#S.jams + 1] = { owner = nid, x = x, z = z, r = sp.r, untilT = S.t + sp.dur }
+      S.ev({ k = "jam", x = x, z = z, r = sp.r, d = sp.dur, n = nid })
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      for oid in pairs(S.nations) do
+        if S.enemy(nid, oid) then
+          local hit = false
+          S.bldsNear(x, z, sp.r, function(b) if b.owner == oid then hit = true return true end return false end)
+          if hit then S.alert(oid, "jammed", x, z) end
+        end
+      end
+      return true
+    end
+    -- 机降突击（直升机坪）：运输直升机从坪上起飞，载 6 名步兵飞过去落地放人，再飞回去（收走）
+    if which == "paradrop" then
+      local pad = nil
+      for _, b in ipairs(S.blist) do
+        if b.owner == nid and b.key == sp.from and not b.dead and b.rise <= 0 then pad = b break end
+      end
+      if not pad then n.support[which] = S.t return false end
+      local h = S.spawnUnit(nid, "theli", pad.x, pad.z, 0)
+      if not h then return false end
+      h.temp = { kind = "drop", hx = pad.x, hz = pad.z }
+      h.alt = 2
+      for _, key in ipairs(sp.squad) do
+        local p = S.spawnUnit(nid, key, pad.x, pad.z, 0)
+        if p then
+          p.inside = h
+          h.cargo[#h.cargo + 1] = p
+        end
+      end
+      local lx, lz = x, z
+      do
+        local i, j = D.toCell(x, z)
+        local ni, nj = S.nearestFree(i, j, nil, 8)
+        if ni then lx, lz = D.cellCenter(ni, nj) end
+      end
+      S.setOrder(h, { k = "drop", x = lx, z = lz })
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      return true
+    end
+    -- 地毯轰炸（机场）：轰炸机从自己老家那边的地图边飞进来，沿航线（老家 → 目标）丢一串炸弹，飞出对面的地图边
+    if which == "bomber" then
+      local bx, bz = n.sx, n.sz
+      local dx, dz = x - bx, z - bz
+      local L = sqrt(dx * dx + dz * dz)
+      if L < 1 then dx, dz, L = 0, 1, 1 end
+      dx, dz = dx / L, dz / L
+      -- 起点：从目标往回退到地图边
+      local lim = D.HALF - 14
+      local back = 0
+      while back < 3000 do
+        local px, pz = x - dx * (back + 20), z - dz * (back + 20)
+        if math.abs(px) > lim or math.abs(pz) > lim then break end
+        back += 20
+      end
+      local sx, sz = x - dx * back, z - dz * back
+      local u = S.spawnUnit(nid, "bomber", sx, sz, 0)
+      if not u then return false end
+      u.temp = { kind = "bomber", tx = x, tz = z, dx = dx, dz = dz, n = sp.bombs, gap = sp.gap, di = 1 }
+      u.yaw = S.yawTo(dx, dz)
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      for oid in pairs(S.nations) do
+        if S.enemy(nid, oid) then S.alert(oid, "bomberWarn", x, z) end
+      end
+      return true
+    end
     local w = D.W[sp.weapon]
     -- 战术导弹：从发射井竖着打上去、落在点的那里
     if which == "missile" then
@@ -71264,6 +71852,28 @@ function Econ.init(S)
           end)
         end
       end
+      -- 第六十七包：医护兵（附近步兵回血，不叠加）、三星老兵自己回血、研究「战地救护」的步兵不挨打时回血
+      local healed = {}
+      for _, m in ipairs(S.ulist) do
+        local md = m.def.medic
+        if md and not m.dead and not m.inside then
+          S.unitsNear(m.x, m.z, md.r, function(u)
+            if u.owner == m.owner and not u.dead and u.def.armor == "inf" and not healed[u.id] and u.hp < (u.mhp or u.def.hp) then
+              healed[u.id] = true
+              u.hp = min(u.mhp or u.def.hp, u.hp + md.hp * st)
+            end
+            return false
+          end)
+        end
+      end
+      for _, u in ipairs(S.ulist) do
+        if not u.dead and u.hp < (u.mhp or u.def.hp) and S.t - (u.hitT or -99) > 5 then
+          local mh = u.mhp or u.def.hp
+          if (u.rank or 0) >= 3 then u.hp = min(mh, u.hp + mh * D.RANK.regen * st) end
+          local n = S.nations[u.owner]
+          if n and n.upg.fieldmed and u.def.armor == "inf" then u.hp = min(mh, u.hp + 1.5 * st) end
+        end
+      end
     end
     -- 矿长回来（两秒一次）
     regrowAcc += dt
@@ -71298,7 +71908,9 @@ return Econ
 --       建筑（Bld，有变化才发）、自己国家的资金电力人口队列（Me，每 0.25 秒）、开火命中死亡提示（Fx）、矿（Ore）
 local Net = {}
 
-local REC = "<I2BBhhBBBBB"   -- id、类型、国家、x×8、z×8、离地高×2、车头、炮塔、血、状态位
+-- id、类型、国家、x×8、z×8、离地高×2、车头、炮塔、血、状态位、第二组状态位（第六十七包：老兵星数 ×1、隐蔽 4、压制 8、支援叫来的 16、诱饵弹 32、
+--   冲刺 / 急速射 64、载着人 128）
+local REC = "<I2BBhhBBBBBB"
 
 function Net.init(S)
   local D = S.D
@@ -71383,19 +71995,26 @@ function Net.init(S)
     -- 这一步所有单位的记录（每个单位打包一次）
     table.clear(recs)
     for _, u in ipairs(S.ulist) do
-      if not u.dead then
+      if not u.dead and not u.inside then
         local fl = 0
         if u.moving then fl += 1 end
         if u.fireT and S.t - u.fireT < 0.3 then fl += 2 end
         if u.harv and u.harv.load > 0 then fl += 4 end
         if u.digging then fl += 8 end
-        if u.jet and u.jet.state == "landed" then fl += 16 end
+        if (u.jet and u.jet.state == "landed") or u.parked then fl += 16 end
+        local st = math.clamp(u.rank or 0, 0, 3)
+        if u.camo then st += 4 end
+        if (u.supUntil or 0) > S.t then st += 8 end
+        if u.temp then st += 16 end
+        if (u.flareUntil or 0) > S.t then st += 32 end
+        if (u.sprintUntil or 0) > S.t or (u.rapidUntil or 0) > S.t then st += 64 end
+        if u.cargo and #u.cargo > 0 then st += 128 end
         local hp = math.clamp(math.ceil(u.hp / (u.mhp or u.def.hp) * 255), 1, 255)
         local yaw = floor(((u.yaw % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local ty = floor((((u.tyaw or u.yaw) % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local alt = math.clamp(floor((u.alt or 0) * 2 + 0.5), 0, 255)
         recs[u.id] = string.pack(REC, u.id, D.U_IDX[u.key], u.owner, math.clamp(floor(u.x * 8 + 0.5), -32000, 32000),
-          math.clamp(floor(u.z * 8 + 0.5), -32000, 32000), alt, yaw, ty, hp, fl)
+          math.clamp(floor(u.z * 8 + 0.5), -32000, 32000), alt, yaw, ty, hp, fl, st)
       end
     end
     -- 建筑的变化（发给所有人）
@@ -71445,7 +72064,7 @@ function Net.init(S)
           local rec = recs[u.id]
           if rec then
             local n = S.nations[u.owner]
-            local see = spectate or (n and n.team == team) or S.visibleTo(team, u.x, u.z)
+            local see = spectate or (n and n.team == team) or S.seeUnit(team, u)   -- 隐蔽着没被侦察到的不发
             if see then
               if p.sent[u.id] ~= rec then
                 p.sent[u.id] = rec
@@ -71483,8 +72102,18 @@ function Net.init(S)
             ok = (e.n == p.nid)
           elseif k == "f" then
             ok = spectate or e.n == p.nid or S.visibleTo(team, e.x, e.z) or (e.sx and S.visibleTo(team, e.sx, e.sz))
-          elseif k == "die" or k == "bdie" or k == "deploy" or k == "repaired" then
-            ok = spectate or S.visibleTo(team, e.x, e.z)
+          elseif k == "die" or k == "bdie" or k == "deploy" or k == "repaired" or k == "gone" or k == "smoke" or k == "c4" or k == "c4boom"
+            or k == "icpt" or k == "aps" or k == "decoy" or k == "flares" or k == "rank" then
+            ok = spectate or S.visibleTo(team, e.x, e.z) or (e.n ~= nil and e.n == p.nid)
+          elseif k == "board" or k == "unload" then
+            -- 上车 / 下车：看得见的、自己这一边的
+            local en = e.n and S.nations[e.n]
+            ok = spectate or (en and en.team == team) or S.visibleTo(team, e.x, e.z)
+          elseif k == "mine" or k == "mineGone" or k == "reveal" then
+            -- 地雷、无人机侦察：只有自己这一边知道
+            ok = spectate or e.team == team
+          elseif k == "mineBoom" then
+            ok = spectate or e.team == team or S.visibleTo(team, e.x, e.z)
           else
             ok = true
           end
@@ -71532,8 +72161,23 @@ function Net.init(S)
     end
     local upg = {}
     for k in pairs(n.upg) do upg[k] = true end
+    -- 第六十七包：自己单位的技能还要等几秒（在冷却的才写）、车 / 直升机 / 碉堡里载着几个人、老兵经验
+    local ab, cg, xp = {}, {}, {}
+    for _, u in pairs(S.units) do
+      if u.owner == n.id and not u.inside then
+        if u.def.ability and (u.abT or 0) > S.t then ab[tostring(u.id)] = math.ceil(u.abT - S.t) end
+        if u.cargo and #u.cargo > 0 then cg[tostring(u.id)] = #u.cargo end
+        if (u.xp or 0) > 0 and (u.rank or 0) < 3 then xp[tostring(u.id)] = floor(u.xp / D.rankNeed(u.def, (u.rank or 0) + 1) * 100) end
+      end
+    end
+    for _, b in ipairs(S.blist) do
+      if b.owner == n.id and b.cargo and #b.cargo > 0 then cg[tostring(-b.id)] = #b.cargo end
+    end
+    local mines = 0
+    for _, m in ipairs(S.mines or {}) do if m.owner == n.id then mines += 1 end end
     return { cr = floor(n.credits), pp = n.powProd, pu = n.powUse, cap = n.popCap, use = n.popUse, q = q, unl = unl, need = need, sp = sp, t = S.t,
-      defeated = n.defeated or nil, st = n.stats, upg = upg, day = n.day, sat = (S.satUntil[n.team] or 0) > S.t or nil }
+      defeated = n.defeated or nil, st = n.stats, upg = upg, day = n.day, sat = (S.satUntil[n.team] or 0) > S.t or nil,
+      ab = ab, cg = cg, xp = xp, mines = mines }
   end
 
   ---------------------------------------------------------------- 收命令
@@ -71545,7 +72189,8 @@ function Net.init(S)
     for i, id in ipairs(ids) do
       if i > 200 then break end
       local u = S.units[tonumber(id) or -1]
-      if u and u.owner == p.nid then out[#out + 1] = u end
+      -- 坐在车里的、支援技能叫来的（轰炸机、机降的直升机）不听命令
+      if u and u.owner == p.nid and not u.inside and not u.temp then out[#out + 1] = u end
     end
     return out
   end
@@ -71641,6 +72286,59 @@ function Net.init(S)
   CMD.support = function(p, which, x, z)
     x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
     if type(which) == "string" and x then S.useSupport(p.nid, which, x, z) end
+  end
+  -- 第六十七包：技能（Q）——自己放的直接放；点地面的给 x, z；点建筑的给 tid（负数 = 建筑）
+  CMD.ability = function(p, ids, x, z, tid)
+    x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
+    local t = entity(tid)
+    for _, u in ipairs(myUnits(p, ids)) do
+      S.useAbility(u, x, z, t)
+    end
+  end
+  -- 上车 / 进驻：tid = 自己的运兵车、运输直升机（正）或碉堡（负）
+  CMD.board = function(p, ids, tid)
+    local t = entity(tid)
+    if not t or t.dead or t.owner ~= p.nid or not t.cargo then return end
+    local room = (t.def.cargo or 0) - #t.cargo
+    local any = false
+    for _, u in ipairs(myUnits(p, ids)) do
+      if room <= 0 then break end
+      if u.def.armor == "inf" and u ~= t then
+        S.setOrder(u, { k = "board", t = t })
+        room -= 1
+        any = true
+      end
+    end
+    -- 直升机：落下来等人上
+    if any and not t.def.w and t.def.air and (t.alt or 0) >= 1 then
+      local lx, lz = S.landSpot(t)
+      S.setOrder(t, { k = "land", x = lx, z = lz })
+    end
+  end
+  -- 卸载（E）：车、碉堡马上下；直升机先落地再下
+  CMD.unload = function(p, ids)
+    for _, u in ipairs(myUnits(p, ids)) do
+      if u.cargo and #u.cargo > 0 then
+        if u.def.air and (u.alt or 0) >= 1 then
+          local lx, lz = S.landSpot(u)
+          S.setOrder(u, { k = "land", x = lx, z = lz, unload = true })
+        else
+          S.unloadAll(u)
+        end
+      end
+    end
+  end
+  CMD.unloadB = function(p, bid)
+    local b = myBld(p, bid)
+    if b and b.cargo then S.unloadAll(b) end
+  end
+  -- 对地面开炮（T）：迫击炮、自行火炮、火箭炮打那一点，直到停
+  CMD.fireAt = function(p, ids, x, z)
+    x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
+    if not x then return end
+    for _, u in ipairs(myUnits(p, ids)) do
+      if S.arcRange(u) > 0 then S.setOrder(u, { k = "fireAt", x = x, z = z }) end
+    end
   end
   CMD.surrender = function(p)
     local n = S.nations[p.nid]
@@ -72030,6 +72728,7 @@ function Sim.init(S)
   S.occ = {}       -- 格 → 建筑 id（动态占格）
   S.events = {}    -- 这一步要发给客户端的（开火、命中、死亡、提示）
   S.nextU, S.nextB = 1, 1
+  S.mines, S.smokes, S.reveals, S.jams, S.charges = {}, {}, {}, {}, {}
 
   ---------------------------------------------------------------- 关系、国家
 
@@ -72070,21 +72769,55 @@ function Sim.init(S)
     local hm = S.hpMul and S.hpMul(S.nations[nid], def) or 1
     u.mhp = def.hp * hm
     u.hp = u.mhp
+    u.rank, u.xp = 0, 0
     if def.air then
       u.alt = def.alt
-      if def.air == "jet" then u.ammo = { 2, 2 } end
+      -- 飞机一次挂几发（[1] 对地、[2] 对空）
+      if def.ammo then u.ammo = { def.ammo.g or 0, def.ammo.a or 0 } end
     end
     if def.harvester then u.harv = { load = 0, state = "find" } end
+    if def.cargo then u.cargo = {} end
     S.units[id] = u
     local n = S.nations[nid]
     if n then
       n.popDirty = true
       n.stats.built += (S.phase == "play" and S.t > 1) and 1 or 0
+      -- 研究「实战训练」：新造的直接是一星老兵
+      if n.upg and n.upg.vet and S.setRank then S.setRank(u, 1, true) end
     end
     return u
   end
 
-  function S.removeUnit(u, killer)
+  -- 载着的人：车在地上（或者碉堡）被打掉，人跳出来（半血）；飞着的直升机被打下来，人跟着没了
+  local function dropCargo(host, killer, isB)
+    local list = host.cargo
+    if not list or #list == 0 then return end
+    host.cargo = {}
+    local inAir = (not isB) and host.def.air and (host.alt or 0) > 3
+    for k, p in ipairs(list) do
+      p.inside = nil
+      if inAir then
+        S.units[p.id] = p
+        p.dead = false
+        S.removeUnit(p, killer)
+      else
+        local a = k / #list * 2 * math.pi
+        local x, z = host.x + math.cos(a) * 4, host.z + math.sin(a) * 4
+        local i, j = D.toCell(x, z)
+        local ni, nj = nil, nil
+        if S.nearestFree then ni, nj = S.nearestFree(i, j, nil, 8) end
+        if ni and nj then x, z = D.cellCenter(ni, nj) end
+        p.x, p.z = x, z
+        p.hp = math.max(1, p.hp * 0.5)
+        p.order, p.path, p.target = nil, nil, nil
+        S.ev({ k = "unload", t = isB and -host.id or host.id, id = p.id, n = p.owner, x = p.x, z = p.z })
+      end
+    end
+  end
+  S.dropCargo = dropCargo
+
+  -- quiet：悄悄收走（上车、支援技能叫来的飞机飞走了）——客户端不画爆炸
+  function S.removeUnit(u, killer, quiet)
     if not S.units[u.id] then return end
     S.units[u.id] = nil
     u.dead = true
@@ -72097,7 +72830,12 @@ function Sim.init(S)
       local kn = S.nations[killer]
       if kn then kn.stats.killed += 1 end
     end
-    S.ev({ k = "die", id = u.id, u = D.U_IDX[u.key], x = u.x, z = u.z, y = u.alt, by = killer or 0 })
+    if u.cargo then dropCargo(u, killer, false) end
+    if quiet then
+      S.ev({ k = "gone", id = u.id, x = u.x, z = u.z })
+    else
+      S.ev({ k = "die", id = u.id, u = D.U_IDX[u.key], x = u.x, z = u.z, y = u.alt, by = killer or 0 })
+    end
     if S.onUnitDied then S.onUnitDied(u, killer) end
   end
 
@@ -72135,6 +72873,7 @@ function Sim.init(S)
       repairing = false, dirty = true,
     }
     for i = 1, #(def.weapons or {}) do b.cd[i], b.salvo[i] = 0, 0 end
+    if def.cargo then b.cargo = {} end
     if def.makes then
       -- 集结点：门口往前三格
       b.rally = { x = x, z = z + def.d * CELL / 2 + 3 * CELL }
@@ -72169,6 +72908,7 @@ function Sim.init(S)
       local kn = S.nations[killer]
       if kn then kn.stats.killedB += 1 end
     end
+    if b.cargo then dropCargo(b, killer, true) end   -- 碉堡里的人跳出来
     S.ev({ k = "bdie", id = b.id, b = D.B_IDX[b.key], x = b.x, z = b.z, y = b.y, by = killer or 0, q = quiet and 1 or 0 })
     if S.onBuildingRemoved then S.onBuildingRemoved(b, killer) end
   end
@@ -72194,6 +72934,15 @@ function Sim.init(S)
       if not S.has(nid, r) then return false, r end
     end
     if D.B[key] and D.B[key].noBuild then return false, nil end
+    if D.U[key] and D.U[key].noBuild then return false, nil end
+    -- 研究的前置研究（界面写「需 复合装甲」）
+    local r = D.R[key]
+    if r and r.pre then
+      local n = S.nations[nid]
+      for _, p in ipairs(r.pre) do
+        if not (n and n.upg[p]) then return false, p end
+      end
+    end
     return true
   end
 
@@ -72215,11 +72964,14 @@ function Sim.init(S)
     local ul = S.ulist
     table.clear(ul)
     for _, u in pairs(S.units) do
-      ul[#ul + 1] = u
-      local k = bkey(u.x, u.z)
-      local b = ubuck[k]
-      if not b then b = {} ubuck[k] = b end
-      b[#b + 1] = u
+      -- 坐在车里 / 碉堡里的不在场上（不动、不挨打、不发给客户端；碉堡里的由 Combat 单独让它们开火）
+      if not u.inside then
+        ul[#ul + 1] = u
+        local k = bkey(u.x, u.z)
+        local b = ubuck[k]
+        if not b then b = {} ubuck[k] = b end
+        b[#b + 1] = u
+      end
     end
     local bl = S.blist
     table.clear(bl)
@@ -72334,7 +73086,12 @@ function Sim.init(S)
         local n = S.nations[b.owner]
         if n and n.team == team and not b.dead and b.def.sight > 0 then mark(b.x, b.z, S.sightOf(b.owner, b.def.sight)) end
       end
+      -- 无人机侦察（支援技能、侦察车的技能）：一片地方看得见
+      for _, r in ipairs(S.reveals or {}) do
+        if r.team == team and r.untilT > S.t then mark(r.x, r.z, r.r) end
+      end
     end
+    S.detectStep()
   end
   function S.visibleTo(team, x, z)
     if S.satUntil and (S.satUntil[team] or 0) > S.t then return true end   -- 侦察卫星：全图看得见
@@ -72343,6 +73100,82 @@ function Sim.init(S)
     local i, j = D.toCell(x, z)
     if i < 0 or j < 0 or i >= N or j >= N then return false end
     return v[j * N + i + 1] == S.visStamp[team]
+  end
+
+  ---------------------------------------------------------------- 隐蔽和侦察（第六十七包）
+
+  -- 现在隐蔽吗：狙击手、特种兵不开火 4 秒；研究「伪装网」的车停 6 秒、不开火 6 秒
+  function S.camoNow(u)
+    if u.inside or u.dead then return false end
+    local def = u.def
+    local quiet = S.t - (u.fireT or -99)
+    if def.camo then return quiet > D.CAMO_T end
+    if not def.air and (def.armor == "light" or def.armor == "heavy") and not def.harvester then
+      local n = S.nations[u.owner]
+      if n and n.upg.camonet and quiet > 6 and S.t - (u.moveT or -99) > 6 then return true end
+    end
+    return false
+  end
+  -- 每半秒：谁在隐蔽、每个盟看得见哪些隐蔽单位（离得近、侦察单位、电子战中心、无人机侦察、卫星）
+  S.detect = {}
+  function S.detectStep()
+    local camoList = {}
+    for _, u in ipairs(S.ulist) do
+      u.camo = S.camoNow(u)
+      if u.camo then camoList[#camoList + 1] = u end
+    end
+    S.detect = {}
+    if #camoList == 0 then return end
+    for _, u in ipairs(camoList) do
+      local un = S.nations[u.owner]
+      for _, n in pairs(S.nations) do
+        local team = n.team
+        if un and team ~= un.team then
+          local dt = S.detect[team]
+          if not dt then dt = {} S.detect[team] = dt end
+          if not dt[u.id] then
+            local seen = (S.satUntil and (S.satUntil[team] or 0) > S.t)
+            if not seen then
+              for _, r in ipairs(S.reveals or {}) do
+                if r.team == team and r.untilT > S.t and r.detect and (r.x - u.x) ^ 2 + (r.z - u.z) ^ 2 <= r.r * r.r then seen = true break end
+              end
+            end
+            if not seen then
+              S.unitsNear(u.x, u.z, 130, function(v, d2)
+                local vn = S.nations[v.owner]
+                if vn and vn.team == team and not v.dead then
+                  local th = vn.upg.thermal and 2 or 1
+                  local r = D.DETECT * th
+                  if v.def.detector then r = math.max(r, v.def.sight * (vn.upg.thermal and 1 or 0.7)) end
+                  if d2 <= r * r then seen = true return true end
+                end
+                return false
+              end)
+            end
+            if not seen then
+              S.bldsNear(u.x, u.z, 100, function(b, d2)
+                local bn = S.nations[b.owner]
+                if bn and bn.team == team and not b.dead and b.rise <= 0 then
+                  local r = (b.def.detect or D.DETECT) * (bn.upg.thermal and 1.25 or 1)
+                  if d2 <= r * r then seen = true return true end
+                end
+                return false
+              end)
+            end
+            if seen then dt[u.id] = true end
+          end
+        end
+      end
+    end
+  end
+  -- 这个单位这个盟看得见吗（视野里、没隐蔽或者被侦察到了）
+  function S.seeUnit(team, u)
+    if not S.visibleTo(team, u.x, u.z) then return false end
+    if u.camo then
+      local dt = S.detect[team]
+      return dt ~= nil and dt[u.id] == true
+    end
+    return true
   end
 
   ---------------------------------------------------------------- 开一局
@@ -72354,6 +73187,10 @@ function Sim.init(S)
     S.ulist, S.blist = {}, {}
     S.vis, S.visStamp, S.explored = {}, {}, {}
     S.satUntil = {}
+    -- 第六十七包：地雷、烟幕、无人机侦察、电子干扰、安放的炸药
+    S.mines, S.smokes, S.reveals, S.jams, S.charges = {}, {}, {}, {}, {}
+    S.detect = {}
+    S.nextMine = 1
     S.nations = {}
     S.t, S.tickN = 0, 0
     S.nextU, S.nextB = 1, 1
@@ -72472,6 +73309,7 @@ function Sim.init(S)
     if S.econStep then S.econStep(dt) end
     if S.unitsStep then S.unitsStep(dt) end
     if S.combatStep then S.combatStep(dt) end
+    if S.miscStep then S.miscStep(dt) end   -- 地雷、烟幕、炸药、拦截、到时间的效果（Combat.lua）
     if S.separate then S.separate(dt) end
     visAcc += dt
     if visAcc >= 0.5 then
@@ -72738,6 +73576,8 @@ function Unit.init(S)
       local n = S.nations[u.owner]
       if n and n.upg.turbine then spd *= 1.15 end   -- 研究：燃气轮机
     end
+    if (u.sprintUntil or 0) > S.t then spd *= 1.7 end   -- 技能：冲刺
+    if inf and (u.supUntil or 0) > S.t then spd *= 0.55 end   -- 被机枪压制
     if not inf then
       local ad = abs(wrap(want - u.yaw))
       if ad > 1.1 then spd = 0 else spd *= max(0.3, cos(ad)) end
@@ -72751,6 +73591,7 @@ function Unit.init(S)
     end
     local nx, nz = u.x + mx, u.z + mz
     if step > 0 then
+      u.moveT = S.t
       if groundOK(nx, nz, u.x, u.z) then
         u.x, u.z = nx, nz
         u.moving = true
@@ -73062,21 +73903,32 @@ function Unit.init(S)
 
   ---------------------------------------------------------------- 天上
 
+  -- 直升机：贴地飞、直线去；第六十七包起能落地（land：落在 x, z；unload = 落了就卸人）、机降（drop：飞过去落地卸人）、
+  --   支援技能叫来的飞走（leave：到了就收走）。落在地上（alt 0.6）的时候算地面目标，坦克炮也打得着
+  local LAND_ALT = 0.6
   local function heliStep(u, dt)
     local o = u.order
     local def = u.def
     local tx, tz = nil, nil
-    if o and o.k == "move" then tx, tz = o.x, o.z
+    local landing = false
+    if o and (o.k == "move" or o.k == "land" or o.k == "drop" or o.k == "leave") then
+      tx, tz = o.x, o.z
+      landing = (o.k == "land" or o.k == "drop")
     elseif o and o.k == "attack" and o.t and not o.t.dead then
       local t = o.t
       local d = S.distTo(u.x, u.z, t)
       if d > def.rangeG * 0.85 then tx, tz = t.x, t.z end
     elseif o and o.k == "guard" then tx, tz = o.x, o.z end
+    if o and not landing then u.parked = false end
     local moving = false
+    local near = false
     if tx then
       local dx, dz = tx - u.x, tz - u.z
       local d = sqrt(dx * dx + dz * dz)
-      if d > 1.5 then
+      near = d <= 2.5
+      -- 停在地上的：先升起来再走
+      local climbing = (u.alt or 0) < 4 and not (landing and d < 10)
+      if d > 1.5 and not climbing then
         local want = yawTo(dx, dz)
         u.yaw = turnTo(u.yaw, want, rad(def.turn), dt)
         local sp = min(def.speed, d * 1.6 + 2)
@@ -73085,23 +73937,99 @@ function Unit.init(S)
         u.x += dx / d * step
         u.z += dz / d * step
         moving = true
-      elseif o and o.k == "move" then
+      elseif d <= 1.5 and o.k == "move" then
         setOrder(u, nil)
+      elseif d <= 1.5 and o.k == "leave" then
+        S.removeUnit(u, nil, true)
+        return
       end
     else
       u.vel = (u.vel or 0) * max(0, 1 - dt * 2)
+    end
+    -- 高度：巡航 alt；要落地的到了点上往下落；停着的就停着
+    local wantAlt = def.alt
+    if (landing and near) or (u.parked and not o) then wantAlt = LAND_ALT end
+    local a = u.alt or 0
+    u.alt = a + max(-9 * dt, min(10 * dt, wantAlt - a))
+    if landing and near and u.alt <= LAND_ALT + 0.05 then
+      u.alt = LAND_ALT
+      u.parked = true
+      u.vel = 0
+      if o.k == "drop" or o.unload then S.unloadAll(u) end
+      if u.temp then
+        -- 支援技能的运输直升机：卸完人飞回去收走
+        setOrder(u, { k = "leave", x = u.temp.hx, z = u.temp.hz })
+      else
+        setOrder(u, nil)
+      end
     end
     -- 对着目标转机头
     if u.target and not u.target.dead and not moving then
       u.yaw = turnTo(u.yaw, yawTo(u.target.x - u.x, u.target.z - u.z), rad(def.turn), dt)
     end
     u.moving = moving
-    -- 高度：离地 alt（地图外不出去）
+    -- 地图外不出去
     u.x = max(-D.HALF + 20, min(D.HALF - 20, u.x))
     u.z = max(-D.HALF + 20, min(D.HALF - 20, u.z))
-    local gy = S.map.surfaceY(u.x, u.z)
+    u.gy = S.map.surfaceY(u.x, u.z)
+  end
+
+  -- 无人机：飞得高、慢，到了地方就绕着那一点盘旋（打东西也是边绕边打）
+  local function uavStep(u, dt)
+    local o = u.order
+    local def = u.def
+    local cx, cz
+    if o and o.k == "move" then cx, cz = o.x, o.z
+    elseif o and o.k == "attack" and o.t and not o.t.dead then cx, cz = o.t.x, o.t.z
+    elseif o and o.k == "guard" then cx, cz = o.x, o.z end
+    if not cx then
+      u.anchor = u.anchor or { u.x, u.z }
+      cx, cz = u.anchor[1], u.anchor[2]
+    end
+    local R = 22
+    local dx, dz = cx - u.x, cz - u.z
+    local d = max(sqrt(dx * dx + dz * dz), 1e-3)
+    -- 绕圈：切线方向 + 往圈上拉（离得远主要往里飞，在圈里面往外推）——一个平滑的方向场，转弯慢也收得进圈
+    local k = math.clamp((d - R) / R * 1.5, -1.5, 4)
+    local want = yawTo(-dz / d + dx / d * k, dx / d + dz / d * k)
+    if d <= R + 8 and o and o.k == "move" then
+      local ax, az = o.x, o.z
+      setOrder(u, nil)   -- 先清命令（会清掉 anchor）再记盘旋的中心
+      u.anchor = { ax, az }
+    end
+    u.yaw = turnTo(u.yaw, want, rad(def.turn), dt)
+    u.vel = def.speed
+    u.x += -sin(u.yaw) * def.speed * dt
+    u.z += -cos(u.yaw) * def.speed * dt
+    u.x = max(-D.HALF + 20, min(D.HALF - 20, u.x))
+    u.z = max(-D.HALF + 20, min(D.HALF - 20, u.z))
     u.alt = def.alt
-    u.gy = gy
+    u.gy = S.map.surfaceY(u.x, u.z)
+    u.moving = true
+  end
+
+  -- 轰炸机（支援技能「地毯轰炸」）：沿航线直飞，过了投弹点一颗颗丢，飞出地图边收走；路上能被打下来
+  local function bomberStep(u, dt)
+    local tm = u.temp
+    if not tm then S.removeUnit(u, nil, true) return end
+    local def = u.def
+    u.yaw = yawTo(tm.dx, tm.dz)
+    u.x += tm.dx * def.speed * dt
+    u.z += tm.dz * def.speed * dt
+    u.alt = def.alt
+    u.gy = S.map.surfaceY(u.x, u.z)
+    u.moving, u.vel = true, def.speed
+    local along = (u.x - tm.tx) * tm.dx + (u.z - tm.tz) * tm.dz
+    while tm.di <= tm.n do
+      local off = (tm.di - (tm.n + 1) / 2) * tm.gap
+      if along < off then break end
+      local px, pz = tm.tx + tm.dx * off, tm.tz + tm.dz * off
+      S.fireFrom(u.owner, D.W.bomb, u.x, u.z, px, pz, 0, (u.gy or 24) + u.alt)
+      tm.di += 1
+    end
+    if tm.di > tm.n and (math.abs(u.x) > D.HALF - 12 or math.abs(u.z) > D.HALF - 12) then
+      S.removeUnit(u, nil, true)
+    end
   end
 
   -- 战机：停在机场的停机位上；出击 → 打 → 回来落地挂弹
@@ -73151,18 +74079,39 @@ function Unit.init(S)
       return sqrt(dx * dx + dz * dz)
     end
     u.gy = S.map.surfaceY(u.x, u.z)
+    -- 战斗机：机场附近（停着的）/ 巡逻的那一片（飞着的）来了敌机，自动去拦（看得见的才拦）
+    local function scramble(cx, cz, r)
+      if not def.fighter or not u.ammo or (u.ammo[2] or 0) <= 0 or S.t < (j.scanT or 0) then return end
+      j.scanT = S.t + 1
+      local n = S.nations[u.owner]
+      local team = n and n.team
+      if not team then return end
+      local best, bd = nil, r * r
+      for _, t in ipairs(S.ulist) do
+        if t.def.air and (t.alt or 0) >= 1 and not t.dead and S.enemy(u.owner, t.owner) and S.seeUnit(team, t) then
+          local d = (t.x - cx) ^ 2 + (t.z - cz) ^ 2
+          if d < bd then bd, best = d, t end
+        end
+      end
+      if best then
+        setOrder(u, { k = "sortie", t = best, auto = true })
+        o = u.order
+      end
+    end
     if j.state == "landed" then
       u.alt = 0
       u.vel = 0
       u.moving = false
       j.rearm = (j.rearm or 0) - dt
-      if j.rearm <= 0 and u.ammo then u.ammo[1], u.ammo[2] = 2, 2 end
+      if j.rearm <= 0 and u.ammo and def.ammo then u.ammo[1], u.ammo[2] = def.ammo.g or 0, def.ammo.a or 0 end
+      if not o and j.rearm <= 0 then scramble(u.x, u.z, def.fighter or 0) end
       if o and (o.k == "sortie" or o.k == "move") and (j.rearm <= 0) then
         j.state = "air"
         u.alt = 4
       end
       return
     end
+    if o and o.k == "move" and o.orbit then scramble(o.x, o.z, 160) end
     u.moving = true
     -- 爬升 / 下降
     local want = def.alt
@@ -73174,7 +74123,7 @@ function Unit.init(S)
         setOrder(u, { k = "rtb" })
         return
       end
-      local tairType = t.def and t.def.air
+      local tairType = t.def and t.def.air and (t.alt or 0) >= 1   -- 停在地上的直升机算地面目标
       local slot = tairType and 2 or 1
       if (u.ammo[slot] or 0) <= 0 then setOrder(u, { k = "rtb" }) return end
       local d = fly(t.x, t.z)
@@ -73223,6 +74172,149 @@ function Unit.init(S)
     fly(px, pz)
   end
 
+  ---------------------------------------------------------------- 上车 / 下车 / 进驻（第六十七包）
+
+  function S.loadInto(u, t)
+    if u.inside or u.dead or not t.cargo or t.dead then return false end
+    if #t.cargo >= (t.def.cargo or 0) then return false end
+    setOrder(u, nil)
+    u.target, u.chase = nil, nil
+    u.inside = t
+    u.moving = false
+    t.cargo[#t.cargo + 1] = u
+    if t.def.w then t.dirty = true end
+    S.ev({ k = "board", id = u.id, t = t.def.w and -t.id or t.id, n = u.owner, x = u.x, z = u.z })
+    return true
+  end
+  -- 全部下来（围着车 / 碉堡站一圈）；直升机要先落地（CMD.unload 让它先落）
+  function S.unloadAll(t)
+    local list = t.cargo
+    if not list or #list == 0 then return 0 end
+    local isB = t.def.w ~= nil
+    if not isB and t.def.air and (t.alt or 0) >= 1 then return 0 end
+    t.cargo = {}
+    local n = #list
+    for k, p in ipairs(list) do
+      p.inside = nil
+      local a = (k - 0.5) / n * 2 * pi
+      local r = isB and (t.def.w * CELL / 2 + 3) or ((t.def.radius or 2) + 2.5)
+      local x, z = t.x + cos(a) * r, t.z + sin(a) * r
+      local i, j = D.toCell(x, z)
+      if not (D.inMap(i, j) and S.cellFree(j * N + i + 1)) then
+        local ni, nj = S.nearestFree(i, j, nil, 8)
+        if ni then x, z = D.cellCenter(ni, nj) end
+      end
+      p.x, p.z = x, z
+      p.order, p.path, p.target, p.chase = nil, nil, nil, nil
+      p.anchor = { x, z }
+      S.ev({ k = "unload", t = isB and -t.id or t.id, id = p.id, n = p.owner, x = x, z = z })
+    end
+    if isB then t.dirty = true end
+    return n
+  end
+  -- 直升机找个能落的地方（脚下这格不行就旁边找）
+  function S.landSpot(u)
+    local i, j = D.toCell(u.x, u.z)
+    local ni, nj = S.nearestFree(i, j, nil, 8)
+    if ni then return D.cellCenter(ni, nj) end
+    return u.x, u.z
+  end
+
+  -- 间瞄武器（迫击炮、自行火炮、火箭炮）的射程：对地面开炮用
+  function S.arcRange(u)
+    local r = 0
+    for _, wk in ipairs(u.def.weapons) do
+      local w = D.W[wk]
+      if w.arc and w.ground then r = max(r, w.range) end
+    end
+    return r
+  end
+
+  ---------------------------------------------------------------- 主动技能（第六十七包，D.ABIL）
+
+  function S.abilCd(u)
+    local A = D.ABIL[u.def.ability or ""]
+    if not A then return 0 end
+    local n = S.nations[u.owner]
+    return A.cd * ((n and n.upg.drill) and 0.7 or 1)   -- 研究「战备演练」
+  end
+  function S.abilReady(u)
+    return u.def.ability ~= nil and not u.inside and not u.dead and (u.abT or 0) <= S.t
+  end
+  -- 用技能：x, z（点地面的）、t（点建筑的）；返回用没用成
+  function S.useAbility(u, x, z, t)
+    local k = u.def.ability
+    local A = k and D.ABIL[k]
+    if not A or not S.abilReady(u) then return false end
+    local n = S.nations[u.owner]
+    local team = n and n.team
+    if k == "sprint" then
+      u.sprintUntil = S.t + A.dur
+    elseif k == "rapid" then
+      u.rapidUntil = S.t + A.dur
+    elseif k == "flares" then
+      u.flareUntil = S.t + A.dur
+      S.ev({ k = "flares", id = u.id, x = u.x, z = u.z })
+    elseif k == "smoke" then
+      S.smokes[#S.smokes + 1] = { x = u.x, z = u.z, r = A.r, untilT = S.t + A.dur }
+      S.ev({ k = "smoke", x = u.x, z = u.z, r = A.r, d = A.dur })
+    elseif k == "mine" then
+      if u.def.air then return false end
+      local mine, oldest = 0, nil
+      for i, m in ipairs(S.mines) do
+        if m.owner == u.owner then
+          if (m.x - u.x) ^ 2 + (m.z - u.z) ^ 2 < 9 then return false end   -- 脚下已经有一颗
+          mine += 1
+          oldest = oldest or i
+        end
+      end
+      if mine >= A.max and oldest then
+        local m = table.remove(S.mines, oldest)
+        S.ev({ k = "mineGone", id = m.id, team = m.team, x = m.x, z = m.z })
+      end
+      local id = S.nextMine
+      S.nextMine += 1
+      S.mines[#S.mines + 1] = { id = id, x = u.x, z = u.z, owner = u.owner, team = team }
+      S.ev({ k = "mine", id = id, x = u.x, z = u.z, n = u.owner, team = team })
+    elseif k == "drone" then
+      if not x or not z then return false end
+      local dx, dz = x - u.x, z - u.z
+      local d = sqrt(dx * dx + dz * dz)
+      if d > A.range then x, z = u.x + dx / d * A.range, u.z + dz / d * A.range end
+      S.reveals[#S.reveals + 1] = { team = team, x = x, z = z, r = A.r, untilT = S.t + A.dur, detect = true }
+      S.ev({ k = "reveal", x = x, z = z, r = A.r, d = A.dur, n = u.owner, team = team, sx = u.x, sz = u.z })
+    elseif k == "c4" then
+      if not t or not t.def or not t.def.w or t.dead or not S.enemy(u.owner, t.owner) then return false end
+      setOrder(u, { k = "c4", b = t })
+      local p = besideCell(u, t)
+      if p then S.requestPath(u, p[1], p[2]) end
+      return true   -- 冷却从放下炸药开始算
+    end
+    u.abT = S.t + S.abilCd(u)
+    return true
+  end
+  -- 特种兵：走到建筑边上，放炸药（5 秒后炸），对面收到「建筑被安放炸药」
+  local function c4Step(u)
+    local o = u.order
+    local b = o.b
+    if not b or b.dead or not S.enemy(u.owner, b.owner) then setOrder(u, nil) return end
+    if S.distTo(u.x, u.z, b) < 6.5 then
+      local A = D.ABIL.c4
+      S.charges[#S.charges + 1] = { b = b, owner = u.owner, at = S.t + A.fuse, x = b.x, z = b.z, src = u }
+      u.abT = S.t + S.abilCd(u)
+      u.fireT = S.t   -- 放炸药会暴露
+      S.ev({ k = "c4", id = b.id, x = b.x, z = b.z, f = A.fuse, n = u.owner })
+      if b.owner ~= 0 then S.alert(b.owner, "c4Warn", b.x, b.z) end
+      setOrder(u, nil)
+      return
+    end
+    if not u.path and not u.pathReq then
+      local p = besideCell(u, b)
+      if not p then setOrder(u, nil) return end
+      S.requestPath(u, p[1], p[2])
+    end
+  end
+
   ---------------------------------------------------------------- 每一步
 
   function S.unitsStep(dt)
@@ -73235,6 +74327,10 @@ function Unit.init(S)
           heliStep(u, dt)
         elseif def.air == "jet" then
           jetStep(u, dt)
+        elseif def.air == "uav" then
+          uavStep(u, dt)
+        elseif def.air == "bomber" then
+          bomberStep(u, dt)
         else
           local hold = false
           if o and o.k == "attack" then
@@ -73275,6 +74371,54 @@ function Unit.init(S)
           elseif o and o.k == "capture" then
             engStep(u)
             o = u.order
+          elseif o and o.k == "board" then
+            -- 上车 / 进驻：走到车（碉堡）边上；直升机要落了地才上得去
+            local t = o.t
+            if not t or t.dead or not t.cargo or #t.cargo >= (t.def.cargo or 0) or t.owner ~= u.owner then
+              setOrder(u, nil)
+              o = nil
+            else
+              local isB = t.def.w ~= nil
+              local d = isB and S.distTo(u.x, u.z, t) or sqrt((t.x - u.x) ^ 2 + (t.z - u.z) ^ 2)
+              local ready = isB or not t.def.air or (t.alt or 0) < 1
+              local reach = D.BOARD_R + (isB and 1 or (t.def.radius or 2))
+              if d <= reach and ready then
+                S.loadInto(u, t)
+                o = nil
+              elseif d <= reach + 8 and not ready then
+                hold = true
+                u.path = nil
+              else
+                local moved = (not o.lx) or ((t.x - o.lx) ^ 2 + (t.z - o.lz) ^ 2 > 36)
+                if (not u.path and not u.pathReq) or (moved and S.t - (o.pathT or 0) > 1.2) then
+                  o.lx, o.lz, o.pathT = t.x, t.z, S.t
+                  local tx, tz = t.x, t.z
+                  if isB then
+                    local p = besideCell(u, t)
+                    if p then tx, tz = p[1], p[2] end
+                  end
+                  S.requestPath(u, tx, tz)
+                end
+              end
+            end
+          elseif o and o.k == "fireAt" then
+            -- 对地面开炮：够得着就站住打，够不着往那边走
+            local rg = S.arcRange(u)
+            if rg <= 0 then
+              setOrder(u, nil)
+              o = nil
+            else
+              local d = sqrt((o.x - u.x) ^ 2 + (o.z - u.z) ^ 2)
+              if d <= rg * 0.95 then
+                hold = true
+                u.path = nil
+              elseif not u.path and not u.pathReq then
+                S.requestPath(u, o.x, o.z)
+              end
+            end
+          elseif o and o.k == "c4" then
+            c4Step(u)
+            o = u.order
           elseif (not o) and u.chase and not u.dead then
             -- 闲着的单位：视野里有敌人、够不着就追一小段（离开站的地方 30 格就回去）
             local t = u.chase
@@ -73293,7 +74437,7 @@ function Unit.init(S)
             end
           end
           if u.harv then harvStep(u, dt) end
-          walk(u, dt, hold)
+          if not u.inside then walk(u, dt, hold) end
         end
       end
     end
@@ -73353,7 +74497,7 @@ function Unit.init(S)
     local def = D.U[key]
     local nid = b.owner
     local x, z, yaw
-    if def.air == "heli" then
+    if def.air == "heli" or def.air == "uav" then
       x, z = b.x, b.z
       yaw = 0
     elseif def.air == "jet" then
@@ -133856,6 +135000,46 @@ function Art.init(C)
     B.top, B.smokeAt = 3, V(-6.5, 3, 8)
   end
 
+  -- 第六十七包：电子战中心（方舱、发电机、三条腿的桅杆，顶上一组转着的干扰天线、鞭状天线、小锅、伪装网）
+  BUILD.ew = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    box(B, 5.6, 2.4, 2.4, -2.8, 1.2, 4.2, p.camo, MAT.Metal)
+    box(B, 5.7, 0.12, 2.5, -2.8, 2.45, 4.2, p.dark, MAT.Metal)
+    door(B, -1.2, 0, 5.42, 0.9, 1.8, p.door)
+    box(B, 2.2, 1.4, 1.6, 4.2, 0.7, 5.0, RGB(84, 90, 72), MAT.Metal)
+    local mx, mz = 2.2, -2.4
+    local legs = {}
+    for k = 0, 2 do
+      local a = k / 3 * 2 * pi
+      local foot, top = V(mx + cos(a) * 1.5, 0, mz + sin(a) * 1.5), V(mx + cos(a) * 0.35, 10.5, mz + sin(a) * 0.35)
+      pipe(B, foot, top, 0.18, p.metal)
+      legs[k + 1] = { foot, top }
+    end
+    -- 横撑：每 2.6 格一圈
+    for lv = 1, 3 do
+      local f = lv * 2.6 / 10.5
+      for k = 1, 3 do
+        local a, b = legs[k], legs[(k % 3) + 1]
+        pipe(B, a[1]:Lerp(a[2], f), b[1]:Lerp(b[2], f), 0.1, p.metal)
+      end
+    end
+    local hub = CF(mx, 10.8, mz)
+    B.spinPiv = hub
+    P(B, V(0.6, 0.5, 0.5), hub, p.dark, MAT.Metal, CYL, "spin")
+    for k = 0, 2 do
+      local a = k / 3 * 2 * pi
+      P(B, V(0.2, 2.2, 1.4), hub * CFrame.Angles(0, a, 0) * CF(0, 1.1, -0.9), RGB(214, 214, 208), MAT.SmoothPlastic, nil, "spin")
+    end
+    P(B, V(0.08, 3.4, 0.08), hub * CF(0, 2.6, 0), p.metal, MAT.Metal, nil, "spin")
+    for _, x in ipairs({ -5.4, -0.3 }) do box(B, 0.06, 3.2, 0.06, x, 4.0, 3.2, p.metal, MAT.Metal) end
+    dish(B, -5.2, 0.6, -4.6, 1.6, 0.6, 0.7)
+    local net = box(B, 4.6, 0.08, 3.6, 4.2, 2.3, 5.0, p.camo, MAT.Fabric)
+    net.Transparency = 0.45
+    light(B, mx, 10.4, mz, 6, 0.9)
+    B.top, B.smokeAt = 3, V(-2.8, 2.6, 4.2)
+  end
+
   -- 防御
   BUILD.wall = function(B, W, Dd)
     -- 防爆墙（装土的网格箱）
@@ -133979,6 +135163,41 @@ function Art.init(C)
     P(B, V(7, 0.42, 0.42), CF(0, 2.6, -3.0) * CFrame.Angles(math.rad(32), 0, 0) * ALONG_Z, RGB(70, 76, 58), MAT.Metal, CYL, "tur")
     for _, x in ipairs({ -1, 1 }) do P(B, V(0.3, 0.3, 4), CF(x * 0.9, 0.4, 2.4) * CFrame.Angles(0, x * 0.3, 0), p.camo, MAT.Metal, nil, "tur") end
     B.top, B.smokeAt = 4, V(0, 2.5, 0)
+  end
+  -- 第六十七包：碉堡（六角形混凝土、一圈射击孔、顶上覆土和沙袋）
+  BUILD.bunker = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(120, 106, 84), MAT.Ground)
+    for k = 0, 5 do
+      local a = k / 6 * 2 * pi
+      local cf = CF(cos(a) * 2.7, 1.1, sin(a) * 2.7) * CFrame.Angles(0, -a + pi / 2, 0)
+      P(B, V(3.4, 2.2, 0.8), cf, p.wall2, MAT.Concrete)
+      if k ~= 1 then P(B, V(1.4, 0.26, 0.84), cf * CF(0, 0.4, 0), RGB(22, 22, 22), MAT.SmoothPlastic) end
+    end
+    cylY(B, 0.7, 6.8, 0, 2.5, 0, p.wall, MAT.Concrete)
+    cylY(B, 0.4, 5.0, 0, 3.0, 0, RGB(118, 104, 80), MAT.Ground)
+    for k = 0, 7 do
+      local a = k / 8 * 2 * pi
+      P(B, V(1.3, 0.5, 0.6), CF(cos(a) * 3.7, 0.25, sin(a) * 3.7) * CFrame.Angles(0, -a + pi / 2, 0), RGB(168, 150, 108), MAT.Fabric)
+    end
+    B.top, B.smokeAt = 3.2, V(0, 3, 0)
+  end
+  -- 第六十七包：近防炮塔（底座、白色雷达罩、多管炮，跟着来袭的弹转）
+  BUILD.ciws = function(B, W, Dd)
+    local p = B.pal
+    cylY(B, 0.8, 6.4, 0, 0.2, 0, p.slab, MAT.Concrete)
+    for k = 0, 9 do
+      local a = k / 10 * 2 * pi
+      P(B, V(1.6, 0.8, 0.7), CF(cos(a) * 3.3, 0.4, sin(a) * 3.3) * CFrame.Angles(0, -a + pi / 2, 0), RGB(168, 150, 108), MAT.Fabric)
+    end
+    cylY(B, 1.4, 1.8, 0, 1.3, 0, p.dark, MAT.Metal)
+    B.turPiv = CF(0, 2.0, 0)
+    P(B, V(1.6, 1.4, 1.8), CF(0, 2.7, 0.1), RGB(196, 198, 196), MAT.Metal, nil, "tur")
+    P(B, V(1.6, 1.3, 1.3), CF(0, 4.1, 0.2) * UPRIGHT, RGB(226, 226, 222), MAT.SmoothPlastic, CYL, "tur")
+    P(B, V(1.2, 0.8, 1.2), CF(0, 5.0, 0.2), RGB(226, 226, 222), MAT.SmoothPlastic, BALL, "tur")
+    P(B, V(0.7, 0.7, 0.4), CF(0, 2.6, -0.9) * ALONG_Z, p.dark, MAT.Metal, CYL, "tur")
+    P(B, V(2.6, 0.5, 0.5), CF(0, 2.6, -2.2) * ALONG_Z, RGB(48, 48, 48), MAT.Metal, CYL, "tur")
+    B.top, B.smokeAt = 4.5, V(0, 3, 0)
   end
   -- 油井：磕头机（点头）、储油罐、管子、旗
   BUILD.oil = function(B, W, Dd)
@@ -134680,7 +135899,8 @@ function Blds.init(C)
         if B.spinPiv and not (v.r and v.r > 0) then
           if v.key == "radar" then v.spinA = (v.spinA or 0) + dt * 1.6
           elseif v.key == "uplink" then v.spinA = sin(t * 0.12 + v.id) * 1.4   -- 大锅慢慢跟着卫星转
-          elseif v.key == "oil" then v.spinA = (v.owner ~= 0) and sin(t * 1.8 + v.id) * 0.28 or 0 end
+          elseif v.key == "oil" then v.spinA = (v.owner ~= 0) and sin(t * 1.8 + v.id) * 0.28 or 0
+          elseif v.key == "ew" then v.spinA = (v.spinA or 0) + dt * 0.9 end   -- 电子战中心的干扰天线慢慢转
           need = true
         end
         if need then setPose(v, yOff) end
@@ -136388,6 +137608,8 @@ function Fx.init(C)
       local b = C.blds[-s]
       if b and b.origin then return b.origin.Position + V(0, (b.B and b.B.top or 4) * 0.8, 0), nil, nil end
     end
+    -- 轰炸机丢的炸弹：从给的高度（世界坐标）掉下来
+    if e.sx and e.ay and e.sy then return V(e.sx, e.sy, e.sz), nil, nil end
     if e.sx then return V(e.sx, (C.map and C.map.surfaceY(e.sx, e.sz) or 24) + 4, e.sz), nil, nil end
     return nil
   end
@@ -136427,6 +137649,10 @@ function Fx.init(C)
     rocket = { size = V(0.26, 0.26, 1.5), col = RGB(100, 104, 92), mat = MAT.Metal, glow = true, trail = { 0.5, 2.2, RGB(220, 214, 204), RGB(150, 146, 140), 0.2 } },
     -- 战术导弹（导弹发射井）：白色弹体、粗长的白烟
     tbm = { size = V(0.8, 0.8, 4.6), col = RGB(230, 230, 224), mat = MAT.SmoothPlastic, glow = true, trail = { 1.6, 6.0, RGB(240, 238, 232), RGB(196, 192, 186), 0.1 } },
+    -- 第六十七包：迫击炮弹（小、抛得高）、狙击弹（细亮的一道）、航空炸弹（深色、往下掉）
+    mortar = { size = V(0.2, 0.2, 0.5), col = RGB(70, 74, 62), mat = MAT.Metal, trail = { 0.12, 0.35, RGB(200, 196, 188), RGB(150, 146, 140), 0.5 } },
+    snipe = { size = V(0.05, 0.05, 2.4), col = RGB(255, 240, 200) },
+    bomb = { size = V(0.5, 0.5, 1.6), col = RGB(64, 68, 62), mat = MAT.Metal },
   }
 
   -- 一大团烟柱（大爆炸以后、核电站殉爆）：慢慢往上冒、散开
@@ -136495,7 +137721,15 @@ function Fx.init(C)
     local proj = w.proj
     local spec = (w.big and PROJ.tbm) or PROJ[proj] or PROJ.bullet
     -- 炮口焰、声音
-    if proj == "bullet" or proj == "ac" or proj == "flak" then
+    if proj == "bomb" then
+      -- 炸弹：不闪光、没声音（轰炸机自己有声）
+    elseif proj == "mortar" then
+      flash(a, 0.5, RGB(255, 210, 150), 5)
+      snd("boom", a)
+    elseif proj == "snipe" then
+      flash(a, 0.3, RGB(255, 226, 170))
+      snd("rifle", a)
+    elseif proj == "bullet" or proj == "ac" or proj == "flak" then
       flash(a, (proj == "bullet") and 0.35 or 0.6, RGB(255, 214, 140), (proj ~= "bullet") and 6 or nil)
       if hash2(e.sd or 0, 1, 1) < 0.5 then snd((proj == "bullet") and "rifle" or "lmg", a) end
     elseif proj == "shell" then
@@ -136525,8 +137759,9 @@ function Fx.init(C)
     if spec.trail then trailOn(p, spec.trail[1], spec.trail[2], spec.trail[3], spec.trail[4], spec.trail[5]) end
     local f = e.f or 0.2
     local arc = w.arc and ((b - a).Magnitude * 0.22 + 8) or 0
+    if proj == "mortar" then arc = (b - a).Magnitude * 0.45 + 10 end   -- 迫击炮抛得高
     flying[#flying + 1] = { part = p, a = a, b = b, t0 = os.clock() + (e.dl or 0), f = f, arc = arc, homing = (proj == "atgm" or proj == "sam" or proj == "agm" or proj == "aam"),
-      e = e, w = w, proj = proj, hidden = (e.dl or 0) > 0 }
+      e = e, w = w, proj = proj, hidden = (e.dl or 0) > 0, sd = e.sd }
     if (e.dl or 0) > 0 then p.Transparency = 1 end
   end
 
@@ -136579,6 +137814,8 @@ function Fx.init(C)
           fl.part.CFrame = host.CFrame * CF(0, 0, host.Size.Z / 2 + 0.1)
           fl.part.Transparency = (host.Transparency >= 1) and 1 or 0   -- 还没打出去（延迟）的弹，尾焰也先藏着
         end
+      elseif fl.cancel then
+        done = true   -- 被近防炮打掉了：不落地、不炸
       else
         local t = (now - fl.t0) / max(0.05, fl.f)
         if t >= 0 then
@@ -136625,6 +137862,196 @@ function Fx.init(C)
     end
   end)
 
+  ---------------------------------------------------------------- 第六十七包：烟幕、地雷、炸药、拦截、电子干扰、无人机、诱饵弹、主动防护
+
+  local function groundY(x, z) return C.map and C.map.surfaceY(x, z) or 24 end
+  local function smokeCloud(x, z, r, dur)
+    local s = mk(V(0.2, 0.2, 0.2), RGB(0, 0, 0), MAT.SmoothPlastic)
+    s.Transparency = 1
+    s.CFrame = CF(x, groundY(x, z) + 1, z)
+    local pe = Instance.new("ParticleEmitter")
+    pe.Texture = "rbxasset://textures/particles/explosion01_smoke_main.dds"
+    pe.Rate = 12
+    pe.Lifetime = NumberRange.new(3, 5)
+    pe.Speed = NumberRange.new(r * 0.25, r * 0.5)
+    pe.SpreadAngle = Vector2.new(85, 85)
+    pe.EmissionDirection = Enum.NormalId.Top
+    pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.3), NumberSequenceKeypoint.new(1, r * 0.75) })
+    pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
+    pe.Color = ColorSequence.new(RGB(204, 204, 198))
+    pe.Drag = 2.5
+    pe.RotSpeed = NumberRange.new(-15, 15)
+    pe.Parent = s
+    pe:Emit(26)
+    task.delay(dur, function() pe.Enabled = false end)
+    Debris:AddItem(s, dur + 6)
+  end
+  C.smokeCloud = smokeCloud
+
+  -- 自己这边埋的雷：地上一个小圆盖（敌人看不见）
+  local mines = {}
+  C.mineMarks = mines
+  local function mineMark(e)
+    if mines[e.id] then return end
+    local p = mk(V(0.18, 1.1, 1.1), RGB(70, 76, 56), MAT.Metal, Enum.PartType.Cylinder)
+    p.CFrame = CF(e.x, groundY(e.x, e.z) + 0.08, e.z) * CFrame.Angles(0, 0, pi / 2)
+    local dot = mk(V(0.2, 0.22, 0.22), RGB(190, 60, 50), MAT.Neon, Enum.PartType.Cylinder)
+    dot.CFrame = p.CFrame * CF(0.06, 0, 0)
+    dot.Parent = p
+    mines[e.id] = p
+  end
+  local function mineClear(id)
+    local p = mines[id]
+    if p then p:Destroy() mines[id] = nil end
+  end
+
+  -- 闪的小红灯（安放的炸药）、跟着转的东西（无人机）、到时间收的圈
+  local blinkers, orbiters = {}, {}
+  -- 地上一个细圈（无人机侦察、电子干扰的范围）
+  local function groundRing(x, z, r, col, dur, tr)
+    local carrier = mk(V(0.06, r * 2, r * 2), col, MAT.SmoothPlastic, Enum.PartType.Cylinder)
+    carrier.Transparency = 1
+    carrier.CFrame = CF(x, groundY(x, z) + 0.4, z) * CFrame.Angles(0, 0, pi / 2)
+    pcall(function()
+      local a = Instance.new("CylinderHandleAdornment")
+      a.Radius = r
+      a.InnerRadius = r - max(0.6, r * 0.015)
+      a.Height = 0.1
+      a.CFrame = CFrame.Angles(0, pi / 2, 0)
+      a.Color3 = col
+      a.Transparency = tr or 0.35
+      a.Adornee = carrier
+      a.Parent = carrier
+    end)
+    Debris:AddItem(carrier, dur)
+    return carrier
+  end
+
+  local function interceptFx(e)
+    local p = V(e.x, e.y, e.z)
+    -- 近防炮那里打出去一串曳光
+    local from = nil
+    if e.s and e.s > 0 then
+      local up = C.unitPos(e.s)
+      if up then from = up + V(0, 1.6, 0) end
+    elseif e.s and e.s < 0 then
+      local b = C.blds[-e.s]
+      if b and b.origin then from = b.origin.Position + V(0, (b.B and b.B.top or 3), 0) end
+    end
+    if from then
+      local d = (p - from).Magnitude
+      local tr = mk(V(0.08, 0.08, d), RGB(255, 214, 150), MAT.Neon)
+      tr.CFrame = CFrame.lookAt((from + p) / 2, p)
+      tr.Transparency = 0.2
+      game:GetService("TweenService"):Create(tr, TweenInfo.new(0.18), { Transparency = 1 }):Play()
+      Debris:AddItem(tr, 0.2)
+      snd("lmg", from)
+    end
+    if e.ok then
+      -- 打掉了：那发弹在半空炸开
+      for _, fl in ipairs(flying) do
+        if fl.sd == e.sd and not fl.glowOf then
+          fl.cancel = true
+          if fl.cur then p = fl.cur end
+        end
+      end
+      flash(p, 1.4, RGB(255, 220, 160), 12)
+      local puff = mk(V(1.4, 1.4, 1.4), RGB(46, 44, 42), MAT.SmoothPlastic, Enum.PartType.Ball)
+      puff.Transparency = 0.3
+      puff.CFrame = CF(p)
+      game:GetService("TweenService"):Create(puff, TweenInfo.new(1.4), { Size = V(4, 4, 4), Transparency = 1 }):Play()
+      Debris:AddItem(puff, 1.5)
+    end
+  end
+
+  local function flaresFx(e)
+    local base = V(e.x, groundY(e.x, e.z) + 16, e.z)
+    local up = C.unitPos(e.id)
+    if up then base = up end
+    local TS = game:GetService("TweenService")
+    for k = 1, 8 do
+      local f = mk(V(0.35, 0.35, 0.35), RGB(255, 236, 190), MAT.Neon, Enum.PartType.Ball)
+      f.CFrame = CF(base)
+      local a = k / 8 * 2 * pi
+      local to = base + V(cos(a) * 5, -6 - (k % 3) * 2, sin(a) * 5)
+      TS:Create(f, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = CF(to), Transparency = 1, Size = V(0.15, 0.15, 0.15) }):Play()
+      trailOn(f, 0.25, 0.8, RGB(240, 238, 232), RGB(200, 198, 194), 0.3)
+      Debris:AddItem(f, 2.2)
+    end
+  end
+
+  -- 无人机侦察：自己这边地上一个圈，一架小无人机绕着飞
+  local function revealFx(e)
+    local col = C.Theme.C.GOOD
+    groundRing(e.x, e.z, e.r, col, e.d, 0.45)
+    if C.unitPreview then
+      local ok, m = pcall(C.unitPreview, "uav", C.camp)
+      if ok and m then
+        m.Parent = folder
+        orbiters[#orbiters + 1] = { m = m, x = e.x, z = e.z, r = math.min(e.r * 0.45, 30), y = groundY(e.x, e.z) + 34, t0 = os.clock(), till = os.clock() + e.d }
+      end
+    end
+  end
+
+  -- 电子干扰：地上一个圈 + 一层很淡的罩子
+  local function jamFx(e)
+    local col = RGB(150, 186, 255)
+    groundRing(e.x, e.z, e.r, col, e.d, 0.4)
+    local dome = mk(V(e.r * 2, e.r * 1.2, e.r * 2), col, MAT.ForceField, Enum.PartType.Ball)
+    dome.Transparency = 0.82
+    dome.CFrame = CF(e.x, groundY(e.x, e.z), e.z)
+    task.delay(math.max(0, e.d - 1), function()
+      if dome.Parent then game:GetService("TweenService"):Create(dome, TweenInfo.new(1), { Transparency = 1 }):Play() end
+    end)
+    Debris:AddItem(dome, e.d + 0.2)
+  end
+
+  local function c4Fx(e)
+    local b = C.blds[e.id]
+    local p = (b and b.origin and b.origin.Position) or V(e.x, groundY(e.x, e.z), e.z)
+    local dot = mk(V(0.35, 0.35, 0.35), RGB(255, 60, 40), MAT.Neon, Enum.PartType.Ball)
+    dot.CFrame = CF(p + V(0, 1.2, 0))
+    local l = Instance.new("PointLight")
+    l.Range, l.Brightness, l.Color = 8, 2, RGB(255, 60, 40)
+    l.Parent = dot
+    blinkers[#blinkers + 1] = { p = dot, till = os.clock() + (e.f or 5) }
+  end
+
+  C.step("fx67", 41, function()
+    local now = os.clock()
+    for i = #blinkers, 1, -1 do
+      local b = blinkers[i]
+      if now >= b.till or not b.p.Parent then
+        if b.p.Parent then b.p:Destroy() end
+        table.remove(blinkers, i)
+      else
+        -- 越到最后闪得越快
+        local left = b.till - now
+        local hz = (left < 1.5) and 8 or 2.5
+        b.p.Transparency = (math.floor(now * hz) % 2 == 0) and 0 or 0.85
+      end
+    end
+    for i = #orbiters, 1, -1 do
+      local o = orbiters[i]
+      if now >= o.till or not o.m.Parent then
+        if o.m.Parent then o.m:Destroy() end
+        table.remove(orbiters, i)
+      else
+        local a = (now - o.t0) * 0.5
+        local pos = V(o.x + cos(a) * o.r, o.y, o.z + sin(a) * o.r)
+        local fwd = V(-sin(a), 0, cos(a))
+        pcall(function() o.m:PivotTo(CFrame.lookAt(pos, pos + fwd) * CFrame.Angles(0, 0, -0.3)) end)
+      end
+    end
+  end)
+  C.on("matchStart", function()
+    for id in pairs(mines) do mineClear(id) end
+    for _, b in ipairs(blinkers) do if b.p.Parent then b.p:Destroy() end end
+    table.clear(blinkers)
+    for _, o in ipairs(orbiters) do if o.m.Parent then o.m:Destroy() end end
+    table.clear(orbiters)
+  end)
+
   ---------------------------------------------------------------- 服务器来的事件
 
   function C.onFx(list)
@@ -136644,6 +138071,43 @@ function Fx.init(C)
         if C.unitDied then C.unitDied(e) end
       elseif k == "deploy" then
         C.boomAt(V(e.x, (C.map and C.map.surfaceY(e.x, e.z) or 24) + 0.5, e.z), "gun", 2)
+        if C.unitGone then C.unitGone(e.id) end   -- 建设车展开成指挥中心：车收掉
+      elseif k == "board" or k == "gone" then
+        if C.unitGone then C.unitGone(e.id) end   -- 上了车 / 飞走了：悄悄收掉（不炸）
+      elseif k == "smoke" then
+        smokeCloud(e.x, e.z, e.r or 14, e.d or 9)
+      elseif k == "mine" then
+        mineMark(e)
+      elseif k == "mineGone" then
+        mineClear(e.id)
+      elseif k == "mineBoom" then
+        mineClear(e.id)
+        C.boomAt(V(e.x, groundY(e.x, e.z) + 0.3, e.z), "shell", 12)
+      elseif k == "c4" then
+        c4Fx(e)
+      elseif k == "c4boom" then
+        C.boomAt(V(e.x, groundY(e.x, e.z) + 2, e.z), "bomb", 26)
+        snd("boom", V(e.x, groundY(e.x, e.z), e.z))
+      elseif k == "icpt" then
+        interceptFx(e)
+      elseif k == "jam" then
+        jamFx(e)
+      elseif k == "reveal" then
+        revealFx(e)
+      elseif k == "flares" then
+        flaresFx(e)
+      elseif k == "decoy" then
+        local up = C.unitPos(e.id)
+        local p = up or V(e.x, groundY(e.x, e.z) + 10, e.z)
+        C.boomAt(p + V(3, 2, 2), "msl", 4)
+      elseif k == "aps" then
+        local up = C.unitPos(e.id)
+        local p = (up or V(e.x, groundY(e.x, e.z), e.z)) + V(0, 2, 0)
+        flash(p, 0.9, RGB(255, 232, 190), 8)
+        C.boomAt(p + V(1.5, 0, 0), "gun", 2)
+      elseif k == "rank" then
+        local up = C.unitPos(e.id)
+        if up then flash(up + V(0, 3.5, 0), 0.6, RGB(232, 196, 96), 6) end
       elseif k == "meltdown" then
         -- 核电站殉爆：大爆炸 + 很久不散的白汽烟柱
         local y = (C.map and C.map.surfaceY(e.x, e.z) or e.y or 24) + 2
@@ -136668,6 +138132,8 @@ return Fx
 --   右键：敌人 → 攻击；油井 / 半血以下的敌方建筑（工程兵）→ 占领；自己的建筑（工程兵）→ 修；矿（采矿车）→ 去那片采；地面 → 移动；
 --     选着工厂右键地面 → 集结点；
 --   F 攻击移动（下一下左键）、X 停、G 驻守、V 建设车展开、H 回指挥中心、空格 跳到最近的提示、Ctrl + 数字 编队、数字 选编队（连按两下跳过去）、Esc 取消；
+--   第六十七包：Q 技能（冲刺、急速射、烟幕、诱饵弹、布雷直接放；无人机点地面；爆破点敌方建筑）、E 卸载（车、直升机、碉堡）、T 对地面开炮（迫击炮、火炮、火箭炮）、
+--     选着步兵右键自己的运兵车 / 运输直升机 = 上车，右键自己的碉堡 = 进驻；
 --   摆建筑：建好的建筑点一下进摆放模式，绿 / 红格子跟着鼠标，左键摆、右键 / Esc 取消；围墙按住拖一排
 local Input = {}
 
@@ -136747,7 +138213,7 @@ function Input.init(C)
   local function unitAt(pos)
     local best, bd = nil, 1e9
     for _, v in pairs(C.units) do
-      if v.cur then
+      if v.cur and not v.temp then
         local h = (v.def.armor == "inf") and 1 or (v.def.air and 0.5 or 1.4)
         local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, h, 0))
         if on then
@@ -136800,7 +138266,12 @@ function Input.init(C)
     if u and u.owner ~= C.you then
       if C.rel(u.owner) == "enemy" then return "attack", u end
     end
+    -- 选着步兵、点自己的运兵车 / 运输直升机：上车
+    local infN = 0
+    for _, v in ipairs(mine) do if v.def.armor == "inf" then infN += 1 end end
+    if u and u.owner == C.you and u.def.cargo and infN > 0 and not C.sel[u.id] then return "board", u end
     local bb, g = bldAt(pos)
+    if bb and bb.owner == C.you and bb.def.cargo and infN > 0 then return "garrison", bb end
     if bb then
       local hasEng = false
       for _, v in ipairs(mine) do if v.def.engineer then hasEng = true end end
@@ -136830,6 +138301,17 @@ function Input.init(C)
     elseif act == "capture" or act == "repair" then
       C.cmd("attack", ids, -t.id)
       marker(t.origin.Position, C.Theme.C.WARN)
+    elseif act == "board" or act == "garrison" then
+      -- 只叫步兵上去，别的单位跟过去
+      local inf, rest = {}, {}
+      for _, id in ipairs(ids) do
+        local v = C.units[id]
+        if v and v.def.armor == "inf" then inf[#inf + 1] = id elseif v then rest[#rest + 1] = id end
+      end
+      C.cmd("board", inf, (act == "garrison") and -t.id or t.id)
+      local p = (act == "garrison") and t.origin.Position or (t.cur and t.cur.p)
+      if #rest > 0 and p then C.cmd("move", rest, p.X, p.Z, false) end
+      if p then marker(p, C.Theme.C.GOOD) end
     elseif act == "harvest" then
       C.cmd("harvest", ids, g.X, g.Z)
       local rest = {}
@@ -136932,6 +138414,50 @@ function Input.init(C)
     return i, j
   end
 
+  ---------------------------------------------------------------- 技能（第六十七包）
+
+  -- 选中的自己的单位里，最多的那一种技能（有就返回它）
+  function C.selAbility(us)
+    local cnt, best, bn = {}, nil, 0
+    for _, v in ipairs(us or (selList())) do
+      local k = v.owner == C.you and v.def.ability
+      if k and D.ABIL[k] then
+        cnt[k] = (cnt[k] or 0) + 1
+        if cnt[k] > bn then bn, best = cnt[k], k end
+      end
+    end
+    return best
+  end
+  -- Q：自己放的直接放；无人机进「点地面」，爆破进「点敌方建筑」
+  function C.useAbility()
+    local us = selList()
+    local kind = C.selAbility(us)
+    if not kind then return end
+    local A = D.ABIL[kind]
+    local ids = {}
+    for _, v in ipairs(us) do
+      if v.owner == C.you and v.def.ability == kind then ids[#ids + 1] = v.id end
+    end
+    if #ids == 0 then return end
+    if A.k == "self" then
+      C.cmd("ability", ids)
+      C.emit("ordered", "ability")
+    else
+      C.mode, C.modeArg, C.modeIds = "ability", kind, ids
+    end
+  end
+  local function hasArcSel()
+    for _, v in ipairs((selList())) do
+      if v.owner == C.you then
+        for _, wk in ipairs(v.def.weapons or {}) do
+          local w = D.W[wk]
+          if w and w.arc and w.ground then return true end
+        end
+      end
+    end
+    return false
+  end
+
   ---------------------------------------------------------------- 鼠标
 
   local down = nil      -- 左键按下：{ pos, t }
@@ -136981,6 +138507,34 @@ function Input.init(C)
         C.mode = nil
         return
       end
+      if C.mode == "fireAt" then
+        local g = C.groundAt(pos)
+        if g then
+          C.cmd("fireAt", myUnits(), g.X, g.Z)
+          marker(g, C.Theme.C.BAD)
+        end
+        C.mode = nil
+        return
+      end
+      if C.mode == "ability" then
+        local kind = C.modeArg
+        local A = D.ABIL[kind or ""]
+        if A and A.k == "point" then
+          local g = C.groundAt(pos)
+          if g then
+            C.cmd("ability", C.modeIds or myUnits(), g.X, g.Z)
+            marker(g, C.Theme.C.WARN)
+          end
+        elseif A and A.k == "bld" then
+          local b = bldAt(pos)
+          if b and C.rel(b.owner) == "enemy" then
+            C.cmd("ability", C.modeIds or myUnits(), 0, 0, -b.id)
+            marker(b.origin.Position, C.Theme.C.BAD)
+          end
+        end
+        C.mode, C.modeArg, C.modeIds = nil, nil, nil
+        return
+      end
       down = { pos = pos, t = os.clock() }
     elseif t == Enum.UserInputType.MouseButton2 then
       if C.place then C.cancelPlace() return end
@@ -137021,6 +138575,15 @@ function Input.init(C)
         C.cmd("guard", myUnits())
       elseif k == KC.V then
         C.cmd("deploy", myUnits())
+      elseif k == KC.Q then
+        C.useAbility()
+      elseif k == KC.E then
+        local ids = myUnits()
+        if #ids > 0 then C.cmd("unload", ids) end
+        local _, b = selList()
+        if b and b.owner == C.you and b.def.cargo then C.cmd("unloadB", b.id) end
+      elseif k == KC.T then
+        if hasArcSel() then C.mode = "fireAt" end
       elseif k == KC.H then
         for _, b in pairs(C.blds) do
           if b.owner == C.you and b.key == "hq" then C.camTo(b.x, b.z) break end
@@ -137062,7 +138625,7 @@ function Input.init(C)
       local y0, y1 = min(pos.Y, d.pos.Y), max(pos.Y, d.pos.Y)
       local ids = {}
       for id, v in pairs(C.units) do
-        if v.owner == C.you and v.cur then
+        if v.owner == C.you and v.cur and not v.temp then
           local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, 0.8, 0))
           if on and sp.X >= x0 and sp.X <= x1 and sp.Y >= y0 and sp.Y <= y1 then ids[#ids + 1] = id end
         end
@@ -137078,7 +138641,7 @@ function Input.init(C)
         -- 双击：屏幕上同一种的都选上
         local ids = {}
         for id, v in pairs(C.units) do
-          if v.owner == C.you and v.key == u.key and v.cur then
+          if v.owner == C.you and v.key == u.key and v.cur and not v.temp then
             local _, on = cam:WorldToViewportPoint(v.cur.p)
             if on then ids[#ids + 1] = id end
           end
@@ -137127,7 +138690,11 @@ function Input.init(C)
     else
       local act = nil
       if next(C.sel) then act = actionAt(m) end
-      C.hoverAct = (C.mode == "am") and "am" or ((C.mode == "support") and "support" or act)
+      if C.mode == "am" then C.hoverAct = "am"
+      elseif C.mode == "support" then C.hoverAct = "support"
+      elseif C.mode == "fireAt" then C.hoverAct = "fireAt"
+      elseif C.mode == "ability" then C.hoverAct = "ability"
+      else C.hoverAct = act end
     end
   end)
 end
@@ -138286,7 +139853,9 @@ function UI.init(C)
   local tabs = K.frame(right, U2(1, -16, 0, 30), U2(0, 8, 0, tabsY), T.PANEL, 1)
   local tabBtns = {}
   C.tab = "eco"
-  local SUP_H = 3 * 36 + 4
+  -- 支援技能七个（第六十七包）：两列、每列四行
+  local SUP_ROWS = math.ceil(#D.SUPPORT_ORDER / 2)
+  local SUP_H = SUP_ROWS * 32 + 6
   local grid = Instance.new("ScrollingFrame")
   grid.Size = U2(1, -16, 1, -(tabsY + 40 + SUP_H + 16))
   grid.Position = U2(0, 8, 0, tabsY + 38)
@@ -138303,18 +139872,20 @@ function UI.init(C)
   gl.SortOrder = Enum.SortOrder.LayoutOrder
   gl.Parent = grid
 
-  -- 支援技能（最下面三行：火箭炮齐射 · 侦察卫星 · 战术导弹）
+  -- 支援技能（最下面两列：火箭炮齐射、无人机侦察、机降突击、电子干扰、地毯轰炸、侦察卫星、战术导弹）
   local sup = K.frame(right, U2(1, -16, 0, SUP_H), U2(0, 8, 1, -(SUP_H + 10)), T.PANEL, 0.35)
   K.stroke(sup, A.line)
   local supRows = {}
   for i, which in ipairs(D.SUPPORT_ORDER) do
     local spd = D.SUPPORT[which]
-    local row = K.frame(sup, U2(1, 0, 0, 36), U2(0, 0, 0, 2 + (i - 1) * 36), T.PANEL, 1)
-    if i > 1 then K.line(row, U2(1, -16, 0, 1), U2(0, 8, 0, 0), 0.9) end
-    local nm = K.text(row, L(spd.name, which), S.body, F.body, T.TEXT, nil, U2(0, 12, 0, 3), U2(1, -100, 0, 18))
+    local col, rowI = (i - 1) % 2, math.floor((i - 1) / 2)
+    local row = K.frame(sup, U2(0.5, -2, 0, 32), U2(col * 0.5, 1, 0, 3 + rowI * 32), T.PANEL, 1)
+    if rowI > 0 then K.line(row, U2(1, -12, 0, 1), U2(0, 6, 0, 0), 0.9) end
+    local nm = K.text(row, L(spd.name, which), S.small, F.body, T.TEXT, nil, U2(0, 8, 0, 2), U2(1, -56, 0, 16))
     local fromName = D.B[spd.from] and D.B[spd.from].name or ""
-    local sb = K.text(row, fromName, S.tiny, F.cond, T.MUTE, nil, U2(0, 12, 0, 20), U2(1, -100, 0, 14))
-    local tt = K.text(row, "", S.sub, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -92, 0, 7), U2(0, 80, 0, 22))
+    local sb = K.text(row, fromName, S.tiny, F.cond, T.MUTE, nil, U2(0, 8, 0, 17), U2(1, -12, 0, 13))
+    sb.TextTruncate = Enum.TextTruncate.AtEnd
+    local tt = K.text(row, "", S.small, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -54, 0, 3), U2(0, 48, 0, 16))
     local ln = K.frame(row, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
     local btn = Instance.new("TextButton")
     btn.Size = U2(1, 0, 1, 0)
@@ -138524,7 +140095,7 @@ function UI.init(C)
         r.line.Size = U2(0, 0, 0, 2)
       elseif sp.left > 0 then
         r.name.TextColor3 = T.TEXT
-        r.sub.Text = r.tip
+        r.sub.Text = r.from
         r.t.Text = fmtT(sp.left)
         r.t.TextColor3 = T.MUTE
         r.line.Size = U2(math.clamp(1 - sp.left / cd, 0, 1), 0, 0, 2)
@@ -138545,7 +140116,7 @@ function UI.init(C)
 
   ---------------------------------------------------------------- 左下：选中
 
-  local selP = scaled(K.frame(gui, U2(0, 560, 0, 134), U2(0, 12, 1, -12), T.PANEL, A.panel))
+  local selP = scaled(K.frame(gui, U2(0, 660, 0, 134), U2(0, 12, 1, -12), T.PANEL, A.panel))
   selP.AnchorPoint = Vector2.new(0, 1)
   selP.Active = true
   K.stroke(selP, A.line)
@@ -138569,14 +140140,50 @@ function UI.init(C)
   local function cmdBtn(parent, str, key, x, y, f)
     local b = K.button(parent, "", U2(0, 96, 0, 26), U2(0, x, 0, y))
     K.key(b, key, U2(0, 6, 0, 6))
-    K.text(b, str, S.small, F.body, T.TEXT, nil, U2(0, 26, 0, 4), U2(1, -28, 0, 18))
+    local lab = K.text(b, str, S.small, F.body, T.TEXT, nil, U2(0, 26, 0, 4), U2(1, -28, 0, 18))
+    lab.TextTruncate = Enum.TextTruncate.AtEnd
     b.MouseButton1Click:Connect(f)
-    return b
+    return b, lab
+  end
+  -- 第六十七包：会变的那几样（技能冷却、载员几个人）
+  local selDyn = {}
+  local X1, X2 = 458, 556
+  local function hasArc(def)
+    for _, wk in ipairs(def.weapons or {}) do
+      local w = D.W[wk]
+      if w and w.arc and w.ground then return true end
+    end
+    return false
+  end
+  -- 单位的额外命令（第二列）：技能、卸载、对地面开炮
+  local function unitExtras(us, x)
+    local y = 10
+    local kind = C.selAbility and C.selAbility(us)
+    if kind then
+      local A = D.ABIL[kind]
+      local b, lab = cmdBtn(selBody, L(A.name, kind), "Q", x, y, function() if C.useAbility then C.useAbility() end end)
+      selDyn[#selDyn + 1] = { kind = "abil", btn = b, label = lab, us = us, ab = kind, name = L(A.name, kind) }
+      y += 30
+    end
+    local cargo, arc = false, false
+    for _, v in ipairs(us) do
+      if v.def.cargo then cargo = true end
+      if hasArc(v.def) then arc = true end
+    end
+    if cargo then
+      cmdBtn(selBody, L("卸载", "Unload"), "E", x, y, function() C.cmd("unload", C.myUnitIds()) end)
+      y += 30
+    end
+    if arc then
+      cmdBtn(selBody, L("炮击地面", "Fire at"), "T", x, y, function() C.mode = "fireAt" end)
+      y += 30
+    end
   end
   local function hpCol(f) return (f > 0.5) and T.GOOD or ((f > 0.25) and T.WARN or T.BAD) end
   local function buildSel()
     clearSelBody()
     table.clear(selHp)
+    table.clear(selDyn)
     local us, b = C.selList()
     if #us == 0 and not b then
       selP.Visible = false
@@ -138619,16 +140226,26 @@ function UI.init(C)
           x += 8 + 12 * utf8.len(g) + 12
         end
       end
+      -- 老兵星数、载员
+      if not isB and (v.rank or 0) > 0 then
+        K.text(selBody, string.rep("★", v.rank) .. "  " .. L(D.RANK.names[v.rank + 1], "Rank " .. v.rank), S.tiny, F.cond, T.WARN, nil, U2(0, 340, 0, 54), U2(0, 110, 0, 16))
+      end
+      if def.cargo then
+        local cl = K.text(selBody, "", S.tiny, F.mono, T.MUTE, nil, U2(0, 340, 0, 70), U2(0, 110, 0, 16))
+        selDyn[#selDyn + 1] = { kind = "cargo", v = v, isB = isB, label = cl }
+      end
       if rel == "self" then
         if isB then
-          cmdBtn(selBody, L("修理", "Repair"), "R", 448, 10, function() C.cmd("repair", v.id) end)
-          cmdBtn(selBody, L("卖掉", "Sell"), "Del", 448, 40, function() C.cmd("sell", v.id) C.clearSel() end)
-          if def.makes then cmdBtn(selBody, L("设为主厂", "Primary"), "P", 448, 70, function() C.cmd("primary", v.id) end) end
+          cmdBtn(selBody, L("修理", "Repair"), "R", X1, 10, function() C.cmd("repair", v.id) end)
+          cmdBtn(selBody, L("卖掉", "Sell"), "Del", X1, 40, function() C.cmd("sell", v.id) C.clearSel() end)
+          if def.makes then cmdBtn(selBody, L("设为主厂", "Primary"), "P", X1, 70, function() C.cmd("primary", v.id) end) end
+          if def.cargo then cmdBtn(selBody, L("清空碉堡", "Empty"), "E", X2, 10, function() C.cmd("unloadB", v.id) end) end
         else
-          cmdBtn(selBody, L("攻击移动", "A-move"), "F", 448, 10, function() C.mode = "am" end)
-          cmdBtn(selBody, L("停止", "Stop"), "X", 448, 40, function() C.cmd("stop", C.myUnitIds()) end)
-          if def.deploys then cmdBtn(selBody, L("展开", "Deploy"), "V", 448, 70, function() C.cmd("deploy", C.myUnitIds()) end)
-          else cmdBtn(selBody, L("驻守", "Hold"), "G", 448, 70, function() C.cmd("guard", C.myUnitIds()) end) end
+          cmdBtn(selBody, L("攻击移动", "A-move"), "F", X1, 10, function() C.mode = "am" end)
+          cmdBtn(selBody, L("停止", "Stop"), "X", X1, 40, function() C.cmd("stop", C.myUnitIds()) end)
+          if def.deploys then cmdBtn(selBody, L("展开", "Deploy"), "V", X1, 70, function() C.cmd("deploy", C.myUnitIds()) end)
+          else cmdBtn(selBody, L("驻守", "Hold"), "G", X1, 70, function() C.cmd("guard", C.myUnitIds()) end) end
+          unitExtras({ v }, X2)
         end
       end
       return
@@ -138662,16 +140279,41 @@ function UI.init(C)
         C.select(ids)
       end)
     end
-    local mine = false
-    for _, v in ipairs(us) do if v.owner == C.you then mine = true end end
-    if mine then
-      cmdBtn(selBody, L("攻击移动", "A-move"), "F", 448, 10, function() C.mode = "am" end)
-      cmdBtn(selBody, L("停止", "Stop"), "X", 448, 40, function() C.cmd("stop", C.myUnitIds()) end)
-      cmdBtn(selBody, L("驻守", "Hold"), "G", 448, 70, function() C.cmd("guard", C.myUnitIds()) end)
+    local mineL = {}
+    for _, v in ipairs(us) do if v.owner == C.you then mineL[#mineL + 1] = v end end
+    if #mineL > 0 then
+      cmdBtn(selBody, L("攻击移动", "A-move"), "F", X1, 10, function() C.mode = "am" end)
+      cmdBtn(selBody, L("停止", "Stop"), "X", X1, 40, function() C.cmd("stop", C.myUnitIds()) end)
+      cmdBtn(selBody, L("驻守", "Hold"), "G", X1, 70, function() C.cmd("guard", C.myUnitIds()) end)
+      unitExtras(mineL, X2)
     end
   end
   C.on("sel", buildSel)
   local function refreshSel()
+    local m = C.meState
+    for _, d in ipairs(selDyn) do
+      if d.kind == "abil" then
+        -- 选中的里头有没有好了的：都在冷却就写最短的那个还要几秒
+        local best = nil
+        for _, v in ipairs(d.us) do
+          if v.def.ability == d.ab and C.units[v.id] then
+            local left = m and m.ab and m.ab[tostring(v.id)] or 0
+            if best == nil or left < best then best = left end
+          end
+        end
+        if best and best > 0 then
+          d.label.Text = d.name .. " " .. best .. "s"
+          d.label.TextColor3 = T.MUTE
+        else
+          d.label.Text = d.name
+          d.label.TextColor3 = T.TEXT
+        end
+      elseif d.kind == "cargo" then
+        local key = tostring(d.isB and -d.v.id or d.v.id)
+        local n = (m and m.cg and m.cg[key]) or 0
+        d.label.Text = string.format(L("载员 %d / %d", "Cargo %d / %d"), n, d.v.def.cargo or 0)
+      end
+    end
     for _, h in ipairs(selHp) do
       if h.v then
         local f = math.clamp(h.v.hp or 1, 0, 1)
@@ -138697,6 +140339,9 @@ function UI.init(C)
     popCap = L("人口已满：造住宅区", "Population cap: build housing"), bldReady = L("建筑就绪", "Construction complete"), cantPlace = L("这里不能建", "Cannot build here"),
     cantDeploy = L("这里展不开", "Cannot deploy here"), incoming = L("火箭弹来袭", "Rockets incoming"), lostBld = L("建筑失守", "Structure lost"),
     nukeWarn = L("战术导弹来袭", "Tactical missile inbound"),
+    -- 第六十七包
+    c4Warn = L("建筑被安放了炸药", "Demolition charge planted"), mineHit = L("车辆触雷", "Vehicle hit a mine"),
+    jammed = L("遭到电子干扰", "Electronic jamming"), bomberWarn = L("敌方轰炸机来袭", "Enemy bombers inbound"),
   }
   local alertBox = scaled(K.frame(gui, U2(0, 420, 0, 90), U2(0.5, -RW / 2, 0, 44), T.PANEL, 1))
   alertBox.AnchorPoint = Vector2.new(0.5, 0)
@@ -138733,7 +140378,8 @@ function UI.init(C)
       if e.k == "alert" and e.n == C.you then
         local str = ALERTS[e.a]
         if str then
-          local col = (e.a == "baseHit" or e.a == "unitHit" or e.a == "incoming" or e.a == "lostBld" or e.a == "nukeWarn") and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
+          local bad = { baseHit = true, unitHit = true, incoming = true, lostBld = true, nukeWarn = true, c4Warn = true, mineHit = true, jammed = true, bomberWarn = true }
+          local col = bad[e.a] and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
           alert(str, col, e.x and Vector3.new(e.x, 0, e.z) or nil)
           if C.ping and e.x then C.ping(e.x, e.z, col) end
         end
@@ -138754,8 +140400,17 @@ function UI.init(C)
       elseif e.k == "meltdown" then
         alert(L("核电站殉爆", "Reactor meltdown"), T.BAD, Vector3.new(e.x, 0, e.z))
         if C.ping then C.ping(e.x, e.z, T.BAD) end
+      elseif e.k == "support" and e.n == C.you and e.w == "paradrop" then
+        alert(L("机降部队出发", "Air assault en route"), T.GOOD, Vector3.new(e.x, 0, e.z))
+      elseif e.k == "support" and e.n == C.you and e.w == "bomber" then
+        alert(L("轰炸机进入航线", "Bombers inbound"), T.GOOD, Vector3.new(e.x, 0, e.z))
       end
     end
+  end)
+  -- 自己的单位升星
+  C.on("rankUp", function(v, rank)
+    alert(string.format(L("%s 晋升%s", "%s promoted: %s"), v.def.name, L(D.RANK.names[rank + 1], "rank " .. rank)), T.GOOD,
+      v.cur and v.cur.p or nil)
   end)
 
   -- 脚本出错：顶上一行小红字（12 秒没新的就收起）
@@ -138774,7 +140429,14 @@ function UI.init(C)
     if b then return b end
     local f = K.frame(world, U2(0, 26, 0, 4), U2(), RGB(0, 0, 0), 0.35)
     local fill = K.frame(f, U2(1, 0, 1, 0), U2(), T.GOOD, 0)
-    b = { f = f, fill = fill }
+    -- 老兵：血条左边一到三个小方块
+    local pips = {}
+    for k = 1, 3 do
+      local pp = K.frame(f, U2(0, 3, 0, 3), U2(0, -5 * k, 0, 0), T.WARN, 0)
+      pp.Visible = false
+      pips[k] = pp
+    end
+    b = { f = f, fill = fill, pips = pips }
     bars[i] = b
     return b
   end
@@ -138788,7 +140450,12 @@ function UI.init(C)
   hst.Parent = hover
   local ACT = { attack = { L("攻击", "Attack"), T.BAD }, capture = { L("占领", "Capture"), T.WARN }, repair = { L("修理", "Repair"), T.WARN },
     harvest = { L("采矿", "Harvest"), T.WARN }, rally = { L("集结点", "Rally"), T.WARN }, am = { L("攻击移动", "Attack-move"), T.WARN },
-    support = { L("齐射", "Fire"), T.BAD }, missile = { L("发射", "Launch"), T.BAD } }
+    support = { L("齐射", "Fire"), T.BAD }, missile = { L("发射", "Launch"), T.BAD },
+    -- 第六十七包
+    board = { L("上车", "Board"), T.GOOD }, garrison = { L("进驻", "Garrison"), T.GOOD }, fireAt = { L("炮击", "Fire at"), T.BAD },
+    drone = { L("放无人机", "Drone"), T.WARN }, c4 = { L("爆破", "Demolish"), T.BAD } }
+  local SUP_ACT = { barrage = "support", missile = "missile", drone = "drone", paradrop = { L("机降", "Air assault"), T.WARN },
+    jam = { L("干扰", "Jam"), T.WARN }, bomber = { L("轰炸", "Bomb"), T.BAD } }
 
   function C.mouseOverUI()
     local m = UIS:GetMouseLocation()
@@ -138869,6 +140536,7 @@ function UI.init(C)
           local f = math.clamp(v.hp or 1, 0, 1)
           b.fill.Size = U2(f, 0, 1, 0)
           b.fill.BackgroundColor3 = (C.rel(v.owner) == "enemy") and T.BAD or hpCol(f)
+          for k = 1, 3 do b.pips[k].Visible = (v.rank or 0) >= k end
         end
       end
     end
@@ -138885,6 +140553,7 @@ function UI.init(C)
           local f = math.clamp(v.hp or 1, 0, 1)
           b.fill.Size = U2(f, 0, 1, 0)
           b.fill.BackgroundColor3 = (C.rel(v.owner) == "enemy") and T.BAD or hpCol(f)
+          for k = 1, 3 do b.pips[k].Visible = false end
         end
       end
     end
@@ -138900,7 +140569,12 @@ function UI.init(C)
     end
     -- 鼠标旁边：右键会做什么（移动不写）
     local act = C.hoverAct and ACT[C.hoverAct]
-    if C.hoverAct == "support" and C.modeArg == "missile" then act = ACT.missile end
+    if C.hoverAct == "support" then
+      local sa = SUP_ACT[C.modeArg or ""]
+      if type(sa) == "string" then act = ACT[sa] elseif type(sa) == "table" then act = sa end
+    elseif C.hoverAct == "ability" then
+      act = ACT[C.modeArg or ""]
+    end
     if act then
       local mm = UIS:GetMouseLocation()
       hover.Visible = true
@@ -138944,7 +140618,8 @@ return UI
 --   车贴着地面的起伏歪（前后左右四点的高度）；直升机往前飞低头、转弯压坡度；战机落地放起落架
 local Units = {}
 
-local REC = "<I2BBhhBBBBB"
+-- 第六十七包加了一个字节：第二组状态位（老兵星数 ×1、隐蔽 4、压制 8、支援叫来的 16、诱饵弹 32、冲刺 / 急速射 64、载着人 128），同 Main/Rts/Net.lua
+local REC = "<I2BBhhBBBBBB"
 
 function Units.init(C)
   local RS = game:GetService("ReplicatedStorage")
@@ -139098,12 +140773,16 @@ function Units.init(C)
     west = { cloth = RGB(150, 140, 108), vest = RGB(112, 106, 80), helmet = RGB(128, 120, 92), boot = RGB(92, 76, 58) },
     east = { cloth = RGB(92, 102, 70), vest = RGB(72, 80, 56), helmet = RGB(80, 90, 62), boot = RGB(42, 40, 38) },
   }
+  -- 特种兵：深色作战服、面罩
+  local SF = { cloth = RGB(58, 60, 58), vest = RGB(44, 46, 44), helmet = RGB(50, 52, 50), boot = RGB(34, 32, 30) }
   local function tplInf(kind, camp, seed)
     local model = Instance.new("Model")
     model.Name = "inf_" .. kind
     local L = {}
     local u = UNIFORM[camp] or UNIFORM.west
+    if kind == "sf" then u = SF end
     local skin = SKIN[(seed % #SKIN) + 1]
+    if kind == "sf" then skin = RGB(40, 40, 40) end   -- 面罩
     local GUN = RGB(34, 34, 36)
     -- 腿（转轴在胯 y 0.86）
     mk(model, L, V(0.2, 0.84, 0.24), CF(-0.13, 0.44, 0), u.cloth, MAT.Fabric, nil, "legL")
@@ -139133,6 +140812,42 @@ function Units.init(C)
       mk(model, L, V(0.34, 0.24, 0.18), CF(0.33, 0.82, -0.05), RGB(140, 126, 74), MAT.Metal)   -- 工具箱
       mk(model, L, V(0.07, 0.1, 0.6), CF(0.08, 1.2, -0.36), GUN, MAT.Metal, nil, "arms")
       mk(model, L, V(0.5, 0.12, 0.3), CF(0, 1.38, 0.28), RGB(200, 170, 70), MAT.SmoothPlastic)   -- 背上的黄条
+    elseif kind == "mg" then
+      -- 机枪手：长枪管、两脚架、弹链箱，背上一个弹药包
+      mk(model, L, V(0.1, 0.14, 1.05), CF(0.08, 1.22, -0.52), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.16, 0.16, 0.22), CF(0.08, 1.12, -0.28), RGB(70, 74, 60), MAT.Metal, nil, "arms")
+      mk(model, L, V(0.03, 0.26, 0.03), CF(0.0, 1.06, -0.92) * CFrame.Angles(math.rad(25), 0, 0), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.03, 0.26, 0.03), CF(0.16, 1.06, -0.92) * CFrame.Angles(math.rad(25), 0, 0), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.42, 0.34, 0.2), CF(0, 1.1, 0.3), u.vest:Lerp(RGB(0, 0, 0), 0.25), MAT.Fabric)
+    elseif kind == "sniper" then
+      -- 狙击手：吉利服（一层乱糟糟的草）、长枪、瞄准镜
+      local g1, g2 = RGB(86, 92, 58), RGB(110, 104, 70)
+      for k = 0, 5 do
+        local a = k / 6 * 2 * math.pi
+        mk(model, L, V(0.32, 0.5, 0.18), CF(math.cos(a) * 0.22, 1.14 + (k % 2) * 0.1, math.sin(a) * 0.16) * CFrame.Angles(0, -a, 0.3), (k % 2 == 0) and g1 or g2, MAT.LeafyGrass)
+      end
+      mk(model, L, V(0.4, 0.22, 0.42), CF(0, 1.78, 0.02), g2, MAT.LeafyGrass, BALL)
+      mk(model, L, V(0.06, 0.09, 1.25), CF(0.08, 1.26, -0.62), RGB(52, 54, 44), MAT.Metal, nil, "arms")
+      mk(model, L, V(0.08, 0.08, 0.34), CF(0.08, 1.36, -0.42) * ALONG_Z, GUN, MAT.Metal, CYL, "arms")
+    elseif kind == "medic" then
+      -- 卫生员：大背包（白色横条）、白臂章；手里一支短枪
+      mk(model, L, V(0.46, 0.52, 0.26), CF(0, 1.18, 0.3), RGB(86, 90, 72), MAT.Fabric)
+      mk(model, L, V(0.48, 0.1, 0.28), CF(0, 1.3, 0.31), RGB(222, 222, 216), MAT.Fabric)
+      mk(model, L, V(0.17, 0.12, 0.18), CF(-0.32, 1.32, -0.08), RGB(222, 222, 216), MAT.Fabric, nil, "arms")
+      mk(model, L, V(0.06, 0.09, 0.5), CF(0.08, 1.2, -0.32), GUN, MAT.Metal, nil, "arms")
+    elseif kind == "mortar" then
+      -- 迫击炮手：背着炮管（斜着）、底座板挂在包上
+      mk(model, L, V(1.0, 0.16, 0.16), CF(0.05, 1.45, 0.3) * CFrame.Angles(0, 0, math.rad(62)), RGB(64, 70, 56), MAT.Metal, CYL)
+      mk(model, L, V(0.42, 0.06, 0.42), CF(0, 1.0, 0.36), RGB(58, 60, 54), MAT.Metal, CYL)
+      mk(model, L, V(0.06, 0.09, 0.5), CF(0.08, 1.2, -0.32), GUN, MAT.Metal, nil, "arms")
+    elseif kind == "sf" then
+      -- 特种兵：短枪带瞄具、夜视仪、胸挂、背上炸药包
+      mk(model, L, V(0.07, 0.11, 0.62), CF(0.08, 1.24, -0.36), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.08, 0.09, 0.16), CF(0.08, 1.33, -0.32), RGB(20, 20, 22), MAT.Metal, nil, "arms")
+      mk(model, L, V(0.18, 0.1, 0.12), CF(0, 1.8, -0.17), RGB(30, 30, 30), MAT.Metal)
+      mk(model, L, V(0.06, 0.1, 0.06), CF(-0.05, 1.8, -0.25), RGB(70, 110, 80), MAT.Glass)
+      mk(model, L, V(0.06, 0.1, 0.06), CF(0.05, 1.8, -0.25), RGB(70, 110, 80), MAT.Glass)
+      mk(model, L, V(0.36, 0.24, 0.16), CF(0, 1.05, 0.28), RGB(96, 84, 58), MAT.Fabric)
     end
     return { model = model, parts = L, kind = "inf" }
   end
@@ -139362,8 +141077,8 @@ function Units.init(C)
       C.srvClock = os.clock()
     end
     for _ = 1, n do
-      local id, ut, own, x8, z8, alt2, yw, tw, hp, fl
-      id, ut, own, x8, z8, alt2, yw, tw, hp, fl, pos = string.unpack(REC, s, pos)
+      local id, ut, own, x8, z8, alt2, yw, tw, hp, fl, st
+      id, ut, own, x8, z8, alt2, yw, tw, hp, fl, st, pos = string.unpack(REC, s, pos)
       local v = views[id]
       if v and (v.key ~= D.U_LIST[ut] or v.owner ~= own) then
         C.unitGone(id)
@@ -139384,6 +141099,16 @@ function Units.init(C)
         while #smp > 8 do table.remove(smp, 1) end
         v.hp = hp / 255
         v.fl = fl
+        -- 第二组状态位
+        local rank = st % 4
+        if v.rank ~= nil and rank > v.rank and v.owner == C.you then C.emit("rankUp", v, rank) end
+        v.rank = rank
+        v.camo = (st // 4) % 2 == 1
+        v.sup = (st // 8) % 2 == 1
+        v.temp = (st // 16) % 2 == 1
+        v.flares = (st // 32) % 2 == 1
+        v.buff = (st // 64) % 2 == 1
+        v.loaded = (st // 128) % 2 == 1
       end
     end
     for _ = 1, nh do
@@ -139457,9 +141182,19 @@ function Units.init(C)
           local pitchA = atan2(hf - hb, 2 * L)
           local rollA = atan2(hr - hl, 1.2 * L)
           local y = (hf + hb + hl + hr) / 4
-          if def.armor == "inf" then pitchA, rollA, y = 0, 0, gy end
+          if def.armor == "inf" then
+            pitchA, rollA, y = 0, 0, gy
+            -- 被机枪压制：蹲下、往前趴一点
+            if v.sup then y -= 0.32 pitchA = -0.28 end
+          end
           base = CF(s.x, y, s.z) * CFrame.Angles(0, s.yaw, 0) * CFrame.Angles(pitchA, 0, -rollA)
           v.cur = { x = s.x, z = s.z, yaw = s.yaw, p = V(s.x, y, s.z) }
+        end
+        -- 隐蔽：自己这边的画成半透明（看得出在隐蔽）；被侦察到的敌人淡一点
+        local camoK = v.camo and ((C.rel(v.owner) == "enemy") and 0.35 or 0.6) or 0
+        if v.camoK ~= camoK then
+          v.camoK = camoK
+          for _, it in ipairs(v.parts) do it.p.LocalTransparencyModifier = camoK end
         end
         -- 有没有动（没动、没动画的车跳过：省 BulkMoveTo）
         local moved = (v.lastBase == nil) or (v.lastBase.Position - base.Position).Magnitude > 0.005 or v.lastTy ~= s.ty or v.lastYaw ~= s.yaw
