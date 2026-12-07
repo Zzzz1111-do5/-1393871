@@ -41,6 +41,18 @@ local function sceneShot(path, focus, radius, ground, step)
   local cam = R.workspace.CurrentCamera
   local parts = {}
   for _, p in ipairs(R.workspace:GetDescendants()) do
+    -- 选中圈（看不见的薄片上挂一个挖空的圆柱装饰）：渲染器不会画环，拆成 24 小段
+    local ring = p:IsA("BasePart") and p:FindFirstChildOfClass("CylinderHandleAdornment")
+    if ring and ring.Visible and (p.Position - focus).Magnitude < radius then
+      local rm, w = (ring.Radius + ring.InnerRadius) / 2, ring.Radius - ring.InnerRadius
+      local c = ring.Color3
+      for i = 0, 23 do
+        local a = i * math.pi * 2 / 24
+        local cf = R.CFrame.new(p.Position + R.Vector3.new(math.cos(a) * rm, 0, math.sin(a) * rm)) * R.CFrame.Angles(0, -a, 0)
+        parts[#parts + 1] = { k = "Block", z = { w, ring.Height, rm * math.pi * 2 / 24 * 1.08 }, f = { cf:GetComponents() }, pl = true,
+          c = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }, t = ring.Transparency, m = "SmoothPlastic" }
+      end
+    end
     if p:IsA("BasePart") and p.Transparency < 0.97 then
       local ok, pos = pcall(function() return p.Position end)
       if ok and (pos - focus).Magnitude < radius and p.Size.X < 400 and p.Size.Z < 400 then
@@ -233,6 +245,11 @@ R.run(5)
 local p1 = v1 and v1.cur and v1.cur.p
 check(p0 and p1 and (p1 - p0).Magnitude > 10, "步枪兵走过去了（" .. (p0 and p1 and string.format("%.0f", (p1 - p0).Magnitude) or "?") .. " 格）")
 check(v1 and v1.ring ~= nil, "选中的有选中圈")
+do
+  local a = v1 and v1.ring and v1.ring:FindFirstChildOfClass("CylinderHandleAdornment")
+  check(a ~= nil and a.InnerRadius > 0 and a.InnerRadius < a.Radius and a.Adornee == v1.ring and v1.ring.Transparency == 1,
+    "选中圈是一道细环（挖空的圆柱装饰），不是实心圆盘")
+end
 -- 界面：卡片有 3D 小图
 local cards = 0
 for _, d in ipairs(hud:GetDescendants()) do if d:IsA("ViewportFrame") then cards = cards + 1 end end

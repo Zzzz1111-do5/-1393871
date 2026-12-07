@@ -1460,6 +1460,11 @@ def("Highlight", "Instance", {
   Adornee = { T.Instance, nil }, FillColor = { T.Color3, newC3(1, 0, 0) }, OutlineColor = { T.Color3, newC3(1, 1, 1) }, FillTransparency = { T.number, 0.5 },
   OutlineTransparency = { T.number, 0 }, DepthMode = { E("HighlightDepthMode"), Enum.HighlightDepthMode.AlwaysOnTop }, Enabled = { T.bool, true },
 })
+-- 圆柱 / 圆环的手柄装饰（建国的选中圈：InnerRadius 挖空成细环；模拟器不画，只记着）
+def("CylinderHandleAdornment", "Instance", {
+  Adornee = { T.Instance, nil }, CFrame = { T.CFrame, CFrame.new() }, Color3 = { T.Color3, newC3(1, 1, 1) }, Transparency = { T.number, 0 }, Visible = { T.bool, true },
+  Radius = { T.number, 1 }, InnerRadius = { T.number, 0 }, Height = { T.number, 1 }, Angle = { T.number, 360 }, AlwaysOnTop = { T.bool, false }, ZIndex = { T.number, -1 },
+})
 def("Atmosphere", "Instance", { Density = { T.number, 0.3 }, Offset = { T.number, 0 }, Haze = { T.number, 0 }, Glare = { T.number, 0 }, Color = { T.Color3, newC3(0.78, 0.78, 0.78) }, Decay = { T.Color3, newC3(0.42, 0.44, 0.49) } })
 def("IntValue", "Instance", { Value = { function(v) return type(v) == "number" and v == math.floor(v) end, 0 } })
 def("Sound", "Instance", { SoundId = { T.string, "" }, Volume = { T.number, 0.5 }, RollOffMaxDistance = { T.number, 10000 }, RollOffMinDistance = { T.number, 10 }, Looped = { T.bool, false },

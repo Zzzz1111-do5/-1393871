@@ -599,6 +599,12 @@ function Units.init(C)
         -- 选中圈
         if v.ring then
           v.ring.CFrame = CF(s.x, gy + 0.15, s.z) * CFrame.Angles(0, 0, pi / 2)
+          -- 环宽跟着镜头远近：屏幕上一直两三个像素（拉远了不断、拉近了不粗）
+          local a = v.ringA
+          if a then
+            local w = math.clamp((C.camDist or 170) * 0.0016, 0.08, a.Radius * 0.35)
+            if math.abs(w - (v.ringW or 0)) > 0.01 then v.ringW = w a.InnerRadius = a.Radius - w end
+          end
         end
       end
     end
@@ -610,6 +616,8 @@ function Units.init(C)
 
   ---------------------------------------------------------------- 选中圈
 
+  -- 细圆环（CylinderHandleAdornment 挖空 InnerRadius），挂在一块看不见的薄片上跟着单位走；
+  -- 原来是一张半透明的实心圆盘，从上往下看像桌游棋子的底座。真机不认 InnerRadius 时退回老的圆盘
   function C.setRing(v, on, color)
     if on then
       if not v.ring then
@@ -619,14 +627,32 @@ function Units.init(C)
         r.Size = V(0.08, d, d)
         r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
         r.Material = MAT.SmoothPlastic
-        r.Transparency = 0.35
+        r.Transparency = 1
+        v.ringA, v.ringW = nil, nil
+        local ok = pcall(function()
+          local a = Instance.new("CylinderHandleAdornment")
+          a.Radius = d / 2
+          local w = math.clamp((C.camDist or 170) * 0.0016, 0.08, d / 2 * 0.35)
+          a.InnerRadius = d / 2 - w
+          a.Height = 0.05
+          a.CFrame = CFrame.Angles(0, pi / 2, 0)   -- 圆柱轴从 Z 转到薄片的 X（薄片又横着放，轴朝上）
+          a.Transparency = 0.12
+          a.Adornee = r
+          a.Parent = r
+          v.ringA, v.ringW = a, w
+        end)
+        if not ok then
+          for _, c in ipairs(r:GetChildren()) do c:Destroy() end
+          v.ringA, v.ringW = nil, nil
+          r.Transparency = 0.35
+        end
         r.Parent = folder
         v.ring = r
       end
-      v.ring.Color = color or C.Theme.C.GOOD
+      if v.ringA then v.ringA.Color3 = color or C.Theme.C.GOOD else v.ring.Color = color or C.Theme.C.GOOD end
     elseif v.ring then
       v.ring:Destroy()
-      v.ring = nil
+      v.ring, v.ringA = nil, nil
     end
   end
 
@@ -636,7 +662,7 @@ function Units.init(C)
     if not v then return end
     views[e.id] = nil
     C.sel[e.id] = nil
-    if v.ring then v.ring:Destroy() v.ring = nil end
+    if v.ring then v.ring:Destroy() v.ring, v.ringA = nil, nil end
     C.emit("unitGone", v)
     local m = v.model
     if not m then return end

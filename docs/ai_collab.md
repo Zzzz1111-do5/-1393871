@@ -1576,6 +1576,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     ColorCorrection Contrast 0.12、Saturation −0.14；Atmosphere Density 0.32、Offset 0.08、Glare 0.06、白天雾色偏中性灰、Haze 1.7
   - 首都：广场 4 格一道石板缝、四个路口斑马线
   - Units 自拼的步兵：靴子 Rubber、头盔 Fabric（盔罩）、火箭筒 / 防空导弹筒 Metal、工兵的工具箱压灰（原来 SmoothPlastic 发亮，像塑料玩具兵）
+  - Units 选中圈：原来是一张半透明的实心圆盘（像桌游棋子的底座）→ 看不见的薄片（Transparency 1）上挂 `CylinderHandleAdornment`，`InnerRadius` 挖空成细环
+    （环宽 = clamp(镜头距离 × 0.0016, 0.08, 半径 × 0.35)，每帧跟着镜头远近改 InnerRadius，屏幕上一直两三个像素；Height 0.05、Transparency 0.12、颜色走 `Color3`）；真机不认 InnerRadius 时 pcall 退回老的圆盘。
+    模拟器 rbx.lua 加了这个类；rts_client 的场景导出把环拆成 24 小段画，并查「选中圈是细环」
   - `tools/mock/scene_render.py`：场景 JSON 里 `real = true` 时（建国的测试都开）白天有雾的天、按材质加屏幕空间的纹理（细噪声、斑驳、砖缝 / 瓦楞条纹，
     草和树叶加黄绿变化）、雾更近、最后压一点饱和——平涂的颜色看着像卡通，跟游戏里 2022 材质差太多；别的测试的画法不变。rts_client 的地形块带材质名、颜色跟新的一样
 
