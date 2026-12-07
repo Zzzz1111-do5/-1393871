@@ -1,7 +1,8 @@
 --!optimize 2
 -- 建国（客户端）——光照、昼夜、移轴景深（微缩沙盘感）：
 --   一局从下午打起（大厅里能选），每分钟走 0.6 个钟头：五分钟左右黄昏、八九分钟入夜；夜里城里、基地亮灯（C.night 0～1，路灯、窗户跟着它）
---   景深：焦点永远是镜头看着的那一块地面，近处（画面下沿）和远处（画面上沿）糊掉——拍微缩模型的移轴镜头的样子
+--   景深：焦点永远是镜头看着的那一块地面，近处（画面下沿）和远处（画面上沿）轻轻糊一点（12-07 晚用户「过于卡通风」：原来糊得很重，
+--     像拍玩具模型，减到只剩一点纵深）；调色往写实走：降饱和、泛光只留给真亮的灯和火、太阳影子更硬、远处雾气更厚（空气透视）、天光偏中性的灰
 --   首都：按你那边的真实时间走（晚上去看，城里的窗户、路灯都亮着）；C.capClock 有值就用它（测试、以后的设置）
 local Look = {}
 
@@ -28,14 +29,14 @@ function Look.init(C)
   local cc = fx("ColorCorrectionEffect", "RtsCC")
   local rays = fx("SunRaysEffect", "RtsRays")
   local dof = fx("DepthOfFieldEffect", "RtsDof")
-  bloom.Intensity, bloom.Size, bloom.Threshold = 0.55, 22, 1.4
-  rays.Intensity, rays.Spread = 0.035, 0.7
-  dof.FarIntensity, dof.NearIntensity = 0.42, 0.62
+  bloom.Intensity, bloom.Size, bloom.Threshold = 0.22, 16, 2.2
+  rays.Intensity, rays.Spread = 0.018, 0.55
+  dof.FarIntensity, dof.NearIntensity = 0.16, 0.2
   pcall(function()
     Lighting.GlobalShadows = true
-    Lighting.EnvironmentDiffuseScale = 0.6
-    Lighting.EnvironmentSpecularScale = 0.7
-    Lighting.ShadowSoftness = 0.25
+    Lighting.EnvironmentDiffuseScale = 1
+    Lighting.EnvironmentSpecularScale = 1
+    Lighting.ShadowSoftness = 0.12
   end)
   C.settings = C.settings or { dof = true }
 
@@ -44,8 +45,8 @@ function Look.init(C)
     { h = 0, b = 0.3, amb = RGB(58, 62, 78), tint = RGB(186, 196, 224), exp = 0.45, atmo = RGB(52, 56, 70), haze = 1.4 },
     { h = 4.6, b = 0.3, amb = RGB(58, 62, 78), tint = RGB(186, 196, 224), exp = 0.45, atmo = RGB(52, 56, 70), haze = 1.4 },
     { h = 6.2, b = 1.4, amb = RGB(122, 108, 104), tint = RGB(255, 222, 200), exp = 0.15, atmo = RGB(200, 160, 132), haze = 1.6 },
-    { h = 8.5, b = 2.6, amb = RGB(126, 126, 128), tint = RGB(255, 249, 240), exp = 0, atmo = RGB(196, 190, 176), haze = 1.1 },
-    { h = 16, b = 2.6, amb = RGB(128, 124, 120), tint = RGB(255, 246, 234), exp = 0, atmo = RGB(198, 188, 170), haze = 1.1 },
+    { h = 8.5, b = 2.8, amb = RGB(118, 120, 124), tint = RGB(255, 251, 246), exp = 0, atmo = RGB(182, 186, 190), haze = 1.7 },
+    { h = 16, b = 2.8, amb = RGB(120, 120, 120), tint = RGB(255, 249, 240), exp = 0, atmo = RGB(186, 186, 184), haze = 1.7 },
     { h = 18.2, b = 1.5, amb = RGB(130, 106, 94), tint = RGB(255, 214, 184), exp = 0.1, atmo = RGB(214, 150, 110), haze = 1.8 },
     { h = 19.6, b = 0.7, amb = RGB(82, 80, 98), tint = RGB(214, 212, 232), exp = 0.3, atmo = RGB(96, 90, 112), haze = 1.6 },
     { h = 21, b = 0.3, amb = RGB(58, 62, 78), tint = RGB(186, 196, 224), exp = 0.45, atmo = RGB(52, 56, 70), haze = 1.4 },
@@ -91,14 +92,14 @@ function Look.init(C)
       Lighting.GeographicLatitude = 34
     end)
     cc.TintColor = k.tint
-    cc.Contrast = 0.09
-    cc.Saturation = 0.1
+    cc.Contrast = 0.12
+    cc.Saturation = -0.14
     atmo.Color = k.atmo
-    atmo.Decay = k.atmo:Lerp(RGB(0, 0, 0), 0.4)
-    atmo.Density = 0.26
-    atmo.Offset = 0.12
+    atmo.Decay = k.atmo:Lerp(RGB(60, 66, 74), 0.45)
+    atmo.Density = 0.32
+    atmo.Offset = 0.08
     atmo.Haze = k.haze
-    atmo.Glare = 0.15
+    atmo.Glare = 0.06
     -- 夜里亮灯：18.6 点开始亮、20 点全亮；4.6 点开始灭、6 点全灭
     local n
     if h >= 20 or h < 4.6 then n = 1
@@ -121,9 +122,9 @@ function Look.init(C)
     dof.Enabled = on
     if on and C.camDist then
       dof.FocusDistance = C.camDist
-      dof.InFocusRadius = max(12, C.camDist * 0.32)
-      dof.NearIntensity = 0.62
-      dof.FarIntensity = 0.45
+      dof.InFocusRadius = max(30, C.camDist * 0.7)
+      dof.NearIntensity = 0.2
+      dof.FarIntensity = 0.16
     end
     rays.Enabled = h > 6 and h < 18.5
   end)

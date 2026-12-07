@@ -90,7 +90,7 @@ local function shot(name, list, camp)
   local eye = tgt + V(dist * 0.30, dist * 0.50, dist * 0.80)
   local cam = R.CFrame.lookAt(eye, tgt)
   local f = assert(io.open(shotDir .. "/" .. name .. ".scene.json", "w"))
-  f:write(enc({ vw = 1600, vh = 700, fov = 30, gy = 0, cam = { cam:GetComponents() }, parts = parts }))
+  f:write(enc({ vw = 1600, vh = 700, fov = 30, gy = 0, real = true, cam = { cam:GetComponents() }, parts = parts }))
   f:close()
 end
 

@@ -83,6 +83,56 @@ def faces_of(p):
     return box_faces(sx, sy, sz)
 
 
+# 写实画法：每种材质一个编号、一种纹理（屏幕空间的噪声 / 条纹，近似 Roblox 2022 材质贴图的颗粒、斑驳、砖缝、瓦楞）
+MAT_ID = {}
+TEX = {
+    'Grass': ('g', 0.05, 0.06, 0.035, 0), 'LeafyGrass': ('f', 0.12, 0.14, 0.03, 0), 'Ground': ('n', 0.045, 0.04, 0.03, 0),
+    'Mud': ('n', 0.04, 0.04, 0.03, 0), 'Sand': ('n', 0.035, 0.03, 0.025, 0), 'Rock': ('n', 0.06, 0.06, 0.03, 0), 'Pebble': ('n', 0.08, 0.04, 0.02, 0),
+    'Concrete': ('n', 0.03, 0.02, 0.015, 0), 'Plaster': ('n', 0.025, 0.02, 0.015, 0), 'Limestone': ('n', 0.03, 0.025, 0.015, 0),
+    'Granite': ('n', 0.05, 0.03, 0.015, 0), 'Marble': ('n', 0.02, 0.02, 0.01, 0), 'Pavement': ('n', 0.03, 0.025, 0.015, 0),
+    'Cobblestone': ('n', 0.05, 0.04, 0.015, 0), 'Asphalt': ('n', 0.045, 0.015, 0.02, 0), 'Brick': ('s', 0.04, 0.02, 0.015, 5),
+    'Slate': ('s', 0.03, 0.025, 0.015, 4), 'ClayRoofTiles': ('s', 0.04, 0.025, 0.015, 4), 'RoofShingles': ('s', 0.04, 0.025, 0.015, 4),
+    'CorrodedMetal': ('s', 0.04, 0.035, 0.03, 3), 'DiamondPlate': ('n', 0.05, 0.015, 0.01, 0), 'Metal': ('n', 0.02, 0.015, 0.015, 0),
+    'WoodPlanks': ('s', 0.04, 0.025, 0.015, 3), 'Wood': ('n', 0.05, 0.03, 0.015, 0), 'Fabric': ('n', 0.03, 0.02, 0.01, 0),
+    'CeramicTiles': ('s', 0.03, 0.015, 0.01, 4), 'SmoothPlastic': ('n', 0.012, 0.01, 0.01, 0),
+}
+for i, k in enumerate(TEX.keys()):
+    MAT_ID[k] = i + 2
+
+
+def texture(img, ids, W, H, k):
+    rng = np.random.default_rng(7)
+
+    def layer(div):
+        h, w = max(2, H // div), max(2, W // div)
+        small = Image.fromarray(((rng.standard_normal((h, w)) * 40) + 128).clip(0, 255).astype('uint8'), 'L')
+        return (np.asarray(small.resize((W, H), Image.BICUBIC), float) - 128) / 40
+
+    fine = rng.standard_normal((H, W))
+    mid = layer(max(2, 3 * k))
+    big = layer(max(4, 18 * k))
+    arr = np.asarray(img, float).copy()
+    rows = np.arange(H)[:, None]
+    for name, (kind, a1, a2, a3, per) in TEX.items():
+        m = ids == MAT_ID[name]
+        if not m.any():
+            continue
+        n = a1 * fine + a2 * mid + a3 * big
+        if kind == 's' and per:
+            stripe = ((rows // max(1, per * k)) % 2) * 2 - 1
+            n = n + 0.025 * np.broadcast_to(stripe, (H, W))
+        mult = 1 + n
+        arr[m] *= mult[m][:, None]
+        if kind in ('g', 'f'):   # 草、树叶：大块的黄绿 / 灰绿变化
+            arr[m, 0] += (big[m] * 3)
+            arr[m, 1] += (big[m] * 2)
+    # 调色：压一点饱和、轻 S 曲线（跟游戏里 Look.lua 的 ColorCorrection 一个方向）
+    lum = arr @ np.array([0.299, 0.587, 0.114])
+    arr = lum[:, :, None] + (arr - lum[:, :, None]) * 0.86
+    arr = 128 + (arr - 128) * 1.06
+    return Image.fromarray(arr.clip(0, 255).astype('uint8'), 'RGB')
+
+
 def srgb2lin(c):
     return (np.asarray(c, float) / 255.0) ** 2.2
 
@@ -185,9 +235,13 @@ def main():
                 out_p.append(a + (b - a) * t)
         return out_p
 
+    # 「写实」画法（场景里 real = true，建国的测试用）：白天有雾的天、按材质加纹理、跟游戏一样压饱和——不然平涂的颜色看着像卡通
+    real = bool(sc.get('real'))
     # 天：上暗下亮
     img = Image.new('RGB', (W, H))
     top, hor = np.array([40.0, 44.0, 46.0]), np.array([104.0, 106.0, 102.0])
+    if real:
+        top, hor = np.array([118.0, 134.0, 150.0]), np.array([192.0, 196.0, 198.0])
     ys = np.linspace(0, 1, H)[:, None]
     grad = top[None, :] * (1 - ys) + hor[None, :] * ys
     img = Image.fromarray(np.repeat(grad[:, None, :], W, axis=1).astype('uint8'), 'RGB')
@@ -239,10 +293,14 @@ def main():
                     k *= 0.92
                 col = base * k
             c = lin2srgb(col)
-            fog = 1 - math.exp(-dist / 2600.0)
-            c = c * (1 - 0.8 * fog) + FOG * 0.8 * fog
+            if real:
+                fog = 1 - math.exp(-dist / 1500.0)
+                c = c * (1 - 0.85 * fog) + np.array([184.0, 188.0, 190.0]) * 0.85 * fog
+            else:
+                fog = 1 - math.exp(-dist / 2600.0)
+                c = c * (1 - 0.8 * fog) + FOG * 0.8 * fog
             a = int(255 * (1 - tr) * (0.55 if mat == 'Glass' else 1))
-            rec = (depth, pts, (int(c[0]), int(c[1]), int(c[2]), a))
+            rec = (depth, pts, (int(c[0]), int(c[1]), int(c[2]), a), mat)
             (polys_plane if plane else polys_bg).append(rec)
             if plane and tr < 0.5:   # 影子：沿太阳的方向压到地面上
                 sh = []
@@ -257,16 +315,25 @@ def main():
                     sh.append(project(gc))
                 if sh and len(sh) >= 3:
                     sd.polygon(sh, fill=255)
+    # 材质编号图（跟颜色同一个先后次序画）：写实画法按它加纹理
+    mid = Image.new('L', (W, H), 0) if real else None
+    mdraw = ImageDraw.Draw(mid) if real else None
     polys_bg.sort(key=lambda r: -r[0])
-    for _, pts, col in polys_bg:
+    for _, pts, col, mat in polys_bg:
         draw.polygon(pts, fill=col)
+        if real and col[3] > 230:
+            mdraw.polygon(pts, fill=MAT_ID.get(mat, 1))
     sm = shadow.filter(ImageFilter.GaussianBlur(5 * ss * AA))
     dark = Image.new('RGB', (W, H), (10, 12, 12))
     img = Image.composite(dark, img, sm.point(lambda v: int(v * 0.55)))
     draw = ImageDraw.Draw(img, 'RGBA')
     polys_plane.sort(key=lambda r: -r[0])
-    for _, pts, col in polys_plane:
+    for _, pts, col, mat in polys_plane:
         draw.polygon(pts, fill=col, outline=col)
+        if real and col[3] > 230:
+            mdraw.polygon(pts, fill=MAT_ID.get(mat, 1))
+    if real:
+        img = texture(img, np.asarray(mid), W, H, ss * AA)
     # 四角压暗一点
     yy, xx = np.mgrid[0:H, 0:W]
     r = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)

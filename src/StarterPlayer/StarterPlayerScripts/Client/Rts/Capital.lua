@@ -87,7 +87,7 @@ function Capital.init(C)
     return MAT.LeafyGrass
   end
   local function setColors()
-    for m, col in pairs({ Grass = RGB(104, 128, 70), LeafyGrass = RGB(96, 118, 64), Ground = RGB(118, 98, 72), Sand = RGB(190, 172, 132), Rock = RGB(120, 114, 106), Mud = RGB(84, 72, 58) }) do
+    for m, col in pairs({ Grass = RGB(86, 98, 62), LeafyGrass = RGB(82, 94, 58), Ground = RGB(104, 90, 72), Sand = RGB(172, 160, 130), Rock = RGB(112, 108, 102), Mud = RGB(80, 70, 58) }) do
       pcall(function() Terrain:SetMaterialColor(MAT[m], col) end)
     end
     pcall(function()
@@ -168,15 +168,10 @@ function Capital.init(C)
     l.Parent = head
     lamps[#lamps + 1] = { light = l, part = head }
   end
-  local function treeAt(parent, x, z, s, seed)
-    local y = (C.capH and capH(x, z)) or GY
-    s = s or 1
-    part(parent, V(2.2 * s, 0.42 * s, 0.42 * s), CF(x, y + 1.1 * s, z) * UPRIGHT, RGB(86, 66, 50), MAT.Wood, Enum.PartType.Cylinder)
-    local g = RGB(78, 106, 58):Lerp(RGB(112, 124, 70), hash2(seed or 0, 3, 91))
-    part(parent, V(3.6 * s, 3.2 * s, 3.6 * s), CF(x, y + 3.3 * s, z), g, MAT.Grass, Enum.PartType.Ball)
-    if hash2(seed or 0, 4, 92) > 0.5 then
-      part(parent, V(2.6 * s, 2.4 * s, 2.6 * s), CF(x + 0.8 * s, y + 4.6 * s, z - 0.4 * s), g:Lerp(RGB(140, 150, 90), 0.2), MAT.Grass, Enum.PartType.Ball)
-    end
+  -- 树：BldArt.treeSpec（多团不规整的树冠、杨树、松树、灌木；压暗的灰绿、叶子材质）
+  local function treeAt(parent, x, z, s, seed, kind)
+    local y = capH(x, z)
+    Art.plant(parent, CF(x, y, z), Art.treeSpec(seed or floor(x * 7 + z * 13), (s or 1) * 1.15, kind))
   end
   local function buildDeco()
     if decoF then decoF:Destroy() end
@@ -234,6 +229,21 @@ function Capital.init(C)
       part(decoF, V(px1 - px0, 0.56, 1.2), CF(pc.X, GY + 0.08, pc.Z + s * ((pz1 - pz0) / 2 - 0.6)), RGB(150, 144, 132), MAT.Granite)
       part(decoF, V(1.2, 0.56, pz1 - pz0), CF(pc.X + s * ((px1 - px0) / 2 - 0.6), GY + 0.08, pc.Z), RGB(150, 144, 132), MAT.Granite)
     end
+    -- 石板缝（一米多一块的方砖）
+    for k = 1, floor((px1 - px0) / 4) - 1 do
+      part(decoF, V(0.08, 0.52, pz1 - pz0 - 2.4), CF(px0 + k * 4, GY + 0.065, pc.Z), RGB(160, 154, 142), MAT.Pavement, nil, false)
+      part(decoF, V(px1 - px0 - 2.4, 0.52, 0.08), CF(pc.X, GY + 0.065, pz0 + k * 4), RGB(160, 154, 142), MAT.Pavement, nil, false)
+    end
+    -- 斑马线：大道进广场的四个口
+    for _, d in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+      for k = -3, 3 do
+        if d[1] == 0 then
+          part(decoF, V(1.2, 0.54, 3.2), CF(pc.X + k * 2.2, GY + 0.07, (d[2] < 0) and (pz0 - 2.4) or (pz1 + 2.4)), RGB(214, 212, 204), MAT.SmoothPlastic, nil, false)
+        else
+          part(decoF, V(3.2, 0.54, 1.2), CF((d[1] < 0) and (px0 - 2.4) or (px1 + 2.4), GY + 0.07, pc.Z + k * 2.2), RGB(214, 212, 204), MAT.SmoothPlastic, nil, false)
+        end
+      end
+    end
     for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
       local fx, fz = pc.X + q[1] * ((px1 - px0) / 2 - 4), pc.Z + q[2] * ((pz1 - pz0) / 2 - 4)
       part(decoF, V(0.22, 12, 0.22), CF(fx, GY + 6.3, fz), RGB(206, 206, 202), MAT.Metal)
@@ -241,7 +251,7 @@ function Capital.init(C)
       fl.Name = "Flag"
       -- 花坛 + 树
       part(decoF, V(5, 0.9, 5), CF(fx - q[1] * 7, GY + 0.45, fz), RGB(170, 164, 152), MAT.Limestone)
-      treeAt(decoF, fx - q[1] * 7, fz, 0.8, q[1] * 3 + q[2])
+      treeAt(decoF, fx - q[1] * 7, fz, 0.8, q[1] * 3 + q[2], "broad")
       lampAt(decoF, fx - q[1] * 7, fz - q[2] * 6, q[1])
     end
     -- 广场南边两座小喷泉
@@ -259,8 +269,8 @@ function Capital.init(C)
       if z < pz0 - 4 or z > pz1 + 4 then
         lampAt(decoF, ax - 10.4, z, 1)
         lampAt(decoF, ax + 10.4, z + 12, -1)
-        treeAt(decoF, ax - 10.6, z + 12, 0.7, floor(z))
-        treeAt(decoF, ax + 10.6, z, 0.7, floor(z) + 1)
+        treeAt(decoF, ax - 10.6, z + 12, 0.7, floor(z), "broad")
+        treeAt(decoF, ax + 10.6, z, 0.7, floor(z) + 1, "broad")
       end
     end
     for x = x0 - 50, x0 + N * CELL + 50, 24 do
@@ -314,14 +324,27 @@ function Capital.init(C)
           local xa = OX - HALF + i * CELL
           local xb = OX - HALF + (i1 + 1) * CELL
           local zc = OZ - HALF + (j + 0.5) * CELL
-          local crop = (hash2(i, j, 101) > 0.5) and RGB(124, 132, 62) or RGB(168, 150, 84)
-          part(lotF, V(xb - xa - 0.4, 0.3, CELL - 0.4), CF((xa + xb) / 2, GY + 0.05, zc), RGB(116, 94, 66), MAT.Ground, nil, false)
-          for r = -1, 1, 2 do part(lotF, V(xb - xa - 1.2, 0.5, 1.4), CF((xa + xb) / 2, GY + 0.2, zc + r * 1.8), crop, MAT.Grass, nil, false) end
+          -- 田：土、庄稼两垄（颜色压暗：麦黄、灰绿、刚翻的土），每隔几行田埂上一排灌木
+          local hv = hash2(floor(i / 4), floor(j / 3), 101)
+          local crop = (hv > 0.66) and RGB(138, 128, 88) or ((hv > 0.33) and RGB(96, 102, 64) or RGB(90, 78, 62))
+          part(lotF, V(xb - xa - 0.4, 0.3, CELL - 0.4), CF((xa + xb) / 2, GY + 0.05, zc), RGB(92, 80, 64), MAT.Ground, nil, false)
+          for r = -1, 1, 2 do part(lotF, V(xb - xa - 1.2, 0.45, 1.5), CF((xa + xb) / 2, GY + 0.18, zc + r * 1.8), crop, MAT.Grass, nil, false) end
+          if j % 3 == 0 then
+            for x = xa + 2, xb - 2, 5 do
+              if hash2(floor(x), j, 102) < 0.7 then treeAt(lotF, x, zc - CELL / 2 + 0.4, 0.55, floor(x) * 31 + j, "bush") end
+            end
+          end
           i = i1 + 1
         else
-          if not occ[j * N + i + 1] and not CD.roadAt(i, j) and CD.zoneOf(i, j) == 1 and hash2(i, j, 97) < 0.1 then
+          -- 空地：零星的树，有的地方两三棵一丛，有的是灌木
+          local hv = hash2(i, j, 97)
+          if not occ[j * N + i + 1] and not CD.roadAt(i, j) and CD.zoneOf(i, j) == 1 and hv < 0.16 then
             local x, z = CD.cellCenter(i, j)
-            treeAt(lotF, x + (hash2(i, j, 98) - 0.5) * 3, z + (hash2(j, i, 99) - 0.5) * 3, 0.7 + hash2(i, j, 100) * 0.4, i * 37 + j)
+            local nT = (hv < 0.05) and 3 or 1
+            for t = 1, nT do
+              local kind = (hash2(i, j, 103 + t) < 0.25) and "bush" or nil
+              treeAt(lotF, x + (hash2(i + t, j, 98) - 0.5) * 5, z + (hash2(j, i + t, 99) - 0.5) * 5, 0.7 + hash2(i, j + t, 100) * 0.4, i * 37 + j + t * 101, kind)
+            end
           end
           i += 1
         end

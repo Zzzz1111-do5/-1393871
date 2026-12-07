@@ -55,13 +55,13 @@ local function sceneShot(path, focus, radius, ground, step)
   step = step or 8
   for gx = focus.X - radius, focus.X + radius, step do
     for gz = focus.Z - radius, focus.Z + radius, step do
-      local h, col = ground(gx, gz)
-      if h then parts[#parts + 1] = { k = "Block", z = { step, 1, step }, f = { gx, h - 0.5, gz, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, c = col, t = 0, m = "Ground" } end
+      local h, col, mat = ground(gx, gz)
+      if h then parts[#parts + 1] = { k = "Block", z = { step, 1, step }, f = { gx, h - 0.5, gz, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, c = col, t = 0, m = mat or "Ground" } end
     end
   end
   local vs = cam.ViewportSize
   local f = assert(io.open(path, "w"))
-  f:write(enc({ vw = vs.X, vh = vs.Y, fov = cam.FieldOfView, gy = focus.Y, cam = { cam.CFrame:GetComponents() }, parts = parts }))
+  f:write(enc({ vw = vs.X, vh = vs.Y, fov = cam.FieldOfView, gy = focus.Y, real = true, cam = { cam.CFrame:GetComponents() }, parts = parts }))
   f:close()
   return #parts
 end
@@ -108,13 +108,13 @@ if dump then
   dump(T, me, shotDir .. "/01_capital.json", true)
   -- 首都的 3D：镜头对着国家大厦
   local CDm = C.CD
-  local cols = { Grass = { 104, 128, 70 }, LeafyGrass = { 96, 118, 64 }, Sand = { 190, 172, 132 }, Rock = { 120, 114, 106 }, Ground = { 118, 98, 72 } }
+  local cols = { Grass = { 86, 98, 62 }, LeafyGrass = { 82, 94, 58 }, Sand = { 172, 160, 130 }, Rock = { 112, 108, 102 }, Ground = { 104, 90, 72 } }
   R.run(1)
   print("  首都 3D 场景零件：" .. sceneShot(shotDir .. "/02_capital.scene.json", C.camFocus or V3(CDm.OX, CDm.GY, CDm.OZ), 230, function(x, z)
     local h = C.capH(x, z)
-    if h < 21 then return 21, { 52, 88, 80 } end
+    if h < 21 then return 21, { 52, 88, 80 }, "Glass" end
     local inPlot = math.max(math.abs(x - CDm.OX), math.abs(z - CDm.OZ)) <= CDm.HALF + 4
-    return h, inPlot and cols.Grass or cols.LeafyGrass
+    return h, inPlot and cols.Grass or cols.LeafyGrass, "Grass"
   end, 8))
 end
 -- 三代装备（首都科技树）的模型都拼得起来：两个阵营 × 三代 × 五种 × 两型
@@ -244,15 +244,16 @@ if dump then
   C.cam.tdist, C.cam.dist = 120, 120
   R.run(1)
   local map = C.map
-  local COL = { LeafyGrass = { 112, 124, 70 }, Ground = { 122, 100, 74 }, Sand = { 196, 178, 138 }, Rock = { 118, 112, 104 }, Asphalt = { 62, 62, 64 },
+  local COL = { LeafyGrass = { 90, 100, 62 }, Ground = { 108, 94, 74 }, Sand = { 178, 164, 132 }, Rock = { 112, 108, 100 }, Asphalt = { 62, 62, 64 },
     Pavement = { 148, 144, 136 }, Mud = { 84, 72, 58 }, Slate = { 96, 94, 90 }, Cobblestone = { 132, 126, 116 } }
   print("  3D 场景零件：" .. sceneShot(shotDir .. "/05_base.scene.json", C.camFocus, 260, function(x, z)
     local i, j = S.D.toCell(x, z)
     if not S.D.inMap(i, j) then return nil end
     local h = map.cellH[map.idx(i, j)]
-    local col = COL[map.surfaceMat(2 * i, 2 * j)] or { 110, 110, 100 }
-    if h < 21 then col = { 52, 88, 80 } h = 21 end
-    return h, col
+    local mname = map.surfaceMat(2 * i, 2 * j)
+    local col = COL[mname] or { 110, 110, 100 }
+    if h < 21 then col = { 52, 88, 80 } h = 21 mname = "Glass" end
+    return h, col, (mname == "LeafyGrass") and "Grass" or mname
   end, 8))
 end
 -- 新的支援技能：侦察卫星（全图可见）、战术导弹（导弹井开盖、弹飞过去、大爆炸）；核电站被炸殉爆

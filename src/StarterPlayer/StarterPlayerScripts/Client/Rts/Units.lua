@@ -171,15 +171,15 @@ function Units.init(C)
     -- 腿（转轴在胯 y 0.86）
     mk(model, L, V(0.2, 0.84, 0.24), CF(-0.13, 0.44, 0), u.cloth, MAT.Fabric, nil, "legL")
     mk(model, L, V(0.2, 0.84, 0.24), CF(0.13, 0.44, 0), u.cloth, MAT.Fabric, nil, "legR")
-    mk(model, L, V(0.22, 0.16, 0.3), CF(-0.13, 0.08, -0.03), u.boot, MAT.SmoothPlastic, nil, "legL")
-    mk(model, L, V(0.22, 0.16, 0.3), CF(0.13, 0.08, -0.03), u.boot, MAT.SmoothPlastic, nil, "legR")
+    mk(model, L, V(0.22, 0.16, 0.3), CF(-0.13, 0.08, -0.03), u.boot, MAT.Rubber, nil, "legL")
+    mk(model, L, V(0.22, 0.16, 0.3), CF(0.13, 0.08, -0.03), u.boot, MAT.Rubber, nil, "legR")
     -- 身子、背心、背包
     mk(model, L, V(0.52, 0.62, 0.3), CF(0, 1.17, 0), u.cloth, MAT.Fabric)
     mk(model, L, V(0.56, 0.42, 0.36), CF(0, 1.16, 0), u.vest, MAT.Fabric)
     mk(model, L, V(0.4, 0.44, 0.22), CF(0, 1.2, 0.27), u.vest:Lerp(RGB(0, 0, 0), 0.15), MAT.Fabric)
     -- 头、头盔
     mk(model, L, V(0.26, 0.28, 0.26), CF(0, 1.62, 0), skin, MAT.SmoothPlastic, BALL)
-    mk(model, L, V(0.34, 0.2, 0.36), CF(0, 1.73, 0.01), u.helmet, MAT.SmoothPlastic, BALL)
+    mk(model, L, V(0.34, 0.2, 0.36), CF(0, 1.73, 0.01), u.helmet, MAT.Fabric, BALL)
     -- 胳膊（端着枪的姿势）
     mk(model, L, V(0.15, 0.5, 0.16), CF(-0.32, 1.2, -0.12) * CFrame.Angles(math.rad(-50), 0, math.rad(-10)), u.cloth, MAT.Fabric, nil, "arms")
     mk(model, L, V(0.15, 0.5, 0.16), CF(0.32, 1.2, -0.14) * CFrame.Angles(math.rad(-60), 0, math.rad(12)), u.cloth, MAT.Fabric, nil, "arms")
@@ -187,13 +187,13 @@ function Units.init(C)
       mk(model, L, V(0.07, 0.11, 0.82), CF(0.08, 1.24, -0.42), GUN, MAT.Metal, nil, "arms")
       mk(model, L, V(0.06, 0.16, 0.1), CF(0.08, 1.14, -0.38), GUN, MAT.Metal, nil, "arms")
     elseif kind == "at" then
-      mk(model, L, V(1.15, 0.2, 0.2), CF(0.22, 1.62, -0.05) * ALONG_Z, RGB(70, 78, 58), MAT.SmoothPlastic, CYL, "arms")
-      mk(model, L, V(0.22, 0.22, 0.3), CF(0.22, 1.62, -0.62), RGB(56, 60, 48), MAT.SmoothPlastic, nil, "arms")
+      mk(model, L, V(1.15, 0.2, 0.2), CF(0.22, 1.62, -0.05) * ALONG_Z, RGB(70, 78, 58), MAT.Metal, CYL, "arms")
+      mk(model, L, V(0.22, 0.22, 0.3), CF(0.22, 1.62, -0.62), RGB(56, 60, 48), MAT.Metal, nil, "arms")
     elseif kind == "aa" then
-      mk(model, L, V(1.0, 0.13, 0.13), CF(0.22, 1.66, -0.02) * CFrame.Angles(math.rad(14), 0, 0) * ALONG_Z, RGB(64, 70, 56), MAT.SmoothPlastic, CYL, "arms")
+      mk(model, L, V(1.0, 0.13, 0.13), CF(0.22, 1.66, -0.02) * CFrame.Angles(math.rad(14), 0, 0) * ALONG_Z, RGB(64, 70, 56), MAT.Metal, CYL, "arms")
       mk(model, L, V(0.12, 0.16, 0.2), CF(0.22, 1.6, -0.3), GUN, MAT.Metal, nil, "arms")
     elseif kind == "eng" then
-      mk(model, L, V(0.34, 0.24, 0.18), CF(0.33, 0.82, -0.05), RGB(196, 164, 60), MAT.SmoothPlastic)   -- 工具箱
+      mk(model, L, V(0.34, 0.24, 0.18), CF(0.33, 0.82, -0.05), RGB(140, 126, 74), MAT.Metal)   -- 工具箱
       mk(model, L, V(0.07, 0.1, 0.6), CF(0.08, 1.2, -0.36), GUN, MAT.Metal, nil, "arms")
       mk(model, L, V(0.5, 0.12, 0.3), CF(0, 1.38, 0.28), RGB(200, 170, 70), MAT.SmoothPlastic)   -- 背上的黄条
     end

@@ -32,7 +32,7 @@ function World.init(C)
 
   -- 地形的颜色（压一点饱和、暖一点：微缩模型的颜料感）
   local COLORS = {
-    LeafyGrass = RGB(112, 124, 70), Ground = RGB(122, 100, 74), Sand = RGB(196, 178, 138), Rock = RGB(118, 112, 104),
+    LeafyGrass = RGB(90, 100, 62), Ground = RGB(108, 94, 74), Sand = RGB(178, 164, 132), Rock = RGB(112, 108, 100),
     Asphalt = RGB(62, 62, 64), Pavement = RGB(148, 144, 136), Mud = RGB(84, 72, 58), Slate = RGB(96, 94, 90), Cobblestone = RGB(132, 126, 116),
   }
   local function setColors()
@@ -156,6 +156,12 @@ function World.init(C)
   local hash2 = RM.hash2
   local TREE_G = { RGB(78, 104, 56), RGB(92, 116, 60), RGB(70, 92, 52), RGB(104, 118, 66), RGB(86, 98, 58) }
   local function tree(parent, x, z, y, h, seed)
+    -- 写实的树（BldArt.treeSpec：多团不规整的树冠、杨树、松树）；美术模块没起来才用下面老的两团
+    if C.Art and C.Art.treeSpec then
+      local s = 0.8 + 0.5 * hash2(seed, 7, 93)
+      C.Art.plant(parent, CF(x, y, z), C.Art.treeSpec(seed, s))
+      return
+    end
     local k = hash2(seed, 3, 91)
     local col = TREE_G[floor(hash2(seed, 5, 92) * #TREE_G) + 1]
     local s = 0.8 + 0.5 * hash2(seed, 7, 93)
@@ -208,7 +214,11 @@ function World.init(C)
             RGB(126, 120, 110):Lerp(RGB(96, 90, 82), hash2(r, 8, 94)), MAT.Rock)
         else
           local s = 0.7 + hash2(r, 4, 87) * 0.8
-          part(rocks, V(s * 1.6, s, s * 1.6), CF(x, y + s * 0.35, z), TREE_G[(r % #TREE_G) + 1]:Lerp(RGB(120, 110, 70), 0.3), MAT.Grass, Enum.PartType.Ball)
+          if C.Art and C.Art.treeSpec then
+            C.Art.plant(rocks, CF(x, y, z), C.Art.treeSpec(r * 7 + 3, s, "bush"))
+          else
+            part(rocks, V(s * 1.6, s, s * 1.6), CF(x, y + s * 0.35, z), TREE_G[(r % #TREE_G) + 1]:Lerp(RGB(120, 110, 70), 0.3), MAT.Grass, Enum.PartType.Ball)
+          end
         end
       end
     end

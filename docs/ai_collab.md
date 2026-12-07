@@ -1566,6 +1566,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第六十六包（12-07）**：用户「过于卡通风」（看了上一包首都的截图）。只动客户端的样子和测试的画法：
+  - `BldArt.treeSpec(seed, s, kind)`（broad 阔叶 / poplar 杨树 / pine 松树 / bush 灌木；返回零件说明 { size, cf, color, mat = LeafyGrass, shape, shadow }，
+    小团不投影）+ `Art.plant(parent, base, spec)`；BldArt 的 tree() 改用它（第五个参数 kind），World 的 tree() 和平原灌木、Capital 的 treeAt 都用它（美术模块没起来时 World 退回老的两团）
+  - 配色：World / Capital 的地形材质色压灰；BldArt 的 AWN 遮阳篷、CARS、CIV 那块砖红、两套 PAL 的 accent / 华约 trim / brick、医院绿十字、风向袋、塔吊、磕头机压饱和；
+    草坪 RGB(82, 96, 60) 一档；首都田地三种（麦黄、灰绿、刚翻的土）+ 每三行田埂一排灌木；空地的树 10% → 16%，5% 的格子三棵一丛
+  - `Art.build` 末尾 `weather(B)`：立在地上（底在 −0.6～0.7）、高过 2 格、竖直的混凝土 / 灰泥 / 砖 / 石灰石 / 花岗岩 / 旧铁皮方块，脚下一圈 0.55 高的脏带、顶下 0.3 一道水渍（不投影；组件 grp 的不动）
+  - Look：bloom 0.22 / 16 / 阈值 2.2；sunrays 0.018；景深 Near 0.2 / Far 0.16、InFocusRadius = max(30, 距离 × 0.7)；EnvironmentDiffuse / Specular 1；ShadowSoftness 0.12；
+    ColorCorrection Contrast 0.12、Saturation −0.14；Atmosphere Density 0.32、Offset 0.08、Glare 0.06、白天雾色偏中性灰、Haze 1.7
+  - 首都：广场 4 格一道石板缝、四个路口斑马线
+  - Units 自拼的步兵：靴子 Rubber、头盔 Fabric（盔罩）、火箭筒 / 防空导弹筒 Metal、工兵的工具箱压灰（原来 SmoothPlastic 发亮，像塑料玩具兵）
+  - `tools/mock/scene_render.py`：场景 JSON 里 `real = true` 时（建国的测试都开）白天有雾的天、按材质加屏幕空间的纹理（细噪声、斑驳、砖缝 / 瓦楞条纹，
+    草和树叶加黄绿变化）、雾更近、最后压一点饱和——平涂的颜色看着像卡通，跟游戏里 2022 材质差太多；别的测试的画法不变。rts_client 的地形块带材质名、颜色跟新的一样
+
 - **B 第六十五包（12-07）**：用户「继续」→ 建国第②步「首都存档和城市经营」（设计方向：长线首都一直保存，住宅给人口、工厂电厂撑经济、离线少量产出、科技树解锁新装备，
   赢了带回资金和科技点）。设计见 `docs/rts_design.md`「首都」
   - **共用 `ReplicatedStorage/CapDefs.lua`**：地块（36 × 36 格、`OX, GY, OZ = 0, 24, 5000`、大道 `AVE`、内环 `RING`、广场 `PLAZA`；`roadAt / zoneOf / cellCenter / bldCenter / toCell`）、
