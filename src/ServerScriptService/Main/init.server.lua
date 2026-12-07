@@ -9,6 +9,16 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(RS:WaitForChild("Config"))
+-- 建国（沙盘指挥，用户 12-07「直接给我改成红警那样的」）：Config.Mode = "rts"（默认）交给 Main/Rts，下面原来的载具对战一个都不加载；
+--   Workspace 属性 GameMode = "wt" 回到原来的载具对战（脚本一行没删）
+do
+  local mode = workspace:GetAttribute("GameMode") or Config.Mode
+  if mode == "rts" then
+    local ok, err = pcall(function() require(script:WaitForChild("Rts")).init({ Config = Config }) end)
+    if not ok then warn("[全面大战场] 建国模式启动出错：" .. tostring(err)) end
+    return
+  end
+end
 local Map = require(RS:WaitForChild("Map"))
 local G = { Config = Config, Map = Map, P = {} }   -- P[player] = 这个玩家这一局的状态
 

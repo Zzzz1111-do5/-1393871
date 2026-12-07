@@ -10,6 +10,9 @@ Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存�
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
 Config.Save = { gap = 7, auto = 60, closeWait = 25 }
 Config.Tick = 0.1                     -- 推演步长（秒）：占领、AI、炮弹、导弹
+-- 玩法（用户 12-07「直接给我改成红警那样的……全部都是建造自己的国家的一个游戏」）：rts 建国（沙盘指挥，Main/Rts、Client/Rts、docs/rts_design.md）；
+--   wt 原来的载具对战。Workspace 属性 GameMode 能临时改（Studio 里给 Workspace 加个字符串属性 GameMode = wt 就回到原来的）
+Config.Mode = "rts"
 -- 地图：只有阿哈加尔（MapHoggar，12-01 换掉太卡的雪山）。岛图、沙漠风暴、沙海、钢城 11-29 删了（用户「你把目前游戏里用不到的代码和模型都删了」）；
 --   Config.Map 是现在这张；跟着地图变的数（阶段表）由 Config.useMap(id) 换（服务器、客户端换地图时都调）
 Config.Map = "hoggar"

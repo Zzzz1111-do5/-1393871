@@ -18,6 +18,8 @@ function T.boot()
   R.verbose = TEST_ARGS:match("%f[%w]v%f[%W]") ~= nil
   -- 地图（11-26 起游戏默认是钢城）：老测试的坐标都是按沙海写的，照旧开沙海；测钢城的测试在 boot 前设 T.mapName = "city"
   R.workspace:SetAttribute("MapName", T.mapName or "sands")
+  -- 玩法（12-07 起默认建国 rts）：老测试都是测载具对战的——默认 wt；测建国的在 boot 前设 T.rts = true
+  R.workspace:SetAttribute("GameMode", T.rts and "rts" or "wt")
   if T.mapIds then R.workspace:SetAttribute("MapIds", T.mapIds) end   -- 选地图那一列（11-28 晚钢城收起来以后只剩雪山：测投票、换图的设「city,snow」）
   -- 训练场开服就建（11-28，init.server.lua）：不测训练场地形的测试在跑服务器脚本以前就关掉它的地形（不然开服先写十几秒训练场的体素）
   R.workspace:SetAttribute("RangeTerrainOff", not T.rangeTerrain)
@@ -30,6 +32,11 @@ function T.boot()
   for _, s in ipairs(T.scripts.server) do R.runScript(s, "server") end
   R.run(0.5)
   T.G = R.Gs.server
+  -- 建国：上下文是 { Config, rts = S }，下面那些载具对战的开关都不用
+  if T.rts then
+    T.S = T.G and (T.G.rts or (T.G.newMatch and T.G))   -- 模拟器记的是最后一个 init 的上下文（子模块的 S）
+    return T.G
+  end
   -- 战雷式「玩家不步行」（Config.Wt.noInfantry，11-25）：老测试都是先当步兵出生再上车，默认照旧能当步兵；测机库、科技树的测试在 boot 前设 T.wtMode = true
   if not T.wtMode then T.G.allowInfantry = true end
   -- 匹配（11-26，WtMatch.lua）：老测试都是开服就进准备阶段——默认关着，测匹配的测试在 boot 前设 T.matchMode = true

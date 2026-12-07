@@ -1,0 +1,307 @@
+--!optimize 2
+-- 建国（沙盘指挥）——单位、建筑、武器、弹头、装备体系、迷彩、电脑性格和难度（服务器、客户端共用）。设计见 docs/rts_design.md
+--   射程、速度、血量是按玩法定的（不是真实数）；模型是游戏里已有的车、直升机、战机按 K 缩小。名字、阵营都是我们自己的
+local D = {}
+
+D.CELL = 8                 -- 网格一格多少格（studs）
+D.N = 224                  -- 网格一边几格
+D.MAP = D.CELL * D.N       -- 1792
+D.HALF = D.MAP / 2
+D.K = 0.25                 -- 车、飞机的模型：原来的真实尺寸（1 米 = 2.8 格）× K
+D.INF_K = 0.25 * 1.5       -- 步兵放大一点看得清
+D.TICK = 0.1               -- 服务器推演步长
+D.START_CREDITS = 7000
+D.BUILD_RANGE = 6          -- 新建筑离自己已有的建筑（不算围墙）最多几格
+D.HQ_POP, D.HOUSE_POP, D.POP_MAX = 30, 15, 200
+D.HQ_POWER = 20
+D.HIGH_BONUS = 0.2         -- 站在高处打低处：射程 +20%
+D.HIGH_DY = 8              -- 高出多少格算「高处」
+
+---------------------------------------------------------------- 弹头 × 护甲（一眼看懂的克制）
+
+-- 护甲：inf 步兵 · light 轻车 · heavy 重装甲 · heli 直升机 · jet 战机 · bldg 建筑
+D.WH = {
+  bullet  = { inf = 1.00, light = 0.35, heavy = 0.08, heli = 0.45, jet = 0.00, bldg = 0.12 },   -- 步枪、机枪
+  ac      = { inf = 0.80, light = 0.85, heavy = 0.22, heli = 0.65, jet = 0.00, bldg = 0.30 },   -- 机关炮
+  ap      = { inf = 0.30, light = 0.95, heavy = 1.00, heli = 0.00, jet = 0.00, bldg = 0.55 },   -- 坦克炮
+  atgm    = { inf = 0.22, light = 1.00, heavy = 1.25, heli = 0.00, jet = 0.00, bldg = 0.55 },   -- 反坦克导弹、火箭筒
+  he      = { inf = 1.10, light = 0.70, heavy = 0.40, heli = 0.00, jet = 0.00, bldg = 1.00 },   -- 榴弹
+  cluster = { inf = 1.25, light = 0.80, heavy = 0.45, heli = 0.00, jet = 0.00, bldg = 0.60 },   -- 子母弹
+  agm     = { inf = 0.45, light = 1.00, heavy = 1.15, heli = 0.00, jet = 0.00, bldg = 0.90 },   -- 机载对地导弹
+  aa      = { inf = 0.00, light = 0.00, heavy = 0.00, heli = 1.00, jet = 1.00, bldg = 0.00 },   -- 防空导弹
+  flak    = { inf = 0.00, light = 0.00, heavy = 0.00, heli = 1.00, jet = 0.80, bldg = 0.00 },   -- 高炮
+}
+function D.mult(wh, armor)
+  local t = D.WH[wh]
+  return (t and t[armor]) or 0
+end
+
+---------------------------------------------------------------- 武器
+
+-- proj：客户端画什么（bullet 曳光 · ac 机关炮 · shell 炮弹 · rpg 火箭筒 · atgm 反坦克导弹 · sam 防空导弹 · flak 高炮 · rocket 火箭炮 · agm / aam 机载导弹）
+-- air：能打天上的什么（"heli" 只打直升机、"both" 直升机和战机）；ground：能打地面
+-- acc：打会动的目标的命中率（导弹 1）；salvo / sgap：一轮几发、隔多久；cluster：子母弹一发散成几颗、scatter 散多大
+-- boomC / boomR：客户端的爆炸按哪一类、多大画（原来的爆炸特效，半径按真实尺寸，画的时候 × K）
+D.W = {
+  rifle   = { wh = "bullet", dmg = 11, range = 26, rof = 0.85, proj = "bullet", spd = 300, acc = 0.80, ground = true },
+  coax    = { wh = "bullet", dmg = 6, range = 30, rof = 0.30, proj = "bullet", spd = 320, acc = 0.70, ground = true, infOnly = true },
+  hmg     = { wh = "bullet", dmg = 9, range = 36, rof = 0.16, proj = "bullet", spd = 320, acc = 0.75, ground = true, air = "heli" },
+  rpg     = { wh = "atgm", dmg = 62, range = 34, rof = 3.2, proj = "rpg", spd = 70, acc = 0.90, ground = true, boomC = "rkt", boomR = 6 },
+  manpads = { wh = "aa", dmg = 75, range = 52, rof = 4.5, proj = "sam", spd = 110, acc = 1, air = "both", boomC = "msl", boomR = 6 },
+  ac30    = { wh = "ac", dmg = 13, range = 36, rof = 0.32, proj = "ac", spd = 240, acc = 0.75, ground = true, air = "heli", boomC = "gun", boomR = 3 },
+  gun125  = { wh = "ap", dmg = 88, range = 44, rof = 2.8, proj = "shell", spd = 280, acc = 0.85, ground = true, boomC = "shell", boomR = 9.6 },
+  flak    = { wh = "flak", dmg = 16, range = 58, rof = 0.22, proj = "flak", spd = 320, acc = 0.80, air = "both", boomC = "gun", boomR = 4 },
+  mlrs    = { wh = "cluster", dmg = 24, range = 180, minR = 40, rof = 11, salvo = 8, sgap = 0.18, proj = "rocket", spd = 75, arc = true, acc = 1,
+              scatter = 16, splash = 9, cluster = 6, ground = true, boomC = "rkt", boomR = 8 },
+  hatgm   = { wh = "atgm", dmg = 100, range = 48, rof = 3.2, proj = "atgm", spd = 90, acc = 1, ground = true, boomC = "msl", boomR = 8 },
+  hgun    = { wh = "ac", dmg = 9, range = 32, rof = 0.25, proj = "ac", spd = 260, acc = 0.70, ground = true, air = "heli", boomC = "gun", boomR = 2.5 },
+  jagm    = { wh = "agm", dmg = 170, range = 64, rof = 0.7, ammo = 2, proj = "agm", spd = 130, acc = 1, ground = true, boomC = "msl", boomR = 12 },
+  jaam    = { wh = "aa", dmg = 150, range = 72, rof = 0.7, ammo = 2, proj = "aam", spd = 160, acc = 1, air = "both", boomC = "msl", boomR = 6 },
+  tatgm   = { wh = "atgm", dmg = 84, range = 50, rof = 2.6, proj = "atgm", spd = 95, acc = 1, ground = true, boomC = "msl", boomR = 8 },
+  sams    = { wh = "aa", dmg = 115, range = 84, rof = 2.4, salvo = 2, sgap = 0.35, proj = "sam", spd = 150, acc = 1, air = "both", boomC = "msl", boomR = 8 },
+  -- 支援技能「火箭炮齐射」：指挥中心呼叫，从地图边上打过来
+  barrage = { wh = "cluster", dmg = 34, range = 99999, rof = 0, salvo = 16, sgap = 0.12, proj = "rocket", spd = 110, arc = true, acc = 1,
+              scatter = 34, splash = 10, cluster = 8, ground = true, boomC = "rkt", boomR = 9 },
+}
+D.W_LIST = {}
+D.W_IDX = {}
+do
+  local keys = {}
+  for k in pairs(D.W) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for i, k in ipairs(keys) do D.W_LIST[i] = k D.W_IDX[k] = i D.W[k].key = k end
+end
+
+---------------------------------------------------------------- 单位
+
+-- cls：克制表上的一类（步兵 / 装甲 / 防空 / 直升机 / 战机 / 炮兵 / 车辆）；good / weak：选中面板上「克 / 怕」那两行
+-- from：在哪造（barracks 兵营 · factory 车辆厂 · helipad 直升机坪 · airfield 机场）；req：还要有哪些建筑
+-- model：veh:<槽> / air:<槽> 按装备体系换真模型；inf:<兵种> / harv / mcv 自己拼
+-- turret：武器装在炮塔上（转得快慢 tturn 度 / 秒）；没有炮塔的要车头对着打
+D.U = {
+  rifle = { name = "步枪兵", cls = "步兵", armor = "inf", hp = 100, cost = 100, time = 5, pop = 1, speed = 5.6, turn = 720, sight = 52, radius = 0.9,
+    weapons = { "rifle" }, from = "barracks", model = "inf:rifle", good = { "步兵" }, weak = { "装甲", "炮兵" } },
+  at = { name = "反坦克兵", cls = "步兵", armor = "inf", hp = 90, cost = 250, time = 8, pop = 1, speed = 5.2, turn = 720, sight = 52, radius = 0.9,
+    weapons = { "rpg" }, from = "barracks", model = "inf:at", good = { "装甲" }, weak = { "步兵" } },
+  manpads = { name = "防空兵", cls = "步兵", armor = "inf", hp = 90, cost = 300, time = 9, pop = 1, speed = 5.2, turn = 720, sight = 60, radius = 0.9,
+    weapons = { "manpads" }, from = "barracks", model = "inf:aa", good = { "直升机", "战机" }, weak = { "步兵", "装甲" } },
+  engineer = { name = "工程兵", cls = "步兵", armor = "inf", hp = 80, cost = 400, time = 10, pop = 1, speed = 6.5, turn = 720, sight = 44, radius = 0.9,
+    weapons = {}, from = "barracks", model = "inf:eng", engineer = true, tip = "占油井 · 修建筑" },
+  harvester = { name = "采矿车", cls = "车辆", armor = "heavy", hp = 700, cost = 1200, time = 20, pop = 2, speed = 9, turn = 90, sight = 40, radius = 3.2,
+    weapons = {}, from = "factory", model = "harv", harvester = true, tip = "采矿运回精炼厂" },
+  mcv = { name = "建设车", cls = "车辆", armor = "heavy", hp = 1000, cost = 3000, time = 30, pop = 4, speed = 6, turn = 70, sight = 48, radius = 3.6,
+    weapons = {}, from = "factory", req = { "tech" }, model = "mcv", deploys = "hq", tip = "展开成指挥中心" },
+  ifv = { name = "步战车", cls = "装甲", armor = "light", hp = 300, cost = 600, time = 10, pop = 2, speed = 12, turn = 180, sight = 60, radius = 2.6,
+    weapons = { "ac30" }, turret = true, tturn = 140, from = "factory", model = "veh:ifv", good = { "步兵", "直升机" }, weak = { "装甲" } },
+  mbt = { name = "主战坦克", cls = "装甲", armor = "heavy", hp = 650, cost = 900, time = 14, pop = 3, speed = 8.5, turn = 110, sight = 56, radius = 3.0,
+    weapons = { "gun125", "coax" }, turret = true, tturn = 90, from = "factory", model = "veh:mbt", good = { "装甲", "建筑" }, weak = { "直升机", "反坦克" } },
+  spaa = { name = "防空车", cls = "防空", armor = "light", hp = 320, cost = 800, time = 12, pop = 2, speed = 10, turn = 150, sight = 70, radius = 2.8,
+    weapons = { "flak" }, turret = true, tturn = 160, from = "factory", model = "veh:spaa", good = { "直升机", "战机" }, weak = { "装甲" } },
+  mlrs = { name = "火箭炮", cls = "炮兵", armor = "light", hp = 260, cost = 1300, time = 18, pop = 3, speed = 7.5, turn = 100, sight = 50, radius = 3.0,
+    weapons = { "mlrs" }, turret = true, tturn = 60, from = "factory", req = { "radar" }, model = "veh:mlrs", good = { "步兵", "建筑" }, weak = { "装甲", "直升机" } },
+  heli = { name = "武装直升机", cls = "直升机", armor = "heli", hp = 420, cost = 1500, time = 20, pop = 3, speed = 18, turn = 180, sight = 64, radius = 4,
+    weapons = { "hatgm", "hgun" }, from = "helipad", model = "air:heli", air = "heli", alt = 18, good = { "装甲" }, weak = { "防空", "战机" } },
+  jet = { name = "战机", cls = "战机", armor = "jet", hp = 300, cost = 1800, time = 22, pop = 3, speed = 48, turn = 120, sight = 70, radius = 4,
+    weapons = { "jagm", "jaam" }, from = "airfield", req = { "tech" }, model = "air:jet", air = "jet", alt = 42, good = { "直升机", "装甲" }, weak = { "防空" },
+    tip = "出击一个目标，回机场挂弹" },
+}
+-- 每类在建造面板里的顺序
+D.U_ORDER = {
+  inf = { "rifle", "at", "manpads", "engineer" },
+  veh = { "harvester", "ifv", "mbt", "spaa", "mlrs", "mcv" },
+  air = { "heli", "jet" },
+}
+
+---------------------------------------------------------------- 建筑
+
+-- w × d：占几格（宽 × 深，正面朝 +Z）；power：正的发电、负的耗电；pop：加多少人口上限
+-- cat：bld 建筑 / def 防御；makes：造哪一类单位（inf / veh / air）
+D.B = {
+  hq = { name = "指挥中心", cat = "bld", hp = 3000, cost = 3000, time = 0, power = D.HQ_POWER, pop = D.HQ_POP, w = 4, d = 4, sight = 80, noBuild = true,
+    tip = "建造一切 · 火箭炮齐射" },
+  power = { name = "发电厂", cat = "bld", hp = 800, cost = 300, time = 8, power = 100, w = 2, d = 2, sight = 36, tip = "电力 +100" },
+  refinery = { name = "精炼厂", cat = "bld", hp = 1300, cost = 1500, time = 16, power = -25, w = 3, d = 3, sight = 40, req = { "power" },
+    freeUnit = "harvester", tip = "送一辆采矿车" },
+  barracks = { name = "兵营", cat = "bld", hp = 900, cost = 400, time = 10, power = -10, w = 3, d = 2, sight = 40, req = { "power" }, makes = "inf" },
+  housing = { name = "住宅区", cat = "bld", hp = 500, cost = 300, time = 8, power = -5, pop = D.HOUSE_POP, w = 2, d = 2, sight = 32, req = { "power" },
+    tip = "人口 +" .. D.HOUSE_POP, city = true },
+  factory = { name = "车辆厂", cat = "bld", hp = 1800, cost = 1500, time = 18, power = -30, w = 4, d = 3, sight = 44, req = { "refinery" }, makes = "veh" },
+  radar = { name = "雷达站", cat = "bld", hp = 1000, cost = 1000, time = 14, power = -40, w = 2, d = 2, sight = 90, req = { "factory" }, tip = "小地图 · 火箭炮" },
+  helipad = { name = "直升机坪", cat = "bld", hp = 700, cost = 700, time = 10, power = -15, w = 2, d = 2, sight = 36, req = { "radar" }, makes = "air" },
+  tech = { name = "科研中心", cat = "bld", hp = 1500, cost = 2000, time = 22, power = -60, w = 3, d = 3, sight = 40, req = { "radar" }, tip = "战机 · 建设车" },
+  airfield = { name = "机场", cat = "bld", hp = 1500, cost = 1500, time = 18, power = -35, w = 6, d = 3, sight = 44, req = { "tech" }, makes = "air", pads = 4 },
+  mg = { name = "机枪堡", cat = "def", hp = 700, cost = 400, time = 8, power = 0, w = 1, d = 1, sight = 44, req = { "barracks" }, weapons = { "hmg" }, turret = true, tturn = 180,
+    good = { "步兵", "直升机" } },
+  atgm = { name = "导弹塔", cat = "def", hp = 850, cost = 700, time = 12, power = -20, w = 1, d = 1, sight = 56, req = { "barracks" }, weapons = { "tatgm" }, turret = true, tturn = 120,
+    needPower = true, good = { "装甲" } },
+  sam = { name = "防空阵地", cat = "def", hp = 700, cost = 900, time = 12, power = -25, w = 2, d = 2, sight = 90, req = { "radar" }, weapons = { "sams" }, turret = true, tturn = 140,
+    needPower = true, good = { "直升机", "战机" } },
+  wall = { name = "围墙", cat = "def", hp = 500, cost = 50, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "barracks" }, wall = true },
+  -- 中立：油井（工程兵占了每秒进账）、城镇的楼（挡路）
+  oil = { name = "油井", cat = "neutral", hp = 900, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 24, oil = true, noBuild = true, tip = "工程兵占领 · 每秒进账" },
+  civ = { name = "民房", cat = "neutral", hp = 1200, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 0, noBuild = true, civ = true },
+}
+D.B_ORDER = {
+  bld = { "power", "refinery", "barracks", "housing", "factory", "radar", "helipad", "tech", "airfield" },
+  def = { "wall", "mg", "atgm", "sam" },
+}
+D.OIL_INCOME = 6            -- 每座油井每秒
+D.HARV_CAP = 600            -- 采矿车一车
+D.HARV_SCOOP, D.HARV_SCOOP_T = 60, 0.8   -- 一铲多少、多久
+D.HARV_UNLOAD_T = 2.5
+D.ORE_CELL = 400            -- 一格矿多少（富矿 × 1.6）
+D.ORE_REGROW = 0.6          -- 每格每秒长回来多少（到满为止）
+D.REPAIR_RATE = 0.025       -- 修建筑：每秒回满血的几分之几
+D.REPAIR_COST = 0.3         -- 修一点血花原价的几成（按比例）
+D.SELL_BACK = 0.5
+D.SUPPORT = { barrage = { name = "火箭炮齐射", from = "hq", first = 150, cd = 180, weapon = "barrage" } }
+
+-- 类别 → 页签
+D.TABS = {
+  { id = "bld", name = "建筑" }, { id = "def", name = "防御" }, { id = "inf", name = "步兵" }, { id = "veh", name = "车辆" }, { id = "air", name = "空中" },
+}
+
+-- 打包用的编号（快照里一个字节）
+D.U_LIST, D.U_IDX, D.B_LIST, D.B_IDX = {}, {}, {}, {}
+do
+  local ks = {}
+  for k in pairs(D.U) do ks[#ks + 1] = k end
+  table.sort(ks)
+  for i, k in ipairs(ks) do D.U_LIST[i] = k D.U_IDX[k] = i D.U[k].key = k end
+  ks = {}
+  for k in pairs(D.B) do ks[#ks + 1] = k end
+  table.sort(ks)
+  for i, k in ipairs(ks) do D.B_LIST[i] = k D.B_IDX[k] = i D.B[k].key = k end
+end
+-- 每个单位的最大射程、最大打空射程（选目标、电脑编队用）
+for _, u in pairs(D.U) do
+  local rg, ra = 0, 0
+  for _, wk in ipairs(u.weapons) do
+    local w = D.W[wk]
+    if w.ground then rg = math.max(rg, w.range) end
+    if w.air then ra = math.max(ra, w.range) end
+  end
+  u.rangeG, u.rangeA = rg, ra
+end
+for _, b in pairs(D.B) do
+  local rg, ra = 0, 0
+  for _, wk in ipairs(b.weapons or {}) do
+    local w = D.W[wk]
+    if w.ground then rg = math.max(rg, w.range) end
+    if w.air then ra = math.max(ra, w.range) end
+  end
+  b.rangeG, b.rangeA = rg, ra
+end
+
+-- 造这个要哪些建筑（单位：from + req；建筑：req）
+function D.needs(key)
+  local u = D.U[key]
+  if u then
+    local out = { u.from }
+    for _, r in ipairs(u.req or {}) do out[#out + 1] = r end
+    return out
+  end
+  local b = D.B[key]
+  return (b and b.req) or {}
+end
+function D.catOf(key)
+  local u = D.U[key]
+  if u then
+    if u.from == "barracks" then return "inf" elseif u.from == "factory" then return "veh" else return "air" end
+  end
+  local b = D.B[key]
+  return b and b.cat
+end
+
+---------------------------------------------------------------- 阵营
+
+-- 用户 12-07「然后就分成两个阵营吧 北约和华约」→「中俄一伙 其他国家一伙就行」→「不要分国家了 就把北约跟华约的混在一起就行」：
+--   就两个阵营——北约、华约（华约这边是中俄的装备）。玩家建国时选阵营（照样给自己的国家起名）；同阵营是盟友，另一个阵营是敌人。
+--   各自的装备混编：同一种兵有两三种车型轮着出（按单位编号挑，所有客户端看到的一样），数值都一样（公平）。
+--   models：veh / air 槽有哪几型真模型（游戏里原有的，等比缩小）；phl03 / grad 两型火箭炮游戏里没有，自己拼
+--   sub：建造卡上名字下面那一行小字（型号）
+D.CAMPS = {
+  west = { id = "west", name = "北约", code = "NATO", camo = 1, bld = "west",
+    models = { mbt = { "m1a2", "leo2a6" }, ifv = { "m2a3", "marder1a3" }, spaa = { "gepard1a2", "mshorad" }, mlrs = { "m270" },
+      heli = { "ah64d", "tiger" }, jet = { "f16", "f35" } },
+    sub = { mbt = "M1A2 · 豹 2A6", ifv = "M2A3 · 黄鼠狼", spaa = "猎豹 · M-SHORAD", mlrs = "M270", heli = "AH-64D · 虎", jet = "F-16C · F-35A",
+      harvester = "重型矿车", mcv = "建设车", rifle = "M4 · G36", at = "标枪", manpads = "毒刺", engineer = "工兵" } },
+  east = { id = "east", name = "华约", code = "WP", camo = 3, bld = "east",
+    models = { mbt = { "t90m", "ztz99a" }, ifv = { "bmp2", "zbd04g" }, spaa = { "pantsir", "pgz07" }, mlrs = { "grad", "phl03" },
+      heli = { "mi28", "z10" }, jet = { "su35", "j10" } },
+    sub = { mbt = "T-90M · 99A", ifv = "BMP-2 · 04 式", spaa = "铠甲 · 07 式", mlrs = "BM-21 · 03 式", heli = "米-28 · 直-10", jet = "苏-35 · 歼-10C",
+      harvester = "重型矿车", mcv = "建设车", rifle = "AK-12 · 95 式", at = "短号 · 红箭", manpads = "针 · 前卫", engineer = "工兵" } },
+}
+D.CAMP_ORDER = { "west", "east" }
+function D.otherCamp(camp) return (camp == "east") and "west" or "east" end
+-- 单位用哪个模型：返回 模型键、来源（veh / air 用游戏里原有的车、飞机；own 自己拼）。uid：单位编号（同一种兵轮着用几型）
+function D.modelOf(key, camp, uid)
+  local u = D.U[key]
+  local c = D.CAMPS[camp] or D.CAMPS.west
+  local m = u and u.model or ""
+  local kind, slot = string.match(m, "^(%a+):(%a+)$")
+  if kind == "veh" or kind == "air" then
+    local list = c.models[slot]
+    local id = list[((uid or 0) % #list) + 1]
+    if id == "phl03" or id == "grad" then return id, "own" end
+    return id, kind
+  end
+  return m, "own"
+end
+function D.subOf(key, camp)
+  local c = D.CAMPS[camp]
+  return c and c.sub[key] or nil
+end
+
+-- 迷彩：VehModels.build 的 paint（{ base, dark, light } 各是 RGB 三元组）
+D.CAMO = {
+  { id = "wood", name = "林地", base = { 86, 100, 68 }, dark = { 60, 70, 48 }, light = { 118, 126, 90 } },
+  { id = "desert", name = "荒漠", base = { 176, 158, 116 }, dark = { 128, 114, 84 }, light = { 198, 184, 146 } },
+  { id = "steppe", name = "草原", base = { 122, 120, 86 }, dark = { 86, 84, 60 }, light = { 152, 148, 110 } },
+  { id = "urban", name = "城市", base = { 112, 114, 114 }, dark = { 74, 76, 78 }, light = { 148, 150, 150 } },
+  { id = "snow", name = "雪地", base = { 196, 198, 196 }, dark = { 128, 132, 134 }, light = { 222, 224, 222 } },
+  { id = "rust", name = "铁锈", base = { 128, 94, 72 }, dark = { 88, 64, 50 }, light = { 160, 124, 96 } },
+}
+-- 国色（国旗、建筑上的色带）：压暗的、不用蓝
+D.NATION_COLORS = {
+  { 168, 58, 48 }, { 196, 160, 72 }, { 78, 120, 82 }, { 210, 210, 204 }, { 120, 64, 96 }, { 52, 52, 54 }, { 182, 104, 52 }, { 92, 128, 124 },
+}
+-- 电脑的国名
+D.AI_NAMES = { "赤原联邦", "北岭共和国", "铁湾自治领", "长河公国", "灰石联合体", "南岬共和国", "白沙王国", "黑松联邦" }
+
+---------------------------------------------------------------- 电脑：性格 × 难度
+
+D.PERSONA = {
+  rush = { name = "猛攻型" },
+  tech = { name = "科技型" },
+  raid = { name = "偷袭型" },
+}
+D.PERSONA_ORDER = { "rush", "tech", "raid" }
+-- build：造东西快慢；income：收入倍数；think：几秒想一次；micro：集火、残血撤；wave：第一波多少兵力（人口）的倍数
+D.LEVEL = {
+  easy = { name = "简单", build = 0.7, income = 0.8, think = 2.5, micro = false, wave = 0.7 },
+  normal = { name = "普通", build = 1.0, income = 1.0, think = 1.4, micro = false, wave = 1.0 },
+  hard = { name = "困难", build = 1.2, income = 1.2, think = 0.8, micro = true, wave = 1.2 },
+  brutal = { name = "残酷", build = 1.45, income = 1.5, think = 0.5, micro = true, wave = 1.5 },
+}
+D.LEVEL_ORDER = { "easy", "normal", "hard", "brutal" }
+
+-- 开局给的东西（建设车 + 一小队人：前两分钟就有事干）
+D.START_UNITS = { "mcv", "rifle", "rifle", "rifle", "engineer", "ifv" }
+
+---------------------------------------------------------------- 网格坐标
+
+function D.cellCenter(i, j) return -D.HALF + (i + 0.5) * D.CELL, -D.HALF + (j + 0.5) * D.CELL end
+function D.toCell(x, z)
+  local i = math.floor((x + D.HALF) / D.CELL)
+  local j = math.floor((z + D.HALF) / D.CELL)
+  return i, j
+end
+function D.inMap(i, j) return i >= 0 and j >= 0 and i < D.N and j < D.N end
+-- 建筑左上角那一格（i0, j0）→ 中心的世界坐标
+function D.bldCenter(key, i0, j0)
+  local b = D.B[key]
+  return -D.HALF + (i0 + b.w / 2) * D.CELL, -D.HALF + (j0 + b.d / 2) * D.CELL
+end
+
+return D
