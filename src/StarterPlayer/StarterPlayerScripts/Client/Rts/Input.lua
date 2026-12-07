@@ -280,7 +280,7 @@ function Input.init(C)
     return gp == true
   end
   UIS.InputBegan:Connect(function(io, gp)
-    if C.phase ~= "play" then return end
+    if C.phase ~= "play" or C.scene ~= "match" then return end
     local t = io.UserInputType
     if t == Enum.UserInputType.MouseButton1 then
       if overUI(gp) then return end
@@ -368,7 +368,7 @@ function Input.init(C)
   end)
 
   UIS.InputEnded:Connect(function(io, gp)
-    if C.phase ~= "play" then return end
+    if C.phase ~= "play" or C.scene ~= "match" then return end
     if io.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
     local pos = Vector2.new(io.Position.X, io.Position.Y)
     if wallDrag and C.place then
@@ -449,7 +449,7 @@ function Input.init(C)
 
   -- 每帧：摆放预览跟着鼠标、右键会做什么（界面在鼠标旁边写两个字）
   C.step("input", 10, function()
-    if C.phase ~= "play" then return end
+    if C.phase ~= "play" or C.scene ~= "match" then return end
     local m = UIS:GetMouseLocation()
     if C.place and C.map then
       local key = C.place.key

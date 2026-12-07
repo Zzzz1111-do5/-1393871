@@ -320,32 +320,70 @@ D.CAMPS = {
     models = { mbt = { "m1a2", "leo2a6" }, ifv = { "m2a3", "marder1a3" }, spaa = { "gepard1a2", "mshorad" }, mlrs = { "m270" },
       heli = { "ah64d", "tiger" }, jet = { "f16", "f35" } },
     sub = { mbt = "M1A2 · 豹 2A6", ifv = "M2A3 · 黄鼠狼", spaa = "猎豹 · M-SHORAD", mlrs = "M270", heli = "AH-64D · 虎", jet = "F-16C · F-35A",
-      harvester = "重型矿车", mcv = "建设车", rifle = "M4 · G36", at = "标枪", manpads = "毒刺", engineer = "工兵" } },
+      harvester = "重型矿车", mcv = "建设车", rifle = "M4 · G36", at = "标枪", manpads = "毒刺", engineer = "工兵" },
+    -- 三代装备（首都科技树解锁：一代 → 二代 → 三代）
+    gens = {
+      { mbt = { "m60a3", "leo1a5" }, ifv = { "m2a0", "marder1a3" }, spaa = { "m42", "m163" }, heli = { "ah1s", "ah1w" }, jet = { "a10c", "f14" } },
+      { mbt = { "m1a1", "leo2a4" }, ifv = { "m2a2", "marder1a3" }, spaa = { "gepard1a1", "gepard1a2" }, heli = { "ah64a", "tiger" }, jet = { "f16", "f15" } },
+      { mbt = { "m1a2sep3", "leo2a7v" }, ifv = { "m2a3", "marder1a3" }, spaa = { "mshorad", "adats" }, heli = { "ah64d", "ah1z" }, jet = { "f35", "f22" } },
+    },
+    genSub = {
+      { mbt = "M60A3 · 豹 1A5", ifv = "M2 · 黄鼠狼", spaa = "M42 · M163", heli = "AH-1S · AH-1W", jet = "A-10C · F-14A" },
+      { mbt = "M1A1 · 豹 2A4", ifv = "M2A2 · 黄鼠狼", spaa = "猎豹 1A1 · 1A2", heli = "AH-64A · 虎", jet = "F-16C · F-15C" },
+      { mbt = "M1A2 SEPv3 · 豹 2A7V", ifv = "M2A3 · 黄鼠狼", spaa = "M-SHORAD · ADATS", heli = "AH-64D · AH-1Z", jet = "F-35A · F-22" },
+    } },
   east = { id = "east", name = "华约", code = "WP", camo = 3, bld = "east",
     models = { mbt = { "t90m", "ztz99a" }, ifv = { "bmp2", "zbd04g" }, spaa = { "pantsir", "pgz07" }, mlrs = { "grad", "phl03" },
       heli = { "mi28", "z10" }, jet = { "su35", "j10" } },
     sub = { mbt = "T-90M · 99A", ifv = "BMP-2 · 04 式", spaa = "铠甲 · 07 式", mlrs = "BM-21 · 03 式", heli = "米-28 · 直-10", jet = "苏-35 · 歼-10C",
-      harvester = "重型矿车", mcv = "建设车", rifle = "AK-12 · 95 式", at = "短号 · 红箭", manpads = "针 · 前卫", engineer = "工兵" } },
+      harvester = "重型矿车", mcv = "建设车", rifle = "AK-12 · 95 式", at = "短号 · 红箭", manpads = "针 · 前卫", engineer = "工兵" },
+    gens = {
+      { mbt = { "t64b", "type69" }, ifv = { "bmp1", "type86" }, spaa = { "strela1", "pgz95" }, heli = { "mi24", "z9w" }, jet = { "su25", "j8" } },
+      { mbt = { "t80u", "ztz96a" }, ifv = { "bmp2", "zbl08g" }, spaa = { "pgz07", "ld2000" }, heli = { "mi28", "z10" }, jet = { "mig29", "j10" } },
+      { mbt = { "t90m", "ztz99a" }, ifv = { "bmp2m", "zbd04g" }, spaa = { "pantsir", "hq17" }, heli = { "ka52", "z10w" }, jet = { "su57", "j20" } },
+    },
+    genSub = {
+      { mbt = "T-64B · 69 式", ifv = "BMP-1 · 86 式", spaa = "箭-1 · 95 式", heli = "米-24 · 直-9W", jet = "苏-25 · 歼-8II" },
+      { mbt = "T-80U · 96A", ifv = "BMP-2 · 08 式", spaa = "07 式 · 陆盾 2000", heli = "米-28 · 直-10", jet = "米格-29 · 歼-10C" },
+      { mbt = "T-90M · 99A", ifv = "BMP-2M · 04 式", spaa = "铠甲 · 红旗-17", heli = "卡-52 · 直-10W", jet = "苏-57 · 歼-20" },
+    } },
 }
+-- 代际的数值（首都科技树：一代 / 二代 / 三代）：血 × 、伤害 ×（坦克、步战车、防空车、武装直升机、战机这五槽）
+D.GEN_HP = { 0.88, 1.0, 1.12 }
+D.GEN_DMG = { 0.92, 1.0, 1.08 }
+-- 单位在哪一槽（"veh:mbt" → "mbt"；不分代的返回 nil）
+function D.slotOf(key)
+  local u = D.U[key]
+  local slot = u and string.match(u.model or "", "^%a+:(%a+)$")
+  if slot == "mbt" or slot == "ifv" or slot == "spaa" or slot == "heli" or slot == "jet" then return slot end
+  return nil
+end
 D.CAMP_ORDER = { "west", "east" }
 function D.otherCamp(camp) return (camp == "east") and "west" or "east" end
 -- 单位用哪个模型：返回 模型键、来源（veh / air 用游戏里原有的车、飞机；own 自己拼）。uid：单位编号（同一种兵轮着用几型）
-function D.modelOf(key, camp, uid)
+-- gen：这一国各槽是第几代（{ mbt = 2, … }，首都科技树给的；nil = 不分代的老写法，用 models）
+function D.modelOf(key, camp, uid, gen)
   local u = D.U[key]
   local c = D.CAMPS[camp] or D.CAMPS.west
   local m = u and u.model or ""
   local kind, slot = string.match(m, "^(%a+):(%a+)$")
   if kind == "veh" or kind == "air" then
     local list = c.models[slot]
+    local g = gen and gen[slot]
+    if g and c.gens and c.gens[g] and c.gens[g][slot] then list = c.gens[g][slot] end
     local id = list[((uid or 0) % #list) + 1]
     if id == "phl03" or id == "grad" then return id, "own" end
     return id, kind
   end
   return m, "own"
 end
-function D.subOf(key, camp)
+function D.subOf(key, camp, gen)
   local c = D.CAMPS[camp]
-  return c and c.sub[key] or nil
+  if not c then return nil end
+  local slot = D.slotOf(key)
+  local g = slot and gen and gen[slot]
+  if g and c.genSub and c.genSub[g] and c.genSub[g][slot] then return c.genSub[g][slot] end
+  return c.sub[key]
 end
 
 -- 迷彩：VehModels.build 的 paint（{ base, dark, light } 各是 RGB 三元组）
@@ -373,11 +411,12 @@ D.PERSONA = {
 }
 D.PERSONA_ORDER = { "rush", "tech", "raid" }
 -- build：造东西快慢；income：收入倍数；think：几秒想一次；micro：集火、残血撤；wave：第一波多少兵力（人口）的倍数
+-- gen：电脑用第几代装备（简单、普通一代，困难二代，残酷三代：首都研究了新一代，打简单 / 普通就占装备的便宜，想多拿奖励就打更难的）
 D.LEVEL = {
-  easy = { name = "简单", build = 0.7, income = 0.8, think = 2.5, micro = false, wave = 0.7 },
-  normal = { name = "普通", build = 1.0, income = 1.0, think = 1.4, micro = false, wave = 1.0 },
-  hard = { name = "困难", build = 1.2, income = 1.2, think = 0.8, micro = true, wave = 1.2 },
-  brutal = { name = "残酷", build = 1.45, income = 1.5, think = 0.5, micro = true, wave = 1.5 },
+  easy = { name = "简单", build = 0.7, income = 0.8, think = 2.5, micro = false, wave = 0.7, gen = 1 },
+  normal = { name = "普通", build = 1.0, income = 1.0, think = 1.4, micro = false, wave = 1.0, gen = 1 },
+  hard = { name = "困难", build = 1.2, income = 1.2, think = 0.8, micro = true, wave = 1.2, gen = 2 },
+  brutal = { name = "残酷", build = 1.45, income = 1.5, think = 0.5, micro = true, wave = 1.5, gen = 3 },
 }
 D.LEVEL_ORDER = { "easy", "normal", "hard", "brutal" }
 

@@ -356,7 +356,7 @@ function UI.init(C)
         c.ready = ready
         local unl = m.unl and m.unl[key]
         local need = m.need and m.need[key]
-        c.sub.Text = D.subOf(key, camp) or (c.def.tip or "")
+        c.sub.Text = D.subOf(key, camp, C.nations[C.you] and C.nations[C.you].gen) or (c.def.tip or "")
         local done = c.isR and m.upg and m.upg[key]
         if done then
           c.btn.BackgroundTransparency = 0.5
@@ -485,7 +485,7 @@ function UI.init(C)
       K.preview(selBody, okM and mdl or nil, U2(0, 150, 0, 118), U2(0, 8, 0, 8), 145)
       local rel = C.rel(v.owner)
       K.text(selBody, def.name, S.sub, F.body, (rel == "enemy") and T.BAD or T.TEXT, nil, U2(0, 170, 0, 10), U2(0, 220, 0, 22))
-      local subT = isB and (def.tip or "") or (D.subOf(key, C.campOf(v.owner)) or def.tip or "")
+      local subT = isB and (def.tip or "") or (D.subOf(key, C.campOf(v.owner), C.nations[v.owner] and C.nations[v.owner].gen) or def.tip or "")
       K.text(selBody, subT, S.tiny, F.cond, T.MUTE, nil, U2(0, 170, 0, 33), U2(0, 220, 0, 16))
       local hpL = K.text(selBody, "", S.small, F.mono, T.TEXT, nil, U2(0, 170, 0, 54), U2(0, 140, 0, 18))
       local bar = K.frame(selBody, U2(0, 160, 0, 3), U2(0, 170, 0, 75), T.LINE, 0.85)
@@ -695,7 +695,7 @@ function UI.init(C)
   local acc = 0
   C.step("ui", 70, function(dt)
     local play = C.phase == "play" or C.phase == "over"
-    gui.Enabled = play and C.worldReady == true
+    gui.Enabled = play and C.worldReady == true and C.scene == "match"
     world.Enabled = gui.Enabled
     if not gui.Enabled then return end
     acc += dt
@@ -807,6 +807,11 @@ function UI.init(C)
 
   C.on("matchStart", function()
     cashShown = 0
+    -- 卡片的 3D 小图跟着这一局的阵营、装备代际：重做
+    for k, c in pairs(cards) do
+      c.btn:Destroy()
+      cards[k] = nil
+    end
     showTab("eco")
     C.clearSel()
   end)

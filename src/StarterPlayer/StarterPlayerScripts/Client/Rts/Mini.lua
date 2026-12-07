@@ -195,7 +195,7 @@ function Mini.init(C)
 
   local acc, revAcc = 0, 0
   C.step("mini", 75, function(dt)
-    if not (C.phase == "play" or C.phase == "over") or not C.worldReady then return end
+    if not (C.phase == "play" or C.phase == "over") or not C.worldReady or C.scene ~= "match" then return end
     if not ensure() then return end
     hook()
     acc += dt

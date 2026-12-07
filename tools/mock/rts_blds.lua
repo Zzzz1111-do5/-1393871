@@ -120,6 +120,8 @@ end
 for _, camp in ipairs({ "west", "east" }) do
   local eco = keysOf("eco")
   table.insert(eco, 1, { "hq", D.B.hq.w, D.B.hq.d })
+  -- 首都才有的：国家大厦、公园
+  shots("capital_" .. camp, { { "palace", 4, 4 }, { "park", 2, 2 } }, camp)
   shots("eco_" .. camp, eco, camp)
   shots("city_" .. camp, keysOf("city"), camp)
   shots("mil_" .. camp, keysOf("mil"), camp)

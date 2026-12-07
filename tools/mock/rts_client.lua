@@ -1,4 +1,5 @@
--- 建国（模拟器）：客户端从建国页开战、铺地形、展开建设车、造建筑摆下去、训兵、下命令：python3 tools/mock/run.py tools/mock/rts_client.lua [shot=目录]
+-- 建国（模拟器）：客户端进服在首都（建国、盖楼）→ 出征 → 铺地形、展开建设车、造建筑摆下去、训兵、下命令、支援技能 → 打完带回首都 → 回首都：
+--   python3 tools/mock/run.py tools/mock/rts_client.lua [shot=目录]
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3 = T.R, T.V3
@@ -14,18 +15,138 @@ local C = T.C and (T.C.rtsC or T.C)
 if C and not C.cmd and T.C.rtsC then C = T.C.rtsC end
 check(C ~= nil and C.cmd ~= nil, "建国的客户端起来了")
 if not C or not C.cmd then T.summary() return end
-check(C.phase == "lobby", "先在建国页（" .. tostring(C.phase) .. "）")
-local lob = R.localPlayer.PlayerGui:FindFirstChild("RtsLobby")
-check(lob and lob.Enabled, "建国页显示着")
-local btn = T.findButton("开战")
-check(btn ~= nil, "有「开战」按钮")
+check(C.phase == "lobby", "开服在大厅阶段（" .. tostring(C.phase) .. "）")
 local dump = shotDir and dofile(MOCK_DIR .. "/uidump.lua")
 local function cmd(...)
   local a = table.pack(...)
   R.as("client", function() C.cmd(table.unpack(a, 1, a.n)) end)
 end
-if dump then dump(T, me, shotDir .. "/01_lobby.json", true) end
--- 开战（点按钮）
+local function capCmd(...)
+  local a = table.pack(...)
+  R.as("client", function() C.capCmd(table.unpack(a, 1, a.n)) end)
+end
+-- 3D 场景（scene_render.py 画）：镜头附近的零件 + 地形（每格一块，按表层材质的颜色）
+local function enc(v)
+  local t = type(v)
+  if t == "number" then return string.format("%.4f", v) elseif t == "string" then return string.format("%q", v) elseif t == "boolean" then return tostring(v) end
+  if v == nil then return "null" end
+  local isArr = #v > 0
+  local out = {}
+  if isArr then for _, x in ipairs(v) do out[#out + 1] = enc(x) end return "[" .. table.concat(out, ",") .. "]" end
+  for k, x in pairs(v) do out[#out + 1] = string.format("%q", tostring(k)) .. ":" .. enc(x) end
+  return "{" .. table.concat(out, ",") .. "}"
+end
+-- ground(i, j) → 地形块的中心 x、z、高、颜色
+local function sceneShot(path, focus, radius, ground, step)
+  local cam = R.workspace.CurrentCamera
+  local parts = {}
+  for _, p in ipairs(R.workspace:GetDescendants()) do
+    if p:IsA("BasePart") and p.Transparency < 0.97 then
+      local ok, pos = pcall(function() return p.Position end)
+      if ok and (pos - focus).Magnitude < radius and p.Size.X < 400 and p.Size.Z < 400 then
+        local k = p.ClassName
+        if k == "Part" then k = p.Shape.Name end
+        local c = p.Color
+        parts[#parts + 1] = { k = k, z = { p.Size.X, p.Size.Y, p.Size.Z }, f = { p.CFrame:GetComponents() }, pl = true,
+          c = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }, t = p.Transparency, m = p.Material.Name }
+      end
+    end
+  end
+  step = step or 8
+  for gx = focus.X - radius, focus.X + radius, step do
+    for gz = focus.Z - radius, focus.Z + radius, step do
+      local h, col = ground(gx, gz)
+      if h then parts[#parts + 1] = { k = "Block", z = { step, 1, step }, f = { gx, h - 0.5, gz, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, c = col, t = 0, m = "Ground" } end
+    end
+  end
+  local vs = cam.ViewportSize
+  local f = assert(io.open(path, "w"))
+  f:write(enc({ vw = vs.X, vh = vs.Y, fov = cam.FieldOfView, gy = focus.Y, cam = { cam.CFrame:GetComponents() }, parts = parts }))
+  f:close()
+  return #parts
+end
+
+---------------------------------------------------------------- 首都
+
+T.runUntil(function() return C.cap ~= nil and C.capReady end, 200, 0.1)
+check(C.cap ~= nil, "首都的存档到了（新档）")
+check(C.capReady and C.scene == "capital", "进服就在首都")
+local CD = C.CD
+local capRoot = R.workspace:FindFirstChild("RtsCapital")
+local bldFolder = capRoot and capRoot:FindFirstChild("Blds")
+check(bldFolder and #bldFolder:GetChildren() == #C.cap.blds, "首都的楼都拼出来了（" .. (bldFolder and #bldFolder:GetChildren() or 0) .. " 座）")
+local lob = R.localPlayer.PlayerGui:FindFirstChild("RtsLobby")
+check(lob and lob.Enabled, "新玩家：建国窗弹出来了")
+local found = T.findButton("^建国$")
+check(found ~= nil, "有「建国」按钮")
+if dump then dump(T, me, shotDir .. "/00_nation.json", true) end
+for _, d in ipairs(lob:GetDescendants()) do
+  if d.ClassName == "TextBox" then d.Text = "沙盘测试国" end
+end
+if found then T.press(found) end
+T.runUntil(function() return C.cap and C.cap.name ~= "" end, 10, 0.1)
+check(C.cap.name == "沙盘测试国", "国名存进首都（" .. tostring(C.cap.name) .. "）")
+local capHud = R.localPlayer.PlayerGui:FindFirstChild("RtsCapitalHud")
+check(capHud and capHud.Enabled, "首都的指挥台界面显示着")
+-- 盖一座公寓楼（点卡片进摆放、再直接发命令：模拟器里不好点地面）
+local nB0 = #C.cap.blds
+R.as("client", function() C.capStartPlace("housing") end)
+R.run(0.5)
+check(C.capPlace and C.capPlace.key == "housing", "点了建造卡就进摆放")
+capCmd("build", "housing", 8, 8)
+T.runUntil(function() return #C.cap.blds == nB0 + 1 end, 10, 0.1)
+check(#C.cap.blds == nB0 + 1, "首都盖了公寓楼")
+R.run(2)
+check(#bldFolder:GetChildren() == #C.cap.blds, "新楼也拼出来了（升起来的动画走完）")
+capCmd("build", "house", 17, 9)
+R.run(0.5)
+check(#C.cap.blds == nB0 + 1, "压在大道上的不让盖")
+R.as("client", function() C.capSetSel(C.cap.blds[1].id) end)
+R.run(0.3)
+check(T.findButton("^出征$") ~= nil, "有「出征」按钮")
+if dump then
+  dump(T, me, shotDir .. "/01_capital.json", true)
+  -- 首都的 3D：镜头对着国家大厦
+  local CDm = C.CD
+  local cols = { Grass = { 104, 128, 70 }, LeafyGrass = { 96, 118, 64 }, Sand = { 190, 172, 132 }, Rock = { 120, 114, 106 }, Ground = { 118, 98, 72 } }
+  R.run(1)
+  print("  首都 3D 场景零件：" .. sceneShot(shotDir .. "/02_capital.scene.json", C.camFocus or V3(CDm.OX, CDm.GY, CDm.OZ), 230, function(x, z)
+    local h = C.capH(x, z)
+    if h < 21 then return 21, { 52, 88, 80 } end
+    local inPlot = math.max(math.abs(x - CDm.OX), math.abs(z - CDm.OZ)) <= CDm.HALF + 4
+    return h, inPlot and cols.Grass or cols.LeafyGrass
+  end, 8))
+end
+-- 三代装备（首都科技树）的模型都拼得起来：两个阵营 × 三代 × 五种 × 两型
+do
+  local bad, nModels, total = {}, 0, 0
+  R.as("client", function()
+    for _, camp in ipairs({ "west", "east" }) do
+      for g = 1, 3 do
+        for _, slot in ipairs(CD.GEN_SLOTS) do
+          for uid = 0, 1 do
+            local okP, m = pcall(function() return C.unitPreview(slot, camp, uid, { [slot] = g }) end)
+            local n = 0
+            if okP and m then
+              for _, d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then n = n + 1 end end
+              m:Destroy()
+            end
+            nModels = nModels + 1
+            total = total + n
+            if not okP or n < 6 then bad[#bad + 1] = camp .. "/" .. g .. "/" .. slot .. "/" .. uid .. "(" .. tostring(okP and n or m) .. ")" end
+          end
+        end
+      end
+    end
+  end)
+  check(#bad == 0, "三代装备的模型都拼得起来（" .. nModels .. " 个，" .. total .. " 块" .. ((#bad > 0) and ("；不行的：" .. table.concat(bad, " ")) or "") .. "）")
+end
+-- 出征
+T.press(T.findButton("^出征$"))
+R.run(0.3)
+local btn = T.findButton("^开战$")
+check(btn ~= nil, "出征窗有「开战」")
+if dump then dump(T, me, shotDir .. "/03_sortie.json", true) end
 if btn then T.press(btn) end
 local t0 = os.clock()
 T.runUntil(function() return C.phase == "play" end, 10)
@@ -117,62 +238,22 @@ local cards = 0
 for _, d in ipairs(hud:GetDescendants()) do if d:IsA("ViewportFrame") then cards = cards + 1 end end
 check(cards >= 6, "建造卡有 3D 小图（" .. cards .. " 个）")
 if dump then
-  dump(T, me, shotDir .. "/02_hud.json", true)
-  -- 3D：镜头附近的零件 + 地形（每格一块，按表层材质的颜色）——scene_render.py 画
-  local function enc(v)
-    local t = type(v)
-    if t == "number" then return string.format("%.4f", v) elseif t == "string" then return string.format("%q", v) elseif t == "boolean" then return tostring(v) end
-    if v == nil then return "null" end
-    local isArr = #v > 0
-    local out = {}
-    if isArr then for _, x in ipairs(v) do out[#out + 1] = enc(x) end return "[" .. table.concat(out, ",") .. "]" end
-    for k, x in pairs(v) do out[#out + 1] = string.format("%q", tostring(k)) .. ":" .. enc(x) end
-    return "{" .. table.concat(out, ",") .. "}"
-  end
-  local function sceneShot(path, focus, radius)
-    local cam = R.workspace.CurrentCamera
-    local parts = {}
-    for _, p in ipairs(R.workspace:GetDescendants()) do
-      if p:IsA("BasePart") and p.Transparency < 0.97 and p.Parent and not p:IsDescendantOf(R.workspace:FindFirstChild("RtsWorld"):FindFirstChild("Deco") or R.workspace) or (p:IsA("BasePart") and p.Size.X < 200) then
-        local ok, pos = pcall(function() return p.Position end)
-        if ok and p:IsA("BasePart") and p.Transparency < 0.97 and (pos - focus).Magnitude < radius then
-          local k = p.ClassName
-          if k == "Part" then k = p.Shape.Name end
-          local c = p.Color
-          parts[#parts + 1] = { k = k, z = { p.Size.X, p.Size.Y, p.Size.Z }, f = { p.CFrame:GetComponents() },
-            c = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }, t = p.Transparency, m = p.Material.Name }
-        end
-      end
-    end
-    -- 地形：每格一块
-    local map = C.map
-    local COL = { LeafyGrass = { 112, 124, 70 }, Ground = { 122, 100, 74 }, Sand = { 196, 178, 138 }, Rock = { 118, 112, 104 }, Asphalt = { 62, 62, 64 },
-      Pavement = { 148, 144, 136 }, Mud = { 84, 72, 58 }, Slate = { 96, 94, 90 }, Cobblestone = { 132, 126, 116 } }
-    local ci, cj = S.D.toCell(focus.X, focus.Z)
-    local rr = math.floor(radius / 8)
-    for j = cj - rr, cj + rr do
-      for i = ci - rr, ci + rr do
-        if S.D.inMap(i, j) then
-          local x, z = S.D.cellCenter(i, j)
-          local h = map.cellH[map.idx(i, j)]
-          local mat = map.surfaceMat(2 * i, 2 * j)
-          local col = COL[mat] or { 110, 110, 100 }
-          if h < 21 then col = { 52, 88, 80 } h = 21 end
-          parts[#parts + 1] = { k = "Block", z = { 8, 1, 8 }, f = { x, h - 0.5, z, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, c = col, t = 0, m = mat }
-        end
-      end
-    end
-    local vs = cam.ViewportSize
-    local f = assert(io.open(path, "w"))
-    f:write(enc({ vw = vs.X, vh = vs.Y, fov = cam.FieldOfView, gy = 0, cam = { cam.CFrame:GetComponents() }, parts = parts }))
-    f:close()
-    return #parts
-  end
+  dump(T, me, shotDir .. "/04_hud.json", true)
   -- 镜头对着自己的基地
   C.camJump(hq.x + 20, hq.z + 30)
   C.cam.tdist, C.cam.dist = 120, 120
   R.run(1)
-  print("  3D 场景零件：" .. sceneShot(shotDir .. "/03_base.scene.json", C.camFocus, 260))
+  local map = C.map
+  local COL = { LeafyGrass = { 112, 124, 70 }, Ground = { 122, 100, 74 }, Sand = { 196, 178, 138 }, Rock = { 118, 112, 104 }, Asphalt = { 62, 62, 64 },
+    Pavement = { 148, 144, 136 }, Mud = { 84, 72, 58 }, Slate = { 96, 94, 90 }, Cobblestone = { 132, 126, 116 } }
+  print("  3D 场景零件：" .. sceneShot(shotDir .. "/05_base.scene.json", C.camFocus, 260, function(x, z)
+    local i, j = S.D.toCell(x, z)
+    if not S.D.inMap(i, j) then return nil end
+    local h = map.cellH[map.idx(i, j)]
+    local col = COL[map.surfaceMat(2 * i, 2 * j)] or { 110, 110, 100 }
+    if h < 21 then col = { 52, 88, 80 } h = 21 end
+    return h, col
+  end, 8))
 end
 -- 新的支援技能：侦察卫星（全图可见）、战术导弹（导弹井开盖、弹飞过去、大爆炸）；核电站被炸殉爆
 do
@@ -224,6 +305,32 @@ do
   if nb then S.removeBuilding(nb, 2) end
   R.run(3)
   check(nb ~= nil, "核电站殉爆走了一遍（没报错）")
+end
+---------------------------------------------------------------- 打完：带回首都、回首都
+
+do
+  local fundsBefore = C.cap.funds
+  local function copy(t) local o = {} for i, v in ipairs(t) do o[i] = v end return o end
+  for _, b in ipairs(copy(S.blist)) do if b.owner == 2 then S.removeBuilding(b, 1) end end
+  for _, u in ipairs(copy(S.ulist)) do if u.owner == 2 then S.removeUnit(u, 1) end end
+  T.runUntil(function() return C.phase == "over" end, 15, 0.1)
+  check(C.phase == "over", "赢了，一局打完")
+  R.run(1)
+  local okText = false
+  for _, t in ipairs(T.texts("带回首都")) do okText = true end
+  check(okText, "结算页写着带回首都的资金、科技点")
+  if dump then dump(T, me, shotDir .. "/06_over.json", true) end
+  local home = T.findButton("^回首都$")
+  check(home ~= nil, "结算页有「回首都」")
+  if home then T.press(home) end
+  T.runUntil(function() return C.scene == "capital" and C.capReady and C.phase == "lobby" end, 200, 0.1)
+  check(C.scene == "capital" and C.capReady, "回到首都，城重新拼好了")
+  check(C.phase == "lobby", "服务器回到大厅阶段")
+  check(C.cap.st and C.cap.st.games == 1 and C.cap.st.wins == 1, "战绩记上了（一局一胜）")
+  check(C.cap.funds > fundsBefore + 2000, "奖励进了国库（" .. math.floor(fundsBefore) .. " → " .. math.floor(C.cap.funds) .. "）")
+  check(R.workspace:FindFirstChild("RtsWorld") == nil or #R.workspace.RtsWorld:GetChildren() == 0, "沙盘的景物收掉了")
+  local hud = R.localPlayer.PlayerGui:FindFirstChild("RtsHud")
+  check(hud == nil or not hud.Enabled, "沙盘的指挥台界面关了")
 end
 -- 每帧花多少（模拟器）
 local tt = {}

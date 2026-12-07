@@ -268,6 +268,7 @@ function Blds.init(C)
   end
   function C.onBld(m)
     if type(m) ~= "table" then return end
+    if C.scene ~= "match" then return end   -- 在首都：沙盘上的建筑不画（点了观战会从头再发一遍）
     if m.full then
       for id, v in pairs(views) do
         if v.B then v.B.model:Destroy() end
@@ -386,11 +387,16 @@ function Blds.init(C)
       end
     end
   end)
-  C.on("matchStart", function()
+  local function clearAll()
     for id, v in pairs(views) do
       if v.B then v.B.model:Destroy() end
+      if v.outline then v.outline:Destroy() end
       views[id] = nil
     end
+  end
+  C.on("matchStart", clearAll)
+  C.on("scene", function(s)
+    if s ~= "match" then clearAll() end
   end)
   -- 地形写好以后才建（模型要贴着地面）：早到的先记着，地图有了再建
   C.on("worldReady", function()

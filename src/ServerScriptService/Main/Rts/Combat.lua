@@ -58,6 +58,12 @@ function Combat.init(S)
     if u.tandem and w.wh == "atgm" then m *= 1.2 end
     if u.dpicm and (w.key == "mlrs" or w.key == "how" or w.key == "barrage") then m *= 1.2 end
     if u.datalink and src and src.def and src.def.air then m *= 1.2 end
+    -- 首都科技树的装备代际：一代伤害低一点、三代高一点（只算单位打的，建筑、支援技能不算）
+    if src and src.def and not src.def.w and n.gen and S.slotOfDef then
+      local slot = S.slotOfDef(src.def)
+      local g = slot and n.gen[slot]
+      if g and D.GEN_DMG[g] then m *= D.GEN_DMG[g] end
+    end
     return m
   end
   local function rangeOf(src, w, t)
@@ -66,6 +72,7 @@ function Combat.init(S)
     if n then
       if n.upg.aesa and w.air then r *= 1.2 end
       if n.upg.dpicm and (w.key == "mlrs" or w.key == "how") then r *= 1.15 end
+      if w.key == "mlrs" and n.perks and n.perks.mlrs then r *= 1 + n.perks.mlrs end   -- 首都科技「远程火箭」
     end
     -- 站在高处打低处：射程 +20%
     if not (src.def.air) and S.map.isHigh(src.x, src.z) and not (t.def.air) and not S.map.isHigh(t.x, t.z) then

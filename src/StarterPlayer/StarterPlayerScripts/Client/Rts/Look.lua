@@ -2,6 +2,7 @@
 -- 建国（客户端）——光照、昼夜、移轴景深（微缩沙盘感）：
 --   一局从下午打起（大厅里能选），每分钟走 0.6 个钟头：五分钟左右黄昏、八九分钟入夜；夜里城里、基地亮灯（C.night 0～1，路灯、窗户跟着它）
 --   景深：焦点永远是镜头看着的那一块地面，近处（画面下沿）和远处（画面上沿）糊掉——拍微缩模型的移轴镜头的样子
+--   首都：按你那边的真实时间走（晚上去看，城里的窗户、路灯都亮着）；C.capClock 有值就用它（测试、以后的设置）
 local Look = {}
 
 function Look.init(C)
@@ -69,11 +70,17 @@ function Look.init(C)
     local t = (C.phase == "play" or C.phase == "over") and C.serverNow() or 0
     return ((C.clock0 or 15) + t * RATE) % 24
   end
+  local function capClock()
+    if C.capClock then return C.capClock end
+    local ok, t = pcall(os.date, "*t")
+    if ok and type(t) == "table" and t.hour then return t.hour + (t.min or 0) / 60 + (t.sec or 0) / 3600 end
+    return 16.4
+  end
   local lastNight = -1
   C.night = 0
   C.step("look", 60, function(dt)
     local h = C.clockNow()
-    if C.phase == "lobby" then h = 16.4 end
+    if C.scene == "capital" then h = capClock() elseif C.phase == "lobby" then h = 16.4 end
     local k = at(h)
     pcall(function()
       Lighting.ClockTime = h
@@ -110,7 +117,7 @@ function Look.init(C)
       C.emit("night", n)
     end
     -- 移轴景深：焦点 = 镜头到它看着的那点地面的距离
-    local on = C.settings.dof ~= false and C.phase ~= "lobby"
+    local on = C.settings.dof ~= false and (C.scene == "capital" or C.phase ~= "lobby")
     dof.Enabled = on
     if on and C.camDist then
       dof.FocusDistance = C.camDist

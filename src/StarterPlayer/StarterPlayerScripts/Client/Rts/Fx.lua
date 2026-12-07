@@ -380,6 +380,7 @@ function Fx.init(C)
   ---------------------------------------------------------------- 服务器来的事件
 
   function C.onFx(list)
+    if C.scene ~= "match" then return end   -- 在首都：沙盘上的弹、爆炸不画
     for _, e in ipairs(list) do
       local k = e.k
       if k == "f" then

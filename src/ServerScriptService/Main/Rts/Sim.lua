@@ -334,7 +334,8 @@ function Sim.init(S)
 
   ---------------------------------------------------------------- 开一局
 
-  -- cfg = { seed, nations = { { name, color, camo, camp = "west"（北约）/ "east"（华约）, team（默认 = 阵营）, human = Player 或 nil, ai = { persona, level } 或 nil, start } ... }, clock }
+  -- cfg = { seed, nations = { { name, color, camo, camp = "west"（北约）/ "east"（华约）, team（默认 = 阵营）, human = Player 或 nil, ai = { persona, level } 或 nil, start,
+  --   gen = { mbt = 1～3, … }（各槽第几代装备，首都科技树 / 电脑按难度；nil = 老的一套）, perks = { credits, units, bld, inf, mlrs }（首都的出征加成） } ... }, clock }
   function S.newMatch(cfg)
     S.units, S.blds, S.occ, S.events = {}, {}, {}, {}
     S.ulist, S.blist = {}, {}
@@ -352,7 +353,8 @@ function Sim.init(S)
       S.nations[nid] = {
         id = nid, name = c.name, color = c.color or 1, camo = c.camo or 1, camp = c.camp or "west", team = c.team or c.camp or "west",
         human = c.human, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
-        credits = D.START_CREDITS, powProd = 0, powUse = 0, popUse = 0, popCap = 0, popDirty = true, powDirty = true,
+        credits = D.START_CREDITS + ((c.perks and tonumber(c.perks.credits)) or 0), powProd = 0, powUse = 0, popUse = 0, popCap = 0, popDirty = true, powDirty = true,
+        gen = c.gen, perks = c.perks or {}, bldK = 1 + ((c.perks and tonumber(c.perks.bld)) or 0),
         queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {}, res = {} }, ready = { bld = nil, def = nil },
         support = {}, alertT = {}, upg = {}, cnt = {},
         stats = { built = 0, lost = 0, killed = 0, lostB = 0, killedB = 0, harvested = 0, oil = 0 },
@@ -380,9 +382,21 @@ function Sim.init(S)
       local cx, cz = n.sx, n.sz
       local dir = S.map.starts[n.start].dirs[1]
       local yaw = math.atan2(-dir[1], -dir[2])
-      for k, key in ipairs(D.START_UNITS) do
-        local a = (k - 1) / #D.START_UNITS * math.pi * 2
-        local r = (k == 1) and 0 or 26
+      -- 首都的出征加成：开局多给的单位（军营的步枪兵、先遣部队）排在后面，围成第二圈
+      local list = table.clone(D.START_UNITS)
+      for _, key in ipairs((n.perks and n.perks.units) or {}) do
+        if D.U[key] and #list < 14 then list[#list + 1] = key end
+      end
+      local n1 = #D.START_UNITS
+      for k, key in ipairs(list) do
+        local a, r
+        if k <= n1 then
+          a = (k - 1) / n1 * math.pi * 2
+          r = (k == 1) and 0 or 26
+        else
+          a = (k - n1 - 0.5) / math.max(1, #list - n1) * math.pi * 2
+          r = 38
+        end
         S.spawnUnit(nid, key, cx + math.cos(a) * r + dir[1] * 10, cz + math.sin(a) * r + dir[2] * 10, yaw)
       end
     end

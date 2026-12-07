@@ -54,10 +54,11 @@ function Net.init(S)
     for nid, n in pairs(S.nations) do
       list[#list + 1] = { id = nid, name = n.name, camp = n.camp, team = n.team, camo = n.camo, color = n.color, start = n.start,
         human = n.human and n.human.UserId or 0, persona = n.ai and n.ai.persona or nil, level = n.ai and n.ai.level or nil, defeated = n.defeated,
-        st = (S.phase == "over") and n.stats or nil }
+        st = (S.phase == "over") and n.stats or nil, gen = n.gen }
     end
     table.sort(list, function(a, b) return a.id < b.id end)
-    return { phase = S.phase, seed = S.seed, nations = list, you = p and p.nid or 0, clock0 = S.clock0, t = S.t, winner = S.winner }
+    return { phase = S.phase, seed = S.seed, nations = list, you = p and p.nid or 0, clock0 = S.clock0, t = S.t, winner = S.winner,
+      reward = (S.phase == "over" and p) and p.reward or nil }
   end
   S.matchInfo = matchInfo
   function S.pushMatch(pl)
@@ -364,6 +365,11 @@ function Net.init(S)
     if type(cfg) ~= "table" then return end
     S.startFromLobby(pl, cfg)
   end
+  -- 看客（在首都里点了「观战」）：从头把单位、建筑再发一遍
+  CMD.resync = function(p)
+    p.sent = {}
+    p.bldSent = false
+  end
   CMD.lobby = function(p)
     -- 打完了回大厅（「再来一局」）
     if S.phase == "over" then
@@ -383,7 +389,7 @@ function Net.init(S)
     p.tokens -= 1
     local f = CMD[op]
     if not f then return end
-    if op ~= "start" and op ~= "lobby" and (S.phase ~= "play" or p.nid == 0) then return end
+    if op ~= "start" and op ~= "lobby" and op ~= "resync" and (S.phase ~= "play" or p.nid == 0) then return end
     local ok, err = pcall(f, p, a, b, c, d, pl)
     if not ok and S.G and S.G.reportError then S.G.reportError("建国命令 " .. op, err) elseif not ok then warn("[建国] 命令 " .. op .. "：" .. tostring(err)) end
   end)

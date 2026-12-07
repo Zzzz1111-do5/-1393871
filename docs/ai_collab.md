@@ -1566,6 +1566,34 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第六十五包（12-07）**：用户「继续」→ 建国第②步「首都存档和城市经营」（设计方向：长线首都一直保存，住宅给人口、工厂电厂撑经济、离线少量产出、科技树解锁新装备，
+  赢了带回资金和科技点）。设计见 `docs/rts_design.md`「首都」
+  - **共用 `ReplicatedStorage/CapDefs.lua`**：地块（36 × 36 格、`OX, GY, OZ = 0, 24, 5000`、大道 `AVE`、内环 `RING`、广场 `PLAZA`；`roadAt / zoneOf / cellCenter / bldCenter / toCell`）、
+    建筑 `B`（art 用 BldArt 的哪个模型，"civ:<种类>" 是民房那种；pop / jobs / power / income / tax / tp / popK / interest / perk / req）、`B_ORDER` 六页、`CATS`、`STARTER`、
+    等级 `LVK / JK / UPK`、`effectText / upCost / refund`、科技树 `T`（gen / perk / unlock / zone / ind / tpK）+ `T_ORDER / BRANCHES`、`bldUnlocked / techOk / gensOf`、
+    `occupancy / canPlace`（服务器、客户端同一套）、`rates`（人口 × 公园医院加成；就业 = 人口 ÷ 岗位；电不够产出 × (0.4 + 0.6 × 供电率)；国家大厦拨款不打折）、`perksOf`、`reward`、`fresh`
+  - **装备代际**：`RtsDefs.CAMPS[阵营].gens[1..3][槽]`、`genSub`；`D.GEN_HP / GEN_DMG`、`D.slotOf`；`D.modelOf(key, camp, uid, gen)`、`D.subOf(key, camp, gen)`（gen 为 nil 照旧用 models）；
+    `D.LEVEL[难度].gen`（电脑）。Sim 国家带 `gen / perks / bldK`、开局资金 + perks.credits、开局单位 + perks.units（第二圈）；Econ `S.slotOfDef`、`S.hpMul` 乘代际和单兵装备、
+    建筑生产 × bldK；Combat `S.dmgMul` 乘代际（单位打的）、火箭炮射程 × (1 + perks.mlrs)
+  - **服务器 `Main/Rts/Capital.lua`**（Net 之后初始化）：远程 `RtsRemotes.Cap`（双向）；读档 3 次重试、读失败 `canSave = false`（不写）、`clean` 逐项验（建筑在地块里、不重叠、国家大厦一座）、
+    认不得的字段留着；离线 `OFFLINE_RATE` 0.1 × 最多 8 小时；写手照 Store.lua（UpdateAsync + rev、GAP 7 秒、final、memo、BindToClose 等 25 秒）；每秒进账（收入、科技点、银行利息）、
+    两秒推一次轻量（funds / tp / rates）、改了推全量；命令 build / upgrade（不超过国家大厦等级）/ demolish / research / nation（国名过 `S.filterName`），限流 8 条 / 秒；
+    `S.capFor(pl)` → 出征用的国名阵营、gen、perks；`S.capAfterMatch()` 挂在 `S.onMatchOver` 前面：按对手难度、输赢、战绩记奖励，写进 Net 的 pinfo.reward（matchInfo.reward）。
+    `init.lua`：`S.filterName`（TextService 用 GetService；模拟器没有这个服务就原样）、startFromLobby 用 S.capFor、电脑 gen 按难度；Net：matchInfo 带 nations[].gen 和 reward、`CMD.resync`（看客）
+  - **客户端**：两个场景 `C.scene`（capital / match，`C.setScene` 发 scene 事件）：World 只在 match 铺沙盘、回首都清地形和景物；Units / Blds / Fx 在首都不画（观战时 resync 从头发）；
+    UI / Mini / Input 只在 match；Cam 首都同一套操作（`C.capCam` 范围、推拉 30～380）；Look 首都按 `os.date` 的真实时间（`C.capClock` 可覆盖）。
+    新 `Client/Rts/Capital.lua`：地形（640 格见方、值噪声丘陵、河、写体素）、路（大道带车道线人行道、内环略低）、广场（国旗跟国色、喷泉、花坛）、路灯（夜里亮）、林子、
+    空地（内圈零星树；外圈没开放是农田，一行连着的并成一条）；楼用 `Art.newB / Art.build`（"civ:" 走 Art.civ），新盖的脚手架里升起；窗户夜里亮；
+    选中 / 悬停（地面平面求交 → 格 → occupancy）、摆放（每格绿 / 红 + 半透明的楼、Shift 连盖）、U 升级、Del 两下拆、H 回国家大厦；
+    界面：顶栏、右栏三页（建设卡 3D 小图 `C.capPreview`、科技行、国家）、「出征」主按钮、左下选中面板、离线弹窗、提示、观战条和观战时的「回首都」。
+    `Lobby.lua` 改成两个弹窗（建国 `C.openNation(first)`、出征 `C.openSortie()`：装备、加成、预计奖励）+ 结算页（带回首都的数、「回首都」）。
+    BldArt 加了 `palace`（北约白石议会大厦：门廊、山花、鼓座、穹顶；华约米黄大厦：三段收分的塔、金色尖顶）、`park`。Units 按国家的 gen 挑模型（`C.unitPreview(key, camp, uid, gen)`）
+  - 测试：新 `tools/mock/rts_cap.lua`（新档、各种不让盖、升级受国家大厦限制、拆退钱、研究前置和科技点、缺电缺人、在线进账、存档写进去、退出再进、离线补 2 小时 / 30 小时只补 8 小时、
+    读档失败不写、出征的国名阵营 / 代际 / 多给的兵 / 开局资金、一代血 × 0.88、伤害按代际、赢了的奖励和战绩、奖励公式）；`rts_client` 改成首都流程
+    （首都拼好 → 建国窗 → 盖公寓楼 → 压路不让盖 → 两阵营三代五种两型共 60 个模型都拼得起来 → 出征 → ……→ 赢了 → 结算页带回首都 → 回首都、沙盘收掉）；
+    `rts_blds` 加国家大厦、公园；`scene_render` 照旧；`rts_sim` 照过。lint 314 个文件 0 错
+  - 没做：真 Roblox 里没看过（DataStore 要发布 + 开 API 访问才存）；首都里的楼不能挪（拆了重盖）；手机操作、多人合作（第③步）
+
 - **B 第六十四包（12-07）**：用户「建筑画质和种类过于少 体系不够丰富」。建筑 14 → 34 种、研究、三个支援技能、建筑美术整个重做。设计见 `docs/rts_design.md`「建筑和科技」
   - **RtsDefs**：`D.B` 加 `tab`（eco / city / mil / def）和 `fn`（solar / nuclear / oil / tax / bank / heal / edu / repair）；`D.B_ORDER` 按页；新武器 tgun / tflak / how（`minR` 50、arc）/
     tbm（`big`，spd 200）/ meltdown；`D.R`（十项研究：name / cost / time / req / icon / tip）+ `D.R_ORDER`；`D.SUPPORT` 三项（from / first / cd / weapon / dur）+ `D.SUPPORT_ORDER`；

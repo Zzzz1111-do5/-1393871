@@ -1331,6 +1331,119 @@ function Art.init(C)
     B.lit = 0.55
   end
 
+  -- 国家大厦（首都的中心，4 × 4）：北约——白石头的议会大厦（台基、六根柱子的门廊、山花、鼓座、穹顶、两翼）；
+  --   华约——米黄灰泥的大厦（两翼一排排壁柱、红色腰线、中间三段收分的塔、金色尖顶）；前面草坪、甬道、两根国旗
+  BUILD.palace = function(B, W, Dd)
+    local p = B.pal
+    local stone = RGB(228, 222, 208)
+    slab(B, W, Dd, RGB(188, 182, 168), MAT.Limestone)
+    -- 前面：草坪、甬道、路灯、旗杆
+    for _, sx in ipairs({ -1, 1 }) do
+      box(B, 10.5, 0.12, 6.6, sx * 8.6, 0.31, 12.2, RGB(98, 126, 70), MAT.Grass)
+      lamp(B, sx * 4.2, 14.6, 3.6)
+      flag(B, sx * 12.5, 14.2, 9, B.ncol)
+      for k = 0, 2 do tree(B, sx * (6 + k * 3.4), 9.6, 0.75) end
+    end
+    box(B, 5.4, 0.1, 7, 0, 0.3, 12.2, RGB(206, 200, 186), MAT.Pavement)
+    if B.camp == "east" then
+      local wall = RGB(216, 202, 174)
+      local trim = p.trim
+      -- 台基、台阶
+      box(B, 27, 1.2, 15, 0, 0.6, -2, RGB(176, 168, 150), MAT.Granite)
+      for k = 0, 2 do box(B, 10 - k * 1.2, 0.4, 1.2, 0, 0.2 + k * 0.4, 6.4 - k * 0.6, RGB(186, 180, 166), MAT.Granite) end
+      -- 两翼
+      for _, sx in ipairs({ -1, 1 }) do
+        local cx = sx * 9.2
+        box(B, 8.6, 7, 11, cx, 4.7, -2.5, wall, MAT.Plaster)
+        facade(B, "f", cx, 3, 8.6, 1.2, 2, 3.2, 5, { wall = wall, mat = MAT.Plaster })
+        facade(B, sx < 0 and "l" or "r", cx + sx * 4.3, -2.5, 11, 1.2, 2, 3.2, 4, { wall = wall, mat = MAT.Plaster })
+        box(B, 8.8, 0.35, 11.2, cx, 7.2, -2.5, trim, MAT.SmoothPlastic)
+        roofFlat(B, cx, -2.5, 8.6, 11, 8.2, { roof = p.roof, bare = true })
+      end
+      -- 中间：门廊（方柱）+ 三段收分的塔 + 金色尖顶
+      box(B, 10, 9, 12, 0, 5.7, -3, wall, MAT.Plaster)
+      for k = -3, 3 do box(B, 0.8, 7.4, 0.8, k * 1.4, 4.9, 3.6, RGB(232, 222, 200), MAT.Limestone) end
+      box(B, 10.4, 1.0, 2.4, 0, 9.1, 3.2, wall, MAT.Plaster)
+      box(B, 10.6, 0.3, 2.6, 0, 8.5, 3.2, trim, MAT.SmoothPlastic)
+      door(B, 0, 1.2, 3.02, 2.4, 3.2, RGB(96, 70, 50))
+      local y = 10.2
+      for k, sz3 in ipairs({ 8, 6.2, 4.4 }) do
+        local h = ({ 6, 5, 4 })[k]
+        box(B, sz3, h, sz3, 0, y + h / 2, -3, wall, MAT.Plaster)
+        for _, f in ipairs({ "f", "b", "l", "r" }) do
+          local cx3, cz3 = 0, -3
+          if f == "f" then cz3 = -3 + sz3 / 2 elseif f == "b" then cz3 = -3 - sz3 / 2 elseif f == "l" then cx3 = -sz3 / 2 else cx3 = sz3 / 2 end
+          facade(B, f, cx3, cz3, sz3, y, 1, h, 3, { wall = wall, mat = MAT.Plaster, sill = false })
+        end
+        box(B, sz3 + 0.4, 0.4, sz3 + 0.4, 0, y + h + 0.2, -3, trim, MAT.SmoothPlastic)
+        y += h + 0.4
+      end
+      cylY(B, 6, 0.7, 0, y + 3, -3, RGB(212, 176, 84), MAT.Metal)
+      ball(B, 1.4, 1.4, 1.4, 0, y + 6.4, -3, RGB(220, 184, 90), MAT.Metal)
+      box(B, 0.12, 3, 0.12, 0, y + 8.3, -3, RGB(206, 206, 202), MAT.Metal)
+      local fl = box(B, 2.2, 1.3, 0.06, 1.15, y + 9.1, -3, B.ncol, MAT.Fabric)
+      fl.CastShadow = false
+      for _, sx in ipairs({ -1, 1 }) do light(B, sx * 4.8, 9.8, 3.5, 14, 1.2) end
+      B.top, B.smokeAt, B.lit = y + 6, V(0, y, -3), 0.8
+      return
+    end
+    -- 北约：白石头的议会大厦
+    box(B, 27, 1.6, 15, 0, 0.8, -2, RGB(206, 200, 186), MAT.Limestone)
+    for k = 0, 3 do box(B, 12.4 - k * 0.8, 0.4, 1.1, 0, 0.2 + k * 0.4, 7.4 - k * 0.55, RGB(214, 208, 196), MAT.Marble) end
+    for _, sx in ipairs({ -1, 1 }) do
+      local cx = sx * 10.2
+      box(B, 6.8, 7, 10, cx, 5.1, -3, stone, MAT.Limestone)
+      facade(B, "f", cx, 2, 6.8, 1.6, 2, 3.2, 3, { wall = stone, mat = MAT.Limestone })
+      facade(B, sx < 0 and "l" or "r", cx + sx * 3.4, -3, 10, 1.6, 2, 3.2, 3, { wall = stone, mat = MAT.Limestone })
+      box(B, 7.2, 0.5, 10.4, cx, 8.75, -3, RGB(214, 208, 194), MAT.Limestone)
+      roofFlat(B, cx, -3, 6.8, 10, 8.6, { roof = RGB(150, 152, 148), parapet = stone, bare = true })
+    end
+    box(B, 13.6, 9, 12, 0, 6.1, -3.5, stone, MAT.Limestone)
+    facade(B, "b", 0, -9.5, 13.6, 1.6, 2, 4.2, 4, { wall = stone, mat = MAT.Limestone })
+    -- 门廊：六根柱子、檐口、山花
+    for k = 0, 5 do cylY(B, 7.4, 0.95, -5 + k * 2, 5.3, 5.0, RGB(238, 234, 224), MAT.Marble) end
+    box(B, 12.8, 1.1, 3.0, 0, 9.55, 4.4, stone, MAT.Limestone)
+    roofGable(B, 0, 4.4, 12.8, 3.0, 10.1, 2.4, stone, "z", MAT.Limestone)
+    door(B, 0, 1.6, 2.55, 2.6, 4, RGB(92, 70, 52))
+    roofFlat(B, 0, -3.5, 13.6, 12, 10.6, { roof = RGB(150, 152, 148), parapet = stone, bare = true })
+    -- 鼓座（一圈小柱子）、穹顶、顶上的灯笼和旗
+    cylY(B, 3.4, 9.2, 0, 12.4, -3.5, stone, MAT.Limestone)
+    for k = 0, 15 do
+      local a = k / 16 * 2 * pi
+      box(B, 0.34, 3.0, 0.34, sin(a) * 4.75, 12.4, -3.5 + cos(a) * 4.75, RGB(240, 236, 226), MAT.Marble)
+    end
+    cylY(B, 0.4, 9.8, 0, 14.25, -3.5, RGB(214, 208, 194), MAT.Limestone)
+    ball(B, 9.2, 7.6, 9.2, 0, 14.4, -3.5, RGB(116, 146, 132), MAT.Metal)
+    cylY(B, 1.6, 1.5, 0, 18.7, -3.5, stone, MAT.Limestone)
+    ball(B, 1.5, 1.0, 1.5, 0, 19.6, -3.5, RGB(116, 146, 132), MAT.Metal)
+    box(B, 0.12, 3.2, 0.12, 0, 21.6, -3.5, RGB(206, 206, 202), MAT.Metal)
+    local fl = box(B, 2.2, 1.3, 0.06, 1.15, 22.4, -3.5, B.ncol, MAT.Fabric)
+    fl.CastShadow = false
+    for _, sx in ipairs({ -1, 1 }) do light(B, sx * 5.6, 9.2, 5.6, 14, 1.3) end
+    B.top, B.smokeAt, B.lit = 19, V(0, 15, -3.5), 0.8
+  end
+  -- 公园（2 × 2）：草地、十字甬道、中间喷泉、四棵树、长椅、路灯
+  BUILD.park = function(B, W, Dd)
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(96, 124, 68), MAT.Grass)
+    box(B, W - 0.4, 0.06, 2, 0, 0.22, 0, RGB(196, 188, 168), MAT.Pavement)
+    box(B, 2, 0.06, Dd - 0.4, 0, 0.22, 0, RGB(196, 188, 168), MAT.Pavement)
+    cylY(B, 0.7, 5.2, 0, 0.55, 0, RGB(200, 194, 182), MAT.Limestone)
+    local water = cylY(B, 0.12, 4.6, 0, 0.86, 0, RGB(86, 132, 136), MAT.Glass)
+    water.Transparency = 0.25
+    cylY(B, 1.6, 0.5, 0, 1.4, 0, RGB(206, 200, 188), MAT.Limestone)
+    cylY(B, 0.3, 1.6, 0, 2.2, 0, RGB(206, 200, 188), MAT.Limestone)
+    for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+      tree(B, q[1] * 4.4, q[2] * 4.4, 0.9 + rnd(B, q[1] + q[2] * 3 + 9) * 0.35)
+      ball(B, 1.6, 1.0, 1.6, q[1] * 6.2, 0.6, q[2] * 2.4, RGB(78, 104, 56), MAT.Grass)
+      -- 长椅
+      box(B, 1.8, 0.14, 0.55, q[1] * 3.4, 0.55, q[2] * 1.5, RGB(120, 86, 56), MAT.WoodPlanks)
+      box(B, 1.8, 0.5, 0.1, q[1] * 3.4, 0.8, q[2] * 1.75, RGB(120, 86, 56), MAT.WoodPlanks)
+    end
+    lamp(B, 2.4, 2.4, 3.2)
+    lamp(B, -2.4, -2.4, 3.2)
+    B.top, B.smokeAt, B.lit = 4, V(0, 2, 0), 0
+  end
+
   -- 建一座：key、占地（格）、种子
   function Art.build(B, key, w, d, civ)
     local W, Dd = w * CELL, d * CELL

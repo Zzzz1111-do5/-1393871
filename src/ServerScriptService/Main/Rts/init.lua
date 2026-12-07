@@ -1,7 +1,8 @@
 --!optimize 2
 -- 建国（沙盘指挥，用户 12-07「直接给我改成红警那样的……全部都是建造自己的国家的一个游戏」）——服务器入口。设计见 docs/rts_design.md
 --   Main/init.server.lua 开头看到 Config.Mode == "rts"（Workspace 属性 GameMode 可以改）就交到这里，原来的载具对战模块不加载。
---   子模块都往同一个上下文 S 上挂函数：Sim 一局的状态 · Path 寻路 · Unit 单位行为 · Combat 开火伤害 · Econ 经济生产 · AI 电脑 · Net 同步
+--   子模块都往同一个上下文 S 上挂函数：Sim 一局的状态 · Path 寻路 · Unit 单位行为 · Combat 开火伤害 · Econ 经济生产 · AI 电脑 · Net 同步 ·
+--   Capital 每个玩家的首都（存档、产出、科技树、出征加成、战后奖励，第②步）
 local Rts = {}
 
 function Rts.init(G)
@@ -48,7 +49,7 @@ function Rts.init(G)
     end
   end
 
-  for _, name in ipairs({ "Sim", "Path", "Unit", "Combat", "Econ", "AI", "Net" }) do
+  for _, name in ipairs({ "Sim", "Path", "Unit", "Combat", "Econ", "AI", "Net", "Capital" }) do
     local ok, err = pcall(function() require(script:WaitForChild(name)).init(S) end)
     if not ok then warn("[建国] 模块 " .. name .. " 初始化出错：" .. tostring(err)) end
   end
@@ -64,9 +65,9 @@ function Rts.init(G)
       text = string.sub(text, 1, cut - 1)
     end
     if text == "" then return nil end
-    -- 玩家自己打的字给别人看之前要过 Roblox 的文字过滤；过滤不了（服务挂了）就不用它
-    local TS = game:FindService("TextService")
-    if TS and pl then
+    -- 玩家自己打的字给别人看之前要过 Roblox 的文字过滤；过滤不了（服务挂了）就不用它（没有这个服务的环境——模拟器——照原样）
+    local okS, TS = pcall(function() return game:GetService("TextService") end)
+    if okS and TS and pl then
       local ok, res = pcall(function()
         return TS:FilterStringAsync(text, pl.UserId):GetNonChatStringForBroadcastAsync()
       end)
@@ -75,9 +76,15 @@ function Rts.init(G)
     end
     return text
   end
+  S.filterName = filtered
 
   -- cfg = { camp = "west" / "east", name, camo, color, enemies = { { persona, level } ... }（1～3 个）, allies = { ... }（0～1 个）, clock, seed }
+  --   首都读完了的话：国名、阵营、迷彩、国色用首都的（大厅里填的不算），再加首都的装备代际和出征加成
   function S.startFromLobby(pl, cfg)
+    local cap = S.capFor and S.capFor(pl) or nil
+    if cap then
+      cfg.camp, cfg.camo, cfg.color = cap.camp, cap.camo, cap.color
+    end
     local camp = (cfg.camp == "east") and "east" or "west"
     local other = D.otherCamp(camp)
     local function pickIdx(v, n, dflt)
@@ -87,9 +94,9 @@ function Rts.init(G)
     end
     local nations = {}
     nations[1] = {
-      name = filtered(pl, cfg.name) or ((camp == "west") and "西岭共和国" or "东原联邦"),
+      name = (cap and cap.name ~= "" and cap.name) or filtered(pl, cfg.name) or ((camp == "west") and "西岭共和国" or "东原联邦"),
       camp = camp, camo = pickIdx(cfg.camo, #D.CAMO, D.CAMPS[camp].camo), color = pickIdx(cfg.color, #D.NATION_COLORS, 1),
-      human = pl, start = 1,
+      human = pl, start = 1, gen = cap and cap.gen or nil, perks = cap and cap.perks or nil,
     }
     local enemies = (type(cfg.enemies) == "table") and cfg.enemies or { { persona = "rush", level = "normal" } }
     local allies = (type(cfg.allies) == "table") and cfg.allies or {}
@@ -109,17 +116,25 @@ function Rts.init(G)
       local level = (type(a) == "table" and D.LEVEL[a.level or ""]) and a.level or "normal"
       return { persona = persona, level = level }
     end
+    -- 电脑的装备代际按难度（简单、普通一代，困难二代，残酷三代）
+    local function aiGen(ai)
+      local g = (D.LEVEL[ai.level] and D.LEVEL[ai.level].gen) or 1
+      return { mbt = g, ifv = g, spaa = g, heli = g, jet = g }
+    end
     for i = 1, nA do
-      nations[#nations + 1] = { name = takeName(), camp = camp, camo = ((nations[1].camo) % #D.CAMO) + 1, color = 3, ai = aiCfg(allies[i]), start = 4 }
+      local ai = aiCfg(allies[i])
+      nations[#nations + 1] = { name = takeName(), camp = camp, camo = ((nations[1].camo) % #D.CAMO) + 1, color = 3, ai = ai, gen = aiGen(ai), start = 4 }
     end
     for i = 1, nE do
-      nations[#nations + 1] = { name = takeName(), camp = other, camo = D.CAMPS[other].camo + (i - 1), color = 1 + i, ai = aiCfg(enemies[i]), start = startsE[i] }
+      local ai = aiCfg(enemies[i])
+      nations[#nations + 1] = { name = takeName(), camp = other, camo = D.CAMPS[other].camo + (i - 1), color = 1 + i, ai = ai, gen = aiGen(ai), start = startsE[i] }
     end
     S.newMatch({ seed = tonumber(cfg.seed) or rng:NextInteger(1, 9000), nations = nations, clock = math.clamp(tonumber(cfg.clock) or 15, 0, 24) })
     for pl2, p in pairs(S.P) do
       p.nid = (pl2 == pl) and 1 or 0
       p.sent = {}
       p.bldSent = false
+      p.reward = nil
     end
     S.pushMatch()
   end

@@ -43,11 +43,26 @@ function Econ.init(S)
   ---------------------------------------------------------------- 研究（升级）
 
   -- 血上限的倍数：复合装甲（车）、防弹插板（步兵）
+  -- 血上限倍数：这一局研究的（插板、复合装甲）× 首都的（装备代际、单兵装备）
+  local function slotOfDef(def)
+    local slot = string.match(def.model or "", "^%a+:(%a+)$")
+    if slot == "mbt" or slot == "ifv" or slot == "spaa" or slot == "heli" or slot == "jet" then return slot end
+    return nil
+  end
+  S.slotOfDef = slotOfDef
   function S.hpMul(n, def)
     if not n then return 1 end
-    if def.armor == "inf" then return n.upg.plates and 1.25 or 1 end
-    if (def.armor == "light" or def.armor == "heavy") and n.upg.armor then return 1.25 end
-    return 1
+    local m = 1
+    if def.armor == "inf" then
+      if n.upg.plates then m = 1.25 end
+      m *= 1 + ((n.perks and n.perks.inf) or 0)
+    elseif (def.armor == "light" or def.armor == "heavy") and n.upg.armor then
+      m = 1.25
+    end
+    local slot = slotOfDef(def)
+    local g = slot and n.gen and n.gen[slot]
+    if g and D.GEN_HP[g] then m *= D.GEN_HP[g] end
+    return m
   end
   local function applyUpgrade(n, key)
     if n.upg[key] then return end
@@ -258,6 +273,7 @@ function Econ.init(S)
         if not it.ready and okU then
           local speed = n.buildK * (low and 0.5 or 1)
           if D.U[it.key] then speed *= factoryBoost(n, def.from) end
+          if D.B[it.key] then speed *= n.bldK or 1 end   -- 首都科技「快速建造」
           if D.R[it.key] then speed *= 1 + 0.3 * min(2, (n.cnt and n.cnt.university) or 0) end   -- 大学：研究快
           local dp = dt / max(0.5, def.time) * speed
           if it.prog + dp > 1 then dp = 1 - it.prog end

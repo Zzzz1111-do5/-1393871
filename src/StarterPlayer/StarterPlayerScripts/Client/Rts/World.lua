@@ -352,10 +352,30 @@ function World.init(C)
       if type(k) == "number" and type(lv) == "number" then oreCell(C.map, oreFolder, k, lv) end
     end
   end
-  C.on("matchStart", function()
+  -- 只在「沙盘」场景里铺（首都场景里的看客不铺：点了观战再铺）；回首都：沙盘的地形、景物全收掉
+  local builtSeed = nil
+  local function ensure()
+    if C.scene ~= "match" or not C.map or builtSeed == C.seed then return end
+    builtSeed = C.seed
     task.spawn(function()
       C.buildWorld(C.map, function(f) C.loadFrac = f C.emit("loading", f) end)
     end)
+  end
+  C.on("matchStart", function()
+    builtSeed = nil
+    ensure()
+  end)
+  C.on("scene", function(s)
+    if s == "match" then
+      ensure()
+    else
+      builtSeed = nil
+      C.worldReady = false
+      root:ClearAllChildren()
+      table.clear(oreParts)
+      table.clear(C.lamps)
+      pcall(function() Terrain:Clear() end)
+    end
   end)
 end
 

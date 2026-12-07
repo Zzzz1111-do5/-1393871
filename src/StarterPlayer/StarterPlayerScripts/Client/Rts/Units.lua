@@ -308,7 +308,9 @@ function Units.init(C)
       ci = D.CAMPS[camp] and D.CAMPS[camp].camo or 1
       camo = D.CAMO[ci]
     end
-    local mkey, src = D.modelOf(v.key, camp, v.id)
+    -- 首都科技树的装备代际：这一国这一槽第几代就用那一代的型号
+    local gen = v.gen or (C.nations[v.owner or -1] and C.nations[v.owner].gen) or nil
+    local mkey, src = D.modelOf(v.key, camp, v.id, gen)
     local key
     if v.def.model:sub(1, 4) == "inf:" then
       key = "inf/" .. v.def.model .. "/" .. camp .. "/" .. (v.id % 3)
@@ -361,10 +363,10 @@ function Units.init(C)
       end
     end
   end
-  function C.unitPreview(key, camp, uid)
+  function C.unitPreview(key, camp, uid, gen)
     local def = D.U[key]
     if not def then return nil end
-    local v = { id = uid or 0, key = key, def = def, owner = camp and -1 or C.you, camp = camp }
+    local v = { id = uid or 0, key = key, def = def, owner = camp and -1 or C.you, camp = camp, gen = gen }
     if not camp then v.owner = C.you end
     local t = template(v)
     local m = t.model:Clone()
@@ -416,6 +418,7 @@ function Units.init(C)
   end
   function C.onSnap(s)
     if type(s) ~= "string" or #s < 8 then return end
+    if C.scene ~= "match" then return end   -- 在首都（看客没点观战）：不画沙盘上的单位
     local ts, n, nh, pos = string.unpack("<fI2I2", s)
     if ts >= C.srvT then
       C.srvT = ts
@@ -693,10 +696,16 @@ function Units.init(C)
     end)
   end
 
-  -- 新一局：清掉
+  -- 新一局 / 回首都：清掉
   C.on("matchStart", function()
     for id in pairs(views) do C.unitGone(id) end
     table.clear(views)
+  end)
+  C.on("scene", function(s)
+    if s ~= "match" then
+      for id in pairs(views) do C.unitGone(id) end
+      table.clear(views)
+    end
   end)
 end
 
