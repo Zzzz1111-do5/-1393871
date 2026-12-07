@@ -117,7 +117,15 @@ local ws = game:GetService("Workspace")
 -- 11-29 用户「能不能不做流式优化」：关掉（进游戏一次下载整张图，不再走到哪加载到哪）。下面几项半径之类关着时不起作用，留着——想开回来只改这一行
 -- 12-01 用户「把流逝加载开开 然后范围调大」：重新打开（11-29 关过），最小 2048 格、目标 8192 格（同 tools/studio/PluginTasks.lua）
 -- 12-02：开着，只在内存紧的时候才卸（LowMemory）、目标半径 16384（见 tools/build_rbxlx.py 同一处）
-ws.StreamingEnabled = true
+-- 12-07 建国（Config.Mode = "rts"）：关掉流式加载——沙盘的地形是客户端自己按种子写的（服务器那边是空的），开着流式的话服务器下发的空地形块会把它盖掉；
+--   单位、建筑也都是客户端自己拼的，没有要流式的东西。Config.lua 里改回 wt 再构建就照旧开着
+local rtsMode = false
+do
+	local okC, cfgSrc = pcall(fs.readFile, "src/ReplicatedStorage/Config.lua")
+	if okC and string.find(cfgSrc, 'Config.Mode = "rts"', 1, true) then rtsMode = true end
+end
+ws.StreamingEnabled = not rtsMode
+if rtsMode then print("建国模式：关掉流式加载（StreamingEnabled = false）") end
 ws.StreamingMinRadius = 2048
 ws.StreamingTargetRadius = 16384
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)

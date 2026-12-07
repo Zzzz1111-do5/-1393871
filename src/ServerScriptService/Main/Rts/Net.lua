@@ -53,7 +53,8 @@ function Net.init(S)
     local list = {}
     for nid, n in pairs(S.nations) do
       list[#list + 1] = { id = nid, name = n.name, camp = n.camp, team = n.team, camo = n.camo, color = n.color, start = n.start,
-        human = n.human and n.human.UserId or 0, persona = n.ai and n.ai.persona or nil, level = n.ai and n.ai.level or nil, defeated = n.defeated }
+        human = n.human and n.human.UserId or 0, persona = n.ai and n.ai.persona or nil, level = n.ai and n.ai.level or nil, defeated = n.defeated,
+        st = (S.phase == "over") and n.stats or nil }
     end
     table.sort(list, function(a, b) return a.id < b.id end)
     return { phase = S.phase, seed = S.seed, nations = list, you = p and p.nid or 0, clock0 = S.clock0, t = S.t, winner = S.winner }
@@ -351,12 +352,12 @@ function Net.init(S)
     end
   end
   -- 建国开战（大厅里）：cfg = { camp, name, camo, color, enemies = { { persona, level } ... }, allies = { ... }, clock }
-  CMD.start = function(p, cfg, pl)
+  CMD.start = function(p, cfg, _, _, _, pl)
     if S.phase == "play" then return end
     if type(cfg) ~= "table" then return end
     S.startFromLobby(pl, cfg)
   end
-  CMD.lobby = function(p, _, pl)
+  CMD.lobby = function(p)
     -- 打完了回大厅（「再来一局」）
     if S.phase == "over" then
       S.phase = "lobby"
@@ -379,6 +380,9 @@ function Net.init(S)
     local ok, err = pcall(f, p, a, b, c, d, pl)
     if not ok and S.G and S.G.reportError then S.G.reportError("建国命令 " .. op, err) elseif not ok then warn("[建国] 命令 " .. op .. "：" .. tostring(err)) end
   end)
+
+  -- 打完了：把结果（各国的数）发给所有人；有国家输了也发一下（客户端名单上划掉）
+  S.onMatchOver = function() S.pushMatch() end
 
   Players.PlayerAdded:Connect(function(pl)
     pinfo(pl)

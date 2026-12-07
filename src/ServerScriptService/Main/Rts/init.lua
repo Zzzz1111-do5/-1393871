@@ -13,7 +13,8 @@ function Rts.init(G)
   local S = { G = G, D = D, RM = RM }
   G.rts = S
   Players.CharacterAutoLoads = false   -- 没有小人：只有指挥的镜头
-
+  -- 地点文件里原来载具对战的沙漠地形（烘焙过的）清掉：沙盘的地形是每个客户端自己按种子写的，服务器这边留着只会白白下发给每个进来的人
+  pcall(function() workspace.Terrain:Clear() end)
   -- 出错：输出窗口一条、客户端屏幕上方一行红字（同一个错只报一次）
   local seen, nErr = {}, 0
   function S.report(where, err)
@@ -28,6 +29,24 @@ function Rts.init(G)
     end
   end
   G.reportError = G.reportError or S.report
+
+  -- 用户在 Studio 里导入的原模型（车、飞机……放在 Workspace 里的 V_ / A_ 开头的网格）：照旧收进 ReplicatedStorage.Imported（Main/Imports.lua）——
+  --   客户端拼车、飞机时有原模型就用原模型；不收的话它们就那样堆在 Workspace 里、出现在沙盘上
+  do
+    local ok, err = pcall(function() require(script.Parent:WaitForChild("Imports")).init(G) end)
+    if not ok then warn("[建国] 收导入的模型出错：" .. tostring(err)) end
+  end
+
+  -- 原来那张图上放在 Workspace 里的东西（烘焙的远景替身、基地的零件……）也收掉：沙盘上不该出现
+  for _, ch in ipairs(workspace:GetChildren()) do
+    if not ch:IsA("Terrain") and not ch:IsA("Camera") and ch.Name ~= "RtsWorld" then
+      local keep = ch:IsA("Script") or ch:IsA("LocalScript") or ch:IsA("ModuleScript")
+      if not keep and (ch:IsA("Model") or ch:IsA("Folder") or ch:IsA("BasePart")) and not ch:FindFirstChildWhichIsA("Script", true) then
+        -- 导入的原模型（V_ / A_ …开头的网格）Imports 已经收走了；剩下的是旧地图的东西
+        pcall(function() ch.Parent = game:GetService("ServerStorage") end)
+      end
+    end
+  end
 
   for _, name in ipairs({ "Sim", "Path", "Unit", "Combat", "Econ", "AI", "Net" }) do
     local ok, err = pcall(function() require(script:WaitForChild(name)).init(S) end)

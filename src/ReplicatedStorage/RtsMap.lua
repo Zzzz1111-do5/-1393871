@@ -503,10 +503,10 @@ function M.new(seed)
     if dxr < 50 then return MAT.sand end
     if slope > 0.42 then return MAT.slate end
     if h > M.GROUND + 10 then
-      return (vnoise(x / 30, z / 30, seed + 41) > 0.55) and MAT.dirt or MAT.grass
+      return (vnoise(x / 30, z / 30, seed + 41) > 0.68) and MAT.dirt or MAT.grass
     end
     local n = vnoise(x / 60 + 5, z / 60 + 5, seed + 43) * 0.75 + vnoise(x / 14, z / 14, seed + 44) * 0.25
-    if n > 0.66 then return MAT.dirt elseif n < 0.2 then return MAT.sand end
+    if n > 0.72 then return MAT.dirt elseif n < 0.16 then return MAT.sand end
     return MAT.grass
   end
   -- 土层（剖面）：表层往下 3 格是土、再往下岩石、最底下板岩

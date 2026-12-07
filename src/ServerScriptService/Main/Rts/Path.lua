@@ -4,7 +4,7 @@
 local Path = {}
 
 local PATH_MS = 6          -- 每一步最多花多少毫秒寻路
-local MAX_EXPAND = 14000   -- 一条最多展开多少格（找不到就走到最接近的那格）
+local MAX_EXPAND = 9000    -- 一条最多展开多少格（找不到就走到最接近的那格）：真游戏里一条最慢十来毫秒
 
 function Path.init(S)
   local D = S.D

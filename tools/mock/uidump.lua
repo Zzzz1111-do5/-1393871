@@ -24,9 +24,10 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
   ga = ga or 1
   -- 子元素：有 UIListLayout 的按顺序排
   local layout = o:FindFirstChildOfClass("UIListLayout")
+  local grid = o:FindFirstChildOfClass("UIGridLayout")   -- 12-07 建国的建造卡：一格一格横着排、排满换行
   local kids = {}
   for _, c in ipairs(o._kids) do if isGui(c) and c._p.Visible ~= false then kids[#kids + 1] = c end end
-  if layout and #kids > 0 then
+  if (layout or grid) and #kids > 0 then
     table.sort(kids, function(a, b)
       local la, lb = a.LayoutOrder or 0, b.LayoutOrder or 0
       if la ~= lb then return la < lb end
@@ -42,6 +43,8 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
     if okc and cp then scx, scy = cp.X, cp.Y end
   end
   local pad = layout and layout.Padding or nil
+  local gidx = {}
+  if grid then for gi, c in ipairs(kids) do gidx[c] = gi - 1 end end
   for _, c in ipairs(kids) do
     local sz, ps, ap = c.Size, c.Position, c.AnchorPoint
     local cuw = sz.XS * uw + sz.XO
@@ -56,7 +59,17 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
     local u = (own and own.Scale or 1) * (rootU or 1)
     local w, h = cuw * s * u, cuh * s * u
     local x, y
-    if layout then
+    if grid then
+      local cs, cp = grid.CellSize, grid.CellPadding
+      local gw, gh = cs.XS * uw + cs.XO, cs.YS * uh + cs.YO
+      local px, py = cp.XS * uw + cp.XO, cp.YS * uh + cp.YO
+      local perRow = math.max(1, math.floor((uw + px) / (gw + px)))
+      local k = gidx[c] or 0
+      cuw, cuh = gw, gh
+      w, h = cuw * s * u, cuh * s * u
+      x = ax + ((k % perRow) * (gw + px) - scx) * s
+      y = ay + (math.floor(k / perRow) * (gh + py) - scy) * s
+    elseif layout then
       x, y = ax + cx * s, ay + cy * s
       local padPx = pad and (pad.Scale * (horiz and uw or uh) + pad.Offset) or 0
       if horiz then cx = cx + cuw + padPx else cy = cy + cuh + padPx end
