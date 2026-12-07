@@ -948,8 +948,8 @@ function VfxLib.new(G, FXF)
         tr = L.ns(0, 0.2, 1, 1), col = L.cs(0, RGB(255, 248, 230), 0.3, RGB(255, 200, 120), 1, RGB(255, 96, 40)), le = 0.9, li = 0, bright = 3, rot = 60 })   -- 中心偏白（用户 11-28）
       f.Parent = h
       local k = Instance.new("ParticleEmitter")
-      apply(k, { tex = TX.SOOT, life = { 4, 6 }, spd = { 3, 6 }, spread = 15, acc = V(0, 3, 0), drag = 1, wind = true, size = L.ns(0, 4, 1, 16),
-        tr = L.ns(0, 0.15, 1, 1), col = L.cs(RGB(255, 255, 255)), rot = 15 })
+      apply(k, { tex = TX.SOOT, life = { 2, 3.5 }, spd = { 3, 6 }, spread = 15, acc = V(0, 3, 0), drag = 1, wind = true, size = L.ns(0, 3, 1, 9),   -- 12-07「爆炸烟雾太大 火光留下就行」：火照旧，烟小一半、散得快
+        tr = L.ns(0, 0.45, 1, 1), col = L.cs(RGB(255, 255, 255)), rot = 15 })
       k.Parent = h
       s = { h = h, f = f, k = k, free = 0, t0 = 0, R = 0 }
       BU[#BU + 1] = s
@@ -960,10 +960,10 @@ function VfxLib.new(G, FXF)
     if abs(s.R - R) > 0.5 then   -- 大小换了才改（这一处原来的粒子早灭了）
       s.R = R
       s.f.Size = L.ns(0, R * 0.3, 1, R * 0.05)
-      s.k.Size = L.ns(0, R * 0.4, 1, R * 1.8)
+      s.k.Size = L.ns(0, R * 0.25, 1, R * 0.9)
     end
     local kb = L.rateK(15, secs, 3, 2)   -- 记进全局预算（火 12 + 烟 3 颗 / 秒）
-    s.f.Rate, s.k.Rate = 12 * kb, 3 * kb
+    s.f.Rate, s.k.Rate = 12 * kb, 1.5 * kb
     s.t0, s.till, s.free = now, now + secs, now + secs + 6
     L.stat.burners += 1
     return s

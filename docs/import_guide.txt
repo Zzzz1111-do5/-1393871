@@ -42,6 +42,13 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-07 B 第六十二包（电脑开的飞机、爆炸烟雾减量）：只换脚本
+    · 开战后两边各派电脑开的战斗机、攻击机、武装直升机（名牌是机组名字，不占玩家的出机名额）：
+      战斗机互相截击、打空空弹、被追时放诱饵弹；攻击机俯冲用对地弹 / 炸弹 / 火箭弹 / 机炮打车；直升机远远悬停用反坦克导弹点车，血少了回去
+      每种每边一架，打掉了过一分钟再来，一局每边最多三轮（Config.AIAir 里能改数量、间隔，on = false 关掉）
+    · 爆炸的烟少了、散得快了：黑烟、灰烟、尘云、地面一圈扬尘都缩小、变淡、寿命缩短；火光、火球、火星一点没动
+      炸弹坑和残骸的余火照旧烧，只是上面的黑烟淡了、细了
+
   12-06 B 第六十一包（飞机鼠标操纵）：只换脚本
     · 战斗机默认改成战雷式鼠标瞄准：鼠标转视角，飞机追着准星圈飞（设置里「固定翼操纵」、飞行中按 K 能换回纯键盘）
     · 直升机、战斗机都是按住右键拖动转视角（自由看），松开回到准心

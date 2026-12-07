@@ -178,6 +178,7 @@ function AIVeh.init(G)
     return c
   end
   G.aiCrews = crews   -- 测试用
+  G.aiCrewFor = crewFor   -- 电脑开的飞机、直升机（AIAir.lua）也从这份名单里出人：记分板、结算页一起排
   function G.aiBoard()
     local out = {}
     for _, team in ipairs({ "atk", "def" }) do

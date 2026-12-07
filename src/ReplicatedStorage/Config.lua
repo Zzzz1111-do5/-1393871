@@ -383,6 +383,16 @@ end
 
 ---------------------------------------------------------------- 机器人
 
+-- 电脑开的飞机、直升机（AIAir.lua，用户 12-07「你现在把这个游戏给我做到真实 好玩 一百倍」：照战雷的地面历史战，天上有人开飞机、直升机）——
+--   每队同时几架：cap 战斗机（截击敌机）、cas 攻击机（打地面车）、heli 武装直升机（远处悬停发反坦克导弹）；一种任务一局最多派「架数 × lives」架次，
+--   被毁（或者打光了回去）redo 秒后再派；开战 firstAt 秒后才来第一批。这一队真人满了（Wt.teamSize）就不补
+--   距离、高度都是米：detect 发现敌机、gunR 机炮开打、evadeR 导弹近到多少开始躲、flareR 开始放诱饵弹、jetAlt 巡航离地、jetMinAgl 最低离地、
+--   casAlt 攻击机投弹 / 进入的离地高度、heliAgl 直升机悬停离地、heliGunR / heliRktR 直升机机炮 / 火箭弹开打；mslGap / agmGap 两发之间至少几秒；
+--   capG / casG 最大过载（g）；heliRetreat 直升机血剩几成回去
+Config.AIAir = { on = true, cap = 1, cas = 1, heli = 1, lives = 3, redo = 60, firstAt = 40,
+  detect = 9000, gunR = 1000, evadeR = 4500, flareR = 3500, jetAlt = 1500, jetMinAgl = 220, jetCeil = 9000, orbitR = 3000,
+  casAlt = 900, heliAgl = 45, heliGunR = 1500, heliRktR = 2000, mslGap = 7, agmGap = 6, capG = 7, casG = 5.5, heliRetreat = 0.35 }
+
 Config.Bots = {
   minPerTeam = 0,        -- 每队保底人数：真人不够用 AI 补（用户 11-18：把 AI 士兵去掉——0 就一个都不出；代码留着，改回 18 就恢复）
   maxTotal = 40,         -- 全服最多几个机器人

@@ -45,7 +45,7 @@ function Air.init(G)
 
   local function used(team, cat)
     local n = 0
-    for _, e in ipairs(aircraft) do if e.alive and e.team == team and e.vcat == cat then n += 1 end end
+    for _, e in ipairs(aircraft) do if e.alive and e.team == team and e.vcat == cat and not e.ai then n += 1 end end   -- 电脑开的（AIAir.lua）不占玩家的名额
     local t = now()
     local list = pending[team][cat] or {}
     for i = #list, 1, -1 do if list[i] <= t then table.remove(list, i) else n += 1 end end
@@ -381,9 +381,11 @@ function Air.init(G)
         -- 天上被打下来不当场炸（用户 11-27「飞机被干掉后不要立马爆炸」，同战雷）：客户端的残骸（Fly.lua wreckStart / wreckMove）
         --   着火冒烟往下掉、砸到地上才炸；撞地 / 出界判毁的 crash() 自己先炸过了
         G.fx({ k = "airWreck", id = self.id, p = self.root.CFrame.Position, v = self.vel or V() })
-        local list = pending[self.team][self.vcat] or {}
-        table.insert(list, now() + (CATS[self.vcat].cd or 75))
-        pending[self.team][self.vcat] = list
+        if not self.ai then   -- 电脑开的（AIAir.lua）被毁不给玩家记冷却
+          local list = pending[self.team][self.vcat] or {}
+          table.insert(list, now() + (CATS[self.vcat].cd or 75))
+          pending[self.team][self.vcat] = list
+        end
         local function kill(Q)
           Q.vehicle = nil
           if Q.char then
@@ -1290,7 +1292,7 @@ function Air.init(G)
     return t
   end
 
-  G.airValidTarget = validTarget   -- 测试用
+  G.airValidTarget = validTarget   -- 测试用；电脑开的飞机（AIAir.lua）发射前也问它
 
   -- n、rip：战雷的投弹数量（客户端 Shift + B）——n 枚炸弹，双投两枚同时出，齐投（rip）一枚接一枚隔 BOMB_GAP 秒
   local BOMB_GAP = 0.05   -- 12-03「投弹间隔太长」：0.08 → 0.05（同客户端 SERIES_GAP）
@@ -1306,7 +1308,7 @@ function Air.init(G)
     local s = e.def.st[i]
     local scf = stationWorld(e, s)
     local fwd = e.root.CFrame.LookVector
-    local S = src(P)
+    local S = src(P) or e.aiSrc   -- 电脑开的（AIAir.lua）：电脑机组的名字、队伍（击杀记到它名下）
     local tgt = (w.kind == "aam" or w.kind == "agm" or w.kind == "bomb") and validTarget(e, w, tid) or nil
     local aimPt = (typeof(aim) == "Vector3" and aim.Magnitude < 1e6) and aim or nil
     local lsr0, iogPt = nil, nil   -- 激光弹出膛时的状态（trk 已经跟着光斑 / iog 惯性飞向瞄准点）
@@ -1459,6 +1461,10 @@ function Air.init(G)
     if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwrLock", by = e.id, full = full == true }) end
   end
 
+  -- 电脑开的飞机（AIAir.lua）用的：发射挂的弹（P = nil：身份用 e.aiSrc）、雷达锁定（照射半主动弹、对方告警器报警）
+  G.airFireStore = function(e, wid, tid, aim, n) return fireStore(nil, e, wid, tid, aim, n, nil) end
+  G.airLockOn = lockOn
+
   -- 航炮：扣着扳机，每 0.1 秒打一发弹丸（带这 0.1 秒所有炮弹的伤害）；机头炮塔 / 舱门机枪朝准星（有转动范围）
   local function gunDir(e, w)
     local cf = e.root.CFrame
@@ -1496,7 +1502,7 @@ function Air.init(G)
       return fwd, o
     end
     local o = (cf * CF(e.def.gunPos or V(0, 0, -e.def.L * 0.45))).Position
-    if e.driver and e.stick and typeof(e.aim) == "Vector3" then   -- 固定机炮黏住目标（用户 11-21：像 MWT 那样）：客户端给的瞄准点在机头 12° 以内就朝它打
+    if (e.driver or e.ai) and e.stick and typeof(e.aim) == "Vector3" then   -- 固定机炮黏住目标（用户 11-21：像 MWT 那样）：客户端给的瞄准点在机头 12° 以内就朝它打
       local want = e.aim - o
       if want.Magnitude > 1 and fwd:Dot(want.Unit) > math.cos(math.rad(12)) then return want.Unit, o end
     end
@@ -1541,7 +1547,7 @@ function Air.init(G)
   local function stepGuns(dt)
     for _, e in ipairs(aircraft) do
       if e.gunJam and now() >= e.gunJam then e.gunJam = nil end
-      if e.alive and e.trig and e.driver and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶
+      if e.alive and e.trig and (e.driver or e.ai) and e.gunAmmo > 0 and not e.gunJam and (G.round.phase == "battle" or e.testDrive) then   -- 试驾：匹配中也能打靶；e.ai：电脑开的（AIAir.lua）
         local w = AD.W[e.def.gun or ""]
         if w then
           e.gunT += dt
@@ -1550,7 +1556,7 @@ function Air.init(G)
           e.gunHeat = math.min(hotT + 4, (e.gunHeat or 0) + dt)
           if e.gunHeat > hotT and math.random() < (e.gunHeat - hotT) / 4 * 0.6 * dt then
             e.gunJam = now() + JAM_T
-            if e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
+            if e.driver and e.driver.pl then G.msg(e.driver.pl, "bad", "air.gunJam", JAM_T) end
           end
           local nShots = math.min(e.gunAmmo, math.floor(e.gunT / w.rate))
           if nShots > 0 then
@@ -1568,7 +1574,7 @@ function Air.init(G)
               e.gunN = (e.gunN or 0) + 1
               local ww = roundW(w, e.gunN)
               G.launch({ kind = "shell", pos = o + dir * (2 + (k - 1) * w.rate * w.speed), vel = (e.vel or V()) + dir * w.speed, grav = true, gscale = gs, drag = w.drag, w = ww,
-                xd = w.real or nil, cls = ww.cls, src = src(e.driver), ignore = ignoreOf(e), life = (w.life or (w.range / w.speed)) + 0.2, byEnt = e.id })
+                xd = w.real or nil, cls = ww.cls, src = src(e.driver) or e.aiSrc, ignore = ignoreOf(e), life = (w.life or (w.range / w.speed)) + 0.2, byEnt = e.id })
             end
           end
         end
@@ -2039,7 +2045,7 @@ function Air.init(G)
         oobShow(e, nil)
         crash(e, "bounds")
       end
-      if e.alive and not D then
+      if e.alive and not D and not e.ai then   -- e.ai：电脑开的（AIAir.lua 每帧自己飞）
         local p = e.root.CFrame.Position
         local g = seenSurface(p.X, p.Z)
         local agl = p.Y - math.max(g, 0) - e.def.gearH
