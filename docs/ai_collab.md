@@ -1566,6 +1566,40 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第六十七包（12-07）**：用户「体系太简单种类太少」→（做到一半）「你把它当成一个3d大现代版钢4去做就行」。这一包先把沙盘一局（战术层）的体系做深，
+  战略层（省份、工业、生产线、科技、国策、师、前线、外交）是下一步（`docs/rts_design.md`「方向」）。设计见 `docs/rts_design.md`「兵种体系」
+  - **`RtsDefs`**：弹头加 snipe / gau / bomb / mine / c4；武器加 lmg（sup 压制秒数）、snipe、smg、mortar、tdatgm、lsam、spg、ciwsa、sgun、uagm、cagm（ammo 4）、gau、bomb；
+    单位 12 → 27（新：mgun sniper mortar medic sf recon td samv arty cram scout theli uav cas bomber；jet 改成只带 jaam、`ammo = { a = 4 }`、`fighter = 320`）；
+    新字段 ability / cargo / camo / detector / medic / intercept / fighter / ammo / high / noBuild；`D.ABIL`（sprint rapid smoke flares mine c4 drone）、
+    `D.RANK` + `D.rankNeed`、`D.CAMO_T / DETECT / MINE / BOARD_R / GARRISON_K`；建筑加 ew（detect 80）、bunker（cargo 4 garrison）、ciws（intercept）；
+    研究加 10 项、`pre` = 前置研究；支援加 drone / paradrop（squad）/ jam / bomber（bombs 12 gap 9）；阵营加十个槽的型号（不分代），
+    北约战斗机一代改 F-14A、华约战斗机一代改歼-8II · 苏-15、华约防空车二 / 三代改 FK-2000 / PGL-625（攻击机、近防炮车、防空导弹车用了原来的型号）
+  - **`Sim`**：spawnUnit 按 def.ammo 挂弹、rank / xp、cargo、研究 vet 一星；removeUnit(u, killer, quiet)（quiet 发 gone）+ dropCargo（地上的人跳出来半血、飞着的跟着死）；
+    removeBuilding 碉堡放人；rebuildIndex 不收 u.inside（车里 / 碉堡里的不在场上）；unlocked 管 noBuild 单位、研究的 pre；
+    visionStep 画 reveals、每半秒 `detectStep`（`S.camoNow`、`S.detect[team][uid]`：14 格 / 热成像 28 · detector 视野 × 0.7 / 热成像 × 1 · 建筑 detect · reveals · 卫星）、`S.seeUnit`；
+    newMatch 清 mines / smokes / reveals / jams / charges；step 加 `S.miscStep`
+  - **`Unit`**：walk 冲刺 ×1.7、压制 ×0.55、记 moveT；heliStep 重写（land / drop / leave、慢慢升降、LAND_ALT 0.6 停着算地面目标、parked）；
+    uavStep（平滑方向场绕 R 22 盘旋；到点先 setOrder 再记 anchor——反过来 anchor 会被清掉）；bomberStep（沿航线过投弹点 `fireFrom(..., absY)`）；
+    jetStep：def.ammo 挂弹、战斗机 scramble（停着 fighter 半径、巡逻 160）、停在地上的直升机算地面目标；地面命令 board / fireAt / c4；
+    `S.loadInto / unloadAll / landSpot / arcRange / abilCd / abilReady / useAbility`
+  - **`Combat`**：canHit 不打 inside、heli 武器打不着 high；`smokeAt / smokeBlocks`（直瞄从烟外打不着烟里）、`jammed`、`S.setRank`、giveXp（hurt 带 src）；
+    hurt(t, amt, wh, by, src, sup)：反应装甲 / 电子对抗 −25%、压制；impact：诱饵弹（decoy 事件）、主动防护（aps）；dmgMul 加 rank、guided；rangeOf 加 lrm、碉堡 ×1.2；
+    fire 散布对点开炮也散、guided 减半，弹记 t0 / sx / sz；fireFrom 加 absY；weaponsStep：rapid、压制 cd ×0.6、被干扰的建筑不打 / 单位导弹不发、fireAt 分支、inside 不追；
+    combatStep 不走 inside、碉堡里的人站在碉堡上开火；`S.miscStep`：拦截（interceptable：arc / agm / bomb / big；icpt 事件带 sd）、地雷（0.2 秒）、炸药、烟 / 侦察 / 干扰到时间
+  - **`Econ`**：recalc 不算 temp 的人口；pushOut 不挪 inside；useSupport 加 drone / jam / paradrop（从坪上起飞，temp 运输直升机载 squad，drop → leave）/ bomber（从老家那边地图边进来）；
+    慢一档：医护兵（不叠加）、三星回血、战地救护
+  - **`AI`**：ORDERS 加 bunker / ciws / ew；RES 加新研究；MIX 加新兵种（theli 不造）、按对面出的兵调；seeEnemies 用 seeUnit、「无人机」算空中；
+    combatPool 带医护兵、不带 temp；攻击机挑地面目标、战斗机挑敌机；`abilityStep`（挨打放烟 / 诱饵弹、冲刺、急速射、往对面放无人机、特种兵炸防御塔、工程兵在坡道底下埋雷）；
+    supportStep 加 drone / jam / paradrop / bomber
+  - **`Net`**：REC 多一个字节（星数、隐蔽 4、压制 8、temp 16、诱饵弹 32、冲刺 / 急速射 64、载人 128），不发 inside；单位看不看得见用 seeUnit；
+    事件过滤（board / unload / mine / reveal 只给一边）；meState 加 ab（技能冷却）、cg（载员）、xp、mines；命令 ability / board / unload / unloadB / fireAt，myUnits 不收 inside / temp
+  - **客户端**：Units 解第二组状态位（rankUp 事件）、隐蔽 LocalTransparencyModifier、压制蹲下、五种新步兵；Fx 新弹（mortar / snipe / bomb）、事件（board / gone / deploy 收模型——
+    原来建设车展开后客户端没收车模型，顺手修了；smoke、mine 标记、c4 闪灯、icpt 曳光和空中炸开（flying 按 sd 找、cancel）、jam 罩子、reveal 圈 + 小无人机绕、flares、decoy、aps、rank）；
+    UI 选中面板 660 宽、第二列命令（Q 技能带冷却秒数、E 卸载 / 清空碉堡、T 炮击地面）、星数、载员、血条左边星数小方块、支援两列、新提示；
+    Input Q / E / T、ability / fireAt 两种点选模式、右键上车 / 进驻、temp 单位选不中；BldArt 加 ew / bunker / ciws；Blds 电子战天线转
+  - **测试**：新 `tools/mock/rts_units.lua`（研究前置、上下车、碉堡、运输直升机、七种技能、老兵、隐蔽侦察、压制、对地面开炮、拦截、干扰、医护兵、四个新支援、战斗机拦截、无人机盘旋、实战训练），
+    rts_client 加「所有兵种的模型都拼得起来」，rts_blds 加 `units=1`（兵种一览场景）；rts_sim 两组（rush / tech 普通、raid / tech 困难 / 残酷）都打完无报错
+
 - **B 第六十六包（12-07）**：用户「过于卡通风」（看了上一包首都的截图）。只动客户端的样子和测试的画法：
   - `BldArt.treeSpec(seed, s, kind)`（broad 阔叶 / poplar 杨树 / pine 松树 / bush 灌木；返回零件说明 { size, cf, color, mat = LeafyGrass, shape, shadow }，
     小团不投影）+ `Art.plant(parent, base, spec)`；BldArt 的 tree() 改用它（第五个参数 kind），World 的 tree() 和平原灌木、Capital 的 treeAt 都用它（美术模块没起来时 World 退回老的两团）

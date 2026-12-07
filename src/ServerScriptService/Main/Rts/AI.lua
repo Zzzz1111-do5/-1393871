@@ -13,25 +13,30 @@ function AI.init(S)
   local rng = Random.new(777)
 
   -- 12-07 晚建筑扩充后：电脑也造光伏、商业区、医院、维修厂、研究所、核电站、炮塔、卫星中心、导弹发射井
+  -- 第六十七包：加碉堡、近防炮塔、电子战中心
   local ORDERS = {
-    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "house", "flakt", "housing", "radar", "market", "power", "depot",
-      "refinery", "helipad", "lab", "housing", "solar", "hospital", "gunt", "power" },
+    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "bunker", "house", "flakt", "housing", "radar", "market", "power", "depot",
+      "refinery", "helipad", "lab", "housing", "solar", "hospital", "gunt", "ciws", "power" },
     tech = { "power", "refinery", "barracks", "power", "factory", "housing", "refinery", "radar", "lab", "housing", "solar", "atgm", "market", "sam",
-      "depot", "helipad", "tech", "nuclear", "university", "tower", "gunt", "airfield", "howitzer", "uplink", "hospital", "silo", "flakt", "tower" },
+      "ciws", "depot", "helipad", "ew", "tech", "nuclear", "university", "tower", "gunt", "airfield", "howitzer", "uplink", "hospital", "silo", "flakt", "tower" },
     raid = { "power", "barracks", "refinery", "factory", "power", "housing", "radar", "helipad", "house", "lab", "power", "market", "flakt", "helipad",
-      "depot", "refinery", "housing", "tech", "uplink", "solar", "tower", "power" },
+      "ew", "depot", "refinery", "housing", "tech", "uplink", "solar", "tower", "airfield", "power" },
   }
-  -- 研究的先后
+  -- 研究的先后（有前置的排在前置后面；前置没好的跳过，下次再看）
   local RES = {
-    rush = { "plates", "turbine", "sabot", "armor", "tandem", "nvg", "mining" },
-    tech = { "mining", "armor", "sabot", "aesa", "dpicm", "datalink", "tandem", "nvg", "turbine", "plates" },
-    raid = { "turbine", "datalink", "nvg", "tandem", "plates", "armor", "mining" },
+    rush = { "plates", "turbine", "sabot", "armor", "tandem", "fieldmed", "era", "nvg", "drill", "mining", "aps" },
+    tech = { "mining", "armor", "sabot", "aesa", "dpicm", "datalink", "lrm", "guided", "era", "camonet", "thermal", "tandem", "nvg", "ecm", "aps", "vet",
+      "turbine", "plates" },
+    raid = { "turbine", "datalink", "nvg", "thermal", "drill", "tandem", "plates", "camonet", "ecm", "armor", "mining" },
   }
-  -- 出兵的权重（再按对面的兵调）
+  -- 出兵的权重（再按对面的兵调）；运输直升机电脑不造（机降用支援技能）
   local MIX = {
-    rush = { rifle = 3, at = 1.2, manpads = 0.3, ifv = 3, mbt = 2, spaa = 0.4, mlrs = 0.3, heli = 0.6, jet = 0 },
-    tech = { rifle = 1, at = 1.2, manpads = 0.6, ifv = 1, mbt = 3, spaa = 1, mlrs = 1.6, heli = 1.2, jet = 1.2 },
-    raid = { rifle = 1, at = 1, manpads = 0.4, ifv = 3, mbt = 1, spaa = 0.6, mlrs = 0.4, heli = 3, jet = 0.6 },
+    rush = { rifle = 3, mgun = 1.2, at = 1.2, manpads = 0.3, mortar = 0.6, medic = 0.3, recon = 0.4, ifv = 3, mbt = 2, td = 0.5, spaa = 0.4, samv = 0.1,
+      arty = 0.3, mlrs = 0.3, cram = 0.1, scout = 0.2, heli = 0.6, cas = 0.3, jet = 0.2 },
+    tech = { rifle = 1, mgun = 0.6, at = 1.2, manpads = 0.6, sniper = 0.4, mortar = 0.6, medic = 0.3, sf = 0.3, recon = 0.4, ifv = 1, mbt = 3, td = 1.2,
+      spaa = 1, samv = 0.8, arty = 1.2, mlrs = 1.6, cram = 0.5, scout = 0.4, heli = 1.2, uav = 0.6, cas = 1.0, jet = 0.8 },
+    raid = { rifle = 1, mgun = 0.6, at = 1, manpads = 0.4, sniper = 0.6, mortar = 0.3, medic = 0.2, sf = 0.8, recon = 1.5, ifv = 3, mbt = 1, td = 0.6,
+      spaa = 0.6, samv = 0.3, arty = 0.3, mlrs = 0.4, cram = 0.2, scout = 1.2, heli = 3, uav = 0.8, cas = 0.6, jet = 0.4 },
   }
   local FIRST_WAVE = { rush = { t = 90, v = 900 }, tech = { t = 270, v = 4200 }, raid = { t = 140, v = 1400 } }
   local NEXT_WAVE = { rush = { gap = 70, v = 1600, add = 300 }, tech = { gap = 120, v = 5000, add = 600 }, raid = { gap = 100, v = 2600, add = 400 } }
@@ -219,10 +224,10 @@ function AI.init(S)
     local s = { inf = 0, armor = 0, air = 0, arty = 0 }
     local team = n.team
     for _, u in ipairs(S.ulist) do
-      if S.enemy(n.id, u.owner) and S.visibleTo(team, u.x, u.z) then
+      if S.enemy(n.id, u.owner) and not u.temp and S.seeUnit(team, u) then
         local c = u.def.cls
         if c == "步兵" then s.inf += 1
-        elseif c == "直升机" or c == "战机" then s.air += 1
+        elseif c == "直升机" or c == "战机" or c == "无人机" then s.air += 1
         elseif c == "炮兵" then s.arty += 1
         elseif c == "装甲" or c == "防空" then s.armor += 1 end
       end
@@ -238,10 +243,15 @@ function AI.init(S)
     local total = 0
     for _, key in ipairs(D.U_ORDER[cat]) do
       local w = mix[key] or 0
-      if key == "spaa" or key == "manpads" then w += sn.air * 0.6 end
-      if key == "at" or key == "mbt" or key == "heli" then w += sn.armor * 0.25 end
-      if key == "ifv" or key == "rifle" then w += sn.inf * 0.15 end
-      if key == "mlrs" then w += sn.arty * 0.1 + sn.inf * 0.05 end
+      if w > 0 then
+        if key == "spaa" or key == "manpads" then w += sn.air * 0.6 end
+        if key == "samv" or key == "jet" then w += sn.air * 0.3 end
+        if key == "at" or key == "mbt" or key == "heli" or key == "td" then w += sn.armor * 0.25 end
+        if key == "ifv" or key == "rifle" or key == "mgun" then w += sn.inf * 0.15 end
+        if key == "mortar" then w += sn.inf * 0.08 end
+        if key == "mlrs" or key == "arty" then w += sn.arty * 0.1 + sn.inf * 0.05 end
+        if key == "cram" then w += sn.arty * 0.2 end
+      end
       if w > 0 and S.unlocked(n.id, key) then
         wts[#wts + 1] = { key, w }
         total += w
@@ -283,9 +293,9 @@ function AI.init(S)
       local cap = (cat == "inf") and 2 or 1
       if #q < cap then
         local key = pickUnit(n, st, cat)
-        if key and key ~= "harvester" and key ~= "mcv" and key ~= "engineer" then
-          -- 战机：机场有空位才造
-          if key ~= "jet" or S.producer(n, "jet") then S.enqueue(n.id, key, 1) end
+        if key and key ~= "harvester" and key ~= "mcv" and key ~= "engineer" and key ~= "theli" then
+          -- 战机、攻击机：机场有空位才造
+          if D.U[key].air ~= "jet" or S.producer(n, key) then S.enqueue(n.id, key, 1) end
         end
       end
     end
@@ -340,7 +350,8 @@ function AI.init(S)
   local function combatPool(units, st)
     local pool = {}
     for _, u in ipairs(units) do
-      if #u.def.weapons > 0 and not u.def.harvester and not st.assigned[u.id] and u.id ~= st.scout then pool[#pool + 1] = u end
+      -- 医护兵跟着部队走（没武器也算）；支援技能叫来的不算
+      if (#u.def.weapons > 0 or u.def.medic) and not u.def.harvester and not u.temp and not st.assigned[u.id] and u.id ~= st.scout then pool[#pool + 1] = u end
     end
     return pool
   end
@@ -544,17 +555,87 @@ function AI.init(S)
         end
       end
     end
-    -- 战机：挂满弹的出击，打对面的坦克、直升机、防御塔
+    -- 攻击机：挂满弹的出击，打对面的坦克、炮兵、防空车；战斗机：看得见的敌机（家门口的它自己会起飞拦）
+    local GROUND = { mbt = 3, td = 2.5, arty = 2.5, mlrs = 2.5, samv = 2, spaa = 1.5, cram = 1.5, harvester = 1.2, ifv = 1, recon = 0.8 }
     for _, u in ipairs(units) do
-      if u.def.air == "jet" and u.jet and u.jet.state == "landed" and not u.order and u.ammo and u.ammo[1] >= 2 then
+      if u.def.air == "jet" and u.jet and u.jet.state == "landed" and not u.order and u.ammo then
         local best, bs = nil, 1e18
-        for _, t in ipairs(S.ulist) do
-          if S.enemy(n.id, t.owner) and S.visibleTo(n.team, t.x, t.z) and (t.key == "mbt" or t.key == "heli" or t.key == "mlrs") then
-            local d = (t.x - u.x) ^ 2 + (t.z - u.z) ^ 2
-            if d < bs then bs, best = d, t end
+        if (u.ammo[1] or 0) >= 2 then
+          for _, t in ipairs(S.ulist) do
+            local wgt = GROUND[t.key]
+            if wgt and S.enemy(n.id, t.owner) and S.seeUnit(n.team, t) then
+              local d = ((t.x - u.x) ^ 2 + (t.z - u.z) ^ 2) / wgt
+              if d < bs then bs, best = d, t end
+            end
+          end
+        elseif (u.ammo[2] or 0) >= 2 then
+          for _, t in ipairs(S.ulist) do
+            if t.def.air and (t.alt or 0) >= 1 and S.enemy(n.id, t.owner) and S.seeUnit(n.team, t) then
+              local d = (t.x - u.x) ^ 2 + (t.z - u.z) ^ 2
+              if d < bs then bs, best = d, t end
+            end
           end
         end
         if best then S.orderAttack({ u }, best) end
+      end
+    end
+  end
+
+  ---------------------------------------------------------------- 技能（第六十七包）
+
+  local function abilityStep(n, st, units)
+    for _, u in ipairs(units) do
+      local k = u.def.ability
+      if k and S.abilReady(u) then
+        local hurtNow = (S.t - (u.hitT or -99)) < 1.5
+        local frac = u.hp / (u.mhp or u.def.hp)
+        if k == "smoke" and hurtNow and frac < 0.6 then
+          S.useAbility(u)
+        elseif k == "flares" and hurtNow and frac < 0.85 then
+          S.useAbility(u)
+        elseif k == "sprint" and hurtNow and u.order and u.order.k == "move" then
+          S.useAbility(u)
+        elseif k == "rapid" and u.target and not u.target.dead and (S.t - (u.fireT or -99)) < 1 then
+          S.useAbility(u)
+        elseif k == "drone" then
+          -- 往对面老家那边放一架
+          for _, o in pairs(S.nations) do
+            if S.enemy(n.id, o.id) and not o.defeated then
+              S.useAbility(u, o.sx, o.sz)
+              break
+            end
+          end
+        elseif k == "c4" and not u.order then
+          -- 特种兵：附近看得见的敌方建筑（防御塔优先），去炸
+          local best, bd = nil, 140 * 140
+          for _, b in ipairs(S.blist) do
+            if S.enemy(n.id, b.owner) and not b.def.wall and S.visibleTo(n.team, b.x, b.z) then
+              local d = ((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2) * (b.def.weapons and 0.6 or 1)
+              if d < bd then bd, best = d, b end
+            end
+          end
+          if best then S.useAbility(u, nil, nil, best) end
+        elseif k == "mine" and not u.order then
+          -- 工程兵没油井可占：去坡道底下（集结点前面）埋雷，最多埋 8 颗
+          local mine = 0
+          for _, m in ipairs(S.mines) do if m.owner == n.id then mine += 1 end end
+          local dir = S.map.starts[n.start].dirs[1]
+          local mx, mz = n.sx + dir[1] * 170, n.sz + dir[2] * 170
+          if mine < 8 and S.t > 150 then
+            local free = true
+            for _, b in ipairs(S.blist) do
+              if b.def.oil and b.owner ~= n.id and (b.owner == 0 or S.enemy(n.id, b.owner)) then free = false break end
+            end
+            if free then
+              if (u.x - mx) ^ 2 + (u.z - mz) ^ 2 < 30 * 30 then
+                S.useAbility(u)
+                S.orderMove({ u }, mx + (rng:NextNumber() - 0.5) * 50, mz + (rng:NextNumber() - 0.5) * 50, false)
+              else
+                S.orderMove({ u }, mx + (rng:NextNumber() - 0.5) * 40, mz + (rng:NextNumber() - 0.5) * 40, false)
+              end
+            end
+          end
+        end
       end
     end
   end
@@ -574,12 +655,52 @@ function AI.init(S)
 
   local function supportStep(n, st)
     if S.supportReady(n, "satellite") then S.useSupport(n.id, "satellite", n.sx, n.sz) end
-    local which = S.supportReady(n, "missile") and "missile" or (S.supportReady(n, "barrage") and "barrage" or nil)
+    -- 第六十七包：无人机侦察对面老家；电子干扰砸在自己部队前面的防御塔上；机降去对面的精炼厂、油井
+    local enemyN = nil
+    for _, o in pairs(S.nations) do
+      if S.enemy(n.id, o.id) and not o.defeated then enemyN = o break end
+    end
+    if enemyN and S.supportReady(n, "drone") then
+      S.useSupport(n.id, "drone", enemyN.sx * 0.85 + n.sx * 0.15, enemyN.sz * 0.85 + n.sz * 0.15)
+    end
+    if S.supportReady(n, "jam") then
+      local best, bs = nil, 0
+      for _, g in ipairs(st.groups) do
+        local gx, gz = centroid(g.units)
+        if gx and g.state == "attack" then
+          S.bldsNear(gx, gz, 160, function(b)
+            if S.enemy(n.id, b.owner) and b.def.weapons and S.visibleTo(n.team, b.x, b.z) then
+              local sc = 0
+              S.bldsNear(b.x, b.z, 50, function(o) if S.enemy(n.id, o.owner) and o.def.weapons then sc += 1 end return false end)
+              if sc > bs then bs, best = sc, { b.x, b.z } end
+            end
+            return false
+          end)
+        end
+      end
+      if best and bs >= 2 then S.useSupport(n.id, "jam", best[1], best[2]) end
+    end
+    if S.supportReady(n, "paradrop") then
+      local best, bd = nil, 1e18
+      for _, b in ipairs(S.blist) do
+        if S.enemy(n.id, b.owner) and (b.key == "refinery" or b.def.oil) and S.explored[n.team] and S.explored[n.team][S.map.idx(D.toCell(b.x, b.z))] then
+          local d = (b.x - n.sx) ^ 2 + (b.z - n.sz) ^ 2
+          if d < bd then bd, best = d, b end
+        end
+      end
+      if best then
+        -- 落在目标靠自己这边 30 格
+        local dx, dz = n.sx - best.x, n.sz - best.z
+        local L = math.max(1, sqrt(dx * dx + dz * dz))
+        S.useSupport(n.id, "paradrop", best.x + dx / L * 30, best.z + dz / L * 30)
+      end
+    end
+    local which = S.supportReady(n, "missile") and "missile" or (S.supportReady(n, "bomber") and "bomber") or (S.supportReady(n, "barrage") and "barrage" or nil)
     if not which then return end
     local best, bs = nil, 0
     local team = n.team
     for _, u in ipairs(S.ulist) do
-      if S.enemy(n.id, u.owner) and not u.def.air and S.visibleTo(team, u.x, u.z) then
+      if S.enemy(n.id, u.owner) and not u.def.air and S.seeUnit(team, u) then
         local sc = 0
         S.unitsNear(u.x, u.z, 30, function(v)
           if S.enemy(n.id, v.owner) and not v.def.air then sc += v.def.cost / 300 end
@@ -595,7 +716,7 @@ function AI.init(S)
         if sc > bs then bs, best = sc, { b.x, b.z } end
       end
     end
-    if best and bs >= ((which == "missile") and 8 or 5) then S.useSupport(n.id, which, best[1], best[2]) end
+    if best and bs >= ((which == "missile") and 8 or ((which == "bomber") and 6 or 5)) then S.useSupport(n.id, which, best[1], best[2]) end
   end
 
   ---------------------------------------------------------------- 每一步
@@ -613,6 +734,7 @@ function AI.init(S)
           buildStep(n, st)
           trainStep(n, st, units)
           armyStep(n, st, units)
+          abilityStep(n, st, units)
           researchStep(n, st)
           supportStep(n, st)
           -- 修被打坏的建筑（钱多的时候）

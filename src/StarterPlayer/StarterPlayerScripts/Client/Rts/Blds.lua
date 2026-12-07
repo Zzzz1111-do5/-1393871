@@ -380,7 +380,8 @@ function Blds.init(C)
         if B.spinPiv and not (v.r and v.r > 0) then
           if v.key == "radar" then v.spinA = (v.spinA or 0) + dt * 1.6
           elseif v.key == "uplink" then v.spinA = sin(t * 0.12 + v.id) * 1.4   -- 大锅慢慢跟着卫星转
-          elseif v.key == "oil" then v.spinA = (v.owner ~= 0) and sin(t * 1.8 + v.id) * 0.28 or 0 end
+          elseif v.key == "oil" then v.spinA = (v.owner ~= 0) and sin(t * 1.8 + v.id) * 0.28 or 0
+          elseif v.key == "ew" then v.spinA = (v.spinA or 0) + dt * 0.9 end   -- 电子战中心的干扰天线慢慢转
           need = true
         end
         if need then setPose(v, yOff) end

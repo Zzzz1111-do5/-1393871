@@ -231,6 +231,8 @@ function Unit.init(S)
       local n = S.nations[u.owner]
       if n and n.upg.turbine then spd *= 1.15 end   -- 研究：燃气轮机
     end
+    if (u.sprintUntil or 0) > S.t then spd *= 1.7 end   -- 技能：冲刺
+    if inf and (u.supUntil or 0) > S.t then spd *= 0.55 end   -- 被机枪压制
     if not inf then
       local ad = abs(wrap(want - u.yaw))
       if ad > 1.1 then spd = 0 else spd *= max(0.3, cos(ad)) end
@@ -244,6 +246,7 @@ function Unit.init(S)
     end
     local nx, nz = u.x + mx, u.z + mz
     if step > 0 then
+      u.moveT = S.t
       if groundOK(nx, nz, u.x, u.z) then
         u.x, u.z = nx, nz
         u.moving = true
@@ -555,21 +558,32 @@ function Unit.init(S)
 
   ---------------------------------------------------------------- 天上
 
+  -- 直升机：贴地飞、直线去；第六十七包起能落地（land：落在 x, z；unload = 落了就卸人）、机降（drop：飞过去落地卸人）、
+  --   支援技能叫来的飞走（leave：到了就收走）。落在地上（alt 0.6）的时候算地面目标，坦克炮也打得着
+  local LAND_ALT = 0.6
   local function heliStep(u, dt)
     local o = u.order
     local def = u.def
     local tx, tz = nil, nil
-    if o and o.k == "move" then tx, tz = o.x, o.z
+    local landing = false
+    if o and (o.k == "move" or o.k == "land" or o.k == "drop" or o.k == "leave") then
+      tx, tz = o.x, o.z
+      landing = (o.k == "land" or o.k == "drop")
     elseif o and o.k == "attack" and o.t and not o.t.dead then
       local t = o.t
       local d = S.distTo(u.x, u.z, t)
       if d > def.rangeG * 0.85 then tx, tz = t.x, t.z end
     elseif o and o.k == "guard" then tx, tz = o.x, o.z end
+    if o and not landing then u.parked = false end
     local moving = false
+    local near = false
     if tx then
       local dx, dz = tx - u.x, tz - u.z
       local d = sqrt(dx * dx + dz * dz)
-      if d > 1.5 then
+      near = d <= 2.5
+      -- 停在地上的：先升起来再走
+      local climbing = (u.alt or 0) < 4 and not (landing and d < 10)
+      if d > 1.5 and not climbing then
         local want = yawTo(dx, dz)
         u.yaw = turnTo(u.yaw, want, rad(def.turn), dt)
         local sp = min(def.speed, d * 1.6 + 2)
@@ -578,23 +592,99 @@ function Unit.init(S)
         u.x += dx / d * step
         u.z += dz / d * step
         moving = true
-      elseif o and o.k == "move" then
+      elseif d <= 1.5 and o.k == "move" then
         setOrder(u, nil)
+      elseif d <= 1.5 and o.k == "leave" then
+        S.removeUnit(u, nil, true)
+        return
       end
     else
       u.vel = (u.vel or 0) * max(0, 1 - dt * 2)
+    end
+    -- 高度：巡航 alt；要落地的到了点上往下落；停着的就停着
+    local wantAlt = def.alt
+    if (landing and near) or (u.parked and not o) then wantAlt = LAND_ALT end
+    local a = u.alt or 0
+    u.alt = a + max(-9 * dt, min(10 * dt, wantAlt - a))
+    if landing and near and u.alt <= LAND_ALT + 0.05 then
+      u.alt = LAND_ALT
+      u.parked = true
+      u.vel = 0
+      if o.k == "drop" or o.unload then S.unloadAll(u) end
+      if u.temp then
+        -- 支援技能的运输直升机：卸完人飞回去收走
+        setOrder(u, { k = "leave", x = u.temp.hx, z = u.temp.hz })
+      else
+        setOrder(u, nil)
+      end
     end
     -- 对着目标转机头
     if u.target and not u.target.dead and not moving then
       u.yaw = turnTo(u.yaw, yawTo(u.target.x - u.x, u.target.z - u.z), rad(def.turn), dt)
     end
     u.moving = moving
-    -- 高度：离地 alt（地图外不出去）
+    -- 地图外不出去
     u.x = max(-D.HALF + 20, min(D.HALF - 20, u.x))
     u.z = max(-D.HALF + 20, min(D.HALF - 20, u.z))
-    local gy = S.map.surfaceY(u.x, u.z)
+    u.gy = S.map.surfaceY(u.x, u.z)
+  end
+
+  -- 无人机：飞得高、慢，到了地方就绕着那一点盘旋（打东西也是边绕边打）
+  local function uavStep(u, dt)
+    local o = u.order
+    local def = u.def
+    local cx, cz
+    if o and o.k == "move" then cx, cz = o.x, o.z
+    elseif o and o.k == "attack" and o.t and not o.t.dead then cx, cz = o.t.x, o.t.z
+    elseif o and o.k == "guard" then cx, cz = o.x, o.z end
+    if not cx then
+      u.anchor = u.anchor or { u.x, u.z }
+      cx, cz = u.anchor[1], u.anchor[2]
+    end
+    local R = 22
+    local dx, dz = cx - u.x, cz - u.z
+    local d = max(sqrt(dx * dx + dz * dz), 1e-3)
+    -- 绕圈：切线方向 + 往圈上拉（离得远主要往里飞，在圈里面往外推）——一个平滑的方向场，转弯慢也收得进圈
+    local k = math.clamp((d - R) / R * 1.5, -1.5, 4)
+    local want = yawTo(-dz / d + dx / d * k, dx / d + dz / d * k)
+    if d <= R + 8 and o and o.k == "move" then
+      local ax, az = o.x, o.z
+      setOrder(u, nil)   -- 先清命令（会清掉 anchor）再记盘旋的中心
+      u.anchor = { ax, az }
+    end
+    u.yaw = turnTo(u.yaw, want, rad(def.turn), dt)
+    u.vel = def.speed
+    u.x += -sin(u.yaw) * def.speed * dt
+    u.z += -cos(u.yaw) * def.speed * dt
+    u.x = max(-D.HALF + 20, min(D.HALF - 20, u.x))
+    u.z = max(-D.HALF + 20, min(D.HALF - 20, u.z))
     u.alt = def.alt
-    u.gy = gy
+    u.gy = S.map.surfaceY(u.x, u.z)
+    u.moving = true
+  end
+
+  -- 轰炸机（支援技能「地毯轰炸」）：沿航线直飞，过了投弹点一颗颗丢，飞出地图边收走；路上能被打下来
+  local function bomberStep(u, dt)
+    local tm = u.temp
+    if not tm then S.removeUnit(u, nil, true) return end
+    local def = u.def
+    u.yaw = yawTo(tm.dx, tm.dz)
+    u.x += tm.dx * def.speed * dt
+    u.z += tm.dz * def.speed * dt
+    u.alt = def.alt
+    u.gy = S.map.surfaceY(u.x, u.z)
+    u.moving, u.vel = true, def.speed
+    local along = (u.x - tm.tx) * tm.dx + (u.z - tm.tz) * tm.dz
+    while tm.di <= tm.n do
+      local off = (tm.di - (tm.n + 1) / 2) * tm.gap
+      if along < off then break end
+      local px, pz = tm.tx + tm.dx * off, tm.tz + tm.dz * off
+      S.fireFrom(u.owner, D.W.bomb, u.x, u.z, px, pz, 0, (u.gy or 24) + u.alt)
+      tm.di += 1
+    end
+    if tm.di > tm.n and (math.abs(u.x) > D.HALF - 12 or math.abs(u.z) > D.HALF - 12) then
+      S.removeUnit(u, nil, true)
+    end
   end
 
   -- 战机：停在机场的停机位上；出击 → 打 → 回来落地挂弹
@@ -644,18 +734,39 @@ function Unit.init(S)
       return sqrt(dx * dx + dz * dz)
     end
     u.gy = S.map.surfaceY(u.x, u.z)
+    -- 战斗机：机场附近（停着的）/ 巡逻的那一片（飞着的）来了敌机，自动去拦（看得见的才拦）
+    local function scramble(cx, cz, r)
+      if not def.fighter or not u.ammo or (u.ammo[2] or 0) <= 0 or S.t < (j.scanT or 0) then return end
+      j.scanT = S.t + 1
+      local n = S.nations[u.owner]
+      local team = n and n.team
+      if not team then return end
+      local best, bd = nil, r * r
+      for _, t in ipairs(S.ulist) do
+        if t.def.air and (t.alt or 0) >= 1 and not t.dead and S.enemy(u.owner, t.owner) and S.seeUnit(team, t) then
+          local d = (t.x - cx) ^ 2 + (t.z - cz) ^ 2
+          if d < bd then bd, best = d, t end
+        end
+      end
+      if best then
+        setOrder(u, { k = "sortie", t = best, auto = true })
+        o = u.order
+      end
+    end
     if j.state == "landed" then
       u.alt = 0
       u.vel = 0
       u.moving = false
       j.rearm = (j.rearm or 0) - dt
-      if j.rearm <= 0 and u.ammo then u.ammo[1], u.ammo[2] = 2, 2 end
+      if j.rearm <= 0 and u.ammo and def.ammo then u.ammo[1], u.ammo[2] = def.ammo.g or 0, def.ammo.a or 0 end
+      if not o and j.rearm <= 0 then scramble(u.x, u.z, def.fighter or 0) end
       if o and (o.k == "sortie" or o.k == "move") and (j.rearm <= 0) then
         j.state = "air"
         u.alt = 4
       end
       return
     end
+    if o and o.k == "move" and o.orbit then scramble(o.x, o.z, 160) end
     u.moving = true
     -- 爬升 / 下降
     local want = def.alt
@@ -667,7 +778,7 @@ function Unit.init(S)
         setOrder(u, { k = "rtb" })
         return
       end
-      local tairType = t.def and t.def.air
+      local tairType = t.def and t.def.air and (t.alt or 0) >= 1   -- 停在地上的直升机算地面目标
       local slot = tairType and 2 or 1
       if (u.ammo[slot] or 0) <= 0 then setOrder(u, { k = "rtb" }) return end
       local d = fly(t.x, t.z)
@@ -716,6 +827,149 @@ function Unit.init(S)
     fly(px, pz)
   end
 
+  ---------------------------------------------------------------- 上车 / 下车 / 进驻（第六十七包）
+
+  function S.loadInto(u, t)
+    if u.inside or u.dead or not t.cargo or t.dead then return false end
+    if #t.cargo >= (t.def.cargo or 0) then return false end
+    setOrder(u, nil)
+    u.target, u.chase = nil, nil
+    u.inside = t
+    u.moving = false
+    t.cargo[#t.cargo + 1] = u
+    if t.def.w then t.dirty = true end
+    S.ev({ k = "board", id = u.id, t = t.def.w and -t.id or t.id, n = u.owner, x = u.x, z = u.z })
+    return true
+  end
+  -- 全部下来（围着车 / 碉堡站一圈）；直升机要先落地（CMD.unload 让它先落）
+  function S.unloadAll(t)
+    local list = t.cargo
+    if not list or #list == 0 then return 0 end
+    local isB = t.def.w ~= nil
+    if not isB and t.def.air and (t.alt or 0) >= 1 then return 0 end
+    t.cargo = {}
+    local n = #list
+    for k, p in ipairs(list) do
+      p.inside = nil
+      local a = (k - 0.5) / n * 2 * pi
+      local r = isB and (t.def.w * CELL / 2 + 3) or ((t.def.radius or 2) + 2.5)
+      local x, z = t.x + cos(a) * r, t.z + sin(a) * r
+      local i, j = D.toCell(x, z)
+      if not (D.inMap(i, j) and S.cellFree(j * N + i + 1)) then
+        local ni, nj = S.nearestFree(i, j, nil, 8)
+        if ni then x, z = D.cellCenter(ni, nj) end
+      end
+      p.x, p.z = x, z
+      p.order, p.path, p.target, p.chase = nil, nil, nil, nil
+      p.anchor = { x, z }
+      S.ev({ k = "unload", t = isB and -t.id or t.id, id = p.id, n = p.owner, x = x, z = z })
+    end
+    if isB then t.dirty = true end
+    return n
+  end
+  -- 直升机找个能落的地方（脚下这格不行就旁边找）
+  function S.landSpot(u)
+    local i, j = D.toCell(u.x, u.z)
+    local ni, nj = S.nearestFree(i, j, nil, 8)
+    if ni then return D.cellCenter(ni, nj) end
+    return u.x, u.z
+  end
+
+  -- 间瞄武器（迫击炮、自行火炮、火箭炮）的射程：对地面开炮用
+  function S.arcRange(u)
+    local r = 0
+    for _, wk in ipairs(u.def.weapons) do
+      local w = D.W[wk]
+      if w.arc and w.ground then r = max(r, w.range) end
+    end
+    return r
+  end
+
+  ---------------------------------------------------------------- 主动技能（第六十七包，D.ABIL）
+
+  function S.abilCd(u)
+    local A = D.ABIL[u.def.ability or ""]
+    if not A then return 0 end
+    local n = S.nations[u.owner]
+    return A.cd * ((n and n.upg.drill) and 0.7 or 1)   -- 研究「战备演练」
+  end
+  function S.abilReady(u)
+    return u.def.ability ~= nil and not u.inside and not u.dead and (u.abT or 0) <= S.t
+  end
+  -- 用技能：x, z（点地面的）、t（点建筑的）；返回用没用成
+  function S.useAbility(u, x, z, t)
+    local k = u.def.ability
+    local A = k and D.ABIL[k]
+    if not A or not S.abilReady(u) then return false end
+    local n = S.nations[u.owner]
+    local team = n and n.team
+    if k == "sprint" then
+      u.sprintUntil = S.t + A.dur
+    elseif k == "rapid" then
+      u.rapidUntil = S.t + A.dur
+    elseif k == "flares" then
+      u.flareUntil = S.t + A.dur
+      S.ev({ k = "flares", id = u.id, x = u.x, z = u.z })
+    elseif k == "smoke" then
+      S.smokes[#S.smokes + 1] = { x = u.x, z = u.z, r = A.r, untilT = S.t + A.dur }
+      S.ev({ k = "smoke", x = u.x, z = u.z, r = A.r, d = A.dur })
+    elseif k == "mine" then
+      if u.def.air then return false end
+      local mine, oldest = 0, nil
+      for i, m in ipairs(S.mines) do
+        if m.owner == u.owner then
+          if (m.x - u.x) ^ 2 + (m.z - u.z) ^ 2 < 9 then return false end   -- 脚下已经有一颗
+          mine += 1
+          oldest = oldest or i
+        end
+      end
+      if mine >= A.max and oldest then
+        local m = table.remove(S.mines, oldest)
+        S.ev({ k = "mineGone", id = m.id, team = m.team, x = m.x, z = m.z })
+      end
+      local id = S.nextMine
+      S.nextMine += 1
+      S.mines[#S.mines + 1] = { id = id, x = u.x, z = u.z, owner = u.owner, team = team }
+      S.ev({ k = "mine", id = id, x = u.x, z = u.z, n = u.owner, team = team })
+    elseif k == "drone" then
+      if not x or not z then return false end
+      local dx, dz = x - u.x, z - u.z
+      local d = sqrt(dx * dx + dz * dz)
+      if d > A.range then x, z = u.x + dx / d * A.range, u.z + dz / d * A.range end
+      S.reveals[#S.reveals + 1] = { team = team, x = x, z = z, r = A.r, untilT = S.t + A.dur, detect = true }
+      S.ev({ k = "reveal", x = x, z = z, r = A.r, d = A.dur, n = u.owner, team = team, sx = u.x, sz = u.z })
+    elseif k == "c4" then
+      if not t or not t.def or not t.def.w or t.dead or not S.enemy(u.owner, t.owner) then return false end
+      setOrder(u, { k = "c4", b = t })
+      local p = besideCell(u, t)
+      if p then S.requestPath(u, p[1], p[2]) end
+      return true   -- 冷却从放下炸药开始算
+    end
+    u.abT = S.t + S.abilCd(u)
+    return true
+  end
+  -- 特种兵：走到建筑边上，放炸药（5 秒后炸），对面收到「建筑被安放炸药」
+  local function c4Step(u)
+    local o = u.order
+    local b = o.b
+    if not b or b.dead or not S.enemy(u.owner, b.owner) then setOrder(u, nil) return end
+    if S.distTo(u.x, u.z, b) < 6.5 then
+      local A = D.ABIL.c4
+      S.charges[#S.charges + 1] = { b = b, owner = u.owner, at = S.t + A.fuse, x = b.x, z = b.z, src = u }
+      u.abT = S.t + S.abilCd(u)
+      u.fireT = S.t   -- 放炸药会暴露
+      S.ev({ k = "c4", id = b.id, x = b.x, z = b.z, f = A.fuse, n = u.owner })
+      if b.owner ~= 0 then S.alert(b.owner, "c4Warn", b.x, b.z) end
+      setOrder(u, nil)
+      return
+    end
+    if not u.path and not u.pathReq then
+      local p = besideCell(u, b)
+      if not p then setOrder(u, nil) return end
+      S.requestPath(u, p[1], p[2])
+    end
+  end
+
   ---------------------------------------------------------------- 每一步
 
   function S.unitsStep(dt)
@@ -728,6 +982,10 @@ function Unit.init(S)
           heliStep(u, dt)
         elseif def.air == "jet" then
           jetStep(u, dt)
+        elseif def.air == "uav" then
+          uavStep(u, dt)
+        elseif def.air == "bomber" then
+          bomberStep(u, dt)
         else
           local hold = false
           if o and o.k == "attack" then
@@ -768,6 +1026,54 @@ function Unit.init(S)
           elseif o and o.k == "capture" then
             engStep(u)
             o = u.order
+          elseif o and o.k == "board" then
+            -- 上车 / 进驻：走到车（碉堡）边上；直升机要落了地才上得去
+            local t = o.t
+            if not t or t.dead or not t.cargo or #t.cargo >= (t.def.cargo or 0) or t.owner ~= u.owner then
+              setOrder(u, nil)
+              o = nil
+            else
+              local isB = t.def.w ~= nil
+              local d = isB and S.distTo(u.x, u.z, t) or sqrt((t.x - u.x) ^ 2 + (t.z - u.z) ^ 2)
+              local ready = isB or not t.def.air or (t.alt or 0) < 1
+              local reach = D.BOARD_R + (isB and 1 or (t.def.radius or 2))
+              if d <= reach and ready then
+                S.loadInto(u, t)
+                o = nil
+              elseif d <= reach + 8 and not ready then
+                hold = true
+                u.path = nil
+              else
+                local moved = (not o.lx) or ((t.x - o.lx) ^ 2 + (t.z - o.lz) ^ 2 > 36)
+                if (not u.path and not u.pathReq) or (moved and S.t - (o.pathT or 0) > 1.2) then
+                  o.lx, o.lz, o.pathT = t.x, t.z, S.t
+                  local tx, tz = t.x, t.z
+                  if isB then
+                    local p = besideCell(u, t)
+                    if p then tx, tz = p[1], p[2] end
+                  end
+                  S.requestPath(u, tx, tz)
+                end
+              end
+            end
+          elseif o and o.k == "fireAt" then
+            -- 对地面开炮：够得着就站住打，够不着往那边走
+            local rg = S.arcRange(u)
+            if rg <= 0 then
+              setOrder(u, nil)
+              o = nil
+            else
+              local d = sqrt((o.x - u.x) ^ 2 + (o.z - u.z) ^ 2)
+              if d <= rg * 0.95 then
+                hold = true
+                u.path = nil
+              elseif not u.path and not u.pathReq then
+                S.requestPath(u, o.x, o.z)
+              end
+            end
+          elseif o and o.k == "c4" then
+            c4Step(u)
+            o = u.order
           elseif (not o) and u.chase and not u.dead then
             -- 闲着的单位：视野里有敌人、够不着就追一小段（离开站的地方 30 格就回去）
             local t = u.chase
@@ -786,7 +1092,7 @@ function Unit.init(S)
             end
           end
           if u.harv then harvStep(u, dt) end
-          walk(u, dt, hold)
+          if not u.inside then walk(u, dt, hold) end
         end
       end
     end
@@ -846,7 +1152,7 @@ function Unit.init(S)
     local def = D.U[key]
     local nid = b.owner
     local x, z, yaw
-    if def.air == "heli" then
+    if def.air == "heli" or def.air == "uav" then
       x, z = b.x, b.z
       yaw = 0
     elseif def.air == "jet" then

@@ -17,6 +17,7 @@ function Sim.init(S)
   S.occ = {}       -- 格 → 建筑 id（动态占格）
   S.events = {}    -- 这一步要发给客户端的（开火、命中、死亡、提示）
   S.nextU, S.nextB = 1, 1
+  S.mines, S.smokes, S.reveals, S.jams, S.charges = {}, {}, {}, {}, {}
 
   ---------------------------------------------------------------- 关系、国家
 
@@ -57,21 +58,55 @@ function Sim.init(S)
     local hm = S.hpMul and S.hpMul(S.nations[nid], def) or 1
     u.mhp = def.hp * hm
     u.hp = u.mhp
+    u.rank, u.xp = 0, 0
     if def.air then
       u.alt = def.alt
-      if def.air == "jet" then u.ammo = { 2, 2 } end
+      -- 飞机一次挂几发（[1] 对地、[2] 对空）
+      if def.ammo then u.ammo = { def.ammo.g or 0, def.ammo.a or 0 } end
     end
     if def.harvester then u.harv = { load = 0, state = "find" } end
+    if def.cargo then u.cargo = {} end
     S.units[id] = u
     local n = S.nations[nid]
     if n then
       n.popDirty = true
       n.stats.built += (S.phase == "play" and S.t > 1) and 1 or 0
+      -- 研究「实战训练」：新造的直接是一星老兵
+      if n.upg and n.upg.vet and S.setRank then S.setRank(u, 1, true) end
     end
     return u
   end
 
-  function S.removeUnit(u, killer)
+  -- 载着的人：车在地上（或者碉堡）被打掉，人跳出来（半血）；飞着的直升机被打下来，人跟着没了
+  local function dropCargo(host, killer, isB)
+    local list = host.cargo
+    if not list or #list == 0 then return end
+    host.cargo = {}
+    local inAir = (not isB) and host.def.air and (host.alt or 0) > 3
+    for k, p in ipairs(list) do
+      p.inside = nil
+      if inAir then
+        S.units[p.id] = p
+        p.dead = false
+        S.removeUnit(p, killer)
+      else
+        local a = k / #list * 2 * math.pi
+        local x, z = host.x + math.cos(a) * 4, host.z + math.sin(a) * 4
+        local i, j = D.toCell(x, z)
+        local ni, nj = nil, nil
+        if S.nearestFree then ni, nj = S.nearestFree(i, j, nil, 8) end
+        if ni and nj then x, z = D.cellCenter(ni, nj) end
+        p.x, p.z = x, z
+        p.hp = math.max(1, p.hp * 0.5)
+        p.order, p.path, p.target = nil, nil, nil
+        S.ev({ k = "unload", t = isB and -host.id or host.id, id = p.id, n = p.owner, x = p.x, z = p.z })
+      end
+    end
+  end
+  S.dropCargo = dropCargo
+
+  -- quiet：悄悄收走（上车、支援技能叫来的飞机飞走了）——客户端不画爆炸
+  function S.removeUnit(u, killer, quiet)
     if not S.units[u.id] then return end
     S.units[u.id] = nil
     u.dead = true
@@ -84,7 +119,12 @@ function Sim.init(S)
       local kn = S.nations[killer]
       if kn then kn.stats.killed += 1 end
     end
-    S.ev({ k = "die", id = u.id, u = D.U_IDX[u.key], x = u.x, z = u.z, y = u.alt, by = killer or 0 })
+    if u.cargo then dropCargo(u, killer, false) end
+    if quiet then
+      S.ev({ k = "gone", id = u.id, x = u.x, z = u.z })
+    else
+      S.ev({ k = "die", id = u.id, u = D.U_IDX[u.key], x = u.x, z = u.z, y = u.alt, by = killer or 0 })
+    end
     if S.onUnitDied then S.onUnitDied(u, killer) end
   end
 
@@ -122,6 +162,7 @@ function Sim.init(S)
       repairing = false, dirty = true,
     }
     for i = 1, #(def.weapons or {}) do b.cd[i], b.salvo[i] = 0, 0 end
+    if def.cargo then b.cargo = {} end
     if def.makes then
       -- 集结点：门口往前三格
       b.rally = { x = x, z = z + def.d * CELL / 2 + 3 * CELL }
@@ -156,6 +197,7 @@ function Sim.init(S)
       local kn = S.nations[killer]
       if kn then kn.stats.killedB += 1 end
     end
+    if b.cargo then dropCargo(b, killer, true) end   -- 碉堡里的人跳出来
     S.ev({ k = "bdie", id = b.id, b = D.B_IDX[b.key], x = b.x, z = b.z, y = b.y, by = killer or 0, q = quiet and 1 or 0 })
     if S.onBuildingRemoved then S.onBuildingRemoved(b, killer) end
   end
@@ -181,6 +223,15 @@ function Sim.init(S)
       if not S.has(nid, r) then return false, r end
     end
     if D.B[key] and D.B[key].noBuild then return false, nil end
+    if D.U[key] and D.U[key].noBuild then return false, nil end
+    -- 研究的前置研究（界面写「需 复合装甲」）
+    local r = D.R[key]
+    if r and r.pre then
+      local n = S.nations[nid]
+      for _, p in ipairs(r.pre) do
+        if not (n and n.upg[p]) then return false, p end
+      end
+    end
     return true
   end
 
@@ -202,11 +253,14 @@ function Sim.init(S)
     local ul = S.ulist
     table.clear(ul)
     for _, u in pairs(S.units) do
-      ul[#ul + 1] = u
-      local k = bkey(u.x, u.z)
-      local b = ubuck[k]
-      if not b then b = {} ubuck[k] = b end
-      b[#b + 1] = u
+      -- 坐在车里 / 碉堡里的不在场上（不动、不挨打、不发给客户端；碉堡里的由 Combat 单独让它们开火）
+      if not u.inside then
+        ul[#ul + 1] = u
+        local k = bkey(u.x, u.z)
+        local b = ubuck[k]
+        if not b then b = {} ubuck[k] = b end
+        b[#b + 1] = u
+      end
     end
     local bl = S.blist
     table.clear(bl)
@@ -321,7 +375,12 @@ function Sim.init(S)
         local n = S.nations[b.owner]
         if n and n.team == team and not b.dead and b.def.sight > 0 then mark(b.x, b.z, S.sightOf(b.owner, b.def.sight)) end
       end
+      -- 无人机侦察（支援技能、侦察车的技能）：一片地方看得见
+      for _, r in ipairs(S.reveals or {}) do
+        if r.team == team and r.untilT > S.t then mark(r.x, r.z, r.r) end
+      end
     end
+    S.detectStep()
   end
   function S.visibleTo(team, x, z)
     if S.satUntil and (S.satUntil[team] or 0) > S.t then return true end   -- 侦察卫星：全图看得见
@@ -330,6 +389,82 @@ function Sim.init(S)
     local i, j = D.toCell(x, z)
     if i < 0 or j < 0 or i >= N or j >= N then return false end
     return v[j * N + i + 1] == S.visStamp[team]
+  end
+
+  ---------------------------------------------------------------- 隐蔽和侦察（第六十七包）
+
+  -- 现在隐蔽吗：狙击手、特种兵不开火 4 秒；研究「伪装网」的车停 6 秒、不开火 6 秒
+  function S.camoNow(u)
+    if u.inside or u.dead then return false end
+    local def = u.def
+    local quiet = S.t - (u.fireT or -99)
+    if def.camo then return quiet > D.CAMO_T end
+    if not def.air and (def.armor == "light" or def.armor == "heavy") and not def.harvester then
+      local n = S.nations[u.owner]
+      if n and n.upg.camonet and quiet > 6 and S.t - (u.moveT or -99) > 6 then return true end
+    end
+    return false
+  end
+  -- 每半秒：谁在隐蔽、每个盟看得见哪些隐蔽单位（离得近、侦察单位、电子战中心、无人机侦察、卫星）
+  S.detect = {}
+  function S.detectStep()
+    local camoList = {}
+    for _, u in ipairs(S.ulist) do
+      u.camo = S.camoNow(u)
+      if u.camo then camoList[#camoList + 1] = u end
+    end
+    S.detect = {}
+    if #camoList == 0 then return end
+    for _, u in ipairs(camoList) do
+      local un = S.nations[u.owner]
+      for _, n in pairs(S.nations) do
+        local team = n.team
+        if un and team ~= un.team then
+          local dt = S.detect[team]
+          if not dt then dt = {} S.detect[team] = dt end
+          if not dt[u.id] then
+            local seen = (S.satUntil and (S.satUntil[team] or 0) > S.t)
+            if not seen then
+              for _, r in ipairs(S.reveals or {}) do
+                if r.team == team and r.untilT > S.t and r.detect and (r.x - u.x) ^ 2 + (r.z - u.z) ^ 2 <= r.r * r.r then seen = true break end
+              end
+            end
+            if not seen then
+              S.unitsNear(u.x, u.z, 130, function(v, d2)
+                local vn = S.nations[v.owner]
+                if vn and vn.team == team and not v.dead then
+                  local th = vn.upg.thermal and 2 or 1
+                  local r = D.DETECT * th
+                  if v.def.detector then r = math.max(r, v.def.sight * (vn.upg.thermal and 1 or 0.7)) end
+                  if d2 <= r * r then seen = true return true end
+                end
+                return false
+              end)
+            end
+            if not seen then
+              S.bldsNear(u.x, u.z, 100, function(b, d2)
+                local bn = S.nations[b.owner]
+                if bn and bn.team == team and not b.dead and b.rise <= 0 then
+                  local r = (b.def.detect or D.DETECT) * (bn.upg.thermal and 1.25 or 1)
+                  if d2 <= r * r then seen = true return true end
+                end
+                return false
+              end)
+            end
+            if seen then dt[u.id] = true end
+          end
+        end
+      end
+    end
+  end
+  -- 这个单位这个盟看得见吗（视野里、没隐蔽或者被侦察到了）
+  function S.seeUnit(team, u)
+    if not S.visibleTo(team, u.x, u.z) then return false end
+    if u.camo then
+      local dt = S.detect[team]
+      return dt ~= nil and dt[u.id] == true
+    end
+    return true
   end
 
   ---------------------------------------------------------------- 开一局
@@ -341,6 +476,10 @@ function Sim.init(S)
     S.ulist, S.blist = {}, {}
     S.vis, S.visStamp, S.explored = {}, {}, {}
     S.satUntil = {}
+    -- 第六十七包：地雷、烟幕、无人机侦察、电子干扰、安放的炸药
+    S.mines, S.smokes, S.reveals, S.jams, S.charges = {}, {}, {}, {}, {}
+    S.detect = {}
+    S.nextMine = 1
     S.nations = {}
     S.t, S.tickN = 0, 0
     S.nextU, S.nextB = 1, 1
@@ -459,6 +598,7 @@ function Sim.init(S)
     if S.econStep then S.econStep(dt) end
     if S.unitsStep then S.unitsStep(dt) end
     if S.combatStep then S.combatStep(dt) end
+    if S.miscStep then S.miscStep(dt) end   -- 地雷、烟幕、炸药、拦截、到时间的效果（Combat.lua）
     if S.separate then S.separate(dt) end
     visAcc += dt
     if visAcc >= 0.5 then

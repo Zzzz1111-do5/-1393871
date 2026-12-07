@@ -179,7 +179,9 @@ function UI.init(C)
   local tabs = K.frame(right, U2(1, -16, 0, 30), U2(0, 8, 0, tabsY), T.PANEL, 1)
   local tabBtns = {}
   C.tab = "eco"
-  local SUP_H = 3 * 36 + 4
+  -- 支援技能七个（第六十七包）：两列、每列四行
+  local SUP_ROWS = math.ceil(#D.SUPPORT_ORDER / 2)
+  local SUP_H = SUP_ROWS * 32 + 6
   local grid = Instance.new("ScrollingFrame")
   grid.Size = U2(1, -16, 1, -(tabsY + 40 + SUP_H + 16))
   grid.Position = U2(0, 8, 0, tabsY + 38)
@@ -196,18 +198,20 @@ function UI.init(C)
   gl.SortOrder = Enum.SortOrder.LayoutOrder
   gl.Parent = grid
 
-  -- 支援技能（最下面三行：火箭炮齐射 · 侦察卫星 · 战术导弹）
+  -- 支援技能（最下面两列：火箭炮齐射、无人机侦察、机降突击、电子干扰、地毯轰炸、侦察卫星、战术导弹）
   local sup = K.frame(right, U2(1, -16, 0, SUP_H), U2(0, 8, 1, -(SUP_H + 10)), T.PANEL, 0.35)
   K.stroke(sup, A.line)
   local supRows = {}
   for i, which in ipairs(D.SUPPORT_ORDER) do
     local spd = D.SUPPORT[which]
-    local row = K.frame(sup, U2(1, 0, 0, 36), U2(0, 0, 0, 2 + (i - 1) * 36), T.PANEL, 1)
-    if i > 1 then K.line(row, U2(1, -16, 0, 1), U2(0, 8, 0, 0), 0.9) end
-    local nm = K.text(row, L(spd.name, which), S.body, F.body, T.TEXT, nil, U2(0, 12, 0, 3), U2(1, -100, 0, 18))
+    local col, rowI = (i - 1) % 2, math.floor((i - 1) / 2)
+    local row = K.frame(sup, U2(0.5, -2, 0, 32), U2(col * 0.5, 1, 0, 3 + rowI * 32), T.PANEL, 1)
+    if rowI > 0 then K.line(row, U2(1, -12, 0, 1), U2(0, 6, 0, 0), 0.9) end
+    local nm = K.text(row, L(spd.name, which), S.small, F.body, T.TEXT, nil, U2(0, 8, 0, 2), U2(1, -56, 0, 16))
     local fromName = D.B[spd.from] and D.B[spd.from].name or ""
-    local sb = K.text(row, fromName, S.tiny, F.cond, T.MUTE, nil, U2(0, 12, 0, 20), U2(1, -100, 0, 14))
-    local tt = K.text(row, "", S.sub, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -92, 0, 7), U2(0, 80, 0, 22))
+    local sb = K.text(row, fromName, S.tiny, F.cond, T.MUTE, nil, U2(0, 8, 0, 17), U2(1, -12, 0, 13))
+    sb.TextTruncate = Enum.TextTruncate.AtEnd
+    local tt = K.text(row, "", S.small, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -54, 0, 3), U2(0, 48, 0, 16))
     local ln = K.frame(row, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
     local btn = Instance.new("TextButton")
     btn.Size = U2(1, 0, 1, 0)
@@ -417,7 +421,7 @@ function UI.init(C)
         r.line.Size = U2(0, 0, 0, 2)
       elseif sp.left > 0 then
         r.name.TextColor3 = T.TEXT
-        r.sub.Text = r.tip
+        r.sub.Text = r.from
         r.t.Text = fmtT(sp.left)
         r.t.TextColor3 = T.MUTE
         r.line.Size = U2(math.clamp(1 - sp.left / cd, 0, 1), 0, 0, 2)
@@ -438,7 +442,7 @@ function UI.init(C)
 
   ---------------------------------------------------------------- 左下：选中
 
-  local selP = scaled(K.frame(gui, U2(0, 560, 0, 134), U2(0, 12, 1, -12), T.PANEL, A.panel))
+  local selP = scaled(K.frame(gui, U2(0, 660, 0, 134), U2(0, 12, 1, -12), T.PANEL, A.panel))
   selP.AnchorPoint = Vector2.new(0, 1)
   selP.Active = true
   K.stroke(selP, A.line)
@@ -462,14 +466,50 @@ function UI.init(C)
   local function cmdBtn(parent, str, key, x, y, f)
     local b = K.button(parent, "", U2(0, 96, 0, 26), U2(0, x, 0, y))
     K.key(b, key, U2(0, 6, 0, 6))
-    K.text(b, str, S.small, F.body, T.TEXT, nil, U2(0, 26, 0, 4), U2(1, -28, 0, 18))
+    local lab = K.text(b, str, S.small, F.body, T.TEXT, nil, U2(0, 26, 0, 4), U2(1, -28, 0, 18))
+    lab.TextTruncate = Enum.TextTruncate.AtEnd
     b.MouseButton1Click:Connect(f)
-    return b
+    return b, lab
+  end
+  -- 第六十七包：会变的那几样（技能冷却、载员几个人）
+  local selDyn = {}
+  local X1, X2 = 458, 556
+  local function hasArc(def)
+    for _, wk in ipairs(def.weapons or {}) do
+      local w = D.W[wk]
+      if w and w.arc and w.ground then return true end
+    end
+    return false
+  end
+  -- 单位的额外命令（第二列）：技能、卸载、对地面开炮
+  local function unitExtras(us, x)
+    local y = 10
+    local kind = C.selAbility and C.selAbility(us)
+    if kind then
+      local A = D.ABIL[kind]
+      local b, lab = cmdBtn(selBody, L(A.name, kind), "Q", x, y, function() if C.useAbility then C.useAbility() end end)
+      selDyn[#selDyn + 1] = { kind = "abil", btn = b, label = lab, us = us, ab = kind, name = L(A.name, kind) }
+      y += 30
+    end
+    local cargo, arc = false, false
+    for _, v in ipairs(us) do
+      if v.def.cargo then cargo = true end
+      if hasArc(v.def) then arc = true end
+    end
+    if cargo then
+      cmdBtn(selBody, L("卸载", "Unload"), "E", x, y, function() C.cmd("unload", C.myUnitIds()) end)
+      y += 30
+    end
+    if arc then
+      cmdBtn(selBody, L("炮击地面", "Fire at"), "T", x, y, function() C.mode = "fireAt" end)
+      y += 30
+    end
   end
   local function hpCol(f) return (f > 0.5) and T.GOOD or ((f > 0.25) and T.WARN or T.BAD) end
   local function buildSel()
     clearSelBody()
     table.clear(selHp)
+    table.clear(selDyn)
     local us, b = C.selList()
     if #us == 0 and not b then
       selP.Visible = false
@@ -512,16 +552,26 @@ function UI.init(C)
           x += 8 + 12 * utf8.len(g) + 12
         end
       end
+      -- 老兵星数、载员
+      if not isB and (v.rank or 0) > 0 then
+        K.text(selBody, string.rep("★", v.rank) .. "  " .. L(D.RANK.names[v.rank + 1], "Rank " .. v.rank), S.tiny, F.cond, T.WARN, nil, U2(0, 340, 0, 54), U2(0, 110, 0, 16))
+      end
+      if def.cargo then
+        local cl = K.text(selBody, "", S.tiny, F.mono, T.MUTE, nil, U2(0, 340, 0, 70), U2(0, 110, 0, 16))
+        selDyn[#selDyn + 1] = { kind = "cargo", v = v, isB = isB, label = cl }
+      end
       if rel == "self" then
         if isB then
-          cmdBtn(selBody, L("修理", "Repair"), "R", 448, 10, function() C.cmd("repair", v.id) end)
-          cmdBtn(selBody, L("卖掉", "Sell"), "Del", 448, 40, function() C.cmd("sell", v.id) C.clearSel() end)
-          if def.makes then cmdBtn(selBody, L("设为主厂", "Primary"), "P", 448, 70, function() C.cmd("primary", v.id) end) end
+          cmdBtn(selBody, L("修理", "Repair"), "R", X1, 10, function() C.cmd("repair", v.id) end)
+          cmdBtn(selBody, L("卖掉", "Sell"), "Del", X1, 40, function() C.cmd("sell", v.id) C.clearSel() end)
+          if def.makes then cmdBtn(selBody, L("设为主厂", "Primary"), "P", X1, 70, function() C.cmd("primary", v.id) end) end
+          if def.cargo then cmdBtn(selBody, L("清空碉堡", "Empty"), "E", X2, 10, function() C.cmd("unloadB", v.id) end) end
         else
-          cmdBtn(selBody, L("攻击移动", "A-move"), "F", 448, 10, function() C.mode = "am" end)
-          cmdBtn(selBody, L("停止", "Stop"), "X", 448, 40, function() C.cmd("stop", C.myUnitIds()) end)
-          if def.deploys then cmdBtn(selBody, L("展开", "Deploy"), "V", 448, 70, function() C.cmd("deploy", C.myUnitIds()) end)
-          else cmdBtn(selBody, L("驻守", "Hold"), "G", 448, 70, function() C.cmd("guard", C.myUnitIds()) end) end
+          cmdBtn(selBody, L("攻击移动", "A-move"), "F", X1, 10, function() C.mode = "am" end)
+          cmdBtn(selBody, L("停止", "Stop"), "X", X1, 40, function() C.cmd("stop", C.myUnitIds()) end)
+          if def.deploys then cmdBtn(selBody, L("展开", "Deploy"), "V", X1, 70, function() C.cmd("deploy", C.myUnitIds()) end)
+          else cmdBtn(selBody, L("驻守", "Hold"), "G", X1, 70, function() C.cmd("guard", C.myUnitIds()) end) end
+          unitExtras({ v }, X2)
         end
       end
       return
@@ -555,16 +605,41 @@ function UI.init(C)
         C.select(ids)
       end)
     end
-    local mine = false
-    for _, v in ipairs(us) do if v.owner == C.you then mine = true end end
-    if mine then
-      cmdBtn(selBody, L("攻击移动", "A-move"), "F", 448, 10, function() C.mode = "am" end)
-      cmdBtn(selBody, L("停止", "Stop"), "X", 448, 40, function() C.cmd("stop", C.myUnitIds()) end)
-      cmdBtn(selBody, L("驻守", "Hold"), "G", 448, 70, function() C.cmd("guard", C.myUnitIds()) end)
+    local mineL = {}
+    for _, v in ipairs(us) do if v.owner == C.you then mineL[#mineL + 1] = v end end
+    if #mineL > 0 then
+      cmdBtn(selBody, L("攻击移动", "A-move"), "F", X1, 10, function() C.mode = "am" end)
+      cmdBtn(selBody, L("停止", "Stop"), "X", X1, 40, function() C.cmd("stop", C.myUnitIds()) end)
+      cmdBtn(selBody, L("驻守", "Hold"), "G", X1, 70, function() C.cmd("guard", C.myUnitIds()) end)
+      unitExtras(mineL, X2)
     end
   end
   C.on("sel", buildSel)
   local function refreshSel()
+    local m = C.meState
+    for _, d in ipairs(selDyn) do
+      if d.kind == "abil" then
+        -- 选中的里头有没有好了的：都在冷却就写最短的那个还要几秒
+        local best = nil
+        for _, v in ipairs(d.us) do
+          if v.def.ability == d.ab and C.units[v.id] then
+            local left = m and m.ab and m.ab[tostring(v.id)] or 0
+            if best == nil or left < best then best = left end
+          end
+        end
+        if best and best > 0 then
+          d.label.Text = d.name .. " " .. best .. "s"
+          d.label.TextColor3 = T.MUTE
+        else
+          d.label.Text = d.name
+          d.label.TextColor3 = T.TEXT
+        end
+      elseif d.kind == "cargo" then
+        local key = tostring(d.isB and -d.v.id or d.v.id)
+        local n = (m and m.cg and m.cg[key]) or 0
+        d.label.Text = string.format(L("载员 %d / %d", "Cargo %d / %d"), n, d.v.def.cargo or 0)
+      end
+    end
     for _, h in ipairs(selHp) do
       if h.v then
         local f = math.clamp(h.v.hp or 1, 0, 1)
@@ -590,6 +665,9 @@ function UI.init(C)
     popCap = L("人口已满：造住宅区", "Population cap: build housing"), bldReady = L("建筑就绪", "Construction complete"), cantPlace = L("这里不能建", "Cannot build here"),
     cantDeploy = L("这里展不开", "Cannot deploy here"), incoming = L("火箭弹来袭", "Rockets incoming"), lostBld = L("建筑失守", "Structure lost"),
     nukeWarn = L("战术导弹来袭", "Tactical missile inbound"),
+    -- 第六十七包
+    c4Warn = L("建筑被安放了炸药", "Demolition charge planted"), mineHit = L("车辆触雷", "Vehicle hit a mine"),
+    jammed = L("遭到电子干扰", "Electronic jamming"), bomberWarn = L("敌方轰炸机来袭", "Enemy bombers inbound"),
   }
   local alertBox = scaled(K.frame(gui, U2(0, 420, 0, 90), U2(0.5, -RW / 2, 0, 44), T.PANEL, 1))
   alertBox.AnchorPoint = Vector2.new(0.5, 0)
@@ -626,7 +704,8 @@ function UI.init(C)
       if e.k == "alert" and e.n == C.you then
         local str = ALERTS[e.a]
         if str then
-          local col = (e.a == "baseHit" or e.a == "unitHit" or e.a == "incoming" or e.a == "lostBld" or e.a == "nukeWarn") and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
+          local bad = { baseHit = true, unitHit = true, incoming = true, lostBld = true, nukeWarn = true, c4Warn = true, mineHit = true, jammed = true, bomberWarn = true }
+          local col = bad[e.a] and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
           alert(str, col, e.x and Vector3.new(e.x, 0, e.z) or nil)
           if C.ping and e.x then C.ping(e.x, e.z, col) end
         end
@@ -647,8 +726,17 @@ function UI.init(C)
       elseif e.k == "meltdown" then
         alert(L("核电站殉爆", "Reactor meltdown"), T.BAD, Vector3.new(e.x, 0, e.z))
         if C.ping then C.ping(e.x, e.z, T.BAD) end
+      elseif e.k == "support" and e.n == C.you and e.w == "paradrop" then
+        alert(L("机降部队出发", "Air assault en route"), T.GOOD, Vector3.new(e.x, 0, e.z))
+      elseif e.k == "support" and e.n == C.you and e.w == "bomber" then
+        alert(L("轰炸机进入航线", "Bombers inbound"), T.GOOD, Vector3.new(e.x, 0, e.z))
       end
     end
+  end)
+  -- 自己的单位升星
+  C.on("rankUp", function(v, rank)
+    alert(string.format(L("%s 晋升%s", "%s promoted: %s"), v.def.name, L(D.RANK.names[rank + 1], "rank " .. rank)), T.GOOD,
+      v.cur and v.cur.p or nil)
   end)
 
   -- 脚本出错：顶上一行小红字（12 秒没新的就收起）
@@ -667,7 +755,14 @@ function UI.init(C)
     if b then return b end
     local f = K.frame(world, U2(0, 26, 0, 4), U2(), RGB(0, 0, 0), 0.35)
     local fill = K.frame(f, U2(1, 0, 1, 0), U2(), T.GOOD, 0)
-    b = { f = f, fill = fill }
+    -- 老兵：血条左边一到三个小方块
+    local pips = {}
+    for k = 1, 3 do
+      local pp = K.frame(f, U2(0, 3, 0, 3), U2(0, -5 * k, 0, 0), T.WARN, 0)
+      pp.Visible = false
+      pips[k] = pp
+    end
+    b = { f = f, fill = fill, pips = pips }
     bars[i] = b
     return b
   end
@@ -681,7 +776,12 @@ function UI.init(C)
   hst.Parent = hover
   local ACT = { attack = { L("攻击", "Attack"), T.BAD }, capture = { L("占领", "Capture"), T.WARN }, repair = { L("修理", "Repair"), T.WARN },
     harvest = { L("采矿", "Harvest"), T.WARN }, rally = { L("集结点", "Rally"), T.WARN }, am = { L("攻击移动", "Attack-move"), T.WARN },
-    support = { L("齐射", "Fire"), T.BAD }, missile = { L("发射", "Launch"), T.BAD } }
+    support = { L("齐射", "Fire"), T.BAD }, missile = { L("发射", "Launch"), T.BAD },
+    -- 第六十七包
+    board = { L("上车", "Board"), T.GOOD }, garrison = { L("进驻", "Garrison"), T.GOOD }, fireAt = { L("炮击", "Fire at"), T.BAD },
+    drone = { L("放无人机", "Drone"), T.WARN }, c4 = { L("爆破", "Demolish"), T.BAD } }
+  local SUP_ACT = { barrage = "support", missile = "missile", drone = "drone", paradrop = { L("机降", "Air assault"), T.WARN },
+    jam = { L("干扰", "Jam"), T.WARN }, bomber = { L("轰炸", "Bomb"), T.BAD } }
 
   function C.mouseOverUI()
     local m = UIS:GetMouseLocation()
@@ -762,6 +862,7 @@ function UI.init(C)
           local f = math.clamp(v.hp or 1, 0, 1)
           b.fill.Size = U2(f, 0, 1, 0)
           b.fill.BackgroundColor3 = (C.rel(v.owner) == "enemy") and T.BAD or hpCol(f)
+          for k = 1, 3 do b.pips[k].Visible = (v.rank or 0) >= k end
         end
       end
     end
@@ -778,6 +879,7 @@ function UI.init(C)
           local f = math.clamp(v.hp or 1, 0, 1)
           b.fill.Size = U2(f, 0, 1, 0)
           b.fill.BackgroundColor3 = (C.rel(v.owner) == "enemy") and T.BAD or hpCol(f)
+          for k = 1, 3 do b.pips[k].Visible = false end
         end
       end
     end
@@ -793,7 +895,12 @@ function UI.init(C)
     end
     -- 鼠标旁边：右键会做什么（移动不写）
     local act = C.hoverAct and ACT[C.hoverAct]
-    if C.hoverAct == "support" and C.modeArg == "missile" then act = ACT.missile end
+    if C.hoverAct == "support" then
+      local sa = SUP_ACT[C.modeArg or ""]
+      if type(sa) == "string" then act = ACT[sa] elseif type(sa) == "table" then act = sa end
+    elseif C.hoverAct == "ability" then
+      act = ACT[C.modeArg or ""]
+    end
     if act then
       local mm = UIS:GetMouseLocation()
       hover.Visible = true

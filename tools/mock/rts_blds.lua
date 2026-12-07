@@ -99,6 +99,59 @@ local function keysOf(tab)
   for _, k in ipairs(D.B_ORDER[tab]) do out[#out + 1] = { k, D.B[k].w, D.B[k].d } end
   return out
 end
+-- units=1：兵种一览（第六十七包）——每类一排、两个阵营各一张：真模型按游戏里的比例摆
+if TEST_ARGS:match("units=1") then
+  local function lineup(name, keys, camp)
+    local parts = {}
+    local x = 0
+    for i, key in ipairs(keys) do
+      local okP, m = pcall(function() return C.unitPreview(key, camp, i) end)
+      check(okP and m ~= nil, key .. "（" .. camp .. "）的模型拼得起来")
+      if okP and m then
+        local ok2, cf, size = pcall(function() return m:GetBoundingBox() end)
+        if not ok2 then cf, size = CF(), V(4, 2, 4) end
+        local w = math.max(size.X, size.Z, 2)
+        local dx = x + w / 2 - cf.Position.X
+        local air = D.U[key].air
+        local dy = -(cf.Position.Y - size.Y / 2) + ((air and air ~= "jet") and 3 or 0)
+        for _, d in ipairs(m:GetDescendants()) do
+          if d:IsA("BasePart") and d.Transparency < 0.97 then
+            local r = partRec(d)
+            r.f[1] = r.f[1] + dx
+            r.f[2] = r.f[2] + dy
+            parts[#parts + 1] = r
+          end
+        end
+        m:Destroy()
+        x = x + w + (name:match("^units_inf") and 1.2 or 3)
+      end
+    end
+    local L = x
+    print(string.format("  %s：%d 种，%d 块", name, #keys, #parts))
+    if not shotDir then return end
+    parts[#parts + 1] = { k = "Block", z = { L + 120, 1, 120 }, f = { L / 2, -0.5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, c = { 112, 116, 92 }, t = 0, m = "Ground" }
+    local inf = name:match("^units_inf") ~= nil
+    local tgt = V(L / 2, inf and 1 or 2, 0)
+    local dist = inf and math.max(12, L * 0.8) or math.max(30, L * 0.95)
+    local eye = tgt + V(0, dist * 0.42, dist * 0.9)
+    local cam = R.CFrame.lookAt(eye, tgt)
+    local f = assert(io.open(shotDir .. "/" .. name .. ".scene.json", "w"))
+    f:write(enc({ vw = 1600, vh = 600, fov = 30, gy = 0, real = true, cam = { cam:GetComponents() }, parts = parts }))
+    f:close()
+  end
+  for _, camp in ipairs({ "west", "east" }) do
+    lineup("units_inf_" .. camp, D.U_ORDER.inf, camp)
+    local veh = {}
+    for _, k in ipairs(D.U_ORDER.veh) do if k ~= "harvester" and k ~= "mcv" then veh[#veh + 1] = k end end
+    lineup("units_veh_" .. camp, veh, camp)
+    local air = {}
+    for _, k in ipairs(D.U_ORDER.air) do air[#air + 1] = k end
+    lineup("units_air_" .. camp, air, camp)
+  end
+  check(#R.errors == 0, "没有脚本报错" .. ((#R.errors > 0) and ("：" .. tostring(R.errors[1])) or ""))
+  T.summary()
+  return
+end
 if only then
   local key, camp = only:match("^([^,]+),?(%a*)$")
   camp = (camp ~= "" and camp) or "west"

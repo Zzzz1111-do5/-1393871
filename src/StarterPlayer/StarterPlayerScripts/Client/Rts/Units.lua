@@ -7,7 +7,8 @@
 --   车贴着地面的起伏歪（前后左右四点的高度）；直升机往前飞低头、转弯压坡度；战机落地放起落架
 local Units = {}
 
-local REC = "<I2BBhhBBBBB"
+-- 第六十七包加了一个字节：第二组状态位（老兵星数 ×1、隐蔽 4、压制 8、支援叫来的 16、诱饵弹 32、冲刺 / 急速射 64、载着人 128），同 Main/Rts/Net.lua
+local REC = "<I2BBhhBBBBBB"
 
 function Units.init(C)
   local RS = game:GetService("ReplicatedStorage")
@@ -161,12 +162,16 @@ function Units.init(C)
     west = { cloth = RGB(150, 140, 108), vest = RGB(112, 106, 80), helmet = RGB(128, 120, 92), boot = RGB(92, 76, 58) },
     east = { cloth = RGB(92, 102, 70), vest = RGB(72, 80, 56), helmet = RGB(80, 90, 62), boot = RGB(42, 40, 38) },
   }
+  -- 特种兵：深色作战服、面罩
+  local SF = { cloth = RGB(58, 60, 58), vest = RGB(44, 46, 44), helmet = RGB(50, 52, 50), boot = RGB(34, 32, 30) }
   local function tplInf(kind, camp, seed)
     local model = Instance.new("Model")
     model.Name = "inf_" .. kind
     local L = {}
     local u = UNIFORM[camp] or UNIFORM.west
+    if kind == "sf" then u = SF end
     local skin = SKIN[(seed % #SKIN) + 1]
+    if kind == "sf" then skin = RGB(40, 40, 40) end   -- 面罩
     local GUN = RGB(34, 34, 36)
     -- 腿（转轴在胯 y 0.86）
     mk(model, L, V(0.2, 0.84, 0.24), CF(-0.13, 0.44, 0), u.cloth, MAT.Fabric, nil, "legL")
@@ -196,6 +201,42 @@ function Units.init(C)
       mk(model, L, V(0.34, 0.24, 0.18), CF(0.33, 0.82, -0.05), RGB(140, 126, 74), MAT.Metal)   -- 工具箱
       mk(model, L, V(0.07, 0.1, 0.6), CF(0.08, 1.2, -0.36), GUN, MAT.Metal, nil, "arms")
       mk(model, L, V(0.5, 0.12, 0.3), CF(0, 1.38, 0.28), RGB(200, 170, 70), MAT.SmoothPlastic)   -- 背上的黄条
+    elseif kind == "mg" then
+      -- 机枪手：长枪管、两脚架、弹链箱，背上一个弹药包
+      mk(model, L, V(0.1, 0.14, 1.05), CF(0.08, 1.22, -0.52), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.16, 0.16, 0.22), CF(0.08, 1.12, -0.28), RGB(70, 74, 60), MAT.Metal, nil, "arms")
+      mk(model, L, V(0.03, 0.26, 0.03), CF(0.0, 1.06, -0.92) * CFrame.Angles(math.rad(25), 0, 0), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.03, 0.26, 0.03), CF(0.16, 1.06, -0.92) * CFrame.Angles(math.rad(25), 0, 0), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.42, 0.34, 0.2), CF(0, 1.1, 0.3), u.vest:Lerp(RGB(0, 0, 0), 0.25), MAT.Fabric)
+    elseif kind == "sniper" then
+      -- 狙击手：吉利服（一层乱糟糟的草）、长枪、瞄准镜
+      local g1, g2 = RGB(86, 92, 58), RGB(110, 104, 70)
+      for k = 0, 5 do
+        local a = k / 6 * 2 * math.pi
+        mk(model, L, V(0.32, 0.5, 0.18), CF(math.cos(a) * 0.22, 1.14 + (k % 2) * 0.1, math.sin(a) * 0.16) * CFrame.Angles(0, -a, 0.3), (k % 2 == 0) and g1 or g2, MAT.LeafyGrass)
+      end
+      mk(model, L, V(0.4, 0.22, 0.42), CF(0, 1.78, 0.02), g2, MAT.LeafyGrass, BALL)
+      mk(model, L, V(0.06, 0.09, 1.25), CF(0.08, 1.26, -0.62), RGB(52, 54, 44), MAT.Metal, nil, "arms")
+      mk(model, L, V(0.08, 0.08, 0.34), CF(0.08, 1.36, -0.42) * ALONG_Z, GUN, MAT.Metal, CYL, "arms")
+    elseif kind == "medic" then
+      -- 卫生员：大背包（白色横条）、白臂章；手里一支短枪
+      mk(model, L, V(0.46, 0.52, 0.26), CF(0, 1.18, 0.3), RGB(86, 90, 72), MAT.Fabric)
+      mk(model, L, V(0.48, 0.1, 0.28), CF(0, 1.3, 0.31), RGB(222, 222, 216), MAT.Fabric)
+      mk(model, L, V(0.17, 0.12, 0.18), CF(-0.32, 1.32, -0.08), RGB(222, 222, 216), MAT.Fabric, nil, "arms")
+      mk(model, L, V(0.06, 0.09, 0.5), CF(0.08, 1.2, -0.32), GUN, MAT.Metal, nil, "arms")
+    elseif kind == "mortar" then
+      -- 迫击炮手：背着炮管（斜着）、底座板挂在包上
+      mk(model, L, V(1.0, 0.16, 0.16), CF(0.05, 1.45, 0.3) * CFrame.Angles(0, 0, math.rad(62)), RGB(64, 70, 56), MAT.Metal, CYL)
+      mk(model, L, V(0.42, 0.06, 0.42), CF(0, 1.0, 0.36), RGB(58, 60, 54), MAT.Metal, CYL)
+      mk(model, L, V(0.06, 0.09, 0.5), CF(0.08, 1.2, -0.32), GUN, MAT.Metal, nil, "arms")
+    elseif kind == "sf" then
+      -- 特种兵：短枪带瞄具、夜视仪、胸挂、背上炸药包
+      mk(model, L, V(0.07, 0.11, 0.62), CF(0.08, 1.24, -0.36), GUN, MAT.Metal, nil, "arms")
+      mk(model, L, V(0.08, 0.09, 0.16), CF(0.08, 1.33, -0.32), RGB(20, 20, 22), MAT.Metal, nil, "arms")
+      mk(model, L, V(0.18, 0.1, 0.12), CF(0, 1.8, -0.17), RGB(30, 30, 30), MAT.Metal)
+      mk(model, L, V(0.06, 0.1, 0.06), CF(-0.05, 1.8, -0.25), RGB(70, 110, 80), MAT.Glass)
+      mk(model, L, V(0.06, 0.1, 0.06), CF(0.05, 1.8, -0.25), RGB(70, 110, 80), MAT.Glass)
+      mk(model, L, V(0.36, 0.24, 0.16), CF(0, 1.05, 0.28), RGB(96, 84, 58), MAT.Fabric)
     end
     return { model = model, parts = L, kind = "inf" }
   end
@@ -425,8 +466,8 @@ function Units.init(C)
       C.srvClock = os.clock()
     end
     for _ = 1, n do
-      local id, ut, own, x8, z8, alt2, yw, tw, hp, fl
-      id, ut, own, x8, z8, alt2, yw, tw, hp, fl, pos = string.unpack(REC, s, pos)
+      local id, ut, own, x8, z8, alt2, yw, tw, hp, fl, st
+      id, ut, own, x8, z8, alt2, yw, tw, hp, fl, st, pos = string.unpack(REC, s, pos)
       local v = views[id]
       if v and (v.key ~= D.U_LIST[ut] or v.owner ~= own) then
         C.unitGone(id)
@@ -447,6 +488,16 @@ function Units.init(C)
         while #smp > 8 do table.remove(smp, 1) end
         v.hp = hp / 255
         v.fl = fl
+        -- 第二组状态位
+        local rank = st % 4
+        if v.rank ~= nil and rank > v.rank and v.owner == C.you then C.emit("rankUp", v, rank) end
+        v.rank = rank
+        v.camo = (st // 4) % 2 == 1
+        v.sup = (st // 8) % 2 == 1
+        v.temp = (st // 16) % 2 == 1
+        v.flares = (st // 32) % 2 == 1
+        v.buff = (st // 64) % 2 == 1
+        v.loaded = (st // 128) % 2 == 1
       end
     end
     for _ = 1, nh do
@@ -520,9 +571,19 @@ function Units.init(C)
           local pitchA = atan2(hf - hb, 2 * L)
           local rollA = atan2(hr - hl, 1.2 * L)
           local y = (hf + hb + hl + hr) / 4
-          if def.armor == "inf" then pitchA, rollA, y = 0, 0, gy end
+          if def.armor == "inf" then
+            pitchA, rollA, y = 0, 0, gy
+            -- 被机枪压制：蹲下、往前趴一点
+            if v.sup then y -= 0.32 pitchA = -0.28 end
+          end
           base = CF(s.x, y, s.z) * CFrame.Angles(0, s.yaw, 0) * CFrame.Angles(pitchA, 0, -rollA)
           v.cur = { x = s.x, z = s.z, yaw = s.yaw, p = V(s.x, y, s.z) }
+        end
+        -- 隐蔽：自己这边的画成半透明（看得出在隐蔽）；被侦察到的敌人淡一点
+        local camoK = v.camo and ((C.rel(v.owner) == "enemy") and 0.35 or 0.6) or 0
+        if v.camoK ~= camoK then
+          v.camoK = camoK
+          for _, it in ipairs(v.parts) do it.p.LocalTransparencyModifier = camoK end
         end
         -- 有没有动（没动、没动画的车跳过：省 BulkMoveTo）
         local moved = (v.lastBase == nil) or (v.lastBase.Position - base.Position).Magnitude > 0.005 or v.lastTy ~= s.ty or v.lastYaw ~= s.yaw

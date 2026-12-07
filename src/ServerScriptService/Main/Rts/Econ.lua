@@ -33,7 +33,7 @@ function Econ.init(S)
     n.popCap = min(D.POP_MAX, cap)
     local pu = 0
     for _, u in pairs(S.units) do
-      if u.owner == n.id then pu += u.def.pop end
+      if u.owner == n.id and not u.temp then pu += u.def.pop end   -- 支援技能叫来的飞机不占人口
     end
     n.popUse = pu
     n.popDirty, n.powDirty = false, false
@@ -144,7 +144,7 @@ function Econ.init(S)
     local x0, z0 = -D.HALF + b.i0 * CELL, -D.HALF + b.j0 * CELL
     local x1, z1 = x0 + def.w * CELL, z0 + def.d * CELL
     for _, u in pairs(S.units) do
-      if not u.def.air and u.x > x0 - 1 and u.x < x1 + 1 and u.z > z0 - 1 and u.z < z1 + 1 then
+      if not u.def.air and not u.inside and u.x > x0 - 1 and u.x < x1 + 1 and u.z > z0 - 1 and u.z < z1 + 1 then
         local i, j = D.toCell(u.x, u.z)
         local ni, nj = S.nearestFree(i, j, nil, 8)
         if ni then u.x, u.z = D.cellCenter(ni, nj) end
@@ -376,6 +376,81 @@ function Econ.init(S)
       S.ev({ k = "support", n = nid, w = which, x = x, z = z })
       return true
     end
+    -- 无人机侦察（雷达站）：一片地方看得见（隐蔽的也看得见）
+    if which == "drone" then
+      S.reveals[#S.reveals + 1] = { team = n.team, x = x, z = z, r = sp.r, untilT = S.t + sp.dur, detect = true }
+      S.ev({ k = "reveal", x = x, z = z, r = sp.r, d = sp.dur, n = nid, team = n.team, big = 1 })
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      return true
+    end
+    -- 电子干扰（电子战中心）：一片地方敌人的防御塔不打、导弹打不出去、近防炮不拦
+    if which == "jam" then
+      S.jams[#S.jams + 1] = { owner = nid, x = x, z = z, r = sp.r, untilT = S.t + sp.dur }
+      S.ev({ k = "jam", x = x, z = z, r = sp.r, d = sp.dur, n = nid })
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      for oid in pairs(S.nations) do
+        if S.enemy(nid, oid) then
+          local hit = false
+          S.bldsNear(x, z, sp.r, function(b) if b.owner == oid then hit = true return true end return false end)
+          if hit then S.alert(oid, "jammed", x, z) end
+        end
+      end
+      return true
+    end
+    -- 机降突击（直升机坪）：运输直升机从坪上起飞，载 6 名步兵飞过去落地放人，再飞回去（收走）
+    if which == "paradrop" then
+      local pad = nil
+      for _, b in ipairs(S.blist) do
+        if b.owner == nid and b.key == sp.from and not b.dead and b.rise <= 0 then pad = b break end
+      end
+      if not pad then n.support[which] = S.t return false end
+      local h = S.spawnUnit(nid, "theli", pad.x, pad.z, 0)
+      if not h then return false end
+      h.temp = { kind = "drop", hx = pad.x, hz = pad.z }
+      h.alt = 2
+      for _, key in ipairs(sp.squad) do
+        local p = S.spawnUnit(nid, key, pad.x, pad.z, 0)
+        if p then
+          p.inside = h
+          h.cargo[#h.cargo + 1] = p
+        end
+      end
+      local lx, lz = x, z
+      do
+        local i, j = D.toCell(x, z)
+        local ni, nj = S.nearestFree(i, j, nil, 8)
+        if ni then lx, lz = D.cellCenter(ni, nj) end
+      end
+      S.setOrder(h, { k = "drop", x = lx, z = lz })
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      return true
+    end
+    -- 地毯轰炸（机场）：轰炸机从自己老家那边的地图边飞进来，沿航线（老家 → 目标）丢一串炸弹，飞出对面的地图边
+    if which == "bomber" then
+      local bx, bz = n.sx, n.sz
+      local dx, dz = x - bx, z - bz
+      local L = sqrt(dx * dx + dz * dz)
+      if L < 1 then dx, dz, L = 0, 1, 1 end
+      dx, dz = dx / L, dz / L
+      -- 起点：从目标往回退到地图边
+      local lim = D.HALF - 14
+      local back = 0
+      while back < 3000 do
+        local px, pz = x - dx * (back + 20), z - dz * (back + 20)
+        if math.abs(px) > lim or math.abs(pz) > lim then break end
+        back += 20
+      end
+      local sx, sz = x - dx * back, z - dz * back
+      local u = S.spawnUnit(nid, "bomber", sx, sz, 0)
+      if not u then return false end
+      u.temp = { kind = "bomber", tx = x, tz = z, dx = dx, dz = dz, n = sp.bombs, gap = sp.gap, di = 1 }
+      u.yaw = S.yawTo(dx, dz)
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      for oid in pairs(S.nations) do
+        if S.enemy(nid, oid) then S.alert(oid, "bomberWarn", x, z) end
+      end
+      return true
+    end
     local w = D.W[sp.weapon]
     -- 战术导弹：从发射井竖着打上去、落在点的那里
     if which == "missile" then
@@ -526,6 +601,28 @@ function Econ.init(S)
             end
             return false
           end)
+        end
+      end
+      -- 第六十七包：医护兵（附近步兵回血，不叠加）、三星老兵自己回血、研究「战地救护」的步兵不挨打时回血
+      local healed = {}
+      for _, m in ipairs(S.ulist) do
+        local md = m.def.medic
+        if md and not m.dead and not m.inside then
+          S.unitsNear(m.x, m.z, md.r, function(u)
+            if u.owner == m.owner and not u.dead and u.def.armor == "inf" and not healed[u.id] and u.hp < (u.mhp or u.def.hp) then
+              healed[u.id] = true
+              u.hp = min(u.mhp or u.def.hp, u.hp + md.hp * st)
+            end
+            return false
+          end)
+        end
+      end
+      for _, u in ipairs(S.ulist) do
+        if not u.dead and u.hp < (u.mhp or u.def.hp) and S.t - (u.hitT or -99) > 5 then
+          local mh = u.mhp or u.def.hp
+          if (u.rank or 0) >= 3 then u.hp = min(mh, u.hp + mh * D.RANK.regen * st) end
+          local n = S.nations[u.owner]
+          if n and n.upg.fieldmed and u.def.armor == "inf" then u.hp = min(mh, u.hp + 1.5 * st) end
         end
       end
     end

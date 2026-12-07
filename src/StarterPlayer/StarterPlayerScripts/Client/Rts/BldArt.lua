@@ -1136,6 +1136,46 @@ function Art.init(C)
     B.top, B.smokeAt = 3, V(-6.5, 3, 8)
   end
 
+  -- 第六十七包：电子战中心（方舱、发电机、三条腿的桅杆，顶上一组转着的干扰天线、鞭状天线、小锅、伪装网）
+  BUILD.ew = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    box(B, 5.6, 2.4, 2.4, -2.8, 1.2, 4.2, p.camo, MAT.Metal)
+    box(B, 5.7, 0.12, 2.5, -2.8, 2.45, 4.2, p.dark, MAT.Metal)
+    door(B, -1.2, 0, 5.42, 0.9, 1.8, p.door)
+    box(B, 2.2, 1.4, 1.6, 4.2, 0.7, 5.0, RGB(84, 90, 72), MAT.Metal)
+    local mx, mz = 2.2, -2.4
+    local legs = {}
+    for k = 0, 2 do
+      local a = k / 3 * 2 * pi
+      local foot, top = V(mx + cos(a) * 1.5, 0, mz + sin(a) * 1.5), V(mx + cos(a) * 0.35, 10.5, mz + sin(a) * 0.35)
+      pipe(B, foot, top, 0.18, p.metal)
+      legs[k + 1] = { foot, top }
+    end
+    -- 横撑：每 2.6 格一圈
+    for lv = 1, 3 do
+      local f = lv * 2.6 / 10.5
+      for k = 1, 3 do
+        local a, b = legs[k], legs[(k % 3) + 1]
+        pipe(B, a[1]:Lerp(a[2], f), b[1]:Lerp(b[2], f), 0.1, p.metal)
+      end
+    end
+    local hub = CF(mx, 10.8, mz)
+    B.spinPiv = hub
+    P(B, V(0.6, 0.5, 0.5), hub, p.dark, MAT.Metal, CYL, "spin")
+    for k = 0, 2 do
+      local a = k / 3 * 2 * pi
+      P(B, V(0.2, 2.2, 1.4), hub * CFrame.Angles(0, a, 0) * CF(0, 1.1, -0.9), RGB(214, 214, 208), MAT.SmoothPlastic, nil, "spin")
+    end
+    P(B, V(0.08, 3.4, 0.08), hub * CF(0, 2.6, 0), p.metal, MAT.Metal, nil, "spin")
+    for _, x in ipairs({ -5.4, -0.3 }) do box(B, 0.06, 3.2, 0.06, x, 4.0, 3.2, p.metal, MAT.Metal) end
+    dish(B, -5.2, 0.6, -4.6, 1.6, 0.6, 0.7)
+    local net = box(B, 4.6, 0.08, 3.6, 4.2, 2.3, 5.0, p.camo, MAT.Fabric)
+    net.Transparency = 0.45
+    light(B, mx, 10.4, mz, 6, 0.9)
+    B.top, B.smokeAt = 3, V(-2.8, 2.6, 4.2)
+  end
+
   -- 防御
   BUILD.wall = function(B, W, Dd)
     -- 防爆墙（装土的网格箱）
@@ -1259,6 +1299,41 @@ function Art.init(C)
     P(B, V(7, 0.42, 0.42), CF(0, 2.6, -3.0) * CFrame.Angles(math.rad(32), 0, 0) * ALONG_Z, RGB(70, 76, 58), MAT.Metal, CYL, "tur")
     for _, x in ipairs({ -1, 1 }) do P(B, V(0.3, 0.3, 4), CF(x * 0.9, 0.4, 2.4) * CFrame.Angles(0, x * 0.3, 0), p.camo, MAT.Metal, nil, "tur") end
     B.top, B.smokeAt = 4, V(0, 2.5, 0)
+  end
+  -- 第六十七包：碉堡（六角形混凝土、一圈射击孔、顶上覆土和沙袋）
+  BUILD.bunker = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(120, 106, 84), MAT.Ground)
+    for k = 0, 5 do
+      local a = k / 6 * 2 * pi
+      local cf = CF(cos(a) * 2.7, 1.1, sin(a) * 2.7) * CFrame.Angles(0, -a + pi / 2, 0)
+      P(B, V(3.4, 2.2, 0.8), cf, p.wall2, MAT.Concrete)
+      if k ~= 1 then P(B, V(1.4, 0.26, 0.84), cf * CF(0, 0.4, 0), RGB(22, 22, 22), MAT.SmoothPlastic) end
+    end
+    cylY(B, 0.7, 6.8, 0, 2.5, 0, p.wall, MAT.Concrete)
+    cylY(B, 0.4, 5.0, 0, 3.0, 0, RGB(118, 104, 80), MAT.Ground)
+    for k = 0, 7 do
+      local a = k / 8 * 2 * pi
+      P(B, V(1.3, 0.5, 0.6), CF(cos(a) * 3.7, 0.25, sin(a) * 3.7) * CFrame.Angles(0, -a + pi / 2, 0), RGB(168, 150, 108), MAT.Fabric)
+    end
+    B.top, B.smokeAt = 3.2, V(0, 3, 0)
+  end
+  -- 第六十七包：近防炮塔（底座、白色雷达罩、多管炮，跟着来袭的弹转）
+  BUILD.ciws = function(B, W, Dd)
+    local p = B.pal
+    cylY(B, 0.8, 6.4, 0, 0.2, 0, p.slab, MAT.Concrete)
+    for k = 0, 9 do
+      local a = k / 10 * 2 * pi
+      P(B, V(1.6, 0.8, 0.7), CF(cos(a) * 3.3, 0.4, sin(a) * 3.3) * CFrame.Angles(0, -a + pi / 2, 0), RGB(168, 150, 108), MAT.Fabric)
+    end
+    cylY(B, 1.4, 1.8, 0, 1.3, 0, p.dark, MAT.Metal)
+    B.turPiv = CF(0, 2.0, 0)
+    P(B, V(1.6, 1.4, 1.8), CF(0, 2.7, 0.1), RGB(196, 198, 196), MAT.Metal, nil, "tur")
+    P(B, V(1.6, 1.3, 1.3), CF(0, 4.1, 0.2) * UPRIGHT, RGB(226, 226, 222), MAT.SmoothPlastic, CYL, "tur")
+    P(B, V(1.2, 0.8, 1.2), CF(0, 5.0, 0.2), RGB(226, 226, 222), MAT.SmoothPlastic, BALL, "tur")
+    P(B, V(0.7, 0.7, 0.4), CF(0, 2.6, -0.9) * ALONG_Z, p.dark, MAT.Metal, CYL, "tur")
+    P(B, V(2.6, 0.5, 0.5), CF(0, 2.6, -2.2) * ALONG_Z, RGB(48, 48, 48), MAT.Metal, CYL, "tur")
+    B.top, B.smokeAt = 4.5, V(0, 3, 0)
   end
   -- 油井：磕头机（点头）、储油罐、管子、旗
   BUILD.oil = function(B, W, Dd)

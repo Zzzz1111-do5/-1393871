@@ -4,6 +4,8 @@
 --   右键：敌人 → 攻击；油井 / 半血以下的敌方建筑（工程兵）→ 占领；自己的建筑（工程兵）→ 修；矿（采矿车）→ 去那片采；地面 → 移动；
 --     选着工厂右键地面 → 集结点；
 --   F 攻击移动（下一下左键）、X 停、G 驻守、V 建设车展开、H 回指挥中心、空格 跳到最近的提示、Ctrl + 数字 编队、数字 选编队（连按两下跳过去）、Esc 取消；
+--   第六十七包：Q 技能（冲刺、急速射、烟幕、诱饵弹、布雷直接放；无人机点地面；爆破点敌方建筑）、E 卸载（车、直升机、碉堡）、T 对地面开炮（迫击炮、火炮、火箭炮）、
+--     选着步兵右键自己的运兵车 / 运输直升机 = 上车，右键自己的碉堡 = 进驻；
 --   摆建筑：建好的建筑点一下进摆放模式，绿 / 红格子跟着鼠标，左键摆、右键 / Esc 取消；围墙按住拖一排
 local Input = {}
 
@@ -83,7 +85,7 @@ function Input.init(C)
   local function unitAt(pos)
     local best, bd = nil, 1e9
     for _, v in pairs(C.units) do
-      if v.cur then
+      if v.cur and not v.temp then
         local h = (v.def.armor == "inf") and 1 or (v.def.air and 0.5 or 1.4)
         local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, h, 0))
         if on then
@@ -136,7 +138,12 @@ function Input.init(C)
     if u and u.owner ~= C.you then
       if C.rel(u.owner) == "enemy" then return "attack", u end
     end
+    -- 选着步兵、点自己的运兵车 / 运输直升机：上车
+    local infN = 0
+    for _, v in ipairs(mine) do if v.def.armor == "inf" then infN += 1 end end
+    if u and u.owner == C.you and u.def.cargo and infN > 0 and not C.sel[u.id] then return "board", u end
     local bb, g = bldAt(pos)
+    if bb and bb.owner == C.you and bb.def.cargo and infN > 0 then return "garrison", bb end
     if bb then
       local hasEng = false
       for _, v in ipairs(mine) do if v.def.engineer then hasEng = true end end
@@ -166,6 +173,17 @@ function Input.init(C)
     elseif act == "capture" or act == "repair" then
       C.cmd("attack", ids, -t.id)
       marker(t.origin.Position, C.Theme.C.WARN)
+    elseif act == "board" or act == "garrison" then
+      -- 只叫步兵上去，别的单位跟过去
+      local inf, rest = {}, {}
+      for _, id in ipairs(ids) do
+        local v = C.units[id]
+        if v and v.def.armor == "inf" then inf[#inf + 1] = id elseif v then rest[#rest + 1] = id end
+      end
+      C.cmd("board", inf, (act == "garrison") and -t.id or t.id)
+      local p = (act == "garrison") and t.origin.Position or (t.cur and t.cur.p)
+      if #rest > 0 and p then C.cmd("move", rest, p.X, p.Z, false) end
+      if p then marker(p, C.Theme.C.GOOD) end
     elseif act == "harvest" then
       C.cmd("harvest", ids, g.X, g.Z)
       local rest = {}
@@ -268,6 +286,50 @@ function Input.init(C)
     return i, j
   end
 
+  ---------------------------------------------------------------- 技能（第六十七包）
+
+  -- 选中的自己的单位里，最多的那一种技能（有就返回它）
+  function C.selAbility(us)
+    local cnt, best, bn = {}, nil, 0
+    for _, v in ipairs(us or (selList())) do
+      local k = v.owner == C.you and v.def.ability
+      if k and D.ABIL[k] then
+        cnt[k] = (cnt[k] or 0) + 1
+        if cnt[k] > bn then bn, best = cnt[k], k end
+      end
+    end
+    return best
+  end
+  -- Q：自己放的直接放；无人机进「点地面」，爆破进「点敌方建筑」
+  function C.useAbility()
+    local us = selList()
+    local kind = C.selAbility(us)
+    if not kind then return end
+    local A = D.ABIL[kind]
+    local ids = {}
+    for _, v in ipairs(us) do
+      if v.owner == C.you and v.def.ability == kind then ids[#ids + 1] = v.id end
+    end
+    if #ids == 0 then return end
+    if A.k == "self" then
+      C.cmd("ability", ids)
+      C.emit("ordered", "ability")
+    else
+      C.mode, C.modeArg, C.modeIds = "ability", kind, ids
+    end
+  end
+  local function hasArcSel()
+    for _, v in ipairs((selList())) do
+      if v.owner == C.you then
+        for _, wk in ipairs(v.def.weapons or {}) do
+          local w = D.W[wk]
+          if w and w.arc and w.ground then return true end
+        end
+      end
+    end
+    return false
+  end
+
   ---------------------------------------------------------------- 鼠标
 
   local down = nil      -- 左键按下：{ pos, t }
@@ -317,6 +379,34 @@ function Input.init(C)
         C.mode = nil
         return
       end
+      if C.mode == "fireAt" then
+        local g = C.groundAt(pos)
+        if g then
+          C.cmd("fireAt", myUnits(), g.X, g.Z)
+          marker(g, C.Theme.C.BAD)
+        end
+        C.mode = nil
+        return
+      end
+      if C.mode == "ability" then
+        local kind = C.modeArg
+        local A = D.ABIL[kind or ""]
+        if A and A.k == "point" then
+          local g = C.groundAt(pos)
+          if g then
+            C.cmd("ability", C.modeIds or myUnits(), g.X, g.Z)
+            marker(g, C.Theme.C.WARN)
+          end
+        elseif A and A.k == "bld" then
+          local b = bldAt(pos)
+          if b and C.rel(b.owner) == "enemy" then
+            C.cmd("ability", C.modeIds or myUnits(), 0, 0, -b.id)
+            marker(b.origin.Position, C.Theme.C.BAD)
+          end
+        end
+        C.mode, C.modeArg, C.modeIds = nil, nil, nil
+        return
+      end
       down = { pos = pos, t = os.clock() }
     elseif t == Enum.UserInputType.MouseButton2 then
       if C.place then C.cancelPlace() return end
@@ -357,6 +447,15 @@ function Input.init(C)
         C.cmd("guard", myUnits())
       elseif k == KC.V then
         C.cmd("deploy", myUnits())
+      elseif k == KC.Q then
+        C.useAbility()
+      elseif k == KC.E then
+        local ids = myUnits()
+        if #ids > 0 then C.cmd("unload", ids) end
+        local _, b = selList()
+        if b and b.owner == C.you and b.def.cargo then C.cmd("unloadB", b.id) end
+      elseif k == KC.T then
+        if hasArcSel() then C.mode = "fireAt" end
       elseif k == KC.H then
         for _, b in pairs(C.blds) do
           if b.owner == C.you and b.key == "hq" then C.camTo(b.x, b.z) break end
@@ -398,7 +497,7 @@ function Input.init(C)
       local y0, y1 = min(pos.Y, d.pos.Y), max(pos.Y, d.pos.Y)
       local ids = {}
       for id, v in pairs(C.units) do
-        if v.owner == C.you and v.cur then
+        if v.owner == C.you and v.cur and not v.temp then
           local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, 0.8, 0))
           if on and sp.X >= x0 and sp.X <= x1 and sp.Y >= y0 and sp.Y <= y1 then ids[#ids + 1] = id end
         end
@@ -414,7 +513,7 @@ function Input.init(C)
         -- 双击：屏幕上同一种的都选上
         local ids = {}
         for id, v in pairs(C.units) do
-          if v.owner == C.you and v.key == u.key and v.cur then
+          if v.owner == C.you and v.key == u.key and v.cur and not v.temp then
             local _, on = cam:WorldToViewportPoint(v.cur.p)
             if on then ids[#ids + 1] = id end
           end
@@ -463,7 +562,11 @@ function Input.init(C)
     else
       local act = nil
       if next(C.sel) then act = actionAt(m) end
-      C.hoverAct = (C.mode == "am") and "am" or ((C.mode == "support") and "support" or act)
+      if C.mode == "am" then C.hoverAct = "am"
+      elseif C.mode == "support" then C.hoverAct = "support"
+      elseif C.mode == "fireAt" then C.hoverAct = "fireAt"
+      elseif C.mode == "ability" then C.hoverAct = "ability"
+      else C.hoverAct = act end
     end
   end)
 end

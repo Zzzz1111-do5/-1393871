@@ -5,7 +5,9 @@
 --       建筑（Bld，有变化才发）、自己国家的资金电力人口队列（Me，每 0.25 秒）、开火命中死亡提示（Fx）、矿（Ore）
 local Net = {}
 
-local REC = "<I2BBhhBBBBB"   -- id、类型、国家、x×8、z×8、离地高×2、车头、炮塔、血、状态位
+-- id、类型、国家、x×8、z×8、离地高×2、车头、炮塔、血、状态位、第二组状态位（第六十七包：老兵星数 ×1、隐蔽 4、压制 8、支援叫来的 16、诱饵弹 32、
+--   冲刺 / 急速射 64、载着人 128）
+local REC = "<I2BBhhBBBBBB"
 
 function Net.init(S)
   local D = S.D
@@ -90,19 +92,26 @@ function Net.init(S)
     -- 这一步所有单位的记录（每个单位打包一次）
     table.clear(recs)
     for _, u in ipairs(S.ulist) do
-      if not u.dead then
+      if not u.dead and not u.inside then
         local fl = 0
         if u.moving then fl += 1 end
         if u.fireT and S.t - u.fireT < 0.3 then fl += 2 end
         if u.harv and u.harv.load > 0 then fl += 4 end
         if u.digging then fl += 8 end
-        if u.jet and u.jet.state == "landed" then fl += 16 end
+        if (u.jet and u.jet.state == "landed") or u.parked then fl += 16 end
+        local st = math.clamp(u.rank or 0, 0, 3)
+        if u.camo then st += 4 end
+        if (u.supUntil or 0) > S.t then st += 8 end
+        if u.temp then st += 16 end
+        if (u.flareUntil or 0) > S.t then st += 32 end
+        if (u.sprintUntil or 0) > S.t or (u.rapidUntil or 0) > S.t then st += 64 end
+        if u.cargo and #u.cargo > 0 then st += 128 end
         local hp = math.clamp(math.ceil(u.hp / (u.mhp or u.def.hp) * 255), 1, 255)
         local yaw = floor(((u.yaw % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local ty = floor((((u.tyaw or u.yaw) % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local alt = math.clamp(floor((u.alt or 0) * 2 + 0.5), 0, 255)
         recs[u.id] = string.pack(REC, u.id, D.U_IDX[u.key], u.owner, math.clamp(floor(u.x * 8 + 0.5), -32000, 32000),
-          math.clamp(floor(u.z * 8 + 0.5), -32000, 32000), alt, yaw, ty, hp, fl)
+          math.clamp(floor(u.z * 8 + 0.5), -32000, 32000), alt, yaw, ty, hp, fl, st)
       end
     end
     -- 建筑的变化（发给所有人）
@@ -152,7 +161,7 @@ function Net.init(S)
           local rec = recs[u.id]
           if rec then
             local n = S.nations[u.owner]
-            local see = spectate or (n and n.team == team) or S.visibleTo(team, u.x, u.z)
+            local see = spectate or (n and n.team == team) or S.seeUnit(team, u)   -- 隐蔽着没被侦察到的不发
             if see then
               if p.sent[u.id] ~= rec then
                 p.sent[u.id] = rec
@@ -190,8 +199,18 @@ function Net.init(S)
             ok = (e.n == p.nid)
           elseif k == "f" then
             ok = spectate or e.n == p.nid or S.visibleTo(team, e.x, e.z) or (e.sx and S.visibleTo(team, e.sx, e.sz))
-          elseif k == "die" or k == "bdie" or k == "deploy" or k == "repaired" then
-            ok = spectate or S.visibleTo(team, e.x, e.z)
+          elseif k == "die" or k == "bdie" or k == "deploy" or k == "repaired" or k == "gone" or k == "smoke" or k == "c4" or k == "c4boom"
+            or k == "icpt" or k == "aps" or k == "decoy" or k == "flares" or k == "rank" then
+            ok = spectate or S.visibleTo(team, e.x, e.z) or (e.n ~= nil and e.n == p.nid)
+          elseif k == "board" or k == "unload" then
+            -- 上车 / 下车：看得见的、自己这一边的
+            local en = e.n and S.nations[e.n]
+            ok = spectate or (en and en.team == team) or S.visibleTo(team, e.x, e.z)
+          elseif k == "mine" or k == "mineGone" or k == "reveal" then
+            -- 地雷、无人机侦察：只有自己这一边知道
+            ok = spectate or e.team == team
+          elseif k == "mineBoom" then
+            ok = spectate or e.team == team or S.visibleTo(team, e.x, e.z)
           else
             ok = true
           end
@@ -239,8 +258,23 @@ function Net.init(S)
     end
     local upg = {}
     for k in pairs(n.upg) do upg[k] = true end
+    -- 第六十七包：自己单位的技能还要等几秒（在冷却的才写）、车 / 直升机 / 碉堡里载着几个人、老兵经验
+    local ab, cg, xp = {}, {}, {}
+    for _, u in pairs(S.units) do
+      if u.owner == n.id and not u.inside then
+        if u.def.ability and (u.abT or 0) > S.t then ab[tostring(u.id)] = math.ceil(u.abT - S.t) end
+        if u.cargo and #u.cargo > 0 then cg[tostring(u.id)] = #u.cargo end
+        if (u.xp or 0) > 0 and (u.rank or 0) < 3 then xp[tostring(u.id)] = floor(u.xp / D.rankNeed(u.def, (u.rank or 0) + 1) * 100) end
+      end
+    end
+    for _, b in ipairs(S.blist) do
+      if b.owner == n.id and b.cargo and #b.cargo > 0 then cg[tostring(-b.id)] = #b.cargo end
+    end
+    local mines = 0
+    for _, m in ipairs(S.mines or {}) do if m.owner == n.id then mines += 1 end end
     return { cr = floor(n.credits), pp = n.powProd, pu = n.powUse, cap = n.popCap, use = n.popUse, q = q, unl = unl, need = need, sp = sp, t = S.t,
-      defeated = n.defeated or nil, st = n.stats, upg = upg, day = n.day, sat = (S.satUntil[n.team] or 0) > S.t or nil }
+      defeated = n.defeated or nil, st = n.stats, upg = upg, day = n.day, sat = (S.satUntil[n.team] or 0) > S.t or nil,
+      ab = ab, cg = cg, xp = xp, mines = mines }
   end
 
   ---------------------------------------------------------------- 收命令
@@ -252,7 +286,8 @@ function Net.init(S)
     for i, id in ipairs(ids) do
       if i > 200 then break end
       local u = S.units[tonumber(id) or -1]
-      if u and u.owner == p.nid then out[#out + 1] = u end
+      -- 坐在车里的、支援技能叫来的（轰炸机、机降的直升机）不听命令
+      if u and u.owner == p.nid and not u.inside and not u.temp then out[#out + 1] = u end
     end
     return out
   end
@@ -348,6 +383,59 @@ function Net.init(S)
   CMD.support = function(p, which, x, z)
     x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
     if type(which) == "string" and x then S.useSupport(p.nid, which, x, z) end
+  end
+  -- 第六十七包：技能（Q）——自己放的直接放；点地面的给 x, z；点建筑的给 tid（负数 = 建筑）
+  CMD.ability = function(p, ids, x, z, tid)
+    x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
+    local t = entity(tid)
+    for _, u in ipairs(myUnits(p, ids)) do
+      S.useAbility(u, x, z, t)
+    end
+  end
+  -- 上车 / 进驻：tid = 自己的运兵车、运输直升机（正）或碉堡（负）
+  CMD.board = function(p, ids, tid)
+    local t = entity(tid)
+    if not t or t.dead or t.owner ~= p.nid or not t.cargo then return end
+    local room = (t.def.cargo or 0) - #t.cargo
+    local any = false
+    for _, u in ipairs(myUnits(p, ids)) do
+      if room <= 0 then break end
+      if u.def.armor == "inf" and u ~= t then
+        S.setOrder(u, { k = "board", t = t })
+        room -= 1
+        any = true
+      end
+    end
+    -- 直升机：落下来等人上
+    if any and not t.def.w and t.def.air and (t.alt or 0) >= 1 then
+      local lx, lz = S.landSpot(t)
+      S.setOrder(t, { k = "land", x = lx, z = lz })
+    end
+  end
+  -- 卸载（E）：车、碉堡马上下；直升机先落地再下
+  CMD.unload = function(p, ids)
+    for _, u in ipairs(myUnits(p, ids)) do
+      if u.cargo and #u.cargo > 0 then
+        if u.def.air and (u.alt or 0) >= 1 then
+          local lx, lz = S.landSpot(u)
+          S.setOrder(u, { k = "land", x = lx, z = lz, unload = true })
+        else
+          S.unloadAll(u)
+        end
+      end
+    end
+  end
+  CMD.unloadB = function(p, bid)
+    local b = myBld(p, bid)
+    if b and b.cargo then S.unloadAll(b) end
+  end
+  -- 对地面开炮（T）：迫击炮、自行火炮、火箭炮打那一点，直到停
+  CMD.fireAt = function(p, ids, x, z)
+    x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
+    if not x then return end
+    for _, u in ipairs(myUnits(p, ids)) do
+      if S.arcRange(u) > 0 then S.setOrder(u, { k = "fireAt", x = x, z = z }) end
+    end
   end
   CMD.surrender = function(p)
     local n = S.nations[p.nid]

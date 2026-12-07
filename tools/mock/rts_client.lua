@@ -153,6 +153,28 @@ do
   end)
   check(#bad == 0, "三代装备的模型都拼得起来（" .. nModels .. " 个，" .. total .. " 块" .. ((#bad > 0) and ("；不行的：" .. table.concat(bad, " ")) or "") .. "）")
 end
+-- 第六十七包：所有兵种（新的步兵、侦察车、导弹车、火炮、近防炮、侦察 / 运输直升机、无人机、攻击机、轰炸机）两个阵营各两型都拼得起来
+do
+  local bad, nModels, total = {}, 0, 0
+  R.as("client", function()
+    for _, camp in ipairs({ "west", "east" }) do
+      for key in pairs(S.D.U) do
+        for uid = 0, 1 do
+          local okP, m = pcall(function() return C.unitPreview(key, camp, uid) end)
+          local n = 0
+          if okP and m then
+            for _, d in ipairs(m:GetDescendants()) do if d:IsA("BasePart") then n = n + 1 end end
+            m:Destroy()
+          end
+          nModels = nModels + 1
+          total = total + n
+          if not okP or n < 6 then bad[#bad + 1] = camp .. "/" .. key .. "/" .. uid .. "(" .. tostring(okP and n or m) .. ")" end
+        end
+      end
+    end
+  end)
+  check(#bad == 0, "所有兵种的模型都拼得起来（" .. nModels .. " 个，" .. total .. " 块" .. ((#bad > 0) and ("；不行的：" .. table.concat(bad, " ")) or "") .. "）")
+end
 -- 出征
 T.press(T.findButton("^出征$"))
 R.run(0.3)
