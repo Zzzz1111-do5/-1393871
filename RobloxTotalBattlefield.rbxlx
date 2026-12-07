@@ -4812,7 +4812,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-07 16:56 172fbfa"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-07 18:14 759b1d6"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -42448,6 +42448,16 @@ D.W = {
   jaam    = { wh = "aa", dmg = 150, range = 72, rof = 0.7, ammo = 2, proj = "aam", spd = 160, acc = 1, air = "both", boomC = "msl", boomR = 6 },
   tatgm   = { wh = "atgm", dmg = 84, range = 50, rof = 2.6, proj = "atgm", spd = 95, acc = 1, ground = true, boomC = "msl", boomR = 8 },
   sams    = { wh = "aa", dmg = 115, range = 84, rof = 2.4, salvo = 2, sgap = 0.35, proj = "sam", spd = 150, acc = 1, air = "both", boomC = "msl", boomR = 8 },
+  -- 防御建筑（12-07 晚扩充）：加农炮塔、防空炮塔、火炮阵地
+  tgun    = { wh = "ap", dmg = 96, range = 54, rof = 2.6, proj = "shell", spd = 300, acc = 0.88, ground = true, boomC = "shell", boomR = 9.6 },
+  tflak   = { wh = "flak", dmg = 15, range = 62, rof = 0.17, proj = "flak", spd = 330, acc = 0.82, air = "both", boomC = "gun", boomR = 4 },
+  how     = { wh = "he", dmg = 78, range = 210, minR = 50, rof = 6.5, proj = "shell", spd = 120, arc = true, acc = 1, scatter = 10, splash = 13,
+              ground = true, boomC = "shell", boomR = 14 },
+  -- 支援技能「战术导弹」（导弹发射井）：一发、炸一大片
+  tbm     = { wh = "he", dmg = 900, range = 99999, rof = 0, salvo = 1, proj = "rocket", spd = 200, arc = true, acc = 1, scatter = 0, splash = 36,
+              ground = true, boomC = "bomb", boomR = 60, big = true },
+  -- 核电站被炸：殉爆
+  meltdown = { wh = "he", dmg = 420, range = 0, rof = 0, proj = "shell", spd = 1, acc = 1, splash = 30, ground = true, boomC = "bomb", boomR = 50 },
   -- 支援技能「火箭炮齐射」：指挥中心呼叫，从地图边上打过来
   barrage = { wh = "cluster", dmg = 34, range = 99999, rof = 0, salvo = 16, sgap = 0.12, proj = "rocket", spd = 110, arc = true, acc = 1,
               scatter = 34, splash = 10, cluster = 8, ground = true, boomC = "rkt", boomR = 9 },
@@ -42503,36 +42513,79 @@ D.U_ORDER = {
 
 ---------------------------------------------------------------- 建筑
 
+-- 用户 12-07 晚「建筑画质和种类过于少 体系不够丰富」：扩成一整套建国的科技树——
+--   经济（能源、资源、税收）· 城市（住房、医院、大学）· 军事（生产、维修、情报、科研、战略）· 防御（墙、炮塔、阵地），每一座都有实际作用。
 -- w × d：占几格（宽 × 深，正面朝 +Z）；power：正的发电、负的耗电；pop：加多少人口上限
--- cat：bld 建筑 / def 防御；makes：造哪一类单位（inf / veh / air）
+-- cat：进哪条生产队列（bld 建筑 / def 防御；同一条队列一次造一座）；tab：建造面板的哪一页
+-- makes：造哪一类单位（inf / veh / air）；req：要先有哪些建筑；fn：这座建筑的作用（Econ.lua 按它算）
 D.B = {
-  hq = { name = "指挥中心", cat = "bld", hp = 3000, cost = 3000, time = 0, power = D.HQ_POWER, pop = D.HQ_POP, w = 4, d = 4, sight = 80, noBuild = true,
+  -- 指挥
+  hq = { name = "指挥中心", cat = "bld", tab = "mil", hp = 3000, cost = 3000, time = 0, power = D.HQ_POWER, pop = D.HQ_POP, w = 4, d = 4, sight = 80, noBuild = true,
     tip = "建造一切 · 火箭炮齐射" },
-  power = { name = "发电厂", cat = "bld", hp = 800, cost = 300, time = 8, power = 100, w = 2, d = 2, sight = 36, tip = "电力 +100" },
-  refinery = { name = "精炼厂", cat = "bld", hp = 1300, cost = 1500, time = 16, power = -25, w = 3, d = 3, sight = 40, req = { "power" },
+  -- 经济：能源
+  power = { name = "发电厂", cat = "bld", tab = "eco", hp = 800, cost = 300, time = 8, power = 100, w = 2, d = 2, sight = 36, tip = "电力 +100" },
+  solar = { name = "光伏电站", cat = "bld", tab = "eco", hp = 500, cost = 250, time = 7, power = 70, w = 2, d = 2, sight = 30, req = { "power" }, fn = "solar",
+    tip = "白天电力 +70 · 夜里不发电" },
+  nuclear = { name = "核电站", cat = "bld", tab = "eco", hp = 1600, cost = 2500, time = 26, power = 350, w = 3, d = 3, sight = 40, req = { "tech" }, fn = "nuclear",
+    tip = "电力 +350 · 被炸会殉爆" },
+  -- 经济：资源、税收
+  refinery = { name = "精炼厂", cat = "bld", tab = "eco", hp = 1300, cost = 1500, time = 16, power = -25, w = 3, d = 3, sight = 40, req = { "power" },
     freeUnit = "harvester", tip = "送一辆采矿车" },
-  barracks = { name = "兵营", cat = "bld", hp = 900, cost = 400, time = 10, power = -10, w = 3, d = 2, sight = 40, req = { "power" }, makes = "inf" },
-  housing = { name = "住宅区", cat = "bld", hp = 500, cost = 300, time = 8, power = -5, pop = D.HOUSE_POP, w = 2, d = 2, sight = 32, req = { "power" },
+  oilplant = { name = "炼油厂", cat = "bld", tab = "eco", hp = 1100, cost = 1200, time = 16, power = -30, w = 3, d = 2, sight = 36, req = { "refinery" }, fn = "oil",
+    tip = "油井收入 +50%（最多两座）" },
+  market = { name = "商业区", cat = "bld", tab = "eco", hp = 900, cost = 1000, time = 14, power = -20, w = 3, d = 2, sight = 32, req = { "housing" }, fn = "tax",
+    tip = "按人口收税（最多三座）", city = true },
+  bank = { name = "银行", cat = "bld", tab = "eco", hp = 1000, cost = 2000, time = 20, power = -15, w = 2, d = 2, sight = 30, req = { "market" }, fn = "bank",
+    tip = "存款生息：每分钟 +2%", city = true },
+  -- 城市
+  house = { name = "平房区", cat = "bld", tab = "city", hp = 350, cost = 150, time = 5, power = -2, pop = 8, w = 2, d = 2, sight = 28, req = { "power" },
+    tip = "人口 +8", city = true },
+  housing = { name = "公寓楼", cat = "bld", tab = "city", hp = 500, cost = 300, time = 8, power = -5, pop = D.HOUSE_POP, w = 2, d = 2, sight = 32, req = { "power" },
     tip = "人口 +" .. D.HOUSE_POP, city = true },
-  factory = { name = "车辆厂", cat = "bld", hp = 1800, cost = 1500, time = 18, power = -30, w = 4, d = 3, sight = 44, req = { "refinery" }, makes = "veh" },
-  radar = { name = "雷达站", cat = "bld", hp = 1000, cost = 1000, time = 14, power = -40, w = 2, d = 2, sight = 90, req = { "factory" }, tip = "小地图 · 火箭炮" },
-  helipad = { name = "直升机坪", cat = "bld", hp = 700, cost = 700, time = 10, power = -15, w = 2, d = 2, sight = 36, req = { "radar" }, makes = "air" },
-  tech = { name = "科研中心", cat = "bld", hp = 1500, cost = 2000, time = 22, power = -60, w = 3, d = 3, sight = 40, req = { "radar" }, tip = "战机 · 建设车" },
-  airfield = { name = "机场", cat = "bld", hp = 1500, cost = 1500, time = 18, power = -35, w = 6, d = 3, sight = 44, req = { "tech" }, makes = "air", pads = 4 },
-  mg = { name = "机枪堡", cat = "def", hp = 700, cost = 400, time = 8, power = 0, w = 1, d = 1, sight = 44, req = { "barracks" }, weapons = { "hmg" }, turret = true, tturn = 180,
+  tower = { name = "高层住宅", cat = "bld", tab = "city", hp = 900, cost = 900, time = 16, power = -15, pop = 35, w = 2, d = 2, sight = 40, req = { "market" },
+    tip = "人口 +35", city = true },
+  hospital = { name = "医院", cat = "bld", tab = "city", hp = 900, cost = 800, time = 14, power = -15, pop = 5, w = 3, d = 2, sight = 36, req = { "housing" }, fn = "heal",
+    tip = "附近的步兵回血 · 人口 +5", city = true },
+  university = { name = "大学", cat = "bld", tab = "city", hp = 1000, cost = 1200, time = 18, power = -20, pop = 5, w = 3, d = 3, sight = 36, req = { "lab" }, fn = "edu",
+    tip = "研究快 30%（最多两座）", city = true },
+  -- 军事：生产
+  barracks = { name = "兵营", cat = "bld", tab = "mil", hp = 900, cost = 400, time = 10, power = -10, w = 3, d = 2, sight = 40, req = { "power" }, makes = "inf" },
+  factory = { name = "车辆厂", cat = "bld", tab = "mil", hp = 1800, cost = 1500, time = 18, power = -30, w = 4, d = 3, sight = 44, req = { "refinery" }, makes = "veh" },
+  depot = { name = "维修厂", cat = "bld", tab = "mil", hp = 1200, cost = 800, time = 12, power = -20, w = 3, d = 3, sight = 36, req = { "factory" }, fn = "repair",
+    tip = "附近的车辆、直升机回血" },
+  helipad = { name = "直升机坪", cat = "bld", tab = "mil", hp = 700, cost = 700, time = 10, power = -15, w = 2, d = 2, sight = 36, req = { "radar" }, makes = "air" },
+  airfield = { name = "机场", cat = "bld", tab = "mil", hp = 1500, cost = 1500, time = 18, power = -35, w = 6, d = 3, sight = 44, req = { "tech" }, makes = "air", pads = 4 },
+  -- 军事：情报、科研、战略
+  radar = { name = "雷达站", cat = "bld", tab = "mil", hp = 1000, cost = 1000, time = 14, power = -40, w = 2, d = 2, sight = 90, req = { "factory" }, tip = "火箭炮 · 直升机坪" },
+  lab = { name = "研究所", cat = "bld", tab = "mil", hp = 1100, cost = 1200, time = 16, power = -30, w = 3, d = 2, sight = 36, req = { "radar" }, tip = "研究升级" },
+  tech = { name = "科研中心", cat = "bld", tab = "mil", hp = 1500, cost = 2000, time = 22, power = -60, w = 3, d = 3, sight = 40, req = { "lab" }, tip = "战机 · 核电站 · 战略武器" },
+  uplink = { name = "卫星中心", cat = "bld", tab = "mil", hp = 1200, cost = 1500, time = 20, power = -50, w = 2, d = 2, sight = 60, req = { "tech" }, tip = "侦察卫星：全图看得见" },
+  silo = { name = "导弹发射井", cat = "bld", tab = "mil", hp = 2000, cost = 4000, time = 40, power = -80, w = 3, d = 3, sight = 36, req = { "tech" }, tip = "战术导弹" },
+  -- 防御
+  wall = { name = "防爆墙", cat = "def", tab = "def", hp = 500, cost = 50, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "barracks" }, wall = true },
+  cwall = { name = "混凝土墙", cat = "def", tab = "def", hp = 1500, cost = 100, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "factory" }, wall = true },
+  mg = { name = "机枪堡", cat = "def", tab = "def", hp = 700, cost = 400, time = 8, power = 0, w = 1, d = 1, sight = 44, req = { "barracks" }, weapons = { "hmg" }, turret = true, tturn = 180,
     good = { "步兵", "直升机" } },
-  atgm = { name = "导弹塔", cat = "def", hp = 850, cost = 700, time = 12, power = -20, w = 1, d = 1, sight = 56, req = { "barracks" }, weapons = { "tatgm" }, turret = true, tturn = 120,
+  gunt = { name = "加农炮塔", cat = "def", tab = "def", hp = 1200, cost = 900, time = 14, power = -25, w = 2, d = 2, sight = 60, req = { "factory" }, weapons = { "tgun" }, turret = true, tturn = 70,
+    needPower = true, good = { "装甲", "建筑" } },
+  atgm = { name = "导弹塔", cat = "def", tab = "def", hp = 850, cost = 700, time = 12, power = -20, w = 1, d = 1, sight = 56, req = { "barracks" }, weapons = { "tatgm" }, turret = true, tturn = 120,
     needPower = true, good = { "装甲" } },
-  sam = { name = "防空阵地", cat = "def", hp = 700, cost = 900, time = 12, power = -25, w = 2, d = 2, sight = 90, req = { "radar" }, weapons = { "sams" }, turret = true, tturn = 140,
+  flakt = { name = "防空炮塔", cat = "def", tab = "def", hp = 800, cost = 600, time = 10, power = -15, w = 1, d = 1, sight = 64, req = { "barracks" }, weapons = { "tflak" }, turret = true, tturn = 200,
     needPower = true, good = { "直升机", "战机" } },
-  wall = { name = "围墙", cat = "def", hp = 500, cost = 50, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "barracks" }, wall = true },
+  sam = { name = "防空导弹阵地", cat = "def", tab = "def", hp = 700, cost = 900, time = 12, power = -25, w = 2, d = 2, sight = 90, req = { "radar" }, weapons = { "sams" }, turret = true, tturn = 140,
+    needPower = true, good = { "直升机", "战机" } },
+  howitzer = { name = "火炮阵地", cat = "def", tab = "def", hp = 1100, cost = 1500, time = 18, power = -35, w = 2, d = 2, sight = 50, req = { "radar" }, weapons = { "how" }, turret = true, tturn = 40,
+    needPower = true, good = { "步兵", "建筑" } },
   -- 中立：油井（工程兵占了每秒进账）、城镇的楼（挡路）
   oil = { name = "油井", cat = "neutral", hp = 900, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 24, oil = true, noBuild = true, tip = "工程兵占领 · 每秒进账" },
   civ = { name = "民房", cat = "neutral", hp = 1200, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 0, noBuild = true, civ = true },
 }
+-- 建造面板每一页的顺序
 D.B_ORDER = {
-  bld = { "power", "refinery", "barracks", "housing", "factory", "radar", "helipad", "tech", "airfield" },
-  def = { "wall", "mg", "atgm", "sam" },
+  eco = { "power", "solar", "refinery", "oilplant", "market", "bank", "nuclear" },
+  city = { "house", "housing", "tower", "hospital", "university" },
+  mil = { "barracks", "factory", "depot", "radar", "helipad", "lab", "tech", "airfield", "uplink", "silo" },
+  def = { "wall", "cwall", "mg", "atgm", "flakt", "gunt", "sam", "howitzer" },
 }
 D.OIL_INCOME = 6            -- 每座油井每秒
 D.HARV_CAP = 600            -- 采矿车一车
@@ -42543,11 +42596,42 @@ D.ORE_REGROW = 0.6          -- 每格每秒长回来多少（到满为止）
 D.REPAIR_RATE = 0.025       -- 修建筑：每秒回满血的几分之几
 D.REPAIR_COST = 0.3         -- 修一点血花原价的几成（按比例）
 D.SELL_BACK = 0.5
-D.SUPPORT = { barrage = { name = "火箭炮齐射", from = "hq", first = 150, cd = 180, weapon = "barrage" } }
+D.TAX = 0.05                -- 商业区：每个人口每秒收多少（× 商业区座数，最多三座）
+D.BANK_RATE = 0.02 / 60     -- 银行：每秒存款的几分之几（每分钟 2%），一秒最多 25
+D.HEAL_INF, D.HEAL_R = 3, 110   -- 医院：附近（格）的步兵每秒回多少血
+D.FIX_VEH, D.FIX_R = 0.03, 30   -- 维修厂：附近的车、直升机每秒回满血的几分之几（花原价的两成五按比例）
+D.DAY = { 6, 18.5 }         -- 白天（光伏发电、视野）几点到几点；一局每分钟走 0.6 个钟头（Client/Rts/Look.lua 同）
+D.CLOCK_RATE = 0.6 / 60
+D.NIGHT_SIGHT = 0.75        -- 夜里视野 × 0.75（研究「夜视装备」以后不减）
+-- 支援技能：哪座建筑给、第一次多久以后能用、冷却
+D.SUPPORT = {
+  barrage = { name = "火箭炮齐射", from = "hq", first = 150, cd = 180, weapon = "barrage", tip = "子母弹覆盖一片" },
+  satellite = { name = "侦察卫星", from = "uplink", first = 60, cd = 240, dur = 18, tip = "全图看得见 18 秒" },
+  missile = { name = "战术导弹", from = "silo", first = 240, cd = 360, weapon = "tbm", tip = "一发炸平一片" },
+}
+D.SUPPORT_ORDER = { "barrage", "satellite", "missile" }
 
--- 类别 → 页签
+---------------------------------------------------------------- 研究（研究所里一项一项研究，研究完对全国生效）
+
+-- icon：建造卡上的 3D 小图用哪个单位 / 建筑；eff：作用（Sim / Combat / Econ / Unit 按它算）
+D.R = {
+  armor = { name = "复合装甲", cost = 1500, time = 40, req = { "lab" }, icon = "mbt", tip = "车辆血 +25%" },
+  sabot = { name = "贫铀穿甲弹", cost = 1200, time = 35, req = { "lab" }, icon = "mbt", tip = "坦克炮、加农炮伤害 +20%" },
+  tandem = { name = "串联破甲", cost = 1200, time = 35, req = { "lab" }, icon = "at", tip = "反坦克导弹、火箭筒伤害 +20%" },
+  plates = { name = "防弹插板", cost = 800, time = 25, req = { "lab" }, icon = "rifle", tip = "步兵血 +25%" },
+  aesa = { name = "相控阵雷达", cost = 1400, time = 40, req = { "lab", "radar" }, icon = "spaa", tip = "防空射程 +20%" },
+  mining = { name = "高效采掘", cost = 1000, time = 30, req = { "lab" }, icon = "harvester", tip = "采矿 +25%" },
+  nvg = { name = "夜视装备", cost = 900, time = 30, req = { "lab" }, icon = "rifle", tip = "夜里视野不缩小" },
+  turbine = { name = "燃气轮机", cost = 1000, time = 30, req = { "lab", "factory" }, icon = "ifv", tip = "车辆快 15%" },
+  dpicm = { name = "增程子母弹", cost = 1600, time = 45, req = { "lab", "tech" }, icon = "mlrs", tip = "火箭炮、火炮伤害 +20%、射程 +15%" },
+  datalink = { name = "数据链", cost = 1800, time = 45, req = { "lab", "tech" }, icon = "heli", tip = "直升机、战机伤害 +20%" },
+}
+D.R_ORDER = { "plates", "armor", "sabot", "tandem", "turbine", "mining", "nvg", "aesa", "dpicm", "datalink" }
+
+-- 建造面板的页签
 D.TABS = {
-  { id = "bld", name = "建筑" }, { id = "def", name = "防御" }, { id = "inf", name = "步兵" }, { id = "veh", name = "车辆" }, { id = "air", name = "空中" },
+  { id = "eco", name = "经济" }, { id = "city", name = "城市" }, { id = "mil", name = "军事" }, { id = "def", name = "防御" }, { id = "res", name = "研究" },
+  { id = "inf", name = "步兵" }, { id = "veh", name = "车辆" }, { id = "air", name = "空中" },
 }
 
 -- 打包用的编号（快照里一个字节）
@@ -42561,6 +42645,7 @@ do
   for k in pairs(D.B) do ks[#ks + 1] = k end
   table.sort(ks)
   for i, k in ipairs(ks) do D.B_LIST[i] = k D.B_IDX[k] = i D.B[k].key = k end
+  for k, r in pairs(D.R) do r.key = k end
 end
 -- 每个单位的最大射程、最大打空射程（选目标、电脑编队用）
 for _, u in pairs(D.U) do
@@ -42582,7 +42667,7 @@ for _, b in pairs(D.B) do
   b.rangeG, b.rangeA = rg, ra
 end
 
--- 造这个要哪些建筑（单位：from + req；建筑：req）
+-- 造这个要哪些建筑（单位：from + req；建筑、研究：req）
 function D.needs(key)
   local u = D.U[key]
   if u then
@@ -42590,7 +42675,7 @@ function D.needs(key)
     for _, r in ipairs(u.req or {}) do out[#out + 1] = r end
     return out
   end
-  local b = D.B[key]
+  local b = D.B[key] or D.R[key]
   return (b and b.req) or {}
 end
 function D.catOf(key)
@@ -42598,9 +42683,19 @@ function D.catOf(key)
   if u then
     if u.from == "barracks" then return "inf" elseif u.from == "factory" then return "veh" else return "air" end
   end
+  if D.R[key] then return "res" end
   local b = D.B[key]
   return b and b.cat
 end
+-- 建造面板哪一页
+function D.tabOf(key)
+  local c = D.catOf(key)
+  if c == "inf" or c == "veh" or c == "air" or c == "res" then return c end
+  local b = D.B[key]
+  return b and b.tab
+end
+-- 白天吗（钟点）
+function D.isDay(h) return h >= D.DAY[1] and h < D.DAY[2] end
 
 ---------------------------------------------------------------- 阵营
 
@@ -43074,7 +43169,8 @@ function M.new(seed)
     -- 街区：z 方向三段（主路 z = 0 两边、北边、南边），x 方向两段（十字街 x = −100 两边）
     local blocksZ = { { -100, -60 }, { -48, -12 }, { 12, 48 }, { 60, 100 } }
     local blocksX = { { -158, -112 }, { -88, -46 } }
-    local kinds = { "apart", "house", "shop", "office", "house", "apart", "tower", "shop" }
+    -- 12-07 晚：城里多几种楼（学校、仓库、加油站、教堂、市政厅）
+    local kinds = { "apart", "house", "shop", "office", "house", "apart", "tower", "shop", "school", "warehouse", "house", "gas", "apart", "church", "shop", "hall" }
     for _, bx in ipairs(blocksX) do
       for bj, bz in ipairs(blocksZ) do
         local i0, j0 = D.toCell(bx[1] + 1, bz[1] + 1)
@@ -68686,10 +68782,20 @@ function AI.init(S)
   local floor, max, min, sqrt, abs = math.floor, math.max, math.min, math.sqrt, math.abs
   local rng = Random.new(777)
 
+  -- 12-07 晚建筑扩充后：电脑也造光伏、商业区、医院、维修厂、研究所、核电站、炮塔、卫星中心、导弹发射井
   local ORDERS = {
-    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "housing", "radar", "power", "housing", "refinery", "helipad", "housing", "power" },
-    tech = { "power", "refinery", "barracks", "power", "factory", "housing", "refinery", "radar", "housing", "atgm", "power", "sam", "helipad", "housing", "tech", "power", "housing", "airfield", "atgm", "housing", "power", "housing" },
-    raid = { "power", "barracks", "refinery", "factory", "power", "housing", "radar", "helipad", "power", "housing", "sam", "helipad", "refinery", "housing", "tech", "power", "housing" },
+    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "house", "flakt", "housing", "radar", "market", "power", "depot",
+      "refinery", "helipad", "lab", "housing", "solar", "hospital", "gunt", "power" },
+    tech = { "power", "refinery", "barracks", "power", "factory", "housing", "refinery", "radar", "lab", "housing", "solar", "atgm", "market", "sam",
+      "depot", "helipad", "tech", "nuclear", "university", "tower", "gunt", "airfield", "howitzer", "uplink", "hospital", "silo", "flakt", "tower" },
+    raid = { "power", "barracks", "refinery", "factory", "power", "housing", "radar", "helipad", "house", "lab", "power", "market", "flakt", "helipad",
+      "depot", "refinery", "housing", "tech", "uplink", "solar", "tower", "power" },
+  }
+  -- 研究的先后
+  local RES = {
+    rush = { "plates", "turbine", "sabot", "armor", "tandem", "nvg", "mining" },
+    tech = { "mining", "armor", "sabot", "aesa", "dpicm", "datalink", "tandem", "nvg", "turbine", "plates" },
+    raid = { "turbine", "datalink", "nvg", "tandem", "plates", "armor", "mining" },
   }
   -- 出兵的权重（再按对面的兵调）
   local MIX = {
@@ -68741,7 +68847,7 @@ function AI.init(S)
     end
     return c
   end
-  local function value(u) return u.def.cost * (u.hp / u.def.hp) end
+  local function value(u) return u.def.cost * (u.hp / (u.mhp or u.def.hp)) end
 
   ---------------------------------------------------------------- 摆建筑：从一个锚点往外绕圈找能摆的地方（四周留一格路）
 
@@ -68816,8 +68922,11 @@ function AI.init(S)
   local function wantBuilding(n, st)
     -- 先满足底线：没电造电厂、人口快满造住宅、采矿车多于精炼厂能接的再造精炼厂
     local low = n.powUse + 15 > n.powProd
-    if low and queued(n, "power") == 0 then return "power" end
-    if n.popCap < D.POP_MAX and n.popUse + 6 >= n.popCap and queued(n, "housing") == 0 and count(n.id, "barracks") > 0 then return "housing" end
+    if low and queued(n, "power") == 0 and queued(n, "nuclear") == 0 then return S.unlocked(n.id, "nuclear") and n.credits > 3500 and "nuclear" or "power" end
+    if n.popCap < D.POP_MAX and n.popUse + 6 >= n.popCap and count(n.id, "barracks") > 0 then
+      local hk = (S.unlocked(n.id, "tower") and n.credits > 1200) and "tower" or "housing"
+      if queued(n, hk) == 0 and queued(n, "housing") == 0 and queued(n, "tower") == 0 then return hk end
+    end
     -- 开局的顺序
     local order = ORDERS[st.persona]
     while st.step < #order do
@@ -68846,8 +68955,8 @@ function AI.init(S)
       local q = n.queues.bld
       local head = q[1]
       local urgent = nil
-      if n.powUse > n.powProd and queued(n, "power") == 0 then urgent = "power"
-      elseif n.popCap < D.POP_MAX and n.popUse + 4 >= n.popCap and queued(n, "housing") == 0 and count(n.id, "barracks") > 0 then urgent = "housing" end
+      if n.powUse > n.powProd and queued(n, "power") == 0 and queued(n, "nuclear") == 0 then urgent = "power"
+      elseif n.popCap < D.POP_MAX and n.popUse + 4 >= n.popCap and queued(n, "housing") == 0 and queued(n, "tower") == 0 and count(n.id, "barracks") > 0 then urgent = "housing" end
       if urgent and head and not head.ready and head.prog < 0.3 and head.key ~= urgent then
         S.dequeue(n.id, head.key)
       end
@@ -69220,10 +69329,23 @@ function AI.init(S)
     end
   end
 
+  -- 研究：研究所在、钱够，按性格的先后一项项研究
+  local function researchStep(n, st)
+    if (n.cnt and n.cnt.lab or 0) == 0 or #n.queues.res > 0 or n.credits < 1600 then return end
+    for _, key in ipairs(RES[st.persona] or RES.tech) do
+      if not n.upg[key] and S.unlocked(n.id, key) then
+        S.enqueue(n.id, key, 1)
+        return
+      end
+    end
+  end
+
   ---------------------------------------------------------------- 支援技能：砸在敌人扎堆的地方
 
   local function supportStep(n, st)
-    if not S.supportReady(n, "barrage") then return end
+    if S.supportReady(n, "satellite") then S.useSupport(n.id, "satellite", n.sx, n.sz) end
+    local which = S.supportReady(n, "missile") and "missile" or (S.supportReady(n, "barrage") and "barrage" or nil)
+    if not which then return end
     local best, bs = nil, 0
     local team = n.team
     for _, u in ipairs(S.ulist) do
@@ -69243,7 +69365,7 @@ function AI.init(S)
         if sc > bs then bs, best = sc, { b.x, b.z } end
       end
     end
-    if best and bs >= 5 then S.useSupport(n.id, "barrage", best[1], best[2]) end
+    if best and bs >= ((which == "missile") and 8 or 5) then S.useSupport(n.id, which, best[1], best[2]) end
   end
 
   ---------------------------------------------------------------- 每一步
@@ -69261,6 +69383,7 @@ function AI.init(S)
           buildStep(n, st)
           trainStep(n, st, units)
           armyStep(n, st, units)
+          researchStep(n, st)
           supportStep(n, st)
           -- 修被打坏的建筑（钱多的时候）
           if n.credits > 800 then
@@ -69331,8 +69454,25 @@ function Combat.init(S)
     return (o.gy or S.map.surfaceY(o.x, o.z)) + (o.alt or 0) + 1.2
   end
 
+  -- 研究过的升级：伤害倍数（开火那一下按开火的国家算好记在弹上）
+  function S.dmgMul(nid, w, src)
+    local n = S.nations[nid]
+    if not n then return 1 end
+    local u = n.upg
+    local m = 1
+    if u.sabot and (w.key == "gun125" or w.key == "tgun") then m *= 1.2 end
+    if u.tandem and w.wh == "atgm" then m *= 1.2 end
+    if u.dpicm and (w.key == "mlrs" or w.key == "how" or w.key == "barrage") then m *= 1.2 end
+    if u.datalink and src and src.def and src.def.air then m *= 1.2 end
+    return m
+  end
   local function rangeOf(src, w, t)
     local r = w.range
+    local n = S.nations[src.owner]
+    if n then
+      if n.upg.aesa and w.air then r *= 1.2 end
+      if n.upg.dpicm and (w.key == "mlrs" or w.key == "how") then r *= 1.15 end
+    end
     -- 站在高处打低处：射程 +20%
     if not (src.def.air) and S.map.isHigh(src.x, src.z) and not (t.def.air) and not S.map.isHigh(t.x, t.z) then
       r *= (1 + D.HIGH_BONUS)
@@ -69431,7 +69571,7 @@ function Combat.init(S)
     end
     seedN = (seedN % 9000) + 1
     local s = { w = w, wk = w.key, by = src.owner, src = src, t = t, at = S.t + flight, x = tx, z = tz, y = ty, hit = hit, seed = seedN,
-      homing = (w.proj == "atgm" or w.proj == "sam" or w.proj == "agm" or w.proj == "aam") }
+      homing = (w.proj == "atgm" or w.proj == "sam" or w.proj == "agm" or w.proj == "aam"), mul = S.dmgMul(src.owner, w, src) }
     shots[#shots + 1] = s
     S.ev({ k = "f", w = D.W_IDX[w.key], s = isB and -src.id or src.id, t = t and (t.def.w and -t.id or t.id) or 0,
       x = tx, y = ty, z = tz, f = flight, h = hit, sd = seedN, n = src.owner, sx = sx, sz = sz })
@@ -69446,7 +69586,8 @@ function Combat.init(S)
     local d = sqrt((tx - sx) ^ 2 + (tz - sz) ^ 2 + (ty - sy) ^ 2)
     local flight = d / w.spd * 1.25
     seedN = (seedN % 9000) + 1
-    local s = { w = w, wk = w.key, by = nid, src = nil, at = S.t + (delay or 0) + flight, x = tx, z = tz, y = ty, hit = false, seed = seedN, fireAt = S.t + (delay or 0) }
+    local s = { w = w, wk = w.key, by = nid, src = nil, at = S.t + (delay or 0) + flight, x = tx, z = tz, y = ty, hit = false, seed = seedN, fireAt = S.t + (delay or 0),
+      mul = S.dmgMul(nid, w, nil) }
     shots[#shots + 1] = s
     S.ev({ k = "f", w = D.W_IDX[w.key], s = 0, t = 0, x = tx, y = ty, z = tz, f = flight, h = false, sd = seedN, n = nid, sx = sx, sz = sz, sy = sy, dl = delay or 0 })
     return s
@@ -69457,15 +69598,16 @@ function Combat.init(S)
     local t = s.t
     local x, z = s.x, s.z
     if s.homing and t and not t.dead then x, z = t.x, t.z end
+    local dmg = w.dmg * (s.mul or 1)
     if s.hit and t and not t.dead and canHit(w, t) then
-      hurt(t, w.dmg, w.wh, s.by)
-      if w.splash then splash(x, z, w.splash, w.dmg * 0.5, w.wh, s.by, t) end
+      hurt(t, dmg, w.wh, s.by)
+      if w.splash then splash(x, z, w.splash, dmg * 0.5, w.wh, s.by, t) end
     elseif w.cluster then
       for _, p in ipairs(S.bomblets(w, x, z, s.seed)) do
-        splash(p[1], p[2], w.splash * 0.55, w.dmg, w.wh, s.by, nil)
+        splash(p[1], p[2], w.splash * 0.55, dmg, w.wh, s.by, nil)
       end
     elseif w.splash then
-      splash(x, z, w.splash, w.dmg, w.wh, s.by, nil)
+      splash(x, z, w.splash, dmg, w.wh, s.by, nil)
     elseif s.homing and t and t.dead then
       -- 目标先没了：导弹砸在原地
     end
@@ -69489,7 +69631,7 @@ function Combat.init(S)
     end
     local n = S.nations[src.owner]
     if n and n.ai and D.LEVEL[n.ai.level or "normal"].micro then
-      sc *= 0.5 + 0.5 * (t.hp / t.def.hp)   -- 集火残血
+      sc *= 0.5 + 0.5 * (t.hp / (t.mhp or t.def.hp))   -- 集火残血
     end
     return sc
   end
@@ -69685,16 +69827,22 @@ function Econ.init(S)
 
   function S.recalc(n)
     local prod, use, cap = 0, 0, 0
+    local day = D.isDay(S.clockNow())
+    local cnt = {}
     for _, b in ipairs(S.blist) do
       if b.owner == n.id and not b.dead then
         local p = b.def.power or 0
         if b.rise <= 0 then
-          if p > 0 then prod += p end
+          -- 光伏只在白天发电
+          if p > 0 and (b.def.fn ~= "solar" or day) then prod += p end
           cap += b.def.pop or 0
+          cnt[b.key] = (cnt[b.key] or 0) + 1
         end
         if p < 0 then use -= p end
       end
     end
+    n.cnt = cnt
+    n.day = day
     n.powProd, n.powUse = prod, use
     n.popCap = min(D.POP_MAX, cap)
     local pu = 0
@@ -69705,6 +69853,35 @@ function Econ.init(S)
     n.popDirty, n.powDirty = false, false
   end
   function S.lowPower(n) return n.powUse > n.powProd end
+
+  ---------------------------------------------------------------- 研究（升级）
+
+  -- 血上限的倍数：复合装甲（车）、防弹插板（步兵）
+  function S.hpMul(n, def)
+    if not n then return 1 end
+    if def.armor == "inf" then return n.upg.plates and 1.25 or 1 end
+    if (def.armor == "light" or def.armor == "heavy") and n.upg.armor then return 1.25 end
+    return 1
+  end
+  local function applyUpgrade(n, key)
+    if n.upg[key] then return end
+    n.upg[key] = true
+    -- 已经在场上的也加
+    if key == "armor" or key == "plates" then
+      for _, u in pairs(S.units) do
+        if u.owner == n.id then
+          local want = u.def.hp * S.hpMul(n, u.def)
+          if want > u.mhp then
+            u.hp = u.hp * want / u.mhp
+            u.mhp = want
+          end
+        end
+      end
+    end
+    S.ev({ k = "researched", n = n.id, r = key })
+    S.alert(n.id, "researched")
+  end
+  S.applyUpgrade = applyUpgrade
 
   ---------------------------------------------------------------- 摆建筑
 
@@ -69818,13 +69995,19 @@ function Econ.init(S)
     if not cat or not n.queues[cat] then return false end
     local ok, need = S.unlocked(nid, key)
     if not ok then return false, need end
-    local def = D.U[key] or D.B[key]
+    local def = D.U[key] or D.B[key] or D.R[key]
     if def.wall then return false end
     local q = n.queues[cat]
+    if D.R[key] then
+      -- 研究：研究过的、排着的不再排
+      if n.upg[key] then return false end
+      for _, it in ipairs(q) do if it.key == key then return false end end
+      count = 1
+    end
     count = math.clamp(math.floor(count or 1), 1, MAXQ)
     local added = 0
     for _ = 1, count do
-      if #q >= ((cat == "bld" or cat == "def") and 3 or MAXQ) then break end
+      if #q >= ((cat == "bld" or cat == "def" or cat == "res") and 3 or MAXQ) then break end
       q[#q + 1] = { key = key, prog = 0, paid = 0, ready = false }
       added += 1
     end
@@ -69883,12 +70066,13 @@ function Econ.init(S)
     for cat, q in pairs(n.queues) do
       local it = q[1]
       if it then
-        local def = D.U[it.key] or D.B[it.key]
+        local def = D.U[it.key] or D.B[it.key] or D.R[it.key]
         -- 造它的建筑被拆了：暂停（不退钱，建回来接着造）
         local okU = S.unlocked(n.id, it.key)
         if not it.ready and okU then
           local speed = n.buildK * (low and 0.5 or 1)
           if D.U[it.key] then speed *= factoryBoost(n, def.from) end
+          if D.R[it.key] then speed *= 1 + 0.3 * min(2, (n.cnt and n.cnt.university) or 0) end   -- 大学：研究快
           local dp = dt / max(0.5, def.time) * speed
           if it.prog + dp > 1 then dp = 1 - it.prog end
           local cost = def.cost * dp
@@ -69910,6 +70094,11 @@ function Econ.init(S)
             it.ready = true
             if D.B[it.key] then S.alert(n.id, "bldReady") end
           end
+        end
+        -- 研究完了：全国生效
+        if it.ready and D.R[it.key] then
+          table.remove(q, 1)
+          applyUpgrade(n, it.key)
         end
         -- 单位造好了：从工厂出来（人口满了等着）
         if it.ready and D.U[it.key] then
@@ -69971,14 +70160,34 @@ function Econ.init(S)
     local sp = D.SUPPORT[which]
     if not sp then return false end
     if not S.has(n.id, sp.from) then return false end
-    return S.t >= (n.support[which] or 0)
+    local at = n.support[which]
+    return at ~= nil and S.t >= at
   end
   function S.useSupport(nid, which, x, z)
     local n = S.nations[nid]
     local sp = D.SUPPORT[which]
     if not n or not sp or n.defeated or not S.supportReady(n, which) then return false end
     n.support[which] = S.t + sp.cd
+    -- 侦察卫星：全图看得见一阵
+    if which == "satellite" then
+      S.satUntil[n.team] = S.t + sp.dur
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      return true
+    end
     local w = D.W[sp.weapon]
+    -- 战术导弹：从发射井竖着打上去、落在点的那里
+    if which == "missile" then
+      local sx, sz = n.sx, n.sz
+      for _, b in ipairs(S.blist) do
+        if b.owner == nid and b.key == "silo" and not b.dead then sx, sz = b.x, b.z break end
+      end
+      S.fireFrom(nid, w, sx, sz, x, z, 1.2)
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      for oid in pairs(S.nations) do
+        if S.enemy(nid, oid) then S.alert(oid, "nukeWarn", x, z) end
+      end
+      return true
+    end
     -- 从自己的指挥中心后面打出去
     local sx, sz = n.sx, n.sz
     for _, b in ipairs(S.blist) do
@@ -70004,7 +70213,23 @@ function Econ.init(S)
 
   ---------------------------------------------------------------- 每一步
 
-  local regrowAcc = 0
+  -- 核电站被炸：殉爆（炸一大片，自己的、别人的都炸）
+  S.onBuildingRemoved = function(b, killer)
+    if b.key == "nuclear" and killer then
+      local w = D.W.meltdown
+      S.ev({ k = "meltdown", x = b.x, z = b.z, y = b.y })
+      S.unitsNear(b.x, b.z, w.splash, function(u, d2)
+        if not u.dead then S.hurt(u, w.dmg * (1 - 0.7 * math.sqrt(d2) / w.splash), w.wh, killer) end
+        return false
+      end)
+      S.bldsNear(b.x, b.z, w.splash, function(o, d2)
+        if o ~= b and not o.dead and o.owner ~= 0 then S.hurt(o, w.dmg * (1 - 0.7 * math.sqrt(d2) / w.splash), w.wh, killer) end
+        return false
+      end)
+    end
+  end
+
+  local regrowAcc, slowAcc = 0, 0
   function S.econStep(dt)
     for _, n in pairs(S.nations) do
       if n.popDirty or n.powDirty then S.recalc(n) end
@@ -70045,7 +70270,7 @@ function Econ.init(S)
           end
         end
         if n and b.def.oil and b.owner ~= 0 then
-          local a = D.OIL_INCOME * dt * n.income
+          local a = D.OIL_INCOME * dt * n.income * (1 + 0.5 * min(2, (n.cnt and n.cnt.oilplant) or 0))
           n.credits += a
           n.stats.oil += a
         end
@@ -70054,6 +70279,53 @@ function Econ.init(S)
     for _, n in pairs(S.nations) do
       if not n.defeated then prodStep(n, dt) end
       if n.popDirty or n.powDirty then S.recalc(n) end
+    end
+    -- 半秒一次：支援技能开放、天亮天黑重算电、商业区收税、银行利息、医院 / 维修厂回血
+    slowAcc += dt
+    if slowAcc >= 0.5 then
+      local st = slowAcc
+      slowAcc = 0
+      local day = D.isDay(S.clockNow())
+      for _, n in pairs(S.nations) do
+        if not n.defeated then
+          local cnt = n.cnt or {}
+          for k, sp in pairs(D.SUPPORT) do
+            if n.support[k] == nil and (cnt[sp.from] or 0) > 0 then n.support[k] = S.t + sp.first end
+          end
+          if n.day ~= day then n.powDirty = true end
+          local tax = D.TAX * n.popUse * min(3, cnt.market or 0) * n.income * st
+          if tax > 0 then n.credits += tax n.stats.tax = (n.stats.tax or 0) + tax end
+          if (cnt.bank or 0) > 0 then
+            local it = min(25, n.credits * D.BANK_RATE) * st
+            n.credits += it
+            n.stats.tax = (n.stats.tax or 0) + it
+          end
+        end
+      end
+      for _, b in ipairs(S.blist) do
+        local fn = b.def.fn
+        if (fn == "heal" or fn == "repair") and not b.dead and b.rise <= 0 and b.owner ~= 0 then
+          local n = S.nations[b.owner]
+          local lowP = n and S.lowPower(n)
+          local R = (fn == "heal") and D.HEAL_R or D.FIX_R
+          S.unitsNear(b.x, b.z, R, function(u)
+            if u.owner == b.owner and not u.dead and u.hp < (u.mhp or u.def.hp) then
+              if fn == "heal" and u.def.armor == "inf" then
+                u.hp = min(u.mhp or u.def.hp, u.hp + D.HEAL_INF * st * (lowP and 0.5 or 1))
+              elseif fn == "repair" and u.def.armor ~= "inf" and (u.alt or 0) < 30 then
+                local mh = u.mhp or u.def.hp
+                local heal = mh * D.FIX_VEH * st * (lowP and 0.5 or 1)
+                local cost = u.def.cost * 0.25 * heal / mh
+                if n and n.credits >= cost then
+                  n.credits -= cost
+                  u.hp = min(mh, u.hp + heal)
+                end
+              end
+            end
+            return false
+          end)
+        end
+      end
     end
     -- 矿长回来（两秒一次）
     regrowAcc += dt
@@ -70179,7 +70451,7 @@ function Net.init(S)
         if u.harv and u.harv.load > 0 then fl += 4 end
         if u.digging then fl += 8 end
         if u.jet and u.jet.state == "landed" then fl += 16 end
-        local hp = math.clamp(math.ceil(u.hp / u.def.hp * 255), 1, 255)
+        local hp = math.clamp(math.ceil(u.hp / (u.mhp or u.def.hp) * 255), 1, 255)
         local yaw = floor(((u.yaw % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local ty = floor((((u.tyaw or u.yaw) % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local alt = math.clamp(floor((u.alt or 0) * 2 + 0.5), 0, 255)
@@ -70310,12 +70582,19 @@ function Net.init(S)
         if ok then unl[key] = true elseif nd then need[key] = nd end
       end
     end
+    for key in pairs(D.R) do
+      local ok, nd = S.unlocked(n.id, key)
+      if ok then unl[key] = true elseif nd then need[key] = nd end
+    end
     local sp = {}
     for k in pairs(D.SUPPORT) do
-      sp[k] = { left = max(0, (n.support[k] or 0) - S.t), ok = S.has(n.id, D.SUPPORT[k].from) }
+      local has = S.has(n.id, D.SUPPORT[k].from)
+      sp[k] = { left = (n.support[k] and max(0, n.support[k] - S.t)) or D.SUPPORT[k].first, ok = has }
     end
+    local upg = {}
+    for k in pairs(n.upg) do upg[k] = true end
     return { cr = floor(n.credits), pp = n.powProd, pu = n.powUse, cap = n.popCap, use = n.popUse, q = q, unl = unl, need = need, sp = sp, t = S.t,
-      defeated = n.defeated or nil, st = n.stats }
+      defeated = n.defeated or nil, st = n.stats, upg = upg, day = n.day, sat = (S.satUntil[n.team] or 0) > S.t or nil }
   end
 
   ---------------------------------------------------------------- 收命令
@@ -70838,11 +71117,15 @@ function Sim.init(S)
     S.nextU = (S.nextU % 65000) + 1
     while S.units[S.nextU] do S.nextU = (S.nextU % 65000) + 1 end
     local u = {
-      id = id, key = key, def = def, owner = nid, x = x, z = z, yaw = yaw or 0, tyaw = yaw or 0, hp = def.hp,
+      id = id, key = key, def = def, owner = nid, x = x, z = z, yaw = yaw or 0, tyaw = yaw or 0, hp = def.hp, mhp = def.hp,
       alt = 0, order = nil, path = nil, pi = 1, target = nil, cd = {}, salvo = {}, born = S.t, scanAt = S.t + (id % 5) * 0.1,
       moving = false, vel = 0, flags = 0,
     }
     for i = 1, #def.weapons do u.cd[i], u.salvo[i] = 0, 0 end
+    -- 研究过装甲 / 插板：血上限高一截
+    local hm = S.hpMul and S.hpMul(S.nations[nid], def) or 1
+    u.mhp = def.hp * hm
+    u.hp = u.mhp
     if def.air then
       u.alt = def.alt
       if def.air == "jet" then u.ammo = { 2, 2 } end
@@ -71069,6 +71352,14 @@ function Sim.init(S)
     circles[r] = c
     return c
   end
+  -- 钟点（跟客户端 Look.lua 一样走）；夜里视野缩小（研究「夜视装备」不缩）
+  function S.clockNow() return ((S.clock0 or 15) + S.t * D.CLOCK_RATE) % 24 end
+  function S.sightOf(nid, sight)
+    if D.isDay(S.clockNow()) then return sight end
+    local n = S.nations[nid]
+    if n and n.upg.nvg then return sight end
+    return sight * D.NIGHT_SIGHT
+  end
   function S.visionStep()
     local teams = {}
     for _, n in pairs(S.nations) do teams[n.team] = true end
@@ -71093,15 +71384,16 @@ function Sim.init(S)
       end
       for _, u in ipairs(S.ulist) do
         local n = S.nations[u.owner]
-        if n and n.team == team and not u.dead then mark(u.x, u.z, u.def.sight) end
+        if n and n.team == team and not u.dead then mark(u.x, u.z, S.sightOf(u.owner, u.def.sight)) end
       end
       for _, b in ipairs(S.blist) do
         local n = S.nations[b.owner]
-        if n and n.team == team and not b.dead and b.def.sight > 0 then mark(b.x, b.z, b.def.sight) end
+        if n and n.team == team and not b.dead and b.def.sight > 0 then mark(b.x, b.z, S.sightOf(b.owner, b.def.sight)) end
       end
     end
   end
   function S.visibleTo(team, x, z)
+    if S.satUntil and (S.satUntil[team] or 0) > S.t then return true end   -- 侦察卫星：全图看得见
     local v = S.vis[team]
     if not v then return false end
     local i, j = D.toCell(x, z)
@@ -71116,6 +71408,7 @@ function Sim.init(S)
     S.units, S.blds, S.occ, S.events = {}, {}, {}, {}
     S.ulist, S.blist = {}, {}
     S.vis, S.visStamp, S.explored = {}, {}, {}
+    S.satUntil = {}
     S.nations = {}
     S.t, S.tickN = 0, 0
     S.nextU, S.nextB = 1, 1
@@ -71129,8 +71422,8 @@ function Sim.init(S)
         id = nid, name = c.name, color = c.color or 1, camo = c.camo or 1, camp = c.camp or "west", team = c.team or c.camp or "west",
         human = c.human, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
         credits = D.START_CREDITS, powProd = 0, powUse = 0, popUse = 0, popCap = 0, popDirty = true, powDirty = true,
-        queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {} }, ready = { bld = nil, def = nil },
-        support = { barrage = D.SUPPORT.barrage.first }, alertT = {},
+        queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {}, res = {} }, ready = { bld = nil, def = nil },
+        support = {}, alertT = {}, upg = {}, cnt = {},
         stats = { built = 0, lost = 0, killed = 0, lostB = 0, killedB = 0, harvested = 0, oil = 0 },
         defeated = false, income = (c.ai and D.LEVEL[c.ai.level or "normal"].income) or 1, buildK = (c.ai and D.LEVEL[c.ai.level or "normal"].build) or 1,
       }
@@ -71484,6 +71777,10 @@ function Unit.init(S)
     local ci, cj = D.toCell(u.x, u.z)
     if ci >= 0 and cj >= 0 and ci < N and cj < N and S.map.road[cj * N + ci + 1] then spd *= 1.15 end   -- 路上快一点
     if not inf then
+      local n = S.nations[u.owner]
+      if n and n.upg.turbine then spd *= 1.15 end   -- 研究：燃气轮机
+    end
+    if not inf then
       local ad = abs(wrap(want - u.yaw))
       if ad > 1.1 then spd = 0 else spd *= max(0.3, cos(ad)) end
     end
@@ -71685,7 +71982,7 @@ function Unit.init(S)
         local n = S.nations[u.owner]
         local ref = S.blds[h.ref]
         if n then
-          local amt = floor(h.load * n.income + 0.5)
+          local amt = floor(h.load * n.income * (n.upg.mining and 1.25 or 1) + 0.5)   -- 研究：高效采掘
           n.credits += amt
           n.stats.harvested += amt
           S.ev({ k = "cash", n = u.owner, a = amt, x = u.x, z = u.z })
@@ -131369,7 +131666,7 @@ function Rts.init(G)
     table.sort(steps, function(a, b) return a.order < b.order end)
   end
 
-  for _, name in ipairs({ "World", "Look", "Cam", "Units", "Blds", "Fx", "Input", "Mini", "UI", "Lobby" }) do
+  for _, name in ipairs({ "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Lobby" }) do
     local mod = script:WaitForChild(name, 10)
     if not mod then
       C.showError("缺少模块 " .. name)
@@ -131454,72 +131751,95 @@ return Rts
           </Properties>
           <Item class="ModuleScript" referent="269">
             <Properties>
-              <string name="Name">Blds</string>
+              <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
--- 建国（客户端）——建筑的样子：每种建筑自己拼一套微缩模型（两个阵营配色不同：北约浅灰水泥 + 橄榄色饰条，华约米黄水泥 + 绿顶红饰条），
---   城里的民房（独栋、公寓、商铺、写字楼、塔楼）按地图给的大小和层数拼；夜里窗户随机亮灯、路灯和基地的探照灯亮；
---   刚摆下从地里升起来（扬一圈土）；打坏了冒烟、着火；被拆了塌下去、炸几下、留一堆瓦砾；
---   会动的：雷达天线转、油井磕头机点头、发电厂冒蒸汽、精炼厂火炬烧着、防御塔的炮塔跟着目标转
-local Blds = {}
+-- 建国（客户端）——建筑美术：每种建筑的微缩模型（用户 12-07 晚「建筑画质和种类过于少 体系不够丰富」整个重做）。
+--   做法：Roblox 2022 写实材质（灰泥、陶瓦、屋面瓦、陶瓷砖、混凝土、波纹钢……）+ 一扇一扇的窗（墙垛、窗间墙、窗台把玻璃压在里面一点，
+--   有进深）+ 女儿墙、檐口、勒脚 + 屋顶的空调外机、通风口、水箱、天线、太阳能板 + 院子里的围栏、路灯、车、树；
+--   两个阵营两种建筑语言：北约（west）浅色混凝土、玻璃幕墙、深灰金属屋面、半圆拱的营房和机库；华约（east）米黄灰泥的预制板楼（板缝）、
+--   红砖厂房、绿顶、红色饰条；每种建筑按种子挑两三种样式。
+--   坐标：原点是占地中心、地面；正面朝 +Z。B.parts 里每块记着相对原点的位置（Blds.lua 每帧按它摆：升起、炮塔转、雷达转、油井点头）
+local Art = {}
 
-function Blds.init(C)
+function Art.init(C)
+  C.Art = Art
   local D, RM = C.D, C.RM
   local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
   local MAT = Enum.Material
-  local floor, max, min, sin, cos, pi, abs = math.floor, math.max, math.min, math.sin, math.cos, math.pi, math.abs
-  local CYL, BALL, WEDGE = Enum.PartType.Cylinder, Enum.PartType.Ball, "wedge"
+  local floor, max, min, sin, cos, pi, abs, sqrt = math.floor, math.max, math.min, math.sin, math.cos, math.pi, math.abs, math.sqrt
+  local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
   local CELL = D.CELL
   local hash2 = RM.hash2
   local UPRIGHT = CFrame.Angles(0, 0, pi / 2)
   local ALONG_Z = CFrame.Angles(0, pi / 2, 0)
 
-  local folder = Instance.new("Folder")
-  folder.Name = "RtsBuildings"
-  folder.Parent = workspace
-  local views = C.blds
-
+  -- 两套配色（墙、第二种墙、屋面、金属、饰条、强调、玻璃、地坪、门）
   local PAL = {
-    west = { wall = RGB(198, 194, 184), wall2 = RGB(168, 164, 154), roof = RGB(80, 84, 88), metal = RGB(128, 132, 134), trim = RGB(98, 108, 86),
-      accent = RGB(196, 164, 92), glass = RGB(52, 64, 70), slab = RGB(150, 148, 142), door = RGB(66, 70, 72), dark = RGB(58, 60, 62) },
-    east = { wall = RGB(190, 178, 156), wall2 = RGB(160, 148, 128), roof = RGB(86, 100, 72), metal = RGB(118, 118, 110), trim = RGB(146, 66, 52),
-      accent = RGB(206, 174, 84), glass = RGB(60, 66, 62), slab = RGB(146, 140, 128), door = RGB(78, 70, 60), dark = RGB(60, 58, 54) },
+    west = { wall = RGB(206, 202, 192), wall2 = RGB(176, 172, 162), roof = RGB(78, 82, 86), metal = RGB(132, 136, 138), trim = RGB(96, 106, 84),
+      accent = RGB(204, 168, 86), glass = RGB(58, 70, 76), slab = RGB(156, 154, 148), door = RGB(64, 68, 70), dark = RGB(56, 58, 60),
+      brick = RGB(150, 106, 84), plaster = RGB(222, 218, 206), camo = RGB(104, 112, 86) },
+    east = { wall = RGB(196, 184, 160), wall2 = RGB(166, 154, 132), roof = RGB(82, 102, 72), metal = RGB(118, 120, 112), trim = RGB(150, 66, 52),
+      accent = RGB(212, 178, 84), glass = RGB(62, 68, 64), slab = RGB(150, 144, 132), door = RGB(80, 70, 58), dark = RGB(60, 58, 54),
+      brick = RGB(156, 84, 64), plaster = RGB(214, 200, 172), camo = RGB(96, 110, 78) },
   }
-  local CIV = { RGB(222, 210, 186), RGB(200, 172, 140), RGB(184, 112, 88), RGB(214, 204, 190), RGB(168, 176, 160), RGB(196, 188, 170), RGB(150, 120, 96) }
-  local ROOFS = { RGB(126, 70, 56), RGB(96, 90, 86), RGB(142, 92, 68), RGB(84, 88, 80) }
-  local WIN_ON = { RGB(255, 214, 150), RGB(255, 226, 176), RGB(255, 200, 130) }
+  Art.PAL = PAL
+  local CIV = { RGB(226, 214, 190), RGB(204, 176, 144), RGB(190, 118, 92), RGB(218, 208, 194), RGB(172, 180, 162), RGB(200, 192, 174), RGB(156, 126, 100),
+    RGB(232, 226, 214), RGB(180, 150, 120) }
+  local ROOFS = { RGB(132, 72, 56), RGB(98, 92, 88), RGB(146, 94, 70), RGB(86, 90, 82), RGB(112, 64, 52) }
+  local AWN = { RGB(168, 56, 48), RGB(64, 104, 84), RGB(196, 150, 60), RGB(122, 64, 92), RGB(70, 72, 76) }
+  local SIGNS = { "百货", "超市", "饭店", "书店", "药房", "茶馆", "邮局", "面包房", "五金", "照相馆", "理发", "酒吧" }
 
-  ---------------------------------------------------------------- 拼零件的小工具
+  ---------------------------------------------------------------- 基本零件
 
-  local function newB(origin)
-    local m = Instance.new("Model")
-    return { model = m, parts = {}, wins = {}, lights = {}, tur = {}, spin = {}, o = origin, top = 6, smokeAt = V(0, 6, 0) }
+  function Art.newB(origin, pal, ncol, seed, camp)
+    return { model = Instance.new("Model"), parts = {}, wins = {}, lights = {}, tur = {}, spin = {}, o = origin, top = 6, smokeAt = V(0, 6, 0),
+      pal = pal or PAL.west, ncol = ncol or RGB(200, 200, 196), seed = seed or 1, camp = camp or "west" }
   end
-  -- 加一块：off 是相对建筑中心（地面）的位置
+  local function rnd(B, k) return hash2(B.seed, k, 211) end
   local function P(B, size, off, color, mat, shape, grp)
     local p
-    if shape == WEDGE then p = Instance.new("WedgePart") else p = Instance.new("Part") if shape then p.Shape = shape end end
+    if shape == "wedge" then p = Instance.new("WedgePart")
+    elseif shape == "corner" then p = Instance.new("CornerWedgePart")
+    else
+      p = Instance.new("Part")
+      if shape then p.Shape = shape end
+    end
     p.Size, p.Color = size, color
     p.Material = mat or MAT.SmoothPlastic
     p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-    p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-    p.CastShadow = max(size.X, size.Y, size.Z) > 0.8
+    pcall(function() p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth end)
+    p.CastShadow = max(size.X, size.Y, size.Z) > 0.9
     p.CFrame = B.o * off
     p.Parent = B.model
     local e = { p = p, off = off, grp = grp }
     B.parts[#B.parts + 1] = e
     if grp == "tur" then B.tur[#B.tur + 1] = e end
-    if grp == "spin" then B.spin[#B.spin + 1] = e end
+    if grp == "spin" or grp == "nod" or grp == "hatch" then B.spin[#B.spin + 1] = e end
     return p, e
   end
-  -- 窗：白天深色玻璃，夜里一部分亮成暖黄
-  local function W(B, size, off)
-    local p = P(B, size, off, B.pal and B.pal.glass or RGB(52, 64, 70), MAT.Glass)
+  Art.P = P
+  local function box(B, sx, sy, sz, x, y, z, col, mat, grp) return P(B, V(sx, sy, sz), CF(x, y, z), col, mat, nil, grp) end
+  local function cylY(B, h, dia, x, y, z, col, mat, grp) return P(B, V(h, dia, dia), CF(x, y, z) * UPRIGHT, col, mat, CYL, grp) end
+  local function cylX(B, len, dia, x, y, z, col, mat, grp) return P(B, V(len, dia, dia), CF(x, y, z), col, mat, CYL, grp) end
+  local function cylZ(B, len, dia, x, y, z, col, mat, grp) return P(B, V(len, dia, dia), CF(x, y, z) * ALONG_Z, col, mat, CYL, grp) end
+  local function ball(B, sx, sy, sz, x, y, z, col, mat, grp) return P(B, V(sx, sy, sz), CF(x, y, z), col, mat, BALL, grp) end
+  -- 两点之间一根管子
+  local function pipe(B, a, b, dia, col, mat)
+    local d = b - a
+    local L = d.Magnitude
+    if L < 0.05 then return end
+    return P(B, V(L, dia, dia), CFrame.lookAt((a + b) / 2, b) * ALONG_Z, col, mat or MAT.Metal, CYL)
+  end
+  -- 玻璃（夜里一部分亮）
+  local function glass(B, sx, sy, sz, x, y, z)
+    local p = P(B, V(sx, sy, sz), CF(x, y, z), B.pal.glass, MAT.Glass)
+    p.Reflectance = 0.12
     p.CastShadow = false
     B.wins[#B.wins + 1] = p
     return p
   end
-  local function light(B, off, range, bright)
-    local p = P(B, V(0.3, 0.3, 0.3), off, RGB(240, 230, 210), MAT.SmoothPlastic)
+  local function light(B, x, y, z, range, bright)
+    local p = P(B, V(0.32, 0.18, 0.32), CF(x, y, z), RGB(236, 228, 210), MAT.SmoothPlastic)
     p.CastShadow = false
     local l = Instance.new("PointLight")
     l.Range, l.Brightness, l.Color, l.Shadows = range or 12, 0, RGB(255, 210, 150), false
@@ -131527,336 +131847,1049 @@ function Blds.init(C)
     B.lights[#B.lights + 1] = { light = l, bright = bright or 1.4, part = p }
     return p
   end
-  local function slab(B, Wd, Dd, col)
-    P(B, V(Wd - 0.6, 4, Dd - 0.6), CF(0, -1.7, 0), col or B.pal.slab, MAT.Concrete)
+  Art.light = light
+
+  ---------------------------------------------------------------- 立面（一扇一扇的窗）
+
+  -- face：f 前（+Z）· b 后 · l 左（−X）· r 右；(cx, cz)：这一面外皮的中点；span：宽；y0 起始高；floors 层；fh 层高；cols 每层几扇
+  -- o.wall 墙垛颜色、o.mat 材质、o.sill 窗台、o.band 层间线脚的颜色、o.shop 底层是商铺的大玻璃
+  local function facade(B, face, cx, cz, span, y0, floors, fh, cols, o)
+    o = o or {}
+    local wc, wm = o.wall or B.pal.wall, o.mat or MAT.Concrete
+    -- 局部坐标：u 沿着墙、n 朝外
+    local function at(u, y, n)
+      if face == "f" then return cx + u, y, cz + n
+      elseif face == "b" then return cx - u, y, cz - n
+      elseif face == "l" then return cx - n, y, cz + u
+      else return cx + n, y, cz - u end
+    end
+    local function sz(su, sy, sn)
+      if face == "f" or face == "b" then return su, sy, sn end
+      return sn, sy, su
+    end
+    local winH = fh * 0.56
+    local f0 = o.shop and 1 or 0
+    -- 底层商铺：整面大玻璃 + 门头
+    if o.shop then
+      local x, y, z = at(0, y0 + fh * 0.45, 0.05)
+      local a, b, c = sz(span - 0.6, fh * 0.72, 0.1)
+      glass(B, a, b, c, x, y, z)
+      x, y, z = at(0, y0 + fh * 0.88, 0.2)
+      a, b, c = sz(span, fh * 0.22, 0.4)
+      box(B, a, b, c, x, y, z, o.band or B.pal.wall2, wm)
+    end
+    for k = f0, floors - 1 do
+      local yc = y0 + k * fh + fh * 0.52
+      -- 一层两段玻璃（夜里各自亮不亮）
+      for hh = 0, 1 do
+        local u = (hh - 0.5) * span / 2
+        local x, y, z = at(u, yc, 0.05)
+        local a, b, c = sz(span / 2 - 0.08, winH, 0.1)
+        glass(B, a, b, c, x, y, z)
+      end
+      if o.sill ~= false then
+        local x, y, z = at(0, yc - winH / 2 - 0.06, 0.2)
+        local a, b, c = sz(span - 0.3, 0.1, 0.32)
+        box(B, a, b, c, x, y, z, o.band or wc:Lerp(RGB(255, 255, 255), 0.25), wm)
+      end
+    end
+    -- 墙垛（竖）：cols + 1 根，压在玻璃前面
+    local hTot = floors * fh
+    for i = 0, cols do
+      local u = -span / 2 + i * span / cols
+      local pw = (i == 0 or i == cols) and 0.5 or 0.34
+      local yb = o.shop and (y0 + fh) or y0
+      local hh = o.shop and (hTot - fh) or hTot
+      if hh > 0.1 then
+        local x, y, z = at(u, yb + hh / 2, 0.14)
+        local a, b, c = sz(pw, hh, 0.3)
+        box(B, a, b, c, x, y, z, wc, wm)
+      end
+    end
+    -- 窗间墙（横）：每层窗下、窗上
+    for k = f0, floors do
+      local yy = y0 + k * fh
+      local x, y, z = at(0, yy + ((k == floors) and -0.18 or 0.06), 0.14)
+      local a, b, c = sz(span, (k == floors) and 0.36 or (fh - winH) * 0.72, 0.3)
+      box(B, a, b, c, x, y, z, wc, wm)
+    end
   end
-  -- 一排窗（一层一条）：在 face 那一面（"f" 前 +Z、"b" 后、"l" 左 −X、"r" 右）
-  local function winRow(B, w, h, y, cx, cz, face, len)
-    if face == "f" then W(B, V(len, h, 0.2), CF(cx, y, cz + 0.05))
-    elseif face == "b" then W(B, V(len, h, 0.2), CF(cx, y, cz - 0.05))
-    elseif face == "l" then W(B, V(0.2, h, len), CF(cx - 0.05, y, cz))
-    else W(B, V(0.2, h, len), CF(cx + 0.05, y, cz)) end
+  Art.facade = facade
+
+  ---------------------------------------------------------------- 屋顶、细部
+
+  -- 平屋顶：女儿墙 + 屋面 + 杂物（按种子）
+  local function roofFlat(B, cx, cz, sx, sz2, y, o)
+    o = o or {}
+    local rc = o.roof or B.pal.roof
+    box(B, sx - 0.2, 0.3, sz2 - 0.2, cx, y + 0.1, cz, rc, MAT.Concrete)
+    local pc = o.parapet or B.pal.wall2
+    box(B, sx + 0.2, 0.7, 0.3, cx, y + 0.45, cz + sz2 / 2, pc, MAT.Concrete)
+    box(B, sx + 0.2, 0.7, 0.3, cx, y + 0.45, cz - sz2 / 2, pc, MAT.Concrete)
+    box(B, 0.3, 0.7, sz2, cx + sx / 2, y + 0.45, cz, pc, MAT.Concrete)
+    box(B, 0.3, 0.7, sz2, cx - sx / 2, y + 0.45, cz, pc, MAT.Concrete)
+    if o.bare then return end
+    -- 空调外机、通风口、水箱 / 电梯间、天线
+    local n = 2 + floor(rnd(B, 1) * 3)
+    for k = 1, n do
+      local ux = (rnd(B, 10 + k) - 0.5) * (sx - 3)
+      local uz = (rnd(B, 20 + k) - 0.5) * (sz2 - 3)
+      box(B, 1.0, 0.7, 0.8, cx + ux, y + 0.6, cz + uz, RGB(204, 204, 200), MAT.Metal)
+      box(B, 0.75, 0.08, 0.55, cx + ux, y + 0.98, cz + uz, RGB(70, 72, 74), MAT.DiamondPlate)
+    end
+    if rnd(B, 3) > 0.4 and sx > 6 then
+      box(B, 2.4, 1.6, 2.0, cx - sx / 4, y + 1.05, cz - sz2 / 4, pc, MAT.Concrete)
+    end
+    if rnd(B, 4) > 0.5 then
+      cylY(B, 1.6, 1.4, cx + sx / 4, y + 1.6, cz + sz2 / 5, RGB(170, 168, 160), MAT.Metal)
+      for _, s in ipairs({ -1, 1 }) do box(B, 0.12, 0.8, 0.12, cx + sx / 4 + s * 0.5, y + 0.6, cz + sz2 / 5, RGB(80, 80, 80), MAT.Metal) end
+    end
+    if rnd(B, 5) > 0.55 then
+      box(B, 0.1, 2.6, 0.1, cx + sx / 3, y + 1.5, cz - sz2 / 3, RGB(70, 70, 70), MAT.Metal)
+    end
   end
-  -- 坡屋顶（两块楔块）
-  local function gable(B, w, d, h, y, col, cx, cz)
-    cx, cz = cx or 0, cz or 0
-    -- 楔块高的那一边在 +Z：北边那半不转（高边朝屋脊），南边那半转半圈
-    P(B, V(w, h, d / 2), CF(cx, y + h / 2, cz - d / 4), col, MAT.Slate, WEDGE)
-    P(B, V(w, h, d / 2), CF(cx, y + h / 2, cz + d / 4) * CFrame.Angles(0, pi, 0), col, MAT.Slate, WEDGE)
+  Art.roofFlat = roofFlat
+  -- 坡屋顶：屋脊沿 X（axis = "x"）或 Z；h 屋脊高；overhang 出檐
+  local function roofGable(B, cx, cz, sx, sz2, y, h, col, axis, mat)
+    mat = mat or MAT.ClayRoofTiles
+    local ov = 0.5
+    if axis == "z" then
+      -- 转 +90° 楔块高的那边朝 +X、−90° 朝 −X：左半朝右、右半朝左（屋脊在中间）
+      P(B, V(sz2 + ov * 2, h, sx / 2 + ov), CF(cx - sx / 4 - ov / 2, y + h / 2, cz) * CFrame.Angles(0, pi / 2, 0), col, mat, "wedge")
+      P(B, V(sz2 + ov * 2, h, sx / 2 + ov), CF(cx + sx / 4 + ov / 2, y + h / 2, cz) * CFrame.Angles(0, -pi / 2, 0), col, mat, "wedge")
+      box(B, 0.4, 0.22, sz2 + ov * 2, cx, y + h, cz, col:Lerp(RGB(0, 0, 0), 0.2), mat)
+      return
+    end
+    -- 楔块高的那一边在 +Z：北边那半不转、南边那半转半圈（屋脊在中间）
+    P(B, V(sx + ov * 2, h, sz2 / 2 + ov), CF(cx, y + h / 2, cz - sz2 / 4 - ov / 2), col, mat, "wedge")
+    P(B, V(sx + ov * 2, h, sz2 / 2 + ov), CF(cx, y + h / 2, cz + sz2 / 4 + ov / 2) * CFrame.Angles(0, pi, 0), col, mat, "wedge")
+    -- 屋脊
+    box(B, sx + ov * 2, 0.22, 0.4, cx, y + h, cz, col:Lerp(RGB(0, 0, 0), 0.2), mat)
   end
-  local function flag(B, off, col)
-    P(B, V(0.16, 7, 0.16), off * CF(0, 3.5, 0), RGB(200, 200, 196), MAT.Metal, nil)
-    local f = P(B, V(2.2, 1.3, 0.08), off * CF(1.15, 6.3, 0), col, MAT.Fabric)
+  Art.roofGable = roofGable
+  -- 半圆拱（营房、机库）：沿 Z 长 L、宽 Wd
+  local function quonset(B, cx, cz, Wd, L, y, col, endCol)
+    P(B, V(L, Wd, Wd), CF(cx, y, cz) * ALONG_Z, col, MAT.CorrodedMetal, CYL)
+    -- 地面以下那半被地坪挡住；两头的山墙（圆片，下半截在地坪里）
+    P(B, V(0.2, Wd * 0.97, Wd * 0.97), CF(cx, y, cz + L / 2) * ALONG_Z, endCol or B.pal.wall2, MAT.Concrete, CYL)
+    P(B, V(0.2, Wd * 0.97, Wd * 0.97), CF(cx, y, cz - L / 2) * ALONG_Z, endCol or B.pal.wall2, MAT.Concrete, CYL)
+    box(B, Wd * 0.3, Wd * 0.34, 0.24, cx, y + Wd * 0.17, cz + L / 2 + 0.02, B.pal.door, MAT.Metal)
+  end
+  local function door(B, x, y, z, w, h, col, face)
+    local dz = (face == "b") and -0.06 or 0.06
+    box(B, w + 0.3, h + 0.2, 0.12, x, y + h / 2 + 0.05, z + dz, B.pal.wall2, MAT.Concrete)
+    box(B, w, h, 0.14, x, y + h / 2, z + dz * 1.6, col or B.pal.door, MAT.Metal)
+  end
+  local function stripes(B, x, y, z, w, n, along)
+    for k = 0, n - 1 do
+      local u = (k - (n - 1) / 2) * (w / n)
+      local col = (k % 2 == 0) and B.pal.accent or RGB(34, 34, 34)
+      if along == "x" then box(B, w / n, 0.06, 0.5, x + u, y, z, col, MAT.SmoothPlastic)
+      else box(B, 0.5, 0.06, w / n, x, y, z + u, col, MAT.SmoothPlastic) end
+    end
+  end
+  local function sign(B, text, x, y, z, w, h, bg, fg, face)
+    local p = box(B, w, h, 0.12, x, y, z + ((face == "b") and -0.02 or 0.02), bg or RGB(240, 236, 226), MAT.SmoothPlastic)
+    p.CastShadow = false
+    local sg = Instance.new("SurfaceGui")
+    sg.Face = (face == "b") and Enum.NormalId.Back or Enum.NormalId.Front
+    sg.PixelsPerStud = 40
+    sg.LightInfluence = 1
+    sg.Parent = p
+    local t = Instance.new("TextLabel")
+    t.BackgroundTransparency = 1
+    t.Size = UDim2.fromScale(1, 1)
+    t.TextScaled = true
+    t.Font = Enum.Font.SourceSans
+    t.TextColor3 = fg or RGB(40, 40, 40)
+    t.Text = text
+    t.Parent = sg
+    return p
+  end
+  Art.sign = sign
+  local function fence(B, x0, z0, x1, z1, h, col)
+    col = col or RGB(150, 150, 146)
+    local a, b = V(x0, 0, z0), V(x1, 0, z1)
+    local L = (b - a).Magnitude
+    local n = max(1, floor(L / 3))
+    for k = 0, n do
+      local p = a:Lerp(b, k / n)
+      box(B, 0.14, h, 0.14, p.X, h / 2, p.Z, col, MAT.Metal)
+    end
+    pipe(B, a + V(0, h * 0.92, 0), b + V(0, h * 0.92, 0), 0.08, col)
+    local mid = P(B, V(L, h * 0.8, 0.04), CFrame.lookAt((a + b) / 2 + V(0, h * 0.45, 0), b + V(0, h * 0.45, 0)) * ALONG_Z * CFrame.Angles(pi / 2, 0, 0),
+      col, MAT.DiamondPlate)
+    mid.Transparency = 0.55
+    mid.CastShadow = false
+  end
+  local function lamp(B, x, z, h)
+    h = h or 3.6
+    box(B, 0.16, h, 0.16, x, h / 2, z, RGB(62, 64, 66), MAT.Metal)
+    box(B, 0.9, 0.12, 0.16, x + 0.35, h, z, RGB(62, 64, 66), MAT.Metal)
+    light(B, x + 0.75, h - 0.12, z, 12, 1.5)
+  end
+  Art.lamp = lamp
+  local function tree(B, x, z, s)
+    s = s or 1
+    cylY(B, 1.8 * s, 0.32 * s, x, 0.9 * s, z, RGB(86, 66, 50), MAT.Wood)
+    local g = RGB(84, 112, 62):Lerp(RGB(110, 124, 70), rnd(B, floor(x * 7 + z * 3)))
+    ball(B, 3.0 * s, 2.6 * s, 3.0 * s, x, 2.7 * s, z, g, MAT.Grass)
+  end
+  local CARS = { RGB(170, 40, 36), RGB(222, 222, 216), RGB(40, 42, 46), RGB(118, 124, 128), RGB(196, 168, 74), RGB(62, 82, 70) }
+  local function car(B, x, z, yaw, col)
+    col = col or CARS[(floor(abs(x * 13 + z * 7)) % #CARS) + 1]
+    local o = CF(x, 0, z) * CFrame.Angles(0, yaw or 0, 0)
+    P(B, V(1.3, 0.45, 2.9), o * CF(0, 0.4, 0), col, MAT.SmoothPlastic)
+    P(B, V(1.16, 0.42, 1.5), o * CF(0, 0.82, 0.15), col:Lerp(RGB(0, 0, 0), 0.1), MAT.SmoothPlastic)
+    local g = P(B, V(1.18, 0.3, 1.3), o * CF(0, 0.84, 0.15), RGB(40, 52, 58), MAT.Glass)
+    g.CastShadow = false
+  end
+  local function jeep(B, x, z, yaw)
+    local o = CF(x, 0, z) * CFrame.Angles(0, yaw or 0, 0)
+    P(B, V(1.4, 0.7, 2.7), o * CF(0, 0.65, 0), B.pal.camo, MAT.Metal)
+    P(B, V(1.3, 0.5, 1.2), o * CF(0, 1.2, 0.3), B.pal.camo:Lerp(RGB(0, 0, 0), 0.15), MAT.Fabric)
+    for _, sx in ipairs({ -0.62, 0.62 }) do
+      for _, sz3 in ipairs({ -0.9, 0.9 }) do P(B, V(0.3, 0.6, 0.6), o * CF(sx, 0.3, sz3), RGB(30, 30, 30), MAT.Rubber, CYL) end
+    end
+  end
+  local function tankV(B, x, z, dia, h, col)
+    cylY(B, h, dia, x, h / 2, z, col or RGB(214, 212, 206), MAT.Metal)
+    ball(B, dia, dia * 0.3, dia, x, h, z, col or RGB(214, 212, 206), MAT.Metal)
+    cylY(B, 0.18, dia + 0.06, x, h * 0.66, z, B.pal.trim, MAT.SmoothPlastic)
+    -- 爬梯
+    box(B, 0.4, h, 0.06, x, h / 2, z + dia / 2 + 0.05, RGB(80, 80, 80), MAT.DiamondPlate)
+  end
+  local function chimney(B, x, z, dia, h, banded)
+    cylY(B, h, dia, x, h / 2, z, banded and RGB(214, 212, 206) or B.pal.brick, banded and MAT.Concrete or MAT.Brick)
+    if banded then
+      for k = 1, 3 do cylY(B, h * 0.07, dia + 0.04, x, h * (0.55 + k * 0.13), z, RGB(176, 58, 48), MAT.SmoothPlastic) end
+    end
+    cylY(B, 0.3, dia + 0.12, x, h, z, RGB(50, 48, 46), MAT.Metal)
+  end
+  local function steam(part, rate, col)
+    local pe = Instance.new("ParticleEmitter")
+    pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+    pe.Rate = rate or 3
+    pe.Lifetime = NumberRange.new(3, 5)
+    pe.Speed = NumberRange.new(2, 3.5)
+    pe.SpreadAngle = Vector2.new(10, 10)
+    pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 6) })
+    pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+    pe.Color = ColorSequence.new(col or RGB(236, 236, 232))
+    pe.Acceleration = V(0.6, 0.8, 0)
+    pe.EmissionDirection = Enum.NormalId.Top
+    pe.Parent = part
+    return pe
+  end
+  local function dish(B, x, y, z, dia, yaw, tilt, grp)
+    local o = CF(x, y, z) * CFrame.Angles(0, yaw or 0, 0) * CFrame.Angles(tilt or 0.6, 0, 0)
+    P(B, V(dia * 0.16, dia, dia), o * CFrame.Angles(0, 0, pi / 2), RGB(222, 222, 218), MAT.SmoothPlastic, CYL, grp)
+    P(B, V(0.1, 0.1, dia * 0.55), o * CF(0, 0, -dia * 0.28), RGB(80, 80, 80), MAT.Metal, nil, grp)
+  end
+  local function flag(B, x, z, h, col)
+    box(B, 0.14, h, 0.14, x, h / 2, z, RGB(206, 206, 202), MAT.Metal)
+    local f = box(B, 2.2, 1.3, 0.06, x + 1.15, h - 0.8, z, col or B.ncol, MAT.Fabric)
     f.CastShadow = false
     B.flag = f
     return f
+  end
+  local function sandbags(B, x0, z0, x1, z1, h)
+    local a, b = V(x0, 0, z0), V(x1, 0, z1)
+    local L = (b - a).Magnitude
+    local n = max(1, floor(L / 1.3))
+    for r = 0, floor((h or 0.7) / 0.35) - 1 do
+      for k = 0, n - 1 do
+        local p = a:Lerp(b, (k + 0.5 + (r % 2) * 0.5) / (n + 0.5))
+        P(B, V(1.2, 0.36, 0.62), CFrame.lookAt(p + V(0, 0.18 + r * 0.34, 0), b + V(0, 0.18 + r * 0.34, 0)) * ALONG_Z, RGB(172, 154, 112):Lerp(RGB(150, 132, 94), (k % 3) / 3), MAT.Fabric)
+      end
+    end
+  end
+  local function slab(B, Wd, Dd, col, mat)
+    box(B, Wd - 0.4, 4, Dd - 0.4, 0, -1.75, 0, col or B.pal.slab, mat or MAT.Concrete)
+    -- 地坪上的白线（停车 / 车道）
+  end
+  local function apron(B, x, z, w, d, col)
+    box(B, w, 0.1, d, x, 0.3, z, col or RGB(70, 70, 72), MAT.Asphalt)
+  end
+  -- 施工中的脚手架（Blds.lua 升起时显示、完工收掉）
+  function Art.scaffold(B, Wd, Dd, H)
+    local list = {}
+    local col = RGB(196, 166, 72)
+    local hw, hd = Wd / 2 - 0.4, Dd / 2 - 0.4
+    for _, sx in ipairs({ -1, 1 }) do
+      for _, sz3 in ipairs({ -1, 1 }) do
+        local p = P(B, V(0.16, H, 0.16), CF(sx * hw, H / 2, sz3 * hd), col, MAT.Metal, nil, "scaf")
+        list[#list + 1] = p
+      end
+    end
+    for k = 1, max(1, floor(H / 2.6)) do
+      local y = k * 2.6
+      for _, sz3 in ipairs({ -1, 1 }) do list[#list + 1] = P(B, V(Wd - 0.8, 0.12, 0.12), CF(0, y, sz3 * hd), col, MAT.Metal, nil, "scaf") end
+      for _, sx in ipairs({ -1, 1 }) do list[#list + 1] = P(B, V(0.12, 0.12, Dd - 0.8), CF(sx * hw, y, 0), col, MAT.Metal, nil, "scaf") end
+      list[#list + 1] = P(B, V(Wd - 0.6, 0.08, 1.0), CF(0, y - 0.05, hd + 0.4), RGB(120, 96, 62), MAT.WoodPlanks, nil, "scaf")
+    end
+    -- 大一点的建筑：一台塔吊
+    if Wd >= 20 then
+      local x0 = -hw - 2
+      list[#list + 1] = P(B, V(0.5, H + 8, 0.5), CF(x0, (H + 8) / 2, -hd), RGB(214, 170, 50), MAT.Metal, nil, "scaf")
+      list[#list + 1] = P(B, V(Wd * 0.9, 0.4, 0.4), CF(x0 + Wd * 0.35, H + 8, -hd), RGB(214, 170, 50), MAT.Metal, nil, "scaf")
+      list[#list + 1] = P(B, V(1.4, 0.9, 0.9), CF(x0 - 1.4, H + 7.6, -hd), RGB(110, 110, 110), MAT.Concrete, nil, "scaf")
+    end
+    return list
   end
 
   ---------------------------------------------------------------- 各种建筑
 
   local BUILD = {}
-  BUILD.hq = function(B, w, d)
+  Art.BUILD = BUILD
+
+  -- 指挥中心
+  BUILD.hq = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
-    P(B, V(22, 7, 17), CF(0, 3.5, -2.5), p.wall, MAT.Concrete)
-    P(B, V(22.4, 0.5, 17.4), CF(0, 7.25, -2.5), p.roof, MAT.Concrete)
-    P(B, V(13, 4.6, 11), CF(-2, 9.8, -4), p.wall2, MAT.Concrete)
-    P(B, V(13.4, 0.5, 11.4), CF(-2, 12.35, -4), p.roof, MAT.Concrete)
-    P(B, V(22.6, 0.7, 0.3), CF(0, 6.6, 6.05), p.trim, MAT.SmoothPlastic)
-    for _, y in ipairs({ 2.3, 4.9 }) do
-      winRow(B, 0, 1.2, y, -4, 6.0, "f", 12)
-      winRow(B, 0, 1.2, y, 7.5, 6.0, "f", 5)
-      winRow(B, 0, 1.2, y, -11.05, -2.5, "l", 14)
-      winRow(B, 0, 1.2, y, 11.05, -2.5, "r", 14)
+    slab(B, W, Dd)
+    apron(B, 0, 10.5, 24, 8)
+    if B.camp == "east" then
+      -- 华约：对称的大楼、中间带尖顶的塔、门廊柱子
+      box(B, 24, 8, 13, 0, 4, -3, p.plaster, MAT.Plaster)
+      for _, f in ipairs({ { "f", 0, 3.5 } }) do facade(B, f[1], -7.5, f[3], 8.5, 0.4, 3, 2.5, 4, { wall = p.plaster, mat = MAT.Plaster }) facade(B, f[1], 7.5, f[3], 8.5, 0.4, 3, 2.5, 4, { wall = p.plaster, mat = MAT.Plaster }) end
+      facade(B, "l", -12, -3, 12, 0.4, 3, 2.5, 5, { wall = p.plaster, mat = MAT.Plaster })
+      facade(B, "r", 12, -3, 12, 0.4, 3, 2.5, 5, { wall = p.plaster, mat = MAT.Plaster })
+      roofFlat(B, 0, -3, 24, 13, 8, { roof = p.roof, bare = true })
+      -- 中间的塔
+      box(B, 7, 14, 7, 0, 7, -3, p.plaster, MAT.Plaster)
+      facade(B, "f", 0, 0.5, 6, 8, 2, 2.6, 3, { wall = p.plaster, mat = MAT.Plaster })
+      box(B, 5, 3, 5, 0, 15.5, -3, p.plaster:Lerp(RGB(255, 255, 255), 0.1), MAT.Plaster)
+      box(B, 3.4, 2.2, 3.4, 0, 18.1, -3, p.trim, MAT.Metal)
+      P(B, V(1.6, 5, 1.6), CF(0, 21.6, -3), p.accent, MAT.Metal, "wedge")
+      box(B, 0.3, 3.5, 0.3, 0, 24.5, -3, p.accent, MAT.Metal)
+      -- 门廊：六根柱子、三角楣
+      for k = -2.5, 2.5 do box(B, 0.7, 6, 0.7, k * 1.6, 3, 5.6, p.wall2:Lerp(RGB(255, 255, 255), 0.2), MAT.Marble) end
+      box(B, 10.6, 0.8, 3.2, 0, 6.4, 5, p.plaster, MAT.Plaster)
+      P(B, V(10.6, 1.8, 1.6), CF(0, 7.7, 5.8) * CFrame.Angles(0, pi, 0), p.plaster, MAT.Plaster, "wedge")
+      for k = 0, 3 do box(B, 10 - k * 0.6, 0.3, 1.0, 0, 0.15 + k * 0.3, 7.4 - k * 0.5, RGB(176, 172, 164), MAT.Granite) end
+      B.top, B.smokeAt = 18, V(0, 15.5, -3)
+    else
+      -- 北约：三层主楼（正面玻璃幕墙）+ 一侧五层的塔楼（天线、卫星锅），楼顶直升机坪
+      box(B, 22, 8, 15, -3, 4, -3.5, p.wall, MAT.Concrete)
+      facade(B, "f", -3, 4, 22, 0.4, 3, 2.55, 8, { wall = p.wall, sill = false })
+      facade(B, "l", -14, -3.5, 15, 0.4, 3, 2.55, 5)
+      facade(B, "b", -3, -11, 22, 0.4, 3, 2.55, 7)
+      roofFlat(B, -3, -3.5, 22, 15, 8, { bare = true })
+      box(B, 8, 0.12, 8, -6, 8.6, -4, RGB(70, 72, 74), MAT.Asphalt)
+      box(B, 0.6, 0.06, 3.6, -7.2, 8.7, -4, RGB(236, 236, 230), MAT.SmoothPlastic)
+      box(B, 0.6, 0.06, 3.6, -4.8, 8.7, -4, RGB(236, 236, 230), MAT.SmoothPlastic)
+      box(B, 2.4, 0.06, 0.6, -6, 8.7, -4, RGB(236, 236, 230), MAT.SmoothPlastic)
+      -- 塔楼
+      box(B, 8, 14, 9, 11, 7, -5, p.wall2, MAT.Concrete)
+      facade(B, "f", 11, -0.5, 8, 0.4, 5, 2.6, 3, { wall = p.wall2 })
+      facade(B, "r", 15, -5, 9, 0.4, 5, 2.6, 3, { wall = p.wall2 })
+      roofFlat(B, 11, -5, 8, 9, 14, { bare = true })
+      box(B, 0.4, 9, 0.4, 12, 18.5, -6, p.metal, MAT.Metal)
+      for k = 0, 3 do box(B, 2.4 - k * 0.45, 0.14, 0.14, 12, 15.5 + k * 1.8, -6, p.metal, MAT.Metal) end
+      dish(B, 9.5, 15.2, -3, 2.4, 0.6, 0.7)
+      dish(B, 9.2, 15.0, -7.5, 1.8, -0.8, 0.8)
+      -- 门：雨棚、玻璃门
+      box(B, 7, 0.4, 2.6, -3, 3.2, 5.5, p.roof, MAT.Metal)
+      for _, x in ipairs({ -6, 0 }) do box(B, 0.3, 3.2, 0.3, x, 1.6, 6.6, p.metal, MAT.Metal) end
+      B.top, B.smokeAt = 14, V(11, 14.4, -5)
     end
-    winRow(B, 0, 1.1, 9.8, -2, 1.55, "f", 10)
-    -- 门廊：四根柱子、雨棚、门
-    for _, x in ipairs({ 1.2, 3.4, 5.6, 7.8 }) do P(B, V(0.5, 4, 0.5), CF(x - 3.5, 2, 8.2), p.wall2, MAT.Concrete, CYL) end
-    P(B, V(8, 0.4, 3), CF(1, 4.2, 7.3), p.roof, MAT.Concrete)
-    P(B, V(2.6, 3, 0.2), CF(1, 1.5, 6.1), p.door, MAT.Glass)
-    -- 天线塔、两个卫星锅
-    P(B, V(0.35, 11, 0.35), CF(2.5, 18, -6), p.metal, MAT.Metal, CYL)
-    for k = 0, 3 do P(B, V(2.4 - k * 0.4, 0.15, 0.15), CF(2.5, 14 + k * 2, -6), p.metal, MAT.Metal) end
-    P(B, V(0.6, 2.6, 2.6), CF(-6, 13.6, -1.5) * CFrame.Angles(0, 0.5, 0.5), RGB(214, 214, 210), MAT.SmoothPlastic, CYL)
-    P(B, V(0.5, 2, 2), CF(-6.5, 13.4, -7) * CFrame.Angles(0, -0.4, 0.6), RGB(214, 214, 210), MAT.SmoothPlastic, CYL)
-    -- 旗、停着的两辆吉普
-    flag(B, CF(-12, 0, 11.5), B.ncol)
-    for _, x in ipairs({ 8, 11 }) do
-      P(B, V(1.4, 0.9, 2.6), CF(x, 0.75, 11), p.trim, MAT.Metal)
-      P(B, V(1.3, 0.5, 1.2), CF(x, 1.4, 11.3), p.trim:Lerp(RGB(0, 0, 0), 0.2), MAT.Metal)
-    end
-    light(B, CF(-10, 7.8, 6.2), 16, 1.6)
-    light(B, CF(10, 7.8, 6.2), 16, 1.6)
-    B.top, B.smokeAt = 12.5, V(-2, 12.8, -4)
+    flag(B, -13.5, 13.5, 8, B.ncol)
+    flag(B, -11, 13.5, 8, B.ncol)
+    jeep(B, 6, 11, 0.2)
+    jeep(B, 9.5, 11.5, -0.1)
+    for _, x in ipairs({ -15, 15 }) do lamp(B, x, 14.5, 4.2) end
+    for k = -3, 3 do box(B, 0.12, 0.06, 4, k * 3.4 + 3, 0.38, 10.5, RGB(226, 226, 220), MAT.SmoothPlastic) end
   end
-  BUILD.power = function(B, w, d)
+
+  -- 发电厂：厂房 + 冷却塔 + 烟囱 + 变压器场
+  BUILD.power = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
-    P(B, V(9, 5, 12), CF(-2.5, 2.5, 0), p.wall, MAT.Concrete)
-    P(B, V(9.4, 0.5, 12.4), CF(-2.5, 5.2, 0), p.roof, MAT.CorrodedMetal)
-    winRow(B, 0, 1, 3.4, -2.5, 6.05, "f", 6)
-    winRow(B, 0, 1, 3.4, -7.05, 0, "l", 9)
-    -- 两根冷却塔（粗、上面收一点）
-    for _, z in ipairs({ -3.2, 3.2 }) do
-      P(B, V(9, 3.6, 3.6), CF(4.4, 4.5, z) * UPRIGHT, p.wall2, MAT.Concrete, CYL)
-      P(B, V(1.2, 3.2, 3.2), CF(4.4, 9.6, z) * UPRIGHT, p.wall, MAT.Concrete, CYL)
-      P(B, V(0.6, 3.25, 3.25), CF(4.4, 8.6, z) * UPRIGHT, p.trim, MAT.SmoothPlastic, CYL)
-      local top = P(B, V(0.2, 2.6, 2.6), CF(4.4, 10.25, z) * UPRIGHT, RGB(40, 40, 40), MAT.SmoothPlastic, CYL)
-      local pe = Instance.new("ParticleEmitter")
-      pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
-      pe.Rate = 3
-      pe.Lifetime = NumberRange.new(3, 5)
-      pe.Speed = NumberRange.new(2, 3)
-      pe.SpreadAngle = Vector2.new(12, 12)
-      pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 6) })
-      pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
-      pe.Color = ColorSequence.new(RGB(236, 236, 232))
-      pe.EmissionDirection = Enum.NormalId.Right
-      pe.Parent = top
+    slab(B, W, Dd)
+    local brick = B.camp == "east"
+    box(B, 8, 6, 11, -3.4, 3, -1, brick and p.brick or p.wall, brick and MAT.Brick or MAT.Concrete)
+    facade(B, "l", -7.4, -1, 11, 0.4, 2, 2.8, 4, { wall = brick and p.brick or p.wall, mat = brick and MAT.Brick or MAT.Concrete })
+    facade(B, "f", -3.4, 4.5, 8, 0.4, 2, 2.8, 3, { wall = brick and p.brick or p.wall, mat = brick and MAT.Brick or MAT.Concrete })
+    roofGable(B, -3.4, -1, 8, 11, 6, 1.6, p.roof, "z", MAT.CorrodedMetal)
+    -- 冷却塔：上下粗中间细
+    local cx, cz = 4.2, -2.6
+    for k, d in ipairs({ 5.2, 4.6, 4.2, 4.0, 4.2, 4.5 }) do cylY(B, 1.55, d, cx, 0.8 + (k - 1) * 1.5, cz, RGB(206, 204, 198), MAT.Concrete) end
+    local top = cylY(B, 0.2, 4.0, cx, 9.7, cz, RGB(60, 60, 60), MAT.Concrete)
+    steam(top, 4)
+    chimney(B, 5.6, 4.4, 1.2, 11, true)
+    -- 变压器场：围栏、变压器、绝缘子、门架
+    fence(B, -7.6, 6.6, -1, 6.6, 1.4)
+    for k = 0, 1 do
+      box(B, 1.8, 1.6, 1.5, -6 + k * 3, 0.85, 5.6, p.metal, MAT.Metal)
+      for j = -1, 1 do cylY(B, 1.1, 0.22, -6 + k * 3 + j * 0.5, 2.2, 5.6, RGB(150, 92, 74), MAT.CeramicTiles) end
     end
-    -- 变压器、绝缘子
-    for k = 0, 2 do
-      P(B, V(1.6, 1.6, 1.4), CF(-5.5 + k * 2.4, 0.8, 7.2), p.metal, MAT.Metal)
-      P(B, V(0.2, 1.1, 0.2), CF(-5.5 + k * 2.4, 2.1, 7.2), RGB(150, 90, 70), MAT.SmoothPlastic, CYL)
-    end
-    P(B, V(0.25, 6, 0.25), CF(7, 3, 7), p.metal, MAT.Metal)
-    P(B, V(3, 0.2, 0.2), CF(7, 5.8, 7), p.metal, MAT.Metal)
-    light(B, CF(0, 5.8, 6.4), 10, 1.2)
-    B.top, B.smokeAt = 5.5, V(-2.5, 5.6, 0)
+    box(B, 0.25, 6, 0.25, 1, 3, 6.8, p.metal, MAT.Metal)
+    box(B, 0.25, 6, 0.25, -7, 3, 6.8, p.metal, MAT.Metal)
+    box(B, 8.2, 0.25, 0.25, -3, 5.9, 6.8, p.metal, MAT.Metal)
+    light(B, -3.4, 6.4, 4.6, 12, 1.3)
+    B.top, B.smokeAt = 7.6, V(-3.4, 6.6, -1)
   end
-  BUILD.refinery = function(B, w, d)
+  -- 光伏电站：五排朝南（+Z，太阳那边）倾斜的深蓝板子（铝框、电池片分格线）、支架、逆变器小屋、变压器、围栏
+  BUILD.solar = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
-    P(B, V(10, 5, 8), CF(-5.5, 2.5, -5.5), p.wall, MAT.Concrete)
-    P(B, V(10.4, 0.4, 8.4), CF(-5.5, 5.2, -5.5), p.roof, MAT.CorrodedMetal)
-    winRow(B, 0, 1, 3.2, -5.5, -1.45, "f", 7)
-    -- 储罐（三个，顶上鼓一点）
-    for k, z in ipairs({ -7, -1, 5 }) do
-      P(B, V(4.4, 5.2, 5.2), CF(7, 2.2, z) * UPRIGHT, RGB(214, 212, 206), MAT.Metal, CYL)
-      P(B, V(5.2, 1.4, 5.2), CF(7, 4.4, z), RGB(214, 212, 206), MAT.Metal, BALL)
-      P(B, V(0.6, 5.25, 5.25), CF(7, 2.6 + (k % 2) * 0.6, z) * UPRIGHT, p.trim, MAT.SmoothPlastic, CYL)
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(128, 120, 98), MAT.Pebble)
+    local TILT = CFrame.Angles(math.rad(26), 0, 0)
+    for r = 0, 4 do
+      local z = -5.6 + r * 2.75
+      for _, x in ipairs({ -3.5, 3.5 }) do
+        local o = CF(x, 1.15, z) * TILT
+        local pnl = P(B, V(6.4, 0.1, 2.3), o, RGB(30, 44, 74), MAT.Glass)
+        pnl.Reflectance = 0.3
+        pnl.CastShadow = true
+        P(B, V(6.56, 0.06, 2.42), o * CF(0, -0.06, 0), RGB(196, 198, 200), MAT.Metal)
+        -- 电池片的分格线（两条横的、三条竖的）
+        for _, cz in ipairs({ -0.4, 0.4 }) do P(B, V(6.3, 0.02, 0.05), o * CF(0, 0.06, cz), RGB(120, 136, 160), MAT.SmoothPlastic) end
+        for _, cx in ipairs({ -1.6, 0, 1.6 }) do P(B, V(0.05, 0.02, 2.2), o * CF(cx, 0.06, 0), RGB(120, 136, 160), MAT.SmoothPlastic) end
+        -- 支架：前低后高
+        for _, sx in ipairs({ -2.6, 2.6 }) do
+          box(B, 0.14, 0.75, 0.14, x + sx, 0.45, z + 0.75, p.metal, MAT.Metal)
+          box(B, 0.14, 1.65, 0.14, x + sx, 0.9, z - 0.75, p.metal, MAT.Metal)
+        end
+      end
     end
-    -- 分馏塔、火炬
-    P(B, V(13, 1.8, 1.8), CF(-1, 6.5, -6) * UPRIGHT, p.metal, MAT.Metal, CYL)
-    for k = 0, 3 do P(B, V(0.2, 2.1, 2.1), CF(-1, 2 + k * 3, -6) * UPRIGHT, p.dark, MAT.Metal, CYL) end
-    P(B, V(15, 0.5, 0.5), CF(-9.5, 7.5, -10) * UPRIGHT, p.metal, MAT.Metal, CYL)
-    local fl = P(B, V(0.9, 1.6, 0.9), CF(-9.5, 15.6, -10), RGB(255, 150, 60), MAT.Neon, BALL)
+    -- 逆变器小屋、变压器、电缆槽
+    box(B, 2.2, 1.8, 1.6, 6.0, 0.9, 7.0, RGB(214, 214, 208), MAT.Metal)
+    box(B, 2.3, 0.12, 1.7, 6.0, 1.86, 7.0, p.dark, MAT.Metal)
+    door(B, 5.6, 0, 7.82, 0.8, 1.5, p.door)
+    box(B, 1.2, 1.3, 1.0, 3.6, 0.65, 7.2, RGB(96, 104, 96), MAT.Metal)
+    for k = -1, 1 do cylY(B, 0.9, 0.22, 3.6 + k * 0.35, 1.7, 7.2, RGB(150, 110, 70), MAT.SmoothPlastic) end
+    box(B, 0.4, 0.14, 13, -7.0, 0.3, 0, RGB(110, 112, 110), MAT.Metal)
+    fence(B, -7.6, 7.6, 2.0, 7.6, 1.2)
+    fence(B, -7.6, -7.6, 7.6, -7.6, 1.2)
+    lamp(B, 7.2, 5.2, 3.2)
+    B.top, B.smokeAt = 2, V(6.0, 1.9, 7.0)
+  end
+  -- 核电站：安全壳（圆柱 + 半球顶）、汽轮机厂房、两座大冷却塔
+  BUILD.nuclear = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    cylY(B, 9, 8, -5, 4.5, -4, RGB(214, 212, 206), MAT.Concrete)
+    ball(B, 8, 6, 8, -5, 9, -4, RGB(214, 212, 206), MAT.Concrete)
+    cylY(B, 0.4, 8.1, -5, 8.4, -4, p.trim, MAT.SmoothPlastic)
+    box(B, 9, 5, 6, -4, 2.5, 6, p.wall, MAT.Concrete)
+    facade(B, "f", -4, 9, 9, 0.4, 2, 2.4, 4)
+    roofFlat(B, -4, 6, 9, 6, 5, { bare = true })
+    for k, cz in ipairs({ -5.5, 5 }) do
+      local cx = 6.5
+      for j, d in ipairs({ 7.0, 6.2, 5.6, 5.3, 5.6, 6.0 }) do cylY(B, 2.0, d, cx, 1 + (j - 1) * 1.95, cz, RGB(208, 206, 200), MAT.Concrete) end
+      local t = cylY(B, 0.2, 5.4, cx, 12.6, cz, RGB(60, 60, 60), MAT.Concrete)
+      steam(t, 6)
+    end
+    -- 警示黄条、围栏
+    stripes(B, -4, 0.36, 9.8, 9, 9, "x")
+    fence(B, -11.6, 11.4, 11.6, 11.4, 1.6)
+    light(B, -4, 5.6, 9.4, 14, 1.4)
+    B.top, B.smokeAt = 12, V(-5, 10, -4)
+  end
+  -- 精炼厂：储罐、分馏塔、火炬、管廊、卸货口
+  BUILD.refinery = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    box(B, 9, 5, 7, -6, 2.5, -6.5, p.wall, MAT.Concrete)
+    facade(B, "f", -6, -3, 9, 0.4, 2, 2.4, 4)
+    roofFlat(B, -6, -6.5, 9, 7, 5)
+    for k, z in ipairs({ -7.5, -1.5, 4.5 }) do tankV(B, 7.4, z, 5, 4.4 + (k % 2) * 0.6) end
+    -- 分馏塔两座（带平台）
+    for k, x in ipairs({ -0.6, 1.8 }) do
+      cylY(B, 11 + k, 1.5 - k * 0.2, x, (11 + k) / 2, -7, p.metal, MAT.Metal)
+      for j = 1, 3 do cylY(B, 0.12, 2.3, x, j * 3.2, -7, RGB(70, 70, 70), MAT.DiamondPlate) end
+    end
+    -- 火炬
+    cylY(B, 15, 0.5, -10.5, 7.5, -10.5, p.metal, MAT.Metal)
+    local fl = ball(B, 0.9, 1.6, 0.9, -10.5, 15.4, -10.5, RGB(255, 150, 60), MAT.Neon)
     fl.CastShadow = false
     local fire = Instance.new("Fire")
-    fire.Size, fire.Heat = 2.2, 6
+    fire.Size, fire.Heat = 2.4, 7
     fire.Parent = fl
     local fll = Instance.new("PointLight")
-    fll.Range, fll.Brightness, fll.Color = 14, 1.2, RGB(255, 160, 80)
+    fll.Range, fll.Brightness, fll.Color = 16, 1.3, RGB(255, 160, 80)
     fll.Parent = fl
     -- 管廊
-    P(B, V(14, 0.4, 0.4), CF(1, 4.2, -2.8), p.dark, MAT.Metal)
-    P(B, V(14, 0.4, 0.4), CF(1, 4.8, -2.4), p.dark, MAT.Metal)
-    P(B, V(0.3, 4.6, 0.3), CF(-5, 2.3, -2.6), p.dark, MAT.Metal)
-    P(B, V(0.3, 4.6, 0.3), CF(5, 2.3, -2.6), p.dark, MAT.Metal)
+    for _, y in ipairs({ 3.6, 4.2 }) do pipe(B, V(-10, y, -2), V(9, y, -2), 0.36, (y > 4) and p.accent or RGB(130, 130, 126)) end
+    for _, x in ipairs({ -9, -3, 3, 8 }) do box(B, 0.3, 4.4, 0.3, x, 2.2, -2, RGB(70, 70, 70), MAT.Metal) end
+    pipe(B, V(1.8, 4.2, -7), V(1.8, 4.2, -2), 0.3, RGB(130, 130, 126))
     -- 卸货口：漏斗、传送带、黄黑条
-    P(B, V(6, 2, 3), CF(-2, 1, 9.5), p.wall2, MAT.Concrete)
-    P(B, V(5, 1.6, 2.6), CF(-2, 2.6, 9.6) * CFrame.Angles(0, pi, 0), p.dark, MAT.Metal, WEDGE)
-    P(B, V(1.2, 0.4, 9), CF(-2, 2.4, 4.5) * CFrame.Angles(math.rad(12), 0, 0), RGB(40, 40, 42), MAT.Fabric)
-    for k = -2, 2 do P(B, V(0.8, 0.12, 0.5), CF(-2 + k * 1.1, 0.35, 11.4), (k % 2 == 0) and p.accent or RGB(30, 30, 30), MAT.SmoothPlastic) end
-    light(B, CF(-2, 4.2, 11), 12, 1.4)
-    B.top, B.smokeAt = 5.4, V(-5.5, 5.6, -5.5)
+    box(B, 6, 2.4, 3, -2, 1.2, 9.4, p.wall2, MAT.Concrete)
+    P(B, V(5, 1.8, 2.8), CF(-2, 3.2, 9.4) * CFrame.Angles(0, pi, 0), p.dark, MAT.Metal, "wedge")
+    P(B, V(1.3, 0.4, 9), CF(-2, 2.6, 4.6) * CFrame.Angles(math.rad(12), 0, 0), RGB(40, 40, 42), MAT.Rubber)
+    stripes(B, -2, 0.38, 11.4, 6, 6, "x")
+    light(B, -2, 4.4, 11, 12, 1.4)
+    lamp(B, 10.5, 10.5, 4)
+    B.top, B.smokeAt = 5.4, V(-6, 5.6, -6.5)
   end
-  BUILD.barracks = function(B, w, d)
+  -- 炼油厂：三座裂化塔、两个球罐、管廊、火炬
+  BUILD.oilplant = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
-    P(B, V(20, 4, 9), CF(0, 2, -2.2), p.wall, MAT.Brick)
-    gable(B, 20.6, 9.8, 2.6, 4, p.roof, 0, -2.2)
-    P(B, V(2.2, 2.8, 0.2), CF(0, 1.4, 2.35), p.door, MAT.Wood)
-    for _, x in ipairs({ -7, -4, 4, 7 }) do W(B, V(1.6, 1.2, 0.2), CF(x, 2.4, 2.3)) end
-    for _, x in ipairs({ -7, -3.5, 0, 3.5, 7 }) do W(B, V(1.6, 1.2, 0.2), CF(x, 2.4, -6.75)) end
-    -- 沙袋、旗、操场的单杠
-    for k = 0, 5 do P(B, V(1.6, 0.7, 0.8), CF(-9 + k * 1.7, 0.35 + (k % 2) * 0.05, 6.2), RGB(170, 152, 110), MAT.Fabric) end
-    for k = 0, 3 do P(B, V(1.6, 0.7, 0.8), CF(5 + k * 1.7, 0.35, 6.2), RGB(170, 152, 110), MAT.Fabric) end
-    flag(B, CF(9, 0, 3.5), B.ncol)
-    P(B, V(0.2, 2.2, 0.2), CF(-3, 1.1, 4.6), p.metal, MAT.Metal)
-    P(B, V(0.2, 2.2, 0.2), CF(-1, 1.1, 4.6), p.metal, MAT.Metal)
-    P(B, V(2.2, 0.15, 0.15), CF(-2, 2.1, 4.6), p.metal, MAT.Metal)
-    light(B, CF(0, 3.8, 2.6), 10, 1.2)
-    B.top, B.smokeAt = 6.6, V(0, 6.4, -2.2)
-  end
-  BUILD.housing = function(B, w, d, seed)
-    local p = B.pal
-    slab(B, w, d)
-    local floors = 4 + floor(hash2(seed, 1, 51) * 2)
-    local fh = 2.5
-    local H = floors * fh
-    local col = p.wall:Lerp(CIV[(seed % #CIV) + 1], 0.45)
-    P(B, V(12, H, 10), CF(0, H / 2, -0.5), col, MAT.Concrete)
-    P(B, V(12.4, 0.4, 10.4), CF(0, H + 0.2, -0.5), p.roof, MAT.Concrete)
-    for f = 0, floors - 1 do
-      local y = f * fh + 1.4
-      winRow(B, 0, 1.1, y, 0, 4.5, "f", 10.4)
-      winRow(B, 0, 1.1, y, 0, -5.5, "b", 10.4)
-      winRow(B, 0, 1.1, y, -6, -0.5, "l", 8)
-      winRow(B, 0, 1.1, y, 6, -0.5, "r", 8)
-      if f > 0 then
-        -- 阳台
-        P(B, V(3.2, 0.2, 1.1), CF(-3.3, f * fh + 0.1, 5.05), col:Lerp(RGB(255, 255, 255), 0.25), MAT.Concrete)
-        P(B, V(3.2, 0.2, 1.1), CF(3.3, f * fh + 0.1, 5.05), col:Lerp(RGB(255, 255, 255), 0.25), MAT.Concrete)
-        P(B, V(3.2, 0.7, 0.1), CF(-3.3, f * fh + 0.55, 5.6), RGB(90, 92, 94), MAT.Metal)
-        P(B, V(3.2, 0.7, 0.1), CF(3.3, f * fh + 0.55, 5.6), RGB(90, 92, 94), MAT.Metal)
+    slab(B, W, Dd)
+    for k, x in ipairs({ -8, -5.5, -3 }) do
+      local h = 9 + k * 1.5
+      cylY(B, h, 1.3, x, h / 2, -3, p.metal, MAT.Metal)
+      for j = 1, floor(h / 3) do cylY(B, 0.12, 2.0, x, j * 3, -3, RGB(70, 70, 70), MAT.DiamondPlate) end
+    end
+    for _, x in ipairs({ 3, 8 }) do
+      ball(B, 4.2, 4.2, 4.2, x, 3.4, -2.6, RGB(226, 226, 220), MAT.Metal)
+      for _, s in ipairs({ -1, 1 }) do
+        for _, t in ipairs({ -1, 1 }) do box(B, 0.25, 1.6, 0.25, x + s * 1.4, 0.8, -2.6 + t * 1.4, RGB(80, 80, 80), MAT.Metal) end
       end
     end
-    -- 楼顶：水箱、空调外机、天线
-    P(B, V(1.6, 2, 2), CF(3, H + 1.2, -2) * UPRIGHT, RGB(170, 168, 160), MAT.Metal, CYL)
-    for k = 0, 2 do P(B, V(0.9, 0.6, 0.7), CF(-4 + k * 1.2, H + 0.7, 1.5), RGB(200, 200, 196), MAT.Metal) end
-    P(B, V(0.12, 2.4, 0.12), CF(-3, H + 1.4, -3), RGB(80, 80, 80), MAT.Metal)
-    P(B, V(2.2, 2.4, 0.2), CF(0, 1.2, 4.55), p.door, MAT.Glass)
-    light(B, CF(0, 2.8, 5.2), 9, 1)
-    B.top, B.smokeAt, B.lit = H, V(0, H + 0.4, -0.5), 0.6
+    for _, y in ipairs({ 2.6, 3.2 }) do pipe(B, V(-10, y, 3), V(10, y, 3), 0.32, RGB(140, 138, 132)) end
+    pipe(B, V(-8, 6, -3), V(-8, 2.6, 3), 0.26, p.accent)
+    box(B, 6, 3, 3.4, 6, 1.5, 5.2, p.wall, MAT.Concrete)
+    facade(B, "f", 6, 6.9, 6, 0.4, 1, 2.6, 3)
+    cylY(B, 11, 0.45, 9.8, 5.5, 6.8, p.metal, MAT.Metal)
+    local fl = ball(B, 0.7, 1.2, 0.7, 9.8, 11.3, 6.8, RGB(255, 150, 60), MAT.Neon)
+    fl.CastShadow = false
+    local f = Instance.new("Fire")
+    f.Size, f.Heat = 1.8, 6
+    f.Parent = fl
+    B.top, B.smokeAt = 6, V(-5.5, 9, -3)
   end
-  BUILD.factory = function(B, w, d)
+  -- 商业区：一条街的三间铺子（不同颜色、雨棚、招牌），楼上住人
+  BUILD.market = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
-    P(B, V(24, 7, 16), CF(-2, 3.5, -3), p.wall, MAT.Concrete)
-    -- 锯齿屋顶
-    for k = 0, 3 do
-      P(B, V(24, 2.2, 4), CF(-2, 8.1, -9 + k * 4), p.roof, MAT.CorrodedMetal, WEDGE)
-      W(B, V(24, 2.0, 0.15), CF(-2, 8.1, -11 + k * 4 + 0.05))
+    slab(B, W, Dd, RGB(160, 156, 148), MAT.Pavement)
+    local x0 = -W / 2 + 0.6
+    local widths = { 7.4, 7.4, 7.4 }
+    for k, wd in ipairs(widths) do
+      local cx = x0 + wd / 2
+      local fl = 2 + floor(rnd(B, 30 + k) * 2)
+      local H = fl * 2.4
+      local col = CIV[(floor(rnd(B, 40 + k) * #CIV) % #CIV) + 1]
+      box(B, wd, H, 10, cx, H / 2, -2.5, col, MAT.Plaster)
+      facade(B, "f", cx, 2.5, wd, 0, fl, 2.4, 3, { wall = col, mat = MAT.Plaster, shop = true, band = col:Lerp(RGB(0, 0, 0), 0.25) })
+      roofFlat(B, cx, -2.5, wd, 10, H, { roof = RGB(98, 94, 90), parapet = col:Lerp(RGB(0, 0, 0), 0.1) })
+      local awn = AWN[(k + floor(rnd(B, 50) * 5)) % #AWN + 1]
+      P(B, V(wd - 0.6, 0.12, 2.0), CF(cx, 2.3, 3.5) * CFrame.Angles(math.rad(-15), 0, 0), awn, MAT.Fabric)
+      sign(B, SIGNS[(floor(rnd(B, 60 + k) * #SIGNS) % #SIGNS) + 1], cx, 2.95, 2.62, wd * 0.6, 0.7, RGB(236, 232, 220), RGB(52, 46, 40))
+      x0 += wd + 0.2
     end
-    -- 大门（黄黑框）
-    P(B, V(9, 6, 0.3), CF(-2, 3, 5.1), RGB(70, 72, 70), MAT.DiamondPlate)
-    P(B, V(10, 0.6, 0.4), CF(-2, 6.3, 5.15), p.accent, MAT.SmoothPlastic)
-    P(B, V(0.5, 6.2, 0.4), CF(-7, 3.1, 5.15), p.accent, MAT.SmoothPlastic)
-    P(B, V(0.5, 6.2, 0.4), CF(3, 3.1, 5.15), p.accent, MAT.SmoothPlastic)
-    winRow(B, 0, 1.4, 4.5, -14.05, -3, "l", 12)
-    -- 侧边办公楼
-    P(B, V(5, 5, 6), CF(12.5, 2.5, 6), p.wall2, MAT.Concrete)
-    P(B, V(5.4, 0.4, 6.4), CF(12.5, 5.2, 6), p.roof, MAT.Concrete)
-    winRow(B, 0, 1, 3.3, 12.5, 9.05, "f", 4)
-    -- 烟囱、门前的龙门吊
-    P(B, V(12, 1.4, 1.4), CF(8, 6, -9) * UPRIGHT, p.wall2, MAT.Brick, CYL)
-    for _, x in ipairs({ -10, 6 }) do P(B, V(0.5, 7, 0.5), CF(x, 3.5, 10.5), p.accent, MAT.Metal) end
-    P(B, V(17, 0.7, 0.7), CF(-2, 7, 10.5), p.accent, MAT.Metal)
-    P(B, V(1.6, 0.8, 1.4), CF(-4, 6.3, 10.5), RGB(60, 60, 60), MAT.Metal)
-    light(B, CF(-2, 7.2, 6), 18, 1.6)
-    B.top, B.smokeAt = 9.2, V(-2, 9.6, -3)
+    for _, x in ipairs({ -9, 0, 9 }) do lamp(B, x, 6.8, 3.6) end
+    car(B, -5, 6.6, pi / 2)
+    car(B, 5.5, 6.6, pi / 2)
+    B.top, B.smokeAt, B.lit = 7, V(0, 6, -2.5), 0.7
   end
-  BUILD.radar = function(B, w, d)
+  -- 银行：大理石、柱廊、三角楣、台阶
+  BUILD.bank = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
-    P(B, V(6, 3, 6), CF(-3.5, 1.5, 3), p.wall, MAT.Concrete)
-    P(B, V(6.4, 0.3, 6.4), CF(-3.5, 3.1, 3), p.roof, MAT.Concrete)
-    winRow(B, 0, 0.9, 2, -3.5, 6.05, "f", 4.5)
-    -- 铁架塔（四根腿 + 横撑）
+    slab(B, W, Dd, RGB(170, 166, 160), MAT.Granite)
+    local col = RGB(222, 216, 204)
+    box(B, 13, 7, 9, 0, 3.5, -2.5, col, MAT.Limestone)
+    facade(B, "l", -6.5, -2.5, 9, 0.6, 2, 3, 3, { wall = col, mat = MAT.Limestone })
+    facade(B, "r", 6.5, -2.5, 9, 0.6, 2, 3, 3, { wall = col, mat = MAT.Limestone })
+    for k = -2.5, 2.5 do cylY(B, 6, 0.8, k * 2.2, 3.4, 3.4, RGB(236, 232, 222), MAT.Marble) end
+    box(B, 13.4, 0.9, 3.4, 0, 6.8, 3, col, MAT.Limestone)
+    P(B, V(13.4, 2.0, 1.7), CF(0, 8.25, 3.9) * CFrame.Angles(0, pi, 0), col, MAT.Limestone, "wedge")
+    P(B, V(13.4, 2.0, 1.7), CF(0, 8.25, 2.2), col, MAT.Limestone, "wedge")
+    for k = 0, 3 do box(B, 12.6 - k * 0.5, 0.3, 1.1, 0, 0.15 + k * 0.3, 6.2 - k * 0.55, RGB(200, 196, 188), MAT.Marble) end
+    roofFlat(B, 0, -2.5, 13, 9, 7, { bare = true, roof = RGB(120, 118, 112) })
+    door(B, 0, 0.6, 1.95, 2.4, 3.6, RGB(70, 52, 36))
+    sign(B, "银 行", 0, 7.0, 4.72, 6, 0.6, col, RGB(120, 96, 50))
+    B.top, B.smokeAt, B.lit = 9, V(0, 7.6, -2.5), 0.5
+  end
+
+  -- 城市：平房区（两三栋小屋、院子、篱笆、树）
+  BUILD.house = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(104, 122, 72), MAT.Grass)
+    local spots = { { -3.6, -2.6 }, { 3.6, -2.6 }, { -0.2, 4.2 } }
+    local n = 2 + floor(rnd(B, 70) * 2)
+    for k = 1, n do
+      local s = spots[k]
+      local col = CIV[(floor(rnd(B, 71 + k) * #CIV) % #CIV) + 1]
+      local roof = ROOFS[(floor(rnd(B, 81 + k) * #ROOFS) % #ROOFS) + 1]
+      local wd, dd = 5.2, 4.2
+      local H = (rnd(B, 90 + k) > 0.55) and 4.6 or 2.5
+      box(B, wd, H, dd, s[1], H / 2, s[2], col, MAT.Plaster)
+      for f = 0, floor(H / 2.3) - 1 do
+        glass(B, 1.0, 1.0, 0.1, s[1] - 1.4, f * 2.3 + 1.4, s[2] + dd / 2 + 0.05)
+        glass(B, 1.0, 1.0, 0.1, s[1] + 1.4, f * 2.3 + 1.4, s[2] + dd / 2 + 0.05)
+        glass(B, 0.1, 1.0, 1.0, s[1] - wd / 2 - 0.05, f * 2.3 + 1.4, s[2])
+      end
+      door(B, s[1], 0.1, s[2] + dd / 2, 0.9, 1.8, RGB(96, 64, 44))
+      roofGable(B, s[1], s[2], wd, dd, H, 1.8, roof, "x")
+      box(B, 0.6, 1.6, 0.6, s[1] + 1.4, H + 1.3, s[2] - 0.8, col:Lerp(RGB(0, 0, 0), 0.3), MAT.Brick)
+    end
+    -- 篱笆、树
+    for _, z in ipairs({ -7.4, 7.4 }) do
+      for k = -3, 3 do box(B, 0.12, 0.8, 0.12, k * 2.3, 0.4, z, RGB(220, 214, 200), MAT.WoodPlanks) end
+      box(B, W - 1, 0.1, 0.08, 0, 0.62, z, RGB(220, 214, 200), MAT.WoodPlanks)
+    end
+    tree(B, 5.6, 5.4, 0.8)
+    tree(B, -6, 5.8, 0.7)
+    car(B, 4.5, 3.4, 0.1)
+    B.top, B.smokeAt, B.lit = 5, V(-3.6, 4, -2.6), 0.55
+  end
+  -- 公寓楼：北约浅色带阳台、华约预制板楼（板缝）
+  BUILD.housing = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd, RGB(150, 146, 140), MAT.Pavement)
+    local fl = 5 + floor(rnd(B, 100) * 2)
+    local fh = 2.3
+    local H = fl * fh + 0.4
+    local col = (B.camp == "east") and p.plaster or p.wall:Lerp(CIV[(B.seed % #CIV) + 1], 0.35)
+    local mat = (B.camp == "east") and MAT.Plaster or MAT.Concrete
+    box(B, 12, H, 9.5, 0, H / 2, -1, col, mat)
+    facade(B, "f", 0, 3.75, 12, 0.4, fl, fh, 4, { wall = col, mat = mat })
+    facade(B, "b", 0, -5.75, 12, 0.4, fl, fh, 4, { wall = col, mat = mat })
+    facade(B, "l", -6, -1, 9.5, 0.4, fl, fh, 3, { wall = col, mat = mat, sill = false })
+    facade(B, "r", 6, -1, 9.5, 0.4, fl, fh, 3, { wall = col, mat = mat, sill = false })
+    if B.camp == "east" then
+      -- 预制板的缝：每层一条横缝、每两扇一条竖缝
+      for f = 1, fl - 1 do box(B, 12.1, 0.06, 0.06, 0, 0.4 + f * fh, 3.92, col:Lerp(RGB(0, 0, 0), 0.25), MAT.Plaster) end
+      for k = -1, 1 do box(B, 0.06, H - 0.4, 0.06, k * 3, H / 2 + 0.2, 3.92, col:Lerp(RGB(0, 0, 0), 0.25), MAT.Plaster) end
+    else
+      -- 阳台：每层两个（板 + 栏杆）
+      for f = 1, fl - 1 do
+        for _, x in ipairs({ -3, 3 }) do
+          box(B, 2.8, 0.18, 1.2, x, 0.4 + f * fh, 4.4, col:Lerp(RGB(255, 255, 255), 0.25), MAT.Concrete)
+          local g = box(B, 2.8, 0.8, 0.06, x, 0.85 + f * fh, 4.98, RGB(80, 86, 88), MAT.Glass)
+          g.Transparency = 0.4
+        end
+      end
+    end
+    roofFlat(B, 0, -1, 12, 9.5, H)
+    door(B, 0, 0.4, 3.85, 1.6, 2.0, B.pal.door)
+    box(B, 3.2, 0.2, 1.4, 0, 2.6, 4.5, p.roof, MAT.Concrete)
+    lamp(B, 6.8, 6.6, 3.4)
+    car(B, -4, 6.4, pi / 2)
+    B.top, B.smokeAt, B.lit = H, V(0, H + 0.4, -1), 0.6
+  end
+  -- 高层住宅：十几层的塔楼（底座 + 塔身 + 顶部）
+  BUILD.tower = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd, RGB(150, 146, 140), MAT.Pavement)
+    local fl = 12 + floor(rnd(B, 110) * 3)
+    local fh = 2.25
+    local H = fl * fh + 2.2
+    local col = (B.camp == "east") and p.plaster:Lerp(RGB(255, 255, 255), 0.1) or RGB(226, 224, 218)
+    local mat = (B.camp == "east") and MAT.Plaster or MAT.Concrete
+    -- 底座两层商铺
+    box(B, 13.2, 4.6, 12, 0, 2.3, 0, p.wall2, MAT.Concrete)
+    facade(B, "f", 0, 6, 13.2, 0, 2, 2.3, 5, { wall = p.wall2, shop = true })
+    -- 塔身
+    box(B, 9.4, H - 4.6, 9, 0, 4.6 + (H - 4.6) / 2, -0.5, col, mat)
+    for _, f in ipairs({ { "f", 0, 4 }, { "b", 0, -5 } }) do facade(B, f[1], f[2], f[3], 9.4, 4.6, fl - 2, fh, 4, { wall = col, mat = mat }) end
+    facade(B, "l", -4.7, -0.5, 9, 4.6, fl - 2, fh, 3, { wall = col, mat = mat, sill = false })
+    facade(B, "r", 4.7, -0.5, 9, 4.6, fl - 2, fh, 3, { wall = col, mat = mat, sill = false })
+    -- 每三层一圈阳台线
+    for f = 3, fl - 2, 3 do box(B, 9.9, 0.2, 9.5, 0, 4.6 + f * fh, -0.5, col:Lerp(RGB(0, 0, 0), 0.12), mat) end
+    roofFlat(B, 0, -0.5, 9.4, 9, H)
+    box(B, 4, 2.4, 4, 0, H + 1.5, -1, p.wall2, MAT.Concrete)
+    box(B, 0.2, 5, 0.2, 1, H + 4.6, -1, RGB(80, 80, 80), MAT.Metal)
+    local beacon = ball(B, 0.4, 0.4, 0.4, 1, H + 7.2, -1, RGB(220, 60, 50), MAT.Neon)
+    beacon.CastShadow = false
+    B.top, B.smokeAt, B.lit = H, V(0, H + 0.4, -0.5), 0.55
+  end
+  -- 医院：白楼、楼顶停机坪、救护车、绿十字招牌
+  BUILD.hospital = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd, RGB(170, 168, 162), MAT.Pavement)
+    local col = RGB(236, 236, 232)
+    box(B, 20, 7.2, 9, 0, 3.6, -2.5, col, MAT.Plaster)
+    facade(B, "f", 0, 2, 20, 0.4, 3, 2.3, 8, { wall = col, mat = MAT.Plaster, band = RGB(120, 160, 130) })
+    facade(B, "b", 0, -7, 20, 0.4, 3, 2.3, 8, { wall = col, mat = MAT.Plaster })
+    roofFlat(B, 0, -2.5, 20, 9, 7.2, { bare = true })
+    box(B, 6, 0.12, 6, 5, 7.6, -2.5, RGB(70, 72, 74), MAT.Asphalt)
+    ball(B, 5, 0.06, 5, 5, 7.7, -2.5, RGB(236, 236, 230), MAT.SmoothPlastic)
+    box(B, 0.5, 0.08, 2.6, 4.2, 7.72, -2.5, RGB(60, 150, 90), MAT.SmoothPlastic)
+    box(B, 0.5, 0.08, 2.6, 5.8, 7.72, -2.5, RGB(60, 150, 90), MAT.SmoothPlastic)
+    box(B, 1.6, 0.08, 0.5, 5, 7.72, -2.5, RGB(60, 150, 90), MAT.SmoothPlastic)
+    -- 绿十字
+    local c1 = box(B, 0.8, 2.2, 0.2, -6, 8.6, 2.1, RGB(60, 160, 90), MAT.Neon)
+    local c2 = box(B, 2.2, 0.8, 0.2, -6, 8.6, 2.1, RGB(60, 160, 90), MAT.Neon)
+    c1.CastShadow, c2.CastShadow = false, false
+    box(B, 6, 0.4, 2.4, 0, 2.9, 3.3, RGB(120, 160, 130), MAT.Metal)
+    door(B, 0, 0.4, 2.05, 3, 2.4, RGB(60, 70, 72))
+    -- 救护车
+    local o = CF(-6, 0, 5.4) * CFrame.Angles(0, pi / 2, 0)
+    P(B, V(1.4, 1.3, 3.2), o * CF(0, 0.95, 0), RGB(240, 240, 236), MAT.SmoothPlastic)
+    P(B, V(1.42, 0.25, 3.22), o * CF(0, 1.1, 0), RGB(60, 150, 90), MAT.SmoothPlastic)
+    lamp(B, 9, 6.4, 3.6)
+    B.top, B.smokeAt, B.lit = 8, V(0, 7.6, -2.5), 0.75
+  end
+  -- 大学：主楼 + 钟楼 + 草坪、小路、树
+  BUILD.university = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(110, 128, 76), MAT.Grass)
+    local brick = p.brick
+    box(B, 20, 6.6, 7, 0, 3.3, -6.5, brick, MAT.Brick)
+    facade(B, "f", 0, -3, 20, 0.4, 2, 3, 7, { wall = brick, mat = MAT.Brick, band = RGB(226, 220, 206) })
+    roofGable(B, 0, -6.5, 20, 7, 6.6, 2.4, RGB(84, 86, 82), "x", MAT.Slate)
+    -- 钟楼
+    box(B, 3.4, 13, 3.4, -7, 6.5, -6.5, brick, MAT.Brick)
+    box(B, 3.8, 0.4, 3.8, -7, 13.2, -6.5, RGB(226, 220, 206), MAT.Limestone)
+    local clock = cylZ(B, 0.12, 1.6, -7, 11, -4.75, RGB(240, 236, 224), MAT.SmoothPlastic)
+    clock.CastShadow = false
+    P(B, V(3.4, 3, 3.4), CF(-7, 14.9, -6.5), RGB(84, 86, 82), MAT.Slate, "corner")
+    -- 图书馆（穹顶）
+    box(B, 7, 4.4, 7, 6, 2.2, 5, RGB(226, 220, 206), MAT.Limestone)
+    ball(B, 5.4, 4, 5.4, 6, 4.6, 5, RGB(120, 136, 120), MAT.Metal)
+    for k = -1, 1 do cylY(B, 4, 0.5, 6 + k * 2, 2, 8.7, RGB(236, 232, 222), MAT.Marble) end
+    -- 小路、树
+    box(B, 2, 0.06, 12, -3, 0.25, 4, RGB(176, 164, 136), MAT.Pavement)
+    box(B, 10, 0.06, 2, 2, 0.25, 9.5, RGB(176, 164, 136), MAT.Pavement)
+    for _, t in ipairs({ { -9, 3 }, { -9, 8 }, { 0, 2 }, { 10, -1 } }) do tree(B, t[1], t[2], 0.9) end
+    B.top, B.smokeAt, B.lit = 9, V(0, 7, -6.5), 0.6
+  end
+
+  -- 兵营：北约两座半圆拱的营房、华约红砖坡顶营房 + 岗楼；操场、旗、沙袋
+  BUILD.barracks = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    if B.camp == "east" then
+      box(B, 20, 4, 8, 0, 2, -3, p.brick, MAT.Brick)
+      facade(B, "f", 0, 1, 20, 0, 1, 3.6, 8, { wall = p.brick, mat = MAT.Brick })
+      roofGable(B, 0, -3, 20, 8, 4, 2.2, p.roof, "x", MAT.CorrodedMetal)
+      door(B, 0, 0, 1.05, 1.6, 2.4, RGB(70, 80, 60))
+      -- 岗楼
+      for _, x in ipairs({ -10, 10 }) do
+        for _, s in ipairs({ -0.7, 0.7 }) do box(B, 0.2, 5, 0.2, x + s, 2.5, 6.4, RGB(96, 80, 60), MAT.WoodPlanks) end
+        box(B, 2.2, 1.4, 2.2, x, 5.6, 6.4, RGB(96, 80, 60), MAT.WoodPlanks)
+        P(B, V(2.6, 1, 2.6), CF(x, 6.8, 6.4), p.roof, MAT.CorrodedMetal, "corner")
+      end
+    else
+      quonset(B, -5.5, -2.5, 7, 11, 0.4, p.camo, p.wall2)
+      quonset(B, 5.5, -2.5, 7, 11, 0.4, p.camo, p.wall2)
+    end
+    -- 操场白线、旗、沙袋、单杠
+    box(B, 14, 0.06, 0.2, 0, 0.36, 5.2, RGB(230, 230, 224), MAT.SmoothPlastic)
+    flag(B, 9.5, 5.5, 7, B.ncol)
+    sandbags(B, -11, 7.2, -4, 7.2, 0.7)
+    sandbags(B, 4, 7.2, 11, 7.2, 0.7)
+    box(B, 0.14, 2.2, 0.14, -2, 1.1, 5.2, p.metal, MAT.Metal)
+    box(B, 0.14, 2.2, 0.14, 0, 1.1, 5.2, p.metal, MAT.Metal)
+    box(B, 2.2, 0.12, 0.12, -1, 2.1, 5.2, p.metal, MAT.Metal)
+    light(B, 0, 4.4, 1.4, 10, 1.2)
+    B.top, B.smokeAt = 6, V(0, 5, -2.5)
+  end
+  -- 车辆厂：锯齿屋顶（带天窗）的大厂房、两扇大门、龙门吊、烟囱、办公楼
+  BUILD.factory = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    local wc = (B.camp == "east") and p.brick or p.wall2
+    local wm = (B.camp == "east") and MAT.Brick or MAT.Concrete
+    box(B, 24, 8, 16, -2, 4, -3, wc, wm)
+    for k = 0, 4 do
+      P(B, V(24, 2.2, 3.2), CF(-2, 9.1, -9.4 + k * 3.2), p.roof, MAT.CorrodedMetal, "wedge")
+      glass(B, 24, 1.9, 0.12, -2, 9.0, -11.0 + k * 3.2 + 0.06)
+    end
+    facade(B, "l", -14, -3, 16, 1.2, 2, 3.2, 5, { wall = wc, mat = wm, sill = false })
+    -- 两扇大门（黄黑框）
+    for _, x in ipairs({ -8, 4 }) do
+      box(B, 7, 6, 0.3, x, 3, 5.1, RGB(84, 88, 86), MAT.DiamondPlate)
+      for k = 1, 5 do box(B, 7, 0.08, 0.32, x, k, 5.12, RGB(60, 62, 62), MAT.Metal) end
+      box(B, 7.8, 0.5, 0.4, x, 6.3, 5.15, p.accent, MAT.SmoothPlastic)
+      stripes(B, x, 0.38, 6.6, 7, 7, "x")
+    end
+    -- 办公楼
+    box(B, 6, 6, 6, 12.5, 3, 6.5, p.wall, MAT.Concrete)
+    facade(B, "f", 12.5, 9.5, 6, 0.3, 2, 2.6, 3)
+    facade(B, "r", 15.5, 6.5, 6, 0.3, 2, 2.6, 3, { sill = false })
+    roofFlat(B, 12.5, 6.5, 6, 6, 6)
+    -- 烟囱、龙门吊
+    chimney(B, 9, -9.5, 1.6, 14, false)
+    for _, x in ipairs({ -12, 8 }) do box(B, 0.5, 7, 0.5, x, 3.5, 10.6, p.accent, MAT.Metal) end
+    box(B, 20.6, 0.7, 0.7, -2, 7, 10.6, p.accent, MAT.Metal)
+    box(B, 1.6, 0.9, 1.4, -4, 6.3, 10.6, RGB(62, 62, 62), MAT.Metal)
+    pipe(B, V(-4, 5.9, 10.6), V(-4, 3.4, 10.6), 0.06, RGB(30, 30, 30))
+    light(B, -8, 7, 6, 16, 1.5)
+    light(B, 4, 7, 6, 16, 1.5)
+    B.top, B.smokeAt = 10, V(-2, 10.4, -3)
+  end
+  -- 维修厂：钢架的修车棚（顶棚 + 柱子）、桥吊、工具房、油罐、维修位
+  BUILD.depot = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    for _, x in ipairs({ -9, -3, 3, 9 }) do
+      for _, z in ipairs({ -8, 2 }) do box(B, 0.45, 6.5, 0.45, x, 3.25, z, p.accent, MAT.Metal) end
+    end
+    box(B, 19.6, 0.4, 11, 0, 6.6, -3, p.roof, MAT.CorrodedMetal)
+    box(B, 19, 0.5, 0.5, 0, 6.2, -8, p.metal, MAT.Metal)
+    box(B, 19, 0.5, 0.5, 0, 6.2, 2, p.metal, MAT.Metal)
+    box(B, 1, 0.6, 10.6, -2, 5.8, -3, p.accent, MAT.Metal)
+    box(B, 1.2, 0.8, 1.2, -2, 5.2, -3, RGB(60, 60, 60), MAT.Metal)
+    -- 维修位黄线
+    for _, x in ipairs({ -6, 0, 6 }) do
+      box(B, 0.25, 0.06, 9, x - 2.6, 0.36, -3, p.accent, MAT.SmoothPlastic)
+      box(B, 0.25, 0.06, 9, x + 2.6, 0.36, -3, p.accent, MAT.SmoothPlastic)
+    end
+    -- 工具房、油罐、轮胎堆
+    box(B, 5, 3, 4, -8, 1.5, 8, p.wall, MAT.Concrete)
+    facade(B, "f", -8, 10, 5, 0.3, 1, 2.6, 2)
+    roofFlat(B, -8, 8, 5, 4, 3, { bare = true })
+    tankV(B, 8, 8, 2.6, 2.6, RGB(196, 64, 50))
+    for k = 0, 2 do cylY(B, 0.4, 1.2, 3 + k * 0.1, 0.4 + k * 0.4, 9, RGB(34, 34, 34), MAT.Rubber) end
+    light(B, 0, 6.2, -3, 16, 1.6)
+    B.top, B.smokeAt = 7, V(0, 7, -3)
+  end
+  -- 雷达站：铁架塔 + 转的相控阵天线、方舱、发电机
+  BUILD.radar = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    box(B, 5.4, 2.6, 2.6, -3.6, 1.3, 4.4, p.camo, MAT.Metal)
+    facade(B, "f", -3.6, 5.7, 5.4, 0.3, 1, 2.2, 2, { wall = p.camo, mat = MAT.Metal, sill = false })
+    box(B, 2.2, 1.6, 1.4, 4.6, 0.8, 5.4, RGB(84, 90, 72), MAT.Metal)
+    -- 铁架塔
     for _, sx in ipairs({ -1, 1 }) do
-      for _, sz in ipairs({ -1, 1 }) do P(B, V(0.25, 9, 0.25), CF(2.5 + sx * 1.2, 4.5, -2 + sz * 1.2), p.metal, MAT.Metal) end
-    end
-    for k = 1, 3 do P(B, V(2.8, 0.15, 2.8), CF(2.5, k * 2.6, -2), p.metal, MAT.Metal) end
-    -- 转的天线（宽的弧面 + 馈源）
-    local hub = CF(2.5, 9.6, -2)
-    B.spinPiv = hub
-    P(B, V(0.6, 0.6, 0.6), hub, p.dark, MAT.Metal, CYL, "spin")
-    P(B, V(6.2, 2.4, 0.3), hub * CF(0, 0.8, 0.6) * CFrame.Angles(math.rad(-15), 0, 0), RGB(212, 212, 208), MAT.Metal, nil, "spin")
-    P(B, V(0.2, 0.2, 2), hub * CF(0, 0.8, -0.6), p.dark, MAT.Metal, nil, "spin")
-    light(B, CF(2.5, 9.2, -2), 8, 0.8)
-    B.top, B.smokeAt = 4, V(-3.5, 3.4, 3)
-  end
-  BUILD.helipad = function(B, w, d)
-    local p = B.pal
-    P(B, V(w - 1, 1.2, d - 1), CF(0, -0.2, 0), p.slab, MAT.Concrete)
-    -- H 和圈
-    P(B, V(0.6, 0.06, 5), CF(-1.6, 0.42, 0), RGB(236, 236, 230), MAT.SmoothPlastic)
-    P(B, V(0.6, 0.06, 5), CF(1.6, 0.42, 0), RGB(236, 236, 230), MAT.SmoothPlastic)
-    P(B, V(3.2, 0.06, 0.6), CF(0, 0.42, 0), RGB(236, 236, 230), MAT.SmoothPlastic)
-    for k = 0, 11 do
-      local a = k / 12 * 2 * pi
-      P(B, V(0.4, 0.06, 1.9), CF(cos(a) * 5.2, 0.42, sin(a) * 5.2) * CFrame.Angles(0, -a, 0), p.accent, MAT.SmoothPlastic)
-    end
-    -- 边上的灯
-    for k = 0, 7 do
-      local a = k / 8 * 2 * pi
-      local q = P(B, V(0.3, 0.3, 0.3), CF(cos(a) * 6.8, 0.55, sin(a) * 6.8), RGB(120, 200, 110), MAT.Neon)
-      q.CastShadow = false
-      B.wins[#B.wins + 1] = q
-    end
-    P(B, V(2.4, 1.8, 2), CF(6, 0.9, -6), p.wall, MAT.Concrete)
-    P(B, V(0.12, 3, 0.12), CF(-6.5, 1.5, -6.5), p.metal, MAT.Metal)
-    P(B, V(0.3, 0.3, 1.2), CF(-6.5, 2.9, -6), RGB(230, 120, 50), MAT.Fabric)
-    B.top, B.smokeAt = 1.5, V(6, 2, -6)
-  end
-  BUILD.tech = function(B, w, d)
-    local p = B.pal
-    slab(B, w, d)
-    P(B, V(16, 7, 14), CF(0, 3.5, -1), p.wall2, MAT.Concrete)
-    -- 玻璃幕墙（前、两侧）
-    W(B, V(14, 5.6, 0.2), CF(0, 3.6, 6.05))
-    W(B, V(0.2, 5.6, 12), CF(-8.05, 3.6, -1))
-    W(B, V(0.2, 5.6, 12), CF(8.05, 3.6, -1))
-    for k = -3, 3 do P(B, V(0.2, 5.8, 0.3), CF(k * 2, 3.6, 6.15), p.metal, MAT.Metal) end
-    P(B, V(16.4, 0.5, 14.4), CF(0, 7.25, -1), p.roof, MAT.Concrete)
-    -- 穹顶
-    P(B, V(8, 8, 8), CF(0, 7.5, -2), RGB(214, 214, 210), MAT.SmoothPlastic, BALL)
-    P(B, V(0.5, 8.4, 8.4), CF(0, 7.6, -2) * UPRIGHT, p.trim, MAT.Metal, CYL)
-    P(B, V(0.2, 3, 0.2), CF(0, 12.6, -2), p.metal, MAT.Metal)
-    P(B, V(6, 0.4, 2.6), CF(0, 4.2, 7.6), p.roof, MAT.Concrete)
-    light(B, CF(0, 4, 7.8), 12, 1.4)
-    B.top, B.smokeAt = 11, V(4, 7.6, -5)
-  end
-  BUILD.airfield = function(B, w, d)
-    local p = B.pal
-    -- 跑道（南边）、停机坪（北边，四个停机位）
-    P(B, V(w - 1, 1, 9), CF(0, -0.3, 6.5), RGB(62, 62, 64), MAT.Asphalt)
-    P(B, V(w - 1, 1, 14), CF(0, -0.35, -5), p.slab, MAT.Concrete)
-    for k = -9, 9 do P(B, V(1.6, 0.06, 0.3), CF(k * 2.5, 0.22, 6.5), RGB(232, 232, 226), MAT.SmoothPlastic) end
-    for _, x in ipairs({ -22, 22 }) do
-      for k = -3, 3 do P(B, V(1.4, 0.06, 0.4), CF(x, 0.22, 6.5 + k * 1.1), RGB(232, 232, 226), MAT.SmoothPlastic) end
+      for _, sz3 in ipairs({ -1, 1 }) do pipe(B, V(2 + sx * 1.8, 0, -2 + sz3 * 1.8), V(2 + sx * 0.7, 9.4, -2 + sz3 * 0.7), 0.22, p.metal) end
     end
     for k = 1, 4 do
-      local x = -w / 2 + (k - 0.5) * (w / 4)
-      P(B, V(0.3, 0.06, 8), CF(x - 4.5, 0.2, -5), p.accent, MAT.SmoothPlastic)
-      P(B, V(0.3, 0.06, 8), CF(x + 4.5, 0.2, -5), p.accent, MAT.SmoothPlastic)
+      local y = k * 2.2
+      local r = 1.8 - (1.1 * y / 9.4)
+      box(B, r * 2, 0.14, 0.14, 2, y, -2 + r, p.metal, MAT.Metal)
+      box(B, r * 2, 0.14, 0.14, 2, y, -2 - r, p.metal, MAT.Metal)
+      box(B, 0.14, 0.14, r * 2, 2 + r, y, -2, p.metal, MAT.Metal)
+      box(B, 0.14, 0.14, r * 2, 2 - r, y, -2, p.metal, MAT.Metal)
+    end
+    -- 转的天线（桁架 + 反射面 + 馈源）
+    local hub = CF(2, 9.8, -2)
+    B.spinPiv = hub
+    P(B, V(0.7, 0.8, 0.7), hub, p.dark, MAT.Metal, CYL, "spin")
+    P(B, V(7.2, 2.6, 0.25), hub * CF(0, 1.2, 0.5) * CFrame.Angles(math.rad(-12), 0, 0), RGB(214, 214, 210), MAT.Metal, nil, "spin")
+    P(B, V(7.4, 0.2, 0.2), hub * CF(0, 0.2, 0.2), p.metal, MAT.Metal, nil, "spin")
+    P(B, V(0.16, 0.16, 2.2), hub * CF(0, 1.2, -0.7), p.dark, MAT.Metal, nil, "spin")
+    light(B, 2, 9.4, -2, 8, 0.8)
+    B.top, B.smokeAt = 3, V(-3.6, 2.8, 4.4)
+  end
+  -- 直升机坪：坪面、H、边灯、小机库（北约半圆拱）、风向袋、加油车
+  BUILD.helipad = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 1, 1.2, Dd - 1, 0, -0.2, 0, p.slab, MAT.Concrete)
+    box(B, 11, 0.06, 11, -0.6, 0.42, -0.4, RGB(84, 86, 84), MAT.Asphalt)
+    box(B, 0.6, 0.06, 5, -2.2, 0.47, -0.4, RGB(236, 236, 230), MAT.SmoothPlastic)
+    box(B, 0.6, 0.06, 5, 1.0, 0.47, -0.4, RGB(236, 236, 230), MAT.SmoothPlastic)
+    box(B, 3.2, 0.06, 0.6, -0.6, 0.47, -0.4, RGB(236, 236, 230), MAT.SmoothPlastic)
+    for k = 0, 11 do
+      local a = k / 12 * 2 * pi
+      P(B, V(0.4, 0.06, 1.9), CF(-0.6 + cos(a) * 4.8, 0.45, -0.4 + sin(a) * 4.8) * CFrame.Angles(0, -a, 0), p.accent, MAT.SmoothPlastic)
+    end
+    for k = 0, 7 do
+      local a = k / 8 * 2 * pi
+      local q = box(B, 0.28, 0.28, 0.28, -0.6 + cos(a) * 6, 0.56, -0.4 + sin(a) * 6, RGB(120, 200, 110), MAT.Neon)
+      q.CastShadow = false
+    end
+    if B.camp == "west" then quonset(B, 5.8, 4, 3.6, 5, 0.4, p.camo, p.wall2) else
+      box(B, 3.4, 2.6, 4.4, 5.8, 1.3, 4, p.wall2, MAT.Concrete)
+      roofGable(B, 5.8, 4, 3.4, 4.4, 2.6, 1, p.roof, "z", MAT.CorrodedMetal)
+    end
+    box(B, 0.12, 3, 0.12, -6.6, 1.5, -6.6, p.metal, MAT.Metal)
+    P(B, V(0.34, 0.34, 1.3), CF(-6.6, 2.9, -6) * CFrame.Angles(math.rad(-10), 0, 0), RGB(232, 120, 50), MAT.Fabric, CYL)
+    local o = CF(-6, 0, 5.8) * CFrame.Angles(0, pi / 2, 0)
+    P(B, V(1.5, 1.4, 3.4), o * CF(0, 1.0, 0), p.camo, MAT.Metal)
+    P(B, V(2.2, 1.3, 1.3), o * CF(0, 1.1, 0.4) * ALONG_Z, RGB(200, 196, 180), MAT.Metal, CYL)
+    B.top, B.smokeAt = 2, V(5.8, 2.6, 4)
+  end
+  -- 研究所：白色板材 + 玻璃的实验楼、屋顶排风、卫星锅
+  BUILD.lab = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    local col = RGB(232, 232, 228)
+    box(B, 20, 6.2, 8, 0, 3.1, -2.5, col, MAT.Concrete)
+    facade(B, "f", 0, 1.5, 20, 0.4, 2, 2.8, 7, { wall = col, band = RGB(70, 76, 80) })
+    facade(B, "b", 0, -6.5, 20, 0.4, 2, 2.8, 7, { wall = col })
+    box(B, 20.2, 0.6, 0.3, 0, 3.0, 1.62, B.pal.trim, MAT.SmoothPlastic)
+    roofFlat(B, 0, -2.5, 20, 8, 6.2, { bare = true })
+    for k = -2, 2 do cylY(B, 2.4, 0.6, k * 3.2, 7.6, -4.5, RGB(206, 206, 202), MAT.Metal) end
+    dish(B, 6, 7.2, -1, 2.2, 0.4, 0.7)
+    dish(B, -6.5, 7.2, -1, 1.6, -0.5, 0.8)
+    box(B, 3.6, 0.3, 2, 0, 2.8, 2.6, RGB(70, 76, 80), MAT.Metal)
+    door(B, 0, 0.4, 1.55, 2, 2.2, RGB(56, 66, 70))
+    sign(B, "研究所", -6, 5.4, 1.6, 4, 0.6, col, RGB(60, 66, 70))
+    B.top, B.smokeAt, B.lit = 7, V(0, 6.8, -2.5), 0.8
+  end
+  -- 科研中心：玻璃幕墙主楼、天文台穹顶、天线阵、屋顶光伏
+  BUILD.tech = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    box(B, 16, 8, 12, -2, 4, -2, p.wall2, MAT.Concrete)
+    glass(B, 14.6, 6.6, 0.2, -2, 4.4, 4.05)
+    glass(B, 0.2, 6.6, 10.6, -10.05, 4.4, -2)
+    for k = -3, 3 do box(B, 0.24, 7, 0.3, -2 + k * 2.1, 4.4, 4.15, p.metal, MAT.Metal) end
+    for k = 1, 2 do box(B, 15, 0.22, 0.3, -2, k * 2.7 + 0.6, 4.15, p.metal, MAT.Metal) end
+    roofFlat(B, -2, -2, 16, 12, 8, { bare = true })
+    for k = 0, 2 do
+      local pnl = P(B, V(10, 0.1, 2), CF(-4, 8.9, -6 + k * 2.6) * CFrame.Angles(math.rad(-20), 0, 0), RGB(38, 44, 54), MAT.Glass)
+      pnl.Reflectance = 0.2
+    end
+    -- 天文台
+    cylY(B, 4, 6, 7.5, 2, 6.5, RGB(220, 220, 216), MAT.Concrete)
+    ball(B, 6, 5.4, 6, 7.5, 4.2, 6.5, RGB(226, 226, 222), MAT.Metal)
+    box(B, 0.9, 2.2, 3, 7.5, 5.4, 5.2, RGB(40, 40, 42), MAT.Metal)
+    -- 天线阵
+    for k = 0, 3 do
+      box(B, 0.14, 4 + k, 0.14, 9 + k * 0.6, 2 + k / 2, -7 - k * 0.6, p.metal, MAT.Metal)
+    end
+    door(B, -2, 0.4, 4.1, 3, 2.6, RGB(56, 66, 70))
+    B.top, B.smokeAt, B.lit = 9, V(-2, 8.8, -2), 0.85
+  end
+  -- 机场：跑道（标线）、停机坪（四个停机位 + 防爆墙）、塔台、机库、边灯
+  BUILD.airfield = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 1, 1, 9, 0, -0.3, 6.5, RGB(62, 62, 64), MAT.Asphalt)
+    box(B, W - 1, 1, 14, 0, -0.35, -5, p.slab, MAT.Concrete)
+    for k = -9, 9 do box(B, 1.6, 0.06, 0.3, k * 2.5, 0.22, 6.5, RGB(232, 232, 226), MAT.SmoothPlastic) end
+    for _, x in ipairs({ -22, 22 }) do
+      for k = -3, 3 do box(B, 1.4, 0.06, 0.4, x, 0.22, 6.5 + k * 1.1, RGB(232, 232, 226), MAT.SmoothPlastic) end
+    end
+    for k = 1, 4 do
+      local x = -W / 2 + (k - 0.5) * (W / 4)
+      box(B, 0.3, 0.06, 8, x - 4.5, 0.2, -5, p.accent, MAT.SmoothPlastic)
+      box(B, 0.3, 0.06, 8, x + 4.5, 0.2, -5, p.accent, MAT.SmoothPlastic)
+      -- 停机位后面的防爆墙（U 形）
+      box(B, 10, 1.6, 0.6, x, 0.8, -10.6, p.wall2, MAT.Concrete)
     end
     -- 塔台
-    P(B, V(3, 8, 3), CF(21, 4, -9.5), p.wall, MAT.Concrete)
-    P(B, V(4.4, 2, 4.4), CF(21, 9, -9.5), p.dark, MAT.Metal)
-    W(B, V(4.5, 1.4, 4.5), CF(21, 9.1, -9.5))
-    P(B, V(4.8, 0.3, 4.8), CF(21, 10.15, -9.5), p.roof, MAT.Metal)
-    -- 跑道边灯
+    box(B, 3, 8, 3, 21, 4, -9.5, p.wall, MAT.Concrete)
+    box(B, 4.4, 2, 4.4, 21, 9, -9.5, p.dark, MAT.Metal)
+    glass(B, 4.5, 1.4, 4.5, 21, 9.1, -9.5)
+    box(B, 4.8, 0.3, 4.8, 21, 10.15, -9.5, p.roof, MAT.Metal)
+    box(B, 0.12, 3, 0.12, 22, 11.8, -9, RGB(80, 80, 80), MAT.Metal)
+    -- 机库
+    if B.camp == "west" then quonset(B, -20, -9, 6, 5, 0, p.camo, p.wall2) else
+      box(B, 6, 3.4, 5, -20, 1.7, -9, p.wall2, MAT.Concrete)
+      roofGable(B, -20, -9, 6, 5, 3.4, 1.4, p.roof, "z", MAT.CorrodedMetal)
+    end
     for k = -10, 10, 2 do
       for _, z in ipairs({ 2.3, 10.7 }) do
-        local q = P(B, V(0.25, 0.25, 0.25), CF(k * 2.3, 0.3, z), RGB(236, 214, 150), MAT.Neon)
+        local q = box(B, 0.25, 0.25, 0.25, k * 2.3, 0.3, z, RGB(236, 214, 150), MAT.Neon)
         q.CastShadow = false
-        B.wins[#B.wins + 1] = q
       end
     end
-    light(B, CF(21, 10.5, -9.5), 16, 1.2)
+    light(B, 21, 10.5, -9.5, 16, 1.2)
     B.top, B.smokeAt = 10, V(21, 10.4, -9.5)
   end
-  BUILD.mg = function(B, w, d)
+  -- 卫星中心：一口大锅（慢慢转）、控制楼、小锅
+  BUILD.uplink = function(B, W, Dd)
     local p = B.pal
-    P(B, V(4.8, 1.8, 4.8), CF(0, 0.6, 0) * UPRIGHT, p.slab, MAT.Concrete, CYL)
-    P(B, V(1.0, 0.4, 3.2), CF(0, 1.2, 2.1), RGB(30, 30, 30), MAT.SmoothPlastic)
+    slab(B, W, Dd)
+    box(B, 6, 3.2, 4, -4, 1.6, 4.5, p.wall, MAT.Concrete)
+    facade(B, "f", -4, 6.5, 6, 0.3, 1, 2.8, 3)
+    roofFlat(B, -4, 4.5, 6, 4, 3.2)
+    cylY(B, 3, 1.8, 2, 1.5, -2, RGB(200, 200, 196), MAT.Concrete)
+    local hub = CF(2, 3.6, -2)
+    B.spinPiv = hub
+    P(B, V(1.4, 1.4, 1.4), hub, p.metal, MAT.Metal, CYL, "spin")
+    P(B, V(1.2, 9, 9), hub * CF(0, 2.6, -0.8) * CFrame.Angles(math.rad(-50), 0, 0) * CFrame.Angles(0, 0, pi / 2), RGB(232, 232, 228), MAT.SmoothPlastic, CYL, "spin")
+    P(B, V(0.2, 0.2, 4), hub * CF(0, 3.6, 0.8) * CFrame.Angles(math.rad(-50), 0, 0), p.dark, MAT.Metal, nil, "spin")
+    dish(B, 6, 1.6, 5, 1.8, -0.3, 0.9)
+    dish(B, 6.4, 1.6, 1, 1.4, 0.5, 0.8)
+    B.top, B.smokeAt = 4, V(-4, 3.4, 4.5)
+  end
+  -- 导弹发射井：围栏、两扇井盖（发射时打开）、控制掩体、黄黑条、停着的发射车
+  BUILD.silo = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    cylY(B, 1.0, 9, 0, 0.3, -1, RGB(150, 148, 142), MAT.Concrete)
+    B.hatchPiv = CF(0, 0.9, -1)
+    P(B, V(4.4, 0.5, 8.6), CF(-2.2, 0.95, -1), RGB(120, 124, 118), MAT.DiamondPlate, nil, "hatch")
+    P(B, V(4.4, 0.5, 8.6), CF(2.2, 0.95, -1), RGB(120, 124, 118), MAT.DiamondPlate, nil, "hatch")
+    for k = 0, 11 do
+      local a = k / 12 * 2 * pi
+      box(B, 0.6, 0.08, 2.2, cos(a) * 5.4, 0.86, -1 + sin(a) * 5.4, (k % 2 == 0) and p.accent or RGB(30, 30, 30), MAT.SmoothPlastic)
+    end
+    box(B, 7, 2.6, 4.4, -6.5, 1.3, 8, p.camo, MAT.Concrete)
+    P(B, V(7, 1.6, 2.2), CF(-6.5, 3.4, 8.9) * CFrame.Angles(0, pi, 0), p.camo, MAT.Ground, "wedge")
+    door(B, -6.5, 0, 10.25, 1.4, 2, RGB(60, 62, 60))
+    -- 发射车
+    local o = CF(6.5, 0, 8)
+    P(B, V(2.2, 1.6, 8), o * CF(0, 1.2, 0), p.camo, MAT.Metal)
+    P(B, V(1.4, 1.4, 7), o * CF(0, 2.6, 0.4) * ALONG_Z, RGB(200, 200, 194), MAT.Metal, CYL)
+    fence(B, -11.6, -11.6, 11.6, -11.6, 1.8)
+    fence(B, -11.6, -11.6, -11.6, 11.6, 1.8)
+    fence(B, 11.6, -11.6, 11.6, 4, 1.8)
+    for _, x in ipairs({ -10, 10 }) do lamp(B, x, -10, 4.4) end
+    B.top, B.smokeAt = 3, V(-6.5, 3, 8)
+  end
+
+  -- 防御
+  BUILD.wall = function(B, W, Dd)
+    -- 防爆墙（装土的网格箱）
+    box(B, 6.9, 3.2, 6.9, 0, 1.3, 0, RGB(176, 160, 122), MAT.Fabric)
+    box(B, 6.5, 0.2, 6.5, 0, 2.95, 0, RGB(130, 112, 84), MAT.Ground)
+    for _, x in ipairs({ -3.45, 3.45 }) do box(B, 0.06, 3.2, 6.9, x, 1.3, 0, RGB(110, 110, 106), MAT.DiamondPlate) end
+    for _, z in ipairs({ -3.45, 3.45 }) do box(B, 6.9, 3.2, 0.06, 0, 1.3, z, RGB(110, 110, 106), MAT.DiamondPlate) end
+    B.top, B.smokeAt = 3, V(0, 3, 0)
+  end
+  BUILD.cwall = function(B, W, Dd)
+    -- 混凝土 T 形墙（两块高板 + 底座）
+    box(B, 7.4, 0.8, 3.2, 0, 0.4, 0, RGB(172, 170, 164), MAT.Concrete)
+    for _, x in ipairs({ -1.85, 1.85 }) do
+      box(B, 3.5, 4.6, 0.7, x, 2.9, 0, RGB(186, 184, 178), MAT.Concrete)
+      box(B, 3.5, 0.2, 0.75, x, 3.4, 0, RGB(204, 168, 86), MAT.SmoothPlastic)
+    end
+    B.top, B.smokeAt = 5, V(0, 4.6, 0)
+  end
+  BUILD.mg = function(B, W, Dd)
+    local p = B.pal
+    cylY(B, 1.8, 5, 0, 0.6, 0, p.slab, MAT.Concrete)
+    box(B, 1.2, 0.4, 3.2, 0, 1.2, 2.1, RGB(30, 30, 30), MAT.SmoothPlastic)
     for k = 0, 9 do
       local a = k / 10 * 2 * pi
       P(B, V(1.6, 0.7, 0.8), CF(cos(a) * 3.3, 0.35, sin(a) * 3.3) * CFrame.Angles(0, -a + pi / 2, 0), RGB(170, 152, 110), MAT.Fabric)
     end
+    -- 顶上的波纹钢棚
+    for _, s in ipairs({ { -1.6, -1.6 }, { 1.6, -1.6 } }) do box(B, 0.14, 2.6, 0.14, s[1], 2.4, s[2], p.metal, MAT.Metal) end
+    P(B, V(4, 0.1, 3), CF(0, 3.6, -1) * CFrame.Angles(math.rad(10), 0, 0), RGB(120, 118, 110), MAT.CorrodedMetal)
     B.turPiv = CF(0, 1.7, 0)
     P(B, V(0.5, 0.8, 0.5), CF(0, 1.9, 0), p.dark, MAT.Metal, nil, "tur")
     P(B, V(0.22, 0.26, 1.8), CF(0, 2.35, -0.7), RGB(30, 30, 32), MAT.Metal, nil, "tur")
-    P(B, V(0.8, 0.5, 0.12), CF(0, 2.2, -0.2), p.trim, MAT.Metal, nil, "tur")
-    B.top, B.smokeAt = 2.4, V(0, 2.4, 0)
+    P(B, V(0.9, 0.55, 0.12), CF(0, 2.25, -0.2), p.trim, MAT.Metal, nil, "tur")
+    P(B, V(0.3, 0.3, 0.5), CF(0.3, 2.1, 0.2), RGB(84, 90, 60), MAT.Metal, nil, "tur")
+    B.top, B.smokeAt = 2.6, V(0, 2.4, 0)
   end
-  BUILD.atgm = function(B, w, d)
+  BUILD.atgm = function(B, W, Dd)
     local p = B.pal
-    P(B, V(4, 4.6, 4), CF(0, 2.0, 0), p.wall2, MAT.Concrete)
-    P(B, V(4.4, 0.4, 4.4), CF(0, 4.5, 0), p.roof, MAT.Concrete)
-    P(B, V(0.8, 0.2, 2.6), CF(0, 2.6, 2.05), RGB(30, 30, 30), MAT.SmoothPlastic)
+    box(B, 4, 4.6, 4, 0, 2.0, 0, p.wall2, MAT.Concrete)
+    box(B, 4.4, 0.4, 4.4, 0, 4.5, 0, p.roof, MAT.Concrete)
+    for _, z in ipairs({ -2.02, 2.02 }) do box(B, 1.6, 0.3, 0.1, 0, 2.8, z, RGB(28, 28, 28), MAT.SmoothPlastic) end
+    box(B, 0.1, 0.3, 1.6, 2.02, 2.8, 0, RGB(28, 28, 28), MAT.SmoothPlastic)
     B.turPiv = CF(0, 4.7, 0)
     P(B, V(1.2, 0.6, 1.2), CF(0, 5.0, 0), p.dark, MAT.Metal, CYL, "tur")
-    P(B, V(2.6, 0.6, 0.6), CF(-0.55, 5.6, -0.3) * ALONG_Z, p.trim, MAT.Metal, CYL, "tur")
-    P(B, V(2.6, 0.6, 0.6), CF(0.55, 5.6, -0.3) * ALONG_Z, p.trim, MAT.Metal, CYL, "tur")
+    P(B, V(2.6, 0.62, 0.62), CF(-0.55, 5.6, -0.3) * ALONG_Z, p.trim, MAT.Metal, CYL, "tur")
+    P(B, V(2.6, 0.62, 0.62), CF(0.55, 5.6, -0.3) * ALONG_Z, p.trim, MAT.Metal, CYL, "tur")
     P(B, V(0.5, 0.5, 0.6), CF(0, 6.1, 0.4), RGB(40, 44, 46), MAT.Glass, nil, "tur")
     B.top, B.smokeAt = 6, V(0, 5, 0)
   end
-  BUILD.sam = function(B, w, d)
+  BUILD.flakt = function(B, W, Dd)
     local p = B.pal
-    slab(B, w, d)
+    cylY(B, 0.8, 6, 0, 0.2, 0, p.slab, MAT.Concrete)
+    for k = 0, 11 do
+      local a = k / 12 * 2 * pi
+      P(B, V(1.5, 0.9, 0.7), CF(cos(a) * 3.2, 0.45, sin(a) * 3.2) * CFrame.Angles(0, -a + pi / 2, 0), RGB(168, 150, 108), MAT.Fabric)
+    end
+    B.turPiv = CF(0, 0.8, 0)
+    P(B, V(0.6, 2.2, 2.2), CF(0, 1.0, 0) * UPRIGHT, p.camo, MAT.Metal, CYL, "tur")
+    P(B, V(1.6, 1.0, 1.4), CF(0, 1.8, 0.2), p.camo, MAT.Metal, nil, "tur")
+    for _, x in ipairs({ -0.45, 0.45 }) do
+      P(B, V(3.2, 0.18, 0.18), CF(x, 2.6, -1.4) * CFrame.Angles(math.rad(30), 0, 0) * ALONG_Z, RGB(40, 40, 40), MAT.Metal, CYL, "tur")
+    end
+    P(B, V(0.6, 0.6, 0.4), CF(0, 2.5, 0.8), RGB(60, 64, 60), MAT.Metal, nil, "tur")
+    B.top, B.smokeAt = 3, V(0, 2.4, 0)
+  end
+  BUILD.gunt = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
+    -- 钢筋混凝土炮塔基座（八角）+ 炮塔
+    for k = 0, 7 do
+      local a = k / 8 * 2 * pi
+      P(B, V(4.6, 2.6, 1.8), CF(cos(a) * 5.4, 1.3, sin(a) * 5.4) * CFrame.Angles(0, -a + pi / 2, 0), p.wall2, MAT.Concrete)
+    end
+    cylY(B, 2.6, 8.6, 0, 1.3, 0, p.wall, MAT.Concrete)
+    B.turPiv = CF(0, 2.6, 0)
+    P(B, V(1.2, 5.6, 5.6), CF(0, 3.2, 0) * UPRIGHT, p.camo, MAT.Metal, CYL, "tur")
+    P(B, V(4.8, 1.6, 4.4), CF(0, 4.3, 0.4), p.camo, MAT.Metal, nil, "tur")
+    P(B, V(4.8, 1.0, 1.8), CF(0, 4.9, -1.8) * CFrame.Angles(math.rad(-20), 0, 0), p.camo, MAT.Metal, nil, "tur")
+    P(B, V(7.4, 0.5, 0.5), CF(0, 4.4, -5.6) * ALONG_Z, RGB(60, 62, 58), MAT.Metal, CYL, "tur")
+    P(B, V(0.9, 0.7, 0.7), CF(0, 4.4, -9.2) * ALONG_Z, RGB(50, 50, 48), MAT.Metal, CYL, "tur")
+    B.top, B.smokeAt = 5, V(0, 5, 0)
+  end
+  BUILD.sam = function(B, W, Dd)
+    local p = B.pal
+    slab(B, W, Dd)
     for k = 0, 3 do
       local a = k / 4 * 2 * pi + pi / 4
       P(B, V(6, 1.4, 1.2), CF(cos(a) * 5.4, 0.7, sin(a) * 5.4) * CFrame.Angles(0, -a + pi / 2, 0), RGB(150, 136, 104), MAT.Ground)
@@ -131865,103 +132898,237 @@ function Blds.init(C)
     P(B, V(0.8, 3.2, 3.2), CF(0, 0.8, 0) * UPRIGHT, p.dark, MAT.Metal, CYL, "tur")
     for _, x in ipairs({ -0.9, 0.9 }) do
       for _, y in ipairs({ 0, 1.0 }) do
-        P(B, V(4.6, 0.8, 0.8), CF(x, 2.4 + y, 0.3) * CFrame.Angles(math.rad(25), 0, 0) * ALONG_Z, p.trim, MAT.Metal, CYL, "tur")
+        P(B, V(4.6, 0.8, 0.8), CF(x, 2.4 + y, 0.3) * CFrame.Angles(math.rad(25), 0, 0) * ALONG_Z, p.camo, MAT.Metal, CYL, "tur")
       end
     end
-    P(B, V(0.2, 3.6, 0.2), CF(5, 1.8, -5), p.metal, MAT.Metal)
-    P(B, V(0.3, 1.8, 1.8), CF(5, 3.7, -5) * CFrame.Angles(0, 0.7, 0.3), RGB(212, 212, 208), MAT.SmoothPlastic, CYL)
-    P(B, V(2, 1.4, 1.4), CF(-5, 0.7, 5), p.metal, MAT.Metal)
+    -- 制导雷达车、指挥方舱
+    box(B, 2.2, 1.6, 4, 5, 1.0, -5, p.camo, MAT.Metal)
+    box(B, 0.2, 2.4, 0.2, 5, 3, -5.6, p.metal, MAT.Metal)
+    P(B, V(0.3, 2, 2.6), CF(5, 4.4, -5.6) * CFrame.Angles(0, 0.6, 0.2), RGB(212, 212, 208), MAT.Metal)
+    box(B, 3, 2, 2, -5, 1.0, 5, p.wall2, MAT.Metal)
     B.top, B.smokeAt = 3, V(0, 2.5, 0)
   end
-  BUILD.wall = function(B, w, d)
-    -- 装满土的防爆墙（HESCO 那种）
-    P(B, V(6.9, 3.2, 6.9), CF(0, 1.3, 0), RGB(176, 160, 122), MAT.Fabric)
-    P(B, V(6.5, 0.2, 6.5), CF(0, 2.95, 0), RGB(130, 112, 84), MAT.Ground)
-    for _, x in ipairs({ -3.45, 3.45 }) do P(B, V(0.08, 3.2, 6.9), CF(x, 1.3, 0), RGB(110, 110, 106), MAT.DiamondPlate) end
-    B.top, B.smokeAt = 3, V(0, 3, 0)
+  BUILD.howitzer = function(B, W, Dd)
+    local p = B.pal
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(120, 104, 80), MAT.Ground)
+    -- 沙袋围成的炮位、弹药箱、伪装网
+    for k = 0, 13 do
+      local a = k / 14 * 2 * pi
+      if k ~= 0 and k ~= 13 then P(B, V(2.0, 1.0, 0.8), CF(cos(a) * 6, 0.5, sin(a) * 6) * CFrame.Angles(0, -a + pi / 2, 0), RGB(168, 150, 108), MAT.Fabric) end
+    end
+    for k = 0, 3 do box(B, 1.0, 0.5, 0.6, -4 + k * 1.1, 0.4, 4, RGB(86, 96, 62), MAT.WoodPlanks) end
+    for _, s in ipairs({ { -5, -5 }, { 5, -5 }, { -5, 5 }, { 5, 5 } }) do box(B, 0.14, 4, 0.14, s[1], 2, s[2], RGB(90, 80, 60), MAT.Wood) end
+    -- 伪装网半透（俯看还看得见下面的炮）
+    local net = box(B, 9.6, 0.1, 9.6, 0, 4.2, 0.4, p.camo, MAT.Fabric)
+    net.Transparency = 0.5
+    net.CastShadow = true
+    B.turPiv = CF(0, 0.4, 0)
+    P(B, V(2.4, 0.8, 2.4), CF(0, 0.7, 0), p.camo, MAT.Metal, nil, "tur")
+    P(B, V(1.6, 1.2, 0.3), CF(0, 1.4, -0.9), p.camo, MAT.Metal, nil, "tur")
+    P(B, V(7, 0.42, 0.42), CF(0, 2.6, -3.0) * CFrame.Angles(math.rad(32), 0, 0) * ALONG_Z, RGB(70, 76, 58), MAT.Metal, CYL, "tur")
+    for _, x in ipairs({ -1, 1 }) do P(B, V(0.3, 0.3, 4), CF(x * 0.9, 0.4, 2.4) * CFrame.Angles(0, x * 0.3, 0), p.camo, MAT.Metal, nil, "tur") end
+    B.top, B.smokeAt = 4, V(0, 2.5, 0)
   end
-  BUILD.oil = function(B, w, d)
+  -- 油井：磕头机（点头）、储油罐、管子、旗
+  BUILD.oil = function(B, W, Dd)
     local p = PAL.west
-    P(B, V(w - 2, 0.6, d - 2), CF(0, 0.1, 0), RGB(122, 112, 98), MAT.Concrete)
-    -- 磕头机：底座、支架、游梁（点头）、驴头、配重
-    P(B, V(1.4, 0.6, 7), CF(-1, 0.7, 0), RGB(70, 70, 70), MAT.Metal)
-    P(B, V(0.3, 4.2, 0.3), CF(-1.6, 2.6, 0.6) * CFrame.Angles(0.15, 0, 0), RGB(80, 80, 80), MAT.Metal)
-    P(B, V(0.3, 4.2, 0.3), CF(-0.4, 2.6, 0.6) * CFrame.Angles(0.15, 0, 0), RGB(80, 80, 80), MAT.Metal)
-    B.spinPiv = CF(-1, 4.6, 0.4)
+    box(B, W - 2, 0.6, Dd - 2, 0, 0.1, 0, RGB(122, 112, 98), MAT.Concrete)
+    box(B, 1.4, 0.6, 7, -1, 0.7, 0, RGB(70, 70, 70), MAT.Metal)
+    pipe(B, V(-1.6, 0.9, 1.4), V(-1.2, 4.6, 0.4), 0.26, RGB(80, 80, 80))
+    pipe(B, V(-0.4, 0.9, 1.4), V(-0.8, 4.6, 0.4), 0.26, RGB(80, 80, 80))
+    pipe(B, V(-1.0, 0.9, -1.0), V(-1.0, 4.6, 0.4), 0.22, RGB(80, 80, 80))
+    B.spinPiv = CF(-1, 4.7, 0.4)
     P(B, V(0.6, 0.6, 7), CF(-1, 4.7, 0.4), RGB(200, 170, 60), MAT.Metal, nil, "nod")
     P(B, V(0.7, 1.8, 0.9), CF(-1, 4.2, -3.3), RGB(200, 170, 60), MAT.Metal, nil, "nod")
     P(B, V(1.4, 1.4, 1.2), CF(-1, 3.6, 3.6), RGB(60, 60, 62), MAT.Metal, nil, "nod")
-    P(B, V(0.3, 2, 0.3), CF(-1, 1.6, -3.4), RGB(80, 80, 80), MAT.Metal)
-    -- 储油罐、栏杆、旗
-    P(B, V(3, 3, 3), CF(4, 1.5, 3), RGB(200, 196, 186), MAT.Metal, nil)
-    P(B, V(3.2, 0.3, 3.2), CF(4, 3.1, 3), p.trim, MAT.Metal)
-    B.flag = flag(B, CF(5, 0, -5), B.ncol)
+    box(B, 0.3, 2, 0.3, -1, 1.6, -3.4, RGB(80, 80, 80), MAT.Metal)
+    tankV(B, 4, 3, 3, 3, RGB(200, 196, 186))
+    pipe(B, V(-1, 0.6, -3.4), V(4, 0.6, 3), 0.2, RGB(70, 70, 70))
+    for k = 0, 5 do box(B, 0.14, 1.2, 0.14, -6.6 + k * 2.6, 0.6, -6.6, RGB(150, 150, 146), MAT.Metal) end
+    flag(B, 5, -5, 5, B.ncol)
     B.top, B.smokeAt = 4.8, V(4, 3.4, 3)
   end
-  -- 城里的楼
-  local function civ(B, w, d, kind, floors, seed)
+
+  ---------------------------------------------------------------- 城里的楼（中立）
+
+  -- kind：house 独栋 · apart 公寓 · shop 商铺 · office 写字楼 · tower 塔楼 · church 教堂 · hall 市政厅 · gas 加油站 · warehouse 仓库 · school 学校
+  function Art.civ(B, w, d, kind, floors, seed)
     local col = CIV[(seed % #CIV) + 1]
     local roof = ROOFS[(seed % #ROOFS) + 1]
-    local Wd, Dd = w - 1.6, d - 1.6
-    P(B, V(w - 0.4, 3, d - 0.4), CF(0, -1.3, 0), RGB(150, 146, 138), MAT.Concrete)
+    local Wd, Dd = w - 1.4, d - 1.4
+    box(B, w - 0.2, 3, d - 0.2, 0, -1.3, 0, RGB(150, 146, 138), MAT.Pavement)
     floors = math.clamp(floors or 2, 1, 9)
     if kind == "house" then
-      local H = 2.6 * min(floors, 2)
-      P(B, V(Wd, H, Dd), CF(0, H / 2, 0), col, MAT.Brick)
-      gable(B, Wd + 0.6, Dd + 0.6, 2.6, H, roof, 0, 0)
+      -- 独栋：房子靠后，前面一个小院（草地、篱笆、树、门廊）
+      local H = 2.5 * min(floors, 2)
+      local hw, hd = Wd * 0.72, Dd * 0.62
+      local hz = -Dd / 2 + hd / 2 + 0.3
+      box(B, Wd, 0.1, Dd - hd, 0, 0.22, hz + hd / 2 + (Dd - hd) / 2 - 0.3, RGB(104, 128, 72), MAT.Grass)
+      box(B, hw, H, hd, 0, H / 2, hz, col, MAT.Plaster)
+      box(B, hw + 0.1, 0.35, hd + 0.1, 0, 0.17, hz, col:Lerp(RGB(0, 0, 0), 0.35), MAT.Brick)   -- 勒脚
       for f = 0, min(floors, 2) - 1 do
-        W(B, V(1.4, 1.1, 0.2), CF(-Wd / 4, f * 2.6 + 1.4, Dd / 2 + 0.05))
-        W(B, V(1.4, 1.1, 0.2), CF(Wd / 4, f * 2.6 + 1.4, Dd / 2 + 0.05))
-        W(B, V(1.4, 1.1, 0.2), CF(0, f * 2.6 + 1.4, -Dd / 2 - 0.05))
-      end
-      P(B, V(0.8, 2.2, 0.8), CF(Wd / 3, H + 1.6, -Dd / 5), col:Lerp(RGB(0, 0, 0), 0.25), MAT.Brick)
-      B.top = H + 2.6
-    elseif kind == "shop" then
-      local H = 3
-      P(B, V(Wd, H, Dd), CF(0, H / 2, 0), col, MAT.Concrete)
-      P(B, V(Wd + 0.3, 0.4, Dd + 0.3), CF(0, H + 0.2, 0), RGB(90, 90, 92), MAT.Concrete)
-      W(B, V(Wd - 1.4, 1.8, 0.2), CF(0, 1.2, Dd / 2 + 0.05))
-      P(B, V(Wd - 1, 0.3, 1.6), CF(0, 2.4, Dd / 2 + 0.8) * CFrame.Angles(math.rad(-12), 0, 0), ROOFS[((seed + 1) % #ROOFS) + 1]:Lerp(RGB(200, 60, 50), 0.4), MAT.Fabric)
-      P(B, V(Wd * 0.6, 0.7, 0.15), CF(0, 2.9, Dd / 2 + 0.1), RGB(230, 226, 214), MAT.SmoothPlastic)
-      B.top = H
-    elseif kind == "office" or kind == "tower" then
-      local fl = (kind == "tower") and max(5, floors + 3) or max(3, floors + 1)
-      local H = fl * 2.4
-      local ww, dd = Wd, Dd
-      if kind == "tower" then ww, dd = Wd * 0.8, Dd * 0.8 end
-      P(B, V(ww, H, dd), CF(0, H / 2, 0), (kind == "office") and RGB(120, 128, 126) or col, MAT.Concrete)
-      if kind == "office" then
-        W(B, V(ww + 0.05, H - 1, dd - 0.6), CF(0, H / 2, 0))
-        W(B, V(ww - 0.6, H - 1, dd + 0.05), CF(0, H / 2, 0))
-        for f = 1, fl - 1 do P(B, V(ww + 0.12, 0.2, dd + 0.12), CF(0, f * 2.4, 0), RGB(150, 156, 154), MAT.Concrete) end
-      else
-        for f = 0, fl - 1 do
-          local y = f * 2.4 + 1.3
-          winRow(B, 0, 1, y, 0, dd / 2, "f", ww - 0.8)
-          winRow(B, 0, 1, y, 0, -dd / 2, "b", ww - 0.8)
-          winRow(B, 0, 1, y, -ww / 2, 0, "l", dd - 0.8)
-          winRow(B, 0, 1, y, ww / 2, 0, "r", dd - 0.8)
+        for _, x in ipairs({ -hw / 3.2, hw / 3.2 }) do
+          glass(B, 1.2, 1.1, 0.1, x, f * 2.5 + 1.4, hz + hd / 2 + 0.05)
+          box(B, 1.4, 0.14, 0.24, x, f * 2.5 + 0.8, hz + hd / 2 + 0.1, RGB(230, 226, 214), MAT.Plaster)   -- 窗台
         end
+        glass(B, 1.2, 1.1, 0.1, 0, f * 2.5 + 1.4, hz - hd / 2 - 0.05)
+        glass(B, 0.1, 1.1, 1.2, hw / 2 + 0.05, f * 2.5 + 1.4, hz)
       end
-      P(B, V(ww + 0.3, 0.5, dd + 0.3), CF(0, H + 0.25, 0), RGB(80, 82, 84), MAT.Concrete)
-      P(B, V(ww * 0.4, 1.4, dd * 0.4), CF(0, H + 1.2, 0), RGB(170, 168, 160), MAT.Concrete)
-      B.top = H + 1.9
+      door(B, 0, 0, hz + hd / 2, 0.9, 1.8, RGB(96, 64, 44))
+      -- 门廊：两根柱子一块小屋檐
+      box(B, 2.2, 0.14, 1.3, 0, 2.3, hz + hd / 2 + 0.65, roof, MAT.WoodPlanks)
+      for _, x in ipairs({ -0.95, 0.95 }) do box(B, 0.14, 2.2, 0.14, x, 1.15, hz + hd / 2 + 1.2, RGB(236, 232, 222), MAT.Wood) end
+      roofGable(B, 0, hz, hw, hd, H, 2.0, roof, (hw >= hd) and "x" or "z")
+      box(B, 0.7, 2, 0.7, hw / 3, H + 1.5, hz - hd / 5, col:Lerp(RGB(0, 0, 0), 0.3), MAT.Brick)
+      fence(B, -Wd / 2, Dd / 2 - 0.2, -1.2, Dd / 2 - 0.2, 0.8, RGB(236, 232, 222))
+      fence(B, 1.2, Dd / 2 - 0.2, Wd / 2, Dd / 2 - 0.2, 0.8, RGB(236, 232, 222))
+      tree(B, -Wd / 2 + 1.6, Dd / 2 - 1.8, 0.9 + rnd(B, 5) * 0.4)
+      if rnd(B, 6) > 0.5 then car(B, Wd / 2 - 1.6, Dd / 2 - 2.2, pi / 2, AWN[(seed % #AWN) + 1]) end
+      B.top = H + 2.0
+    elseif kind == "shop" then
+      local fl = max(1, min(floors, 3))
+      local H = fl * 2.4
+      box(B, Wd, H, Dd, 0, H / 2, 0, col, MAT.Plaster)
+      facade(B, "f", 0, Dd / 2, Wd, 0, fl, 2.4, 3, { wall = col, mat = MAT.Plaster, shop = true, band = col:Lerp(RGB(0, 0, 0), 0.25) })
+      roofFlat(B, 0, 0, Wd, Dd, H, { roof = RGB(98, 94, 90), parapet = col:Lerp(RGB(0, 0, 0), 0.1) })
+      P(B, V(Wd - 0.6, 0.12, 1.8), CF(0, 2.3, Dd / 2 + 0.9) * CFrame.Angles(math.rad(-14), 0, 0), AWN[(seed % #AWN) + 1], MAT.Fabric)
+      sign(B, SIGNS[(seed % #SIGNS) + 1], 0, 2.95, Dd / 2 + 0.12, Wd * 0.6, 0.7, RGB(236, 232, 220), RGB(52, 46, 40))
+      B.top = H
+    elseif kind == "office" then
+      local fl = max(4, floors + 2)
+      local H = fl * 2.4
+      box(B, Wd, H, Dd, 0, H / 2, 0, RGB(120, 128, 126), MAT.Concrete)
+      glass(B, Wd + 0.05, H - 1, Dd - 0.6, 0, H / 2, 0)
+      glass(B, Wd - 0.6, H - 1, Dd + 0.05, 0, H / 2, 0)
+      for f = 1, fl - 1 do box(B, Wd + 0.14, 0.2, Dd + 0.14, 0, f * 2.4, 0, RGB(150, 156, 154), MAT.Concrete) end
+      for k = -2, 2 do box(B, 0.14, H, 0.3, k * Wd / 5, H / 2, Dd / 2 + 0.1, RGB(150, 156, 154), MAT.Metal) end
+      roofFlat(B, 0, 0, Wd, Dd, H)
+      B.top = H + 1
+    elseif kind == "tower" then
+      local fl = max(6, floors + 4)
+      local H = fl * 2.3
+      local ww, dd = Wd * 0.82, Dd * 0.82
+      box(B, ww, H, dd, 0, H / 2, 0, col, MAT.Plaster)
+      for _, f in ipairs({ { "f", 0, dd / 2 }, { "b", 0, -dd / 2 } }) do facade(B, f[1], f[2], f[3], ww, 0.4, fl, 2.3, 3, { wall = col, mat = MAT.Plaster }) end
+      facade(B, "l", -ww / 2, 0, dd, 0.4, fl, 2.3, 3, { wall = col, mat = MAT.Plaster, sill = false })
+      facade(B, "r", ww / 2, 0, dd, 0.4, fl, 2.3, 3, { wall = col, mat = MAT.Plaster, sill = false })
+      roofFlat(B, 0, 0, ww, dd, H)
+      B.top = H + 1
+    elseif kind == "church" then
+      box(B, Wd * 0.7, 5, Dd, 0, 2.5, 0, RGB(226, 220, 206), MAT.Limestone)
+      roofGable(B, 0, 0, Wd * 0.7, Dd, 5, 3, RGB(96, 100, 104), "z", MAT.Slate)
+      box(B, 2.6, 10, 2.6, 0, 5, Dd / 2 - 1.3, RGB(226, 220, 206), MAT.Limestone)
+      P(B, V(2.6, 4, 2.6), CF(0, 12, Dd / 2 - 1.3), RGB(96, 100, 104), MAT.Slate, "corner")
+      glass(B, 0.8, 2.4, 0.1, 0, 3, Dd / 2 + 0.05)
+      for k = -1, 1 do glass(B, 0.1, 2.2, 0.8, -Wd * 0.35 - 0.05, 2.6, k * Dd / 4) end
+      B.top = 14
+    elseif kind == "hall" then
+      box(B, Wd, 6, Dd, 0, 3, 0, RGB(222, 214, 198), MAT.Limestone)
+      facade(B, "f", 0, Dd / 2, Wd, 0.4, 2, 2.8, 5, { wall = RGB(222, 214, 198), mat = MAT.Limestone })
+      for k = -2, 2 do cylY(B, 5, 0.6, k * Wd / 6, 2.8, Dd / 2 + 1, RGB(236, 232, 222), MAT.Marble) end
+      box(B, Wd, 0.6, 2.2, 0, 5.6, Dd / 2 + 0.8, RGB(222, 214, 198), MAT.Limestone)
+      ball(B, 5, 4, 5, 0, 6.6, 0, RGB(116, 132, 116), MAT.Metal)
+      B.top = 8.6
+    elseif kind == "gas" then
+      box(B, 4, 2.6, 3, -Wd / 4, 1.3, -Dd / 4, RGB(236, 236, 230), MAT.Plaster)
+      glass(B, 3, 1.4, 0.1, -Wd / 4, 1.4, -Dd / 4 + 1.55)
+      for _, s in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do box(B, 0.3, 3.2, 0.3, Wd / 5 + s[1] * 2, 1.6, Dd / 5 + s[2] * 1.6, RGB(220, 220, 214), MAT.Metal) end
+      box(B, 5.4, 0.5, 4.2, Wd / 5, 3.4, Dd / 5, RGB(196, 60, 50), MAT.SmoothPlastic)
+      for _, x in ipairs({ -1, 1 }) do box(B, 0.5, 1.1, 0.4, Wd / 5 + x, 0.55, Dd / 5, RGB(80, 84, 86), MAT.Metal) end
+      car(B, Wd / 5 + 1.6, Dd / 5 + 2.6, 0)
+      B.top = 3.6
+    elseif kind == "warehouse" then
+      -- 仓库：波纹钢墙（竖肋）、坡屋顶、前面两个装卸口（卷帘门、雨棚、月台）、院子里停一辆货车
+      local H = 4.6
+      local bd = Dd * 0.7
+      local bz = -Dd / 2 + bd / 2
+      local wc = RGB(156, 160, 156)
+      box(B, Wd, H, bd, 0, H / 2, bz, wc, MAT.CorrodedMetal)
+      for k = -4, 4 do box(B, 0.12, H, 0.12, k * Wd / 9, H / 2, bz + bd / 2 + 0.06, wc:Lerp(RGB(0, 0, 0), 0.15), MAT.Metal) end
+      roofGable(B, 0, bz, Wd, bd, H, 1.3, RGB(118, 120, 116), "x", MAT.CorrodedMetal)
+      for _, x in ipairs({ -Wd / 4, Wd / 4 }) do
+        box(B, 3, 3, 0.16, x, 1.5 + 0.5, bz + bd / 2 + 0.1, RGB(104, 108, 104), MAT.DiamondPlate)
+        box(B, 3.8, 0.14, 1.6, x, 3.75, bz + bd / 2 + 0.8, RGB(86, 88, 86), MAT.Metal)
+        box(B, 3.6, 0.5, 1.4, x, 0.25, bz + bd / 2 + 0.7, RGB(140, 138, 132), MAT.Concrete)
+        stripes(B, x, 0.52, bz + bd / 2 + 1.42, 3.4, 5, "x")
+      end
+      -- 货车：车厢 + 车头
+      local tz = bz + bd / 2 + 4.2
+      box(B, 2.0, 2.2, 5.2, -Wd / 4, 1.5, tz, RGB(226, 224, 218), MAT.Metal)
+      box(B, 1.9, 1.7, 1.6, -Wd / 4, 1.25, tz + 3.5, AWN[(seed % #AWN) + 1], MAT.Metal)
+      glass(B, 1.6, 0.7, 0.1, -Wd / 4, 1.7, tz + 4.32)
+      for _, sz3 in ipairs({ -1.6, 1.6, 3.6 }) do
+        for _, sx in ipairs({ -0.95, 0.95 }) do cylX(B, 0.4, 0.8, -Wd / 4 + sx, 0.4, tz + sz3, RGB(30, 30, 30), MAT.Rubber) end
+      end
+      lamp(B, Wd / 2 - 1, Dd / 2 - 1, 3.6)
+      B.top = H + 1.3
+    elseif kind == "school" then
+      local H = 6
+      box(B, Wd, H, Dd * 0.6, 0, H / 2, -Dd * 0.2, RGB(232, 206, 168), MAT.Plaster)
+      facade(B, "f", 0, Dd * 0.1, Wd, 0.3, 2, 2.8, 5, { wall = RGB(232, 206, 168), mat = MAT.Plaster })
+      roofFlat(B, 0, -Dd * 0.2, Wd, Dd * 0.6, H)
+      box(B, Wd * 0.8, 0.06, Dd * 0.3, 0, 0.25, Dd * 0.32, RGB(160, 80, 64), MAT.Rubber)
+      flag(B, Wd / 2 - 0.5, Dd / 2 - 0.5, 6, RGB(200, 60, 50))
+      B.top = H
     else -- apart
       local fl = max(3, floors + 1)
-      local H = fl * 2.5
-      P(B, V(Wd, H, Dd), CF(0, H / 2, 0), col, MAT.Concrete)
-      P(B, V(Wd + 0.3, 0.4, Dd + 0.3), CF(0, H + 0.2, 0), roof, MAT.Concrete)
-      for f = 0, fl - 1 do
-        local y = f * 2.5 + 1.4
-        winRow(B, 0, 1.1, y, 0, Dd / 2, "f", Wd - 1)
-        winRow(B, 0, 1.1, y, 0, -Dd / 2, "b", Wd - 1)
-        if f > 0 then P(B, V(Wd * 0.4, 0.18, 0.9), CF(0, f * 2.5 + 0.1, Dd / 2 + 0.45), col:Lerp(RGB(255, 255, 255), 0.3), MAT.Concrete) end
-      end
+      local H = fl * 2.4
+      box(B, Wd, H, Dd, 0, H / 2, 0, col, MAT.Plaster)
+      local cols = max(2, floor(Wd / 3))
+      facade(B, "f", 0, Dd / 2, Wd, 0.3, fl, 2.4, cols, { wall = col, mat = MAT.Plaster })
+      facade(B, "b", 0, -Dd / 2, Wd, 0.3, fl, 2.4, cols, { wall = col, mat = MAT.Plaster })
+      for f = 1, fl - 1 do box(B, Wd * 0.4, 0.16, 0.9, 0, f * 2.4 + 0.3, Dd / 2 + 0.5, col:Lerp(RGB(255, 255, 255), 0.3), MAT.Concrete) end
+      roofFlat(B, 0, 0, Wd, Dd, H, { roof = roof })
       B.top = H
     end
-    B.smokeAt = V(0, B.top, 0)
+    B.smokeAt = V(0, B.top or 6, 0)
     B.lit = 0.55
   end
+
+  -- 建一座：key、占地（格）、种子
+  function Art.build(B, key, w, d, civ)
+    local W, Dd = w * CELL, d * CELL
+    if key == "civ" then
+      Art.civ(B, W, Dd, civ and civ.kind or "house", civ and civ.fl or 2, B.seed)
+    elseif BUILD[key] then
+      BUILD[key](B, W, Dd)
+    else
+      slab(B, W, Dd)
+      box(B, W - 2, 4, Dd - 2, 0, 2, 0, B.pal.wall, MAT.Concrete)
+    end
+    return B
+  end
+end
+
+return Art
+]]></ProtectedString>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="270">
+            <Properties>
+              <string name="Name">Blds</string>
+              <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 建国（客户端）——建筑：模型在 BldArt.lua 里拼（两个阵营两种建筑语言，城里的民房按地图给的样式和层数拼），这里管活的部分：
+--   刚摆下在脚手架里从地里升起来（大的有塔吊），完工脚手架收掉；夜里窗户随机亮灯、路灯和探照灯亮；
+--   打坏了冒烟、着火；被拆了塌下去、炸几下、留一堆瓦砾；
+--   会动的：雷达天线转、卫星中心的大锅慢慢转、油井磕头机点头、导弹井发射时两扇井盖掀开、防御塔的炮塔跟着目标转
+local Blds = {}
+
+function Blds.init(C)
+  local D, RM = C.D, C.RM
+  local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
+  local MAT = Enum.Material
+  local floor, max, min, sin, cos, pi, abs = math.floor, math.max, math.min, math.sin, math.cos, math.pi, math.abs
+  local CELL = D.CELL
+  local hash2 = RM.hash2
+
+  local folder = Instance.new("Folder")
+  folder.Name = "RtsBuildings"
+  folder.Parent = workspace
+  local views = C.blds
+
+  local Art = C.Art
+  local WIN_ON = { RGB(255, 214, 150), RGB(255, 226, 176), RGB(255, 200, 130) }
 
   ---------------------------------------------------------------- 建、摆、动
 
@@ -131995,16 +133162,15 @@ function Blds.init(C)
     local rot = (v.rot or (v.owner ~= 0 and C.nations[v.owner] and C.nations[v.owner].start and (C.nations[v.owner].start == 2 or C.nations[v.owner].start == 3))) and pi or 0
     if key == "airfield" or key == "refinery" or key == "factory" or key == "barracks" then rot = 0 end   -- 门、停机位朝向跟服务器的规则一致
     local origin = CF(x, y, z) * CFrame.Angles(0, rot, 0)
-    local B = newB(origin)
-    B.pal = PAL[C.campOf(v.owner)] or PAL.west
-    B.ncol = nationColor(v.owner)
-    local seed = v.i * 131 + v.j * 17
-    local ok, err = pcall(function()
-      if key == "civ" then civ(B, w, d, v.civ or "house", v.fl or 2, seed)
-      elseif BUILD[key] then BUILD[key](B, w, d, seed)
-      else slab(B, w, d) P(B, V(w - 2, 4, d - 2), CF(0, 2, 0), B.pal.wall, MAT.Concrete) end
-    end)
+    local camp = C.campOf(v.owner)
+    local B = Art.newB(origin, Art.PAL[camp] or Art.PAL.west, nationColor(v.owner), v.i * 131 + v.j * 17, camp)
+    local ok, err = pcall(Art.build, B, key, v.w, v.d, { kind = v.civ or "house", fl = v.fl or 2 })
     if not ok then C.showError("建筑模型 " .. key .. "：" .. tostring(err)) end
+    -- 还在建的：围一圈脚手架（大的加一台塔吊），楼在里面升起来，完工收掉
+    if v.r and v.r > 0 and key ~= "civ" and key ~= "oil" and not D.B[key].wall then
+      local ok2, list = pcall(Art.scaffold, B, w - 1, d - 1, max(3, (B.top or 6) + 0.6))
+      if ok2 then B.scaf = list end
+    end
     B.model.Name = key
     B.model.Parent = folder
     v.B = B
@@ -132016,20 +133182,31 @@ function Blds.init(C)
     v.dirtyNight = true
   end
 
+  -- 脚手架收掉
+  local function dropScaffold(v)
+    local B = v.B
+    if not (B and B.scaf) then return end
+    B.scaf = nil
+    local keep = {}
+    for _, e in ipairs(B.parts) do
+      if e.grp == "scaf" then e.p:Destroy() else keep[#keep + 1] = e end
+    end
+    B.parts = keep
+    -- 完工：脚下扬一圈土
+    if C.boomAt and v.key ~= "wall" then C.boomAt(v.origin.Position + V(0, 0.4, 0), "gun", 3 + v.w) end
+  end
+
   -- 建造卡、选中面板的 3D 小图：在原点拼一座
   function C.bldPreview(key, camp)
     local def = D.B[key]
     if not def then return nil end
-    local B = newB(CF())
-    B.pal = PAL[camp or C.camp or "west"] or PAL.west
-    B.ncol = nationColor(C.you)
-    local ok, err = pcall(function()
-      if BUILD[key] then BUILD[key](B, def.w * CELL, def.d * CELL, 7) end
-    end)
+    camp = camp or C.camp or "west"
+    local B = Art.newB(CF(), Art.PAL[camp] or Art.PAL.west, nationColor(C.you), 7, camp)
+    local ok, err = pcall(Art.build, B, key, def.w, def.d)
     if not ok then C.showError("建筑小图 " .. key .. "：" .. tostring(err)) end
     for _, l in ipairs(B.lights) do l.light:Destroy() end
     for _, o in ipairs(B.model:GetDescendants()) do
-      if o:IsA("ParticleEmitter") or o:IsA("Fire") or o:IsA("Light") then o:Destroy() end
+      if o:IsA("ParticleEmitter") or o:IsA("Fire") or o:IsA("Light") or o:IsA("Smoke") then o:Destroy() end
     end
     return B.model
   end
@@ -132040,12 +133217,20 @@ function Blds.init(C)
     local o = v.origin * CF(0, yOff, 0)
     local pl, cl = {}, {}
     local tb = B.turPiv and (o * B.turPiv * CFrame.Angles(0, (v.tyCur or 0) - (v.rotY or 0), 0) * B.turPiv:Inverse()) or o
+    local ha = v.hatchA or 0
     for _, e in ipairs(B.parts) do
       if e.p.Parent then
         pl[#pl + 1] = e.p
-        if e.grp == "tur" then cl[#cl + 1] = tb * e.off
-        elseif e.grp == "spin" and B.spinPiv then cl[#cl + 1] = o * B.spinPiv * CFrame.Angles(0, v.spinA or 0, 0) * B.spinPiv:Inverse() * e.off
-        elseif e.grp == "nod" and B.spinPiv then cl[#cl + 1] = o * B.spinPiv * CFrame.Angles(v.spinA or 0, 0, 0) * B.spinPiv:Inverse() * e.off
+        local g = e.grp
+        if g == "tur" then cl[#cl + 1] = tb * e.off
+        elseif g == "spin" and B.spinPiv then cl[#cl + 1] = o * B.spinPiv * CFrame.Angles(0, v.spinA or 0, 0) * B.spinPiv:Inverse() * e.off
+        elseif g == "nod" and B.spinPiv then cl[#cl + 1] = o * B.spinPiv * CFrame.Angles(v.spinA or 0, 0, 0) * B.spinPiv:Inverse() * e.off
+        elseif g == "hatch" and B.hatchPiv then
+          -- 井盖：两扇各绕自己外侧的边掀起来
+          local sgn = (e.off.Position.X < B.hatchPiv.Position.X) and -1 or 1
+          local hinge = B.hatchPiv * CF(e.off.Position.X - B.hatchPiv.Position.X + sgn * e.p.Size.X / 2, 0, 0)
+          cl[#cl + 1] = o * hinge * CFrame.Angles(0, 0, -sgn * ha) * hinge:Inverse() * e.off
+        elseif g == "scaf" then cl[#cl + 1] = v.origin * e.off   -- 脚手架不跟着升
         else cl[#cl + 1] = o * e.off end
       end
     end
@@ -132223,6 +133408,13 @@ function Blds.init(C)
       elseif e.k == "bdie" and e.q == 1 then
         local v = views[e.id]
         if v then v.quiet = true end
+      elseif e.k == "support" and e.w == "missile" then
+        -- 打战术导弹的那一国：编号最小的那座发射井开盖（服务器也从第一座打）
+        local best
+        for _, v in pairs(views) do
+          if v.key == "silo" and v.owner == e.n and not v.dead and (best == nil or v.id < best.id) then best = v end
+        end
+        if best then best.hatchUntil = os.clock() + 7 end
       end
     end
   end)
@@ -132262,7 +133454,7 @@ function Blds.init(C)
       if B and not v.dead then
         local need = false
         local yOff = 0
-        -- 升起来
+        -- 升起来（在脚手架里）
         if v.r and v.r > 0 and v.riseTotal then
           v.r = max(0, v.r - dt)
           yOff = -(B.top or 6) * (v.r / v.riseTotal)
@@ -132271,6 +133463,18 @@ function Blds.init(C)
         elseif v.wasRising then
           v.wasRising = false
           need = true
+          dropScaffold(v)
+        elseif B.scaf and not (v.r and v.r > 0) then
+          dropScaffold(v)
+        end
+        -- 导弹井：发射前后井盖掀开
+        if B.hatchPiv then
+          local want = (v.hatchUntil and t < v.hatchUntil) and 1.95 or 0
+          local cur = v.hatchA or 0
+          if abs(want - cur) > 0.001 then
+            v.hatchA = cur + math.clamp(want - cur, -dt * 1.3, dt * 1.3)
+            need = true
+          end
         end
         -- 炮塔跟着目标转（服务器给的世界朝向）
         if B.turPiv and v.tyTarget then
@@ -132281,8 +133485,9 @@ function Blds.init(C)
             need = true
           end
         end
-        if B.spinPiv then
+        if B.spinPiv and not (v.r and v.r > 0) then
           if v.key == "radar" then v.spinA = (v.spinA or 0) + dt * 1.6
+          elseif v.key == "uplink" then v.spinA = sin(t * 0.12 + v.id) * 1.4   -- 大锅慢慢跟着卫星转
           elseif v.key == "oil" then v.spinA = (v.owner ~= 0) and sin(t * 1.8 + v.id) * 0.28 or 0 end
           need = true
         end
@@ -132312,7 +133517,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="270">
+          <Item class="ModuleScript" referent="271">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -132462,7 +133667,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="271">
+          <Item class="ModuleScript" referent="272">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -132480,7 +133685,7 @@ function Fx.init(C)
   local D, RM, G = C.D, C.RM, C.G
   local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
   local MAT = Enum.Material
-  local max, min, sqrt, sin, cos, pi = math.max, math.min, math.sqrt, math.sin, math.cos, math.pi
+  local max, min, sqrt, sin, cos, pi, floor = math.max, math.min, math.sqrt, math.sin, math.cos, math.pi, math.floor
   local hash2 = RM.hash2
   local FX_K = 0.45
   C.FX_K = FX_K
@@ -132644,7 +133849,56 @@ function Fx.init(C)
     agm = { size = V(0.24, 0.24, 1.1), col = RGB(200, 200, 194), mat = MAT.Metal, glow = true, trail = { 0.3, 1.2, RGB(230, 228, 222), RGB(190, 188, 184), 0.3 } },
     aam = { size = V(0.2, 0.2, 1.2), col = RGB(220, 220, 214), mat = MAT.Metal, glow = true, trail = { 0.3, 1.2, RGB(236, 236, 232), RGB(200, 200, 196), 0.3 } },
     rocket = { size = V(0.26, 0.26, 1.5), col = RGB(100, 104, 92), mat = MAT.Metal, glow = true, trail = { 0.5, 2.2, RGB(220, 214, 204), RGB(150, 146, 140), 0.2 } },
+    -- 战术导弹（导弹发射井）：白色弹体、粗长的白烟
+    tbm = { size = V(0.8, 0.8, 4.6), col = RGB(230, 230, 224), mat = MAT.SmoothPlastic, glow = true, trail = { 1.6, 6.0, RGB(240, 238, 232), RGB(196, 192, 186), 0.1 } },
   }
+
+  -- 一大团烟柱（大爆炸以后、核电站殉爆）：慢慢往上冒、散开
+  local function smokeColumn(p, r, dur, col)
+    local s = mk(V(0.2, 0.2, 0.2), RGB(0, 0, 0), MAT.SmoothPlastic)
+    s.Transparency = 1
+    s.CFrame = CF(p)
+    local pe = Instance.new("ParticleEmitter")
+    pe.Texture = "rbxasset://textures/particles/explosion01_smoke_main.dds"
+    pe.Rate = 10
+    pe.Lifetime = NumberRange.new(5, 8)
+    pe.Speed = NumberRange.new(r * 0.25, r * 0.45)
+    pe.SpreadAngle = Vector2.new(14, 14)
+    pe.EmissionDirection = Enum.NormalId.Top
+    pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.35), NumberSequenceKeypoint.new(1, r * 1.2) })
+    pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.7, 0.6), NumberSequenceKeypoint.new(1, 1) })
+    pe.Color = ColorSequence.new(col or RGB(52, 48, 44))
+    pe.RotSpeed = NumberRange.new(-20, 20)
+    pe.Drag = 0.6
+    pe.Acceleration = V(1.5, 0.6, 0.5)
+    pe.Parent = s
+    task.delay(dur, function() pe.Enabled = false end)
+    Debris:AddItem(s, dur + 9)
+  end
+  -- 大爆炸：主爆 + 一圈二次爆 + 一道亮光 + 烟柱
+  local function bigBoom(p, R, cat)
+    C.boomAt(p, cat or "bomb", R)
+    local f = mk(V(1, 1, 1), RGB(255, 236, 200), MAT.Neon, Enum.PartType.Ball)
+    f.CFrame = CF(p)
+    local l = Instance.new("PointLight")
+    l.Range, l.Brightness, l.Color, l.Shadows = 60, 6, RGB(255, 200, 140), false
+    l.Parent = f
+    local TS = game:GetService("TweenService")
+    TS:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = V(1, 1, 1) * R * 0.5, Transparency = 1 }):Play()
+    TS:Create(l, TweenInfo.new(1.2), { Brightness = 0 }):Play()
+    Debris:AddItem(f, 1.3)
+    local rr = R * FX_K * 0.6
+    for k = 1, 7 do
+      local a = k / 7 * 2 * pi + hash2(k, floor(p.X), 91)
+      local d = rr * (0.5 + hash2(k, floor(p.Z), 92) * 0.6)
+      local x, z = p.X + cos(a) * d, p.Z + sin(a) * d
+      local y = C.map and C.map.surfaceY(x, z) or p.Y
+      task.delay(0.15 + k * 0.09, function() C.boomAt(V(x, y + 0.3, z), "shell", 14) end)
+    end
+    smokeColumn(p + V(0, 1, 0), R * FX_K * 0.5, 14)
+    snd("boom", p)
+  end
+  C.bigBoom = bigBoom
 
   local function launch(e)
     local wk = D.W_LIST[e.w]
@@ -132663,7 +133917,7 @@ function Fx.init(C)
       b = V(b.X, C.map and max(C.map.height(b.X, b.Z), RM.WATER) or b.Y, b.Z)
     end
     local proj = w.proj
-    local spec = PROJ[proj] or PROJ.bullet
+    local spec = (w.big and PROJ.tbm) or PROJ[proj] or PROJ.bullet
     -- 炮口焰、声音
     if proj == "bullet" or proj == "ac" or proj == "flak" then
       flash(a, (proj == "bullet") and 0.35 or 0.6, RGB(255, 214, 140), (proj ~= "bullet") and 6 or nil)
@@ -132672,6 +133926,13 @@ function Fx.init(C)
       flash(a, 1.1, RGB(255, 210, 140), 14)
       snd("boom", a)
       if C.wtFx then pcall(FG.onFx, { { k = "boom", p = a, c = "gun", r = 1.2 } }) end
+    elseif w.big then
+      -- 战术导弹：井口一大团白烟、亮光，过一会儿才看得见弹（服务器给的延迟）
+      task.delay(e.dl or 0, function()
+        flash(a, 3, RGB(255, 220, 160), 40)
+        snd("rocket", a)
+        smokeColumn(a, 6, 2.5, RGB(206, 202, 196))
+      end)
     else
       flash(a, 0.7, RGB(255, 200, 130), 8)
       snd("rocket", a)
@@ -132724,6 +133985,7 @@ function Fx.init(C)
       end
       return
     end
+    if w.big then bigBoom(p, w.boomR or 60, w.boomC) return end
     C.boomAt(p, w.boomC or "shell", w.boomR or 6)
   end
 
@@ -132737,7 +133999,10 @@ function Fx.init(C)
         -- 尾焰跟着弹体
         local host = fl.glowOf
         if not host.Parent then done = true
-        else fl.part.CFrame = host.CFrame * CF(0, 0, host.Size.Z / 2 + 0.1) end
+        else
+          fl.part.CFrame = host.CFrame * CF(0, 0, host.Size.Z / 2 + 0.1)
+          fl.part.Transparency = (host.Transparency >= 1) and 1 or 0   -- 还没打出去（延迟）的弹，尾焰也先藏着
+        end
       else
         local t = (now - fl.t0) / max(0.05, fl.f)
         if t >= 0 then
@@ -132802,6 +134067,12 @@ function Fx.init(C)
         if C.unitDied then C.unitDied(e) end
       elseif k == "deploy" then
         C.boomAt(V(e.x, (C.map and C.map.surfaceY(e.x, e.z) or 24) + 0.5, e.z), "gun", 2)
+      elseif k == "meltdown" then
+        -- 核电站殉爆：大爆炸 + 很久不散的白汽烟柱
+        local y = (C.map and C.map.surfaceY(e.x, e.z) or e.y or 24) + 2
+        local p = V(e.x, y, e.z)
+        bigBoom(p, (D.W.meltdown and D.W.meltdown.boomR) or 50, "bomb")
+        smokeColumn(p + V(0, 3, 0), 9, 40, RGB(178, 176, 170))
       end
     end
   end
@@ -132811,7 +134082,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="272">
+          <Item class="ModuleScript" referent="273">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133288,7 +134559,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="273">
+          <Item class="ModuleScript" referent="274">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133677,7 +134948,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="274">
+          <Item class="ModuleScript" referent="275">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -133808,7 +135079,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="275">
+          <Item class="ModuleScript" referent="276">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -134015,6 +135286,8 @@ function Mini.init(C)
     revAcc += dt
     if revAcc >= 0.5 then
       revAcc = 0
+      -- 侦察卫星过顶：整张图都看过了
+      if C.meState and C.meState.sat then reveal(0, 0, MAP) end
       for _, v in pairs(C.units) do
         local r = C.rel(v.owner)
         if (r == "self" or r == "ally") and v.cur then reveal(v.cur.p.X, v.cur.p.Z, v.def.sight) end
@@ -134095,14 +135368,14 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="276">
+          <Item class="ModuleScript" referent="277">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 建国（客户端）——指挥台界面（用户 12-07：深色底、细线条、数字等宽、字少，建造卡用真 3D 模型预览，不用表情符号和发光渐变）。
 --   颜色、字体、透明度全从 Theme（docs/style.md）：中性深灰的面板、1 像素白细线、颜色只表意思（自己 / 好 = 绿、敌人 / 坏 = 红、进行中 / 注意 = 琥珀）
 --   顶栏：国色条 + 国名 · 钟点和打了多久 · 资金 · 电力（条）· 人口
---   右栏：小地图（Mini.lua）· 五个页签（建筑 防御 步兵 车辆 空中）· 两列建造卡 · 支援技能
+--   右栏：小地图（Mini.lua）· 八个页签（经济 城市 军事 防御 研究 步兵 车辆 空中）· 两列建造卡（研究卡打勾表示研究完）· 三个支援技能
 --   左下：选中的单位 / 建筑（3D 小图、名字型号、血、克 / 怕、命令键）
 --   战场上：选中的和受了伤的单位头上一根细血条、拖框、鼠标旁边「右键会做什么」两个字、正上方的提示
 local UI = {}
@@ -134278,9 +135551,10 @@ function UI.init(C)
   local tabsY = RW
   local tabs = K.frame(right, U2(1, -16, 0, 30), U2(0, 8, 0, tabsY), T.PANEL, 1)
   local tabBtns = {}
-  C.tab = "bld"
+  C.tab = "eco"
+  local SUP_H = 3 * 36 + 4
   local grid = Instance.new("ScrollingFrame")
-  grid.Size = U2(1, -16, 1, -(tabsY + 40 + 66))
+  grid.Size = U2(1, -16, 1, -(tabsY + 40 + SUP_H + 16))
   grid.Position = U2(0, 8, 0, tabsY + 38)
   grid.BackgroundTransparency = 1
   grid.BorderSizePixel = 0
@@ -134295,30 +135569,41 @@ function UI.init(C)
   gl.SortOrder = Enum.SortOrder.LayoutOrder
   gl.Parent = grid
 
-  -- 支援技能（最下面一条）
-  local sup = K.frame(right, U2(1, -16, 0, 50), U2(0, 8, 1, -60), T.PANEL, 0.35)
+  -- 支援技能（最下面三行：火箭炮齐射 · 侦察卫星 · 战术导弹）
+  local sup = K.frame(right, U2(1, -16, 0, SUP_H), U2(0, 8, 1, -(SUP_H + 10)), T.PANEL, 0.35)
   K.stroke(sup, A.line)
-  K.text(sup, L("火箭炮齐射", "Rocket barrage"), S.body, F.body, T.TEXT, nil, U2(0, 12, 0, 6), U2(1, -100, 0, 20))
-  K.text(sup, L("子母弹 · 指挥中心", "Cluster · HQ"), S.tiny, F.cond, T.MUTE, nil, U2(0, 12, 0, 27), U2(1, -100, 0, 16))
-  local supT = K.text(sup, "", S.sub, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -92, 0, 14), U2(0, 80, 0, 22))
-  local supBtn = Instance.new("TextButton")
-  supBtn.Size = U2(1, 0, 1, 0)
-  supBtn.BackgroundTransparency = 1
-  supBtn.Text = ""
-  supBtn.Parent = sup
-  local supLine = K.frame(sup, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
-  supBtn.MouseButton1Click:Connect(function()
-    local m = C.meState
-    local sp = m and m.sp and m.sp.barrage
-    if sp and sp.ok and sp.left <= 0 then
-      C.mode, C.modeArg = "support", "barrage"
-    end
-  end)
+  local supRows = {}
+  for i, which in ipairs(D.SUPPORT_ORDER) do
+    local spd = D.SUPPORT[which]
+    local row = K.frame(sup, U2(1, 0, 0, 36), U2(0, 0, 0, 2 + (i - 1) * 36), T.PANEL, 1)
+    if i > 1 then K.line(row, U2(1, -16, 0, 1), U2(0, 8, 0, 0), 0.9) end
+    local nm = K.text(row, L(spd.name, which), S.body, F.body, T.TEXT, nil, U2(0, 12, 0, 3), U2(1, -100, 0, 18))
+    local fromName = D.B[spd.from] and D.B[spd.from].name or ""
+    local sb = K.text(row, fromName, S.tiny, F.cond, T.MUTE, nil, U2(0, 12, 0, 20), U2(1, -100, 0, 14))
+    local tt = K.text(row, "", S.sub, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -92, 0, 7), U2(0, 80, 0, 22))
+    local ln = K.frame(row, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
+    local btn = Instance.new("TextButton")
+    btn.Size = U2(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+    btn.Parent = row
+    btn.MouseButton1Click:Connect(function()
+      local m = C.meState
+      local sp = m and m.sp and m.sp[which]
+      if not (sp and sp.ok and sp.left <= 0) then return end
+      if which == "satellite" then
+        C.cmd("support", which, 0, 0)   -- 卫星不用点位置
+      else
+        C.mode, C.modeArg = "support", which
+      end
+    end)
+    supRows[which] = { name = nm, sub = sb, t = tt, line = ln, from = fromName, tip = spd.tip or "" }
+  end
 
   -- 卡片
   local cards = {}
   local function lockName(k)
-    local b = D.B[k]
+    local b = D.B[k] or D.R[k]
     return b and b.name or k
   end
   local function previewModel(key)
@@ -134328,7 +135613,8 @@ function UI.init(C)
   end
   local function makeCard(key, order)
     local isU = D.U[key] ~= nil
-    local def = D.U[key] or D.B[key]
+    local isR = D.R[key] ~= nil
+    local def = D.U[key] or D.B[key] or D.R[key]
     local b = Instance.new("TextButton")
     b.AutoButtonColor = false
     b.Text = ""
@@ -134343,8 +135629,9 @@ function UI.init(C)
     local gr = Instance.new("UIGradient")
     gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
     gr.Parent = glow
-    local ok, mdl = pcall(previewModel, key)
-    local vp = K.preview(b, ok and mdl or nil, U2(1, 0, 0, 80), U2(0, 0, 0, 0), isU and 145 or 150)
+    -- 研究卡：用它管的那种单位当图
+    local ok, mdl = pcall(previewModel, isR and (def.icon or "rifle") or key)
+    local vp = K.preview(b, ok and mdl or nil, U2(1, 0, 0, 80), U2(0, 0, 0, 0), (isU or isR) and 145 or 150)
     local name = K.text(b, def.name, S.small, F.cond, T.TEXT, nil, U2(0, 8, 0, 80), U2(1, -56, 0, 17))
     local sub = K.text(b, "", S.tiny, F.cond, T.MUTE, nil, U2(0, 8, 0, 97), U2(1, -12, 0, 15))
     sub.TextTruncate = Enum.TextTruncate.AtEnd
@@ -134356,7 +135643,7 @@ function UI.init(C)
     pct.ZIndex = 3
     local bar = K.frame(b, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
     bar.ZIndex = 3
-    local c = { key = key, btn = b, stroke = st, vp = vp, name = name, sub = sub, cost = cost, cnt = cnt, pct = pct, dim = dim, bar = bar, isU = isU, def = def }
+    local c = { key = key, btn = b, stroke = st, vp = vp, name = name, sub = sub, cost = cost, cnt = cnt, pct = pct, dim = dim, bar = bar, isU = isU, isR = isR, def = def }
     b.MouseEnter:Connect(function() c.hover = true end)
     b.MouseLeave:Connect(function() c.hover = false end)
     b.MouseButton1Click:Connect(function()
@@ -134367,6 +135654,10 @@ function UI.init(C)
         return
       end
       if c.ready then C.startPlace(key) return end
+      if isR then
+        if not (m.upg and m.upg[key]) then C.cmd("queue", key, 1) end
+        return
+      end
       local n = (UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift)) and 5 or 1
       C.cmd("queue", key, n)
     end)
@@ -134377,7 +135668,7 @@ function UI.init(C)
   local function showTab(id)
     C.tab = id
     for _, c in pairs(cards) do c.btn.Visible = false end
-    local list = D.B_ORDER[id] or D.U_ORDER[id] or {}
+    local list = D.B_ORDER[id] or D.U_ORDER[id] or ((id == "res") and D.R_ORDER) or {}
     for i, key in ipairs(list) do
       local c = cards[key] or makeCard(key, i)
       c.btn.LayoutOrder = i
@@ -134393,8 +135684,8 @@ function UI.init(C)
     local b = Instance.new("TextButton")
     b.AutoButtonColor = false
     b.Text = ""
-    b.Size = U2(0.2, -2, 1, 0)
-    b.Position = U2((i - 1) * 0.2, 1, 0, 0)
+    b.Size = U2(1 / #D.TABS, -2, 1, 0)
+    b.Position = U2((i - 1) / #D.TABS, 1, 0, 0)
     b.BackgroundColor3 = T.SEL
     b.BackgroundTransparency = 1
     b.BorderSizePixel = 0
@@ -134413,9 +135704,11 @@ function UI.init(C)
     if not m then return end
     local camp = C.camp or "west"
     local tabProg = {}
-    for cat, q in pairs(m.q or {}) do
+    -- 每个页签下面一根细线：那一页正在造的（建筑队列分到经济 / 城市 / 军事三页）
+    for _, q in pairs(m.q or {}) do
       local head = q[1]
-      if head then tabProg[cat] = head.r and 1 or head.p end
+      local tid = head and D.tabOf(head.k)
+      if tid then tabProg[tid] = head.r and 1 or head.p end
     end
     for tid, tb in pairs(tabBtns) do
       local p = tabProg[tid]
@@ -134437,7 +135730,16 @@ function UI.init(C)
         local unl = m.unl and m.unl[key]
         local need = m.need and m.need[key]
         c.sub.Text = D.subOf(key, camp) or (c.def.tip or "")
-        if not unl then
+        local done = c.isR and m.upg and m.upg[key]
+        if done then
+          c.btn.BackgroundTransparency = 0.5
+          c.name.TextColor3 = T.MUTE
+          c.vp.ImageTransparency = 0.3
+          c.cost.Text = L("已完成", "Done")
+          c.cost.Size = U2(0, 60, 0, 16)
+          c.cost.Position = U2(1, -68, 0, 81)
+          c.cost.TextColor3 = T.GOOD
+        elseif not unl then
           c.btn.BackgroundTransparency = 0.6
           c.name.TextColor3 = T.FAINT
           c.vp.ImageTransparency = 0.65
@@ -134477,23 +135779,33 @@ function UI.init(C)
       end
     end
     -- 支援技能
-    local sp = m.sp and m.sp.barrage
-    if sp then
-      if not sp.ok then
-        supT.Text = "—"
-        supT.TextColor3 = T.FAINT
-        supLine.Size = U2(0, 0, 0, 2)
+    for which, r in pairs(supRows) do
+      local sp = m.sp and m.sp[which]
+      local cd = D.SUPPORT[which].cd
+      if not sp or not sp.ok then
+        r.name.TextColor3 = T.FAINT
+        r.sub.Text = L("需 ", "Needs ") .. r.from
+        r.t.Text = "—"
+        r.t.TextColor3 = T.FAINT
+        r.line.Size = U2(0, 0, 0, 2)
       elseif sp.left > 0 then
-        supT.Text = fmtT(sp.left)
-        supT.TextColor3 = T.MUTE
-        supLine.Size = U2(1 - sp.left / D.SUPPORT.barrage.cd, 0, 0, 2)
-        supLine.BackgroundColor3 = T.WARN
+        r.name.TextColor3 = T.TEXT
+        r.sub.Text = r.tip
+        r.t.Text = fmtT(sp.left)
+        r.t.TextColor3 = T.MUTE
+        r.line.Size = U2(math.clamp(1 - sp.left / cd, 0, 1), 0, 0, 2)
       else
-        supT.Text = L("就绪", "Ready")
-        supT.TextColor3 = T.WARN
-        supLine.Size = U2(1, 0, 0, 2)
-        supLine.BackgroundColor3 = T.WARN
+        r.name.TextColor3 = T.TEXT
+        r.sub.Text = r.tip
+        local armed = C.mode == "support" and C.modeArg == which
+        r.t.Text = armed and L("选点", "Target") or L("就绪", "Ready")
+        r.t.TextColor3 = T.WARN
+        r.line.Size = U2(1, 0, 0, 2)
       end
+    end
+    if m.sat then
+      local r = supRows.satellite
+      if r then r.t.Text = L("过顶", "Active") r.t.TextColor3 = T.GOOD end
     end
   end
 
@@ -134650,6 +135962,7 @@ function UI.init(C)
     baseHit = L("基地遭到攻击", "Base under attack"), unitHit = L("部队遭到攻击", "Units under attack"), noCash = L("资金不足", "Insufficient funds"),
     popCap = L("人口已满：造住宅区", "Population cap: build housing"), bldReady = L("建筑就绪", "Construction complete"), cantPlace = L("这里不能建", "Cannot build here"),
     cantDeploy = L("这里展不开", "Cannot deploy here"), incoming = L("火箭弹来袭", "Rockets incoming"), lostBld = L("建筑失守", "Structure lost"),
+    nukeWarn = L("战术导弹来袭", "Tactical missile inbound"),
   }
   local alertBox = scaled(K.frame(gui, U2(0, 420, 0, 90), U2(0.5, -RW / 2, 0, 44), T.PANEL, 1))
   alertBox.AnchorPoint = Vector2.new(0.5, 0)
@@ -134686,7 +135999,7 @@ function UI.init(C)
       if e.k == "alert" and e.n == C.you then
         local str = ALERTS[e.a]
         if str then
-          local col = (e.a == "baseHit" or e.a == "unitHit" or e.a == "incoming" or e.a == "lostBld") and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
+          local col = (e.a == "baseHit" or e.a == "unitHit" or e.a == "incoming" or e.a == "lostBld" or e.a == "nukeWarn") and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
           alert(str, col, e.x and Vector3.new(e.x, 0, e.z) or nil)
           if C.ping and e.x then C.ping(e.x, e.z, col) end
         end
@@ -134695,7 +136008,17 @@ function UI.init(C)
       elseif e.k == "defeat" and e.n ~= C.you then
         local n = C.nations[e.n]
         if n then alert(n.name .. L(" 已被击败", " defeated"), C.rel(e.n) == "enemy" and T.GOOD or T.BAD) end
+      elseif e.k == "researched" and e.n == C.you then
+        local r = D.R[e.r]
+        if r then alert(r.name .. L(" 研究完成", " researched"), T.GOOD) end
+      elseif e.k == "support" and e.w == "satellite" then
+        local rel = C.rel(e.n)
+        if rel == "self" or rel == "ally" then alert(L("侦察卫星过顶：全图可见", "Recon satellite overhead"), T.GOOD)
+        elseif rel == "enemy" then alert(L("敌方卫星过顶", "Enemy satellite overhead"), T.WARN) end
       elseif e.k == "support" and e.n ~= C.you and C.rel(e.n) == "enemy" then
+        if C.ping then C.ping(e.x, e.z, T.BAD) end
+      elseif e.k == "meltdown" then
+        alert(L("核电站殉爆", "Reactor meltdown"), T.BAD, Vector3.new(e.x, 0, e.z))
         if C.ping then C.ping(e.x, e.z, T.BAD) end
       end
     end
@@ -134731,7 +136054,7 @@ function UI.init(C)
   hst.Parent = hover
   local ACT = { attack = { L("攻击", "Attack"), T.BAD }, capture = { L("占领", "Capture"), T.WARN }, repair = { L("修理", "Repair"), T.WARN },
     harvest = { L("采矿", "Harvest"), T.WARN }, rally = { L("集结点", "Rally"), T.WARN }, am = { L("攻击移动", "Attack-move"), T.WARN },
-    support = { L("齐射", "Fire"), T.BAD } }
+    support = { L("齐射", "Fire"), T.BAD }, missile = { L("发射", "Launch"), T.BAD } }
 
   function C.mouseOverUI()
     local m = UIS:GetMouseLocation()
@@ -134843,6 +136166,7 @@ function UI.init(C)
     end
     -- 鼠标旁边：右键会做什么（移动不写）
     local act = C.hoverAct and ACT[C.hoverAct]
+    if C.hoverAct == "support" and C.modeArg == "missile" then act = ACT.missile end
     if act then
       local mm = UIS:GetMouseLocation()
       hover.Visible = true
@@ -134856,12 +136180,12 @@ function UI.init(C)
 
   C.on("matchStart", function()
     cashShown = 0
-    showTab("bld")
+    showTab("eco")
     C.clearSel()
   end)
   C.on("me", function(m)
-    -- 第一次拿到状态：建筑页签
-    if not next(cards) then showTab(C.tab or "bld") end
+    -- 第一次拿到状态：经济页签
+    if not next(cards) then showTab(C.tab or "eco") end
   end)
 end
 
@@ -134869,7 +136193,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="277">
+          <Item class="ModuleScript" referent="278">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -135578,7 +136902,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="278">
+          <Item class="ModuleScript" referent="279">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -135947,7 +137271,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="279">
+        <Item class="ModuleScript" referent="280">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -137170,7 +138494,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="280">
+        <Item class="ModuleScript" referent="281">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -137968,7 +139292,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="281">
+        <Item class="ModuleScript" referent="282">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -138571,7 +139895,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="282">
+        <Item class="ModuleScript" referent="283">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -138660,7 +139984,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="283">
+        <Item class="ModuleScript" referent="284">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -138845,7 +140169,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="284">
+        <Item class="ModuleScript" referent="285">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -139301,7 +140625,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="285">
+        <Item class="ModuleScript" referent="286">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -139942,7 +141266,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="286">
+        <Item class="ModuleScript" referent="287">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142635,7 +143959,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="287">
+        <Item class="ModuleScript" referent="288">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143079,7 +144403,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143199,7 +144523,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -143518,7 +144842,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144980,7 +146304,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="291">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -145086,7 +146410,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146389,7 +147713,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="294">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -147597,7 +148921,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -148629,7 +149953,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -150361,7 +151685,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -151275,7 +152599,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151916,7 +153240,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -153274,7 +154598,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -155240,7 +156564,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -156422,7 +157746,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="302">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -157089,7 +158413,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="303">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157327,7 +158651,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="304">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157895,7 +159219,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="305">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158024,7 +159348,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="306">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -158321,7 +159645,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="306">
+        <Item class="ModuleScript" referent="307">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159672,7 +160996,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="307">
+        <Item class="ModuleScript" referent="308">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -161579,7 +162903,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="308">
+        <Item class="ModuleScript" referent="309">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -161784,7 +163108,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="309">
+        <Item class="ModuleScript" referent="310">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162034,7 +163358,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="310">
+        <Item class="ModuleScript" referent="311">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162179,7 +163503,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="311">
+        <Item class="ModuleScript" referent="312">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -162644,7 +163968,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="312">
+        <Item class="ModuleScript" referent="313">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -164131,7 +165455,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="313">
+        <Item class="ModuleScript" referent="314">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -164507,7 +165831,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="314">
+        <Item class="ModuleScript" referent="315">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164614,7 +165938,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="315">
+        <Item class="ModuleScript" referent="316">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164858,7 +166182,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="316">
+        <Item class="ModuleScript" referent="317">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166655,7 +167979,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="317">
+  <Item class="Workspace" referent="318">
     <Properties>
       <string name="Name">Workspace</string>
       <token name="ModelStreamingBehavior">2</token>
@@ -166665,7 +167989,7 @@ return XrayOwn
       <int name="StreamingMinRadius">2048</int>
       <int name="StreamingTargetRadius">16384</int>
     </Properties>
-    <Item class="Terrain" referent="318">
+    <Item class="Terrain" referent="319">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">true</bool>
@@ -166674,7 +167998,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="319">
+  <Item class="Lighting" referent="320">
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">2.2</float>
@@ -166686,21 +168010,21 @@ return XrayOwn
       <bool name="PrioritizeLightingQuality">false</bool>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="320">
+  <Item class="MaterialService" referent="321">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
     </Properties>
   </Item>
-  <Item class="ServerStorage" referent="321">
+  <Item class="ServerStorage" referent="322">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="322">
+    <Item class="Folder" referent="323">
       <Properties>
         <string name="Name">ScriptsUpdate</string>
       </Properties>
-      <Item class="ModuleScript" referent="323">
+      <Item class="ModuleScript" referent="324">
         <Properties>
           <string name="Name">PluginTasks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -166897,7 +168221,7 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="Script" referent="324">
+    <Item class="Script" referent="325">
       <Properties>
         <string name="Name">全面大战场插件_右键存成本地插件</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
