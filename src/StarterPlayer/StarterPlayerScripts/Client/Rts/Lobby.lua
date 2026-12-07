@@ -265,6 +265,13 @@ function Lobby.init(C)
     S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 380), U2(1, 0, 0, 16))
   K.text(right, L("左键选 · 拖框多选 · 右键下令 · F 攻击移动 · WASD 平移 · 滚轮推拉", "LMB select · drag box · RMB order · F attack-move · WASD pan · wheel zoom"),
     S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 400), U2(1, 0, 0, 16))
+  -- 只换了脚本、地点文件还开着流式加载：提醒关掉（沙盘的地形是客户端自己写的，流式会把它盖掉）
+  local okS, streaming = pcall(function() return workspace.StreamingEnabled end)
+  if okS and streaming then
+    K.text(right, L("提示：Studio 里选中 Workspace，把 StreamingEnabled 取消勾选再保存（不然地形可能显示不全）", "Tip: turn off Workspace.StreamingEnabled in Studio"),
+      S.tiny, F.cond, T.WARN, nil, U2(0, 0, 0, 430), U2(1, 0, 0, 16))
+    warn("[建国] 这个地点开着流式加载（Workspace.StreamingEnabled）：沙盘的地形是客户端自己写的，请在 Studio 里关掉再保存")
+  end
   local start = K.button(right, L("开战", "Start"), U2(0, 240, 0, 46), U2(1, -240, 0, 620), true)
   start.TextSize = S.sub
   start.MouseButton1Click:Connect(function()
