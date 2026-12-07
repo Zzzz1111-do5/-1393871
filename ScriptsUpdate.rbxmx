@@ -5185,7 +5185,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-07 19:41 b81b6b5"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-07 21:39 786a20e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -132737,17 +132737,17 @@ function Art.init(C)
   -- 两套配色（墙、第二种墙、屋面、金属、饰条、强调、玻璃、地坪、门）
   local PAL = {
     west = { wall = RGB(206, 202, 192), wall2 = RGB(176, 172, 162), roof = RGB(78, 82, 86), metal = RGB(132, 136, 138), trim = RGB(96, 106, 84),
-      accent = RGB(204, 168, 86), glass = RGB(58, 70, 76), slab = RGB(156, 154, 148), door = RGB(64, 68, 70), dark = RGB(56, 58, 60),
+      accent = RGB(184, 158, 98), glass = RGB(58, 70, 76), slab = RGB(156, 154, 148), door = RGB(64, 68, 70), dark = RGB(56, 58, 60),
       brick = RGB(150, 106, 84), plaster = RGB(222, 218, 206), camo = RGB(104, 112, 86) },
-    east = { wall = RGB(196, 184, 160), wall2 = RGB(166, 154, 132), roof = RGB(82, 102, 72), metal = RGB(118, 120, 112), trim = RGB(150, 66, 52),
-      accent = RGB(212, 178, 84), glass = RGB(62, 68, 64), slab = RGB(150, 144, 132), door = RGB(80, 70, 58), dark = RGB(60, 58, 54),
-      brick = RGB(156, 84, 64), plaster = RGB(214, 200, 172), camo = RGB(96, 110, 78) },
+    east = { wall = RGB(196, 184, 160), wall2 = RGB(166, 154, 132), roof = RGB(82, 102, 72), metal = RGB(118, 120, 112), trim = RGB(126, 66, 56),
+      accent = RGB(188, 160, 92), glass = RGB(62, 68, 64), slab = RGB(150, 144, 132), door = RGB(80, 70, 58), dark = RGB(60, 58, 54),
+      brick = RGB(140, 88, 72), plaster = RGB(214, 200, 172), camo = RGB(96, 110, 78) },
   }
   Art.PAL = PAL
-  local CIV = { RGB(226, 214, 190), RGB(204, 176, 144), RGB(190, 118, 92), RGB(218, 208, 194), RGB(172, 180, 162), RGB(200, 192, 174), RGB(156, 126, 100),
+  local CIV = { RGB(226, 214, 190), RGB(204, 176, 144), RGB(168, 118, 98), RGB(218, 208, 194), RGB(172, 180, 162), RGB(200, 192, 174), RGB(156, 126, 100),
     RGB(232, 226, 214), RGB(180, 150, 120) }
   local ROOFS = { RGB(132, 72, 56), RGB(98, 92, 88), RGB(146, 94, 70), RGB(86, 90, 82), RGB(112, 64, 52) }
-  local AWN = { RGB(168, 56, 48), RGB(64, 104, 84), RGB(196, 150, 60), RGB(122, 64, 92), RGB(70, 72, 76) }
+  local AWN = { RGB(132, 62, 54), RGB(70, 94, 80), RGB(158, 132, 82), RGB(100, 72, 84), RGB(72, 74, 78) }
   local SIGNS = { "百货", "超市", "饭店", "书店", "药房", "茶馆", "邮局", "面包房", "五金", "照相馆", "理发", "酒吧" }
 
   ---------------------------------------------------------------- 基本零件
@@ -132990,13 +132990,98 @@ function Art.init(C)
     light(B, x + 0.75, h - 0.12, z, 12, 1.5)
   end
   Art.lamp = lamp
-  local function tree(B, x, z, s)
+  -- 树、灌木（用户 12-07「过于卡通风」：原来一根棍子顶一个球的「棒棒糖树」换掉）——
+  --   阔叶树：微斜的树干 + 两根枝杈 + 五六团大小、扁圆、颜色都不一样的树冠（叶子材质，压暗的灰绿），轮廓不规整；
+  --   杨树：细高的三四团；松树：深绿、往上收的四层；灌木：贴地两三团。共用：沙盘（World）、首都（Capital）、建筑的院子
+  --   返回零件的说明 { size, cf（相对树根）, color, mat, shape, shadow }，各模块自己按它建零件
+  local FOL = { RGB(62, 74, 46), RGB(70, 80, 50), RGB(56, 68, 44), RGB(78, 86, 54), RGB(66, 74, 48), RGB(84, 88, 58), RGB(60, 70, 50) }
+  local PINE = { RGB(44, 58, 44), RGB(50, 64, 46), RGB(40, 54, 42), RGB(54, 66, 48) }
+  local function h3(seed, k) return hash2(seed, k, 233) end
+  function Art.treeSpec(seed, s, kind)
     s = s or 1
-    cylY(B, 1.8 * s, 0.32 * s, x, 0.9 * s, z, RGB(86, 66, 50), MAT.Wood)
-    local g = RGB(84, 112, 62):Lerp(RGB(110, 124, 70), rnd(B, floor(x * 7 + z * 3)))
-    ball(B, 3.0 * s, 2.6 * s, 3.0 * s, x, 2.7 * s, z, g, MAT.Grass)
+    seed = floor(seed or 1)
+    local out = {}
+    local function add(size, cf, col, mat, shape, shadow)
+      out[#out + 1] = { size = size, cf = cf, color = col, mat = mat, shape = shape, shadow = shadow }
+    end
+    kind = kind or ((h3(seed, 1) < 0.62) and "broad" or ((h3(seed, 1) < 0.8) and "poplar" or "pine"))
+    local lean = CFrame.Angles((h3(seed, 2) - 0.5) * 0.12, h3(seed, 3) * 6.28, (h3(seed, 4) - 0.5) * 0.12)
+    local bark = RGB(68, 60, 52):Lerp(RGB(88, 76, 62), h3(seed, 5))
+    if kind == "bush" then
+      for k = 1, 3 do
+        local sx = (0.9 + h3(seed, 10 + k) * 0.9) * s
+        local col = FOL[floor(h3(seed, 20 + k) * #FOL) + 1]:Lerp(RGB(90, 92, 60), 0.15)
+        add(V(sx * 1.3, sx * 0.75, sx), CF((h3(seed, 30 + k) - 0.5) * 1.4 * s, sx * 0.3, (h3(seed, 40 + k) - 0.5) * 1.4 * s) * CFrame.Angles(0, h3(seed, 50 + k) * 6, 0),
+          col, MAT.LeafyGrass, BALL, k == 1)
+      end
+      return out
+    end
+    if kind == "pine" then
+      local H = (5.4 + h3(seed, 6) * 2) * s
+      add(V(H * 0.55, 0.3 * s, 0.3 * s), CF(0, H * 0.27, 0) * UPRIGHT, bark, MAT.Wood, CYL, false)
+      local col = PINE[floor(h3(seed, 7) * #PINE) + 1]
+      for k = 0, 3 do
+        local f = k / 3
+        local w = (3.2 - 2.3 * f) * s
+        add(V(w, (1.5 - 0.3 * f) * s, w), CF(0, (1.5 + k * 1.15) * s, 0) * CFrame.Angles(0, h3(seed, 60 + k) * 6, 0),
+          col:Lerp(RGB(30, 40, 32), 0.12 * (1 - f)), MAT.LeafyGrass, BALL, k <= 1)
+      end
+      add(V(0.5 * s, 1.3 * s, 0.5 * s), CF(0, 5.6 * s, 0), col, MAT.LeafyGrass, BALL, false)
+      return out
+    end
+    if kind == "poplar" then
+      local H = (5 + h3(seed, 6) * 1.6) * s
+      add(V(H * 0.4, 0.28 * s, 0.28 * s), lean * CF(0, H * 0.2, 0) * UPRIGHT, bark, MAT.Wood, CYL, false)
+      local col = FOL[floor(h3(seed, 7) * #FOL) + 1]
+      for k = 0, 3 do
+        local w = (1.8 - 0.25 * k) * s
+        add(V(w, 2.0 * s, w * 0.9), CF((h3(seed, 70 + k) - 0.5) * 0.4 * s, (2.0 + k * 1.05) * s, (h3(seed, 80 + k) - 0.5) * 0.4 * s),
+          col:Lerp(FOL[(k % #FOL) + 1], 0.35), MAT.LeafyGrass, BALL, k <= 1)
+      end
+      return out
+    end
+    -- 阔叶
+    local H = (2.2 + h3(seed, 6) * 0.8) * s
+    add(V(H, 0.34 * s, 0.34 * s), lean * CF(0, H / 2, 0) * UPRIGHT, bark, MAT.Wood, CYL, false)
+    for k = 1, 2 do
+      local a = h3(seed, 90 + k) * 6.28
+      add(V(1.4 * s, 0.16 * s, 0.16 * s), CF(0, H * 0.85, 0) * CFrame.Angles(0, a, 0) * CFrame.Angles(0, 0, 0.6) * CF(0.6 * s, 0, 0), bark, MAT.Wood, CYL, false)
+    end
+    local base = FOL[floor(h3(seed, 7) * #FOL) + 1]
+    local n = 5 + floor(h3(seed, 8) * 2)
+    for k = 1, n do
+      local main = k == 1
+      local r = main and 0 or (0.8 + h3(seed, 100 + k) * 0.9) * s
+      local a = h3(seed, 110 + k) * 6.28
+      local w = main and (3.0 + h3(seed, 9) * 0.8) * s or (1.5 + h3(seed, 120 + k) * 1.1) * s
+      local y = H + (main and 1.0 or (0.3 + h3(seed, 130 + k) * 1.4)) * s
+      local col = base:Lerp(FOL[floor(h3(seed, 140 + k) * #FOL) + 1], 0.5):Lerp(RGB(96, 100, 66), (y - H) / (3 * s) * 0.18)
+      add(V(w * (0.9 + h3(seed, 150 + k) * 0.25), w * (0.66 + h3(seed, 160 + k) * 0.2), w), CF(math.cos(a) * r, y, math.sin(a) * r) * CFrame.Angles(0, a, 0),
+        col, MAT.LeafyGrass, BALL, main or k == 2)
+    end
+    return out
   end
-  local CARS = { RGB(170, 40, 36), RGB(222, 222, 216), RGB(40, 42, 46), RGB(118, 124, 128), RGB(196, 168, 74), RGB(62, 82, 70) }
+  -- 按说明直接在 parent 下面种一棵（沙盘、首都用；不进 B）
+  function Art.plant(parent, base, spec)
+    for _, e in ipairs(spec) do
+      local p = Instance.new("Part")
+      if e.shape then p.Shape = e.shape end
+      p.Size, p.Color, p.Material = e.size, e.color, e.mat
+      p.CFrame = base * e.cf
+      p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+      pcall(function() p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth end)
+      p.CastShadow = e.shadow ~= false
+      p.Parent = parent
+    end
+  end
+  -- 按说明在建筑里加一棵（零件进 B.parts，跟着建筑升起、塌）
+  local function tree(B, x, z, s, kind)
+    for _, e in ipairs(Art.treeSpec(floor(x * 13 + z * 7) + B.seed * 3, s or 1, kind)) do
+      local p = P(B, e.size, CF(x, 0, z) * e.cf, e.color, e.mat, e.shape)
+      if e.shadow == false then p.CastShadow = false end
+    end
+  end
+  local CARS = { RGB(146, 50, 44), RGB(208, 208, 204), RGB(42, 44, 48), RGB(112, 118, 122), RGB(160, 146, 98), RGB(66, 80, 72), RGB(86, 90, 96) }
   local function car(B, x, z, yaw, col)
     col = col or CARS[(floor(abs(x * 13 + z * 7)) % #CARS) + 1]
     local o = CF(x, 0, z) * CFrame.Angles(0, yaw or 0, 0)
@@ -133092,8 +133177,8 @@ function Art.init(C)
     -- 大一点的建筑：一台塔吊
     if Wd >= 20 then
       local x0 = -hw - 2
-      list[#list + 1] = P(B, V(0.5, H + 8, 0.5), CF(x0, (H + 8) / 2, -hd), RGB(214, 170, 50), MAT.Metal, nil, "scaf")
-      list[#list + 1] = P(B, V(Wd * 0.9, 0.4, 0.4), CF(x0 + Wd * 0.35, H + 8, -hd), RGB(214, 170, 50), MAT.Metal, nil, "scaf")
+      list[#list + 1] = P(B, V(0.5, H + 8, 0.5), CF(x0, (H + 8) / 2, -hd), RGB(192, 160, 74), MAT.Metal, nil, "scaf")
+      list[#list + 1] = P(B, V(Wd * 0.9, 0.4, 0.4), CF(x0 + Wd * 0.35, H + 8, -hd), RGB(192, 160, 74), MAT.Metal, nil, "scaf")
       list[#list + 1] = P(B, V(1.4, 0.9, 0.9), CF(x0 - 1.4, H + 7.6, -hd), RGB(110, 110, 110), MAT.Concrete, nil, "scaf")
     end
     return list
@@ -133355,7 +133440,7 @@ function Art.init(C)
   -- 城市：平房区（两三栋小屋、院子、篱笆、树）
   BUILD.house = function(B, W, Dd)
     local p = B.pal
-    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(104, 122, 72), MAT.Grass)
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(84, 98, 60), MAT.Grass)
     local spots = { { -3.6, -2.6 }, { 3.6, -2.6 }, { -0.2, 4.2 } }
     local n = 2 + floor(rnd(B, 70) * 2)
     for k = 1, n do
@@ -133460,8 +133545,8 @@ function Art.init(C)
     box(B, 0.5, 0.08, 2.6, 5.8, 7.72, -2.5, RGB(60, 150, 90), MAT.SmoothPlastic)
     box(B, 1.6, 0.08, 0.5, 5, 7.72, -2.5, RGB(60, 150, 90), MAT.SmoothPlastic)
     -- 绿十字
-    local c1 = box(B, 0.8, 2.2, 0.2, -6, 8.6, 2.1, RGB(60, 160, 90), MAT.Neon)
-    local c2 = box(B, 2.2, 0.8, 0.2, -6, 8.6, 2.1, RGB(60, 160, 90), MAT.Neon)
+    local c1 = box(B, 0.8, 2.2, 0.2, -6, 8.6, 2.1, RGB(74, 138, 98), MAT.Neon)
+    local c2 = box(B, 2.2, 0.8, 0.2, -6, 8.6, 2.1, RGB(74, 138, 98), MAT.Neon)
     c1.CastShadow, c2.CastShadow = false, false
     box(B, 6, 0.4, 2.4, 0, 2.9, 3.3, RGB(120, 160, 130), MAT.Metal)
     door(B, 0, 0.4, 2.05, 3, 2.4, RGB(60, 70, 72))
@@ -133475,7 +133560,7 @@ function Art.init(C)
   -- 大学：主楼 + 钟楼 + 草坪、小路、树
   BUILD.university = function(B, W, Dd)
     local p = B.pal
-    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(110, 128, 76), MAT.Grass)
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(86, 100, 62), MAT.Grass)
     local brick = p.brick
     box(B, 20, 6.6, 7, 0, 3.3, -6.5, brick, MAT.Brick)
     facade(B, "f", 0, -3, 20, 0.4, 2, 3, 7, { wall = brick, mat = MAT.Brick, band = RGB(226, 220, 206) })
@@ -133638,7 +133723,7 @@ function Art.init(C)
       roofGable(B, 5.8, 4, 3.4, 4.4, 2.6, 1, p.roof, "z", MAT.CorrodedMetal)
     end
     box(B, 0.12, 3, 0.12, -6.6, 1.5, -6.6, p.metal, MAT.Metal)
-    P(B, V(0.34, 0.34, 1.3), CF(-6.6, 2.9, -6) * CFrame.Angles(math.rad(-10), 0, 0), RGB(232, 120, 50), MAT.Fabric, CYL)
+    P(B, V(0.34, 0.34, 1.3), CF(-6.6, 2.9, -6) * CFrame.Angles(math.rad(-10), 0, 0), RGB(200, 112, 64), MAT.Fabric, CYL)
     local o = CF(-6, 0, 5.8) * CFrame.Angles(0, pi / 2, 0)
     P(B, V(1.5, 1.4, 3.4), o * CF(0, 1.0, 0), p.camo, MAT.Metal)
     P(B, V(2.2, 1.3, 1.3), o * CF(0, 1.1, 0.4) * ALONG_Z, RGB(200, 196, 180), MAT.Metal, CYL)
@@ -133780,7 +133865,7 @@ function Art.init(C)
     box(B, 7.4, 0.8, 3.2, 0, 0.4, 0, RGB(172, 170, 164), MAT.Concrete)
     for _, x in ipairs({ -1.85, 1.85 }) do
       box(B, 3.5, 4.6, 0.7, x, 2.9, 0, RGB(186, 184, 178), MAT.Concrete)
-      box(B, 3.5, 0.2, 0.75, x, 3.4, 0, RGB(204, 168, 86), MAT.SmoothPlastic)
+      box(B, 3.5, 0.2, 0.75, x, 3.4, 0, RGB(184, 158, 98), MAT.SmoothPlastic)
     end
     B.top, B.smokeAt = 5, V(0, 4.6, 0)
   end
@@ -133899,8 +133984,8 @@ function Art.init(C)
     pipe(B, V(-0.4, 0.9, 1.4), V(-0.8, 4.6, 0.4), 0.26, RGB(80, 80, 80))
     pipe(B, V(-1.0, 0.9, -1.0), V(-1.0, 4.6, 0.4), 0.22, RGB(80, 80, 80))
     B.spinPiv = CF(-1, 4.7, 0.4)
-    P(B, V(0.6, 0.6, 7), CF(-1, 4.7, 0.4), RGB(200, 170, 60), MAT.Metal, nil, "nod")
-    P(B, V(0.7, 1.8, 0.9), CF(-1, 4.2, -3.3), RGB(200, 170, 60), MAT.Metal, nil, "nod")
+    P(B, V(0.6, 0.6, 7), CF(-1, 4.7, 0.4), RGB(178, 154, 76), MAT.Metal, nil, "nod")
+    P(B, V(0.7, 1.8, 0.9), CF(-1, 4.2, -3.3), RGB(178, 154, 76), MAT.Metal, nil, "nod")
     P(B, V(1.4, 1.4, 1.2), CF(-1, 3.6, 3.6), RGB(60, 60, 62), MAT.Metal, nil, "nod")
     box(B, 0.3, 2, 0.3, -1, 1.6, -3.4, RGB(80, 80, 80), MAT.Metal)
     tankV(B, 4, 3, 3, 3, RGB(200, 196, 186))
@@ -133924,7 +134009,7 @@ function Art.init(C)
       local H = 2.5 * min(floors, 2)
       local hw, hd = Wd * 0.72, Dd * 0.62
       local hz = -Dd / 2 + hd / 2 + 0.3
-      box(B, Wd, 0.1, Dd - hd, 0, 0.22, hz + hd / 2 + (Dd - hd) / 2 - 0.3, RGB(104, 128, 72), MAT.Grass)
+      box(B, Wd, 0.1, Dd - hd, 0, 0.22, hz + hd / 2 + (Dd - hd) / 2 - 0.3, RGB(82, 96, 60), MAT.Grass)
       box(B, hw, H, hd, 0, H / 2, hz, col, MAT.Plaster)
       box(B, hw + 0.1, 0.35, hd + 0.1, 0, 0.17, hz, col:Lerp(RGB(0, 0, 0), 0.35), MAT.Brick)   -- 勒脚
       for f = 0, min(floors, 2) - 1 do
@@ -134054,10 +134139,10 @@ function Art.init(C)
     slab(B, W, Dd, RGB(188, 182, 168), MAT.Limestone)
     -- 前面：草坪、甬道、路灯、旗杆
     for _, sx in ipairs({ -1, 1 }) do
-      box(B, 10.5, 0.12, 6.6, sx * 8.6, 0.31, 12.2, RGB(98, 126, 70), MAT.Grass)
+      box(B, 10.5, 0.12, 6.6, sx * 8.6, 0.31, 12.2, RGB(82, 96, 60), MAT.Grass)
       lamp(B, sx * 4.2, 14.6, 3.6)
       flag(B, sx * 12.5, 14.2, 9, B.ncol)
-      for k = 0, 2 do tree(B, sx * (6 + k * 3.4), 9.6, 0.75) end
+      for k = 0, 2 do tree(B, sx * (6 + k * 3.4), 9.6, 0.8, "bush") end
     end
     box(B, 5.4, 0.1, 7, 0, 0.3, 12.2, RGB(206, 200, 186), MAT.Pavement)
     if B.camp == "east" then
@@ -134139,7 +134224,7 @@ function Art.init(C)
   end
   -- 公园（2 × 2）：草地、十字甬道、中间喷泉、四棵树、长椅、路灯
   BUILD.park = function(B, W, Dd)
-    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(96, 124, 68), MAT.Grass)
+    box(B, W - 0.4, 0.3, Dd - 0.4, 0, 0.05, 0, RGB(80, 94, 58), MAT.Grass)
     box(B, W - 0.4, 0.06, 2, 0, 0.22, 0, RGB(196, 188, 168), MAT.Pavement)
     box(B, 2, 0.06, Dd - 0.4, 0, 0.22, 0, RGB(196, 188, 168), MAT.Pavement)
     cylY(B, 0.7, 5.2, 0, 0.55, 0, RGB(200, 194, 182), MAT.Limestone)
@@ -134149,7 +134234,7 @@ function Art.init(C)
     cylY(B, 0.3, 1.6, 0, 2.2, 0, RGB(206, 200, 188), MAT.Limestone)
     for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
       tree(B, q[1] * 4.4, q[2] * 4.4, 0.9 + rnd(B, q[1] + q[2] * 3 + 9) * 0.35)
-      ball(B, 1.6, 1.0, 1.6, q[1] * 6.2, 0.6, q[2] * 2.4, RGB(78, 104, 56), MAT.Grass)
+      tree(B, q[1] * 6.2, q[2] * 2.4, 0.7, "bush")
       -- 长椅
       box(B, 1.8, 0.14, 0.55, q[1] * 3.4, 0.55, q[2] * 1.5, RGB(120, 86, 56), MAT.WoodPlanks)
       box(B, 1.8, 0.5, 0.1, q[1] * 3.4, 0.8, q[2] * 1.75, RGB(120, 86, 56), MAT.WoodPlanks)
@@ -134160,6 +134245,32 @@ function Art.init(C)
   end
 
   -- 建一座：key、占地（格）、种子
+  -- 做旧（同一个「过于卡通风」）：落地的大块墙脚下一圈深一点的脏带（雨水溅的、积灰），屋檐下一道浅浅的水渍——
+  --   只给立在地上、高过 2 格的墙（混凝土、灰泥、砖、石、旧铁皮），不碰玻璃、路面、树
+  local WEATHER = { [MAT.Concrete] = true, [MAT.Plaster] = true, [MAT.Brick] = true, [MAT.Limestone] = true, [MAT.CorrodedMetal] = true, [MAT.Granite] = true }
+  local function weather(B)
+    local list = {}
+    for _, e in ipairs(B.parts) do
+      local p = e.p
+      if p.ClassName == "Part" and p.Shape == Enum.PartType.Block and WEATHER[p.Material] and not e.grp then
+        local sz = p.Size
+        local y0 = e.off.Position.Y - sz.Y / 2
+        local axisOk = abs(e.off.UpVector.Y) > 0.99
+        if axisOk and sz.Y >= 2 and y0 > -0.6 and y0 < 0.7 and sz.X > 1.2 and sz.Z > 1.2 then list[#list + 1] = e end
+      end
+    end
+    for _, e in ipairs(list) do
+      local p = e.p
+      local sz = p.Size
+      local y0 = e.off.Position.Y - sz.Y / 2
+      local col = p.Color:Lerp(RGB(46, 40, 34), 0.32)
+      local band = P(B, V(sz.X + 0.06, 0.55, sz.Z + 0.06), CF(e.off.Position.X, y0 + 0.27, e.off.Position.Z) * (e.off - e.off.Position), col, p.Material)
+      band.CastShadow = false
+      -- 顶上一道水渍
+      local stain = P(B, V(sz.X + 0.04, 0.22, sz.Z + 0.04), CF(e.off.Position.X, y0 + sz.Y - 0.3, e.off.Position.Z) * (e.off - e.off.Position), p.Color:Lerp(RGB(70, 66, 60), 0.18), p.Material)
+      stain.CastShadow = false
+    end
+  end
   function Art.build(B, key, w, d, civ)
     local W, Dd = w * CELL, d * CELL
     if key == "civ" then
@@ -134170,6 +134281,7 @@ function Art.init(C)
       slab(B, W, Dd)
       box(B, W - 2, 4, Dd - 2, 0, 2, 0, B.pal.wall, MAT.Concrete)
     end
+    weather(B)
     return B
   end
 end
@@ -134855,7 +134967,7 @@ function Capital.init(C)
     return MAT.LeafyGrass
   end
   local function setColors()
-    for m, col in pairs({ Grass = RGB(104, 128, 70), LeafyGrass = RGB(96, 118, 64), Ground = RGB(118, 98, 72), Sand = RGB(190, 172, 132), Rock = RGB(120, 114, 106), Mud = RGB(84, 72, 58) }) do
+    for m, col in pairs({ Grass = RGB(86, 98, 62), LeafyGrass = RGB(82, 94, 58), Ground = RGB(104, 90, 72), Sand = RGB(172, 160, 130), Rock = RGB(112, 108, 102), Mud = RGB(80, 70, 58) }) do
       pcall(function() Terrain:SetMaterialColor(MAT[m], col) end)
     end
     pcall(function()
@@ -134936,15 +135048,10 @@ function Capital.init(C)
     l.Parent = head
     lamps[#lamps + 1] = { light = l, part = head }
   end
-  local function treeAt(parent, x, z, s, seed)
-    local y = (C.capH and capH(x, z)) or GY
-    s = s or 1
-    part(parent, V(2.2 * s, 0.42 * s, 0.42 * s), CF(x, y + 1.1 * s, z) * UPRIGHT, RGB(86, 66, 50), MAT.Wood, Enum.PartType.Cylinder)
-    local g = RGB(78, 106, 58):Lerp(RGB(112, 124, 70), hash2(seed or 0, 3, 91))
-    part(parent, V(3.6 * s, 3.2 * s, 3.6 * s), CF(x, y + 3.3 * s, z), g, MAT.Grass, Enum.PartType.Ball)
-    if hash2(seed or 0, 4, 92) > 0.5 then
-      part(parent, V(2.6 * s, 2.4 * s, 2.6 * s), CF(x + 0.8 * s, y + 4.6 * s, z - 0.4 * s), g:Lerp(RGB(140, 150, 90), 0.2), MAT.Grass, Enum.PartType.Ball)
-    end
+  -- 树：BldArt.treeSpec（多团不规整的树冠、杨树、松树、灌木；压暗的灰绿、叶子材质）
+  local function treeAt(parent, x, z, s, seed, kind)
+    local y = capH(x, z)
+    Art.plant(parent, CF(x, y, z), Art.treeSpec(seed or floor(x * 7 + z * 13), (s or 1) * 1.15, kind))
   end
   local function buildDeco()
     if decoF then decoF:Destroy() end
@@ -135002,6 +135109,21 @@ function Capital.init(C)
       part(decoF, V(px1 - px0, 0.56, 1.2), CF(pc.X, GY + 0.08, pc.Z + s * ((pz1 - pz0) / 2 - 0.6)), RGB(150, 144, 132), MAT.Granite)
       part(decoF, V(1.2, 0.56, pz1 - pz0), CF(pc.X + s * ((px1 - px0) / 2 - 0.6), GY + 0.08, pc.Z), RGB(150, 144, 132), MAT.Granite)
     end
+    -- 石板缝（一米多一块的方砖）
+    for k = 1, floor((px1 - px0) / 4) - 1 do
+      part(decoF, V(0.08, 0.52, pz1 - pz0 - 2.4), CF(px0 + k * 4, GY + 0.065, pc.Z), RGB(160, 154, 142), MAT.Pavement, nil, false)
+      part(decoF, V(px1 - px0 - 2.4, 0.52, 0.08), CF(pc.X, GY + 0.065, pz0 + k * 4), RGB(160, 154, 142), MAT.Pavement, nil, false)
+    end
+    -- 斑马线：大道进广场的四个口
+    for _, d in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+      for k = -3, 3 do
+        if d[1] == 0 then
+          part(decoF, V(1.2, 0.54, 3.2), CF(pc.X + k * 2.2, GY + 0.07, (d[2] < 0) and (pz0 - 2.4) or (pz1 + 2.4)), RGB(214, 212, 204), MAT.SmoothPlastic, nil, false)
+        else
+          part(decoF, V(3.2, 0.54, 1.2), CF((d[1] < 0) and (px0 - 2.4) or (px1 + 2.4), GY + 0.07, pc.Z + k * 2.2), RGB(214, 212, 204), MAT.SmoothPlastic, nil, false)
+        end
+      end
+    end
     for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
       local fx, fz = pc.X + q[1] * ((px1 - px0) / 2 - 4), pc.Z + q[2] * ((pz1 - pz0) / 2 - 4)
       part(decoF, V(0.22, 12, 0.22), CF(fx, GY + 6.3, fz), RGB(206, 206, 202), MAT.Metal)
@@ -135009,7 +135131,7 @@ function Capital.init(C)
       fl.Name = "Flag"
       -- 花坛 + 树
       part(decoF, V(5, 0.9, 5), CF(fx - q[1] * 7, GY + 0.45, fz), RGB(170, 164, 152), MAT.Limestone)
-      treeAt(decoF, fx - q[1] * 7, fz, 0.8, q[1] * 3 + q[2])
+      treeAt(decoF, fx - q[1] * 7, fz, 0.8, q[1] * 3 + q[2], "broad")
       lampAt(decoF, fx - q[1] * 7, fz - q[2] * 6, q[1])
     end
     -- 广场南边两座小喷泉
@@ -135027,8 +135149,8 @@ function Capital.init(C)
       if z < pz0 - 4 or z > pz1 + 4 then
         lampAt(decoF, ax - 10.4, z, 1)
         lampAt(decoF, ax + 10.4, z + 12, -1)
-        treeAt(decoF, ax - 10.6, z + 12, 0.7, floor(z))
-        treeAt(decoF, ax + 10.6, z, 0.7, floor(z) + 1)
+        treeAt(decoF, ax - 10.6, z + 12, 0.7, floor(z), "broad")
+        treeAt(decoF, ax + 10.6, z, 0.7, floor(z) + 1, "broad")
       end
     end
     for x = x0 - 50, x0 + N * CELL + 50, 24 do
@@ -135082,14 +135204,27 @@ function Capital.init(C)
           local xa = OX - HALF + i * CELL
           local xb = OX - HALF + (i1 + 1) * CELL
           local zc = OZ - HALF + (j + 0.5) * CELL
-          local crop = (hash2(i, j, 101) > 0.5) and RGB(124, 132, 62) or RGB(168, 150, 84)
-          part(lotF, V(xb - xa - 0.4, 0.3, CELL - 0.4), CF((xa + xb) / 2, GY + 0.05, zc), RGB(116, 94, 66), MAT.Ground, nil, false)
-          for r = -1, 1, 2 do part(lotF, V(xb - xa - 1.2, 0.5, 1.4), CF((xa + xb) / 2, GY + 0.2, zc + r * 1.8), crop, MAT.Grass, nil, false) end
+          -- 田：土、庄稼两垄（颜色压暗：麦黄、灰绿、刚翻的土），每隔几行田埂上一排灌木
+          local hv = hash2(floor(i / 4), floor(j / 3), 101)
+          local crop = (hv > 0.66) and RGB(138, 128, 88) or ((hv > 0.33) and RGB(96, 102, 64) or RGB(90, 78, 62))
+          part(lotF, V(xb - xa - 0.4, 0.3, CELL - 0.4), CF((xa + xb) / 2, GY + 0.05, zc), RGB(92, 80, 64), MAT.Ground, nil, false)
+          for r = -1, 1, 2 do part(lotF, V(xb - xa - 1.2, 0.45, 1.5), CF((xa + xb) / 2, GY + 0.18, zc + r * 1.8), crop, MAT.Grass, nil, false) end
+          if j % 3 == 0 then
+            for x = xa + 2, xb - 2, 5 do
+              if hash2(floor(x), j, 102) < 0.7 then treeAt(lotF, x, zc - CELL / 2 + 0.4, 0.55, floor(x) * 31 + j, "bush") end
+            end
+          end
           i = i1 + 1
         else
-          if not occ[j * N + i + 1] and not CD.roadAt(i, j) and CD.zoneOf(i, j) == 1 and hash2(i, j, 97) < 0.1 then
+          -- 空地：零星的树，有的地方两三棵一丛，有的是灌木
+          local hv = hash2(i, j, 97)
+          if not occ[j * N + i + 1] and not CD.roadAt(i, j) and CD.zoneOf(i, j) == 1 and hv < 0.16 then
             local x, z = CD.cellCenter(i, j)
-            treeAt(lotF, x + (hash2(i, j, 98) - 0.5) * 3, z + (hash2(j, i, 99) - 0.5) * 3, 0.7 + hash2(i, j, 100) * 0.4, i * 37 + j)
+            local nT = (hv < 0.05) and 3 or 1
+            for t = 1, nT do
+              local kind = (hash2(i, j, 103 + t) < 0.25) and "bush" or nil
+              treeAt(lotF, x + (hash2(i + t, j, 98) - 0.5) * 5, z + (hash2(j, i + t, 99) - 0.5) * 5, 0.7 + hash2(i, j + t, 100) * 0.4, i * 37 + j + t * 101, kind)
+            end
           end
           i += 1
         end
@@ -137540,7 +137675,8 @@ return Lobby
               <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 建国（客户端）——光照、昼夜、移轴景深（微缩沙盘感）：
 --   一局从下午打起（大厅里能选），每分钟走 0.6 个钟头：五分钟左右黄昏、八九分钟入夜；夜里城里、基地亮灯（C.night 0～1，路灯、窗户跟着它）
---   景深：焦点永远是镜头看着的那一块地面，近处（画面下沿）和远处（画面上沿）糊掉——拍微缩模型的移轴镜头的样子
+--   景深：焦点永远是镜头看着的那一块地面，近处（画面下沿）和远处（画面上沿）轻轻糊一点（12-07 晚用户「过于卡通风」：原来糊得很重，
+--     像拍玩具模型，减到只剩一点纵深）；调色往写实走：降饱和、泛光只留给真亮的灯和火、太阳影子更硬、远处雾气更厚（空气透视）、天光偏中性的灰
 --   首都：按你那边的真实时间走（晚上去看，城里的窗户、路灯都亮着）；C.capClock 有值就用它（测试、以后的设置）
 local Look = {}
 
@@ -137567,14 +137703,14 @@ function Look.init(C)
   local cc = fx("ColorCorrectionEffect", "RtsCC")
   local rays = fx("SunRaysEffect", "RtsRays")
   local dof = fx("DepthOfFieldEffect", "RtsDof")
-  bloom.Intensity, bloom.Size, bloom.Threshold = 0.55, 22, 1.4
-  rays.Intensity, rays.Spread = 0.035, 0.7
-  dof.FarIntensity, dof.NearIntensity = 0.42, 0.62
+  bloom.Intensity, bloom.Size, bloom.Threshold = 0.22, 16, 2.2
+  rays.Intensity, rays.Spread = 0.018, 0.55
+  dof.FarIntensity, dof.NearIntensity = 0.16, 0.2
   pcall(function()
     Lighting.GlobalShadows = true
-    Lighting.EnvironmentDiffuseScale = 0.6
-    Lighting.EnvironmentSpecularScale = 0.7
-    Lighting.ShadowSoftness = 0.25
+    Lighting.EnvironmentDiffuseScale = 1
+    Lighting.EnvironmentSpecularScale = 1
+    Lighting.ShadowSoftness = 0.12
   end)
   C.settings = C.settings or { dof = true }
 
@@ -137583,8 +137719,8 @@ function Look.init(C)
     { h = 0, b = 0.3, amb = RGB(58, 62, 78), tint = RGB(186, 196, 224), exp = 0.45, atmo = RGB(52, 56, 70), haze = 1.4 },
     { h = 4.6, b = 0.3, amb = RGB(58, 62, 78), tint = RGB(186, 196, 224), exp = 0.45, atmo = RGB(52, 56, 70), haze = 1.4 },
     { h = 6.2, b = 1.4, amb = RGB(122, 108, 104), tint = RGB(255, 222, 200), exp = 0.15, atmo = RGB(200, 160, 132), haze = 1.6 },
-    { h = 8.5, b = 2.6, amb = RGB(126, 126, 128), tint = RGB(255, 249, 240), exp = 0, atmo = RGB(196, 190, 176), haze = 1.1 },
-    { h = 16, b = 2.6, amb = RGB(128, 124, 120), tint = RGB(255, 246, 234), exp = 0, atmo = RGB(198, 188, 170), haze = 1.1 },
+    { h = 8.5, b = 2.8, amb = RGB(118, 120, 124), tint = RGB(255, 251, 246), exp = 0, atmo = RGB(182, 186, 190), haze = 1.7 },
+    { h = 16, b = 2.8, amb = RGB(120, 120, 120), tint = RGB(255, 249, 240), exp = 0, atmo = RGB(186, 186, 184), haze = 1.7 },
     { h = 18.2, b = 1.5, amb = RGB(130, 106, 94), tint = RGB(255, 214, 184), exp = 0.1, atmo = RGB(214, 150, 110), haze = 1.8 },
     { h = 19.6, b = 0.7, amb = RGB(82, 80, 98), tint = RGB(214, 212, 232), exp = 0.3, atmo = RGB(96, 90, 112), haze = 1.6 },
     { h = 21, b = 0.3, amb = RGB(58, 62, 78), tint = RGB(186, 196, 224), exp = 0.45, atmo = RGB(52, 56, 70), haze = 1.4 },
@@ -137630,14 +137766,14 @@ function Look.init(C)
       Lighting.GeographicLatitude = 34
     end)
     cc.TintColor = k.tint
-    cc.Contrast = 0.09
-    cc.Saturation = 0.1
+    cc.Contrast = 0.12
+    cc.Saturation = -0.14
     atmo.Color = k.atmo
-    atmo.Decay = k.atmo:Lerp(RGB(0, 0, 0), 0.4)
-    atmo.Density = 0.26
-    atmo.Offset = 0.12
+    atmo.Decay = k.atmo:Lerp(RGB(60, 66, 74), 0.45)
+    atmo.Density = 0.32
+    atmo.Offset = 0.08
     atmo.Haze = k.haze
-    atmo.Glare = 0.15
+    atmo.Glare = 0.06
     -- 夜里亮灯：18.6 点开始亮、20 点全亮；4.6 点开始灭、6 点全灭
     local n
     if h >= 20 or h < 4.6 then n = 1
@@ -137660,9 +137796,9 @@ function Look.init(C)
     dof.Enabled = on
     if on and C.camDist then
       dof.FocusDistance = C.camDist
-      dof.InFocusRadius = max(12, C.camDist * 0.32)
-      dof.NearIntensity = 0.62
-      dof.FarIntensity = 0.45
+      dof.InFocusRadius = max(30, C.camDist * 0.7)
+      dof.NearIntensity = 0.2
+      dof.FarIntensity = 0.16
     end
     rays.Enabled = h > 6 and h < 18.5
   end)
@@ -138967,15 +139103,15 @@ function Units.init(C)
     -- 腿（转轴在胯 y 0.86）
     mk(model, L, V(0.2, 0.84, 0.24), CF(-0.13, 0.44, 0), u.cloth, MAT.Fabric, nil, "legL")
     mk(model, L, V(0.2, 0.84, 0.24), CF(0.13, 0.44, 0), u.cloth, MAT.Fabric, nil, "legR")
-    mk(model, L, V(0.22, 0.16, 0.3), CF(-0.13, 0.08, -0.03), u.boot, MAT.SmoothPlastic, nil, "legL")
-    mk(model, L, V(0.22, 0.16, 0.3), CF(0.13, 0.08, -0.03), u.boot, MAT.SmoothPlastic, nil, "legR")
+    mk(model, L, V(0.22, 0.16, 0.3), CF(-0.13, 0.08, -0.03), u.boot, MAT.Rubber, nil, "legL")
+    mk(model, L, V(0.22, 0.16, 0.3), CF(0.13, 0.08, -0.03), u.boot, MAT.Rubber, nil, "legR")
     -- 身子、背心、背包
     mk(model, L, V(0.52, 0.62, 0.3), CF(0, 1.17, 0), u.cloth, MAT.Fabric)
     mk(model, L, V(0.56, 0.42, 0.36), CF(0, 1.16, 0), u.vest, MAT.Fabric)
     mk(model, L, V(0.4, 0.44, 0.22), CF(0, 1.2, 0.27), u.vest:Lerp(RGB(0, 0, 0), 0.15), MAT.Fabric)
     -- 头、头盔
     mk(model, L, V(0.26, 0.28, 0.26), CF(0, 1.62, 0), skin, MAT.SmoothPlastic, BALL)
-    mk(model, L, V(0.34, 0.2, 0.36), CF(0, 1.73, 0.01), u.helmet, MAT.SmoothPlastic, BALL)
+    mk(model, L, V(0.34, 0.2, 0.36), CF(0, 1.73, 0.01), u.helmet, MAT.Fabric, BALL)
     -- 胳膊（端着枪的姿势）
     mk(model, L, V(0.15, 0.5, 0.16), CF(-0.32, 1.2, -0.12) * CFrame.Angles(math.rad(-50), 0, math.rad(-10)), u.cloth, MAT.Fabric, nil, "arms")
     mk(model, L, V(0.15, 0.5, 0.16), CF(0.32, 1.2, -0.14) * CFrame.Angles(math.rad(-60), 0, math.rad(12)), u.cloth, MAT.Fabric, nil, "arms")
@@ -138983,13 +139119,13 @@ function Units.init(C)
       mk(model, L, V(0.07, 0.11, 0.82), CF(0.08, 1.24, -0.42), GUN, MAT.Metal, nil, "arms")
       mk(model, L, V(0.06, 0.16, 0.1), CF(0.08, 1.14, -0.38), GUN, MAT.Metal, nil, "arms")
     elseif kind == "at" then
-      mk(model, L, V(1.15, 0.2, 0.2), CF(0.22, 1.62, -0.05) * ALONG_Z, RGB(70, 78, 58), MAT.SmoothPlastic, CYL, "arms")
-      mk(model, L, V(0.22, 0.22, 0.3), CF(0.22, 1.62, -0.62), RGB(56, 60, 48), MAT.SmoothPlastic, nil, "arms")
+      mk(model, L, V(1.15, 0.2, 0.2), CF(0.22, 1.62, -0.05) * ALONG_Z, RGB(70, 78, 58), MAT.Metal, CYL, "arms")
+      mk(model, L, V(0.22, 0.22, 0.3), CF(0.22, 1.62, -0.62), RGB(56, 60, 48), MAT.Metal, nil, "arms")
     elseif kind == "aa" then
-      mk(model, L, V(1.0, 0.13, 0.13), CF(0.22, 1.66, -0.02) * CFrame.Angles(math.rad(14), 0, 0) * ALONG_Z, RGB(64, 70, 56), MAT.SmoothPlastic, CYL, "arms")
+      mk(model, L, V(1.0, 0.13, 0.13), CF(0.22, 1.66, -0.02) * CFrame.Angles(math.rad(14), 0, 0) * ALONG_Z, RGB(64, 70, 56), MAT.Metal, CYL, "arms")
       mk(model, L, V(0.12, 0.16, 0.2), CF(0.22, 1.6, -0.3), GUN, MAT.Metal, nil, "arms")
     elseif kind == "eng" then
-      mk(model, L, V(0.34, 0.24, 0.18), CF(0.33, 0.82, -0.05), RGB(196, 164, 60), MAT.SmoothPlastic)   -- 工具箱
+      mk(model, L, V(0.34, 0.24, 0.18), CF(0.33, 0.82, -0.05), RGB(140, 126, 74), MAT.Metal)   -- 工具箱
       mk(model, L, V(0.07, 0.1, 0.6), CF(0.08, 1.2, -0.36), GUN, MAT.Metal, nil, "arms")
       mk(model, L, V(0.5, 0.12, 0.3), CF(0, 1.38, 0.28), RGB(200, 170, 70), MAT.SmoothPlastic)   -- 背上的黄条
     end
@@ -139395,6 +139531,12 @@ function Units.init(C)
         -- 选中圈
         if v.ring then
           v.ring.CFrame = CF(s.x, gy + 0.15, s.z) * CFrame.Angles(0, 0, pi / 2)
+          -- 环宽跟着镜头远近：屏幕上一直两三个像素（拉远了不断、拉近了不粗）
+          local a = v.ringA
+          if a then
+            local w = math.clamp((C.camDist or 170) * 0.0016, 0.08, a.Radius * 0.35)
+            if math.abs(w - (v.ringW or 0)) > 0.01 then v.ringW = w a.InnerRadius = a.Radius - w end
+          end
         end
       end
     end
@@ -139406,6 +139548,8 @@ function Units.init(C)
 
   ---------------------------------------------------------------- 选中圈
 
+  -- 细圆环（CylinderHandleAdornment 挖空 InnerRadius），挂在一块看不见的薄片上跟着单位走；
+  -- 原来是一张半透明的实心圆盘，从上往下看像桌游棋子的底座。真机不认 InnerRadius 时退回老的圆盘
   function C.setRing(v, on, color)
     if on then
       if not v.ring then
@@ -139415,14 +139559,32 @@ function Units.init(C)
         r.Size = V(0.08, d, d)
         r.Anchored, r.CanCollide, r.CanQuery, r.CanTouch, r.CastShadow = true, false, false, false, false
         r.Material = MAT.SmoothPlastic
-        r.Transparency = 0.35
+        r.Transparency = 1
+        v.ringA, v.ringW = nil, nil
+        local ok = pcall(function()
+          local a = Instance.new("CylinderHandleAdornment")
+          a.Radius = d / 2
+          local w = math.clamp((C.camDist or 170) * 0.0016, 0.08, d / 2 * 0.35)
+          a.InnerRadius = d / 2 - w
+          a.Height = 0.05
+          a.CFrame = CFrame.Angles(0, pi / 2, 0)   -- 圆柱轴从 Z 转到薄片的 X（薄片又横着放，轴朝上）
+          a.Transparency = 0.12
+          a.Adornee = r
+          a.Parent = r
+          v.ringA, v.ringW = a, w
+        end)
+        if not ok then
+          for _, c in ipairs(r:GetChildren()) do c:Destroy() end
+          v.ringA, v.ringW = nil, nil
+          r.Transparency = 0.35
+        end
         r.Parent = folder
         v.ring = r
       end
-      v.ring.Color = color or C.Theme.C.GOOD
+      if v.ringA then v.ringA.Color3 = color or C.Theme.C.GOOD else v.ring.Color = color or C.Theme.C.GOOD end
     elseif v.ring then
       v.ring:Destroy()
-      v.ring = nil
+      v.ring, v.ringA = nil, nil
     end
   end
 
@@ -139432,7 +139594,7 @@ function Units.init(C)
     if not v then return end
     views[e.id] = nil
     C.sel[e.id] = nil
-    if v.ring then v.ring:Destroy() v.ring = nil end
+    if v.ring then v.ring:Destroy() v.ring, v.ringA = nil, nil end
     C.emit("unitGone", v)
     local m = v.model
     if not m then return end
@@ -139546,7 +139708,7 @@ function World.init(C)
 
   -- 地形的颜色（压一点饱和、暖一点：微缩模型的颜料感）
   local COLORS = {
-    LeafyGrass = RGB(112, 124, 70), Ground = RGB(122, 100, 74), Sand = RGB(196, 178, 138), Rock = RGB(118, 112, 104),
+    LeafyGrass = RGB(90, 100, 62), Ground = RGB(108, 94, 74), Sand = RGB(178, 164, 132), Rock = RGB(112, 108, 100),
     Asphalt = RGB(62, 62, 64), Pavement = RGB(148, 144, 136), Mud = RGB(84, 72, 58), Slate = RGB(96, 94, 90), Cobblestone = RGB(132, 126, 116),
   }
   local function setColors()
@@ -139670,6 +139832,12 @@ function World.init(C)
   local hash2 = RM.hash2
   local TREE_G = { RGB(78, 104, 56), RGB(92, 116, 60), RGB(70, 92, 52), RGB(104, 118, 66), RGB(86, 98, 58) }
   local function tree(parent, x, z, y, h, seed)
+    -- 写实的树（BldArt.treeSpec：多团不规整的树冠、杨树、松树）；美术模块没起来才用下面老的两团
+    if C.Art and C.Art.treeSpec then
+      local s = 0.8 + 0.5 * hash2(seed, 7, 93)
+      C.Art.plant(parent, CF(x, y, z), C.Art.treeSpec(seed, s))
+      return
+    end
     local k = hash2(seed, 3, 91)
     local col = TREE_G[floor(hash2(seed, 5, 92) * #TREE_G) + 1]
     local s = 0.8 + 0.5 * hash2(seed, 7, 93)
@@ -139722,7 +139890,11 @@ function World.init(C)
             RGB(126, 120, 110):Lerp(RGB(96, 90, 82), hash2(r, 8, 94)), MAT.Rock)
         else
           local s = 0.7 + hash2(r, 4, 87) * 0.8
-          part(rocks, V(s * 1.6, s, s * 1.6), CF(x, y + s * 0.35, z), TREE_G[(r % #TREE_G) + 1]:Lerp(RGB(120, 110, 70), 0.3), MAT.Grass, Enum.PartType.Ball)
+          if C.Art and C.Art.treeSpec then
+            C.Art.plant(rocks, CF(x, y, z), C.Art.treeSpec(r * 7 + 3, s, "bush"))
+          else
+            part(rocks, V(s * 1.6, s, s * 1.6), CF(x, y + s * 0.35, z), TREE_G[(r % #TREE_G) + 1]:Lerp(RGB(120, 110, 70), 0.3), MAT.Grass, Enum.PartType.Ball)
+          end
         end
       end
     end
