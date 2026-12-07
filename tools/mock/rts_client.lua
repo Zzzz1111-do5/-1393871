@@ -64,7 +64,7 @@ local nat = S.nations[1]
 nat.credits = 60000
 nat.buildK = 25
 -- 造电厂：点卡片排队 → 就绪 → 摆
-C.showTab("bld")
+C.showTab("eco")
 R.run(0.3)
 cmd("queue", "power", 1)
 T.runUntil(function() local m = C.meState return m and m.q and m.q.bld and m.q.bld[1] and m.q.bld[1].r end, 20, 1 / 10)
@@ -173,6 +173,57 @@ if dump then
   C.cam.tdist, C.cam.dist = 120, 120
   R.run(1)
   print("  3D 场景零件：" .. sceneShot(shotDir .. "/03_base.scene.json", C.camFocus, 260))
+end
+-- 新的支援技能：侦察卫星（全图可见）、战术导弹（导弹井开盖、弹飞过去、大爆炸）；核电站被炸殉爆
+do
+  local function freeSpot(key)
+    local ci, cj = S.D.toCell(hq.x, hq.z)
+    for r = 4, 24 do
+      for dj = -r, r do
+        for di = -r, r do
+          if math.abs(di) == r or math.abs(dj) == r then
+            local i, j = ci + di, cj + dj
+            if S.canPlace(1, key, i, j) then return i, j end
+          end
+        end
+      end
+    end
+  end
+  local placed = {}
+  for _, key in ipairs({ "tech", "uplink", "silo" }) do
+    local i, j = freeSpot(key)
+    if i then placed[key] = S.addBuilding(1, key, i, j, { instant = true }) end
+  end
+  check(placed.uplink ~= nil and placed.silo ~= nil, "卫星中心、导弹井摆上了")
+  R.run(1.5)
+  nat.support.satellite = S.t
+  nat.support.missile = S.t
+  R.run(0.6)
+  local m = C.meState
+  check(m and m.sp and m.sp.satellite and m.sp.satellite.ok and m.sp.satellite.left <= 0, "侦察卫星就绪")
+  check(m and m.sp and m.sp.missile and m.sp.missile.ok and m.sp.missile.left <= 0, "战术导弹就绪")
+  cmd("support", "satellite", 0, 0)
+  R.run(1)
+  check(C.meState and C.meState.sat == true, "卫星过顶：全图可见")
+  local en = S.nations[2]
+  local hq2
+  for _, b in ipairs(S.blist) do if b.owner == 2 and b.key == "hq" then hq2 = b end end
+  local hp0 = hq2 and hq2.hp
+  cmd("support", "missile", hq2 and hq2.x or en.sx, hq2 and hq2.z or en.sz)
+  R.run(0.6)
+  local silo
+  for _, b in pairs(C.blds) do if b.key == "silo" and b.owner == C.you then silo = b end end
+  check(silo ~= nil and (silo.hatchA or 0) > 0.2, "导弹井开盖（" .. string.format("%.2f", silo and silo.hatchA or 0) .. " 弧度）")
+  local dist = hq2 and math.sqrt((hq2.x - silo.x) ^ 2 + (hq2.z - silo.z) ^ 2) or 0
+  T.runUntil(function() return hq2 == nil or hq2.dead or hq2.hp < hp0 - 1 end, 25, 1 / 10)
+  print(string.format("  战术导弹飞了 %.0f 格", dist))
+  check(hq2 ~= nil and (hq2.dead or hq2.hp < hp0 - 200), "战术导弹炸到了敌人的指挥中心（" .. tostring(hp0 and math.floor(hp0)) .. " → " .. tostring(hq2 and math.floor(hq2.hp)) .. "）")
+  local i, j = freeSpot("nuclear")
+  local nb = i and S.addBuilding(1, "nuclear", i, j, { instant = true })
+  R.run(1)
+  if nb then S.removeBuilding(nb, 2) end
+  R.run(3)
+  check(nb ~= nil, "核电站殉爆走了一遍（没报错）")
 end
 -- 每帧花多少（模拟器）
 local tt = {}

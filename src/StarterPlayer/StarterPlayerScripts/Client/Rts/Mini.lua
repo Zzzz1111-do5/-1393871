@@ -202,6 +202,8 @@ function Mini.init(C)
     revAcc += dt
     if revAcc >= 0.5 then
       revAcc = 0
+      -- 侦察卫星过顶：整张图都看过了
+      if C.meState and C.meState.sat then reveal(0, 0, MAP) end
       for _, v in pairs(C.units) do
         local r = C.rel(v.owner)
         if (r == "self" or r == "ally") and v.cur then reveal(v.cur.p.X, v.cur.p.Z, v.def.sight) end

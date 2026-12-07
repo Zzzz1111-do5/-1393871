@@ -13,16 +13,22 @@ function Econ.init(S)
 
   function S.recalc(n)
     local prod, use, cap = 0, 0, 0
+    local day = D.isDay(S.clockNow())
+    local cnt = {}
     for _, b in ipairs(S.blist) do
       if b.owner == n.id and not b.dead then
         local p = b.def.power or 0
         if b.rise <= 0 then
-          if p > 0 then prod += p end
+          -- 光伏只在白天发电
+          if p > 0 and (b.def.fn ~= "solar" or day) then prod += p end
           cap += b.def.pop or 0
+          cnt[b.key] = (cnt[b.key] or 0) + 1
         end
         if p < 0 then use -= p end
       end
     end
+    n.cnt = cnt
+    n.day = day
     n.powProd, n.powUse = prod, use
     n.popCap = min(D.POP_MAX, cap)
     local pu = 0
@@ -33,6 +39,35 @@ function Econ.init(S)
     n.popDirty, n.powDirty = false, false
   end
   function S.lowPower(n) return n.powUse > n.powProd end
+
+  ---------------------------------------------------------------- 研究（升级）
+
+  -- 血上限的倍数：复合装甲（车）、防弹插板（步兵）
+  function S.hpMul(n, def)
+    if not n then return 1 end
+    if def.armor == "inf" then return n.upg.plates and 1.25 or 1 end
+    if (def.armor == "light" or def.armor == "heavy") and n.upg.armor then return 1.25 end
+    return 1
+  end
+  local function applyUpgrade(n, key)
+    if n.upg[key] then return end
+    n.upg[key] = true
+    -- 已经在场上的也加
+    if key == "armor" or key == "plates" then
+      for _, u in pairs(S.units) do
+        if u.owner == n.id then
+          local want = u.def.hp * S.hpMul(n, u.def)
+          if want > u.mhp then
+            u.hp = u.hp * want / u.mhp
+            u.mhp = want
+          end
+        end
+      end
+    end
+    S.ev({ k = "researched", n = n.id, r = key })
+    S.alert(n.id, "researched")
+  end
+  S.applyUpgrade = applyUpgrade
 
   ---------------------------------------------------------------- 摆建筑
 
@@ -146,13 +181,19 @@ function Econ.init(S)
     if not cat or not n.queues[cat] then return false end
     local ok, need = S.unlocked(nid, key)
     if not ok then return false, need end
-    local def = D.U[key] or D.B[key]
+    local def = D.U[key] or D.B[key] or D.R[key]
     if def.wall then return false end
     local q = n.queues[cat]
+    if D.R[key] then
+      -- 研究：研究过的、排着的不再排
+      if n.upg[key] then return false end
+      for _, it in ipairs(q) do if it.key == key then return false end end
+      count = 1
+    end
     count = math.clamp(math.floor(count or 1), 1, MAXQ)
     local added = 0
     for _ = 1, count do
-      if #q >= ((cat == "bld" or cat == "def") and 3 or MAXQ) then break end
+      if #q >= ((cat == "bld" or cat == "def" or cat == "res") and 3 or MAXQ) then break end
       q[#q + 1] = { key = key, prog = 0, paid = 0, ready = false }
       added += 1
     end
@@ -211,12 +252,13 @@ function Econ.init(S)
     for cat, q in pairs(n.queues) do
       local it = q[1]
       if it then
-        local def = D.U[it.key] or D.B[it.key]
+        local def = D.U[it.key] or D.B[it.key] or D.R[it.key]
         -- 造它的建筑被拆了：暂停（不退钱，建回来接着造）
         local okU = S.unlocked(n.id, it.key)
         if not it.ready and okU then
           local speed = n.buildK * (low and 0.5 or 1)
           if D.U[it.key] then speed *= factoryBoost(n, def.from) end
+          if D.R[it.key] then speed *= 1 + 0.3 * min(2, (n.cnt and n.cnt.university) or 0) end   -- 大学：研究快
           local dp = dt / max(0.5, def.time) * speed
           if it.prog + dp > 1 then dp = 1 - it.prog end
           local cost = def.cost * dp
@@ -238,6 +280,11 @@ function Econ.init(S)
             it.ready = true
             if D.B[it.key] then S.alert(n.id, "bldReady") end
           end
+        end
+        -- 研究完了：全国生效
+        if it.ready and D.R[it.key] then
+          table.remove(q, 1)
+          applyUpgrade(n, it.key)
         end
         -- 单位造好了：从工厂出来（人口满了等着）
         if it.ready and D.U[it.key] then
@@ -299,14 +346,34 @@ function Econ.init(S)
     local sp = D.SUPPORT[which]
     if not sp then return false end
     if not S.has(n.id, sp.from) then return false end
-    return S.t >= (n.support[which] or 0)
+    local at = n.support[which]
+    return at ~= nil and S.t >= at
   end
   function S.useSupport(nid, which, x, z)
     local n = S.nations[nid]
     local sp = D.SUPPORT[which]
     if not n or not sp or n.defeated or not S.supportReady(n, which) then return false end
     n.support[which] = S.t + sp.cd
+    -- 侦察卫星：全图看得见一阵
+    if which == "satellite" then
+      S.satUntil[n.team] = S.t + sp.dur
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      return true
+    end
     local w = D.W[sp.weapon]
+    -- 战术导弹：从发射井竖着打上去、落在点的那里
+    if which == "missile" then
+      local sx, sz = n.sx, n.sz
+      for _, b in ipairs(S.blist) do
+        if b.owner == nid and b.key == "silo" and not b.dead then sx, sz = b.x, b.z break end
+      end
+      S.fireFrom(nid, w, sx, sz, x, z, 1.2)
+      S.ev({ k = "support", n = nid, w = which, x = x, z = z })
+      for oid in pairs(S.nations) do
+        if S.enemy(nid, oid) then S.alert(oid, "nukeWarn", x, z) end
+      end
+      return true
+    end
     -- 从自己的指挥中心后面打出去
     local sx, sz = n.sx, n.sz
     for _, b in ipairs(S.blist) do
@@ -332,7 +399,23 @@ function Econ.init(S)
 
   ---------------------------------------------------------------- 每一步
 
-  local regrowAcc = 0
+  -- 核电站被炸：殉爆（炸一大片，自己的、别人的都炸）
+  S.onBuildingRemoved = function(b, killer)
+    if b.key == "nuclear" and killer then
+      local w = D.W.meltdown
+      S.ev({ k = "meltdown", x = b.x, z = b.z, y = b.y })
+      S.unitsNear(b.x, b.z, w.splash, function(u, d2)
+        if not u.dead then S.hurt(u, w.dmg * (1 - 0.7 * math.sqrt(d2) / w.splash), w.wh, killer) end
+        return false
+      end)
+      S.bldsNear(b.x, b.z, w.splash, function(o, d2)
+        if o ~= b and not o.dead and o.owner ~= 0 then S.hurt(o, w.dmg * (1 - 0.7 * math.sqrt(d2) / w.splash), w.wh, killer) end
+        return false
+      end)
+    end
+  end
+
+  local regrowAcc, slowAcc = 0, 0
   function S.econStep(dt)
     for _, n in pairs(S.nations) do
       if n.popDirty or n.powDirty then S.recalc(n) end
@@ -373,7 +456,7 @@ function Econ.init(S)
           end
         end
         if n and b.def.oil and b.owner ~= 0 then
-          local a = D.OIL_INCOME * dt * n.income
+          local a = D.OIL_INCOME * dt * n.income * (1 + 0.5 * min(2, (n.cnt and n.cnt.oilplant) or 0))
           n.credits += a
           n.stats.oil += a
         end
@@ -382,6 +465,53 @@ function Econ.init(S)
     for _, n in pairs(S.nations) do
       if not n.defeated then prodStep(n, dt) end
       if n.popDirty or n.powDirty then S.recalc(n) end
+    end
+    -- 半秒一次：支援技能开放、天亮天黑重算电、商业区收税、银行利息、医院 / 维修厂回血
+    slowAcc += dt
+    if slowAcc >= 0.5 then
+      local st = slowAcc
+      slowAcc = 0
+      local day = D.isDay(S.clockNow())
+      for _, n in pairs(S.nations) do
+        if not n.defeated then
+          local cnt = n.cnt or {}
+          for k, sp in pairs(D.SUPPORT) do
+            if n.support[k] == nil and (cnt[sp.from] or 0) > 0 then n.support[k] = S.t + sp.first end
+          end
+          if n.day ~= day then n.powDirty = true end
+          local tax = D.TAX * n.popUse * min(3, cnt.market or 0) * n.income * st
+          if tax > 0 then n.credits += tax n.stats.tax = (n.stats.tax or 0) + tax end
+          if (cnt.bank or 0) > 0 then
+            local it = min(25, n.credits * D.BANK_RATE) * st
+            n.credits += it
+            n.stats.tax = (n.stats.tax or 0) + it
+          end
+        end
+      end
+      for _, b in ipairs(S.blist) do
+        local fn = b.def.fn
+        if (fn == "heal" or fn == "repair") and not b.dead and b.rise <= 0 and b.owner ~= 0 then
+          local n = S.nations[b.owner]
+          local lowP = n and S.lowPower(n)
+          local R = (fn == "heal") and D.HEAL_R or D.FIX_R
+          S.unitsNear(b.x, b.z, R, function(u)
+            if u.owner == b.owner and not u.dead and u.hp < (u.mhp or u.def.hp) then
+              if fn == "heal" and u.def.armor == "inf" then
+                u.hp = min(u.mhp or u.def.hp, u.hp + D.HEAL_INF * st * (lowP and 0.5 or 1))
+              elseif fn == "repair" and u.def.armor ~= "inf" and (u.alt or 0) < 30 then
+                local mh = u.mhp or u.def.hp
+                local heal = mh * D.FIX_VEH * st * (lowP and 0.5 or 1)
+                local cost = u.def.cost * 0.25 * heal / mh
+                if n and n.credits >= cost then
+                  n.credits -= cost
+                  u.hp = min(mh, u.hp + heal)
+                end
+              end
+            end
+            return false
+          end)
+        end
+      end
     end
     -- 矿长回来（两秒一次）
     regrowAcc += dt

@@ -48,8 +48,25 @@ function Combat.init(S)
     return (o.gy or S.map.surfaceY(o.x, o.z)) + (o.alt or 0) + 1.2
   end
 
+  -- 研究过的升级：伤害倍数（开火那一下按开火的国家算好记在弹上）
+  function S.dmgMul(nid, w, src)
+    local n = S.nations[nid]
+    if not n then return 1 end
+    local u = n.upg
+    local m = 1
+    if u.sabot and (w.key == "gun125" or w.key == "tgun") then m *= 1.2 end
+    if u.tandem and w.wh == "atgm" then m *= 1.2 end
+    if u.dpicm and (w.key == "mlrs" or w.key == "how" or w.key == "barrage") then m *= 1.2 end
+    if u.datalink and src and src.def and src.def.air then m *= 1.2 end
+    return m
+  end
   local function rangeOf(src, w, t)
     local r = w.range
+    local n = S.nations[src.owner]
+    if n then
+      if n.upg.aesa and w.air then r *= 1.2 end
+      if n.upg.dpicm and (w.key == "mlrs" or w.key == "how") then r *= 1.15 end
+    end
     -- 站在高处打低处：射程 +20%
     if not (src.def.air) and S.map.isHigh(src.x, src.z) and not (t.def.air) and not S.map.isHigh(t.x, t.z) then
       r *= (1 + D.HIGH_BONUS)
@@ -148,7 +165,7 @@ function Combat.init(S)
     end
     seedN = (seedN % 9000) + 1
     local s = { w = w, wk = w.key, by = src.owner, src = src, t = t, at = S.t + flight, x = tx, z = tz, y = ty, hit = hit, seed = seedN,
-      homing = (w.proj == "atgm" or w.proj == "sam" or w.proj == "agm" or w.proj == "aam") }
+      homing = (w.proj == "atgm" or w.proj == "sam" or w.proj == "agm" or w.proj == "aam"), mul = S.dmgMul(src.owner, w, src) }
     shots[#shots + 1] = s
     S.ev({ k = "f", w = D.W_IDX[w.key], s = isB and -src.id or src.id, t = t and (t.def.w and -t.id or t.id) or 0,
       x = tx, y = ty, z = tz, f = flight, h = hit, sd = seedN, n = src.owner, sx = sx, sz = sz })
@@ -163,7 +180,8 @@ function Combat.init(S)
     local d = sqrt((tx - sx) ^ 2 + (tz - sz) ^ 2 + (ty - sy) ^ 2)
     local flight = d / w.spd * 1.25
     seedN = (seedN % 9000) + 1
-    local s = { w = w, wk = w.key, by = nid, src = nil, at = S.t + (delay or 0) + flight, x = tx, z = tz, y = ty, hit = false, seed = seedN, fireAt = S.t + (delay or 0) }
+    local s = { w = w, wk = w.key, by = nid, src = nil, at = S.t + (delay or 0) + flight, x = tx, z = tz, y = ty, hit = false, seed = seedN, fireAt = S.t + (delay or 0),
+      mul = S.dmgMul(nid, w, nil) }
     shots[#shots + 1] = s
     S.ev({ k = "f", w = D.W_IDX[w.key], s = 0, t = 0, x = tx, y = ty, z = tz, f = flight, h = false, sd = seedN, n = nid, sx = sx, sz = sz, sy = sy, dl = delay or 0 })
     return s
@@ -174,15 +192,16 @@ function Combat.init(S)
     local t = s.t
     local x, z = s.x, s.z
     if s.homing and t and not t.dead then x, z = t.x, t.z end
+    local dmg = w.dmg * (s.mul or 1)
     if s.hit and t and not t.dead and canHit(w, t) then
-      hurt(t, w.dmg, w.wh, s.by)
-      if w.splash then splash(x, z, w.splash, w.dmg * 0.5, w.wh, s.by, t) end
+      hurt(t, dmg, w.wh, s.by)
+      if w.splash then splash(x, z, w.splash, dmg * 0.5, w.wh, s.by, t) end
     elseif w.cluster then
       for _, p in ipairs(S.bomblets(w, x, z, s.seed)) do
-        splash(p[1], p[2], w.splash * 0.55, w.dmg, w.wh, s.by, nil)
+        splash(p[1], p[2], w.splash * 0.55, dmg, w.wh, s.by, nil)
       end
     elseif w.splash then
-      splash(x, z, w.splash, w.dmg, w.wh, s.by, nil)
+      splash(x, z, w.splash, dmg, w.wh, s.by, nil)
     elseif s.homing and t and t.dead then
       -- 目标先没了：导弹砸在原地
     end
@@ -206,7 +225,7 @@ function Combat.init(S)
     end
     local n = S.nations[src.owner]
     if n and n.ai and D.LEVEL[n.ai.level or "normal"].micro then
-      sc *= 0.5 + 0.5 * (t.hp / t.def.hp)   -- 集火残血
+      sc *= 0.5 + 0.5 * (t.hp / (t.mhp or t.def.hp))   -- 集火残血
     end
     return sc
   end

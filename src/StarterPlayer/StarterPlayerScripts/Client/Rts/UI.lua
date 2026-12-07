@@ -2,7 +2,7 @@
 -- 建国（客户端）——指挥台界面（用户 12-07：深色底、细线条、数字等宽、字少，建造卡用真 3D 模型预览，不用表情符号和发光渐变）。
 --   颜色、字体、透明度全从 Theme（docs/style.md）：中性深灰的面板、1 像素白细线、颜色只表意思（自己 / 好 = 绿、敌人 / 坏 = 红、进行中 / 注意 = 琥珀）
 --   顶栏：国色条 + 国名 · 钟点和打了多久 · 资金 · 电力（条）· 人口
---   右栏：小地图（Mini.lua）· 五个页签（建筑 防御 步兵 车辆 空中）· 两列建造卡 · 支援技能
+--   右栏：小地图（Mini.lua）· 八个页签（经济 城市 军事 防御 研究 步兵 车辆 空中）· 两列建造卡（研究卡打勾表示研究完）· 三个支援技能
 --   左下：选中的单位 / 建筑（3D 小图、名字型号、血、克 / 怕、命令键）
 --   战场上：选中的和受了伤的单位头上一根细血条、拖框、鼠标旁边「右键会做什么」两个字、正上方的提示
 local UI = {}
@@ -178,9 +178,10 @@ function UI.init(C)
   local tabsY = RW
   local tabs = K.frame(right, U2(1, -16, 0, 30), U2(0, 8, 0, tabsY), T.PANEL, 1)
   local tabBtns = {}
-  C.tab = "bld"
+  C.tab = "eco"
+  local SUP_H = 3 * 36 + 4
   local grid = Instance.new("ScrollingFrame")
-  grid.Size = U2(1, -16, 1, -(tabsY + 40 + 66))
+  grid.Size = U2(1, -16, 1, -(tabsY + 40 + SUP_H + 16))
   grid.Position = U2(0, 8, 0, tabsY + 38)
   grid.BackgroundTransparency = 1
   grid.BorderSizePixel = 0
@@ -195,30 +196,41 @@ function UI.init(C)
   gl.SortOrder = Enum.SortOrder.LayoutOrder
   gl.Parent = grid
 
-  -- 支援技能（最下面一条）
-  local sup = K.frame(right, U2(1, -16, 0, 50), U2(0, 8, 1, -60), T.PANEL, 0.35)
+  -- 支援技能（最下面三行：火箭炮齐射 · 侦察卫星 · 战术导弹）
+  local sup = K.frame(right, U2(1, -16, 0, SUP_H), U2(0, 8, 1, -(SUP_H + 10)), T.PANEL, 0.35)
   K.stroke(sup, A.line)
-  K.text(sup, L("火箭炮齐射", "Rocket barrage"), S.body, F.body, T.TEXT, nil, U2(0, 12, 0, 6), U2(1, -100, 0, 20))
-  K.text(sup, L("子母弹 · 指挥中心", "Cluster · HQ"), S.tiny, F.cond, T.MUTE, nil, U2(0, 12, 0, 27), U2(1, -100, 0, 16))
-  local supT = K.text(sup, "", S.sub, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -92, 0, 14), U2(0, 80, 0, 22))
-  local supBtn = Instance.new("TextButton")
-  supBtn.Size = U2(1, 0, 1, 0)
-  supBtn.BackgroundTransparency = 1
-  supBtn.Text = ""
-  supBtn.Parent = sup
-  local supLine = K.frame(sup, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
-  supBtn.MouseButton1Click:Connect(function()
-    local m = C.meState
-    local sp = m and m.sp and m.sp.barrage
-    if sp and sp.ok and sp.left <= 0 then
-      C.mode, C.modeArg = "support", "barrage"
-    end
-  end)
+  local supRows = {}
+  for i, which in ipairs(D.SUPPORT_ORDER) do
+    local spd = D.SUPPORT[which]
+    local row = K.frame(sup, U2(1, 0, 0, 36), U2(0, 0, 0, 2 + (i - 1) * 36), T.PANEL, 1)
+    if i > 1 then K.line(row, U2(1, -16, 0, 1), U2(0, 8, 0, 0), 0.9) end
+    local nm = K.text(row, L(spd.name, which), S.body, F.body, T.TEXT, nil, U2(0, 12, 0, 3), U2(1, -100, 0, 18))
+    local fromName = D.B[spd.from] and D.B[spd.from].name or ""
+    local sb = K.text(row, fromName, S.tiny, F.cond, T.MUTE, nil, U2(0, 12, 0, 20), U2(1, -100, 0, 14))
+    local tt = K.text(row, "", S.sub, F.mono, T.MUTE, Enum.TextXAlignment.Right, U2(1, -92, 0, 7), U2(0, 80, 0, 22))
+    local ln = K.frame(row, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
+    local btn = Instance.new("TextButton")
+    btn.Size = U2(1, 0, 1, 0)
+    btn.BackgroundTransparency = 1
+    btn.Text = ""
+    btn.Parent = row
+    btn.MouseButton1Click:Connect(function()
+      local m = C.meState
+      local sp = m and m.sp and m.sp[which]
+      if not (sp and sp.ok and sp.left <= 0) then return end
+      if which == "satellite" then
+        C.cmd("support", which, 0, 0)   -- 卫星不用点位置
+      else
+        C.mode, C.modeArg = "support", which
+      end
+    end)
+    supRows[which] = { name = nm, sub = sb, t = tt, line = ln, from = fromName, tip = spd.tip or "" }
+  end
 
   -- 卡片
   local cards = {}
   local function lockName(k)
-    local b = D.B[k]
+    local b = D.B[k] or D.R[k]
     return b and b.name or k
   end
   local function previewModel(key)
@@ -228,7 +240,8 @@ function UI.init(C)
   end
   local function makeCard(key, order)
     local isU = D.U[key] ~= nil
-    local def = D.U[key] or D.B[key]
+    local isR = D.R[key] ~= nil
+    local def = D.U[key] or D.B[key] or D.R[key]
     local b = Instance.new("TextButton")
     b.AutoButtonColor = false
     b.Text = ""
@@ -243,8 +256,9 @@ function UI.init(C)
     local gr = Instance.new("UIGradient")
     gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
     gr.Parent = glow
-    local ok, mdl = pcall(previewModel, key)
-    local vp = K.preview(b, ok and mdl or nil, U2(1, 0, 0, 80), U2(0, 0, 0, 0), isU and 145 or 150)
+    -- 研究卡：用它管的那种单位当图
+    local ok, mdl = pcall(previewModel, isR and (def.icon or "rifle") or key)
+    local vp = K.preview(b, ok and mdl or nil, U2(1, 0, 0, 80), U2(0, 0, 0, 0), (isU or isR) and 145 or 150)
     local name = K.text(b, def.name, S.small, F.cond, T.TEXT, nil, U2(0, 8, 0, 80), U2(1, -56, 0, 17))
     local sub = K.text(b, "", S.tiny, F.cond, T.MUTE, nil, U2(0, 8, 0, 97), U2(1, -12, 0, 15))
     sub.TextTruncate = Enum.TextTruncate.AtEnd
@@ -256,7 +270,7 @@ function UI.init(C)
     pct.ZIndex = 3
     local bar = K.frame(b, U2(0, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
     bar.ZIndex = 3
-    local c = { key = key, btn = b, stroke = st, vp = vp, name = name, sub = sub, cost = cost, cnt = cnt, pct = pct, dim = dim, bar = bar, isU = isU, def = def }
+    local c = { key = key, btn = b, stroke = st, vp = vp, name = name, sub = sub, cost = cost, cnt = cnt, pct = pct, dim = dim, bar = bar, isU = isU, isR = isR, def = def }
     b.MouseEnter:Connect(function() c.hover = true end)
     b.MouseLeave:Connect(function() c.hover = false end)
     b.MouseButton1Click:Connect(function()
@@ -267,6 +281,10 @@ function UI.init(C)
         return
       end
       if c.ready then C.startPlace(key) return end
+      if isR then
+        if not (m.upg and m.upg[key]) then C.cmd("queue", key, 1) end
+        return
+      end
       local n = (UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift)) and 5 or 1
       C.cmd("queue", key, n)
     end)
@@ -277,7 +295,7 @@ function UI.init(C)
   local function showTab(id)
     C.tab = id
     for _, c in pairs(cards) do c.btn.Visible = false end
-    local list = D.B_ORDER[id] or D.U_ORDER[id] or {}
+    local list = D.B_ORDER[id] or D.U_ORDER[id] or ((id == "res") and D.R_ORDER) or {}
     for i, key in ipairs(list) do
       local c = cards[key] or makeCard(key, i)
       c.btn.LayoutOrder = i
@@ -293,8 +311,8 @@ function UI.init(C)
     local b = Instance.new("TextButton")
     b.AutoButtonColor = false
     b.Text = ""
-    b.Size = U2(0.2, -2, 1, 0)
-    b.Position = U2((i - 1) * 0.2, 1, 0, 0)
+    b.Size = U2(1 / #D.TABS, -2, 1, 0)
+    b.Position = U2((i - 1) / #D.TABS, 1, 0, 0)
     b.BackgroundColor3 = T.SEL
     b.BackgroundTransparency = 1
     b.BorderSizePixel = 0
@@ -313,9 +331,11 @@ function UI.init(C)
     if not m then return end
     local camp = C.camp or "west"
     local tabProg = {}
-    for cat, q in pairs(m.q or {}) do
+    -- 每个页签下面一根细线：那一页正在造的（建筑队列分到经济 / 城市 / 军事三页）
+    for _, q in pairs(m.q or {}) do
       local head = q[1]
-      if head then tabProg[cat] = head.r and 1 or head.p end
+      local tid = head and D.tabOf(head.k)
+      if tid then tabProg[tid] = head.r and 1 or head.p end
     end
     for tid, tb in pairs(tabBtns) do
       local p = tabProg[tid]
@@ -337,7 +357,16 @@ function UI.init(C)
         local unl = m.unl and m.unl[key]
         local need = m.need and m.need[key]
         c.sub.Text = D.subOf(key, camp) or (c.def.tip or "")
-        if not unl then
+        local done = c.isR and m.upg and m.upg[key]
+        if done then
+          c.btn.BackgroundTransparency = 0.5
+          c.name.TextColor3 = T.MUTE
+          c.vp.ImageTransparency = 0.3
+          c.cost.Text = L("已完成", "Done")
+          c.cost.Size = U2(0, 60, 0, 16)
+          c.cost.Position = U2(1, -68, 0, 81)
+          c.cost.TextColor3 = T.GOOD
+        elseif not unl then
           c.btn.BackgroundTransparency = 0.6
           c.name.TextColor3 = T.FAINT
           c.vp.ImageTransparency = 0.65
@@ -377,23 +406,33 @@ function UI.init(C)
       end
     end
     -- 支援技能
-    local sp = m.sp and m.sp.barrage
-    if sp then
-      if not sp.ok then
-        supT.Text = "—"
-        supT.TextColor3 = T.FAINT
-        supLine.Size = U2(0, 0, 0, 2)
+    for which, r in pairs(supRows) do
+      local sp = m.sp and m.sp[which]
+      local cd = D.SUPPORT[which].cd
+      if not sp or not sp.ok then
+        r.name.TextColor3 = T.FAINT
+        r.sub.Text = L("需 ", "Needs ") .. r.from
+        r.t.Text = "—"
+        r.t.TextColor3 = T.FAINT
+        r.line.Size = U2(0, 0, 0, 2)
       elseif sp.left > 0 then
-        supT.Text = fmtT(sp.left)
-        supT.TextColor3 = T.MUTE
-        supLine.Size = U2(1 - sp.left / D.SUPPORT.barrage.cd, 0, 0, 2)
-        supLine.BackgroundColor3 = T.WARN
+        r.name.TextColor3 = T.TEXT
+        r.sub.Text = r.tip
+        r.t.Text = fmtT(sp.left)
+        r.t.TextColor3 = T.MUTE
+        r.line.Size = U2(math.clamp(1 - sp.left / cd, 0, 1), 0, 0, 2)
       else
-        supT.Text = L("就绪", "Ready")
-        supT.TextColor3 = T.WARN
-        supLine.Size = U2(1, 0, 0, 2)
-        supLine.BackgroundColor3 = T.WARN
+        r.name.TextColor3 = T.TEXT
+        r.sub.Text = r.tip
+        local armed = C.mode == "support" and C.modeArg == which
+        r.t.Text = armed and L("选点", "Target") or L("就绪", "Ready")
+        r.t.TextColor3 = T.WARN
+        r.line.Size = U2(1, 0, 0, 2)
       end
+    end
+    if m.sat then
+      local r = supRows.satellite
+      if r then r.t.Text = L("过顶", "Active") r.t.TextColor3 = T.GOOD end
     end
   end
 
@@ -550,6 +589,7 @@ function UI.init(C)
     baseHit = L("基地遭到攻击", "Base under attack"), unitHit = L("部队遭到攻击", "Units under attack"), noCash = L("资金不足", "Insufficient funds"),
     popCap = L("人口已满：造住宅区", "Population cap: build housing"), bldReady = L("建筑就绪", "Construction complete"), cantPlace = L("这里不能建", "Cannot build here"),
     cantDeploy = L("这里展不开", "Cannot deploy here"), incoming = L("火箭弹来袭", "Rockets incoming"), lostBld = L("建筑失守", "Structure lost"),
+    nukeWarn = L("战术导弹来袭", "Tactical missile inbound"),
   }
   local alertBox = scaled(K.frame(gui, U2(0, 420, 0, 90), U2(0.5, -RW / 2, 0, 44), T.PANEL, 1))
   alertBox.AnchorPoint = Vector2.new(0.5, 0)
@@ -586,7 +626,7 @@ function UI.init(C)
       if e.k == "alert" and e.n == C.you then
         local str = ALERTS[e.a]
         if str then
-          local col = (e.a == "baseHit" or e.a == "unitHit" or e.a == "incoming" or e.a == "lostBld") and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
+          local col = (e.a == "baseHit" or e.a == "unitHit" or e.a == "incoming" or e.a == "lostBld" or e.a == "nukeWarn") and T.BAD or ((e.a == "bldReady") and T.TEXT or T.WARN)
           alert(str, col, e.x and Vector3.new(e.x, 0, e.z) or nil)
           if C.ping and e.x then C.ping(e.x, e.z, col) end
         end
@@ -595,7 +635,17 @@ function UI.init(C)
       elseif e.k == "defeat" and e.n ~= C.you then
         local n = C.nations[e.n]
         if n then alert(n.name .. L(" 已被击败", " defeated"), C.rel(e.n) == "enemy" and T.GOOD or T.BAD) end
+      elseif e.k == "researched" and e.n == C.you then
+        local r = D.R[e.r]
+        if r then alert(r.name .. L(" 研究完成", " researched"), T.GOOD) end
+      elseif e.k == "support" and e.w == "satellite" then
+        local rel = C.rel(e.n)
+        if rel == "self" or rel == "ally" then alert(L("侦察卫星过顶：全图可见", "Recon satellite overhead"), T.GOOD)
+        elseif rel == "enemy" then alert(L("敌方卫星过顶", "Enemy satellite overhead"), T.WARN) end
       elseif e.k == "support" and e.n ~= C.you and C.rel(e.n) == "enemy" then
+        if C.ping then C.ping(e.x, e.z, T.BAD) end
+      elseif e.k == "meltdown" then
+        alert(L("核电站殉爆", "Reactor meltdown"), T.BAD, Vector3.new(e.x, 0, e.z))
         if C.ping then C.ping(e.x, e.z, T.BAD) end
       end
     end
@@ -631,7 +681,7 @@ function UI.init(C)
   hst.Parent = hover
   local ACT = { attack = { L("攻击", "Attack"), T.BAD }, capture = { L("占领", "Capture"), T.WARN }, repair = { L("修理", "Repair"), T.WARN },
     harvest = { L("采矿", "Harvest"), T.WARN }, rally = { L("集结点", "Rally"), T.WARN }, am = { L("攻击移动", "Attack-move"), T.WARN },
-    support = { L("齐射", "Fire"), T.BAD } }
+    support = { L("齐射", "Fire"), T.BAD }, missile = { L("发射", "Launch"), T.BAD } }
 
   function C.mouseOverUI()
     local m = UIS:GetMouseLocation()
@@ -743,6 +793,7 @@ function UI.init(C)
     end
     -- 鼠标旁边：右键会做什么（移动不写）
     local act = C.hoverAct and ACT[C.hoverAct]
+    if C.hoverAct == "support" and C.modeArg == "missile" then act = ACT.missile end
     if act then
       local mm = UIS:GetMouseLocation()
       hover.Visible = true
@@ -756,12 +807,12 @@ function UI.init(C)
 
   C.on("matchStart", function()
     cashShown = 0
-    showTab("bld")
+    showTab("eco")
     C.clearSel()
   end)
   C.on("me", function(m)
-    -- 第一次拿到状态：建筑页签
-    if not next(cards) then showTab(C.tab or "bld") end
+    -- 第一次拿到状态：经济页签
+    if not next(cards) then showTab(C.tab or "eco") end
   end)
 end
 

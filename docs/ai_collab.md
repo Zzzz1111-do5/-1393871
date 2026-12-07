@@ -1566,6 +1566,25 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第六十四包（12-07）**：用户「建筑画质和种类过于少 体系不够丰富」。建筑 14 → 34 种、研究、三个支援技能、建筑美术整个重做。设计见 `docs/rts_design.md`「建筑和科技」
+  - **RtsDefs**：`D.B` 加 `tab`（eco / city / mil / def）和 `fn`（solar / nuclear / oil / tax / bank / heal / edu / repair）；`D.B_ORDER` 按页；新武器 tgun / tflak / how（`minR` 50、arc）/
+    tbm（`big`，spd 200）/ meltdown；`D.R`（十项研究：name / cost / time / req / icon / tip）+ `D.R_ORDER`；`D.SUPPORT` 三项（from / first / cd / weapon / dur）+ `D.SUPPORT_ORDER`；
+    `D.TABS` 八页；`D.catOf` 研究返回 "res"、新 `D.tabOf`；常数 TAX / BANK_RATE / HEAL_* / FIX_* / DAY / CLOCK_RATE / NIGHT_SIGHT
+  - **服务器**：Sim 单位带 `mhp`（`S.hpMul` 按研究）、国家队列加 res、`support / upg / cnt`、`S.clockNow`、`S.sightOf`（夜里 × 0.75，nvg 不减）、`S.satUntil[team]`（卫星期间 `visibleTo` 全真）；
+    Combat `S.dmgMul`（sabot / tandem / dpicm / datalink）、`rangeOf` 加 aesa / dpicm、弹记 `mul`；Econ 研究进队列（不重复、最多 3）、大学加速、`applyUpgrade`（armor / plates 现有单位一起涨）、
+    支援技能计时（建筑有了才开始算 first）、卫星 / 导弹（从编号最小的发射井打、敌方 alert nukeWarn）、核电站被拆 `S.onBuildingRemoved` 殉爆（ev meltdown）、税、利息、医院 / 维修厂回血；
+    Unit 燃气轮机车速、高效采掘卸矿；Net meState 加研究的 unl / need、`sp[k] = { left, ok }`、`upg`、`day`、`sat`；AI 三套 ORDERS / RES、researchStep、supportStep（卫星 → 导弹 / 齐射）
+  - **客户端**：新 `Client/Rts/BldArt.lua`（`C.Art`）：两套配色 `Art.PAL`、`Art.newB(origin, pal, ncol, seed, camp)`、零件工具（facade 一扇一扇的窗、roofFlat / roofGable / quonset、围栏、路灯、车、树……）、
+    `Art.BUILD` 34 种（防御塔 `B.turPiv` + grp tur；雷达 / 卫星锅 `B.spinPiv` + spin；油井 nod；发射井 `B.hatchPiv` + hatch）、`Art.civ` 十种民房、`Art.scaffold`（grp scaf，宽 ≥ 20 加塔吊）、`Art.build(B, key, w, d, civ)`。
+    `Blds.lua` 只管活的：build 用 Art、升起时脚手架不跟着升（setPose 的 scaf 用 origin）、完工 `dropScaffold`（扬土）、井盖两扇各绕外侧边转（hatchA，收到 support/missile 事件开 7 秒）、
+    卫星锅慢慢摆、`C.bldPreview` 用 Art。`UI.lua`：八个页签（宽 1/#TABS）、研究卡（icon 当小图、「已完成」）、页签进度按 `D.tabOf(队首)`、支援技能三行（卫星直接放）、
+    提示 nukeWarn / 研究完成 / 卫星过顶 / 核电站殉爆、鼠标旁「发射」。`Fx.lua`：tbm 大弹体 + 粗白烟、井口白烟、`bigBoom`（主爆 + 一圈二次爆 + 亮光 + 烟柱）、meltdown 事件、
+    延迟发射的弹尾焰先藏着。`Mini.lua` 卫星期间全图点亮。`RtsMap` 城里的楼加学校 / 仓库 / 加油站 / 教堂 / 市政厅
+  - 测试：`rts_sim` 过（电脑造了核电站、大学、高层、卫星中心、火炮阵地、防空导弹阵地……）；`rts_client` 加了支援技能一段（卫星过顶、导弹井开盖、导弹飞 1527 格炸到敌人指挥中心、核电站殉爆）；
+    新 `tools/mock/rts_blds.lua`（每种建筑两个阵营各拼一座、查零件 / 炮塔 / 转动部件 / 脚手架；`shot=目录` 按页出 3D 场景，`only=key,camp` 单座近看）；
+    `scene_render.py` 加了角楔块（CornerWedgePart）。lint 311 个文件 0 错
+  - 没做：真 Roblox 里的样子没看过（模拟器的渲染是近似的）；手机操作、首都存档（第②③步）
+
 - **B 第六十三包（12-07）**：用户「直接给我改成红警那样的 建造一个迷你城市 训练自己的军队 然后把目前的所有等比缩 我需要一个画质拉满的 玩法极强的且ui设计没有任何ai感
   全部都是建造自己的国家的一个游戏」+ 一份设计方向（两层玩法、经济三条线、六类兵种克制、地图要素、支援技能、电脑性格难度、手机、移轴景深……顺序 ①～④）；
   阵营：「北约和华约」→「中俄一伙 其他国家一伙」→「不要分国家了 就把北约跟华约的混在一起就行」。**这一包是第①步：一局能玩的单人对电脑**。设计和数值见 `docs/rts_design.md`

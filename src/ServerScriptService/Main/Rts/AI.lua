@@ -12,10 +12,20 @@ function AI.init(S)
   local floor, max, min, sqrt, abs = math.floor, math.max, math.min, math.sqrt, math.abs
   local rng = Random.new(777)
 
+  -- 12-07 晚建筑扩充后：电脑也造光伏、商业区、医院、维修厂、研究所、核电站、炮塔、卫星中心、导弹发射井
   local ORDERS = {
-    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "housing", "radar", "power", "housing", "refinery", "helipad", "housing", "power" },
-    tech = { "power", "refinery", "barracks", "power", "factory", "housing", "refinery", "radar", "housing", "atgm", "power", "sam", "helipad", "housing", "tech", "power", "housing", "airfield", "atgm", "housing", "power", "housing" },
-    raid = { "power", "barracks", "refinery", "factory", "power", "housing", "radar", "helipad", "power", "housing", "sam", "helipad", "refinery", "housing", "tech", "power", "housing" },
+    rush = { "power", "barracks", "refinery", "factory", "power", "housing", "mg", "house", "flakt", "housing", "radar", "market", "power", "depot",
+      "refinery", "helipad", "lab", "housing", "solar", "hospital", "gunt", "power" },
+    tech = { "power", "refinery", "barracks", "power", "factory", "housing", "refinery", "radar", "lab", "housing", "solar", "atgm", "market", "sam",
+      "depot", "helipad", "tech", "nuclear", "university", "tower", "gunt", "airfield", "howitzer", "uplink", "hospital", "silo", "flakt", "tower" },
+    raid = { "power", "barracks", "refinery", "factory", "power", "housing", "radar", "helipad", "house", "lab", "power", "market", "flakt", "helipad",
+      "depot", "refinery", "housing", "tech", "uplink", "solar", "tower", "power" },
+  }
+  -- 研究的先后
+  local RES = {
+    rush = { "plates", "turbine", "sabot", "armor", "tandem", "nvg", "mining" },
+    tech = { "mining", "armor", "sabot", "aesa", "dpicm", "datalink", "tandem", "nvg", "turbine", "plates" },
+    raid = { "turbine", "datalink", "nvg", "tandem", "plates", "armor", "mining" },
   }
   -- 出兵的权重（再按对面的兵调）
   local MIX = {
@@ -67,7 +77,7 @@ function AI.init(S)
     end
     return c
   end
-  local function value(u) return u.def.cost * (u.hp / u.def.hp) end
+  local function value(u) return u.def.cost * (u.hp / (u.mhp or u.def.hp)) end
 
   ---------------------------------------------------------------- 摆建筑：从一个锚点往外绕圈找能摆的地方（四周留一格路）
 
@@ -142,8 +152,11 @@ function AI.init(S)
   local function wantBuilding(n, st)
     -- 先满足底线：没电造电厂、人口快满造住宅、采矿车多于精炼厂能接的再造精炼厂
     local low = n.powUse + 15 > n.powProd
-    if low and queued(n, "power") == 0 then return "power" end
-    if n.popCap < D.POP_MAX and n.popUse + 6 >= n.popCap and queued(n, "housing") == 0 and count(n.id, "barracks") > 0 then return "housing" end
+    if low and queued(n, "power") == 0 and queued(n, "nuclear") == 0 then return S.unlocked(n.id, "nuclear") and n.credits > 3500 and "nuclear" or "power" end
+    if n.popCap < D.POP_MAX and n.popUse + 6 >= n.popCap and count(n.id, "barracks") > 0 then
+      local hk = (S.unlocked(n.id, "tower") and n.credits > 1200) and "tower" or "housing"
+      if queued(n, hk) == 0 and queued(n, "housing") == 0 and queued(n, "tower") == 0 then return hk end
+    end
     -- 开局的顺序
     local order = ORDERS[st.persona]
     while st.step < #order do
@@ -172,8 +185,8 @@ function AI.init(S)
       local q = n.queues.bld
       local head = q[1]
       local urgent = nil
-      if n.powUse > n.powProd and queued(n, "power") == 0 then urgent = "power"
-      elseif n.popCap < D.POP_MAX and n.popUse + 4 >= n.popCap and queued(n, "housing") == 0 and count(n.id, "barracks") > 0 then urgent = "housing" end
+      if n.powUse > n.powProd and queued(n, "power") == 0 and queued(n, "nuclear") == 0 then urgent = "power"
+      elseif n.popCap < D.POP_MAX and n.popUse + 4 >= n.popCap and queued(n, "housing") == 0 and queued(n, "tower") == 0 and count(n.id, "barracks") > 0 then urgent = "housing" end
       if urgent and head and not head.ready and head.prog < 0.3 and head.key ~= urgent then
         S.dequeue(n.id, head.key)
       end
@@ -546,10 +559,23 @@ function AI.init(S)
     end
   end
 
+  -- 研究：研究所在、钱够，按性格的先后一项项研究
+  local function researchStep(n, st)
+    if (n.cnt and n.cnt.lab or 0) == 0 or #n.queues.res > 0 or n.credits < 1600 then return end
+    for _, key in ipairs(RES[st.persona] or RES.tech) do
+      if not n.upg[key] and S.unlocked(n.id, key) then
+        S.enqueue(n.id, key, 1)
+        return
+      end
+    end
+  end
+
   ---------------------------------------------------------------- 支援技能：砸在敌人扎堆的地方
 
   local function supportStep(n, st)
-    if not S.supportReady(n, "barrage") then return end
+    if S.supportReady(n, "satellite") then S.useSupport(n.id, "satellite", n.sx, n.sz) end
+    local which = S.supportReady(n, "missile") and "missile" or (S.supportReady(n, "barrage") and "barrage" or nil)
+    if not which then return end
     local best, bs = nil, 0
     local team = n.team
     for _, u in ipairs(S.ulist) do
@@ -569,7 +595,7 @@ function AI.init(S)
         if sc > bs then bs, best = sc, { b.x, b.z } end
       end
     end
-    if best and bs >= 5 then S.useSupport(n.id, "barrage", best[1], best[2]) end
+    if best and bs >= ((which == "missile") and 8 or 5) then S.useSupport(n.id, which, best[1], best[2]) end
   end
 
   ---------------------------------------------------------------- 每一步
@@ -587,6 +613,7 @@ function AI.init(S)
           buildStep(n, st)
           trainStep(n, st, units)
           armyStep(n, st, units)
+          researchStep(n, st)
           supportStep(n, st)
           -- 修被打坏的建筑（钱多的时候）
           if n.credits > 800 then

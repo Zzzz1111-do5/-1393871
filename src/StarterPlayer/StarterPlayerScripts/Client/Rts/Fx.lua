@@ -13,7 +13,7 @@ function Fx.init(C)
   local D, RM, G = C.D, C.RM, C.G
   local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
   local MAT = Enum.Material
-  local max, min, sqrt, sin, cos, pi = math.max, math.min, math.sqrt, math.sin, math.cos, math.pi
+  local max, min, sqrt, sin, cos, pi, floor = math.max, math.min, math.sqrt, math.sin, math.cos, math.pi, math.floor
   local hash2 = RM.hash2
   local FX_K = 0.45
   C.FX_K = FX_K
@@ -177,7 +177,56 @@ function Fx.init(C)
     agm = { size = V(0.24, 0.24, 1.1), col = RGB(200, 200, 194), mat = MAT.Metal, glow = true, trail = { 0.3, 1.2, RGB(230, 228, 222), RGB(190, 188, 184), 0.3 } },
     aam = { size = V(0.2, 0.2, 1.2), col = RGB(220, 220, 214), mat = MAT.Metal, glow = true, trail = { 0.3, 1.2, RGB(236, 236, 232), RGB(200, 200, 196), 0.3 } },
     rocket = { size = V(0.26, 0.26, 1.5), col = RGB(100, 104, 92), mat = MAT.Metal, glow = true, trail = { 0.5, 2.2, RGB(220, 214, 204), RGB(150, 146, 140), 0.2 } },
+    -- 战术导弹（导弹发射井）：白色弹体、粗长的白烟
+    tbm = { size = V(0.8, 0.8, 4.6), col = RGB(230, 230, 224), mat = MAT.SmoothPlastic, glow = true, trail = { 1.6, 6.0, RGB(240, 238, 232), RGB(196, 192, 186), 0.1 } },
   }
+
+  -- 一大团烟柱（大爆炸以后、核电站殉爆）：慢慢往上冒、散开
+  local function smokeColumn(p, r, dur, col)
+    local s = mk(V(0.2, 0.2, 0.2), RGB(0, 0, 0), MAT.SmoothPlastic)
+    s.Transparency = 1
+    s.CFrame = CF(p)
+    local pe = Instance.new("ParticleEmitter")
+    pe.Texture = "rbxasset://textures/particles/explosion01_smoke_main.dds"
+    pe.Rate = 10
+    pe.Lifetime = NumberRange.new(5, 8)
+    pe.Speed = NumberRange.new(r * 0.25, r * 0.45)
+    pe.SpreadAngle = Vector2.new(14, 14)
+    pe.EmissionDirection = Enum.NormalId.Top
+    pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, r * 0.35), NumberSequenceKeypoint.new(1, r * 1.2) })
+    pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.7, 0.6), NumberSequenceKeypoint.new(1, 1) })
+    pe.Color = ColorSequence.new(col or RGB(52, 48, 44))
+    pe.RotSpeed = NumberRange.new(-20, 20)
+    pe.Drag = 0.6
+    pe.Acceleration = V(1.5, 0.6, 0.5)
+    pe.Parent = s
+    task.delay(dur, function() pe.Enabled = false end)
+    Debris:AddItem(s, dur + 9)
+  end
+  -- 大爆炸：主爆 + 一圈二次爆 + 一道亮光 + 烟柱
+  local function bigBoom(p, R, cat)
+    C.boomAt(p, cat or "bomb", R)
+    local f = mk(V(1, 1, 1), RGB(255, 236, 200), MAT.Neon, Enum.PartType.Ball)
+    f.CFrame = CF(p)
+    local l = Instance.new("PointLight")
+    l.Range, l.Brightness, l.Color, l.Shadows = 60, 6, RGB(255, 200, 140), false
+    l.Parent = f
+    local TS = game:GetService("TweenService")
+    TS:Create(f, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = V(1, 1, 1) * R * 0.5, Transparency = 1 }):Play()
+    TS:Create(l, TweenInfo.new(1.2), { Brightness = 0 }):Play()
+    Debris:AddItem(f, 1.3)
+    local rr = R * FX_K * 0.6
+    for k = 1, 7 do
+      local a = k / 7 * 2 * pi + hash2(k, floor(p.X), 91)
+      local d = rr * (0.5 + hash2(k, floor(p.Z), 92) * 0.6)
+      local x, z = p.X + cos(a) * d, p.Z + sin(a) * d
+      local y = C.map and C.map.surfaceY(x, z) or p.Y
+      task.delay(0.15 + k * 0.09, function() C.boomAt(V(x, y + 0.3, z), "shell", 14) end)
+    end
+    smokeColumn(p + V(0, 1, 0), R * FX_K * 0.5, 14)
+    snd("boom", p)
+  end
+  C.bigBoom = bigBoom
 
   local function launch(e)
     local wk = D.W_LIST[e.w]
@@ -196,7 +245,7 @@ function Fx.init(C)
       b = V(b.X, C.map and max(C.map.height(b.X, b.Z), RM.WATER) or b.Y, b.Z)
     end
     local proj = w.proj
-    local spec = PROJ[proj] or PROJ.bullet
+    local spec = (w.big and PROJ.tbm) or PROJ[proj] or PROJ.bullet
     -- 炮口焰、声音
     if proj == "bullet" or proj == "ac" or proj == "flak" then
       flash(a, (proj == "bullet") and 0.35 or 0.6, RGB(255, 214, 140), (proj ~= "bullet") and 6 or nil)
@@ -205,6 +254,13 @@ function Fx.init(C)
       flash(a, 1.1, RGB(255, 210, 140), 14)
       snd("boom", a)
       if C.wtFx then pcall(FG.onFx, { { k = "boom", p = a, c = "gun", r = 1.2 } }) end
+    elseif w.big then
+      -- 战术导弹：井口一大团白烟、亮光，过一会儿才看得见弹（服务器给的延迟）
+      task.delay(e.dl or 0, function()
+        flash(a, 3, RGB(255, 220, 160), 40)
+        snd("rocket", a)
+        smokeColumn(a, 6, 2.5, RGB(206, 202, 196))
+      end)
     else
       flash(a, 0.7, RGB(255, 200, 130), 8)
       snd("rocket", a)
@@ -257,6 +313,7 @@ function Fx.init(C)
       end
       return
     end
+    if w.big then bigBoom(p, w.boomR or 60, w.boomC) return end
     C.boomAt(p, w.boomC or "shell", w.boomR or 6)
   end
 
@@ -270,7 +327,10 @@ function Fx.init(C)
         -- 尾焰跟着弹体
         local host = fl.glowOf
         if not host.Parent then done = true
-        else fl.part.CFrame = host.CFrame * CF(0, 0, host.Size.Z / 2 + 0.1) end
+        else
+          fl.part.CFrame = host.CFrame * CF(0, 0, host.Size.Z / 2 + 0.1)
+          fl.part.Transparency = (host.Transparency >= 1) and 1 or 0   -- 还没打出去（延迟）的弹，尾焰也先藏着
+        end
       else
         local t = (now - fl.t0) / max(0.05, fl.f)
         if t >= 0 then
@@ -335,6 +395,12 @@ function Fx.init(C)
         if C.unitDied then C.unitDied(e) end
       elseif k == "deploy" then
         C.boomAt(V(e.x, (C.map and C.map.surfaceY(e.x, e.z) or 24) + 0.5, e.z), "gun", 2)
+      elseif k == "meltdown" then
+        -- 核电站殉爆：大爆炸 + 很久不散的白汽烟柱
+        local y = (C.map and C.map.surfaceY(e.x, e.z) or e.y or 24) + 2
+        local p = V(e.x, y, e.z)
+        bigBoom(p, (D.W.meltdown and D.W.meltdown.boomR) or 50, "bomb")
+        smokeColumn(p + V(0, 3, 0), 9, 40, RGB(178, 176, 170))
       end
     end
   end

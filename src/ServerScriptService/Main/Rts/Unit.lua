@@ -228,6 +228,10 @@ function Unit.init(S)
     local ci, cj = D.toCell(u.x, u.z)
     if ci >= 0 and cj >= 0 and ci < N and cj < N and S.map.road[cj * N + ci + 1] then spd *= 1.15 end   -- 路上快一点
     if not inf then
+      local n = S.nations[u.owner]
+      if n and n.upg.turbine then spd *= 1.15 end   -- 研究：燃气轮机
+    end
+    if not inf then
       local ad = abs(wrap(want - u.yaw))
       if ad > 1.1 then spd = 0 else spd *= max(0.3, cos(ad)) end
     end
@@ -429,7 +433,7 @@ function Unit.init(S)
         local n = S.nations[u.owner]
         local ref = S.blds[h.ref]
         if n then
-          local amt = floor(h.load * n.income + 0.5)
+          local amt = floor(h.load * n.income * (n.upg.mining and 1.25 or 1) + 0.5)   -- 研究：高效采掘
           n.credits += amt
           n.stats.harvested += amt
           S.ev({ k = "cash", n = u.owner, a = amt, x = u.x, z = u.z })

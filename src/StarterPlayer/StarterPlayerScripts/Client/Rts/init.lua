@@ -70,7 +70,7 @@ function Rts.init(G)
     table.sort(steps, function(a, b) return a.order < b.order end)
   end
 
-  for _, name in ipairs({ "World", "Look", "Cam", "Units", "Blds", "Fx", "Input", "Mini", "UI", "Lobby" }) do
+  for _, name in ipairs({ "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Lobby" }) do
     local mod = script:WaitForChild(name, 10)
     if not mod then
       C.showError("缺少模块 " .. name)

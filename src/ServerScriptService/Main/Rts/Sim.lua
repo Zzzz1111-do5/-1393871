@@ -48,11 +48,15 @@ function Sim.init(S)
     S.nextU = (S.nextU % 65000) + 1
     while S.units[S.nextU] do S.nextU = (S.nextU % 65000) + 1 end
     local u = {
-      id = id, key = key, def = def, owner = nid, x = x, z = z, yaw = yaw or 0, tyaw = yaw or 0, hp = def.hp,
+      id = id, key = key, def = def, owner = nid, x = x, z = z, yaw = yaw or 0, tyaw = yaw or 0, hp = def.hp, mhp = def.hp,
       alt = 0, order = nil, path = nil, pi = 1, target = nil, cd = {}, salvo = {}, born = S.t, scanAt = S.t + (id % 5) * 0.1,
       moving = false, vel = 0, flags = 0,
     }
     for i = 1, #def.weapons do u.cd[i], u.salvo[i] = 0, 0 end
+    -- 研究过装甲 / 插板：血上限高一截
+    local hm = S.hpMul and S.hpMul(S.nations[nid], def) or 1
+    u.mhp = def.hp * hm
+    u.hp = u.mhp
     if def.air then
       u.alt = def.alt
       if def.air == "jet" then u.ammo = { 2, 2 } end
@@ -279,6 +283,14 @@ function Sim.init(S)
     circles[r] = c
     return c
   end
+  -- 钟点（跟客户端 Look.lua 一样走）；夜里视野缩小（研究「夜视装备」不缩）
+  function S.clockNow() return ((S.clock0 or 15) + S.t * D.CLOCK_RATE) % 24 end
+  function S.sightOf(nid, sight)
+    if D.isDay(S.clockNow()) then return sight end
+    local n = S.nations[nid]
+    if n and n.upg.nvg then return sight end
+    return sight * D.NIGHT_SIGHT
+  end
   function S.visionStep()
     local teams = {}
     for _, n in pairs(S.nations) do teams[n.team] = true end
@@ -303,15 +315,16 @@ function Sim.init(S)
       end
       for _, u in ipairs(S.ulist) do
         local n = S.nations[u.owner]
-        if n and n.team == team and not u.dead then mark(u.x, u.z, u.def.sight) end
+        if n and n.team == team and not u.dead then mark(u.x, u.z, S.sightOf(u.owner, u.def.sight)) end
       end
       for _, b in ipairs(S.blist) do
         local n = S.nations[b.owner]
-        if n and n.team == team and not b.dead and b.def.sight > 0 then mark(b.x, b.z, b.def.sight) end
+        if n and n.team == team and not b.dead and b.def.sight > 0 then mark(b.x, b.z, S.sightOf(b.owner, b.def.sight)) end
       end
     end
   end
   function S.visibleTo(team, x, z)
+    if S.satUntil and (S.satUntil[team] or 0) > S.t then return true end   -- 侦察卫星：全图看得见
     local v = S.vis[team]
     if not v then return false end
     local i, j = D.toCell(x, z)
@@ -326,6 +339,7 @@ function Sim.init(S)
     S.units, S.blds, S.occ, S.events = {}, {}, {}, {}
     S.ulist, S.blist = {}, {}
     S.vis, S.visStamp, S.explored = {}, {}, {}
+    S.satUntil = {}
     S.nations = {}
     S.t, S.tickN = 0, 0
     S.nextU, S.nextB = 1, 1
@@ -339,8 +353,8 @@ function Sim.init(S)
         id = nid, name = c.name, color = c.color or 1, camo = c.camo or 1, camp = c.camp or "west", team = c.team or c.camp or "west",
         human = c.human, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
         credits = D.START_CREDITS, powProd = 0, powUse = 0, popUse = 0, popCap = 0, popDirty = true, powDirty = true,
-        queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {} }, ready = { bld = nil, def = nil },
-        support = { barrage = D.SUPPORT.barrage.first }, alertT = {},
+        queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {}, res = {} }, ready = { bld = nil, def = nil },
+        support = {}, alertT = {}, upg = {}, cnt = {},
         stats = { built = 0, lost = 0, killed = 0, lostB = 0, killedB = 0, harvested = 0, oil = 0 },
         defeated = false, income = (c.ai and D.LEVEL[c.ai.level or "normal"].income) or 1, buildK = (c.ai and D.LEVEL[c.ai.level or "normal"].build) or 1,
       }

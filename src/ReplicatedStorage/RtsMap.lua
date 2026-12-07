@@ -372,7 +372,8 @@ function M.new(seed)
     -- 街区：z 方向三段（主路 z = 0 两边、北边、南边），x 方向两段（十字街 x = −100 两边）
     local blocksZ = { { -100, -60 }, { -48, -12 }, { 12, 48 }, { 60, 100 } }
     local blocksX = { { -158, -112 }, { -88, -46 } }
-    local kinds = { "apart", "house", "shop", "office", "house", "apart", "tower", "shop" }
+    -- 12-07 晚：城里多几种楼（学校、仓库、加油站、教堂、市政厅）
+    local kinds = { "apart", "house", "shop", "office", "house", "apart", "tower", "shop", "school", "warehouse", "house", "gas", "apart", "church", "shop", "hall" }
     for _, bx in ipairs(blocksX) do
       for bj, bz in ipairs(blocksZ) do
         local i0, j0 = D.toCell(bx[1] + 1, bz[1] + 1)

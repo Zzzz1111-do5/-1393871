@@ -96,7 +96,7 @@ function Net.init(S)
         if u.harv and u.harv.load > 0 then fl += 4 end
         if u.digging then fl += 8 end
         if u.jet and u.jet.state == "landed" then fl += 16 end
-        local hp = math.clamp(math.ceil(u.hp / u.def.hp * 255), 1, 255)
+        local hp = math.clamp(math.ceil(u.hp / (u.mhp or u.def.hp) * 255), 1, 255)
         local yaw = floor(((u.yaw % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local ty = floor((((u.tyaw or u.yaw) % (2 * pi)) / (2 * pi)) * 256 + 0.5) % 256
         local alt = math.clamp(floor((u.alt or 0) * 2 + 0.5), 0, 255)
@@ -227,12 +227,19 @@ function Net.init(S)
         if ok then unl[key] = true elseif nd then need[key] = nd end
       end
     end
+    for key in pairs(D.R) do
+      local ok, nd = S.unlocked(n.id, key)
+      if ok then unl[key] = true elseif nd then need[key] = nd end
+    end
     local sp = {}
     for k in pairs(D.SUPPORT) do
-      sp[k] = { left = max(0, (n.support[k] or 0) - S.t), ok = S.has(n.id, D.SUPPORT[k].from) }
+      local has = S.has(n.id, D.SUPPORT[k].from)
+      sp[k] = { left = (n.support[k] and max(0, n.support[k] - S.t)) or D.SUPPORT[k].first, ok = has }
     end
+    local upg = {}
+    for k in pairs(n.upg) do upg[k] = true end
     return { cr = floor(n.credits), pp = n.powProd, pu = n.powUse, cap = n.popCap, use = n.popUse, q = q, unl = unl, need = need, sp = sp, t = S.t,
-      defeated = n.defeated or nil, st = n.stats }
+      defeated = n.defeated or nil, st = n.stats, upg = upg, day = n.day, sat = (S.satUntil[n.team] or 0) > S.t or nil }
   end
 
   ---------------------------------------------------------------- 收命令

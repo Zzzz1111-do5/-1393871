@@ -59,6 +59,16 @@ D.W = {
   jaam    = { wh = "aa", dmg = 150, range = 72, rof = 0.7, ammo = 2, proj = "aam", spd = 160, acc = 1, air = "both", boomC = "msl", boomR = 6 },
   tatgm   = { wh = "atgm", dmg = 84, range = 50, rof = 2.6, proj = "atgm", spd = 95, acc = 1, ground = true, boomC = "msl", boomR = 8 },
   sams    = { wh = "aa", dmg = 115, range = 84, rof = 2.4, salvo = 2, sgap = 0.35, proj = "sam", spd = 150, acc = 1, air = "both", boomC = "msl", boomR = 8 },
+  -- 防御建筑（12-07 晚扩充）：加农炮塔、防空炮塔、火炮阵地
+  tgun    = { wh = "ap", dmg = 96, range = 54, rof = 2.6, proj = "shell", spd = 300, acc = 0.88, ground = true, boomC = "shell", boomR = 9.6 },
+  tflak   = { wh = "flak", dmg = 15, range = 62, rof = 0.17, proj = "flak", spd = 330, acc = 0.82, air = "both", boomC = "gun", boomR = 4 },
+  how     = { wh = "he", dmg = 78, range = 210, minR = 50, rof = 6.5, proj = "shell", spd = 120, arc = true, acc = 1, scatter = 10, splash = 13,
+              ground = true, boomC = "shell", boomR = 14 },
+  -- 支援技能「战术导弹」（导弹发射井）：一发、炸一大片
+  tbm     = { wh = "he", dmg = 900, range = 99999, rof = 0, salvo = 1, proj = "rocket", spd = 200, arc = true, acc = 1, scatter = 0, splash = 36,
+              ground = true, boomC = "bomb", boomR = 60, big = true },
+  -- 核电站被炸：殉爆
+  meltdown = { wh = "he", dmg = 420, range = 0, rof = 0, proj = "shell", spd = 1, acc = 1, splash = 30, ground = true, boomC = "bomb", boomR = 50 },
   -- 支援技能「火箭炮齐射」：指挥中心呼叫，从地图边上打过来
   barrage = { wh = "cluster", dmg = 34, range = 99999, rof = 0, salvo = 16, sgap = 0.12, proj = "rocket", spd = 110, arc = true, acc = 1,
               scatter = 34, splash = 10, cluster = 8, ground = true, boomC = "rkt", boomR = 9 },
@@ -114,36 +124,79 @@ D.U_ORDER = {
 
 ---------------------------------------------------------------- 建筑
 
+-- 用户 12-07 晚「建筑画质和种类过于少 体系不够丰富」：扩成一整套建国的科技树——
+--   经济（能源、资源、税收）· 城市（住房、医院、大学）· 军事（生产、维修、情报、科研、战略）· 防御（墙、炮塔、阵地），每一座都有实际作用。
 -- w × d：占几格（宽 × 深，正面朝 +Z）；power：正的发电、负的耗电；pop：加多少人口上限
--- cat：bld 建筑 / def 防御；makes：造哪一类单位（inf / veh / air）
+-- cat：进哪条生产队列（bld 建筑 / def 防御；同一条队列一次造一座）；tab：建造面板的哪一页
+-- makes：造哪一类单位（inf / veh / air）；req：要先有哪些建筑；fn：这座建筑的作用（Econ.lua 按它算）
 D.B = {
-  hq = { name = "指挥中心", cat = "bld", hp = 3000, cost = 3000, time = 0, power = D.HQ_POWER, pop = D.HQ_POP, w = 4, d = 4, sight = 80, noBuild = true,
+  -- 指挥
+  hq = { name = "指挥中心", cat = "bld", tab = "mil", hp = 3000, cost = 3000, time = 0, power = D.HQ_POWER, pop = D.HQ_POP, w = 4, d = 4, sight = 80, noBuild = true,
     tip = "建造一切 · 火箭炮齐射" },
-  power = { name = "发电厂", cat = "bld", hp = 800, cost = 300, time = 8, power = 100, w = 2, d = 2, sight = 36, tip = "电力 +100" },
-  refinery = { name = "精炼厂", cat = "bld", hp = 1300, cost = 1500, time = 16, power = -25, w = 3, d = 3, sight = 40, req = { "power" },
+  -- 经济：能源
+  power = { name = "发电厂", cat = "bld", tab = "eco", hp = 800, cost = 300, time = 8, power = 100, w = 2, d = 2, sight = 36, tip = "电力 +100" },
+  solar = { name = "光伏电站", cat = "bld", tab = "eco", hp = 500, cost = 250, time = 7, power = 70, w = 2, d = 2, sight = 30, req = { "power" }, fn = "solar",
+    tip = "白天电力 +70 · 夜里不发电" },
+  nuclear = { name = "核电站", cat = "bld", tab = "eco", hp = 1600, cost = 2500, time = 26, power = 350, w = 3, d = 3, sight = 40, req = { "tech" }, fn = "nuclear",
+    tip = "电力 +350 · 被炸会殉爆" },
+  -- 经济：资源、税收
+  refinery = { name = "精炼厂", cat = "bld", tab = "eco", hp = 1300, cost = 1500, time = 16, power = -25, w = 3, d = 3, sight = 40, req = { "power" },
     freeUnit = "harvester", tip = "送一辆采矿车" },
-  barracks = { name = "兵营", cat = "bld", hp = 900, cost = 400, time = 10, power = -10, w = 3, d = 2, sight = 40, req = { "power" }, makes = "inf" },
-  housing = { name = "住宅区", cat = "bld", hp = 500, cost = 300, time = 8, power = -5, pop = D.HOUSE_POP, w = 2, d = 2, sight = 32, req = { "power" },
+  oilplant = { name = "炼油厂", cat = "bld", tab = "eco", hp = 1100, cost = 1200, time = 16, power = -30, w = 3, d = 2, sight = 36, req = { "refinery" }, fn = "oil",
+    tip = "油井收入 +50%（最多两座）" },
+  market = { name = "商业区", cat = "bld", tab = "eco", hp = 900, cost = 1000, time = 14, power = -20, w = 3, d = 2, sight = 32, req = { "housing" }, fn = "tax",
+    tip = "按人口收税（最多三座）", city = true },
+  bank = { name = "银行", cat = "bld", tab = "eco", hp = 1000, cost = 2000, time = 20, power = -15, w = 2, d = 2, sight = 30, req = { "market" }, fn = "bank",
+    tip = "存款生息：每分钟 +2%", city = true },
+  -- 城市
+  house = { name = "平房区", cat = "bld", tab = "city", hp = 350, cost = 150, time = 5, power = -2, pop = 8, w = 2, d = 2, sight = 28, req = { "power" },
+    tip = "人口 +8", city = true },
+  housing = { name = "公寓楼", cat = "bld", tab = "city", hp = 500, cost = 300, time = 8, power = -5, pop = D.HOUSE_POP, w = 2, d = 2, sight = 32, req = { "power" },
     tip = "人口 +" .. D.HOUSE_POP, city = true },
-  factory = { name = "车辆厂", cat = "bld", hp = 1800, cost = 1500, time = 18, power = -30, w = 4, d = 3, sight = 44, req = { "refinery" }, makes = "veh" },
-  radar = { name = "雷达站", cat = "bld", hp = 1000, cost = 1000, time = 14, power = -40, w = 2, d = 2, sight = 90, req = { "factory" }, tip = "小地图 · 火箭炮" },
-  helipad = { name = "直升机坪", cat = "bld", hp = 700, cost = 700, time = 10, power = -15, w = 2, d = 2, sight = 36, req = { "radar" }, makes = "air" },
-  tech = { name = "科研中心", cat = "bld", hp = 1500, cost = 2000, time = 22, power = -60, w = 3, d = 3, sight = 40, req = { "radar" }, tip = "战机 · 建设车" },
-  airfield = { name = "机场", cat = "bld", hp = 1500, cost = 1500, time = 18, power = -35, w = 6, d = 3, sight = 44, req = { "tech" }, makes = "air", pads = 4 },
-  mg = { name = "机枪堡", cat = "def", hp = 700, cost = 400, time = 8, power = 0, w = 1, d = 1, sight = 44, req = { "barracks" }, weapons = { "hmg" }, turret = true, tturn = 180,
+  tower = { name = "高层住宅", cat = "bld", tab = "city", hp = 900, cost = 900, time = 16, power = -15, pop = 35, w = 2, d = 2, sight = 40, req = { "market" },
+    tip = "人口 +35", city = true },
+  hospital = { name = "医院", cat = "bld", tab = "city", hp = 900, cost = 800, time = 14, power = -15, pop = 5, w = 3, d = 2, sight = 36, req = { "housing" }, fn = "heal",
+    tip = "附近的步兵回血 · 人口 +5", city = true },
+  university = { name = "大学", cat = "bld", tab = "city", hp = 1000, cost = 1200, time = 18, power = -20, pop = 5, w = 3, d = 3, sight = 36, req = { "lab" }, fn = "edu",
+    tip = "研究快 30%（最多两座）", city = true },
+  -- 军事：生产
+  barracks = { name = "兵营", cat = "bld", tab = "mil", hp = 900, cost = 400, time = 10, power = -10, w = 3, d = 2, sight = 40, req = { "power" }, makes = "inf" },
+  factory = { name = "车辆厂", cat = "bld", tab = "mil", hp = 1800, cost = 1500, time = 18, power = -30, w = 4, d = 3, sight = 44, req = { "refinery" }, makes = "veh" },
+  depot = { name = "维修厂", cat = "bld", tab = "mil", hp = 1200, cost = 800, time = 12, power = -20, w = 3, d = 3, sight = 36, req = { "factory" }, fn = "repair",
+    tip = "附近的车辆、直升机回血" },
+  helipad = { name = "直升机坪", cat = "bld", tab = "mil", hp = 700, cost = 700, time = 10, power = -15, w = 2, d = 2, sight = 36, req = { "radar" }, makes = "air" },
+  airfield = { name = "机场", cat = "bld", tab = "mil", hp = 1500, cost = 1500, time = 18, power = -35, w = 6, d = 3, sight = 44, req = { "tech" }, makes = "air", pads = 4 },
+  -- 军事：情报、科研、战略
+  radar = { name = "雷达站", cat = "bld", tab = "mil", hp = 1000, cost = 1000, time = 14, power = -40, w = 2, d = 2, sight = 90, req = { "factory" }, tip = "火箭炮 · 直升机坪" },
+  lab = { name = "研究所", cat = "bld", tab = "mil", hp = 1100, cost = 1200, time = 16, power = -30, w = 3, d = 2, sight = 36, req = { "radar" }, tip = "研究升级" },
+  tech = { name = "科研中心", cat = "bld", tab = "mil", hp = 1500, cost = 2000, time = 22, power = -60, w = 3, d = 3, sight = 40, req = { "lab" }, tip = "战机 · 核电站 · 战略武器" },
+  uplink = { name = "卫星中心", cat = "bld", tab = "mil", hp = 1200, cost = 1500, time = 20, power = -50, w = 2, d = 2, sight = 60, req = { "tech" }, tip = "侦察卫星：全图看得见" },
+  silo = { name = "导弹发射井", cat = "bld", tab = "mil", hp = 2000, cost = 4000, time = 40, power = -80, w = 3, d = 3, sight = 36, req = { "tech" }, tip = "战术导弹" },
+  -- 防御
+  wall = { name = "防爆墙", cat = "def", tab = "def", hp = 500, cost = 50, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "barracks" }, wall = true },
+  cwall = { name = "混凝土墙", cat = "def", tab = "def", hp = 1500, cost = 100, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "factory" }, wall = true },
+  mg = { name = "机枪堡", cat = "def", tab = "def", hp = 700, cost = 400, time = 8, power = 0, w = 1, d = 1, sight = 44, req = { "barracks" }, weapons = { "hmg" }, turret = true, tturn = 180,
     good = { "步兵", "直升机" } },
-  atgm = { name = "导弹塔", cat = "def", hp = 850, cost = 700, time = 12, power = -20, w = 1, d = 1, sight = 56, req = { "barracks" }, weapons = { "tatgm" }, turret = true, tturn = 120,
+  gunt = { name = "加农炮塔", cat = "def", tab = "def", hp = 1200, cost = 900, time = 14, power = -25, w = 2, d = 2, sight = 60, req = { "factory" }, weapons = { "tgun" }, turret = true, tturn = 70,
+    needPower = true, good = { "装甲", "建筑" } },
+  atgm = { name = "导弹塔", cat = "def", tab = "def", hp = 850, cost = 700, time = 12, power = -20, w = 1, d = 1, sight = 56, req = { "barracks" }, weapons = { "tatgm" }, turret = true, tturn = 120,
     needPower = true, good = { "装甲" } },
-  sam = { name = "防空阵地", cat = "def", hp = 700, cost = 900, time = 12, power = -25, w = 2, d = 2, sight = 90, req = { "radar" }, weapons = { "sams" }, turret = true, tturn = 140,
+  flakt = { name = "防空炮塔", cat = "def", tab = "def", hp = 800, cost = 600, time = 10, power = -15, w = 1, d = 1, sight = 64, req = { "barracks" }, weapons = { "tflak" }, turret = true, tturn = 200,
     needPower = true, good = { "直升机", "战机" } },
-  wall = { name = "围墙", cat = "def", hp = 500, cost = 50, time = 2, power = 0, w = 1, d = 1, sight = 8, req = { "barracks" }, wall = true },
+  sam = { name = "防空导弹阵地", cat = "def", tab = "def", hp = 700, cost = 900, time = 12, power = -25, w = 2, d = 2, sight = 90, req = { "radar" }, weapons = { "sams" }, turret = true, tturn = 140,
+    needPower = true, good = { "直升机", "战机" } },
+  howitzer = { name = "火炮阵地", cat = "def", tab = "def", hp = 1100, cost = 1500, time = 18, power = -35, w = 2, d = 2, sight = 50, req = { "radar" }, weapons = { "how" }, turret = true, tturn = 40,
+    needPower = true, good = { "步兵", "建筑" } },
   -- 中立：油井（工程兵占了每秒进账）、城镇的楼（挡路）
   oil = { name = "油井", cat = "neutral", hp = 900, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 24, oil = true, noBuild = true, tip = "工程兵占领 · 每秒进账" },
   civ = { name = "民房", cat = "neutral", hp = 1200, cost = 0, time = 0, power = 0, w = 2, d = 2, sight = 0, noBuild = true, civ = true },
 }
+-- 建造面板每一页的顺序
 D.B_ORDER = {
-  bld = { "power", "refinery", "barracks", "housing", "factory", "radar", "helipad", "tech", "airfield" },
-  def = { "wall", "mg", "atgm", "sam" },
+  eco = { "power", "solar", "refinery", "oilplant", "market", "bank", "nuclear" },
+  city = { "house", "housing", "tower", "hospital", "university" },
+  mil = { "barracks", "factory", "depot", "radar", "helipad", "lab", "tech", "airfield", "uplink", "silo" },
+  def = { "wall", "cwall", "mg", "atgm", "flakt", "gunt", "sam", "howitzer" },
 }
 D.OIL_INCOME = 6            -- 每座油井每秒
 D.HARV_CAP = 600            -- 采矿车一车
@@ -154,11 +207,42 @@ D.ORE_REGROW = 0.6          -- 每格每秒长回来多少（到满为止）
 D.REPAIR_RATE = 0.025       -- 修建筑：每秒回满血的几分之几
 D.REPAIR_COST = 0.3         -- 修一点血花原价的几成（按比例）
 D.SELL_BACK = 0.5
-D.SUPPORT = { barrage = { name = "火箭炮齐射", from = "hq", first = 150, cd = 180, weapon = "barrage" } }
+D.TAX = 0.05                -- 商业区：每个人口每秒收多少（× 商业区座数，最多三座）
+D.BANK_RATE = 0.02 / 60     -- 银行：每秒存款的几分之几（每分钟 2%），一秒最多 25
+D.HEAL_INF, D.HEAL_R = 3, 110   -- 医院：附近（格）的步兵每秒回多少血
+D.FIX_VEH, D.FIX_R = 0.03, 30   -- 维修厂：附近的车、直升机每秒回满血的几分之几（花原价的两成五按比例）
+D.DAY = { 6, 18.5 }         -- 白天（光伏发电、视野）几点到几点；一局每分钟走 0.6 个钟头（Client/Rts/Look.lua 同）
+D.CLOCK_RATE = 0.6 / 60
+D.NIGHT_SIGHT = 0.75        -- 夜里视野 × 0.75（研究「夜视装备」以后不减）
+-- 支援技能：哪座建筑给、第一次多久以后能用、冷却
+D.SUPPORT = {
+  barrage = { name = "火箭炮齐射", from = "hq", first = 150, cd = 180, weapon = "barrage", tip = "子母弹覆盖一片" },
+  satellite = { name = "侦察卫星", from = "uplink", first = 60, cd = 240, dur = 18, tip = "全图看得见 18 秒" },
+  missile = { name = "战术导弹", from = "silo", first = 240, cd = 360, weapon = "tbm", tip = "一发炸平一片" },
+}
+D.SUPPORT_ORDER = { "barrage", "satellite", "missile" }
 
--- 类别 → 页签
+---------------------------------------------------------------- 研究（研究所里一项一项研究，研究完对全国生效）
+
+-- icon：建造卡上的 3D 小图用哪个单位 / 建筑；eff：作用（Sim / Combat / Econ / Unit 按它算）
+D.R = {
+  armor = { name = "复合装甲", cost = 1500, time = 40, req = { "lab" }, icon = "mbt", tip = "车辆血 +25%" },
+  sabot = { name = "贫铀穿甲弹", cost = 1200, time = 35, req = { "lab" }, icon = "mbt", tip = "坦克炮、加农炮伤害 +20%" },
+  tandem = { name = "串联破甲", cost = 1200, time = 35, req = { "lab" }, icon = "at", tip = "反坦克导弹、火箭筒伤害 +20%" },
+  plates = { name = "防弹插板", cost = 800, time = 25, req = { "lab" }, icon = "rifle", tip = "步兵血 +25%" },
+  aesa = { name = "相控阵雷达", cost = 1400, time = 40, req = { "lab", "radar" }, icon = "spaa", tip = "防空射程 +20%" },
+  mining = { name = "高效采掘", cost = 1000, time = 30, req = { "lab" }, icon = "harvester", tip = "采矿 +25%" },
+  nvg = { name = "夜视装备", cost = 900, time = 30, req = { "lab" }, icon = "rifle", tip = "夜里视野不缩小" },
+  turbine = { name = "燃气轮机", cost = 1000, time = 30, req = { "lab", "factory" }, icon = "ifv", tip = "车辆快 15%" },
+  dpicm = { name = "增程子母弹", cost = 1600, time = 45, req = { "lab", "tech" }, icon = "mlrs", tip = "火箭炮、火炮伤害 +20%、射程 +15%" },
+  datalink = { name = "数据链", cost = 1800, time = 45, req = { "lab", "tech" }, icon = "heli", tip = "直升机、战机伤害 +20%" },
+}
+D.R_ORDER = { "plates", "armor", "sabot", "tandem", "turbine", "mining", "nvg", "aesa", "dpicm", "datalink" }
+
+-- 建造面板的页签
 D.TABS = {
-  { id = "bld", name = "建筑" }, { id = "def", name = "防御" }, { id = "inf", name = "步兵" }, { id = "veh", name = "车辆" }, { id = "air", name = "空中" },
+  { id = "eco", name = "经济" }, { id = "city", name = "城市" }, { id = "mil", name = "军事" }, { id = "def", name = "防御" }, { id = "res", name = "研究" },
+  { id = "inf", name = "步兵" }, { id = "veh", name = "车辆" }, { id = "air", name = "空中" },
 }
 
 -- 打包用的编号（快照里一个字节）
@@ -172,6 +256,7 @@ do
   for k in pairs(D.B) do ks[#ks + 1] = k end
   table.sort(ks)
   for i, k in ipairs(ks) do D.B_LIST[i] = k D.B_IDX[k] = i D.B[k].key = k end
+  for k, r in pairs(D.R) do r.key = k end
 end
 -- 每个单位的最大射程、最大打空射程（选目标、电脑编队用）
 for _, u in pairs(D.U) do
@@ -193,7 +278,7 @@ for _, b in pairs(D.B) do
   b.rangeG, b.rangeA = rg, ra
 end
 
--- 造这个要哪些建筑（单位：from + req；建筑：req）
+-- 造这个要哪些建筑（单位：from + req；建筑、研究：req）
 function D.needs(key)
   local u = D.U[key]
   if u then
@@ -201,7 +286,7 @@ function D.needs(key)
     for _, r in ipairs(u.req or {}) do out[#out + 1] = r end
     return out
   end
-  local b = D.B[key]
+  local b = D.B[key] or D.R[key]
   return (b and b.req) or {}
 end
 function D.catOf(key)
@@ -209,9 +294,19 @@ function D.catOf(key)
   if u then
     if u.from == "barracks" then return "inf" elseif u.from == "factory" then return "veh" else return "air" end
   end
+  if D.R[key] then return "res" end
   local b = D.B[key]
   return b and b.cat
 end
+-- 建造面板哪一页
+function D.tabOf(key)
+  local c = D.catOf(key)
+  if c == "inf" or c == "veh" or c == "air" or c == "res" then return c end
+  local b = D.B[key]
+  return b and b.tab
+end
+-- 白天吗（钟点）
+function D.isDay(h) return h >= D.DAY[1] and h < D.DAY[2] end
 
 ---------------------------------------------------------------- 阵营
 

@@ -31,6 +31,14 @@ def wedge_faces(sx, sy, sz):
     return [[np.array(p) for p in q] for q in ([a, b, c, d], [d, c, f, e], [b, a, e, f], [b, f, c], [a, d, e])]
 
 
+def corner_faces(sx, sy, sz):
+    # Roblox 角楔块：底面整块，尖顶在 (+X, +Y, −Z) 那个角的正上方
+    x, y, z = sx / 2, sy / 2, sz / 2
+    a, b, c, d = [-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z]
+    e = [x, y, -z]
+    return [[np.array(p) for p in q] for q in ([a, b, c, d], [b, e, c], [a, e, b], [a, d, e], [d, c, e])]
+
+
 def cyl_faces(sx, sy, sz, n=18):
     r = min(sy, sz) / 2
     h = sx / 2
@@ -70,6 +78,8 @@ def faces_of(p):
         return cyl_faces(sx, sy, sz)
     if k == 'WedgePart':
         return wedge_faces(sx, sy, sz)
+    if k == 'CornerWedgePart':
+        return corner_faces(sx, sy, sz)
     return box_faces(sx, sy, sz)
 
 
