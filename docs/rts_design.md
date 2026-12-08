@@ -72,7 +72,7 @@
 
 ## 模式开关
 
-- `Config.Mode = "rts"`（默认）。Workspace 属性 `GameMode = "wt"` 回到原来的载具对战（脚本一行不删，只是不加载）。
+- `Config.Mode = "wt"`（12-08 起默认载具对战；12-07～12-08 默认是 rts）。Workspace 属性 `GameMode = "rts"` 临时进建国（建国脚本一行不删，只是默认不加载）。
 - 服务器 `Main/init.server.lua`、客户端 `Client/init.client.lua` 开头看模式：rts 就交给 `Main/Rts`、`Client/Rts`，后面的老模块不加载。
 - 模拟测试：`T.boot()` 默认给 Workspace 设 `GameMode = "wt"`（老测试照旧）；测建国的在 boot 前设 `T.rts = true`。
 

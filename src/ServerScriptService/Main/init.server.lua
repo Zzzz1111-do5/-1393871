@@ -9,8 +9,8 @@ local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(RS:WaitForChild("Config"))
--- 建国（沙盘指挥，用户 12-07「直接给我改成红警那样的」）：Config.Mode = "rts"（默认）交给 Main/Rts，下面原来的载具对战一个都不加载；
---   Workspace 属性 GameMode = "wt" 回到原来的载具对战（脚本一行没删）
+-- 建国（沙盘指挥，用户 12-07「直接给我改成红警那样的」）：模式是 rts 时交给 Main/Rts，下面原来的载具对战一个都不加载；
+--   12-08 用户「你还是改回之前那个战雷的那种吧」：Config.Mode 改回 "wt"（默认就是下面的载具对战），Workspace 属性 GameMode = "rts" 还能临时进建国
 do
   local mode = workspace:GetAttribute("GameMode") or Config.Mode
   if mode == "rts" then

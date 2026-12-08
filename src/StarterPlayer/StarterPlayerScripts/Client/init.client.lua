@@ -67,7 +67,7 @@ task.spawn(function()
   pg.DescendantAdded:Connect(fit)
   for _, d in ipairs(pg:GetDescendants()) do fit(d) end
 end)
--- 建国（沙盘指挥，用户 12-07）：Config.Mode = "rts"（Workspace 属性 GameMode 可改）交给 Client/Rts，下面原来的载具对战模块不加载
+-- 建国（沙盘指挥，用户 12-07）：模式是 rts（Config.Mode，Workspace 属性 GameMode 可改；12-08 起默认 wt）时交给 Client/Rts，下面原来的载具对战模块不加载
 do
   local mode = workspace:GetAttribute("GameMode") or G.Config.Mode
   if mode == "rts" then
