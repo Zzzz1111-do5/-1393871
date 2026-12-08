@@ -161,6 +161,32 @@ for gi, g in ipairs(guis) do
   walk(g, 0, top, VW, VH - top, 1, g._p.Name .. "#" .. gi, 0, nil, nil, gu and gu.Scale or nil)
   for i = n0 + 1, #items do items[i].order = (g.DisplayOrder or 0) * 1000 + gi end
 end
+-- 世界里的牌子（BillboardGui：大战略的部队计数牌、城市名）：按 Adornee 的位置投到屏幕上，大小按 Size 的像素部分
+do
+  local camO = R.services.Workspace.CurrentCamera
+  local bbs = {}
+  for _, d in ipairs(pg:GetDescendants()) do if d._cls == "BillboardGui" then bbs[#bbs + 1] = d end end
+  for _, d in ipairs(R.services.Workspace:GetDescendants()) do if d._cls == "BillboardGui" then bbs[#bbs + 1] = d end end
+  local nb = 0
+  for _, bb in ipairs(bbs) do
+    local ad = bb.Adornee or (bb._parent and R.base.IsA(bb._parent, "BasePart") and bb._parent) or nil
+    if camO and bb._p.Enabled ~= false and ad then
+      local okp, pos = pcall(function() return ad.Position + bb.StudsOffsetWorldSpace end)
+      if okp then
+        local dist = (pos - camO.CFrame.Position).Magnitude
+        local sp, on = camO:WorldToViewportPoint(pos)
+        if on and dist <= (bb.MaxDistance or math.huge) then
+          local w, h = bb.Size.XO, bb.Size.YO
+          local n0 = #items
+          walk(bb, sp.X - w / 2, sp.Y - h / 2, w, h, 1, "Billboard", 0, nil, nil, nil)
+          for i = n0 + 1, #items do items[i].order = (bb.AlwaysOnTop and -50 or -60) end   -- 世界里的牌子在所有 ScreenGui 底下
+          nb = nb + 1
+        end
+      end
+    end
+  end
+  if nb > 0 then print(string.format("世界里的牌子 %d 块", nb)) end
+end
 print(string.format("显示着的界面元素 %d 个；按 ScreenGui：", #items))
 local rows = {}
 for k, v in pairs(perGui) do rows[#rows + 1] = { k = k, v = v } end

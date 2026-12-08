@@ -605,11 +605,19 @@ function Capital.init(C)
     local lab = K.text(b, t.name, S.small, F.cond, T.MUTE, Enum.TextXAlignment.Center, U2(0, 0, 0, 6), U2(1, 0, 0, 17))
     tabBtns[t.id] = { btn = b, label = lab }
     b.MouseButton1Click:Connect(function() showPage(t.id) end)
-    local pf = K.frame(right, U2(1, -16, 1, -(46 + 74)), U2(0, 8, 0, 46), T.PANEL, 1)
+    local pf = K.frame(right, U2(1, -16, 1, -(46 + 74 + 44)), U2(0, 8, 0, 46), T.PANEL, 1)
     pf.Visible = false
     pages[t.id] = pf
   end
   K.line(tabs, U2(1, 0, 0, 1), U2(0, 0, 1, 0))
+  -- 大战略（第六十八包）：整块大陆、十二个国家的那一层；有一局在打就接着打
+  local stratB = K.button(right, L("大战略", "Grand strategy"), U2(1, -16, 0, 36), U2(0, 8, 1, -104), false)
+  stratB.TextSize = S.sub
+  stratB.MouseButton1Click:Connect(function()
+    if not C.cap then return end
+    if (C.cap.name or "") == "" then C.openNation(true) return end
+    if C.gsBegin then C.gsBegin(false) end
+  end)
   local sortie = K.button(right, L("出征", "Deploy"), U2(1, -16, 0, 50), U2(0, 8, 1, -62), true)
   sortie.TextSize = S.sub + 4
   sortie.MouseButton1Click:Connect(function()

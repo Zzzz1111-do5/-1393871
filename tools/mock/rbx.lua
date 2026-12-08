@@ -1318,6 +1318,7 @@ def("SurfaceGui", "LayerCollector", {
 def("BillboardGui", "LayerCollector", {
   Size = { T.UDim2, newUDim2(0, 0, 0, 0) }, StudsOffset = { T.Vector3, v3() }, StudsOffsetWorldSpace = { T.Vector3, v3() }, ExtentsOffset = { T.Vector3, v3() },
   AlwaysOnTop = { T.bool, false }, LightInfluence = { T.number, 1 }, MaxDistance = { T.number, math.huge }, Brightness = { T.number, 1 }, Adornee = { T.Instance, nil },
+  Active = { T.bool, false },   -- 牌子上的按钮要能点（大战略的部队计数牌，GsUnits.lua）
 })
 local guiObj = {
   Size = { T.UDim2, newUDim2(0, 100, 0, 100) }, Position = { T.UDim2, newUDim2(0, 0, 0, 0) }, AnchorPoint = { T.Vector2, newV2(0, 0) },

@@ -15,9 +15,11 @@ function Cam.init(C)
   C.cam = S
   local MIN_D, MAX_D = 34, 520
   -- 这个场景里镜头能不能动：首都里一直能；沙盘上打着、打完都能
-  local function live() return C.scene == "capital" or C.phase == "play" or C.phase == "over" end
+  -- 大战略（C.scene == "strat"）：范围是那块大陆（C.stratCam 由 GsWorld.lua 给），拉得远得多，不转向（北朝上）
+  local function live() return C.scene == "capital" or C.scene == "strat" or C.phase == "play" or C.phase == "over" end
   local function limits()
     if C.scene == "capital" and C.capCam then return C.capCam.minD, C.capCam.maxD end
+    if C.scene == "strat" and C.stratCam then return C.stratCam.minD, C.stratCam.maxD end
     return MIN_D, MAX_D
   end
   local keys = {}
@@ -48,7 +50,7 @@ function Cam.init(C)
     if io.UserInputType == Enum.UserInputType.Keyboard then
       if typing() then return end
       keys[io.KeyCode] = true
-      if not live() then return end
+      if not live() or C.scene == "strat" then return end
       if io.KeyCode == Enum.KeyCode.Q then S.tyaw += rad(45)
       elseif io.KeyCode == Enum.KeyCode.E then S.tyaw -= rad(45) end
     elseif io.UserInputType == Enum.UserInputType.MouseButton3 then
@@ -64,6 +66,7 @@ function Cam.init(C)
     if io.UserInputType == Enum.UserInputType.MouseWheel then
       if gp and C.mouseOverUI and C.mouseOverUI() then return end
       if C.scene == "capital" and C.capOverUI and C.capOverUI() then return end
+      if C.scene == "strat" and C.gsOverUI and C.gsOverUI() then return end
       local z = io.Position.Z
       local before = S.tdist
       local lo, hi = limits()
@@ -95,7 +98,8 @@ function Cam.init(C)
     params.FilterDescendantsInstances = { workspace.Terrain }
     local r = workspace:Raycast(ray.Origin, ray.Direction * 3000, params)
     if r then return r.Position end
-    local y = (C.scene == "capital" and C.capCam and C.capCam.gy) or (C.map and C.map.height(S.fx, S.fz)) or 24
+    local y = (C.scene == "capital" and C.capCam and C.capCam.gy) or (C.scene == "strat" and C.stratCam and C.stratCam.height(S.fx, S.fz))
+      or (C.map and C.map.height(S.fx, S.fz)) or 24
     if abs(ray.Direction.Y) < 1e-4 then return nil end
     local t = (y - ray.Origin.Y) / ray.Direction.Y
     if t < 0 then return nil end
@@ -130,6 +134,11 @@ function Cam.init(C)
       local cc = C.capCam
       S.tfx = math.clamp(S.tfx, cc.x - cc.half, cc.x + cc.half)
       S.tfz = math.clamp(S.tfz, cc.z - cc.half, cc.z + cc.half)
+    elseif C.scene == "strat" and C.stratCam then
+      local sc = C.stratCam
+      S.tfx = math.clamp(S.tfx, sc.x0, sc.x1)
+      S.tfz = math.clamp(S.tfz, sc.z0, sc.z1)
+      S.tyaw = 0
     else
       local B = D.HALF - 30
       S.tfx = math.clamp(S.tfx, -B, B)
@@ -141,12 +150,15 @@ function Cam.init(C)
     S.fz += (S.tfz - S.fz) * k
     S.dist += (S.tdist - S.dist) * (1 - exp(-dt * 7))
     S.yaw += (S.tyaw - S.yaw) * (1 - exp(-dt * 8))
-    local gy = (C.scene == "capital" and C.capCam and C.capCam.gy) or (C.map and C.map.height(S.fx, S.fz)) or 30
+    local gy = (C.scene == "capital" and C.capCam and C.capCam.gy) or (C.scene == "strat" and C.stratCam and C.stratCam.height(S.fx, S.fz))
+      or (C.map and C.map.height(S.fx, S.fz)) or 30
     S.fy += (gy - S.fy) * (1 - exp(-dt * 4))
     -- 越近越低：远处 62°，近处 40°
     local lo, hi = limits()
     local z01 = (S.dist - lo) / (hi - lo)
     local pitch = rad(40 + 22 * math.sqrt(math.clamp(z01, 0, 1)))
+    -- 大战略：近处 46°、远处 74°（拉远了接近俯视的地图）
+    if C.scene == "strat" then pitch = rad(46 + 28 * math.sqrt(math.clamp(z01, 0, 1))) end
     local focus = V(S.fx, S.fy, S.fz)
     local off = V(sin(S.yaw) * cos(pitch), sin(pitch), cos(S.yaw) * cos(pitch)) * S.dist
     cam.FieldOfView = 38

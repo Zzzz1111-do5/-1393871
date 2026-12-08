@@ -1566,6 +1566,25 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第六十八包（12-08）**：用户「你把它当成一个3d大现代版钢4去做就行」→「一比一还原钢4」（回复用户：不能照搬那款游戏的地图、国策、事件、人物、界面样子，
+  做的是同一类玩法、内容全部原创、背景现代）。战略层第一步，设计见新的 `docs/gs_design.md`
+  - **共用**：新 `GsDefs`（时间 / 速度、地形、资源、建筑、装备 11 类三代、营 16 种、预设编制、`divStats`（代可以是小数，两代之间插值）、战斗常数、科技 40 项、
+    国策 27 项、法令、国家）、新 `GsMap`（240 × 160 格大陆、约 280 省 / 60 地区 / 12 国，建筑位 4 / 7 / 11 / 15 / 20，胜利点首都 20）
+  - **服务器**：新 `Main/Rts/Gs.lua`（`S.gs = X`：开局、经济、科技、国策（`X.focusDone`：本来就在的阵营算做完）、法令、网络（远程事件 Gs / GsCmd，
+    init 整份、me 自己国家每 0.5 秒（带 own / paths））、命令、Heartbeat 循环，`S.noLoop` 时不跑；`X.nextSeed` 测试用）；
+    新 `GsWar.lua`（`attach(X)`：编制校验、训练、补员、省→师索引 `X.byProv`、补给 BFS、A* 寻路、移动 / 占领、每个钟头的战斗（宽度、预备队、挡住 / 没挡住、
+    装甲对穿深、撤退 / 包围）、`X.predict` 战斗预判、战争 / 宣战 / 阵营参战、投降进度 65%、同步（师 14 字节 `<I4BI2I2BBBBB`，只发变了的））；
+    新 `GsAI.lua`（`attach(X)`：建设、按缺口分生产线、研究、国策、法令、编制升级、训练（缺装备先补）、前线分兵、预判进攻、外交）；`Main/Rts/init.lua` 的列表加 `"Gs"`
+  - **客户端**：新 `Client/Rts/Gs.lua`（`C.gs`、关系 / 颜色、解师记录、`C.gsBegin / gsLeave / gsCmd`）、`GsWorld.lua`（国家 = 地形材质、高度 ×1.8、按省重写、
+    省界 / 国界 / 描边 `C.gsOutline`、城市、树、名牌、国名、外海）、`GsUnits.lua`（计数牌在 PlayerGui 能点、3D 小模型按零件相对底面中心摆、箭头、战斗）、
+    `GsUI.lua`（顶栏、七个面板、编制编辑窗、选中 / 省面板、提示、结算、进度）、`GsInput.lua`（点选、框选、右键命令、建设模式、热键）；
+    `init.lua` 加五个模块、第三个场景 `strat`；`Cam.lua` 认 `C.stratCam`（不转向、70～2100、46～74°）；`Look.lua` strat 固定 13.2 点、薄雾、不开景深；
+    `Capital.lua` 右栏加「大战略」（页面短 44）
+  - **模拟器**：`rbx.lua` 的 BillboardGui 加 `Active`；`uidump.lua` 画 BillboardGui（按 Adornee 投到屏幕）
+  - **测试**：新 `gs_map.lua`（地图不变量）、`gs_sim.lua`（推演 `days= seed= player=1`：玩家命令 + 电脑对电脑，宣战、战斗、占领、包围、投降、不变量、每天耗时）、
+    `gs_client.lua`（首都点「大战略」→ 铺地图 → 部队牌 / 模型 → 选中下命令 → 七个面板点得动 → 回首都再进；`shot=` 出界面和 3D 截图）。
+    seed 7 / 42 / 1234 各 400～500 天全过；rts_client / rts_sim / rts_cap / rts_units 回归全过；lint 0 错误
+  - **没做（下一步）**：空军、海军（防空的数还没用上）、从大战略点进沙盘打一场、多人、地图模式、更多外交
 - **B 第六十七包（12-07）**：用户「体系太简单种类太少」→（做到一半）「你把它当成一个3d大现代版钢4去做就行」。这一包先把沙盘一局（战术层）的体系做深，
   战略层（省份、工业、生产线、科技、国策、师、前线、外交）是下一步（`docs/rts_design.md`「方向」）。设计见 `docs/rts_design.md`「兵种体系」
   - **`RtsDefs`**：弹头加 snipe / gau / bomb / mine / c4；武器加 lmg（sup 压制秒数）、snipe、smg、mortar、tdatgm、lsam、spg、ciwsa、sgun、uagm、cagm（ammo 4）、gau、bomb；
