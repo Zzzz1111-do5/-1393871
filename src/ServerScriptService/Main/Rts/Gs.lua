@@ -119,19 +119,21 @@ function Gs.init(S)
       pnat = (cands[floor(#cands / 2) + 1] or cands[1] or { id = 3 }).id
       if cfg.player then campOf[pnat] = pcamp end
     end
+    -- 名字：地图按每个国家的语言取好了（GsNames）；玩家自己的国家用首都的名字，地名换成东方式（客户端收到 init 照样换一遍）
     local names = table.clone(G.NATION_NAMES)
     local rng = Random.new(seed)
+    if cfg.player and m.setCulture then m.setCulture(pnat, "east") end
     for _, ns in ipairs(m.NS) do
       local nid = ns.id
       local isP = cfg.player ~= nil and nid == pnat
-      local nm = table.remove(names, rng:NextInteger(1, #names))
+      local nm = ns.name or table.remove(names, rng:NextInteger(1, #names))
       local col = G.NATION_COLORS[((nid - 1) % #G.NATION_COLORS) + 1]
       if isP then
         nm = (cfg.name and cfg.name ~= "") and cfg.name or nm
         if type(cfg.color) == "table" then col = cfg.color end
       end
       local n = {
-        id = nid, name = nm, color = col, camp = campOf[nid] or "neutral", leader = (leaders.west == nid or leaders.east == nid),
+        id = nid, name = nm, color = col, culture = ns.culture, camp = campOf[nid] or "neutral", leader = (leaders.west == nid or leaders.east == nid),
         player = isP and cfg.player or nil, ai = (not isP) and { persona = ({ "rush", "tech", "raid" })[((nid - 1) % 3) + 1] } or nil,
         capState = ns.capState, capProv = ns.capProv, dead = false,
         pp = 30, stab = 62, ws = 22, lawC = 2, lawE = 1, man = 0, manK = 1,
@@ -608,7 +610,7 @@ function Gs.init(S)
 
   -- 开局 / 进来的时候发一整份；之后每 0.25 秒发变了的（日期、省的控制者、部队、战斗），自己国家的细节每 0.5 秒
   local function nationPub(n)
-    return { id = n.id, name = n.name, color = n.color, camp = n.camp, leader = n.leader or nil, dead = n.dead or nil,
+    return { id = n.id, name = n.name, color = n.color, culture = n.culture, camp = n.camp, leader = n.leader or nil, dead = n.dead or nil,
       capProv = n.capProv, player = n.player and n.player.UserId or nil, war = n.war or nil, civ = n.civ, mil = n.mil,
       divs = n.divCount or 0, vp = n.vpNow or nil }
   end

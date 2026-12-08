@@ -297,6 +297,78 @@ function GsIcons.init(C)
     rect(f, s * 0.3, s * 0.5, s * 0.4, s * 0.08, RGB(20, 22, 24))
     rect(f, s * 0.26, s * 0.24, s * 0.48, s * 0.14, col)
   end
+  ---------------------------------------------------------------- 国旗（第七十包：原来各国只有一块国色）
+
+  -- spec = { kind = 图案, c = { 颜色1, 颜色2, 颜色3 }, e = 徽记颜色 }；图案：
+  --   tri_h 横三色、tri_v 竖三色、bi_h 横两色、cross 北欧十字（c3 是里面那道细十字）、canton 条纹 + 左上角一块（带圆徽）、
+  --   chevron 横两色 + 旗杆那边一个三角、disc 底色 + 中间圆、disc_hoist 旗杆那边一道竖条 + 圆、tri_h_emblem 横三色 + 中间菱形徽记
+  function I.flag(parent, spec, w, h, pos)
+    local f = holder(parent, w, h, pos)
+    f.Name = "Flag"
+    f.ClipsDescendants = true
+    local c1, c2, c3 = spec.c[1], spec.c[2] or spec.c[1], spec.c[3] or spec.c[1]
+    local k = spec.kind
+    if k == "tri_h" or k == "tri_h_emblem" then
+      rect(f, 0, 0, w, h / 3 + 0.5, c1)
+      rect(f, 0, h / 3, w, h / 3 + 0.5, c2)
+      rect(f, 0, h * 2 / 3, w, h / 3 + 0.5, c3)
+      if k == "tri_h_emblem" then
+        local s = h * 0.42
+        local d = rect(f, w * 0.5 - s / 2, h * 0.5 - s / 2, s, s, spec.e or c1)
+        d.Rotation = 45
+      end
+    elseif k == "tri_v" then
+      rect(f, 0, 0, w / 3 + 0.5, h, c1)
+      rect(f, w / 3, 0, w / 3 + 0.5, h, c2)
+      rect(f, w * 2 / 3, 0, w / 3 + 0.5, h, c3)
+    elseif k == "bi_h" then
+      rect(f, 0, 0, w, h / 2 + 0.5, c1)
+      rect(f, 0, h / 2, w, h / 2 + 0.5, c2)
+    elseif k == "cross" then
+      rect(f, 0, 0, w, h, c1)
+      local t = h * 0.24
+      rect(f, 0, h / 2 - t / 2, w, t, c2)
+      rect(f, w * 0.36 - t / 2, 0, t, h, c2)
+      if spec.c[3] then
+        local t2 = h * 0.1
+        rect(f, 0, h / 2 - t2 / 2, w, t2, c3)
+        rect(f, w * 0.36 - t2 / 2, 0, t2, h, c3)
+      end
+    elseif k == "canton" then
+      local n = 5
+      for i = 0, n - 1 do rect(f, 0, i * h / n, w, h / n + 0.5, (i % 2 == 0) and c1 or c2) end
+      rect(f, 0, 0, w * 0.44, h * 0.6, c3)
+      circle(f, w * 0.22, h * 0.3, h * 0.15, spec.e or c2, true)
+    elseif k == "chevron" then
+      rect(f, 0, 0, w, h / 2 + 0.5, c1)
+      rect(f, 0, h / 2, w, h / 2 + 0.5, c2)
+      -- 三角：一列列竖条拼（不转角度，小图也清楚）
+      local cols = 8
+      local tw = w * 0.4
+      for i = 0, cols - 1 do
+        local x = i * tw / cols
+        local hh = h * (1 - (i + 0.5) / cols)
+        rect(f, x, h / 2 - hh / 2, tw / cols + 0.5, hh, c3)
+      end
+    elseif k == "disc" then
+      rect(f, 0, 0, w, h, c1)
+      circle(f, w / 2, h / 2, h * 0.28, c2, true)
+    elseif k == "disc_hoist" then
+      rect(f, 0, 0, w, h, c1)
+      rect(f, 0, 0, w * 0.28, h, c2)
+      circle(f, w * 0.62, h / 2, h * 0.22, spec.e or c3, true)
+    else
+      rect(f, 0, 0, w, h, c1)
+    end
+    -- 布面：一点点从左到右的明暗 + 细边
+    local sheen = rect(f, 0, 0, w, h, RGB(255, 255, 255), 0)
+    local g = Instance.new("UIGradient")
+    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.45, 1), NumberSequenceKeypoint.new(1, 0.94) })
+    g.Parent = sheen
+    stroke(f, RGB(0, 0, 0), 1).Transparency = 0.55
+    return f
+  end
+
   function I.draw(parent, key, s, pos, col)
     local f = holder(parent, s, s, pos)
     local d = DRAW[key]

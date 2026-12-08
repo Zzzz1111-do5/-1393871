@@ -201,10 +201,14 @@ function GsUnits.init(C)
     btn.Text = ""
     btn.Size = U2(0, CW, 0, 22)
     btn.Position = U2(0, 0, 0, 9)
-    btn.BackgroundColor3 = RGB(20, 22, 24)
-    btn.BackgroundTransparency = 0.12
+    btn.BackgroundColor3 = RGB(34, 37, 40)
+    btn.BackgroundTransparency = 0.08
     btn.BorderSizePixel = 0
     btn.Parent = rootF
+    local sh = Instance.new("UIGradient")
+    sh.Rotation = 90
+    sh.Color = ColorSequence.new(RGB(255, 255, 255), RGB(160, 160, 160))
+    sh.Parent = btn
     local stroke = Instance.new("UIStroke")
     stroke.Thickness = 1
     stroke.Color = T.LINE
@@ -260,13 +264,16 @@ function GsUnits.init(C)
     return g
   end
   -- 兵种符号（换了主要兵种 / 关系才重画）
-  local function setSymbol(g, kind, col)
-    local sig = kind .. ":" .. tostring(col)
+  -- 兵种符号：框里填这个国家的国色（压暗一点）、符号白色（第七十包：原来一律深灰底、按关系上色——满地图一个样）；
+  --   跟自己的关系看牌子外圈的颜色
+  local function setSymbol(g, kind, natCol)
+    local sig = kind .. ":" .. tostring(natCol)
     if g.symSig == sig then return end
     g.symSig = sig
     if g.sym then g.sym:Destroy() end
     if C.gsIcon then
-      g.sym = C.gsIcon.unit(g.btn, KIND[kind] or "inf", 28, 16, U2(0, 8, 0, 3), col, { fill = RGB(30, 32, 34), echelon = "XX", t = 1 })
+      g.sym = C.gsIcon.unit(g.btn, KIND[kind] or "inf", 28, 16, U2(0, 8, 0, 3), RGB(240, 238, 230),
+        { fill = natCol:Lerp(RGB(0, 0, 0), 0.22), echelon = "XX", t = 1 })
     end
   end
   local function dropGroup(key)
@@ -350,11 +357,11 @@ function GsUnits.init(C)
       g.hpBar.Size = U2(math.clamp(hpS / n, 0, 1), 0, 1, 0)
       g.dot.Visible = battle and (os.clock() % 0.8 < 0.55)
       local rc = relColor(w.nat)
-      setSymbol(g, mk, rc)
+      setSymbol(g, mk, C.gsColor(w.nat))
       g.stroke.Color = sel and RGB(255, 255, 255) or rc
-      g.stroke.Transparency = sel and 0 or 0.7
+      g.stroke.Transparency = sel and 0 or 0.3
       g.stroke.Thickness = sel and 2 or 1
-      g.btn.BackgroundColor3 = oos and RGB(72, 54, 22) or (retreat and RGB(56, 40, 36) or RGB(20, 22, 24))
+      g.btn.BackgroundColor3 = oos and RGB(72, 54, 22) or (retreat and RGB(56, 40, 36) or RGB(34, 37, 40))
       g.num.TextColor3 = (C.gsRel(w.nat) == "self") and T.TEXT or T.MUTE
       -- 3D 小模型（拉近了才有）
       if near then

@@ -151,21 +151,101 @@ function GsWorld.init(C)
 
   ---------------------------------------------------------------- 国家的材质、颜色
 
-  -- 每个国家一种材质：都挑纹理像自然地面的（不用 Grass：会长草叶；沙、雪留给海滩、山顶）
-  local NAT_MAT = { MAT.Ground, MAT.LeafyGrass, MAT.Sandstone, MAT.Rock, MAT.Slate, MAT.Mud, MAT.Limestone, MAT.Basalt, MAT.Salt, MAT.Concrete,
-    MAT.Asphalt, MAT.Pavement, MAT.Cobblestone, MAT.Glacier, MAT.Brick, MAT.WoodPlanks }
+  -- 每个国家一种地形材质（材质的颜色是全局的，国家要分得出就得一国一种）。第七十包（用户「ai感太强」）：
+  --   原来后面几国用的是混凝土、柏油、铺路砖、砖墙、木板——整个国家铺成停车场、砖墙，一看就假。现在十二种全是天然的，
+  --   而且按这个国家的地形挑：林多、湿的用草叶地、泥地，荒漠多的用砂岩、盐碱、石灰岩，山多的用岩石、板岩、玄武岩，剩下的土、碎石（Asphalt 的颗粒像碎石）、
+  --   裂岩、冰川。不用 Grass（会长草叶）；沙、雪留给海滩、山顶
+  local ALL_MAT = { MAT.LeafyGrass, MAT.Mud, MAT.Ground, MAT.Sandstone, MAT.Salt, MAT.Limestone, MAT.Rock, MAT.Slate, MAT.Basalt, MAT.Asphalt,
+    MAT.CrackedLava, MAT.Glacier }
+  local MAT_POOL = {
+    green = { MAT.LeafyGrass, MAT.Mud, MAT.Ground },
+    arid = { MAT.Sandstone, MAT.Salt, MAT.Limestone },
+    rock = { MAT.Rock, MAT.Slate, MAT.Basalt },
+  }
   -- 纹理本身深浅不一：颜色按它补一点（深的纹理调亮）
   local MAT_GAIN = { Ground = 1.1, LeafyGrass = 1.05, Sandstone = 0.95, Rock = 1.1, Slate = 1.3, Mud = 1.3, Limestone = 0.92, Basalt = 1.45, Salt = 0.86,
-    Concrete = 1.0, Asphalt = 1.5, Pavement = 0.98, Cobblestone = 1.1, Glacier = 0.9, Brick = 1.0, WoodPlanks = 1.0 }
-  local EARTH = RGB(118, 116, 96)
-  local function natMat(nid) return NAT_MAT[((nid or 1) - 1) % #NAT_MAT + 1] end
+    Asphalt = 1.5, Glacier = 0.9, CrackedLava = 1.35 }
+  -- 各种地形「本来」的颜色（近看的自然色按这个国家的地形占比混出来：荒漠多的偏沙黄、林多的偏深绿、山多的偏灰）
+  local CLS_COL = {
+    plains = Vector3.new(112, 118, 76), forest = Vector3.new(80, 98, 62), hills = Vector3.new(118, 110, 80), mountain = Vector3.new(122, 116, 104),
+    marsh = Vector3.new(86, 94, 68), desert = Vector3.new(184, 164, 120), urban = Vector3.new(118, 114, 104),
+  }
+  local natMatOf, natNatural, natPolitical = {}, {}, {}
+  local function natMat(nid) return natMatOf[nid or 1] or ALL_MAT[((nid or 1) - 1) % #ALL_MAT + 1] end
   C.gsNatMat = natMat
-  local function setColors()
+  -- 开局按各国自己的地形分材质、算自然色和国色（地形占比按地图上开局的国界算；以后打下来的地方用打下它的国家的材质）
+  local function assignMats()
+    local m = S.map
+    table.clear(natMatOf)
+    local comp = {}
+    for nid in pairs(S.nats) do comp[nid] = { n = 0 } end
+    for k = 1, m.W * m.H do
+      local p = m.prov[k]
+      if p then
+        local nid = m.S[m.P[p].state].nation
+        local c = comp[nid]
+        if c then
+          local cls = m.cls[k] or "plains"
+          c[cls] = (c[cls] or 0) + 1
+          c.n += 1
+        end
+      end
+    end
+    local order = {}
+    for nid, c in pairs(comp) do
+      local n = max(1, c.n)
+      local f = function(key) return (c[key] or 0) / n end
+      local sc = { green = f("forest") + f("marsh") + f("plains") * 0.45, arid = f("desert") * 1.8, rock = f("mountain") + f("hills") * 0.5 }
+      local best = math.max(sc.green, sc.arid, sc.rock)
+      order[#order + 1] = { nid = nid, sc = sc, best = best }
+      -- 自然色：各地形的颜色按占比混
+      local v, wsum = Vector3.zero, 0
+      for cls, col in pairs(CLS_COL) do
+        local w = f(cls)
+        v += col * w
+        wsum += w
+      end
+      v = (wsum > 0) and (v / wsum) or CLS_COL.plains
+      natNatural[nid] = Color3.fromRGB(v.X, v.Y, v.Z)
+      natPolitical[nid] = C.gsColor(nid):Lerp(natNatural[nid], 0.3)
+    end
+    -- 特点最突出的国家先挑；挑自己最像的那一类里没被用的，没有就挑别的
+    table.sort(order, function(a, b) if a.best ~= b.best then return a.best > b.best end return a.nid < b.nid end)
+    local taken = {}
+    for _, o in ipairs(order) do
+      local kinds = { "green", "arid", "rock" }
+      table.sort(kinds, function(a, b) return o.sc[a] > o.sc[b] end)
+      local got = nil
+      for _, kind in ipairs(kinds) do
+        for _, mt in ipairs(MAT_POOL[kind]) do
+          if not got and not taken[mt] then got = mt end
+        end
+      end
+      for _, mt in ipairs(ALL_MAT) do
+        if not got and not taken[mt] then got = mt end
+      end
+      got = got or ALL_MAT[((o.nid - 1) % #ALL_MAT) + 1]
+      taken[got] = true
+      natMatOf[o.nid] = got
+    end
+  end
+  -- 国色的浓淡跟着镜头远近（同这类游戏：拉远了是政区图，拉近了看得见地形本来的样子）：0 = 自然色带一点国色，1 = 国色
+  local curTint = -1
+  local function tintOf(d) local t = math.clamp(((d or 800) - 450) / 1050, 0, 1) return t * t * (3 - 2 * t) end
+  local function natTerrainColor(nid, t)
+    local nat, pol = natNatural[nid] or Color3.fromRGB(112, 118, 76), natPolitical[nid] or C.gsColor(nid)
+    local c = nat:Lerp(C.gsColor(nid), 0.14):Lerp(pol, t)
+    local g = MAT_GAIN[natMat(nid).Name] or 1
+    return Color3.new(min(1, c.R * g), min(1, c.G * g), min(1, c.B * g))
+  end
+  C.gsNatTerrainColor = natTerrainColor
+  local function setColors(t)
+    t = t or tintOf(C.camDist)
+    curTint = t
+    C.gsTint = t
     for nid in pairs(S.nats) do
       local m = natMat(nid)
-      local c = C.gsColor(nid):Lerp(EARTH, 0.36)
-      local g = MAT_GAIN[m.Name] or 1
-      c = Color3.new(min(1, c.R * g), min(1, c.G * g), min(1, c.B * g))
+      local c = natTerrainColor(nid, t)
       pcall(function() Terrain:SetMaterialColor(m, c) end)
     end
     pcall(function()
@@ -184,11 +264,40 @@ function GsWorld.init(C)
   local Y0, NY = 0, 23       -- 0 … 92 格
   local SNOW_Y = SEA + 27.5 * VEX   -- 雪线：最高的百分之三四的山顶
   -- 陆上一点的地面材质：国家的材质；山顶积雪（雪线带一点起伏）、海边的沙滩；沼泽里有水洼（返回第二个值）
+  -- 一点的地面归谁（第七十包）：按国界线的弯反着挪回去，再看周围四格的主人、按远近加权——颜色的边是顺的、跟着国界线走
+  --   （原来按格子：8 格一个台阶，跟磨圆、弯过的国界线对不上，远看一圈锯齿）
+  local function ownerAt(wx, wz)
+    local m = S.map
+    local W, H = m.W, m.H
+    local dx, dz = GM.warp(wx, wz)
+    local fx, fz = (wx - dx - x0w) / CELL - 0.5, (wz - dz - z0w) / CELL - 0.5
+    local i0, j0 = floor(fx), floor(fz)
+    local tx, tz = fx - i0, fz - j0
+    local function own(i, j)
+      if i < 0 or j < 0 or i >= W or j >= H then return 0 end
+      local p = m.prov[j * W + i + 1]
+      return p and (S.ctrl[p] or 0) or 0
+    end
+    local a, b, c, d = own(i0, j0), own(i0 + 1, j0), own(i0, j0 + 1), own(i0 + 1, j0 + 1)
+    if a == b and a == c and a == d then return a end
+    local wa, wb, wc, wd = (1 - tx) * (1 - tz), tx * (1 - tz), (1 - tx) * tz, tx * tz
+    local best, bw = 0, -1
+    for q = 1, 4 do
+      local o = (q == 1 and a) or (q == 2 and b) or (q == 3 and c) or d
+      if o ~= 0 then
+        local w = ((a == o) and wa or 0) + ((b == o) and wb or 0) + ((c == o) and wc or 0) + ((d == o) and wd or 0)
+        if w > bw or (w == bw and o < best) then best, bw = o, w end
+      end
+    end
+    return best
+  end
   local function topAt(wx, wz, k, h)
     local m = S.map
     local p = m.prov[k]
-    local top = natMat(p and S.ctrl[p] or 1)
-    if h > SNOW_Y + (vnoise(wx / 23, wz / 23, 91) - 0.5) * 9 then
+    local own = ownerAt(wx, wz)
+    local top = natMat((own ~= 0) and own or (p and S.ctrl[p]) or 1)
+    -- 雪线：两层噪声（大块 + 碎边），雪顶的边是参差的、不是一团团的圆斑
+    if h > SNOW_Y + (vnoise(wx / 23, wz / 23, 91) - 0.5) * 8 + (vnoise(wx / 6, wz / 6, 97) - 0.5) * 4.5 then
       top = MAT.Snow
     else
       -- 沙滩：顺着岸线一道——离岸越近、地势越低越是沙（按插值的离岸距离和高度，不按格子，内边不出台阶）
@@ -289,7 +398,8 @@ function GsWorld.init(C)
       if i > i1 then i1 = i end
       if j > j1 then j1 = j end
     end
-    writeCells(i0, j0, i1 + 1, j1 + 1)
+    -- 边上的地面看周围格子、还按国界线的弯挪过：往外多写两格
+    writeCells(max(0, i0 - 2), max(0, j0 - 2), min(m.W, i1 + 3), min(m.H, j1 + 3))
   end
 
   ---------------------------------------------------------------- 折线：格边连成链 → DP 去台阶 → Chaikin 磨圆 → 沿地面摆成一段段
@@ -413,6 +523,30 @@ function GsWorld.init(C)
     end
     return pts
   end
+  -- 边界的「自然弯曲」（第七十包，用户「ai感太强」：省是按格子长出来的，抽稀以后边是一段段直线，整张图像泰森多边形——一看就是程序生成的）。
+  --   线先加密到每段不超过 seg 格，再按位置的二维噪声把每个点挪一点（弯的长度约 40 格、最多挪约 3.5 格）：同一个位置挪得一样，
+  --   省界、地区界、国界、描边重合的地方还是重合；格子本身（谁的地）不动
+  local function wig(pts, seg)
+    local out = {}
+    for i = 1, #pts do
+      local a = pts[i]
+      if i > 1 then
+        local p0 = pts[i - 1]
+        local dx, dz = a[1] - p0[1], a[2] - p0[2]
+        local n = floor(sqrt(dx * dx + dz * dz) / seg)
+        for q = 1, n do
+          local f = q / (n + 1)
+          out[#out + 1] = { p0[1] + dx * f, p0[2] + dz * f }
+        end
+      end
+      out[#out + 1] = { a[1], a[2] }
+    end
+    for _, p in ipairs(out) do
+      local dx, dz = GM.warp(p[1], p[2])
+      p[1], p[2] = p[1] + dx, p[2] + dz
+    end
+    return out
+  end
   -- 往左（顺着走的方向看）平移 off
   local function offsetLine(pts, off)
     local out = {}
@@ -450,6 +584,14 @@ function GsWorld.init(C)
     end
     return n
   end
+  -- 虚线：隔一段画一段（省界：同这类地图，省界是淡的虚线、地区界和国界才是实线）
+  local function emitDashed(parent, pts, width, tall, color, tr, lift)
+    local n = 0
+    for i = 2, #pts, 2 do
+      n += emit(parent, { pts[i - 1], pts[i] }, width, tall, color, tr, lift)
+    end
+    return n
+  end
 
   ---------------------------------------------------------------- 线：省界、地区界（固定）、国界（跟着控制者变）、描边
 
@@ -463,10 +605,10 @@ function GsWorld.init(C)
     local stateOf = function(p) return m.P[p].state end
     -- 省界：同一个地区里的；地区界：两个地区之间的（国界另画、压在上面）
     for _, c in ipairs(chains(provKey, function(a, b) return a ~= 0 and b ~= 0 and stateOf(a) == stateOf(b) end)) do
-      emit(lineF, chaikin(dp(c.pts, 8), 1), 0.2, 0.16, RGB(46, 44, 40), 0.62, 0.32)
+      emitDashed(lineF, wig(chaikin(dp(c.pts, 5), 1), 10), 0.22, 0.16, RGB(40, 38, 34), 0.68, 0.32)
     end
     for _, c in ipairs(chains(provKey, function(a, b) return a ~= 0 and b ~= 0 and stateOf(a) ~= stateOf(b) end)) do
-      emit(lineF, chaikin(dp(c.pts, 6), 1), 0.34, 0.2, RGB(40, 38, 34), 0.42, 0.38)
+      emit(lineF, wig(chaikin(dp(c.pts, 5), 1), 13), 0.3, 0.2, RGB(36, 34, 30), 0.52, 0.38)
     end
     lineF.Parent = root
   end
@@ -500,7 +642,7 @@ function GsWorld.init(C)
       if not natChains[sig] then
         local f = Instance.new("Folder")
         f.Name = "Chain"
-        local pts = chaikin(dp(c.pts, 5), 1)
+        local pts = wig(chaikin(dp(c.pts, 5), 1), 12)
         -- 哪边是哪国：链中间那一段的中点往左偏 3 格，看落在谁的格里
         local i = max(1, floor(#pts / 2))
         local pa, pb = pts[i], pts[min(#pts, i + 1)]
@@ -512,14 +654,15 @@ function GsWorld.init(C)
         local pp = C.gsProvAt(px, pz)
         if pp and S.ctrl[pp] == c.b then leftNat = c.b end
         local rightNat = (leftNat == c.a) and c.b or c.a
-        local lc = C.gsColor(leftNat):Lerp(RGB(255, 255, 255), 0.1)
-        local rc = C.gsColor(rightNat):Lerp(RGB(255, 255, 255), 0.1)
-        emit(f, offsetLine(pts, 1.25), 1.5, 0.22, lc, 0.28, 0.46)
-        emit(f, offsetLine(pts, -1.25), 1.5, 0.22, rc, 0.28, 0.46)
+        local lc = C.gsColor(leftNat):Lerp(RGB(214, 210, 198), 0.16)
+        local rc = C.gsColor(rightNat):Lerp(RGB(214, 210, 198), 0.16)
+        -- 两边各一道国色带（拉近了地面是自然色，谁的地靠这道带子认）+ 中间一条深线（交战是红线）
+        emit(f, offsetLine(pts, 1.5), 1.9, 0.22, lc, 0.3, 0.46)
+        emit(f, offsetLine(pts, -1.5), 1.9, 0.22, rc, 0.3, 0.46)
         if c.war then
           emit(f, pts, 0.8, 0.32, RGB(196, 64, 50), 0.05, 0.56)
         else
-          emit(f, pts, 0.5, 0.3, RGB(24, 22, 20), 0.12, 0.56)
+          emit(f, pts, 0.55, 0.3, RGB(24, 22, 20), 0.1, 0.56)
         end
         f.Parent = natF
         natChains[sig] = f
@@ -547,7 +690,7 @@ function GsWorld.init(C)
     local f = Instance.new("Folder")
     f.Name = "Outline_" .. key
     for _, c in ipairs(chains(function(k) return set[m.prov[k] or -1] and 1 or 0 end, function() return true end, bb)) do
-      emit(f, chaikin(dp(c.pts, 2.6), 2), 0.55, 0.3, color or RGB(240, 240, 232), tr or 0.1, 0.7)
+      emit(f, wig(chaikin(dp(c.pts, 2.6), 2), 6), 0.55, 0.3, color or RGB(240, 240, 232), tr or 0.1, 0.7)
     end
     f.Parent = root
     outlines[key] = f
@@ -582,7 +725,8 @@ function GsWorld.init(C)
       local last = rv.cells[#rv.cells]
       local flow = (m.river[last] or 1)
       local w0, w1 = 1.1, min(4.6, 1.6 + 0.55 * flow)
-      emit(riverF, chaikin(dp(pts, 2.6), 1), w0, 0.18, RIVER_COL, 0, 0.22, MAT.SmoothPlastic, function(t)
+      -- 第七十包：原来顺着格子走、拐直角（像水渠）——先抽掉台阶、磨圆两遍，再按国界那套弯法挪一挪（河道是弯的）
+      emit(riverF, wig(chaikin(dp(pts, 6), 2), 6), w0, 0.18, RIVER_COL, 0, 0.22, MAT.SmoothPlastic, function(t)
         return w0 + (w1 - w0) * math.clamp(t, 0, 1)
       end, 0.12)
     end
@@ -651,7 +795,8 @@ function GsWorld.init(C)
       end
       local lp = m.P[seq[#seq]]
       pts[#pts + 1] = { lp.x, lp.z }
-      emit(railF, pts, 0.55, 0.2, RGB(58, 54, 50), 0.05, 0.42)
+      -- 第七十包：原来是省中心到省中心的直线（看着像网络图）——磨圆两遍再按位置弯一点，像顺着地势修的线
+      emit(railF, wig(chaikin(pts, 1), 16), 0.45, 0.2, RGB(78, 72, 64), 0.25, 0.42)
     end
     railF.Parent = root
   end
@@ -671,10 +816,11 @@ function GsWorld.init(C)
       local cy = C.gsHeight(cx, cz)
       for s = 1, 6 do
         local a = s / 6 * 6.283 + hash2(seed, s, 3) * 0.4
-        local ex, ez = cx + cos(a) * R * 1.25, cz + sin(a) * R * 1.25
+        local ex, ez = cx + cos(a) * R * 0.95, cz + sin(a) * R * 0.95
         local mx, mz = (cx + ex) / 2, (cz + ez) / 2
         local y = max(cy, C.gsHeight(ex, ez), C.gsHeight(mx, mz)) + 0.12
-        part(decoF, V(0.55, 0.12, R * 1.25), CFrame.lookAt(V(mx, y, mz), V(ex, y, ez)), RGB(70, 68, 64), MAT.SmoothPlastic)
+        -- 街道：短、淡（原来伸出城外，远看一个个米字）
+        part(decoF, V(0.4, 0.1, R * 0.95), CFrame.lookAt(V(mx, y, mz), V(ex, y, ez)), RGB(96, 92, 86), MAT.SmoothPlastic)
       end
     end
     for b = 1, n do
@@ -1004,6 +1150,7 @@ function GsWorld.init(C)
       height = function(x, z) return C.gsHeight(x, z) end }
     C.gsLoadFrac = 0
     C.emit("gsLoading", 0)
+    assignMats()
     setColors()
     local ok = writeAll(function(f)
       C.gsLoadFrac = f * 0.8
@@ -1093,6 +1240,9 @@ function GsWorld.init(C)
       for _, f in pairs({ a = lineF, b = decoF, c = indF, d = fortF }) do f.Parent = near and root or nil end
     end
     for _, l in pairs(natLabels) do l.bb.Enabled = d > 520 end
+    -- 国色跟着远近浓淡
+    local t = tintOf(d)
+    if math.abs(t - curTint) > 0.008 then setColors(t) end
   end)
 end
 

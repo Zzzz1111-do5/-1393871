@@ -144,10 +144,46 @@ for _, seed in ipairs(seeds) do
   for _, st in ipairs(m.S) do if seen[st.capProv] then reach = reach + 1 end end
   print(string.format("  铁路 %d 段，连着 %d / %d 个地区首府", #m.rails, reach, #m.S))
   check(reach == #m.S, "铁路把所有地区首府连起来了")
+  -- 名字（第七十包）：每国一种语言、国名 / 地区名 / 城市名不重复、城市不再一律「××城」；换语言（玩家国东方式）两边算的一样
+  local seenN, dupN, chengN, cultures = {}, 0, 0, {}
+  for _, ns in ipairs(m.NS) do
+    cultures[ns.culture] = (cultures[ns.culture] or 0) + 1
+    if seenN[ns.name] then dupN = dupN + 1 end
+    seenN[ns.name] = true
+  end
+  for _, st in ipairs(m.S) do
+    local cn = m.P[st.capProv].cityName
+    if seenN[st.name] or seenN[cn] then dupN = dupN + 1 end
+    seenN[st.name], seenN[cn] = true, true
+    if cn:sub(-3) == "城" then chengN = chengN + 1 end
+  end
+  local nCul = 0
+  for _ in pairs(cultures) do nCul = nCul + 1 end
+  check(dupN == 0, "国名、地区名、城市名都不重复（重了 " .. dupN .. "）")
+  check(nCul >= 6, "国家之间语言不一样（" .. nCul .. " 种）")
+  check(chengN <= 2, "城市不再一律叫「××城」（" .. chengN .. " 个）")
+  if seed == seeds[1] then
+    for i = 1, math.min(4, #m.NS) do
+      local ns = m.NS[i]
+      local st = m.S[ns.states[1]]
+      local st2 = m.S[ns.states[2] or ns.states[1]]
+      print(string.format("  %s（%s）：%s · %s；%s · %s", ns.name, ns.culture, st.name, m.P[st.capProv].cityName, st2.name, m.P[st2.capProv].cityName))
+    end
+  end
+  local mA, mB = GM.new(seed), GM.new(seed)
+  local okA = mA.setCulture(3, (mA.NS[3].culture == "east") and "ger" or "east")
+  mB.setCulture(3, (mB.NS[3].culture == "east") and "ger" or "east")
+  local sameN = okA and mA.NS[3].name == mB.NS[3].name
+  for _, sid in ipairs(mA.NS[3].states) do
+    if mA.S[sid].name ~= mB.S[sid].name or mA.P[mA.S[sid].capProv].cityName ~= mB.P[mB.S[sid].capProv].cityName then sameN = false end
+  end
+  check(sameN and mA.S[mA.NS[3].states[1]].name ~= m.S[m.NS[3].states[1]].name, "换一个国家的语言：地名跟着换、两边算的一样（" ..
+    mA.S[mA.NS[3].states[1]].name .. " · " .. mA.P[mA.S[mA.NS[3].states[1]].capProv].cityName .. "）")
   -- 同一个种子算两遍一样
   local m2 = GM.new(seed)
   local same = #m2.P == #m.P and #m2.S == #m.S
   for k = 1, W * H, 97 do if m2.prov[k] ~= m.prov[k] then same = false break end end
+  for _, st in ipairs(m.S) do if m2.S[st.id].name ~= st.name then same = false end end
   check(same, "同一个种子算两遍一模一样")
   if dumpPath and seed == seeds[1] then
     local f = assert(io.open(dumpPath, "w"))

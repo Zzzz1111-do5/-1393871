@@ -86,7 +86,7 @@ def faces_of(p):
 # 写实画法：每种材质一个编号、一种纹理（屏幕空间的噪声 / 条纹，近似 Roblox 2022 材质贴图的颗粒、斑驳、砖缝、瓦楞）
 MAT_ID = {}
 TEX = {
-    'Grass': ('g', 0.05, 0.06, 0.035, 0), 'LeafyGrass': ('f', 0.12, 0.14, 0.03, 0), 'Ground': ('n', 0.045, 0.04, 0.03, 0),
+    'Grass': ('g', 0.05, 0.06, 0.035, 0), 'LeafyGrass': ('f', 0.06, 0.07, 0.03, 0), 'Ground': ('n', 0.045, 0.04, 0.03, 0),
     'Mud': ('n', 0.04, 0.04, 0.03, 0), 'Sand': ('n', 0.035, 0.03, 0.025, 0), 'Rock': ('n', 0.06, 0.06, 0.03, 0), 'Pebble': ('n', 0.08, 0.04, 0.02, 0),
     'Concrete': ('n', 0.03, 0.02, 0.015, 0), 'Plaster': ('n', 0.025, 0.02, 0.015, 0), 'Limestone': ('n', 0.03, 0.025, 0.015, 0),
     'Granite': ('n', 0.05, 0.03, 0.015, 0), 'Marble': ('n', 0.02, 0.02, 0.01, 0), 'Pavement': ('n', 0.03, 0.025, 0.015, 0),
@@ -97,7 +97,8 @@ TEX = {
     'CeramicTiles': ('s', 0.03, 0.015, 0.01, 4), 'SmoothPlastic': ('n', 0.012, 0.01, 0.01, 0),
     # 地形（大战略的高度网格）：雪、砂岩、玄武岩、盐碱、冰川、水面
     'Snow': ('n', 0.015, 0.02, 0.012, 0), 'Sandstone': ('n', 0.035, 0.035, 0.02, 0), 'Basalt': ('n', 0.05, 0.04, 0.02, 0),
-    'Salt': ('n', 0.03, 0.03, 0.02, 0), 'Glacier': ('n', 0.02, 0.025, 0.015, 0), 'Water': ('n', 0.008, 0.012, 0.02, 0),
+    'Salt': ('n', 0.03, 0.03, 0.02, 0), 'Glacier': ('n', 0.02, 0.025, 0.015, 0), 'Water': ('n', 0.006, 0.008, 0.006, 0),
+    'CrackedLava': ('n', 0.05, 0.04, 0.02, 0),
 }
 for i, k in enumerate(TEX.keys()):
     MAT_ID[k] = i + 2
@@ -174,12 +175,12 @@ def terrain_tris(sc, cpos, cR, f, W, H, near, real, fogD):
     sky_l = srgb2lin([176, 190, 200])
     wi = names.index('Water') if 'Water' in names else -1
     deep = pcol[wi] * 0.92 if wi >= 0 else srgb2lin([36, 64, 72])
-    shallow = srgb2lin([98, 128, 116])
+    shallow = srgb2lin([78, 112, 108])
 
     def water_col(P, dep):
         V = cpos[None, None, :] - P
         Vn = V / np.maximum(np.linalg.norm(V, axis=-1), 1e-6)[..., None]
-        kd = np.clip(dep / 5.0, 0, 1)[..., None]
+        kd = (np.clip(dep / 2.2, 0, 1) ** 0.7)[..., None]   # 只有贴着岸的一窄条是浅水色（原来五格深以内都浅，海里一团团像云）
         base = shallow * (1 - kd) + deep * kd
         col = base * (0.22 + 0.3 + 0.78 * max(0.0, float(SUN[1])))
         fres = (0.03 + 0.97 * (1 - np.clip(Vn[..., 1], 0, 1)) ** 5)[..., None]
@@ -449,6 +450,28 @@ def main():
         terr = raster_terrain(tris, W, H)
         timg, tcov, _ = terr
         arr0 = np.asarray(img, np.float32).copy()
+        sea_y = sc['terrain'].get('sea')
+        if sea_y is not None:
+            # 地形网格外面：整片海面（每个像素的视线和海面求交：深水色 + 天光反射 + 远处的雾），不再露出天空的渐变（看着像云雾）
+            yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+            dx = (xx + 0.5 - W / 2) / (f * (H / 2))
+            dy = -(yy + 0.5 - H / 2) / (f * (H / 2))
+            dirs = np.stack([dx, dy, -np.ones_like(dx)], -1) @ cR.T
+            dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
+            tpl = (float(sea_y) - cpos[1]) / np.minimum(dirs[..., 1], -1e-4)
+            hit = tpl > 0
+            dist = np.where(hit, tpl, 1e9)
+            deep = srgb2lin(np.array([36, 64, 72], float)) * 0.92
+            vy = np.clip(-dirs[..., 1], 0, 1)
+            fres = (0.03 + 0.97 * (1 - vy) ** 5)[..., None]
+            refl = dirs * np.array([1.0, -1.0, 1.0])   # 视线照水面反射
+            spec = (np.clip(refl @ SUN, 0, None) ** 160 * 1.2)[..., None]
+            col = deep * (0.52 + 0.78 * max(0.0, float(SUN[1]))) * (1 - fres) + srgb2lin(np.array([176, 190, 200], float)) * fres + spec
+            c = lin2srgb(col)
+            fg = (1 - np.exp(-dist / float(sc.get('fogD', 1500))))[..., None]
+            c = c * (1 - 0.85 * fg) + np.array([184.0, 188.0, 190.0]) * 0.85 * fg
+            m_ocean = hit & ~tcov
+            arr0[m_ocean] = c[m_ocean]
         arr0[tcov] = timg[tcov]
         img = Image.fromarray(arr0.clip(0, 255).astype('uint8'), 'RGB')
         draw = ImageDraw.Draw(img, 'RGBA')

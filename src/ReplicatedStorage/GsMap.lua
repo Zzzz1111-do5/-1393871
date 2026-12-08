@@ -6,6 +6,7 @@
 --   每个地区的等级、建筑位、人口、资源、开局的工厂和基础设施；首都、大城市、胜利点；名字
 local RM = require(script.Parent:WaitForChild("RtsMap"))
 local G = require(script.Parent:WaitForChild("GsDefs"))
+local Names = require(script.Parent:WaitForChild("GsNames"))
 local hash2, vnoise = RM.hash2, RM.vnoise
 local floor, abs, sqrt, max, min = math.floor, math.abs, math.sqrt, math.max, math.min
 
@@ -27,12 +28,11 @@ local function fbm(x, z, s, oct)
   return sum / norm
 end
 M.fbm = fbm
-
--- 名字（原创的音节拼起来）
-local P1 = { "东", "西", "南", "北", "上", "新", "长", "青", "白", "黑", "赤", "金", "银", "铁", "石", "松", "柳", "桃", "梅", "云", "雾", "霜", "雪", "风",
-  "苍", "碧", "丹", "玉", "紫", "沧", "临", "平", "安", "宁", "永", "定", "广", "怀", "阳", "清" }
-local P2 = { "河", "湖", "海", "山", "岭", "谷", "原", "川", "泉", "湾", "岬", "林", "沙", "丘", "台", "峰", "溪", "滩", "坪", "江", "野", "关", "门", "堤" }
-local SUF = { "州", "郡", "省", "地区", "道" }
+-- 边界的弯（第七十包）：按位置的二维噪声，弯的长度约 40 格、最多挪约 3.5 格。
+--   客户端画国界、省界的线按它挪（不再是格子抽稀出来的直线段，整张图不像泰森多边形）；地面颜色的归属、鼠标点选按它反着挪，三样对得上
+function M.warp(x, z)
+  return (fbm(x / 42, z / 42, 501, 2) - 0.5) * 7, (fbm(x / 42, z / 42, 503, 2) - 0.5) * 7
+end
 
 -- 一个 [0,1) 的随机数（种子 + 两个整数）
 local function rnd(seed, a, b) return hash2(a, b, seed) end
@@ -452,18 +452,33 @@ function M.new(seed)
   for _, st in ipairs(S) do st.nation = natOf[st.id] end
   m.NS = NS
 
+  ---------------------------------------------------------------- 语言（第七十包，GsNames）：按首都绕大陆中心的方位角排一圈，环形分八种语言
+  --   （相邻的国家多半相近）；起点按种子转。国名、地区名、城市名都按这个国家的语言取
+  local namer = Names.new(seed, function(a, b, s) return hash2(a, b, s) end)
+  do
+    local order = {}
+    for _, ns in ipairs(NS) do
+      local st = S[ns.seed]
+      order[#order + 1] = { id = ns.id, a = math.atan2(st.cj - H / 2, st.ci - W / 2) }
+    end
+    table.sort(order, function(a, b) if a.a ~= b.a then return a.a < b.a end return a.id < b.id end)
+    local ring = Names.RING
+    local off = floor(rnd(seed, 3, 771) * #ring)
+    for i, o in ipairs(order) do
+      local ns = NS[o.id]
+      ns.culture = ring[(floor((i - 1) * #ring / #order) + off) % #ring + 1]
+      ns.name, ns.root = namer.nation(ns.culture, ns.id)
+      ns.adm = namer.adm(ns.id)
+    end
+  end
+  -- 地区名：东方式一半跟首府同名（「临江」→「临江府」），一半另起；别的语言是一个地区名
+  local function stateName(ns, st, city)
+    if ns.culture == "east" and hash2(st.id, 773, seed) < 0.5 and city:sub(-3) ~= ns.adm and namer.take(city .. ns.adm) then return city .. ns.adm end
+    return namer.region(ns.culture, st.id, ns.adm)
+  end
+
   ---------------------------------------------------------------- 地区的等级、人口、资源、开局建筑；首都、城市、胜利点；名字
   local SLOTS = { 4, 7, 11, 15, 20 }
-  local used = {}
-  local function makeName(a, b)
-    for t = 0, 40 do
-      local n1 = P1[floor(rnd(seed, a + t * 7, b) * #P1) + 1]
-      local n2 = P2[floor(rnd(seed, a + t * 11, b + 1) * #P2) + 1]
-      local nm = n1 .. n2
-      if not used[nm] then used[nm] = true return nm end
-    end
-    return "第" .. a .. "区"
-  end
   for _, st in ipairs(S) do
     local r = rnd(seed, st.id, 61)
     local cat = (r < 0.38) and 1 or ((r < 0.68) and 2 or ((r < 0.87) and 3 or ((r < 0.97) and 4 or 5)))
@@ -497,15 +512,15 @@ function M.new(seed)
     st.mil = min(st.slots - st.civ, floor(st.slots * (0.16 + rnd(seed, st.id, 67) * 0.14) + 0.5))
     st.infra = min(5, 1 + floor(rnd(seed, st.id, 69) * 2.2) + ((cat >= 4) and 1 or 0) + (isCap and 1 or 0))
     st.aa = isCap and 2 or 0
-    st.name = makeName(st.id, 91) .. SUF[floor(rnd(seed, st.id, 93) * #SUF) + 1]
     st.isCap = isCap
-    -- 首府、胜利点
+    -- 首府、胜利点；名字（首府城市、地区）
     local cp = P[st.capProv]
+    cp.cityName = namer.city(NS[st.nation].culture, st.id)
+    st.name = stateName(NS[st.nation], st, cp.cityName)
     cp.city = cat >= 3
     cp.vp = ({ 1, 3, 5, 8, 12 })[cat]
     if isCap then cp.vp = 20 cp.capital = true end
     if cat >= 4 or isCap then cp.terrain = "urban" end
-    cp.cityName = st.name:gsub("州$", ""):gsub("郡$", ""):gsub("省$", ""):gsub("地区$", ""):gsub("道$", "") .. "城"
     for _, p in ipairs(st.provs) do
       if p ~= st.capProv then P[p].vp = (rnd(seed, p, 95) < 0.25) and 1 or 0 end
     end
@@ -513,6 +528,22 @@ function M.new(seed)
   for _, ns in ipairs(NS) do
     ns.capState = ns.seed
     ns.capProv = S[ns.seed].capProv
+  end
+  -- 换一个国家的语言（玩家自己的国家用东方式）：国名、它开局的地区名、城市名重取。
+  --   服务器、客户端要按同样的先后调（取名器记着用过的名字）：服务器开局时调，客户端收到 init 按国号从小到大对一遍
+  function m.setCulture(nid, cul)
+    local ns = NS[nid]
+    if not ns or ns.culture == cul or not Names.C[cul] then return false end
+    ns.culture = cul
+    ns.name, ns.root = namer.nation(cul, nid + 100)
+    ns.adm = namer.adm(nid + 100)
+    for _, sid in ipairs(ns.states) do
+      local st = S[sid]
+      local cp = P[st.capProv]
+      cp.cityName = namer.city(cul, st.id + 1000)
+      st.name = stateName(ns, st, cp.cityName)
+    end
+    return true
   end
   m.provOfCell = function(i, j)
     if i < 0 or j < 0 or i >= W or j >= H then return nil end

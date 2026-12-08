@@ -1566,6 +1566,28 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十包（12-08）**：用户「ai感太强」（第六十九包之后）。我的判断：地图像程序生成（一国一块纯色、后几国是混凝土 / 柏油 / 铺路砖材质、
+  泰森多边形似的直线省界、水渠似的直角河、网络图似的直线铁路、预览里海面像云）、名字像拼出来的（「××城」「××王国」）、界面像模板（平涂深灰块 + 灰线条图标）
+  - **新 `GsNames`**：八种语言（ger sla rom nor ang stp hel east）的音节表；`Names.new(seed, hash)` → `city / region / nation / adm / take`，
+    全图不重名、东方式跳过现实里的大城市名；`Names.RING` 是环形的先后
+  - **`GsMap`**：国家按首都绕大陆中心的方位角排一圈分语言（`ns.culture / name / root / adm`），地区名、首府城市名按国家的语言取；
+    `m.setCulture(nid, cul)`（服务器开局给玩家国调一次 "east"；客户端收 init 按国号从小到大对 `n.culture` 调——取名器的状态两边一样，名字才一样）；
+    `M.warp(x, z)`：边界的弯（两层 fbm、波长 42 格、最多 ±3.5 格）
+  - **服务器 `Gs.lua`**：国名用 `ns.name`（玩家国照旧用首都的名字），`n.culture` 进 nationPub
+  - **客户端 `Gs.lua`**：`C.gsProvAt` 按 `GM.warp` 反着挪（画的线在哪、点哪边就是哪边）；`C.gsFlag(nid)`（按语言挑图案，主色是国色调浓、另一两种从常见旗色里挑）；收 init 后 `setCulture`
+  - **`GsWorld`**：
+    · 材质：十二种天然的（LeafyGrass Mud Ground Sandstone Salt Limestone Rock Slate Basalt Asphalt CrackedLava Glacier），`assignMats` 按各国地形占比分（green / arid / rock 三类、特点最突出的国家先挑）；
+      `natNatural`（各地形的颜色按占比混）、`natPolitical`（国色混三成自然色）；`setColors(t)`，`tintOf(camDist)` 450～1500 平滑过渡，每帧变 > 0.008 才重设；`C.gsNatTerrainColor`、`C.gsTint`
+    · 地面归属 `ownerAt`：`GM.warp` 反挪 + 周围四格加权（颜色的分界跟着弯过的国界线走，不是 8 格的台阶）；`rewriteProv` 往外多写两格
+    · 线：`wig(pts, seg)`（加密 + `GM.warp`）用在省界（地区内的 `emitDashed` 虚线，透明 0.68）、地区界、国界、描边、河（dp 6 + chaikin 2）、铁路（chaikin 1）；
+      国界色带 ±1.5、宽 1.9、透明 0.3；雪线两层噪声；城市街道短、淡
+  - **`GsIcons`**：`I.flag(parent, spec, w, h, pos)`（tri_h tri_v bi_h cross canton chevron disc disc_hoist tri_h_emblem，布面明暗 + 细边；三角用竖条拼，不靠旋转裁剪）
+  - **`GsUI`**：`shade(o, bottom)`（UIGradient 上亮下暗，乘在底色上，底色变了照样有）用在按钮、卡片、面板、顶栏、提示、结算；面板标题栏 + 铜色细线（`ACCENT`，装饰不表意思）+ 黑外圈 / 亮内圈；
+    顶栏国旗 + 彩色图标块（`CHIP`），位置重排（1280 宽放得下）；国策圆徽章（`BRANCH` 四色，金圈 / 琥珀圈 / 褪色）；外交、省面板、事件卡片（`"flag:<国号>"`）用国旗；选中的师符号填国色
+  - **`GsUnits`**：符号框填国色（压暗 22%）、白符号；外圈按关系（透明 0.3）
+  - **测试**：`gs_map` 加名字（不重名、≥ 6 种语言、城市不一律「城」、换语言两边一样）；`gs_client` 加材质（天然、不重复）、远近国色；
+    `scene_render.py` 海面按视线和海面求交（地形网格外面不再露出天空的渐变）、浅水色只在贴岸一窄条、LeafyGrass 纹理减半
+  - 零件约 12,500（测试上限 14,000）
 - **B 第六十九包（12-08）**：用户「画面细节不够好看 ai感重」（第六十八包的大战略）。设计见 `docs/gs_design.md`「地图」「客户端」
   - **`GsMap`**：河（山、四分之一的丘陵发源，最陡下降带噪声；最多 16 条、源头彼此隔 9 格、至少 9 格长；`m.river[k]` = 下游累计流量，
     `m.riverNext`、`m.rivers = { cells, join, mouth }`）；`m.riverCross[p][q]`（两省中心连线上 9 个采样点碰到河）；铁路（相邻地区之间、

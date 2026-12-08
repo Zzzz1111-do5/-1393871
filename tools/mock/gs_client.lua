@@ -84,9 +84,26 @@ check(nProv > 200 and nNat > 50 and nBld > 40, "省界、国界、城市都有")
 check(nAll < 14000, "零件不太多（" .. nAll .. "）")
 local mats = R.voxelMats or {}
 check((mats.Water or 0) > 0 and (mats.Mud or 0) > 0 and (mats.Ground or 0) > 0 and not mats.Grass, "地形：海水、各国的材质（没有会长草叶的 Grass）")
+-- 第七十包：一国一种天然材质（没有混凝土、铺路砖、砖墙、木板、卵石）；地形颜色 = 自然色和国色按镜头远近插
+local seenMat, badMat = {}, 0
+local FAKE = { Concrete = true, Pavement = true, Brick = true, WoodPlanks = true, Cobblestone = true, Grass = true }
+for nid in pairs(GS.nats) do
+  local mt = C.gsNatMat(nid).Name
+  if seenMat[mt] or FAKE[mt] then badMat = badMat + 1 end
+  seenMat[mt] = true
+end
+check(badMat == 0, "十二国各一种天然的地形材质（不对的 " .. badMat .. "）")
+local function cdist(a, b) return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) end
 local col1 = R.workspace.Terrain:GetMaterialColor(C.gsNatMat(1))
+check(cdist(col1, C.gsNatTerrainColor(1, C.gsTint)) < 0.02, string.format("1 号国的地形颜色按镜头远近（国色浓淡 %.2f）", C.gsTint or -1))
+asClient(function() C.cam.dist, C.cam.tdist = 250, 250 end)
+R.run(0.4)
+local tNear, cNear = C.gsTint, R.workspace.Terrain:GetMaterialColor(C.gsNatMat(1))
+asClient(function() C.cam.dist, C.cam.tdist = 1900, 1900 end)
+R.run(0.4)
+local tFar, cFar = C.gsTint, R.workspace.Terrain:GetMaterialColor(C.gsNatMat(1))
 local nc = C.gsColor(1)
-check(math.abs(col1.R - nc.R) < 0.35 and math.abs(col1.G - nc.G) < 0.35, "1 号国的材质颜色跟着国色")
+check(tNear < 0.05 and tFar > 0.95 and cdist(cFar, nc) < cdist(cNear, nc), string.format("拉近是自然色、拉远是国色（%.2f → %.2f）", tNear or -1, tFar or -1))
 local labels = wf and wf:FindFirstChild("Labels")
 check(labels and #labels:GetChildren() >= 10, "城市名牌（" .. (labels and #labels:GetChildren() or 0) .. "）")
 

@@ -48,6 +48,64 @@ function Gs.init(C)
     if type(c) == "table" then return RGB(c[1], c[2], c[3]) end
     return RGB(150, 150, 150)
   end
+  -- 国旗（第七十包）：按国家的语言挑图案（北欧十字、拉丁竖三色、德 / 斯拉夫横三色、英式条纹带角块、中亚旗杆竖条带圆、东方圆 / 三角……），
+  --   主色是国色调浓（旗子的颜色比地图上的浓），另外一两种从常见的旗色里挑（白、红、深蓝、绿、黄、黑、酒红、橙）；按种子和国号定，一局里不变
+  local FLAG_PAL = { RGB(238, 236, 228), RGB(238, 236, 228), RGB(176, 34, 40), RGB(26, 60, 124), RGB(28, 104, 62), RGB(230, 180, 40), RGB(24, 24, 24),
+    RGB(118, 28, 40), RGB(214, 108, 36) }
+  local FLAG_KIND = {
+    ger = { "tri_h", "tri_h", "tri_h_emblem" }, sla = { "tri_h", "tri_h_emblem", "bi_h" }, rom = { "tri_v", "tri_v", "disc" },
+    nor = { "cross", "cross" }, ang = { "canton", "cross" }, stp = { "disc_hoist", "disc", "bi_h" }, hel = { "canton", "tri_h" },
+    east = { "disc", "chevron", "canton", "tri_v" },
+  }
+  local function cdist(a, b) return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) end
+  local function flagColor(c)
+    local r, g, b = c.R, c.G, c.B
+    local mean = (r + g + b) / 3
+    local k = (math.max(r, g, b) - math.min(r, g, b) < 0.06) and 1 or 1.7
+    local function f(x) return math.clamp((mean + (x - mean) * k) * 0.88, 0.03, 0.95) end
+    return Color3.new(f(r), f(g), f(b))
+  end
+  local flagCache = {}
+  function C.gsFlag(nid)
+    local n = S.nats[nid]
+    if not n then return { kind = "bi_h", c = { RGB(120, 120, 120), RGB(80, 80, 80) } } end
+    local key = tostring(S.seed) .. ":" .. nid .. ":" .. tostring(n.culture) .. ":" .. tostring(n.color and n.color[1])
+    if flagCache[key] then return flagCache[key] end
+    local function h(a) return C.RM.hash2(nid, a, (S.seed or 1) % 9973 + 17) end
+    local kinds = FLAG_KIND[n.culture or ""] or { "tri_h", "tri_v", "bi_h", "disc" }
+    local kind = kinds[floor(h(1) * #kinds) + 1]
+    local main = flagColor(C.gsColor(nid))
+    local pool = {}
+    for _, c in ipairs(FLAG_PAL) do if cdist(c, main) > 0.45 then pool[#pool + 1] = c end end
+    local function take(a)
+      if #pool == 0 then return RGB(238, 236, 228) end
+      local i = floor(h(a) * #pool) + 1
+      local c = pool[i]
+      for j = #pool, 1, -1 do if cdist(pool[j], c) < 0.01 then table.remove(pool, j) end end
+      return c
+    end
+    local a2, a3 = take(2), take(3)
+    local spec
+    if kind == "tri_h" or kind == "tri_v" or kind == "tri_h_emblem" then
+      local v = floor(h(4) * 3)
+      local c = (v == 0) and { main, a2, a3 } or ((v == 1) and { a2, main, a3 } or { a3, a2, main })
+      spec = { kind = kind, c = c, e = (c[2] == main) and a2 or main }
+    elseif kind == "bi_h" then
+      spec = { kind = kind, c = (h(4) < 0.5) and { main, a2 } or { a2, main } }
+    elseif kind == "cross" then
+      spec = { kind = kind, c = { main, a2, (h(5) < 0.5) and a3 or nil } }
+    elseif kind == "canton" then
+      spec = { kind = kind, c = { main, a2, a3 }, e = a2 }
+    elseif kind == "chevron" then
+      spec = { kind = kind, c = { main, a2, a3 } }
+    elseif kind == "disc" then
+      spec = { kind = kind, c = (h(4) < 0.6) and { a2, main } or { main, a2 } }
+    else
+      spec = { kind = kind, c = { main, a2 }, e = a3 }
+    end
+    flagCache[key] = spec
+    return spec
+  end
   function C.gsName(nid)
     local n = S.nats[nid]
     return n and n.name or "?"
@@ -89,6 +147,16 @@ function Gs.init(C)
     S.tension = m.tension or 0
     S.nats = {}
     for nid, n in pairs(m.nats or {}) do S.nats[tonumber(nid) or n.id] = n end
+    -- 国家的语言跟地图默认的不一样（玩家自己的国家用东方式）：按国号从小到大换一遍地名（同服务器开局时的先后，取名器的结果才一样）
+    if S.map and S.map.setCulture then
+      local ids = {}
+      for nid in pairs(S.nats) do ids[#ids + 1] = nid end
+      table.sort(ids)
+      for _, nid in ipairs(ids) do
+        local cul = S.nats[nid].culture
+        if cul and S.map.NS[nid] and S.map.NS[nid].culture ~= cul then S.map.setCulture(nid, cul) end
+      end
+    end
     S.ctrl, S.owner = m.ctrl or {}, m.owner or {}
     S.stl = {}
     for sid, d in pairs(m.stl or {}) do S.stl[tonumber(sid) or sid] = { civ = d[1], mil = d[2], infra = d[3], aa = d[4], owner = d[5] } end
@@ -195,11 +263,13 @@ function Gs.init(C)
     return Vector3.new(pr.x, y, pr.z)
   end
   -- 世界坐标 → 省（海上返回 nil）
+  -- 一点在哪个省：按国界线的弯反着挪回去再查格子（画出来的线在哪、点哪边就是哪边）
   function C.gsProvAt(x, z)
     local m = S.map
     if not m then return nil end
-    local i, j = m.toCell(x, z)
-    return m.provOfCell(i, j)
+    local dx, dz = GM.warp(x, z)
+    local i, j = m.toCell(x - dx, z - dz)
+    return m.provOfCell(i, j) or m.provOfCell(m.toCell(x, z))
   end
 end
 

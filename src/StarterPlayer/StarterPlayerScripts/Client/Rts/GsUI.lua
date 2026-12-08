@@ -33,6 +33,7 @@ function GsUI.init(C)
   C.gsGui = gui
 
   local ACC = T.WARN               -- 进行中（琥珀）
+  local ACCENT = RGB(176, 150, 98) -- 标题栏下的铜色细线、做完的国策的圈（装饰，不表意思）
   local BG = RGB(22, 24, 27)       -- 面板底
   local DIM = RGB(36, 39, 42)      -- 不能点的卡片底
   local DONE = RGB(46, 60, 44)     -- 做完的卡片底
@@ -55,9 +56,19 @@ function GsUI.init(C)
   local ROMAN = { "I", "II", "III", "IV" }
   local function txt(parent, s, size, font, col, xa, pos, sz) return K.text(parent, s, size, font, col, xa, pos, sz) end
   local function frame(parent, size, pos, col, tr) return K.frame(parent, size, pos, col, tr) end
+  -- 上亮下暗（第七十包：原来全是平涂的块，像模板）：渐变的颜色乘在底色上，底色换了也照样有
+  local function shade(o, bottom)
+    local g = Instance.new("UIGradient")
+    g.Rotation = 90
+    g.Color = ColorSequence.new(RGB(255, 255, 255), bottom or RGB(196, 196, 196))
+    g.Parent = o
+    return g
+  end
   local function button(parent, s, size, pos, primary)
     local b = K.button(parent, s, size, pos, primary)
     b.TextSize = SZ.small
+    shade(b, RGB(178, 178, 178))
+    K.stroke(b, 0.55, RGB(0, 0, 0))
     return b
   end
   -- 图标：GsIcons 的画法键；"unit:兵种" = 北约兵种符号
@@ -128,7 +139,13 @@ function GsUI.init(C)
     b.BackgroundTransparency = 0.3
     b.BorderSizePixel = 0
     b.Parent = parent
+    shade(b, RGB(186, 186, 186))
     return b, K.stroke(b, 0.8)
+  end
+  -- 国旗（GsIcons 画的；key = 国号）
+  local function flagOf(parent, nid, w, h, pos)
+    if not IC or not IC.flag or not nid or nid == 0 then return frame(parent, U2(0, w, 0, h), pos, C.gsColor(nid), 0) end
+    return IC.flag(parent, C.gsFlag(nid), w, h, pos)
   end
   -- 关掉 / 删掉：画的 ×
   local function closeBtn(parent, pos, onClick)
@@ -215,52 +232,64 @@ function GsUI.init(C)
 
   ---------------------------------------------------------------- 顶栏
 
-  local top = frame(gui, U2(1, 0, 0, 44), U2(), RGB(20, 22, 24), 0.04)
+  local top = frame(gui, U2(1, 0, 0, 44), U2(), RGB(36, 39, 42), 0.04)
   top.Active = true
-  K.line(top, U2(1, 0, 0, 1), U2(0, 0, 1, -1), 0.8)
-  local flag = frame(top, U2(0, 4, 0, 28), U2(0, 10, 0, 8), T.GOOD, 0)
-  local natName = txt(top, "", SZ.body, F.body, T.TEXT, nil, U2(0, 22, 0, 6), U2(0, 146, 0, 18))
-  local natCamp = txt(top, "", SZ.tiny, F.cond, T.MUTE, nil, U2(0, 22, 0, 24), U2(0, 146, 0, 14))
-  local function sep(x) K.line(top, U2(0, 1, 0, 22), U2(0, x, 0, 11), 0.84) end
-  -- 一个读数：图标 + 数（名字、说明在提示里）
+  shade(top, RGB(150, 150, 150))
+  K.line(top, U2(1, 0, 0, 1), U2(0, 0, 1, -1), 0.55, RGB(0, 0, 0))
+  K.line(top, U2(1, 0, 0, 1), U2(0, 0, 1, -2), 0.9)
+  -- 国旗 + 国名
+  local flagBox = frame(top, U2(0, 36, 0, 24), U2(0, 10, 0, 10), T.PANEL, 1)
+  local flagKey = nil
+  local natName = txt(top, "", SZ.body, F.body, T.TEXT, nil, U2(0, 54, 0, 5), U2(0, 142, 0, 18))
+  local natCamp = txt(top, "", SZ.tiny, F.cond, T.MUTE, nil, U2(0, 54, 0, 24), U2(0, 142, 0, 14))
+  local function sep(x) K.line(top, U2(0, 1, 0, 24), U2(0, x, 0, 10), 0.8) end
+  -- 一个读数：带颜色的小图标块 + 数（名字、说明在提示里；第七十包：原来是灰的线条图标）
+  local CHIP = { pp = RGB(128, 104, 56), stab = RGB(70, 98, 72), ws = RGB(124, 64, 50), man = RGB(84, 90, 96), civ = RGB(96, 92, 80),
+    mil = RGB(112, 88, 64), oil = RGB(52, 44, 30), steel = RGB(78, 86, 94), alu = RGB(124, 128, 130), rare = RGB(94, 76, 108), tension = RGB(124, 80, 44) }
   local function readout(x, w, key, tip)
     local f = frame(top, U2(0, w, 1, -1), U2(0, x, 0, 0), T.PANEL, 1)
     f.Active = true
-    icon(f, key, 16, U2(0, 0, 0, 14), T.MUTE)
-    local v = txt(f, "", SZ.small, F.mono, T.TEXT, nil, U2(0, 21, 0, 13), U2(1, -21, 0, 18))
+    local chip = frame(f, U2(0, 22, 0, 22), U2(0, 0, 0, 11), CHIP[key] or RGB(70, 74, 78), 0)
+    local cc = Instance.new("UICorner")
+    cc.CornerRadius = UDim.new(0, 4)
+    cc.Parent = chip
+    shade(chip, RGB(170, 170, 170))
+    K.stroke(chip, 0.5, RGB(0, 0, 0))
+    icon(chip, key, 16, U2(0, 3, 0, 3), RGB(240, 236, 224))
+    local v = txt(f, "", SZ.small, F.mono, T.TEXT, nil, U2(0, 27, 0, 13), U2(1, -27, 0, 18))
     if tip then hoverTip(f, tip) end
     return v
   end
-  local ppT = readout(176, 50, "pp", function()
+  local ppT = readout(200, 56, "pp", function()
     local m = me()
     return m and string.format("政治点数 %d\n每天 +%.1f\n改法令 %d · 战争理由 %d", m.pp, G.PP_DAY + (m.ppDay or 0), G.LAW_COST, G.JUSTIFY_COST) or ""
   end)
-  local stabT = readout(228, 50, "stab", function() return "稳定度\n低了工厂产出跟着降" end)
-  local wsT = readout(280, 50, "ws", function() return "战争支持度\n决定能用哪些法令；打仗会慢慢涨" end)
-  local manT = readout(332, 68, "man", function()
+  local stabT = readout(258, 58, "stab", function() return "稳定度\n低了工厂产出跟着降" end)
+  local wsT = readout(318, 58, "ws", function() return "战争支持度\n决定能用哪些法令；打仗会慢慢涨" end)
+  local manT = readout(378, 74, "man", function()
     local m = me()
     return m and string.format("人力 %s / 上限 %s\n训练新师、补员都从这里扣", fmt(m.man), fmt(m.manCap)) or ""
   end)
-  sep(406)
-  local civT = readout(412, 48, "civ", function()
+  sep(456)
+  local civT = readout(462, 54, "civ", function()
     local m = me()
     return m and string.format("民用工厂 %d\n%d 座能用来建设", m.civ, m.civFree or 0) or ""
   end)
-  local milT = readout(462, 48, "mil", function()
+  local milT = readout(518, 54, "mil", function()
     local m = me()
     return m and string.format("军用工厂 %d\n%d 座在生产线上", m.mil, m.milUsed or 0) or ""
   end)
-  sep(516)
+  sep(576)
   local resT = {}
   for i, r in ipairs(G.RES) do
-    resT[r] = readout(522 + (i - 1) * 54, 52, r, function()
+    resT[r] = readout(582 + (i - 1) * 56, 54, r, function()
       local m = me()
       if not m then return "" end
       return string.format("%s\n每天产 %.1f · 生产线要 %.1f", G.RES_NAME[r], (m.res or {})[r] or 0, (m.resNeed or {})[r] or 0)
     end)
   end
-  sep(742)
-  local tenT = readout(748, 50, "tension", function() return "世界紧张度\n越高，大国越容易开战" end)
+  sep(808)
+  local tenT = readout(814, 56, "tension", function() return "世界紧张度\n越高，大国越容易开战" end)
   -- 右边：日期、暂停、速度五格、回首都
   local dateT = txt(top, "", SZ.body, F.mono, T.TEXT, XA.Right, U2(1, -404, 0, 13), U2(0, 150, 0, 18))
   local pauseB = Instance.new("TextButton")
@@ -273,6 +302,8 @@ function GsUI.init(C)
   pauseB.BackgroundTransparency = 0.3
   pauseB.BorderSizePixel = 0
   pauseB.Parent = top
+  shade(pauseB, RGB(178, 178, 178))
+  K.stroke(pauseB, 0.55, RGB(0, 0, 0))
   local pauseBars = { frame(pauseB, U2(0, 3, 0, 12), U2(0, 9, 0, 7), T.TEXT, 0), frame(pauseB, U2(0, 3, 0, 12), U2(0, 16, 0, 7), T.TEXT, 0) }
   pauseB.MouseButton1Click:Connect(function() C.gsCmd("pause") end)
   hoverTip(pauseB, function() return "暂停 / 继续（空格）" end)
@@ -302,8 +333,10 @@ function GsUI.init(C)
     { id = "army", name = "军队", key = "T", icon = "unit:inf" }, { id = "dip", name = "外交", key = "G", icon = "dip" },
     { id = "law", name = "法令", key = "L", icon = "pp" },
   }
-  local menu = frame(gui, U2(0, 54, 0, #PANELS * 52 + 6), U2(0, 0, 0, 50), RGB(20, 22, 24), 0.05)
+  local menu = frame(gui, U2(0, 54, 0, #PANELS * 52 + 6), U2(0, 0, 0, 50), RGB(30, 33, 36), 0.05)
   menu.Active = true
+  shade(menu, RGB(170, 170, 170))
+  K.stroke(menu, 0.6, RGB(0, 0, 0))
   local menuBtns = {}
   local open = nil
   local panels = {}
@@ -346,11 +379,18 @@ function GsUI.init(C)
     end
     root.Active = true
     root.Visible = false
-    K.stroke(root, 0.82)
+    -- 第七十包：面板有上下明暗、一条标题栏（稍亮）+ 下面一道铜色细线、外圈一道黑边 + 里面一道亮边（原来是一块平的深灰加一圈细线）
+    root.BackgroundColor3 = RGB(34, 37, 40)
+    shade(root, RGB(160, 160, 160))
+    K.stroke(root, 0.35, RGB(0, 0, 0))
+    local inner = frame(root, U2(1, -2, 1, -2), U2(0, 1, 0, 1), T.PANEL, 1)
+    K.stroke(inner, 0.9)
+    local bar = frame(root, U2(1, 0, 0, 40), U2(), RGB(52, 56, 60), 0.1)
+    shade(bar, RGB(170, 170, 170))
+    frame(root, U2(1, 0, 0, 1), U2(0, 0, 0, 40), ACCENT, 0.35)
     icon(root, iconKey, 18, U2(0, 14, 0, 11), T.MUTE)
     txt(root, title, SZ.sub, F.body, T.TEXT, nil, U2(0, 40, 0, 9), U2(1, -90, 0, 22))
     closeBtn(root, U2(1, -34, 0, 9), function() openPanel(nil) end)
-    K.line(root, U2(1, -24, 0, 1), U2(0, 12, 0, 40), 0.85)
     local body = frame(root, U2(1, -24, 1, -52), U2(0, 12, 0, 46), T.PANEL, 1)
     local p = { root = root, body = body }
     panels[id] = p
@@ -383,7 +423,10 @@ function GsUI.init(C)
     local sc = scroll(p.body, U2(0, 0, 0, 38), U2(1, 0, 1, -38))
     sc.ScrollingDirection = Enum.ScrollingDirection.XY
     sc.AutomaticCanvasSize = Enum.AutomaticSize.XY
-    local CW, CH, GX, GY = 98, 56, 103, 78
+    -- 第七十包：每一项是一枚圆徽章（四支各一种底色、白的徽记）+ 下面一块名牌；做完的金圈、正在做的琥珀圈（原来是一排排灰卡片）
+    local CW, CH, GX, GY = 98, 74, 103, 86
+    local BRANCH = { eco = RGB(138, 112, 58), mil2 = RGB(124, 62, 48), sci = RGB(48, 104, 90), dip = RGB(92, 74, 108) }
+    local GOLD = RGB(214, 180, 98)
     local nodes = {}
     -- 连线（前置 → 这一项）：竖、横、竖
     local function link(a, b)
@@ -404,10 +447,26 @@ function GsUI.init(C)
     for _, key in ipairs(G.FOCUS_LIST) do
       local f = G.FOCUS[key]
       local b, st = card(sc, U2(0, CW, 0, CH), U2(0, (f.x - 1) * GX, 0, (f.y - 1) * GY))
-      local ic = icon(b, focusCat(f), 16, U2(0.5, -8, 0, 5), T.MUTE)
-      local nm = txt(b, f.name, SZ.tiny, F.body, T.TEXT, XA.Center, U2(0, 2, 0, 23), U2(1, -4, 0, 15))
-      local dd = txt(b, f.days .. "天", 10, F.mono, T.MUTE, XA.Center, U2(0, 2, 0, 38), U2(1, -4, 0, 12))
-      local set = pbar(b, U2(0, 0, 1, -3), U2(1, 0, 0, 3), ACC)
+      b.BackgroundTransparency = 1
+      st.Transparency = 1
+      local cat = focusCat(f)
+      local badge = frame(b, U2(0, 40, 0, 40), U2(0.5, -20, 0, 0), BRANCH[cat], 0)
+      badge.Name = "Badge"
+      local bc = Instance.new("UICorner")
+      bc.CornerRadius = UDim.new(1, 0)
+      bc.Parent = badge
+      shade(badge, RGB(120, 120, 120))
+      local ring = Instance.new("UIStroke")
+      ring.Thickness = 2
+      ring.Color = RGB(200, 198, 188)
+      ring.Parent = badge
+      local ic = icon(badge, cat, 20, U2(0, 10, 0, 10), RGB(242, 238, 226))
+      local plate = frame(b, U2(1, 0, 0, 30), U2(0, 0, 0, 43), RGB(30, 32, 35), 0.08)
+      K.stroke(plate, 0.55, RGB(0, 0, 0))
+      shade(plate, RGB(190, 190, 190))
+      local nm = txt(b, f.name, SZ.tiny, F.body, T.TEXT, XA.Center, U2(0, 2, 0, 44), U2(1, -4, 0, 15))
+      local dd = txt(b, f.days .. "天", 10, F.mono, T.MUTE, XA.Center, U2(0, 2, 0, 59), U2(1, -4, 0, 12))
+      local set = pbar(b, U2(0, 3, 1, -3), U2(1, -6, 0, 2), ACC)
       b.MouseButton1Click:Connect(function() C.gsCmd("focus", key) end)
       hoverTip(b, function()
         local s = f.name .. " · " .. f.days .. " 天\n" .. focusEff(f)
@@ -418,7 +477,7 @@ function GsUI.init(C)
         end
         return s
       end)
-      nodes[key] = { b = b, st = st, nm = nm, dd = dd, set = set, ic = ic, state = nil }
+      nodes[key] = { b = b, st = st, nm = nm, dd = dd, set = set, ic = ic, badge = badge, ring = ring, plate = plate, cat = cat, state = nil }
     end
     frame(sc, U2(0, 10, 0, 10), U2(0, 10 * GX, 0, 5 * GY), T.PANEL, 1)
     p.refresh = function()
@@ -462,22 +521,24 @@ function GsUI.init(C)
         local state = isDone(key) and "done" or ((key == fk) and "cur" or (ok and "open" or "shut"))
         if state ~= n.state then
           n.state = state
-          local col, bg, stT, txc, stC = T.FAINT, DIM, 0.9, T.FAINT, T.LINE
+          -- 徽章：能做的是本色、做完的金圈、正在做的琥珀圈、还做不了的褪色
+          local base = BRANCH[n.cat]
+          local badgeC, ringC, ringT, icC, txc, plateC = base:Lerp(RGB(60, 62, 64), 0.6), RGB(96, 98, 100), 0.3, RGB(150, 150, 146), T.FAINT, RGB(28, 30, 32)
           if state == "done" then
-            col, bg, stT, txc = T.GOOD, DONE, 0.78, T.TEXT
+            badgeC, ringC, ringT, icC, txc, plateC = base, GOLD, 0, RGB(250, 244, 226), T.TEXT, RGB(40, 46, 36)
           elseif state == "cur" then
-            col, bg, stT, txc, stC = ACC, CUR, 0.1, T.TEXT, ACC
+            badgeC, ringC, ringT, icC, txc, plateC = base:Lerp(RGB(255, 255, 255), 0.08), ACC, 0, RGB(255, 250, 236), T.TEXT, RGB(58, 50, 34)
           elseif state == "open" then
-            col, bg, stT, txc = T.TEXT, T.RAISE, 0.5, T.TEXT
+            badgeC, ringC, ringT, icC, txc, plateC = base, RGB(220, 218, 208), 0.15, RGB(242, 238, 226), T.TEXT, RGB(36, 38, 41)
           end
-          n.b.BackgroundColor3 = bg
-          n.b.BackgroundTransparency = (state == "shut") and 0.15 or 0.3
-          n.st.Transparency = stT
-          n.st.Color = stC
+          n.badge.BackgroundColor3 = badgeC
+          n.ring.Color = ringC
+          n.ring.Transparency = ringT
+          n.plate.BackgroundColor3 = plateC
           n.nm.TextColor3 = txc
           n.dd.TextColor3 = (state == "shut") and T.FAINT or T.MUTE
-          tint(n.ic, col)
-          n.set(state == "done" and 1 or 0, state == "done" and T.GOOD or ACC)
+          tint(n.ic, icC)
+          n.set(state == "done" and 1 or 0, state == "done" and GOLD or ACC)
         end
         if state == "cur" then n.set(m.focus[2] / f.days, ACC) end
       end
@@ -998,7 +1059,8 @@ function GsUI.init(C)
 
   -- 编制编辑窗：五列战斗营（每列五格）+ 五个支援连；左边挑营（兵种符号），右边实时算数值
   do
-    local root = frame(gui, U2(0, 860, 0, 520), U2(0.5, 26, 0.5, 14), BG, 0.03)
+    local root = frame(gui, U2(0, 860, 0, 520), U2(0.5, 26, 0.5, 14), RGB(34, 37, 40), 0.03)
+    shade(root, RGB(160, 160, 160))
     root.AnchorPoint = V2(0.5, 0.5)
     root.Active = true
     root.Visible = false
@@ -1199,12 +1261,8 @@ function GsUI.init(C)
           if not n.dead then
             local r = frame(list, U2(1, -6, 0, 44), U2(0, 0, 0, y), T.RAISE, 0.62)
             y += 48
-            -- 国旗：国色 + 阵营的一道（北约白、华约红、中立没有）
-            local fl = frame(r, U2(0, 26, 0, 18), U2(0, 9, 0, 13), C.gsColor(nid), 0)
-            K.stroke(fl, 0.55, RGB(0, 0, 0))
-            if n.camp == "west" or n.camp == "east" then
-              frame(fl, U2(1, 0, 0, 4), U2(), (n.camp == "west") and RGB(232, 228, 216) or RGB(176, 42, 38), 0)
-            end
+            -- 国旗
+            flagOf(r, nid, 28, 19, U2(0, 8, 0, 12))
             local rel = C.gsRel(nid)
             txt(r, n.name, SZ.small, F.body, T.TEXT, nil, U2(0, 44, 0, 5), U2(0, 150, 0, 17))
             txt(r, (G.CAMPS[n.camp] and G.CAMPS[n.camp].name) or "", 10, F.body, T.MUTE, nil, U2(0, 44, 0, 25), U2(0, 50, 0, 13))
@@ -1313,11 +1371,12 @@ function GsUI.init(C)
 
   ---------------------------------------------------------------- 右下：选中的师
 
-  local selP = frame(gui, U2(0, 360, 0, 230), U2(1, -12, 1, -12), BG, 0.06)
+  local selP = frame(gui, U2(0, 360, 0, 230), U2(1, -12, 1, -12), RGB(34, 37, 40), 0.06)
   selP.AnchorPoint = V2(1, 1)
   selP.Active = true
   selP.Visible = false
-  K.stroke(selP, 0.82)
+  shade(selP, RGB(160, 160, 160))
+  K.stroke(selP, 0.35, RGB(0, 0, 0))
   icon(selP, "unit:inf", 18, U2(0, 12, 0, 9), T.GOOD)
   local selHead = txt(selP, "", SZ.body, F.mono, T.TEXT, nil, U2(0, 38, 0, 9), U2(0, 100, 0, 18))
   local stopB = button(selP, "停下", U2(0, 52, 0, 22), U2(1, -122, 0, 7), false)
@@ -1391,7 +1450,7 @@ function GsUI.init(C)
         local d = S.divs[id]
         local r = frame(selList, U2(1, -6, 0, 32), U2(0, 0, 0, (i - 1) * 35), T.RAISE, 0.62)
         r.Name = "Div" .. id
-        if IC then IC.unit(r, G.LINE_ORDER[d and d.kind or 1] or "inf", 24, 15, U2(0, 7, 0, 9), T.GOOD, { fill = SYM }) end
+        if IC then IC.unit(r, G.LINE_ORDER[d and d.kind or 1] or "inf", 24, 15, U2(0, 7, 0, 9), RGB(240, 238, 230), { fill = C.gsColor(S.you):Lerp(RGB(0, 0, 0), 0.22) }) end
         local own = S.me and S.me.own and S.me.own[tostring(id)]
         txt(r, own and own[1] or ("师 " .. id), SZ.small, F.body, T.TEXT, nil, U2(0, 40, 0, 2), U2(0, 170, 0, 16)).Name = "Name"
         local where = txt(r, "", 10, F.body, T.MUTE, nil, U2(0, 40, 0, 18), U2(0, 170, 0, 12))
@@ -1420,14 +1479,15 @@ function GsUI.init(C)
 
   ---------------------------------------------------------------- 左下：点的省 / 地区
 
-  local provP = frame(gui, U2(0, 330, 0, 206), U2(0, 60, 1, -12), BG, 0.06)
+  local provP = frame(gui, U2(0, 330, 0, 206), U2(0, 60, 1, -12), RGB(34, 37, 40), 0.06)
   provP.AnchorPoint = V2(0, 1)
   provP.Active = true
   provP.Visible = false
-  K.stroke(provP, 0.82)
-  local provFlag = frame(provP, U2(0, 4, 0, 28), U2(0, 10, 0, 8), T.GOOD, 0)
-  local provHead = txt(provP, "", SZ.body, F.body, T.TEXT, nil, U2(0, 22, 0, 5), U2(1, -60, 0, 18))
-  local provSub = txt(provP, "", 10, F.body, T.MUTE, nil, U2(0, 22, 0, 24), U2(1, -60, 0, 13))
+  shade(provP, RGB(160, 160, 160))
+  K.stroke(provP, 0.35, RGB(0, 0, 0))
+  local provFlag = frame(provP, U2(0, 30, 0, 20), U2(0, 10, 0, 10), T.PANEL, 1)
+  local provHead = txt(provP, "", SZ.body, F.body, T.TEXT, nil, U2(0, 48, 0, 5), U2(1, -86, 0, 18))
+  local provSub = txt(provP, "", 10, F.body, T.MUTE, nil, U2(0, 48, 0, 24), U2(1, -86, 0, 13))
   closeBtn(provP, U2(1, -32, 0, 8), function() C.gsSelectProv(nil) end)
   K.line(provP, U2(1, -24, 0, 1), U2(0, 12, 0, 42), 0.86)
   local provBody = frame(provP, U2(1, -24, 0, 98), U2(0, 12, 0, 48), T.PANEL, 1)
@@ -1504,7 +1564,8 @@ function GsUI.init(C)
     provP.Visible = true
     local pr = S.map.P[p]
     local st = S.map.S[pr.state]
-    provFlag.BackgroundColor3 = C.gsColor(S.ctrl[p])
+    clear(provFlag)
+    flagOf(provFlag, S.ctrl[p], 30, 20, U2())
     provHead.Text = (pr.cityName and pr.id == st.capProv and pr.cityName or st.name)
     local terr = (G.TERRAIN[pr.terrain] and G.TERRAIN[pr.terrain].name) or pr.terrain
     provSub.Text = string.format("%s · %s · 胜利点 %d%s", C.gsName(S.ctrl[p]), terr, pr.vp or 0, (S.owner[p] ~= S.ctrl[p]) and " · 占领" or "")
@@ -1527,10 +1588,11 @@ function GsUI.init(C)
 
   ---------------------------------------------------------------- 鼠标旁的说明、事件卡片、结算、铺地图
 
-  tipF = frame(gui, U2(0, 300, 0, 40), U2(), RGB(16, 18, 20), 0.04)
+  tipF = frame(gui, U2(0, 300, 0, 40), U2(), RGB(28, 30, 33), 0.03)
   tipF.Visible = false
   tipF.ZIndex = 20
-  K.stroke(tipF, 0.75)
+  shade(tipF, RGB(170, 170, 170))
+  K.stroke(tipF, 0.3, RGB(0, 0, 0))
   local tipT = txt(tipF, "", SZ.tiny, F.body, T.TEXT, nil, U2(0, 10, 0, 6), U2(1, -20, 1, -12))
   tipT.TextWrapped = true
   tipT.TextYAlignment = Enum.TextYAlignment.Top
@@ -1542,22 +1604,30 @@ function GsUI.init(C)
   local toasts = {}
   function C.gsToast(str, col, iconKey)
     col = col or T.TEXT
-    local c = frame(toastF, U2(1, 0, 0, 30), U2(), RGB(20, 22, 24), 0.1)
-    K.stroke(c, 0.82)
+    local c = frame(toastF, U2(1, 0, 0, 30), U2(), RGB(34, 37, 40), 0.06)
+    shade(c, RGB(170, 170, 170))
+    K.stroke(c, 0.4, RGB(0, 0, 0))
     frame(c, U2(0, 3, 1, 0), U2(), col, 0)
     local ix = 12
-    if iconKey and icon(c, iconKey, 16, U2(0, 12, 0, 7), col) then ix = 36 end
+    local fnid = iconKey and tonumber(string.match(iconKey, "^flag:(%d+)$") or "")
+    if fnid then
+      flagOf(c, fnid, 24, 16, U2(0, 11, 0, 7))
+      ix = 42
+    elseif iconKey and icon(c, iconKey, 16, U2(0, 12, 0, 7), col) then
+      ix = 36
+    end
     local l = txt(c, str, SZ.small, F.body, T.TEXT, nil, U2(0, ix, 0, 6), U2(1, -ix - 8, 0, 18))
     table.insert(toasts, 1, { f = c, l = l, t = os.clock() })
     while #toasts > 5 do table.remove(toasts).f:Destroy() end
     for i, o in ipairs(toasts) do o.f.Position = U2(0, 0, 0, (i - 1) * 34) end
   end
 
-  local overF = frame(gui, U2(0, 420, 0, 210), U2(0.5, 0, 0.45, 0), RGB(20, 22, 24), 0.02)
+  local overF = frame(gui, U2(0, 420, 0, 210), U2(0.5, 0, 0.45, 0), RGB(36, 39, 42), 0.02)
   overF.AnchorPoint = V2(0.5, 0.5)
   overF.Visible = false
   overF.Active = true
-  K.stroke(overF, 0.75)
+  shade(overF, RGB(150, 150, 150))
+  K.stroke(overF, 0.3, RGB(0, 0, 0))
   local overBar = frame(overF, U2(1, 0, 0, 3), U2(), T.GOOD, 0)
   local overT = txt(overF, "", SZ.title, F.body, T.TEXT, XA.Center, U2(0, 0, 0, 24), U2(1, 0, 0, 30))
   local overSub = txt(overF, "", SZ.small, F.mono, T.MUTE, XA.Center, U2(0, 20, 0, 66), U2(1, -40, 0, 70))
@@ -1597,9 +1667,9 @@ function GsUI.init(C)
     end
     if e.k == "war" then
       local involved = C.gsAtWar(you, e.a) or C.gsAtWar(you, e.b) or e.a == you or e.b == you
-      C.gsToast(nm(e.a) .. " 向 " .. nm(e.b) .. " 宣战", involved and T.BAD or T.WARN, "ws")
+      C.gsToast(nm(e.a) .. " 向 " .. nm(e.b) .. " 宣战", involved and T.BAD or T.WARN, "flag:" .. tostring(e.a))
     elseif e.k == "capitulate" then
-      C.gsToast(nm(e.n) .. " 投降", (e.n == you) and T.BAD or T.WARN, "ws")
+      C.gsToast(nm(e.n) .. " 投降", (e.n == you) and T.BAD or T.WARN, "flag:" .. tostring(e.n))
     elseif e.k == "peace" then
       C.gsToast("停战", T.TEXT, "dip")
     elseif e.k == "tech" and e.n == you then
@@ -1613,7 +1683,7 @@ function GsUI.init(C)
     elseif e.k == "deployed" and e.n == you then
       C.gsToast("新的师出营", T.GOOD, "unit:inf")
     elseif e.k == "justify" and e.t == you then
-      C.gsToast(nm(e.n) .. " 在准备对我们的战争理由", T.BAD, "ws")
+      C.gsToast(nm(e.n) .. " 在准备对我们的战争理由", T.BAD, "flag:" .. tostring(e.n))
     elseif e.k == "encircled" and e.n == you then
       C.gsToast("一个师被围歼", T.BAD, "unit:inf")
     elseif e.k == "divLost" and e.n == you then
@@ -1623,9 +1693,9 @@ function GsUI.init(C)
       if e.n == you and not limited("cap", 1.5) then C.gsToast("占领 · " .. stn, T.GOOD, "ws")
       elseif e.from == you and not limited("lostp", 1.5) then C.gsToast("失守 · " .. stn, T.BAD, "ws") end
     elseif e.k == "joined" then
-      C.gsToast(nm(e.n) .. " · 另一位玩家接管", T.WARN, "man")
+      C.gsToast(nm(e.n) .. " · 另一位玩家接管", T.WARN, "flag:" .. tostring(e.n))
     elseif e.k == "camp" then
-      C.gsToast(nm(e.n) .. " 加入" .. ((G.CAMPS[e.c] and G.CAMPS[e.c].name) or ""), T.WARN, "dip")
+      C.gsToast(nm(e.n) .. " 加入" .. ((G.CAMPS[e.c] and G.CAMPS[e.c].name) or ""), T.WARN, "flag:" .. tostring(e.n))
     end
   end)
 
@@ -1674,7 +1744,12 @@ function GsUI.init(C)
     local n = myNat()
     local m = me()
     if n then
-      flag.BackgroundColor3 = C.gsColor(S.you)
+      local fk = tostring(S.seed) .. ":" .. tostring(S.you)
+      if fk ~= flagKey then
+        flagKey = fk
+        clear(flagBox)
+        flagOf(flagBox, S.you, 36, 24, U2())
+      end
       natName.Text = n.name
       natCamp.Text = ((G.CAMPS[n.camp] and G.CAMPS[n.camp].name) or "") .. (n.war and " · 交战" or "")
       natCamp.TextColor3 = n.war and T.BAD or T.MUTE
