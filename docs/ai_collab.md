@@ -1574,6 +1574,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     tools/build.luau 按它把流式加载开回来
   - 载具对战那边从 62c43bc（第六十二包）以后没改过；mock 的测试本来就在 boot 里各自设 GameMode（wt / rts），结果不受这次影响
   - 留着的通用改进：rbx.lua 的 BillboardGui `Active`、uidump 画 BillboardGui、scene_render.py 的地形网格 / 海面
+  - 测试（mock）：syntax 314 个文件 0 错；wtmatch 21、wtdeploy 6、wttank 27、wtair 28、wtload 48、hoggarclient 14 全过；boot 0 报错。
+    wtmode「阵容里有飞机：nil」、starters「ru：送 BMP-1（等级 1，这个系坦克最低 2）」各 1 处不对——在 62c43bc（第六十二包）上跑一模一样，原来就有，不是这次改出来的
+  - 两个入口开头的注释、rts_design.md「模式开关」改成默认 wt（285c39e，只动注释）
 - **B 第七十包（12-08）**：用户「ai感太强」（第六十九包之后）。我的判断：地图像程序生成（一国一块纯色、后几国是混凝土 / 柏油 / 铺路砖材质、
   泰森多边形似的直线省界、水渠似的直角河、网络图似的直线铁路、预览里海面像云）、名字像拼出来的（「××城」「××王国」）、界面像模板（平涂深灰块 + 灰线条图标）
   - **新 `GsNames`**：八种语言（ger sla rom nor ang stp hel east）的音节表；`Names.new(seed, hash)` → `city / region / nation / adm / take`，
