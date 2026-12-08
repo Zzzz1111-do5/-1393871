@@ -5195,7 +5195,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-08 14:51 accbf8e"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-08 15:42 e02de79"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -125089,7 +125089,7 @@ function LoadoutWin.init(G)
   RCP.box = frame(win, U2.fromOffset(RCP.w, RCP.h), U2.fromOffset(RCP.x, RCP.y), PANEL, 0.04, "RcsPlot")
   round(RCP.box, UDim.new(0, 4))
   stroke(RCP.box, WHITE, 0.86)
-  text(RCP.box, L("雷达反射截面 · 俯视", "Radar cross-section · top view"), U2.fromOffset(RCP.w - 20, 16), U2.fromOffset(10, 8), TH.S.small, TEXT, TH.F.bold, nil, "Title")
+  text(RCP.box, L("雷达反射截面 · 俯视", "Radar cross-section · top view"), U2.fromOffset(RCP.w - 20, 16), U2.fromOffset(10, 8), TH.S.small, TEXT, TH.F.bold, nil, "RcsTitle")   -- 别叫 Title：窗口标题叫 Title（测试按名字找）
   do
     local lg = frame(RCP.box, U2.fromOffset(RCP.w - 20, 14), U2.fromOffset(10, 27), INK, 1, "Legend")
     line(lg, 0, 6, 16, 1, 0.05, MUTE, "SwClean")
