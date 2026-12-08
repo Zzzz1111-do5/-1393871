@@ -2149,7 +2149,10 @@ add("tech.radar.tws", "边扫边跟 {1} 批 · 同时攻击 {2} 个", "Track-whi
 add("tech.radar.stt", "仅单目标跟踪", "Single-target track only")
 add("tech.radar.iff", "敌我识别：有", "IFF: yes")
 add("tech.radar.noIff", "敌我识别：无", "IFF: no")
-add("tech.rcs", "雷达反射截面约 {1} m²", "RCS about {1} m²")
+add("tech.rcs", "雷达反射截面（干净）  迎头 {1} · 侧面 {2} · 尾后 {3} m²", "RCS (clean)  front {1} · side {2} · rear {3} m²")
+add("tech.rcs1", "雷达反射截面（干净）  迎头 {1} m²", "RCS (clean)  front {1} m²")
+add("tech.rcs.k", "迎头被雷达发现的距离：普通战斗机（5 m²）的 {1}%", "Head-on radar detection range: {1}% of a 5 m² fighter")
+add("tech.rcs.load", "挂着当前这套：迎头 {1} m²，被发现距离 ×{2}", "With current loadout: front {1} m², detected ×{2} farther")
 add("rd.iffFriend", "友机", "Friendly")
 add("tech.radar.acm", "近战模式：{1}", "ACM modes: {1}")
 

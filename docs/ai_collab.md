@@ -1566,6 +1566,32 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十二包（12-08）**：用户「挂导弹要能影响隐身 你把rcs做的细节一点」
+  - **新模块 `ReplicatedStorage/Rcs.lua`**（纯 Lua，lune 可测；AirDefs.Rcs）：`RC.build(型号表, { key, load, stores, bay, bayS, gear, wtaP, W })` →
+    `RC.at(S, x, y, z, 波段)`（目标机体坐标里「目标 → 雷达」的单位向量）、`RC.atAE`、`RC.summary`（迎头 ±5° / 侧面 / 尾后 / 正下方 / 一圈平均）、
+    `RC.polar`、`RC.rangeK`（(σ / 5)^(1/4)）、`RC.ofModel(模型, AirDefs)`（读属性 Model / TreeKey / Load / Stores / Bay / BayS / Gear / WtaP，弱表缓存）、
+    `RC.emAt(模型, CFrame, 雷达位置, 波段, AirDefs)`、`RC.fmt`
+  - 机身：`RC.FRONT`（原 Radars.lua 的 RD.RCS 搬过来，迎头值没改）+ `RC.CLS` 外形类别（水平 7 个关键角 dB、top / bot 平面镜面、gel 俯仰增大、
+    flash 正侧面闪、spike / tspike 前缘 / 后缘尖峰、cantDb 斜垂尾侧闪、rip 细纹、band 波段倍数）+ `RC.AF` 每型（cls、le、te、cant；苏-57 盖掉尖峰）
+  - 外挂：`RC.storeSig(w)` 按 AirDefs.W 的 shape（L / d / fin 格 → 米）：迎头 3d² + 0.5fin²、尾后 6d² + 0.5fin²、侧面 4·d·L²（平滑过的镜面）；
+    副油箱 1.5d²、火箭巢 5d²；翼下的从上面看挡掉八成；挂架 `RC.PYLON`、多联挂架梁 `RC.RACK` 只要挂点配了东西就算（打光了也在）；
+    件数按 Stores（服务器 storesStr），火箭巢打空了巢还在
+  - 弹舱：AirDefs bays 的舱口面积，主舱朝下、侧舱朝外下 45°，`cavAt = A·(0.25 + 4c²)`；开门时舱里的弹算一半；侧弹舱伸出的弹按外挂；
+    sideArm（歼-20 闭门）门开的量 = 1 − |2·BayS − 1|。起落架 1.5 m²（轰炸机 / 飞翼 4），损伤每块部件最多 `RC.DMG` = 0.15 m²
+  - **Radars.lua**：RCS 表、rcsOf、aspectK、STORE_RCS 删了，只留 `RD.SIGMA0`、`RD.rangeK`；`RD.BAND = "X"`（每部雷达 r.band）；
+    `RD.card(r, T, en, rc)` 第四个参数改成 `Rcs.summary` 的表（还认数字），多三行 tech.rcs / tech.rcs.k / tech.rcs.load；`RD.fmtSig`
+  - **GroundRadars.lua**：`GR.BAND`（{ 搜索, 跟踪 }），GR.of 加 band / tband
+  - 用到的地方：Client/Radar.lua（rcsK 换成 RC.emAt，`G.radarRcs(em, st)` 返回这一刻的 σ）、AaFcs.lua（每帧每个目标 t.rkS / t.rkT，
+    searchOk / trackOk / inZone 乘它；光电跟踪不乘）、Main/Air.lua（`G.rcsK(t, p, band)`；arhStep：开机距离照旧 w.act，咬上要 dist ≤ w.act × rcsK，
+    看不见时有数据链照旧跟发射机、没有就往估的点飞，s.faint；sarhStep：seekLock × rcsK）、GroundRadar.lua（gRadarLock 复核 × rcsK × 1.15）、
+    AIAir.lua（`sees`：目视 Config.AIAir.eyeR / eyeHeli 米，或者自己的雷达（AirDefs.radarOf）万向架里 range × rcsK（下视 ldK）；memT 秒记忆；
+    雷达弹要 dist ≤ rd.lock × rk，不行换红外弹）、TechUI.lua（资料卡）、LoadoutWin.lua（性能参数两行 r / k + 左上 RcsPlot 方位图，
+    RCP 一张表：120 段、每段取 3° 里最大的；属性 Front0 / Front1 / Side1 给测试）
+  - **弹舱门**（Fly.lua，主函数 local 到顶了，挂在 PD 上）：`PD.fireBay(wid, w, aim)` / `PD.bayReady(wid)` / `PD.BAY_HOLD`（1 秒）；
+    st.bayReq（等门的那一发，换弹 / 3 秒作废）、st.bayHoldT；主弹舱：发射请求、放完一秒、对地的弹（bomb / agm）开着轰炸瞄准 / poiCcrp / 吊舱锁着（st.tgp）时开；
+    侧弹舱：红外弹导引头不是 off、发射请求、放完一秒时开。发射键、自动投弹都走 PD.fireBay
+  - 测试：新 `tools/test/rcs.luau`（lune，九节）；`tools/test/radar.luau` 的 RCS 节改了；`tools/mock/radar.lua` 加歼-20 挂「野兽」/ 打光 / 开舱的发现距离；
+    新 `tools/mock/rcsshot.lua`（挂载窗口截图 dir=…）
 - **B 第七十一包（12-08）**：用户「算了你还是不要做成钢4这样」→「你还是改回之前那个战雷的那种吧」
   - **大战略删了**：GsDefs / GsMap / GsNames，Main/Rts 的 Gs / GsWar / GsAI，Client/Rts 的 Gs / GsIcons / GsWorld / GsUnits / GsUI / GsInput，
     测试 gs_map / gs_sim / gs_client / gs_map_png.py，docs/gs_design.md；Main/Rts/init.lua、Client/Rts/init.lua、Cam / Capital / Look 回到第六十七包（041670f）的样子。

@@ -26,7 +26,7 @@
 --      RWS 的目标一小横道（越久没扫到越暗）、TWS 的航迹小方块带速度线，选中的两边竖线「|—|」，STT 的方框 + 圆点 + 速度线；
 --      顶上真机缩写的模式（RWS / TWS / STT / STT MEM / ACM VS…，中英一样：用户 11-27 定的）、左上扫描区「宽°x高°」（同战雷「40°x10°」）、右上量程、
 --      屏里右上角扫描区在光标距离（量程一半）上盖住的海拔「上 / 下」（真机 B 显光标旁边那两个数）；自己打出去的主动雷达弹走数据链（见下）
---   ⑥ RCS（用户 11-28「引入一下rcs这个概念」）：量程按目标的 RCS 缩放（Radars.lua rcsOf / aspectK / rangeK：型号、外挂、方位）——隐身机近了才看得见；
+--   ⑥ RCS（用户 11-28「引入一下rcs这个概念」；12-08 细化：Rcs.lua——外形、三维方位、还挂着的外挂、空挂架、弹舱门、起落架、损伤、波段）：量程按目标这一刻的 RCS 缩放——隐身机近了才看得见；
 --      敌我识别（「iff」）：友机也扫得到；带 IFF 的雷达（脉冲多普勒这一代）给它上面一道横线、不能选、不能锁、不建航迹，没有 IFF 的分不出来
 --   G.radarSees(st, em) → 看得见吗、原因（off / gone / fov / range / notch / clutter）、机体方位°、俯仰°、距离（只看万向架：扫描区由波束管）
 --   G.radarStep(st, dt)：每帧扫描、画屏；G.radarOff()；G.radarReset(st)：开飞（每架次）时雷达开着、量程回默认档、RWS、默认扫描方式、天线回中
@@ -84,41 +84,32 @@ function Radar.init(G)
     return f, V(-f.Z, 0, f.X)
   end
 
-  -- RCS（用户 11-28「引入一下rcs这个概念」，Radars.lua）：这架飞机迎头的 RCS（型号、科技树版本、外挂；Model / TreeKey / Load 属性变了才重算）
-  --   × 方位（侧面大、尾后稍大），量程按 (σ / 5 m²)^(1/4) 缩放（雷达方程四次方根；12-05 起量程是真实公里、不压缩）
-  local rcsCache = setmetatable({}, { __mode = "k" })
-  local function rcsClean(em)
-    local id, tk, ld = em:GetAttribute("Model"), em:GetAttribute("TreeKey"), em:GetAttribute("Load")
-    local c = rcsCache[em]
-    if c and c.id == id and c.tk == tk and c.ld == ld then return c.s end
-    local d = type(id) == "string" and AD.get(id) or nil
-    local load = nil
-    if d and type(ld) == "string" then
-      load = {}
-      local i = 0
-      for w in string.gmatch(ld .. ",", "([^,]*),") do
-        i += 1
-        load[i] = (w ~= "") and w or false
-      end
-    end
-    local sg = (RD and RD.rcsOf) and RD.rcsOf(d, tk, load, AD.W) or 5
-    rcsCache[em] = { id = id, tk = tk, ld = ld, s = sg }
-    return sg
+  -- RCS（用户 11-28「引入一下rcs这个概念」；12-08「挂导弹要能影响隐身 你把rcs做的细节一点」→ ReplicatedStorage/Rcs.lua）：
+  --   从我这儿看它这一刻的 σ——它的外形类别、三维方位（水平 + 俯仰：前缘尖峰、侧闪、从上 / 下看的大平面）、还挂着的外挂（Stores）、空挂架、
+  --   弹舱门开没开、起落架、被打坏没有、这部雷达的波段；量程按 (σ / 5 m²)^(1/4) 缩放（雷达方程四次方根；12-05 起量程是真实公里、不压缩）
+  local RC = AD.Rcs
+  local function rcsAt(em, root, p0, band)
+    if not RC then return 5 end
+    return RC.emAt(em, root.CFrame, p0, band or "X", AD)
   end
-  local function rcsK(em, root, u)   -- u：雷达 → 目标的单位向量
-    if not (RD and RD.rangeK) then return 1 end
-    return RD.rangeK(rcsClean(em) * RD.aspectK(root.CFrame.LookVector:Dot(-u)))
+  local function rcsK(em, root, p0, band)
+    if not RC then return 1 end
+    return RC.rangeK(rcsAt(em, root, p0, band))
   end
   -- 这一刻对它的量程倍数（Fly.lua 的锁定距离、测试）
   G.radarRcsK = function(em, st)
     st = st or G.fly
     local root = em and em.Parent and em:FindFirstChild("Root")
     if not st or not root then return 1 end
-    local to = root.CFrame.Position - st.cf.Position
-    if to.Magnitude < 1 then return 1 end
-    return rcsK(em, root, to.Unit)
+    if (root.CFrame.Position - st.cf.Position).Magnitude < 1 then return 1 end
+    return rcsK(em, root, st.cf.Position, st.rd and st.rd.band)
   end
-  G.radarRcs = function(em) return em and rcsClean(em) or nil end   -- 测试用
+  G.radarRcs = function(em, st)   -- 测试用：这一刻从我这儿看它的 σ（m²）
+    st = st or G.fly
+    local root = em and em:FindFirstChild("Root")
+    if not st or not root then return nil end
+    return rcsAt(em, root, st.cf.Position, st.rd and st.rd.band)
+  end
 
   -- 看得见吗（只看万向架：扫描区由下面的波束管；单目标跟踪时天线跟着目标，也是这个）。far：这种扫描方式的量程倍数（窄扇区）
   local function sees(st, em, _, far)
@@ -138,7 +129,7 @@ function Radar.init(G)
     if math.abs(az) > rd.az or el > rd.elU or el < -rd.elD then return false, "fov", az, el, dist end
     -- 下视（视线比地平线低一个波束半宽以上）：脉冲多普勒的量程打折（ldK）；脉冲雷达贴地的目标埋在地杂波里
     local down = u.Y < -SIN_B
-    local rng = rd.range * (far or 1) * rcsK(em, root, u)   -- 对这架的 RCS（隐身机近了才看得见）
+    local rng = rd.range * (far or 1) * rcsK(em, root, p0, rd.band)   -- 对这架这一刻的 RCS（隐身机近了才看得见；挂了外挂、开了弹舱远远就看见）
     if down and rd.kind == "pd" then rng = rng * (rd.ldK or 1) end
     if dist > rng then return false, "range", az, el, dist end
     if rd.kind == "pd" then

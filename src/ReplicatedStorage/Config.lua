@@ -393,8 +393,10 @@ end
 --   距离、高度都是米：detect 发现敌机、gunR 机炮开打、evadeR 导弹近到多少开始躲、flareR 开始放诱饵弹、jetAlt 巡航离地、jetMinAgl 最低离地、
 --   casAlt 攻击机投弹 / 进入的离地高度、heliAgl 直升机悬停离地、heliGunR / heliRktR 直升机机炮 / 火箭弹开打；mslGap / agmGap 两发之间至少几秒；
 --   capG / casG 最大过载（g）；heliRetreat 直升机血剩几成回去
+--   12-08（用户「挂导弹要能影响隐身 你把rcs做的细节一点」）：detect 只是「管多远的事」——真看得见要么在目视距离 eyeR（看直升机 eyeHeli）以内，
+--   要么自己的雷达照得到（机头扇区、作用距离 × 目标这一刻的 RCS，Rcs.lua）；咬着的看不见了按记忆追 memT 秒
 Config.AIAir = { on = true, cap = 1, cas = 1, heli = 1, lives = 3, redo = 60, firstAt = 40,
-  detect = 9000, gunR = 1000, evadeR = 4500, flareR = 3500, jetAlt = 1500, jetMinAgl = 220, jetCeil = 9000, orbitR = 3000,
+  detect = 9000, eyeR = 4000, eyeHeli = 3000, memT = 4, gunR = 1000, evadeR = 4500, flareR = 3500, jetAlt = 1500, jetMinAgl = 220, jetCeil = 9000, orbitR = 3000,
   casAlt = 900, heliAgl = 45, heliGunR = 1500, heliRktR = 2000, mslGap = 7, agmGap = 6, capG = 7, casG = 5.5, heliRetreat = 0.35 }
 
 Config.Bots = {

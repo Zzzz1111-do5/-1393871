@@ -2598,6 +2598,28 @@ function Fly.init(G)
     if G.sfx then G.sfx((w.kind == "rkt") and "rkt" or ((w.kind == "bomb") and "bombRel" or "msl"), nil, { vol = (w.kind == "rkt") and 0.7 or 0.8 }) end
     return true
   end
+  -- 弹舱里的弹（12-08）：门开到位了吗（主弹舱门 ≥ 0.9；侧弹舱：歼-20 的挂架转出去 ≥ 0.75，别的门开到 0.9）；不在弹舱里的总是 true
+  PD.BAY_HOLD = 1.0   -- 放完弹门还开着几秒（连着发第二枚不用再等门）
+  function PD.bayReady(wid)
+    if not st then return false end
+    local bm, bs = bayOf(wid)
+    if bm and (st.bay or 0) < 0.9 then return false end
+    if bs and (st.bayS or 0) < (st.d.sideArm and 0.75 or 0.9) then return false end
+    return true
+  end
+  -- 发一枚（发射键、自动投弹走这里）：弹舱里的门没开先记下来、开门，门开到位（每帧那一段）再放；返回这一下放出去没有
+  function PD.fireBay(wid, w, aimAt)
+    if not st then return false end
+    local bm, bs = bayOf(wid)
+    if not (bm or bs) then return fireStore(wid, w, aimAt) end
+    if PD.bayReady(wid) then
+      local ok = fireStore(wid, w, aimAt)
+      if ok then st.bayHoldT = os.clock() + PD.BAY_HOLD end
+      return ok
+    end
+    if left(wid) > 0 and not st.bayReq then st.bayReq = { wid = wid, t = os.clock(), aim = aimAt } end
+    return false
+  end
 
   ---------------------------------------------------------------- 物理：固定翼
 
@@ -4766,12 +4788,30 @@ function Fly.init(G)
       st.rktFc = nil
     end
     st.c.ty, st.c.gp = st.ty, st.gp
-    -- 弹舱门
+    -- 弹舱门（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」：开着门的弹舱是个大空腔，RCS 大好几个数量级——Rcs.lua）：
+    --   原来选中弹舱里的弹，门就一直开着；改成照真机：主弹舱按了发射才开门，门开到位放弹（PD.fireBay），放完 PD.BAY_HOLD 秒关上；
+    --   侧弹舱（红外弹）导引头开着（要看得见目标）或者按了发射才把弹伸 / 转出去，导引头关了收回来；
+    --   对地的弹（炸弹、空地弹）在攻击航路上——开着轰炸瞄准、标了自动投弹的目标点、吊舱锁着目标：主弹舱提前开着
     local bm, bs = false, false
     if wid then bm, bs = bayOf(wid) end
-    st.bay = approach(st.bay, bm and 1 or 0, dt * 2.5)
-    st.bayS = approach(st.bayS, bs and 1 or 0, dt * (d.sideArm and 0.9 or 2.5))   -- 歼-20 侧弹舱：开门、转出、关门三段，一秒多一点
-    st.c.bay, st.c.bayS = st.bay, st.bayS
+    do
+      local tnB = os.clock()
+      local rq = st.bayReq
+      if rq and (rq.wid ~= wid or tnB - rq.t > 3 or not st.pilot) then st.bayReq, rq = nil, nil end   -- 换了弹 / 等太久作废
+      local hold = tnB < (st.bayHoldT or 0)
+      local agM = w ~= nil and (w.kind == "bomb" or w.kind == "agm")   -- 对地的：在攻击航路上（开着轰炸瞄准 / 标了投弹点 / 吊舱锁着目标）门先开着
+      local wantM = bm and (rq ~= nil or hold or (agM and (st.bsight == true or st.poiCcrp == true or st.tgp ~= nil)))
+      local wantS = bs and (rq ~= nil or hold or (irAam(w) and PD.seekState(w) ~= "off"))
+      st.bay = approach(st.bay, wantM and 1 or 0, dt * 2.5)
+      st.bayS = approach(st.bayS, wantS and 1 or 0, dt * (d.sideArm and 0.9 or 2.5))   -- 歼-20 侧弹舱：开门、转出、关门三段，一秒多一点
+      st.c.bay, st.c.bayS = st.bay, st.bayS
+      -- 等门的那一发：门开到位就放
+      if rq and PD.bayReady(rq.wid) then
+        st.bayReq = nil
+        local rw = AD.W[rq.wid]
+        if rw and fireStore(rq.wid, rw, rq.aim) then st.bayHoldT = os.clock() + PD.BAY_HOLD end
+      end
+    end
     -- 开火：鼠标左键 机炮按住连发（扳机发给服务器）；F 挂的弹一下一发（火箭按住连发）。没有炮的飞机左键也发挂的弹
     --   手机：开火键按选中的那种（选的是炮就打炮）
     if st.pilot then
@@ -4794,7 +4834,7 @@ function Fly.init(G)
         if G.nukeArmUI then G.nukeArmUI(left(wid) > 0, (st.nukeHold or 0) / HOLD) end
       elseif w and fireS then
         if G.nukeArmUI then G.nukeArmUI(false) end
-        if w.kind == "rkt" or w.kind == "bomb" or not st.fireLatch then fireStore(wid, w) end   -- 火箭、炸弹按住连着放
+        if w.kind == "rkt" or w.kind == "bomb" or not st.fireLatch then PD.fireBay(wid, w) end   -- 火箭、炸弹按住连着放；弹舱里的先开门
         st.fireLatch = true
       else
         if G.nukeArmUI then G.nukeArmUI(false) end
@@ -4833,7 +4873,7 @@ function Fly.init(G)
           if st.ccrpArm and ttr <= 0 then
             if not ok or ttr < -0.6 then
               st.ccrpArm = false   -- 偏了 / 投不出去（上一串还没投完）：这一趟算了
-            elseif fireStore(bw, bww, st.poi) then   -- 制导炸弹照目标点的坐标飞（像杰达姆）
+            elseif PD.fireBay(bw, bww, st.poi) then   -- 制导炸弹照目标点的坐标飞（像杰达姆）；弹舱里的门在航路上已经开着
               st.ccrpArm = false
               st.ccrpRelT = os.clock()
             end

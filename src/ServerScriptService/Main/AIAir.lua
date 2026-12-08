@@ -189,6 +189,39 @@ function AIAir.init(G)
     end
     return true
   end
+  -- 电脑飞行员看不看得见这架（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua）：原来 detect 以内谁都看得见（隐身机对电脑没用）。
+  --   ① 目视：eyeR 米以内（直升机 eyeHeli）不管 RCS 都看得见；
+  --   ② 自己的雷达（AirDefs.radarOf：没有对空雷达的只能目视）：机头万向架以内、作用距离 × 这架这一刻的 RCS 倍数（G.rcsK：外形、三维方位、
+  --      还挂着的外挂、空挂架、弹舱门、起落架、损伤）；下视时脉冲多普勒打 ldK 的折。隐身机迎头、干净构型要很近才看得见，挂了外挂远远就看见
+  --   返回 看得见吗、雷达作用距离倍数（雷达弹锁定按它）
+  local function radarOfAi(e)
+    local rd = e.aiRd
+    if rd == nil then
+      rd = AD.radarOf(e.def.id, e.model:GetAttribute("TreeKey")) or false
+      e.aiRd = rd
+    end
+    return rd or nil
+  end
+  local function sees(e, x, dist)
+    local p = e.root.CFrame.Position
+    local rd = radarOfAi(e)
+    local rk = 1
+    local inGimbal = false
+    if rd and dist > 1 then
+      local to = (x.root.CFrame.Position - p) / dist
+      local l = e.root.CFrame:VectorToObjectSpace(to)
+      local az = math.deg(math.atan2(l.X, -l.Z))
+      local el = math.deg(math.asin(clamp(l.Y, -1, 1)))
+      inGimbal = math.abs(az) <= rd.az and el <= rd.elU and el >= -rd.elD
+      rk = (G.rcsK and G.rcsK(x, p, rd.band)) or 1
+      if to.Y < -0.035 and rd.kind == "pd" then rk = rk * (rd.ldK or 1) end
+    end
+    local eye = (((x.def and x.def.kind == "heli") and C.eyeHeli or C.eyeR) or 4000) * M
+    if dist <= eye then return true, rk end
+    if rd and inGimbal and dist <= rd.range * rk then return true, rk end
+    return false, rk
+  end
+  G.aiAirSees = sees   -- 测试用
   -- 正在追这架的导弹（最近的那一发、多远）
   local function incoming(e)
     local best, bd = nil, math.huge
@@ -408,11 +441,20 @@ function AIAir.init(G)
     if t >= A.nextSeek then
       A.nextSeek = t + 1
       local best, bd = nil, (C.detect or 9000) * M
+      local keep = false
       for _, x in ipairs(enemiesAir(e)) do
         local dd2 = (tPos(x) - p).Magnitude
-        if dd2 < bd then best, bd = x, dd2 end
+        if dd2 < (C.detect or 9000) * M then
+          local ok = sees(e, x, dd2)
+          if ok and x == A.tgt then keep = true end
+          if ok and dd2 < bd then best, bd = x, dd2 end
+        end
       end
-      A.tgt = best
+      if best then
+        A.tgt, A.seenT = best, t
+      elseif A.tgt and not keep and t - (A.seenT or t) > (C.memT or 4) then
+        A.tgt = nil   -- 看不见了（隐身机转成迎头、钻到雷达扇区外面）几秒还没再看见：丢了
+      end
     end
     local tg = A.tgt
     if tg and not (tg.alive and tg.root and tg.root.Parent and not tg.wreck) then tg, A.tgt = nil, nil end
@@ -430,7 +472,18 @@ function AIAir.init(G)
       wantSpd = (dist > 2500 * M) and (d.vMax or 900) * 0.92 or math.max((d.vMil or 400) * 0.85, tv.Magnitude * 1.05)
       -- 导弹：雷达弹提前锁上（照射、对方报警）；进了发射条件就打（每发之间隔几秒，自己的弹还在飞就不再打）
       local wid, w = storeOf(e, function(x) return x.kind == "aam" end)
-      if wid and w and t >= A.nextMsl and not myShotAt(e, tg) then
+      -- 雷达弹要雷达锁得上（锁定距离 × 这架这一刻的 RCS）；锁不上的换红外弹，都没有就先不打
+      local lockOk = true
+      if wid and w and w.seeker == "radar" then
+        local rd = radarOfAi(e)
+        local _, rk = sees(e, tg, dist)
+        lockOk = rd ~= nil and dist <= rd.lock * rk
+        if not lockOk then
+          local wid2, w2 = storeOf(e, function(x) return x.kind == "aam" and x.seeker ~= "radar" end)
+          if wid2 then wid, w, lockOk = wid2, w2, true end
+        end
+      end
+      if wid and w and lockOk and t >= A.nextMsl and not myShotAt(e, tg) then
         if w.seeker == "radar" and G.airLockOn then G.airLockOn(e, tg.id, true) end
         local off = math.deg(angle(A.dir, to.Unit))
         local rng = (w.range or 3200)

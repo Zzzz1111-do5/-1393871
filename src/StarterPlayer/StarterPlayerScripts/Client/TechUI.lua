@@ -2217,12 +2217,22 @@ function TechUI.init(G)
           add(L("最大滚转  ", "Roll rate  ") .. D.pmax .. "°/s", DIM, 12)
           local _ = fcsName
         end
-        -- 雷达（Radars.lua，按科技树的版本取：F-16A 是 APG-66、苏-30SM 是 N011M；没有的写「没有对空雷达」）
-        --   第一行写这一型自己的 RCS（迎头、干净构型；用户 11-28「引入一下rcs这个概念」）
-        local sig = AD.Radars and AD.Radars.rcsOf and AD.Radars.rcsOf(a, it.key, nil, AD.W) or nil
-        for _, r in ipairs(AD.Radars and AD.Radars.card(AD.radarOf(a.id, it.key), G.T, not zh, sig) or {}) do add(r[1], r[2] and WHITE or DIM, r[2] and 15 or 12) end
         -- 当前挂载（整备里存的那套，没存过是第一套预设）：武器、内油；外挂重量、阻力增量用飞行物理同一套算（FlightModel.loadout）
         local cl, cpk, cf = airLoad(it)
+        -- 雷达（Radars.lua，按科技树的版本取：F-16A 是 APG-66、苏-30SM 是 N011M；没有的写「没有对空雷达」）
+        --   前面几行写这一型自己的 RCS（用户 11-28「引入一下rcs这个概念」；12-08「挂导弹要能影响隐身 你把rcs做的细节一点」→ Rcs.lua）：
+        --   干净构型平视的迎头 / 侧面 / 尾后、迎头被发现的距离（对 5 m² 的普通战斗机）、挂着当前这套时迎头多大、被发现的距离远几倍
+        local rc = nil
+        if AD.Rcs then
+          local okR, sm = pcall(function()
+            local RCm = AD.Rcs
+            local s0 = RCm.summary(RCm.build(a, { key = it.key, W = AD.W }))
+            if cl then s0.load = RCm.summary(RCm.build(a, { key = it.key, load = cl, W = AD.W })).front end
+            return s0
+          end)
+          rc = okR and sm or nil
+        end
+        for _, r in ipairs(AD.Radars and AD.Radars.card(AD.radarOf(a.id, it.key), G.T, not zh, rc) or {}) do add(r[1], r[2] and WHITE or DIM, r[2] and 15 or 12) end
         local pName = cpk and T2("preset." .. cpk) or nil
         add(L("当前挂载", "Current loadout") .. ((pName and pName ~= "preset." .. cpk) and ("    " .. pName) or ""), WHITE, 15)
         local okG, list = pcall(AD.groups, a, cl or AD.presetLoad(a))

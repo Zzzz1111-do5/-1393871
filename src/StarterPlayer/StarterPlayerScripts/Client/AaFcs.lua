@@ -37,6 +37,7 @@ function AaFcs.init(G)
   local function L(cn, en) return G.L(cn, en) end   -- 多语言（11-28）
   local AD = nil
   pcall(function() AD = require(RS:WaitForChild("AirDefs", 5)) end)
+  local RCm = AD and AD.Rcs or nil   -- 雷达反射截面（Rcs.lua）
   local BAL = nil
   pcall(function() BAL = require(RS:WaitForChild("Ballistics", 5)) end)
   local balNow = nil   -- 这一帧选着的弹（Drive.lua 给的 o.bal：机炮的弹带照战雷以后，炮弹按真弹道飞——初速、空气阻力、重力）
@@ -520,7 +521,7 @@ function AaFcs.init(G)
   -- 搜索雷达这一扫看不看得见（距离、最近、俯仰覆盖、贴地慢速、视线）
   local function searchOk(t)
     local rd = ctx.rd
-    local reach = rd.range * (t.mun and GR.MUN_K or 1)
+    local reach = rd.range * (t.mun and GR.MUN_K or (t.rkS or 1))
     if t.dist > reach or t.dist < rd.smin then return false end
     if t.elev > rd.el or t.elev < -10 then return false end
     if rd.sec and math.abs(angDiff(t.bear, ctx.hullB)) > math.rad(rd.sec) then return false end
@@ -534,7 +535,7 @@ function AaFcs.init(G)
     if not rd then return t.dist <= math.min((ctx.o.range or 2000) * 1.6, 12000), "range" end
     local eoOnly = not ctx.rOn
     if eoOnly and not rd.eo then return false, "off" end
-    local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or 1)
+    local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or (eoOnly and 1 or (t.rkT or 1)))   -- 光电跟踪不看 RCS
     if t.dist > reach then return false, "range" end
     if t.dist < rd.tmin then return false, "min" end
     if rd.arc < 180 and math.abs(angDiff(t.bear, ctx.turB)) > math.rad(rd.arc) then return false, "arc" end
@@ -559,7 +560,7 @@ function AaFcs.init(G)
   local function inZone(t)
     local rd = ctx.rd
     if not rd then return true end
-    local reach = (ctx.rOn and rd.track or (rd.eo or 0)) * (t.mun and GR.MUN_K or 1)
+    local reach = (ctx.rOn and rd.track or (rd.eo or 0)) * (t.mun and GR.MUN_K or (ctx.rOn and (t.rkT or 1) or 1))
     if t.dist > reach then return false end
     return rd.arc >= 180 or math.abs(angDiff(t.bear, ctx.turB)) <= math.rad(rd.arc)
   end
@@ -702,6 +703,17 @@ function AaFcs.init(G)
       t.agl = (Map and Map.height) and (t.p.Y - math.max(Map.height(t.p.X, t.p.Z), 0)) or 999
       t.vr = (t.dist > 1) and math.abs(t.v:Dot(q / t.dist)) or 0
       t.inRange = t.dist < o.range
+      -- RCS（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua）：从这辆车看这架飞机这一刻的 σ——外形、方位（含从下往上看）、
+      --   还挂着的外挂、空挂架、弹舱门、起落架、损伤；搜索 / 跟踪雷达各按自己的波段（GroundRadars band / tband：S、L 波段的搜索雷达看隐身机大几倍）。
+      --   量程乘 (σ / 5 m²)^(1/4)（表里的公里数是对 5 m² 的战斗机）；导弹、炸弹照旧按 GR.MUN_K
+      t.rkS, t.rkT = 1, 1
+      if not t.mun and t.m and RCm and rd then
+        local r = t.m:FindFirstChild("Root")
+        if r then
+          t.rkS = RCm.rangeK(RCm.emAt(t.m, r.CFrame, o.origin, rd.band, AD))
+          t.rkT = (rd.tband == rd.band) and t.rkS or RCm.rangeK(RCm.emAt(t.m, r.CFrame, o.origin, rd.tband, AD))
+        end
+      end
     end
     -- 扫描线：开着全速（转一圈 per 秒；扇区雷达在车头左右来回扫）；预热最后四成从慢转到全速；关机后 0.8 秒减速停下。
     --   只有开着的时候，这一帧扫过的方位里看得见的目标才更新亮点

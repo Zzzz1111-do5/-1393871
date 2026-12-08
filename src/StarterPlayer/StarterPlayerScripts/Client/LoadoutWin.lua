@@ -167,6 +167,98 @@ function LoadoutWin.init(G)
   vcam.Parent = vp
   vp.CurrentCamera = vcam
 
+  ---------------------------------------------------------------- RCS 方位图
+  -- 12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」（Rcs.lua）：俯视、平视一圈的雷达反射截面（对数刻度，圈是 0.001 / 0.1 / 10 / 1000 m²）——
+  --   灰线不挂、琥珀色选中的这一套；机头朝上。隐身机挂了外挂整圈胀出去一大块（侧面最明显：圆柱形的弹侧面是镜面），
+  --   前缘的尖峰、斜垂尾的侧闪、尾后的喷口在图上都看得见；底下两行写迎头、侧面（不挂 → 这一套）
+  local RCP = { x = 20, y = 54, w = 232, h = 274, cx = 116, cy = 156, R = 86, db0 = -40, db1 = 30, n = 120, clean = {}, load = {}, key = nil }
+  -- 底板同下面的面板（深色、细边）：出击页打开时背后的机库界面不收，不垫底板就叠在一起看不清
+  RCP.box = frame(win, U2.fromOffset(RCP.w, RCP.h), U2.fromOffset(RCP.x, RCP.y), PANEL, 0.04, "RcsPlot")
+  round(RCP.box, UDim.new(0, 4))
+  stroke(RCP.box, WHITE, 0.86)
+  text(RCP.box, L("雷达反射截面 · 俯视", "Radar cross-section · top view"), U2.fromOffset(RCP.w - 20, 16), U2.fromOffset(10, 8), TH.S.small, TEXT, TH.F.bold, nil, "Title")
+  do
+    local lg = frame(RCP.box, U2.fromOffset(RCP.w - 20, 14), U2.fromOffset(10, 27), INK, 1, "Legend")
+    line(lg, 0, 6, 16, 1, 0.05, MUTE, "SwClean")
+    text(lg, L("不挂", "Clean"), U2.fromOffset(60, 14), U2.fromOffset(20, 0), TH.S.tiny, MUTE, TH.F.body, nil, "Clean")
+    line(lg, 70, 6, 16, 2, 0, AMBER, "SwLoad")
+    text(lg, L("这一套", "This loadout"), U2.fromOffset(110, 14), U2.fromOffset(90, 0), TH.S.tiny, MUTE, TH.F.body, nil, "Load")
+    -- 刻度圈（对数）：0.001、0.1、10、1000 m²
+    for _, v in ipairs({ -30, -10, 10, 30 }) do
+      local r = RCP.R * (v - RCP.db0) / (RCP.db1 - RCP.db0)
+      local c = frame(RCP.box, U2.fromOffset(r * 2, r * 2), U2.fromOffset(RCP.cx, RCP.cy), INK, 1, "Ring" .. v)
+      c.AnchorPoint = V2(0.5, 0.5)
+      round(c, UDim.new(1, 0))
+      stroke(c, WHITE, 0.86)
+      local lab = (v == -30) and "0.001" or ((v == -10) and "0.1" or ((v == 10) and "10" or "1000"))
+      text(RCP.box, lab, U2.fromOffset(40, 12), U2.fromOffset(RCP.cx + 3, RCP.cy + r - 13), TH.S.tiny, FAINT, TH.F.mono, nil, "RingLab" .. v)   -- 竖轴下半截、每圈里面
+    end
+    line(RCP.box, RCP.cx, RCP.cy - RCP.R, 1, RCP.R * 2, 0.9, WHITE, "AxisV")
+    line(RCP.box, RCP.cx - RCP.R, RCP.cy, RCP.R * 2, 1, 0.9, WHITE, "AxisH")
+    text(RCP.box, L("机头", "Nose"), U2.fromOffset(60, 12), U2.fromOffset(RCP.cx - 30, RCP.cy - RCP.R - 14), TH.S.tiny, FAINT, TH.F.body, Enum.TextXAlignment.Center, "Nose")
+    for i = 1, RCP.n do
+      for _, k in ipairs({ "clean", "load" }) do
+        local f = frame(RCP.box, U2.fromOffset(2, (k == "load") and 2 or 1), U2.new(), (k == "load") and AMBER or MUTE, (k == "load") and 0 or 0.05, "Seg_" .. k .. "_" .. i)
+        f.AnchorPoint = V2(0.5, 0.5)
+        f.ZIndex = (k == "load") and 3 or 2
+        RCP[k][i] = f
+      end
+    end
+    RCP.nums = text(RCP.box, "", U2.fromOffset(RCP.w - 20, 30), U2.fromOffset(10, RCP.cy + RCP.R + 6), TH.S.tiny, MUTE, TH.F.mono, nil, "Nums")
+    RCP.nums.TextWrapped = true
+    RCP.nums.TextYAlignment = Enum.TextYAlignment.Top
+  end
+  -- σ（m²）→ 半径（对数，最小留一点免得缩成一个点）
+  function RCP.rOf(sg)
+    local d = 10 * math.log10(math.max(sg, 1e-6))
+    return RCP.R * math.clamp((d - RCP.db0) / (RCP.db1 - RCP.db0), 0.02, 1)
+  end
+  -- 画一条：n 段，每段取这 3° 里最大的（窄尖峰不丢）
+  function RCP.draw(k, sig)
+    local per = #sig // RCP.n
+    local pts = {}
+    for i = 1, RCP.n do
+      local m = 0
+      for j = (i - 1) * per + 1, i * per do m = math.max(m, sig[j]) end
+      local a = math.rad((i - 0.5) * 360 / RCP.n)
+      local r = RCP.rOf(m)
+      pts[i] = { RCP.cx + r * math.sin(a), RCP.cy - r * math.cos(a) }
+    end
+    for i = 1, RCP.n do
+      local p0, p1 = pts[i], pts[i % RCP.n + 1]
+      local f = RCP[k][i]
+      local dx, dy = p1[1] - p0[1], p1[2] - p0[2]
+      f.Size = U2.fromOffset(math.sqrt(dx * dx + dy * dy) + 1, f.Size.Y.Offset)
+      f.Position = U2.fromOffset((p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2)
+      f.Rotation = math.deg(math.atan2(dy, dx))
+    end
+  end
+  function RCP.fmt(v) return (AD.Rcs and AD.Rcs.fmt) and AD.Rcs.fmt(v) or string.format("%.2g", v) end
+  -- 选中这一套（load）：重画（同一型同一套不重算）；返回 { front0, front1 }（性能参数里那两行用）
+  function RCP.show(a, key, load)
+    local RCm = AD.Rcs
+    if not (RCm and a) then RCP.box.Visible = false return nil end
+    RCP.box.Visible = true
+    local ks = {}
+    for i = 1, #(a.st or {}) do ks[i] = (load and load[i]) or "" end
+    local sig = (a.id or "") .. "|" .. tostring(key) .. "|" .. table.concat(ks, ",")
+    if RCP.key ~= sig then
+      RCP.key = sig
+      local S0 = RCm.build(a, { key = key, W = AD.W })
+      local S1 = RCm.build(a, { key = key, load = load, W = AD.W })
+      RCP.draw("clean", RCm.polar(S0, 360, 0))
+      RCP.draw("load", RCm.polar(S1, 360, 0))
+      local m0, m1 = RCm.summary(S0), RCm.summary(S1)
+      RCP.res = { f0 = m0.front, f1 = m1.front, s0 = m0.side, s1 = m1.side }
+      RCP.nums.Text = L("迎头 ", "Front ") .. RCP.fmt(m0.front) .. " → " .. RCP.fmt(m1.front) .. " m²\n"
+        .. L("侧面 ", "Side ") .. RCP.fmt(m0.side) .. " → " .. RCP.fmt(m1.side) .. " m²"
+      RCP.box:SetAttribute("Front0", m0.front)
+      RCP.box:SetAttribute("Front1", m1.front)
+      RCP.box:SetAttribute("Side1", m1.side)
+    end
+    return RCP.res
+  end
+
   ---------------------------------------------------------------- 面板
 
   local panel = frame(win, U2.fromOffset(P.w, P.h), U2.fromOffset(P.x, P.y), PANEL, 0.06, "Panel")
@@ -211,15 +303,18 @@ function LoadoutWin.init(G)
     { id = "v", label = L("最大速度", "Max speed"), unit = "km/h", worseUp = false, fmt = "%+.1f" },
     { id = "c", label = L("爬升速率", "Climb rate"), unit = L("米 / 秒", "m/s"), worseUp = false, fmt = "%+.1f" },
     { id = "t", label = L("回转时间", "Turn time"), unit = L("秒", "s"), worseUp = true, fmt = "%+.1f" },
+    -- 12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」（Rcs.lua）：迎头的雷达反射截面多了多少、被雷达发现的距离远了几成（比不挂）
+    { id = "r", label = L("雷达反射截面（迎头）", "Radar cross-section (front)"), unit = "m²", worseUp = true, fmt = "%+.3g" },
+    { id = "k", label = L("被雷达发现的距离", "Radar detection range"), unit = "%", worseUp = true, fmt = "%+.0f" },
   }
   for i, m in ipairs(PERF) do
-    local y = 98 + (i - 1) * 25
-    local row = frame(info, U2.fromOffset(RI.w, 24), U2.fromOffset(0, y), INK, 1, "PerfRow_" .. m.id)
+    local y = 96 + (i - 1) * 22
+    local row = frame(info, U2.fromOffset(RI.w, 22), U2.fromOffset(0, y), INK, 1, "PerfRow_" .. m.id)
     m.row = row
     m.val = text(row, "", U2.fromOffset(150, 22), U2.fromOffset(0, 0), TH.S.body, TEXT, TH.F.mono, nil, "Val")
     m.lab = text(row, m.label, U2.fromOffset(RI.w - 156, 22), U2.fromOffset(156, 0), TH.S.body, MUTE, TH.F.body, nil, "Label")
   end
-  local note = text(info, "", U2.fromOffset(RI.w, 50), U2.fromOffset(0, 226), TH.S.tiny, FAINT, TH.F.body, nil, "Note")
+  local note = text(info, "", U2.fromOffset(RI.w, 14), U2.fromOffset(0, 250), TH.S.tiny, FAINT, TH.F.body, nil, "Note")
   note.TextWrapped = true
   note.TextYAlignment = Enum.TextYAlignment.Top
 
@@ -492,13 +587,19 @@ function LoadoutWin.init(G)
         vals.t = t1 - t0
       end
     end
+    -- RCS（Rcs.lua：平视迎头 ±5° 平均；被发现的距离 ∝ σ 的四次方根）
+    local rr = RCP.show(cur.a, cur.it and cur.it.key, r.load)
+    if rr and AD.Rcs then
+      vals.r = rr.f1 - rr.f0
+      vals.k = (AD.Rcs.rangeK(rr.f1) / AD.Rcs.rangeK(rr.f0) - 1) * 100
+    end
     for _, m in ipairs(PERF) do
       local v = vals[m.id]
       if v == nil then
         m.val.Text = "—"
         m.val.TextColor3 = FAINT
       else
-        local zero = math.abs(v) < ((m.id == "d") and 5e-6 or 0.05)
+        local zero = math.abs(v) < (((m.id == "d") and 5e-6) or ((m.id == "r") and 5e-5) or ((m.id == "k") and 0.5) or 0.05)
         local worse = (v > 0) == m.worseUp
         m.val.Text = (zero and string.format(m.fmt, 0):gsub("^[%+%-]", "") or string.format(m.fmt, v)) .. " " .. m.unit
         m.val.TextColor3 = zero and MUTE or (worse and BAD or GOOD)

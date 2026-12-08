@@ -1,0 +1,11 @@
+RCS (clean)  front {1} · side {2} · rear {3} m²⟫RCS（クリーン）  正面 {1} · 側面 {2} · 後方 {3} m²⟫RCS(클린)  정면 {1} · 측면 {2} · 후방 {3} m²⟫ЭПР (без подвесок)  спереди {1} · сбоку {2} · сзади {3} м²⟫RCS (clean)  vorn {1} · seitlich {2} · hinten {3} m²⟫SER (lisse)  avant {1} · côté {2} · arrière {3} m²⟫RCS (limpio)  frontal {1} · lateral {2} · trasera {3} m²⟫RCS (limpo)  frontal {1} · lateral {2} · traseira {3} m²
+RCS (clean)  front {1} m²⟫RCS（クリーン）  正面 {1} m²⟫RCS(클린)  정면 {1} m²⟫ЭПР (без подвесок)  спереди {1} м²⟫RCS (clean)  vorn {1} m²⟫SER (lisse)  avant {1} m²⟫RCS (limpio)  frontal {1} m²⟫RCS (limpo)  frontal {1} m²
+Head-on radar detection range: {1}% of a 5 m² fighter⟫正面からのレーダー探知距離：一般的な戦闘機（5 m²）の {1}%⟫정면 레이더 탐지 거리: 일반 전투기(5 m²)의 {1}%⟫Дальность обнаружения РЛС спереди: {1}% от истребителя с ЭПР 5 м²⟫Radarerfassung von vorn: {1} % eines Jägers mit 5 m²⟫Détection radar de face : {1} % d'un chasseur de 5 m²⟫Detección por radar de frente: {1} % de un caza de 5 m²⟫Detecção por radar de frente: {1}% de um caça de 5 m²
+With current loadout: front {1} m², detected ×{2} farther⟫現在の搭載：正面 {1} m²、探知距離 ×{2}⟫현재 무장: 정면 {1} m², 탐지 거리 ×{2}⟫С текущей подвеской: спереди {1} м², обнаружение в {2} раза дальше⟫Mit aktueller Beladung: vorn {1} m², Erfassung ×{2} weiter⟫Avec l'emport actuel : avant {1} m², détecté ×{2} plus loin⟫Con la carga actual: frontal {1} m², detectado ×{2} más lejos⟫Com a carga atual: frontal {1} m², detectado ×{2} mais longe
+Radar cross-section (front)⟫レーダー反射断面積（正面）⟫레이더 반사 단면적(정면)⟫ЭПР (спереди)⟫Radarquerschnitt (vorn)⟫Surface équivalente radar (avant)⟫Sección radar (frontal)⟫Seção radar (frontal)
+Radar detection range⟫レーダー探知距離⟫레이더 탐지 거리⟫Дальность обнаружения РЛС⟫Radar-Erfassungsreichweite⟫Distance de détection radar⟫Alcance de detección por radar⟫Alcance de detecção por radar
+Radar cross-section · top view⟫レーダー反射断面積 · 上から⟫레이더 반사 단면적 · 위에서⟫ЭПР · вид сверху⟫Radarquerschnitt · Draufsicht⟫Surface équivalente radar · vue de dessus⟫Sección radar · vista superior⟫Seção radar · vista superior
+This loadout⟫この搭載⟫이 무장⟫Эта подвеска⟫Diese Beladung⟫Cet emport⟫Esta carga⟫Esta carga
+Nose⟫機首⟫기수⟫Нос⟫Bug⟫Nez⟫Morro⟫Nariz
+Front ⟫正面 ⟫정면 ⟫Спереди ⟫Vorn ⟫Avant ⟫Frontal ⟫Frontal 
+Side ⟫側面 ⟫측면 ⟫Сбоку ⟫Seitlich ⟫Côté ⟫Lateral ⟫Lateral 

@@ -24,6 +24,15 @@ function Air.init(G)
   local pending = { atk = {}, def = {} }   -- 被毁的占着名额：[cat] = { 冷却到什么时候 }
   G.aircraft = aircraft
 
+  -- RCS（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua）：从 p 看飞机实体 t 这一刻的雷达作用距离倍数（对 5 m²）——
+  --   外形、三维方位、还挂着的外挂（Stores）、空挂架、弹舱门、起落架、损伤、波段。不是飞机（来袭弹的替身、车）的返回 1。
+  --   电脑战斗机（AIAir.lua）发现 / 锁定、防空车锁定复核（GroundRadar.lua）、雷达弹导引头截获（下面 arhStep / sarhStep）都按它
+  local RCm = AD.Rcs
+  function G.rcsK(t, p, band)
+    if not (RCm and t and t.def and t.model and t.root and t.root.Parent) then return 1 end
+    return RCm.rangeK(RCm.emAt(t.model, t.root.CFrame, p, band or "X", AD))
+  end
+
   ---------------------------------------------------------------- 地面（含甲板）
 
   -- (x, z) 处能落地的面多高：地形、甲板
@@ -653,6 +662,19 @@ function Air.init(G)
     local fov = s.vel.Magnitude > 1 and s.vel.Unit:Dot(los) > math.cos(math.rad(40))
     local notched = math.abs(tgtVel(ref):Dot(los)) < (w.notch or 50) and dist > 250
     s.notched = notched
+    -- 12-08：导引头看不看得见按目标这一刻的 RCS——开机距离 w.act 是对 5 m² 说的；隐身机（迎头、没挂外挂、弹舱关着）要飞得更近才咬得上，
+    --   咬上之前有数据链就照旧按发射机的跟踪飞，没有就往估的拦截点飞（同置零）
+    local seeR = w.act * G.rcsK(ref, s.pos, "X")
+    s.faint = dist > seeR and dist > 250
+    if fov and not notched and s.faint then
+      local sh = s.byEnt and G.entById[s.byEnt]
+      local dl = sh ~= nil and sh.alive and sh.radarTgt == ref.id and now() - (sh.radarT or -9) < 1.3 + (sh.radarTws or 0)
+      if dl then
+        if s.tgt ~= ref and not (s.tgt and s.tgt.decoy) then s.tgt, s.tgId, s.aimPt = ref, ref.id, nil end
+        return
+      end
+      fov = false
+    end
     if fov and not notched then
       s.notchT = 0
       if s.tgt ~= ref then s.tgt, s.tgId, s.aimPt = ref, ref.id, nil end   -- 开机咬上 / 重新咬上
@@ -690,7 +712,9 @@ function Air.init(G)
     local rp = ref.root.CFrame.Position
     local dist = (rp - s.pos).Magnitude
     s.lit = lit
-    if lit and (w.iog or dist <= (w.seekLock or math.huge)) then
+    -- 12-08：截获距离（卡上的 Lock range，对 5 m²）按目标这一刻的 RCS（从弹这儿看；导引头收的是发射机照过去的回波，X 波段）
+    local lockR = w.seekLock and (w.seekLock * G.rcsK(ref, s.pos, "X")) or math.huge
+    if lit and (w.iog or dist <= lockR) then
       s.unlitT = nil
       if s.tgt ~= ref and not (s.tgt and s.tgt.decoy) then
         local dir = s.vel.Magnitude > 1 and s.vel.Unit or nil

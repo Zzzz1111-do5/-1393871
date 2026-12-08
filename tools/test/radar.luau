@@ -238,20 +238,19 @@ check(math.abs(RD.fade(RD.T.apg68, 1) - 4.8) < 1e-9 and math.abs(RD.fade(RD.T.kl
 	string.format("亮点多久暗掉（一帧 + 0.8 秒，最少 2.6 秒）：APG-68 默认 ±60°×4 行 %.1f 秒、KLJ-5 默认 %.2f 秒", RD.fade(RD.T.apg68, 1), RD.fade(RD.T.klj5, 1)))
 check(RD.acmGeo(RD.T.awg9, "bore").az == 1.2 and RD.acmGeo(RD.T.apg68, "vert").el1 == 50 and RD.acmGeo(RD.T.apg66, "vert").el1 == 30, "近战扫描区：F-14 的 PLM 用自己的（±1.2°），APG-68 竖扫到 +50°、APG-66 到 +30°")
 
-print("⑤ RCS、敌我识别（用户 11-28「引入一下rcs这个概念」「iff」）")
+print("⑤ RCS、敌我识别（用户 11-28「引入一下rcs这个概念」「iff」；12-08 RCS 细化搬到 Rcs.lua，测试在 tools/test/rcs.luau）")
 local function near(a, b, e) return math.abs(a - b) < (e or 1e-3) end
 check(near(RD.rangeK(5), 1) and near(RD.rangeK(0.0003), (0.0003 / 5) ^ 0.25) and RD.rangeK(0.0003) < 0.1 and RD.rangeK(60) > 1.8,
 	string.format("量程按 (σ / 5)^(1/4)（雷达方程；量程不压缩了）：F-22 %.0f%%、轰-6K %.0f%%", RD.rangeK(0.0003) * 100, RD.rangeK(60) * 100))
-check(near(RD.aspectK(1), 1) and near(RD.aspectK(0), 8) and near(RD.aspectK(-1), 2.5), "方位：迎头 1 倍、正侧面 8 倍、尾后 2.5 倍")
-local f16 = { id = "f16", kind = "jet", st = { { name = "a" }, { name = "b" }, { name = "c", bay = "main" } } }
-local W = { aim120 = { kind = "aam" }, tank370 = { kind = "tank" }, gbu = { kind = "bomb" } }
-check(near(RD.rcsOf(f16, nil, { "aim120", "tank370", "gbu" }, W), 1.2 + 0.1 + 0.5), "外挂加 RCS（弹舱里的不算）：F-16 挂一枚 AIM-120 + 一个副油箱 = 1.8 m²")
-check(near(RD.rcsOf({ id = "f22", kind = "jet", st = {} }), 0.0003, 1e-9) and RD.rcsOf({ id = "j10", kind = "jet" }, "cn_j10a") == 3, "隐身机 0.0003 m²；科技树版本自己的（歼-10A 3 m²）")
-local missing = {}
-local adSrc = fs.readFile("src/ReplicatedStorage/AirDefs.lua")
-for id in string.gmatch(adSrc, "\nD%.([%w_]+) = ") do if RD.RCS[id] == nil then table.insert(missing, id) end end
-table.sort(missing)
-check(#missing == 0, "每一型都写了 RCS" .. ((#missing > 0) and ("（缺：" .. table.concat(missing, " ") .. "）") or ""))
+check(RD.RCS == nil and RD.rcsOf == nil and RD.aspectK == nil, "老的 RCS 表、公式不在 Radars.lua 里了（Rcs.lua）")
+do
+	local rows = RD.card(RD.T.apg68, function(k, ...) return k .. "|" .. table.concat({ ... }, ",") end, false, { front = 0.01, side = 0.4, rear = 0.15, load = 1.2 })
+	local txt = {}
+	for _, r in ipairs(rows) do table.insert(txt, r[1]) end
+	local all = table.concat(txt, "\n")
+	check(string.find(all, "tech.rcs|0.01,0.4,0.15", 1, true) ~= nil and string.find(all, "tech.rcs.k|21", 1, true) ~= nil and string.find(all, "tech.rcs.load|1.2,3.3", 1, true) ~= nil,
+		"资料卡：干净的迎头 / 侧面 / 尾后、迎头被发现距离（21%）、挂当前这套（被发现距离 ×3.3）")
+end
 local iffBad = {}
 for k, r in pairs(RD.T) do if r.iff ~= (r.kind == "pd") then table.insert(iffBad, k) end end
 check(#iffBad == 0 and RD.T.sl8a.iff == false and RD.T.apg68.iff == true, "脉冲多普勒的雷达带敌我识别、老脉冲雷达（SL-8A）没有")

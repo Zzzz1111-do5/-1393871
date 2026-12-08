@@ -63,6 +63,16 @@ GR.DEF = {
   nasams = { boot = 5, short = "AN/MPQ-64F1", km = 75, tkm = 40, per = 2, el = 55, smin = 1, arc = 180, tmin = 500, vmin = 10, iff = true, mun = true, rwr = "NSM", notch = 15,
     name = "AN/MPQ-64F1「哨兵」雷达（连里的雷达车，数据链传过来；估）", en = "AN/MPQ-64F1 Sentinel (battery radar via datalink; est.)" },
 }
+-- 雷达波段 { 搜索, 跟踪 }（12-08 用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua：隐身外形主要对付 X 波段，
+--   S / L 波段的搜索雷达看隐身机大几倍、Ku 波段小一点）。猎豹的 MPDR-12 是 S 波段搜索、阿尔比斯 Ku 波段跟踪；爱国者 MPQ-53 / 65 是 C 波段；
+--   NASAMS 的 MPQ-64 哨兵 X 波段；M-SHORAD 的 RPS-42 S 波段；密集阵 Ku 波段；ADATS X 波段（公开资料）。
+--   铠甲 1RS1 搜索 / 1RS2 跟踪、红旗-17（道尔那一路）、FK-2000、07 式、625、LD-2000、95 式、M163 是估的
+GR.BAND = {
+  gepard1a1 = { "S", "Ku" }, gepard1a2 = { "S", "Ku" }, mshorad = { "S", "S" }, cram = { "Ku", "Ku" }, patriot = { "C", "C" },
+  nasams = { "X", "X" }, adats = { "X", "X" },
+  pantsir = { "S", "Ku" }, fk2000 = { "S", "Ku" }, hq17 = { "C", "Ku" }, pgz07 = { "X", "Ku" }, pgl625 = { "X", "Ku" }, ld2000 = { "X", "Ku" },
+  pgz95 = { "X", "X" }, m163 = { "X", "X" },
+}
 -- 这一型的雷达（量程换成格）；没有雷达返回 nil
 local cache = {}
 function GR.of(id)
@@ -83,6 +93,8 @@ function GR.of(id)
     vmin = (d.vmin or 15) * M,                                       -- 速度门（格 / 秒）
     iff = d.iff == true, mun = d.mun == true,
     eo = d.eo and math.floor(d.eo * 1000 * M) or nil,                -- 光电跟踪（格）
+    band = (GR.BAND[id] and GR.BAND[id][1]) or "X",                  -- 搜索 / 跟踪雷达的波段（Rcs.lua 按它算隐身机的 RCS）
+    tband = (GR.BAND[id] and GR.BAND[id][2]) or "X",
   }
   c.emit = math.max(c.range, c.track)   -- 敌方告警器收得到多远（开着雷达就在发射）
   cache[id] = c

@@ -1537,6 +1537,16 @@ do
   end
 end
 AirDefs.Radars = RDm
+-- 雷达反射截面（用户 12-08「挂导弹要能影响隐身 你把rcs做的细节一点」）：**ReplicatedStorage/Rcs.lua**——机身按外形类别 + 三维方位、
+--   还挂着的外挂（按弹的尺寸）、空挂架、弹舱开门、起落架、损伤、雷达波段。各处雷达（Radar.lua、AaFcs.lua、AIAir.lua、Air.lua 导引头）都用它
+do
+  local okC, C = pcall(function() return require(script.Parent:WaitForChild("Rcs", 5)) end)
+  if okC and type(C) == "table" and C.build then
+    AirDefs.Rcs = C
+  else
+    warn("[AirDefs] 没有 Rcs 模块：雷达按 5 m² 算（发包前要 lune run tools/build.luau 重新生成游戏文件）")
+  end
+end
 -- 雷达弹（主动雷达）：act 离目标多近自己开导引头（之前按发射机雷达的跟踪走数据链）、notch 导引头的置零门限（格 / 秒）
 local ARH = { pl15 = { act = 2800, notch = 50 }, aim120 = { act = 2600, notch = 50 }, aim54 = { act = 3200, notch = 60 }, pl12 = { act = 2200, notch = 55 },
   k77m = { act = 3000, notch = 45 }, r77 = { act = 2600, notch = 55 } }   -- K-77M 有源相控阵导引头：开机远、不怕置零；R-27R 是半主动，不在这里

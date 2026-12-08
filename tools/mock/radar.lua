@@ -526,6 +526,40 @@ check(not okF and whyF == "range" and okS == true, string.format("同在 %.0f �
 placeFoe(0, 0, Rr * 0.07)
 R.run(0.3)
 check(C.radarSees(sF, fem) == true, string.format("F-22 近到 0.07 倍量程（%.1f 公里）才看得见", Rr * 0.07 / AD.M / 1000))
+-- 12-08（用户「挂导弹要能影响隐身 你把rcs做的细节一点」，Rcs.lua）：同一架歼-20 迎头、0.4 倍量程——干净看不见；挂上「野兽」（翼下两枚 KD-88）看得见；
+--   打光了（Stores 全 0，只剩空挂架）又看不见；开主弹舱（Bay = 1）看得见
+do
+  local d20 = AD.get("j20")
+  local ld = AD.presetLoad(d20, "beast")
+  local ls, full, zero = {}, {}, {}
+  for i, s in ipairs(d20.st) do
+    ls[i] = ld[i] or ""
+    full[i] = string.char(48 + (ld[i] and AD.count(s, ld[i]) or 0))
+    zero[i] = "0"
+  end
+  fem:SetAttribute("Model", "j20")
+  placeFoe(0, 0, Rr * 0.4)
+  R.run(0.3)
+  local ok0 = C.radarSees(sF, fem)
+  fem:SetAttribute("Load", table.concat(ls, ","))
+  fem:SetAttribute("Stores", table.concat(full))
+  R.run(0.3)
+  local ok1 = C.radarSees(sF, fem)
+  local sg1 = C.radarRcs(fem, sF)
+  fem:SetAttribute("Stores", table.concat(zero))
+  R.run(0.3)
+  local ok2 = C.radarSees(sF, fem)
+  local sg2 = C.radarRcs(fem, sF)
+  fem:SetAttribute("Load", nil)
+  fem:SetAttribute("Stores", nil)
+  fem:SetAttribute("Bay", 1)
+  R.run(0.3)
+  local ok3 = C.radarSees(sF, fem)
+  fem:SetAttribute("Bay", nil)
+  check(not ok0 and ok1 and not ok2 and ok3, string.format("歼-20 迎头 0.4 倍量程：干净看不见、挂上「野兽」看得见（%s m²）、打光了只剩空挂架看不见（%s m²）、开主弹舱看得见（%s / %s / %s / %s）",
+    tostring(sg1 and string.format("%.2f", sg1)), tostring(sg2 and string.format("%.3f", sg2)), tostring(ok0), tostring(ok1), tostring(ok2), tostring(ok3)))
+  fem:SetAttribute("Model", "f22")
+end
 local kNose = C.radarRcsK(foe2.model, sF)
 fly3.v = V3(1, 0, 0) * 150   -- 苏-27 侧过来（机头朝侧面）
 R.run(0.2)

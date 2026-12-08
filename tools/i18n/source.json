@@ -247,7 +247,7 @@
 },
 {
 "key": "air.poiOff",
-"zh": "目标点取消了",
+"zh": "目标点已取消",
 "en": "Target point cleared"
 },
 {
@@ -257,8 +257,8 @@
 },
 {
 "key": "air.bsHint",
-"zh": "F7 退出 · F 投弹 · Shift+B 投弹数量 · 中键 目标点 · Z 变焦",
-"en": "F7 exit · F drop · Shift+B series · MMB target point · Z zoom"
+"zh": "[F7] 退出   [F] 投弹   [Shift+B] 数量   [中键] 目标点   [Z] 变焦",
+"en": "[F7] Exit   [F] Release   [Shift+B] Count   [MMB] Target point   [Z] Zoom"
 },
 {
 "key": "air.bsAlt",
@@ -297,8 +297,8 @@
 },
 {
 "key": "air.ccrpPassed",
-"zh": "飞过了 · 掉头再来",
-"en": "passed · come around"
+"zh": "已飞过目标",
+"en": "Target passed"
 },
 {
 "key": "air.ccrpRel",
@@ -307,8 +307,8 @@
 },
 {
 "key": "air.ccrpNoBomb",
-"zh": "没有炸弹了",
-"en": "no bombs left"
+"zh": "无炸弹",
+"en": "No bombs"
 },
 {
 "key": "air.radarTrack",
@@ -357,8 +357,8 @@
 },
 {
 "key": "eco.notLoaded",
-"zh": "存档还没读好，稍等一下",
-"en": "Your profile is still loading"
+"zh": "存档读取中",
+"en": "Loading profile"
 },
 {
 "key": "eco.poor",
@@ -382,8 +382,8 @@
 },
 {
 "key": "tree.bought",
-"zh": "买下了 {1}（{2} 金币）",
-"en": "Purchased {1} ({2} coins)"
+"zh": "已购买 {1}",
+"en": "Purchased {1}"
 },
 {
 "key": "tree.loadSaved",
@@ -427,8 +427,8 @@
 },
 {
 "key": "tree.notOwned",
-"zh": "还没买下这一辆",
-"en": "You don't own this vehicle"
+"zh": "未购买",
+"en": "Not owned"
 },
 {
 "key": "tree.notInLineup",
@@ -447,8 +447,8 @@
 },
 {
 "key": "tree.cant.done",
-"zh": "已经研究完了",
-"en": "Already researched"
+"zh": "已研究",
+"en": "Researched"
 },
 {
 "key": "tree.cant.prev",
@@ -462,13 +462,13 @@
 },
 {
 "key": "eco.boughtVeh",
-"zh": "解锁了 {1}（-{2} 金币）",
-"en": "Unlocked {1} (-{2} coins)"
+"zh": "已解锁 {1}",
+"en": "Unlocked {1}"
 },
 {
 "key": "eco.boughtAtt",
-"zh": "解锁了 {1}（-{2} 金币）",
-"en": "Unlocked {1} (-{2} coins)"
+"zh": "已解锁 {1}",
+"en": "Unlocked {1}"
 },
 {
 "key": "eco.lockVeh",
@@ -482,12 +482,12 @@
 },
 {
 "key": "eco.needVeh",
-"zh": "未解锁（{1} 金币）",
-"en": "Locked ({1} coins)"
+"zh": "{1} 金币解锁",
+"en": "Unlock for {1} coins"
 },
 {
 "key": "eco.attLock",
-"zh": "Lv.{1} 解锁 · 或 {2} 金币",
+"zh": "Lv.{1} 解锁 / {2} 金币",
 "en": "Lv.{1} or {2} coins"
 },
 {
@@ -1327,13 +1327,13 @@
 },
 {
 "key": "ui.win.atk",
-"zh": "进攻方胜利：5 个据点全部拿下",
-"en": "ATTACKERS WIN: all 5 points captured"
+"zh": "进攻方胜利",
+"en": "Attackers win"
 },
 {
 "key": "ui.win.def",
-"zh": "防守方胜利：守住了据点",
-"en": "DEFENDERS WIN: held the line"
+"zh": "防守方胜利",
+"en": "Defenders win"
 },
 {
 "key": "ui.youWon",
@@ -1468,7 +1468,7 @@
 {
 "key": "wt.extNone",
 "zh": "灭火器已用完",
-"en": "No extinguisher charges left"
+"en": "No extinguishers"
 },
 {
 "key": "wt.artyNeed",
@@ -2017,12 +2017,12 @@
 },
 {
 "key": "wtm.prepTitle",
-"zh": "准备阶段 · 原地待命",
-"en": "PREPARATION · HOLD POSITION"
+"zh": "准备阶段",
+"en": "PREPARATION"
 },
 {
 "key": "wtm.prepIn",
-"zh": "战斗将在 {1} 秒后开始",
+"zh": "战斗即将开始  {1}",
 "en": "BATTLE STARTS IN {1}"
 },
 {
@@ -2077,8 +2077,8 @@
 },
 {
 "key": "gs.sightSet",
-"zh": "瞄准距离 {1} 米",
-"en": "Sight distance {1} m"
+"zh": "距离: {1}",
+"en": "Distance: {1}"
 },
 {
 "key": "wtt.pGear",
@@ -2132,8 +2132,8 @@
 },
 {
 "key": "gs.binoHint",
-"zh": "车长望远镜 · 滚轮 缩放 · R 估距 · G 侦察 · C 收起 · Shift / 右键 进炮长瞄准镜",
-"en": "Binoculars · Wheel zoom · R range · G spot · C close · Shift / RMB gunner sight"
+"zh": "车长望远镜",
+"en": "Commander's binoculars"
 },
 {
 "key": "drv.optic",
@@ -2422,8 +2422,8 @@
 },
 {
 "key": "hangar.modified",
-"zh": "（已改）",
-"en": " (modified)"
+"zh": "已改装",
+"en": "Modified"
 },
 {
 "key": "preset.sdb",
@@ -2537,8 +2537,8 @@
 },
 {
 "key": "air.passenger",
-"zh": "（乘客）",
-"en": "(passenger)"
+"zh": "乘客",
+"en": "Passenger"
 },
 {
 "key": "air.ab",
@@ -2571,6 +2571,11 @@
 "en": "Back in the battle area"
 },
 {
+"key": "ui.oobBig",
+"zh": "返回战场！",
+"en": "RETURN TO THE BATTLEFIELD!"
+},
+{
 "key": "air.stall",
 "zh": "失速",
 "en": "STALL"
@@ -2582,8 +2587,8 @@
 },
 {
 "key": "air.tooFast",
-"zh": "太快 · 收油门再落",
-"en": "TOO FAST · CUT THROTTLE"
+"zh": "速度过快",
+"en": "Too fast"
 },
 {
 "key": "air.apc",
@@ -2597,8 +2602,8 @@
 },
 {
 "key": "air.restRoll",
-"zh": "己方机场 · 停稳后补给",
-"en": "Friendly airfield · stop to rearm"
+"zh": "停稳后补给",
+"en": "Stop to rearm"
 },
 {
 "key": "air.restFix",
@@ -2607,8 +2612,8 @@
 },
 {
 "key": "air.restDone",
-"zh": "补给、维修完毕 · 可以起飞",
-"en": "Resupplied and repaired · ready for takeoff"
+"zh": "补给完毕",
+"en": "Rearmed"
 },
 {
 "key": "air.restNo",
@@ -2702,13 +2707,13 @@
 },
 {
 "key": "eo.sayPoint",
-"zh": "点跟踪 · 左键 投放 · Y 解除",
-"en": "Point track · click release · Y unlock"
+"zh": "点跟踪",
+"en": "Point track"
 },
 {
 "key": "eo.sayArea",
-"zh": "区域跟踪 · Y 锁定目标",
-"en": "Area track · Y lock target"
+"zh": "区域跟踪",
+"en": "Area track"
 },
 {
 "key": "eo.saySearch",
@@ -2754,6 +2759,11 @@
 "key": "eo.lost",
 "zh": "跟踪丢失",
 "en": "Track lost"
+},
+{
+"key": "eo.stabOff",
+"zh": "瞄准具稳定：关",
+"en": "Sight stabilization off"
 },
 {
 "key": "eo.noLase",
@@ -2907,8 +2917,8 @@
 },
 {
 "key": "hangar.endurTank",
-"zh": "（副油箱 +{1} 分钟）",
-"en": "(tanks +{1} min)"
+"zh": "副油箱 +{1} 分钟",
+"en": "Drop tanks +{1} min"
 },
 {
 "key": "hangar.weight",
@@ -3132,8 +3142,8 @@
 },
 {
 "key": "coach.throttleUp",
-"zh": "推油门（推满加力）",
-"en": "Throttle up (full = afterburner)"
+"zh": "推油门",
+"en": "Throttle up"
 },
 {
 "key": "coach.taxi",
@@ -3142,8 +3152,8 @@
 },
 {
 "key": "coach.rotate",
-"zh": "按住 S 抬头离地（{1} km/h）",
-"en": "Hold S to lift off at {1} km/h"
+"zh": "抬头离地 {1} km/h",
+"en": "Rotate at {1} km/h"
 },
 {
 "key": "coach.pitch",
@@ -3152,8 +3162,8 @@
 },
 {
 "key": "coach.aimSteer",
-"zh": "方向（准心）",
-"en": "Steer (aim)"
+"zh": "方向",
+"en": "Direction"
 },
 {
 "key": "coach.speed",
@@ -3317,8 +3327,8 @@
 },
 {
 "key": "coach.telegraph",
-"zh": "车钟（一档一档加减速）",
-"en": "Engine order"
+"zh": "车钟",
+"en": "Telegraph"
 },
 {
 "key": "coach.rudder",
@@ -3362,8 +3372,8 @@
 },
 {
 "key": "coach.panel",
-"zh": "全部按键 · {1}",
-"en": "ALL KEYS · {1}"
+"zh": "按键   {1}",
+"en": "Controls   {1}"
 },
 {
 "key": "coach.panelClose",
@@ -3378,7 +3388,7 @@
 {
 "key": "coach.common",
 "zh": "Tab 战况 · M 地图 · H 重新部署 · N 夜视 · V 视角 · F1 按键",
-"en": "Tab scoreboard · M map · H redeploy · N night vision · V view · F1 controls"
+"en": "Tab scores · M map · H redeploy · N night vision · V view · F1 controls"
 },
 {
 "key": "coach.mode.inf",
@@ -3582,8 +3592,8 @@
 },
 {
 "key": "sys.perfAuto",
-"zh": "帧率过低：已打开性能面板（` 键关闭）",
-"en": "Low frame rate: performance panel opened (` to close)"
+"zh": "帧率过低",
+"en": "Low frame rate"
 },
 {
 "key": "mcam.title",
@@ -3697,8 +3707,8 @@
 },
 {
 "key": "air.helpPass",
-"zh": "你坐在后面 · 鼠标 看四周 · 空格 下飞机（在天上就跳伞）",
-"en": "You're a passenger · Mouse look · Space jump out (parachute if airborne)"
+"zh": "[鼠标] 看四周   [空格] 跳伞",
+"en": "[Mouse] Look   [Space] Bail out"
 },
 {
 "key": "ui.smokeLeft",
@@ -4072,8 +4082,8 @@
 },
 {
 "key": "map.voteLeft",
-"zh": "投票中 · 还剩 {1} 秒 · {2} / {3} 人已投",
-"en": "VOTING · {1}s LEFT · {2} / {3} VOTED"
+"zh": "地图投票  {1} 秒  {2}/{3}",
+"en": "Map vote  {1}s  {2}/{3}"
 },
 {
 "key": "map.voteIdle",
@@ -4962,17 +4972,17 @@
 },
 {
 "key": "vw.gun125r",
-"zh": "125 毫米炮（2A46M-5）",
+"zh": "2A46M-5 125 毫米炮",
 "en": "125 mm 2A46M-5"
 },
 {
 "key": "vw.gun100",
-"zh": "100 毫米炮（2A70）",
+"zh": "2A70 100 毫米炮",
 "en": "100 mm 2A70"
 },
 {
 "key": "vw.ac30aa",
-"zh": "30 毫米高炮（2A38M ×2）",
+"zh": "30 毫米高炮",
 "en": "30 mm 2A38M ×2"
 },
 {
@@ -4982,7 +4992,7 @@
 },
 {
 "key": "vw.s9m31",
-"zh": "9M31 地空导弹（箭-1）",
+"zh": "9M31 地空导弹",
 "en": "9M31 SAM (Strela-1)"
 },
 {
@@ -5042,7 +5052,7 @@
 },
 {
 "key": "vw.sadats",
-"zh": "ADATS 导弹（MIM-146）",
+"zh": "MIM-146 ADATS 导弹",
 "en": "MIM-146 ADATS"
 },
 {
@@ -5082,12 +5092,12 @@
 },
 {
 "key": "vw.ac25",
-"zh": "25 毫米机关炮（KBA）",
+"zh": "KBA 25 毫米机关炮",
 "en": "25 mm KBA autocannon"
 },
 {
 "key": "vw.kpvt",
-"zh": "14.5 毫米重机枪（KPVT）",
+"zh": "KPVT 14.5 毫米重机枪",
 "en": "14.5 mm KPVT HMG"
 },
 {
@@ -5182,67 +5192,67 @@
 },
 {
 "key": "vw.gun125u",
-"zh": "125 毫米炮（2A46M-1）",
+"zh": "2A46M-1 125 毫米炮",
 "en": "125 mm 2A46M-1"
 },
 {
 "key": "vw.gun125b",
-"zh": "125 毫米炮（2A46-2）",
+"zh": "2A46-2 125 毫米炮",
 "en": "125 mm 2A46-2"
 },
 {
 "key": "vw.gun125a",
-"zh": "125 毫米炮（2A26M2）",
+"zh": "2A26M2 125 毫米炮",
 "en": "125 mm 2A26M2"
 },
 {
 "key": "vw.gun120l55",
-"zh": "120 毫米炮（Rh-120 L/55）",
+"zh": "Rh-120 L/55 120 毫米炮",
 "en": "120 mm Rh-120 L/55"
 },
 {
 "key": "vw.gun120l44",
-"zh": "120 毫米炮（Rh-120 L/44）",
+"zh": "Rh-120 L/44 120 毫米炮",
 "en": "120 mm Rh-120 L/44"
 },
 {
 "key": "vw.gun105l7",
-"zh": "105 毫米炮（L7A3）",
+"zh": "L7A3 105 毫米炮",
 "en": "105 mm L7A3"
 },
 {
 "key": "vw.gun105a5",
-"zh": "105 毫米炮（L7A3）",
+"zh": "L7A3 105 毫米炮",
 "en": "105 mm L7A3"
 },
 {
 "key": "vw.gun105m68",
-"zh": "105 毫米炮（M68E1）",
+"zh": "M68E1 105 毫米炮",
 "en": "105 mm M68E1"
 },
 {
 "key": "vw.gun105m60",
-"zh": "105 毫米炮（M68）",
+"zh": "M68 105 毫米炮",
 "en": "105 mm M68"
 },
 {
 "key": "vw.gun73",
-"zh": "73 毫米炮（2A28）",
+"zh": "2A28 73 毫米炮",
 "en": "73 mm 2A28 Grom"
 },
 {
 "key": "vw.gun85",
-"zh": "85 毫米炮（ZiS-S-53）",
+"zh": "ZiS-S-53 85 毫米炮",
 "en": "85 mm ZiS-S-53"
 },
 {
 "key": "vw.gun100s",
-"zh": "100 毫米炮（D-10S）",
+"zh": "D-10S 100 毫米炮",
 "en": "100 mm D-10S"
 },
 {
 "key": "vw.rh202",
-"zh": "20 毫米机关炮（Rh 202）",
+"zh": "Rh 202 20 毫米机关炮",
 "en": "20 mm Rh 202 autocannon"
 },
 {
@@ -5252,22 +5262,22 @@
 },
 {
 "key": "vw.gun152k70",
-"zh": "152 毫米炮 / 导弹发射器（XM150）",
+"zh": "XM150 152 毫米炮 / 导弹发射器",
 "en": "152 mm XM150 gun-launcher"
 },
 {
 "key": "vw.gun100d",
-"zh": "100 毫米炮（59 式，仿 D-10T）",
+"zh": "59 式 100 毫米炮",
 "en": "100 mm Type 59 (D-10T)"
 },
 {
 "key": "vw.gun100d69",
-"zh": "100 毫米炮（69 式）",
+"zh": "69 式 100 毫米炮",
 "en": "100 mm Type 69"
 },
 {
 "key": "vw.gun152",
-"zh": "152 毫米炮 / 导弹发射器（M81）",
+"zh": "M81 152 毫米炮 / 导弹发射器",
 "en": "152 mm M81 gun-launcher"
 },
 {
@@ -5292,7 +5302,7 @@
 },
 {
 "key": "vw.ac30x2",
-"zh": "双联 30 毫米机关炮（2A42 ×2）",
+"zh": "双联 30 毫米机关炮",
 "en": "Twin 30 mm 2A42 autocannons"
 },
 {
@@ -5302,7 +5312,7 @@
 },
 {
 "key": "vw.zpt99",
-"zh": "30 毫米机关炮（ZPT-99）",
+"zh": "ZPT-99 30 毫米机关炮",
 "en": "30 mm ZPT-99 autocannon"
 },
 {
@@ -5312,12 +5322,12 @@
 },
 {
 "key": "vw.hj73c4",
-"zh": "红箭-73C 反坦克导弹（四联箱）",
+"zh": "红箭-73C 反坦克导弹",
 "en": "HJ-73C ATGM (quad box)"
 },
 {
 "key": "vw.rkt9",
-"zh": "80 毫米火箭弹（九管火箭巢）",
+"zh": "80 毫米火箭弹",
 "en": "80 mm rockets (9-tube pod)"
 },
 {
@@ -5812,7 +5822,7 @@
 },
 {
 "key": "vw.ac2a42",
-"zh": "30 毫米机关炮（2A42）",
+"zh": "2A42 30 毫米机关炮",
 "en": "30 mm 2A42 autocannon"
 },
 {
@@ -6817,8 +6827,8 @@
 },
 {
 "key": "map.hoggar.desc",
-"zh": "撒哈拉腹地的阿哈加尔：65 × 65 公里的沙丘海，一道道两三百米高的沙丘一直铺到天边；坦克在中间 8 × 8 公里的交战区里打——沙丘挡着视线，丘顶和散落的大石头后面是射击位，洼地里有仙人掌和枯树；两边不设基地，飞机从空中直接进场 · 仙人掌、枯树撞得倒",
-"en": "Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down"
+"zh": "撒哈拉腹地，65 × 65 公里的沙丘海。坦克在中央 8 × 8 公里的交战区作战，丘顶和散落的岩石是主要掩体。",
+"en": "Deep in the Sahara: a 65 × 65 km sea of dunes. Tanks fight in the central 8 × 8 km zone; crests and scattered rock outcrops are the main cover."
 },
 {
 "key": "faction.sub@hoggar",
@@ -6872,18 +6882,18 @@
 },
 {
 "key": "spawn.redbase@hoggar",
-"zh": "攻方出生点（车、直升机）",
-"en": "Attacker spawn (vehicles, helos)"
+"zh": "攻方出生点",
+"en": "Attackers' spawn"
 },
 {
 "key": "spawn.af2@hoggar",
-"zh": "攻方固定翼（空中出生）",
-"en": "Attacker jets (air spawn)"
+"zh": "攻方空中出生点",
+"en": "Attackers' air spawn"
 },
 {
 "key": "spawn.camp@hoggar",
-"zh": "守方出生点（车、直升机）",
-"en": "Defender spawn (vehicles, helos)"
+"zh": "守方出生点",
+"en": "Defenders' spawn"
 },
 {
 "key": "operation.day@hoggar",
@@ -6897,13 +6907,13 @@
 },
 {
 "key": "stage.oasis.atk@hoggar",
-"zh": "下到南边的洼地里，拿下 A（四周的石头堆能藏车）",
-"en": "Drop into the southern basin and take A (the rock piles around it hide tanks)"
+"zh": "占领 A 南洼地",
+"en": "Capture A South Basin"
 },
 {
 "key": "stage.oasis.def@hoggar",
-"zh": "守住南洼地 A，别让敌人翻过第一道沙丘",
-"en": "Hold South Basin A, keep them from crossing the first dune line"
+"zh": "守住 A 南洼地",
+"en": "Hold A South Basin"
 },
 {
 "key": "stage.oasis.short@hoggar",
@@ -6917,13 +6927,13 @@
 },
 {
 "key": "stage.assekrem.atk@hoggar",
-"zh": "爬上西边的高丘，拿下 B",
-"en": "Climb the western heights and take B"
+"zh": "占领 B 西高丘",
+"en": "Capture B West Heights"
 },
 {
 "key": "stage.assekrem.def@hoggar",
-"zh": "守住西高丘 B：丘顶上看得远，压住南边的洼地",
-"en": "Hold West Heights B: the crest overlooks the basin to the south"
+"zh": "守住 B 西高丘",
+"en": "Hold B West Heights"
 },
 {
 "key": "stage.assekrem.short@hoggar",
@@ -6937,13 +6947,13 @@
 },
 {
 "key": "stage.ksar.atk@hoggar",
-"zh": "翻上中间的丘顶，拿下 C（丘顶开阔，靠石头掩护）",
-"en": "Push up the central crest and take C (it is open up there, use the rocks)"
+"zh": "占领 C 中央丘顶",
+"en": "Capture C Central Crest"
 },
 {
 "key": "stage.ksar.def@hoggar",
-"zh": "守住中央丘顶 C，在石头后面打",
-"en": "Hold Central Crest C from behind the rocks"
+"zh": "守住 C 中央丘顶",
+"en": "Hold C Central Crest"
 },
 {
 "key": "stage.ksar.short@hoggar",
@@ -6957,13 +6967,13 @@
 },
 {
 "key": "stage.dam.atk@hoggar",
-"zh": "下到东边的深洼里，拿下 D（四面坡上都可能有人往下打）",
-"en": "Descend into the eastern hollow and take D (expect fire from every slope above)"
+"zh": "占领 D 东深洼",
+"en": "Capture D East Hollow"
 },
 {
 "key": "stage.dam.def@hoggar",
-"zh": "守住东深洼 D",
-"en": "Hold East Hollow D"
+"zh": "守住 D 东深洼",
+"en": "Hold D East Hollow"
 },
 {
 "key": "stage.dam.short@hoggar",
@@ -6977,13 +6987,13 @@
 },
 {
 "key": "stage.bordj.atk@hoggar",
-"zh": "最后一个：拿下北边的丘肩 E，结束战斗",
-"en": "Last one: take North Shoulder E to win"
+"zh": "占领 E 北丘肩",
+"en": "Capture E North Shoulder"
 },
 {
 "key": "stage.bordj.def@hoggar",
-"zh": "最后一道防线：死守北丘肩 E",
-"en": "Last line: hold North Shoulder E"
+"zh": "守住 E 北丘肩",
+"en": "Hold E North Shoulder"
 },
 {
 "key": "stage.bordj.short@hoggar",
@@ -7167,8 +7177,8 @@
 },
 {
 "key": "wt.optDead",
-"zh": "观瞄损毁 · 只剩最低倍率",
-"en": "OPTICS DESTROYED · MIN ZOOM ONLY"
+"zh": "观瞄损毁",
+"en": "Optics destroyed"
 },
 {
 "key": "wt.ammoFire",
@@ -7247,8 +7257,8 @@
 },
 {
 "key": "wt.blowout",
-"zh": "尾舱弹药殉爆（泄压板泄压）",
-"en": "bustle ammo cooked off (blow-out panels)"
+"zh": "尾舱弹药殉爆",
+"en": "Turret bustle ammo blowout"
 },
 {
 "key": "wt.onFire",
@@ -7307,58 +7317,58 @@
 },
 {
 "key": "wt.xrName",
-"zh": "{1} · {2} 米",
-"en": "{1} · {2} m"
+"zh": "{1}   {2} 米",
+"en": "{1}   {2} m"
 },
 {
 "key": "wt.xrJetB",
-"zh": "金属射流弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "METAL JET · pen {1} / eff {2} mm"
+"zh": "金属射流弹   穿深 {1}   等效 {2} 毫米",
+"en": "Metal jet   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xrJet",
-"zh": "聚能射流 · 穿深 {1} / 等效 {2} 毫米",
-"en": "SHAPED-CHARGE JET · pen {1} / eff {2} mm"
+"zh": "聚能射流   穿深 {1}   等效 {2} 毫米",
+"en": "Shaped-charge jet   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.fs",
-"zh": "长杆穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "Long-rod APFSDS · pen {1} / effective {2} mm"
+"zh": "长杆穿甲弹   穿深 {1}   等效 {2} 毫米",
+"en": "APFSDS   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.ds",
-"zh": "脱壳穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "APDS · pen {1} / eff {2} mm"
+"zh": "脱壳穿甲弹   穿深 {1}   等效 {2} 毫米",
+"en": "APDS   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.ap",
-"zh": "全口径穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "AP · pen {1} / effective {2} mm"
+"zh": "全口径穿甲弹   穿深 {1}   等效 {2} 毫米",
+"en": "AP   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.aphe",
-"zh": "穿甲爆破弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "APHE · pen {1} / effective {2} mm"
+"zh": "穿甲爆破弹   穿深 {1}   等效 {2} 毫米",
+"en": "APHE   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.ac",
-"zh": "机炮穿甲弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "AUTOCANNON AP · pen {1} / eff {2} mm"
+"zh": "机炮穿甲弹   穿深 {1}   等效 {2} 毫米",
+"en": "Autocannon AP   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.he",
-"zh": "高爆弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "HE · pen {1} / effective {2} mm"
+"zh": "高爆弹   穿深 {1}   等效 {2} 毫米",
+"en": "HE   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.hesh",
-"zh": "碎甲弹 · 当量 {1} / 等效 {2} 毫米",
-"en": "HESH · equivalent {1} / effective {2} mm"
+"zh": "碎甲弹   当量 {1}   等效 {2} 毫米",
+"en": "HESH   eq. {1}   eff. {2} mm"
 },
 {
 "key": "wt.xr.tandem",
-"zh": "串联破甲弹 · 穿深 {1} / 等效 {2} 毫米",
-"en": "Tandem HEAT · pen {1} / effective {2} mm"
+"zh": "串联破甲弹   穿深 {1}   等效 {2} 毫米",
+"en": "Tandem HEAT   pen {1}   eff. {2} mm"
 },
 {
 "key": "wt.tipFire",
@@ -7367,8 +7377,8 @@
 },
 {
 "key": "wt.tipFixing",
-"zh": "维修中 {1}% · Y 取消",
-"en": "Repairing {1}% · Y cancel"
+"zh": "维修中 {1}%   [Y] 取消",
+"en": "Repairing {1}%   [Y] Cancel"
 },
 {
 "key": "wt.tipFix",
@@ -7387,13 +7397,13 @@
 },
 {
 "key": "wt.youRic",
-"zh": "敌弹跳开了",
-"en": "Enemy shell ricocheted"
+"zh": "敌弹跳弹",
+"en": "Enemy round ricocheted"
 },
 {
 "key": "wt.youNp",
-"zh": "装甲挡住了",
-"en": "Armour held"
+"zh": "未被击穿",
+"en": "Not penetrated"
 },
 {
 "key": "wt.youHit",
@@ -7417,8 +7427,8 @@
 },
 {
 "key": "wt.fireOut",
-"zh": "火熄灭了",
-"en": "Fire is out"
+"zh": "火已扑灭",
+"en": "Fire extinguished"
 },
 {
 "key": "wt.xrBurst",
@@ -7427,8 +7437,8 @@
 },
 {
 "key": "wt.xrOvp",
-"zh": "超压：100 千帕 {1} 米 · 30 千帕 {2} 米",
-"en": "Overpressure: 100 kPa {1} m · 30 kPa {2} m"
+"zh": "超压 100 kPa {1} 米   30 kPa {2} 米",
+"en": "Overpressure 100 kPa {1} m   30 kPa {2} m"
 },
 {
 "key": "wt.ringHit",
@@ -7462,8 +7472,8 @@
 },
 {
 "key": "wt.tipAmmoFire",
-"zh": "弹药架起火 · {1} 秒内按 Y 灭火",
-"en": "Ammo rack fire · extinguish (Y) within {1} s"
+"zh": "弹药架起火   [Y] 灭火 {1}",
+"en": "Ammo rack fire   [Y] Extinguish {1}"
 },
 {
 "key": "wt.extOk",
@@ -7482,8 +7492,8 @@
 },
 {
 "key": "wt.extCd",
-"zh": "灭火器冷却中（{1} 秒）",
-"en": "Extinguisher recharging ({1} s)"
+"zh": "灭火器冷却 {1}",
+"en": "Extinguisher {1}"
 },
 {
 "key": "wt.noGun",
@@ -7507,8 +7517,8 @@
 },
 {
 "key": "wtm.mission",
-"zh": "本局任务：{1}",
-"en": "Mission: {1}"
+"zh": "{1}",
+"en": "{1}"
 },
 {
 "key": "wtm.mi.break",
@@ -7567,8 +7577,8 @@
 },
 {
 "key": "wt.specOn",
-"zh": "观战：{1}（← → 换人，Esc 回机库）",
-"en": "Spectating {1} (← → switch, Esc back)"
+"zh": "观战 {1}",
+"en": "Spectating {1}"
 },
 {
 "key": "wt.specNone",
@@ -7577,8 +7587,8 @@
 },
 {
 "key": "wtr.menu",
-"zh": "无线电（按数字选，O 关）",
-"en": "Radio (press a number, O closes)"
+"zh": "无线电",
+"en": "Radio"
 },
 {
 "key": "wtr.need",
@@ -7657,8 +7667,8 @@
 },
 {
 "key": "wta2.penHead",
-"zh": "穿深（0 / 500 / 1000 / 2000 米）",
-"en": "Penetration (0 / 500 / 1000 / 2000 m)"
+"zh": "穿深  0 / 500 / 1000 / 2000 米",
+"en": "Pen.  0 / 500 / 1000 / 2000 m"
 },
 {
 "key": "wta.pen",
@@ -7677,8 +7687,8 @@
 },
 {
 "key": "wta2.close",
-"zh": "好了",
-"en": "Done"
+"zh": "确定",
+"en": "OK"
 },
 {
 "key": "wta2.noGun",
@@ -7722,8 +7732,8 @@
 },
 {
 "key": "wt.needSp",
-"zh": "重生点数不足：需要 {1}，现有 {2}",
-"en": "Not enough spawn points: need {1}, have {2}"
+"zh": "SP 不足  {2} / {1}",
+"en": "Not enough SP  {2} / {1}"
 },
 {
 "key": "xr.crew",
@@ -7792,8 +7802,8 @@
 },
 {
 "key": "xr.altHint",
-"zh": "按住 Ctrl：用鼠标指部件看名字、状态",
-"en": "Hold Ctrl: point at parts to see names and status"
+"zh": "[Ctrl] 查看部件",
+"en": "[Ctrl] Inspect modules"
 },
 {
 "key": "xr.hurt",
@@ -8017,8 +8027,8 @@
 },
 {
 "key": "wtm.rewards",
-"zh": "本局：得分 {1}  ·  经验 +{2}  ·  攒了 {3} SP  ·  击毁地面 {4}  ·  击落 {5}",
-"en": "This battle: score {1}  ·  XP +{2}  ·  {3} SP earned  ·  ground kills {4}  ·  air kills {5}"
+"zh": "得分 {1}   经验 +{2}   SP {3}   击毁 {4}   击落 {5}",
+"en": "Score {1}   XP +{2}   SP {3}   Ground kills {4}   Air kills {5}"
 },
 {
 "key": "wt.noScout",
@@ -8032,8 +8042,8 @@
 },
 {
 "key": "wt.scoutAgain",
-"zh": "目标已被侦察 · {1} 秒",
-"en": "Target already scouted · {1} s"
+"zh": "已侦察 {1}",
+"en": "Already scouted {1}"
 },
 {
 "key": "wt.scouted",
@@ -8047,8 +8057,8 @@
 },
 {
 "key": "air.gunJam",
-"zh": "机炮过热 · {1} 秒",
-"en": "Gun overheated · {1} s"
+"zh": "机炮过热 {1}",
+"en": "Gun overheated {1}"
 },
 {
 "key": "air.gunJamT",
@@ -8072,13 +8082,13 @@
 },
 {
 "key": "wt.ffKilledBy",
-"zh": "你被友军 {1} 误伤击毁",
-"en": "You were destroyed by friendly fire from {1}"
+"zh": "被友军 {1} 击毁",
+"en": "Destroyed by teammate {1}"
 },
 {
 "key": "wt.scoutKill",
-"zh": "侦察助攻：{1} 被击毁",
-"en": "Scouting assist: {1} destroyed"
+"zh": "侦察助攻  {1}",
+"en": "Scout assist  {1}"
 },
 {
 "key": "wt.artyNo",
@@ -8087,8 +8097,8 @@
 },
 {
 "key": "wt.artyFar",
-"zh": "超出火炮支援范围（{1} 米）",
-"en": "Out of artillery range ({1} m)"
+"zh": "超出火炮支援范围",
+"en": "Out of artillery range"
 },
 {
 "key": "wt.artyCd",
@@ -8157,8 +8167,8 @@
 },
 {
 "key": "wt.padBusy",
-"zh": "召唤位都被占着，稍等一下",
-"en": "All spawn pads are busy, wait a moment"
+"zh": "出生位被占用",
+"en": "Spawn position occupied"
 },
 {
 "key": "wta.aw.first",
@@ -8267,8 +8277,8 @@
 },
 {
 "key": "wta.e.wingLOff",
-"zh": "左翼断了",
-"en": "left wing off"
+"zh": "左翼断裂",
+"en": "Left wing lost"
 },
 {
 "key": "wta.e.overspeed",
@@ -8297,8 +8307,8 @@
 },
 {
 "key": "wta.e.wingROff",
-"zh": "右翼断了",
-"en": "right wing off"
+"zh": "右翼断裂",
+"en": "Right wing lost"
 },
 {
 "key": "wta.e.tailOff",
@@ -8342,8 +8352,8 @@
 },
 {
 "key": "wta.e.fireOut",
-"zh": "火灭了",
-"en": "fire is out"
+"zh": "火已扑灭",
+"en": "Fire extinguished"
 },
 {
 "key": "wta.tFire",
@@ -8807,13 +8817,13 @@
 },
 {
 "key": "rd.keys",
-"zh": "0 开关 · 7 量程 · 8 模式 · 9 扫描",
-"en": "0 on/off · 7 range · 8 mode · 9 scan"
+"zh": "[0] 开关   [7] 量程   [8] 模式   [9] 扫描",
+"en": "[0] Power   [7] Range   [8] Mode   [9] Scan"
 },
 {
 "key": "rd.keys2",
-"zh": "←→ 左右偏转 · ↑↓ 俯仰 · - 回中 · R 选目标 · Y 锁定",
-"en": "←→ slew · ↑↓ elev · - center · R target · Y lock"
+"zh": "[←→] 方位   [↑↓] 俯仰   [-] 回中   [R] 选择   [Y] 锁定",
+"en": "[←→] Azimuth   [↑↓] Elevation   [-] Center   [R] Select   [Y] Lock"
 },
 {
 "key": "rd.scanT",
@@ -8867,8 +8877,8 @@
 },
 {
 "key": "rd.lockFar",
-"zh": "超出锁定距离（{1} km）",
-"en": "Beyond lock range ({1} km)"
+"zh": "超出锁定距离",
+"en": "Beyond lock range"
 },
 {
 "key": "rd.whyFov",
@@ -9047,8 +9057,23 @@
 },
 {
 "key": "tech.rcs",
-"zh": "雷达反射截面约 {1} m²",
-"en": "RCS about {1} m²"
+"zh": "雷达反射截面（干净）  迎头 {1} · 侧面 {2} · 尾后 {3} m²",
+"en": "RCS (clean)  front {1} · side {2} · rear {3} m²"
+},
+{
+"key": "tech.rcs1",
+"zh": "雷达反射截面（干净）  迎头 {1} m²",
+"en": "RCS (clean)  front {1} m²"
+},
+{
+"key": "tech.rcs.k",
+"zh": "迎头被雷达发现的距离：普通战斗机（5 m²）的 {1}%",
+"en": "Head-on radar detection range: {1}% of a 5 m² fighter"
+},
+{
+"key": "tech.rcs.load",
+"zh": "挂着当前这套：迎头 {1} m²，被发现距离 ×{2}",
+"en": "With current loadout: front {1} m², detected ×{2} farther"
 },
 {
 "key": "rd.iffFriend",
@@ -9092,32 +9117,32 @@
 },
 {
 "key": "vw.gun105m1",
-"zh": "105 毫米炮（M68A1）",
+"zh": "M68A1 105 毫米炮",
 "en": "105 mm M68A1"
 },
 {
 "key": "vw.gun105ip",
-"zh": "105 毫米炮（M68A1）",
+"zh": "M68A1 105 毫米炮",
 "en": "105 mm M68A1"
 },
 {
 "key": "vw.gun120hc",
-"zh": "120 毫米炮（M256）",
+"zh": "M256 120 毫米炮",
 "en": "120 mm M256"
 },
 {
 "key": "vw.gun120a2",
-"zh": "120 毫米炮（M256）",
+"zh": "M256 120 毫米炮",
 "en": "120 mm M256"
 },
 {
 "key": "vw.gun120sep",
-"zh": "120 毫米炮（M256）",
+"zh": "M256 120 毫米炮",
 "en": "120 mm M256"
 },
 {
 "key": "vw.gun120sep3",
-"zh": "120 毫米炮（M256，弹药数据链）",
+"zh": "M256 120 毫米炮",
 "en": "120 mm M256 (ADL)"
 },
 {
@@ -9147,22 +9172,22 @@
 },
 {
 "key": "vw.gun105m60r",
-"zh": "105 毫米炮（M68）",
+"zh": "M68 105 毫米炮",
 "en": "105 mm M68"
 },
 {
 "key": "vw.gun120l44a0",
-"zh": "120 毫米炮（Rh-120 L/44）",
+"zh": "Rh-120 L/44 120 毫米炮",
 "en": "120 mm Rh-120 L/44"
 },
 {
 "key": "vw.gun120l44a5",
-"zh": "120 毫米炮（Rh-120 L/44）",
+"zh": "Rh-120 L/44 120 毫米炮",
 "en": "120 mm Rh-120 L/44"
 },
 {
 "key": "vw.gun120t10",
-"zh": "120 毫米炮（日本制钢所 L/44）",
+"zh": "120 毫米炮",
 "en": "120 mm JSW L/44"
 },
 {
@@ -9207,27 +9232,27 @@
 },
 {
 "key": "vw.gun125c96",
-"zh": "125 毫米炮（ZPT-98）",
+"zh": "ZPT-98 125 毫米炮",
 "en": "125 mm ZPT-98"
 },
 {
 "key": "vw.gun125c99",
-"zh": "125 毫米炮（ZPT-98）",
+"zh": "ZPT-98 125 毫米炮",
 "en": "125 mm ZPT-98"
 },
 {
 "key": "vw.gun125m2",
-"zh": "125 毫米炮（2A46M-2）",
+"zh": "2A46M-2 125 毫米炮",
 "en": "125 mm 2A46M-2"
 },
 {
 "key": "vw.m242",
-"zh": "25 毫米链式炮（M242）",
+"zh": "M242 25 毫米链式炮",
 "en": "25 mm M242 Bushmaster"
 },
 {
 "key": "vw.tow1",
-"zh": "改进型陶式反坦克导弹（BGM-71C）",
+"zh": "BGM-71C 改进型陶式反坦克导弹",
 "en": "I-TOW ATGM (BGM-71C)"
 },
 {
@@ -9242,12 +9267,12 @@
 },
 {
 "key": "vw.gun120a1",
-"zh": "120 毫米炮（M256）",
+"zh": "M256 120 毫米炮",
 "en": "120 mm M256"
 },
 {
 "key": "vw.m242m919",
-"zh": "25 毫米链式炮（M242，M919 贫铀弹）",
+"zh": "M242 25 毫米链式炮",
 "en": "25 mm M242 Bushmaster (M919 DU)"
 },
 {
@@ -10157,8 +10182,8 @@
 },
 {
 "key": "wt.pl.hsideTrk",
-"zh": "侧面（履带）",
-"en": "Hull side (behind track)"
+"zh": "侧面履带",
+"en": "Side, tracks"
 },
 {
 "key": "wt.pl.hrear",
@@ -10227,8 +10252,8 @@
 },
 {
 "key": "wt.plTrk",
-"zh": " · 隔着履带（间隔装甲）",
-"en": " · behind the track (spaced armour)"
+"zh": "   隔着履带",
+"en": "   through tracks"
 },
 {
 "key": "veh.flipped",
@@ -13656,8 +13681,8 @@
 ]
 },
 {
-"zh": "丢失 · ",
-"en": "Lost · ",
+"zh": "丢失    ",
+"en": "Lost    ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua"
 ]
@@ -13861,13 +13886,6 @@
 ]
 },
 {
-"zh": "炮兵视角 · 鼠标挪瞄准点 · 滚轮升降 · 左键开火 · Shift 退出 · 敌车只显示全队发现的",
-"en": "Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ArtyView.lua"
-]
-},
-{
 "zh": "待发",
 "en": "READY",
 "files": [
@@ -13877,6 +13895,13 @@
 {
 "zh": "装填 %.1f 秒",
 "en": "Reloading %.1f s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ArtyView.lua"
+]
+},
+{
+"zh": "[左键] 开火    [Shift] 退出",
+"en": "[LMB] Fire    [Shift] Exit",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ArtyView.lua"
 ]
@@ -13941,8 +13966,8 @@
 ]
 },
 {
-"zh": "%s　·　出战 %d 分 %02d 秒",
-"en": "%s  ·  in action %d:%02d",
+"zh": "%s    出战 %d 分 %02d 秒",
+"en": "%s    in action %d:%02d",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/DeathFx.lua"
 ]
@@ -13993,7 +14018,7 @@
 ]
 },
 {
-"zh": "空对地",
+"zh": "对地导弹",
 "en": "AGM",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
@@ -14001,52 +14026,99 @@
 ]
 },
 {
-"zh": "高度",
-"en": "Altitude",
+"zh": "炸弹",
+"en": "BMB",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
-"zh": "炸弹",
-"en": "Bombs",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
-]
-},
-{
 "zh": "干扰箔",
-"en": "Chaff",
+"en": "CHFF",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
 "zh": "热焰弹",
-"en": "Flares",
+"en": "FLR",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "制导炸弹",
+"en": "GBU",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "表速",
+"en": "IAS",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "激光照射器：照射中",
+"en": "Laser designator: lasing",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "激光照射器：关",
+"en": "Laser designator: off",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "激光照射器：开",
+"en": "Laser designator: on",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
 "zh": "火箭弹",
-"en": "Rockets",
+"en": "RKT",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua",
-"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
 "zh": "速度",
-"en": "Speed",
+"en": "SPD",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "导引头：跟踪点",
+"en": "Seeker: point",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "导引头：搜索",
+"en": "Seeker: searching",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
+]
+},
+{
+"zh": "导引头：跟踪",
+"en": "Seeker: tracking",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
 },
 {
 "zh": "节流阀",
-"en": "Throttle",
+"en": "THR",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
@@ -14564,6 +14636,13 @@
 ]
 },
 {
+"zh": "炸弹",
+"en": "Bombs",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "中",
 "en": "C",
 "files": [
@@ -14628,8 +14707,8 @@
 ]
 },
 {
-"zh": "当前挂载（已修改）",
-"en": "Current loadout (modified)",
+"zh": "当前挂载  已修改",
+"en": "Current loadout  modified",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14649,8 +14728,8 @@
 ]
 },
 {
-"zh": "自定义方案已满（3 个）",
-"en": "Custom presets are full (3)",
+"zh": "自定义方案已满",
+"en": "Custom presets are full",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14707,6 +14786,13 @@
 {
 "zh": "固定翼",
 "en": "Fixed-wing",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "迎头 ",
+"en": "Front ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14783,6 +14869,13 @@
 ]
 },
 {
+"zh": "机头",
+"en": "Nose",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "寄生阻力",
 "en": "Parasitic drag",
 "files": [
@@ -14797,8 +14890,29 @@
 ]
 },
 {
-"zh": "相对无挂载 · 满内油、1000 米",
-"en": "Relative to clean · full internal fuel, 1000 m",
+"zh": "雷达反射截面（迎头）",
+"en": "Radar cross-section (front)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "雷达反射截面 · 俯视",
+"en": "Radar cross-section · top view",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "被雷达发现的距离",
+"en": "Radar detection range",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "相对无挂载，满内油，1000 米",
+"en": "Relative to clean, full internal fuel, 1000 m",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14811,8 +14925,29 @@
 ]
 },
 {
+"zh": "火箭弹",
+"en": "Rockets",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
 "zh": "选择",
 "en": "Select",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "侧面 ",
+"en": "Side ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
+]
+},
+{
+"zh": "这一套",
+"en": "This loadout",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/LoadoutWin.lua"
 ]
@@ -14853,47 +14988,29 @@
 ]
 },
 {
-"zh": "   ·   研究中：",
-"en": "   ·   Researching: ",
+"zh": "    改装",
+"en": "    Modifications",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
 },
 {
-"zh": "  ·  改装",
-"en": "  ·  Modifications",
+"zh": "    研究中：",
+"en": "    Researching: ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
 },
 {
-"zh": " 级改装（",
-"en": " (",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": " 项 ",
-"en": " more tier ",
+"zh": " 级改装  ",
+"en": " modifications  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
 },
 {
-"zh": "）",
-"en": ")",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua",
-"StarterPlayer/StarterPlayerScripts/Client/Perf.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "10 米 · 30° / 60°",
-"en": "10 m · 30° / 60°",
+"zh": "10 米  30° / 60°",
+"en": "10 m  30° / 60°",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
@@ -14901,13 +15018,6 @@
 {
 "zh": "射流穿深",
 "en": "Armor penetration",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "穿深（毫米）",
-"en": "Armor penetration (mm)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
@@ -14990,15 +15100,8 @@
 ]
 },
 {
-"zh": "未解锁 · ",
-"en": "Locked · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
-]
-},
-{
-"zh": "未解锁 · 再购买 ",
-"en": "Locked · purchase ",
+"zh": "未解锁  ",
+"en": "Locked  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
@@ -15025,6 +15128,13 @@
 ]
 },
 {
+"zh": "穿深  毫米",
+"en": "Penetration  mm",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
 "zh": "弹丸质量",
 "en": "Projectile mass",
 "files": [
@@ -15039,15 +15149,22 @@
 ]
 },
 {
-"zh": "购买 · ",
-"en": "Purchase · ",
+"zh": "购买  ",
+"en": "Purchase  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
 },
 {
-"zh": "研究 · ",
-"en": "Research · ",
+"zh": "需购买 ",
+"en": "Requires tier ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "研究  ",
+"en": "Research  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
 ]
@@ -15105,6 +15222,13 @@
 {
 "zh": " · 后台在写地形（没烘焙",
 "en": " · writing terrain (not baked",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "）",
+"en": ")",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -16098,106 +16222,36 @@
 ]
 },
 {
-"zh": " 级",
+"zh": " 位",
 "en": "",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "  ·  资料卡",
-"en": "  ·  Stats",
+"zh": "    本局",
+"en": "    current",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "  ·  人不够补人机",
-"en": "  ·  bots fill in",
+"zh": "    外挂 ",
+"en": "    stores ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "  ·  本局",
-"en": "  ·  current",
+"zh": "    已投",
+"en": "    voted",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "  ·  换到这张",
-"en": "  ·  switch here",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "  ·  好了自动匹配",
-"en": "  ·  then matchmaking",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "  ·  投票还剩 ",
-"en": "  ·  vote ends in ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "  ·  已投",
-"en": "  ·  voted",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（研究完：",
-"en": " (done: ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（空重 ",
-"en": " (empty ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（模式 ×",
-"en": " (mode ×",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（性能是本车的）",
-"en": " (own stats)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（放宽静稳定）",
-"en": " (relaxed)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（可出到 ",
-"en": " (up to ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（已投）",
-"en": " (voted)",
+"zh": "  备用",
+"en": "  backup",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16205,27 +16259,6 @@
 {
 "zh": " 经验",
 "en": " XP",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " 千牛",
-"en": " kN",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " 千牛（军推 / 加力）",
-"en": " kN (mil / AB)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " km/h（军推 / 加力，1000 米）",
-"en": " km/h (mil / AB, 1000 m)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16245,22 +16278,8 @@
 ]
 },
 {
-"zh": " 辆 ",
-"en": " more rank ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "）· 充值",
-"en": " short) · Top up",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " 吨·米²（滚 / 俯 / 偏）",
-"en": " t·m² (roll/pitch/yaw)",
+"zh": " 级载具  ",
+"en": " vehicles  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16273,139 +16292,6 @@
 ]
 },
 {
-"zh": " 级 · ",
-"en": " · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 展弦比 ",
-"en": " · AR ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 迎角限制 ",
-"en": " · AoA limit ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " 位 · 乘员",
-"en": " · Crew",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 诱导阻力因子 ",
-"en": " · K ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 推重比 ",
-"en": " · T/W ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 备用",
-"en": " · backup",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 按同类车估算",
-"en": " · class estimate",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 操纵 ",
-"en": " · controls ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 阻力 ΔCD0 +",
-"en": " · drag ΔCD0 +",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 瞬时转弯 ",
-"en": " · instant. ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 翼载 ",
-"en": " · loading ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 这一级暂无载具",
-"en": " · no vehicles",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 座圈厚度是估的",
-"en": " · ring value estimated",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 最大滚转 ",
-"en": " · roll ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 失速迎角 ",
-"en": " · stall AoA ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 外挂 ",
-"en": " · stores ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 推力矢量",
-"en": " · thrust vectoring",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": " · 波阻峰值 ",
-"en": " · wave ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": " 的模型和性能",
 "en": "'s model & stats",
 "files": [
@@ -16413,50 +16299,8 @@
 ]
 },
 {
-"zh": "（穿深：10 / 500 / 1000 / 2000 米）",
-"en": "(pen at 10 / 500 / 1000 / 2000 m)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（对破甲弹）",
-"en": "(vs HEAT)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "（对动能弹）",
-"en": "(vs KE)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "、",
-"en": ", ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "，满内油 ",
-"en": ", int. fuel ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "；炮、弹、装甲、机动按本车",
 "en": "; gun, ammo, armour and mobility are its own",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "战机",
-"en": "AIRCRAFT",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16525,8 +16369,8 @@
 ]
 },
 {
-"zh": "装甲（毫米：对动能弹 / 对破甲弹）",
-"en": "Armor (mm: vs KE / vs HEAT)",
+"zh": "装甲  动能 / 破甲  毫米",
+"en": "Armor  KE / HEAT  mm",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16539,22 +16383,15 @@
 ]
 },
 {
-"zh": "本局 BR ",
+"zh": "战斗等级 ",
 "en": "BR ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "地图生成中 ",
-"en": "Building map ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "购买（",
-"en": "Buy (",
+"zh": "购买  ",
+"en": "Buy  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16562,20 +16399,6 @@
 {
 "zh": "取消匹配",
 "en": "CANCEL",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "零升阻力 ",
-"en": "CD0 ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "最大升力系数 ",
-"en": "CLmax ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16595,15 +16418,15 @@
 ]
 },
 {
-"zh": "乘员 · ",
-"en": "CREW · ",
+"zh": "可以研究",
+"en": "Can research",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "可以研究",
-"en": "Can research",
+"zh": "选择地图",
+"en": "Choose a map",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16616,8 +16439,8 @@
 ]
 },
 {
-"zh": "作战重量 ",
-"en": "Combat weight ",
+"zh": "颜色表示装甲厚度",
+"en": "Colour shows armour thickness",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16644,29 +16467,15 @@
 ]
 },
 {
-"zh": "乘员 ",
+"zh": "乘员等级 ",
 "en": "Crew level ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "技能树：乘员技能 · 扳手：改装 · 炮弹：弹药 · i：资料卡与装甲 · 试驾：试用载具",
-"en": "Crew: crew skills · wrench: modifications · shell: ammunition · i: stat card and armour · Test drive",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "拖动旋转 · 滚轮缩放 · 颜色表示装甲厚度",
-"en": "Drag to rotate · wheel to zoom · colour shows armour thickness",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "拖动旋转、滚轮缩放 ·「只看车」隐藏界面 · 车内按 F1 查看按键",
-"en": "Drag to rotate, wheel to zoom · View only hides the interface · F1 in a vehicle shows the controls",
+"zh": "拖动旋转，滚轮缩放。车内按 F1 查看按键。",
+"en": "Drag to rotate, wheel to zoom. Press F1 in a vehicle for controls.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16679,15 +16488,16 @@
 ]
 },
 {
-"zh": "模型暂用同族的 ",
-"en": "Family model: ",
+"zh": "空位",
+"en": "Empty",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
 {
-"zh": "飞行物理",
-"en": "Flight physics",
+"zh": "飞行性能",
+"en": "Flight performance",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16714,22 +16524,8 @@
 ]
 },
 {
-"zh": "过载 ",
-"en": "G limits ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "陆战 · ",
-"en": "Ground · ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "直升机",
-"en": "HELICOPTERS",
+"zh": "主炮  ",
+"en": "Gun  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16777,8 +16573,8 @@
 ]
 },
 {
-"zh": "转动惯量 ",
-"en": "Inertia ",
+"zh": "瞬时转弯  ",
+"en": "Instant turn  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16801,13 +16597,6 @@
 {
 "zh": "等级 ",
 "en": "Level ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "阵容 BR ",
-"en": "Lineup BR ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16842,18 +16631,18 @@
 ]
 },
 {
+"zh": "地图载入 ",
+"en": "Loading map ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "挂载 / 武器",
 "en": "Loadout",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "未解锁 · 再研究 ",
-"en": "Locked · research ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -16892,6 +16681,20 @@
 ]
 },
 {
+"zh": "最大过载  ",
+"en": "Max G  ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "最大穿深  ",
+"en": "Max pen.  ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "最大速度  ",
 "en": "Max speed  ",
 "files": [
@@ -16921,13 +16724,6 @@
 },
 {
 "zh": "模型暂用同族的 ",
-"en": "Model borrowed from ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "模型暂用同族的 ",
 "en": "Model from ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
@@ -16948,22 +16744,8 @@
 ]
 },
 {
-"zh": "改装（",
-"en": "Modifications (",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "改装 ",
-"en": "Mods ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "还没有自己的模型：模型和性能暂用 ",
-"en": "No model yet: model & stats from ",
+"zh": "改装  ",
+"en": "Modifications  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16976,6 +16758,13 @@
 ]
 },
 {
+"zh": "没有载具",
+"en": "No vehicle",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "这棵树还没有找到能用的原模型，找到了再加上",
 "en": "No vehicles with original models in this tree yet",
 "files": [
@@ -16983,8 +16772,8 @@
 ]
 },
 {
-"zh": "金币不够（还差 ",
-"en": "Not enough coins (",
+"zh": "金币不足",
+"en": "Not enough coins",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17004,22 +16793,15 @@
 ]
 },
 {
+"zh": "穿深  10 / 500 / 1000 / 2000 米",
+"en": "Pen.  10 / 500 / 1000 / 2000 m",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "性能",
 "en": "Performance",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "选地图",
-"en": "Pick a map",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "点上面选地图，",
-"en": "Pick a map above, ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17034,13 +16816,6 @@
 {
 "zh": "准备阶段 ",
 "en": "Preparing ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "点「开战」开始匹配",
-"en": "Press TO BATTLE to queue",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17074,6 +16849,13 @@
 ]
 },
 {
+"zh": "等待匹配",
+"en": "Ready",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "历史",
 "en": "Realistic",
 "files": [
@@ -17090,22 +16872,15 @@
 ]
 },
 {
+"zh": "需研究 ",
+"en": "Requires rank ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "研究这一辆",
 "en": "Research",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "先去研究一辆车",
-"en": "Research a vehicle first",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "研究载具",
-"en": "Research vehicles",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17120,6 +16895,13 @@
 {
 "zh": "正在研究",
 "en": "Researching",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "最大滚转  ",
+"en": "Roll rate  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17167,14 +16949,14 @@
 ]
 },
 {
-"zh": "设置（兑换码在这里）",
-"en": "Settings (codes here)",
+"zh": "设置",
+"en": "Settings",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "阵容第 ",
+"zh": "第 ",
 "en": "Slot ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
@@ -17195,36 +16977,15 @@
 ]
 },
 {
-"zh": "还没有自己的模型：暂用 ",
-"en": "Stand-in model: ",
+"zh": "资料卡",
+"en": "Stats",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
-"zh": "静稳定裕度 ",
-"en": "Static margin ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "资料卡 · 装甲",
-"en": "Stats · armor",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "持续转弯 ",
-"en": "Sustained turn ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "坦克",
-"en": "TANKS",
+"zh": "持续转弯  ",
+"en": "Sustained turn  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17258,15 +17019,8 @@
 ]
 },
 {
-"zh": "推力 ",
-"en": "Thrust ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "剩余时间 ",
-"en": "Time left ",
+"zh": "推重比  ",
+"en": "Thrust-to-weight  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17335,8 +17089,8 @@
 ]
 },
 {
-"zh": "已投这张，",
-"en": "Voted. ",
+"zh": "已投票",
+"en": "Voted",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17349,8 +17103,8 @@
 ]
 },
 {
-"zh": "翼面积 ",
-"en": "Wing area ",
+"zh": "扳手：改装    炮弹：弹药    i：资料卡    试驾：试用载具",
+"en": "Wrench: modifications    Shell: ammunition    i: stats    Test drive",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17384,20 +17138,6 @@
 ]
 },
 {
-"zh": "自由研究点 ",
-"en": "free RP ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "最大穿深 ",
-"en": "max pen ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "机械操纵",
 "en": "mechanical",
 "files": [
@@ -17419,22 +17159,8 @@
 ]
 },
 {
-"zh": "技能点 ",
-"en": "points ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "暂用模型",
 "en": "stand-in",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "点「开战」开打",
-"en": "then TO BATTLE",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17461,22 +17187,8 @@
 ]
 },
 {
-"zh": " · 争夺中 ",
-"en": " · contested ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": " · 未开放",
-"en": " · locked",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "%s　出了 %d 次 · 还能出 %d 次",
-"en": "%s  spawned %d · %d left",
+"zh": "  未开放",
+"en": "  locked",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
 ]
@@ -17496,13 +17208,6 @@
 ]
 },
 {
-"zh": "交战中",
-"en": "Battle",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
 "zh": "敌方",
 "en": "Enemy",
 "files": [
@@ -17510,29 +17215,8 @@
 ]
 },
 {
-"zh": "陆战 · %s · %s\n剩余 %s · 我的 SP %d",
-"en": "Ground · %s · %s\n%s left · SP %d",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
 "zh": "中立",
 "en": "Neutral",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "这张图没有据点",
-"en": "No objectives",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "这一局还没出车",
-"en": "Nothing spawned yet",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
 ]
@@ -17552,11 +17236,10 @@
 ]
 },
 {
-"zh": "准备阶段",
-"en": "Preparation",
+"zh": "准备阶段  ",
+"en": "Preparation  ",
 "files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
 ]
 },
 {
@@ -17567,22 +17250,15 @@
 ]
 },
 {
-"zh": "  ·  剩余时间 ",
-"en": "  ·  time left ",
+"zh": "    剩余时间 ",
+"en": "    time left ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
 {
-"zh": "（重生次数：%d）",
-"en": " (respawns: %d)",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": " 分）",
-"en": " min)",
+"zh": " 分",
+"en": " min",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17590,20 +17266,6 @@
 {
 "zh": "弹药：按机库里配的出击",
 "en": "Ammo: as loaded in the hangar",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "空位",
-"en": "Empty",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "回车 加入战斗 · Tab 战况",
-"en": "Enter join · Tab scores",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17625,6 +17287,13 @@
 {
 "zh": "交战中",
 "en": "In battle",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "加入战斗",
+"en": "Join battle",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17658,6 +17327,13 @@
 ]
 },
 {
+"zh": "准备阶段",
+"en": "Preparation",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
 "zh": "观战模式",
 "en": "Spectate",
 "files": [
@@ -17674,6 +17350,13 @@
 {
 "zh": "据点",
 "en": "Zone",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "[回车] 加入战斗    [Tab] 战况",
+"en": "[Enter] Join    [Tab] Scores",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17772,7 +17455,7 @@
 "Target point set",
 "Target point cleared",
 "BOMBSIGHT",
-"F7 exit · F drop · Shift+B series · MMB target point · Z zoom",
+"[F7] Exit   [F] Release   [Shift+B] Count   [MMB] Target point   [Z] Zoom",
 "ALT  {1} m",
 "GS  {1} km/h",
 "FALL  {1} s",
@@ -17780,9 +17463,9 @@
 "PAIR",
 "SALVO",
 "release in {1} s",
-"passed · come around",
+"Target passed",
 "BOMBS AWAY",
-"no bombs left",
+"No bombs",
 "RADAR TRACKING",
 "Radar lock",
 "NOTCH",
@@ -17792,12 +17475,12 @@
 "{1} coins",
 "+{1} coins this round",
 "Level reward +{1} coins",
-"Your profile is still loading",
+"Loading profile",
 "Not enough coins ({1} short)",
 "Save service unavailable: progress will not be saved",
 "Save failed; retrying shortly",
 "Research complete: {1}",
-"Purchased {1} ({2} coins)",
+"Purchased {1}",
 "{1}: loadout saved",
 "Code redeemed: {1} vehicles unlocked",
 "Everything from this code is already unlocked",
@@ -17806,17 +17489,17 @@
 "Lineup allows up to {1} aircraft",
 "Earned {1} research points",
 "Research it first",
-"You don't own this vehicle",
+"Not owned",
 "Not in your lineup",
 "Deploy a vehicle from your hangar lineup",
 "Vehicle ready — walk over and press E",
-"Already researched",
+"Researched",
 "Research the previous vehicle first",
 "Research more vehicles of the previous rank first",
-"Unlocked {1} (-{2} coins)",
+"Unlocked {1}",
 "{1} coins to unlock",
 "Click again to unlock {2} for {1} coins",
-"Locked ({1} coins)",
+"Unlock for {1} coins",
 "Lv.{1} or {2} coins",
 "Squad: {1}",
 "SQUAD {1}",
@@ -17977,8 +17660,8 @@
 "Score",
 "Caps",
 "(AI)",
-"ATTACKERS WIN: all 5 points captured",
-"DEFENDERS WIN: held the line",
+"Attackers win",
+"Defenders win",
 "Victory",
 "Defeat",
 "Next round in {1}s",
@@ -18001,7 +17684,7 @@
 "Test range is being prepared",
 "Test drive on the training range",
 "Battle is starting: test drive over",
-"No extinguisher charges left",
+"No extinguishers",
 "Artillery Support not researched",
 "Killed {1}",
 "You died",
@@ -18082,7 +17765,7 @@
 "Test range server · Ahaggar",
 "Go to",
 "Click to travel to this map",
-"PREPARATION · HOLD POSITION",
+"PREPARATION",
 "BATTLE STARTS IN {1}",
 "SWITCH",
 "Travelling to {1}…",
@@ -18093,7 +17776,7 @@
 "AC",
 "HE",
 "RKT",
-"Sight distance {1} m",
+"Distance: {1}",
 "GEAR",
 "RPM",
 "SPD",
@@ -18103,7 +17786,7 @@
 "Bearing {1}°",
 "R range",
 "BINO",
-"Binoculars · Wheel zoom · R range · G spot · C close · Shift / RMB gunner sight",
+"Commander's binoculars",
 "OPT",
 "SMK",
 "X-RAY",
@@ -18160,7 +17843,7 @@
 "Symmetric: OFF",
 "BACK",
 "SAVE",
-" (modified)",
+"Modified",
 "Small Diameter Bombs",
 "Cannon",
 "Air-to-Air Missile",
@@ -18182,20 +17865,21 @@
 "Gear down",
 "Gear up",
 "Unarmed",
-"(passenger)",
+"Passenger",
 "AFTERBURNER",
 "MISSILE",
 "RETURN TO BATTLE AREA",
 "RETURN TO BATTLE AREA  {1}",
 "Back in the battle area",
+"RETURN TO THE BATTLEFIELD!",
 "STALL",
 "PULL UP",
-"TOO FAST · CUT THROTTLE",
+"Too fast",
 "A/THR",
 "Rearming starts in {1} s",
-"Friendly airfield · stop to rearm",
+"Stop to rearm",
 "Rearming {1}%",
-"Resupplied and repaired · ready for takeoff",
+"Rearmed",
 "Cannot rearm here",
 "LOCKING {1}%",
 "Weapons cold",
@@ -18213,16 +17897,15 @@
 "WHOT",
 "BHOT",
 "Keep lasing until impact",
-"Point track · click release · Y unlock",
-"Area track · Y lock target",
+"Point track",
+"Area track",
 "Slew to search. Wheel to zoom.",
 "Line of sight blocked",
 "GIMBAL",
 "MASK",
 "RANGE",
-"Point track",
-"Area track",
 "Track lost",
+"Sight stabilization off",
 "Laser designator is off",
 "Laser designator on",
 "Laser designator off",
@@ -18251,7 +17934,7 @@
 "Drop Tank",
 "INTERNAL FUEL",
 "About {1} min cruise",
-"(tanks +{1} min)",
+"Drop tanks +{1} min",
 "Weight {1}",
 "Fuel",
 "Top speed",
@@ -18294,11 +17977,11 @@
 "Sight",
 "Throttle",
 "Beach it to unload",
-"Throttle up (full = afterburner)",
+"Throttle up",
 "Taxi steer",
-"Hold S to lift off at {1} km/h",
+"Rotate at {1} km/h",
 "Nose down / up",
-"Steer (aim)",
+"Direction",
 "Speed up / down",
 "Back up",
 "Roll",
@@ -18328,7 +18011,7 @@
 "Lock the vehicle inside the big circle",
 "Rockets / missiles",
 "Close tablet",
-"Engine order",
+"Telegraph",
 "Rudder",
 "Anti-ship missile",
 "Leave ship",
@@ -18337,16 +18020,15 @@
 "Zoom",
 "Look around",
 "Leave the aircraft",
-"ALL KEYS · {1}",
+"Controls   {1}",
 "F1 to close",
 "GENERAL",
-"Tab scoreboard · M map · H redeploy · N night vision · V view · F1 controls",
+"Tab scores · M map · H redeploy · N night vision · V view · F1 controls",
 "On foot",
 "Tanks & APCs",
 "Hovercraft",
 "Drones",
 "Gun positions",
-"Passenger",
 "FIRST TIME: {1}",
 "Three steps · Enter to close",
 "GOT IT",
@@ -18377,7 +18059,7 @@
 "RMB to zoom in, Space to leave",
 "Gear retracted",
 "Terrain is being generated; performance may drop",
-"Low frame rate: performance panel opened (` to close)",
+"Low frame rate",
 "WEAPON CAM · {1}",
 "HIT",
 "MISS",
@@ -18400,7 +18082,7 @@
 "Utility helicopter",
 "Transport helicopter",
 "LMB {1} ×{2}",
-"You're a passenger · Mouse look · Space jump out (parachute if airborne)",
+"[Mouse] Look   [Space] Bail out",
 "Smoke ×{1}",
 "{1} km/h",
 "LOADOUT",
@@ -18470,7 +18152,7 @@
 "VOTE",
 "VOTED",
 "{1} VOTES",
-"VOTING · {1}s LEFT · {2} / {3} VOTED",
+"Map vote  {1}s  {2}/{3}",
 "Battle starts {1} s after the first vote",
 "VOTE OVER: {1}",
 "NOW PLAYING",
@@ -18956,7 +18638,7 @@
 "PASS",
 "AHAGGAR",
 "DESERT BREAKTHROUGH",
-"Ahaggar, deep in the Sahara: a 65 × 65 km sea of dunes, ridge after ridge up to 300 m high all the way to the horizon; tanks fight in the central 8 × 8 km zone — dunes block the view, crests and scattered rock outcrops give firing positions, cacti and dead trees dot the hollows; no bases, aircraft enter from the air · cacti and dead trees can be knocked down",
+"Deep in the Sahara: a 65 × 65 km sea of dunes. Tanks fight in the central 8 × 8 km zone; crests and scattered rock outcrops are the main cover.",
 "AHAGGAR · DUNE SEA ARMOR",
 "ATTACK  ·  PUSH NORTH ACROSS THE DUNES",
 "DEFEND  ·  HOLD THE NORTHERN DUNES",
@@ -18967,29 +18649,29 @@
 "C Central Crest",
 "D East Hollow",
 "E North Shoulder",
-"Attacker spawn (vehicles, helos)",
-"Attacker jets (air spawn)",
-"Defender spawn (vehicles, helos)",
+"Attackers' spawn",
+"Attackers' air spawn",
+"Defenders' spawn",
 "AHAGGAR BREAKTHROUGH",
 "TAKE THE SOUTH BASIN",
-"Drop into the southern basin and take A (the rock piles around it hide tanks)",
-"Hold South Basin A, keep them from crossing the first dune line",
+"Capture A South Basin",
+"Hold A South Basin",
 "S. BASIN",
 "TAKE THE WEST HEIGHTS",
-"Climb the western heights and take B",
-"Hold West Heights B: the crest overlooks the basin to the south",
+"Capture B West Heights",
+"Hold B West Heights",
 "W. HEIGHTS",
 "TAKE THE CENTRAL CREST",
-"Push up the central crest and take C (it is open up there, use the rocks)",
-"Hold Central Crest C from behind the rocks",
+"Capture C Central Crest",
+"Hold C Central Crest",
 "CREST",
 "TAKE THE EAST HOLLOW",
-"Descend into the eastern hollow and take D (expect fire from every slope above)",
-"Hold East Hollow D",
+"Capture D East Hollow",
+"Hold D East Hollow",
 "E. HOLLOW",
 "TAKE THE NORTH SHOULDER",
-"Last one: take North Shoulder E to win",
-"Last line: hold North Shoulder E",
+"Capture E North Shoulder",
+"Hold E North Shoulder",
 "N. SHOULDER",
 "Ahaggar",
 "DAWN ASSAULT",
@@ -19022,7 +18704,7 @@
 "Troop compartment",
 "Optics",
 "OPTICS DAMAGED",
-"OPTICS DESTROYED · MIN ZOOM ONLY",
+"Optics destroyed",
 "AMMO FIRE!",
 "BARREL DESTROYED",
 "ENG",
@@ -19037,7 +18719,7 @@
 " wounded",
 " destroyed",
 " damaged",
-"bustle ammo cooked off (blow-out panels)",
+"Turret bustle ammo blowout",
 "set on fire",
 "overpressure",
 "Target destroyed",
@@ -19046,46 +18728,44 @@
 "Destroyed — overpressure",
 "NON-PENETRATION",
 "armour {1} mm / penetration {2} mm",
-"METAL JET · pen {1} / eff {2} mm",
-"SHAPED-CHARGE JET · pen {1} / eff {2} mm",
-"Long-rod APFSDS · pen {1} / effective {2} mm",
-"APDS · pen {1} / eff {2} mm",
-"AP · pen {1} / effective {2} mm",
-"APHE · pen {1} / effective {2} mm",
-"AUTOCANNON AP · pen {1} / eff {2} mm",
-"HE · pen {1} / effective {2} mm",
-"HESH · equivalent {1} / effective {2} mm",
-"Tandem HEAT · pen {1} / effective {2} mm",
+"Metal jet   pen {1}   eff. {2} mm",
+"Shaped-charge jet   pen {1}   eff. {2} mm",
+"APFSDS   pen {1}   eff. {2} mm",
+"APDS   pen {1}   eff. {2} mm",
+"AP   pen {1}   eff. {2} mm",
+"APHE   pen {1}   eff. {2} mm",
+"Autocannon AP   pen {1}   eff. {2} mm",
+"HE   pen {1}   eff. {2} mm",
+"HESH   eq. {1}   eff. {2} mm",
+"Tandem HEAT   pen {1}   eff. {2} mm",
 "ON FIRE. Press Y to extinguish",
-"Repairing {1}% · Y cancel",
+"Repairing {1}%   [Y] Cancel",
 "Press Y to repair",
 "Penetrated",
 "Fire spreading",
-"Enemy shell ricocheted",
-"Armour held",
+"Enemy round ricocheted",
+"Not penetrated",
 "Hit by blast",
 "Caught by the blast",
 "{1} takes the {2} seat in {3} s",
 "{1} took the {2} seat",
-"Fire is out",
+"Fire extinguished",
 "Burst penetrations ×{1}",
-"Overpressure: 100 kPa {1} m · 30 kPa {2} m",
+"Overpressure 100 kPa {1} m   30 kPa {2} m",
 "turret ring",
 "No night vision device",
 "The commander has no night vision device",
 "The driver has no night vision device",
 "Commander night vision: {1}",
 "Driver night vision: {1}",
-"Ammo rack fire · extinguish (Y) within {1} s",
-"Fire extinguished",
+"Ammo rack fire   [Y] Extinguish {1}",
 "Repairs complete",
 "Nothing to repair",
-"Extinguisher recharging ({1} s)",
+"Extinguisher {1}",
 "Main gun inoperable",
 "Repairing — main gun unavailable",
 "Crew {1} / {2}",
 "Estimating…",
-"Mission: {1}",
 "Breakthrough",
 "Domination",
 "Conquest",
@@ -19097,9 +18777,9 @@
 "DESTROYED",
 "Spectate team",
 "Back to hangar",
-"Spectating {1} (← → switch, Esc back)",
+"Spectating {1}",
 "No teammates to watch",
-"Radio (press a number, O closes)",
+"Radio",
 "Need support! {1}",
 "Follow me!",
 "Roger!",
@@ -19115,10 +18795,10 @@
 "ready rack {1}",
 "fewer rounds: less ammo detonation",
 "not researched",
-"Penetration (0 / 500 / 1000 / 2000 m)",
+"Pen.  0 / 500 / 1000 / 2000 m",
 "Pen {1} mm",
 "Half",
-"Done",
+"OK",
 "No shells to configure",
 "Ready {1}/{2}",
 "Ready rack empty",
@@ -19126,13 +18806,13 @@
 "Crew replenished: {1}",
 "Lineup is full",
 "No backup for {1}",
-"Not enough spawn points: need {1}, have {2}",
+"Not enough SP  {2} / {1}",
 "Crew",
 "Ammo",
 "Traverse / elevation drives",
 "ERA",
 "Other",
-"Hold Ctrl: point at parts to see names and status",
+"[Ctrl] Inspect modules",
 "Damaged",
 "Destroyed / KIA",
 "Tracks / wheels",
@@ -19167,21 +18847,21 @@
 "Player",
 "Ground",
 "Air",
-"This battle: score {1}  ·  XP +{2}  ·  {3} SP earned  ·  ground kills {4}  ·  air kills {5}",
+"Score {1}   XP +{2}   SP {3}   Ground kills {4}   Air kills {5}",
 "This vehicle cannot scout",
 "No visible enemy vehicle near your crosshair",
-"Target already scouted · {1} s",
+"Already scouted {1}",
 "{1} scouted a {2}",
 "Resupplying",
-"Gun overheated · {1} s",
+"Gun overheated {1}",
 "JAMMED {1}s",
 "OVERHEAT",
 "Friendly fire!",
 "Friendly {1} destroyed: −{2} SP",
-"You were destroyed by friendly fire from {1}",
-"Scouting assist: {1} destroyed",
+"Destroyed by teammate {1}",
+"Scout assist  {1}",
 "SPAA cannot call artillery",
-"Out of artillery range ({1} m)",
+"Out of artillery range",
 "{1} called in artillery",
 "Destroyed by {1}'s {2}",
 "Destroyed by {1}",
@@ -19193,7 +18873,7 @@
 "+{1} pts",
 "Choose a vehicle",
 "No spawn pad for this vehicle at your base",
-"All spawn pads are busy, wait a moment",
+"Spawn position occupied",
 "First Strike",
 "Double Strike",
 "Multi Strike",
@@ -19214,13 +18894,13 @@
 "pilot",
 "control surfaces",
 "main rotor",
-"left wing off",
+"Left wing lost",
 "Overspeed: wing lost",
 "Over-G: wing lost",
 "Overspeed: landing gear lost",
 "OVERSPEED. throttle back",
 "OVER-G. ease off",
-"right wing off",
+"Right wing lost",
 "tail destroyed",
 "engine destroyed",
 "fuel tank destroyed",
@@ -19228,7 +18908,6 @@
 "controls destroyed",
 "rotor destroyed",
 "fuel leak",
-"fire is out",
 "Fuel leak",
 "Wing lost",
 "Rotor lost",
@@ -19304,8 +18983,8 @@
 "Radar range {1} km",
 "Missile seeker active",
 "Datalink lost",
-"0 on/off · 7 range · 8 mode · 9 scan",
-"←→ slew · ↑↓ elev · - center · R target · Y lock",
+"[0] Power   [7] Range   [8] Mode   [9] Scan",
+"[←→] Azimuth   [↑↓] Elevation   [-] Center   [R] Select   [Y] Lock",
 "Scan ±{1}° · {2} bar (frame {3} s)",
 "Range while search",
 "Track while scan",
@@ -19315,7 +18994,7 @@
 "No radar contacts",
 "Radar off",
 "The radar can't see that target",
-"Beyond lock range ({1} km)",
+"Beyond lock range",
 "Target outside radar field of view",
 "That target is beyond radar range",
 "Target in the Doppler notch",
@@ -19348,7 +19027,10 @@
 "Single-target track only",
 "IFF: yes",
 "IFF: no",
-"RCS about {1} m²",
+"RCS (clean)  front {1} · side {2} · rear {3} m²",
+"RCS (clean)  front {1} m²",
+"Head-on radar detection range: {1}% of a 5 m² fighter",
+"With current loadout: front {1} m², detected ×{2} farther",
 "Friendly",
 "ACM modes: {1}",
 "M1 Abrams",
@@ -19403,6 +19085,7 @@
 "Custom",
 "MOD",
 "{1} (modified {2})",
+" (modified)",
 "Loadout · {1}",
 "Undo",
 "Station {1}",
@@ -19536,7 +19219,7 @@
 "Upper front plate",
 "Driver's hatch area",
 "Hull side",
-"Hull side (behind track)",
+"Side, tracks",
 "Hull rear",
 "Hull roof",
 "Belly",
@@ -19549,7 +19232,7 @@
 "Commander's cupola",
 "Sight housing",
 "Track",
-" · behind the track (spaced armour)",
+"   through tracks",
 "VEHICLE OVERTURNED!",
 "Vehicle overturned · hold H to return to hangar",
 "Vehicle overturned · F to leave",
@@ -20015,7 +19698,7 @@
 "INBOUND",
 "INBOUND ×%d",
 "LOCK",
-"Lost · ",
+"Lost    ",
 "MEM",
 "Multipath",
 "NO RADAR",
@@ -20037,8 +19720,8 @@
 "Too close",
 "Track jumped",
 "Track jumped to FRIENDLY",
-"Artillery view · mouse moves the aim · wheel zooms · LMB fires · Shift exits · only spotted enemies are shown",
 "Reloading %.1f s",
+"[LMB] Fire    [Shift] Exit",
 " coins",
 "Balance ",
 "Bonus +",
@@ -20047,9 +19730,20 @@
 "Not on sale",
 "Paid with Robux. Coins arrive right after the purchase and can buy researched vehicles in the tech tree.",
 "coins",
-"%s  ·  in action %d:%02d",
+"%s    in action %d:%02d",
 "Air kills",
 "Ground kills",
+"BMB",
+"CHFF",
+"FLR",
+"GBU",
+"Laser designator: lasing",
+"Laser designator: off",
+"Laser designator: on",
+"Seeker: point",
+"Seeker: searching",
+"Seeker: tracking",
+"THR",
 "MP",
 "COMMANDER",
 "COPILOT",
@@ -20125,15 +19819,16 @@
 "Copy the selected preset, or configure each pylon in the workshop",
 "Create",
 "Current loadout",
-"Current loadout (modified)",
+"Current loadout  modified",
 "Custom #%d",
-"Custom presets are full (3)",
+"Custom presets are full",
 "Double-click a row to equip it",
 "Drag to rotate",
 "Empty weight",
 "Favorites",
 "Filter",
 "Fixed-wing",
+"Front ",
 "Ground targets",
 "Gun pod",
 "Helicopter",
@@ -20142,19 +19837,24 @@
 "Max speed",
 "No hardpoints on this aircraft",
 "No presets match the filter",
+"Nose",
 "Parasitic drag",
 "Preset",
-"Relative to clean · full internal fuel, 1000 m",
+"Radar cross-section (front)",
+"Radar cross-section · top view",
+"Radar detection range",
+"Relative to clean, full internal fuel, 1000 m",
 "Remove favorite mark",
 "Select",
+"Side ",
+"This loadout",
 "Turn time",
 "kg",
 "kgf",
-"   ·   Researching: ",
-"  ·  Modifications",
-" more tier ",
+"    Modifications",
+"    Researching: ",
+" modifications  ",
 "Armor penetration",
-"Armor penetration (mm)",
 "Caliber",
 "Coins ",
 "Explosive",
@@ -20162,15 +19862,15 @@
 "IR + IOG + DL",
 "Installed",
 "Installed ",
-"Locked · ",
-"Locked · purchase ",
+"Locked  ",
 "MCLOS",
 "Muzzle velocity",
+"Penetration  mm",
 "Projectile mass",
 "Purchase ",
-"Purchase · ",
-"Research · ",
-"Researched",
+"Purchase  ",
+"Requires tier ",
+"Research  ",
 "Researching ",
 "SACLOS",
 " ms",
@@ -20309,53 +20009,17 @@
 "View distance",
 "With mouse aim the horizon always stays level",
 "You already have everything from this code",
-"  ·  Stats",
-"  ·  bots fill in",
-"  ·  current",
-"  ·  switch here",
-"  ·  then matchmaking",
-"  ·  vote ends in ",
-"  ·  voted",
-" (done: ",
-" (empty ",
-" (mode ×",
-" (own stats)",
-" (relaxed)",
-" (up to ",
-" (voted)",
+"    current",
+"    stores ",
+"    voted",
+"  backup",
 " XP",
-" kN",
-" kN (mil / AB)",
-" km/h (mil / AB, 1000 m)",
 " mm",
 " mods +",
-" more rank ",
-" short) · Top up",
-" t·m² (roll/pitch/yaw)",
+" vehicles  ",
 " votes",
-" · AR ",
-" · AoA limit ",
-" · Crew",
-" · backup",
-" · class estimate",
-" · controls ",
-" · drag ΔCD0 +",
-" · instant. ",
-" · loading ",
-" · no vehicles",
-" · ring value estimated",
-" · roll ",
-" · stall AoA ",
-" · stores ",
-" · thrust vectoring",
-" · wave ",
 "'s model & stats",
-"(pen at 10 / 500 / 1000 / 2000 m)",
-"(vs HEAT)",
-"(vs KE)",
-", int. fuel ",
 "; gun, ammo, armour and mobility are its own",
-"AIRCRAFT",
 "Above battle BR",
 "Add to lineup",
 "Aircraft ",
@@ -20363,152 +20027,129 @@
 "Angle ",
 "Arcade",
 "Armor ",
-"Armor (mm: vs KE / vs HEAT)",
+"Armor  KE / HEAT  mm",
 "At most two aircraft in the lineup",
 "BR ",
-"Building map ",
-"Buy (",
-"CD0 ",
-"CLmax ",
+"Buy  ",
 "CREW",
 "CREW SKILLS",
-"CREW · ",
 "Can research",
+"Choose a map",
 "Coins +",
-"Combat weight ",
+"Colour shows armour thickness",
 "Cost ",
 "Crew XP +",
 "Crew level ",
-"Crew: crew skills · wrench: modifications · shell: ammunition · i: stat card and armour · Test drive",
-"Drag to rotate · wheel to zoom · colour shows armour thickness",
-"Drag to rotate, wheel to zoom · View only hides the interface · F1 in a vehicle shows the controls",
+"Drag to rotate, wheel to zoom. Press F1 in a vehicle for controls.",
 "Elevation ",
-"Family model: ",
-"Flight physics",
+"Flight performance",
 "Free RP ",
 "Front armor  ",
-"G limits ",
-"Ground · ",
+"Gun  ",
 "Help",
 "Hide UI",
 "Hull front",
-"Inertia ",
+"Instant turn  ",
 "Internal fuel ",
 "Leave battle",
 "Level ",
-"Lineup BR ",
 "Lineup is empty",
 "Load",
-"Locked · research ",
+"Loading map ",
 "Locked: research the previous vehicle first",
 "MAIN MENU",
 "Matching ",
 "Matchmaking ",
 "Max",
+"Max G  ",
+"Max pen.  ",
 "Max speed  ",
 "Max speed (AB) ",
 "Max speed (mil) ",
 "Military  ",
-"Model borrowed from ",
 "Model from ",
 "Modifications",
 "Modifications ",
-"Modifications (",
-"Mods ",
-"No model yet: model & stats from ",
+"Modifications  ",
 "No model yet: uses ",
+"No vehicle",
 "No vehicles with original models in this tree yet",
-"Not enough coins (",
+"Not enough coins",
 "Open RESEARCH and add owned vehicles",
 "Owned",
+"Pen.  10 / 500 / 1000 / 2000 m",
 "Performance",
-"Pick a map",
-"Pick a map above, ",
 "Points ",
 "Preparing ",
-"Press TO BATTLE to queue",
 "Pylons  ",
 "RP ",
 "RP +",
 "Rank ",
+"Ready",
 "Realistic",
 "Remove from lineup",
+"Requires rank ",
 "Research",
-"Research a vehicle first",
-"Research vehicles",
 "Research: unlock vehicles with research points, buy them, then add them to the lineup (up to 5).",
 "Researching",
+"Roll rate  ",
 "Roof",
 "SHOW INTERFACE",
 "SPECTATE",
 "Select a vehicle for details",
 "Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed.",
-"Settings (codes here)",
+"Settings",
 "Slot ",
 "Stall speed ",
 "Stall speed  ",
-"Stand-in model: ",
-"Static margin ",
-"Stats · armor",
-"Sustained turn ",
-"TANKS",
+"Sustained turn  ",
 "TO BATTLE",
 "Tech tree",
 "Test drive",
 "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
-"Thrust ",
-"Time left ",
+"Thrust-to-weight  ",
 "Top speed ",
 "Top speed  ",
 "Traverse ",
 "Turret traverse ",
 "Used up",
 "Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates.",
-"Voted. ",
-"Wing area ",
+"Voted",
+"Wrench: modifications    Shell: ammunition    i: stats    Test drive",
 "XP ",
 "effective ",
 "family model",
 "fly-by-wire",
-"free RP ",
-"max pen ",
 "mechanical",
 "mechanical + CAS",
 "pen ",
-"points ",
 "stand-in",
-"then TO BATTLE",
 "vs HEAT",
 "vs KE",
 "EVADE MISSILE",
-" · contested ",
-" · locked",
-"%s  spawned %d · %d left",
+"  locked",
 "B / Esc to close",
 "BATTLE MAP",
-"Battle",
 "Enemy",
-"Ground · %s · %s\n%s left · SP %d",
 "Neutral",
-"No objectives",
-"Nothing spawned yet",
 "Ours",
-"Preparation",
+"Preparation  ",
 "SPAWNED",
-"  ·  time left ",
-" (respawns: %d)",
-" min)",
+"    time left ",
+" min",
 "Ammo: as loaded in the hangar",
-"Enter join · Tab scores",
 "Ground vehicle",
 "In battle",
+"Join battle",
 "Join battle!",
 "Loadout presets…",
 "Mission objective",
 "Nothing to spawn",
+"Preparation",
 "Spectate",
 "Statistics",
 "Zone",
+"[Enter] Join    [Tab] Scores",
 "enemy",
 "neutral",
 "ours",

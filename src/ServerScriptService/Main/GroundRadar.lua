@@ -65,7 +65,9 @@ function GroundRadar.init(G)
     local t = now()
     if t < (e.gLockPingT or 0) then return end
     e.gLockPingT = t + 0.35
-    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > rd.track * 1.1 then return end
+    -- 跟踪距离按目标这一刻的 RCS（12-08，Rcs.lua：跟踪雷达的波段；客户端 AaFcs 同一套，这里多放一成半——两边位置差一两帧、细纹在跳）
+    local rk = G.rcsK and G.rcsK(tg, e.root.CFrame.Position, rd.tband) or 1
+    if (tg.root.CFrame.Position - e.root.CFrame.Position).Magnitude > rd.track * rk * 1.15 then return end
     e.gLockId, e.gLockT = tg.id, t
     G.gRadarPings = (G.gRadarPings or 0) + 1   -- 测试用
     if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwrLock", by = e.id, full = true }) end

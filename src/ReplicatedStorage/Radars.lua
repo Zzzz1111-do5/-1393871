@@ -154,52 +154,11 @@ RD.VAR = { cn_j10a = "klj3", cn_j11 = "n001e", us_f16a = "apg66", jp_f2a = "japg
   ru_su27sm = "n001ve", ru_su30sm = "n011m" }
 
 ---------------------------------------------------------------- RCS（雷达反射截面）
--- 用户 11-28「引入一下rcs这个概念」：每型迎头、干净构型的 RCS（m²）。公开资料多是估的说法（隐身机各家差一两个数量级），取常见的中间值。
---   雷达方程：同一部雷达能发现的距离 ∝ RCS 的四次方根。km（真实公里）是对 RD.SIGMA0（5 m²，三代战斗机迎头）说的；
---   量程是真实公里（12-05 起不压缩），所以就按 (σ / σ0)^(1/4) 缩放（RD.rangeK）：F-22（0.0003 m²）只剩不到一成（APG-68 的 80 公里 → 7 公里），
---   歼-20（0.01 m²）两成，轰-6K（60 m²）远八成半
---   外挂（弹舱里的不算）每件加一点（RD.STORE_RCS）：隐身机挂了外挂就不再隐身。
---   方位（RD.aspectK）：侧面比迎头大得多（机身侧面、垂尾），尾后也大一点（喷口）：σ(θ) = σ迎头 ·（1 + 7 sin²θ + 1.5·max(0, −cos θ)）
+-- 用户 11-28「引入一下rcs这个概念」；12-08「挂导弹要能影响隐身 你把rcs做的细节一点」：整套搬到 **ReplicatedStorage/Rcs.lua**
+--   （机身按外形类别 + 三维方位、还挂着的外挂按弹的尺寸、空挂架、弹舱开门、起落架、损伤、雷达波段）。这里只留雷达方程：
+--   km（真实公里）是对 RD.SIGMA0（5 m²，三代战斗机迎头）说的，同一部雷达能发现的距离 ∝ RCS 的四次方根（RD.rangeK）
 RD.SIGMA0 = 5
-RD.RCS = {
-  -- 中国（多是估的）
-  j6 = 4, j8 = 8, j10 = 1.5, j11 = 12, j15t = 10, j16 = 8, j20 = 0.01, j35 = 0.02, j36 = 0.002, h6k = 60, gj11 = 0.01, gj2 = 1,
-  -- 美国、日本
-  f16 = 1.2, f15 = 15, f14 = 25, f22 = 0.0003, f35 = 0.005, a10c = 20, b2 = 0.001, mq9 = 1,
-  -- 俄罗斯
-  mig29 = 5, su27 = 15, su35 = 3, su57 = 0.3, su25 = 10, su15 = 10,
-  -- 直升机（旋翼的回波大）
-  z20 = 8, uh60 = 10, ch47 = 30, mi24 = 15, mi28 = 10, ka52 = 8, tiger = 3, ah1w = 3, ah1s = 3, oh1 = 1, ah64dj = 4, mi8 = 15, nh90 = 6,
-  uh1n = 5, z8 = 20, ch47j = 30, uh60ja = 10,
-  ah1z = 3, oh58d = 1.5, mh60l = 10, ah64a = 4, ah64d = 4,
-  z10 = 3, z10w = 3, z21 = 4, z9w = 3, z9wa = 3, mi171 = 15, ka58 = 0.5,   -- 12-05 补（估）：武直-10 / 直-9 窄机身照 AH-1 / 虎，直-21 照 AH-64，米-171 照米-8，卡-58 是隐身外形的方案机
-  rah66 = 0.1,   -- 科曼奇：隐身外形、内弹舱、旋翼桨毂整流罩（公开说法比 AH-64 小几百倍；这里照直升机的量级估，挂了外挂照旧加）
-}
-RD.RCS_DEF = { jet = 5, heli = 8 }   -- 表里没有的按种类
--- 科技树里借型号的版本 RCS 不一样的（同 RD.VAR：老型号没上吸波涂料、进气道不一样）
-RD.RCS_VAR = { cn_j10a = 3, cn_j11 = 15, us_f16a = 1.5, ru_su27sm = 15, ru_su30sm = 12 }
-RD.STORE_RCS = { aam = 0.1, sam = 0.1, agm = 0.2, bomb = 0.2, rkt = 0.3, tank = 0.5 }
--- 一架飞机迎头的 RCS：型号（科技树版本优先）+ 外挂。d：AirDefs 的型号；load：每个挂点挂的武器（同 Load 属性拆开的表）；W：AirDefs.W
-function RD.rcsOf(d, treeKey, load, W)
-  if not d then return RD.SIGMA0 end
-  local s = (treeKey and RD.RCS_VAR[treeKey]) or RD.RCS[d.id or ""] or RD.RCS_DEF[d.kind or "jet"] or RD.SIGMA0
-  if type(load) == "table" and W then
-    for i, wid in ipairs(load) do
-      local stn = d.st and d.st[i]
-      local w = wid and W[wid]
-      if w and stn and not stn.bay then   -- 多联挂架按枚数（火箭巢是一个巢）
-        local cnt = (w.kind == "rkt") and 1 or ((stn.n and stn.n[wid]) or 1)
-        s = s + (RD.STORE_RCS[w.kind] or 0.1) * cnt
-      end
-    end
-  end
-  return s
-end
--- cosT：目标机头方向和「目标 → 雷达」的夹角余弦（1 = 迎头、0 = 正侧面、−1 = 尾后）
-function RD.aspectK(cosT)
-  local c = math.clamp(cosT or 1, -1, 1)
-  return 1 + 7 * (1 - c * c) + 1.5 * math.max(0, -c)
-end
+RD.BAND = "X"   -- 机载火控雷达都是 X 波段（Rcs.lua：隐身外形主要对付这个波段）
 function RD.rangeK(sigma) return (math.max(sigma or RD.SIGMA0, 1e-6) / RD.SIGMA0) ^ 0.25 end
 
 -- 量程档按哪一套（RD.LADDER；没写的是 cn）
@@ -226,7 +185,8 @@ for k, r in pairs(T) do
   end
   r.el = math.max(r.elU, r.elD)
   r.ldK = r.ldK or 1
-  if r.iff == nil then r.iff = r.kind == "pd" end   -- 敌我识别（用户 11-28「iff」）：脉冲多普勒这一代都带询问机；老脉冲雷达分不出敌我
+  if r.iff == nil then r.iff = r.kind == "pd" end
+  r.band = r.band or RD.BAND   -- 敌我识别（用户 11-28「iff」）：脉冲多普勒这一代都带询问机；老脉冲雷达分不出敌我
 end
 
 function RD.of(id, treeKey)
@@ -256,11 +216,24 @@ function RD.acmGeo(r, k) return (r.acmGeo and r.acmGeo[k]) or RD.ACM[k] end
 function RD.fade(r, i) return math.max(2.6, RD.frame(r, i) + 0.8) end
 
 -- 资料卡（TechUI）「雷达」那一节：{ { 字, 是不是标题 }, … }。T(键, …) 是 Lang 的翻译（客户端 G.T），en 英文界面；r 为 nil 写「没有对空雷达」
-function RD.card(r, T2, en, sigma)
+-- RCS 的数怎么写（同 Rcs.lua 的 RC.fmt）：小于 1 的两位有效数字（0.00035、0.15），100 以内一位小数，再大取整
+function RD.fmtSig(s) return (s < 1) and string.format("%.2g", s) or ((s < 100) and string.format("%.1f", s) or string.format("%d", math.floor(s + 0.5))) end
+--   rc（Rcs.summary，可以没有）：这一型干净构型平视的迎头 / 侧面 / 尾后；rc.load：带当前挂载的迎头（没有就不写那一行）
+function RD.card(r, T2, en, rc)
   T2 = T2 or function(k) return k end
   local rows = { { T2("tech.radar"), true } }
-  if sigma then   -- 这一型自己的 RCS（迎头、干净构型）：被别人的雷达多远发现（按 5 m² 的几成）
-    table.insert(rows, { T2("tech.rcs", (sigma < 0.1) and string.format("%.3g", sigma) or string.format("%.1f", sigma), string.format("%d", math.floor(RD.rangeK(sigma) * 100 + 0.5))) })
+  if type(rc) == "number" then rc = { front = rc } end
+  if rc and rc.front then   -- 这一型自己的 RCS：被别人的雷达多远发现（按 5 m² 的几成）
+    local f = RD.fmtSig
+    if rc.side and rc.rear then
+      table.insert(rows, { T2("tech.rcs", f(rc.front), f(rc.side), f(rc.rear)) })
+    else
+      table.insert(rows, { T2("tech.rcs1", f(rc.front)) })
+    end
+    table.insert(rows, { T2("tech.rcs.k", string.format("%d", math.floor(RD.rangeK(rc.front) * 100 + 0.5))) })
+    if rc.load and math.abs(rc.load - rc.front) > rc.front * 0.05 then
+      table.insert(rows, { T2("tech.rcs.load", f(rc.load), string.format("%.1f", RD.rangeK(rc.load) / RD.rangeK(rc.front))) })
+    end
   end
   if not r then
     table.insert(rows, { T2("tech.radar.none") })
