@@ -49,7 +49,7 @@ function Rts.init(G)
     end
   end
 
-  for _, name in ipairs({ "Sim", "Path", "Unit", "Combat", "Econ", "AI", "Net", "Capital", "Gs" }) do
+  for _, name in ipairs({ "Sim", "Path", "Unit", "Combat", "Econ", "AI", "Net", "Capital" }) do
     local ok, err = pcall(function() require(script:WaitForChild(name)).init(S) end)
     if not ok then warn("[建国] 模块 " .. name .. " 初始化出错：" .. tostring(err)) end
   end

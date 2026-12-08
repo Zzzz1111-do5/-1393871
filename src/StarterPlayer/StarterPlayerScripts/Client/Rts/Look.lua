@@ -81,8 +81,7 @@ function Look.init(C)
   C.night = 0
   C.step("look", 60, function(dt)
     local h = C.clockNow()
-    -- 大战略：一直是下午三点多的光（太阳低一点，山的起伏、楼的影子看得出来；游戏里的日期另算）
-    if C.scene == "strat" then h = 15.3 elseif C.scene == "capital" then h = capClock() elseif C.phase == "lobby" then h = 16.4 end
+    if C.scene == "capital" then h = capClock() elseif C.phase == "lobby" then h = 16.4 end
     local k = at(h)
     pcall(function()
       Lighting.ClockTime = h
@@ -101,22 +100,6 @@ function Look.init(C)
     atmo.Offset = 0.08
     atmo.Haze = k.haze
     atmo.Glare = 0.06
-    -- 大战略：薄一点的空气透视（远处的地图淡一点、偏冷），调色偏暖、对比稍高、饱和度只压一点（国色要看得出来）
-    if C.scene == "strat" then
-      atmo.Density = 0.2
-      atmo.Offset = 0.12
-      atmo.Color = RGB(198, 206, 214)
-      atmo.Decay = RGB(104, 112, 124)
-      atmo.Glare = 0
-      atmo.Haze = 1.1
-      cc.TintColor = RGB(255, 250, 242)
-      cc.Contrast = 0.1
-      cc.Saturation = -0.06
-      pcall(function()
-        Lighting.ShadowSoftness = 0.22
-        Lighting.EnvironmentSpecularScale = 0.6
-      end)
-    end
     -- 夜里亮灯：18.6 点开始亮、20 点全亮；4.6 点开始灭、6 点全灭
     local n
     if h >= 20 or h < 4.6 then n = 1
@@ -135,7 +118,7 @@ function Look.init(C)
       C.emit("night", n)
     end
     -- 移轴景深：焦点 = 镜头到它看着的那点地面的距离
-    local on = C.settings.dof ~= false and C.scene ~= "strat" and (C.scene == "capital" or C.phase ~= "lobby")
+    local on = C.settings.dof ~= false and (C.scene == "capital" or C.phase ~= "lobby")
     dof.Enabled = on
     if on and C.camDist then
       dof.FocusDistance = C.camDist

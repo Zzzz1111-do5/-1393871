@@ -2,8 +2,7 @@
 -- 建国（沙盘指挥）——客户端入口。init.client.lua 开头看到 Config.Mode == "rts" 就交到这里（原来的载具对战模块不加载）。设计见 docs/rts_design.md
 --   子模块共用一个上下文 C：World 地形和景物 · Look 光照、昼夜、移轴景深 · Cam 指挥镜头 · Units 单位的样子 · Blds 建筑的样子 ·
 --   Fx 弹道、爆炸 · Input 选中和下命令 · UI 指挥台界面 · Mini 小地图 · Lobby 建国 / 出征弹窗、结算 · Capital 首都（第②步）
---   三个场景（C.scene）：capital 首都（进服、打完回来）· match 沙盘上的一局（自己在打，或在首都点了「观战」）·
---     strat 大战略（首都里点「大战略」；Gs 核心 · GsWorld 地图 · GsUnits 部队 · GsUI 界面 · GsInput 操作，设计见 docs/gs_design.md）
+--   两个场景（C.scene）：capital 首都（进服、打完回来）· match 沙盘上的一局（自己在打，或在首都点了「观战」）
 local Rts = {}
 
 function Rts.init(G)
@@ -79,8 +78,7 @@ function Rts.init(G)
     table.sort(steps, function(a, b) return a.order < b.order end)
   end
 
-  for _, name in ipairs({ "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Lobby", "Capital", "Gs", "GsIcons", "GsWorld", "GsUnits", "GsUI",
-    "GsInput" }) do
+  for _, name in ipairs({ "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Lobby", "Capital" }) do
     local mod = script:WaitForChild(name, 10)
     if not mod then
       C.showError("缺少模块 " .. name)

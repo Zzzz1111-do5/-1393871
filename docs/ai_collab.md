@@ -1566,6 +1566,14 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十一包（12-08）**：用户「算了你还是不要做成钢4这样」→「你还是改回之前那个战雷的那种吧」
+  - **大战略删了**：GsDefs / GsMap / GsNames，Main/Rts 的 Gs / GsWar / GsAI，Client/Rts 的 Gs / GsIcons / GsWorld / GsUnits / GsUI / GsInput，
+    测试 gs_map / gs_sim / gs_client / gs_map_png.py，docs/gs_design.md；Main/Rts/init.lua、Client/Rts/init.lua、Cam / Capital / Look 回到第六十七包（041670f）的样子。
+    要找回来：提交 d91644d（第六十八包）、33a67ef（第六十九包）、25b6e0d（第七十包）
+  - **`Config.Mode = "wt"`**：默认回到载具对战（两个入口的分流照旧：Workspace 属性 GameMode = rts 还能进建国，建国的脚本一个没删）；
+    tools/build.luau 按它把流式加载开回来
+  - 载具对战那边从 62c43bc（第六十二包）以后没改过；mock 的测试本来就在 boot 里各自设 GameMode（wt / rts），结果不受这次影响
+  - 留着的通用改进：rbx.lua 的 BillboardGui `Active`、uidump 画 BillboardGui、scene_render.py 的地形网格 / 海面
 - **B 第七十包（12-08）**：用户「ai感太强」（第六十九包之后）。我的判断：地图像程序生成（一国一块纯色、后几国是混凝土 / 柏油 / 铺路砖材质、
   泰森多边形似的直线省界、水渠似的直角河、网络图似的直线铁路、预览里海面像云）、名字像拼出来的（「××城」「××王国」）、界面像模板（平涂深灰块 + 灰线条图标）
   - **新 `GsNames`**：八种语言（ger sla rom nor ang stp hel east）的音节表；`Names.new(seed, hash)` → `city / region / nation / adm / take`，

@@ -42,6 +42,16 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-08 B 第七十一包（改回战雷那种载具对战——「算了你还是不要做成钢4这样」「你还是改回之前那个战雷的那种吧」）
+    · 游戏改回原来的载具对战（坦克、飞机、直升机，阿哈加尔那张图、匹配、科技树……），跟 12-07 切到建国之前（第六十二包）一样——
+      载具对战的脚本这几天一行没动过
+    · 大战略（第六十八～七十包）整个删了：首都里的「大战略」按钮、地图、国家、界面都没了
+    · 建国（红警那种沙盘）的脚本留着、不加载；想再看看的话，Studio 里给 Workspace 加一个字符串属性 GameMode，值写 rts
+    · 怎么换（载具对战要用你导入过的模型）：
+      12-07 之前那个导入过模型的地点还在的话——打开它，照下面「三、只换脚本」插 ScriptsUpdate.rbxmx，导入的模型都还在；
+      没有了的话——打开新的 RobloxTotalBattlefield.rbxlx，再照「一、导入」把模型包导一遍（不导也能玩，载具是零件拼的样子）
+    · 流式加载照旧开着（建国那几包为了沙盘关过）
+
   12-08 B 第七十包（大战略：再去一遍「AI 感」——「ai感太强」）：换整个地点文件（推荐），或只换脚本
     · 名字：每个国家一种语言（德、斯拉夫、拉丁、北欧、英、中亚、希腊、东方），同一个国家的地名一个味道、国家之间不一样；
       城市不再一律叫「××城」，国名也不再是「××王国 / 公国」那种（例：格拉多尼亚共和国的兹拉托沃、林德马克王国的林德维克）；
