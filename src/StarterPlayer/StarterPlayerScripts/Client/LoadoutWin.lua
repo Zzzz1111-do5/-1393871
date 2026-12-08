@@ -176,7 +176,7 @@ function LoadoutWin.init(G)
   RCP.box = frame(win, U2.fromOffset(RCP.w, RCP.h), U2.fromOffset(RCP.x, RCP.y), PANEL, 0.04, "RcsPlot")
   round(RCP.box, UDim.new(0, 4))
   stroke(RCP.box, WHITE, 0.86)
-  text(RCP.box, L("雷达反射截面 · 俯视", "Radar cross-section · top view"), U2.fromOffset(RCP.w - 20, 16), U2.fromOffset(10, 8), TH.S.small, TEXT, TH.F.bold, nil, "Title")
+  text(RCP.box, L("雷达反射截面 · 俯视", "Radar cross-section · top view"), U2.fromOffset(RCP.w - 20, 16), U2.fromOffset(10, 8), TH.S.small, TEXT, TH.F.bold, nil, "RcsTitle")   -- 别叫 Title：窗口标题叫 Title（测试按名字找）
   do
     local lg = frame(RCP.box, U2.fromOffset(RCP.w - 20, 14), U2.fromOffset(10, 27), INK, 1, "Legend")
     line(lg, 0, 6, 16, 1, 0.05, MUTE, "SwClean")

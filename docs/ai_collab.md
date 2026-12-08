@@ -1592,6 +1592,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     侧弹舱：红外弹导引头不是 off、发射请求、放完一秒时开。发射键、自动投弹都走 PD.fireBay
   - 测试：新 `tools/test/rcs.luau`（lune，九节）；`tools/test/radar.luau` 的 RCS 节改了；`tools/mock/radar.lua` 加歼-20 挂「野兽」/ 打光 / 开舱的发现距离；
     新 `tools/mock/rcsshot.lua`（挂载窗口截图 dir=…）
+  - 回归（mock）：aafcs 13、aiair 13、gradar 18、aaradar 36、missiles 21、wtmissiles 104、nukebomber 20、seeker 68、techtree 37、radarsync 28、wtair 28、
+    aascope 23、aa10 261、tgp 33（吊舱锁着目标时主弹舱预开）、laserwt 80、usheli 123、wtmatch 21、wtload 48、wtdeploy 6、wttank 27、i18n 34、
+    baydoor 16、loadoutwin 55、rcsshot 10 全过；syntax 0 错、boot 0 报错。
+    pantsir 1、wtaa 1、air 8、samlaunch 3、bombsight 1（自动投弹落点 32.2 格 > 30）、radar 12（⑦⑧⑨，跑到 ⑩ 的敌我识别前就停了）、
+    starters 1、wtmode 1 处不对——在 a2d5c86（第七十一包）上跑一模一样，原来就有。挂载窗口方位图的标题叫 RcsTitle（叫 Title 会被当成窗口标题）
+  - 语言包：extract.py 要 lua5.4（这台机器装不上），用 lune 写了个同名替身跑的抽取（只读 Lang.lua 的中英表）；新文字译文在 tools/i18n/tr/rcs72.tsv
 - **B 第七十一包（12-08）**：用户「算了你还是不要做成钢4这样」→「你还是改回之前那个战雷的那种吧」
   - **大战略删了**：GsDefs / GsMap / GsNames，Main/Rts 的 Gs / GsWar / GsAI，Client/Rts 的 Gs / GsIcons / GsWorld / GsUnits / GsUI / GsInput，
     测试 gs_map / gs_sim / gs_client / gs_map_png.py，docs/gs_design.md；Main/Rts/init.lua、Client/Rts/init.lua、Cam / Capital / Look 回到第六十七包（041670f）的样子。
