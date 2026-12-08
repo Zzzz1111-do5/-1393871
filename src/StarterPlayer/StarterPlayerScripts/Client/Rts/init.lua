@@ -79,7 +79,7 @@ function Rts.init(G)
     table.sort(steps, function(a, b) return a.order < b.order end)
   end
 
-  for _, name in ipairs({ "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Lobby", "Capital", "Gs", "GsWorld", "GsUnits", "GsUI",
+  for _, name in ipairs({ "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Lobby", "Capital", "Gs", "GsIcons", "GsWorld", "GsUnits", "GsUI",
     "GsInput" }) do
     local mod = script:WaitForChild(name, 10)
     if not mod then

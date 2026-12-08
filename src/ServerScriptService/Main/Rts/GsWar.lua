@@ -774,13 +774,14 @@ function GsWar.attach(X)
   ---------------------------------------------------------------- 战斗
 
   -- 一个师这个钟头打出去多少（对一个目标）
-  local function shotsOf(d, t, attacking, terr)
+  local function shotsOf(d, t, attacking, terr, cross)
     local b = d.base
     local strK = d.hp / max(1, d.maxHp)
     local orgK = 0.75 + 0.25 * max(0, d.org) / max(1, d.maxOrg)
     local s = (b.soft * (1 - t.base.hardness) + b.hard * t.base.hardness) * (0.4 + 0.6 * strK) * orgK
     s *= 1 + (b.eff.initiative or 0)
     if attacking then s *= terr.atk end
+    if attacking and cross then s *= G.RIVER_ATK end
     if d.oos then s *= 0.6 end
     -- 装甲（地形打折）比对面的穿深厚：打出去多一截
     if b.armor * terr.armorK > t.base.pierce then s *= 1 + G.ARMOR_BONUS end
@@ -832,12 +833,14 @@ function GsWar.attach(X)
     local width = terr.width + G.WIDTH_EXTRA * min(2, max(0, (nd or 1) - 1))
     local fa = frontline(table.clone(att), width)
     local fd = frontline(table.clone(defn), width)
+    local rc = X.map.riverCross
     local function side(shooters, targets, attacking)
       -- shooters 打 targets：平均分到每个目标；返回目标那边每个钟头掉的组织度、组织度总量
       local per = {}
       for _, t in ipairs(targets) do per[t] = 0 end
       for _, s in ipairs(shooters) do
-        for _, t in ipairs(targets) do per[t] += shotsOf(s, t, attacking, terr) / #targets end
+        local cross = attacking and rc[s.prov] and rc[s.prov][p] or nil
+        for _, t in ipairs(targets) do per[t] += shotsOf(s, t, attacking, terr, cross) / #targets end
       end
       local avgPierce = 0
       for _, s in ipairs(shooters) do avgPierce += s.base.pierce / #shooters end
@@ -904,9 +907,10 @@ function GsWar.attach(X)
     local fa, fd = frontline(att, width), frontline(defn, width)
     -- 两边同时打（先算完再扣）
     local hits = {}
+    local rc = X.map.riverCross
     for _, a in ipairs(fa) do
       local t = fd[rng:NextInteger(1, #fd)]
-      hits[#hits + 1] = { t = t, s = shotsOf(a, t, true, terr), by = a, atk = false }
+      hits[#hits + 1] = { t = t, s = shotsOf(a, t, true, terr, rc[a.prov] and rc[a.prov][p]), by = a, atk = false }
     end
     for _, d in ipairs(fd) do
       local t = fa[rng:NextInteger(1, #fa)]

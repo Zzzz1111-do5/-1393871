@@ -28,7 +28,6 @@ function GsUnits.init(C)
 
   C.gsSel = C.gsSel or {}
   local KIND = G.LINE_ORDER   -- 1 步兵 2 机械化 3 装甲 4 炮兵 5 自行火炮 6 火箭炮 7 反坦克 8 防空
-  local GLYPH = { "步", "机", "装", "炮", "炮", "箭", "反", "防" }
 
   local function part(parent, size, cf, color, mat, shape)
     local p = Instance.new("Part")
@@ -43,12 +42,16 @@ function GsUnits.init(C)
 
   ---------------------------------------------------------------- 位置
 
-  -- 省里部队站的位置：有城市的省往南挪一点（别压着城和城名）
+  -- 省里部队站的位置：画了城市的省（地区首府：首都或三级以上）挪到城南边外面（别压着城、城名在北边）；
+  --   城的半径同 GsWorld 的 city()：3 + √楼数 × 1.9
+  local CITY_N = { 3, 5, 8, 12, 16 }
   local function provPos(p)
     local pos = C.gsProvPos(p)
     local pr = S.map and S.map.P[p]
-    if pr and (pr.city or pr.capital) then
-      local x, z = pos.X, pos.Z + 9
+    local st = pr and S.map.S[pr.state]
+    if st and st.capProv == p and (pr.capital or st.cat >= 3) then
+      local n = (CITY_N[st.cat] or 5) + (pr.capital and 6 or 0)
+      local x, z = pos.X, pos.Z + 3 + math.sqrt(n) * 1.9 + 5
       return Vector3.new(x, C.gsHeight(x, z), z)
     end
     return pos
@@ -112,7 +115,7 @@ function GsUnits.init(C)
       if ok and m then
         local isInf = (C.D.U[ukey] and C.D.U[ukey].armor == "inf")
         local model = Instance.new("Model")
-        local s = isInf and 4 or 2.4
+        local s = isInf and 2.6 or 1.7   -- 第六十九包：原来 4 / 2.4，拉近了大得盖住城市
         local copies = isInf and 3 or 1
         local list = {}
         for i = 1, copies do
@@ -165,6 +168,8 @@ function GsUnits.init(C)
   ---------------------------------------------------------------- 计数牌
 
   local groups = {}   -- key → { anchor, bb, ... }
+  -- 牌子：上面一行 XX（师）；国色细条 + 北约兵种符号框 + 几个师；下面组织度、兵力两根细条
+  local CW, CH = 74, 38
   local function newCounter(key)
     local g = { key = key }
     g.anchor = part(folder, V(0.2, 0.2, 0.2), CF(), RGB(0, 0, 0))
@@ -172,44 +177,48 @@ function GsUnits.init(C)
     g.anchor.Name = "Anchor"
     local bb = Instance.new("BillboardGui")
     bb.Name = "Counter"
-    bb.Size = U2(0, 62, 0, 24)
-    bb.StudsOffsetWorldSpace = V(0, 3.2, 0)
+    bb.Size = U2(0, CW, 0, CH)
+    bb.StudsOffsetWorldSpace = V(0, 3.6, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.Active = true
     bb.Adornee = g.anchor
     bb.ResetOnSpawn = false
     bb.Parent = guiF
+    -- 一层透明的底：远近缩放放在它上面（UIScale 管它和里面的一切）
+    local rootF = Instance.new("Frame")
+    rootF.Name = "Root"
+    rootF.BackgroundTransparency = 1
+    rootF.BorderSizePixel = 0
+    rootF.Size = U2(0, CW, 0, CH)
+    rootF.Parent = bb
+    local scale = Instance.new("UIScale")
+    scale.Parent = rootF
+    g.scale = scale
     local btn = Instance.new("TextButton")
+    btn.Name = "Plate"
     btn.AutoButtonColor = false
     btn.Text = ""
-    btn.Size = U2(1, 0, 0, 18)
-    btn.BackgroundColor3 = T.PANEL
-    btn.BackgroundTransparency = 0.08
+    btn.Size = U2(0, CW, 0, 22)
+    btn.Position = U2(0, 0, 0, 9)
+    btn.BackgroundColor3 = RGB(20, 22, 24)
+    btn.BackgroundTransparency = 0.12
     btn.BorderSizePixel = 0
-    btn.Parent = bb
+    btn.Parent = rootF
     local stroke = Instance.new("UIStroke")
     stroke.Thickness = 1
     stroke.Color = T.LINE
-    stroke.Transparency = 0.7
+    stroke.Transparency = 0.75
     stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
     stroke.Parent = btn
     local strip = Instance.new("Frame")
     strip.BorderSizePixel = 0
-    strip.Size = U2(0, 5, 1, 0)
+    strip.Size = U2(0, 4, 1, 0)
     strip.Parent = btn
-    local glyph = Instance.new("TextLabel")
-    glyph.BackgroundTransparency = 1
-    glyph.Position = U2(0, 7, 0, 0)
-    glyph.Size = U2(0, 16, 1, 0)
-    glyph.Font = F.cond
-    glyph.TextSize = 13
-    glyph.TextColor3 = T.MUTE
-    glyph.Parent = btn
     local num = Instance.new("TextLabel")
     num.BackgroundTransparency = 1
-    num.Position = U2(0, 22, 0, 0)
-    num.Size = U2(1, -26, 1, 0)
+    num.Position = U2(0, 40, 0, 0)
+    num.Size = U2(1, -45, 1, 0)
     num.Font = F.mono
     num.TextSize = 13
     num.TextXAlignment = Enum.TextXAlignment.Right
@@ -217,9 +226,9 @@ function GsUnits.init(C)
     num.Parent = btn
     local dot = Instance.new("Frame")
     dot.BorderSizePixel = 0
-    dot.Size = U2(0, 6, 0, 6)
+    dot.Size = U2(0, 5, 0, 5)
     dot.Position = U2(1, -3, 0, -3)
-    dot.BackgroundColor3 = T.BAD
+    dot.BackgroundColor3 = RGB(226, 82, 64)
     dot.Visible = false
     dot.Parent = btn
     -- 两根细条：组织度、兵力
@@ -227,10 +236,10 @@ function GsUnits.init(C)
       local bg = Instance.new("Frame")
       bg.BorderSizePixel = 0
       bg.BackgroundColor3 = RGB(0, 0, 0)
-      bg.BackgroundTransparency = 0.35
+      bg.BackgroundTransparency = 0.3
       bg.Position = U2(0, 0, 0, y)
-      bg.Size = U2(1, 0, 0, 3)
-      bg.Parent = bb
+      bg.Size = U2(0, CW, 0, 2)
+      bg.Parent = rootF
       local f = Instance.new("Frame")
       f.BorderSizePixel = 0
       f.BackgroundColor3 = col
@@ -238,9 +247,9 @@ function GsUnits.init(C)
       f.Parent = bg
       return f
     end
-    g.orgBar = bar(19, RGB(118, 176, 96))
-    g.hpBar = bar(22, RGB(196, 190, 176))
-    g.bb, g.btn, g.stroke, g.strip, g.glyph, g.num, g.dot = bb, btn, stroke, strip, glyph, num, dot
+    g.orgBar = bar(32, RGB(126, 170, 100))
+    g.hpBar = bar(35, RGB(190, 184, 170))
+    g.bb, g.btn, g.stroke, g.strip, g.num, g.dot = bb, btn, stroke, strip, num, dot
     btn.MouseButton1Click:Connect(function()
       if C.gsClickGroup then C.gsClickGroup(g) end
     end)
@@ -249,6 +258,16 @@ function GsUnits.init(C)
     end)
     groups[key] = g
     return g
+  end
+  -- 兵种符号（换了主要兵种 / 关系才重画）
+  local function setSymbol(g, kind, col)
+    local sig = kind .. ":" .. tostring(col)
+    if g.symSig == sig then return end
+    g.symSig = sig
+    if g.sym then g.sym:Destroy() end
+    if C.gsIcon then
+      g.sym = C.gsIcon.unit(g.btn, KIND[kind] or "inf", 28, 16, U2(0, 8, 0, 3), col, { fill = RGB(30, 32, 34), echelon = "XX", t = 1 })
+    end
   end
   local function dropGroup(key)
     local g = groups[key]
@@ -326,16 +345,16 @@ function GsUnits.init(C)
       end
       g.kind = mk
       g.strip.BackgroundColor3 = C.gsColor(w.nat)
-      g.glyph.Text = GLYPH[mk] or "步"
       g.num.Text = tostring(n)
       g.orgBar.Size = U2(math.clamp(orgS / n, 0, 1), 0, 1, 0)
       g.hpBar.Size = U2(math.clamp(hpS / n, 0, 1), 0, 1, 0)
       g.dot.Visible = battle and (os.clock() % 0.8 < 0.55)
       local rc = relColor(w.nat)
+      setSymbol(g, mk, rc)
       g.stroke.Color = sel and RGB(255, 255, 255) or rc
-      g.stroke.Transparency = sel and 0 or 0.45
+      g.stroke.Transparency = sel and 0 or 0.7
       g.stroke.Thickness = sel and 2 or 1
-      g.btn.BackgroundColor3 = oos and RGB(70, 52, 20) or (retreat and RGB(54, 40, 38) or T.PANEL)
+      g.btn.BackgroundColor3 = oos and RGB(72, 54, 22) or (retreat and RGB(56, 40, 36) or RGB(20, 22, 24))
       g.num.TextColor3 = (C.gsRel(w.nat) == "self") and T.TEXT or T.MUTE
       -- 3D 小模型（拉近了才有）
       if near then
@@ -367,7 +386,8 @@ function GsUnits.init(C)
       end
       -- 远了牌子小一点
       local sc = math.clamp(1.15 - camD / 3000, 0.75, 1.1)
-      g.bb.Size = U2(0, 62 * sc, 0, 24 * sc)
+      g.bb.Size = U2(0, CW * sc, 0, CH * sc)
+      g.scale.Scale = sc
     end
     acc += dt
   end)
@@ -378,11 +398,12 @@ function GsUnits.init(C)
   arrowF.Name = "GsArrows"
   arrowF.Parent = workspace
   local lastSig = ""
+  local ARROW_MOVE, ARROW_ATK = RGB(150, 196, 126), RGB(212, 92, 70)
   local function seg(a, b, col, w, tr)
     local mid = (a + b) / 2
     local len = (b - a).Magnitude
     if len < 0.1 then return end
-    local p = part(arrowF, V(w, 0.25, len), CFrame.lookAt(mid, b), col, MAT.Neon)
+    local p = part(arrowF, V(w, 0.18, len + w * 0.8), CFrame.lookAt(mid, b), col, MAT.SmoothPlastic)
     p.Transparency = tr
   end
   -- 箭头：两块楔子侧躺、对拼成一个平放的等腰三角，尖朝路的方向
@@ -397,7 +418,7 @@ function GsUnits.init(C)
       w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch = true, false, false, false
       w.Size = V(0.3, hw, L)
       w.Color = col
-      w.Material = MAT.Neon
+      w.Material = MAT.SmoothPlastic
       w.Transparency = tr
       w.CastShadow = false
       w.CFrame = base * CFrame.Angles(0, 0, sgn * math.pi / 2) * CF(0, hw / 2, 0)
@@ -414,13 +435,14 @@ function GsUnits.init(C)
         local sel = C.gsSel[d.id]
         local pts = { (divPos(d)) + V(0, 1.2, 0) }
         for _, p in ipairs(path) do pts[#pts + 1] = provPos(p) + V(0, 1.2, 0) end
+        -- 走的路：自己 / 盟友的地方灰绿，往敌省打的那一段红；选中的不透明、粗一点
         for i = 1, #pts - 1 do
           local hostile = C.gsAtWar(S.you, S.ctrl[path[i]] or 0)
-          local col = hostile and RGB(226, 96, 72) or RGB(132, 210, 112)
-          seg(pts[i], pts[i + 1], col, sel and 1.1 or 0.7, sel and 0.05 or 0.35)
+          local col = hostile and ARROW_ATK or ARROW_MOVE
+          seg(pts[i], pts[i + 1], col, sel and 1.2 or 0.8, sel and 0.02 or 0.3)
         end
         local lastHostile = C.gsAtWar(S.you, S.ctrl[path[#path]] or 0)
-        head(pts[#pts], pts[#pts - 1], lastHostile and RGB(226, 96, 72) or RGB(132, 210, 112), sel and 0.05 or 0.35)
+        head(pts[#pts], pts[#pts - 1], lastHostile and ARROW_ATK or ARROW_MOVE, sel and 0.02 or 0.3)
       end
     end
   end
@@ -467,8 +489,8 @@ function GsUnits.init(C)
       a.InnerRadius = 8.2
       a.Height = 0.3
       a.CFrame = CFrame.Angles(math.pi / 2, 0, 0)
-      a.Color3 = RGB(226, 80, 60)
-      a.Transparency = 0.25
+      a.Color3 = RGB(206, 78, 60)
+      a.Transparency = 0.45
       a.AlwaysOnTop = false
       a.Adornee = b.ring
       a.Parent = b.ring
@@ -476,15 +498,30 @@ function GsUnits.init(C)
     end)
     if not ok then b.adorn = nil end
     local bb = Instance.new("BillboardGui")
-    bb.Size = U2(0, 70, 0, 8)
-    bb.StudsOffsetWorldSpace = V(0, 9, 0)
+    bb.Size = U2(0, 92, 0, 18)
+    bb.StudsOffsetWorldSpace = V(0, 10, 0)
     bb.AlwaysOnTop = true
     bb.LightInfluence = 0
     bb.Adornee = b.ring
     bb.Parent = guiF
+    -- 左边：交叉的两把剑（两道斜线 + 护手）
+    local plate = Instance.new("Frame")
+    plate.BorderSizePixel = 0
+    plate.BackgroundColor3 = RGB(20, 22, 24)
+    plate.BackgroundTransparency = 0.12
+    plate.Size = U2(0, 18, 0, 18)
+    plate.Parent = bb
+    if C.gsIcon then
+      local col = RGB(222, 96, 74)
+      C.gsIcon.line(plate, 4, 4, 14, 14, 1.6, col)
+      C.gsIcon.line(plate, 14, 4, 4, 14, 1.6, col)
+      C.gsIcon.line(plate, 3, 11, 7, 15, 1.4, col)
+      C.gsIcon.line(plate, 15, 11, 11, 15, 1.4, col)
+    end
     local bg = Instance.new("Frame")
     bg.BorderSizePixel = 0
-    bg.Size = U2(1, 0, 1, 0)
+    bg.Position = U2(0, 22, 0, 6)
+    bg.Size = U2(0, 70, 0, 6)
     bg.BackgroundColor3 = RGB(0, 0, 0)
     bg.BackgroundTransparency = 0.2
     bg.Parent = bb
@@ -511,8 +548,14 @@ function GsUnits.init(C)
     b.bb:Destroy()
     bviews[p] = nil
   end
-  -- 一团火光：亮的小球胀大、淡掉（拉近了才放）
+  -- 一团火光：亮的小球胀大、淡掉；一团烟：灰的球慢慢胀大、往上飘、淡掉（拉近了才放）
   local flashes = {}
+  local smokes = {}
+  local function smoke(pos)
+    local s = part(battleF, V(2, 2, 2), CF(pos), RGB(92, 90, 86), MAT.SmoothPlastic, Enum.PartType.Ball)
+    s.Transparency = 0.45
+    smokes[#smokes + 1] = { p = s, t = 0, y0 = pos.Y, x = pos.X, z = pos.Z }
+  end
   local function flash(pos)
     local s = part(battleF, V(1.2, 1.2, 1.2), CF(pos), RGB(255, 176, 96), MAT.Neon, Enum.PartType.Ball)
     s.Transparency = 0.1
@@ -528,6 +571,8 @@ function GsUnits.init(C)
       for p in pairs(bviews) do dropBattle(p) end
       for _, f in ipairs(flashes) do f.p:Destroy() end
       table.clear(flashes)
+      for _, sm in ipairs(smokes) do sm.p:Destroy() end
+      table.clear(smokes)
       return
     end
     for p in pairs(bviews) do if not S.battles[p] then dropBattle(p) end end
@@ -547,7 +592,23 @@ function GsUnits.init(C)
         local a = math.random() * 6.283
         local rr = 2 + math.random() * 7
         local x, z = c.X + math.cos(a) * rr, c.Z + math.sin(a) * rr
-        flash(V(x, C.gsHeight(x, z) + 0.8, z))
+        local gy = C.gsHeight(x, z)
+        if math.random() < 0.55 then flash(V(x, gy + 0.8, z)) end
+        smoke(V(x + 1, gy + 1.5, z))
+      end
+    end
+    for i = #smokes, 1, -1 do
+      local sm = smokes[i]
+      sm.t += dt
+      local k = sm.t / 2.4
+      if k >= 1 then
+        sm.p:Destroy()
+        table.remove(smokes, i)
+      else
+        local sz = 2 + k * 5
+        sm.p.Size = V(sz, sz * 0.8, sz)
+        sm.p.CFrame = CF(sm.x + k * 2, sm.y0 + k * 5, sm.z)
+        sm.p.Transparency = 0.45 + 0.55 * k
       end
     end
     for i = #flashes, 1, -1 do

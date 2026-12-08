@@ -228,7 +228,7 @@ function GsInput.init(C)
         local sid = S.map.P[p].state
         C.gsCmd("build", k, def.prov and p or sid)
         if not (UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift)) then
-          C.gsToast("排进建设队列：" .. def.name .. "（按住 Shift 连着盖）", T.GOOD)
+          C.gsToast(def.name .. " · " .. S.map.S[sid].name, T.GOOD, k)
         end
       end
       return

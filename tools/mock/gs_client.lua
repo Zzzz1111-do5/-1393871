@@ -162,7 +162,7 @@ R.run(0.4)
 check(n.focus and n.focus.key == "plan", "点国策：开始做「国家发展纲要」")
 -- 研究
 openP("tech")
-check(#T.texts("研究格") >= 0 and #T.texts("空着") > 0, "研究：研究格")
+check(#T.texts("^空$") > 0, "研究：空的研究格")
 press("^模块化步枪$")
 R.run(0.4)
 local hasInf = false
@@ -180,7 +180,7 @@ check(n.lines[1].fac == f1 - 1, "生产线点「−」：少排一座工厂（" 
 press("^%+$")
 R.run(0.6)
 check(n.lines[1].fac == f1, "再点「+」：排回去（" .. n.lines[1].fac .. "）")
-press("^新开一条生产线$")
+press("^%+ 生产线$")
 press("^反坦克导弹$")
 R.run(0.6)
 check(#n.lines == nl + 1, "新开一条生产线")
@@ -281,28 +281,37 @@ if dump then
       end
     end
     for _, d in ipairs(R.workspace:GetDescendants()) do addPart(d) end
-    local m = GS.map
-    for gx = focus.X - radius, focus.X + radius, step do
-      for gz = focus.Z - radius, focus.Z + radius, step do
-        local p = C.gsProvAt(gx, gz)
-        local h = C.gsHeight(gx, gz)
-        local col
-        if p then
-          local c = R.workspace.Terrain:GetMaterialColor(C.gsNatMat(GS.ctrl[p]))
-          col = { math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255) }
-        else
-          col = { 38, 66, 72 }
+    -- 地形：高度网格（每 step 格一个点；和写体素同一套规则：国家的材质、雪顶、沙滩、沼泽水洼、海）——渲染器按三角面平滑着色
+    local n = math.floor(2 * radius / step) + 1
+    local x0, z0 = focus.X - radius, focus.Z - radius
+    -- 高度：海里是海底（渲染器按水面那条等高线把三角形切开：岸线是平滑的）；wd：海 = 水深、陆 = −1、沼泽水洼 = −2
+    local hs, mi, wd, pal, palIdx = {}, {}, {}, {}, {}
+    local terr = R.workspace.Terrain
+    local seaY = nil
+    for j = 0, n - 1 do
+      for i = 0, n - 1 do
+        local h, mat, kind, depth = C.gsSurface(x0 + i * step, z0 + j * step)
+        local idx = palIdx[mat]
+        if not idx then
+          local c = (mat == "Water") and terr.WaterColor or terr:GetMaterialColor(R.Enum.Material[mat])
+          pal[#pal + 1] = { mat, math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+          idx = #pal
+          palIdx[mat] = idx
         end
-        parts[#parts + 1] = { k = "Block", z = { step, 1, step }, f = { gx, h - 0.5, gz, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, c = col, t = 0, m = "Ground" }
+        if kind == "sea" then seaY = h end
+        hs[#hs + 1] = (kind == "sea") and (h - depth) or h
+        mi[#mi + 1] = idx
+        wd[#wd + 1] = (kind == "sea") and depth or ((kind == "puddle") and -2 or -1)
       end
     end
     local vs = cam.ViewportSize
     local f = assert(io.open(path, "w"))
-    f:write(enc({ vw = vs.X, vh = vs.Y, fov = cam.FieldOfView, gy = focus.Y, real = true, cam = { cam.CFrame:GetComponents() }, parts = parts }))
+    f:write(enc({ vw = vs.X, vh = vs.Y, fov = cam.FieldOfView, gy = focus.Y, real = true, fogD = 4200, cam = { cam.CFrame:GetComponents() }, parts = parts,
+      terrain = { x0 = x0, z0 = z0, step = step, n = n, h = hs, m = mi, w = wd, pal = pal, sea = seaY } }))
     f:close()
-    return #parts
+    return #parts, n * n
   end
-  print("  3D（远）零件：" .. shot(shotDir .. "/gs_far.scene.json", 1400, 12))
+  print(string.format("  3D（远）零件 %d、地形点 %d", shot(shotDir .. "/gs_far.scene.json", 1400, 12)))
   asClient(function()
     local cp = C.gsProvPos(n.capProv)
     C.camJump(cp.X, cp.Z)
@@ -310,7 +319,7 @@ if dump then
   end)
   R.run(0.8)
   dump(T, me, shotDir .. "/gs_near.json", true)
-  print("  3D（近）零件：" .. shot(shotDir .. "/gs_near.scene.json", 420, 4))
+  print(string.format("  3D（近）零件 %d、地形点 %d", shot(shotDir .. "/gs_near.scene.json", 420, 4)))
 end
 
 ---------------------------------------------------------------- 回首都

@@ -101,6 +101,49 @@ for _, seed in ipairs(seeds) do
   for k, v in pairs(tc) do tl[#tl + 1] = k .. " " .. v end
   table.sort(tl)
   print("  省的地形：" .. table.concat(tl, " · "))
+  -- 河：都在陆地上、顺着往下游走到得了海（或者汇进别的河再到海）、没有转圈
+  local nRiver, nCell, badR = #m.rivers, 0, 0
+  for _, rv in ipairs(m.rivers) do
+    for _, k in ipairs(rv.cells) do
+      nCell = nCell + 1
+      if not m.land[k] then badR = badR + 1 end
+    end
+    local k, guard, sea = rv.cells[1], 0, false
+    while guard < 5000 do
+      guard = guard + 1
+      if not m.land[k] then sea = true break end
+      local nx = m.riverNext[k]
+      if not nx or nx == 0 then break end
+      k = nx
+    end
+    if not sea then badR = badR + 1 end
+  end
+  local nCross = 0
+  for p, t in pairs(m.riverCross) do for q in pairs(t) do nCross = nCross + 1 end end
+  print(string.format("  河 %d 条、%d 格；过河的相邻省 %d 对", nRiver, nCell, nCross))
+  check(nRiver >= 5 and badR == 0 and nCross > 0, "河：五条以上、都在陆地上、最后都流进海")
+  -- 铁路：所有地区首府连成一张网
+  local adj = {}
+  for _, e in ipairs(m.rails) do
+    adj[e[1]] = adj[e[1]] or {}
+    adj[e[2]] = adj[e[2]] or {}
+    table.insert(adj[e[1]], e[2])
+    table.insert(adj[e[2]], e[1])
+  end
+  local start = m.S[1].capProv
+  local seen, q = { [start] = true }, { start }
+  local qi = 1
+  while qi <= #q do
+    local c = q[qi]
+    qi = qi + 1
+    for _, o in ipairs(adj[c] or {}) do
+      if not seen[o] then seen[o] = true q[#q + 1] = o end
+    end
+  end
+  local reach = 0
+  for _, st in ipairs(m.S) do if seen[st.capProv] then reach = reach + 1 end end
+  print(string.format("  铁路 %d 段，连着 %d / %d 个地区首府", #m.rails, reach, #m.S))
+  check(reach == #m.S, "铁路把所有地区首府连起来了")
   -- 同一个种子算两遍一样
   local m2 = GM.new(seed)
   local same = #m2.P == #m.P and #m2.S == #m.S

@@ -544,6 +544,183 @@ function M.new(seed)
     local pa, pb = P[a], P[b]
     return sqrt((pa.x - pb.x) ^ 2 + (pa.z - pb.z) ^ 2) * G.KM_PER_STUD
   end
+
+  ---------------------------------------------------------------- 河：从山里（和一部分丘陵）往低处流，到海或者汇进别的河
+  -- m.river[k] = 这一格的河有多大（上游有几个源头）；m.riverNext[k] = 往下游的下一格（流进海的那格记海里的那格）；
+  -- m.rivers = { { cells = { 源头 … }, mouth = 入海的海格 或 nil, join = 汇进去的那格 或 nil } … }；
+  -- m.riverCross[p][q] = 从 p 往 q 打要过河（两省中心连线中间那一段压着河）
+  local river, rnext, rivers = {}, {}, {}
+  do
+    local D8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }
+    local cand = {}
+    for k = 1, N do
+      if land[k] and (cls[k] == "mountain" or (cls[k] == "hills" and rnd(seed, k, 205) < 0.25)) then cand[#cand + 1] = k end
+    end
+    table.sort(cand, function(a, b)
+      local ra, rb = rnd(seed, a, 201), rnd(seed, b, 201)
+      if ra ~= rb then return ra < rb end
+      return a < b
+    end)
+    local taken = {}
+    local function crowded(k, r)
+      local ci, cj = ij(k)
+      for dj = -r, r do
+        for di = -r, r do
+          local ni, nj = ci + di, cj + dj
+          if ni >= 0 and nj >= 0 and ni < W and nj < H and taken[idx(ni, nj)] then return true end
+        end
+      end
+      return false
+    end
+    for _, s0 in ipairs(cand) do
+      if #rivers >= 16 then break end
+      if not crowded(s0, 9) then
+        local path, seen = { s0 }, { [s0] = true }
+        local cur, ok, join, mouth = s0, false, nil, nil
+        for _ = 1, 500 do
+          local ci, cj = ij(cur)
+          -- 往最低的邻格走（容许一点点往上：平地里蜿蜒），斜着走稍微贵一点
+          local best, bh = nil, h[cur] + 0.35
+          for _, d in ipairs(D8) do
+            local ni, nj = ci + d[1], cj + d[2]
+            if ni >= 0 and nj >= 0 and ni < W and nj < H then
+              local nk = idx(ni, nj)
+              if not seen[nk] then
+                local hv = land[nk] and (h[nk] + rnd(seed, nk, 203) * 0.5 + ((d[1] ~= 0 and d[2] ~= 0) and 0.15 or 0)) or -1e3
+                if hv < bh then bh, best = hv, nk end
+              end
+            end
+          end
+          if not best then break end
+          seen[best] = true
+          if not land[best] then
+            ok, mouth = true, best
+            break
+          end
+          if river[best] then
+            ok, join = true, best
+            break
+          end
+          path[#path + 1] = best
+          cur = best
+        end
+        if ok and #path >= 9 then
+          for i, k in ipairs(path) do
+            river[k] = 0
+            taken[k] = true
+            rnext[k] = path[i + 1] or join or mouth or 0
+          end
+          rivers[#rivers + 1] = { cells = path, join = join, mouth = mouth }
+        end
+      end
+    end
+    -- 流量：每个源头顺着往下游走一遍，经过的格 +1（汇进去的河让下游变宽）
+    for _, rv in ipairs(rivers) do
+      local k, guard = rv.cells[1], 0
+      while k and k ~= 0 and land[k] and guard < 4000 do
+        river[k] = (river[k] or 0) + 1
+        k = rnext[k]
+        guard += 1
+      end
+    end
+  end
+  m.river, m.riverNext, m.rivers = river, rnext, rivers
+  local cross = {}
+  for p, pr in ipairs(P) do
+    cross[p] = {}
+    for _, q in ipairs(pr.nbl) do
+      local qr = P[q]
+      local hit = false
+      for t = 1, 9 do
+        local f = 0.1 + 0.8 * (t - 1) / 8
+        local i = floor(pr.ci + 0.5 + (qr.ci - pr.ci) * f)
+        local j = floor(pr.cj + 0.5 + (qr.cj - pr.cj) * f)
+        if river[idx(i, j)] then
+          hit = true
+          break
+        end
+      end
+      cross[p][q] = hit or nil
+    end
+  end
+  m.riverCross = cross
+
+  ---------------------------------------------------------------- 铁路：相邻地区的首府之间走最省的路，先连成一棵树（全大陆连通），再加几条近的成环
+  -- m.rails = { { 省 a, 省 b } … }（相邻两省之间的一段）；m.railSet[小 × 10000 + 大] = true
+  local function provPath(a, b, allow)
+    local dist, prev = { [a] = 0 }, {}
+    local open = { a }
+    while #open > 0 do
+      local bi, bd = 1, math.huge
+      for i, p in ipairs(open) do
+        if dist[p] < bd then bd, bi = dist[p], i end
+      end
+      local cur = table.remove(open, bi)
+      if cur == b then break end
+      for _, q in ipairs(P[cur].nbl) do
+        if allow[q] then
+          local t = G.TERRAIN[P[q].terrain] or G.TERRAIN.plains
+          local nd = dist[cur] + sqrt((P[q].x - P[cur].x) ^ 2 + (P[q].z - P[cur].z) ^ 2) * t.move
+          if not dist[q] or nd < dist[q] then
+            if not dist[q] then open[#open + 1] = q end
+            dist[q], prev[q] = nd, cur
+          end
+        end
+      end
+    end
+    if not dist[b] then return nil end
+    local path, c = { b }, b
+    while c ~= a do
+      c = prev[c]
+      table.insert(path, 1, c)
+    end
+    return path, dist[b]
+  end
+  local cands = {}
+  for _, st in ipairs(S) do
+    for _, o in ipairs(st.nbl) do
+      if o > st.id then
+        local allow = {}
+        for _, p in ipairs(st.provs) do allow[p] = true end
+        for _, p in ipairs(S[o].provs) do allow[p] = true end
+        local path, d = provPath(st.capProv, S[o].capProv, allow)
+        if path then cands[#cands + 1] = { a = st.id, b = o, path = path, d = d } end
+      end
+    end
+  end
+  table.sort(cands, function(x, y)
+    if x.d ~= y.d then return x.d < y.d end
+    return x.a * 1000 + x.b < y.a * 1000 + y.b
+  end)
+  local parent = {}
+  for _, st in ipairs(S) do parent[st.id] = st.id end
+  local function find(x)
+    while parent[x] ~= x do x = parent[x] end
+    return x
+  end
+  local railSet, rails = {}, {}
+  local function addPath(path)
+    for i = 1, #path - 1 do
+      local a, b = path[i], path[i + 1]
+      local key = min(a, b) * 10000 + max(a, b)
+      if not railSet[key] then
+        railSet[key] = true
+        rails[#rails + 1] = { min(a, b), max(a, b) }
+      end
+    end
+  end
+  local extra = 0
+  for _, e in ipairs(cands) do
+    local ra, rb = find(e.a), find(e.b)
+    if ra ~= rb then
+      parent[ra] = rb
+      addPath(e.path)
+    elseif extra < floor(#S * 0.25) and e.d < 220 then
+      extra += 1
+      addPath(e.path)
+    end
+  end
+  m.rails, m.railSet = rails, railSet
   return m
 end
 

@@ -1566,6 +1566,34 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第六十九包（12-08）**：用户「画面细节不够好看 ai感重」（第六十八包的大战略）。设计见 `docs/gs_design.md`「地图」「客户端」
+  - **`GsMap`**：河（山、四分之一的丘陵发源，最陡下降带噪声；最多 16 条、源头彼此隔 9 格、至少 9 格长；`m.river[k]` = 下游累计流量，
+    `m.riverNext`、`m.rivers = { cells, join, mouth }`）；`m.riverCross[p][q]`（两省中心连线上 9 个采样点碰到河）；铁路（相邻地区之间、
+    只走两个地区的省做 Dijkstra，Kruskal 最小生成树 + 少量补边：`m.rails = { {a, b} }`、`m.railSet[min * 10000 + max]`）
+  - **战斗**：`GsDefs.RIVER_ATK = 0.7`；`GsWar.shotsOf(d, t, attacking, terr, cross)` 过河的进攻方 ×0.7，battleHour、`X.predict` 都带上
+  - **`GsWorld` 重写**：
+    · 海岸：陆 +1 / 海 −1 做 5 × 5 模糊（`coast[k]`），离岸两格内的高度往岸线收（陆格中心总在水面上、海格中心总在水下）→ 岸线是平滑曲线；
+      `shoreAt` 按格插值，沙滩按「离岸距离 + 高度」收边；写体素和 `C.gsSurface`（预览 / 测试）共用 `column()`；雪线 SEA + 27.5 × VEX；沼泽水洼 vnoise > 0.78
+    · 线：chains → dp → chaikin → emit。省界 dp 8 + chaikin、宽 0.2、透明 0.62；地区界 dp 6 + chaikin、0.34、0.42；国界按「两国 + 交战 + 顶点」签名
+      只重画变了的：两边 ±1.25 国色带（宽 1.5、透明 0.28）+ 中线（深色 0.5 / 交战红 0.8）；河 dp 2.6 + chaikin，宽 1.1 → min(4.6, 1.6 + 0.55 × 流量)；
+      铁路每 24 格一点、宽 0.55
+    · 城市：楼数 3 / 5 / 8 / 12 / 16（首都 +6），灰泥 / 混凝土墙、瓦 / 沥青瓦坡顶（楔形），高的换玻璃塔，四级以上放射街道；首都议会大楼（大理石 + 穹顶）。
+      工业（地区工厂数：民用、军用各最多三栋，军用锯齿顶 + 烟囱）、防空雷达、要塞掩体；树（林地 4 丛 × 6、丘陵 45% 4 棵针叶、平原 35% × 3、沼泽 2 × 3，岸边不长）。
+      近处（< 1275，回差 1200 / 1350）才显示省界、树；拉远（> 520）显示国名。零件约 8,500（测试上限 14,000）
+  - **`Look`**：strat 15.3 点；Atmosphere Density 0.2 / Offset 0.12 / Color (198,206,214) / Decay (104,112,124) / Glare 0 / Haze 1.1；
+    ColorCorrection Tint (255,250,242)、Contrast 0.1、Saturation −0.06；ShadowSoftness 0.22；EnvironmentSpecularScale 0.6
+  - **新 `GsIcons`**（`C.gsIcon`）：全用 Frame 拼（线、圆、椭圆、转过的块），不用贴图、不用 EditableImage。`I.unit(parent, key, w, h, pos, col, opts)` 画北约（APP-6）
+    兵种符号（步兵、装甲、机械化、炮兵、自行火炮、火箭炮、反坦克、防空；侦察、工兵、医疗、后勤、无人机），`opts.echelon = "XX"`；
+    `I.draw(parent, key, s, pos, col)`：资源、顶栏、国策四支、科技六类、建设三种（infra / aa / fort）；`I.has(key)`
+  - **`GsUnits`**：计数牌 74 × 38、按距离 UIScale；兵种符号；箭头 SmoothPlastic；战斗牌 92 × 18（交叉的剑 + 条）、红圈透明 0.45、烟 2.4 秒；
+    3D 小模型步兵 ×2.6 / 车 ×1.7（原来 4 / 2.4），城市省的部队站到城半径外面（3 + √楼数 × 1.9 + 5）
+  - **`GsUI` 重写**：规矩写在文件头（字少、图标、颜色只表意思）。钩子不变：`C.gsOpenPanel`、`C.gsShowProv`、`C.gsProvText`、`C.gsEditor`、`C.gsOverUI`；
+    `C.gsToast(str, col, iconKey)` 多了图标（`"unit:<兵种>"` = 兵种符号）。生产线的 3D 小图用 `K.preview` + `C.unitPreview(G.EQ[eq].model, 阵营, 1)`
+  - **`GsInput`**：建设的提示卡片换短的（`名字 · 地区`，带图标）
+  - **测试**：`gs_map` 加河、铁路检查（铁路连通所有首府）；`gs_client` 两处文字跟着改（研究格「空」、「+ 生产线」），截图导出地形高度网格（`C.gsSurface`：
+    高度、材质、sea / puddle / land、水深）；`scene_render.py` 新 `terrain_tris`（点的法线、光照、雾；跨水面的三角形沿等高线切开，水按深浅、菲涅耳、高光）
+    + `raster_terrain`（重心插值 + 深度缓冲：平滑着色，不再一格一个方块）、`TERR_ALIAS`（地上不画条纹）、场景 `fogD`
+  - **没做**：空军、海军、从大战略点进沙盘、多人（同第六十八包）；预览图里生产线的 3D 小图画不出来（模拟器的 ViewportFrame 只是空框）
 - **B 第六十八包（12-08）**：用户「你把它当成一个3d大现代版钢4去做就行」→「一比一还原钢4」（回复用户：不能照搬那款游戏的地图、国策、事件、人物、界面样子，
   做的是同一类玩法、内容全部原创、背景现代）。战略层第一步，设计见新的 `docs/gs_design.md`
   - **共用**：新 `GsDefs`（时间 / 速度、地形、资源、建筑、装备 11 类三代、营 16 种、预设编制、`divStats`（代可以是小数，两代之间插值）、战斗常数、科技 40 项、
