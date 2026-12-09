@@ -33,7 +33,9 @@
 --     熄火：功率没了，下降的气流从下往上穿过桨盘带着它转（自转），放总距保转速、落地前拉总距用旋翼的动能缓冲
 --
 --   用法：HP.params(d)（d 是 AirDefs 的型号表）→ 这一型的物理参数（算一次存着）；HP.new(P) → 状态；HP.step(P, S, U, dt) → 这一步的受力；
---     HP.colFor(P, S, U, T) → 要这么大拉力总距杆放哪；HP.mass(P, …) → 现在多重；HP.perf(P) → 算出来的性能（资料卡、测试、AirDefs 的 vMax / climb）
+--     HP.colFor(P, S, U, T) → 要这么大拉力总距杆放哪；HP.mass(P, …) → 现在多重；HP.perf(P) → 算出来的性能（资料卡、测试、AirDefs 的 vMax / climb）；
+--     整架当刚体飞（第七十三包，Fly.lua 用这个）：HP.body → 状态，HP.instructor（教官：想要的姿态 / 升降 → 周期变距、总距、脚蹬）→ HP.bodyStep（受力、力矩、积分）——
+--     见下面「刚体」「教官」两段；测试 tools/test/heli_body.luau（每一型试飞：悬停、平飞、最大速度、爬升、滚转、涡环、自转、超重、倒飞）
 local HP = {}
 
 HP.M = 2.8          -- 1 米多少格（AirDefs 载入时改成 AirDefs.M）
@@ -276,6 +278,7 @@ function HP.params(d)
   local p0 = RHO0 * P.A * P.vtip ^ 3 * P.sig * CD0 / 8
   P.p0 = p0
   P.omIdle = clamp(((P.pIdle * ETA - P.pAcc * 0.5) / (p0 * 1.12)) ^ (1 / 3), 0.5, 0.8)
+  if HP.bodyParams then HP.bodyParams(P, d, c) end   -- 刚体那部分（下面「刚体」：桨毂力矩、挥舞滞后、转动惯量、平尾）
   cache[d] = P
   return P
 end
@@ -437,6 +440,19 @@ function HP.step(P, S, U, dt, out)
   local stall = ct > ctMax
   ct = clamp(ct, -0.15 * ctMax, ctMax)
   local T = ct * qA * (U.rotK or 1)
+  -- 涡环（12-09）：下降速度在 0.3～1.6 倍悬停诱导速度、平飞速度又小——桨尖涡卷回桨盘，拉力一抖一抖、平均掉一成多（真机会突然掉高度、
+  --   操纵变软；入流那边已经按实测拟合，这里补上抖动和那一截损失）。出来的办法：往前飞（平飞速度过 0.6 倍诱导速度）或者放总距往下冲出去
+  local vrs = 0
+  if T > 1 then
+    local vh0 = sqrt(T / (2 * rho * P.A))
+    local x = -U.vn / vh0
+    vrs = smooth01((x - 0.3) / 0.35) * (1 - smooth01((x - 1.25) / 0.45)) * (1 - smooth01((U.vt - 0.25 * vh0) / (0.45 * vh0)))
+    if vrs > 0.01 then
+      S.vrsPh = (S.vrsPh or 0) + dt
+      local ph = S.vrsPh
+      T = T * (1 - vrs * (0.12 + 0.1 * math.sin(ph * 9.3) * math.sin(ph * 4.1 + 1.3)))
+    end
+  end
   -- 诱导速度：动量理论 + 地效，一阶滞后跟上
   local viT = 0
   if T > 1 then
@@ -505,16 +521,313 @@ function HP.step(P, S, U, dt, out)
   local pNet = S.pe * ETA - (S.pe > 0 and P.pAcc or 0) - pMain - pTail   -- 剩下的拿去加速旋翼（负的：旋翼在减速 / 靠气流带着转）
   local omd = pNet / (P.Irot * P.Om * P.Om * max(om, 0.05))
   S.om = clamp(om + omd * dt, 0, 1.12)
+  S.omd = omd
   out.T = T * (1 - P.dl / (1 + (U.vt / 20) ^ 2))
   out.side, out.rdot = side, rdot
   out.preq, out.pav, out.tq = preq, pav, (pav > 1) and (preq / pav) or 0
-  out.om, out.vi, out.ttr, out.ttrMax, out.stall, out.Q, out.pe = S.om, S.vi, ttr, ttrMax, stall, Q, S.pe
+  out.om, out.vi, out.ttr, out.ttrMax, out.stall, out.Q, out.pe, out.vrs = S.om, S.vi, ttr, ttrMax, stall, Q, S.pe, vrs
   return out
 end
--- 机身阻力（牛，机体坐标：vx 往前、vy 往上、vz 往右的速度，米 / 秒）
+-- 机身阻力（牛，机体坐标：vx 往前、vy 往上、vz 往右的速度，米 / 秒）：每个方向按那个方向的速度平方（横流：迎角小的时候垂直那份 ∝ sin²，
+--   原来按「总速度 × 分量」是线性的，机头压 10° 平飞就多出一倍阻力）
 function HP.drag(P, h, vx, vy, vz)
-  local q = 0.5 * HP.rho(h) * sqrt(vx * vx + vy * vy + vz * vz)
-  return -q * P.f * vx, -q * P.fy * vy, -q * P.fz * vz
+  local q = 0.5 * HP.rho(h)
+  return -q * P.f * vx * abs(vx), -q * P.fy * vy * abs(vy), -q * P.fz * vz * abs(vz)
+end
+
+---------------------------------------------------------------- 刚体（12-09 用户「直升机没有物理引擎」）
+-- 上面那些只管旋翼（拉力多大、要多少功率、转速、尾桨）；这里把整架直升机当一个刚体：受力 → 加速度 → 速度 → 位置，力矩 → 角加速度 → 角速度 → 姿态。
+--   原来（Fly.lua heliPhysics）姿态是二阶弹簧直接追准心要的倾角、拉力 = 重力 ×（1 + 总距 × 型号表的爬升率）× 手调的平移升力 / 地效
+-- 坐标：位置、速度是米、米 / 秒（世界坐标同 Roblox：y 朝上）；姿态 R 是 3×3 旋转矩阵，按行存 9 个数，三列 = 机体的右 / 上 / 后
+--   （同 Roblox CFrame 的 RightVector、UpVector、−LookVector：CFrame.new(x, y, z, R[1], …, R[9]) 就是这一架）；
+--   机体角速度 w = { 俯仰（绕右轴，抬头为正）, 偏航（绕上轴，往左为正）, 滚转（绕后轴，往左为正）}（弧度 / 秒，同 CFrame.Angles 的转向）
+-- ① 周期变距 → 桨盘相对桨轴倾斜（挥舞）：一阶滞后 τ = 16 / (γ Ω)（洛克数 γ：桨叶的气动力和惯性力之比，8 上下；Ω 30 弧度 / 秒 → 0.067 秒）；
+--   最大 aMax（±12°）。前飞时桨盘自己往后倒（前行桨叶升力大往上挥）：后倒角 ≈ kBB × 前进比——速度稳定性：越飞越快机头越往上抬，
+--   要一直往前推杆（教官替你推）；侧滑同理桨盘往来风的反方向倒（上反效应）
+-- ② 拉力沿桨盘法线（大小照 HP.step：总距、转速、入流、地效、涡环、功率够不够），尾桨把机身往一边推（HP.step 的 side），
+--   机身阻力（HP.drag，迎风 / 垂直 / 侧面三个面积），重力
+-- ③ 桨毂力矩（每弧度桨盘倾斜）= 拉力 × 桨毂离重心的高 h + 桨毂刚度 K（铰外伸量 e：K = (片数 / 2) · e R · Ω² · S_β，S_β 一片桨的质量静矩 ≈ m_b R / 2，
+--   m_b ≈ 27 kg/m² × 弦长 × 半径：UH-60 一片 116 kg）：跷跷板式（两片桨：AH-1S / W、UH-1N）K = 0，只靠拉力 × 高度——拉力一小（推杆过猛、低 g）
+--   就没有操纵力矩；铰接式 e ≈ 4%；无铰 / 无轴承式 e ≈ 10%（虎、OH-1、RAH-66、AH-1Z：反应最快）。纵列（CH-47）俯仰靠前后旋翼差动总距：力矩大三倍
+-- ④ 旋翼阻尼：机身一转桨盘要滞后 τ 才跟上 → 阻尼力矩 = 桨毂力矩 × τ × 角速度；平尾：迎角 × 动压 × 面积（桨盘面积的 1.6%）× 力臂（机身长一半）
+--   ——速度稳定 + 俯仰阻尼；偏航照 HP.step（尾桨 / 共轴扭矩差 / 纵列横向变距 + 垂尾风标）
+-- ⑤ 转动惯量：俯仰 m (0.14 L)²、滚转 m (0.065 L)²（UH-60 的公开数：俯仰 52000、滚转 6300 kg·m²；L 是型号表的机身长）
+HP.HUB = {   -- 桨毂（没写的：两片桨跷跷板式，别的铰接式）；估的
+  tiger = "hingeless", oh1 = "hingeless", rah66 = "hingeless", ah1z = "hingeless", oh58d = "hingeless",
+}
+local HUB_E = { teeter = 0, articulated = 0.04, hingeless = 0.1 }
+HP.A_MAX = math.rad(12)   -- 周期变距能让桨盘倾多少
+HP.K_BB = 0.3             -- 后倒：桨盘倾角 / 前进比（弧度）
+local cos, sin, atan2, asin = math.cos, math.sin, math.atan2, math.asin
+-- 刚体那部分参数（HP.params 里调）
+local function bodyParams(P, d, c)
+  local hub = HP.HUB[d.id or ""] or ((P.Nb <= 2) and "teeter" or "articulated")
+  P.hub = hub
+  local e = HUB_E[hub] or 0.04
+  local mb = 27 * c * P.R
+  P.Khub = (P.Nb / 2) * e * P.R * P.Om * P.Om * (mb * P.R / 2) * ((P.layout == "single") and 1 or 2)
+  P.hHub = max(P.hubY, 1.0)
+  P.tauF = 16 / (LOCK * P.Om)
+  P.aMax = HP.A_MAX
+  P.kBB = HP.K_BB
+  P.kp, P.kr = 0.14 * P.Lf, 0.065 * P.Lf
+  P.Sh = 0.016 * pi * P.R * P.R
+  P.lh = 0.5 * P.Lf
+  P.pitchK = (P.layout == "tandem") and 3 or 1
+  -- 教官管总距用的增益：推一成总距功率涨多少（估：3 × 重量 × 悬停诱导速度 / 杆）→ 扭矩涨多少、旋翼转速变多快
+  local vh = sqrt(P.mN * G0 / (2 * RHO0 * P.A))
+  local dPdc = 3 * P.mN * G0 * vh
+  P.dTq = dPdc / ETA / max(HP.avail(P, 0), 1)
+  local kc = dPdc / (P.Irot * P.Om * P.Om)
+  P.rpmKi, P.rpmKp = 1 / kc, 1.6 / kc
+  -- 主轴往一边歪一点（真机的设计：主轴 / 尾桨装得高一点，悬停时尾桨那个侧推力的一半就抵消了，剩下的靠机身歪 2° 上下）
+  P.cant = 0
+  if P.tail then
+    local pw = HP.levelPower(P, P.mN, 0, 0)
+    local _, _, _, need = tailTrim(P, RHO0, 1, max(pw * ETA - P.pAcc, 0) / P.Om, 0)
+    P.cant = -P.dir * 0.5 * asin(clamp(need / (P.mN * G0), 0, 0.2))
+  end
+end
+HP.bodyParams = bodyParams
+
+-- 新的刚体状态：p 位置（米）、R 姿态（9 个数，见上）、v 速度；mode 旋翼（HP.new：off / idle / fly）；om 旋翼转速（相对额定，给了就用它）
+function HP.body(P, p, R, v, mode, om)
+  local S = HP.new(P, mode)
+  if om then S.om = om end
+  return { p = { p[1], p[2], p[3] }, R = { R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9] }, v = { v[1], v[2], v[3] },
+    w = { 0, 0, 0 }, af = 0, ar = 0, S = S, col = 0, T = 0, tq = 0 }
+end
+-- 现在的俯仰（抬头为正）、滚转（往右为正，±π）：同 Roblox CFrame:ToOrientation 的 x、−z
+function HP.attitude(B)
+  local R = B.R
+  local pitch = asin(clamp(-R[6], -1, 1))   -- 往前的轴 = −后：y 分量 −R[6]
+  local roll = atan2(-R[4], R[5])           -- 右轴的 y 分量往下 = 往右压坡度
+  return pitch, roll
+end
+
+-- 桨盘法线（世界坐标）：机体的上轴先按主轴侧歪 cant、再按挥舞 af（往前倾为正）/ ar（往右倾为正）转
+local function discN(P, B)
+  local R = B.R
+  local a2 = B.ar + (P.cant or 0)
+  local ca, sa, cr, sr = cos(B.af), sin(B.af), cos(a2), sin(a2)
+  local nbx, nby, nbz = sr, ca * cr, -sa * cr   -- 机体坐标（右, 上, 后）：往前倾 → 后轴的负方向
+  return nbx * R[1] + nby * R[2] + nbz * R[3], nbx * R[4] + nby * R[5] + nbz * R[6], nbx * R[7] + nby * R[8] + nbz * R[9]
+end
+HP.discN = discN
+
+-- 走一步。C：操纵 { cp 纵向周期变距 −1～1（+ 往前推）、cr 横向（+ 往右）、col 总距 0～1、rCmd 想要的偏航角速度（往左为正）}；
+--   E：{ m 重量 kg、h 海拔（米）、z 桨毂离地（米，nil 不算地效）、engK 发动机剩几成、rotK 旋翼剩几成、tailOut 尾桨没了 }；
+--   返回 out（HP.step 的那些 + F 合力 {x,y,z}（牛）、n 桨盘法线、vf / vu / vr 机体坐标的速度、Mh 桨毂力矩每弧度）
+function HP.bodyStep(P, B, C, E, dt, out)
+  out = out or {}
+  local R, v, w, S = B.R, B.v, B.w, B.S
+  local m = max(E.m or P.mN, 300)
+  local rx, ry, rz = R[1], R[4], R[7]   -- 机体右轴（世界坐标）
+  local ux, uy, uz = R[2], R[5], R[8]   -- 上
+  local bx, by, bz = R[3], R[6], R[9]   -- 后
+  local vf = -(v[1] * bx + v[2] * by + v[3] * bz)
+  local vu = v[1] * ux + v[2] * uy + v[3] * uz
+  local vr = v[1] * rx + v[2] * ry + v[3] * rz
+  -- ① 桨盘倾斜
+  local om = max(S.om, 0.05)
+  local vtip = max(P.vtip * om, 1)
+  local tauF = P.tauF / max(om, 0.3)
+  local afT = clamp(C.cp or 0, -1, 1) * P.aMax - P.kBB * vf / vtip
+  local arT = clamp(C.cr or 0, -1, 1) * P.aMax - P.kBB * vr / vtip
+  local kf = min(1, dt / tauF)
+  B.af = B.af + (afT - B.af) * kf
+  B.ar = B.ar + (arT - B.ar) * kf
+  local nx, ny, nz = discN(P, B)
+  -- ② 旋翼（HP.step：拉力、功率、转速、尾桨、偏航角加速度）
+  local V2 = v[1] * v[1] + v[2] * v[2] + v[3] * v[3]
+  local vn = v[1] * nx + v[2] * ny + v[3] * nz
+  local U = out.U or {}
+  out.U = U
+  U.m, U.col, U.vn, U.vt, U.V = m, clamp(C.col or 0, 0, 1), vn, sqrt(max(V2 - vn * vn, 0)), sqrt(V2)
+  U.h, U.z, U.r, U.rCmd, U.vlat = E.h or 0, E.z, w[2], C.rCmd or 0, vr
+  U.engK, U.rotK, U.tailOut = E.engK, E.rotK, E.tailOut
+  HP.step(P, S, U, dt, out)
+  local T = out.T
+  local side = out.side or 0
+  -- 力
+  local dfx, dfy, dfz = HP.drag(P, U.h, vf, vu, vr)   -- 往前 / 上 / 右
+  local Fx = nx * T + rx * (side + dfz) + ux * dfy - bx * dfx
+  local Fy = ny * T + ry * (side + dfz) + uy * dfy - by * dfx - m * G0
+  local Fz = nz * T + rz * (side + dfz) + uz * dfy - bz * dfx
+  -- ③④ 力矩（机体坐标）
+  local Mh = max(T, 0) * P.hHub + P.Khub * om * om
+  local rho = HP.rho(U.h)
+  local Mstab = 0
+  if vf > 3 then
+    local alpha = atan2(-vu, vf)
+    -- 平尾的迎角稳定扣掉机身本身的不稳定（机身像个钝头体，迎角一大就往更大的方向翻）：净的一半不到；俯仰阻尼照平尾的
+    local qS = 0.5 * rho * vf * vf * P.Sh * 1.5
+    Mstab = -qS * clamp(alpha, -0.5, 0.5) * P.lh - 0.5 * rho * vf * P.Sh * 3.5 * P.lh * P.lh * w[1]
+  end
+  local Mx = (-Mh * B.af - Mh * tauF * w[1]) * P.pitchK + Mstab
+  local Mz = -Mh * B.ar - Mh * tauF * w[3]
+  local Ip, Ir = m * P.kp * P.kp, m * P.kr * P.kr
+  -- 积分（半隐式：先速度后位置）
+  local p = B.p
+  v[1] = v[1] + Fx / m * dt
+  v[2] = v[2] + Fy / m * dt
+  v[3] = v[3] + Fz / m * dt
+  p[1], p[2], p[3] = p[1] + v[1] * dt, p[2] + v[2] * dt, p[3] + v[3] * dt
+  w[1] = w[1] + Mx / Ip * dt
+  w[2] = w[2] + (out.rdot or 0) * dt
+  w[3] = w[3] + Mz / Ir * dt
+  HP.rotate(B, w[1] * dt, w[2] * dt, w[3] * dt)
+  B.col, B.T, B.tq, B.side = U.col, T, out.tq or 0, side
+  out.F = out.F or {}
+  out.F[1], out.F[2], out.F[3] = Fx, Fy, Fz
+  out.n = out.n or {}
+  out.n[1], out.n[2], out.n[3] = nx, ny, nz
+  out.vf, out.vu, out.vr, out.Mh = vf, vu, vr, Mh
+  return out
+end
+-- 姿态绕机体轴转一下（ax 俯仰、ay 偏航、az 滚转，弧度：同 w 的方向），再正交化
+function HP.rotate(B, ax, ay, az)
+  local ang = sqrt(ax * ax + ay * ay + az * az)
+  local R = B.R
+  if ang > 1e-12 then
+    local kx, ky, kz = ax / ang, ay / ang, az / ang
+    local c, s = cos(ang), sin(ang)
+    local t = 1 - c
+    -- 罗德里格斯：机体坐标里的旋转矩阵 Q，R ← R·Q
+    local q11, q12, q13 = t * kx * kx + c, t * kx * ky - s * kz, t * kx * kz + s * ky
+    local q21, q22, q23 = t * kx * ky + s * kz, t * ky * ky + c, t * ky * kz - s * kx
+    local q31, q32, q33 = t * kx * kz - s * ky, t * ky * kz + s * kx, t * kz * kz + c
+    for i = 0, 2 do
+      local a1, a2, a3 = R[i * 3 + 1], R[i * 3 + 2], R[i * 3 + 3]
+      R[i * 3 + 1] = a1 * q11 + a2 * q21 + a3 * q31
+      R[i * 3 + 2] = a1 * q12 + a2 * q22 + a3 * q32
+      R[i * 3 + 3] = a1 * q13 + a2 * q23 + a3 * q33
+    end
+  end
+  -- 正交化：上轴归一、后轴去掉上轴分量归一、右 = 上 × 后
+  local ux, uy, uz = R[2], R[5], R[8]
+  local l = sqrt(ux * ux + uy * uy + uz * uz)
+  ux, uy, uz = ux / l, uy / l, uz / l
+  local bx, by, bz = R[3], R[6], R[9]
+  local d = bx * ux + by * uy + bz * uz
+  bx, by, bz = bx - d * ux, by - d * uy, bz - d * uz
+  l = sqrt(bx * bx + by * by + bz * bz)
+  bx, by, bz = bx / l, by / l, bz / l
+  R[1], R[4], R[7] = uy * bz - uz * by, uz * bx - ux * bz, ux * by - uy * bx
+  R[2], R[5], R[8] = ux, uy, uz
+  R[3], R[6], R[9] = bx, by, bz
+end
+-- 机头朝 yaw（同 Fly.lua：atan2(−看的方向.x, −看的方向.z)）、俯仰 pitch、往右滚 roll 的姿态（同 CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, −roll)）
+function HP.Rof(yaw, pitch, roll)
+  local cy, sy = cos(yaw), sin(yaw)
+  local cp, sp = cos(pitch), sin(pitch)
+  local cr, sr = cos(-roll), sin(-roll)
+  -- Ry · Rx · Rz
+  local a = { cy, 0, sy, 0, 1, 0, -sy, 0, cy }
+  local b = { 1, 0, 0, 0, cp, -sp, 0, sp, cp }
+  local c = { cr, -sr, 0, sr, cr, 0, 0, 0, 1 }
+  local function mul(x, y)
+    local o = {}
+    for i = 0, 2 do
+      for j = 1, 3 do o[i * 3 + j] = x[i * 3 + 1] * y[j] + x[i * 3 + 2] * y[3 + j] + x[i * 3 + 3] * y[6 + j] end
+    end
+    return o
+  end
+  return mul(mul(a, b), c)
+end
+
+---------------------------------------------------------------- 教官（战雷的「教官」：玩家给想要的姿态和升降，教官打周期变距、总距、脚蹬）
+-- 只能用这架直升机真有的操纵力矩和功率：重的、跷跷板式的转得慢，功率不够的爬不上去，转速掉了拉力跟着掉——它只是替你算「这一下杆该放哪」
+-- want = { pitch 想要的俯仰（抬头为正）、roll 想要的滚转（往右为正，±π）、r 想要的偏航角速度（往左为正）、
+--          vy 想要的升降速度（米 / 秒），或者 colMax = true（总距拉到这台发动机给得出的最大：W 按住）、colDirect（0～1：直接给）、
+--          qMax / pMax 俯仰 / 滚转角速度上限（弧度 / 秒）、tqMax 自动总距最多用到几成扭矩（默认 1.0）}
+-- E 同 bodyStep；返回 C（同一张表反复用）
+function HP.instructor(P, B, E, want, dt, C)
+  C = C or {}
+  local R, w, S = B.R, B.w, B.S
+  local m = max(E.m or P.mN, 300)
+  local pitch, roll = HP.attitude(B)
+  local om = max(S.om, 0.05)
+  local vtip = max(P.vtip * om, 1)
+  local tauF = P.tauF / max(om, 0.3)
+  local Mh = max(max(B.T, 0) * P.hHub + P.Khub * om * om, 1)
+  local Ip, Ir = m * P.kp * P.kp, m * P.kr * P.kr
+  local v = B.v
+  local vf = -(v[1] * R[3] + v[2] * R[6] + v[3] * R[9])
+  local vr = v[1] * R[1] + v[2] * R[4] + v[3] * R[7]
+  -- 配平：尾桨把机身往一边推（P.dir = 1 往右）——悬停要往另一边压一点坡度顶住（真机悬停也是歪着的，左轮先着地）
+  local trimR = 0
+  if B.T > 1 then trimR = -asin(clamp((B.side or 0) / B.T, -0.25, 0.25)) - (P.cant or 0) end
+  -- 低速、玩家没给方向时收住飘移（want.drift 0～1）：往飘的反方向带一点杆（往右飘 → 往左压坡度；往前飘 → 抬头）
+  local dK = want.drift or 0
+  local pitchW = (want.pitch or 0) + dK * clamp(vf * 0.05, -0.2, 0.2)
+  local rollW = (want.roll or 0) + trimR + dK * clamp(-vr * 0.06, -0.2, 0.2)
+  -- 俯仰：姿态差 → 想要的角速度 → 想要的角加速度 → 要的力矩 → 桨盘倾角 → 杆位（补上后倒）
+  local qD = clamp(2.6 * (pitchW - pitch), -(want.qMax or 1.2), want.qMax or 1.2)
+  local eR = rollW - roll
+  if eR > pi then eR -= 2 * pi elseif eR < -pi then eR += 2 * pi end
+  local pD = clamp(3.5 * eR, -(want.pMax or 2), want.pMax or 2)   -- 往右为正
+  local wxDot = 7 * (qD - w[1])
+  local wzDot = 10 * (-pD - w[3])
+  local Mx = Ip * wxDot / P.pitchK + Mh * tauF * w[1]
+  local Mz = Ir * wzDot + Mh * tauF * w[3]
+  C.cp = clamp((-Mx / Mh + P.kBB * vf / vtip) / P.aMax, -1, 1)
+  C.cr = clamp((-Mz / Mh + P.kBB * vr / vtip) / P.aMax, -1, 1)
+  C.rCmd = want.r or 0
+  -- 总距
+  local colWant
+  if want.colDirect then
+    colWant = want.colDirect
+    B.iVy = 0
+  else
+    -- 升降速度：比例 + 积分（积分补上算不准的那点：地效、涡环、旋翼受伤……）；拉力沿桨盘法线（真的法线：机身姿态 + 挥舞，
+    --   快速前飞时桨盘比机身多倾十几度，只按机身算会少给总距、一路掉高度）
+    local nx, ny, nz = discN(P, B)
+    local vy = v[2]
+    local tgt = want.colMax and 40 or (want.vy or 0)
+    local err = clamp(tgt - vy, -15, 15)
+    local iv = B.iVy or 0
+    if want.colMax then
+      iv = 0
+    elseif not (err > 0 and B.colLim) then   -- 总距被扭矩 / 转速卡着的时候不往上积（不然放开以后冲过头）
+      iv = clamp(iv + 0.9 * err * dt, -3, 3)
+    end
+    B.iVy = iv
+    local vn = v[1] * nx + v[2] * ny + v[3] * nz
+    local V2 = v[1] * v[1] + v[2] * v[2] + v[3] * v[3]
+    local vt = sqrt(max(V2 - vn * vn, 0))
+    local Treq = m * (G0 + 1.6 * err + iv) / max(ny, 0.35) / (1 - P.dl / (1 + (vt / 20) ^ 2))
+    -- 桨盘侧过 70° 以上（大坡度、倒飞）：拉力已经托不住了，再拉总距只是把飞机往旁边 / 往下推——收到四成重量（留着操纵力矩）
+    local kUp = smooth01((ny - 0.1) / 0.4)
+    Treq = kUp * Treq + (1 - kUp) * 0.4 * m * G0
+    local U = C.U or {}
+    C.U = U
+    U.h, U.vn, U.vt = E.h or 0, vn, vt
+    colWant = HP.colFor(P, S, U, max(Treq, 0) / max(E.rotK or 1, 0.2))
+  end
+  local engOff = (S.mode == "off") or ((E.engK or 1) <= 0)
+  local lim = false
+  if not want.colDirect then
+    -- 扭矩：自动总距不让发动机超过 tqMax（超了转速往下掉、拉力跟着掉）；按住 W 拉到底就是用到 tqMax。
+    --   照「推一成总距扭矩涨多少」直接估出正好用到 tqMax 的那个总距（不是超了往回抽、抽多了再推——那样来回抖）
+    if not engOff and (B.tq or 0) > 0 then
+      local cT = B.col + ((want.tqMax or 1.0) - B.tq) / (P.dTq * 1.3)
+      if colWant > cT then colWant, lim = cT, true end
+    end
+    -- 转速：发动机给不够（熄火自转、超负荷）时，总距上限按转速的比例积分往下放、保住转速（熄火的保 100%，发动机在转的让它掉到 97%）；
+    --   熄火自转快落地时按住 W 是玩家自己要拉平：拿旋翼的动能换拉力，转速掉就掉
+    local omT = engOff and 1.0 or 0.97
+    local cap = B.colCap or 1
+    cap = cap + (P.rpmKi * (S.om - omT) + P.rpmKp * (S.omd or 0)) * dt
+    if not engOff and S.om > 0.985 then cap = cap + 0.5 * dt end   -- 发动机好好的、转速回来了：上限慢慢放开
+    cap = clamp(min(cap, max(B.col, colWant) + 0.15), 0, 1)        -- 上限不甩在实际总距上面太远（真要它管的时候来得及）
+    B.colCap = cap
+    if colWant > cap and not (want.colMax and engOff) then colWant, lim = cap, true end
+  end
+  B.colLim = lim
+  -- 总距杆有行程速度（一秒最多推拉七成）
+  C.col = clamp(B.col + clamp(colWant - B.col, -0.7 * dt, 0.7 * dt), 0, 1)
+  return C
 end
 
 return HP
