@@ -1605,7 +1605,10 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     （倒飞两三秒 + 收住四十米每秒的下沉一共掉五百多格）；tiltR 从姿态矩阵读，过了 180° 是 −179°，按绝对值比
   - 测试：新 `tools/test/heli_body.luau`（lune，23 型逐型试飞：悬停功率 / 坡度 / 飘移、180 km/h、最大平飞 ±8%、额定扭矩爬升率 ±25%、滚转、倒飞、涡环、自转、
     最大起飞重量、转速起来、姿态矩阵）；mock 的 rbx.lua：CFrame.new 12 个数、Trail 的 TextureMode / Brightness
-  - 回归（mock，对照 a62d471 第七十二包）：@@REG@@
+  - 回归（mock，对照 a62d471 第七十二包）：heli 75 过 2 不对（「第一次开直升机弹三步卡」「回车关上三步卡、服务器记下」——第七十二包上一模一样，原来就有）；
+    usheli 123、heligunfc 65（平均弹着点离准心 6.5 格，基线 2.5，容差 11：悬停配平坡度 2° 的那点差）、heligun 13、helipyl 79、helitree 15、tankheli 10、
+    wtair 28、aiair 13、abdia 183、aftnoz 175、airnoz 65、airfx 26 全过；lune heli_body 全过；syntax 315 个文件 0 错（提示 76 条，同原来）
+  - 没做：尾焰没有预览图（粒子 / 光模拟器画不出来）；电脑开的直升机（AIAir）照旧是原来的简化飞法
 - **B 第七十二包（12-08）**：用户「挂导弹要能影响隐身 你把rcs做的细节一点」
   - **新模块 `ReplicatedStorage/Rcs.lua`**（纯 Lua，lune 可测；AirDefs.Rcs）：`RC.build(型号表, { key, load, stores, bay, bayS, gear, wtaP, W })` →
     `RC.at(S, x, y, z, 波段)`（目标机体坐标里「目标 → 雷达」的单位向量）、`RC.atAE`、`RC.summary`（迎头 ±5° / 侧面 / 尾后 / 正下方 / 一圈平均）、
