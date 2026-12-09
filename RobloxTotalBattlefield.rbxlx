@@ -244,6 +244,11 @@ AirDefs.W = {
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
   saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "none",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
+  --   爱国者的 MIM-104E GEM-T（12-09 第七十四包）：5.2 米、0.41 米、900 公斤，约 5 马赫、射程 160 公里，91 公斤破片杀伤战斗部 + 近炸引信；
+  --   惯性中段 + 经弹跟踪（TVM：发射车那边的雷达一直跟着目标，Armor.lua 同指令制导；没有自己的导引头锁定——热诱弹骗不了）；
+  --   单级固体发动机烧约 12 秒、浓白烟。飞行参数照 WtMissiles 的估算卡（战雷里没有爱国者）；dmg / splash 按战斗部比 57E6 大四倍上下估
+  spac2 = { kind = "sam", ramp = 0.45, dmg = 900, splash = 30, speed = 1270, range = 60000, turn = 40, burn = 12, g = 30, bleed = 0.05, smoke = "heavy",
+    life = 90, vs = VS_AAM, shape = { L = 14.6, d = 1.15, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
   sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },
@@ -3299,7 +3304,7 @@ return {
     vulcan = { w = 92, h = 40, f = "r", p = "YU0g5t/RqOzz7NiemC8m9O/t5l6bXTbtwate/u/nzN0eFRkR4dW2oMNlXPrOpIr2gmgpIlcpF/W1o1ntZiMdI04wHat5XysYa1gopeu4WCPo5OMl3MijY6tnUuzOs6dcyaOamVYyIV1bUVEIhxIPFYUsIFmRcjOfnmNEHq+VWWc7MR5vc1kqYoYkHZGliDT+uaZsqzwbD/+EXyNmu2ZfvrqdThq1qpGsw4R+XcOAeq/0yGQX0MF4/62WVv7Fs3X+STcY/rqmaP65p1L+hWgx/n1mNP2ynGL+1MWT/sKsb/6Zg0z+kHYv/XBYKfrn2a/8kXlF/qaKTv7Nuon9dkoQ+Uk6IeanlDv97+S5/rNLQv2YhDD/GRkZCltII/76/P8QIyMjDnpSF/iIWin78urH94RYG/mseEr+18up+/n7/SpIOSDW5ebxL7VSSv3a19pQ8O3pACAcHABbKx4AaFQlAIknIACHbC8A4tWvAM2mowCiXEgA26RmALilaABbUVEA", d = "AP8A4lVgAAJVAFZVVWBV/xsAPFVVSBtVVUhV/xwAN2BgGwIPUBlMCP8CA/8GBf8GUP8DSP8DVf8ZACFdXR8vPz8vLzY2Mv8DDD//Azc3T/8GAgI8PAgIAwVQVf8WW1X/AgAcX18gOD4+OP8CMv8ENi//Djb/Azg3TwgD/wUFUFBS/wZQFUj/AlVbVf8DXFUAGVtbCgI3ODz/AwI3/wQ/PzD/Azg4Mv8JNi8vMjD/Az8/DAw/N/8JT08CCgNUSFVcVVVcXAAWW1sKQwgwTAgITP8DQ/8DPP8CAjf/Aj8wMDgy/wI2L/8DNi82Mv8CODJOTjMH/wIzMwf/BjAwLj8MGRgVXP8DXQAUX18lOD8vMP8MODgy/wU2Ni//Az4v/wMyOD83AgIMDDD/DAczDy9EC/8DGRheXV0AE1hYEzQ1JDX/AzT/DzX/CDT/Ajo9PTk+PhdOMv8EODI4/wIyMjP/Ag8vREQGBkQLCygfXV0AElhYEzo9Oj3/Azn/Ej3/BDn/Bj3/AktLM/8PPkT/AlP/BBxZWQASWloeOjQ7L/8CNjYy/wM4/wMw/xA4/wQyMjZOTkL/BC9CQi//BwYE/wYdWVkAE1hYEwExMTv/BTX/BTQ0Oj3/CTk5PT01O0cBAUf/Aw4OOkX/DjoE/wIjHRBZ/wIAFFZWITFKSjEOMf8aQEo7/wNLSzRLBgY1/wM0/wQ6/wQGHh0QWf8CV1dZABVWVgk0DycBOjT/Bk3/A0r/AkD/CEr/Ak0eIBQtFP8EKVofEv8DDRISDf8GWlpZV1dZWVcAGFhYID8qGD88/wRDPEM8/wIC/wIK/wYW/wQVW/8DXv8EX15dWP8DWlhYWv8IWVcAHFhYIj43OEBAO0s0ND1OPj42Njg4P/8CNwICPP8ECExMCAMFSFX/FltVVQAcX18lOkBLOjQ7SkpA/w9N/wJLSzQ0Lzc8TAgIA/8EBf8EVP8FBRVSSFVbVf8CXFxVABhbWwI3PzZMQzz/AgICN/8CPzAwODgyL/8CPv8DBjr/AjRNTTQGPv8CL/8CBwc/Nz8/N/8FPzc/PwIKBVBVXFxVVV5VABVbWwI8QzBMQ/8IPP8DAjf/Az8w/wI4MjI2L/8CPjk+Pi8vMi8GBjP/DjA4DAwZGBVcXlVcABRWWA8v/xQ+/wQ5/wU+Pi8yOD83AjcMPzD/CzIzMw9OBEQLCxcsKxVdWQASVlYJATQ0OjX/CTT/AzX/EDT/Azo9NAY0M/8OD05EU0T/AlMLFxxZABNWVwY+PTovPi//Azb/ES//AzY2Mv8CNjYvLz4XTjMv/wMzLy8z/wdOBgZE/wQGHFkAE1paBjQ7Ozk5Pj4v/wM2/wIy/wc4/wQw/wI4MjI2L/8FPUs0Qv8CJEL/CzQE/wUjEFdXABNXVxExDjEB/wNH/wYBATv/CzU1OwFHMf8HJg46/w5FSw4OERoQV1lXVwAUV1cRMf8hUf8FQREREwH/Bzv/AgEBExMiEFf/BFlXABVXVxpBIQlRQf8ZUREaEElWV/8DG1dXWP8GVglGCQlY/wRX/wQAGVZWRlZWCUkJCUZJ/wgJCUb/CglWV1dWVlf/A2BXV1j/Blb/BVj/A1cAHlb/IFdXVgAFYAAKVv8DACVWAAJW/xsA/wD0" },
   },
   ammo = { a38apt = "ac30", a38def = "ac30", a38hei = "ac30", a38rapt = "ac30", a38rhefi = "ac30", a38rheft = "ac30", a95ya6 = "s57e6", aim120c7 = "s57e6", aim9xblock2 = "s9m31", amraamer = "s57e6", apfsds69 = "apfsds69", b30apds = "ac30", b30apdsfs = "ac30", b30apt = "ac30", b30def = "ac30", b30hei = "ac30", b30heipd = "ac30", b30rapfsds = "ac30", bk12m = "bk18m", bk18m = "bk18m", bk31 = "bk31", bk5m = "bk5m", bm15 = "bm15", bm22 = "bm22", bm42 = "bm42", bm42m = "bm42", bm46 = "bm42", bm60 = "bm60", bm9 = "bm15", br365 = "br412d", br365k = "br412d", br365p = "dm13", br412 = "br412d", br412b = "br412d", br412d = "br412d", br412p = "dm13", c35def = "ac35", c35dkg01a = "ac35", c35dkp01a = "ac35", c35dm23 = "ac35", c35pmd062 = "ac35", c35rahead = "ac35", c35rapds = "ac35", c35rapit = "ac35", c35rheit = "ac35", d3 = "of412", d40def = "ac35", d40m81a1 = "ac35", d40mkii = "ac35", d40rapt = "ac35", d40rfit = "ac35", dm11 = "m830a1", dm12 = "dm12", dm12a1 = "dm12", dm12a1l55 = "dm12", dm12h = "dm12h", dm13 = "dm13", dm13l44 = "dm33", dm23 = "dm33", dm23l7 = "dm33l7", dm33 = "dm33", dm33l7 = "dm33l7", dm43 = "dm33", dm512 = "of412", dm53 = "dm53", dm53l44 = "dm53", dtb12125 = "he125", dtc10 = "dtc10", dtw125 = "dtc10", dtw125b = "dtc10", dyp73 = "gun73", dys73 = "gun73", fb10 = "s9m31", fb10a = "s9m31", fim92e = "s9m31", fim92k = "s9m31", fk2000 = "s57e6", gp125 = "refleks", he125 = "he125", heat125 = "heat125", hj73 = "malyutka", hj73e = "malyutka", hq17 = "s57e6", jet105 = "jet105", jet120 = "jet120", jet125 = "jet125", jm12a1 = "dm12", jm33 = "dm33", k35def = "ac35", k35dm11a1 = "ac35", k35dm13 = "ac35", k35dm23 = "ac35", k35rapds = "ac35", k35rapit = "ac35", k35rheit = "ac35", m1028 = "m1028", m112 = "refleks", m113 = "konkurs", m1147 = "m830a1", m119 = "refleks", m120 = "kornet", m120f = "kornet", m133 = "kornet", m133fm3 = "kornet", m14 = "malyutka", m25def = "ac25", m25m791 = "ac25", m25m792 = "ac25", m25m919 = "ac25", m25rapds = "ac25", m25rapfsds = "ac25", m25rheit = "ac25", m392 = "m392", m393a2 = "of412", m409 = "m409", m409k = "m409", m416 = "of412", m456 = "m456", m456a2 = "m456", m657a2 = "m409", m728 = "m392", m735 = "m833", m774 = "m833", m829 = "m829a3", m829a1 = "m829a3", m829a2 = "m829a3", m829a3 = "m829a3", m829a4 = "m829a3", m830 = "m830", m830a1 = "m830a1", m833 = "m833", m900 = "m900", m908 = "m830a1", mgm51b = "refleks", mgm51c = "refleks", milan = "konkurs", mim146 = "kornet", o25def = "ac25", o25m791 = "ac25", o25m792 = "ac25", o25pmb090 = "ac25", o25rapds = "ac25", o25rapfsds = "ac25", o25rheit = "ac25", o365 = "of412", of19 = "of26", of26 = "of26", of26edkv = "of26", of412 = "of412", of82 = "of26", og9 = "gun73", p25def = "ac25", p25rapt = "ac25", p25rfit = "ac25", p25type87ap = "ac25", p25type87he = "ac25", p30apt = "ac30", p30def = "ac30", p30hei = "ac30", p30ptfp = "ac30", p30rahead = "ac30", p30rapt = "ac30", p30rhefi = "ac30", pg9 = "gun73", r20def = "vulcan", r20dm43 = "vulcan", r20dm51a1 = "vulcan", r20dm63 = "vulcan", r20rapds = "vulcan", r20rhefit = "vulcan", r20rhvapt = "vulcan", refleks = "refleks", t10ap = "dm53", tow = "tow2", tow2 = "tow2", tow2a = "tow2", tow2b = "tow2", type59 = "dm13", type71he = "of412", type73 = "bk5m", type91 = "m456", type93 = "m833", v20apit = "vulcan", v20def = "vulcan", v20hefit = "vulcan", v20rapi = "vulcan", v20rapit = "vulcan", v20rhefi = "vulcan", v20rheit = "vulcan", vog30 = "ac30", xm410e1 = "m409", xm578 = "m392", z30def = "ac30", z30dtc0430 = "ac30", z30dtc1030 = "ac30", z30dty0230 = "ac30", z30rapds = "ac30", z30rapfsds = "ac30", z30rhefi = "ac30" },
-  w = { ac25 = "ac25", ac25g = "ac25", ac25q = "ac25", ac2a42 = "ac30", ac30 = "ac30", ac30aa = "ac30", ac30fk = "ac30", ac30x2 = "ac30", ac35 = "ac35", ag30 = "ac30", ataka = "kornet", bofors40 = "ac35", coax = "coax", gau8 = "gau8", gun100 = "gun100", gun73 = "gun73", hj73 = "malyutka", hj73c = "malyutka", hj73c4 = "malyutka", hmg = "hmg", how155 = "how155", konkurs = "konkurs", kornet = "kornet", kpvt = "kpvt", m242 = "ac25", m242m919 = "ac25", malyutka = "malyutka", milan = "konkurs", mlrs = "mlrs", pkt = "coax", rh202 = "ac25", rkt9 = "mlrs", s57e6 = "s57e6", s9m31 = "s9m31", sadats = "s57e6", saim120 = "s57e6", sfb10 = "s9m31", sfim92 = "s9m31", sfk1000 = "s57e6", shq17 = "s57e6", sqw2 = "s9m31", tow1 = "tow2", tow2 = "tow2", vulcan = "vulcan", zpt99 = "ac30" },
+  w = { ac25 = "ac25", ac25g = "ac25", ac25q = "ac25", ac2a42 = "ac30", ac30 = "ac30", ac30aa = "ac30", ac30fk = "ac30", ac30x2 = "ac30", ac35 = "ac35", ag30 = "ac30", ataka = "kornet", bofors40 = "ac35", coax = "coax", gau8 = "gau8", gun100 = "gun100", gun73 = "gun73", hj73 = "malyutka", hj73c = "malyutka", hj73c4 = "malyutka", hmg = "hmg", how155 = "how155", konkurs = "konkurs", kornet = "kornet", kpvt = "kpvt", m242 = "ac25", m242m919 = "ac25", malyutka = "malyutka", milan = "konkurs", mlrs = "mlrs", pkt = "coax", rh202 = "ac25", rkt9 = "mlrs", s57e6 = "s57e6", s9m31 = "s9m31", sadats = "s57e6", saim120 = "s57e6", sfb10 = "s9m31", sfim92 = "s9m31", sfk1000 = "s57e6", shq17 = "s57e6", spac2 = "s57e6", sqw2 = "s9m31", tow1 = "tow2", tow2 = "tow2", vulcan = "vulcan", zpt99 = "ac30" },
   tool = { arty = "arty", bino = "bino", ext = "ext", fix = "fix", scout = "scout", smoke = "smoke" },
   fade = { apfsds69 = true, bk5m = true, br412d = true, dm12 = true, dm12h = true, dm13 = true, dm33 = true, dm33l7 = true, dm53 = true, gun73 = true, jet105 = true, jet120 = true, konkurs = true, kornet = true, m1028 = true, m392 = true, m409 = true, m456 = true, m829a3 = true, m830 = true, m830a1 = true, m833 = true, m900 = true, mlrs = true, of412 = true, s57e6 = true, s9m31 = true, tow2 = true },
 }
@@ -5191,7 +5196,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-09 13:42 e9e3a00"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-09 15:02 f7297c6"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -16524,6 +16529,13 @@ add("vw.sqw2", "前卫-2 地空导弹", "QW-2 SAM")
 add("aw.sqw2", "前卫-2", "QW-2")
 add("vw.sfim92", "「毒刺」地空导弹", "FIM-92 Stinger")
 add("aw.sfim92", "「毒刺」", "FIM-92 Stinger")
+-- 12-09 第七十四包（「导弹发射车啥的也搞起来」）：爱国者的导弹、起竖式发射架的提示、经弹跟踪制导
+add("vw.spac2", "MIM-104E GEM-T 地空导弹", "MIM-104E GEM-T SAM")
+add("aw.spac2", "爱国者 GEM-T", "Patriot GEM-T")
+add("veh.notErect", "发射架还没竖起来", "Launcher not raised")
+add("veh.erecting", "发射架起竖", "Raising launcher")
+add("veh.stowing", "收发射架", "Stowing launcher")
+add("wgd.TVM", "经弹跟踪", "TVM")
 add("vw.ac25", "KBA 25 毫米机关炮", "25 mm KBA autocannon")
 add("vw.kpvt", "KPVT 14.5 毫米重机枪", "14.5 mm KPVT HMG")
 add("veh.samNeedLock", "需要雷达锁定", "Radar lock required")
@@ -17768,7 +17780,7 @@ return Lang
       <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">de</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1885 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1891 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -17895,6 +17907,7 @@ return {
     ["aw.s57e6"] = "57E6-Flugabwehrrakete",
     ["aw.s9m31"] = "9M31-Flugabwehrrakete",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "230-gal-Außentank",
     ["aw.tk370"] = "370-gal-Zusatztank",
     ["aw.tk800"] = "800-l-Zusatztank",
@@ -18944,6 +18957,7 @@ return {
     ["veh.brdm2"] = "Spähwagen BRDM-2",
     ["veh.cg47"] = "Kreuzer CG-47",
     ["veh.ddg125"] = "Zerstörer DDG-125",
+    ["veh.erecting"] = "Werfer wird aufgerichtet",
     ["veh.fk2000"] = "Flak-Raketen-System FK-2000",
     ["veh.gepard1a1"] = "Flakpanzer Gepard 1A1",
     ["veh.gepard1a2"] = "Flakpanzer Gepard 1A2",
@@ -18973,6 +18987,7 @@ return {
     ["veh.m777"] = "M777-Haubitze",
     ["veh.marder1a3"] = "Schützenpanzer Marder 1A3",
     ["veh.nasams"] = "NASAMS-Startgerät",
+    ["veh.notErect"] = "Werfer nicht aufgerichtet",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrouillenboot PBR",
     ["veh.pgl625"] = "Flak-Raketen-System PGL-625",
@@ -18981,6 +18996,7 @@ return {
     ["veh.plz07"] = "Panzerhaubitze PLZ-07",
     ["veh.ptl02"] = "Sturmgeschütz PTL-02",
     ["veh.samNeedLock"] = "Vor dem Start mit dem Radar (Q) ein Flugzeug (oder eine anfliegende Rakete / Bombe) aufschalten",
+    ["veh.stowing"] = "Werfer wird eingefahren",
     ["veh.strela1"] = "Flugabwehrsystem 9K31 Strela-1",
     ["veh.su100"] = "Jagdpanzer SU-100",
     ["veh.t022"] = "Raketenschnellboot Typ 022",
@@ -19078,6 +19094,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Flugabwehrrakete FK-1000",
     ["vw.shq17"] = "Flugabwehrrakete HQ-17",
+    ["vw.spac2"] = "MIM-104E GEM-T Flugabwehrrakete",
     ["vw.sqw2"] = "Flugabwehrrakete QW-2",
     ["vw.tow1"] = "Panzerabwehrlenkwaffe I-TOW (BGM-71C)",
     ["vw.tow2"] = "Panzerabwehrlenkwaffe TOW-2",
@@ -19154,6 +19171,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Halbautomatisch (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Autospeichern",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "SCHACHT",
@@ -19964,7 +19982,7 @@ return {
       <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">es</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1899 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1905 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -20090,6 +20108,7 @@ return {
     ["aw.s57e6"] = "Misil tierra-aire 57E6",
     ["aw.s9m31"] = "Misil tierra-aire 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "Tanque externo de 230 gal",
     ["aw.tk370"] = "Tanque externo de 370 gal",
     ["aw.tk800"] = "Tanque externo de 800 L",
@@ -21137,6 +21156,7 @@ return {
     ["veh.brdm2"] = "Vehículo de reconocimiento BRDM-2",
     ["veh.cg47"] = "Crucero CG-47",
     ["veh.ddg125"] = "Destructor DDG-125",
+    ["veh.erecting"] = "Elevando el lanzador",
     ["veh.fk2000"] = "Antiaéreo cañón-misil FK-2000",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
@@ -21166,6 +21186,7 @@ return {
     ["veh.m777"] = "Obús M777",
     ["veh.marder1a3"] = "VCI Marder 1A3",
     ["veh.nasams"] = "Lanzador NASAMS",
+    ["veh.notErect"] = "Lanzador no elevado",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrullera PBR",
     ["veh.pgl625"] = "Antiaéreo cañón-misil PGL-625",
@@ -21174,6 +21195,7 @@ return {
     ["veh.plz07"] = "Obús autopropulsado PLZ-07",
     ["veh.ptl02"] = "Cañón de asalto PTL-02",
     ["veh.samNeedLock"] = "Fija una aeronave (o un misil / bomba entrante) con el radar (Q) antes de lanzar",
+    ["veh.stowing"] = "Plegando el lanzador",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Cazacarros SU-100",
     ["veh.t022"] = "Lancha lanzamisiles Tipo 022",
@@ -21297,6 +21319,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Misil tierra-aire FK-1000",
     ["vw.shq17"] = "Misil tierra-aire HQ-17",
+    ["vw.spac2"] = "Misil tierra-aire MIM-104E GEM-T",
     ["vw.sqw2"] = "Misil tierra-aire QW-2",
     ["vw.tow1"] = "Misil antitanque I-TOW (BGM-71C)",
     ["vw.tow2"] = "Misil antitanque TOW-2",
@@ -21373,6 +21396,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Semiautomático (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Guardado automático",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "BAHÍA",
@@ -22182,7 +22206,7 @@ return {
       <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">fr</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1900 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1906 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -22308,6 +22332,7 @@ return {
     ["aw.s57e6"] = "Missile sol-air 57E6",
     ["aw.s9m31"] = "Missile sol-air 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "Réservoir externe de 230 gal",
     ["aw.tk370"] = "Réservoir largable de 370 gal",
     ["aw.tk800"] = "Réservoir largable de 800 L",
@@ -23353,6 +23378,7 @@ return {
     ["veh.brdm2"] = "Véhicule de reconnaissance BRDM-2",
     ["veh.cg47"] = "Croiseur CG-47",
     ["veh.ddg125"] = "Destroyer DDG-125",
+    ["veh.erecting"] = "Relevage du lanceur",
     ["veh.fk2000"] = "AA canon-missile FK-2000",
     ["veh.gepard1a1"] = "Gepard 1A1 AA automoteur",
     ["veh.gepard1a2"] = "Gepard 1A2 AA automoteur",
@@ -23382,6 +23408,7 @@ return {
     ["veh.m777"] = "Obusier M777",
     ["veh.marder1a3"] = "VCI Marder 1A3",
     ["veh.nasams"] = "Lanceur NASAMS",
+    ["veh.notErect"] = "Lanceur non relevé",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrouilleur PBR",
     ["veh.pgl625"] = "AA canon-missile PGL-625",
@@ -23390,6 +23417,7 @@ return {
     ["veh.plz07"] = "Obusier automoteur PLZ-07",
     ["veh.ptl02"] = "Canon d'assaut PTL-02",
     ["veh.samNeedLock"] = "Verrouillez un aéronef (ou un missile / une bombe en approche) au radar (Q) avant de tirer",
+    ["veh.stowing"] = "Repli du lanceur",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Chasseur de chars SU-100",
     ["veh.t022"] = "Patrouilleur lance-missiles Type 022",
@@ -23513,6 +23541,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Missile sol-air FK-1000",
     ["vw.shq17"] = "Missile sol-air HQ-17",
+    ["vw.spac2"] = "Missile sol-air MIM-104E GEM-T",
     ["vw.sqw2"] = "Missile sol-air QW-2",
     ["vw.tow1"] = "Missile antichar I-TOW (BGM-71C)",
     ["vw.tow2"] = "Missile antichar TOW-2",
@@ -23589,6 +23618,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Semi-automatique (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Sauvegarde auto",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "SOUTE",
@@ -24401,7 +24431,7 @@ return {
       <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">ja</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1974 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1980 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24528,6 +24558,7 @@ return {
     ["aw.s57e6"] = "57E6 地対空ミサイル",
     ["aw.s9m31"] = "9M31 地対空ミサイル",
     ["aw.sfim92"] = "FIM-92 スティンガー",
+    ["aw.spac2"] = "パトリオット GEM-T",
     ["aw.tk230"] = "230 ガロン外部タンク",
     ["aw.tk370"] = "370 ガロン増槽",
     ["aw.tk800"] = "800 L 増槽",
@@ -25605,6 +25636,7 @@ return {
     ["veh.ch47"] = "CH-47 チヌーク",
     ["veh.ch47j"] = "CH-47J チヌーク",
     ["veh.ddg125"] = "DDG-125 駆逐艦",
+    ["veh.erecting"] = "発射機を起立中",
     ["veh.f14"] = "F-14A トムキャット",
     ["veh.f15"] = "F-15C イーグル",
     ["veh.f16"] = "F-16C ファイティング・ファルコン",
@@ -25659,6 +25691,7 @@ return {
     ["veh.mig29"] = "MiG-29",
     ["veh.mq9"] = "MQ-9 リーパー",
     ["veh.nasams"] = "NASAMS 発射機",
+    ["veh.notErect"] = "発射機が起立していない",
     ["veh.oh1"] = "OH-1 ニンジャ",
     ["veh.oh58d"] = "OH-58D カイオワ・ウォリアー",
     ["veh.pantsir"] = "パーンツィリ-S1 自走対空複合システム",
@@ -25671,6 +25704,7 @@ return {
     ["veh.ptl02"] = "PTL-02 突撃砲",
     ["veh.rah66"] = "RAH-66 コマンチ",
     ["veh.samNeedLock"] = "発射前にレーダー（Q）で航空機（または飛来するミサイル・爆弾）をロック",
+    ["veh.stowing"] = "発射機を格納中",
     ["veh.strela1"] = "9K31 ストレラ-1 地対空ミサイル車",
     ["veh.stryker"] = "ストライカー",
     ["veh.su100"] = "SU-100 駆逐戦車",
@@ -25807,6 +25841,7 @@ return {
     ["vw.sfim92"] = "FIM-92 スティンガー",
     ["vw.sfk1000"] = "FK-1000 地対空ミサイル",
     ["vw.shq17"] = "HQ-17 地対空ミサイル",
+    ["vw.spac2"] = "MIM-104E GEM-T 地対空ミサイル",
     ["vw.sqw2"] = "QW-2 地対空ミサイル",
     ["vw.tow1"] = "改良型 TOW 対戦車ミサイル（BGM-71C）",
     ["vw.tow2"] = "TOW-2 対戦車ミサイル",
@@ -25883,6 +25918,7 @@ return {
     ["wgd.SARH"] = "セミアクティブレーダー",
     ["wgd.SemiAutomaticSACLOS"] = "半自動（SACLOS）",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "自動保存",
     ["ws.back"] = "格納庫",
     ["ws.bay"] = "兵装庫",
@@ -26706,7 +26742,7 @@ return {
       <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">ko</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1974 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1980 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -26833,6 +26869,7 @@ return {
     ["aw.s57e6"] = "57E6 지대공 미사일",
     ["aw.s9m31"] = "9M31 지대공 미사일",
     ["aw.sfim92"] = "FIM-92 스팅어",
+    ["aw.spac2"] = "패트리어트 GEM-T",
     ["aw.tk230"] = "230갤런 외부 연료탱크",
     ["aw.tk370"] = "370갤런 보조 연료탱크",
     ["aw.tk800"] = "800 L 보조 연료탱크",
@@ -27910,6 +27947,7 @@ return {
     ["veh.ch47"] = "CH-47 치누크",
     ["veh.ch47j"] = "CH-47J 치누크",
     ["veh.ddg125"] = "DDG-125 구축함",
+    ["veh.erecting"] = "발사대 기립 중",
     ["veh.f14"] = "F-14A 톰캣",
     ["veh.f15"] = "F-15C 이글",
     ["veh.f16"] = "F-16C 파이팅 팰컨",
@@ -27964,6 +28002,7 @@ return {
     ["veh.mig29"] = "MiG-29",
     ["veh.mq9"] = "MQ-9 리퍼",
     ["veh.nasams"] = "NASAMS 발사대",
+    ["veh.notErect"] = "발사대가 세워지지 않음",
     ["veh.oh1"] = "OH-1 닌자",
     ["veh.oh58d"] = "OH-58D 카이오와 워리어",
     ["veh.pantsir"] = "판치르-S1 복합 대공 차량",
@@ -27976,6 +28015,7 @@ return {
     ["veh.ptl02"] = "PTL-02 돌격포",
     ["veh.rah66"] = "RAH-66 코만치",
     ["veh.samNeedLock"] = "발사 전에 레이더(Q)로 항공기(또는 날아오는 미사일·폭탄)를 락온",
+    ["veh.stowing"] = "발사대 수납 중",
     ["veh.strela1"] = "9K31 스트렐라-1 지대공 차량",
     ["veh.stryker"] = "스트라이커",
     ["veh.su100"] = "SU-100 구축전차",
@@ -28112,6 +28152,7 @@ return {
     ["vw.sfim92"] = "FIM-92 스팅어",
     ["vw.sfk1000"] = "FK-1000 지대공 미사일",
     ["vw.shq17"] = "HQ-17 지대공 미사일",
+    ["vw.spac2"] = "MIM-104E GEM-T 지대공 미사일",
     ["vw.sqw2"] = "QW-2 지대공 미사일",
     ["vw.tow1"] = "개량형 TOW 대전차 미사일(BGM-71C)",
     ["vw.tow2"] = "TOW-2 대전차 미사일",
@@ -28188,6 +28229,7 @@ return {
     ["wgd.SARH"] = "반능동 레이더",
     ["wgd.SemiAutomaticSACLOS"] = "반자동(SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "자동 저장",
     ["ws.back"] = "격납고",
     ["ws.bay"] = "무장창",
@@ -29011,7 +29053,7 @@ return {
       <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">pt</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1900 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1906 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -29137,6 +29179,7 @@ return {
     ["aw.s57e6"] = "Míssil terra-ar 57E6",
     ["aw.s9m31"] = "Míssil terra-ar 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "Tanque externo de 230 gal",
     ["aw.tk370"] = "Tanque externo de 370 gal",
     ["aw.tk800"] = "Tanque externo de 800 L",
@@ -30185,6 +30228,7 @@ return {
     ["veh.brdm2"] = "Veículo de reconhecimento BRDM-2",
     ["veh.cg47"] = "Cruzador CG-47",
     ["veh.ddg125"] = "Contratorpedeiro DDG-125",
+    ["veh.erecting"] = "Erguendo o lançador",
     ["veh.fk2000"] = "Antiaéreo canhão-míssil FK-2000",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
@@ -30214,6 +30258,7 @@ return {
     ["veh.m777"] = "Obuseiro M777",
     ["veh.marder1a3"] = "VCI Marder 1A3",
     ["veh.nasams"] = "Lançador NASAMS",
+    ["veh.notErect"] = "Lançador não erguido",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrulheiro PBR",
     ["veh.pgl625"] = "Antiaéreo canhão-míssil PGL-625",
@@ -30222,6 +30267,7 @@ return {
     ["veh.plz07"] = "Obuseiro autopropulsado PLZ-07",
     ["veh.ptl02"] = "Canhão de assalto PTL-02",
     ["veh.samNeedLock"] = "Trave uma aeronave (ou um míssil / bomba a caminho) com o radar (Q) antes de lançar",
+    ["veh.stowing"] = "Recolhendo o lançador",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Caça-tanques SU-100",
     ["veh.t022"] = "Lancha lança-mísseis Tipo 022",
@@ -30345,6 +30391,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Míssil terra-ar FK-1000",
     ["vw.shq17"] = "Míssil terra-ar HQ-17",
+    ["vw.spac2"] = "Míssil terra-ar MIM-104E GEM-T",
     ["vw.sqw2"] = "Míssil terra-ar QW-2",
     ["vw.tow1"] = "Míssil antitanque I-TOW (BGM-71C)",
     ["vw.tow2"] = "Míssil antitanque TOW-2",
@@ -30421,6 +30468,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Semiautomático (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Salvamento automático",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "BAIA",
@@ -31231,7 +31279,7 @@ return {
       <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">ru</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（1972 / 2754 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（1978 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -31358,6 +31406,7 @@ return {
     ["aw.s57e6"] = "ЗУР 57Э6",
     ["aw.s9m31"] = "ЗУР 9М31",
     ["aw.sfim92"] = "FIM-92 «Стингер»",
+    ["aw.spac2"] = "Пэтриот GEM-T",
     ["aw.tk230"] = "Внешний бак 230 галлонов",
     ["aw.tk370"] = "Подвесной бак 370 галлонов",
     ["aw.tk800"] = "Подвесной бак 800 л",
@@ -32431,6 +32480,7 @@ return {
     ["veh.ch47"] = "CH-47 «Чинук»",
     ["veh.ch47j"] = "CH-47J «Чинук»",
     ["veh.ddg125"] = "Эсминец DDG-125",
+    ["veh.erecting"] = "Подъём пусковой установки",
     ["veh.f14"] = "F-14A «Томкэт»",
     ["veh.f15"] = "F-15C «Игл»",
     ["veh.f16"] = "F-16C «Файтинг Фалкон»",
@@ -32485,6 +32535,7 @@ return {
     ["veh.mig29"] = "МиГ-29",
     ["veh.mq9"] = "MQ-9 «Рипер»",
     ["veh.nasams"] = "Пусковая установка NASAMS",
+    ["veh.notErect"] = "Пусковая установка не поднята",
     ["veh.oh1"] = "OH-1 «Ниндзя»",
     ["veh.oh58d"] = "OH-58D «Кайова Уорриор»",
     ["veh.pantsir"] = "ЗРПК «Панцирь-С1»",
@@ -32497,6 +32548,7 @@ return {
     ["veh.ptl02"] = "Штурмовое орудие PTL-02",
     ["veh.rah66"] = "RAH-66 «Команч»",
     ["veh.samNeedLock"] = "Перед пуском захватите радаром (Q) самолёт (или летящую ракету / бомбу)",
+    ["veh.stowing"] = "Укладка пусковой установки",
     ["veh.strela1"] = "ЗРК 9К31 «Стрела-1»",
     ["veh.stryker"] = "«Страйкер»",
     ["veh.su100"] = "САУ СУ-100",
@@ -32633,6 +32685,7 @@ return {
     ["vw.sfim92"] = "FIM-92 «Стингер»",
     ["vw.sfk1000"] = "ЗУР FK-1000",
     ["vw.shq17"] = "ЗУР HQ-17",
+    ["vw.spac2"] = "ЗУР MIM-104E GEM-T",
     ["vw.sqw2"] = "ЗУР QW-2",
     ["vw.tow1"] = "ПТУР I-TOW (BGM-71C)",
     ["vw.tow2"] = "ПТУР TOW-2",
@@ -32709,6 +32762,7 @@ return {
     ["wgd.SARH"] = "ПАРГСН",
     ["wgd.SemiAutomaticSACLOS"] = "Полуавтоматическое",
     ["wgd.TV"] = "ТВ",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Автосохранение",
     ["ws.back"] = "Ангар",
     ["ws.bay"] = "ОТСЕК",
@@ -33875,6 +33929,7 @@ return {
     ["aw.sfk1000"] = "FK-1000",
     ["aw.shq17"] = "紅旗-17",
     ["aw.shturm"] = "9M114",
+    ["aw.spac2"] = "愛國者 GEM-T",
     ["aw.sqw2"] = "前衛-2",
     ["aw.tk230"] = "230 加侖外掛油箱",
     ["aw.tk370"] = "370 加侖副油箱",
@@ -35208,6 +35263,7 @@ return {
     ["veh.ch47j"] = "CH-47J 支奴幹",
     ["veh.cram"] = "C-RAM 陸基密集陣",
     ["veh.ddg125"] = "DDG-125 驅逐艦",
+    ["veh.erecting"] = "發射架起豎",
     ["veh.essOn"] = "發動機煙幕 開",
     ["veh.f14"] = "F-14A 雄貓",
     ["veh.f15"] = "F-15C 鷹",
@@ -35287,6 +35343,7 @@ return {
     ["veh.mshorad"] = "M-SHORAD",
     ["veh.nasams"] = "NASAMS 防空導彈發射車",
     ["veh.nh90"] = "NH90 TTH",
+    ["veh.notErect"] = "發射架還沒豎起來",
     ["veh.oh1"] = "OH-1 忍者",
     ["veh.oh58d"] = "OH-58D 基奧瓦勇士",
     ["veh.pantsir"] = "鎧甲-S1 彈炮合一防空車",
@@ -35299,6 +35356,7 @@ return {
     ["veh.ptl02"] = "PTL-02 突擊炮",
     ["veh.rah66"] = "RAH-66 科曼奇",
     ["veh.samNeedLock"] = "需要雷達鎖定",
+    ["veh.stowing"] = "收發射架",
     ["veh.strela1"] = "9K31「箭-1」防空車",
     ["veh.stryker"] = "斯特賴克",
     ["veh.su100"] = "SU-100 殲擊車",
@@ -35445,6 +35503,7 @@ return {
     ["vw.sfim92"] = "「毒刺」地空導彈",
     ["vw.sfk1000"] = "FK-1000 地空導彈",
     ["vw.shq17"] = "紅旗-17 地空導彈",
+    ["vw.spac2"] = "MIM-104E GEM-T 地空導彈",
     ["vw.sqw2"] = "前衛-2 地空導彈",
     ["vw.tow1"] = "BGM-71C 改進型陶式反坦克導彈",
     ["vw.tow2"] = "TOW-2 反坦克導彈",
@@ -35522,6 +35581,7 @@ return {
     ["wgd.SARH"] = "半主動雷達",
     ["wgd.SemiAutomaticSACLOS"] = "半自動指令",
     ["wgd.TV"] = "電視",
+    ["wgd.TVM"] = "經彈跟蹤",
     ["ws.autosave"] = "自動儲存",
     ["ws.back"] = "機庫",
     ["ws.bay"] = "彈艙",
@@ -46284,6 +46344,10 @@ VehDefs.W = {
   -- NASAMS 发射车的 6 枚 AIM-120C（地面发射：没有载机给的初速和高度，射程比空射近——约 25 公里）
   saim120 = { kind = "sam", dmg = 560, rate = 2.5, mag = 6, reload = 0, reserve = 0, range = 10800,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- 爱国者发射车的 4 枚 MIM-104E GEM-T（12-09 第七十四包）：一个发射箱一枚，车上不带备弹（真车靠导弹运输车的吊车补，游戏里打完回基地补）；
+  --   发射架起竖到 38° 才能发（服务器 Armor.lua 照 turret.erect 查）；两枚之间隔 3 秒（真系统齐射两枚也隔几秒）。射程照 WtMissiles 的卡（160 公里）
+  spac2 = { kind = "sam", dmg = 900, rate = 3.0, mag = 4, reload = 0, reserve = 0, range = 60000,
+    vs = { inf = 0.3, light = 0.5, armor = 0.15, air = 1, ship = 0.3, fort = 0.15 }, fx = "msl" },
   -- 猎豹 1A2 炮舱外侧的四枚「毒刺」（FIM-92，红外 / 紫外双色导引头，射程约 4.8 公里、2.2 马赫）
   sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 3960,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
@@ -46952,7 +47016,8 @@ D.adats = tracked({ cat = "aa", L = 16.1, W = 8.3, H = 8.6, hullH = 5.6, clear =
 --   真系统的雷达（AN/MPQ-64「哨兵」）是另一辆车，游戏里算在这辆车上（GroundRadars）
 D.nasams = wheeled({ cat = "aa", L = 22.9, W = 8.2, H = 11.8, hullH = 6.3, clear = 1.4, speed = 62.2, accel = 6, rev = 15.6, turn = 32, truck = true,
   axles = { -7.32, 4.48, 8.05 }, steer = 1, wr = 1.49, ww = 1.1, wx = 2.7,
-  turret = { pivot = V(0.07, 6.3, 6.01), size = V(6.1, 5.6, 12.4), style = "launcher", trav = 30, elev = { 0, 60 } },
+  -- 12-09 第七十四包：发射箱同爱国者——行军放平，停稳了起竖到原模型那个 30° 发射角（约 6 秒）才能发射，一开车先放平（turret.erect，Drive.lua）
+  turret = { pivot = V(0.07, 6.3, 6.01), size = V(6.1, 5.6, 12.4), style = "launcher", trav = 30, elev = { 0, 60 }, erect = { deg = 30, up = 6, down = 5 } },
   gun = { pivot = V(0, 3.64, -0.06), len = 7.2, cal = 0, hit = { size = V(6.0, 4.1, 12.4), off = V(0.05, -0.16, -0.95) } },   -- hit：整包发射箱（耳轴系，模型上量的）当「炮管」挨打
   sight = V(0, 6.16, -6.44),
   sam = { tubes = { V(-1.97, 0.95, -7.2), V(0, 0.95, -7.2), V(2.07, 0.95, -7.2), V(-1.97, -1.09, -7.2), V(0, -1.09, -7.2), V(2.07, -1.09, -7.2) } },
@@ -46979,13 +47044,21 @@ D.m270 = tracked({ cat = "arty", L = 20, W = 9.4, H = 8.2, hullH = 4.4, clear = 
   smoke = { banks = { { at = V(3.4, -1.4, -8.6), yaw = 30, hull = true }, { at = V(-3.4, -1.4, -8.6), yaw = -30, hull = true } }, n = 4 },
   weapons = { "mlrs" } })
 
--- 爱国者（只打飞机；在有飞机之前不给选）
-D.patriot = wheeled({ cat = "aa", L = 28, W = 8.4, H = 10, hullH = 4.4, clear = 1.8, speed = 54.4, accel = 6, rev = 15.6, turn = 32, truck = true, needsAir = true,
+-- 爱国者 M903 发射车（M901 半挂车上的发射站；原模型 Muhamad Mirza Arrafi，models/veh/patriot.glb）：
+--   12-09 第七十四包（用户「导弹发射车啥的也搞起来」）：原来武器表是空的、标着「有飞机以前不给选」（needsAir）——飞机早就有了，做成真能打的：
+--   4 个发射箱各一枚 MIM-104E GEM-T（模型上就是 4 个 PAC-2 发射箱，2 × 2）；连里的 AN/MPQ-65 相控阵雷达算在这辆车上（GroundRadars）。
+--   发射架照真车：行军时放平在车上，停稳以后液压起竖到固定的 38° 发射角（turret.erect：约 9 秒），起竖到位才能发射；
+--   起竖以后发射架才能转方位（左右各 110°：turret.arc，慢）；一开车先把发射架转回正前、放平（约 7 秒）才走得了（Drive.lua）。
+--   原模型的发射箱是抬着 34° 的（网格里的长边量的）：VehModels 按 gun.rest 绕铰链转回放平当零位，竖起来照真车到 38°；铰链、4 个箱口照模型量的
+--   （Blender 里把炮那一组绕铰链压平以后量的——铰链离地 5.5、在车中心往后 12.0 格；箱口在铰链前 15.7、上下两排离铰链 1.95 / 4.0、左右 −1.33 / +1.55）
+D.patriot = wheeled({ cat = "aa", L = 28, W = 8.4, H = 10, hullH = 4.4, clear = 1.8, speed = 54.4, accel = 6, rev = 15.6, turn = 32, truck = true,
   axles = { -9.6, -5.8, 6.2, 9.6 }, steer = 1, wr = 1.6, ww = 1.1, wx = 3.4,
-  turret = { pivot = V(0, 4.4, 3.0), size = V(6.0, 3.0, 11), style = "launcher", trav = 30, elev = { 0, 38 } },
-  gun = { pivot = V(0, 0.4, 0), len = 0, cal = 0 }, sight = V(0, -0.4, -12),
-  smoke = { banks = { { at = V(3.4, -0.4, -13), yaw = 30, hull = true }, { at = V(-3.4, -0.4, -13), yaw = -30, hull = true } }, n = 2 },
-  weapons = {} })
+  turret = { pivot = V(0, 5.5, 12.0), size = V(5.0, 1.6, 3.6), style = "launcher", trav = 12, arc = { -110, 110 }, elev = { 0, 38 },
+    erect = { deg = 38, up = 9, down = 7 } },
+  gun = { pivot = V(0, 0, 0), len = 15.7, cal = 0, rest = 34, hit = { size = V(5.9, 5.8, 15.7), off = V(0.06, 3.2, -7.85) } },   -- hit：整包发射箱（放平时铰链系里的盒子）
+  sight = V(-4.2, 2.5, -6),
+  sam = { tubes = { V(1.55, 4.0, -15.7), V(-1.33, 4.0, -15.7), V(1.55, 1.95, -15.7), V(-1.33, 1.95, -15.7) } },
+  weapons = { "spac2" } })
 
 -- 没有激光测距机的（用户 11-25「全部都做」⑤：战雷历史模式里这种车按 R 是车长估距——要等两秒、有误差）：
 --   豹 1（体视测距仪，豹 1A5 才换激光）、M60A1（合像测距仪，M60A3 才有激光）、BMP-1；其余的车都有激光测距
@@ -47525,6 +47598,7 @@ local D = {
   aim9x = { nose = "ir", col = GREY, bands = { { 0.2, 0.025, YELLOW }, { 0.3, 0.025, BROWN } }, tail = { at = 0.93, c = 0.09, s = 2.4 }, mid = { at = 0.24, c = 0.035, s = 1.2 } },
   pl15 = { nose = "radar", col = WHITE, bands = { { 0.25, 0.025, YELLOW } }, tail = { at = 0.92, c = 0.08, s = 0.6 }, mid = { at = 0.5, c = 0.32, s = 0.55, strake = 1 } },
   pl12 = { nose = "radar", col = WHITE, bands = { { 0.24, 0.025, YELLOW } }, tail = { at = 0.93, c = 0.08, s = 2.0 }, mid = { at = 0.42, c = 0.12, s = 1.6 } },
+  spac2 = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW }, { 0.34, 0.02, BROWN } }, tail = { at = 0.88, c = 0.14, s = 2.25 } },   -- 爱国者 GEM-T：白弹体、尖雷达罩，尾部四片切角三角翼（翼展 0.92 米），弹身中段没有弹翼
   aim120 = { nose = "radar", col = WHITE, bands = { { 0.22, 0.025, YELLOW }, { 0.34, 0.025, BROWN } }, tail = { at = 0.94, c = 0.075, s = 2.1 }, mid = { at = 0.4, c = 0.1, s = 1.5 } },
   aim54 = { nose = "radar", col = WHITE, bands = { { 0.2, 0.02, YELLOW }, { 0.3, 0.02, BROWN } }, tail = { at = 0.9, c = 0.11, s = 1.5 }, mid = { at = 0.42, c = 0.22, s = 1.2 } },   -- 不死鸟：粗、四片长弦弹翼
   ty90 = { nose = "ir", col = LGREY, bands = { { 0.2, 0.03, YELLOW } }, tail = { at = 0.9, c = 0.1, s = 2.6 }, can = { at = 0.14, c = 0.06, s = 1.4 } },
@@ -48673,6 +48747,7 @@ W.WPN = {
   sfk1000 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.6 },
   sadats = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.6 },     -- 只做了对空那一半（破片）
   saim120 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.7 },    -- AIM-120C（约 20 公斤破片战斗部）
+  spac2 = { p0 = 45, t = "he", spall = 40, n = 9, core = 0, blast = 2.6 },      -- 12-09：爱国者的 GEM-T（91 公斤破片杀伤战斗部，公开资料；破片数、冲击按比例估）
   sqw2 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },       -- 前卫-2（约 1.4 公斤战斗部）
   sfim92 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },     -- 毒刺（约 1 公斤战斗部）
   -- 航空火箭弹（12-02 晚用户「火箭弹杀伤力偏低」：原来都落到 W.KIND.rkt——破甲 120 毫米、6 块破片，打坦克只能刮层漆）。
@@ -50179,6 +50254,7 @@ M.C = {
   sfk1000 = { n = "FK-2000", kg = 72, gd = "Semi-Automatic (SACLOS)", rng = 25, v = 1350, gt = 35, ex = 4.8, tnt = 5.7, exp = "HTA", cal = 90 },
   shq17 = { n = "HQ17", kg = 165, gd = "Semi-Automatic (SACLOS)", rng = 15, v = 885, gt = 27, ex = 5.3, tnt = 8.2, exp = "A-IX-2", cal = 239 },
   shturm = { n = "9M114 Shturm", kg = 31.4, gd = "Semi-Automatic (SACLOS)", rng = 5, v = 550, gt = 20, ex = 2.5, tnt = 4, exp = "OKFOL", cal = 130 },
+  spac2 = { n = "MIM-104E GEM-T", kg = 900, gd = "IOG+TVM", rng = 160, mach = 5, v = 1700, g = 30, gt = 90, cal = 410, est = true, like = "95Ya6" },
   sqw2 = { n = "HN-6", kg = 10.8, gd = "IR", asp = "all", lockR = 11, lockA = 6, rng = 5, v = 600, g = 12, gt = 16, ex = 0.6, tnt = 0.924, exp = "A-IX-2" },
   tow = { n = "BGM-71D TOW-2", kg = 21.5, gd = "Semi-Automatic (SACLOS)", rng = 3.75, v = 329, gt = 25, ex = 3.1, tnt = 4.4, exp = "LX-14", irccm = true, cal = 152 },
   ty90 = { n = "TY-90", kg = 24, gd = "IR", asp = "all", lockR = 11, lockA = 6, rng = 6, mach = 2.2, v = 748, g = 20, gt = 12, ex = 1.3, tnt = 1.5, exp = "HTA", irccm = true },
@@ -50233,6 +50309,7 @@ M.K = {
   sfk1000 = { thr = { { 2.2, 626.1 } }, k = 3.95e-05, vG = 748, v0 = 25, pk = 1350 },
   shq17 = { thr = { { 4, 226.4 } }, k = 4.179e-05, vG = 748, v0 = 25, pk = 885 },
   shturm = { thr = { { 4, 160.7 } }, k = 0.0002052, vG = 385, v0 = 0, pk = 550 },
+  spac2 = { thr = { { 12, 141.6 } }, k = 5.404e-05, vG = 748, v0 = 25, pk = 1275.1 },
   sqw2 = { thr = { { 2.4, 262.5 } }, k = 0.0001753, vG = 510, v0 = 25, pk = 600 },
   tow = { thr = { { 1.5, 187 } }, k = 0.0003177, vG = 230.3, v0 = 70, pk = 329 },
   ty90 = { thr = { { 2.8, 275 } }, k = 9.314e-05, vG = 635.8, v0 = 30, pk = 748 },
@@ -51803,7 +51880,6 @@ local T = {
     { "tank_new_gun", "fire", 2, 1, 14000, 22000 },
     { "new_tank_vertical_aiming", "fire", 3, 1, 19000, 29000 },
     { "art_support", "fire", 4, 1, 20000, 31000 },
-    { "tank_smoke_screen_system_mod", "pro", 3, 2, 20000, 31000 },
   } },
 }
 return T
@@ -58829,6 +58905,9 @@ function Armor.init(G)
       local tg = (type(msg) == "table" and type(msg.tgt) == "string") and (G.entById[msg.tgt] or (G.shotProxy and G.shotProxy(msg.tgt, e.team))) or nil
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
+      -- 起竖式发射架（爱国者，VehDefs turret.erect；12-09 第七十四包）：发射架没竖到发射角不发（客户端 Drive.lua 停稳了自动起竖）
+      local erD = d.turret and d.turret.erect
+      if erD and (e.gp or 0) < erD.deg - 1.5 then G.msg(P.pl, "bad", "veh.notErect") return end
       -- 12-04 照战雷：换一型导弹是一项改装（FB-10 → FB-10A、FIM-92E → FIM-92K）——研究了的用新的那型：射程、速度、制导时间按战雷资料卡上两型的比例
       --   （FIM-92K 带近炸引信：爆炸半径大四成，估）
       local sv = BAL.samVar(wid, e.def.id, G.wtGot and G.wtGot(e) or nil)
@@ -58889,7 +58968,8 @@ function Armor.init(G)
       -- 指令 / 驾束制导的（卡上写 Semi-Automatic (SACLOS) / Beam riding：铠甲、红旗-17、FK-2000、ADATS）：弹自己没有导引头，靠火控的跟踪线——
       --   发射以后火控得一直跟踪着目标（Air.lua sarhStep 的 cmdSam）。打来袭导弹 / 炸弹的替身、电脑开的车不管这条
       local gdS = aw.wt and aw.wt.gd or ""
-      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true)) and tg.def and P and P.pl then
+      --   爱国者的 GEM-T（卡上写 TVM：经弹跟踪——弹上导引头收到的回波传回地面雷达算指令）同样要发射车的雷达一直跟着
+      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true) or string.find(gdS, "TVM", 1, true)) and tg.def and P and P.pl then
         sh.sref, sh.cmdSam = tg, true
         e.samTrkId, e.samTrkT = tg.id, workspace:GetServerTimeNow()   -- 发射这一下算跟踪着（客户端的报告 0.3 秒一次）
       end
@@ -93966,6 +94046,28 @@ function Drive.init(G)
         st.mc = nil
       end
     end
+    -- 起竖式发射架（爱国者，VehDefs turret.erect；12-09 第七十四包「导弹发射车啥的也搞起来」）：
+    --   停稳了（不踩油门、不打方向、车速 < 0.6 格 / 秒）1 秒以后自动起竖到发射角；发射架竖着（或者还没转回正前、放平）的时候
+    --   踩油门 / 打方向 = 收发射架：先转回正前、再放平（aimTurret 里按 erect 的 up / down 秒数），收好以前车不动
+    local er = d.turret and d.turret.erect
+    if er then
+      local moving = math.abs(st.speed or 0) > 0.6
+      if thr ~= 0 or str ~= 0 then
+        if st.erectOn and G.toast then pcall(G.toast, T("veh.stowing"), "info") end
+        st.erectOn, st.erectIdle = false, 0
+      elseif not moving then
+        st.erectIdle = (st.erectIdle or 0) + dt
+        if st.erectIdle > 1.0 and not st.erectOn then
+          st.erectOn = true
+          if G.toast then pcall(G.toast, T("veh.erecting"), "info") end
+        end
+      else
+        st.erectIdle = 0
+      end
+      local stowed = (st.gp or 0) < 0.3 and math.abs(angDiff(st.ty or 0, 0)) < 0.6
+      st.erectHold = (not stowed) and (thr ~= 0 or str ~= 0)   -- 测试 / 界面用：想开车但发射架还在收
+      if not stowed then thr, str = 0, 0 end
+    end
     -- 没有炮塔的车（SU-100 这类，VehDefs turret.arc）：自己不打方向、瞄的地方在炮的射界外面——车体自己转过去对准（同战雷歼击车），
     --   超出 6° 以上满舵；按住 A / D 照常自己转
     if str == 0 and st.arcPull and st.arcPull ~= 0 and d.turret and (d.turret.arc or st.travDead) then
@@ -94546,6 +94648,19 @@ function Drive.init(G)
     elseif w and w.kind == "arty" then   -- 曲射：炮管抬到大约 45°（只是好看，落点按准星算）
       wantPitch = math.clamp(25 + horiz / 120, 25, 60)
     end
+    -- 起竖式发射架（爱国者，turret.erect）：俯仰不跟准星——起竖到固定的发射角（竖起来以前方位不动），收的时候先转回正前再放平；
+    --   竖好以后方位跟准星（射界 turret.arc 以内，慢）。状态 st.erectOn 在 physics 里定
+    local er = d.turret.erect
+    if er then
+      if st.erectOn then
+        if st.gp < er.deg - 0.05 then wantYaw = 0 end
+        wantPitch = er.deg
+      else
+        local home = math.abs(angDiff(st.ty, 0)) < 0.5
+        wantYaw = 0
+        wantPitch = home and 0 or st.gp
+      end
+    end
     -- 手动方式：炮塔动力关了，手摇方向机、高低机（每秒十来度、几度）
     local manual = f.mode == 3
     local wtTrav = (st.em and st.em:GetAttribute("WtTrav")) or 1   -- 方向机打坏（0）/ 炮长没了（0.5）（Wt.lua）
@@ -94565,13 +94680,16 @@ function Drive.init(G)
     else
       st.arcPull = nil
     end
+    if er then st.arcPull = nil end   -- 起竖式发射架：架着的时候车不动，射界外的不让车体自己转过去
     -- 高低机打坏：炮管俯仰定住（Wt.lua WtElev）
     local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
     -- 没稳定器（或稳定器关着）、车在走：炮长手摇高低机跟不上车身的起伏——炮管跟着车身颠，每秒只追回 6°（同战雷：没稳定器行进间打不准）
     local unstab = (st.stab == false) and math.abs(st.speed or 0) > 1.5
     -- 改装「高低机」（12-04 照战雷）：原厂俯仰速度是满改的八成（服务器出车时写 ModElev）
     local elevK = (st.em and st.em:GetAttribute("ModElev")) or 1
-    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * elevK * dt) end
+    local eRate = ((manual or unstab) and 6 or 35) * elevK
+    if er then eRate = er.deg / ((wantPitch > st.gp) and er.up or er.down) end   -- 液压起竖：竖起来 up 秒、放平 down 秒
+    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), eRate * dt) end
     -- 炮最后会停在的方位 / 高低（射界、俯仰限位里夹过；方向机 / 高低机坏了就是现在这个角度）：gunImpact 按它算半透明小圈（战雷的第三个标记）
     st.wantTy = (st.travDead and st.ty) or (d.turret.arc and VD.arcYaw(d, wantYaw)) or (wantYaw % 360)
     st.wantGp = elevOk and math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]) or st.gp
@@ -95114,6 +95232,13 @@ function Drive.init(G)
     --   12-02 起也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」：服务器给导引一个替身目标，近炸把它打掉）
     local samTgt = nil
     if w.kind == "sam" then
+      -- 起竖式发射架（爱国者）：没竖到发射角不发（服务器 Armor.lua 同样查）
+      local er = st.d.turret and st.d.turret.erect
+      if er and (st.gp or 0) < er.deg - 1.5 then
+        st.next[wid] = t + 0.4
+        if G.toast then G.toast(T("veh.notErect"), "info") end
+        return
+      end
       local fs = G.aaFcsState and G.aaFcsState()
       samTgt = fs and fs.lockId
       if not samTgt then
@@ -106103,7 +106228,9 @@ function Fx.init(G)
           flame = FL.fx(glow, aw.shape and aw.shape.d, aw)
         end
       end
-      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
+      -- 大弹（爱国者 GEM-T，900 公斤）：发射那一声放慢、放响——更沉的轰鸣（12-09 第七十四包）
+      local heavySnd = kind == "missile" and aw.wt and (aw.wt.kg or 0) >= 400
+      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or nil) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
         -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
@@ -106987,6 +107114,12 @@ function Fx.init(G)
         rot = 12, wup = true, size = ns(0, 1.6, 0.3, 4.2, 1, 8.5), tr = ns(0, 0.1, 0.5, 0.4, 1, 1), col = cs(RGB(236, 234, 230), RGB(190, 188, 184)), prio = 2 } end, true)
       VL.def("samBlast", function() return { tex = TX.SMOKE, life = { 1.4, 2.4 }, spd = { 22, 42 }, spread = 18, dir = FRONT, drag = 3.2, acc = V(0, 1, 0), wind = true,
         rot = 20, size = ns(0, 1.2, 0.4, 3.6, 1, 6.5), tr = ns(0, 0.2, 0.6, 0.55, 1, 1), col = cs(RGB(226, 222, 214), RGB(176, 170, 160)), prio = 2 } end, true)
+      -- 12-09 第七十四包（爱国者）：封闭发射箱的易碎前盖被弹头冲碎——一把浅色的碎片往前崩、带重力掉下来；
+      --   发射车罩着的那一大团白烟（慢、大、七八秒才散）
+      VL.def("samCover", function() return { tex = TX.GLOW, life = { 0.7, 1.5 }, spd = { 45, 95 }, spread = 32, dir = FRONT, drag = 0.7, acc = V(0, -55, 0),
+        rot = 260, size = ns(0, 0.42, 1, 0.3), tr = ns(0, 0, 0.75, 0.1, 1, 1), col = cs(RGB(236, 230, 214), RGB(200, 192, 176)), li = 0.9, prio = 2 } end, true)
+      VL.def("samCloud", function() return { tex = TX.SMOKE, life = { 6.0, 9.0 }, spd = { 3, 9 }, spread = 70, dir = FRONT, drag = 1.4, acc = V(0, 0.9, 0), wind = true,
+        rot = 6, wup = true, size = ns(0, 3.5, 0.25, 8.5, 1, 14), tr = ns(0, 0.35, 0.3, 0.55, 1, 1), col = cs(RGB(232, 229, 222), RGB(198, 194, 186)), prio = 2 } end, true)
     end
     if tl > 3 then return end
     local n = (tl <= 1) and 1 or 0.6
@@ -106995,6 +107128,25 @@ function Fx.init(G)
     FL.samK = k   -- 测试用：这一发按多大画的
     VL.emit("samPuff", k, lookCF(M + dir * 1.5 * k, dir), math.floor(10 * n * k + 0.5))
     VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor(8 * n * k + 0.5))
+    -- 大弹（爱国者 GEM-T 900 公斤，12-09 第七十四包）：封闭的发射箱——弹头冲碎前盖（碎片往前崩）、燃气从箱尾喷出来顶到地上，
+    --   四面掀起一大片尘，整辆发射车罩在白烟里好几秒（真车发射的录像就是这样）。箱尾在箱口往后一个弹长
+    local heavy = aw and aw.wt and (aw.wt.kg or 0) >= 400
+    if heavy then
+      local Lb = ((aw.shape and aw.shape.L) or 14) + 1.8
+      local rear = M - dir * Lb
+      VL.emit("samCover", 1, lookCF(M + dir * 0.6, dir), (tl <= 1) and 16 or 9)
+      VL.emit("samBlast", k * 1.2, lookCF(rear, -dir), math.floor(9 * n * k + 0.5))
+      if tl <= 2 then
+        VL.emit("samCloud", k, lookCF(rear + V(0, 2, 0), UP), math.floor(5 * n + 0.5))
+        VL.emit("samCloud", k, lookCF(M - dir * Lb * 0.5, UP), math.floor(3 * n + 0.5))
+        for i = 0, 5 do   -- 箱尾正下方：燃气顶到地上朝四面掀尘
+          local a = i * math.pi / 3
+          muzzleDust(rear, V(math.cos(a), 0, math.sin(a)), 1.1 * k, false, tl, false, false, 0.9 * k)
+        end
+      end
+      flash(M, RGB(255, 214, 150), 70, 9, 0.35)
+      flash(rear, RGB(255, 190, 120), 50, 6, 0.3)
+    end
     if tl <= 2 then
       if math.abs(dir.Y) > 0.8 then   -- 竖着发射的（红旗-17）：后喷朝下 / 朝天，贴着地朝四面各掀一下
         for i = 0, 3 do
@@ -152610,8 +152762,11 @@ function VehModels.build(d, team, mods, paint)
     local lkGun = LK and LK.gun
     local lkHide = LK and LK.hide or {}
     local lkManual = LK and LK.rws == "manual"
-    local tpiv = info.tur and v3(info.tur) or d.turret.pivot
-    local gpiv = info.gun and v3(info.gun) or (tpiv + d.gun.pivot)
+    -- 原模型里抬着的发射架（爱国者：VehDefs gun.rest = 原模型发射箱的仰角，12-09 第七十四包）：绕型号表里量的铰链转回放平当零位（行军姿势），
+    --   转轴也用型号表的（元数据里那个耳轴是网页版估的，不在铰链上）
+    local gRest = d.gun and d.gun.rest
+    local tpiv = (gRest and d.turret.pivot) or (info.tur and v3(info.tur)) or d.turret.pivot
+    local gpiv = (gRest and (d.turret.pivot + d.gun.pivot)) or (info.gun and v3(info.gun)) or (tpiv + d.gun.pivot)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
     local rpiv = info.rws and info.rws.p and v3(info.rws.p) or nil
     local rgpiv = info.rws and info.rws.g and v3(info.rws.g) or nil
@@ -152719,7 +152874,9 @@ function VehModels.build(d, team, mods, paint)
         local c = gunScaled or v3(p.c)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
-        elseif p.g == "Gun" then grp, off = "gun", CF(c - gpiv)
+        elseif p.g == "Gun" then
+          grp, off = "gun", CF(c - gpiv)
+          if gRest then off = CFrame.Angles(-math.rad(gRest), 0, 0) * off end   -- 绕铰链压平（见上面 gRest）
         elseif p.g == "Gun1" or p.g == "Gun2" then   -- 双联炮单独拆出来的两根炮管（blveh.json split；BMPT）：跟着炮俯仰、各自后坐（View vehRecoil）
           grp, off, wi = "gun", CF(c - gpiv), (p.g == "Gun1") and 1 or 2
           nBarrels = math.max(nBarrels or 0, wi)
