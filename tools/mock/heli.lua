@@ -159,13 +159,15 @@ local yaw0 = st.yaw
 st.camYaw = yaw0 - 1.2   -- 鼠标往右转 69°
 R.run(0.25)
 local early = angd(yaw0, st.yaw)
-check(early < -0.02 and early > -0.6, string.format("机头开始往右转，但不是一下子到位（0.25 秒转了 %.0f°）", -math.deg(early)))
-R.run(2.5)
+-- 第七十三包起机头转多快是尾桨真推出来的（HeliPhys：尾桨拉力减去配平反扭矩那份才是用来转的，满挂的阿帕奇头 0.25 秒一两度）
+check(early < -0.005 and early > -0.6, string.format("机头开始往右转，但不是一下子到位（0.25 秒转了 %.1f°）", -math.deg(early)))
+R.run(3.25)
 check(math.abs(angd(st.yaw, st.camYaw)) < 0.06, string.format("机头转到准心那边（还差 %.1f°）", math.deg(angd(st.yaw, st.camYaw))))
 -- A / D 滚转（用户 11-30「ad 改成最多能滚 180 度」「直升机依旧要有惯性」）：按住慢慢滚起来、最多 180°；松手顺着再滚一点、停住以后慢慢回平
 -- 先爬高（滚过 90° 拉力朝下会往下掉：低空滚到倒飞直接摔）
-T.key(Enum.KeyCode.W, true)
-R.run(8)
+T.key(Enum.KeyCode.W, true)   -- 第七十三包：爬到离地九百格以上（真的功率：满挂的阿帕奇每秒爬五六米，原来 8 秒能爬两百多格；
+--   倒飞时拉力朝下，滚过去、滚回来再把四十米每秒的下沉收住，一共要掉一百八十米上下——五百多格；后面⑤⑥还要往下冲）
+T.runUntil(function() return st.cf.Position.Y - G.Map.height(st.cf.Position.X, st.cf.Position.Z) > 900 end, 120)
 T.key(Enum.KeyCode.W, false)
 R.run(1)
 local yAD = st.cf.Position.Y
@@ -176,10 +178,11 @@ R.run(1.0)
 local r125 = st.tiltR
 check(r025 > 0.005 and r025 < 0.35 and r125 > 0.9, string.format("按住 D：慢慢滚起来（0.25 秒 %.0f°、1.25 秒 %.0f°）", math.deg(r025), math.deg(r125)))
 R.run(1.5)
-check(st.tiltR > 2.8 and st.tiltR < math.pi + 0.15, string.format("一直按着：滚到 180° 为止（%.0f°）", math.deg(st.tiltR)))
+-- （第七十三包起 tiltR 是从姿态矩阵读的：过了 180° 读成 −179°，所以按绝对值看）
+check(math.abs(st.tiltR) > 2.8 and math.abs(st.tiltR) < math.pi + 0.15, string.format("一直按着：滚到 180° 为止（%.0f°）", math.deg(st.tiltR)))
 T.key(Enum.KeyCode.D, false)
 R.run(0.3)
-check(st.tiltR > 2.8, string.format("松手：没有一下回平（%.0f°）", math.deg(st.tiltR)))
+check(math.abs(st.tiltR) > 2.8, string.format("松手：没有一下回平（%.0f°）", math.deg(st.tiltR)))
 R.run(1)
 local vs = sideSpeed()
 local trel = st.tiltR

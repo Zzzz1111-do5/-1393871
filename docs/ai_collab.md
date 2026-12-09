@@ -1566,6 +1566,46 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十三包（12-09）**：用户「喷口尾焰不够真实 直升机没有物理引擎」
+  - **HeliPhys 刚体层**（`ReplicatedStorage/HeliPhys.lua` 下半，纯 Lua）：`HP.body(P, p, R, v, mode, om)` → B（p / v 米、R 3×3 按行存、三列 = 右 / 上 / 后，同 CFrame 的分量；
+    w = { 俯仰（抬头 +）, 偏航（往左 +）, 滚转（往左 +）}、af / ar 桨盘相对主轴的挥舞（往前 / 往右 +）、S 旋翼状态）；`HP.bodyStep(P, B, C, E, dt, out)`；
+    `HP.instructor(P, B, E, want, dt, C)`；`HP.attitude(B)`（俯仰、往右滚 +，同 ToOrientation 的 x、−z）、`HP.Rof(yaw, pitch, roll)`、`HP.rotate`、`HP.discN`
+    - 挥舞：一阶滞后 τ = 16 / (γΩ)，目标 = 杆 × A_MAX(12°) − K_BB(0.3) × 前进比（后倒）；主轴侧歪 `P.cant` = 悬停尾桨侧推的一半（单旋翼），法线 = 上轴转 (af, ar + cant)
+    - 力：拉力沿桨盘法线（HP.step）、尾桨侧推 out.side、机身阻力 HP.drag（**改成每个轴 q·f·v|v|**，原来 |V|·v 线性，压机头 10° 平飞阻力多一倍）、重力
+    - 尾桨失速上限 `CTS_TR` 0.22（主旋翼 0.16）、共轴偏航 nMax = 0.55|Q| + 0.02·T·R + 方向舵（原来 0.24|Q|）
+    - 力矩：Mh = T·hHub + Khub·om²（Khub = (Nb/2)·e·R·Ω²·m_b R/2，e：跷跷板 0 / 铰接 0.04 / 无铰 0.1（HP.HUB）），俯仰 ×3（纵列）；阻尼 Mh·τ·w；
+      平尾净静稳定 1.5 × 0.016πR²（扣掉机身不稳定）、俯仰阻尼照 3.5；转动惯量 m(0.14L)² / m(0.065L)²；偏航照 HP.step 的 rdot
+    - HP.step 加了：涡环 vrs = smooth((−vn/vh0 − 0.3)/0.35)·(1 − smooth((x − 1.25)/0.45))·(1 − smooth((vt − 0.25vh0)/(0.45vh0)))，拉力 ×(1 − vrs·(0.12 + 0.1 sin·sin))，out.vrs；
+      S.omd（转速变化率）；飞行转速上发动机加速 pEng / 0.9 秒（地面慢车照旧 / 3）；`HP.avail(P, h, engK, xk)` 主减限制 × xk，`HP.OVER = 1.1`：U.over（C.over = want.colMax）时
+      调速器能给到 110%（tq 照额定算，平显超 100% 变红）；`HP.mass` 封顶到 mMax（原来 1.08 倍：AH-1W 默认满挂 7.1 吨悬停不住）
+    - 教官：俯仰 / 滚转 姿态差 → 角速度（qMax 1.2 / pMax 2）→ 角加速度 → 力矩 → 挥舞（补后倒）→ 杆；悬停配平坡度 −asin(side/T) − cant（侧过 60° 渐没）；
+      driftF / driftR 收飘移；总距：`aCmd = clamp(1.6·err + iVy, −5, 6)`（W：1.6·(40 − vy)），Treq = m(g + aCmd)/max(ny, 0.35)/(1 − 下洗份)，
+      ny 用真的桨盘法线（**原来按机身轴算，快速前飞桨盘比机身多倾十几度，一路掉高**），桨盘侧过 70° 以上拉力收到 0.15 mg（跷跷板式 0.4）；
+      往下超过 6 米 / 秒时 aCmd 上限放到 12（大下降率里旋翼能拉出两倍重量）；iVy 只在 |err| < 1.5 时积；
+      扭矩上限按 `P.dTq` 预测（B.col + (tqMax − tq)/(1.3·dTq)，不再超了就抽）；转速：总距上限 B.colCap 按转速 PI（`P.rpmKi / rpmKp` 按 3·W·vh / (IΩ²) 归一），
+      熄火保 100%、发动机在转保 97%（发动机还在加速（pe < 0.97 pav）时不放，掉到 90% 以下照放），熄火时按住 W 不保（拉平拿旋翼动能）；总距行程 1.6 / 秒
+  - **Fly.lua heliPhysics**：按键 / 准心的映射照旧（tP、tR、yrWant、协调转弯坡度、悬停模式），后面换成 HeliPhys：`st.hb`（按 d 建一次，hb.C / out / E / want 复用），
+    每帧从 st.cf / st.hv / st.vy 同步 p、R、v（重生、出界、升限、服务器拉回都照常），want：W → colMax、S → vy = −clamp(离地 × 0.35, 1.5, 5 + 6·smooth(8, 30, 速度))、
+    松开 vy = 0（往前飞 12 米 / 秒以上抬头 6° 以上：colDirect = 现在的总距，拉平时速度换高度）、悬停 H 定高、地上没按 W colDirect 0、昏迷 colDirect 0.15；
+    受伤：engK = WtaEng（st.out → 0，mode off）、rotK = WtaLift、tailOut = WtaTail；一帧分 1～4 小步；偏航角速度 ±3.2；速度封顶 vMax×1.3；
+    协调转弯坡度上限 max(d.tilt, 45°)、只按玩家要的转向算（st.yr 跟 yrWant 同号、不超过它：反扭矩 / 气流拧出来的偏航不压坡度）；
+    低速收飘移 driftF / driftR = 1 − smooth(2, 6, 速度 米/秒)（悬停模式不限速度）；
+    着地：歪 40° 以上 / 下沉 30 格每秒 / 落水算摔，拉力往上那份 ≤ 1.02 W 才算停在地上（放平每秒 50°、角速度 / 挥舞清零、水平速度吃掉）；
+    写回 `st.cf = CFrame.fromMatrix(pos, 右, 上)`（**模拟器原来不认 12 个数的 CFrame.new**，rbx.lua 补上了）、tiltP / yaw / tiltR = ToOrientation、
+    st.yr = w[2]、st.col（0～1）、st.rpm = om × 100、st.tq、st.vrs；动画 c.pit = af / 0.07、c.rol = (ar + cant) / 0.07（桨盘照真的挥舞倒）
+  - 平显（WtFlight 直升机表）：转速 95% 以下橙 / 90% 以下红、总距 0～100%、新行 `wt.torque`（过 95% 橙、过 102% 红）；告警 `air.lowRpm`（< 90%）、`air.vrs`（vrs > 0.35）；
+    直升机镜头 rough += 1.4·vrs、`st.buffetSnd`（直升机也建）音量 = vrs；发动机声音按扭矩、音调跟旋翼转速；耗油按扭矩（AD.burn 的 col 位）
+  - **尾焰（AirModels）**：PLUME_STYLE 每种加 turb（湍流火颜色 / 透明 / 亮度）、light；`plumePose(..., flash)`：`AbTurb`（FIRE_TX 粒子，锁在 AbPlume 上往 +Z 喷到 0.85 Lv，
+    寿命 0.085～0.12 秒、每秒 70～140 颗、近处才开、画质低不开）、`AbLight`（PointLight，挂在 0.12 Lv + 1.1 D，Range D·(4 + 5ab)·(1 + 0.5 夜)（≤ 48），亮度按加力 × 夜，近处每帧跟着火舌抖）；
+    fade 多乘 (0.82 + 0.18 夜)、亮度 × (1 + 0.35 夜)；点火闪光 flash（P.onT，0.45 秒退，4 档进 key）：光带宽 / 亮 / 发白、柔光变大变白、湍流火多一倍、火光 × 2.5，
+    rearApply 也认 P.night / P.flash；马赫环不受闪光影响（abdia 的检查照旧）。老发动机冒烟 `AM.SMOKY`（歼-6 / 歼-8 / 苏-15 / 米格-29 / 苏-25 / 轰-6 / F-14 / 歼-11）：
+    HeatSrc 上两层 Trail `EngSmoke`（里层 1.3 D 不带贴图、外层 2.6 D 带烟贴图 Wrap），浓度 (0.25 + 0.75·smooth(油门 70→96))·(1 − 加力)，5 档；`M.mid`（4000 格内）
+  - Fly.lua jetPhysics：`st.c.thr = st.thrE or st.thr`（尾焰、调节片、Thr 属性（红外）跟发动机真实状态：转速惯性、加力点火延时）
+  - mock heli.lua 照真的物理改了三处：④ 机头 0.25 秒转过 0.3° 以上就算（满挂的阿帕奇尾桨富余小），再给 3.25 秒转到准心；滚转前爬到离地 900 格
+    （倒飞两三秒 + 收住四十米每秒的下沉一共掉五百多格）；tiltR 从姿态矩阵读，过了 180° 是 −179°，按绝对值比
+  - 测试：新 `tools/test/heli_body.luau`（lune，23 型逐型试飞：悬停功率 / 坡度 / 飘移、180 km/h、最大平飞 ±8%、额定扭矩爬升率 ±25%、滚转、倒飞、涡环、自转、
+    最大起飞重量、转速起来、姿态矩阵）；mock 的 rbx.lua：CFrame.new 12 个数、Trail 的 TextureMode / Brightness
+  - 回归（mock，对照 a62d471 第七十二包）：@@REG@@
 - **B 第七十二包（12-08）**：用户「挂导弹要能影响隐身 你把rcs做的细节一点」
   - **新模块 `ReplicatedStorage/Rcs.lua`**（纯 Lua，lune 可测；AirDefs.Rcs）：`RC.build(型号表, { key, load, stores, bay, bayS, gear, wtaP, W })` →
     `RC.at(S, x, y, z, 波段)`（目标机体坐标里「目标 → 雷达」的单位向量）、`RC.atAE`、`RC.summary`（迎头 ±5° / 侧面 / 尾后 / 正下方 / 一圈平均）、

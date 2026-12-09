@@ -48,6 +48,7 @@ local K_MU = 4.65     -- 型阻功率随前进比：× (1 + K μ²)
 local ETA = 0.95      -- 传动效率（主减、附件）
 local LOCK = 8        -- 洛克数
 local CTS_MAX = 0.16  -- 桨叶失速：C_T / σ 上限（悬停）
+local CTS_TR = 0.22   -- 尾桨的（尾桨用高升力翼型、设计上比配平要的多留四五成：重载悬停时还转得动机头；第七十三包 0.16 → 0.22）
 local TAU_VI = 0.18   -- 诱导速度跟上拉力变化的时间（动态入流）
 HP.K = { KAPPA = KAPPA, CD0 = CD0, ETA = ETA, LOCK = LOCK, CTS_MAX = CTS_MAX }
 
@@ -312,7 +313,7 @@ local function tailTrim(P, rho, om, Q, V)
   if not T then return 0, 0, 0 end
   local vt = T.Om * om * T.R
   local qA = rho * (pi * T.R * T.R) * vt * vt
-  local tMax = CTS_MAX * T.sig * qA * (T.fen and 1.6 or 1)
+  local tMax = CTS_TR * T.sig * qA * (T.fen and 1.6 or 1)
   -- 垂尾在前飞时分担反扭矩（70 米 / 秒时分担一半）
   local fin = clamp((V / 70) ^ 2 * 0.5, 0, 0.75)
   local need = Q * (1 - fin) / T.l
@@ -482,7 +483,7 @@ function HP.step(P, S, U, dt, out)
   if T2 then
     local vtT = T2.Om * om * T2.R
     local qT = rho * (pi * T2.R * T2.R) * vtT * vtT
-    ttrMax = CTS_MAX * T2.sig * qT * (T2.fen and 1.6 or 1)
+    ttrMax = CTS_TR * T2.sig * qT * (T2.fen and 1.6 or 1)
     local cr = 0.25 * T2.sig * A_LIFT * rho * (pi * T2.R * T2.R) * vtT * P.lt * P.lt   -- 尾桨的偏航阻尼
     local fin = clamp((V / 70) ^ 2 * 0.5, 0, 0.75)
     local qNet = Q * (1 - fin)
@@ -496,7 +497,8 @@ function HP.step(P, S, U, dt, out)
   else
     local nMax, c0
     if P.layout == "coax" then
-      nMax = 0.24 * abs(Q) + 0.5 * rho * V * V * P.Sv * 0.9 * P.lt   -- 上下旋翼扭矩差 + 方向舵
+      -- 上下旋翼差动总距：扭矩差能到总扭矩的五成多，外加桨距差本身的那份（拉力 × 半径的 2%）+ 方向舵（第七十三包：原来 0.24 Q，悬停转机头一秒才 6°；共轴转机头本来就灵）
+      nMax = 0.55 * abs(Q) + 0.02 * max(T, 0) * P.R + 0.5 * rho * V * V * P.Sv * 0.9 * P.lt
       c0 = 0.9 * Izz
     else
       nMax = 0.11 * max(T, 0) * (P.sep or P.Lf * 0.6) * 0.5 * 2
@@ -807,11 +809,13 @@ function HP.instructor(P, B, E, want, dt, C)
     local vn = v[1] * nx + v[2] * ny + v[3] * nz
     local V2 = v[1] * v[1] + v[2] * v[2] + v[3] * v[3]
     local vt = sqrt(max(V2 - vn * vn, 0))
-    local aCmd = want.colMax and (1.6 * err) or clamp(1.6 * err + iv, -5, 6)
+    -- （往下掉得快的时候往上给到 12：旋翼在大下降率里靠迎面的气流能拉出两倍重量，教官不替你省着）
+    local aCmd = want.colMax and (1.6 * err) or clamp(1.6 * err + iv, -5, (vy < -6) and 12 or 6)
     local Treq = m * (G0 + aCmd) / max(ny, 0.35) / (1 - P.dl / (1 + (vt / 20) ^ 2))
-    -- 桨盘侧过 70° 以上（大坡度、倒飞）：拉力已经托不住了，再拉总距只是把飞机往旁边 / 往下推——收到四成重量（留着操纵力矩）
+    -- 桨盘侧过 70° 以上（大坡度、倒飞）：拉力已经托不住了，再拉总距只是把飞机往旁边 / 往下推——收到一成半重量（留着操纵力矩：
+    --   跷跷板式的操纵力矩全靠拉力，留四成；低过载时跷跷板式会「打桅杆」，真机也不敢）
     local kUp = smooth01((ny - 0.1) / 0.4)
-    Treq = kUp * Treq + (1 - kUp) * 0.4 * m * G0
+    Treq = kUp * Treq + (1 - kUp) * ((P.hub == "teeter") and 0.4 or 0.15) * m * G0
     local U = C.U or {}
     C.U = U
     U.h, U.vn, U.vt = E.h or 0, vn, vt

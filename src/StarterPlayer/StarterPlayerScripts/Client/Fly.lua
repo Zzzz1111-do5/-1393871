@@ -3440,8 +3440,13 @@ function Fly.init(G)
     -- 往前飞得快时转机头：桨盘自动压坡度——要的侧向加速度 = 转弯的向心那份（速度 × 角速度）+ 消掉侧滑的那份（没按 A / D 时），
     --   tan 坡度 = 侧向加速度 / g；坡度给的侧向力把航迹拉着跟机头弯过去（压不过来的那一截就是侧滑，靠侧面阻力慢慢吃掉）
     if not st.ground and math.abs(st.rollT) < maxT then   -- 自动压坡度（协调转弯）只在没自己滚的时候
-      local aLat = spd * -st.yr - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
-      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
+      -- 只算玩家要的那个方向的转弯（第七十三包：机身被反扭矩、气流拧着转的那份不算——大下降率里扭矩反过来，机头乱转，原来跟着压坡度左右晃）
+      local yrC = (st.yr * yrWant > 0) and math.sign(st.yr) * math.min(math.abs(st.yr), math.abs(yrWant)) or 0
+      local aLat = spd * -yrC - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
+      -- 第七十三包（真的受力）：坡度给的侧向力才是让航迹拐弯的力（机身侧面的阻力没多大），坡度上限放到 45°——原来按型号表的倾角（二十几度）封顶，
+      --   一百多公里每小时转 90° 机头，航迹五秒只拐过去一半，一路侧滑
+      local bankMax = math.max(maxT, rad(45))
+      tR += clamp(math.atan(aLat / GS), -bankMax, bankMax) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
     end
     tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -math.pi, math.pi)
     if st.ground then tP, tR = 0, 0 end
@@ -3482,8 +3487,8 @@ function Fly.init(G)
     local spdM = spd / M
     if hov then   -- 悬停：没按前后 / 左右就收住飘移（不管多快）
       want.driftF, want.driftR = (fwdIn == 0) and 1 or 0, (sideIn == 0) and 1 or 0
-    else          -- 平常：低速（十几米 / 秒以下）、没推杆的那个方向收住飘移
-      local slow = 1 - smooth(4, 14, spdM)
+    else          -- 平常：悬停附近（两米 / 秒以下全收、六米 / 秒以上不管：再快是在飞，松杆就接着往前飘，要刹车自己抬头）、没推杆的那个方向收住飘移
+      local slow = 1 - smooth(2, 6, spdM)
       want.driftF = slow * (1 - smooth(0, rad(6), math.abs(tP)))
       want.driftR = (adIn == 0 and sideIn == 0) and slow or 0
     end
