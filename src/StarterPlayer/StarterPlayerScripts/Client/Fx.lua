@@ -3097,7 +3097,9 @@ function Fx.init(G)
           flame = FL.fx(glow, aw.shape and aw.shape.d, aw)
         end
       end
-      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p) end   -- 抛射的：先是挂架弹开的一声
+      -- 大弹（爱国者 GEM-T，900 公斤）：发射那一声放慢、放响——更沉的轰鸣（12-09 第七十四包）
+      local heavySnd = kind == "missile" and aw.wt and (aw.wt.kg or 0) >= 400
+      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or nil) end   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
         -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
@@ -3981,6 +3983,12 @@ function Fx.init(G)
         rot = 12, wup = true, size = ns(0, 1.6, 0.3, 4.2, 1, 8.5), tr = ns(0, 0.1, 0.5, 0.4, 1, 1), col = cs(RGB(236, 234, 230), RGB(190, 188, 184)), prio = 2 } end, true)
       VL.def("samBlast", function() return { tex = TX.SMOKE, life = { 1.4, 2.4 }, spd = { 22, 42 }, spread = 18, dir = FRONT, drag = 3.2, acc = V(0, 1, 0), wind = true,
         rot = 20, size = ns(0, 1.2, 0.4, 3.6, 1, 6.5), tr = ns(0, 0.2, 0.6, 0.55, 1, 1), col = cs(RGB(226, 222, 214), RGB(176, 170, 160)), prio = 2 } end, true)
+      -- 12-09 第七十四包（爱国者）：封闭发射箱的易碎前盖被弹头冲碎——一把浅色的碎片往前崩、带重力掉下来；
+      --   发射车罩着的那一大团白烟（慢、大、七八秒才散）
+      VL.def("samCover", function() return { tex = TX.GLOW, life = { 0.7, 1.5 }, spd = { 45, 95 }, spread = 32, dir = FRONT, drag = 0.7, acc = V(0, -55, 0),
+        rot = 260, size = ns(0, 0.42, 1, 0.3), tr = ns(0, 0, 0.75, 0.1, 1, 1), col = cs(RGB(236, 230, 214), RGB(200, 192, 176)), li = 0.9, prio = 2 } end, true)
+      VL.def("samCloud", function() return { tex = TX.SMOKE, life = { 6.0, 9.0 }, spd = { 3, 9 }, spread = 70, dir = FRONT, drag = 1.4, acc = V(0, 0.9, 0), wind = true,
+        rot = 6, wup = true, size = ns(0, 3.5, 0.25, 8.5, 1, 14), tr = ns(0, 0.35, 0.3, 0.55, 1, 1), col = cs(RGB(232, 229, 222), RGB(198, 194, 186)), prio = 2 } end, true)
     end
     if tl > 3 then return end
     local n = (tl <= 1) and 1 or 0.6
@@ -3989,6 +3997,25 @@ function Fx.init(G)
     FL.samK = k   -- 测试用：这一发按多大画的
     VL.emit("samPuff", k, lookCF(M + dir * 1.5 * k, dir), math.floor(10 * n * k + 0.5))
     VL.emit("samBlast", k, lookCF(M - dir * 2.5 * k, -dir), math.floor(8 * n * k + 0.5))
+    -- 大弹（爱国者 GEM-T 900 公斤，12-09 第七十四包）：封闭的发射箱——弹头冲碎前盖（碎片往前崩）、燃气从箱尾喷出来顶到地上，
+    --   四面掀起一大片尘，整辆发射车罩在白烟里好几秒（真车发射的录像就是这样）。箱尾在箱口往后一个弹长
+    local heavy = aw and aw.wt and (aw.wt.kg or 0) >= 400
+    if heavy then
+      local Lb = ((aw.shape and aw.shape.L) or 14) + 1.8
+      local rear = M - dir * Lb
+      VL.emit("samCover", 1, lookCF(M + dir * 0.6, dir), (tl <= 1) and 16 or 9)
+      VL.emit("samBlast", k * 1.2, lookCF(rear, -dir), math.floor(9 * n * k + 0.5))
+      if tl <= 2 then
+        VL.emit("samCloud", k, lookCF(rear + V(0, 2, 0), UP), math.floor(5 * n + 0.5))
+        VL.emit("samCloud", k, lookCF(M - dir * Lb * 0.5, UP), math.floor(3 * n + 0.5))
+        for i = 0, 5 do   -- 箱尾正下方：燃气顶到地上朝四面掀尘
+          local a = i * math.pi / 3
+          muzzleDust(rear, V(math.cos(a), 0, math.sin(a)), 1.1 * k, false, tl, false, false, 0.9 * k)
+        end
+      end
+      flash(M, RGB(255, 214, 150), 70, 9, 0.35)
+      flash(rear, RGB(255, 190, 120), 50, 6, 0.3)
+    end
     if tl <= 2 then
       if math.abs(dir.Y) > 0.8 then   -- 竖着发射的（红旗-17）：后喷朝下 / 朝天，贴着地朝四面各掀一下
         for i = 0, 3 do

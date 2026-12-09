@@ -403,6 +403,7 @@ W.WPN = {
   sfk1000 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.6 },
   sadats = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.6 },     -- 只做了对空那一半（破片）
   saim120 = { p0 = 40, t = "he", spall = 30, n = 6, core = 0, blast = 1.7 },    -- AIM-120C（约 20 公斤破片战斗部）
+  spac2 = { p0 = 45, t = "he", spall = 40, n = 9, core = 0, blast = 2.6 },      -- 12-09：爱国者的 GEM-T（91 公斤破片杀伤战斗部，公开资料；破片数、冲击按比例估）
   sqw2 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },       -- 前卫-2（约 1.4 公斤战斗部）
   sfim92 = { p0 = 30, t = "he", spall = 30, n = 5, core = 0, blast = 1.2 },     -- 毒刺（约 1 公斤战斗部）
   -- 航空火箭弹（12-02 晚用户「火箭弹杀伤力偏低」：原来都落到 W.KIND.rkt——破甲 120 毫米、6 块破片，打坦克只能刮层漆）。

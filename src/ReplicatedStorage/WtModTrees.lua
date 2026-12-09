@@ -1549,7 +1549,6 @@ local T = {
     { "tank_new_gun", "fire", 2, 1, 14000, 22000 },
     { "new_tank_vertical_aiming", "fire", 3, 1, 19000, 29000 },
     { "art_support", "fire", 4, 1, 20000, 31000 },
-    { "tank_smoke_screen_system_mod", "pro", 3, 2, 20000, 31000 },
   } },
 }
 return T

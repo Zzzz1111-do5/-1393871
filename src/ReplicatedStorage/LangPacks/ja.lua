@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1974 / 2754 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1980 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -125,6 +125,7 @@ return {
     ["aw.s57e6"] = "57E6 地対空ミサイル",
     ["aw.s9m31"] = "9M31 地対空ミサイル",
     ["aw.sfim92"] = "FIM-92 スティンガー",
+    ["aw.spac2"] = "パトリオット GEM-T",
     ["aw.tk230"] = "230 ガロン外部タンク",
     ["aw.tk370"] = "370 ガロン増槽",
     ["aw.tk800"] = "800 L 増槽",
@@ -1202,6 +1203,7 @@ return {
     ["veh.ch47"] = "CH-47 チヌーク",
     ["veh.ch47j"] = "CH-47J チヌーク",
     ["veh.ddg125"] = "DDG-125 駆逐艦",
+    ["veh.erecting"] = "発射機を起立中",
     ["veh.f14"] = "F-14A トムキャット",
     ["veh.f15"] = "F-15C イーグル",
     ["veh.f16"] = "F-16C ファイティング・ファルコン",
@@ -1256,6 +1258,7 @@ return {
     ["veh.mig29"] = "MiG-29",
     ["veh.mq9"] = "MQ-9 リーパー",
     ["veh.nasams"] = "NASAMS 発射機",
+    ["veh.notErect"] = "発射機が起立していない",
     ["veh.oh1"] = "OH-1 ニンジャ",
     ["veh.oh58d"] = "OH-58D カイオワ・ウォリアー",
     ["veh.pantsir"] = "パーンツィリ-S1 自走対空複合システム",
@@ -1268,6 +1271,7 @@ return {
     ["veh.ptl02"] = "PTL-02 突撃砲",
     ["veh.rah66"] = "RAH-66 コマンチ",
     ["veh.samNeedLock"] = "発射前にレーダー（Q）で航空機（または飛来するミサイル・爆弾）をロック",
+    ["veh.stowing"] = "発射機を格納中",
     ["veh.strela1"] = "9K31 ストレラ-1 地対空ミサイル車",
     ["veh.stryker"] = "ストライカー",
     ["veh.su100"] = "SU-100 駆逐戦車",
@@ -1404,6 +1408,7 @@ return {
     ["vw.sfim92"] = "FIM-92 スティンガー",
     ["vw.sfk1000"] = "FK-1000 地対空ミサイル",
     ["vw.shq17"] = "HQ-17 地対空ミサイル",
+    ["vw.spac2"] = "MIM-104E GEM-T 地対空ミサイル",
     ["vw.sqw2"] = "QW-2 地対空ミサイル",
     ["vw.tow1"] = "改良型 TOW 対戦車ミサイル（BGM-71C）",
     ["vw.tow2"] = "TOW-2 対戦車ミサイル",
@@ -1480,6 +1485,7 @@ return {
     ["wgd.SARH"] = "セミアクティブレーダー",
     ["wgd.SemiAutomaticSACLOS"] = "半自動（SACLOS）",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "自動保存",
     ["ws.back"] = "格納庫",
     ["ws.bay"] = "兵装庫",

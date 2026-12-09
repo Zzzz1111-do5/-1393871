@@ -144,6 +144,11 @@ AirDefs.W = {
   --   NASAMS 的 AIM-120C（地面发射）：弹同空射的 aim120，从静止、低处起飞——比空射慢一点、近得多；发射后按地面雷达给的那架飞（kind sam，游戏里不做弹上导引头）
   saim120 = { kind = "sam", life = 20, ramp = 0.35, dmg = 560, splash = 16, speed = 720, range = 10800, turn = 55, burn = 6.5, g = 32, bleed = 0.095, smoke = "none",
     life = 14, vs = VS_AAM, shape = { L = 10.2, d = 0.5, fin = 1.0 } },
+  --   爱国者的 MIM-104E GEM-T（12-09 第七十四包）：5.2 米、0.41 米、900 公斤，约 5 马赫、射程 160 公里，91 公斤破片杀伤战斗部 + 近炸引信；
+  --   惯性中段 + 经弹跟踪（TVM：发射车那边的雷达一直跟着目标，Armor.lua 同指令制导；没有自己的导引头锁定——热诱弹骗不了）；
+  --   单级固体发动机烧约 12 秒、浓白烟。飞行参数照 WtMissiles 的估算卡（战雷里没有爱国者）；dmg / splash 按战斗部比 57E6 大四倍上下估
+  spac2 = { kind = "sam", ramp = 0.45, dmg = 900, splash = 30, speed = 1270, range = 60000, turn = 40, burn = 12, g = 30, bleed = 0.05, smoke = "heavy",
+    life = 90, vs = VS_AAM, shape = { L = 14.6, d = 1.15, fin = 1.0 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
   sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },

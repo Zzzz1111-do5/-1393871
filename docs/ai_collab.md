@@ -1566,6 +1566,33 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十四包（12-09）**：用户「导弹发射车啥的也搞起来」
+  - 摸底：爱国者 `weapons = {}` + `needsAir`（G.vehModels / Depots 都滤掉它：经典模式出车列表没有，战雷科技树里开出来打不了）；
+    `Config.VehicleMod.patriot = { sam = true }` 没有任何代码读；M-SHORAD 只有 30 炮、模型是 M1126 运兵车 + M151 机枪站；M270 的发射箱焊在 Body 里
+    （装填姿势：转到右侧 90°、前端朝下），开车也这样。这一包只做爱国者 + NASAMS，M270 / M-SHORAD 要改模型，下一包
+  - **爱国者**（VehDefs D.patriot 重写）：武器 `spac2`（VD.W：4 发、rate 3 秒、不带备弹）；turret.pivot = 铰链 V(0, 5.5, 12.0)、gun.pivot 0、
+    `turret.arc = { −110, 110 }`、trav 12、`turret.erect = { deg = 38, up = 9, down = 7 }`、`gun.rest = 34`、gun.hit = 放平时整包发射箱、
+    `sam.tubes` 4 个箱口（铰链前 15.7、两排 1.95 / 4.0、左右 −1.33 / +1.55）。去掉 needsAir、烟幕弹发射器（真车没有）。
+    量法（Blender，脚本没进仓库）：铰链 = 侧视放大加网格读的销轴；原模型发射箱仰角 = 炮那一块网格里 > 4 格的长边方向直方图（34.0°，95 条边），
+    压平以后箱口 = 前端面的四个弹头团中心
+  - **起竖式发射架 `turret.erect`**（通用：NASAMS 也用 `{ deg = 30, up = 6, down = 5 }`）：
+    Drive.lua physics()：不踩油门不打方向、车速 < 0.6 格 / 秒 1 秒 → `st.erectOn = true`（toast veh.erecting）；按了 W / S / A / D → false（toast veh.stowing）；
+    没收好（gp ≥ 0.3 或方位没回 0）时 thr / str 清零（`st.erectHold` 测试用）。aimTurret：erectOn 时 wantPitch = deg、竖到位以前 wantYaw = 0；
+    收的时候 wantYaw = 0、转回 0 以前 wantPitch = 现在的 gp；俯仰速度 deg / up（竖）、deg / down（放）；有 erect 的车 `st.arcPull = nil`（射界外不拧车体）。
+    开火前客户端查 gp ≥ deg − 1.5（toast veh.notErect）；服务器 Armor.lua sam 分支同样查 e.gp（G.msg veh.notErect）
+  - **导入模型的发射箱零位 `gun.rest`**（VehModels）：有 rest 的车 tpiv / gpiv 用型号表的（不用元数据：爱国者元数据的 gun 是网页版估的，不在铰链上），
+    导入的 Gun 块 off = Angles(−rest, 0, 0) × CF(c − gpiv)——俯仰 0 = 行军放平，俯仰 rest = 原模型的姿势；不用重导模型
+  - **GEM-T**：tools/wt/missiles.py EST `spac2` 照 `s57e6` 的卡改（n、900 kg、gd "IOG+TVM"、160 km、5 马赫、30 G、90 秒、cal 410；ex / tnt / exp = None 不写），
+    KIN phys（装药 470 kg 估、比冲 245、烧 12 秒、弹径 0.41、cd 0.32：低空最快 1275 m/s）→ WtMissiles.lua 两行；AirDefs.W.spac2（dmg 900、splash 30、smoke heavy、
+    shape L 14.6 / d 1.15）；WeaponModels D.spac2（白弹体、尖雷达罩、尾部四片切角三角翼）；WtDamage.WPN.spac2；Lang vw / aw.spac2、wgd.TVM。
+    Armor.lua cmdSam 认 "TVM"（同 SACLOS / Beam：发射车的雷达要一直跟着，Air.lua sarhStep）
+  - **发射效果**（Fx.lua FL.samLaunch）：弹重 ≥ 400 kg 的另加 `samCover`（GLOW 贴图的浅色碎片，带重力，往前崩）、箱尾（箱口往后 L + 1.8）一团 samBlast、
+    `samCloud`（6～9 秒的大白烟，罩车）两处、箱尾正下方六个方向 muzzleDust、两盏 flash；newShot 里大弹的发射声 speed 0.72、vol 1.6、must
+  - 数据：WtModTrees 只少了 us_patriot 的 tank_smoke_screen_system_mod——**tools/wt/ours.json 只改了 us_patriot 那一行**：
+    现在跑 dump_ours.lua 会把十几辆车的弹药表一起改掉（导出的是合并过战雷数据的弹种表，不是 GUN0），连带 modtrees 大改，没敢整份重导；
+    AmmoPics `w.spac2 = "s57e6"`（tools/models/ammopics.py W_ALIAS 同步加了）；i18n tools/i18n/tr/launcher74.tsv
+  - 测试：新 `tools/mock/patriot.lua`（假导入模型查放平位置、起竖时序、没竖不发、射界 110、发射口 / 方位 / 仰角、特效、TVM、打中、收架以前不动）；
+    aa10.lua「朝着目标出去」对起竖式发射架改成比方位 + 仰角 ≈ 发射角
 - **B 第七十三包（12-09）**：用户「喷口尾焰不够真实 直升机没有物理引擎」
   - **HeliPhys 刚体层**（`ReplicatedStorage/HeliPhys.lua` 下半，纯 Lua）：`HP.body(P, p, R, v, mode, om)` → B（p / v 米、R 3×3 按行存、三列 = 右 / 上 / 后，同 CFrame 的分量；
     w = { 俯仰（抬头 +）, 偏航（往左 +）, 滚转（往左 +）}、af / ar 桨盘相对主轴的挥舞（往前 / 往右 +）、S 旋翼状态）；`HP.bodyStep(P, B, C, E, dt, out)`；

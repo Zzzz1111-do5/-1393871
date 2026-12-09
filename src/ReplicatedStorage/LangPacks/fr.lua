@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1900 / 2754 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1906 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -124,6 +124,7 @@ return {
     ["aw.s57e6"] = "Missile sol-air 57E6",
     ["aw.s9m31"] = "Missile sol-air 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "Réservoir externe de 230 gal",
     ["aw.tk370"] = "Réservoir largable de 370 gal",
     ["aw.tk800"] = "Réservoir largable de 800 L",
@@ -1169,6 +1170,7 @@ return {
     ["veh.brdm2"] = "Véhicule de reconnaissance BRDM-2",
     ["veh.cg47"] = "Croiseur CG-47",
     ["veh.ddg125"] = "Destroyer DDG-125",
+    ["veh.erecting"] = "Relevage du lanceur",
     ["veh.fk2000"] = "AA canon-missile FK-2000",
     ["veh.gepard1a1"] = "Gepard 1A1 AA automoteur",
     ["veh.gepard1a2"] = "Gepard 1A2 AA automoteur",
@@ -1198,6 +1200,7 @@ return {
     ["veh.m777"] = "Obusier M777",
     ["veh.marder1a3"] = "VCI Marder 1A3",
     ["veh.nasams"] = "Lanceur NASAMS",
+    ["veh.notErect"] = "Lanceur non relevé",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrouilleur PBR",
     ["veh.pgl625"] = "AA canon-missile PGL-625",
@@ -1206,6 +1209,7 @@ return {
     ["veh.plz07"] = "Obusier automoteur PLZ-07",
     ["veh.ptl02"] = "Canon d'assaut PTL-02",
     ["veh.samNeedLock"] = "Verrouillez un aéronef (ou un missile / une bombe en approche) au radar (Q) avant de tirer",
+    ["veh.stowing"] = "Repli du lanceur",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Chasseur de chars SU-100",
     ["veh.t022"] = "Patrouilleur lance-missiles Type 022",
@@ -1329,6 +1333,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Missile sol-air FK-1000",
     ["vw.shq17"] = "Missile sol-air HQ-17",
+    ["vw.spac2"] = "Missile sol-air MIM-104E GEM-T",
     ["vw.sqw2"] = "Missile sol-air QW-2",
     ["vw.tow1"] = "Missile antichar I-TOW (BGM-71C)",
     ["vw.tow2"] = "Missile antichar TOW-2",
@@ -1405,6 +1410,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Semi-automatique (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Sauvegarde auto",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "SOUTE",

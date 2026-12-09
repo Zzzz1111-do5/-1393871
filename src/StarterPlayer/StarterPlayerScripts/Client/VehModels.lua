@@ -158,8 +158,11 @@ function VehModels.build(d, team, mods, paint)
     local lkGun = LK and LK.gun
     local lkHide = LK and LK.hide or {}
     local lkManual = LK and LK.rws == "manual"
-    local tpiv = info.tur and v3(info.tur) or d.turret.pivot
-    local gpiv = info.gun and v3(info.gun) or (tpiv + d.gun.pivot)
+    -- 原模型里抬着的发射架（爱国者：VehDefs gun.rest = 原模型发射箱的仰角，12-09 第七十四包）：绕型号表里量的铰链转回放平当零位（行军姿势），
+    --   转轴也用型号表的（元数据里那个耳轴是网页版估的，不在铰链上）
+    local gRest = d.gun and d.gun.rest
+    local tpiv = (gRest and d.turret.pivot) or (info.tur and v3(info.tur)) or d.turret.pivot
+    local gpiv = (gRest and (d.turret.pivot + d.gun.pivot)) or (info.gun and v3(info.gun)) or (tpiv + d.gun.pivot)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
     local rpiv = info.rws and info.rws.p and v3(info.rws.p) or nil
     local rgpiv = info.rws and info.rws.g and v3(info.rws.g) or nil
@@ -267,7 +270,9 @@ function VehModels.build(d, team, mods, paint)
         local c = gunScaled or v3(p.c)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
-        elseif p.g == "Gun" then grp, off = "gun", CF(c - gpiv)
+        elseif p.g == "Gun" then
+          grp, off = "gun", CF(c - gpiv)
+          if gRest then off = CFrame.Angles(-math.rad(gRest), 0, 0) * off end   -- 绕铰链压平（见上面 gRest）
         elseif p.g == "Gun1" or p.g == "Gun2" then   -- 双联炮单独拆出来的两根炮管（blveh.json split；BMPT）：跟着炮俯仰、各自后坐（View vehRecoil）
           grp, off, wi = "gun", CF(c - gpiv), (p.g == "Gun1") and 1 or 2
           nBarrels = math.max(nBarrels or 0, wi)

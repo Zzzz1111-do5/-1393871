@@ -914,6 +914,9 @@ function Armor.init(G)
       local tg = (type(msg) == "table" and type(msg.tgt) == "string") and (G.entById[msg.tgt] or (G.shotProxy and G.shotProxy(msg.tgt, e.team))) or nil
       local aw = AD.W[wid]
       if not tg or not tg.alive or not tg.air or tg.team == e.team or not aw or not G.airGuideMissile then return end
+      -- 起竖式发射架（爱国者，VehDefs turret.erect；12-09 第七十四包）：发射架没竖到发射角不发（客户端 Drive.lua 停稳了自动起竖）
+      local erD = d.turret and d.turret.erect
+      if erD and (e.gp or 0) < erD.deg - 1.5 then G.msg(P.pl, "bad", "veh.notErect") return end
       -- 12-04 照战雷：换一型导弹是一项改装（FB-10 → FB-10A、FIM-92E → FIM-92K）——研究了的用新的那型：射程、速度、制导时间按战雷资料卡上两型的比例
       --   （FIM-92K 带近炸引信：爆炸半径大四成，估）
       local sv = BAL.samVar(wid, e.def.id, G.wtGot and G.wtGot(e) or nil)
@@ -974,7 +977,8 @@ function Armor.init(G)
       -- 指令 / 驾束制导的（卡上写 Semi-Automatic (SACLOS) / Beam riding：铠甲、红旗-17、FK-2000、ADATS）：弹自己没有导引头，靠火控的跟踪线——
       --   发射以后火控得一直跟踪着目标（Air.lua sarhStep 的 cmdSam）。打来袭导弹 / 炸弹的替身、电脑开的车不管这条
       local gdS = aw.wt and aw.wt.gd or ""
-      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true)) and tg.def and P and P.pl then
+      --   爱国者的 GEM-T（卡上写 TVM：经弹跟踪——弹上导引头收到的回波传回地面雷达算指令）同样要发射车的雷达一直跟着
+      if (string.find(gdS, "SACLOS", 1, true) or string.find(gdS, "Beam", 1, true) or string.find(gdS, "TVM", 1, true)) and tg.def and P and P.pl then
         sh.sref, sh.cmdSam = tg, true
         e.samTrkId, e.samTrkT = tg.id, workspace:GetServerTimeNow()   -- 发射这一下算跟踪着（客户端的报告 0.3 秒一次）
       end

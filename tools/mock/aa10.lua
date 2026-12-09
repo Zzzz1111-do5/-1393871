@@ -343,6 +343,14 @@ for _, g in ipairs({ { "hq17", "cn_hq17", "shq17" }, { "fk2000", "cn_fk2000", "s
         check(L.off < 0.3, string.format("%s：从型号表写的发射口出去（差 %.2f 格）", id, L.off))
         if def.sam.up then
           check(L.vel.Unit:Dot(L.up) > 0.6 and L.vel.Unit.Y > 0.6, string.format("%s：垂直发射——往上弹出去（向上 %.2f）", id, L.vel.Unit.Y))
+        elseif def.turret.erect then
+          -- 12-09 第七十四包：起竖式发射架（NASAMS、爱国者）是固定仰角发射——方位对着目标、仰角照发射架，出去以后弹自己转弯
+          local to = fly.p - L.pos
+          local h1 = V3(L.vel.X, 0, L.vel.Z).Unit
+          local h2 = V3(to.X, 0, to.Z).Unit
+          local el = math.deg(math.asin(clamp(L.vel.Unit.Y, -1, 1)))
+          check(h1:Dot(h2) > 0.97 and math.abs(el - def.turret.erect.deg) < 12, string.format("%s：方位对着目标、按发射架的 %d° 出去（方位差 %.0f°，仰角 %.0f°）",
+            id, def.turret.erect.deg, math.deg(math.acos(clamp(h1:Dot(h2), -1, 1))), el))
         else
           local to = (fly.p - L.pos).Unit
           check(L.vel.Unit:Dot(to) > 0.9, string.format("%s：朝着目标出去（夹角 %.0f°）", id, math.deg(math.acos(clamp(L.vel.Unit:Dot(to), -1, 1)))))

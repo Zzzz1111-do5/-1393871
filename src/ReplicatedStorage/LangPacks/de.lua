@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（1885 / 2754 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1891 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -125,6 +125,7 @@ return {
     ["aw.s57e6"] = "57E6-Flugabwehrrakete",
     ["aw.s9m31"] = "9M31-Flugabwehrrakete",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "230-gal-Außentank",
     ["aw.tk370"] = "370-gal-Zusatztank",
     ["aw.tk800"] = "800-l-Zusatztank",
@@ -1174,6 +1175,7 @@ return {
     ["veh.brdm2"] = "Spähwagen BRDM-2",
     ["veh.cg47"] = "Kreuzer CG-47",
     ["veh.ddg125"] = "Zerstörer DDG-125",
+    ["veh.erecting"] = "Werfer wird aufgerichtet",
     ["veh.fk2000"] = "Flak-Raketen-System FK-2000",
     ["veh.gepard1a1"] = "Flakpanzer Gepard 1A1",
     ["veh.gepard1a2"] = "Flakpanzer Gepard 1A2",
@@ -1203,6 +1205,7 @@ return {
     ["veh.m777"] = "M777-Haubitze",
     ["veh.marder1a3"] = "Schützenpanzer Marder 1A3",
     ["veh.nasams"] = "NASAMS-Startgerät",
+    ["veh.notErect"] = "Werfer nicht aufgerichtet",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrouillenboot PBR",
     ["veh.pgl625"] = "Flak-Raketen-System PGL-625",
@@ -1211,6 +1214,7 @@ return {
     ["veh.plz07"] = "Panzerhaubitze PLZ-07",
     ["veh.ptl02"] = "Sturmgeschütz PTL-02",
     ["veh.samNeedLock"] = "Vor dem Start mit dem Radar (Q) ein Flugzeug (oder eine anfliegende Rakete / Bombe) aufschalten",
+    ["veh.stowing"] = "Werfer wird eingefahren",
     ["veh.strela1"] = "Flugabwehrsystem 9K31 Strela-1",
     ["veh.su100"] = "Jagdpanzer SU-100",
     ["veh.t022"] = "Raketenschnellboot Typ 022",
@@ -1308,6 +1312,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Flugabwehrrakete FK-1000",
     ["vw.shq17"] = "Flugabwehrrakete HQ-17",
+    ["vw.spac2"] = "MIM-104E GEM-T Flugabwehrrakete",
     ["vw.sqw2"] = "Flugabwehrrakete QW-2",
     ["vw.tow1"] = "Panzerabwehrlenkwaffe I-TOW (BGM-71C)",
     ["vw.tow2"] = "Panzerabwehrlenkwaffe TOW-2",
@@ -1384,6 +1389,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Halbautomatisch (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Autospeichern",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "SCHACHT",

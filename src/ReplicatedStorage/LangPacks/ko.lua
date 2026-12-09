@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1974 / 2754 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1980 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -125,6 +125,7 @@ return {
     ["aw.s57e6"] = "57E6 지대공 미사일",
     ["aw.s9m31"] = "9M31 지대공 미사일",
     ["aw.sfim92"] = "FIM-92 스팅어",
+    ["aw.spac2"] = "패트리어트 GEM-T",
     ["aw.tk230"] = "230갤런 외부 연료탱크",
     ["aw.tk370"] = "370갤런 보조 연료탱크",
     ["aw.tk800"] = "800 L 보조 연료탱크",
@@ -1202,6 +1203,7 @@ return {
     ["veh.ch47"] = "CH-47 치누크",
     ["veh.ch47j"] = "CH-47J 치누크",
     ["veh.ddg125"] = "DDG-125 구축함",
+    ["veh.erecting"] = "발사대 기립 중",
     ["veh.f14"] = "F-14A 톰캣",
     ["veh.f15"] = "F-15C 이글",
     ["veh.f16"] = "F-16C 파이팅 팰컨",
@@ -1256,6 +1258,7 @@ return {
     ["veh.mig29"] = "MiG-29",
     ["veh.mq9"] = "MQ-9 리퍼",
     ["veh.nasams"] = "NASAMS 발사대",
+    ["veh.notErect"] = "발사대가 세워지지 않음",
     ["veh.oh1"] = "OH-1 닌자",
     ["veh.oh58d"] = "OH-58D 카이오와 워리어",
     ["veh.pantsir"] = "판치르-S1 복합 대공 차량",
@@ -1268,6 +1271,7 @@ return {
     ["veh.ptl02"] = "PTL-02 돌격포",
     ["veh.rah66"] = "RAH-66 코만치",
     ["veh.samNeedLock"] = "발사 전에 레이더(Q)로 항공기(또는 날아오는 미사일·폭탄)를 락온",
+    ["veh.stowing"] = "발사대 수납 중",
     ["veh.strela1"] = "9K31 스트렐라-1 지대공 차량",
     ["veh.stryker"] = "스트라이커",
     ["veh.su100"] = "SU-100 구축전차",
@@ -1404,6 +1408,7 @@ return {
     ["vw.sfim92"] = "FIM-92 스팅어",
     ["vw.sfk1000"] = "FK-1000 지대공 미사일",
     ["vw.shq17"] = "HQ-17 지대공 미사일",
+    ["vw.spac2"] = "MIM-104E GEM-T 지대공 미사일",
     ["vw.sqw2"] = "QW-2 지대공 미사일",
     ["vw.tow1"] = "개량형 TOW 대전차 미사일(BGM-71C)",
     ["vw.tow2"] = "TOW-2 대전차 미사일",
@@ -1480,6 +1485,7 @@ return {
     ["wgd.SARH"] = "반능동 레이더",
     ["wgd.SemiAutomaticSACLOS"] = "반자동(SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "자동 저장",
     ["ws.back"] = "격납고",
     ["ws.bay"] = "무장창",

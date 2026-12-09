@@ -1432,6 +1432,28 @@ function Drive.init(G)
         st.mc = nil
       end
     end
+    -- 起竖式发射架（爱国者，VehDefs turret.erect；12-09 第七十四包「导弹发射车啥的也搞起来」）：
+    --   停稳了（不踩油门、不打方向、车速 < 0.6 格 / 秒）1 秒以后自动起竖到发射角；发射架竖着（或者还没转回正前、放平）的时候
+    --   踩油门 / 打方向 = 收发射架：先转回正前、再放平（aimTurret 里按 erect 的 up / down 秒数），收好以前车不动
+    local er = d.turret and d.turret.erect
+    if er then
+      local moving = math.abs(st.speed or 0) > 0.6
+      if thr ~= 0 or str ~= 0 then
+        if st.erectOn and G.toast then pcall(G.toast, T("veh.stowing"), "info") end
+        st.erectOn, st.erectIdle = false, 0
+      elseif not moving then
+        st.erectIdle = (st.erectIdle or 0) + dt
+        if st.erectIdle > 1.0 and not st.erectOn then
+          st.erectOn = true
+          if G.toast then pcall(G.toast, T("veh.erecting"), "info") end
+        end
+      else
+        st.erectIdle = 0
+      end
+      local stowed = (st.gp or 0) < 0.3 and math.abs(angDiff(st.ty or 0, 0)) < 0.6
+      st.erectHold = (not stowed) and (thr ~= 0 or str ~= 0)   -- 测试 / 界面用：想开车但发射架还在收
+      if not stowed then thr, str = 0, 0 end
+    end
     -- 没有炮塔的车（SU-100 这类，VehDefs turret.arc）：自己不打方向、瞄的地方在炮的射界外面——车体自己转过去对准（同战雷歼击车），
     --   超出 6° 以上满舵；按住 A / D 照常自己转
     if str == 0 and st.arcPull and st.arcPull ~= 0 and d.turret and (d.turret.arc or st.travDead) then
@@ -2012,6 +2034,19 @@ function Drive.init(G)
     elseif w and w.kind == "arty" then   -- 曲射：炮管抬到大约 45°（只是好看，落点按准星算）
       wantPitch = math.clamp(25 + horiz / 120, 25, 60)
     end
+    -- 起竖式发射架（爱国者，turret.erect）：俯仰不跟准星——起竖到固定的发射角（竖起来以前方位不动），收的时候先转回正前再放平；
+    --   竖好以后方位跟准星（射界 turret.arc 以内，慢）。状态 st.erectOn 在 physics 里定
+    local er = d.turret.erect
+    if er then
+      if st.erectOn then
+        if st.gp < er.deg - 0.05 then wantYaw = 0 end
+        wantPitch = er.deg
+      else
+        local home = math.abs(angDiff(st.ty, 0)) < 0.5
+        wantYaw = 0
+        wantPitch = home and 0 or st.gp
+      end
+    end
     -- 手动方式：炮塔动力关了，手摇方向机、高低机（每秒十来度、几度）
     local manual = f.mode == 3
     local wtTrav = (st.em and st.em:GetAttribute("WtTrav")) or 1   -- 方向机打坏（0）/ 炮长没了（0.5）（Wt.lua）
@@ -2031,13 +2066,16 @@ function Drive.init(G)
     else
       st.arcPull = nil
     end
+    if er then st.arcPull = nil end   -- 起竖式发射架：架着的时候车不动，射界外的不让车体自己转过去
     -- 高低机打坏：炮管俯仰定住（Wt.lua WtElev）
     local elevOk = not (st.em and st.em:GetAttribute("WtElev") == false)
     -- 没稳定器（或稳定器关着）、车在走：炮长手摇高低机跟不上车身的起伏——炮管跟着车身颠，每秒只追回 6°（同战雷：没稳定器行进间打不准）
     local unstab = (st.stab == false) and math.abs(st.speed or 0) > 1.5
     -- 改装「高低机」（12-04 照战雷）：原厂俯仰速度是满改的八成（服务器出车时写 ModElev）
     local elevK = (st.em and st.em:GetAttribute("ModElev")) or 1
-    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), ((manual or unstab) and 6 or 35) * elevK * dt) end
+    local eRate = ((manual or unstab) and 6 or 35) * elevK
+    if er then eRate = er.deg / ((wantPitch > st.gp) and er.up or er.down) end   -- 液压起竖：竖起来 up 秒、放平 down 秒
+    if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), eRate * dt) end
     -- 炮最后会停在的方位 / 高低（射界、俯仰限位里夹过；方向机 / 高低机坏了就是现在这个角度）：gunImpact 按它算半透明小圈（战雷的第三个标记）
     st.wantTy = (st.travDead and st.ty) or (d.turret.arc and VD.arcYaw(d, wantYaw)) or (wantYaw % 360)
     st.wantGp = elevOk and math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]) or st.gp
@@ -2580,6 +2618,13 @@ function Drive.init(G)
     --   12-02 起也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」：服务器给导引一个替身目标，近炸把它打掉）
     local samTgt = nil
     if w.kind == "sam" then
+      -- 起竖式发射架（爱国者）：没竖到发射角不发（服务器 Armor.lua 同样查）
+      local er = st.d.turret and st.d.turret.erect
+      if er and (st.gp or 0) < er.deg - 1.5 then
+        st.next[wid] = t + 0.4
+        if G.toast then G.toast(T("veh.notErect"), "info") end
+        return
+      end
       local fs = G.aaFcsState and G.aaFcsState()
       samTgt = fs and fs.lockId
       if not samTgt then

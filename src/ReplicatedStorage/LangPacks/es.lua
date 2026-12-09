@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（1899 / 2754 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1905 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -124,6 +124,7 @@ return {
     ["aw.s57e6"] = "Misil tierra-aire 57E6",
     ["aw.s9m31"] = "Misil tierra-aire 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "Tanque externo de 230 gal",
     ["aw.tk370"] = "Tanque externo de 370 gal",
     ["aw.tk800"] = "Tanque externo de 800 L",
@@ -1171,6 +1172,7 @@ return {
     ["veh.brdm2"] = "Vehículo de reconocimiento BRDM-2",
     ["veh.cg47"] = "Crucero CG-47",
     ["veh.ddg125"] = "Destructor DDG-125",
+    ["veh.erecting"] = "Elevando el lanzador",
     ["veh.fk2000"] = "Antiaéreo cañón-misil FK-2000",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
@@ -1200,6 +1202,7 @@ return {
     ["veh.m777"] = "Obús M777",
     ["veh.marder1a3"] = "VCI Marder 1A3",
     ["veh.nasams"] = "Lanzador NASAMS",
+    ["veh.notErect"] = "Lanzador no elevado",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrullera PBR",
     ["veh.pgl625"] = "Antiaéreo cañón-misil PGL-625",
@@ -1208,6 +1211,7 @@ return {
     ["veh.plz07"] = "Obús autopropulsado PLZ-07",
     ["veh.ptl02"] = "Cañón de asalto PTL-02",
     ["veh.samNeedLock"] = "Fija una aeronave (o un misil / bomba entrante) con el radar (Q) antes de lanzar",
+    ["veh.stowing"] = "Plegando el lanzador",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Cazacarros SU-100",
     ["veh.t022"] = "Lancha lanzamisiles Tipo 022",
@@ -1331,6 +1335,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Misil tierra-aire FK-1000",
     ["vw.shq17"] = "Misil tierra-aire HQ-17",
+    ["vw.spac2"] = "Misil tierra-aire MIM-104E GEM-T",
     ["vw.sqw2"] = "Misil tierra-aire QW-2",
     ["vw.tow1"] = "Misil antitanque I-TOW (BGM-71C)",
     ["vw.tow2"] = "Misil antitanque TOW-2",
@@ -1407,6 +1412,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Semiautomático (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Guardado automático",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "BAHÍA",

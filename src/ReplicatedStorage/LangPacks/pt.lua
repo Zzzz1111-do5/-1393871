@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1900 / 2754 条）
+-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1906 / 2760 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -124,6 +124,7 @@ return {
     ["aw.s57e6"] = "Míssil terra-ar 57E6",
     ["aw.s9m31"] = "Míssil terra-ar 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
+    ["aw.spac2"] = "Patriot GEM-T",
     ["aw.tk230"] = "Tanque externo de 230 gal",
     ["aw.tk370"] = "Tanque externo de 370 gal",
     ["aw.tk800"] = "Tanque externo de 800 L",
@@ -1172,6 +1173,7 @@ return {
     ["veh.brdm2"] = "Veículo de reconhecimento BRDM-2",
     ["veh.cg47"] = "Cruzador CG-47",
     ["veh.ddg125"] = "Contratorpedeiro DDG-125",
+    ["veh.erecting"] = "Erguendo o lançador",
     ["veh.fk2000"] = "Antiaéreo canhão-míssil FK-2000",
     ["veh.gepard1a1"] = "Antiaéreo autopropulsado Gepard 1A1",
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
@@ -1201,6 +1203,7 @@ return {
     ["veh.m777"] = "Obuseiro M777",
     ["veh.marder1a3"] = "VCI Marder 1A3",
     ["veh.nasams"] = "Lançador NASAMS",
+    ["veh.notErect"] = "Lançador não erguido",
     ["veh.pantsir"] = "Pantsir-S1",
     ["veh.pbr"] = "Patrulheiro PBR",
     ["veh.pgl625"] = "Antiaéreo canhão-míssil PGL-625",
@@ -1209,6 +1212,7 @@ return {
     ["veh.plz07"] = "Obuseiro autopropulsado PLZ-07",
     ["veh.ptl02"] = "Canhão de assalto PTL-02",
     ["veh.samNeedLock"] = "Trave uma aeronave (ou um míssil / bomba a caminho) com o radar (Q) antes de lançar",
+    ["veh.stowing"] = "Recolhendo o lançador",
     ["veh.strela1"] = "SAM 9K31 Strela-1",
     ["veh.su100"] = "Caça-tanques SU-100",
     ["veh.t022"] = "Lancha lança-mísseis Tipo 022",
@@ -1332,6 +1336,7 @@ return {
     ["vw.sfim92"] = "FIM-92 Stinger",
     ["vw.sfk1000"] = "Míssil terra-ar FK-1000",
     ["vw.shq17"] = "Míssil terra-ar HQ-17",
+    ["vw.spac2"] = "Míssil terra-ar MIM-104E GEM-T",
     ["vw.sqw2"] = "Míssil terra-ar QW-2",
     ["vw.tow1"] = "Míssil antitanque I-TOW (BGM-71C)",
     ["vw.tow2"] = "Míssil antitanque TOW-2",
@@ -1408,6 +1413,7 @@ return {
     ["wgd.SARH"] = "SARH",
     ["wgd.SemiAutomaticSACLOS"] = "Semiautomático (SACLOS)",
     ["wgd.TV"] = "TV",
+    ["wgd.TVM"] = "TVM",
     ["ws.autosave"] = "Salvamento automático",
     ["ws.back"] = "Hangar",
     ["ws.bay"] = "BAIA",

@@ -183,6 +183,10 @@ VehDefs.W = {
   -- NASAMS 发射车的 6 枚 AIM-120C（地面发射：没有载机给的初速和高度，射程比空射近——约 25 公里）
   saim120 = { kind = "sam", dmg = 560, rate = 2.5, mag = 6, reload = 0, reserve = 0, range = 10800,
     vs = { inf = 0.3, light = 0.4, armor = 0.1, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
+  -- 爱国者发射车的 4 枚 MIM-104E GEM-T（12-09 第七十四包）：一个发射箱一枚，车上不带备弹（真车靠导弹运输车的吊车补，游戏里打完回基地补）；
+  --   发射架起竖到 38° 才能发（服务器 Armor.lua 照 turret.erect 查）；两枚之间隔 3 秒（真系统齐射两枚也隔几秒）。射程照 WtMissiles 的卡（160 公里）
+  spac2 = { kind = "sam", dmg = 900, rate = 3.0, mag = 4, reload = 0, reserve = 0, range = 60000,
+    vs = { inf = 0.3, light = 0.5, armor = 0.15, air = 1, ship = 0.3, fort = 0.15 }, fx = "msl" },
   -- 猎豹 1A2 炮舱外侧的四枚「毒刺」（FIM-92，红外 / 紫外双色导引头，射程约 4.8 公里、2.2 马赫）
   sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 3960,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
@@ -851,7 +855,8 @@ D.adats = tracked({ cat = "aa", L = 16.1, W = 8.3, H = 8.6, hullH = 5.6, clear =
 --   真系统的雷达（AN/MPQ-64「哨兵」）是另一辆车，游戏里算在这辆车上（GroundRadars）
 D.nasams = wheeled({ cat = "aa", L = 22.9, W = 8.2, H = 11.8, hullH = 6.3, clear = 1.4, speed = 62.2, accel = 6, rev = 15.6, turn = 32, truck = true,
   axles = { -7.32, 4.48, 8.05 }, steer = 1, wr = 1.49, ww = 1.1, wx = 2.7,
-  turret = { pivot = V(0.07, 6.3, 6.01), size = V(6.1, 5.6, 12.4), style = "launcher", trav = 30, elev = { 0, 60 } },
+  -- 12-09 第七十四包：发射箱同爱国者——行军放平，停稳了起竖到原模型那个 30° 发射角（约 6 秒）才能发射，一开车先放平（turret.erect，Drive.lua）
+  turret = { pivot = V(0.07, 6.3, 6.01), size = V(6.1, 5.6, 12.4), style = "launcher", trav = 30, elev = { 0, 60 }, erect = { deg = 30, up = 6, down = 5 } },
   gun = { pivot = V(0, 3.64, -0.06), len = 7.2, cal = 0, hit = { size = V(6.0, 4.1, 12.4), off = V(0.05, -0.16, -0.95) } },   -- hit：整包发射箱（耳轴系，模型上量的）当「炮管」挨打
   sight = V(0, 6.16, -6.44),
   sam = { tubes = { V(-1.97, 0.95, -7.2), V(0, 0.95, -7.2), V(2.07, 0.95, -7.2), V(-1.97, -1.09, -7.2), V(0, -1.09, -7.2), V(2.07, -1.09, -7.2) } },
@@ -878,13 +883,21 @@ D.m270 = tracked({ cat = "arty", L = 20, W = 9.4, H = 8.2, hullH = 4.4, clear = 
   smoke = { banks = { { at = V(3.4, -1.4, -8.6), yaw = 30, hull = true }, { at = V(-3.4, -1.4, -8.6), yaw = -30, hull = true } }, n = 4 },
   weapons = { "mlrs" } })
 
--- 爱国者（只打飞机；在有飞机之前不给选）
-D.patriot = wheeled({ cat = "aa", L = 28, W = 8.4, H = 10, hullH = 4.4, clear = 1.8, speed = 54.4, accel = 6, rev = 15.6, turn = 32, truck = true, needsAir = true,
+-- 爱国者 M903 发射车（M901 半挂车上的发射站；原模型 Muhamad Mirza Arrafi，models/veh/patriot.glb）：
+--   12-09 第七十四包（用户「导弹发射车啥的也搞起来」）：原来武器表是空的、标着「有飞机以前不给选」（needsAir）——飞机早就有了，做成真能打的：
+--   4 个发射箱各一枚 MIM-104E GEM-T（模型上就是 4 个 PAC-2 发射箱，2 × 2）；连里的 AN/MPQ-65 相控阵雷达算在这辆车上（GroundRadars）。
+--   发射架照真车：行军时放平在车上，停稳以后液压起竖到固定的 38° 发射角（turret.erect：约 9 秒），起竖到位才能发射；
+--   起竖以后发射架才能转方位（左右各 110°：turret.arc，慢）；一开车先把发射架转回正前、放平（约 7 秒）才走得了（Drive.lua）。
+--   原模型的发射箱是抬着 34° 的（网格里的长边量的）：VehModels 按 gun.rest 绕铰链转回放平当零位，竖起来照真车到 38°；铰链、4 个箱口照模型量的
+--   （Blender 里把炮那一组绕铰链压平以后量的——铰链离地 5.5、在车中心往后 12.0 格；箱口在铰链前 15.7、上下两排离铰链 1.95 / 4.0、左右 −1.33 / +1.55）
+D.patriot = wheeled({ cat = "aa", L = 28, W = 8.4, H = 10, hullH = 4.4, clear = 1.8, speed = 54.4, accel = 6, rev = 15.6, turn = 32, truck = true,
   axles = { -9.6, -5.8, 6.2, 9.6 }, steer = 1, wr = 1.6, ww = 1.1, wx = 3.4,
-  turret = { pivot = V(0, 4.4, 3.0), size = V(6.0, 3.0, 11), style = "launcher", trav = 30, elev = { 0, 38 } },
-  gun = { pivot = V(0, 0.4, 0), len = 0, cal = 0 }, sight = V(0, -0.4, -12),
-  smoke = { banks = { { at = V(3.4, -0.4, -13), yaw = 30, hull = true }, { at = V(-3.4, -0.4, -13), yaw = -30, hull = true } }, n = 2 },
-  weapons = {} })
+  turret = { pivot = V(0, 5.5, 12.0), size = V(5.0, 1.6, 3.6), style = "launcher", trav = 12, arc = { -110, 110 }, elev = { 0, 38 },
+    erect = { deg = 38, up = 9, down = 7 } },
+  gun = { pivot = V(0, 0, 0), len = 15.7, cal = 0, rest = 34, hit = { size = V(5.9, 5.8, 15.7), off = V(0.06, 3.2, -7.85) } },   -- hit：整包发射箱（放平时铰链系里的盒子）
+  sight = V(-4.2, 2.5, -6),
+  sam = { tubes = { V(1.55, 4.0, -15.7), V(-1.33, 4.0, -15.7), V(1.55, 1.95, -15.7), V(-1.33, 1.95, -15.7) } },
+  weapons = { "spac2" } })
 
 -- 没有激光测距机的（用户 11-25「全部都做」⑤：战雷历史模式里这种车按 R 是车长估距——要等两秒、有误差）：
 --   豹 1（体视测距仪，豹 1A5 才换激光）、M60A1（合像测距仪，M60A3 才有激光）、BMP-1；其余的车都有激光测距

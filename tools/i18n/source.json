@@ -5101,6 +5101,36 @@
 "en": "FIM-92 Stinger"
 },
 {
+"key": "vw.spac2",
+"zh": "MIM-104E GEM-T 地空导弹",
+"en": "MIM-104E GEM-T SAM"
+},
+{
+"key": "aw.spac2",
+"zh": "爱国者 GEM-T",
+"en": "Patriot GEM-T"
+},
+{
+"key": "veh.notErect",
+"zh": "发射架还没竖起来",
+"en": "Launcher not raised"
+},
+{
+"key": "veh.erecting",
+"zh": "发射架起竖",
+"en": "Raising launcher"
+},
+{
+"key": "veh.stowing",
+"zh": "收发射架",
+"en": "Stowing launcher"
+},
+{
+"key": "wgd.TVM",
+"zh": "经弹跟踪",
+"en": "TVM"
+},
+{
 "key": "vw.ac25",
 "zh": "KBA 25 毫米机关炮",
 "en": "25 mm KBA autocannon"
@@ -18348,6 +18378,12 @@
 "QW-2 SAM",
 "QW-2",
 "FIM-92 Stinger",
+"MIM-104E GEM-T SAM",
+"Patriot GEM-T",
+"Launcher not raised",
+"Raising launcher",
+"Stowing launcher",
+"TVM",
 "25 mm KBA autocannon",
 "14.5 mm KPVT HMG",
 "Target intercepted",
