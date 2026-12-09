@@ -656,9 +656,9 @@ function WtFlight.init(G)
       local rpm = st.rpm or 0
       put(nil, T("wt.hRotor"), string.format("%d %%", math.floor(rpm + 0.5)), nil, nil, (rpm < 90) and RED or ((rpm < 95) and ORG or nil))
       put(nil, T("wt.coll"), string.format("%d %%", math.floor(100 * clamp((st.c and st.c.col) or st.col or 0, 0, 1) + 0.5)))
-      local tq = st.tq or 0
-      put(nil, T("wt.torque"), string.format("%d %%", math.floor(100 * tq + 0.5)), nil, nil, (tq > 1.02) and RED or ((tq > 0.95) and ORG or nil))
       put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      local tq = st.tq or 0   -- 扭矩接在速度后面（头三行照旧是战雷截图的转速 / 总距 / 速度）
+      put(nil, T("wt.torque"), string.format("%d %%", math.floor(100 * tq + 0.5)), nil, nil, (tq > 1.02) and RED or ((tq > 0.95) and ORG or nil))
       if st.hover then put(nil, T("wt.hover"), T("wt.hoverOn")) end   -- 悬停开着（H）：定高
     end
     if jet then gap() end   -- 直升机的表一行接一行（截图里速度下面直接是挂的弹）

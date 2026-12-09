@@ -401,8 +401,11 @@ do
   local st = C.fly
   local p0, r0 = st.tiltP, st.tiltR
   -- 摆一个姿态（直升机的姿态是桨盘的俯仰 tiltP、滚转 tiltR：往右滚、机头抬为正），走一帧让平显照它画（一帧里弹簧只拉回千分之一弧度）
+  -- 第七十三包起姿态是刚体（HeliPhys）的：直接摆机身的 CFrame（tiltP / tiltR 每帧从它读），角速度、桨盘挥舞清零，走一帧（一帧里只转零点几度）
   local function setAtt(rollDeg, pitchDeg)
+    st.cf = CF(st.cf.Position) * R.CFrame.Angles(0, st.yaw, 0) * R.CFrame.Angles(math.rad(pitchDeg), 0, -math.rad(rollDeg))
     st.tiltP, st.tiltR, st.pR, st.rR = math.rad(pitchDeg), math.rad(rollDeg), 0, 0
+    if st.hb then st.hb.w[1], st.hb.w[2], st.hb.w[3], st.hb.af, st.hb.ar = 0, 0, 0, 0, 0 end
     R.run(1 / 60)
   end
   setAtt(0, 0)
@@ -422,7 +425,9 @@ do
   setAtt(0, -25)
   local _, y3 = wPose()
   check(math.abs(y3 - y0) < 2, string.format("机头压 25°：W 照样在正中（挪了 %.1f 像素）", y0 - y3))
+  st.cf = CF(st.cf.Position) * R.CFrame.Angles(0, st.yaw, 0) * R.CFrame.Angles(p0, 0, -r0)
   st.tiltP, st.tiltR, st.pR, st.rR = p0, r0, 0, 0
+  if st.hb then st.hb.w[1], st.hb.w[2], st.hb.w[3], st.hb.af, st.hb.ar = 0, 0, 0, 0, 0 end
   R.run(0.1)
 end
 local triOn = 0
@@ -437,7 +442,7 @@ do
   R.run(1.0)
   local a1 = hg and hg.arr[1]
   local len1, spd1 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
-  R.run(1.5)
+  R.run(2.5)   -- 第七十三包：真的受力，桨盘前倾到位要零点几秒、加速没原来猛——多推一秒再量
   for _, f in ipairs(hg and hg.arr or {}) do if f.Visible then arrOn = arrOn + 1 end end
   if a1 and a1.Visible then up = a1.Position.Y.Offset < vph * 0.565 end
   local len2, spd2 = (a1 and a1.Visible) and a1.Size.X.Offset or 0, C.fly and C.fly.hv and C.fly.hv.Magnitude or 0
