@@ -5195,7 +5195,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-08 15:42 e02de79"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-09 13:42 e9e3a00"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -9019,7 +9019,9 @@ return H
 --     熄火：功率没了，下降的气流从下往上穿过桨盘带着它转（自转），放总距保转速、落地前拉总距用旋翼的动能缓冲
 --
 --   用法：HP.params(d)（d 是 AirDefs 的型号表）→ 这一型的物理参数（算一次存着）；HP.new(P) → 状态；HP.step(P, S, U, dt) → 这一步的受力；
---     HP.colFor(P, S, U, T) → 要这么大拉力总距杆放哪；HP.mass(P, …) → 现在多重；HP.perf(P) → 算出来的性能（资料卡、测试、AirDefs 的 vMax / climb）
+--     HP.colFor(P, S, U, T) → 要这么大拉力总距杆放哪；HP.mass(P, …) → 现在多重；HP.perf(P) → 算出来的性能（资料卡、测试、AirDefs 的 vMax / climb）；
+--     整架当刚体飞（第七十三包，Fly.lua 用这个）：HP.body → 状态，HP.instructor（教官：想要的姿态 / 升降 → 周期变距、总距、脚蹬）→ HP.bodyStep（受力、力矩、积分）——
+--     见下面「刚体」「教官」两段；测试 tools/test/heli_body.luau（每一型试飞：悬停、平飞、最大速度、爬升、滚转、涡环、自转、超重、倒飞）
 local HP = {}
 
 HP.M = 2.8          -- 1 米多少格（AirDefs 载入时改成 AirDefs.M）
@@ -9032,6 +9034,7 @@ local K_MU = 4.65     -- 型阻功率随前进比：× (1 + K μ²)
 local ETA = 0.95      -- 传动效率（主减、附件）
 local LOCK = 8        -- 洛克数
 local CTS_MAX = 0.16  -- 桨叶失速：C_T / σ 上限（悬停）
+local CTS_TR = 0.22   -- 尾桨的（尾桨用高升力翼型、设计上比配平要的多留四五成：重载悬停时还转得动机头；第七十三包 0.16 → 0.22）
 local TAU_VI = 0.18   -- 诱导速度跟上拉力变化的时间（动态入流）
 HP.K = { KAPPA = KAPPA, CD0 = CD0, ETA = ETA, LOCK = LOCK, CTS_MAX = CTS_MAX }
 
@@ -9118,11 +9121,14 @@ function HP.rho(h)
   return RHO0 * (1 - 2.25577e-5 * h) ^ 4.2559
 end
 -- 可用功率（瓦，发动机输出）：发动机功率随空气密度降，主减速器限制是平的（低空被它卡着，高了才是发动机不够）。engK：受伤 / 单发剩几成
-function HP.avail(P, h, engK)
+--   xk：主减速器的限制放宽几倍（按住 W 拉到底时 1.1：短时超扭矩，真机的主减有几分钟的过载额度；平显扭矩变红）
+function HP.avail(P, h, engK, xk)
   local p = P.pEng * P.kFlat * (HP.rho(h) / RHO0)
-  if p > P.pXms then p = P.pXms end
+  local cap = P.pXms * (xk or 1)
+  if p > cap then p = cap end
   return p * (engK or 1)
 end
+HP.OVER = 1.1
 
 ---------------------------------------------------------------- 入流（动量理论）
 -- 给定拉力 T（牛）、密度、桨盘面积、沿桨轴的速度 vn（顺着拉力方向走为正 = 空气从上往下穿）、桨盘平面内的速度 vt → 诱导速度 v_i、悬停诱导速度 v_h
@@ -9262,6 +9268,7 @@ function HP.params(d)
   local p0 = RHO0 * P.A * P.vtip ^ 3 * P.sig * CD0 / 8
   P.p0 = p0
   P.omIdle = clamp(((P.pIdle * ETA - P.pAcc * 0.5) / (p0 * 1.12)) ^ (1 / 3), 0.5, 0.8)
+  if HP.bodyParams then HP.bodyParams(P, d, c) end   -- 刚体那部分（下面「刚体」：桨毂力矩、挥舞滞后、转动惯量、平尾）
   cache[d] = P
   return P
 end
@@ -9280,7 +9287,9 @@ function HP.mass(P, fuelFrac, load, stores, gunId, gunAmmo, defSt)
     end
   end
   if gunId and gunAmmo then m = m + (AMMO_KG[gunId] or 0.2) * max(gunAmmo, 0) end
-  return min(m, P.mMax * 1.08)
+  -- 封顶到最大起飞重量（第七十三包：游戏里的满挂比真机的最大起飞重量还重——AH-1W 默认挂 7.1 吨、真机最多 6.7 吨，悬停不住；
+  --   真机这么挂要少带油）
+  return min(m, P.mMax)
 end
 
 ---------------------------------------------------------------- 定常飞行的功率（标定、性能表用）
@@ -9290,7 +9299,7 @@ local function tailTrim(P, rho, om, Q, V)
   if not T then return 0, 0, 0 end
   local vt = T.Om * om * T.R
   local qA = rho * (pi * T.R * T.R) * vt * vt
-  local tMax = CTS_MAX * T.sig * qA * (T.fen and 1.6 or 1)
+  local tMax = CTS_TR * T.sig * qA * (T.fen and 1.6 or 1)
   -- 垂尾在前飞时分担反扭矩（70 米 / 秒时分担一半）
   local fin = clamp((V / 70) ^ 2 * 0.5, 0, 0.75)
   local need = Q * (1 - fin) / T.l
@@ -9423,6 +9432,19 @@ function HP.step(P, S, U, dt, out)
   local stall = ct > ctMax
   ct = clamp(ct, -0.15 * ctMax, ctMax)
   local T = ct * qA * (U.rotK or 1)
+  -- 涡环（12-09）：下降速度在 0.3～1.6 倍悬停诱导速度、平飞速度又小——桨尖涡卷回桨盘，拉力一抖一抖、平均掉一成多（真机会突然掉高度、
+  --   操纵变软；入流那边已经按实测拟合，这里补上抖动和那一截损失）。出来的办法：往前飞（平飞速度过 0.6 倍诱导速度）或者放总距往下冲出去
+  local vrs = 0
+  if T > 1 then
+    local vh0 = sqrt(T / (2 * rho * P.A))
+    local x = -U.vn / vh0
+    vrs = smooth01((x - 0.3) / 0.35) * (1 - smooth01((x - 1.25) / 0.45)) * (1 - smooth01((U.vt - 0.25 * vh0) / (0.45 * vh0)))
+    if vrs > 0.01 then
+      S.vrsPh = (S.vrsPh or 0) + dt
+      local ph = S.vrsPh
+      T = T * (1 - vrs * (0.12 + 0.1 * math.sin(ph * 9.3) * math.sin(ph * 4.1 + 1.3)))
+    end
+  end
   -- 诱导速度：动量理论 + 地效，一阶滞后跟上
   local viT = 0
   if T > 1 then
@@ -9447,7 +9469,7 @@ function HP.step(P, S, U, dt, out)
   if T2 then
     local vtT = T2.Om * om * T2.R
     local qT = rho * (pi * T2.R * T2.R) * vtT * vtT
-    ttrMax = CTS_MAX * T2.sig * qT * (T2.fen and 1.6 or 1)
+    ttrMax = CTS_TR * T2.sig * qT * (T2.fen and 1.6 or 1)
     local cr = 0.25 * T2.sig * A_LIFT * rho * (pi * T2.R * T2.R) * vtT * P.lt * P.lt   -- 尾桨的偏航阻尼
     local fin = clamp((V / 70) ^ 2 * 0.5, 0, 0.75)
     local qNet = Q * (1 - fin)
@@ -9461,7 +9483,8 @@ function HP.step(P, S, U, dt, out)
   else
     local nMax, c0
     if P.layout == "coax" then
-      nMax = 0.24 * abs(Q) + 0.5 * rho * V * V * P.Sv * 0.9 * P.lt   -- 上下旋翼扭矩差 + 方向舵
+      -- 上下旋翼差动总距：扭矩差能到总扭矩的五成多，外加桨距差本身的那份（拉力 × 半径的 2%）+ 方向舵（第七十三包：原来 0.24 Q，悬停转机头一秒才 6°；共轴转机头本来就灵）
+      nMax = 0.55 * abs(Q) + 0.02 * max(T, 0) * P.R + 0.5 * rho * V * V * P.Sv * 0.9 * P.lt
       c0 = 0.9 * Izz
     else
       nMax = 0.11 * max(T, 0) * (P.sep or P.Lf * 0.6) * 0.5 * 2
@@ -9474,33 +9497,342 @@ function HP.step(P, S, U, dt, out)
   end
   -- 发动机、旋翼转速
   local engK = U.engK or 1
-  local pav = (S.mode == "off") and 0 or HP.avail(P, U.h, engK)
+  local pav = (S.mode == "off") and 0 or HP.avail(P, U.h, engK)                          -- 额定（扭矩 100%）
+  local pmax = (U.over and S.mode ~= "off") and HP.avail(P, U.h, engK, HP.OVER) or pav    -- 按住 W：短时超扭矩
   local preq = (pMain + pTail) / ETA + P.pAcc
   local want
   if S.mode == "fly" and engK > 0 then
     -- 调速器：维持 100% 转速——照现在吃掉的功率给，转速低了多给
-    want = clamp(preq + P.Irot * P.Om * P.Om * (1 - om) / 0.45, 0, pav)
+    want = clamp(preq + P.Irot * P.Om * P.Om * (1 - om) / 0.45, 0, pmax)
   elseif S.mode == "idle" and engK > 0 then
     want = min(P.pIdle, pav)
   else
     want = 0
   end
-  -- 发动机的加速性：从慢车到最大功率大约 3 秒；收油快
-  local up = P.pEng / 3.0 * dt
+  -- 发动机的加速性：从地面慢车到最大功率大约 3 秒；已经在飞行转速上（燃气发生器转得快、数字调速器按总距提前给油）不到一秒；收油快
+  local up = P.pEng / ((S.mode == "fly" and om > 0.9) and 0.9 or 3.0) * dt
   if want > S.pe then S.pe = min(want, S.pe + up) else S.pe = max(want, S.pe - 2.5 * up) end
   local pNet = S.pe * ETA - (S.pe > 0 and P.pAcc or 0) - pMain - pTail   -- 剩下的拿去加速旋翼（负的：旋翼在减速 / 靠气流带着转）
   local omd = pNet / (P.Irot * P.Om * P.Om * max(om, 0.05))
   S.om = clamp(om + omd * dt, 0, 1.12)
+  S.omd = omd
   out.T = T * (1 - P.dl / (1 + (U.vt / 20) ^ 2))
   out.side, out.rdot = side, rdot
   out.preq, out.pav, out.tq = preq, pav, (pav > 1) and (preq / pav) or 0
-  out.om, out.vi, out.ttr, out.ttrMax, out.stall, out.Q, out.pe = S.om, S.vi, ttr, ttrMax, stall, Q, S.pe
+  out.om, out.vi, out.ttr, out.ttrMax, out.stall, out.Q, out.pe, out.vrs = S.om, S.vi, ttr, ttrMax, stall, Q, S.pe, vrs
   return out
 end
--- 机身阻力（牛，机体坐标：vx 往前、vy 往上、vz 往右的速度，米 / 秒）
+-- 机身阻力（牛，机体坐标：vx 往前、vy 往上、vz 往右的速度，米 / 秒）：每个方向按那个方向的速度平方（横流：迎角小的时候垂直那份 ∝ sin²，
+--   原来按「总速度 × 分量」是线性的，机头压 10° 平飞就多出一倍阻力）
 function HP.drag(P, h, vx, vy, vz)
-  local q = 0.5 * HP.rho(h) * sqrt(vx * vx + vy * vy + vz * vz)
-  return -q * P.f * vx, -q * P.fy * vy, -q * P.fz * vz
+  local q = 0.5 * HP.rho(h)
+  return -q * P.f * vx * abs(vx), -q * P.fy * vy * abs(vy), -q * P.fz * vz * abs(vz)
+end
+
+---------------------------------------------------------------- 刚体（12-09 用户「直升机没有物理引擎」）
+-- 上面那些只管旋翼（拉力多大、要多少功率、转速、尾桨）；这里把整架直升机当一个刚体：受力 → 加速度 → 速度 → 位置，力矩 → 角加速度 → 角速度 → 姿态。
+--   原来（Fly.lua heliPhysics）姿态是二阶弹簧直接追准心要的倾角、拉力 = 重力 ×（1 + 总距 × 型号表的爬升率）× 手调的平移升力 / 地效
+-- 坐标：位置、速度是米、米 / 秒（世界坐标同 Roblox：y 朝上）；姿态 R 是 3×3 旋转矩阵，按行存 9 个数，三列 = 机体的右 / 上 / 后
+--   （同 Roblox CFrame 的 RightVector、UpVector、−LookVector：CFrame.new(x, y, z, R[1], …, R[9]) 就是这一架）；
+--   机体角速度 w = { 俯仰（绕右轴，抬头为正）, 偏航（绕上轴，往左为正）, 滚转（绕后轴，往左为正）}（弧度 / 秒，同 CFrame.Angles 的转向）
+-- ① 周期变距 → 桨盘相对桨轴倾斜（挥舞）：一阶滞后 τ = 16 / (γ Ω)（洛克数 γ：桨叶的气动力和惯性力之比，8 上下；Ω 30 弧度 / 秒 → 0.067 秒）；
+--   最大 aMax（±12°）。前飞时桨盘自己往后倒（前行桨叶升力大往上挥）：后倒角 ≈ kBB × 前进比——速度稳定性：越飞越快机头越往上抬，
+--   要一直往前推杆（教官替你推）；侧滑同理桨盘往来风的反方向倒（上反效应）
+-- ② 拉力沿桨盘法线（大小照 HP.step：总距、转速、入流、地效、涡环、功率够不够），尾桨把机身往一边推（HP.step 的 side），
+--   机身阻力（HP.drag，迎风 / 垂直 / 侧面三个面积），重力
+-- ③ 桨毂力矩（每弧度桨盘倾斜）= 拉力 × 桨毂离重心的高 h + 桨毂刚度 K（铰外伸量 e：K = (片数 / 2) · e R · Ω² · S_β，S_β 一片桨的质量静矩 ≈ m_b R / 2，
+--   m_b ≈ 27 kg/m² × 弦长 × 半径：UH-60 一片 116 kg）：跷跷板式（两片桨：AH-1S / W、UH-1N）K = 0，只靠拉力 × 高度——拉力一小（推杆过猛、低 g）
+--   就没有操纵力矩；铰接式 e ≈ 4%；无铰 / 无轴承式 e ≈ 10%（虎、OH-1、RAH-66、AH-1Z：反应最快）。纵列（CH-47）俯仰靠前后旋翼差动总距：力矩大三倍
+-- ④ 旋翼阻尼：机身一转桨盘要滞后 τ 才跟上 → 阻尼力矩 = 桨毂力矩 × τ × 角速度；平尾：迎角 × 动压 × 面积（桨盘面积的 1.6%）× 力臂（机身长一半）
+--   ——速度稳定 + 俯仰阻尼；偏航照 HP.step（尾桨 / 共轴扭矩差 / 纵列横向变距 + 垂尾风标）
+-- ⑤ 转动惯量：俯仰 m (0.14 L)²、滚转 m (0.065 L)²（UH-60 的公开数：俯仰 52000、滚转 6300 kg·m²；L 是型号表的机身长）
+HP.HUB = {   -- 桨毂（没写的：两片桨跷跷板式，别的铰接式）；估的
+  tiger = "hingeless", oh1 = "hingeless", rah66 = "hingeless", ah1z = "hingeless", oh58d = "hingeless",
+}
+local HUB_E = { teeter = 0, articulated = 0.04, hingeless = 0.1 }
+HP.A_MAX = math.rad(12)   -- 周期变距能让桨盘倾多少
+HP.K_BB = 0.3             -- 后倒：桨盘倾角 / 前进比（弧度）
+local cos, sin, atan2, asin = math.cos, math.sin, math.atan2, math.asin
+-- 刚体那部分参数（HP.params 里调）
+local function bodyParams(P, d, c)
+  local hub = HP.HUB[d.id or ""] or ((P.Nb <= 2) and "teeter" or "articulated")
+  P.hub = hub
+  local e = HUB_E[hub] or 0.04
+  local mb = 27 * c * P.R
+  P.Khub = (P.Nb / 2) * e * P.R * P.Om * P.Om * (mb * P.R / 2) * ((P.layout == "single") and 1 or 2)
+  P.hHub = max(P.hubY, 1.0)
+  P.tauF = 16 / (LOCK * P.Om)
+  P.aMax = HP.A_MAX
+  P.kBB = HP.K_BB
+  P.kp, P.kr = 0.14 * P.Lf, 0.065 * P.Lf
+  P.Sh = 0.016 * pi * P.R * P.R
+  P.lh = 0.5 * P.Lf
+  P.pitchK = (P.layout == "tandem") and 3 or 1
+  -- 教官管总距用的增益：推一成总距功率涨多少（估：3 × 重量 × 悬停诱导速度 / 杆）→ 扭矩涨多少、旋翼转速变多快
+  local vh = sqrt(P.mN * G0 / (2 * RHO0 * P.A))
+  local dPdc = 3 * P.mN * G0 * vh
+  P.dTq = dPdc / ETA / max(HP.avail(P, 0), 1)
+  local kc = dPdc / (P.Irot * P.Om * P.Om)
+  P.rpmKi, P.rpmKp = 1 / kc, 1.6 / kc
+  -- 主轴往一边歪一点（真机的设计：主轴 / 尾桨装得高一点，悬停时尾桨那个侧推力的一半就抵消了，剩下的靠机身歪 2° 上下）
+  P.cant = 0
+  if P.tail then
+    local pw = HP.levelPower(P, P.mN, 0, 0)
+    local _, _, _, need = tailTrim(P, RHO0, 1, max(pw * ETA - P.pAcc, 0) / P.Om, 0)
+    P.cant = -P.dir * 0.5 * asin(clamp(need / (P.mN * G0), 0, 0.2))
+  end
+end
+HP.bodyParams = bodyParams
+
+-- 新的刚体状态：p 位置（米）、R 姿态（9 个数，见上）、v 速度；mode 旋翼（HP.new：off / idle / fly）；om 旋翼转速（相对额定，给了就用它）
+function HP.body(P, p, R, v, mode, om)
+  local S = HP.new(P, mode)
+  if om then S.om = om end
+  return { p = { p[1], p[2], p[3] }, R = { R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9] }, v = { v[1], v[2], v[3] },
+    w = { 0, 0, 0 }, af = 0, ar = 0, S = S, col = 0, T = 0, tq = 0 }
+end
+-- 现在的俯仰（抬头为正）、滚转（往右为正，±π）：同 Roblox CFrame:ToOrientation 的 x、−z
+function HP.attitude(B)
+  local R = B.R
+  local pitch = asin(clamp(-R[6], -1, 1))   -- 往前的轴 = −后：y 分量 −R[6]
+  local roll = atan2(-R[4], R[5])           -- 右轴的 y 分量往下 = 往右压坡度
+  return pitch, roll
+end
+
+-- 桨盘法线（世界坐标）：机体的上轴先按主轴侧歪 cant、再按挥舞 af（往前倾为正）/ ar（往右倾为正）转
+local function discN(P, B)
+  local R = B.R
+  local a2 = B.ar + (P.cant or 0)
+  local ca, sa, cr, sr = cos(B.af), sin(B.af), cos(a2), sin(a2)
+  local nbx, nby, nbz = sr, ca * cr, -sa * cr   -- 机体坐标（右, 上, 后）：往前倾 → 后轴的负方向
+  return nbx * R[1] + nby * R[2] + nbz * R[3], nbx * R[4] + nby * R[5] + nbz * R[6], nbx * R[7] + nby * R[8] + nbz * R[9]
+end
+HP.discN = discN
+
+-- 走一步。C：操纵 { cp 纵向周期变距 −1～1（+ 往前推）、cr 横向（+ 往右）、col 总距 0～1、rCmd 想要的偏航角速度（往左为正）}；
+--   E：{ m 重量 kg、h 海拔（米）、z 桨毂离地（米，nil 不算地效）、engK 发动机剩几成、rotK 旋翼剩几成、tailOut 尾桨没了 }；
+--   返回 out（HP.step 的那些 + F 合力 {x,y,z}（牛）、n 桨盘法线、vf / vu / vr 机体坐标的速度、Mh 桨毂力矩每弧度）
+function HP.bodyStep(P, B, C, E, dt, out)
+  out = out or {}
+  local R, v, w, S = B.R, B.v, B.w, B.S
+  local m = max(E.m or P.mN, 300)
+  local rx, ry, rz = R[1], R[4], R[7]   -- 机体右轴（世界坐标）
+  local ux, uy, uz = R[2], R[5], R[8]   -- 上
+  local bx, by, bz = R[3], R[6], R[9]   -- 后
+  local vf = -(v[1] * bx + v[2] * by + v[3] * bz)
+  local vu = v[1] * ux + v[2] * uy + v[3] * uz
+  local vr = v[1] * rx + v[2] * ry + v[3] * rz
+  -- ① 桨盘倾斜
+  local om = max(S.om, 0.05)
+  local vtip = max(P.vtip * om, 1)
+  local tauF = P.tauF / max(om, 0.3)
+  local afT = clamp(C.cp or 0, -1, 1) * P.aMax - P.kBB * vf / vtip
+  local arT = clamp(C.cr or 0, -1, 1) * P.aMax - P.kBB * vr / vtip
+  local kf = min(1, dt / tauF)
+  B.af = B.af + (afT - B.af) * kf
+  B.ar = B.ar + (arT - B.ar) * kf
+  local nx, ny, nz = discN(P, B)
+  -- ② 旋翼（HP.step：拉力、功率、转速、尾桨、偏航角加速度）
+  local V2 = v[1] * v[1] + v[2] * v[2] + v[3] * v[3]
+  local vn = v[1] * nx + v[2] * ny + v[3] * nz
+  local U = out.U or {}
+  out.U = U
+  U.m, U.col, U.vn, U.vt, U.V = m, clamp(C.col or 0, 0, 1), vn, sqrt(max(V2 - vn * vn, 0)), sqrt(V2)
+  U.h, U.z, U.r, U.rCmd, U.vlat = E.h or 0, E.z, w[2], C.rCmd or 0, vr
+  U.engK, U.rotK, U.tailOut, U.over = E.engK, E.rotK, E.tailOut, C.over
+  HP.step(P, S, U, dt, out)
+  local T = out.T
+  local side = out.side or 0
+  -- 力
+  local dfx, dfy, dfz = HP.drag(P, U.h, vf, vu, vr)   -- 往前 / 上 / 右
+  local Fx = nx * T + rx * (side + dfz) + ux * dfy - bx * dfx
+  local Fy = ny * T + ry * (side + dfz) + uy * dfy - by * dfx - m * G0
+  local Fz = nz * T + rz * (side + dfz) + uz * dfy - bz * dfx
+  -- ③④ 力矩（机体坐标）
+  local Mh = max(T, 0) * P.hHub + P.Khub * om * om
+  local rho = HP.rho(U.h)
+  local Mstab = 0
+  if vf > 3 then
+    local alpha = atan2(-vu, vf)
+    -- 平尾的迎角稳定扣掉机身本身的不稳定（机身像个钝头体，迎角一大就往更大的方向翻）：净的一半不到；俯仰阻尼照平尾的
+    local qS = 0.5 * rho * vf * vf * P.Sh * 1.5
+    Mstab = -qS * clamp(alpha, -0.5, 0.5) * P.lh - 0.5 * rho * vf * P.Sh * 3.5 * P.lh * P.lh * w[1]
+  end
+  local Mx = (-Mh * B.af - Mh * tauF * w[1]) * P.pitchK + Mstab
+  local Mz = -Mh * B.ar - Mh * tauF * w[3]
+  local Ip, Ir = m * P.kp * P.kp, m * P.kr * P.kr
+  -- 积分（半隐式：先速度后位置）
+  local p = B.p
+  v[1] = v[1] + Fx / m * dt
+  v[2] = v[2] + Fy / m * dt
+  v[3] = v[3] + Fz / m * dt
+  p[1], p[2], p[3] = p[1] + v[1] * dt, p[2] + v[2] * dt, p[3] + v[3] * dt
+  w[1] = w[1] + Mx / Ip * dt
+  w[2] = w[2] + (out.rdot or 0) * dt
+  w[3] = w[3] + Mz / Ir * dt
+  HP.rotate(B, w[1] * dt, w[2] * dt, w[3] * dt)
+  B.col, B.T, B.tq, B.side, B.pe, B.pav = U.col, T, out.tq or 0, side, out.pe or 0, out.pav or 0
+  out.F = out.F or {}
+  out.F[1], out.F[2], out.F[3] = Fx, Fy, Fz
+  out.n = out.n or {}
+  out.n[1], out.n[2], out.n[3] = nx, ny, nz
+  out.vf, out.vu, out.vr, out.Mh = vf, vu, vr, Mh
+  return out
+end
+-- 姿态绕机体轴转一下（ax 俯仰、ay 偏航、az 滚转，弧度：同 w 的方向），再正交化
+function HP.rotate(B, ax, ay, az)
+  local ang = sqrt(ax * ax + ay * ay + az * az)
+  local R = B.R
+  if ang > 1e-12 then
+    local kx, ky, kz = ax / ang, ay / ang, az / ang
+    local c, s = cos(ang), sin(ang)
+    local t = 1 - c
+    -- 罗德里格斯：机体坐标里的旋转矩阵 Q，R ← R·Q
+    local q11, q12, q13 = t * kx * kx + c, t * kx * ky - s * kz, t * kx * kz + s * ky
+    local q21, q22, q23 = t * kx * ky + s * kz, t * ky * ky + c, t * ky * kz - s * kx
+    local q31, q32, q33 = t * kx * kz - s * ky, t * ky * kz + s * kx, t * kz * kz + c
+    for i = 0, 2 do
+      local a1, a2, a3 = R[i * 3 + 1], R[i * 3 + 2], R[i * 3 + 3]
+      R[i * 3 + 1] = a1 * q11 + a2 * q21 + a3 * q31
+      R[i * 3 + 2] = a1 * q12 + a2 * q22 + a3 * q32
+      R[i * 3 + 3] = a1 * q13 + a2 * q23 + a3 * q33
+    end
+  end
+  -- 正交化：上轴归一、后轴去掉上轴分量归一、右 = 上 × 后
+  local ux, uy, uz = R[2], R[5], R[8]
+  local l = sqrt(ux * ux + uy * uy + uz * uz)
+  ux, uy, uz = ux / l, uy / l, uz / l
+  local bx, by, bz = R[3], R[6], R[9]
+  local d = bx * ux + by * uy + bz * uz
+  bx, by, bz = bx - d * ux, by - d * uy, bz - d * uz
+  l = sqrt(bx * bx + by * by + bz * bz)
+  bx, by, bz = bx / l, by / l, bz / l
+  R[1], R[4], R[7] = uy * bz - uz * by, uz * bx - ux * bz, ux * by - uy * bx
+  R[2], R[5], R[8] = ux, uy, uz
+  R[3], R[6], R[9] = bx, by, bz
+end
+-- 机头朝 yaw（同 Fly.lua：atan2(−看的方向.x, −看的方向.z)）、俯仰 pitch、往右滚 roll 的姿态（同 CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, −roll)）
+function HP.Rof(yaw, pitch, roll)
+  local cy, sy = cos(yaw), sin(yaw)
+  local cp, sp = cos(pitch), sin(pitch)
+  local cr, sr = cos(-roll), sin(-roll)
+  -- Ry · Rx · Rz
+  local a = { cy, 0, sy, 0, 1, 0, -sy, 0, cy }
+  local b = { 1, 0, 0, 0, cp, -sp, 0, sp, cp }
+  local c = { cr, -sr, 0, sr, cr, 0, 0, 0, 1 }
+  local function mul(x, y)
+    local o = {}
+    for i = 0, 2 do
+      for j = 1, 3 do o[i * 3 + j] = x[i * 3 + 1] * y[j] + x[i * 3 + 2] * y[3 + j] + x[i * 3 + 3] * y[6 + j] end
+    end
+    return o
+  end
+  return mul(mul(a, b), c)
+end
+
+---------------------------------------------------------------- 教官（战雷的「教官」：玩家给想要的姿态和升降，教官打周期变距、总距、脚蹬）
+-- 只能用这架直升机真有的操纵力矩和功率：重的、跷跷板式的转得慢，功率不够的爬不上去，转速掉了拉力跟着掉——它只是替你算「这一下杆该放哪」
+-- want = { pitch 想要的俯仰（抬头为正）、roll 想要的滚转（往右为正，±π）、r 想要的偏航角速度（往左为正）、
+--          vy 想要的升降速度（米 / 秒），或者 colMax = true（总距拉到这台发动机给得出的最大：W 按住）、colDirect（0～1：直接给）、
+--          qMax / pMax 俯仰 / 滚转角速度上限（弧度 / 秒）、tqMax 自动总距最多用到几成扭矩（默认 1.0）、
+--          drift（或者 driftF / driftR 分开）0～1：低速收住飘移 }
+-- E 同 bodyStep；返回 C（同一张表反复用）
+function HP.instructor(P, B, E, want, dt, C)
+  C = C or {}
+  local R, w, S = B.R, B.w, B.S
+  local m = max(E.m or P.mN, 300)
+  local pitch, roll = HP.attitude(B)
+  local om = max(S.om, 0.05)
+  local vtip = max(P.vtip * om, 1)
+  local tauF = P.tauF / max(om, 0.3)
+  local Mh = max(max(B.T, 0) * P.hHub + P.Khub * om * om, 1)
+  local Ip, Ir = m * P.kp * P.kp, m * P.kr * P.kr
+  local v = B.v
+  local vf = -(v[1] * R[3] + v[2] * R[6] + v[3] * R[9])
+  local vr = v[1] * R[1] + v[2] * R[4] + v[3] * R[7]
+  -- 配平：尾桨把机身往一边推（P.dir = 1 往右）——悬停要往另一边压一点坡度顶住（真机悬停也是歪着的，左轮先着地）
+  local trimR = 0
+  if B.T > 1 then trimR = (-asin(clamp((B.side or 0) / B.T, -0.25, 0.25)) - (P.cant or 0)) * clamp(R[5] * 2, 0, 1) end   -- 侧过 60° 以上不配（倒飞时没意义）
+  -- 低速、玩家没给方向时收住飘移（want.drift 0～1）：往飘的反方向带一点杆（往右飘 → 往左压坡度；往前飘 → 抬头）
+  --   （driftF / driftR 前后 / 左右分开给：玩家在往前推杆的时候只收左右的）
+  local dF = want.driftF or want.drift or 0
+  local dR = want.driftR or want.drift or 0
+  local pitchW = (want.pitch or 0) + dF * clamp(vf * 0.05, -0.2, 0.2)
+  local rollW = (want.roll or 0) + trimR + dR * clamp(-vr * 0.06, -0.2, 0.2)
+  -- 俯仰：姿态差 → 想要的角速度 → 想要的角加速度 → 要的力矩 → 桨盘倾角 → 杆位（补上后倒）
+  local qD = clamp(2.6 * (pitchW - pitch), -(want.qMax or 1.2), want.qMax or 1.2)
+  local eR = rollW - roll
+  if eR > pi then eR -= 2 * pi elseif eR < -pi then eR += 2 * pi end
+  local pD = clamp(3.5 * eR, -(want.pMax or 2), want.pMax or 2)   -- 往右为正
+  local wxDot = 7 * (qD - w[1])
+  local wzDot = 10 * (-pD - w[3])
+  local Mx = Ip * wxDot / P.pitchK + Mh * tauF * w[1]
+  local Mz = Ir * wzDot + Mh * tauF * w[3]
+  C.cp = clamp((-Mx / Mh + P.kBB * vf / vtip) / P.aMax, -1, 1)
+  C.cr = clamp((-Mz / Mh + P.kBB * vr / vtip) / P.aMax, -1, 1)
+  C.rCmd = want.r or 0
+  C.over = want.colMax == true   -- 按住 W：主减速器短时超扭矩（HP.avail 的 xk）
+  -- 总距
+  local colWant
+  if want.colDirect then
+    colWant = want.colDirect
+    B.iVy = 0
+  else
+    -- 升降速度：比例 + 积分（积分补上算不准的那点：地效、涡环、旋翼受伤……）；拉力沿桨盘法线（真的法线：机身姿态 + 挥舞，
+    --   快速前飞时桨盘比机身多倾十几度，只按机身算会少给总距、一路掉高度）
+    local nx, ny, nz = discN(P, B)
+    local vy = v[2]
+    local tgt = want.colMax and 40 or (want.vy or 0)
+    local err = clamp(tgt - vy, -15, 15)
+    local iv = B.iVy or 0
+    if want.colMax then
+      iv = 0
+    elseif math.abs(err) < 1.5 and not (err > 0 and B.colLim) then   -- 快到了才积（大的变化靠比例；总距被卡着的时候不往上积——不然放开以后冲过头）
+      iv = clamp(iv + 0.9 * err * dt, -3, 3)
+    end
+    B.iVy = iv
+    -- 要的垂直加速度：往下最多 5 米 / 秒²（松开 W 时别一下把总距抽到底、再掉下去一大截），往上最多 6
+    local vn = v[1] * nx + v[2] * ny + v[3] * nz
+    local V2 = v[1] * v[1] + v[2] * v[2] + v[3] * v[3]
+    local vt = sqrt(max(V2 - vn * vn, 0))
+    -- （往下掉得快的时候往上给到 12：旋翼在大下降率里靠迎面的气流能拉出两倍重量，教官不替你省着）
+    local aCmd = want.colMax and (1.6 * err) or clamp(1.6 * err + iv, -5, (vy < -6) and 12 or 6)
+    local Treq = m * (G0 + aCmd) / max(ny, 0.35) / (1 - P.dl / (1 + (vt / 20) ^ 2))
+    -- 桨盘侧过 70° 以上（大坡度、倒飞）：拉力已经托不住了，再拉总距只是把飞机往旁边 / 往下推——收到一成半重量（留着操纵力矩：
+    --   跷跷板式的操纵力矩全靠拉力，留四成；低过载时跷跷板式会「打桅杆」，真机也不敢）
+    local kUp = smooth01((ny - 0.1) / 0.4)
+    Treq = kUp * Treq + (1 - kUp) * ((P.hub == "teeter") and 0.4 or 0.15) * m * G0
+    local U = C.U or {}
+    C.U = U
+    U.h, U.vn, U.vt = E.h or 0, vn, vt
+    colWant = HP.colFor(P, S, U, max(Treq, 0) / max(E.rotK or 1, 0.2))
+  end
+  local engOff = (S.mode == "off") or ((E.engK or 1) <= 0)
+  local lim = false
+  if not want.colDirect then
+    -- 扭矩：自动总距不让发动机超过 tqMax（超了转速往下掉、拉力跟着掉）；按住 W 拉到底就是用到 tqMax。
+    --   照「推一成总距扭矩涨多少」直接估出正好用到 tqMax 的那个总距（不是超了往回抽、抽多了再推——那样来回抖）
+    if not engOff and (B.tq or 0) > 0 then
+      local cT = B.col + ((want.tqMax or (want.colMax and HP.OVER) or 1.0) - B.tq) / (P.dTq * 1.3)
+      if colWant > cT then colWant, lim = cT, true end
+    end
+    -- 转速：发动机给不够（熄火自转、超负荷）时，总距上限按转速的比例积分往下放、保住转速（熄火的保 100%，发动机在转的让它掉到 97%）；
+    --   熄火自转快落地时按住 W 是玩家自己要拉平：拿旋翼的动能换拉力，转速掉就掉
+    local omT = engOff and 1.0 or 0.97
+    local cap = B.colCap or 1
+    -- 发动机还在加速（猛拉总距的头一下：功率跟不上、转速先掉一点再回来）不算超负荷，不往下放；掉到 90% 以下照样放
+    if engOff or (B.pe or 0) >= 0.97 * (B.pav or 0) or S.om < 0.9 then
+      cap = cap + (P.rpmKi * (S.om - omT) + P.rpmKp * (S.omd or 0)) * dt
+    end
+    if not engOff and S.om > 0.985 then cap = cap + 0.5 * dt end   -- 发动机好好的、转速回来了：上限慢慢放开
+    cap = clamp(min(cap, max(B.col, colWant) + 0.15), 0, 1)        -- 上限不甩在实际总距上面太远（真要它管的时候来得及）
+    B.colCap = cap
+    if colWant > cap and not (want.colMax and engOff) then colWant, lim = cap, true end
+  end
+  B.colLim = lim
+  -- 总距杆有行程速度（一秒最多推拉一倍半多：飞行员从底到顶不到一秒）
+  C.col = clamp(B.col + clamp(colWant - B.col, -1.6 * dt, 1.6 * dt), 0, 1)
+  return C
 end
 
 return HP
@@ -15728,6 +16060,8 @@ add("air.fuel", "油 {1}%", "FUEL {1}%")
 add("air.fuelP", "油 {1}%", "Fuel {1}%")
 add("air.bingo", "燃油不足", "BINGO FUEL")
 add("air.flameout", "燃油耗尽", "FLAMEOUT")
+add("air.lowRpm", "旋翼转速低", "LOW ROTOR RPM")   -- 第七十三包（HeliPhys）：直升机旋翼转速掉到 90% 以下
+add("air.vrs", "涡环", "VORTEX RING")              -- 直升机垂直往下降太快：拉力一抖一抖地掉，往前飞出来
 add("ui.tankEmpty", "副油箱用完，已抛掉", "Drop tanks empty, jettisoned")
 add("ui.tankDrop", "抛掉了副油箱", "Drop tanks jettisoned")
 add("aw.tk800", "800 升副油箱", "800 L drop tank")
@@ -16997,6 +17331,7 @@ add("wt.thr", "节流阀", "Throttle")
 add("wt.rotor", "旋翼转速", "Rotor")
 add("wt.hRotor", "转　速", "RPM")   -- 直升机平显（WtFlight 的直升机版式，用户 11-30）
 add("wt.coll", "总　距", "Collective")
+add("wt.torque", "扭　矩", "Torque")   -- 第七十三包（HeliPhys）：需用功率 ÷ 可用功率
 add("wt.hover", "悬　停", "Hover")
 add("wt.hoverOn", "定高", "ALT HOLD")
 add("wt.ccip", "命中计算", "CCIP")   -- 直升机平显（米-24 截图，用户 11-30）
@@ -17437,7 +17772,7 @@ return Lang
         <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">de</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1882 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1885 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -17477,6 +17812,7 @@ return {
     ["air.k.tank"] = "ZUSATZTANK",
     ["air.locked"] = "AUFGESCHALTET",
     ["air.locking"] = "AUFSCHALTEN {1}%",
+    ["air.lowRpm"] = "ROTORDREHZAHL NIEDRIG",
     ["air.lsr.trk"] = "KET",
     ["air.missile"] = "FLUGKÖRPER",
     ["air.mouseGun"] = "LMT {1} ×{2}",
@@ -17497,6 +17833,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "RADARERFASSUNG",
     ["air.stall"] = "STRÖMUNGSABRISS",
+    ["air.vrs"] = "WIRBELRINGSTADIUM",
     ["am.fireKey"] = "F  FEUER",
     ["am.lockKey"] = "Y  AUFSCHALTEN",
     ["am.locked"] = "AUFGESCHALTET",
@@ -19058,6 +19395,7 @@ return {
     ["wt.thr"] = "Schub",
     ["wt.tipFire"] = "BRAND. Y zum Löschen",
     ["wt.tipRearm"] = "Nachschub: in der Zone stehen bleiben",
+    ["wt.torque"] = "Drehmoment",
     ["wt.track"] = "Verfolgung",
     ["wt.xrBurst"] = "Serien-Durchschläge ×{1}",
     ["wt.youFire"] = "Feuer breitet sich aus",
@@ -19630,7 +19968,7 @@ return {
         <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">es</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1896 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1899 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19669,6 +20007,7 @@ return {
     ["air.k.tank"] = "TANQUE",
     ["air.locked"] = "FIJADO",
     ["air.locking"] = "FIJANDO {1}%",
+    ["air.lowRpm"] = "RPM DEL ROTOR BAJAS",
     ["air.lsr.trk"] = "CAD",
     ["air.missile"] = "MISIL",
     ["air.mouseGun"] = "Clic izq. {1} ×{2}",
@@ -19689,6 +20028,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "SEGUIMIENTO RADAR",
     ["air.stall"] = "PÉRDIDA",
+    ["air.vrs"] = "ANILLO DE VÓRTICES",
     ["am.fireKey"] = "F  DISPARAR",
     ["am.lockKey"] = "Y  FIJAR",
     ["am.locked"] = "FIJADO",
@@ -21274,6 +21614,7 @@ return {
     ["wt.thr"] = "Acelerador",
     ["wt.tipFire"] = "EN LLAMAS. Pulsa Y para apagar",
     ["wt.tipRearm"] = "Reabasteciendo: quédate quieto en la zona",
+    ["wt.torque"] = "Par",
     ["wt.track"] = "Seguimiento",
     ["wt.xrBurst"] = "Penetraciones en ráfaga ×{1}",
     ["wt.youFire"] = "El fuego se extiende",
@@ -21845,7 +22186,7 @@ return {
         <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">fr</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1897 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1900 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -21884,6 +22225,7 @@ return {
     ["air.k.tank"] = "RÉSERVOIR",
     ["air.locked"] = "VERROUILLÉ",
     ["air.locking"] = "VERROUILLAGE {1}%",
+    ["air.lowRpm"] = "RÉGIME ROTOR BAS",
     ["air.lsr.trk"] = "CHE",
     ["air.missile"] = "MISSILE",
     ["air.mouseGun"] = "Clic G {1} ×{2}",
@@ -21904,6 +22246,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "SUIVI RADAR",
     ["air.stall"] = "DÉCROCHAGE",
+    ["air.vrs"] = "ÉTAT D'ANNEAU TOURBILLONNAIRE",
     ["am.fireKey"] = "F  TIR",
     ["am.lockKey"] = "Y  VERROUILLER",
     ["am.locked"] = "VERROUILLÉ",
@@ -23487,6 +23830,7 @@ return {
     ["wt.thr"] = "Gaz",
     ["wt.tipFire"] = "EN FEU. Appuyez sur Y pour éteindre",
     ["wt.tipRearm"] = "Ravitaillement : restez immobile dans la zone",
+    ["wt.torque"] = "Couple",
     ["wt.track"] = "Poursuite",
     ["wt.xrBurst"] = "Pénétrations en rafale ×{1}",
     ["wt.youFire"] = "L'incendie se propage",
@@ -24061,7 +24405,7 @@ return {
         <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">ja</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1971 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1974 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24101,6 +24445,7 @@ return {
     ["air.k.tank"] = "増槽",
     ["air.locked"] = "ロックオン",
     ["air.locking"] = "ロック中 {1}%",
+    ["air.lowRpm"] = "ローター回転数低下",
     ["air.lsr.trk"] = "履",
     ["air.missile"] = "ミサイル",
     ["air.mouseGun"] = "左クリック {1} ×{2}",
@@ -24121,6 +24466,7 @@ return {
     ["air.radarNotch"] = "ノッチ",
     ["air.radarTrack"] = "レーダー照射中",
     ["air.stall"] = "失速",
+    ["air.vrs"] = "セットリング・ウィズ・パワー",
     ["am.fireKey"] = "F 発射",
     ["am.lockKey"] = "Y ロック",
     ["am.locked"] = "ロック中",
@@ -25778,6 +26124,7 @@ return {
     ["wt.thr"] = "スロットル",
     ["wt.tipFire"] = "火災発生。Y で消火",
     ["wt.tipRearm"] = "補給中：拠点内で停止していてください",
+    ["wt.torque"] = "トルク",
     ["wt.track"] = "追尾",
     ["wt.xrBurst"] = "連続貫通 ×{1}",
     ["wt.youFire"] = "延焼中",
@@ -26363,7 +26710,7 @@ return {
         <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">ko</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1971 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1974 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -26403,6 +26750,7 @@ return {
     ["air.k.tank"] = "보조 탱크",
     ["air.locked"] = "락온 완료",
     ["air.locking"] = "락온 중 {1}%",
+    ["air.lowRpm"] = "로터 회전수 저하",
     ["air.lsr.trk"] = "궤",
     ["air.missile"] = "미사일",
     ["air.mouseGun"] = "좌클릭 {1} ×{2}",
@@ -26423,6 +26771,7 @@ return {
     ["air.radarNotch"] = "노치",
     ["air.radarTrack"] = "레이더 조사 중",
     ["air.stall"] = "실속",
+    ["air.vrs"] = "와류 고리 상태",
     ["am.fireKey"] = "F 발사",
     ["am.lockKey"] = "Y 락온",
     ["am.locked"] = "락온됨",
@@ -28080,6 +28429,7 @@ return {
     ["wt.thr"] = "스로틀",
     ["wt.tipFire"] = "화재 발생. Y로 소화",
     ["wt.tipRearm"] = "보급 중: 거점 안에서 정지해 있으세요",
+    ["wt.torque"] = "토크",
     ["wt.track"] = "추적",
     ["wt.xrBurst"] = "연속 관통 ×{1}",
     ["wt.youFire"] = "불길 확산",
@@ -28665,7 +29015,7 @@ return {
         <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">pt</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1897 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1900 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -28704,6 +29054,7 @@ return {
     ["air.k.tank"] = "TANQUE",
     ["air.locked"] = "TRAVADO",
     ["air.locking"] = "TRAVANDO {1}%",
+    ["air.lowRpm"] = "RPM DO ROTOR BAIXA",
     ["air.lsr.trk"] = "LAG",
     ["air.missile"] = "MÍSSIL",
     ["air.mouseGun"] = "Botão esq. {1} ×{2}",
@@ -28724,6 +29075,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "RASTREIO DE RADAR",
     ["air.stall"] = "ESTOL",
+    ["air.vrs"] = "ANEL DE VÓRTICE",
     ["am.fireKey"] = "F  DISPARAR",
     ["am.lockKey"] = "Y  TRAVAR",
     ["am.locked"] = "TRAVADO",
@@ -30310,6 +30662,7 @@ return {
     ["wt.thr"] = "Acelerador",
     ["wt.tipFire"] = "EM CHAMAS. Aperte Y para apagar",
     ["wt.tipRearm"] = "Reabastecendo: fique parado na zona",
+    ["wt.torque"] = "Torque",
     ["wt.track"] = "Rastreio",
     ["wt.xrBurst"] = "Penetrações em rajada ×{1}",
     ["wt.youFire"] = "O fogo se espalha",
@@ -30882,7 +31235,7 @@ return {
         <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">ru</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（1969 / 2751 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（1972 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -30922,6 +31275,7 @@ return {
     ["air.k.tank"] = "ПТБ",
     ["air.locked"] = "ЗАХВАЧЕНО",
     ["air.locking"] = "ЗАХВАТ {1}%",
+    ["air.lowRpm"] = "НИЗКИЕ ОБОРОТЫ НВ",
     ["air.lsr.trk"] = "ГУС",
     ["air.missile"] = "РАКЕТА",
     ["air.mouseGun"] = "ЛКМ {1} ×{2}",
@@ -30942,6 +31296,7 @@ return {
     ["air.radarNotch"] = "НОТЧ",
     ["air.radarTrack"] = "ОБЛУЧЕНИЕ РЛС",
     ["air.stall"] = "СВАЛИВАНИЕ",
+    ["air.vrs"] = "ВИХРЕВОЕ КОЛЬЦО",
     ["am.fireKey"] = "F  ПУСК",
     ["am.lockKey"] = "Y  ЗАХВАТ",
     ["am.locked"] = "ЗАХВАЧЕНО",
@@ -32595,6 +32950,7 @@ return {
     ["wt.thr"] = "Газ",
     ["wt.tipFire"] = "ПОЖАР. Нажмите Y, чтобы потушить",
     ["wt.tipRearm"] = "Пополнение: стойте в зоне",
+    ["wt.torque"] = "Крутящий момент",
     ["wt.track"] = "Сопровождение",
     ["wt.xrBurst"] = "Серия пробитий ×{1}",
     ["wt.youFire"] = "Пожар распространяется",
@@ -33237,6 +33593,7 @@ return {
     ["air.laserSet"] = "目標點已設定",
     ["air.locked"] = "已鎖定",
     ["air.locking"] = "鎖定中 {1}%",
+    ["air.lowRpm"] = "旋翼轉速低",
     ["air.lsr.iog"] = "慣性",
     ["air.lsr.lost"] = "丟失",
     ["air.lsr.trk"] = "跟蹤",
@@ -33280,6 +33637,7 @@ return {
     ["air.restWait"] = "{1} 秒後開始補給",
     ["air.stall"] = "失速",
     ["air.tooFast"] = "速度過快",
+    ["air.vrs"] = "渦環",
     ["air.vs"] = "{1} 米/秒",
     ["am.fireKey"] = "F 發射",
     ["am.lockKey"] = "Y 鎖定",
@@ -35457,6 +35815,7 @@ return {
     ["wt.tipFix"] = "按 Y 維修",
     ["wt.tipFixing"] = "維修中 {1}%   [Y] 取消",
     ["wt.tipRearm"] = "補給中",
+    ["wt.torque"] = "扭　矩",
     ["wt.track"] = "追　蹤",
     ["wt.xr.ac"] = "機炮穿甲彈   穿深 {1}   等效 {2} 毫米",
     ["wt.xr.ap"] = "全口徑穿甲彈   穿深 {1}   等效 {2} 毫米",
@@ -85167,6 +85526,14 @@ AM.tvcOpen = tvcOpen
 --   · 长短跟着加力（满加力外层露出来约四个喷口直径，夜里长一点）；军推以下不画（只有喷口里的热芯）；参数按档（加力 / 昼夜 / 高度 / 远近）
 --     变了才改；近处每帧长短抖一点（只挪尾巴那头的挂点）；离镜头 700 格外只留外面两层
 --   · 「发动机中心还有小小的热浪」：喷口正中往后一小股热气（HeatShimmer，见下面建零件那段）
+--   第七十三包（用户 12-09「喷口尾焰不够真实」）：
+--   · 湍流火（AbTurb）：顺着焰身往后冲的细丝火粒子（Roblox 自带的火焰贴图，随机转、白黄 → 橙红、一闪就散）——火舌里面在翻滚、边缘参差，
+--     不再是一根边缘整齐的光棒
+--   · 点着那一下：加力点火的瞬间喷口一团白光、火舌鼓一下（0.45 秒退回去）；火舌长短跟发动机真实的状态（Fly.lua 的 st.thrE：转速惯性、
+--     加力点火延时、加力级慢慢推上去），推杆以后零点几秒才点着、从短到长
+--   · 火光（AbLight）：喷口后面一盏橙色点光，夜里把机尾、平尾、挂的弹映成橙色，跟着火舌一跳一跳
+--   · 昼夜：白天加力火半透明、淡（太阳底下是橙粉色的一股），夜里亮得多
+--   · 老发动机冒烟（SMOKY，烟带见建零件那段）：军推附近拖一道灰黑的烟，开加力就没了
 local DC = require(RS:WaitForChild("DayClock"))
 local Lighting = game:GetService("Lighting")
 local diaDay, diaDayT = 1, -math.huge
@@ -85180,6 +85547,12 @@ local function dayNow()   -- 0 夜里 ～ 1 白天（DayNight.lua 写的钟点�
 end
 local GLOW_TX = "rbxasset://textures/particles/explosion01_implosion_main.dds"   -- 白色柔边圆点（同 VfxLib 的 TX.GLOW）
 local FIRE_TX = "rbxasset://textures/particles/fire_main.dds"   -- Roblox 自带火焰的贴图：边缘不规则，转着叠起来是一圈跳动的火
+local SMOKE_TX = "rbxasset://textures/particles/smoke_main.dds"   -- 白色柔软的一团（同 VfxLib 的 TX.SMOKE）
+-- 老发动机冒烟（第七十三包，用户 12-09「喷口尾焰不够真实」）：老式涡喷 / 早期涡扇军推附近拖一道灰黑的烟（燃烧不完全的碳烟；
+--   米格-29 的 RD-33、苏-25 的 R-95Sh、歼-6 / 歼-8 的涡喷、轰-6 的 D-30 出了名的冒黑烟），开加力反而没了（加力把烟烧掉）、
+--   慢车很淡；先进的发动机不冒。数是浓淡的倍数
+local SMOKY = { j6 = 1, j8 = 0.9, su15 = 0.9, mig29 = 1, su25 = 0.8, h6k = 0.85, f14 = 0.45, j11 = 0.3 }
+AM.SMOKY = SMOKY
 local NK, CK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
 -- 三种样子：outer / mid / core 三层（L 露出来的长占外层的几成、W 宽（占 D）、tr 满加力时的透明度、c0 喷口那头的颜色、c1 尾巴的颜色、
 --   le 叠加发光的比例、br 亮度）、glow 喷口的柔光、dia 马赫环（A / An 第一颗白天 / 夜里的不透明度、头尾颜色、W 宽、br 亮度）、
@@ -85191,6 +85564,8 @@ local PLUME_STYLE = {
     core = { L = 0.3, W = 0.62, tr = 0.2, c0 = RGB(255, 240, 214), c1 = RGB(255, 188, 128), le = 0.85, br = 1.8 },
     glow = { W = 1.45, tr = 0.5, col = RGB(255, 190, 122), br = 1.4 },
     dia = { A = 0.34, An = 0.52, col0 = RGB(255, 240, 210), col1 = RGB(255, 182, 124), W = 0.44, br = 1.3 },
+    turb = { tr = 0.5, c0 = RGB(255, 226, 170), c1 = RGB(255, 150, 70), c2 = RGB(214, 84, 44), br = 2.6, W = 0.8 },
+    light = RGB(255, 150, 72),
     len = 1, blast = 1,
   },
   strong = {
@@ -85199,6 +85574,8 @@ local PLUME_STYLE = {
     core = { L = 0.32, W = 0.66, tr = 0.12, c0 = RGB(255, 246, 220), c1 = RGB(255, 196, 128), le = 0.85, br = 2 },
     glow = { W = 1.5, tr = 0.4, col = RGB(255, 196, 120), br = 1.6 },
     dia = { A = 0.9, An = 0.96, col0 = RGB(255, 250, 230), col1 = RGB(255, 198, 120), W = 0.56, br = 1.8, sp = 0.85 },   -- sp：间距倍数（老式涡喷的激波格子密）
+    turb = { tr = 0.38, c0 = RGB(255, 232, 176), c1 = RGB(255, 152, 64), c2 = RGB(220, 86, 38), br = 3, W = 0.86 },
+    light = RGB(255, 156, 70),
     len = 1.15, blast = 1.35,
   },
   blue = {
@@ -85207,6 +85584,8 @@ local PLUME_STYLE = {
     core = { L = 0.36, W = 0.6, tr = 0.34, c0 = RGB(92, 136, 255), c1 = RGB(150, 152, 255), le = 0.65, br = 1.4 },
     glow = { W = 1.35, tr = 0.6, col = RGB(186, 184, 255), br = 1.2 },
     dia = { A = 0.14, An = 0.28, col0 = RGB(255, 226, 240), col1 = RGB(250, 176, 168), W = 0.4, br = 1.1 },
+    turb = { tr = 0.72, c0 = RGB(236, 200, 246), c1 = RGB(255, 152, 128), c2 = RGB(226, 106, 92), br = 2.2, W = 0.74 },
+    light = RGB(255, 168, 150),
     len = 0.9, blast = 0.8,
   },
 }
@@ -85224,12 +85603,15 @@ local LAYERS = { "outer", "mid", "core" }
 -- 画质低（自动画质降档、设置里选「低」：G.perfK < 0.7，AirFx 把 AM.lowQ 接到 G 上）：不画马赫环、喷口柔光少发一半、不放热浪
 --   （用户 11-28「然后现在开飞机太卡了」：镜头就在喷口后面，几层发光的光带、柔光整屏叠着画）
 AM.lowQ = function() return false end
-local function plumePose(P, on, ab, dk, hk, near, lowQ)
+local function plumePose(P, on, ab, dk, hk, near, lowQ, flash)
   local D = P.D
   local S = PLUME_STYLE[P.style] or PLUME_STYLE.classic
+  flash = flash or 0
   local Lv = D * (1.6 + 2.4 * ab) * (1.08 - 0.08 * dk) * S.len                     -- 外层露出来多长
   P.Lv = Lv
-  local fade = 0.35 + 0.65 * ab                                                     -- 加力小的时候淡
+  -- 加力小的时候淡；白天再淡一点（第七十三包：太阳底下加力火是半透明的橙粉，夜里才是亮得发白的一大团——原来昼夜一样实）
+  local fade = (0.35 + 0.65 * ab) * (0.82 + 0.18 * (1 - dk))
+  local night = 1 + 0.35 * (1 - dk)                                                 -- 夜里亮度往上提
   for _, name in ipairs(LAYERS) do
     local B, Ls = P.layers[name], S[name]
     local show = on and (near or name ~= "core")
@@ -85240,15 +85622,52 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
       B.vis = vis
       B.a0.Position = V(0, 0, -vis * 0.9)   -- 带子的正中（贴图最亮）在喷口出口后面一点，前半截藏在喷口里
       B.a1.Position = V(0, 0, vis * 1.1)
-      local w = D * Ls.W * (0.9 + 0.1 * ab)
+      local w = D * Ls.W * (0.9 + 0.1 * ab) * (1 + 0.25 * flash)                    -- 点着那一下（flash）火舌鼓一下、发白
       B.bm.Width0, B.bm.Width1 = w, w
-      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade)
-      B.bm.Color = ColorSequence.new({ CK(0, Ls.c0), CK(0.5, Ls.c0), CK(1, Ls.c1) })
+      B.bm.Transparency = NumberSequence.new(1 - math.min(1, (1 - Ls.tr) * fade * (1 + 0.5 * flash)))
+      local c0 = (flash > 0) and Ls.c0:Lerp(Color3.new(1, 0.97, 0.9), 0.6 * flash) or Ls.c0
+      B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
       B.bm.LightEmission = Ls.le
-      B.bm.Brightness = Ls.br
+      B.bm.Brightness = Ls.br * night * (1 + 0.6 * flash)
     end
   end
-  P.on, P.fade, P.lowQ = on, fade, lowQ
+  -- 湍流火（第七十三包，用户 12-09「喷口尾焰不够真实」）：几层光带是平滑的渐变，看着像一根发光的棒子——真的加力火是燃气一团团翻滚、
+  --   一跳一跳往后冲。顺着焰身往后喷一股带火焰贴图（Roblox 自带的细丝火）的粒子：每颗随机转、刚出来白黄、往后橙红、一闪就散，
+  --   冲到焰身的八成五那么远——近处看得见火舌里面在翻滚，侧面看火舌的边是参差的、一跳一跳的（不再是一根边缘整齐的光棒）
+  local tb = P.turb
+  if tb then
+    local show = on and near and not lowQ
+    tb.Enabled = show
+    if show then
+      local Ts = S.turb
+      local life = 0.085 + 0.035 * ab
+      local reach = Lv * 0.85
+      tb.Lifetime = NumberRange.new(life * 0.7, life * 1.25)
+      tb.Speed = NumberRange.new(reach / life * 0.7, reach / life * 1.1)
+      tb.SpreadAngle = Vector2.new(4 + 3 * (1 - ab), 4 + 3 * (1 - ab))
+      local w = D * Ts.W * (1 + 0.3 * flash)
+      tb.Size = NumberSequence.new({ NK(0, w * 0.6), NK(0.35, w), NK(1, w * 0.55) })
+      local t0 = 1 - math.min(1, (1 - Ts.tr) * fade * (1 + 0.6 * flash))
+      tb.Transparency = NumberSequence.new({ NK(0, t0 + (1 - t0) * 0.45), NK(0.12, t0), NK(0.55, t0 + (1 - t0) * 0.35), NK(1, 1) })
+      tb.Color = ColorSequence.new({ CK(0, Ts.c0:Lerp(Color3.new(1, 1, 1), 0.5 * flash)), CK(0.45, Ts.c1), CK(1, Ts.c2) })
+      tb.Brightness = Ts.br * night
+      tb.Rate = math.floor((70 + 70 * ab) * (1 + flash) + 0.5)
+    end
+  end
+  -- 火光（第七十三包）：喷口后面一盏橙色点光——夜里把机尾、平尾、腹鳍、挂的弹映成橙色，低空时地上一片橙（白天几乎看不出）
+  local lt = P.light
+  if lt then
+    local lon = on and near and not lowQ
+    lt.Enabled = lon
+    if lon then
+      P.lightAt.Position = V(0, 0, D * 1.1 + Lv * 0.12)
+      lt.Range = math.clamp(D * (4 + 5 * ab) * (1 + 0.5 * (1 - dk)), 6, 48)
+      P.lightB = (0.5 + 2.3 * ab) * (0.2 + 0.8 * (1 - dk)) * (1 + 1.5 * flash)
+      lt.Brightness = P.lightB
+      lt.Color = S.light or RGB(255, 150, 72)
+    end
+  end
+  P.on, P.fade, P.lowQ, P.night, P.flash = on, fade, lowQ, night, flash
   -- 从后面看的焰盘：位置、大小、颜色按档（透明度每帧按镜头的角度，见 rearApply）
   --   ① 焰芯：喷口出口、0.78 个喷口直径、白黄（先进的发动机蓝白），几乎不透明 ② 火圈：1.45 D、橙（这一型中层火焰的尾色）、带火焰贴图
   --   ③ 余光：外层焰身 0.4 处、1.05 D、外层的尾色、淡
@@ -85291,11 +85710,11 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
   local Gs, Gl = S.glow, P.glow
   Gl.Enabled = on
   if on then
-    local t0 = 1 - (1 - Gs.tr) * fade
-    Gl.Size = NumberSequence.new(D * Gs.W)
+    local t0 = 1 - math.min(1, (1 - Gs.tr) * fade * (1 + 0.8 * flash))
+    Gl.Size = NumberSequence.new(D * Gs.W * (1 + 0.6 * flash))                         -- 点着那一下喷口一团白光（「砰」地亮一下）
     Gl.Transparency = NumberSequence.new({ NK(0, t0), NK(1, t0 + (1 - t0) * 0.3) })
-    Gl.Color = ColorSequence.new(Gs.col)
-    Gl.Brightness = Gs.br
+    Gl.Color = ColorSequence.new((flash > 0) and Gs.col:Lerp(Color3.new(1, 1, 1), 0.7 * flash) or Gs.col)
+    Gl.Brightness = Gs.br * night * (1 + flash)
     Gl.Rate = lowQ and 18 or 40
   end
   -- 马赫环（12-03 用户「马赫环再优化一下」，照 F100 / F119 / J58 试车台和夜航加力的照片）：
@@ -85363,11 +85782,13 @@ local function rearApply(P, cz)
   for _, name in ipairs(LAYERS) do
     local B, Ls = P.layers[name], S[name]
     if B.on then
-      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade * (1 - BK[name] * kb) * (1 - 0.2 * rk))
-      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色
-      B.bm.Brightness = Ls.br * (1 - 0.4 * kb)
+      local fl = P.flash or 0
+      B.bm.Transparency = NumberSequence.new(1 - math.min(1, (1 - Ls.tr) * fade * (1 + 0.5 * fl) * (1 - BK[name] * kb) * (1 - 0.2 * rk)))
+      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色（夜里、点着那一下照旧提亮）
+      B.bm.Brightness = Ls.br * (1 - 0.4 * kb) * (P.night or 1) * (1 + 0.6 * fl)
       -- 颜色：喷口那头往尾巴的颜色靠（从后上方看火舌是橙粉的，白黄只在喷口里）
       local c0 = Ls.c0:Lerp(Ls.c1, 0.55 * kb)
+      if fl > 0 then c0 = c0:Lerp(Color3.new(1, 0.97, 0.9), 0.6 * fl) end
       B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
     end
   end
@@ -85382,7 +85803,7 @@ local function rearApply(P, cz)
   end
   local Gl = P.glow
   if Gl and P.on then
-    local t0 = 1 - (1 - S.glow.tr) * fade * (1 - 0.8 * smooth01(0.42, 0.8, cz))
+    local t0 = 1 - math.min(1, (1 - S.glow.tr) * fade * (1 + 0.8 * (P.flash or 0)) * (1 - 0.8 * smooth01(0.42, 0.8, cz)))
     Gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t0 + (1 - t0) * 0.3) })
   end
 end
@@ -86563,6 +86984,32 @@ function AM.build(d, team, load)
             P.dia[k] = strip("AbDiamond", 0.15)
             P.dia[k].core = strip("AbDiamondCore", 0.2)
           end
+          -- 湍流火（第七十三包，见 plumePose「湍流火」）：顺着焰身往后冲的细丝火粒子，锁在喷口上（跟着飞机走）
+          local tb = Instance.new("ParticleEmitter")
+          tb.Name = "AbTurb"
+          tb.Texture = FIRE_TX
+          tb.LockedToPart = true
+          tb.EmissionDirection = Enum.NormalId.Back   -- +Z：往机尾
+          tb.Rotation = NumberRange.new(0, 360)
+          tb.RotSpeed = NumberRange.new(-260, 260)
+          tb.LightEmission, tb.LightInfluence = 1, 0
+          tb.Rate = 0
+          tb.Enabled = false
+          tb.Parent = src
+          P.turb = tb
+          -- 火光（第七十三包）：喷口后面一盏点光（见 plumePose「火光」）
+          local la = Instance.new("Attachment")
+          la.Name = "AbLightAt"
+          la.Parent = src
+          local plt = Instance.new("PointLight")
+          plt.Name = "AbLight"
+          plt.Color = RGB(255, 150, 72)
+          plt.Shadows = false
+          plt.Brightness = 0
+          plt.Range = 8
+          plt.Enabled = false
+          plt.Parent = la
+          P.light, P.lightAt = plt, la
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
           table.insert(M.plumes, P)
@@ -86591,7 +87038,34 @@ function AM.build(d, team, load)
           pe.Rate = 0
           pe.Enabled = false
           pe.Parent = hp
-          add(hp, base, "ab", hotItem({ haze = pe, hazeD = D0 }))
+          -- 老发动机冒烟（见文件头 SMOKY）：两层烟带（Trail，对着镜头、跟着飞机拖出去，再快也连着）——里层窄、浓一点，外层宽、淡、带烟团贴图的毛边；
+          --   越老越宽越淡，三秒多散掉。不带贴图的那层只当烟芯（导弹烟绳 MslSmoke 同样的叠法：一条平带子单独看像光带）
+          local smk = nil
+          local sk = SMOKY[d.id]
+          if sk then
+            smk = { k = sk, tr = {} }
+            for li, L in ipairs({ { w = 1.3, ws = 0.4 }, { w = 2.6, ws = 0.3, tx = SMOKE_TX } }) do
+              local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+              a0.Name, a1.Name = "Smk" .. li .. "a", "Smk" .. li .. "b"
+              a0.Position, a1.Position = V(0, D0 * L.w / 2, 0), V(0, -D0 * L.w / 2, 0)   -- 两个挂点按最宽摆，宽度倍数归一（只能 0～1）
+              a0.Parent, a1.Parent = hp, hp
+              local tr = Instance.new("Trail")
+              tr.Name = "EngSmoke"
+              tr.Attachment0, tr.Attachment1 = a0, a1
+              if L.tx then tr.Texture, tr.TextureMode, tr.TextureLength = L.tx, Enum.TextureMode.Wrap, D0 * 10 end
+              tr.FaceCamera = true
+              tr.Lifetime = 3.2
+              tr.MinLength = 0.5
+              tr.LightEmission, tr.LightInfluence = 0, 1
+              tr.Color = ColorSequence.new(RGB(74, 70, 64), RGB(128, 124, 118))
+              tr.WidthScale = NumberSequence.new({ NK(0, L.ws), NK(1, 1) })
+              tr.Transparency = NumberSequence.new(1)
+              tr.Enabled = false
+              tr.Parent = hp
+              smk.tr[li] = tr
+            end
+          end
+          add(hp, base, "ab", hotItem({ haze = pe, hazeD = D0, smoke = smk }))
         end
         -- 热浪不画了（用户 11-18：飞机喷口有怪异的泡泡——气流粒子是一团团烟雾贴图，从后面看就是一串半透明的圆泡；
         --   之前的玻璃球也是这样）。Roblox 的粒子做不出空气的折射，假的只会像泡泡
@@ -87209,7 +87683,9 @@ end
 function AM.pose(M, cf, c, now, world)
   local plist, clist = M.plist, M.clist
   local cam = workspace.CurrentCamera
-  M.near = (world == nil) and cam ~= nil and (cf.Position - cam.CFrame.Position).Magnitude < 700   -- 热浪只画近处的（挂载编辑器里不画）
+  local camD = cam and (cf.Position - cam.CFrame.Position).Magnitude or math.huge
+  M.near = (world == nil) and cam ~= nil and camD < 700   -- 热浪只画近处的（挂载编辑器里不画）
+  M.mid = (world == nil) and cam ~= nil and camD < 4000   -- 老发动机的烟：远一点也拖
   local fold = { [1] = nil, [-1] = nil }
   if M.def.fold then fold[1], fold[-1] = foldCF(M, 1, c), foldCF(M, -1, c) end
   -- 弹舱里的弹：舱门开了才看得见
@@ -87352,6 +87828,23 @@ function AM.pose(M, cf, c, now, world)
             it.haze.Rate = rate
           end
         end
+        local S2 = it.smoke
+        if S2 then   -- 老发动机冒烟（文件头 SMOKY）：军推附近最浓、慢车淡、开加力没了；四千格外不拖
+          local abk = (t > 100) and math.min(1, (t - 100) / 25) or 0
+          local k = (0.25 + 0.75 * math.clamp((t - 70) / 26, 0, 1)) * (1 - abk) * ((t > 20) and 1 or 0)
+          local q = (M.mid and k > 0.04) and math.floor(k * 5 + 0.5) or 0
+          if q ~= S2.q then
+            S2.q = q
+            for li, tr in ipairs(S2.tr) do
+              local son = q > 0
+              if tr.Enabled ~= son then tr.Enabled = son end
+              if son then
+                local a = ((li == 1) and 0.3 or 0.16) * S2.k * (q / 5)
+                tr.Transparency = NumberSequence.new({ NK(0, 1), NK(0.02, 1 - a), NK(0.45, 1 - a * 0.55), NK(1, 1) })
+              end
+            end
+          end
+        end
       elseif it.plume2 then   -- 加力尾焰（见文件头「加力尾焰」）：空零件挂在喷口出口，参数按档改
         out = cf * b0 * CF(0, 0, 0.05)
         local P = it.plume2
@@ -87360,10 +87853,16 @@ function AM.pose(M, cf, c, now, world)
         local hk = math.clamp((cf.Position.Y / 2.8 - 1500) / 9000, 0, 1)   -- 高度（米，1 米 2.8 格，同 Fly.lua）：1500 米往上慢慢变
         local near = M.near == true
         local lowQ = AM.lowQ()
-        local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0)) or -1
+        -- 点着那一下（第七十三包）：加力点火的瞬间喷口「砰」地一团白光、火舌鼓一下，零点四五秒退回去（真机点加力的那一下）；
+        --   火舌从短到长是油门的事：Fly.lua 的尾焰油门用的是发动机真实的状态（转速、加力点火延时、加力级慢慢推上去），不是油门杆
+        if on and not P.wasOn then P.onT = now or 0 end
+        P.wasOn = on
+        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) or 0
+        local fq = math.floor(flash * 4 + 0.5)
+        local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0) + fq * 21504) or -1
         if key ~= P.key then
           P.key = key
-          plumePose(P, on, ab, dk, hk, near, lowQ)
+          plumePose(P, on, ab, dk, hk, near, lowQ, fq / 4)
         end
         -- 从后面看（追尾镜头就在后上方十来度）：按镜头和喷流轴线的夹角调焰盘、光带（rearApply）；出口零件 +Z 朝后，喷流方向 = −LookVector
         if on and near and P.rear then
@@ -87388,6 +87887,9 @@ function AM.pose(M, cf, c, now, world)
           for _, name in ipairs(LAYERS) do
             local B = P.layers[name]
             if B.on then B.a1.Position = V(0, 0, B.vis * 1.1 * fl) end
+          end
+          if P.light and P.light.Enabled and P.lightB then   -- 火光跟着火舌一跳一跳（±两成）
+            P.light.Brightness = P.lightB * (1 + 3 * (fl - 1))
           end
           -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖
           local tnow = now or 0
@@ -96438,6 +96940,10 @@ function Fly.init(G)
   -- 固定翼的飞行物理（用户 11-26 晚：「每个飞机要有不同的参数」「现在飞机驾驶感觉过于灵敏」）：FlightModel.lua 的六自由度——
   --   每型按自己的重量、推力、翼面积、升力、阻力、过载 / 失速迎角、转动惯量、稳定性、阻尼飞；原来「滚转 / 俯仰角速度乘个系数」（AGIL）的手调法去掉了
   local FM = require(RS:WaitForChild("FlightModel"))
+  -- 直升机的飞行物理（第七十三包，用户 12-09「直升机没有物理引擎」）：HeliPhys.lua 的刚体 + 教官——旋翼拉力、功率、转速、尾桨、涡环按公开数据算，
+  --   整架按受力 / 力矩积分；下面 heliPhysics 只把按键、准心翻成「想要的姿态、升降」交给教官
+  local HP = require(RS:WaitForChild("HeliPhys"))
+  HP.M = AD.M
   local function T(k, ...) return G.T(k, ...) end
   local function clamp(v, a, b) return v < a and a or (v > b and b or v) end
   local function approach(a, b, s)
@@ -97836,7 +98342,12 @@ function Fly.init(G)
     if rg then inc[#inc + 1] = rg end
     mapParams.FilterDescendantsInstances = inc
     heliCamParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
-    -- 抖振的嗡嗡声（固定翼）：音量在镜头那里按抖得多厉害调
+    -- 抖振的嗡嗡声：音量在镜头那里按抖得多厉害调（固定翼：大迎角 / 快失速；直升机：涡环）
+    if d.kind == "heli" and G.makeSound then
+      st.buffetSnd = G.makeSound({ id = "rbxasset://sounds/impact_explosion_03.mp3", vol = 1, s = { 0.34, 0.34 }, loop = { 0.06, 0.5 }, eq = { 10, -4, -18 } },
+        game:GetService("SoundService"), {})
+      if st.buffetSnd then st.buffetSnd.Volume = 0 end
+    end
     if d.kind == "jet" and G.makeSound then
       st.buffetSnd = G.makeSound({ id = "rbxasset://sounds/impact_explosion_03.mp3", vol = 1, s = { 0.34, 0.34 }, loop = { 0.06, 0.5 }, eq = { 10, -4, -18 } },
         game:GetService("SoundService"), {})
@@ -99690,7 +100201,9 @@ function Fly.init(G)
     end
     st.gear = approach(st.gear, st.gearWant, dt / 2.5)
     st.c.gear = st.gear
-    st.c.thr = st.thr
+    -- 尾焰、喷口调节片、红外特征跟着发动机真实的状态走（第七十三包：FlightModel.engine 的转速惯性、加力点火延时、加力级慢慢推上去），
+    --   不跟油门杆——推油门杆到加力，先转速上来、零点几秒后加力才点着，火舌从短到长；收油门火先灭、转速慢慢掉
+    st.c.thr = st.thrE or st.thr
     -- 襟翼（战雷的自动襟翼）：放着起落架、慢的时候放着陆襟翼（全放）；收着起落架、速度不快（2.2 倍失速以下）拉 2.5 g 以上放战斗襟翼（三成，
     --   多一点升力好转弯）；快了自己收（不会被吹坏）
     local wantFlap = 0
@@ -99718,11 +100231,10 @@ function Fly.init(G)
   --   W / S 总距（W 升、S 降；11-28 前是 E / Q）：拉力大小（同样的总距，机身一倾、竖直方向的拉力就小了，会掉高度）；不按时自动把升降速度收到 0（定高）；
   --   A / D 脚蹬：偏航角速度，有惯性；速度上来以后压坡度就会转弯（协调转弯），尾翼让机头顺着来流（风标效应）；
   --   平移升力（二十几格每秒以上旋翼效率高一点）、地效（离地一个旋翼直径以内托得更稳）；最高平飞速度、爬升率照型号表
+  --   （第七十三包起受力、姿态、旋翼转速都由 HeliPhys 的刚体 + 教官算，见下面「刚体」那段；上面这些按键的意思没变）
   local function heliPhysics(dt)
     local d = st.d
-    if st.out then st.rpm = approach(st.rpm, 72, 9 * dt) else st.rpm = approach(st.rpm, 100, 22 * dt) end   -- 旋翼转起来要四五秒；熄火后靠气流自转，转速掉下来
-    local lift = st.rpm >= 92
-    local auto = st.out and not st.ground   -- 熄火自转下滑：还能往前飘一点，快落地时拉总距（空格）下沉慢一些
+    local P = HP.params(d)
     -- 用户：桨盘对着哪里往哪飞（按受力算，要有物理引擎的感觉），准心决定机头朝向——
     --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 C 自由看，机头不跟）
     --   准心往下 / 往上：桨盘前倾 / 后仰（往前飞 / 带杆刹车、倒飞），A / D 桨盘左右倾（侧飞）；W 升、S 降；空格下飞机
@@ -99770,7 +100282,7 @@ function Fly.init(G)
       end
     end
     local GS = GR or 27.5
-    local heavy = st.heavy or 1
+    local M = AD.M
     local maxT = rad(d.tilt)
     local f = V(-math.sin(st.yaw), 0, -math.cos(st.yaw))
     local r = V(math.cos(st.yaw), 0, -math.sin(st.yaw))
@@ -99797,8 +100309,7 @@ function Fly.init(G)
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
     if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
-    st.yr = approach(st.yr or 0, yrWant, maxR * 2.6 * dt)
-    st.yaw += st.yr * dt
+    -- （机头真正转多快由下面的物理算：尾桨拉力、反扭矩、垂尾风标；转速上限照旧是型号表的 d.yaw）
     -- 驾驶杆 → 桨盘想要的倾角（俯仰：负的是低头 = 往前倾）；松杆桨盘回平
     --   用户 11-22：「准心决定机头对准哪里——鼠标准心往下，螺旋桨对准前面，往前飞；准心突然往上，直升机受力往后和往上」：
     --   电脑上俯仰跟着准心（镜头的俯仰）：准心比平常那个略往下看的角度（AIM0）低多少，机头、桨盘就往前倾多少（到型号的最大倾角为止），
@@ -99818,7 +100329,7 @@ function Fly.init(G)
       pDown, pUp = math.max(maxT, rad(60)), math.max(maxT, rad(45))
     end
     -- A / D 滚转（见上），有惯性（用户 11-30「直升机依旧要有惯性」）：滚转角速度按 ROLLA 的角加速度慢慢起来（约半秒到 ROLLR），
-    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。下面桨盘姿态的二阶弹簧再滞后一点
+    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。机身真正滚多快由下面的刚体算（桨毂力矩、转动惯量）
     local ROLLR, ROLLA = rad(110), rad(240)
     if st.ground then
       st.rollV, st.rollT = 0, 0
@@ -99832,93 +100343,141 @@ function Fly.init(G)
     -- 往前飞得快时转机头：桨盘自动压坡度——要的侧向加速度 = 转弯的向心那份（速度 × 角速度）+ 消掉侧滑的那份（没按 A / D 时），
     --   tan 坡度 = 侧向加速度 / g；坡度给的侧向力把航迹拉着跟机头弯过去（压不过来的那一截就是侧滑，靠侧面阻力慢慢吃掉）
     if not st.ground and math.abs(st.rollT) < maxT then   -- 自动压坡度（协调转弯）只在没自己滚的时候
-      local aLat = spd * -st.yr - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
-      tR += clamp(math.atan(aLat / GS), -maxT, maxT) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
+      -- 只算玩家要的那个方向的转弯（第七十三包：机身被反扭矩、气流拧着转的那份不算——大下降率里扭矩反过来，机头乱转，原来跟着压坡度左右晃）
+      local yrC = (st.yr * yrWant > 0) and math.sign(st.yr) * math.min(math.abs(st.yr), math.abs(yrWant)) or 0
+      local aLat = spd * -yrC - ((sideIn == 0 and adIn == 0) and vr * 0.8 or 0)
+      -- 第七十三包（真的受力）：坡度给的侧向力才是让航迹拐弯的力（机身侧面的阻力没多大），坡度上限放到 45°——原来按型号表的倾角（二十几度）封顶，
+      --   一百多公里每小时转 90° 机头，航迹五秒只拐过去一半，一路侧滑
+      local bankMax = math.max(maxT, rad(45))
+      tR += clamp(math.atan(aLat / GS), -bankMax, bankMax) * smooth(12, 40, vf) * (1 - math.abs(st.rollT) / maxT)
     end
     tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -math.pi, math.pi)
     if st.ground then tP, tR = 0, 0 end
-    -- 桨盘姿态：二阶弹簧（有惯性、接近临界阻尼，一秒左右到位）
-    st.pR = (st.pR or 0) + ((tP - st.tiltP) * 12 - (st.pR or 0) * 6.5) * dt
-    st.rR = (st.rR or 0) + ((tR - st.tiltR) * 12 - (st.rR or 0) * 6.5) * dt
-    st.tiltP += st.pR * dt
-    st.tiltR += st.rR * dt
-    -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
-    local colWant = upIn
-    if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
-    local etl = 1 + 0.08 * smooth(16, 36, spd)   -- 平移升力：速度上来旋翼多托一点
-    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))   -- 地效
-    if hov then
-      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去；
-      --   桨盘倾斜少托的、平移升力 / 地效多托的那份提前补上（倾斜着平移也不掉高、不飘高）
-      local kC = d.climb * 0.6 / GS / heavy
-      local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
-      local ff = (1 / (math.max(tiltY, 0.5) * etl * ige) - 1) / math.max(kC, 0.05)
-      if upIn ~= 0 or not st.hoverAlt then
-        st.hoverAlt = st.cf.Position.Y
-        colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
-      else
-        colWant = clamp((st.hoverAlt - st.cf.Position.Y) * 0.06 - st.vy * 0.18 + ff, -0.8, 1)
-      end
+    -- 刚体（HeliPhys，第七十三包）——原来这里是手调的：桨盘姿态二阶弹簧直接追准心、拉力 = 重力 ×（1 + 总距 × 型号表的爬升率）× 平移升力 8% × 地效 10%、
+    --   阻力按「桨盘倾到底正好飞到最大速度」反推、旋翼转速每秒涨 22%。现在整架当刚体：上面按键 / 准心给的还是「想要的姿态、升降、机头转速」，
+    --   由教官（HP.instructor，同战雷的教官）去打周期变距、总距、脚蹬——它只能用这一型真有的：
+    --   · 桨毂力矩：跷跷板式（AH-1、UH-1N）滚得慢，无铰式（虎、OH-1、AH-1Z）快；桨盘倾斜有滞后，往前飞桨盘自己往后倒（速度越快机头越要往下压）
+    --   · 功率：悬停用掉几成、最大平飞、爬升率都是算出来的（挂得重、油多、海拔高爬不动）；按住 W 是用到最大扭矩，超了旋翼转速掉、拉力跟着掉
+    --   · 旋翼转速：熄火（没油 / 发动机打坏）靠下降的气流带着转（自转），教官放总距保转速；快落地按 W 拿旋翼的动能拉平缓冲
+    --   · 尾桨：反扭矩、尾桨打断机身被拧着转；悬停时尾桨把机身往一边推（机身歪 2° 上下）
+    --   · 涡环：悬停附近垂直往下降太快（超过悬停诱导速度的三成），拉力一抖一抖地掉、机身抖——往前飞就出来了
+    --   · 地效（离地一个旋翼直径以内省功率）、平移升力（往前飞省诱导功率）都在旋翼的入流里，不另乘系数
+    local hb = st.hb
+    if not hb or hb.d ~= d then
+      hb = HP.body(P, { 0, 0, 0 }, { 1, 0, 0, 0, 1, 0, 0, 0, 1 }, { 0, 0, 0 }, "fly", clamp((st.rpm or 0) / 100, 0, 1.1))
+      hb.d, hb.C, hb.out, hb.E, hb.want = d, {}, {}, {}, {}
+      st.hb = hb
     end
-    if st.ground and upIn <= 0 then colWant = -0.5 end
-    if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
-    st.col = approach(st.col or 0, colWant, dt * 1.6)
-    local k = d.climb * 0.6 / GS / heavy   -- 满总距的爬升率 ≈ 型号表 climb
-    local Tm
-    if auto then Tm = GS * (0.74 + 0.3 * math.max(upIn, 0))
-    elseif not lift then Tm = GS * (st.rpm / 100) * 0.8
-    else Tm = GS * (1 + st.col * k) * etl * ige end
-    -- 战雷式受伤（WtAir.lua）：发动机受损拉力打折、旋翼打断没有拉力；尾桨打断机身打转
+    -- 位置、姿态、速度以 st 为准（重生、出界拉回、升限改的都是 st），物理只接着管角速度、桨盘、旋翼、总距
+    local px, py, pz, r00, r01, r02, r10, r11, r12, r20, r21, r22 = st.cf:GetComponents()
+    local R = hb.R
+    hb.p[1], hb.p[2], hb.p[3] = px / M, py / M, pz / M
+    R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9] = r00, r01, r02, r10, r11, r12, r20, r21, r22
+    hb.v[1], hb.v[2], hb.v[3] = hv.X / M, (st.vy or 0) / M, hv.Z / M
+    -- 发动机 / 受伤（战雷式受伤 WtAir.lua）：发动机打坏功率打折、打没了熄火；旋翼受伤拉力打折；尾桨打断没有尾桨拉力；飞行员昏迷没人管杆
     local wa = G.wtaFlight and G.wtaFlight(st.em)
-    if wa and not st.ground then
-      Tm *= (wa.lift or 1) * (0.35 + 0.65 * wa.eng)
-      if wa.tail then st.yaw += 1.7 * dt end
-      if wa.ko then Tm = math.min(Tm, GS * 0.8) end   -- 飞行员昏迷：没人拉总距，往下掉
+    local engK = (st.out and 0) or (wa and wa.eng) or 1
+    hb.S.mode = (engK > 0) and "fly" or "off"
+    local E = hb.E
+    E.m = HP.mass(P, st.fuel or 1, st.load, st.stores, d.gun, st.gunAmmo, d.st)
+    E.h = py / M
+    E.z = (py - math.max(g0, 0)) / M + P.hubY   -- 桨毂离地（地效）
+    E.engK, E.rotK, E.tailOut = engK, (wa and wa.lift) or 1, (wa and wa.tail) or false
+    -- 想要的：姿态（准心 / A、D）、机头转速（准心方位 / Q、E）、升降（W / S，松开定高）
+    local want = hb.want
+    want.pitch, want.roll, want.r = tP, tR, yrWant
+    want.colMax, want.colDirect, want.vy = nil, nil, nil
+    local spdM = spd / M
+    if hov then   -- 悬停：没按前后 / 左右就收住飘移（不管多快）
+      want.driftF, want.driftR = (fwdIn == 0) and 1 or 0, (sideIn == 0) and 1 or 0
+    else          -- 平常：悬停附近（两米 / 秒以下全收、六米 / 秒以上不管：再快是在飞，松杆就接着往前飘，要刹车自己抬头）、没推杆的那个方向收住飘移
+      local slow = 1 - smooth(2, 6, spdM)
+      want.driftF = slow * (1 - smooth(0, rad(6), math.abs(tP)))
+      want.driftR = (adIn == 0 and sideIn == 0) and slow or 0
     end
-    local cfA = CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(st.tiltP, 0, -st.tiltR)
-    local up = cfA.UpVector
-    -- 阻力（按机身方向分开算）：前后流线——桨盘前倾到底、拉力托住重量时正好飞到型号表的 vMax；侧面大得多，侧飞四十几格每秒就到头；
-    --   悬停附近多一点（好稳住，不然松杆飘半天）
-    local clF = 0.05 + 0.1 * (1 - smooth(6, 30, spd))
-    local cq = math.max(1e-5, (GS * math.tan(maxT) - 0.05 * d.vMax) / (d.vMax * d.vMax)) * (1 + (st.drag or 0))
-    st.lastHv = hv
-    local acc = V(up.X, 0, up.Z) * Tm - f * (vf * (clF + cq * math.abs(vf))) - r * (vr * (clF * 2 + cq * 3 * math.abs(vr)))
-    if st.ground then acc = V() hv *= math.max(0, 1 - 5 * dt) end
-    st.hv = hv + acc * dt
-    -- 拉平（flare）：往前飞时桨盘往后仰，迎面的气流从下往上穿过桨盘、拉力变大——速度换成高度（往后、往上顶）
-    local flare = 0
-    if lift and not st.ground and st.tiltP > 0 and vf > 0 then
-      flare = GS * 2.2 * math.sin(math.min(st.tiltP, maxT)) * smooth(4, 45, vf)
+    local aglM = math.max(agl, 0) / M
+    if wa and wa.ko then
+      -- 飞行员昏迷：没人管杆——周期变距回中、总距掉到底往下掉
+      want.pitch, want.roll, want.r, want.colDirect, want.driftF, want.driftR = 0, 0, 0, 0.15, 0, 0
+    elseif st.ground and upIn <= 0 then
+      want.colDirect = 0   -- 停在地上：总距放到底
+    elseif hov then
+      -- 悬停定高（H）：按着升 / 降每秒 4 米、记下松手时的高度；松开按高度差拉回去
+      if upIn ~= 0 or not st.hoverAlt then
+        st.hoverAlt = py
+        want.vy = upIn * 4
+      else
+        want.vy = clamp((st.hoverAlt - py) / M * 0.6, -4, 4)
+      end
+    elseif upIn > 0 then
+      want.colMax = true   -- W：总距拉到发动机给得出的最大（扭矩 100%）
+    elseif upIn < 0 then
+      -- S：往下降——悬停附近每秒 5 米（再快就进涡环，教官不替你挡）、往前飞着最多 11 米；离地近了慢下来（落地不摔）
+      want.vy = -clamp(aglM * 0.35, 1.5, 5 + 6 * smooth(8, 30, spdM))
+    else
+      want.vy = 0   -- 松开：定住升降
+      -- 往前飞着抬头（拉平 / 刹车）：总距不动——桨盘往后仰、迎面的气流从下往上穿过桨盘，拉力变大，速度换成高度（往上飘，同真机）；
+      --   慢到十二米 / 秒以下或者机头放平了，教官再接着定高
+      if tP > rad(6) and spdM > 12 and not st.ground then want.vy, want.colDirect = nil, hb.col end
     end
-    st.vy += (Tm * up.Y + flare - GS - st.vy * 0.5) * dt
+    -- 积分（一帧掉得多时分几小步：桨盘挥舞的滞后只有几十毫秒）
+    local C, out = hb.C, hb.out
+    local n = clamp(math.ceil(dt * 60 - 0.01), 1, 4)
+    local h = dt / n
+    for _ = 1, n do
+      HP.instructor(P, hb, E, want, h, C)
+      HP.bodyStep(P, hb, C, E, h, out)
+    end
+    hb.w[2] = clamp(hb.w[2], -3.2, 3.2)   -- 尾桨打断以后被反扭矩拧着转：最多 180°/秒出头
     -- 合速度不超过服务器认的（往下冲时重力也在加速）
-    local v3 = st.hv + V(0, st.vy, 0)
-    local cap = d.vMax * 1.3
-    if v3.Magnitude > cap then
-      v3 = v3.Unit * cap
-      st.hv, st.vy = V(v3.X, 0, v3.Z), v3.Y
+    local vv = hb.v
+    local vm = math.sqrt(vv[1] * vv[1] + vv[2] * vv[2] + vv[3] * vv[3])
+    local cap = d.vMax * 1.3 / M
+    if vm > cap then
+      local k = cap / vm
+      vv[1], vv[2], vv[3] = vv[1] * k, vv[2] * k, vv[3] * k
     end
-    local pos = st.cf.Position + (st.hv + V(0, st.vy, 0)) * dt
+    local pos = V(hb.p[1] * M, hb.p[2] * M, hb.p[3] * M)
     local g = ground(pos.X, pos.Z)
     local fg = G.farGround and G.farGround(pos.X, pos.Z)   -- 阿哈加尔坦克战场外面：按画出来的地面（同上）
     if fg then g = fg elseif pos.Y - d.gearH <= g then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
     if pos.Y - d.gearH <= g then
+      local vyS = vv[2] * M
       local overSea = g <= 0.4 and not AD.onDeck(Map, pos.X, pos.Z)
-      if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash("heli", string.format("下沉 %.0f%s", -(st.vy or 0), overSea and "、落在水面" or "")) end
-      if not st.ground and not st.crashed and st.vy < -5 then touchdown(-st.vy, false) end
+      local tilt = math.acos(clamp(R[5], -1, 1))   -- 机身上轴离竖直多少：歪 40° 以上着地 = 旋翼打地（侧翻）
+      if (vyS < -30 or overSea or tilt > rad(40)) and not st.ground and not st.crashed then
+        crash("heli", string.format("下沉 %.0f%s%s", -vyS, overSea and "、落在水面" or "", (tilt > rad(40)) and string.format("、歪 %.0f° 旋翼打地", deg(tilt)) or ""))
+      end
+      if not st.ground and not st.crashed and vyS < -5 then touchdown(-vyS, false) end
       pos = V(pos.X, g + d.gearH, pos.Z)
-      st.vy = math.max(st.vy, 0)
-      st.ground = upIn <= 0 and Tm * up.Y <= GS * 1.02
-      if st.ground then st.hv *= math.max(0, 1 - 5 * dt) end
+      if vv[2] < 0 then vv[2] = 0 end
+      -- 拉力往上那份托得住重量才离地
+      st.ground = (out.T or 0) * ((out.n and out.n[2]) or 1) <= E.m * 9.81 * 1.02
+      if st.ground then
+        -- 轮子着地：机身放平（每秒 50°）、角速度和桨盘倾斜没了、前后左右的速度被地面吃掉
+        local p0, r0 = HP.attitude(hb)
+        local nR = HP.Rof(math.atan2(R[3], R[9]), approach(p0, 0, rad(50) * dt), approach(r0, 0, rad(50) * dt))
+        for i = 1, 9 do R[i] = nR[i] end
+        hb.w[1], hb.w[2], hb.w[3], hb.af, hb.ar, hb.iVy = 0, 0, 0, 0, 0, 0
+        local k = math.max(0, 1 - 5 * dt)
+        vv[1], vv[3] = vv[1] * k, vv[3] * k
+      end
     else
       st.ground = false
     end
-    st.cf = CF(pos) * CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(st.tiltP, 0, -st.tiltR)
+    st.lastHv = hv
+    st.cf = CFrame.fromMatrix(pos, V(R[1], R[4], R[7]), V(R[2], R[5], R[8]))   -- 右、上两列（后 = 右 × 上）
+    local rx, ry, rz = st.cf:ToOrientation()
+    st.tiltP, st.yaw, st.tiltR = rx, ry, -rz
+    st.hv = V(vv[1] * M, 0, vv[3] * M)
+    st.vy = vv[2] * M
     st.vel = st.hv + V(0, st.vy, 0)
-    -- 动画通道：驾驶杆（桨盘跟着倾）、脚蹬（尾桨）、总距
-    st.c.pit = approach(st.c.pit or 0, clamp(-tP / maxT, -1, 1), dt * 4)
-    st.c.rol = approach(st.c.rol or 0, clamp(tR / maxT, -1, 1), dt * 4)
-    st.c.yaw, st.c.col = clamp(-st.yr / maxR, -1, 1), clamp(st.col, -1, 1)
+    st.yr = hb.w[2]
+    st.col, st.rpm, st.tq, st.vrs = hb.col, hb.S.om * 100, out.tq or 0, out.vrs or 0
+    -- 动画通道：桨盘照真的挥舞倾斜（AirModels 每格 0.07 弧度：桨盘相对主轴往前 / 往右倒多少，主轴侧歪也算上）、脚蹬（尾桨）、总距
+    st.c.pit = clamp(hb.af / 0.07, -3, 3)
+    st.c.rol = clamp((hb.ar + (P.cant or 0)) / 0.07, -3, 3)
+    st.c.yaw, st.c.col = clamp(-st.yr / maxR, -1, 1), hb.col
     st.c.rpm, st.c.thr, st.c.gear = st.rpm, st.rpm, 1
   end
 
@@ -100739,9 +101298,10 @@ function Fly.init(G)
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
         st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.3   -- 12-02 晚用户「飞机发动机噪音太大」× 0.55，12-03 又说「飞机发动机太吵」再降到 0.3
       else
-        local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
-        st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3   -- 同上
+        -- 直升机（第七十三包）：越使劲（扭矩）越沉，旋翼转速掉了音调跟着往下走
+        local load = math.clamp(st.tq or math.abs((st.c and st.c.col) or 0), 0, 1.1)
+        st.engSnd.PlaybackSpeed = (0.95 + 0.12 * load) * (0.6 + 0.4 * math.clamp((st.rpm or 100) / 100, 0, 1.1))
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3 * (1 - 0.6 * st.engDie)   -- 同上；熄火了只剩旋翼的风声
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -100934,9 +101494,15 @@ function Fly.init(G)
       -- 直升机：弹簧臂（VehCam.lua，用户 11-20：照 UE5 的水平升级）——跟随有惯性（加速、急停、拉起有推拉），跟着机身坡度歪两成，
       --   旋翼的细震（越使劲越抖）；臂碰到山坡、房子平滑缩近
       local dirCam = CFrame.Angles(0, st.camYaw, 0) * CFrame.Angles(st.camPitch, 0, 0)
-      local load = math.clamp(math.abs(st.c.col or 0), 0, 1)
+      local load = math.clamp(st.tq or math.abs(st.c.col or 0), 0, 1.1)
+      -- 涡环（HeliPhys：拉力一抖一抖）：机身跟着抖，再加一层低沉的嗡嗡声
+      local vrs = (st.ground and 0) or (st.vrs or 0)
+      if st.buffetSnd then
+        st.buffetSnd.Volume = vrs * 1.1
+        st.buffetSnd.PlaybackSpeed = 0.3 + vrs * 0.1
+      end
       local camCF, camShake, fov = G.vehCam({ key = "heli", pivot = pos + V(0, d.H * 0.45, 0), dir = dirCam, dist = d.L * 0.62 + 7, up = 0, vel = st.vel, dt = dt,
-        rough = 0.45 + 0.6 * load, speedK = math.clamp(0.35 + st.vel.Magnitude / math.max(d.vMax, 1) * 0.65, 0, 1.2), up3 = st.cf.UpVector, params = heliCamParams,
+        rough = 0.45 + 0.6 * load + 1.4 * vrs, speedK = math.clamp(0.35 + st.vel.Magnitude / math.max(d.vMax, 1) * 0.65, 0, 1.2), up3 = st.cf.UpVector, params = heliCamParams,
         fov0 = G.fov3Air or G.fov3 or 70, fovK = 3, pushK = 0.03, maxPush = 3, follow = 8, maxLag = 3 })   -- 设置：空战第三人称视野
       cam.CFrame = G.noShake and camCF or (camCF * camShake)   -- 设置里能关镜头晃动
     end
@@ -101435,7 +102001,8 @@ function Fly.init(G)
       vsText.Text = string.format("%+d", math.floor(st.vel.Y / AD.M + 0.5))
       -- 油量：内油 %（+ 副油箱 %）、照现在的油门还能飞几分几秒；少于两成半变黄、一成变红
       local tot = st.fuel + st.fuelX
-      local rate = AD.burn(d, (d.kind == "heli") and 100 or st.thr, st.c.col or 0, (d.kind == "heli") and st.rpm or st.thr, st.vel.Magnitude / math.max(d.vMax, 1), st.ground)
+      local rate = AD.burn(d, (d.kind == "heli") and 100 or st.thr, (d.kind == "heli") and (st.tq or st.c.col or 0) or (st.c.col or 0), (d.kind == "heli") and st.rpm or st.thr,
+        st.vel.Magnitude / math.max(d.vMax, 1), st.ground)   -- 直升机：耗油跟着发动机扭矩（功率）走
       local secs = (rate > 0) and tot / rate or math.huge
       local left2 = (secs < 5999) and string.format("%d:%02d", math.floor(secs / 60), math.floor(secs % 60)) or "--:--"
       fuelText.Text = T("air.fuel", math.floor(st.fuel * 100 + 0.5)) .. ((st.fuelX > 0) and string.format(" +%d", math.floor(st.fuelX * 100 + 0.5)) or "") .. "  " .. left2
@@ -101522,6 +102089,9 @@ function Fly.init(G)
         local left = st.em:GetAttribute("Oob")
         warn = left and T("air.oobT", left) or T("air.oob")
       elseif d.kind == "jet" and not st.ground and st.spd < d.stall * 1.05 then warn = T("air.stall")
+      -- 直升机（第七十三包，HeliPhys）：旋翼转速掉到 90% 以下（超扭矩 / 熄火没放总距：拉力跟着转速平方掉）、涡环（垂直往下降太快：往前飞出来）
+      elseif d.kind == "heli" and not st.ground and (st.rpm or 100) < 90 then warn = ((os.clock() * 3) % 1 < 0.7) and T("air.lowRpm") or ""
+      elseif d.kind == "heli" and not st.ground and (st.vrs or 0) > 0.35 then warn = ((os.clock() * 3) % 1 < 0.7) and T("air.vrs") or ""
       elseif os.clock() - (st.floatT or -9) < 0.6 then warn = T("air.tooFast")   -- 接地太快、贴着跑道飘：收油门
       elseif not st.ground and agl < 60 and st.vel.Y < -25 then warn = T("air.pullup")
       elseif not st.ground and st.fuel + st.fuelX < 0.12 then warn = ((os.clock() * 2) % 1 < 0.6) and T("air.bingo") or "" end   -- 油不多了：该回去了
@@ -164460,9 +165030,14 @@ function WtFlight.init(G)
       put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)), nil, nil, nil, true)
       put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)), nil, nil, nil, true)
     else
-      put(nil, T("wt.hRotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
-      put(nil, T("wt.coll"), string.format("%d %%", math.floor(50 + 50 * clamp((st.c and st.c.col) or st.col or 0, -1, 1) + 0.5)))
+      -- 第七十三包（HeliPhys 刚体）：转速、总距、扭矩都是物理算出来的——转速掉到 95% 以下变橙、90% 以下红（拉力跟着转速平方掉）；
+      --   总距 0～100%（原来 −1～1 映射到 0～100）；扭矩 = 需用功率 ÷ 可用功率（按住 W 就是用到 100%，超了转速往下掉）
+      local rpm = st.rpm or 0
+      put(nil, T("wt.hRotor"), string.format("%d %%", math.floor(rpm + 0.5)), nil, nil, (rpm < 90) and RED or ((rpm < 95) and ORG or nil))
+      put(nil, T("wt.coll"), string.format("%d %%", math.floor(100 * clamp((st.c and st.c.col) or st.col or 0, 0, 1) + 0.5)))
       put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
+      local tq = st.tq or 0   -- 扭矩接在速度后面（头三行照旧是战雷截图的转速 / 总距 / 速度）
+      put(nil, T("wt.torque"), string.format("%d %%", math.floor(100 * tq + 0.5)), nil, nil, (tq > 1.02) and RED or ((tq > 0.95) and ORG or nil))
       if st.hover then put(nil, T("wt.hover"), T("wt.hoverOn")) end   -- 悬停开着（H）：定高
     end
     if jet then gap() end   -- 直升机的表一行接一行（截图里速度下面直接是挂的弹）
