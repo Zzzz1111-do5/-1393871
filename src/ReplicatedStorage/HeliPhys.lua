@@ -134,11 +134,14 @@ function HP.rho(h)
   return RHO0 * (1 - 2.25577e-5 * h) ^ 4.2559
 end
 -- 可用功率（瓦，发动机输出）：发动机功率随空气密度降，主减速器限制是平的（低空被它卡着，高了才是发动机不够）。engK：受伤 / 单发剩几成
-function HP.avail(P, h, engK)
+--   xk：主减速器的限制放宽几倍（按住 W 拉到底时 1.1：短时超扭矩，真机的主减有几分钟的过载额度；平显扭矩变红）
+function HP.avail(P, h, engK, xk)
   local p = P.pEng * P.kFlat * (HP.rho(h) / RHO0)
-  if p > P.pXms then p = P.pXms end
+  local cap = P.pXms * (xk or 1)
+  if p > cap then p = cap end
   return p * (engK or 1)
 end
+HP.OVER = 1.1
 
 ---------------------------------------------------------------- 入流（动量理论）
 -- 给定拉力 T（牛）、密度、桨盘面积、沿桨轴的速度 vn（顺着拉力方向走为正 = 空气从上往下穿）、桨盘平面内的速度 vt → 诱导速度 v_i、悬停诱导速度 v_h
@@ -297,7 +300,9 @@ function HP.mass(P, fuelFrac, load, stores, gunId, gunAmmo, defSt)
     end
   end
   if gunId and gunAmmo then m = m + (AMMO_KG[gunId] or 0.2) * max(gunAmmo, 0) end
-  return min(m, P.mMax * 1.08)
+  -- 封顶到最大起飞重量（第七十三包：游戏里的满挂比真机的最大起飞重量还重——AH-1W 默认挂 7.1 吨、真机最多 6.7 吨，悬停不住；
+  --   真机这么挂要少带油）
+  return min(m, P.mMax)
 end
 
 ---------------------------------------------------------------- 定常飞行的功率（标定、性能表用）
@@ -504,19 +509,20 @@ function HP.step(P, S, U, dt, out)
   end
   -- 发动机、旋翼转速
   local engK = U.engK or 1
-  local pav = (S.mode == "off") and 0 or HP.avail(P, U.h, engK)
+  local pav = (S.mode == "off") and 0 or HP.avail(P, U.h, engK)                          -- 额定（扭矩 100%）
+  local pmax = (U.over and S.mode ~= "off") and HP.avail(P, U.h, engK, HP.OVER) or pav    -- 按住 W：短时超扭矩
   local preq = (pMain + pTail) / ETA + P.pAcc
   local want
   if S.mode == "fly" and engK > 0 then
     -- 调速器：维持 100% 转速——照现在吃掉的功率给，转速低了多给
-    want = clamp(preq + P.Irot * P.Om * P.Om * (1 - om) / 0.45, 0, pav)
+    want = clamp(preq + P.Irot * P.Om * P.Om * (1 - om) / 0.45, 0, pmax)
   elseif S.mode == "idle" and engK > 0 then
     want = min(P.pIdle, pav)
   else
     want = 0
   end
-  -- 发动机的加速性：从慢车到最大功率大约 3 秒；收油快
-  local up = P.pEng / 3.0 * dt
+  -- 发动机的加速性：从地面慢车到最大功率大约 3 秒；已经在飞行转速上（燃气发生器转得快、数字调速器按总距提前给油）不到一秒；收油快
+  local up = P.pEng / ((S.mode == "fly" and om > 0.9) and 0.9 or 3.0) * dt
   if want > S.pe then S.pe = min(want, S.pe + up) else S.pe = max(want, S.pe - 2.5 * up) end
   local pNet = S.pe * ETA - (S.pe > 0 and P.pAcc or 0) - pMain - pTail   -- 剩下的拿去加速旋翼（负的：旋翼在减速 / 靠气流带着转）
   local omd = pNet / (P.Irot * P.Om * P.Om * max(om, 0.05))
@@ -645,7 +651,7 @@ function HP.bodyStep(P, B, C, E, dt, out)
   out.U = U
   U.m, U.col, U.vn, U.vt, U.V = m, clamp(C.col or 0, 0, 1), vn, sqrt(max(V2 - vn * vn, 0)), sqrt(V2)
   U.h, U.z, U.r, U.rCmd, U.vlat = E.h or 0, E.z, w[2], C.rCmd or 0, vr
-  U.engK, U.rotK, U.tailOut = E.engK, E.rotK, E.tailOut
+  U.engK, U.rotK, U.tailOut, U.over = E.engK, E.rotK, E.tailOut, C.over
   HP.step(P, S, U, dt, out)
   local T = out.T
   local side = out.side or 0
@@ -677,7 +683,7 @@ function HP.bodyStep(P, B, C, E, dt, out)
   w[2] = w[2] + (out.rdot or 0) * dt
   w[3] = w[3] + Mz / Ir * dt
   HP.rotate(B, w[1] * dt, w[2] * dt, w[3] * dt)
-  B.col, B.T, B.tq, B.side = U.col, T, out.tq or 0, side
+  B.col, B.T, B.tq, B.side, B.pe, B.pav = U.col, T, out.tq or 0, side, out.pe or 0, out.pav or 0
   out.F = out.F or {}
   out.F[1], out.F[2], out.F[3] = Fx, Fy, Fz
   out.n = out.n or {}
@@ -740,7 +746,8 @@ end
 -- 只能用这架直升机真有的操纵力矩和功率：重的、跷跷板式的转得慢，功率不够的爬不上去，转速掉了拉力跟着掉——它只是替你算「这一下杆该放哪」
 -- want = { pitch 想要的俯仰（抬头为正）、roll 想要的滚转（往右为正，±π）、r 想要的偏航角速度（往左为正）、
 --          vy 想要的升降速度（米 / 秒），或者 colMax = true（总距拉到这台发动机给得出的最大：W 按住）、colDirect（0～1：直接给）、
---          qMax / pMax 俯仰 / 滚转角速度上限（弧度 / 秒）、tqMax 自动总距最多用到几成扭矩（默认 1.0）}
+--          qMax / pMax 俯仰 / 滚转角速度上限（弧度 / 秒）、tqMax 自动总距最多用到几成扭矩（默认 1.0）、
+--          drift（或者 driftF / driftR 分开）0～1：低速收住飘移 }
 -- E 同 bodyStep；返回 C（同一张表反复用）
 function HP.instructor(P, B, E, want, dt, C)
   C = C or {}
@@ -757,11 +764,13 @@ function HP.instructor(P, B, E, want, dt, C)
   local vr = v[1] * R[1] + v[2] * R[4] + v[3] * R[7]
   -- 配平：尾桨把机身往一边推（P.dir = 1 往右）——悬停要往另一边压一点坡度顶住（真机悬停也是歪着的，左轮先着地）
   local trimR = 0
-  if B.T > 1 then trimR = -asin(clamp((B.side or 0) / B.T, -0.25, 0.25)) - (P.cant or 0) end
+  if B.T > 1 then trimR = (-asin(clamp((B.side or 0) / B.T, -0.25, 0.25)) - (P.cant or 0)) * clamp(R[5] * 2, 0, 1) end   -- 侧过 60° 以上不配（倒飞时没意义）
   -- 低速、玩家没给方向时收住飘移（want.drift 0～1）：往飘的反方向带一点杆（往右飘 → 往左压坡度；往前飘 → 抬头）
-  local dK = want.drift or 0
-  local pitchW = (want.pitch or 0) + dK * clamp(vf * 0.05, -0.2, 0.2)
-  local rollW = (want.roll or 0) + trimR + dK * clamp(-vr * 0.06, -0.2, 0.2)
+  --   （driftF / driftR 前后 / 左右分开给：玩家在往前推杆的时候只收左右的）
+  local dF = want.driftF or want.drift or 0
+  local dR = want.driftR or want.drift or 0
+  local pitchW = (want.pitch or 0) + dF * clamp(vf * 0.05, -0.2, 0.2)
+  local rollW = (want.roll or 0) + trimR + dR * clamp(-vr * 0.06, -0.2, 0.2)
   -- 俯仰：姿态差 → 想要的角速度 → 想要的角加速度 → 要的力矩 → 桨盘倾角 → 杆位（补上后倒）
   local qD = clamp(2.6 * (pitchW - pitch), -(want.qMax or 1.2), want.qMax or 1.2)
   local eR = rollW - roll
@@ -774,6 +783,7 @@ function HP.instructor(P, B, E, want, dt, C)
   C.cp = clamp((-Mx / Mh + P.kBB * vf / vtip) / P.aMax, -1, 1)
   C.cr = clamp((-Mz / Mh + P.kBB * vr / vtip) / P.aMax, -1, 1)
   C.rCmd = want.r or 0
+  C.over = want.colMax == true   -- 按住 W：主减速器短时超扭矩（HP.avail 的 xk）
   -- 总距
   local colWant
   if want.colDirect then
@@ -789,14 +799,16 @@ function HP.instructor(P, B, E, want, dt, C)
     local iv = B.iVy or 0
     if want.colMax then
       iv = 0
-    elseif not (err > 0 and B.colLim) then   -- 总距被扭矩 / 转速卡着的时候不往上积（不然放开以后冲过头）
+    elseif math.abs(err) < 1.5 and not (err > 0 and B.colLim) then   -- 快到了才积（大的变化靠比例；总距被卡着的时候不往上积——不然放开以后冲过头）
       iv = clamp(iv + 0.9 * err * dt, -3, 3)
     end
     B.iVy = iv
+    -- 要的垂直加速度：往下最多 5 米 / 秒²（松开 W 时别一下把总距抽到底、再掉下去一大截），往上最多 6
     local vn = v[1] * nx + v[2] * ny + v[3] * nz
     local V2 = v[1] * v[1] + v[2] * v[2] + v[3] * v[3]
     local vt = sqrt(max(V2 - vn * vn, 0))
-    local Treq = m * (G0 + 1.6 * err + iv) / max(ny, 0.35) / (1 - P.dl / (1 + (vt / 20) ^ 2))
+    local aCmd = want.colMax and (1.6 * err) or clamp(1.6 * err + iv, -5, 6)
+    local Treq = m * (G0 + aCmd) / max(ny, 0.35) / (1 - P.dl / (1 + (vt / 20) ^ 2))
     -- 桨盘侧过 70° 以上（大坡度、倒飞）：拉力已经托不住了，再拉总距只是把飞机往旁边 / 往下推——收到四成重量（留着操纵力矩）
     local kUp = smooth01((ny - 0.1) / 0.4)
     Treq = kUp * Treq + (1 - kUp) * 0.4 * m * G0
@@ -811,22 +823,25 @@ function HP.instructor(P, B, E, want, dt, C)
     -- 扭矩：自动总距不让发动机超过 tqMax（超了转速往下掉、拉力跟着掉）；按住 W 拉到底就是用到 tqMax。
     --   照「推一成总距扭矩涨多少」直接估出正好用到 tqMax 的那个总距（不是超了往回抽、抽多了再推——那样来回抖）
     if not engOff and (B.tq or 0) > 0 then
-      local cT = B.col + ((want.tqMax or 1.0) - B.tq) / (P.dTq * 1.3)
+      local cT = B.col + ((want.tqMax or (want.colMax and HP.OVER) or 1.0) - B.tq) / (P.dTq * 1.3)
       if colWant > cT then colWant, lim = cT, true end
     end
     -- 转速：发动机给不够（熄火自转、超负荷）时，总距上限按转速的比例积分往下放、保住转速（熄火的保 100%，发动机在转的让它掉到 97%）；
     --   熄火自转快落地时按住 W 是玩家自己要拉平：拿旋翼的动能换拉力，转速掉就掉
     local omT = engOff and 1.0 or 0.97
     local cap = B.colCap or 1
-    cap = cap + (P.rpmKi * (S.om - omT) + P.rpmKp * (S.omd or 0)) * dt
+    -- 发动机还在加速（猛拉总距的头一下：功率跟不上、转速先掉一点再回来）不算超负荷，不往下放；掉到 90% 以下照样放
+    if engOff or (B.pe or 0) >= 0.97 * (B.pav or 0) or S.om < 0.9 then
+      cap = cap + (P.rpmKi * (S.om - omT) + P.rpmKp * (S.omd or 0)) * dt
+    end
     if not engOff and S.om > 0.985 then cap = cap + 0.5 * dt end   -- 发动机好好的、转速回来了：上限慢慢放开
     cap = clamp(min(cap, max(B.col, colWant) + 0.15), 0, 1)        -- 上限不甩在实际总距上面太远（真要它管的时候来得及）
     B.colCap = cap
     if colWant > cap and not (want.colMax and engOff) then colWant, lim = cap, true end
   end
   B.colLim = lim
-  -- 总距杆有行程速度（一秒最多推拉七成）
-  C.col = clamp(B.col + clamp(colWant - B.col, -0.7 * dt, 0.7 * dt), 0, 1)
+  -- 总距杆有行程速度（一秒最多推拉一倍半多：飞行员从底到顶不到一秒）
+  C.col = clamp(B.col + clamp(colWant - B.col, -1.6 * dt, 1.6 * dt), 0, 1)
   return C
 end
 

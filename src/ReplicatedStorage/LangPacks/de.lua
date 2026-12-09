@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（1882 / 2751 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1885 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -38,6 +38,7 @@ return {
     ["air.k.tank"] = "ZUSATZTANK",
     ["air.locked"] = "AUFGESCHALTET",
     ["air.locking"] = "AUFSCHALTEN {1}%",
+    ["air.lowRpm"] = "ROTORDREHZAHL NIEDRIG",
     ["air.lsr.trk"] = "KET",
     ["air.missile"] = "FLUGKÖRPER",
     ["air.mouseGun"] = "LMT {1} ×{2}",
@@ -58,6 +59,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "RADARERFASSUNG",
     ["air.stall"] = "STRÖMUNGSABRISS",
+    ["air.vrs"] = "WIRBELRINGSTADIUM",
     ["am.fireKey"] = "F  FEUER",
     ["am.lockKey"] = "Y  AUFSCHALTEN",
     ["am.locked"] = "AUFGESCHALTET",
@@ -1619,6 +1621,7 @@ return {
     ["wt.thr"] = "Schub",
     ["wt.tipFire"] = "BRAND. Y zum Löschen",
     ["wt.tipRearm"] = "Nachschub: in der Zone stehen bleiben",
+    ["wt.torque"] = "Drehmoment",
     ["wt.track"] = "Verfolgung",
     ["wt.xrBurst"] = "Serien-Durchschläge ×{1}",
     ["wt.youFire"] = "Feuer breitet sich aus",

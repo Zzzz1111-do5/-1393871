@@ -419,13 +419,19 @@ local function rotX(a) local c, s = math.cos(a), math.sin(a) return { 1, 0, 0, 0
 local function rotY(a) local c, s = math.cos(a), math.sin(a) return { c, 0, s, 0, 1, 0, -s, 0, c } end
 local function rotZ(a) local c, s = math.cos(a), math.sin(a) return { c, -s, 0, s, c, 0, 0, 0, 1 } end
 local CFrame = {}
-function CFrame.new(a, b, c, qx, qy, qz, qw)
+function CFrame.new(a, b, c, qx, qy, qz, qw, ...)
   if a == nil then return cf(0, 0, 0) end
   if isV3(a) then
     if b ~= nil then error("这个模拟只支持 CFrame.new(Vector3)", 2) end
     return cf(a._x, a._y, a._z)
   end
   if type(a) ~= "number" or type(b) ~= "number" or type(c) ~= "number" then error("CFrame.new 参数不对", 2) end
+  if select("#", ...) > 0 then   -- 位置 + 旋转矩阵（Roblox 的 CFrame.new(x, y, z, R00, R01, R02, R10, R11, R12, R20, R21, R22)：按行）
+    local rest = { qx, qy, qz, qw, ... }
+    if #rest ~= 9 then error("CFrame.new 旋转矩阵要九个数字", 2) end
+    for i = 1, 9 do if type(rest[i]) ~= "number" then error("CFrame.new 旋转矩阵要九个数字", 2) end end
+    return cf(a, b, c, rest)
+  end
   if qx ~= nil then   -- 位置 + 四元数（Roblox 的 CFrame.new(x, y, z, qX, qY, qZ, qW)；原模型关键帧部件 kf 用）
     if type(qx) ~= "number" or type(qy) ~= "number" or type(qz) ~= "number" or type(qw) ~= "number" then error("CFrame.new 四元数要四个数字", 2) end
     local n = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
@@ -1452,6 +1458,7 @@ def("Trail", "Instance", {
   Attachment0 = { T.Instance, nil }, Attachment1 = { T.Instance, nil }, Color = { T.ColorSequence, ColorSequence.new(newC3(1, 1, 1)) }, Transparency = { T.NumberSequence, NumberSequence.new(0.5) },
   Lifetime = { T.number, 2 }, MinLength = { T.number, 0.1 }, MaxLength = { T.number, 0 }, WidthScale = { T.NumberSequence, NumberSequence.new(1) }, LightEmission = { T.number, 0 },
   FaceCamera = { T.bool, false }, Enabled = { T.bool, true }, Texture = { T.string, "" }, TextureLength = { T.number, 1 }, LightInfluence = { T.number, 1 },
+  TextureMode = { E("TextureMode"), Enum.TextureMode.Stretch }, Brightness = { T.number, 1 },   -- 真 Roblox 的 Trail 也有（第七十三包：发动机的烟带用 Wrap）
 }, { methods = { Clear = function() end } })
 def("PointLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 8 }, Color = { T.Color3, newC3(1, 1, 1) }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
 -- 恒力（殉爆飞出去的钢板：抵掉一部分重力，飞得高、落得慢；模拟器没有物理，只记着）

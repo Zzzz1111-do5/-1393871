@@ -5,11 +5,12 @@
 --   ① 悬停：功率对得上性能表（HP.perf 的悬停功率，±0.06）、10 秒不飘（< 1 米）、升降 0；单旋翼歪一点（尾桨侧推力，主轴歪掉一半：0.5～4°），共轴 / 纵列不歪
 --   ② 定速平飞 180 km/h：定得住高度、机头压 1～10°（桨盘比机身多倾几度：速度稳定 / 平尾）
 --   ③ 最大平飞：扭矩到顶前能飞到的速度离性能表 ±8% 以内
---   ④ 爬升：最佳爬升速度按住 W 的爬升率离性能表 ±25% 以内（动态的：转速、旋翼入流跟着变）
+--   ④ 爬升：最佳爬升速度、额定扭矩拉到底的爬升率离性能表 ±25% 以内（动态的：转速、旋翼入流跟着变）
 --   ⑤ 滚转：0→27° 一秒以内；跷跷板式（AH-1W）比无铰式（虎）慢
 --   ⑥ 涡环：垂直往下 9 米 / 秒进涡环，往前 60 km/h 不进；从垂直下降里停住比往前飞着停多掉高度
 --   ⑦ 熄火自转（130 km/h）：教官放总距保住转速（25 秒后 95～108%）、下降 7～16 米 / 秒；落地前抬头 + 拉总距
---   ⑧ 最大起飞重量：AH-64E 地效里能悬停、垂直爬不出地效（性能表：地效外悬停升限 0），UH-60 能
+--   ⑧ 最大起飞重量（按住 W 主减速器短时超扭矩到 110%）：AH-64E 离得了地、垂直爬得很慢（额定功率下地效外悬停升限 0），UH-60 爬得上去；
+--      AH-1W 默认满挂（重量封顶到最大起飞重量）按住 W 能垂直爬
 --   ⑨ 旋翼从停着转到 92%：5 秒以内
 --   ⑩ 大坡度 / 倒飞：滚到 150° 教官不往死里拉总距（拉力朝下只会把飞机往下推：拉力收到重量的六成以下），再滚回来 3 秒内回平
 --   ⑪ 姿态矩阵：HP.Rof → HP.attitude 来回一致；飞完还是正交的
@@ -145,7 +146,7 @@ local function flight(id)
 	goAlt(s, 300, 40)
 	-- ④ 爬升
 	holdSpeed(s, 20, pf.vy)
-	holdSpeed(s, 15, pf.vy, { colMax = true, vy = nil })
+	holdSpeed(s, 15, pf.vy, { colMax = true, vy = nil, tqMax = 1.0 })   -- 额定扭矩（性能表按额定功率算；按住 W 默认能超到 110%）
 	r.roc = B.v[2]
 	-- ⑥ 涡环
 	holdSpeed(s, 25, 0, { drift = 1 })
@@ -221,7 +222,7 @@ every(function(r)
 end, "悬停坡度：单旋翼 0.5～4°（尾桨侧推一半靠主轴歪掉），共轴 / 纵列 < 0.5°")
 every(function(r) return math.abs(r.v180 - 180) < 6 and math.abs(r.vy180) < 0.2 and r.pitch180 < -1 and r.pitch180 > -10 end, "180 km/h 平飞定高、机头压 1～10°")
 every(function(r) return r.pf.vmax <= 0 or math.abs(r.vmax / (r.pf.vmax * 3.6) - 1) < 0.08 end, "最大平飞速度离性能表 ±8%")
-every(function(r) return r.pf.roc <= 0 or math.abs(r.roc / r.pf.roc - 1) < 0.25 end, "最佳爬升速度按住 W 的爬升率离性能表 ±25%")
+every(function(r) return r.pf.roc <= 0 or math.abs(r.roc / r.pf.roc - 1) < 0.25 end, "最佳爬升速度、额定扭矩的爬升率离性能表 ±25%")
 every(function(r) return r.roll27 ~= nil and r.roll27 < 1.0 end, "滚转 0→27° 一秒以内")
 every(function(r) return r.vrsV > 0.5 and r.vrsF < 0.05 end, "垂直下降 9 米/秒进涡环，往前 60 km/h 不进")
 every(function(r) return r.vrsLossV >= r.vrsLossF - 1 end, "从涡环里停住比往前飞着停多掉（或一样）")
@@ -234,23 +235,31 @@ if R.ah1w and R.tiger then
 end
 
 -- ⑧ 最大起飞重量
-local function heavy(id)
+-- 垂直起飞按住 W 25 秒：爬多高、最后的爬升率、扭矩（m 不给按正常起飞重量）
+local function vclimb(id, m)
 	local s = newSim(id)
-	s.m = s.P.mMax
+	if m then s.m = m end
 	s.B.S.mode = "fly"
 	run(s, 6, { pitch = 0, roll = 0, colDirect = 0 })
 	local t0 = s.t
 	while s.B.p[2] < 3 and s.t - t0 < 20 do step(s, { pitch = 0, roll = 0, colMax = true, drift = 1 }) end
 	local ige = s.B.p[2] >= 3
-	while s.B.p[2] < 60 and s.t - t0 < 60 do step(s, { pitch = 0, roll = 0, colMax = true, drift = 1 }) end
-	return ige, s.B.p[2], HP.perf(s.P, s.m)
+	run(s, 25, { pitch = 0, roll = 0, colMax = true, drift = 1 })
+	return ige, s.B.p[2], s.B.v[2], s.out.tq, HP.perf(s.P, s.m)
 end
 if not only or only == "ah64e" or only == "uh60" then
-	print("⑧ 最大起飞重量")
-	local ige, y, pfh = heavy("ah64e")
-	check(ige and y < 20 and pfh.hoge < 1, string.format("AH-64E 最大起飞重量：地效里离得了地、垂直爬不出地效（%.0f 米；性能表地效外悬停升限 %.0f 米）", y, pfh.hoge))
-	ige, y, pfh = heavy("uh60")
-	check(ige and y >= 60 and pfh.hoge > 500, string.format("UH-60 最大起飞重量：能垂直爬到 60 米（性能表地效外悬停升限 %.0f 米）", pfh.hoge))
+	print("⑧ 最大起飞重量（按住 W：主减速器短时超扭矩到 110%）")
+	local P64 = HP.params(AD.D.ah64e)
+	local _, _, vyN = vclimb("ah64e")
+	local ige, y, vy, tq, pfh = vclimb("ah64e", P64.mMax)
+	check(ige and vy < 2.5 and vy < vyN * 0.35 and tq > 1.02 and tq < 1.12 and pfh.hoge < 1,
+		string.format("AH-64E 最大起飞重量：离得了地，垂直爬得很慢（%.1f 米 / 秒，正常重量 %.1f；扭矩 %.0f%%；性能表额定功率下地效外悬停升限 %.0f 米）", vy, vyN, tq * 100, pfh.hoge))
+	ige, y, vy, tq, pfh = vclimb("uh60", HP.params(AD.D.uh60).mMax)
+	check(ige and y >= 60 and pfh.hoge > 500, string.format("UH-60 最大起飞重量：能垂直爬上去（25 秒 %.0f 米；性能表地效外悬停升限 %.0f 米）", y, pfh.hoge))
+	local Pw = HP.params(AD.D.ah1w)
+	local mw = HP.mass(Pw, 1, { "aim9l", "aim9l", "agm114", "agm114", "ffar", "ffar" }, { 1, 1, 4, 4, 19, 19 }, "m197", 750, AD.D.ah1w.st)
+	ige, y, vy, tq = vclimb("ah1w", mw)
+	check(mw <= Pw.mMax + 1e-6 and ige and vy > 0.5, string.format("AH-1W 默认满挂（重量封顶到最大起飞重量 %.0f kg）：按住 W 能垂直爬（%.1f 米 / 秒，扭矩 %.0f%%）", mw, vy, tq * 100))
 end
 
 -- ⑨ 旋翼转起来

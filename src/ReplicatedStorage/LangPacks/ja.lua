@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1971 / 2751 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1974 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -38,6 +38,7 @@ return {
     ["air.k.tank"] = "増槽",
     ["air.locked"] = "ロックオン",
     ["air.locking"] = "ロック中 {1}%",
+    ["air.lowRpm"] = "ローター回転数低下",
     ["air.lsr.trk"] = "履",
     ["air.missile"] = "ミサイル",
     ["air.mouseGun"] = "左クリック {1} ×{2}",
@@ -58,6 +59,7 @@ return {
     ["air.radarNotch"] = "ノッチ",
     ["air.radarTrack"] = "レーダー照射中",
     ["air.stall"] = "失速",
+    ["air.vrs"] = "セットリング・ウィズ・パワー",
     ["am.fireKey"] = "F 発射",
     ["am.lockKey"] = "Y ロック",
     ["am.locked"] = "ロック中",
@@ -1715,6 +1717,7 @@ return {
     ["wt.thr"] = "スロットル",
     ["wt.tipFire"] = "火災発生。Y で消火",
     ["wt.tipRearm"] = "補給中：拠点内で停止していてください",
+    ["wt.torque"] = "トルク",
     ["wt.track"] = "追尾",
     ["wt.xrBurst"] = "連続貫通 ×{1}",
     ["wt.youFire"] = "延焼中",

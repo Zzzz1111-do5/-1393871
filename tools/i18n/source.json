@@ -2871,6 +2871,16 @@
 "en": "FLAMEOUT"
 },
 {
+"key": "air.lowRpm",
+"zh": "旋翼转速低",
+"en": "LOW ROTOR RPM"
+},
+{
+"key": "air.vrs",
+"zh": "涡环",
+"en": "VORTEX RING"
+},
+{
 "key": "ui.tankEmpty",
 "zh": "副油箱用完，已抛掉",
 "en": "Drop tanks empty, jettisoned"
@@ -8439,6 +8449,11 @@
 "key": "wt.coll",
 "zh": "总　距",
 "en": "Collective"
+},
+{
+"key": "wt.torque",
+"zh": "扭　矩",
+"en": "Torque"
 },
 {
 "key": "wt.hover",
@@ -17925,6 +17940,8 @@
 "Fuel {1}%",
 "BINGO FUEL",
 "FLAMEOUT",
+"LOW ROTOR RPM",
+"VORTEX RING",
 "Drop tanks empty, jettisoned",
 "Drop tanks jettisoned",
 "800 L drop tank",
@@ -18922,6 +18939,7 @@
 "Control surfaces damaged",
 "Rotor",
 "Collective",
+"Torque",
 "Hover",
 "ALT HOLD",
 "CCIP",

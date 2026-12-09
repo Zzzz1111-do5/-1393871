@@ -651,8 +651,13 @@ function WtFlight.init(G)
       put(nil, T("wt.alt"), T("wt.m", math.floor(hM + 0.5)), nil, nil, nil, true)
       put(nil, T("wt.ralt"), T("wt.m", math.max(0, info.agl or 0)), nil, nil, nil, true)
     else
-      put(nil, T("wt.hRotor"), string.format("%d %%", math.floor((st.rpm or 0) + 0.5)))
-      put(nil, T("wt.coll"), string.format("%d %%", math.floor(50 + 50 * clamp((st.c and st.c.col) or st.col or 0, -1, 1) + 0.5)))
+      -- 第七十三包（HeliPhys 刚体）：转速、总距、扭矩都是物理算出来的——转速掉到 95% 以下变橙、90% 以下红（拉力跟着转速平方掉）；
+      --   总距 0～100%（原来 −1～1 映射到 0～100）；扭矩 = 需用功率 ÷ 可用功率（按住 W 就是用到 100%，超了转速往下掉）
+      local rpm = st.rpm or 0
+      put(nil, T("wt.hRotor"), string.format("%d %%", math.floor(rpm + 0.5)), nil, nil, (rpm < 90) and RED or ((rpm < 95) and ORG or nil))
+      put(nil, T("wt.coll"), string.format("%d %%", math.floor(100 * clamp((st.c and st.c.col) or st.col or 0, 0, 1) + 0.5)))
+      local tq = st.tq or 0
+      put(nil, T("wt.torque"), string.format("%d %%", math.floor(100 * tq + 0.5)), nil, nil, (tq > 1.02) and RED or ((tq > 0.95) and ORG or nil))
       put(nil, T("wt.tas"), string.format("%d km/h", math.floor(tas * 3.6 + 0.5)))
       if st.hover then put(nil, T("wt.hover"), T("wt.hoverOn")) end   -- 悬停开着（H）：定高
     end

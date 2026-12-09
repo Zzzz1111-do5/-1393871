@@ -752,6 +752,8 @@ add("air.fuel", "油 {1}%", "FUEL {1}%")
 add("air.fuelP", "油 {1}%", "Fuel {1}%")
 add("air.bingo", "燃油不足", "BINGO FUEL")
 add("air.flameout", "燃油耗尽", "FLAMEOUT")
+add("air.lowRpm", "旋翼转速低", "LOW ROTOR RPM")   -- 第七十三包（HeliPhys）：直升机旋翼转速掉到 90% 以下
+add("air.vrs", "涡环", "VORTEX RING")              -- 直升机垂直往下降太快：拉力一抖一抖地掉，往前飞出来
 add("ui.tankEmpty", "副油箱用完，已抛掉", "Drop tanks empty, jettisoned")
 add("ui.tankDrop", "抛掉了副油箱", "Drop tanks jettisoned")
 add("aw.tk800", "800 升副油箱", "800 L drop tank")
@@ -2021,6 +2023,7 @@ add("wt.thr", "节流阀", "Throttle")
 add("wt.rotor", "旋翼转速", "Rotor")
 add("wt.hRotor", "转　速", "RPM")   -- 直升机平显（WtFlight 的直升机版式，用户 11-30）
 add("wt.coll", "总　距", "Collective")
+add("wt.torque", "扭　矩", "Torque")   -- 第七十三包（HeliPhys）：需用功率 ÷ 可用功率
 add("wt.hover", "悬　停", "Hover")
 add("wt.hoverOn", "定高", "ALT HOLD")
 add("wt.ccip", "命中计算", "CCIP")   -- 直升机平显（米-24 截图，用户 11-30）

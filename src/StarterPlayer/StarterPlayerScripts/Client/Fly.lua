@@ -37,6 +37,10 @@ function Fly.init(G)
   -- 固定翼的飞行物理（用户 11-26 晚：「每个飞机要有不同的参数」「现在飞机驾驶感觉过于灵敏」）：FlightModel.lua 的六自由度——
   --   每型按自己的重量、推力、翼面积、升力、阻力、过载 / 失速迎角、转动惯量、稳定性、阻尼飞；原来「滚转 / 俯仰角速度乘个系数」（AGIL）的手调法去掉了
   local FM = require(RS:WaitForChild("FlightModel"))
+  -- 直升机的飞行物理（第七十三包，用户 12-09「直升机没有物理引擎」）：HeliPhys.lua 的刚体 + 教官——旋翼拉力、功率、转速、尾桨、涡环按公开数据算，
+  --   整架按受力 / 力矩积分；下面 heliPhysics 只把按键、准心翻成「想要的姿态、升降」交给教官
+  local HP = require(RS:WaitForChild("HeliPhys"))
+  HP.M = AD.M
   local function T(k, ...) return G.T(k, ...) end
   local function clamp(v, a, b) return v < a and a or (v > b and b or v) end
   local function approach(a, b, s)
@@ -1435,7 +1439,12 @@ function Fly.init(G)
     if rg then inc[#inc + 1] = rg end
     mapParams.FilterDescendantsInstances = inc
     heliCamParams.FilterDescendantsInstances = m and { workspace.Terrain, m } or { workspace.Terrain }
-    -- 抖振的嗡嗡声（固定翼）：音量在镜头那里按抖得多厉害调
+    -- 抖振的嗡嗡声：音量在镜头那里按抖得多厉害调（固定翼：大迎角 / 快失速；直升机：涡环）
+    if d.kind == "heli" and G.makeSound then
+      st.buffetSnd = G.makeSound({ id = "rbxasset://sounds/impact_explosion_03.mp3", vol = 1, s = { 0.34, 0.34 }, loop = { 0.06, 0.5 }, eq = { 10, -4, -18 } },
+        game:GetService("SoundService"), {})
+      if st.buffetSnd then st.buffetSnd.Volume = 0 end
+    end
     if d.kind == "jet" and G.makeSound then
       st.buffetSnd = G.makeSound({ id = "rbxasset://sounds/impact_explosion_03.mp3", vol = 1, s = { 0.34, 0.34 }, loop = { 0.06, 0.5 }, eq = { 10, -4, -18 } },
         game:GetService("SoundService"), {})
@@ -3289,7 +3298,9 @@ function Fly.init(G)
     end
     st.gear = approach(st.gear, st.gearWant, dt / 2.5)
     st.c.gear = st.gear
-    st.c.thr = st.thr
+    -- 尾焰、喷口调节片、红外特征跟着发动机真实的状态走（第七十三包：FlightModel.engine 的转速惯性、加力点火延时、加力级慢慢推上去），
+    --   不跟油门杆——推油门杆到加力，先转速上来、零点几秒后加力才点着，火舌从短到长；收油门火先灭、转速慢慢掉
+    st.c.thr = st.thrE or st.thr
     -- 襟翼（战雷的自动襟翼）：放着起落架、慢的时候放着陆襟翼（全放）；收着起落架、速度不快（2.2 倍失速以下）拉 2.5 g 以上放战斗襟翼（三成，
     --   多一点升力好转弯）；快了自己收（不会被吹坏）
     local wantFlap = 0
@@ -3317,11 +3328,10 @@ function Fly.init(G)
   --   W / S 总距（W 升、S 降；11-28 前是 E / Q）：拉力大小（同样的总距，机身一倾、竖直方向的拉力就小了，会掉高度）；不按时自动把升降速度收到 0（定高）；
   --   A / D 脚蹬：偏航角速度，有惯性；速度上来以后压坡度就会转弯（协调转弯），尾翼让机头顺着来流（风标效应）；
   --   平移升力（二十几格每秒以上旋翼效率高一点）、地效（离地一个旋翼直径以内托得更稳）；最高平飞速度、爬升率照型号表
+  --   （第七十三包起受力、姿态、旋翼转速都由 HeliPhys 的刚体 + 教官算，见下面「刚体」那段；上面这些按键的意思没变）
   local function heliPhysics(dt)
     local d = st.d
-    if st.out then st.rpm = approach(st.rpm, 72, 9 * dt) else st.rpm = approach(st.rpm, 100, 22 * dt) end   -- 旋翼转起来要四五秒；熄火后靠气流自转，转速掉下来
-    local lift = st.rpm >= 92
-    local auto = st.out and not st.ground   -- 熄火自转下滑：还能往前飘一点，快落地时拉总距（空格）下沉慢一些
+    local P = HP.params(d)
     -- 用户：桨盘对着哪里往哪飞（按受力算，要有物理引擎的感觉），准心决定机头朝向——
     --   鼠标转准心（镜头），机头跟着准心转：尾桨有惯性，最快 d.yaw 度 / 秒，起转、停住都要一会儿（按住 C 自由看，机头不跟）
     --   准心往下 / 往上：桨盘前倾 / 后仰（往前飞 / 带杆刹车、倒飞），A / D 桨盘左右倾（侧飞）；W 升、S 降；空格下飞机
@@ -3369,7 +3379,7 @@ function Fly.init(G)
       end
     end
     local GS = GR or 27.5
-    local heavy = st.heavy or 1
+    local M = AD.M
     local maxT = rad(d.tilt)
     local f = V(-math.sin(st.yaw), 0, -math.cos(st.yaw))
     local r = V(math.cos(st.yaw), 0, -math.sin(st.yaw))
@@ -3396,8 +3406,7 @@ function Fly.init(G)
       yrWant = clamp(angDiff(st.yaw, (st.noseYaw or st.camYaw) + st.yawOff) * 3.2, -maxR, maxR)
     end
     if st.ground then yrWant = 0 end   -- 停在地上不能原地转（用户 11-29「在地面不应可以转身」）：离了地机头才转过去
-    st.yr = approach(st.yr or 0, yrWant, maxR * 2.6 * dt)
-    st.yaw += st.yr * dt
+    -- （机头真正转多快由下面的物理算：尾桨拉力、反扭矩、垂尾风标；转速上限照旧是型号表的 d.yaw）
     -- 驾驶杆 → 桨盘想要的倾角（俯仰：负的是低头 = 往前倾）；松杆桨盘回平
     --   用户 11-22：「准心决定机头对准哪里——鼠标准心往下，螺旋桨对准前面，往前飞；准心突然往上，直升机受力往后和往上」：
     --   电脑上俯仰跟着准心（镜头的俯仰）：准心比平常那个略往下看的角度（AIM0）低多少，机头、桨盘就往前倾多少（到型号的最大倾角为止），
@@ -3417,7 +3426,7 @@ function Fly.init(G)
       pDown, pUp = math.max(maxT, rad(60)), math.max(maxT, rad(45))
     end
     -- A / D 滚转（见上），有惯性（用户 11-30「直升机依旧要有惯性」）：滚转角速度按 ROLLA 的角加速度慢慢起来（约半秒到 ROLLR），
-    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。下面桨盘姿态的二阶弹簧再滞后一点
+    --   松手照这个角加速度慢慢收住（顺着再滚一小段）、停住以后才慢慢回平；最多 180°。机身真正滚多快由下面的刚体算（桨毂力矩、转动惯量）
     local ROLLR, ROLLA = rad(110), rad(240)
     if st.ground then
       st.rollV, st.rollT = 0, 0
@@ -3436,88 +3445,131 @@ function Fly.init(G)
     end
     tP, tR = clamp(tP, -pDown, pUp), clamp(tR, -math.pi, math.pi)
     if st.ground then tP, tR = 0, 0 end
-    -- 桨盘姿态：二阶弹簧（有惯性、接近临界阻尼，一秒左右到位）
-    st.pR = (st.pR or 0) + ((tP - st.tiltP) * 12 - (st.pR or 0) * 6.5) * dt
-    st.rR = (st.rR or 0) + ((tR - st.tiltR) * 12 - (st.rR or 0) * 6.5) * dt
-    st.tiltP += st.pR * dt
-    st.tiltR += st.rR * dt
-    -- 拉力：总距（松开时慢慢稳住升降，不替你补桨盘倾斜少掉的那份；停在地上时放到底）× 平移升力 × 地效
-    local colWant = upIn
-    if upIn == 0 then colWant = clamp(-st.vy * 0.05, -0.6, 0.6) end
-    local etl = 1 + 0.08 * smooth(16, 36, spd)   -- 平移升力：速度上来旋翼多托一点
-    local ige = 1 + 0.1 * (1 - clamp(agl / ((d.rotor and d.rotor.r or 20) * 2), 0, 1))   -- 地效
-    if hov then
-      -- 悬停定高：按着升 / 降就照总距升降、记下松手时的高度；松开按高度差 + 升降速度拉回去；
-      --   桨盘倾斜少托的、平移升力 / 地效多托的那份提前补上（倾斜着平移也不掉高、不飘高）
-      local kC = d.climb * 0.6 / GS / heavy
-      local tiltY = math.cos(st.tiltP) * math.cos(st.tiltR)
-      local ff = (1 / (math.max(tiltY, 0.5) * etl * ige) - 1) / math.max(kC, 0.05)
-      if upIn ~= 0 or not st.hoverAlt then
-        st.hoverAlt = st.cf.Position.Y
-        colWant = upIn * 0.85 + ((upIn ~= 0) and ff or 0)
-      else
-        colWant = clamp((st.hoverAlt - st.cf.Position.Y) * 0.06 - st.vy * 0.18 + ff, -0.8, 1)
-      end
+    -- 刚体（HeliPhys，第七十三包）——原来这里是手调的：桨盘姿态二阶弹簧直接追准心、拉力 = 重力 ×（1 + 总距 × 型号表的爬升率）× 平移升力 8% × 地效 10%、
+    --   阻力按「桨盘倾到底正好飞到最大速度」反推、旋翼转速每秒涨 22%。现在整架当刚体：上面按键 / 准心给的还是「想要的姿态、升降、机头转速」，
+    --   由教官（HP.instructor，同战雷的教官）去打周期变距、总距、脚蹬——它只能用这一型真有的：
+    --   · 桨毂力矩：跷跷板式（AH-1、UH-1N）滚得慢，无铰式（虎、OH-1、AH-1Z）快；桨盘倾斜有滞后，往前飞桨盘自己往后倒（速度越快机头越要往下压）
+    --   · 功率：悬停用掉几成、最大平飞、爬升率都是算出来的（挂得重、油多、海拔高爬不动）；按住 W 是用到最大扭矩，超了旋翼转速掉、拉力跟着掉
+    --   · 旋翼转速：熄火（没油 / 发动机打坏）靠下降的气流带着转（自转），教官放总距保转速；快落地按 W 拿旋翼的动能拉平缓冲
+    --   · 尾桨：反扭矩、尾桨打断机身被拧着转；悬停时尾桨把机身往一边推（机身歪 2° 上下）
+    --   · 涡环：悬停附近垂直往下降太快（超过悬停诱导速度的三成），拉力一抖一抖地掉、机身抖——往前飞就出来了
+    --   · 地效（离地一个旋翼直径以内省功率）、平移升力（往前飞省诱导功率）都在旋翼的入流里，不另乘系数
+    local hb = st.hb
+    if not hb or hb.d ~= d then
+      hb = HP.body(P, { 0, 0, 0 }, { 1, 0, 0, 0, 1, 0, 0, 0, 1 }, { 0, 0, 0 }, "fly", clamp((st.rpm or 0) / 100, 0, 1.1))
+      hb.d, hb.C, hb.out, hb.E, hb.want = d, {}, {}, {}, {}
+      st.hb = hb
     end
-    if st.ground and upIn <= 0 then colWant = -0.5 end
-    if upIn < 0 and agl < 25 then colWant = -0.45 end   -- 快到地面了：下降慢一点（落地不摔）
-    st.col = approach(st.col or 0, colWant, dt * 1.6)
-    local k = d.climb * 0.6 / GS / heavy   -- 满总距的爬升率 ≈ 型号表 climb
-    local Tm
-    if auto then Tm = GS * (0.74 + 0.3 * math.max(upIn, 0))
-    elseif not lift then Tm = GS * (st.rpm / 100) * 0.8
-    else Tm = GS * (1 + st.col * k) * etl * ige end
-    -- 战雷式受伤（WtAir.lua）：发动机受损拉力打折、旋翼打断没有拉力；尾桨打断机身打转
+    -- 位置、姿态、速度以 st 为准（重生、出界拉回、升限改的都是 st），物理只接着管角速度、桨盘、旋翼、总距
+    local px, py, pz, r00, r01, r02, r10, r11, r12, r20, r21, r22 = st.cf:GetComponents()
+    local R = hb.R
+    hb.p[1], hb.p[2], hb.p[3] = px / M, py / M, pz / M
+    R[1], R[2], R[3], R[4], R[5], R[6], R[7], R[8], R[9] = r00, r01, r02, r10, r11, r12, r20, r21, r22
+    hb.v[1], hb.v[2], hb.v[3] = hv.X / M, (st.vy or 0) / M, hv.Z / M
+    -- 发动机 / 受伤（战雷式受伤 WtAir.lua）：发动机打坏功率打折、打没了熄火；旋翼受伤拉力打折；尾桨打断没有尾桨拉力；飞行员昏迷没人管杆
     local wa = G.wtaFlight and G.wtaFlight(st.em)
-    if wa and not st.ground then
-      Tm *= (wa.lift or 1) * (0.35 + 0.65 * wa.eng)
-      if wa.tail then st.yaw += 1.7 * dt end
-      if wa.ko then Tm = math.min(Tm, GS * 0.8) end   -- 飞行员昏迷：没人拉总距，往下掉
+    local engK = (st.out and 0) or (wa and wa.eng) or 1
+    hb.S.mode = (engK > 0) and "fly" or "off"
+    local E = hb.E
+    E.m = HP.mass(P, st.fuel or 1, st.load, st.stores, d.gun, st.gunAmmo, d.st)
+    E.h = py / M
+    E.z = (py - math.max(g0, 0)) / M + P.hubY   -- 桨毂离地（地效）
+    E.engK, E.rotK, E.tailOut = engK, (wa and wa.lift) or 1, (wa and wa.tail) or false
+    -- 想要的：姿态（准心 / A、D）、机头转速（准心方位 / Q、E）、升降（W / S，松开定高）
+    local want = hb.want
+    want.pitch, want.roll, want.r = tP, tR, yrWant
+    want.colMax, want.colDirect, want.vy = nil, nil, nil
+    local spdM = spd / M
+    if hov then   -- 悬停：没按前后 / 左右就收住飘移（不管多快）
+      want.driftF, want.driftR = (fwdIn == 0) and 1 or 0, (sideIn == 0) and 1 or 0
+    else          -- 平常：低速（十几米 / 秒以下）、没推杆的那个方向收住飘移
+      local slow = 1 - smooth(4, 14, spdM)
+      want.driftF = slow * (1 - smooth(0, rad(6), math.abs(tP)))
+      want.driftR = (adIn == 0 and sideIn == 0) and slow or 0
     end
-    local cfA = CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(st.tiltP, 0, -st.tiltR)
-    local up = cfA.UpVector
-    -- 阻力（按机身方向分开算）：前后流线——桨盘前倾到底、拉力托住重量时正好飞到型号表的 vMax；侧面大得多，侧飞四十几格每秒就到头；
-    --   悬停附近多一点（好稳住，不然松杆飘半天）
-    local clF = 0.05 + 0.1 * (1 - smooth(6, 30, spd))
-    local cq = math.max(1e-5, (GS * math.tan(maxT) - 0.05 * d.vMax) / (d.vMax * d.vMax)) * (1 + (st.drag or 0))
-    st.lastHv = hv
-    local acc = V(up.X, 0, up.Z) * Tm - f * (vf * (clF + cq * math.abs(vf))) - r * (vr * (clF * 2 + cq * 3 * math.abs(vr)))
-    if st.ground then acc = V() hv *= math.max(0, 1 - 5 * dt) end
-    st.hv = hv + acc * dt
-    -- 拉平（flare）：往前飞时桨盘往后仰，迎面的气流从下往上穿过桨盘、拉力变大——速度换成高度（往后、往上顶）
-    local flare = 0
-    if lift and not st.ground and st.tiltP > 0 and vf > 0 then
-      flare = GS * 2.2 * math.sin(math.min(st.tiltP, maxT)) * smooth(4, 45, vf)
+    local aglM = math.max(agl, 0) / M
+    if wa and wa.ko then
+      -- 飞行员昏迷：没人管杆——周期变距回中、总距掉到底往下掉
+      want.pitch, want.roll, want.r, want.colDirect, want.driftF, want.driftR = 0, 0, 0, 0.15, 0, 0
+    elseif st.ground and upIn <= 0 then
+      want.colDirect = 0   -- 停在地上：总距放到底
+    elseif hov then
+      -- 悬停定高（H）：按着升 / 降每秒 4 米、记下松手时的高度；松开按高度差拉回去
+      if upIn ~= 0 or not st.hoverAlt then
+        st.hoverAlt = py
+        want.vy = upIn * 4
+      else
+        want.vy = clamp((st.hoverAlt - py) / M * 0.6, -4, 4)
+      end
+    elseif upIn > 0 then
+      want.colMax = true   -- W：总距拉到发动机给得出的最大（扭矩 100%）
+    elseif upIn < 0 then
+      -- S：往下降——悬停附近每秒 5 米（再快就进涡环，教官不替你挡）、往前飞着最多 11 米；离地近了慢下来（落地不摔）
+      want.vy = -clamp(aglM * 0.35, 1.5, 5 + 6 * smooth(8, 30, spdM))
+    else
+      want.vy = 0   -- 松开：定住升降
+      -- 往前飞着抬头（拉平 / 刹车）：总距不动——桨盘往后仰、迎面的气流从下往上穿过桨盘，拉力变大，速度换成高度（往上飘，同真机）；
+      --   慢到十二米 / 秒以下或者机头放平了，教官再接着定高
+      if tP > rad(6) and spdM > 12 and not st.ground then want.vy, want.colDirect = nil, hb.col end
     end
-    st.vy += (Tm * up.Y + flare - GS - st.vy * 0.5) * dt
+    -- 积分（一帧掉得多时分几小步：桨盘挥舞的滞后只有几十毫秒）
+    local C, out = hb.C, hb.out
+    local n = clamp(math.ceil(dt * 60 - 0.01), 1, 4)
+    local h = dt / n
+    for _ = 1, n do
+      HP.instructor(P, hb, E, want, h, C)
+      HP.bodyStep(P, hb, C, E, h, out)
+    end
+    hb.w[2] = clamp(hb.w[2], -3.2, 3.2)   -- 尾桨打断以后被反扭矩拧着转：最多 180°/秒出头
     -- 合速度不超过服务器认的（往下冲时重力也在加速）
-    local v3 = st.hv + V(0, st.vy, 0)
-    local cap = d.vMax * 1.3
-    if v3.Magnitude > cap then
-      v3 = v3.Unit * cap
-      st.hv, st.vy = V(v3.X, 0, v3.Z), v3.Y
+    local vv = hb.v
+    local vm = math.sqrt(vv[1] * vv[1] + vv[2] * vv[2] + vv[3] * vv[3])
+    local cap = d.vMax * 1.3 / M
+    if vm > cap then
+      local k = cap / vm
+      vv[1], vv[2], vv[3] = vv[1] * k, vv[2] * k, vv[3] * k
     end
-    local pos = st.cf.Position + (st.hv + V(0, st.vy, 0)) * dt
+    local pos = V(hb.p[1] * M, hb.p[2] * M, hb.p[3] * M)
     local g = ground(pos.X, pos.Z)
     local fg = G.farGround and G.farGround(pos.X, pos.Z)   -- 阿哈加尔坦克战场外面：按画出来的地面（同上）
     if fg then g = fg elseif pos.Y - d.gearH <= g then g = seenGround(pos.X, pos.Z, pos.Y, g) end   -- 地形还没写到的山：按看得见的算
     if pos.Y - d.gearH <= g then
+      local vyS = vv[2] * M
       local overSea = g <= 0.4 and not AD.onDeck(Map, pos.X, pos.Z)
-      if (st.vy < -30 or overSea) and not st.ground and not st.crashed then crash("heli", string.format("下沉 %.0f%s", -(st.vy or 0), overSea and "、落在水面" or "")) end
-      if not st.ground and not st.crashed and st.vy < -5 then touchdown(-st.vy, false) end
+      local tilt = math.acos(clamp(R[5], -1, 1))   -- 机身上轴离竖直多少：歪 40° 以上着地 = 旋翼打地（侧翻）
+      if (vyS < -30 or overSea or tilt > rad(40)) and not st.ground and not st.crashed then
+        crash("heli", string.format("下沉 %.0f%s%s", -vyS, overSea and "、落在水面" or "", (tilt > rad(40)) and string.format("、歪 %.0f° 旋翼打地", deg(tilt)) or ""))
+      end
+      if not st.ground and not st.crashed and vyS < -5 then touchdown(-vyS, false) end
       pos = V(pos.X, g + d.gearH, pos.Z)
-      st.vy = math.max(st.vy, 0)
-      st.ground = upIn <= 0 and Tm * up.Y <= GS * 1.02
-      if st.ground then st.hv *= math.max(0, 1 - 5 * dt) end
+      if vv[2] < 0 then vv[2] = 0 end
+      -- 拉力往上那份托得住重量才离地
+      st.ground = (out.T or 0) * ((out.n and out.n[2]) or 1) <= E.m * 9.81 * 1.02
+      if st.ground then
+        -- 轮子着地：机身放平（每秒 50°）、角速度和桨盘倾斜没了、前后左右的速度被地面吃掉
+        local p0, r0 = HP.attitude(hb)
+        local nR = HP.Rof(math.atan2(R[3], R[9]), approach(p0, 0, rad(50) * dt), approach(r0, 0, rad(50) * dt))
+        for i = 1, 9 do R[i] = nR[i] end
+        hb.w[1], hb.w[2], hb.w[3], hb.af, hb.ar, hb.iVy = 0, 0, 0, 0, 0, 0
+        local k = math.max(0, 1 - 5 * dt)
+        vv[1], vv[3] = vv[1] * k, vv[3] * k
+      end
     else
       st.ground = false
     end
-    st.cf = CF(pos) * CFrame.Angles(0, st.yaw, 0) * CFrame.Angles(st.tiltP, 0, -st.tiltR)
+    st.lastHv = hv
+    st.cf = CFrame.fromMatrix(pos, V(R[1], R[4], R[7]), V(R[2], R[5], R[8]))   -- 右、上两列（后 = 右 × 上）
+    local rx, ry, rz = st.cf:ToOrientation()
+    st.tiltP, st.yaw, st.tiltR = rx, ry, -rz
+    st.hv = V(vv[1] * M, 0, vv[3] * M)
+    st.vy = vv[2] * M
     st.vel = st.hv + V(0, st.vy, 0)
-    -- 动画通道：驾驶杆（桨盘跟着倾）、脚蹬（尾桨）、总距
-    st.c.pit = approach(st.c.pit or 0, clamp(-tP / maxT, -1, 1), dt * 4)
-    st.c.rol = approach(st.c.rol or 0, clamp(tR / maxT, -1, 1), dt * 4)
-    st.c.yaw, st.c.col = clamp(-st.yr / maxR, -1, 1), clamp(st.col, -1, 1)
+    st.yr = hb.w[2]
+    st.col, st.rpm, st.tq, st.vrs = hb.col, hb.S.om * 100, out.tq or 0, out.vrs or 0
+    -- 动画通道：桨盘照真的挥舞倾斜（AirModels 每格 0.07 弧度：桨盘相对主轴往前 / 往右倒多少，主轴侧歪也算上）、脚蹬（尾桨）、总距
+    st.c.pit = clamp(hb.af / 0.07, -3, 3)
+    st.c.rol = clamp((hb.ar + (P.cant or 0)) / 0.07, -3, 3)
+    st.c.yaw, st.c.col = clamp(-st.yr / maxR, -1, 1), hb.col
     st.c.rpm, st.c.thr, st.c.gear = st.rpm, st.rpm, 1
   end
 
@@ -4338,9 +4390,10 @@ function Fly.init(G)
         st.engSnd.PlaybackSpeed = (0.75 + 0.45 * tq) * (1 - 0.45 * st.engDie) * (1 - 0.12 * rough + 0.05 * rough * math.sin(os.clock() * 23))
         st.engSnd.Volume = (0.3 + 0.6 * tq) * (1 - st.engDie) * 0.3   -- 12-02 晚用户「飞机发动机噪音太大」× 0.55，12-03 又说「飞机发动机太吵」再降到 0.3
       else
-        local load = math.clamp(math.abs((st.c and st.c.col) or 0), 0, 1)
-        st.engSnd.PlaybackSpeed = 0.95 + 0.12 * load
-        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3   -- 同上
+        -- 直升机（第七十三包）：越使劲（扭矩）越沉，旋翼转速掉了音调跟着往下走
+        local load = math.clamp(st.tq or math.abs((st.c and st.c.col) or 0), 0, 1.1)
+        st.engSnd.PlaybackSpeed = (0.95 + 0.12 * load) * (0.6 + 0.4 * math.clamp((st.rpm or 100) / 100, 0, 1.1))
+        st.engSnd.Volume = (0.7 + 0.4 * load) * 0.3 * (1 - 0.6 * st.engDie)   -- 同上；熄火了只剩旋翼的风声
       end
       if st.crashed then st.engSnd.Volume = 0 end
     end
@@ -4533,9 +4586,15 @@ function Fly.init(G)
       -- 直升机：弹簧臂（VehCam.lua，用户 11-20：照 UE5 的水平升级）——跟随有惯性（加速、急停、拉起有推拉），跟着机身坡度歪两成，
       --   旋翼的细震（越使劲越抖）；臂碰到山坡、房子平滑缩近
       local dirCam = CFrame.Angles(0, st.camYaw, 0) * CFrame.Angles(st.camPitch, 0, 0)
-      local load = math.clamp(math.abs(st.c.col or 0), 0, 1)
+      local load = math.clamp(st.tq or math.abs(st.c.col or 0), 0, 1.1)
+      -- 涡环（HeliPhys：拉力一抖一抖）：机身跟着抖，再加一层低沉的嗡嗡声
+      local vrs = (st.ground and 0) or (st.vrs or 0)
+      if st.buffetSnd then
+        st.buffetSnd.Volume = vrs * 1.1
+        st.buffetSnd.PlaybackSpeed = 0.3 + vrs * 0.1
+      end
       local camCF, camShake, fov = G.vehCam({ key = "heli", pivot = pos + V(0, d.H * 0.45, 0), dir = dirCam, dist = d.L * 0.62 + 7, up = 0, vel = st.vel, dt = dt,
-        rough = 0.45 + 0.6 * load, speedK = math.clamp(0.35 + st.vel.Magnitude / math.max(d.vMax, 1) * 0.65, 0, 1.2), up3 = st.cf.UpVector, params = heliCamParams,
+        rough = 0.45 + 0.6 * load + 1.4 * vrs, speedK = math.clamp(0.35 + st.vel.Magnitude / math.max(d.vMax, 1) * 0.65, 0, 1.2), up3 = st.cf.UpVector, params = heliCamParams,
         fov0 = G.fov3Air or G.fov3 or 70, fovK = 3, pushK = 0.03, maxPush = 3, follow = 8, maxLag = 3 })   -- 设置：空战第三人称视野
       cam.CFrame = G.noShake and camCF or (camCF * camShake)   -- 设置里能关镜头晃动
     end
@@ -5034,7 +5093,8 @@ function Fly.init(G)
       vsText.Text = string.format("%+d", math.floor(st.vel.Y / AD.M + 0.5))
       -- 油量：内油 %（+ 副油箱 %）、照现在的油门还能飞几分几秒；少于两成半变黄、一成变红
       local tot = st.fuel + st.fuelX
-      local rate = AD.burn(d, (d.kind == "heli") and 100 or st.thr, st.c.col or 0, (d.kind == "heli") and st.rpm or st.thr, st.vel.Magnitude / math.max(d.vMax, 1), st.ground)
+      local rate = AD.burn(d, (d.kind == "heli") and 100 or st.thr, (d.kind == "heli") and (st.tq or st.c.col or 0) or (st.c.col or 0), (d.kind == "heli") and st.rpm or st.thr,
+        st.vel.Magnitude / math.max(d.vMax, 1), st.ground)   -- 直升机：耗油跟着发动机扭矩（功率）走
       local secs = (rate > 0) and tot / rate or math.huge
       local left2 = (secs < 5999) and string.format("%d:%02d", math.floor(secs / 60), math.floor(secs % 60)) or "--:--"
       fuelText.Text = T("air.fuel", math.floor(st.fuel * 100 + 0.5)) .. ((st.fuelX > 0) and string.format(" +%d", math.floor(st.fuelX * 100 + 0.5)) or "") .. "  " .. left2
@@ -5121,6 +5181,9 @@ function Fly.init(G)
         local left = st.em:GetAttribute("Oob")
         warn = left and T("air.oobT", left) or T("air.oob")
       elseif d.kind == "jet" and not st.ground and st.spd < d.stall * 1.05 then warn = T("air.stall")
+      -- 直升机（第七十三包，HeliPhys）：旋翼转速掉到 90% 以下（超扭矩 / 熄火没放总距：拉力跟着转速平方掉）、涡环（垂直往下降太快：往前飞出来）
+      elseif d.kind == "heli" and not st.ground and (st.rpm or 100) < 90 then warn = ((os.clock() * 3) % 1 < 0.7) and T("air.lowRpm") or ""
+      elseif d.kind == "heli" and not st.ground and (st.vrs or 0) > 0.35 then warn = ((os.clock() * 3) % 1 < 0.7) and T("air.vrs") or ""
       elseif os.clock() - (st.floatT or -9) < 0.6 then warn = T("air.tooFast")   -- 接地太快、贴着跑道飘：收油门
       elseif not st.ground and agl < 60 and st.vel.Y < -25 then warn = T("air.pullup")
       elseif not st.ground and st.fuel + st.fuelX < 0.12 then warn = ((os.clock() * 2) % 1 < 0.6) and T("air.bingo") or "" end   -- 油不多了：该回去了

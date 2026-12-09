@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1897 / 2751 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1900 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -37,6 +37,7 @@ return {
     ["air.k.tank"] = "RÉSERVOIR",
     ["air.locked"] = "VERROUILLÉ",
     ["air.locking"] = "VERROUILLAGE {1}%",
+    ["air.lowRpm"] = "RÉGIME ROTOR BAS",
     ["air.lsr.trk"] = "CHE",
     ["air.missile"] = "MISSILE",
     ["air.mouseGun"] = "Clic G {1} ×{2}",
@@ -57,6 +58,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "SUIVI RADAR",
     ["air.stall"] = "DÉCROCHAGE",
+    ["air.vrs"] = "ÉTAT D'ANNEAU TOURBILLONNAIRE",
     ["am.fireKey"] = "F  TIR",
     ["am.lockKey"] = "Y  VERROUILLER",
     ["am.locked"] = "VERROUILLÉ",
@@ -1640,6 +1642,7 @@ return {
     ["wt.thr"] = "Gaz",
     ["wt.tipFire"] = "EN FEU. Appuyez sur Y pour éteindre",
     ["wt.tipRearm"] = "Ravitaillement : restez immobile dans la zone",
+    ["wt.torque"] = "Couple",
     ["wt.track"] = "Poursuite",
     ["wt.xrBurst"] = "Pénétrations en rafale ×{1}",
     ["wt.youFire"] = "L'incendie se propage",

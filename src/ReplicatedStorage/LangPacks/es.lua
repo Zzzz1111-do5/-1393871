@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（1896 / 2751 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1899 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -37,6 +37,7 @@ return {
     ["air.k.tank"] = "TANQUE",
     ["air.locked"] = "FIJADO",
     ["air.locking"] = "FIJANDO {1}%",
+    ["air.lowRpm"] = "RPM DEL ROTOR BAJAS",
     ["air.lsr.trk"] = "CAD",
     ["air.missile"] = "MISIL",
     ["air.mouseGun"] = "Clic izq. {1} ×{2}",
@@ -57,6 +58,7 @@ return {
     ["air.radarNotch"] = "NOTCH",
     ["air.radarTrack"] = "SEGUIMIENTO RADAR",
     ["air.stall"] = "PÉRDIDA",
+    ["air.vrs"] = "ANILLO DE VÓRTICES",
     ["am.fireKey"] = "F  DISPARAR",
     ["am.lockKey"] = "Y  FIJAR",
     ["am.locked"] = "FIJADO",
@@ -1642,6 +1644,7 @@ return {
     ["wt.thr"] = "Acelerador",
     ["wt.tipFire"] = "EN LLAMAS. Pulsa Y para apagar",
     ["wt.tipRearm"] = "Reabasteciendo: quédate quieto en la zona",
+    ["wt.torque"] = "Par",
     ["wt.track"] = "Seguimiento",
     ["wt.xrBurst"] = "Penetraciones en ráfaga ×{1}",
     ["wt.youFire"] = "El fuego se extiende",

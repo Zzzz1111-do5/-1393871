@@ -108,6 +108,14 @@ AM.tvcOpen = tvcOpen
 --   · 长短跟着加力（满加力外层露出来约四个喷口直径，夜里长一点）；军推以下不画（只有喷口里的热芯）；参数按档（加力 / 昼夜 / 高度 / 远近）
 --     变了才改；近处每帧长短抖一点（只挪尾巴那头的挂点）；离镜头 700 格外只留外面两层
 --   · 「发动机中心还有小小的热浪」：喷口正中往后一小股热气（HeatShimmer，见下面建零件那段）
+--   第七十三包（用户 12-09「喷口尾焰不够真实」）：
+--   · 湍流火（AbTurb）：顺着焰身往后冲的细丝火粒子（Roblox 自带的火焰贴图，随机转、白黄 → 橙红、一闪就散）——火舌里面在翻滚、边缘参差，
+--     不再是一根边缘整齐的光棒
+--   · 点着那一下：加力点火的瞬间喷口一团白光、火舌鼓一下（0.45 秒退回去）；火舌长短跟发动机真实的状态（Fly.lua 的 st.thrE：转速惯性、
+--     加力点火延时、加力级慢慢推上去），推杆以后零点几秒才点着、从短到长
+--   · 火光（AbLight）：喷口后面一盏橙色点光，夜里把机尾、平尾、挂的弹映成橙色，跟着火舌一跳一跳
+--   · 昼夜：白天加力火半透明、淡（太阳底下是橙粉色的一股），夜里亮得多
+--   · 老发动机冒烟（SMOKY，烟带见建零件那段）：军推附近拖一道灰黑的烟，开加力就没了
 local DC = require(RS:WaitForChild("DayClock"))
 local Lighting = game:GetService("Lighting")
 local diaDay, diaDayT = 1, -math.huge
@@ -121,6 +129,12 @@ local function dayNow()   -- 0 夜里 ～ 1 白天（DayNight.lua 写的钟点�
 end
 local GLOW_TX = "rbxasset://textures/particles/explosion01_implosion_main.dds"   -- 白色柔边圆点（同 VfxLib 的 TX.GLOW）
 local FIRE_TX = "rbxasset://textures/particles/fire_main.dds"   -- Roblox 自带火焰的贴图：边缘不规则，转着叠起来是一圈跳动的火
+local SMOKE_TX = "rbxasset://textures/particles/smoke_main.dds"   -- 白色柔软的一团（同 VfxLib 的 TX.SMOKE）
+-- 老发动机冒烟（第七十三包，用户 12-09「喷口尾焰不够真实」）：老式涡喷 / 早期涡扇军推附近拖一道灰黑的烟（燃烧不完全的碳烟；
+--   米格-29 的 RD-33、苏-25 的 R-95Sh、歼-6 / 歼-8 的涡喷、轰-6 的 D-30 出了名的冒黑烟），开加力反而没了（加力把烟烧掉）、
+--   慢车很淡；先进的发动机不冒。数是浓淡的倍数
+local SMOKY = { j6 = 1, j8 = 0.9, su15 = 0.9, mig29 = 1, su25 = 0.8, h6k = 0.85, f14 = 0.45, j11 = 0.3 }
+AM.SMOKY = SMOKY
 local NK, CK = NumberSequenceKeypoint.new, ColorSequenceKeypoint.new
 -- 三种样子：outer / mid / core 三层（L 露出来的长占外层的几成、W 宽（占 D）、tr 满加力时的透明度、c0 喷口那头的颜色、c1 尾巴的颜色、
 --   le 叠加发光的比例、br 亮度）、glow 喷口的柔光、dia 马赫环（A / An 第一颗白天 / 夜里的不透明度、头尾颜色、W 宽、br 亮度）、
@@ -132,6 +146,8 @@ local PLUME_STYLE = {
     core = { L = 0.3, W = 0.62, tr = 0.2, c0 = RGB(255, 240, 214), c1 = RGB(255, 188, 128), le = 0.85, br = 1.8 },
     glow = { W = 1.45, tr = 0.5, col = RGB(255, 190, 122), br = 1.4 },
     dia = { A = 0.34, An = 0.52, col0 = RGB(255, 240, 210), col1 = RGB(255, 182, 124), W = 0.44, br = 1.3 },
+    turb = { tr = 0.5, c0 = RGB(255, 226, 170), c1 = RGB(255, 150, 70), c2 = RGB(214, 84, 44), br = 2.6, W = 0.8 },
+    light = RGB(255, 150, 72),
     len = 1, blast = 1,
   },
   strong = {
@@ -140,6 +156,8 @@ local PLUME_STYLE = {
     core = { L = 0.32, W = 0.66, tr = 0.12, c0 = RGB(255, 246, 220), c1 = RGB(255, 196, 128), le = 0.85, br = 2 },
     glow = { W = 1.5, tr = 0.4, col = RGB(255, 196, 120), br = 1.6 },
     dia = { A = 0.9, An = 0.96, col0 = RGB(255, 250, 230), col1 = RGB(255, 198, 120), W = 0.56, br = 1.8, sp = 0.85 },   -- sp：间距倍数（老式涡喷的激波格子密）
+    turb = { tr = 0.38, c0 = RGB(255, 232, 176), c1 = RGB(255, 152, 64), c2 = RGB(220, 86, 38), br = 3, W = 0.86 },
+    light = RGB(255, 156, 70),
     len = 1.15, blast = 1.35,
   },
   blue = {
@@ -148,6 +166,8 @@ local PLUME_STYLE = {
     core = { L = 0.36, W = 0.6, tr = 0.34, c0 = RGB(92, 136, 255), c1 = RGB(150, 152, 255), le = 0.65, br = 1.4 },
     glow = { W = 1.35, tr = 0.6, col = RGB(186, 184, 255), br = 1.2 },
     dia = { A = 0.14, An = 0.28, col0 = RGB(255, 226, 240), col1 = RGB(250, 176, 168), W = 0.4, br = 1.1 },
+    turb = { tr = 0.72, c0 = RGB(236, 200, 246), c1 = RGB(255, 152, 128), c2 = RGB(226, 106, 92), br = 2.2, W = 0.74 },
+    light = RGB(255, 168, 150),
     len = 0.9, blast = 0.8,
   },
 }
@@ -165,12 +185,15 @@ local LAYERS = { "outer", "mid", "core" }
 -- 画质低（自动画质降档、设置里选「低」：G.perfK < 0.7，AirFx 把 AM.lowQ 接到 G 上）：不画马赫环、喷口柔光少发一半、不放热浪
 --   （用户 11-28「然后现在开飞机太卡了」：镜头就在喷口后面，几层发光的光带、柔光整屏叠着画）
 AM.lowQ = function() return false end
-local function plumePose(P, on, ab, dk, hk, near, lowQ)
+local function plumePose(P, on, ab, dk, hk, near, lowQ, flash)
   local D = P.D
   local S = PLUME_STYLE[P.style] or PLUME_STYLE.classic
+  flash = flash or 0
   local Lv = D * (1.6 + 2.4 * ab) * (1.08 - 0.08 * dk) * S.len                     -- 外层露出来多长
   P.Lv = Lv
-  local fade = 0.35 + 0.65 * ab                                                     -- 加力小的时候淡
+  -- 加力小的时候淡；白天再淡一点（第七十三包：太阳底下加力火是半透明的橙粉，夜里才是亮得发白的一大团——原来昼夜一样实）
+  local fade = (0.35 + 0.65 * ab) * (0.82 + 0.18 * (1 - dk))
+  local night = 1 + 0.35 * (1 - dk)                                                 -- 夜里亮度往上提
   for _, name in ipairs(LAYERS) do
     local B, Ls = P.layers[name], S[name]
     local show = on and (near or name ~= "core")
@@ -181,15 +204,52 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
       B.vis = vis
       B.a0.Position = V(0, 0, -vis * 0.9)   -- 带子的正中（贴图最亮）在喷口出口后面一点，前半截藏在喷口里
       B.a1.Position = V(0, 0, vis * 1.1)
-      local w = D * Ls.W * (0.9 + 0.1 * ab)
+      local w = D * Ls.W * (0.9 + 0.1 * ab) * (1 + 0.25 * flash)                    -- 点着那一下（flash）火舌鼓一下、发白
       B.bm.Width0, B.bm.Width1 = w, w
-      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade)
-      B.bm.Color = ColorSequence.new({ CK(0, Ls.c0), CK(0.5, Ls.c0), CK(1, Ls.c1) })
+      B.bm.Transparency = NumberSequence.new(1 - math.min(1, (1 - Ls.tr) * fade * (1 + 0.5 * flash)))
+      local c0 = (flash > 0) and Ls.c0:Lerp(Color3.new(1, 0.97, 0.9), 0.6 * flash) or Ls.c0
+      B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
       B.bm.LightEmission = Ls.le
-      B.bm.Brightness = Ls.br
+      B.bm.Brightness = Ls.br * night * (1 + 0.6 * flash)
     end
   end
-  P.on, P.fade, P.lowQ = on, fade, lowQ
+  -- 湍流火（第七十三包，用户 12-09「喷口尾焰不够真实」）：几层光带是平滑的渐变，看着像一根发光的棒子——真的加力火是燃气一团团翻滚、
+  --   一跳一跳往后冲。顺着焰身往后喷一股带火焰贴图（Roblox 自带的细丝火）的粒子：每颗随机转、刚出来白黄、往后橙红、一闪就散，
+  --   冲到焰身的八成五那么远——近处看得见火舌里面在翻滚，侧面看火舌的边是参差的、一跳一跳的（不再是一根边缘整齐的光棒）
+  local tb = P.turb
+  if tb then
+    local show = on and near and not lowQ
+    tb.Enabled = show
+    if show then
+      local Ts = S.turb
+      local life = 0.085 + 0.035 * ab
+      local reach = Lv * 0.85
+      tb.Lifetime = NumberRange.new(life * 0.7, life * 1.25)
+      tb.Speed = NumberRange.new(reach / life * 0.7, reach / life * 1.1)
+      tb.SpreadAngle = Vector2.new(4 + 3 * (1 - ab), 4 + 3 * (1 - ab))
+      local w = D * Ts.W * (1 + 0.3 * flash)
+      tb.Size = NumberSequence.new({ NK(0, w * 0.6), NK(0.35, w), NK(1, w * 0.55) })
+      local t0 = 1 - math.min(1, (1 - Ts.tr) * fade * (1 + 0.6 * flash))
+      tb.Transparency = NumberSequence.new({ NK(0, t0 + (1 - t0) * 0.45), NK(0.12, t0), NK(0.55, t0 + (1 - t0) * 0.35), NK(1, 1) })
+      tb.Color = ColorSequence.new({ CK(0, Ts.c0:Lerp(Color3.new(1, 1, 1), 0.5 * flash)), CK(0.45, Ts.c1), CK(1, Ts.c2) })
+      tb.Brightness = Ts.br * night
+      tb.Rate = math.floor((70 + 70 * ab) * (1 + flash) + 0.5)
+    end
+  end
+  -- 火光（第七十三包）：喷口后面一盏橙色点光——夜里把机尾、平尾、腹鳍、挂的弹映成橙色，低空时地上一片橙（白天几乎看不出）
+  local lt = P.light
+  if lt then
+    local lon = on and near and not lowQ
+    lt.Enabled = lon
+    if lon then
+      P.lightAt.Position = V(0, 0, D * 1.1 + Lv * 0.12)
+      lt.Range = math.clamp(D * (4 + 5 * ab) * (1 + 0.5 * (1 - dk)), 6, 48)
+      P.lightB = (0.5 + 2.3 * ab) * (0.2 + 0.8 * (1 - dk)) * (1 + 1.5 * flash)
+      lt.Brightness = P.lightB
+      lt.Color = S.light or RGB(255, 150, 72)
+    end
+  end
+  P.on, P.fade, P.lowQ, P.night, P.flash = on, fade, lowQ, night, flash
   -- 从后面看的焰盘：位置、大小、颜色按档（透明度每帧按镜头的角度，见 rearApply）
   --   ① 焰芯：喷口出口、0.78 个喷口直径、白黄（先进的发动机蓝白），几乎不透明 ② 火圈：1.45 D、橙（这一型中层火焰的尾色）、带火焰贴图
   --   ③ 余光：外层焰身 0.4 处、1.05 D、外层的尾色、淡
@@ -232,11 +292,11 @@ local function plumePose(P, on, ab, dk, hk, near, lowQ)
   local Gs, Gl = S.glow, P.glow
   Gl.Enabled = on
   if on then
-    local t0 = 1 - (1 - Gs.tr) * fade
-    Gl.Size = NumberSequence.new(D * Gs.W)
+    local t0 = 1 - math.min(1, (1 - Gs.tr) * fade * (1 + 0.8 * flash))
+    Gl.Size = NumberSequence.new(D * Gs.W * (1 + 0.6 * flash))                         -- 点着那一下喷口一团白光（「砰」地亮一下）
     Gl.Transparency = NumberSequence.new({ NK(0, t0), NK(1, t0 + (1 - t0) * 0.3) })
-    Gl.Color = ColorSequence.new(Gs.col)
-    Gl.Brightness = Gs.br
+    Gl.Color = ColorSequence.new((flash > 0) and Gs.col:Lerp(Color3.new(1, 1, 1), 0.7 * flash) or Gs.col)
+    Gl.Brightness = Gs.br * night * (1 + flash)
     Gl.Rate = lowQ and 18 or 40
   end
   -- 马赫环（12-03 用户「马赫环再优化一下」，照 F100 / F119 / J58 试车台和夜航加力的照片）：
@@ -304,11 +364,13 @@ local function rearApply(P, cz)
   for _, name in ipairs(LAYERS) do
     local B, Ls = P.layers[name], S[name]
     if B.on then
-      B.bm.Transparency = NumberSequence.new(1 - (1 - Ls.tr) * fade * (1 - BK[name] * kb) * (1 - 0.2 * rk))
-      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色
-      B.bm.Brightness = Ls.br * (1 - 0.4 * kb)
+      local fl = P.flash or 0
+      B.bm.Transparency = NumberSequence.new(1 - math.min(1, (1 - Ls.tr) * fade * (1 + 0.5 * fl) * (1 - BK[name] * kb) * (1 - 0.2 * rk)))
+      -- 亮度也收：橙色 × 1.6 的亮度一叠就截成淡黄白（255, 170, 80 → 255, 255, 128）；从后面看保住橙色（夜里、点着那一下照旧提亮）
+      B.bm.Brightness = Ls.br * (1 - 0.4 * kb) * (P.night or 1) * (1 + 0.6 * fl)
       -- 颜色：喷口那头往尾巴的颜色靠（从后上方看火舌是橙粉的，白黄只在喷口里）
       local c0 = Ls.c0:Lerp(Ls.c1, 0.55 * kb)
+      if fl > 0 then c0 = c0:Lerp(Color3.new(1, 0.97, 0.9), 0.6 * fl) end
       B.bm.Color = ColorSequence.new({ CK(0, c0), CK(0.5, c0), CK(1, Ls.c1) })
     end
   end
@@ -323,7 +385,7 @@ local function rearApply(P, cz)
   end
   local Gl = P.glow
   if Gl and P.on then
-    local t0 = 1 - (1 - S.glow.tr) * fade * (1 - 0.8 * smooth01(0.42, 0.8, cz))
+    local t0 = 1 - math.min(1, (1 - S.glow.tr) * fade * (1 + 0.8 * (P.flash or 0)) * (1 - 0.8 * smooth01(0.42, 0.8, cz)))
     Gl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, t0), NumberSequenceKeypoint.new(1, t0 + (1 - t0) * 0.3) })
   end
 end
@@ -1504,6 +1566,32 @@ function AM.build(d, team, load)
             P.dia[k] = strip("AbDiamond", 0.15)
             P.dia[k].core = strip("AbDiamondCore", 0.2)
           end
+          -- 湍流火（第七十三包，见 plumePose「湍流火」）：顺着焰身往后冲的细丝火粒子，锁在喷口上（跟着飞机走）
+          local tb = Instance.new("ParticleEmitter")
+          tb.Name = "AbTurb"
+          tb.Texture = FIRE_TX
+          tb.LockedToPart = true
+          tb.EmissionDirection = Enum.NormalId.Back   -- +Z：往机尾
+          tb.Rotation = NumberRange.new(0, 360)
+          tb.RotSpeed = NumberRange.new(-260, 260)
+          tb.LightEmission, tb.LightInfluence = 1, 0
+          tb.Rate = 0
+          tb.Enabled = false
+          tb.Parent = src
+          P.turb = tb
+          -- 火光（第七十三包）：喷口后面一盏点光（见 plumePose「火光」）
+          local la = Instance.new("Attachment")
+          la.Name = "AbLightAt"
+          la.Parent = src
+          local plt = Instance.new("PointLight")
+          plt.Name = "AbLight"
+          plt.Color = RGB(255, 150, 72)
+          plt.Shadows = false
+          plt.Brightness = 0
+          plt.Range = 8
+          plt.Enabled = false
+          plt.Parent = la
+          P.light, P.lightAt = plt, la
           add(src, base, "ab", hotItem({ plume2 = P }))
           M.plumes = M.plumes or {}
           table.insert(M.plumes, P)
@@ -1532,7 +1620,34 @@ function AM.build(d, team, load)
           pe.Rate = 0
           pe.Enabled = false
           pe.Parent = hp
-          add(hp, base, "ab", hotItem({ haze = pe, hazeD = D0 }))
+          -- 老发动机冒烟（见文件头 SMOKY）：两层烟带（Trail，对着镜头、跟着飞机拖出去，再快也连着）——里层窄、浓一点，外层宽、淡、带烟团贴图的毛边；
+          --   越老越宽越淡，三秒多散掉。不带贴图的那层只当烟芯（导弹烟绳 MslSmoke 同样的叠法：一条平带子单独看像光带）
+          local smk = nil
+          local sk = SMOKY[d.id]
+          if sk then
+            smk = { k = sk, tr = {} }
+            for li, L in ipairs({ { w = 1.3, ws = 0.4 }, { w = 2.6, ws = 0.3, tx = SMOKE_TX } }) do
+              local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+              a0.Name, a1.Name = "Smk" .. li .. "a", "Smk" .. li .. "b"
+              a0.Position, a1.Position = V(0, D0 * L.w / 2, 0), V(0, -D0 * L.w / 2, 0)   -- 两个挂点按最宽摆，宽度倍数归一（只能 0～1）
+              a0.Parent, a1.Parent = hp, hp
+              local tr = Instance.new("Trail")
+              tr.Name = "EngSmoke"
+              tr.Attachment0, tr.Attachment1 = a0, a1
+              if L.tx then tr.Texture, tr.TextureMode, tr.TextureLength = L.tx, Enum.TextureMode.Wrap, D0 * 10 end
+              tr.FaceCamera = true
+              tr.Lifetime = 3.2
+              tr.MinLength = 0.5
+              tr.LightEmission, tr.LightInfluence = 0, 1
+              tr.Color = ColorSequence.new(RGB(74, 70, 64), RGB(128, 124, 118))
+              tr.WidthScale = NumberSequence.new({ NK(0, L.ws), NK(1, 1) })
+              tr.Transparency = NumberSequence.new(1)
+              tr.Enabled = false
+              tr.Parent = hp
+              smk.tr[li] = tr
+            end
+          end
+          add(hp, base, "ab", hotItem({ haze = pe, hazeD = D0, smoke = smk }))
         end
         -- 热浪不画了（用户 11-18：飞机喷口有怪异的泡泡——气流粒子是一团团烟雾贴图，从后面看就是一串半透明的圆泡；
         --   之前的玻璃球也是这样）。Roblox 的粒子做不出空气的折射，假的只会像泡泡
@@ -2150,7 +2265,9 @@ end
 function AM.pose(M, cf, c, now, world)
   local plist, clist = M.plist, M.clist
   local cam = workspace.CurrentCamera
-  M.near = (world == nil) and cam ~= nil and (cf.Position - cam.CFrame.Position).Magnitude < 700   -- 热浪只画近处的（挂载编辑器里不画）
+  local camD = cam and (cf.Position - cam.CFrame.Position).Magnitude or math.huge
+  M.near = (world == nil) and cam ~= nil and camD < 700   -- 热浪只画近处的（挂载编辑器里不画）
+  M.mid = (world == nil) and cam ~= nil and camD < 4000   -- 老发动机的烟：远一点也拖
   local fold = { [1] = nil, [-1] = nil }
   if M.def.fold then fold[1], fold[-1] = foldCF(M, 1, c), foldCF(M, -1, c) end
   -- 弹舱里的弹：舱门开了才看得见
@@ -2293,6 +2410,23 @@ function AM.pose(M, cf, c, now, world)
             it.haze.Rate = rate
           end
         end
+        local S2 = it.smoke
+        if S2 then   -- 老发动机冒烟（文件头 SMOKY）：军推附近最浓、慢车淡、开加力没了；四千格外不拖
+          local abk = (t > 100) and math.min(1, (t - 100) / 25) or 0
+          local k = (0.25 + 0.75 * math.clamp((t - 70) / 26, 0, 1)) * (1 - abk) * ((t > 20) and 1 or 0)
+          local q = (M.mid and k > 0.04) and math.floor(k * 5 + 0.5) or 0
+          if q ~= S2.q then
+            S2.q = q
+            for li, tr in ipairs(S2.tr) do
+              local son = q > 0
+              if tr.Enabled ~= son then tr.Enabled = son end
+              if son then
+                local a = ((li == 1) and 0.3 or 0.16) * S2.k * (q / 5)
+                tr.Transparency = NumberSequence.new({ NK(0, 1), NK(0.02, 1 - a), NK(0.45, 1 - a * 0.55), NK(1, 1) })
+              end
+            end
+          end
+        end
       elseif it.plume2 then   -- 加力尾焰（见文件头「加力尾焰」）：空零件挂在喷口出口，参数按档改
         out = cf * b0 * CF(0, 0, 0.05)
         local P = it.plume2
@@ -2301,10 +2435,16 @@ function AM.pose(M, cf, c, now, world)
         local hk = math.clamp((cf.Position.Y / 2.8 - 1500) / 9000, 0, 1)   -- 高度（米，1 米 2.8 格，同 Fly.lua）：1500 米往上慢慢变
         local near = M.near == true
         local lowQ = AM.lowQ()
-        local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0)) or -1
+        -- 点着那一下（第七十三包）：加力点火的瞬间喷口「砰」地一团白光、火舌鼓一下，零点四五秒退回去（真机点加力的那一下）；
+        --   火舌从短到长是油门的事：Fly.lua 的尾焰油门用的是发动机真实的状态（转速、加力点火延时、加力级慢慢推上去），不是油门杆
+        if on and not P.wasOn then P.onT = now or 0 end
+        P.wasOn = on
+        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) or 0
+        local fq = math.floor(flash * 4 + 0.5)
+        local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0) + fq * 21504) or -1
         if key ~= P.key then
           P.key = key
-          plumePose(P, on, ab, dk, hk, near, lowQ)
+          plumePose(P, on, ab, dk, hk, near, lowQ, fq / 4)
         end
         -- 从后面看（追尾镜头就在后上方十来度）：按镜头和喷流轴线的夹角调焰盘、光带（rearApply）；出口零件 +Z 朝后，喷流方向 = −LookVector
         if on and near and P.rear then
@@ -2329,6 +2469,9 @@ function AM.pose(M, cf, c, now, world)
           for _, name in ipairs(LAYERS) do
             local B = P.layers[name]
             if B.on then B.a1.Position = V(0, 0, B.vis * 1.1 * fl) end
+          end
+          if P.light and P.light.Enabled and P.lightB then   -- 火光跟着火舌一跳一跳（±两成）
+            P.light.Brightness = P.lightB * (1 + 3 * (fl - 1))
           end
           -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖
           local tnow = now or 0

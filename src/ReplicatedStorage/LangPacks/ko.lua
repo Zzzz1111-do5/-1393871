@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1971 / 2751 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1974 / 2754 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -38,6 +38,7 @@ return {
     ["air.k.tank"] = "보조 탱크",
     ["air.locked"] = "락온 완료",
     ["air.locking"] = "락온 중 {1}%",
+    ["air.lowRpm"] = "로터 회전수 저하",
     ["air.lsr.trk"] = "궤",
     ["air.missile"] = "미사일",
     ["air.mouseGun"] = "좌클릭 {1} ×{2}",
@@ -58,6 +59,7 @@ return {
     ["air.radarNotch"] = "노치",
     ["air.radarTrack"] = "레이더 조사 중",
     ["air.stall"] = "실속",
+    ["air.vrs"] = "와류 고리 상태",
     ["am.fireKey"] = "F 발사",
     ["am.lockKey"] = "Y 락온",
     ["am.locked"] = "락온됨",
@@ -1715,6 +1717,7 @@ return {
     ["wt.thr"] = "스로틀",
     ["wt.tipFire"] = "화재 발생. Y로 소화",
     ["wt.tipRearm"] = "보급 중: 거점 안에서 정지해 있으세요",
+    ["wt.torque"] = "토크",
     ["wt.track"] = "추적",
     ["wt.xrBurst"] = "연속 관통 ×{1}",
     ["wt.youFire"] = "불길 확산",
