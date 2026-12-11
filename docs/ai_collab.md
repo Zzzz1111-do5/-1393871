@@ -1577,9 +1577,11 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     震屏 / 后坐那一节（trauma、pp…vr、climbP / Y、aP / Y、SPR、tP / tY / tR / live、RC、burstN…，二十个，只在那一节里用）整节包进 do 块。
     现在 Fx.init 还能再加 21 个（量法：在 Fx.init 开头塞 K 个局部变量二分到刚好编译得过）——**再往 Fx.lua 加东西，先关进 do 块或者表里**。
     lint（tools/mock/syntax.lua）第一行「失败 N 个」就是编译不过，别只看最后一行
-  - 测试：新 shellpass.lua（15 项：6 米外钢针「啪」三层、声音在最近点、6.0 米、震屏；慢的只「嗖」；坦克炮弹 20 米外 / 机关炮弹 8 米外不响、3 米响；背着飞走的不响；
+  - 测试：新 shellpass.lua（13 项：6 米外钢针「啪」三层、声音在最近点、6.0 米、震屏；慢的只「嗖」；坦克炮弹 20 米外 / 机关炮弹 8 米外不响、3 米响；背着飞走的不响；
     坐在 M1A2 里自己打的不响、别人的响）
-  - 回归：REG82（跑着，打包时补上）
+  - 回归：第八十一包那套 78 项 + shellpass 共 79 项（这一份是在包震屏那一节进 do 块之前照的）——77 项和第八十一包一样；shellpass 13 / 0；
+    mslcam 40 / 3（⑧' 换档那三项，时好时坏那个，同第七十九包记的）。包进 do 块以后另跑 gunmods 23 / 0、tankfcs 32 / 0、tankkeys 0 / 1（原来就是）、
+    bmptwt 24 / 0、shellpass 13 / 0。语法检查过、lint 317 个文件编译失败 0、0 错误 76 提示
 - **B 第八十一包（12-11）**：/loop「按照你的想法 让这个游戏更好」「真实度更高」第二轮。车里 / 炮长镜 / 座舱里听外面发闷（原来只有 Shock.lua 近处爆炸后几秒发闷，
   Fx.lua 的 gsHi 给自己在车里打的机枪 −6 dB）
   - Fx.lua：`SoundService.Master`（Settings 总音量用的那个组；Fx 先起来就由它建、Volume 先给 1，Settings apply 再按设置改）下面建 `Outside` 组 + 一个 EqualizerSoundEffect
