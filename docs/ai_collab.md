@@ -1576,9 +1576,10 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     - 每帧（G.stepFx 开头 stepInside）：`G.fly` 且（Interior 座位视角或 `st.eo`）→ air：中频 −8、高频 −24 dB、音量 0.65；Interior 座位视角或 `G.drive.sight` → veh：−6 / −18 / 0.8；
       按每秒 7 平滑（0.15 秒上下），变化不到 0.002 不写属性。测试钩子 `G.sndInsideState()`、`G.sndOutside(snd)` 给别的模块挂
   - 模拟器 rbx.lua：加 `SoundGroup`（Volume 默认 0.5 同真机）、`Sound.SoundGroup`——Settings 的 Master 挂钩原来在模拟器里 pcall 失败、一直没跑，现在跑了
-  - 测试：新 sndinside.lua（25 项：组的层级；进 / 不进车外组的各类声音，含机枪池自己 / 别人；M1A2 炮长镜 −18 / −6 / 0.8、关镜回来；
+  - 测试：新 sndinside.lua（24 项：组的层级；进 / 不进车外组的各类声音，含机枪池自己 / 别人；M1A2 炮长镜 −18 / −6 / 0.8、关镜回来；
     歼-20 第三人称不闷、座舱 −24 / −8 / 0.65、出来回来、吊舱也闷；Master 音量 1）
-  - 回归：REG81（跑着，打包时补上）
+  - 回归：第八十包那套 74 项 + sndinside + gunsnd / killfx / tankgunsnd（这三项在 e4e7fff 上另跑：42 / 0、36 / 0、58 / 0）共 78 项——77 项和第八十包一样，
+    sndinside 24 / 0。语法检查过、lint 317 个文件 0 错误 76 提示
 - **B 第八十包（12-11）**：用户开了 /loop「按照你的想法 让这个游戏更好」，接着补「真实度更高」（ultracode 开着）。Workflow（五个只读审查 + 两个核对的真实度审计）
   第五次被分类器拒（[Undermining Oversight]），不绕、不开子代理，一个人做
   - 自查下来：爆炸、炮声已经按声速晚到（Fx.lua），音爆（AirFx.lua）；车的扬尘按地面、排气、履带印、发动机声都有（View.lua）。最大的空缺是
