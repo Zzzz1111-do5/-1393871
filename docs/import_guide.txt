@@ -42,6 +42,15 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-11 B 第八十一包（真实度：坐在车里 / 炮长镜里 / 飞机座舱里，外面的声音发闷）：只换脚本，这包不用重导模型
+    换脚本（ScriptsUpdate.rbxmx）或者换整个游戏文件
+    · 原来在车里、座舱里听外面跟站在外面一样清楚。现在（同战雷）：
+      - 坦克车内视角、炮长镜里：外面的爆炸、别人的炮声枪声、别的车和飞机的发动机——高音压下去、小一点（隔着装甲）
+      - 飞机座舱里（V），开吊舱看的时候也算：比坦克里还闷（隔着座舱盖、戴着头盔）
+      - 出来（第三人称、关镜、出座舱）零点几秒里恢复
+    · 自己车里的声音不受影响：自己开炮（车内那套闷响和炮闩、药筒声）、装填声、自己的机枪 / 航炮、自己的发动机、界面提示音
+    · 设置里的总音量照样管这些声音
+
   12-11 B 第八十包（真实度：别的飞机有声音了——按声速晚到、多普勒）：只换脚本，这包不用重导模型
     换脚本（ScriptsUpdate.rbxmx）或者换整个游戏文件
     · 原来只有自己开的飞机有发动机声，别人开的、电脑开的飞机（敌我都是）从头顶飞过去一点声音都没有。现在都有：

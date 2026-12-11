@@ -1478,12 +1478,15 @@ def("Atmosphere", "Instance", { Density = { T.number, 0.3 }, Offset = { T.number
 def("IntValue", "Instance", { Value = { function(v) return type(v) == "number" and v == math.floor(v) end, 0 } })
 def("Sound", "Instance", { SoundId = { T.string, "" }, Volume = { T.number, 0.5 }, RollOffMaxDistance = { T.number, 10000 }, RollOffMinDistance = { T.number, 10 }, Looped = { T.bool, false },
   RollOffMode = { E("RollOffMode"), Enum.RollOffMode.Inverse },
+  SoundGroup = { T.Instance, nil },   -- 声音组（Settings 的 Master 总音量、Fx 的 Outside 车外声音组）
   PlaybackSpeed = { T.number, 1 }, TimePosition = { T.number, 0 }, PlayOnRemove = { T.bool, false },
   PlaybackRegionsEnabled = { T.bool, false }, PlaybackRegion = { T.NumberRange, NumberRange.new(0, 60000) }, LoopRegion = { T.NumberRange, NumberRange.new(0, 60000) },
   IsPlaying = { T.bool, false } },   -- 真机上只读；这里 Play / Stop 记一下在不在放（不走时间，不会自己放完）
   { events = { Ended = true }, methods = {
     Play = function(self) self._p.IsPlaying = true end, Stop = function(self) self._p.IsPlaying = false end,
     Pause = function(self) self._p.IsPlaying = false end, Resume = function(self) self._p.IsPlaying = true end } })
+-- 声音组：Volume 默认 0.5（同真机）；组可以挂在组下面（音量相乘、效果一层层过）
+def("SoundGroup", "Instance", { Volume = { T.number, 0.5 } })
 -- 声音效果（属性名照真机：失真、均衡、回声、混响、颤音、变调）
 def("DistortionSoundEffect", "Instance", { Level = { T.number, 0.5 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
 def("EqualizerSoundEffect", "Instance", { LowGain = { T.number, 0 }, MidGain = { T.number, -20 }, HighGain = { T.number, 0 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })

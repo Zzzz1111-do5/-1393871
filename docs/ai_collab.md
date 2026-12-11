@@ -1566,6 +1566,19 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第八十一包（12-11）**：/loop「按照你的想法 让这个游戏更好」「真实度更高」第二轮。车里 / 炮长镜 / 座舱里听外面发闷（原来只有 Shock.lua 近处爆炸后几秒发闷，
+  Fx.lua 的 gsHi 给自己在车里打的机枪 −6 dB）
+  - Fx.lua：`SoundService.Master`（Settings 总音量用的那个组；Fx 先起来就由它建、Volume 先给 1，Settings apply 再按设置改）下面建 `Outside` 组 + 一个 EqualizerSoundEffect
+    - 进 Outside：makeSound 父对象不是 SoundService（挂在世界上的）且不是 `o.dry` / `o.inside`；playSound 有位置的；realLoop 父对象是零件 / 附着点的（别人的车 View.lua、
+      别的飞机 AirSound.lua）；别人的航炮连发循环（fastStart 有 holder 的）；机枪池（gunSnd）每次按 own 切：自己的回 Master、别人的进 Outside
+    - 不进：耳边的（界面、提示音、装填在车里时）、耳鸣（dry）、自己在车里开炮那套（tankGunSnd(inside) → `G.sfx(..., { inside = true })`）、
+      自己的发动机（Drive / Fly 挂 SoundService）、自己的航炮（gunLoop("me", ..., p = nil) 在耳边）
+    - 每帧（G.stepFx 开头 stepInside）：`G.fly` 且（Interior 座位视角或 `st.eo`）→ air：中频 −8、高频 −24 dB、音量 0.65；Interior 座位视角或 `G.drive.sight` → veh：−6 / −18 / 0.8；
+      按每秒 7 平滑（0.15 秒上下），变化不到 0.002 不写属性。测试钩子 `G.sndInsideState()`、`G.sndOutside(snd)` 给别的模块挂
+  - 模拟器 rbx.lua：加 `SoundGroup`（Volume 默认 0.5 同真机）、`Sound.SoundGroup`——Settings 的 Master 挂钩原来在模拟器里 pcall 失败、一直没跑，现在跑了
+  - 测试：新 sndinside.lua（25 项：组的层级；进 / 不进车外组的各类声音，含机枪池自己 / 别人；M1A2 炮长镜 −18 / −6 / 0.8、关镜回来；
+    歼-20 第三人称不闷、座舱 −24 / −8 / 0.65、出来回来、吊舱也闷；Master 音量 1）
+  - 回归：REG81（跑着，打包时补上）
 - **B 第八十包（12-11）**：用户开了 /loop「按照你的想法 让这个游戏更好」，接着补「真实度更高」（ultracode 开着）。Workflow（五个只读审查 + 两个核对的真实度审计）
   第五次被分类器拒（[Undermining Oversight]），不绕、不开子代理，一个人做
   - 自查下来：爆炸、炮声已经按声速晚到（Fx.lua），音爆（AirFx.lua）；车的扬尘按地面、排气、履带印、发动机声都有（View.lua）。最大的空缺是

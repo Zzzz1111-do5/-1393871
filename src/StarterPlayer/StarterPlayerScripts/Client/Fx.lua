@@ -122,6 +122,30 @@ function Fx.init(G)
   end
   G.realSound = real
   G.realSoundState = function() return REAL end   -- 测试用
+  -- 车外的声音组（B 第八十一包；用户「真实度更高」）：有位置的世界声音（爆炸、别人的炮 / 枪 / 发动机、别的飞机 AirSound）挂这一组，
+  --   坐在车里（车内视角）、炮长镜里、飞机座舱里（含吊舱画面）整组发闷——高频、中频压下去、小一点（隔着装甲、座舱盖和头盔；战雷也是这样）。
+  --   自己车开炮（车内那套录音）、装填、自己的机枪 / 航炮、自己的发动机、界面声不进这组（本来就在车里）。
+  --   组挂在 SoundService.Master 下面（Settings 的总音量照样管：组的音量一层层相乘）
+  local OUT, OUTEQ, MASTER = nil, nil, nil
+  pcall(function()
+    MASTER = SoundService:FindFirstChild("Master")
+    if not MASTER then
+      MASTER = Instance.new("SoundGroup")
+      MASTER.Name = "Master"
+      MASTER.Volume = 1   -- 声音组默认 0.5；Settings 起来以后按设置改
+      MASTER.Parent = SoundService
+    end
+    local o = Instance.new("SoundGroup")
+    o.Name = "Outside"
+    o.Volume = 1
+    o.Parent = MASTER
+    local eq = Instance.new("EqualizerSoundEffect")
+    eq.LowGain, eq.MidGain, eq.HighGain = 0, 0, 0
+    eq.Parent = o
+    OUT, OUTEQ = o, eq
+  end)
+  local function outside(snd) if OUT then pcall(function() snd.SoundGroup = OUT end) end end
+  G.sndOutside = outside
   -- 简单音效换成真录音：名字 → { SoundLib 的键, 速度倍数, 音量倍数 }
   local SNDREAL = { rifle = { "rifle", 1, 1 }, lmg = { "hmg", 1.1, 0.9 }, sniper = { "rifle", 0.85, 1.3 }, pistol = { "rifle", 1.25, 0.7 },
     boom = { "boomM", 1, 1 }, rocket = { "missile", 1.1, 0.9 }, mortar = { "boomS", 0.9, 1 } }
@@ -158,6 +182,7 @@ function Fx.init(G)
     snd.RollOffMaxDistance = 1600
     if pos then
       local p = part(nil, V(0.2, 0.2, 0.2), CFrame.new(pos), RGB(0, 0, 0), Enum.Material.SmoothPlastic, 1)
+      outside(snd)
       snd.Parent = p
       snd:Play()
       Debris:AddItem(p, rid and 8 or 5)
@@ -247,6 +272,7 @@ function Fx.init(G)
       snd.PlaybackRegionsEnabled = true
       snd.LoopRegion = NumberRange.new(cfg.loop[1], cfg.loop[2])
     end
+    if parent and parent ~= SoundService and (parent:IsA("BasePart") or parent:IsA("Attachment")) then outside(snd) end
     snd.Parent = parent
     snd:Play()
     return snd
@@ -365,6 +391,7 @@ function Fx.init(G)
       e.Delay, e.Feedback, e.WetLevel, e.DryLevel = L.echo[1], L.echo[2], L.echo[3], 0
       e.Parent = snd
     end
+    if parent ~= SoundService and not o.dry and not o.inside then outside(snd) end
     snd.Parent = parent
     snd:Play()
     local len = L.loop and math.huge or ((L.reg and (L.reg[2] - L.reg[1]) or LEN[L.id] or 3) / sp + (L.echo and L.echo[1] * 8 or 0))
@@ -450,7 +477,7 @@ function Fx.init(G)
     end
     if #L == 0 then L = SFX.tankGun end
     G.lastTankGun = L   -- 测试用
-    G.sfx(L, M, { must = true, delay = dd / 960, rmax = 4000 })
+    G.sfx(L, M, { must = true, delay = dd / 960, rmax = 4000, inside = inside or nil })
   end
   G.tankGunSnd = tankGunSnd
 
@@ -579,6 +606,7 @@ function Fx.init(G)
       local v = Instance.new("Sound")
       v.Name = "GunLoop"
       v.SoundId = rid
+      if holder then outside(v) end
       v.RollOffMinDistance, v.RollOffMaxDistance = 60, 3000
       v.PlaybackRegionsEnabled = true
       v.PlaybackRegion = NumberRange.new(0, cut.len)
@@ -811,6 +839,11 @@ function Fx.init(G)
     if not g then return true end   -- 太远、挤不下：不响（也不放原来那声）
     g.p, g.own, g.lastT = p, own, t
     g.holder.CFrame = CFrame.new(p)
+    local grp = own and MASTER or OUT
+    if OUT and g.grp ~= grp then
+      g.grp = grp
+      for _, v in ipairs(g.voices) do pcall(function() v.SoundGroup = grp end) end
+    end
     g.rate = rate or g.rate or GS_RATE[cls] or 0.1
     if loop then
       g.timeout = own and (g.rate * 1.3 + 0.03) or math.max(0.16, g.rate * 1.6 + 0.05)   -- 别人的：网络一帧帧来，多等一点
@@ -4794,7 +4827,25 @@ function Fx.init(G)
     end
   end
 
+  local INSIDE = { veh = { mid = -6, high = -18, vol = 0.8 }, air = { mid = -8, high = -24, vol = 0.65 } }   -- 车里 / 座舱里：中频、高频（分贝）、音量
+  local inS = { k = 0, mode = "veh", lastK = -1 }
+  G.sndInsideState = function() return { k = inS.k, mode = inS.mode, out = OUT, eq = OUTEQ, master = MASTER } end   -- 测试用
+  local function stepInside(dt)
+    if not OUT then return end
+    local mode = nil
+    local inner = G.interiorOn and G.interiorOn() == true
+    if G.fly and (inner or G.fly.eo) then mode = "air"
+    elseif inner or (G.drive and G.drive.sight) then mode = "veh" end
+    if mode then inS.mode = mode end
+    inS.k = inS.k + ((mode and 1 or 0) - inS.k) * math.min(1, dt * 7)
+    if math.abs(inS.k - inS.lastK) < 0.002 then return end
+    inS.lastK = inS.k
+    local P, k = INSIDE[inS.mode], inS.k
+    OUTEQ.MidGain, OUTEQ.HighGain = P.mid * k, P.high * k
+    OUT.Volume = 1 - (1 - P.vol) * k
+  end
   function G.stepFx(dt)
+    stepInside(dt or 1 / 60)
     VL.step(dt or 1 / 60)
     stepShots(dt or 1 / 60)
     stepGuns()
