@@ -143,6 +143,7 @@ function MslSmoke.new(G, FXF, VL)
 
   -- 同时在飘的烟团（估个数：每帧按平均寿命衰减）——多了少撒
   local live, LIVE_MAX = 0, 1400
+  local liveT = os.clock()
   M.LIVE_MAX = LIVE_MAX
   local cam = workspace.CurrentCamera
 
@@ -158,8 +159,19 @@ function MslSmoke.new(G, FXF, VL)
     end
     local p = cf.Position - cf.LookVector * back
     S.h.CFrame = CFrame.new(p)
-    live = live * math.exp(-dt / 8)   -- 烟团活几秒到十几秒
+    -- 烟团活几秒到十几秒：按时间衰减（12-11 第七十八包：原来每枚弹每帧各衰减一次——天上十枚弹就衰减得快十倍，估的总数偏小、上限形同虚设）
+    local now = os.clock()
+    if now > liveT then
+      live = live * math.exp(-(now - liveT) / 8)
+      liveT = now
+    end
     M.stat.live = live
+    -- 服务器校正一下跳过去了（Fx.lua fixShot 的 s.snapN）：这一段不撒（原来烟团沿着跳的那一截撒成一条直线）
+    if S.snapN ~= s.snapN then
+      S.snapN = s.snapN
+      S.last = nil
+      if S.flame then pcall(function() S.flame:Clear() end) end   -- 火舌（Trail）也从新位置起，不从旧位置拖一道火过来
+    end
     -- 发动机关了：火舌灭、不再冒烟，已经冒出去的慢慢散
     if not on then
       if S.flame then S.flame.Enabled = false end
@@ -318,6 +330,43 @@ function MslSmoke.new(G, FXF, VL)
     if not R then return end
     M.ropeOn(R, false)
     Debris:AddItem(R.h, R.life + 0.5)
+  end
+  -- 导弹视角跟着这一枚（12-11 第七十八包）：离弹最近的 sec 秒那一截全透明（镜头贴在弹后上方，那一截就是镜头前面的白条），后面照原样；
+  --   off 了换回原来的曲线——Trail 按每一段的年龄取透明度，跟的时候画出去的那段也跟着回来（原来跟的时候整条关掉，天上那条烟缺一大截）
+  local function seqAt(seq, x)
+    local kp = seq.Keypoints
+    for i = 1, #kp - 1 do
+      local a, b = kp[i], kp[i + 1]
+      if x <= b.Time then
+        local f = (b.Time > a.Time) and (x - a.Time) / (b.Time - a.Time) or 0
+        return a.Value + (b.Value - a.Value) * f
+      end
+    end
+    return kp[#kp].Value
+  end
+  local function hideHead(seq, life, sec)
+    local f = math.clamp(sec / math.max(life, 0.1), 0.002, 0.2)
+    local f2 = math.min(f * 1.8, 0.4)
+    local out = { NSK(0, 1), NSK(f, 1), NSK(f2, math.clamp(seqAt(seq, f2), 0, 1)) }
+    for _, k in ipairs(seq.Keypoints) do
+      if k.Time > f2 + 1e-4 and #out < 19 then out[#out + 1] = NSK(k.Time, k.Value) end
+    end
+    if out[#out].Time < 1 then out[#out + 1] = NSK(1, seqAt(seq, 1)) end
+    return NumberSequence.new(out)
+  end
+  M.hideHead = hideHead   -- 测试用
+  function M.ropeFollow(R, on, sec)
+    if not R or (R.follow == true) == (on == true) then return end
+    R.follow = on == true
+    R.tr0 = R.tr0 or {}
+    for _, t in ipairs(R.trails) do
+      if on then
+        R.tr0[t] = R.tr0[t] or t.Transparency
+        t.Transparency = hideHead(R.tr0[t], t.Lifetime, sec or 0.35)
+      elseif R.tr0[t] then
+        t.Transparency = R.tr0[t]
+      end
+    end
   end
 
   -- 弹没了（打中、自毁、出了范围）：不再冒烟，烟团留到散完再收（发射器的小零件按烟团寿命收）

@@ -1814,6 +1814,18 @@ function Fx.init(G)
     return { tex = TX.SMOKE, life = life, spd = { 3, 9 }, spread = 70, drag = 0.9, acc = V(0, 0.5, 0), wind = true, rot = 5, wup = true,
       size = VL.nsE(0, 5 * S, 1 * S, 0.35, 11 * S, 2.2 * S, 1, 15 * S, 3 * S), tr = nseq(0, 1, 0.08, 0.55, 0.5, 0.65, 0.8, 0.85, 1, 1), col = cseq(c0, c1), prio = 2 }
   end)
+  -- 12-11 B 第七十八包（用户「画面等一系列的」）：还剩的两处实心白塑料球冒烟换成柔边烟团（同别处的烟：自带烟贴图、受光照、顺风飘）——
+  --   canTrail 烟幕弹罐子飞的时候后面那一溜（原来 0.05 秒一颗 0.6 → 2.2 格的白球：一串珠子）；
+  --   vlsCloud 舰艇垂发舱口往上翻的那一大团（原来六颗 5 → 22 格的白球，S 防空导弹 0.7）
+  VL.def("canTrail", function()
+    return { tex = TX.SMOKE, life = { 0.9, 1.5 }, spd = { 0.4, 1.6 }, spread = 180, drag = 2, acc = V(0, 0.8, 0), wind = true, rot = 10,
+      size = nseq(0, 0.7, 1, 2.6), tr = nseq(0, 0.3, 1, 1), col = cseq(RGB(232, 232, 228)), prio = 2 }
+  end, true)
+  VL.def("vlsCloud", function(S)
+    return { tex = TX.SMOKE, life = { 3, 4.5 }, spd = { 3 * S, 8 * S }, spread = 35, drag = 1.2, acc = V(0, 4 * S, 0), wind = true, rot = 6, wup = true,
+      size = VL.nsE(0, 5 * S, 1 * S, 0.3, 12 * S, 2.4 * S, 1, 22 * S, 4 * S), tr = nseq(0, 0.25, 0.5, 0.5, 1, 1), col = cseq(RGB(232, 232, 228), RGB(206, 206, 204)),
+      box = V(4 * S, 2 * S, 4 * S), prio = 2 }
+  end)
   -- E8 硬地火星
   VL.def("eSpark", function(S)
     local r = 11.5 * S
@@ -2740,6 +2752,9 @@ function Fx.init(G)
   end
   -- 自己开的飞机打出去的：开火那一下 Fly.lua 已经在耳边放过了，这里不再放一遍
   local function mine(e) return G.fly ~= nil and e.by ~= nil and G.fly.id == e.by end
+  -- 自己开的车打出去的（12-11 第七十八包：开车打的地狱火、陶式、毒刺、M270 的火箭弹也能按 L 跟着看）——只给导弹视角用：
+  --   发射声、航炮循环声、炸弹落点这些照旧按 mine（自己的飞机那边自己放，车这边照常由这里放）
+  local function mineVeh(e) return G.drive ~= nil and e.by ~= nil and G.drive.id == e.by end
 
   -- 导弹尾烟三档（AirDefs.smokeOf）：gap 多久一团、s0 / s1 起始 / 最后的大小、tr 起始透明度、life 留多久
   local MSL_SMOKE = {
@@ -3035,14 +3050,33 @@ function Fx.init(G)
       local cls = AD.smokeOf(aw, tm)
       local thin = aw ~= nil and aw.thr ~= nil and #aw.thr >= 2 and tm > aw.thr[1][1]
       local R = F.rope
+      -- 12-11 B 第七十八包（尾烟，用户 12-06「目前所有尾烟都有bug」）：
+      --   · 换档（助推 → 续航、巡航弹助推完）原来是旧的一关、新的从这一帧起——中间空一帧飞过的那一截（一秒两千格的弹空三四十格）：
+      --     现在旧的再画一帧接到换档的这一点才关（F.ropeOld），新的从这一点起，烟连着
+      --   · 服务器校正差太远、一下跳过去（fixShot 的 s.snapN）：旧的停在原地关掉，新的从跳到的地方起——原来烟绳跟着跳，从旧位置拉一条笔直的烟过来
+      --   · 导弹视角跟着这一枚（s.camFollow）：原来整条烟绳关掉——跟完以后天上那条烟缺一大截；现在照常画，只把离弹最近的一小截（0.35 秒）
+      --     藏起来（镜头在弹后面贴着，那一截就是镜头前面的白条），不跟了恢复原样（整条按年龄画，跟的时候画出去的那段也回来）
+      if F.ropeOld then MS.ropeEnd(F.ropeOld) F.ropeOld = nil end
+      if F.snapN ~= s.snapN then
+        F.snapN = s.snapN
+        if R then MS.ropeEnd(R) end
+        R = nil
+        F.rope = nil
+      end
       if burning and (not R or R.cls ~= cls or R.thin ~= thin) then
-        MS.ropeEnd(R)
+        if R and R.on then   -- 旧的这一帧再接到这一点，下一帧关
+          R.h.CFrame = CFrame.new(gp)
+          F.ropeOld = R
+        else
+          MS.ropeEnd(R)
+        end
         R = (cls ~= "none") and MS.rope(cls, F.d, F.lifeK, thin) or nil   -- 无烟发动机（12-06）：不拖烟
         F.rope = R
       end
       if R then
         R.h.CFrame = CFrame.new(gp)
-        MS.ropeOn(R, burning and not s.camFollow)
+        MS.ropeOn(R, burning)
+        if MS.ropeFollow then MS.ropeFollow(R, s.camFollow == true) end
       end
     elseif F.trailP then
       F.trailP.CFrame = s.glow and s.glow.CFrame or CFrame.new(s.p)
@@ -3055,8 +3089,13 @@ function Fx.init(G)
   function FARM.stop(s)
     local F = s.far
     if F and F.rope and MS then
+      if MS.ropeFollow then MS.ropeFollow(F.rope, false) end   -- 跟着看的那一枚打中了：藏起来的那一截露回来
       MS.ropeEnd(F.rope)
       F.rope = nil
+    end
+    if F and F.ropeOld and MS then
+      MS.ropeEnd(F.ropeOld)
+      F.ropeOld = nil
     end
     if F and F.trailP then
       F.trail.Enabled = false
@@ -3148,7 +3187,7 @@ function Fx.init(G)
         addRoar(flying[e.id], glow, e.p)
         FL.ignite(flying[e.id])   -- 导轨上发射：一出来就点火，一闪
       end
-      if mine(e) and G.onMyShot then G.onMyShot(e) end   -- 自己打出去的：按 L 跟踪（MslCam.lua）
+      if (mine(e) or mineVeh(e)) and G.onMyShot then G.onMyShot(e) end   -- 自己打出去的（飞机、车）：按 L 跟踪（MslCam.lua）
       return
     end
     local body
@@ -3346,11 +3385,13 @@ function Fx.init(G)
         if s.pathB then burning = tm < (s.pathTb or 2) end   -- 火箭炮的火箭弹：助推段（服务器给的弧线进度里那一段）烧完就灭、不再冒烟，靠惯性飞
         if s.ejUntil then burning = false end   -- 抛射的弹：还没点火
         if not burning and s.roar then stopRoar(s) end
-        if s.far then FARM.step(s, burning, camP, pxA) end
+        -- 喷口亮点先挪到这一帧的位置，再摆烟绳（12-11 第七十八包：原来反过来——烟绳按上一帧的喷口摆，起点落后弹一帧：
+        --   一秒九百格的弹烟和喷口之间空十五格、地空弹空五十格；服务器校正跳过去的那一帧新烟绳也从旧位置起，下一帧拉一条直线过去）
         if s.glow then
           s.glow.CFrame = cf * CFrame.new(0, 0, s.half + (s.hyper and 2.5 or 0.5))
           if s.flame then FL.on(s, burning) else s.glow.Transparency = burning and 0 or 1 end
         end
+        if s.far then FARM.step(s, burning, camP, pxA) end
         if s.hyper then   -- 高超音速：尾迹交给 Trail；俯冲时弹头烧得发红（等离子体）
           if s.trail then s.trail.Enabled = s.lit end
           if s.lit and s.v.Y < -1500 and not s.plasma and s.wm.parts[1] then
@@ -3399,14 +3440,15 @@ function Fx.init(G)
           if g then g.Enabled = false end
           if s.trail then s.trail.Enabled = false end   -- 钢针的尾迹也不再拖
         end
-      elseif s.kind == "smoke" then   -- 烟幕弹：小罐子，后面拖一点白烟
+      elseif s.kind == "smoke" then   -- 烟幕弹：小罐子，后面拖一点白烟（12-11：柔边烟团，每飞一格多撒一团；原来一串实心白球）
         s.body.CFrame = CFrame.new(s.p)
         s.trailT += dt
-        if s.trailT > 0.05 then
+        local lp = s.trailP0 or s.p
+        local dist = (s.p - lp).Magnitude
+        if dist > 1.2 or s.trailT > 0.08 then
           s.trailT = 0
-          local sm = part(BALL, V(0.6, 0.6, 0.6), CFrame.new(s.p), RGB(230, 230, 225), Enum.Material.SmoothPlastic, 0.4)
-          tween(sm, 0.8, { Size = V(2.2, 2.2, 2.2), Transparency = 1 })
-          Debris:AddItem(sm, 0.85)
+          s.trailP0 = s.p
+          VL.emit("canTrail", 1, CFrame.new(lp:Lerp(s.p, 0.5)), math.clamp(math.floor(dist / 1.2 + 0.5), 1, 6))
         end
         if s.t > (s.life or 1) then endShot(id) end
       else
@@ -3504,6 +3546,7 @@ function Fx.init(G)
     --   原来固定 300 格——不到 0.1 秒的路程，网络抖一下就跳，跳的那一帧方向也一起换，跟着看就是拐了个角
     if (s.p - ep).Magnitude > math.max(300, ev.Magnitude * 0.35) then
       s.p, s.v, s.pErr = ep, ev, nil
+      s.snapN = (s.snapN or 0) + 1   -- 一下跳过去了：尾烟（烟绳、烟团）在这里断开重起，不从旧位置拉一条直线过来（FARM.step / MslSmoke.step）
     else
       s.pErr = ep - s.p
     end
@@ -4309,12 +4352,7 @@ function Fx.init(G)
     tween(fl, 0.3, { Size = V(9, 9, 9) * s, Transparency = 1 })
     Debris:AddItem(fl, 0.35)
     flash(e.p + V(0, 3, 0), RGB(255, 196, 120), 50 * s, 8, 0.5)
-    for i = 1, 6 do
-      local off = V(math.random() - 0.5, math.random() * 0.6, math.random() - 0.5) * 6 * s
-      local sm = part(BALL, V(5, 5, 5) * s, CFrame.new(e.p + off), RGB(226, 226, 222), Enum.Material.SmoothPlastic, 0.2)
-      tween(sm, 3 + math.random(), { Size = V(22, 22, 22) * s, Transparency = 1, CFrame = CFrame.new(e.p + off + V(0, 14 + i * 3, 0)) })
-      Debris:AddItem(sm, 4.2)
-    end
+    VL.emit("vlsCloud", s, CFrame.new(e.p + V(0, 2 * s, 0)), 9)   -- 往上翻的一大团白烟（12-11：柔边烟团，原来六颗实心白球）
     G.playSound("rocket", e.p, 0.9)
     local d = (e.p - cam.CFrame.Position).Magnitude
     if d < 200 then G.shake(0.25 * (1 - d / 200)) end

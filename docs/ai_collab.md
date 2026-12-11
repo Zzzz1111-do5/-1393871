@@ -1566,6 +1566,35 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十八包（12-11）**：用户「这游戏整体还需要打磨 画面等一系列的 以及导弹视角」（ultracode 开着）。Workflow（四个只读审查 + 各配一个核对）第四次被权限分类器拒
+  （[Undermining Oversight]；不绕、不开子代理），整包一个人做
+  - **78a 导弹视角**（MslCam.lua 的跟踪段重写；老账「切到导弹视角更顺滑」）：
+    - 切进：`follow.t0 / fromCF / fromFov`，`applyCam` 前 `BLEND_IN` 0.45 秒 `fromCF:Lerp(camCF, smoothstep)`、视场一起插；切出：`stopFollow(false)` 记 `ret = { t0, fromCF = follow.outCF, fromFov }`，
+      `BLEND_OUT` 0.6 秒每帧拿**别的镜头这一帧摆好的** `cam.CFrame` 当终点混（主循环 `G.stepMslCam` 一次、渲染最后 Last + 5 一次；`ret.lastOut` 防一帧混两遍）。
+      原来回去的那段只挂在 BindToRenderStep 上，模拟器里不跑那一步——测试抓出来「一帧跳回去」，主循环里也调一次
+    - 弹没了：`HOLD` 1.6 秒，`back / up × (1 + 已停秒数 × 0.5)`、up 再加 8 × (k − 1)：往后上方退着看爆炸；平滑全改 `1 − e^(−k·dt)`；视场 55° + 9 × clamp((马赫 − 0.8) / 2.2)
+    - `clearCam(focus, camP)`：从弹（抬 1.5 格）往镜头打射线（Terrain + Map，`Bound` 不算），碰到就挪到碰到处前 1.2 格；再按 `G.camGroundAt` 垫到地面以上 2.5 格
+    - `G.deathFxOn()` 一开就 `stopFollow(true)`（不飞回去，让阵亡镜头接手）；结束时 `G.drive == nil and G.fly == nil`、人活着、（开始时在车里或开始时不是 Scriptable）：
+      镜头类型还回去（Custom + CameraSubject = Humanoid）——原来跟着的时候下车，跟完镜头一直是 Scriptable 卡住
+    - **开车打的也能跟**：Fx.lua 加 `mineVeh(e)`（`G.drive.id == e.by`），只用在 `G.onMyShot` 那一处（发射声、航炮声、落点标记照旧按 `mine`）
+    - **变量遮蔽 bug**：小窗的 `info`（右下角「几公里 T-几秒」）和跟踪时底下那行同名，`G.stepMslCam` 写的是后者——跟着的时候底下那行每帧被盖掉。小窗那个改名 `winInfo`
+    - 跟着的时候服务器校正把弹一下挪过去（`s.snapN` 变了）：`follow.off = 镜头原来的位置 − 弹的新位置`，按偏移平滑几帧追上去（测试里撞上过一次 500 格的跳位，镜头原来跟着瞬移）
+    - 跟踪中加一项离目标几公里（`follow.tgA` = onMyShot 时找到的目标 anchor）；`G.mslCamFollowState / G.mslFollowStop / G.mslCamClear` 测试用
+  - **78b 尾烟**（12-06「目前所有尾烟都有bug」；第六十包看过火舌没找到毛病，这回从烟绳 / 烟团的摆法找）：
+    - **烟绳起点落后一帧**：stepShots 里原来先 `FARM.step`（按 `s.glow.Position` 摆烟绳）、后挪喷口亮点——烟绳摆在上一帧的喷口，起点和弹之间空 v·dt（900 格 / 秒空 15 格，地空弹 50 格）。换了顺序
+    - 换档（`R.cls / R.thin` 变了：助推 → 续航、巡航弹助推完）：旧的这一帧挪到这一点、留着开（`F.ropeOld`），下一帧再 `ropeEnd`，新的从同一点起——原来中间空一帧
+    - 服务器校正一下跳过去（fixShot 里差太远那支加 `s.snapN += 1`）：FARM.step 看到 snapN 变了，旧的原地 `ropeEnd`、新的从新位置起；MslSmoke.step 同样把 `S.last` 清掉（烟团不沿跳的那截撒）
+    - 导弹视角跟着的那一枚：原来 `ropeOn(R, burning and not s.camFollow)` 整条关——跟完天上那条烟缺一大截。现在照开，`MS.ropeFollow(R, on)` 把每层 Trail 的透明度曲线换成
+      「前 0.35 秒全透明」（`hideHead`：Trail 按每一段的年龄取透明度，换回原曲线后跟的时候画的那段也回来）；烟团（粒子）跟的时候照旧不撒
+    - 跳位时 MslSmoke 的火舌 Trail 也 `Clear()`（pcall），不从旧位置拖一道火（MaxLength 限着，原来也就几格）
+    - 烟团总数 `live` 原来每枚弹每帧各衰减一次（十枚弹衰减快十倍，上限 1400 形同虚设）：改成按 os.clock 时间衰减一次
+  - **78d 两处实心球冒烟**：烟幕弹罐子的尾迹（stepShots `kind == "smoke"`：原来 0.05 秒一颗白 SmoothPlastic 球）、舰艇垂发 `vls`（六颗 5 → 22 格白球）——
+    换成 VfxLib 预设 `canTrail`（每飞 1.2 格撒一团，烟贴图 0.7 → 2.6 格）/ `vlsCloud`（九团往上翻，5 → 22 格 × S）
+  - 测试：mslcam.lua 加 ④～⑨（切进 / 切出逐帧量、底下那行字、往地上扎不钻地 + 落点后退、跟踪时烟绳只藏头、服务器跳位、换档接上、阵亡让出）；
+    新 mslcam2.lua（M-SHORAD 打地狱火：提示、按 L、贴地飞不钻地、落点后退、飞回车上、跟着时下车镜头类型还原）
+  - 回归：基线是第七十七包那次（草稿 reg77/cur）+ 这回在 7959b56 上另跑的 airfx 26 / 0、interior 3 / 8（原来就报错退出）、heli 75 / 2、laserwt 79 / 1——
+    59 项和基线一样；mslcam 43 / 0、mslcam2 14 / 0、mshorad 55 / 0。语法检查过、lint 315 个文件 0 错误 76 提示（同上一包）
+  - 没做：交战区内外沙色（#175）——12-06 的截图是高空俯视看不出偏深偏浅，请用户拖「交战区沙色」报数或截平视的图；光照 / 后处理没盲调（前面几包按截图调过多轮）
 - **B 第七十七包（12-11）**：用户「继续打磨」（ultracode 开着）。Workflow（资料调研 + 两个读代码的）第三次被权限分类器拒（[Undermining Oversight]；不绕、不开子代理），整包一个人做。
   做第七十四包推迟的 M-SHORAD（原来是 M1126 运兵车 + 小机枪站、只有 ac30）：
   - 资料：Leonardo DRS 的 IM-SHORAD 资料页（2019-09，配图标着各件：左毒刺、右 Longbow HELLFIRE、XM914、M240、MX-GCS、RIwP、IFF 天线、MHR 雷达在车身四角）；
