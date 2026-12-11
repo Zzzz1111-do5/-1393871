@@ -8,6 +8,10 @@
 --   ⑥ 锁住一架敌机发射：弹从发射箱口出去（4 个口轮流）、朝发射架的方向（38° 仰角）冲出去；箱盖碎片、箱尾燃气、罩车的白烟
 --   ⑦ 经弹跟踪（TVM）：发射车的雷达一直跟着——打中
 --   ⑧ 踩油门：先转回正前、再放平，收好以前车不动；收好以后才走
+--   12-11 B 第七十六包（用户「继续打磨」）：四条支腿切出来了（tools/models/legsplit.py，元数据 g = "Leg"）——
+--   ②' 刚出车支腿是收起来的（绕铰链往上折 75°、千斤顶提起），车身那块换成切过的 Body_2x
+--   ③' 停稳以后先放支腿（先放平、再落千斤顶，legs.t 秒），零件跟着本地的展开程度摆；支腿落地了发射架才起竖；服务器车模属性 Lg 跟着
+--   ⑧' 收的时候发射架先放平，支腿才收，支腿收好以前车不动
 local T = dofile(MOCK_DIR .. "/common.lua")
 pcall(function() io.stdout:setvbuf("line") end)
 local R, V3, CF, Enum = T.R, T.V3, T.CF, T.Enum
@@ -25,7 +29,7 @@ do
   local f = R.Instance.new("Folder")
   f.Name = "patriot"
   f.Parent = veh
-  for _, nm in ipairs({ "Body_1", "Body_2", "Gun_1" }) do
+  for _, nm in ipairs({ "Body_1", "Body_2", "Body_2x", "Gun_1", "Leg_A1", "Leg_A2", "Leg_A3", "Leg_A4", "Leg_J1", "Leg_J2", "Leg_J3", "Leg_J4" }) do
     local p = R.Instance.new("Part")
     p.Name = "V_patriot__" .. nm
     p.Parent = f
@@ -118,15 +122,94 @@ do
   G.__gunPart, G.__gunC = gunPart, c
 end
 
-print("③ 停稳 1 秒自动起竖，约 9 秒到 38°")
+-- 支腿那几块：在客户端的车模里按名字找（克隆的零件名字照原样），算它在车底座系里该在哪（VehDefs.legCF：展开程度 k）
+local legParts = {}
+do
+  local v = C.views and C.views[e.model]
+  for _, nm in ipairs({ "Leg_A1", "Leg_A2", "Leg_A3", "Leg_A4", "Leg_J1", "Leg_J2", "Leg_J3", "Leg_J4" }) do
+    local found = nil
+    if v and v.model then
+      for _, x in ipairs(v.model:GetDescendants()) do
+        if x:IsA("BasePart") and x.Name == "V_patriot__" .. nm then found = x end
+      end
+    end
+    local mp = IM.m.patriot.parts[nm]
+    legParts[nm] = { part = found, meta = mp }
+  end
+end
+local function legWant(nm, k)
+  local mp = legParts[nm].meta
+  local h = V3(mp.hp[1], mp.hp[2], mp.hp[3])
+  local c = V3(mp.c[1], mp.c[2], mp.c[3])
+  return (VD.legCF(def, h, (h.X < 0) and -1 or 1, k, mp.lk == "j") * CF(c - h)).Position
+end
+local function legErr(k)   -- 八块零件离该在的地方最远差多少格（在 View 上一次摆零件用的车身坐标系里比：车身带着悬挂的起伏，跟车底座差零点几格）
+  local v = C.views and C.views[e.model]
+  local base = (v and (v.putH or v.hullF)) or (e.root.CFrame * CF(0, -def.H / 2, 0))
+  local worst = 0
+  for nm, L in pairs(legParts) do
+    if not L.part then return 99 end
+    worst = math.max(worst, (base:PointToObjectSpace(L.part.Position) - legWant(nm, k)).Magnitude)
+  end
+  return worst
+end
+print("②' 支腿：刚出车是收起来的")
+do
+  local v = C.views and C.views[e.model]
+  local n2, n2x = 0, 0
+  local s2, s2x = IM.m.patriot.parts.Body_2.s, IM.m.patriot.parts.Body_2x.s
+  for _, x in ipairs(v and v.model and v.model:GetDescendants() or {}) do
+    if x:IsA("BasePart") then
+      if math.abs(x.Size.X - s2[1]) < 1e-3 and math.abs(x.Size.Y - s2[2]) < 1e-3 then n2 = n2 + 1 end
+      if math.abs(x.Size.X - s2x[1]) < 1e-3 and math.abs(x.Size.Y - s2x[2]) < 1e-3 then n2x = n2x + 1 end
+    end
+  end
+  check(n2 == 0 and n2x == 1, string.format("车身用切过支腿的 Body_2x（原来那块 %d 个、切过的 %d 个）", n2, n2x))
+  local nFound = 0
+  for _, L in pairs(legParts) do if L.part then nFound = nFound + 1 end end
+  check(nFound == 8, "四条支腿的横梁、千斤顶八块都在车模里（" .. nFound .. "）")
+  check((st.legK or -1) == 0 and legErr(0) < 0.05, string.format("支腿收着：绕铰链往上折 %d°、千斤顶提起（离该在的地方最远 %.3f 格）", def.legs.fold, legErr(0)))
+  local base = e.root.CFrame * CF(0, -def.H / 2, 0)
+  local wMax = 0
+  for nm, L in pairs(legParts) do
+    if L.part then wMax = math.max(wMax, math.abs(base:PointToObjectSpace(L.part.Position).X) + L.meta.s[1] / 2) end
+  end
+  check(wMax < 6.2, string.format("收起来不伸出车外太多（离车中线最远约 %.1f 格；放下时 8 格）", wMax))
+end
+
+print("③ 停稳 1 秒：先放支腿、落千斤顶，再起竖，约 9 秒到 38°")
 check((st.gp or 0) < 0.5, string.format("刚出车发射架是放平的（%.1f°）", st.gp or -1))
 T.runUntil(function() return st.erectOn == true end, 4, 1 / 30)
 check(st.erectOn == true, "停稳以后开始起竖")
-local tE = R.clock()
+local tL = R.clock()
 local toasts = {}
 local oldToast = C.toast
 C.toast = function(msg, kind) table.insert(toasts, tostring(msg)) if oldToast then return oldToast(msg, kind) end end
-R.run(3)
+R.run(def.legs.t * 0.3)
+check(st.legK > 0.1 and st.legK < def.legs.split and st.gp < 0.05, string.format("先放支腿（放下了 %.0f%%，还在放平横梁），发射架还平躺着（%.2f°）", (st.legK or 0) * 100, st.gp))
+do   -- View 这一帧摆零件用的展开程度（自己开的车 = 本地的 st.legK；Drive / View 谁先跑差一帧）
+  local vk = C.views and C.views[e.model] and C.views[e.model].legK or -1
+  check(math.abs(vk - st.legK) < 0.03 and legErr(vk) < 0.05, string.format("支腿零件跟着展开程度摆（View %.3f / 本地 %.3f；离该在的地方最远 %.3f 格）", vk, st.legK, legErr(vk)))
+end
+R.run(0.2)
+check(math.abs((e.model:GetAttribute("Lg") or -1) - st.legK) < 0.1, string.format("服务器车模属性 Lg 跟着（%.2f；本地 %.2f）——别人那边的支腿照它摆", e.model:GetAttribute("Lg") or -1, st.legK))
+T.runUntil(function() return (st.legK or 0) >= 1 end, def.legs.t + 2, 1 / 30)
+check(st.legK >= 1 and math.abs(R.clock() - tL - def.legs.t) < 0.5, string.format("支腿放好用了 %.1f 秒（照 %d 秒）", R.clock() - tL, def.legs.t))
+R.run(0.1)
+check(legErr(1) < 0.05, string.format("支腿放平、千斤顶落地：零件回到原模型的位置（最远差 %.3f 格）", legErr(1)))
+do
+  local base = e.root.CFrame * CF(0, -def.H / 2, 0)
+  local lowest = 99
+  for _, nm in ipairs({ "Leg_J1", "Leg_J2", "Leg_J3", "Leg_J4" }) do
+    local L = legParts[nm]
+    if L.part then lowest = math.min(lowest, base:PointToObjectSpace(L.part.Position).Y - L.meta.s[2] / 2) end
+  end
+  check(lowest < 0.15, string.format("垫板着地（垫板底离车底 %.2f 格）", lowest))
+end
+R.run(0.2)
+check(e.model:GetAttribute("Lg") == 1, "服务器上支腿放好了（Lg = " .. tostring(e.model:GetAttribute("Lg")) .. "）")
+local tE = R.clock() - 0.3
+R.run(3 - 0.3)
 local gpHalf = st.gp
 check(gpHalf > 1 and gpHalf < 37, string.format("起竖中（%.1f°）", gpHalf))
 do
@@ -252,9 +335,17 @@ check(sawYawFirst or st.gp > 37, string.format("先转回正前（转回来时�
 local tD = R.clock()
 T.runUntil(function() return (st.gp or 99) < 0.3 end, 12, 1 / 30)
 check(st.gp < 0.3, string.format("再放平（%.1f 秒，照 %d 秒）", R.clock() - tD, def.turret.erect.down))
+check((st.legK or 0) > 0.95, string.format("发射架放平以前支腿一直放着（%.2f）", st.legK or -1))
 check((e.root.Position - pos0).Magnitude < 1.5, "放平以前没开走")
+local tS = R.clock()
+T.runUntil(function() return (st.legK or 1) <= 0 end, def.legs.t + 2, 1 / 30)
+check(st.legK <= 0 and math.abs(R.clock() - tS - def.legs.t) < 0.6, string.format("再收支腿（%.1f 秒，照 %d 秒）", R.clock() - tS, def.legs.t))
+check((e.root.Position - pos0).Magnitude < 1.5, string.format("支腿收好以前没开走（挪了 %.2f 格）", (e.root.Position - pos0).Magnitude))
+R.run(0.1)
+check(legErr(0) < 0.05, string.format("支腿收回去了（离收起的位置最远 %.3f 格）", legErr(0)))
 R.run(3)
 check((e.root.Position - pos0).Magnitude > 4, string.format("收好以后开走了（%.1f 格）", (e.root.Position - pos0).Magnitude))
+check(e.model:GetAttribute("Lg") == 0, "服务器上支腿收好了（Lg = " .. tostring(e.model:GetAttribute("Lg")) .. "）")
 T.key(Enum.KeyCode.W, false)
 
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 600))

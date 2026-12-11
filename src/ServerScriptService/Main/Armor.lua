@@ -656,6 +656,11 @@ function Armor.init(G)
       e.model:SetAttribute("My", math.floor((e.my or 0) * 2 + 0.5) / 2)
       e.model:SetAttribute("Mp", math.floor((e.mp or 0) * 2 + 0.5) / 2)
     end
+    -- 支腿放下了几成（爱国者 d.legs，12-11 第七十六包）：别人那边的支腿跟着收放（View 读 Lg 再平滑跟）；按 0.05 一档写，省得每次都发
+    if d0.legs and type(d.lg) == "number" and d.lg == d.lg then
+      e.lg = math.clamp(d.lg, 0, 1)
+      e.model:SetAttribute("Lg", math.floor(e.lg * 20 + 0.5) / 20)
+    end
   end
 
   local function angDiff(a, b) return (a - b + 180) % 360 - 180 end
@@ -815,6 +820,7 @@ function Armor.init(G)
       if st.reserve <= 0 then return end
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
+      if w.rkt and d.mlrs then e.mlrsI = 0 end   -- 火箭炮（M270）补给来的新发射箱：从第 1 个管子打起
     end
     local base = baseOf(e)
     fireAngles(e, msg)
@@ -1069,6 +1075,8 @@ function Armor.init(G)
         local o = (g * CF(R.tubes[e.mlrsI])).Position
         G.mlrsFire(o, g.LookVector, V(x, Map.ground(x, z), z), w, S, { e.model, P.char }, e.id)
         G.fx({ k = "vfire", p = o, d = g.LookVector, f = "mlrs", id = e.id, w = wid, ti = e.mlrsI })
+        -- 打过的管子（12-11 第七十六包）：车模属性 Tf = 这两个发射箱打了几个管子（从第 1 个起按顺序打）——View 在打过的管口盖一块黑的
+        e.model:SetAttribute("Tf", e.mlrsI)
       else
         G.shell(V(x, Map.ground(x, z), z), w, S, w.flight + dist / 700, mz.Position)
         G.fx({ k = "vfire", p = mz.Position, d = gdir, f = "arty", id = e.id })
@@ -1083,6 +1091,16 @@ function Armor.init(G)
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
       st.next = t + math.max(w.rate, w.reload or 0) * rk
+      -- 火箭炮换发射箱（M270，12-11 第七十六包）：换好以后从第 1 个管子打起（原来接着上一组的序号轮）；换好以前管口还是打空的样子，
+      --   换好那一刻 Tf 归零（换好以前又打了的不归：那一发已经写成 1 了）
+      if w.rkt and d.mlrs then
+        e.mlrsI = 0
+        local tok = {}
+        e.mlrsTok = tok
+        task.delay(math.max(0, st.next - t), function()
+          if e.mlrsTok == tok and (e.mlrsI or 0) == 0 and e.model and e.model.Parent then e.model:SetAttribute("Tf", 0) end
+        end)
+      end
     end
   end
 

@@ -15,6 +15,7 @@ pcall(function() VL = require(game:GetService("ReplicatedStorage"):WaitForChild(
 local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没出来时的底色（原贴图的平均色）
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
+local VD = require(RS:WaitForChild("VehDefs"))   -- 支腿怎么折（VehDefs.legCF，12-11 第七十六包）
 local IM = nil
 do
   local ok, r = pcall(function() return require(RS:WaitForChild("ImportedMeta", 3)) end)
@@ -219,6 +220,7 @@ function VehModels.build(d, team, mods, paint)
     local carve = { cav = {}, glass = {}, inside = {} }
     local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
     local hasAgl = nil     -- 车头的自动榴弹发射器单独拆出来了（BMPT 的 Agl1 / Agl2）
+    local legs = nil       -- 切出来的支腿（爱国者，元数据 g = "Leg"）：{ [第几条] = { h = 铰链, side = 左 −1 右 +1 } }
     -- carve.py 改过的块换了新名字（rep = 它顶替的旧块）：导入了新块就不用旧块；没重新导入的照旧用旧块
     local replaced = {}
     for name, p in pairs(info.parts) do
@@ -292,7 +294,21 @@ function VehModels.build(d, team, mods, paint)
           local w = wheels[wi]
           grp, off = "wheel", CF(c - V(w.x, w.r, w.z))
         end
+        -- 支腿（爱国者，tools/models/legsplit.py，12-11 第七十六包）：横梁 Leg_A、千斤顶 Leg_J 各一块，绕铰链折起 / 放下（View 的 leg 组）。
+        --   零件表里 off 是收起来的样子（行军：科技树、装甲查看器这些不认 leg 组的照 off 摆，看到的就是收起来的），
+        --   第 5 项是放下时相对铰链的 CFrame、第 6 项是不是千斤顶
+        local legLoc = nil
+        if p.g == "Leg" and p.hp and p.lg and d.legs then
+          local h = v3o(p.hp)
+          legs = legs or {}
+          legs[p.lg] = legs[p.lg] or { h = h, side = (h.X < 0) and -1 or 1 }
+          grp, wi, legLoc = "leg", p.lg, CF(c - h)
+        end
         off = off * TURN   -- 绕这块自己的中心补回导入时转掉的半圈
+        if legLoc then
+          legLoc = legLoc * TURN
+          off = VD.legCF(d, legs[wi].h, legs[wi].side, 0, p.lk == "j") * legLoc
+        end
         mp.CFrame = off
         -- 从原车挖出来的内腔（tools/models/carve.py，用户 11-23「在原车内部雕刻出来内饰」）：k = cav 内壁（平时藏着，坐进车里 Interior 显示）、
         --   glass 车窗玻璃（透明：车里看出去、车外看进来）、inside 原模型自带的简易内饰（坐进车里时藏起来，换成真内饰）
@@ -315,7 +331,7 @@ function VehModels.build(d, team, mods, paint)
           if p.ax then mp:SetAttribute("RadarAx", TURN:Inverse():VectorToWorldSpace(v3(p.ax))) end
         end
         mp.Parent = m
-        table.insert(parts, { mp, grp, off, wi })
+        table.insert(parts, { mp, grp, off, wi, legLoc, legLoc and p.lk == "j" or nil })
         if p.k == "erag" then
           eraG[p.eg] = eraG[p.eg] or { parts = {} }
           table.insert(eraG[p.eg].parts, mp)
@@ -384,7 +400,29 @@ function VehModels.build(d, team, mods, paint)
         if sa then pcall(function() sa.Color = tc end) end
       end
     end
-    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl,
+    -- 火箭炮打过的管口（M270，12-11 第七十六包）：原模型的管口露着火箭头、和管子是同一块网格（藏不掉）——每个管口备一块黑的短圆柱
+    --   （罩住火箭头：比管子外径小一点、从弹头尖往后 0.31 格），平时透明；View 照车模属性 Tf（打了几个管子）把前 Tf 个显出来，换完发射箱再藏回去
+    local tubeCaps = nil
+    if d.mlrs and d.mlrs.tubes and d.gun then
+      tubeCaps = {}
+      for i, tp in ipairs(d.mlrs.tubes) do
+        local cp = Instance.new("Part")
+        cp.Name = "TubeCap" .. i
+        cp.Shape = Enum.PartType.Cylinder
+        cp.Size = V(0.33, 1.18, 1.18)   -- 圆柱的轴是 X：长 0.33、直径 1.18（管子外径 1.24）
+        cp.Color = RGB(17, 16, 15)
+        cp.Material = MAT.SmoothPlastic
+        cp.Anchored, cp.CanCollide, cp.CanQuery, cp.CanTouch = true, false, false, false
+        cp.CastShadow = false
+        cp.Transparency = 1
+        local off = CF(tp.X, tp.Y, tp.Z + 0.145) * CFrame.Angles(0, math.rad(90), 0)   -- 型号表的管口 = 弹头尖（俯仰轴系）；X 轴转到 −Z
+        cp.CFrame = off
+        cp.Parent = m
+        table.insert(parts, { cp, "gun", off })
+        tubeCaps[i] = cp
+      end
+    end
+    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
@@ -1090,6 +1128,8 @@ function VehModels.build(d, team, mods, paint)
     imported = extra.imported, tpiv = extra.tpiv, gpiv = extra.gpiv, travel = extra.travel, rpiv = extra.rpiv, rgpiv = extra.rgpiv, carve = extra.carve,
     nBarrels = extra.nBarrels,   -- 双联炮的炮管是单独的零件组（BMPT 的 Gun1 / Gun2、零件拼的双管高炮）：View 让打的那一门单独后坐
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
+    legs = extra.legs,   -- 切出来的支腿（爱国者）：View 按展开程度绕铰链摆（leg 组）
+    tubeCaps = extra.tubeCaps,   -- 火箭炮打过的管口盖的黑圆柱（M270）：View 照 Tf 显
     era = era, eraL = L, eraG = eraG, eraSpawn = eraSpawn, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
     slat = (next(slatParts) ~= nil) and slatParts or nil }
 end

@@ -909,11 +909,17 @@ D.m270 = tracked({ cat = "arty", L = 20, W = 9.4, H = 8.2, hullH = 4.4, clear = 
 --   起竖以后发射架才能转方位（左右各 110°：turret.arc，慢）；一开车先把发射架转回正前、放平（约 7 秒）才走得了（Drive.lua）。
 --   原模型的发射箱是抬着 34° 的（网格里的长边量的）：VehModels 按 gun.rest 绕铰链转回放平当零位，竖起来照真车到 38°；铰链、4 个箱口照模型量的
 --   （Blender 里把炮那一组绕铰链压平以后量的——铰链离地 5.5、在车中心往后 12.0 格；箱口在铰链前 15.7、上下两排离铰链 1.95 / 4.0、左右 −1.33 / +1.55）
+--   12-11 第七十六包（用户「继续打磨」）：四条支腿切出来了（tools/models/legsplit.py，元数据 g = "Leg"）——行军时收起（千斤顶提起、支腿绕车架边上的铰链
+--   往上折 75°，斜竖在四个角上），停稳以后先放支腿（先放平、再落千斤顶，legs.t 秒），支腿落地了发射架才起竖；收的时候反过来：发射架先转回正前、放平，
+--   再收支腿，收好才走得了（Drive.lua st.legK；别人看见的照服务器的车模属性 Lg）。真车每侧两条支腿，行军收起宽 2.9 米、放下 6.55 米；
+--   怎么收的没查到，折 75° 是量的：折 90° 前面两条插进放平的发射箱
 D.patriot = wheeled({ cat = "aa", L = 28, W = 8.4, H = 10, hullH = 4.4, clear = 1.8, speed = 54.4, accel = 6, rev = 15.6, turn = 32, truck = true,
   axles = { -9.6, -5.8, 6.2, 9.6 }, steer = 1, wr = 1.6, ww = 1.1, wx = 3.4,
   turret = { pivot = V(0, 5.5, 12.0), size = V(5.0, 1.6, 3.6), style = "launcher", trav = 12, arc = { -110, 110 }, elev = { 0, 38 },
     erect = { deg = 38, up = 9, down = 7 } },
   gun = { pivot = V(0, 0, 0), len = 15.7, cal = 0, rest = 34, hit = { size = V(5.9, 5.8, 15.7), off = V(0.06, 3.2, -7.85) } },   -- hit：整包发射箱（放平时铰链系里的盒子）
+  -- 支腿：t 放下（或收起）一共几秒；fold 收起时往上折几度；lift 千斤顶提几格；split 前多少用来放平支腿（剩下的落千斤顶）
+  legs = { t = 4, fold = 75, lift = 0.9, split = 0.55 },
   sight = V(-4.2, 2.5, -6),
   sam = { tubes = { V(1.55, 4.0, -15.7), V(-1.33, 4.0, -15.7), V(1.55, 1.95, -15.7), V(-1.33, 1.95, -15.7) } },
   weapons = { "spac2" } })
@@ -1161,7 +1167,23 @@ function VehDefs.mgWhich(d, wid)
   if wid == "hmg" and d.rws then return "rws" end
   return d.coax and "coax" or nil
 end
--- 烟幕弹发射筒：返回 { { pos, dir }, … }（世界坐标）；装在炮塔上的随炮塔转，hull 的装在车体上
+-- 支腿（爱国者 d.legs，12-11 第七十六包）：展开程度 k（0 收起 … 1 放下）→ 支腿放平了几成 a、千斤顶落下了几成 b（各 0…1，缓起缓停）。
+--   放下：k 从 0 到 split 放平支腿，split 到 1 落千斤顶；收起倒过来（先提千斤顶、再折起支腿）
+function VehDefs.legAB(d, k)
+  local s = (d.legs and d.legs.split) or 0.5
+  local a = math.clamp(k / s, 0, 1)
+  local b = math.clamp((k - s) / math.max(1 - s, 1e-3), 0, 1)
+  return a * a * (3 - 2 * a), b * b * (3 - 2 * b)
+end
+-- 支腿一块的坐标系（车底座系里）：hinge 铰链（元数据 hp，车的坐标）、side 左 −1 右 +1、jack 是不是千斤顶那一块；
+--   这一块放下时相对铰链的 CFrame 乘在后面就是它现在的样子。收起：绕铰链（沿 Z 的轴）往上折 fold 度（外端朝上），千斤顶沿支腿的「上」提 lift 格
+function VehDefs.legCF(d, hinge, side, k, jack)
+  local L = d.legs
+  local a, b = VehDefs.legAB(d, k)
+  local cf = CFrame.new(hinge) * CFrame.Angles(0, 0, side * math.rad(L.fold) * (1 - a))
+  if jack then cf = cf * CFrame.new(0, L.lift * (1 - b), 0) end
+  return cf
+end
 -- 火箭炮（M270）的发射架打多远抬多高（12-11 第七十五包）：最近 20°、最远 60°（真车的射表也是越远抬得越高；GPS 弹的射程不靠俯仰定——
 --   这里管的是出箱方向，后面照 rocketPath 那条弧线拐到落点）。Drive.lua 照它抬发射架，ArtyView 照它画弧线
 function VehDefs.mlrsElev(w, dist)
@@ -1209,6 +1231,7 @@ function VehDefs.rocketAt(P, tf, xb, x)
   return pos, d * (du / tf)
 end
 
+-- 烟幕弹发射筒：返回 { { pos, dir }, … }（世界坐标）；装在炮塔上的随炮塔转，hull 的装在车体上
 function VehDefs.smokeTubes(d, base, yaw)
   local out = {}
   local S = d.smoke

@@ -1011,6 +1011,7 @@ function Drive.init(G)
     local yaw = math.atan2(-look.X, -look.Z)
     st = { id = vs.id, em = em, d = d, pos = base.Position, yaw = yaw, speed = 0, steer = 0, accel = 0, root = root,
       ty = em:GetAttribute("Ty") or 0, gp = em:GetAttribute("Gp") or 0, camYaw = yaw, camPitch = -0.12, sight = false,
+      legK = d.legs and (em:GetAttribute("Lg") or 0) or nil,   -- 支腿放下了几成（爱国者；上一个开车的人放着的照旧）
       mode = 1, zoom = 1,
       wi = 1, sendT = 0, next = {}, firing = false, hlT = 0, my = em:GetAttribute("My") or 0, mp = em:GetAttribute("Mp") or 0,
       fcs = { am = nil, R = nil, laseT = nil, ry = 0, rp = 0,   -- 火控：弹种、测的距离（米）、测距的时刻、瞄准线跟踪的角速度
@@ -1451,7 +1452,14 @@ function Drive.init(G)
         st.erectIdle = 0
       end
       local stowed = (st.gp or 0) < 0.3 and math.abs(angDiff(st.ty or 0, 0)) < 0.6
-      st.erectHold = (not stowed) and (thr ~= 0 or str ~= 0)   -- 测试 / 界面用：想开车但发射架还在收
+      -- 支腿（爱国者 d.legs，12-11 第七十六包）：起竖先放支腿（先放平、再落千斤顶，legs.t 秒），支腿落地了 aimTurret 才让发射架往上竖；
+      --   收的时候发射架先转回正前、放平，支腿才收（先提千斤顶、再折起来）；支腿收好以前车也不动
+      local lg = d.legs
+      if lg then
+        st.legK = approach(st.legK or 0, (st.erectOn or not stowed) and 1 or 0, dt / math.max(lg.t, 0.1))
+        if st.legK > 0 then stowed = false end
+      end
+      st.erectHold = (not stowed) and (thr ~= 0 or str ~= 0)   -- 测试 / 界面用：想开车但发射架（支腿）还在收
       if not stowed then thr, str = 0, 0 end
     end
     -- 没有炮塔的车（SU-100 这类，VehDefs turret.arc）：自己不打方向、瞄的地方在炮的射界外面——车体自己转过去对准（同战雷歼击车），
@@ -2040,7 +2048,9 @@ function Drive.init(G)
     --   aim（M270，12-11 第七十五包）：先抬到 deg（发射箱离开托架）方位才动，之后方位、俯仰都跟着瞄准点（俯仰不低于 deg）；收的时候同样先转回正前再放平
     local er = d.turret.erect
     if er then
-      if st.erectOn then
+      if st.erectOn and d.legs and (st.legK or 0) < 1 then   -- 支腿还没放好（爱国者）：发射架平躺着、朝正前，等支腿落地
+        wantYaw, wantPitch = 0, 0
+      elseif st.erectOn then
         if st.gp < er.deg - 0.05 then wantYaw = 0 end
         wantPitch = er.aim and math.max(er.deg, wantPitch) or er.deg
       else
@@ -3224,7 +3234,8 @@ function Drive.init(G)
     if st.sendT <= 0 and not st.locked then
       st.sendT = (st.flip and st.flip.down) and 0.5 or (1 / 15)   -- 翻完侧躺着不动了：半秒报一次就够
       G.R.Drive:FireServer({ op = "state", cf = st.root, ty = st.ty, gp = st.gp, sp = st.speed, my = d.rws and st.my or nil, mp = d.rws and st.mp or nil,
-        mc = st.mc })   -- mc：手控导弹的操纵量（没有在飞的手控导弹是 nil）
+        mc = st.mc,   -- mc：手控导弹的操纵量（没有在飞的手控导弹是 nil）
+        lg = st.legK })   -- lg：支腿放下了几成（爱国者；没有支腿的车是 nil）
     end
     -- 炮现在指着哪（追尾镜头里画一个黄十字）
     local base = st.root * CF(0, -d.H / 2, 0)

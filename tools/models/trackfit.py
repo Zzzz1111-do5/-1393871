@@ -7,7 +7,7 @@
 #   · 轮廓 = 履带最高处以下这些点的凸包（下段、诱导轮、主动轮、上段）；简化成二三十个点
 #   python3 -I tools/models/trackfit.py tools/models models/veh <输出 lua> [核对图目录]
 #   输出 src/ReplicatedStorage/TrackLoops.lua：TL[模型键] = { xi, xo, top, pts = { z1, y1, z2, y2, … } }（格，原点车底中心，−Z 朝前，同 ImportedMeta）
-import json, os, sys
+import json, os, re, sys
 import numpy as np
 
 sys.path.insert(0, sys.argv[1])
@@ -25,9 +25,35 @@ TOP_FIX = {'bmpt': 3.2}   # 11-29 BMPT：侧裙、爆反把上面一段挡住了
 NO_TOP = {'m109', 'm163', 'm60a3', 't90m', 'type74', 'bmpt'}
 
 
+META = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'ReplicatedStorage', 'ImportedMeta.lua')
+_meta_txt = None
+
+
+def meta_off(key):
+    """ImportedMeta 里这个模型的整车偏移 off（12-11 第七十六包：M270 的原模型整车偏右 1.1 格，游戏里 VehModels 挪回车中心——
+       量履带也先挪回来：这里按「左右对称、量右边那条」量，不挪的话两边的履带板都偏出去 1.1 格）。没有就是 0"""
+    global _meta_txt
+    if _meta_txt is None:
+        _meta_txt = open(META, encoding='utf-8').read() if os.path.exists(META) else ''
+    i = _meta_txt.find('\n    %s = { ' % key)
+    if i < 0:
+        return np.zeros(3)
+    line = _meta_txt[i + 1:_meta_txt.find('\n', i + 1)]
+    head = line[:line.find('parts = {')] if 'parts = {' in line else line
+    m = re.search(r'[{ ]off = \{ ([-\d.]+), ([-\d.]+), ([-\d.]+) \}', head)
+    return np.array([float(m.group(1)), float(m.group(2)), float(m.group(3))]) if m else np.zeros(3)
+
+
+def shifted(ms, off):
+    if np.any(off != 0):
+        for m in ms:
+            m.P = m.P + off
+    return ms
+
+
 def cloud(key):
     J, BIN = glbio.read_glb(os.path.join(GLB_DIR, key + '.glb'))
-    ms = [m for m in glbio.meshes(J, BIN) if '__Body' in m.node or '__W' in m.node]
+    ms = shifted([m for m in glbio.meshes(J, BIN) if '__Body' in m.node or '__W' in m.node], meta_off(key))
     if not ms:
         return None
     P = np.concatenate([m.P for m in ms])
@@ -146,10 +172,10 @@ def simplify_open(pl, tol=0.05):
 #   还要分「纯履带」和「履带里还带着别的」：自己侧视填满后往里缩 1 格的那片，纯履带是空的（量过的 20 来块全是 0%；
 #     履带板本身连诱导齿侧视有 0.6 格厚，缩得少了会误伤），勒克莱尔的块带着六个负重轮的胎圈（99%）、10 式的带着侧裙板（22%）——
 #     这种不能藏（藏了负重轮少一圈、侧裙板没了），只能盖住
-def belt_parts(J, BIN, xi, xo, tlen):
+def belt_parts(J, BIN, xi, xo, tlen, off=None):
     from scipy.spatial import ConvexHull
     out = []
-    for m in glbio.meshes(J, BIN):
+    for m in shifted(glbio.meshes(J, BIN), off if off is not None else np.zeros(3)):
         P = m.P[np.unique(m.idx.reshape(-1))]
         if len(P) < 40:
             continue
@@ -349,7 +375,7 @@ for key in KEYS:
     # 单独的履带块：游戏里藏起来，整圈按它们的外轮廓
     J_, BIN_ = glbio.read_glb(os.path.join(GLB_DIR, key + '.glb'))
     pz = [p[0] for p in poly]
-    belts = belt_parts(J_, BIN_, xi, xo, max(pz) - min(pz))
+    belts = belt_parts(J_, BIN_, xi, xo, max(pz) - min(pz), meta_off(key))
     pure = [(nm, m) for nm, m, ok in belts if ok]
     use = pure or [(nm, m) for nm, m, ok in belts]
     loopC = None

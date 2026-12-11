@@ -895,6 +895,20 @@ function View.init(G)
       v.ty = v.ty + angDiff(v.ty, ty) * math.min(1, dt * 10)
       v.gp = v.gp + (gp - v.gp) * math.min(1, dt * 10)
     end
+    -- 支腿（爱国者，12-11 第七十六包）：展开程度 0 收起 … 1 放下。自己开的用本地的（Drive st.legK），别人的读车模属性 Lg（服务器按 0.05 一档写的）再平滑跟
+    if M.legs then
+      local lk = own and (own.legK or 0) or (em:GetAttribute("Lg") or 0)
+      if own or v.legK == nil or math.abs(lk - v.legK) < 0.002 then v.legK = lk
+      else v.legK = v.legK + (lk - v.legK) * math.min(1, dt * 8) end
+    end
+    -- 火箭炮打过的管口（M270，12-11 第七十六包）：服务器车模属性 Tf = 这两个发射箱打了几个管子（按顺序），前 Tf 个管口盖黑的；变了才改
+    if M.tubeCaps then
+      local tf = em:GetAttribute("Tf") or 0
+      if tf ~= v.tfShown then
+        v.tfShown = tf
+        for i, cp in ipairs(M.tubeCaps) do cp.Transparency = (i <= tf) and 0 or 1 end
+      end
+    end
     -- 炮管打坏了（战雷式伤害 Wt.lua 的 barrel 模块，用户 11-26「炮管损毁……对应效果」）：炮管慢慢耷拉到俯角 5°（谁的车都这样画）
     local bdead = G.wtModState and d.gun and G.wtModState(em, d, "barrel") == 0
     if bdead then
@@ -1113,6 +1127,7 @@ function View.init(G)
     local still = not plowMoving and not aglMoving and not v.hasRadar and not (v.toss and not v.toss.rest) and not (v.gtoss and not v.gtoss.rest) and v.recoil <= 0 and not v.brAny and math.abs(v.speed) < 0.01
       and not (v.apsAnimT and v.apsAnimT > now)   -- 主动防御发射器在转
       and math.abs(v.steer - (v.putSteer or 1e9)) < 1e-4
+      and (not M.legs or math.abs((v.legK or 0) - (v.putLeg or -1)) < 1e-4)   -- 支腿在收 / 放（车停着不动也得接着摆）
       and sameCF(hullF, v.putH) and sameCF(tF, v.putT) and sameCF(gF, v.putG) and sameCF(rF, v.putR) and sameCF(rgF, v.putRG)
     -- 远处（farPut）轮子弹簧不算、w.vy 停在出 420 格那一刻：再看它就永远「还在动」、每三六帧整车重摆一次（12-02 测试员查的）——远处的不看
     if still and not farPut then
@@ -1128,6 +1143,7 @@ function View.init(G)
     end
     if not still and (not farPut or own or v.farN % farEvery == 0) then
       v.putH, v.putT, v.putG, v.putR, v.putRG, v.putSteer = hullF, tF, gF, rF, rgF, v.steer
+      v.putLeg = v.legK
       local plist, clist = v.plist, v.clist
       -- 一个轮子（履带段）由好几块零件拼成：轮子的变换这一帧只算一次，同一个轮子的零件共用（原来每块零件各算一遍，
       --   stepView 里最热的就是这几行；乘法的先后和原来一样，摆出来的位置一模一样）
@@ -1136,6 +1152,8 @@ function View.init(G)
       table.clear(wcs)
       table.clear(scs)
       local kitF, plowF = nil, nil
+      local legF = M.legs and (v.legC or {}) or nil   -- 支腿：每条腿的横梁 / 千斤顶坐标系这一帧算一次（键 = 第几条，千斤顶 + 100）
+      if legF then v.legC = legF table.clear(legF) end
       for i, it in ipairs(M.parts) do
         local grp, off = it[2], it[3]
         local cf
@@ -1167,6 +1185,16 @@ function View.init(G)
         elseif grp == "plow" then   -- 扫雷犁：绕车头下沿的转轴抬起 / 放下
           if not plowF then plowF = hullF * CF(M.plowPiv) * CFrame.Angles(v.plowA or 0, 0, 0) end
           cf = plowF * off
+        elseif grp == "leg" then   -- 支腿（爱国者）：绕铰链折起 / 放下、千斤顶提起 / 落下（VehDefs.legCF；零件表第 5 项 = 放下时相对铰链）
+          local j, jack = it[4], it[6]
+          local key = jack and (j + 100) or j
+          local lf = legF and legF[key]
+          if not lf then
+            local L = M.legs[j]
+            lf = hullF * VD.legCF(d, L.h, L.side, v.legK or 0, jack)
+            if legF then legF[key] = lf end
+          end
+          cf = lf * it[5]
         elseif grp == "wheel" then
           local j = it[4]
           local wcf = wcs[j]

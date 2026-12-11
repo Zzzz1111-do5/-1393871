@@ -2,6 +2,7 @@
 --   12-11 B 第七十五包（用户「做 继续打磨」：上一包说的「把发射箱切出来、打的时候转向抬起、火箭弹拖着烟飞出去」）：
 --   ① 型号表：座圈 / 耳轴照切出来的模型量的（元数据 off 把原模型整车偏右的 1.1 格挪回车中心）、12 个箱口、GMLRS 的数
 --   ② 导入的模型：发射装填模块（Gun_L1）跟着俯仰，车体剩下的两块（Body_1x / Body_2x）换掉原来连着发射箱的两块
+--   ⑧' 12-11 第七十六包：打过的管口盖黑的（服务器车模属性 Tf）；打空换箱：换好以前还是空的、换好了复原，箱口序号归零从第 1 个打起
 --   ③ 停稳 1 秒自动起竖：先抬到 15°（离开托架）方位才动，俯仰每秒 6°
 --   ④ 没竖起来按开火：不发（提示）
 --   ⑤ 炮兵视角瞄到右前方：发射架转过去、照射程抬（VehDefs.mlrsElev）；还没转到位按开火：不发（提示「还在转向」）
@@ -361,6 +362,75 @@ if #list >= 2 then
   check(i2 == 2 and i3 == 3, string.format("箱口轮着用（第 %s、%s 个）", tostring(i2), tostring(i3)))
 end
 check(e.wst.mlrs.mag == 12 - 1 - #list, string.format("弹数对得上（还剩 %d）", e.wst.mlrs.mag))
+
+print("⑧' 打过的管口盖黑的；打空换箱：换好以前还是空的，换好了复原、从第 1 个管子打起")
+do
+  local function capsShown()   -- 客户端车模上显出来的黑圆柱：{ 第几个 = true }、一共几个
+    local v = C.views and C.views[e.model]
+    local caps = v and v.M and v.M.tubeCaps
+    if not caps then return nil, 0 end
+    local on, n = {}, 0
+    for i, cp in ipairs(caps) do if cp.Transparency == 0 then on[i] = true n = n + 1 end end
+    return on, #caps, caps
+  end
+  local nShot = 1 + #list
+  R.run(0.1)
+  check(e.model:GetAttribute("Tf") == nShot, string.format("服务器车模属性 Tf = 打过的管子数（%s；打了 %d 发）", tostring(e.model:GetAttribute("Tf")), nShot))
+  local on, nCaps, caps = capsShown()
+  local okOn = on ~= nil and nCaps == #def.mlrs.tubes
+  for i = 1, #def.mlrs.tubes do if on and (on[i] == true) ~= (i <= nShot) then okOn = false end end
+  check(okOn, string.format("客户端：前 %d 个管口盖了黑的、别的还露着弹头（一共 %d 个圆柱）", nShot, nCaps))
+  if caps then
+    local base = e.root.CFrame * CF(0, -def.H / 2, 0)
+    local g = VD.gunCF(def, base, st.ty, st.gp)
+    local tip = (g * CF(def.mlrs.tubes[1])).Position
+    local dd = (caps[1].Position - tip).Magnitude
+    check(dd < 0.6 and math.abs(caps[1].CFrame.XVector:Dot(g.LookVector)) > 0.99,
+      string.format("黑圆柱罩在第 1 个管口上、顺着管子（离弹头尖 %.2f 格）——跟着发射箱抬起、转过去", dd))
+  end
+  -- 打空：服务器上弹匣只剩 1 发（不用再打 8 发），换箱时间临时改短（真的是 120 秒）
+  local reload0 = w.reload
+  w.reload = 6
+  e.wst.mlrs.mag = 1
+  R.run(w.rate + 0.3)
+  local nBefore = #myShots()
+  R.as("client", function() C.driveTryFire() end)
+  T.runUntil(function() return #myShots() > nBefore end, 2, 0.02)
+  R.run(0.2)
+  check(#myShots() == nBefore + 1 and e.model:GetAttribute("Tf") == nShot + 1, string.format("打最后一发：Tf = %s", tostring(e.model:GetAttribute("Tf"))))
+  check(e.wst.mlrs.mag == 12 and (e.mlrsI or -1) == 0, string.format("换上新发射箱（弹匣 %d），箱口序号归零（%s）", e.wst.mlrs.mag, tostring(e.mlrsI)))
+  R.run(3)
+  on, nCaps = capsShown()
+  check(e.model:GetAttribute("Tf") == nShot + 1 and on and on[nShot + 1] == true, "换箱的时候管口还是打空的样子")
+  T.runUntil(function() return e.model:GetAttribute("Tf") == 0 end, 5, 0.1)
+  R.run(0.1)
+  on, nCaps = capsShown()
+  local nOn = 0
+  for _ in pairs(on or {}) do nOn = nOn + 1 end
+  check(e.model:GetAttribute("Tf") == 0 and nOn == 0, string.format("换好了：Tf 归零、黑圆柱全藏了（还显着 %d 个）", nOn))
+  -- 换好以后打：从第 1 个管子出去
+  R.run(0.3)
+  local nB2 = #myShots()
+  R.as("client", function() C.driveTryFire() end)
+  T.runUntil(function() return #myShots() > nB2 end, 2, 0.02)
+  local s2 = nil
+  for _, x in ipairs(G.shots) do if x.byEnt == e.id and x.kind == "missile" and x ~= s then s2 = x end end
+  local all = myShots()
+  s2 = all[#all]
+  if s2 and s2.rkP then
+    local base = e.root.CFrame * CF(0, -def.H / 2, 0)
+    local g = VD.gunCF(def, base, e.ty, e.gp)
+    local bi, bd = nil, 1e9
+    for i, tb in ipairs(def.mlrs.tubes) do
+      local dd = ((g * CF(tb)).Position - s2.rkP[1]).Magnitude
+      if dd < bd then bi, bd = i, dd end
+    end
+    check(bi == 1 and e.model:GetAttribute("Tf") == 1, string.format("新发射箱从第 %s 个管子打起（Tf = %s）", tostring(bi), tostring(e.model:GetAttribute("Tf"))))
+  else
+    check(false, "换好以后没打出去：" .. table.concat(toasts, " / "))
+  end
+  w.reload = reload0
+end
 
 print("⑨ 踩油门：先转回正前、再放平，收好以前车不动")
 R.as("client", function() C.driveToggleSight() end)
