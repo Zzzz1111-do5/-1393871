@@ -42,6 +42,15 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-11 B 第八十二包（真实度：炮弹擦身飞过有声音了）：只换脚本，这包不用重导模型
+    换脚本（ScriptsUpdate.rbxmx）或者换整个游戏文件
+    · 原来步兵身边有子弹擦过的「嗖」，坦克炮弹、机关炮弹从身边擦过去一点声音没有。现在：
+      - 比声速快的（钢针、穿甲弹、大部分榴弹，机关炮弹）：一记短促的「啪」（弹头的激波），带一点「嗖」
+      - 比声速慢的：只「嗖」
+      - 坦克炮弹 12 米、机关炮弹 5 米以内擦过才响，越近越响；离得很近镜头一震，步兵还会被压一下（屏幕边发暗）
+      - 声音在弹道上离你最近的那一点；自己车、自己飞机打的不响
+    · 坐在车里 / 炮长镜里听到的照上一包一样是闷的
+
   12-11 B 第八十一包（真实度：坐在车里 / 炮长镜里 / 飞机座舱里，外面的声音发闷）：只换脚本，这包不用重导模型
     换脚本（ScriptsUpdate.rbxmx）或者换整个游戏文件
     · 原来在车里、座舱里听外面跟站在外面一样清楚。现在（同战雷）：

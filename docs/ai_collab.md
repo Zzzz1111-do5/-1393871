@@ -1566,6 +1566,20 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第八十二包（12-11）**：/loop「真实度更高」第三轮。炮弹擦身飞过的声音（步兵的子弹擦身 nearMiss 早有；坦克炮弹、机关炮弹没有）
+  - Fx.lua 炮弹记录加 `big`（e.f == "tank"）；stepShots 炮弹那一支每帧 `shellPass(s, camP)`：上一帧位置 `s.npP` 到这一帧 `s.p` 这一段上离镜头最近的点
+    （u = (镜头 − p0)·ab / |ab|²；u ≥ 1 还在靠近、等下一帧；否则 `s.npDone`，只判一次；u ≤ 0 一出来就在远离、不响）。钢针每秒四千多格、一帧几十上百格，只看每帧那一点会漏
+  - 半径：坦克炮弹 12 米、别的 5 米；k = 1 − d / R。比声速快（|v| > 1.05 × 340 米 / 秒）：真录音 whiz 放慢（大口径 0.78）+ TICK 一记 + EXP 头 0.09 秒（激波的「啪」）；
+    慢的只 whiz（0.55）。`G.sfx(层, 最近点, { pass = "crack" / "whoosh", rmax = 400 })`（挂在世界上：车里照第八十一包发闷）；k > 0.35 震屏
+    （大 0.16k、小 0.06k）；步兵 `G.suppress`；自己车 / 飞机打的（`s.by` == G.drive.id / G.fly.id）不响。测试钩子 `G.lastShellPass`
+  - **Fx.init 的局部变量到了 Lua 的 200 个上限**：第八十一包加了 7 个，这包再加 4 个编译不过（模拟器里 Fx 整个起不来；真机 Luau 也是 200 个）。
+    第八十一包那几个并成一张表 `SG`（组、均衡器、Master、在不在车里的状态、参数），车里发闷那段挪进 `G.stepFx`；这包的帮手函数和常数关在 do 块里，只留 `shellPass` 一个；
+    震屏 / 后坐那一节（trauma、pp…vr、climbP / Y、aP / Y、SPR、tP / tY / tR / live、RC、burstN…，二十个，只在那一节里用）整节包进 do 块。
+    现在 Fx.init 还能再加 21 个（量法：在 Fx.init 开头塞 K 个局部变量二分到刚好编译得过）——**再往 Fx.lua 加东西，先关进 do 块或者表里**。
+    lint（tools/mock/syntax.lua）第一行「失败 N 个」就是编译不过，别只看最后一行
+  - 测试：新 shellpass.lua（15 项：6 米外钢针「啪」三层、声音在最近点、6.0 米、震屏；慢的只「嗖」；坦克炮弹 20 米外 / 机关炮弹 8 米外不响、3 米响；背着飞走的不响；
+    坐在 M1A2 里自己打的不响、别人的响）
+  - 回归：REG82（跑着，打包时补上）
 - **B 第八十一包（12-11）**：/loop「按照你的想法 让这个游戏更好」「真实度更高」第二轮。车里 / 炮长镜 / 座舱里听外面发闷（原来只有 Shock.lua 近处爆炸后几秒发闷，
   Fx.lua 的 gsHi 给自己在车里打的机枪 −6 dB）
   - Fx.lua：`SoundService.Master`（Settings 总音量用的那个组；Fx 先起来就由它建、Volume 先给 1，Settings apply 再按设置改）下面建 `Outside` 组 + 一个 EqualizerSoundEffect

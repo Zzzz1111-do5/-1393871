@@ -126,25 +126,27 @@ function Fx.init(G)
   --   坐在车里（车内视角）、炮长镜里、飞机座舱里（含吊舱画面）整组发闷——高频、中频压下去、小一点（隔着装甲、座舱盖和头盔；战雷也是这样）。
   --   自己车开炮（车内那套录音）、装填、自己的机枪 / 航炮、自己的发动机、界面声不进这组（本来就在车里）。
   --   组挂在 SoundService.Master 下面（Settings 的总音量照样管：组的音量一层层相乘）
-  local OUT, OUTEQ, MASTER = nil, nil, nil
+  --   Fx.init 的局部变量到了 Lua 的 200 个上限（第八十二包加东西时编译不过）：组、均衡器、在不在车里的状态都放在这一张表 SG 里
+  local SG = { out = nil, eq = nil, master = nil, k = 0, mode = "veh", lastK = -1,
+    IN = { veh = { mid = -6, high = -18, vol = 0.8 }, air = { mid = -8, high = -24, vol = 0.65 } } }   -- 车里 / 座舱里：中频、高频（分贝）、音量
   pcall(function()
-    MASTER = SoundService:FindFirstChild("Master")
-    if not MASTER then
-      MASTER = Instance.new("SoundGroup")
-      MASTER.Name = "Master"
-      MASTER.Volume = 1   -- 声音组默认 0.5；Settings 起来以后按设置改
-      MASTER.Parent = SoundService
+    local m = SoundService:FindFirstChild("Master")
+    if not m then
+      m = Instance.new("SoundGroup")
+      m.Name = "Master"
+      m.Volume = 1   -- 声音组默认 0.5；Settings 起来以后按设置改
+      m.Parent = SoundService
     end
     local o = Instance.new("SoundGroup")
     o.Name = "Outside"
     o.Volume = 1
-    o.Parent = MASTER
+    o.Parent = m
     local eq = Instance.new("EqualizerSoundEffect")
     eq.LowGain, eq.MidGain, eq.HighGain = 0, 0, 0
     eq.Parent = o
-    OUT, OUTEQ = o, eq
+    SG.out, SG.eq, SG.master = o, eq, m
   end)
-  local function outside(snd) if OUT then pcall(function() snd.SoundGroup = OUT end) end end
+  local function outside(snd) if SG.out then pcall(function() snd.SoundGroup = SG.out end) end end
   G.sndOutside = outside
   -- 简单音效换成真录音：名字 → { SoundLib 的键, 速度倍数, 音量倍数 }
   local SNDREAL = { rifle = { "rifle", 1, 1 }, lmg = { "hmg", 1.1, 0.9 }, sniper = { "rifle", 0.85, 1.3 }, pistol = { "rifle", 1.25, 0.7 },
@@ -839,8 +841,8 @@ function Fx.init(G)
     if not g then return true end   -- 太远、挤不下：不响（也不放原来那声）
     g.p, g.own, g.lastT = p, own, t
     g.holder.CFrame = CFrame.new(p)
-    local grp = own and MASTER or OUT
-    if OUT and g.grp ~= grp then
+    local grp = own and SG.master or SG.out
+    if SG.out and g.grp ~= grp then
       g.grp = grp
       for _, v in ipairs(g.voices) do pcall(function() v.SoundGroup = grp end) end
     end
@@ -941,6 +943,7 @@ function Fx.init(G)
   --   · 一下就回来的（震屏、后坐的「踢」——弹簧，约 0.03 秒到顶、0.15 秒回到原处）：步行时每帧只加这一帧的增量，晃完视线回到原处；
   --     开车、开飞机是脚本镜头（每帧重新摆），照旧加全量。横滚每帧都被 Roblox 镜头摆正，加全量
   --   · 留下来的（后坐的上抬、左右飘）：几帧里平滑加上去（不是一下跳），要自己往下压枪
+  do   -- 震屏、后坐的二十来个状态关在这个块里（B 第八十二包：Fx.init 的局部变量到了 Lua 的 200 个上限）；对外只有 G.shake、G.recoil 这些
   local trauma = 0
   function G.shake(a) if G.noShake then return end trauma = math.min(1, trauma + a) end   -- 设置里关了镜头晃动（Settings.lua）
   local pp, py, pr, vp, vy, vr = 0, 0, 0, 0, 0, 0   -- 踢：俯仰、偏航、横滚（弧度）和角速度
@@ -1024,6 +1027,7 @@ function Fx.init(G)
     vp += v0 * (0.9 + math.random() * 0.2)
     vy += v0 * 0.25 * (math.random() - 0.5)
     vr += r(rc.roll) * (ads and 0.5 or 1) * SPR * math.exp(1) * (math.random() - 0.5) * 2
+  end
   end
 
   ---------------------------------------------------------------- 曳光、枪口火光
@@ -3261,7 +3265,7 @@ function Fx.init(G)
         bb.Parent = body
       end
       flying[e.id] = { body = body, p = e.p, v = e.v, g = e.g, gs = e.gs or 1, dr = e.dr, xd = e.xd, t = 0, kind = kind, trailT = 0, tracer = big and e.tr or nil,
-        acW = (not big) and 0.22 or nil, acL = 3.4, acK = 1 }   -- 机关炮 / 航炮：每帧按离镜头多远加粗（stepShots）
+        acW = (not big) and 0.22 or nil, acL = 3.4, acK = 1, big = big or nil }   -- big：坦克炮弹（擦身飞过的声音按它分大小）   -- 机关炮 / 航炮：每帧按离镜头多远加粗（stepShots）
       -- 钢针的尾迹（用户 11-28「然后钢针打出去的尾烟也改成战雷那样的」）：战雷里钢针飞过去，曳光剂烧出一道又细又直的淡白烟线，
       --   一两秒里慢慢变宽、淡掉、留在弹道上（打中了也不马上没）——不像导弹那样一团团往外翻、拖很久（MslSmoke.lua）。
       --   一条 Trail（引擎画的面向镜头的带子，一发一个），挂在一个跟着弹走的空零件上：弹没了带子停下来自己淡完；曳光管烧完（3 秒多）不再拖
@@ -3339,6 +3343,49 @@ function Fx.init(G)
     local pos = P[1] * (a * a * a) + P[2] * (3 * a * a * u) + P[3] * (3 * a * u * u) + P[4] * (u * u * u)
     local d = (P[2] - P[1]) * (3 * a * a) + (P[3] - P[2]) * (6 * a * u) + (P[4] - P[3]) * (3 * u * u)
     return pos, d * ((0.55 + 0.9 * x) / s.pathTf)
+  end
+  -- 炮弹擦身飞过（B 第八十二包；用户「真实度更高」）：别人的炮弹从镜头旁边飞过去——比声速快的（坦克炮的钢针、穿甲弹、榴弹，机关炮弹）
+  --   一记短促的「啪」（弹头的激波）带一点「嗖」，比声速慢的只「嗖」；坦克炮弹 12 米、机关炮弹 5 米以内才响，越近越响，近的镜头一震（步兵还压制）。
+  --   钢针一秒飞四千多格、一帧几十上百格：按这一帧飞过的那一段算离镜头最近的点，过了最近点才响（还在靠近的等下一帧）；自己车 / 飞机打的不响
+  local shellPass   -- 下面 do 块里定义（Fx.init 的局部变量到了 200 个上限：帮手函数、常数都关在块里）
+  do
+  local SND_C = 340 * AD.M
+  local PASS_R = { big = 12 * AD.M, small = 5 * AD.M }
+  local function ownShot(s)
+    local by = s.by
+    if by == nil then return false end
+    return (G.drive ~= nil and G.drive.id == by) or (G.fly ~= nil and G.fly.id == by)
+  end
+  function shellPass(s, camP)
+    local p0, p1 = s.npP, s.p
+    s.npP = p1
+    if not p0 then return end
+    local ab = p1 - p0
+    local L2 = ab:Dot(ab)
+    if L2 < 1e-4 then return end
+    local u = (camP - p0):Dot(ab) / L2
+    if u >= 1 then return end   -- 还在靠近：下一帧再看
+    s.npDone = true             -- 最近点在这一帧里过了（或者一出来就在远离）：只判这一次
+    if u <= 0 then return end
+    local q = p0 + ab * u
+    local d = (camP - q).Magnitude
+    local big = s.big == true
+    local R = big and PASS_R.big or PASS_R.small
+    if d > R or ownShot(s) then return end
+    local k = 1 - d / R
+    local sup = s.v.Magnitude > SND_C * 1.05
+    local L = {}
+    L[1] = realLayer("whiz", big and (sup and 0.78 or 0.55) or 1.0, (big and 1.2 or 0.8) * (0.45 + 0.55 * k))
+      or { id = WIND, vol = 7 * (0.45 + 0.55 * k), s = { 2.2, 2.6 }, reg = { 2.1, 2.45 }, eq = { -12, 4, 8 } }
+    if sup then   -- 激波：一记短促的爆裂（大口径的低一点、重一点）
+      L[2] = { id = TICK, vol = (big and 1.4 or 0.8) * (0.5 + 0.5 * k), s = big and { 1.6, 1.8 } or { 2.6, 3.0 }, eq = { -6, 4, 6 } }
+      L[3] = { id = EXP, vol = (big and 0.45 or 0.2) * (0.4 + 0.6 * k), s = big and { 2.0, 2.2 } or { 3.0, 3.3 }, reg = { 0, 0.09 }, eq = { -4, 4, 6 } }
+    end
+    G.sfx(L, q, { must = true, pass = sup and "crack" or "whoosh", rmax = 400 })
+    if k > 0.35 and G.shake then G.shake((big and 0.16 or 0.06) * k) end
+    if G.suppress and not G.drive and not G.fly then G.suppress((big and 0.45 or 0.25) * k) end
+    G.lastShellPass = { d = d, sup = sup, big = big, q = q, k = k }   -- 测试用
+  end
   end
   local function stepShots(dt)
     local cm = workspace.CurrentCamera
@@ -3459,6 +3506,7 @@ function Fx.init(G)
       elseif s.kind == "grenade" then
         s.body.CFrame = CFrame.new(s.p)
       elseif s.kind == "shell" or s.kind == "bomb" then
+        if s.kind == "shell" and not s.npDone then shellPass(s, camP) end
         s.body.CFrame = CFrame.lookAt(s.p, s.p + s.v) * CFrame.Angles(0, math.pi / 2, 0)
         local aw = s.acW
         if aw then   -- 机关炮 / 航炮的曳光（12-02 晚用户「机炮弹道效果不明显」）：离镜头远了按像素加粗、拉长，至少 2 个像素粗
@@ -4827,25 +4875,22 @@ function Fx.init(G)
     end
   end
 
-  local INSIDE = { veh = { mid = -6, high = -18, vol = 0.8 }, air = { mid = -8, high = -24, vol = 0.65 } }   -- 车里 / 座舱里：中频、高频（分贝）、音量
-  local inS = { k = 0, mode = "veh", lastK = -1 }
-  G.sndInsideState = function() return { k = inS.k, mode = inS.mode, out = OUT, eq = OUTEQ, master = MASTER } end   -- 测试用
-  local function stepInside(dt)
-    if not OUT then return end
-    local mode = nil
-    local inner = G.interiorOn and G.interiorOn() == true
-    if G.fly and (inner or G.fly.eo) then mode = "air"
-    elseif inner or (G.drive and G.drive.sight) then mode = "veh" end
-    if mode then inS.mode = mode end
-    inS.k = inS.k + ((mode and 1 or 0) - inS.k) * math.min(1, dt * 7)
-    if math.abs(inS.k - inS.lastK) < 0.002 then return end
-    inS.lastK = inS.k
-    local P, k = INSIDE[inS.mode], inS.k
-    OUTEQ.MidGain, OUTEQ.HighGain = P.mid * k, P.high * k
-    OUT.Volume = 1 - (1 - P.vol) * k
-  end
+  G.sndInsideState = function() return { k = SG.k, mode = SG.mode, out = SG.out, eq = SG.eq, master = SG.master } end   -- 测试用
   function G.stepFx(dt)
-    stepInside(dt or 1 / 60)
+    if SG.out then   -- 车里 / 炮长镜 / 座舱（含吊舱）：车外组发闷，出来放开（0.15 秒上下过渡）
+      local mode = nil
+      local inner = G.interiorOn and G.interiorOn() == true
+      if G.fly and (inner or G.fly.eo) then mode = "air"
+      elseif inner or (G.drive and G.drive.sight) then mode = "veh" end
+      if mode then SG.mode = mode end
+      SG.k = SG.k + ((mode and 1 or 0) - SG.k) * math.min(1, (dt or 1 / 60) * 7)
+      if math.abs(SG.k - SG.lastK) >= 0.002 then
+        SG.lastK = SG.k
+        local P, k = SG.IN[SG.mode], SG.k
+        SG.eq.MidGain, SG.eq.HighGain = P.mid * k, P.high * k
+        SG.out.Volume = 1 - (1 - P.vol) * k
+      end
+    end
     VL.step(dt or 1 / 60)
     stepShots(dt or 1 / 60)
     stepGuns()
