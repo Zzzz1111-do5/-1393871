@@ -1566,6 +1566,30 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十九包（12-11）**：用户「敌导弹要能显示 在开飞机的时候 跟战雷一样要能标记敌导弹」。上一包 Workflow 第四次被分类器拒（[Undermining Oversight]），这包没再试，一个人做
+  - 资料：战雷官网新闻 6761「New detection system for missile launch」（2020：空战街机 / 历史里，飞行员看得见的范围内所有敌方制导导弹画菱形 + 距离；
+    发动机开着才出现、停了过一小会儿消失；全真实不显示）；wiki「Crew skills」（观察：一般目标发现距离 400～800 米）。导弹的公里数官方没给，5 公里 / 800 米 / 3 秒是自定的
+  - 原来（WtFlight.lua 那段，12-02）：`MSL_NEAR = 7000`（2.5 公里）、不看发动机、只画在画面里的；Interior.lua 包着 `G.airHudStep`——座舱视角整套平显不跑，敌导弹就不标了
+  - **新 MslMarks.lua**：自己的 ScreenGui「MslMarks」（DisplayOrder 5、IgnoreGuiInset）；init.client 的 steps 最后一步 "mslmarks"（镜头这一帧都摆完了）；
+    另外 BindToRenderStep「IAMslMarksLate」Last + 20 按最终的镜头再摆一次位置（MslCam 切回的过渡在 Last + 5、震屏在 Last；Roblox 里两种先后都对）
+    - 谁标：`G.flyingShots` 里 `kind == "missile"`、不是自己打的（`sh.my`、`sh.by == st.id`）——`st.inMsl[弹号]`（服务器 rwr）一直标；`sh.tm ~= Side` 的：
+      距离 < 800 米，或者发动机开着 / 灭了不到 3 秒、距离 < 5 公里
+    - 发动机：Fx.lua stepShots 每帧写 `s.burning`（按型号拼的弹用原来那个 burning；不按型号拼的用 `on`）、开着时 `s.burnT = s.t`；没写的当开着
+    - 画面里：红菱形 12 × 12 转 45°（黑边）+「导弹」+「%.2f km」（界面名照旧 WtMslMark / WtMslName / WtMslDist）；画面外且是冲我来的：镜头坐标 (x, −y) 定方向，
+      从画面中心推到离边 72 像素的框上：空心菱形 WtMslEdge + 外侧短线 WtMslEdgeLine（转到方向角）+ 里侧「%.1f km」；「规避导弹」WtEvade 同原来（冲我来的在靠近，0.8 秒闪一次）
+    - 不画：没有 `G.fly`、`st.uav / st.eo / st.bsight`、`G.uiHidden`（Interior.lua 的 setHideUI 新写的全局：藏界面时每帧自己开界面的模块别再打开）、`G.deathFxOn()`、`G.menuShown()`
+    - `st.inMsl` 过期清理（弹没了，过了 40 秒或告警后 3 秒）一起挪过来——原来只在 WtFlight 里跑，座舱里不清
+    - WtFlight 那段（mslMark / MSL_NEAR / evade）删了；Fly.lua rwr 那里的注释改指 MslMarks
+    - 测试钩子：`G.mslMarksState()`（on、marks {id, x, y, name, dist}、edges {id, x, y, rot, dist}、evade、ids[弹号] = "mine" / "seen"）、`G.mslMarksGui`
+  - 顺手修（第七十八包的基线上 cockpit.lua 就有一处不对：座舱里 U 藏界面后还开着 Fly / WtAirHud / AirRadar / AirMarks 四层——它们每帧自己把界面打开）：
+    Fly.lua（`wantUi = not crashed and not G.uiHidden`）、WtAir.lua stepHud、Radar.lua radarStep、AirMarks.lua step 都看 `G.uiHidden`
+  - 测试：新 mslmarks.lua ①～⑨（菱形落在弹上 / 字 / 距离；8 公里外和友方的不标；抛射没点火的 800 米内标、1.4 公里不标、一点火就标；烧完 3 秒内标、过了不标（还在 5 公里内）；
+    右后方 6 公里来袭的贴右边 + 闪字；V 进座舱照样标且落在弹上；座舱里 U 藏界面；P 开吊舱不画；下飞机收起）；aaradar.lua ⑦ 改到 MslMarks 的界面里找
+  - 回归：基线是第七十八包那次（草稿 reg78/cur，62 项）+ 这回在 98a286f 上另跑的 8 项飞行界面测试（cockpit 51 / 1、wtflight 39 / 0、deathcam 16 / 0、heligunfc 65 / 0、
+    airmarks 21 / 2、eoview 20 / 0、air 7 / 8、aircam 22 / 0）——68 项和基线一样；aaradar 37 / 0（多了一项：找 MslMarks 的界面）；mslmarks 36 / 0；
+    cockpit 加上 U 藏界面那处修以后 52 / 0。mslcam 这回 39 / 4（② 一帧最多转 8.6°、⑧' 换档三项）：在 98a286f 上原样重跑也是 39 / 4、在这包上重跑 43 / 0——
+    时好时坏（多半是服务器校正跳位刚好落在换档那几帧、把烟绳换掉了），不是这包弄的，先记着。语法检查过、lint 316 个文件 0 错误 76 提示
+  - 没做：视线遮挡（山后面的弹照样标：战雷那条说明没提，没查到）；5 公里 / 800 米 / 3 秒请用户试了再调
 - **B 第七十八包（12-11）**：用户「这游戏整体还需要打磨 画面等一系列的 以及导弹视角」（ultracode 开着）。Workflow（四个只读审查 + 各配一个核对）第四次被权限分类器拒
   （[Undermining Oversight]；不绕、不开子代理），整包一个人做
   - **78a 导弹视角**（MslCam.lua 的跟踪段重写；老账「切到导弹视角更顺滑」）：

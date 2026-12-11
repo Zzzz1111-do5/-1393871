@@ -3384,6 +3384,8 @@ function Fx.init(G)
         if s.hyper then burning = s.lit end
         if s.pathB then burning = tm < (s.pathTb or 2) end   -- 火箭炮的火箭弹：助推段（服务器给的弧线进度里那一段）烧完就灭、不再冒烟，靠惯性飞
         if s.ejUntil then burning = false end   -- 抛射的弹：还没点火
+        s.burning = burning   -- 发动机开没开（MslMarks：开飞机时按它标敌方导弹，灭了 3 秒不再标）
+        if burning then s.burnT = s.t end
         if not burning and s.roar then stopRoar(s) end
         -- 喷口亮点先挪到这一帧的位置，再摆烟绳（12-11 第七十八包：原来反过来——烟绳按上一帧的喷口摆，起点落后弹一帧：
         --   一秒九百格的弹烟和喷口之间空十五格、地空弹空五十格；服务器校正跳过去的那一帧新烟绳也从旧位置起，下一帧拉一条直线过去）
@@ -3461,6 +3463,8 @@ function Fx.init(G)
           -- 尾烟（MslSmoke.lua）：火箭弹的发动机烧一秒多就灭（后面靠惯性飞、不冒烟）；舰艇导弹先是助推器的浓烟，然后续航
           local ship = s.w == "asm" or s.w == "sam"
           local on = (s.kind ~= "rocket") or s.t < (s.rk and s.rk.burn or 1.2)
+          s.burning = on
+          if on then s.burnT = s.t end
           if s.rk and MS.rope then   -- 12-05：火箭弹拖一条细白烟（带子：多远都画、再快也连着），发动机一灭就不拖，拖出去的留在原地四秒散
             if not s.rope then s.rope = MS.rope("rkt", 0.6, 1) end
             s.rope.h.CFrame = CFrame.new(s.p - s.v.Unit * back)

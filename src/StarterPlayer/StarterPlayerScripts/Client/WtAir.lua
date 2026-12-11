@@ -274,7 +274,7 @@ function WtAir.init(G)
     local em = st and st.em
     local wp = em and em:GetAttribute("WtaP")
     if not wp or em:GetAttribute("Wreck") then gui.Enabled = false koSince = nil return end
-    gui.Enabled = true
+    gui.Enabled = not G.uiHidden   -- 座舱里按 U 藏界面（Interior.lua）：每帧别再打开
     local vp = workspace.CurrentCamera.ViewportSize
     -- 手机：左下是摇杆和油门键，挪到右上小地图下面；开着光电吊舱时左下是吊舱的读数，先收起
     local touch = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled

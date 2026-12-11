@@ -756,7 +756,7 @@ function Radar.init(G)
       table.clear(contacts)
       return
     end
-    gui.Enabled = not st.eo and not st.bsight
+    gui.Enabled = not st.eo and not st.bsight and not G.uiHidden   -- G.uiHidden：座舱里按 U 藏界面（Interior.lua）
     local now = os.clock()
     local cf = st.cf
     local p0 = cf.Position

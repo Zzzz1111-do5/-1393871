@@ -3718,7 +3718,7 @@ function Fly.init(G)
       if st.fm then st.fm.live = false end   -- 飞行物理按拉回来的姿态、速度重新起步
     elseif m.op == "rwr" then   -- 有导弹朝我来了
       st.rwrT = os.clock() + 4
-      -- 记下是哪一发（平显 WtFlight 给它画红菱形「导弹 x.x km」、顶上「规避导弹」，12-02 用户「包括敌导弹要有标识」）
+      -- 记下是哪一发（MslMarks 给它画红菱形「导弹 x.xx km」、画面外贴边指过去、顶上「规避导弹」；12-02 用户「包括敌导弹要有标识」）
       if m.id ~= nil then
         st.inMsl = st.inMsl or {}
         st.inMsl[m.id] = os.clock() + 40
@@ -5420,7 +5420,8 @@ function Fly.init(G)
     warnText.Position = UDim2.new(0.5, 0, 0.5, st.uav and -130 or -172)   -- 告警：让开准星上方的武器名牌
     -- 自己撞了：平显、雷达屏、这边的字全收（原来定在撞上那一刻一动不动，像卡死了）
     local crashedUi = st.crashed == true
-    if gui.Enabled == crashedUi then gui.Enabled = not crashedUi end
+    local wantUi = not crashedUi and not G.uiHidden   -- 座舱里按 U 藏界面（Interior.lua）：每帧别再打开（原来 U 以后这层马上又出来）
+    if gui.Enabled ~= wantUi then gui.Enabled = wantUi end
     if not st.uav and not st.eo and not st.bsight and not crashedUi then
       if st.pilot then info.aim = aimRing.Visible and aimRing.Position or nil end   -- 准星由 AirHud 画（发光的细圈），这里的「◯」字收起来
       -- 战雷式鼠标瞄准的小圈（屏幕上鼠标想去的方向）：AirHud 画白色细圈

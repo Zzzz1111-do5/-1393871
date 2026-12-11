@@ -288,9 +288,11 @@ local mp = p0 + V3(600, 200, -9000)
 local im = G.launch({ kind = "missile", pos = mp, vel = (p0 - mp).Unit * 500, w = AD.W.aim120, src = { team = "atk", name = "AI" }, ignore = {}, life = 30, tgId = jet.id })
 G.R.Drive:FireClient(me, { op = "rwr", id = im.id, w = "aim120" })
 local sawMark, sawName, sawDist, sawEvade = false, nil, nil, false
+local mgui = me.PlayerGui:FindFirstChild("MslMarks")   -- 第七十九包：敌导弹标记从 WtFlight 挪到 MslMarks（座舱视角也画）
+check(mgui ~= nil, "有敌导弹标记的界面（MslMarks）")
 for _ = 1, 30 do
   R.run(0.05)
-  for _, f in ipairs(wgui:GetChildren()) do
+  for _, f in ipairs(mgui and mgui:GetChildren() or {}) do
     if f.Name == "WtMslMark" and f.Visible then sawMark = true end
     if f.Name == "WtMslName" and f.Visible then sawName = f.Text end
     if f.Name == "WtMslDist" and f.Visible then sawDist = f.Text end

@@ -168,7 +168,7 @@ function AirMarks.init(G)
 
   local function step()
     local st = G.fly
-    if not st or not st.pilot or st.crashed or st.eo or st.bsight or not st.em or not st.cf then
+    if not st or not st.pilot or st.crashed or st.eo or st.bsight or not st.em or not st.cf or G.uiHidden then   -- G.uiHidden：座舱里按 U 藏界面
       if gui.Enabled then
         hideAll()
         gui.Enabled = false

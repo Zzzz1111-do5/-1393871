@@ -304,30 +304,7 @@ function WtFlight.init(G)
     twsBoxes[i] = b
     return b
   end
-  -- 来袭的敌方导弹（12-02 用户「包括敌导弹要有标识」，战雷截图：红菱形、下面「导弹」、再下面距离）：冲我来的（服务器的 rwr）一直标，
-  --   附近（MSL_NEAR 格以内）别的敌方导弹也标；有冲我来的、还在靠近：顶上闪「规避导弹」
-  local MSL_NEAR = 7000
-  local mslMarks = {}
-  local function mslMark(i)
-    local m = mslMarks[i]
-    if m then return m end
-    local f = frame(gui, UDim2.fromOffset(12, 12), UD2(), RED, 0, V2(0.5, 0.5))
-    f.Name = "WtMslMark"
-    f.Rotation = 45
-    local sk = Instance.new("UIStroke")
-    sk.Color, sk.Thickness = INK, 1
-    sk.Parent = f
-    local nm = label(gui, UDim2.fromOffset(80, 15), UD2(), 13, RED, SANS, V2(0.5, 1), Enum.TextXAlignment.Center)
-    local dist = label(gui, UDim2.fromOffset(80, 15), UD2(), 13, RED, MONO, V2(0.5, 0), Enum.TextXAlignment.Center)
-    nm.Name, dist.Name = "WtMslName", "WtMslDist"
-    m = { f = f, nm = nm, dist = dist }
-    mslMarks[i] = m
-    return m
-  end
-  local evade = label(gui, UDim2.fromOffset(240, 26), UD2(0.5, 0, 0, 96), 22, RED, SANS, V2(0.5, 0), Enum.TextXAlignment.Center)
-  evade.Name = "WtEvade"
-  evade.TextStrokeTransparency = 0.2
-  evade.Visible = false
+  -- 来袭的敌方导弹（红菱形「导弹」、距离、顶上闪「规避导弹」）：第七十九包挪到 MslMarks.lua——座舱视角不画这套平显，弹也要标
 
   -- 直升机的锁定框（用户 11-30「直升机锁定改成这样」，战雷卡-50 的截图）：长方形框、四边中间各伸出一根短刻度、正中一个小圈；
   --   锁上了红色，导引头 / 雷达还在跟踪时白色一闪一闪；右边写距离
@@ -1082,45 +1059,6 @@ function WtFlight.init(G)
       end
     end
     for i = 1, #twsBoxes do twsBoxes[i].Visible = false end
-    -- 来袭的敌方导弹：红菱形、「导弹」、距离；冲我来的还在靠近：顶上闪「规避导弹」
-    do
-      local inM = st.inMsl
-      local side = me:GetAttribute("Side")
-      local nm, threat = 0, false
-      for sid, sh in pairs(G.flyingShots or {}) do
-        if sh.kind == "missile" and sh.p then
-          local mine = inM ~= nil and inM[sid] ~= nil
-          local rel = sh.p - pos
-          local dist = rel.Magnitude
-          if mine or (sh.tm ~= nil and sh.tm ~= side and dist < MSL_NEAR) then
-            if mine and dist > 1 and (sh.v or V()):Dot(-rel.Unit) > 0 then threat = true end
-            local mp, mon = proj(sh.p)
-            if mon then
-              nm += 1
-              local mk = mslMark(nm)
-              mk.f.Position = mp
-              mk.nm.Position = UD2(mp.X.Scale, mp.X.Offset, mp.Y.Scale, mp.Y.Offset - 9)
-              mk.dist.Position = UD2(mp.X.Scale, mp.X.Offset, mp.Y.Scale, mp.Y.Offset + 9)
-              mk.nm.Text = G.L("导弹", "MISSILE")
-              mk.dist.Text = string.format("%.2f km", dist / AD.M / 1000)
-              mk.f.Visible, mk.nm.Visible, mk.dist.Visible = true, true, true
-            end
-          end
-        end
-      end
-      if inM then   -- 已经没了的弹（打中 / 掉了 / 被打掉）从「冲我来的」里拿掉
-        local fl = G.flyingShots or {}
-        for sid, untilT in pairs(inM) do
-          if not fl[sid] and t > 1 and (t > untilT or t - (untilT - 40) > 3) then inM[sid] = nil end
-        end
-      end
-      for i = nm + 1, #mslMarks do
-        local mk = mslMarks[i]
-        mk.f.Visible, mk.nm.Visible, mk.dist.Visible = false, false, false
-      end
-      evade.Visible = threat and (t % 0.8) < 0.55
-      evade.Text = G.L("规避导弹", "EVADE MISSILE")
-    end
     hbox.Visible = false
     asp.Visible = false
     if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then

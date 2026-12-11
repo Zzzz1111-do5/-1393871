@@ -111,6 +111,7 @@ local Cav = require(script.Parent:WaitForChild("InteriorCav"))   -- 从原车挖
   local hidden = {}
   local function setHideUI(on)
     hideUI = on
+    G.uiHidden = on   -- 每帧自己开关界面的模块（MslMarks 的敌导弹标记）看它，藏着时别再打开
     local pg = me:FindFirstChild("PlayerGui")
     if not pg then return end
     if on then
