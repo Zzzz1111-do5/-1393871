@@ -149,6 +149,11 @@ AirDefs.W = {
   --   单级固体发动机烧约 12 秒、浓白烟。飞行参数照 WtMissiles 的估算卡（战雷里没有爱国者）；dmg / splash 按战斗部比 57E6 大四倍上下估
   spac2 = { kind = "sam", ramp = 0.45, dmg = 900, splash = 30, speed = 1270, range = 60000, turn = 40, burn = 12, g = 30, bleed = 0.05, smoke = "heavy",
     life = 90, vs = VS_AAM, shape = { L = 14.6, d = 1.15, fin = 1.0 } },
+  --   M270 的 M31A1 GMLRS 制导火箭弹（12-11 第七十五包；车上的弹药数、伤害在 VehDefs.W.mlrs，飞法照 VehDefs.rocketPath 的弧线——这一行只给客户端画）：
+  --   3.94 米、0.227 米（WeaponModels.D.mlrs：尖头、前面四片小舵、尾部四片卷弧尾翼）、助推约 2 秒（同 VehDefs.RKT_BOOST）、浓白烟（发射录像里一道粗白烟）；
+  --   kind ssm（地对地）：不进机载武器那几张表；snd 发射声放慢放响（比肩扛的、车载小导弹沉）
+  mlrs = { kind = "ssm", dmg = 520, splash = 34, speed = 1650, range = 16800, burn = 2, smoke = "heavy", life = 10, vs = VS_AGM,
+    snd = { speed = 0.82, vol = 1.4, must = true }, shape = { L = 11.0, d = 0.64, fin = 0.9 } },
   --   前卫-2（PGZ-95）：1.59 米、0.072 米、11.3 公斤，约 600 米 / 秒、射程 0.5～6 公里，双色红外（band 2：热诱弹不好骗）
   sqw2 = { kind = "sam", ejT = 0.2, ramp = 0.25, seeker = "ir", band = "2", dmg = 340, splash = 10, speed = 500, range = 4320, turn = 58, burn = 3, g = 26, bleed = 0.17, smoke = "low",
     mt = "bs", dv = 0.9, out = 0.32, life = 8, vs = VS_AAM, shape = { L = 4.4, d = 0.2, fin = 0.5 } },

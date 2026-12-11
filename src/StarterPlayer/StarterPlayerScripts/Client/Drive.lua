@@ -2032,15 +2032,17 @@ function Drive.init(G)
       local drop = 0.5 * workspace.Gravity * 0.55 * (w.drop / 0.55) * tFly * tFly
       wantPitch += math.deg(math.atan2(drop, math.max(horiz, 1)))
     elseif w and w.kind == "arty" then   -- 曲射：炮管抬到大约 45°（只是好看，落点按准星算）
-      wantPitch = math.clamp(25 + horiz / 120, 25, 60)
+      -- 火箭炮（M270，12-11 第七十五包）：发射架照射程抬（VehDefs.mlrsElev：近 20°、远 60°）——火箭弹顺着箱子出去，再照弧线拐到落点
+      wantPitch = w.rkt and VD.mlrsElev(w, horiz) or math.clamp(25 + horiz / 120, 25, 60)
     end
     -- 起竖式发射架（爱国者，turret.erect）：俯仰不跟准星——起竖到固定的发射角（竖起来以前方位不动），收的时候先转回正前再放平；
     --   竖好以后方位跟准星（射界 turret.arc 以内，慢）。状态 st.erectOn 在 physics 里定
+    --   aim（M270，12-11 第七十五包）：先抬到 deg（发射箱离开托架）方位才动，之后方位、俯仰都跟着瞄准点（俯仰不低于 deg）；收的时候同样先转回正前再放平
     local er = d.turret.erect
     if er then
       if st.erectOn then
         if st.gp < er.deg - 0.05 then wantYaw = 0 end
-        wantPitch = er.deg
+        wantPitch = er.aim and math.max(er.deg, wantPitch) or er.deg
       else
         local home = math.abs(angDiff(st.ty, 0)) < 0.5
         wantYaw = 0
@@ -2074,7 +2076,7 @@ function Drive.init(G)
     -- 改装「高低机」（12-04 照战雷）：原厂俯仰速度是满改的八成（服务器出车时写 ModElev）
     local elevK = (st.em and st.em:GetAttribute("ModElev")) or 1
     local eRate = ((manual or unstab) and 6 or 35) * elevK
-    if er then eRate = er.deg / ((wantPitch > st.gp) and er.up or er.down) end   -- 液压起竖：竖起来 up 秒、放平 down 秒
+    if er then eRate = er.rate or (er.deg / ((wantPitch > st.gp) and er.up or er.down)) end   -- 液压起竖：竖起来 up 秒、放平 down 秒（M270：每秒 rate 度）
     if elevOk then st.gp = approach(st.gp, math.clamp(wantPitch, d.turret.elev[1], d.turret.elev[2]), eRate * dt) end
     -- 炮最后会停在的方位 / 高低（射界、俯仰限位里夹过；方向机 / 高低机坏了就是现在这个角度）：gunImpact 按它算半透明小圈（战雷的第三个标记）
     st.wantTy = (st.travDead and st.ty) or (d.turret.arc and VD.arcYaw(d, wantYaw)) or (wantYaw % 360)
@@ -2614,6 +2616,20 @@ function Drive.init(G)
       st.barrelI = bi
     end
     local mz = VD.muzzle(st.d, base, st.ty, st.gp, mzw, st.my, st.mp, bi)
+    -- 火箭炮（M270，12-11 第七十五包）：发射架没起竖、还没转到 / 抬到瞄准点上不发（服务器 Armor.lua 同样查起竖和方位）
+    if w.kind == "arty" then
+      local er = st.d.turret and st.d.turret.erect
+      if er and (st.gp or 0) < er.deg - 1.5 then
+        st.next[wid] = t + 0.4
+        if G.toast then G.toast(T("veh.notErect"), "info") end
+        return
+      end
+      if er and er.aim and st.wantTy and (math.abs(angDiff(st.ty, st.wantTy)) > 2.5 or math.abs((st.wantGp or st.gp) - st.gp) > 3) then
+        st.next[wid] = t + 0.4
+        if G.toast then G.toast(T("veh.laying"), "info") end
+        return
+      end
+    end
     -- 地空导弹（铠甲-S1 的 57E6）：要先用防空火控 Q 雷达锁住一架飞机（AaFcs.lua），锁住的那架就是目标；
     --   12-02 起也可以是来袭的敌方导弹 / 炸弹（「s<弹号>」：服务器给导引一个替身目标，近炸把它打掉）
     local samTgt = nil
@@ -2697,7 +2713,7 @@ function Drive.init(G)
         S.vr = (S.vr or 0) + rel * 0.75 * math.sin(rr)
       end
       st.fireT = t
-    elseif w.kind == "shell" or w.kind == "arty" then
+    elseif (w.kind == "shell" or w.kind == "arty") and not w.rkt then
       if G.vehRecoil then G.vehRecoil(st.id, nil, wid) end
       if G.shake then G.shake(0.35 * math.clamp(rel, 0.05, 1.3)) end
       -- 整车被后坐力推一下（用户 11-25 晚「那你做战雷手感吧」）：炮朝前时车头一扬、车身往后一坐，朝侧面时炮那一侧抬起来；
@@ -2715,8 +2731,9 @@ function Drive.init(G)
       st.kick = st.kickA * 0.3
       st.fireT = t
       st.hazeT = t   -- 炮口烟、开炮那一糊只给单发的炮（用户 11-29「开镜打机炮会闪白色圈」：机炮每发都涌一圈烟，一闪一闪）
-    elseif w.kind == "sam" then
+    elseif w.kind == "sam" or w.rkt then
       -- 地空弹出筒（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：燃气把车身推一下、镜头一顿
+      --   火箭炮（M270，12-11 第七十五包）同样：火箭弹没有后坐，箱里的燃气把车身推一下
       --   （比主炮轻、比机炮重；发射筒在哪边，那边往下一沉）
       if G.shake then G.shake(0.12) end
       local S = st.sus
@@ -3187,7 +3204,8 @@ function Drive.init(G)
     end
     -- 连发
     local w = VD.wOf(d, weaponId() or "")
-    if st.firing and w and w.rate < 0.5 and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
+    -- 火箭炮（M270，12-11 第七十五包）：按住开火就一发接一发齐射（3 秒一发，同真车的连射），松开停
+    if st.firing and w and (w.rate < 0.5 or w.rkt) and not (st.rof == "SS" and w.kind == "shell") then tryFire() end   -- 单发：按住不连发
     if st.mgFiring then   -- 按住空格：所有机枪连发
       for _, mw in ipairs(mgWeapons()) do tryFire(mw) end
     end

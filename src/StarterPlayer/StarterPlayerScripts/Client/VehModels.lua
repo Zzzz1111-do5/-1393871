@@ -153,6 +153,10 @@ function VehModels.build(d, team, mods, paint)
   local ikey, info, folder = importedFor(d)
   if ikey then
     local function v3(t) return V(t[1], t[2], t[3]) end
+    -- 整车偏移（元数据 off，12-11 第七十五包：M270 原模型整车往右偏了 1.1 格——tools/models/llmsplit.py 写的）：
+    --   原模型坐标里的位置（各块的中心、炮塔转轴、炮耳轴、车轮、补的小件）都加上它，挪回车中心；大小、相对偏移不加
+    local OFF = info.off and v3(info.off) or V()
+    local function v3o(t) return v3(t) + OFF end
     -- 同一个原模型的几型车各自的外观微调（VariantLooks：炮管长短粗细、车顶机枪换手动的、补的小件、整车色调；用户 11-29）
     local LK = VL and VL.get(d.id) or nil
     local lkGun = LK and LK.gun
@@ -161,11 +165,11 @@ function VehModels.build(d, team, mods, paint)
     -- 原模型里抬着的发射架（爱国者：VehDefs gun.rest = 原模型发射箱的仰角，12-09 第七十四包）：绕型号表里量的铰链转回放平当零位（行军姿势），
     --   转轴也用型号表的（元数据里那个耳轴是网页版估的，不在铰链上）
     local gRest = d.gun and d.gun.rest
-    local tpiv = (gRest and d.turret.pivot) or (info.tur and v3(info.tur)) or d.turret.pivot
-    local gpiv = (gRest and (d.turret.pivot + d.gun.pivot)) or (info.gun and v3(info.gun)) or (tpiv + d.gun.pivot)
+    local tpiv = (gRest and d.turret.pivot) or (info.tur and v3o(info.tur)) or d.turret.pivot
+    local gpiv = (gRest and (d.turret.pivot + d.gun.pivot)) or (info.gun and v3o(info.gun)) or (tpiv + d.gun.pivot)
     -- 遥控武器站（M1A2 的 CROWS）：底座转轴、M2 俯仰轴（用户：机枪也要能转动）
-    local rpiv = info.rws and info.rws.p and v3(info.rws.p) or nil
-    local rgpiv = info.rws and info.rws.g and v3(info.rws.g) or nil
+    local rpiv = info.rws and info.rws.p and v3o(info.rws.p) or nil
+    local rgpiv = info.rws and info.rws.g and v3o(info.rws.g) or nil
     -- 坦克不带机枪（VehDefs.TANK_MG，用户 11-22「坦克不要弄哪个机枪」）：原模型里拆出来的机枪（RwsGun）不画，
     --   座圈、观察镜、舱盖（Rws）照旧画、焊死在炮塔上；元数据要求拼的机枪（mk）也不拼
     local noMg = d.noRoofMg == true and d.cat == "tank"
@@ -180,7 +184,7 @@ function VehModels.build(d, team, mods, paint)
     local zs = {}
     for _, g in ipairs(names) do
       local w = info.wheels[g]
-      local c = v3(w.c)
+      local c = v3o(w.c)
       local wi = #wheels + 1
       wheels[wi] = { x = c.X, z = c.Z, r = c.Y, rad = math.max(w.r, 0.3), side = (c.X < 0) and -1 or 1, dy = 0, vy = 0, spin = 0, steer = false }
       wix[g] = wi
@@ -256,7 +260,7 @@ function VehModels.build(d, team, mods, paint)
           if sz.Z >= 2.5 * math.max(sz.X, sz.Y) then
             local kl, kd = lkGun.len or 1, lkGun.dia or 1
             mp.Size = V(sz.X * kd, sz.Y * kd, sz.Z * kl)
-            local c0 = v3(p.c)
+            local c0 = v3o(p.c)
             gunScaled = V(c0.X, c0.Y, gpiv.Z + (c0.Z - gpiv.Z) * kl)
           end
         end
@@ -267,7 +271,7 @@ function VehModels.build(d, team, mods, paint)
           mp.Material = p.met and Enum.Material.Metal or Enum.Material.SmoothPlastic
           if p.a then mp.Transparency = 1 - p.a end
         end
-        local c = gunScaled or v3(p.c)
+        local c = gunScaled or v3o(p.c)
         local grp, off, wi = "hull", CF(c), nil
         if p.g == "Turret" or (noMg and p.g == "Rws") then grp, off = "turret", CF(c - tpiv)
         elseif p.g == "Gun" then
@@ -325,7 +329,7 @@ function VehModels.build(d, team, mods, paint)
         local mp = Tint.fix(t.src:Clone(), t.src)
         mp.Anchored, mp.CanCollide, mp.CanQuery, mp.CanTouch = true, false, false, false
         mp.Size = v3(t.p.s)
-        local c = v3(t.p.c)
+        local c = v3o(t.p.c)
         local grp, off = "hull", CF(c)
         if t.p.g == "Turret" then grp, off = "turret", CF(c - tpiv) end
         off = off * TURN
@@ -361,7 +365,7 @@ function VehModels.build(d, team, mods, paint)
     -- 补的小件（VariantLooks.add）：红外探照灯、激光测距机、侧裙板、导弹发射筒……按组跟着炮塔、炮、车体
     if LK and LK.add then
       for _, a in ipairs(LK.add) do
-        local at, sz = v3(a.at), v3(a.s)
+        local at, sz = v3o(a.at), v3(a.s)
         local col = (a.col == "dark" and C.dark) or (type(a.col) == "table" and RGB(a.col[1], a.col[2], a.col[3])) or C.base
         local mat = (a.mat and MAT[a.mat]) or MAT.Metal
         local shape, rot = nil, CFrame.new()

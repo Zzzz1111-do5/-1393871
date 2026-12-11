@@ -5126,6 +5126,11 @@
 "en": "Stowing launcher"
 },
 {
+"key": "veh.laying",
+"zh": "发射架还在转向",
+"en": "Launcher still laying"
+},
+{
 "key": "wgd.TVM",
 "zh": "经弹跟踪",
 "en": "TVM"
@@ -5897,8 +5902,13 @@
 },
 {
 "key": "vw.mlrs",
-"zh": "火箭炮",
-"en": "Rocket launcher"
+"zh": "M31A1 GMLRS 制导火箭弹",
+"en": "M31A1 GMLRS guided rocket"
+},
+{
+"key": "aw.mlrs",
+"zh": "GMLRS 火箭弹",
+"en": "GMLRS rocket"
 },
 {
 "key": "ui.credits",
@@ -18383,6 +18393,7 @@
 "Launcher not raised",
 "Raising launcher",
 "Stowing launcher",
+"Launcher still laying",
 "TVM",
 "25 mm KBA autocannon",
 "14.5 mm KPVT HMG",
@@ -18525,7 +18536,8 @@
 "20 mm Gatling",
 "Coaxial MG",
 "12.7 mm HMG",
-"Rocket launcher",
+"M31A1 GMLRS guided rocket",
+"GMLRS rocket",
 "Credits",
 "Close",
 "Map",

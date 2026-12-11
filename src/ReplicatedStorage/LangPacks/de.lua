@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（1891 / 2760 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1893 / 2762 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -122,6 +122,7 @@ return {
     ["arole.theli"] = "Transporthubschrauber",
     ["arole.uav"] = "Kampfdrohne",
     ["arole.uheli"] = "Mehrzweckhubschrauber",
+    ["aw.mlrs"] = "GMLRS-Rakete",
     ["aw.s57e6"] = "57E6-Flugabwehrrakete",
     ["aw.s9m31"] = "9M31-Flugabwehrrakete",
     ["aw.sfim92"] = "FIM-92 Stinger",
@@ -1181,6 +1182,7 @@ return {
     ["veh.gepard1a2"] = "Flakpanzer Gepard 1A2",
     ["veh.hq17"] = "Flugabwehrraketensystem HQ-17",
     ["veh.kpz70"] = "Kampfpanzer 70",
+    ["veh.laying"] = "Werfer richtet noch",
     ["veh.lcac"] = "LCAC Typ 726",
     ["veh.lcm"] = "Landungsboot",
     ["veh.lcs2"] = "Küstenkampfschiff LCS-2",
@@ -1301,7 +1303,7 @@ return {
     ["vw.m242m919"] = "25 mm M242 Bushmaster (M919 Uran)",
     ["vw.malyutka"] = "Panzerabwehrlenkwaffe 9M14 Maljutka",
     ["vw.milan"] = "Panzerabwehrlenkwaffe MILAN",
-    ["vw.mlrs"] = "Raketenwerfer",
+    ["vw.mlrs"] = "Gelenkte Rakete M31A1 GMLRS",
     ["vw.pkt"] = "7,62-mm-Koaxial-MG PKTM",
     ["vw.rh202"] = "20-mm-Maschinenkanone Rh 202",
     ["vw.rkt9"] = "80-mm-Raketen (9-Rohr-Behälter)",

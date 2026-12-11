@@ -235,8 +235,15 @@ VehDefs.W = {
     vs = { inf = 1, light = 0.5, armor = 0.04, air = 0.4, ship = 0.05, fort = 0.12 }, fx = "lmg", snd = "mg127" },
   how155 = { kind = "arty", dmg = 340, splash = 26, rate = 7, mag = 1, reload = 0, reserve = 40, minR = 300, maxR = 3600, flight = 6,
     vs = { inf = 1, light = 1, armor = 0.6, air = 0, ship = 0.5, fort = 1.2 } },
-  mlrs = { kind = "arty", dmg = 180, splash = 22, rate = 0.45, mag = 12, reload = 25, reserve = 24, minR = 500, maxR = 4000, flight = 7, scatter = 40,
-    vs = { inf = 1, light = 1, armor = 0.45, air = 0, ship = 0.4, fort = 1 } },
+  -- M270 的 M31A1 GMLRS 制导火箭弹（12-11 第七十五包；原来是看不见的「炮弹」——到点直接在地上炸，0.45 秒一发、散布 40 格）：
+  --   真弹 3.94 米、227 毫米、约 300 公斤，GPS / 惯导，单一弹头约 90 公斤，2.5 马赫以上、射程约 70 公里；一车两个六联装箱 12 发、不到 40 秒打完；
+  --   打完车组用车上的吊车换箱（M270 约 4 分钟、A1 约 3 分钟）。游戏里（rkt = true：Armor.lua 照 VehDefs.rocketPath 那条弧线发一枚看得见的火箭弹，
+  --   12 个管子轮着出）：3 秒一发（按住开火连着打，12 发约 33 秒）；GPS 制导散布小——6 格 + 距离的 0.2%（CEP 没查到，估）；
+  --   换箱 2 分钟（估，比真车快）、车上算一组备用箱；射程 0.5～6 公里（同游戏里别的炮一样缩了：真的 15～70 公里）；
+  --   伤害、溅射按 90 公斤弹头比 155 榴弹大一档（估）。flight 只给退回用（没有发射箱的地方：武器库靶场以外的老路子）
+  mlrs = { kind = "arty", rkt = true, dmg = 520, splash = 34, rate = 3, mag = 12, reload = 120, reserve = 12, minR = 500, maxR = 6000, flight = 4,
+    scatter = 6, scatterK = 0.002,
+    vs = { inf = 1, light = 1, armor = 0.55, air = 0, ship = 0.5, fort = 1.2 } },
 }
 -- 烟幕弹：每次齐射一组，落点约 30 格外，烟团半径 ~20 格、持续 30 秒
 VehDefs.SMOKE = { range = 32, r = 20, life = 30, salvos = 2, reload = 12 }
@@ -876,11 +883,23 @@ D.m109a7 = tracked({ cat = "arty", L = 24, W = 10.2, H = 9.4, hullH = 4.2, clear
   gun = { pivot = V(0, 1.6, -5.0), len = 17, cal = 0.44, brake = true, fume = true }, sight = V(-2.8, 3.0, -3.6),
   smoke = { banks = { { at = V(4.0, 1.6, -4.4), yaw = 35 }, { at = V(-4.0, 1.6, -4.4), yaw = -35 } }, n = 4 },
   weapons = { "how155" } })
+-- M270 多管火箭炮（Mr. Penguin 的 CC-BY 模型，models/veh/m270.glb）。12-11 第七十五包（上一包说的「把发射箱切出来、打的时候转向抬起、火箭弹拖着烟飞出去」）：
+--   原模型的发射装填模块（LLM：两个六联装发射箱 + 箱架 + 装填吊臂）在模型里转到了左边、抬着 28.5°，还和车体是一整块网格——
+--   tools/models/llmsplit.py 把它切出来（Gun_L1）、转回行军姿势（放平、箱口朝驾驶室、吊臂收进箱架），原模型整车偏右的 1.1 格挪回车中心（元数据 off）；
+--   座圈转轴在车中心往后 5.39、离地 4.6，俯仰耳轴在箱架尾部（座圈后 3.53）——都是切出来以后在模型上量的。
+--   发射架照真车：停稳了自动起竖（先抬到 15° 离开托架才转方位），之后方位、俯仰都跟着炮兵视角的瞄准点（俯仰按距离：VehDefs.mlrsElev，越远抬得越高）；
+--   一开车先转回正前、放平（turret.erect.aim，Drive.lua）。真 M270 方位 5°/s、俯仰 0.9°/s，M270A1 换了新的机电系统、瞄准时间缩了约八成——游戏照 A1 估：
+--   方位 25°/s、俯仰 6°/s。hit：整个发射装填模块（耳轴系里的盒子）当「炮管」挨打。
+--   mlrs.tubes：12 个箱口（耳轴系，模型上量的；两箱 × 上下两排 × 三联），按左右箱轮着的顺序（真车齐射也是两箱交替，发射架晃得小）
 D.m270 = tracked({ cat = "arty", L = 20, W = 9.4, H = 8.2, hullH = 4.4, clear = 1.4, speed = 49.8, accel = 4.0, rev = 14.0, turn = 34,
   rw = { n = 6, r = 1.0, x = 3.7, z0 = -6.8, z1 = 6.8 }, cab = true,
-  turret = { pivot = V(0, 4.4, 2.6), size = V(5.8, 2.6, 9.0), style = "launcher", trav = 30, elev = { 0, 60 } },
-  gun = { pivot = V(0, 0.4, 0), len = 0, cal = 0 }, sight = V(0, -0.6, -8.6),
+  turret = { pivot = V(0, 4.6, 5.39), size = V(8.7, 3.1, 7.7), style = "launcher", trav = 25, elev = { 0, 60 },
+    erect = { aim = true, deg = 15, rate = 6 } },
+  gun = { pivot = V(0, -0.058, 3.528), len = 10.47, cal = 0, hit = { size = V(8.75, 6.3, 10.82), off = V(0, 0.01, -5.06) } },
+  sight = V(0, -0.8, -11.4),
   smoke = { banks = { { at = V(3.4, -1.4, -8.6), yaw = 30, hull = true }, { at = V(-3.4, -1.4, -8.6), yaw = -30, hull = true } }, n = 4 },
+  mlrs = { tubes = { V(-3.37, 1.96, -10.44), V(3.43, 1.97, -10.47), V(-2.13, 1.96, -10.45), V(2.17, 1.96, -10.46), V(-0.87, 1.96, -10.45), V(0.93, 1.96, -10.46),
+    V(-3.37, 0.71, -10.44), V(3.43, 0.72, -10.47), V(-2.13, 0.71, -10.44), V(2.17, 0.72, -10.46), V(-0.87, 0.71, -10.45), V(0.91, 0.71, -10.45) } },
   weapons = { "mlrs" } })
 
 -- 爱国者 M903 发射车（M901 半挂车上的发射站；原模型 Muhamad Mirza Arrafi，models/veh/patriot.glb）：
@@ -961,14 +980,16 @@ do
         d.turret.pivot0 = d.turret.pivot
         if d.gun then d.gun.pivot0, d.gun.len0 = d.gun.pivot, d.gun.len end
         -- 原模型没有单独的炮塔（爱国者只有会俯仰的发射架）：转轴照型号表，耳轴照原模型（客户端 VehModels 也是这么摆的）
-        local tur = info.tur and V(info.tur[1], info.tur[2], info.tur[3]) or d.turret.pivot
+        -- 元数据 off（12-11 第七十五包，M270：原模型整车偏右 1.1 格）：原模型坐标里的点加上它才是车的底座系（同 VehModels）
+        local off = info.off and V(info.off[1], info.off[2], info.off[3]) or V(0, 0, 0)
+        local tur = info.tur and (V(info.tur[1], info.tur[2], info.tur[3]) + off) or d.turret.pivot
         d.turret.pivot = tur   -- 瞄准镜、烟幕弹发射架都是相对炮塔转轴的，跟着挪
         if info.gun then
-          d.gun.pivot = V(info.gun[1], info.gun[2], info.gun[3]) - tur
+          d.gun.pivot = V(info.gun[1], info.gun[2], info.gun[3]) + off - tur
           if info.muz and info.muz > 1 then d.gun.len = info.muz end
         end
         -- 炮长主瞄准镜、并列机枪口照原模型（用户：观瞄系统位置要对）：瞄准镜视角从模型上那个镜头看出去
-        if info.sight then d.sight = V(info.sight[1], info.sight[2], info.sight[3]) - tur end
+        if info.sight then d.sight = V(info.sight[1], info.sight[2], info.sight[3]) + off - tur end
         -- 并列机枪口（用户 11-29「机枪开火位置不对」）：tools/models/coaxmeasure.py 在原模型的防盾正面量的（原来手写的点没跟着原模型的炮塔挪），
         --   枪口就在防盾面上往前一点；原模型防盾上看不到机枪的（coax = false，「有的坦克没有机枪就别弄了」）把并列机枪那一栏去掉
         if info.coax == false then
@@ -987,8 +1008,8 @@ do
         local LK = VL and VL.get(id)
         if LK and LK.gun and LK.gun.len and d.gun and d.gun.len then d.gun.len = d.gun.len * LK.gun.len end
         if info.rws and info.rws.p and info.rws.g then
-          local rp = V(info.rws.p[1], info.rws.p[2], info.rws.p[3])
-          local rg = V(info.rws.g[1], info.rws.g[2], info.rws.g[3])
+          local rp = V(info.rws.p[1], info.rws.p[2], info.rws.p[3]) + off
+          local rg = V(info.rws.g[1], info.rws.g[2], info.rws.g[3]) + off
           local mk = (LK and LK.rws) or info.rws.mk
           d.rws = { pivot = rp - tur, gun = rg - rp, len = info.rws.muz or 2.5, trav = 120, rate = 90, elev = { -20, 60 }, mk = mk }
           -- 手动的车长重机枪（99A 的 12.7 毫米；M1 一族、T-90 的车长机枪 keep：真车上另有一挺并列机枪）：并列机枪留着，第 3 栏是车顶重机枪
@@ -1141,6 +1162,53 @@ function VehDefs.mgWhich(d, wid)
   return d.coax and "coax" or nil
 end
 -- 烟幕弹发射筒：返回 { { pos, dir }, … }（世界坐标）；装在炮塔上的随炮塔转，hull 的装在车体上
+-- 火箭炮（M270）的发射架打多远抬多高（12-11 第七十五包）：最近 20°、最远 60°（真车的射表也是越远抬得越高；GPS 弹的射程不靠俯仰定——
+--   这里管的是出箱方向，后面照 rocketPath 那条弧线拐到落点）。Drive.lua 照它抬发射架，ArtyView 照它画弧线
+function VehDefs.mlrsElev(w, dist)
+  local a = math.clamp((dist - (w.minR or 0)) / math.max(1, (w.maxR or 1) - (w.minR or 0)), 0, 1)
+  return 20 + 40 * a
+end
+-- 火箭弹的弧线（12-11 第七十五包，M270 的 GMLRS）：服务器 Armor.lua 照它飞、客户端 Fx 照它画、炮兵视角 ArtyView 照它画弧线、报飞行时间——
+--   三次贝塞尔：P0 箱口 → P3 落点；P1 顺着出箱方向 d0 往前上方（水平距离的 0.42 倍），P2 在落点上空往回一点（末段约 65° 往下扎：
+--   GPS 弹末段近乎垂直落下，这里 70°～74°）；弧长 / 1600 + 1.5 秒飞完（6 公里约 6.3 秒、最高约 2000 格、最快约 590 米 / 秒；1.5 公里约 2.6 秒。
+--   估：真弹最快 2.5 马赫以上，射程照游戏缩了、时间没按比例缩——不然一眨眼就到，看不见弧线）。返回四个点、总时间、助推段占时间的几成（2 秒，最多四成五）
+VehDefs.RKT_BOOST = 2.0
+function VehDefs.rocketPath(P0, d0, P3)
+  local flat = Vector3.new(P3.X - P0.X, 0, P3.Z - P0.Z)
+  local fd = math.max(flat.Magnitude, 1)
+  local dirH
+  if flat.Magnitude > 1 then
+    dirH = flat.Unit
+  else
+    local h = Vector3.new(d0.X, 0, d0.Z)
+    dirH = (h.Magnitude > 1e-3) and h.Unit or Vector3.new(0, 0, -1)
+  end
+  local P1 = P0 + d0 * (fd * 0.42)
+  local P2 = P3 - dirH * (fd * 0.14) + Vector3.new(0, fd * 0.3 + math.max(0, P1.Y - P3.Y) * 0.5, 0)
+  local len = ((P1 - P0).Magnitude + (P2 - P1).Magnitude + (P3 - P2).Magnitude + (P3 - P0).Magnitude) / 2
+  local tf = 1.5 + len / 1600
+  return { P0, P1, P2, P3 }, tf, math.min(0.45, VehDefs.RKT_BOOST / tf)
+end
+-- 弧线上的进度：时间 x（0～1）→ 曲线参数 u、du/dx。助推段 xb 里从出箱的速度（全速的一成五）匀加速到全速，之后匀速
+function VehDefs.rocketU(x, xb)
+  x = math.clamp(x, 0, 1)
+  local v0 = 0.15
+  local tot = (1 - xb) + xb * (1 + v0) / 2
+  if x < xb then
+    local a = (1 - v0) / xb
+    return (v0 * x + 0.5 * a * x * x) / tot, (v0 + a * x) / tot
+  end
+  return (xb * (1 + v0) / 2 + (x - xb)) / tot, 1 / tot
+end
+-- 第 x（0～1，按时间）处的位置、速度（格 / 秒）
+function VehDefs.rocketAt(P, tf, xb, x)
+  local u, du = VehDefs.rocketU(x, xb)
+  local a = 1 - u
+  local pos = P[1] * (a * a * a) + P[2] * (3 * a * a * u) + P[3] * (3 * a * u * u) + P[4] * (u * u * u)
+  local d = (P[2] - P[1]) * (3 * a * a) + (P[3] - P[2]) * (6 * a * u) + (P[4] - P[3]) * (3 * u * u)
+  return pos, d * (du / tf)
+end
+
 function VehDefs.smokeTubes(d, base, yaw)
   local out = {}
   local S = d.smoke

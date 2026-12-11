@@ -3099,7 +3099,7 @@ function Fx.init(G)
       end
       -- 大弹（爱国者 GEM-T，900 公斤）：发射那一声放慢、放响——更沉的轰鸣（12-09 第七十四包）
       local heavySnd = kind == "missile" and aw.wt and (aw.wt.kg or 0) >= 400
-      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or nil) end   -- 抛射的：先是挂架弹开的一声
+      if not mine(e) and not aw.hyper then G.sfx((kind == "missile" and not e.ej) and "msl" or "bombRel", e.p, heavySnd and { speed = 0.72, vol = 1.6, must = true } or aw.snd) end   -- aw.snd：按型号的发射声（GMLRS 放慢放响）   -- 抛射的：先是挂架弹开的一声
       flying[e.id] = { wm = mdl, glow = glow, flame = flame, d = aw.shape and aw.shape.d, half = (aw.shape and aw.shape.L or 5) / 2, p = e.p, v = e.v, gb = kind == "bomb", t = 0, kind = kind, trailT = 0,
         burn = aw.burn or 4, aw = aw, cfs = table.create(#mdl.parts), tg = e.tg, w = e.w, my = mine(e), tm = e.tm,   -- my：自己打出去的（Marks.lua 给自己的炸弹标落点）；tm：哪一队的（12-02）
         -- 自转按真弹（AirDefs.FLIGHT，12-03 用户「我需要完美还原」；原来所有导弹一律转）：滚转弹体的（突击、攻击、旋风、短号、竞技、婴儿、
@@ -3261,6 +3261,7 @@ function Fx.init(G)
   local function pathAt(s)
     local P = s.path
     local x = math.clamp((os.clock() - s.pathT0) / s.pathTf, 0, 1)
+    if s.pathB then return VD.rocketAt(P, s.pathTf, s.pathB, x) end   -- 火箭炮的火箭弹（M270，12-11 第七十五包）：同服务器 Ents.lua rkStep 的弧线、进度
     local u = 0.55 * x + 0.45 * x * x
     local a = 1 - u
     local pos = P[1] * (a * a * a) + P[2] * (3 * a * a * u) + P[3] * (3 * a * u * u) + P[4] * (u * u * u)
@@ -3342,6 +3343,7 @@ function Fx.init(G)
         local tm = s.t - (s.ejDur or 0)   -- 抛射的弹：发动机从点火那一刻算
         local burning = s.aw and AD.motorOn(s.aw, tm) or (tm < s.burn)   -- 双脉冲第二次、巡航弹一直开
         if s.hyper then burning = s.lit end
+        if s.pathB then burning = tm < (s.pathTb or 2) end   -- 火箭炮的火箭弹：助推段（服务器给的弧线进度里那一段）烧完就灭、不再冒烟，靠惯性飞
         if s.ejUntil then burning = false end   -- 抛射的弹：还没点火
         if not burning and s.roar then stopRoar(s) end
         if s.far then FARM.step(s, burning, camP, pxA) end
@@ -4028,6 +4030,34 @@ function Fx.init(G)
       end
     end
   end
+  -- 火箭炮发射（M270 的 GMLRS，12-11 第七十五包）：照真车发射的录像——箱口一团火光、白烟往前涌；发射箱前后是通的，燃气从箱尾喷出来、
+  --   顶到车后面的地上朝四面掀起一大片土；发射车罩在越积越厚的白灰色烟云里（一发接一发，一层压一层），很久才散。
+  --   烟、尘那几层同地空弹（FL.samLaunch 里定义的），大小按 GMLRS（300 公斤：k 约 1.6）
+  FL.mlrsLaunch = function(M, dir, tl)
+    if not VL then return end
+    FL.samLaunch(M, dir, 99)   -- 那几层烟、尘第一次用时在里面建（tl > 3 不画，只建）
+    if tl > 3 then return end
+    local n = (tl <= 1) and 1 or 0.6
+    local k = 1.6
+    local Lb = 10.5   -- 箱口到箱尾（发射箱长，模型上量的）
+    local rear = M - dir * Lb
+    VL.emit("samPuff", k, lookCF(M + dir * 2 * k, dir), math.floor(8 * n + 0.5))
+    VL.emit("samBlast", k * 1.25, lookCF(rear, -dir), math.floor(11 * n + 0.5))
+    if tl <= 2 then
+      -- 箱尾往后下方的燃气顶到地上：朝四面掀尘（箱尾正下方的地上，最多 20 格深）、一团慢慢胀开的烟云
+      local _, gp = groundUnder(rear, 20)
+      local at = gp or (rear - V(0, 4.5, 0))
+      for i = 0, 5 do
+        local a = i * math.pi / 3
+        muzzleDust(rear, V(math.cos(a), 0, math.sin(a)), 1.2, false, tl, false, false, 1.0)
+      end
+      VL.emit("samCloud", k * 0.8, lookCF(at + V(0, 3, 0), UP), math.floor(4 * n + 0.5))
+      VL.emit("samCloud", k * 0.8, lookCF(M - dir * Lb * 0.5, UP), math.floor(2 * n + 0.5))
+    end
+    flash(M, RGB(255, 214, 150), 60, 8, 0.3)
+    flash(rear, RGB(255, 190, 120), 45, 6, 0.3)
+    FL.mlrsN = (FL.mlrsN or 0) + 1   -- 测试用
+  end
   local function vfire(e)
     local big = e.f == "tank" or e.f == "arty"
     local dir = (typeof(e.d) == "Vector3" and e.d.Magnitude > 0.01) and e.d.Unit or V(0, 0, -1)
@@ -4044,6 +4074,8 @@ function Fx.init(G)
       elseif f == "msl" then
         if tl <= 2 then G.muzzleSmall("a", M + dir * 0.6, dir, key) end
         FL.samLaunch(M, dir, tl, e.w)
+      elseif f == "mlrs" then   -- 火箭炮（M270，12-11 第七十五包）
+        FL.mlrsLaunch(M, dir, tl)
       elseif tl <= 2 then
         G.mgMuzzle((VD.W[e.w or ""] and VD.W[e.w or ""].snd == "mg127") and "h" or "r", M + dir * 0.3, dir, key, sight0)
       end
@@ -4054,10 +4086,10 @@ function Fx.init(G)
       local myV = G.drive ~= nil and G.drive.id ~= nil and G.drive.id == e.id
       if f == "ac" or f == "agun" then
         if not myV and not G.gunSnd(e.id and ("v" .. tostring(e.id) .. ":" .. tostring(e.g or "")) or nil, "ac", M, e.r, e.c) then G.playSound("lmg", M) end
-      elseif f ~= "msl" then
+      elseif f ~= "msl" and f ~= "mlrs" then
         G.playSound("lmg", M)
       end
-      if G.vehRecoil and e.id then G.vehRecoil(e.id, e.g, e.w) end
+      if G.vehRecoil and e.id and f ~= "mlrs" then G.vehRecoil(e.id, e.g, e.w) end   -- 火箭炮没有炮管后坐
       return
     end
     local k, brake = gunInfo(e)
@@ -4528,6 +4560,17 @@ function Fx.init(G)
         local fs = flying[e.id]
         if fs and typeof(e.a) == "Vector3" and typeof(e.d) == "Vector3" then
           fs.path, fs.pathT0, fs.pathTf, fs.lit = { e.a, e.b, e.c, e.d }, os.clock(), e.tf or 5, true
+        end
+      elseif k == "rkPath" then   -- 火箭炮的火箭弹（M270 的 GMLRS，12-11 第七十五包）：照服务器同一条弧线画（VehDefs.rocketAt），不用校正；落地前 1.3 秒落点那里一声呼啸
+        local fs = flying[e.id]
+        local tf = tonumber(e.tf) or 5
+        if fs and typeof(e.a) == "Vector3" and typeof(e.d) == "Vector3" then
+          local xb = tonumber(e.xb) or 0.3
+          fs.path, fs.pathT0, fs.pathTf, fs.pathB, fs.pathTb = { e.a, e.b, e.c, e.d }, os.clock(), tf, xb, tf * xb
+        end
+        if typeof(e.d) == "Vector3" then
+          local at = e.d
+          task.delay(math.max(0, tf - 1.3), function() G.playSound("rocket", at, 0.6) end)
         end
       elseif k == "nuke" or k == "nukeWarn" or k == "nukeDive" or k == "nukeBomber" then
         if G.nukeEvent then (G.try_ or pcall)(G.nukeEvent, e) end

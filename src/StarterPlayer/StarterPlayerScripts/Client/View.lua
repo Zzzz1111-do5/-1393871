@@ -463,9 +463,16 @@ function View.init(G)
       local tacNo = em:GetAttribute("TacNo")
       if type(tacNo) == "number" and d.turret then
         local ts, tp = d.turret.size, M.tpiv or d.turret.pivot
+        local hb = d.gun and d.gun.hit   -- 发射箱当「炮」的车（M270、爱国者、NASAMS：VehDefs gun.hit，耳轴系的盒子）
         for side = -1, 1, 2 do   -- 正面朝外（Front 面 −Z 转到 ±X）
-          decal("turret", CFrame.new(side * (ts.X / 2 * 0.98 + 0.06), ts.Y * 0.5, 0.2) * CFrame.Angles(0, -side * math.pi / 2, 0),
-            string.format("%03d", math.clamp(math.floor(tacNo), 0, 999)), Color3.fromRGB(236, 236, 230), 3.0, 1.3)
+          local txt = string.format("%03d", math.clamp(math.floor(tacNo), 0, 999))
+          if hb then   -- 12-11 第七十五包：号码贴在发射箱两侧、跟着发射箱抬（原来贴在炮塔上，发射箱竖起来号码悬在半空）
+            decal("gun", CFrame.new(hb.off.X + side * (hb.size.X / 2 + 0.06), hb.off.Y, hb.off.Z) * CFrame.Angles(0, -side * math.pi / 2, 0),
+              txt, Color3.fromRGB(236, 236, 230), 3.0, 1.3)
+          else
+            decal("turret", CFrame.new(side * (ts.X / 2 * 0.98 + 0.06), ts.Y * 0.5, 0.2) * CFrame.Angles(0, -side * math.pi / 2, 0),
+              txt, Color3.fromRGB(236, 236, 230), 3.0, 1.3)
+          end
         end
       end
       local emb = em:GetAttribute("Emb")

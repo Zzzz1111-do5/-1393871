@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1906 / 2760 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1908 / 2762 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -121,6 +121,7 @@ return {
     ["arole.theli"] = "Hélicoptère de transport",
     ["arole.uav"] = "Drone armé",
     ["arole.uheli"] = "Hélicoptère utilitaire",
+    ["aw.mlrs"] = "Roquette GMLRS",
     ["aw.s57e6"] = "Missile sol-air 57E6",
     ["aw.s9m31"] = "Missile sol-air 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
@@ -1176,6 +1177,7 @@ return {
     ["veh.gepard1a2"] = "Gepard 1A2 AA automoteur",
     ["veh.hq17"] = "Véhicule SAM HQ-17",
     ["veh.kpz70"] = "Char KPz 70",
+    ["veh.laying"] = "Lanceur en cours de pointage",
     ["veh.lcac"] = "LCAC Type 726",
     ["veh.lcm"] = "Barge de débarquement",
     ["veh.lcs2"] = "Navire de combat littoral LCS-2",
@@ -1322,7 +1324,7 @@ return {
     ["vw.m242m919"] = "25 mm M242 Bushmaster (M919 à uranium appauvri)",
     ["vw.malyutka"] = "Missile antichar 9M14 Malyoutka",
     ["vw.milan"] = "Missile antichar MILAN",
-    ["vw.mlrs"] = "Lance-roquettes",
+    ["vw.mlrs"] = "Roquette guidée M31A1 GMLRS",
     ["vw.pkt"] = "Mitrailleuse coaxiale PKTM de 7,62 mm",
     ["vw.rh202"] = "Canon automatique de 20 mm Rh 202",
     ["vw.rkt9"] = "Roquettes de 80 mm (panier de 9 tubes)",

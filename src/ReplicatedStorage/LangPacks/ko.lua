@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1980 / 2760 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1982 / 2762 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -122,6 +122,7 @@ return {
     ["arole.theli"] = "수송 헬기",
     ["arole.uav"] = "무장 드론",
     ["arole.uheli"] = "다목적 헬기",
+    ["aw.mlrs"] = "GMLRS 로켓",
     ["aw.s57e6"] = "57E6 지대공 미사일",
     ["aw.s9m31"] = "9M31 지대공 미사일",
     ["aw.sfim92"] = "FIM-92 스팅어",
@@ -1216,6 +1217,7 @@ return {
     ["veh.jltv"] = "JLTV 합동 경전술차량",
     ["veh.ka52"] = "Ka-52 앨리게이터",
     ["veh.kpz70"] = "KPz 70 주력 전차",
+    ["veh.laying"] = "발사대 조준 중",
     ["veh.lcac"] = "726형 공기부양정",
     ["veh.lcm"] = "상륙정",
     ["veh.lcs2"] = "LCS-2 연안 전투함",
@@ -1397,7 +1399,7 @@ return {
     ["vw.m242m919"] = "25 mm M242 체인건(M919 열화우라늄탄)",
     ["vw.malyutka"] = "9M14 말류트카 대전차 미사일",
     ["vw.milan"] = "밀란 대전차 미사일",
-    ["vw.mlrs"] = "다연장 로켓",
+    ["vw.mlrs"] = "M31A1 GMLRS 유도 로켓",
     ["vw.pkt"] = "7.62mm PKTM 공축 기관총",
     ["vw.rh202"] = "20 mm Rh 202 기관포",
     ["vw.rkt9"] = "80mm 로켓（9연장 포드）",

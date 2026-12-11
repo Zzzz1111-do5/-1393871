@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：es 的译文（1905 / 2760 条）
+-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1907 / 2762 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -121,6 +121,7 @@ return {
     ["arole.theli"] = "Helicóptero de transporte",
     ["arole.uav"] = "Dron armado",
     ["arole.uheli"] = "Helicóptero utilitario",
+    ["aw.mlrs"] = "Cohete GMLRS",
     ["aw.s57e6"] = "Misil tierra-aire 57E6",
     ["aw.s9m31"] = "Misil tierra-aire 9M31",
     ["aw.sfim92"] = "FIM-92 Stinger",
@@ -1178,6 +1179,7 @@ return {
     ["veh.gepard1a2"] = "Antiaéreo autopropulsado Gepard 1A2",
     ["veh.hq17"] = "Vehículo SAM HQ-17",
     ["veh.kpz70"] = "Carro KPz 70",
+    ["veh.laying"] = "Lanzador aún apuntando",
     ["veh.lcac"] = "LCAC Tipo 726",
     ["veh.lcm"] = "Lancha de desembarco",
     ["veh.lcs2"] = "Buque de combate litoral LCS-2",
@@ -1324,7 +1326,7 @@ return {
     ["vw.m242m919"] = "25 mm M242 Bushmaster (M919 de uranio empobrecido)",
     ["vw.malyutka"] = "Misil antitanque 9M14 Malyutka",
     ["vw.milan"] = "Misil antitanque MILAN",
-    ["vw.mlrs"] = "Lanzacohetes múltiple",
+    ["vw.mlrs"] = "Cohete guiado M31A1 GMLRS",
     ["vw.pkt"] = "Ametralladora coaxial PKTM de 7,62 mm",
     ["vw.rh202"] = "Cañón automático de 20 mm Rh 202",
     ["vw.rkt9"] = "Cohetes de 80 mm (lanzador de 9 tubos)",

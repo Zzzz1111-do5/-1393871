@@ -806,7 +806,10 @@ function Armor.init(G)
     local st = e.wst[wid]
     local t = now()
     -- 机枪一秒十几发，网络抖一下前后两条消息就挤在一起：早到三成以内也认，下一发从「该到的时刻」往后排（平均射速还是那么多）
-    local early = (w.kind == "gun") and w.rate * 0.3 or 0
+    -- 12-11 第七十五包：别的武器（单发的炮、火箭炮、地空弹）同理——客户端按住开火正好按射速一发接一发，两条消息的网络延迟差一点点，
+    --   第二条就比服务器记的「下一发」早到几毫秒、被整条丢掉（客户端以为打出去了：M270 按住连射隔一发丢一发）：早到一成（最多 0.2 秒）以内也认，
+    --   下一发同样从「该到的时刻」往后排
+    local early = (w.kind == "gun") and w.rate * 0.3 or math.min(0.2, (w.rate or 1) * 0.1)
     if t < st.next - early then return end
     if st.mag <= 0 then
       if st.reserve <= 0 then return end
@@ -1043,20 +1046,39 @@ function Armor.init(G)
       local flat = V(aim.X - mz.Position.X, 0, aim.Z - mz.Position.Z)
       local dist = flat.Magnitude
       if dist < w.minR or dist > w.maxR then G.msg(P.pl, "bad", "ui.outOfRange") return end
-      local sc = (w.scatter or 10) + dist * 0.01
+      -- 火箭炮（M270，VehDefs turret.erect.aim；12-11 第七十五包）：发射架没起竖到 deg 不发；方位没转到瞄准点（差 8° 以上）不发——
+      --   客户端 Drive.lua 先查过（差 2.5° 就不发），这里只挡明显不对的
+      local erD = d.turret and d.turret.erect
+      if erD and (e.gp or 0) < erD.deg - 1.5 then G.msg(P.pl, "bad", "veh.notErect") return end
+      if erD and erD.aim then
+        local rel = VD.turretCF(d, base, 0):PointToObjectSpace(aim)
+        local yawT = math.deg(math.atan2(rel.X, -rel.Z))
+        if math.abs(((yawT - (e.ty or 0)) + 180) % 360 - 180) > 8 then G.msg(P.pl, "bad", "veh.laying") return end
+      end
+      local sc = (w.scatter or 10) + dist * (w.scatterK or 0.01)
       -- 炮兵视角的散布圈（ArtyView.lua，用户 11-25）：瞄准稳了圈小（基础的一半），刚挪过圈大（两倍）；没开炮兵视角按原来的
       local dk = msg and tonumber(msg.disp)
       if dk then sc = sc * (0.5 + 1.5 * math.clamp(dk, 0, 1)) end
       local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * sc   -- 圈里均匀落
       local x, z = aim.X + math.cos(a) * r, aim.Z + math.sin(a) * r
-      G.shell(V(x, Map.ground(x, z), z), w, S, w.flight + dist / 700, mz.Position)
-      G.fx({ k = "vfire", p = mz.Position, d = gdir, f = "arty", id = e.id })
+      local R = d.mlrs
+      if w.rkt and R and R.tubes and #R.tubes > 0 and G.mlrsFire then
+        -- 看得见的火箭弹（GMLRS）：12 个箱口轮着出（VehDefs mlrs.tubes，耳轴系），顺着发射箱的方向出去、照 VehDefs.rocketPath 的弧线落到点上
+        e.mlrsI = ((e.mlrsI or 0) % #R.tubes) + 1
+        local g = VD.gunCF(d, base, e.ty, e.gp)
+        local o = (g * CF(R.tubes[e.mlrsI])).Position
+        G.mlrsFire(o, g.LookVector, V(x, Map.ground(x, z), z), w, S, { e.model, P.char }, e.id)
+        G.fx({ k = "vfire", p = o, d = g.LookVector, f = "mlrs", id = e.id, w = wid, ti = e.mlrsI })
+      else
+        G.shell(V(x, Map.ground(x, z), z), w, S, w.flight + dist / 700, mz.Position)
+        G.fx({ k = "vfire", p = mz.Position, d = gdir, f = "arty", id = e.id })
+      end
     end
     st.mag -= 1
     local rk = (G.wtReloadK and w.kind == "shell") and G.wtReloadK(e) or 1   -- 装填手没了：别人凑合装填，慢六成
     if w.kind == "shell" and e.crewRel then rk *= e.crewRel end   -- 乘员技能「装填」（WtCrew，Tech.lua 出车时写的）
     if w.kind == "shell" and BAL.GUN[wid] and G.wtRackK then rk *= G.wtRackK(e) end   -- ④ 待发弹架空了：从车体弹架里拿，装得慢
-    st.next = ((w.kind == "gun") and math.max(t, st.next) or t) + w.rate * rk
+    st.next = math.max(t, st.next) + w.rate * rk   -- 早到的（上面那点容差）从该到的时刻往后排，不累积提前
     if st.mag <= 0 and st.reserve > 0 then   -- 弹匣打空：换弹
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n

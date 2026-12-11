@@ -1566,6 +1566,46 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十五包（12-11）**：用户「做 继续打磨」（接第七十四包说的「M270：把发射箱切出来、打的时候转向抬起、火箭弹拖着烟飞出去」）。
+  用户同时叫了 /workflow-authoring，Workflow 调用被权限分类器拒了（不要绕：也不开子代理），整包一个人做
+  - **切模型** `tools/models/llmsplit.py m270`（新）：从 git blob（SPEC orig）读切之前的 m270.glb，按连通块挑发射装填模块（块中心 Y > 4.3、Z > 0.5），
+    装填吊臂（箱子坐标 u > 7.5）沿 −U 缩回 3.47，绕耳轴转 +28.5°（压平）、绕座圈竖轴转回正前；写 Gun_L1（7783 三角，g = Gun）和切剩的 Body_1x / Body_2x
+    （rep 顶替 Body_1 / Body_2：没重导就照旧画原块）；ImportedMeta m270 行加 tur / gun / muz / off（再跑一遍结果不变）。
+    量法：发射箱零件里 > 3 格的长边方向直方图（28.5°，1343 条）；箱口一排圆顶是弹头（箱口朝驾驶室）；履带中心 X = 1.1（整车偏右 → off = −1.1）
+  - **元数据 off**：VehModels（OFF / v3o：块中心、tpiv / gpiv、rws、轮心、eraSpawn、LK.add 的 at；大小不加）和 VehDefs 的元数据覆盖（turret.pivot、gun.pivot、sight、rws）都加上
+  - **D.m270**：turret.pivot (0, 4.6, 5.39)、gun.pivot (0, −0.058, 3.528)、len 10.47（muz）、trav 25、`turret.erect = { aim = true, deg = 15, rate = 6 }`、
+    gun.hit 整个模块（耳轴系 size 8.75 × 6.3 × 10.82、off z −5.06）、turret.size 8.7 × 3.1 × 7.7（参数化外形的炮塔盒）、
+    `mlrs.tubes` 12 个箱口（耳轴系；单号左箱、双号右箱，上排三个再下排三个）
+  - **起竖 aim 模式**（Drive.lua aimTurret）：erectOn 时 gp < deg 以前 wantYaw = 0；wantPitch = max(deg, 瞄准的俯仰)；俯仰速度 er.rate（度 / 秒）；
+    收的时候同旧的：先转回 0（保持当前俯仰）再放平。arty 武器 rkt 的 wantPitch = `VD.mlrsElev(w, horiz)`（20° + 40° × 射程比例）。
+    tryFire：arty 有 erect 的查 gp ≥ deg − 1.5（veh.notErect）、aim 的再查 |ty − wantTy| ≤ 2.5、|gp − wantGp| ≤ 3（veh.laying）；按住开火 `w.rkt` 也连发；
+    rkt 的开火手感走 sam 那一支（车身推一下，没有炮的后坐 / 炮口烟）
+  - **弧线（共用）** VehDefs：`rocketPath(P0, d0, P3)` → 四个点、tf、xb（P1 = P0 + d0 × 0.42 水平距离；P2 = P3 − 水平方向 × 0.14 + 上 (0.3 × 水平距离 + 高差的一半)；
+    tf = 1.5 + 弧长 / 1600；xb = min(0.45, 2 / tf)）；`rocketU(x, xb)`（助推段从 0.15 匀加速到 1，之后匀速；按总量归一）；`rocketAt(P, tf, xb, x)` → 位置、速度。
+    数（tools 外的 numpy 核对）：3000 格最高约 790、末段 72° 下扎、3.8 秒；6000 格最高约 1900、6.3 秒、最快约 1650 格 / 秒
+  - **服务器** Ents.lua `G.mlrsFire(o, d0, tgt, w, src, ignore, byEnt)`：G.launch kind missile（MUN：防空车雷达看得见、C-RAM 打得下），step `rkStep`
+    （同 Nuke guide：每步摆到 x0 的点、速度 = 到 x1 的差；x1 ≥ 1 以后顺着终点速度直飞、life + 2 秒），发 fx `rkPath`（a b c d tf xb）；
+    Armor.lua arty 分支：erect 查 gp、aim 查方位（转塔系里瞄准点的方位和 e.ty 差 > 8° → veh.laying），散布 `scatter + dist × scatterK`，
+    `w.rkt` 且有 `d.mlrs` → 轮着箱口（e.mlrsI）从 `VD.gunCF × tube` 出、d0 = 发射箱 LookVector，vfire f = "mlrs"（带 ti）；别的照旧 G.shell。
+    Armory FIRE.varty 的 rkt 同样走 G.mlrsFire（d0 = 水平方向抬 mlrsElev）。**开火限速**：非机枪也给早到容差 min(0.2, rate × 0.1)，
+    st.next = max(t, st.next) + rate（按住正好按射速连发时第二条消息早到几毫秒被丢——模拟器里复现过：t = 54.433 / next = 54.433 被拒）
+  - **客户端** Fx.lua：pathAt 有 `s.pathB` 用 VD.rocketAt；`rkPath` 设 path / pathT0 / pathTf / pathB / pathTb、tf − 1.3 秒在落点放 "rocket" 呼啸；
+    stepShots `s.pathB` 时 burning = tm < pathTb（助推完灭火、不冒烟）；newShot 发射声用 `aw.snd`；`FL.mlrsLaunch(M, dir, tl)`（先调 samLaunch(…, 99) 建层）：
+    samPuff 箱口、samBlast 箱尾（箱口往后 10.5）、tl ≤ 2 时箱尾下面六向 muzzleDust + samCloud 两处、两盏 flash；vfire f = "mlrs" 不放机枪声、不做 vehRecoil。
+    ArtyView：rkt 的弧线用 rocketPath（xb = 0 均匀取点）、飞行时间用 tf、散布用 scatterK。
+    View.lua 战术编号贴花：有 `gun.hit` 的车（M270 / 爱国者 / NASAMS）贴在 gun 组、发射箱盒子两侧（hit.off ± size.X / 2），跟着俯仰
+  - llmsplit 写元数据时连 hull / w / h / len 一起按行军姿势重算（原来是发射箱转在侧面量的 12.3 × 13.4：VehModels 看不见的悬挂弹簧按它的宽缩放，偏宽）；
+    行首字段一律写在 credit 后面（tur 原来插在 parts 后面、w 前面，w 也重算以后 tur 会丢）
+  - **数据**：VD.W.mlrs（rkt、dmg 520、splash 34、rate 3、mag 12、reload 120、reserve 12、minR 500、maxR 6000、scatter 6、scatterK 0.002）；
+    AirDefs.W.mlrs（kind **ssm**：不进 aam / agm / rkt 那几张表、不放大射程；burn 2、smoke heavy、snd、shape L 11 / d 0.64）；
+    WeaponModels D.mlrs + 新 nose "ogive"（同弹体色的细长尖头）；WtDamage WPN.mlrs（HE p0 60）、TNT.mlrs 27（估：约 23 kg PBXN-109 × 1.17）；
+    Lang veh.laying、vw.mlrs → 「M31A1 GMLRS 制导火箭弹」、aw.mlrs；tools/i18n/tr/mlrs75.tsv
+  - 资料（WebSearch）：M270 方位 5°/s、俯仰 0.9°/s、最大仰角 60°，A1 瞄准时间缩约八成；12 发不到 40 秒；装填 M270 约 4 分钟 / A1 约 3 分钟；
+    M31A1 3.94 m、227 mm、约 300 kg、90 kg 单一弹头、70 km、2.5 马赫以上。没查到：燃烧时间、CEP（游戏里 2 秒、散布 6 格 + 0.2%，估）
+  - 测试：新 `tools/mock/m270.lua`（63 项：型号表 / 元数据 off、假导入模型的块位置和 rep、起竖时序和 15° 以前方位不动、没竖 / 没转到位不发、
+    转向 + 俯仰照射程、箱口 / 方向 / 两边同一条弧线、发射效果（远 / 近两档）、落点和炸点、敌车挨炸、飞行时间 = 炮兵视角写的、按住连射 3 秒一发、箱口轮换、
+    客户端发几次服务器认几次、收架顺序（转回来时一直抬着）、收好以前不动）
+  - 没做：爱国者支腿（要切 patriot.glb）；M-SHORAD 炮塔（要新建模型）；发射箱打空以后箱口没变化（真车是一个个易碎盖）
 - **B 第七十四包（12-09）**：用户「导弹发射车啥的也搞起来」
   - 摸底：爱国者 `weapons = {}` + `needsAir`（G.vehModels / Depots 都滤掉它：经典模式出车列表没有，战雷科技树里开出来打不了）；
     `Config.VehicleMod.patriot = { sam = true }` 没有任何代码读；M-SHORAD 只有 30 炮、模型是 M1126 运兵车 + M151 机枪站；M270 的发射箱焊在 Body 里

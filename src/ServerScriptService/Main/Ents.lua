@@ -547,6 +547,39 @@ function Ents.init(G)
     end)
   end
 
+  -- 火箭炮的火箭弹（M270 的 GMLRS，12-11 第七十五包）：从箱口 o 顺着发射箱方向 d0 出去，照 VehDefs.rocketPath 的弧线飞到 tgt——
+  --   每步先把位置摆到弧线上、速度设成到下一步位置的差（同 Nuke.lua 的核导弹；弧线、总时间发给客户端 rkPath，客户端照同一个式子画，
+  --   不用一帧帧校正），stepShots 接着照速度打射线：打着车、房子、地面照常炸（车按战雷式伤害，地上按材质）。飞完弧线还没碰到东西
+  --   （落点按地形高度算，差一点点）就顺着最后的方向接着飞到碰上为止（最多 2 秒）。kind = missile：防空车、C-RAM 的雷达看得见、打得下来
+  local VDr = nil
+  local function rkStep(s, dt)
+    s.age = (s.age or 0) + dt
+    if s.rkDone then return false end
+    local x0, x1 = (s.age - dt) / s.rkTf, s.age / s.rkTf
+    local p0 = VDr.rocketAt(s.rkP, s.rkTf, s.rkXb, math.max(0, x0))
+    if x1 >= 1 then
+      local _, v1 = VDr.rocketAt(s.rkP, s.rkTf, s.rkXb, 1)
+      s.pos, s.vel = p0, v1
+      s.rkDone = true
+      s.life = s.t + 2
+      return false
+    end
+    local p1 = VDr.rocketAt(s.rkP, s.rkTf, s.rkXb, x1)
+    s.pos = p0
+    s.vel = (p1 - p0) / math.max(dt, 1e-3)
+    return false
+  end
+  G.rkStep = rkStep   -- 测试用
+  function G.mlrsFire(o, d0, tgt, w, src, ignore, byEnt)
+    VDr = VDr or require(game:GetService("ReplicatedStorage"):WaitForChild("VehDefs"))
+    local P, tf, xb = VDr.rocketPath(o, d0, tgt)
+    local _, v0 = VDr.rocketAt(P, tf, xb, 0)
+    local s = G.launch({ kind = "missile", pos = o, vel = v0, w = w, src = src, ignore = ignore or {}, life = tf + 2,
+      step = rkStep, age = 0, byEnt = byEnt, rkP = P, rkTf = tf, rkXb = xb, rkTgt = tgt })
+    G.fx({ k = "rkPath", id = s.id, a = P[1], b = P[2], c = P[3], d = P[4], tf = tf, xb = xb })
+    return s
+  end
+
   local function stepShots(dt)
     -- 这一帧在飞的敌方弹药（炮弹扫过它们就打掉）：没有就不查
     local muns = nil
