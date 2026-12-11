@@ -527,6 +527,7 @@ function Fly.init(G)
       local every = (own or tracked or dist < 1500) and 1 or ((dist < 4000) and 2 or 4)
       if v.frame % every == 0 then AM.pose(M, v.cf, c, os.clock()) end
       if G.aeroStep then G.aeroStep(v, dt, own or nil, camPos) end   -- 机翼凝结雾、翼尖涡流、蒸汽锥、音爆（Aero.lua）
+      if G.airSoundStep then G.airSoundStep(v, own or nil, engDead, c) end   -- 别人的飞机的发动机声：记位置、油门（AirSound.lua，声速延迟 + 多普勒）
       -- 旋翼下洗（用户 11-20：载具照 UE5 的水平升级）：直升机离地 / 水面 70 格以内，正下方往四周吹起一圈尘土（陆地）或水雾（海面），越低越浓
       if d.rotor and dist < 2200 then
         local p = v.cf.Position

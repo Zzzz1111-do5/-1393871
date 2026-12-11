@@ -538,6 +538,7 @@ local ENUMS = {
   ContextActionResult = "Sink Pass",
   LightingStyle = "Realistic Soft",   -- 新版光照（Technology 弃用后）：World.lighting 设 Realistic
   AlphaMode = "Overlay Transparency TintMask Opaque",   -- SurfaceAppearance：叶片卡片要 Transparency 才镂空（Scenery 11-29）
+  RollOffMode = "Inverse Linear InverseTapered LinearSquare",   -- Sound 按距离衰减的方式（别的飞机的发动机声 AirSound.lua、别人的车 View.lua）
 }
 local Enum = {}
 -- 有的枚举 Value 不是 0、1、2…：渲染优先级同 Roblox（First 0、Input 100、Camera 200、Character 300、Last 2000），
@@ -1476,6 +1477,7 @@ def("CylinderHandleAdornment", "Instance", {
 def("Atmosphere", "Instance", { Density = { T.number, 0.3 }, Offset = { T.number, 0 }, Haze = { T.number, 0 }, Glare = { T.number, 0 }, Color = { T.Color3, newC3(0.78, 0.78, 0.78) }, Decay = { T.Color3, newC3(0.42, 0.44, 0.49) } })
 def("IntValue", "Instance", { Value = { function(v) return type(v) == "number" and v == math.floor(v) end, 0 } })
 def("Sound", "Instance", { SoundId = { T.string, "" }, Volume = { T.number, 0.5 }, RollOffMaxDistance = { T.number, 10000 }, RollOffMinDistance = { T.number, 10 }, Looped = { T.bool, false },
+  RollOffMode = { E("RollOffMode"), Enum.RollOffMode.Inverse },
   PlaybackSpeed = { T.number, 1 }, TimePosition = { T.number, 0 }, PlayOnRemove = { T.bool, false },
   PlaybackRegionsEnabled = { T.bool, false }, PlaybackRegion = { T.NumberRange, NumberRange.new(0, 60000) }, LoopRegion = { T.NumberRange, NumberRange.new(0, 60000) },
   IsPlaying = { T.bool, false } },   -- 真机上只读；这里 Play / Stop 记一下在不在放（不走时间，不会自己放完）
