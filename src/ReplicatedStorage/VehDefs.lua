@@ -187,7 +187,7 @@ VehDefs.W = {
   --   发射架起竖到 38° 才能发（服务器 Armor.lua 照 turret.erect 查）；两枚之间隔 3 秒（真系统齐射两枚也隔几秒）。射程照 WtMissiles 的卡（160 公里）
   spac2 = { kind = "sam", dmg = 900, rate = 3.0, mag = 4, reload = 0, reserve = 0, range = 60000,
     vs = { inf = 0.3, light = 0.5, armor = 0.15, air = 1, ship = 0.3, fort = 0.15 }, fx = "msl" },
-  -- 猎豹 1A2 炮舱外侧的四枚「毒刺」（FIM-92，红外 / 紫外双色导引头，射程约 4.8 公里、2.2 马赫）
+  -- 猎豹 1A2 炮舱外侧的四枚「毒刺」（FIM-92，红外 / 紫外双色导引头，射程约 4.8 公里、2.2 马赫）；M-SHORAD 炮塔左边的四联装也是它（12-11 第七十七包）
   sfim92 = { kind = "sam", dmg = 340, rate = 1.5, mag = 4, reload = 0, reserve = 0, range = 3960,
     vs = { inf = 0.3, light = 0.3, armor = 0.05, air = 1, ship = 0.2, fort = 0.1 }, fx = "msl" },
   vulcan = { kind = "shell", dmg = 26, speed = 2880, drop = 0.2, splash = 2.5, rate = 0.035, mag = 300, reload = 6, reserve = 1200, range = 1600,
@@ -199,6 +199,9 @@ VehDefs.W = {
   --   陶式 2A（布雷德利，发射箱两枚、车里再带五枚）：280 米 / 秒、3750 米、串联破甲 900 毫米；
   --   9M14「婴儿」（BMP-1，炮上导轨一枚、车里四枚）：120 米 / 秒、3000 米、400 毫米，又慢又难打
   tow2 = { kind = "atgm", dmg = 900, speed = 784, splash = 4, rate = 2.5, mag = 2, reload = 14, reserve = 5, range = 10500, fx = "msl", turn = 2.4 },
+  -- AGM-114L「长弓地狱火」（M-SHORAD 炮塔右边 M299 导轨上下两枚，12-11 第七十七包）：约 1.3 马赫（450 米 / 秒）、8 公里、9 公斤串联破甲；
+  --   真弹是毫米波雷达导引头、发射后不管，游戏里同上面几型——炮长十字线压着、弹往瞄准线上靠；车上不带备弹（据点补给补）
+  hf114l = { kind = "atgm", dmg = 1000, speed = 1260, splash = 4.5, rate = 2.0, mag = 2, reload = 0, reserve = 0, range = 22400, fx = "msl", turn = 3.0 },
   malyutka = { kind = "atgm", dmg = 600, speed = 336, splash = 3, rate = 1, mag = 1, reload = 25, reserve = 4, range = 8400, fx = "msl", turn = 1.3 },
   konkurs = { kind = "atgm", dmg = 750, speed = 582, splash = 3, rate = 1, mag = 1, reload = 20, reserve = 4, range = 11200, fx = "msl", turn = 1.9 },   -- 9M113「竞技」：208 米 / 秒、4 公里、600 毫米（BMP-2）
   kornet = { kind = "atgm", beam = true, dmg = 1000, speed = 840, splash = 4, rate = 2, mag = 2, reload = 18, reserve = 4, range = 15400, fx = "msl", turn = 2.2 },   -- 9M133「短号」：300 米 / 秒、5.5 公里、串联 1100 毫米（BMP-2M 的「海岸」战斗模块四联装）
@@ -826,12 +829,21 @@ D.ld2000 = wheeled({ cat = "aa", L = 30, W = 8.6, H = 10.4, hullH = 5.8, clear =
   gun = { pivot = V(0, 1.3, -1.2), len = 6.0, cal = 0.36, gatling = true }, sight = V(-1.2, 2.2, -1.0),
   smoke = { banks = { { at = V(3.6, -1.6, -11.4), yaw = 30, hull = true }, { at = V(-3.6, -1.6, -11.4), yaw = -30, hull = true } }, n = 4 },
   weapons = { "vulcan" } })
+-- M-SHORAD 第一阶段（斯特赖克 A1 + Moog RIwP 遥控炮塔，2020 年起装备；12-11 第七十七包「继续打磨」）：原来模型是 M1126 运兵车 + 小机枪站、
+--   只有一门 30 毫米炮。现在照 Leonardo DRS 的 IM-SHORAD 资料页（配图上标着各件）：XM914 30 毫米链式炮 + M240 7.62 毫米并列机枪，
+--   左边四联装 FIM-92「毒刺」（Q 用 RPS-42 雷达锁住飞机再发，sam.tubes 四个管口），右边 M299 导轨两枚 AGM-114L「长弓地狱火」
+--   （atgmTubes 两枚弹心，炮长十字线导引——真弹是毫米波雷达、发射后不管，游戏里同车载反坦克导弹一路），发射箱、导轨跟炮一起俯仰。
+--   炮塔模型是 tools/models/riwp.py 照配图比例拼的（写进 stryker.glb，转轴、耳轴、炮口、并列机枪口、光电头都在元数据里）；
+--   后来的 SGT Stout 把地狱火换成第二具毒刺（8 枚），这里按 2020 年的第一阶段
 D.mshorad = wheeled({ cat = "aa", L = 22, W = 8.4, H = 9.0, hullH = 5.8, clear = 1.6, speed = 75.4, accel = 10, rev = 23.3, turn = 44,
   axles = { -6.8, -3.2, 2.6, 6.2 }, steer = 2, wr = 1.45, ww = 1.0, wx = 3.5,
   turret = { pivot = V(0, 5.8, 0.6), size = V(4.0, 1.8, 4.2), style = "ifv", trav = 80, elev = { -8, 70 }, pods = true },
   gun = { pivot = V(0, 0.7, -2.0), len = 6.4, cal = 0.22 }, sight = V(-1.3, 1.6, -1.6),
   smoke = { banks = { { at = V(3.6, -0.2, -6.0), yaw = 30, hull = true }, { at = V(-3.6, -0.2, -6.0), yaw = -30, hull = true } }, n = 4 },
-  weapons = { "ac30" } })
+  -- 发射口（耳轴系，riwp.py 打印的）：毒刺 2 × 2 管口（上排左、右，下排左、右）、地狱火上下两枚的弹心
+  sam = { tubes = { V(-2.85, 0.34, -3.45), V(-2.27, 0.34, -3.45), V(-2.85, -0.24, -3.45), V(-2.27, -0.24, -3.45) } },
+  atgmTubes = { V(2.66, 0.52, -1.22), V(2.66, -0.22, -1.22) },
+  weapons = { "ac30", "sfim92", "hf114l", "coax" } })
 D.cram = wheeled({ cat = "aa", L = 19, W = 8.0, H = 9.6, hullH = 4.4, clear = 1.6, speed = 46.7, accel = 6, rev = 15.6, turn = 30, truck = true,
   axles = { -5.4, -2.0, 5.4 }, steer = 1, wr = 1.5, ww = 1.0, wx = 3.2,
   turret = { pivot = V(0, 4.4, 3.0), size = V(3.6, 2.4, 3.6), style = "vulcan", trav = 100, elev = { -5, 85 }, dome = true },

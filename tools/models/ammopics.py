@@ -15,6 +15,7 @@
 #   → src/ReplicatedStorage/AmmoPics.lua
 #   python3 -I tools/models/ammopics.py <渲染目录> [colors1=96] [bleed=2]
 #   python3 -I tools/models/ammopics.py alias          不重新渲：只把「弹 → 图」那张表重写（并上 WtShells.lua 里新加的弹借的图）
+#   python3 -I tools/models/ammopics.py <渲染目录> merge  只把这个目录里渲的几张并进现有的 AmmoPics.lua（同名的换掉；别的图、渐隐表照旧）
 #   型号 → 图：ammo 按 Ballistics.AMMO 的键（弹种）、w 按 VehDefs.W 的键（机枪、机炮、导弹……）、tool 按弹药栏的工具格
 import base64, json, os, re, sys
 import numpy as np
@@ -57,6 +58,7 @@ if len(sys.argv) > 1 and sys.argv[1] == 'alias':
     sys.exit(0)
 SRC = sys.argv[1]
 OPT = dict(a.split('=', 1) for a in sys.argv[2:] if '=' in a)
+MERGE = 'merge' in sys.argv[2:]   # 只并入这次渲的几张（见下面）
 COLORS2 = int(OPT.get('colors2', 254))   # 2 倍那套每张几色（≤ 254：255 留给「重复上一色」）
 COLORS1 = int(OPT.get('colors1', 96))    # 1 倍那套：图小，色数少一些（调色板也是数据）
 BLEED = int(OPT.get('bleed', 2))         # 透明边外扩几圈
@@ -195,14 +197,31 @@ for name in sorted(meta):
     pnt = os.path.join(SRC, name + '_nt.png')
     im1 = Image.open(pnt).convert('RGBA') if (m.get('nt') and os.path.exists(pnt)) else im
     pics1[name] = encode(shrink(im1, m['w'], m['h']), COLORS1)
+NEW = set(pics2)
+if MERGE:   # 只把这次渲的几张并进现有的 AmmoPics.lua（12-11 第七十七包：单渲一张地狱火，原图目录不用整批留着）——
+    #   别的图原样留着（同名的用新的），fade 照旧表、新渲的按自己的 meta
+    old = open(DST, encoding='utf-8').read()
+    PIC_RE = r'\n    (\w+) = \{ w = (\d+), h = (\d+), f = "r", p = "([^"]*)", d = "([^"]*)" \},'
+
+    def old_block(tag):
+        seg = old.split('\n  %s = {' % tag, 1)[1].split('\n  },', 1)[0]
+        return {n: (int(w_), int(h_), p_, d_) for n, w_, h_, p_, d_ in re.findall(PIC_RE, seg)}
+    o2, o1 = old_block('pics'), old_block('pics1')
+    ofade = set(re.findall(r'(\w+) = true', re.search(r'\n  fade = \{(.*?)\},?\n', old).group(1)))
+    pics2 = dict(sorted({**o2, **pics2}.items()))
+    pics1 = dict(sorted({**o1, **pics1}.items()))
+    print('并进现有的 %d 张：%s' % (len(o2), ', '.join(sorted(NEW))))
+else:
+    ofade = set()
 AMMO_ALIAS = {**shell_pics(), **AMMO_ALIAS}   # WtShells.lua 里的弹（每辆车的弹药照战雷）借的图；上面手写的优先
 AMMO_KEYS |= set(shell_pics())
 ammo = {k: AMMO_ALIAS.get(k, k) for k in sorted(AMMO_KEYS) if AMMO_ALIAS.get(k, k) in pics2}
 w = {k: W_ALIAS.get(k, k) for k in sorted(W_KEYS) if W_ALIAS.get(k, k) in pics2}
 tool = {k: k for k in TOOLS if k in pics2}
-fade = sorted(k for k in pics2 if meta[k].get('cut'))
+fade = sorted(k for k in pics2 if (meta[k].get('cut') if k in NEW else k in ofade))
 miss = sorted(k for k in AMMO_KEYS if AMMO_ALIAS.get(k, k) not in pics2)
-L = ['-- 自动生成（tools/models/ammopics.py），别手改：弹药栏的写实弹种图（用户 11-27「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」）——',
+L = ['--!optimize 2',   # 大表：Luau 优化级别（原来每次生成完手加，12-11 收进生成器）
+     '-- 自动生成（tools/models/ammopics.py），别手改：弹药栏的写实弹种图（用户 11-27「我需要你完全按照战雷的风格去做设计 而不是这种卡通风格……更拟真」）——',
      '--   Blender 按真弹的结构建模、照实物涂装渲的（tools/models/ammopics_blender.py）：横放、弹头朝右、略俯 6° 偏 10°，同一口径的弹一个毫米 → 像素比例；',
      '--   两套：pics 显示尺寸的 2 倍、pics1 显示尺寸的 1 倍（弹药栏按格子实际几个像素选；1 倍那套不写模板字）；弹种 / 机枪格的图 92 × 40（格子 96 × 60 里 x 0～92、y 10～50）、工具格 56 × 40；',
      '--   透明像素里外扩了 %d 圈边缘色（调色板里透明度 0 的颜色）：解码时照写，图缩小显示时边上不混黑；' % BLEED,

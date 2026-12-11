@@ -5331,6 +5331,11 @@
 "en": "TOW-2 ATGM"
 },
 {
+"key": "vw.hf114l",
+"zh": "「地狱火」反坦克导弹",
+"en": "AGM-114L Hellfire"
+},
+{
 "key": "vw.malyutka",
 "zh": "9M14「婴儿」反坦克导弹",
 "en": "9M14 Malyutka ATGM"
@@ -18431,6 +18436,7 @@
 "100 mm Type 69",
 "152 mm M81 gun-launcher",
 "TOW-2 ATGM",
+"AGM-114L Hellfire",
 "9M14 Malyutka ATGM",
 "9M113 Konkurs ATGM",
 "9M133 Kornet ATGM",

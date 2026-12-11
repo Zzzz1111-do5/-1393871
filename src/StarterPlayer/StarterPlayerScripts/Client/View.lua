@@ -909,6 +909,20 @@ function View.init(G)
         for i, cp in ipairs(M.tubeCaps) do cp.Transparency = (i <= tf) and 0 or 1 end
       end
     end
+    -- 发射架上看得见的弹（M-SHORAD，12-11 第七十七包）：服务器车模属性 Sf / Af = 毒刺发射管 / 地狱火导轨打了几个（按顺序），
+    --   打掉的藏起来（毒刺的前盖掉了露出黑的管口、地狱火的导轨空了）；补给换上新弹以后服务器归零、这里复原。变了才改
+    if M.ammoVis then
+      for mk, list in pairs(M.ammoVis) do
+        local n = em:GetAttribute((mk == "sam") and "Sf" or "Af") or 0
+        local key = (mk == "sam") and "avS" or "avA"
+        if v[key] ~= n then
+          v[key] = n
+          for i, ps in pairs(list) do
+            for _, mp in ipairs(ps) do mp.Transparency = (i <= n) and 1 or 0 end
+          end
+        end
+      end
+    end
     -- 炮管打坏了（战雷式伤害 Wt.lua 的 barrel 模块，用户 11-26「炮管损毁……对应效果」）：炮管慢慢耷拉到俯角 5°（谁的车都这样画）
     local bdead = G.wtModState and d.gun and G.wtModState(em, d, "barrel") == 0
     if bdead then

@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1908 / 2762 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1909 / 2763 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1312,6 +1312,7 @@ return {
     ["vw.gun152k70"] = "Canon-lanceur de 152 mm XM150",
     ["vw.gun73"] = "Canon de 73 mm 2A28 Grom",
     ["vw.gun85"] = "Canon de 85 mm ZiS-S-53",
+    ["vw.hf114l"] = "AGM-114L Hellfire",
     ["vw.hj73"] = "Missile antichar HJ-73",
     ["vw.hj73c"] = "Missile antichar HJ-73C",
     ["vw.hj73c4"] = "Missile antichar HJ-73C (caisson quadruple)",

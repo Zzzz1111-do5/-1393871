@@ -860,6 +860,7 @@ local ATGM = {
   kornet = { len = 3.4, tube = 0.5, msl = 0.43, n = 4, at = "sides" },     -- 9M133「短号」：「海岸」战斗模块炮塔两侧各两具（BMP-2M）
   tow2 = { len = 3.4, tube = 0.56, msl = 0.43, n = 2, at = "left" },       -- BGM-71「陶-2」：炮塔左侧的双联装发射箱（M2A3）
   malyutka = { len = 2.4, tube = 0, msl = 0.35, n = 1, at = "rail" },      -- 9M14「婴儿」：炮上面的发射导轨（BMP-1）
+  hf114l = { len = 4.56, tube = 0, msl = 0.5, n = 2, at = "rails" },       -- AGM-114L「长弓地狱火」：炮右边 M299 导轨上下两枚（M-SHORAD，12-11 第七十七包）
 }
 XrayOwn.ATGM = ATGM
 -- 发射架的零件（弹一发一格：slot；筒、导轨、支架不带 slot）；返回零件表、框架（tur / gun）、几具
@@ -889,6 +890,19 @@ local function launcherSpecs(d, ctx, wid)
     bar(L, p + V3(0, -0.55, A.len * 0.32), p + V3(0, 0.55, A.len * 0.32), 0.04, 0.3)
     mark(L, n0, 1)
     return L, "gun", 1
+  end
+  if A.at == "rails" then   -- 炮右边的导轨箱：弹挂在导轨下面、上下两枚（炮的框架，跟着俯仰）；弹心照 VehDefs 的 atgmTubes（模型上量的）
+    local P = d.atgmTubes or {}
+    local n = math.min(A.n, #P)
+    for i = 1, n do
+      local p = P[i]
+      bar(L, p + V3(-0.26, 0.27, A.len * 0.27), p + V3(-0.26, 0.27, -A.len * 0.27), 0.06, 0.05, "dk")   -- 导轨
+      local n0 = #L
+      rod(L, p + V3(0, 0, A.len / 2), p - V3(0, 0, A.len / 2 - 0.55), A.msl)
+      rod(L, p - V3(0, 0, A.len / 2 - 0.55), p - V3(0, 0, A.len / 2), A.msl * 0.7, "tip")   -- 雷达头罩
+      mark(L, n0, i)
+    end
+    return L, "gun", n
   end
   if A.at == "roof" then   -- 炮塔顶上一具（偏后：车长、炮长舱口中间）
     local p = V3(-ts.X * 0.04, topT + A.tube * 0.75, ts.Z * 0.1)

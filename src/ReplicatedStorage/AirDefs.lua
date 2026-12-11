@@ -441,6 +441,7 @@ AirDefs.FLIGHT = {
   s8 = { roll = 22 }, ffar = { roll = 10 }, fl90 = { roll = 15 },   -- 估
   -- 车载的（VehDefs.W 的键；客户端借机载型号的外形画）
   tow1 = TOW_F, tow2 = TOW_F,
+  hf114l = { roll = 0 },   -- M-SHORAD 的长弓地狱火（12-11 第七十七包）：同机载的地狱火，滚转稳定、不转
   malyutka = SAGGER, hj73 = SAGGER, hj73c = SAGGER, hj73c4 = SAGGER,
   konkurs = { roll = 6, helix = { 1.0, 0.25, 1.8, 1.3 }, beacon = "flare", wire = true },   -- 9M113「竞技」：5～7 转 / 秒
   kornet = { roll = 7, helix = { 1.2, 0.3, 2.5, 1.2 } },                                    -- 9M133「短号」：激光驾束（转速估）

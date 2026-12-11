@@ -37,7 +37,8 @@ XrRound.ATGM_LIKE = { tow1 = "tow", tow2 = "tow", kornet = "vikhr", konkurs = "h
   hj73 = "shturm", hj73c = "shturm", hj73c4 = "shturm", ataka = "ataka", refleks = "vikhr", hj8 = "hj8",
   -- 12-04 照战雷的弹药表新加的导弹（按弹的键；炮射的没有发射架那个键）：橡树棍、眼镜蛇、GP125、9M119 借外形最像的
   mgm51b = "tow", mgm51c = "tow", m112 = "vikhr", m119 = "vikhr", gp125 = "vikhr", m113 = "hot3", m14 = "shturm", hj73e = "shturm",
-  m133 = "vikhr", m133fm3 = "vikhr", tow = "tow", tow2a = "tow", tow2b = "tow", m120 = "ataka", m120f = "ataka" }
+  m133 = "vikhr", m133fm3 = "vikhr", tow = "tow", tow2a = "tow", tow2b = "tow", m120 = "ataka", m120f = "ataka",
+  hf114l = "agm114" }   -- 12-11 第七十七包：M-SHORAD 的长弓地狱火借机载地狱火的外形
 -- 口径（毫米）：键里的数不是口径的
 XrRound.CAL = { ac2a42 = 30, ac30x2 = 30, ac30 = 30, ac30aa = 30, ac30fk = 30, zpt99 = 30, m242 = 25, m242m919 = 25, rh202 = 20, ac25 = 25, ac25g = 25,
   ac25q = 25, ac35 = 35, kpvt = 14.5, vulcan = 20, bofors40 = 40, gun152 = 152, gun152k70 = 152 }

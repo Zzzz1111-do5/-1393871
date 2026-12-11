@@ -1219,6 +1219,7 @@ function Wt.init(G)
             local before = st.mag + st.reserve
             st.reserve = math.min(full - st.mag, st.reserve + add)
             if G.wtAmmoRefill then G.wtAmmoRefill(e, wid, st.mag + st.reserve - before) end   -- ④ 配弹：按弹种记的也补（补进来几发记几发）
+            if G.loadVisRefill then G.loadVisRefill(e, wid) end   -- 发射架上看得见的弹（M270 发射箱、M-SHORAD 的毒刺 / 地狱火）：打空了的马上装上、车模复原
             gotAmmo = true
           end
         end

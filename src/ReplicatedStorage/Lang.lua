@@ -1268,6 +1268,7 @@ add("vw.gun100d", "59 式 100 毫米炮", "100 mm Type 59 (D-10T)")   -- 原来�
 add("vw.gun100d69", "69 式 100 毫米炮", "100 mm Type 69")
 add("vw.gun152", "M81 152 毫米炮 / 导弹发射器", "152 mm M81 gun-launcher")
 add("vw.tow2", "TOW-2 反坦克导弹", "TOW-2 ATGM")
+add("vw.hf114l", "「地狱火」反坦克导弹", "AGM-114L Hellfire")   -- 12-11 第七十七包：M-SHORAD 炮塔右边的两枚
 add("vw.malyutka", "9M14「婴儿」反坦克导弹", "9M14 Malyutka ATGM")
 add("vw.konkurs", "9M113「竞技」反坦克导弹", "9M113 Konkurs ATGM")
 add("vw.kornet", "9M133「短号」反坦克导弹", "9M133 Kornet ATGM")

@@ -665,6 +665,50 @@ function Armor.init(G)
 
   local function angDiff(a, b) return (a - b + 180) % 360 - 180 end
 
+  -- 发射架上看得见的弹（12-11 第七十六 / 七十七包）：车模属性记这一组打了几个——M270 的管子 Tf、地空弹的发射管 Sf、反坦克导弹的导轨 Af；
+  --   View 照它把打过的画成空的（M270 管口盖黑、M-SHORAD 的毒刺前盖掉了、地狱火导轨空了）。只有型号表写了发射口的车记
+  local LOADVIS = { sam = { "samI", "Sf" }, atgm = { "atgmI", "Af" } }
+  local function loadVisKey(d, w)
+    if w.rkt and d.mlrs then return { "mlrsI", "Tf" } end
+    if w.kind == "sam" and d.sam and d.sam.tubes then return LOADVIS.sam end
+    if w.kind == "atgm" and d.atgmTubes then return LOADVIS.atgm end
+    return nil
+  end
+  -- 换弹（弹匣打空、备弹补上）：新的一组从第 1 个打起；delay（换弹要的秒数）以后才把车模上的样子复原——
+  --   换好以前又打了的不归零（令牌 + 序号还是 0 才归）
+  local function loadVisReset(e, d, w, delay)
+    local k = loadVisKey(d, w)
+    if not k then return end
+    e[k[1]] = 0
+    if delay and delay > 0 then
+      local tok = {}
+      e[k[2] .. "Tok"] = tok
+      task.delay(delay, function()
+        if e[k[2] .. "Tok"] == tok and (e[k[1]] or 0) == 0 and e.model and e.model.Parent then e.model:SetAttribute(k[2], 0) end
+      end)
+    elseif e.model then
+      e[k[2] .. "Tok"] = nil
+      e.model:SetAttribute(k[2], 0)
+    end
+  end
+  -- 据点补给（Wt.lua supplyStep）补进来的备弹：这件武器的弹挂在发射架上看得见的，马上从备弹装上去、车模跟着复原
+  --   （原来要等弹匣打空、下一次按开火才从备弹里装：M-SHORAD 打过的毒刺管、地狱火导轨在据点里补完还是空的）。
+  --   发射架上空着的是从第 1 个起的前几个（打的时候也是从前往后打）：装上几发，空着的就少几个，下一发从第一个装着弹的口出去
+  G.loadVisRefill = function(e, wid)
+    local d = e.def
+    local st = e.wst and e.wst[wid]
+    local w = d and VD.wOf(d, wid)
+    local k = st and w and loadVisKey(d, w)
+    if not k then return end
+    local take = math.min((w.mag or 0) - st.mag, st.reserve)
+    if take <= 0 then return end
+    st.mag, st.reserve = st.mag + take, st.reserve - take
+    local empty = math.max(0, w.mag - st.mag)
+    e[k[1]] = empty
+    e[k[2] .. "Tok"] = nil   -- 正在换弹（延时复原）的不用再等
+    if e.model then e.model:SetAttribute(k[2], empty) end
+  end
+
   -- 开火那一刻客户端的炮塔、炮管、机枪塔角度（用户：弹道要顺着枪管和炮管、开火位置和枪口对上）：
   --   客户端每秒才报十来次角度，炮塔一转服务器记的就落后几度——开火时把这一刻的角度一起发来，和服务器记的差得不多才用（防作弊）
   local function fireAngles(e, m)
@@ -820,7 +864,7 @@ function Armor.init(G)
       if st.reserve <= 0 then return end
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
-      if w.rkt and d.mlrs then e.mlrsI = 0 end   -- 火箭炮（M270）补给来的新发射箱：从第 1 个管子打起
+      loadVisReset(e, d, w)   -- 补给来的新发射箱 / 新弹：从第 1 个打起，车模上马上复原（M270、M-SHORAD 的毒刺、地狱火）
     end
     local base = baseOf(e)
     fireAngles(e, msg)
@@ -963,6 +1007,7 @@ function Armor.init(G)
       local lp, v0
       if sm and sm.tubes and #sm.tubes > 0 then
         e.samI = (e.samI or 0) % #sm.tubes + 1
+        e.model:SetAttribute("Sf", e.samI)   -- 打过几个发射管（View 把它们的前盖藏起来：M-SHORAD 的毒刺箱）
         local fr = (sm.frame == "turret") and VD.turretCF(d, base, e.ty) or VD.gunCF(d, base, e.ty, e.gp)
         lp = (fr * CF(sm.tubes[e.samI])).Position
         if sm.up then
@@ -1019,6 +1064,13 @@ function Armor.init(G)
       local lp = (mz * CF(e.atgmSide * 1.2, 0.6, 1.0)).Position
       -- 只有一具发射架、不在炮旁边的（黄鼠狼 1A3 炮塔右边的「米兰」）：VehDefs atgmAt（炮塔系）就是发射口
       if d.atgmAt then lp = (VD.turretCF(d, base, e.ty) * CF(d.atgmAt)).Position end
+      -- 导轨上挂着的（M-SHORAD 的 M299 两枚地狱火，12-11 第七十七包）：VehDefs atgmTubes（耳轴系，跟着炮俯仰）一枚一个口轮着来——
+      --   就从挂着的那枚弹的位置出去（View 同时把那一枚藏起来）
+      if d.atgmTubes and #d.atgmTubes > 0 then
+        e.atgmI = (e.atgmI or 0) % #d.atgmTubes + 1
+        e.model:SetAttribute("Af", e.atgmI)
+        lp = (VD.gunCF(d, base, e.ty, e.gp) * CF(d.atgmTubes[e.atgmI])).Position
+      end
       local amB = ww.ammo and BAL.AMMO[ww.ammo]
       -- 速度、射程照选的那一型导弹（12-04：ww 是 weaponOf 按战雷资料卡盖过的；没换弹的就是发射架原来的数）
       local mv, mr = ww.speed or w.speed, ww.range or w.range
@@ -1091,16 +1143,8 @@ function Armor.init(G)
       local n = math.min(w.mag, st.reserve)
       st.mag, st.reserve = n, st.reserve - n
       st.next = t + math.max(w.rate, w.reload or 0) * rk
-      -- 火箭炮换发射箱（M270，12-11 第七十六包）：换好以后从第 1 个管子打起（原来接着上一组的序号轮）；换好以前管口还是打空的样子，
-      --   换好那一刻 Tf 归零（换好以前又打了的不归：那一发已经写成 1 了）
-      if w.rkt and d.mlrs then
-        e.mlrsI = 0
-        local tok = {}
-        e.mlrsTok = tok
-        task.delay(math.max(0, st.next - t), function()
-          if e.mlrsTok == tok and (e.mlrsI or 0) == 0 and e.model and e.model.Parent then e.model:SetAttribute("Tf", 0) end
-        end)
-      end
+      -- 换弹（M270 换发射箱：12-11 第七十六包；M-SHORAD 的毒刺、地狱火：第七十七包）：换好以后从第 1 个打起；换好以前发射架上还是打空的样子
+      loadVisReset(e, d, w, st.next - t)
     end
   end
 

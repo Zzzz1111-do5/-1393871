@@ -1566,6 +1566,38 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第七十七包（12-11）**：用户「继续打磨」（ultracode 开着）。Workflow（资料调研 + 两个读代码的）第三次被权限分类器拒（[Undermining Oversight]；不绕、不开子代理），整包一个人做。
+  做第七十四包推迟的 M-SHORAD（原来是 M1126 运兵车 + 小机枪站、只有 ac30）：
+  - 资料：Leonardo DRS 的 IM-SHORAD 资料页（2019-09，配图标着各件：左毒刺、右 Longbow HELLFIRE、XM914、M240、MX-GCS、RIwP、IFF 天线、MHR 雷达在车身四角）；
+    CRS IF12397：第一阶段 2 × AGM-114L + 4 × FIM-92 + XM914 + M240。globalsecurity 对 AI 抓取要付费，没绕
+  - **77b 炮塔模型**（新脚本 `tools/models/riwp.py`，numpy 拼网格、不用 Blender）：从改之前的 stryker.glb（git blob `45c2f83`）生成——
+    炮塔组 Turret_R1（沙色、程序贴图）/ R2（深色）；炮组 Gun_R1～3（炮架、XM914、M240、横梁、毒刺箱、M299 导轨箱、光电头）、
+    毒刺前盖 `Gun_S1…4`（`mk = "sam", mi = 1…4`）、地狱火 `Gun_H1/H2` + `n`（白雷达罩）/ `y`（黄带）/ `b`（棕带）后缀（`mk = "atgm", mi`）；
+    车身 Body_M1（雷达鼓）/ M2（阵面）：四角 (±3.25, z −5.6) 偏 ±45°、(±3.25, z 7.55) 偏 ±135°，仰 12°。原小机枪站 Turret_1 / 2、Gun_1 从 GLB 拿掉，
+    元数据留着（Turret_R1 `rep` 它们：没重导的照旧画小机枪站）。`CUT`：车顶左边一根立柱（Body_1 连通块 56、Body_2 块 53）切掉 → Body_1x / 2x（rep 原块）。
+    座圈 T0 (0.9, 6.62, −0.15)、耳轴高 2.15 前 0.55（再低：炮往后压低时发射箱蹭后舱顶的行李）。元数据顶层 tur / gun / muz 5.42 / coax / sight。
+    干涉扫描（草稿 l77/sweep.py：方位每 15° × 俯仰 −8 / 0 / 20 / 45 / 70，三角形逐对）0 碰撞（前两个雷达从 z −3.85 挪到 −5.6：炮和发射箱扫到）。
+    尺寸照配图比例估（地狱火弹径 178 毫米做尺子），不是图纸
+  - **77a 武器**：VehDefs `W.hf114l`（atgm，dmg 1000、speed 1260、mag 2、reserve 0、range 22400、turn 3）；`D.mshorad` 加
+    `sam.tubes`（四个管口，耳轴系）、`atgmTubes`（两枚弹心，耳轴系）、weapons = ac30 / sfim92 / hf114l / coax。
+    WtDamage.WPN.hf114l（串联破甲 p0 1000）、AirDefs 车载反坦克弹飞行表 `hf114l = { roll = 0 }`、XrRound.ATGM_LIKE `hf114l = "agm114"`（客户端画弹借直升机的 AGM-114）、
+    Lang `vw.hf114l` + tools/i18n/tr/mshorad77.tsv
+  - Armor：M270 的 Tf 那套泛化——`LOADVIS` / `loadVisKey(d, w)`（mlrs → mlrsI / Tf；有 sam.tubes 的地空弹 → samI / Sf；有 atgmTubes 的反坦克弹 → atgmI / Af）、
+    `loadVisReset(e, d, w, delay)`（换弹：序号归零，delay 以后属性归零，令牌防换好以前又打了的）；地空弹选管口后写 `Sf`；
+    反坦克弹 `d.atgmTubes` 时一枚一个口轮着来、写 `Af`、从挂着的那枚的弹心出去（`gunCF · CF(atgmTubes[i])`）。
+    **`G.loadVisRefill(e, wid)`**：据点补给（Wt.lua supplyStep 加了一行）补进来的备弹，看得见的弹马上装到弹匣里（弹匣补满为止），
+    空着的 = 前 `w.mag − mag` 个、序号和属性都设成它（原来要等打空、再按开火才从备弹装：M-SHORAD 打过的管子补完还是空的）
+  - VehModels：零件带 `mk` / `mi` 的收进 `M.ammoVis[mk][mi] = { 零件… }`；View：读车模属性 Sf / Af，变了才重设（v.avS / v.avA），前 n 组 Transparency 1
+  - XrayOwn.ATGM 加 `hf114l = { len 4.56, msl 0.5, n 2, at = "rails" }`：照 d.atgmTubes 画导轨和弹（耳轴系，跟着俯仰）
+  - 弹药栏图：ammopics_blender.py `@item('hf114l', vis=700)`；**ammopics.py 加了 `merge` 模式**（`ammopics.py <目录> merge`：只把这个目录渲的几张并进现有的
+    AmmoPics.lua，同名的换掉，fade 照旧表）；生成器自己写 `--!optimize 2`（原来每次手补）
+  - 图：HudIcons 只换 `veh_mshorad` 一行（164 × 90；hudicons.py 整份重出会顺带改 bullet、吃掉头一行，没收）、VehPics `veh_stryker`（vehpics.py --merge，补头一行）、
+    PicAtlas 重出（sig d64b5dae → **要重导 ui/picatlas.glb**）
+  - 测试：新 `tools/mock/mshorad.lua`（55 项全过）：型号表对元数据（管口 / 弹心落在模型那几块上）、假导入（T.fakeImport 照 rep 不摆旧块）、
+    毒刺锁定发射（靶机要斜着飞过来：横飞的径向速度落进雷达 notch 锁不上）从第 1 个管口出去 / Sf / 客户端藏第 1 个前盖 / 打中、
+    地狱火两枚分别从上下导轨出去 / Af / 打中（敌车位置按视线找：沿途地面在视线下 4 格）、30 毫米炮口、并列机枪口（G.mgShot 包一层抓）、
+    据点补给（把一个据点挪到车底下）补满、属性归零、补完从第 1 根打起
+  - 没做：AGM-114L 的发射后不管（毫米波主动雷达）——现在走 G.atgmStep 跟瞄准线
 - **B 第七十六包（12-11）**：用户「继续打磨」（系统说 ultracode 开着）。Workflow 又被权限分类器拒了（[Undermining Oversight]；不绕、不开子代理），整包一个人做
   - **76a M270 履带动画偏 1.1 格**：`tools/models/trackfit.py` 认元数据的整车偏移 off（`meta_off(key)` 读 ImportedMeta 那一行顶层的 `off = { x, y, z }`；
     `cloud()`、`belt_parts()` 都先把网格挪回车中心再量）——原来对着偏了 1.1 格的原模型量、左右又按对称算，左边那条和模型自带的静态履带叠着画两层。

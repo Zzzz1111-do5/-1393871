@@ -221,6 +221,7 @@ function VehModels.build(d, team, mods, paint)
     local nBarrels = nil   -- 双联炮单独拆出来的炮管有几根（Gun1 / Gun2）
     local hasAgl = nil     -- 车头的自动榴弹发射器单独拆出来了（BMPT 的 Agl1 / Agl2）
     local legs = nil       -- 切出来的支腿（爱国者，元数据 g = "Leg"）：{ [第几条] = { h = 铰链, side = 左 −1 右 +1 } }
+    local ammoVis = nil    -- 发射架上看得见的弹（M-SHORAD：毒刺前盖 mk = "sam"、地狱火 mk = "atgm"）：{ [mk] = { [第几个] = { 零件… } } }
     -- carve.py 改过的块换了新名字（rep = 它顶替的旧块）：导入了新块就不用旧块；没重新导入的照旧用旧块
     local replaced = {}
     for name, p in pairs(info.parts) do
@@ -332,6 +333,12 @@ function VehModels.build(d, team, mods, paint)
         end
         mp.Parent = m
         table.insert(parts, { mp, grp, off, wi, legLoc, legLoc and p.lk == "j" or nil })
+        if p.mk and p.mi then   -- 打掉以后要藏起来的弹（View 照车模属性 Sf / Af）
+          ammoVis = ammoVis or {}
+          ammoVis[p.mk] = ammoVis[p.mk] or {}
+          ammoVis[p.mk][p.mi] = ammoVis[p.mk][p.mi] or {}
+          table.insert(ammoVis[p.mk][p.mi], mp)
+        end
         if p.k == "erag" then
           eraG[p.eg] = eraG[p.eg] or { parts = {} }
           table.insert(eraG[p.eg].parts, mp)
@@ -422,7 +429,7 @@ function VehModels.build(d, team, mods, paint)
         tubeCaps[i] = cp
       end
     end
-    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps,
+    extra = { imported = ikey, tpiv = tpiv, gpiv = gpiv - tpiv, travel = (d.arch == "tracked") and 0.12 or d.travel, nBarrels = nBarrels, agl = hasAgl, legs = legs, tubeCaps = tubeCaps, ammoVis = ammoVis,
       rpiv = rpiv and (rpiv - tpiv) or nil, rgpiv = (rpiv and rgpiv) and (rgpiv - rpiv) or nil, carve = (#carve.cav > 0) and carve or nil }
   end
 
@@ -1130,6 +1137,7 @@ function VehModels.build(d, team, mods, paint)
     agl = extra.agl,   -- 车头的自动榴弹发射器是单独的零件组（BMPT 的 Agl1 / Agl2）：View 让它们绕转轴转
     legs = extra.legs,   -- 切出来的支腿（爱国者）：View 按展开程度绕铰链摆（leg 组）
     tubeCaps = extra.tubeCaps,   -- 火箭炮打过的管口盖的黑圆柱（M270）：View 照 Tf 显
+    ammoVis = extra.ammoVis,   -- 发射架上看得见的弹（M-SHORAD 的毒刺前盖、地狱火）：View 照 Sf / Af 藏打掉的
     era = era, eraL = L, eraG = eraG, eraSpawn = eraSpawn, kpiv = kpiv and (kpiv - tp) or nil, plowPiv = plowPiv, mods = mm, apsPiv = apsPiv, apsMuz = apsMuz,
     slat = (next(slatParts) ~= nil) and slatParts or nil }
 end
