@@ -678,6 +678,56 @@ function Capital.init(C)
     C.setScene("match")
     C.cmd("resync")
   end)
+  -- 第八十四包：组队——同一个服务器里别人开着出征窗（房间），顶上一条：「某某（国名）在组一局 · 加入盟友 / 加入对手」；
+  --   加入了：「已加入某某的一局（你在盟友 / 对手一边）· 等他开战」+ 换边、退出。自己是房主的不显示（出征窗里管）
+  local roomF = scaled(K.frame(gui, U2(0, 620, 0, 36), U2(0.5, -RW / 2, 0, 42), T.PANEL, A.panel))
+  roomF.AnchorPoint = Vector2.new(0.5, 0)
+  roomF.Visible = false
+  K.stroke(roomF, A.line)
+  local roomT = K.text(roomF, "", S.small, F.cond, T.TEXT, nil, U2(0, 14, 0, 9), U2(0, 330, 0, 18))
+  roomT.TextTruncate = Enum.TextTruncate.AtEnd
+  local joinA = K.button(roomF, L("加入盟友", "Join as ally"), U2(0, 120, 0, 26), U2(1, -258, 0, 5))
+  local joinB = K.button(roomF, L("加入对手", "Join as enemy"), U2(0, 120, 0, 26), U2(1, -132, 0, 5))
+  local roomMine = nil   -- 自己在房间里的那一条（side）
+  joinA.MouseButton1Click:Connect(function()
+    if roomMine then C.cmd("roomJoin", (roomMine.side == "ally") and "enemy" or "ally") else C.cmd("roomJoin", "ally") end
+  end)
+  joinB.MouseButton1Click:Connect(function()
+    if roomMine then C.cmd("roomLeave") else C.cmd("roomJoin", "enemy") end
+  end)
+  local function refreshRoom()
+    local r = C.match and C.match.room
+    local me = C.me and C.me.UserId
+    roomMine = nil
+    if not r or r.host == me or C.phase == "play" or C.phase == "over" then
+      roomF.Visible = false
+      return
+    end
+    for _, m in ipairs(r.members or {}) do
+      if m.uid == me then roomMine = m end
+    end
+    local who = (r.hostNation ~= "" and (r.hostNation .. "（" .. r.hostName .. "）")) or r.hostName
+    local n = 1 + #(r.members or {})
+    if roomMine then
+      roomT.Text = string.format(L("已加入 %s 的一局 · 你在%s · 等开战", "In %s's battle · %s side · waiting"), who,
+        (roomMine.side == "enemy") and L("对手", "enemy") or L("盟友", "ally"))
+      roomT.TextColor3 = T.GOOD
+      joinA.Text = L("换边", "Switch side")
+      joinB.Text = L("退出", "Leave")
+    else
+      roomT.Text = string.format(L("%s 在组一局 · %d / %d 人", "%s is forming a battle · %d / %d"), who, n, r.max or 4)
+      roomT.TextColor3 = T.TEXT
+      joinA.Text = L("加入盟友", "Join as ally")
+      joinB.Text = L("加入对手", "Join as enemy")
+    end
+    local full = (not roomMine) and n >= (r.max or 4)
+    joinA.Active, joinB.Active = not full, not full
+    joinA.BackgroundTransparency = full and 0.6 or 0
+    joinB.BackgroundTransparency = full and 0.6 or 0
+    roomF.Visible = true
+  end
+  C.on("match", refreshRoom)
+  C.refreshRoomStrip = refreshRoom
   local backF = Instance.new("ScreenGui")
   backF.Name = "RtsSpectate"
   backF.ResetOnSpawn = false
@@ -697,6 +747,7 @@ function Capital.init(C)
     right.Size = U2(0, RW, 1 / UIK, -34)
     toastF.Position = U2(0.5, -RW * UIK / 2, 0, 44 * UIK)
     busyF.Position = U2(0.5, -RW * UIK / 2, 0, 42 * UIK)
+    roomF.Position = U2(0.5, -RW * UIK / 2, 0, 42 * UIK)
   end
   relayout()
   cam:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)

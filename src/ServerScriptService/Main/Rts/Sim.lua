@@ -469,7 +469,8 @@ function Sim.init(S)
 
   ---------------------------------------------------------------- 开一局
 
-  -- cfg = { seed, nations = { { name, color, camo, camp = "west"（北约）/ "east"（华约）, team（默认 = 阵营）, human = Player 或 nil, ai = { persona, level } 或 nil, start,
+  -- cfg = { seed, nations = { { name, color, camo, camp = "west"（北约）/ "east"（华约）, team（默认 = 阵营；第八十四包起开局的是 "A" / "B"）, human = Player 或 nil,
+  --   pname（真人的玩家名，结算表上写）, ai = { persona, level } 或 nil, start,
   --   gen = { mbt = 1～3, … }（各槽第几代装备，首都科技树 / 电脑按难度；nil = 老的一套）, perks = { credits, units, bld, inf, mlrs }（首都的出征加成） } ... }, clock }
   function S.newMatch(cfg)
     S.units, S.blds, S.occ, S.events = {}, {}, {}, {}
@@ -491,7 +492,7 @@ function Sim.init(S)
       local st = S.map.starts[c.start or nid]
       S.nations[nid] = {
         id = nid, name = c.name, color = c.color or 1, camo = c.camo or 1, camp = c.camp or "west", team = c.team or c.camp or "west",
-        human = c.human, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
+        human = c.human, pname = c.pname, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
         credits = D.START_CREDITS + ((c.perks and tonumber(c.perks.credits)) or 0), powProd = 0, powUse = 0, popUse = 0, popCap = 0, popDirty = true, powDirty = true,
         gen = c.gen, perks = c.perks or {}, bldK = 1 + ((c.perks and tonumber(c.perks.bld)) or 0),
         queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {}, res = {} }, ready = { bld = nil, def = nil },

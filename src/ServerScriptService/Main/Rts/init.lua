@@ -78,9 +78,129 @@ function Rts.init(G)
   end
   S.filterName = filtered
 
-  -- cfg = { camp = "west" / "east", name, camo, color, enemies = { { persona, level } ... }（1～3 个）, allies = { ... }（0～1 个）, clock, seed }
-  --   首都读完了的话：国名、阵营、迷彩、国色用首都的（大厅里填的不算），再加首都的装备代际和出征加成
+  ---------------------------------------------------------------- 组队（第八十四包：同一个服务器里的人一起打）
+  -- 原来一个服务器同时一局、只有点「开战」的那一个人在打，别人在首都观战。现在：
+  --   房主（在首都点「出征」、开着出征窗的人）开一个房间；别人在首都顶上看见「某某在组一局」，点「加入盟友 / 加入对手」进来，
+  --   房主在出征窗里能换他们的边、请出去；开战时房间里的人都进这一局（各用自己首都的国名、阵营、迷彩、国色、装备代际、出征加成）。
+  --   一局最多四国（真人优先：放不下先去掉电脑对手、再去掉电脑盟友，对面至少留一国）；
+  --   房主关了出征窗、走了、五分钟没开战，房间散；队员走了从名单上去掉；打到一半有人掉线，他的国家交给电脑（Net.lua）
+  local ROOM_MAX, ROOM_TTL = 4, 300
+  S.room = nil
+  local function plName(pl)
+    local ok, n = pcall(function() return pl.DisplayName end)
+    if ok and type(n) == "string" and n ~= "" then return n end
+    return pl and tostring(pl.Name) or "?"
+  end
+  local function roomAlive()
+    local r = S.room
+    if not r then return nil end
+    if not r.host or not r.host.Parent or os.clock() - r.t > ROOM_TTL or S.phase == "play" then
+      S.room = nil
+      return nil
+    end
+    return r
+  end
+  local function memberOf(r, pl)
+    for i, m in ipairs(r.members) do
+      if m.pl == pl then return i, m end
+    end
+    return nil, nil
+  end
+  -- 发给客户端的房间（放在 Match 里）：房主、队员（名字、国名、哪边）
+  function S.roomInfo()
+    local r = roomAlive()
+    if not r then return nil end
+    local hc = S.capFor and S.capFor(r.host) or nil
+    local list = {}
+    for _, m in ipairs(r.members) do
+      local mc = S.capFor and S.capFor(m.pl) or nil
+      list[#list + 1] = { uid = m.pl.UserId, name = plName(m.pl), nation = mc and mc.name or "", side = m.side }
+    end
+    return { host = r.host.UserId, hostName = plName(r.host), hostNation = hc and hc.name or "", members = list, max = ROOM_MAX }
+  end
+  function S.roomDrop(pl)
+    local r = S.room
+    if not r then return end
+    if r.host == pl then
+      S.room = nil
+      S.pushMatch()
+      return
+    end
+    local i = memberOf(r, pl)
+    if i then
+      table.remove(r.members, i)
+      S.pushMatch()
+    end
+  end
+  local CMD = S.CMD or {}
+  for _, op in ipairs({ "roomOpen", "roomClose", "roomJoin", "roomLeave", "roomSide" }) do
+    if S.LOBBY_OPS then S.LOBBY_OPS[op] = true end
+  end
+  -- 房主开（打开出征窗）；已经开着就续上五分钟
+  CMD.roomOpen = function(_, _, _, _, _, pl)
+    if S.phase == "play" then return end
+    local r = roomAlive()
+    if r and r.host ~= pl then return end   -- 别人在组：只能加入
+    if r then
+      r.t = os.clock()
+    else
+      -- 自己在别人的房间里（那个房间已经散了才走得到这里）：不用管
+      S.room = { host = pl, members = {}, t = os.clock() }
+    end
+    S.pushMatch()
+  end
+  CMD.roomClose = function(_, _, _, _, _, pl)
+    local r = S.room
+    if r and r.host == pl then
+      S.room = nil
+      S.pushMatch()
+    end
+  end
+  -- 加入：side = "ally"（房主那边）/ "enemy"（对面）；已经在里面就换边
+  CMD.roomJoin = function(_, side, _, _, _, pl)
+    local r = roomAlive()
+    if not r or r.host == pl or S.phase == "play" then return end
+    side = (side == "enemy") and "enemy" or "ally"
+    local _, m = memberOf(r, pl)
+    if m then
+      m.side = side
+    else
+      if 1 + #r.members >= ROOM_MAX then return end
+      r.members[#r.members + 1] = { pl = pl, side = side }
+    end
+    S.pushMatch()
+  end
+  CMD.roomLeave = function(_, _, _, _, _, pl)
+    local r = S.room
+    if not r then return end
+    local i = memberOf(r, pl)
+    if i then
+      table.remove(r.members, i)
+      S.pushMatch()
+    end
+  end
+  -- 房主管队员：side = "ally" / "enemy" 换边，"kick" 请出去
+  CMD.roomSide = function(_, uid, side, _, _, pl)
+    local r = roomAlive()
+    if not r or r.host ~= pl then return end
+    uid = tonumber(uid)
+    for i, m in ipairs(r.members) do
+      if m.pl.UserId == uid then
+        if side == "kick" then table.remove(r.members, i) else m.side = (side == "enemy") and "enemy" or "ally" end
+        break
+      end
+    end
+    S.pushMatch()
+  end
+
+  -- cfg = { camp = "west" / "east", name, camo, color, enemies = { { persona, level } ... }（1～3 个）, allies = { ... }（0～2 个）, clock, seed }
+  --   开的人（房主）和房间里的人：首都读完了的话国名、阵营、迷彩、国色用首都的（大厅里填的不算），再加首都的装备代际和出征加成。
+  --   两边：A = 房主、加入盟友的人、电脑盟友；B = 加入对手的人、电脑对手（team 用 "A" / "B"，阵营只管装备和建筑的样子）
   function S.startFromLobby(pl, cfg)
+    local r = roomAlive()
+    if r and r.host ~= pl then return end   -- 别人在组队：等他开战（或者加入）
+    local members = r and r.members or {}
+    S.room = nil
     local cap = S.capFor and S.capFor(pl) or nil
     if cap then
       cfg.camp, cfg.camo, cfg.color = cap.camp, cap.camo, cap.color
@@ -92,24 +212,49 @@ function Rts.init(G)
       if v and v >= 1 and v <= n then return math.floor(v) end
       return dflt
     end
-    local nations = {}
-    nations[1] = {
-      name = (cap and cap.name ~= "" and cap.name) or filtered(pl, cfg.name) or ((camp == "west") and "西岭共和国" or "东原联邦"),
-      camp = camp, camo = pickIdx(cfg.camo, #D.CAMO, D.CAMPS[camp].camo), color = pickIdx(cfg.color, #D.NATION_COLORS, 1),
-      human = pl, start = 1, gen = cap and cap.gen or nil, perks = cap and cap.perks or nil,
-    }
-    local enemies = (type(cfg.enemies) == "table") and cfg.enemies or { { persona = "rush", level = "normal" } }
-    local allies = (type(cfg.allies) == "table") and cfg.allies or {}
-    local nE = math.clamp(#enemies, 1, 3)
-    local nA = math.clamp(#allies, 0, 1)
-    if nE + nA > 3 then nE = 3 - nA end
-    -- 出生点：自己西北；盟友西南（同在河西）；敌人东南、东北，剩下的西南
-    local startsE = (nA > 0) and { 2, 3 } or { 2, 3, 4 }
-    local names = table.clone(D.AI_NAMES)
     local rng = Random.new(os.time() % 100000)
+    -- 真人：A 边房主 + 加入盟友的，B 边加入对手的（掉线的不算）
+    local humansA, humansB = { pl }, {}
+    for _, m in ipairs(members) do
+      if m.pl and m.pl.Parent and m.pl ~= pl then
+        if m.side == "enemy" then humansB[#humansB + 1] = m.pl else humansA[#humansA + 1] = m.pl end
+      end
+    end
+    -- 电脑：大厅里配的（对手 1～3、盟友 0～2）
+    local enemies = (type(cfg.enemies) == "table") and table.clone(cfg.enemies) or { { persona = "rush", level = "normal" } }
+    local allies = (type(cfg.allies) == "table") and table.clone(cfg.allies) or {}
+    while #enemies > 3 do table.remove(enemies) end
+    while #allies > 2 do table.remove(allies) end
+    -- 一局最多四国、每边最多三国：真人优先，先去掉电脑对手（对面没有真人时至少留一个）、再去掉电脑盟友
+    local function total() return #humansA + #allies + #humansB + #enemies end
+    while total() > ROOM_MAX or #humansB + #enemies > 3 do
+      if #enemies > ((#humansB == 0) and 1 or 0) then table.remove(enemies)
+      elseif #allies > 0 then table.remove(allies)
+      else break end
+    end
+    while #humansA + #allies > 3 and #allies > 0 do table.remove(allies) end
+    if #humansB + #enemies == 0 then enemies = { { persona = "rush", level = "normal" } } end
+    -- 出生点：A 边 1（西北）、4（西南）、再不够用 3；B 边 2（东南）、3（东北）、4
+    local used = {}
+    local function takeStart(order)
+      for _, s0 in ipairs(order) do
+        if not used[s0] then used[s0] = true return s0 end
+      end
+      return 1
+    end
+    local names = table.clone(D.AI_NAMES)
     local function takeName()
-      local i = rng:NextInteger(1, #names)
-      return table.remove(names, i)
+      if #names == 0 then return "?" end
+      return table.remove(names, rng:NextInteger(1, #names))
+    end
+    local usedColor = {}
+    local function takeColor(want)
+      want = pickIdx(want, #D.NATION_COLORS, nil)
+      if want and not usedColor[want] then usedColor[want] = true return want end
+      for c = 1, #D.NATION_COLORS do
+        if not usedColor[c] then usedColor[c] = true return c end
+      end
+      return 1
     end
     local function aiCfg(a)
       local persona = (type(a) == "table" and D.PERSONA[a.persona or ""]) and a.persona or D.PERSONA_ORDER[rng:NextInteger(1, #D.PERSONA_ORDER)]
@@ -121,17 +266,35 @@ function Rts.init(G)
       local g = (D.LEVEL[ai.level] and D.LEVEL[ai.level].gen) or 1
       return { mbt = g, ifv = g, spaa = g, heli = g, jet = g }
     end
-    for i = 1, nA do
-      local ai = aiCfg(allies[i])
-      nations[#nations + 1] = { name = takeName(), camp = camp, camo = ((nations[1].camo) % #D.CAMO) + 1, color = 3, ai = ai, gen = aiGen(ai), start = 4 }
+    local nations, humanNid = {}, {}
+    local function addHuman(who, team, dfltCamp)
+      local c = S.capFor and S.capFor(who) or nil
+      local hc = (c and (c.camp == "east" or c.camp == "west")) and c.camp or dfltCamp
+      local nm = (c and c.name ~= "" and c.name) or ((who == pl) and filtered(pl, cfg.name)) or nil
+      nations[#nations + 1] = {
+        name = nm or ((hc == "west") and "西岭共和国" or "东原联邦"), camp = hc,
+        camo = pickIdx(c and c.camo or ((who == pl) and cfg.camo or nil), #D.CAMO, D.CAMPS[hc].camo),
+        color = takeColor(c and c.color or ((who == pl) and cfg.color or nil)),
+        human = who, pname = plName(who), team = team, gen = c and c.gen or nil, perks = c and c.perks or nil,
+        start = takeStart((team == "A") and { 1, 4, 3 } or { 2, 3, 4 }),
+      }
+      humanNid[who] = #nations
     end
-    for i = 1, nE do
+    for _, who in ipairs(humansA) do addHuman(who, "A", camp) end
+    for i = 1, #allies do
+      local ai = aiCfg(allies[i])
+      nations[#nations + 1] = { name = takeName(), camp = camp, camo = (pickIdx(cfg.camo, #D.CAMO, D.CAMPS[camp].camo) % #D.CAMO) + 1, color = takeColor(nil),
+        ai = ai, gen = aiGen(ai), team = "A", start = takeStart({ 4, 1, 3 }) }
+    end
+    for _, who in ipairs(humansB) do addHuman(who, "B", other) end
+    for i = 1, #enemies do
       local ai = aiCfg(enemies[i])
-      nations[#nations + 1] = { name = takeName(), camp = other, camo = D.CAMPS[other].camo + (i - 1), color = 1 + i, ai = ai, gen = aiGen(ai), start = startsE[i] }
+      nations[#nations + 1] = { name = takeName(), camp = other, camo = D.CAMPS[other].camo + (i - 1), color = takeColor(nil),
+        ai = ai, gen = aiGen(ai), team = "B", start = takeStart({ 2, 3, 4 }) }
     end
     S.newMatch({ seed = tonumber(cfg.seed) or rng:NextInteger(1, 9000), nations = nations, clock = math.clamp(tonumber(cfg.clock) or 15, 0, 24) })
     for pl2, p in pairs(S.P) do
-      p.nid = (pl2 == pl) and 1 or 0
+      p.nid = humanNid[pl2] or 0
       p.sent = {}
       p.bldSent = false
       p.reward = nil

@@ -394,6 +394,8 @@ function Capital.init(S)
         for _, o in pairs(S.nations) do
           if o.ai then
             if o.team ~= n.team then levels[#levels + 1] = o.ai.level or "normal" else allies += 1 end
+          elseif o.human and o.team ~= n.team then
+            levels[#levels + 1] = "hard"   -- 第八十四包：打真人按困难的电脑给
           end
         end
         local f, tp = CD.reward(levels, won, n.stats, S.t, allies)

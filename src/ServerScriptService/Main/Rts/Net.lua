@@ -56,11 +56,11 @@ function Net.init(S)
     for nid, n in pairs(S.nations) do
       list[#list + 1] = { id = nid, name = n.name, camp = n.camp, team = n.team, camo = n.camo, color = n.color, start = n.start,
         human = n.human and n.human.UserId or 0, persona = n.ai and n.ai.persona or nil, level = n.ai and n.ai.level or nil, defeated = n.defeated,
-        st = (S.phase == "over") and n.stats or nil, gen = n.gen }
+        st = (S.phase == "over") and n.stats or nil, gen = n.gen, pname = n.pname, aiTook = n.aiTook or nil }
     end
     table.sort(list, function(a, b) return a.id < b.id end)
     return { phase = S.phase, seed = S.seed, nations = list, you = p and p.nid or 0, clock0 = S.clock0, t = S.t, winner = S.winner,
-      reward = (S.phase == "over" and p) and p.reward or nil }
+      reward = (S.phase == "over" and p) and p.reward or nil, room = S.roomInfo and S.roomInfo() or nil }
   end
   S.matchInfo = matchInfo
   function S.pushMatch(pl)
@@ -310,6 +310,9 @@ function Net.init(S)
   end
 
   local CMD = {}
+  S.CMD = CMD   -- 第八十四包：别的模块（init.lua 的组队）往里加命令
+  -- 不在打的时候（大厅、首都里）也收的命令；组队那几条在 init.lua 里加进来
+  S.LOBBY_OPS = { start = true, lobby = true, resync = true }
   S.CMD = CMD
   CMD.move = function(p, ids, x, z, am)
     x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
@@ -477,7 +480,7 @@ function Net.init(S)
     p.tokens -= 1
     local f = CMD[op]
     if not f then return end
-    if op ~= "start" and op ~= "lobby" and op ~= "resync" and (S.phase ~= "play" or p.nid == 0) then return end
+    if not S.LOBBY_OPS[op] and (S.phase ~= "play" or p.nid == 0) then return end
     local ok, err = pcall(f, p, a, b, c, d, pl)
     if not ok and S.G and S.G.reportError then S.G.reportError("建国命令 " .. op, err) elseif not ok then warn("[建国] 命令 " .. op .. "：" .. tostring(err)) end
   end)
@@ -492,13 +495,26 @@ function Net.init(S)
   Players.PlayerRemoving:Connect(function(pl)
     local p = S.P[pl]
     S.P[pl] = nil
-    -- 一个人的局：人走了就结束
+    if S.roomDrop then pcall(S.roomDrop, pl) end   -- 组队里的人走了：房主走了房间散、队员走了名单上去掉
     if p and p.nid ~= 0 and S.phase == "play" then
       local anyHuman = false
       for pl2, p2 in pairs(S.P) do
         if pl2 ~= pl and p2.nid ~= 0 then anyHuman = true end
       end
-      if not anyHuman then S.phase = "lobby" end
+      if not anyHuman then
+        -- 一个人的局：人走了就结束
+        S.phase = "lobby"
+        S.pushMatch()
+      else
+        -- 第八十四包：几个人一起打的局，有人掉线——他的国家交给电脑接着打（普通难度、科技型），名单上写「电脑接管」
+        local n = S.nations[p.nid]
+        if n and not n.defeated then
+          n.human = nil
+          n.ai = { persona = "tech", level = "normal" }
+          n.aiTook = true
+          S.pushMatch()
+        end
+      end
     end
   end)
   for _, pl in ipairs(Players:GetPlayers()) do pinfo(pl) end

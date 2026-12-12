@@ -249,7 +249,7 @@ function Lobby.init(C)
   ---------------------------------------------------------------- 出征窗
 
   local cfg = { enemies = { { persona = "rush", level = "normal" } }, allies = {}, clock = 15 }
-  local sortieBox = modal(1040, 620, L("出征", "Deploy"))
+  local sortieBox = modal(1040, 700, L("出征", "Deploy"))
   local sBody = K.frame(sortieBox, U2(0, 620, 1, -130), U2(0, 28, 0, 72), T.PANEL, 1)
   label(sBody, L("对手", "Opponents"), 0, 0)
   local rowsF = K.frame(sBody, U2(1, 0, 0, 140), U2(0, 0, 0, 22), T.PANEL, 1)
@@ -304,22 +304,59 @@ function Lobby.init(C)
     end
   end)
   pickAlly(1)
-  label(sBody, L("开局时间", "Start time"), 0, 280)
-  local _, pickClock = segmented(sBody, { L("下午", "Afternoon"), L("黄昏", "Dusk"), L("夜晚", "Night") }, 60, 302, 100, function(j)
+  -- 第八十四包：真人指挥官（同一个服务器里在首都点了「加入」的人）——房主在这里换边、请出去
+  label(sBody, L("真人指挥官", "Commanders"), 0, 276)
+  local humanHint = K.text(sBody, "", S.tiny, F.cond, T.MUTE, nil, U2(0, 120, 0, 278), U2(1, -120, 0, 16))
+  local humansF = K.frame(sBody, U2(1, 0, 0, 104), U2(0, 0, 0, 298), T.PANEL, 1)
+  local function rebuildHumans()
+    for _, ch in ipairs(humansF:GetChildren()) do ch:Destroy() end
+    local r = C.match and C.match.room
+    local me = C.me and C.me.UserId
+    local mine = r and r.host == me
+    local list = (mine and r.members) or {}
+    if #list == 0 then
+      K.text(humansF, L("同一服务器的人在首都顶上点「加入盟友 / 加入对手」就进这一局", "Players on this server join from the bar at the top of their capital"),
+        S.small, F.cond, T.MUTE, nil, U2(0, 0, 0, 6), U2(1, 0, 0, 17))
+    end
+    for i, m in ipairs(list) do
+      local y = (i - 1) * 34
+      local who = (m.nation ~= "" and (m.nation .. "  ·  " .. m.name)) or m.name
+      local t = K.text(humansF, who, S.small, F.cond, T.TEXT, nil, U2(0, 0, 0, y + 7), U2(0, 250, 0, 17))
+      t.TextTruncate = Enum.TextTruncate.AtEnd
+      local _, pickS = segmented(humansF, { L("盟友", "Ally"), L("对手", "Enemy") }, 260, y, 70, function(j)
+        local want = (j == 2) and "enemy" or "ally"
+        if want ~= m.side then C.cmd("roomSide", m.uid, want) end
+      end)
+      pickS((m.side == "enemy") and 2 or 1)
+      local kick = K.button(humansF, L("请出", "Remove"), U2(0, 70, 0, 30), U2(0, 412, 0, y))
+      kick.MouseButton1Click:Connect(function() C.cmd("roomSide", m.uid, "kick") end)
+    end
+    -- 一局最多四国：真人优先，放不下开战时先去掉电脑对手、再去掉电脑盟友
+    local total = 1 + #list + #cfg.enemies + #cfg.allies
+    if total > 4 then
+      humanHint.Text = string.format(L("一局最多四国：现在 %d 国，开战时去掉 %d 个电脑", "Max 4 nations: %d now, %d AI will be dropped"), total, total - 4)
+      humanHint.TextColor3 = T.WARN
+    else
+      humanHint.Text = L("一局最多四国 · 真人优先", "Up to 4 nations · players first")
+      humanHint.TextColor3 = T.MUTE
+    end
+  end
+  label(sBody, L("开局时间", "Start time"), 0, 410)
+  local _, pickClock = segmented(sBody, { L("下午", "Afternoon"), L("黄昏", "Dusk"), L("夜晚", "Night") }, 60, 432, 100, function(j)
     cfg.clock = ({ 15, 17.6, 21 })[j]
   end)
   pickClock(1)
   K.text(sBody, L("电脑的装备：简单、普通一代 · 困难二代 · 残酷三代", "AI equipment: easy/normal gen 1 · hard gen 2 · brutal gen 3"),
-    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 356), U2(1, 0, 0, 16))
+    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 482), U2(1, 0, 0, 16))
   K.text(sBody, L("采矿、占油井攒钱 · 电力不够生产减半 · 住宅加人口", "Mine ore and capture oil · keep power up · housing raises population"),
-    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 376), U2(1, 0, 0, 16))
+    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 502), U2(1, 0, 0, 16))
   K.text(sBody, L("左键选 · 拖框多选 · 右键下令 · F 攻击移动 · WASD 平移 · 滚轮推拉", "LMB select · drag box · RMB order · F attack-move · WASD pan · wheel zoom"),
-    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 396), U2(1, 0, 0, 16))
+    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 522), U2(1, 0, 0, 16))
   -- 只换了脚本、地点文件还开着流式加载：提醒关掉（沙盘的地形是客户端自己写的，流式会把它盖掉）
   local okS, streaming = pcall(function() return workspace.StreamingEnabled end)
   if okS and streaming then
     K.text(sBody, L("提示：Studio 里选中 Workspace，把 StreamingEnabled 取消勾选再保存（不然地形可能显示不全）", "Tip: turn off Workspace.StreamingEnabled in Studio"),
-      S.tiny, F.cond, T.WARN, nil, U2(0, 0, 0, 420), U2(1, 0, 0, 16))
+      S.tiny, F.cond, T.WARN, nil, U2(0, 0, 0, 546), U2(1, 0, 0, 16))
     warn("[建国] 这个地点开着流式加载（Workspace.StreamingEnabled）：沙盘的地形是客户端自己写的，请在 Studio 里关掉再保存")
   end
   -- 右边一列：国家、装备、加成、奖励
@@ -372,16 +409,31 @@ function Lobby.init(C)
     perkT.Text = (#lines > 0) and table.concat(lines, " · ") or L("没有（首都里盖军营、兵工厂，研究出征后勤）", "None yet (barracks, arsenal, logistics research)")
     local levels = {}
     for _, e in ipairs(cfg.enemies) do levels[#levels + 1] = e.level end
+    local room = C.match and C.match.room
+    local me = C.me and C.me.UserId
+    if room and room.host == me then
+      for _, m in ipairs(room.members or {}) do
+        if m.side == "enemy" then levels[#levels + 1] = "hard" end   -- 打真人按困难算（Capital.lua capAfterMatch）
+      end
+    end
     local f, tp = CD.reward(levels, true, {}, 900, #cfg.allies)
     rewT.Text = string.format(L("资金 %s · 科技点 %d", "Funds %s · TP %d"), fmtN(f), tp)
-    local busy = (C.phase == "play" or C.phase == "over") and (C.you or 0) == 0
-    busyT.Text = busy and L("另一位指挥官正在作战，等这一局打完", "Another commander is in a battle") or ""
+    local otherRoom = room and room.host ~= me
+    local busy = ((C.phase == "play" or C.phase == "over") and (C.you or 0) == 0) or otherRoom
+    if otherRoom then
+      busyT.Text = string.format(L("%s 在组一局：在首都顶上点「加入」，或者等他开战", "%s is forming a battle: join from the top bar or wait"), room.hostName or "?")
+    else
+      busyT.Text = busy and L("另一位指挥官正在作战，等这一局打完", "Another commander is in a battle") or ""
+    end
+    if rebuildHumans then rebuildHumans() end
     start.Active = not busy
     start.AutoButtonColor = false
     start.BackgroundTransparency = busy and 0.6 or 0
   end
   start.MouseButton1Click:Connect(function()
     if (C.phase == "play" or C.phase == "over") and (C.you or 0) == 0 then return end
+    local room = C.match and C.match.room
+    if room and C.me and room.host ~= C.me.UserId then return end   -- 别人在组队
     local enemies = {}
     for _, e in ipairs(cfg.enemies) do
       enemies[#enemies + 1] = { persona = (e.persona ~= "random") and e.persona or nil, level = e.level }
@@ -392,14 +444,20 @@ function Lobby.init(C)
   end)
   sCancel.MouseButton1Click:Connect(function()
     sortieBox.Visible = false
+    C.cmd("roomClose")   -- 第八十四包：关了出征窗，房间散
     C.emit("modal")
   end)
   function C.openSortie()
     start.Text = L("开战", "Start")
+    -- 第八十四包：打开出征窗就开一个房间（同一服务器的人能加入）；别人已经在组就不开
+    local room = C.match and C.match.room
+    if not (room and C.me and room.host ~= C.me.UserId) then C.cmd("roomOpen") end
     refreshSummary()
     sortieBox.Visible = true
     C.emit("modal")
   end
+  -- 房间变了（有人加入、换边、走了）：出征窗开着就刷新
+  C.on("match", function() if sortieBox.Visible and refreshSummary then refreshSummary() end end)
   function C.modalOpen() return nationBox.Visible or sortieBox.Visible end
   function C.closeModals()
     nationBox.Visible = false
@@ -479,7 +537,9 @@ function Lobby.init(C)
       local y = 32 + (row - 1) * 28
       local st = n.st or stats[n.id] or (n.id == C.you and C.meState and C.meState.st) or {}
       local rel = C.rel(n.id)
-      local vals = { n.name, st.built or "—", (st.killed or 0) + (st.killedB or 0), (st.lost or 0) + (st.lostB or 0), floor(st.harvested or 0), floor(st.oil or 0) }
+      -- 第八十四包：真人的国家后面写玩家名；掉线由电脑接管的写一声
+      local nm = n.name .. ((n.pname and n.id ~= C.you) and ("  " .. n.pname) or "") .. (n.aiTook and L("（电脑接管）", " (AI)") or "")
+      local vals = { nm, st.built or "—", (st.killed or 0) + (st.killedB or 0), (st.lost or 0) + (st.lostB or 0), floor(st.harvested or 0), floor(st.oil or 0) }
       x = 0
       for i, c in ipairs(cols) do
         local col = (i == 1) and ((rel == "enemy") and T.BAD or T.GOOD) or T.TEXT
