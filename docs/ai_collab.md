@@ -1566,6 +1566,21 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第八十六包（12-12）**：沙盘建国手机操作（设计第③步「手机操作」）。原来 Input.lua 只认 MouseButton1 / 2 和键盘
+  - 新 `Client/Rts/Touch.lua`（模块表 Guide 后面）：`UIS.TouchStarted / Moved / Ended`（从按钮上按下去的 gp 不管）自己按手指算——
+    一根拖：`pan(from, to)` 两点各打一次地面（C.groundAt）差多少挪多少（打不到按 dist / 1400 估）；「框选」开着：`C.box` 画框，松手 `C.boxSelect`；
+    两根：`pinch = { dist, ang, mid }`，推拉 `tdist *= 旧距 / 新距`（夹在 34～520 / 首都 capCam 的 min / max）、拧 `tyaw -= Δ角`、中点也平移；两根手指碰过的都不算点
+    点一下（< 0.45 秒、挪 < 12 像素）：首都 `C.capTapAt(pos)`；沙盘 `C.modeClick(pos, true)` 先吃掉模式 → 选着自己的单位：`C.actionAt` 不是 move 的直接 `C.issueAt`、
+    点到自己的单位 / 建筑改选、其余 issue（走）→ 没选：工厂集结点或者 `C.clickSelect(pos, C.touchAdd)`
+  - 左边一列（ScreenGui RtsTouch，只在 `UIS.TouchEnabled`）：框选、加选（开关，底下 2 像素琥珀线）· 全选部队（有武器、不是采矿车 / 建设车）· 取消选中 · 回基地 · 取消（摆放 / 模式时）；
+    首都只有摆放时的「取消」。`C.hasTouch`、`C.isTouch`（只有触屏）给别的模块：只有触屏时摆放预览跟着最后一下手指（`C.touchPos`），引导用 `ht` / `tt` 的「点」说法，
+    首都摆放提示换字
+  - Input.lua 拆函数（鼠标、手指共用）：`modeClick(pos, touch)`（摆放 / 攻击移动 / 支援 / 炮击 / 技能，手机摆围墙一次一段）、`C.boxSelect(a, b, add)`、`C.clickSelect(pos, add)`、
+    `C.issueAt = issue`；Capital.lua `updateGhost(pos)`、`C.capTapAt`、`C.capCancelPlace`
+  - 模拟器 rbx.lua：UserInputService 加 TouchStarted / TouchMoved / TouchEnded 三个事件（R.touch = true 时 TouchEnabled、没有键鼠）
+  - 测试：新 rts_touch.lua（25 项：认出手机；首都拖平移、两指推拉、摆放「取消」和提示；沙盘左边一列、引导字换了；点选建设车、点「展开」、
+    全选部队 → 点地面走、取消选中、框选拖框选上兵且镜头不动、两指拧转镜头；`shot=` 出两张界面 JSON）。rts_client、rts_room 照旧全过
+
 - **B 第八十五包（12-12）**：沙盘建国第一局的新手引导（第八十三包「没做」里的一条）
   - 新 `Client/Rts/Guide.lua`（模块表 UI 后面）：ScreenGui RtsGuide（DisplayOrder 6），左上 (12, 46) 一块 340 × 92（PANEL + 细线 + UIScale 同 UI 的算法）：
     「目标」小字、第几步、×、标题（S.body）、怎么做（S.small，两行）、底边 2 像素琥珀进度。九步各有 `done()`（全在客户端看得见的东西上判）：

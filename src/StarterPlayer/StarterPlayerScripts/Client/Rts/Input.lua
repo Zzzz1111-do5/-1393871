@@ -1,5 +1,5 @@
 --!optimize 2
--- 建国（客户端）——选中和下命令（电脑键鼠；手机操作第③步另做）：
+-- 建国（客户端）——选中和下命令（电脑键鼠；手机操作在 Touch.lua，第八十六包起这里的点选、框选、下令、各种模式拆成函数两边共用）：
 --   左键点选（单位按屏幕上离得最近的、建筑按鼠标下那一格）、拖框多选（只选自己的单位）、双击选屏幕上同一种的、Shift 加选 / 减选；
 --   右键：敌人 → 攻击；油井 / 半血以下的敌方建筑（工程兵）→ 占领；自己的建筑（工程兵）→ 修；矿（采矿车）→ 去那片采；地面 → 移动；
 --     选着工厂右键地面 → 集结点；
@@ -341,72 +341,79 @@ function Input.init(C)
   local function overUI(gp)
     return gp == true
   end
+  -- 第八十六包：左键（手机：点一下）在各种模式下做的事——摆建筑、攻击移动、支援技能、炮击地面、技能；做了返回 true。
+  --   touch = 手机点的：围墙不拖，点一下摆一段
+  local function modeClick(pos, touch)
+    if C.place then
+      local key = C.place.key
+      local i, j = placeCell(pos, key)
+      if i then
+        if D.B[key].wall and not touch then
+          wallDrag = { i = i, j = j }
+        else
+          local ok = C.canPlaceLocal(key, i, j)
+          if ok then
+            C.cmd("place", key, i, j)
+            C.cancelPlace()
+          else
+            C.emit("placeFail")
+          end
+        end
+      end
+      return true
+    end
+    if C.mode == "am" then
+      issue(pos, true)
+      C.mode = nil
+      return true
+    end
+    if C.mode == "support" then
+      local g = C.groundAt(pos)
+      if g then
+        C.cmd("support", C.modeArg, g.X, g.Z)
+        marker(g, C.Theme.C.BAD)
+      end
+      C.mode = nil
+      return true
+    end
+    if C.mode == "fireAt" then
+      local g = C.groundAt(pos)
+      if g then
+        C.cmd("fireAt", myUnits(), g.X, g.Z)
+        marker(g, C.Theme.C.BAD)
+      end
+      C.mode = nil
+      return true
+    end
+    if C.mode == "ability" then
+      local kind = C.modeArg
+      local A = D.ABIL[kind or ""]
+      if A and A.k == "point" then
+        local g = C.groundAt(pos)
+        if g then
+          C.cmd("ability", C.modeIds or myUnits(), g.X, g.Z)
+          marker(g, C.Theme.C.WARN)
+        end
+      elseif A and A.k == "bld" then
+        local b = bldAt(pos)
+        if b and C.rel(b.owner) == "enemy" then
+          C.cmd("ability", C.modeIds or myUnits(), 0, 0, -b.id)
+          marker(b.origin.Position, C.Theme.C.BAD)
+        end
+      end
+      C.mode, C.modeArg, C.modeIds = nil, nil, nil
+      return true
+    end
+    return false
+  end
+  C.modeClick = modeClick
   UIS.InputBegan:Connect(function(io, gp)
     if C.phase ~= "play" or C.scene ~= "match" then return end
     local t = io.UserInputType
     if t == Enum.UserInputType.MouseButton1 then
       if overUI(gp) then return end
       local pos = Vector2.new(io.Position.X, io.Position.Y)
-      if C.place then
-        local key = C.place.key
-        local i, j = placeCell(pos, key)
-        if i then
-          if D.B[key].wall then
-            wallDrag = { i = i, j = j }
-          else
-            local ok = C.canPlaceLocal(key, i, j)
-            if ok then
-              C.cmd("place", key, i, j)
-              C.cancelPlace()
-            else
-              C.emit("placeFail")
-            end
-          end
-        end
-        return
-      end
-      if C.mode == "am" then
-        issue(pos, true)
-        C.mode = nil
-        return
-      end
-      if C.mode == "support" then
-        local g = C.groundAt(pos)
-        if g then
-          C.cmd("support", C.modeArg, g.X, g.Z)
-          marker(g, C.Theme.C.BAD)
-        end
-        C.mode = nil
-        return
-      end
-      if C.mode == "fireAt" then
-        local g = C.groundAt(pos)
-        if g then
-          C.cmd("fireAt", myUnits(), g.X, g.Z)
-          marker(g, C.Theme.C.BAD)
-        end
-        C.mode = nil
-        return
-      end
-      if C.mode == "ability" then
-        local kind = C.modeArg
-        local A = D.ABIL[kind or ""]
-        if A and A.k == "point" then
-          local g = C.groundAt(pos)
-          if g then
-            C.cmd("ability", C.modeIds or myUnits(), g.X, g.Z)
-            marker(g, C.Theme.C.WARN)
-          end
-        elseif A and A.k == "bld" then
-          local b = bldAt(pos)
-          if b and C.rel(b.owner) == "enemy" then
-            C.cmd("ability", C.modeIds or myUnits(), 0, 0, -b.id)
-            marker(b.origin.Position, C.Theme.C.BAD)
-          end
-        end
-        C.mode, C.modeArg, C.modeIds = nil, nil, nil
-        return
-      end
+      if modeClick(pos, false) then return end
       down = { pos = pos, t = os.clock() }
     elseif t == Enum.UserInputType.MouseButton2 then
       if C.place then C.cancelPlace() return end
@@ -466,6 +473,50 @@ function Input.init(C)
     end
   end)
 
+  -- 第八十六包：拖框选、点选拆出来（鼠标、手机共用）。add = 加选（Shift / 手机的「加选」）
+  function C.boxSelect(a, b, add)
+    local x0, x1 = min(a.X, b.X), max(a.X, b.X)
+    local y0, y1 = min(a.Y, b.Y), max(a.Y, b.Y)
+    local ids = {}
+    for id, v in pairs(C.units) do
+      if v.owner == C.you and v.cur and not v.temp then
+        local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, 0.8, 0))
+        if on and sp.X >= x0 and sp.X <= x1 and sp.Y >= y0 and sp.Y <= y1 then ids[#ids + 1] = id end
+      end
+    end
+    C.select(ids, add)
+    return #ids
+  end
+  function C.clickSelect(pos, add)
+    local u = unitAt(pos)
+    if u then
+      local now = os.clock()
+      if lastClick.id == u.id and now - lastClick.t < 0.35 and u.owner == C.you then
+        -- 双击：屏幕上同一种的都选上
+        local ids = {}
+        for id, v in pairs(C.units) do
+          if v.owner == C.you and v.key == u.key and v.cur and not v.temp then
+            local _, on = cam:WorldToViewportPoint(v.cur.p)
+            if on then ids[#ids + 1] = id end
+          end
+        end
+        C.select(ids, add)
+      elseif add and u.owner == C.you then
+        if C.sel[u.id] then C.sel[u.id] = nil refreshRings() else C.select({ u.id }, true) end
+      else
+        C.select({ u.id })
+      end
+      lastClick = { t = now, id = u.id }
+      return
+    end
+    local b = bldAt(pos)
+    if b and not b.def.civ then
+      C.select({ -b.id })
+      return
+    end
+    if not add then C.clearSel() end
+  end
+  C.issueAt = issue
   UIS.InputEnded:Connect(function(io, gp)
     if C.phase ~= "play" or C.scene ~= "match" then return end
     if io.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
@@ -492,47 +543,10 @@ function Input.init(C)
     if not d then return end
     local shift = UIS:IsKeyDown(KC.LeftShift) or UIS:IsKeyDown(KC.RightShift)
     if (pos - d.pos).Magnitude > 6 then
-      -- 拖框：框里自己的单位
-      local x0, x1 = min(pos.X, d.pos.X), max(pos.X, d.pos.X)
-      local y0, y1 = min(pos.Y, d.pos.Y), max(pos.Y, d.pos.Y)
-      local ids = {}
-      for id, v in pairs(C.units) do
-        if v.owner == C.you and v.cur and not v.temp then
-          local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, 0.8, 0))
-          if on and sp.X >= x0 and sp.X <= x1 and sp.Y >= y0 and sp.Y <= y1 then ids[#ids + 1] = id end
-        end
-      end
-      C.select(ids, shift)
+      C.boxSelect(d.pos, pos, shift)
       return
     end
-    -- 点选
-    local u = unitAt(pos)
-    if u then
-      local now = os.clock()
-      if lastClick.id == u.id and now - lastClick.t < 0.35 and u.owner == C.you then
-        -- 双击：屏幕上同一种的都选上
-        local ids = {}
-        for id, v in pairs(C.units) do
-          if v.owner == C.you and v.key == u.key and v.cur and not v.temp then
-            local _, on = cam:WorldToViewportPoint(v.cur.p)
-            if on then ids[#ids + 1] = id end
-          end
-        end
-        C.select(ids, shift)
-      elseif shift and u.owner == C.you then
-        if C.sel[u.id] then C.sel[u.id] = nil refreshRings() else C.select({ u.id }, true) end
-      else
-        C.select({ u.id })
-      end
-      lastClick = { t = now, id = u.id }
-      return
-    end
-    local b = bldAt(pos)
-    if b and not b.def.civ then
-      C.select({ -b.id })
-      return
-    end
-    if not shift then C.clearSel() end
+    C.clickSelect(pos, shift)
   end)
 
   UIS.InputChanged:Connect(function(io)
@@ -549,7 +563,7 @@ function Input.init(C)
   -- 每帧：摆放预览跟着鼠标、右键会做什么（界面在鼠标旁边写两个字）
   C.step("input", 10, function()
     if C.phase ~= "play" or C.scene ~= "match" then return end
-    local m = UIS:GetMouseLocation()
+    local m = (C.isTouch and C.touchPos) or UIS:GetMouseLocation()   -- 只有触屏：摆放预览跟着最后一下手指（Touch.lua）
     if C.place and C.map then
       local key = C.place.key
       local i, j = placeCell(m, key)

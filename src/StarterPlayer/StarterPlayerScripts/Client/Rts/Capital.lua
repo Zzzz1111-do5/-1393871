@@ -1148,7 +1148,8 @@ function Capital.init(C)
     setSel(nil)
     C.capPlace = { key = key }
     clearGhost()
-    toast(L("左键放下 · 右键取消", "LMB place · RMB cancel"))
+    if C.isTouch then toast(L("点地面放下 · 左边「取消」", "Tap the ground to place · Cancel on the left"))
+    else toast(L("左键放下 · 右键取消", "LMB place · RMB cancel")) end
   end
   local function cancelPlace()
     C.capPlace = nil
@@ -1164,10 +1165,10 @@ function Capital.init(C)
     local j = floor((g.Z - (OZ - HALF)) / CELL - def.d / 2 + 0.5)
     return i, j, def
   end
-  local function updateGhost()
+  local function updateGhost(pos)
     local pl = C.capPlace
     if not pl or not root then clearGhost() return end
-    local i, j, def = placeCell(UIS:GetMouseLocation())
+    local i, j, def = placeCell(pos or UIS:GetMouseLocation())
     if not i then return end
     local cap = C.cap
     local ok, why = CD.canPlace(cap, pl.key, i, j, occ())
@@ -1233,6 +1234,17 @@ function Capital.init(C)
   local function active()
     return C.scene == "capital" and root ~= nil and C.cap ~= nil and not (C.modalOpen and C.modalOpen())
   end
+  -- 第八十六包：手机在首都点一下（Touch.lua）——摆放中：就摆在点的地方（不行就提示为什么）；不然选中点到的楼（点空地取消）
+  function C.capTapAt(pos)
+    if not active() then return end
+    if C.capPlace then
+      updateGhost(pos)
+      tryPlace()
+      return
+    end
+    setSel(hoverId(pos))
+  end
+  function C.capCancelPlace() if C.capPlace then cancelPlace() end end
   UIS.InputBegan:Connect(function(io, gp)
     if not active() then return end
     local t = io.UserInputType
@@ -1343,7 +1355,7 @@ function Capital.init(C)
       end
     end
     -- 摆放
-    if C.capPlace then updateGhost() end
+    if C.capPlace then updateGhost((C.isTouch and C.touchPos) or nil) end
     -- 悬停框
     if root and not C.capPlace and not C.capOverUI() then
       local id = hoverId(UIS:GetMouseLocation())

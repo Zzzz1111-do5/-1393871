@@ -2236,7 +2236,8 @@ R.services.CollectionService = service("CollectionService", {}, { methods = {
 } })
 R.keys = {}
 R.services.UserInputService = service("UserInputService", { MouseBehavior = { E("MouseBehavior"), Enum.MouseBehavior.Default }, MouseIconEnabled = { T.bool, true } }, {
-  events = { InputBegan = true, InputEnded = true, InputChanged = true, TouchTap = true, TouchPan = true, TouchPinch = true, TouchRotate = true },
+  events = { InputBegan = true, InputEnded = true, InputChanged = true, TouchTap = true, TouchPan = true, TouchPinch = true, TouchRotate = true,
+    TouchStarted = true, TouchMoved = true, TouchEnded = true },   -- 第八十六包：沙盘建国的手机操作（Touch.lua）按一根根手指自己算
   -- 手机（触屏、没有键盘鼠标）：测试在玩家进服之前设 R.touch = true（tools/mock/loadshots.lua mobile=1）
   ro = { TouchEnabled = function() return R.touch == true end, KeyboardEnabled = function() return R.touch ~= true end, MouseEnabled = function() return R.touch ~= true end },
   methods = {

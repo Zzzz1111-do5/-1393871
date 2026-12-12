@@ -103,6 +103,7 @@ function Guide.init(C)
   -- 第八十五包的九步：每一步 t 标题、h 怎么做、done 做到了没有、card 该点的建造卡（可以是函数）、unit 头上画圈的单位
   local STEPS = {
     { t = L("选中建设车", "Select the construction vehicle"), h = L("左键点开局中间那辆大车（按住左键拖一个框也行）", "Left-click the big truck in the middle (or drag a box)"),
+      ht = L("点一下开局中间那辆大车", "Tap the big truck in the middle"),
       unit = "mcv",
       done = function()
         for id in pairs(C.sel) do
@@ -112,20 +113,26 @@ function Guide.init(C)
         return hasBld("hq")
       end },
     { t = L("把它展开成指挥中心", "Deploy it into a headquarters"), h = L("选着建设车按 V，或者点左下的「展开」", "With it selected press V, or click Deploy at the bottom left"),
+      ht = L("选着建设车，点左下的「展开」", "With it selected, tap Deploy at the bottom left"),
       unit = "mcv", done = function() return mine(C.blds, "hq") ~= nil end },
     { t = L("造一座发电厂", "Build a power plant"), h = L("右边建造卡「发电厂」→ 造好了再点它 → 在指挥中心旁边的空地上点一下", "Click the Power Plant card, click it again when ready, then click open ground"),
+      ht = L("点右边的「发电厂」→ 造好了再点它 → 点指挥中心旁边的空地", "Tap Power Plant, tap it again when ready, then tap open ground"),
       card = "power", done = function() return hasBld("power") end },
     { t = L("造一座精炼厂", "Build a refinery"), h = L("精炼厂会送一辆采矿车，自己去矿区挖矿、运回来换成钱", "It comes with a harvester that mines ore and brings back money"),
       card = "refinery", done = function() return hasBld("refinery") end },
     { t = L("造一座兵营", "Build barracks"), h = L("「军事」页的兵营：有了它才能训练步兵", "Barracks (Military tab) train infantry"),
       card = "barracks", done = function() return hasBld("barracks") end },
     { t = L("训练 3 个步枪兵", "Train 3 riflemen"), h = L("「步兵」页点「步枪兵」，按住 Shift 点一下排 5 个", "Infantry tab → Rifleman; Shift-click queues 5"),
+      ht = L("「步兵」页点三下「步枪兵」", "Infantry tab → tap Rifleman three times"),
       card = "rifle", done = function() return trained("rifle") >= 3 end },
     { t = L("拖框选几个兵，右键地面让他们过去", "Box-select troops, right-click the ground to move"), h = L("左键按住拖框 · 右键点地面 · F 再点地面 = 攻击移动（路上见敌人就打）", "Drag to select · right-click to move · F then click = attack-move"),
+      tt = L("选几个兵，点地面让他们过去", "Select troops, tap the ground to move them"),
+      ht = L("左边「框选」开着拖一个框（或者「全选部队」）· 再点地面 ·「攻击移动」再点地面 = 路上见敌人就打", "Turn on Box and drag (or All army) · tap the ground · A-move then tap = attack on the way"),
       done = function() return movedN >= 3 end },
     { t = L("造车辆厂，出一辆主战坦克", "Build a factory and a tank"), h = L("车辆厂在「军事」页；坦克在「车辆」页", "Factory: Military tab · Tank: Vehicles tab"),
       card = function() return hasBld("factory") and "mbt" or "factory" end, done = function() return mine(C.units, "mbt") ~= nil end },
     { t = L("打掉敌人的一座建筑", "Destroy an enemy building"), h = L("敌人在河对面（小地图上红色的）· 选中部队右键点敌人的建筑", "The enemy is across the river (red on the minimap) · right-click their buildings"),
+      ht = L("敌人在河对面（小地图上红色的）· 选着部队点敌人的建筑", "The enemy is across the river (red on the minimap) · tap their buildings with troops selected"),
       done = function() local st = C.meState and C.meState.st return st ~= nil and (st.killedB or 0) >= 1 end },
   }
 
@@ -176,9 +183,9 @@ function Guide.init(C)
     shownCard, shownTab = nil, nil
     local s = STEPS[i]
     if not s then return end
-    title.Text = s.t
+    title.Text = (C.isTouch and s.tt) or s.t
     title.TextColor3 = T.TEXT
-    hint.Text = s.h
+    hint.Text = (C.isTouch and s.ht) or s.h
     stepN.Text = string.format("%d / %d", i, #STEPS)
     Th.tween(bar, { Size = U2((i - 1) / #STEPS, 0, 0, 2) }, Th.T and Th.T.num or 0.22)
   end
@@ -236,7 +243,7 @@ function Guide.init(C)
     local ok, d = pcall(s.done)
     if ok and d then
       doneAt = os.clock()
-      title.Text = s.t .. L("　完成", "  done")
+      title.Text = ((C.isTouch and s.tt) or s.t) .. L("　完成", "  done")
       title.TextColor3 = T.GOOD
       clearCard()
       ring.Visible = false
