@@ -5204,7 +5204,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-12 01:46 4aaf967"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-12 01:54 57fcc36"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -135526,7 +135526,7 @@ return Radar
 -- 建国（沙盘指挥）——客户端入口。init.client.lua 开头看到 Config.Mode == "rts" 就交到这里（原来的载具对战模块不加载）。设计见 docs/rts_design.md
 --   子模块共用一个上下文 C：World 地形和景物 · Look 光照、昼夜、移轴景深 · Cam 指挥镜头 · Units 单位的样子 · Blds 建筑的样子 ·
 --   Fx 弹道、爆炸 · Input 选中和下命令 · UI 指挥台界面 · Mini 小地图 · Lobby 建国 / 出征弹窗、结算 · Capital 首都（第②步）·
---   Title 进游戏的标题页（第八十三包：建国独立成一个游戏「沙盘建国」）· Guide 第一局的新手引导（第八十五包）
+--   Title 进游戏的标题页（第八十三包：建国独立成一个游戏「沙盘建国」）· Guide 第一局的新手引导（第八十五包）· Touch 手机操作（第八十六包）
 --   两个场景（C.scene）：capital 首都（进服、打完回来）· match 沙盘上的一局（自己在打，或在首都点了「观战」）
 local Rts = {}
 
@@ -135604,7 +135604,7 @@ function Rts.init(G)
   end
 
   -- Title（第八十三包）放最前：标题页先盖住整屏，后面的模块慢慢起、首都慢慢铺
-  for _, name in ipairs({ "Title", "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Guide", "Lobby", "Capital" }) do
+  for _, name in ipairs({ "Title", "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Guide", "Touch", "Lobby", "Capital" }) do
     local mod = script:WaitForChild(name, 10)
     if not mod then
       C.showError("缺少模块 " .. name)
@@ -139081,7 +139081,8 @@ function Capital.init(C)
     setSel(nil)
     C.capPlace = { key = key }
     clearGhost()
-    toast(L("左键放下 · 右键取消", "LMB place · RMB cancel"))
+    if C.isTouch then toast(L("点地面放下 · 左边「取消」", "Tap the ground to place · Cancel on the left"))
+    else toast(L("左键放下 · 右键取消", "LMB place · RMB cancel")) end
   end
   local function cancelPlace()
     C.capPlace = nil
@@ -139097,10 +139098,10 @@ function Capital.init(C)
     local j = floor((g.Z - (OZ - HALF)) / CELL - def.d / 2 + 0.5)
     return i, j, def
   end
-  local function updateGhost()
+  local function updateGhost(pos)
     local pl = C.capPlace
     if not pl or not root then clearGhost() return end
-    local i, j, def = placeCell(UIS:GetMouseLocation())
+    local i, j, def = placeCell(pos or UIS:GetMouseLocation())
     if not i then return end
     local cap = C.cap
     local ok, why = CD.canPlace(cap, pl.key, i, j, occ())
@@ -139166,6 +139167,17 @@ function Capital.init(C)
   local function active()
     return C.scene == "capital" and root ~= nil and C.cap ~= nil and not (C.modalOpen and C.modalOpen())
   end
+  -- 第八十六包：手机在首都点一下（Touch.lua）——摆放中：就摆在点的地方（不行就提示为什么）；不然选中点到的楼（点空地取消）
+  function C.capTapAt(pos)
+    if not active() then return end
+    if C.capPlace then
+      updateGhost(pos)
+      tryPlace()
+      return
+    end
+    setSel(hoverId(pos))
+  end
+  function C.capCancelPlace() if C.capPlace then cancelPlace() end end
   UIS.InputBegan:Connect(function(io, gp)
     if not active() then return end
     local t = io.UserInputType
@@ -139276,7 +139288,7 @@ function Capital.init(C)
       end
     end
     -- 摆放
-    if C.capPlace then updateGhost() end
+    if C.capPlace then updateGhost((C.isTouch and C.touchPos) or nil) end
     -- 悬停框
     if root and not C.capPlace and not C.capOverUI() then
       local id = hoverId(UIS:GetMouseLocation())
@@ -140111,6 +140123,7 @@ function Guide.init(C)
   -- 第八十五包的九步：每一步 t 标题、h 怎么做、done 做到了没有、card 该点的建造卡（可以是函数）、unit 头上画圈的单位
   local STEPS = {
     { t = L("选中建设车", "Select the construction vehicle"), h = L("左键点开局中间那辆大车（按住左键拖一个框也行）", "Left-click the big truck in the middle (or drag a box)"),
+      ht = L("点一下开局中间那辆大车", "Tap the big truck in the middle"),
       unit = "mcv",
       done = function()
         for id in pairs(C.sel) do
@@ -140120,20 +140133,26 @@ function Guide.init(C)
         return hasBld("hq")
       end },
     { t = L("把它展开成指挥中心", "Deploy it into a headquarters"), h = L("选着建设车按 V，或者点左下的「展开」", "With it selected press V, or click Deploy at the bottom left"),
+      ht = L("选着建设车，点左下的「展开」", "With it selected, tap Deploy at the bottom left"),
       unit = "mcv", done = function() return mine(C.blds, "hq") ~= nil end },
     { t = L("造一座发电厂", "Build a power plant"), h = L("右边建造卡「发电厂」→ 造好了再点它 → 在指挥中心旁边的空地上点一下", "Click the Power Plant card, click it again when ready, then click open ground"),
+      ht = L("点右边的「发电厂」→ 造好了再点它 → 点指挥中心旁边的空地", "Tap Power Plant, tap it again when ready, then tap open ground"),
       card = "power", done = function() return hasBld("power") end },
     { t = L("造一座精炼厂", "Build a refinery"), h = L("精炼厂会送一辆采矿车，自己去矿区挖矿、运回来换成钱", "It comes with a harvester that mines ore and brings back money"),
       card = "refinery", done = function() return hasBld("refinery") end },
     { t = L("造一座兵营", "Build barracks"), h = L("「军事」页的兵营：有了它才能训练步兵", "Barracks (Military tab) train infantry"),
       card = "barracks", done = function() return hasBld("barracks") end },
     { t = L("训练 3 个步枪兵", "Train 3 riflemen"), h = L("「步兵」页点「步枪兵」，按住 Shift 点一下排 5 个", "Infantry tab → Rifleman; Shift-click queues 5"),
+      ht = L("「步兵」页点三下「步枪兵」", "Infantry tab → tap Rifleman three times"),
       card = "rifle", done = function() return trained("rifle") >= 3 end },
     { t = L("拖框选几个兵，右键地面让他们过去", "Box-select troops, right-click the ground to move"), h = L("左键按住拖框 · 右键点地面 · F 再点地面 = 攻击移动（路上见敌人就打）", "Drag to select · right-click to move · F then click = attack-move"),
+      tt = L("选几个兵，点地面让他们过去", "Select troops, tap the ground to move them"),
+      ht = L("左边「框选」开着拖一个框（或者「全选部队」）· 再点地面 ·「攻击移动」再点地面 = 路上见敌人就打", "Turn on Box and drag (or All army) · tap the ground · A-move then tap = attack on the way"),
       done = function() return movedN >= 3 end },
     { t = L("造车辆厂，出一辆主战坦克", "Build a factory and a tank"), h = L("车辆厂在「军事」页；坦克在「车辆」页", "Factory: Military tab · Tank: Vehicles tab"),
       card = function() return hasBld("factory") and "mbt" or "factory" end, done = function() return mine(C.units, "mbt") ~= nil end },
     { t = L("打掉敌人的一座建筑", "Destroy an enemy building"), h = L("敌人在河对面（小地图上红色的）· 选中部队右键点敌人的建筑", "The enemy is across the river (red on the minimap) · right-click their buildings"),
+      ht = L("敌人在河对面（小地图上红色的）· 选着部队点敌人的建筑", "The enemy is across the river (red on the minimap) · tap their buildings with troops selected"),
       done = function() local st = C.meState and C.meState.st return st ~= nil and (st.killedB or 0) >= 1 end },
   }
 
@@ -140184,9 +140203,9 @@ function Guide.init(C)
     shownCard, shownTab = nil, nil
     local s = STEPS[i]
     if not s then return end
-    title.Text = s.t
+    title.Text = (C.isTouch and s.tt) or s.t
     title.TextColor3 = T.TEXT
-    hint.Text = s.h
+    hint.Text = (C.isTouch and s.ht) or s.h
     stepN.Text = string.format("%d / %d", i, #STEPS)
     Th.tween(bar, { Size = U2((i - 1) / #STEPS, 0, 0, 2) }, Th.T and Th.T.num or 0.22)
   end
@@ -140244,7 +140263,7 @@ function Guide.init(C)
     local ok, d = pcall(s.done)
     if ok and d then
       doneAt = os.clock()
-      title.Text = s.t .. L("　完成", "  done")
+      title.Text = ((C.isTouch and s.tt) or s.t) .. L("　完成", "  done")
       title.TextColor3 = T.GOOD
       clearCard()
       ring.Visible = false
@@ -140280,7 +140299,7 @@ return Guide
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
--- 建国（客户端）——选中和下命令（电脑键鼠；手机操作第③步另做）：
+-- 建国（客户端）——选中和下命令（电脑键鼠；手机操作在 Touch.lua，第八十六包起这里的点选、框选、下令、各种模式拆成函数两边共用）：
 --   左键点选（单位按屏幕上离得最近的、建筑按鼠标下那一格）、拖框多选（只选自己的单位）、双击选屏幕上同一种的、Shift 加选 / 减选；
 --   右键：敌人 → 攻击；油井 / 半血以下的敌方建筑（工程兵）→ 占领；自己的建筑（工程兵）→ 修；矿（采矿车）→ 去那片采；地面 → 移动；
 --     选着工厂右键地面 → 集结点；
@@ -140622,72 +140641,79 @@ function Input.init(C)
   local function overUI(gp)
     return gp == true
   end
+  -- 第八十六包：左键（手机：点一下）在各种模式下做的事——摆建筑、攻击移动、支援技能、炮击地面、技能；做了返回 true。
+  --   touch = 手机点的：围墙不拖，点一下摆一段
+  local function modeClick(pos, touch)
+    if C.place then
+      local key = C.place.key
+      local i, j = placeCell(pos, key)
+      if i then
+        if D.B[key].wall and not touch then
+          wallDrag = { i = i, j = j }
+        else
+          local ok = C.canPlaceLocal(key, i, j)
+          if ok then
+            C.cmd("place", key, i, j)
+            C.cancelPlace()
+          else
+            C.emit("placeFail")
+          end
+        end
+      end
+      return true
+    end
+    if C.mode == "am" then
+      issue(pos, true)
+      C.mode = nil
+      return true
+    end
+    if C.mode == "support" then
+      local g = C.groundAt(pos)
+      if g then
+        C.cmd("support", C.modeArg, g.X, g.Z)
+        marker(g, C.Theme.C.BAD)
+      end
+      C.mode = nil
+      return true
+    end
+    if C.mode == "fireAt" then
+      local g = C.groundAt(pos)
+      if g then
+        C.cmd("fireAt", myUnits(), g.X, g.Z)
+        marker(g, C.Theme.C.BAD)
+      end
+      C.mode = nil
+      return true
+    end
+    if C.mode == "ability" then
+      local kind = C.modeArg
+      local A = D.ABIL[kind or ""]
+      if A and A.k == "point" then
+        local g = C.groundAt(pos)
+        if g then
+          C.cmd("ability", C.modeIds or myUnits(), g.X, g.Z)
+          marker(g, C.Theme.C.WARN)
+        end
+      elseif A and A.k == "bld" then
+        local b = bldAt(pos)
+        if b and C.rel(b.owner) == "enemy" then
+          C.cmd("ability", C.modeIds or myUnits(), 0, 0, -b.id)
+          marker(b.origin.Position, C.Theme.C.BAD)
+        end
+      end
+      C.mode, C.modeArg, C.modeIds = nil, nil, nil
+      return true
+    end
+    return false
+  end
+  C.modeClick = modeClick
   UIS.InputBegan:Connect(function(io, gp)
     if C.phase ~= "play" or C.scene ~= "match" then return end
     local t = io.UserInputType
     if t == Enum.UserInputType.MouseButton1 then
       if overUI(gp) then return end
       local pos = Vector2.new(io.Position.X, io.Position.Y)
-      if C.place then
-        local key = C.place.key
-        local i, j = placeCell(pos, key)
-        if i then
-          if D.B[key].wall then
-            wallDrag = { i = i, j = j }
-          else
-            local ok = C.canPlaceLocal(key, i, j)
-            if ok then
-              C.cmd("place", key, i, j)
-              C.cancelPlace()
-            else
-              C.emit("placeFail")
-            end
-          end
-        end
-        return
-      end
-      if C.mode == "am" then
-        issue(pos, true)
-        C.mode = nil
-        return
-      end
-      if C.mode == "support" then
-        local g = C.groundAt(pos)
-        if g then
-          C.cmd("support", C.modeArg, g.X, g.Z)
-          marker(g, C.Theme.C.BAD)
-        end
-        C.mode = nil
-        return
-      end
-      if C.mode == "fireAt" then
-        local g = C.groundAt(pos)
-        if g then
-          C.cmd("fireAt", myUnits(), g.X, g.Z)
-          marker(g, C.Theme.C.BAD)
-        end
-        C.mode = nil
-        return
-      end
-      if C.mode == "ability" then
-        local kind = C.modeArg
-        local A = D.ABIL[kind or ""]
-        if A and A.k == "point" then
-          local g = C.groundAt(pos)
-          if g then
-            C.cmd("ability", C.modeIds or myUnits(), g.X, g.Z)
-            marker(g, C.Theme.C.WARN)
-          end
-        elseif A and A.k == "bld" then
-          local b = bldAt(pos)
-          if b and C.rel(b.owner) == "enemy" then
-            C.cmd("ability", C.modeIds or myUnits(), 0, 0, -b.id)
-            marker(b.origin.Position, C.Theme.C.BAD)
-          end
-        end
-        C.mode, C.modeArg, C.modeIds = nil, nil, nil
-        return
-      end
+      if modeClick(pos, false) then return end
       down = { pos = pos, t = os.clock() }
     elseif t == Enum.UserInputType.MouseButton2 then
       if C.place then C.cancelPlace() return end
@@ -140747,6 +140773,50 @@ function Input.init(C)
     end
   end)
 
+  -- 第八十六包：拖框选、点选拆出来（鼠标、手机共用）。add = 加选（Shift / 手机的「加选」）
+  function C.boxSelect(a, b, add)
+    local x0, x1 = min(a.X, b.X), max(a.X, b.X)
+    local y0, y1 = min(a.Y, b.Y), max(a.Y, b.Y)
+    local ids = {}
+    for id, v in pairs(C.units) do
+      if v.owner == C.you and v.cur and not v.temp then
+        local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, 0.8, 0))
+        if on and sp.X >= x0 and sp.X <= x1 and sp.Y >= y0 and sp.Y <= y1 then ids[#ids + 1] = id end
+      end
+    end
+    C.select(ids, add)
+    return #ids
+  end
+  function C.clickSelect(pos, add)
+    local u = unitAt(pos)
+    if u then
+      local now = os.clock()
+      if lastClick.id == u.id and now - lastClick.t < 0.35 and u.owner == C.you then
+        -- 双击：屏幕上同一种的都选上
+        local ids = {}
+        for id, v in pairs(C.units) do
+          if v.owner == C.you and v.key == u.key and v.cur and not v.temp then
+            local _, on = cam:WorldToViewportPoint(v.cur.p)
+            if on then ids[#ids + 1] = id end
+          end
+        end
+        C.select(ids, add)
+      elseif add and u.owner == C.you then
+        if C.sel[u.id] then C.sel[u.id] = nil refreshRings() else C.select({ u.id }, true) end
+      else
+        C.select({ u.id })
+      end
+      lastClick = { t = now, id = u.id }
+      return
+    end
+    local b = bldAt(pos)
+    if b and not b.def.civ then
+      C.select({ -b.id })
+      return
+    end
+    if not add then C.clearSel() end
+  end
+  C.issueAt = issue
   UIS.InputEnded:Connect(function(io, gp)
     if C.phase ~= "play" or C.scene ~= "match" then return end
     if io.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
@@ -140773,47 +140843,10 @@ function Input.init(C)
     if not d then return end
     local shift = UIS:IsKeyDown(KC.LeftShift) or UIS:IsKeyDown(KC.RightShift)
     if (pos - d.pos).Magnitude > 6 then
-      -- 拖框：框里自己的单位
-      local x0, x1 = min(pos.X, d.pos.X), max(pos.X, d.pos.X)
-      local y0, y1 = min(pos.Y, d.pos.Y), max(pos.Y, d.pos.Y)
-      local ids = {}
-      for id, v in pairs(C.units) do
-        if v.owner == C.you and v.cur and not v.temp then
-          local sp, on = cam:WorldToViewportPoint(v.cur.p + V(0, 0.8, 0))
-          if on and sp.X >= x0 and sp.X <= x1 and sp.Y >= y0 and sp.Y <= y1 then ids[#ids + 1] = id end
-        end
-      end
-      C.select(ids, shift)
+      C.boxSelect(d.pos, pos, shift)
       return
     end
-    -- 点选
-    local u = unitAt(pos)
-    if u then
-      local now = os.clock()
-      if lastClick.id == u.id and now - lastClick.t < 0.35 and u.owner == C.you then
-        -- 双击：屏幕上同一种的都选上
-        local ids = {}
-        for id, v in pairs(C.units) do
-          if v.owner == C.you and v.key == u.key and v.cur and not v.temp then
-            local _, on = cam:WorldToViewportPoint(v.cur.p)
-            if on then ids[#ids + 1] = id end
-          end
-        end
-        C.select(ids, shift)
-      elseif shift and u.owner == C.you then
-        if C.sel[u.id] then C.sel[u.id] = nil refreshRings() else C.select({ u.id }, true) end
-      else
-        C.select({ u.id })
-      end
-      lastClick = { t = now, id = u.id }
-      return
-    end
-    local b = bldAt(pos)
-    if b and not b.def.civ then
-      C.select({ -b.id })
-      return
-    end
-    if not shift then C.clearSel() end
+    C.clickSelect(pos, shift)
   end)
 
   UIS.InputChanged:Connect(function(io)
@@ -140830,7 +140863,7 @@ function Input.init(C)
   -- 每帧：摆放预览跟着鼠标、右键会做什么（界面在鼠标旁边写两个字）
   C.step("input", 10, function()
     if C.phase ~= "play" or C.scene ~= "match" then return end
-    local m = UIS:GetMouseLocation()
+    local m = (C.isTouch and C.touchPos) or UIS:GetMouseLocation()   -- 只有触屏：摆放预览跟着最后一下手指（Touch.lua）
     if C.place and C.map then
       local key = C.place.key
       local i, j = placeCell(m, key)
@@ -142002,6 +142035,279 @@ return Title
           </Item>
           <Item class="ModuleScript" referent="285">
             <Properties>
+              <string name="Name">Touch</string>
+              <ProtectedString name="Source"><![CDATA[--!optimize 2
+-- 沙盘建国（客户端）——手机操作（第八十六包；设计里第③步「手机操作（框选、编组、攻击移动大按钮）」）。原来只有键鼠：手机上右键、拖框、快捷键都没有，玩不了。
+--   手指（UIS.TouchStarted / Moved / Ended，一根根自己算；从按钮上按下去的不管）：
+--     一根手指拖：平移镜头（按住的那块地跟着手指走：两次打地面求差）；「框选」开着时拖一个框选自己的单位
+--     两根手指：捏合推拉、拧转镜头、一起挪也平移
+--     点一下（不到 0.45 秒、没挪 12 像素）：
+--       沙盘：摆建筑 / 攻击移动 / 支援技能 / 炮击 / 技能这些模式先吃掉（同左键，围墙一次一段）；
+--             选着自己的单位：点敌人 = 攻击、点油井（工程兵）= 占领、点自己的运兵车 / 碉堡（步兵）= 上车、点矿（采矿车）= 采……（同右键）；
+--             点自己的单位 / 建筑 = 改选它；点地面 = 走过去；什么都没选：点到什么选什么（选着工厂点地面 = 集结点）；连点两下同一种 = 选屏幕上同一种的
+--       首都：摆放中就摆在点的地方，不然选中点到的楼
+--   左边一列按钮（只在有触屏的设备上）：沙盘——框选（开关）· 加选（开关）· 全选部队 · 取消选中 · 回基地 · 取消（摆建筑 / 各种模式时才有）；
+--     首都——摆放时一个「取消」。选中单位的命令（攻击移动、停止、驻守、展开、技能、卸载、炮击）左下面板本来就是按钮
+local Touch = {}
+
+function Touch.init(C)
+  local Players = game:GetService("Players")
+  local UIS = game:GetService("UserInputService")
+  local Th = C.Theme
+  local T, S = Th.C, Th.S
+  local L = C.G.L or function(zh) return zh end
+  local U2 = UDim2.new
+  local cam = workspace.CurrentCamera
+  local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+  local K = C.ui
+  local sin, cos, atan2, pi = math.sin, math.cos, math.atan2, math.pi
+
+  local okT, touchOn = pcall(function() return UIS.TouchEnabled end)
+  local okM, mouseOn = pcall(function() return UIS.MouseEnabled end)
+  C.hasTouch = okT and touchOn == true
+  C.isTouch = C.hasTouch and not (okM and mouseOn == true)   -- 只有触屏（手机、平板）：提示换成「点」
+  C.touchBox, C.touchAdd = false, false
+
+  local function live() return C.scene == "capital" or C.phase == "play" or C.phase == "over" end
+  local function inMatch() return C.scene == "match" and C.phase == "play" end
+
+  ---------------------------------------------------------------- 镜头
+
+  local function limits()
+    if C.scene == "capital" and C.capCam then return C.capCam.minD, C.capCam.maxD end
+    return 34, 520
+  end
+  -- 平移：按住的那块地跟着手指（两点各打一次地面，差多少挪多少）；打不到地面按距离估
+  local function pan(from, to)
+    local S0 = C.cam
+    if not S0 then return end
+    local g0 = C.groundAt and C.groundAt(from)
+    local g1 = C.groundAt and C.groundAt(to)
+    if g0 and g1 then
+      S0.tfx -= g1.X - g0.X
+      S0.tfz -= g1.Z - g0.Z
+    else
+      local d = to - from
+      local k = S0.dist / 1400
+      local fx, fz = -sin(S0.yaw), -cos(S0.yaw)
+      local rx, rz = cos(S0.yaw), -sin(S0.yaw)
+      S0.tfx -= (rx * d.X - fx * d.Y) * k
+      S0.tfz -= (rz * d.X - fz * d.Y) * k
+    end
+  end
+  local function zoom(ratio)
+    local S0 = C.cam
+    if not S0 or ratio <= 0 then return end
+    local lo, hi = limits()
+    S0.tdist = math.clamp(S0.tdist * ratio, lo, hi)
+  end
+  local function turn(da)
+    local S0 = C.cam
+    if not S0 then return end
+    S0.tyaw += da
+  end
+  C.touchPan, C.touchZoom, C.touchTurn = pan, zoom, turn
+
+  ---------------------------------------------------------------- 点一下
+
+  local function myIds()
+    return (C.myUnitIds and C.myUnitIds()) or {}
+  end
+  local function tapMatch(pos)
+    if C.modeClick and C.modeClick(pos, true) then return end
+    local u = C.unitAt and C.unitAt(pos)
+    local bb = C.bldAt and C.bldAt(pos)
+    if #myIds() > 0 then
+      local act = C.actionAt and C.actionAt(pos)
+      if act and act ~= "move" then C.issueAt(pos, false) return end   -- 攻击、占领、上车、进驻、采矿、修
+      if (u and u.owner == C.you) or (bb and bb.owner == C.you) then C.clickSelect(pos, C.touchAdd) return end
+      C.issueAt(pos, false)   -- 地面：走过去
+      return
+    end
+    if not u and not bb and C.actionAt and C.actionAt(pos) == "rally" then C.issueAt(pos, false) return end
+    C.clickSelect(pos, C.touchAdd)
+  end
+  local function tap(pos)
+    if C.scene == "capital" then
+      if C.capTapAt then C.capTapAt(pos) end
+    elseif inMatch() then
+      tapMatch(pos)
+    end
+  end
+  C.touchTap = tap
+
+  ---------------------------------------------------------------- 手指
+
+  local touches, order = {}, {}
+  local pinch = nil
+  local function key(io) return io end
+  local function v2(io) return Vector2.new(io.Position.X, io.Position.Y) end
+  local function two()
+    local a, b = nil, nil
+    for _, io in ipairs(order) do
+      local t = touches[io]
+      if t then
+        if not a then a = t elseif not b then b = t break end
+      end
+    end
+    return a, b
+  end
+  local function pinchState()
+    local a, b = two()
+    if not (a and b) then return nil end
+    local d = b.pos - a.pos
+    return { dist = d.Magnitude, ang = atan2(d.Y, d.X), mid = (a.pos + b.pos) / 2 }
+  end
+  local function started(io, gp)
+    if not live() or gp then return end
+    local p = v2(io)
+    touches[key(io)] = { start = p, pos = p, t0 = os.clock(), moved = false, multi = false }
+    order[#order + 1] = key(io)
+    C.touchPos, C.touchActive = p, true
+    local n = 0
+    for _ in pairs(touches) do n += 1 end
+    if n >= 2 then
+      for _, t in pairs(touches) do t.multi = true end
+      pinch = pinchState()
+      C.box = nil
+    end
+  end
+  local function moved(io)
+    local t = touches[key(io)]
+    if not t then return end
+    local p = v2(io)
+    local prev = t.pos
+    t.pos = p
+    C.touchPos = p
+    if (p - t.start).Magnitude > 12 then t.moved = true end
+    local n = 0
+    for _ in pairs(touches) do n += 1 end
+    if n >= 2 then
+      local ps = pinchState()
+      if ps and pinch and pinch.dist > 1 and ps.dist > 1 then
+        zoom(pinch.dist / ps.dist)
+        local da = ps.ang - pinch.ang
+        if da > pi then da -= 2 * pi elseif da < -pi then da += 2 * pi end
+        turn(-da)
+        pan(pinch.mid, ps.mid)
+      end
+      pinch = ps
+      return
+    end
+    if not t.moved then return end
+    if C.touchBox and inMatch() and not t.multi then
+      C.box = { a = t.start, b = p }
+    else
+      pan(prev, p)
+    end
+  end
+  local function ended(io)
+    local k = key(io)
+    local t = touches[k]
+    touches[k] = nil
+    for i = #order, 1, -1 do if order[i] == k then table.remove(order, i) end end
+    local n = 0
+    for _ in pairs(touches) do n += 1 end
+    if n < 2 then pinch = nil end
+    if n == 0 then C.touchActive = false end
+    if not t then return end
+    if t.multi then return end
+    if not t.moved and os.clock() - t.t0 < 0.45 then
+      tap(t.pos)
+    elseif t.moved and C.touchBox and inMatch() then
+      C.box = nil
+      if C.boxSelect then C.boxSelect(t.start, t.pos, C.touchAdd) end
+    end
+  end
+  pcall(function()
+    UIS.TouchStarted:Connect(function(io, gp) local ok, err = pcall(started, io, gp) if not ok then C.showError("手机操作：" .. tostring(err)) end end)
+    UIS.TouchMoved:Connect(function(io) local ok, err = pcall(moved, io) if not ok then C.showError("手机操作：" .. tostring(err)) end end)
+    UIS.TouchEnded:Connect(function(io) local ok, err = pcall(ended, io) if not ok then C.showError("手机操作：" .. tostring(err)) end end)
+  end)
+  C.touchStarted, C.touchMoved, C.touchEnded = started, moved, ended   -- 测试用
+
+  ---------------------------------------------------------------- 左边一列按钮
+
+  local gui = Instance.new("ScreenGui")
+  gui.Name = "RtsTouch"
+  gui.ResetOnSpawn = false
+  gui.IgnoreGuiInset = true
+  gui.DisplayOrder = 8
+  gui.Enabled = false
+  gui.Parent = pg
+  if not K then return end
+  local col = K.frame(gui, U2(0, 104, 0, 300), U2(0, 10, 0.5, -150), T.PANEL, 1)
+  local sc = Instance.new("UIScale")
+  sc.Parent = col
+  local list = Instance.new("UIListLayout")
+  list.Padding = UDim.new(0, 8)
+  list.SortOrder = Enum.SortOrder.LayoutOrder
+  list.Parent = col
+  local btns = {}
+  local function mk(id, text, order, toggle, f)
+    local b = K.button(col, text, U2(1, 0, 0, 42), U2())
+    b.LayoutOrder = order
+    b.TextSize = S.body
+    local u = nil
+    if toggle then
+      u = K.frame(b, U2(1, 0, 0, 2), U2(0, 0, 1, -2), T.WARN, 0)
+      u.Visible = false
+    end
+    b.MouseButton1Click:Connect(function()
+      local ok, err = pcall(f)
+      if not ok then C.showError("手机按钮：" .. tostring(err)) end
+    end)
+    btns[id] = { b = b, u = u }
+    return b
+  end
+  mk("box", L("框选", "Box"), 1, true, function() C.touchBox = not C.touchBox end)
+  mk("add", L("加选", "Add"), 2, true, function() C.touchAdd = not C.touchAdd end)
+  mk("all", L("全选部队", "All army"), 3, false, function()
+    local ids = {}
+    for id, v in pairs(C.units) do
+      local def = v.def
+      if v.owner == C.you and not v.temp and def and #def.weapons > 0 and not def.harvester and not def.deploys then ids[#ids + 1] = id end
+    end
+    C.select(ids)
+  end)
+  mk("clear", L("取消选中", "Deselect"), 4, false, function() C.clearSel() end)
+  mk("home", L("回基地", "Home"), 5, false, function()
+    for _, b in pairs(C.blds) do
+      if b.owner == C.you and b.key == "hq" then C.camTo(b.x or (b.origin and b.origin.Position.X), b.z or (b.origin and b.origin.Position.Z)) return end
+    end
+  end)
+  mk("cancel", L("取消", "Cancel"), 0, false, function()
+    if C.scene == "capital" then
+      if C.capCancelPlace then C.capCancelPlace() end
+    else
+      if C.place and C.cancelPlace then C.cancelPlace() end
+      C.mode, C.modeArg, C.modeIds = nil, nil, nil
+    end
+  end)
+  C.touchBtns = btns
+
+  C.step("touch", 12, function()
+    local show = C.hasTouch and live() and not (C.modalOpen and C.modalOpen())
+    gui.Enabled = show and true or false
+    if not show then return end
+    local vs = cam.ViewportSize
+    sc.Scale = math.clamp(math.min(vs.X / 1280, vs.Y / 720), 0.7, 1.3)
+    local match = C.scene == "match"
+    local playing = inMatch()
+    local placing = (match and (C.place ~= nil or C.mode ~= nil)) or (C.scene == "capital" and C.capPlace ~= nil)
+    btns.cancel.b.Visible = placing
+    for _, id in ipairs({ "box", "add", "all", "clear", "home" }) do btns[id].b.Visible = playing end
+    btns.box.u.Visible = C.touchBox
+    btns.add.u.Visible = C.touchAdd
+  end)
+end
+
+return Touch
+]]></ProtectedString>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="286">
+            <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 建国（客户端）——指挥台界面（用户 12-07：深色底、细线条、数字等宽、字少，建造卡用真 3D 模型预览，不用表情符号和发光渐变）。
@@ -142938,7 +143244,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="286">
+          <Item class="ModuleScript" referent="287">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143743,7 +144049,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="287">
+          <Item class="ModuleScript" referent="288">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144142,7 +144448,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="288">
+        <Item class="ModuleScript" referent="289">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -145365,7 +145671,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="289">
+        <Item class="ModuleScript" referent="290">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146163,7 +146469,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="290">
+        <Item class="ModuleScript" referent="291">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146766,7 +147072,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="291">
+        <Item class="ModuleScript" referent="292">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146855,7 +147161,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="292">
+        <Item class="ModuleScript" referent="293">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -147040,7 +147346,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="293">
+        <Item class="ModuleScript" referent="294">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147496,7 +147802,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="294">
+        <Item class="ModuleScript" referent="295">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -148137,7 +148443,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="295">
+        <Item class="ModuleScript" referent="296">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150840,7 +151146,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="296">
+        <Item class="ModuleScript" referent="297">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151284,7 +151590,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="297">
+        <Item class="ModuleScript" referent="298">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -151404,7 +151710,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="298">
+        <Item class="ModuleScript" referent="299">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -151723,7 +152029,7 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="299">
+        <Item class="ModuleScript" referent="300">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153185,7 +153491,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="300">
+        <Item class="ModuleScript" referent="301">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -153291,7 +153597,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="301">
+        <Item class="ModuleScript" referent="302">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -154594,7 +154900,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="302">
+        <Item class="ModuleScript" referent="303">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -155859,7 +156165,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="303">
+        <Item class="ModuleScript" referent="304">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -156891,7 +157197,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="305">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -158672,7 +158978,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="306">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159586,7 +159892,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="306">
+        <Item class="ModuleScript" referent="307">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160227,7 +160533,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="307">
+        <Item class="ModuleScript" referent="308">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -161585,7 +161891,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="308">
+        <Item class="ModuleScript" referent="309">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -163551,7 +163857,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="309">
+        <Item class="ModuleScript" referent="310">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -164733,7 +165039,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="310">
+        <Item class="ModuleScript" referent="311">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165400,7 +165706,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="311">
+        <Item class="ModuleScript" referent="312">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -165638,7 +165944,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="312">
+        <Item class="ModuleScript" referent="313">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166206,7 +166512,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="313">
+        <Item class="ModuleScript" referent="314">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166335,7 +166641,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="314">
+        <Item class="ModuleScript" referent="315">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166632,7 +166938,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="315">
+        <Item class="ModuleScript" referent="316">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -167926,7 +168232,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="316">
+        <Item class="ModuleScript" referent="317">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -169833,7 +170139,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="317">
+        <Item class="ModuleScript" referent="318">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170038,7 +170344,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="318">
+        <Item class="ModuleScript" referent="319">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170288,7 +170594,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="319">
+        <Item class="ModuleScript" referent="320">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170433,7 +170739,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="320">
+        <Item class="ModuleScript" referent="321">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170898,7 +171204,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="321">
+        <Item class="ModuleScript" referent="322">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -172385,7 +172691,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="322">
+        <Item class="ModuleScript" referent="323">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -172761,7 +173067,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="323">
+        <Item class="ModuleScript" referent="324">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172868,7 +173174,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="324">
+        <Item class="ModuleScript" referent="325">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173113,7 +173419,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="325">
+        <Item class="ModuleScript" referent="326">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -174924,7 +175230,7 @@ return XrayOwn
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="326">
+  <Item class="Workspace" referent="327">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AQAAAAgAAABHYW1lTW9kZQIDAAAAcnRz</BinaryString>
@@ -174935,7 +175241,7 @@ return XrayOwn
       <int name="StreamingMinRadius">2048</int>
       <int name="StreamingTargetRadius">16384</int>
     </Properties>
-    <Item class="Terrain" referent="327">
+    <Item class="Terrain" referent="328">
       <Properties>
         <string name="Name">Terrain</string>
         <bool name="Decoration">false</bool>
@@ -174944,7 +175250,7 @@ return XrayOwn
       </Properties>
     </Item>
   </Item>
-  <Item class="Lighting" referent="328">
+  <Item class="Lighting" referent="329">
     <Properties>
       <string name="Name">Lighting</string>
       <float name="Brightness">2.2</float>
@@ -174956,21 +175262,21 @@ return XrayOwn
       <bool name="PrioritizeLightingQuality">false</bool>
     </Properties>
   </Item>
-  <Item class="MaterialService" referent="329">
+  <Item class="MaterialService" referent="330">
     <Properties>
       <string name="Name">MaterialService</string>
       <bool name="Use2022MaterialsXml">true</bool>
     </Properties>
   </Item>
-  <Item class="ServerStorage" referent="330">
+  <Item class="ServerStorage" referent="331">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
-    <Item class="Folder" referent="331">
+    <Item class="Folder" referent="332">
       <Properties>
         <string name="Name">ScriptsUpdate</string>
       </Properties>
-      <Item class="ModuleScript" referent="332">
+      <Item class="ModuleScript" referent="333">
         <Properties>
           <string name="Name">PluginTasks</string>
           <ProtectedString name="Source"><![CDATA[-- 全面大战场 / 沙盘建国：更新包（ScriptsUpdate.rbxmx，两个游戏共用）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -175204,7 +175510,7 @@ end
         </Properties>
       </Item>
     </Item>
-    <Item class="Script" referent="333">
+    <Item class="Script" referent="334">
       <Properties>
         <string name="Name">全面大战场插件_右键存成本地插件</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
