@@ -1586,9 +1586,9 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     宽和位置按 TrackLoops（xi、xo），没有按 rw.x / W。花纹薄片 `Imported.Scenery.tread`（models/ui/tread.glb，`tools/models/treadtex.py` 生成：N_tread__Body，
     宽 1 × 长 3 × 0.01、两面、BLEND，一张图 = 一段 = 5 节履带板，首尾接得上）；导入器把它转了 90°（Size.X > Size.Z）也认。没导入用纯色 Part（MARK_COL 按材质、半透明 0.5）。
     淡出：一个 frameConn 每帧轮 120 段、变了 0.03 以上才写（原来每段一个 TweenService 补间）。范围：自己的车 260 格、别人的 170 格。测试用 `G.trackMarkList()`
-  - 卡：Tracks.lua RANGE 220 → 160、MAXN 8 → 6（`G.tracksLimits()` 测试用）；履带印不再用补间。没烘焙的地点文件开局写地形仍是最大的卡（让用户烘焙、F7 截图）
+  - 卡：Tracks.lua RANGE 220 → 160、MAXN 8 → 6（`G.tracksLimits()` 测试用）；履带印不再用补间；View stepVeh 加一档 `midEvery`（perf_hoggar ground=1 量的：BulkMoveTo 每帧 1030 块是最大头）——别人的车看上去 200 格外（开镜按 viewK）两帧一摆、镜头背后（camLook 点积 < 0）60 格外三帧一摆，自己的 / 近的 / 吊舱盯着的每帧摆（`v.midEvery` 测试看）。模拟器量的（perf_hoggar "8 ground=1"，开 59 式、15 辆电脑车）：BulkMoveTo 每帧 1036 → 653 块，stepView 22.8 → 15.2 毫秒、客户端整帧 25.9 → 18.0 毫秒（模拟器的毫秒，只看相对）。没烘焙的地点文件开局写地形仍是最大的卡（让用户烘焙、F7 截图）
   - 测试：新 `treadmarks.lua`（7 型车的前后灯贴在 ArmorMeta 外形表面——往里 0.3 格在体内、往外 0.3 格在体外；直线 60 格 + 拐 90° 弯的履带印一段接一段、贴地、在履带正下；
-    花纹薄片；15 秒开始淡、30 秒全收；镜头 500 格外不铺）；`tracks.lua` ⑤ 按 `tracksLimits` 摆车（十辆都在范围里、离边上 15 格以上）；wttank 过；lint 0 错误、76 条提示（同基线）
+    花纹薄片；15 秒开始淡、30 秒全收；镜头 500 格外不铺）；`tracks.lua` ⑤ 按 `tracksLimits` 摆车（十辆都在范围里、离边上 15 格以上）；treadmarks ⑥ 查 midEvery（40 格每帧、260 格两帧、背后 110 格三帧）；回归 wttank、boot、farjet、gunsight、tgpsmooth、airfx、binoc、hud、m270、mshorad、patriot、techtree、vehcrash、viewspread、xrayown 都过；arty（炮兵界面「左边写了目标」）、fcsrange（找不到平地）、hitreg（没有步兵角色）这一包之前就不过（6b93c10 上一样）；lint 0 错误、76 条提示（同基线）
   - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
 
 - **B 第八十八包（12-12）**：新游戏「铁冠」（中世纪即时战斗，用户「做一个动画极其精美……中世纪的 medival3 的那种游戏……做到 roblox 里；建模你自己去找下载」）。

@@ -962,6 +962,7 @@ function View.init(G)
 
   -- 镜头这一帧朝哪、放大了多少（stepView 每帧先填）：远处的车三帧一摆按「看上去多远」判（见 stepVeh 里的 farPut）
   local viewLook, viewK, viewCos = nil, 1, -1
+  local camLook = Vector3.new(0, 0, -1)   -- 镜头朝哪（stepView 每帧填）：镜头背后的车少摆几次（stepVeh 的 midEvery）
   local function stepVeh(v, dt, camPos)
     local em, d, M = v.em, v.def, v.M
     -- 车灯：有人开、没被打爆才亮
@@ -1271,7 +1272,21 @@ function View.init(G)
       local de = camD * ((viewLook and (pos - camPos):Dot(viewLook) > camD * viewCos) and viewK or 1)
       if de > 1500 then farEvery = 6 end
     end
-    if not still and (not farPut or own or v.farN % farEvery == 0) then
+    -- 12-12 用户「有点卡」：开坦克时每帧整车重摆的零件一千多块（模拟器 perf_hoggar ground=1：BulkMoveTo 每帧 1030 块），大半是中等距离的车——
+    --   别人的车「看上去」200 格外（开镜放大了按放大后的远近，同 farPut）两帧一摆；镜头背后 60 格外的三帧一摆（转过头来最多晚两帧，那么远看不出）；
+    --   自己的车、近处的、吊舱盯着的照旧每帧摆
+    local midEvery = 1
+    if not farPut and not own and not (fly and fly.eo and fly.tgp and fly.tgp.em == em) then
+      local ahead = (pos - camPos):Dot(camLook)
+      if ahead < 0 and camD > 60 then
+        midEvery = 3
+      elseif camD * ((viewLook and ahead > camD * viewCos) and viewK or 1) > 200 then
+        midEvery = 2
+      end
+    end
+    v.midEvery = midEvery   -- 测试看
+    local due = own or (farPut and v.farN % farEvery == 0) or (not farPut and (midEvery == 1 or v.farN % midEvery == 0))
+    if not still and due then
       v.putH, v.putT, v.putG, v.putR, v.putRG, v.putSteer = hullF, tF, gF, rF, rgF, v.steer
       v.putLeg = v.legK
       local plist, clist = v.plist, v.clist
@@ -1761,6 +1776,7 @@ function View.init(G)
     local myTeam = me:GetAttribute("Side")
     local camPos = cam.CFrame.Position
     do   -- 视野（stepVeh 的 farPut）：放大倍数 min(1, 视场 / 70)；视野的锥按画面对角线的一半再放宽 15%（快进画面的也算）
+      camLook = cam.CFrame.LookVector
       local fov = cam.FieldOfView
       viewK = math.min(1, fov / 70)
       if viewK < 1 then

@@ -7,6 +7,7 @@
 --   ③ 拐弯：一节节连着的弧，中间不断、不跳
 --   ④ 导入了花纹薄片（Imported.Scenery.tread，models/ui/tread.glb）：新铺的用薄片（克隆的 MeshPart、刚铺时不透明）；没导入用纯色薄片
 --   ⑤ 30 秒后全淡没、收到远处；别人的车开到 170 格外不铺
+--   ⑥（同一包「有点卡」）别人的车 200 格外两帧一摆、镜头背后 60 格外三帧一摆，近处的每帧摆
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R, V3, CF = T.R, T.V3, T.CF
 local check = T.check
@@ -272,6 +273,45 @@ do
   drive(path, true)
   local ms = liveMarks(t3)
   check(#ms == 0, string.format("镜头在 500 多格外：不铺（铺了 %d 段）", #ms))
+end
+
+
+print("⑥ 减负：中等距离的车两帧一摆、镜头背后的三帧一摆，近处的每帧摆")
+do
+  local cpos = cam.CFrame.Position
+  local look = R.CFrame.lookAt(cpos, cpos + V3(1, 0, 0)).LookVector   -- 镜头朝 +X
+  cam.CFrame = R.CFrame.lookAt(cpos, cpos + look)
+  local spots = { near = cpos + look * 40, mid = cpos + look * 260, back = cpos - look * 110 }
+  local cars, first, moved = {}, {}, {}
+  for k, p in pairs(spots) do
+    cars[k] = G.newVehicle("def", KEY, G.vehBaseAt(def, p.X, p.Z, V3(0, 0, -1)))
+  end
+  for _ = 1, 30 do cam.CFrame = R.CFrame.lookAt(cpos, cpos + look) R.run(1 / 30) end
+  local last = {}
+  for k, en in pairs(cars) do
+    local vv = C.views and C.views[en.model]
+    first[k] = vv and vv.plist and vv.plist[1]
+    last[k] = first[k] and first[k].CFrame
+    moved[k] = 0
+  end
+  for f = 1, 12 do
+    for k, en in pairs(cars) do
+      local p = spots[k] + V3(0, 0, -0.4 * f)
+      G.moveEnt(en, G.vehBaseAt(def, p.X, p.Z, V3(0, 0, -1)) * CF(0, def.H / 2, 0))
+    end
+    cam.CFrame = R.CFrame.lookAt(cpos, cpos + look)
+    R.run(1 / 30)
+    for k in pairs(cars) do
+      local part = first[k]
+      if part and last[k] and (part.CFrame.Position - last[k].Position).Magnitude > 1e-4 then moved[k] = moved[k] + 1 end
+      last[k] = part and part.CFrame
+    end
+  end
+  local function me(k) local vv = C.views[cars[k].model] return vv and vv.midEvery end
+  check(moved.near >= 11, string.format("40 格、镜头前面：每帧摆（12 帧里摆了 %d 帧，一档 %s）", moved.near, tostring(me("near"))))
+  check(moved.mid >= 5 and moved.mid <= 7, string.format("260 格、镜头前面：两帧一摆（12 帧里摆了 %d 帧，一档 %s）", moved.mid, tostring(me("mid"))))
+  check(moved.back >= 3 and moved.back <= 5, string.format("110 格、镜头背后：三帧一摆（12 帧里摆了 %d 帧，一档 %s）", moved.back, tostring(me("back"))))
+  for _, en in pairs(cars) do G.removeEnt(en) end
 end
 
 T.summary()
