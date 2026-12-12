@@ -16,6 +16,16 @@ if C and not C.cmd and T.C.rtsC then C = T.C.rtsC end
 check(C ~= nil and C.cmd ~= nil, "建国的客户端起来了")
 if not C or not C.cmd then T.summary() return end
 check(C.phase == "lobby", "开服在大厅阶段（" .. tostring(C.phase) .. "）")
+-- 第八十三包：建国单独成游戏「沙盘建国」——进游戏先是标题页（游戏名 + 铺首都的进度），首都铺好再淡出
+local titleGui = R.localPlayer.PlayerGui:FindFirstChild("RtsTitle")
+check(titleGui ~= nil and titleGui.Enabled, "进游戏先是标题页")
+local titleName = false
+if titleGui then
+  for _, d in ipairs(titleGui:GetDescendants()) do
+    if d.ClassName == "TextLabel" and d.Text == "沙盘建国" then titleName = true end
+  end
+end
+check(titleName, "标题页写着游戏名「沙盘建国」")
 local dump = shotDir and dofile(MOCK_DIR .. "/uidump.lua")
 local function cmd(...)
   local a = table.pack(...)
@@ -83,6 +93,8 @@ end
 T.runUntil(function() return C.cap ~= nil and C.capReady end, 200, 0.1)
 check(C.cap ~= nil, "首都的存档到了（新档）")
 check(C.capReady and C.scene == "capital", "进服就在首都")
+T.runUntil(function() return titleGui == nil or not titleGui.Enabled end, 6, 0.1)
+check(titleGui ~= nil and not titleGui.Enabled, "首都铺好以后标题页淡出了")
 local CD = C.CD
 local capRoot = R.workspace:FindFirstChild("RtsCapital")
 local bldFolder = capRoot and capRoot:FindFirstChild("Blds")

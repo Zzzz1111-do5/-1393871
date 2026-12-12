@@ -436,7 +436,7 @@ function Combat.init(S)
       end
       return
     end
-    local forced = (not isB) and o and (o.k == "attack" or o.k == "sortie") and o.t and not o.t.dead and o.t or nil
+    local forced = (not isB) and o and (o.k == "attack" or o.k == "sortie") and o.t and not o.t.dead and S.enemy(src.owner, o.t.owner) and o.t or nil
     if forced then
       src.target = forced
     elseif S.t >= (src.scanAt or 0) then

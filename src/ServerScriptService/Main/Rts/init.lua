@@ -154,7 +154,8 @@ function Rts.init(G)
     end
     if acc > D.TICK * 3 then acc = 0 end
   end)
-  print("[建国] 服务器起来了（等玩家在大厅里点开战）")
+  -- 构建标记（tools/build.luau 换成「月-日 时:分 提交号」）：一看就知道新脚本换没换上；标题页右下角也写着
+  print("[沙盘建国] 服务器起来了（构建 " .. tostring(G.Config and G.Config.Build or "?") .. "；等玩家在首都点出征）")
 end
 
 return Rts

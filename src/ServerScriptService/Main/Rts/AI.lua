@@ -351,7 +351,8 @@ function AI.init(S)
     local pool = {}
     for _, u in ipairs(units) do
       -- 医护兵跟着部队走（没武器也算）；支援技能叫来的不算
-      if (#u.def.weapons > 0 or u.def.medic) and not u.def.harvester and not u.temp and not st.assigned[u.id] and u.id ~= st.scout then pool[#pool + 1] = u end
+      -- 第八十三包：进了碉堡、上了车的不算（编进一队也走不动：整队干站着）
+      if (#u.def.weapons > 0 or u.def.medic) and not u.def.harvester and not u.temp and not u.inside and not st.assigned[u.id] and u.id ~= st.scout then pool[#pool + 1] = u end
     end
     return pool
   end
@@ -369,7 +370,8 @@ function AI.init(S)
     return x / c, z / c
   end
   -- 打哪儿：偷袭型挑采矿车、油井；别的挑离队伍最近的敌方建筑（看得见的优先，没有就去对面老家）
-  local function pickTarget(n, st, gx, gz, raid)
+  -- avoid：这一队卡在那儿打不着的目标（第八十三包：卡住了换一个）
+  local function pickTarget(n, st, gx, gz, raid, avoid)
     local best, bd = nil, 1e18
     if raid then
       for _, u in ipairs(S.ulist) do
@@ -379,7 +381,7 @@ function AI.init(S)
         end
       end
       for _, b in ipairs(S.blist) do
-        if S.enemy(n.id, b.owner) and (b.def.oil or b.key == "refinery") then
+        if S.enemy(n.id, b.owner) and (b.def.oil or b.key == "refinery") and not (avoid and avoid[b]) then
           local d = (b.x - gx) ^ 2 + (b.z - gz) ^ 2 * 1.1
           if d < bd then bd, best = d, b end
         end
@@ -387,13 +389,43 @@ function AI.init(S)
       if best then return best end
     end
     for _, b in ipairs(S.blist) do
-      if S.enemy(n.id, b.owner) and not b.def.wall then
+      if S.enemy(n.id, b.owner) and not b.def.wall and not (avoid and avoid[b]) then
         local d = (b.x - gx) ^ 2 + (b.z - gz) ^ 2
         if not S.explored[n.team] or not S.explored[n.team][S.map.idx(D.toCell(b.x, b.z))] then d *= 1.4 end
         if d < bd then bd, best = d, b end
       end
     end
     return best
+  end
+
+  -- 炮兵（第八十三包）：带曲射、打得了地面、射程 100 以上的武器（迫击炮 120、火箭炮 180、自行火炮 220）——比防御塔打得远
+  local siegeCache = {}
+  local function isSiege(def)
+    local v = siegeCache[def]
+    if v == nil then
+      v = false
+      for _, wk in ipairs(def.weapons or {}) do
+        local w = D.W[wk]
+        if w and w.arc and w.ground and (w.range or 0) >= 100 then v = true end
+      end
+      siegeCache[def] = v
+    end
+    return v
+  end
+
+  -- 打得了地面的（有带 ground 的武器）：剩下的全是防空、医护兵的一队打不了建筑，留在对面只是干站着
+  local groundCache = {}
+  local function hitsGround(def)
+    local v = groundCache[def]
+    if v == nil then
+      v = false
+      for _, wk in ipairs(def.weapons or {}) do
+        local w = D.W[wk]
+        if w and w.ground then v = true end
+      end
+      groundCache[def] = v
+    end
+    return v
   end
 
   local function stagingPoint(n)
@@ -464,6 +496,7 @@ function AI.init(S)
     need *= st.lvl.wave
     if S.t >= st.nextWaveT and pv >= need * 0.85 and #pool >= 3 then
       local keep = (st.persona == "tech") and 2 or 1
+      if S.t > 900 then keep = 0 end   -- 第八十三包：打到十五分钟以后家里只靠防御塔，兵全压上去
       table.sort(pool, function(a, b) return a.id < b.id end)
       local g = { units = {}, state = "gather", t0 = S.t, raid = false }
       for i, u in ipairs(pool) do
@@ -472,7 +505,24 @@ function AI.init(S)
           st.assigned[u.id] = true
         end
       end
+      -- 第八十三包：前一波还在对面打（离家 500 格开外）——这一波去跟它会合，并成一股越打越大的兵；
+      --   原来一小队一小队地送，到对面坡道底下就被防御塔一队一队吃掉（电脑对电脑二十五分钟拆不掉几座建筑）
+      local front, fx, fz = nil, nil, nil
       if #g.units > 0 then
+        for _, og in ipairs(st.groups) do
+          if og.state == "attack" and not og.raid and #og.units >= 2 then
+            local cx, cz = centroid(og.units)
+            if cx and (cx - hx) ^ 2 + (cz - hz) ^ 2 > 500 * 500 then front, fx, fz = og, cx, cz break end
+          end
+        end
+      end
+      if front then
+        for _, u in ipairs(g.units) do front.units[#front.units + 1] = u end
+        front.v0 = (front.v0 or 0) + strength(g.units)
+        st.waves += 1
+        st.nextWaveT = S.t + NEXT_WAVE[st.persona].gap
+        S.orderMove(g.units, fx, fz, true)
+      elseif #g.units > 0 then
         g.v0 = strength(g.units)
         st.groups[#st.groups + 1] = g
         st.waves += 1
@@ -502,7 +552,7 @@ function AI.init(S)
         local v = strength(g.units)
         if st.lvl.micro and g.state == "attack" and v < g.v0 * 0.32 then
           -- 打不过：撤回家、解散
-          g.state = "retreat"
+          g.state, g.tgt = "retreat", nil
           S.orderMove(g.units, hx, hz, false)
         end
         if g.state == "gather" then
@@ -513,11 +563,55 @@ function AI.init(S)
           end
           if inN >= #g.units * 0.7 or S.t - g.t0 > 30 then g.state = "attack" g.tgt = nil end
         end
+        -- 第八十三包：一队里打得了地面的都死光了（剩防空车、防空兵、医护兵）：撤回家，下一波跟别的兵混编再出去
+        if g.state == "attack" then
+          local any = false
+          for _, u in ipairs(g.units) do
+            if not u.dead and hitsGround(u.def) then any = true break end
+          end
+          if not any then
+            g.state, g.tgt = "retreat", nil
+            S.orderMove(g.units, hx, hz, false)
+          end
+        end
         if g.state == "attack" or g.state == "defend" then
           if g.state == "defend" and not threat then g.state = "attack" g.tgt = nil end
           local t = g.tgt
-          if (not t or t.dead) and g.state == "attack" then
-            t = pickTarget(n, st, gx, gz, g.raid)
+          -- 第八十三包：目标没了、或者不再是敌人的了（敌人的油井打光了血变回中立）都换一个——原来只看死没死，
+          --   打成中立的油井还当目标，整队守在那儿不走，后面每一波都这样耗掉（电脑对电脑打二十五分钟一座建筑都拆不掉）
+          if t and (t.dead or not S.enemy(n.id, t.owner)) then t = nil g.tgt = nil end
+          -- 卡住了（45 秒挪不出 25 格、这一阵谁也没开火：路不通、目标在够不着的地方）：换目标；连着卡两回直奔对面指挥中心
+          if g.state == "attack" then
+            if not g.pT or (gx - g.px) ^ 2 + (gz - g.pz) ^ 2 > 25 * 25 then
+              g.px, g.pz, g.pT = gx, gz, S.t
+            elseif S.t - g.pT > 45 then
+              g.pT = S.t
+              local fired = false
+              for _, u in ipairs(g.units) do
+                if not u.dead and S.t - (u.fireT or -99) < 8 then fired = true break end
+              end
+              if not fired then
+                g.stuckN = (g.stuckN or 0) + 1
+                g.avoid = g.avoid or {}
+                if t then g.avoid[t] = true end
+                t, g.tgt = nil, nil
+                -- 连着卡三回（换目标、直奔指挥中心都走不动）：解散，兵回到家里等下一波重新编
+                if g.stuckN >= 3 then
+                  g.state = "retreat"
+                  S.orderMove(g.units, hx, hz, false)
+                end
+              end
+            end
+          end
+          if not t and g.state == "attack" then
+            t = nil
+            if (g.stuckN or 0) >= 2 then
+              -- 连着卡住：对面的指挥中心（够得着的那一个）
+              for _, b in ipairs(S.blist) do
+                if b.key == "hq" and S.enemy(n.id, b.owner) and not b.dead and not (g.avoid and g.avoid[b]) then t = b break end
+              end
+            end
+            t = t or pickTarget(n, st, gx, gz, g.raid, g.avoid)
             g.tgt = t
             if t then
               if g.raid and not t.def.w then S.orderAttack(g.units, t)
@@ -541,9 +635,35 @@ function AI.init(S)
               if g.raid and not t.def.w then S.orderAttack(idle, t) else S.orderMove(idle, t.x, t.z, true) end
             end
           end
+          -- 炮兵先拔塔（第八十三包）：队伍 260 格以内看得见的敌方防御塔、碉堡，炮兵点名打它——迫击炮、火箭炮、自行火炮都比塔打得远，
+          --   站在塔够不着的地方一座一座拔（原来炮兵跟着大家一起攻击移动，见什么打什么，塔留给步兵、坦克去硬冲）
+          if g.state == "attack" and not g.raid and S.t - (g.siegeT or -99) > 3 then
+            g.siegeT = S.t
+            local guns = {}
+            for _, u in ipairs(g.units) do
+              if not u.dead and isSiege(u.def) then guns[#guns + 1] = u end
+            end
+            if #guns > 0 then
+              local best, bd = nil, 1e18
+              S.bldsNear(gx, gz, 260, function(b, d2)
+                if (b.def.weapons or b.def.garrison) and not b.dead and S.enemy(n.id, b.owner) and S.visibleTo(n.team, b.x, b.z) and d2 < bd then
+                  bd, best = d2, b
+                end
+                return false
+              end)
+              if best then
+                local fresh = {}
+                for _, u in ipairs(guns) do
+                  local o = u.order
+                  if not (o and o.k == "attack" and o.t == best) then fresh[#fresh + 1] = u end
+                end
+                if #fresh > 0 then S.orderAttack(fresh, best) end
+              end
+            end
+          end
           -- 偷袭小队：打了一阵就撤
           if g.raid and (S.t - g.t0 > 50 or v < g.v0 * 0.55) then
-            g.state = "retreat"
+            g.state, g.tgt = "retreat", nil
             S.orderMove(g.units, hx, hz, false)
           end
         end

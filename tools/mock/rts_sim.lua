@@ -10,10 +10,10 @@ local S = T.S
 check(S ~= nil and S.newMatch ~= nil, "建国的服务器起来了")
 if not S then T.summary() return end
 S.noLoop = true
-local A = TEST_ARGS:match("a=(%a+)") or "rush"
-local B = TEST_ARGS:match("b=(%a+)") or "tech"
-local LA = TEST_ARGS:match("la=(%a+)") or "normal"
-local LB = TEST_ARGS:match("lb=(%a+)") or "normal"
+local A = TEST_ARGS:match("%f[%w]a=(%a+)") or "rush"
+local B = TEST_ARGS:match("%f[%w]b=(%a+)") or "tech"
+local LA = TEST_ARGS:match("%f[%w]la=(%a+)") or "normal"
+local LB = TEST_ARGS:match("%f[%w]lb=(%a+)") or "normal"
 local MAXT = tonumber(TEST_ARGS:match("max=(%d+)")) or 1500
 local seed = tonumber(TEST_ARGS:match("seed=(%d+)")) or 1
 local t0 = os.clock()

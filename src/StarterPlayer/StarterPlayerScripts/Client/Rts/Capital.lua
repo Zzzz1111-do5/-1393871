@@ -149,6 +149,7 @@ function Capital.init(C)
         local ok, err = pcall(function() Terrain:WriteVoxels(region, 4, mats, occ) end)
         if not ok then C.showError("首都地形：" .. tostring(err)) return end
         done += 1
+        C.emit("capLoading", done / (math.ceil(NV / CH) ^ 2))   -- 标题页的进度条（Title.lua）
         if done % 4 == 0 then task.wait() end
       end
     end

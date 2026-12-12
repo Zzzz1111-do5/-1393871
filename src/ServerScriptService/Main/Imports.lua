@@ -14,6 +14,9 @@ local ServerStorage = game:GetService("ServerStorage")
 local Imports = {}
 
 function Imports.init(G)
+  -- 第八十三包：「沙盘建国」（建国单独成的游戏，G.rts）也走这里收原模型——输出窗口写它自己的名字；
+  --   发动机后段（aft.glb）只关系到开飞机时看得见的喷口，沙盘上缩到四分之一看不出来：建国里不提醒
+  local TAG = G.rts and "[沙盘建国]" or "[全面大战场]"
   local function folder(parent, name)
     local f = parent:FindFirstChild(name)
     if not f then
@@ -87,7 +90,7 @@ function Imports.init(G)
     end
   end
   if dup > 0 then
-    print("[全面大战场] 有 " .. dup .. " 块零件重复导入过：用了最后导入的那份（旧的在这次运行里去掉了，地点文件里的不动）")
+    print(TAG .. " 有 " .. dup .. " 块零件重复导入过：用了最后导入的那份（旧的在这次运行里去掉了，地点文件里的不动）")
   end
   -- 导入时外面包着的 Model（V_<键>、Vehicles）：里面空了就删
   for p in pairs(emptied) do
@@ -123,7 +126,7 @@ function Imports.init(G)
       end
     end
     if #moved > 0 then
-      warn("[全面大战场] Workspace 里这些导入的模型游戏用不上（零件名字不是 V_ / A_ / B_ … 开头），这次运行先收起来不画："
+      warn(TAG .. " Workspace 里这些导入的模型游戏用不上（零件名字不是 V_ / A_ / B_ … 开头），这次运行先收起来不画："
         .. table.concat(moved, "、") .. "。在 Studio 里把它们删掉就不会再出现在天上、拖慢游戏")
     end
   end
@@ -143,7 +146,7 @@ function Imports.init(G)
     end
   end
   if n > 0 then
-    print("[全面大战场] 用上了导入的装备模型：" .. table.concat(G.importedVeh, "、") .. ((#G.importedAir > 0) and ("；飞机直升机：" .. table.concat(G.importedAir, "、")) or "")
+    print(TAG .. " 用上了导入的装备模型：" .. table.concat(G.importedVeh, "、") .. ((#G.importedAir > 0) and ("；飞机直升机：" .. table.concat(G.importedAir, "、")) or "")
       .. ((#G.importedShip > 0) and ("；舰艇：" .. table.concat(G.importedShip, "、")) or "") .. "（" .. n .. " 块）")
   end
   -- 飞机：每一型找不找得到原模型（照客户端 AirModels.importedFor 的顺序：新版 → 老版），没导入的、缺块的在输出窗口列出来，
@@ -191,7 +194,7 @@ function Imports.init(G)
     -- 发动机后段的精细模型（models/air/aft.glb，12-01）：不是哪一型飞机的蒙皮，上面那张表里没有——单独说一声用没用上
     --   （用户 12-01 换了脚本说「跟之前的发动机建模和尾焰也没变啊」：没导入这个文件的话喷口照旧，要让人一眼看得出来）
     local aftInfo = IA.m.aft
-    if aftInfo and aftInfo.parts then
+    if aftInfo and aftInfo.parts and not G.rts then
       local f = dest.A:FindFirstChild("aft")
       local total, miss, lost = 0, 0, {}
       for name in pairs(aftInfo.parts) do
@@ -202,16 +205,16 @@ function Imports.init(G)
         end
       end
       if not f then
-        warn("[全面大战场] 发动机后段的新模型还没导入：喷口、喷口里面都还是老样子——Studio「导入 3D」导入 models/air/aft.glb（导进 Workspace 就行），保存，再开始游戏")
+        warn(TAG .. " 发动机后段的新模型还没导入：喷口、喷口里面都还是老样子——Studio「导入 3D」导入 models/air/aft.glb（导进 Workspace 就行），保存，再开始游戏")
       elseif miss > 0 then
-        warn(string.format("[全面大战场] 发动机后段的模型 aft.glb 缺 %d / %d 块（%s%s）：%s", miss, total, table.concat(lost, "、"), (miss > #lost) and "……" or "",
+        warn(string.format(TAG .. " 发动机后段的模型 aft.glb 缺 %d / %d 块（%s%s）：%s", miss, total, table.concat(lost, "、"), (miss > #lost) and "……" or "",
           (miss > total * 0.25) and "缺得太多，游戏不用它——删掉这些 A_aft__ 开头的零件重新导入一次" or "缺得不多，照样用"))
       else
-        print("[全面大战场] 发动机后段的新模型用上了（aft.glb，" .. total .. " 块）：圆喷口的战斗机换整套喷口，别的喷气机换喷口里面")
+        print(TAG .. " 发动机后段的新模型用上了（aft.glb，" .. total .. " 块）：圆喷口的战斗机换整套喷口，别的喷气机换喷口里面")
       end
     end
-    if #none > 0 then print("[全面大战场] 这些飞机还没导入原模型，用零件拼的：" .. table.concat(none, "、") .. "——Studio「导入 3D」导入 models/air/ 下对应的文件") end
-    if #partial > 0 then warn("[全面大战场] 这些飞机的原模型缺块太多，用零件拼的（重新导入一次）：" .. table.concat(partial, "、")) end
+    if #none > 0 then print(TAG .. " 这些飞机还没导入原模型，用零件拼的：" .. table.concat(none, "、") .. "——Studio「导入 3D」导入 models/air/ 下对应的文件") end
+    if #partial > 0 then warn(TAG .. " 这些飞机的原模型缺块太多，用零件拼的（重新导入一次）：" .. table.concat(partial, "、")) end
   end
 end
 

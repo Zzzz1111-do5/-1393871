@@ -3,12 +3,20 @@
 --   src/<服务名>/... ；目录 = Folder；X.lua = ModuleScript；X.server.lua = Script；X.client.lua = LocalScript；
 --   目录里有 init.server.lua / init.client.lua / init.lua 时，这个目录本身就是那个脚本，其余文件是它的子模块
 -- 用法（仓库根目录）：lune run tools/build.luau [输出文件，默认 RobloxTotalBattlefield.rbxlx]
+--   第八十三包：lune run tools/build.luau --rts [输出文件，默认 SandtableNations.rbxlx]——另一个游戏「沙盘建国」（建国 RTS 单独成一个游戏）：
+--   同一套脚本，地点文件里 Workspace 带字符串属性 GameMode = "rts"（开服就进建国，Config.Mode 不用改）、关掉流式加载、地形不长草叶。
+--   只换脚本的更新包 ScriptsUpdate.rbxmx 两个游戏共用（模式看 Workspace 的属性，不在脚本里）
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local Instance = roblox.Instance
-local out = process.args[1] or "RobloxTotalBattlefield.rbxlx"
+local rtsBuild = false
+local outArg = nil
+for _, a in process.args do
+	if a == "--rts" then rtsBuild = true elseif not outArg then outArg = a end
+end
+local out = outArg or (rtsBuild and "SandtableNations.rbxlx" or "RobloxTotalBattlefield.rbxlx")
 
 -- 构建标记（用户 11-22：不知道新脚本换没换上）：Config.lua 里的 Config.Build = "dev" 换成「月-日 时:分 提交号」
 local stamp = os.date("%m-%d %H:%M")
@@ -119,13 +127,18 @@ local ws = game:GetService("Workspace")
 -- 12-02：开着，只在内存紧的时候才卸（LowMemory）、目标半径 16384（见 tools/build_rbxlx.py 同一处）
 -- 12-07 建国（Config.Mode = "rts"）：关掉流式加载——沙盘的地形是客户端自己按种子写的（服务器那边是空的），开着流式的话服务器下发的空地形块会把它盖掉；
 --   单位、建筑也都是客户端自己拼的，没有要流式的东西。Config.lua 里改回 wt 再构建就照旧开着
-local rtsMode = false
+local rtsMode = rtsBuild
 do
 	local okC, cfgSrc = pcall(fs.readFile, "src/ReplicatedStorage/Config.lua")
 	if okC and string.find(cfgSrc, 'Config.Mode = "rts"', 1, true) then rtsMode = true end
 end
 ws.StreamingEnabled = not rtsMode
 if rtsMode then print("建国模式：关掉流式加载（StreamingEnabled = false）") end
+if rtsBuild then
+	-- 「沙盘建国」的地点文件：开服就进建国（Main/init.server.lua、Client/init.client.lua 开头看这个属性），Studio 插件（PluginTasks）也认它
+	ws:SetAttribute("GameMode", "rts")
+	print("沙盘建国：Workspace 属性 GameMode = rts")
+end
 ws.StreamingMinRadius = 2048
 ws.StreamingTargetRadius = 16384
 pcall(function() ws.ModelStreamingBehavior = roblox.Enum.ModelStreamingBehavior.Improved end)
@@ -140,7 +153,8 @@ do
 		t = roblox.Instance.new("Terrain")
 		t.Parent = ws
 	end
-	t.Decoration = true
+	-- 沙盘建国：不长草叶——草叶是固定的真实尺寸，沙盘上的车、楼都缩到四分之一，长出来的草比坦克还高
+	t.Decoration = not rtsBuild
 	t.GrassLength = 1
 	-- SmoothVoxelsUpgraded 关着（用户 11-24 晚：沙海卡在「正在生成地图……%」）：Roblox 员工在论坛说这是没做完的功能，开着时 FillBlock 等地形操作慢几千到几万倍，
 	--   「Please keep it as False」；地点文件里不写的话由 Studio 定默认值。Lune 不认这个属性时 build 末尾直接往 XML 里补

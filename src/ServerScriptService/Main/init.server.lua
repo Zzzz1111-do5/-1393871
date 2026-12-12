@@ -15,7 +15,7 @@ do
   local mode = workspace:GetAttribute("GameMode") or Config.Mode
   if mode == "rts" then
     local ok, err = pcall(function() require(script:WaitForChild("Rts")).init({ Config = Config }) end)
-    if not ok then warn("[全面大战场] 建国模式启动出错：" .. tostring(err)) end
+    if not ok then warn("[沙盘建国] 建国模式启动出错：" .. tostring(err)) end
     return
   end
 end

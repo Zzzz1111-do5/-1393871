@@ -1,4 +1,4 @@
--- 全面大战场：更新包（ScriptsUpdate.rbxmx）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
+-- 全面大战场 / 沙盘建国：更新包（ScriptsUpdate.rbxmx，两个游戏共用）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
 --   11-29 第六包（用户「这些低画质山看起来太难受了」「我想要游戏画质更高」）：上一版插件把导入的山体、树、房子的网格精度改成了 Performance
 --   （Roblox 这一档为了帧数会牺牲外观，山成了一块块棱角）。这里改回来：谷外的雪山 Precise、岩石扫描山和房子、树 Automatic。
 --   旧插件（没有 ver 号）换完脚本还会再跑一遍它自己的「改成 Performance」，所以这里等一秒再改；
@@ -7,6 +7,43 @@
 --   用户的命令栏打不开，原来写在说明里的 require(…TerrainBake)() 一直跑不了：每次开服服务器都在后台写十几二十分钟地形
 --   （Studio 里服务器、客户端在同一台机器上，一直卡；没写到的地方又是一块块平地）。烘好按 ⌘S 存档，之后开服不再写地形
 return function(ctx)
+	-- 第八十三包：「沙盘建国」的地点（Workspace 属性 GameMode = rts，tools/build.luau --rts 出的文件；同一个插件、同一个更新包）——
+	--   流式加载必须关着（沙盘、首都的地形都是每个客户端自己写的，开着的话服务器那边空的地形块会把它盖掉），
+	--   不烘焙阿哈加尔图（那是载具对战的地图，建国开服时整个清掉）、不提醒导入远处地形 / 大石头；网格精度照旧改（车、飞机的原模型也在里面）
+	local rts = false
+	pcall(function() rts = workspace:GetAttribute("GameMode") == "rts" end)
+	if rts then
+		local okR, running = pcall(function() return game:GetService("RunService"):IsRunning() end)
+		if not (okR and running) then
+			local cur = nil
+			pcall(function() cur = workspace.StreamingEnabled end)
+			if cur ~= false then
+				pcall(function() workspace.StreamingEnabled = false end)
+				local now = nil
+				pcall(function() now = workspace.StreamingEnabled end)
+				if now == false then
+					pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("RtsStreamingOff") end)
+					print("[沙盘建国] 更新包：流式加载关掉了（沙盘的地形是客户端自己写的）。记得保存（⌘S / Ctrl+S）")
+				else
+					warn("[沙盘建国] 流式加载没关掉：资源管理器里点 Workspace，属性面板里把 StreamingEnabled 取消勾选，再保存")
+				end
+			else
+				print("[沙盘建国] 流式加载关着（沙盘的地形是客户端自己写的）")
+			end
+		end
+		local FIDr = Enum.RenderFidelity
+		local n = 0
+		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("MeshPart") and string.match(d.Name, "^[NB]_[%w_]-__") then
+					local ok, curF = pcall(function() return d.RenderFidelity end)
+					if ok and curF == FIDr.Performance and pcall(function() d.RenderFidelity = FIDr.Automatic end) then n += 1 end
+				end
+			end
+		end
+		if n > 0 then print("[沙盘建国] 更新包：" .. n .. " 块网格精度改回 Automatic。记得保存（⌘S / Ctrl+S）") end
+		return
+	end
 	-- 12-02：流式加载开着，但只在内存紧时才卸、目标半径 16384（用户「开飞机我会看见地图区块没加载出来」；没送到的块客户端按真高度垫远处地形）——下面是 12-01 打开时的说明
 	-- 12-01（用户「把流逝加载开开 然后范围调大 然后 我需要平滑的streaming 而不是移动到一块突然蹦出来一个东西」）：流式加载重新打开、范围调大。
 	--   11-29「能不能不做流式优化」那次插件把它关了；现在一张图 65 公里、东西多，全收到本机太卡。

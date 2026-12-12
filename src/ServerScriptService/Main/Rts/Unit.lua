@@ -569,7 +569,7 @@ function Unit.init(S)
     if o and (o.k == "move" or o.k == "land" or o.k == "drop" or o.k == "leave") then
       tx, tz = o.x, o.z
       landing = (o.k == "land" or o.k == "drop")
-    elseif o and o.k == "attack" and o.t and not o.t.dead then
+    elseif o and o.k == "attack" and o.t and not o.t.dead and S.enemy(u.owner, o.t.owner) then
       local t = o.t
       local d = S.distTo(u.x, u.z, t)
       if d > def.rangeG * 0.85 then tx, tz = t.x, t.z end
@@ -635,7 +635,7 @@ function Unit.init(S)
     local def = u.def
     local cx, cz
     if o and o.k == "move" then cx, cz = o.x, o.z
-    elseif o and o.k == "attack" and o.t and not o.t.dead then cx, cz = o.t.x, o.t.z
+    elseif o and o.k == "attack" and o.t and not o.t.dead and S.enemy(u.owner, o.t.owner) then cx, cz = o.t.x, o.t.z
     elseif o and o.k == "guard" then cx, cz = o.x, o.z end
     if not cx then
       u.anchor = u.anchor or { u.x, u.z }
@@ -774,7 +774,8 @@ function Unit.init(S)
     u.alt = u.alt + max(-14 * dt, min(14 * dt, want - u.alt))
     if o and o.k == "sortie" then
       local t = o.t
-      if not t or t.dead or ((u.ammo[1] or 0) <= 0 and (u.ammo[2] or 0) <= 0) then
+      -- 目标没了、被占走变成中立 / 自己人了（油井打光了血变回中立）、弹打光了：回机场
+      if not t or t.dead or not S.enemy(u.owner, t.owner) or ((u.ammo[1] or 0) <= 0 and (u.ammo[2] or 0) <= 0) then
         setOrder(u, { k = "rtb" })
         return
       end
@@ -990,7 +991,9 @@ function Unit.init(S)
           local hold = false
           if o and o.k == "attack" then
             local t = o.t
-            if not t or t.dead then
+            -- 第八十三包：目标被占走变成中立 / 自己人了（敌人的油井打光了血变回中立）也算打完——原来只看死没死，
+            --   打下来的油井还当目标，整队兵一直守在那儿不走（电脑一波一波都耗在对面的油井边上）
+            if not t or t.dead or not S.enemy(u.owner, t.owner) then
               setOrder(u, nil)
               o = nil
             else
