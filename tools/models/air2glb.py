@@ -6,8 +6,8 @@
 #   每个部件按材质分块：MeshPart 叫 A_<键>__<部件>_<块号>（开服时 Imports.lua 收进 ReplicatedStorage.Imported.Air.<键>）
 #   坐标：X 右、Y 上、−Z 朝前；原点在机身（不含旋翼、起落架）包围盒的前后、左右中心，高度 0 = 停在地上时的地面
 #     （有起落架的是机轮最低点；模型没放起落架的照网页版抬高 lift 米，游戏里用零件拼的起落架）——游戏里再往下挪 gearH 就是机体坐标
-#   网页版的加工照搬（js/v3g.js）：机头朝 −x 的转 180°（V3G_FLIP：轰-6K、X-47B）、直-10 的旋翼和机身烘焙成一体按连通块拆开（V3G_ROTSPLIT）、
-#     直-10 材质改不透明（V3G_MATFIX）、歼-15 折翼的铰链（V3G_FOLD）
+#   网页版的加工照搬（js/v3g.js）：机头朝 −x 的转 180°（V3G_FLIP：轰-6K、X-47B）、旋翼和机身烘焙成一体的按连通块拆开（V3G_ROTSPLIT）、
+#     材质改不透明（V3G_MATFIX）、歼-15 折翼的铰链（V3G_FOLD）；原来用这两样的直-10 11-27 删了（原模型是从《战地 3》扒的）
 # 元数据另外算：挂点正上方的机翼下表面高度（挂架挂上去）、翼尖、机身中线上下表面的高度（夜航灯贴着蒙皮）、垂尾顶、尾喷口（加力火焰从这里喷）
 import json, os, sys
 import numpy as np
@@ -19,29 +19,61 @@ import air_kf as KF   # noqa: E402  原模型自带关键帧动画的（F-22A）
 import orient   # noqa: E402  修朝反了的面（Roblox 只画正面）
 import glbvote   # noqa: E402  写完 GLB 再从 26 个方向检查一遍面朝向、法线
 import airpaint   # noqa: E402  重新涂装（歼-20）、发光灯带（歼-20、歼-16）、发动机堵头（H-6、A-10）
+import doorbay   # noqa: E402  舱门里补封好的舱、舱门补反面（歼-20：开了舱门别能看穿飞机）
 
 S = B.S
 CHUNK = B.CHUNK
+# 单独调小的：一块里留出余量，glbfix.py 给单层板补反面时不会顶到 Roblox 一块 2 万个三角形的上限（歼-20 v4 不减面以后有一两千个三角形补不上）
+CHUNKK = {'j20': 15000}
 
 # 游戏里的型号（AirDefs）→ 网页版的模型；后面带 ~ 的去掉原机涂装（我方没有模型的用外形最接近的美军机代，原机的国籍标志、舷号都在底色贴图里），游戏里按我方涂色
 ALIAS = {
-    'z10': 'z10w', 'ah64e': 'ah64', 'z20': 'uh60~', 'uh60': 'uh60', 'ch47': 'ch47',
-    'j20': 'j20', 'j35': 'j31', 'j15t': 'j15t', 'j16': 'j16', 'j50': 'j50', 'h6k': 'h6k', 'gj11': 'x47b~', 'gj2': 'mq9~',
+    'ah64e': 'ah64', 'z20': 'uh60~', 'uh60': 'uh60', 'ch47': 'ch47',
+    'j20': 'j20', 'j35': 'j31', 'j15t': 'j15t', 'j16': 'j16', 'h6k': 'h6k', 'gj11': 'x47b~', 'gj2': 'mq9~',
     'a10c': 'a10', 'f35': 'f35', 'f22': 'f22a', 'mq9': 'mq9', 'b2': 'b2',
 }
 FLIP = {'h6k', 'x47b'}
 # 模型本身没放起落架的（按飞行状态做的）：停在地上时机腹离地多高（米），同网页版 V3G_GEAR 的 lift（真实全高减模型高）
 LIFT = {'j50': 1.3, 'j20': 1.25, 'f22': 1.04, 'j16': 1.6, 'j15t': 1.15}   # 歼-15T（Jeyhun1985 的）：收起起落架的样子，真机全高 5.92 米减模型高
-MATFIX = {'z10w': {0: {'am': 0, 'a': 1}, 1: {'am': 0, 'a': 1}, 2: {'a': .08}}}
-# 直-10：旋翼、尾桨和机身烘焙成了一体——按连通块挑出来（网页版 V3G_ROTSPLIT 的量法：c 主旋翼桨毂、z 主旋翼块的高度范围、r 离轴多远以内、tb 尾桨块范围、tc 尾桨中心）
-ROTSPLIT = {'z10w': {'c': [1.21, 0, 2.95], 'z': [2.78, 3.17], 'r': 6.1, 'tb': [-7.2, -3.6, -.6, -.35, 1.3, 4.7], 'tc': [-5.41, -.46, 3.01]}}
+MATFIX = {}   # 模型键 → { 材质号: 改的项 }（原来只有直-10，删了）
+# 旋翼、尾桨和机身烘焙成了一体的（原来是直-10，删了）——按连通块挑出来（网页版 V3G_ROTSPLIT 的量法：c 主旋翼桨毂、z 主旋翼块的高度范围、r 离轴多远以内、tb 尾桨块范围、tc 尾桨中心）
+ROTSPLIT = {}
 # 歼-15 折翼（网页版 V3G_FOLD）：铰链平行机身轴线，在 |y| = y、高 z 处；x 前后范围、zr 高度范围；A 折起的角度（弧度）
-# 模型自带的外挂（阿帕奇的地狱火发射架和导弹、直-10 的火箭巢和导弹）：整块去掉（按连通块，同网页版 v3gmodels.json 的 drop），
+# 模型自带的外挂（阿帕奇的地狱火发射架和导弹）：整块去掉（按连通块，同网页版 v3gmodels.json 的 drop），
 #   游戏里照选的挂载拼——打掉一枚少一枚、换挂载也对得上。范围是模型坐标（格，|x| 两边对称）：包围盒整个在里面的连通块去掉
-DROP = {'ah64': [{'x': [2.4, 8.6], 'y': [1.0, 4.6], 'z': [-11.5, -4.4]}],
-        'z10w': [{'x': [3.0, 6.5], 'y': [1.5, 3.6], 'z': [-3.5, 0.4]}]}
+DROP = {'ah64': [{'x': [2.4, 8.6], 'y': [1.0, 4.6], 'z': [-11.5, -4.4]}]}
+# 机头炮塔（阿帕奇的 M230 链炮）：原模型里和机身烘焙在一块——按连通块挑出来做成部件，游戏里跟着瞄准转（用户 11-21：直升机炮管不会转动）
+#   Gun 炮（方位 + 俯仰，绕耳轴 p 转）、GunY 炮塔座（只转方位，绕 py 的竖轴）。范围是网页版坐标（米：x 前、y 左、z 上），连通块的包围盒中心在范围里的算；
+#   阿帕奇：炮管 1.5 米长挂在机头下面（x 4.6～6.1）、耳轴横杆在 x 4.22 高 0.46、炮塔座顶盘在 x 4.31 高 0.99
+GUNSPLIT = {
+    'ah64': {'gun': {'x': [3.7, 6.2], 'y': 0.35, 'z': [0.0, 0.6]}, 'yaw': {'x': [3.9, 4.8], 'y': 0.45, 'z': [0.6, 1.1]},
+             'p': [4.27, -0.02, 0.46], 'py': [4.31, -0.02, 0.99]},
+}
 # 直升机短翼（模型坐标）：下表面高 y、弦中间 z、翼尖 x1——挂点挂在这里（按连通块和下表面量的）
-HELI_STUB = {'ah64': {'y': 4.2, 'z': -6.5, 'x1': 8.1}, 'z10w': {'y': 3.75, 'z': -1.5, 'x1': 6.6}}
+HELI_STUB = {'ah64': {'y': 4.2, 'z': -6.5, 'x1': 8.1}}
+# 直升机短翼挂点按模型量好的（用户 11-29「直升机挂载位置有问题」，tools/models/heli_pylons.py 在 models/air/<文件>.glb 上量、渲图对过）：
+#   fit_pylon 沿前后找「薄的面」，这几架找歪了——AH-1S 一边挂到滑橇上、外侧挂点比原模型的短翼长出 2 格多（原模型只有左边一根短杆、机身中线在 x = +0.5，
+#   右边那根 AirModels.lua 的 IMPFIX 补）；米-24 右翼尖挂到翼尖挡板底边；卡-52 右内侧挂到挂架底板；米-28 原模型短翼下自带挂架、火箭巢和导轨：
+#   挂点对准它们（内侧 x 5.0 火箭巢、外侧 x 6.9 导轨），弹跟原模型自带的重在一起。[挂点号] = [下表面 y, z, x]，照抄进 ImportedAir 的 pyl
+PYL_FIX = {
+    'ah1s': {1: [3.85, -5.625, 4.45], 2: [3.85, -5.625, -3.45], 3: [3.85, -5.625, 3.2], 4: [3.85, -5.625, -2.2]},
+    'mi24': {1: [4.256, -4.75, 9.1]},
+    'ka52': {3: [4.776, -3.825, 5.6]},
+    'mi28': {1: [4.75, -6.1, 6.9], 2: [4.75, -6.1, -6.9], 3: [4.9, -6.4, 5.0], 4: [4.9, -6.4, -5.0]},
+    # 通用直升机（挂架零件拼，AirModels.lua 的 UTILFIX 挪到原模型上）：弹挂在挂架下面；UH-60 / 直-20 挂在原模型自带的 ESSS 内侧挂架下
+    'uh60': {1: [5.06, -11.5, 6.2], 2: [5.06, -11.5, -6.2]}, 'z20': {1: [5.06, -11.5, 6.2], 2: [5.06, -11.5, -6.2]},
+    'uh1n': {1: [3.8, -5.69, 5.75], 2: [3.8, -5.69, -5.75]},
+    # 12-01 AH-1Z：原模型翼板只到 5.6 格，翼尖导轨在翼板外头（fit_pylon 把它拉回翼板末端、跟外侧挂架挤在一起）——
+    #   照原模型挂的弹摆：内侧 3.9、外侧 5.0、翼尖 6.0（导轨挂在翼尖外侧下面）；OH-58D 右边挂架照原模型火箭巢挂的那个架子（离中线 3.8 格、架子底 1.95 格）
+    'ah1z': {1: [4.23, -4.9, 6.0], 2: [4.23, -4.9, -6.0], 3: [3.86, -5.2, 5.0], 4: [3.86, -5.2, -5.0], 5: [3.8, -5.2, 3.9], 6: [3.8, -5.2, -3.9]},
+    'oh58d': {1: [1.95, -6.54, 3.8]},
+    'mi8': {1: [4.6, -10.6, 6.69], 2: [4.6, -10.6, -6.69]},
+    'z8': {1: [3.2, -6.85, 7.1], 2: [3.2, -6.85, -7.1]},
+    # 直-9W（12-01）：机舱下沿一根横梁（零件拼，AirModels.lua UTILFIX：机身半宽 2.86、横梁在 z −6.5、下表面离地 2.6）——外侧挂红箭-8、内侧火箭巢
+    'z9w': {1: [2.6, -6.5, 6.3], 2: [2.6, -6.5, -6.3], 3: [2.6, -6.5, 4.0], 4: [2.6, -6.5, -4.0]},
+    # 苏-15TM：内侧挂 R-98 的挂架是一片 4 厘米厚的薄板（|y| 1.55 米），往上打的射线一边打得中、一边擦过去打到机翼——两边都按量好的挂架底（离地 1.28 米）
+    'su15': {1: [3.58, 3.6, 4.34], 2: [3.58, 3.6, -4.34]},
+}
 # 歼-15T（Jeyhun1985 的模型，用户给的）：按这个模型量的——外翼铰链在 |y| 3.6 米、上表面高 1.8（烘焙坐标，没抬高）；平尾外段 |y| 3.7、高 1.08
 FOLD_J15T = [{'g': 'Fold', 'y': 3.6, 'z': 1.8, 'x': [-6.9, .8], 'zr': [1.12, 2.4], 'A': 2.0},
              {'g': 'Tip', 'y': 3.7, 'z': 1.08, 'x': [-10.4, -6.3], 'zr': [.85, 1.11], 'A': 1.57}]
@@ -62,7 +94,7 @@ def flip(meta, VB):
 
 
 def rotsplit(cf, VB, tris):
-    """直-10：机身三角形里按连通块（顶点坐标到毫米相同的算连着）挑出主旋翼、尾桨。返回每个三角形的类别 0 机身 / 1 主旋翼 / 2 尾桨"""
+    """旋翼烘焙在机身里的模型（ROTSPLIT）：机身三角形里按连通块（顶点坐标到毫米相同的算连着）挑出主旋翼、尾桨。返回每个三角形的类别 0 机身 / 1 主旋翼 / 2 尾桨"""
     q = np.round(VB[tris.reshape(-1), 0:3] * 1000).astype(np.int64)
     _, vid = np.unique(q, axis=0, return_inverse=True)
     vid = vid.reshape(-1, 3)
@@ -205,14 +237,21 @@ def segment(key):
             if n == 'gear':
                 g = 'Gear'
             elif n == 'rotor':
-                # 支奴干两副旋翼都叫 rotor：前面那副是 Rotor，后面那副是 Rotor2
+                # 支奴干两副旋翼都叫 rotor：前面那副是 Rotor，后面那副是 Rotor2；sf_air.py 的直升机写明了 g（卡-52 共轴：下面那副 Rotor、上面那副 Rotor2，反着转）
                 others = [q for q in parts if q.get('n') == 'rotor']
-                g = 'Rotor2' if len(others) > 1 and P['p'][0] < max(q['p'][0] for q in others) else 'Rotor'
+                g = P.get('g') or ('Rotor2' if len(others) > 1 and P['p'][0] < max(q['p'][0] for q in others) else 'Rotor')
                 rot_piv[g] = (P['p'], P.get('a', [0, 0, 1]))
             elif n == 'trotor':
                 g = 'TRotor'
                 rot_piv[g] = (P['p'], P.get('a', [0, 1, 0]))
+            elif n in ('Gun', 'GunY'):   # sf_air.py 按连通块分好的机头炮塔（炮塔座只转方位）
+                g = n
+                rot_piv[g] = (P['p'], [0, 0, 1])
             elif n in kfs:
+                g = n
+            elif n in ('Pit', 'PitHud'):   # 原模型自带的座舱（sf_air.py 的 pitmat / pitnode）、原模型的平显（pithud）
+                g = n
+            elif n in ('GearUp', 'GearX', 'GearB'):   # 两套起落架网格（sf_gear.py）：收起后关好的门板、舱里的作动筒支架、会折的撑杆
                 g = n
             else:
                 g = 'Body'
@@ -237,6 +276,25 @@ def segment(key):
         tri_g[body[cls == 2]] = 'TRotor'
         rot_piv['Rotor'] = (cf['c'], [0, 0, 1])
         rot_piv['TRotor'] = (cf['tc'], [0, 1, 0])
+    # 机头炮塔：机体里包围盒中心落在炮的范围里的连通块（GUNSPLIT）
+    if key in GUNSPLIT:
+        cf = GUNSPLIT[key]
+        body = np.where(tri_g == 'Body')[0]
+        lab = components(VB[:, 0:3], tris[body])
+        nG = {'Gun': 0, 'GunY': 0}
+        for l in np.unique(lab):
+            sel = body[lab == l]
+            Q = VB[tris[sel].reshape(-1), 0:3]
+            c = (Q.min(axis=0) + Q.max(axis=0)) / 2
+            for g, r in (('Gun', cf.get('gun')), ('GunY', cf.get('yaw'))):
+                if r and r['x'][0] <= c[0] <= r['x'][1] and abs(c[1]) <= r['y'] and r['z'][0] <= c[2] <= r['z'][1]:
+                    tri_g[sel] = g
+                    nG[g] += len(sel)
+                    break
+        rot_piv['Gun'] = (cf['p'], [0, 0, 1])
+        if cf.get('py'):
+            rot_piv['GunY'] = (cf['py'], [0, 0, 1])
+        print('  %s 拆出机头炮塔：炮 %d 个三角形、炮塔座 %d 个' % (key, nG['Gun'], nG['GunY']))
     # 折翼：重心在铰链线外侧的机体三角形（网页版坐标 y 左、x 前、z 上）
     for F in FOLD.get(key, []):
         body = np.where(tri_g == 'Body')[0]
@@ -298,12 +356,13 @@ def convert(key, AD, ids):
     # 按（部件，材质）分块
     out = []
     count = {}
-    order = ['Body', 'FoldR', 'FoldL', 'TipR', 'TipL'] + sorted(surf) + ['Gear', 'Rotor', 'Rotor2', 'TRotor']
+    order = ['Body', 'FoldR', 'FoldL', 'TipR', 'TipL'] + sorted(surf) + ['Gear', 'GearUp', 'GearX', 'GearB', 'Rotor', 'Rotor2', 'TRotor', 'Gun', 'GunY', 'Pit', 'PitHud']
     for g in order:
         for mi in sorted(set(tri_m[tri_g == g].tolist())):
             idx_all = tris[(tri_g == g) & (tri_m == mi)]
-            for c0 in range(0, len(idx_all), CHUNK):
-                tri = idx_all[c0:c0 + CHUNK]
+            ck = CHUNKK.get(key, CHUNK)
+            for c0 in range(0, len(idx_all), ck):
+                tri = idx_all[c0:c0 + ck]
                 u, inv = np.unique(tri.reshape(-1), return_inverse=True)
                 P = Pw[u] - org
                 count[g] = count.get(g, 0) + 1
@@ -328,6 +387,13 @@ def convert(key, AD, ids):
             if e.get('k') == 'kf':   # 关键帧部件：支点、每帧的挪动和转动
                 info['surf'][g] = KF.to_model(e, R, B.rb)
                 continue
+            if e.get('k') in ('noz', 'pet'):   # 原模型的喷口（sf_gear.py）：支点按点换、轴按方向换（不平移、单位长）
+                e = dict(e)
+                e['p'] = [round(float(x), 3) for x in R(e['p'])]
+                d_ = B.rbn(np.asarray(e['a'], dtype=np.float64))
+                e['a'] = [round(float(x), 5) for x in d_ / np.linalg.norm(d_)]
+                info['surf'][g] = e
+                continue
             e = dict(e)
             e['a'] = [round(float(x), 3) for x in R(e['a'])]
             e['b'] = [round(float(x), 3) for x in R(e['b'])]
@@ -343,6 +409,16 @@ def convert(key, AD, ids):
     # 飞行员（座舱里头的位置）
     if A.PIT.get(key):
         info['pit'] = [[round(float(x), 3) for x in R(p)] for p in A.PIT[key]]
+    # 原模型座舱里的屏幕（sf_air.py 的 pitscr）：中心 c、朝着人的法线 n、屏幕的上方 u、宽高（格）——游戏里在这里贴我们的实时画面
+    if getattr(A, 'PITSCR', {}).get(key):
+        info['pitScr'] = {}
+        for nm, e in A.PITSCR[key].items():
+            o = {'c': [round(float(x), 3) for x in R(e['c'])], 'n': [round(float(x), 4) for x in B.rbn(e['n'])],
+                 'u': [round(float(x), 4) for x in B.rbn(e['u'])], 'w': round(float(e['w']) * S, 3), 'h': round(float(e['h']) * S, 3)}
+            if e.get('d'):   # 雕进原模型的显示屏：槽深（格），屏幕在槽底
+                o['d'] = round(float(e['d']) * S, 4)
+            o.update({k: v for k, v in e.items() if k not in ('c', 'n', 'u', 'w', 'h', 'd')})
+            info['pitScr'][nm] = o
     # 旋翼：支点、轴
     for g, (p, a) in rot_piv.items():
         if (tri_g == g).any():
@@ -357,6 +433,11 @@ def convert(key, AD, ids):
         for sy in ([1, -1] if abs(n[1]) > 0.05 else [1]):
             p = R([n[0], n[1] * sy, n[2]])
             noz.append([round(float(p[0]), 3), round(float(p[1]), 3), round(float(p[2]), 3), round(float(n[3]) * S, 3)])
+    # 按转好的模型量过的（tools/models/nozray.py 的 NOZM：从机尾往前打射线量出口、内径、喷口里挡着的有多深）盖掉手写的——
+    #   手写的几型对不上原模型的喷口（歼-10 低 1.8 格、歼-11 在喷口后面 2.6 格、歼-6 一个圆喷管标成两个……），涡轮、尾焰、推力矢量喷口都歪着
+    import nozray   # noqa: E402
+    if key in nozray.NOZM:
+        noz = [list(n) for n in nozray.NOZM[key]]
     if noz:
         info['noz'] = noz
     # —— 灯、挂架贴着原模型的蒙皮：机体（含折叠外翼）的三角形
@@ -412,9 +493,15 @@ def convert(key, AD, ids):
                 surf[i + 1] = [st_['y'], st_['z'], round(float(np.sign(x) * min(abs(x), st_['x1'])), 3)]
                 continue
             thin = D['kind'] == 'heli' or abs(x) > half
+            if s.get('own'):   # 原模型自己的挂架 / 导轨（米格-29、苏-25、苏-35）：就在这里往上找最低的面（挂架底），弹挂在它下面
+                h = ray_ud(Pt, x, z)
+                if h is not None:
+                    surf[i + 1] = [round(float(h[0]), 3), round(float(z), 3), round(float(x), 3)]
+                    continue
             r = fit_pylon(Pt, x, z, thin)
             if r:
                 surf[i + 1] = [round(float(r[1]), 3), round(float(r[0]), 3), round(float(r[2]), 3)]   # [下表面 y, z, x]
+        surf.update(PYL_FIX.get(gid, {}))
         pyl[gid] = surf
     info['pyl'] = pyl
     return meta, binb, info, out
@@ -423,6 +510,8 @@ def convert(key, AD, ids):
 # 有活动部件（舵面、弹舱门、座舱盖、起落架支柱）的模型换个键名（<键>_v2，块叫 A_<键>_v2__<块名>）：和用户已经导入的老版本（一整块蒙皮）
 #   不会重名、能同时放在 Imported.Air 里；元数据里老版本那一行原样留着（old 表），游戏先找新的、没导入新的照旧用老的（不会动）
 VER = '_v3'   # v2：有活动部件；v3：再修了朝反的面（v2 导入了的照样能用，见 old 表）
+# 单独换过版本的：j20 v4 是 11-18 用原模型不减面重新转的（21.9 万个三角形，原来烘焙时减到 13 万）、补了起落架和起落架舱门（tools/models/j20_gear.py）
+VERK = {'j20': '_v4', 'ah64': '_v2'}   # 阿帕奇 v2：拆出了机头炮塔（GUNSPLIT）
 
 
 if __name__ == '__main__':
@@ -432,8 +521,8 @@ if __name__ == '__main__':
     META = sys.argv[4] if len(sys.argv) > 4 else 'src/ReplicatedStorage/ImportedAir.lua'
     os.makedirs(OUTDIR, exist_ok=True)
     keys = sorted(set(v.rstrip('~') for v in ALIAS.values()))
-    anim = {k for k in keys if k in A.SURF or k in A.GEAR}
-    kname = {k: (k + VER if k in anim else k) for k in keys}   # 导入后的键名
+    anim = {k for k in keys if k in A.SURF or k in A.GEAR or k in GUNSPLIT}
+    kname = {k: (k + VERK.get(k, VER) if k in anim else k) for k in keys}   # 导入后的键名
     old = B.old_lines(META)   # 原来元数据里各模型那一行
     # 老版本：原来元数据里这个模型的别的版本（不带后缀的一整块蒙皮版、_v2……）原样留着，用户导入的是哪一版都能用
     import re
@@ -446,7 +535,14 @@ if __name__ == '__main__':
         m = re.search(r'_v(\d+)$', x)
         return int(m.group(1)) if m else 0
     meta_out, lua_out = {}, {}
+    # 只重转这几个（环境变量 ONLY=ah64,j20）：别的模型的 GLB 不动、元数据那一行原样留着（网页版仓库里不一定还有它们的源模型）
+    only = set(x for x in os.environ.get('ONLY', '').split(',') if x)
+    kept = {}
     for key in keys:
+        if only and key not in only:
+            if kname[key] in old:
+                kept[kname[key]] = old[kname[key]]
+            continue
         ids = [i for i, v in ALIAS.items() if v.rstrip('~') == key]
         meta, binb, info, out = convert(key, AD, ids)
         path = os.path.join(OUTDIR, key + '.glb')
@@ -481,6 +577,8 @@ if __name__ == '__main__':
         f.write('return {\n  alias = ' + B.lua(alias) + ',\n  old = ' + B.lua(alias0) + ',\n  m = {\n')
         for key in sorted(lua_out):
             f.write('    %s = %s,\n' % (key, B.lua(lua_out[key])))
+        for key in sorted(kept):
+            f.write(kept[key] if kept[key].endswith('\n') else kept[key] + '\n')
         for key in sorted(legacy):
             f.write(legacy[key] if legacy[key].endswith('\n') else legacy[key] + '\n')
         f.write('  },\n}\n')
@@ -489,11 +587,19 @@ if __name__ == '__main__':
         if spec['key'] in lua_out:
             print('%-8s 涂装 / 灯带 / 堵头' % spec['key'])
             airpaint.paint(nm, os.path.join(OUTDIR, nm + '.glb'), META)
+    # 舱门开口挤出舱、舱门补反面（tools/models/doorbay.py 的 SPEC）——要在涂装之后
+    for nm, spec in doorbay.SPEC.items():
+        if spec['key'] in lua_out:
+            print('%-8s 舱、舱门反面' % spec['key'])
+            doorbay.run(nm, os.path.join(OUTDIR, nm + '.glb'), META)
+    if only:   # 只重转了几个：署名文件不重写（别的模型的署名信息这次没读）
+        print('写好了 %s 的 GLB 和 %s' % ('、'.join(sorted(only)), META))
+        sys.exit(0)
     B.write_credits(os.path.join(OUTDIR, 'credits.txt'), keys, meta_out,
                     'Roblox全面大战场的飞机、直升机模型（models/air/<模型键>.glb）：从网页版《暗剑》烘焙的模型原样转换（js/mdl/<模型键>.js）\n'
                     '  这里的改动：坐标换成 Roblox 的轴向、按 1 米 = 2.8 格缩放、原点挪到机身中心和地面；按部件（机体 / 起落架 / 旋翼 / 尾桨 / 折叠外翼）和材质切成几块，'
-                    '每块不超过 %d 个三角形；超过 %d 像素的贴图缩到 %d；不减面；轰-6K、X-47B 掉头（网页版烘焙时机头朝后）；直-10 的旋翼从机身上拆开、材质改成不透明；'
-                    'AH-64、直-10 去掉了模型自带的外挂（发射架、导弹、火箭巢；游戏里按选的挂载另外画）；'
+                    '每块不超过 %d 个三角形；超过 %d 像素的贴图缩到 %d；不减面；轰-6K、X-47B 掉头（网页版烘焙时机头朝后）；'
+                    'AH-64 去掉了模型自带的外挂（发射架、导弹；游戏里按选的挂载另外画）；'
                     '固定翼的舵面、弹舱门、座舱盖沿铰链线和边界线把机体三角形切开、单独成块（游戏里绕铰链转），起落架按支柱分块\n\n'
                     % (CHUNK, B.TEXMAX, B.TEXMAX))
     print('写好了 %s/*.glb、%s/credits.txt 和 %s' % (OUTDIR, OUTDIR, META))

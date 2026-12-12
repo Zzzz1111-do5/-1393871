@@ -24,7 +24,10 @@
 操作：WASD 移动，鼠标左键开火，右键开镜（狙击镜），R 换弹，1～4 切武器，V 第一 / 第三人称，E 上车 / 操作工事（F 离开），F 观察员呼叫炮击，Tab 战况表。手机上有开火、瞄准、换弹按钮。
 
 开载具：部署界面左上角切到「载具」页签，选型号和出生点（攻方：海滩、拿下的据点；守方：营地、还在手里的据点）。
-WASD 驾驶，鼠标瞄准（炮塔跟着转，有回转速度），左键开火，1 / 2 换武器，X 烟幕弹，右键 / V 炮长瞄准镜（滚轮 / Z 换倍率），N 切换昼光 / 夜视 / 热成像白热 / 黑热，F 下车，E 上车。
+WASD 驾驶，鼠标瞄准（炮塔跟着转，有回转速度），左键开火，1～5 换弹种 / 武器，M 烟幕弹，按住 X 透视自己的车（按着的时候鼠标放开，指哪个部件写它的名字、状态；手机上按住「透视」键、另一只手指点部件），右键 / Shift 炮长瞄准镜（滚轮 / Z 换倍率；全屏、照真镜子的密位分划，PageUp / PageDown 装定表尺），C 车长望远镜（R 估距），V 切换昼光 / 夜视 / 热成像白热 / 黑热，长按 H 回机库。
+坦克炮是真实弹道和火控（`src/ReplicatedStorage/Ballistics.lua`）：真实初速（M829A3 1555、M830 破甲 1140、99A 的 125 毫米穿甲 1740 米 / 秒……）、真实重力和空气阻力，带曳光；瞄准镜里分划中心是瞄准线，**R 激光测距**（镜下沿显示距离；没测是 BS 战斗瞄准距离 1200 / 900 米，打更远的会打低），**Q 换弹种**（M1A2 SEPv2：穿甲 / 破甲 / 多用途 / 霰弹，换了要重新装填）；火控按测的距离抬超高角、炮对准瞄准线上那一点（M1 的主瞄准镜在炮右边：曳光弹在镜里从左上方落到分划中心，99A 从右上方），测距时在跟踪就加提前量。车外第三人称是自动测距。
+
+M1A2 SEPv2 的车长位（F4）照钢铁猛兽的车长位做：车长显示单元上屏是 CITV 热像（绿色、3X / 13X、弹种字母和距离），两屏之间那排蓝键管它；下屏是白底指挥地图，右边橙色键盘打 4～10 位坐标按 ENT 设目标点（LTR 切字母、ENT 发消息），左下方向键挪地图。键都是小点对准、左键按（详见 `docs/interior.md`）。
 
 ## 发布到 Roblox
 
@@ -32,7 +35,7 @@ WASD 驾驶，鼠标瞄准（炮塔跟着转，有回转速度），左键开火
    **名字填「全面大战场」（英文 Island Assault）**——Studio 会按文件名预填 `RobloxTotalBattlefield`，要改掉（文件名没改，免得别的会话的命令对不上）。
 2. 「主页 → 游戏设置」：
    - 「地点」：最多玩家数设成 **100**（上限 200）。Studio 里找不到的话，到 create.roblox.com → 你的体验 → 地点 → 配置。
-   - 「安全」：打开「允许 Studio 访问 API 服务」，Studio 里测试也能存档（军衔、经验、战绩）；打开 Mesh / Image API（第一人称的真 M4 是开局用 EditableMesh 生成的，不开就退回零件拼的）。
+   - 「安全」：打开「允许 Studio 访问 API 服务」，Studio 里测试也能存档（军衔、经验、战绩）；打开 Mesh / Image API（第一人称的真 M4 是开局用 EditableMesh 生成的，不开就退回零件拼的；科技树的车图、坦克弹药栏的写实弹种图是 EditableImage 解出来的，不开就退回白色剪影）。
    - 或者在 Studio 里「导入 3D」`models/fps_m4.glb`，放进 `ReplicatedStorage/Imported/FPS_M4`，第一人称就用导入的原模型。
    - 「权限」：改成公开。第一次公开前要在 create.roblox.com 上填「内容成熟度问卷」。
 3. 以后更新：再「发布到 Roblox」覆盖线上版本；开着的服务器要到 create.roblox.com → 地点 →「⋯」→ 重启服务器。
@@ -69,6 +72,19 @@ Studio 里的「设备模拟」只换屏幕大小，量不出手机的内存和�
 重新转换（要网页版仓库）：`python3 -I tools/models/mdl2glb.py <网页版仓库目录> [--sf <Sketchfab 下载目录>]`（ZTQ-15 要 `--sf`，见 `tools/models/sfveh.py`；不给就照旧）；飞机先 `lune run tools/models/airdefs.luau > airdefs.json`，
 再 `python3 -I tools/models/air2glb.py <网页版仓库目录> airdefs.json`；舰艇先 `lune run tools/models/shipdefs.luau > shipdefs.json`，再 `python3 -I tools/models/ship2glb.py <网页版仓库目录> shipdefs.json`。
 模型都是 CC-BY，署名在 `models/veh/credits.txt`、`models/air/credits.txt`、`models/ship/credits.txt`（发布时放进游戏简介或游戏里的致谢）。
+
+## 改枪（对标三角洲行动）
+
+部署界面选主武器（M4 / 狙击枪）那格，下面有「改枪」按钮：3D 的枪上点改装位（枪口、瞄具、前握把、弹匣、战术），底下的卡片换配件，
+右边看性能变化；左边推荐改装和三个「我的方案」；顶上的改枪码能复制给别人、粘贴别人的。点「完成」存档，下次出击生效。
+
+- 配件是 Sketchfab 上 CC-BY 的原模型（署名在 `models/credits.txt`）。不导入也行：客户端开局用 EditableMesh 现生成（要在「游戏设置 → 安全」里打开 Mesh / Image API）；
+  想要原贴图就把 `models/optics/` 里新的 17 个 GLB（`sup_*`、`muz_*`、`opt_*`、`grip_*`、`mag_*`、`tac_*`）也导入（同上面的步骤）。
+- 瞄准镜照使命召唤做（11-21）：开镜时镜身、正圆的目镜圈一直看得见，从目镜的洞里看放大的画面。`models/optics/` 里的 `acog.glb`、`opt_acog6.glb`、`atacr.glb`、`qbu88.glb` 改过（补了正圆目镜圈、拆出镜筒里面的块），导入过的话**删掉旧的重新导入**这 4 个；没重导会自动退回现生成的（不贴原贴图）。
+- 镜内单独放大（11-21）：开镜时镜外只是普通开镜（1.25 倍），镜片里是放大的画面（画中画）。要在「游戏设置 → 安全」里打开 Mesh / Image API（改枪的配件现生成也要它）；没开的话自动退回整屏放大。
+- 枪械等级：用这把枪打死人加经验，升级解锁配件。`Config.GunMods`：`killXp` / `botXp` 每次加多少，`unlockAll = true` 全部解锁，
+  `studioAll`（默认开）在 Studio 里测试时全部解锁，发布到线上按等级。
+- 配件的数值、能装哪些、几级解锁、推荐改装都在 `src/ReplicatedStorage/GunMods.lua`。
 
 ## 地图上的草和石头（`models/scenery/scenery.glb`）
 

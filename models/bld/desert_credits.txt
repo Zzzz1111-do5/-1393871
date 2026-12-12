@@ -1,0 +1,23 @@
+阿哈加尔沙漠村落的写实建筑（models/bld/desert.glb）——都是 Sketchfab 上 CC-BY-4.0 授权的模型（http://creativecommons.org/licenses/by/4.0/），
+改动：按真高缩放、换成 Roblox 的格、按材质切块（有的减了面）、贴图缩到最长边 1024；游戏里按地块的大小可能再整体缩放。
+
+· 抹灰平房（带院门）：Arab house model，作者 123a9el（https://sketchfab.com/models/83ba2c68075d4d0f862b0069edadb83b），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
+· 抹灰小平房：Arab house model 2，作者 123a9el（https://sketchfab.com/models/da4172d66b144acbadd9b9e86c39469d），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
+· 带阳台的两层楼：Desert House，作者 Avgust9（https://sketchfab.com/models/dfd9dd93d3ed4e8eae1b1b4c2659857e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
+· 水泥两层民房：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Concrete House 001）、按材质切块、贴图缩到 1024
+· 水泥两层窄楼：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Concrete House 002）、按材质切块、贴图缩到 1024
+· 水泥平房：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Concrete House 004）、按材质切块、贴图缩到 1024
+· 水泥小平房：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Concrete House 005）、按材质切块、贴图缩到 1024
+· 拱门土坯房：Arabic house 4，作者 sechela（https://sketchfab.com/models/e4069e94d7b64f8da969b2c1adb3e7b3），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、减面到 9000 个三角形、按材质切块、贴图缩到 1024
+· 泥砖两层民房（大）：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Desert House 001）、按材质切块、贴图缩到 1024
+· 泥砖两层窄楼：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Desert House 002）、按材质切块、贴图缩到 1024
+· 泥砖平房（大）：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Desert House 003）、按材质切块、贴图缩到 1024
+· 泥砖平房：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Desert House 004）、按材质切块、贴图缩到 1024
+· 泥砖窄平房：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Desert House 005）、按材质切块、贴图缩到 1024
+· 泥砖两层民房：Desert Mud Concrete House Lowpoly，作者 00amza（https://sketchfab.com/models/bd4917fa72c84e41aa1e5299871f1b2e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、只取合集里的一座（Desert House 006）、按材质切块、贴图缩到 1024
+· 残破的砖砌宣礼塔：The Mudhafaria Minaret of Erbil，作者 ahmedkurdish1（https://sketchfab.com/models/f34b611b65094c9a895722f6a73e79b4），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、减面到 6000 个三角形、按材质切块、贴图缩到 1024
+· 清真寺（方形宣礼塔）：Mosque Al Mohamadi，作者 Karpulya（https://sketchfab.com/models/d4509c0c922f498f82aeb46cf32d310d），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
+· 泥墙院落：Mud House Tomb Low Poly Village，作者 00amza（https://sketchfab.com/models/05a40bbcdacc48b4af93f60a6836ecb4），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
+· 塌了的泥砖房（沙袋墙）：Desert house 01 FREE，作者 filthycent（https://sketchfab.com/models/2f7b88bbcf1b454cad2c3e9dbc9dd18e），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、去掉自带的一大块沙地、按材质切块、贴图缩到 1024
+· 石砌两层楼：Low poly desert builing，作者 spicybamer（https://sketchfab.com/models/b3179b5b68264806b85441eec1dd8da4），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024
+· 图阿雷格人的帐篷：Tuareg Tent，作者 dariotolkien（https://sketchfab.com/models/832f6e357b3b40fba89c3e76ca4a3728），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）；改动：按真高缩放、换成 Roblox 的格、按材质切块、贴图缩到 1024

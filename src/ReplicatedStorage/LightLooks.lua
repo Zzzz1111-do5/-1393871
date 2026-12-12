@@ -1,0 +1,191 @@
+--!optimize 2
+-- 全面大战场——各张图白天 / 黄昏 / 清晨 / 夜里的光照（服务器、客户端共用一份数）
+--   用户 11-27：光影照战雷（Eagle's Shadow 那版）做——黄昏侧光暖、阴影软硬合适、远处有空气透视、雪地反光不过曝、夜里月光冷；
+--   要在 Apple M3 上丝滑（后期效果只在用得上的时候开，见 DayNight.lua）。数照调研给的规格（2026-11-27「坦克对战：特效和光影改法规格」第 5 节）：
+--   · 钢城（训练场、岛图照它）、沙海、雪山各一套，训练场白天大气淡一点；每套 day / dusk / dawn / night 四份，所有字段都参与混合：
+--     先按 dayK（DayClock：0 夜里 ～ 1 白天）在 night、day 之间插，再按黄昏权重（twW，日落前后那一段）往 dusk（下午）/ dawn（上午）插
+--   · 为什么这么调（规格 5.0）：
+--     - 太阳硬、天光冷、Ambient 低：原来白天 OutdoorAmbient 104 加 EnvironmentDiffuseScale 1，天光算了两份，背光面、车底不够暗，画面平
+--       （官方文档：调高 EnvironmentDiffuseScale 时要相应调低 Ambient、OutdoorAmbient）
+--     - 大气：用户 11-22「视野给我改成无限远好了」压到 0.07～0.085（原来 0.17～0.21 几公里外就灰成一片）——这是用户要过的，不能悄悄推翻：
+--       规格建议的白天 0.14～0.15、黄昏 0.18～0.19、霾 1.7～2.0（浓一倍）审查时退回来了：白天 0.07～0.09、黄昏 0.1、夜里照原来 0.085。
+--       霾 Haze（文档：远处、地平线上都起作用，一样挡视线）11-22 那次也减了半（白天 0.7 → 0.3、夜里 1.1 → 0.5，a03a290 的 DayNight）——
+--       复核时也退回那个量级：钢城白天 0.35、训练场 0.3、各图夜里 0.5；黄昏 / 清晨 0.6～0.8（原来没有单独一份，按昼夜混合约 0.4～0.75；
+--       Haze > 0 太阳周围那圈金光 Glare 才有效）；沙海、雪山白天 0.8（用户 11-25 / 11-26 调过的是 0.9 / 1.0，没超）。
+--       远处一层层淡下去（空气透视）就靠这点大气 + 地面上的远处景深（FarBlur 0.06，用户 11-22「远处模糊这样」、11-25 压淡，DayNight.lua）；
+--       Offset 留住远处的轮廓（雪山 0.24：远山的山脊线不糊进天里）。颜色、Decay、Glare 照规格（各图一套）。
+--       tools/mock/lightreal.lua 查着：每张图白天 Density ≤ 0.1；钢城、训练场白天霾 ≤ 0.4，各图夜里 ≤ 0.5，一天里任何时候 ≤ 0.8
+--     - Glare 要 Haze > 0 才有效，Decay 要 Haze、Glare 都 > 0（夜里 Glare 0：Decay 不起作用，照样写一份免得插值跳）
+--     - 泛光门槛白天不低于 1.2：只让亮度推过 2 的火球、闪光起光晕（太阳照着的墙、雪地不泛白）
+--     - 阴影白天 0.14～0.18：战雷新阴影边缘平滑不抖，原来 0.12 太硬、会闪；黄昏 0.22～0.26、夜里 0.35～0.4（月光、灯光软）
+--     - 曝光 +1 是两倍；雪地白天 −0.35（雪反照率 0.8 以上：压一档多才不过曝），夜里 +0.35～0.45
+--   · 清晨（dawn）：规格只给了钢城（用黄昏那套，Top、大气颜色偏粉、Glare 0.7、Haze 2.0 晨雾、饱和 0.06）；沙海、雪山照同样的改法推的
+--   · 纬度 LAT、全局风 WIND：服务器 World.lighting 按战场设，客户端 DayNight 按镜头在哪块（训练场 / 战场）再设一遍
+local RGB = Color3.fromRGB
+
+local L = {}
+
+-- 参与混合的字段（DayNight 每次更新都按这张表插值）
+L.KEYS = { "bright", "amb", "oamb", "top", "bot", "diff", "spec", "exp", "shadow", "dens", "off", "acol", "adec", "glare", "haze",
+  "bloomI", "bloomS", "bloomT", "rays", "raysSpread", "ccB", "ccC", "ccS", "ccTint", "fogc", "fogs", "foge" }
+-- 字段 → 设到哪（文档、测试用）
+L.PROP = { bright = "Lighting.Brightness", amb = "Lighting.Ambient", oamb = "Lighting.OutdoorAmbient", top = "Lighting.ColorShift_Top",
+  bot = "Lighting.ColorShift_Bottom", diff = "Lighting.EnvironmentDiffuseScale", spec = "Lighting.EnvironmentSpecularScale",
+  exp = "Lighting.ExposureCompensation", shadow = "Lighting.ShadowSoftness", dens = "Atmosphere.Density", off = "Atmosphere.Offset",
+  acol = "Atmosphere.Color", adec = "Atmosphere.Decay", glare = "Atmosphere.Glare", haze = "Atmosphere.Haze",
+  bloomI = "NightBloom.Intensity", bloomS = "NightBloom.Size", bloomT = "NightBloom.Threshold", rays = "SunShafts.Intensity",
+  raysSpread = "SunShafts.Spread", ccB = "NightGrade.Brightness", ccC = "NightGrade.Contrast", ccS = "NightGrade.Saturation",
+  ccTint = "NightGrade.TintColor", fogc = "Lighting.FogColor", fogs = "Lighting.FogStart", foge = "Lighting.FogEnd" }
+
+local function with(base, over)
+  local t = {}
+  for k, v in pairs(base) do t[k] = v end
+  for k, v in pairs(over) do t[k] = v end
+  return t
+end
+
+---------------------------------------------------------------- 钢城（规格 5.1；训练场、岛图也照它）
+local CITY = {}
+CITY.day = { bright = 3.0, amb = RGB(22, 24, 28), oamb = RGB(86, 92, 104), top = RGB(255, 243, 224), bot = RGB(44, 42, 38),
+  diff = 0.75, spec = 0.8, exp = 0, shadow = 0.18, dens = 0.08, off = 0.14, acol = RGB(198, 210, 226), adec = RGB(104, 120, 148),
+  glare = 0.25, haze = 0.35, bloomI = 0.5, bloomS = 24, bloomT = 1.25, rays = 0.04, raysSpread = 0.45,
+  ccB = 0, ccC = 0.1, ccS = 0.05, ccTint = RGB(255, 251, 246) }
+-- 黄昏：低太阳的暖侧光（Top 橙）、天光偏紫红、影子软一点，空气比白天浓一点（0.1）、太阳周围一大片金色（Glare 0.95、Haze 0.6），光束最明显
+CITY.dusk = { bright = 2.2, amb = RGB(24, 20, 22), oamb = RGB(96, 80, 78), top = RGB(255, 158, 90), bot = RGB(50, 40, 48),
+  diff = 0.55, spec = 0.7, exp = 0.12, shadow = 0.26, dens = 0.1, off = 0.1, acol = RGB(240, 166, 112), adec = RGB(128, 74, 82),
+  glare = 0.95, haze = 0.6, bloomI = 0.75, bloomS = 30, bloomT = 1.05, rays = 0.14, raysSpread = 0.8,
+  ccB = 0.01, ccC = 0.12, ccS = 0.12, ccTint = RGB(255, 238, 222) }
+-- 夜里：冷蓝的月光（Top 138,156,206）、环境光压得很低，泛光门槛低（灯、火、曳光起光晕），调色去饱和、偏冷
+CITY.night = { bright = 2.0, amb = RGB(8, 10, 14), oamb = RGB(34, 40, 56), top = RGB(138, 156, 206), bot = RGB(6, 8, 14),
+  diff = 0.25, spec = 0.55, exp = 0.45, shadow = 0.4, dens = 0.085, off = 0.1, acol = RGB(42, 52, 74), adec = RGB(12, 14, 24),
+  glare = 0, haze = 0.5, bloomI = 1.15, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.45,
+  ccB = 0, ccC = 0.12, ccS = -0.16, ccTint = RGB(214, 226, 255) }
+-- 清晨：黄昏那套，太阳偏粉、天偏淡粉，一点晨雾（Haze 0.7，比黄昏多一点），颜色没黄昏那么浓
+CITY.dawn = with(CITY.dusk, { top = RGB(255, 190, 150), acol = RGB(220, 180, 166), adec = RGB(120, 90, 100), glare = 0.7, haze = 0.7, ccS = 0.06 })
+
+---------------------------------------------------------------- 训练场：白天大气淡一点、地面反光偏暖土色；黄昏、夜里同钢城
+local RANGE = {
+  day = with(CITY.day, { dens = 0.07, haze = 0.3, bot = RGB(52, 46, 38) }),
+  dusk = CITY.dusk, dawn = CITY.dawn, night = CITY.night,
+}
+
+
+---------------------------------------------------------------- 雪山（规格 5.3）：雪把天光反上来（Bottom 冷蓝、影子里不发黑）；白天压一档曝光；夜里月光照雪、冷蓝
+local SNOW = {}
+SNOW.day = { bright = 3.1, amb = RGB(28, 32, 40), oamb = RGB(96, 110, 134), top = RGB(255, 250, 242), bot = RGB(92, 106, 130),
+  diff = 0.9, spec = 0.95, exp = -0.35, shadow = 0.14, dens = 0.09, off = 0.24, acol = RGB(210, 224, 242), adec = RGB(112, 136, 172),
+  glare = 0.4, haze = 0.8, bloomI = 0.55, bloomS = 24, bloomT = 1.2, rays = 0.07, raysSpread = 0.5,
+  ccB = 0, ccC = 0.14, ccS = 0, ccTint = RGB(244, 249, 255) }
+-- 高山晚霞：雪坡染成橙粉、背阴的一面冷紫
+SNOW.dusk = { bright = 2.3, amb = RGB(26, 26, 36), oamb = RGB(118, 106, 136), top = RGB(255, 172, 124), bot = RGB(84, 86, 124),
+  diff = 0.7, spec = 0.85, exp = -0.1, shadow = 0.22, dens = 0.1, off = 0.18, acol = RGB(242, 178, 152), adec = RGB(112, 100, 152),
+  glare = 0.85, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.8,
+  ccB = 0.01, ccC = 0.14, ccS = 0.1, ccTint = RGB(255, 240, 236) }
+SNOW.night = { bright = 2.0, amb = RGB(16, 20, 30), oamb = RGB(52, 62, 90), top = RGB(176, 196, 240), bot = RGB(20, 24, 38),
+  diff = 0.3, spec = 0.6, exp = 0.45, shadow = 0.35, dens = 0.085, off = 0.16, acol = RGB(54, 66, 96), adec = RGB(14, 18, 30),
+  glare = 0, haze = 0.5, bloomI = 1.0, bloomS = 32, bloomT = 0.95, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.12, ccS = -0.1, ccTint = RGB(210, 224, 255) }
+-- 清晨（照钢城的改法推）：日出前后的粉色高山（alpenglow）
+SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, haze = 0.8, ccS = 0.06 })
+
+---------------------------------------------------------------- 阿哈加尔（12-01，撒哈拉腹地的火山山地）：照原来沙海那套（规格 5.2）——沙砾把光反上来（Bottom 暖）、
+--   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
+local HOGGAR = {}
+-- 12-01 照用户给的战雷 Mi-28 截图：天是偏蓝的灰（地平线发白、一层淡淡的灰蓝霾，不是赭黄），沙子是饱和的金黄、岩石浅赭
+-- 12-01 用户「现在有点塑料感」：沙子、岩石是哑光的——环境反射（EnvironmentSpecularScale）0.7 → 0.35，原来地面、岩面泛一层天光的亮，像塑料；
+--   天光（OutdoorAmbient、EnvironmentDiffuseScale）低一点、调色对比高一点：背光面、岩缝暗下去，有体积
+HOGGAR.day = { bright = 3.4, amb = RGB(28, 25, 22), oamb = RGB(104, 96, 86), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
+  diff = 0.48, spec = 0.35, exp = -0.1, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+  glare = 0.4, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
+  ccB = 0, ccC = 0.15, ccS = 0.06, ccTint = RGB(255, 245, 228) }
+HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
+  diff = 0.45, spec = 0.35, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
+  ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
+HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),
+  diff = 0.25, spec = 0.5, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
+  glare = 0, haze = 0.45, bloomI = 1.1, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.1, ccS = -0.14, ccTint = RGB(236, 232, 244) }
+HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 186, 138), acol = RGB(230, 184, 150), adec = RGB(138, 96, 86), glare = 0.75, haze = 0.8, ccS = 0.05 })
+
+-- 阿哈加尔的距离雾（12-01 夜，用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）：这张图 65 公里见方，飞机在几公里高往外看几十公里。
+--   Roblox 的大气（Atmosphere）没有「多远起雾、多远雾满」这种控制，而且是把远处的东西往「它背后那块天」上融——地平线以下背后是天空盒的
+--   下半截（默认天空盒那里是深蓝色）：密度 0.1 时十来公里外的地形全融成一片深蓝，看着像海、像地图到了头。
+--   这张图改用 Lighting 自己的距离雾（FogStart / FogEnd / FogColor，要把 Atmosphere 拿掉才生效——DayNight.lua 按 L.LEGACY_FOG 做）：
+--   一公里多起雾、八十多公里雾满，雾的颜色自己定（白天是发白的淡蓝灰，和地平线上的天差不多）；远处地形（Client/HoggarFar.lua）
+--   正好铺到雾满的地方、最外沿抬到镜头的高度：地一直淡到地平线，不露天空盒下半截
+--   12-02 用户「我想看到颜色统一」（截图：交战区外面四五公里就发白）：白天起雾挪到 8000 格（约 2.9 公里，交战区边上）——
+--   原来 1200 格起，五公里外已经掺了一成半淡蓝灰的雾；雾满还是 88000 格（地平线照样融进去），二三十公里外和原来差不多
+HOGGAR.day.fogc, HOGGAR.day.fogs, HOGGAR.day.foge = RGB(198, 211, 224), 8000, 88000
+HOGGAR.dusk.fogc, HOGGAR.dusk.fogs, HOGGAR.dusk.foge = RGB(232, 170, 128), 1200, 88000
+HOGGAR.dawn.fogc, HOGGAR.dawn.fogs, HOGGAR.dawn.foge = RGB(226, 190, 170), 1200, 88000
+HOGGAR.night.fogc, HOGGAR.night.fogs, HOGGAR.night.foge = RGB(16, 18, 26), 1200, 88000
+
+L.LOOK = { range = RANGE, snow = SNOW, hoggar = HOGGAR }
+L.LEGACY_FOG = { hoggar = true }   -- 这些图不用 Atmosphere、用 Lighting 的距离雾
+-- 别的图：距离雾照原来（颜色同大气、九百格起、十万格满；有 Atmosphere 在，它基本不起作用）
+for _, P in ipairs({ CITY, RANGE, SNOW, HOGGAR }) do
+  for _, k in ipairs({ "day", "dusk", "dawn", "night" }) do
+    local v = P[k]
+    if v.fogc == nil then v.fogc = v.acol end
+    if v.fogs == nil then v.fogs = 900 end
+    if v.foge == nil then v.foge = 100000 end
+  end
+end
+
+-- 纬度（规格 5.0，可选）：太阳更低、影子更长，更像战雷的侧光；原来全图 23 度（中午太阳几乎在头顶，影子短、画面平）。
+--   客户端 DayNight 先在 6 点、18 点各看一眼太阳高度：Roblox 换纬度要是连日出日落也挪了（昼夜按 6 点日出、18 点日落算），退回 LAT0
+L.LAT = { snow = 58, range = 40, hoggar = 27 }   -- 阿哈加尔真实纬度 23°（北回归线），取 27：影子长一点
+L.LAT0 = 23
+-- 全局风（格/秒，约 2～4 米/秒）：烟、尘、草跟着一个方向飘（粒子开 WindAffectsDrag 的才吃这个）；暴风雨（Warfx.lua）在这个基础上加大
+L.WIND = { snow = Vector3.new(11, 0, -5), range = Vector3.new(4, 0, 2), hoggar = Vector3.new(-9, 0, 5) }   -- 阿哈加尔：东北信风（哈麦丹风）往西南吹
+
+-- 哪一套：p（镜头位置）在训练场那块（Zones.RANGE）是训练场，别处是这一局的战场（岛图、大厅照战场那张）
+function L.keyFor(Map, p)
+  local Z = Map and Map.Zones
+  if p and Z and Z.inRange and Z.inRange(p.X, p.Z) then return "range" end
+  local id = Map and (Map.NAME or Map.id)
+  if id and L.LOOK[id] then return id end
+  return "hoggar"
+end
+
+local function smooth(a, b, v)
+  local t = math.clamp((v - a) / (b - a), 0, 1)
+  return t * t * (3 - 2 * t)
+end
+-- 黄昏 / 清晨的权重（太阳高度 alt：−1 半夜 ～ 1 正午）：日落前后（alt 0.05，约 17:48）最浓 0.85，alt 0.3（16:50）和 −0.2（18:46）是 0；
+--   同 Warfx 云的颜色那一段（原来 alt −0.18 那里一刀切掉，插值跳一下：去掉）
+function L.twW(alt)
+  return math.clamp(1 - math.abs(alt - 0.05) / 0.25, 0, 1) * 0.85
+end
+-- 太阳本身的颜色（ColorShift_Top 照的是太阳或月亮）、光束：太阳落下去以后（alt < 0）就没有暖色的直射光了，
+--   这两项的黄昏权重跟着太阳落山收掉（alt −0.12，约 18:28 收完）；不然日落后月亮从东边升起来照成橙色
+function L.twTop(alt)
+  return L.twW(alt) * smooth(-0.12, 0.02, alt)
+end
+-- 钟点 → 混合用的几个权重（DC = DayClock）
+function L.weights(clock, DC)
+  local alt = DC.sunAlt(clock)
+  return DC.dayK(clock), L.twW(alt), L.twTop(alt), clock < 12
+end
+
+local function mix(a, b, t)
+  if type(a) == "number" then return a + (b - a) * t end
+  return a:Lerp(b, t)
+end
+-- 混合好的一套：key 哪张图，dayK 0 夜里 ～ 1 白天，tw 黄昏权重，twTop 太阳颜色、光束用的黄昏权重，dawn 上午（用清晨那份）；out 复用的表
+function L.at(key, dayK, tw, twTop, dawn, out)
+  local P = L.LOOK[key] or CITY
+  local T = dawn and P.dawn or P.dusk
+  local N, D = P.night, P.day
+  out = out or {}
+  for _, k in ipairs(L.KEYS) do
+    local v = mix(N[k], D[k], dayK)
+    local w = (k == "top" or k == "rays") and twTop or tw
+    if w > 0 then v = mix(v, T[k], w) end
+    out[k] = v
+  end
+  return out
+end
+
+return L

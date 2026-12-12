@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——单兵战术平板（服务器）。用户：增加一个单兵战术平板，可以召唤空投载具、空中打击，但必须有次数限制
 --   装备栏副武器带了战术平板的人（R 币解锁，Config.Passes.tablet），拿在手上就打开（客户端 TacPad.lua），在平板的地图上点目标，发 tacCall(种类, 位置)。这里核对：
 --   活着、没在载具里、开战了、这一局还有次数、自己的冷却到了、全队同一种没刚叫过、目标离自己不超过 range 格、空投的点在陆地上、全队空投的车没超量；
@@ -69,7 +70,7 @@ function Tactical.init(G)
     piece(m, V(5.9, 0.3, 4.1), base * CFrame.new(0, 2.6, 0), RGB(40, 42, 36), Enum.Material.Fabric)   -- 捆带
     piece(m, V(0.3, 3.5, 4.1), base * CFrame.new(1.4, 2.2, 0), RGB(40, 42, 36), Enum.Material.Fabric)
     piece(m, V(0.3, 3.5, 4.1), base * CFrame.new(-1.4, 2.2, 0), RGB(40, 42, 36), Enum.Material.Fabric)
-    local lamp = piece(m, V(0.5, 0.5, 0.5), base * CFrame.new(0, 4.15, 0), (team == "atk") and RGB(255, 90, 70) or RGB(90, 170, 255), Enum.Material.Neon)
+    local lamp = piece(m, V(0.5, 0.5, 0.5), base * CFrame.new(0, 4.15, 0), (team == "atk") and RGB(255, 90, 70) or RGB(96, 236, 120), Enum.Material.Neon)   -- 守方的灯：绿（原来蓝，用户 11-21 蓝色全改绿）
     lamp.CanCollide = false
     lamp:SetAttribute("Anim", "blink")   -- Night.lua 让它一闪一闪（夜里好找）
     lamp:SetAttribute("Spd", 1)
@@ -160,6 +161,7 @@ function Tactical.init(G)
     local team = P.team
     task.delay(it.flight, function() supplyCrate(team, ground(x, z), it) end)
   end
+  G.tacRun = RUN   -- 武器测试场（Armory.lua）的空中打击照这一套落弹
 
   local function dropsAlive(team)
     local n = pending[team]

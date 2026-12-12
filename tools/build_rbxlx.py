@@ -54,9 +54,27 @@ class Item:
         return '\n'.join(lines)
 
 
+# 构建标记（同 tools/build.luau；用户 11-22：不知道新脚本换没换上）：Config.lua 里的 Config.Build = "dev" 换成「月-日 时:分 提交号」，
+#   只改打出来的包，不改源文件（主菜单右下、开服时的输出窗口都写着）
+def _stamp():
+    import subprocess, time
+    st = time.strftime('%m-%d %H:%M')
+    try:
+        h = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True, timeout=10)
+        if h.returncode == 0 and h.stdout.strip():
+            st += ' ' + h.stdout.strip()
+    except Exception:
+        pass
+    return st
+STAMP = _stamp()
+
+
 def read(path):
     with open(path, encoding='utf-8') as f:
-        return f.read()
+        src = f.read()
+    if path.replace(os.sep, '/').endswith('ReplicatedStorage/Config.lua'):
+        src = src.replace('Config.Build = "dev"', 'Config.Build = "' + STAMP + '"', 1)
+    return src
 
 
 def build(d, parent):
@@ -95,17 +113,44 @@ for svc in sorted(os.listdir(SRC)):
     build(os.path.join(SRC, svc), it)
     services.append(it)
 by = {s.name: s for s in services}
-# 不是脚本的东西：放导入模型的文件夹、关掉流式加载、光照（Future 只能写进地图文件）
+# 不是脚本的东西：放导入模型的文件夹、流式加载、光照（Future 只能写进地图文件）
 rs = by.setdefault('ReplicatedStorage', Item('ReplicatedStorage', 'ReplicatedStorage'))
 if rs not in services:
     services.append(rs)
 for f in ('UnitModels',):
     if not rs.find(f):
         rs.kids.append(Item('Folder', f))
-services.append(Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'false')]))
-# 同 tools/build.luau：夜战（开服时 World.lighting 还会再设一遍）
+# 流式加载（用户 11-24 晚「streaming 优化」）：客户端只收身边一片的地图零件和地形（远处的地形照样画得出来，低细节）——大地图进服快、省内存。
+#   这几个 Workspace 属性脚本改不了，只能写进地点文件；同 tools/build.luau。客户端的配套见 Client/Stream.lua（远处的射线按地形高度算），
+#   服务器把实体代理、玩家角色、舰队、据点设成 Persistent（Ents.lua、Round.lua、World.lua），出生到远处先预加载（RequestStreamAroundAsync）。
+#   最小半径 512 格（约 180 米：脚下一定在）、目标半径 4096 格（约 1.5 公里：坦克的瞄准射线、步兵视野都在里面）；
+#   ModelStreamingBehavior = Improved（2）；StreamOutBehavior = LowMemory（1）：只在内存紧的时候才把最小半径外的卸掉——
+#     电脑上看过的房子一直留着（用户 11-22 要视野无限远；Opportunistic 内存够也会把目标半径外的卸掉，远处的房子一转头就没了），手机内存紧了才卸；
+#   StreamingIntegrityMode = Disabled（1）：不暂停等加载——飞机一秒飞上千格，暂停会一直卡住；车、飞机贴地按 Map.height 算，不靠加载进来的地形
+# 11-29 用户「能不能不做流式优化」：StreamingEnabled 关掉过；12-01 用户「把流逝加载开开 然后范围调大」：重新打开，
+#   最小半径 2048 格、目标半径 8192 格，出了目标半径的就卸（StreamOutBehavior = Opportunistic（2）；同 tools/build.luau）
+# 12-02（用户「目前要么就是游戏卡 要么就是开飞机我会看见地图区块没加载出来」「保留画质 做优化」；12-01 要过「把流逝加载开开 然后范围调大 我需要平滑的streaming」）：
+#   开着，但改成只在内存紧的时候才卸（StreamOutBehavior = LowMemory（1）：原来 Opportunistic，出了目标半径就卸——飞机一秒上千格，
+#   体素一块块送来又卸掉，没送到的地方露窟窿，一直送、一直卸在 Studio 里一直卡）；目标半径 8192 → 16384 格（从交战区中间看整片体素都在里面）。
+#   没送到的块客户端按远处地形的真高度垫着（Client/HoggarFar.lua voxProbe），不露窟窿；内存紧了 Roblox 照样能卸远处的（12-02 凌晨用户截图内存 6.4 GB）
+ws_item = Item('Workspace', 'Workspace', props=[('bool', 'StreamingEnabled', 'true'), ('int', 'StreamingMinRadius', '2048'),
+                                                ('int', 'StreamingTargetRadius', '16384'), ('token', 'ModelStreamingBehavior', '2'),
+                                                ('token', 'StreamOutBehavior', '1'), ('token', 'StreamingIntegrityMode', '1')])
+# 地形（同 tools/build.luau）：SmoothVoxelsUpgraded 一定要写成 false——Roblox 员工在论坛说这是没做完的功能，开着时 WriteVoxels / FillBlock
+#   这些地形操作慢几千到几万倍（11-24 沙海卡在「正在生成地图」就是它）；地点文件里不写，Studio 新建的地形按它自己的默认值（会开着）。
+#   12-02 用户截图（第四十七包起：帧率 1、服务器 812 毫秒一帧、后台写地形已经降到每帧 1 份）：这个 Python 打包脚本原来没写 Terrain 这一项——
+#   第三十七包是 Lune 打的（有），第三十八包起用这个脚本打的都没有。Decoration、GrassLength 同 build.luau
+ws_item.kids.append(Item('Terrain', 'Terrain', props=[('bool', 'Decoration', 'true'), ('float', 'GrassLength', '1'),
+                                                      ('bool', 'SmoothVoxelsUpgraded', 'false')]))
+services.append(ws_item)
+# 同 tools/build.luau：夜战（开服时 World.lighting 还会再设一遍）；新版光照 LightingStyle = Realistic（0）、PrioritizeLightingQuality = false
+#   （画质档往下降时先保视野距离：用户要视野无限远、M3 上丝滑；游戏脚本写不了这两项，只能写进地点文件）。Technology（弃用）不再写：
+#   原来的 Future（4）读进来对成 Realistic + true，会把 false 盖回去
 services.append(Item('Lighting', 'Lighting', props=[('float', 'Brightness', '2.2'), ('float', 'ClockTime', '2.3'), ('float', 'EnvironmentDiffuseScale', '1'),
-                                                    ('float', 'EnvironmentSpecularScale', '1'), ('bool', 'GlobalShadows', 'true'), ('token', 'Technology', '4')]))
+                                                    ('float', 'EnvironmentSpecularScale', '1'), ('bool', 'GlobalShadows', 'true'),
+                                                    ('token', 'LightingStyle', '0'), ('bool', 'PrioritizeLightingQuality', 'false')]))
+# 新版（2022）材质（同 tools/build.luau 的说明：没写就是旧版材质，体素地形的自定义沙色发白、和外面零件拼的地形对不上）
+services.append(Item('MaterialService', 'MaterialService', props=[('bool', 'Use2022MaterialsXml', 'true')]))
 # 导入过一次的原模型（models/imported/*.rbxm）：tools/build.luau 会塞进 ServerStorage.ImportedModels；这里读不了二进制 rbxm，有的话提示用 Lune 打包
 imp_dir = os.path.join(ROOT, 'models', 'imported')
 if os.path.isdir(imp_dir) and any(n.endswith(('.rbxm', '.rbxmx')) for n in os.listdir(imp_dir)):
@@ -114,3 +159,23 @@ body = '\n'.join(s.xml(1) for s in services)
 with open(out, 'w', encoding='utf-8', newline='\n') as f:
     f.write('<roblox version="4">\n' + body + '\n</roblox>\n')
 print(f"写好了 {os.path.relpath(out, ROOT)}：Script {count['Script']}、LocalScript {count['LocalScript']}、ModuleScript {count['ModuleScript']}、Folder {count['Folder']}")
+
+# 只换脚本的更新包（同 tools/build.luau）：ScriptsUpdate.rbxmx，一个 ScriptsUpdate 文件夹，里面按服务分好
+#   ReplicatedStorage / ServerScriptService / StarterPlayerScripts 三个子文件夹，装着 src/ 里全部脚本；用户在自己导入过模型的地点里
+#   「从文件插入」它，再在命令栏粘一行（docs/import_guide.txt「三、只换脚本」）：同名的旧脚本删掉、新的放进去，模型和地图不动
+count0 = dict(count)
+ref[0] = -1
+pack = Item('Folder', 'ScriptsUpdate')
+for svc in sorted(os.listdir(SRC)):
+    if svc == 'StarterPlayer':
+        f = Item('Folder', 'StarterPlayerScripts')
+        build(os.path.join(SRC, 'StarterPlayer', 'StarterPlayerScripts'), f)
+    else:
+        f = Item('Folder', svc)
+        build(os.path.join(SRC, svc), f)
+    pack.kids.append(f)
+count = count0
+pack_out = os.path.join(os.path.dirname(os.path.abspath(out)), 'ScriptsUpdate.rbxmx')
+with open(pack_out, 'w', encoding='utf-8', newline='\n') as f:
+    f.write('<roblox version="4">\n' + pack.xml(1) + '\n</roblox>\n')
+print(f"写好了 {os.path.relpath(pack_out, ROOT)}（只换脚本的更新包）")

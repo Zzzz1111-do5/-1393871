@@ -7,11 +7,24 @@ local check = T.check
 local side = TEST_ARGS:match("atk") and "atk" or "def"
 
 local G = T.boot()
+-- 用户 11-25 打开了昼夜更替（DayClock.lua）：这里测夜视、夜里的灯，钟点钉在半夜
+R.services.Workspace:SetAttribute("DayFix", 2.3)
 G.fortsHold = true   -- 这里测的不是工事：工事不开火
 G.navyNoAI = true   -- 也不要 AI 舰艇（同 tools/test/ia_veh.luau）
 G.Config.Bots.minPerTeam = 0
 T.runUntil(function() return G.worldReady end, 120)
 check(G.worldReady, "地图生成好了（地形体素 " .. tostring(R.voxelsWritten) .. "）")
+-- 草地的材质：Roblox 会动的草叶只长在 Grass 上（脚本关不掉、也改不了草长）——用户 11-21 嫌草叶盖住车，写成过 LeafyGrass；
+--   用户 11-24 发截图要回来：海岛图（Map.GRASS）大片草地照写 Grass（长草叶），深色的 LeafyGrass 只有零星几块；别的图不写 Grass
+do
+  local VM = R.voxelMats or {}
+  if G.Map.GRASS then
+    check((VM.Grass or 0) > 1000 and (VM.Grass or 0) > (VM.LeafyGrass or 0),
+      string.format("海岛图草地写 Grass（长草叶）：Grass %d、LeafyGrass %d、Sand %d、Ground %d 个体素（抽样）", VM.Grass or 0, VM.LeafyGrass or 0, VM.Sand or 0, VM.Ground or 0))
+  else
+    check((VM.Grass or 0) == 0, string.format("这张图不写 Grass（不长草叶）：Grass %d、LeafyGrass %d 个体素（抽样）", VM.Grass or 0, VM.LeafyGrass or 0))
+  end
+end
 local me = T.join("P1", 5001, true)
 local other = T.join("P2", 5002, false)
 -- 有客户端的这个人放到要测的一方
@@ -31,6 +44,13 @@ R.run(1)
 local P, PO = G.P[me], G.P[other]
 local C = T.C
 check(C ~= nil and C.S ~= nil, "客户端收到了服务器状态")
+-- 昼夜更替（11-25 打开，B 的 DayClock.lua）：测试用 workspace 属性 DayFix 把钟点钉在某一点（2.3 半夜、12.5 正午前后），下面测夜视、天亮收起、灯
+--   （D 原来按 Config.DayNight.period 拨 DayT0；合并后钟点按 DayClock 走，改成钉 DayFix）
+local function setClock(c)
+  R.workspace:SetAttribute("DayFix", c)
+  R.run(0.5)
+end
+setClock(2.3)
 
 if side == "def" then
   print("① 守方在营地出生，走到车场的坦克生成点按 E 生成，再走过去坐上")
@@ -54,6 +74,14 @@ if side == "def" then
     local n = 0
     for _, id in ipairs(tp.vids) do if T.findNamed("Pick_" .. id) then n = n + 1 end end
     check(n == #tp.vids and n >= 10, string.format("按 E 弹出了本队全部 %d 型地面载具的卡片（看得见 %d 张）", #tp.vids, n))
+    -- 用户 11-23：召唤界面名字下面带图标——每张卡片名字下面一张这一型的侧影（HudIcons 的 veh_<型号>）
+    local ni = 0
+    for _, id in ipairs(tp.vids) do
+      local c = T.findNamed("Pick_" .. id)
+      local ic = c and c:FindFirstChild("Icon")
+      if ic and ic:GetAttribute("Icon") == "veh_" .. id then ni = ni + 1 end
+    end
+    check(ni == #tp.vids, string.format("每张卡片名字下面都有侧影图标（%d / %d）", ni, #tp.vids))
     local cancel = T.findNamed("Cancel")
     if cancel then T.press(cancel) end
     R.run(0.2)
@@ -67,8 +95,8 @@ if side == "def" then
   local hint = hintGui and hintGui:FindFirstChild("Hint")
   local lighting = R.services.Lighting
   local nvg = me:FindFirstChild("PlayerGui") and me.PlayerGui:FindFirstChild("NVG")
-  -- 锁定晚上（用户 11-18：把白天模式去掉）：一直是半夜；出生自动开夜视（全屏调色、没有镜筒框），开着就不提示「按 N」；按 N 关掉、再按又开
-  check(C.isNight and C.isNight() and lighting.ClockTime < 5, string.format("锁定晚上（钟点 %.1f）", lighting.ClockTime or -1))
+  -- 夜里出生（测试把钟点钉在半夜）：出生自动开夜视（全屏调色、没有镜筒框），开着就不提示「按 N」；按 N 关掉、再按又开
+  check(C.isNight and C.isNight() and (lighting.ClockTime < 5 or lighting.ClockTime > 20), string.format("夜里（钟点 %.1f）", lighting.ClockTime or -1))
   check(C.nvgOn and C.nvgOn() and lighting:FindFirstChild("NVGrade") ~= nil and not (nvg and nvg.Enabled) and not (hint and hint.Visible), "出生自动开夜视：全屏调色、没有镜筒框、不提示「按 N」")
   T.tap(Enum.KeyCode.N)
   R.run(1)
@@ -76,6 +104,23 @@ if side == "def" then
   T.tap(Enum.KeyCode.N)
   R.run(1)
   check(C.nvgOn() and lighting:FindFirstChild("NVGrade") ~= nil, "再按 N 又开了")
+  -- 昼夜更替：天亮了夜视自己收起；天黑下来提示按 N（不自己开）；白天地图上的灯、光晕都关着
+  R.run(0.5)
+  local lit0 = C.glowLit or 0   -- 拨到白天前（夜里）镜头附近亮着几个：附近本来没有灯，天黑回来也不会亮
+  setClock(12.5)
+  check(C.isNight and not C.isNight() and lighting.ClockTime > 10 and lighting.ClockTime < 16, string.format("拨到白天（钟点 %.1f）", lighting.ClockTime or -1))
+  check(C.nvgOn and not C.nvgOn() and lighting:FindFirstChild("NVGrade") == nil, "天亮了：夜视自己收起")
+  R.run(1)
+  check((C.glowLit or 0) == 0, "白天地图上的光晕都关着（亮着 " .. tostring(C.glowLit) .. " 个）")
+  setClock(2.3)
+  R.run(0.5)
+  check(C.isNight() and not C.nvgOn() and hint and hint.Visible, "天黑下来：夜视没自己开，屏幕下方提示按 N")
+  R.run(3)
+  local nGlow = C.glowCount and C.glowCount() or 0
+  check(lit0 == 0 or (C.glowLit or 0) > 0, string.format("天黑了光晕又亮了（%s 个，白天前 %d 个，全图登记 %d 个）", tostring(C.glowLit), lit0, nGlow))
+  T.tap(Enum.KeyCode.N)
+  R.run(1)
+  check(C.nvgOn(), "按 N 打开夜视")
   -- 用户：模型的实体和模型对不上——挡人改成客户端按看得见的零件（离人近的才开）
   local v0
   if C.views and e0 then for em, vv in pairs(C.views) do if em == e0.model then v0 = vv end end end
@@ -93,6 +138,20 @@ if side == "def" then
   R.run(1.5)
   check(v0 and v0.solidOn == false, "坐进自己开的车：这辆不再挡人（人在里面）")
   check(C.nvgOn and C.nvgOn() and lighting:FindFirstChild("NVGrade") ~= nil, "坐进车里夜视照样开着")
+  -- 用户 11-21：坦克里强制锁着夜视仪视角——没开瞄准镜时 N 照样开关夜视仪（原来地面载具里 N 整个让给瞄准镜，关不掉）
+  -- 用户 11-22：「坦克第三人称不光夜视，还要加一个红外，第一人称也是」——地面载具里 N 在 夜视 → 热成像（白热）→ 关 之间切（同飞机）
+  local m0 = C.drive and C.drive.mode
+  T.tap(Enum.KeyCode.N)
+  R.run(0.5)
+  local irc = lighting:FindFirstChild("VehIrCC")
+  check(not C.nvgOn() and lighting:FindFirstChild("NVGrade") == nil and C.vehThermalShown and C.vehThermalShown() and irc ~= nil and irc.Enabled
+    and C.drive and C.drive.mode == m0, "车里（没开镜）按 N：夜视仪关掉、换成热成像（白热、整个画面），瞄准镜的档没被跟着换")
+  T.tap(Enum.KeyCode.N)
+  R.run(0.5)
+  check(not C.nvgOn() and not C.vehThermalShown() and not (irc and irc.Enabled), "再按 N：热成像也关掉")
+  T.tap(Enum.KeyCode.N)
+  R.run(0.5)
+  check(C.nvgOn() and lighting:FindFirstChild("NVGrade") ~= nil, "再按 N 夜视仪又开了")
   local e = P.vehicle
   check(e ~= nil and e.alive and e.def.id == tankId, "坐进了 " .. tostring(e and e.def.id))
   check(e and e.root.CanCollide == false, "服务器的方盒不挡人（只管挨打）")
@@ -118,6 +177,12 @@ if side == "def" then
   check(hi - lo > 0.05, string.format("负重轮各自上下（%.2f ～ %.2f 格）", lo, hi))
 
   print("③ 瞄准镜（用户：Shift 开镜，镜里写着按 V 切换光电模式、按 M 释放烟雾弹）：默认夜视 → 热成像白热 → 黑热 → 昼光")
+  setClock(2.3)   -- 昼夜更替：前面测了天亮、天黑，这一段要在夜里（镜里默认热成像、夜视仪让出画面）
+  R.run(0.5)
+  -- 一天 48 分钟（11-26）：上一段跑了几分钟，钟点可能走到了天亮（夜视自己收起、镜里夜视增亮也跟着变小）——这一段要的是深夜，钟点钉在半夜（DayFix）
+  R.workspace:SetAttribute("DayFix", 0)
+  R.run(0.5)
+  if C.nvgOn and not C.nvgOn() then T.tap(Enum.KeyCode.N) R.run(1) end   -- 上一段跑了几分钟，钟点可能走过了天亮（夜视自己收起）：像玩家一样再按 N
   T.tap(Enum.KeyCode.LeftShift)
   R.run(0.3)
   local cc = C.sightCC
@@ -127,24 +192,46 @@ if side == "def" then
       if d.Name == name and T.visible(d) then return d.Text end
     end
   end
-  local hv, hm = shown("HintOptic"), shown("HintSmoke")
-  check(hv and hv:find("V", 1, true) and hv:find(C.T("sight.nv"), 1, true), "镜里写着：" .. tostring(hv))
-  check(hm and hm:find("M", 1, true) and hm:find(tostring(e.smoke or e.def.smoke.n * #e.def.smoke.banks), 1, true) ~= nil or (hm and hm:find("M", 1, true)), "镜里写着：" .. tostring(hm))
+  -- 12-02 用户「很多文字很出戏 去掉」：镜里不再写按键说明（按键在下面的动作栏上）
+  check(shown("HintOptic") == nil and shown("HintSmoke") == nil and shown("HintLine") == nil, "镜里不写按键说明")
+  check(({ "day", "nv", "whot", "bhot" })[C.drive.mode] == "whot", "天黑默认热成像白热（不是绿色的夜视）：" .. tostring(C.drive.mode))
   check(C.nvgOn() and lighting:FindFirstChild("NVGrade") == nil, "看瞄准镜时夜视仪先让出画面（瞄准镜有自己的夜视 / 热成像）")
-  local modes = {}
-  for _ = 1, 3 do
+  local fb = lighting:FindFirstChild("FarBlur")
+  check(fb ~= nil and not fb.Enabled, "瞄准镜里远处不糊（远处景深模糊关掉）")
+  -- 热像的高亮（11-27 M3 丝滑）：罩所有实体的那个进热像建一次、一直留着（原来每半秒全拆全建，镜里每半秒一顿）；白热 / 黑热只换颜色
+  --   （新出来的车：罩实体的那个最多 3 秒重建一次，所以这里允许多建 1 个）
+  local hn0, hv0, hm0 = C.driveHlCount()
+  R.run(1.2)
+  local hn1, hv1, hm1 = C.driveHlCount()
+  check(hn0 >= 1 and hv0 ~= nil and hv1 ~= nil and hv1.Parent ~= nil and hm1 - hm0 <= 1,
+    string.format("白热：过了两次半秒挑人，高亮没有拆了重建（%d 个高亮，新建 %d 个；原来每半秒全部重建）", hn1, hm1 - hm0))
+  local modes, hlKeep = {}, nil
+  for i = 1, 3 do
     T.tap(Enum.KeyCode.V)
     R.run(0.6)
     modes[#modes + 1] = tostring(({ "day", "nv", "whot", "bhot" })[C.drive.mode])
+    if i == 1 then
+      local _, hvB, hmB = C.driveHlCount()
+      hlKeep = hvB ~= nil and hvB.FillColor.R < 0.05 and hvB.OutlineColor.R < 0.05 and hmB - hm1 <= 1
+    elseif i == 2 then
+      hlKeep = hlKeep and C.driveHlCount() == 0
+    end
   end
-  check(modes[1] == "whot" and modes[2] == "bhot" and modes[3] == "day", "瞄准镜默认夜视档，V 依次切白热、黑热、昼光：" .. table.concat(modes, " → "))
-  local hv2 = shown("HintOptic")
-  check(hv2 and hv2:find(C.T("sight.day"), 1, true), "提示跟着换成现在的模式：" .. tostring(hv2))
+  check(hlKeep, "白热 → 黑热：高亮只换成黑色（不重建）；切到昼光：高亮全拆")
+  -- 观瞄按年代（WtOptics，用户 11-26）：现代坦克的炮长镜只有昼光和热像（白热 / 黑热），没有微光通道——微光、主动红外在 tools/mock/optics.lua 测
+  check(modes[1] == "bhot" and modes[2] == "day" and modes[3] == "whot", "瞄准镜默认白热档，V 依次切黑热、昼光、白热（现代坦克没有微光通道）：" .. table.concat(modes, " → "))
+  R.run(0.3)
+  check(C.sightNv ~= true, "热像档不是夜视增亮（热像自己看热）")
   T.tap(Enum.KeyCode.LeftShift)
+  local fsS = C.sceneFadeState and C.sceneFadeState()
+  check(fsS and fsS.on and math.abs(fsS.tr - 0.5) < 0.01, "退镜：盖一下半黑很快淡开（不硬切，也不闪全黑）")
   R.run(0.3)
   check(not C.drive.sight and not cc.Enabled, "再按 Shift 退出瞄准镜，调色关了")
+  check(C.driveHlCount() == 0 and not C.sceneFadeState().on, "退镜：热像的高亮拆掉、黑场淡完收起")
   check(shown("HintOptic") == nil, "退出瞄准镜提示也收起来")
   check(C.nvgOn() and lighting:FindFirstChild("NVGrade") ~= nil, "退出瞄准镜，夜视仪的画面又回来了")
+  -- 远处景深（用户 11-22「远处模糊这样」、11-25 压到 0.06）地面上照旧开着：开镜时关、退出来又开
+  check(fb ~= nil and fb.Enabled and not C.sightNv, "退出瞄准镜：远处景深模糊又开了，镜里夜视档的增亮撤掉")
 
   print("④ 开战后开炮、放烟幕弹")
   T.runUntil(function() return G.round.phase == "battle" end, 40)
@@ -197,7 +284,7 @@ else
   T.act("deploy", "rifle", "barge")
   R.run(2)
   check(P.alive and P.vehicle == nil, "步兵在登陆平台出生")
-  local ap = T.pad("zbd05")
+  local ap = T.pad("m2a3")   -- ZBD-05 11-24 删掉了
   local ea = ap and T.usePad(me, ap)
   check(ea ~= nil and ea.lcac ~= nil, "两栖车 ZBD-05 站在气垫艇上生成")
   if ea then

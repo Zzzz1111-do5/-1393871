@@ -18,10 +18,56 @@ local function report(msg)
 end
 R.report = report
 
+-- 尖峰（tools/mock/spikes.lua）：R.spike 是表时，每次恢复一个线程都量它自己用了多少 CPU（它里面再恢复的线程另算、射线另算），
+--   按线程的函数（定义在哪一行；G.frameConn 连的按名字）记次数、总和、最长一次、最长那次是第几步，和每一步一共用了多少
+local fnOf = setmetatable({}, { __mode = "k" })
+R.fnOf = fnOf
+local spStack = {}
+local function spikeKey(sp, f)
+  local key = sp.keys[f]
+  if key then return key end
+  local info = f and debug.getinfo(f, "S")
+  key = info and ((((info.source or "?"):match("([^/]+)$")) or "?") .. ":" .. tostring(info.linedefined)) or "?"
+  if f then
+    for i = 1, 8 do
+      local n, v = debug.getupvalue(f, i)
+      if not n then break end
+      if n == "name" and type(v) == "string" then key = "帧:" .. v break end
+    end
+  end
+  sp.keys[f or 1] = key
+  return key
+end
 local function resume(co, ...)
   local prev = currentSide
   currentSide = sideOf[co] or currentSide
+  local sp = R.spike
+  if not sp then
+    local ok, err = coroutine.resume(co, ...)
+    currentSide = prev
+    if not ok then report(debug.traceback(co, tostring(err))) end
+    return
+  end
+  local t0, r0 = os.clock(), R.rayT
+  local depth = #spStack + 1
+  spStack[depth] = 0
   local ok, err = coroutine.resume(co, ...)
+  local child = spStack[depth]
+  spStack[depth] = nil
+  local tot = (os.clock() - t0) - (R.rayT - r0)
+  if depth > 1 then spStack[depth - 1] = spStack[depth - 1] + tot end
+  local own = tot - child
+  local key = spikeKey(sp, fnOf[co])
+  local sd = sideOf[co] or "?"
+  local b = sp.by[key]
+  if not b then b = { n = 0, sum = 0, max = 0, at = 0, side = sd } sp.by[key] = b end
+  b.n = b.n + 1
+  b.sum = b.sum + own
+  if own > b.max then b.max, b.at = own, R.stepNo or 0 end
+  local fr = sp.frames[R.stepNo or 0]
+  if not fr then fr = { client = 0, server = 0, top = {} } sp.frames[R.stepNo or 0] = fr end
+  fr[sd] = (fr[sd] or 0) + own
+  fr.top[key] = (fr.top[key] or 0) + own
   currentSide = prev
   if not ok then report(debug.traceback(co, tostring(err))) end
 end
@@ -36,6 +82,8 @@ local task = {}
 local function newThread(f, sd)
   local co = coroutine.create(f)
   sideOf[co] = sd or side()
+  fnOf[co] = f
+  if R.sampler then debug.sethook(co, R.sampler, "", 997) end   -- 按行采样（tools/mock/perf.lua）
   return co
 end
 R.newThread = newThread
@@ -199,6 +247,11 @@ do
   UD2mt.__index = function(t, k)
     if k == "X" or k == "Width" then return newUDim(rawget(t, "_XS"), rawget(t, "_XO")) end
     if k == "Y" or k == "Height" then return newUDim(rawget(t, "_YS"), rawget(t, "_YO")) end
+    if k == "Lerp" then   -- 和真的一样：UDim2:Lerp(目标, 比例)（AirHud 红外导引头圈从机头滑到目标上用；原来模拟器里每帧报错、飞机界面后半截不更新）
+      return function(a, g, al)
+        return newUDim2(a._XS + (g._XS - a._XS) * al, a._XO + (g._XO - a._XO) * al, a._YS + (g._YS - a._YS) * al, a._YO + (g._YO - a._YO) * al)
+      end
+    end
     return base(t, k)
   end
 end
@@ -366,13 +419,28 @@ local function rotX(a) local c, s = math.cos(a), math.sin(a) return { 1, 0, 0, 0
 local function rotY(a) local c, s = math.cos(a), math.sin(a) return { c, 0, s, 0, 1, 0, -s, 0, c } end
 local function rotZ(a) local c, s = math.cos(a), math.sin(a) return { c, -s, 0, s, c, 0, 0, 0, 1 } end
 local CFrame = {}
-function CFrame.new(a, b, c)
+function CFrame.new(a, b, c, qx, qy, qz, qw, ...)
   if a == nil then return cf(0, 0, 0) end
   if isV3(a) then
     if b ~= nil then error("这个模拟只支持 CFrame.new(Vector3)", 2) end
     return cf(a._x, a._y, a._z)
   end
   if type(a) ~= "number" or type(b) ~= "number" or type(c) ~= "number" then error("CFrame.new 参数不对", 2) end
+  if select("#", ...) > 0 then   -- 位置 + 旋转矩阵（Roblox 的 CFrame.new(x, y, z, R00, R01, R02, R10, R11, R12, R20, R21, R22)：按行）
+    local rest = { qx, qy, qz, qw, ... }
+    if #rest ~= 9 then error("CFrame.new 旋转矩阵要九个数字", 2) end
+    for i = 1, 9 do if type(rest[i]) ~= "number" then error("CFrame.new 旋转矩阵要九个数字", 2) end end
+    return cf(a, b, c, rest)
+  end
+  if qx ~= nil then   -- 位置 + 四元数（Roblox 的 CFrame.new(x, y, z, qX, qY, qZ, qW)；原模型关键帧部件 kf 用）
+    if type(qx) ~= "number" or type(qy) ~= "number" or type(qz) ~= "number" or type(qw) ~= "number" then error("CFrame.new 四元数要四个数字", 2) end
+    local n = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+    if n < 1e-12 then return cf(a, b, c) end
+    local x, y, z, w = qx / n, qy / n, qz / n, qw / n
+    return cf(a, b, c, { 1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+                         2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+                         2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y) })
+  end
   return cf(a, b, c)
 end
 function CFrame.Angles(x, y, z)
@@ -417,6 +485,7 @@ end
 
 -- 枚举：只认白名单里的名字（写错了就报错）
 local ENUMS = {
+  ModelStreamingMode = "Default Atomic Persistent PersistentPerPlayer Nonatomic",
   AspectType = "FitWithinMaxSize ScaleWithParentSize",
   DominantAxis = "Width Height",
   ScrollingDirection = "X Y XY",
@@ -444,30 +513,43 @@ local ENUMS = {
   AutomaticSize = "None X Y XY",
   ZIndexBehavior = "Global Sibling",
   ApplyStrokeMode = "Contextual Border",
+  LineJoinMode = "Round Bevel Miter",
+  ScaleType = "Stretch Slice Tile Fit Crop",
   HighlightDepthMode = "AlwaysOnTop Occluded",
   UserInputType = "MouseButton1 MouseButton2 MouseButton3 MouseWheel MouseMovement Touch Keyboard Focus Accelerometer Gyro Gamepad1 TextInput InputMethod None",
   UserInputState = "Begin Change End Cancel None",
-  KeyCode = "Unknown A B C D E F G H I J K L M N O P Q R S T U V W X Y Z Up Down Left Right Escape Space Return KeypadEnter Backspace Tab LeftShift RightShift LeftControl RightControl LeftAlt RightAlt One Two Three Four Five Six Seven Eight Nine Zero F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12",
+  KeyCode = "Unknown A B C D E F G H I J K L M N O P Q R S T U V W X Y Z Up Down Left Right Escape Space Return KeypadEnter Backspace Tab LeftShift RightShift LeftControl RightControl LeftAlt RightAlt One Two Three Four Five Six Seven Eight Nine Zero Minus F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 PageUp PageDown Home End Insert Delete ButtonA ButtonB ButtonX ButtonY ButtonL1 ButtonR1 ButtonL2 ButtonR2 LeftSuper RightSuper LeftBracket RightBracket Equals Comma Period Slash Semicolon Quote BackSlash Backquote CapsLock",
   MouseBehavior = "Default LockCenter LockCurrentPosition",
   CameraType = "Fixed Attach Watch Track Follow Custom Scriptable Orbital",
   RaycastFilterType = "Exclude Include Blacklist Whitelist",
   NormalId = "Right Top Back Left Bottom Front",
   ProximityPromptStyle = "Default Custom",
+  ProximityPromptExclusivity = "OnePerButton OneGlobally AlwaysShow",
   SurfaceGuiSizingMode = "FixedSize PixelsPerStud",
   SortDirection = "Ascending Descending",
   CoreGuiType = "PlayerList Health Backpack Chat All EmotesMenu SelfView Captures",
   RenderPriority = "First Input Camera Character Last",
   StartCorner = "TopLeft TopRight BottomLeft BottomRight",
   ParticleOrientation = "FacingCamera FacingCameraWorldUp VelocityParallel VelocityPerpendicular",
+  TextureMode = "Stretch Wrap Static",   -- 光带 / 拖尾的贴图怎么铺（11-28 尾焰）
+  ParticleEmitterShape = "Box Sphere Cylinder Disc", ParticleEmitterShapeStyle = "Volume Surface", ParticleEmitterShapeInOut = "Outward Inward InAndOut",   -- 粒子出生的体积（11-27 特效）
+  ActuatorRelativeTo = "Attachment0 Attachment1 World",
   ContextActionPriority = "Low Medium Default High",
   ContextActionResult = "Sink Pass",
+  LightingStyle = "Realistic Soft",   -- 新版光照（Technology 弃用后）：World.lighting 设 Realistic
+  AlphaMode = "Overlay Transparency TintMask Opaque",   -- SurfaceAppearance：叶片卡片要 Transparency 才镂空（Scenery 11-29）
+  RollOffMode = "Inverse Linear InverseTapered LinearSquare",   -- Sound 按距离衰减的方式（别的飞机的发动机声 AirSound.lua、别人的车 View.lua）
 }
 local Enum = {}
+-- 有的枚举 Value 不是 0、1、2…：渲染优先级同 Roblox（First 0、Input 100、Camera 200、Character 300、Last 2000），
+--   BindToRenderStep 按它排先后（原来编成 0～4，「镜头 + 5」排到了「最后」后面）
+local VALUES = { RenderPriority = { First = 0, Input = 100, Camera = 200, Character = 300, Last = 2000 } }
 for ename, list in pairs(ENUMS) do
   local items = {}
   local i = 0
   for name in list:gmatch("%S+") do
-    items[name] = setmetatable({ Name = name, EnumType = ename, Value = i }, { __type = "EnumItem", __tostring = function() return "Enum." .. ename .. "." .. name end })
+    local val = VALUES[ename] and VALUES[ename][name] or i
+    items[name] = setmetatable({ Name = name, EnumType = ename, Value = val }, { __type = "EnumItem", __tostring = function() return "Enum." .. ename .. "." .. name end })
     i = i + 1
   end
   Enum[ename] = setmetatable({}, { __index = function(_, k)
@@ -504,12 +586,24 @@ local RaycastParams = { new = function()
   end })
 end }
 
-local Region3 = { new = function(a, b)
+local Region3
+local R3M = { __type = "Region3" }
+R3M.__index = {
+  -- 按格子往外扩成对齐的区域（Roblox 的 Region3:ExpandToGrid）
+  ExpandToGrid = function(self, res)
+    if type(res) ~= "number" or res <= 0 then error("ExpandToGrid 要一个正数", 2) end
+    local a, b = self._min, self._max
+    local f, c = math.floor, math.ceil
+    return Region3.new(v3(f(a._x / res) * res, f(a._y / res) * res, f(a._z / res) * res),
+      v3(c(b._x / res) * res, c(b._y / res) * res, c(b._z / res) * res))
+  end,
+}
+Region3 = { new = function(a, b)
   if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then error("Region3.new 要两个 Vector3", 2) end
-  return setmetatable({ CFrame = CFrame.new((a + b) / 2), Size = b - a, _min = a, _max = b }, { __type = "Region3" })
+  return setmetatable({ CFrame = CFrame.new((a + b) / 2), Size = b - a, _min = a, _max = b }, R3M)
 end }
 R.Region3 = Region3
-local BRICK = { ["Bright red"] = { 196, 40, 28 }, ["Bright blue"] = { 13, 105, 172 }, ["Really red"] = { 255, 0, 0 }, ["Really blue"] = { 0, 0, 255 },
+local BRICK = { ["Bright red"] = { 196, 40, 28 }, ["Bright blue"] = { 13, 105, 172 }, ["Bright green"] = { 75, 151, 75 }, ["Really red"] = { 255, 0, 0 }, ["Really blue"] = { 0, 0, 255 },
   ["Medium stone grey"] = { 163, 162, 165 }, ["White"] = { 242, 243, 243 }, ["Black"] = { 27, 42, 53 }, ["Bright orange"] = { 218, 133, 65 }, ["Navy blue"] = { 0, 32, 96 },
   ["Crimson"] = { 151, 0, 0 }, ["Deep orange"] = { 255, 176, 0 }, ["Cyan"] = { 4, 175, 236 }, ["Lime green"] = { 0, 255, 0 }, ["Institutional white"] = { 248, 248, 248 } }
 local BrickColor = { new = function(name)
@@ -558,7 +652,11 @@ local function seqType(name, kp)
       for _, k in ipairs(a) do if typeof(k) ~= kp then error(name .. ".new 的表里要 " .. kp, 2) end end
       if a[1].Time ~= 0 or a[#a].Time ~= 1 then error(name .. ".new 关键点的时间要从 0 到 1", 2) end
     end
-    return setmetatable({ a = a, b = b, Keypoints = (type(a) == "table" and typeof(a) == "table") and a or nil }, { __type = name })
+    local kps = (type(a) == "table" and typeof(a) == "table") and a or nil
+    if not kps and a ~= nil then   -- 同 Roblox：new(值) / new(头, 尾) 也有两个关键点（时间 0 和 1）
+      kps = { setmetatable({ Time = 0, Value = a, Envelope = 0 }, { __type = kp }), setmetatable({ Time = 1, Value = (b ~= nil) and b or a, Envelope = 0 }, { __type = kp }) }
+    end
+    return setmetatable({ a = a, b = b, Keypoints = kps }, { __type = name })
   end }
 end
 local ColorSequence, NumberSequence = seqType("ColorSequence", "ColorSequenceKeypoint"), seqType("NumberSequence", "NumberSequenceKeypoint")
@@ -624,22 +722,72 @@ local function newSig()
     for _, c in ipairs(s.conns) do if c.on then list[#list + 1] = c end end
     for _, c in ipairs(list) do
       local co = newThread(c.f, c.side)
-      resume(co, ...)
+      if R.prof then   -- 测耗时（tools/mock/perf.lua）：按回调函数定义的位置记真实 CPU 时间（射线另算：模拟器的射线逐个零件试，比真的慢几百倍）
+        local t0, r0, n0 = os.clock(), R.rayT, R.rayN
+        resume(co, ...)
+        local key = c.key
+        if not key then
+          local info = debug.getinfo(c.f, "S")
+          key = (((info.source or "?"):match("([^/]+)$")) or "?") .. ":" .. tostring(info.linedefined)
+          for i = 1, 8 do   -- G.frameConn(名字, 函数) 连的：按名字记
+            local n, v = debug.getupvalue(c.f, i)
+            if not n then break end
+            if n == "name" and type(v) == "string" then key = "帧:" .. v break end
+          end
+          c.key = key
+        end
+        R.prof[key] = (R.prof[key] or 0) + (os.clock() - t0) - (R.rayT - r0)
+        R.profRay[key] = (R.profRay[key] or 0) + (R.rayN - n0)
+      else
+        resume(co, ...)
+      end
     end
   end
   return s
 end
 R.newSig = newSig
 
+-- 操作计数（tools/mock/perf.lua）：R.ops 是表时，记每个操作是哪一边、游戏代码哪一行做的
+--   真 Roblox 里贵的是实例的建、删、改属性、射线、远程事件的数据量——模拟器的 CPU 时间不准，数次数
+R.rayT, R.rayN, R.profRay = 0, 0, {}
+local function opAt(kind, w)
+  local ops = R.ops
+  local where = "?"
+  for lv = 3, 18 do
+    local info = debug.getinfo(lv, "Sl")
+    if not info then break end
+    local src = info.source or ""   -- 不用 short_src：只有 60 个字，长路径会被截掉开头的 /src/
+    if src:find("/src/", 1, true) then
+      where = (src:match("([^/]+)$") or src) .. ":" .. tostring(info.currentline)
+      break
+    end
+  end
+  local k = side() .. "\t" .. kind .. "\t" .. where
+  ops[k] = (ops[k] or 0) + (w or 1)
+end
+R.opAt = opAt
+
+-- 所有粒子发射器（弱表：粒子计数按 Rate × 时间算常喷的那些，见 R.step）
+R.pes = setmetatable({}, { __mode = "k" })
+R.collisionGroups = {}   -- PhysicsService 注册的碰撞组：名字 → { 别的组 = 碰不碰 }
 local function make(cls)
   local o = setmetatable({ _cls = cls, _p = {}, _kids = {}, _attr = {}, _ev = {}, _chg = {}, _dead = false }, INST)
   o._p.Name = cls
+  if cls == "ParticleEmitter" then R.pes[o] = true end
   return o
 end
 
 local function fire(o, prop)
   local s = o._chg[prop]
   if s then s:Fire() end
+end
+
+local function allBelow(o, out)
+  for _, c in ipairs(o._kids) do
+    out[#out + 1] = c
+    allBelow(c, out)
+  end
+  return out
 end
 
 local function setParent(o, p)
@@ -661,6 +809,16 @@ local function setParent(o, p)
   if p then table.insert(p._kids, o) end
   if old and old._ev.ChildRemoved then old._ev.ChildRemoved:Fire(o) end
   if p and p._ev.ChildAdded then p._ev.ChildAdded:Fire(o) end
+  -- DescendantAdded：新放进来的这个和它的子孙，对每一层祖先各发一次（有人连了才算）
+  local a = p
+  while a do
+    local ev = a._ev.DescendantAdded
+    if ev then
+      ev:Fire(o)
+      for _, d in ipairs(allBelow(o, {})) do ev:Fire(d) end
+    end
+    a = rawget(a, "_parent")
+  end
   if o._ev.AncestryChanged then o._ev.AncestryChanged:Fire(o, p) end
 end
 
@@ -712,6 +870,8 @@ INST.__index = function(o, k)
 end
 
 INST.__newindex = function(o, k, v)
+  -- 「same」：写的值跟原来一样（真 Roblox 里大多直接返回、不重排界面，只花一次调用的钱）；「set」：真改了
+  if R.ops then opAt((k == "Parent" and (v == nil and "unparent " or "parent ") or (((R.opsSame and rawget(o._p, k) == v) and "same " or "set ") .. k .. " ")) .. o._cls) end
   if k == "Parent" then return setParent(o, v) end
   if k == "Name" then
     if type(v) ~= "string" then error("Name 要字符串", 2) end
@@ -761,18 +921,29 @@ local function descendants(o, out)
 end
 
 local base = {}
+local destroyDepth = 0
 function base.Destroy(o)
   if o._dead then return end
+  if R.ops and destroyDepth == 0 then opAt("destroy " .. o._cls, 1 + #descendants(o, {})) end
+  destroyDepth = destroyDepth + 1
   for _, c in ipairs({ unpack(o._kids) }) do base.Destroy(c) end
   if rawget(o, "_parent") then setParent(o, nil) end
   o._dead = true
   for _, s in pairs(o._ev) do
     for _, c in ipairs(s.conns) do c.on = false end
   end
-  for _, set in pairs(tags) do set[o] = nil end
+  for tg, set in pairs(tags) do
+    if set[o] then
+      set[o] = nil
+      local sg = R.tagSig and R.tagSig[tg .. "-"]
+      if sg then sg:Fire(o) end   -- 同 Roblox：带标签的东西没了（拆掉 / 流出去）发 GetInstanceRemovedSignal
+    end
+  end
+  destroyDepth = destroyDepth - 1
 end
 local CLONE_SKIP = { Player = true, Backpack = true, PlayerGui = true }
 function base.Clone(o)
+  if R.ops then opAt("clone " .. o._cls, 1 + #descendants(o, {})) end
   if o._p.Archivable == false or CLONE_SKIP[o._cls] then return nil end
   local map = {}
   local function copy(src)
@@ -802,8 +973,15 @@ end
 function base.ClearAllChildren(o)
   for _, c in ipairs({ unpack(o._kids) }) do base.Destroy(c) end
 end
-function base.GetChildren(o) return { unpack(o._kids) } end
-function base.GetDescendants(o) return descendants(o, {}) end
+function base.GetChildren(o)
+  if R.ops then opAt("GetChildren", #o._kids) end
+  return { unpack(o._kids) }
+end
+function base.GetDescendants(o)
+  local out = descendants(o, {})
+  if R.ops then opAt("GetDescendants", #out) end
+  return out
+end
 function base.FindFirstChild(o, name, rec)
   if type(name) ~= "string" then error("FindFirstChild 要名字字符串", 2) end
   for _, c in ipairs(o._kids) do if c._p.Name == name then return c end end
@@ -875,9 +1053,29 @@ local ATTR_OK = { ["nil"] = true, boolean = true, number = true, string = true, 
 function base.SetAttribute(o, k, v)
   if type(k) ~= "string" then error("SetAttribute 名字要字符串", 2) end
   if not ATTR_OK[typeof(v)] then error("SetAttribute 不能存 " .. typeof(v), 2) end
+  local old = o._attr[k]
   o._attr[k] = v
+  if old ~= v then
+    local m = rawget(o, "_achg")
+    local s = m and m[k]
+    if s then s:Fire() end
+  end
 end
 function base.GetAttribute(o, k) return o._attr[k] end
+function base.GetAttributeChangedSignal(o, k)
+  if type(k) ~= "string" then error("GetAttributeChangedSignal 名字要字符串", 2) end
+  local m = rawget(o, "_achg")
+  if not m then
+    m = {}
+    rawset(o, "_achg", m)
+  end
+  local s = m[k]
+  if not s then
+    s = newSig()
+    m[k] = s
+  end
+  return s
+end
 function base.GetPropertyChangedSignal(o, prop)
   if not lookup(o._cls, "props", prop) and lookup(o._cls, "ro", prop) == nil then error(prop .. " 不是 " .. o._cls .. " 的属性", 2) end
   local s = o._chg[prop]
@@ -896,7 +1094,7 @@ function base.GetFullName(o)
   end
   return table.concat(names, ".")
 end
-def("Instance", nil, { Archivable = { T.bool, true } }, { methods = base, noCreate = true, events = { ChildAdded = true, ChildRemoved = true, AncestryChanged = true, Destroying = true } })
+def("Instance", nil, { Archivable = { T.bool, true } }, { methods = base, noCreate = true, events = { ChildAdded = true, ChildRemoved = true, AncestryChanged = true, Destroying = true, DescendantAdded = true, DescendantRemoving = true } })
 
 -- 物体
 local pv = {}
@@ -924,24 +1122,134 @@ def("BasePart", "PVInstance", {
   Orientation = { T.Vector3, v3() },
   LocalTransparencyModifier = { T.number, 0 },
   AssemblyLinearVelocity = { T.Vector3, v3() },   -- 模拟器没有物理：只记着（跳伞时服务器给人一个初速度）
+  CollisionGroup = { function(v) return type(v) == "string" and (v == "Default" or R.collisionGroups[v] ~= nil) end, "Default" },   -- 碰撞组（要先 PhysicsService 注册，11-27 碎块）
 }, { events = { Touched = true, TouchEnded = true }, ro = { Position = function(o) return partCF(o).Position end }, noCreate = true })
 def("Part", "BasePart", { Shape = { E("PartType"), Enum.PartType.Block } })
+-- 写过体素的方框（按 256 格分桶）：ReadVoxels 用。WriteVoxels 的方框里有空气（地面以上那几层），模拟器不分——
+--   读的区域碰到写过的方框就当实心（客户端只在地面那一层读，够用）
+local VB = 256
+R.voxBoxes = {}
+function R.voxBox(a, b)
+  local f = math.floor
+  for cx = f(a._x / VB), f((b._x - 1e-6) / VB) do
+    for cz = f(a._z / VB), f((b._z - 1e-6) / VB) do
+      local key = cx * 100000 + cz
+      local L = R.voxBoxes[key]
+      if not L then L = {} R.voxBoxes[key] = L end
+      L[#L + 1] = { a._x, a._y, a._z, b._x, b._y, b._z }
+    end
+  end
+end
+function R.voxHit(a, b)
+  local f = math.floor
+  for cx = f(a._x / VB), f((b._x - 1e-6) / VB) do
+    for cz = f(a._z / VB), f((b._z - 1e-6) / VB) do
+      for _, bx in ipairs(R.voxBoxes[cx * 100000 + cz] or {}) do
+        if a._x < bx[4] and b._x > bx[1] and a._y < bx[5] and b._y > bx[2] and a._z < bx[6] and b._z > bx[3] then return true end
+      end
+    end
+  end
+  return false
+end
+-- 没有 Decoration、GrassLength：Roblox 不许脚本读写这两个（文档 Not Scriptable；一碰就报「不是 Terrain 的有效成员」）——
+--   原来模拟器里能设，测试照样过，真游戏里 pcall 吞了报错、草叶一直没关掉（用户 11-21：坦克还是半截身子在地里）
 def("Terrain", "BasePart", {
-  Decoration = { T.bool, false }, WaterColor = { T.Color3, newC3(0.05, 0.33, 0.36) }, WaterTransparency = { T.number, 0.3 }, WaterReflectance = { T.number, 1 },
+  WaterColor = { T.Color3, newC3(0.05, 0.33, 0.36) }, WaterTransparency = { T.number, 0.3 }, WaterReflectance = { T.number, 1 },
   WaterWaveSize = { T.number, 0.15 }, WaterWaveSpeed = { T.number, 10 },
 }, { noCreate = true, methods = {
+  -- 材质颜色（服务器开服 World.lua 设、客户端 Settings.lua 本机调「交战区沙色」）：按材质名记
+  SetMaterialColor = function(self, mat, c)
+    if typeof(mat) ~= "EnumItem" or typeof(c) ~= "Color3" then error("SetMaterialColor(Enum.Material, Color3)", 2) end
+    rawset(self, "_matCol", rawget(self, "_matCol") or {})
+    self._matCol[mat.Name] = c
+  end,
+  GetMaterialColor = function(self, mat)
+    if typeof(mat) ~= "EnumItem" then error("GetMaterialColor(Enum.Material)", 2) end
+    local t = rawget(self, "_matCol")
+    return (t and t[mat.Name]) or newC3(0.56, 0.49, 0.37)
+  end,
   WriteVoxels = function(_, region, res, mats, occ)
     if typeof(region) ~= "Region3" or res ~= 4 or type(mats) ~= "table" or type(occ) ~= "table" then error("WriteVoxels(Region3, 4, 材质表, 占有率表) 参数不对", 2) end
     local sx, sy, sz = #mats, #(mats[1] or {}), #((mats[1] or {})[1] or {})
     if sx * sy * sz > 4194304 then error("WriteVoxels 一次最多 4194304 个体素", 2) end
     local want = region.Size / 4
     if math.abs(want.X - sx) > 0.01 or math.abs(want.Y - sy) > 0.01 or math.abs(want.Z - sz) > 0.01 then error("WriteVoxels 数组大小和区域对不上", 2) end
+    R.voxBox(region._min, region._max)
     R.voxelsWritten = (R.voxelsWritten or 0) + sx * sy * sz
+    if R.voxelLog then   -- 测试开着才记（第几步、多少体素、写的是哪一片：x0 / z0 / x1 / z1）
+      local mn, mx = region._min, region._max
+      table.insert(R.voxelLog, { n = R.stepNo, v = sx * sy * sz, cols = sx * sz, x0 = mn and mn._x, z0 = mn and mn._z, x1 = mx and mx._x, z1 = mx and mx._z })
+    end
+    -- 小块的写入（开服的网格器校准平台）：每一列记下各层的占有率，射线按 R.surfFrac（假装的网格器）算地面在哪
+    if sx * sy * sz <= 60000 and region._min._y < -1000 then   -- 只有地图下面很深的试验平台（地图本身的块不记）
+      R.voxCols = R.voxCols or {}
+      local mn = region._min
+      for i = 1, sx do
+        for k = 1, sz do
+          local col = { y0 = mn._y, occ = {} }
+          for j = 1, sy do
+            local m = mats[i][j][k]
+            local nm = m and m.Name or "Air"
+            col.occ[j] = (nm ~= "Air" and nm ~= "Water") and (occ[i][j][k] or 0) or 0
+          end
+          R.voxCols[math.floor((mn._x + (i - 1) * 4) / 4 + 0.5) .. "," .. math.floor((mn._z + (k - 1) * 4) / 4 + 0.5)] = col
+        end
+      end
+    end
+    -- 写了哪些材质（每隔 3 列抽一列看；测试查地形里没有 Grass——会长草叶）
+    R.voxelMats = R.voxelMats or {}
+    for i = 1, sx, 3 do
+      local Mi = mats[i]
+      for j = 1, sy do
+        local row = Mi[j]
+        for k = 1, sz, 3 do
+          local m = row[k]
+          if m then
+            local n = m.Name
+            R.voxelMats[n] = (R.voxelMats[n] or 0) + 1
+          end
+        end
+      end
+    end
+  end,
+  -- 读体素（模拟器不存体素：写过的方框里一律当沙、外面当空气；客户端看「这一块写好没有」用：Client/HoggarFar.lua voxProbe）
+  ReadVoxels = function(_, region, res)
+    if typeof(region) ~= "Region3" or res ~= 4 then error("ReadVoxels(Region3, 4) 参数不对", 2) end
+    local a, b = region._min, region._max
+    for _, v in ipairs({ a._x, a._y, a._z, b._x, b._y, b._z }) do
+      if math.abs(v / 4 - math.floor(v / 4 + 0.5)) > 1e-6 then error("ReadVoxels 的区域要按 4 格对齐（先 ExpandToGrid(4)）", 2) end
+    end
+    local sx, sy, sz = math.floor((b._x - a._x) / 4 + 0.5), math.floor((b._y - a._y) / 4 + 0.5), math.floor((b._z - a._z) / 4 + 0.5)
+    if sx * sy * sz > 4194304 then error("ReadVoxels 一次最多 4194304 个体素", 2) end
+    local solid = R.voxHit(a, b)
+    local m = solid and Enum.Material.Sand or Enum.Material.Air
+    local mats, occ = {}, {}
+    for i = 1, sx do
+      mats[i], occ[i] = {}, {}
+      for j = 1, sy do
+        mats[i][j], occ[i][j] = {}, {}
+        for k = 1, sz do mats[i][j][k], occ[i][j][k] = m, solid and 1 or 0 end
+      end
+    end
+    R.voxReads = (R.voxReads or 0) + 1
+    return mats, occ
   end,
   FillBlock = function(_, c, size, mat)
     if not isCF(c) or not isV3(size) or typeof(mat) ~= "EnumItem" or mat.EnumType ~= "Material" then error("FillBlock(CFrame, Vector3, Material) 参数不对", 2) end
     if size._x > 2048 * 4 or size._z > 2048 * 4 then error("FillBlock 区域太大", 2) end
-    table.insert(R.terrainFills, { k = "block", p = c.Position, size = size, mat = mat.Name })   -- 宣传片录场景用
+    if mat.Name ~= "Air" then
+      local p0 = c.Position
+      R.voxBox(v3(p0._x - size._x / 2, p0._y - size._y / 2, p0._z - size._z / 2), v3(p0._x + size._x / 2, p0._y + size._y / 2, p0._z + size._z / 2))
+    end
+    table.insert(R.terrainFills, { k = "block", p = c.Position, size = size, mat = mat.Name, n = R.stepNo })   -- 宣传片录场景用；n 第几步
+    if R.voxCols and mat.Name == "Air" then   -- 拆掉校准平台：记的列一起清掉
+      local p0 = c.Position
+      for key in pairs(R.voxCols) do
+        local ix, iz = string.match(key, "^(%-?%d+),(%-?%d+)$")
+        local x, z = tonumber(ix) * 4 + 2, tonumber(iz) * 4 + 2
+        if math.abs(x - p0._x) <= size._x / 2 and math.abs(z - p0._z) <= size._z / 2 then R.voxCols[key] = nil end
+      end
+    end
   end,
   FillBall = function(_, c, r, mat)
     if not isV3(c) or type(r) ~= "number" or typeof(mat) ~= "EnumItem" or mat.EnumType ~= "Material" then error("FillBall(Vector3, 半径, Material) 参数不对", 2) end
@@ -950,15 +1258,35 @@ def("Terrain", "BasePart", {
   FillCylinder = function(_, c, h, r, mat)
     if not isCF(c) or type(h) ~= "number" or type(r) ~= "number" or typeof(mat) ~= "EnumItem" or mat.EnumType ~= "Material" then error("FillCylinder(CFrame, 高, 半径, Material) 参数不对", 2) end
   end,
+  -- 把一块（按 4 格对齐的 Region3）里的某种材质换成另一种（弹坑烧焦：Battle.lua）
+  ReplaceMaterial = function(_, region, res, from, to)
+    if typeof(region) ~= "Region3" or res ~= 4 or typeof(from) ~= "EnumItem" or typeof(to) ~= "EnumItem" then error("ReplaceMaterial(Region3, 4, Material, Material) 参数不对", 2) end
+    local a, b = region._min, region._max
+    for _, v in ipairs({ a._x, a._y, a._z, b._x, b._y, b._z }) do
+      if math.abs(v / 4 - math.floor(v / 4 + 0.5)) > 1e-6 then error("ReplaceMaterial 的区域要按 4 格对齐", 2) end
+    end
+    table.insert(R.terrainFills, { k = "replace", p = region.CFrame.Position, size = region.Size, mat = to.Name, from = from.Name })
+  end,
   FillWedge = function(_, c, size, mat)
     if not isCF(c) or not isV3(size) or typeof(mat) ~= "EnumItem" or mat.EnumType ~= "Material" then error("FillWedge(CFrame, Vector3, Material) 参数不对", 2) end
   end,
+  -- 清空整块地形（烘焙地形前、烘的图对不上时：World.terrain）
+  Clear = function()
+    R.terrainCleared = (R.terrainCleared or 0) + 1
+    R.voxCols = nil
+    table.insert(R.terrainFills, { k = "clear", n = R.stepNo })
+  end,
 } })
 def("WedgePart", "BasePart", {})
+def("CornerWedgePart", "BasePart", {})
 def("Clouds", "Instance", { Cover = { T.number, 0.5 }, Density = { T.number, 0.7 }, Color = { T.Color3, newC3(1, 1, 1) }, Enabled = { T.bool, true } })
 def("MeshPart", "BasePart", { TextureID = { T.string, "" }, MeshId = { T.string, "" }, DoubleSided = { T.bool, false },
   TextureContent = { function(v) return v == nil or (type(v) == "table" and v.__content) end, nil } })
-def("SurfaceAppearance", "Instance", {})
+def("SurfaceAppearance", "Instance", { ColorMap = { T.string, "" }, NormalMap = { T.string, "" }, RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" },
+  AlphaMode = { E("AlphaMode"), Enum.AlphaMode.Overlay }, Color = { T.Color3, newC3(1, 1, 1) } })   -- Color：贴图乘的色调（涂装、VariantLooks）
+-- 材质变体（雪山的地面雪贴图：Client/SnowLook.lua 运行时建，MaterialService:SetBaseMaterialOverride 换掉地形的材质）
+def("MaterialVariant", "Instance", { BaseMaterial = { E("Material"), Enum.Material.Plastic }, ColorMap = { T.string, "" }, NormalMap = { T.string, "" },
+  RoughnessMap = { T.string, "" }, MetalnessMap = { T.string, "" }, StudsPerTile = { T.number, 10 } })
 def("Attachment", "Instance", { Position = { T.Vector3, v3() }, CFrame = { T.CFrame, CFrame.new() } }, { ro = {
   WorldPosition = function(o)
     local p = rawget(o, "_parent")
@@ -967,14 +1295,16 @@ def("Attachment", "Instance", { Position = { T.Vector3, v3() }, CFrame = { T.CFr
     return pos
   end,
 } })
-def("Decal", "Instance", { Transparency = { T.number, 0 }, Texture = { T.string, "" }, Face = { E("NormalId"), Enum.NormalId.Front }, Color3 = { T.Color3, newC3(1, 1, 1) } })
+def("Decal", "Instance", { Transparency = { T.number, 0 }, Texture = { T.string, "" }, Face = { E("NormalId"), Enum.NormalId.Front }, Color3 = { T.Color3, newC3(1, 1, 1) },
+  LocalTransparencyModifier = { T.number, 0 } })   -- 只改本机怎么画（Roblox 自带的镜头脚本藏人物的脸就用它；Client/Stream.lua 淡入）
 def("Tool", "Model", { RequiresHandle = { T.bool, true }, CanBeDropped = { T.bool, true }, ToolTip = { T.string, "" }, Grip = { T.CFrame, CFrame.new() }, Enabled = { T.bool, true },
   GripPos = { T.Vector3, v3() }, GripForward = { T.Vector3, v3(0, 0, -1) }, GripRight = { T.Vector3, v3(1, 0, 0) }, GripUp = { T.Vector3, v3(0, 1, 0) },
   TextureId = { T.string, "" }, ManualActivationOnly = { T.bool, false } },
   { events = { Activated = true, Deactivated = true, Equipped = true, Unequipped = true } })
 def("Backpack", "Instance", {}, { noCreate = true })
 def("StringValue", "Instance", { Value = { T.string, "" } })
-def("Model", "PVInstance", { PrimaryPart = { function(v) return v == nil or (typeof(v) == "Instance" and isA(v._cls, "BasePart")) end, nil }, WorldPivot = { T.CFrame, CFrame.new() } })
+def("Model", "PVInstance", { PrimaryPart = { function(v) return v == nil or (typeof(v) == "Instance" and isA(v._cls, "BasePart")) end, nil }, WorldPivot = { T.CFrame, CFrame.new() },
+  ModelStreamingMode = { E("ModelStreamingMode"), Enum.ModelStreamingMode.Default } })
 def("Folder", "Instance", {})
 def("JointInstance", "Instance", {
   Part0 = { function(v) return v == nil or (typeof(v) == "Instance" and isA(v._cls, "BasePart")) end, nil },
@@ -990,10 +1320,12 @@ def("ScreenGui", "LayerCollector", { IgnoreGuiInset = { T.bool, false }, Display
 def("SurfaceGui", "LayerCollector", {
   Face = { E("NormalId"), Enum.NormalId.Front }, SizingMode = { E("SurfaceGuiSizingMode"), Enum.SurfaceGuiSizingMode.FixedSize }, PixelsPerStud = { T.number, 50 },
   LightInfluence = { T.number, 1 }, Adornee = { T.Instance, nil }, AlwaysOnTop = { T.bool, false }, CanvasSize = { T.Vector2, newV2(800, 600) },
+  ClipsDescendants = { T.bool, true }, Brightness = { T.number, 1 }, MaxDistance = { T.number, 0 },   -- 载具内饰的屏幕（Interior.lua）
 })
 def("BillboardGui", "LayerCollector", {
   Size = { T.UDim2, newUDim2(0, 0, 0, 0) }, StudsOffset = { T.Vector3, v3() }, StudsOffsetWorldSpace = { T.Vector3, v3() }, ExtentsOffset = { T.Vector3, v3() },
   AlwaysOnTop = { T.bool, false }, LightInfluence = { T.number, 1 }, MaxDistance = { T.number, math.huge }, Brightness = { T.number, 1 }, Adornee = { T.Instance, nil },
+  Active = { T.bool, false },   -- 牌子上的按钮要能点（大战略的部队计数牌，GsUnits.lua）
 })
 local guiObj = {
   Size = { T.UDim2, newUDim2(0, 100, 0, 100) }, Position = { T.UDim2, newUDim2(0, 0, 0, 0) }, AnchorPoint = { T.Vector2, newV2(0, 0) },
@@ -1002,7 +1334,23 @@ local guiObj = {
   ClipsDescendants = { T.bool, false }, Rotation = { T.number, 0 }, Active = { T.bool, false },
   SizeConstraint = { E("SizeConstraint"), Enum.SizeConstraint.RelativeXY }, Selectable = { T.bool, false }, Interactable = { T.bool, true },
 }
-def("GuiObject", "Instance", guiObj, { noCreate = true, events = { MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true } })
+-- 界面元素在屏幕上的方框（近似：UDim2 + AnchorPoint 一层层往上算，屏幕 1280×720；不管 UIListLayout、UIScale）——设置页的下拉框按按钮的位置摆列表
+local function guiRect(o)
+  local par = rawget(o, "_parent")
+  local px, py, pw, ph = 0, 0, R.vpW or 1280, R.vpH or 720
+  if par and isA(par._cls, "GuiObject") then px, py, pw, ph = guiRect(par) end
+  local S, P, A = o.Size, o.Position, o.AnchorPoint   -- 走 __index（没设过的拿默认值）
+  local w = S.X.Scale * pw + S.X.Offset
+  local h = S.Y.Scale * ph + S.Y.Offset
+  local x = px + P.X.Scale * pw + P.X.Offset - A.X * w
+  local y = py + P.Y.Scale * ph + P.Y.Offset - A.Y * h
+  return x, y, w, h
+end
+def("GuiObject", "Instance", guiObj, { noCreate = true, events = { MouseEnter = true, MouseLeave = true, InputBegan = true, InputEnded = true, InputChanged = true },
+  ro = {
+    AbsolutePosition = function(o) local x, y = guiRect(o) return newV2(x, y) end,
+    AbsoluteSize = function(o) local _, _, w, h = guiRect(o) return newV2(w, h) end,
+  } })
 def("Frame", "GuiObject", {})
 def("CanvasGroup", "GuiObject", { GroupTransparency = { T.number, 0 }, GroupColor3 = { T.Color3, newC3(1, 1, 1) } })   -- 雷达：按圆角裁剪里面的东西
 -- 挂载编辑器：ViewportFrame 里放一个 WorldModel（BulkMoveTo 同 Workspace）
@@ -1019,17 +1367,32 @@ local textProps = {
   TextTruncate = { E("TextTruncate"), Enum.TextTruncate.None }, LineHeight = { T.number, 1 }, MaxVisibleGraphemes = { T.number, -1 },
 }
 def("TextLabel", "GuiObject", textProps)
+-- 图片（小地图的卫星图 MapUI.lua）：只记属性，不画
+def("ImageLabel", "GuiObject", { Image = { T.string, "" }, ImageColor3 = { T.Color3, newC3(1, 1, 1) }, ImageTransparency = { T.number, 0 },
+  ImageContent = { function() return true end, nil }, ScaleType = { E("ScaleType"), Enum.ScaleType.Stretch }, TileSize = { T.UDim2, newUDim2(1, 0, 1, 0) },
+  ImageRectOffset = { T.Vector2, newV2(0, 0) }, ImageRectSize = { T.Vector2, newV2(0, 0) } })   -- 图集里截一块（HudArt.lua 的 PicAtlas）
 local tb = {}
 for k, v in pairs(textProps) do tb[k] = v end
 tb.AutoButtonColor = { T.bool, true }
 tb.Modal = { T.bool, false }
-def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true } })
+def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseButton2Click = true, MouseButton2Down = true, MouseButton2Up = true } })
+-- 输入框（改枪界面的改枪码）：只记属性；没人点进去，一直不是焦点
+local tbx = {}
+for k, v in pairs(textProps) do tbx[k] = v end
+tbx.PlaceholderText = { T.string, "" }
+tbx.PlaceholderColor3 = { T.Color3, newC3(0.7, 0.7, 0.7) }
+tbx.ClearTextOnFocus = { T.bool, true }
+tbx.TextEditable = { T.bool, true }
+tbx.MultiLine = { T.bool, false }
+def("TextBox", "GuiObject", tbx, { events = { FocusLost = true, Focused = true }, methods = {
+  IsFocused = function() return false end, CaptureFocus = function() end, ReleaseFocus = function() end } })
 def("UICorner", "Instance", { CornerRadius = { T.UDim, newUDim(0, 8) } })
 def("UIAspectRatioConstraint", "Instance", { AspectRatio = { T.number, 1 }, AspectType = { E("AspectType"), Enum.AspectType.FitWithinMaxSize }, DominantAxis = { E("DominantAxis"), Enum.DominantAxis.Width } })
 def("WeldConstraint", "Instance", { Part0 = { T.Instance, nil }, Part1 = { T.Instance, nil }, Enabled = { T.bool, true } })
 def("BodyColors", "Instance", { HeadColor3 = { T.Color3, newC3(1, 1, 1) }, TorsoColor3 = { T.Color3, newC3(1, 1, 1) }, LeftArmColor3 = { T.Color3, newC3(1, 1, 1) }, RightArmColor3 = { T.Color3, newC3(1, 1, 1) }, LeftLegColor3 = { T.Color3, newC3(1, 1, 1) }, RightLegColor3 = { T.Color3, newC3(1, 1, 1) } })
 def("Team", "Instance", { TeamColor = { function(v) return typeof(v) == "BrickColor" end, nil }, AutoAssignable = { T.bool, true } })
-def("UIStroke", "Instance", { Color = { T.Color3, newC3(0, 0, 0) }, Thickness = { T.number, 1 }, Transparency = { T.number, 0 }, ApplyStrokeMode = { E("ApplyStrokeMode"), Enum.ApplyStrokeMode.Contextual } })
+def("UIStroke", "Instance", { Enabled = { T.bool, true }, Color = { T.Color3, newC3(0, 0, 0) }, Thickness = { T.number, 1 }, Transparency = { T.number, 0 }, ApplyStrokeMode = { E("ApplyStrokeMode"), Enum.ApplyStrokeMode.Contextual },
+  LineJoinMode = { E("LineJoinMode"), Enum.LineJoinMode.Round } })
 def("UIListLayout", "Instance", {
   FillDirection = { E("FillDirection"), Enum.FillDirection.Vertical }, HorizontalAlignment = { E("HorizontalAlignment"), Enum.HorizontalAlignment.Left },
   VerticalAlignment = { E("VerticalAlignment"), Enum.VerticalAlignment.Top }, Padding = { T.UDim, newUDim(0, 0) }, SortOrder = { E("SortOrder"), Enum.SortOrder.Name },
@@ -1049,8 +1412,8 @@ def("UITextSizeConstraint", "Instance", { MaxTextSize = { T.number, 100 }, MinTe
 def("ProximityPrompt", "Instance", {
   ActionText = { T.string, "Interact" }, ObjectText = { T.string, "" }, HoldDuration = { T.number, 0 }, MaxActivationDistance = { T.number, 10 },
   RequiresLineOfSight = { T.bool, true }, KeyboardKeyCode = { E("KeyCode"), Enum.KeyCode.E }, Enabled = { T.bool, true }, Style = { E("ProximityPromptStyle"), Enum.ProximityPromptStyle.Default },
-  UIOffset = { T.Vector2, newV2(0, 0) },
-}, { events = { Triggered = true, TriggerEnded = true } })
+  UIOffset = { T.Vector2, newV2(0, 0) }, GamepadKeyCode = { E("KeyCode"), Enum.KeyCode.ButtonX }, Exclusivity = { E("ProximityPromptExclusivity"), Enum.ProximityPromptExclusivity.OnePerButton },
+}, { events = { Triggered = true, TriggerEnded = true, PromptButtonHoldBegan = true, PromptButtonHoldEnded = true } })
 def("Smoke", "Instance", { Color = { T.Color3, newC3(1, 1, 1) }, Opacity = { T.number, 0.5 }, RiseVelocity = { T.number, 1 }, Size = { T.number, 1 }, Enabled = { T.bool, true } })
 def("Fire", "Instance", { Color = { T.Color3, newC3(1, 0.5, 0) }, SecondaryColor = { T.Color3, newC3(1, 0, 0) }, Heat = { T.number, 9 }, Size = { T.number, 5 }, Enabled = { T.bool, true } })
 def("Sky", "Instance", {
@@ -1063,6 +1426,7 @@ def("BloomEffect", "PostEffect", { Intensity = { T.number, 1 }, Size = { T.numbe
 def("ColorCorrectionEffect", "PostEffect", { Brightness = { T.number, 0 }, Contrast = { T.number, 0 }, Saturation = { T.number, 0 }, TintColor = { T.Color3, newC3(1, 1, 1) } })
 def("SunRaysEffect", "PostEffect", { Intensity = { T.number, 0.25 }, Spread = { T.number, 1 } })
 def("BlurEffect", "PostEffect", { Size = { T.number, 24 } })
+def("DepthOfFieldEffect", "PostEffect", { FarIntensity = { T.number, 0.75 }, FocusDistance = { T.number, 0.05 }, InFocusRadius = { T.number, 10 }, NearIntensity = { T.number, 0.75 } })   -- 开镜时近处的镜身糊掉（Scope.lua）
 def("ParticleEmitter", "Instance", {
   Enabled = { T.bool, true }, Rate = { T.number, 5 }, Lifetime = { T.NumberRange, NumberRange.new(5, 10) }, Speed = { T.NumberRange, NumberRange.new(5) },
   SpreadAngle = { T.Vector2, newV2(0, 0) }, Size = { T.NumberSequence, NumberSequence.new(1) }, Transparency = { T.NumberSequence, NumberSequence.new(0) },
@@ -1070,7 +1434,15 @@ def("ParticleEmitter", "Instance", {
   RotSpeed = { T.NumberRange, NumberRange.new(0) }, Acceleration = { T.Vector3, v3() }, EmissionDirection = { E("NormalId"), Enum.NormalId.Top },
   LightEmission = { T.number, 0 }, LightInfluence = { T.number, 0 }, Drag = { T.number, 0 }, LockedToPart = { T.bool, false }, ZOffset = { T.number, 0 },
   VelocityInheritance = { T.number, 0 }, Orientation = { E("ParticleOrientation"), Enum.ParticleOrientation.FacingCamera }, Brightness = { T.number, 1 },
-}, { methods = { Emit = function(_, n) if n ~= nil and type(n) ~= "number" then error("Emit 要数字", 2) end end, Clear = function() end } })
+  -- 11-27 特效用到的（真 Roblox 都有）：Squash 拉长 / 压扁、出生的体积、跟着风、时间缩放
+  Squash = { T.NumberSequence, NumberSequence.new(0) }, Shape = { E("ParticleEmitterShape"), Enum.ParticleEmitterShape.Box },
+  ShapeStyle = { E("ParticleEmitterShapeStyle"), Enum.ParticleEmitterShapeStyle.Volume }, ShapeInOut = { E("ParticleEmitterShapeInOut"), Enum.ParticleEmitterShapeInOut.Outward },
+  ShapePartial = { T.number, 1 }, WindAffectsDrag = { T.bool, false }, TimeScale = { T.number, 1 },
+}, { methods = { Emit = function(o, n)
+  if n ~= nil and type(n) ~= "number" then error("Emit 要数字", 2) end
+  if R.peCount and R.peCounted(o) then R.peCount.emit = R.peCount.emit + (n or 1) end   -- 粒子计数（tools/mock/vfxreal.lua）
+  if R.peLog then R.peLog(o, n or 16) end   -- 每喷一次记一笔（tools/mock/boomshot.lua：把一次爆炸的粒子导出来画成图；不给颗数真 Roblox 喷 16 颗）
+end, Clear = function() end } })
 def("SpotLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 16 }, Angle = { T.number, 90 }, Color = { T.Color3, newC3(1, 1, 1) },
   Face = { E("NormalId"), Enum.NormalId.Front }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
 def("SurfaceLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 16 }, Angle = { T.number, 90 }, Color = { T.Color3, newC3(1, 1, 1) },
@@ -1079,7 +1451,7 @@ def("Beam", "Instance", {
   Attachment0 = { T.Instance, nil }, Attachment1 = { T.Instance, nil }, Color = { T.ColorSequence, ColorSequence.new(newC3(1, 1, 1)) }, Transparency = { T.NumberSequence, NumberSequence.new(0.5) },
   Width0 = { T.number, 1 }, Width1 = { T.number, 1 }, LightEmission = { T.number, 0 }, FaceCamera = { T.bool, false }, Enabled = { T.bool, true }, Segments = { T.number, 10 },
   CurveSize0 = { T.number, 0 }, CurveSize1 = { T.number, 0 }, Texture = { T.string, "" }, TextureSpeed = { T.number, 1 }, TextureLength = { T.number, 1 }, ZOffset = { T.number, 0 },
-  LightInfluence = { T.number, 0 }, Brightness = { T.number, 1 },
+  LightInfluence = { T.number, 0 }, Brightness = { T.number, 1 }, TextureMode = { E("TextureMode"), Enum.TextureMode.Stretch },
 })
 def("SpecialMesh", "Instance", { MeshType = { E("MeshType"), Enum.MeshType.Head }, Scale = { T.Vector3, v3(1, 1, 1) }, Offset = { T.Vector3, v3() },
   MeshId = { T.string, "" }, TextureId = { T.string, "" }, VertexColor = { T.Vector3, v3(1, 1, 1) } })
@@ -1087,18 +1459,34 @@ def("Trail", "Instance", {
   Attachment0 = { T.Instance, nil }, Attachment1 = { T.Instance, nil }, Color = { T.ColorSequence, ColorSequence.new(newC3(1, 1, 1)) }, Transparency = { T.NumberSequence, NumberSequence.new(0.5) },
   Lifetime = { T.number, 2 }, MinLength = { T.number, 0.1 }, MaxLength = { T.number, 0 }, WidthScale = { T.NumberSequence, NumberSequence.new(1) }, LightEmission = { T.number, 0 },
   FaceCamera = { T.bool, false }, Enabled = { T.bool, true }, Texture = { T.string, "" }, TextureLength = { T.number, 1 }, LightInfluence = { T.number, 1 },
+  TextureMode = { E("TextureMode"), Enum.TextureMode.Stretch }, Brightness = { T.number, 1 },   -- 真 Roblox 的 Trail 也有（第七十三包：发动机的烟带用 Wrap）
 }, { methods = { Clear = function() end } })
 def("PointLight", "Instance", { Brightness = { T.number, 1 }, Range = { T.number, 8 }, Color = { T.Color3, newC3(1, 1, 1) }, Shadows = { T.bool, false }, Enabled = { T.bool, true } })
+-- 恒力（殉爆飞出去的钢板：抵掉一部分重力，飞得高、落得慢；模拟器没有物理，只记着）
+def("VectorForce", "Instance", { Force = { T.Vector3, v3() }, Attachment0 = { T.Instance, nil }, RelativeTo = { E("ActuatorRelativeTo"), Enum.ActuatorRelativeTo.Attachment0 },
+  ApplyAtCenterOfMass = { T.bool, false }, Enabled = { T.bool, true } })
 def("Highlight", "Instance", {
   Adornee = { T.Instance, nil }, FillColor = { T.Color3, newC3(1, 0, 0) }, OutlineColor = { T.Color3, newC3(1, 1, 1) }, FillTransparency = { T.number, 0.5 },
   OutlineTransparency = { T.number, 0 }, DepthMode = { E("HighlightDepthMode"), Enum.HighlightDepthMode.AlwaysOnTop }, Enabled = { T.bool, true },
 })
+-- 圆柱 / 圆环的手柄装饰（建国的选中圈：InnerRadius 挖空成细环；模拟器不画，只记着）
+def("CylinderHandleAdornment", "Instance", {
+  Adornee = { T.Instance, nil }, CFrame = { T.CFrame, CFrame.new() }, Color3 = { T.Color3, newC3(1, 1, 1) }, Transparency = { T.number, 0 }, Visible = { T.bool, true },
+  Radius = { T.number, 1 }, InnerRadius = { T.number, 0 }, Height = { T.number, 1 }, Angle = { T.number, 360 }, AlwaysOnTop = { T.bool, false }, ZIndex = { T.number, -1 },
+})
 def("Atmosphere", "Instance", { Density = { T.number, 0.3 }, Offset = { T.number, 0 }, Haze = { T.number, 0 }, Glare = { T.number, 0 }, Color = { T.Color3, newC3(0.78, 0.78, 0.78) }, Decay = { T.Color3, newC3(0.42, 0.44, 0.49) } })
 def("IntValue", "Instance", { Value = { function(v) return type(v) == "number" and v == math.floor(v) end, 0 } })
 def("Sound", "Instance", { SoundId = { T.string, "" }, Volume = { T.number, 0.5 }, RollOffMaxDistance = { T.number, 10000 }, RollOffMinDistance = { T.number, 10 }, Looped = { T.bool, false },
+  RollOffMode = { E("RollOffMode"), Enum.RollOffMode.Inverse },
+  SoundGroup = { T.Instance, nil },   -- 声音组（Settings 的 Master 总音量、Fx 的 Outside 车外声音组）
   PlaybackSpeed = { T.number, 1 }, TimePosition = { T.number, 0 }, PlayOnRemove = { T.bool, false },
-  PlaybackRegionsEnabled = { T.bool, false }, PlaybackRegion = { T.NumberRange, NumberRange.new(0, 60000) }, LoopRegion = { T.NumberRange, NumberRange.new(0, 60000) } },
-  { events = { Ended = true }, methods = { Play = function() end, Stop = function() end, Pause = function() end, Resume = function() end } })
+  PlaybackRegionsEnabled = { T.bool, false }, PlaybackRegion = { T.NumberRange, NumberRange.new(0, 60000) }, LoopRegion = { T.NumberRange, NumberRange.new(0, 60000) },
+  IsPlaying = { T.bool, false } },   -- 真机上只读；这里 Play / Stop 记一下在不在放（不走时间，不会自己放完）
+  { events = { Ended = true }, methods = {
+    Play = function(self) self._p.IsPlaying = true end, Stop = function(self) self._p.IsPlaying = false end,
+    Pause = function(self) self._p.IsPlaying = false end, Resume = function(self) self._p.IsPlaying = true end } })
+-- 声音组：Volume 默认 0.5（同真机）；组可以挂在组下面（音量相乘、效果一层层过）
+def("SoundGroup", "Instance", { Volume = { T.number, 0.5 } })
 -- 声音效果（属性名照真机：失真、均衡、回声、混响、颤音、变调）
 def("DistortionSoundEffect", "Instance", { Level = { T.number, 0.5 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
 def("EqualizerSoundEffect", "Instance", { LowGain = { T.number, 0 }, MidGain = { T.number, -20 }, HighGain = { T.number, 0 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
@@ -1106,11 +1494,11 @@ def("EchoSoundEffect", "Instance", { Delay = { T.number, 1 }, Feedback = { T.num
 def("ReverbSoundEffect", "Instance", { DecayTime = { T.number, 1.5 }, Density = { T.number, 1 }, Diffusion = { T.number, 1 }, DryLevel = { T.number, -6 }, WetLevel = { T.number, 0 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
 def("TremoloSoundEffect", "Instance", { Depth = { T.number, 1 }, Duty = { T.number, 0.5 }, Frequency = { T.number, 5 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
 def("PitchShiftSoundEffect", "Instance", { Octave = { T.number, 1.25 }, Enabled = { T.bool, true }, Priority = { T.number, 0 } })
-def("Humanoid", "Instance", { Health = { T.number, 100 }, MaxHealth = { T.number, 100 }, WalkSpeed = { T.number, 16 },
+def("Humanoid", "Instance", { Health = { T.number, 100 }, MaxHealth = { T.number, 100 }, WalkSpeed = { T.number, 16 }, MoveDirection = { T.Vector3, v3() },
   BreakJointsOnDeath = { T.bool, true }, RequiresNeck = { T.bool, true }, AutoRotate = { T.bool, true }, CameraOffset = { T.Vector3, v3() },
   DisplayDistanceType = { E("HumanoidDisplayDistanceType"), Enum.HumanoidDisplayDistanceType.Viewer }, NameOcclusion = { E("NameOcclusion"), Enum.NameOcclusion.OccludeAll },
   HealthDisplayType = { E("HumanoidHealthDisplayType"), Enum.HumanoidHealthDisplayType.DisplayWhenDamaged }, JumpPower = { T.number, 50 }, JumpHeight = { T.number, 7.2 },
-  UseJumpPower = { T.bool, false }, HipHeight = { T.number, 2 }, PlatformStand = { T.bool, false }, Sit = { T.bool, false },
+  UseJumpPower = { T.bool, false }, HipHeight = { T.number, 2 }, PlatformStand = { T.bool, false }, Sit = { T.bool, false }, Jump = { T.bool, false },
   FloorMaterial = { E("Material"), Enum.Material.Grass } }, { events = { Died = true, HealthChanged = true }, methods = {   -- 脚下的材质（跳起来是 Air）：模拟器里人总站在地上
   -- 跟真机一样：拿起一件之前，手里原来的放回背包；UnequipTools 把手里的都放回背包
   EquipTool = function(o, t)
@@ -1141,6 +1529,24 @@ def("LuaSourceContainer", "Instance", { Source = { T.string, "" } }, { noCreate 
 def("ModuleScript", "LuaSourceContainer", {})
 def("Script", "LuaSourceContainer", { Disabled = { T.bool, false } })
 def("LocalScript", "Script", {})
+local function bytesOf(v, depth)
+  local tv = type(v)
+  if tv == "string" then return #v + 2 end
+  if tv == "number" then return 9 end
+  if tv == "boolean" or tv == "nil" then return 1 end
+  if tv == "table" then
+    if (depth or 0) > 12 then return 4 end
+    local mt = getmetatable(v)
+    if mt == V3 then return 13 end
+    if mt == CF then return 49 end
+    if mt == INST then return 8 end
+    local n = 2
+    for k, x in pairs(v) do n = n + bytesOf(k, (depth or 0) + 1) + bytesOf(x, (depth or 0) + 1) end
+    return n
+  end
+  return 8
+end
+R.bytesOf = bytesOf
 local function ser(v, seen, path, forStore)
   local tv = typeof(v)
   if tv == "function" or tv == "thread" then error("远程事件 / 存档里不能传 " .. tv .. "（" .. path .. "）", 0) end
@@ -1167,6 +1573,7 @@ def("RemoteEvent", "Instance", {}, { events = { OnServerEvent = true, OnClientEv
   FireServer = function(o, ...)
     if side() ~= "client" then error("FireServer 只能在客户端调用", 2) end
     local args = ser({ ... }, {}, o._p.Name, false)
+    if R.ops then opAt("remote↑ " .. o._p.Name) opAt("bytes↑ " .. o._p.Name, bytesOf(args)) end
     local pl = R.localPlayer
     R.up = R.up or {}
     table.insert(R.up, { name = o._p.Name, args = args })
@@ -1176,6 +1583,7 @@ def("RemoteEvent", "Instance", {}, { events = { OnServerEvent = true, OnClientEv
     if side() ~= "server" then error("FireClient 只能在服务器调用", 2) end
     if typeof(pl) ~= "Instance" or pl._cls ~= "Player" then error("FireClient 第一个参数要 Player", 2) end
     local args = ser({ ... }, {}, o._p.Name, false)
+    if R.ops then opAt("remote→1 " .. o._p.Name) opAt("bytes→1 " .. o._p.Name, bytesOf(args)) end
     table.insert(R.sent, { name = o._p.Name, args = args })
     if pl == R.localPlayer then
       local co = newThread(function() o.OnClientEvent:Fire(unpack(args)) end, "client")
@@ -1185,6 +1593,7 @@ def("RemoteEvent", "Instance", {}, { events = { OnServerEvent = true, OnClientEv
   FireAllClients = function(o, ...)
     if side() ~= "server" then error("FireAllClients 只能在服务器调用", 2) end
     local args = ser({ ... }, {}, o._p.Name, false)
+    if R.ops then opAt("remote→all " .. o._p.Name) opAt("bytes→all " .. o._p.Name, bytesOf(args)) end
     table.insert(R.sent, { name = o._p.Name, args = args, all = true })
     if R.localPlayer then
       local co = newThread(function() o.OnClientEvent:Fire(unpack(args)) end, "client")
@@ -1196,6 +1605,7 @@ def("RemoteEvent", "Instance", {}, { events = { OnServerEvent = true, OnClientEv
 ------------------------------------------------------------ 服务和游戏
 
 function Instance.new(cls, parent)
+  if R.ops then opAt("new " .. cls) end
   local c = CLASS[cls]
   if not c or c.noCreate then error("Instance.new：不能创建 " .. tostring(cls), 2) end
   local o = make(cls)
@@ -1231,7 +1641,8 @@ R.services = {}
 local camera = make("Camera")
 def("Camera", "Instance", {
   CFrame = { T.CFrame, CFrame.new(0, 20, 20) }, CameraType = { E("CameraType"), Enum.CameraType.Custom }, CameraSubject = { T.Instance, nil }, FieldOfView = { T.number, 70 },
-}, { ro = { ViewportSize = newV2(1280, 720) }, methods = {   -- 能新建（挂载编辑器给 ViewportFrame 一个自己的镜头）
+}, { ro = { ViewportSize = function() return R.viewSize or newV2(R.vpW or 1280, R.vpH or 720) end }, methods = {   -- 能新建（挂载编辑器给 ViewportFrame 一个自己的镜头）；
+  --   画面多大：默认 1280 × 720，测试可以设 R.viewSize（手机横屏的截图：tools/mock/loadshots.lua mobile=1 用 1280 × 640）或 R.vpW / R.vpH（hudshot vp=1920x1080、wttank 切 1080p）
   ScreenPointToRay = function(o, x, y)
     if type(x) ~= "number" or type(y) ~= "number" then error("ScreenPointToRay 要两个数字", 2) end
     return R.pixelRay(o, x, y + 58)
@@ -1240,16 +1651,17 @@ def("Camera", "Instance", {
     if type(x) ~= "number" or type(y) ~= "number" then error("ViewportPointToRay 要两个数字", 2) end
     return R.pixelRay(o, x, y)
   end,
-  -- 透视投影到 1280 × 720 的画面：返回（像素 x, 像素 y, 深度）、在不在画面里
+  -- 透视投影到画面（默认 1280 × 720，R.viewSize 或 R.vpW / R.vpH 改）：返回（像素 x, 像素 y, 深度）、在不在画面里
   WorldToViewportPoint = function(o, p)
     if typeof(p) ~= "Vector3" then error("WorldToViewportPoint 要 Vector3", 2) end
+    local vw, vh = (R.viewSize and R.viewSize.X) or R.vpW or 1280, (R.viewSize and R.viewSize.Y) or R.vpH or 720
     local rel = o.CFrame:Inverse() * p
     local depth = -rel.Z
     local f = 1 / math.tan(math.rad(o.FieldOfView) / 2)
     local d = (math.abs(depth) < 1e-6) and 1e-6 or depth
-    local x = 640 + rel.X / d * f * 360
-    local y = 360 - rel.Y / d * f * 360
-    return v3(x, y, depth), depth > 0 and x >= 0 and x <= 1280 and y >= 0 and y <= 720
+    local x = vw / 2 + rel.X / d * f * (vh / 2)
+    local y = vh / 2 - rel.Y / d * f * (vh / 2)
+    return v3(x, y, depth), depth > 0 and x >= 0 and x <= vw and y >= 0 and y <= vh
   end,
 } })
 
@@ -1257,10 +1669,16 @@ def("Camera", "Instance", {
 function R.pixelRay(o, x, y)
   local f = 1 / math.tan(math.rad(o.FieldOfView) / 2)
   local cf = o.CFrame
-  local d = cf.RightVector * ((x - 640) / (f * 360)) + cf.UpVector * (-(y - 360) / (f * 360)) + cf.LookVector
+  local cx, cy = ((R.viewSize and R.viewSize.X) or R.vpW or 1280) / 2, ((R.viewSize and R.viewSize.Y) or R.vpH or 720) / 2
+  local d = cf.RightVector * ((x - cx) / (f * cy)) + cf.UpVector * (-(y - cy) / (f * cy)) + cf.LookVector
   return setmetatable({ Origin = cf.Position, Direction = d.Unit }, { __type = "Ray" })
 end
 def("WorldModel", "Model", {}, { methods = {
+  -- 只打这个 WorldModel 里的零件（同 Roblox：ViewportFrame 里放 WorldModel 才能打射线；没有地形）
+  Raycast = function(self, origin, dir, params)
+    if not isV3(origin) or not isV3(dir) then error("Raycast(Vector3, Vector3, RaycastParams)", 2) end
+    return R.castRay(origin, dir, params, self)
+  end,
   BulkMoveTo = function(_, parts, cfs, mode)
     if type(parts) ~= "table" or type(cfs) ~= "table" or #parts ~= #cfs then error("BulkMoveTo(零件表, CFrame 表) 两个表要一样长", 2) end
     for i, p in ipairs(parts) do
@@ -1270,7 +1688,9 @@ def("WorldModel", "Model", {}, { methods = {
     end
   end,
 } })
-local ws = service("Workspace", { StreamingEnabled = { T.bool, false }, Gravity = { T.number, 196.2 }, CurrentCamera = { T.Instance, nil } }, { parent = "Model", methods = {
+local ws = service("Workspace", { StreamingEnabled = { T.bool, false }, Gravity = { T.number, 196.2 }, CurrentCamera = { T.Instance, nil },
+  GlobalWind = { T.Vector3, v3() },   -- 全局风（World.lighting 按图设、暴风雨在客户端加大）
+}, { parent = "Model", methods = {
   GetServerTimeNow = function() return (R.osTime or os.time()) + clock % 1 end,
   BulkMoveTo = function(_, parts, cfs, mode)
     if type(parts) ~= "table" or type(cfs) ~= "table" or #parts ~= #cfs then error("BulkMoveTo(零件表, CFrame 表) 两个表要一样长", 2) end
@@ -1281,11 +1701,38 @@ local ws = service("Workspace", { StreamingEnabled = { T.bool, false }, Gravity 
     end
   end,
   Raycast = function(_, origin, dir, params)
+    if R.ops and isV3(dir) then opAt("raycast") opAt("raylen", dir.Magnitude) end
     if not isV3(origin) or not isV3(dir) then error("Raycast(Vector3, Vector3, RaycastParams)", 2) end
     if params ~= nil and typeof(params) ~= "RaycastParams" then error("Raycast 第三个参数要 RaycastParams", 2) end
     local hit = R.nextRay
     R.nextRay = nil
-    if not hit then return R.castRay(origin, dir, params) end
+    if not hit then
+      local t0 = os.clock()
+      local res = R.castRay(origin, dir, params)
+      R.rayT, R.rayN = R.rayT + (os.clock() - t0), R.rayN + 1
+      -- R.streamSim = 半径（格）：假装开着 streaming——客户端打到的地形、地图零件离本机玩家（没有角色就是镜头）超过这个半径的算没加载，打空；
+      --   Persistent 的 Model（实体代理、角色、舰队、据点）里的照样打得到（tools/mock/stream.lua）
+      if res and R.streamSim and side() == "client" then
+        local keep = false
+        local m = res.Instance
+        while m and m ~= R.workspace do
+          if m:IsA("Model") and m.ModelStreamingMode == Enum.ModelStreamingMode.Persistent then keep = true break end
+          m = m.Parent
+        end
+        if not keep then
+          local lp = R.localPlayer
+          local ch = lp and lp.Character
+          local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+          local cam = R.workspace.CurrentCamera
+          local focus = (hrp and hrp.Position) or (cam and cam.CFrame.Position) or origin
+          if (res.Position - focus).Magnitude > R.streamSim then
+            R.streamDrop = (R.streamDrop or 0) + 1
+            return nil
+          end
+        end
+      end
+      return res
+    end
     if hit and params and params.FilterType == Enum.RaycastFilterType.Include then
       local ok = false
       for _, inst in ipairs(params.FilterDescendantsInstances) do
@@ -1302,9 +1749,25 @@ local function underAny(o, list)
   end
   return false
 end
+-- 记下来的小块地形（校准平台）：最上面有东西的那层按 R.surfFrac(占有率) 算地面（没给就是「几成满地面就在几成高」）；
+--   整层满的就在这层顶上。不在记下的列里：照测试给的高度函数
+local function voxColTop(x, z)
+  local c = R.voxCols and R.voxCols[math.floor(x / 4) .. "," .. math.floor(z / 4)]
+  if not c then return nil end
+  for j = #c.occ, 1, -1 do
+    local o = c.occ[j]
+    if o > 0 then
+      local f = (o >= 1) and 1 or (R.surfFrac and R.surfFrac(o) or o)
+      return c.y0 + (j - 1) * 4 + 4 * f
+    end
+  end
+  return -1e9
+end
+R.voxColTop = voxColTop
 local function terrainHit(origin, dir, len, params)
-  local H = R.terrainHeight
-  if not H then return nil end
+  local H0 = R.terrainHeight
+  if not H0 then return nil end
+  local H = function(x, z) return voxColTop(x, z) or H0(x, z) end
   local water = not (params and params.IgnoreWater)
   local function below(t)
     local p = origin + dir * t
@@ -1333,15 +1796,17 @@ local function terrainHit(origin, dir, len, params)
   end
 end
 R.terrainHit = terrainHit
-function R.castRay(origin, dir, params)
+function R.castRay(origin, dir, params, root)   -- root：从哪里往下找零件（ViewportFrame 里的 WorldModel；没给是 Workspace，打地形）
   local len = dir.Magnitude
   if len < 1e-9 then return nil end
   local d = dir / len
   local best, bt, bp = nil, len, nil
+  local bpn = nil   -- 打中零件那一面的法线
   local inc = params and params.FilterType == Enum.RaycastFilterType.Include
   local list = params and params.FilterDescendantsInstances or {}
-  for _, o in ipairs(descendants(ws, {})) do
-    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and o._p.CanQuery ~= false and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
+  for _, o in ipairs(descendants(root or ws, {})) do
+    -- 真 Roblox：CanQuery = false 只在 CanCollide = false 时才管用（碰撞开着的零件射线照样打得到——12-02 阿哈加尔四周看不见的墙就是这样把飞机判撞的）
+    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and (o._p.CanQuery ~= false or o._p.CanCollide ~= false) and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
       local ok = true
       if params then
         local u = underAny(o, list)
@@ -1355,33 +1820,42 @@ function R.castRay(origin, dir, params)
         local h = (o._p.Size or v3(4, 1.2, 2)) / 2
         local t0, t1 = -math.huge, math.huge
         local hit = true
-        for _, ax in ipairs({ { lo._x, ld._x, h._x }, { lo._y, ld._y, h._y }, { lo._z, ld._z, h._z } }) do
+        local nAx, nSg = 0, 0   -- 从哪一面进去的（第几根轴、正面还是反面）：算真的面法线
+        for i, ax in ipairs({ { lo._x, ld._x, h._x }, { lo._y, ld._y, h._y }, { lo._z, ld._z, h._z } }) do
           local p0, dd, hh = ax[1], ax[2], ax[3]
           if math.abs(dd) < 1e-12 then
             if p0 < -hh or p0 > hh then hit = false end
           else
             local a, b = (-hh - p0) / dd, (hh - p0) / dd
-            if a > b then a, b = b, a end
-            t0, t1 = math.max(t0, a), math.min(t1, b)
+            local sg = -1   -- 顺着轴走进去的是 −hh 那一面（法线朝 −轴）
+            if a > b then a, b, sg = b, a, 1 end
+            if a > t0 then t0, nAx, nSg = a, i, sg end
+            t1 = math.min(t1, b)
           end
         end
         if hit and t1 >= math.max(t0, 0) then
           local t = math.max(t0, 0)
-          if t < bt then best, bt, bp = o, t, origin + d * t end
+          if t < bt then
+            best, bt, bp = o, t, origin + d * t
+            -- 零件的面法线（同 Luau 测试台 harness.luau：跳弹按入射方向和装甲面法线的夹角算；原来一律朝上，水平打过去的炮弹全当成擦着打、必定跳弹）
+            bpn = (nAx > 0 and t0 >= 0) and mvec(cfp.m, (nAx == 1 and v3(nSg, 0, 0)) or (nAx == 2 and v3(0, nSg, 0)) or v3(0, 0, nSg)) or nil
+          end
         end
       end
     end
   end
   local tmat
-  if not inc and R.terrainHeight then   -- 地形：按测试给的高度函数（项目自己的 Map.height），海面 y = 0
+  -- 同 Roblox：Include 名单里有 Terrain 才打地形；Exclude 名单里有 Terrain 就不打（原来 Include 一律不打地形，Exclude 一律打）
+  local terrOK = root == nil and ((inc and underAny(R.terrain, list)) or (not inc and not (params and underAny(R.terrain, list))))
+  if terrOK and R.terrainHeight then   -- 地形：按测试给的高度函数（项目自己的 Map.height），海面 y = 0
     local t, kind = terrainHit(origin, d, bt, params)
     if t and t < bt then best, bt, bp, tmat = R.terrain, t, origin + d * t, (kind == "water") and Enum.Material.Water or Enum.Material.Grass end
-  elseif d._y < -1e-6 and not inc then   -- 没给高度函数：y = 0 的平面
+  elseif d._y < -1e-6 and terrOK then   -- 没给高度函数：y = 0 的平面
     local t = -origin._y / d._y
     if t >= 0 and t < bt then best, bt, bp, tmat = R.terrain, t, origin + d * t, Enum.Material.Grass end
   end
   if not best then return nil end
-  local nrm = v3(0, 1, 0)
+  local nrm = (best ~= R.terrain and bpn) or v3(0, 1, 0)
   if best == R.terrain and R.terrainHeight and tmat ~= Enum.Material.Water then
     local e = 2
     local hx = R.terrainHeight(bp._x + e, bp._z) - R.terrainHeight(bp._x - e, bp._z)
@@ -1407,7 +1881,22 @@ R.services.Lighting = service("Lighting", {
   Ambient = { T.Color3, newC3(0, 0, 0) }, EnvironmentDiffuseScale = { T.number, 0 }, EnvironmentSpecularScale = { T.number, 0 }, ExposureCompensation = { T.number, 0 },
   GeographicLatitude = { T.number, 41.7 }, ColorShift_Top = { T.Color3, newC3(0, 0, 0) }, ColorShift_Bottom = { T.Color3, newC3(0, 0, 0) }, ShadowSoftness = { T.number, 0.2 },
   FogColor = { T.Color3, newC3(0.75, 0.75, 0.75) }, FogEnd = { T.number, 100000 }, FogStart = { T.number, 0 },
-})
+  LightingStyle = { E("LightingStyle"), Enum.LightingStyle.Realistic }, PrioritizeLightingQuality = { T.bool, true },   -- 老地点文件里 Future 对成的这两项（11-27 起生成的写 false：tools/build.luau）
+}, { methods = {
+  -- 太阳方向：模拟器不算天文，测试给 R.sunDir（光影的纬度自检：tools/mock/lightreal.lua）；没给照旧报错（游戏里都包了 pcall）
+  GetSunDirection = function(o)
+    if not R.sunDir then error("模拟器没有太阳方向（测试可以给 R.sunDir）", 2) end
+    return R.sunDir(o)
+  end,
+} })
+R.overrides = {}   -- MaterialService:SetBaseMaterialOverride 记下来（测试看雪山把地形的雪换成了哪个变体）
+R.services.MaterialService = service("MaterialService", {}, { methods = {
+  SetBaseMaterialOverride = function(_, mat, name)
+    if typeof(mat) ~= "EnumItem" or type(name) ~= "string" then error("SetBaseMaterialOverride(Material, 名字) 参数不对", 2) end
+    R.overrides[mat.Name] = (name ~= "") and name or nil
+  end,
+  GetBaseMaterialOverride = function(_, mat) return R.overrides[mat.Name] or "" end,
+} })
 R.services.SoundService = service("SoundService", { AmbientReverb = { E("ReverbType"), nil }, RespectFilteringEnabled = { T.bool, true } })
 R.services.StarterGui = service("StarterGui", {}, { methods = {
   SetCoreGuiEnabled = function(_, t, on)
@@ -1415,8 +1904,136 @@ R.services.StarterGui = service("StarterGui", {}, { methods = {
   end,
   SetCore = function() end,
 } })
-R.services.GuiService = service("GuiService", {}, { methods = { GetGuiInset = function() return newV2(0, 58), newV2(0, 0) end } })
+-- MenuIsOpen：Roblox 自己的系统菜单（按 Esc 开）开着没有——测试可以设 true，看整备的 Esc 是不是让给系统菜单
+R.services.GuiService = service("GuiService", { MenuIsOpen = { T.bool, false } }, { events = { MenuOpened = true, MenuClosed = true },
+  methods = { GetGuiInset = function() return newV2(0, 58), newV2(0, 0) end } })
+-- HttpService：只有 JSONEncode / JSONDecode（科技树存档写给客户端用，Tech.lua / TechUI.lua）；表里只认字符串 / 数字 / 布尔 / 表
+do
+  local function enc(v, out)
+    local t = type(v)
+    if t == "string" then
+      out[#out + 1] = '"' .. v:gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end) .. '"'
+    elseif t == "number" then
+      out[#out + 1] = (v == math.floor(v) and math.abs(v) < 1e15) and string.format("%d", v) or string.format("%.14g", v)
+    elseif t == "boolean" then
+      out[#out + 1] = tostring(v)
+    elseif t == "table" then
+      local n = #v
+      local isArr = n > 0 or next(v) == nil
+      if isArr then for k in pairs(v) do if type(k) ~= "number" then isArr = false break end end end
+      if isArr then
+        out[#out + 1] = "["
+        for i = 1, n do
+          if i > 1 then out[#out + 1] = "," end
+          enc(v[i], out)
+        end
+        out[#out + 1] = "]"
+      else
+        out[#out + 1] = "{"
+        local first = true
+        local keys = {}
+        for k in pairs(v) do keys[#keys + 1] = tostring(k) end
+        table.sort(keys)
+        for _, k in ipairs(keys) do
+          local val = v[k]
+          if val == nil then val = v[tonumber(k)] end
+          if not first then out[#out + 1] = "," end
+          first = false
+          enc(k, out)
+          out[#out + 1] = ":"
+          enc(val, out)
+        end
+        out[#out + 1] = "}"
+      end
+    elseif v == nil then
+      out[#out + 1] = "null"
+    else
+      error("JSONEncode：不能编码 " .. t, 3)
+    end
+  end
+  local function dec(s, i)
+    i = s:find("%S", i) or #s + 1
+    local c = s:sub(i, i)
+    if c == "{" then
+      local o = {}
+      i = s:find("%S", i + 1)
+      if s:sub(i, i) == "}" then return o, i + 1 end
+      while true do
+        local k
+        k, i = dec(s, i)
+        i = s:find(":", i) + 1
+        local v
+        v, i = dec(s, i)
+        o[k] = v
+        i = s:find("%S", i)
+        local d = s:sub(i, i)
+        i = i + 1
+        if d == "}" then return o, i end
+      end
+    elseif c == "[" then
+      local a = {}
+      i = s:find("%S", i + 1)
+      if s:sub(i, i) == "]" then return a, i + 1 end
+      while true do
+        local v
+        v, i = dec(s, i)
+        a[#a + 1] = v
+        i = s:find("%S", i)
+        local d = s:sub(i, i)
+        i = i + 1
+        if d == "]" then return a, i end
+      end
+    elseif c == '"' then
+      local j, buf = i + 1, {}
+      while true do
+        local ch = s:sub(j, j)
+        if ch == '"' then return table.concat(buf), j + 1 end
+        if ch == "\\" then
+          local e = s:sub(j + 1, j + 1)
+          if e == "u" then buf[#buf + 1] = utf8.char(tonumber(s:sub(j + 2, j + 5), 16)) j = j + 6
+          else buf[#buf + 1] = ({ n = "\n", t = "\t", r = "\r", b = "\b", f = "\f" })[e] or e j = j + 2 end
+        else
+          buf[#buf + 1] = ch
+          j = j + 1
+        end
+      end
+    elseif s:sub(i, i + 3) == "true" then return true, i + 4
+    elseif s:sub(i, i + 4) == "false" then return false, i + 5
+    elseif s:sub(i, i + 3) == "null" then return nil, i + 4
+    else
+      local num = s:match("^-?%d+%.?%d*[eE]?[-+]?%d*", i)
+      return tonumber(num), i + #num
+    end
+  end
+  R.services.HttpService = service("HttpService", {}, { methods = {
+    JSONEncode = function(_, v) local out = {} enc(v, out) return table.concat(out) end,
+    JSONDecode = function(_, s) if type(s) ~= "string" then error("JSONDecode 要字符串", 2) end return (dec(s, 1)) end,
+  } })
+end
 R.services.ScriptContext = service("ScriptContext", {}, { events = { Error = true } })
+-- 碰撞组（11-27：殉爆的碎块只跟地形、建筑碰，不碰角色和车）：只记着谁跟谁碰（模拟器没有物理）；R.noCollisionGroups 时注册报错（试「注册不了照旧」那条路）
+local function cgName(n) if type(n) ~= "string" or n == "" or #n > 100 then error("碰撞组名字要 1～100 个字", 3) end return n end
+local function cgHas(n) return n == "Default" or R.collisionGroups[n] ~= nil end
+R.services.PhysicsService = service("PhysicsService", {}, { methods = {
+  RegisterCollisionGroup = function(_, n)
+    if R.noCollisionGroups then error("RegisterCollisionGroup 不能在这里调用", 2) end
+    cgName(n)
+    if n ~= "Default" and not R.collisionGroups[n] then R.collisionGroups[n] = {} end
+  end,
+  IsCollisionGroupRegistered = function(_, n) return cgHas(cgName(n)) end,
+  CollisionGroupSetCollidable = function(_, a, b, on)
+    if not cgHas(cgName(a)) or not cgHas(cgName(b)) then error("碰撞组没注册：" .. tostring(a) .. " / " .. tostring(b), 2) end
+    if type(on) ~= "boolean" then error("CollisionGroupSetCollidable 第三个参数要 true / false", 2) end
+    R.collisionGroups[a] = R.collisionGroups[a] or {}
+    R.collisionGroups[b] = R.collisionGroups[b] or {}
+    R.collisionGroups[a][b], R.collisionGroups[b][a] = on, on
+  end,
+  CollisionGroupsAreCollidable = function(_, a, b)
+    local t = R.collisionGroups[a]
+    if t and t[b] ~= nil then return t[b] end
+    return true
+  end,
+} })
 R.services.ProximityPromptService = service("ProximityPromptService", { Enabled = { T.bool, true } }, { events = { PromptTriggered = true } })
 -- EditableMesh / EditableImage（只模拟接口和参数检查；R.noEditable = true 时当成用不了）
 R.Content = { fromObject = function(o)
@@ -1432,6 +2049,16 @@ R.buffer = {
     b.d[o] = v % 256
   end,
   readu8 = function(b, o) return b.d[o] or 0 end,
+  writeu16 = function(b, o, v)   -- 小端（同 Roblox）
+    if o < 0 or o + 1 >= b.n then error("buffer.writeu16 越界：" .. tostring(o), 2) end
+    v = math.floor(v) % 65536
+    b.d[o] = v % 256
+    b.d[o + 1] = v // 256
+  end,
+  readu16 = function(b, o)
+    if o < 0 or o + 1 >= b.n then error("buffer.readu16 越界：" .. tostring(o), 2) end
+    return (b.d[o] or 0) + (b.d[o + 1] or 0) * 256
+  end,
 }
 R.editStats = { meshes = 0, verts = 0, tris = 0, images = 0 }
 local function editableMesh()
@@ -1445,6 +2072,12 @@ local function editableMesh()
   end
   function m.AddNormal(self, n) if self ~= m or (n ~= nil and not isV3(n)) then error("EditableMesh:AddNormal(Vector3)", 2) end m.nn = m.nn + 1 return m.nn end
   function m.AddUV(self, uv) if self ~= m or typeof(uv) ~= "Vector2" then error("EditableMesh:AddUV(Vector2)", 2) end m.nu = m.nu + 1 return m.nu end
+  m.nc = 0
+  function m.AddColor(self, c, a)   -- 顶点色（瞄准镜画中画的地形网格）
+    if self ~= m or typeof(c) ~= "Color3" or type(a) ~= "number" then error("EditableMesh:AddColor(Color3, 透明度)", 2) end
+    m.nc = m.nc + 1
+    return m.nc
+  end
   function m.AddTriangle(self, a, b, c)
     for _, v in ipairs({ a, b, c }) do if type(v) ~= "number" or v < 1 or v > m.nv then error("EditableMesh:AddTriangle 顶点编号不对：" .. tostring(v), 2) end end
     m.nf = m.nf + 1
@@ -1458,13 +2091,32 @@ local function editableMesh()
   end
   m.SetFaceNormals = faceSet("Normals", "nn")
   m.SetFaceUVs = faceSet("UVs", "nu")
+  m.SetFaceColors = faceSet("Colors", "nc")
+  -- 可改的网格（CreateEditableMesh）同时最多 R.editLiveMax 份（Roblox 客户端的内存预算大约八份）；固定大小的（CreateEditableMeshAsync 复制的）不限
+  R.editLive = (R.editLive or 0) + 1
+  function m.Destroy(self)
+    if m.dead then return end
+    m.dead = true
+    if not m.fixed then R.editLive = R.editLive - 1 end
+  end
   return m
 end
 R.services.AssetService = service("AssetService", {}, { methods = {
   CreateEditableMesh = function()
     if R.noEditable then error("EditableMesh 用不了（模拟）", 2) end
+    if (R.editLive or 0) >= (R.editLiveMax or 8) then return nil end   -- 同 Roblox：预算到顶返回 nil
     R.editStats.meshes = R.editStats.meshes + 1
     return editableMesh()
+  end,
+  CreateEditableMeshAsync = function(_, content)
+    if type(content) ~= "table" or not content.__content or content.obj.__editable ~= "mesh" then error("CreateEditableMeshAsync(Content)", 2) end
+    local src = content.obj
+    local m = editableMesh()
+    R.editLive = R.editLive - 1
+    m.fixed = true
+    m.nv, m.nn, m.nu, m.nc, m.nf, m.lo, m.hi = src.nv, src.nn, src.nu, src.nc, src.nf, src.lo, src.hi
+    R.editStats.fixed = (R.editStats.fixed or 0) + 1
+    return m
   end,
   CreateEditableImage = function(_, opt)
     if R.noEditable then error("EditableImage 用不了（模拟）", 2) end
@@ -1496,15 +2148,43 @@ R.services.RunService = service("RunService", {}, { ro = {
     if side() ~= "client" then error("RenderStepped 只能在客户端用", 3) end
     return R.RenderStepped
   end,
-}, methods = { IsStudio = function() return true end, IsServer = function() return side() == "server" end, IsClient = function() return side() == "client" end,
+}, methods = { IsStudio = function() return R.notStudio ~= true end,   -- 测试设 R.notStudio = true：当成上线的游戏
+  IsServer = function() return side() == "server" end, IsClient = function() return side() == "client" end,
+  -- 同 Roblox：绑上的按优先级从小到大跑（原来按绑定先后，测不出谁先谁后的问题——记录仪晃动和后坐力的先后就是这样，用户 11-21）
   BindToRenderStep = function(_, name, prio, f)
     if side() ~= "client" then error("BindToRenderStep 只能在客户端用", 2) end
     if type(name) ~= "string" or type(prio) ~= "number" or type(f) ~= "function" then error("BindToRenderStep(名字, 优先级数字, 函数)", 2) end
     R.boundSteps = R.boundSteps or {}
-    R.boundSteps[name] = R.RenderStepped:Connect(f)
+    R.boundSeq = (R.boundSeq or 0) + 1
+    R.boundSteps[name] = { prio = prio, f = f, seq = R.boundSeq }
+    if not R.boundConn then
+      R.boundConn = R.RenderStepped:Connect(function(dt)
+        local list = {}
+        for _, b in pairs(R.boundSteps) do table.insert(list, b) end
+        table.sort(list, function(a, b2) if a.prio ~= b2.prio then return a.prio < b2.prio end return a.seq < b2.seq end)
+        for _, b in ipairs(list) do
+          local ok, e = pcall(b.f, dt)
+          if not ok then report(tostring(e)) end
+        end
+      end)
+    end
   end,
   UnbindFromRenderStep = function(_, name)
-    if R.boundSteps and R.boundSteps[name] then R.boundSteps[name]:Disconnect() R.boundSteps[name] = nil end
+    if R.boundSteps then R.boundSteps[name] = nil end
+  end,
+} })
+-- 模型、网格、声音先下载（ContentProvider:PreloadAsync）：模拟器里没有下载这回事，只检查参数、记一笔（R.preloadLog：测试看进图前有没有先下），
+--   每一项回调一次（真机第二个参数是 Enum.AssetFetchStatus；这里不给）
+R.services.ContentProvider = service("ContentProvider", { RequestQueueSize = { T.number, 0 } }, { methods = {
+  PreloadAsync = function(_, list, cb)
+    if type(list) ~= "table" then error("PreloadAsync(表, 回调) 第一个参数要一张表", 2) end
+    if cb ~= nil and type(cb) ~= "function" then error("PreloadAsync 的回调要是函数", 2) end
+    R.preloadLog = R.preloadLog or {}
+    for _, it in ipairs(list) do
+      if typeof(it) ~= "Instance" and type(it) ~= "string" then error("PreloadAsync 的表里只能放 Instance / 内容地址", 2) end
+      table.insert(R.preloadLog, it)
+      if cb then cb(typeof(it) == "Instance" and it.Name or it, nil) end
+    end
   end,
 } })
 R.services.Debris = service("Debris", {}, { methods = { AddItem = function(_, inst, t)
@@ -1524,7 +2204,29 @@ R.services.CollectionService = service("CollectionService", {}, { methods = {
   AddTag = function(_, inst, tag)
     if typeof(inst) ~= "Instance" or type(tag) ~= "string" then error("AddTag(Instance, 字符串)", 2) end
     tags[tag] = tags[tag] or {}
+    local had = tags[tag][inst]
     tags[tag][inst] = true
+    local sg = R.tagSig and R.tagSig[tag .. "+"]
+    if sg and not had then sg:Fire(inst) end
+  end,
+  RemoveTag = function(_, inst, tag)
+    if tags[tag] and tags[tag][inst] then
+      tags[tag][inst] = nil
+      local sg = R.tagSig and R.tagSig[tag .. "-"]
+      if sg then sg:Fire(inst) end
+    end
+  end,
+  HasTag = function(_, inst, tag) return tags[tag] ~= nil and tags[tag][inst] == true end,
+  -- 模拟器只有一份世界：「流进来 / 流出去」测试自己发（R.tagSig[标签 .. "+" / "-"]:Fire(东西)）
+  GetInstanceAddedSignal = function(_, tag)
+    R.tagSig = R.tagSig or {}
+    R.tagSig[tag .. "+"] = R.tagSig[tag .. "+"] or newSig()
+    return R.tagSig[tag .. "+"]
+  end,
+  GetInstanceRemovedSignal = function(_, tag)
+    R.tagSig = R.tagSig or {}
+    R.tagSig[tag .. "-"] = R.tagSig[tag .. "-"] or newSig()
+    return R.tagSig[tag .. "-"]
   end,
   GetTagged = function(_, tag)
     local out = {}
@@ -1534,19 +2236,31 @@ R.services.CollectionService = service("CollectionService", {}, { methods = {
 } })
 R.keys = {}
 R.services.UserInputService = service("UserInputService", { MouseBehavior = { E("MouseBehavior"), Enum.MouseBehavior.Default }, MouseIconEnabled = { T.bool, true } }, {
-  events = { InputBegan = true, InputEnded = true, InputChanged = true, TouchTap = true, TouchPan = true, TouchPinch = true, TouchRotate = true },
-  ro = { TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true },
+  events = { InputBegan = true, InputEnded = true, InputChanged = true, TouchTap = true, TouchPan = true, TouchPinch = true, TouchRotate = true,
+    TouchStarted = true, TouchMoved = true, TouchEnded = true },   -- 第八十六包：沙盘建国的手机操作（Touch.lua）按一根根手指自己算
+  -- 手机（触屏、没有键盘鼠标）：测试在玩家进服之前设 R.touch = true（tools/mock/loadshots.lua mobile=1）
+  ro = { TouchEnabled = function() return R.touch == true end, KeyboardEnabled = function() return R.touch ~= true end, MouseEnabled = function() return R.touch ~= true end },
   methods = {
     IsKeyDown = function(_, kc)
       if typeof(kc) ~= "EnumItem" or kc.EnumType ~= "KeyCode" then error("IsKeyDown 要 Enum.KeyCode", 2) end
       return R.keys[kc.Name] == true
     end,
-    GetMouseLocation = function() return R.mouseAt or newV2(640, 400) end,
-    -- 鼠标锁定时这一帧挪了多少（测试用 R.mouseDelta 给，读一次清零，跟真机一样按帧算）
+    -- 鼠标在哪：锁在屏幕中间（MouseBehavior = LockCenter，开车、开飞机时每帧都锁）时跟真机一样永远是屏幕中心；没锁时是测试给的 R.mouseAt
+    GetMouseLocation = function(o)
+      if o.MouseBehavior == Enum.MouseBehavior.LockCenter then
+        local cam = R.workspace and R.workspace.CurrentCamera
+        local vp = cam and cam.ViewportSize or newV2(1280, 720)
+        return newV2(vp.X / 2, vp.Y / 2)
+      end
+      return R.mouseAt or newV2(640, 400)
+    end,
+    -- 鼠标锁定时这一帧挪了多少（测试用 R.mouseDelta 给；跟真机一样按帧算：R.step 开头取走，这一帧里谁读都是同一个数）
     GetMouseDelta = function()
-      local d = R.mouseDelta or newV2(0, 0)
-      R.mouseDelta = nil
-      return d
+      return R.frameDelta or newV2(0, 0)
+    end,
+    -- 鼠标键按着没有（测试给 R.mouseHeld[Enum.UserInputType.MouseButton2] = true）
+    IsMouseButtonPressed = function(_, ut)
+      return (R.mouseHeld and R.mouseHeld[ut]) == true
     end,
     GetFocusedTextBox = function() return nil end,
   },
@@ -1804,6 +2518,25 @@ def("Player", "Instance", { Character = { T.Instance, nil }, Team = { T.Instance
   RespawnLocation = { T.Instance, nil }, CameraMaxZoomDistance = { T.number, 128 }, CameraMinZoomDistance = { T.number, 0.5 }, HealthDisplayDistance = { T.number, 100 }, NameDisplayDistance = { T.number, 100 } }, { noCreate = true, events = { CharacterAdded = true, CharacterRemoving = true }, ro = {
   UserId = function(o) return o._uid end, DisplayName = function(o) return o._p.Name end,
 }, methods = {
+  -- 流式加载（Workspace.StreamingEnabled）：模拟器里整个世界本来就都在，这里只检查参数、记一笔（R.streamLog，测试看服务器有没有预加载、加加载中心）
+  RequestStreamAroundAsync = function(o, pos, timeout)
+    if side() ~= "server" then error("RequestStreamAroundAsync 只能在服务器调用", 2) end
+    if typeof(pos) ~= "Vector3" or (timeout ~= nil and type(timeout) ~= "number") then error("RequestStreamAroundAsync(Vector3, 秒) 参数不对", 2) end
+    R.streamLog = R.streamLog or {}
+    table.insert(R.streamLog, { op = "around", pl = o, pos = pos })
+  end,
+  AddReplicationFocus = function(o, part)
+    if side() ~= "server" then error("AddReplicationFocus 只能在服务器调用", 2) end
+    if typeof(part) ~= "Instance" or not isA(part._cls, "BasePart") then error("AddReplicationFocus(BasePart) 参数不对", 2) end
+    R.streamLog = R.streamLog or {}
+    table.insert(R.streamLog, { op = "add", pl = o, part = part })
+  end,
+  RemoveReplicationFocus = function(o, part)
+    if side() ~= "server" then error("RemoveReplicationFocus 只能在服务器调用", 2) end
+    if typeof(part) ~= "Instance" or not isA(part._cls, "BasePart") then error("RemoveReplicationFocus(BasePart) 参数不对", 2) end
+    R.streamLog = R.streamLog or {}
+    table.insert(R.streamLog, { op = "remove", pl = o, part = part })
+  end,
   LoadCharacter = function(o)
     if side() ~= "server" then error("LoadCharacter 只能在服务器调用", 2) end
     if o._p.Character then base.Destroy(o._p.Character) end
@@ -1943,14 +2676,17 @@ local function envFor(scriptInst, sd)
     Color3 = Color3, UDim = UDim, UDim2 = UDim2, Enum = Enum, TweenInfo = TweenInfo, RaycastParams = RaycastParams, Random = Random, Region3 = Region3, BrickColor = BrickColor,
     ColorSequence = ColorSequence, NumberSequence = NumberSequence, NumberRange = NumberRange, Content = R.Content, buffer = R.buffer,
     NumberSequenceKeypoint = NumberSequenceKeypoint, ColorSequenceKeypoint = ColorSequenceKeypoint,
-    task = task, math = luauMath(), string = string, table = R.luauTable, utf8 = utf8, os = { time = function() return R.osTime or os.time() end, clock = function() return clock end },
+    task = task, math = luauMath(), string = string, table = R.luauTable, utf8 = utf8, os = { time = function() return R.osTime or os.time() end, clock = function() local hk = R.clockHook if hk then local v = hk() if v then return v end end return clock end, date = function(f, t) return os.date(f, t or R.osTime or os.time()) end },   -- date：记录仪画面的日期时间（Bodycam.lua）；clockHook：测试临时让某个协程看真时间（寻路后台按 CPU 时间让帧，navslice.lua）
     pairs = pairs, ipairs = ipairs, next = next, select = select, type = type, typeof = typeof, tostring = tostring, tonumber = tonumber,
     print = function(...) if R.verbose then print(...) end end,
     PROBE_SET = function(v) R.lastProbe = v end,
     warn = function(...)
       local parts = {}
       for i = 1, select("#", ...) do parts[#parts + 1] = tostring(select(i, ...)) end
-      table.insert(R.warns, table.concat(parts, " "))
+      local msg = table.concat(parts, " ")
+      table.insert(R.warns, msg)
+      -- 模块初始化失败（init 脚本 pcall 住、warn 出来的，例如 11-29 Fx.lua 局部变量超过 200 个整个编译不过）：也算报错，各测试的「没有报错」都能抓到
+      if msg:find("初始化出错", 1, true) or msg:find("模块编译失败", 1, true) or msg:find("缺少模块", 1, true) then table.insert(R.errors, "警告当报错：" .. msg) end
     end,
     error = error, assert = assert, pcall = pcall, xpcall = xpcall, setmetatable = setmetatable, getmetatable = getmetatable,
     rawget = rawget, rawset = rawset, rawequal = rawequal, unpack = table.unpack,
@@ -1969,6 +2705,8 @@ local function envFor(scriptInst, sd)
         local init = r.init
         r.init = function(G, ...)
           R.Gs[side()] = G
+          -- 金币解锁（Economy.lua）：测试里载具默认全开（老的测试直接召唤各型车）；测金币的测试自己关掉（G.econAll = false）
+          if side() == "server" and G.econAll == nil then G.econAll = true end
           return init(G, ...)
         end
       end
@@ -2014,8 +2752,26 @@ end
 
 ------------------------------------------------------------ 推进时间
 
+-- 粒子计数（tools/mock/vfxreal.lua：殉爆第一秒所有发射器一共喷了多少颗）：R.peCount = { emit = 0, rate = 0, roots = { 实例… } } 时，
+--   Emit 的颗数、开着的发射器 Rate × 时间都记上（只数 roots 下面的发射器；不给 roots 就全数）
+function R.peCounted(o)
+  local pc = R.peCount
+  if not pc then return false end
+  if rawget(o, "_dead") then return false end
+  if not pc.roots then return rawget(o, "_parent") ~= nil end
+  for _, r in ipairs(pc.roots) do if base.IsDescendantOf(o, r) then return true end end
+  return false
+end
 function R.step(dt)
+  local pc = R.peCount
+  if pc then
+    for pe in pairs(R.pes) do
+      if pe.Enabled and pe.Rate > 0 and R.peCounted(pe) then pc.rate = pc.rate + pe.Rate * dt end
+    end
+  end
   clock = clock + dt
+  R.stepNo = (R.stepNo or 0) + 1   -- 第几步（测试按步数地形写入：tools/mock/terrainbg.lua）
+  R.frameDelta, R.mouseDelta = R.mouseDelta, nil
   if R.localPlayer then
     local co = newThread(function() R.RenderStepped:Fire(dt) end, "client")
     resume(co)
@@ -2051,6 +2807,7 @@ R.Vector3 = Vector3
 R.Vector2 = Vector2
 R.CFrame = CFrame
 R.Instance = Instance
+R.RaycastParams = RaycastParams   -- 测试里造射线参数（tools/mock/stream.lua）
 R.Color3 = Color3
 R.base = base
 return R
