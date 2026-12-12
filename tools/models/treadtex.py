@@ -25,14 +25,14 @@ def tex():
     def pnoise(nu, nv, amp):
         out = np.zeros_like(U)
         for _ in range(nu):
-            fu = rng.uniform(1.0, 9.0)
+            fu = rng.uniform(0.3, 2.2)   # 横过履带最多两个来回：大块深浅（原来到 9 个来回，近看板印里一团团的像乱写的字）
             fv = rng.integers(1, nv + 1)
             pu, pv = rng.uniform(0, 2 * np.pi, 2)
             out += np.sin(2 * np.pi * fu * U + pu) * np.sin(2 * np.pi * fv * V + pv)
         out /= max(1, nu) ** 0.5
         return out * amp
 
-    lowN = pnoise(10, 6, 0.35)       # 大块深浅（土压得不均匀，只改透明度）
+    lowN = pnoise(8, 3, 0.3)         # 大块深浅（土压得不均匀，只改透明度）
 
     def smooth(e0, e1, x):
         t = np.clip((x - e0) / (e1 - e0), 0, 1)

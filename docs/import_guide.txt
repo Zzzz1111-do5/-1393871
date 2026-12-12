@@ -45,7 +45,7 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   12-12 B 第九十包（全面大战场：开坦克时武器栏忽闪、车灯位置、履带印、卡）：换脚本（ScriptsUpdate.rbxmx）或者换整个 RobloxTotalBattlefield.rbxlx；
-    另外导一个新模型 models/ui/tread.glb（履带印的花纹，54 KB）
+    另外导一个新模型 models/ui/tread.glb（履带印的花纹，42 KB）
     · 武器栏忽闪：原来画面卡一下（掉一两帧），底下那排武器栏就整排藏起来、再淡入，开坦克时一闪一闪。现在卡一下不藏了（连着好几帧没画才藏）
     · 车灯位置：原来按一个方盒子摆，斜车头的车前灯悬在车头前面、有的陷进车身里。现在照原模型车身的外形摆：
       前灯贴在车头表面（履带正上方那块），尾灯贴在车尾；左右分开对（有的车左右不完全对称）。没导入原模型、零件拼的车照旧
