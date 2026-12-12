@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——整张图的远处地形：沙丘地块的光滑网格
 --   用户 12-01：Sketchfab 上 Rostenbach 的「Dune - Arrakis (WIP)」（CC BY 4.0）——「你就把这个地形当成8x8平方公里 然后 复制套用得了」
 --   「总之在能渲染非常远的基础上我不想看到任何棱角」「地形保持纯沙丘，全图一套光滑网格，远近一致」
@@ -88,6 +90,18 @@ function DuneTiles.init(G)
   local sets = nil
   local folder = nil
   local SANDC = Color3.fromRGB(238, 192, 112)
+  local SANDC0 = SANDC   -- 服务器设的原色
+  -- 远处的沙色和近处统一（同 HoggarFar.lua sandFar：默认「交战区沙色」−20 时乘 FAR_K，12-02「我想看到颜色统一」）
+  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
+  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  local FAR_K = { 0.85, 0.745, 0.545 }
+  local function toneK(sv) return 1 + sv, 1 + sv * ((sv < 0) and 1.15 or 1), 1 + sv * ((sv < 0) and 1.5 or 1) end
+  local function sandFar()
+    local r1, g1, b1 = toneK(tonumber(G.sandToneS) or -0.2)
+    local r0, g0, b0 = toneK(-0.2)
+    return Color3.new(math.clamp(SANDC0.R * FAR_K[1] * r1 / r0, 0, 1), math.clamp(SANDC0.G * FAR_K[2] * g1 / g0, 0, 1), math.clamp(SANDC0.B * FAR_K[3] * b1 / b0, 0, 1))
+  end
+  local sandS = nil
   local function HT() return Map.HT end
   local OPX, OPZ = 0, 0
   local CI0, CI1, CK0, CK1 = 0, -1, 0, -1   -- 体素那一块占哪几格（整格在里面的）
@@ -103,7 +117,8 @@ function DuneTiles.init(G)
       CK0, CK1 = math.ceil(C.z0 / PS), floor(C.z1 / PS) - 1
     end
     local c = Map.COLORS and Map.COLORS.Sand
-    if typeof(c) == "Color3" then SANDC = c end
+    if typeof(c) == "Color3" then SANDC0 = c end
+    SANDC = sandFar()
   end
   local function usable() return Map.NAME == "hoggar" and HT() ~= nil and HT().DUNE ~= nil and (HT().DUNE1 or 1) <= 0 end
   local function ck(i, k) return (i + 4096) * 8192 + (k + 4096) end
@@ -219,14 +234,13 @@ function DuneTiles.init(G)
       l.Parent = gui
       gui.Parent = pg
       hintGui = gui
-      -- 40 秒以后缩成一小行留着（12-01 夜：原来 40 秒就收了，用户进游戏晚一点、被别的面板挡一下就没看见）
-      task.delay(40, function()
+      -- 15 秒以后收掉（12-02 晚用户「ui很乱」：原来 40 秒后缩成一小行一直挂在屏幕顶上——用户每次都是新打开的游戏文件、从来不导入，
+      --   这一行永远在；输出窗口里照样有一条 warn）
+      warn("[全面大战场] " .. text)
+      task.delay(15, function()
         if hintGui ~= gui then return end
-        l.Position = UDim2.new(0.5, 0, 0, 30)
-        l.Size = UDim2.fromOffset(760, 20)
-        l.TextSize = 12
-        l.BackgroundTransparency = 0.55
-        l.TextTransparency = 0.15
+        gui:Destroy()
+        hintGui = nil
       end)
     end)
   end
@@ -254,6 +268,11 @@ function DuneTiles.init(G)
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("duneTiles", function(dt)
     acc += dt
+    if sandS ~= (tonumber(G.sandToneS) or -0.2) then   -- 「交战区沙色」改了：已经铺着的这些跟着换色
+      sandS = tonumber(G.sandToneS) or -0.2
+      SANDC = sandFar()
+      for _, c in pairs(cells) do if c.part and c.part.Color ~= SANDC then c.part.Color = SANDC end end
+    end
     if not sets then
       -- 还没用上：隔一会儿再看（进服时几百块零件是陆续传到的；训练场 / 别的图不看）
       scanT += dt

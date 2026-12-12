@@ -18,10 +18,56 @@ local function report(msg)
 end
 R.report = report
 
+-- 尖峰（tools/mock/spikes.lua）：R.spike 是表时，每次恢复一个线程都量它自己用了多少 CPU（它里面再恢复的线程另算、射线另算），
+--   按线程的函数（定义在哪一行；G.frameConn 连的按名字）记次数、总和、最长一次、最长那次是第几步，和每一步一共用了多少
+local fnOf = setmetatable({}, { __mode = "k" })
+R.fnOf = fnOf
+local spStack = {}
+local function spikeKey(sp, f)
+  local key = sp.keys[f]
+  if key then return key end
+  local info = f and debug.getinfo(f, "S")
+  key = info and ((((info.source or "?"):match("([^/]+)$")) or "?") .. ":" .. tostring(info.linedefined)) or "?"
+  if f then
+    for i = 1, 8 do
+      local n, v = debug.getupvalue(f, i)
+      if not n then break end
+      if n == "name" and type(v) == "string" then key = "帧:" .. v break end
+    end
+  end
+  sp.keys[f or 1] = key
+  return key
+end
 local function resume(co, ...)
   local prev = currentSide
   currentSide = sideOf[co] or currentSide
+  local sp = R.spike
+  if not sp then
+    local ok, err = coroutine.resume(co, ...)
+    currentSide = prev
+    if not ok then report(debug.traceback(co, tostring(err))) end
+    return
+  end
+  local t0, r0 = os.clock(), R.rayT
+  local depth = #spStack + 1
+  spStack[depth] = 0
   local ok, err = coroutine.resume(co, ...)
+  local child = spStack[depth]
+  spStack[depth] = nil
+  local tot = (os.clock() - t0) - (R.rayT - r0)
+  if depth > 1 then spStack[depth - 1] = spStack[depth - 1] + tot end
+  local own = tot - child
+  local key = spikeKey(sp, fnOf[co])
+  local sd = sideOf[co] or "?"
+  local b = sp.by[key]
+  if not b then b = { n = 0, sum = 0, max = 0, at = 0, side = sd } sp.by[key] = b end
+  b.n = b.n + 1
+  b.sum = b.sum + own
+  if own > b.max then b.max, b.at = own, R.stepNo or 0 end
+  local fr = sp.frames[R.stepNo or 0]
+  if not fr then fr = { client = 0, server = 0, top = {} } sp.frames[R.stepNo or 0] = fr end
+  fr[sd] = (fr[sd] or 0) + own
+  fr.top[key] = (fr.top[key] or 0) + own
   currentSide = prev
   if not ok then report(debug.traceback(co, tostring(err))) end
 end
@@ -36,6 +82,7 @@ local task = {}
 local function newThread(f, sd)
   local co = coroutine.create(f)
   sideOf[co] = sd or side()
+  fnOf[co] = f
   if R.sampler then debug.sethook(co, R.sampler, "", 997) end   -- 按行采样（tools/mock/perf.lua）
   return co
 end
@@ -532,9 +579,21 @@ local RaycastParams = { new = function()
   end })
 end }
 
-local Region3 = { new = function(a, b)
+local Region3
+local R3M = { __type = "Region3" }
+R3M.__index = {
+  -- 按格子往外扩成对齐的区域（Roblox 的 Region3:ExpandToGrid）
+  ExpandToGrid = function(self, res)
+    if type(res) ~= "number" or res <= 0 then error("ExpandToGrid 要一个正数", 2) end
+    local a, b = self._min, self._max
+    local f, c = math.floor, math.ceil
+    return Region3.new(v3(f(a._x / res) * res, f(a._y / res) * res, f(a._z / res) * res),
+      v3(c(b._x / res) * res, c(b._y / res) * res, c(b._z / res) * res))
+  end,
+}
+Region3 = { new = function(a, b)
   if typeof(a) ~= "Vector3" or typeof(b) ~= "Vector3" then error("Region3.new 要两个 Vector3", 2) end
-  return setmetatable({ CFrame = CFrame.new((a + b) / 2), Size = b - a, _min = a, _max = b }, { __type = "Region3" })
+  return setmetatable({ CFrame = CFrame.new((a + b) / 2), Size = b - a, _min = a, _max = b }, R3M)
 end }
 R.Region3 = Region3
 local BRICK = { ["Bright red"] = { 196, 40, 28 }, ["Bright blue"] = { 13, 105, 172 }, ["Bright green"] = { 75, 151, 75 }, ["Really red"] = { 255, 0, 0 }, ["Really blue"] = { 0, 0, 255 },
@@ -804,7 +863,8 @@ INST.__index = function(o, k)
 end
 
 INST.__newindex = function(o, k, v)
-  if R.ops then opAt((k == "Parent" and (v == nil and "unparent " or "parent ") or ("set " .. k .. " ")) .. o._cls) end
+  -- 「same」：写的值跟原来一样（真 Roblox 里大多直接返回、不重排界面，只花一次调用的钱）；「set」：真改了
+  if R.ops then opAt((k == "Parent" and (v == nil and "unparent " or "parent ") or (((R.opsSame and rawget(o._p, k) == v) and "same " or "set ") .. k .. " ")) .. o._cls) end
   if k == "Parent" then return setParent(o, v) end
   if k == "Name" then
     if type(v) ~= "string" then error("Name 要字符串", 2) end
@@ -1058,18 +1118,56 @@ def("BasePart", "PVInstance", {
   CollisionGroup = { function(v) return type(v) == "string" and (v == "Default" or R.collisionGroups[v] ~= nil) end, "Default" },   -- 碰撞组（要先 PhysicsService 注册，11-27 碎块）
 }, { events = { Touched = true, TouchEnded = true }, ro = { Position = function(o) return partCF(o).Position end }, noCreate = true })
 def("Part", "BasePart", { Shape = { E("PartType"), Enum.PartType.Block } })
+-- 写过体素的方框（按 256 格分桶）：ReadVoxels 用。WriteVoxels 的方框里有空气（地面以上那几层），模拟器不分——
+--   读的区域碰到写过的方框就当实心（客户端只在地面那一层读，够用）
+local VB = 256
+R.voxBoxes = {}
+function R.voxBox(a, b)
+  local f = math.floor
+  for cx = f(a._x / VB), f((b._x - 1e-6) / VB) do
+    for cz = f(a._z / VB), f((b._z - 1e-6) / VB) do
+      local key = cx * 100000 + cz
+      local L = R.voxBoxes[key]
+      if not L then L = {} R.voxBoxes[key] = L end
+      L[#L + 1] = { a._x, a._y, a._z, b._x, b._y, b._z }
+    end
+  end
+end
+function R.voxHit(a, b)
+  local f = math.floor
+  for cx = f(a._x / VB), f((b._x - 1e-6) / VB) do
+    for cz = f(a._z / VB), f((b._z - 1e-6) / VB) do
+      for _, bx in ipairs(R.voxBoxes[cx * 100000 + cz] or {}) do
+        if a._x < bx[4] and b._x > bx[1] and a._y < bx[5] and b._y > bx[2] and a._z < bx[6] and b._z > bx[3] then return true end
+      end
+    end
+  end
+  return false
+end
 -- 没有 Decoration、GrassLength：Roblox 不许脚本读写这两个（文档 Not Scriptable；一碰就报「不是 Terrain 的有效成员」）——
 --   原来模拟器里能设，测试照样过，真游戏里 pcall 吞了报错、草叶一直没关掉（用户 11-21：坦克还是半截身子在地里）
 def("Terrain", "BasePart", {
   WaterColor = { T.Color3, newC3(0.05, 0.33, 0.36) }, WaterTransparency = { T.number, 0.3 }, WaterReflectance = { T.number, 1 },
   WaterWaveSize = { T.number, 0.15 }, WaterWaveSpeed = { T.number, 10 },
 }, { noCreate = true, methods = {
+  -- 材质颜色（服务器开服 World.lua 设、客户端 Settings.lua 本机调「交战区沙色」）：按材质名记
+  SetMaterialColor = function(self, mat, c)
+    if typeof(mat) ~= "EnumItem" or typeof(c) ~= "Color3" then error("SetMaterialColor(Enum.Material, Color3)", 2) end
+    rawset(self, "_matCol", rawget(self, "_matCol") or {})
+    self._matCol[mat.Name] = c
+  end,
+  GetMaterialColor = function(self, mat)
+    if typeof(mat) ~= "EnumItem" then error("GetMaterialColor(Enum.Material)", 2) end
+    local t = rawget(self, "_matCol")
+    return (t and t[mat.Name]) or newC3(0.56, 0.49, 0.37)
+  end,
   WriteVoxels = function(_, region, res, mats, occ)
     if typeof(region) ~= "Region3" or res ~= 4 or type(mats) ~= "table" or type(occ) ~= "table" then error("WriteVoxels(Region3, 4, 材质表, 占有率表) 参数不对", 2) end
     local sx, sy, sz = #mats, #(mats[1] or {}), #((mats[1] or {})[1] or {})
     if sx * sy * sz > 4194304 then error("WriteVoxels 一次最多 4194304 个体素", 2) end
     local want = region.Size / 4
     if math.abs(want.X - sx) > 0.01 or math.abs(want.Y - sy) > 0.01 or math.abs(want.Z - sz) > 0.01 then error("WriteVoxels 数组大小和区域对不上", 2) end
+    R.voxBox(region._min, region._max)
     R.voxelsWritten = (R.voxelsWritten or 0) + sx * sy * sz
     if R.voxelLog then   -- 测试开着才记（第几步、多少体素、写的是哪一片：x0 / z0 / x1 / z1）
       local mn, mx = region._min, region._max
@@ -1107,9 +1205,35 @@ def("Terrain", "BasePart", {
       end
     end
   end,
+  -- 读体素（模拟器不存体素：写过的方框里一律当沙、外面当空气；客户端看「这一块写好没有」用：Client/HoggarFar.lua voxProbe）
+  ReadVoxels = function(_, region, res)
+    if typeof(region) ~= "Region3" or res ~= 4 then error("ReadVoxels(Region3, 4) 参数不对", 2) end
+    local a, b = region._min, region._max
+    for _, v in ipairs({ a._x, a._y, a._z, b._x, b._y, b._z }) do
+      if math.abs(v / 4 - math.floor(v / 4 + 0.5)) > 1e-6 then error("ReadVoxels 的区域要按 4 格对齐（先 ExpandToGrid(4)）", 2) end
+    end
+    local sx, sy, sz = math.floor((b._x - a._x) / 4 + 0.5), math.floor((b._y - a._y) / 4 + 0.5), math.floor((b._z - a._z) / 4 + 0.5)
+    if sx * sy * sz > 4194304 then error("ReadVoxels 一次最多 4194304 个体素", 2) end
+    local solid = R.voxHit(a, b)
+    local m = solid and Enum.Material.Sand or Enum.Material.Air
+    local mats, occ = {}, {}
+    for i = 1, sx do
+      mats[i], occ[i] = {}, {}
+      for j = 1, sy do
+        mats[i][j], occ[i][j] = {}, {}
+        for k = 1, sz do mats[i][j][k], occ[i][j][k] = m, solid and 1 or 0 end
+      end
+    end
+    R.voxReads = (R.voxReads or 0) + 1
+    return mats, occ
+  end,
   FillBlock = function(_, c, size, mat)
     if not isCF(c) or not isV3(size) or typeof(mat) ~= "EnumItem" or mat.EnumType ~= "Material" then error("FillBlock(CFrame, Vector3, Material) 参数不对", 2) end
     if size._x > 2048 * 4 or size._z > 2048 * 4 then error("FillBlock 区域太大", 2) end
+    if mat.Name ~= "Air" then
+      local p0 = c.Position
+      R.voxBox(v3(p0._x - size._x / 2, p0._y - size._y / 2, p0._z - size._z / 2), v3(p0._x + size._x / 2, p0._y + size._y / 2, p0._z + size._z / 2))
+    end
     table.insert(R.terrainFills, { k = "block", p = c.Position, size = size, mat = mat.Name, n = R.stepNo })   -- 宣传片录场景用；n 第几步
     if R.voxCols and mat.Name == "Air" then   -- 拆掉校准平台：记的列一起清掉
       local p0 = c.Position
@@ -1243,7 +1367,7 @@ local tb = {}
 for k, v in pairs(textProps) do tb[k] = v end
 tb.AutoButtonColor = { T.bool, true }
 tb.Modal = { T.bool, false }
-def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true } })
+def("TextButton", "GuiObject", tb, { events = { Activated = true, MouseButton1Click = true, MouseButton1Down = true, MouseButton1Up = true, MouseButton2Click = true, MouseButton2Down = true, MouseButton2Up = true } })
 -- 输入框（改枪界面的改枪码）：只记属性；没人点进去，一直不是焦点
 local tbx = {}
 for k, v in pairs(textProps) do tbx[k] = v end
@@ -1259,7 +1383,7 @@ def("UIAspectRatioConstraint", "Instance", { AspectRatio = { T.number, 1 }, Aspe
 def("WeldConstraint", "Instance", { Part0 = { T.Instance, nil }, Part1 = { T.Instance, nil }, Enabled = { T.bool, true } })
 def("BodyColors", "Instance", { HeadColor3 = { T.Color3, newC3(1, 1, 1) }, TorsoColor3 = { T.Color3, newC3(1, 1, 1) }, LeftArmColor3 = { T.Color3, newC3(1, 1, 1) }, RightArmColor3 = { T.Color3, newC3(1, 1, 1) }, LeftLegColor3 = { T.Color3, newC3(1, 1, 1) }, RightLegColor3 = { T.Color3, newC3(1, 1, 1) } })
 def("Team", "Instance", { TeamColor = { function(v) return typeof(v) == "BrickColor" end, nil }, AutoAssignable = { T.bool, true } })
-def("UIStroke", "Instance", { Color = { T.Color3, newC3(0, 0, 0) }, Thickness = { T.number, 1 }, Transparency = { T.number, 0 }, ApplyStrokeMode = { E("ApplyStrokeMode"), Enum.ApplyStrokeMode.Contextual },
+def("UIStroke", "Instance", { Enabled = { T.bool, true }, Color = { T.Color3, newC3(0, 0, 0) }, Thickness = { T.number, 1 }, Transparency = { T.number, 0 }, ApplyStrokeMode = { E("ApplyStrokeMode"), Enum.ApplyStrokeMode.Contextual },
   LineJoinMode = { E("LineJoinMode"), Enum.LineJoinMode.Round } })
 def("UIListLayout", "Instance", {
   FillDirection = { E("FillDirection"), Enum.FillDirection.Vertical }, HorizontalAlignment = { E("HorizontalAlignment"), Enum.HorizontalAlignment.Left },
@@ -1662,7 +1786,8 @@ function R.castRay(origin, dir, params, root)   -- root：从哪里往下找零�
   local inc = params and params.FilterType == Enum.RaycastFilterType.Include
   local list = params and params.FilterDescendantsInstances or {}
   for _, o in ipairs(descendants(root or ws, {})) do
-    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and o._p.CanQuery ~= false and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
+    -- 真 Roblox：CanQuery = false 只在 CanCollide = false 时才管用（碰撞开着的零件射线照样打得到——12-02 阿哈加尔四周看不见的墙就是这样把飞机判撞的）
+    if isA(o._cls, "BasePart") and o._cls ~= "Terrain" and (o._p.CanQuery ~= false or o._p.CanCollide ~= false) and not (o._p.Transparency == 1 and o._p.CanCollide == false and o._p.Name ~= "Root" and o._p.Name ~= "Hit") then
       local ok = true
       if params then
         local u = underAny(o, list)

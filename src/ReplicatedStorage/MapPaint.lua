@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场——地图的「卫星图」：按 Map.lua 的高度、材质一个像素一个像素算颜色（客户端 MapUI 用 EditableImage 画小地图、部署地图）
 --   用户 11-19：右上角小地图显示内容更精细、颜色更暗淡、更拟真（原来是按高度分几档的色块，110 × 110 格）
 --   · 海：按水深从浅滩的灰绿到深海的墨蓝，海底的起伏也带一点阴影；岸边一圈浅色的浪
@@ -45,8 +46,9 @@ do
   LX, LY, LZ = LX / l, LY / l, LZ / l
 end
 
+local RUNWAYS = { "AIRFIELD", "AFIELD2" }   -- 12-02：原来每个像素现建这张表（一块细节块一万六千次）
 local function runwayAt(Map, x, z)
-  for _, k in ipairs({ "AIRFIELD", "AFIELD2" }) do
+  for _, k in ipairs(RUNWAYS) do
     local A = Map[k]
     if A and A.len and math.abs(x - A.x) <= A.len / 2 and math.abs(z - A.z) <= (A.wid or 90) / 2 then return true end
   end

@@ -307,6 +307,9 @@ R.osTime = 1.8e9   -- 服务器时钟（GetServerTimeNow）由测试推
 R.workspace:SetAttribute("DayFix", 17.0)
 tick(7)   -- 先停在 17:00 缓到位，下面量的是钟点自己走的那一段
 R.workspace:SetAttribute("DayFix", nil)
+local CfgDN = R.require(RS:FindFirstChild("Config")).DayNight
+local lockDay0 = CfgDN.lockDay
+CfgDN.lockDay = nil   -- 12-02 起昼夜更替关着（lockDay）：这一段测的是钟点自己走的那一套，先打开
 R.workspace:SetAttribute("DayT0", DC.t0For(17.0, R.workspace:GetServerTimeNow()))
 R.ops = {}
 local stepsN, maxStep, prevB = 40, 0, nil
@@ -323,6 +326,7 @@ local cEnd = CG.clockNow()
 check(cEnd > 18.5 and tw <= stepsN * 28 and tw >= stepsN * 5 and maxStep < 0.12,
   string.format("17:00 走到 %.2f（快进 4 分钟）：%d 次更新共写 %d 个属性（每次最多二十几个），亮度每步最多变 %.3f", cEnd, stepsN, tw, maxStep))
 R.osTime = nil
+CfgDN.lockDay = lockDay0
 -- 远处景深：地面上 0.06、开镜关、开飞机轻一点 0.035、看光电吊舱关、画面卡（自动画质低）关
 R.workspace:SetAttribute("DayFix", 12)
 tick(7)

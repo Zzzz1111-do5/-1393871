@@ -1,3 +1,4 @@
+--!optimize 2
 -- 自动生成（tools/models/bld2glb.py），别手改：地图建筑的原模型（models/bld/buildings.glb，网页版地图用的写实模型）的元数据
 --   [键] = { name 中文名, w / h / d 宽、高、深（格，1 米 = 2.8 格）, o 在 GLB 里的原点, parts[块名] = { c 中心, s 大小, col 没贴图的块的颜色 },
 --     credit 署名 }；坐标 X 右、Y 上、−Z 正面，原点在地面、占地中心；导入后 MeshPart 叫 B_<键>__<块名>

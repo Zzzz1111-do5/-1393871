@@ -133,7 +133,7 @@ local function sortie(key, name)
   T.runUntil(function() return P.vehicle ~= nil end, 30, 0.05)
   out.veh = P.vehicle
   local t1 = R.clock()
-  T.runUntil(function() return not guiOn() end, 10, 0.05)
+  T.runUntil(function() return not guiOn() end, 16, 0.05)
   out.lift = R.clock() - t1
   out.off = not guiOn()
   out.actAtLift = far().act
@@ -167,7 +167,7 @@ check(o.left == 0 and G.terrainAreaLeft(pts1) == 0, "出车那一刻这一片体
 check(o.readyAtSpawn and o.leftAtSpawn == 0 and o.actAtSpawn == o.targetAtSpawn and o.zoneAtSpawn == "battle",
   string.format("出生那一刻客户端那一带铺好了（没拼的 %s 格，最细第 %s 圈 / 该到第 %s 圈）", tostring(o.leftAtSpawn), tostring(o.actAtSpawn), tostring(o.targetAtSpawn)))
 check(o.veh ~= nil and not o.veh.air, "坐进了坦克")
-check(o.off and o.lift <= 2.5, string.format("坐进车 %.1f 秒掀开加载画面", o.lift))
+check(o.off and o.lift >= 2.4 and o.lift <= 4.5, string.format("坐进车 %.1f 秒掀开加载画面（12-03「增加进入地图和测试场的时间 等他加载」：至少多盖 2.5 秒）", o.lift))
 check(o.preAfter == nil, "掀开以后没有「加载中」的状态了")
 check(o.focusAdd == 1, "开着 streaming：等的时候出生点有一个加载中心（" .. o.focusAdd .. " 个）")
 -- 掀开以后：镜头归开车的、就在车旁边；远处的地形不用再补铺
@@ -194,7 +194,7 @@ do
   end)
   check(hit ~= nil, "车脚下的地形在客户端打得到")
 end
-R.run(13)
+R.run(21)   -- 加载中心出车以后留 20 秒（12-03 从 12 秒放宽）
 check(focusLog("remove") >= 1, "出车以后加载中心收掉了")
 backToHangar()
 check(zoneOf(camPos()) == "lobby", "回机库：镜头回到机库")
@@ -229,7 +229,7 @@ check((o.client or -1) >= 0 and o.sent and not o.late, "服务器等到客户端
 check(o.readyAtSpawn and o.leftAtSpawn == 0 and o.actAtSpawn == o.targetAtSpawn,
   string.format("出生那一刻客户端那一带铺好了（没拼的 %s 格，最细第 %s 圈）", tostring(o.leftAtSpawn), tostring(o.actAtSpawn)))
 check(o.veh ~= nil and o.veh.air and not o.veh.def.heli, "坐进了固定翼")
-check(o.off and o.lift <= 2.5, string.format("坐进飞机 %.1f 秒掀开加载画面", o.lift))
+check(o.off and o.lift >= 2.4 and o.lift <= 4.5, string.format("坐进飞机 %.1f 秒掀开加载画面（至少多盖 2.5 秒）", o.lift))
 do
   -- 飞三秒：最细那一圈不换档、新排的没拼的格子不多（照镜头挪动正常换的那几排）
   local act0, worst, changed = far().act, 0, false
@@ -270,7 +270,7 @@ enoughSp()
 T.act("deployVeh", key1)
 local okAgain = T.runUntil(function() return P.alive and P.vehicle ~= nil end, 60, 0.05)
 check(okAgain, "再点一次照常出得来")
-T.runUntil(function() return not guiOn() end, 10, 0.05)
+T.runUntil(function() return not guiOn() end, 16, 0.05)
 check(not guiOn(), "加载画面掀开了")
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()

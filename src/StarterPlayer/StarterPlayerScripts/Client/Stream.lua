@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——流式加载（Workspace.StreamingEnabled）的配套：用户 11-24 晚「streaming 优化」「各种 3A 游戏的那种优化」
 --   地点文件里开了 streaming（tools/build_rbxlx.py、tools/build.luau 写的 Workspace 属性）以后，客户端只有身边一片（StreamingTargetRadius 以内）的
 --   地图零件和地形；远处的地形照样画得出来（低细节），可是客户端的射线打不到它——激光测距、瞄准点、标点、舰炮的落点都会打空。

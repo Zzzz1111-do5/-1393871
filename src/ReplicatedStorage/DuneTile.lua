@@ -1,4 +1,5 @@
 --!native
+--!optimize 2
 -- 全面大战场——沙丘地块（用户 12-01：Sketchfab 上 Rostenbach 的「Dune - Arrakis (WIP)」，CC BY 4.0——
 --   「你就把这个地形当成8x8平方公里 然后 复制套用得了」）：一块 22528 格见方（11 × 2048，约 8 公里）的沙丘，四条边修成接得上，一块接一块平铺。
 --   高度表 256 × 256（DuneTileA / DuneTileB，tools/models/dune_tile.py 从原模型取的），这里按周期的 Catmull-Rom 取任意一点的高——

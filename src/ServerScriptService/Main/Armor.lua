@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——地面载具（坦克、装甲车、防空、火炮）：部署（名额、冷却）、开车（位置由开车的客户端算，服务器查速度、查下水）、
 --   开火（主炮炮弹有弹道、并列机枪直射、榴弹炮 / 火箭炮曲射）、烟幕弹（从型号规定的发射筒打出去，落地起烟团，挡住机器人的视线）、
 --   下车 / 上车、被毁（车组阵亡、残骸烧一会儿、这个名额冷却）
@@ -149,6 +151,7 @@ function Armor.init(G)
     return x, z
   end
   -- 车底在 (x, z)、朝向 face 时的车底 CFrame（按四个角的地面高度定俯仰、侧倾）
+  local LIFT_UV = { -0.45, 0, 0.45 }   -- 车底下 3 × 3 个点（原来每次现建两张表；12-02）
   local function baseAt(d, x, z, face)
     face = V(face.X, 0, face.Z)
     if face.Magnitude < 0.01 then face = V(0, 0, -1) end
@@ -163,8 +166,8 @@ function Armor.init(G)
     -- 坡顶、山脊上四角的平面会切进地里：车底下再取 9 个点，冒出平面就整车抬起来（同客户端 Drive.lua）
     local gf, gr = (yf - yb) / (d.L * 0.8), (yr - yl) / (d.W * 0.8)
     local lift = 0
-    for _, u in ipairs({ -0.45, 0, 0.45 }) do
-      for _, s in ipairs({ -0.45, 0, 0.45 }) do
+    for _, u in ipairs(LIFT_UV) do
+      for _, s in ipairs(LIFT_UV) do
         local p = c + face * (u * d.L) + right * (s * d.W)
         local over = gh(p) - (y + gf * u * d.L + gr * s * d.W)
         if over > lift then lift = over end
@@ -262,6 +265,11 @@ function Armor.init(G)
       local old = table.remove(wrecks, 1)
       if old then G.removeEnt(old) end
     end
+    -- 12-02 用户「游戏内被干掉的载具10秒后消失」：残骸烧 10 秒就收走（原来整局留着当掩体）；试驾场、武器测试场的靶车也一样（到时候再来一辆）
+    task.delay((Config.Wt and Config.Wt.wreckKeep) or 10, function()
+      for i, x in ipairs(wrecks) do if x == e then table.remove(wrecks, i) break end end
+      pcall(G.removeEnt, e)
+    end)
   end
   -- 炮管的命中盒（用户 11-29「机炮和坦克炮和导弹是能打烂炮管的」）：车的命中盒是车体那么大的一个方块，伸出车体的那截炮管原来打不着——
   --   每辆有炮的车另放一根细长的方块顺着炮管（炮耳轴前 1.2 格到炮口；双联炮两根都包住），每帧跟着车、炮塔转角、炮管俯仰摆（G.onFrame）；
@@ -413,7 +421,7 @@ function Armor.init(G)
           if x == self then table.remove(vehicles, i) break end
         end
       end)
-      keepWreck(self)   -- 残骸整局留着（战雷：烧黑的车壳当掩体），不再 25 秒就收走
+      keepWreck(self)   -- 残骸烧 10 秒收走（12-02 用户「游戏内被干掉的载具10秒后消失」）
     end
     table.insert(vehicles, e)
     return e
@@ -591,7 +599,11 @@ function Armor.init(G)
       local lim = Map.Zones and Map.Zones.land(zn, Map) or Map.R
       if math.abs(rx) > lim or math.abs(rz) > lim then bad = true end
       -- 战场区域的界：地形边上往里 OOB_IN 格（出了界读秒，下面 oobStep；地形边上照旧拉回）
-      oobOut = math.abs(rx) > lim - OOB_IN or math.abs(rz) > lim - OOB_IN
+      --   12-02 晚（测试员对照战雷、用户转来：「隐形墙对地面车只是拦住，没有出界读秒」）：交战区四周有看不见的墙（Map.ZONE）的图，
+      --   原来读秒线在 ±11088 格、墙在 ±8400，根本开不到——改成离墙 260 格以内就开始读秒
+      local oobLim = lim - OOB_IN
+      if zn == "battle" and Map.ZONE then oobLim = math.min(oobLim, Map.ZONE - 260) end
+      oobOut = math.abs(rx) > oobLim or math.abs(rz) > oobLim
     end
     e.lastSync = t
     if bad then
@@ -672,7 +684,7 @@ function Armor.init(G)
     s.fixT = (s.fixT or 0) - dt
     if s.fixT <= 0 then
       s.fixT = 0.15
-      G.fx({ k = "shotFix", id = s.id, p = s.pos, v = s.vel })
+      G.fx({ k = "shotFix", id = s.id, ts = workspace:GetServerTimeNow(), p = s.pos, v = s.vel })
     end
     return false
   end
@@ -776,7 +788,15 @@ function Armor.init(G)
       G.fx({ k = "vfire", p = mz.Position, d = gdir, f = w.fx, id = e.id, r = (w.rate < 0.5) and w.rate or nil, c = w.cal, g = bi })   -- r、c：机关炮的射速、口径（客户端声音按它）；g：双联炮哪一门（那一门后坐）
     elseif w.kind == "gun" then
       S.own = true   -- 他自己的客户端已经本地画了、响了（Weapons.lua botShot 给这一发带上 by）
-      G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0)
+      -- 真弹道（12-02 晚，Weapons.lua G.mgShot）：散布是他客户端随的（曳光照它画好了），这里限一下大小
+      local sp = type(msg) == "table" and msg.sp or nil
+      local ex, ey = nil, nil
+      if type(sp) == "table" and type(sp[1]) == "number" and type(sp[2]) == "number" and sp[1] == sp[1] and sp[2] == sp[2] then
+        local lim = math.rad(BAL.mgSpec(wid, w).sp) * 1.05
+        ex, ey = math.clamp(sp[1], -lim, lim), math.clamp(sp[2], -lim, lim)
+      end
+      if G.mgShot then G.mgShot(mz.Position, gdir, w, S, { e.model, P.char }, wid, ex, ey)
+      else G.botShot(mz.Position, mz.Position + spreadDir(gdir, w.spread) * w.range, w, S, { e.model, P.char }, 0) end
     elseif w.kind == "sam" then
       -- 地空导弹（铠甲-S1 的 57E6）：要客户端用防空火控雷达锁住的那架飞机（msg.tgt，AaFcs 的 Q 锁定）——服务器看一眼（敌方、飞机、射程里），
       --   从炮两边的发射筒出去（左右轮流），按飞机导弹那套导引追（Air.lua 的 G.airGuideMissile，飞行参数 AirDefs.W）；被打的那架响导弹来袭告警
@@ -806,9 +826,13 @@ function Armor.init(G)
         lp = (mz * CF(e.samSide * 1.3, 0.2, 2.0)).Position
         v0 = gdir * 80 + V(0, 12, 0)
       end
-      local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = aw.life or 13,
-        step = G.airGuideMissile, age = 0, tgt = tg, tgId = tg.id, byEnt = e.id })
-      if tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
+      -- 出筒（12-02 用户「防空车导弹打出去的时候是能感觉到导弹的质量和加速感的」）：抛射的（AirDefs ejT：单兵弹的筒、垂直冷发射）先不点火
+      --   飞 ejT 秒（往下坠一点 / 弹到空中），客户端这时候不喷火；点火以后推力按 ramp 涨起来（AirDefs.motorAcc）
+      local ejT = aw.ejT
+      if ejT and not (sm and sm.up) then v0 = gdir * 60 + V(0, 6, 0) end   -- 抛射药推出来比导轨上冲出去慢
+      local sh = G.launch({ kind = "missile", pos = lp, vel = v0, w = aw, src = S, ignore = { e.model, P.char }, life = (aw.life or 13) + (ejT or 0),
+        step = G.airGuideMissile, age = 0, ejT = ejT, tgt = tg, tgId = tg.id, byEnt = e.id })
+      if G.mslWarn then G.mslWarn(tg, sh.id, wid) elseif tg.driver and tg.driver.pl then G.R.Drive:FireClient(tg.driver.pl, { op = "rwr", id = sh.id, w = wid }) end
       G.fx({ k = "vfire", p = lp, d = v0.Unit, f = "msl", id = e.id })
     elseif w.kind == "atgm" then
       -- 反坦克导弹（用户 11-25「全部都做」⑥：布雷德利的陶式、BMP-1 的「婴儿」）：从炮塔侧面的发射架出去，半自动有线制导——

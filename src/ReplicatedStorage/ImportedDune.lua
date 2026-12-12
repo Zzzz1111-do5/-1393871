@@ -1,3 +1,4 @@
+--!optimize 2
 -- 沙丘地块切出来的网格（models/terrain/dune_arrakis.glb）每块的包围盒：tools/models/dune_tile.py 生成，别手改
 --   HI 细（24 × 24 格一块，零件名 P_dune__H_列_行）、LO 粗（8 × 8，P_dune__L_列_行）、XL 最粗（4 × 4，P_dune__X_列_行）；
 --   每块 { 包围盒中心高（地块最低处算 0）, 包围盒多高 }，键 = 列 * 11 + 行（列沿 X、行沿 Z，从 0 起）

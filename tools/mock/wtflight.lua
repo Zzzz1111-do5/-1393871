@@ -135,10 +135,9 @@ check(cone and isWhite(strokeOf(cone).Color) and isWhite(strokeOf(head).Color), 
 if st.lock and w then st.lockT = (w.lockTime or 1) + 0.1 end
 R.run(1 / 30)
 check(st.lock ~= nil and cone and isRed(strokeOf(cone).Color) and isRed(strokeOf(head).Color), "锁上了：都变红")
+-- 12-03「雷达锁定框不要给我变大变小 保持那个大小 就用这三个锁定就行 其他图标去掉」：锁定框只给雷达锁着的那一架，导弹的锁看小圈
 local lb = find("WtLockBox")
-check(lb and T.visible(lb) and lb:FindFirstChild("Range") and lb:FindFirstChild("Range").Text:find("m") ~= nil and lb:FindFirstChild("Closure").Text:find("m/s") ~= nil,
-  "锁定框：距离 " .. tostring(lb and lb:FindFirstChild("Range") and lb.Range.Text) .. "、接近速度 " .. tostring(lb and lb:FindFirstChild("Closure") and lb.Closure.Text))
-check(lb and lb:FindFirstChild("AltDiff") and lb.AltDiff.Text ~= "", "高度差：" .. tostring(lb and lb:FindFirstChild("AltDiff") and lb.AltDiff.Text))
+check(st.rdLock ~= nil or not (lb and T.visible(lb)), "红外弹锁上、雷达没锁：不套锁定框（只有大圈、小圈）")
 local sel = find("WtSeeker")
 check(sel and sel.Text == C.T("wt.seeker", C.T("wt.seekLock")), "底下写「导引头：已锁定」：" .. tostring(sel and sel.Text))
 

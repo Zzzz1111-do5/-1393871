@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——车被打爆（用户 11-25「载具爆炸效果不够猛画风不够战雷」；11-27「坦克爆炸照战雷做」「M3 上要丝滑」）：照真车殉爆的录像做，写实、不卡通
 --   殉爆（服务器 Wt.lua destroy 的 why = "ammo"，View.lua 车变残骸那一帧调 G.wreckFx）：按车的编号从三种样子里挑一种（战雷 Drone Age：每次不一样，但所有人看到的一样）——
 --     A「大火球」：白热闪光 → 翻滚的大火球（白热的芯、橙红的火）→ 裹着它往上翻的煤黑浓烟（蘑菇），一大把火星
@@ -140,12 +142,14 @@ function WreckFx.init(G)
     local R = 14 * q
     local a = v == "A"
     -- 车上往上冲：阻力小一点、往上快一点，火冲出去的高度比一团火大，看着是一根往上冒的火柱（不是一个胀开的球）
-    return { tex = TX.CORE, life = { 0.7, 1.25 }, spd = a and { R * 0.6, R * 1.6 } or { R * 1.0, R * 2.6 }, spread = a and 180 or 45, drag = a and 5 or 2.6,
-      acc = V(0, R * (a and 0.8 or 1.4), 0), rot = 90,
-      size = a and seq(0, R * 0.6, 0.3, R * 1.2, 1, R * 1.45) or seq(0, R * 0.5, 0.3, R * 1.0, 1, R * 1.25), tr = seq(0, 0, 0.5, 0.25, 0.8, 0.6, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
-      col = cs(0, FIRE_WHITE, 0.32, RGB(255, 238, 196), 0.55, RGB(255, 172, 72), 0.8, RGB(170, 64, 26), 1, RGB(70, 36, 22)),
+    -- 12-02 用户（战雷截图）「爆炸窜出来的是大面积不规则的这种东西 应该不是烟」：主体是一大团翻滚的亮火云——
+    --   一团团火从车身上一大片范围里往上、往外涌（散得开、速度不一），胀得大、亮得久（白黄的芯 → 橙 → 暗橙），慢慢淡掉，不是一根细火柱
+    return { tex = TX.CORE, life = { 1.1, 2.1 }, spd = a and { R * 0.5, R * 1.6 } or { R * 0.5, R * 2.0 }, spread = a and 180 or 62, drag = a and 4.5 or 2.4,
+      acc = V(0, R * (a and 0.7 or 1.0), 0), rot = 70,
+      size = a and seq(0, R * 0.7, 0.25, R * 1.5, 1, R * 1.9) or seq(0, R * 0.6, 0.25, R * 1.35, 1, R * 1.8), tr = seq(0, 0, 0.45, 0.12, 0.75, 0.45, 1, 1),   -- 11-28 夜「不要一下子就消失要慢慢消失」
+      col = cs(0, FIRE_WHITE, 0.25, RGB(255, 240, 200), 0.5, RGB(255, 186, 90), 0.78, RGB(214, 104, 40), 1, RGB(120, 70, 44)),
       le = 0.95, li = 0, bright = 4, z = 3, shape = a and { "Sphere", "Volume", "Outward" } or nil,
-      box = a and V(R * 0.8, R * 0.8, R * 0.8) or V(R * 0.9, R * 0.3, R * 0.9), prio = 1 }
+      box = a and V(R * 0.9, R * 0.9, R * 0.9) or V(R * 1.5, R * 0.5, R * 1.5), prio = 1 }
   end)
   VL.def("wHeart", function(q)   -- A1′ 白热的芯（用户 11-28「战雷的火中心偏白」）：火球正中几团叠加发光的白光，比火球芯活得久一点，慢慢转金黄、淡掉
     local R = 14 * q
@@ -161,18 +165,24 @@ function WreckFx.init(G)
       size = seq(0, R * 0.5, 0.25, R * 1.1, 1, R * 0.7), tr = seq(0, 0.05, 0.5, 0.25, 1, 1), col = cs(0, FIRE_WHITE, 0.2, FIRE_PALE, 0.5, FIRE_MID, 1, FIRE_DARK),
       le = 0.9, li = 0, bright = 3.5, z = 2, prio = 1 }
   end)
-  VL.def("wSoot", function(q, v)   -- A3 黑烟蘑菇：从火上面翻上去，越升越大、越淡，顺风歪（var A：半空，往四面八方）
+  -- 12-02 用户「坦克爆炸的烟雾过于大 过于规律」：黑烟收小一半（最后 R × 3.4 → 1.9）、活得短一点、速度和方向散得开（不再是一根整齐往上胀的烟柱），
+  --   从车身上一片扁的范围里出来（不是一个点）；下面发射时再分成大小不一的几团、各自歪向一边
+  VL.def("wSoot", function(q, v)   -- A3 黑烟：从火上面翻上去，越升越大、越淡，顺风歪（var A：半空，往四面八方）
     local R = 14 * q
-    return { tex = TX.SOOT, life = { 9, 15 }, spd = { R * 0.5, R * 1.5 }, spread = (v == "A") and 180 or 32, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
-      size = seq(0, R * 0.7, 0.2, R * 1.6, 1, R * 3.4), tr = seq(0, 1, 0.05, 0.08, 0.4, 0.18, 0.75, 0.55, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
+    return { tex = TX.SOOT, life = { 5, 12 }, spd = { R * 0.2, R * 1.3 }, spread = (v == "A") and 180 or 58, drag = 1.9, acc = V(0, R * 0.3 + 2.5, 0), wind = true, rot = 22, wup = true,
+      box = (v ~= "A") and V(R * 0.9, R * 0.3, R * 0.9) or nil,
+      size = seq(0, R * 0.45, 0.2, R * 1.05, 1, R * 1.9), tr = seq(0, 1, 0.05, 0.12, 0.4, 0.26, 0.75, 0.62, 1, 1), col = cs(RGB(255, 255, 255)), z = 1, prio = 2 }
   end)
   VL.def("wEdge", function(q, v)   -- A3 外沿浅一点的烟
     local R = 14 * q
-    return { tex = TX.SMOKE, life = { 9, 15 }, spd = { R * 0.6, R * 1.6 }, spread = (v == "A") and 180 or 40, drag = 1.6, acc = V(0, R * 0.38 + 3, 0), wind = true, rot = 6, wup = true,
-      size = seq(0, R * 0.8, 0.2, R * 1.8, 1, R * 3.6), tr = seq(0, 1, 0.05, 0.1, 0.4, 0.28, 0.75, 0.6, 1, 1), col = cs(RGB(44, 41, 38), RGB(78, 74, 70)), z = 1, prio = 2 }
+    return { tex = TX.SMOKE, life = { 5, 12 }, spd = { R * 0.3, R * 1.4 }, spread = (v == "A") and 180 or 65, drag = 1.9, acc = V(0, R * 0.3 + 2.5, 0), wind = true, rot = 22, wup = true,
+      box = (v ~= "A") and V(R * 0.9, R * 0.3, R * 0.9) or nil,
+      size = seq(0, R * 0.5, 0.2, R * 1.15, 1, R * 2.1), tr = seq(0, 1, 0.05, 0.16, 0.4, 0.34, 0.75, 0.66, 1, 1), col = cs(RGB(170, 164, 156), RGB(204, 200, 194)), z = 1, prio = 2 }   -- 12-02：外圈是浅灰白的烟（截图），不是黑的
   end)
-  VL.def("wSpark", function()   -- A4 火星：往四周上方撒，顺着飞的方向拉成线，带重力落
-    return { tex = TX.GLOW, life = { 0.9, 2.2 }, spd = { 30, 85 }, spread = 70, drag = 0.6, acc = V(0, -28, 0),
+  -- 12-02 用户「火花目前是横着出来的」：原来往上 ±70° 撒、速度慢——大半斜着往两边飞再掉下来，看着是横的；
+  --   改成主要往上喷（±32°）、快，飞高了再拉着弧落下来
+  VL.def("wSpark", function()   -- A4 火星：往上方撒，顺着飞的方向拉成线，带重力落
+    return { tex = TX.GLOW, life = { 1.0, 2.2 }, spd = { 50, 130 }, spread = 32, drag = 0.7, acc = V(0, -32, 0),
       size = seq(0, 0.5, 1, 0.15), tr = seq(0, 0, 0.8, 0.2, 1, 1), col = cs(RGB(255, 232, 170), RGB(255, 150, 70)), le = 1, li = 0, bright = 3,
       vp = true, sq = seq(0, 2, 1, 0.8), prio = 3 }
   end, true)
@@ -318,13 +328,21 @@ function WreckFx.init(G)
       local out = V(math.cos(sa), 0, math.sin(sa))
       local side = at + out * (R * xr(0.3, 0.5)) + V(0, R * xr(0, 0.15), 0)
       local sup = jit((UP + out * 0.6).Unit, 12)
-      VL.emit("wHeart", q, CF(at + V(0, R * 0.15, 0)), N(4 * m, k))
-      VL.emit("wCore", q, upCF(at, up), N(6.5 * m, k))
-      VL.emit("wCore", q, upCF(side, sup), N(3.5 * m, k))
+      VL.emit("wHeart", q, CF(at + V(0, R * 0.15, 0)), N(5 * m, k))
+      -- 火云：主团 + 边上一团 + 两三团大小不一、方向各歪的小团——整团火一边鼓一边凹、不对称（12-02「大面积不规则」）
+      VL.emit("wCore", q, upCF(at, up), N(10 * m, k))
+      VL.emit("wCore", q * xr(0.8, 1.0), upCF(side, sup), N(6 * m, k))
+      for _ = 1, 2 + ((math.random() < 0.5) and 1 or 0) do
+        local oa = xr(0, 2 * math.pi)
+        local o2 = at + V(math.cos(oa), 0, math.sin(oa)) * (R * xr(0.2, 0.6)) + V(0, R * xr(0, 0.3), 0)
+        VL.emit("wCore", q * xr(0.55, 0.85), upCF(o2, jit((UP + V(math.cos(oa), 0, math.sin(oa)) * xr(0.2, 0.7)).Unit, 10)), N(4 * m, k))
+      end
       VL.emit("wFire", q, upCF(at, up), N(12.5 * m, k))
       VL.emit("wFire", q, upCF(side, sup), N(6.5 * m, k))
-      VL.emit("wSoot", q, upCF(at + V(0, R * 0.2, 0), up), N(18 * m, k))
+      -- 烟只在火云外面一圈、浅灰白（截图），黑烟少很多
+      VL.emit("wSoot", q * xr(0.6, 0.8), upCF(at + V(0, R * 0.3, 0), up), N(3 * m, k))
       VL.emit("wEdge", q, upCF(at + V(0, R * 0.2, 0), up), N(5 * m, k))
+      VL.emit("wEdge", q * xr(0.6, 0.85), upCF(side + V(0, R * 0.1, 0), sup), N(3 * m, k))
     end
     if style == "C" then   -- 连爆：两三下，隔 0.15～0.3 秒，位置在车里错开（后几下的闪光不另点大灯：一盏小的）
       local nb = G.wreckBlastsOverride or (2 + ((math.random() < 0.5) and 1 or 0))
@@ -429,14 +447,14 @@ function WreckFx.init(G)
     local s = part.Size
     return 7.8 * s.X * s.Y * s.Z * (part:IsA("WedgePart") and 0.5 or 1)
   end
-  local function lift(c)
+  local function lift(c, geff)
     local a = Instance.new("Attachment")
     a.Parent = c
     local vf = Instance.new("VectorForce")
     vf.Attachment0 = a
     vf.RelativeTo = Enum.ActuatorRelativeTo.World
     vf.ApplyAtCenterOfMass = true
-    vf.Force = V(0, massOf(c) * (workspace.Gravity - G_EFF), 0)
+    vf.Force = V(0, massOf(c) * (workspace.Gravity - (geff or G_EFF)), 0)
     vf.Parent = c
     return vf
   end
@@ -465,7 +483,12 @@ function WreckFx.init(G)
   end
   G.wreckSmokeTrail = smokeTrail   -- 测试用
   -- v0：带着的速度（飞机在空中炸开：碎片顺着飞机原来的速度甩出去）；nil 就是原地炸
-  local function chunks(p, R, k, n, owner, wheels, v0)
+  --   12-02（用户「飞机爆炸后不符合物理引擎」）：空中炸开的碎块按飞机那套重力（1 g，同残骸、断翼）、带空气阻力（按速度平方，
+  --   极限速度一百二十来格 / 秒：碎铁片翻着掉，很快被空气拽慢），原来按地上殉爆的 45 格 / 秒²、没有阻力；
+  --   carry：落地撞毁时顺着撞的方向带出去的速度（地上那一套往上炸，再加上它）
+  local AIR_G = (G.AD and G.AD.GRAV) or 27.5
+  local AIR_K = AIR_G / (120 * 120)
+  local function chunks(p, R, k, n, owner, wheels, v0, carry)
     n = N(n, k)
     local room = cap(n + (wheels or 0))
     n = math.min(n, room)
@@ -481,13 +504,15 @@ function WreckFx.init(G)
       chunkGroup(c)
       pcall(function() c.CustomPhysicalProperties = PhysicalProperties.new(7.8, 0.6, 0.15) end)   -- 钢：重、不怎么弹（模拟器没有这个类型）
       c.Parent = G.fxFolder or workspace
-      local vf = lift(c)
+      local vf = lift(c, v0 and AIR_G or nil)
       -- 11-28 用户给了战雷殉爆的截图：烧着的碎块往四面八方甩出一道道弧、拖着浓黑的烟——飞得更高更远（往上 50～95、往旁边 18～55 格 / 秒）
       local ang = math.random() * 6.28
       local hs = 18 + math.random() * 37
       local lv = V(math.cos(ang) * hs, 50 + math.random() * 45, math.sin(ang) * hs)
       if v0 then   -- 空中：往四面八方炸开（不只往上半边），再加上飞机的速度
         lv = V(math.cos(ang) * hs, (math.random() - 0.4) * 70, math.sin(ang) * hs) + v0
+      elseif carry then
+        lv += carry * (0.7 + 0.6 * math.random())
       end
       local av = V((math.random() - 0.5) * 18, (math.random() - 0.5) * 18, (math.random() - 0.5) * 18)
       pcall(function() c.AssemblyLinearVelocity = lv end)
@@ -509,7 +534,7 @@ function WreckFx.init(G)
           size = seq(0, big and 1.6 or 1, 1, big and 6 or 4), tr = seq(0, 0.1, 1, 1), col = cs(RGB(255, 255, 255)), rot = 20, prio = 2 })
         tr = smokeTrail(c, big)
       end
-      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT })
+      table.insert(chunkList, { p = c, f = f, sm = sm, tr = tr, vf = vf, t0 = os.clock(), owner = owner, burnT = burnT, air = v0 ~= nil, m = v0 and massOf(c) or nil })
       stat.chunks += 1
     end
     -- 负重轮（战雷 Drone Age：飞出去的零件里有主动轮、负重轮，拖着烟，落地还会滚）
@@ -565,6 +590,9 @@ function WreckFx.init(G)
           local pos = part.Position
           local vel = V()
           pcall(function() vel = part.AssemblyLinearVelocity end)
+          if c.air and c.vf and c.m then   -- 空中的碎块：重力抵到 1 g，再加按速度平方的空气阻力（每 0.1 秒按现在的速度重算）
+            c.vf.Force = V(0, c.m * (workspace.Gravity - AIR_G), 0) - vel * (c.m * AIR_K * vel.Magnitude)
+          end
           -- 落在房顶、车壳上的（不在地面）：慢下来半秒也算落地
           if age > 1 and vel.Magnitude < 3 then c.slow = (c.slow or 0) + 0.1 else c.slow = 0 end
           if (age > 0.3 and pos.Y < groundAt(pos) + 2.5 and vel.Y < 2) or c.slow >= 0.5 then
@@ -924,7 +952,7 @@ function WreckFx.init(G)
     if d < 1500 and liveBig < 3 then
       liveBig += 1
       task.delay(16, function() liveBig -= 1 end)
-      chunks(p, R, k, heli and 8 or 10, nil, 0, vel * 0.6)
+      chunks(p, R, k, heli and 8 or 10, nil, 0, vel)   -- 碎片带着飞机的全部速度（原来只给六成：一炸开就像被拽住）
     end
     if G.airBreakApart then pcall(G.airBreakApart, v, W) end
     if G.shake then
@@ -946,6 +974,8 @@ function WreckFx.init(G)
     local R = math.clamp(math.max(L, span) * 0.55, 14, 28)   -- 直升机（机长 44 格）24 格、战斗机二十五到二十八格：同主战坦克殉爆那一档
     local style = G.wreckStyleOverride or styleOf(v)
     stat.airCrash = (stat.airCrash or 0) + 1
+    stat.crashIds = stat.crashIds or {}
+    table.insert(stat.crashIds, tostring(v.id))   -- 测试用：哪一架砸的
     stat.lastAirCrashR = R
     stat.style[style] = (stat.style[style] or 0) + 1
     stat.last = style
@@ -956,7 +986,8 @@ function WreckFx.init(G)
     if d < 1500 and liveBig < 3 then
       liveBig += 1
       task.delay(16, function() liveBig -= 1 end)
-      chunks(p, R, k, 12, v.model, 0)
+      local hv = W and W.hitV   -- 撞地那一刻的速度：碎块顺着往前甩（一头扎下去的、擦地滑的都往前）
+      chunks(p, R, k, 12, v.model, 0, nil, hv and V(hv.X, 0, hv.Z) * 0.35 or nil)
     end
     local base = CF(p) * CFrame.Angles(0, (W and W.yaw) or 0, 0)
     if v.M and v.M.model then cookOff(v, base, L * 0.7, span * 0.5, 1.5, k, d) end

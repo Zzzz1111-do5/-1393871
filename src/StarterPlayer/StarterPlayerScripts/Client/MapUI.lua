@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——地图界面：按 Map.lua 的高度画出群岛（每行相邻的同色格并成一块，几百个方块），标据点、海滩、舰队、出生点、自己、被标记的敌人
 --   部署界面的大地图和右上角的小地图是同一张图：换父级、改大小（里面都按比例摆）
 --   有 EditableImage 时上面盖一张 MapPaint 画的卫星图（整张图的底图 + 小地图身边的细节块），见下面「卫星图」
@@ -30,6 +32,7 @@ function MapUI.init(G)
   extent()
   local function toUV(x, z) return (x - X0) / SPAN, (z - Z0) / SPAN end
   G.mapUV = toUV
+  G.mapWorld = function(u, v) return X0 + u * SPAN, Z0 + v * SPAN end   -- 反过来：大地图上点的位置 → 世界 x、z（WtMap 标目标点）
   G.mapXZ = function(u, v) return X0 + u * SPAN, Z0 + v * SPAN end   -- 地图上的点 → 世界坐标（战术平板点目标用）
 
   local root = Instance.new("Frame")
@@ -303,6 +306,8 @@ function MapUI.init(G)
     return true
   end
   local baseLab = nil
+  local baseInfo = {}    -- [底图的 ImageLabel] = { lab, img, key = 地图|范围, done = 画完了 }
+  local baseCache = {}   -- [地图|范围] = 同上（画完了、换走时藏起来的）
   local satGen = 0
   -- 提前烘好的卫星图（用户 11-29「Studio 可以运行小地图，但是进游戏小地图就会变成紫色黑色的色块」）：上线的游戏里 EditableImage 要实名 +
   --   游戏设置 → 安全里开「允许网格 / 图像 API」，客户端还有内存上限（Studio 都没有），画不出来就是紫黑的错误贴图。
@@ -369,6 +374,12 @@ function MapUI.init(G)
     end
     -- 现画的（Studio 里先画上的底图、细节块）收起来
     if baseLab then baseLab:Destroy() baseLab = nil end
+    for k, e in pairs(baseCache) do   -- 现画过、留着的底图也不要了
+      baseCache[k] = nil
+      e.lab:Destroy()
+      pcall(function() e.img:Destroy() end)
+    end
+    table.clear(baseInfo)
     for key0, t in pairs(tiles) do
       if t.lab then t.lab:Destroy() end
       if t.img then pcall(function() t.img:Destroy() end) end
@@ -388,11 +399,44 @@ function MapUI.init(G)
     satReady = false
     bands.Visible = true
     clearBaked()
-    if baseLab then baseLab:Destroy() baseLab = nil end
+    -- 画好的底图按「哪张图 + 哪个范围」留着（12-02 卡顿排查：上飞机地图范围换成整张大图、下飞机换回交战区，原来每换一次
+    --   512 × 512 的底图就从头算一遍）：换走时藏起来，换回来直接用；换了别的地图的扔掉
+    local want = tostring(Map.id) .. "|" .. (airView and "air" or "ui")
+    if baseLab then
+      local e = baseInfo[baseLab]
+      if e and e.done and e.key ~= want then
+        baseLab.Visible = false
+        baseCache[e.key] = e
+      else
+        baseInfo[baseLab] = nil
+        local oi = e and e.img
+        baseLab:Destroy()
+        if oi then pcall(function() oi:Destroy() end) end
+      end
+      baseLab = nil
+    end
+    for k, e in pairs(baseCache) do
+      if string.sub(k, 1, #tostring(Map.id) + 1) ~= tostring(Map.id) .. "|" then
+        baseCache[k] = nil
+        baseInfo[e.lab] = nil
+        e.lab:Destroy()
+        pcall(function() e.img:Destroy() end)
+      end
+    end
     task.spawn(function()
       task.wait(delay or 1)   -- 开局别的先跑
       if my ~= satGen then return end
       if useBaked() then return end
+      local hit = isStudio and baseCache[want]
+      if hit then   -- 这个范围画过：拿出来用
+        baseCache[want] = nil
+        baseLab = hit.lab
+        baseLab.Visible = true
+        baseInfo[baseLab] = hit
+        satReady = true
+        bands.Visible = false
+        return
+      end
       -- 导入的块可能还在往下传（进服头几秒）：一边等一边照旧（Studio 现画、上线的游戏是色块），等到了换上
       task.spawn(function()
         for _ = 1, 60 do
@@ -414,7 +458,10 @@ function MapUI.init(G)
         return
       end
       baseLab = lab
+      local e = { lab = lab, img = img, key = want, done = false }
+      baseInfo[lab] = e
       if paintInto(img, { x0 = X0, z0 = Z0, step = SPAN / NB, w = NB, h = NB, detail = false, exag = 2.6 }, function() return my == satGen and not baked end) and not baked then
+        e.done = true
         satReady = true
         bands.Visible = false
       end
@@ -427,20 +474,42 @@ function MapUI.init(G)
   local TILE = 800
   local focusX, focusZ = nil, nil
   local function key(tx, tz) return tx * 100000 + tz end
-  function G.mapFocus(x, z, radius)
+  -- 细节块画多细（12-02 卡顿排查：开喷气机时小地图半边 9000 格，一块 800 格在 216 像素的小地图上只有十来个像素，
+  --   原来照样按 128 × 128 一个像素一个像素算——飞着几乎每帧都在用满 3 毫秒画看不出来的细节）：
+  --   按这一块在屏幕上有多大算（× 3：高分屏两倍、界面缩放再留一半余量），取 32 / 64 / 128（触屏最多 80）——屏幕上看着一样细；
+  --   之后放大了（下了飞机、开坦克）粗的那块按细的重画一遍（画好了再换上，换之前照旧显示粗的）
+  local function wantPx(radius, msPx)
+    local disp = TILE / (2 * math.max(radius or 600, 1)) * (msPx or 216) * 3
+    if disp <= 32 then return 32 end
+    if disp <= 64 then return 64 end
+    return TPX
+  end
+  function G.mapFocus(x, z, radius, msPx)
     if not satReady or baked then return end   -- 用着烘好的图：不用现画细节块
     focusX, focusZ = x, z
+    local px = math.min(wantPx(radius, msPx), TPX)
     local R = math.min((radius or 600) * 1.5, TILE * 2.5)
     local now = os.clock()
     for tz = math.floor((z - R - Z0) / TILE), math.floor((z + R - Z0) / TILE) do
       for tx = math.floor((x - R - X0) / TILE), math.floor((x + R - X0) / TILE) do
         local k = key(tx, tz)
         local t = tiles[k]
-        if t then t.used = now elseif not queue[k] then queue[k] = { tx = tx, tz = tz } end
+        local q = queue[k]
+        if t then
+          t.used = now
+          if not t.sea and (t.px or TPX) < px then   -- 画粗了：按现在要的细重画
+            if not q then queue[k] = { tx = tx, tz = tz, px = px } elseif q.px < px then q.px = px end
+          end
+        elseif not q then queue[k] = { tx = tx, tz = tz, px = px }
+        elseif q.px < px then q.px = px end
       end
     end
   end
   G.mapSatState = function() return imgOK, satReady, nTiles end   -- 测试用
+  G.mapTilePx = function(x, z)   -- 测试用：这一点所在的细节块画了多细（没有 nil）
+    local t = tiles[key(math.floor((x - X0) / TILE), math.floor((z - Z0) / TILE))]
+    return t and t.px or nil
+  end
   task.spawn(function()
     while true do
       local pick, pk, best = nil, nil, math.huge
@@ -457,7 +526,27 @@ function MapUI.init(G)
       else
         queue[pk] = nil
         local x0, z0 = X0 + pick.tx * TILE, Z0 + pick.tz * TILE
-        if not Paint.hasLand(Map, x0, z0, TILE) then
+        local px = math.min(pick.px or TPX, TPX)
+        local cur = tiles[pk]
+        if cur and not cur.sea and cur.img and (cur.px or TPX) < px then
+          -- 粗的换细的：另画一张（不显示），画完了再换上；画的时候这块被扔了 / 换了图就作罢
+          local img = newImage(px)
+          if img then
+            local done = paintInto(img, { x0 = x0, z0 = z0, step = TILE / px, w = px, h = px, detail = true, exag = 1.5 }, function() return tiles[pk] == cur end)
+            local u0, v0 = toUV(x0, z0)
+            local lab = (done and tiles[pk] == cur) and satLabel(img, u0, v0, TILE / SPAN, 2) or nil
+            if lab then
+              cur.lab:Destroy()
+              local oi = cur.img
+              pcall(function() oi:Destroy() end)
+              cur.img, cur.lab, cur.px = img, lab, px
+            else
+              pcall(function() img:Destroy() end)
+            end
+          end
+        elseif cur then
+          -- 已经有了（排队的时候按更细的要了、后来又不用那么细了）：不用再画
+        elseif not Paint.hasLand(Map, x0, z0, TILE) then
           tiles[pk] = { sea = true, used = os.clock() }
         else
           -- 太多了：扔掉最久没用的那块
@@ -473,14 +562,14 @@ function MapUI.init(G)
               nTiles -= 1
             end
           end
-          local img = newImage(TPX)
+          local img = newImage(px)
           local u0, v0 = toUV(x0, z0)
           local lab = img and satLabel(img, u0, v0, TILE / SPAN, 2)
           if lab then
-            local t = { img = img, lab = lab, used = os.clock() }
+            local t = { img = img, lab = lab, used = os.clock(), px = px }
             tiles[pk] = t
             nTiles += 1
-            paintInto(img, { x0 = x0, z0 = z0, step = TILE / TPX, w = TPX, h = TPX, detail = true, exag = 1.5 }, function() return tiles[pk] == t end)
+            paintInto(img, { x0 = x0, z0 = z0, step = TILE / px, w = px, h = px, detail = true, exag = 1.5 }, function() return tiles[pk] == t end)
           end
         end
         task.wait()
@@ -585,6 +674,7 @@ function MapUI.init(G)
   -- 上了飞机 / 下了飞机：地图范围在整张图和坦克那一块之间换
   game:GetService("RunService").Heartbeat:Connect(function()
     local want = (G.fly ~= nil) and Map.AIRBOX ~= nil
+    if G.mapAirTest ~= nil then want = G.mapAirTest and Map.AIRBOX ~= nil end   -- 测试用：不出飞机也能换范围
     if want ~= airView then
       airView = want
       rebuildAll()

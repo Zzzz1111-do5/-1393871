@@ -12,6 +12,9 @@ local check = T.check
 local VEH = TEST_ARGS:match("veh=(%w+)") or "t90m"
 
 local G = T.boot()
+-- 12-02 起残骸 10 秒收走（Config.Wt.wreckKeep）：这里测的是残骸烧几分钟的样子，留着不收
+G.Config.Wt = G.Config.Wt or {}
+G.Config.Wt.wreckKeep = 600
 G.fortsHold = true
 G.navyNoAI = true
 G.aiVehOff = true

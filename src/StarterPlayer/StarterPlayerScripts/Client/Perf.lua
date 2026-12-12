@@ -1,5 +1,6 @@
+--!optimize 2
 -- 全面大战场（客户端）——性能面板（F7）与自动画质多管的几样（用户 11-19：游戏非常卡顿）
---   F7 开关（开着挂炸弹的飞机时 F7 是轰炸瞄准镜，用 Ctrl + F7）：左边一块小面板，每半秒刷新——帧率（平均、这半秒里最慢的一帧）、自动画质档位 G.perfK、
+--   F7 或反引号键 ` 开关（开着挂炸弹的飞机时 F7 是轰炸瞄准镜，用 Ctrl + F7 或 `）：左边一块小面板，每半秒刷新——帧率（平均、这半秒里最慢的一帧）、自动画质档位 G.perfK、
 --     客户端每个模块每帧用掉多少毫秒（init.client.lua 的逐帧步骤、各模块自己用 G.frameConn 连的逐帧回调）、
 --     引擎的统计（Stats：实例、零件、会动的零件、物理每步、内存、网络收发，读得到的话还有渲染的 CPU / GPU 时间）、
 --     载具这一帧摆了多少零件、地图光晕亮着几个——截图发过来就知道卡在哪
@@ -33,6 +34,68 @@ function Perf.init(G)
   gui.DisplayOrder = 60
   gui.Enabled = false
   gui.Parent = me:WaitForChild("PlayerGui")
+  -- 地形没烘焙时屏幕上方一行（12-02 用户「目前非常非常卡」「开飞机我会看见地图区块没加载出来」）：游戏文件里没烘焙地形，
+  --   服务器开服以后边玩边写战场的体素（十来分钟，Studio 里服务器、客户端在同一台电脑上，一直卡；没写到的地方先用远处地形垫着）。
+  --   写着的时候一直留着、带进度（workspace 属性 TerrainBusy / TerrainPct：Main/World.lua），写完收掉
+  do
+    local RunS = game:GetService("RunService")
+    local studio = false
+    pcall(function() studio = RunS:IsStudio() end)
+    local ng, nl = nil, nil
+    local function noteText(pct)
+      local p = (type(pct) == "number") and (" " .. math.floor(pct) .. "%") or ""
+      -- 12-02：Roblox 写地形慢得离谱（服务器读到 Terrain.SmoothVoxelsUpgraded 开着，或者开服前写起伏块平均一块超过 1.5 秒）——先说这个，
+      --   它一开着，下面那些都没用（写地形慢几千倍，服务器一帧要几百毫秒）
+      local svu, slow = workspace:GetAttribute("TerrainSVU") == true, workspace:GetAttribute("TerrainSlowMs")
+      if studio and (svu or type(slow) == "number") then
+        return L("Roblox 写地形慢得不正常" .. ((type(slow) == "number") and ("（一块 " .. slow .. " 毫秒）") or "") .. p
+          .. "：多半是 Workspace → Terrain 的 SmoothVoxelsUpgraded 开着（Roblox 没做完的功能，开着写地形慢几千倍）。"
+          .. "停止游戏 → 资源管理器里选中 Workspace 下面的 Terrain → 属性里取消勾选 SmoothVoxelsUpgraded → ⌘S 保存 → 再点「开始」",
+          "Roblox is writing terrain abnormally slowly" .. ((type(slow) == "number") and (" (" .. slow .. " ms per chunk)") or "") .. p
+          .. ": Workspace → Terrain → SmoothVoxelsUpgraded is probably on (unfinished Roblox feature, thousands of times slower). "
+          .. "Stop, select Terrain under Workspace, untick SmoothVoxelsUpgraded in Properties, press Cmd+S, then Play.")
+      end
+      if studio then
+        return L("这个游戏文件的地形没烘焙：服务器正在边玩边写战场地形" .. p .. "，写完以前会卡、远处的地面先用替身垫着。"
+          .. "根治：装着「全面大战场」插件的 Studio 打开游戏文件会自动烘焙——等画面上方写「烘焙完了」，按 ⌘S 保存，再点「开始」（之后每次开始都不用再写）",
+          "Terrain is not baked in this place file: the server is generating the battlefield while you play" .. p .. " — expect lag until it finishes. "
+          .. "Fix: with the plugin installed, opening the file bakes it automatically; wait for the banner to say it is done, press Cmd+S, then Play.")
+      end
+      return L("战场地形生成中" .. p, "Generating battlefield terrain" .. p)
+    end
+    task.spawn(function()
+      while true do
+        local busy = workspace:GetAttribute("TerrainBusy") == true
+        if busy and not ng then
+          ng = Instance.new("ScreenGui")
+          ng.Name = "TerrainNote"
+          ng.ResetOnSpawn = false
+          ng.IgnoreGuiInset = true
+          ng.DisplayOrder = 899
+          nl = Instance.new("TextLabel")
+          nl.AnchorPoint = Vector2.new(0.5, 0)
+          nl.Position = UDim2.new(0.5, 0, 0, 92)
+          nl.Size = UDim2.fromOffset(studio and 900 or 320, studio and 44 or 24)
+          nl.BackgroundColor3 = Color3.fromRGB(20, 22, 26)
+          nl.BackgroundTransparency = 0.25
+          nl.TextColor3 = Color3.fromRGB(255, 214, 140)
+          nl.Font = Enum.Font.GothamMedium
+          nl.TextSize = studio and 14 or 13
+          nl.TextWrapped = true
+          nl.Parent = ng
+          ng.Parent = me:WaitForChild("PlayerGui")
+        end
+        if busy and nl then
+          local t = noteText(workspace:GetAttribute("TerrainPct"))
+          if nl.Text ~= t then nl.Text = t end
+        elseif not busy and ng then
+          ng:Destroy()
+          ng, nl = nil, nil
+        end
+        task.wait(1)
+      end
+    end)
+  end
   local box = Instance.new("TextLabel")
   box.Name = "Stats"
   box.Size = UDim2.fromOffset(360, 300)
@@ -55,7 +118,8 @@ function Perf.init(G)
 
   UIS.InputBegan:Connect(function(input, gp)
     -- 开着挂炸弹的飞机：F7 是战雷的轰炸瞄准镜（Fly.lua），这时 Ctrl + F7 开性能面板
-    if input.KeyCode == Enum.KeyCode.F7 and not UIS:GetFocusedTextBox() and not (G.flyWantsF7 and G.flyWantsF7()) then
+    -- 反引号键（` ，1 左边那个；12-02：Mac 上 F7 要按着 Fn，用户截图性能面板不方便）也开关这块面板
+    if not UIS:GetFocusedTextBox() and (input.KeyCode == Enum.KeyCode.Backquote or (input.KeyCode == Enum.KeyCode.F7 and not (G.flyWantsF7 and G.flyWantsF7()))) then
       gui.Enabled = not gui.Enabled
     end
   end)
@@ -72,7 +136,9 @@ function Perf.init(G)
   --   原来自动画质卡了关草、流畅了再开也一起去掉了（同样改不了）
 
   local frames, acc, worst, puts0 = 0, 0, 0, 0
+  local sendT = 0   -- 上次报客户端帧长以后过了多久
   local lowT, autoAt = 0, -1e9
+  local dumpAt = nil   -- 自动弹出以后什么时候往输出窗口打一份面板
   local studio = false
   pcall(function() studio = RunService:IsStudio() end)
   RunService.RenderStepped:Connect(function(dt)
@@ -88,9 +154,20 @@ function Perf.init(G)
     local puts = G.viewPuts or 0
     local dPuts = puts - puts0
     puts0 = puts
+    -- 后台还在写地形（没烘焙）：每秒把客户端每帧多长报给服务器（World.lua cliSlow：Studio 里客户端不到 25 帧，服务器就少写一点——
+    --   客户端收到地形要建网格，服务器量不到这份开销）。只在 Studio 里；模拟测试（perfFixed）不报
+    if studio and not G.perfFixed and workspace:GetAttribute("TerrainBusy") == true and G.R and G.R.Act then
+      sendT += a
+      if sendT >= 1 then
+        sendT = 0
+        local ms = a / math.max(n, 1) * 1000
+        pcall(function() G.R.Act:FireServer("cliMs", ms) end)
+      end
+    end
     -- Studio 里帧率一直低（连着 6 秒不到 30 帧、人在战场上）：面板自己弹出来、说一声（12-01 用户「然后就是游戏现在非常的卡」——
     --   卡在哪要看这块面板上的数：脚本、渲染 CPU / GPU、绘制调用、服务器、后台写地形；Mac 上 F7 还要按 Fn，多半没人去按）。三分钟内不重复弹
-    if studio and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
+    --   12-02 晚用户「把侧面那个统计数据的东西关掉」：不再自己弹（G.perfAutoOn 打开才弹；按 ` 或 F7 照样能开）
+    if studio and G.perfAutoOn == true and not gui.Enabled and not G.perfFixed then   -- perfFixed：模拟测试（帧率不是真的）
       local fpsNow = n / math.max(a, 1e-3)
       local cam = workspace.CurrentCamera
       local zn = cam and G.Map and G.Map.Zones and G.Map.Zones.of(cam.CFrame.Position.X, cam.CFrame.Position.Z) or "battle"
@@ -100,6 +177,7 @@ function Perf.init(G)
         gui.Enabled = true
         G.perfAutoShown = (G.perfAutoShown or 0) + 1   -- 测试用
         if G.toast and G.T then G.toast(G.T("sys.perfAuto"), "info") end
+        dumpAt = os.clock() + 1.6   -- 再过一会儿（面板的数填好了）把整块面板往输出窗口打一份：复制文字就能发，不用截图（三分钟最多一次，同弹出）
       end
     end
     if not gui.Enabled then return end
@@ -148,6 +226,28 @@ function Perf.init(G)
       lines[#lines + 1] = string.format(L("物理 %s 毫秒 · 心跳 %s 毫秒 · 内存 %d MB", "physics %s ms · heartbeat %s ms · memory %d MB"),
         f1(phys or 0), f1(hb or 0), math.floor(mem or 0))
     end
+    -- 内存按类（12-02：用户截图内存 6.4 GB，看不出是地形、贴图还是别的）：最大的五类
+    if Stats and mem then
+      local TAGS = {
+        { "TerrainVoxels", "地形体素", "terrain voxels" }, { "GraphicsTerrain", "地形画面", "terrain gfx" },
+        { "GraphicsTexture", "贴图", "textures" }, { "GraphicsMeshParts", "网格", "meshes" }, { "GraphicsParts", "零件画面", "part gfx" },
+        { "GraphicsSolidModels", "合体零件", "solid models" }, { "GraphicsSpatialHash", "画面索引", "spatial hash" },
+        { "GraphicsParticles", "粒子", "particles" }, { "PhysicsCollision", "碰撞", "collision" }, { "PhysicsParts", "物理零件", "physics parts" },
+        { "Instances", "实例", "instances" }, { "LuaHeap", "Lua", "Lua" }, { "Signals", "信号", "signals" }, { "Gui", "界面", "GUI" },
+        { "Sounds", "声音", "sounds" }, { "Animation", "动画", "animation" }, { "Navigation", "寻路", "navigation" }, { "Internal", "引擎内部", "internal" },
+      }
+      local rows = {}
+      for _, t in ipairs(TAGS) do
+        local ok, v = pcall(function() return Stats:GetMemoryUsageMbForTag(Enum.DeveloperMemoryTag[t[1]]) end)
+        if ok and type(v) == "number" and v >= 1 then rows[#rows + 1] = { n = zh and t[2] or t[3], v = v } end
+      end
+      table.sort(rows, function(a, b) return a.v > b.v end)
+      if #rows > 0 then
+        local bits = {}
+        for i = 1, math.min(6, #rows) do bits[#bits + 1] = string.format("%s %d", rows[i].n, math.floor(rows[i].v + 0.5)) end
+        lines[#lines + 1] = L("内存分项（MB）", "memory (MB) ") .. table.concat(bits, " · ")
+      end
+    end
     local rx, tx = stat("DataReceiveKbps"), stat("DataSendKbps")
     if rx then lines[#lines + 1] = string.format(L("网络 收 %s KB/s · 发 %s KB/s", "network in %s KB/s · out %s KB/s"), f1(rx), f1(tx or 0)) end
     local rc, rg = stat("RenderCPUFrameTime"), stat("RenderGPUFrameTime")
@@ -161,21 +261,52 @@ function Perf.init(G)
       lines[#lines + 1] = zh and string.format("绘制调用 %d · 三角形 %d 万 · 影子的绘制调用 %d", dc or 0, math.floor((tri or 0) / 10000 + 0.5), sdc or 0)
         or string.format("draw calls %d · triangles %dk · shadow draw calls %d", dc or 0, math.floor((tri or 0) / 1000 + 0.5), sdc or 0)
     end
+    -- 画质档位、地形材质是不是新版（12-02 用户「沙漠地图交战区发白」：Studio 的画质「自动」时卡了会降档，16 档以下体素地形的材质画得比零件简单、发白；
+    --   地点文件里写的 Use2022Materials 没生效的话是旧版材质，地形的自定义颜色在原贴图上偏，也发白）——截图里看这一行就知道是哪个
+    do
+      local q, sq, m22 = nil, nil, nil
+      pcall(function() q = settings().Rendering.QualityLevel end)
+      pcall(function() sq = UserSettings():GetService("UserGameSettings").SavedQualityLevel end)
+      pcall(function() m22 = game:GetService("MaterialService").Use2022Materials end)
+      local qs = (q ~= nil) and tostring(q):gsub("^Enum%.%w+%.", "") or "?"
+      local sqs = (sq ~= nil) and tostring(sq):gsub("^Enum%.%w+%.", "") or "?"
+      lines[#lines + 1] = string.format(L("画质 %s（设置 %s）· 地形材质 %s", "quality %s (setting %s) · terrain materials %s"), qs, sqs,
+        (m22 == true) and L("2022 新版", "2022") or ((m22 == false) and L("旧版（会发白）", "legacy (washed out)") or "?"))
+    end
     -- 服务器（Studio 里和客户端在同一台电脑上）：这一秒平均一帧、最慢一帧多少毫秒；后台是不是还在写地形（没烘焙）
     local sm, sx = workspace:GetAttribute("SrvMs"), workspace:GetAttribute("SrvMax")
     if type(sm) == "number" then
+      local bk = workspace:GetAttribute("TerrainBgK")
       lines[#lines + 1] = string.format(L("服务器 %s 毫秒/帧 · 最慢 %d 毫秒%s", "server %s ms/frame · worst %d ms%s"), f1(sm), tonumber(sx) or 0,
-        (workspace:GetAttribute("TerrainBusy") == true) and L(" · 后台在写地形（没烘焙）", " · writing terrain (not baked)") or "")
+        (workspace:GetAttribute("TerrainBusy") == true) and (L(" · 后台在写地形（没烘焙", " · writing terrain (not baked")
+          .. ((type(bk) == "number") and string.format(L("，每帧 %d 份", ", %d/frame"), bk) or "") .. L("）", ")")) or "")
     end
     -- 本游戏自己的
     lines[#lines + 1] = string.format(L("载具摆零件 %d/帧 · 光晕亮着 %d/%d", "vehicle parts moved %d/frame · glows %d/%d"),
       math.floor(dPuts / n + 0.5), G.glowLit or 0, G.glowCount and G.glowCount() or 0)
     do   -- 远处地形（阿哈加尔）、流式加载、本机摆的景物
-      local fs = G.hoggarFarStats and G.hoggarFarStats()
+      -- 远处地形的统计要把所有格子数一遍（12-02 测试员的 Script Profiler：面板开着时 27 秒里光这一项 66 毫秒）：两秒数一次
+      local fs = nil
+      if G.hoggarFarStats then
+        local tnow = os.clock()
+        if not G.perfFarStatsT or tnow - G.perfFarStatsT > 2 then
+          G.perfFarStatsT, G.perfFarStats = tnow, G.hoggarFarStats()
+        end
+        fs = G.perfFarStats
+      end
+      local ab = G.voxRayAB and G.voxRayAB()
+      if ab and ab.n > 0 then   -- 体素探测两种判法对一对（workspace 属性 VoxRayAB，测试员 12-02 建议）
+        lines[#lines + 1] = string.format("vox probe A/B: %d probes, %d differ (%d while writing terrain) · ReadVoxels %.0f µs · ray %.0f µs",
+          ab.n, ab.diff, ab.busyDiff, ab.tv / ab.n * 1e6, ab.tr / ab.n * 1e6)
+      end
       local ss = G.streamStats and G.streamStats()
       local sc = G.sceneryStats
       local bits = {}
-      if fs then bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0) end
+      if fs then
+        bits[#bits + 1] = string.format(L("远处地形 %d 块零件（排着 %d 格、最细第 %d 圈）", "far terrain %d parts (queue %d, finest ring %d)"), fs.parts or 0, fs.queue or 0, fs.act or 0)
+          -- 12-02：开着流式加载、内存紧了 Roblox 会卸掉送来的地形块（远处地形查出来按真高度垫上）——卸过就写出来，看得出是不是内存在紧
+          .. (((fs.lost or 0) > 0) and string.format(L(" · 地形块被卸 %d 次（内存紧）", " · terrain chunks streamed out %d× (low memory)"), fs.lost) or "")
+      end
       -- 光滑的沙丘网格、大石头的模型用上没有（12-01 夜：截图里看这两行就知道是没导入、导入不全，还是导入了没生效）
       local dtl = G.duneTiles
       if dtl and G.Map and G.Map.NAME == "hoggar" then
@@ -207,8 +338,13 @@ function Perf.init(G)
       end
       for _, b in ipairs(bits) do lines[#lines + 1] = b end
     end
-    lines[#lines + 1] = L("F7 关掉这个面板", "F7 hides this panel")
+    lines[#lines + 1] = L("按 ` 键（Esc 下面那个）关掉这个面板", "press ` (below Esc) to hide this panel")
     box.Text = table.concat(lines, "\n")
+    if dumpAt and os.clock() >= dumpAt then
+      dumpAt = nil
+      print("[全面大战场] 帧率低，性能面板（自动记一份，可以整段复制发给开发者）：\n" .. box.Text)
+      G.perfDumped = (G.perfDumped or 0) + 1   -- 测试用
+    end
     box.Size = UDim2.fromOffset(360, 18 + #lines * 16)
   end)
   -- 远处的房子、废车不投影子（11-29，照 Roblox 官方建议、战雷 / 3A 的远景不进阴影贴图；用户「地图不是很精细反而特别卡」）：

@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（共用）——机载对空雷达：每型、每个科技树版本自己的雷达（纯 Lua、不碰 Roblox API：客户端 Radar.lua / Fly.lua / WtFlight.lua / TechUI.lua、
 --   AirDefs（补到 d.radar）、lune 测试 tools/test/radar.luau 都能 require / luau.load）
 --   用户 11-24 夜：「战雷我记得不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」

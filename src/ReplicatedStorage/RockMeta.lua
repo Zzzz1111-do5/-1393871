@@ -1,3 +1,4 @@
+--!optimize 2
 -- 交战区里的大石头（models/rocks/rocks.glb）：tools/models/rocks.py 生成，别手改
 --   [键] = { key 导入以后的文件夹（Imported.Rocks.<key>，零件 P_<key>__H / __M / __L 三档）, r 挡得住车的半径（格，缩放 1）, rmax 最宽处的半径,
 --     h 地面以上多高, sink 默认埋进沙里多深, lods[档] = { c 包围盒中心（相对占地中心、地面）, s 包围盒大小, tris }, name 中文名, credit 署名 }

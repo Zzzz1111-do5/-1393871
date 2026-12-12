@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场——固定翼飞机的飞行物理（客户端 Fly.lua 开飞机用；纯数字计算，不碰 Roblox 对象，Lune 能直接跑：tools/test/flight.luau）
 --   用户 11-26 晚：「重量、推力（推重比）：决定加速快不快、爬升和急转后能不能补回能量；翼面积（翼载）、最大升力系数：决定转弯能多急、多久掉速；
 --     零升阻力、诱导阻力、跨音速波阻：决定松油门掉速快不快、急转掉能量多不多；过载上限、失速迎角：决定能拉多狠、什么时候失速；
@@ -56,7 +58,7 @@ FM.PF = { a0 = PF_A0, k = PF_K, bleed = PF_BLEED }
 --   原来拉杆要过载（按这个速度拉得出来的过载分），拉着拉着掉了速、拉得出来的过载变小，机头越抬越慢——像有股力往回顶。
 --   现在（env.pathFollow 的玩家飞机）满杆要的俯仰角速度 = 这一型的 qmax × PQ_K，高速时按过载上限封顶（9 g、200 米 / 秒约 25°/s），
 --   按住多久机头就匀速抬多久；松杆照旧保持俯仰角，快失速时迎角保护照旧刹住
-local PQ_K = 1.3
+local PQ_K = 1.35   -- 12-02 晚 1.3 → 1.35（用户「机动性…整体有一点点低」；每一型再乘下面 AGI 的 q）
 FM.PQ_K = PQ_K
 -- 玩家脚蹬（Q / E）满舵要的偏航角速度（rad/s），松开停住、不回正（用户 11-30「战斗机 qe 还是会回正」）；侧滑由航迹跟机头的侧向那份消（PF_KB 每秒、最多 PF_NB 个 g）
 local PYAW, PF_KB, PF_NB = 0.22, 4, 3
@@ -71,6 +73,34 @@ FM.PYAW = PYAW
 --   量的见 tools/test/poststall.luau ⑧～⑩（限制以内前后逐帧一模一样；过了限制 15° 松杆，机头多冲三到五度、反向晚零点零几到零点三秒，
 --   蹬舵 0.3 秒的偏航角速度小一两成）
 local PS_Q, PS_R, PS_BAND = 0.3, 0.3, 8 * RAD
+-- 每一型再调一档（12-02 晚用户「每个飞机的机动性等参数 目前整体有一点点低 要进行不一样的微调」）：
+--   lift 升力（乘在 AGILE.lift 上：同一迎角升力多几个百分点，转弯更急）、roll 玩家压杆的滚转角速度上限（°/s，原来一律 ROLL_CMD 100）、
+--   q 拉杆俯仰角速度（乘 PQ_K）、yaw 脚蹬（乘 PYAW）。按真机的特点排：轻的电传单发（F-16、歼-10）最灵、滚得最快；
+--   带推力矢量的（苏-57、苏-35）脚蹬更有劲；双发重型（苏-27 系、F-15）转得好、滚得稍慢；老式截击机（歼-8）笨；
+--   攻击机（苏-25、A-10）低速转得好、滚得一般；轰炸机、运输机、无人机不在表里（照旧）。变型（科技树）跟母型（base）
+FM.AGI = {
+  f16 = { lift = 1.06, roll = 125, q = 1.08 },
+  j10 = { lift = 1.06, roll = 120, q = 1.08 },
+  su57 = { lift = 1.06, roll = 120, q = 1.08, yaw = 1.25 },
+  f22 = { lift = 1.05, roll = 118, q = 1.08, yaw = 1.1 },
+  mig29 = { lift = 1.07, roll = 118, q = 1.06 },
+  su35 = { lift = 1.06, roll = 116, q = 1.06, yaw = 1.2 },
+  j35 = { lift = 1.05, roll = 115, q = 1.05 },
+  j20 = { lift = 1.05, roll = 112, q = 1.05 },
+  f35 = { lift = 1.04, roll = 112, q = 1.05 },
+  f15 = { lift = 1.05, roll = 112, q = 1.04 },
+  su27 = { lift = 1.05, roll = 112, q = 1.04 },
+  j11 = { lift = 1.05, roll = 112, q = 1.04 },
+  j16 = { lift = 1.04, roll = 108, q = 1.03 },
+  j15t = { lift = 1.04, roll = 106, q = 1.02 },
+  f14 = { lift = 1.04, roll = 102, q = 1.03 },
+  j36 = { lift = 1.03, roll = 100, q = 1.02 },
+  j6 = { lift = 1.05, roll = 108, q = 1.05 },    -- 歼-6（米格-19）：老、机械操纵，但轻，滚得快
+  j8 = { lift = 1.03, roll = 96, q = 1.02 },     -- 歼-8：高空截击机，大、笨
+  su25 = { lift = 1.06, roll = 110, q = 1.05 },
+  a10c = { lift = 1.06, roll = 104, q = 1.04 },
+  gj11 = { lift = 1.03, roll = 100, q = 1.02 },
+}
 FM.PS = { q = PS_Q, r = PS_R, band = PS_BAND }
 
 local function clamp(v, a, b) if v < a then return a elseif v > b then return b end return v end
@@ -337,7 +367,9 @@ function FM.get(id, treeKey)
   -- 装机推力（战雷对表，12-01）：额定推力 × tk（变型自己写了 Tm / Ta 的，照样乘母型的 tk——同一族发动机装法一样）
   if D.tk and not D.prop then D.Tm, D.Ta = D.Tm * D.tk, D.Ta * D.tk end
   D.vne = D.vne or 400
-  D.CLa, D.CLm = D.CLa * AGILE.lift, D.CLm * AGILE.lift   -- 转弯机动性（见上面 AGILE）
+  local ag = FM.AGI[(FM.VAR[key] and FM.VAR[key].base) or key] or FM.AGI[key]   -- 每一型再调一档（见上面 FM.AGI）
+  D.agL, D.agQ, D.agY, D.rollCmd = ag and ag.lift or 1, ag and ag.q or 1, ag and ag.yaw or 1, ag and ag.roll or nil
+  D.CLa, D.CLm = D.CLa * AGILE.lift * D.agL, D.CLm * AGILE.lift * D.agL   -- 转弯机动性（见上面 AGILE）
   if D.K then D.K = D.K * AGILE.ind else D.e = D.e / AGILE.ind end
   FM.finish(D)
   cache[key] = D
@@ -351,7 +383,7 @@ function FM.finish(D)
   D.aSr = D.aS * RAD
   D.aLr = D.aL and D.aL * RAD or nil
   D.pmaxr = D.pmax * RAD
-  D.pcmd = math.min(D.pmax, ROLL_CMD) * RAD   -- 玩家压杆要的滚转角速度上限（见上面 ROLL_CMD）
+  D.pcmd = math.min(D.pmax, D.rollCmd or ROLL_CMD) * RAD   -- 玩家压杆要的滚转角速度上限（见上面 ROLL_CMD；FM.AGI 写了的按它）
   D.der, D.dar, D.drr = D.de * RAD, D.da * RAD, D.dr * RAD
   -- 平尾、副翼的舵偏速率 × AGILE.servo（11-28 用户「有时候不该灵敏的时候过于灵敏 该灵敏的时候又有点迟钝」）：按真机的 40～120°/s，
   --   键盘一松手平尾、副翼要转零点几秒才转到另一头去刹——松手后滚转多滚、机头接着往上抬（F-16 700 公里 / 时满速滚转松手多滚 46°）。
@@ -401,8 +433,8 @@ function FM.sweep(D, M)
     local t = k / 50
     E = setmetatable({}, { __index = D })
     E.b = lerp(D.b, W.b, t)
-    E.CLa = lerp(D.CLa, W.CLa * AGILE.lift, t)   -- 收后掠那一套也乘转弯机动性（D 的已经在 FM.get 里乘过）
-    E.CLm = lerp(D.CLm, W.CLm * AGILE.lift, t)
+    E.CLa = lerp(D.CLa, W.CLa * AGILE.lift * (D.agL or 1), t)   -- 收后掠那一套也乘转弯机动性（D 的已经在 FM.get 里乘过）
+    E.CLm = lerp(D.CLm, W.CLm * AGILE.lift * (D.agL or 1), t)
     E.aS = lerp(D.aS, W.aS, t)
     E.Mcr = lerp(D.Mcr, W.Mcr, t)
     E.CDw = lerp(D.CDw, W.CDw, t)
@@ -777,7 +809,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
     if env.pathFollow and mode == "stick" and not ovr then   -- 玩家键盘：拉杆要俯仰角速度（见上面 PQ_K）
       local sP = shp(clamp(inp.sy or 0, -1, 1))
       if abs(sP) > 0.02 then
-        local qP = D.qmax * PQ_K
+        local qP = D.qmax * PQ_K * (D.agQ or 1)
         if sP >= 0 then qc = sP * math.min(qP, nzP * G0 / Vn) else qc = sP * math.min(qP * 0.6, abs(nzN) * G0 / Vn) end
       end
     end
@@ -925,7 +957,7 @@ function FM.sub(F, D, h, inp, env, m, rho, sos)
         -- 玩家的飞机（用户 11-30「战斗机 qe 还是会回正」）：脚蹬要偏航角速度（满舵 PYAW），松开就停——机头停在那儿；
         --   原来脚蹬要侧滑、松开侧滑归零：侧滑是靠把机头转回速度方向消的，看着就是机头摆回来（回正）。
         --   现在侧滑由下面「航迹跟机头」把速度方向转到机头上消掉（侧向那份也帮，同样按过载封顶、转得猛掉速）
-        rc = rCo + ped * PYAW
+        rc = rCo + ped * PYAW * (D.agY or 1)
       else
         local qvd = 0.5 * 1.225 * D.vne * D.vne
         local bc = -ped * RAD * lerp(12, 4, smooth(0.25 * qvd, 0.8 * qvd, qb))

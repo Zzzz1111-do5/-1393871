@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场——实体与伤害
 --   实体（机器人、载具、舰艇、工事、登陆艇）：服务器上一个 Model + 锚定的隐形命中盒 Root，类型、队伍、血量写在属性里；
 --     客户端按属性克隆模板、平滑地跟着 Root 走（View.lua）；伤害按目标类别（inf 步兵、light 轻型车、armor 装甲、air 飞机、ship 舰艇、fort 工事）乘武器的倍数
@@ -304,7 +306,8 @@ function Ents.init(G)
     G.wtBlast = B0
     if not okE then error(errE, 0) end
     -- 防空车拦截（12-02）：爆炸波及半径里的敌方导弹、炸弹、火箭弹打掉（地空导弹近炸、高炮空爆弹；G.munBlast 在下面「飞行中的弹」）
-    if G.munBlast and src and src.team then G.munBlast(pos, math.max(4, r * 0.7), src.team, src) end
+    -- 近炸的地空弹在离目标 9 格上下引爆、来袭弹一步还能挪 4 格：按整个杀伤半径算（原来 0.7 倍，接近速度一千多格每秒时常常擦边漏掉）
+    if G.munBlast and src and src.team then G.munBlast(pos, math.max(4, r), src.team, src) end
     if G.onExplode then G.onExplode(pos, w, src) end
     if ownK then G.dmgK = nil end
   end
@@ -429,6 +432,24 @@ function Ents.init(G)
   local castP = RaycastParams.new()
   castP.FilterType = Enum.RaycastFilterType.Exclude
   castP.IgnoreWater = false
+  -- 坦克交战区四周看不见的墙（HoggarBuild 的 Bounds/Bound）：拦车用的，碰撞开着——Roblox 里 CanCollide 开着的零件 CanQuery 关了也不管用，
+  --   射线照样打得到：从交战区边上往外打的炮弹、子弹、导弹打到它就停了（12-02 模拟器的射线照真 Roblox 改了以后测出来的：
+  --   靠边的防空车打不着外面的飞机）。打到它就从墙后面接着打（车照样被它拦住：开车的射线另算）
+  local function isBound(inst) return inst ~= nil and inst.Name == "Bound" and inst.Parent ~= nil and inst.Parent.Name == "Bounds" end
+  local function rayPast(origin, vec, prm)
+    local res = workspace:Raycast(origin, vec, prm)
+    if not (res and isBound(res.Instance)) then return res end
+    local L = vec.Magnitude
+    local dir = vec / L
+    for _ = 1, 4 do
+      local used = (res.Position - origin):Dot(dir) + 0.2
+      if used >= L then return nil end
+      res = workspace:Raycast(origin + dir * used, dir * (L - used), prm)
+      if not (res and isBound(res.Instance)) then return res end
+    end
+    return nil
+  end
+  G.rayPast = rayPast
   local function wtVeh(inst)
     if not inst or inst.Name == "GunHit" then return nil end
     local e = G.entOf(inst)
@@ -439,7 +460,7 @@ function Ents.init(G)
     return { Instance = inst or e.root, Position = H.wp, Normal = H.wn, Material = mat or Enum.Material.Metal, plate = H, Distance = H.dist }
   end
   function G.castThrough(origin, vec, params, ignore, w, pend)
-    local res = workspace:Raycast(origin, vec, params)
+    local res = rayPast(origin, vec, params)
     local best, bestE = nil, nil
     if pend then
       for i = #pend, 1, -1 do
@@ -467,11 +488,13 @@ function Ents.init(G)
       skip = skip or table.clone(ignore or {})
       for _, q in ipairs(G.vehHitParts(e)) do table.insert(skip, q) end
       castP.FilterDescendantsInstances = skip
-      res = workspace:Raycast(origin, vec, castP)
+      res = rayPast(origin, vec, castP)
     end
     -- 记着的那辆车的板和这一段射线打着的东西，哪个近算哪个
     if best then
-      local dr = res and (res.plate and res.plate.dist or (res.Position - origin).Magnitude)
+      -- 12-02 测试员抓到：res 可能是 Roblox 原生的 RaycastResult，取 .plate 直接报错（慢弹跟着一辆车、这一步先打到地形时，每一拍都报、
+      --   整个实体循环卡住）。两种结果都有 Distance（plateRes 里是板的距离），射线都从 origin 打
+      local dr = res and res.Distance
       if not dr or best.dist < dr then res = plateRes(bestE, best) end
     end
     return res
@@ -561,7 +584,9 @@ function Ents.init(G)
           res = workspace:Raycast(s.pos, step, params)
         else   -- 战雷式的车按真外形：命中盒里的空当穿过去（G.castThrough，上面）
           s.wtPend = s.wtPend or {}
-          res = G.castThrough(s.pos, step, params, s.ignore, s.w, s.wtPend)
+          -- 一发弹出错不拖垮整拍（原来报错以后这一拍后面的弹、替身、实体全不走，每拍都卡在同一发上）：这一发收掉、报一次
+          local okC, rc = pcall(G.castThrough, s.pos, step, params, s.ignore, s.w, s.wtPend)
+          if okC then res = rc else G.reportError("弹道", rc) res = nil s.badCast = true end
         end
         local ricE = res and s.kind == "shell" and not s.ricocheted and res.Instance and G.entOf(res.Instance) or nil
         local RIC = G.Config.Ricochet
@@ -721,6 +746,7 @@ function Ents.init(G)
           done = true
         end
       end
+      if s.badCast then done = true end   -- 这一发的射线出错（上面 pcall 接住的）：收掉
       if done then
         s.gone = true
         table.remove(shots, i)

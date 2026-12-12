@@ -1,3 +1,4 @@
+--!optimize 2
 -- 自动生成（tools/models/sfbld.py → tools/models/sfbld_meta.py），别手改：阿哈加尔沙漠村落的写实建筑（models/bld/desert.glb，Sketchfab 上 CC-BY-4.0 的模型）的元数据
 --   [键] = { name 中文名, w / h / d 宽、高、深（格，1 米 = 2.8 格）, o 在 GLB 里的原点, parts[块名] = { c 中心, s 大小 }, credit 署名, tris 三角形数 }；
 --   坐标 X 右、Y 上、−Z 正面，原点在地面、占地中心；导入后 MeshPart 叫 B_<键>__<块名>（Imports.lua 收进 Imported.Bld，同 BuildingMeta）

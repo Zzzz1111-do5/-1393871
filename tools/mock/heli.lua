@@ -134,9 +134,9 @@ local cq0 = st.camYaw
 T.key(Enum.KeyCode.E, true)
 R.run(0.4)
 local qEarly = angq(cq0, st.yaw)
-R.run(3)
+R.run(6)   -- 12-02 晚起 Q / E 只按尾桨转速的三成偏（用户「qe机头转向过于灵敏」）：偏满 90° 要五秒多
 local qOff = angq(cq0, st.yaw)
-check(qEarly < -0.03 and qEarly > -0.8, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
+check(qEarly < -0.005 and qEarly > -0.2, string.format("按住 E：机头慢慢往右转（尾桨有惯性：0.4 秒偏了 %.0f°）", -math.deg(qEarly)))
 check(qOff < -1.4 and qOff > -1.62, string.format("按住 E：机头往右偏到 90° 为止（%.0f°）", -math.deg(qOff)))
 check(math.abs(angq(cq0, st.camYaw)) < 0.01, "准心不跟着转（还在原来的方向）")
 T.key(Enum.KeyCode.E, false)
@@ -145,7 +145,7 @@ local qStay = angq(st.camYaw, st.yaw)
 check(qStay < -1.4, string.format("松开 E：机头停在那儿、不回正（用户 11-30「qe 不要有回正」：还偏着 %.0f°）", -math.deg(qStay)))
 T.key(Enum.KeyCode.Q, true)   -- 按 Q 转回来（后面几段按机头对着准心测）：转回准心就松手——不回正，按久了会一直转到另一边的 90°
 local tq = 0
-while tq < 3 and (st.yawOff or 0) < -0.03 do
+while tq < 7 and (st.yawOff or 0) < -0.03 do
   R.run(0.05)
   tq = tq + 0.05
 end
@@ -266,7 +266,7 @@ check(noseLeft > 0.45 and gunLeft > 25, string.format("准心一甩：机身才�
 check(math.abs(math.rad(gunLeft) - noseLeft) < noseLeft * 0.35, string.format("炮比机身先对上准心（炮还差 %.0f°，机身还差 %.0f°）", math.abs(math.deg(noseLeft) - gunLeft), math.deg(noseLeft)))
 R.run(4)
 -- 开了一会儿（看过三步卡的 10 秒后）：最下面收成一个「F1 全部按键」；F1 打开全部按键（原来最下面那一整行说明的全文）
-check(keyShown("F1") and not keyShown("Q/E"), "开了一会儿：最下面收成「F1 全部按键」")
+check(not keyShown("Q/E"), "开了一会儿：最下面的按键提示收起来（12-02 晚起飞着的时候不留「F1」那一格，按 F1 照样开）")
 T.tap(Enum.KeyCode.F1)
 R.run(0.2)
 local panel = me.PlayerGui:FindFirstChild("CoachPanel", true)
@@ -374,7 +374,7 @@ local function hzFixed()
   for _, f in ipairs(hg and hg.hz or {}) do
     if f.Visible then
       n = n + 1
-      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 118.5) > 2 then ok = false end
+      if math.abs(f.Position.Y.Offset - vph / 2) > 1.5 or math.abs(f.Rotation) > 0.5 or math.abs(math.abs(f.Position.X.Offset - vpw / 2) - 91) > 2 then ok = false end   -- 12-02 晚横杠缩成 54～128 像素（「准星一带东西太挤」）
     end
   end
   return n == 2 and ok, n

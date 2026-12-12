@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——战雷式机载雷达
 --   用户 11-24 夜：「战雷我记得不同带有雷达的载具会根据雷达型号有雷达扫描图的，为雷达锁定式导弹提供引导，所以也有 39 机动的这种说法」
 --   用户 11-27：「飞机雷达按型号照战雷做、能用键控制雷达方向」
@@ -199,30 +201,75 @@ function Radar.init(G)
     f.Rotation = deg(atan2(dy, dx))
     f.Visible = true
   end
-  local W, H = mobile and 190 or 236, mobile and 180 or 224
-  local scope = frame(gui, U2.fromOffset(W, H), mobile and U2.new(1, -16, 0.5, 60) or U2.new(1, -44, 0.5, 130), FILL, 0.45, V2(1, 0.5))   -- 右侧偏下：让开右上的圆形小地图和它下面的「被发现!」
+  -- 扇形屏（12-02 用户「飞机雷达统一改成扇形这样吧」+ 战雷截图；11-28 那次定的方形 B 显不要了）：底边正中是自己（扇面的顶点），
+  --   往上是距离、左右是方位（万向架两头 = 扇面两条边）。绿色半透明的扇面（一排排横条拼成，Roblox 界面画不了实心扇形）、
+  --   四道距离弧、两边和正中三根辐条；扫描区两根亮辐条，波束一根宽一点的辐条在里面来回扫
+  local W, H = mobile and 200 or 252, mobile and 112 or 140
+  local scope = frame(gui, U2.fromOffset(W, H), mobile and U2.new(1, -16, 0.5, 60) or U2.new(1, -44, 0.5, 130), FILL, 1, V2(1, 0.5))   -- 右侧偏下：让开右上的圆形小地图和它下面的「被发现!」
   scope.Name = "RadarScope"
   scope.Active = true   -- 双击回中：点在屏上不算开炮
-  local st0 = Instance.new("UIStroke")
-  st0.Color, st0.Thickness, st0.Transparency = LINE, 1.2, 0.25
-  st0.Parent = scope
-  -- 网格：方位八格、距离四格
-  for i = 1, 7 do
-    local v = frame(scope, U2.new(0, 1, 1, 0), U2.fromScale(i / 8, 0), LINE, (i == 4) and 0.35 or 0.6)
-    v.Name = "Grid"
+  local SEC = { rows = {}, arcs = {}, spokes = {}, key = nil, R = H - 6, ax = W / 2, ay = H - 2 }
+  -- 按万向架半宽（度）摆扇面：半宽变了（换飞机）才重摆
+  function SEC.build(half)
+    local key = string.format("%.0f", half)
+    if SEC.key == key then return end
+    SEC.key = key
+    local R = math.min(H - 6, (W / 2 - 2) / math.max(math.sin(rad(math.min(half, 90))), 0.3))
+    SEC.R = R
+    local ax, ay = SEC.ax, SEC.ay
+    local tanH = (half < 89) and math.tan(rad(half)) or 1e6
+    local n = 0
+    for y = 0, R, 3 do   -- 扇面：一排排 3 像素高的横条（顶点往上：两边先按扇边张开，再按圆弧收回来）
+      local hw = math.min((y + 1.5) * tanH, math.sqrt(math.max(R * R - (y + 1.5) ^ 2, 0)))
+      n += 1
+      local f = SEC.rows[n]
+      if not f then
+        f = frame(scope, U2.fromOffset(1, 3), U2.new(), GRN, 0.86, V2(0.5, 1))
+        f.Name = "SecFill"
+        SEC.rows[n] = f
+      end
+      f.Size = U2.fromOffset(math.max(2 * hw, 1), 3)
+      f.Position = U2.fromOffset(ax, ay - y)
+      f.Visible = hw >= 0.5
+    end
+    for i = n + 1, #SEC.rows do SEC.rows[i].Visible = false end
+    local k = 0
+    for ring = 1, 4 do   -- 距离弧：四分之一一道，最外那道亮一点
+      local rr = R * ring / 4
+      local seg = 18
+      for j = 1, seg do
+        local a0, a1 = rad(-half + 2 * half * (j - 1) / seg), rad(-half + 2 * half * j / seg)
+        k += 1
+        local f = SEC.arcs[k]
+        if not f then
+          f = line(scope, GRN, 1)
+          f.Name = "SecArc"
+          SEC.arcs[k] = f
+        end
+        setLine(f, ax + rr * math.sin(a0), ay - rr * math.cos(a0), ax + rr * math.sin(a1), ay - rr * math.cos(a1))
+        f.BackgroundTransparency = (ring == 4) and 0.2 or 0.6
+      end
+    end
+    for i = k + 1, #SEC.arcs do SEC.arcs[i].Visible = false end
+    for j, a in ipairs({ -half, 0, half }) do   -- 辐条：两边、正中
+      local f = SEC.spokes[j]
+      if not f then
+        f = line(scope, GRN, 1)
+        f.Name = "SecSpoke"
+        SEC.spokes[j] = f
+      end
+      setLine(f, ax, ay, ax + R * math.sin(rad(a)), ay - R * math.cos(rad(a)))
+      f.BackgroundTransparency = (a == 0) and 0.6 or 0.25
+    end
   end
-  for i = 1, 3 do
-    local h = frame(scope, U2.new(1, 0, 0, 1), U2.fromScale(0, i / 4), LINE, 0.6)
-    h.Name = "Grid"
-  end
-  -- 扫描区：两条竖线（扫描中心 ± 半宽）、底边下面一个小三角指扫描中心
-  local zoneL = frame(scope, U2.new(0, 1.5, 1, 0), U2.fromScale(0, 0), GRN, 0.4, V2(0.5, 0))
-  local zoneR = frame(scope, U2.new(0, 1.5, 1, 0), U2.fromScale(1, 0), GRN, 0.4, V2(0.5, 0))
+  -- 扫描区：两根亮辐条（扫描中心 ± 半宽）、外弧上一个小三角指扫描中心
+  local zoneL = line(scope, GRN, 1.5)
+  local zoneR = line(scope, GRN, 1.5)
   zoneL.Name, zoneR.Name = "ScanZoneL", "ScanZoneR"
-  local ctrMark = label(scope, "ScanCtr", U2.new(0.5, 0, 1, 1), V2(0.5, 0), Enum.TextXAlignment.Center, 12)
+  local ctrMark = label(scope, "ScanCtr", U2.new(0.5, 0, 0, 0), V2(0.5, 1), Enum.TextXAlignment.Center, 12)
   ctrMark.Size = U2.fromOffset(14, 10)
-  ctrMark.Text = "^"
-  local scan = frame(scope, U2.new(0, 7, 1, 0), U2.fromScale(0.5, 0), BEAMC, 0.55, V2(0.5, 0))
+  ctrMark.Text = "v"
+  local scan = line(scope, BEAMC, 5)
   scan.Name = "ScanLine"
   local blips = {}
   for i = 1, 14 do
@@ -314,7 +361,7 @@ function Radar.init(G)
   local tAlt = label(scope, "AltCover", U2.new(1, -4, 0, 3), V2(1, 0), Enum.TextXAlignment.Right, 10)
   tAlt.Size = U2.fromOffset(130, 12)
   local tZero = label(scope, "RangeMin", U2.new(1, 0, 1, 4), V2(1, 0), Enum.TextXAlignment.Right)
-  tZero.Text = "0 km"
+  tZero.Text = ""   -- 扇形屏：顶点就是 0，不写
   local tName = label(scope, "RadarName", U2.new(0, 0, 1, 4), V2(0, 0))
   tName.Size = U2.fromOffset(W - 50, 14)
   tName.TextSize = 11
@@ -327,9 +374,9 @@ function Radar.init(G)
     l.Size = U2.fromOffset(W + 80, 13)
     l.TextColor3 = RGB(200, 230, 205)
   end
-  local function keysText()
-    tKeys.Text = mobile and "" or T("rd.keys")
-    tKeys2.Text = mobile and "" or T("rd.keys2")
+  local function keysText()   -- 12-02 用户「很多文字很出戏 去掉」：屏下面那两行按键说明不写了（按键在动作栏 / 设置里的键位表）
+    tKeys.Text = ""
+    tKeys2.Text = ""
   end
   keysText()
 
@@ -481,6 +528,7 @@ function Radar.init(G)
         dropAll()
       end
       toast(S.on and "wt.radarOn" or "wt.radarOff")
+      pcall(function() G.R.Drive:FireServer({ op = "radarPow", on = S.on }) end)   -- 告诉服务器：对方的告警器按它看我开没开（12-02 晚）
     elseif what == "range" then
       S.scale = S.scale % #SCALES + 1
       local sc = rd.scans[S.scan] or rd.scans[1]
@@ -873,22 +921,52 @@ function Radar.init(G)
     -- 横轴铺满方位万向架（战雷：两个上角写万向架两头）；扫描区一直在万向架里，不用平移（头盔跟着镜头看出去的，夹在两边）
     local winH = math.max(rd.az or 60, 10)
     local winC = 0
-    local function xRaw(az) return 0.5 + (az - winC) / (2 * winH) end
-    local function xOf(az) return clamp(xRaw(az), 0.02, 0.98) end
-    local function yOf(dist) return clamp(1 - dist / range, 0.02, 0.98) end
+    SEC.build(winH)
+    local Rpx, ax, ay = SEC.R, SEC.ax, SEC.ay
+    -- 屏上的位置（像素）：方位 → 离正中的角度、距离 → 离顶点多远（扇形屏）
+    local function pxOf(az, dist, lim)
+      local th = rad(clamp(az - winC, -winH, winH))
+      local rr = clamp(dist / range, lim and 0 or 0.02, lim and 1 or 0.98) * Rpx
+      return ax + rr * math.sin(th), ay - rr * math.cos(th)
+    end
+    local function scOf(az, dist) local x, y = pxOf(az, dist) return x / W, y / H end
+    if SEC.labKey ~= SEC.key then   -- 扇形屏的字：万向架两头的角度写在两条边的外端、量程在右下、扫描区在顶点下面
+      SEC.labKey = SEC.key
+      local lx, ly = pxOf(-winH, range, true)
+      local rx, ry = pxOf(winH, range, true)
+      tAzL.AnchorPoint, tAzL.TextXAlignment, tAzL.Position = V2(1, 0.5), Enum.TextXAlignment.Right, U2.fromOffset(lx - 3, ly)
+      tAzR.AnchorPoint, tAzR.TextXAlignment, tAzR.Position = V2(0, 0.5), Enum.TextXAlignment.Left, U2.fromOffset(rx + 3, ry)
+      tRange.AnchorPoint, tRange.Position = V2(1, 0), U2.new(1, 0, 1, 2)
+      tZone.AnchorPoint, tZone.TextXAlignment, tZone.Position = V2(0.5, 0), Enum.TextXAlignment.Center, U2.new(0.5, 0, 1, 2)
+      tMode.Position = U2.new(0.5, 0, 0, -22)
+    end
     local elSpanD = math.max(rd.elU + rd.elD, 1)
     local function elY(e) return clamp((rd.elU - e) / elSpanD, 0, 1) end
     local function dispAz(p)   -- 这一点在屏上的方位：近战按机体，别的按地平
       local a = angles(tmpA, cf, f, r, p)
       return z.body and a.bAz or a.hAz, a.dist
     end
-    scan.Visible = S.on
-    scan.Position = U2.fromScale(clamp(xRaw(S.bAz), 0, 1), 0)
+    if S.on then
+      local ex, ey = pxOf(S.bAz, range, true)
+      setLine(scan, ax, ay, ex, ey)
+      scan.BackgroundTransparency = 0.45
+    else
+      scan.Visible = false
+    end
     scan.BackgroundColor3 = (lk and not lk.mem) and AMB or BEAMC
-    zoneL.Visible, zoneR.Visible, ctrMark.Visible = S.on and not z.fixed, S.on and not z.fixed, S.on
-    zoneL.Position = U2.fromScale(clamp(xRaw(z.cAz - z.A), 0, 1), 0)
-    zoneR.Position = U2.fromScale(clamp(xRaw(z.cAz + z.A), 0, 1), 0)
-    ctrMark.Position = U2.new(clamp(xRaw(z.cAz), 0, 1), 0, 1, 1)
+    if S.on and not z.fixed then
+      local lx0, ly0 = pxOf(z.cAz - z.A, range, true)
+      local rx0, ry0 = pxOf(z.cAz + z.A, range, true)
+      setLine(zoneL, ax, ay, lx0, ly0)
+      setLine(zoneR, ax, ay, rx0, ry0)
+    else
+      zoneL.Visible, zoneR.Visible = false, false
+    end
+    ctrMark.Visible = S.on
+    do
+      local cx0, cy0 = pxOf(z.cAz, range * 1.04, true)
+      ctrMark.Position = U2.fromOffset(cx0, cy0)
+    end
     -- 左边沿：扫描的俯仰范围、每一行、天线俯仰
     local eTop, eBot = z.cEl + z.H, z.cEl - z.H
     elSpan.Visible = S.on
@@ -920,7 +998,7 @@ function Radar.init(G)
         if nBl < #blips then
           nBl += 1
           local b = blips[nBl]
-          b.f.Position = U2.fromScale(xOf(sr.az), yOf(sr.dist))
+          b.f.Position = U2.fromScale(scOf(sr.az, sr.dist))
           b.f.BackgroundTransparency = clamp(age / fade, 0, 0.85)
           local sel = st.rdSel == em or (st.lock ~= nil and st.lock.em == em)   -- 选中的（R）、别的弹锁着的
           b.l1.Visible, b.l2.Visible = sel, sel
@@ -937,7 +1015,7 @@ function Radar.init(G)
         if nTr < #trk then
           nTr += 1
           local q = trk[nTr]
-          local tx, ty = xOf(tr.az), yOf(tr.dist)
+          local tx, ty = scOf(tr.az, tr.dist)
           q.f.Position, q.f.Visible = U2.fromScale(tx, ty), true
           local sel = st.rdSel == em
           q.l1.Visible, q.l2.Visible = sel, sel
@@ -962,7 +1040,7 @@ function Radar.init(G)
     if showLock then
       local laz, ldist = dispAz(lk.p)
       table.insert(contacts, { em = lk.em, az = laz, dist = ldist, locked = true })
-      local lx, ly = xOf(laz), yOf(ldist)
+      local lx, ly = scOf(laz, ldist)
       lockBox.Position, lockDot.Position = U2.fromScale(lx, ly), U2.fromScale(lx, ly)
       ls.Color = lk.mem and AMB or WHITE
       local vT = lk.v or V()
@@ -988,7 +1066,7 @@ function Radar.init(G)
         di += 1
         local D = dl[di]
         local mAz, mDist = dispAz(fs.p)
-        local mx, my = xOf(mAz) * W, yOf(mDist) * H
+        local mx, my = pxOf(mAz, mDist)
         D.dot.Position, D.dot.Visible = U2.fromOffset(mx, my), true
         -- 目标在屏上的位置（数据链给的）；断了就是最后估的命中点
         local tx, ty = nil, nil
@@ -1001,7 +1079,7 @@ function Radar.init(G)
         local troot = tem and tem:FindFirstChild("Root")
         if troot and not fs.lost then
           local taz, tdist = dispAz(troot.CFrame.Position)
-          tx, ty = xOf(taz) * W, yOf(tdist) * H
+          tx, ty = pxOf(taz, tdist)
           fs.iog = { tx, ty }
         elseif fs.iog then
           tx, ty = fs.iog[1], fs.iog[2]

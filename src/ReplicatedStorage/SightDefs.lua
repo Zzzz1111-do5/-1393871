@@ -1,3 +1,4 @@
+--!optimize 2
 -- 全面大战场（共用）——坦克炮长瞄准镜、车长望远镜的分划（用户 11-27：「坦克的开镜你直接去按照战雷的做」，发了一张截图「这个样子」，
 --   「然后再做一个望远镜」；11-26 看了旧的红色分划嫌难看：「照真镜子重画：白天黑色细线、上方各弹种距离表尺 + 指示线、两边每格 4 密位、
 --   左下 2.7 米测距曲线、按密位随倍率缩放」）。客户端 GunSight.lua 照这里画；这里只有数和算法（纯 Lua，模拟测试直接 require）。
@@ -36,6 +37,10 @@ S.FAMILY = {
   -- 北约数字火控（M1A2 / SEP、豹 2A6 / 2A7V、勒克莱尔、10 式）：十字留空 + 圆点
   natodig = { unit = 6400, center = "dot", lat = { step = 5, label = 10, ext = 20, gap = 3 }, vline = 3, vlen = 12, ladder = nil, top = false, stadia = nil, digital = true,
     zh = "数字火控瞄准镜", en = "Digital FCS sight" },
+  -- 防空车（12-02 用户「防空车开镜是这样的」+ 截图）：一根横线、一根竖线都铺满全屏、从中心穿过不留空；横线上每 4 密位一格、
+  --   每 8 密位写数（8 16 24 32，写在线上面），刻度上下都出头；没有瞄准标（中间是防空火控的导引头小圈）；顶上航向带是绿色的
+  aa = { unit = 6000, center = "none", lat = { step = 4, label = 8, ext = 32, gap = 0 }, vline = 0, ladder = nil, top = false, stadia = nil, digital = false,
+    aa = true, zh = "防空瞄准镜", en = "AA sight" },
 }
 
 -- 按科技树的键指定（先查它：同一个模型的不同版本——us_m2 和 m2a3、de_leo2a0 和 2a4、cn_96 和 96b——镜子不一样），再按型号，都没写的按 WtOptics.kit 推。
@@ -67,8 +72,9 @@ S.VEH = {
   pgz95 = "sovmod", pgz07 = "sovmod", hq17 = "sovmod", fk2000 = "sovmod", m42 = "nato1", adats = "natolrf", nasams = "natodig",   -- 12-02
 }
 
--- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空）
-function S.familyOf(kit, vid, treeKey)
+-- 这辆车用哪一家分划：kit = WtOptics.kit(...)（{ ret, east, gen … }），vid 型号，treeKey 科技树的键（可空），cat 车种（"aa" 防空车一律防空瞄准镜）
+function S.familyOf(kit, vid, treeKey, cat)
+  if cat == "aa" then return "aa", S.FAMILY.aa end
   local name = (treeKey and S.TREE[treeKey]) or (vid and S.VEH[vid])
   if not name then
     local ret = kit and kit.ret or "dig"

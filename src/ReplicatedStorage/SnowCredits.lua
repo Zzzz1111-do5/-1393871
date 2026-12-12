@@ -1,3 +1,4 @@
+--!optimize 2
 -- 雪山地图用到的 Sketchfab 模型（都是 CC-BY 4.0，http://creativecommons.org/licenses/by/4.0/）的署名：主菜单「制作人员」里列出来
 --   （房子见 SnowMeta、山体见 SnowPeaksMeta 各自的 credit；这里是另外几样）；仓库里的完整署名在 models/snow/credits.txt、models/scenery/credits.txt
 return {

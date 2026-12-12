@@ -168,12 +168,15 @@ if sR then
   check(st.rdLock ~= nil and st.rdLock.em == foe.model, "雷达锁上（单目标跟踪）")
   local x, y = scr(foeP)
   check(st.lock ~= nil and (st.lockT or 0) < (wR.lockTime or 2), "导弹还没锁上")
-  okP, why = near2(head, foeP, 30)
-  check(okP and isWhite(strokeOf(head).Color), "小圈马上跳到雷达锁着的目标上、白的（" .. why .. "）")
+  -- 12-03 用户「小圈 没锁上时停在圈中间，也就是机头正前方，白色 锁上以后，小圈滑到目标身上跟着它走，并变红」
+  local dc = math.sqrt((head.Position.X.Offset - cone.Position.X.Offset) ^ 2 + (head.Position.Y.Offset - cone.Position.Y.Offset) ^ 2)
+  check(dc < 3 and isWhite(strokeOf(head).Color), string.format("导弹没锁上：小圈停在大圈正中（偏 %.1f 像素）、白的", dc))
   check(isWhite(strokeOf(cone).Color), "大圈还是白的")
   R.run((wR.lockTime or 2) + 0.4)
   check(st.lockT >= (wR.lockTime or 2), "导弹锁上了")
   check(isRed(strokeOf(cone).Color) and isRed(strokeOf(head).Color), "大环、小圈一起变红")
+  okP, why = near2(head, foeP, 30)
+  check(okP, "锁上了：小圈滑到目标身上（" .. why .. "）")
   foeMove = false
 end
 

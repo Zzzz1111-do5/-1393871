@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- 全面大战场（客户端）——战雷式的开飞机界面
 --   用户 11-24 夜：「飞机操作ui我记得有个版本已经帮我改成战争雷霆的了 现在完全不是」「战雷ui压根不是这样的」，发了 B 站战雷视频的截图
 --   （米格-29、F-15 的空战）；「不同导弹有不同锁定范围 锁定前大圈和小圈都是白色的 锁定就都变成红色」「那个雷达屏在右侧」。
@@ -132,19 +134,23 @@ function WtFlight.init(G)
   end
   local nRows = 0
   local heliMode = false   -- 直升机：参数表挪到画面中间偏左、一律绿色（用户 11-30 照战雷直升机的截图）
+  -- 每帧都要填一遍参数表（十几行 × 4 格）：只在值变了时才写——原来每帧写两百多次 Text / TextColor3 / Visible（12-02 卡顿排查）
+  local function setT(l, v) if l.Text ~= v then l.Text = v end end
+  local function setC(l, v) if l.TextColor3 ~= v then l.TextColor3 = v end end
+  local function setV(l, v) if l.Visible ~= v then l.Visible = v end end
   local function put(mk, lab, val, ext, labCol, valCol)
     nRows += 1
     local r = row(nRows)
-    r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = mk or "", lab or "", val or "", ext or ""
+    setT(r.mk, mk or "") setT(r.lab, lab or "") setT(r.val, val or "") setT(r.ext, ext or "")
     local dl, dv = heliMode and HUD or LAB, heliMode and HUD or TXT
     if heliMode and valCol == TXT then valCol = nil end
-    r.lab.TextColor3, r.val.TextColor3, r.ext.TextColor3 = labCol or dl, valCol or dv, valCol or dv
-    r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = true, true, true, true
+    setC(r.lab, labCol or dl) setC(r.val, valCol or dv) setC(r.ext, valCol or dv)
+    setV(r.mk, true) setV(r.lab, true) setV(r.val, true) setV(r.ext, true)
   end
   local function gap()
     nRows += 1
     local r = row(nRows)
-    r.mk.Text, r.lab.Text, r.val.Text, r.ext.Text = "", "", "", ""
+    setT(r.mk, "") setT(r.lab, "") setT(r.val, "") setT(r.ext, "")
   end
   W.rows = rows
 
@@ -277,6 +283,7 @@ function WtFlight.init(G)
   local hDist = label(hbox, UDim2.fromOffset(90, 15), UD2(1, 8, 0, 0), 13, RED, MONO)
   hDist.Name = "Range"
   hDist.TextStrokeTransparency = 0.3
+  hDist.Visible = false   -- 12-02 晚：目标下面 AirMarks 已经写着距离，框右边这一行跟它重复、又贴着 W 符号（「准星一带东西太挤」）
   table.insert(hparts, hDist)
   hbox.Visible = false
   W.heliLock = hbox   -- 测试用
@@ -414,7 +421,7 @@ function WtFlight.init(G)
     end
   end
   local TAPE_H, TAPE_PX = 260, 2.4   -- 尺子高 260 像素，1 米 2.4 像素（上下各看得到 54 米）
-  HG.tape = frame(gui, UDim2.fromOffset(40, TAPE_H), UD2(0.67, -40, 0.5, 0), INK, 1, V2(0, 0.5))
+  HG.tape = frame(gui, UDim2.fromOffset(40, TAPE_H), UD2(0.76, -40, 0.5, 0), INK, 1, V2(0, 0.5))   -- 12-02 晚 0.67 → 0.76：离准星远一点
   HG.tape.Name = "HeliAlt"
   HG.tape.ClipsDescendants = true
   frame(HG.tape, UDim2.fromOffset(1.8, TAPE_H), UD2(1, -1.8, 0, 0), HUD, 0)   -- 竖线（尺子框的右边）
@@ -428,7 +435,10 @@ function WtFlight.init(G)
   HG.vsText = label(gui, UDim2.fromOffset(110, 20), UD2(), 16, HUD, MONO, V2(0, 0.5))
   HG.vsText.Name = "HeliVsText"
   for _, l in ipairs({ HG.altText, HG.vsText }) do l.TextStrokeTransparency = 0.45 end
+  local heliShown = nil   -- 上一次是开着还是收着（12-02：开固定翼时每帧收一遍、十几次写的都是 false）
   local function heliShow(on)
+    if not on and heliShown == false then return end
+    heliShown = on
     if not on then
       for _, grp in ipairs({ HG.w, HG.hz, HG.arr, HG.tri }) do
         for _, f in ipairs(grp) do f.Visible = false end
@@ -579,7 +589,7 @@ function WtFlight.init(G)
     if not jet then put("", T("wt.fuel"), info.fuelT or "--:--", nil, nil, info.fuelCol or TXT) end
     for i = nRows + 1, #rows do
       local r = rows[i]
-      r.mk.Visible, r.lab.Visible, r.val.Visible, r.ext.Visible = false, false, false, false
+      setV(r.mk, false) setV(r.lab, false) setV(r.val, false) setV(r.ext, false)
     end
 
     -- ② 机头 ⊕、导弹的大圈小圈
@@ -597,7 +607,7 @@ function WtFlight.init(G)
       --   动的是中间的 W 形小飞机符号。紧接着又说「w我记得只能转不能位移 用来知道直升机倾斜角度的 飞机飞的方向我记得是那个小箭头指引 越快越长」：
       --   W 只在原地转（跟着机身滚转倾斜：往右滚，右边往下沉），不上下挪——不表示俯仰；往哪飞、飞多快看下面那根速度箭头（越快越长）。
       --   （最早是反过来的：W 钉着不动、两根横杠跟着滚转反着歪；中间一版 W 还跟着俯仰上下走，也不对）
-      local R0, R1 = 62, 175
+      local R0, R1 = 54, 128   -- 12-02 晚 62～175 → 54～128（「准星一带东西太挤」：横杠短一截，右边让出高度尺的读数）
       setSeg(HG.hz[1], cx - R1, cy, cx - R0, cy)
       setSeg(HG.hz[2], cx + R0, cy, cx + R1, cy)
       local cr, sr = math.cos(roll), math.sin(roll)
@@ -651,7 +661,7 @@ function WtFlight.init(G)
         tkI.tk.Size = UDim2.fromOffset(big and 22 or 11, 1.6)
         tkI.tk.Position = UD2(1, -1.8, 0, y)
       end
-      local tx = vw * 0.67   -- 竖线的位置
+      local tx = vw * 0.76   -- 竖线的位置（同上 HG.tape）
       local ty = cy
       HG.altText.Position = UDim2.fromOffset(tx - 50, ty)
       HG.altText.Text = T("wt.m", math.floor(altM + 0.5))
@@ -687,42 +697,41 @@ function WtFlight.init(G)
       if not show then tgpL.Visible = false end
     end
     local w = info.w
-    local seekD, seekP = nil, nil   -- 导弹小圈这一帧画多大、在哪（锁定框按它让开）
+    -- 12-03 用户：「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」——
+    --   大圈：导引头能看到、能锁的范围（目标进了这个圈才可能锁住；红外弹也是发射前导引头能转到的最大角度）；
+    --   小圈：导引头此刻对着哪——没锁上停在大圈中间（机头正前方）、白色；锁上了滑到目标身上跟着它走、变红。小圈压在目标上、变红才是真锁上。
+    --   「雷达锁定框不要给我变大变小 保持那个大小 就用这三个锁定就行 其他图标去掉」：空空弹、空地弹（直升机也一样）、制导炸弹都是这一套
+    local guidedBomb = w and w.kind == "bomb" and w.guided == true
     local missile = w and (w.kind == "aam" or w.kind == "agm") and (w.cone or 0) > 0
-    if missile and bon and not st.eo and not st.bsight then
-      local sk = info.seek   -- 空空弹的导引头（Fly.lua，用户 11-28 夜「锁定圈貌似比战雷小」）
-      local locked = (sk and sk.state == "lock") or (not sk and lk and lk.on and lk.locked)
+    if (missile or guidedBomb) and bon and not st.eo and not st.bsight then
+      local sk = info.seek   -- 空空弹的导引头（Fly.lua）：state search / acq / lock
+      local locked
+      if sk then locked = sk.state == "lock" else locked = lk ~= nil and lk.on == true and lk.locked == true and lk.inCone ~= false end
       local col = locked and RED or WHITE
-      -- 大圈：导引头能转到的范围（万向架）；旧式不能离轴的红外弹只有一个圈（战雷的 AIM-9B 那样）。
-      --   用户 12-01「飞机的观瞄锁定 有一些重叠」：近距格斗弹（霹雳-10、R-73、AIM-9X）离轴角大，原来大圈画得比屏幕还大，
-      --   红线穿过左上一列数、顶上的条、右边雷达屏——最大只画到平显中间的空当里（屏幕高的 64%）
-      local r0 = math.min(px(w.cone) * 2, cam.ViewportSize.Y * 0.64)
-      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, not (sk and sk.caged)
+      -- 大圈：直升机的空地弹按 Fly.lua inCone 多 20°；最大只画到平显中间的空当里（屏幕高的 64%，12-01「有一些重叠」）。
+      --   制导炸弹的视场在飞机下前方、不在机头前：不画大圈，只画锁上以后压在目标上的小圈
+      local cone = (w.cone or 0) + ((not jet and w.kind == "agm") and 20 or 0)
+      local r0 = math.min(px(cone) * 2, cam.ViewportSize.Y * 0.64)
+      bigC.Size, bigC.Position, bigC.Visible = UDim2.fromOffset(r0, r0), bp, missile and not (sk and sk.caged)
       bigS.Color = col
-      if sk then
-        -- 小圈：导引头的截获圈（战雷截图里约屏幕高的 8～9%：按 3.4°，放大镜头跟着变大），画在导引头指着的地方——
-        --   红外弹没锁上时在机头前（随动雷达在雷达锁着的那架上、有头盔的在看着的方向），锁上了跟着目标；雷达弹雷达锁着谁就在谁身上
-        local d0 = math.max(px(sk.r) * 2, 28)
-        seekD, seekP = d0, sk.on and sk.p or bp   -- 锁定框按它让开（下面 ③）
-        smallC.Position, smallC.Visible = sk.on and sk.p or bp, true
-        smallC.Size = UDim2.fromOffset(d0, d0)
-        smallS.Color = col
-        smallS.Thickness = (sk.state == "acq") and 2.2 or 1.6   -- 截获中描粗一点（嗡嗡变响的那一下看得见）
-      else
-        -- 空地弹：小圈看着哪——没目标在大圈中心；锁着滑到目标上
-        local sp = bp
-        if lk and lk.on and lk.p then
-          local kk = locked and 1 or clamp(lk.k or 0, 0, 1)
-          sp = bp:Lerp(lk.p, (lk.seeker == "ir") and kk or (locked and 1 or 0))
-        end
-        smallC.Position, smallC.Visible = sp, true
-        smallC.Size = UDim2.fromOffset(locked and 22 or 26, locked and 22 or 26)
-        seekD, seekP = locked and 22 or 26, sp
-        smallS.Color = col
-        smallS.Thickness = 1.6
-      end
+      -- 小圈：大小固定（空空弹按导引头截获圈 3.4°，放大镜头跟着变大；空地弹 26 像素），锁没锁只换位置和颜色
+      local d0 = sk and math.max(px(sk.r) * 2, 28) or 26
+      local want = bp
+      if locked and lk and lk.on and lk.p then want = lk.p
+      elseif locked and sk and sk.on and sk.p then want = sk.p end
+      -- 滑过去（不一下跳到目标上）：每秒走剩下距离的 14 倍
+      local cur = W.seekCur
+      if not cur or not smallC.Visible then cur = want
+      else cur = cur:Lerp(want, math.min(1, dt * 14)) end
+      W.seekCur = cur
+      local show = missile or locked   -- 制导炸弹：锁上了才有小圈
+      smallC.Position, smallC.Visible = cur, show
+      smallC.Size = UDim2.fromOffset(d0, d0)
+      smallS.Color = col
+      smallS.Thickness = 1.6
     else
       bigC.Visible, smallC.Visible = false, false
+      W.seekCur = nil
     end
     -- 雷达近战模式的扫描区：按机体坐标的角度投到画面上（离机头 800 格的那个面）；竖扫的上头（+50°）多半在画面外，线照样画（屏幕边上截断）
     local zA = G.radarAcmZone and G.radarAcmZone()
@@ -766,31 +775,32 @@ function WtFlight.init(G)
       acmZ.Visible = false
     end
 
-    -- ③ 锁定框：距离、接近速度、高度差、目标往哪飞（选的弹没锁、雷达 STT 锁着的也画：雷达锁定跟所选武器无关）
-    local tgt, blk = st.lock, lk
-    if not (blk and blk.on and blk.p and tgt) and st.rdLock and not st.rdLock.mem and st.rdLock.p then
+    -- ③ 雷达锁定框（12-03「雷达锁定框不要给我变大变小 保持那个大小 就用这三个锁定就行 其他图标去掉」）：
+    --   只画雷达锁着的那一架（STT，或者边扫边跟里指定的那条航迹）——导弹 / 空地弹的锁看小圈，不再套框；框一直 30 像素；
+    --   框外照旧三行字（距离、接近速度、高度差）；目标往哪飞的小圈、别的航迹的小方框、直升机那种带刻度的框都去掉
+    local tgt, blk = nil, nil
+    if st.rdLock and not st.rdLock.mem and st.rdLock.p then
       local rp, ron = proj(st.rdLock.p)
-      if ron then blk, tgt = { on = true, p = rp, dist = st.rdLock.dist }, st.rdLock end
+      if ron then
+        local vc = (lk and lk.on and st.lock and st.lock.em == st.rdLock.em) and lk.vc or nil
+        blk, tgt = { on = true, p = rp, dist = st.rdLock.dist, vc = vc }, st.rdLock
+      end
     end
-    -- 边扫边跟：指定的航迹画锁定框（距离、接近速度），别的航迹小方框（12-02）
-    local tws = G.radarTwsTracks and G.radarTwsTracks(st) or {}
-    local nTw = 0
-    for _, tr in ipairs(tws) do
-      local tp, ton = proj(tr.p)
-      if ton then
-        if tr.sel and not (blk and blk.on and blk.p and tgt) then
-          local dv = (tr.v or V()) - (st.vel or V())
-          local u = (tr.p - pos)
-          local vc = (u.Magnitude > 1) and (-dv:Dot(u.Unit) / AD.M) or nil
-          blk, tgt = { on = true, p = tp, dist = u.Magnitude, vc = vc }, { em = tr.em }
-        else
-          nTw += 1
-          local b = twsBox(nTw)
-          b.Position, b.Visible = tp, true
+    if not blk then
+      for _, tr in ipairs(G.radarTwsTracks and G.radarTwsTracks(st) or {}) do
+        if tr.sel then
+          local tp, ton = proj(tr.p)
+          if ton then
+            local dv = (tr.v or V()) - (st.vel or V())
+            local u = (tr.p - pos)
+            local vc = (u.Magnitude > 1) and (-dv:Dot(u.Unit) / AD.M) or nil
+            blk, tgt = { on = true, p = tp, dist = u.Magnitude, vc = vc }, { em = tr.em }
+          end
+          break
         end
       end
     end
-    for i = nTw + 1, #twsBoxes do twsBoxes[i].Visible = false end
+    for i = 1, #twsBoxes do twsBoxes[i].Visible = false end
     -- 来袭的敌方导弹：红菱形、「导弹」、距离；冲我来的还在靠近：顶上闪「规避导弹」
     do
       local inM = st.inMsl
@@ -831,32 +841,13 @@ function WtFlight.init(G)
       evade.Text = G.L("规避导弹", "EVADE MISSILE")
     end
     hbox.Visible = false
-    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight and not jet then   -- 直升机：截图那种红框
-      box.Visible = false
-      hbox.Visible = true
-      hbox.Position = blk.p
-      local locked = blk.locked == true or (tgt == st.rdLock)
-      local col = locked and RED or WHITE
-      local blink = locked or (math.floor(t * 4) % 2 == 0)
-      for _, o in ipairs(hparts) do
-        if o:IsA("UIStroke") then o.Color, o.Transparency = col, blink and 0 or 0.7
-        elseif o:IsA("TextLabel") then o.TextColor3 = col
-        else o.BackgroundColor3, o.BackgroundTransparency = col, blink and 0 or 0.7 end
-      end
-      local m = (blk.dist or 0) / AD.M
-      hDist.Text = (m >= 1000) and string.format("%.2f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
-    elseif blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
+    asp.Visible = false
+    if blk and blk.on and blk.p and tgt and not st.eo and not st.bsight then
       box.Visible = true
       box.Position = blk.p
-      -- 用户 12-01「飞机的观瞄锁定 有一些重叠 完全按照战雷的来」：原来导弹小圈（红）比锁定框（绿，30 像素）大一圈、两个缠在一起，
-      --   高度差压在框左下、敌机靠近机头时字压着 ⊕。照战雷：小圈在同一个目标上时框套在小圈外面（同心，留 7 像素），
-      --   距离 / 接近速度 / 高度差三行竖着写在框外、离画面中心远的那一边；目标往哪飞的小圈在框下面
-      local bs = 30
-      if seekD and seekP and smallC.Visible then
-        local dxy = Vector2.new(seekP.X.Offset - blk.p.X.Offset, seekP.Y.Offset - blk.p.Y.Offset)
-        if dxy.Magnitude < 12 then bs = math.max(bs, seekD + 14) end
-      end
-      box.Size = UDim2.fromOffset(bs, bs)
+      box.Size = UDim2.fromOffset(30, 30)
+      boxS.Color = HUD
+      -- 距离 / 接近速度 / 高度差三行竖着写在框外、离画面中心远的那一边（12-01「完全按照战雷的来」）
       local leftSide = blk.p.X.Offset < cam.ViewportSize.X * 0.5 - 4
       local ax = leftSide and 1 or 0
       local ox = leftSide and -7 or 7
@@ -866,32 +857,24 @@ function WtFlight.init(G)
         l.Position = UD2(leftSide and 0 or 1, ox, 0, -3 + (i - 1) * 15)
         l.TextXAlignment = al
       end
-      asp.Position = UD2(0.5, 0, 1, 16)
       local m = (blk.dist or 0) / AD.M
       bDist.Text = (m >= 1000) and string.format("%.1f km", m / 1000) or string.format("%d m", math.floor(m + 0.5))
-      bVc.Text = blk.vc and string.format("%d m/s", math.floor(blk.vc + 0.5)) or ""
       local em = tgt.em
       local root = em and em.Parent and em:FindFirstChild("Root")
+      local vc = blk.vc
       if root then
         local tp = root.CFrame.Position
         local dh = (tp.Y - pos.Y) / AD.M
         bAlt.Text = (math.abs(dh) >= 1000) and string.format("%+.0f km", dh / 1000) or string.format("%+d m", math.floor(dh / 10 + 0.5) * 10)
-        local vT = velOf(em, tp, t)
-        local los = (pos - tp)   -- 从目标看向我
-        if vT.Magnitude > 5 and los.Magnitude > 1 then
-          local u = los.Unit
-          local head = vT.Unit:Dot(u)   -- 1 迎头冲我来、−1 背对我
-          local side = cam.CFrame.RightVector:Dot(vT.Unit)
-          local ang = deg(math.acos(clamp(head, -1, 1)))   -- 0 迎头、180 背对
-          aspLine.Rotation = (side >= 0) and -ang or ang   -- 0°：线朝下（迎头）
-          aspLine.Visible = true
-        else
-          aspLine.Visible = false
+        if not vc then   -- 接近速度：目标的速度（View.lua G.velTrack 平滑过的）和自己的速度在视线上的分量
+          local vT = velOf(em, tp, t)
+          local u = tp - pos
+          if u.Magnitude > 1 then vc = -((vT - (st.vel or V())):Dot(u.Unit)) / AD.M end
         end
       else
         bAlt.Text = ""
-        aspLine.Visible = false
       end
+      bVc.Text = vc and string.format("%d m/s", math.floor(vc + 0.5)) or ""
     else
       box.Visible = false
     end
@@ -906,13 +889,16 @@ function WtFlight.init(G)
       local off = h - hdg
       local x = TAPE_W / 2 + off / TAPE_DEG * (TAPE_W / 2)
       local hh = (h % 360 + 360) % 360
-      mk.l.Visible = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
-      mk.tk.Visible = mk.l.Visible
-      if mk.l.Visible then
-        mk.l.Position = UDim2.fromOffset(x, 0)
-        mk.tk.Position = UDim2.fromOffset(x, 15)
-        mk.l.Text = CARD[hh] or tostring(hh)
-        mk.l.TextColor3 = CARD[hh] and HUD or TXT
+      local on = x > 8 and x < TAPE_W - 8 and (hh % 10 == 0 or hh % 5 == 0)
+      setV(mk.l, on) setV(mk.tk, on)
+      if on then
+        if mk.x ~= x then   -- 位置只在航向变了时重设（原来每帧每个刻度都写一遍）
+          mk.x = x
+          mk.l.Position = UDim2.fromOffset(x, 0)
+          mk.tk.Position = UDim2.fromOffset(x, 15)
+        end
+        setT(mk.l, CARD[hh] or tostring(hh))
+        setC(mk.l, CARD[hh] and HUD or TXT)
       end
     end
     local contacts = G.airRadarContacts and G.airRadarContacts() or {}   -- Radar.lua（Hud.lua 的 G.radarContacts 是小地图那份）
@@ -929,7 +915,7 @@ function WtFlight.init(G)
         tr.f.Visible = true
       end
     end
-    for i = ni + 1, #tapeTri do tapeTri[i].f.Visible = false end
+    for i = ni + 1, #tapeTri do setV(tapeTri[i].f, false) end
 
     -- ⑤ 雷达告警圆盘：敌机的雷达扫到我（在它的扫描范围里）标型号，锁着我虚线连到中间，导弹打过来实线、红色闪
     local ents = workspace:FindFirstChild("Ents")
@@ -964,7 +950,9 @@ function WtFlight.init(G)
       -- 敌机的雷达按它的科技树版本取（Radars.lua：F-16A 是 APG-66、苏-30SM 是 N011M），不是只看型号
       local rd = mdl and AD.radarOf and AD.radarOf(mdl, em:GetAttribute("TreeKey"))
       local root = em:FindFirstChild("Root")
-      if rd and root and em ~= st.em and em:GetAttribute("Team") ~= side and em:GetAttribute("Kind") == "air" and (em:GetAttribute("Hp") or 1) > 0 then
+      -- 关着雷达的（RadarOn = false，12-02 晚）不发射、告警器上不出现
+      if rd and root and em ~= st.em and em:GetAttribute("Team") ~= side and em:GetAttribute("Kind") == "air" and (em:GetAttribute("Hp") or 1) > 0
+        and em:GetAttribute("RadarOn") ~= false then
         local rc = root.CFrame
         local to = pos - rc.Position
         local dist = to.Magnitude
@@ -1024,8 +1012,8 @@ function WtFlight.init(G)
       place(ti, math.pi, R0 * 0.42, ((t * 4) % 1 < 0.6) and "MSL" or "", RED, "solid")
     end
     for i = ti + 1, #rwrTags do
-      rwrTags[i].Visible = false
-      for _, dsh in ipairs(rwrLines[i]) do dsh.Visible = false end
+      setV(rwrTags[i], false)
+      for _, dsh in ipairs(rwrLines[i]) do setV(dsh, false) end
     end
     for id, th in pairs(threats) do
       if not th.lock or t - th.lock > 5 then threats[id] = nil end

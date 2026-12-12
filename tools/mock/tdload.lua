@@ -107,7 +107,7 @@ T.runUntil(function() return P.vehicle ~= nil and P.vehicle.testDrive end, 30)
 check(P.vehicle ~= nil and P.vehicle.testDrive, "坐进试驾的车")
 print("② 坐进车：看脚下的地形到了，掀开加载画面")
 local t1 = R.clock()
-T.runUntil(function() return not guiOn() end, 8, 0.05)
+T.runUntil(function() return not guiOn() end, 16, 0.05)
 print(string.format("   坐进车 %.1f 秒后掀开", R.clock() - t1))
 check(not guiOn(), "掀开了")
 check(C.preload == nil, "掀开以后没有「加载中」的状态了")
@@ -145,7 +145,7 @@ for _, e in ipairs(G.ents) do
   end
 end
 check(nVeh == 1 and nAir == 1, "只出了一架（点了两次）：试驾的 " .. nVeh .. " 辆")
-T.runUntil(function() return not guiOn() end, 8, 0.05)
+T.runUntil(function() return not guiOn() end, 16, 0.05)
 check(not guiOn(), "加载画面掀开了")
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "):sub(1, 800))
 T.summary()

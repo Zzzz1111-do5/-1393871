@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——飞机、直升机的零件模型和动画：按 AirDefs 的外形参数拼
 --   固定翼：机身（椭球拼的前机身、中机身、尾锥、雷达罩）、座舱盖（玻璃，全程关着）和飞行员、进气道、发动机舱、尾喷口（调节片随加力张开）
 --     和加力火焰（长度跟油门、带马赫环）、机翼（梯形，三角形楔块拼）、鸭翼 / 平尾（全动）、垂尾（全动或方向舵）、副翼、襟翼、升降副翼、
@@ -1492,7 +1494,7 @@ function AM.build(d, team, load)
           pe.LockedToPart = true
           pe.EmissionDirection = Enum.NormalId.Back   -- +Z：往机尾
           pe.Orientation = Enum.ParticleOrientation.VelocityParallel   -- 顺着气流
-          pe.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 2.2) })   -- 压细、拉长：一缕一缕，不是圆团
+          pe.Squash = NumberSequence.new({ NumberSequenceKeypoint.new(0, -1.4), NumberSequenceKeypoint.new(1, -2.2) })   -- 顺着气流拉长（VelocityParallel 下要负的：12-02 火星横着的那个问题），一缕一缕，不是圆团
           pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, D0 * 0.22), NumberSequenceKeypoint.new(1, D0 * 0.5) })
           pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.93), NumberSequenceKeypoint.new(0.35, 0.9), NumberSequenceKeypoint.new(1, 1) })
           pe.Color = ColorSequence.new(RGB(214, 212, 208))

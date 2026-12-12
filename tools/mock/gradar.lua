@@ -44,7 +44,7 @@ end
 local icon = me.PlayerGui:FindFirstChild("AaRadarIcon", true)
 print(string.format("   雷达开着：%s；小圆屏上的目标 %d；图标「%s」", tostring(L0.radarOn), L0.det or -1, icon and icon.Text or "?"))
 check(L0.radarOn == true and (L0.det or 0) >= 1, "雷达默认开着、看得到靶机（" .. tostring(L0.det) .. " 架）")
-check(icon and icon.Visible and icon.Text:find("搜索", 1, true) ~= nil, "雷达图标：◉ 雷达 · 搜索")
+check(icon and icon.Visible and icon.Text:find("搜索", 1, true) ~= nil, "雷达状态：搜索（" .. tostring(icon and icon.Text) .. "）")
 
 print("② Alt+R 关雷达")
 R.as("client", function() C.aaRadarSet(false) end)
@@ -52,11 +52,11 @@ R.run(0.6)
 check(e.model:GetAttribute("RadarOn") == false, "服务器记下了：车模属性 RadarOn = false")
 local L1 = C.aaFcsLast or {}
 check(L1.radarOn == false and (L1.det or 0) == 0, "关了雷达看不到雷达目标（" .. tostring(L1.det) .. "）")
-check(icon.Text:find("雷达关", 1, true) ~= nil, "图标变成「○ 雷达关」")
+check(icon.Text:find("关", 1, true) ~= nil, "状态变成「关机」：" .. icon.Text)
 local off = me.PlayerGui:FindFirstChild("AaRadarOff", true)
 check(off and off.Visible, "小圆屏上写「雷达关」")
 R.as("client", function() C.aaRadarSet(true) end)
-T.runUntil(function() return C.aaFcsLast and (C.aaFcsLast.det or 0) >= 1 end, 5, 0.1)
+T.runUntil(function() return C.aaFcsLast and (C.aaFcsLast.det or 0) >= 1 end, 10, 0.1)   -- 开机要自检、预热几秒（12-02）
 check(e.model:GetAttribute("RadarOn") == true and (C.aaFcsLast.det or 0) >= 1, "开回来又看得到")
 
 print("③ 锁定：服务器转告被锁的那架")

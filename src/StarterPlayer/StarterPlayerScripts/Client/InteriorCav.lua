@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场（客户端）——从原车模型挖出来的内腔（tools/models/carve.py 写的 ReplicatedStorage.CavityMeta）给内饰代码查：
 --   用户 11-23：「改成在原车内部雕刻出来内饰」「这样各种载具的从外面可以看得见的窗户跟内部的内饰就能对得上了」
 --   Cav.get(模型键, 座圈中心 piv（格）) → 查询对象，坐标是内饰用的米（相对座圈中心，X 右、Y 上、−Z 朝前），跟 InteriorDefs 一样：

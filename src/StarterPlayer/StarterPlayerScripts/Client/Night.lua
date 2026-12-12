@@ -1,3 +1,4 @@
+--!optimize 2
 -- Roblox全面大战场——夜视仪（客户端）：现在有昼夜更替（DayNight.lua），天黑了出生自动打开；步兵、飞行员按 N 开关夜视（手机右边一个小按钮）
 --   开着：整个画面都是夜视（本地增亮、绿色荧光调色、灯光强烈泛光、雾变淡一点看得更远、画面轻微闪烁；用户：要全屏的夜视，不要望远镜那样四周一圈黑）；
 --     队友头盔后面的红外频闪一闪一闪（只有夜视里看得见）；镜筒翻下来（服务器改焊接，别人也看得到）
@@ -47,7 +48,7 @@ function Night.init(G)
       G.nvLight = true
       local cc = Instance.new("ColorCorrectionEffect")
       cc.Name = "NVGrade"
-      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.32, 0.04, RGB(120, 255, 158)
+      cc.Saturation, cc.Contrast, cc.Brightness, cc.TintColor = -1, 0.32, 0.04, RGB(236, 238, 240)   -- 12-02 用户「所有载具不要有绿光夜视仪 统一成黑白那种」
       cc.Parent = Lighting
       local bl = Instance.new("BloomEffect")
       bl.Name = "NVBloom"
@@ -99,7 +100,7 @@ function Night.init(G)
   hint.Size = UDim2.fromOffset(240, 30)
   hint.BackgroundColor3 = RGB(10, 12, 12)
   hint.BackgroundTransparency = 1
-  hint.TextColor3 = RGB(186, 255, 196)
+  hint.TextColor3 = RGB(232, 236, 236)
   hint.TextTransparency = 1
   hint.Font = Enum.Font.BuilderSans
   hint.TextSize = 15

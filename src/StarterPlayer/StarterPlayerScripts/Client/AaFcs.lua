@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 -- Roblox全面大战场（客户端）——防空火控显示（用户 11-22：「高射炮加一个电子屏标记点位然后打」）
 --   开防空车（Drive.lua：Cat = aa 的车、用炮的）、操作高炮工事（Gunner.lua：aaa）时每帧调 G.aaFcs(o)：
 --   ① 雷达发现的每个目标：方框四角（离得越近框越大）、底下写型号和距离；屏幕外的在屏幕边上画个箭头指过去
@@ -43,7 +45,8 @@ function AaFcs.init(G)
 
   local HOST, AMBER, LOCKC, GOOD, INK = RGB(255, 84, 70), RGB(255, 196, 60), RGB(255, 60, 60), RGB(110, 255, 140), RGB(230, 236, 232)
   local MUNC, FRIEND = RGB(255, 140, 40), RGB(120, 190, 255)
-  local SCOPE, SCOPE_D = RGB(80, 200, 110), RGB(60, 150, 80)
+  -- 开镜（防空瞄准镜，12-02 用户「防空车开镜是这样的」+ 截图）：符号一律绿色细线、导引头小圈白色，框边不写字
+  local SCOPE_G, SCOPE_D, SCOPE_W = RGB(70, 206, 98), RGB(62, 130, 80), RGB(240, 240, 236)
   local FONT, FONTB = Enum.Font.RobotoMono, Enum.Font.BuilderSansMedium
 
   local gui = Instance.new("ScreenGui")
@@ -98,6 +101,7 @@ function AaFcs.init(G)
     local b = boxes[i]
     if b then return b end
     b = { f = frame(gui, UD2(0, 40, 0, 40), nil, INK, 1, Vector2.new(0.5, 0.5)), c = {} }
+    b.f.Name = "AaBox"
     for _, k in ipairs({ { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } }) do
       table.insert(b.c, frame(b.f, UD2(0.3, 0, 0, 2), UD2(k[1], 0, k[2], 0), HOST, 0, Vector2.new(k[1], k[2])))
       table.insert(b.c, frame(b.f, UD2(0, 2, 0.3, 0), UD2(k[1], 0, k[2], 0), HOST, 0, Vector2.new(k[1], k[2])))
@@ -108,6 +112,15 @@ function AaFcs.init(G)
     b.dm.Visible = false
     b.t = label(b.f, UD2(0, 200, 0, 14), UD2(0.5, 0, 1, 4), 12, HOST, Vector2.new(0.5, 0))
     b.tag = label(b.f, UD2(0, 80, 0, 14), UD2(0.5, 0, 0, -4), 12, LOCKC, Vector2.new(0.5, 1), FONTB)
+    -- 开镜时的样子（截图）：整个方框一圈细绿线；雷达看得见、还没锁的，框里一个小三角
+    b.sq = stroke(b.f, SCOPE_G, 1)   -- 一像素：截图上的框是很细、很清楚的线
+    b.sq.Enabled = false
+    b.tri = {}
+    for k = 1, 3 do
+      local f = frame(b.f, UD2(0, 10, 0, 1.5), UD2(0.5, 0, 0.5, 0), SCOPE_G, 0, Vector2.new(0.5, 0.5))
+      f.Visible = false
+      b.tri[k] = f
+    end
     boxes[i] = b
     return b
   end
@@ -116,6 +129,35 @@ function AaFcs.init(G)
     b.col = col
     for _, f in ipairs(b.c) do f.BackgroundColor3 = col end
     b.t.TextColor3 = col
+    b.sq.Color = col
+    for _, f in ipairs(b.tri) do f.BackgroundColor3 = col end
+  end
+  -- 开镜 / 不开镜换框的样子（变了才写）；tri：画不画小三角，px：框多大
+  local function boxScope(b, scope, tri, px)
+    if b.scope ~= scope then
+      b.scope = scope
+      b.sq.Enabled = scope
+      for _, f in ipairs(b.c) do f.Visible = not scope end
+      b.t.Visible = not scope
+    end
+    tri = scope and tri
+    if b.triOn ~= tri or (tri and b.triPx ~= px) then
+      b.triOn, b.triPx = tri, px
+      local s = px * 0.42
+      local h = s * 0.866
+      local th = 1
+      -- 底边、左边、右边（等边三角形，重心在框中心）
+      local seg = { { 0, h / 3, s, 0 }, { -s / 4, -h / 6, s, -60 }, { s / 4, -h / 6, s, 60 } }
+      for k, f in ipairs(b.tri) do
+        f.Visible = tri
+        if tri then
+          local q = seg[k]
+          f.Position = UD2(0.5, q[1], 0.5, q[2])
+          f.Size = UD2(0, q[3], 0, th)
+          f.Rotation = q[4]
+        end
+      end
+    end
   end
   local arrows = {}
   local function arrow(i)
@@ -136,90 +178,226 @@ function AaFcs.init(G)
   local status = label(gui, UD2(0, 520, 0, 16), UD2(0.5, 0, 0.5, 78), 13, INK, Vector2.new(0.5, 0), FONTB)
   status.Name = "AaStatus"
 
-  ---------------------------------------------------------------- 雷达屏（战雷的 PPI：圆形、正北朝上）
-  local PR = 104
-  local ppi = round(frame(gui, UD2(0, PR * 2, 0, PR * 2), UD2(0, 18, 0.5, -PR - 6), RGB(4, 14, 8), 0.18))
-  ppi.Name = "AaRadar"
-  stroke(ppi, SCOPE, 1.5)
-  for i = 1, 3 do   -- 四道距离环（外沿是第四道）
-    local r = PR * i / 4
-    local c = round(frame(ppi, UD2(0, r * 2, 0, r * 2), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
-    stroke(c, SCOPE_D, 1)
+  ---------------------------------------------------------------- 雷达屏（12-02 重做：用户「aa车没有雷达画面 没有雷达开机关机这个机制」「这些文字非常尴尬雷达没有设计感」）
+  -- 原来的扫描线、每 30° 的辐条、跟踪扇面都是锚点放在圆心、靠 Rotation 转——Roblox 的界面旋转绕的是元素自己的中心、不是锚点：
+  --   真游戏里扫描线在上半圆里绕着半径的中点打转，根本不是从圆心扫出去，辐条乱成一团。现在每一道线都先把中点摆到
+  --   「圆心 + 方向 × 半径中点」再转（绕自己的中心转就对了）
+  -- 样子（荧光绿的仪表）：外面一圈表盘（每 5° 一格、10° 稍长、30° 最长；车头方向一个小菱形），屏里三道距离环（标公里）、
+  --   正东西南北四个字、扫描线后面拖一片渐隐的余辉；炮塔指向一根琥珀线、跟踪区一片暗扇面。
+  --   字只留：屏上面一行电源灯 + 状态（搜索 / 跟踪 / 自检 / 关机）+ 雷达型号 + 量程，屏下面一排按键帽；原来那几句长说明都不要了
+  -- 开机（按 0）：表盘刻度顺时针一格格亮起来、距离环一道道点亮、屏中间 BIT 和进度，最后四成扫描线从慢转到全速——预热完才发现目标；
+  --   关机：扫描线减速、变暗、停，屏中间 OFF
+  local SC = {}   -- 雷达屏的界面元素（放一张表里：这个函数的局部变量快到 Luau 的上限）
+  -- 开镜时的提前量：一个绿色小十字（12-02 用户「那个圆环不是提前量 是我的鼠标」：镜里的白色小圈是鼠标，提前量不能再是圈）
+  SC.leadH = frame(lead, UD2(0, 13, 0, 1), UD2(0.5, 0, 0.5, 0), SCOPE_G, 0, Vector2.new(0.5, 0.5))
+  SC.leadV = frame(lead, UD2(0, 1, 0, 13), UD2(0.5, 0, 0.5, 0), SCOPE_G, 0, Vector2.new(0.5, 0.5))
+  SC.leadH.Visible, SC.leadV.Visible = false, false
+  -- 地空导弹的大圈、小圈（12-02 用户「aa车的对空导弹也要有飞机的那种导弹的大环」，同飞机平显 WtFlight.lua 的 SeekerCone / SeekerHead）：
+  --   选着地空导弹时，发射架指着的地方一个大圈（这种弹的视场：红外弹宽一点、指令制导窄一点），一个小圈是导引头 / 制导看着哪——
+  --   没锁白色、在大圈正中；Q 锁上了都变红，小圈滑到锁着的那一架上。只是界面：锁定、发射照旧（Q 锁住才放得出去）
+  SC.mslC = round(frame(gui, UD2(0, 200, 0, 200), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
+  SC.mslC.Name = "AaMslCone"
+  SC.mslCS = stroke(SC.mslC, RGB(255, 255, 255), 1.5)
+  SC.mslC.Visible = false
+  SC.mslH = round(frame(gui, UD2(0, 26, 0, 26), UD2(0.5, 0, 0.5, 0), INK, 1, Vector2.new(0.5, 0.5)))
+  SC.mslH.Name = "AaMslHead"
+  SC.mslHS = stroke(SC.mslH, RGB(255, 255, 255), 1.6)
+  SC.mslH.Visible = false
+  local PR, BZ, CY = 100, 9, -36   -- 屏半径、表盘宽、圆心比屏幕正中高多少（像素）
+  local X0 = 18 + BZ
+  local PH, PH_D = RGB(110, 240, 150), RGB(46, 120, 74)   -- 荧光绿：亮、暗
+  local OFFC = RGB(118, 128, 122)
+  local function polar(b, r) return PR + math.sin(b) * r, PR - math.cos(b) * r end   -- 屏里方位 b（弧度，0 正北、顺时针）、离圆心 r 的点
+  -- 一道从半径 r0 到 r1 的线：中点摆好再转
+  local function seg(f, b, r0, r1)
+    local mx, my = polar(b, (r0 + r1) * 0.5)
+    f.Position = UD2(0, mx, 0, my)
+    f.Size = UD2(0, f.Size.X.Offset, 0, math.max(1, r1 - r0))
+    f.Rotation = math.deg(b)
   end
-  local function ray(col, tr, th, len)   -- 从圆心出去的一道（Rotation 就是方位°：0 朝上 = 正北）
-    local f = frame(ppi, UD2(0, th or 1, 0, len or PR), UD2(0.5, 0, 0.5, 0), col, tr or 0, Vector2.new(0.5, 1))
+  local function line(parent, col, tr, w, z)
+    local f = frame(parent, UD2(0, w or 1, 0, 1), nil, col, tr or 0, Vector2.new(0.5, 0.5))
+    f.ZIndex = z or 1
     return f
   end
-  for k = 0, 11 do
-    local f = ray(SCOPE_D, 0.72, 1, PR - 2)
-    f.Rotation = k * 30
+  local function fade(f, mid, inner)   -- 线上的渐变：外端实、往圆心淡（转了以后外端还是外端）
+    local g = Instance.new("UIGradient")
+    g.Rotation = 90
+    g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, mid), NumberSequenceKeypoint.new(1, inner) })
+    g.Parent = f
   end
-  local nTag = label(ppi, UD2(0, 16, 0, 14), UD2(0.5, 0, 0, -16), 12, SCOPE, Vector2.new(0.5, 0), FONTB)
-  nTag.Text = "N"
-  -- 跟踪区：一片暗扇面（一道道细线拼的）+ 两条边
-  local FAN_N = 40
-  local fan = {}
-  for i = 1, FAN_N do
-    local f = ray(RGB(30, 90, 45), 0.82, 3, PR)
+  -- 表盘
+  SC.bez = round(frame(gui, UD2(0, (PR + BZ) * 2, 0, (PR + BZ) * 2), UD2(0, X0 - BZ, 0.5, CY - PR - BZ), RGB(13, 18, 16), 0.06))
+  SC.bez.Name = "AaBezel"
+  stroke(SC.bez, RGB(62, 82, 72), 1)
+  SC.ticks = {}
+  for k = 0, 71 do
+    local deg = k * 5
+    local major, mid = deg % 30 == 0, deg % 10 == 0
+    local len = major and 7 or (mid and 4 or 2)
+    local f = line(SC.bez, PH_D, 0, major and 2 or 1, 2)
+    local rr = PR + BZ - 1.5 - len / 2
+    local b = math.rad(deg)
+    f.Position = UD2(0, PR + BZ + math.sin(b) * rr, 0, PR + BZ - math.cos(b) * rr)
+    f.Size = UD2(0, major and 2 or 1, 0, len)
+    f.Rotation = deg
+    SC.ticks[k + 1] = { f = f, tr = major and 0.15 or (mid and 0.4 or 0.6) }
+  end
+  SC.hull = frame(SC.bez, UD2(0, 7, 0, 7), nil, RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))   -- 车头方向
+  SC.hull.Name = "AaHull"
+  SC.hull.Rotation = 45
+  SC.hull.ZIndex = 3
+  -- 屏
+  local ppi = round(frame(gui, UD2(0, PR * 2, 0, PR * 2), UD2(0, X0, 0.5, CY - PR), RGB(3, 11, 7), 0.1))
+  ppi.Name = "AaRadar"
+  ppi.ZIndex = 2
+  SC.edge = stroke(ppi, PH_D, 1)
+  SC.rings, SC.ringT = {}, {}
+  for i = 1, 3 do
+    local r = PR * i / 4
+    local c = round(frame(ppi, UD2(0, r * 2, 0, r * 2), UD2(0, PR, 0, PR), INK, 1, Vector2.new(0.5, 0.5)))
+    SC.rings[i] = stroke(c, PH_D, 1)
+    local x, y = polar(math.rad(135), r)
+    local t = label(ppi, UD2(0, 34, 0, 10), UD2(0, x + 3, 0, y), 9, PH_D, Vector2.new(0, 0.5), FONT)
+    t.TextXAlignment = Enum.TextXAlignment.Left
+    t.TextStrokeTransparency = 1
+    t.ZIndex = 2
+    SC.ringT[i] = t
+  end
+  for k = 0, 11 do   -- 每 30° 一道淡线（正东西南北稍亮）
+    seg(line(ppi, PH_D, (k % 3 == 0) and 0.7 or 0.86, 1, 1), math.rad(k * 30), PR * 0.06, PR - 1)
+  end
+  for i, s in ipairs({ "N", "E", "S", "W" }) do
+    local x, y = polar(math.rad((i - 1) * 90), PR - 11)
+    local t = label(ppi, UD2(0, 14, 0, 12), UD2(0, x, 0, y), 10, (i == 1) and PH or PH_D, Vector2.new(0.5, 0.5), FONTB)
+    t.TextXAlignment = Enum.TextXAlignment.Center
+    t.TextStrokeTransparency = 1
+    t.Text = s
+    t.ZIndex = 2
+  end
+  -- 跟踪区：一片暗扇面 + 两条边
+  SC.fan = {}
+  for i = 1, 36 do
+    local f = line(ppi, RGB(40, 140, 80), 0.8, 3, 1)
+    fade(f, 0.5, 1)
     f.Visible = false
-    fan[i] = f
+    SC.fan[i] = f
   end
-  local fanL, fanR = ray(SCOPE, 0.35, 1, PR), ray(SCOPE, 0.35, 1, PR)
-  -- 扫描线（后面拖三道淡的）
-  local sweepTrail = {}
-  for i = 1, 3 do sweepTrail[i] = ray(RGB(120, 255, 150), 0.55 + i * 0.12, 2, PR - 3) end
-  local sweep = ray(RGB(140, 255, 170), 0.1, 2, PR - 3)
-  sweep.Name = "AaSweep"
-  local gunLine = ray(AMBER, 0.1, 2, PR * 0.85)
-  gunLine.Name = "AaGun"
-  local hullTick = frame(ppi, UD2(0, 6, 0, 6), nil, INK, 0.2, Vector2.new(0.5, 0.5))
-  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0.5, 0, 0.5, 0), RGB(120, 200, 255), 0, Vector2.new(0.5, 0.5)))
-  local ppiMode = label(ppi, UD2(0, 120, 0, 14), UD2(0, 2, 0, 2), 11, SCOPE, nil, FONTB)
-  ppiMode.TextXAlignment = Enum.TextXAlignment.Left
-  local ppiScale = label(ppi, UD2(0, 80, 0, 14), UD2(1, -2, 0, 2), 11, SCOPE, Vector2.new(1, 0), FONTB)
-  ppiScale.TextXAlignment = Enum.TextXAlignment.Right
-  local ppiT = label(ppi, UD2(0, 260, 0, 14), UD2(0, 0, 1, 4), 11, RGB(120, 255, 150), nil)
-  ppiT.TextXAlignment = Enum.TextXAlignment.Left
-  local ppiKeys = label(ppi, UD2(0, 300, 0, 14), UD2(0, 0, 1, 18), 11, RGB(150, 170, 160), nil)
-  ppiKeys.TextXAlignment = Enum.TextXAlignment.Left
-  local dots, dotCorner, iffs = {}, {}, {}
+  SC.fanL, SC.fanR = line(ppi, PH, 0.5, 1, 2), line(ppi, PH, 0.5, 1, 2)
+  SC.fanL.Visible, SC.fanR.Visible = false, false
+  SC.fanKey = ""
+  -- 扫描线 + 后面渐隐的余辉（22 道，拖 40°）
+  SC.trail, SC.trT = {}, {}
+  for i = 1, 22 do
+    local f = line(ppi, PH, 1, 4, 3)
+    fade(f, 0.45, 1)
+    SC.trail[i] = f
+    SC.trT[i] = 0.58 + 0.4 * (i / 22) ^ 0.8
+  end
+  SC.sweep = line(ppi, RGB(175, 255, 200), 0.02, 2, 4)
+  fade(SC.sweep, 0.25, 0.85)
+  SC.sweep.Name = "AaSweep"
+  SC.gun = line(ppi, AMBER, 0.12, 2, 5)
+  SC.gun.Name = "AaGun"
+  round(frame(ppi, UD2(0, 6, 0, 6), UD2(0, PR, 0, PR), RGB(150, 215, 255), 0, Vector2.new(0.5, 0.5))).ZIndex = 6   -- 自己
+  -- 屏中间的大字：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
+  SC.mid = label(ppi, UD2(0, 140, 0, 22), UD2(0, PR, 0, PR - 40), 18, OFFC, Vector2.new(0.5, 0.5), FONT)   -- 上半屏：别压着圆心、炮塔那根线
+  SC.mid.Name = "AaRadarOff"
+  SC.mid.TextXAlignment = Enum.TextXAlignment.Center
+  SC.mid.TextStrokeTransparency = 0.35
+  SC.mid.ZIndex = 8
+  SC.sub = label(ppi, UD2(0, 170, 0, 14), UD2(0, PR, 0, PR - 22), 11, OFFC, Vector2.new(0.5, 0.5), FONTB)
+  SC.sub.TextXAlignment = Enum.TextXAlignment.Center
+  SC.sub.ZIndex = 8
+  -- 目标：敌机红点（带一圈光晕）、弹药橙色小菱形、友机青色空心圈；选中的两边两道竖线、锁定的套方框
+  local dots, dotCorner, dotGlow = {}, {}, {}
   local function dot(i)
     local d = dots[i]
     if d then return d end
     d = frame(ppi, UD2(0, 6, 0, 6), nil, HOST, 0, Vector2.new(0.5, 0.5))
     d.Name = "AaBlip"
-    local c = Instance.new("UICorner")   -- 圆点的圆角单独记着（弹药画菱形、快的画一道时拿掉）：Roblox 的实例上不能挂自己的字段
+    d.ZIndex = 6
+    local c = Instance.new("UICorner")   -- 圆点的圆角、光晕单独记着（Roblox 的实例上不能挂自己的字段）
     c.CornerRadius = UDim.new(0.5, 0)
     c.Parent = d
-    dots[i], dotCorner[i] = d, c
+    dots[i], dotCorner[i], dotGlow[i] = d, c, stroke(d, HOST, 2)
     return d
   end
-  local function iffMark(i)
-    local d = iffs[i]
-    if d then return d end
-    d = frame(ppi, UD2(0, 9, 0, 1), nil, FRIEND, 0, Vector2.new(0.5, 0.5))
-    iffs[i] = d
-    return d
+  SC.selL = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
+  SC.selR = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
+  SC.lock = frame(ppi, UD2(0, 14, 0, 14), nil, INK, 1, Vector2.new(0.5, 0.5))
+  SC.lock.Name = "AaLockSq"
+  stroke(SC.lock, LOCKC, 2)
+  for _, f in ipairs({ SC.selL, SC.selR, SC.lock }) do f.ZIndex = 7 end
+  -- 屏上面一行：电源灯、状态、雷达型号、量程
+  SC.hdr = frame(gui, UD2(0, (PR + BZ) * 2, 0, 16), UD2(0, X0 - BZ, 0.5, CY - PR - BZ - 21), INK, 1)
+  SC.hdr.Name = "AaRadarHdr"
+  SC.led = round(frame(SC.hdr, UD2(0, 8, 0, 8), UD2(0, 3, 0.5, 0), OFFC, 0, Vector2.new(0, 0.5)))
+  SC.ledGlow = stroke(SC.led, OFFC, 3)
+  SC.state = label(SC.hdr, UD2(0, 50, 1, 0), UD2(0, 17, 0, 0), 13, PH, nil, FONTB)
+  SC.state.Name = "AaRadarIcon"
+  SC.state.TextXAlignment = Enum.TextXAlignment.Left
+  SC.name = label(SC.hdr, UD2(1, -136, 1, 0), UD2(0, 66, 0, 1), 11, PH_D, nil, FONT)
+  SC.name.Name = "AaRadarName"
+  SC.name.TextXAlignment = Enum.TextXAlignment.Left
+  SC.name.TextTruncate = Enum.TextTruncate.AtEnd
+  SC.scale = label(SC.hdr, UD2(0, 66, 1, 0), UD2(1, -2, 0, 1), 11, PH, Vector2.new(1, 0), FONT)
+  SC.scale.TextXAlignment = Enum.TextXAlignment.Right
+  -- 屏下面一排按键帽
+  SC.keys = frame(gui, UD2(0, (PR + BZ) * 2 + 60, 0, 16), UD2(0, X0 - BZ, 0.5, CY + PR + BZ + 7), INK, 1)
+  SC.keys.Name = "AaKeys"
+  SC.keyItems, SC.keySet = {}, nil
+  SC.keys.Visible = false   -- 12-02 用户「很多文字很出戏 去掉」：雷达屏下面那排按键帽不显示
+  local function keycaps(set)   -- set：{ { 键, 字 }, … }；条数变了才重摆（有雷达四个、没雷达一个）
+    if #set == SC.keySet then return end
+    SC.keySet = #set
+    local x = 0
+    for i, k in ipairs(set) do
+      local it = SC.keyItems[i]
+      if not it then
+        local cap = frame(SC.keys, UD2(0, 15, 0, 15), nil, RGB(20, 27, 24), 0.1, Vector2.new(0, 0.5))
+        local cc = Instance.new("UICorner")
+        cc.CornerRadius = UDim.new(0, 3)
+        cc.Parent = cap
+        stroke(cap, RGB(92, 112, 102), 1)
+        local kt = label(cap, UD2(1, 0, 1, 0), nil, 10, INK, nil, FONT)
+        kt.TextXAlignment = Enum.TextXAlignment.Center
+        kt.TextStrokeTransparency = 1
+        local lt = label(SC.keys, UD2(0, 60, 1, 0), nil, 11, RGB(150, 166, 157), Vector2.new(0, 0.5), FONTB)
+        lt.TextXAlignment = Enum.TextXAlignment.Left
+        lt.TextStrokeTransparency = 0.75
+        it = { cap = cap, k = kt, t = lt }
+        SC.keyItems[i] = it
+      end
+      it.k.Text, it.t.Text = k[1], k[2]
+      it.cap.Position = UD2(0, x, 0.5, 0)
+      local w = 11 * (utf8.len(k[2]) or #k[2]) + 2
+      it.t.Position, it.t.Size = UD2(0, x + 19, 0.5, 0), UD2(0, w, 1, 0)
+      it.cap.Visible, it.t.Visible = true, true
+      x += 19 + w + 10
+    end
+    for i = #set + 1, #SC.keyItems do SC.keyItems[i].cap.Visible, SC.keyItems[i].t.Visible = false, false end
   end
-  local selL = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
-  local selR = frame(ppi, UD2(0, 2, 0, 12), nil, AMBER, 0, Vector2.new(0.5, 0.5))
-  local lockSq = frame(ppi, UD2(0, 14, 0, 14), nil, INK, 1, Vector2.new(0.5, 0.5))
-  lockSq.Name = "AaLockSq"
-  stroke(lockSq, LOCKC, 2)
 
-  ---------------------------------------------------------------- 雷达图标：开 / 关、搜索 / 跟踪（雷达屏上面一行）
-  local radIcon = label(gui, UD2(0, PR * 2 + 120, 0, 16), UD2(0, 18, 0.5, -PR - 28), 13, RGB(120, 255, 150), nil, FONTB)
-  radIcon.Name = "AaRadarIcon"
-  radIcon.TextXAlignment = Enum.TextXAlignment.Left
-  local radOff = label(ppi, UD2(1, -10, 0, 34), UD2(0.5, 0, 0.5, 0), 12, RGB(150, 160, 155), Vector2.new(0.5, 0.5), FONTB)
-  radOff.Name = "AaRadarOff"
-  radOff.TextWrapped = true
   local rad = { vid = nil, em = nil, want = nil, wantT = 0, los = {}, blip = {}, sweepB = 0, secPh = 0, scale = 1,
-    selId = nil, mem = nil, jumpAcc = 0, lowT = 0, lastP = nil, lastV = nil, pingT = 0, why = nil }
+    selId = nil, mem = nil, jumpAcc = 0, lowT = 0, lastP = nil, lastV = nil, pingT = 0, why = nil,
+    pw = "off", boot = 0, spin = 0, downT = -10, upEm = nil, dir = 1 }
   local function radarOf(o) return o.vid and GR.of(o.vid) or nil end
-  local function radarOn(o)
-    if rad.want ~= nil and os.clock() - rad.wantT < 1.5 then return rad.want end   -- 刚按了开关、服务器的属性还没回来
-    return GR.on(o.em)
+  -- 电源：off 关 / boot 开机自检、预热（进度 0～1）/ on 开着（没有雷达表的车：none）。服务器写的车模属性：RadarOn（false = 关；
+  --   预热完才写 true）、RadarBoot（正在预热：要几秒）。进度客户端自己从按下开机（或第一次看到 RadarBoot）那一刻计时——
+  --   不用服务器时间（两边时钟对不上），开好没开好以服务器写的 RadarOn 为准；刚按了 0、属性还没回来：先按自己按的显示
+  local function power(o, rd)
+    if not rd then return "none", 1 end
+    local em = o.em
+    local pend = rad.want ~= nil and os.clock() - rad.wantT < 1.5
+    if pend and rad.want == false then rad.bootT0 = nil return "off", 0 end
+    local booting = em ~= nil and type(em:GetAttribute("RadarBoot")) == "number"
+    if booting or (pend and rad.want == true and not (em and em:GetAttribute("RadarOn") == true)) then
+      if not rad.bootT0 then rad.bootT0 = os.clock() end
+      return "boot", math.clamp((os.clock() - rad.bootT0) / (rd.boot or 3), 0, 0.99)
+    end
+    rad.bootT0 = nil
+    return GR.on(em) and "on" or "off", 1
   end
   local losP = RaycastParams.new()
   losP.FilterType = Enum.RaycastFilterType.Include
@@ -237,19 +415,27 @@ function AaFcs.init(G)
   end
   local function recent() return active and os.clock() - lastT <= 0.3 end
   G.aaFcsActive = function() return recent() end   -- Drive.lua：火控开着时 R / Q 不再是激光测距 / 换弹种
-  -- 雷达开关：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关，开车时 0 没别的用处）
+  -- 开机 / 关机的声音（SoundLib：radarUp 伺服电机接合、天线转起来；radarDown 减速断电）；没载上就一下 uiClick
+  local function powerSnd(on)
+    local Ls = G.realCut and G.realCut(on and "radarUp" or "radarDown", 1, 1)
+    if Ls and G.sfx then pcall(G.sfx, { Ls }, nil, { must = true })
+    elseif G.sfx then pcall(G.sfx, "uiClick") end
+  end
+  local function setPower(v)
+    rad.want, rad.wantT = v, os.clock()
+    rad.bootT0 = v and os.clock() or nil   -- 开机：自检、预热从现在算
+    if not v then rad.downT = os.clock() end
+    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
+    powerSnd(v)
+  end
+  -- 雷达电源：0（用户 11-29「不要用到alt建」：原来 Alt+R；同飞机的雷达开关）——关着按：开机（自检、预热）；开着 / 预热到一半按：关机
   UIS.InputBegan:Connect(function(io, gp)
     if gp or io.KeyCode ~= Enum.KeyCode.Zero then return end
     if not recent() or not rad.vid or not GR.of(rad.vid) then return end
-    local v = not radarOn({ em = rad.em })
-    rad.want, rad.wantT = v, os.clock()
-    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
-    if G.sfx then pcall(G.sfx, "uiClick") end
+    setPower(rad.pw == "off")
   end)
-  G.aaRadarSet = function(v)   -- 测试用（同按 0）
-    rad.want, rad.wantT = v, os.clock()
-    if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadar", v) end) end
-  end
+  G.aaRadarSet = function(v) setPower(v) end   -- 测试用（同按 0）
+  G.aaRadarPower = function() return rad.pw, rad.boot end   -- 测试用
 
   ---------------------------------------------------------------- 目标：飞机（每架按位置差估速度）、敌方弹药
   local track = {}
@@ -332,7 +518,8 @@ function AaFcs.init(G)
   -- 跟踪雷达（或光电）锁不锁得住：返回 ok、为什么不行
   local function trackOk(t)
     local rd = ctx.rd
-    if not rd then return t.dist <= (ctx.o.range or 2000) * 1.6, "range" end
+    -- 没有雷达表的（光学瞄准、红外弹）：射程的 1.6 倍以内锁得住；最多 12000 格（12-02 地空弹射程放大以后，箭-1 不至于光学锁到七公里）
+    if not rd then return t.dist <= math.min((ctx.o.range or 2000) * 1.6, 12000), "range" end
     local eoOnly = not ctx.rOn
     if eoOnly and not rd.eo then return false, "off" end
     local reach = (eoOnly and rd.eo or rd.track) * (t.mun and GR.MUN_K or 1)
@@ -343,15 +530,15 @@ function AaFcs.init(G)
     if not losOk(t.id, ctx.o.origin, t.p) then return false, "los" end
     return true
   end
-  local WHY = {
-    off = { "雷达关着：按 0 打开雷达才能锁定", "Radar is off: press 0 to switch it on before locking" },
-    range = { "超出跟踪距离", "Beyond tracking range" },
-    min = { "太近了，跟踪雷达锁不住", "Too close for the tracking radar" },
-    arc = { "不在跟踪区里（炮塔转过去）", "Outside the tracking zone (turn the turret)" },
-    clutter = { "贴地、速度太慢：被地杂波滤掉", "Low and slow: lost in ground clutter" },
-    los = { "被地形挡住了", "Blocked by terrain" },
-    multipath = { "贴地太低：多路径把跟踪拽进地里", "Too low: multipath dragged the track into the ground" },
-    none = { "准星附近没有能锁的目标", "Nothing lockable near the crosshair" },
+  local WHY = {   -- 锁不上 / 丢了的原因（弹一下的短提示；12-02 用户「这些文字非常尴尬」：原来一整句）
+    off = { "雷达未开机", "Radar off" },
+    range = { "超出跟踪距离", "Out of tracking range" },
+    min = { "距离太近", "Too close" },
+    arc = { "不在跟踪区", "Outside tracking zone" },
+    clutter = { "地杂波", "Ground clutter" },
+    los = { "地形遮挡", "Terrain masked" },
+    multipath = { "多路径", "Multipath" },
+    none = { "无可锁定目标", "No lockable target" },
   }
   local function why(k) local w = WHY[k] or WHY.none return L(w[1], w[2]) end
   -- 能不能选 / 锁这个（友机：有敌我识别的不行）
@@ -425,7 +612,7 @@ function AaFcs.init(G)
     end
     if #cands == 0 then
       rad.selId = nil
-      if G.toast then G.toast(L("跟踪区里没有雷达目标（转炮塔、等扫描线扫过去）", "No radar target in the tracking zone (turn the turret, wait for the sweep)"), "info") end
+      if G.toast then G.toast(L("跟踪区内无目标", "No target in zone"), "info") end
       return
     end
     table.sort(cands, function(a, b) return angDiff(a.bear, ctx.turB) < angDiff(b.bear, ctx.turB) end)
@@ -462,7 +649,8 @@ function AaFcs.init(G)
   end
   G.aaFcsState = function() return { lockId = lockId, target = cur, active = active, selId = rad.selId, mem = rad.mem ~= nil, scale = rad.scale } end   -- 测试用
 
-  -- o = { origin（炮口 / 炮耳轴，世界坐标）, speed（弹速，格 / 秒）, g（弹道重力，格 / 秒²）, range（格）, look（准星方向）, side, hullYaw（车头方位，弧度）, gunYaw（炮指的方位，弧度）, vid, em }
+  -- o = { origin（炮口 / 炮耳轴，世界坐标）, speed（弹速，格 / 秒）, g（弹道重力，格 / 秒²）, range（格）, look（准星方向）, side, hullYaw（车头方位，弧度）, gunYaw（炮指的方位，弧度）, vid, em,
+  --       msl（选着的地空导弹的编号：画大圈小圈）, gunDir（炮 / 发射架指的方向） }
   function G.aaFcs(o)
     local cam = workspace.CurrentCamera
     if not cam then return {} end
@@ -473,11 +661,23 @@ function AaFcs.init(G)
     local vp = cam.ViewportSize
     list = collect(o.side)
     local look = o.look or cam.CFrame.LookVector
-    -- 雷达：这辆车有没有、开着没有
+    -- 雷达：这辆车有没有、电源（关 / 自检预热 / 开着）
     local rd = radarOf(o)
     rad.vid, rad.em = o.vid, o.em
-    local rOn = rd ~= nil and radarOn(o)
-    if rad.want ~= nil and GR.on(o.em) == rad.want then rad.want = nil end
+    -- 刚坐进这辆车（出车时 RadarOn 没写 = 默认开着）：先要一次开机，屏上走一遍自检、预热
+    if rd and o.em and rad.upEm ~= o.em then
+      rad.upEm = o.em
+      if o.em:GetAttribute("RadarOn") == nil and o.em:GetAttribute("RadarBoot") == nil then setPower(true) end
+    end
+    local pw, boot = power(o, rd)
+    if pw ~= rad.pw then
+      if rad.pw == "on" and pw == "off" then rad.downT = tnow end
+      if pw == "on" and rad.pw == "boot" and G.sfx then pcall(G.sfx, "uiClick") end   -- 预热完：继电器咔一下
+      rad.pw = pw
+    end
+    rad.boot = boot
+    local rOn = pw == "on"
+    if rad.want ~= nil and ((rad.want and o.em and o.em:GetAttribute("RadarOn") == true) or (not rad.want and not GR.on(o.em))) then rad.want = nil end
     local hullB, turB = -(o.hullYaw or 0), -(o.gunYaw or o.hullYaw or 0)   -- 车头、炮塔的方位（hullYaw / gunYaw 是 atan2(−x, −z)）
     ctx.o, ctx.rd, ctx.rOn, ctx.turB, ctx.hullB, ctx.look = o, rd, rOn, turB, hullB, look
     local Map = G.Map
@@ -490,30 +690,59 @@ function AaFcs.init(G)
       t.vr = (t.dist > 1) and math.abs(t.v:Dot(q / t.dist)) or 0
       t.inRange = t.dist < o.range
     end
-    -- 扫描线：转一圈 per 秒（扇区雷达在车头左右来回扫）；这一帧扫过的方位里、看得见的目标更新亮点
+    -- 扫描线：开着全速（转一圈 per 秒；扇区雷达在车头左右来回扫）；预热最后四成从慢转到全速；关机后 0.8 秒减速停下。
+    --   只有开着的时候，这一帧扫过的方位里看得见的目标才更新亮点
+    local down = math.clamp((tnow - rad.downT) / 0.8, 0, 1)
+    local spin = 0
+    if rd and rd.search then
+      if pw == "on" then spin = 1
+      elseif pw == "boot" then spin = math.clamp((boot - 0.6) / 0.4, 0, 1) ^ 2
+      elseif down < 1 then spin = (1 - down) ^ 2 end
+    end
+    rad.spin = spin
     local scopeOn = rd ~= nil and rOn and rd.search
-    if scopeOn then
+    -- 扫描线就是车上那副天线（View.lua G.radarBeam：同一份相位、同一个转速、顺时针；12-02「雷达图的转速和游戏里aa车的雷达对不上
+    --   方向也对不上」）：这边把这一帧的转速几成推过去（预热、关机时天线跟屏上一起慢下来）
+    local b1, ph = nil, nil
+    if rd and rd.search and o.em and G.radarBeam then
+      local bb, _, p = G.radarBeam(o.em, hullB, spin)
+      b1, ph = bb % TAU, p
+      if rad.sweepEm ~= o.em then rad.sweepEm, rad.sweepB = o.em, b1 end   -- 刚坐进来：从天线现在的方位起，不算一大片扫过
+    end
+    if spin > 0 then
       local b0 = rad.sweepB
       local swept
       if rd.sec then
-        rad.secPh += dt / rd.per
-        local u = rad.secPh % 2
-        local f = (u < 1) and u or (2 - u)
-        local b1 = hullB + math.rad(rd.sec) * (2 * f - 1)
+        if not b1 then   -- （没有 View 的时候：照原来自己走）
+          rad.secPh += dt / rd.per * spin
+          ph = rad.secPh
+          local u0 = ph % 2
+          local f0 = (u0 < 1) and u0 or (2 - u0)
+          b1 = hullB + math.rad(rd.sec) * (2 * f0 - 1)
+        end
+        local u = ph % 2
+        rad.dir = (u < 1) and 1 or -1
         local r0, r1 = angDiff(b0, hullB), angDiff(b1, hullB)
         local lo, hi = math.min(r0, r1) - 0.03, math.max(r0, r1) + 0.03
         swept = function(t) local r = angDiff(t.bear, hullB) return r >= lo and r <= hi end
         rad.sweepB = b1
       else
-        local db = dt * TAU / rd.per
+        b1 = b1 or ((b0 + dt * TAU / rd.per * spin) % TAU)
+        local db = (b1 - b0) % TAU
+        if db > math.pi then db = 0 end   -- （卡了一下、相位往回跳：这一帧不算扫过）
         swept = function(t) return (t.bear - b0) % TAU <= db end
-        rad.sweepB = (b0 + db) % TAU
+        rad.sweepB = b1
+        rad.dir = 1
       end
-      local minGap = rd.per * 0.4   -- 一圈只更新一次（扇区雷达来回扫的两头不连着更新两次）
-      for _, t in ipairs(list) do
-        local b = rad.blip[t.id]
-        if swept(t) and not (b and tnow - b.t < minGap) and searchOk(t) then rad.blip[t.id] = { t = tnow, p = t.p, v = t.v } end
+      if scopeOn then
+        local minGap = rd.per * 0.4   -- 一圈只更新一次（扇区雷达来回扫的两头不连着更新两次）
+        for _, t in ipairs(list) do
+          local b = rad.blip[t.id]
+          if swept(t) and not (b and tnow - b.t < minGap) and searchOk(t) then rad.blip[t.id] = { t = tnow, p = t.p, v = t.v } end
+        end
       end
+    elseif b1 then
+      rad.sweepB = b1   -- 停着：扫描线停在天线停下的方位
     end
     for id, b in pairs(rad.blip) do if tnow - b.t > 8 then rad.blip[id] = nil end end
     for _, t in ipairs(list) do t.det = (rd == nil) or (rOn and fresh(t)) end
@@ -562,7 +791,7 @@ function AaFcs.init(G)
               rad.jumpAcc -= 1
               if math.random() < 0.35 then
                 lockId = near.id
-                if G.toast then G.toast(near.friend and L("跟踪跳到了友机上！", "Track jumped to a FRIENDLY!") or L("跟踪跳到了另一个目标", "Track jumped to another target"), "info") end
+                if G.toast then G.toast(near.friend and L("跟踪跳到友机", "Track jumped to FRIENDLY") or L("跟踪跳到其他目标", "Track jumped"), "info") end
               end
             end
           else
@@ -571,7 +800,7 @@ function AaFcs.init(G)
         else
           if not rad.mem then rad.mem = { t0 = tnow, p = rad.lastP or t.p, v = rad.lastV or t.v, why = w } end
           if tnow - rad.mem.t0 > 2 then
-            if G.toast then G.toast(L("目标丢失：", "Track lost: ") .. why(rad.mem.why), "info") end
+            if G.toast then G.toast(L("丢失 · ", "Lost · ") .. why(rad.mem.why), "info") end
             lockId, rad.mem = nil, nil
           else
             local age = tnow - rad.mem.t0
@@ -602,27 +831,37 @@ function AaFcs.init(G)
       if G.R and G.R.Act then pcall(function() G.R.Act:FireServer("gRadarLock", locked.id) end) end
     end
     local res = { locked = locked ~= nil, mem = rad.mem ~= nil }
+    -- 开着瞄准镜（Drive 传 scope）：防空瞄准镜那套绿色符号（12-02 截图）——锁着的一个大方框、看得见没锁的小方框带三角，不写字
+    local scope = o.scope == true
+    local stk = scope and 1 or 0.5   -- 开镜：状态字细细的、不描边（同吊舱那几行字）
+    if status.TextStrokeTransparency ~= stk then status.TextStrokeTransparency = stk end
+    if status.Visible == scope then status.Visible = not scope end   -- 开镜不写字（截图上镜里没有字；超出射程按发射时会提示）
     -- 方框、屏幕边箭头（雷达看得见的敌方目标、锁着的那个）
     local nb, na = 0, 0
     for _, t in ipairs(list) do
       local show = (t.det and not t.friend) or t == locked
-      if show and t.dist < o.range * 1.6 then
+      if show and (t.dist < o.range * 1.6 or t == locked) then   -- 锁着的再远也画（12-02 测试员：地空弹锁着 4 公里外的，框没了）
         local pDraw = (t == locked and lockP) or t.p
         local sp, on = cam:WorldToViewportPoint(pDraw)
         if on and sp.Z > 0 then
           nb += 1
           local b = box(nb)
-          local px = math.clamp(2400 / math.max(sp.Z, 1) * (70 / cam.FieldOfView), 26, 70)
-          if t.mun then px = math.max(px, 30) end
+          -- 12-03「雷达锁定框不要给我变大变小 保持那个大小」：框一直一样大（原来按远近 26～70 像素、开镜锁上从 0.045 屏高涨到 0.11）
+          local px = scope and math.floor(vp.Y * 0.045) or 34
           b.f.Size = UD2(0, px, 0, px)
           b.f.Position = UD2(0, sp.X, 0, sp.Y)
           b.f.Visible = true
           local col = (t == locked) and LOCKC or ((t == cur) and AMBER or (t.mun and MUNC or HOST))
           if not t.inRange then col = RGB(170, 120, 110) end
+          if scope then col = t.mun and MUNC or ((t.inRange or t == locked) and SCOPE_G or SCOPE_D) end
           boxColor(b, col)
           b.dm.Visible = t.mun ~= nil
+          boxScope(b, scope, false, px)   -- 12-03「其他图标去掉」：框里的小三角不画了
           b.t.Text = string.format("%s  %.1f km", typeName(t), t.dist / 2.8 / 1000)
-          if t == locked then
+          if scope then
+            b.tag.Visible = false
+            if t == locked then b.f.Visible = not rad.mem or (tnow % 0.4) < 0.25 end   -- 跟不住：方框闪
+          elseif t == locked then
             b.tag.Text = rad.mem and L("记忆", "MEM") or L("锁定", "LOCK")
             b.tag.Visible = (tnow % 0.6) < (rad.mem and 0.3 or 0.42)
             b.f.Visible = not rad.mem or (tnow % 0.4) < 0.25   -- 跟不住：方框漂着、闪
@@ -643,13 +882,54 @@ function AaFcs.init(G)
           local r = math.min(vp.X, vp.Y) * 0.42
           a.Position = UD2(0, cx + math.sin(ang) * r, 0, cy - math.cos(ang) * r)
           a.Rotation = math.deg(ang)
-          a.TextColor3 = (t == locked) and LOCKC or (t.mun and MUNC or HOST)
+          a.TextColor3 = t.mun and MUNC or (scope and SCOPE_G or ((t == locked) and LOCKC or HOST))
           a.Visible = true
         end
       end
     end
     for i = nb + 1, #boxes do boxes[i].f.Visible = false end
     for i = na + 1, #arrows do arrows[i].Visible = false end
+    -- 地空导弹的大圈、小圈（见上面 SC.mslC）：圈的大小按这种弹的视场角（度）——红外弹 14°、指令制导 10°；视野放大了圈跟着变大，
+    --   最大只画到屏幕高的 64%（同飞机平显）
+    do
+      local mw = o.msl and AD and AD.W and AD.W[o.msl]
+      local show, headOn = false, false
+      if mw and o.gunDir then
+        local sp, on = cam:WorldToViewportPoint(o.origin + o.gunDir * 3000)
+        if on and sp.Z > 0 then
+          show = true
+          local cone = mw.hudCone or ((mw.seeker == "ir") and 14 or 10)
+          local vh = cam.ViewportSize.Y
+          local pxR = math.tan(math.rad(cone)) / math.tan(math.rad(cam.FieldOfView / 2)) * (vh / 2)
+          local d0 = math.min(pxR * 2, vh * 0.64)
+          local bp = UD2(0, sp.X, 0, sp.Y)
+          local lk = lockId and find(lockId)
+          local col = lk and LOCKC or RGB(255, 255, 255)
+          SC.mslC.Size, SC.mslC.Position = UD2(0, d0, 0, d0), bp
+          -- 开镜（截图）：大圈绿色、导引头小圈白色（锁上了小圈滑到那一架上，颜色不变——锁没锁看方框）
+          SC.mslCS.Color = scope and SCOPE_G or col
+          -- 12-03「所有锁定 都给我改成 大的圈锁定 小的圈跟着具体目标走」：小圈没锁停在大圈中间、白色；锁上了滑到那一架身上跟着走、变红
+          local hp = bp
+          if lk then
+            local tp, on2 = cam:WorldToViewportPoint(lk.p)
+            if on2 and tp.Z > 0 then hp = UD2(0, tp.X, 0, tp.Y) end
+          end
+          local hd = 26
+          if scope then hd = math.floor(vh * 0.037) end   -- 截图上小圈约 0.04 屏高
+          local prev = SC.mslHP
+          if prev and SC.mslH.Visible then hp = prev:Lerp(hp, math.min(1, dt * 14)) end   -- 滑过去，不一下跳到目标上
+          SC.mslHP = hp
+          SC.mslH.Size, SC.mslH.Position = UD2(0, hd, 0, hd), hp
+          SC.mslHS.Color = col
+          headOn = not scope or lk ~= nil   -- 开镜没锁：正中那个白色小圈就是鼠标（GunSight 的 AaMouse），不再叠一个
+        end
+      end
+      if not show then SC.mslHP = nil end
+      -- 开镜时大圈就是瞄准镜上那个圆（GunSight 的 AaRing，和十字同心、一直在）：这里不再画第二个
+      SC.mslC.Visible, SC.mslH.Visible = show and not scope, show and headOn
+      local hth = scope and 1 or 1.6
+      if SC.mslHS.Thickness ~= hth then SC.mslHS.Thickness = hth end
+    end
     -- 提前量（锁着的按跟踪点：抖、多路径偏低都会带到提前量上）
     lead.Visible, leadLine.Visible, leadT.Visible = false, false, false
     if cur and (cur.inRange or cur == locked) then
@@ -665,8 +945,20 @@ function AaFcs.init(G)
         lead.Visible = true
         lead.Position = UD2(0, sp.X, 0, sp.Y)
         local col = locked and LOCKC or (onT and GOOD or AMBER)
+        if scope then col = SCOPE_G end   -- 开镜：提前量是一个绿色小十字，不写飞行时间（预瞄线照拉，见下面）
+        local lth = scope and 1 or 2
+        if leadS.Thickness ~= lth then leadS.Thickness = lth end
+        if SC.leadH.Visible ~= scope then   -- 开镜：圈收起来、换成绿色小十字
+          SC.leadH.Visible, SC.leadV.Visible = scope, scope
+          leadS.Transparency = scope and 1 or 0
+          leadDot.Visible = not scope
+        end
         leadS.Color, leadDot.BackgroundColor3 = col, col
+        if scope then SC.leadH.BackgroundColor3, SC.leadV.BackgroundColor3 = col, col end
+        -- 预瞄线：目标连到提前量（12-03 用户「aa车还是要加那个 预喵线」——开镜时原来照截图不拉，现在开不开镜都拉；开镜的是一像素绿线）
         local tp, on2 = cam:WorldToViewportPoint(curP)
+        local lt = scope and 0.15 or 0.35
+        if leadLine.BackgroundTransparency ~= lt then leadLine.BackgroundTransparency = lt end
         if on2 and tp.Z > 0 then
           local dx, dy = sp.X - tp.X, sp.Y - tp.Y
           local len = math.sqrt(dx * dx + dy * dy)
@@ -678,7 +970,7 @@ function AaFcs.init(G)
             leadLine.BackgroundColor3 = col
           end
         end
-        leadT.Visible = true
+        leadT.Visible = not scope
         leadT.Position = UD2(0, sp.X + 14, 0, sp.Y)
         leadT.Text = string.format("%.1fs", tof)
         leadT.TextColor3 = col
@@ -686,31 +978,33 @@ function AaFcs.init(G)
       res.target, res.tof = cur, tof
       res.onTarget = onT
       if locked or onT then res.aimPt = aim end
-      local keys = rd and L(" · R 选目标 · P 量程", " · R select · P scale") or ""
+      -- 准星下面只留一个短标签（原来是一整句说明，用户 12-02「这些文字非常尴尬」）：锁着写锁定和距离；压在提前量圈上写「对准」
       if locked then
-        local note = rad.mem and (L(" · 跟不住：", " · losing track: ") .. why(rad.mem.why)) or ((rad.why == "multipath") and L(" · 贴地多路径：跟踪偏低", " · low-level multipath: track low") or "")
-        status.Text = string.format(L("%s %s · %.1f 公里 · 炮塔自动跟踪 · 左键开火 · Q 解锁", "%s %s · %.1f km · turret tracking · LMB fire · Q unlock"),
-          (rd and not rOn) and L("光电锁定", "EO LOCK") or L("雷达锁定", "RADAR LOCK"), typeName(cur), cur.dist / 2.8 / 1000) .. note
+        local tag = rad.mem and L("记忆", "MEM") or ((rd and not rOn) and L("光电锁定", "EO LOCK") or L("锁定", "LOCK"))
+        status.Text = string.format("%s  %.1f km", tag, cur.dist / 2.8 / 1000)
         status.TextColor3 = LOCKC
-      elseif onT then
-        status.Text = L("准星压在提前量圈上：开火 · Q 雷达锁定", "On the lead circle: fire · Q radar lock") .. keys
+        if scope then   -- 开镜：只写距离（锁没锁看方框）
+          status.Text = string.format("%.1f km", cur.dist / 2.8 / 1000)
+          status.TextColor3 = SCOPE_G
+        end
+        if o.samRange and cur.dist > o.samRange then   -- 地空弹：锁着的还在射程外（发不出去，Drive 那边同样拦）
+          status.Text = status.Text .. "  ·  " .. L("超出射程", "OUT OF RANGE")
+          status.TextColor3 = RGB(170, 120, 110)
+        end
+      elseif onT and not scope then
+        status.Text = L("对准", "ON TARGET")
         status.TextColor3 = GOOD
       else
-        status.Text = L("准星对准提前量圈开火 · Q 雷达锁定", "Put the pipper on the lead circle · Q radar lock") .. keys
-        status.TextColor3 = AMBER
+        status.Text = ""
       end
     else
-      local n, nm = 0, 0
-      for _, t in ipairs(list) do if t.inRange and t.det and not t.friend then n += 1 if t.mun then nm += 1 end end end
-      if rd and not rOn then
-        status.Text = L("雷达关着（不会被敌机告警器发现）· 按 0 打开", "Radar off (enemy RWRs can't see you) · press 0 to switch on")
-        status.TextColor3 = RGB(170, 176, 172)
-      elseif nm > 0 then
-        status.Text = string.format(L("来袭弹药 %d 发！· 准星转过去 · R 选目标 · Q 锁定", "%d INBOUND munition(s)! · swing toward them · R select · Q lock"), nm)
+      local nm = 0
+      for _, t in ipairs(list) do if t.inRange and t.det and not t.friend and t.mun then nm += 1 end end
+      if nm > 0 then
+        status.Text = string.format(L("来袭 ×%d", "INBOUND ×%d"), nm)
         status.TextColor3 = MUNC
       else
-        status.Text = (n > 0) and string.format(L("射程内敌机 %d 架 · 准星转过去", "%d hostile aircraft in range · swing toward them"), n) or L("搜索中：射程内没有敌机", "Searching: no aircraft in range")
-        status.TextColor3 = INK
+        status.Text = ""
       end
     end
     -- 雷达屏（正北朝上）
@@ -720,45 +1014,93 @@ function AaFcs.init(G)
       local k = math.min(dist / R, 1) * (PR - 6)
       return PR + math.sin(bear) * k, PR - math.cos(bear) * k
     end
-    sweep.Visible = scopeOn
-    for i, f in ipairs(sweepTrail) do
-      f.Visible = scopeOn
-      if scopeOn then
-        local lag = (rd.sec and 0 or math.rad(4 * i))
-        f.Rotation = math.deg(rad.sweepB - lag)
+    local lit = (pw == "on" or pw == "none") and 1 or ((pw == "boot") and boot or 0)   -- 屏亮到哪（开机时距离环一道道点亮）
+    -- 表盘刻度：开着照常；自检时顺时针亮到进度那一格（亮绿）、后面的暗；关着全暗
+    if pw ~= SC.tickPw or pw == "boot" then
+      SC.tickPw = pw
+      local nOn = (pw == "boot") and math.floor(boot * 72 + 0.5) or ((pw == "off") and 0 or 72)
+      for i, tk in ipairs(SC.ticks) do
+        local on = i <= nOn
+        tk.f.BackgroundColor3 = (pw == "boot" and on) and PH or PH_D
+        tk.f.BackgroundTransparency = on and tk.tr or 0.82
       end
     end
-    if scopeOn then sweep.Rotation = math.deg(rad.sweepB) end
-    gunLine.Rotation = math.deg(turB)
-    do
-      local hx, hy = PR + math.sin(hullB) * (PR - 3), PR - math.cos(hullB) * (PR - 3)
-      hullTick.Position = UD2(0, hx, 0, hy)
+    for i, s in ipairs(SC.rings) do s.Transparency = (lit >= i / 4) and 0.35 or 0.85 end
+    SC.edge.Color = (pw == "off") and PH_D or PH
+    SC.edge.Transparency = (pw == "off") and 0.5 or 0.3
+    local litN = math.floor(lit * 4 + 1e-6)
+    if R ~= SC.lastR or litN ~= SC.lastLit then   -- 量程、点亮到第几道变了才重写字
+      SC.lastR, SC.lastLit = R, litN
+      for i, t in ipairs(SC.ringT) do
+        t.Text = (litN >= i) and string.format("%g", math.floor(R * i / 4 / 2800 * 10 + 0.5) / 10) or ""
+      end
+      SC.scale.Text = string.format("%g km", math.floor(R / 2800 * 10 + 0.5) / 10)
     end
-    -- 跟踪区：炮塔左右各 arc 度、跟踪距离以内的暗扇面（≥ 180：一整圈）
-    local showFan = rd ~= nil and (rOn or rd.eo ~= nil)
+    -- 扫描线和余辉：亮度跟着转速（开机越转越快越亮、关机减速变暗）
+    local spinV = rad.spin
+    local showSweep = rd ~= nil and rd.search and spinV > 0.02
+    SC.sweep.Visible = showSweep
+    for _, f in ipairs(SC.trail) do f.Visible = showSweep end
+    if showSweep then
+      local b, a = rad.sweepB, math.clamp(spinV, 0.15, 1)
+      seg(SC.sweep, b, 2, PR - 2)
+      SC.sweep.BackgroundTransparency = 1 - 0.98 * a
+      local step = math.rad(40) / #SC.trail * (rd.sec and 0.5 or 1)
+      for i, f in ipairs(SC.trail) do
+        seg(f, b - rad.dir * i * step, 2, PR - 2)
+        f.BackgroundTransparency = 1 - (1 - SC.trT[i]) * a
+      end
+    end
+    seg(SC.gun, turB, 4, PR * 0.86)
+    do
+      local rr = PR + BZ / 2
+      SC.hull.Position = UD2(0, PR + BZ + math.sin(hullB) * rr, 0, PR + BZ - math.cos(hullB) * rr)
+    end
+    -- 跟踪区：炮塔左右各 arc 度、跟踪距离以内的暗扇面（≥ 180：一整圈）；炮塔没转、量程没换就不重摆
+    local showFan = rd ~= nil and rOn   -- 关着、预热中不画（光电照样能锁，屏上不画那片扇面：关机的屏就是暗的）
     if showFan then
       local reachT = (rOn and rd.track or rd.eo) / R
       local len = math.min(reachT, 1) * (PR - 2)
       local arc = math.rad(math.min(rd.arc, 180))
-      for i, f in ipairs(fan) do
-        local a = turB - arc + (i - 0.5) / FAN_N * 2 * arc
-        f.Rotation = math.deg(a)
-        f.Size = UD2(0, math.max(3, 2 * len * arc / FAN_N + 1), 0, len)
-        f.Visible = true
+      if not (SC.fanKey == "on" and math.abs(angDiff(turB, SC.fanB)) < 0.003 and math.abs(len - SC.fanLen) < 0.3 and arc == SC.fanArc) then
+        SC.fanKey, SC.fanB, SC.fanLen, SC.fanArc = "on", turB, len, arc
+        local n = #SC.fan
+        local w = math.max(3, 2 * len * arc / n + 1)
+        for i, f in ipairs(SC.fan) do
+          f.Size = UD2(0, w, 0, 1)
+          seg(f, turB - arc + (i - 0.5) / n * 2 * arc, 2, len)
+          f.Visible = true
+        end
+        local edge = rd.arc < 180
+        SC.fanL.Visible, SC.fanR.Visible = edge, edge
+        if edge then
+          seg(SC.fanL, turB - arc, 2, len)
+          seg(SC.fanR, turB + arc, 2, len)
+        end
       end
-      fanL.Visible, fanR.Visible = rd.arc < 180, rd.arc < 180
-      fanL.Rotation, fanR.Rotation = math.deg(turB - arc), math.deg(turB + arc)
-      fanL.Size, fanR.Size = UD2(0, 1, 0, len), UD2(0, 1, 0, len)
-    else
-      for _, f in ipairs(fan) do f.Visible = false end
-      fanL.Visible, fanR.Visible = false, false
+    elseif SC.fanKey ~= "" then
+      SC.fanKey = ""
+      for _, f in ipairs(SC.fan) do f.Visible = false end
+      SC.fanL.Visible, SC.fanR.Visible = false, false
     end
-    radOff.Visible = rd ~= nil and not scopeOn
-    radOff.Text = (rd and rOn and not rd.search) and L("只有测距雷达：炮手视角准星压住按 Q 锁", "Ranging radar only: put the crosshair on it, Q to lock")
-      or ((rd and rd.eo) and L("雷达关（光电还能锁）", "RADAR OFF (EO can still lock)") or L("雷达关", "RADAR OFF"))
+    -- 屏中间：关机 OFF、开机 BIT 和进度、只有测距雷达 RNG
+    if pw == "off" then
+      SC.mid.Text, SC.mid.TextColor3 = "OFF", OFFC
+      SC.sub.Text = L("0 开机", "0 · POWER ON")
+    elseif pw == "boot" then
+      SC.mid.Text, SC.mid.TextColor3 = string.format("BIT %d%%", math.floor(boot * 100)), PH
+      SC.sub.Text = (boot < 0.6) and L("自检", "SELF-TEST") or L("天线起转", "ANTENNA SPIN-UP")
+    elseif rd and not rd.search then
+      SC.mid.Text, SC.mid.TextColor3 = "RNG", PH_D
+      SC.sub.Text = L("测距雷达", "RANGING ONLY")
+    else
+      SC.mid.Text, SC.sub.Text = "", ""
+    end
+    SC.mid.Visible = SC.mid.Text ~= ""
+    SC.sub.Visible = SC.sub.Text ~= ""
     -- 目标：亮点停在扫到时的位置，一圈里慢慢变暗；锁着的跟着跟踪点走
-    local nd, ni = 0, 0
-    selL.Visible, selR.Visible, lockSq.Visible = false, false, false
+    local nd = 0
+    SC.selL.Visible, SC.selR.Visible, SC.lock.Visible = false, false, false
     for _, t in ipairs(list) do
       local b = rd and rad.blip[t.id]
       local p, age
@@ -772,66 +1114,76 @@ function AaFcs.init(G)
           local x, y = scr(bearingOf(q), dist)
           nd += 1
           local d = dot(nd)
-          local tr = rd and math.clamp(age / (rd.per * 1.3 + 0.3), 0, 0.75) or 0
+          local tr = rd and math.clamp(age / (rd.per * 1.3 + 0.3), 0, 0.8) or 0
           d.Position = UD2(0, x, 0, y)
-          d.BackgroundTransparency = tr
           local col = (t == locked) and LOCKC or ((t == cur) and AMBER or (t.friend and FRIEND or (t.mun and MUNC or HOST)))
-          d.BackgroundColor3 = col
-          local spd = t.v.Magnitude
-          local corner = dotCorner[nd]
-          if t.mun then   -- 弹药：小菱形
-            d.Size, d.Rotation = UD2(0, 6, 0, 6), 45
-            corner.Parent = nil
-          elseif spd > 150 * 2.8 then   -- 快的：顺着飞的方向一道
-            d.Size, d.Rotation = UD2(0, 2, 0, 11), math.deg(bearingOf(t.v))
-            corner.Parent = nil
-          else
-            d.Size, d.Rotation = UD2(0, 6, 0, 6), 0
+          local glow, corner = dotGlow[nd], dotCorner[nd]
+          glow.Color = col
+          if t.friend then   -- 友机（敌我识别）：空心圈
+            d.Size, d.Rotation = UD2(0, 8, 0, 8), 0
             corner.Parent = d
+            d.BackgroundTransparency = 1
+            glow.Thickness, glow.Transparency = 1.5, tr
+          else
+            d.BackgroundColor3 = col
+            d.BackgroundTransparency = tr
+            glow.Thickness, glow.Transparency = 2, 0.62 + 0.38 * tr
+            if t.mun then   -- 弹药：小菱形
+              d.Size, d.Rotation = UD2(0, 6, 0, 6), 45
+              corner.Parent = nil
+            elseif t.v.Magnitude > 150 * 2.8 then   -- 快的：顺着飞的方向一道
+              d.Size, d.Rotation = UD2(0, 2, 0, 11), math.deg(bearingOf(t.v))
+              corner.Parent = nil
+            else
+              d.Size, d.Rotation = UD2(0, 6, 0, 6), 0
+              corner.Parent = d
+            end
           end
           d.Visible = true
-          if t.friend and rd and rd.iff then   -- 敌我识别：友机下面一道横线
-            ni += 1
-            local m = iffMark(ni)
-            m.Position = UD2(0, x, 0, y + 7)
-            m.Visible = true
-          end
           if t.id == rad.selId and t ~= locked then
-            selL.Position, selR.Position = UD2(0, x - 8, 0, y), UD2(0, x + 8, 0, y)
-            selL.Visible, selR.Visible = true, true
+            SC.selL.Position, SC.selR.Position = UD2(0, x - 8, 0, y), UD2(0, x + 8, 0, y)
+            SC.selL.Visible, SC.selR.Visible = true, true
           end
           if t == locked then
-            lockSq.Position = UD2(0, x, 0, y)
-            lockSq.Visible = not rad.mem or (tnow % 0.4) < 0.25
+            SC.lock.Position = UD2(0, x, 0, y)
+            SC.lock.Visible = not rad.mem or (tnow % 0.4) < 0.25
           end
         end
       end
     end
     for i = nd + 1, #dots do dots[i].Visible = false end
-    for i = ni + 1, #iffs do iffs[i].Visible = false end
     local nDet = 0
     for _, t in ipairs(list) do if t.det and not t.friend then nDet += 1 end end
-    ppiMode.Text = (not rd) and L("火控", "FCS") or (locked and (rad.mem and "TRK MEM" or "TRK") or (scopeOn and "SRC" or (rd.search and "OFF" or "RNG")))
-    ppiMode.TextColor3 = locked and LOCKC or SCOPE
-    ppiScale.Text = string.format("%.1f km", R / 2.8 / 1000)
-    ppiT.Text = (scopeOn or rd == nil) and string.format(L("搜索 %.1f 公里 · 目标 %d", "SEARCH %.1f km · TGT %d"), Rmax / 2.8 / 1000, nDet) or ""
-    ppiKeys.Text = rd and L("0 雷达 · R 选目标 · Q 锁定 · P 量程", "0 radar · R select · Q lock · P scale") or L("Q 锁定", "Q lock")
-    -- 雷达图标：开（搜索 / 跟踪，绿 / 红）、关（灰）；写这部雷达的名字和开关键
-    if rd then
-      local nm = G.L(rd.name, rd.en)
-      if not rOn then
-        radIcon.Text = L("○ 雷达关 · 0 打开 · ", "○ RADAR OFF · 0 · ") .. nm
-        radIcon.TextColor3 = RGB(150, 160, 155)
-      elseif locked then
-        radIcon.Text = L("◉ 雷达 · 跟踪（敌机告警器在响）· ", "◉ RADAR · TRACK (enemy RWR alerted) · ") .. nm
-        radIcon.TextColor3 = LOCKC
-      else
-        radIcon.Text = L("◉ 雷达 · 搜索（开着会暴露位置）· ", "◉ RADAR · SEARCH (emitting, reveals you) · ") .. nm
-        radIcon.TextColor3 = RGB(120, 255, 150)
-      end
-      radIcon.Visible = true
+    -- 上面一行：电源灯（开着绿、跟踪红、自检琥珀闪、关着灰）、状态、型号、量程
+    local stTxt, stCol, blink
+    if not rd then
+      stTxt, stCol = L("光学", "OPTICAL"), PH_D
+    elseif pw == "off" then
+      stTxt, stCol = L("关机", "OFF"), OFFC
+    elseif pw == "boot" then
+      stTxt, stCol, blink = L("自检", "BIT"), AMBER, true
+    elseif locked then
+      stTxt, stCol = rad.mem and L("记忆", "MEM") or L("跟踪", "TRACK"), LOCKC
+    elseif not rd.search then
+      stTxt, stCol = L("测距", "RANGING"), PH
     else
-      radIcon.Visible = false
+      stTxt, stCol = L("搜索", "SEARCH"), PH
+    end
+    SC.state.Text, SC.state.TextColor3 = stTxt, stCol
+    SC.led.BackgroundColor3, SC.ledGlow.Color = stCol, stCol
+    SC.led.BackgroundTransparency = (blink and (tnow % 0.5) > 0.25) and 0.75 or 0
+    SC.ledGlow.Transparency = (pw == "on" or blink) and 0.55 or 0.9
+    -- 跟踪（火控）雷达锁着：型号那里换成它测出来的距离、接近速度（战雷：锁上以后火控雷达给距离和相对速度）
+    if locked and lockP then
+      local q = lockP - o.origin
+      local vc = (q.Magnitude > 1) and -((lockV or V()):Dot(q.Unit)) or 0   -- 正：朝我飞来
+      SC.name.Text = string.format("%.1f km  %+d m/s", q.Magnitude / 2800, math.floor(vc / 2.8 + 0.5))
+    else
+      SC.name.Text = rd and rd.short or L("无雷达", "NO RADAR")
+    end
+    if (rd and 4 or 1) ~= SC.keySet then
+      keycaps(rd and { { "0", L("电源", "PWR") }, { "R", L("选目标", "SEL") }, { "Q", L("锁定", "LOCK") }, { "P", L("量程", "RNG") } }
+        or { { "Q", L("锁定", "LOCK") } })
     end
     res.radarOn, res.det = rOn, nDet   -- 测试用
     G.aaFcsLast = res
