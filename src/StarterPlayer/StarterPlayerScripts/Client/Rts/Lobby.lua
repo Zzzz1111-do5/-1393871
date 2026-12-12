@@ -346,6 +346,22 @@ function Lobby.init(C)
     cfg.clock = ({ 15, 17.6, 21 })[j]
   end)
   pickClock(1)
+  -- 第八十五包：新手引导（Guide.lua：第一局左上角一步一步的目标）——没打过一局的默认开
+  label(sBody, L("新手引导", "Tutorial"), 380, 410)
+  local guideSet = false
+  local _, pickGuide = segmented(sBody, { L("开", "On"), L("关", "Off") }, 380, 432, 70, function(j)
+    C.guideOn = (j == 1)
+    guideSet = true
+  end)
+  pickGuide(2)
+  guideSet = false
+  C.guideOn = false
+  C.on("cap", function(cap)
+    if guideSet or type(cap) ~= "table" then return end
+    local fresh = (cap.st == nil) or ((cap.st.games or 0) == 0)
+    pickGuide(fresh and 1 or 2)
+    guideSet = false
+  end)
   K.text(sBody, L("电脑的装备：简单、普通一代 · 困难二代 · 残酷三代", "AI equipment: easy/normal gen 1 · hard gen 2 · brutal gen 3"),
     S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 482), U2(1, 0, 0, 16))
   K.text(sBody, L("采矿、占油井攒钱 · 电力不够生产减半 · 住宅加人口", "Mine ore and capture oil · keep power up · housing raises population"),

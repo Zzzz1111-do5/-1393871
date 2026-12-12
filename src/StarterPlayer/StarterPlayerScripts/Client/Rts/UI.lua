@@ -233,6 +233,7 @@ function UI.init(C)
 
   -- 卡片
   local cards = {}
+  C.uiCards = cards   -- 第八十五包：新手引导（Guide.lua）给该点的那张卡描边
   local function lockName(k)
     local b = D.B[k] or D.R[k]
     return b and b.name or k

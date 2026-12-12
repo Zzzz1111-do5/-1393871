@@ -43,6 +43,15 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-12 B 第八十五包（沙盘建国：第一局的新手引导）：换脚本（ScriptsUpdate.rbxmx）或者换整个 SandtableNations.rbxlx
+    · 原来进第一局只有一辆建设车和几个兵，不知道先干什么。现在出征窗多了「新手引导 开 / 关」（没打过一局的默认开）：
+      开着进局，左上角一块「目标」，一步一步：
+        ① 选中建设车 → ② 展开成指挥中心（V）→ ③ 造发电厂 → ④ 造精炼厂 → ⑤ 造兵营 → ⑥ 训练 3 个步枪兵 →
+        ⑦ 拖框选兵、右键地面让他们过去 → ⑧ 造车辆厂、出一辆坦克 → ⑨ 打掉敌人的一座建筑
+      - 每一步下面一行写怎么做（按哪个键、在哪一页）；该点的那张建造卡描一圈琥珀边、右边的页签自动翻过去；①② 在建设车头上画一个细圈
+      - 做到了绿字「完成」，停一下换下一步；后面的提前做完了会直接跳过；不挡操作、不暂停，照样自己打
+      - 九步做完：写着「打掉敌人所有的建筑就赢了」和几个常用键（H 回指挥中心、Ctrl + 数字编队、Q 技能），十几秒后自己收起；右上角 × 随时关掉
+
   12-12 B 第八十四包（沙盘建国：同一个服务器里的人能一起打了——组队）：换脚本（ScriptsUpdate.rbxmx）或者换整个 SandtableNations.rbxlx
     · 原来一个服务器同时只有一局，只有点「开战」的那个人在打，别人在首都观战。现在：
       - 在首都点「出征」打开出征窗，就开了一个「房间」；同一个服务器里别的人在自己首都的顶上看见一条：

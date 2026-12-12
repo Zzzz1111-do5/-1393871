@@ -211,6 +211,16 @@ check(nu >= 6, "自己开局的单位都画出来了（" .. nu .. "）")
 check(nb >= 60, "油井、城镇的楼都画出来了（" .. nb .. "）")
 local hud = R.localPlayer.PlayerGui:FindFirstChild("RtsHud")
 check(hud and hud.Enabled, "指挥台界面显示着")
+-- 第八十五包：第一局（新档，没打过）新手引导默认开着：左上角「目标」第一步选中建设车
+local guideGui = R.localPlayer.PlayerGui:FindFirstChild("RtsGuide")
+local function guideTitle()
+  for _, d in ipairs(guideGui and guideGui:GetDescendants() or {}) do
+    if d.ClassName == "TextLabel" and d.TextSize == 15 then return d.Text end
+  end
+  return ""
+end
+check(guideGui ~= nil and guideGui.Enabled and C.guideStep and C.guideStep() == 1, "第一局有新手引导（第 " .. tostring(C.guideStep and C.guideStep()) .. " 步）")
+check(string.find(guideTitle(), "选中建设车", 1, true) ~= nil, "第一步：选中建设车（" .. guideTitle() .. "）")
 -- 建设车展开
 local mcv
 for id, v in pairs(C.units) do if v.owner == C.you and v.key == "mcv" then mcv = v end end
@@ -226,6 +236,12 @@ end
 local hq
 for _, b in pairs(C.blds) do if b.owner == C.you and b.key == "hq" then hq = b end end
 check(hq ~= nil and hq.B ~= nil and #hq.B.parts > 20, "展开成指挥中心（" .. (hq and hq.B and #hq.B.parts or 0) .. " 块零件）")
+T.runUntil(function() return C.guideStep and C.guideStep() == 3 end, 6, 0.1)
+check(C.guideStep and C.guideStep() == 3, "引导：选中、展开都打了勾，到了第三步造发电厂（" .. guideTitle() .. "）")
+do
+  local c = C.uiCards and C.uiCards.power
+  check(c ~= nil and c.btn:FindFirstChild("GuideMark") ~= nil and C.tab == "eco", "引导：发电厂那张卡描了一圈、页签翻到了经济")
+end
 -- 加快（测试用）：钱多、造得快
 local nat = S.nations[1]
 nat.credits = 60000
@@ -258,6 +274,11 @@ R.run(3)
 local pw
 for _, b in pairs(C.blds) do if b.owner == C.you and b.key == "power" then pw = b end end
 check(pi ~= nil and pw ~= nil, "电厂摆下去了（格 " .. tostring(pi) .. "," .. tostring(pj) .. "）")
+-- 精炼厂（第八十五包：引导第四步）
+cmd("queue", "refinery", 1)
+T.runUntil(function() local m = C.meState return m and m.q and m.q.bld and m.q.bld[1] and m.q.bld[1].r end, 20, 1 / 10)
+placeNear("refinery")
+R.run(3)
 -- 兵营、训步枪兵
 cmd("queue", "barracks", 1)
 T.runUntil(function() local m = C.meState return m and m.q and m.q.bld and m.q.bld[1] and m.q.bld[1].r end, 20, 1 / 10)
@@ -278,6 +299,8 @@ cmd("move", ids, hq.x + 60, hq.z + 60, false)
 R.run(5)
 local p1 = v1 and v1.cur and v1.cur.p
 check(p0 and p1 and (p1 - p0).Magnitude > 10, "步枪兵走过去了（" .. (p0 and p1 and string.format("%.0f", (p1 - p0).Magnitude) or "?") .. " 格）")
+T.runUntil(function() return C.guideStep and C.guideStep() == 8 end, 10, 0.1)
+check(C.guideStep and C.guideStep() == 8, "引导：发电厂、精炼厂、兵营、训兵、下命令都打了勾，到了第八步造车辆厂和坦克（" .. guideTitle() .. "）")
 check(v1 and v1.ring ~= nil, "选中的有选中圈")
 do
   local a = v1 and v1.ring and v1.ring:FindFirstChildOfClass("CylinderHandleAdornment")
