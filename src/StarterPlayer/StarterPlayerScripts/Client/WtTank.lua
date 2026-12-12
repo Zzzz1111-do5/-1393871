@@ -1382,6 +1382,10 @@ function WtTank.init(G)
 
   ---------------------------------------------------------------- 每帧（VehHud.stepTank 调）
   local shownT, lastVp, lastBarW, lastMapW = -9, nil, nil, nil
+  -- 12-12 用户「开坦克下面武器栏忽闪忽闪」：原来 0.15 秒没人调就整个关掉，再调到时整排重新淡入 150 毫秒——一卡（一帧超过 0.15 秒）、
+  --   哪一帧 VehHud 没调到，就藏一下再淡入一次，看着就是一闪一闪。现在：连着 4 帧没人调、而且过了 0.25 秒才收；
+  --   收起来不到 0.6 秒又出来的（卡了一下、漏调几帧）不重新淡入，直接亮着
+  local shownF, frameNo, hiddenT = -99, 0, -9
   local function layout()
     local vp = cam.ViewportSize
     local bw = BAR.Size.X.Offset
@@ -1407,8 +1411,9 @@ function WtTank.init(G)
   --   没有炮（车上只有机枪的）I.p 是 nil：只画弹药栏、损伤图
   function G.wtTankStep(st, I)
     shownT = os.clock()
+    shownF = frameNo
     usedSt = st
-    if not gui.Enabled then barShownT = os.clock() end   -- 整排淡入 150 毫秒
+    if not gui.Enabled and os.clock() - hiddenT > 0.6 then barShownT = os.clock() end   -- 整排淡入 150 毫秒（真收起过一阵才淡入）
     gui.Enabled = true
     local t = os.clock()
     if I and I.p then
@@ -1474,7 +1479,12 @@ function WtTank.init(G)
   G.wtTankSlots = function() return slotDef end   -- 测试用
 
   G.frameConn("WtTank", function()
-    if gui.Enabled and os.clock() - shownT > 0.15 then gui.Enabled = false end   -- 下车、开瞄准镜、换触屏布局：VehHud 不调了
+    frameNo += 1
+    -- 下车、坐进车里、换触屏布局：VehHud 不调了——连着 4 帧没调、过了 0.25 秒才收（卡一下不算）
+    if gui.Enabled and frameNo - shownF > 4 and os.clock() - shownT > 0.25 then
+      gui.Enabled = false
+      hiddenT = os.clock()
+    end
   end)
 end
 

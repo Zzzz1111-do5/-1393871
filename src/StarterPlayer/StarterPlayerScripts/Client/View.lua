@@ -21,6 +21,8 @@ function View.init(G)
   local TT = require(RS:WaitForChild("TechTree"))   -- 科技树暂用车的真车涂装（TreeKey 属性）
   local SK = require(RS:WaitForChild("WtSkins"))   -- 涂装、贴花（⑯，机库里选的：属性 Camo / TacNo / Emb）
   local WD = require(RS:WaitForChild("WtDamage"))  -- 哪些车殉爆会掀炮塔（CAROUSEL）、先烧几秒（cookSecs）
+  local okTL, trackLoops = pcall(function() return require(RS:WaitForChild("TrackLoops", 5)) end)   -- 履带印：履带在哪、多宽
+  if not okTL or type(trackLoops) ~= "table" then trackLoops = nil end
   local V = Vector3.new
   local CF = CFrame.new
   local RGB = Color3.fromRGB
@@ -788,32 +790,146 @@ function View.init(G)
     if G.wreckBlackRate then G.wreckBlackRate(M, r) elseif M.black then M.black.Rate = r end
   end
 
-  -- 履带印：薄薄一片深色的方块贴在地上，淡出后回收（对象池，最多 MAX_MARK 段）
-  local MAX_MARK = 360
-  local marks, markI = {}, 0
+  -- 履带印（12-12 重做，用户「履带印子太假」）：
+  --   · 贴地：每条履带每走 SEG 格铺一段，段的末端打一条射线找真实地面（只看地形；打不到按地图高度 + 车底的地形修正），
+  --     按地面法线摆平、顺着坡——原来是 3.6 格长的平板按中点高度水平放，坡上一头埋进土里、一头悬空
+  --   · 连续：每段正好 SEG 长、从上一段的末端接着铺（不按车这一帧的位置跳），拐弯是一节节连着的弧；两段稍微叠一点不露缝
+  --   · 花纹：导入了 models/ui/tread.glb（N_tread__Body，tools/models/treadtex.py：一节节履带板的压痕、导向齿那道缝、两边挤起的沙棱、软边）
+  --     就克隆那块薄片（一段正好一张图，首尾接得上）；没导入：纯色薄片，颜色按地面（沙地、土路、草地不一样）
+  --   · 石头、水泥、沥青上、水里不留；12 秒后开始淡、30 秒没了；全部车一共最多 MAX_MARK 段，旧的先收
+  --   · 淡出不再每段一个补间（原来几百个补间每帧都在算）：一个循环每帧轮着改一小批的透明度，变了 0.03 以上才写
+  local SEG = 2.4
+  local MAX_MARK = 600   -- 约 1400 格长的印子（原来 360 段 × 3.6 格 ≈ 1300 格）；多了透明薄片排序费显卡
+  local LIFE0, LIFE1 = 12, 30
+  local marks, markI = {}, 0   -- 池：{ p = 零件, t = 铺下的时刻, tr0 = 刚铺时的透明度, tr = 写进去的透明度, kind = "tex" / "plain" }
   local markFolder = Instance.new("Folder")
   markFolder.Name = "TrackMarks"
   markFolder.Parent = workspace
-  local TweenService = game:GetService("TweenService")
-  local markInfo = TweenInfo.new(14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-  function trackMark(cf, w, len)
+  local FAR_CF = CFrame.new(0, -5000, 0)
+  local markRay = RaycastParams.new()
+  markRay.FilterType = Enum.RaycastFilterType.Include
+  markRay.FilterDescendantsInstances = { workspace.Terrain }
+  markRay.IgnoreWater = false
+  local function matOf(name)
+    local ok, m = pcall(function() return Enum.Material[name] end)
+    return ok and m or nil
+  end
+  local HARD = {}
+  for _, n in ipairs({ "Rock", "Basalt", "Slate", "Concrete", "Asphalt", "Pavement", "Cobblestone", "Brick", "Limestone", "Glacier", "Water" }) do
+    local m = matOf(n)
+    if m then HARD[m] = true end
+  end
+  local MARK_COL = {}
+  for n, c in pairs({ Sand = RGB(150, 126, 92), Ground = RGB(96, 78, 56), Mud = RGB(64, 50, 36), Grass = RGB(78, 66, 46), LeafyGrass = RGB(74, 62, 44),
+    Salt = RGB(170, 152, 120), Sandstone = RGB(146, 118, 86), CrackedLava = RGB(70, 60, 54), Snow = RGB(170, 172, 178) }) do
+    local m = matOf(n)
+    if m then MARK_COL[m] = c end
+  end
+  -- 导入的花纹薄片：找到一次记住（没找到每 5 秒再看一次：Imported 是开局从服务器复制过来的，可能晚到）
+  local treadT, treadNext, treadRot = nil, 0, false
+  local function treadTemplate()
+    if treadT and treadT.Parent then return treadT end
+    if os.clock() < treadNext then return nil end
+    treadNext = os.clock() + 5
+    local imp = RS:FindFirstChild("Imported")
+    local sc = imp and imp:FindFirstChild("Scenery")
+    local f = sc and sc:FindFirstChild("tread")
+    local mp = f and f:FindFirstChildWhichIsA("MeshPart", true)
+    if mp then
+      treadT = mp
+      treadRot = mp.Size.X > mp.Size.Z   -- 薄片是宽 1 × 长 3：导入后长的那边跑到 X 上 = 导入器把它转了 90°，摆的时候转回来
+    end
+    return treadT
+  end
+  local function newMark(kind)
+    local p
+    local tpl = kind == "tex" and treadTemplate() or nil
+    if tpl then
+      p = tpl:Clone()
+    else
+      p = Instance.new("Part")
+      p.Material = Enum.Material.Ground
+      p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+      kind = "plain"
+    end
+    p.Name = "Mark"
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+    p.CFrame = FAR_CF
+    p.Parent = markFolder
+    return { p = p, t = -99, tr0 = 1, tr = 1, kind = kind }
+  end
+  -- a → b：这一段的两头（地面上的点）；n：地面法线；w：履带宽；mat：地面材质
+  function trackMark(a, b, n, w, mat)
+    local dir = b - a
+    local L = dir.Magnitude
+    if L < 0.2 then return end
+    dir = dir / L
+    local up = n - dir * n:Dot(dir)
+    if up.Magnitude < 0.3 then return end
+    up = up.Unit
+    local want = treadTemplate() and "tex" or "plain"
     markI = markI % MAX_MARK + 1
     local m = marks[markI]
-    if not m then
-      m = Instance.new("Part")
-      m.Anchored, m.CanCollide, m.CanQuery, m.CanTouch, m.CastShadow = true, false, false, false, false
-      m.Material = Enum.Material.Ground
-      m.Color = Color3.fromRGB(46, 40, 32)
-      m.Parent = markFolder
+    if not m or m.kind ~= want or not m.p.Parent then
+      if m and m.p then m.p:Destroy() end
+      m = newMark(want)
       marks[markI] = m
     end
-    if m:GetAttribute("Tw") then m:SetAttribute("Tw", nil) end
-    m.Size = V(w, 0.1, len)
-    m.CFrame = cf
-    m.Transparency = 0.35
-    TweenService:Create(m, markInfo, { Transparency = 1 }):Play()
+    local p = m.p
+    local mid = (a + b) * 0.5 + up * 0.035
+    local cf = CFrame.lookAt(mid, mid + dir, up)
+    if m.kind == "tex" then
+      if treadRot then
+        p.Size = V(L + 0.12, 0.02, w)
+        cf = cf * CFrame.Angles(0, math.pi / 2, 0)
+      else
+        p.Size = V(w, 0.02, L + 0.12)
+      end
+      m.tr0 = 0
+    else
+      p.Size = V(w * 0.86, 0.03, L + 0.1)
+      p.Color = MARK_COL[mat] or RGB(92, 76, 56)
+      m.tr0 = 0.5
+    end
+    p.CFrame = cf
+    p.Transparency = m.tr0
+    m.tr = m.tr0
+    m.t = os.clock()
   end
+  -- 淡出：每帧轮着看 120 段
+  local fadeAt = 0
+  G.frameConn("trackMarks", function()
+    local n = #marks
+    if n == 0 then return end
+    local now = os.clock()
+    for _ = 1, math.min(120, n) do
+      fadeAt = fadeAt % n + 1
+      local m = marks[fadeAt]
+      if m and m.t > 0 then
+        local age = now - m.t
+        local k = math.clamp((age - LIFE0) / (LIFE1 - LIFE0), 0, 1)
+        local tr = m.tr0 + (1 - m.tr0) * k * k
+        if k >= 1 then
+          m.t = -99
+          m.p.CFrame = FAR_CF
+          m.p.Transparency = 1
+          m.tr = 1
+        elseif math.abs(tr - m.tr) > 0.03 then
+          m.tr = tr
+          m.p.Transparency = tr
+        end
+      end
+    end
+  end)
+  -- 这一点脚下的真实地面：位置、法线、材质（打不到返回 nil）
+  local function markGround(x, y, z)
+    local r = workspace:Raycast(V(x, y + 5, z), V(0, -12, 0), markRay)
+    if r then return r.Position, r.Normal, r.Material end
+    return nil
+  end
+  G.markGround = markGround
   G.trackMarkCount = function() return #marks end   -- 测试用
+  G.trackMarkList = function() return marks, SEG end   -- 测试用（tools/mock/treadmarks.lua）
 
   ---------------------------------------------------------------- 载具：悬架
 
@@ -1313,29 +1429,49 @@ function View.init(G)
         end
       end
     end
-    -- 履带印（用户：坦克驾驶参考战雷）：履带车在地上开过去，两条履带底下每走 3.6 格留一段深色的印子，十几秒慢慢淡掉；
-    --   离镜头 260 格以外、在水里、被毁了不留；全部车一共最多 MAX_MARK 段（旧的先收）
-    if d.arch == "tracked" and land and not v.wrecked and not far and (pos - camPos).Magnitude < 260 then
-      local lp = v.markPos
-      if not lp then v.markPos = pos
-      elseif (pos - lp).Magnitude >= 3.6 then
-        local mid = (pos + lp) / 2
-        local dir = pos - lp
-        local L = dir.Magnitude
-        local trackX = (d.rw and d.rw.x) or d.W * 0.36
-        local tw = math.max(1.2, d.W * 0.16)
-        for sgn = -1, 1, 2 do
-          local o = base.RightVector * (sgn * trackX)
-          local p = mid + o
-          local gy = Map.height(p.X, p.Z) + lift
-          if dir.X * dir.X + dir.Z * dir.Z > 0.0025 then   -- 只是上下动（车从高处落下来）：平着的方向没有，不画（lookAt 两点重合）
-            trackMark(CFrame.lookAt(V(p.X, gy + 0.06, p.Z), V(p.X + dir.X, gy + 0.06, p.Z + dir.Z)), tw, L + 0.15)
+    -- 履带印（12-12 重做，见上面 trackMark）：两条履带各记着上一段铺到的地面点，车每走过 SEG 格接着往前铺一段；
+    --   离镜头远（自己的车 260 格、别人的 170 格）、在水里、被毁了不铺；跳得太远（复活、传送）重新起头
+    local markRange = own and 260 or 170
+    if d.arch == "tracked" and land and not v.wrecked and not far and camD < markRange then
+      local TLk = M.imported and trackLoops and trackLoops[M.imported]
+      local trackX = TLk and (TLk.xi + TLk.xo) / 2 or ((d.rw and d.rw.x) or d.W * 0.36)
+      local tw = TLk and (TLk.xo - TLk.xi) or math.max(1.2, d.W * 0.16)
+      v.mk = v.mk or {}
+      local rv = base.RightVector
+      for sgn = -1, 1, 2 do
+        local cx, cz = pos.X + rv.X * sgn * trackX, pos.Z + rv.Z * sgn * trackX
+        local last = v.mk[sgn]
+        if last then
+          local fx, fz = cx - last.X, cz - last.Z
+          local dist = math.sqrt(fx * fx + fz * fz)
+          if dist > 30 then
+            v.mk[sgn] = nil
+          else
+            local k = 0
+            while dist >= SEG and k < 6 do
+              local ux, uz = fx / dist, fz / dist
+              local nx, nz = last.X + ux * SEG, last.Z + uz * SEG
+              local gp, gn, gm = markGround(nx, math.max(last.Y, pos.Y), nz)
+              if not gp then
+                local gy = Map.height(nx, nz) + lift
+                gp, gn, gm = V(nx, gy, nz), base.UpVector, nil
+              end
+              if not (gm and HARD[gm]) then trackMark(last, gp, gn, tw, gm or (Map.material and Map.material(nx, nz, gp.Y, 0))) end
+              last = gp
+              v.mk[sgn] = last
+              fx, fz = cx - last.X, cz - last.Z
+              dist = math.sqrt(fx * fx + fz * fz)
+              k += 1
+            end
+            if k >= 6 then v.mk[sgn] = nil end   -- 一帧走太远：重新起头
           end
+        else
+          local gp = markGround(cx, pos.Y, cz)
+          v.mk[sgn] = gp or V(cx, Map.height(cx, cz) + lift, cz)
         end
-        v.markPos = pos
       end
     else
-      v.markPos = nil
+      v.mk = nil
     end
     -- 被毁：烧
     if em:GetAttribute("Wreck") and not v.wrecked then

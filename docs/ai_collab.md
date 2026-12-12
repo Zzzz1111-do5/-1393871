@@ -33,6 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
+  中间插了第九十包（战雷那个的履带印、车灯、武器栏忽闪），已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1573,6 +1574,23 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十包（12-12）**：全面大战场（战雷那个），用户「开坦克下面武器篮忽闪忽闪 然后 坦克灯光位置不对履带印子太假 然后 有点卡」
+  - 武器栏忽闪：WtTank.lua 自己的 frameConn 原来 0.15 秒没被 `G.wtTankStep`（VehHud 每帧调）调到就 `gui.Enabled = false`，再出来走 150 ms 淡入（barShownT）——
+    掉一两帧（GC、写地形、建零件）就整排藏起来再淡入。现在要**连着 4 帧以上没调、且过了 0.25 秒**才藏（shownF / frameNo）；藏了不到 0.6 秒又出来不再淡入（hiddenT）
+  - 车灯：VehModels 新 `hullFaceZ(am, x, y)`（导出 `VehModels.hullFaceZ`）：沿 (x, y) 那条 z 线和 ArmorMeta.h 的凸多面体求交，返回车头 z（最小）、车尾 z（最大）。
+    有原模型（extra.imported）且 ArmorMeta 有这一型：前灯 履带车 (k 的履带中线 x, ys + 0.3) / 轮式 (0.34W, 0.55 hullH)，尾灯 履带车 (kx × 0.95, ys + 0.55) / 轮式 (0.38W, 0.5 hullH)；
+    那一点没交上就 x × 1 / .85 / .7 / .55、y + 0 / .25 / −.2 / .5 挨个试；放在表面外 0.06 格；**左右分开量**（拟合的外形不对称：M1A2 照右边镜像过去左前灯悬空）。
+    都没交上照旧按盒子摆。尾灯 SpotLight 的 Range 按灯高
+  - 履带印（View.lua 整段重写，注释里有规矩）：SEG 2.4、MAX_MARK 600（池，约 1400 格长）、12 秒开始淡 30 秒收（放到 y −5000）。每条履带记 `v.mk[±1]`（上一段铺到的地面点），
+    车每走过 SEG 接着铺一段（一帧最多 6 段，多了 / 跳 30 格以上重新起头）；段尾打射线（只打 Terrain）找地面、按法线摆；HARD 材质（石头、水泥、沥青、冰、水…）不铺；
+    宽和位置按 TrackLoops（xi、xo），没有按 rw.x / W。花纹薄片 `Imported.Scenery.tread`（models/ui/tread.glb，`tools/models/treadtex.py` 生成：N_tread__Body，
+    宽 1 × 长 3 × 0.01、两面、BLEND，一张图 = 一段 = 5 节履带板，首尾接得上）；导入器把它转了 90°（Size.X > Size.Z）也认。没导入用纯色 Part（MARK_COL 按材质、半透明 0.5）。
+    淡出：一个 frameConn 每帧轮 120 段、变了 0.03 以上才写（原来每段一个 TweenService 补间）。范围：自己的车 260 格、别人的 170 格。测试用 `G.trackMarkList()`
+  - 卡：Tracks.lua RANGE 220 → 160、MAXN 8 → 6（`G.tracksLimits()` 测试用）；履带印不再用补间。没烘焙的地点文件开局写地形仍是最大的卡（让用户烘焙、F7 截图）
+  - 测试：新 `treadmarks.lua`（7 型车的前后灯贴在 ArmorMeta 外形表面——往里 0.3 格在体内、往外 0.3 格在体外；直线 60 格 + 拐 90° 弯的履带印一段接一段、贴地、在履带正下；
+    花纹薄片；15 秒开始淡、30 秒全收；镜头 500 格外不铺）；`tracks.lua` ⑤ 按 `tracksLimits` 摆车（十辆都在范围里、离边上 15 格以上）；wttank 过；lint 0 错误、76 条提示（同基线）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
 - **B 第八十八包（12-12）**：新游戏「铁冠」（中世纪即时战斗，用户「做一个动画极其精美……中世纪的 medival3 的那种游戏……做到 roblox 里；建模你自己去找下载」）。
   原创类型游戏，不照搬。设计见 docs/med_design.md
   - 模式：Workspace 属性 `GameMode = "med"` → `Main/Med`、`Client/Med`（init.server / init.client 开头分流，同 rts）；`tools/build.luau --med` → IronCrown.rbxlx（关流式、草叶开、GrassLength 0.7）

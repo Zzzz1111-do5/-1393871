@@ -16,6 +16,39 @@ local Tint = require(script.Parent:WaitForChild("Tint"))   -- 导入的贴图没
 local TURN = require(RS:WaitForChild("ImportTurn")).TURN   -- 导入的每块网格被 Roblox 转了半圈（ImportTurn.lua）：摆的时候转回来
 local TM = require(RS:WaitForChild("TankMods"))   -- 坦克改装：爆反块、主动防御、车顶加特林（用户 11-19）
 local VD = require(RS:WaitForChild("VehDefs"))   -- 支腿怎么折（VehDefs.legCF，12-11 第七十六包）
+-- 按原模型拟合的车体外形（ArmorMeta：车体凸多面体）——车灯贴在真车头、车尾表面上用（12-12 用户「坦克灯光位置不对」）
+local ARMOR = nil
+local function armorMeta()
+  if ARMOR == nil then
+    local ok, r = pcall(function() return require(RS:WaitForChild("ArmorMeta", 3)) end)
+    ARMOR = (ok and type(r) == "table") and r or false
+  end
+  return ARMOR or nil
+end
+-- 车体多面体在 (x, y) 这条前后线上：车头表面的 z（−Z 朝前，越小越靠前）、车尾表面的 z；这条线碰不到车体返回 nil
+local function hullFaceZ(am, x, y)
+  local zf, zb = nil, nil
+  for _, poly in ipairs(am.h or {}) do
+    local lo, hi, inside = -math.huge, math.huge, true
+    for i = 1, #poly - 5, 6 do
+      local nx, ny, nz, dd = poly[i], poly[i + 1], poly[i + 2], poly[i + 3]
+      local r = dd - nx * x - ny * y
+      if math.abs(nz) < 1e-4 then
+        if r < 0 then inside = false break end
+      elseif nz < 0 then
+        lo = math.max(lo, r / nz)
+      else
+        hi = math.min(hi, r / nz)
+      end
+    end
+    if inside and lo <= hi and lo > -math.huge and hi < math.huge then
+      zf = zf and math.min(zf, lo) or lo
+      zb = zb and math.max(zb, hi) or hi
+    end
+  end
+  return zf, zb
+end
+VehModels.hullFaceZ = hullFaceZ
 local IM = nil
 do
   local ok, r = pcall(function() return require(RS:WaitForChild("ImportedMeta", 3)) end)
@@ -783,17 +816,52 @@ function VehModels.build(d, team, mods, paint)
     return p
   end
   local wheeled = d.arch == "wheeled"
+  -- 12-12 用户「坦克灯光位置不对」：原来按方盒子（车宽 0.36、车体高 0.62、车头最前面）摆，斜的车头前面灯是悬空的、
+  --   有的又陷进车身里。用了原模型的车：照 ArmorMeta 里拟合的车体外形，前灯贴在履带正上方的车头表面上（履带车：履带顶往上一点；
+  --   轮式车：车体半高），尾灯贴在车尾表面上；找不到表面的（没有外形数据、零件拼的车）照旧按盒子摆
+  local am = extra.imported and armorMeta() and armorMeta()[extra.imported] or nil
+  local lampAt = {}
+  if am and am.h then
+    local kx = nil
+    if am.k and am.k[1] then kx = (am.k[1][1] + am.k[1][2]) / 2 end   -- 履带（连侧裙）宽度的中间
+    local ys = am.ys or d.hullH * 0.45
+    local function probe(front, xs, yv)
+      for _, xk in ipairs({ 1, 0.85, 0.7, 0.55 }) do
+        for _, dy in ipairs({ 0, 0.25, -0.2, 0.5 }) do
+          local x, y = xs * xk, yv + dy
+          local zf, zb = hullFaceZ(am, x, y)
+          if front and zf then return x, y, zf - 0.06 end
+          if not front and zb then return x, y, zb + 0.06 end
+        end
+      end
+      return nil
+    end
+    local fx = wheeled and d.W * 0.34 or (kx or d.W * 0.36)
+    local fy = wheeled and d.hullH * 0.55 or (ys + 0.3)
+    local tx = wheeled and d.W * 0.38 or (kx and kx * 0.95 or d.W * 0.38)
+    local ty = wheeled and d.hullH * 0.5 or (ys + 0.55)
+    -- 左右分开量：拟合的外形不是严格对称的（M1A2 左前角比右前角短一截，照右边镜像过去左灯悬空）
+    for sd = -1, 1, 2 do
+      local ax, ay, az = probe(true, sd * fx, fy)
+      local bx, by, bz = probe(false, sd * tx, ty)
+      if ax then lampAt["front" .. sd] = { ax, ay, az } end
+      if bx then lampAt["back" .. sd] = { bx, by, bz } end
+    end
+  end
   for sd = -1, 1, 2 do
-    local fl = lampPart(CF(sd * d.W * 0.36, d.hullH * 0.62, -d.L / 2 - 0.05), wheeled and RGB(255, 244, 214) or RGB(255, 186, 120), wheeled and 0.55 or 0.3)
+    local fa, ba = lampAt["front" .. sd], lampAt["back" .. sd]
+    local fpos = fa and CF(fa[1], fa[2], fa[3]) or CF(sd * d.W * 0.36, d.hullH * 0.62, -d.L / 2 - 0.05)
+    local fl = lampPart(fpos, wheeled and RGB(255, 244, 214) or RGB(255, 186, 120), wheeled and 0.55 or 0.3)
     if wheeled then
       local sl = Instance.new("SpotLight")
       sl.Face, sl.Angle, sl.Range, sl.Brightness, sl.Color, sl.Shadows = Enum.NormalId.Front, 55, 70, 3.2, RGB(255, 240, 210), false   -- 自己开的才投影子（View.lua）
       sl.Parent = fl
     end
-    local tl = lampPart(CF(sd * d.W * 0.4, d.hullH * 0.55, d.L / 2 + 0.05), RGB(255, 40, 30), 0.32)
+    local tpos = ba and CF(ba[1], ba[2], ba[3]) or CF(sd * d.W * 0.4, d.hullH * 0.55, d.L / 2 + 0.05)
+    local tl = lampPart(tpos, RGB(255, 40, 30), 0.32)
     -- 尾灯的光（12-02 测试员：原来是 6 格的点光，穿过车体把车底、车后照成一大片 7 米 × 4 米的红椭圆，夜里特别显眼）：
     --   换成朝后的聚光——光锥在车后，车底在锥外；照到灯后半米一米的地上两小团（同真车）。灯本身的 Neon 照旧发红晕
-    local h = d.hullH * 0.55
+    local h = ba and ba[2] or d.hullH * 0.55
     local reach = (wheeled and 1.6 or 1.0) * 2.8
     local sl2 = Instance.new("SpotLight")
     sl2.Name = "Tail"
