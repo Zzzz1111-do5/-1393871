@@ -1574,6 +1574,22 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十一包（12-12）**：全面大战场，用户「然后仙人掌交互逻辑很奇怪」
+  - 服务器 Trees.lua：`G.treeFell(t, dx, dz, why, mode)` 多一个 mode（nil 按 why 和种类定：仙人掌 veh → 大的 "fall" / cactus3 "crush"，shell / boom → "burst"，gun → "small"；
+    枯树、枯灌木永远 "fall"）。新表 `gone[id]`（1 炸开 / 2 压扁碾碎 / 3 机枪打爆）、`downAt[id]`；fx `{ k = "tree", id, d, g }`（g 空 = 推倒）。
+    躺着的再来 burst / crush 照样处理（方位不变），推倒的再推没反应。`G.treeTouch`（电脑车）查的半径多 42 格，躺着的仙人掌倒完（FALL_T 1.3 秒）以后
+    车身压着它躺着那条线上的 1/4、1/2、3/4 点之一 → crush（`lyingUnder`）。`ACT.treeHit(P, id, dx, dz, crush)`：crush 要求已经躺着、倒下 ≥ 0.6 秒、车在 70 + 树高格内。
+    爆炸：距离 < 半径 × 0.5 + t.r 的仙人掌 burst（躺着的也算），外圈的立着的 "fall"（往外）。属性 TreesDown 每项 `编号:度数[:g]`。`G.treeGone(id)` 测试用
+  - 客户端 Scenery.lua：`fall(id, yaw, animate, g)`——g 有值只对仙人掌：原来躺着的碎块沿躺着那条线撒；cactusBurst（速度收三成、k 大小、lyingYaw）、新 cactusSnap（推倒时根上崩几块 + 土）、
+    新 cactusCrush（贴地往两边挤的碎块 + 四片压扁的肉 18 秒后淡 + 带绿的土 + 新音效 cactusCrush）；特效都包 `fxTry`（出错只 warn 一次，倒照样倒）。
+    **`G.plantState(id)`**（nil 立着 / "down", 倒下多久, 方位 / "gone"）——别用 `G.treeState`，那是科技树（TechUI）的！`G.treeFallT`；`G.treeKnock(t, dir, why, crush)`。
+    TreesDown 属性变了**等 1.5 秒**再补（同一帧写的属性先到，按属性直接摆成倒的 / 没了，fx 再来就当已经倒过——动画、碎块都没了；进来那一次照旧马上摆）
+  - Drive.lua：撞树从「这一帧往前 / 往后挪了」的块里挪出来，这一帧挪了一点或者转了一点（`stirred`：p0 / yaw0 比）就看——原地转、每秒 1.2 格以下慢慢蹭也算（往外倒、不掉速）；一点没动的不看（新一局立回来的树正好在停着的车里头，别又撞倒：city.lua ④ 量出来的）；躺着的仙人掌倒完了车身压上 → `G.treeKnock(t, fT, "veh", true)` 碾碎
+  - MapHoggar TR（碰得到的半径，× s + 0.3）：cactus1 1.5 → 1.6、cactus2 1.3 → 4.4、cactus3 1.6 → 6.4（按 Scenery 模型贴地一圈的外沿）。子弹 / 炮弹打一丛的也按这个圈
+  - 测试：新 `cactus.lua`（①～⑨：电脑车撞推倒 + 方向、倒地前压不算、倒完碾碎 + 一摊肉 + 碎块贴地、矮丛压扁 + 外沿、炮弹炸开、机枪 13 发小一号、爆炸内外圈 + 往外倒 + 躺着的内圈炸掉、
+    属性带 g / 延迟 1.5 秒补 / 补的不播动画、自己开车撞推倒再碾碎、原地转扫到矮丛压扁、新一局全立回来）；回归 hoggarclient、vehcrash、aitank、boot 过；
+    aiveh（前哨岛、气垫艇——海岛图删了）5 处、city（钢城删了：图名、楼、流场）这一包之前就不过（f34dd48 上一样；city ④ 新一局立回来照旧过）；lint 0 错误、76 条提示（同基线）
+
 - **B 第九十包（12-12）**：全面大战场（战雷那个），用户「开坦克下面武器篮忽闪忽闪 然后 坦克灯光位置不对履带印子太假 然后 有点卡」
   - 武器栏忽闪：WtTank.lua 自己的 frameConn 原来 0.15 秒没被 `G.wtTankStep`（VehHud 每帧调）调到就 `gui.Enabled = false`，再出来走 150 ms 淡入（barShownT）——
     掉一两帧（GC、写地形、建零件）就整排藏起来再淡入。现在要**连着 4 帧以上没调、且过了 0.25 秒**才藏（shownF / frameNo）；藏了不到 0.6 秒又出来不再淡入（hiddenT）

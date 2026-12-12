@@ -579,7 +579,7 @@ Map.NAVBOX = { x0 = -11264, z0 = -11264, x1 = 11264, z1 = 11264 }   -- 电脑车
 Map.NAVCELL = 64
 
 ---------------------------------------------------------------- 仙人掌、枯树、枯灌木（Map.TREES）：撞得倒、炸得倒、打得断（Trees.lua）
---   { id, x, y, z, k 模型键, s 缩放, yaw, r 树干半径（格）, h 高 }；按 64 格的格子登记。交战区里，界外慢慢变稀（到 TEXT：12-06）。
+--   { id, x, y, z, k 模型键, s 缩放, yaw, r 碰得到的半径（格：树干；一丛的按外沿）, h 高 }；按 64 格的格子登记。交战区里，界外慢慢变稀（到 TEXT：12-06）。
 --   洼地、坡脚（有一点水汽的地方）枯树、枯灌木多；开阔的缓坡上是一棵棵仙人掌（柱状的大仙人掌、分叉的、一丛丛矮的）；陡的落沙坡上不长
 local TREES = {}
 Map.TREES = TREES
@@ -587,9 +587,11 @@ local TCELL = 64
 Map.TREE_CELL = TCELL
 local tgrid = {}
 local function tkey(gx, gz) return (gx + 1024) * 4096 + (gz + 1024) end
--- 各种的高（格，缩放 1）、树干半径：Scenery.lua 照同一张表画
+-- 各种的高（格，缩放 1）、碰得到的半径：Scenery.lua 照同一张表画
+--   12-12 用户「仙人掌交互逻辑很奇怪」：半径原来都按中间那根主干算——一丛柱子（cactus2，外圈的柱子离中心 3 格多）、矮胖的一丛（cactus3，
+--   外沿离中心 7 格）车身穿进去好几格才碰上；现在按模型贴地那一圈的外沿（稍往里一点，碰上的时候车身正好挨着）
 local TH = { cactus1 = 30, cactus2 = 24, cactus3 = 9, deadtree1 = 22, deadtree2 = 16, deadbush = 6 }
-local TR = { cactus1 = 1.5, cactus2 = 1.3, cactus3 = 1.6, deadtree1 = 1.0, deadtree2 = 0.8, deadbush = 0.4 }
+local TR = { cactus1 = 1.6, cactus2 = 4.4, cactus3 = 6.4, deadtree1 = 1.0, deadtree2 = 0.8, deadbush = 0.4 }
 Map.TREE_KEYS = { "cactus1", "cactus2", "cactus3", "deadtree1", "deadtree2", "deadbush" }
 Map.TREE_H = TH
 local function addTree(x, z, k, s, yaw)

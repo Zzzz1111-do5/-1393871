@@ -901,72 +901,169 @@ function Scenery.init(G)
     return base * CFrame.fromAxisAngle(axis, fallAngle(dn)) * CFrame.Angles(0, it.yaw, 0)
   end
   function G.treeIsDown(id) return down[id] ~= nil end
-  -- 仙人掌被打爆（12-02 晚用户「仙人掌要能被打爆」）：原来跟树一样整棵往一边倒下去；现在一下炸开——
-  --   一把绿色的肉块往四周、往上飞（有物理，落地滚几下，两三秒后淡掉），一团带绿的尘土，原地整棵没了
-  local function cactusBurst(t, yaw)
-    local s0 = t.s or 1
-    local h = t.h or 20
-    local c0 = V(t.x, t.y + h * 0.45, t.z)
-    local push = V(math.sin(yaw), 0, math.cos(yaw))   -- 打过来的方向：碎块多往这边飞
-    local n = math.clamp(math.floor(6 + h * 0.35), 6, 16)
+  -- 仙人掌的三种没法（12-12 用户「仙人掌交互逻辑很奇怪」：原来车轻轻蹭一下也当场炸成满天飞的绿块、整棵没了）——服务器 Trees.lua 定是哪种（fx 的 g）：
+  --   · 推倒（g 空）：从根上折断往一边倒下去、躺着（同树，下面 fall）；断口崩出几块、根上一小团土（cactusSnap）
+  --   · 压扁 / 碾碎（g = 2）：车压上矮的一丛、开上躺着的大仙人掌——贴地往两边挤出来一把碎块、一团带绿的土，原地留一摊压扁的肉（cactusCrush）
+  --   · 炸开（g = 1；机枪打爆的 g = 3 小一号）：炮弹、近处的爆炸——一把肉块往四周、往上飞（cactusBurst）
+  -- 碎块（有物理，落地滚几下，两三秒后淡掉）
+  local GREEN_SKIN, GREEN_PULP = RGB(84, 118, 66), RGB(150, 170, 96)
+  local function chunk(fx, c, s0, vel, spin)
+    local p = Instance.new("Part")
+    local big = (0.5 + math.random() * 1.1) * s0
+    if math.random() < 0.5 then
+      p.Shape = Enum.PartType.Cylinder
+      p.Size = V(big * (1.2 + math.random()), big, big)
+    else
+      p.Shape = Enum.PartType.Ball
+      p.Size = V(big, big, big)
+    end
+    p.Color = (math.random() < 0.35) and GREEN_PULP or RGB(84 + math.random(0, 16), 118 + math.random(0, 14), 66)   -- 外皮绿、里面的肉浅一点
+    p.Material = Enum.Material.Grass
+    p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false
+    p.CFrame = CF(c) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, 0)
+    p.Parent = fx
+    pcall(function()
+      p.AssemblyLinearVelocity = vel
+      p.AssemblyAngularVelocity = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * (spin or 14)
+    end)
+    return p
+  end
+  local function fxFolder(name, life)
     local fx = Instance.new("Folder")
-    fx.Name = "CactusBurst"
+    fx.Name = name
     fx.Parent = folder
-    for i = 1, n do
-      local p = Instance.new("Part")
-      local big = 0.5 + math.random() * 1.4 * s0
-      if math.random() < 0.5 then
-        p.Shape = Enum.PartType.Cylinder
-        p.Size = V(big * (1.2 + math.random()), big, big)
-      else
-        p.Shape = Enum.PartType.Ball
-        p.Size = V(big, big, big)
-      end
-      p.Color = (math.random() < 0.35) and RGB(150, 170, 96) or RGB(84 + math.random(0, 16), 118 + math.random(0, 14), 66)   -- 外皮绿、里面的肉浅一点
-      p.Material = Enum.Material.Grass
-      p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false
-      p.CFrame = CF(c0 + V((math.random() - 0.5) * 3, (math.random() - 0.3) * h * 0.7, (math.random() - 0.5) * 3)) * CFrame.Angles(math.random() * 6.3, math.random() * 6.3, 0)
-      p.Parent = fx
-      local out = V(math.random() - 0.5, 0, math.random() - 0.5)
-      if out.Magnitude < 1e-3 then out = push end
-      local v = out.Unit * (14 + math.random() * 26) + push * (8 + math.random() * 14) + V(0, 16 + math.random() * 30, 0)
-      pcall(function()
-        p.AssemblyLinearVelocity = v
-        p.AssemblyAngularVelocity = V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 14
-      end)
-    end
-    -- 一团带绿的尘土 + 汁液雾（Fx.lua 的 G.emitBurst：软贴图粒子，受光照）
-    if G.emitBurst then
-      local holder = Instance.new("Part")
-      holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
-      holder.Transparency = 1
-      holder.Size = V(0.2, 0.2, 0.2)
-      holder.CFrame = CF(t.x, t.y + h * 0.3, t.z)
-      holder.Parent = fx
-      pcall(G.emitBurst, holder, { life = { 1.2, 2.2 }, speed = { 6, 18 }, spread = 70, drag = 2.5, acc = V(0, 2, 0), size = { 3 * s0, 10 * s0 },
-        tr = 0.35, color = RGB(176, 168, 120), n = 10, dir = Enum.NormalId.Top, wind = true })
-      pcall(G.emitBurst, holder, { life = { 0.5, 0.9 }, speed = { 10, 24 }, spread = 80, drag = 3, size = { 1.5 * s0, 4 * s0 },
-        tr = 0.45, color = RGB(120, 150, 90), n = 8, dir = Enum.NormalId.Top })
-    end
-    task.delay(2.4, function()
+    task.delay(life - 1.2, function()
       for _, q in ipairs(fx:GetChildren()) do
-        if q:IsA("BasePart") and q.Transparency < 1 then
+        if q:IsA("BasePart") and q.Transparency < 1 and not q.Anchored then
           pcall(function() game:GetService("TweenService"):Create(q, TweenInfo.new(0.8), { Transparency = 1 }):Play() end)
         end
       end
     end)
-    game:GetService("Debris"):AddItem(fx, 3.6)
+    game:GetService("Debris"):AddItem(fx, life)
+    return fx
+  end
+  local function dustAt(fx, pos, s0, green)
+    if not G.emitBurst then return end
+    local holder = Instance.new("Part")
+    holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = true, false, false, false
+    holder.Transparency = 1
+    holder.Size = V(0.2, 0.2, 0.2)
+    holder.CFrame = CF(pos)
+    holder.Parent = fx
+    pcall(G.emitBurst, holder, { life = { 1.0, 2.0 }, speed = { 3, 9 }, spread = 80, drag = 2.5, acc = V(0, 1.5, 0), size = { 2.5 * s0, 7 * s0 },
+      tr = 0.4, color = RGB(176, 162, 124), n = 8, dir = Enum.NormalId.Top, wind = true })
+    if green then
+      pcall(G.emitBurst, holder, { life = { 0.4, 0.8 }, speed = { 4, 10 }, spread = 85, drag = 3, size = { 1.2 * s0, 3 * s0 },
+        tr = 0.5, color = RGB(120, 150, 90), n = 6, dir = Enum.NormalId.Top })
+    end
+  end
+  -- 躺着的仙人掌沿地面的一点：离根 u 个树高（往 yaw 那边躺）
+  local function lyingPoint(t, yaw, u, up)
+    return V(t.x + math.sin(yaw) * t.h * u, t.y + (up or 1) * (t.s or 1), t.z + math.cos(yaw) * t.h * u)
+  end
+  -- 炸开：k 大小（机枪打爆的 0.6）；lyingYaw 躺着的被炸（碎块沿躺着的那一条撒）
+  local function cactusBurst(t, yaw, k, lyingYaw)
+    k = k or 1
+    local s0 = t.s or 1
+    local h = t.h or 20
+    local c0 = V(t.x, t.y + h * 0.45, t.z)
+    local push = V(math.sin(yaw), 0, math.cos(yaw))   -- 打过来的方向：碎块多往这边飞
+    local n = math.clamp(math.floor((6 + h * 0.35) * (0.5 + 0.5 * k)), 5, 16)
+    local fx = fxFolder("CactusBurst", 3.6)
+    for _ = 1, n do
+      local c
+      if lyingYaw then c = lyingPoint(t, lyingYaw, 0.1 + math.random() * 0.8, 1 + math.random() * 1.5)
+      else c = c0 + V((math.random() - 0.5) * 3, (math.random() - 0.3) * h * 0.7, (math.random() - 0.5) * 3) end
+      local out = V(math.random() - 0.5, 0, math.random() - 0.5)
+      if out.Magnitude < 1e-3 then out = push end
+      -- 12-12：速度收了三成（原来最快往上 46 格 / 秒，像炸弹）
+      local v = (out.Unit * (10 + math.random() * 18) + push * (6 + math.random() * 10) + V(0, 10 + math.random() * 20, 0)) * k
+      chunk(fx, c, s0, v)
+    end
+    dustAt(fx, lyingYaw and lyingPoint(t, lyingYaw, 0.45, 1) or V(t.x, t.y + h * 0.3, t.z), s0, true)
     if G.sfx then G.sfx("treeFall", c0, { rmax = 500 }) end
     G.cactusBursts = (G.cactusBursts or 0) + 1   -- 测试用
   end
+  -- 推倒的那一下：根上的断口崩出三四块（贴地、往倒的那边）、一小团土
+  local function cactusSnap(t, yaw)
+    local s0 = t.s or 1
+    local push = V(math.sin(yaw), 0, math.cos(yaw))
+    local fx = fxFolder("CactusSnap", 3.2)
+    for _ = 1, 3 + math.random(0, 2) do
+      local c = V(t.x, t.y + (0.6 + math.random() * 1.4) * s0, t.z) + V((math.random() - 0.5) * 2, 0, (math.random() - 0.5) * 2) * s0
+      local side = V(-push.Z, 0, push.X) * ((math.random() - 0.5) * 6)
+      chunk(fx, c, s0 * 0.7, push * (3 + math.random() * 5) + side + V(0, 3 + math.random() * 4, 0), 8)
+    end
+    dustAt(fx, V(t.x, t.y + 0.8, t.z), s0 * 0.8, false)
+    G.cactusSnaps = (G.cactusSnaps or 0) + 1   -- 测试用
+  end
+  -- 压扁 / 碾碎：贴地往两边挤出来一把碎块，原地留一摊压扁的肉（贴着地的几片扁的，二十秒后淡掉）
+  local function cactusCrush(t, yaw, lyingYaw)
+    local s0 = t.s or 1
+    local fx = fxFolder("CactusCrush", 22)
+    local along = lyingYaw and V(math.sin(lyingYaw), 0, math.cos(lyingYaw)) or nil
+    local function spot()
+      if lyingYaw then return lyingPoint(t, lyingYaw, 0.1 + math.random() * 0.8, 0.8) end
+      local a = math.random() * 6.283
+      local r = math.random() * (t.r or 3) * 0.8
+      return V(t.x + math.cos(a) * r, t.y + 0.8 * s0, t.z + math.sin(a) * r)
+    end
+    for _ = 1, 6 + math.random(0, 3) do
+      local c = spot()
+      local out
+      if along then
+        out = V(-along.Z, 0, along.X) * ((math.random() < 0.5) and -1 or 1)   -- 从躺着的那一条往两边挤
+      else
+        out = V(c.X - t.x, 0, c.Z - t.z)
+        if out.Magnitude < 1e-3 then out = V(math.random() - 0.5, 0, math.random() - 0.5) end
+      end
+      chunk(fx, c, s0 * 0.8, out.Unit * (5 + math.random() * 7) + V(0, 3 + math.random() * 5, 0), 10)
+    end
+    -- 一摊压扁的肉：几片扁的贴地（不动、不挡东西），二十秒后淡掉
+    for _ = 1, 4 do
+      local c = spot()
+      local p = Instance.new("Part")
+      p.Size = V((1.4 + math.random() * 1.6) * s0, 0.18, (1.0 + math.random() * 1.2) * s0)
+      p.Color = (math.random() < 0.4) and GREEN_PULP or GREEN_SKIN
+      p.Material = Enum.Material.Grass
+      p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+      p.CFrame = CF(c.X, t.y + 0.35, c.Z) * CFrame.Angles((math.random() - 0.5) * 0.3, math.random() * 6.283, (math.random() - 0.5) * 0.3)
+      p.Parent = fx
+      task.delay(18, function()
+        pcall(function() game:GetService("TweenService"):Create(p, TweenInfo.new(3), { Transparency = 1 }):Play() end)
+      end)
+    end
+    dustAt(fx, lyingYaw and lyingPoint(t, lyingYaw, 0.45, 0.8) or V(t.x, t.y + 0.8, t.z), s0, true)
+    if G.sfx then G.sfx("cactusCrush", V(t.x, t.y + 2, t.z), { rmax = 300 }) end
+    G.cactusCrushes = (G.cactusCrushes or 0) + 1   -- 测试用
+  end
   local function isCactus(t) return type(t.k) == "string" and string.sub(t.k, 1, 6) == "cactus" end
-  local function fall(id, yaw, animate)
+  -- 特效出错不能连累倒树本身：包一层，第一次出错在输出里说一声
+  local fxWarned = false
+  local function fxTry(f, ...)
+    local ok, err = pcall(f, ...)
+    if not ok and not fxWarned then
+      fxWarned = true
+      warn("[仙人掌] 碎块特效出错（倒照样倒）：" .. tostring(err))
+    end
+  end
+  -- 倒一棵 / 没一棵：g 空 = 推倒（树、大仙人掌），1 炸开、2 压扁 / 碾碎、3 小一号的炸开（只有仙人掌）；animate 播不播（后进来补的不播）
+  local function fall(id, yaw, animate, g)
     local M = G.Map
     local t = M and M.TREES and M.TREES[id]
-    if not t or down[id] then return end
-    if isCactus(t) then   -- 仙人掌：炸开、整棵没了（不倒）
+    if not t then return end
+    local dn = down[id]
+    local cac = isCactus(t)
+    if not cac then g = nil end
+    if dn and (dn.gone or not g) then return end   -- 已经没了；或者已经躺着、这回只是再推一下
+    if g then
+      local lyingYaw = dn and dn.yaw or nil   -- 原来躺着：碎块沿躺着的那一条
       down[id] = { yaw = yaw, t0 = os.clock() - 10, gone = true }
-      if animate then pcall(cactusBurst, t, yaw) end
+      falling[id] = nil
+      if animate then
+        if g == 2 then fxTry(cactusCrush, t, yaw, lyingYaw)
+        else fxTry(cactusBurst, t, yaw, (g == 3) and 0.6 or 1, lyingYaw) end
+      end
       if t.inst then
         queueMove(t.inst, G.treeItemCF(t))
         workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
@@ -978,17 +1075,34 @@ function Scenery.init(G)
     down[id] = { yaw = yaw, t0 = animate and os.clock() or (os.clock() - 10) }
     if animate then
       falling[id] = t
+      if cac then fxTry(cactusSnap, t, yaw) end
       if G.sfx then G.sfx("treeFall", V(t.x, t.y + 4, t.z), { rmax = 700 }) end
     elseif t.inst then
       queueMove(t.inst, G.treeItemCF(t))
     end
   end
-  -- 自己的车撞上：本地先倒，再告诉服务器（服务器看车在不在旁边，认了就广播给所有人）
-  function G.treeKnock(t, dir, why)
-    if not t or down[t.id] then return end
-    local yaw = math.atan2(dir.X, dir.Z)
-    fall(t.id, yaw, true)
-    pcall(function() G.R.Act:FireServer("treeHit", t.id, dir.X, dir.Z) end)
+  -- 这一棵现在什么样：nil 立着、"down" 躺着（第二个返回值：倒下去多久了、往哪躺）、"gone" 没了
+  function G.plantState(id)
+    local dn = down[id]
+    if not dn then return nil end
+    if dn.gone then return "gone" end
+    return "down", os.clock() - dn.t0, dn.yaw
+  end
+  G.treeFallT = FALL_T
+  -- 自己的车撞上：本地先倒（大仙人掌推倒、矮的一丛压扁），再告诉服务器（服务器看车在不在旁边，认了就广播给所有人）；
+  --   crush：开上了躺着的仙人掌（Drive.lua 看倒完了才调）
+  function G.treeKnock(t, dir, why, crush)
+    if not t then return end
+    local dn = down[t.id]
+    if dn and dn.gone then return end
+    if crush then
+      if not dn or not isCactus(t) then return end
+      fall(t.id, dn.yaw, true, 2)
+    else
+      if dn then return end
+      fall(t.id, math.atan2(dir.X, dir.Z), true, (t.k == "cactus3") and 2 or nil)
+    end
+    pcall(function() G.R.Act:FireServer("treeHit", t.id, dir.X, dir.Z, crush == true) end)
     local _ = why
   end
   function G.onTreeFx(e)
@@ -1001,19 +1115,31 @@ function Scenery.init(G)
         if t and t.inst then queueMove(t.inst, G.treeItemCF(t)) end
       end
     elseif type(e.id) == "number" and type(e.d) == "number" then
-      fall(e.id, e.d, true)
+      fall(e.id, e.d, true, type(e.g) == "number" and e.g or nil)
     end
   end
   -- 后进来的、漏了消息的：按属性补上（直接倒着摆，不播动画）
   local function syncAttr()
     local str = workspace:GetAttribute("TreesDown")
     if type(str) ~= "string" then return end
-    for id, deg in string.gmatch(str, "(%d+):(%-?%d+)") do
+    for item in string.gmatch(str, "[^,]+") do
+      local id, deg, g = string.match(item, "^(%d+):(%-?%d+):?(%d*)$")
       local n = tonumber(id)
-      if n and not down[n] then fall(n, math.rad(tonumber(deg) or 0), false) end
+      g = tonumber(g)
+      if n and (not down[n] or (g and not down[n].gone)) then fall(n, math.rad(tonumber(deg) or 0), false, g) end
     end
   end
-  workspace:GetAttributeChangedSignal("TreesDown"):Connect(function() pcall(syncAttr) end)
+  -- 12-12：属性和 fx 是同一帧写的，属性先到的话按属性直接摆成倒着的 / 没了的，fx 再到就当已经倒过了——倒下去的动画、碎块都没了
+  --   （别人撞的、电脑车撞的仙人掌有时一下子就不见了）。属性变了等 1.5 秒再补（fx 先播），进来时那一次照旧马上摆
+  local syncQueued = false
+  workspace:GetAttributeChangedSignal("TreesDown"):Connect(function()
+    if syncQueued then return end
+    syncQueued = true
+    task.delay(1.5, function()
+      syncQueued = false
+      pcall(syncAttr)
+    end)
+  end)
   task.defer(function() pcall(syncAttr) end)
   local function stepFalls()
     if next(falling) == nil then return end

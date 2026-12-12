@@ -665,6 +665,7 @@ function Drive.init(G)
   G.terrainLift = terrainLift
 
   local treeBuf = {}   -- 撞树（Map.treesNear 的结果表，每帧重用）
+  local LYING_U = { 0.25, 0.5, 0.75 }   -- 躺着的仙人掌：沿躺着的方向取这几点看车身压没压上
   local mapParams = RaycastParams.new()
   mapParams.FilterType = Enum.RaycastFilterType.Include
   local camParams = RaycastParams.new()   -- 镜头别钻进山坡、房子（地形也算）
@@ -1819,22 +1820,48 @@ function Drive.init(G)
         st.pos += pushT
         st.wallT = os.clock()
       end
-      -- 撞树（钢城 Map.TREES，用户 11-26「要有可以撞倒的树」）：车身（按车头方向的矩形）碰到的树往车走的方向倒（擦着边撞的往外偏一点），
-      --   本地马上倒、再告诉服务器（Scenery.lua 的 G.treeKnock）；坦克几乎不掉速，轮式车、轻车掉得多，车身颠一下
-      if Map.TREES and G.treeKnock and math.abs(st.speed) > 1.2 then
-        local p = st.pos
-        local fT = V(-math.sin(st.yaw), 0, -math.cos(st.yaw))
-        local rT = V(-fT.Z, 0, fT.X)
-        for _, t in ipairs(Map.treesNear(p.X, p.Z, d.L * 0.5 + 6, treeBuf)) do
-          if not (G.treeIsDown and G.treeIsDown(t.id)) then
-            local rel = V(t.x - p.X, 0, t.z - p.Z)
-            local a, b = rel:Dot(fT), rel:Dot(rT)
-            if math.abs(a) < d.L * 0.5 + t.r and math.abs(b) < d.W * 0.5 + t.r then
-              local dir = ((st.speed >= 0) and fT or -fT) + rT * (math.clamp(b / (d.W * 0.5 + t.r), -1, 1) * 0.35)
-              G.treeKnock(t, dir.Unit, "veh")
-              local heavy = tracked or (d.cat == "tank")
+    end
+    -- 撞树、仙人掌（Map.TREES，用户 11-26「要有可以撞倒的树」）：车身（按车头方向的矩形）碰到的往车走的方向倒（擦着边撞的往外偏一点），
+    --   本地马上倒、再告诉服务器（Scenery.lua 的 G.treeKnock）；坦克几乎不掉速，轮式车、轻车掉得多，车身颠一下。
+    --   12-12 用户「仙人掌交互逻辑很奇怪」：原来只在往前 / 往后挪了、每秒 1.2 格以上才算——原地转向、慢慢蹭，车身穿过仙人掌它也不动；
+    --   现在这一帧挪了一点、转了一点都看（慢的、原地转的往外倒，不掉速）；一点没动的不看（新一局树立回来，正好立在停着的车里头，别又给撞倒）。
+    --   矮的一丛仙人掌压扁（Scenery 画）；倒完躺着的大仙人掌，车开上去碾碎
+    local stirred = (st.pos - p0).Magnitude > 1e-3 or math.abs(angR(yaw0, st.yaw)) > 1e-4
+    if Map.TREES and G.treeKnock and stirred then
+      local p = st.pos
+      local fT = V(-math.sin(st.yaw), 0, -math.cos(st.yaw))
+      local rT = V(-fT.Z, 0, fT.X)
+      local hl, hw = d.L * 0.5, d.W * 0.5
+      local moving = math.abs(st.speed) > 1.2
+      local heavy = tracked or (d.cat == "tank")
+      -- 躺着的仙人掌根离车最远一个树高（大的 40 格左右）：多查一圈
+      for _, t in ipairs(Map.treesNear(p.X, p.Z, hl + 6 + 42, treeBuf)) do
+        local state, age, lyYaw = nil, nil, nil
+        if G.plantState then state, age, lyYaw = G.plantState(t.id)
+        elseif G.treeIsDown and G.treeIsDown(t.id) then state = "down" end
+        if state == nil then
+          local rel = V(t.x - p.X, 0, t.z - p.Z)
+          local a, b = rel:Dot(fT), rel:Dot(rT)
+          if math.abs(a) < hl + t.r and math.abs(b) < hw + t.r then
+            local dir
+            if moving then dir = ((st.speed >= 0) and fT or -fT) + rT * (math.clamp(b / (hw + t.r), -1, 1) * 0.35)
+            else dir = (rel.Magnitude > 0.1) and rel or fT end   -- 原地转、慢慢蹭：往外倒
+            G.treeKnock(t, dir.Unit, "veh")
+            if moving then
               st.speed *= heavy and (1 - 0.05 * t.s) or (1 - 0.3 * t.s)
               if G.shake then G.shake(heavy and 0.06 or 0.16) end
+            end
+          end
+        elseif state == "down" and lyYaw and age and age > (G.treeFallT or 1.3) and string.sub(t.k, 1, 6) == "cactus" then
+          -- 躺着的仙人掌：沿躺着的方向取三点（离根 1/4、1/2、3/4 树高），有一点在车身底下就碾碎（同服务器 Trees.lyingUnder）
+          local sx, sz = math.sin(lyYaw), math.cos(lyYaw)
+          local rr = t.r * 0.6
+          for _, u in ipairs(LYING_U) do
+            local rel = V(t.x + sx * t.h * u - p.X, 0, t.z + sz * t.h * u - p.Z)
+            if math.abs(rel:Dot(fT)) < hl + rr and math.abs(rel:Dot(rT)) < hw + rr then
+              G.treeKnock(t, fT, "veh", true)
+              if G.shake then G.shake(heavy and 0.04 or 0.1) end
+              break
             end
           end
         end
