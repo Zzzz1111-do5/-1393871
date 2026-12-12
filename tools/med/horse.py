@@ -1,6 +1,9 @@
 # 「铁冠」战马：Quaternius Farm Animals 的马（CC0）——缩到真马大小（马背高 1.5 米）、细分一级磨圆、配马衣（国色）+ 护颈布 + 钢面甲，
 #   烘一张图，导出 models/med/horse.glb（骨架 HorseRig + 网格 H_horse）；动作（站、慢走、走、跑、跳、倒）导出另一个 glb 给 anim2lua.py。
-#   blender -b --disable-autoexec --python tools/med/horse.py -- <素材根目录> <输出目录> [--preview 目录]
+#   blender -b --disable-autoexec --python tools/med/horse.py -- <素材根目录> <输出目录> [--preview 目录] [--variant war|light|heavy]
+# 三种（第八十九包起）：war 战马（枣红、国色马衣到膝、钢面甲）→ horse.glb / H_horse；
+#   light 轻骑的马（深栗色、只有鞍和一块国色小鞍褥、没有面甲）→ horse_light.glb / H_horse_light；
+#   heavy 重甲马（灰马、马衣垂到小腿 + 锁甲护颈 + 钢面甲 + 胸甲）→ horse_heavy.glb / H_horse_heavy
 # 马背上加了一根 seat 骨（骑手的座位）：动作导出时跟着马背一起颠，游戏里骑手的胯就放在它上面。
 import bpy, bmesh, sys, os, math, json
 from mathutils import Vector, Matrix, Quaternion
@@ -11,6 +14,8 @@ from bakekit import decimate, join, ensure_uv, pin_uvmap, bake_variant, compose,
 A = L.ARGV
 X, OUT = A[0], A[1]
 PREVIEW = A[A.index("--preview") + 1] if "--preview" in A else None
+VAR = A[A.index("--variant") + 1] if "--variant" in A else "war"
+SUF = "" if VAR == "war" else "_" + VAR
 P = L.paths(X)
 L.reset()
 SC = bpy.context.scene
@@ -20,7 +25,7 @@ RIG = [o for o in objs if o.type == "ARMATURE"][0]
 HM = [o for o in objs if o.type == "MESH"][0]
 RIG.name = "HorseRig"
 RIG.data.name = "HorseRig"
-HM.name = "H_horse"
+HM.name = "H_horse" + SUF
 
 # ---------------------------------------------------------------- 缩放到真马大小（马背 4.9 → 1.50 米）
 S = 1.50 / 4.9
@@ -74,7 +79,10 @@ nt.links.new(sep.outputs[2], mr.inputs["Value"])
 nz = L._noise(nt, 14.0, 5.0)
 ramp = nt.nodes.new("ShaderNodeValToRGB")
 ramp.color_ramp.elements[0].color = (0.035, 0.022, 0.016, 1)
-ramp.color_ramp.elements[1].color = tuple(L.lin((0.40, 0.22, 0.12))) + (1,)
+COAT = {"war": (0.40, 0.22, 0.12), "light": (0.25, 0.14, 0.08), "heavy": (0.56, 0.55, 0.53)}[VAR]
+ramp.color_ramp.elements[1].color = tuple(L.lin(COAT)) + (1,)
+if VAR == "heavy":
+    ramp.color_ramp.elements[0].color = (0.16, 0.16, 0.16, 1)   # 灰马：腿下半截深灰
 mul = nt.nodes.new("ShaderNodeMath")
 mul.operation = "MULTIPLY"
 nt.links.new(mr.outputs["Result"], mul.inputs[0])
@@ -101,7 +109,7 @@ M_STEEL = L.mat_metal("h_steel", (0.62, 0.63, 0.64), 0.38, 0.4)
 M_LEATHER = L.mat_leather("h_leather", (0.22, 0.13, 0.07))
 
 body_pts = [p for p in pts]
-HEM = 0.62
+HEM = {"war": 0.62, "light": 0.62, "heavy": 0.44}[VAR]
 
 
 def section(y, band=0.12):
@@ -176,6 +184,37 @@ for r in range(4):
 me = bpy.data.meshes.new("caparison")
 bm.to_mesh(me)
 bm.free()
+if VAR == "light":
+    # 轻马：不要马衣，换一块小鞍褥（马背中段、垂到肚子上沿）
+    bm = bmesh.new()
+    sub = [r for r in rows if -0.2 <= r[0] <= 0.46]
+    grid = []
+    for (y, ztop, w) in sub:
+        zs = ztop - w * 0.9
+        hem = max(zs - 0.18, 0.98)
+        ring = []
+        for k in range(NA):
+            t = k / (NA - 1)
+            if t < 0.25:
+                u = t / 0.25
+                ring.append(Vector((w, y, hem + (zs - hem) * u)))
+            elif t > 0.75:
+                u = (t - 0.75) / 0.25
+                ring.append(Vector((-w, y, zs + (hem - zs) * u)))
+            else:
+                a = (t - 0.25) / 0.5 * math.pi
+                ring.append(Vector((w * math.cos(a), y, zs + (ztop - zs) * math.sin(a))))
+        grid.append([bm.verts.new(v) for v in ring])
+    uvl = bm.loops.layers.uv.new("UVMap")
+    for r in range(len(grid) - 1):
+        for k in range(NA - 1):
+            f = bm.faces.new((grid[r][k], grid[r][k + 1], grid[r + 1][k + 1], grid[r + 1][k]))
+            f.material_index = 1 if (k == 0 or k == NA - 2 or r == 0 or r == len(grid) - 2) else 0
+            for lp, (a, b) in zip(f.loops, ((k, r), (k + 1, r), (k + 1, r + 1), (k, r + 1))):
+                lp[uvl].uv = (a / (NA - 1), b / (len(grid) - 1))
+    me = bpy.data.meshes.new("caparison")
+    bm.to_mesh(me)
+    bm.free()
 me.materials.append(M_TEAM)
 me.materials.append(M_TRIM)
 for pg in me.polygons:
@@ -232,8 +271,16 @@ def keep_face(f, cos):
     return all(DOM[v.index] == "Head" for v in f.verts) and all(c.z > 1.45 for c in cos)
 
 
-FACE = L.shell(HM, "chanfron", keep_face, lambda co, n: 0.018, M_STEEL, smooth=2)
-L.solidify(FACE, 0.006)
+FACE = None
+if VAR != "light":
+    FACE = L.shell(HM, "chanfron", keep_face, lambda co, n: 0.018, M_STEEL, smooth=2)
+    L.solidify(FACE, 0.006)
+EXTRA = []
+if VAR == "heavy":
+    M_MAIL = L.mat_mail("h_mail")
+    CRINET = L.shell(HM, "crinet", lambda f, cos: keep_neck(f, cos) and all(c.z > 1.12 for c in cos), lambda co, n: 0.022, M_MAIL, smooth=3)
+    L.solidify(CRINET, 0.005)
+    EXTRA.append(CRINET)
 
 # 马鞍（骑手座下，高鞍桥）
 SEAT = None
@@ -265,7 +312,7 @@ sb.parent = eb["Body"]
 sb.use_deform = True
 bpy.ops.object.mode_set(mode="OBJECT")
 
-pieces = [HM, CAP, FACE] + [o for o in (saddle,) if o]
+pieces = [HM, CAP] + [o for o in (FACE, saddle) if o] + EXTRA
 for o in pieces:
     L.bind(o, RIG)
 
@@ -275,15 +322,15 @@ for o in pieces:
     for mt in o.data.materials:
         if mt and mt.use_nodes:
             pin_uvmap(mt)
-H = join(pieces, "H_horse")
+H = join(pieces, "H_horse" + SUF)
 print("horse tris", L.tris(H))
 atlas_uv(H)
 os.makedirs(OUT, exist_ok=True)
 texdir = os.path.join(OUT, "_tex")
 os.makedirs(texdir, exist_ok=True)
-imgs = bake_variant(H, "horse", 1024)
-files = compose("horse", imgs, texdir, 1024)
-fm = final_material("horse", files)
+imgs = bake_variant(H, "horse" + SUF, 1024)
+files = compose("horse" + SUF, imgs, texdir, 1024)
+fm = final_material("horse" + SUF, files)
 H.data.materials.clear()
 H.data.materials.append(fm)
 H.data.uv_layers.remove(H.data.uv_layers["UVMap"])
@@ -317,7 +364,7 @@ if PREVIEW:
     for an, fr in (("h_idle", 1), ("h_gallop", 1), ("h_gallop", 8), ("h_gallop", 15), ("h_walk", 20)):
         RIG.animation_data.action = acts[an]
         SC.frame_set(fr)
-        L.render(os.path.join(PREVIEW, "horse_%s_%d.png" % (an, fr)), (0, 0.1, 1.0), dist=4.2, yaw=60, size=(420, 360), samples=10)
+        L.render(os.path.join(PREVIEW, "horse%s_%s_%d.png" % (SUF, an, fr)), (0, 0.1, 1.0), dist=4.6, yaw=60, size=(420, 360), samples=10)
     nt.links.new(tex.outputs["Color"], p.inputs["Base Color"])
     RIG.animation_data.action = None
 
@@ -328,7 +375,7 @@ for o in bpy.context.selected_objects:
 RIG.select_set(True)
 H.select_set(True)
 bpy.context.view_layer.objects.active = RIG
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "horse.glb"), export_format="GLB", use_selection=True, export_animations=False, export_skins=True,
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "horse%s.glb" % SUF), export_format="GLB", use_selection=True, export_animations=False, export_skins=True,
                           export_all_influences=False, export_yup=True, export_texcoords=True, export_normals=True, export_materials="EXPORT",
                           export_def_bones=False, export_rest_position_armature=True)
 # 动作 glb（只要骨架）
@@ -340,4 +387,4 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "horse_anim.glb"), export_f
                           export_force_sampling=True, export_frame_step=1, export_skins=False, export_yup=True, export_def_bones=False,
                           export_rest_position_armature=True, export_optimize_animation_size=False, export_reset_pose_bones=True)
 json.dump({"scale": S, "seat": list(SEAT) if SEAT else None, "clips": sorted(acts.keys())}, open(os.path.join(OUT, "horse_info.json"), "w"), indent=1)
-print("HORSE DONE", os.path.getsize(os.path.join(OUT, "horse.glb")))
+print("HORSE DONE", VAR, os.path.getsize(os.path.join(OUT, "horse%s.glb" % SUF)))

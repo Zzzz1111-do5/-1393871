@@ -74,6 +74,8 @@ def emit_setup(m):
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(comb.outputs[0], em.inputs["Color"])
     team = m.get("team", 1.0)
+    made = [comb, em]
+    rsock = None
     if team < 1.0:
         lo, hi = m.get("alpha_lo", team), m.get("alpha_hi", team)
         nz = None
@@ -88,11 +90,27 @@ def emit_setup(m):
             mr.inputs["To Min"].default_value = hi
             mr.inputs["To Max"].default_value = lo
             nt.links.new(nz.outputs["Fac"], mr.inputs["Value"])
-            nt.links.new(mr.outputs["Result"], comb.inputs[0])
+            rsock = mr.outputs["Result"]
+            made.append(mr)
         else:
             comb.inputs[0].default_value = team
     else:
         comb.inputs[0].default_value = 1.0
+    # 国色布上的非国色小块（布面甲的铜钉……）：材质里记一个遮罩节点名（输出 1 = 这里不是国色）
+    mk = m.get("mask_node")
+    mnode = nt.nodes.get(mk) if mk else None
+    if mnode is not None and team < 1.0:
+        mx = nt.nodes.new("ShaderNodeMath")
+        mx.operation = "MAXIMUM"
+        if rsock is not None:
+            nt.links.new(rsock, mx.inputs[0])
+        else:
+            mx.inputs[0].default_value = team
+        nt.links.new(mnode.outputs[0], mx.inputs[1])
+        rsock = mx.outputs[0]
+        made.append(mx)
+    if rsock is not None:
+        nt.links.new(rsock, comb.inputs[0])
     for k, sock in ((1, "Metallic"), (2, "Roughness")):
         if p is None:
             comb.inputs[k].default_value = 0.0 if k == 1 else 0.6
@@ -103,7 +121,7 @@ def emit_setup(m):
         else:
             comb.inputs[k].default_value = inp.default_value
     nt.links.new(em.outputs[0], out.inputs["Surface"])
-    return (nt, out, old, [comb, em])
+    return (nt, out, old, made)
 
 
 def emit_restore(st):

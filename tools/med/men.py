@@ -53,6 +53,43 @@ VARIANTS = {
                    kit=["lance", "heater", "scabbard"]),
     "lord": dict(skin="Ligh", outfit="Male_Peasant", parts=[], hair=[], armor=["mail", "chausses", "surcoat", "cape"], helm="great_crown",
                  kit=["sword", "heater", "scabbard"]),
+    # ---- 第八十九包加的兵种（一种一个模型）
+    # 长枪方阵：国色绗缝棉甲、宽檐盔、5 米长枪
+    "pike": dict(skin="Ligh", outfit="Male_Peasant", parts=["Legs", "Arms"], hair=["Hair_Beard", "Eyebrows_Regular"], hairtint=(0.36, 0.26, 0.18),
+                 gambeson_team=True, hose=(0.28, 0.27, 0.25), helm="kettle", kit=["pike", "scabbard"]),
+    # 戟兵：锁甲 + 国色布面甲（铜钉）+ 尖顶盔，戟
+    "halberd": dict(skin="Dark", outfit="Male_Peasant", parts=["Legs"], hair=["Eyebrows_Regular"], hairtint=(0.2, 0.16, 0.13),
+                    hose=(0.30, 0.26, 0.22), armor=["mail", "brigandine"], helm="bascinet", kit=["halberd", "scabbard"]),
+    # 斧兵：锁甲 + 锁甲头巾 + 护鼻盔，长柄斧，背上一面圆盾（国色）
+    "axe": dict(skin="Ligh", outfit="Male_Peasant", parts=["Legs"], hair=["Hair_Beard", "Eyebrows_Regular"], hairtint=(0.55, 0.38, 0.2),
+                hose=(0.33, 0.28, 0.22), armor=["mail"], helm="coif_nasal", kit=["daneaxe", "backshield"]),
+    # 大剑士：锁甲 + 板甲护臂、肩甲 + 罩袍 + 尖顶盔，双手大剑
+    "gsword": dict(skin="Ligh", outfit="Male_Peasant", parts=["Legs"], hair=["Hair_SimpleParted", "Eyebrows_Regular"], hairtint=(0.3, 0.22, 0.16),
+                   hose=(0.25, 0.23, 0.21), armor=["mail", "plates_arms", "surcoat"], helm="bascinet", kit=["gsword"]),
+    # 徒步骑士：全身锁甲 + 板甲（护臂、护腿、护膝、肩甲）+ 罩袍 + 平顶大盔，战锤 + 鸢盾
+    "footknight": dict(skin="Ligh", outfit="Male_Peasant", parts=[], hair=[], armor=["mail", "chausses", "plates", "surcoat"], helm="great",
+                       kit=["hammer", "heater", "scabbard"]),
+    # 标枪兵：游侠的裤子靴子 + 国色短衫 + 布帽，三支标枪 + 小圆盾
+    "jav": dict(skin="Dark", outfit="Male_Ranger", parts=["Legs", "Feet_Boots", "Arms", "Body_Belts"], hair=["Hair_Buzzed", "Eyebrows_Regular"],
+                hairtint=(0.2, 0.15, 0.12), tunic_team=True, helm="cap", kit=["javelins", "buckler"]),
+    # 猎弓手：游侠的兜帽（本色）+ 国色短衫，弓 + 箭袋
+    "hunter": dict(skin="Ligh", outfit="Male_Ranger", parts=["Legs", "Feet_Boots", "Arms", "Head_Hood"], hair=["Hair_Beard", "Eyebrows_Regular"],
+                   hairtint=(0.42, 0.3, 0.2), tunic_team=True, kit=["bow", "quiver", "dagger"]),
+    # 弩手：棉甲 + 国色罩衫 + 宽檐盔，弩 + 腰上的弩矢筒 + 短剑
+    "xbow": dict(skin="Dark", outfit="Male_Peasant", parts=["Legs", "Arms"], hair=["Eyebrows_Regular"], hairtint=(0.2, 0.16, 0.13),
+                 gambeson=(0.55, 0.50, 0.40), hose=(0.30, 0.27, 0.23), armor=["tabard"], helm="kettle", kit=["xbow", "boltcase", "scabbard"]),
+    # 大盾弩手：锁甲 + 宽檐盔，弩 + 弩矢筒 + 背上的大盾（国色、中间一道白）
+    "pavise": dict(skin="Ligh", outfit="Male_Peasant", parts=["Legs", "Arms"], hair=["Hair_Beard", "Eyebrows_Regular"], hairtint=(0.3, 0.22, 0.15),
+                   hose=(0.28, 0.25, 0.22), armor=["mail"], helm="kettle", kit=["xbow", "boltcase", "pavise"]),
+    # 侍从骑兵：国色棉甲 + 护鼻盔，骑矛 + 圆盾
+    "sergeant": dict(skin="Ligh", outfit="Male_Peasant", parts=["Legs", "Arms"], hair=["Eyebrows_Regular"], hairtint=(0.3, 0.2, 0.14),
+                     gambeson_team=True, hose=(0.30, 0.26, 0.22), helm="nasal", kit=["spear", "round"]),
+    # 骑射手：锁甲短衫 + 国色兜帽 + 游侠护臂、靴子，弓 + 箭袋
+    "hbow": dict(skin="Dark", outfit="Male_Ranger", parts=["Legs", "Feet_Boots", "Arms_Bracer", "Head_Hood"], hair=["Hair_Beard", "Eyebrows_Regular"],
+                 hairtint=(0.18, 0.14, 0.11), hood="team", armor=["mail"], kit=["bow", "quiver"]),
+    # 铁甲骑士：全身锁甲 + 板甲 + 罩袍 + 带国色盔饰的平顶大盔，骑枪 + 鸢盾
+    "hknight": dict(skin="Ligh", outfit="Male_Peasant", parts=[], hair=[], armor=["mail", "chausses", "plates", "surcoat"], helm="great_crest",
+                    kit=["lance", "heater", "scabbard"]),
 }
 if ONLY:
     VARIANTS = {k: v for k, v in VARIANTS.items() if k in ONLY}
@@ -99,6 +136,67 @@ def team_wood(name):
 M_TEAM = team_cloth("team_cloth")
 M_TEAM_WOOD = team_wood("team_wood")
 M_TRIM = L.mat_cloth("trim", (0.55, 0.42, 0.16), fold=0.2)
+M_TUNIC_TEAM = team_cloth("team_tunic", lo=0.16, hi=0.46)
+
+
+def team_quilt(name):
+    """国色绗缝棉甲：国色布 + 竖条缝线（缝线处压得更暗；凹凸进法线图）。"""
+    m = team_cloth(name, lo=0.16, hi=0.48)
+    nt, p = L._bsdf(m)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.wave_type = "BANDS"
+    wave.bands_direction = "X"
+    wave.inputs["Scale"].default_value = 16.0
+    wave.inputs["Distortion"].default_value = 0.8
+    nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.5
+    nt.links.new(wave.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], p.inputs["Normal"])
+    return m
+
+
+def team_brig(name):
+    """布面甲：国色布 + 一排排铜钉（规则 Voronoi 点；铜钉处不是国色：烘图时遮罩节点 rivet 输出 1）。"""
+    m = team_cloth(name, lo=0.14, hi=0.44)
+    nt, p = L._bsdf(m)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = 34.0
+    vor.inputs["Randomness"].default_value = 0.0
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+    dot = nt.nodes.new("ShaderNodeMath")
+    dot.name = "rivet"
+    dot.operation = "LESS_THAN"
+    nt.links.new(vor.outputs["Distance"], dot.inputs[0])
+    dot.inputs[1].default_value = 0.17
+    brass = L.lin((0.74, 0.56, 0.26))
+    mixc = nt.nodes.new("ShaderNodeMix")
+    mixc.data_type = "RGBA"
+    nt.links.new(dot.outputs[0], mixc.inputs["Factor"])
+    mixc.inputs[6].default_value = (0, 0, 0, 1)
+    mixc.inputs[7].default_value = (brass[0], brass[1], brass[2], 1)
+    nt.links.new(mixc.outputs[2], p.inputs["Base Color"])
+    nt.links.new(dot.outputs[0], p.inputs["Metallic"])
+    rr = nt.nodes.new("ShaderNodeMapRange")
+    rr.inputs["To Min"].default_value = 0.85
+    rr.inputs["To Max"].default_value = 0.35
+    nt.links.new(dot.outputs[0], rr.inputs["Value"])
+    nt.links.new(rr.outputs["Result"], p.inputs["Roughness"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.6
+    bump.inputs["Distance"].default_value = 0.003
+    nt.links.new(vor.outputs["Distance"], bump.inputs["Height"])
+    bump.invert = True
+    nt.links.new(bump.outputs["Normal"], p.inputs["Normal"])
+    m["mask_node"] = "rivet"
+    return m
+
+
+M_QUILT_TEAM = team_quilt("team_quilt")
+M_BRIG = team_brig("team_brig")
+M_PLATE = L.mat_metal("plate", (0.70, 0.71, 0.72), 0.30, 0.25)
 
 # ---------------------------------------------------------------- 底子：身体 + 骨架
 coll_src = bpy.data.collections.new("src")
@@ -294,10 +392,10 @@ def mat_quilt(name, rgb):
     return m
 
 
-def make_gambeson(name, rgb, under, coll=None):
-    """棉甲（民兵）：脖子到大腿中、袖子到小臂，厚 2.5 厘米，盖在裤子外面。"""
+def make_gambeson(name, rgb, under, coll=None, mat=None):
+    """棉甲（民兵）：脖子到大腿中、袖子到小臂，厚 2.5 厘米，盖在裤子外面。mat 给了就用它（国色绗缝）。"""
     bvh = L.bvh_of(under) if under else None
-    m = mat_quilt(name + "_m", rgb)
+    m = mat or mat_quilt(name + "_m", rgb)
 
     def keep(f, cos):
         return all(0.66 <= c.z <= 1.55 and abs(c.x) <= 0.55 for c in cos)
@@ -305,9 +403,9 @@ def make_gambeson(name, rgb, under, coll=None):
     return L.shell(BODY, name, keep, lambda co, n: fit_out(bvh, co, n, 0.024, 0.01), m, coll, smooth=8)
 
 
-def make_tunic(name, rgb, coll=None):
-    """短袖布衫（弓手）：在游侠皮背心里面。"""
-    m = L.mat_cloth(name + "_m", rgb, fold=0.32)
+def make_tunic(name, rgb, coll=None, mat=None):
+    """短袖布衫（弓手）：在游侠皮背心里面。mat 给了就用它（国色短衫）。"""
+    m = mat or L.mat_cloth(name + "_m", rgb, fold=0.32)
 
     def keep(f, cos):
         return all(0.74 <= c.z <= 1.53 and abs(c.x) <= 0.36 for c in cos)
@@ -724,13 +822,13 @@ def kit_lance(coll):
     return out
 
 
-def kit_shield(coll, kind):
+def kit_shield(coll, kind, scale=None):
     if kind == "heater":
         o = wpn("Shield_Heater.fbx", "shield", 1.0, coll)
-        s = 0.30
+        s = scale or 0.30
     else:
         o = wpn("Shield_Round.fbx", "shield", 1.0, coll)
-        s = 0.37
+        s = scale or 0.37
     recolor(o, dict(WMAT, LightWood=M_TEAM_WOOD))
     c, ax, n = fist_frame("l")
     la = L.bone_head(RIG, "lowerarm_l")
@@ -912,6 +1010,453 @@ def make_cape(name, coll=None):
     return o
 
 
+# ---------------------------------------------------------------- 第八十九包：新盔甲、头盔
+def plate2d(name, outline, origin, eu, ev, thick, mat, coll=None):
+    """平面轮廓（u, v）挤成薄片：刃、斧头、盔饰。thick 可以是 (u, v) → 厚度 的函数（刃口薄、背厚）。"""
+    eu, ev = eu.normalized(), ev.normalized()
+    ew = eu.cross(ev).normalized()
+    bm = bmesh.new()
+    top, bot = [], []
+    for (u, v) in outline:
+        t = thick(u, v) if callable(thick) else thick
+        p = origin + eu * u + ev * v
+        top.append(bm.verts.new(p + ew * t / 2))
+        bot.append(bm.verts.new(p - ew * t / 2))
+    n = len(outline)
+    bm.faces.new(top)
+    bm.faces.new(list(reversed(bot)))
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((top[j], top[i], bot[i], bot[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], ngon_method="EAR_CLIP")
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    o = L.link(bpy.data.objects.new(name, me), coll)
+    return o
+
+
+def orient(o, at, z_to, x_to):
+    """局部 z → z_to、局部 x → x_to，放到 at（再烤进网格）。"""
+    z_to = z_to.normalized()
+    x_to = (x_to - z_to * x_to.dot(z_to)).normalized()
+    y_to = z_to.cross(x_to)
+    o.matrix_world = Matrix.Translation(at) @ Matrix((x_to, y_to, z_to)).transposed().to_4x4()
+    L.apply_tf(o)
+    return o
+
+
+def make_brigandine(name, under, coll=None):
+    """布面甲：国色布面、一排排铜钉，从胸到胯，盖在锁甲 / 棉甲外面。"""
+    bvh = L.bvh_of(under) if under else None
+
+    def keep(f, cos):
+        if not all(0.90 <= c.z <= 1.49 and abs(c.x) <= 0.24 for c in cos):
+            return False
+        for c in cos:
+            if c.y < -0.02 and c.z > 1.44:
+                return False
+        return True
+
+    return L.shell(BODY, name, keep, lambda co, n: fit_out(bvh, co, n, 0.045, 0.012), M_BRIG, coll, smooth=8)
+
+
+def make_plates(name, full, under, coll=None):
+    """板甲件：护臂（小臂）、上臂甲、肘甲；full 再加护腿（小腿）、腿甲（大腿前面）、护膝、肩甲。都是钢，盖在锁甲外面。"""
+    names = vg_names(BODY)
+    bvh = L.bvh_of(under) if under else None
+    vdom = [L.dominant(v, names) for v in BODY.data.vertices]
+    out = []
+
+    def by_group(groups, extra=None):
+        def keep(f, cos):
+            if not all(vdom[v.index] in groups for v in f.verts):
+                return False
+            return extra(cos) if extra else True
+        return keep
+
+    out.append(L.shell(BODY, name + "_vamb", by_group({"lowerarm_l", "lowerarm_r"}), lambda co, n: fit_out(bvh, co, n, 0.028, 0.01, 0.1), M_PLATE, coll, smooth=6))
+    out.append(L.shell(BODY, name + "_rere", by_group({"upperarm_l", "upperarm_r"}), lambda co, n: fit_out(bvh, co, n, 0.03, 0.01, 0.1), M_PLATE, coll, smooth=6))
+    # 肘甲：手肘后面一个小圆护片
+    for sd, sg in (("l", 1), ("r", -1)):
+        el = L.bone_head(RIG, "lowerarm_" + sd)
+        cop = L.lathe(name + "_cop" + sd, [(0.055, 0.05, 0.0), (0.045, 0.04, 0.022), (0.0, 0.0, 0.032)], 12, M_PLATE, coll)
+        orient(cop, el + Vector((0, 0.035, 0)), Vector((0, 1, 0)), Vector((1, 0, 0)))
+        L.solidify(cop, 0.004)
+        cop.vertex_groups.new(name="upperarm_" + sd).add(range(len(cop.data.vertices)), 0.5, "REPLACE")
+        cop.vertex_groups.new(name="lowerarm_" + sd).add(range(len(cop.data.vertices)), 0.5, "REPLACE")
+        out.append(cop)
+    if full:
+        out.append(L.shell(BODY, name + "_greave", by_group({"calf_l", "calf_r"}, lambda cos: all(c.z > 0.13 for c in cos)),
+                           lambda co, n: fit_out(bvh, co, n, 0.034, 0.01, 0.1), M_PLATE, coll, smooth=6))
+        out.append(L.shell(BODY, name + "_cuisse", by_group({"thigh_l", "thigh_r"}, lambda cos: all(c.y < 0.01 and c.z < 0.86 for c in cos)),
+                           lambda co, n: fit_out(bvh, co, n, 0.034, 0.01, 0.1), M_PLATE, coll, smooth=6))
+        for sd in ("l", "r"):
+            kn = L.bone_head(RIG, "calf_" + sd)
+            pol = L.lathe(name + "_poleyn" + sd, [(0.07, 0.065, 0.0), (0.06, 0.055, 0.03), (0.0, 0.0, 0.045)], 14, M_PLATE, coll)
+            orient(pol, kn + Vector((0, -0.04, 0)), Vector((0, -1, 0)), Vector((1, 0, 0)))
+            L.solidify(pol, 0.004)
+            pol.vertex_groups.new(name="thigh_" + sd).add(range(len(pol.data.vertices)), 0.5, "REPLACE")
+            pol.vertex_groups.new(name="calf_" + sd).add(range(len(pol.data.vertices)), 0.5, "REPLACE")
+            out.append(pol)
+    # 肩甲：肩头一块圆护片（跟上臂走一大半）
+    for sd, sg in (("l", 1), ("r", -1)):
+        sh = L.bone_head(RIG, "upperarm_" + sd)
+        sp = L.lathe(name + "_spaul" + sd, [(0.105, 0.095, 0.0), (0.09, 0.08, 0.04), (0.05, 0.045, 0.065), (0.0, 0.0, 0.072)], 16, M_PLATE, coll)
+        orient(sp, sh + Vector((sg * 0.035, 0.0, 0.035)), Vector((sg * 0.55, 0.0, 0.85)), Vector((0, 1, 0)))
+        L.solidify(sp, 0.004)
+        sp.vertex_groups.new(name="upperarm_" + sd).add(range(len(sp.data.vertices)), 0.7, "REPLACE")
+        sp.vertex_groups.new(name="spine_03").add(range(len(sp.data.vertices)), 0.3, "REPLACE")
+        out.append(sp)
+    return out
+
+
+def aventail(name, rx, ry, zb, coll=None):
+    """护颈锁甲（脸前开口、下巴以下合拢），挂在头盔下沿。"""
+    zc = EYE_Z - 0.075
+    up = L.lathe(name + "_aventail_up", [(rx + 0.006, ry + 0.006, zc), (rx + 0.004, ry + 0.004, zb + 0.005)], 28, M_MAIL, coll, close_top=False,
+                 arc=(-math.pi / 2 + math.radians(52), -math.pi / 2 + 2 * math.pi - math.radians(52)))
+    lo = L.lathe(name + "_aventail_lo", [(0.205, 0.17, 1.445), (0.165, 0.15, 1.50), (rx + 0.008, ry + 0.006, zc)], 28, M_MAIL, coll, close_top=False)
+    out = []
+    for o in (up, lo):
+        o.location = (0, HCY + 0.012, 0)
+        L.apply_tf(o)
+        L.solidify(o, 0.005)
+        vh = o.vertex_groups.new(name="Head")
+        vn = o.vertex_groups.new(name="neck_01")
+        vs = o.vertex_groups.new(name="spine_03")
+        for v in o.data.vertices:
+            wh = min(1.0, max(0.0, (v.co.z - 1.47) / 0.12))
+            vh.add([v.index], wh, "REPLACE")
+            vn.add([v.index], (1 - wh) * 0.6, "REPLACE")
+            vs.add([v.index], (1 - wh) * 0.4, "REPLACE")
+        out.append(o)
+    return out
+
+
+def helm_bascinet(name, coll=None):
+    """尖顶盔：盔顶尖、略往后翘，下沿挂护颈锁甲。"""
+    zb = EYE_Z + 0.035
+    H = HTOP + 0.11 - zb
+    rx, ry = HRX + 0.024, HRY + 0.022
+    prof = []
+    for k in range(10):
+        t = k / 9
+        s = (1 - t) ** 0.65 if k < 9 else 0.0
+        prof.append((rx * s, ry * s, zb + H * (1 - (1 - t) ** 1.7)))
+    dome = L.lathe(name + "_dome", prof, 32, M_STEEL, coll)
+    dome.location = (0, HCY, 0)
+    L.apply_tf(dome)
+    for v in dome.data.vertices:
+        tz = max(0.0, (v.co.z - zb) / H)
+        v.co.y += 0.035 * tz * tz
+    L.solidify(dome, 0.004)
+    L.weight_all(dome, "Head")
+    return [dome] + aventail(name, rx, ry, zb, coll)
+
+
+def helm_nasal_plain(name, coll=None):
+    """护鼻盔（不带护颈：底下是锁甲头巾）。"""
+    zb = EYE_Z + 0.04
+    H = HTOP + 0.07 - zb
+    rx, ry = HRX + 0.034, HRY + 0.032
+    prof = []
+    for k in range(9):
+        t = k / 8
+        s = (1 - t) ** 0.55 if k < 8 else 0.0
+        prof.append((rx * s, ry * s, zb + H * (1 - (1 - t) ** 1.6)))
+    dome = L.lathe(name + "_dome", prof, 32, M_STEEL, coll)
+    band = L.lathe(name + "_band", [(rx + 0.003, ry + 0.003, zb - 0.004), (rx + 0.007, ry + 0.007, zb + 0.012), (rx + 0.003, ry + 0.003, zb + 0.028)], 32, M_STEEL_D, coll, close_top=False)
+    out = [dome, band]
+    for o in out:
+        o.location = (0, HCY, 0)
+        L.apply_tf(o)
+        L.solidify(o, 0.004)
+    nas = L.box(name + "_bar", (0.024, 0.007, 0.085), M_STEEL, coll)
+    nas.location = (0, HCY - ry - 0.004, zb - 0.03)
+    nas.rotation_euler = (math.radians(-8), 0, 0)
+    L.apply_tf(nas)
+    out.append(nas)
+    for o in out:
+        L.weight_all(o, "Head")
+    return out
+
+
+def helm_coif(name, coll=None):
+    """锁甲头巾：盖住头顶、两颊、下巴、脖子，脸前开一个口。"""
+    def keep(f, cos):
+        for c in cos:
+            if c.z < 1.45:
+                return False
+            if c.y < HCY - 0.03 and abs(c.x) < 0.066 and EYE_Z - 0.13 < c.z < EYE_Z + 0.035:
+                return False
+        return True
+
+    o = L.shell(BODY, name + "_coif", keep, lambda co, n: 0.017, M_MAIL, coll, smooth=6)
+    return [o]
+
+
+def crest(name, coll=None):
+    """平顶大盔上的国色扇形盔饰（前后一片）。"""
+    o = plate2d(name + "_crest", [(-0.11, 0.0), (0.12, 0.0), (0.11, 0.08), (0.03, 0.15), (-0.06, 0.13), (-0.11, 0.06)],
+                Vector((0, HCY + 0.01, HTOP + 0.026)), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.008, M_TEAM, coll)
+    base = L.box(name + "_crestbase", (0.02, 0.2, 0.016), M_BRASS, coll)
+    base.location = (0, HCY + 0.01, HTOP + 0.028)
+    L.apply_tf(base)
+    for x in (o, base):
+        L.weight_all(x, "Head")
+    return [o, base]
+
+
+# ---------------------------------------------------------------- 第八十九包：新兵器
+def edge_dir(n, ax):
+    """握着长柄时，砍下去的方向（刃口朝这边）= 手心方向 × 柄的方向。"""
+    return n.cross(ax).normalized()
+
+
+def taper(u0, t0=0.012, t1=0.0025, k=0.07):
+    """刃：离柄越远越薄（刃口）。"""
+    def f(u, v):
+        return max(t1, t0 - max(0.0, abs(u) - u0) * k)
+    return f
+
+
+def kit_pike(coll):
+    """长枪：5.1 米（尾 1.25 米在右手后面），菱形柳叶枪头 + 两条铁舌 + 铁尾箍。"""
+    c, ax, n = fist_frame("r")
+    e = edge_dir(n, ax)
+    top = c + ax * 3.55
+    shaft = L.tube("pike_shaft", [c - ax * 1.25, c + ax * 0.5, c + ax * 2.2, top], [0.019, 0.018, 0.016, 0.015], 8, M_WOOD, coll)
+    head = L.lathe("pike_head", [(0.017, 0.017, 0.0), (0.02, 0.02, 0.06), (0.028, 0.009, 0.11), (0.0, 0.0, 0.3)], 4, M_STEEL, coll)
+    orient(head, top, ax, e)
+    out = [shaft, head]
+    for sg in (1, -1):
+        lg = L.box("pike_langet", (0.007, 0.004, 0.42), M_STEEL_D, coll)
+        orient(lg, top - ax * 0.2 + e * sg * 0.017, ax, e)
+        out.append(lg)
+    fer = L.lathe("pike_ferrule", [(0.02, 0.02, 0.0), (0.021, 0.021, 0.06), (0.019, 0.019, 0.07)], 8, M_STEEL_D, coll)
+    orient(fer, c - ax * 1.26, ax, e)
+    out.append(fer)
+    for o in out:
+        L.weight_all(o, "hand_r")
+    return out
+
+
+def kit_halberd(coll):
+    """戟：2.35 米；右手离尾 0.75 米；斧刃朝「砍」的方向，背后一个钩，顶上一根尖刺。"""
+    c, ax, n = fist_frame("r")
+    e = edge_dir(n, ax)
+    shaft = L.tube("hal_shaft", [c - ax * 0.75, c + ax * 0.4, c + ax * 1.31], [0.018, 0.017, 0.016], 8, M_WOOD, coll)
+    blade = plate2d("hal_blade", [(0.015, 0.98), (0.07, 0.95), (0.17, 0.89), (0.215, 0.99), (0.226, 1.12), (0.20, 1.24), (0.10, 1.22), (0.015, 1.25)],
+                    c, e, ax, taper(0.06), M_STEEL, coll)
+    hook = plate2d("hal_hook", [(-0.015, 1.06), (-0.015, 1.18), (-0.06, 1.15), (-0.14, 1.07), (-0.06, 1.10)], c, e, ax, taper(0.05, 0.01, 0.003, 0.05), M_STEEL, coll)
+    spike = L.lathe("hal_spike", [(0.016, 0.016, 0.0), (0.02, 0.012, 0.05), (0.0, 0.0, 0.32)], 4, M_STEEL, coll)
+    orient(spike, c + ax * 1.30, ax, e)
+    sock = L.lathe("hal_socket", [(0.021, 0.021, 0.0), (0.023, 0.023, 0.3), (0.02, 0.02, 0.31)], 8, M_STEEL_D, coll)
+    orient(sock, c + ax * 0.97, ax, e)
+    out = [shaft, blade, hook, spike, sock]
+    for o in out:
+        L.weight_all(o, "hand_r")
+    return out
+
+
+def kit_daneaxe(coll):
+    """长柄斧：1.6 米；右手离尾 0.55 米；新月形斧刃（下面带胡子）。"""
+    c, ax, n = fist_frame("r")
+    e = edge_dir(n, ax)
+    shaft = L.tube("axe_shaft", [c - ax * 0.55, c + ax * 0.3, c + ax * 1.06], [0.018, 0.017, 0.016], 8, M_WOOD, coll)
+    blade = plate2d("axe_blade", [(0.012, 0.86), (0.05, 0.875), (0.11, 0.80), (0.20, 0.755), (0.245, 0.86), (0.255, 0.98), (0.225, 1.10), (0.13, 1.10),
+                                  (0.055, 1.035), (0.012, 1.05)], c, e, ax, taper(0.05, 0.014, 0.0025, 0.07), M_STEEL, coll)
+    eye = L.lathe("axe_eye", [(0.024, 0.024, 0.0), (0.026, 0.026, 0.2), (0.022, 0.022, 0.21)], 8, M_STEEL_D, coll)
+    orient(eye, c + ax * 0.86, ax, e)
+    out = [shaft, blade, eye]
+    for o in out:
+        L.weight_all(o, "hand_r")
+    return out
+
+
+def kit_hammer(coll):
+    """单手战锤：0.75 米；方锤头 + 背后一根弯刺 + 顶刺；握把缠皮。"""
+    c, ax, n = fist_frame("r")
+    e = edge_dir(n, ax)
+    shaft = L.tube("ham_shaft", [c - ax * 0.13, c + ax * 0.3, c + ax * 0.6], [0.015, 0.014, 0.013], 8, M_WOOD, coll)
+    grip = L.tube("ham_grip", [c - ax * 0.12, c + ax * 0.1], 0.018, 8, M_LEATHER_D, coll)
+    hc = c + ax * 0.56
+    face = L.box("ham_face", (0.05, 0.05, 0.05), M_STEEL, coll)
+    orient(face, hc + e * 0.04, ax, e)
+    spike = plate2d("ham_spike", [(0.0, -0.022), (0.06, -0.012), (0.13, 0.012), (0.05, 0.016), (0.0, 0.022)], hc, -e, ax, 0.016, M_STEEL, coll)
+    top = L.lathe("ham_top", [(0.014, 0.014, 0.0), (0.0, 0.0, 0.12)], 4, M_STEEL, coll)
+    orient(top, c + ax * 0.6, ax, e)
+    lg = L.box("ham_langet", (0.006, 0.03, 0.22), M_STEEL_D, coll)
+    orient(lg, c + ax * 0.45, ax, e)
+    out = [shaft, grip, face, spike, top, lg]
+    for o in out:
+        L.weight_all(o, "hand_r")
+    return out
+
+
+def kit_gsword(coll):
+    """双手大剑：素材的大剑（1.35 米），右手握在护手下面，左手在下面握柄尾。"""
+    o = wpn("Sword_Big.fbx", "gsword", 1.0, coll)
+    recolor(o, WMAT)
+    s = 0.21
+    c, ax, n = fist_frame("r")
+    z = ax
+    x = edge_dir(n, ax)          # 刃（护手）朝「砍」的方向：跟斧、戟同一个约定（刃 = 手心 × 柄）
+    y = z.cross(x)
+    K.place(o, c - z * (1.0 * s), x, y, z, s)
+    L.apply_tf(o)
+    L.weight_all(o, "hand_r")
+    return [o]
+
+
+def kit_javelins(coll):
+    """标枪：右手一支（1.7 米，铁头），左手再握两支。"""
+    out = []
+
+    def jav(name, c, ax, n, back, fwd, bone):
+        e = edge_dir(n, ax)
+        sh = L.tube(name + "_shaft", [c - ax * back, c + ax * fwd], [0.011, 0.01], 6, M_WOOD, coll)
+        hd = L.lathe(name + "_head", [(0.011, 0.011, 0.0), (0.014, 0.014, 0.03), (0.0, 0.0, 0.16)], 4, M_STEEL, coll)
+        orient(hd, c + ax * fwd, ax, e)
+        for o in (sh, hd):
+            L.weight_all(o, bone)
+            out.append(o)
+
+    c, ax, n = fist_frame("r")
+    jav("jav_r", c, ax, n, 0.55, 0.98, "hand_r")
+    c, ax, n = fist_frame("l")
+    sd = ax.cross(n).normalized()
+    for k, off in enumerate((0.013, -0.013)):
+        jav("jav_l%d" % k, c + sd * off + n * 0.004, ax, n, 0.5, 1.0, "hand_l")
+    return out
+
+
+def kit_backshield(coll):
+    """背上斜挎的圆盾（国色盾面朝外）。"""
+    o = wpn("Shield_Round.fbx", "backshield", 1.0, coll)
+    recolor(o, dict(WMAT, LightWood=M_TEAM_WOOD))
+    s = 0.33
+    y = Vector((0, -1, 0.12)).normalized()      # 盾背（模型 +y）朝身体
+    z = Vector((0.25, 0, 1)).normalized()
+    z = (z - y * z.dot(y)).normalized()
+    x = y.cross(z)
+    K.place(o, Vector((0.02, 0.25, 1.16)), x, y, z, s)
+    L.apply_tf(o)
+    L.weight_all(o, "spine_03")
+    return [o]
+
+
+def kit_pavise(coll):
+    """大盾（pavise）：背上，0.56 × 1.02 米，国色木板 + 中间一道白漆 + 木框，上沿往后靠一点。"""
+    cen = Vector((0.0, 0.255, 1.13))
+    up = Vector((0, 0.14, 1)).normalized()
+    out_ = Vector((0, 1, 0))
+    out_ = (out_ - up * out_.dot(up)).normalized()
+    side = out_.cross(up)          # 右手系（x = y × z），不然烤进网格会镜像、法线翻过去
+    face = L.box("pav_face", (0.56, 0.026, 1.02), M_TEAM_WOOD, coll)
+    stripe = L.box("pav_stripe", (0.13, 0.03, 1.0), M_FLETCH, coll)
+    out = [face, stripe]
+    M3 = Matrix((side, out_, up)).transposed()
+    face.matrix_world = Matrix.Translation(cen) @ M3.to_4x4()
+    stripe.matrix_world = Matrix.Translation(cen + out_ * 0.004) @ M3.to_4x4()
+    for sg in (1, -1):
+        fr = L.box("pav_frame", (0.03, 0.034, 1.04), M_WOOD, coll)
+        fr.matrix_world = Matrix.Translation(cen + side * sg * 0.28) @ M3.to_4x4()
+        out.append(fr)
+    for sg in (1, -1):
+        fr = L.box("pav_frame", (0.58, 0.034, 0.03), M_WOOD, coll)
+        fr.matrix_world = Matrix.Translation(cen + up * sg * 0.51) @ M3.to_4x4()
+        out.append(fr)
+    for o in out:
+        L.apply_tf(o)
+        L.weight_all(o, "spine_03")
+    return out
+
+
+def kit_boltcase(coll):
+    """右胯后面的弩矢筒，露出几支弩矢的尾羽。"""
+    top = Vector((-0.2, 0.06, 1.0))
+    bot = Vector((-0.23, 0.10, 0.74))
+    d = (top - bot).normalized()
+    case = L.tube("boltcase", [bot, top], [0.045, 0.05], 8, M_LEATHER, coll)
+    rim = L.lathe("boltcase_rim", [(0.052, 0.052, -0.012), (0.056, 0.056, 0.0), (0.052, 0.052, 0.012)], 8, M_LEATHER_D, coll, close_top=False)
+    orient(rim, top, d, Vector((1, 0, 0)))
+    out = [case, rim]
+    for k in range(5):
+        a = k * 1.26
+        p = top + Vector((math.cos(a) * 0.022, math.sin(a) * 0.022, 0.0))
+        sh = L.tube("bolt_tail", [p - d * 0.02, p + d * 0.07], 0.005, 4, M_WOOD, coll)
+        fl = L.box("bolt_fletch", (0.002, 0.024, 0.045), M_FLETCH, coll)
+        orient(fl, p + d * 0.045, d, Vector((math.cos(a), math.sin(a), 0)))
+        out += [sh, fl]
+    for o in out:
+        L.weight_all(o, "pelvis")
+    return out
+
+
+XBOW_INFO = {}
+
+
+def kit_xbow(coll):
+    """弩（左手握前托，拳洞穿过弩身）：弩臂（钢）、脚镫、弩机（牙）、扳机、弦（中点挂 bowstring 骨，上弦 / 射击时动画拉它）、槽里一支弩矢。
+    弦静止 = 放开的样子（直的）；上好弦时弦在弩牙上。"""
+    c, ax, n = fist_frame("l")
+    f = ax
+    u = n
+    s = f.cross(u).normalized()
+    out = []
+    stock = L.tube("xb_stock", [c - f * 0.46 - u * 0.03, c - f * 0.3 - u * 0.012, c - f * 0.1, c + f * 0.1, c + f * 0.27],
+                   [0.036, 0.03, 0.023, 0.021, 0.019], 6, WMAT["DarkWood"], coll)
+    out.append(stock)
+    pts = []
+    rr = []
+    for k in range(7):
+        t = -1 + 2 * k / 6
+        pts.append(c + f * (0.22 - 0.055 * t * t) + u * 0.012 + s * 0.34 * t)
+        rr.append(0.016 - 0.006 * abs(t))
+    prod = L.tube("xb_prod", pts, rr, 8, M_STEEL_D, coll)
+    out.append(prod)
+    bind = L.box("xb_bind", (0.05, 0.05, 0.06), M_LEATHER_D, coll)
+    orient(bind, c + f * 0.22 + u * 0.01, f, s)
+    out.append(bind)
+    st = [c + f * 0.25 + s * 0.055, c + f * 0.33 + s * 0.065, c + f * 0.385 + s * 0.035, c + f * 0.4, c + f * 0.385 - s * 0.035, c + f * 0.33 - s * 0.065, c + f * 0.25 - s * 0.055]
+    stirrup = L.tube("xb_stirrup", [p - u * 0.004 for p in st], 0.0065, 6, M_STEEL_D, coll, caps=False)
+    out.append(stirrup)
+    nut_at = c - f * 0.10 + u * 0.024
+    nut = L.lathe("xb_nut", [(0.016, 0.016, -0.016), (0.017, 0.017, 0.0), (0.016, 0.016, 0.016)], 10, WMAT["Gold"], coll)
+    orient(nut, nut_at, s, f)
+    out.append(nut)
+    trig = L.tube("xb_trigger", [c - f * 0.14 - u * 0.028, c - f * 0.27 - u * 0.05, c - f * 0.37 - u * 0.055], 0.006, 4, M_STEEL_D, coll)
+    out.append(trig)
+    # 槽里的弩矢（一直在）
+    b0, b1 = c - f * 0.085 + u * 0.03, c + f * 0.235 + u * 0.03
+    bolt = L.tube("xb_bolt", [b0, b1], 0.0055, 5, M_WOOD, coll)
+    bh = L.lathe("xb_bolthead", [(0.008, 0.008, 0.0), (0.0, 0.0, 0.045)], 4, M_STEEL, coll)
+    orient(bh, b1, f, s)
+    bf = L.box("xb_boltfl", (0.002, 0.016, 0.05), M_FLETCH, coll)
+    orient(bf, b0 + f * 0.03 + u * 0.01, f, s)
+    out += [bolt, bh, bf]
+    for o in out:
+        L.weight_all(o, "hand_l")
+    tl, tr = pts[0], pts[-1]
+    mid = (tl + tr) * 0.5
+    sgeo = L.tube("xb_string", [tl, tl.lerp(mid, 0.5), mid, mid.lerp(tr, 0.5), tr], 0.0024, 4, M_STRING, coll)
+    vh = sgeo.vertex_groups.new(name="hand_l")
+    vb = sgeo.vertex_groups.new(name="bowstring")
+    span = (tr - tl).length
+    for v in sgeo.data.vertices:
+        d = abs((v.co - mid).dot((tr - tl).normalized())) / (span * 0.5)
+        wb = max(0.0, 1.0 - d)
+        vb.add([v.index], wb, "REPLACE")
+        vh.add([v.index], 1.0 - wb, "REPLACE")
+    out.append(sgeo)
+    XBOW_INFO.update(mid=mid, nut=nut_at, fist=c, f=f, u=u, s=s, tip_l=tl, tip_r=tr)
+    return out
+
+
 # ---------------------------------------------------------------- 组装每个兵种
 K.pose_grip(RIG)    # 先握拳：兵器按握拳后的拳心摆
 bpy.context.view_layer.update()
@@ -951,8 +1496,12 @@ for vn, spec in VARIANTS.items():
         pcs.append((hose, 0.5))
     if spec.get("tunic"):
         pcs.append((make_tunic(vn + "_tunic", spec["tunic"], coll), 0.8))
-    if spec.get("gambeson"):
-        pcs.append((make_gambeson(vn + "_gambeson", spec["gambeson"], legs, coll), 1.2))
+    if spec.get("tunic_team"):
+        pcs.append((make_tunic(vn + "_tunic", None, coll, mat=M_TUNIC_TEAM), 0.8))
+    gamb = None
+    if spec.get("gambeson") or spec.get("gambeson_team"):
+        gamb = make_gambeson(vn + "_gambeson", spec.get("gambeson"), legs, coll, mat=M_QUILT_TEAM if spec.get("gambeson_team") else None)
+        pcs.append((gamb, 1.2))
     armor = spec.get("armor", [])
     mail = None
     if "mail" in armor:
@@ -964,6 +1513,13 @@ for vn, spec in VARIANTS.items():
         pcs.append((chs, 2))
     if not spec.get("noshoes"):
         pcs.append((make_shoes(vn + "_shoes", [x for x in (hose, chs) if x], coll), 2.5))
+    if "plates" in armor or "plates_arms" in armor:
+        for o in make_plates(vn + "_pl", "plates" in armor, [x for x in (mail, chs, hose) if x], coll):
+            pcs.append((o, 2.6))
+    if "brigandine" in armor:
+        pcs.append((make_brigandine(vn + "_brig", [x for x in (mail, gamb) if x] or outfit, coll), 3))
+    if "tabard" in armor:
+        pcs.append((make_surcoat_top(vn + "_tabard", gamb or mail, coll), 3))
     if "surcoat" in armor:
         top = make_surcoat_top(vn + "_surcoat", mail, coll)
         sk = make_skirt(vn + "_skirt", [mail, top] + [o for o in outfit if "Legs" in o.name], coll=coll)
@@ -984,8 +1540,21 @@ for vn, spec in VARIANTS.items():
         hs = helm_great(vn + "_great", True, coll)
     elif hk == "cap":
         hs = helm_cap(vn, coll)
-    # 护鼻、帽檐不算「盖住」（射线会从鼻子、额头打到它们，把脸删出洞）
-    pcs += [(o, 9 if (o.name.endswith("_bar") or o.name.endswith("_brim")) else 3) for o in hs]
+    elif hk == "bascinet":
+        hs = helm_bascinet(vn + "_basc", coll)
+    elif hk == "coif_nasal":
+        hs = helm_coif(vn, coll) + helm_nasal_plain(vn + "_nasal", coll)
+    elif hk == "great_crest":
+        hs = helm_great(vn + "_great", False, coll) + crest(vn, coll)
+    # 护鼻、帽檐不算「盖住」（射线会从鼻子、额头打到它们，把脸删出洞）；锁甲头巾在头盔里面一层；盔饰不遮别人
+    def helm_layer(o):
+        nm = o.name
+        if nm.endswith("_bar") or nm.endswith("_brim") or "_crest" in nm:
+            return 9
+        if nm.endswith("_coif"):
+            return 2.2
+        return 3
+    pcs += [(o, helm_layer(o)) for o in hs]
     for k in spec.get("kit", []):
         got = []
         if k == "sword":
@@ -1004,6 +1573,28 @@ for vn, spec in VARIANTS.items():
             got = kit_quiver(coll)
         elif k == "dagger":
             got = kit_dagger(coll)
+        elif k == "pike":
+            got = kit_pike(coll)
+        elif k == "halberd":
+            got = kit_halberd(coll)
+        elif k == "daneaxe":
+            got = kit_daneaxe(coll)
+        elif k == "gsword":
+            got = kit_gsword(coll)
+        elif k == "hammer":
+            got = kit_hammer(coll)
+        elif k == "xbow":
+            got = kit_xbow(coll)
+        elif k == "boltcase":
+            got = kit_boltcase(coll)
+        elif k == "pavise":
+            got = kit_pavise(coll)
+        elif k == "javelins":
+            got = kit_javelins(coll)
+        elif k == "buckler":
+            got = kit_shield(coll, "round", scale=0.24)
+        elif k == "backshield":
+            got = kit_backshield(coll)
         pcs += [(o, 9) for o in got]
     for o, _ in pcs:
         if o.type == "MESH":
@@ -1086,7 +1677,8 @@ mid = BOW_INFO.get("mid", hl + Vector((-0.12, 0, 0)))
 anock = BOW_INFO.get("arrow_nock", L.bone_head(RIG, "spine_03") + Vector((-0.08, 0.22, 0.15)))
 adir = BOW_INFO.get("arrow_dir", Vector((0, 0, -1)))
 K.reduce_rig(RIG, {"bowstring": (mid, mid + BOW_INFO.get("out", Vector((1, 0, 0))) * 0.06), "arrow": (anock, anock + adir * 0.12)})
-json.dump({"bow": {k: list(v) for k, v in BOW_INFO.items()}, "hand": HAND}, open(os.path.join(OUT, "men_info.json"), "w"), indent=1)
+json.dump({"bow": {k: list(v) for k, v in BOW_INFO.items()}, "xbow": {k: list(v) for k, v in XBOW_INFO.items()}, "hand": HAND},
+          open(os.path.join(OUT, "men_info.json"), "w"), indent=1)
 
 
 
@@ -1096,7 +1688,8 @@ DEC = {0: 0.55, 1: 0.45, 2: 0.4, 3: 0.8, 4: 1.0, 9: 0.45}
 DEC_NAME = [("_eyes", 0.35), ("Arms_Bracer", 0.1), ("Feet_Boots", 0.14), ("Feet_KneePads", 0.3), ("Acc_Pauldron", 0.3), ("Body_Belts", 0.35),
             ("_Feet", 0.26), ("_Arms", 0.28), ("_Body", 0.36), ("_Legs", 0.45), ("Head_Hood", 0.35), ("_mail", 0.32), ("_chausses", 0.35),
             ("_surcoat", 0.5), ("_skirt", 1.0), ("_cape", 1.0), ("Hair_Beard", 0.4), ("Hair_", 0.4), ("Eyebrows", 0.3),
-            ("_hose", 0.4), ("_shoes", 0.5), ("_gambeson", 0.4), ("_tunic", 0.45), ("spear", 0.3), ("shield", 0.3), ("sword", 0.4), ("bow", 0.5), ("Arrow", 0.35), ("dagger", 0.35), ("_body", 0.45)]
+            ("_hose", 0.4), ("_shoes", 0.5), ("_gambeson", 0.4), ("_tunic", 0.45), ("spear", 0.3), ("shield", 0.3), ("sword", 0.4), ("bow", 0.5), ("Arrow", 0.35), ("dagger", 0.35), ("_body", 0.45),
+            ("_brig", 0.5), ("_tabard", 0.5), ("_pl_vamb", 0.45), ("_pl_rere", 0.45), ("_pl_greave", 0.45), ("_pl_cuisse", 0.45), ("_coif", 0.4)]
 
 
 def ratio_for(o, lay):

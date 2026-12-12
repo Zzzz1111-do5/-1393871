@@ -27,6 +27,13 @@
 
 ## 正在做
 
+- B（12-12）**第八十九包「铁冠」兵种扩充做到一半，先暂停**（用户 12-12「兵种太过于少了」→ 做到一半用户说「这个先暂停 你先把之前那个仿战雷的发我」）：
+  已改：MedDefs（17 种兵、两国专属、价钱 / 军费 / 现成编制、D.WEAPONS 兵器→动作表、D.MISSILES）、Med/Sim（箭 / 弩矢 / 标枪、游击后撤、骑射、长枪阵、大盾、按编制部署）、
+  Med/AI（各兵种打法 + S.aiArmy 电脑编军）、Med/init（大厅存编制、兵团快照改 8 个字符）、客户端 Troops / Input（动作挑选、马按兵种、G 键游击）；
+  tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
+  **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
+  这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
+
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
     ScopePip、Scope、SnowLook、Faction、Soldier；服务器 5 个：Bots、Revive、Squads、Tactical、Gunsmith；数据：FPSAnim、FPSMesh。

@@ -215,6 +215,15 @@ function Input.init(C)
           if C.units[id].fire then on = false end
         end
         order(ids, { k = "fire", on = on })
+      elseif kc == K.G then
+        -- 游击开关（标枪兵、骑射手：敌人逼近自己往后撤）
+        local ids = selList()
+        local on = true
+        for _, id in ipairs(ids) do
+          local u = C.units[id]
+          if u and u.def.skirmish and u.skirm then on = false end
+        end
+        order(ids, { k = "skirm", on = on })
       elseif kc == K.Space then
         C.cmd("pause")
       elseif kc == K.A and (UIS:IsKeyDown(K.LeftControl) or UIS:IsKeyDown(K.RightControl)) then

@@ -51,9 +51,24 @@ function Sim.init(S)
       ATK[wpn][i] = { clip = clip, hit = evT(clip, "hit", 0.35) }
     end
   end
-  local RELEASE = evT("bow_volley", "release", 1.6)
-  local CYCLE = 53 / 24
-  if AN and AN.clips.bow_volley then CYCLE = (AN.clips.bow_volley.n - 1) / 24 end
+  local function clipLen(clip, dflt)
+    local c = AN and AN.clips[clip]
+    if c then return (c.n - 1) / 24 end
+    return dflt
+  end
+  -- 射击节奏：release = 开始拉弓 / 举起到撒放的时间；cycle = 一轮动作多长；之后再停 pause + 随机 rand 秒
+  local SHOOT = {
+    arrow = { release = evT("bow_volley", "release", 1.6), cycle = clipLen("bow_volley", 53 / 24), pause = 0.4, rand = 1.8 },
+    harrow = { release = evT("bow_direct", "release", 1.6), cycle = clipLen("bow_direct", 53 / 24), pause = 0.5, rand = 1.2 },
+    bolt = { release = evT("xbow_shoot", "release", 0.42), cycle = clipLen("xbow_shoot", 4.6), pause = 0.15, rand = 0.7 },
+    jav = { release = evT("jav_throw", "release", 0.46), cycle = clipLen("jav_throw", 1.1), pause = 0.9, rand = 1.4 },
+  }
+  S.SHOOT = SHOOT
+  local MIS_IDX = { arrow = 1, bolt = 2, jav = 3 }
+  local function shootOf(def)
+    if def.ranged == "arrow" and def.mounted then return SHOOT.harrow end
+    return SHOOT[def.ranged or "arrow"] or SHOOT.arrow
+  end
 
   ---------------------------------------------------------------- 空间网格（找附近的人）
   local CELL = 16
@@ -174,7 +189,7 @@ function Sim.init(S)
       order = { k = "hold" }, state = "idle", morale = def.morale + 20, base = def.morale + 20,
       fatigue = 0, ammo = def.ammo and def.ammo * n or 0, ammo0 = def.ammo and def.ammo * n or 0, fire = true,
       kills = 0, losses = 0, rally = 1, flankT = 0, rearT = 0, lastHitT = -99, chargeT = -99, brace = false,
-      speed = 0, routT = 0,
+      speed = 0, routT = 0, skirm = def.skirmish and true or false, blocked = false, evadeT = 0, losT = 0,
     }
     u.first = #S.soldiers + 1
     for i = 1, n do
@@ -192,31 +207,41 @@ function Sim.init(S)
   end
   S.newUnit = newUnit
 
-  -- 默认阵型：弓手在最前、步兵一条线、骑士两翼、主帅在中间后面
-  local function deployArmy(side, sizeK)
+  -- 部署（按编制）：射手在步兵线前 25 米、游击兵（标枪）再往前；步兵一条线（长兵在中间、重步兵在两头），多了排第二线；
+  --   骑兵两翼、骑射手最外面；主帅在中军后面
+  local LINE_RANK = { pike = 1, levy = 2, halberd = 3, maa = 4, axe = 5, gsword = 6, footknight = 7 }
+  local function deployArmy(side, sizeK, keys)
+    keys = keys or D.ARMY
     local dz = S.map.deploy[side]
     local dir = dz.face
     local fx, fz = fwd(dir)
     local rx, rz = right(dir)
-    local keys = D.ARMY
-    local foot, arch, cav, gen = {}, {}, {}, {}
+    local gen, cav, hor, miss, skir, line = {}, {}, {}, {}, {}, {}
     for _, k in ipairs(keys) do
       local def = D.UNITS[k]
-      if def.general then gen[#gen + 1] = k
-      elseif def.mounted then cav[#cav + 1] = k
-      elseif def.weapon == "bow" then arch[#arch + 1] = k
-      else foot[#foot + 1] = k end
+      if def then
+        if def.general then gen[#gen + 1] = k
+        elseif def.mounted and def.ranged then hor[#hor + 1] = k
+        elseif def.mounted then cav[#cav + 1] = k
+        elseif def.ranged and def.skirmish then skir[#skir + 1] = k
+        elseif def.ranged then miss[#miss + 1] = k
+        else line[#line + 1] = k end
+      end
     end
-    -- 步兵：maa 放两头、levy 中间
-    table.sort(foot, function(a, b) return a < b end)
-    local line = {}
-    local maas, levies = {}, {}
-    for _, k in ipairs(foot) do
-      if k == "maa" then maas[#maas + 1] = k else levies[#levies + 1] = k end
+    if #gen == 0 then gen[1] = "guard" end
+    table.sort(line, function(a, b) return (LINE_RANK[a] or 9) < (LINE_RANK[b] or 9) end)
+    -- 从中间往两边排：第 1 个在正中，后面的左右交替
+    local front, second = {}, {}
+    for i, k in ipairs(line) do
+      if i <= 7 then front[#front + 1] = k else second[#second + 1] = k end
     end
-    if #maas > 0 then line[#line + 1] = maas[1] end
-    for _, k in ipairs(levies) do line[#line + 1] = k end
-    for i = 2, #maas do line[#line + 1] = maas[i] end
+    local function centerOut(list)
+      local out = {}
+      for i, k in ipairs(list) do
+        if i % 2 == 1 then table.insert(out, k) else table.insert(out, 1, k) end
+      end
+      return out
+    end
     local function place(list, depthOff, cols, gap)
       local ws = {}
       local total = 0
@@ -224,6 +249,7 @@ function Sim.init(S)
         local def = D.UNITS[k]
         local n = D.menOf(k, sizeK)
         local c = min(cols or 10, n)
+        if def.pikeWall then c = min(n, max(8, math.ceil(n / 6))) end
         ws[i] = (c - 1) * def.space * M
         total = total + ws[i] + (i > 1 and gap or 0)
       end
@@ -234,25 +260,35 @@ function Sim.init(S)
         x0 = x0 + ws[i] + gap
         local px = dz.x + rx * lat + fx * depthOff
         local pz = dz.z + rz * lat + fz * depthOff
-        out[#out + 1] = newUnit(side, k, px, pz, dir, cols, sizeK)
+        local def = D.UNITS[k]
+        local c = cols
+        if def.pikeWall then c = max(8, math.ceil(D.menOf(k, sizeK) / 6)) end
+        out[#out + 1] = newUnit(side, k, px, pz, dir, c, sizeK)
       end
-      return out
+      return total
     end
-    place(arch, 25 * M, 16, 12 * M)
-    place(line, 0, 10, 6 * M)
-    -- 骑士两翼
-    local half = 0
-    for _, k in ipairs(line) do half = half + (min(10, D.menOf(k, sizeK)) - 1) * D.UNITS[k].space * M + 6 * M end
-    half = half / 2
-    for i, k in ipairs(cav) do
-      local s = (i % 2 == 1) and -1 or 1
-      local lat = s * (half + 16 * M + floor((i - 1) / 2) * 20 * M)
-      newUnit(side, k, dz.x + rx * lat - fx * 6 * M, dz.z + rz * lat - fz * 6 * M, dir, 6, sizeK)
+    place(centerOut(skir), 48 * M, 16, 14 * M)
+    place(centerOut(miss), 25 * M, 16, 10 * M)
+    local half = place(centerOut(front), 0, 10, 6 * M) / 2
+    place(centerOut(second), -32 * M, 10, 10 * M)
+    -- 骑兵两翼（重骑在里、骑射在外）
+    local wing = { cav, hor }
+    local slotN = { 0, 0 }
+    for w = 1, 2 do
+      for _, k in ipairs(wing[w]) do
+        local i = slotN[1] + slotN[2] + 1
+        local s = (i % 2 == 1) and -1 or 1
+        local col = math.floor((i - 1) / 2)
+        local lat = s * (half + 16 * M + col * 20 * M)
+        newUnit(side, k, dz.x + rx * lat - fx * 6 * M, dz.z + rz * lat - fz * 6 * M, dir, 6, sizeK)
+        slotN[w] = slotN[w] + 1
+      end
     end
     for _, k in ipairs(gen) do
       newUnit(side, k, dz.x - fx * 28 * M, dz.z - fz * 28 * M, dir, 4, sizeK)
     end
   end
+  S.deployArmy = deployArmy
 
   function S.newBattle(cfg)
     S.cfg = cfg
@@ -262,7 +298,7 @@ function Sim.init(S)
     S.t = 0
     S.winner = nil
     S.stats = { [1] = { killed = 0, lost = 0, shot = 0 }, [2] = { killed = 0, lost = 0, shot = 0 } }
-    for side = 1, 2 do deployArmy(side, cfg.sizeK or 0.75) end
+    for side = 1, 2 do deployArmy(side, cfg.sizeK or 0.75, cfg.armies and cfg.armies[side]) end
     for _, u in ipairs(S.units) do reslot(u) end
     S.phase = "deploy"
     S.deployT = 0
@@ -293,6 +329,8 @@ function Sim.init(S)
       if u and u.side == side and u.alive > 0 and u.state ~= "rout" and u.state ~= "gone" then
         if o.k == "fire" then
           u.fire = o.on and true or false
+        elseif o.k == "skirm" then
+          if u.def.skirmish then u.skirm = o.on and true or false end
         elseif S.phase == "deploy" then
           -- 布阵：直接摆过去（只能摆在自己的布阵区里）
           if o.k == "move" and type(o.x) == "number" and type(o.z) == "number" then
@@ -376,7 +414,11 @@ function Sim.init(S)
     local atk = ad.atk + (bonus or 0)
     local def = bd.def
     if frontal and bd.shield > 0 then def = def + bd.shield * 2 end
-    if not frontal then def = def * 0.5 end
+    if not frontal then def = def * (bd.pikeWall and 0.35 or 0.5) end
+    -- 长枪贴身：敌人挤进枪尖以内（2 米）就不好使了（攻防都打折）
+    local dd = sqrt(dx * dx + dz * dz)
+    if ad.pikeWall and dd < 2.0 * M then atk = atk * 0.6 end
+    if bd.pikeWall and dd < 2.0 * M then def = def * 0.7 end
     if b.u.state == "rout" then def = def * 0.3 end
     if b.st == D.ST.down then def = def * 0.2 end
     -- 骑兵对矛：打骑兵加成
@@ -446,6 +488,79 @@ function Sim.init(S)
       u.fleeZ = ez
       return
     end
+    -- 游击兵（标枪、骑射）：近战的敌人逼近就自己往后撤（开关 u.skirm，默认开）
+    if u.skirm and def.skirmish and u.state ~= "melee" then
+      u.evadeT = u.evadeT - dt
+      if u.evadeT <= 0 then
+        u.evadeT = 0.5
+        local cx, cz = center(u)
+        local best, bd = nil, (def.mounted and 48 or 26) * M
+        for _, o in ipairs(S.units) do
+          if o.side ~= u.side and o.alive > 0 and o.state ~= "rout" and o.state ~= "gone" and (not o.def.ranged or o.def.mounted) then
+            local ox, oz = center(o)
+            local d = sqrt((ox - cx) ^ 2 + (oz - cz) ^ 2)
+            local fast = o.def.mounted and not def.mounted
+            if d < bd and (o.speed > 0 or fast) then best, bd = o, d end
+          end
+        end
+        if best and not (u.order.k == "move" and u.order.evade) then
+          local ox, oz = center(best)
+          local ax, az = cx - ox, cz - oz
+          local al = max(1, sqrt(ax * ax + az * az))
+          local dist = (def.mounted and 70 or 40) * M
+          local nx = math.clamp(cx + ax / al * dist, -D.HALF + 60, D.HALF - 60)
+          local nz = math.clamp(cz + az / al * dist, -D.HALF + 60, D.HALF - 60)
+          u.order = { k = "move", x = nx, z = nz, run = true, evade = true, dir = angOf(ox - cx, oz - cz), resume = (u.order.k == "attack") and u.order.target or u.order.resume }
+          ev("evade", u.id)
+        end
+      end
+    end
+    -- 平射的（弩、标枪）：每秒看一次前面有没有自己人挡着
+    if def.ranged and not def.volley and u.state == "shoot" then
+      u.losT = u.losT - dt
+      if u.losT <= 0 then
+        u.losT = 1
+        local t = S.units[u.shootAt or 0]
+        u.blocked = false
+        if t then
+          local cx, cz = center(u)
+          local tx, tz = center(t)
+          local sx, sz = tx - cx, tz - cz
+          local sl = max(1, sqrt(sx * sx + sz * sz))
+          for _, o in ipairs(S.units) do
+            if o ~= u and o.side == u.side and o.alive > 0 and o.state ~= "rout" and not o.def.mounted then
+              local ox, oz = center(o)
+              local along = ((ox - cx) * sx + (oz - cz) * sz) / sl
+              if along > 4 * M and along < sl - 4 * M then
+                local side_ = abs((ox - cx) * sz - (oz - cz) * sx) / sl
+                if side_ < unitWidth(o) / 2 + 2 * M then u.blocked = true break end
+              end
+            end
+          end
+        end
+      end
+    else
+      u.blocked = false
+    end
+    -- 骑射：走着的时候也找射程内最近的敌兵团射
+    if def.shootMove and def.ranged and u.ammo > 0 and u.fire and u.state ~= "melee" and u.state ~= "rout" then
+      u.aimT = (u.aimT or 0) - dt
+      if u.aimT <= 0 then
+        u.aimT = 0.5
+        local cx, cz = center(u)
+        local best, bd = nil, def.range * M * 0.95
+        for _, o in ipairs(S.units) do
+          if o.side ~= u.side and o.alive > 0 and o.state ~= "gone" then
+            local ox, oz = center(o)
+            local d = sqrt((ox - cx) ^ 2 + (oz - cz) ^ 2)
+            if d < bd then best, bd = o, d end
+          end
+        end
+        u.moveShootAt = best and best.id or nil
+      end
+    else
+      u.moveShootAt = nil
+    end
     local o = u.order
     local running = o.run
     if o.k == "attack" then
@@ -458,8 +573,8 @@ function Sim.init(S)
       end
       local tx, tz = center(t)
       local cx, cz = center(u)
-      if def.weapon == "bow" and u.ammo > 0 then
-        -- 弓手：进射程就停下来射
+      if def.ranged and u.ammo > 0 and u.fire then
+        -- 射手：进射程就停下来射（标枪近一点再扔）
         local d0 = sqrt((tx - cx) ^ 2 + (tz - cz) ^ 2)
         if d0 <= def.range * M * 0.95 then
           u.state = "shoot"
@@ -470,10 +585,11 @@ function Sim.init(S)
         end
       end
       -- 锚点（第一排正中）朝对面的前沿走：停在对面阵深一半 + 兵器够得着的地方，剩下的交给每个人去贴身打
+      --   长枪阵停得近一些（枪尖顶到对面脸上，前三排都够得着）
       local dx, dz = tx - u.x, tz - u.z
       local d = sqrt(dx * dx + dz * dz)
-      local stopD = rowsOf(t) * t.def.depth * M / 2 + def.reach * M * 0.6
-      u.dir = u.dir + wrap(angOf(dx, dz) - u.dir) * min(1, dt * 2.5)
+      local stopD = rowsOf(t) * t.def.depth * M / 2 + def.reach * M * (def.pikeWall and 0.4 or 0.6)
+      u.dir = u.dir + wrap(angOf(dx, dz) - u.dir) * min(1, dt * (def.pikeWall and 1.0 or 2.5))
       local near40 = d < 40 * M
       local sp = (running and (near40 and def.chargeSp or def.run) or def.walk) * M * S.map.slow(u.x, u.z) * (1 - u.fatigue * 0.25)
       if running and near40 then u.chargeT = S.t end
@@ -499,6 +615,9 @@ function Sim.init(S)
         if o.cols then u.cols = o.cols end
         reslot(u)
         u.order = { k = "hold" }
+        if o.evade and o.resume and S.units[o.resume] and S.units[o.resume].alive > 0 then
+          u.order = { k = "attack", target = o.resume }
+        end
         u.state = "idle"
         u.speed = 0
       else
@@ -565,7 +684,8 @@ function Sim.init(S)
     end
     local engage = (u.state == "melee") or (S.t - u.lastHitT < 3)
     local search = engage and (reach + 5 * M) or (reach + 1.8 * M)
-    if not tgt and (u.state ~= "shoot" or S.t - u.lastHitT < 2) then
+    local shooting = (u.state == "shoot") or (def.shootMove and u.moveShootAt and u.state == "move")
+    if not tgt and (not shooting or S.t - u.lastHitT < 2) and not (u.order.evade and def.skirmish) then
       local best, bd = nil, search * search
       near(s.x, s.z, search, function(o)
         if o.alive and o.u.side ~= u.side and not o.gone then
@@ -593,23 +713,28 @@ function Sim.init(S)
       local dx, dz = tgt.x - s.x, tgt.z - s.z
       local d = sqrt(dx * dx + dz * dz)
       local want = reach * 0.85 + (tgt.u.def.mounted and 1.2 * M or 0)
-      if d > 1e-3 then
+      if def.pikeWall and u.state ~= "rout" then
+        -- 长枪阵：不出列，站在自己的阵位上往前刺（前几排一起够得着）
+        local sx, sz = slotPos(u, s.slot, u.x, u.z, u.dir)
+        wx, wz = sx + (s.jx or 0), sz + (s.jz or 0)
+      elseif d > 1e-3 then
         wx, wz = tgt.x - dx / d * want, tgt.z - dz / d * want
       else
         wx, wz = s.x, s.z
       end
       s.dir = angOf(dx, dz)
-      fighting = d < reach + 0.8 * M
+      fighting = d < reach + (def.pikeWall and 0.3 or 0.8) * M
       -- 冲锋撞击：一到够得着的距离就结算一下（带冲锋加成、可能撞倒）
       if s.chargeHit and d < reach + 1.2 * M then
         s.chargeHit = false
         local bonus = def.charge * min(1, u.speed / (def.chargeSp * M))
-        -- 矛兵正面顶着（蹲下斜举矛）：骑兵先吃一下
-        if def.mounted and tgt.u.def.antiCav > 0 and tgt.u.brace then
+        -- 矛兵正面顶着（蹲下斜举矛）、长枪阵正面：冲上来的先吃一下
+        local td = tgt.u.def
+        if (def.mounted and td.antiCav > 0 and tgt.u.brace) or (td.pikeWall and tgt.u.state ~= "rout") then
           local rel = abs(wrap(angOf(s.x - tgt.x, s.z - tgt.z) - tgt.u.dir))
           if rel < 1.1 then
-            strike(tgt, s, tgt.u.def.antiCav * 0.5)
-            bonus = bonus * 0.3
+            strike(tgt, s, (def.mounted and td.antiCav or 8) * 0.5)
+            bonus = bonus * (td.pikeWall and 0.25 or 0.3)
           end
         end
         if s.alive and tgt.alive then
@@ -652,20 +777,25 @@ function Sim.init(S)
         end
       end
     end
-    -- 射箭
-    if u.state == "shoot" and not tgt and u.ammo > 0 and u.fire and def.weapon == "bow" then
-      local tu = S.units[u.shootAt or 0]
+    -- 射：箭 / 弩矢 / 标枪（骑射走着也射）；动作：1 抛射、2 平射、3 弩、4 标枪
+    local shootAt = (u.state == "shoot") and u.shootAt or ((def.shootMove and u.state == "move") and u.moveShootAt or nil)
+    if shootAt and not tgt and u.ammo > 0 and u.fire and def.ranged and not u.blocked then
+      local tu = S.units[shootAt]
+      local SH = shootOf(def)
       if tu and tu.alive > 0 then
         if not s.draw and S.t >= s.shotT then
           s.draw = S.t
           local cx, cz = center(tu)
           local d = sqrt((cx - s.x) ^ 2 + (cz - s.z) ^ 2)
-          s.drawKind = (d > 70 * M) and 1 or 2
+          if def.ranged == "bolt" then s.drawKind = 3
+          elseif def.ranged == "jav" then s.drawKind = 4
+          elseif def.mounted then s.drawKind = 2
+          else s.drawKind = (def.volley and d > 70 * M) and 1 or 2 end
           ev("shoot", s.id, tu.id, s.drawKind)
         end
-        if s.draw and S.t - s.draw >= RELEASE then
+        if s.draw and S.t - s.draw >= SH.release then
           s.draw = nil
-          s.shotT = S.t + (CYCLE - RELEASE) + 0.4 + random() * 1.8
+          s.shotT = S.t + (SH.cycle - SH.release) + SH.pause + random() * SH.rand
           if u.ammo > 0 then
             u.ammo = u.ammo - 1
             S.fire(s, tu)
@@ -728,18 +858,32 @@ function Sim.init(S)
       if o.alive and not o.gone then alive[#alive + 1] = o end
     end
     if #alive == 0 then return end
+    local def = s.u.def
+    local kind = def.ranged or "arrow"
     local o = alive[random(1, #alive)]
+    -- 标枪、弩是瞄着人打的：挑几个里最近的那个
+    if kind ~= "arrow" then
+      local bd = (o.x - s.x) ^ 2 + (o.z - s.z) ^ 2
+      for _ = 1, 5 do
+        local c = alive[random(1, #alive)]
+        local d2 = (c.x - s.x) ^ 2 + (c.z - s.z) ^ 2
+        if d2 < bd then o, bd = c, d2 end
+      end
+    end
+    local MS = D.MISSILES[kind] or D.MISSILES.arrow
     local dx, dz = o.x - s.x, o.z - s.z
     local d = sqrt(dx * dx + dz * dz)
-    local T = 0.9 + d / (48 * M)
-    local acc = s.u.def.acc
+    local T = MS.t0 + d / (MS.v * M)
+    local acc = def.acc
+    if def.mounted and s.u.state == "move" then acc = acc * 0.85 end   -- 马上边跑边射没那么准
     local sig = (1 - acc) * (0.6 + d / (40 * M)) * M
     local function gauss() return sqrt(-2 * math.log(max(1e-6, random()))) * cos(2 * PI * random()) end
     local lx, lz = o.x + o.vx * T * 0.7 + gauss() * sig, o.z + o.vz * T * 0.7 + gauss() * sig
-    local a = { from = s, x0 = s.x, z0 = s.z, x = lx, z = lz, t0 = S.t, T = T, side = s.u.side, dmg = s.u.def.arrow, ap = s.u.def.arrowAp, dirx = dx / max(d, 1), dirz = dz / max(d, 1) }
+    local a = { from = s, x0 = s.x, z0 = s.z, x = lx, z = lz, t0 = S.t, T = T, side = s.u.side, dmg = def.arrow, ap = def.arrowAp, kind = kind,
+      dirx = dx / max(d, 1), dirz = dz / max(d, 1) }
     S.arrows[#S.arrows + 1] = a
     S.stats[s.u.side].shot = S.stats[s.u.side].shot + 1
-    ev("arr", s.id, floor(T * 100), 0, lx, lz)
+    ev("arr", s.id, floor(T * 100), MIS_IDX[kind] or 1, lx, lz)
   end
 
   local function stepArrows()
@@ -758,10 +902,12 @@ function Sim.init(S)
         end)
         if best then
           local od = best.u.def
-          -- 正面举盾：箭从前面来的有几率扎在盾上
+          -- 正面举盾：箭从前面来的有几率扎在盾上（标枪、弩矢更容易穿过去）；大盾弩手的大盾：站着不动时一半的箭钉在盾上
           local from = angOf(-a.dirx, -a.dirz)
           local rel = abs(wrap(from - best.dir))
-          if od.shield > 0 and rel < 1.2 and random() < 0.12 * od.shield then
+          local pierce = (a.kind == "jav") and 0.5 or ((a.kind == "bolt") and 0.7 or 1.0)
+          local pav = od.pavise and (od.pavise * ((best.u.speed or 0) < 0.1 and 1 or 0.35)) or 0
+          if (od.shield > 0 and rel < 1.2 and random() < 0.12 * od.shield * pierce) or (pav > 0 and random() < pav * pierce) then
             ev("ahit", best.id, 1)
           else
             local dmg = max(1, a.dmg - od.armor * (1 - a.ap))
@@ -787,8 +933,9 @@ function Sim.init(S)
   ---------------------------------------------------------------- 士气、疲劳、溃逃、胜负
   local function stepMorale(u, dt)
     if u.alive <= 0 or u.state == "gone" then return end
-    if u.flankT > 0 then u.morale = u.morale - MO.flank * dt u.flankT = u.flankT - dt end
-    if u.rearT > 0 then u.morale = u.morale - MO.rear * dt u.rearT = u.rearT - dt end
+    local fk = u.def.pikeWall and 1.6 or 1
+    if u.flankT > 0 then u.morale = u.morale - MO.flank * fk * dt u.flankT = u.flankT - dt end
+    if u.rearT > 0 then u.morale = u.morale - MO.rear * fk * dt u.rearT = u.rearT - dt end
     -- 主帅在附近
     local gx, gz
     for _, g in ipairs(S.units) do

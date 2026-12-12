@@ -1,6 +1,8 @@
 --!optimize 2
--- 「铁冠」服务器：电脑将领（每秒想一次）。
+-- 「铁冠」服务器：电脑将领（每秒想一次）。第八十九包起还管：电脑按预算编军（S.aiArmy）。
 --   弓手：站在自己步兵线后面放箭，射程外就往前挪到射程、不越过步兵线；敌人贴上来就往后撤。
+--   弩手（平射，不能越过自己人头顶）：站到步兵线前面 12 米射，敌人逼近到 35 米就撤到步兵线后面。
+--   标枪兵：往前找最近的敌人扔，扔完了退到线后面（近身由游击开关自己躲）。骑射手：绕到侧面，射程里边走边射。
 --   步兵：弓箭占优时先原地等对面挨箭；对面逼近或者弓箭不占优就整条线压上去，每个兵团找横向最近的敌兵团打。
 --   矛兵：对面骑兵冲过来时原地正面迎着（自动蹲下顶矛）。
 --   骑兵：先绕到侧翼；对面弓手没人护着就冲弓手，对面步兵跟我方步兵绞在一起了就冲它的侧后；冲进去打一阵（12 秒）退出来重整再冲。
@@ -14,6 +16,24 @@ function AI.init(S)
   local mem = {}   -- [兵团 id] = 记的东西（骑兵冲锋阶段……）
 
   local function alive(u) return u.alive > 0 and u.state ~= "rout" and u.state ~= "gone" end
+
+  -- 电脑编军：挑一套现成编制（按种子随机：均衡 / 重骑 / 弓弩 / 长枪阵 / 重步），换成这一国的兵，军费按难度加减；剩下的钱补便宜的兵
+  function S.aiArmy(side, levelK, seed)
+    local budget = math.floor(D.BUDGET * (levelK or 1))
+    local idx = ((seed or random(1, 999)) % #D.PRESETS) + 1
+    local list = D.presetFor(side, idx, budget)
+    local fill = { "levy", "hunter", "jav", "maa", "axe" }
+    local i = 0
+    while #list < D.MAX_UNITS and i < 20 do
+      i = i + 1
+      local k = fill[(i - 1) % #fill + 1]
+      local u = D.UNITS[k]
+      if u and (u.faction == nil or u.faction == side) and D.armyCost(list) + u.cost <= budget then
+        list[#list + 1] = k
+      end
+    end
+    return list, D.PRESETS[idx].key
+  end
 
   function S.aiStep(side, level)
     level = level or 1
@@ -37,13 +57,13 @@ function AI.init(S)
     for _, u in ipairs(mine) do
       local cx, cz = S.center(u)
       mx, mz, mn = mx + cx, mz + cz, mn + 1
-      if u.def.weapon == "bow" then myArch = myArch + u.alive end
-      if not u.def.mounted and u.def.weapon ~= "bow" then
+      if u.def.ranged and not u.def.mounted and u.ammo > 0 then myArch = myArch + u.alive * (u.def.ranged == "jav" and 0.4 or 1) end
+      if not u.def.mounted and not u.def.ranged then
         if not frontZ or (cz - frontZ) * toward > 0 then frontZ = cz end
       end
     end
     for _, u in ipairs(foes) do
-      if u.def.weapon == "bow" then foeArch = foeArch + u.alive end
+      if u.def.ranged and u.ammo > 0 then foeArch = foeArch + u.alive * (u.def.ranged == "jav" and 0.4 or 1) end
     end
     mx, mz = mx / mn, mz / mn
     local closest = math.huge
@@ -74,7 +94,64 @@ function AI.init(S)
       mem[u.id] = m
       local def = u.def
       local cx, cz = S.center(u)
-      if def.weapon == "bow" then
+      if def.ranged and not def.mounted and def.ranged ~= "arrow" then
+        -- 弩 / 标枪：平射，站到步兵线前面
+        local t, d = nearestFoe(u)
+        local close = (def.ranged == "jav") and 18 or 35
+        if t and d < close * M and u.state ~= "melee" and def.ranged == "bolt" then
+          -- 敌人逼近：撤到步兵线后面 20 米
+          local backZ = (frontZ or cz) - toward * 20 * M
+          if u.order.k ~= "move" or abs((u.order.z or 0) - backZ) > 8 * M then
+            S.order(side, { u.id }, { k = "move", x = cx, z = backZ, dir = u.dir, run = true })
+          end
+        elseif u.ammo > 0 and t then
+          if d <= def.range * M * 0.95 then
+            if u.order.k ~= "attack" or u.order.target ~= t.id then S.order(side, { u.id }, { k = "attack", target = t.id }) end
+          else
+            local tx, tz = S.center(t)
+            local dx, dz = tx - cx, tz - cz
+            local dd = sqrt(dx * dx + dz * dz)
+            local step = min(dd - def.range * M * 0.8, 60 * M)
+            local nx, nz = cx + dx / dd * step, cz + dz / dd * step
+            if u.order.k ~= "move" or abs((u.order.z or 0) - nz) > 10 * M then
+              S.order(side, { u.id }, { k = "move", x = nx, z = nz, dir = S.angOf(dx, dz) })
+            end
+          end
+        elseif u.ammo <= 0 then
+          -- 打光了：标枪兵当轻步兵去补侧翼，弩手退到线后
+          if def.ranged == "jav" and t and d < 40 * M then
+            if u.order.k ~= "attack" then S.order(side, { u.id }, { k = "attack", target = t.id }) end
+          elseif u.order.k ~= "move" then
+            S.order(side, { u.id }, { k = "move", x = cx, z = (frontZ or cz) - toward * 25 * M, dir = u.dir })
+          end
+        end
+      elseif def.ranged and def.mounted then
+        -- 骑射手：找最近的、不是骑兵的敌人，绕到侧面射程边上（走着也射；被追会自己躲）
+        local t, d = nearestFoe(u, function(f) return not f.def.mounted end)
+        local cav, dcav = nearestFoe(u, function(f) return f.def.mounted and not f.def.ranged end)
+        if cav and dcav < 60 * M and u.state ~= "melee" then
+          -- 敌骑太近：往自己那边跑
+          local tx, tz = S.center(cav)
+          local ax, az = cx - tx, cz - tz
+          local al = math.max(1, sqrt(ax * ax + az * az))
+          if u.order.k ~= "move" or not u.order.evade then
+            S.order(side, { u.id }, { k = "move", x = cx + ax / al * 80 * M, z = cz + az / al * 80 * M, run = true })
+          end
+        elseif u.ammo > 0 and t then
+          local tx, tz = S.center(t)
+          if d > def.range * M * 0.85 then
+            local sideSign = (cx < tx) and -1 or 1
+            local wx, wz = tx + sideSign * def.range * M * 0.7, tz - toward * def.range * M * 0.3
+            if u.order.k ~= "move" or abs((u.order.x or 0) - wx) > 15 * M then
+              S.order(side, { u.id }, { k = "move", x = wx, z = wz, run = true })
+            end
+          elseif u.order.k ~= "attack" or u.order.target ~= t.id then
+            S.order(side, { u.id }, { k = "attack", target = t.id })
+          end
+        elseif u.ammo <= 0 and t and d < 40 * M and t.def.ranged then
+          if u.order.k ~= "attack" then S.order(side, { u.id }, { k = "attack", target = t.id, run = true }) end
+        end
+      elseif def.ranged then
         local t, d = nearestFoe(u)
         -- 敌人贴上来了（30 米）：往后撤到步兵线后面
         if t and d < 30 * M and u.state ~= "melee" then
@@ -105,11 +182,11 @@ function AI.init(S)
         local target
         -- 首选：没人护的弓手
         for _, f in ipairs(foes) do
-          if f.def.weapon == "bow" then
+          if f.def.ranged and not f.def.mounted then
             local x, z = S.center(f)
             local guarded = false
             for _, g in ipairs(foes) do
-              if g ~= f and g.def.weapon ~= "bow" then
+              if g ~= f and not g.def.ranged and not g.def.mounted then
                 local gx, gz = S.center(g)
                 if (gx - x) ^ 2 + (gz - z) ^ 2 < (35 * M) ^ 2 then guarded = true end
               end
@@ -185,7 +262,7 @@ function AI.init(S)
           for _, f in ipairs(foes) do
             local x, z = S.center(f)
             local d = abs(x - cx) * 1.6 + abs(z - cz) * 0.6
-            if f.def.weapon == "bow" then d = d * 1.3 end
+            if f.def.ranged then d = d * 1.3 end
             if d < bd then best, bd = f, d end
           end
           if best and (u.order.k ~= "attack" or u.order.target ~= best.id) and u.state ~= "melee" then

@@ -466,6 +466,489 @@ def ride_clips():
     EVENTS["ride"] = {"seat": pz}
 
 
+# ================================================================ 第八十九包：新兵器的动作
+# 约定：兵器都挂在右手（弩挂在左手，拳洞穿过前托）；柄的方向 = 拳眼方向 axis；刃口朝「手心 × 柄」（palm × axis）。
+#   双手兵器的左手握在柄上：左拳 = 右拳 + axis × d（d < 0：左手在右手后面 / 下面；d > 0：左手在前面，长枪、戟）。
+#   身体：body_keys 给胯、腰、胸、头加转身（yaw，正 = 往左转）、前倾（pitch，正 = 往前）、侧歪（roll），胯还能平移（下沉、前冲）；
+#   脚用 IK 钉在第 0 帧的位置（胯一沉膝盖自然就弯了）。
+L_ = Vector((1, 0, 0))          # 角色的左手边（+x）
+BODY = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head"]
+INV_W = RIG.matrix_world.to_3x3().inverted()
+E["xs"] = empty("T_xs")          # 弩弦中点要去的地方（已经扣掉 bowstring 骨跟弩弦中点在静止时的差）
+XB = {k: Vector(v) for k, v in INFO.get("xbow", {}).items()}
+BOWMID = Vector(INFO["bow"]["mid"]) if INFO.get("bow", {}).get("mid") else None
+
+
+def base_vals(act, frame=0):
+    RIG.animation_data.action = act
+    SC.frame_set(frame)
+    return {pb.name: (pb.location.copy(), pb.rotation_quaternion.copy()) for pb in RIG.pose.bones}
+
+
+def body_keys(base, keys):
+    """keys = {帧: {骨: (yaw, pitch, roll) 度, "pelvis_d": (x, y, z) 米（世界）}}：都相对第 0 帧的底子；父骨头先做。"""
+    v0 = base_vals(base)
+    RIG.animation_data.action = base
+    for f in sorted(keys):
+        k = keys[f]
+        for bn in BODY:
+            pb = RIG.pose.bones.get(bn)
+            if pb is None:
+                continue
+            SC.frame_set(f)
+            b = pb.bone
+            if b.parent:
+                C = pb.parent.matrix.to_3x3().normalized() @ (b.parent.matrix_local.inverted() @ b.matrix_local).to_3x3()
+            else:
+                C = b.matrix_local.to_3x3()
+            Ci = C.inverted()
+            loc0, q0 = v0[bn]
+            q = q0.copy()
+            ang = k.get(bn)
+            if ang:
+                for axw, deg in ((U, ang[0]), (L_, ang[1]), (F, ang[2])):
+                    if abs(deg) > 1e-4:
+                        a = (Ci @ (INV_W @ axw)).normalized()
+                        q = Quaternion(a, math.radians(deg)) @ q
+            pb.rotation_quaternion = q
+            pb.keyframe_insert("rotation_quaternion", frame=f)
+            if bn == "pelvis":
+                d = Vector(k.get("pelvis_d", (0, 0, 0)))
+                pb.location = loc0 + Ci @ (INV_W @ d)
+                pb.keyframe_insert("location", frame=f)
+    SC.frame_set(0)
+
+
+def twist(yaw, pitch=0.0, roll=0.0, head=None, upper=False, pel=None):
+    """把整体的转身 / 前倾分到胯、腰、胸（upper：只在胸、上腰，给「走着打」的上半身用）；头往回转一些，眼睛还看前面。"""
+    if upper:
+        w = {"spine_02": 0.5, "spine_03": 0.5}
+    else:
+        w = {"pelvis": 0.25, "spine_01": 0.25, "spine_02": 0.25, "spine_03": 0.25}
+    k = {bn: (yaw * x, pitch * x, roll * x) for bn, x in w.items()}
+    k["Head"] = head if head is not None else (-yaw * 0.6, -pitch * 0.5, -roll * 0.5)
+    if pel is not None:
+        k["pelvis_d"] = pel
+    return k
+
+
+def feet_now(base):
+    RIG.animation_data.action = base
+    SC.frame_set(0)
+    return {sd: posed("foot_" + sd) for sd in ("l", "r")}
+
+
+def plant(base, ank, frames, spread=0.3):
+    RIG.animation_data.action = base
+    for f in frames:
+        SC.frame_set(f)
+        key_foot("l", f, ank["l"], knee_dir=(spread, -1, 0.1))
+        key_foot("r", f, ank["r"], knee_dir=(-spread, -1, 0.1))
+
+
+def lm(f):
+    SC.frame_set(f)
+    return {k: posed(b) for k, b in (("shr", "upperarm_r"), ("shl", "upperarm_l"), ("pel", "pelvis"), ("chest", "spine_03"),
+                                     ("head", "Head"), ("thr", "thigh_r"), ("thl", "thigh_l"))}
+
+
+def palm_for(axis, edge):
+    """要刃口朝 edge：手心该朝哪（palm × axis = edge）。"""
+    a = Vector(axis).normalized()
+    e = Vector(edge)
+    e = (e - a * e.dot(a)).normalized()
+    return a.cross(e)
+
+
+EL_R = (-0.7, 0.4, -0.6)
+EL_L = (0.7, 0.3, -0.6)
+
+
+def key_two(f, rf, axis, edge, d, el_r=EL_R, el_l=EL_L, palm_l=None, palm_r=None):
+    """双手兵器：右手（兵器挂在这只手上）+ 左手握在柄上 d 米处。"""
+    a = Vector(axis).normalized()
+    pr = palm_r if palm_r is not None else palm_for(a, edge)
+    key_hand("r", f, Vector(rf), a, pr, elbow_dir=el_r)
+    key_hand("l", f, Vector(rf) + a * d, a, palm_l if palm_l is not None else -pr, elbow_dir=el_l)
+
+
+def stance(name, src="Sword_Idle", frame=10):
+    base = static_action(ACT[src], frame, "_b_" + name)
+    reset_rig_anim()
+    RIG.animation_data.action = base
+    SC.frame_set(0)
+    return base, feet_now(base)
+
+
+def loop_base(name, src="Idle_Loop"):
+    a = ACT[src].copy()
+    a.name = "_b_" + name
+    a.use_fake_user = True
+    reset_rig_anim()
+    RIG.animation_data.action = a
+    f0, f1 = [int(x) for x in a.frame_range]
+    SC.frame_set(f0)
+    return a, f0, f1
+
+
+def held_loop(name, rf, axis, palm, el=EL_R, left=None, src="Idle_Loop"):
+    """拿着兵器站着 / 走着的上半身：底子是会喘气的站姿，右手（和左手）钉在空中。"""
+    base, f0, f1 = loop_base(name, src)
+    for f in (f0, f1):
+        key_hand("r", f, Vector(rf), Vector(axis).normalized(), Vector(palm), elbow_dir=el)
+        if left:
+            key_hand("l", f, Vector(left[0]), Vector(left[1]).normalized(), Vector(left[2]), elbow_dir=left[3] if len(left) > 3 else EL_L)
+    CUSTOM[name] = bake(name, base, f0, f1)
+
+
+def rot_about(v, axis, deg):
+    return Quaternion(Vector(axis).normalized(), math.radians(deg)) @ Vector(v)
+
+
+# ---------------------------------------------------------------- 长枪（5.1 米：右手离尾 1.25 米，左手在前面握）
+def pike_clips():
+    # 拄枪（站着）：枪竖着，尾巴着地
+    SC.frame_set(0)
+    held_loop("pike_idle", (-0.235, -0.13, 1.255), U, L_, el=(-0.5, 0.6, -0.6))
+    # 行军扛着：竖着、略往后靠，尾巴离地
+    held_loop("pike_carry", (-0.235, -0.12, 1.40), (0, 0.1, 1), L_, el=(-0.5, 0.6, -0.6))
+    aim = Vector((0, -math.cos(math.radians(6)), -math.sin(math.radians(6))))
+
+    def level_hands(f, push=0.0, a=aim, d=0.5):
+        m = lm(f)
+        rf = m["thr"] + Vector((-0.05, -0.12, 0.13)) + a * push
+        key_two(f, rf, a, -U, d, el_r=(-0.4, 0.8, -0.3), el_l=(0.6, 0.1, -0.8), palm_l=U, palm_r=L_)
+
+    # 前排平端（整身架势 / 走着的上半身两份）
+    for nm, up in (("pike_level", False), ("pike_levelup", True)):
+        base, ank = stance(nm)
+        body_keys(base, {0: twist(-40, 10, upper=up), 24: twist(-40, 11.5, upper=up), 48: twist(-40, 10, upper=up)})
+        plant(base, ank, (0, 24, 48))
+        for f in (0, 24, 48):
+            level_hands(f)
+        CUSTOM[nm] = bake(nm, base, 0, 48)
+    # 刺：往回一收 → 整个人往前一送 → 收回
+    base, ank = stance("pike_thrust")
+    body_keys(base, {0: twist(-40, 10), 6: twist(-42, 7), 11: twist(-36, 17, pel=(0, -0.06, -0.03)), 14: twist(-36, 16, pel=(0, -0.05, -0.03)),
+                     24: twist(-40, 10)})
+    plant(base, ank, (0, 6, 11, 14, 24))
+    for f, push in ((0, 0.0), (6, -0.12), (11, 0.36), (14, 0.33), (24, 0.0)):
+        level_hands(f, push)
+    CUSTOM["pike_thrust"] = bake("pike_thrust", base, 0, 24)
+    EVENTS["pike_thrust"] = {"hit": 11 / FPS}
+    # 后排：枪斜举 55°（挡箭、等前排倒下补上）
+    base, ank = stance("pike_high")
+    body_keys(base, {0: twist(-20, 3), 30: twist(-20, 4), 60: twist(-20, 3)})
+    plant(base, ank, (0, 30, 60))
+    up55 = Vector((0, -0.57, 0.82)).normalized()
+    for f in (0, 30, 60):
+        m = lm(f)
+        key_two(f, m["shr"] + Vector((0.03, -0.12, -0.32)), up55, -U, 0.45, el_r=(-0.6, 0.5, -0.6), el_l=(0.6, 0.2, -0.8), palm_l=-L_, palm_r=L_)
+    CUSTOM["pike_high"] = bake("pike_high", base, 0, 60)
+    # 蹲下顶骑兵：枪尾抵地，斜指向前上 20°
+    base = static_action(ACT["Crouch_Idle_Loop"], 0, "_b_pike_brace")
+    reset_rig_anim()
+    RIG.animation_data.action = base
+    a20 = Vector((0.0, -math.cos(math.radians(20)), math.sin(math.radians(20))))
+    for f in (0, 24):
+        SC.frame_set(f)
+        key_two(f, Vector((-0.17, -0.16, 0.43)), a20, -U, 0.55, el_r=(-0.6, 0.6, -0.4), el_l=(0.6, 0.0, -0.8), palm_l=U, palm_r=L_)
+    CUSTOM["pike_brace"] = bake("pike_brace", base, 0, 24)
+
+
+# ---------------------------------------------------------------- 戟（2.35 米：右手离尾 0.75 米，左手在前）
+def halberd_clips():
+    held_loop("hal_carry", (-0.235, -0.11, 0.86), U, L_, el=(-0.4, 0.6, -0.7))
+    up35 = Vector((0, -0.82, 0.57)).normalized()
+    fwd_dn = Vector((0, -0.57, -0.82))
+
+    def ready_hands(f, a=up35, push=0.0, d=0.5):
+        m = lm(f)
+        rf = m["thr"] + Vector((-0.05, -0.15, 0.14)) + a * push
+        key_two(f, rf, a, fwd_dn, d, el_r=(-0.5, 0.7, -0.5), el_l=(0.6, 0.1, -0.8))
+
+    for nm, up in (("hal_ready", False), ("hal_readyup", True)):
+        base, ank = stance(nm)
+        body_keys(base, {0: twist(-30, 5, upper=up), 24: twist(-30, 6.5, upper=up), 48: twist(-30, 5, upper=up)})
+        plant(base, ank, (0, 24, 48))
+        for f in (0, 24, 48):
+            ready_hands(f)
+        CUSTOM[nm] = bake(nm, base, 0, 48)
+    # 劈：举过头顶 → 往前下劈 → 收回
+    base, ank = stance("hal_chop")
+    body_keys(base, {0: twist(-30, 5), 7: twist(-45, -6), 12: twist(-15, 14, pel=(0, -0.05, -0.06)), 15: twist(-12, 16, pel=(0, -0.05, -0.07)),
+                     24: twist(-30, 5)})
+    plant(base, ank, (0, 7, 12, 15, 24))
+    ready_hands(0)
+    m = lm(7)
+    a7 = Vector((0.05, 0.45, 0.89)).normalized()
+    key_two(7, m["shr"] + Vector((0.06, 0.12, 0.30)), a7, Vector((0, -0.89, 0.45)), 0.35, el_r=(-0.8, 0.2, 0.2), el_l=(0.8, 0.2, 0.0))
+    m = lm(12)
+    a12 = Vector((0, -0.93, 0.36)).normalized()
+    key_two(12, m["chest"] + Vector((-0.06, -0.32, -0.12)), a12, Vector((0, -0.36, -0.93)), 0.42, el_r=(-0.7, 0.4, -0.5), el_l=(0.7, 0.2, -0.6))
+    m = lm(15)
+    a15 = Vector((0, -0.98, 0.1)).normalized()
+    key_two(15, m["chest"] + Vector((-0.05, -0.3, -0.22)), a15, Vector((0, -0.1, -0.98)), 0.42, el_r=(-0.7, 0.4, -0.5), el_l=(0.7, 0.2, -0.6))
+    ready_hands(24)
+    CUSTOM["hal_chop"] = bake("hal_chop", base, 0, 24)
+    EVENTS["hal_chop"] = {"hit": 12 / FPS}
+    # 刺
+    base, ank = stance("hal_thrust")
+    body_keys(base, {0: twist(-30, 5), 5: twist(-33, 2), 10: twist(-26, 13, pel=(0, -0.06, -0.03)), 13: twist(-26, 12, pel=(0, -0.05, -0.03)),
+                     22: twist(-30, 5)})
+    plant(base, ank, (0, 5, 10, 13, 22))
+    up20 = Vector((0, -0.94, 0.34)).normalized()
+    for f, a, push in ((0, up35, 0.0), (5, up35, -0.15), (10, up20, 0.42), (13, up20, 0.4), (22, up35, 0.0)):
+        ready_hands(f, a, push)
+    CUSTOM["hal_thrust"] = bake("hal_thrust", base, 0, 22)
+    EVENTS["hal_thrust"] = {"hit": 10 / FPS}
+
+
+# ---------------------------------------------------------------- 长柄斧（1.6 米：右手离尾 0.55 米、在上；左手握在尾巴上）
+def axe_clips():
+    SC.frame_set(0)
+    sh = posed("upperarm_r")
+    ac = Vector((0.05, 0.5, 0.86)).normalized()
+    held_loop("axe_carry", sh + Vector((0.03, -0.2, -0.2)), ac, palm_for(ac, (0, -0.86, 0.5)), el=(-0.5, 0.5, -0.7))
+    ar = Vector((-0.25, -0.35, 0.9)).normalized()
+
+    def ready_hands(f):
+        m = lm(f)
+        key_two(f, m["chest"] + Vector((-0.1, -0.3, -0.18)), ar, (0, -1, 0), -0.48, el_r=(-0.7, 0.3, -0.6), el_l=(0.7, 0.2, -0.6))
+
+    for nm, up in (("axe_ready", False), ("axe_readyup", True)):
+        base, ank = stance(nm)
+        body_keys(base, {0: twist(-20, 6, upper=up), 24: twist(-20, 7.5, upper=up), 48: twist(-20, 6, upper=up)})
+        plant(base, ank, (0, 24, 48))
+        for f in (0, 24, 48):
+            ready_hands(f)
+        CUSTOM[nm] = bake(nm, base, 0, 48)
+    # 斜劈：举到右肩后 → 往左下劈 → 带过去 → 收
+    base, ank = stance("axe_chop")
+    body_keys(base, {0: twist(-20, 6), 8: twist(-40, -8), 13: twist(10, 16, pel=(0, -0.05, -0.08)), 16: twist(18, 18, pel=(0, -0.05, -0.08)),
+                     26: twist(-20, 6)})
+    plant(base, ank, (0, 8, 13, 16, 26))
+    ready_hands(0)
+    m = lm(8)
+    a = Vector((-0.2, 0.7, 0.68)).normalized()
+    key_two(8, m["shr"] + Vector((0.0, 0.12, 0.32)), a, (0, -0.68, 0.7), -0.45, el_r=(-0.8, 0.3, 0.2), el_l=(0.6, 0.3, 0.1))
+    m = lm(13)
+    a = Vector((0.2, -0.96, 0.18)).normalized()
+    key_two(13, m["chest"] + Vector((0.05, -0.38, -0.3)), a, (0, 0.2, -1), -0.42, el_r=(-0.7, 0.4, -0.5), el_l=(0.6, 0.3, -0.6))
+    m = lm(16)
+    a = Vector((0.45, -0.8, -0.35)).normalized()
+    key_two(16, m["chest"] + Vector((0.12, -0.3, -0.42)), a, (0, 0.3, -1), -0.42, el_r=(-0.6, 0.4, -0.6), el_l=(0.6, 0.3, -0.6))
+    ready_hands(26)
+    CUSTOM["axe_chop"] = bake("axe_chop", base, 0, 26)
+    EVENTS["axe_chop"] = {"hit": 13 / FPS}
+    # 横扫：斧头甩到右后 → 从右往左扫过去
+    base, ank = stance("axe_swing")
+    body_keys(base, {0: twist(-20, 6), 8: twist(-55, 0), 13: twist(15, 6, pel=(0, -0.03, -0.05)), 16: twist(35, 6, pel=(0, -0.03, -0.05)),
+                     26: twist(-20, 6)})
+    plant(base, ank, (0, 8, 13, 16, 26))
+    ready_hands(0)
+    m = lm(8)
+    a = Vector((-0.85, 0.35, 0.4)).normalized()
+    key_two(8, m["shr"] + Vector((-0.15, 0.1, -0.05)), a, (0, -1, 0), -0.45, el_r=(-0.6, 0.6, -0.4), el_l=(0.5, 0.0, -0.8))
+    m = lm(13)
+    a = Vector((0.1, -0.99, 0.08)).normalized()
+    key_two(13, m["chest"] + Vector((0.0, -0.42, -0.12)), a, (1, 0, 0), -0.45, el_r=(-0.7, 0.3, -0.6), el_l=(0.6, 0.3, -0.6))
+    m = lm(16)
+    a = Vector((0.85, -0.5, 0.05)).normalized()
+    key_two(16, m["chest"] + Vector((0.25, -0.28, -0.15)), a, (0.3, 0.9, 0), -0.45, el_r=(-0.5, 0.2, -0.8), el_l=(0.7, 0.4, -0.5))
+    ready_hands(26)
+    CUSTOM["axe_swing"] = bake("axe_swing", base, 0, 26)
+    EVENTS["axe_swing"] = {"hit": 13 / FPS}
+
+
+# ---------------------------------------------------------------- 双手大剑（右手在护手下，左手在柄尾下面 0.14 米）
+def gsword_clips():
+    SC.frame_set(0)
+    sh = posed("upperarm_r")
+    ac = Vector((0.05, 0.45, 0.89)).normalized()
+    held_loop("gs_carry", sh + Vector((0.04, -0.22, -0.22)), ac, palm_for(ac, (0, -0.89, 0.45)), el=(-0.5, 0.5, -0.7))
+    ar = Vector((0.06, -0.55, 0.83)).normalized()
+
+    def ready_hands(f):
+        m = lm(f)
+        key_two(f, m["chest"] + Vector((-0.02, -0.32, -0.25)), ar, (0, -0.83, -0.55), -0.14, el_r=(-0.7, 0.3, -0.6), el_l=(0.7, 0.3, -0.6))
+
+    for nm, up in (("gs_ready", False), ("gs_readyup", True)):
+        base, ank = stance(nm)
+        body_keys(base, {0: twist(-20, 4, upper=up), 24: twist(-20, 5.5, upper=up), 48: twist(-20, 4, upper=up)})
+        plant(base, ank, (0, 24, 48))
+        for f in (0, 24, 48):
+            ready_hands(f)
+        CUSTOM[nm] = bake(nm, base, 0, 48)
+
+    def swing(name, keys, body, hit):
+        base, ank = stance(name)
+        body_keys(base, body)
+        plant(base, ank, sorted(body.keys()))
+        ready_hands(0)
+        for f, (rel, at, a, e) in keys.items():
+            m = lm(f)
+            key_two(f, m[at] + Vector(rel), Vector(a).normalized(), e, -0.14, el_r=(-0.7, 0.4, -0.5), el_l=(0.7, 0.3, -0.5))
+        end = max(body.keys())
+        ready_hands(end)
+        CUSTOM[name] = bake(name, base, 0, end)
+        EVENTS[name] = {"hit": hit / FPS}
+
+    # 斜劈（右上 → 左下）
+    swing("gs_swing_a", {8: ((0.0, 0.05, 0.28), "shr", (-0.45, 0.45, 0.77), (0.5, -0.6, -0.6)),
+                         13: ((0.06, -0.4, -0.25), "chest", (0.55, -0.75, -0.35), (0.6, 0.0, -0.8)),
+                         16: ((0.16, -0.28, -0.38), "chest", (0.8, -0.4, -0.45), (0.4, 0.4, -0.8))},
+          {0: twist(-20, 4), 8: twist(-40, -5), 13: twist(15, 12, pel=(0, -0.05, -0.05)), 16: twist(25, 14, pel=(0, -0.05, -0.06)), 26: twist(-20, 4)}, 13)
+    # 横扫（右 → 左）
+    swing("gs_swing_b", {8: ((-0.12, 0.08, -0.02), "shr", (-0.9, 0.35, 0.25), (0, -1, 0)),
+                         13: ((0.0, -0.45, -0.1), "chest", (0.15, -0.98, 0.1), (1, 0, 0)),
+                         16: ((0.25, -0.3, -0.12), "chest", (0.85, -0.5, 0.1), (0.5, 0.85, 0))},
+          {0: twist(-20, 4), 8: twist(-55, 0), 13: twist(15, 6, pel=(0, -0.03, -0.04)), 16: twist(35, 6, pel=(0, -0.03, -0.04)), 26: twist(-20, 4)}, 13)
+    # 刺
+    swing("gs_thrust", {6: ((-0.06, -0.15, -0.2), "chest", (0.02, -0.85, 0.5), (0, -0.5, -0.85)),
+                        11: ((0.0, -0.55, -0.12), "chest", (0.0, -0.98, 0.15), (0, -0.15, -0.98)),
+                        14: ((0.0, -0.53, -0.13), "chest", (0.0, -0.98, 0.15), (0, -0.15, -0.98))},
+          {0: twist(-20, 4), 6: twist(-25, -3), 11: twist(5, 12, pel=(0, -0.08, -0.04)), 14: twist(5, 11, pel=(0, -0.07, -0.04)), 24: twist(-20, 4)}, 11)
+
+
+# ---------------------------------------------------------------- 弩（挂左手：拳洞穿过前托，弩身朝拳眼方向，弩身上面 = 左手心方向）
+def xb_hand_pose(lf, axis, top):
+    """左手按这个姿势握弩：返回 (Q 静止 → 现在的转动, 拳心)。"""
+    _, _, Q = hand_pose("l", Vector(lf), Vector(axis), Vector(top))
+    return Q
+
+
+def xb_point(lf, Q, p_rest):
+    """弩上静止时在 p_rest 的点，左手在 lf、转动 Q 时到了哪。"""
+    return Vector(lf) + Q @ (Vector(p_rest) - H["l"]["fist"])
+
+
+def hand_xform(sd):
+    pb = RIG.pose.bones["hand_" + sd]
+    return pb.matrix @ RIG.data.bones["hand_" + sd].matrix_local.inverted()
+
+
+def xbow_clips():
+    if not XB or BOWMID is None:
+        print("no xbow info, skip")
+        return
+    off = XB["mid"] - BOWMID          # 弩弦中点 − bowstring 骨（静止时）
+    sb = con("bowstring", "follow")
+    sb.target = E["xs"]
+    # 端着走：弩口朝前下，两手握着（弦上好、矢在槽里）
+    base, f0, f1 = loop_base("xbow_carry")
+    A = Vector((-0.1, -0.84, -0.5)).normalized()
+    top = (U - A * U.dot(A)).normalized()
+    lf = Vector((0.06, -0.36, 0.98))
+    Q = xb_hand_pose(lf, A, top)
+    trig = xb_point(lf, Q, XB["fist"] - XB["f"] * 0.21 - XB["u"] * 0.035)
+    for f in (f0, f1):
+        key_hand("l", f, lf, A, top, elbow_dir=(0.6, 0.3, -0.7))
+        key_hand("r", f, trig, A, L_, elbow_dir=(-0.6, 0.4, -0.6))
+    for f in range(f0, f1 + 1):
+        SC.frame_set(f)
+        X = hand_xform("l")
+        E["xs"].location = X @ (XB["nut"] - off)
+        E["xs"].keyframe_insert("location", frame=f)
+    key_infl("bowstring", "follow", f0, 1.0)
+    key_infl("bowstring", "follow", f1, 1.0)
+    CUSTOM["xbow_carry"] = bake("xbow_carry", base, f0, f1)
+
+    # 射一轮（110 帧 ≈ 4.6 秒）：瞄 → 10 帧撒放（弦弹回）→ 放低到腰前 → 右手抓弦往回拉上弩牙 → 从腰后矢筒抽一支 → 放进槽 → 举起 → 瞄
+    base, ank = stance("xbow_shoot", "Idle_Loop", 0)
+    aimB = twist(-15, 2, head=(10, 8, -6))
+    lowB = twist(-6, 5)
+    pullB = twist(-4, -3, pel=(0, 0.025, 0))
+    bodyk = {0: aimB, 9: aimB, 13: twist(-15, -1, head=(10, 4, -6)), 22: lowB, 30: pullB, 42: twist(-6, -2), 54: twist(-20, 4), 64: twist(-10, 6),
+             78: aimB, 94: twist(-15, 2.6, head=(10, 8, -6)), 110: aimB}
+    body_keys(base, bodyk)
+    plant(base, ank, sorted(bodyk.keys()))
+    aimA = Vector((0, -math.cos(math.radians(3)), math.sin(math.radians(3))))
+    topA = (U - aimA * U.dot(aimA)).normalized()
+
+    def aim_hands(f, kick=0.0):
+        m = lm(f)
+        a = rot_about(aimA, L_, kick) if kick else aimA
+        tp = (U - a * U.dot(a)).normalized()
+        butt = m["shr"] + Vector((0.07, -0.07, 0.05 + kick * 0.004))
+        lf_ = butt + a * 0.46
+        Q_ = xb_hand_pose(lf_, a, tp)
+        key_hand("l", f, lf_, a, tp, elbow_dir=(0.5, 0.2, -0.85))
+        key_hand("r", f, xb_point(lf_, Q_, XB["fist"] - XB["f"] * 0.2 - XB["u"] * 0.035), a, L_, elbow_dir=(-0.8, 0.2, -0.5))
+
+    for f in (0, 9, 10):
+        aim_hands(f)
+    aim_hands(13, kick=4.0)
+    # 放低：弩横在腰前、口略朝下
+    lowA = Vector((0, -0.96, -0.28)).normalized()
+    lowT = (U - lowA * U.dot(lowA)).normalized()
+    lowL = Vector((0.08, -0.44, 1.0))
+    Ql = xb_hand_pose(lowL, lowA, lowT)
+    s_dir = Ql @ XB["s"]
+    at_string = xb_point(lowL, Ql, XB["mid"])
+    at_nut = xb_point(lowL, Ql, XB["nut"])
+    for f in (22, 24, 30, 36, 42):
+        key_hand("l", f, lowL, lowA, lowT, elbow_dir=(0.6, 0.2, -0.8))
+    key_hand("r", 22, at_string + lowT * 0.05 - lowA * 0.04, s_dir, lowA, elbow_dir=(-0.7, 0.3, -0.6))
+    key_hand("r", 24, at_string, s_dir, lowA, elbow_dir=(-0.7, 0.3, -0.6))
+    key_hand("r", 30, at_string.lerp(at_nut, 0.45), s_dir, lowA, elbow_dir=(-0.7, 0.5, -0.5))
+    key_hand("r", 33, at_string.lerp(at_nut, 0.52), s_dir, lowA, elbow_dir=(-0.7, 0.5, -0.5))
+    key_hand("r", 42, at_nut, s_dir, lowA, elbow_dir=(-0.7, 0.6, -0.4))
+    # 抽矢、放矢
+    case = Vector((-0.21, 0.05, 1.04))
+    for f in (50, 54, 60, 64):
+        key_hand("l", f, lowL + Vector((0, 0, 0.03 if f >= 60 else 0.0)), lowA, lowT, elbow_dir=(0.6, 0.2, -0.8))
+    key_hand("r", 50, case + Vector((0, 0, 0.06)), -U, Vector((0, 1, 0)), elbow_dir=(-0.6, 0.6, -0.4))
+    key_hand("r", 54, case + Vector((0, 0, 0.1)), -U, Vector((0, 1, 0)), elbow_dir=(-0.6, 0.6, -0.4))
+    groove = xb_point(lowL + Vector((0, 0, 0.03)), Ql, XB["fist"] + XB["u"] * 0.07 - XB["f"] * 0.02)
+    key_hand("r", 60, groove + lowT * 0.05, lowA, -lowT, elbow_dir=(-0.6, 0.4, -0.6))
+    key_hand("r", 64, groove, lowA, -lowT, elbow_dir=(-0.6, 0.4, -0.6))
+    for f in (78, 94, 110):
+        aim_hands(f)
+    # 弦：0～9 在弩牙上；10 撒放（跟随关掉，弦回到弩上静止的位置）；24～41 跟着右手；42 起又挂在弩牙上
+    for f in range(0, 111):
+        SC.frame_set(f)
+        X = hand_xform("l")
+        if f <= 9 or f >= 42:
+            E["xs"].location = X @ (XB["nut"] - off)
+        elif f >= 24:
+            Xr = hand_xform("r")
+            rfist = Xr @ H["r"]["fist"]
+            E["xs"].location = rfist - X.to_3x3() @ off
+        else:
+            E["xs"].location = X @ (XB["mid"] - off)
+        E["xs"].keyframe_insert("location", frame=f)
+    for f, v in ((0, 1.0), (9, 1.0), (10, 0.0), (23, 0.0), (24, 1.0), (110, 1.0)):
+        key_infl("bowstring", "follow", f, v)
+    constant_interp(base, "constraints[\"follow\"]")
+    CUSTOM["xbow_shoot"] = bake("xbow_shoot", base, 0, 110)
+    EVENTS["xbow_shoot"] = {"release": 10 / FPS}
+    sb.target = E["nock"]
+
+
+# ---------------------------------------------------------------- 标枪：举过肩 → 侧身往后引 → 送出去 → 收
+def jav_clips():
+    base, ank = stance("jav_throw", "Idle_Shield_Loop", 20)
+    bodyk = {0: twist(-10, 0), 7: twist(-35, -8, 5), 11: twist(12, 10, pel=(0, -0.07, 0)), 15: twist(18, 16, pel=(0, -0.06, -0.02)), 26: twist(-10, 0)}
+    body_keys(base, bodyk)
+    plant(base, ank, sorted(bodyk.keys()))
+    for f, rel, at, a in ((0, (0.03, 0.10, 0.24), "shr", (0.05, -0.96, 0.27)), (7, (0.03, 0.32, 0.16), "shr", (0.05, -0.93, 0.35)),
+                          (11, (0.06, -0.42, 0.28), "shr", (0.02, -0.95, 0.3)), (15, (0.12, -0.38, -0.4), "chest", (0.15, -0.7, -0.7)),
+                          (26, (0.03, 0.10, 0.24), "shr", (0.05, -0.96, 0.27))):
+        m = lm(f)
+        key_hand("r", f, m[at] + Vector(rel), Vector(a).normalized(), L_, elbow_dir=(-0.8, 0.3, -0.3) if f in (0, 7, 26) else (-0.7, 0.2, -0.6))
+    CUSTOM["jav_throw"] = bake("jav_throw", base, 0, 26)
+    EVENTS["jav_throw"] = {"release": 11 / FPS, "hit": 11 / FPS}
+
+
+NEW89 = {"pike": ("pike_idle", "pike_carry", "pike_level", "pike_levelup", "pike_thrust", "pike_high", "pike_brace"),
+         "hal": ("hal_carry", "hal_ready", "hal_readyup", "hal_chop", "hal_thrust"),
+         "axe": ("axe_carry", "axe_ready", "axe_readyup", "axe_chop", "axe_swing"),
+         "gs": ("gs_carry", "gs_ready", "gs_readyup", "gs_swing_a", "gs_swing_b", "gs_thrust"),
+         "xbow": ("xbow_carry", "xbow_shoot"), "jav": ("jav_throw",)}
+NEW89_FN = {"pike": pike_clips, "hal": halberd_clips, "axe": axe_clips, "gs": gsword_clips, "xbow": xbow_clips, "jav": jav_clips}
+
+
 # ---------------------------------------------------------------- 镜像（倒地的方向换一边）
 def mirror_action(src, name):
     RIG.animation_data.action = src
@@ -529,6 +1012,10 @@ if not ONLY or "bow_direct" in ONLY:
     bow_clip("bow_direct", 4)
 if not ONLY or ONLY & {"ride", "ride_lance"}:
     ride_clips()
+for grp, names in NEW89.items():
+    if not ONLY or ONLY & set(names):
+        reset_rig_anim()
+        NEW89_FN[grp]()
 for k, v in CUSTOM.items():
     v.name = "C_" + k
     FINAL[k] = v
@@ -559,7 +1046,8 @@ if PREVIEW:
                 mix.inputs[6].default_value = (0.45, 0.05, 0.04, 1)
                 nt.links.new(tex[0].outputs["Color"], mix.inputs[7])
                 nt.links.new(mix.outputs[2], p.inputs["Base Color"])
-    who = {"spear": "K_levy_a", "bow": "K_archer_a", "ride": "K_knight"}
+    who = {"spear": "K_levy_a", "bow": "K_archer_a", "ride": "K_knight", "pike": "K_pike", "hal": "K_halberd", "axe": "K_axe", "gs": "K_gsword",
+           "xbow": "K_xbow", "jav": "K_jav"}
     for k, act in FINAL.items():
         if k not in CUSTOM and k not in MIRROR:
             continue

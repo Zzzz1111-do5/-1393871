@@ -32,7 +32,7 @@ function Troops.init(C)
     local med = imp and imp:FindFirstChild("Med")
     local m = med and med:FindFirstChild(name)
     if not m then binds[name] = false return nil end
-    local ok, b, why = pcall(A.bind, m, (name == "horse") and "horse" or "men")
+    local ok, b, why = pcall(A.bind, m, (string.sub(name, 1, 5) == "horse") and "horse" or "men")
     if not ok or not b then
       binds[name] = false
       C.showError("模型 " .. name .. " 认不出骨架：" .. tostring(ok and why or b))
@@ -59,17 +59,33 @@ function Troops.init(C)
       clone.Parent = folder
       return A.rigFrom(b, clone)
     end
-    local rig = A.fallback((name == "horse") and "horse" or "men", look)
+    local isHorse = string.sub(name, 1, 5) == "horse"
+    local lk = look
+    if isHorse then lk = setmetatable({ horseKind = name }, { __index = look }) end
+    local rig = A.fallback(isHorse and "horse" or "men", lk)
     rig.model.Parent = folder
     return rig
   end
 
   ---------------------------------------------------------------- 开一场：给每个人建模型
+  local GREY, MAIL, QUILT = Color3.fromRGB(120, 122, 126), Color3.fromRGB(104, 106, 110), Color3.fromRGB(150, 132, 100)
   local LOOK = {
     levy = { weapon = "spear", shield = true, helm = true, cloth = Color3.fromRGB(130, 110, 80) },
-    maa = { weapon = "sword", shield = true, helm = true, cloth = Color3.fromRGB(120, 122, 126) },
+    maa = { weapon = "sword", shield = true, helm = true, cloth = GREY },
+    axe = { weapon = "axe", helm = true, cloth = MAIL },
+    gsword = { weapon = "gsword", helm = true, cloth = GREY },
+    footknight = { weapon = "hammer", shield = true, helm = true, cloth = Color3.fromRGB(196, 198, 202), legs = Color3.fromRGB(180, 182, 186) },
+    pike = { weapon = "pike", helm = true, cloth = QUILT },
+    halberd = { weapon = "halberd", helm = true, cloth = MAIL },
+    jav = { weapon = "jav", shield = true, small = true, cloth = Color3.fromRGB(110, 96, 70) },
+    hunter = { weapon = "bow", cloth = Color3.fromRGB(96, 84, 60) },
     archer = { weapon = "bow", cloth = Color3.fromRGB(96, 104, 70) },
-    knight = { weapon = "lance", shield = true, helm = true, cloth = Color3.fromRGB(120, 122, 126) },
+    xbow = { weapon = "xbow", helm = true, cloth = QUILT },
+    pavise = { weapon = "xbow", helm = true, pavise = true, cloth = MAIL },
+    sergeant = { weapon = "spear", shield = true, helm = true, cloth = QUILT },
+    hbow = { weapon = "bow", cloth = MAIL },
+    knight = { weapon = "lance", shield = true, helm = true, cloth = GREY },
+    hknight = { weapon = "lance", shield = true, helm = true, cloth = Color3.fromRGB(196, 198, 202), legs = Color3.fromRGB(180, 182, 186) },
     guard = { weapon = "sword", shield = true, helm = true, cloth = Color3.fromRGB(150, 130, 70) },
   }
 
@@ -98,7 +114,7 @@ function Troops.init(C)
         local s = { id = id, u = u, idx = i, alive = true, x = 0, z = 0, dir = 0, has = false, seed = random() * 10,
           st = { t = 0, seed = random() * 10, loco = {}, act = nil, prev = nil } }
         s.rig = makeRig(var, info.side, look)
-        if def.mounted then s.horse = makeRig("horse", info.side, look) end
+        if def.mounted then s.horse = makeRig(def.horse or "horse", info.side, look) end
         C.sold[id] = s
         u.soldiers[i] = s
       end
@@ -146,9 +162,9 @@ function Troops.init(C)
       end
       id = id + 1
     end
-    -- 兵团
+    -- 兵团（每个 8 个字符）
     local q = 1
-    for i = 1, #uni // 7 do
+    for i = 1, #uni // 8 do
       local u = C.units[i]
       if u then
         u.morale = B[byte(uni, q)] * 2 - 2
@@ -160,8 +176,12 @@ function Troops.init(C)
         u.fire = (st // 32) % 2 == 0
         u.ammo = B[byte(uni, q + 4)] * 64 + B[byte(uni, q + 5)]
         u.fatigue = B[byte(uni, q + 6)] / 63
+        local f2 = B[byte(uni, q + 7)] or 0
+        u.skirm = f2 % 2 == 1
+        u.blocked = (f2 // 2) % 2 == 1
+        u.evading = (f2 // 4) % 2 == 1
       end
-      q = q + 7
+      q = q + 8
     end
   end
 
@@ -174,7 +194,7 @@ function Troops.init(C)
   ---------------------------------------------------------------- 事件 → 动作
   local queue = {}
   -- 编号跟服务器 Med/init.lua 的 KIND 一一对应（atk = 1 …）
-  local KIND = { "atk", "hit", "blk", "die", "knock", "up", "shoot", "arr", "ahit", "rout", "rally", "gen", "charge", "brace", "start", "end", "gone" }
+  local KIND = { "atk", "hit", "blk", "die", "knock", "up", "shoot", "arr", "ahit", "rout", "rally", "gen", "charge", "brace", "start", "end", "gone", "evade" }
   function C.onEv(t, list)
     for _, e in ipairs(list) do
       queue[#queue + 1] = { k = KIND[e[1]] or "?", a = e[2], b = e[3], c = e[4], x = e[5], z = e[6], t = e[7], msg = e[8] }
@@ -196,7 +216,10 @@ function Troops.init(C)
 
   local function weaponAtk(s)
     local def = s.u.def
-    if def.mounted then return (random() < 0.5) and "atk_a" or "atk_b", true end
+    if def.mounted then
+      if def.weapon == "cspear" then return "spear_thrust", true end
+      return (random() < 0.5) and "atk_a" or "atk_b", true
+    end
     local list = D.ATTACKS[def.weapon] or D.ATTACKS.sword
     return list[random(1, #list)], false
   end
@@ -253,9 +276,12 @@ function Troops.init(C)
       end
     elseif k == "shoot" then
       local s = C.sold[e.a]
-      if s and s.alive then play(s, (e.c == 1) and "bow_volley" or "bow_direct", { t0 = e.t }) end
+      if s and s.alive then
+        local clip = ({ "bow_volley", "bow_direct", "xbow_shoot", "jav_throw" })[e.c] or "bow_direct"
+        play(s, clip, { t0 = e.t, upper = s.u.def.mounted })
+      end
     elseif k == "arr" then
-      C.emit("arrow", C.sold[e.a], e.x, e.z, e.b / 100, e.t)
+      C.emit("arrow", C.sold[e.a], e.x, e.z, e.b / 100, e.t, ({ "arrow", "bolt", "jav" })[e.c] or "arrow")
     elseif k == "ahit" then
       C.emit("arrowHit", C.sold[e.a], e.b)
     elseif k == "gone" then
@@ -266,7 +292,7 @@ function Troops.init(C)
         if s.rig and s.rig.model then s.rig.model:Destroy() end
         if s.horse and s.horse.model then s.horse.model:Destroy() end
       end
-    elseif k == "brace" or k == "rout" or k == "rally" or k == "charge" or k == "gen" then
+    elseif k == "brace" or k == "rout" or k == "rally" or k == "charge" or k == "gen" or k == "evade" then
       C.emit(k, C.units[e.a], e)
     elseif k == "start" then
       C.emit("battleStart")
@@ -282,9 +308,13 @@ function Troops.init(C)
     local u = s.u
     local L = s.st.loco
     L.speed = sp
-    if s.u.def.mounted then
+    local engaged = (u.state == "melee") or (s.code == D.ST.fight)
+    if def.mounted then
       L.idle, L.walk, L.jog, L.run = "ride", "ride", nil, nil
-      s.st.upper = (def.weapon == "lance" and (u.running or u.state == "melee")) and "ride_lance" or nil
+      local charging = u.running or u.state == "melee"
+      if def.weapon == "lance" then s.st.upper = charging and "ride_lance" or nil
+      elseif def.weapon == "cspear" then s.st.upper = charging and "spear_ready" or nil
+      else s.st.upper = nil end
       return
     end
     if u.state == "rout" then
@@ -292,20 +322,43 @@ function Troops.init(C)
       s.st.upper = nil
       return
     end
-    local engaged = (u.state == "melee") or (s.code == D.ST.fight)
     L.walk = (u.state == "move" and not u.running) and "march" or "walk"
     L.jog, L.run = "jog", "run"
-    if def.weapon == "spear" then
-      if u.brace and sp < 0.5 then
-        L.idle = "spear_brace"
+    local W = D.WEAPONS[def.weapon] or {}
+    local still = sp < 0.5
+    local wp = def.weapon
+    if wp == "spear" or wp == "jav" then
+      if u.brace and still and W.brace then
+        L.idle = W.brace
         s.st.upper = nil
       else
         L.idle = "idle"
-        s.st.upper = engaged and "spear_ready" or "spear_idle"
+        s.st.upper = engaged and W.readyUp or W.carry
       end
-    elseif def.weapon == "bow" then
-      L.idle = "idle"
-      s.st.upper = nil
+    elseif wp == "pike" then
+      local fighting = s.code == D.ST.fight
+      if u.brace and still then
+        L.idle, s.st.upper = "pike_brace", nil
+      elseif fighting then
+        -- 够得着敌人的（前三排）平端着刺；后排斜举着等
+        if still then L.idle, s.st.upper = "pike_level", nil else L.idle, s.st.upper = "idle", "pike_levelup" end
+      elseif engaged or u.state == "melee" then
+        if still then L.idle, s.st.upper = "pike_high", nil else L.idle, s.st.upper = "idle", "pike_carry" end
+      else
+        L.idle = "idle"
+        s.st.upper = still and "pike_idle" or "pike_carry"
+      end
+    elseif W.ready and W.readyUp then
+      -- 戟、长斧、大剑：接敌站着是整身架势，走着是上半身架势；没打仗扛着 / 拄着
+      if engaged then
+        if still then L.idle, s.st.upper = W.ready, nil else L.idle, s.st.upper = "idle", W.readyUp end
+      else
+        L.idle, s.st.upper = "idle", W.carry
+      end
+    elseif wp == "xbow" then
+      L.idle, s.st.upper = "idle", "xbow_carry"
+    elseif wp == "bow" then
+      L.idle, s.st.upper = "idle", nil
     else
       L.idle = engaged and "idle_guard" or "idle"
       s.st.upper = nil

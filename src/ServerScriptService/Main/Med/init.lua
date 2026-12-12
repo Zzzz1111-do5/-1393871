@@ -108,7 +108,8 @@ function Med.init(G)
   folder.Parent = RS
 
   ---------------------------------------------------------------- 大厅
-  S.lobby = { host = nil, side = 1, level = 2, size = 2, seed = math.random(1, 99999) }
+  S.lobby = { host = nil, side = 1, level = 2, size = 2, seed = math.random(1, 99999), preset = 1 }
+  S.lobby.army = D.presetFor(1, 1)
   S.humanSide = 1
   S.paused = false
 
@@ -140,7 +141,8 @@ function Med.init(G)
 
   function S.stateFor(pl)
     local st = {
-      phase = S.phase, lobby = { side = S.lobby.side, level = S.lobby.level, size = S.lobby.size, host = S.lobby.host and S.lobby.host.Name or nil },
+      phase = S.phase, lobby = { side = S.lobby.side, level = S.lobby.level, size = S.lobby.size, host = S.lobby.host and S.lobby.host.Name or nil,
+        army = S.lobby.army, preset = S.lobby.preset, budget = D.BUDGET },
       host = (S.lobby.host == pl), humanSide = S.humanSide, t = S.t, paused = S.paused, solo = #Players:GetPlayers() <= 1,
     }
     if S.phase ~= "lobby" and S.cfg then
@@ -166,7 +168,7 @@ function Med.init(G)
 
   ---------------------------------------------------------------- 快照、事件
   -- 快照：每个士兵 9 个字符（x 3、z 3、朝向 2、状态 1）；死了 / 跑出地图的只写一个「.」（客户端停在最后的位置）
-  --   兵团：每个 7 个字符（士气 1、人数 2、状态 1、箭 2、疲劳 1）
+  --   兵团：每个 8 个字符（士气 1、人数 2、状态 1、箭 2、疲劳 1、开关 1：游击开、被自己人挡住、正在后撤）
   local HALF = D.HALF
   local SCALE = 262143 / (HALF * 2 + 200)
   local STATE = { idle = 0, move = 1, melee = 2, shoot = 3, rout = 4, gone = 5 }
@@ -186,13 +188,14 @@ function Med.init(G)
       if u.brace then st += 8 end
       if u.running then st += 16 end
       if u.fire == false then st += 32 end
-      us[i] = e1((u.morale + 2) / 2) .. e2(u.alive) .. e1(st) .. e2(u.ammo) .. e1(u.fatigue * 63)
+      local f2 = (u.skirm and 1 or 0) + (u.blocked and 2 or 0) + ((u.order and u.order.evade) and 4 or 0)
+      us[i] = e1((u.morale + 2) / 2) .. e2(u.alive) .. e1(st) .. e2(u.ammo) .. e1(u.fatigue * 63) .. e1(f2)
     end
     return table.concat(parts), table.concat(us)
   end
   S.snapshot = snapshot
 
-  local KIND = { atk = 1, hit = 2, blk = 3, die = 4, knock = 5, up = 6, shoot = 7, arr = 8, ahit = 9, rout = 10, rally = 11, gen = 12, charge = 13, brace = 14, start = 15, ["end"] = 16, gone = 17 }
+  local KIND = { atk = 1, hit = 2, blk = 3, die = 4, knock = 5, up = 6, shoot = 7, arr = 8, ahit = 9, rout = 10, rally = 11, gen = 12, charge = 13, brace = 14, start = 15, ["end"] = 16, gone = 17, evade = 18 }
   S.KIND = KIND
   local function flushEv()
     if #S.ev == 0 then return end
@@ -211,7 +214,14 @@ function Med.init(G)
     local sz = D.SIZES[S.lobby.size] or D.SIZES[2]
     S.humanSide = S.lobby.side
     S.aiSide = (S.humanSide == 1) and 2 or 1
-    S.newBattle({ seed = S.lobby.seed, sizeK = sz.k, level = S.lobby.level, levelK = lv.k })
+    -- 两边的军队：玩家在大厅编的（不合规的去掉；空的用现成编制）；电脑按难度的军费编
+    local mine = D.validArmy(S.humanSide, S.lobby.army)
+    if #mine == 0 then mine = D.presetFor(S.humanSide, S.lobby.preset or 1) end
+    local theirs, style = S.aiArmy(S.aiSide, lv.k, S.lobby.seed)
+    S.aiStyle = style
+    local armies = { [S.humanSide] = mine, [S.aiSide] = theirs }
+    for sd = 1, 2 do table.insert(armies[sd], 1, "guard") end
+    S.newBattle({ seed = S.lobby.seed, sizeK = sz.k, level = S.lobby.level, levelK = lv.k, armies = armies })
     -- 难度：电脑那边的兵士气、攻防按难度加减
     for _, u in ipairs(S.units) do
       if u.side == S.aiSide then
@@ -229,9 +239,17 @@ function Med.init(G)
     local ok, err = pcall(function()
       if type(op) ~= "string" then return end
       if op == "setup" and isHost(pl) and S.phase == "lobby" and type(a) == "table" then
-        if a.side == 1 or a.side == 2 then S.lobby.side = a.side end
+        if (a.side == 1 or a.side == 2) and a.side ~= S.lobby.side then
+          S.lobby.side = a.side
+          S.lobby.army = D.presetFor(a.side, S.lobby.preset or 1)   -- 换了国家：兵种不一样，编制按现成的重来
+        end
         if type(a.level) == "number" and D.LEVELS[a.level] then S.lobby.level = a.level end
         if type(a.size) == "number" and D.SIZES[a.size] then S.lobby.size = a.size end
+        if type(a.preset) == "number" and D.PRESETS[a.preset] then
+          S.lobby.preset = a.preset
+          S.lobby.army = D.presetFor(S.lobby.side, a.preset)
+        end
+        if type(a.army) == "table" then S.lobby.army = D.validArmy(S.lobby.side, a.army) end
         pushState()
       elseif op == "begin" and isHost(pl) and S.phase == "lobby" then
         S.lobby.seed = math.random(1, 99999)
