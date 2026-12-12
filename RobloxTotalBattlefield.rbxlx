@@ -5204,7 +5204,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-12 01:28 f20b773"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-12 01:38 7826d95"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -69434,9 +69434,129 @@ function Rts.init(G)
   end
   S.filterName = filtered
 
-  -- cfg = { camp = "west" / "east", name, camo, color, enemies = { { persona, level } ... }（1～3 个）, allies = { ... }（0～1 个）, clock, seed }
-  --   首都读完了的话：国名、阵营、迷彩、国色用首都的（大厅里填的不算），再加首都的装备代际和出征加成
+  ---------------------------------------------------------------- 组队（第八十四包：同一个服务器里的人一起打）
+  -- 原来一个服务器同时一局、只有点「开战」的那一个人在打，别人在首都观战。现在：
+  --   房主（在首都点「出征」、开着出征窗的人）开一个房间；别人在首都顶上看见「某某在组一局」，点「加入盟友 / 加入对手」进来，
+  --   房主在出征窗里能换他们的边、请出去；开战时房间里的人都进这一局（各用自己首都的国名、阵营、迷彩、国色、装备代际、出征加成）。
+  --   一局最多四国（真人优先：放不下先去掉电脑对手、再去掉电脑盟友，对面至少留一国）；
+  --   房主关了出征窗、走了、五分钟没开战，房间散；队员走了从名单上去掉；打到一半有人掉线，他的国家交给电脑（Net.lua）
+  local ROOM_MAX, ROOM_TTL = 4, 300
+  S.room = nil
+  local function plName(pl)
+    local ok, n = pcall(function() return pl.DisplayName end)
+    if ok and type(n) == "string" and n ~= "" then return n end
+    return pl and tostring(pl.Name) or "?"
+  end
+  local function roomAlive()
+    local r = S.room
+    if not r then return nil end
+    if not r.host or not r.host.Parent or os.clock() - r.t > ROOM_TTL or S.phase == "play" then
+      S.room = nil
+      return nil
+    end
+    return r
+  end
+  local function memberOf(r, pl)
+    for i, m in ipairs(r.members) do
+      if m.pl == pl then return i, m end
+    end
+    return nil, nil
+  end
+  -- 发给客户端的房间（放在 Match 里）：房主、队员（名字、国名、哪边）
+  function S.roomInfo()
+    local r = roomAlive()
+    if not r then return nil end
+    local hc = S.capFor and S.capFor(r.host) or nil
+    local list = {}
+    for _, m in ipairs(r.members) do
+      local mc = S.capFor and S.capFor(m.pl) or nil
+      list[#list + 1] = { uid = m.pl.UserId, name = plName(m.pl), nation = mc and mc.name or "", side = m.side }
+    end
+    return { host = r.host.UserId, hostName = plName(r.host), hostNation = hc and hc.name or "", members = list, max = ROOM_MAX }
+  end
+  function S.roomDrop(pl)
+    local r = S.room
+    if not r then return end
+    if r.host == pl then
+      S.room = nil
+      S.pushMatch()
+      return
+    end
+    local i = memberOf(r, pl)
+    if i then
+      table.remove(r.members, i)
+      S.pushMatch()
+    end
+  end
+  local CMD = S.CMD or {}
+  for _, op in ipairs({ "roomOpen", "roomClose", "roomJoin", "roomLeave", "roomSide" }) do
+    if S.LOBBY_OPS then S.LOBBY_OPS[op] = true end
+  end
+  -- 房主开（打开出征窗）；已经开着就续上五分钟
+  CMD.roomOpen = function(_, _, _, _, _, pl)
+    if S.phase == "play" then return end
+    local r = roomAlive()
+    if r and r.host ~= pl then return end   -- 别人在组：只能加入
+    if r then
+      r.t = os.clock()
+    else
+      -- 自己在别人的房间里（那个房间已经散了才走得到这里）：不用管
+      S.room = { host = pl, members = {}, t = os.clock() }
+    end
+    S.pushMatch()
+  end
+  CMD.roomClose = function(_, _, _, _, _, pl)
+    local r = S.room
+    if r and r.host == pl then
+      S.room = nil
+      S.pushMatch()
+    end
+  end
+  -- 加入：side = "ally"（房主那边）/ "enemy"（对面）；已经在里面就换边
+  CMD.roomJoin = function(_, side, _, _, _, pl)
+    local r = roomAlive()
+    if not r or r.host == pl or S.phase == "play" then return end
+    side = (side == "enemy") and "enemy" or "ally"
+    local _, m = memberOf(r, pl)
+    if m then
+      m.side = side
+    else
+      if 1 + #r.members >= ROOM_MAX then return end
+      r.members[#r.members + 1] = { pl = pl, side = side }
+    end
+    S.pushMatch()
+  end
+  CMD.roomLeave = function(_, _, _, _, _, pl)
+    local r = S.room
+    if not r then return end
+    local i = memberOf(r, pl)
+    if i then
+      table.remove(r.members, i)
+      S.pushMatch()
+    end
+  end
+  -- 房主管队员：side = "ally" / "enemy" 换边，"kick" 请出去
+  CMD.roomSide = function(_, uid, side, _, _, pl)
+    local r = roomAlive()
+    if not r or r.host ~= pl then return end
+    uid = tonumber(uid)
+    for i, m in ipairs(r.members) do
+      if m.pl.UserId == uid then
+        if side == "kick" then table.remove(r.members, i) else m.side = (side == "enemy") and "enemy" or "ally" end
+        break
+      end
+    end
+    S.pushMatch()
+  end
+
+  -- cfg = { camp = "west" / "east", name, camo, color, enemies = { { persona, level } ... }（1～3 个）, allies = { ... }（0～2 个）, clock, seed }
+  --   开的人（房主）和房间里的人：首都读完了的话国名、阵营、迷彩、国色用首都的（大厅里填的不算），再加首都的装备代际和出征加成。
+  --   两边：A = 房主、加入盟友的人、电脑盟友；B = 加入对手的人、电脑对手（team 用 "A" / "B"，阵营只管装备和建筑的样子）
   function S.startFromLobby(pl, cfg)
+    local r = roomAlive()
+    if r and r.host ~= pl then return end   -- 别人在组队：等他开战（或者加入）
+    local members = r and r.members or {}
+    S.room = nil
     local cap = S.capFor and S.capFor(pl) or nil
     if cap then
       cfg.camp, cfg.camo, cfg.color = cap.camp, cap.camo, cap.color
@@ -69448,24 +69568,49 @@ function Rts.init(G)
       if v and v >= 1 and v <= n then return math.floor(v) end
       return dflt
     end
-    local nations = {}
-    nations[1] = {
-      name = (cap and cap.name ~= "" and cap.name) or filtered(pl, cfg.name) or ((camp == "west") and "西岭共和国" or "东原联邦"),
-      camp = camp, camo = pickIdx(cfg.camo, #D.CAMO, D.CAMPS[camp].camo), color = pickIdx(cfg.color, #D.NATION_COLORS, 1),
-      human = pl, start = 1, gen = cap and cap.gen or nil, perks = cap and cap.perks or nil,
-    }
-    local enemies = (type(cfg.enemies) == "table") and cfg.enemies or { { persona = "rush", level = "normal" } }
-    local allies = (type(cfg.allies) == "table") and cfg.allies or {}
-    local nE = math.clamp(#enemies, 1, 3)
-    local nA = math.clamp(#allies, 0, 1)
-    if nE + nA > 3 then nE = 3 - nA end
-    -- 出生点：自己西北；盟友西南（同在河西）；敌人东南、东北，剩下的西南
-    local startsE = (nA > 0) and { 2, 3 } or { 2, 3, 4 }
-    local names = table.clone(D.AI_NAMES)
     local rng = Random.new(os.time() % 100000)
+    -- 真人：A 边房主 + 加入盟友的，B 边加入对手的（掉线的不算）
+    local humansA, humansB = { pl }, {}
+    for _, m in ipairs(members) do
+      if m.pl and m.pl.Parent and m.pl ~= pl then
+        if m.side == "enemy" then humansB[#humansB + 1] = m.pl else humansA[#humansA + 1] = m.pl end
+      end
+    end
+    -- 电脑：大厅里配的（对手 1～3、盟友 0～2）
+    local enemies = (type(cfg.enemies) == "table") and table.clone(cfg.enemies) or { { persona = "rush", level = "normal" } }
+    local allies = (type(cfg.allies) == "table") and table.clone(cfg.allies) or {}
+    while #enemies > 3 do table.remove(enemies) end
+    while #allies > 2 do table.remove(allies) end
+    -- 一局最多四国、每边最多三国：真人优先，先去掉电脑对手（对面没有真人时至少留一个）、再去掉电脑盟友
+    local function total() return #humansA + #allies + #humansB + #enemies end
+    while total() > ROOM_MAX or #humansB + #enemies > 3 do
+      if #enemies > ((#humansB == 0) and 1 or 0) then table.remove(enemies)
+      elseif #allies > 0 then table.remove(allies)
+      else break end
+    end
+    while #humansA + #allies > 3 and #allies > 0 do table.remove(allies) end
+    if #humansB + #enemies == 0 then enemies = { { persona = "rush", level = "normal" } } end
+    -- 出生点：A 边 1（西北）、4（西南）、再不够用 3；B 边 2（东南）、3（东北）、4
+    local used = {}
+    local function takeStart(order)
+      for _, s0 in ipairs(order) do
+        if not used[s0] then used[s0] = true return s0 end
+      end
+      return 1
+    end
+    local names = table.clone(D.AI_NAMES)
     local function takeName()
-      local i = rng:NextInteger(1, #names)
-      return table.remove(names, i)
+      if #names == 0 then return "?" end
+      return table.remove(names, rng:NextInteger(1, #names))
+    end
+    local usedColor = {}
+    local function takeColor(want)
+      want = pickIdx(want, #D.NATION_COLORS, nil)
+      if want and not usedColor[want] then usedColor[want] = true return want end
+      for c = 1, #D.NATION_COLORS do
+        if not usedColor[c] then usedColor[c] = true return c end
+      end
+      return 1
     end
     local function aiCfg(a)
       local persona = (type(a) == "table" and D.PERSONA[a.persona or ""]) and a.persona or D.PERSONA_ORDER[rng:NextInteger(1, #D.PERSONA_ORDER)]
@@ -69477,17 +69622,35 @@ function Rts.init(G)
       local g = (D.LEVEL[ai.level] and D.LEVEL[ai.level].gen) or 1
       return { mbt = g, ifv = g, spaa = g, heli = g, jet = g }
     end
-    for i = 1, nA do
-      local ai = aiCfg(allies[i])
-      nations[#nations + 1] = { name = takeName(), camp = camp, camo = ((nations[1].camo) % #D.CAMO) + 1, color = 3, ai = ai, gen = aiGen(ai), start = 4 }
+    local nations, humanNid = {}, {}
+    local function addHuman(who, team, dfltCamp)
+      local c = S.capFor and S.capFor(who) or nil
+      local hc = (c and (c.camp == "east" or c.camp == "west")) and c.camp or dfltCamp
+      local nm = (c and c.name ~= "" and c.name) or ((who == pl) and filtered(pl, cfg.name)) or nil
+      nations[#nations + 1] = {
+        name = nm or ((hc == "west") and "西岭共和国" or "东原联邦"), camp = hc,
+        camo = pickIdx(c and c.camo or ((who == pl) and cfg.camo or nil), #D.CAMO, D.CAMPS[hc].camo),
+        color = takeColor(c and c.color or ((who == pl) and cfg.color or nil)),
+        human = who, pname = plName(who), team = team, gen = c and c.gen or nil, perks = c and c.perks or nil,
+        start = takeStart((team == "A") and { 1, 4, 3 } or { 2, 3, 4 }),
+      }
+      humanNid[who] = #nations
     end
-    for i = 1, nE do
+    for _, who in ipairs(humansA) do addHuman(who, "A", camp) end
+    for i = 1, #allies do
+      local ai = aiCfg(allies[i])
+      nations[#nations + 1] = { name = takeName(), camp = camp, camo = (pickIdx(cfg.camo, #D.CAMO, D.CAMPS[camp].camo) % #D.CAMO) + 1, color = takeColor(nil),
+        ai = ai, gen = aiGen(ai), team = "A", start = takeStart({ 4, 1, 3 }) }
+    end
+    for _, who in ipairs(humansB) do addHuman(who, "B", other) end
+    for i = 1, #enemies do
       local ai = aiCfg(enemies[i])
-      nations[#nations + 1] = { name = takeName(), camp = other, camo = D.CAMPS[other].camo + (i - 1), color = 1 + i, ai = ai, gen = aiGen(ai), start = startsE[i] }
+      nations[#nations + 1] = { name = takeName(), camp = other, camo = D.CAMPS[other].camo + (i - 1), color = takeColor(nil),
+        ai = ai, gen = aiGen(ai), team = "B", start = takeStart({ 2, 3, 4 }) }
     end
     S.newMatch({ seed = tonumber(cfg.seed) or rng:NextInteger(1, 9000), nations = nations, clock = math.clamp(tonumber(cfg.clock) or 15, 0, 24) })
     for pl2, p in pairs(S.P) do
-      p.nid = (pl2 == pl) and 1 or 0
+      p.nid = humanNid[pl2] or 0
       p.sent = {}
       p.bldSent = false
       p.reward = nil
@@ -70794,6 +70957,8 @@ function Capital.init(S)
         for _, o in pairs(S.nations) do
           if o.ai then
             if o.team ~= n.team then levels[#levels + 1] = o.ai.level or "normal" else allies += 1 end
+          elseif o.human and o.team ~= n.team then
+            levels[#levels + 1] = "hard"   -- 第八十四包：打真人按困难的电脑给
           end
         end
         local f, tp = CD.reward(levels, won, n.stats, S.t, allies)
@@ -72272,11 +72437,11 @@ function Net.init(S)
     for nid, n in pairs(S.nations) do
       list[#list + 1] = { id = nid, name = n.name, camp = n.camp, team = n.team, camo = n.camo, color = n.color, start = n.start,
         human = n.human and n.human.UserId or 0, persona = n.ai and n.ai.persona or nil, level = n.ai and n.ai.level or nil, defeated = n.defeated,
-        st = (S.phase == "over") and n.stats or nil, gen = n.gen }
+        st = (S.phase == "over") and n.stats or nil, gen = n.gen, pname = n.pname, aiTook = n.aiTook or nil }
     end
     table.sort(list, function(a, b) return a.id < b.id end)
     return { phase = S.phase, seed = S.seed, nations = list, you = p and p.nid or 0, clock0 = S.clock0, t = S.t, winner = S.winner,
-      reward = (S.phase == "over" and p) and p.reward or nil }
+      reward = (S.phase == "over" and p) and p.reward or nil, room = S.roomInfo and S.roomInfo() or nil }
   end
   S.matchInfo = matchInfo
   function S.pushMatch(pl)
@@ -72526,6 +72691,9 @@ function Net.init(S)
   end
 
   local CMD = {}
+  S.CMD = CMD   -- 第八十四包：别的模块（init.lua 的组队）往里加命令
+  -- 不在打的时候（大厅、首都里）也收的命令；组队那几条在 init.lua 里加进来
+  S.LOBBY_OPS = { start = true, lobby = true, resync = true }
   S.CMD = CMD
   CMD.move = function(p, ids, x, z, am)
     x, z = num(x, -D.HALF, D.HALF), num(z, -D.HALF, D.HALF)
@@ -72693,7 +72861,7 @@ function Net.init(S)
     p.tokens -= 1
     local f = CMD[op]
     if not f then return end
-    if op ~= "start" and op ~= "lobby" and op ~= "resync" and (S.phase ~= "play" or p.nid == 0) then return end
+    if not S.LOBBY_OPS[op] and (S.phase ~= "play" or p.nid == 0) then return end
     local ok, err = pcall(f, p, a, b, c, d, pl)
     if not ok and S.G and S.G.reportError then S.G.reportError("建国命令 " .. op, err) elseif not ok then warn("[建国] 命令 " .. op .. "：" .. tostring(err)) end
   end)
@@ -72708,13 +72876,26 @@ function Net.init(S)
   Players.PlayerRemoving:Connect(function(pl)
     local p = S.P[pl]
     S.P[pl] = nil
-    -- 一个人的局：人走了就结束
+    if S.roomDrop then pcall(S.roomDrop, pl) end   -- 组队里的人走了：房主走了房间散、队员走了名单上去掉
     if p and p.nid ~= 0 and S.phase == "play" then
       local anyHuman = false
       for pl2, p2 in pairs(S.P) do
         if pl2 ~= pl and p2.nid ~= 0 then anyHuman = true end
       end
-      if not anyHuman then S.phase = "lobby" end
+      if not anyHuman then
+        -- 一个人的局：人走了就结束
+        S.phase = "lobby"
+        S.pushMatch()
+      else
+        -- 第八十四包：几个人一起打的局，有人掉线——他的国家交给电脑接着打（普通难度、科技型），名单上写「电脑接管」
+        local n = S.nations[p.nid]
+        if n and not n.defeated then
+          n.human = nil
+          n.ai = { persona = "tech", level = "normal" }
+          n.aiTook = true
+          S.pushMatch()
+        end
+      end
     end
   end)
   for _, pl in ipairs(Players:GetPlayers()) do pinfo(pl) end
@@ -73493,7 +73674,8 @@ function Sim.init(S)
 
   ---------------------------------------------------------------- 开一局
 
-  -- cfg = { seed, nations = { { name, color, camo, camp = "west"（北约）/ "east"（华约）, team（默认 = 阵营）, human = Player 或 nil, ai = { persona, level } 或 nil, start,
+  -- cfg = { seed, nations = { { name, color, camo, camp = "west"（北约）/ "east"（华约）, team（默认 = 阵营；第八十四包起开局的是 "A" / "B"）, human = Player 或 nil,
+  --   pname（真人的玩家名，结算表上写）, ai = { persona, level } 或 nil, start,
   --   gen = { mbt = 1～3, … }（各槽第几代装备，首都科技树 / 电脑按难度；nil = 老的一套）, perks = { credits, units, bld, inf, mlrs }（首都的出征加成） } ... }, clock }
   function S.newMatch(cfg)
     S.units, S.blds, S.occ, S.events = {}, {}, {}, {}
@@ -73515,7 +73697,7 @@ function Sim.init(S)
       local st = S.map.starts[c.start or nid]
       S.nations[nid] = {
         id = nid, name = c.name, color = c.color or 1, camo = c.camo or 1, camp = c.camp or "west", team = c.team or c.camp or "west",
-        human = c.human, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
+        human = c.human, pname = c.pname, ai = c.ai, start = c.start or nid, sx = st.x, sz = st.z,
         credits = D.START_CREDITS + ((c.perks and tonumber(c.perks.credits)) or 0), powProd = 0, powUse = 0, popUse = 0, popCap = 0, popDirty = true, powDirty = true,
         gen = c.gen, perks = c.perks or {}, bldK = 1 + ((c.perks and tonumber(c.perks.bld)) or 0),
         queues = { bld = {}, def = {}, inf = {}, veh = {}, air = {}, res = {} }, ready = { bld = nil, def = nil },
@@ -138429,6 +138611,56 @@ function Capital.init(C)
     C.setScene("match")
     C.cmd("resync")
   end)
+  -- 第八十四包：组队——同一个服务器里别人开着出征窗（房间），顶上一条：「某某（国名）在组一局 · 加入盟友 / 加入对手」；
+  --   加入了：「已加入某某的一局（你在盟友 / 对手一边）· 等他开战」+ 换边、退出。自己是房主的不显示（出征窗里管）
+  local roomF = scaled(K.frame(gui, U2(0, 620, 0, 36), U2(0.5, -RW / 2, 0, 42), T.PANEL, A.panel))
+  roomF.AnchorPoint = Vector2.new(0.5, 0)
+  roomF.Visible = false
+  K.stroke(roomF, A.line)
+  local roomT = K.text(roomF, "", S.small, F.cond, T.TEXT, nil, U2(0, 14, 0, 9), U2(0, 330, 0, 18))
+  roomT.TextTruncate = Enum.TextTruncate.AtEnd
+  local joinA = K.button(roomF, L("加入盟友", "Join as ally"), U2(0, 120, 0, 26), U2(1, -258, 0, 5))
+  local joinB = K.button(roomF, L("加入对手", "Join as enemy"), U2(0, 120, 0, 26), U2(1, -132, 0, 5))
+  local roomMine = nil   -- 自己在房间里的那一条（side）
+  joinA.MouseButton1Click:Connect(function()
+    if roomMine then C.cmd("roomJoin", (roomMine.side == "ally") and "enemy" or "ally") else C.cmd("roomJoin", "ally") end
+  end)
+  joinB.MouseButton1Click:Connect(function()
+    if roomMine then C.cmd("roomLeave") else C.cmd("roomJoin", "enemy") end
+  end)
+  local function refreshRoom()
+    local r = C.match and C.match.room
+    local me = C.me and C.me.UserId
+    roomMine = nil
+    if not r or r.host == me or C.phase == "play" or C.phase == "over" then
+      roomF.Visible = false
+      return
+    end
+    for _, m in ipairs(r.members or {}) do
+      if m.uid == me then roomMine = m end
+    end
+    local who = (r.hostNation ~= "" and (r.hostNation .. "（" .. r.hostName .. "）")) or r.hostName
+    local n = 1 + #(r.members or {})
+    if roomMine then
+      roomT.Text = string.format(L("已加入 %s 的一局 · 你在%s · 等开战", "In %s's battle · %s side · waiting"), who,
+        (roomMine.side == "enemy") and L("对手", "enemy") or L("盟友", "ally"))
+      roomT.TextColor3 = T.GOOD
+      joinA.Text = L("换边", "Switch side")
+      joinB.Text = L("退出", "Leave")
+    else
+      roomT.Text = string.format(L("%s 在组一局 · %d / %d 人", "%s is forming a battle · %d / %d"), who, n, r.max or 4)
+      roomT.TextColor3 = T.TEXT
+      joinA.Text = L("加入盟友", "Join as ally")
+      joinB.Text = L("加入对手", "Join as enemy")
+    end
+    local full = (not roomMine) and n >= (r.max or 4)
+    joinA.Active, joinB.Active = not full, not full
+    joinA.BackgroundTransparency = full and 0.6 or 0
+    joinB.BackgroundTransparency = full and 0.6 or 0
+    roomF.Visible = true
+  end
+  C.on("match", refreshRoom)
+  C.refreshRoomStrip = refreshRoom
   local backF = Instance.new("ScreenGui")
   backF.Name = "RtsSpectate"
   backF.ResetOnSpawn = false
@@ -138448,6 +138680,7 @@ function Capital.init(C)
     right.Size = U2(0, RW, 1 / UIK, -34)
     toastF.Position = U2(0.5, -RW * UIK / 2, 0, 44 * UIK)
     busyF.Position = U2(0.5, -RW * UIK / 2, 0, 42 * UIK)
+    roomF.Position = U2(0.5, -RW * UIK / 2, 0, 42 * UIK)
   end
   relayout()
   cam:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
@@ -140604,7 +140837,7 @@ function Lobby.init(C)
   ---------------------------------------------------------------- 出征窗
 
   local cfg = { enemies = { { persona = "rush", level = "normal" } }, allies = {}, clock = 15 }
-  local sortieBox = modal(1040, 620, L("出征", "Deploy"))
+  local sortieBox = modal(1040, 700, L("出征", "Deploy"))
   local sBody = K.frame(sortieBox, U2(0, 620, 1, -130), U2(0, 28, 0, 72), T.PANEL, 1)
   label(sBody, L("对手", "Opponents"), 0, 0)
   local rowsF = K.frame(sBody, U2(1, 0, 0, 140), U2(0, 0, 0, 22), T.PANEL, 1)
@@ -140659,22 +140892,59 @@ function Lobby.init(C)
     end
   end)
   pickAlly(1)
-  label(sBody, L("开局时间", "Start time"), 0, 280)
-  local _, pickClock = segmented(sBody, { L("下午", "Afternoon"), L("黄昏", "Dusk"), L("夜晚", "Night") }, 60, 302, 100, function(j)
+  -- 第八十四包：真人指挥官（同一个服务器里在首都点了「加入」的人）——房主在这里换边、请出去
+  label(sBody, L("真人指挥官", "Commanders"), 0, 276)
+  local humanHint = K.text(sBody, "", S.tiny, F.cond, T.MUTE, nil, U2(0, 120, 0, 278), U2(1, -120, 0, 16))
+  local humansF = K.frame(sBody, U2(1, 0, 0, 104), U2(0, 0, 0, 298), T.PANEL, 1)
+  local function rebuildHumans()
+    for _, ch in ipairs(humansF:GetChildren()) do ch:Destroy() end
+    local r = C.match and C.match.room
+    local me = C.me and C.me.UserId
+    local mine = r and r.host == me
+    local list = (mine and r.members) or {}
+    if #list == 0 then
+      K.text(humansF, L("同一服务器的人在首都顶上点「加入盟友 / 加入对手」就进这一局", "Players on this server join from the bar at the top of their capital"),
+        S.small, F.cond, T.MUTE, nil, U2(0, 0, 0, 6), U2(1, 0, 0, 17))
+    end
+    for i, m in ipairs(list) do
+      local y = (i - 1) * 34
+      local who = (m.nation ~= "" and (m.nation .. "  ·  " .. m.name)) or m.name
+      local t = K.text(humansF, who, S.small, F.cond, T.TEXT, nil, U2(0, 0, 0, y + 7), U2(0, 250, 0, 17))
+      t.TextTruncate = Enum.TextTruncate.AtEnd
+      local _, pickS = segmented(humansF, { L("盟友", "Ally"), L("对手", "Enemy") }, 260, y, 70, function(j)
+        local want = (j == 2) and "enemy" or "ally"
+        if want ~= m.side then C.cmd("roomSide", m.uid, want) end
+      end)
+      pickS((m.side == "enemy") and 2 or 1)
+      local kick = K.button(humansF, L("请出", "Remove"), U2(0, 70, 0, 30), U2(0, 412, 0, y))
+      kick.MouseButton1Click:Connect(function() C.cmd("roomSide", m.uid, "kick") end)
+    end
+    -- 一局最多四国：真人优先，放不下开战时先去掉电脑对手、再去掉电脑盟友
+    local total = 1 + #list + #cfg.enemies + #cfg.allies
+    if total > 4 then
+      humanHint.Text = string.format(L("一局最多四国：现在 %d 国，开战时去掉 %d 个电脑", "Max 4 nations: %d now, %d AI will be dropped"), total, total - 4)
+      humanHint.TextColor3 = T.WARN
+    else
+      humanHint.Text = L("一局最多四国 · 真人优先", "Up to 4 nations · players first")
+      humanHint.TextColor3 = T.MUTE
+    end
+  end
+  label(sBody, L("开局时间", "Start time"), 0, 410)
+  local _, pickClock = segmented(sBody, { L("下午", "Afternoon"), L("黄昏", "Dusk"), L("夜晚", "Night") }, 60, 432, 100, function(j)
     cfg.clock = ({ 15, 17.6, 21 })[j]
   end)
   pickClock(1)
   K.text(sBody, L("电脑的装备：简单、普通一代 · 困难二代 · 残酷三代", "AI equipment: easy/normal gen 1 · hard gen 2 · brutal gen 3"),
-    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 356), U2(1, 0, 0, 16))
+    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 482), U2(1, 0, 0, 16))
   K.text(sBody, L("采矿、占油井攒钱 · 电力不够生产减半 · 住宅加人口", "Mine ore and capture oil · keep power up · housing raises population"),
-    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 376), U2(1, 0, 0, 16))
+    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 502), U2(1, 0, 0, 16))
   K.text(sBody, L("左键选 · 拖框多选 · 右键下令 · F 攻击移动 · WASD 平移 · 滚轮推拉", "LMB select · drag box · RMB order · F attack-move · WASD pan · wheel zoom"),
-    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 396), U2(1, 0, 0, 16))
+    S.tiny, F.cond, T.MUTE, nil, U2(0, 0, 0, 522), U2(1, 0, 0, 16))
   -- 只换了脚本、地点文件还开着流式加载：提醒关掉（沙盘的地形是客户端自己写的，流式会把它盖掉）
   local okS, streaming = pcall(function() return workspace.StreamingEnabled end)
   if okS and streaming then
     K.text(sBody, L("提示：Studio 里选中 Workspace，把 StreamingEnabled 取消勾选再保存（不然地形可能显示不全）", "Tip: turn off Workspace.StreamingEnabled in Studio"),
-      S.tiny, F.cond, T.WARN, nil, U2(0, 0, 0, 420), U2(1, 0, 0, 16))
+      S.tiny, F.cond, T.WARN, nil, U2(0, 0, 0, 546), U2(1, 0, 0, 16))
     warn("[建国] 这个地点开着流式加载（Workspace.StreamingEnabled）：沙盘的地形是客户端自己写的，请在 Studio 里关掉再保存")
   end
   -- 右边一列：国家、装备、加成、奖励
@@ -140727,16 +140997,31 @@ function Lobby.init(C)
     perkT.Text = (#lines > 0) and table.concat(lines, " · ") or L("没有（首都里盖军营、兵工厂，研究出征后勤）", "None yet (barracks, arsenal, logistics research)")
     local levels = {}
     for _, e in ipairs(cfg.enemies) do levels[#levels + 1] = e.level end
+    local room = C.match and C.match.room
+    local me = C.me and C.me.UserId
+    if room and room.host == me then
+      for _, m in ipairs(room.members or {}) do
+        if m.side == "enemy" then levels[#levels + 1] = "hard" end   -- 打真人按困难算（Capital.lua capAfterMatch）
+      end
+    end
     local f, tp = CD.reward(levels, true, {}, 900, #cfg.allies)
     rewT.Text = string.format(L("资金 %s · 科技点 %d", "Funds %s · TP %d"), fmtN(f), tp)
-    local busy = (C.phase == "play" or C.phase == "over") and (C.you or 0) == 0
-    busyT.Text = busy and L("另一位指挥官正在作战，等这一局打完", "Another commander is in a battle") or ""
+    local otherRoom = room and room.host ~= me
+    local busy = ((C.phase == "play" or C.phase == "over") and (C.you or 0) == 0) or otherRoom
+    if otherRoom then
+      busyT.Text = string.format(L("%s 在组一局：在首都顶上点「加入」，或者等他开战", "%s is forming a battle: join from the top bar or wait"), room.hostName or "?")
+    else
+      busyT.Text = busy and L("另一位指挥官正在作战，等这一局打完", "Another commander is in a battle") or ""
+    end
+    if rebuildHumans then rebuildHumans() end
     start.Active = not busy
     start.AutoButtonColor = false
     start.BackgroundTransparency = busy and 0.6 or 0
   end
   start.MouseButton1Click:Connect(function()
     if (C.phase == "play" or C.phase == "over") and (C.you or 0) == 0 then return end
+    local room = C.match and C.match.room
+    if room and C.me and room.host ~= C.me.UserId then return end   -- 别人在组队
     local enemies = {}
     for _, e in ipairs(cfg.enemies) do
       enemies[#enemies + 1] = { persona = (e.persona ~= "random") and e.persona or nil, level = e.level }
@@ -140747,14 +141032,20 @@ function Lobby.init(C)
   end)
   sCancel.MouseButton1Click:Connect(function()
     sortieBox.Visible = false
+    C.cmd("roomClose")   -- 第八十四包：关了出征窗，房间散
     C.emit("modal")
   end)
   function C.openSortie()
     start.Text = L("开战", "Start")
+    -- 第八十四包：打开出征窗就开一个房间（同一服务器的人能加入）；别人已经在组就不开
+    local room = C.match and C.match.room
+    if not (room and C.me and room.host ~= C.me.UserId) then C.cmd("roomOpen") end
     refreshSummary()
     sortieBox.Visible = true
     C.emit("modal")
   end
+  -- 房间变了（有人加入、换边、走了）：出征窗开着就刷新
+  C.on("match", function() if sortieBox.Visible and refreshSummary then refreshSummary() end end)
   function C.modalOpen() return nationBox.Visible or sortieBox.Visible end
   function C.closeModals()
     nationBox.Visible = false
@@ -140834,7 +141125,9 @@ function Lobby.init(C)
       local y = 32 + (row - 1) * 28
       local st = n.st or stats[n.id] or (n.id == C.you and C.meState and C.meState.st) or {}
       local rel = C.rel(n.id)
-      local vals = { n.name, st.built or "—", (st.killed or 0) + (st.killedB or 0), (st.lost or 0) + (st.lostB or 0), floor(st.harvested or 0), floor(st.oil or 0) }
+      -- 第八十四包：真人的国家后面写玩家名；掉线由电脑接管的写一声
+      local nm = n.name .. ((n.pname and n.id ~= C.you) and ("  " .. n.pname) or "") .. (n.aiTook and L("（电脑接管）", " (AI)") or "")
+      local vals = { nm, st.built or "—", (st.killed or 0) + (st.killedB or 0), (st.lost or 0) + (st.lostB or 0), floor(st.harvested or 0), floor(st.oil or 0) }
       x = 0
       for i, c in ipairs(cols) do
         local col = (i == 1) and ((rel == "enemy") and T.BAD or T.GOOD) or T.TEXT
