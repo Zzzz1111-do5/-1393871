@@ -8,7 +8,8 @@
   另外「新模型_<日期>.zip」只装上次发模型以后新加的，已经导过全套的只导这一包就行。每个包里都有这份说明。
   models/ 最外面那些 aa.glb、tank.glb、all_units.glb……是更早的一套，零件没有 V_ / A_ 前缀，游戏不认，不用导）
 游戏本身：RobloxTotalBattlefield.rbxlx（最新的游戏，用 Roblox Studio 打开）；只想换脚本、不动自己地点里导入的模型：ScriptsUpdate.rbxmx（见下面「三、只换脚本」）
-另一个游戏「沙盘建国」（建国 RTS，12-12 第八十三包起单独一个文件）：SandtableNations.rbxlx；ScriptsUpdate.rbxmx 两个游戏共用
+另一个游戏「沙盘建国」（建国 RTS，12-12 第八十三包起单独一个文件）：SandtableNations.rbxlx；ScriptsUpdate.rbxmx 三个游戏共用
+第三个游戏「铁冠」（中世纪即时战斗，12-12 第八十八包起）：IronCrown.rbxlx；它的模型在 models/med/（9 个 .glb，见第八十八包）
 模型一共 197 个 .glb（12-02 按文件夹重数：veh 53、air 50、wpn 1、stores 1、ship 8、optics 70、scenery 2、bld 6、rocks 1、terrain 2、ui 2、fps_m4.glb 1；压缩包里在 models/ 下面；包里还有游戏文件、这份说明、载具内饰按键说明），按文件夹分：
   1. 地面载具                  veh/      53 个（12-02 加了九个：pgz95 / pgz09 / hq17 / fk2000 / m42 / adats / nasams 七辆防空车，gepard1a2.glb / type87rcv2.glb 是猎豹、87 式侦察警戒车换的新模型——见第三十五包；bmpt.glb / zbl08g.glb / zbd04g.glb 是 11-29 加的 BMPT「终结者」、08 式轮式 / 04 式履带步兵战车（改）；坦克、步战车、自行火炮、防空车……；kitera.glb 是坦克上补贴的爆反砖；15 式轻坦 11-19 删了；m1a1i.glb 是 11-24 换的带炮塔内饰的 M1A1；
                                          t90m.glb / pantsir.glb 是 11-24 加的 T-90M、铠甲-S1；leclerc / t72b3 是 11-24 夜加的勒克莱尔、T-72B3；
@@ -42,6 +43,26 @@
     先在命令栏（要在编辑状态下，不是测试运行中）粘下面这一行，删掉以前导入过的全部零件，再照「一、导入」把上面每个文件夹都导一遍：
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
+
+  12-12 B 第八十八包（新游戏「铁冠」：中世纪即时战斗，第一块——一场野战）：新文件 IronCrown.rbxlx（用 Studio 打开，点「开始」直接进）
+    · 原创的中世纪大规模战斗（势力、兵种、地名都是自己起的，不照搬现成游戏）：两国对阵，你指挥一方，对面是电脑将领
+      - 兵种：民兵矛手、披甲步兵、长弓手、骑士、主帅卫队；一方 10 个兵团，兵力「中」一方约 210 人
+      - 大厅：选阵营（瓦伦王国 / 邓马克公国）、难度、兵力 → 开战；布阵：右键拖一条线摆阵 → 点「开战」
+      - 打起来：弓手一轮轮抛射（箭有限）；近战一对一砍，出手、挡、挨打、倒下都对得上；骑兵冲锋能把人撞飞；矛兵见骑兵冲来自动蹲下顶矛；
+        伤亡、侧面背后挨打、被冲锋撞上都掉士气，掉到底就溃逃，跑开了能重整一次；主帅战死全军动摇
+      - 操作：左键选 / 框选 / Shift 加选 / Ctrl+A 全选；右键走 / 打，双击右键冲锋；右键拖线摆阵；R 下一条命令跑步、H 原地停、F 弓手自由射击开关、
+        空格暂停（只有一个人时）；WASD 移镜头、Q E 转、滚轮远近（拉近能贴到士兵跟前看他们打）、按住中键拖着转；双击底下的兵团卡镜头跳过去
+    · 模型和动作（这一包最大的部分）：
+      - 9 个模型 models/med/*.glb：8 种士兵（levy_a、levy_b 民兵，maa_a、maa_b 披甲步兵，archer_a、archer_b 长弓手，knight 骑士，lord 主帅）+ 战马 horse.glb；
+        用 Quaternius 的 CC0（公有领域）素材拼的真人比例人体、服装、兵器，锁甲、罩袍、头盔、马衣是自己生成的；罩袍、盾面、兜帽、马衣是国色（游戏里按势力染色）
+      - 动作：人 36 套 + 马 4 套（站、走、齐步、小跑、冲锋、四套剑击、矛刺、盾击、格挡、举盾挡、盾被打开、推挤、受击、被撞飞、爬起来、倒地……）；
+        新做的：拄矛、举矛过肩、刺、蹲下顶矛、抛射 / 平射一轮（侧身、从箭袋抽箭、搭弦、拉满到下颌、撒放，弓弦跟着手拉开）、骑乘、夹骑枪
+    · 要做的：在 Studio 里用「导入 3D」把 models/med 下的 9 个 .glb 一个个导进来（导进 Workspace，导入设置用默认），然后点「开始」——
+      开服自动收进 ReplicatedStorage.Imported.Med；导一次以后可以存成 rbxm 放进 models/imported，以后的地点文件都带着（同以前的做法）
+      - 不导入也能玩：士兵是零件拼的小人（同一套动作照样在动），导了才是真模型
+      - 导完输出窗口要是有「[铁冠] 模型 xxx 认不出骨架」，截图给我
+    · 还没做（后面的包）：景物换原模型（树、村舍）、攻城、战役地图（城镇经营、招兵、外交、封臣）、更多兵种、两个人对打
+    · 测试是在模拟器里跑的（不是 Studio）：电脑对电脑打完一整场（6 分钟左右分出胜负）、客户端从大厅到结算、导入模型的骨架对得上
 
   12-12 B 第八十七包（沙盘建国：设置）：换脚本（ScriptsUpdate.rbxmx）或者换整个 SandtableNations.rbxlx
     · 首都、沙盘的顶栏最右边多了「设置」（Esc 关）：

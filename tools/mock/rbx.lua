@@ -1295,6 +1295,20 @@ def("Attachment", "Instance", { Position = { T.Vector3, v3() }, CFrame = { T.CFr
     return pos
   end,
 } })
+-- 骨头（蒙皮网格导入后的 Bone，「铁冠」第八十八包）：Attachment 的子类，CFrame 是相对父骨 / 零件的静止位置，Transform 是动画叠上去的
+local function boneWorld(o, withT)
+  local p = rawget(o, "_parent")
+  local cf = o._p.CFrame or CFrame.new()
+  if withT and o._p.Transform then cf = cf * o._p.Transform end
+  if p and p._cls == "Bone" then return boneWorld(p, withT) * cf end
+  if p and isA(p._cls, "BasePart") then return partCF(p) * cf end
+  return cf
+end
+def("Bone", "Attachment", { Transform = { T.CFrame, CFrame.new() } }, { ro = {
+  WorldCFrame = function(o) return boneWorld(o, false) end,
+  TransformedWorldCFrame = function(o) return boneWorld(o, true) end,
+  WorldPosition = function(o) return boneWorld(o, false).Position end,
+} })
 def("Decal", "Instance", { Transparency = { T.number, 0 }, Texture = { T.string, "" }, Face = { E("NormalId"), Enum.NormalId.Front }, Color3 = { T.Color3, newC3(1, 1, 1) },
   LocalTransparencyModifier = { T.number, 0 } })   -- 只改本机怎么画（Roblox 自带的镜头脚本藏人物的脸就用它；Client/Stream.lua 淡入）
 def("Tool", "Model", { RequiresHandle = { T.bool, true }, CanBeDropped = { T.bool, true }, ToolTip = { T.string, "" }, Grip = { T.CFrame, CFrame.new() }, Enabled = { T.bool, true },

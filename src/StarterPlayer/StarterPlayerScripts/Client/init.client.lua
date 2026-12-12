@@ -70,6 +70,11 @@ end)
 -- 建国（沙盘指挥，用户 12-07）：模式是 rts（Config.Mode，Workspace 属性 GameMode 可改；12-08 起默认 wt）时交给 Client/Rts，下面原来的载具对战模块不加载
 do
   local mode = workspace:GetAttribute("GameMode") or G.Config.Mode
+  if mode == "med" then
+    local ok, err = pcall(function() require(script:WaitForChild("Med")).init(G) end)
+    if not ok then warn("[铁冠] 客户端启动出错：" .. tostring(err)) end
+    return
+  end
   if mode == "rts" then
     local ok, err = pcall(function() require(script:WaitForChild("Rts")).init(G) end)
     if not ok then warn("[沙盘建国] 建国模式（客户端）启动出错：" .. tostring(err)) end

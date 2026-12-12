@@ -13,6 +13,12 @@ local Config = require(RS:WaitForChild("Config"))
 --   12-08 用户「你还是改回之前那个战雷的那种吧」：Config.Mode 改回 "wt"（默认就是下面的载具对战），Workspace 属性 GameMode = "rts" 还能临时进建国
 do
   local mode = workspace:GetAttribute("GameMode") or Config.Mode
+  -- 第八十八包：「铁冠」（中世纪即时战斗，单独的地点文件 IronCrown.rbxlx，Workspace 属性 GameMode = "med"）
+  if mode == "med" then
+    local ok, err = pcall(function() require(script:WaitForChild("Med")).init({ Config = Config }) end)
+    if not ok then warn("[铁冠] 启动出错：" .. tostring(err)) end
+    return
+  end
   if mode == "rts" then
     local ok, err = pcall(function() require(script:WaitForChild("Rts")).init({ Config = Config }) end)
     if not ok then warn("[沙盘建国] 建国模式启动出错：" .. tostring(err)) end

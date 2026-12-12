@@ -1566,6 +1566,21 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第八十八包（12-12）**：新游戏「铁冠」（中世纪即时战斗，用户「做一个动画极其精美……中世纪的 medival3 的那种游戏……做到 roblox 里；建模你自己去找下载」）。
+  原创类型游戏，不照搬。设计见 docs/med_design.md
+  - 模式：Workspace 属性 `GameMode = "med"` → `Main/Med`、`Client/Med`（init.server / init.client 开头分流，同 rts）；`tools/build.luau --med` → IronCrown.rbxlx（关流式、草叶开、GrassLength 0.7）
+  - 共用：`MedDefs.lua`（D.M = 3.5 格 / 米、HALF 1050、兵种表、士气常数、快照字母表）、`MedMap.lua`（种子地图：h / slope / surface / slow、树林、树、村舍、田、布阵区 ±440）、
+    `MedAnim.lua`（生成的，210 KB：sk.men 25 根 / sk.horse 29 根的静止 TRS（glTF 坐标），40 个动作，每帧 Δ = 静止⁻¹ × 动画，12 位量化）
+  - 服务器 `Med/Sim.lua`：到人推演（锚点 = 第一排正中 → `anchorFromCenter` / `settle`，不然原地重整会往后退半个阵；进攻命令锚点朝对方前沿走 `stopD`）、
+    出手 / 命中分开（`s.pend`，命中时刻 = MedAnim ev.hit）、`strike` 掷骰、冲锋 `chargeHit`、顶矛 `u.brace`、箭 `S.fire` / `stepArrows`、士气 / 疲劳 / 溃逃 / 重整、`checkEnd`；
+    `Med/AI.lua`；`Med/init.lua`：收导入（MeshPart `K_<兵种>` / `H_horse` 的最外层 Model → `Imported.Med.<名>`）、远程 MedRemotes（Cmd / State / Snap / Ev）、大厅、快照编码、事件编号 `S.KIND`、主循环（S.noLoop 测试用）
+  - 客户端 `Client/Med/`：Anim（认骨架：四个地标骨算 G 和 k，逐骨 O，`Transform = O⁻¹ Δ O`；g2m = 朝向修正 × G；零件拼的后备人 / 马自己算 FK；层：走跑相位 / 上半身 / 动作淡入淡出）、
+    Troops（快照插值、事件队列按服务器时刻放、LOD 三档 + 预算 C.boneBudget、骑手坐 seat 轨迹）、World、Fx、Cam、Input（地面拾取靠 map.h 步进 + 二分，不靠地形碰撞）、UI
+  - 素材管线 `tools/med/`：medlib / rigkit / bakekit（共用）、men.py（8 种兵）、horse.py、anim.py（库里 26 + 镜像 2 + IK 新做 8）、anim2lua.py；素材在 scratchpad，模型出到 models/med/
+  - 模拟器：rbx.lua 加了 `Bone`（Attachment 子类，Transform、WorldCFrame、TransformedWorldCFrame）；common.lua `T.med`
+  - 测试：新 med_sim.lua（电脑对电脑一整场：seed 1 → 346 秒一方胜，箭 2241、近战出手 1348、溃逃 20、重整 6；seed 3 也全过）、
+    med_client.lua（造导入模型：k = 3.571、O 全单位、手的位置差 0.0000 格；大厅 → 布阵 → 开打 → 动作 → 结算 → 回大厅；事件编号两边一致）。语法检查过；lint 0 错误、76 条提示（同基线）
+
 - **B 第八十七包（12-12）**：沙盘建国设置
   - 新 `Client/Rts/Prefs.lua`（模块表 Touch 后面）：`C.prefs = { vol, dof, shadow, edge, ui }`，`apply()`：`C.settings.dof`（Look.lua 本来就看它）、
     `C.edgeScroll`（Cam.lua 本来就看它）、`Lighting.GlobalShadows`、`SoundService.Master.Volume`（借来的 Fx.lua 建的组）、`C.uiMul` 变了发 `prefs` 事件；
