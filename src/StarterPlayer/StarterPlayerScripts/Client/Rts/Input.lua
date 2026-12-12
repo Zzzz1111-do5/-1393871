@@ -445,7 +445,8 @@ function Input.init(C)
           end
         end
       elseif k == KC.Escape then
-        if C.place then C.cancelPlace() elseif C.mode then C.mode = nil else C.clearSel() end
+        if C.prefsOpen and C.prefsOpen() then C.closePrefs()
+        elseif C.place then C.cancelPlace() elseif C.mode then C.mode = nil else C.clearSel() end
       elseif k == KC.F then
         if #myUnits() > 0 then C.mode = "am" end
       elseif k == KC.X then

@@ -2,7 +2,7 @@
 -- 建国（沙盘指挥）——客户端入口。init.client.lua 开头看到 Config.Mode == "rts" 就交到这里（原来的载具对战模块不加载）。设计见 docs/rts_design.md
 --   子模块共用一个上下文 C：World 地形和景物 · Look 光照、昼夜、移轴景深 · Cam 指挥镜头 · Units 单位的样子 · Blds 建筑的样子 ·
 --   Fx 弹道、爆炸 · Input 选中和下命令 · UI 指挥台界面 · Mini 小地图 · Lobby 建国 / 出征弹窗、结算 · Capital 首都（第②步）·
---   Title 进游戏的标题页（第八十三包：建国独立成一个游戏「沙盘建国」）· Guide 第一局的新手引导（第八十五包）· Touch 手机操作（第八十六包）
+--   Title 进游戏的标题页（第八十三包：建国独立成一个游戏「沙盘建国」）· Guide 第一局的新手引导（第八十五包）· Touch 手机操作（第八十六包）· Prefs 设置（第八十七包）
 --   两个场景（C.scene）：capital 首都（进服、打完回来）· match 沙盘上的一局（自己在打，或在首都点了「观战」）
 local Rts = {}
 
@@ -80,7 +80,7 @@ function Rts.init(G)
   end
 
   -- Title（第八十三包）放最前：标题页先盖住整屏，后面的模块慢慢起、首都慢慢铺
-  for _, name in ipairs({ "Title", "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Guide", "Touch", "Lobby", "Capital" }) do
+  for _, name in ipairs({ "Title", "World", "Look", "Cam", "Units", "BldArt", "Blds", "Fx", "Input", "Mini", "UI", "Guide", "Touch", "Prefs", "Lobby", "Capital" }) do
     local mod = script:WaitForChild(name, 10)
     if not mod then
       C.showError("缺少模块 " .. name)

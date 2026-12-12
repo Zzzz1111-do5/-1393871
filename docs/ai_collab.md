@@ -1566,6 +1566,18 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第八十七包（12-12）**：沙盘建国设置
+  - 新 `Client/Rts/Prefs.lua`（模块表 Touch 后面）：`C.prefs = { vol, dof, shadow, edge, ui }`，`apply()`：`C.settings.dof`（Look.lua 本来就看它）、
+    `C.edgeScroll`（Cam.lua 本来就看它）、`Lighting.GlobalShadows`、`SoundService.Master.Volume`（借来的 Fx.lua 建的组）、`C.uiMul` 变了发 `prefs` 事件；
+    窗（ScreenGui RtsPrefs，560 × 430，同出征窗的分段键）五行；改了马上 apply，一秒后 `C.capCmd("prefs", {...})`；收到首都存档（C.on("cap")）用存的（刚改还没发的不让盖）。
+    `C.openPrefs / closePrefs / prefsOpen`；Esc 先关它（Input.lua、Capital.lua）
+  - 顶栏「设置」按钮：首都在电力读数右边（U2(1, -70)）；沙盘的读数整体左挪 70（资金 −630、电力 −450、人口 −260）腾出右头。
+    UI.lua、Capital.lua 的 relayout：`UIK = 原来的 × (C.uiMul or 1)`，`C.on("prefs", relayout)`
+  - 服务器 Capital.lua：`cleanPrefs`（音量按 0.05 取整夹 0～1、ui 取 0.85 / 1 / 1.15 最近的、三个开关不是 false 就是开）；`clean()` 读档时洗、`stateOf` 带上、
+    命令 `prefs` 只记下来存档（不整份推回去，首都不用重拼）。测试钩子 `S.capRaw(pl)`、`S.capCleanPrefs`
+  - 测试：新 rts_prefs.lua（18 项：顶栏「设置」、打开；音量 50% → Master 0.5；景深关；阴影关；界面「大」→ uiMul 1.15、首都 UIScale 0.700 → 0.805；
+    一秒后进存档；等存档写进 DataStore（两次写隔 7 秒）后本机改回默认、重新读档 → 回来了；Esc 关；服务器洗坏数据）。rts_client 照旧全过
+
 - **B 第八十六包（12-12）**：沙盘建国手机操作（设计第③步「手机操作」）。原来 Input.lua 只认 MouseButton1 / 2 和键盘
   - 新 `Client/Rts/Touch.lua`（模块表 Guide 后面）：`UIS.TouchStarted / Moved / Ended`（从按钮上按下去的 gp 不管）自己按手指算——
     一根拖：`pan(from, to)` 两点各打一次地面（C.groundAt）差多少挪多少（打不到按 dist / 1400 估）；「框选」开着：`C.box` 画框，松手 `C.boxSelect`；

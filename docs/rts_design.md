@@ -79,6 +79,7 @@
 - 构建：`lune run tools/build.luau --rts` 出 `SandtableNations.rbxlx`（`GameMode = rts`、关流式、地形不长草叶）；ScriptsUpdate.rbxmx 两个游戏共用。
   Studio 插件（`tools/studio/PluginTasks.lua`）看到 `GameMode = rts` 就关流式、不烘焙全面大战场的地图、不提醒导沙丘 / 石头。
 - 进游戏先是标题页（`Client/Rts/Title.lua`：游戏名、铺首都的进度、构建标记），首都铺好再淡出。
+- 设置（`Client/Rts/Prefs.lua`，第八十七包）：顶栏「设置」——总音量、移轴景深、阴影、屏幕边缘平移、界面大小，存在首都存档里（`cap.prefs`）。
 - 第一局的新手引导（`Client/Rts/Guide.lua`，第八十五包）：出征窗「新手引导」开着（没打过一局的默认开）就在左上角一步一步给目标（九步：选中建设车 → 展开 →
   发电厂 → 精炼厂 → 兵营 → 训练步枪兵 → 拖框下令 → 车辆厂和坦克 → 拆一座敌人的建筑），该点的卡描琥珀边、页签自动翻，不挡操作
 - 服务器 `Main/init.server.lua`、客户端 `Client/init.client.lua` 开头看模式：rts 就交给 `Main/Rts`、`Client/Rts`，后面的老模块不加载。

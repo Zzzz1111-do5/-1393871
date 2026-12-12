@@ -70,6 +70,21 @@ function Capital.init(S)
     return v
   end
   -- 读来的档：只留认得的、范围对的；建筑一座座验（在地块里、不重叠、国家大厦只有一座）；认不得的字段原样留着
+  -- 第八十七包：设置（总音量、移轴景深、阴影、屏幕边缘平移、界面大小）存在首都存档里，换设备、换服务器都在
+  local UI_SIZES = { 0.85, 1, 1.15 }
+  local function cleanPrefs(t)
+    t = (type(t) == "table") and t or {}
+    local ui = num(t.ui, 1)
+    local best, bd = 1, 9
+    for _, v in ipairs(UI_SIZES) do
+      if math.abs(v - ui) < bd then best, bd = v, math.abs(v - ui) end
+    end
+    return {
+      vol = math.clamp(floor(num(t.vol, 1) * 20 + 0.5) / 20, 0, 1),
+      dof = t.dof ~= false, shadow = t.shadow ~= false, edge = t.edge ~= false, ui = best,
+    }
+  end
+  S.capCleanPrefs = cleanPrefs
   local function clean(d)
     if type(d) ~= "table" then return nil end
     local c = CD.fresh(now())
@@ -82,6 +97,7 @@ function Capital.init(S)
     c.tp = max(0, num(d.tp, 0))
     c.t = num(d.t, now())
     c.made = num(d.made, now())
+    c.prefs = cleanPrefs(d.prefs)
     local st = (type(d.st) == "table") and d.st or {}
     c.st = { games = max(0, floor(num(st.games, 0))), wins = max(0, floor(num(st.wins, 0))) }
     c.tech = {}
@@ -201,6 +217,7 @@ function Capital.init(S)
     return {
       name = c.name, camp = c.camp, camo = c.camo, color = c.color, funds = floor(c.funds), tp = c.tp, blds = c.blds, tech = c.tech, st = c.st,
       rates = p.rates, perks = CD.perksOf(c), gen = CD.gensOf(c), save = p.canSave == true, offline = p.offline,
+      prefs = c.prefs or cleanPrefs(nil),
     }
   end
   local function push(pl, light)
@@ -272,6 +289,7 @@ function Capital.init(S)
     save(pl)
   end
   S.capLoad = load   -- 测试用
+  S.capRaw = function(pl) return P[pl] and P[pl].cap or nil end   -- 测试用（第八十七包：看设置存没存）
 
   ---------------------------------------------------------------- 命令
 
@@ -351,6 +369,12 @@ function Capital.init(S)
       c.name = (c.camp == "west") and "西岭共和国" or "东原联邦"
     end
     return nil, true
+  end
+  -- 第八十七包：设置——客户端自己已经用上了，这里只记下来存档（不再整份推回去，首都不用重拼）
+  CMD.prefs = function(pl, p, t)
+    p.cap.prefs = cleanPrefs(t)
+    save(pl)
+    return nil, false
   end
   S.capCMD = CMD
 

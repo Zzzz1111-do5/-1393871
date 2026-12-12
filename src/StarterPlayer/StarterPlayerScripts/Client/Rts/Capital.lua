@@ -573,6 +573,10 @@ function Capital.init(C)
   local popT = readout(-484, L("人口", "Population"), 72)
   local empT = K.text(top, "", S.tiny, F.mono, T.MUTE, nil, U2(1, -484 + 74, 0, 17), U2(0, 90, 0, 13))
   local powT = readout(-300, L("电力（用 / 发）", "Power (use / gen)"), 130)
+  -- 第八十七包：右头「设置」（Prefs.lua）
+  local prefsB = K.button(top, L("设置", "Settings"), U2(0, 60, 0, 24), U2(1, -70, 0, 5))
+  prefsB.TextSize = S.small
+  prefsB.MouseButton1Click:Connect(function() if C.openPrefs then C.openPrefs() end end)
 
   -- 右栏：三页 + 出征
   local right = scaled(K.frame(gui, U2(0, RW, 1, -34), U2(1, 0, 0, 34), T.PANEL, A.panel))
@@ -740,7 +744,7 @@ function Capital.init(C)
 
   local function relayout()
     local vs = cam.ViewportSize
-    UIK = math.clamp(min(vs.X / 1920, vs.Y / 1080) * 1.05, 0.6, 1.15)
+    UIK = math.clamp(min(vs.X / 1920, vs.Y / 1080) * 1.05, 0.6, 1.15) * (C.uiMul or 1)   -- 第八十七包：设置里的界面大小
     for _, sc in ipairs(scales) do sc.Scale = UIK end
     top.Size = U2(1 / UIK, 0, 0, 34)
     right.Position = U2(1, 0, 0, 34 * UIK)
@@ -751,6 +755,7 @@ function Capital.init(C)
   end
   relayout()
   cam:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
+  C.on("prefs", relayout)
 
   function C.capOverUI()
     local m = UIS:GetMouseLocation()
@@ -1259,7 +1264,8 @@ function Capital.init(C)
       if UIS:GetFocusedTextBox() then return end
       local kc = io.KeyCode
       if kc == Enum.KeyCode.Escape then
-        if C.capPlace then cancelPlace() else setSel(nil) end
+        if C.prefsOpen and C.prefsOpen() then C.closePrefs()
+        elseif C.capPlace then cancelPlace() else setSel(nil) end
       elseif kc == Enum.KeyCode.U and C.capSel then
         C.capCmd("upgrade", C.capSel)
       elseif (kc == Enum.KeyCode.Delete or kc == Enum.KeyCode.Backspace) and C.capSel then

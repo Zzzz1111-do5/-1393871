@@ -159,11 +159,15 @@ function UI.init(C)
     local v = K.text(top, "", S.sub, F.mono, T.TEXT, Enum.TextXAlignment.Left, U2(1, x + 46, 0, 6), U2(0, 110, 0, 22))
     return l, v
   end
-  local _, cash = readout(-560, L("资金", "Funds"))
-  local _, power = readout(-380, L("电力", "Power"))
-  local powBar = K.frame(top, U2(0, 64, 0, 3), U2(1, -334 + 76, 0, 25), T.LINE, 0.85)
+  -- 第八十七包：读数整体左挪 70，右头放「设置」
+  local _, cash = readout(-630, L("资金", "Funds"))
+  local _, power = readout(-450, L("电力", "Power"))
+  local powBar = K.frame(top, U2(0, 64, 0, 3), U2(1, -404 + 76, 0, 25), T.LINE, 0.85)
   local powFill = K.frame(powBar, U2(0.5, 0, 1, 0), U2(), T.GOOD, 0)
-  local _, popv = readout(-190, L("人口", "Pop"))
+  local _, popv = readout(-260, L("人口", "Pop"))
+  local prefsB = K.button(top, L("设置", "Settings"), U2(0, 60, 0, 24), U2(1, -70, 0, 5))
+  prefsB.TextSize = S.small
+  prefsB.MouseButton1Click:Connect(function() if C.openPrefs then C.openPrefs() end end)
   local cashShown = 0
 
   ---------------------------------------------------------------- 右栏：小地图 + 页签 + 建造卡 + 支援
@@ -674,7 +678,7 @@ function UI.init(C)
   alertBox.AnchorPoint = Vector2.new(0.5, 0)
   relayout = function()
     local vs = cam.ViewportSize
-    UIK = math.clamp(min(vs.X / 1920, vs.Y / 1080) * 1.05, 0.6, 1.15)
+    UIK = math.clamp(min(vs.X / 1920, vs.Y / 1080) * 1.05, 0.6, 1.15) * (C.uiMul or 1)   -- 第八十七包：设置里的界面大小
     for _, sc in ipairs(scales) do sc.Scale = UIK end
     top.Size = U2(1 / UIK, 0, 0, 34)
     right.Position = U2(1, 0, 0, 34 * UIK)
@@ -683,6 +687,7 @@ function UI.init(C)
   end
   relayout()
   cam:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
+  C.on("prefs", relayout)
   local alertList = {}
   local function alert(str, col, p)
     local l = K.text(alertBox, str, S.body, F.body, col or T.TEXT, Enum.TextXAlignment.Center, U2(0, 0, 0, 0), U2(1, 0, 0, 22))

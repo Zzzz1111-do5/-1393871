@@ -43,6 +43,16 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-12 B 第八十七包（沙盘建国：设置）：换脚本（ScriptsUpdate.rbxmx）或者换整个 SandtableNations.rbxlx
+    · 首都、沙盘的顶栏最右边多了「设置」（Esc 关）：
+      - 总音量：关 / 25% / 50% / 75% / 100%
+      - 移轴景深：开 / 关（远近两头轻轻糊一点的那个效果；不喜欢就关）
+      - 阴影：开 / 关（手机上关掉更流畅）
+      - 屏幕边缘平移：开 / 关（鼠标碰到屏幕边镜头就跟着走的那个；只有触屏的手机不显示这一项）
+      - 界面大小：小 / 中 / 大（整套界面一起缩放）
+    · 改了马上生效，存在首都存档里：下次进来、换电脑换手机都还是这样
+    · 沙盘顶栏的资金、电力、人口往左挪了一点，给「设置」腾地方
+
   12-12 B 第八十六包（沙盘建国：手机能玩了——触屏操作）：换脚本（ScriptsUpdate.rbxmx）或者换整个 SandtableNations.rbxlx
     · 原来只有键盘鼠标（右键下令、拖框、快捷键），手机上玩不了。现在手机、平板上：
       - 一根手指拖：平移（按住的那块地跟着手指走）；两根手指：张开 / 捏拢推拉镜头、拧一下转镜头
