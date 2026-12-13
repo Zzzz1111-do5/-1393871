@@ -683,8 +683,10 @@ goB = T.findNamed("HangarGo")
 check(not C.workshopOpen() and H7.wsOn == nil and H7.row.Visible and H7.mid.Visible and goB ~= nil and goB.Parent.Name == goParent0,
   "Esc 回机库：阵容卡、乘员、主按钮都回到原来的地方（" .. tostring(goB and goB.Parent.Name) .. "）")
 check(C.hangarShown() == KEY .. "|" .. sig(P.data.tree.load[KEY].l) and C.hangarStage.highlightsUsed() == 0, "机库里摆的是存的那套，借的高亮都还了")
-check(T.findNamed("AmmoBtn") ~= nil and T.findNamed("ModsBtn") ~= nil and T.findNamed("InfoBtn") ~= nil and C.hangarAirCached() == 0,
-  "回机库：顶栏的键都回来了，收着的那几套模型清掉了")
+-- 12-13（第九十二包）：顶栏的扳手、i 平时就藏着（和右边那列菜单重复），关整备后只有弹药（挂载）键回来
+check(T.findNamed("AmmoBtn") ~= nil and T.findNamed("ModsBtn") == nil and T.findNamed("InfoBtn") == nil and T.findNamed("MenuMods") ~= nil and T.findNamed("MenuInfo") ~= nil
+  and C.hangarAirCached() == 0,
+  "回机库：顶栏的弹药（挂载）键回来了（扳手、i 照旧收着，右边那列有改装、资料卡），收着的那几套模型清掉了")
 
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | ", 1, math.min(#R.errors, 3)))
 T.summary()

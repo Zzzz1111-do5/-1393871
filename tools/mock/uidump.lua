@@ -33,6 +33,16 @@ local function walk(o, ax, ay, uw, uh, s, guiName, depth, clip, ga, rootU, prot)
       if la ~= lb then return la < lb end
       return false
     end)
+  elseif #kids > 1 then
+    -- 12-13：没有排版的兄弟按 ZIndex 先后画（同 Roblox 的 Sibling 规则；一样大的照建的先后）——原来只按建的先后，
+    --   出击页的「Dim」（ZIndex 0，后建）压在整页（Root，ZIndex 1）上面，截图整页发暗，游戏里其实在后面
+    local at = {}
+    for i, c in ipairs(kids) do at[c] = i end
+    table.sort(kids, function(a, b)
+      local za, zb = a.ZIndex or 1, b.ZIndex or 1
+      if za ~= zb then return za < zb end
+      return at[a] < at[b]
+    end)
   end
   local cx, cy = 0, 0
   local horiz = layout and layout.FillDirection == Enum.FillDirection.Horizontal

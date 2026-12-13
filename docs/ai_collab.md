@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十包（战雷那个的履带印、车灯、武器栏忽闪），已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十二包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,29 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十二包（12-13）**：全面大战场，用户「继续优化画面体验和ui」——先拍全套界面截图（uishots / uishots3 / hudshot）逐张挑，再改
+  - **出击卡住（真 bug，之前就有）**：Tech.lua `deployVeh` 点出击那一下 `padFor` 挑台，`prepArea` 预载约 4 秒后 `G.ACT.deploy(P, "crew", …, after)` 才 `go()`——
+    这几秒电脑车从那个台出来（`G.padBusy`），`G.padSpawnAt` 失败：人留在基地、没车、`P.alive` 还是 true，WtSpawn `wantOn()` 要「没活着」才开 → 卡死。
+    现在 `go(fresh)`：台忙就 `padFor` 重挑空的，全忙每 0.5 秒再挑、最多 8 次（中途人没了 / 上了车 / 换了人就 sayFail 退出）；
+    出车还是失败且人是这一趟刚生的（`goFresh`，`P.after ~= goFresh` 那句跟着换）→ `backToPick()`：删 char、`P.alive = false`、`canDeployAt = now()`、`pushOne`，回出击页（不算阵亡）。
+    注意 Depots.lua 的 `check()` 用的是它自己的局部 `padBusy`，stub `G.padBusy` 管不到它——测试要真停车占台。hangarsp.lua 原来「出击页上写着 SP」不过就是这个
+  - TestLoad.lua Heartbeat：「in」以后 0.5 秒起，`G.wtSpawnOn()` 开着或 `G.S.alive == false` 就 `hide(true)`（原来等着地或 SETTLE_MAX 12 秒，盖在出击页上）
+  - WtSpawn.lua：弹出不再用 `G.uiPop(root)`（root 上已有按窗口缩放的 UIScale，uiPop 拒绝挂第二个，每次 warn）——直接把那个 UIScale 从 ×0.97 补间回来（reducedMotion 跳过）；
+    左上 Info / Info2 改 170 宽、新 Info3 单写「SP n」（原来 Info2 一行 420 宽伸到阵容排下面，被 JoinTab 盖住）；SpawnGo 文本「加入战斗（还能出 N 次）」（match.lua 只查开头「加入战斗」）
+  - TechUI.lua：顶栏 `TOP_DUP = { ModsBtn, InfoBtn }` 平时 Visible = false、不占位（x 只给不重复的往右推，`nIcons` 只数不重复的）；**AmmoBtn 不能藏**——
+    飞机 / 直升机进整备挂载页（`G.openWorkshop(it, "arms")`）只有它，右列 MenuAmmo 只给地面车（右列 LoadoutBtn 开的是 LoadoutWin）；workshop.lua / loadshots.lua 都按它进。
+    `hangarWsMode` 的 DUP 照旧（整备开着三个都藏），另加 `e.dup` 一直藏。右列去掉 MenuCrew（和上面 CrewBtn 框同一个函数 `navs[2][4]`）；顶栏 NavCrew 也不画（TOP_SKIP，函数照旧给 CrewBtn 用）。
+    科技树锁住的卡：BASE 120 → 158（悬停 160 → 196）、剪影 ImageTransparency 0.45 → 0.3、照片 0.35 → 0.2 / 着色 120 → 172、名字和 BR 用 DIM；没开的等级那层 `Locked_r` 0.45 → 0.62
+  - Hud.lua：ScoreBar 加 UIGradient 两头透明（0 → 0.22 不透明 → 0.78 → 1 透明）
+  - 工具：uidump.lua 没有 UIListLayout / UIGridLayout 的兄弟按 ZIndex 稳定排序再走（原来按建的先后：出击页 Dim（ZIndex 0、后建）画在 Root 上面，截图整页发暗）——
+    以后截图里 ZIndex 小的后建元素会正确地压在下面
+  - 测试：新 `padbusy.lua`（① stub `G.padBusy` 让挑中的台忙 → 换到别的台坐进车；② 回机库，每个本队 veh 台停一辆 t72b3（8 辆）→ 约 4 秒后退回出击页（alive false、char nil、出击页开着）
+    → 撤掉占台的车再点 → 坐进车）。workshop.lua ⑪ 回机库那条改成：AmmoBtn 回来、ModsBtn / InfoBtn 照旧收着、右列 MenuMods / MenuInfo 在。
+    回归：padbusy、hangarsp（原来不过，现在过）、enterload、tdload、techtree、uishots3 全过；workshop 4 处、loadshots 3 处不过——和 5aa4b39 上一模一样
+    （歼-10C 机场停机位 nil、读档、外侧一对、存档；挂载清单、Opt_b250 ×2）；match 2 处（准备阶段电脑车 8 辆、对面名单人数）是电脑数量的检查，5aa4b39 上这个测试更早就崩了（拿不到车）；
+    uishots 06 飞机那张不过是阵容里没飞机（测试数据）；lint 0 错误、76 条提示（同基线）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
 - **B 第九十一包（12-12）**：全面大战场，用户「然后仙人掌交互逻辑很奇怪」
   - 服务器 Trees.lua：`G.treeFell(t, dx, dz, why, mode)` 多一个 mode（nil 按 why 和种类定：仙人掌 veh → 大的 "fall" / cactus3 "crush"，shell / boom → "burst"，gun → "small"；
     枯树、枯灌木永远 "fall"）。新表 `gone[id]`（1 炸开 / 2 压扁碾碎 / 3 机枪打爆）、`downAt[id]`；fx `{ k = "tree", id, d, g }`（g 空 = 推倒）。

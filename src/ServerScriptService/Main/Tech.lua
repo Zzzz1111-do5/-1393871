@@ -1507,9 +1507,31 @@ function Tech.init(G)
     local function sayFail()
       if covered and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
     end
-    local function go()
+    -- 12-13：出车没成、人是这一趟刚生出来的——收回去、回出击页重新点（不算阵亡）。原来人留在基地里、没车，
+    --   出击页又只在「没活着」的时候开：卡死在那里（开局自动出击撞上电脑车正占着召唤台就是这样）
+    local function backToPick()
+      local char = P.char
+      P.char, P.alive = nil, false
+      P.canDeployAt = now()
+      if char and char.Parent then char:Destroy() end
+      pcall(function() P.pl.Character = nil end)
+      if G.pushOne then G.pushOne(P) end
+    end
+    local function go(fresh)
       went = true
       if not P.alive or not P.char or P.vehicle then sayFail() return end
+      -- 12-13：台是点出击那一下挑的，等加载画面那几秒电脑车从这个台出来了（召唤台上停着车 = 占着）：换一个空着的台；
+      --   都占着：等一会儿（电脑车开走），每半秒再挑一次，最多四秒
+      if G.padBusy and G.padBusy(p) then
+        local tries = 0
+        repeat
+          local p2 = padFor(P.team, air, heli)
+          if p2 and not G.padBusy(p2) then p = p2 break end
+          tries += 1
+          task.wait(0.5)
+          if not P.alive or not P.char or P.vehicle or G.P[P.pl] ~= P then sayFail() return end
+        until tries >= 8 or not G.padBusy(p)
+      end
       -- 人挪到召唤台边上（召唤台按「人在终端旁边」查），再按召唤台生成、坐进去
       local hrp = P.char:FindFirstChild("HumanoidRootPart")
       if hrp then P.char:PivotTo(CFrame.new(p.term + Vector3.new(0, 3, 0))) end
@@ -1524,7 +1546,11 @@ function Tech.init(G)
       okS, e = pcall(function() return G.padSpawnAt and G.padSpawnAt(P, p, tl, vid, tf) end)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
-      if not e then sayFail() return end
+      if not e then
+        sayFail()
+        if fresh then backToPick() end
+        return
+      end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
       if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
@@ -1581,9 +1607,10 @@ function Tech.init(G)
           if not (okP and res) then sayFail() return end
         end
       end
-      G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
+      local function goFresh() return go(true) end
+      G.ACT.deploy(P, "crew", air and "baseAir" or "base", goFresh)
       -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着
-      if covered and not went and P.after ~= go then sayFail() end
+      if covered and not went and P.after ~= goFresh then sayFail() end
       if covered then
         task.delay(12, function()
           if not went and G.P[P.pl] == P then sayFail() end

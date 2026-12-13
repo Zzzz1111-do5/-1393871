@@ -407,6 +407,11 @@ function TestLoad.init(G)
       end
     end
     local target = S.k
+    -- 12-13：坐进车以后又回了机库（长按 H、一出来就被打掉）——出击页 / 机库开着就不再盖着等脚下的地形（原来最多再盖 12 秒，盖在出击页上）
+    if S.inAt and now - S.inAt > 0.5 and ((G.wtSpawnOn and G.wtSpawnOn()) or (G.S and G.S.alive == false)) then
+      hide(true)
+      return
+    end
     if S.inAt then
       -- 坐进车了：车在客户端也认出来了、脚下的地形到了，至少 SETTLE_MIN 秒；最多 SETTLE_MAX 秒
       if now >= S.probeAt then

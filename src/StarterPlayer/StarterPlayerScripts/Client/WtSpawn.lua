@@ -94,8 +94,11 @@ function WtSpawn.init(G)
   end
 
   ---------------------------------------------------------------- 左上：这一局
-  local info = text(root, "", U2.fromOffset(420, 18), U2.fromOffset(28, 14), TH.S.small, MUTE, TH.F.bold, nil, "Info")
-  local info2 = text(root, "", U2.fromOffset(420, 18), U2.fromOffset(28, 32), TH.S.small, MUTE, TH.F.body, nil, "Info2")
+  -- 12-13：三行、宽 170（原来两行 420 宽：第二行「准备阶段 剩余时间 0:23 SP 0」伸到右边，SP 被阵容卡上那块「加入战斗！」盖住）——
+  --   阵容那一排从 x = 204 起，左上这几行只占它左边
+  local info = text(root, "", U2.fromOffset(170, 18), U2.fromOffset(28, 14), TH.S.small, MUTE, TH.F.bold, nil, "Info")
+  local info2 = text(root, "", U2.fromOffset(170, 18), U2.fromOffset(28, 32), TH.S.small, MUTE, TH.F.body, nil, "Info2")
+  local info3 = text(root, "", U2.fromOffset(170, 18), U2.fromOffset(28, 50), TH.S.small, MUTE, TH.F.body, nil, "Info3")
 
   ---------------------------------------------------------------- 顶上一排出击阵容卡
   local CW, CH, CG = 168, 92, 8
@@ -294,14 +297,15 @@ function WtSpawn.init(G)
     local mapN = T("map." .. mid .. ".name")
     if mapN == "map." .. mid .. ".name" then mapN = mid end
     info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("    " .. mapN) or "")
-    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("    剩余时间 ", "    time left ") .. left
-      .. "    SP " .. tostring(w.sp or 0)
+    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("  剩余时间 ", "  ") .. left
+    info3.Text = "SP " .. tostring(w.sp or 0)
   end
 
   local function setGo()
     local key = sel and sel.key
     local left = key and spawnsLeft(key)
-    go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format("  %d", left) or "")
+    -- 12-13：原来写「加入战斗  1」，光一个数看不出是什么——写明是这一辆还能出几次（战雷的「重生次数」）
+    go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format(L("（还能出 %d 次）", "  (%d left)"), left) or "")
     local can = sel ~= nil and sel.can == true
     go.BackgroundTransparency = can and 0 or 0.45
     go.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
@@ -409,7 +413,13 @@ function WtSpawn.init(G)
       layout()
       lineSig = nil
       if G.mapMount then G.mapMount(holder, U2.fromScale(1, 1)) end
-      if G.uiPop and not (G.reducedMotion and G.reducedMotion()) then G.uiPop(root, 0.97, true) end
+      -- 弹一下（0.97 → 1）：根上已经有一个按窗口大小缩放的 UIScale（上面 layout），G.uiPop 不能再挂第二个（原来每次都弹不起来、
+      --   Studio 里报一条「上面有别的 UIScale」）——直接在这个 UIScale 上从 0.97 倍补间回来
+      if not (G.reducedMotion and G.reducedMotion()) then
+        local s1 = scale.Scale
+        scale.Scale = s1 * 0.97
+        game:GetService("TweenService"):Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Scale = s1 }):Play()
+      end
     else
       local P = G.hudParts
       if G.mapMount and P then G.mapMount(P.miniClip or P.miniBox, U2.fromScale(1, 1)) end

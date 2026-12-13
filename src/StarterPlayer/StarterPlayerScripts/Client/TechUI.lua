@@ -557,13 +557,17 @@ function TechUI.init(G)
       end },
       { "NavSpec", L("观战", "SPECTATE"), "SPECTATE", function() if G.wtSpecStart then G.wtSpecStart() end end },
     }
+    -- 12-13：顶上「技能树」（乘员技能）和右边「乘员 +」框、菜单里的「乘员」是同一个东西，顶上这个不画了（函数留着，乘员框、菜单用它）
+    local TOP_SKIP = { NavCrew = true }
     for _, n in ipairs(navs) do
-      local b = navBtn(top, n[2], G.L(n[3], nil), UDim2.new(0, NW, 0, THh), UDim2.new(0, x, 0, TY))
-      b.Name = n[1]
-      table.insert(leftEls, { b, x - LX })
-      b.MouseButton1Click:Connect(n[4])
-      if n[1] == "NavTree" then H.navTree = b end
-      x += NW + NG
+      if not TOP_SKIP[n[1]] then
+        local b = navBtn(top, n[2], G.L(n[3], nil), UDim2.new(0, NW, 0, THh), UDim2.new(0, x, 0, TY))
+        b.Name = n[1]
+        table.insert(leftEls, { b, x - LX })
+        b.MouseButton1Click:Connect(n[4])
+        if n[1] == "NavTree" then H.navTree = b end
+        x += NW + NG
+      end
     end
     x0nav = x - NG - LX   -- 左边那组（等级圈 + 经验条 + 导航键）一共多宽
     G.hangarHasSpec = true   -- WtCam.lua：机库顶上已经有「观战」，它自己那个按钮不画
@@ -750,6 +754,7 @@ function TechUI.init(G)
       H.brT = H.phaseT   -- 战斗等级和阶段写在同一行（refreshMode 里拼）
     end
     x = JW / 2 + (mobile and 14 or 22)   -- 相对屏幕中线
+    local TOP_DUP = { ModsBtn = true, InfoBtn = true }   -- 和右边那列菜单重复的（下面藏起来）；弹药键不算：飞机、直升机按它进整备的挂载页，右边那列只有地面车的「弹药」
     for _, ic in ipairs(icons) do
       local b = Instance.new("TextButton")
       b.Name = ic[1]
@@ -768,8 +773,12 @@ function TechUI.init(G)
       b.MouseButton1Click:Connect(ic[4])
       if ic[1] == "AmmoBtn" then H.ammoBtn, H.ammoTip = b, tip end
       H.icons = H.icons or {}
-      table.insert(H.icons, { name = ic[1], b = b, pos = b.Position })   -- 整备开着时收起和页签重复的那几个、剩下的往左并（G.hangarWsMode）
-      x += IW + IG
+      -- 12-13：改装、资料卡在右边那列菜单（VehMenu）里都有，顶栏再摆一份是重复的：藏起来（按钮留着，点它的函数右边那列照样用），
+      --   剩下的弹药（飞机是「挂载」）、帮助、设置往左并，不留空位
+      local dup = TOP_DUP[ic[1]] == true
+      b.Visible = not dup
+      table.insert(H.icons, { name = ic[1], b = b, pos = b.Position, dup = dup })
+      if not dup then x += IW + IG end
     end
     -- 右上：金币（硬币 + 斜头的条），左边一格 SP（这一局的出击点）
     local CWd = mobile and 112 or 134
@@ -796,7 +805,8 @@ function TechUI.init(G)
     H.coinT, H.spT = coinT, spT
     -- 顶栏排版：左边那组的宽、中间按钮的半宽、右边（图标 + SP + 金币）的宽，按屏幕宽度定起点和缩放
     local leftW = (x0nav or 0)
-    local nIcons = #icons
+    local nIcons = 0
+    for _, e in ipairs(H.icons or {}) do if not e.dup then nIcons += 1 end end
     local function layoutTop()
       local W = 0
       pcall(function() W = ui.AbsoluteSize.X end)
@@ -908,7 +918,7 @@ function TechUI.init(G)
     end
     H.menuAmmo = menuBtn("MenuAmmo", L("弹药", "Ammo"), 2, icons[2][4])
     menuBtn("MenuMods", L("改装", "Modifications"), 3, icons[1][4])
-    menuBtn("MenuCrew", L("乘员", "Crew"), 4, navs[2][4])
+    -- （12-13：这一列原来还有一行「乘员」——和正上方那块「乘员 +」框是同一个功能，摆两份去掉；框照旧点开乘员技能）
     menuBtn("MenuInfo", L("资料卡", "Stats"), 5, icons[5][4])
     local tb = button(sbox, L("试驾", "Test drive"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -84, 0, 108))
     tb.Name = "HangarTest"
@@ -1625,15 +1635,14 @@ function TechUI.init(G)
     local tok = {}
     H.wsTok = tok
     -- 顶栏上和整备页签重复的扳手（改装）、弹药（挂载）、i（资料）收起，剩下的（帮助、设置）往左并，不留空位；关了照原样摆回去
+    --   12-13 起扳手、i 平时就藏着（和右边那列菜单重复），这里只管别把它们翻出来
     local DUP = { ModsBtn = true, AmmoBtn = true, InfoBtn = true }
-    local k = 0
     for _, e in ipairs(H.icons or {}) do
-      if on and DUP[e.name] then
+      if e.dup or (on and DUP[e.name]) then
         e.b.Visible = false
       else
-        k += 1
         e.b.Visible = true
-        e.b.Position = on and (H.icons[k] and H.icons[k].pos or e.pos) or e.pos
+        e.b.Position = e.pos
       end
     end
     if on then
@@ -2540,7 +2549,8 @@ function TechUI.init(G)
       --   车图放在一块上亮下暗的底板上；名字窄体粗字靠右、战斗等级等宽字在右下；选中琥珀描边，鼠标放上去底色亮一点
       -- 用户 11-26「车辆那个跟等级挂钩的背景颜色改成覆盖整个车辆的方框」：整张卡的底色就是这一级的颜色（上亮下暗的渐变），
       --   锁住的整张压暗；车图下面垫一块半透明的深色（车图、字都清楚）
-      local BASE = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
+      -- 12-13：锁住的原来压到 120 灰（底色、车图、名字都看不清）；照战雷：锁住的只是灰一点，名字、车照样认得出
+      local BASE = lock and RGB(158, 158, 158) or Color3.new(1, 1, 1)
       card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel = BASE, 0, 0
       TH.rankGrad(card, it.rank)
       card.AutoButtonColor = false
@@ -2561,7 +2571,7 @@ function TechUI.init(G)
       bay.Name = "Bay"
       bay.ZIndex = 3
       TH.corner(bay, 2)
-      card.MouseEnter:Connect(function() card.BackgroundColor3 = lock and RGB(160, 160, 160) or RGB(255, 255, 255) end)
+      card.MouseEnter:Connect(function() card.BackgroundColor3 = lock and RGB(196, 196, 196) or RGB(255, 255, 255) end)
       card.MouseLeave:Connect(function() card.BackgroundColor3 = BASE end)
       local img = Instance.new("ImageLabel")   -- 左边：写实车图（没有才是白色剪影）
       img.Name = "Pic"
@@ -2569,21 +2579,21 @@ function TechUI.init(G)
       img.ScaleType = Enum.ScaleType.Fit
       img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3)
       img.ImageColor3 = (stt == "own") and TH.C.TEXT or (lock and FAINT or DIM)
-      img.ImageTransparency = lock and 0.45 or 0.1
+      img.ImageTransparency = lock and 0.3 or 0.1
       img.ZIndex = 4
       img.Parent = card
       picOn(img, it)
       if img:GetAttribute("Photo") then
-        img.ImageTransparency = lock and 0.35 or 0
-        img.ImageColor3 = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
+        img.ImageTransparency = lock and 0.2 or 0
+        img.ImageColor3 = lock and RGB(172, 172, 172) or Color3.new(1, 1, 1)
       end
       -- 名字：13 号、靠右上、压着车图写全（战雷的卡片也是字压在图上；原来只占右边 44% 宽，「59式中…」截断）
-      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and DIM or TH.C.TEXT, Enum.TextXAlignment.Right)
       n1.Name = "VehName"
       n1.TextTruncate, n1.TextYAlignment = Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
       n1.TextStrokeTransparency = 0.35
       n1.ZIndex = 5
-      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and DIM or TH.C.TEXT, Enum.TextXAlignment.Right)
       brL.Font = TH.F.mono
       local brTag = text(card, "BR", UDim2.new(0, 20, 0, 12), UDim2.new(1, -62, 1, -18), TH.S.tiny, FAINT, Enum.TextXAlignment.Right)
       brTag.Font = TH.F.cond
@@ -2633,7 +2643,8 @@ function TechUI.init(G)
         -- 要几辆按服务器同一条规则（TT.rankNeed：上一级车不够数的按有几辆算，上一级没车再往上看）
         local have, need, pr = TT.rankNeed(tree, view.nat, view.branch, r)
         -- 半透明的一层（车还看得见、压暗），右头写还差几辆（同战雷：没开的等级灰着）
-        local cover = frame(scroll, UDim2.new(0, x - GUT - 2, 0, rowHs[r] - 2), UDim2.new(0, GUT, 0, rowY[r]), TH.C.BG, 0.45)
+        --   12-13：0.45 → 0.62（锁住的卡片自己已经灰了一层，再盖 55% 的黑，车图、名字几乎看不见）
+        local cover = frame(scroll, UDim2.new(0, x - GUT - 2, 0, rowHs[r] - 2), UDim2.new(0, GUT, 0, rowY[r]), TH.C.BG, 0.62)
         cover.Name = "Locked_" .. r
         cover.ZIndex = 7
         local t1 = text(cover, L("需研究 ", "Requires rank ") .. TT.RANKS[pr].roman .. L(" 级载具  ", " vehicles  ") .. have .. "/" .. need,
