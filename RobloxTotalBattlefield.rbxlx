@@ -5204,7 +5204,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-12 20:10 bedc845"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-13 03:51 3cd98b2"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -79739,9 +79739,31 @@ function Tech.init(G)
     local function sayFail()
       if covered and G.P[P.pl] == P then pcall(G.msg, P.pl, "testLoad", 1, "fail") end
     end
-    local function go()
+    -- 12-13：出车没成、人是这一趟刚生出来的——收回去、回出击页重新点（不算阵亡）。原来人留在基地里、没车，
+    --   出击页又只在「没活着」的时候开：卡死在那里（开局自动出击撞上电脑车正占着召唤台就是这样）
+    local function backToPick()
+      local char = P.char
+      P.char, P.alive = nil, false
+      P.canDeployAt = now()
+      if char and char.Parent then char:Destroy() end
+      pcall(function() P.pl.Character = nil end)
+      if G.pushOne then G.pushOne(P) end
+    end
+    local function go(fresh)
       went = true
       if not P.alive or not P.char or P.vehicle then sayFail() return end
+      -- 12-13：台是点出击那一下挑的，等加载画面那几秒电脑车从这个台出来了（召唤台上停着车 = 占着）：换一个空着的台；
+      --   都占着：等一会儿（电脑车开走），每半秒再挑一次，最多四秒
+      if G.padBusy and G.padBusy(p) then
+        local tries = 0
+        repeat
+          local p2 = padFor(P.team, air, heli)
+          if p2 and not G.padBusy(p2) then p = p2 break end
+          tries += 1
+          task.wait(0.5)
+          if not P.alive or not P.char or P.vehicle or G.P[P.pl] ~= P then sayFail() return end
+        until tries >= 8 or not G.padBusy(p)
+      end
       -- 人挪到召唤台边上（召唤台按「人在终端旁边」查），再按召唤台生成、坐进去
       local hrp = P.char:FindFirstChild("HumanoidRootPart")
       if hrp then P.char:PivotTo(CFrame.new(p.term + Vector3.new(0, 3, 0))) end
@@ -79756,7 +79778,11 @@ function Tech.init(G)
       okS, e = pcall(function() return G.padSpawnAt and G.padSpawnAt(P, p, tl, vid, tf) end)
       P.treeSpawn, P.wtKey = nil, nil
       if not okS then warn("[科技树] 出击出错：" .. tostring(e)) e = nil end
-      if not e then sayFail() return end
+      if not e then
+        sayFail()
+        if fresh then backToPick() end
+        return
+      end
       -- 挂着核弹出击（用户 11-28 夜「部署要全场响警报」）：全场响警报——对面红色「敌方核轰炸机升空」、自己队琥珀色「我方核轰炸机出动」
       --   （客户端 Nuke.lua nukeBomber）；试驾不算
       if air and AD.loadNuke(tl or AD.presetLoad(AD.get(it.play, key), nil)) then
@@ -79813,9 +79839,10 @@ function Tech.init(G)
           if not (okP and res) then sayFail() return end
         end
       end
-      G.ACT.deploy(P, "crew", air and "baseAir" or "base", go)
+      local function goFresh() return go(true) end
+      G.ACT.deploy(P, "crew", air and "baseAir" or "base", goFresh)
       -- 出人没成（阶段过了、出生点关了、兵力打光……Round.lua deploy 拦下了）：加载画面别一直盖着
-      if covered and not went and P.after ~= go then sayFail() end
+      if covered and not went and P.after ~= goFresh then sayFail() end
       if covered then
         task.delay(12, function()
           if not went and G.P[P.pl] == P then sayFail() end
@@ -116533,6 +116560,12 @@ function Hud.init(G)
   local top = ui.frame(G.gui, UDim2.fromOffset(BW, BH), UDim2.new(0.5, 0, 0, mobile and 4 or 10), RGB(10, 12, 14), 0.62, V2(0.5, 0))
   top.Name = "ScoreBar"
   top.ZIndex = 12
+  do   -- 12-13：底色两头淡出（原来一整块 600 宽的深色方块，两头只有队名、常常空着一大截，看着像个盒子；战雷是一条两头渐隐的暗带）
+    local gr = Instance.new("UIGradient")
+    gr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0),
+      NumberSequenceKeypoint.new(0.78, 0), NumberSequenceKeypoint.new(1, 1) })
+    gr.Parent = top
+  end
   local sides = {}
   for _, sx in ipairs({ -1, 1 }) do
     local left = sx < 0
@@ -154281,13 +154314,17 @@ function TechUI.init(G)
       end },
       { "NavSpec", L("观战", "SPECTATE"), "SPECTATE", function() if G.wtSpecStart then G.wtSpecStart() end end },
     }
+    -- 12-13：顶上「技能树」（乘员技能）和右边「乘员 +」框、菜单里的「乘员」是同一个东西，顶上这个不画了（函数留着，乘员框、菜单用它）
+    local TOP_SKIP = { NavCrew = true }
     for _, n in ipairs(navs) do
-      local b = navBtn(top, n[2], G.L(n[3], nil), UDim2.new(0, NW, 0, THh), UDim2.new(0, x, 0, TY))
-      b.Name = n[1]
-      table.insert(leftEls, { b, x - LX })
-      b.MouseButton1Click:Connect(n[4])
-      if n[1] == "NavTree" then H.navTree = b end
-      x += NW + NG
+      if not TOP_SKIP[n[1]] then
+        local b = navBtn(top, n[2], G.L(n[3], nil), UDim2.new(0, NW, 0, THh), UDim2.new(0, x, 0, TY))
+        b.Name = n[1]
+        table.insert(leftEls, { b, x - LX })
+        b.MouseButton1Click:Connect(n[4])
+        if n[1] == "NavTree" then H.navTree = b end
+        x += NW + NG
+      end
     end
     x0nav = x - NG - LX   -- 左边那组（等级圈 + 经验条 + 导航键）一共多宽
     G.hangarHasSpec = true   -- WtCam.lua：机库顶上已经有「观战」，它自己那个按钮不画
@@ -154474,6 +154511,7 @@ function TechUI.init(G)
       H.brT = H.phaseT   -- 战斗等级和阶段写在同一行（refreshMode 里拼）
     end
     x = JW / 2 + (mobile and 14 or 22)   -- 相对屏幕中线
+    local TOP_DUP = { ModsBtn = true, InfoBtn = true }   -- 和右边那列菜单重复的（下面藏起来）；弹药键不算：飞机、直升机按它进整备的挂载页，右边那列只有地面车的「弹药」
     for _, ic in ipairs(icons) do
       local b = Instance.new("TextButton")
       b.Name = ic[1]
@@ -154492,8 +154530,12 @@ function TechUI.init(G)
       b.MouseButton1Click:Connect(ic[4])
       if ic[1] == "AmmoBtn" then H.ammoBtn, H.ammoTip = b, tip end
       H.icons = H.icons or {}
-      table.insert(H.icons, { name = ic[1], b = b, pos = b.Position })   -- 整备开着时收起和页签重复的那几个、剩下的往左并（G.hangarWsMode）
-      x += IW + IG
+      -- 12-13：改装、资料卡在右边那列菜单（VehMenu）里都有，顶栏再摆一份是重复的：藏起来（按钮留着，点它的函数右边那列照样用），
+      --   剩下的弹药（飞机是「挂载」）、帮助、设置往左并，不留空位
+      local dup = TOP_DUP[ic[1]] == true
+      b.Visible = not dup
+      table.insert(H.icons, { name = ic[1], b = b, pos = b.Position, dup = dup })
+      if not dup then x += IW + IG end
     end
     -- 右上：金币（硬币 + 斜头的条），左边一格 SP（这一局的出击点）
     local CWd = mobile and 112 or 134
@@ -154520,7 +154562,8 @@ function TechUI.init(G)
     H.coinT, H.spT = coinT, spT
     -- 顶栏排版：左边那组的宽、中间按钮的半宽、右边（图标 + SP + 金币）的宽，按屏幕宽度定起点和缩放
     local leftW = (x0nav or 0)
-    local nIcons = #icons
+    local nIcons = 0
+    for _, e in ipairs(H.icons or {}) do if not e.dup then nIcons += 1 end end
     local function layoutTop()
       local W = 0
       pcall(function() W = ui.AbsoluteSize.X end)
@@ -154632,7 +154675,7 @@ function TechUI.init(G)
     end
     H.menuAmmo = menuBtn("MenuAmmo", L("弹药", "Ammo"), 2, icons[2][4])
     menuBtn("MenuMods", L("改装", "Modifications"), 3, icons[1][4])
-    menuBtn("MenuCrew", L("乘员", "Crew"), 4, navs[2][4])
+    -- （12-13：这一列原来还有一行「乘员」——和正上方那块「乘员 +」框是同一个功能，摆两份去掉；框照旧点开乘员技能）
     menuBtn("MenuInfo", L("资料卡", "Stats"), 5, icons[5][4])
     local tb = button(sbox, L("试驾", "Test drive"), UDim2.new(0, 84, 0, 26), UDim2.new(1, -84, 0, 108))
     tb.Name = "HangarTest"
@@ -155349,15 +155392,14 @@ function TechUI.init(G)
     local tok = {}
     H.wsTok = tok
     -- 顶栏上和整备页签重复的扳手（改装）、弹药（挂载）、i（资料）收起，剩下的（帮助、设置）往左并，不留空位；关了照原样摆回去
+    --   12-13 起扳手、i 平时就藏着（和右边那列菜单重复），这里只管别把它们翻出来
     local DUP = { ModsBtn = true, AmmoBtn = true, InfoBtn = true }
-    local k = 0
     for _, e in ipairs(H.icons or {}) do
-      if on and DUP[e.name] then
+      if e.dup or (on and DUP[e.name]) then
         e.b.Visible = false
       else
-        k += 1
         e.b.Visible = true
-        e.b.Position = on and (H.icons[k] and H.icons[k].pos or e.pos) or e.pos
+        e.b.Position = e.pos
       end
     end
     if on then
@@ -156264,7 +156306,8 @@ function TechUI.init(G)
       --   车图放在一块上亮下暗的底板上；名字窄体粗字靠右、战斗等级等宽字在右下；选中琥珀描边，鼠标放上去底色亮一点
       -- 用户 11-26「车辆那个跟等级挂钩的背景颜色改成覆盖整个车辆的方框」：整张卡的底色就是这一级的颜色（上亮下暗的渐变），
       --   锁住的整张压暗；车图下面垫一块半透明的深色（车图、字都清楚）
-      local BASE = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
+      -- 12-13：锁住的原来压到 120 灰（底色、车图、名字都看不清）；照战雷：锁住的只是灰一点，名字、车照样认得出
+      local BASE = lock and RGB(158, 158, 158) or Color3.new(1, 1, 1)
       card.BackgroundColor3, card.BackgroundTransparency, card.BorderSizePixel = BASE, 0, 0
       TH.rankGrad(card, it.rank)
       card.AutoButtonColor = false
@@ -156285,7 +156328,7 @@ function TechUI.init(G)
       bay.Name = "Bay"
       bay.ZIndex = 3
       TH.corner(bay, 2)
-      card.MouseEnter:Connect(function() card.BackgroundColor3 = lock and RGB(160, 160, 160) or RGB(255, 255, 255) end)
+      card.MouseEnter:Connect(function() card.BackgroundColor3 = lock and RGB(196, 196, 196) or RGB(255, 255, 255) end)
       card.MouseLeave:Connect(function() card.BackgroundColor3 = BASE end)
       local img = Instance.new("ImageLabel")   -- 左边：写实车图（没有才是白色剪影）
       img.Name = "Pic"
@@ -156293,21 +156336,21 @@ function TechUI.init(G)
       img.ScaleType = Enum.ScaleType.Fit
       img.Size, img.Position = UDim2.new(0, math.floor(CW * 0.56), 1, -6), UDim2.new(0, 3, 0, 3)
       img.ImageColor3 = (stt == "own") and TH.C.TEXT or (lock and FAINT or DIM)
-      img.ImageTransparency = lock and 0.45 or 0.1
+      img.ImageTransparency = lock and 0.3 or 0.1
       img.ZIndex = 4
       img.Parent = card
       picOn(img, it)
       if img:GetAttribute("Photo") then
-        img.ImageTransparency = lock and 0.35 or 0
-        img.ImageColor3 = lock and RGB(120, 120, 120) or Color3.new(1, 1, 1)
+        img.ImageTransparency = lock and 0.2 or 0
+        img.ImageColor3 = lock and RGB(172, 172, 172) or Color3.new(1, 1, 1)
       end
       -- 名字：13 号、靠右上、压着车图写全（战雷的卡片也是字压在图上；原来只占右边 44% 宽，「59式中…」截断）
-      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      local n1 = text(card, nm(it), UDim2.new(1, -20, 0, 16), UDim2.new(0, 14, 0, 4), TH.S.small, lock and DIM or TH.C.TEXT, Enum.TextXAlignment.Right)
       n1.Name = "VehName"
       n1.TextTruncate, n1.TextYAlignment = Enum.TextTruncate.AtEnd, Enum.TextYAlignment.Top
       n1.TextStrokeTransparency = 0.35
       n1.ZIndex = 5
-      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+      local brL = text(card, TT.brText(it.br), UDim2.new(0.44, -14, 0, 16), UDim2.new(0.56, 8, 1, -20), TH.S.small, lock and DIM or TH.C.TEXT, Enum.TextXAlignment.Right)
       brL.Font = TH.F.mono
       local brTag = text(card, "BR", UDim2.new(0, 20, 0, 12), UDim2.new(1, -62, 1, -18), TH.S.tiny, FAINT, Enum.TextXAlignment.Right)
       brTag.Font = TH.F.cond
@@ -156357,7 +156400,8 @@ function TechUI.init(G)
         -- 要几辆按服务器同一条规则（TT.rankNeed：上一级车不够数的按有几辆算，上一级没车再往上看）
         local have, need, pr = TT.rankNeed(tree, view.nat, view.branch, r)
         -- 半透明的一层（车还看得见、压暗），右头写还差几辆（同战雷：没开的等级灰着）
-        local cover = frame(scroll, UDim2.new(0, x - GUT - 2, 0, rowHs[r] - 2), UDim2.new(0, GUT, 0, rowY[r]), TH.C.BG, 0.45)
+        --   12-13：0.45 → 0.62（锁住的卡片自己已经灰了一层，再盖 55% 的黑，车图、名字几乎看不见）
+        local cover = frame(scroll, UDim2.new(0, x - GUT - 2, 0, rowHs[r] - 2), UDim2.new(0, GUT, 0, rowY[r]), TH.C.BG, 0.62)
         cover.Name = "Locked_" .. r
         cover.ZIndex = 7
         local t1 = text(cover, L("需研究 ", "Requires rank ") .. TT.RANKS[pr].roman .. L(" 级载具  ", " vehicles  ") .. have .. "/" .. need,
@@ -156834,6 +156878,11 @@ function TestLoad.init(G)
       end
     end
     local target = S.k
+    -- 12-13：坐进车以后又回了机库（长按 H、一出来就被打掉）——出击页 / 机库开着就不再盖着等脚下的地形（原来最多再盖 12 秒，盖在出击页上）
+    if S.inAt and now - S.inAt > 0.5 and ((G.wtSpawnOn and G.wtSpawnOn()) or (G.S and G.S.alive == false)) then
+      hide(true)
+      return
+    end
     if S.inAt then
       -- 坐进车了：车在客户端也认出来了、脚下的地形到了，至少 SETTLE_MIN 秒；最多 SETTLE_MAX 秒
       if now >= S.probeAt then
@@ -176337,8 +176386,11 @@ function WtSpawn.init(G)
   end
 
   ---------------------------------------------------------------- 左上：这一局
-  local info = text(root, "", U2.fromOffset(420, 18), U2.fromOffset(28, 14), TH.S.small, MUTE, TH.F.bold, nil, "Info")
-  local info2 = text(root, "", U2.fromOffset(420, 18), U2.fromOffset(28, 32), TH.S.small, MUTE, TH.F.body, nil, "Info2")
+  -- 12-13：三行、宽 170（原来两行 420 宽：第二行「准备阶段 剩余时间 0:23 SP 0」伸到右边，SP 被阵容卡上那块「加入战斗！」盖住）——
+  --   阵容那一排从 x = 204 起，左上这几行只占它左边
+  local info = text(root, "", U2.fromOffset(170, 18), U2.fromOffset(28, 14), TH.S.small, MUTE, TH.F.bold, nil, "Info")
+  local info2 = text(root, "", U2.fromOffset(170, 18), U2.fromOffset(28, 32), TH.S.small, MUTE, TH.F.body, nil, "Info2")
+  local info3 = text(root, "", U2.fromOffset(170, 18), U2.fromOffset(28, 50), TH.S.small, MUTE, TH.F.body, nil, "Info3")
 
   ---------------------------------------------------------------- 顶上一排出击阵容卡
   local CW, CH, CG = 168, 92, 8
@@ -176537,14 +176589,15 @@ function WtSpawn.init(G)
     local mapN = T("map." .. mid .. ".name")
     if mapN == "map." .. mid .. ".name" then mapN = mid end
     info.Text = L("历史", "Realistic") .. ((mapN ~= "") and ("    " .. mapN) or "")
-    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("    剩余时间 ", "    time left ") .. left
-      .. "    SP " .. tostring(w.sp or 0)
+    info2.Text = ((S.phase == "prep") and L("准备阶段", "Preparation") or L("交战中", "In battle")) .. L("  剩余时间 ", "  ") .. left
+    info3.Text = "SP " .. tostring(w.sp or 0)
   end
 
   local function setGo()
     local key = sel and sel.key
     local left = key and spawnsLeft(key)
-    go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format("  %d", left) or "")
+    -- 12-13：原来写「加入战斗  1」，光一个数看不出是什么——写明是这一辆还能出几次（战雷的「重生次数」）
+    go.Text = L("加入战斗", "Join battle") .. ((left ~= nil) and string.format(L("（还能出 %d 次）", "  (%d left)"), left) or "")
     local can = sel ~= nil and sel.can == true
     go.BackgroundTransparency = can and 0 or 0.45
     go.TextColor3 = can and RGB(24, 18, 8) or RGB(80, 70, 50)
@@ -176652,7 +176705,13 @@ function WtSpawn.init(G)
       layout()
       lineSig = nil
       if G.mapMount then G.mapMount(holder, U2.fromScale(1, 1)) end
-      if G.uiPop and not (G.reducedMotion and G.reducedMotion()) then G.uiPop(root, 0.97, true) end
+      -- 弹一下（0.97 → 1）：根上已经有一个按窗口大小缩放的 UIScale（上面 layout），G.uiPop 不能再挂第二个（原来每次都弹不起来、
+      --   Studio 里报一条「上面有别的 UIScale」）——直接在这个 UIScale 上从 0.97 倍补间回来
+      if not (G.reducedMotion and G.reducedMotion()) then
+        local s1 = scale.Scale
+        scale.Scale = s1 * 0.97
+        game:GetService("TweenService"):Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Scale = s1 }):Play()
+      end
     else
       local P = G.hudParts
       if G.mapMount and P then G.mapMount(P.miniClip or P.miniBox, U2.fromScale(1, 1)) end
