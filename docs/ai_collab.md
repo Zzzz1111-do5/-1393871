@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十二包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十三包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,23 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十三包（12-14）**：全面大战场，用户「看最新提交 吊舱最好对于准心在目标周围好像有那种会动的绿色四角框」
+  - Fly.lua 吊舱（战雷样子那层 TG.wt）新「目标框」：`TG.pm`（**Fly.init 的局部变量已经 197 个，Luau 上限 200**——这一套全挂在 TG.pm 的字段上，
+    别再往 Fly.init 顶层加 local；模拟器编译时报「too many local variables」，真游戏一样会挂）
+    - `TG.pm.scan`（每 0.2 秒）：workspace.Ents 里 Kind ∈ veh / fort / lcm / lcac / ship / air、Team ≠ 自己 Side、不是残骸、Hp > 0、不是自己这架；
+      屏幕上离正中 < 0.16 H（已经套着的 < 0.21 H，滞回）；`TG.pm.sees` 视线（0.45 秒缓存）：从吊舱镜头打 aimParams 射线到车心、车上沿（+0.35 尺寸）两点，
+      打中这辆车或打到的点在车后面（Distance > 全长 − 0.6 尺寸）算看得见；没打中问 `G.terrainBlocks`（远处没加载的地形）
+    - `TG.pm.step`（tgpStep 里画完 L 角后 `G.try_` 调）：锁着的车（POINT，tgp.em）总排第一、位置用 tgpStep 的 bx, by、大小用 bsRaw；其余按离准心近排，最多 3 个；
+      位置按 `G.views[em].cf`（渲染的模型），没有才按 Root。每个框 8 道线（`Wp.ln("PodMark")`，同吊舱的 GRN），拐角各往外多半个线宽
+    - 动画：刚套上 kIn = 1 + (1 − t/0.32)³（2 倍 → 1）、0.15 秒淡进；呼吸 sin(1.3 Hz × 2π + 相位) × (框的 5% + 0.0022 H)；
+      锁上 `b.lk` 0.18 秒 0 → 1：半边从 clamp(像素 × 0.62, 0.022 H, 0.11 H) 收到 clamp(像素 × 0.55, 0.016 H, 0.1 H)、不呼吸、线宽 × 1.6；
+      锁着的框按原来 L 角的规矩闪（`gateOn`：惯性推 / 发射窗口外一秒两下）。POINT 时 `gt1..8`（原来的小 L 角）不画；AREA 照旧
+    - `G.podMarks()` → { em, x, y, half, lock }（测试用）
+  - 新测试 `podbox.lua`（AH-64E 悬停在靶车南边 3000 格、高 700 格，吊舱 4 倍）：① 离车 1500 格不套 ② 靠近套上（8 道绿线、框心对车、33.7 → 17.9 像素往里收）
+    ③ 呼吸（13.5 ～ 18.2）④ 车挪 60 格框跟着 ⑤ Team 改友军不套、改回又套 ⑥ 车前立墙不套、拆了又套 ⑦ 按 Y 锁上：lock、16.2 → 11.5 像素、不呼吸、PodGate 0 道
+    ⑧ 关吊舱看不见。`shot=<目录>` 拍两张界面 JSON
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
 - **B 第九十二包（12-13）**：全面大战场，用户「继续优化画面体验和ui」——先拍全套界面截图（uishots / uishots3 / hudshot）逐张挑，再改
   - **出击卡住（真 bug，之前就有）**：Tech.lua `deployVeh` 点出击那一下 `padFor` 挑台，`prepArea` 预载约 4 秒后 `G.ACT.deploy(P, "crew", …, after)` 才 `go()`——
     这几秒电脑车从那个台出来（`G.padBusy`），`G.padSpawnAt` 失败：人留在基地、没车、`P.alive` 还是 true，WtSpawn `wantOn()` 要「没活着」才开 → 卡死。

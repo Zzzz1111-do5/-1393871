@@ -44,6 +44,18 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-14 B 第九十三包（全面大战场：吊舱里目标套绿色四角框）：换脚本（ScriptsUpdate.rbxmx）或者换整个 RobloxTotalBattlefield.rbxlx（不用导新模型）
+    · 开着吊舱：十字附近、吊舱看得见的敌方车 / 艇 / 工事 / 飞机，套一个绿色四角框（四个 L 角），框跟着目标在画面里走：
+      - 刚套上：框从两倍大往里收到目标上（三分之一秒）、淡进来
+      - 平时「呼吸」：框一张一缩（每秒一下多），几个框错开
+      - 按 Y 锁上（点跟踪）：框收紧到车身、不再动、线粗一号；原来锁车时那四个小角不另画（这个框就是）。跟丢了按惯性推、
+        或者在发射窗口外，框照旧一闪一闪（同原来）
+      - 稳定在地面点（面跟踪）时正中那四个小角照旧；目标框比它大一圈，分得出来
+    · 只套敌方的；友军、残骸不套；被地形、楼、别的车挡着看不见的不套；十字附近最多套 3 个，离十字近的先
+    · 测试是在模拟器里跑的（不是 Studio）：远处不套、靠近套上并往里收、呼吸、车挪了框跟着、友军不套、墙挡着不套、锁上收紧不呼吸、
+      关吊舱收起，都对；原来的吊舱测试照样过（见下面开发说明）
+    · 「铁冠」还停在第八十九包做到一半：这次的 ScriptsUpdate.rbxmx 里也带着铁冠的半成品脚本，别换进 IronCrown.rbxlx
+
   12-13 B 第九十二包（全面大战场：画面体验和界面）：换脚本（ScriptsUpdate.rbxmx）或者换整个 RobloxTotalBattlefield.rbxlx（不用导新模型）
     · 开局卡住（真毛病）：点「加入战斗」以后先载入出生点附近（约 4 秒），这几秒里挑好的召唤台要是被电脑车占了，原来就出不来——
       人站在基地里、没有车，出击页也不开，只能退出重进。现在：挑的台被占了就换一个空的；全占着就等（每半秒再挑一次，最多 4 秒）；
