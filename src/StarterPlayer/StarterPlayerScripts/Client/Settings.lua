@@ -20,7 +20,7 @@ function Settings.init(G)
   local me = Players.LocalPlayer
   local TH = G.Theme
   local UD2, V2 = UDim2.new, Vector2.new
-  local zh = G.isZh()
+  local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
   local function L(a, b) return G.L(a, b) end   -- 中英对照：按现在的语言（G.L，多语言查译文包）
   local function act(...)
     local args = table.pack(...)
@@ -46,7 +46,7 @@ function Settings.init(G)
   -- 直升机按键：设置项的键 → Fly.lua 用的名字
   local HELI_KEYS = { hover = "hkHover", up = "hkUp", down = "hkDown", rollL = "hkRollL", rollR = "hkRollR", fwd = "hkFwd", back = "hkBack",
     yawL = "hkYawL", yawR = "hkYawR", colUp = "hkColUp", colDown = "hkColDown" }
-  -- 画质（用户 11-28「设置里增加一个画质调整」）：auto 按帧率自己调（Fx.lua 的自动画质，G.perfK 0.55～1.2）；别的几档把 G.perfK 定死——
+  -- 画质：auto 按帧率自己调（Fx.lua，G.perfK 1～1.2）；别的几档把 G.perfK 定死——
   --   树林石头画多远（Scenery）、爆炸烟火的粒子数（VfxLib.perfK）、士兵画多远、远处景深 / 太阳光束（低于 0.7 关）、特效阴影（低于 0.8 关）、
   --   飞机尾焰的细节（AirModels）都跟着它；「低」另外关掉整个场景的阴影（Lighting.GlobalShadows，只在本机）
   local GFX_K = { low = 0.55, mid = 0.8, high = 1.0, ultra = 1.2 }
@@ -160,27 +160,33 @@ function Settings.init(G)
   end)
 
   G.uiRefit = G.uiRefit or {}   -- 界面比例变了要重新排的（TechUI 的机库、这一页）
-  local function apply()
+  local function apply(key)
     G.sensK, G.aimSensK, G.invertY = P.sens, P.aim, P.invY == true
     G.fov3, G.fov3Air = P.fov, P.fovAir
     G.noShake = P.shake == false
     G.voiceOff = P.voice == false
-    if master then pcall(function() master.Volume = P.vol end) end
+    if master and (not key or key == "vol") then pcall(function() master.Volume = P.vol end) end
     -- 灰度是 0（默认）就把这层调色关掉（11-27 M3 丝滑：亮度、对比都是 0 也开着是白画一遍全屏后期）
-    if gammaCC then pcall(function() gammaCC.Brightness = P.gamma gammaCC.Contrast = math.abs(P.gamma) * 0.4 gammaCC.Enabled = math.abs(P.gamma) > 1e-3 end) end
+    if gammaCC and (not key or key == "gamma") then
+      gammaCC.Brightness = P.gamma
+      gammaCC.Contrast = math.abs(P.gamma) * 0.4
+      gammaCC.Enabled = math.abs(P.gamma) > 1e-3
+    end
     G.lang = (G.Lang.valid(P.lang) and P.lang) or G.langSys or G.lang   -- 「跟随系统」= 进游戏时按系统语言挑的那种
     -- 空战：操纵方式、镜头滚转（Fly.lua 读；飞着的时候改了马上换）
     G.airMouseAim, G.camRollK, G.autoGearOff = P.airAim ~= "kb", P.camRoll, P.autoGear == false
     G.sensAirK, G.sensVehK = P.sensAir, P.sensVeh   -- 开飞机 / 开车时再乘一档（用户 11-28「玩家要能调灵敏度」）
-    if G.flyMouseAim then pcall(G.flyMouseAim, G.airMouseAim, true) end
+    if G.flyMouseAim and (not key or key == "airAim") then pcall(G.flyMouseAim, G.airMouseAim, true) end
     -- 直升机按键（名字不认得就用默认的）
-    local hk = {}
-    for name, pk in pairs(HELI_KEYS) do
-      local ok, kc = pcall(function() return Enum.KeyCode[P[pk]] end)
-      if not ok or kc == nil then kc = Enum.KeyCode[DEF[pk]] end
-      hk[name] = kc
+    if not key or key:sub(1, 2) == "hk" then
+      local hk = {}
+      for name, pk in pairs(HELI_KEYS) do
+        local ok, kc = pcall(function() return Enum.KeyCode[P[pk]] end)
+        if not ok or kc == nil then kc = Enum.KeyCode[DEF[pk]] end
+        hk[name] = kc
+      end
+      G.heliKeys = hk
     end
-    G.heliKeys = hk
     -- 飞机 / 直升机通用的键：激光照射器
     local okL, kcL = pcall(function() return Enum.KeyCode[P.akLaser] end)
     if not okL or kcL == nil then kcL = Enum.KeyCode[DEF.akLaser] end
@@ -192,15 +198,17 @@ function Settings.init(G)
     G.gfx, G.gfxK = P.gfx, GFX_K[P.gfx]
     if G.gfxK then G.perfK = G.gfxK
     elseif wasK then G.perfK = 1 end   -- 从定了的档切回「自动」：从 1 重新起（原来停在那一档的 0.55 / 0.8，12-02 测试员复核）
-    pcall(function()
-      local want = P.gfx ~= "low"
-      if Lighting.GlobalShadows ~= want then Lighting.GlobalShadows = want end
-    end)
+    if not key or key == "gfx" then
+      pcall(function()
+        local want = P.gfx ~= "low"
+        if Lighting.GlobalShadows ~= want then Lighting.GlobalShadows = want end
+      end)
+    end
     if G.uiScaleK ~= P.ui then
       G.uiScaleK = P.ui
       for _, f in ipairs(G.uiRefit) do pcall(f) end
     end
-    pcall(sandTone)
+    if not key or key == "sand" then pcall(sandTone) end
   end
   apply()
   -- 鼠标这一帧挪了多少（已经乘过灵敏度、开镜灵敏度，反转了 Y）
@@ -230,15 +238,15 @@ function Settings.init(G)
   end
   readPrefs()
 
-  local function changed()
-    apply()
+  local function changed(key)
+    apply(key)
     sendAt = os.clock() + 0.4
   end
   -- 别处改设置（飞行中按 M 换操纵方式）：照设置页一样存到服务器
   function G.setPref(k, v)
     if DEF[k] == nil or type(v) ~= type(DEF[k]) or P[k] == v then return end
     P[k] = v
-    changed()
+    changed(k)
   end
   task.spawn(function()
     while true do
@@ -300,10 +308,27 @@ function Settings.init(G)
   local sc = Instance.new("UIScale")
   sc.Parent = root
   local VW, VH = 1280, 720
+  local openDrop, drag, binding
+  local function closeDrop()
+    if openDrop then openDrop:Destroy() openDrop = nil end
+  end
+  local function stopInput()
+    closeDrop()
+    drag = nil
+    if binding then
+      local pending = binding
+      binding = nil
+      pending.refresh()
+    end
+  end
   local function fit()
     local c = workspace.CurrentCamera
     local vp = c and c.ViewportSize or V2(1280, 720)
-    local s = math.clamp(math.min(vp.X / 1280, vp.Y / 720), 0.5, 2.2) * (G.uiScaleK or 1)
+    -- 留足导航、滑块和关闭按钮的空间。触屏优先放大可点击的控件，长页向下滚动。
+    local base = touch and math.min(vp.X / 1080, vp.Y / 500) or math.min(vp.X / 1280, vp.Y / 720)
+    local s = math.min(math.clamp(base, 0.5, 2.2) * (G.uiScaleK or 1), vp.X / 1000, vp.Y / 456)
+    if s <= 0 then return end
+    closeDrop()
     sc.Scale = s
     root.Size = UD2(1 / s, 0, 1 / s, 0)
     VW, VH = vp.X / s, vp.Y / s
@@ -326,6 +351,13 @@ function Settings.init(G)
   text(root, "|", UD2(0, 10, 0, 22), UD2(0, 96, 0, 30), TH.S.body, TH.C.FAINT)
   local head = text(root, L("游戏设置", "Game settings"), UD2(0, 300, 0, 34), UD2(0, 112, 0, 24), TH.S.title, TH.C.TEXT, TH.F.bold)   -- 12-04：21 号中等粗细（原来 29 号最粗）
   head.Name = "Title"
+  -- 和性能面板共用半秒采样，触屏上也能边调画质边看这一段的流畅程度。
+  local frameTime = text(root, "", UD2(0, 360, 0, 32), UD2(1, -438, 0, 24), TH.S.body, TH.C.MUTE, TH.F.mono, Enum.TextXAlignment.Right)
+  frameTime.Name = "FrameTime"
+  function G.settingsFrameTime(fps, ms)
+    if not gui.Enabled or not frameTime.Visible then return end
+    frameTime.Text = string.format(L("%d FPS  ·  最慢一帧 %d ms", "%d FPS  ·  Slowest frame %d ms"), fps, ms)
+  end
   local closeX = Instance.new("TextButton")
   closeX.Name = "Close"
   closeX.Size, closeX.Position = UD2(0, 34, 0, 34), UD2(1, -58, 0, 22)
@@ -366,9 +398,15 @@ function Settings.init(G)
   }
   local navBtns = {}
   local cur = "main"
-  local content = frame(root, UD2(1, -330, 1, -200), UD2(0, 300, 0, 126), nil, 1)
+  local content = Instance.new("ScrollingFrame")
   content.Name = "Content"
+  content.Size, content.Position = UD2(1, -330, 1, -200), UD2(0, 300, 0, 126)
+  content.BackgroundTransparency, content.BorderSizePixel = 1, 0
   content.ClipsDescendants = true
+  content.ScrollingDirection = Enum.ScrollingDirection.Y
+  content.ScrollBarThickness, content.ScrollBarImageColor3 = 5, TH.C.MUTE
+  content:GetPropertyChangedSignal("CanvasPosition"):Connect(closeDrop)
+  content.Parent = root
 
   -- 设置项：分类、键、名字、说明、类型（drop 下拉 / slider 滑块 / check 勾选 / code 兑换码）、参数
   local function pct(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end
@@ -435,33 +473,46 @@ function Settings.init(G)
   }
 
   local rows = {}   -- [key] = 刷新函数
-  local openDrop = nil   -- 开着的下拉列表（点别处收起）
-  local LX, CX, CW = 360, 380, 360   -- 名字靠右到 LX；控件从 CX 起、宽 CW
+  -- 所有滑块共用一对输入监听。第二根手指滑动或抬起时，第一根手指拖的滑块不跟着变。
+  UIS.InputChanged:Connect(function(io)
+    if drag and (io == drag.input or (drag.mouse and io.UserInputType == Enum.UserInputType.MouseMovement)) then
+      drag.setFromX(io.Position.X)
+    end
+  end)
+  UIS.InputEnded:Connect(function(io)
+    if drag and (io == drag.input or (drag.mouse and io.UserInputType == Enum.UserInputType.MouseButton1)) then
+      drag = nil
+    end
+  end)
+  local LX, CX, CW = 282, 302, 350
+  local rowH = touch and 38 or 28
   -- 一行：名字（靠右）、控件、说明（控件下面一行小字）
-  local function rowBase(parent, y, it)
-    local r = frame(parent, UD2(1, 0, 0, it.note and 50 or 36), UD2(0, 0, 0, y), nil, 1)
+  local function rowBase(it)
+    local r = frame(content, UD2(1, -10, 0, rowH + (it.note and 42 or 4)), nil, nil, 1)
     r.Name = "Row_" .. it.key
-    text(r, L(it.zh, it.en), UD2(0, LX, 0, 28), UD2(0, 0, 0, 2), TH.S.body, TH.C.TEXT, TH.F.body, Enum.TextXAlignment.Right)
-    if it.note then text(r, it.note, UD2(0, CW + 120, 0, 16), UD2(0, CX, 0, 32), TH.S.small, TH.C.MUTE) end
+    text(r, L(it.zh, it.en), UD2(0, LX, 0, rowH), UD2(0, 0, 0, 2), TH.S.body, TH.C.TEXT, TH.F.body, Enum.TextXAlignment.Right)
+    if it.note then
+      local note = text(r, it.note, UD2(1, -CX, 0, 36), UD2(0, CX, 0, rowH + 5), TH.S.small, TH.C.MUTE)
+      note.TextWrapped, note.TextYAlignment = true, Enum.TextYAlignment.Top
+    end
     return r
   end
-  local function buildRow(parent, y, it)
-    local r = rowBase(parent, y, it)
+  local function buildRow(r, it)
     local key = it.key
     if it.kind == "slider" then
-      local track = frame(r, UD2(0, CW - 70, 0, 4), UD2(0, CX, 0, 14), TH.C.RAISE, 0)
+      local track = frame(r, UD2(0, CW - 70, 0, 4), UD2(0, CX, 0, rowH / 2), TH.C.RAISE, 0)
       track.Name = "Track_" .. key
       TH.corner(track)
       local fill = frame(track, UD2(0, 0, 1, 0), nil, TH.C.TEXT, 0)
       TH.corner(fill)
       local knob = frame(track, UD2(0, 10, 0, 18), UD2(0, 0, 0.5, -9), TH.C.TEXT, 0)
       TH.corner(knob)
-      local val = text(r, "", UD2(0, 60, 0, 28), UD2(0, CX + CW - 60, 0, 2), TH.S.body, TH.C.TEXT, TH.F.mono, Enum.TextXAlignment.Right)
+      local val = text(r, "", UD2(0, 60, 0, rowH), UD2(0, CX + CW - 60, 0, 2), TH.S.body, TH.C.TEXT, TH.F.mono, Enum.TextXAlignment.Right)
       val.Name = "Val_" .. key
       local hit = Instance.new("TextButton")
       hit.Name = "Hit_" .. key
       hit.Text, hit.BackgroundTransparency, hit.AutoButtonColor = "", 1, false
-      hit.Size, hit.Position = UD2(0, CW - 56, 0, 28), UD2(0, CX - 7, 0, 2)
+      hit.Size, hit.Position = UD2(0, CW - 56, 0, rowH), UD2(0, CX - 7, 0, 2)
       hit.Parent = r
       local function refresh()
         local k = math.clamp((P[key] - it.lo) / (it.hi - it.lo), 0, 1)
@@ -478,33 +529,33 @@ function Settings.init(G)
         if math.abs(v - P[key]) > 1e-9 then
           P[key] = v
           refresh()
-          changed()
+          changed(key)
         end
       end
-      local drag = false
-      hit.MouseButton1Down:Connect(function(x) drag = true setFromX(x) end)
-      UIS.InputChanged:Connect(function(io)
-        if drag and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then setFromX(io.Position.X) end
-      end)
-      UIS.InputEnded:Connect(function(io)
-        if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then drag = false end
+      hit.InputBegan:Connect(function(io)
+        local mouse = io.UserInputType == Enum.UserInputType.MouseButton1
+        if drag or not (mouse or io.UserInputType == Enum.UserInputType.Touch) then return end
+        stopInput()
+        drag = { input = io, mouse = mouse, setFromX = setFromX }
+        setFromX(io.Position.X)
       end)
       return refresh
     elseif it.kind == "check" then
       local b = Instance.new("TextButton")
       b.Name = "Check_" .. key
-      b.Size, b.Position = UD2(0, 120, 0, 28), UD2(0, CX, 0, 2)
+      b.Size, b.Position = UD2(0, 120, 0, rowH), UD2(0, CX, 0, 2)
       b.BackgroundTransparency, b.AutoButtonColor, b.Text = 1, false, ""
       b.Parent = r
-      local box = frame(b, UD2(0, 20, 0, 20), UD2(0, 0, 0, 4), TH.C.BG, 0.2)
+      local box = frame(b, UD2(0, 20, 0, 20), UD2(0, 0, 0.5, -10), TH.C.BG, 0.2)
       TH.corner(box)
       TH.stroke(box, true)
       local tick = frame(box, UD2(0, 10, 0, 10), UD2(0.5, -5, 0.5, -5), TH.C.BG, 0)   -- 勾上：白框里一个小实心方块
-      local word = text(b, "", UD2(0, 80, 0, 28), UD2(0, 30, 0, 0), TH.S.body, TH.C.TEXT)
+      local word = text(b, "", UD2(0, 80, 0, rowH), UD2(0, 30, 0, 0), TH.S.body, TH.C.TEXT)
       b.MouseButton1Click:Connect(function()
+        stopInput()
         P[key] = not P[key]
         rows[key]()
-        changed()
+        changed(key)
       end)
       return function()
         local on = P[key] == true
@@ -513,7 +564,7 @@ function Settings.init(G)
         word.Text = on and L("是", "On") or L("否", "Off")
       end
     elseif it.kind == "drop" then
-      local b = btn(r, "", UD2(0, CW, 0, 28), UD2(0, CX, 0, 2), TH.S.body)
+      local b = btn(r, "", UD2(0, CW, 0, rowH), UD2(0, CX, 0, 2), TH.S.body)
       b.Name = "Drop_" .. key
       b.TextXAlignment = Enum.TextXAlignment.Left
       local pad = Instance.new("UIPadding")
@@ -525,8 +576,16 @@ function Settings.init(G)
         return tostring(it.opts[1][2])
       end
       b.MouseButton1Click:Connect(function()
-        if openDrop then openDrop:Destroy() openDrop = nil return end
-        local list = frame(root, UD2(0, CW, 0, #it.opts * 30 + 6), UD2(0, b.AbsolutePosition.X / sc.Scale, 0, (b.AbsolutePosition.Y + b.AbsoluteSize.Y) / sc.Scale + 2), TH.C.PANEL, 0.02)
+        local same = openDrop and openDrop:GetAttribute("Key") == key
+        stopInput()
+        if same then return end
+        local optH = math.min(rowH, math.floor((VH - 24) / #it.opts) - 2)
+        local h = #it.opts * (optH + 2) + 6
+        local x = math.clamp(b.AbsolutePosition.X / sc.Scale, 8, VW - CW - 8)
+        local y = (b.AbsolutePosition.Y + b.AbsoluteSize.Y) / sc.Scale + 2
+        if y + h > VH - 8 then y = b.AbsolutePosition.Y / sc.Scale - h - 2 end
+        local list = frame(root, UD2(0, CW, 0, h), UD2(0, x, 0, math.clamp(y, 8, VH - h - 8)), TH.C.PANEL, 0.02)
+        list:SetAttribute("Key", key)
         list.Name = "DropList"
         list.ZIndex = 20
         TH.corner(list)
@@ -534,7 +593,7 @@ function Settings.init(G)
         for i, o in ipairs(it.opts) do
           local ob = Instance.new("TextButton")
           ob.Name = "Opt_" .. i
-          ob.Size, ob.Position = UD2(1, -6, 0, 28), UD2(0, 3, 0, 3 + (i - 1) * 30)
+          ob.Size, ob.Position = UD2(1, -6, 0, optH), UD2(0, 3, 0, 3 + (i - 1) * (optH + 2))
           ob.BackgroundColor3, ob.BackgroundTransparency, ob.BorderSizePixel = TH.C.TEXT, (o[1] == P[key]) and 0 or 1, 0
           ob.Text, ob.Font, ob.TextSize = "  " .. o[2], TH.F.body, TH.S.body
           ob.TextColor3 = (o[1] == P[key]) and TH.C.BG or TH.C.TEXT
@@ -544,26 +603,25 @@ function Settings.init(G)
           TH.corner(ob)
           ob.MouseButton1Click:Connect(function()
             P[key] = o[1]
-            if openDrop then openDrop:Destroy() openDrop = nil end
+            closeDrop()
             rows[key]()
-            changed()
+            changed(key)
           end)
         end
         openDrop = list
       end)
       return function() b.Text = label() end
     elseif it.kind == "key" then   -- 改键：点一下按钮写「按一个键……」，下一个按下的键盘键就是它；Esc 取消
-      local b = btn(r, "", UD2(0, 150, 0, 28), UD2(0, CX, 0, 2), TH.S.body)
+      local b = btn(r, "", UD2(0, 150, 0, rowH), UD2(0, CX, 0, 2), TH.S.body)
       b.Name = "Key_" .. key
       b.Font = TH.F.mono
-      local waiting = false
       local function keyName(n)
         local NICE = { LeftShift = "Shift", RightShift = "R-Shift", LeftControl = "Ctrl", RightControl = "R-Ctrl", LeftAlt = "Alt", Space = L("空格", "Space"),
           Semicolon = ";", Quote = "'", Comma = ",", Period = ".", LeftBracket = "[", RightBracket = "]", Equals = "=", Minus = "-" }
         return NICE[n] or n
       end
       local function refresh()
-        if waiting then
+        if binding and binding.key == key then
           b.Text = L("按一个键……", "Press a key…")
           b.TextColor3 = TH.C.WARN
         else
@@ -572,19 +630,9 @@ function Settings.init(G)
         end
       end
       b.MouseButton1Click:Connect(function()
-        waiting = true
+        stopInput()
+        binding = { key = key, refresh = refresh }
         refresh()
-        local conn
-        conn = UIS.InputBegan:Connect(function(io)
-          if io.UserInputType ~= Enum.UserInputType.Keyboard then return end
-          conn:Disconnect()
-          waiting = false
-          if io.KeyCode ~= Enum.KeyCode.Escape and io.KeyCode ~= Enum.KeyCode.Unknown then
-            P[key] = io.KeyCode.Name
-            changed()
-          end
-          refresh()
-        end)
       end)
       G.settingsKeyBtn = G.settingsKeyBtn or {}
       G.settingsKeyBtn[key] = b   -- 测试用
@@ -608,10 +656,10 @@ function Settings.init(G)
       pad.Parent = box
       local go = TH.button(r, L("兑换", "Redeem"), UD2(0, 100, 0, 32), UD2(0, CX + CW - 100, 0, 0))
       go.Name = "RedeemBtn"
-      local res = text(r, "", UD2(0, CW + 120, 0, 20), UD2(0, CX, 0, 40), TH.S.body, TH.C.MUTE, TH.F.bold)
+      local res = text(r, "", UD2(1, -CX, 0, 20), UD2(0, CX, 0, 40), TH.S.body, TH.C.MUTE, TH.F.bold)
       res.Name = "RedeemRes"
       local n = text(r, L("在此输入兑换码（不区分大小写）", "Enter a redeem code here (not case-sensitive)"),
-        UD2(0, CW + 120, 0, 34), UD2(0, CX, 0, 64), TH.S.small, TH.C.MUTE)
+        UD2(1, -CX, 0, 34), UD2(0, CX, 0, 64), TH.S.small, TH.C.MUTE)
       n.TextWrapped, n.TextTruncate, n.TextYAlignment = true, Enum.TextTruncate.None, Enum.TextYAlignment.Top
       local function send()
         local c = box.Text
@@ -646,43 +694,47 @@ function Settings.init(G)
     return function() end
   end
 
-  -- 每个分类一页（一开始就建好）；搜索时另建一页
-  local pages = {}
-  for _, c in ipairs(CATS) do
-    local pg = frame(content, UD2(1, 0, 1, 0), nil, nil, 1)
-    pg.Name = "Page_" .. c.key
-    pg.Visible = false
-    local y = 0
-    for _, it in ipairs(ITEMS) do
-      if it.cat == c.key then
-        rows[it.key] = buildRow(pg, y, it)
-        y += (it.kind == "code") and 128 or (it.note and 58 or 44)
-      end
-    end
-    pages[c.key] = pg
+  -- 搜索、切分类都复用同一批控件。保留用户编辑状态，也避免每次输入都给 UIS 多挂一批监听。
+  for _, it in ipairs(ITEMS) do
+    it.row = rowBase(it)
+    rows[it.key] = buildRow(it.row, it)
   end
-  local searchPg = frame(content, UD2(1, 0, 1, 0), nil, nil, 1)
-  searchPg.Name = "Page_search"
-  searchPg.Visible = false
-  local searchRefresh = {}
-
+  local empty = text(content, L("没有找到", "No matches"), UD2(1, 0, 0, 24), UD2(), TH.S.body, TH.C.MUTE, TH.F.body, Enum.TextXAlignment.Center)
   local function showCat(k)
+    stopInput()
     cur = k
-    if openDrop then openDrop:Destroy() openDrop = nil end
+    local q = string.lower(search.Text or "")
     for kk, x in pairs(navBtns) do
-      local on = kk == k
+      local on = kk == k and q == ""
       x.b.BackgroundTransparency = on and 0.75 or 1
       x.bar.Visible = on
       x.t.TextColor3 = on and TH.C.TEXT or TH.C.MUTE
       x.t.Font = on and TH.F.bold or TH.F.body
     end
-    for kk, p in pairs(pages) do p.Visible = (kk == k) and search.Text == "" end
-    searchPg.Visible = search.Text ~= ""
+    local y = 0
+    frameTime.Visible = false
+    for _, it in ipairs(ITEMS) do
+      local visible = it.cat == k
+      if q ~= "" then
+        local names = it.zh .. " " .. it.en .. " " .. L(it.zh, it.en)
+        visible = string.find(string.lower(names), q, 1, true) ~= nil
+      end
+      it.row.Visible = visible
+      if visible then
+        if it.key == "gfx" then frameTime.Visible = true end
+        it.row.Position = UD2(0, 0, 0, y)
+        y += it.row.Size.Y.Offset + 8
+      end
+    end
+    empty.Visible = y == 0
+    content.CanvasSize = UD2(0, 0, 0, y)
+    content.CanvasPosition = V2(0, 0)
   end
   for i, c in ipairs(CATS) do
     local b = Instance.new("TextButton")
     b.Name = "Nav_" .. c.key
-    b.Size, b.Position = UD2(0, 236, 0, 32), UD2(0, 24, 0, 116 + (i - 1) * 34)
+    local navH = touch and 38 or 32
+    b.Size, b.Position = UD2(0, 236, 0, navH), UD2(0, 24, 0, 116 + (i - 1) * (navH + 2))
     b.BackgroundColor3, b.BackgroundTransparency, b.BorderSizePixel = TH.C.RAISE, 1, 0
     b.AutoButtonColor, b.Text = false, ""
     b.Parent = root
@@ -695,26 +747,7 @@ function Settings.init(G)
       showCat(c.key)
     end)
   end
-  -- 搜索：所有分类里名字对得上的项列在一页（前面小字写是哪个分类的）
-  search:GetPropertyChangedSignal("Text"):Connect(function()
-    for _, ch in ipairs(searchPg:GetChildren()) do ch:Destroy() end
-    table.clear(searchRefresh)
-    local q = string.lower(search.Text or "")
-    if q ~= "" then
-      local y = 0
-      for _, it in ipairs(ITEMS) do
-        if it.kind ~= "code" and (string.find(string.lower(it.zh), q, 1, true) or string.find(string.lower(it.en), q, 1, true)
-          or string.find(string.lower(L(it.zh, it.en)), q, 1, true)) then   -- 多语言（11-28）：当前语言的译文也能搜
-          local f = buildRow(searchPg, y, it)
-          table.insert(searchRefresh, f)
-          f()
-          y += it.note and 58 or 44
-        end
-      end
-      if y == 0 then text(searchPg, L("没有找到", "No matches"), UD2(1, 0, 0, 24), UD2(0, 0, 0, 0), TH.S.body, TH.C.MUTE, TH.F.body, Enum.TextXAlignment.Center) end
-    end
-    showCat(cur)
-  end)
+  search:GetPropertyChangedSignal("Text"):Connect(function() showCat(cur) end)
 
   -- 右下：恢复默认（这一类的）、关闭（主按钮）
   local reset = btn(root, L("恢复默认", "Reset to default"), UD2(0, 150, 0, 36), UD2(1, -24 - 150 - 12 - 150, 1, -58))
@@ -722,9 +755,10 @@ function Settings.init(G)
   local done = TH.button(root, L("关闭", "Close"), UD2(0, 150, 0, 36), UD2(1, -24 - 150, 1, -58), true)
   done.Name = "Done"
   reset.MouseButton1Click:Connect(function()
+    stopInput()
     local any = false
     for _, it in ipairs(ITEMS) do
-      if it.cat == cur and DEF[it.key] ~= nil and P[it.key] ~= DEF[it.key] then
+      if it.row.Visible and DEF[it.key] ~= nil and P[it.key] ~= DEF[it.key] then
         P[it.key] = DEF[it.key]
         any = true
       end
@@ -752,13 +786,22 @@ function Settings.init(G)
     if gui.Enabled then hideOthers(false) end
     gui.Enabled = false
     blurTo(false)
-    if openDrop then openDrop:Destroy() openDrop = nil end
+    stopInput()
     if sendAt then sendAt = os.clock() end   -- 关的时候马上发（不用等 0.4 秒）
   end
   closeX.MouseButton1Click:Connect(close)
   back.MouseButton1Click:Connect(close)
   done.MouseButton1Click:Connect(close)
   UIS.InputBegan:Connect(function(io, gp)
+    if binding and io.UserInputType == Enum.UserInputType.Keyboard then
+      local key = binding.key
+      if not gp and io.KeyCode ~= Enum.KeyCode.Escape and io.KeyCode ~= Enum.KeyCode.Unknown then
+        P[key] = io.KeyCode.Name
+        changed(key)
+      end
+      stopInput()
+      return
+    end
     if gp then return end
     if gui.Enabled and io.KeyCode == Enum.KeyCode.Escape then close()
     elseif io.KeyCode == Enum.KeyCode.F10 then   -- 打仗的时候也能开（机库顶栏的齿轮是另一个入口）
@@ -767,9 +810,10 @@ function Settings.init(G)
   end)
 
   -- tab：兼容老入口（"ctl" / "gfx" / "snd" / "code"）
-  local ALIAS = { gfx = "ground", ctl = "ctl", snd = "snd", code = "code", main = "main", ground = "ground", air = "air" }
+  local ALIAS = { gfx = "main", ctl = "ctl", snd = "snd", code = "code", main = "main", ground = "ground", air = "air" }
   function G.openSettings(tab)
-    readPrefs()
+    -- 打开时已有属性监听同步，不再读一遍旧的服务器回显覆盖刚刚改动、正在发送的值。
+    frameTime.Text = ""
     for _, f in pairs(rows) do f() end
     search.Text = ""
     showCat(ALIAS[tab or ""] or cur)

@@ -1652,6 +1652,7 @@ function WtHud.init(G)
   --   完好的字灰白（只有受伤琥珀、失能红才上颜色：docs/style.md「颜色只表示意思」）
   local panel = frame(gui, UDim2.fromOffset(254, 96), mobile and UD2(0, 12, 1, -238) or UD2(0, 254, 1, -24), RGB(12, 14, 16), 0.4, V2(0, 1))
   panel.Name = "WtCrew"
+  if G.hudParts then G.hudParts.crewPanel = panel end
   panel.Visible = false
   local crewIcons, modIcons = {}, {}
   local CREW_ROW = { "drv", "gnr", "cmd", "ldr" }

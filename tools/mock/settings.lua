@@ -4,6 +4,10 @@
 local T = dofile(MOCK_DIR .. "/common.lua")
 local R = T.R
 local check = T.check
+if TEST_ARGS:match("touch") then
+  R.touch = true
+  R.vpW, R.vpH = 844, 390
+end
 T.wtMode = true
 local G = T.boot()
 G.fortsHold = true
@@ -94,6 +98,55 @@ check(C.perfK == 1.2 and Lt.GlobalShadows == true, "画质「极高」：画多�
 C.setPref("gfx", "auto")
 R.run(0.5)
 check(C.gfxK == nil, "画质「自动」：按帧率自己调")
+do
+  local search = find(sg, "Search")
+  local ui = R.services.UserInputService
+  local n = #ui.InputChanged.conns
+  local gfx = find(sg, "Drop_gfx")
+  for i = 1, 12 do search.Text = "sens" search.Text = "画质" end
+  check(#ui.InputChanged.conns == n and T.findNamed("Drop_gfx") == gfx, "重复搜索复用设置项，输入监听数量不变")
+  T.press(gfx)
+  T.press(find(sg, "Opt_2"))
+  check(gfx.Text == "低" and C.gfxK == 0.55, "在搜索结果里切画质，选项文字立即跟着更新")
+  C.setPref("sand", -32)
+  T.press(find(sg, "Done"))
+  R.as("client", function() C.openSettings("gfx") end)
+  check(C.gfxK == 0.55 and C.sandToneS == -0.32, "马上关掉重开设置，不读旧回显覆盖尚未发出的改动")
+  R.run(1)
+  check(P.data.prefs.sand == -32 and P.data.prefs.gfx == "low", "调整后的沙色和画质都存到服务器")
+  check(find(sg, "FrameTime").Text:find("FPS") and not C.perfPanel.Enabled, "设置内查看帧率，不用打开调试面板")
+  C.setPref("ui", 1.3)
+  T.press(find(sg, "Drop_lang"))
+  local list = find(sg, "DropList")
+  local scale = find(sg, "Root"):FindFirstChildOfClass("UIScale").Scale
+  check(list.Position.Y.Offset >= 0 and (list.Position.Y.Offset + list.Size.Y.Offset) * scale <= (R.vpH or 720), "界面特大档的语言选项仍在屏内")
+  T.press(find(sg, "Nav_heli"))
+  local content = find(sg, "Content")
+  check(content:IsA("ScrollingFrame") and content.CanvasSize.Y.Offset > (R.vpH or 720) / scale - 200, "放大后可滚动到最后一行设置")
+  T.press(find(sg, "Key_hkHover"))
+  T.press(find(sg, "Nav_main"))
+  T.tap(T.Enum.KeyCode.U)
+  check(C.heliKeys.hover == T.Enum.KeyCode.H, "切换分类会取消等待中的改键")
+  local track = find(sg, "Track_sand")
+  local function finger(k)
+    return { UserInputType = T.Enum.UserInputType.Touch, Position = T.V3(track.AbsolutePosition.X + track.AbsoluteSize.X * k, 0, 0) }
+  end
+  local finger1, finger2 = finger(0), finger(1)
+  R.as("client", function()
+    find(sg, "Hit_sand").InputBegan:Fire(finger1)
+    ui.InputChanged:Fire(finger2)
+    ui.InputEnded:Fire(finger2)
+  end)
+  check(C.sandToneS == -0.5, "第二根手指不会干扰滑块")
+  R.as("client", function()
+    finger1.Position = finger2.Position
+    ui.InputChanged:Fire(finger1)
+    ui.InputEnded:Fire(finger1)
+  end)
+  check(C.sandToneS == 0.2, "第一根手指仍能继续拖动")
+  T.press(find(sg, "Reset"))
+  R.run(0.8)
+end
 -- 兑换码：错的、对的
 print("③ 兑换码")
 T.press(find(sg, "Nav_code"))

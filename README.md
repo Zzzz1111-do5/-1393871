@@ -1,5 +1,30 @@
 # 全面大战场 / Island Assault
 
+## 阿哈加尔载具对局
+
+本分支以第 92 包 `6aaff27` 为基础。默认地图是阿哈加尔，突破、统治和征服三种任务轮换。文末保留旧版登陆战的开发资料。
+
+- **已有导入模型或烘焙地形的地点**，先保存副本，再用 [ScriptsUpdate.rbxmx](ScriptsUpdate.rbxmx) 更新《全面大战场》。具体步骤见 [导入说明](docs/import_guide.txt) 中的「三、只换脚本」。
+- **新建测试地点**，用 Roblox Studio 打开 [RobloxTotalBattlefield.rbxlx](RobloxTotalBattlefield.rbxlx)。未导入原模型时会显示替代模型，未烘焙的地形由服务器在运行时生成。
+
+在机库选中载具后点「开战」。匹配期间可查看排队人数、所选载具和倒计时。进入据点后，比分条下方显示从本队角度计算的进度。触屏点小地图展开，地面载具按 B 展开，点右上角的关闭键收起。结算时可以滚动查看双方名单和自己的队内名次。
+
+### 对局回归测试
+
+在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。
+
+```sh
+python3 tools/mock/run.py tools/mock/queue.lua touch
+python3 tools/mock/run.py tools/mock/spawnpage.lua mobile
+python3 tools/mock/run.py tools/mock/objectives.lua touch
+python3 tools/mock/run.py tools/mock/settings.lua touch
+python3 tools/mock/run.py tools/mock/match.lua
+```
+
+发布前还需在 Studio 和真机核对地形载入、多点触控、画面帧率和多人同步。模拟器只能近似计算界面位置和游戏时序。
+
+## 旧版登陆战开发资料
+
 百人同服的攻防登岛战。原来的「军事大亨」已经整个换掉。名字里不带 Roblox（平台规则）和 Battlefield（EA 的商标），2026-11-18 从「Roblox全面大战场」改过来。
 
 - 两个虚构的阵营：**登陆联军**（COALITION LANDING FORCE，进攻方）和**岛屿守备军**（ISLAND GARRISON COMMAND，防守方）。不用真实国家的名字、国旗、军徽（降低被审核下架的风险）；坦克、飞机、军舰还是真实型号。

@@ -7591,6 +7591,106 @@
 "en": "Conquest"
 },
 {
+"key": "zone.taking",
+"zh": "正在占领",
+"en": "Capturing"
+},
+{
+"key": "zone.losing",
+"zh": "正在失守",
+"en": "Losing control"
+},
+{
+"key": "zone.secure",
+"zh": "我方控制",
+"en": "Secured"
+},
+{
+"key": "zone.restore",
+"zh": "恢复控制",
+"en": "Restoring control"
+},
+{
+"key": "zone.contested",
+"zh": "争夺中",
+"en": "Contested"
+},
+{
+"key": "zone.neutralize",
+"zh": "解除敌方控制",
+"en": "Neutralizing"
+},
+{
+"key": "zone.enemy",
+"zh": "敌方占领中",
+"en": "Enemy capturing"
+},
+{
+"key": "zone.stalled",
+"zh": "占领暂停",
+"en": "Capture paused"
+},
+{
+"key": "result.objectives",
+"zh": "全部阶段完成",
+"en": "All sectors secured"
+},
+{
+"key": "result.reserves",
+"zh": "一方已无可出击载具",
+"en": "No vehicles left on one team"
+},
+{
+"key": "result.tickets",
+"zh": "一方兵力耗尽",
+"en": "Tickets depleted"
+},
+{
+"key": "result.time",
+"zh": "时间结束",
+"en": "Time expired"
+},
+{
+"key": "result.overtime",
+"zh": "加时结束",
+"en": "Overtime ended"
+},
+{
+"key": "result.complete",
+"zh": "本局结束",
+"en": "Round complete"
+},
+{
+"key": "result.rank",
+"zh": "队内第 {1} 名",
+"en": "Team rank #{1}"
+},
+{
+"key": "result.home",
+"zh": "我方",
+"en": "Allies"
+},
+{
+"key": "result.away",
+"zh": "对方",
+"en": "Opponents"
+},
+{
+"key": "result.queue",
+"zh": "{1} 秒后返回机库",
+"en": "Hangar in {1}s"
+},
+{
+"key": "result.lostTickets",
+"zh": "{1}兵力耗尽",
+"en": "{1} ran out of tickets"
+},
+{
+"key": "result.noVehicles",
+"zh": "{1}已无可出击载具",
+"en": "{1} ran out of vehicles"
+},
+{
 "key": "wsk.title",
 "zh": "涂装 · 贴花",
 "en": "Camouflage · Decals"
@@ -12458,6 +12558,146 @@
 ]
 },
 {
+"zh": "长斧兵",
+"en": "Axemen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "铁甲骑士",
+"en": "Barded Knights",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "弩手",
+"en": "Crossbowmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "徒步骑士",
+"en": "Dismounted Knights",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "邓马克公国",
+"en": "Duchy of Dunmark",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "主帅卫队",
+"en": "General's Guard",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "大剑士",
+"en": "Greatswords",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "戟兵",
+"en": "Halberdiers",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "骑射手",
+"en": "Horse Archers",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "猎弓手",
+"en": "Hunters",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "铁冠",
+"en": "Iron Crown",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "标枪兵",
+"en": "Javelinmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "瓦伦王国",
+"en": "Kingdom of Valen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "民兵矛手",
+"en": "Levy Spearmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "长弓手",
+"en": "Longbowmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "披甲步兵",
+"en": "Men-at-Arms",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "骑士",
+"en": "Mounted Knights",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "侍从骑兵",
+"en": "Mounted Sergeants",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "大盾弩手",
+"en": "Pavise Crossbowmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "长枪方阵",
+"en": "Pike Square",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
 "zh": "有源相控阵（歼-15T，型号未公开）",
 "en": "AESA (J-15T, designation not public)",
 "files": [
@@ -12700,14 +12940,6 @@
 "en": "TSh optical sight",
 "files": [
 "ReplicatedStorage/SightDefs.lua"
-]
-},
-{
-"zh": "战机",
-"en": "Aircraft",
-"files": [
-"ReplicatedStorage/TechTree.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
 {
@@ -13306,14 +13538,6 @@
 ]
 },
 {
-"zh": "机动",
-"en": "Mobility",
-"files": [
-"ReplicatedStorage/WtMods.lua",
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
 "zh": "发动机功率提高",
 "en": "More engine power",
 "files": [
@@ -13759,7 +13983,7 @@
 "en": "MISSILE",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtFlight.lua"
+"StarterPlayer/StarterPlayerScripts/Client/MslMarks.lua"
 ]
 },
 {
@@ -15259,6 +15483,71 @@
 ]
 },
 {
+"zh": "规避导弹",
+"en": "EVADE MISSILE",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/MslMarks.lua"
+]
+},
+{
+"zh": "占领",
+"en": "Capture",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua",
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "争夺中",
+"en": "Contested",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
+]
+},
+{
+"zh": "防守",
+"en": "Defend",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua",
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "敌方",
+"en": "Enemy",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
+]
+},
+{
+"zh": "未开放",
+"en": "Locked",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
+]
+},
+{
+"zh": "中立",
+"en": "Neutral",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
+]
+},
+{
+"zh": "我方",
+"en": "Ours",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
+]
+},
+{
+"zh": "已占领",
+"en": "Secured",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/ObjectiveView.lua"
+]
+},
+{
 "zh": " 毫秒",
 "en": " ms",
 "files": [
@@ -15308,10 +15597,18 @@
 ]
 },
 {
-"zh": "帧率 %d · 最慢一帧 %d 毫秒 · 自动画质 %.2f",
+"zh": "帧率 %d · 最慢一帧 %d 毫秒 · 画质 %.2f",
 "en": "FPS %d · worst %d ms · quality %.2f",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "地形载入",
+"en": "Loading terrain",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua",
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
 },
 {
@@ -15655,6 +15952,21 @@
 "en": " studs",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Play.lua"
+]
+},
+{
+"zh": "沙盘建国",
+"en": "Sandtable Nations",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Rts/Title.lua",
+"ReplicatedStorage/RtsDefs.lua"
+]
+},
+{
+"zh": "%d FPS  ·  最慢一帧 %d ms",
+"en": "%d FPS  ·  Slowest frame %d ms",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Settings.lua"
 ]
 },
 {
@@ -16338,6 +16650,13 @@
 ]
 },
 {
+"zh": " 人   倒计时结束后人机补位",
+"en": " players   Bots fill gaps",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": " 级载具  ",
 "en": " vehicles  ",
 "files": [
@@ -16443,6 +16762,20 @@
 ]
 },
 {
+"zh": "选图后自动匹配",
+"en": "Auto-queue after vote",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "地图就绪后自动匹配",
+"en": "Auto-queue when ready",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "战斗等级 ",
 "en": "BR ",
 "files": [
@@ -16480,6 +16813,13 @@
 {
 "zh": "可以研究",
 "en": "Can research",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "先取消匹配，再开始试驾",
+"en": "Cancel matchmaking before a test drive",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16691,8 +17031,8 @@
 ]
 },
 {
-"zh": "地图载入 ",
-"en": "Loading map ",
+"zh": "生成地图 ",
+"en": "Loading ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16720,15 +17060,8 @@
 ]
 },
 {
-"zh": "匹配中 ",
-"en": "Matching ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
-]
-},
-{
-"zh": "匹配中 ",
-"en": "Matchmaking ",
+"zh": "匹配中",
+"en": "Matching",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16783,6 +17116,14 @@
 ]
 },
 {
+"zh": "机动",
+"en": "Mobility",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
+"ReplicatedStorage/WtMods.lua"
+]
+},
+{
 "zh": "模型暂用同族的 ",
 "en": "Model from ",
 "files": [
@@ -16811,6 +17152,13 @@
 ]
 },
 {
+"zh": "下一局 ",
+"en": "Next round ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "还没有自己的模型：暂用 ",
 "en": "No model yet: uses ",
 "files": [
@@ -16834,6 +17182,13 @@
 {
 "zh": "金币不足",
 "en": "Not enough coins",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "可加入  ·  ",
+"en": "Open  ·  ",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -16888,6 +17243,20 @@
 ]
 },
 {
+"zh": "下一局开放后可匹配",
+"en": "Queue opens next round",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "本局结算",
+"en": "RESULTS",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "研究点 ",
 "en": "RP ",
 "files": [
@@ -16909,7 +17278,7 @@
 ]
 },
 {
-"zh": "等待匹配",
+"zh": "等待开战",
 "en": "Ready",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
@@ -16920,7 +17289,6 @@
 "en": "Realistic",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua",
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
 },
@@ -16990,6 +17358,13 @@
 {
 "zh": "观战",
 "en": "SPECTATE",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "点上方选择地图",
+"en": "Select a map above",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17086,6 +17461,13 @@
 ]
 },
 {
+"zh": "剩余时间 ",
+"en": "Time left ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "公路极速 ",
 "en": "Top speed ",
 "files": [
@@ -17149,8 +17531,8 @@
 ]
 },
 {
-"zh": "已投票",
-"en": "Voted",
+"zh": "选图中",
+"en": "Voting",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17240,78 +17622,15 @@
 ]
 },
 {
-"zh": "规避导弹",
-"en": "EVADE MISSILE",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtFlight.lua"
-]
-},
-{
-"zh": "  未开放",
-"en": "  locked",
+"zh": "准备",
+"en": "Prep",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
 ]
 },
 {
-"zh": "B / Esc 关闭",
-"en": "B / Esc to close",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "战场地图",
-"en": "BATTLE MAP",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "敌方",
-"en": "Enemy",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "中立",
-"en": "Neutral",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "目标",
-"en": "OBJECTIVES",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "我方",
-"en": "Ours",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "准备阶段  ",
-"en": "Preparation  ",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "出过的车",
-"en": "SPAWNED",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtMap.lua"
-]
-},
-{
-"zh": "    剩余时间 ",
-"en": "    time left ",
+"zh": "（还能出 %d 次）",
+"en": "  (%d left)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17324,8 +17643,37 @@
 ]
 },
 {
+"zh": "战机",
+"en": "Aircraft",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua",
+"ReplicatedStorage/TechTree.lua"
+]
+},
+{
 "zh": "弹药：按机库里配的出击",
 "en": "Ammo: as loaded in the hangar",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "正在部署…",
+"en": "Deploying…",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "敌方兵力",
+"en": "Enemy tickets",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "敌方据点",
+"en": "Enemy zones",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17345,8 +17693,15 @@
 ]
 },
 {
-"zh": "交战中",
-"en": "In battle",
+"zh": "占领多数据点，消耗对方兵力",
+"en": "Hold more zones to drain enemy tickets.",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "控制据点",
+"en": "Hold zone",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17354,13 +17709,6 @@
 {
 "zh": "加入战斗",
 "en": "Join battle",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "加入战斗！",
-"en": "Join battle!",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17380,8 +17728,15 @@
 ]
 },
 {
-"zh": "阵容里没有能出的车",
-"en": "Nothing to spawn",
+"zh": "我方兵力",
+"en": "Our tickets",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "我方据点",
+"en": "Our zones",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17389,6 +17744,13 @@
 {
 "zh": "准备阶段",
 "en": "Preparation",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "请选择其他载具，或进入观战模式",
+"en": "Select another vehicle or spectate.",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17408,8 +17770,8 @@
 ]
 },
 {
-"zh": "据点",
-"en": "Zone",
+"zh": "剩余时间",
+"en": "Time left",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -17417,41 +17779,6 @@
 {
 "zh": "[回车] 加入战斗    [Tab] 战况",
 "en": "[Enter] Join    [Tab] Scores",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "敌方",
-"en": "enemy",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "中立",
-"en": "neutral",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "我方",
-"en": "ours",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "☆ 占领并守住据点",
-"en": "☆ Capture and hold the zones",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
-]
-},
-{
-"zh": "☆ 协助地面部队，夺取制空权",
-"en": "☆ Support ground forces, win air superiority",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18840,6 +19167,26 @@
 "Breakthrough",
 "Domination",
 "Conquest",
+"Capturing",
+"Losing control",
+"Secured",
+"Restoring control",
+"Contested",
+"Neutralizing",
+"Enemy capturing",
+"Capture paused",
+"All sectors secured",
+"No vehicles left on one team",
+"Tickets depleted",
+"Time expired",
+"Overtime ended",
+"Round complete",
+"Team rank #{1}",
+"Allies",
+"Opponents",
+"Hangar in {1}s",
+"{1} ran out of tickets",
+"{1} ran out of vehicles",
 "Camouflage · Decals",
 "Tactical number",
 "Emblem: on",
@@ -19596,6 +19943,26 @@
 "Phalanx Ku-band search / track radar (est.)",
 "RPS-42 hemispheric radar (4 panels)",
 "Type 625 search / tracking radar (est.)",
+"Axemen",
+"Barded Knights",
+"Crossbowmen",
+"Dismounted Knights",
+"Duchy of Dunmark",
+"General's Guard",
+"Greatswords",
+"Halberdiers",
+"Horse Archers",
+"Hunters",
+"Iron Crown",
+"Javelinmen",
+"Kingdom of Valen",
+"Levy Spearmen",
+"Longbowmen",
+"Men-at-Arms",
+"Mounted Knights",
+"Mounted Sergeants",
+"Pavise Crossbowmen",
+"Pike Square",
 "AESA (J-15T, designation not public)",
 "AESA (J-16, designation not public)",
 "AESA (J-35, designation not public)",
@@ -19631,7 +19998,6 @@
 "LRF sight",
 "TPD rangefinder sight",
 "TSh optical sight",
-"Aircraft",
 "Attack",
 "China",
 "Fighters",
@@ -19945,12 +20311,20 @@
 "Research  ",
 "Researching ",
 "SACLOS",
+"EVADE MISSILE",
+"Capture",
+"Defend",
+"Enemy",
+"Locked",
+"Neutral",
+"Ours",
 " ms",
 " · %d drawn",
 " · terrain chunks streamed out %d× (low memory)",
 " · writing terrain (not baked",
 ", %d/frame",
 "FPS %d · worst %d ms · quality %.2f",
+"Loading terrain",
 "airfx",
 "bad coords %d · first %s",
 "balls (rocks.glb not imported)",
@@ -19998,6 +20372,8 @@
 "vehicle parts moved %d/frame · glows %d/%d",
 "view",
 " studs",
+"Sandtable Nations",
+"%d FPS  ·  Slowest frame %d ms",
 "Adjusts the sand tone of the battle area",
 "Aim sensitivity",
 "Air battles",
@@ -20088,6 +20464,7 @@
 " XP",
 " mm",
 " mods +",
+" players   Bots fill gaps",
 " vehicles  ",
 " votes",
 "'s model & stats",
@@ -20101,11 +20478,14 @@
 "Armor ",
 "Armor  KE / HEAT  mm",
 "At most two aircraft in the lineup",
+"Auto-queue after vote",
+"Auto-queue when ready",
 "BR ",
 "Buy  ",
 "CREW",
 "CREW SKILLS",
 "Can research",
+"Cancel matchmaking before a test drive",
 "Choose a map",
 "Coins +",
 "Colour shows armour thickness",
@@ -20127,11 +20507,10 @@
 "Level ",
 "Lineup is empty",
 "Load",
-"Loading map ",
+"Loading ",
 "Locked: research the previous vehicle first",
 "MAIN MENU",
-"Matching ",
-"Matchmaking ",
+"Matching",
 "Max",
 "Max G  ",
 "Max pen.  ",
@@ -20143,10 +20522,12 @@
 "Modifications",
 "Modifications ",
 "Modifications  ",
+"Next round ",
 "No model yet: uses ",
 "No vehicle",
 "No vehicles with original models in this tree yet",
 "Not enough coins",
+"Open  ·  ",
 "Open RESEARCH and add owned vehicles",
 "Owned",
 "Pen.  10 / 500 / 1000 / 2000 m",
@@ -20154,6 +20535,8 @@
 "Points ",
 "Preparing ",
 "Pylons  ",
+"Queue opens next round",
+"RESULTS",
 "RP ",
 "RP +",
 "Rank ",
@@ -20168,6 +20551,7 @@
 "Roof",
 "SHOW INTERFACE",
 "SPECTATE",
+"Select a map above",
 "Select a vehicle for details",
 "Select a vehicle in the lineup and press Battle; you return to the hangar when it is destroyed.",
 "Settings",
@@ -20180,13 +20564,14 @@
 "Test drive",
 "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
 "Thrust-to-weight  ",
+"Time left ",
 "Top speed ",
 "Top speed  ",
 "Traverse ",
 "Turret traverse ",
 "Used up",
 "Vote for the map at the bottom right. Click the flag at the top left to open the tech tree and switch nations. Spectate: watch teammates.",
-"Voted",
+"Voting",
 "Wrench: modifications    Shell: ammunition    i: stats    Test drive",
 "XP ",
 "effective ",
@@ -20198,35 +20583,28 @@
 "stand-in",
 "vs HEAT",
 "vs KE",
-"EVADE MISSILE",
-"  locked",
-"B / Esc to close",
-"BATTLE MAP",
-"Enemy",
-"Neutral",
-"Ours",
-"Preparation  ",
-"SPAWNED",
-"    time left ",
+"Prep",
+"  (%d left)",
 " min",
+"Aircraft",
 "Ammo: as loaded in the hangar",
+"Deploying…",
+"Enemy tickets",
+"Enemy zones",
 "Ground vehicle",
-"In battle",
+"Hold more zones to drain enemy tickets.",
+"Hold zone",
 "Join battle",
-"Join battle!",
 "Loadout presets…",
 "Mission objective",
-"Nothing to spawn",
+"Our tickets",
+"Our zones",
 "Preparation",
+"Select another vehicle or spectate.",
 "Spectate",
 "Statistics",
-"Zone",
+"Time left",
 "[Enter] Join    [Tab] Scores",
-"enemy",
-"neutral",
-"ours",
-"☆ Capture and hold the zones",
-"☆ Support ground forces, win air superiority",
 "Connection to the server timed out"
 ]
 }
