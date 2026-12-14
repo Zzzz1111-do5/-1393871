@@ -933,6 +933,7 @@ function Fly.init(G)
   --   下面的转角框：±0.1392 H、0.2608～0.4003 H，横臂 0.0569 H、竖臂 0.0292 H，框里一个中间空着的「+」（0.0194 H，空 0.0063 H）＝吊舱视线在转角范围里的位置；
   --   左边一列：节流阀 / 表速 / 速度，空一点，挂着的武器（选着的那一行前面 >），- 热焰弹 / - 干扰箔；
   --   颜色：符号纯绿 (0, 255, 10)（战雷设置里「飞机平显颜色」的默认），参数灰白 (230, 230, 230)；线宽 0.0015 H，不描边、不发光；
+  --   （12-14 起主瞄准线——大十字、小方点、稳定的 L 角、距离——改白色带半透明黑边，见下面 W.aim）
   --   字：等宽，大写字母高 0.0132 H。没有模式、倍率、视场的字（战雷画面上没有）
   do
     local GRN = RGB(0, 255, 10)
@@ -960,17 +961,26 @@ function Fly.init(G)
       l.TextStrokeTransparency = 1
       return l
     end
-    for i = 1, 4 do W.lines["out" .. i] = W.ln("PodCrossOut") end
-    for i = 1, 4 do W.lines["in" .. i] = W.ln("PodCrossIn") end
-    for i = 1, 4 do W.lines["cap" .. i] = W.ln("PodCrossCap") end   -- 内十字里端的短横（T 形）
+    -- 12-14 用户「主瞄准线就别搞成绿色了」：主瞄准线（大十字、正中的小方点、稳定的四个 L 角、十字下面的距离）改白色、
+    --   描一圈半透明的黑边（白天沙地、红外白热的亮背景上也看得清）；绿色留给目标框（TG.pm）、航向带、下面的转角框
+    W.aim = function(f)
+      f.BackgroundColor3 = WHT
+      ui.stroke(f, RGB(0, 0, 0), 1, 0.55)
+      return f
+    end
+    for i = 1, 4 do W.lines["out" .. i] = W.aim(W.ln("PodCrossOut")) end
+    for i = 1, 4 do W.lines["in" .. i] = W.aim(W.ln("PodCrossIn")) end
+    for i = 1, 4 do W.lines["cap" .. i] = W.aim(W.ln("PodCrossCap")) end   -- 内十字里端的短横（T 形）
     for i = 1, 4 do W.lines["dg" .. i] = W.ln("PodDiag", WHT) end   -- 斜刻度：开激光时才有，白 / 红
     for i = 1, 8 do W.lines["br" .. i] = W.ln("PodBracket") end   -- 下面转角框的四个角
-    for i = 1, 8 do W.lines["gt" .. i] = W.ln("PodGate") end   -- 稳定 / 跟踪的四个 L 角
+    for i = 1, 8 do W.lines["gt" .. i] = W.aim(W.ln("PodGate")) end   -- 稳定 / 跟踪的四个 L 角
     for i = 1, 4 do W.lines["los" .. i] = W.ln("PodLos") end   -- 转角框里中间空着的「+」
     for i = 1, 2 do W.lines["car" .. i] = W.ln("PodHdgCaret") end   -- 航向带下面的空心「^」
     W.sq = ui.frame(W.layer, UDim2.fromOffset(6, 6), UDim2.fromScale(0.5, 0.5), GRN, 0, Vector2.new(0.5, 0.5))   -- 没稳定时正中的实心小方点
     W.sq.Name, W.sq.ZIndex, W.sq.BorderSizePixel = "PodSquare", 12, 0
-    W.rng = W.txt("PodRange", MOB and 14 or 20)
+    W.aim(W.sq)
+    W.rng = W.txt("PodRange", MOB and 14 or 20, WHT)
+    W.rng.TextStrokeColor3, W.rng.TextStrokeTransparency = RGB(0, 0, 0), 0.55
     -- 导引头圈（选着电视 / 红外成像弹：导引头看着哪；还在找白色，咬住了红色）
     W.seek = ui.frame(W.layer, UDim2.fromOffset(44, 44), nil, RGB(0, 0, 0), 1, Vector2.new(0.5, 0.5))
     W.seek.Name, W.seek.ZIndex, W.seek.Visible = "PodSeeker", 12, false

@@ -60,11 +60,19 @@ for _, n in ipairs({ "PodGate", "PodDiag", "PodRange" }) do
   local o = find(n)
   check(o ~= nil and not vis(o), n .. " 没稳定 / 没开激光时不画")
 end
--- 颜色：战雷「飞机平显颜色」的默认纯绿；左边一列灰白
+-- 颜色：主瞄准线白色带半透明黑边（12-14 用户「主瞄准线就别搞成绿色了」；绿色留给目标框）；航向带、转角框还是战雷平显默认的纯绿
 do
   local o = find("PodCrossOut")
   local c = o and o.BackgroundColor3
-  check(c and c.R < 0.05 and c.G > 0.95 and c.B < 0.1, string.format("十字纯绿（%.0f, %.0f, %.0f）", c and c.R * 255 or -1, c and c.G * 255 or -1, c and c.B * 255 or -1))
+  local sk = o and o:FindFirstChildOfClass("UIStroke")
+  check(c and c.R > 0.95 and c.G > 0.95 and c.B > 0.95 and sk ~= nil and sk.Color.R < 0.1 and sk.Transparency < 0.8,
+    string.format("十字白色、描黑边（%.0f, %.0f, %.0f）", c and c.R * 255 or -1, c and c.G * 255 or -1, c and c.B * 255 or -1))
+  local sq = find("PodSquare")
+  local cs = sq and sq.BackgroundColor3
+  check(cs and cs.R > 0.95 and cs.G > 0.95 and cs.B > 0.95, "正中的小方点也是白的")
+  local b = find("PodBracket")
+  local cb = b and b.BackgroundColor3
+  check(cb and cb.R < 0.05 and cb.G > 0.95, "下面的转角框还是绿的")
 end
 -- 几何（屏高的比例，战雷官方截图量的）：外十字 0.1302～0.2316 H、内十字 0.0135～0.0608 H
 do

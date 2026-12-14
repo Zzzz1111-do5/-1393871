@@ -44,6 +44,13 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-14 B 第九十四包（全面大战场：吊舱主瞄准线改白色）：换脚本（ScriptsUpdate.rbxmx）或者换整个 RobloxTotalBattlefield.rbxlx（不用导新模型）
+    · 吊舱画面的主瞄准线不再是绿色：大十字、正中的小方点、稳定时的四个小角、十字下面的距离改成白色，描一圈半透明的黑边
+      （白天沙地、红外白热这种亮背景上也看得清）
+    · 绿色只留给目标框（第九十三包那个四角框）、上面的航向带、下面的转角框——目标一眼就从瞄准线里跳出来
+    · 测试是在模拟器里跑的（不是 Studio）：吊舱画面测试（十字白色带黑边、小方点白、转角框还是绿）、目标框测试都过
+    · 「铁冠」还停在第八十九包做到一半：这次的 ScriptsUpdate.rbxmx 里也带着铁冠的半成品脚本，别换进 IronCrown.rbxlx
+
   12-14 B 第九十三包（全面大战场：吊舱里目标套绿色四角框）：换脚本（ScriptsUpdate.rbxmx）或者换整个 RobloxTotalBattlefield.rbxlx（不用导新模型）
     · 开着吊舱：十字附近、吊舱看得见的敌方车 / 艇 / 工事 / 飞机，套一个绿色四角框（四个 L 角），框跟着目标在画面里走：
       - 刚套上：框从两倍大往里收到目标上（三分之一秒）、淡进来

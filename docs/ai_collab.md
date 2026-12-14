@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十三包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十四包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十四包（12-14）**：全面大战场，用户「主瞄准线就别搞成绿色了」（接着第九十三包的绿色目标框）
+  - Fly.lua 吊舱战雷样子那层：新 `W.aim(f)`（白色 + `ui.stroke` 黑 1 像素、透明 0.55）用在 PodCrossOut / In / Cap（大十字）、PodGate（稳定的 L 角）、
+    PodSquare（没稳定时的小方点）；PodRange 白字 + 黑描边 0.55。PodDiag 本来就白 / 红（不动）；绿色只剩目标框 PodMark、航向带、转角框（PodBracket、PodLos）
+  - podshot.lua 的颜色检查跟着改：十字白、有 UIStroke 黑边，小方点白，转角框还是绿。回归：podshot、podbox 全过；lint 0 错误、76 条提示
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
 - **B 第九十三包（12-14）**：全面大战场，用户「看最新提交 吊舱最好对于准心在目标周围好像有那种会动的绿色四角框」
   - Fly.lua 吊舱（战雷样子那层 TG.wt）新「目标框」：`TG.pm`（**Fly.init 的局部变量已经 197 个，Luau 上限 200**——这一套全挂在 TG.pm 的字段上，
     别再往 Fly.init 顶层加 local；模拟器编译时报「too many local variables」，真游戏一样会挂）
