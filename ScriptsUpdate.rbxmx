@@ -5208,7 +5208,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-14 03:34 d907ebb"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-14 10:04 94f3ac7"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -17815,7 +17815,7 @@ return Lang
         <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">de</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1908 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1909 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19943,6 +19943,7 @@ return {
     ["SPECTATE"] = "ZUSCHAUEN",
     ["STABILIZATION"] = "STABILISIERUNG",
     ["SYMBOLOGY BRIGHTNESS"] = "SYMBOLHELLIGKEIT",
+    ["Sandstone detail %d / %d"] = "Sandstein im Nahbereich %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Skaliert Hangar, Technologiebaum und Einstellungen",
     ["Score"] = "Punkte",
     ["Search settings…"] = "Einstellungen suchen…",
@@ -20055,7 +20056,7 @@ return {
         <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">es</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1922 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1923 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -22205,6 +22206,7 @@ return {
     ["SPECTATE"] = "OBSERVAR",
     ["STABILIZATION"] = "ESTABILIZACIÓN",
     ["SYMBOLOGY BRIGHTNESS"] = "BRILLO DE SIMBOLOGÍA",
+    ["Sandstone detail %d / %d"] = "Arenisca cercana %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Escala el hangar, el árbol y los ajustes",
     ["Score"] = "Puntos",
     ["Search settings…"] = "Buscar ajustes…",
@@ -22317,7 +22319,7 @@ return {
         <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">fr</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1923 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1924 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -24468,6 +24470,7 @@ return {
     ["SPECTATE"] = "OBSERVER",
     ["STABILIZATION"] = "STABILISATION",
     ["SYMBOLOGY BRIGHTNESS"] = "LUMINOSITÉ DES SYMBOLES",
+    ["Sandstone detail %d / %d"] = "Grès au premier plan %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Agrandit le hangar, l'arbre et les paramètres",
     ["Score"] = "Score",
     ["Search settings…"] = "Rechercher un paramètre…",
@@ -24580,7 +24583,7 @@ return {
         <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">ja</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1997 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1998 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -26816,6 +26819,7 @@ return {
     ["SPECTATE"] = "観戦",
     ["STABILIZATION"] = "安定化装置",
     ["SYMBOLOGY BRIGHTNESS"] = "シンボル輝度",
+    ["Sandstone detail %d / %d"] = "近景の砂岩 %d / %d",
     ["Scales the hangar, tech tree and settings"] = "格納庫・技術ツリー・設定の拡大縮小",
     ["Score"] = "スコア",
     ["Search settings…"] = "設定を検索…",
@@ -26929,7 +26933,7 @@ return {
         <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">ko</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1997 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（1998 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -29165,6 +29169,7 @@ return {
     ["SPECTATE"] = "관전",
     ["STABILIZATION"] = "안정화 장치",
     ["SYMBOLOGY BRIGHTNESS"] = "심볼 밝기",
+    ["Sandstone detail %d / %d"] = "근경 사암 %d / %d",
     ["Scales the hangar, tech tree and settings"] = "격납고, 기술 트리, 설정 크기 조절",
     ["Score"] = "점수",
     ["Search settings…"] = "설정 검색…",
@@ -29278,7 +29283,7 @@ return {
         <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">pt</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1923 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1924 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -31430,6 +31435,7 @@ return {
     ["SPECTATE"] = "ASSISTIR",
     ["STABILIZATION"] = "ESTABILIZAÇÃO",
     ["SYMBOLOGY BRIGHTNESS"] = "BRILHO DA SIMBOLOGIA",
+    ["Sandstone detail %d / %d"] = "Arenito próximo %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Escala o hangar, a árvore e as configurações",
     ["Score"] = "Pontos",
     ["Search settings…"] = "Buscar configurações…",
@@ -31542,7 +31548,7 @@ return {
         <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">ru</string>
-            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（1995 / 2814 条）
+            <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（1996 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -33774,6 +33780,7 @@ return {
     ["SPECTATE"] = "НАБЛЮДАТЬ",
     ["STABILIZATION"] = "СТАБИЛИЗАТОР",
     ["SYMBOLOGY BRIGHTNESS"] = "ЯРКОСТЬ СИМВОЛОВ",
+    ["Sandstone detail %d / %d"] = "Песчаник вблизи %d / %d",
     ["Scales the hangar, tech tree and settings"] = "Масштаб ангара, дерева и настроек",
     ["Score"] = "Очки",
     ["Search settings…"] = "Поиск настроек…",
@@ -36390,7 +36397,6 @@ return {
     ["  备用"] = "  備用",
     [" · 后台在写地形（没烘焙"] = " · 後臺在寫地形（沒烘焙",
     [" · 地形块被卸 %d 次（内存紧）"] = " · 地形塊被卸 %d 次（記憶體緊）",
-    [" · 画着 %d 块"] = " · 畫著 %d 塊",
     [" 人   倒计时结束后人机补位"] = " 人   倒計時結束後人機補位",
     [" 位"] = " 位",
     [" 分"] = " 分",
@@ -36591,7 +36597,6 @@ return {
     ["回转时间"] = "迴轉時間",
     ["固定翼"] = "固定翼",
     ["固定翼操纵"] = "固定翼操縱",
-    ["圆球（没导入 rocks.glb）"] = "圓球（沒匯入 rocks.glb）",
     ["在己方占领的据点补回一名乘员"] = "在己方佔領的據點補回一名乘員",
     ["在此输入兑换码（不区分大小写）"] = "在此輸入兌換碼（不區分大小寫）",
     ["地图"] = "地圖",
@@ -37038,6 +37043,7 @@ return {
     ["载员"] = "載員",
     ["输入兑换码"] = "輸入兌換碼",
     ["迎头 "] = "迎頭 ",
+    ["近景砂岩 %d / %d"] = "近景砂岩 %d / %d",
     ["返回"] = "返回",
     ["还没有自己的模型：暂用 "] = "還沒有自己的模型：暫用 ",
     ["这一型没有挂点"] = "這一型沒有掛點",
@@ -37136,7 +37142,7 @@ return {
 --       霾 Haze（文档：远处、地平线上都起作用，一样挡视线）11-22 那次也减了半（白天 0.7 → 0.3、夜里 1.1 → 0.5，a03a290 的 DayNight）——
 --       复核时也退回那个量级：钢城白天 0.35、训练场 0.3、各图夜里 0.5；黄昏 / 清晨 0.6～0.8（原来没有单独一份，按昼夜混合约 0.4～0.75；
 --       Haze > 0 太阳周围那圈金光 Glare 才有效）；沙海、雪山白天 0.8（用户 11-25 / 11-26 调过的是 0.9 / 1.0，没超）。
---       远处一层层淡下去（空气透视）就靠这点大气 + 地面上的远处景深（FarBlur 0.06，用户 11-22「远处模糊这样」、11-25 压淡，DayNight.lua）；
+--       远处一层层淡下去（空气透视）就靠这点大气 + 地面上的远处景深（FarBlur，阿哈加尔 0.026、其他图 0.06，DayNight.lua）；
 --       Offset 留住远处的轮廓（雪山 0.24：远山的山脊线不糊进天里）。颜色、Decay、Glare 照规格（各图一套）。
 --       tools/mock/lightreal.lua 查着：每张图白天 Density ≤ 0.1；钢城、训练场白天霾 ≤ 0.4，各图夜里 ≤ 0.5，一天里任何时候 ≤ 0.8
 --     - Glare 要 Haze > 0 才有效，Decay 要 Haze、Glare 都 > 0（夜里 Glare 0：Decay 不起作用，照样写一份免得插值跳）
@@ -37212,25 +37218,24 @@ SNOW.night = { bright = 2.0, amb = RGB(16, 20, 30), oamb = RGB(52, 62, 90), top 
 -- 清晨（照钢城的改法推）：日出前后的粉色高山（alpenglow）
 SNOW.dawn = with(SNOW.dusk, { top = RGB(255, 198, 172), acol = RGB(228, 192, 192), adec = RGB(112, 106, 156), glare = 0.7, haze = 0.8, ccS = 0.06 })
 
----------------------------------------------------------------- 阿哈加尔（12-01，撒哈拉腹地的火山山地）：照原来沙海那套（规格 5.2）——沙砾把光反上来（Bottom 暖）、
---   太阳刺眼；远处一层赭黄的尘霾（Haze、Decay 偏暖）：几公里外的火山岩柱一层层淡进霾里，看不到地图的尽头；夜里撒哈拉的星空很亮、月光冷
+---------------------------------------------------------------- 阿哈加尔
+-- 暖色留给日照和沙地反光。背光面吃灰蓝色天光，白色物体不再被日光和全屏滤色反复染黄。
+-- 沙子用哑光，降低高光溢出；远山靠距离雾分层，保留地平线和近处纹理。
 local HOGGAR = {}
--- 12-01 照用户给的战雷 Mi-28 截图：天是偏蓝的灰（地平线发白、一层淡淡的灰蓝霾，不是赭黄），沙子是饱和的金黄、岩石浅赭
--- 12-01 用户「现在有点塑料感」：沙子、岩石是哑光的——环境反射（EnvironmentSpecularScale）0.7 → 0.35，原来地面、岩面泛一层天光的亮，像塑料；
---   天光（OutdoorAmbient、EnvironmentDiffuseScale）低一点、调色对比高一点：背光面、岩缝暗下去，有体积
-HOGGAR.day = { bright = 3.4, amb = RGB(28, 25, 22), oamb = RGB(104, 96, 86), top = RGB(255, 242, 216), bot = RGB(104, 82, 58),
-  diff = 0.48, spec = 0.35, exp = -0.1, shadow = 0.14, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
-  glare = 0.4, haze = 0.8, bloomI = 0.45, bloomS = 24, bloomT = 1.3, rays = 0.05, raysSpread = 0.5,
-  ccB = 0, ccC = 0.15, ccS = 0.06, ccTint = RGB(255, 245, 228) }
-HOGGAR.dusk = { bright = 2.5, amb = RGB(28, 22, 20), oamb = RGB(114, 84, 68), top = RGB(255, 148, 76), bot = RGB(100, 62, 44),
-  diff = 0.45, spec = 0.35, exp = 0.05, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
-  glare = 1.0, haze = 0.8, bloomI = 0.7, bloomS = 30, bloomT = 1.05, rays = 0.16, raysSpread = 0.85,
-  ccB = 0.01, ccC = 0.12, ccS = 0.1, ccTint = RGB(255, 232, 212) }
-HOGGAR.night = { bright = 1.9, amb = RGB(10, 9, 8), oamb = RGB(42, 40, 44), top = RGB(176, 180, 210), bot = RGB(12, 10, 10),
-  diff = 0.25, spec = 0.5, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
-  glare = 0, haze = 0.45, bloomI = 1.1, bloomS = 34, bloomT = 0.95, rays = 0, raysSpread = 0.5,
-  ccB = 0, ccC = 0.1, ccS = -0.14, ccTint = RGB(236, 232, 244) }
-HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 186, 138), acol = RGB(230, 184, 150), adec = RGB(138, 96, 86), glare = 0.75, haze = 0.8, ccS = 0.05 })
+HOGGAR.day = { bright = 3.15, amb = RGB(30, 32, 39), oamb = RGB(94, 103, 118), top = RGB(255, 242, 219), bot = RGB(103, 83, 64),
+  diff = 0.52, spec = 0.32, exp = -0.16, shadow = 0.18, dens = 0.1, off = 0.14, acol = RGB(206, 210, 200), adec = RGB(128, 152, 178),
+  glare = 0.4, haze = 0.8, bloomI = 0.18, bloomS = 16, bloomT = 1.65, rays = 0.035, raysSpread = 0.48,
+  ccB = 0, ccC = 0.105, ccS = 0.035, ccTint = RGB(255, 253, 249) }
+HOGGAR.dusk = { bright = 2.45, amb = RGB(30, 28, 37), oamb = RGB(107, 94, 111), top = RGB(255, 158, 97), bot = RGB(106, 69, 52),
+  diff = 0.46, spec = 0.34, exp = 0.04, shadow = 0.24, dens = 0.1, off = 0.08, acol = RGB(244, 150, 88), adec = RGB(156, 72, 50),
+  glare = 0.8, haze = 0.8, bloomI = 0.32, bloomS = 22, bloomT = 1.35, rays = 0.105, raysSpread = 0.75,
+  ccB = 0, ccC = 0.105, ccS = 0.055, ccTint = RGB(255, 244, 234) }
+HOGGAR.night = { bright = 1.9, amb = RGB(13, 15, 22), oamb = RGB(43, 48, 63), top = RGB(176, 188, 216), bot = RGB(16, 15, 19),
+  diff = 0.25, spec = 0.42, exp = 0.35, shadow = 0.38, dens = 0.08, off = 0.1, acol = RGB(60, 56, 58), adec = RGB(20, 17, 16),
+  glare = 0, haze = 0.45, bloomI = 0.46, bloomS = 24, bloomT = 1.16, rays = 0, raysSpread = 0.5,
+  ccB = 0, ccC = 0.09, ccS = -0.12, ccTint = RGB(237, 242, 255) }
+HOGGAR.dawn = with(HOGGAR.dusk, { top = RGB(255, 199, 161), oamb = RGB(98, 101, 120), acol = RGB(230, 184, 150),
+  adec = RGB(138, 96, 86), glare = 0.7, rays = 0.08, ccS = 0.035, ccTint = RGB(255, 247, 244) })
 
 -- 阿哈加尔的距离雾（12-01 夜，用户截图「远处一片蓝」「在1600米 能够看到全部的景象」）：这张图 65 公里见方，飞机在几公里高往外看几十公里。
 --   Roblox 的大气（Atmosphere）没有「多远起雾、多远雾满」这种控制，而且是把远处的东西往「它背后那块天」上融——地平线以下背后是天空盒的
@@ -66619,7 +66624,7 @@ return GroundRadar
 --     碰撞体只摆交战区和界外 2600 格以内的（q.col，一千七百来块：出了界读 30 秒，车开不远；再远的只在客户端画）。
 --     导入过 models/rocks/rocks.glb（Sketchfab 上 CC BY 的石头，RockMeta.lua）：用中档的网格当碰撞体，看不见（全透明），
 --     画面在客户端按远近换粗细（Client/BigRocks.lua：近 / 中 / 远三档，整个战区一直画着——流式加载只送身边约三公里的零件，
---     远处的石头得在本机另画）。没导入：用圆球（半埋在沙里的圆石头，球是光滑的）代替，看得见、也挡车
+--     远处的石头得在本机另画）。没导入时用半埋的圆石，客户端 RockFaces 给近处的圆石换上砂岩棱面。
 --   · 仙人掌、枯树、枯灌木（Map.TREES）不在这里：只在客户端画（Scenery.lua），谁倒了由 Trees.lua 同步
 --   · 交战区四周原来有一道看不见的墙（±8400 格的方框，只挡人和车）——12-06 拆了：照战雷，边上没有墙，出了界读 30 秒（Armor.lua）
 local RS = game:GetService("ReplicatedStorage")
@@ -66667,7 +66672,8 @@ function HoggarBuild.build(World, root, G)
     end
     return t
   end
-  local ROCKC = RGB(188, 142, 96)
+  -- 近景的岩面与远处的简化形状共用同一底色，按编号固定，不影响地图随机数。
+  local tones = { RGB(176, 126, 86), RGB(188, 142, 96), RGB(166, 122, 91), RGB(155, 113, 82), RGB(181, 135, 99) }
   local nMesh, nBall = 0, 0
   for _, q in ipairs(Map.ROCKS or {}) do
     local m = RM[q.k]
@@ -66689,17 +66695,19 @@ function HoggarBuild.build(World, root, G)
       p.Parent = rf
       nMesh += 1
     elseif m then
+      local tone = tones[1 + (q.id * 13) % #tones]
       -- 没导入模型：圆球（球冠：占地半径 r、露出地面 h）；高的（石柱）上面再叠一个小的
       local r, h = math.max(4, q.r), math.max(3, q.h)
       local hh = math.min(h, r * 1.3)
       local Rb = math.min(1000, (r * r + hh * hh) / (2 * hh))
-      local b = part(rf, V(Rb * 2, Rb * 2, Rb * 2), CF(q.x, q.gy + hh - Rb, q.z), ROCKC, MAT.Sandstone, Enum.PartType.Ball, true)
+      local b = part(rf, V(Rb * 2, Rb * 2, Rb * 2), CF(q.x, q.gy + hh - Rb, q.z), tone, MAT.Sandstone, Enum.PartType.Ball, true)
       b.Name = "Rock_" .. q.id
+      b:SetAttribute("RockIndex", q.id)
       b.CastShadow = true
       b:SetAttribute("RockK", q.k)
       if h > hh + 2 then
         local r2 = math.max(3, r * 0.55)
-        local b2 = part(rf, V(r2 * 2, r2 * 2, r2 * 2), CF(q.x + r * 0.12, q.gy + (hh + h) / 2, q.z - r * 0.1), ROCKC, MAT.Sandstone, Enum.PartType.Ball, true)
+        local b2 = part(rf, V(r2 * 2, r2 * 2, r2 * 2), CF(q.x + r * 0.12, q.gy + (hh + h) / 2, q.z - r * 0.1), tone, MAT.Sandstone, Enum.PartType.Ball, true)
         b2.Name = "Rock_" .. q.id .. "b"
         b2.Size = V(r2 * 2, r2 * 2, r2 * 2)
         local st = Instance.new("SpecialMesh")
@@ -66710,11 +66718,17 @@ function HoggarBuild.build(World, root, G)
       nBall += 1
     end
   end
-  -- 客户端看这个知道服务器摆的是哪一种（网格的碰撞体看不见，要客户端画；圆球自己看得见，客户端不用再画）
+  -- 只导入了部分种类时也逐种处理，不能让缺少的一种挡住所有已导入的网格。
+  local missing = {}
+  for k in pairs(RM) do
+    if not template(k) then table.insert(missing, k) end
+  end
+  table.sort(missing)
+  workspace:SetAttribute("HoggarMissingRocks", table.concat(missing, ","))
   workspace:SetAttribute("HoggarRocks", (nMesh > 0) and "mesh" or "ball")
   G.hoggarRocks = function() return { n = #(Map.ROCKS or {}), mesh = nMesh, ball = nBall } end   -- 测试用
   if nMesh == 0 and #(Map.ROCKS or {}) > 0 then
-    warn("[阿哈加尔] 大石头的模型还没导入：现在用圆球代替。在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
+    warn("[阿哈加尔] 未导入 rocks.glb，使用简化岩石。可在 Studio 里「导入 3D」导入 models/rocks/rocks.glb（21 块，2.5 MB），保存后再开")
   end
 
   local n = 0
@@ -81585,14 +81599,20 @@ function World.lighting()
     Lighting.EnvironmentSpecularScale = v.spec
     Lighting.ShadowSoftness = v.shadow
     Lighting.ExposureCompensation = v.exp
-    Lighting.FogColor = v.acol
-    Lighting.FogStart = 900
-    Lighting.FogEnd = 100000   -- 视野放到很远（用户 11-22：「视野给我改成无限远」；远处的层次交给大气）
+    Lighting.FogColor = v.fogc or v.acol
+    Lighting.FogStart = v.fogs or 900
+    Lighting.FogEnd = v.foge or 100000
   end) end
   -- 全局风（格/秒）：WindAffectsDrag 的烟尘、地形的草、云都顺着它；暴风雨（客户端 Warfx.lua）在这个基础上往大了插
   if LL then pcall(function() workspace.GlobalWind = LL.WIND[key] end) end
   pcall(function()
-    local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+    -- 距离雾与 Atmosphere 互斥。第一帧就按地图选，避免客户端就绪前远山被天空盒染成深蓝。
+    local atm = Lighting:FindFirstChildOfClass("Atmosphere")
+    if LL and LL.LEGACY_FOG and LL.LEGACY_FOG[key] then
+      if atm then atm.Parent = nil end
+      return
+    end
+    atm = atm or Instance.new("Atmosphere")
     if v then atm.Density, atm.Offset, atm.Color, atm.Decay, atm.Glare, atm.Haze = v.dens, v.off, v.acol, v.adec, v.glare, v.haze end
     atm.Parent = Lighting
   end)
@@ -93700,7 +93720,7 @@ return ArtyView
 --   （H 近处七百格以内、M 到两千六百格、L 再远：models/rocks/rocks.glb 里每种石头自带的三档，Imported.Rocks），
 --   同一种网格重复摆，引擎合并着画；全用远档时一共十八万片三角形。只有近处那一档投影子
 --   · 不挡人、不挡射线、不碰撞（挡的是服务器那份碰撞体：中档的网格，全透明）
---   · 没导入 rocks.glb：服务器摆的是看得见的圆球（workspace 属性 HoggarRocks = "ball"），这里不画
+--   · 没导入或只导入一部分 rocks.glb 时，缺少的种类在近处由 RockFaces 画棱面
 --   · 镜头在大厅 / 训练场：收起来
 --   · 12-06（用户「交战区有点小 衔接有点不自然」）：石头越过交战区慢慢变稀、整张图零星散着岩体（Map.ROCKS 七千来块）——
 --     交战区和界外 2600 格以内的（q.col）照旧一直画着；再远的按大小定多远以内画（占地半径 × 450 格：碎石四五千格、
@@ -93714,6 +93734,7 @@ function BigRocks.init(G)
   local V, CF = Vector3.new, CFrame.new
   -- （12-06 起石头按距离收起来，不再按交战区的方框：math.max / abs 不用了）
   local RM = require(RS:WaitForChild("RockMeta"))
+  local stepFaces = require(script.Parent:WaitForChild("RockFaces")).init(G)
   local TURN = require(RS:WaitForChild("ImportTurn")).TURN
   local D_H, D_M = 700, 2600       -- 近档 / 中档画到多远（格）；换档有一成多的滞回
   local HYST = 1.14
@@ -93728,26 +93749,29 @@ function BigRocks.init(G)
 
   local tmpl = nil   -- [键][档] = { part, lod }
   local function scan()
-    if workspace:GetAttribute("HoggarRocks") ~= "mesh" then return nil, "服务器摆的是圆球（没导入 rocks.glb）" end
+    if workspace:GetAttribute("HoggarRocks") ~= "mesh" then return nil, "采用简化岩石" end
     local imp = RS:FindFirstChild("Imported")
     local f = imp and imp:FindFirstChild("Rocks")
     if not f then return nil, "没导入" end
-    local t = {}
+    local missing, t = {}, {}
+    for k in string.gmatch(workspace:GetAttribute("HoggarMissingRocks") or "", "[^,]+") do missing[k] = true end
     for k, m in pairs(RM) do
-      local kf = f:FindFirstChild(m.key)
-      if not kf then return nil, "少了 " .. m.key end
-      local nWant = kf:GetAttribute("N")
-      if type(nWant) == "number" and #kf:GetChildren() < nWant then return nil, "还在传" end
-      t[k] = {}
-      for _, tag in ipairs({ "H", "M", "L" }) do
-        local p = kf:FindFirstChild("P_" .. m.key .. "__" .. tag)
-        if p and p:IsA("BasePart") then t[k][tag] = { part = p, lod = m.lods[tag], pool = {} } end
+      if not missing[k] then
+        local kf = f:FindFirstChild(m.key)
+        if not kf then return nil, "少了 " .. m.key end
+        local nWant = kf:GetAttribute("N")
+        if type(nWant) == "number" and #kf:GetChildren() < nWant then return nil, "还在传" end
+        t[k] = {}
+        for _, tag in ipairs({ "H", "M", "L" }) do
+          local p = kf:FindFirstChild("P_" .. m.key .. "__" .. tag)
+          if p and p:IsA("BasePart") then t[k][tag] = { part = p, lod = m.lods[tag], pool = {} } end
+        end
+        -- 少一档的拿旁边那一档顶
+        t[k].M = t[k].M or t[k].H or t[k].L
+        t[k].H = t[k].H or t[k].M
+        t[k].L = t[k].L or t[k].M
+        if not t[k].M then return nil, "少了 " .. m.key .. " 的网格" end
       end
-      -- 少一档的拿旁边那一档顶
-      t[k].M = t[k].M or t[k].H or t[k].L
-      t[k].H = t[k].H or t[k].M
-      t[k].L = t[k].L or t[k].M
-      if not t[k].M then return nil, "少了 " .. m.key .. " 的网格" end
     end
     return t
   end
@@ -93809,10 +93833,19 @@ function BigRocks.init(G)
     end
     table.clear(queue)
   end
-  local function wantOf(r, d)
+  -- 屏幕高、岩体大的场合让细网格保留得久一点。远处整体收起的边界仍按真实距离。
+  local function detail(cam)
+    local k = G.perfK or 1
+    if G.mobile and (not G.gfx or G.gfx == "auto") then k = math.min(0.85, k) end
+    local pixels = cam.ViewportSize and cam.ViewportSize.Y or 900
+    local scale = (pixels > 0) and math.clamp(math.sqrt(pixels / 900), 0.9, 1.2) or 1
+    return math.clamp(k * scale, 0.62, 1.4)
+  end
+  local function wantOf(r, d, scale)
     local cur = r.tag
     local cd = r.cull
     if cd and d > (cur and cd * 1.1 or cd) then return false end   -- 远处的小石头：在屏幕上只剩几个像素，不画
+    d /= scale * r.sizeK
     if cur == "H" then
       if d < D_H * HYST then return "H" end
       return (d < D_M) and "M" or "L"
@@ -93826,6 +93859,7 @@ function BigRocks.init(G)
 
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("bigRocks", function(dt)
+    stepFaces(dt)
     if not tmpl then
       scanT += dt
       if scanT < ((scanN < 30) and 2 or 15) then return end
@@ -93838,9 +93872,14 @@ function BigRocks.init(G)
       tmpl = t
       folder = Instance.new("Folder")
       folder.Name = "BigRocks"
-      for _, q in ipairs(Map.ROCKS) do rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil } end
+      for _, q in ipairs(Map.ROCKS) do
+        if tmpl[q.k] then
+          local sizeK = math.clamp(math.sqrt(math.max(q.r, q.h * 0.5) / 18), 0.9, 1.45)
+          rocks[q.id] = { q = q, cull = (q.col == false) and cullOf(q) or nil, sizeK = sizeK }
+        end
+      end
       state.on = true
-      print("[全面大战场] 大石头的模型导入了：整个交战区 " .. #Map.ROCKS .. " 块石头一直画着（近 / 中 / 远三档）")
+      print("[全面大战场] 已启用岩石模型，按岩体大小、分辨率和画质切换近 / 中 / 远三档")
       return
     end
     local cam = workspace.CurrentCamera
@@ -93859,13 +93898,15 @@ function BigRocks.init(G)
         if not show then clear() end
       end
       if show then
-        -- 一遍看完所有石头该用哪一档（八百来块，算个距离而已）：要换的排上，近的先
+        local scale = detail(cam)
+        state.detail = scale
+        -- 一遍看完所有石头该用哪一档，要换的排上，近的先
         table.clear(queue)
         for _, r in pairs(rocks) do
           local q = r.q
           local dx, dy, dz = q.x - p.X, q.gy - p.Y, q.z - p.Z
           local d = math.sqrt(dx * dx + dy * dy + dz * dz) - q.r
-          local w = wantOf(r, d)
+          local w = wantOf(r, d, scale)
           if w ~= (r.tag or false) then
             r.want, r.d = w, d
             queue[#queue + 1] = r
@@ -95359,7 +95400,7 @@ return Coins
 --     镜头在训练场那块用训练场那套，别处用这一局的战场；纬度（太阳低一点、影子长一点）、全局风按图设
 --   · 钟点跳了（每局开局拨回早上、PvE 关卡、测试拨钟）：几个混合权重一秒左右缓过去，不一下跳
 --   · 后期效果只在用得上的时候开：太阳光束天黑了关（夜里本来就是 0）、机器跟不上（自动画质 G.perfK 低）也关；
---     远处景深（FarBlur，用户 11-22「远处模糊这样」）地面上照旧开着 0.06、开飞机 0.035，开镜、看光电吊舱、画面卡的时候关
+--     远处景深（FarBlur）阿哈加尔地面 0.026、空中 0.015；其他区域地面 0.06、空中 0.035。低档和手机自动档关闭。
 --   开飞机飞得越高大气越淡（用户：飞机视野有点近）。夜视仪（Night.lua）开着时在这上面加亮、变绿，白天开夜视只亮一点点
 --   G.dayK()：0 夜里 ～ 1 白天；G.isNight()：天黑了（出生自动开夜视看这个）
 local Lighting = game:GetService("Lighting")
@@ -95490,6 +95531,7 @@ function DayNight.init(G)
   local lat = LL.LAT0
   local function applyLook(key)
     look = key
+    G.lightKey = key   -- 云量也按镜头所在的区域切换
     lat = pickLat(LL.LAT[key] or LL.LAT0)
     local w = LL.WIND[key]
     if w then
@@ -95525,13 +95567,20 @@ function DayNight.init(G)
     lat = LL.LAT0
   end
 
-  -- 手机、自己把画质调到 3 档以下的：太阳光束不开（少一遍整屏后期；Roblox 画质 4 以下本来也没有阴影）
-  local lowGfx = G.mobile == true
+  -- Roblox 画质 1～3 档、游戏低档、手机自动档不做泛光和远景模糊。运行中调整也立即更新。
+  local lowGfx = false
   pcall(function()
-    local lv = UserSettings():GetService("UserGameSettings").SavedQualityLevel
-    local n = tonumber(string.match(tostring(lv), "(%d+)$"))
-    if n and n <= 3 then lowGfx = true end
+    local cfg = UserSettings():GetService("UserGameSettings")
+    local function readQuality()
+      local n = tonumber(string.match(tostring(cfg.SavedQualityLevel), "(%d+)$"))
+      lowGfx = n ~= nil and n > 0 and n <= 3
+    end
+    readQuality()
+    cfg:GetPropertyChangedSignal("SavedQualityLevel"):Connect(readQuality)
   end)
+  local function reducePostEffects()
+    return lowGfx or (G.perfK or 1) < 0.7 or (G.mobile and (G.gfx == nil or G.gfx == "auto"))
+  end
 
   ---------------------------------------------------------------- 每 0.1 秒更新一次
   local EASE = 0.8   -- 钟点跳了（每局开局拨回早上、PvE 关卡、测试拨钟）：混合权重按这个时间常数缓过去（秒）；平常钟点走得慢，只落后一点点
@@ -95631,7 +95680,7 @@ function DayNight.init(G)
       put(Lighting, "FogEnd", (v.foge or 100000) * (1 - 0.7 * wk) * (1 + 1.5 * podK))
     end)
     pcall(function()
-      -- 这张图用不用 Atmosphere：不用的（阿哈加尔）先收到一边（本机；服务器那份不动），换到别的图 / 区块再放回来
+      -- 阿哈加尔用距离雾，暂存本机的大气，换区时复用。
       local legacy = LL.LEGACY_FOG and LL.LEGACY_FOG[key] == true
       local atm = Lighting:FindFirstChildOfClass("Atmosphere")
       if legacy then
@@ -95643,11 +95692,8 @@ function DayNight.init(G)
         return
       end
       G.fogLegacy = false
-      if not atm and atmKept then
-        atmKept.Parent = Lighting
-        atm = atmKept
-      end
-      if not atm then return end
+      -- 阿哈加尔开服时不再下发大气。首次到训练场时本地创建，来回切换复用同一份。
+      atm = atm or atmKept or Instance.new("Atmosphere")
       local dens = v.dens * (1 - 0.5 * hk)
       if nv then dens = math.max(0.035, dens * 0.6) end
       put(atm, "Density", dens + 0.12 * wk)
@@ -95656,10 +95702,13 @@ function DayNight.init(G)
       put(atm, "Decay", v.adec)
       put(atm, "Glare", ir and 0 or v.glare)
       put(atm, "Haze", (v.haze * (1 - 0.5 * hk) + 1.2 * wk) * (ir and 0.3 or 1))
+      if not atm.Parent then atm.Parent = Lighting end
     end)
     pcall(function()
       local bloom = Lighting:FindFirstChild("NightBloom")
       if bloom then
+        local on = not reducePostEffects()
+        if bloom.Enabled ~= on then bloom.Enabled = on end
         put(bloom, "Intensity", v.bloomI)
         put(bloom, "Threshold", v.bloomT)
         put(bloom, "Size", v.bloomS)
@@ -95676,7 +95725,7 @@ function DayNight.init(G)
       local rays = Lighting:FindFirstChild("SunShafts")
       if rays then
         local ri = v.rays * (nv and 0.3 or 1) * (ir and 0 or 1)
-        local on = ri > 0.004 and (G.perfK or 1) >= 0.7 and not lowGfx
+        local on = ri > 0.004 and not reducePostEffects() and not G.mobile
         if rays.Enabled ~= on then rays.Enabled = on end
         if on then
           put(rays, "Intensity", ri)
@@ -95720,34 +95769,30 @@ function DayNight.init(G)
 
   -- 远处模糊（景深，用户 11-22：「视野给我改成无限远好了，然后远处模糊这样」）：近处清楚、越远越糊（Roblox 景深的对焦距离、清楚范围最多 200 + 50 格）；
   --   要看清远处的时候关掉：步兵开镜 / 举枪瞄准、望远镜、坦克瞄准镜、车里的观瞄设备、飞机光电吊舱、阵亡镜头（它自己有景深）；画面卡（自动画质低）也关
-  -- 用户 11-25「画质一般」：原来远处糊 0.2——两百五十格（九十米）以外整片发糊，一两公里外的坦克、房子、山都是一团，画面看着「低清」；
-  --   压到 0.06（只把很远的地平线柔一点）；开飞机 0.035（看的本来就是几公里外：糊得更轻）。
-  --   11-27 光影那一版把地面上的整个关了（省一遍整屏后期），审查时恢复：这是用户要过的，远近的层次一半靠它、一半靠大气（LightLooks 只有 0.07～0.09）；
-  --   机器跟不上的时候照样先关它（G.perfK < 0.7）
   local far = Instance.new("DepthOfFieldEffect")
   far.Name = "FarBlur"
-  far.FocusDistance, far.InFocusRadius, far.NearIntensity, far.FarIntensity = 200, 50, 0, 0.06
+  far.FocusDistance, far.InFocusRadius, far.NearIntensity, far.FarIntensity = 200, 50, 0, 0.026
+  far.Enabled = false
   far.Parent = Lighting
   G.farBlur = far   -- 测试用
   G.frameConn("FarBlur", function()
     local dr, fl = G.drive, G.fly
     local sharp = G.scopeOn == true or G.fpsAiming == true or (dr ~= nil and (dr.sight or dr.eo)) or G.interiorOptic ~= nil
       or (fl ~= nil and fl.eo == true) or (G.killcamOn ~= nil and G.killcamOn()) or (G.perfK or 1) < 0.7
-    local want = not sharp
+    -- 阿哈加尔的山脊已经有距离雾分层，减轻正常视角的模糊，低档和手机自动档省掉整屏景深。
+    local want = not sharp and not reducePostEffects()
+    local base = (look == "hoggar") and (fl and 0.015 or 0.026) or (fl and 0.035 or 0.06)
     -- 按住 X 看自己的车（XrayOwn 的 G.xrayFocus，11-28）：对焦到车上、远处虚掉一些，部件跳出来；松手渐渐回到平时的远处微糊
     local xr = G.xrayFocus
     if xr and xr.k > 0 and want then
       if not far.Enabled then far.Enabled = true end
       far.FocusDistance, far.InFocusRadius = xr.dist, xr.rad
-      far.FarIntensity = 0.06 + 0.36 * xr.k
+      far.FarIntensity = base + (0.42 - base) * xr.k
       return
     end
     if far.FocusDistance ~= 200 then far.FocusDistance, far.InFocusRadius = 200, 50 end
     if far.Enabled ~= want then far.Enabled = want end
-    if want then
-      local k = fl and 0.035 or 0.06
-      if math.abs(far.FarIntensity - k) > 0.005 then far.FarIntensity = k end
-    end
+    if want and math.abs(far.FarIntensity - base) > 0.001 then far.FarIntensity = base end
   end)
 end
 
@@ -99708,7 +99753,6 @@ function DuneTiles.init(G)
   local function sandFar()
     return Color3.new(math.clamp(SANDC0.R * FAR_K[1], 0, 1), math.clamp(SANDC0.G * FAR_K[2], 0, 1), math.clamp(SANDC0.B * FAR_K[3], 0, 1))
   end
-  local sandS = nil
   local function HT() return Map.HT end
   local OPX, OPZ = 0, 0
   local CI0, CI1, CK0, CK1 = 0, -1, 0, -1   -- 体素那一块占哪几格（整格在里面的）
@@ -99777,6 +99821,7 @@ function DuneTiles.init(G)
         cells[key] = nil
       else
         local w = lodOf(d)
+        c.next = nil   -- 上次调档还没轮到，镜头又回来了：取消过时的请求
         if w ~= c.set then   -- 换档：新的摆上再收旧的（work 里）
           c.next = w
           queue[#queue + 1] = c
@@ -99847,11 +99892,6 @@ function DuneTiles.init(G)
   local acc, scanT, scanN = 0, 2, 0   -- 一进来就先看一次
   RunService.Heartbeat:Connect((G.perfWrap or function(_, f) return f end)("duneTiles", function(dt)
     acc += dt
-    if sandS ~= (tonumber(G.sandToneS) or -0.2) then   -- 「交战区沙色」改了：已经铺着的这些跟着换色
-      sandS = tonumber(G.sandToneS) or -0.2
-      SANDC = sandFar()
-      for _, c in pairs(cells) do if c.part and c.part.Color ~= SANDC then c.part.Color = SANDC end end
-    end
     if not sets then
       -- 还没用上：隔一会儿再看（进服时几百块零件是陆续传到的；训练场 / 别的图不看）
       scanT += dt
@@ -99892,6 +99932,12 @@ function DuneTiles.init(G)
       end
       if show then
         local ci, ck0 = floor(p.X / PS), floor(p.Z / PS)
+        -- 镜头在格线两边小幅摆动时不反复换掉整圈网格。保留原来的三圈半径和每帧上限。
+        if center then
+          local band = 0.5 + min(0.08, 64 / PS)
+          if abs(p.X / PS - center[1] - 0.5) < band then ci = center[1] end
+          if abs(p.Z / PS - center[2] - 0.5) < band then ck0 = center[2] end
+        end
         if not center or center[1] ~= ci or center[2] ~= ck0 then plan(ci, ck0) end
       end
     end
@@ -115191,17 +115237,8 @@ function HoggarFar.init(G)
   local DUNE1 = nil   -- 这张图的沙丘地块从离中心多远起是「纯」的（HoggarTerrain.DUNE1；没有的图 nil）
   local COL, MATE = {}, {}
   local P = V(0, 400, 0)
-  -- 远处的沙色和近处统一（12-02 用户「远处的沙地和近处的颜色不一样」「我想看到颜色统一」，发了截图：近处金黄、远处一片发白）：
-  --   近处是体素地形，Settings.lua 的「交战区沙色」默认把体素沙子压深压黄一档（−20，用户 12-01、12-02 两回说交战区发白）；远处零件原来照原色、
-  --   零件的沙子材质本来就画得比体素淡——截图上近处约 (232, 172, 82)、四五公里外约 (240, 205, 145)（其中一成多是距离雾）。
-  --   远处零件的沙色按 FAR_K 压到和近处一样的金黄；「交战区沙色」调了，远处按同样的比例跟着变（默认 −20 时正好是 FAR_K）。
-  --   设置改了：顶点颜色缓存清掉、整片按新颜色慢慢重上一遍（同太阳转了）
-  -- 12-02 晚用户又发截图说「颜色不一样」：交战区的体素（有沙纹、碎石那片）约 (227, 185, 86)，外面零件拼的那片 (248, 206, 98)——
-  --   外面还亮一成、偏白一点；照这个比例再压（0.94, 0.84, 0.63 → 0.85, 0.745, 0.545）
+  -- 外圈的颜色独立于「交战区沙色」（同 DuneTiles）。内圈滑条只改体素，不必重算整个远景。
   local FAR_K = { 0.85, 0.745, 0.545 }
-  local function sandS() return tonumber(G.sandToneS) or -0.2 end
-  -- 12-06（用户截图「颜色不一样」「指的是交战区内外地图颜色」）：「交战区沙色」只调交战区里面（体素），外面不再按同样的比例跟着变——
-  --   原来两边一起变，拖滑条永远对不齐；现在拖它就是在把里面往外面对。外面固定照默认（−20）时的 FAR_K
   local function sandFar(c)
     return { math.clamp(c[1] * FAR_K[1], 0, 1), math.clamp(c[2] * FAR_K[2], 0, 1), math.clamp(c[3] * FAR_K[3], 0, 1) }
   end
@@ -115364,30 +115401,7 @@ function HoggarFar.init(G)
   end
 
   ---------------------------------------------------------------- 三角形 → 两块楔形
-  -- EgoMoose 的拆法：最长边为底，对面的顶点往底边作垂线，拆成两个直角三角形，各用一块楔形的侧面（三角形那一面）；
-  --   楔形厚 t，往三角形下面长（上表面正好落在三角形上）
-  local function tri(a, b, c, t)
-    local ab, ac, bc = b - a, c - a, c - b
-    local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
-    if abd > acd and abd > bcd then
-      c, a = a, c
-    elseif acd > bcd and acd > abd then
-      a, b = b, a
-    end
-    ab, ac, bc = b - a, c - a, c - b
-    local right = ac:Cross(ab)
-    local rl = right.Magnitude
-    local bl = bc.Magnitude
-    if rl < 1e-6 or bl < 1e-6 then return nil end
-    right = right / rl
-    local back = bc / bl
-    local up = back:Cross(right)
-    local height = abs(ab:Dot(up))
-    local l1, l2 = abs(ab:Dot(back)), abs(ac:Dot(back))
-    local nUp = (right.Y >= 0) and right or -right
-    local off = nUp * (-0.5 * t)
-    return fromMatrix((a + b) * 0.5 + off, right, up, back), height, l1, fromMatrix((a + c) * 0.5 + off, -right, up, -back), l2
-  end
+  local tri = require(script.Parent:WaitForChild("TrianglePair"))
   local function setW(p, big, cf, t, h, l)
     h, l = max(h, 0.05), max(l, 0.05)
     -- 大小一样就不写（12-02：重拼的格子大多几何没变，原来每块照写一遍）
@@ -116377,12 +116391,6 @@ function HoggarFar.init(G)
     st.lastT = t
     st.camP = inBattle and p or nil   -- voxNear 每帧用（镜头 0.1 秒挪不了几块）
     sunNow()
-    if COL.Sand0 and st.sandS ~= sandS() then   -- 「交战区沙色」改了：远处的沙子跟着重上色（同太阳转了那样慢慢扫一遍）
-      st.sandS = sandS()
-      COL.Sand = sandFar(COL.Sand0)
-      for L = 1, FL do table.clear(lv[L].vc) lv[L].nv = 0 end
-      st.shadeSeq += 1
-    end
     -- 太阳转了：手上没活的时候一点点把老版本的格子重新上色（一次看 240 格）
     if #st.queue == 0 then
       local L, key = st.sweepL, st.sweepKey
@@ -116713,9 +116721,7 @@ function HoggarFar.init(G)
         if okC and typeof(cc) == "Color3" then COL[name] = { cc.R, cc.G, cc.B } end
       end
     end
-    COL.Sand0 = COL.Sand   -- 调之前的（设置改了按它重算）
     COL.Sand = sandFar(COL.Sand)
-    st.sandS = sandS()
     -- 砾石平原：零件的 Cobblestone 纹理是一块块铺路的大卵石，换成 Pebble（一地小圆石子）
     pcall(function() MATE.Cobblestone = Enum.Material.Pebble end)
     if not folder then
@@ -138425,7 +138431,7 @@ return Optics
 --   · 镜头周围 160 格里按 7 格的格子撒：每格有没有、几颗、多大、朝哪按格子号查随机数（同一个地方每次都一样，来回飞不会变）
 --   · 疏密按地面：砾石平原、火山高原最密，石头城附近（落下来的碎块）密，开阔的沙地稀，沙海里几乎没有；路、基地、盐沼、菜园里没有
 --   · 大多是深褐发黑的（太阳晒黑的沙漆），一成多是砂岩色的；方块、楔形、角锥混着摆，半埋在沙里
---   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线、不投影子
+--   · 镜头离地超过 400 格、在大厅 / 训练场时收起来；不碰撞、不挡射线，桌面只给较大的碎石投影
 --   12-01 晚 用户「碎石子可以做流体优化」——照流式加载那一套做（同一天另一个对话给房子、本机摆的石头做了「平滑的 streaming」）：
 --   · 镜头走一两格只补走进圈的那几条、收走出圈的那几条（原来每过一格把三千来格整个重扫一遍、重排队）；一下子换了地方才整圈重扫
 --   · 新摆出来的那一格淡入（Client/Stream.lua 的 G.fadeIn），不一颗颗蹦出来；进场时身边那一圈一次摆满，不淡
@@ -138439,7 +138445,7 @@ function Pebbles.init(G)
   local Map = G.Map
   local RunService = game:GetService("RunService")
   local V, CF, RGB = Vector3.new, CFrame.new, Color3.fromRGB
-  local floor, max, min, sqrt = math.floor, math.max, math.min, math.sqrt
+  local floor, sqrt = math.floor, math.sqrt
   local now = os.clock
 
   local CELL, RAD, POOL = 7, 160, 2600
@@ -138507,6 +138513,11 @@ function Pebbles.init(G)
     if m == MAT.Slate or m == MAT.Basalt then return 0.6 end
     if m == MAT.Sandstone or m == MAT.Rock then return 0.14 end
     if m == MAT.Sand then
+      -- 纯沙丘地图没有砾石分区。沿主风向拉长噪声，形成疏密不同的砾石带，平均密度仍在 7% 左右。
+      if Map.NAME == "hoggar" and HT and not HT.cluster then
+        local patch = math.noise((x - z * 0.55) / 115, (z + x * 0.55) / 38, 0.43)
+        return math.clamp(0.07 + patch * 0.15, 0.012, 0.19)
+      end
       local c = (HT and HT.cluster) and HT.cluster(x, z) or 0
       local erg = (HT and HT.ergMask) and HT.ergMask(x, z) or 0
       return (0.07 + 0.55 * c ^ 1.2) * (1 - 0.92 * erg)
@@ -138556,15 +138567,18 @@ function Pebbles.init(G)
     local cx, cz = x0 + CELL * (0.15 + 0.7 * rnd(i, k, 3)), z0 + CELL * (0.15 + 0.7 * rnd(i, k, 4))
     local out = outside(cx, cz)
     if out then nOut += 1 end
-    local h = (not out) and gh(cx, cz) or 0
-    local m = (not out) and Map.material(cx, cz, h, 0) or nil
+    -- 阿哈加尔全是沙地，先挑出有石子的格子再查高度，空格子不打射线。
+    local sandOnly = Map.NAME == "hoggar" and Map.HT and Map.HT.DUNE ~= nil
+    local h = (not out and not sandOnly) and gh(cx, cz) or nil
+    local m = (not out) and (sandOnly and MAT.Sand or Map.material(cx, cz, h, 0)) or nil
     local d = m and density(cx, cz, m) or 0
     if d > 0.005 then
       for q = 0, 2 do
         if rnd(i, k, 10 + q) < d * (1 / (1 + q * 1.4)) then
-          local x = x0 + CELL * rnd(i, k, 20 + q)
-          local z = z0 + CELL * rnd(i, k, 30 + q)
-          local y = (q == 0) and h or gh(x, z, h)
+          -- 第一颗也在自己的坐标取高。其他两颗靠在它周围，坡上分别贴地。
+          local x = (q == 0) and cx or (cx + (rnd(i, k, 20 + q) - 0.5) * 5.2)
+          local z = (q == 0) and cz or (cz + (rnd(i, k, 30 + q) - 0.5) * 5.2)
+          local y = (q == 0 and h) or gh(x, z, h)
           local u = rnd(i, k, 40 + q)
           local s = 0.45 + 1.7 * u ^ 2.2
           if m ~= MAT.Sand and rnd(i, k, 45 + q) < 0.12 then s *= 1.8 end
@@ -138573,11 +138587,12 @@ function Pebbles.init(G)
           if not p then break end
           local sx, sy, sz = s * (0.8 + 0.5 * rnd(i, k, 60 + q)), s * (0.42 + 0.35 * rnd(i, k, 70 + q)), s * (0.8 + 0.5 * rnd(i, k, 80 + q))
           p.Size = V(sx, sy, sz)
+          p.CastShadow = not G.mobile and s >= 1.55
           local light = rnd(i, k, 90 + q) < 0.14
           local pal = light and LIGHT or DARK
           p.Color = pal[1 + floor(rnd(i, k, 95 + q) * #pal) % #pal]
           p.Material = light and MAT.Sandstone or MAT.Slate
-          local cf = CF(x, y - sy * 0.28, z) * CFrame.Angles((rnd(i, k, 100 + q) - 0.5) * 0.5, rnd(i, k, 110 + q) * 6.283, (rnd(i, k, 120 + q) - 0.5) * 0.5)
+          local cf = CF(x, y - sy * 0.18, z) * CFrame.Angles((rnd(i, k, 100 + q) - 0.5) * 0.5, rnd(i, k, 110 + q) * 6.283, (rnd(i, k, 120 + q) - 0.5) * 0.5)
           moveL[#moveL + 1] = p
           moveCF[#moveCF + 1] = cf
           list = list or {}
@@ -139085,9 +139100,17 @@ function Perf.init(G)
         else
           bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
         end
-        local br, ra = G.bigRocks, workspace:GetAttribute("HoggarRocks")
-        bits[#bits + 1] = L("大石头：", "rocks: ") .. ((ra == "mesh") and L("模型", "models") or ((ra == "ball") and L("圆球（没导入 rocks.glb）", "balls (rocks.glb not imported)") or "?"))
-          .. ((br and br.on) and string.format(L(" · 画着 %d 块", " · %d drawn"), br.n or 0) or ((br and br.why and ra == "mesh") and (" · " .. tostring(br.why)) or ""))
+        local br, faces = G.bigRocks, G.rockFaces
+        if br and br.on then
+          local lods = br.lods
+          bits[#bits + 1] = L("大石头：", "rocks: ") .. L("模型", "models")
+            .. string.format("  H %d / M %d / L %d", lods.H, lods.M, lods.L)
+        elseif br and workspace:GetAttribute("HoggarRocks") == "mesh" then
+          bits[#bits + 1] = L("大石头：", "rocks: ") .. tostring(br.why or "?")
+        end
+        if faces and (workspace:GetAttribute("HoggarMissingRocks") or "") ~= "" then
+          bits[#bits + 1] = string.format(L("近景砂岩 %d / %d", "Sandstone detail %d / %d"), faces.n, faces.limit)
+        end
       end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
@@ -141048,6 +141071,188 @@ return Radar
         </Item>
         <Item class="ModuleScript" referent="287">
           <Properties>
+            <string name="Name">RockFaces</string>
+            <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- 没有导入岩石模型时，给附近的简化岩石加上砂岩棱面。只画本地外观，整块准备好后才替换。
+-- 每块 7 段 ×（两层侧壁各四个楔形 + 顶盖两个），按大小和距离挑选，至多 14 块，移出范围后复用。
+local RockFaces = {}
+local tri = require(script.Parent:WaitForChild("TrianglePair"))
+local V, max, min = Vector3.new, math.max, math.min
+local SIDES = 7
+
+-- 每个编号固定一套轮廓。底圈埋进斜坡，腰部突出，顶部向一侧收窄，岩柱比矮石收得更多。
+local function build(slot, q, color)
+  local r, h = max(4, q.r), max(3, q.h)
+  local tall = h > r * 1.3 + 2
+  local function noise(s)
+    local n = math.sin(q.id * 78.233 + s * 12.9898) * 43758.5453
+    return n - math.floor(n)
+  end
+  local origin = V(q.x, q.gy, q.z)
+  local tilt = V(noise(1) - 0.5, 0, noise(2) - 0.5) * (r * 0.47)
+  local crown = origin + tilt + V(0, h, 0)
+  local slab = q.k == "slab" or q.k == "butte" or q.k == "column"
+  local rake = 0.08 + noise(4) * 0.17
+  local lean = 2 * math.pi * noise(5)
+  local foot, waist, rim = {}, {}, {}
+  local topR = (tall and 0.4 or (slab and 0.61 or 0.34)) + 0.17 * noise(3)
+  for i = 1, SIDES do
+    local a = q.yaw + (i + (noise(10 + i) - 0.5) * 0.42) * math.pi * 2 / SIDES
+    local d = V(math.cos(a), 0, math.sin(a)) * r
+    -- 同一面顺着岩层倾斜，一边形成陡壁，另一边形成风化缓坡。方山和矮崖留出较平的顶。
+    local slope = math.cos(a - lean) * rake
+    local belt = 0.2 + 0.3 * noise(40 + i) + slope
+    local lip = (slab and 0.91 or 0.77) + (noise(60 + i) - 0.5) * 0.21 + slope * (slab and 0.25 or 0.82)
+    foot[i] = origin + d * (1.01 + 0.21 * noise(20 + i)) - V(0, r * 0.62, 0)
+    waist[i] = origin + d * (0.83 + 0.28 * noise(30 + i)) + V(0, min(h, r) * belt, 0)
+    rim[i] = crown + d * (topR + 0.18 * noise(50 + i)) - V(0, h * max(0.015, 1 - lip), 0)
+  end
+  local count = 0
+  local function wedge(cf, height, length, tint)
+    count += 1
+    local p = slot.parts[count]
+    if not p then
+      p = Instance.new("WedgePart")
+      p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+      p.Material = Enum.Material.Sandstone
+      p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+      p.Parent = slot.folder
+      slot.parts[count] = p
+    end
+    p.Size, p.CFrame, p.Color = V(0.05, max(0.05, height), max(0.05, length)), cf, tint
+  end
+  local function face(a, b, c, tint)
+    local first, height, len1, second, len2 = tri(a, b, c, 0)
+    if not first then return end
+    wedge(first, height, len1, tint)
+    wedge(second, height, len2, tint)
+  end
+  local base = color:Lerp(Color3.fromRGB(93, 69, 56), 0.14)
+  local sun = color:Lerp(Color3.fromRGB(223, 180, 133), 0.16)
+  for i = 1, SIDES do
+    local j = (i % SIDES) + 1
+    local wall = base:Lerp(sun, 0.38 + 0.44 * noise(70 + i))
+    face(foot[i], foot[j], waist[i], base)
+    face(waist[i], waist[j], foot[j], base:Lerp(wall, 0.42))
+    face(waist[i], waist[j], rim[j], wall)
+    face(waist[i], rim[i], rim[j], wall)
+    face(rim[i], rim[j], crown, sun)
+  end
+  return count == SIDES * 10
+end
+
+local function limit(G)
+  local k = G.perfK or 1
+  if k < 0.7 then return 0 end
+  if G.mobile and (not G.gfx or G.gfx == "auto") then return 3 end
+  if k < 1 then return 5 end
+  return k >= 1.15 and 14 or 10
+end
+
+local function sourceFolder()
+  local map = workspace:FindFirstChild("Map")
+  local scene = map and map:FindFirstChild("Scenery")
+  local region = scene and scene:FindFirstChild("Hoggar")
+  return region and region:FindFirstChild("Rocks")
+end
+
+function RockFaces.init(G)
+  local Map = G.Map
+  local active, free, queue = {}, {}, {}
+  local state = { n = 0, pool = 0, limit = 0 }
+  G.rockFaces = state
+  local function release(p)
+    local slot = active[p]
+    if slot.cap then slot.cap.LocalTransparencyModifier = 0 end
+    p.LocalTransparencyModifier = 0
+    slot.cap, slot.folder.Parent = nil, nil
+    active[p] = nil
+    free[#free + 1] = slot
+    state.n -= 1
+  end
+  local function clear()
+    for p in pairs(active) do release(p) end
+    table.clear(queue)
+  end
+  local function visible(p) return (p.LocalTransparencyModifier or 0) == 0 end
+  local function scan(pos, folder, cap)
+    table.clear(queue)
+    for _, p in ipairs(folder:GetChildren()) do
+      local id = p:GetAttribute("RockIndex")
+      local q = id and Map.ROCKS[id]
+      if q then
+        local delta = V(q.x, q.gy + q.h * 0.45, q.z) - pos
+        local score = max(q.r, q.h * 0.5) / max(1, delta.Magnitude)
+        -- 给上一轮选中的岩石留出余量，镜头在交界来回移动时保持同一块。
+        if active[p] then score *= 1.22 end
+        if score >= 0.022 then
+          local top = folder:FindFirstChild(p.Name .. "b")
+          if active[p] or (visible(p) and (not top or visible(top))) then
+            queue[#queue + 1] = { p = p, q = q, score = score, top = top }
+          end
+        end
+      end
+    end
+    table.sort(queue, function(a, b) return a.score > b.score end)
+    local keep = {}
+    for i = 1, min(cap, #queue) do
+      local e = queue[i]
+      if active[e.p] and active[e.p].cap == e.top then keep[e.p] = true end
+    end
+    for p in pairs(active) do if not keep[p] then release(p) end end
+    for i = #queue, 1, -1 do
+      if i > cap or keep[queue[i].p] then table.remove(queue, i) end
+    end
+  end
+  local elapsed = 1
+  local function step(dt)
+    elapsed += dt
+    if elapsed >= 0.3 then
+      elapsed = 0
+      local cam = workspace.CurrentCamera
+      local pos = cam and cam.CFrame.Position
+      local cap = limit(G)
+      state.limit = cap
+      local show = cap > 0 and pos and Map.NAME == "hoggar" and Map.ROCKS and pos.Magnitude < math.huge
+        and (not Map.Zones or Map.Zones.of(pos.X, pos.Z) == "battle")
+        and (workspace:GetAttribute("HoggarMissingRocks") or "") ~= ""
+      local folder = show and sourceFolder()
+      if not folder then clear() return end
+      scan(pos, folder, cap)
+    end
+    -- 每帧至多做一整块。服务器物体流出、换图或关闭细节时恢复原状，流式淡入期间不接管。
+    if #queue == 0 or state.n >= state.limit then return end
+    local e = table.remove(queue, 1)
+    if not e.p.Parent or e.p.Parent ~= sourceFolder() or not visible(e.p) then return end
+    if e.top and (not e.top.Parent or not visible(e.top)) then return end
+    local slot = table.remove(free)
+    if not slot then
+      slot = { folder = Instance.new("Folder"), parts = {} }
+      state.pool += 1
+    end
+    if not build(slot, e.q, e.p.Color) then
+      free[#free + 1] = slot
+      return
+    end
+    slot.folder.Name = "RockFaces_" .. e.q.id
+    slot.folder.Parent = workspace
+    slot.cap = e.top
+    active[e.p] = slot
+    state.n += 1
+    e.p.LocalTransparencyModifier = 1
+    if e.top then e.top.LocalTransparencyModifier = 1 end
+  end
+  if G.onMap then G.onMap(clear) end
+  return step
+end
+
+return RockFaces
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="288">
+          <Properties>
             <string name="Name">Rts</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
 -- 建国（沙盘指挥）——客户端入口。init.client.lua 开头看到 Config.Mode == "rts" 就交到这里（原来的载具对战模块不加载）。设计见 docs/rts_design.md
@@ -141214,7 +141419,7 @@ end
 return Rts
 ]]></ProtectedString>
           </Properties>
-          <Item class="ModuleScript" referent="288">
+          <Item class="ModuleScript" referent="289">
             <Properties>
               <string name="Name">BldArt</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -142869,7 +143074,7 @@ return Art
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="289">
+          <Item class="ModuleScript" referent="290">
             <Properties>
               <string name="Name">Blds</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143289,7 +143494,7 @@ return Blds
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="290">
+          <Item class="ModuleScript" referent="291">
             <Properties>
               <string name="Name">Cam</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -143455,7 +143660,7 @@ return Cam
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="291">
+          <Item class="ModuleScript" referent="292">
             <Properties>
               <string name="Name">Capital</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -144888,7 +145093,7 @@ return Capital
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="292">
+          <Item class="ModuleScript" referent="293">
             <Properties>
               <string name="Name">Fx</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145548,7 +145753,7 @@ return Fx
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="293">
+          <Item class="ModuleScript" referent="294">
             <Properties>
               <string name="Name">Guide</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -145828,7 +146033,7 @@ return Guide
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="294">
+          <Item class="ModuleScript" referent="295">
             <Properties>
               <string name="Name">Input</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -146423,7 +146628,7 @@ return Input
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="295">
+          <Item class="ModuleScript" referent="296">
             <Properties>
               <string name="Name">Lobby</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147037,7 +147242,7 @@ return Lobby
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="296">
+          <Item class="ModuleScript" referent="297">
             <Properties>
               <string name="Name">Look</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147176,7 +147381,7 @@ return Look
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="297">
+          <Item class="ModuleScript" referent="298">
             <Properties>
               <string name="Name">Mini</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147465,7 +147670,7 @@ return Mini
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="298">
+          <Item class="ModuleScript" referent="299">
             <Properties>
               <string name="Name">Prefs</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147636,7 +147841,7 @@ return Prefs
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="299">
+          <Item class="ModuleScript" referent="300">
             <Properties>
               <string name="Name">Title</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -147738,7 +147943,7 @@ return Title
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="300">
+          <Item class="ModuleScript" referent="301">
             <Properties>
               <string name="Name">Touch</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -148011,7 +148216,7 @@ return Touch
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="301">
+          <Item class="ModuleScript" referent="302">
             <Properties>
               <string name="Name">UI</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -148954,7 +149159,7 @@ return UI
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="302">
+          <Item class="ModuleScript" referent="303">
             <Properties>
               <string name="Name">Units</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -149759,7 +149964,7 @@ return Units
 ]]></ProtectedString>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="303">
+          <Item class="ModuleScript" referent="304">
             <Properties>
               <string name="Name">World</string>
               <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -150158,7 +150363,7 @@ return World
             </Properties>
           </Item>
         </Item>
-        <Item class="ModuleScript" referent="304">
+        <Item class="ModuleScript" referent="305">
           <Properties>
             <string name="Name">Scenery</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -151507,7 +151712,7 @@ return Scenery
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="305">
+        <Item class="ModuleScript" referent="306">
           <Properties>
             <string name="Name">Settings</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152349,7 +152554,7 @@ return Settings
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="306">
+        <Item class="ModuleScript" referent="307">
           <Properties>
             <string name="Name">Shards</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -152952,7 +153157,7 @@ return Shards
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="307">
+        <Item class="ModuleScript" referent="308">
           <Properties>
             <string name="Name">Shock</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153041,7 +153246,7 @@ return Shock
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="308">
+        <Item class="ModuleScript" referent="309">
           <Properties>
             <string name="Name">Stream</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -153226,7 +153431,7 @@ return Stream
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="309">
+        <Item class="ModuleScript" referent="310">
           <Properties>
             <string name="Name">Tablet</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -153682,7 +153887,7 @@ return Tablet
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="310">
+        <Item class="ModuleScript" referent="311">
           <Properties>
             <string name="Name">TankHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -154323,7 +154528,7 @@ return TankHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="311">
+        <Item class="ModuleScript" referent="312">
           <Properties>
             <string name="Name">TechUI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157075,7 +157280,7 @@ return TechUI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="312">
+        <Item class="ModuleScript" referent="313">
           <Properties>
             <string name="Name">TestLoad</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157524,7 +157729,7 @@ return TestLoad
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="313">
+        <Item class="ModuleScript" referent="314">
           <Properties>
             <string name="Name">Tint</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -157644,7 +157849,7 @@ return Tint
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="314">
+        <Item class="ModuleScript" referent="315">
           <Properties>
             <string name="Name">Tracks</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -157966,7 +158171,43 @@ return Tracks
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="315">
+        <Item class="ModuleScript" referent="316">
+          <Properties>
+            <string name="Name">TrianglePair</string>
+            <ProtectedString name="Source"><![CDATA[--!native
+--!optimize 2
+-- 远处沙丘与近景岩面共用。t = 0 时厚度沿三角形两侧均分，适合近乎竖直的岩壁。
+local fromMatrix, abs = CFrame.fromMatrix, math.abs
+-- EgoMoose 的拆法：最长边为底，对面的顶点往底边作垂线，拆成两个直角三角形，各用一块楔形的侧面（三角形那一面）；
+--   楔形厚 t，往三角形下面长（上表面正好落在三角形上）
+local function tri(a, b, c, t)
+  local ab, ac, bc = b - a, c - a, c - b
+  local abd, acd, bcd = ab:Dot(ab), ac:Dot(ac), bc:Dot(bc)
+  if abd > acd and abd > bcd then
+    c, a = a, c
+  elseif acd > bcd and acd > abd then
+    a, b = b, a
+  end
+  ab, ac, bc = b - a, c - a, c - b
+  local right = ac:Cross(ab)
+  local rl = right.Magnitude
+  local bl = bc.Magnitude
+  if rl < 1e-6 or bl < 1e-6 then return nil end
+  right = right / rl
+  local back = bc / bl
+  local up = back:Cross(right)
+  local height = abs(ab:Dot(up))
+  local l1, l2 = abs(ab:Dot(back)), abs(ac:Dot(back))
+  local nUp = (right.Y >= 0) and right or -right
+  local off = nUp * (-0.5 * t)
+  return fromMatrix((a + b) * 0.5 + off, right, up, back), height, l1, fromMatrix((a + c) * 0.5 + off, -right, up, -back), l2
+end
+
+return tri
+]]></ProtectedString>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="317">
           <Properties>
             <string name="Name">UI</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -159430,7 +159671,7 @@ return UI
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="316">
+        <Item class="ModuleScript" referent="318">
           <Properties>
             <string name="Name">VehCam</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -159536,7 +159777,7 @@ return VehCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="317">
+        <Item class="ModuleScript" referent="319">
           <Properties>
             <string name="Name">VehHud</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -160839,7 +161080,7 @@ return VehHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="318">
+        <Item class="ModuleScript" referent="320">
           <Properties>
             <string name="Name">VehModels</string>
             <ProtectedString name="Source">--!optimize 2
@@ -162172,7 +162413,7 @@ end
 return VehModels</ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="319">
+        <Item class="ModuleScript" referent="321">
           <Properties>
             <string name="Name">VfxLib</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -163204,7 +163445,7 @@ return VfxLib
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="320">
+        <Item class="ModuleScript" referent="322">
           <Properties>
             <string name="Name">View</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165137,7 +165378,7 @@ return View
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="321">
+        <Item class="ModuleScript" referent="323">
           <Properties>
             <string name="Name">Warfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -165447,17 +165688,23 @@ function Warfx.init(G)
   local cloudStorm = 0               -- 暴风雨压暗多少（setWeatherLook 给）
   -- 上色：钟点的颜色再按暴风雨压暗（原来暴风雨按开局那一刻的夜色插，白天下过一场雨云就一直是深灰蓝的）
   local function paintClouds()
-    if clouds then clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm) end
+    if not clouds then return end
+    -- 沙漠晴天下留出蓝天，云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
+    local desert = G.lightKey == "hoggar"
+    local cover, density = desert and 0.38 or 0.64, desert and 0.43 or 0.56
+    clouds.Cover = cover + (0.9 - cover) * cloudStorm
+    clouds.Density = density + (0.82 - density) * cloudStorm
+    clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm)
   end
-  local tintK = -1   -- 上次按哪个亮度上的色（变了 0.02 以上才重新上：几秒一次）
+  local tintK, tintLook = -1, nil
   local function stepCloudTint()
     local dk = G.dayK and G.dayK() or 0
     local c = G.clockNow and G.clockNow() or 2.3
     local alt = math.sin((c - 6) / 12 * math.pi)
     local tw = math.clamp(1 - math.abs(alt - 0.05) / 0.25, 0, 1) * 0.55
     local key = dk + tw * 3
-    if math.abs(key - tintK) < 0.02 then return end
-    tintK = key
+    if tintLook == G.lightKey and math.abs(key - tintK) < 0.02 then return end
+    tintK, tintLook = key, G.lightKey
     cloudCol = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
     paintClouds()
   end
@@ -165754,7 +166001,6 @@ function Warfx.init(G)
   local bolts = 0
   G.boltCount = function() return bolts end   -- 测试用
   G.weather = { k = 0 }
-  local T0 = { cover = clouds and clouds.Cover or 0.64, dens = clouds and clouds.Density or 0.56 }
   local terr = workspace:FindFirstChildOfClass("Terrain")
   local waterSize, waterSpeed, wind
 
@@ -165857,8 +166103,6 @@ function Warfx.init(G)
     end
     lastLook = k
     if clouds then
-      clouds.Cover = T0.cover + (0.9 - T0.cover) * k
-      clouds.Density = T0.dens + (0.82 - T0.dens) * k
       cloudStorm = k
       paintClouds()
     end
@@ -166051,7 +166295,7 @@ return Warfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="322">
+        <Item class="ModuleScript" referent="324">
           <Properties>
             <string name="Name">Workshop</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -166692,7 +166936,7 @@ return Workshop
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="323">
+        <Item class="ModuleScript" referent="325">
           <Properties>
             <string name="Name">WreckFx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -168050,7 +168294,7 @@ return WreckFx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="324">
+        <Item class="ModuleScript" referent="326">
           <Properties>
             <string name="Name">WsArms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -170016,7 +170260,7 @@ return WsArms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="325">
+        <Item class="ModuleScript" referent="327">
           <Properties>
             <string name="Name">WsKit</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -171198,7 +171442,7 @@ return K
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="326">
+        <Item class="ModuleScript" referent="328">
           <Properties>
             <string name="Name">WtAir</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -171865,7 +172109,7 @@ return WtAir
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="327">
+        <Item class="ModuleScript" referent="329">
           <Properties>
             <string name="Name">WtAmmo</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172103,7 +172347,7 @@ return WtAmmo
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="328">
+        <Item class="ModuleScript" referent="330">
           <Properties>
             <string name="Name">WtBattle</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172738,7 +172982,7 @@ return WtBattle
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="329">
+        <Item class="ModuleScript" referent="331">
           <Properties>
             <string name="Name">WtCam</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -172867,7 +173111,7 @@ return WtCam
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="330">
+        <Item class="ModuleScript" referent="332">
           <Properties>
             <string name="Name">WtComms</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -173164,7 +173408,7 @@ return WtComms
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="331">
+        <Item class="ModuleScript" referent="333">
           <Properties>
             <string name="Name">WtFlight</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -174458,7 +174702,7 @@ return WtFlight
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="332">
+        <Item class="ModuleScript" referent="334">
           <Properties>
             <string name="Name">WtHud</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -176366,7 +176610,7 @@ return WtHud
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="333">
+        <Item class="ModuleScript" referent="335">
           <Properties>
             <string name="Name">WtIcons</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176571,7 +176815,7 @@ return WtIcons
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="334">
+        <Item class="ModuleScript" referent="336">
           <Properties>
             <string name="Name">WtMap</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -176870,7 +177114,7 @@ return WtMap
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="335">
+        <Item class="ModuleScript" referent="337">
           <Properties>
             <string name="Name">WtSkin</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177015,7 +177259,7 @@ return WtSkin
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="336">
+        <Item class="ModuleScript" referent="338">
           <Properties>
             <string name="Name">WtSpawn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -177597,7 +177841,7 @@ return WtSpawn
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="337">
+        <Item class="ModuleScript" referent="339">
           <Properties>
             <string name="Name">WtTank</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -179094,7 +179338,7 @@ return WtTank
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="338">
+        <Item class="ModuleScript" referent="340">
           <Properties>
             <string name="Name">WtVfx</string>
             <ProtectedString name="Source"><![CDATA[--!native
@@ -179470,7 +179714,7 @@ return WtVfx
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="339">
+        <Item class="ModuleScript" referent="341">
           <Properties>
             <string name="Name">WtVoice</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179577,7 +179821,7 @@ return WtVoice
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="340">
+        <Item class="ModuleScript" referent="342">
           <Properties>
             <string name="Name">XrRound</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -179822,7 +180066,7 @@ return XrRound
 ]]></ProtectedString>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="341">
+        <Item class="ModuleScript" referent="343">
           <Properties>
             <string name="Name">XrayOwn</string>
             <ProtectedString name="Source"><![CDATA[--!optimize 2
@@ -181632,7 +181876,7 @@ return XrayOwn
         </Item>
       </Item>
     </Item>
-    <Item class="ModuleScript" referent="342">
+    <Item class="ModuleScript" referent="344">
       <Properties>
         <string name="Name">PluginTasks</string>
         <ProtectedString name="Source"><![CDATA[-- 全面大战场 / 沙盘建国：更新包（ScriptsUpdate.rbxmx，两个游戏共用）自带的额外步骤——一键换脚本插件换脚本时先跑这个（tools/studio/ScriptsSwapPlugin.lua ③）
@@ -181866,7 +182110,7 @@ end
       </Properties>
     </Item>
   </Item>
-  <Item class="Script" referent="343">
+  <Item class="Script" referent="345">
     <Properties>
       <string name="Name">全面大战场插件_右键存成本地插件</string>
       <ProtectedString name="Source"><![CDATA[-- 全面大战场：一键换脚本 + 导入模型优化插件（用户 11-29「我按command加9没出来」「window里面找到command bar点了也出不来」——命令栏打不开时用它）
