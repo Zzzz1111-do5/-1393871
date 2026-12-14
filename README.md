@@ -9,7 +9,23 @@
 
 在机库选中载具后点「开战」。匹配期间可查看排队人数、所选载具和倒计时。进入据点后，比分条下方显示从本队角度计算的进度。触屏点小地图展开，地面载具按 B 展开，点右上角的关闭键收起。结算时可以滚动查看双方名单和自己的队内名次。
 
-### 对局回归测试
+### 阿哈加尔画质
+
+默认仍是上午 11 点。沙地保留暖色日照，背光面偏冷。远处的沙丘减少了泛光和模糊。镜头在沙丘地块边缘轻微移动时，周围的网格会保持稳定。设置里的「交战区沙色」只调整内圈地形。
+
+已导入的岩石根据屏幕分辨率、岩体大小和画质选择网格。没有导入的种类在近处用程序生成的砂岩棱面，远处保留简化形状。F7 性能面板显示各档网格的数量和近景砂岩的用量。
+
+| 画质 | 缺少模型时最多细画的岩石 | 效果与细节 |
+| --- | ---: | --- |
+| 低 | 0 | 关闭场景阴影、泛光、景深和太阳光束 |
+| 中 | 5 | 恢复阴影、泛光和轻微景深 |
+| 高 | 10 | 大岩石保留更多细节 |
+| 极高 | 14 | 把高精度网格保留到更远处 |
+| 手机自动 | 3 | 保留调色，关闭泛光、景深和太阳光束 |
+
+手机各档均关闭太阳光束。Roblox 手动画质在 1 至 3 档时，游戏会关闭泛光、太阳光束和景深。已有模型和烘焙地形的工程可用脚本包升级，运行时会应用新的光照。新打包的完整地点在编辑模式下也采用白天光照。
+
+### 回归测试
 
 在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。
 
@@ -19,6 +35,13 @@ python3 tools/mock/run.py tools/mock/spawnpage.lua mobile
 python3 tools/mock/run.py tools/mock/objectives.lua touch
 python3 tools/mock/run.py tools/mock/settings.lua touch
 python3 tools/mock/run.py tools/mock/match.lua
+python3 tools/mock/run.py tools/mock/visuals.lua
+python3 tools/mock/run.py tools/mock/visuals.lua touch
+python3 tools/mock/run.py tools/mock/rockfaces.lua
+python3 tools/mock/run.py tools/mock/dunedetail.lua
+python3 tools/mock/run.py tools/mock/hoggarclient.lua
+python3 tools/mock/run.py tools/mock/hoggarclient.lua noimp=1
+python3 tools/mock/run.py tools/mock/hoggarfar.lua
 ```
 
 发布前还需在 Studio 和真机核对地形载入、多点触控、画面帧率和多人同步。模拟器只能近似计算界面位置和游戏时序。

@@ -45,6 +45,9 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   12-14 全面大战场（基于 12-13 第九十二包 6aaff27 的独立升级分支）
+    · 画质更新沿用上午 11 点，调整阳光、背光、云层、泛光和远景清晰度。完整地点在编辑模式下也是白天。只换脚本的地点在运行时应用新光照。
+    · 有岩石模型的种类用原网格。缺少模型时，中档及以上在近处生成砂岩棱面，手机自动档最多细画 3 块。低档保留简化外形。
+    · 在 Studio 运行后按 F7 检查岩石的近、中、远档数量和近景砂岩用量。手动切换「低」和「高」时可比较阴影、景深和模型细节。
     · 这次没有新增模型。已导入模型或烘焙地形的地点，保存副本后用 ScriptsUpdate.rbxmx 更新，操作见「三、只换脚本」。
     · 新建测试地点可直接打开 RobloxTotalBattlefield.rbxlx。此次没有重建 IronCrown.rbxlx 或 SandtableNations.rbxlx。
     · 机库匹配显示所选载具、人数和倒计时。试驾和排队互斥，退出战斗会取消待执行的出击。

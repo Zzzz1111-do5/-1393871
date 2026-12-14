@@ -335,9 +335,17 @@ function Perf.init(G)
         else
           bits[#bits + 1] = L("沙丘网格：没用上——", "dune meshes: OFF — ") .. tostring(dtl.why or "?")
         end
-        local br, ra = G.bigRocks, workspace:GetAttribute("HoggarRocks")
-        bits[#bits + 1] = L("大石头：", "rocks: ") .. ((ra == "mesh") and L("模型", "models") or ((ra == "ball") and L("圆球（没导入 rocks.glb）", "balls (rocks.glb not imported)") or "?"))
-          .. ((br and br.on) and string.format(L(" · 画着 %d 块", " · %d drawn"), br.n or 0) or ((br and br.why and ra == "mesh") and (" · " .. tostring(br.why)) or ""))
+        local br, faces = G.bigRocks, G.rockFaces
+        if br and br.on then
+          local lods = br.lods
+          bits[#bits + 1] = L("大石头：", "rocks: ") .. L("模型", "models")
+            .. string.format("  H %d / M %d / L %d", lods.H, lods.M, lods.L)
+        elseif br and workspace:GetAttribute("HoggarRocks") == "mesh" then
+          bits[#bits + 1] = L("大石头：", "rocks: ") .. tostring(br.why or "?")
+        end
+        if faces and (workspace:GetAttribute("HoggarMissingRocks") or "") ~= "" then
+          bits[#bits + 1] = string.format(L("近景砂岩 %d / %d", "Sandstone detail %d / %d"), faces.n, faces.limit)
+        end
       end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end

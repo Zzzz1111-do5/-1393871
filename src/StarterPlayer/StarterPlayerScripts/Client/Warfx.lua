@@ -305,17 +305,23 @@ function Warfx.init(G)
   local cloudStorm = 0               -- 暴风雨压暗多少（setWeatherLook 给）
   -- 上色：钟点的颜色再按暴风雨压暗（原来暴风雨按开局那一刻的夜色插，白天下过一场雨云就一直是深灰蓝的）
   local function paintClouds()
-    if clouds then clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm) end
+    if not clouds then return end
+    -- 沙漠晴天下留出蓝天，云和天气共用原有的一层。切回训练场 / 雨停都恢复本区基础云量。
+    local desert = G.lightKey == "hoggar"
+    local cover, density = desert and 0.38 or 0.64, desert and 0.43 or 0.56
+    clouds.Cover = cover + (0.9 - cover) * cloudStorm
+    clouds.Density = density + (0.82 - density) * cloudStorm
+    clouds.Color = cloudCol:Lerp(STORM_CLOUD, cloudStorm)
   end
-  local tintK = -1   -- 上次按哪个亮度上的色（变了 0.02 以上才重新上：几秒一次）
+  local tintK, tintLook = -1, nil
   local function stepCloudTint()
     local dk = G.dayK and G.dayK() or 0
     local c = G.clockNow and G.clockNow() or 2.3
     local alt = math.sin((c - 6) / 12 * math.pi)
     local tw = math.clamp(1 - math.abs(alt - 0.05) / 0.25, 0, 1) * 0.55
     local key = dk + tw * 3
-    if math.abs(key - tintK) < 0.02 then return end
-    tintK = key
+    if tintLook == G.lightKey and math.abs(key - tintK) < 0.02 then return end
+    tintK, tintLook = key, G.lightKey
     cloudCol = RGB(66, 72, 88):Lerp(RGB(244, 242, 238), dk):Lerp(C_TW, tw)
     paintClouds()
   end
@@ -612,7 +618,6 @@ function Warfx.init(G)
   local bolts = 0
   G.boltCount = function() return bolts end   -- 测试用
   G.weather = { k = 0 }
-  local T0 = { cover = clouds and clouds.Cover or 0.64, dens = clouds and clouds.Density or 0.56 }
   local terr = workspace:FindFirstChildOfClass("Terrain")
   local waterSize, waterSpeed, wind
 
@@ -715,8 +720,6 @@ function Warfx.init(G)
     end
     lastLook = k
     if clouds then
-      clouds.Cover = T0.cover + (0.9 - T0.cover) * k
-      clouds.Density = T0.dens + (0.82 - T0.dens) * k
       cloudStorm = k
       paintClouds()
     end

@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1997 / 2814 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（1998 / 2813 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -2234,6 +2234,7 @@ return {
     ["SPECTATE"] = "観戦",
     ["STABILIZATION"] = "安定化装置",
     ["SYMBOLOGY BRIGHTNESS"] = "シンボル輝度",
+    ["Sandstone detail %d / %d"] = "近景の砂岩 %d / %d",
     ["Scales the hangar, tech tree and settings"] = "格納庫・技術ツリー・設定の拡大縮小",
     ["Score"] = "スコア",
     ["Search settings…"] = "設定を検索…",

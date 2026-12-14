@@ -15555,13 +15555,6 @@
 ]
 },
 {
-"zh": " · 画着 %d 块",
-"en": " · %d drawn",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
-]
-},
-{
 "zh": " · 地形块被卸 %d 次（内存紧）",
 "en": " · terrain chunks streamed out %d× (low memory)",
 "files": [
@@ -15612,6 +15605,13 @@
 ]
 },
 {
+"zh": "近景砂岩 %d / %d",
+"en": "Sandstone detail %d / %d",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "机动云雾",
 "en": "airfx",
 "files": [
@@ -15621,13 +15621,6 @@
 {
 "zh": "坏坐标 %d 次 · 头一次 %s",
 "en": "bad coords %d · first %s",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
-]
-},
-{
-"zh": "圆球（没导入 rocks.glb）",
-"en": "balls (rocks.glb not imported)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -20319,15 +20312,14 @@
 "Neutral",
 "Ours",
 " ms",
-" · %d drawn",
 " · terrain chunks streamed out %d× (low memory)",
 " · writing terrain (not baked",
 ", %d/frame",
 "FPS %d · worst %d ms · quality %.2f",
 "Loading terrain",
+"Sandstone detail %d / %d",
 "airfx",
 "bad coords %d · first %s",
-"balls (rocks.glb not imported)",
 "bigRocks",
 "chute",
 "coach",
