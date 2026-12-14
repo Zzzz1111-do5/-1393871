@@ -45,6 +45,7 @@
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
   12-14 全面大战场（基于 12-13 第九十二包 6aaff27 的独立升级分支）
+    · 光电吊舱界面更新包括侧栏、顶部文字带、字体和图标。使用脚本包时，请一并更新 Client 目录中的 Fly 和 PodPanel，图标不需要单独导入。
     · 画质更新沿用上午 11 点，调整阳光、背光、云层、泛光和远景清晰度。完整地点在编辑模式下也是白天。只换脚本的地点在运行时应用新光照。
     · 有岩石模型的种类用原网格。缺少模型时，中档及以上在近处生成砂岩棱面，手机自动档最多细画 3 块。低档保留简化外形。
     · 在 Studio 运行后按 F7 检查岩石的近、中、远档数量和近景砂岩用量。手动切换「低」和「高」时可比较阴影、景深和模型细节。

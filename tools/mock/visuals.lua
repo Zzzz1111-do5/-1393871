@@ -28,6 +28,10 @@ end
 check(smooth, "全天逐分钟检查曝光过渡、光晕范围和雾距")
 T.join("Preview", 9104, true)
 local C = T.C
+local flyUi = R.localPlayer.PlayerGui:FindFirstChild("Fly")
+local display = flyUi and flyUi:FindFirstChild("EoView")
+local side = display and display:FindFirstChild("PodPanel", true)
+check(side and side:FindFirstChild("PodTitle") and not display.Visible, "光电侧栏随客户端创建，机库中保持隐藏")
 local cam, pose = R.workspace.CurrentCamera, CF(-200000, 900, 0)
 R.as("client", function() R.RenderStepped:Connect(function() cam.CFrame = pose end) end)
 local function step(p)

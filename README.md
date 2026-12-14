@@ -25,6 +25,10 @@
 
 手机各档均关闭太阳光束。Roblox 手动画质在 1 至 3 档时，游戏会关闭泛光、太阳光束和景深。已有模型和烘焙地形的工程可用脚本包升级，运行时会应用新的光照。新打包的完整地点在编辑模式下也采用白天光照。
 
+### 光电吊舱界面
+
+侧栏用相机图标和标题标出当前界面，标签与等宽数字分列显示。空行自动隐藏，状态栏收起时标题和数据保持原位。窄屏使用双栏，短竖屏把状态并入标题行。图标由 Roblox 界面组件绘制，无需另行上传图片。按键与操作方式保持原样。
+
 ### 回归测试
 
 在装有 Python 3 和 Lua 5.4 运行库的环境里，从仓库根目录运行。去掉 `touch` 或 `mobile` 参数可检查桌面布局。
@@ -37,6 +41,7 @@ python3 tools/mock/run.py tools/mock/settings.lua touch
 python3 tools/mock/run.py tools/mock/match.lua
 python3 tools/mock/run.py tools/mock/visuals.lua
 python3 tools/mock/run.py tools/mock/visuals.lua touch
+python3 tools/mock/run.py tools/mock/podpanel.lua
 python3 tools/mock/run.py tools/mock/rockfaces.lua
 python3 tools/mock/run.py tools/mock/dunedetail.lua
 python3 tools/mock/run.py tools/mock/hoggarclient.lua

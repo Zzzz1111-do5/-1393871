@@ -14317,29 +14317,8 @@
 ]
 },
 {
-"zh": "干扰箔",
-"en": "CHFF",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
-]
-},
-{
-"zh": "热焰弹",
-"en": "FLR",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
-]
-},
-{
 "zh": "制导炸弹",
 "en": "GBU",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
-]
-},
-{
-"zh": "表速",
-"en": "IAS",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
@@ -14373,13 +14352,6 @@
 ]
 },
 {
-"zh": "速度",
-"en": "SPD",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
-]
-},
-{
 "zh": "导引头：跟踪点",
 "en": "Seeker: point",
 "files": [
@@ -14396,13 +14368,6 @@
 {
 "zh": "导引头：跟踪",
 "en": "Seeker: tracking",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
-]
-},
-{
-"zh": "节流阀",
-"en": "THR",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Fly.lua"
 ]
@@ -15945,6 +15910,41 @@
 "en": " studs",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Play.lua"
+]
+},
+{
+"zh": "干扰箔",
+"en": "CHFF",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/PodPanel.lua"
+]
+},
+{
+"zh": "热焰弹",
+"en": "FLR",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/PodPanel.lua"
+]
+},
+{
+"zh": "表速",
+"en": "IAS",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/PodPanel.lua"
+]
+},
+{
+"zh": "速度",
+"en": "SPD",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/PodPanel.lua"
+]
+},
+{
+"zh": "节流阀",
+"en": "THR",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/PodPanel.lua"
 ]
 },
 {
@@ -20165,8 +20165,6 @@
 "Air kills",
 "Ground kills",
 "BMB",
-"CHFF",
-"FLR",
 "GBU",
 "Laser designator: lasing",
 "Laser designator: off",
@@ -20174,7 +20172,6 @@
 "Seeker: point",
 "Seeker: searching",
 "Seeker: tracking",
-"THR",
 "MP",
 "COMMANDER",
 "COPILOT",
@@ -20364,6 +20361,9 @@
 "vehicle parts moved %d/frame · glows %d/%d",
 "view",
 " studs",
+"CHFF",
+"FLR",
+"THR",
 "Sandtable Nations",
 "%d FPS  ·  Slowest frame %d ms",
 "Adjusts the sand tone of the battle area",
