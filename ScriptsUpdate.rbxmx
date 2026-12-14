@@ -5208,7 +5208,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-13 03:51 3cd98b2"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-14 11:39 9e28704"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -104194,6 +104194,174 @@ function Fly.init(G)
     if not t or t ~= t or t < 0 or t > 599 then return "-:--" end
     return string.format("%d:%02d", math.floor(t / 60), math.floor(t % 60))
   end
+  -- 吊舱的目标框（12-14 用户「吊舱最好对于准心在目标周围好像有那种会动的绿色四角框」）：
+  --   准心周围（离画面正中 0.16 H 以内，出去 0.21 H 才摘，边上不来回闪）、吊舱看得见的敌方车 / 艇 / 工事 / 飞机，套一个绿色四角框（四个 L 角）：
+  --   · 刚套上：从 2 倍大往里收（0.32 秒，先快后慢）、淡进来；平时「呼吸」（±7%，每秒 1.3 下，几个框错开）；框跟着车在画面里走
+  --   · 锁着的那一辆（按 Y，POINT 跟踪）：0.18 秒收紧到车身大小、不再呼吸、线粗一号——原来锁车时那四个小 L 角不另画（这个框就是）；
+  --     跟丢了按惯性推、发射窗口外照旧一秒闪两下（同原来的 L 角）；稳定在地面点（AREA）还是原来正中那四个小角
+  --   · 最多 3 个（锁着的那个算一个），离准心近的先；每 0.2 秒数一遍 workspace.Ents，准心附近的每个打一条视线（0.45 秒一次：
+  --     地形、楼、别的车挡着不套；远处没加载的地形问 G.terrainBlocks）
+  --   · 只套敌方（同 AirMarks：Team ≠ 自己的 Side）；残骸、没血的、自己这架不套。位置按渲染出来的模型（G.views，插值过的），没有才按判定盒
+  --   G.podMarks()：这一帧画着的 { em, x, y, half, lock }（测试用）
+  --   （Fly.init 里的局部变量已经快到 Luau 的上限 200 个：这一套全挂在 TG.pm 上，不再多开局部变量）
+  TG.pm = { MAX = 3, SCAN = 0.2, LOS = 0.45, KINDS = { veh = true, fort = true, lcm = true, lcac = true, ship = true, air = true },
+    boxes = {}, cand = {}, shown = {}, scanT = -1, losOf = setmetatable({}, { __mode = "k" }) }
+  G.podMarks = function() return TG.pm.shown end
+  function TG.pm.pos(em)   -- 画面里车在哪：按渲染出来的模型（View.lua 插值过的），没有才按判定盒
+    local v = G.views and G.views[em]
+    if v and v.cf then return v.cf.Position end
+    local root = em:FindFirstChild("Root")
+    return root and root.Position or nil
+  end
+  function TG.pm.size(em)
+    local root = em:FindFirstChild("Root")
+    return root and math.max(root.Size.X, root.Size.Y, root.Size.Z) or 10
+  end
+  function TG.pm.sees(em, p, camP, now)
+    local pm = TG.pm
+    local c = pm.losOf[em]
+    if c and now - c.t < pm.LOS then return c.ok end
+    local sz = pm.size(em)
+    local ok = false
+    for _, q in ipairs({ p, p + Vector3.new(0, sz * 0.35, 0) }) do   -- 车身中间、上沿：露出一半也算看得见
+      local v = q - camP
+      local res = workspace:Raycast(camP, v * 1.03, aimParams)
+      if not res then
+        ok = not (G.terrainBlocks and G.terrainBlocks(camP, q))
+      else
+        local hm = res.Instance and res.Instance:FindFirstAncestorOfClass("Model")
+        ok = hm == em or res.Distance > v.Magnitude - sz * 0.6
+      end
+      if ok then break end
+    end
+    pm.losOf[em] = { t = now, ok = ok }
+    return ok
+  end
+  function TG.pm.scan(now, camP, cx, cy, H)
+    local pm = TG.pm
+    pm.scanT = now
+    table.clear(pm.cand)
+    local f = workspace:FindFirstChild("Ents")
+    if not f then return end
+    local myTeam = me:GetAttribute("Side")
+    local rIn, rOut = 0.16 * H, 0.21 * H
+    for _, em in ipairs(f:GetChildren()) do
+      if em ~= st.em and pm.KINDS[em:GetAttribute("Kind")] and em:GetAttribute("Team") ~= myTeam
+        and not em:GetAttribute("Wreck") and (em:GetAttribute("Hp") or 1) > 0 then
+        local p = pm.pos(em)
+        if p then
+          local sp, on = cam:WorldToViewportPoint(p)
+          if on and sp.Z > 0 then
+            local d = math.sqrt((sp.X - cx) ^ 2 + (sp.Y - cy) ^ 2)
+            if d < ((pm.boxes[em] ~= nil) and rOut or rIn) and pm.sees(em, p, camP, now) then
+              pm.cand[#pm.cand + 1] = { em = em, d = d }
+            end
+          end
+        end
+      end
+    end
+    table.sort(pm.cand, function(a, b) return a.d < b.d end)
+  end
+  -- Wp：吊舱战雷样子那一层；lockEm / lx, ly / lockPx：锁着的车、它的框心（同原来 L 角的位置）、车在画面里多大；lockOn：这一帧亮不亮（闪）
+  function TG.pm.step(Wp, H, lockEm, lx, ly, lockPx, lockOn)
+    local pm = TG.pm
+    local now = os.clock()
+    local dt = clamp(now - (pm.stepT or now), 0, 0.1)
+    if not pm.stepT or now - pm.stepT > 0.5 then   -- 刚进吊舱 / 隔了一阵没画：从头套
+      table.clear(pm.boxes)
+      pm.scanT = -1
+      dt = 0
+    end
+    pm.stepT = now
+    local camP = cam.CFrame.Position
+    local cx, cy = Wp.cx or (cam.ViewportSize.X / 2), Wp.cy or (H / 2)
+    if now - pm.scanT >= pm.SCAN then pm.scan(now, camP, cx, cy, H) end
+    if not pm.pool then
+      pm.pool = {}
+      for i = 1, pm.MAX do
+        local L = {}
+        for k = 1, 8 do
+          L[k] = Wp.ln("PodMark")
+          L[k].Visible = false
+        end
+        pm.pool[i] = L
+      end
+    end
+    local want, seen = {}, {}
+    if lockEm and lockEm.Parent then
+      want[1], seen[lockEm] = lockEm, true
+    end
+    for _, c in ipairs(pm.cand) do
+      if #want >= pm.MAX then break end
+      if not seen[c.em] and c.em.Parent and not c.em:GetAttribute("Wreck") then
+        want[#want + 1], seen[c.em] = c.em, true
+      end
+    end
+    for em in pairs(pm.boxes) do if not seen[em] then pm.boxes[em] = nil end end
+    table.clear(pm.shown)
+    local fpx = (H / 2) / math.tan(math.rad(cam.FieldOfView / 2))
+    local th0 = Wp.th or 2
+    for i = 1, pm.MAX do
+      local L = pm.pool[i]
+      local em = want[i]
+      local on = false
+      if em then
+        local b = pm.boxes[em]
+        if not b then
+          b = { t0 = now, ph = (i * 2.3 + now * 1.7) % (2 * math.pi), lk = 0 }
+          pm.boxes[em] = b
+        end
+        local lock = em == lockEm
+        local x, y, px = nil, nil, nil
+        if lock then
+          x, y, px = lx, ly, lockPx
+        else
+          local p = pm.pos(em)
+          if p then
+            local sp, vis = cam:WorldToViewportPoint(p)
+            if vis and sp.Z > 0 then
+              x, y = sp.X, sp.Y
+              px = pm.size(em) / math.max(1, (p - camP).Magnitude) * fpx
+            end
+          end
+        end
+        if x and y then
+          px = px or 0
+          b.lk = approach(b.lk, lock and 1 or 0, dt / 0.18)
+          local a = clamp((now - b.t0) / 0.32, 0, 1)
+          local kIn = 1 + (1 - a) ^ 3   -- 2 → 1
+          local breath = math.sin(now * 2 * math.pi * 1.3 + b.ph) * (1 - b.lk)
+          -- 最小半边 0.022 H（锁着 0.016 H）：比稳定在地面点时正中那四个小角（0.0134 H）大一圈，一眼分得出哪个是目标框
+          local hsFree = clamp(px * 0.62, 0.022 * H, 0.11 * H)
+          local hsLock = clamp(px * 0.55, 0.016 * H, 0.1 * H)
+          local base = (hsFree + (hsLock - hsFree) * b.lk) * kIn
+          -- 呼吸：框的 5% 再加 0.0022 H（远处的车框只有十几个像素，光按比例只动一个像素，看不出在动）
+          local hs = base + (base * 0.05 + 0.0022 * H) * breath
+          local arm = clamp(hs * 0.45, 0.006 * H, 0.032 * H)
+          local th = th0 * (1.15 + 0.45 * b.lk)
+          local tr = (1 - clamp((now - b.t0) / 0.15, 0, 1)) * 0.9 + 0.1 * (1 - b.lk)
+          on = (not lock) or lockOn
+          local n = 0
+          for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+            local x0, y0 = x + q[1] * hs, y + q[2] * hs
+            -- 两道各往外多出半个线宽：拐角是实的（不缺一个小方角）
+            local hx, vy = x0 + q[1] * th / 2, y0 + q[2] * th / 2
+            n += 1
+            Wp.put(L[n], (hx + x0 - q[1] * arm) / 2, y0, arm + th / 2, 0, th)
+            n += 1
+            Wp.put(L[n], x0, (vy + y0 - q[2] * arm) / 2, arm + th / 2, 90, th)
+          end
+          for k = 1, 8 do
+            if L[k].BackgroundTransparency ~= tr then L[k].BackgroundTransparency = tr end
+          end
+          pm.shown[#pm.shown + 1] = { em = em, x = x, y = y, half = hs, lock = lock }
+        end
+      end
+      for k = 1, 8 do
+        if L[k].Visible ~= on then L[k].Visible = on end
+      end
+    end
+  end
   function tgpStep(pos, wid, w)
     local m = EO_MODES[st.eoMode or 1]
     eoMode.Text = T("eo." .. m)
@@ -104376,7 +104544,9 @@ function Fly.init(G)
           Wp.seg(Wp.lines["gt" .. n], x0, y0, x0, y0 - q[2] * a)
         end
       end
-      for kk = 1, 8 do Wp.lines["gt" .. kk].Visible = gateOn end
+      -- 12-14：锁着车（POINT）时这四个 L 角不画——锁着的车归下面的绿色目标框（收紧在车上，闪法同这里）；稳定在地面点（AREA）照旧
+      for kk = 1, 8 do Wp.lines["gt" .. kk].Visible = gateOn and not point end
+      G.try_(TG.pm.step, Wp, H, point and tgp.em or nil, bx, by, bsRaw, gateOn)
       -- 下面转角框里的「+」：吊舱视线在转角范围里的位置（机体坐标：左右按方位、上下按俯仰；固定翼机腹吊舱方位一圈、上 20° 下 90°，
       --   直升机光电球 ±115°、上 25° 下 75°——同 PD.limit）
       do
