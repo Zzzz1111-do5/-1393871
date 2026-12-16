@@ -243,11 +243,13 @@ TIP.z = gmx.z - (gmx.z - gmn.z) * 0.5
 print('主车包围盒', tuple(round(v, 1) for v in hmn), tuple(round(v, 1) for v in hmx), '炮口', tuple(round(v, 1) for v in TIP), '车头', tuple(round(v, 2) for v in FWD))
 ROT = Euler((0, 0, math.radians(YAW)))   # 局部 +Y 对着炮口方向
 FK = float(opt.get('fire', 1.0))
-FJET = fire_mat('fJet', 2600 * FK, density=1.2, noise=3.6, lo=0.22)
+FJET = fire_mat('fJet', 2600 * FK, density=2.0, noise=3.8, lo=0.3, hi=0.62)
 for i, (d_, r_) in enumerate(((0.9, 0.75), (2.0, 1.0), (3.4, 1.3), (5.0, 1.7))):   # 炮口喷出去的一束：贴着炮口最白最亮
-    blob(TIP + FWD * d_, (r_, r_ * 1.6, r_), FJET if i < 2 else fire_mat('fJet%d' % i, (1500 - i * 300) * FK, density=1.0, noise=3.4, lo=0.25), rot=ROT)
-blob(TIP + FWD * 6.0, (4.0, 5.2, 3.7), fire_mat('fBall', 260 * FK, density=0.6, noise=3.2), rot=ROT)
-blob(TIP + FWD * 11.0, (5.4, 5.0, 4.6), fire_mat('fFront', 45 * FK, density=0.9, noise=2.8, hi=0.9), rot=ROT)
+    blob(TIP + FWD * d_, (r_, r_ * 1.6, r_), FJET if i < 2 else fire_mat('fJet%d' % i, (1500 - i * 300) * FK, density=1.8, noise=3.6, lo=0.34, hi=0.62), rot=ROT)
+FBALL = fire_mat('fBall', 300 * FK, density=1.6, noise=3.4, lo=0.42, hi=0.62)
+for (d_, sz_) in ((5.2, (3.4, 4.2, 3.1)), (7.4, (3.0, 3.6, 2.8)), (6.2, (2.4, 3.0, 2.6))):   # 火球：几团叠着、边界翻卷
+    blob(TIP + FWD * d_ + Vector((0, 0, random.uniform(-0.4, 0.6))) + SIDE * random.uniform(-0.8, 0.8), sz_, FBALL, rot=Euler((random.uniform(-0.4, 0.4), random.uniform(-0.4, 0.4), math.radians(YAW))))
+blob(TIP + FWD * 10.2, (3.8, 3.6, 3.4), fire_mat('fFront', 50 * FK, density=1.4, noise=3.2, lo=0.45, hi=0.66), rot=ROT)
 FPET = fire_mat('fPetal', 320 * FK, noise=3.2)
 for s_ in (-1, 1):   # 两边甩出来的火舌（往外斜 35°）
     blob(TIP + FWD * 0.9 + SIDE * s_ * 2.3 + Vector((0, 0, 0.2)), (1.5, 2.3, 1.3), FPET, rot=Euler((0, 0, math.radians(YAW - s_ * 35))))
@@ -273,7 +275,7 @@ for i in range(6):   # 炮烟：火球前头、偏上一团团往前翻（不挡
     u = i / 5
     blob(TIP + FWD * (14 + u * 18) + SIDE * random.uniform(-3, 3) + Vector((0, 0, 1.5 + u * 3)),
          Vector((1, 1.2, 0.85)) * (3.5 + u * 5), GUNSMOKE)
-BLAST = vol_mat('blastDust', (0.74, 0.55, 0.36), 0.35, noise=3.0, aniso=0.3, edge=0.2, lo=0.45, hi=0.8)
+BLAST = vol_mat('blastDust', (0.52, 0.38, 0.25), 0.45, noise=3.2, aniso=0.25, edge=0.2, lo=0.46, hi=0.78)
 G0 = Vector((TIP.x, TIP.y, 0)) + FWD * 4
 for i in range(16):   # 冲击波砸在炮口下面的地上：贴地一圈往外翻的沙尘（前面多一点）
     a = i / 16 * 2 * math.pi
@@ -321,7 +323,7 @@ def at_view(ang_, dist_, z_=0.0):   # 按镜头方向算位置：离镜头 dist�
 
 
 # 后面跟着的两辆 99A（左后、右后），各拖一条尘
-for (ang_, dist_, yaw) in ((17, 230, YAW + 4), (-31, 330, YAW - 3)):
+for (ang_, dist_, yaw) in ((-22, 260, YAW + 4), (-36, 390, YAW - 3)):
     dx, dy, _ = at_view(ang_, dist_)
     r, o = load('veh/ztz99a2.glb')
     put(r, o, dx, dy, -0.4, yaw)
@@ -342,10 +344,10 @@ for (ang_, dist_, z, yaw, roll) in ((14, 330, 62, YAW + 12, 10), (24, 470, 88, Y
             ob.hide_render = True
     mn, mx = bbox([ob for ob in o if not ob.hide_render])
     c = (mn + mx) / 2
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=21, depth=0.05, location=(c.x, c.y, mx.z - 0.4))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=19, depth=0.05, location=(c.x, c.y, mx.z - 0.4))
     disc = bpy.context.object
     disc.rotation_euler = (math.radians(-12), 0, math.radians(yaw))
-    disc.data.materials.append(alpha_mat('rotor', (0.12, 0.12, 0.12), 0.18))
+    disc.data.materials.append(alpha_mat('rotor', (0.16, 0.16, 0.16), 0.06))
     disc.visible_shadow = False
 
 # ---------------------------------------------------------------- 高空一对歼-20，拉尾迹
@@ -496,8 +498,8 @@ nt.links.new(P, mp.inputs['Vector'])
 wv = nt.nodes.new('ShaderNodeTexWave')
 wv.wave_type = 'BANDS'
 wv.wave_profile = 'SAW'
-wv.inputs['Scale'].default_value = 1.25
-wv.inputs['Distortion'].default_value = 10.0
+wv.inputs['Scale'].default_value = 2.2
+wv.inputs['Distortion'].default_value = 4.0
 wv.inputs['Detail'].default_value = 5.0
 wv.inputs['Detail Scale'].default_value = 1.4
 wv.inputs['Detail Roughness'].default_value = 0.55
@@ -508,7 +510,18 @@ patch.inputs['Detail'].default_value = 3
 nt.links.new(P, patch.inputs['Vector'])
 pm = smooth(nt, patch.outputs['Fac'], 0.32, 0.68)
 pm = madd(nt, pm, 0.9, 0.1)
-ripH = mathn(nt, 'MULTIPLY', mathn(nt, 'MULTIPLY', wv.outputs['Fac'], pm), vb=0.24)
+ripH = mathn(nt, 'MULTIPLY', mathn(nt, 'MULTIPLY', wv.outputs['Fac'], pm), vb=0.12)
+mp2 = nt.nodes.new('ShaderNodeMapping')   # 大一点的沙垄（四格左右一道，斜着）
+mp2.inputs['Rotation'].default_value = (0, 0, math.radians(52))
+nt.links.new(P, mp2.inputs['Vector'])
+wv2 = nt.nodes.new('ShaderNodeTexWave')
+wv2.wave_type = 'BANDS'
+wv2.wave_profile = 'SAW'
+wv2.inputs['Scale'].default_value = 0.24
+wv2.inputs['Distortion'].default_value = 3.0
+wv2.inputs['Detail'].default_value = 2.0
+nt.links.new(mp2.outputs['Vector'], wv2.inputs['Vector'])
+ripH = mathn(nt, 'ADD', ripH, mathn(nt, 'MULTIPLY', wv2.outputs['Fac'], vb=0.3))
 ripH = mathn(nt, 'MULTIPLY', ripH, mathn(nt, 'SUBTRACT', va=1.0, b=rut))   # 车辙里面没有沙纹（压平了）
 gr = nt.nodes.new('ShaderNodeTexNoise')   # 细颗粒
 gr.inputs['Scale'].default_value = 11.0
@@ -692,9 +705,9 @@ for nd in list(ct.nodes):
 rl = ct.nodes.new('CompositorNodeRLayers')
 glare = ct.nodes.new('CompositorNodeGlare')
 glare.glare_type = 'FOG_GLOW'
-glare.threshold = 1.1
-glare.size = 8
-glare.mix = -0.6
+glare.threshold = 2.5
+glare.size = 6
+glare.mix = -0.75
 ct.links.new(rl.outputs['Image'], glare.inputs[0])
 ld = ct.nodes.new('CompositorNodeLensdist')
 for inp in ld.inputs:   # 名字各版本不一样（Distort / Distortion）
