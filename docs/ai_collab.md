@@ -1598,7 +1598,10 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
   - 生成器补 `--!optimize 2` 第一行：vehpics.py、hudicons.py、picatlas.py、armorfit.py（原来每次生成完手加，这次四个文件都被冲掉了）、trackfit.py
   - models/veh/credits.txt 加十条；models/veh 现在 63 个 .glb
   - 测试：新 `ww2tanks.lua`（九级、白送车、十三辆的数据 / 履带 / 装甲外形 / 炮弹、新老存档的解锁、十三辆试驾开炮、按代算价）全过；
-    newveh2 / bmpt / zbd04g / zbl08g 里写死的级数改成 TT.WW + 原来的级，newveh2 的白送车改成 T-26 / III 号；techtree、starters 过；语法检查过、lint 335 个文件 0 错误 76 提示（同基线）
+    newveh2 / bmpt / zbd04g / zbl08g 里写死的级数改成 TT.WW + 原来的级，newveh2 的白送车改成 T-26 / III 号、SU-100 的前置改成 T-26（同一列前面多了它）；语法检查过、lint 335 个文件 0 错误 76 提示（同基线）
+    回归：techtree、starters、newveh2、zbd04g、zbl08g、wtmods、helitree、loadoutwin、wtmatch、wtshells、wtreal、aa10 全过；
+    在 4f874b9（这一包之前）的稀疏工作树上跑过一样不过的：wtbr 3 处（② 开战后 BR 没定住）、bmpt 1（打穿几发打掉）、newveh 1（靶机血量）、wtmode 1（阵容里没飞机）、
+    variants 1、wttest 2、optics 2、sightturn 1、economy（usePad 崩）；workshop 4、loadshots 3 同第九十二包记的
   - 接下来：第九十六包再补二战地面车（豹式、IS-2、SU-85、M24、九五式、歼击车、自行高炮）；第九十七、九十八包二战飞机（螺旋桨、反射式瞄准镜、后三点起落架；候选模型在 B 的草稿里）
   - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
 
