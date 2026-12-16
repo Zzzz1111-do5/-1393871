@@ -37,5 +37,6 @@ Total Battlefield — tanks, jets and attack helicopters fighting on the same de
 · Desert day and night, dust, explosions and wrecks — no two battles are the same
 
 六、想让 AI 全部代办
-  这个云端会话连不上你的电脑（三次都是你的 Mac 回应了但没建立连接）。要让 AI 直接点 Studio：
-  在这台 Mac 上打开 Claude 桌面版 → 设置里打开「Computer use（电脑操控）」→ 在桌面版里开一个对话，让它照上面二、三步操作。
+  云端会话连不上你的电脑（五次都是你的 Mac 回应了但没建立连接）；「Computer use」插件只在 Mac 本机上跑的对话里能用。
+  在 Claude 桌面版里点卡片「把全面大战场发布到 Roblox」→「开始」：它在你 Mac 上开一个本地对话，用电脑操控照上面一到三步在 Studio 里点。
+  卡片不见了的话：桌面版左上「新建」→ 底下把「云端」换成本地（这台 Mac）→ 把上面一到三步贴给它。

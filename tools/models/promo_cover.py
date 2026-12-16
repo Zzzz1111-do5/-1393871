@@ -300,8 +300,8 @@ for i in range(5):   # 刚停下：后面还飘着一点之前开过来扬起的
     blob(Vector((HC.x, HC.y, 0)) - FWD * (16 + u * 60) + SIDE * (u * 8) + Vector((0, 0, 3 + u * 8)), Vector((1, 1.4, 0.7)) * (6 + u * 12), DUST_LO)
 
 # ---------------------------------------------------------------- 远处：地平线上几柱燃烧的黑烟（底下有火）——按镜头方向摆（主车后面不放）
-_ca = float(opt.get('cang', 58 if SHOT == 'icon' else 52))
-_cd = float(opt.get('cdist', 40 if SHOT == 'icon' else 44))
+_ca = float(opt.get('cang', 50 if SHOT == 'icon' else 52))
+_cd = float(opt.get('cdist', 42 if SHOT == 'icon' else 44))
 EYE0 = Vector((HC.x, HC.y, 0)) + (Matrix.Rotation(math.radians(_ca), 3, 'Z') @ FWD) * _cd
 VAZ = math.degrees(math.atan2(HC.y - EYE0.y, HC.x - EYE0.x))
 COLS = ((40, 2600, 1.0), (-36, 3300, 1.15))   # 左边一柱、右边一柱（主车在右三分之一：它后面不放）
@@ -323,7 +323,7 @@ def at_view(ang_, dist_, z_=0.0):   # 按镜头方向算位置：离镜头 dist�
 
 
 # 后面跟着的两辆 99A（左后、右后），各拖一条尘
-for (ang_, dist_, yaw) in ((-20, 270, YAW + 4), (-28, 440, YAW - 3)):
+for (ang_, dist_, yaw) in ((-20, 270, YAW + 4), (-15, 600, YAW - 3)):   # 第三辆收进画面里（原来 -28° 在右边缘被切掉一半）
     dx, dy, _ = at_view(ang_, dist_)
     r, o = load('veh/ztz99a2.glb')
     put(r, o, dx, dy, -0.4, yaw)
@@ -652,8 +652,8 @@ cnz.inputs['Detail'].default_value = 8
 cnz.inputs['Roughness'].default_value = 0.6
 cn_.links.new(cmp_.outputs['Vector'], cnz.inputs['Vector'])
 crr = cn_.nodes.new('ShaderNodeMapRange')
-crr.inputs['From Min'].default_value, crr.inputs['From Max'].default_value = 0.52, 0.78
-crr.inputs['To Max'].default_value = 0.55
+crr.inputs['From Min'].default_value, crr.inputs['From Max'].default_value = 0.48, 0.76
+crr.inputs['To Max'].default_value = 0.75   # 横图里原来几乎看不出来：多一点、浓一点
 crr.clamp = True
 cn_.links.new(cnz.outputs['Fac'], crr.inputs['Value'])
 ctr = cn_.nodes.new('ShaderNodeBsdfTransparent')
@@ -708,9 +708,9 @@ def around(ang, dist, h):   # 从车头方向往车的左边转 ang 度、离车
 
 
 if SHOT == 'icon':   # 方图（图标）：同一个开炮瞬间，方形构图——车和炮口火球都在框里，近一点
-    e0 = around(float(opt.get('cang', 58)), float(opt.get('cdist', 40)), float(opt.get('ch', 2.4)))
-    t0 = Vector((HC.x, HC.y, 4.2)) + FWD * 9
-    lens0, fs0, sh0 = 24, 11.0, 0.0
+    e0 = around(float(opt.get('cang', 50)), float(opt.get('cdist', 42)), float(opt.get('ch', 3.4)))
+    t0 = Vector((HC.x, HC.y, 4.8)) + FWD * 9.5   # 对准车和火球中间：两样正好撑满方框
+    lens0, fs0, sh0 = 30, 11.0, 0.0
 else:   # 横图：车在画面右边三分之一，左边让给太阳、尘和远处
     e0 = around(float(opt.get('cang', 52)), float(opt.get('cdist', 44)), float(opt.get('ch', 2.4)))
     t0 = Vector((HC.x, HC.y, 5.0))
