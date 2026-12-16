@@ -323,7 +323,7 @@ def at_view(ang_, dist_, z_=0.0):   # 按镜头方向算位置：离镜头 dist�
 
 
 # 后面跟着的两辆 99A（左后、右后），各拖一条尘
-for (ang_, dist_, yaw) in ((-20, 270, YAW + 4), (-15, 600, YAW - 3)):   # 第三辆收进画面里（原来 -28° 在右边缘被切掉一半）
+for (ang_, dist_, yaw) in ((-19, 300, YAW + 4), (-15.5, 600, YAW - 3)):   # 都在主车车尾和画面右边缘之间（-14° ~ -22°），别被切、别叠在一起
     dx, dy, _ = at_view(ang_, dist_)
     r, o = load('veh/ztz99a2.glb')
     put(r, o, dx, dy, -0.4, yaw)
