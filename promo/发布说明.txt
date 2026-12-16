@@ -1,0 +1,41 @@
+全面大战场 · 发布到 Roblox（12-16）
+
+一、要发布的是哪一份
+  一定从你 Studio 里那份「导好了全部模型」的工程发布（坦克、飞机、地形网格这些模型是你在 Studio 里一个个导进去的，只在那份工程里）。
+  先把最新的脚本换进去：打开那份工程 → 把最新的 ScriptsUpdate.rbxmx 拖进 Studio（照导入说明「三、只换脚本」）→ 保存。
+  别直接发布 RobloxTotalBattlefield.rbxlx：那份只有脚本，没有导进去的模型。
+
+二、在 Studio 里发布（几下就完）
+  1. 菜单「文件 → 发布到 Roblox」（Mac：⌥P）。
+  2. 第一次发布选「创建新体验」：
+       名称：全面大战场
+       类型（Genre）：射击（Shooter）
+     点「创建」。以后更新再点「文件 → 发布到 Roblox」就是覆盖同一个游戏。
+  3. 发布完 Studio 下面会显示「已发布」。
+
+三、在 Roblox 后台把门面配好（create.roblox.com → 创作 → 你的体验 → 配置）
+  · 基本信息 → 描述：粘贴下面「简介」
+  · 图标：上传 promo/封面_图标_512.png（512 × 512）
+  · 缩略图：上传 promo/封面_主视觉_1920x1080.png（还可以把 promo/宣传图_沙漠_无字.png 也传上去当第二张）
+  · 问卷（内容成熟度）：照实填——有真实武器、爆炸（暴力：有，无血腥）
+  · 访问权限：改成「公开」，大家才搜得到
+
+四、简介（中文，直接复制）
+全面大战场——坦克、战机、直升机同场作战的沙漠战场。
+· 上百台真实载具：主战坦克、步兵战车、自行火炮、防空车、战斗机、武装直升机
+· 真实弹道与穿深：每一发炮弹按弹种、入射角、装甲厚度结算，跳弹、击穿、殉爆
+· 科技树：从老式坦克一路研究到现代主战坦克和隐身战机，改装、乘员、弹药自己配
+· 吊舱瞄准、激光制导、雷达锁定：空中支援配合地面推进，占领据点赢下战斗
+· 沙漠的昼夜、沙尘、爆炸和残骸，每一局都不一样
+
+五、Description (English, copy as is)
+Total Battlefield — tanks, jets and attack helicopters fighting on the same desert battlefield.
+· Over a hundred real vehicles: main battle tanks, IFVs, self-propelled guns, anti-air, fighters and gunships
+· Real ballistics and penetration: every shell is resolved by ammo type, impact angle and armor thickness — ricochets, penetrations, ammo-rack explosions
+· Tech tree: research from early tanks up to modern MBTs and stealth fighters; set up your own modifications, crew and ammo
+· Targeting pods, laser guidance and radar lock: air support and ground pushes work together to take the objectives
+· Desert day and night, dust, explosions and wrecks — no two battles are the same
+
+六、想让 AI 全部代办
+  这个云端会话连不上你的电脑（三次都是你的 Mac 回应了但没建立连接）。要让 AI 直接点 Studio：
+  在这台 Mac 上打开 Claude 桌面版 → 设置里打开「Computer use（电脑操控）」→ 在桌面版里开一个对话，让它照上面二、三步操作。

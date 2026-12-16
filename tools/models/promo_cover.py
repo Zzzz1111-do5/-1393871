@@ -244,12 +244,12 @@ print('主车包围盒', tuple(round(v, 1) for v in hmn), tuple(round(v, 1) for 
 ROT = Euler((0, 0, math.radians(YAW)))   # 局部 +Y 对着炮口方向
 FK = float(opt.get('fire', 1.0))
 FJET = fire_mat('fJet', 2600 * FK, density=2.0, noise=3.8, lo=0.3, hi=0.62)
-for i, (d_, r_) in enumerate(((0.9, 0.75), (2.0, 1.0), (3.4, 1.3), (5.0, 1.7))):   # 炮口喷出去的一束：贴着炮口最白最亮
+for i, (d_, r_) in enumerate(((0.8, 0.65), (1.7, 0.85), (2.9, 1.1), (4.2, 1.4))):   # 炮口喷出去的一束：贴着炮口最白最亮
     blob(TIP + FWD * d_, (r_, r_ * 1.6, r_), FJET if i < 2 else fire_mat('fJet%d' % i, (1500 - i * 300) * FK, density=1.8, noise=3.6, lo=0.34, hi=0.62), rot=ROT)
 FBALL = fire_mat('fBall', 300 * FK, density=1.6, noise=3.4, lo=0.42, hi=0.62)
-for (d_, sz_) in ((5.2, (3.4, 4.2, 3.1)), (7.4, (3.0, 3.6, 2.8)), (6.2, (2.4, 3.0, 2.6))):   # 火球：几团叠着、边界翻卷
+for (d_, sz_) in ((4.4, (2.8, 3.4, 2.5)), (6.2, (2.4, 2.9, 2.2)), (5.2, (2.0, 2.4, 2.1))):   # 火球：几团叠着、边界翻卷
     blob(TIP + FWD * d_ + Vector((0, 0, random.uniform(-0.4, 0.6))) + SIDE * random.uniform(-0.8, 0.8), sz_, FBALL, rot=Euler((random.uniform(-0.4, 0.4), random.uniform(-0.4, 0.4), math.radians(YAW))))
-blob(TIP + FWD * 10.2, (3.8, 3.6, 3.4), fire_mat('fFront', 50 * FK, density=1.4, noise=3.2, lo=0.45, hi=0.66), rot=ROT)
+blob(TIP + FWD * 8.4, (3.0, 2.9, 2.7), fire_mat('fFront', 50 * FK, density=1.4, noise=3.2, lo=0.45, hi=0.66), rot=ROT)
 FPET = fire_mat('fPetal', 320 * FK, noise=3.2)
 for s_ in (-1, 1):   # 两边甩出来的火舌（往外斜 35°）
     blob(TIP + FWD * 0.9 + SIDE * s_ * 2.3 + Vector((0, 0, 0.2)), (1.5, 2.3, 1.3), FPET, rot=Euler((0, 0, math.radians(YAW - s_ * 35))))
@@ -300,11 +300,11 @@ for i in range(5):   # 刚停下：后面还飘着一点之前开过来扬起的
     blob(Vector((HC.x, HC.y, 0)) - FWD * (16 + u * 60) + SIDE * (u * 8) + Vector((0, 0, 3 + u * 8)), Vector((1, 1.4, 0.7)) * (6 + u * 12), DUST_LO)
 
 # ---------------------------------------------------------------- 远处：地平线上几柱燃烧的黑烟（底下有火）——按镜头方向摆（主车后面不放）
-_ca = float(opt.get('cang', 32 if SHOT == 'icon' else 52))
-_cd = float(opt.get('cdist', 30 if SHOT == 'icon' else 44))
+_ca = float(opt.get('cang', 58 if SHOT == 'icon' else 52))
+_cd = float(opt.get('cdist', 40 if SHOT == 'icon' else 44))
 EYE0 = Vector((HC.x, HC.y, 0)) + (Matrix.Rotation(math.radians(_ca), 3, 'Z') @ FWD) * _cd
 VAZ = math.degrees(math.atan2(HC.y - EYE0.y, HC.x - EYE0.x))
-COLS = ((24, 2200, 1.0), (-36, 3300, 1.15))   # 左边一柱、右边一柱（主车在右三分之一：它后面不放）
+COLS = ((40, 2600, 1.0), (-36, 3300, 1.15))   # 左边一柱、右边一柱（主车在右三分之一：它后面不放）
 WIND = Matrix.Rotation(math.radians(VAZ - 90), 3, 'Z') @ Vector((1, 0, 0))   # 风往画面右边吹
 for (ang_, dist_, k) in COLS:
     dcol = Matrix.Rotation(math.radians(VAZ + ang_), 3, 'Z') @ Vector((1, 0, 0))
@@ -323,7 +323,7 @@ def at_view(ang_, dist_, z_=0.0):   # 按镜头方向算位置：离镜头 dist�
 
 
 # 后面跟着的两辆 99A（左后、右后），各拖一条尘
-for (ang_, dist_, yaw) in ((-22, 260, YAW + 4), (-36, 390, YAW - 3)):
+for (ang_, dist_, yaw) in ((-20, 270, YAW + 4), (-28, 440, YAW - 3)):
     dx, dy, _ = at_view(ang_, dist_)
     r, o = load('veh/ztz99a2.glb')
     put(r, o, dx, dy, -0.4, yaw)
@@ -634,6 +634,42 @@ hn.links.new(hv.outputs[0], hn.nodes['Material Output'].inputs['Volume'])
 hz.data.materials.append(hm)
 hz.visible_shadow = False
 
+# 高空几缕薄云（卷云：一大张平面，拉长的噪声当遮罩，被落日照成暖色）
+cm = bpy.data.materials.new('cirrus')
+cm.use_nodes = True
+cn_ = cm.node_tree
+for n_ in list(cn_.nodes):
+    if n_.type != 'OUTPUT_MATERIAL':
+        cn_.nodes.remove(n_)
+ctc = cn_.nodes.new('ShaderNodeTexCoord')
+cmp_ = cn_.nodes.new('ShaderNodeMapping')
+cmp_.inputs['Scale'].default_value = (0.00012, 0.0009, 1)   # 一个方向拉长：一丝一丝
+cmp_.inputs['Rotation'].default_value = (0, 0, math.radians(25))
+cn_.links.new(ctc.outputs['Object'], cmp_.inputs['Vector'])
+cnz = cn_.nodes.new('ShaderNodeTexNoise')
+cnz.inputs['Scale'].default_value = 3.0
+cnz.inputs['Detail'].default_value = 8
+cnz.inputs['Roughness'].default_value = 0.6
+cn_.links.new(cmp_.outputs['Vector'], cnz.inputs['Vector'])
+crr = cn_.nodes.new('ShaderNodeMapRange')
+crr.inputs['From Min'].default_value, crr.inputs['From Max'].default_value = 0.52, 0.78
+crr.inputs['To Max'].default_value = 0.55
+crr.clamp = True
+cn_.links.new(cnz.outputs['Fac'], crr.inputs['Value'])
+ctr = cn_.nodes.new('ShaderNodeBsdfTransparent')
+cdf = cn_.nodes.new('ShaderNodeBsdfTranslucent')
+cdf.inputs['Color'].default_value = (1.0, 0.9, 0.8, 1)
+cmx = cn_.nodes.new('ShaderNodeMixShader')
+cn_.links.new(crr.outputs['Result'], cmx.inputs['Fac'])
+cn_.links.new(ctr.outputs[0], cmx.inputs[1])
+cn_.links.new(cdf.outputs[0], cmx.inputs[2])
+cn_.links.new(cmx.outputs[0], cn_.nodes['Material Output'].inputs['Surface'])
+cm.blend_method = 'BLEND'
+bpy.ops.mesh.primitive_plane_add(size=80000, location=(0, 0, 2600))
+cl_ = bpy.context.object
+cl_.data.materials.append(cm)
+cl_.visible_shadow = False
+
 # ---------------------------------------------------------------- 天空和光：太阳在车后面偏左，刚过地平线（逆光、轮廓光）
 world = bpy.data.worlds.new('W')
 scn.world = world
@@ -671,10 +707,10 @@ def around(ang, dist, h):   # 从车头方向往车的左边转 ang 度、离车
     return Vector((HC.x, HC.y, 0)) + d * dist + Vector((0, 0, h))
 
 
-if SHOT == 'icon':   # 方图：车头、炮管、炮塔正面 3/4，压得近
-    e0 = around(float(opt.get('cang', 32)), float(opt.get('cdist', 30)), float(opt.get('ch', 3.0)))
-    t0 = Vector((HC.x, HC.y, 4.6)) + FWD * 3
-    lens0, fs0, sh0 = 30, 2.8, 0.0
+if SHOT == 'icon':   # 方图（图标）：同一个开炮瞬间，方形构图——车和炮口火球都在框里，近一点
+    e0 = around(float(opt.get('cang', 58)), float(opt.get('cdist', 40)), float(opt.get('ch', 2.4)))
+    t0 = Vector((HC.x, HC.y, 4.2)) + FWD * 9
+    lens0, fs0, sh0 = 24, 11.0, 0.0
 else:   # 横图：车在画面右边三分之一，左边让给太阳、尘和远处
     e0 = around(float(opt.get('cang', 52)), float(opt.get('cdist', 44)), float(opt.get('ch', 2.4)))
     t0 = Vector((HC.x, HC.y, 5.0))
