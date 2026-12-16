@@ -516,12 +516,12 @@ mp2.inputs['Rotation'].default_value = (0, 0, math.radians(52))
 nt.links.new(P, mp2.inputs['Vector'])
 wv2 = nt.nodes.new('ShaderNodeTexWave')
 wv2.wave_type = 'BANDS'
-wv2.wave_profile = 'SAW'
+wv2.wave_profile = 'SIN'   # 圆鼓鼓的大沙垄（锯齿形在近处像一级级台阶）
 wv2.inputs['Scale'].default_value = 0.24
-wv2.inputs['Distortion'].default_value = 3.0
+wv2.inputs['Distortion'].default_value = 4.5
 wv2.inputs['Detail'].default_value = 2.0
 nt.links.new(mp2.outputs['Vector'], wv2.inputs['Vector'])
-ripH = mathn(nt, 'ADD', ripH, mathn(nt, 'MULTIPLY', wv2.outputs['Fac'], vb=0.3))
+ripH = mathn(nt, 'ADD', ripH, mathn(nt, 'MULTIPLY', mathn(nt, 'MULTIPLY', wv2.outputs['Fac'], pm), vb=0.2))
 ripH = mathn(nt, 'MULTIPLY', ripH, mathn(nt, 'SUBTRACT', va=1.0, b=rut))   # 车辙里面没有沙纹（压平了）
 gr = nt.nodes.new('ShaderNodeTexNoise')   # 细颗粒
 gr.inputs['Scale'].default_value = 11.0
@@ -719,6 +719,7 @@ eye = Vector((float(opt.get('cx', e0.x)), float(opt.get('cy', e0.y)), float(opt.
 tgt = Vector((float(opt.get('tx', t0.x)), float(opt.get('ty', t0.y)), float(opt.get('tz', t0.z))))
 cam.lens = float(opt.get('lens', lens0))
 cam.shift_x = float(opt.get('shift', sh0))
+cam.shift_y = float(opt.get('shifty', 0.08 if SHOT == 'icon' else 0.0))   # 方图：地平线往下压一点，近处沙地少占一点
 co.location = eye
 co.rotation_euler = (tgt - eye).to_track_quat('-Z', 'Y').to_euler()
 # 太阳：镜头看过去的方向往左偏 sunoff 度、刚过地平线（逆光：车身一圈轮廓光，尘被照透）
