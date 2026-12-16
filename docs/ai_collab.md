@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十四包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十五包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,34 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十五包（12-16）**：全面大战场，用户「你把坦克从2战开始吧 每个系」「从sketch上找 飞机也从二战开始」——科技树前面加二战两级 + 第一批二战坦克（十个 Sketchfab CC-BY 模型）
+  - **TechTree 九级**：`TT.RANKS` 前面加 I（1936–1941，rp 1500 / 600）、II（1942–1945，rp 3500 / 1500），原来的七级 rank 全 +2（138 行，年份、rp、cost 不变）；
+    `TT.WW = 2`、`TT.tier(it)` = rank − WW（「代」：原来的一级是 1，二战的是 −1 / 0）、`TT.RANK_NEED` 8 项 {2,2,3,3,3,2,2,2}、直升机 BRANCH.need 8 项；
+    地面列名「中型 / 主战坦克」「重型 / 主战坦克 · 第二条线」。**以后写级数（测试、文案、新条目）一律 TT.WW + 原来的级**；按级算钱 / 奖励的地方用 TT.tier
+  - 新条目（每系地面树开头，二战的年份 ≤ 1945）：cn_t26（I，第 3 列，白送）、cn_m4a4（II，model sherman）、de_pz3j（I，白送）、de_pz4h、de_tiger1（II）、us_m4（I，白送，veh sherman）、
+    us_m26（II）、jp_chiha（I，白送）、jp_chinu（II）、ru_kv1（I，第 2 列，白送）、ru_t34（II，veh t34m42）、ru_t3485、ru_su100（II，借原来的模型）。pickStarter 规则没改
+  - **老存档**：`TT.OLD_START`（原来白送的 cn_59、de_leo1、us_m60、jp_type74、ru_bmp1）。Tech.lua `blank()` 带 `ww = true`；`econFromSave`：`src.ww ~= true` 且 res / own / lineup 有东西 →
+    `t.wwOld = true`、OLD_START 补进 res / own；之后一律 `t.ww = true`、`src.wwOld` 带过来（存档是整份 P.data，两个记号跟着存）。`TT.rankOpen` / `rankNeed`：`save.wwOld` 时 III 级直接开
+  - WtMods.cost 按代（tier = rank − 2，倍数最低 0.35）；WtMatch 击毁金币的 rank 换成 `TT.tier`（缺省 3）；Theme.RANK 前面加两色（铁灰、赭灰）
+  - **电脑车挑车（Tech.lua `G.treePickAi`）**：本局 BR 可以低到 1.0（白送 T-26 的新号），守方默认的美德日一辆都没有 ≤ 1.05 的——原来返回 nil，
+    AIVeh 退回 Config.Vehicles 的现代车（T-26 对 M1A1，wtbr ③ 抓出来的）。现在：这几个系 → 所有系里不超过本局 BR 的 → 都没有才挑 BR 最接近的
+  - 模型：tools/models/blveh.json 十条（pz3j pz4h tiger1 sherman m26 t34m42 kv1 chiha chinu t26；slab + uv0 + texMax 1024，大的 decimateBy + weld 到 10 万出头；
+    炮塔转轴 `tur` 是按炮塔每层截面手量、写回 json 的 glTF 坐标——blveh 自己估的偏得多）。**pz3j 有 dropMat ".011"**：原模型发动机舱盖上铺着一面卐字对空识别旗
+    （布料模拟的密网格，占原模型一半多的面），Roblox 社区规则——别加回来；以后从 Sketchfab 拿德系车先翻一遍贴图（pz4h、tiger1 只有十字车徽，没问题）
+  - 数据：ImportedMeta（blveh_meta.py）；VehDefs D.* 十一型（m4a4 = variant(sherman)；都 noStab；turret.pivot = ImportedMeta tur、gun.pivot = gun − tur）+ W 十门炮 + MASS / NO_LRF / RECOIL；
+    Ballistics 30 种弹 + B.GUN 十门（美制 M61 改名 m61apcbc：m61 是机炮的 id）；WtDamage PROF 十一型 + W.AMMO 30 种（tab 六个距离的穿深）；WtOptics 全 none；
+    SightDefs 新家族 tzf（德）/ ww2t（美日的十字），苏系用 tsh；Lang 车名、炮名；i18n tools/i18n/tr/ww2tanks95.tsv（extract.py 要 lua5.4，没装就用 ctypes 包一个），LangPacks 重生成
+  - 生成：TrackLoops（trackfit：KEYS 加十个；TOP_FIX m26 3.9 / t26 2.9 / t34m42 2.8（侧视加刻度的点图里量的）；NO_LOOP t34m42 / kv1 / chiha / m26（认出的履带块里混着天线、负重轮）；
+    下半条改成两个方向都走、取平均高度低的那条——原来 M26 上沿一高就翻成了上面那条横线。**只合并了这十辆**：原有 31 辆重跑有 5 辆（bmpt、m1a2dc、t72b3、t80u、t90m）和库里不一样，没动、没查是谁调的）；
+    ArmorMeta（armorfit 十个键）；ImportedTint（tint.py）；HudIcons（vehicons.mjs GLB 表加十一型 + hudicons.py）；VehPics（vehpics --merge）；PicAtlas + models/ui/picatlas.glb（用户要重导）；
+    WtModTrees（dump_ours.lua → ours.json、modtrees.py：新车战雷资料里没有，走 build_generic，13 条只加不改；WtShells 没变）
+  - 生成器补 `--!optimize 2` 第一行：vehpics.py、hudicons.py、picatlas.py、armorfit.py（原来每次生成完手加，这次四个文件都被冲掉了）、trackfit.py
+  - models/veh/credits.txt 加十条；models/veh 现在 63 个 .glb
+  - 测试：新 `ww2tanks.lua`（九级、白送车、十三辆的数据 / 履带 / 装甲外形 / 炮弹、新老存档的解锁、十三辆试驾开炮、按代算价）全过；
+    newveh2 / bmpt / zbd04g / zbl08g 里写死的级数改成 TT.WW + 原来的级，newveh2 的白送车改成 T-26 / III 号；techtree、starters 过；语法检查过、lint 335 个文件 0 错误 76 提示（同基线）
+  - 接下来：第九十六包再补二战地面车（豹式、IS-2、SU-85、M24、九五式、歼击车、自行高炮）；第九十七、九十八包二战飞机（螺旋桨、反射式瞄准镜、后三点起落架；候选模型在 B 的草稿里）
+  - 注意：第八十九包「铁冠」还做到一半（见「正在做」），这一包打的 ScriptsUpdate.rbxmx 里铁冠的脚本是半成品，别用在 IronCrown 上
+
 - **B 第九十四包（12-14）**：全面大战场，用户「主瞄准线就别搞成绿色了」（接着第九十三包的绿色目标框）
   - Fly.lua 吊舱战雷样子那层：新 `W.aim(f)`（白色 + `ui.stroke` 黑 1 像素、透明 0.55）用在 PodCrossOut / In / Cap（大十字）、PodGate（稳定的 L 角）、
     PodSquare（没稳定时的小方点）；PodRange 白字 + 黑描边 0.55。PodDiag 本来就白 / 红（不动）；绿色只剩目标框 PodMark、航向带、转角框（PodBracket、PodLos）

@@ -43,6 +43,12 @@ S.FAMILY = {
   -- 北约数字火控（M1A2 / SEP、豹 2A6 / 2A7V、勒克莱尔、10 式）：十字留空 + 圆点
   natodig = { unit = 6400, center = "dot", lat = { step = 5, label = 10, ext = 20, gap = 3 }, vline = 3, vlen = 12, ladder = nil, top = false, stadia = nil, digital = true,
     zh = "数字火控瞄准镜", en = "Digital FCS sight" },
+  -- 12-16 二战的光学瞄准镜：德式 TZF（III / IV 号、虎式：尖三角瞄准标 + 两边刻度，同苏式 TSh 的老祖宗——TSh 本来就是照 TZF 学的）、
+  --   美日的老式望远镜（M4 的 M70F、M26 的 M71C、日本战车的瞄准镜：细十字 + 一排落点横杠，同北约早期）
+  tzf = { unit = 6400, center = "chev", lat = { step = 4, label = 8, ext = 32, gap = 3 }, vline = 3, ladder = "left", top = false, stadia = nil, digital = false,
+    zh = "TZF 光学瞄准镜", en = "TZF optical sight" },
+  ww2t = { unit = 6400, center = "cross", lat = { step = 5, label = 10, ext = 30, gap = 2 }, vline = 2, ladder = "bars", top = false, stadia = nil, digital = false,
+    zh = "光学瞄准镜", en = "Telescopic sight" },
   -- 防空车（12-02 用户「防空车开镜是这样的」+ 截图）：一根横线、一根竖线都铺满全屏、从中心穿过不留空；横线上每 4 密位一格、
   --   每 8 密位写数（8 16 24 32，写在线上面），刻度上下都出头；没有瞄准标（中间是防空火控的导引头小圈）；顶上航向带是绿色的
   aa = { unit = 6000, center = "none", lat = { step = 4, label = 8, ext = 32, gap = 0 }, vline = 0, ladder = nil, top = false, stadia = nil, digital = false,
@@ -67,6 +73,10 @@ S.TREE = {
   jp_type74 = "natolrf", jp_type74g = "natolrf", jp_type10 = "natodig", jp_type87rcv = "nato1",
   -- 12-02 新加的防空车：中系数字火控（同 PGL-625）；M42 老式光学瞄准具、ADATS 激光测距、NASAMS 数字
   cn_pgz95 = "sovmod", cn_pgz09 = "sovmod", cn_hq17 = "sovmod", cn_fk2000 = "sovmod", us_m42 = "nato1", us_adats = "natolrf", us_nasams = "natodig",
+  -- 12-16 二战的坦克：苏式（T-26 的 TOP、T-34 的 TMFD、KV-1）照 TSh；德式 TZF；美、日、中系的 M4A4 老式望远镜
+  cn_t26 = "tsh", ru_kv1 = "tsh", ru_t34 = "tsh", ru_t3485 = "tsh", ru_su100 = "tsh",
+  de_pz3j = "tzf", de_pz4h = "tzf", de_tiger1 = "tzf",
+  us_m4 = "ww2t", us_m26 = "ww2t", cn_m4a4 = "ww2t", jp_chiha = "ww2t", jp_chinu = "ww2t",
 }
 S.VEH = {
   type59 = "tsh", t3485 = "tsh", su100 = "tsh", bmp1 = "tsh", bmp2 = "tsh", brdm2 = "tsh", strela1 = "tsh",
@@ -76,6 +86,7 @@ S.VEH = {
   m60a3 = "natolrf", m1a1 = "natolrf", leo1a5 = "natolrf", leo2a4 = "natolrf", type74 = "natolrf", type74g = "natolrf",
   marder1a3 = "nato1", m1a2 = "natodig", leo2a6 = "natodig", leo2a7v = "natodig", leclerc = "natodig", type10 = "natodig", m2a3 = "natodig",
   pgz95 = "sovmod", pgz07 = "sovmod", hq17 = "sovmod", fk2000 = "sovmod", m42 = "nato1", adats = "natolrf", nasams = "natodig",   -- 12-02
+  t26 = "tsh", kv1 = "tsh", t34m42 = "tsh", pz3j = "tzf", pz4h = "tzf", tiger1 = "tzf", sherman = "ww2t", m4a4 = "ww2t", m26 = "ww2t", chiha = "ww2t", chinu = "ww2t",   -- 12-16 二战
 }
 
 -- 战雷默认网格瞄准镜的尺寸（S.FAMILY.wt）。来源：官方文档的默认参数（括号里是参数名）+ 官方图上逐像素量的。

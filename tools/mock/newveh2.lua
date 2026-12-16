@@ -70,15 +70,18 @@ check(t80 ~= nil and t80.veh == "t80u" and t80.nostart, "中系的 T-80U（引�
 check(mig ~= nil and mig.veh == "mig29" and mig.branch == "air", "德系第一架固定翼：米格-29G（借米格-29）")
 local l2 = TT.get("de_leo2a0")
 check(l2 ~= nil and l2.prev == "de_kpz70", "KPz 70 是豹 2A0 的前置（" .. tostring(l2 and l2.prev) .. "）")
-check(TT.get("cn_t3485").rank == 1 and TT.get("cn_t3485").prev == nil, "T-34-85 一级、没有前置")
+-- 12-16 第九十五包：科技树前面加了二战两级（I 1936–41、II 1942–45），原来的一到七级顺延成三到九级（TT.WW = 2）
+check(TT.get("cn_t3485").rank == TT.WW + 1 and TT.get("cn_t3485").prev == nil, "T-34-85 三级（原一级）、没有前置")
 local md = TT.get("de_marder1a3")
-check(md ~= nil and md.rank == 4 and md.col == 4 and md.prev == nil, "黄鼠狼 1A3：四级、「步兵战车」一列打头")
+check(md ~= nil and md.rank == TT.WW + 4 and md.col == 4 and md.prev == nil, "黄鼠狼 1A3：六级（原四级）、「步兵战车」一列打头")
 local su = TT.get("cn_su100")
-check(su ~= nil and su.rank == 1 and su.col == 3 and su.prev == nil and su.nostart, "SU-100：一级、「轻型 / 歼击车」一列打头、不当起步车")
+-- 12-16：这一列前面多了 I 级的 T-26（白送的），SU-100 接在它后面
+check(su ~= nil and su.rank == TT.WW + 1 and su.col == 3 and su.prev == "cn_t26" and su.nostart, "SU-100：三级（原一级）、「轻型 / 歼击车」一列接在 T-26 后面、不当起步车（前置 " .. tostring(su and su.prev) .. "）")
 
-print("② 起步车没变")
-check(TT.starter("cn", "ground").key == "cn_59", "中系白送的照旧是 59 式（" .. TT.starter("cn", "ground").key .. "）")
-check(TT.starter("de", "ground").key == "de_leo1", "德系白送的照旧是豹 1（" .. TT.starter("de", "ground").key .. "）")
+print("② 引进的 T-34-85、SU-100 不当起步车")
+-- 12-16 第九十五包：起步车改成二战的一级车（中系 T-26：二战时中国的坦克都是外援的，没有国产的可送）
+check(TT.starter("cn", "ground").key == "cn_t26", "中系白送的是 T-26（" .. TT.starter("cn", "ground").key .. "）")
+check(TT.starter("de", "ground").key == "de_pz3j", "德系白送的是 III 号 J 型（" .. TT.starter("de", "ground").key .. "）")
 
 print("③ 试驾、开火")
 local function ride(key)

@@ -216,7 +216,9 @@ function M.cost(it, m)
     return math.max(50, math.floor(m.rp0 * k / 10 + 0.5) * 10)
   end
   local base = M.BASE[m.tier] or 1000
-  return math.floor(base * (1 + 0.5 * (((it and it.rank) or 1) - 1)) / 50 + 0.5) * 50
+  -- 12-16 科技树前面加了二战两级：按「代」算（原来的车照旧，二战的车更便宜，最低三成五）
+  local tier = (it and it.rank) and (it.rank - 2) or 1
+  return math.floor(base * math.max(0.35, 1 + 0.5 * (tier - 1)) / 50 + 0.5) * 50
 end
 -- 买下要多少金币（0：研究完直接装上——飞机那套）
 function M.price(it, m)

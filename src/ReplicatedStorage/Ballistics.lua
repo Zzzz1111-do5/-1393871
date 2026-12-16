@@ -145,6 +145,77 @@ B.AMMO = {
     vs = { inf = 1.3, light = 1.0, armor = 0.3, air = 1.3, fort = 1.1 }, splash = 1.1 },
   uof8pd = { cls = "he", name = "30 mm HE-TF", sym = "HE", v0 = 960, k = 3.0e-4, bs = 900, tr = true,
     vs = { inf = 1.6, light = 1.0, armor = 0.3, air = 1.5, fort = 1.3 }, splash = 1.35 },
+  -- 12-16 二战的坦克炮（用户「你把坦克从2战开始吧 每个系」）：初速、弹重照公开资料；掉速系数 k 从各距离的穿深反推（估，同 WtShells 的 drag_fit 思路）；
+  --   伤害倍数照同类弹。WtDamage.AMMO 里有同名的穿深表（tab）
+  -- 45 毫米 20-K（T-26）
+  br240 = { cls = "ap", kind = "aphe", name = "BR-240 APHE", sym = "穿甲", v0 = 760, k = 2.7e-4, bs = 1000, tr = true,
+    vs = { inf = 0.7, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.7 },
+  o240 = { cls = "he", kind = "hefrag", name = "O-240 HE-FRAG", sym = "榴弹", v0 = 335, k = 2.6e-4, bs = 800, tr = false,
+    vs = { inf = 1.2, light = 1.0, armor = 0.4, fort = 1.2 }, splash = 0.9 },
+  br240p = { cls = "ap", kind = "apcr", name = "BR-240P APCR", sym = "次口径", v0 = 985, k = 6.0e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.4 },
+  -- 5 厘米 KwK 39 L/60（III 号 J）
+  pzgr39_50 = { cls = "ap", kind = "apcbc", name = "PzGr 39", sym = "AP", v0 = 835, k = 2.2e-4, bs = 1000, tr = true,
+    vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.7 },
+  sprgr38_50 = { cls = "he", kind = "hefrag", name = "Sprgr 38", sym = "HE", v0 = 550, k = 2.4e-4, bs = 800, tr = false,
+    vs = { inf = 1.3, light = 1.0, armor = 0.4, fort = 1.3 }, splash = 1.0 },
+  pzgr40_50 = { cls = "ap", kind = "apcr", name = "PzGr 40", sym = "AP", v0 = 1180, k = 4.1e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.4 },
+  -- 57 毫米九七式短炮（九七式中战车）：初速只有 349 米 / 秒，弹道很弯
+  t1aphe57 = { cls = "ap", kind = "aphe", name = "Type 1 APHE", sym = "AP", v0 = 349, k = 1.6e-4, bs = 800, tr = true,
+    vs = { inf = 0.8, light = 1.1, armor = 0.9, fort = 1.0 }, splash = 0.8 },
+  t90he57 = { cls = "he", kind = "hefrag", name = "Type 90 HE", sym = "HE", v0 = 349, k = 1.6e-4, bs = 800, tr = false,
+    vs = { inf = 1.3, light = 1.0, armor = 0.4, fort = 1.3 }, splash = 1.0 },
+  t3heat57 = { cls = "heat", kind = "heat", ce = true, name = "Type 3 HEAT", sym = "HEAT", v0 = 349, k = 1.6e-4, bs = 700, tr = true,
+    vs = { inf = 0.9, light = 1.3, armor = 0.9, fort = 1.2 }, splash = 0.9 },
+  -- 75 毫米 M3（M4 谢尔曼、M4A4）
+  m61apcbc = { cls = "ap", kind = "apcbc", name = "M61", sym = "AP", v0 = 618, k = 1.8e-4, bs = 1000, tr = true,
+    vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.8 },
+  m48he = { cls = "he", kind = "hefrag", name = "M48", sym = "HE", v0 = 463, k = 1.6e-4, bs = 800, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.5 }, splash = 1.2 },
+  m72ap = { cls = "ap", kind = "ap", name = "M72", sym = "AP", v0 = 619, k = 2.5e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.1, armor = 1.0, fort = 0.8 }, splash = 0.5 },
+  -- 7.5 厘米 KwK 40 L/48（IV 号 H）
+  pzgr39_75 = { cls = "ap", kind = "apcbc", name = "PzGr 39", sym = "AP", v0 = 750, k = 2.0e-4, bs = 1000, tr = true,
+    vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.8 },
+  sprgr34_75 = { cls = "he", kind = "hefrag", name = "Sprgr 34", sym = "HE", v0 = 550, k = 1.6e-4, bs = 800, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.5 }, splash = 1.2 },
+  pzgr40_75 = { cls = "ap", kind = "apcr", name = "PzGr 40", sym = "AP", v0 = 930, k = 3.6e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.4 },
+  hlgr38b = { cls = "heat", kind = "heat", ce = true, name = "Hl.Gr 38B", sym = "HEAT", v0 = 450, k = 1.4e-4, bs = 700, tr = true,
+    vs = { inf = 0.9, light = 1.3, armor = 0.9, fort = 1.3 }, splash = 1.0 },
+  -- 75 毫米三式战车炮（三式中战车）
+  t1aphe75 = { cls = "ap", kind = "aphe", name = "Type 1 APHE", sym = "AP", v0 = 680, k = 2.3e-4, bs = 1000, tr = true,
+    vs = { inf = 0.7, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.9 },
+  t90he75 = { cls = "he", kind = "hefrag", name = "Type 90 HE", sym = "HE", v0 = 680, k = 1.6e-4, bs = 800, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.5 }, splash = 1.2 },
+  t2heat75 = { cls = "heat", kind = "heat", ce = true, name = "Type 2 HEAT", sym = "HEAT", v0 = 520, k = 1.4e-4, bs = 700, tr = true,
+    vs = { inf = 0.9, light = 1.3, armor = 0.9, fort = 1.3 }, splash = 1.0 },
+  -- 76.2 毫米 F-34（T-34）/ ZiS-5（KV-1）：同一套弹
+  br350a = { cls = "ap", kind = "aphe", name = "BR-350A APHE", sym = "穿甲", v0 = 662, k = 1.8e-4, bs = 1000, tr = true,
+    vs = { inf = 0.7, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.9 },
+  of350m = { cls = "he", kind = "hefrag", name = "OF-350M HE-FRAG", sym = "榴弹", v0 = 680, k = 1.6e-4, bs = 800, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.5 }, splash = 1.2 },
+  br350b = { cls = "ap", kind = "aphebc", name = "BR-350B APHEBC", sym = "穿甲", v0 = 655, k = 1.6e-4, bs = 1000, tr = true,
+    vs = { inf = 0.7, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.9 },
+  br350p = { cls = "ap", kind = "apcr", name = "BR-350P APCR", sym = "次口径", v0 = 965, k = 4.3e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.4 },
+  -- 8.8 厘米 KwK 36 L/56（虎式）
+  pzgr39_88 = { cls = "ap", kind = "apcbc", name = "PzGr 39", sym = "AP", v0 = 773, k = 1.25e-4, bs = 1000, tr = true,
+    vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.9 },
+  sprgr_88 = { cls = "he", kind = "hefrag", name = "Sprgr L/4.5", sym = "HE", v0 = 820, k = 1.4e-4, bs = 800, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.6 }, splash = 1.4 },
+  pzgr40_88 = { cls = "ap", kind = "apcr", name = "PzGr 40", sym = "AP", v0 = 930, k = 3.0e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.4 },
+  hlgr39 = { cls = "heat", kind = "heat", ce = true, name = "Hl.Gr 39", sym = "HEAT", v0 = 600, k = 1.3e-4, bs = 700, tr = true,
+    vs = { inf = 0.9, light = 1.3, armor = 0.9, fort = 1.3 }, splash = 1.0 },
+  -- 90 毫米 M3（M26 潘兴）
+  m82apcbc = { cls = "ap", kind = "apcbc", name = "M82", sym = "AP", v0 = 853, k = 1.6e-4, bs = 1000, tr = true,
+    vs = { inf = 0.6, light = 1.1, armor = 1.0, fort = 0.9 }, splash = 0.9 },
+  m71he = { cls = "he", kind = "hefrag", name = "M71", sym = "HE", v0 = 823, k = 1.3e-4, bs = 800, tr = false,
+    vs = { inf = 1.4, light = 1.0, armor = 0.5, fort = 1.6 }, splash = 1.4 },
+  m304hvap = { cls = "ap", kind = "apcr", name = "M304 HVAP", sym = "HVAP", v0 = 1021, k = 2.7e-4, bs = 1000, tr = true,
+    vs = { inf = 0.5, light = 1.0, armor = 1.1, fort = 0.7 }, splash = 0.4 },
   -- 弹带（cls belt）：belt 按顺序一发一发轮（Armor.lua 开火时挑这一发是哪种）；初速、阻力照带里第一种（火控按它算超高角）
   b30def = { cls = "belt", name = "Default", belt = { "ubr6", "uof8" }, v0 = 970, k = 2.7e-4, bs = 1000, tr = true },
   b30hei = { cls = "belt", name = "30 mm HEI", belt = { "uof8", "uof8", "uof8", "ubr6" }, v0 = 960, k = 3.0e-4, bs = 900, tr = true },
@@ -198,6 +269,17 @@ B.GUN = {
   gun125c96 = { "dtw125", "heat125", "he125", "jet125" },      -- 96 式（ZPT-98）：DTW-125 I 型
   gun125c99 = { "dtw125b", "heat125", "he125", "jet125" },     -- 96A、99 式（ZPT-98）：DTW-125 II 型
   gun125m2 = { "bm42", "bk31", "of26", "refleks", "jet125" },  -- T-90A（2A46M-2）：3BM42「芒果」、3BK31、3OF26、9M119M「反射」（3BM60 是 T-90M 的）
+  -- 12-16 二战的坦克炮：原厂穿甲、榴弹、破甲 / 次口径（这几辆战雷资料没有，改装树是通用排法，弹不用研究，表里的都能带）
+  gun45 = { "br240", "o240", "br240p" },                  -- T-26：20-K 45 毫米
+  gun50l60 = { "pzgr39_50", "sprgr38_50", "pzgr40_50" },  -- III 号 J：5 厘米 KwK 39 L/60
+  gun57t97 = { "t1aphe57", "t90he57", "t3heat57" },       -- 九七式中战车：57 毫米九七式短炮
+  gun75m3 = { "m61apcbc", "m48he", "m72ap" },             -- M4 谢尔曼、M4A4：75 毫米 M3
+  gun75l48 = { "pzgr39_75", "sprgr34_75", "hlgr38b", "pzgr40_75" },   -- IV 号 H：7.5 厘米 KwK 40 L/48
+  gun75t3 = { "t1aphe75", "t90he75", "t2heat75" },        -- 三式中战车：75 毫米三式战车炮
+  gun76f34 = { "br350a", "of350m", "br350b", "br350p" },  -- T-34（1942）：76.2 毫米 F-34
+  gun76zis5 = { "br350a", "of350m", "br350b", "br350p" }, -- KV-1：76.2 毫米 ZiS-5（同 F-34 的弹道）
+  gun88kwk36 = { "pzgr39_88", "sprgr_88", "hlgr39", "pzgr40_88" },   -- 虎式：8.8 厘米 KwK 36 L/56
+  gun90m3 = { "m82apcbc", "m71he", "m304hvap" },          -- M26 潘兴：90 毫米 M3
   -- BMPT（11-29，战雷维基）：双联 2A42 五种弹带（默认、HEI 原厂；AP-T、HEI-PD、APDS 要研究，见 FREE）；「攻击-T」两种弹（9M120-1F 要研究）
   ac30x2 = { "b30def", "b30hei", "b30apt", "b30heipd", "b30apds" },
   ataka = { "m120", "m120f" },

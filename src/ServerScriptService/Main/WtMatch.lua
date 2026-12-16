@@ -387,8 +387,8 @@ function WtMatch.init(G)
       if e.wtWhy == "ammo" then k *= (B.ammo or 1.3) table.insert(tags, "ammo") end
       if e.wtHitsBy and e.wtHitsBy[K] == 1 then k *= (B.one or 1.25) table.insert(tags, "one") end
       if vit and kit and vit.br >= kit.br + (KC.brUp or 0.7) then k *= (B.up or 1.5) table.insert(tags, "up") end
-      local rank = (vit and vit.rank) or 3
-      local coins = math.floor(((KC.coin0 or 90) + rank * (KC.coinRank or 25)) * mk * k / 5 + 0.5) * 5
+      local rank = (vit and TT.tier(vit)) or 3   -- 12-16：按「代」（科技树前面加的二战两级不让原来的车多给）
+      local coins = math.floor(math.max(40, (KC.coin0 or 90) + rank * (KC.coinRank or 25)) * mk * k / 5 + 0.5) * 5
       local rp = math.floor((KC.rpKill or 250) * mk * k / 5 + 0.5) * 5
       if G.addCoins and coins > 0 then G.addCoins(K, coins) end
       K.wtKillRp = (K.wtKillRp or 0) + rp - math.floor((KC.rpKill or 250) * mk)   -- 加成那一截（基础的按击毁数结算时算）

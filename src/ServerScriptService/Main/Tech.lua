@@ -40,7 +40,8 @@ function Tech.init(G)
   --   load[车] = { p = 预设, l = { 每个挂点的武器或 false }, f = 内油 }、ammo[车] = { 弹种 = 几发 }、skin[车] = { c, n, e }（见文件头「整备」）
   --   sets[车] = { ["1"～"3"] = { l, f } }：整备挂载页的三个「我的方案」（键写成字符串：JSON 不认有空洞的数组）
   --   fav[车] = { [预设键 或 "c1"～"c3"] = true }：挂载表里加了收藏标记的方案（12-01，战雷挂载窗口的「添加收藏标记」；出击页的挂载方案收藏的排前面）
-  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {} } end
+  --   ww：12-16 起的档（科技树前面有二战两级）——新建的档一开始就记上，读档时没有它又研究过 / 买过东西的才当老档补起步车（见 econFromSave）
+  local function blank() return { res = {}, own = {}, rp = {}, cur = {}, lineup = {}, nat = "cn", free = {}, mods = {}, crew = {}, load = {}, ammo = {}, skin = {}, sets = {}, fav = {}, ww = true } end
   local function T(P)
     local d = P.data
     if not d then return nil end
@@ -257,6 +258,23 @@ function Tech.init(G)
         end
       end
     end
+    -- 12-16 科技树前面加了二战两级（用户「你把坦克从2战开始吧 每个系」）：白送的起步车换成了各系一级的二战坦克。
+    --   白送的车档里不记（TT.owned 按 it.free 算）——老档里原来白送的那辆（TT.OLD_START：59 式、豹 1、M60、74 式、BMP-1）
+    --   补记成研究完、买下，不然在阵容里的那辆车没了；新档（res / own / lineup 都空）不补。补过记 ww = true，只补一次
+    if src.ww ~= true then
+      local function any(x) return type(x) == "table" and next(x) ~= nil end
+      if any(src.res) or any(src.own) or any(src.lineup) then
+        t.wwOld = true   -- 老档：原来的一级（现在的 III 级）照旧直接开着（TT.rankOpen）
+        for _, k in ipairs(TT.OLD_START or {}) do
+          if TT.byKey[k] then
+            t.res[k] = true
+            t.own[k] = true
+          end
+        end
+      end
+    end
+    t.ww = true
+    if src.wwOld == true then t.wwOld = true end
     local codes = {}
     for id, v in pairs(type(d) == "table" and type(d.codes) == "table" and d.codes or {}) do
       if type(id) == "string" and #id <= 32 and (v == true or type(v) == "number") then codes[id] = v end
@@ -773,18 +791,40 @@ function Tech.init(G)
     end
     if #nats == 0 then nats = TEAM_NAT[team] or TEAM_NAT.atk end
     -- 先挑跟本局战斗等级差不多的（BR − 0.4 ～ BR，用户 11-26「人机的车辆要符合我匹配时带的最高权重的载具」），没有再放宽到 brUp、2、不限
-    for _, span in ipairs({ 0.4, W.brUp or 1.0, 2.0, 99 }) do
-      for _, c in ipairs(alt and { cat, alt } or { cat }) do
-        local cand = {}
-        for _, nat in ipairs(nats) do
-          for _, it in ipairs(TT.list[nat].ground) do
-            local d = VD.get(it.play)
-            if d and d.cat == c and (not ok or ok(it.play)) and it.br <= br + 0.05 and it.br >= br - span - 0.05 then table.insert(cand, it) end
+    local function within(list)
+      for _, span in ipairs({ 0.4, W.brUp or 1.0, 2.0, 99 }) do
+        for _, c in ipairs(alt and { cat, alt } or { cat }) do
+          local cand = {}
+          for _, nat in ipairs(list) do
+            for _, it in ipairs(TT.list[nat].ground) do
+              local d = VD.get(it.play)
+              if d and d.cat == c and (not ok or ok(it.play)) and it.br <= br + 0.05 and it.br >= br - span - 0.05 then table.insert(cand, it) end
+            end
+          end
+          if #cand > 0 then return cand[math.random(#cand)] end
+        end
+      end
+      return nil
+    end
+    -- 12-16 科技树前面加了二战两级：本局 BR 可以低到这几个系一辆都没有（T-26 是 1.0，美、德、日最低的在 1.3 以上）——
+    --   原来这里返回 nil，AIVeh 退回 Config.Vehicles 的现代车（T-26 对上 M1A1）。先在别的系里挑不超过本局 BR 的（战斗等级比系要紧），
+    --   哪个系都没有才挑 BR 最接近的那几辆（同样接近的先挑这一类）
+    local pick = within(nats) or within(TT.NATIONS)
+    if pick then return pick end
+    local bestD, near = math.huge, {}
+    for ci, c in ipairs(alt and { cat, alt } or { cat }) do
+      for _, nat in ipairs(TT.NATIONS) do
+        for _, it in ipairs(TT.list[nat].ground) do
+          local d = VD.get(it.play)
+          if d and d.cat == c and (not ok or ok(it.play)) then
+            local dd = math.abs(it.br - br) + (ci - 1) * 0.01   -- 一样接近：这一类优先
+            if dd < bestD - 0.05 then bestD, near = dd, { it }
+            elseif dd <= bestD + 0.05 then table.insert(near, it) end
           end
         end
-        if #cand > 0 then return cand[math.random(#cand)] end
       end
     end
+    if #near > 0 then return near[math.random(#near)] end
     return nil
   end
 

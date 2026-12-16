@@ -257,6 +257,11 @@ local VEH = {
   t80u = { "T-80U 主战坦克", "T-80U MBT" }, t80b = { "T-80B 主战坦克", "T-80B MBT" }, t80bvm = { "T-80BVM 主战坦克", "T-80BVM MBT" },
   type59 = { "59 式中型坦克", "Type 59 Medium Tank" }, type69 = { "69-II 式中型坦克", "Type 69-II Medium Tank" },
   t3485 = { "T-34-85 中型坦克", "T-34-85 Medium Tank" }, kpz70 = { "KPz 70 主战坦克", "KPz 70 Main Battle Tank" },
+  -- 12-16 二战的坦克
+  pz3j = { "III号坦克 J型", "Pz.Kpfw. III Ausf. J" }, pz4h = { "IV号坦克 H型", "Pz.Kpfw. IV Ausf. H" }, tiger1 = { "虎式重型坦克", "Tiger I Heavy Tank" },
+  sherman = { "M4 谢尔曼中型坦克", "M4 Sherman Medium Tank" }, m4a4 = { "M4A4 谢尔曼中型坦克", "M4A4 Sherman Medium Tank" }, m26 = { "M26 潘兴重型坦克", "M26 Pershing Heavy Tank" },
+  t34m42 = { "T-34 中型坦克（1942年型）", "T-34 Medium Tank (1942)" }, kv1 = { "KV-1 重型坦克", "KV-1 Heavy Tank" },
+  chiha = { "九七式中战车", "Type 97 Chi-Ha" }, chinu = { "三式中战车", "Type 3 Chi-Nu" }, t26 = { "T-26 轻型坦克", "T-26 Light Tank" },
   su100 = { "SU-100 歼击车", "SU-100 Tank Destroyer" }, marder1a3 = { "黄鼠狼 1A3 步兵战车", "Marder 1A3 IFV" },
   bmpt = { "BMPT「终结者」坦克支援战车", "BMPT Terminator" }, zbl08g = { "08 式轮式步兵战车（改）", "Type 08 Wheeled IFV (mod.)" }, zbd04g = { "04 式履带步兵战车（改）", "Type 04 Tracked IFV (mod.)" },
   type87rcv = { "87 式侦察警戒车", "Type 87 RCV" }, brdm2 = { "BRDM-2 装甲侦察车", "BRDM-2 Scout Car" }, strela1 = { "9K31「箭-1」防空车", "9K31 Strela-1 SAM" },
@@ -1261,6 +1266,17 @@ add("vw.gun105m60", "M68 105 毫米炮", "105 mm M68")
 add("vw.gun73", "2A28 73 毫米炮", "73 mm 2A28 Grom")
 add("vw.gun85", "ZiS-S-53 85 毫米炮", "85 mm ZiS-S-53")
 add("vw.gun100s", "D-10S 100 毫米炮", "100 mm D-10S")
+-- 12-16 二战的坦克炮
+add("vw.gun45", "20-K 45 毫米炮", "45 mm 20-K")
+add("vw.gun50l60", "KwK 39 5 厘米炮", "5 cm KwK 39")
+add("vw.gun57t97", "九七式 57 毫米战车炮", "57 mm Type 97")
+add("vw.gun75m3", "M3 75 毫米炮", "75 mm M3")
+add("vw.gun75l48", "KwK 40 7.5 厘米炮", "7.5 cm KwK 40")
+add("vw.gun75t3", "三式 75 毫米战车炮", "75 mm Type 3")
+add("vw.gun76f34", "F-34 76 毫米炮", "76 mm F-34")
+add("vw.gun76zis5", "ZiS-5 76 毫米炮", "76 mm ZiS-5")
+add("vw.gun88kwk36", "KwK 36 8.8 厘米炮", "8.8 cm KwK 36")
+add("vw.gun90m3", "M3 90 毫米炮", "90 mm M3")
 add("vw.rh202", "Rh 202 20 毫米机关炮", "20 mm Rh 202 autocannon")
 add("vw.milan", "「米兰」反坦克导弹", "MILAN ATGM")
 add("vw.gun152k70", "XM150 152 毫米炮 / 导弹发射器", "152 mm XM150 gun-launcher")

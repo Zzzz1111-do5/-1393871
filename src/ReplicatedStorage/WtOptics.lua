@@ -51,6 +51,9 @@ O.TREE_NV = {
   ru_bmpt = "th2", cn_zbl08g = "th2", cn_zbd04g = "th2",
   -- 12-02 新加的防空车：PGZ-95 电视 + 红外跟踪（一代热像）、PGZ-09 / 红旗-17 二代热像、FK-2000 高清热像；M42 没有夜视；ADATS 前视红外（一代）、NASAMS 光电转塔（二代）
   cn_pgz95 = "th1", cn_pgz09 = "th2", cn_hq17 = "th2", cn_fk2000 = "th3", us_m42 = "none", us_adats = "th1", us_nasams = "th2",
+  -- 12-16 二战的坦克：都没有夜视
+  cn_t26 = "none", cn_m4a4 = "none", de_pz3j = "none", de_pz4h = "none", de_tiger1 = "none", us_m4 = "none", us_m26 = "none",
+  jp_chiha = "none", jp_chinu = "none", ru_kv1 = "none", ru_t34 = "none", ru_t3485 = "none", ru_su100 = "none",
 }
 -- 车长、驾驶员自己的夜视（用户 11-29「车长、驾驶员的夜视没有单独做」，同战雷车辆资料卡分开写的三行）：车长 = 望远镜（C）按 N 用的，
 --   驾驶员 = 第三人称 / 驾驶员视角按 N 用的；炮长的照上面（开镜按 N 切光电档）。没写的按下面 O.kit 的推法：
@@ -70,6 +73,7 @@ O.CREW_NV = {
 }
 -- 没走科技树的车（沙盒、电脑车）按型号
 O.VEH_NV = {
+  pz3j = "none", pz4h = "none", tiger1 = "none", sherman = "none", m4a4 = "none", m26 = "none", t34m42 = "none", kv1 = "none", chiha = "none", chinu = "none", t26 = "none",   -- 12-16 二战
   type59 = "ir", t3485 = "none", su100 = "none", marder1a3 = "th1", kpz70 = "ir", type69 = "ir", m60a1 = "ir", m551 = "ir", leo1 = "ir", type74 = "ir", t64a = "ir", t72ural = "ir", bmp1 = "ir", bmp2 = "ir",
   t72a = "ii", t64b = "ii", t80b = "ii", t72b = "ii", t80u = "ii", ztz96 = "ii", type74g = "ii",
   m60a3 = "th1", leo1a5 = "th1", leo2a4 = "th1", m1a1 = "th1", ztz99a = "th2", m1a2 = "th2", leo2a6 = "th2", t72b3 = "th2", bmp2m = "th2",

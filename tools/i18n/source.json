@@ -5296,6 +5296,56 @@
 "en": "100 mm D-10S"
 },
 {
+"key": "vw.gun45",
+"zh": "20-K 45 毫米炮",
+"en": "45 mm 20-K"
+},
+{
+"key": "vw.gun50l60",
+"zh": "KwK 39 5 厘米炮",
+"en": "5 cm KwK 39"
+},
+{
+"key": "vw.gun57t97",
+"zh": "九七式 57 毫米战车炮",
+"en": "57 mm Type 97"
+},
+{
+"key": "vw.gun75m3",
+"zh": "M3 75 毫米炮",
+"en": "75 mm M3"
+},
+{
+"key": "vw.gun75l48",
+"zh": "KwK 40 7.5 厘米炮",
+"en": "7.5 cm KwK 40"
+},
+{
+"key": "vw.gun75t3",
+"zh": "三式 75 毫米战车炮",
+"en": "75 mm Type 3"
+},
+{
+"key": "vw.gun76f34",
+"zh": "F-34 76 毫米炮",
+"en": "76 mm F-34"
+},
+{
+"key": "vw.gun76zis5",
+"zh": "ZiS-5 76 毫米炮",
+"en": "76 mm ZiS-5"
+},
+{
+"key": "vw.gun88kwk36",
+"zh": "KwK 36 8.8 厘米炮",
+"en": "8.8 cm KwK 36"
+},
+{
+"key": "vw.gun90m3",
+"zh": "M3 90 毫米炮",
+"en": "90 mm M3"
+},
+{
 "key": "vw.rh202",
 "zh": "Rh 202 20 毫米机关炮",
 "en": "20 mm Rh 202 autocannon"
@@ -11541,6 +11591,16 @@
 "en": "CH-47J Chinook"
 },
 {
+"key": "veh.chiha",
+"zh": "九七式中战车",
+"en": "Type 97 Chi-Ha"
+},
+{
+"key": "veh.chinu",
+"zh": "三式中战车",
+"en": "Type 3 Chi-Nu"
+},
+{
 "key": "veh.cram",
 "zh": "C-RAM 陆基密集阵",
 "en": "C-RAM"
@@ -11681,6 +11741,11 @@
 "en": "KPz 70 Main Battle Tank"
 },
 {
+"key": "veh.kv1",
+"zh": "KV-1 重型坦克",
+"en": "KV-1 Heavy Tank"
+},
+{
 "key": "veh.lcac",
 "zh": "726 型气垫艇",
 "en": "Type 726 LCAC"
@@ -11766,6 +11831,11 @@
 "en": "M1A2 SEPv2"
 },
 {
+"key": "veh.m26",
+"zh": "M26 潘兴重型坦克",
+"en": "M26 Pershing Heavy Tank"
+},
+{
 "key": "veh.m270",
 "zh": "M270 火箭炮",
 "en": "M270 MLRS"
@@ -11779,6 +11849,11 @@
 "key": "veh.m42",
 "zh": "M42「清道夫」自行高炮",
 "en": "M42 Duster SPAAG"
+},
+{
+"key": "veh.m4a4",
+"zh": "M4A4 谢尔曼中型坦克",
+"en": "M4A4 Sherman Medium Tank"
 },
 {
 "key": "veh.m551",
@@ -11906,9 +11981,24 @@
 "en": "PTL-02 Assault Gun"
 },
 {
+"key": "veh.pz3j",
+"zh": "III号坦克 J型",
+"en": "Pz.Kpfw. III Ausf. J"
+},
+{
+"key": "veh.pz4h",
+"zh": "IV号坦克 H型",
+"en": "Pz.Kpfw. IV Ausf. H"
+},
+{
 "key": "veh.rah66",
 "zh": "RAH-66 科曼奇",
 "en": "RAH-66 Comanche"
+},
+{
+"key": "veh.sherman",
+"zh": "M4 谢尔曼中型坦克",
+"en": "M4 Sherman Medium Tank"
 },
 {
 "key": "veh.strela1",
@@ -11966,9 +12056,19 @@
 "en": "Type 055 Destroyer"
 },
 {
+"key": "veh.t26",
+"zh": "T-26 轻型坦克",
+"en": "T-26 Light Tank"
+},
+{
 "key": "veh.t3485",
 "zh": "T-34-85 中型坦克",
 "en": "T-34-85 Medium Tank"
+},
+{
+"key": "veh.t34m42",
+"zh": "T-34 中型坦克（1942年型）",
+"en": "T-34 Medium Tank (1942)"
 },
 {
 "key": "veh.t50",
@@ -12029,6 +12129,11 @@
 "key": "veh.tiger",
 "zh": "虎式 UHT",
 "en": "Tiger UHT"
+},
+{
+"key": "veh.tiger1",
+"zh": "虎式重型坦克",
+"en": "Tiger I Heavy Tank"
 },
 {
 "key": "veh.type10",
@@ -12458,6 +12563,146 @@
 ]
 },
 {
+"zh": "长斧兵",
+"en": "Axemen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "铁甲骑士",
+"en": "Barded Knights",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "弩手",
+"en": "Crossbowmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "徒步骑士",
+"en": "Dismounted Knights",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "邓马克公国",
+"en": "Duchy of Dunmark",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "主帅卫队",
+"en": "General's Guard",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "大剑士",
+"en": "Greatswords",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "戟兵",
+"en": "Halberdiers",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "骑射手",
+"en": "Horse Archers",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "猎弓手",
+"en": "Hunters",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "铁冠",
+"en": "Iron Crown",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "标枪兵",
+"en": "Javelinmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "瓦伦王国",
+"en": "Kingdom of Valen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "民兵矛手",
+"en": "Levy Spearmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "长弓手",
+"en": "Longbowmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "披甲步兵",
+"en": "Men-at-Arms",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "骑士",
+"en": "Mounted Knights",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "侍从骑兵",
+"en": "Mounted Sergeants",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "大盾弩手",
+"en": "Pavise Crossbowmen",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
+"zh": "长枪方阵",
+"en": "Pike Square",
+"files": [
+"ReplicatedStorage/MedDefs.lua"
+]
+},
+{
 "zh": "有源相控阵（歼-15T，型号未公开）",
 "en": "AESA (J-15T, designation not public)",
 "files": [
@@ -12654,6 +12899,14 @@
 ]
 },
 {
+"zh": "沙盘建国",
+"en": "Sandtable Nations",
+"files": [
+"ReplicatedStorage/RtsDefs.lua",
+"StarterPlayer/StarterPlayerScripts/Client/Rts/Title.lua"
+]
+},
+{
 "zh": "防空瞄准镜",
 "en": "AA sight",
 "files": [
@@ -12703,6 +12956,20 @@
 ]
 },
 {
+"zh": "TZF 光学瞄准镜",
+"en": "TZF optical sight",
+"files": [
+"ReplicatedStorage/SightDefs.lua"
+]
+},
+{
+"zh": "光学瞄准镜",
+"en": "Telescopic sight",
+"files": [
+"ReplicatedStorage/SightDefs.lua"
+]
+},
+{
 "zh": "战机",
 "en": "Aircraft",
 "files": [
@@ -12746,6 +13013,13 @@
 ]
 },
 {
+"zh": "重型 / 主战坦克 · 第二条线",
+"en": "Heavy / MBT II",
+"files": [
+"ReplicatedStorage/TechTree.lua"
+]
+},
+{
 "zh": "重型 / 多用途",
 "en": "Heavy / Multirole",
 "files": [
@@ -12781,15 +13055,8 @@
 ]
 },
 {
-"zh": "主战坦克",
-"en": "MBT",
-"files": [
-"ReplicatedStorage/TechTree.lua"
-]
-},
-{
-"zh": "主战坦克 · 第二条线",
-"en": "MBT II",
+"zh": "中型 / 主战坦克",
+"en": "Medium / MBT",
 "files": [
 "ReplicatedStorage/TechTree.lua"
 ]
@@ -13759,7 +14026,7 @@
 "en": "MISSILE",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/AaFcs.lua",
-"StarterPlayer/StarterPlayerScripts/Client/WtFlight.lua"
+"StarterPlayer/StarterPlayerScripts/Client/MslMarks.lua"
 ]
 },
 {
@@ -15256,6 +15523,13 @@
 "en": "TNT equivalent",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/ModTree.lua"
+]
+},
+{
+"zh": "规避导弹",
+"en": "EVADE MISSILE",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/MslMarks.lua"
 ]
 },
 {
@@ -17240,13 +17514,6 @@
 ]
 },
 {
-"zh": "规避导弹",
-"en": "EVADE MISSILE",
-"files": [
-"StarterPlayer/StarterPlayerScripts/Client/WtFlight.lua"
-]
-},
-{
 "zh": "  未开放",
 "en": "  locked",
 "files": [
@@ -17310,8 +17577,15 @@
 ]
 },
 {
-"zh": "    剩余时间 ",
-"en": "    time left ",
+"zh": "  剩余时间 ",
+"en": "  ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "（还能出 %d 次）",
+"en": "  (%d left)",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -18429,6 +18703,16 @@
 "73 mm 2A28 Grom",
 "85 mm ZiS-S-53",
 "100 mm D-10S",
+"45 mm 20-K",
+"5 cm KwK 39",
+"57 mm Type 97",
+"75 mm M3",
+"7.5 cm KwK 40",
+"75 mm Type 3",
+"76 mm F-34",
+"76 mm ZiS-5",
+"8.8 cm KwK 36",
+"90 mm M3",
 "20 mm Rh 202 autocannon",
 "MILAN ATGM",
 "152 mm XM150 gun-launcher",
@@ -19445,6 +19729,8 @@
 "CG-47 Cruiser",
 "CH-47 Chinook",
 "CH-47J Chinook",
+"Type 97 Chi-Ha",
+"Type 3 Chi-Nu",
 "C-RAM",
 "DDG-125 Destroyer",
 "F-14A Tomcat",
@@ -19462,6 +19748,7 @@
 "Ka-52 Alligator",
 "Ka-58 Black Ghost",
 "KPz 70 Main Battle Tank",
+"KV-1 Heavy Tank",
 "Type 726 LCAC",
 "Landing Craft",
 "LCS-2 Littoral Combat Ship",
@@ -19478,9 +19765,11 @@
 "M1150 ABV",
 "M163 VADS",
 "M1A2 SEPv2",
+"M26 Pershing Heavy Tank",
 "M270 MLRS",
 "M2A3 Bradley",
 "M42 Duster SPAAG",
+"M4A4 Sherman Medium Tank",
 "M551 Sheridan light tank",
 "M60A1 MBT",
 "M60A3 TTS MBT",
@@ -19505,7 +19794,10 @@
 "PGZ-95 SPAAG",
 "PLZ-07 SPH",
 "PTL-02 Assault Gun",
+"Pz.Kpfw. III Ausf. J",
+"Pz.Kpfw. IV Ausf. H",
 "RAH-66 Comanche",
+"M4 Sherman Medium Tank",
 "9K31 Strela-1 SAM",
 "Stryker",
 "SU-100 Tank Destroyer",
@@ -19517,7 +19809,9 @@
 "Type 022 Missile Boat",
 "Type 054A Frigate",
 "Type 055 Destroyer",
+"T-26 Light Tank",
 "T-34-85 Medium Tank",
+"T-34 Medium Tank (1942)",
 "T-50 (Su-57 prototype)",
 "T-64A MBT",
 "T-64B MBT",
@@ -19530,6 +19824,7 @@
 "T-80U MBT",
 "T-90M Proryv MBT",
 "Tiger UHT",
+"Tiger I Heavy Tank",
 "Type 10 MBT",
 "Type 59 Medium Tank",
 "Type 69-II Medium Tank",
@@ -19596,6 +19891,26 @@
 "Phalanx Ku-band search / track radar (est.)",
 "RPS-42 hemispheric radar (4 panels)",
 "Type 625 search / tracking radar (est.)",
+"Axemen",
+"Barded Knights",
+"Crossbowmen",
+"Dismounted Knights",
+"Duchy of Dunmark",
+"General's Guard",
+"Greatswords",
+"Halberdiers",
+"Horse Archers",
+"Hunters",
+"Iron Crown",
+"Javelinmen",
+"Kingdom of Valen",
+"Levy Spearmen",
+"Longbowmen",
+"Men-at-Arms",
+"Mounted Knights",
+"Mounted Sergeants",
+"Pavise Crossbowmen",
+"Pike Square",
 "AESA (J-15T, designation not public)",
 "AESA (J-16, designation not public)",
 "AESA (J-35, designation not public)",
@@ -19624,6 +19939,7 @@
 "RP-26 Taifun-M pulse",
 "SL-8A (Type 208A) monopulse",
 "Type 1493 pulse-Doppler (also reported as Type 1474)",
+"Sandtable Nations",
 "AA sight",
 "Ballistic telescope",
 "Digital FCS sight",
@@ -19631,17 +19947,19 @@
 "LRF sight",
 "TPD rangefinder sight",
 "TSh optical sight",
+"TZF optical sight",
+"Telescopic sight",
 "Aircraft",
 "Attack",
 "China",
 "Fighters",
 "Germany",
+"Heavy / MBT II",
 "Heavy / Multirole",
 "IFV",
 "Japan",
 "Light / TD",
-"MBT",
-"MBT II",
+"Medium / MBT",
 "Russia",
 "SPAA",
 "USA",
@@ -19945,6 +20263,7 @@
 "Research  ",
 "Researching ",
 "SACLOS",
+"EVADE MISSILE",
 " ms",
 " · %d drawn",
 " · terrain chunks streamed out %d× (low memory)",
@@ -20198,7 +20517,6 @@
 "stand-in",
 "vs HEAT",
 "vs KE",
-"EVADE MISSILE",
 "  locked",
 "B / Esc to close",
 "BATTLE MAP",
@@ -20207,7 +20525,7 @@
 "Ours",
 "Preparation  ",
 "SPAWNED",
-"    time left ",
+"  (%d left)",
 " min",
 "Ammo: as loaded in the hangar",
 "Ground vehicle",

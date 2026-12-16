@@ -40,7 +40,7 @@ local d = VD.get("zbl08g")
 local it = TT.get("cn_zbl08g")
 local mk = IM.alias and IM.alias.zbl08g
 check(d ~= nil and it ~= nil and it.veh == "zbl08g", "VehDefs、科技树都有")
-check(it and it.rank == 6 and it.col == 4 and it.prev == "cn_86", string.format("科技树：%s 级、第 %s 列、前置 %s", tostring(it and it.rank), tostring(it and it.col), tostring(it and it.prev)))
+check(it and it.rank == TT.WW + 6 and it.col == 4 and it.prev == "cn_86", string.format("科技树：%s 级、第 %s 列、前置 %s", tostring(it and it.rank), tostring(it and it.col), tostring(it and it.prev)))
 check(mk == "zbl08g" and IM.m and IM.m.zbl08g ~= nil and IM.m.zbl08g.tur ~= nil and IM.m.zbl08g.gun ~= nil, "模型元数据（炮塔转轴、炮耳轴）")
 check(W.PROF.zbl08g ~= nil and W.PROF.zbl08g.lay == "ifv", "装甲表、布局")
 check(C.T("veh.zbl08g") ~= "veh.zbl08g", "有名字：" .. C.T("veh.zbl08g"))

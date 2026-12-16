@@ -82,6 +82,28 @@ VehDefs.W = {
   gun85 = { kind = "shell", dmg = 330, speed = 2218, drop = 0.19, splash = 5, rate = 8.0, mag = 1, reload = 0, reserve = 55, range = 2000,
     vs = { inf = 0.8, light = 1.3, armor = 0.85, air = 0.8, ship = 0.6, fort = 1.0 }, fx = "tank", cal = 0.3 },
   -- SU-100（引进）的 100 毫米 D-10S（11-28）：同 59 式的 D-10T 一族，手动装填（分装式，比 59 式慢一点）、33 发
+  -- 12-16 二战的坦克炮（用户「你把坦克从2战开始吧 每个系」）：手动装填（rate 秒 / 发）、备弹照真车；speed 是第一种弹的初速（格 / 秒），
+  --   各弹自己的初速、阻力见 Ballistics.AMMO（gun45 等的弹种表在 Ballistics.GUN）；低初速炮（九七式短炮）下坠大
+  gun45 = { kind = "shell", dmg = 180, speed = 2128, drop = 0.22, splash = 3.5, rate = 3.2, mag = 1, reload = 0, reserve = 122, range = 1800,
+    vs = { inf = 0.8, light = 1.3, armor = 0.8, air = 0.8, ship = 0.5, fort = 0.9 }, fx = "tank", cal = 0.18 },    -- T-26：20-K 45 毫米
+  gun50l60 = { kind = "shell", dmg = 220, speed = 2338, drop = 0.21, splash = 4, rate = 4.5, mag = 1, reload = 0, reserve = 84, range = 2000,
+    vs = { inf = 0.8, light = 1.3, armor = 0.85, air = 0.8, ship = 0.5, fort = 0.9 }, fx = "tank", cal = 0.2 },     -- III 号 J：5 厘米 KwK 39 L/60
+  gun57t97 = { kind = "shell", dmg = 200, speed = 977, drop = 0.35, splash = 4, rate = 4.0, mag = 1, reload = 0, reserve = 120, range = 1200,
+    vs = { inf = 0.9, light = 1.2, armor = 0.8, air = 0.6, ship = 0.5, fort = 1.0 }, fx = "tank", cal = 0.22 },    -- 九七式中战车：57 毫米九七式短炮（349 米 / 秒）
+  gun75m3 = { kind = "shell", dmg = 280, speed = 1730, drop = 0.23, splash = 4.5, rate = 6.5, mag = 1, reload = 0, reserve = 97, range = 2000,
+    vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.8, ship = 0.6, fort = 1.0 }, fx = "tank", cal = 0.27 },   -- M4、M4A4：75 毫米 M3
+  gun75l48 = { kind = "shell", dmg = 290, speed = 2100, drop = 0.21, splash = 4.5, rate = 6.5, mag = 1, reload = 0, reserve = 87, range = 2200,
+    vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.8, ship = 0.6, fort = 1.0 }, fx = "tank", cal = 0.27 },   -- IV 号 H：7.5 厘米 KwK 40 L/48
+  gun75t3 = { kind = "shell", dmg = 280, speed = 1904, drop = 0.22, splash = 4.5, rate = 7.0, mag = 1, reload = 0, reserve = 55, range = 2000,
+    vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.8, ship = 0.6, fort = 1.0 }, fx = "tank", cal = 0.27 },   -- 三式中战车：75 毫米三式战车炮
+  gun76f34 = { kind = "shell", dmg = 285, speed = 1854, drop = 0.22, splash = 4.5, rate = 6.0, mag = 1, reload = 0, reserve = 77, range = 2000,
+    vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.8, ship = 0.6, fort = 1.0 }, fx = "tank", cal = 0.28 },   -- T-34（1942）：76.2 毫米 F-34
+  gun76zis5 = { kind = "shell", dmg = 285, speed = 1854, drop = 0.22, splash = 4.5, rate = 7.0, mag = 1, reload = 0, reserve = 114, range = 2000,
+    vs = { inf = 0.9, light = 1.3, armor = 0.85, air = 0.8, ship = 0.6, fort = 1.0 }, fx = "tank", cal = 0.28 },   -- KV-1：76.2 毫米 ZiS-5（弹道同 F-34）
+  gun88kwk36 = { kind = "shell", dmg = 350, speed = 2164, drop = 0.2, splash = 5, rate = 8.0, mag = 1, reload = 0, reserve = 92, range = 2400,
+    vs = { inf = 0.9, light = 1.3, armor = 0.9, air = 0.8, ship = 0.6, fort = 1.1 }, fx = "tank", cal = 0.32 },    -- 虎式：8.8 厘米 KwK 36 L/56
+  gun90m3 = { kind = "shell", dmg = 360, speed = 2388, drop = 0.19, splash = 5, rate = 8.0, mag = 1, reload = 0, reserve = 70, range = 2400,
+    vs = { inf = 0.9, light = 1.3, armor = 0.9, air = 0.8, ship = 0.6, fort = 1.1 }, fx = "tank", cal = 0.33 },    -- M26 潘兴：90 毫米 M3
   gun100s = { kind = "shell", dmg = 400, speed = 2506, drop = 0.18, splash = 6, rate = 8.2, mag = 1, reload = 0, reserve = 33, range = 2200,
     vs = { inf = 0.8, light = 1.3, armor = 0.9, air = 0.8, ship = 0.6, fort = 1.1 }, fx = "tank", cal = 0.34 },
   gun100d = { kind = "shell", dmg = 400, speed = 2484, drop = 0.18, splash = 6, rate = 7.5, mag = 1, reload = 0, reserve = 34, range = 2200,
@@ -358,6 +380,99 @@ D.su100 = tracked({ cat = "tank", L = 16.4, W = 8.7, H = 6.3, hullH = 4.2, clear
   sight = V(-1.0, 0.6, -0.4), cupola = V(1.6, 2.2, 1.6),
   sightZoom = { day = { 4 } },   -- TSh-19 定倍 4 倍
   weapons = { "gun100s" } })
+
+---------------------------------------------------------------- 二战的坦克（12-16，用户「你把坦克从2战开始吧 每个系」「从sketch上找」）
+-- Sketchfab 真模型（tools/models/blveh.json：pz3j、pz4h、tiger1、sherman、m26、t34m42、kv1、chiha、chinu、t26；CC-BY-4.0，署名 models/veh/credits.txt）。
+--   尺寸照真车（米 × 2.8）；炮塔转轴、炮耳轴、炮口距离照模型量的（ImportedMeta 同名一行：炮塔座圈按炮塔主体的截面量、炮耳按炮那一组的最后端）；
+--   车速：公路最高速、倒车（公里 / 时 ÷ 3.6 × 2.8）；accel ≈ 0.22 × 马力 / 吨。都没有稳定器（noStab）、没有夜视（WtOptics none）、没有测距仪（NO_LRF）；
+--   观瞄是那个年代的光学瞄准镜（倍率照真镜子）。负重轮那一行是没导入原模型时零件拼车用的（估）
+-- III 号坦克 J 型（1941，5 厘米 KwK 39 L/60）：21.5 吨、迈巴赫 HL 120 TRM 300 马力、公路 40 公里 / 时、倒车约 10；五人车组；TZF 5e 2.4 倍
+D.pz3j = tracked({ cat = "tank", L = 15.5, W = 8.3, H = 7.0, hullH = 4.7, clear = 1.1, speed = 31.1, accel = 3.1, rev = 7.8, turn = 30, noStab = true,
+  rw = { n = 6, r = 0.73, x = 3.4, z0 = -5.3, z1 = 4.7 }, skirt = false,
+  turret = { pivot = V(0.1, 4.69, -1.0), size = V(5.0, 2.2, 5.8), style = "round", trav = 15, elev = { -10, 20 }, bustle = 0.8 },
+  gun = { pivot = V(-0.035, 0.89, -2.07), len = 6.9, cal = 0.2, fume = false }, coax = V(0.47, 0.84, -2.3),
+  sight = V(-0.6, 0.95, -2.0), cupola = V(0, 2.2, 1.6),
+  sightZoom = { day = { 2.4 } },
+  weapons = { "gun50l60", "coax" } })
+-- IV 号坦克 H 型（1943，7.5 厘米 KwK 40 L/48）：25 吨、迈巴赫 HL 120 TRM 300 马力、公路 38 公里 / 时、倒车约 7；炮塔偏左 6.6 厘米（真车如此）；TZF 5f 2.5 倍
+D.pz4h = tracked({ cat = "tank", L = 16.5, W = 8.1, H = 7.5, hullH = 4.7, clear = 1.1, speed = 29.6, accel = 2.6, rev = 5.4, turn = 28, noStab = true,
+  rw = { n = 8, r = 0.66, x = 3.4, z0 = -5.2, z1 = 5.0 }, skirt = false,
+  turret = { pivot = V(-0.12, 4.71, 0.1), size = V(5.2, 2.2, 4.6), style = "round", trav = 14, elev = { -8, 20 }, bustle = 1.0 },
+  gun = { pivot = V(0.13, 0.89, -1.99), len = 8.0, cal = 0.27, fume = false }, coax = V(0.6, 0.85, -2.2),
+  sight = V(-0.6, 0.95, -1.9), cupola = V(0, 2.4, 1.8),
+  sightZoom = { day = { 2.5 } },
+  weapons = { "gun75l48", "coax" } })
+-- 虎式重型坦克（VI 号 E 型，1942，8.8 厘米 KwK 36 L/56）：57 吨、迈巴赫 HL 230 P45 700 马力、公路 45 公里 / 时、倒车约 10；液压炮塔 12°/秒上下；
+--   交错负重轮（每边八轴）；TZF 9b 2.5 倍
+D.tiger1 = tracked({ cat = "tank", L = 17.7, W = 10.0, H = 8.4, hullH = 5.2, clear = 1.3, speed = 35.0, accel = 2.7, rev = 7.8, turn = 22, noStab = true,
+  rw = { n = 8, r = 1.12, x = 3.9, z0 = -6.0, z1 = 6.0 }, skirt = false,
+  turret = { pivot = V(0.02, 5.2, -0.9), size = V(7.0, 2.5, 8.0), style = "round", trav = 12, elev = { -8, 15 }, bustle = 1.2 },
+  gun = { pivot = V(-0.14, 0.91, -3.51), len = 11.1, cal = 0.32, fume = false }, coax = V(0.6, 0.85, -3.7),
+  sight = V(-0.7, 0.95, -3.4), cupola = V(-1.0, 2.5, 1.3),
+  sightZoom = { day = { 2.5 } },
+  weapons = { "gun88kwk36", "coax" } })
+-- M4 谢尔曼中型坦克（1941 年定型，75 毫米 M3）：30.3 吨、大陆 R975 星形发动机 400 马力、公路 38.6 公里 / 时、倒车约 6；液压炮塔 24°/秒；
+--   真车有垂直向陀螺稳定器（常被乘员关掉；游戏里按没有算）；M70F 3 倍望远镜
+D.sherman = tracked({ cat = "tank", L = 16.4, W = 7.3, H = 7.7, hullH = 5.0, clear = 1.2, speed = 30.0, accel = 2.9, rev = 4.7, turn = 26, noStab = true,
+  rw = { n = 6, r = 0.71, x = 3.0, z0 = -5.0, z1 = 4.8 }, skirt = false,
+  turret = { pivot = V(0, 5.03, -0.2), size = V(5.4, 2.4, 6.6), style = "round", trav = 24, elev = { -10, 25 }, bustle = 1.0 },
+  gun = { pivot = V(0, 0.87, -2.07), len = 5.65, cal = 0.27, fume = false }, coax = V(0.55, 0.85, -2.3),
+  sight = V(-0.6, 1.1, -1.9), cupola = V(0.9, 2.3, 0.5),
+  sightZoom = { day = { 3 } },
+  weapons = { "gun75m3", "coax" } })
+-- M4A4 谢尔曼（中国驻印军 / 远征军 1944 年的美援车；用户的中系二级）：车体加长（6.06 米）、克莱斯勒 A57 多排发动机 425 马力、31.6 吨、公路 40 公里 / 时；
+--   模型借 M4（ImportedMeta 的 alias m4a4 → sherman），炮、弹同 M4
+D.m4a4 = variant(D.sherman, { like = "sherman", L = 17.0, speed = 31.1, accel = 3.0 })
+-- M26 潘兴重型坦克（1945，90 毫米 M3）：41.9 吨、福特 GAF 500 马力、公路 40 公里 / 时、倒车约 10；液压炮塔 24°/秒；M71C 4 倍望远镜
+D.m26 = tracked({ cat = "tank", L = 17.7, W = 9.8, H = 7.8, hullH = 4.3, clear = 1.2, speed = 31.1, accel = 2.6, rev = 7.8, turn = 24, noStab = true,
+  rw = { n = 6, r = 0.92, x = 3.8, z0 = -5.6, z1 = 5.0 }, skirt = false,
+  turret = { pivot = V(0, 4.3, -1.0), size = V(6.3, 2.4, 8.0), style = "round", trav = 24, elev = { -10, 20 }, bustle = 1.6 },
+  gun = { pivot = V(0.08, 1.83, -3.27), len = 12.4, cal = 0.33, fume = false }, coax = V(0.6, 1.8, -3.5),
+  sight = V(-0.7, 1.9, -3.2), cupola = V(1.0, 2.6, 0.5),
+  sightZoom = { day = { 4 } },
+  weapons = { "gun90m3", "coax" } })
+-- T-34 中型坦克（1942 年型，76.2 毫米 F-34）：30.9 吨、V-2-34 柴油机 500 马力（16 马力 / 吨）、公路 54 公里 / 时、倒车约 7；四人车组；TMFD-7 2.5 倍
+D.t34m42 = tracked({ cat = "tank", L = 16.6, W = 8.4, H = 7.3, hullH = 4.8, clear = 1.1, speed = 42.0, accel = 3.6, rev = 5.4, turn = 30, noStab = true,
+  rw = { n = 5, r = 1.16, x = 3.2, z0 = -4.8, z1 = 4.8 }, skirt = false,
+  turret = { pivot = V(0, 4.77, -1.2), size = V(5.1, 2.4, 5.8), style = "round", trav = 25, elev = { -5, 26 }, bustle = 0.8 },
+  gun = { pivot = V(0, 1.94, -1.86), len = 5.66, cal = 0.28, fume = false }, coax = V(0.5, 1.9, -2.0),
+  sight = V(-0.6, 2.0, -1.8), cupola = V(0, 2.5, 0.5),
+  sightZoom = { day = { 2.5 } },
+  weapons = { "gun76f34", "coax" } })
+-- KV-1 重型坦克（1941 年型，76.2 毫米 ZiS-5）：47.5 吨、V-2K 600 马力、公路 35 公里 / 时、倒车约 5；炮塔转得慢（12°/秒上下）；五人车组；2.5 倍
+D.kv1 = tracked({ cat = "tank", L = 18.9, W = 9.3, H = 7.6, hullH = 4.84, clear = 1.2, speed = 27.2, accel = 2.8, rev = 3.9, turn = 22, noStab = true,
+  rw = { n = 6, r = 0.84, x = 3.5, z0 = -6.0, z1 = 5.5 }, skirt = false,
+  turret = { pivot = V(0, 4.84, -1.0), size = V(5.2, 2.6, 7.0), style = "round", trav = 12, elev = { -5, 25 }, bustle = 1.0 },
+  gun = { pivot = V(0.11, 1.45, -2.45), len = 6.44, cal = 0.28, fume = false }, coax = V(0.6, 1.4, -2.6),
+  sight = V(-0.7, 1.5, -2.3), cupola = V(0, 2.7, 0.8),
+  sightZoom = { day = { 2.5 } },
+  weapons = { "gun76zis5", "coax" } })
+-- 九七式中战车 Chi-Ha（1938，57 毫米九七式短炮）：15 吨、三菱 SA12200VD 柴油机 170 马力、公路 38 公里 / 时；炮塔偏在车体右边（真车如此）；
+--   低初速炮（349 米 / 秒），远了要抬很高；四人车组；2.5 倍（估）
+D.chiha = tracked({ cat = "tank", L = 15.5, W = 6.5, H = 6.2, hullH = 4.4, clear = 1.1, speed = 29.6, accel = 2.5, rev = 6.2, turn = 30, noStab = true,
+  rw = { n = 6, r = 0.75, x = 2.6, z0 = -4.6, z1 = 4.4 }, skirt = false,
+  turret = { pivot = V(0.7, 4.42, -0.6), size = V(3.6, 2.0, 4.4), style = "round", trav = 15, elev = { -9, 11 }, bustle = 0.3 },
+  gun = { pivot = V(0.06, 1.28, -1.55), len = 2.67, cal = 0.22, fume = false }, coax = V(0.4, 1.2, -1.6),
+  sight = V(-0.5, 1.3, -1.4), cupola = V(-0.2, 2.2, 0.0),
+  sightZoom = { day = { 2.5 } },
+  weapons = { "gun57t97", "coax" } })
+-- 三式中战车 Chi-Nu（1944，75 毫米三式战车炮）：18.8 吨、三菱一〇〇式 V-12 柴油机 240 马力、公路 39 公里 / 时；大炮塔（尾舱很长）手摇方向机；五人车组；3 倍（估）
+D.chinu = tracked({ cat = "tank", L = 16.0, W = 6.5, H = 7.3, hullH = 4.37, clear = 1.1, speed = 30.3, accel = 2.8, rev = 6.2, turn = 28, noStab = true,
+  rw = { n = 6, r = 0.75, x = 2.6, z0 = -4.6, z1 = 4.6 }, skirt = false,
+  turret = { pivot = V(0, 4.37, -1.0), size = V(5.0, 2.0, 6.8), style = "round", trav = 10, elev = { -10, 20 }, bustle = 2.0 },
+  gun = { pivot = V(0.08, 1.5, -1.72), len = 6.83, cal = 0.28, fume = false }, coax = V(0.5, 1.4, -1.9),
+  sight = V(-0.6, 1.5, -1.6), cupola = V(-0.8, 2.6, 0.2),
+  sightZoom = { day = { 3 } },
+  weapons = { "gun75t3", "coax" } })
+-- T-26 轻型坦克（1933 年型，45 毫米 20-K；1938 年苏联援华的就是这一型）：10.3 吨、GAZ T-26 汽油机 97 马力、公路 31 公里 / 时；
+--   炮塔偏左；三人车组；TOP 2.5 倍
+D.t26 = tracked({ cat = "tank", L = 13.0, W = 6.8, H = 6.3, hullH = 4.36, clear = 1.1, speed = 24.1, accel = 2.1, rev = 4.7, turn = 32, noStab = true,
+  rw = { n = 8, r = 0.42, x = 2.8, z0 = -4.2, z1 = 3.6 }, skirt = false,
+  turret = { pivot = V(-0.39, 4.36, 0.3), size = V(4.4, 2.0, 5.2), style = "round", trav = 20, elev = { -6, 22 }, bustle = 0.8 },
+  gun = { pivot = V(0, 1.03, -2.09), len = 4.55, cal = 0.18, fume = false }, coax = V(0.45, 1.0, -2.2),
+  sight = V(-0.5, 1.1, -1.9), cupola = V(0.4, 2.2, 0.6),
+  sightZoom = { day = { 2.5 } },
+  weapons = { "gun45", "coax" } })
 -- 69-II 式（1982 出口型）：同一个车体、580 马力，炮控稳定器、激光测距、尾翼稳定脱壳穿甲弹；同一个模型（ImportedMeta 的 alias）
 --   11-27：like = 59 式（HudIcons 只拍了 59 式：驾驶界面的剪影退到它）；有稳定器（noStab = false：59 式那一型是 true，深拷会拷过来）
 D.type69 = variant(D.type59, { like = "type59", noStab = false, accel = 3.5, speed = 38.9, weapons = { "gun100d69", "coax" }, sightZoom = { day = { 3.5, 7 }, th = { 4 } } })
@@ -942,7 +1057,9 @@ local NO_LRF = { leo1 = true, m60a1 = true, bmp1 = true, t64a = true,   -- T-64A
   brdm2 = true, strela1 = true, type87rcv = true,   -- 11-27 补的：BRDM-2 的 PP-61AM、箭-1 的光学瞄准具、87 式的潜望瞄准镜都没有激光测距
   m60 = true, m60a1rise = true, leo1a1a1 = true,   -- 11-27 拆出来的：M60 / M60A1 RISE 合像测距仪、豹 1A1A1 体视测距仪
   type86 = true, m2a0 = true, m2a2 = true,   -- 86 式（同 BMP-1）、M2 / M2A2 的 ISU 都没有激光测距
-  m42 = true }   -- 12-02：M42 只有光学瞄准具
+  m42 = true,   -- 12-02：M42 只有光学瞄准具
+  -- 12-16 二战的坦克都没有测距仪（车长、炮长目测 / 瞄准镜里的分划估距）
+  pz3j = true, pz4h = true, tiger1 = true, sherman = true, m4a4 = true, m26 = true, t34m42 = true, kv1 = true, chiha = true, chinu = true, t26 = true }
 -- 战斗全重（吨；用户「把123做掉」③ 撞车、翻车：VehCollide.lua 按它分撞击的速度变化——重车撞轻车，轻车的车组撞晕、重车几乎没事）：
 --   上面各型注释里写过的照公开资料抄过来，没查到准数的标「估」（同底盘、同代的车比着估）
 local MASS = {
@@ -954,6 +1071,8 @@ local MASS = {
   --   BRDM-2、箭-1、铠甲-S1（估：KamAZ-6560 底盘满载 30 吨上下）、T-34-85、SU-100
   t90m = 46.5, t90a = 46.5, t80u = 46, t80b = 42.5, t80bvm = 46, t64a = 38, t64b = 39, t72b3 = 46, t72ural = 41, t72a = 41.5, t72b = 44.5,
   bmpt = 47, bmp1 = 13.3, type86 = 13.3, bmp2 = 14.3, bmp2m = 15, brdm2 = 7, strela1 = 7, pantsir = 30, t3485 = 32, su100 = 31.6,
+  -- 12-16 二战的坦克（照公开资料）：III 号 J、IV 号 H、虎式、M4 / M4A4、M26、T-34（1942）、KV-1、九七式、三式、T-26
+  pz3j = 21.5, pz4h = 25, tiger1 = 57, sherman = 30.3, m4a4 = 31.6, m26 = 41.9, t34m42 = 30.9, kv1 = 47.5, chiha = 15, chinu = 18.8, t26 = 10.3,
   -- 德国：豹 2A6 / 2A7V / 2A4 / 2A0（估）/ 2A5（估）、豹 1 / 1A1A1 / 1A5、猎豹（1A2 同 1A1）、黄鼠狼 1A3、KPz 70
   leo2a6 = 59.9, leo2a7v = 66.5, leo2a4 = 55, leo2a0 = 55.2, leo2a5 = 59.5, leo1 = 40, leo1a1a1 = 42.4, leo1a5 = 42.4,
   gepard1a1 = 47.5, gepard1a2 = 47.5, marder1a3 = 35, kpz70 = 50,
@@ -1285,7 +1404,10 @@ end
 --   14.5 毫米 ≈ 0.1、12.7 毫米 ≈ 0.06、7.62 毫米 ≈ 0.02
 local RECOIL = {
   { "^gun152k70", 36, 0.4 }, { "^gun125", 30, 0.34 }, { "^gun120", 28, 0.34 }, { "^gun105", 19, 0.3 }, { "^gun100d", 23, 0.5 }, { "^gun100s", 23, 0.5 },
-  { "^gun100$", 6, 0.3 }, { "^gun152$", 18, 0.4 }, { "^gun85", 13, 0.45 }, { "^gun73", 2, 0.2 },
+  { "^gun100$", 6, 0.3 }, { "^gun152$", 18, 0.4 }, { "^gun85", 13, 0.45 },
+  -- 12-16 二战的坦克炮（冲量 ≈ 弹重 × 初速 + 装药 × 1.5 倍初速，估）：45 毫米 1.5、5 厘米 L/60 3.5、57 毫米短炮 1、75 毫米 5～8、76.2 毫米 5.2、8.8 厘米 11、90 毫米 14
+  { "^gun45$", 1.5, 0.25 }, { "^gun50l60", 3.5, 0.3 }, { "^gun57t97", 1.0, 0.2 }, { "^gun75m3", 5.1, 0.3 }, { "^gun75l48", 7.8, 0.35 }, { "^gun75t3", 5.8, 0.33 },
+  { "^gun76", 5.2, 0.33 }, { "^gun88kwk36", 11.2, 0.45 }, { "^gun90m3", 14, 0.4 }, { "^gun73", 2, 0.2 },
   { "^bofors40", 1.2, 0.06 }, { "^ac35", 1.15, 0.05 }, { "^ac30", 0.55, 0.04 }, { "^ac2a42", 0.55, 0.04 }, { "^zpt99", 0.55, 0.04 }, { "^ac25", 0.35, 0.035 },
   { "^m242", 0.35, 0.035 }, { "^rh202", 0.2, 0.025 }, { "^vulcan", 0.2, 0.02 }, { "^kpvt", 0.1, 0.02 },
 }

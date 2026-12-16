@@ -38,6 +38,9 @@ const GLB = {
   // 11-27 拆开重叠的版本（同族的老 / 新型号拍同一个模型）：M1 一族
   m1: 'm1a1', m1ip: 'm1a1', m1a1hc: 'm1a1', m1a2base: 'm1a2dc', m1a2sep: 'm1a2dc', m1a2sep3: 'm1a2dc',
   m1a1base: 'm1a1',   // 11-27 审查：科技树的 M1A1（1985 年的弹、没有 ARAT），同 M1A1 的模型
+  // 12-16 第九十五包：二战的坦克（科技树前面加的 I、II 级；M4A4 借 M4 的模型）
+  pz3j: 'pz3j', pz4h: 'pz4h', tiger1: 'tiger1', sherman: 'sherman', m4a4: 'sherman', m26: 'm26', t34m42: 't34m42', kv1: 'kv1',
+  chiha: 'chiha', chinu: 'chinu', t26: 't26',
   m60: 'm60a3', m60a1rise: 'm60a3', leo1a1a1: 'leo1', leo2a0: 'leo2a6', leo2a5: 'leo2a6',   // M60、豹
   ztz96base: 'ztz96', ztz96a: 'ztz96', ztz99base: 'ztz99a2', type86: 'bmp1', t90a: 't90m', m2a0: 'm2a3', m2a2: 'm2a3',   // 中、俄、布雷德利
 };

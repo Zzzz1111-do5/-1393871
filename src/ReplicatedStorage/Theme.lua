@@ -60,14 +60,17 @@ Theme.F = {
 Theme.S = { tiny = 12, small = 13, body = 15, sub = 17, title = 21, big = 29, huge = 42 }
 -- 科技树等级的底色（用户 11-25「载具科技树不同等级的载具背景颜色要有区别」）：一级一个色，压暗、偏军用色，不用蓝；
 --   科技树每一级的横条、车卡车图底板、机库阵容卡、详情大图都按它（Theme.rankGrad）
+--   12-16 科技树前面加了二战两级（I 1936–1941、II 1942–1945）：铁灰、赭灰两色接在最前面，原来七级的颜色跟着顺延到 III–IX
 Theme.RANK = {
-  Color3.fromRGB(86, 104, 80),    -- I   灰绿
-  Color3.fromRGB(108, 106, 62),   -- II  橄榄
-  Color3.fromRGB(124, 104, 70),   -- III 沙褐
-  Color3.fromRGB(128, 86, 58),    -- IV  铜褐
-  Color3.fromRGB(122, 64, 62),    -- V   砖红
-  Color3.fromRGB(102, 70, 98),    -- VI  紫褐
-  Color3.fromRGB(132, 112, 52),   -- VII 暗金
+  Color3.fromRGB(96, 94, 86),     -- I   铁灰（二战前期）
+  Color3.fromRGB(110, 92, 76),    -- II  赭灰（二战后期）
+  Color3.fromRGB(86, 104, 80),    -- III 灰绿
+  Color3.fromRGB(108, 106, 62),   -- IV  橄榄
+  Color3.fromRGB(124, 104, 70),   -- V   沙褐
+  Color3.fromRGB(128, 86, 58),    -- VI  铜褐
+  Color3.fromRGB(122, 64, 62),    -- VII 砖红
+  Color3.fromRGB(102, 70, 98),    -- VIII 紫褐
+  Color3.fromRGB(132, 112, 52),   -- IX  暗金
 }
 function Theme.rankColor(r) return Theme.RANK[math.clamp(math.floor(r or 1), 1, #Theme.RANK)] end
 Theme.R = 2   -- 圆角（像素）：方正、硬朗

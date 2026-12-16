@@ -10367,5 +10367,526 @@
    2.903
   ],
   "baseOnly": true
+ },
+ "pz3j": {
+  "_说明": "III 号坦克 J 型（5 厘米 KwK 39 L/60 长身管；ArtemKomonov，Sketchfab 154de167f29b4387b92c83a7b54cb2bc「PzKpfw III Ausf. J」，CC-BY-4.0）；用户 12-16「你把坦克从2战开始吧 每个系」「从sketch上找」——德系一级（1936–1941）。原模型车头朝 −X（转 −90°），网格按材质合并（21 块），车体（连履带、挡泥板）长约 9.8 个单位 → 真车 5.52 米；炮管、防盾按框拆进 Gun，炮塔（座圈以上、连车长塔、后面的储物箱）按连通块中心框进 Turret；发动机舱盖上铺的那面带卐字的对空识别旗（材质 .011，布料模拟的密网格，占原模型一半多的面）整块删掉（dropMat）——Roblox 社区规则不许出现；剩下的减面到一成万个三角形左右（decimateBy 0.7，先焊重合顶点）——原模型 32 万面，十几辆车同场太重",
+  "uid": "154de167f29b4387b92c83a7b54cb2bc",
+  "title": "III 号坦克 J 型",
+  "rotZ": -90,
+  "length": 5.52,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     -6.35,
+     -1.55,
+     1.0,
+     1.95,
+     -0.7,
+     0.7
+    ]
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -2.35,
+     2.4,
+     1.05,
+     3.2,
+     -1.75,
+     1.75
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "pz3j"
+  ],
+  "credit": "III 号坦克 J 型：PzKpfw III Ausf. J，作者 ArtemKomonov（https://sketchfab.com/3d-models/pzkpfw-iii-ausf-j-154de167f29b4387b92c83a7b54cb2bc），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"PzKpfw III Ausf. J\" (https://sketchfab.com/3d-models/pzkpfw-iii-ausf-j-154de167f29b4387b92c83a7b54cb2bc) by ArtemKomonov licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、删掉发动机舱盖上带卐字的对空识别旗、减面、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   -0.5349,
+   0.9989,
+   -0.0271
+  ],
+  "decimateBy": [
+   [
+    1000000000,
+    0.7
+   ]
+  ],
+  "weld": true,
+  "dropMat": [
+   "^\\.011$"
+  ]
+ },
+ "pz4h": {
+  "_说明": "IV 号坦克 H 型（7.5 厘米 KwK 40 L/48；mckechniegreg6，Sketchfab 098195c920b645e3af7ae7a744caeda2「Panzer IV」，CC-BY-4.0）——德系二级（1942–1945）。原模型按米、车头朝 +Z（转 180°），不缩放；零件有名字（材质后缀 _low_turret / _low_hull）：炮管 barrel、炮口制退器 muzzle、炮架 mount、并列机枪 gun_002 进 Gun，别的 _low_turret 零件（炮塔、车长塔、侧舱门、观察窗）进 Turret；减面到一成多万个三角形（decimateBy 0.45，先焊重合顶点）——原模型 24 万面，十几辆车同场太重",
+  "uid": "098195c920b645e3af7ae7a744caeda2",
+  "title": "IV 号坦克 H 型",
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "uv0": true,
+  "alias": [
+   "pz4h"
+  ],
+  "credit": "IV 号坦克 H 型：Panzer IV，作者 mckechniegreg6（https://sketchfab.com/3d-models/panzer-iv-098195c920b645e3af7ae7a744caeda2），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Panzer IV\" (https://sketchfab.com/3d-models/panzer-iv-098195c920b645e3af7ae7a744caeda2) by mckechniegreg6 licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "groupsRe": {
+   "Gun": [
+    "^(barrel|muzzle|mount|gun_002)_low_turret"
+   ],
+   "Turret": [
+    "_low_turret_0$"
+   ]
+  },
+  "tur": [
+   0.0429,
+   1.6694,
+   -0.3407
+  ],
+  "decimateBy": [
+   [
+    1000000000,
+    0.45
+   ]
+  ],
+  "weld": true
+ },
+ "tiger1": {
+  "_说明": "虎式重型坦克（VI 号 E 型，8.8 厘米 KwK 36 L/56；M1RON，Sketchfab 5dde7ae017584613a823784f744935fc「Tiger I (PzKpfw VI Ausf. E)」，CC-BY-4.0）——德系二级。原模型按米、车头朝 +Z（转 180°），不缩放；炮管（连防盾）按框拆进 Gun，炮塔按连通块中心框进 Turret（车尾左边那根天线在框外）",
+  "uid": "5dde7ae017584613a823784f744935fc",
+  "title": "虎式重型坦克",
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     -0.45,
+     0.45,
+     1.85,
+     2.65,
+     1.15,
+     5.6
+    ]
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -1.45,
+     1.45,
+     1.85,
+     3.2,
+     -1.75,
+     1.6
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "tiger1"
+  ],
+  "credit": "虎式重型坦克：Tiger I (PzKpfw VI Ausf. E)，作者 M1RON（https://sketchfab.com/3d-models/tiger-i-pzkpfw-vi-ausf-e-5dde7ae017584613a823784f744935fc），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Tiger I (PzKpfw VI Ausf. E)\" (https://sketchfab.com/3d-models/tiger-i-pzkpfw-vi-ausf-e-5dde7ae017584613a823784f744935fc) by M1RON licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   0.0152,
+   1.8016,
+   0.3029
+  ]
+ },
+ "sherman": {
+  "_说明": "M4 谢尔曼中型坦克（75 毫米 M3 炮；barking_dogo，Sketchfab 8766b7d04637437e884c511f89126a98「M4 Sherman」，CC-BY-4.0）——美系一级。原模型车头朝 +Z（转 180°），车体长 2.84 个单位 → 真车 5.84 米；炮管、防盾按框拆进 Gun，炮塔（连车长塔、塔顶 12.7 毫米机枪）按连通块中心框进 Turret；减面到一成多万个三角形（decimateBy 0.40，先焊重合顶点）——原模型 28 万面，十几辆车同场太重",
+  "uid": "8766b7d04637437e884c511f89126a98",
+  "title": "M4 谢尔曼中型坦克",
+  "rotZ": 180,
+  "length": 5.84,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     -0.17,
+     0.17,
+     0.3,
+     0.6,
+     0.2,
+     1.4
+    ]
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -0.65,
+     0.65,
+     0.33,
+     1.4,
+     -0.9,
+     0.37
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "sherman",
+   "m4a4"
+  ],
+  "credit": "M4 谢尔曼中型坦克：M4 Sherman，作者 barking_dogo（https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"M4 Sherman\" (https://sketchfab.com/3d-models/m4-sherman-8766b7d04637437e884c511f89126a98) by barking_dogo licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   -0.0,
+   0.2827,
+   -0.1543
+  ],
+  "decimateBy": [
+   [
+    1000000000,
+    0.4
+   ]
+  ],
+  "weld": true
+ },
+ "m26": {
+  "_说明": "M26 潘兴重型坦克（90 毫米 M3 炮；Artemis03，Sketchfab 7a90f9f5250a4ab28c744684e7055558「M26 Pershing \\\"Eagle 7\\\" tank model V2」，CC-BY-4.0）——美系二级。原模型按厘米、车头朝 −X（转 −90°），车体长 → 真车 6.33 米；炮塔 defaultMaterial.028、炮管 .029、防盾 .030 各是一块；负重轮左右各六个自己转",
+  "uid": "7a90f9f5250a4ab28c744684e7055558",
+  "title": "M26 潘兴重型坦克",
+  "rotZ": -90,
+  "length": 6.33,
+  "texMax": 1024,
+  "uv0": true,
+  "groups": {
+   "Turret": [
+    "defaultMaterial.028"
+   ],
+   "Gun": [
+    "defaultMaterial.029",
+    "defaultMaterial.030"
+   ]
+  },
+  "wheels": [
+   [
+    "defaultMaterial.001"
+   ],
+   [
+    "defaultMaterial.003"
+   ],
+   [
+    "defaultMaterial.005"
+   ],
+   [
+    "defaultMaterial.007"
+   ],
+   [
+    "defaultMaterial.009"
+   ],
+   [
+    "defaultMaterial.011"
+   ],
+   [
+    "defaultMaterial.014"
+   ],
+   [
+    "defaultMaterial.016"
+   ],
+   [
+    "defaultMaterial.018"
+   ],
+   [
+    "defaultMaterial.020"
+   ],
+   [
+    "defaultMaterial.022"
+   ],
+   [
+    "defaultMaterial.024"
+   ]
+  ],
+  "alias": [
+   "m26"
+  ],
+  "credit": "M26 潘兴重型坦克：M26 Pershing \"Eagle 7\" tank model V2，作者 Artemis03（https://sketchfab.com/3d-models/m26-pershing-eagle-7-tank-model-v2-7a90f9f5250a4ab28c744684e7055558），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"M26 Pershing \"Eagle 7\" tank model V2\" (https://sketchfab.com/3d-models/m26-pershing-eagle-7-tank-model-v2-7a90f9f5250a4ab28c744684e7055558) by Artemis03 licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   -66.5636,
+   86.7833,
+   -0.0
+  ]
+ },
+ "t34m42": {
+  "_说明": "T-34 中型坦克（1942 年型，76.2 毫米 F-34；Hsu.Pei.Ge，Sketchfab 1b931275d2b4416cb5d9a0f1034de1e8「Soviet T-34/76 medium tank (mod. 1942)」，CC-BY-4.0）——苏系一级。原模型按米、车头朝 +Z（转 180°），不缩放；零件按贴图分（材质名带 Turret / Body / Track）：炮管 polySurface31768、防盾 31766 拆进 Gun，炮塔按连通块中心框进 Turret；减面到一成多万个三角形（decimateBy 0.62，先焊重合顶点）——原模型 18 万面，十几辆车同场太重",
+  "uid": "1b931275d2b4416cb5d9a0f1034de1e8",
+  "title": "T-34 中型坦克（1942 年型）",
+  "rotZ": 180,
+  "scale": 1.0,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": [
+     "polySurface31768_Turret_blinn33_0",
+     "polySurface31766_Turret_blinn33_0"
+    ],
+    "to": "Gun",
+    "box": [
+     -1.0,
+     1.0,
+     1.5,
+     3.0,
+     0.0,
+     3.0
+    ]
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -0.98,
+     0.98,
+     1.78,
+     2.9,
+     -1.45,
+     0.98
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "t34m42"
+  ],
+  "credit": "T-34 中型坦克（1942 年型）：Soviet T-34/76 medium tank (mod. 1942)，作者 Hsu.Pei.Ge（https://sketchfab.com/3d-models/soviet-t-3476-medium-tank-mod-1942-1b931275d2b4416cb5d9a0f1034de1e8），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Soviet T-34/76 medium tank (mod. 1942)\" (https://sketchfab.com/3d-models/soviet-t-3476-medium-tank-mod-1942-1b931275d2b4416cb5d9a0f1034de1e8) by Hsu.Pei.Ge licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   0.0015,
+   1.7022,
+   -0.2563
+  ],
+  "decimateBy": [
+   [
+    1000000000,
+    0.62
+   ]
+  ],
+  "weld": true
+ },
+ "kv1": {
+  "_说明": "KV-1 重型坦克（1941 年型，76.2 毫米 ZiS-5；Stafford__，Sketchfab 37cc8ff316144cf0a80fc02fea85782a「Tank KV-1 ZIS-5 ( 1941 )」，CC-BY-4.0）——苏系一级。原模型按米、车头朝 −X（转 −90°），不缩放；零件有名字：kv-1 gun* 进 Gun，kv-1 head*（炮塔、塔后机枪）进 Turret；减面到一成多万个三角形（decimateBy 0.42，先焊重合顶点）——原模型 27 万面，十几辆车同场太重",
+  "uid": "37cc8ff316144cf0a80fc02fea85782a",
+  "title": "KV-1 重型坦克",
+  "rotZ": -90,
+  "scale": 1.0,
+  "texMax": 1024,
+  "uv0": true,
+  "groupsRe": {
+   "Gun": [
+    "^kv-1 gun"
+   ],
+   "Turret": [
+    "^kv-1 head",
+    "head mg"
+   ]
+  },
+  "alias": [
+   "kv1"
+  ],
+  "credit": "KV-1 重型坦克：Tank KV-1 ZIS-5 ( 1941 )，作者 Stafford__（https://sketchfab.com/3d-models/tank-kv-1-zis-5-1941-37cc8ff316144cf0a80fc02fea85782a），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Tank KV-1 ZIS-5 ( 1941 )\" (https://sketchfab.com/3d-models/tank-kv-1-zis-5-1941-37cc8ff316144cf0a80fc02fea85782a) by Stafford__ licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   -0.0886,
+   1.7144,
+   0.2558
+  ],
+  "decimateBy": [
+   [
+    1000000000,
+    0.42
+   ]
+  ],
+  "weld": true
+ },
+ "chiha": {
+  "_说明": "九七式中战车 Chi-Ha（57 毫米短炮；sashha.，Sketchfab 065a12f663a3437da8b3c5a7d4504767「Type 97 Chi-Ha」，CC-BY-4.0）——日系一级。原模型车头朝 +Z（转 180°），车体长 2.6 个单位 → 真车 5.52 米；炮塔偏在车体右边（真车就是）；炮管、炮盾几块拆进 Gun，炮塔（连车长塔、塔外一圈框形天线）按连通块中心框进 Turret",
+  "uid": "065a12f663a3437da8b3c5a7d4504767",
+  "title": "九七式中战车",
+  "rotZ": 180,
+  "length": 5.52,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": [
+     "Cylinder.005_Material.015_0",
+     "Circle.020_Material.015_0",
+     "Circle.019_Material.015_0",
+     "Cylinder.004_Material.015_0"
+    ],
+    "to": "Gun",
+    "box": [
+     -0.6,
+     0.6,
+     0.2,
+     0.6,
+     0.3,
+     0.95
+    ]
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -0.56,
+     0.3,
+     0.255,
+     0.8,
+     -0.25,
+     0.65
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "chiha"
+  ],
+  "credit": "九七式中战车：Type 97 Chi-Ha，作者 sashha.（https://sketchfab.com/3d-models/type-97-chi-ha-065a12f663a3437da8b3c5a7d4504767），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Type 97 Chi-Ha\" (https://sketchfab.com/3d-models/type-97-chi-ha-065a12f663a3437da8b3c5a7d4504767) by sashha. licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   -0.1162,
+   0.2565,
+   0.1437
+  ]
+ },
+ "chinu": {
+  "_说明": "三式中战车 Chi-Nu（75 毫米三式战车炮；sashha.，Sketchfab 8f906a0a2ba845ce8ea96b33483bb1a3「Type 3 Chi-Nu」，CC-BY-4.0）——日系二级。原模型车头朝 +Z（转 180°），车体长 6.2 个单位 → 真车 5.73 米；炮管 Cylinder、摇架 Cube.006 拆进 Gun，炮塔（连塔顶九七式机枪）按连通块中心框进 Turret（车尾两根天线在框外）",
+  "uid": "8f906a0a2ba845ce8ea96b33483bb1a3",
+  "title": "三式中战车",
+  "rotZ": 180,
+  "length": 5.73,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": [
+     "Cylinder_Imphen_0",
+     "Cube.006_Imphen_0"
+    ],
+    "to": "Gun",
+    "box": [
+     -0.5,
+     0.2,
+     0.7,
+     1.4,
+     1.0,
+     4.0
+    ]
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -1.2,
+     0.9,
+     0.55,
+     2.7,
+     -0.95,
+     1.6
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "chinu"
+  ],
+  "credit": "三式中战车：Type 3 Chi-Nu，作者 sashha.（https://sketchfab.com/3d-models/type-3-chi-nu-8f906a0a2ba845ce8ea96b33483bb1a3），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"Type 3 Chi-Nu\" (https://sketchfab.com/3d-models/type-3-chi-nu-8f906a0a2ba845ce8ea96b33483bb1a3) by sashha. licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   -0.1586,
+   0.5204,
+   0.5473
+  ]
+ },
+ "t26": {
+  "_说明": "T-26 轻型坦克（1933 年型，45 毫米 20K；vlassoffee，Sketchfab 23409ef7654c41b3a8db0705687be79a「T-26_UE」，CC-BY-4.0）——中系一级：1938 年苏联援华的 T-26（装甲兵团第 200 师）。原模型按米、车头朝 −X（转 −90°），不缩放；网格按贴图合并成三块：炮管、防盾（连通块中心在炮塔前面的）拆进 Gun，炮塔（连塔外框形天线）按连通块中心框进 Turret；减面到一成多万个三角形（decimateBy 0.66，先焊重合顶点）——原模型 16 万面，十几辆车同场太重",
+  "uid": "23409ef7654c41b3a8db0705687be79a",
+  "title": "T-26 轻型坦克",
+  "rotZ": -90,
+  "scale": 1.0,
+  "texMax": 1024,
+  "uv0": true,
+  "split": [
+   {
+    "from": "*",
+    "to": "Gun",
+    "box": [
+     -2.3,
+     -0.5,
+     0.7,
+     1.3,
+     -0.45,
+     0.5
+    ],
+    "center": true
+   },
+   {
+    "from": "*",
+    "to": "Turret",
+    "box": [
+     -0.85,
+     1.45,
+     0.5,
+     1.65,
+     -1.0,
+     0.95
+    ],
+    "center": true
+   }
+  ],
+  "alias": [
+   "t26"
+  ],
+  "credit": "T-26 轻型坦克：T-26_UE，作者 vlassoffee（https://sketchfab.com/3d-models/t-26-ue-23409ef7654c41b3a8db0705687be79a），CC-BY-4.0 授权（http://creativecommons.org/licenses/by/4.0/）。署名见 models/veh/credits.txt",
+  "creditEn": "This work is based on \"T-26_UE\" (https://sketchfab.com/3d-models/t-26-ue-23409ef7654c41b3a8db0705687be79a) by vlassoffee licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "changes": "Blender 转换（tools/models/blveh.py）：换成 Roblox 的格、按部件分组（车体 / 炮塔 / 炮）、贴图缩到 1024",
+  "slab": true,
+  "tur": [
+   0.2,
+   0.62,
+   0.05
+  ],
+  "decimateBy": [
+   [
+    1000000000,
+    0.66
+   ]
+  ],
+  "weld": true
  }
 }
