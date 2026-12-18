@@ -33,7 +33,7 @@
   tools/med：men.py 加了 12 个新兵种模型、horse.py 加 light / heavy 两种马、anim.py 加了 26 套新动作（还要逐个调）、bakekit 支持国色布上的非国色遮罩。
   **还没做**：MedAnim.lua 没重新生成（新动作还不在游戏里）、新模型没烘图导出、大厅编军界面、UI 兵团卡、Fx 弩矢 / 标枪画法、零件替身的新兵器、测试。
   这期间别用 `--med` 打包发给用户（会是半成品）；战雷那个（RobloxTotalBattlefield.rbxlx）不受影响。
-  中间插了第九十 ~ 九十五包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克），都已发；铁冠接着从上面「还没做」往下做。
+  中间插了第九十 ~ 九十六包（战雷那个的履带印 / 车灯 / 武器栏忽闪、仙人掌、出击卡住 + 界面、吊舱目标框、吊舱主瞄准线改白、科技树前面加二战两级 + 第一批二战坦克），都已发；铁冠接着从上面「还没做」往下做。
 
 - G（12-01，用户问「这个游戏的底层代码是否能优化」，我列了「删掉步兵、海军、PvE、删掉的地图以后还在加载的代码」，用户：「删」）——**删掉的模块（别再合回来、别再往里加）**：
   · 客户端 18 个：FPSView、GunKit、Nade、Mantle、Downed、SquadHud、Gunsmith、Bodycam、TacPad、Gunner、GearView、Ride、Operation、
@@ -1574,6 +1574,22 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     WtSpawn 的 UIScale 两层；只预热当前车型的内饰件
   - Fx 自动画质下限 0.55 → 1（只收回 1 以上多画的）；HoggarFar：拼的预算封顶 6 ms（原来 ×帧长 ×perfK 最多 15.6 ms）、队列 > 400 按距离平方根分 64 桶（不 table.sort）、
     reap 一帧最多 400 格、闲着的零件池一帧删 150 块（原来 600）
+- **B 第九十六包（12-18）**：全面大战场，用户四个问题——
+  - 聊天框挡兑换码：Settings.lua chatHide——设置页开着时关掉 TextChatService 的 ChatWindowConfiguration / ChatInputBarConfiguration 和 CoreGui Chat，
+    关设置时只放回原来开着的（车内视角 Interior.lua 会把 CoreGui 整个关掉，原来关着的不动）；mock rbx.lua 加了这两个配置类、GetCoreGuiEnabled；settings.lua 测试
+  - 「已经装了的载具没法卸下」：TechUI 阵容卡左上角 RemoveChip（局内 S.pick / inMatch 不显示）、科技树满员时 LineupSwap「换下第 N 位」（N = 机库 selSlot，
+    选不了就挑第一个能换的）、setLineup 先改本机再发服务器（2 秒后照属性读回来）；服务器 Tech.lua treeLineup：没有地面车不收（tree.needGround），
+    crewFollow 乘员跟车走（被移出的车的乘员放到空位，新放进来的车接空出来那组）；新测试 tools/mock/lineupout.lua；译文 tools/i18n/tr/lineup96.tsv
+  - 「部分坦克开镜按n无法进行红外视野」：原来是规则（11-28「老坦克别给夜视和光电系统了」、NVD 改装没研究只有昼光）——用户这次要都能开：
+    WtOptics.kit 每辆车都有 3 / 4（白热 / 黑热），kit.th = 热像画面用哪一代（真车没有热像仪的 th1）；Drive.lua 的 NVD 门槛不再拦热像，没研究的 st.thQ = th1；
+    Night.lua 第三人称没夜视的车按 th1 开热像。optics.lua 测试跟着改（59 式、M60A1 半夜开镜默认白热，T-72A 昼光 / 微光 / 白热 / 黑热；
+    原来那两条「镜里写着热像 N 代」12-02 起就一直不过——那块提示不显示了，改成查 kit.th / st.thQ）
+  - 「远处坦克不是纯白色而是白色轮廓」：FarSee 的远处替身热像里只改了颜色，MeshPart 贴图 / SurfaceAppearance 照旧、视口按太阳打光，
+    叠在真车上面只剩真车高亮的那圈白边——热像另拷一份（build(v, th)：去贴图、SmoothPlastic、不反光），视口满环境光、方向光关；farboom.lua 加了检查
+  - **还在做**（这一包没进）：吊舱里藏烟（VfxLib 已经写了 podLayer / podSmoke / podSet，导弹烟绳、碎块黑烟、残骸烟还要接；草稿在 B 的 scratchpad）、
+    沙海车道（tools/models/lanes.py 生成 HoggarLanes.lua，地形、材质、寻路、石头避让还没接；生成的数据先没放进 src）
+  - 回归：lineupout、settings、optics、farboom、techtree 全过；语法检查过、lint 335 个文件 0 错误 76 提示（同基线）
+
 - **B 第九十五包（12-16）**：全面大战场，用户「你把坦克从2战开始吧 每个系」「从sketch上找 飞机也从二战开始」——科技树前面加二战两级 + 第一批二战坦克（十个 Sketchfab CC-BY 模型）
   - **TechTree 九级**：`TT.RANKS` 前面加 I（1936–1941，rp 1500 / 600）、II（1942–1945，rp 3500 / 1500），原来的七级 rank 全 +2（138 行，年份、rp、cost 不变）；
     `TT.WW = 2`、`TT.tier(it)` = rank − WW（「代」：原来的一级是 1，二战的是 −1 / 0）、`TT.RANK_NEED` 8 项 {2,2,3,3,3,2,2,2}、直升机 BRANCH.need 8 项；

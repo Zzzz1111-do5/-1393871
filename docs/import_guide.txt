@@ -44,6 +44,16 @@
 
 local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game:GetService("ServerStorage")}) do for _,d in ipairs(r:GetDescendants()) do if d:IsA("BasePart") and (d.Name:match("^[VASONWBP]_") or d.Name:match("^FPS_M4")) then d:Destroy() n+=1 end end end print("删了 "..n.." 块以前导入的零件，可以全部重导了")
 
+  12-18 B 第九十六包（全面大战场：聊天框挡兑换码、阵容卸不下车、坦克开镜按 N 进不了红外、红外里远处的车只有白边）：
+    没有新模型；脚本换 ScriptsUpdate.rbxmx 或者换整个 RobloxTotalBattlefield.rbxlx
+    · 设置页开着时，Roblox 自带的聊天窗、输入条先收起来（原来盖住左边「兑换码」那一格和输入框），关了设置照原样放回来
+    · 出击阵容能卸下：机库底下阵容卡左上角一个 ×（选中的那张一直有，别的鼠标移上去才有）——点了就移出，后面的车往前挪，
+      乘员跟着车走（原来乘员按位置记，挪了位置会换成别人的乘员）；阵容里至少留一辆地面车（第一辆只能出地面车）；
+      科技树里阵容满了，详情里写「换下第 N 位：车名」（N 是机库里选中的那一位，先在下面的阵容里点一下就换成那一位）
+    · 每辆坦克开镜按 N（或 V）都能切到热像（白热 / 黑热）：真车没有热像仪的（二战、六七十年代的车）按第一代热像的画面（有点糊、有扫描线）；
+      第三人称按 N 也一样
+    · 红外里远处的车整辆纯白（原来远处的车贴图还在、按太阳打光，只露出一圈白边）；吊舱的白热、黑热也一样
+    · 还在做、这一包没有：光电吊舱里不画爆炸的烟和导弹的烟迹；沙海的几条车道（坦克爬坡太久）
   12-16 B 第九十五包（全面大战场：坦克从二战开始，每个系都是；用户「你把坦克从2战开始吧 每个系」「从sketch上找」）：
     要导入十个新文件、重导一个；脚本换 ScriptsUpdate.rbxmx 或者换整个 RobloxTotalBattlefield.rbxlx
     1) 新导入十个车模型（都在 veh/，「导入 3D」导进 Workspace，同别的车；压缩包「新模型_12-16.zip」里就是这十个 + 图集 + 这份说明）：
