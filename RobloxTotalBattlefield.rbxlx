@@ -5398,7 +5398,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-16 19:59 a8de03d"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-18 04:45 f03a813"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -15810,6 +15810,7 @@ add("redeem.none", "这个兑换码的载具都已经解锁了", "Everything fro
 add("redeem.bad", "兑换码不对", "Invalid code")
 add("mcam.followHint", "L  跟踪导弹", "L  Follow missile")
 add("tree.airMax", "出击阵容最多 {1} 个飞行单位", "Lineup allows up to {1} aircraft")
+add("tree.needGround", "出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup")
 add("tree.rp", "这一局挣了 {1} 研究点", "Earned {1} research points")
 add("tree.needRes", "先研究完才能买", "Research it first")
 add("tree.notOwned", "未购买", "Not owned")
@@ -18189,7 +18190,7 @@ return Lang
       <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">de</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1917 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1921 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -19201,6 +19202,7 @@ return {
     ["tree.cant.rank"] = "Erforsche zuerst mehr Fahrzeuge des vorherigen Rangs",
     ["tree.crewNoPts"] = "Nicht genug Fertigkeitspunkte",
     ["tree.done"] = "Forschung abgeschlossen: {1}",
+    ["tree.needGround"] = "Mindestens ein Bodenfahrzeug muss in der Aufstellung bleiben",
     ["tree.needRes"] = "Zuerst erforschen",
     ["tree.notInLineup"] = "Nicht in deiner Aufstellung",
     ["tree.rp"] = "{1} Forschungspunkte erhalten",
@@ -19761,6 +19763,7 @@ return {
     ["wt.killOvp"] = "Zerstört — Überdruck",
     ["wt.killedBy"] = "Zerstört von {1} ({2})",
     ["wt.killedBy2"] = "Zerstört von {1}",
+    ["wt.lineupFull"] = "Aufstellung ist voll",
     ["wt.m.ammo"] = "Munitionslager",
     ["wt.m.ammoH"] = "Wannenmunition",
     ["wt.m.barrel"] = "Rohr",
@@ -20171,6 +20174,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (Bezeichnung umstritten)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (Typ 1473) Puls-Doppler",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (Typ 1475) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "Mindestens ein Bodenfahrzeug muss in der Aufstellung bleiben",
     ["Keyboard"] = "Tastatur",
     ["LASE"] = "LASERN",
     ["LD-2000 search / tracking radar (est.)"] = "LD-2000 Such- / Zielverfolgungsradar (geschätzt)",
@@ -20189,6 +20193,7 @@ return {
     ["Light / TD"] = "Leicht / Jagdpanzer",
     ["Lineup full"] = "Aufstellung voll",
     ["Lineup is empty"] = "Aufstellung ist leer",
+    ["Lineup is full"] = "Aufstellung ist voll",
     ["Loaded, enemy spotted, hit…"] = "Geladen, Feind gesichtet, Treffer…",
     ["Loading"] = "Laden",
     ["Loadout"] = "Bewaffnung",
@@ -20320,6 +20325,7 @@ return {
     ["Stats"] = "Daten",
     ["Strike"] = "Angriff",
     ["Suspension"] = "Fahrwerk",
+    ["Swap out #"] = "Austauschen #",
     ["System"] = "System",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T beenden · Maus schwenkt die FLW · LMT feuern (12,7 mm) · Rad Sichtfeld",
     ["TI GEN 1"] = "WB 1. GEN",
@@ -20341,6 +20347,7 @@ return {
     ["Thrust +3%"] = "Schub +3 %",
     ["Thrust +4%"] = "Schub +4 %",
     ["Thrust +5%"] = "Schub +5 %",
+    ["To swap another slot, select it in the lineup below"] = "Für einen anderen Platz: unten in der Aufstellung auswählen",
     ["Toggle switch"] = "Kippschalter",
     ["Too fast — wait two seconds"] = "Zu schnell — warte zwei Sekunden",
     ["Top speed "] = "Höchstgeschwindigkeit ",
@@ -20417,7 +20424,7 @@ return {
       <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">es</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1931 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：es 的译文（1935 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -21427,6 +21434,7 @@ return {
     ["tree.cant.rank"] = "Investiga antes más vehículos del rango anterior",
     ["tree.crewNoPts"] = "No hay suficientes puntos de habilidad",
     ["tree.done"] = "Investigación completada: {1}",
+    ["tree.needGround"] = "Deja al menos un vehículo terrestre en la alineación",
     ["tree.needRes"] = "Investígalo primero",
     ["tree.notInLineup"] = "No está en tu alineación",
     ["tree.rp"] = "Ganaste {1} puntos de investigación",
@@ -22012,6 +22020,7 @@ return {
     ["wt.killOvp"] = "Destruido: sobrepresión",
     ["wt.killedBy"] = "Destruido por {1} ({2})",
     ["wt.killedBy2"] = "Destruido por {1}",
+    ["wt.lineupFull"] = "La alineación está completa",
     ["wt.m.ammo"] = "Santabárbara",
     ["wt.m.ammoH"] = "Munición del casco",
     ["wt.m.barrel"] = "Tubo",
@@ -22421,6 +22430,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (designación discutida)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (tipo 1473) Doppler de pulsos",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (tipo 1475) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "Deja al menos un vehículo terrestre en la alineación",
     ["Keyboard"] = "Teclado",
     ["LASE"] = "MEDIR",
     ["LD-2000 search / tracking radar (est.)"] = "Radar de búsqueda / seguimiento LD-2000 (est.)",
@@ -22439,6 +22449,7 @@ return {
     ["Light / TD"] = "Ligeros / cazacarros",
     ["Lineup full"] = "Alineación llena",
     ["Lineup is empty"] = "La alineación está vacía",
+    ["Lineup is full"] = "La alineación está completa",
     ["Loaded, enemy spotted, hit…"] = "Cargado, enemigo avistado, impacto…",
     ["Loading"] = "Carga",
     ["Loadout"] = "Armamento",
@@ -22570,6 +22581,7 @@ return {
     ["Stats"] = "Datos",
     ["Strike"] = "Ataque",
     ["Suspension"] = "Suspensión",
+    ["Swap out #"] = "Reemplazar #",
     ["System"] = "Sistema",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T salir · ratón para girar la estación · clic izq. fuego (12,7 mm) · rueda campo de visión",
     ["TI GEN 1"] = "TÉRM 1G",
@@ -22591,6 +22603,7 @@ return {
     ["Thrust +3%"] = "Empuje +3%",
     ["Thrust +4%"] = "Empuje +4%",
     ["Thrust +5%"] = "Empuje +5%",
+    ["To swap another slot, select it in the lineup below"] = "Para otro espacio, selecciónalo en la alineación de abajo",
     ["Toggle switch"] = "Interruptor de palanca",
     ["Too fast — wait two seconds"] = "Demasiado rápido: espera dos segundos",
     ["Top speed "] = "Velocidad máx. ",
@@ -22667,7 +22680,7 @@ return {
       <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">fr</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1932 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1936 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -23675,6 +23688,7 @@ return {
     ["tree.cant.rank"] = "Recherchez d'abord plus de véhicules du rang précédent",
     ["tree.crewNoPts"] = "Pas assez de points de compétence",
     ["tree.done"] = "Recherche terminée : {1}",
+    ["tree.needGround"] = "Gardez au moins un véhicule terrestre dans l'équipe",
     ["tree.needRes"] = "Recherchez-le d'abord",
     ["tree.notInLineup"] = "Pas dans votre équipe",
     ["tree.rp"] = "{1} points de recherche gagnés",
@@ -24260,6 +24274,7 @@ return {
     ["wt.killOvp"] = "Détruit — surpression",
     ["wt.killedBy"] = "Détruit par {1} ({2})",
     ["wt.killedBy2"] = "Détruit par {1}",
+    ["wt.lineupFull"] = "L'équipe est complète",
     ["wt.m.ammo"] = "Râtelier de munitions",
     ["wt.m.ammoH"] = "Munitions de caisse",
     ["wt.m.barrel"] = "Tube",
@@ -24672,6 +24687,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (désignation contestée)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (type 1473) Doppler à impulsions",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (type 1475) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "Gardez au moins un véhicule terrestre dans l'équipe",
     ["Keyboard"] = "Clavier",
     ["LASE"] = "TÉLÉMÉTRIE",
     ["LD-2000 search / tracking radar (est.)"] = "Radar de veille / poursuite LD-2000 (est.)",
@@ -24690,6 +24706,7 @@ return {
     ["Light / TD"] = "Légers / chasseurs de chars",
     ["Lineup full"] = "Équipe complète",
     ["Lineup is empty"] = "L'équipe est vide",
+    ["Lineup is full"] = "L'équipe est complète",
     ["Loaded, enemy spotted, hit…"] = "Chargé, ennemi repéré, touché…",
     ["Loading"] = "Chargement",
     ["Loadout"] = "Armement",
@@ -24821,6 +24838,7 @@ return {
     ["Stats"] = "Caractéristiques",
     ["Strike"] = "Frappe",
     ["Suspension"] = "Suspension",
+    ["Swap out #"] = "Remplacer #",
     ["System"] = "Système",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T quitter · souris pour orienter le tourelleau · clic gauche tir (12,7 mm) · molette champ",
     ["TI GEN 1"] = "THERM 1G",
@@ -24842,6 +24860,7 @@ return {
     ["Thrust +3%"] = "Poussée +3 %",
     ["Thrust +4%"] = "Poussée +4 %",
     ["Thrust +5%"] = "Poussée +5 %",
+    ["To swap another slot, select it in the lineup below"] = "Pour un autre emplacement, sélectionnez-le dans l'équipe ci-dessous",
     ["Toggle switch"] = "Interrupteur à bascule",
     ["Too fast — wait two seconds"] = "Trop rapide — attendez deux secondes",
     ["Top speed "] = "Vitesse max. ",
@@ -24918,7 +24937,7 @@ return {
       <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">ja</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2006 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2010 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -25947,6 +25966,7 @@ return {
     ["tree.cant.rank"] = "前のランクの研究がまだ足りない",
     ["tree.crewNoPts"] = "スキルポイントが足りない",
     ["tree.done"] = "研究完了：{1}",
+    ["tree.needGround"] = "出撃編成には地上車両を最低1両残してください",
     ["tree.needRes"] = "先に研究してください",
     ["tree.notInLineup"] = "出撃編成に入っていません",
     ["tree.rp"] = "研究ポイント {1} を獲得",
@@ -26586,6 +26606,7 @@ return {
     ["wt.killOvp"] = "撃破 — 過圧",
     ["wt.killedBy"] = "{1} の {2} に撃破された",
     ["wt.killedBy2"] = "{1} に撃破された",
+    ["wt.lineupFull"] = "出撃編成が満員です",
     ["wt.m.ammo"] = "弾薬庫",
     ["wt.m.ammoH"] = "車体弾薬",
     ["wt.m.barrel"] = "砲身",
@@ -27007,6 +27028,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA（型式に諸説あり）",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3（1473 型）パルスドップラー",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5（1475 型）AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "出撃編成には地上車両を最低1両残してください",
     ["Keyboard"] = "キーボード",
     ["LASE"] = "レーザー測距",
     ["LD-2000 search / tracking radar (est.)"] = "LD-2000 捜索 / 追尾レーダー（推定）",
@@ -27025,6 +27047,7 @@ return {
     ["Light / TD"] = "軽 / 駆逐戦車",
     ["Lineup full"] = "編成満杯",
     ["Lineup is empty"] = "出撃編成が空",
+    ["Lineup is full"] = "出撃編成が満員です",
     ["Loaded, enemy spotted, hit…"] = "装填完了、敵発見、被弾…",
     ["Loading"] = "装填",
     ["Loadout"] = "兵装",
@@ -27157,6 +27180,7 @@ return {
     ["Stats"] = "性能",
     ["Strike"] = "爆撃",
     ["Suspension"] = "サスペンション",
+    ["Swap out #"] = "入れ替え #",
     ["System"] = "システム",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T 終了 · マウスで RWS を旋回 · 左クリック 射撃（12.7 mm）· ホイール 視野",
     ["TI GEN 1"] = "熱線 第 1 世代",
@@ -27178,6 +27202,7 @@ return {
     ["Thrust +3%"] = "推力 +3%",
     ["Thrust +4%"] = "推力 +4%",
     ["Thrust +5%"] = "推力 +5%",
+    ["To swap another slot, select it in the lineup below"] = "別の枠と入れ替えるには、下の編成でその車両を選んでください",
     ["Toggle switch"] = "トグルスイッチ",
     ["Too fast — wait two seconds"] = "速すぎ — 2 秒待って",
     ["Top speed "] = "最高速度 ",
@@ -27255,7 +27280,7 @@ return {
       <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">ko</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2006 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2010 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -28284,6 +28309,7 @@ return {
     ["tree.cant.rank"] = "이전 등급 연구가 아직 부족합니다",
     ["tree.crewNoPts"] = "스킬 포인트 부족",
     ["tree.done"] = "연구 완료: {1}",
+    ["tree.needGround"] = "출격 편성에 지상 차량을 최소 1대 남겨 두세요",
     ["tree.needRes"] = "먼저 연구하세요",
     ["tree.notInLineup"] = "출격 편성에 없습니다",
     ["tree.rp"] = "연구 포인트 {1} 획득",
@@ -28923,6 +28949,7 @@ return {
     ["wt.killOvp"] = "격파 — 과압",
     ["wt.killedBy"] = "{1}의 {2}에게 격파됨",
     ["wt.killedBy2"] = "{1}에게 격파됨",
+    ["wt.lineupFull"] = "출격 편성이 가득 찼습니다",
     ["wt.m.ammo"] = "탄약고",
     ["wt.m.ammoH"] = "차체 탄약",
     ["wt.m.barrel"] = "포신",
@@ -29344,6 +29371,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA(형식 이견 있음)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3(1473형) 펄스 도플러",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5(1475형) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "출격 편성에 지상 차량을 최소 1대 남겨 두세요",
     ["Keyboard"] = "키보드",
     ["LASE"] = "레이저 측거",
     ["LD-2000 search / tracking radar (est.)"] = "LD-2000 탐색 / 추적 레이더 (추정)",
@@ -29362,6 +29390,7 @@ return {
     ["Light / TD"] = "경형 / 구축전차",
     ["Lineup full"] = "편성 가득 참",
     ["Lineup is empty"] = "출격 편성이 비어 있음",
+    ["Lineup is full"] = "출격 편성이 가득 찼습니다",
     ["Loaded, enemy spotted, hit…"] = "장전 완료, 적 발견, 피격…",
     ["Loading"] = "장전",
     ["Loadout"] = "무장",
@@ -29494,6 +29523,7 @@ return {
     ["Stats"] = "성능",
     ["Strike"] = "폭격",
     ["Suspension"] = "서스펜션",
+    ["Swap out #"] = "교체 #",
     ["System"] = "시스템",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T 종료 · 마우스로 RWS 회전 · 좌클릭 사격(12.7 mm) · 휠 시야",
     ["TI GEN 1"] = "열상 1세대",
@@ -29515,6 +29545,7 @@ return {
     ["Thrust +3%"] = "추력 +3%",
     ["Thrust +4%"] = "추력 +4%",
     ["Thrust +5%"] = "추력 +5%",
+    ["To swap another slot, select it in the lineup below"] = "다른 칸과 교체하려면 아래 편성에서 먼저 선택하세요",
     ["Toggle switch"] = "토글 스위치",
     ["Too fast — wait two seconds"] = "너무 빠름 — 2초 기다리세요",
     ["Top speed "] = "최고 속도 ",
@@ -29592,7 +29623,7 @@ return {
       <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">pt</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1932 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：pt 的译文（1936 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -30603,6 +30634,7 @@ return {
     ["tree.cant.rank"] = "Pesquise antes mais veículos da patente anterior",
     ["tree.crewNoPts"] = "Pontos de habilidade insuficientes",
     ["tree.done"] = "Pesquisa concluída: {1}",
+    ["tree.needGround"] = "Mantenha pelo menos um veículo terrestre na escalação",
     ["tree.needRes"] = "Pesquise primeiro",
     ["tree.notInLineup"] = "Não está na sua escalação",
     ["tree.rp"] = "Você ganhou {1} pontos de pesquisa",
@@ -31188,6 +31220,7 @@ return {
     ["wt.killOvp"] = "Destruído: sobrepressão",
     ["wt.killedBy"] = "Destruído por {1} ({2})",
     ["wt.killedBy2"] = "Destruído por {1}",
+    ["wt.lineupFull"] = "A escalação está completa",
     ["wt.m.ammo"] = "Paiol",
     ["wt.m.ammoH"] = "Munição do casco",
     ["wt.m.barrel"] = "Tubo",
@@ -31598,6 +31631,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (designação discutida)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (tipo 1473) Doppler de pulsos",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (tipo 1475) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "Mantenha pelo menos um veículo terrestre na escalação",
     ["Keyboard"] = "Teclado",
     ["LASE"] = "MEDIR",
     ["LD-2000 search / tracking radar (est.)"] = "Radar de busca / rastreio LD-2000 (est.)",
@@ -31616,6 +31650,7 @@ return {
     ["Light / TD"] = "Leves / caça-tanques",
     ["Lineup full"] = "Escalação cheia",
     ["Lineup is empty"] = "A escalação está vazia",
+    ["Lineup is full"] = "A escalação está completa",
     ["Loaded, enemy spotted, hit…"] = "Carregado, inimigo avistado, atingido…",
     ["Loading"] = "Carregamento",
     ["Loadout"] = "Armamento",
@@ -31747,6 +31782,7 @@ return {
     ["Stats"] = "Dados",
     ["Strike"] = "Ataque",
     ["Suspension"] = "Suspensão",
+    ["Swap out #"] = "Substituir #",
     ["System"] = "Sistema",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T sair · mouse para girar a estação · botão esq. fogo (12,7 mm) · roda campo de visão",
     ["TI GEN 1"] = "TÉRM 1G",
@@ -31768,6 +31804,7 @@ return {
     ["Thrust +3%"] = "Empuxo +3%",
     ["Thrust +4%"] = "Empuxo +4%",
     ["Thrust +5%"] = "Empuxo +5%",
+    ["To swap another slot, select it in the lineup below"] = "Para outro espaço, selecione-o na escalação abaixo",
     ["Toggle switch"] = "Interruptor de alavanca",
     ["Too fast — wait two seconds"] = "Rápido demais: espere dois segundos",
     ["Top speed "] = "Velocidade máx.",
@@ -31844,7 +31881,7 @@ return {
       <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">ru</string>
-          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2004 / 2807 条）
+          <ProtectedString name="Source"><![CDATA[-- 自动生成（tools/i18n/build.py），别手改：ru 的译文（2008 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -32869,6 +32906,7 @@ return {
     ["tree.cant.rank"] = "Сначала исследуйте больше машин предыдущего ранга",
     ["tree.crewNoPts"] = "Не хватает очков навыков",
     ["tree.done"] = "Исследование завершено: {1}",
+    ["tree.needGround"] = "Оставьте в составе хотя бы одну наземную технику",
     ["tree.needRes"] = "Сначала исследуйте",
     ["tree.notInLineup"] = "Нет в вашем составе",
     ["tree.rp"] = "Получено {1} очков исследования",
@@ -33508,6 +33546,7 @@ return {
     ["wt.killOvp"] = "Уничтожен — избыточное давление",
     ["wt.killedBy"] = "Уничтожен: {1}, {2}",
     ["wt.killedBy2"] = "Уничтожен: {1}",
+    ["wt.lineupFull"] = "Состав заполнен",
     ["wt.m.ammo"] = "Боеукладка",
     ["wt.m.ammoH"] = "Боеукладка в корпусе",
     ["wt.m.barrel"] = "Ствол",
@@ -33929,6 +33968,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A АФАР (обозначение спорно)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (тип 1473) импульсно-доплеровская",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (тип 1475) АФАР",
+    ["Keep at least one ground vehicle in the lineup"] = "Оставьте в составе хотя бы одну наземную технику",
     ["Keyboard"] = "Клавиатура",
     ["LASE"] = "ЗАМЕР",
     ["LD-2000 search / tracking radar (est.)"] = "РЛС обнаружения / сопровождения LD-2000 (оценка)",
@@ -33947,6 +33987,7 @@ return {
     ["Light / TD"] = "Лёгкие / ПТ-САУ",
     ["Lineup full"] = "Состав заполнен",
     ["Lineup is empty"] = "Состав пуст",
+    ["Lineup is full"] = "Состав заполнен",
     ["Loaded, enemy spotted, hit…"] = "Заряжено, враг замечен, попадание…",
     ["Loading"] = "Заряжание",
     ["Loadout"] = "Вооружение",
@@ -34079,6 +34120,7 @@ return {
     ["Stats"] = "Характеристики",
     ["Strike"] = "Удар",
     ["Suspension"] = "Подвеска",
+    ["Swap out #"] = "Заменить #",
     ["System"] = "Системный",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T — выход · мышь — поворот модуля · ЛКМ — огонь (12,7 мм) · колесо — поле зрения",
     ["TI GEN 1"] = "ТПВ 1 ПОК",
@@ -34100,6 +34142,7 @@ return {
     ["Thrust +3%"] = "Тяга +3%",
     ["Thrust +4%"] = "Тяга +4%",
     ["Thrust +5%"] = "Тяга +5%",
+    ["To swap another slot, select it in the lineup below"] = "Чтобы заменить другой слот, выберите его в составе ниже",
     ["Toggle switch"] = "Тумблер",
     ["Too fast — wait two seconds"] = "Слишком часто — подождите две секунды",
     ["Top speed "] = "Макс. скорость ",
@@ -35657,6 +35700,7 @@ return {
     ["tree.modDone"] = "{1}：「{2}」已安裝",
     ["tree.modLocked"] = "未解鎖：先購買上一級的兩項改裝",
     ["tree.modRes"] = "{1}：「{2}」研究完成",
+    ["tree.needGround"] = "出擊陣容裡至少要留一輛地面載具",
     ["tree.needRes"] = "先研究完才能買",
     ["tree.notInLineup"] = "這一輛不在出擊陣容裡",
     ["tree.notOwned"] = "未購買",
@@ -36685,6 +36729,7 @@ return {
     [" · 地形块被卸 %d 次（内存紧）"] = " · 地形塊被卸 %d 次（記憶體緊）",
     [" · 画着 %d 块"] = " · 畫著 %d 塊",
     [" 位"] = " 位",
+    [" 位："] = " 位：",
     [" 分"] = " 分",
     [" 改装 +"] = " 改裝 +",
     [" 格"] = " 格",
@@ -36821,7 +36866,8 @@ return {
     ["出击"] = "出擊",
     ["出击阵容已满"] = "出擊陣容已滿",
     ["出击阵容是空的"] = "出擊陣容是空的",
-    ["出击阵容里最多带两个飞行单位：先移出一架"] = "出擊陣容裡最多帶兩個飛行單位：先移出一架",
+    ["出击阵容里最多带两个飞行单位"] = "出擊陣容裡最多帶兩個飛行單位",
+    ["出击阵容里至少要留一辆地面载具"] = "出擊陣容裡至少要留一輛地面載具",
     ["出过的车"] = "出過的車",
     ["击毁"] = "擊毀",
     ["击落"] = "擊落",
@@ -37019,6 +37065,8 @@ return {
     ["按一个键……"] = "按一個鍵……",
     ["按下"] = "按下",
     ["按钮"] = "按鈕",
+    ["换下第 "] = "換下第 ",
+    ["换别的位置：在下面的阵容里先选中那一辆"] = "換別的位置：在下面的陣容裡先選中那一輛",
     ["换装新一代反坦克导弹"] = "換裝新一代反坦克導彈",
     ["据点"] = "據點",
     ["推力 +2%"] = "推力 +2%",
@@ -54183,9 +54231,13 @@ function O.kit(treeKey, vid, fcsGen, year, nat)
   if drv == "ir" then drv = "none" end
   local modes = { 1 }
   if nv == "ir" then table.insert(modes, 5)
-  elseif nv == "ii" then table.insert(modes, 2)
-  elseif nv == "th1" or nv == "th2" or nv == "th3" then table.insert(modes, 3) table.insert(modes, 4) end
-  return { nv = nv, ret = ret, modes = modes, east = east, gen = g, cmd = cmd, drv = drv }
+  elseif nv == "ii" then table.insert(modes, 2) end
+  -- 12-18 用户「部分坦克开镜按n无法进行红外视野」：每辆车开镜都能切到热像（白热 / 黑热）——原来真车没有热像仪的（二战、六七十年代的车、
+  --   只有微光的）N 按了没反应。没有热像仪的按第一代的画面给（发糊、有扫描线：th 是热像通道用哪一代的画面；nv 照旧是真车的夜视，资料卡、提示写它）
+  table.insert(modes, 3)
+  table.insert(modes, 4)
+  local th = (nv == "th1" or nv == "th2" or nv == "th3") and nv or "th1"
+  return { nv = nv, th = th, ret = ret, modes = modes, east = east, gen = g, cmd = cmd, drv = drv }
 end
 
 return O
@@ -79906,7 +79958,36 @@ function Tech.init(G)
     publish(P)
     save(P)
   end
-  -- 出击阵容：一个系最多 LINEUP 辆，买下的才行
+  -- 出击阵容：一个系最多 LINEUP 辆，买下的才行；至少留一辆地面车（第一辆只能出地面车，同下面读档时补起步坦克那条）
+  --   12-18 用户「已经装了的载具没法卸下」：机库阵容卡加了移出键、科技树能换下选中的那一位（TechUI.lua）。
+  --   乘员按位置记（crew[系]["1"～"5"]）——原来移出一辆，后面的车往前挪一位、换成了前一位的乘员；现在乘员跟着车走，
+  --   被移出的车的乘员挪到空着的位置上（经验、技能不丢：以后放进那一位的车用它；同读档时那段）
+  local function crewFollow(t, nat, old, new)
+    local cs = t.crew and t.crew[nat]
+    if type(cs) ~= "table" then return end
+    local out, used, frees = {}, {}, {}
+    for ni, k in ipairs(new) do
+      local oi = table.find(old, k)
+      if oi and cs[tostring(oi)] then
+        out[tostring(ni)] = cs[tostring(oi)]
+        used[oi] = true
+      end
+    end
+    -- 剩下的乘员（被移出的车的、原来空位上的）按原来的顺序排进：新放进来的车的位置、空位（从前往后；换下一辆时新车接原来那组乘员，同战雷）
+    for i = 1, LINEUP do
+      local stayed = new[i] ~= nil and table.find(old, new[i]) ~= nil
+      if not out[tostring(i)] and not stayed then table.insert(frees, i) end
+    end
+    for oi = 1, LINEUP do
+      local c = cs[tostring(oi)]
+      if c and not used[oi] then
+        local slot = table.remove(frees, 1)
+        if slot then out[tostring(slot)] = c end
+      end
+    end
+    t.crew[nat] = out
+  end
+  G.treeCrewFollow = crewFollow   -- 测试用
   G.ACT.treeLineup = function(P, nat, keys)
     local t = T(P)
     if not t or not TT.NAT[nat] or type(keys) ~= "table" then return end
@@ -79922,6 +80003,15 @@ function Tech.init(G)
         end
       end
     end
+    local hasGround = false
+    for _, k in ipairs(out) do if TT.byKey[k].branch == "ground" then hasGround = true end end
+    if not hasGround then
+      G.msg(P.pl, "bad", "tree.needGround")
+      publish(P)   -- 客户端先改了自己那份（移出键点了马上没）：发回原样
+      return
+    end
+    local old = t.lineup[nat] or {}
+    crewFollow(t, nat, old, out)
     t.lineup[nat] = out
     publish(P)
     save(P)
@@ -97469,7 +97559,7 @@ function Drive.init(G)
     reticle.Visible = false
     for _, f in pairs(RETS) do f.Visible = false end
     GS.mode(m, kit, st)
-    local NVd = OPT.NV[kit.nv or ""] or {}
+    local NVd = OPT.NV[(thermal and (st.thQ or kit.th)) or kit.nv or ""] or {}   -- 热像档按热像通道的那一代（12-18：没有热像仪的车按第一代）
     irBeam.Visible = m == "ir"
     scan.Visible = thermal and NVd.lines == true
     blur.Enabled = thermal and (NVd.blur or 0) > 0
@@ -98020,13 +98110,17 @@ function Drive.init(G)
       if (em:GetAttribute("ModFcs") or 0) >= 3 and (fg or 0) >= 3 then st.kit.ret = "hk" end   -- 火控升满：数字火控加自动跟踪
       st.allow = st.kit.modes
       -- 12-04 照战雷：夜视 / 热像是一项改装（NVD）——没研究只有昼光；研究了、热像还要「夜视设备升级」的（T-80B 一类）先只有微光 / 主动红外
+      -- 12-18 用户「部分坦克开镜按n无法进行红外视野」：热像（白热 / 黑热）每辆车都能切（WtOptics.kit）；没研究夜视改装的，
+      --   热像先是第一代的画面（发糊、有扫描线），研究满了才是这辆车自己那一代；微光 / 主动红外照旧要研究
       local nvd = em:GetAttribute("ModNvd")
+      st.thQ = nil
       if nvd == 0 or nvd == 1 then
         local out = {}
         for _, mo in ipairs(st.allow) do
-          if mo == 1 or (nvd == 1 and (mo == 2 or mo == 5)) then table.insert(out, mo) end
+          if mo == 1 or mo == 3 or mo == 4 or (nvd == 1 and (mo == 2 or mo == 5)) then table.insert(out, mo) end
         end
         st.allow = out
+        st.thQ = "th1"
       end
       local pref = G.sightPref[nightNow() and "night" or "day"]
       if pref and table.find(st.allow, pref) then
@@ -100322,7 +100416,7 @@ function Drive.init(G)
       GS.step(st, info)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
-        local NVd = OPT.NV[(st.kit and st.kit.nv) or ""] or {}
+        local NVd = OPT.NV[(st.kit and (((mm == "whot" or mm == "bhot") and (st.thQ or st.kit.th)) or st.kit.nv)) or ""] or {}
         local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("    " .. G.L(NVd.short[1], NVd.short[2])) or ""
         hintV.Text = T("drv.hintOptic", T("sight." .. mm) .. gen)
         hintM.Text = T("drv.hintSmoke", vs.smoke or 0)
@@ -101215,7 +101309,10 @@ function FarSee.init(G)
   rp.IgnoreWater = true
 
   -- 替身：只拷大零件（按体积排，最多 MAXP 块），带着原来的颜色、材质；不挡射线、不投影子
-  local function build(v)
+  --   th：热像用的那一份（12-18 用户「远处坦克不是纯白色而是白色轮廓」）——原来热像里替身只改了颜色：贴图（MeshPart 的贴图、
+  --   SurfaceAppearance）照旧盖着，还按太阳打光（背光面发灰），叠在真车上面只剩真车高亮露出来的那一圈白边。热像这一份去掉贴图、
+  --   换成不反光的材质，视口里改成满环境光（不分明暗）：整辆纯白 / 纯黑，和近处高亮的车一个样子；切回彩色时重拷一份
+  local function build(v, th)
     local src = v.model
     if not src then return nil end
     local list = {}
@@ -101240,7 +101337,13 @@ function FarSee.init(G)
       end)
       if ok and c then
         for _, k in ipairs(c:GetChildren()) do
-          if SKIP[k.ClassName] or k:IsA("BasePart") then k:Destroy() end
+          if SKIP[k.ClassName] or k:IsA("BasePart") or (th and k.ClassName == "SurfaceAppearance") then k:Destroy() end
+        end
+        if th then
+          pcall(function() if c:IsA("MeshPart") then c.TextureID = "" end end)
+          pcall(function() if c:IsA("UnionOperation") then c.UsePartColor = true end end)
+          c.Material = Enum.Material.SmoothPlastic
+          c.Reflectance = 0
         end
         c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
         c.Parent = m
@@ -101250,7 +101353,7 @@ function FarSee.init(G)
     if #map == 0 then m:Destroy() return nil end
     m.Parent = world
     nProx += 1
-    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color", wrk = v.wrecked == true }
+    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color", wrk = v.wrecked == true, th = th == true }
   end
   local function drop(v)
     local P = proxies[v]
@@ -101279,7 +101382,7 @@ function FarSee.init(G)
     P.mode = mode
     for _, it in ipairs(P.map) do
       local c = it.col
-      if mode == "white" then c = RGB(240, 240, 238)
+      if mode == "white" then c = RGB(250, 250, 248)
       elseif mode == "black" then c = RGB(18, 18, 18)
       elseif mode == "gray" then
         local l = math.floor((c.R * 0.299 + c.G * 0.587 + c.B * 0.114) * 255 + 0.5)
@@ -101344,6 +101447,7 @@ function FarSee.init(G)
     return true
   end
   local exT, sunT = 0, 0
+  local flatLit = false   -- 视口现在是不是热像那种满环境光
   local function step(dt)
     local cam = workspace.CurrentCamera
     if not cam then return end
@@ -101386,16 +101490,23 @@ function FarSee.init(G)
     table.sort(want, function(a, b) return a[4] < b[4] end)
     local keep = {}
     local mode = modeNow()
+    local th = mode == "white" or mode == "black"
+    -- 热像：视口满环境光、不打方向光（替身整辆一个颜色，不分向阳背光）；彩色、黑白照太阳打光
+    if th ~= flatLit then
+      flatLit = th
+      vpf.Ambient = th and RGB(255, 255, 255) or RGB(150, 150, 150)
+      vpf.LightColor = th and RGB(0, 0, 0) or RGB(230, 226, 218)
+    end
     local built = false
     for i = 1, math.min(#want, MAXN) do
       local v, d, piv = want[i][1], want[i][2], want[i][3]
       local P = proxies[v]
-      if P and P.wrk ~= (v.wrecked == true) and not built then   -- 刚变成残骸（烧黑、去了贴图）：重新拷一份
+      if P and (P.wrk ~= (v.wrecked == true) or P.th ~= th) and not built then   -- 刚变成残骸（烧黑、去了贴图）、热像进出：重新拷一份
         drop(v)
         P = nil
       end
       if not P and not built then   -- 一帧最多新建一个替身
-        P = build(v)
+        P = build(v, th)
         proxies[v] = P
         built = true
       end
@@ -137703,6 +137814,7 @@ function Night.init(G)
     if not (on or th) then return end
     local who = G.drive.binoc and "cmd" or "drv"
     local nvk = G.driveNv and G.driveNv(who) or "th2"
+    if nvk == "none" then nvk = "th1" end   -- 12-18：没有夜视的车也能开热像（同下面 nvgToggle）
     local thermal = nvk == "th1" or nvk == "th2" or nvk == "th3"
     if nvk == "none" then
       if on then setOn(false) end
@@ -137724,6 +137836,9 @@ function Night.init(G)
       --   车长、驾驶员各用各的（用户 11-29「车长、驾驶员的夜视没有单独做」，WtOptics.CREW_NV）：望远镜（C）里是车长的，第三人称是驾驶员的
       local who = G.drive.binoc and "cmd" or "drv"
       local nvk = G.driveNv and G.driveNv(who) or "th2"
+      -- 12-18 用户「部分坦克开镜按n无法进行红外视野」：每辆车都能开热像——真车没有夜视的（二战、六七十年代的车）当第一代热像
+      --   （夜视 → 热成像 → 关；开镜时 N 切瞄准镜的光电档，见 Drive.lua / WtOptics.kit）
+      if nvk == "none" then nvk = "th1" end
       if nvk == "none" then
         if on then setOn(false) end
         if G.vehThermal and G.vehThermal() then G.vehThermal(false) end
@@ -153040,8 +153155,41 @@ function Settings.init(G)
       table.clear(hid)
     end
   end
+  -- 12-18 用户「聊天框的位置会挡住我输入兑换码的那个位置」：Roblox 自带的聊天窗、输入条是 CoreGui——画在所有界面上面、也吃点击，
+  --   盖在设置页左边导航（「兑换码」那一格）、搜索框上，窗口小的时候连兑换码输入框也盖住。开着设置时收起来，关了照原样放回
+  --   （原来就关着的不动：车内视角 Interior.lua 会把 CoreGui 整个关掉）
+  local chatWas = nil
+  local function chatHide(on)
+    local TCS = nil
+    pcall(function() TCS = game:GetService("TextChatService") end)
+    local cw, ci = nil, nil
+    pcall(function()
+      cw = TCS and TCS:FindFirstChildOfClass("ChatWindowConfiguration")
+      ci = TCS and TCS:FindFirstChildOfClass("ChatInputBarConfiguration")
+    end)
+    if on then
+      if chatWas then return end
+      chatWas = {}
+      pcall(function() if cw and cw.Enabled then cw.Enabled = false chatWas.cw = cw end end)
+      pcall(function() if ci and ci.Enabled then ci.Enabled = false chatWas.ci = ci end end)
+      pcall(function()
+        local SG = game:GetService("StarterGui")
+        if SG:GetCoreGuiEnabled(Enum.CoreGuiType.Chat) then
+          SG:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+          chatWas.core = true
+        end
+      end)
+    elseif chatWas then
+      local w = chatWas
+      chatWas = nil
+      pcall(function() if w.cw then w.cw.Enabled = true end end)
+      pcall(function() if w.ci then w.ci.Enabled = true end end)
+      pcall(function() if w.core then game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true) end end)
+    end
+  end
   local function close()
     if gui.Enabled then hideOthers(false) end
+    chatHide(false)
     gui.Enabled = false
     blurTo(false)
     if openDrop then openDrop:Destroy() openDrop = nil end
@@ -153067,6 +153215,7 @@ function Settings.init(G)
     showCat(ALIAS[tab or ""] or cur)
     fit()
     if not gui.Enabled then hideOthers(true) end
+    chatHide(true)
     gui.Enabled = true
     blurTo(true)
   end
@@ -155137,6 +155286,25 @@ function TechUI.init(G)
     end
     return out
   end
+  -- 阵容里几个飞行单位 / 几辆地面车（最多两个飞行单位；至少留一辆地面车——服务器 Tech.lua treeLineup 同样拦）
+  local function lineupCount(Lk)
+    local na, ng = 0, 0
+    for _, k in ipairs(Lk) do
+      local x = TT.get(k)
+      if x and (x.branch == "air" or x.branch == "heli") then na += 1 elseif x then ng += 1 end
+    end
+    return na, ng
+  end
+  -- 改出击阵容（12-18 用户「已经装了的载具没法卸下」）：先改自己这份马上显示，再发服务器；
+  --   服务器没收（没有变化就不会发新的 Tree 属性）的话过一会儿照属性读回来
+  local function setLineup(nat, Lk)
+    tree.lineup[nat] = Lk
+    act("treeLineup", nat, Lk)
+    task.delay(2, function()
+      readTree()
+      if G.refreshLineup then G.refreshLineup() end
+    end)
+  end
   local function defOf(it) return VD.get(it.play) or AD.get(it.play) end
   -- 飞机 / 直升机存的挂载（服务器 Tech.lua treeLoad 收的：tree.load[键] = { p 照哪套预设改的, l 每个挂点, f 内油 }）：
   --   挂载表（同 AD.presetLoad）、预设键、内油；没存过按第一套预设、满内油（同服务器出击）。机库里摆的、资料卡写的、挂载编辑器打开时都按它
@@ -156241,6 +156409,7 @@ function TechUI.init(G)
   end
 
   local openTree, closeTree   -- 下面定义
+  local treeDetailAgain        -- 下面定义：科技树开着时按选中的那辆重画右边详情（阵容卡换了选中的一位，「换下第几位」跟着变）
   -- 这一辆这一局出车要什么（照服务器 WtMatch 推的 S.wt：准备阶段、第一辆免费；出过一次的是备用；备用用完、阵容满了不能出）
   local function spState(it)
     local d = defOf(it)
@@ -156521,7 +156690,48 @@ function TechUI.init(G)
           lb.MouseButton1Click:Connect(function() G.openLoadout(k2) end)
           card.MouseButton2Click:Connect(function() G.openLoadout(k2) end)
         end
-        local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 4, 0, 5), TH.S.small, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+        -- 移出（12-18 用户「已经装了的载具没法卸下」：原来只能到科技树里找到那一辆、点「移出出击阵容」）：卡片左上角一个 ×——
+        --   选中的那张一直显示，别的鼠标移上去才显示（手机上点一下选中就有）；在这一局里（阵容跟着这一局）不显示；
+        --   最后一辆地面车不移（第一辆只能出地面车），点了提示一行。移出以后后面的车往前挪，乘员跟着车走（服务器 Tech.lua crewFollow）
+        local canOut = not (G.S and (G.S.pick or G.S.inMatch))
+        if canOut then
+          local xb = Instance.new("TextButton")
+          xb.Name = "RemoveChip"
+          xb.AutoButtonColor = true
+          xb.Size, xb.Position = UDim2.fromOffset(18, 18), UDim2.fromOffset(3, 3)
+          xb.BackgroundColor3, xb.BackgroundTransparency, xb.BorderSizePixel = RGB(16, 18, 21), 0.15, 0
+          xb.Text = "×"
+          xb.TextColor3 = TH.C.MUTE
+          xb.Font = TH.F.bold
+          xb.TextSize = 15
+          xb.ZIndex = card.ZIndex + 3
+          xb.Visible = on
+          xb.Parent = card
+          TH.corner(xb, 2)
+          TH.stroke(xb, false, TH.C.LINE).Transparency = 0.6
+          local onNow = on
+          card.MouseEnter:Connect(function() xb.Visible = true end)
+          card.MouseLeave:Connect(function() xb.Visible = onNow end)
+          xb.MouseEnter:Connect(function() xb.TextColor3 = BAD end)
+          xb.MouseLeave:Connect(function() xb.TextColor3 = TH.C.MUTE end)
+          local slotX = i
+          xb.MouseButton1Click:Connect(function()
+            local L1 = table.clone(keys)
+            local x = TT.get(L1[slotX])
+            if not x then return end
+            local _, ng = lineupCount(L1)
+            if x.branch == "ground" and ng <= 1 then
+              if G.toast then G.toast(G.T and G.T("tree.needGround") or L("出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup"), "bad") end
+              return
+            end
+            table.remove(L1, slotX)
+            if selSlot > slotX or selSlot > #L1 then selSlot = math.max(1, math.min(#L1, selSlot - 1)) end
+            setLineup(tree.nat, L1)
+            refreshHangar()
+            if treeDetailAgain then treeDetailAgain() end
+          end)
+        end
+        local n1 = text(card, nm(it), canOut and UDim2.new(1, -30, 0, 18) or UDim2.new(1, -12, 0, 18), canOut and UDim2.new(0, 22, 0, 5) or UDim2.new(0, 4, 0, 5), TH.S.small, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
         n1.Name = "VehName"
         n1.ZIndex = 3
         if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
@@ -156537,6 +156747,7 @@ function TechUI.init(G)
           if selSlot ~= slotI then
             selSlot = slotI
             refreshHangar()
+            if treeDetailAgain then treeDetailAgain() end   -- 科技树开着：详情里「换下第几位」跟着换
           end
         end)
       else
@@ -157469,26 +157680,58 @@ function TechUI.init(G)
       btn(L("改装  ", "Modifications  ") .. nDone .. "/" .. nAll, false, function() openMods(it) end).Name = "ModsBtn"
       local L0 = table.clone(lineupOf(it.nat))
       local idx = table.find(L0, it.key)
+      local isAirIt = it.branch == "air" or it.branch == "heli"
+      local na, ng = lineupCount(L0)
       if idx then
-        btn(L("移出出击阵容", "Remove from lineup"), false, function()
-          table.remove(L0, idx)
-          act("treeLineup", it.nat, L0)
-        end).Name = "LineupOut"
-      elseif (it.branch == "air" or it.branch == "heli") and (function()
-          local n = 0
-          for _, k in ipairs(L0) do local x = TT.get(k) if x and (x.branch == "air" or x.branch == "heli") then n += 1 end end
-          return n >= 2
-        end)() then
-        line(L("出击阵容里最多带两个飞行单位：先移出一架", "At most two aircraft in the lineup"), 12, DIM)   -- 用户 11-25「最多两个飞行单位」
-      elseif #L0 < 5 then
+        if not isAirIt and ng <= 1 then   -- 最后一辆地面车（第一辆只能出地面车）：先放进别的地面车，或者在别的地面车上点「换下」
+          line(L("出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup"), 12, DIM)
+        else
+          btn(L("移出出击阵容", "Remove from lineup"), false, function()
+            table.remove(L0, idx)
+            if it.nat == tree.nat and selSlot > #L0 then selSlot = math.max(1, #L0) end
+            setLineup(it.nat, L0)
+            if G.refreshLineup then G.refreshLineup() end
+            showDetail(it)
+          end).Name = "LineupOut"
+        end
+      elseif #L0 < 5 and not (isAirIt and na >= 2) then
         btn(L("放进出击阵容", "Add to lineup"), true, function()
           table.insert(L0, it.key)
-          act("treeLineup", it.nat, L0)
+          setLineup(it.nat, L0)
+          if G.refreshLineup then G.refreshLineup() end
+          showDetail(it)
         end).Name = "LineupIn"
       else
-        line(L("出击阵容已满", "Lineup is full"), 12, DIM)
+        -- 满了 / 飞行单位已经两个（用户 11-25「最多两个飞行单位」）：换下机库里选中的那一位（12-18；同战雷——车放进那一组乘员，
+        --   原来那辆下来）。选中的那一位换不了（换完飞行单位超了、或者换走的是最后一辆地面车）就挑第一个能换的位置
+        local function swapOk(i)
+          local L1 = table.clone(L0)
+          L1[i] = it.key
+          local a, g = lineupCount(L1)
+          return a <= 2 and g >= 1
+        end
+        local slot = (it.nat == tree.nat) and selSlot or 1
+        if not L0[slot] or not swapOk(slot) then
+          slot = nil
+          for i = 1, #L0 do if swapOk(i) then slot = i break end end
+        end
+        line((isAirIt and na >= 2) and L("出击阵容里最多带两个飞行单位", "At most two aircraft in the lineup") or L("出击阵容已满", "Lineup is full"), 12, DIM)
+        local out = slot and TT.get(L0[slot])
+        if out then
+          btn(L("换下第 ", "Swap out #") .. slot .. L(" 位：", ": ") .. nm(out), true, function()
+            L0[slot] = it.key
+            if it.nat == tree.nat then selSlot = slot end
+            setLineup(it.nat, L0)
+            if G.refreshLineup then G.refreshLineup() end
+            showDetail(it)
+          end).Name = "LineupSwap"
+          line(L("换别的位置：在下面的阵容里先选中那一辆", "To swap another slot, select it in the lineup below"), 11, FAINT)
+        end
       end
     end
+  end
+  treeDetailAgain = function()
+    if panel.Visible and view.sel then showDetail(TT.get(view.sel)) end
   end
   refreshTree = function()
     local N = TT.NAT[view.nat]
