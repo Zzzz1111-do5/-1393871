@@ -1912,12 +1912,35 @@ R.services.MaterialService = service("MaterialService", {}, { methods = {
   GetBaseMaterialOverride = function(_, mat) return R.overrides[mat.Name] or "" end,
 } })
 R.services.SoundService = service("SoundService", { AmbientReverb = { E("ReverbType"), nil }, RespectFilteringEnabled = { T.bool, true } })
+-- R.coreGui[名字] = 开没开（12-18：记下来——测试看设置页开着时自带的聊天窗收没收；All 一次改全部）
+R.coreGui = {}
 R.services.StarterGui = service("StarterGui", {}, { methods = {
   SetCoreGuiEnabled = function(_, t, on)
     if typeof(t) ~= "EnumItem" or t.EnumType ~= "CoreGuiType" or type(on) ~= "boolean" then error("SetCoreGuiEnabled(Enum.CoreGuiType, 布尔)", 2) end
+    if t.Name == "All" then
+      for _, n in ipairs({ "PlayerList", "Health", "Backpack", "Chat", "EmotesMenu", "SelfView", "Captures", "All" }) do R.coreGui[n] = on end
+    else
+      R.coreGui[t.Name] = on
+    end
+  end,
+  GetCoreGuiEnabled = function(_, t)
+    if typeof(t) ~= "EnumItem" or t.EnumType ~= "CoreGuiType" then error("GetCoreGuiEnabled(Enum.CoreGuiType)", 2) end
+    return R.coreGui[t.Name] ~= false
   end,
   SetCore = function() end,
 } })
+-- TextChatService：自带聊天窗、输入条的配置（WtBattle 把聊天窗挪到左边中间；设置页开着时收起来——测试看 Enabled）
+def("ChatWindowConfiguration", "Instance", { Enabled = { T.bool, true },
+  HorizontalAlignment = { E("HorizontalAlignment"), Enum.HorizontalAlignment.Left }, VerticalAlignment = { E("VerticalAlignment"), Enum.VerticalAlignment.Top },
+  HeightScale = { T.number, 1 }, WidthScale = { T.number, 1 } }, { noCreate = true })
+def("ChatInputBarConfiguration", "Instance", { Enabled = { T.bool, true } }, { noCreate = true })
+R.services.TextChatService = service("TextChatService", {})
+do
+  local cw = make("ChatWindowConfiguration")
+  cw.Parent = R.services.TextChatService
+  local ci = make("ChatInputBarConfiguration")
+  ci.Parent = R.services.TextChatService
+end
 -- MenuIsOpen：Roblox 自己的系统菜单（按 Esc 开）开着没有——测试可以设 true，看整备的 Esc 是不是让给系统菜单
 R.services.GuiService = service("GuiService", { MenuIsOpen = { T.bool, false } }, { events = { MenuOpened = true, MenuClosed = true },
   methods = { GetGuiInset = function() return newV2(0, 58), newV2(0, 0) end } })

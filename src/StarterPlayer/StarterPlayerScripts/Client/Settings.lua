@@ -748,8 +748,41 @@ function Settings.init(G)
       table.clear(hid)
     end
   end
+  -- 12-18 用户「聊天框的位置会挡住我输入兑换码的那个位置」：Roblox 自带的聊天窗、输入条是 CoreGui——画在所有界面上面、也吃点击，
+  --   盖在设置页左边导航（「兑换码」那一格）、搜索框上，窗口小的时候连兑换码输入框也盖住。开着设置时收起来，关了照原样放回
+  --   （原来就关着的不动：车内视角 Interior.lua 会把 CoreGui 整个关掉）
+  local chatWas = nil
+  local function chatHide(on)
+    local TCS = nil
+    pcall(function() TCS = game:GetService("TextChatService") end)
+    local cw, ci = nil, nil
+    pcall(function()
+      cw = TCS and TCS:FindFirstChildOfClass("ChatWindowConfiguration")
+      ci = TCS and TCS:FindFirstChildOfClass("ChatInputBarConfiguration")
+    end)
+    if on then
+      if chatWas then return end
+      chatWas = {}
+      pcall(function() if cw and cw.Enabled then cw.Enabled = false chatWas.cw = cw end end)
+      pcall(function() if ci and ci.Enabled then ci.Enabled = false chatWas.ci = ci end end)
+      pcall(function()
+        local SG = game:GetService("StarterGui")
+        if SG:GetCoreGuiEnabled(Enum.CoreGuiType.Chat) then
+          SG:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+          chatWas.core = true
+        end
+      end)
+    elseif chatWas then
+      local w = chatWas
+      chatWas = nil
+      pcall(function() if w.cw then w.cw.Enabled = true end end)
+      pcall(function() if w.ci then w.ci.Enabled = true end end)
+      pcall(function() if w.core then game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, true) end end)
+    end
+  end
   local function close()
     if gui.Enabled then hideOthers(false) end
+    chatHide(false)
     gui.Enabled = false
     blurTo(false)
     if openDrop then openDrop:Destroy() openDrop = nil end
@@ -775,6 +808,7 @@ function Settings.init(G)
     showCat(ALIAS[tab or ""] or cur)
     fit()
     if not gui.Enabled then hideOthers(true) end
+    chatHide(true)
     gui.Enabled = true
     blurTo(true)
   end

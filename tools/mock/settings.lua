@@ -30,6 +30,12 @@ check(sb ~= nil, "机库顶栏有「设置」")
 if sb then T.press(sb) end
 R.run(0.3)
 check(C.settingsShown and C.settingsShown(), "设置打开了")
+-- 12-18 用户「聊天框的位置会挡住我输入兑换码的那个位置」：Roblox 自带的聊天窗、输入条（CoreGui，压在所有界面上面）开着设置时收起来
+local TCS = R.services.TextChatService
+local chatW = TCS and TCS:FindFirstChildOfClass("ChatWindowConfiguration")
+local chatI = TCS and TCS:FindFirstChildOfClass("ChatInputBarConfiguration")
+check(chatW ~= nil and chatW.Enabled == false and chatI ~= nil and chatI.Enabled == false and R.coreGui.Chat == false,
+  string.format("开着设置：自带聊天窗、输入条收起来了（窗 %s、输入条 %s、CoreGui %s）", tostring(chatW and chatW.Enabled), tostring(chatI and chatI.Enabled), tostring(R.coreGui.Chat)))
 local sg = C.settingsGui
 for _, k in ipairs({ "main", "ctl", "ground", "air", "snd", "code" }) do check(find(sg, "Nav_" .. k) ~= nil, "导航 " .. k) end
 check(find(sg, "Search") ~= nil and find(sg, "Drop_lang") ~= nil and find(sg, "Drop_ui") ~= nil, "搜索框、语言和界面比例下拉框")
@@ -126,4 +132,15 @@ print("  再兑一次：", res and res.Text)
 T.press(find(sg, "Done"))
 R.run(0.2)
 check(not C.settingsShown(), "「完成」关掉")
+check(chatW and chatW.Enabled == true and chatI and chatI.Enabled == true and R.coreGui.Chat == true, "关了设置：聊天窗、输入条放回来")
+-- 原来就关着的（车内视角把 CoreGui 整个关了）：开、关设置都不去动它
+R.services.StarterGui:SetCoreGuiEnabled(R.Enum.CoreGuiType.Chat, false)
+chatW.Enabled = false
+R.as("client", function() C.openSettings("code") end)
+R.run(0.2)
+R.as("client", function() C.closeSettings() end)
+R.run(0.2)
+check(R.coreGui.Chat == false and chatW.Enabled == false and chatI.Enabled == true, "原来关着的聊天窗：关了设置照旧关着（不会被打开）")
+R.services.StarterGui:SetCoreGuiEnabled(R.Enum.CoreGuiType.Chat, true)
+chatW.Enabled = true
 print(T.summary and T.summary() or "")
