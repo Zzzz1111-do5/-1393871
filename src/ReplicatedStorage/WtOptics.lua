@@ -124,9 +124,13 @@ function O.kit(treeKey, vid, fcsGen, year, nat)
   if drv == "ir" then drv = "none" end
   local modes = { 1 }
   if nv == "ir" then table.insert(modes, 5)
-  elseif nv == "ii" then table.insert(modes, 2)
-  elseif nv == "th1" or nv == "th2" or nv == "th3" then table.insert(modes, 3) table.insert(modes, 4) end
-  return { nv = nv, ret = ret, modes = modes, east = east, gen = g, cmd = cmd, drv = drv }
+  elseif nv == "ii" then table.insert(modes, 2) end
+  -- 12-18 用户「部分坦克开镜按n无法进行红外视野」：每辆车开镜都能切到热像（白热 / 黑热）——原来真车没有热像仪的（二战、六七十年代的车、
+  --   只有微光的）N 按了没反应。没有热像仪的按第一代的画面给（发糊、有扫描线：th 是热像通道用哪一代的画面；nv 照旧是真车的夜视，资料卡、提示写它）
+  table.insert(modes, 3)
+  table.insert(modes, 4)
+  local th = (nv == "th1" or nv == "th2" or nv == "th3") and nv or "th1"
+  return { nv = nv, th = th, ret = ret, modes = modes, east = east, gen = g, cmd = cmd, drv = drv }
 end
 
 return O

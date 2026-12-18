@@ -488,7 +488,7 @@ function Drive.init(G)
     reticle.Visible = false
     for _, f in pairs(RETS) do f.Visible = false end
     GS.mode(m, kit, st)
-    local NVd = OPT.NV[kit.nv or ""] or {}
+    local NVd = OPT.NV[(thermal and (st.thQ or kit.th)) or kit.nv or ""] or {}   -- 热像档按热像通道的那一代（12-18：没有热像仪的车按第一代）
     irBeam.Visible = m == "ir"
     scan.Visible = thermal and NVd.lines == true
     blur.Enabled = thermal and (NVd.blur or 0) > 0
@@ -1039,13 +1039,17 @@ function Drive.init(G)
       if (em:GetAttribute("ModFcs") or 0) >= 3 and (fg or 0) >= 3 then st.kit.ret = "hk" end   -- 火控升满：数字火控加自动跟踪
       st.allow = st.kit.modes
       -- 12-04 照战雷：夜视 / 热像是一项改装（NVD）——没研究只有昼光；研究了、热像还要「夜视设备升级」的（T-80B 一类）先只有微光 / 主动红外
+      -- 12-18 用户「部分坦克开镜按n无法进行红外视野」：热像（白热 / 黑热）每辆车都能切（WtOptics.kit）；没研究夜视改装的，
+      --   热像先是第一代的画面（发糊、有扫描线），研究满了才是这辆车自己那一代；微光 / 主动红外照旧要研究
       local nvd = em:GetAttribute("ModNvd")
+      st.thQ = nil
       if nvd == 0 or nvd == 1 then
         local out = {}
         for _, mo in ipairs(st.allow) do
-          if mo == 1 or (nvd == 1 and (mo == 2 or mo == 5)) then table.insert(out, mo) end
+          if mo == 1 or mo == 3 or mo == 4 or (nvd == 1 and (mo == 2 or mo == 5)) then table.insert(out, mo) end
         end
         st.allow = out
+        st.thQ = "th1"
       end
       local pref = G.sightPref[nightNow() and "night" or "day"]
       if pref and table.find(st.allow, pref) then
@@ -3341,7 +3345,7 @@ function Drive.init(G)
       GS.step(st, info)
       if hintBox.Visible then   -- 光电模式；热像写上是第几代（WtOptics，原来在镜上方那行字里，11-27 那行收了）；12-02 起这块不显示
         local mm = MODES[st.mode]
-        local NVd = OPT.NV[(st.kit and st.kit.nv) or ""] or {}
+        local NVd = OPT.NV[(st.kit and (((mm == "whot" or mm == "bhot") and (st.thQ or st.kit.th)) or st.kit.nv)) or ""] or {}
         local gen = ((mm == "whot" or mm == "bhot") and NVd.short) and ("    " .. G.L(NVd.short[1], NVd.short[2])) or ""
         hintV.Text = T("drv.hintOptic", T("sight." .. mm) .. gen)
         hintM.Text = T("drv.hintSmoke", vs.smoke or 0)

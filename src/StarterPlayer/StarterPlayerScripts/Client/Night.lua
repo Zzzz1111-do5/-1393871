@@ -208,6 +208,7 @@ function Night.init(G)
     if not (on or th) then return end
     local who = G.drive.binoc and "cmd" or "drv"
     local nvk = G.driveNv and G.driveNv(who) or "th2"
+    if nvk == "none" then nvk = "th1" end   -- 12-18：没有夜视的车也能开热像（同下面 nvgToggle）
     local thermal = nvk == "th1" or nvk == "th2" or nvk == "th3"
     if nvk == "none" then
       if on then setOn(false) end
@@ -229,6 +230,9 @@ function Night.init(G)
       --   车长、驾驶员各用各的（用户 11-29「车长、驾驶员的夜视没有单独做」，WtOptics.CREW_NV）：望远镜（C）里是车长的，第三人称是驾驶员的
       local who = G.drive.binoc and "cmd" or "drv"
       local nvk = G.driveNv and G.driveNv(who) or "th2"
+      -- 12-18 用户「部分坦克开镜按n无法进行红外视野」：每辆车都能开热像——真车没有夜视的（二战、六七十年代的车）当第一代热像
+      --   （夜视 → 热成像 → 关；开镜时 N 切瞄准镜的光电档，见 Drive.lua / WtOptics.kit）
+      if nvk == "none" then nvk = "th1" end
       if nvk == "none" then
         if on then setOn(false) end
         if G.vehThermal and G.vehThermal() then G.vehThermal(false) end

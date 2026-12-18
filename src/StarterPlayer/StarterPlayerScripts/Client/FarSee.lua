@@ -61,7 +61,10 @@ function FarSee.init(G)
   rp.IgnoreWater = true
 
   -- 替身：只拷大零件（按体积排，最多 MAXP 块），带着原来的颜色、材质；不挡射线、不投影子
-  local function build(v)
+  --   th：热像用的那一份（12-18 用户「远处坦克不是纯白色而是白色轮廓」）——原来热像里替身只改了颜色：贴图（MeshPart 的贴图、
+  --   SurfaceAppearance）照旧盖着，还按太阳打光（背光面发灰），叠在真车上面只剩真车高亮露出来的那一圈白边。热像这一份去掉贴图、
+  --   换成不反光的材质，视口里改成满环境光（不分明暗）：整辆纯白 / 纯黑，和近处高亮的车一个样子；切回彩色时重拷一份
+  local function build(v, th)
     local src = v.model
     if not src then return nil end
     local list = {}
@@ -86,7 +89,13 @@ function FarSee.init(G)
       end)
       if ok and c then
         for _, k in ipairs(c:GetChildren()) do
-          if SKIP[k.ClassName] or k:IsA("BasePart") then k:Destroy() end
+          if SKIP[k.ClassName] or k:IsA("BasePart") or (th and k.ClassName == "SurfaceAppearance") then k:Destroy() end
+        end
+        if th then
+          pcall(function() if c:IsA("MeshPart") then c.TextureID = "" end end)
+          pcall(function() if c:IsA("UnionOperation") then c.UsePartColor = true end end)
+          c.Material = Enum.Material.SmoothPlastic
+          c.Reflectance = 0
         end
         c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = true, false, false, false, false
         c.Parent = m
@@ -96,7 +105,7 @@ function FarSee.init(G)
     if #map == 0 then m:Destroy() return nil end
     m.Parent = world
     nProx += 1
-    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color", wrk = v.wrecked == true }
+    return { m = m, map = map, vis = true, losT = 0, losOk = true, mode = "color", wrk = v.wrecked == true, th = th == true }
   end
   local function drop(v)
     local P = proxies[v]
@@ -125,7 +134,7 @@ function FarSee.init(G)
     P.mode = mode
     for _, it in ipairs(P.map) do
       local c = it.col
-      if mode == "white" then c = RGB(240, 240, 238)
+      if mode == "white" then c = RGB(250, 250, 248)
       elseif mode == "black" then c = RGB(18, 18, 18)
       elseif mode == "gray" then
         local l = math.floor((c.R * 0.299 + c.G * 0.587 + c.B * 0.114) * 255 + 0.5)
@@ -190,6 +199,7 @@ function FarSee.init(G)
     return true
   end
   local exT, sunT = 0, 0
+  local flatLit = false   -- 视口现在是不是热像那种满环境光
   local function step(dt)
     local cam = workspace.CurrentCamera
     if not cam then return end
@@ -232,16 +242,23 @@ function FarSee.init(G)
     table.sort(want, function(a, b) return a[4] < b[4] end)
     local keep = {}
     local mode = modeNow()
+    local th = mode == "white" or mode == "black"
+    -- 热像：视口满环境光、不打方向光（替身整辆一个颜色，不分向阳背光）；彩色、黑白照太阳打光
+    if th ~= flatLit then
+      flatLit = th
+      vpf.Ambient = th and RGB(255, 255, 255) or RGB(150, 150, 150)
+      vpf.LightColor = th and RGB(0, 0, 0) or RGB(230, 226, 218)
+    end
     local built = false
     for i = 1, math.min(#want, MAXN) do
       local v, d, piv = want[i][1], want[i][2], want[i][3]
       local P = proxies[v]
-      if P and P.wrk ~= (v.wrecked == true) and not built then   -- 刚变成残骸（烧黑、去了贴图）：重新拷一份
+      if P and (P.wrk ~= (v.wrecked == true) or P.th ~= th) and not built then   -- 刚变成残骸（烧黑、去了贴图）、热像进出：重新拷一份
         drop(v)
         P = nil
       end
       if not P and not built then   -- 一帧最多新建一个替身
-        P = build(v)
+        P = build(v, th)
         proxies[v] = P
         built = true
       end

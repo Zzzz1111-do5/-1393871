@@ -325,6 +325,32 @@ do
   R.run(1.6)
   local stW = C.farSeeStats()
   check(stW.n >= 1 and stW.shown >= 1, string.format("一秒多以后残骸的替身又画出来（%d 辆、显示 %d）——原来一成残骸整辆从吊舱里消失", stW.n, stW.shown))
+  -- 12-18（用户「远处坦克不是纯白色而是白色轮廓」）：热像里替身另拷一份——去掉贴图、不反光，视口满环境光、不打方向光：整辆一个颜色
+  local function proxyLook()
+    local nP, bad = 0, 0
+    for _, m in ipairs(FS.world:GetChildren()) do
+      if m.Name == "Far" then
+        for _, d in ipairs(m:GetDescendants()) do
+          if d:IsA("BasePart") then
+            nP = nP + 1
+            local tex = d:IsA("MeshPart") and d.TextureID or ""
+            if d.Material ~= T.Enum.Material.SmoothPlastic or (tex ~= nil and tex ~= "") or d:FindFirstChildOfClass("SurfaceAppearance") then bad = bad + 1 end
+          end
+        end
+      end
+    end
+    return nP, bad
+  end
+  local nP, badP = proxyLook()
+  local amb, lc = FS.vpf.Ambient, FS.vpf.LightColor
+  check(nP > 0 and badP == 0 and amb.R > 0.99 and amb.G > 0.99 and lc.R < 0.01,
+    string.format("白热：远处的车整辆纯白（替身 %d 块，带贴图 / 不是哑光的 %d 块；视口环境光 %.2f、方向光 %.2f）", nP, badP, amb.R, lc.R))
+  C.farSeeMode = "color"
+  R.run(1)
+  local amb2 = FS.vpf.Ambient
+  check(amb2.R < 0.7 and FS.vpf.LightColor.R > 0.5, string.format("切回彩色：视口照太阳打光（环境光 %.2f）", amb2.R))
+  C.farSeeMode = "white"
+  R.run(1)
   local L3 = logged(nil, 5)
   local n3 = names(L3)
   check((n3.wPopFlash or 0) >= 2 and (n3.wfFire or 0) >= 8 and (n3.wfSmoke or 0) >= 4,

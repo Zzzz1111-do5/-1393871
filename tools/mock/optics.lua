@@ -62,11 +62,14 @@ end
 print("① 表：各型的夜视、分划、通道（没走科技树的车按型号查年代）")
 do
   local k59 = OPT.kit("cn_59", "type59", 0, 1959, "cn")
-  check(k59.nv == "none" and k59.ret == "sov" and #k59.modes == 1, "59 式：老坦克不给夜视（用户 11-28「老坦克别给夜视和光电系统了」）、苏式分划、只有昼光")
+  check(k59.nv == "none" and k59.ret == "sov" and #k59.modes == 3 and k59.th == "th1",
+    "59 式：真车没有夜视（11-28 起不给主动红外）、苏式分划；12-18 用户「部分坦克开镜按n无法进行红外视野」：开镜照样能切热像（第一代的画面）")
   local kA = OPT.kit("us_m1a2sep3", "m1a2", 4, 2017, "us")
-  check(kA.nv == "th3" and kA.ret == "hk" and #kA.modes == 3, "M1A2 SEPv3：三代热像、猎歼分划、昼光 + 白热 + 黑热")
+  check(kA.nv == "th3" and kA.th == "th3" and kA.ret == "hk" and #kA.modes == 3, "M1A2 SEPv3：三代热像、猎歼分划、昼光 + 白热 + 黑热")
   local kG = OPT.kit("de_gepard", "gepard1a1", nil, 1976, "de")
-  check(kG.nv == "none" and #kG.modes == 1, "猎豹防空车：没有夜视，只有昼光")
+  check(kG.nv == "none" and #kG.modes == 3 and kG.th == "th1", "猎豹防空车：真车没有夜视，开镜照样能切热像（第一代）")
+  local kT = OPT.kit("ru_t72a", "t72a", 2, 1979, "ru")
+  check(kT.nv == "ii" and #kT.modes == 4 and kT.th == "th1", "T-72A：微光夜视 + 热像（第一代画面）都能切")
   check(OPT.nvByYear(1970, "us") == "ir" and OPT.nvByYear(1985, "ru") == "ii" and OPT.nvByYear(1990, "us") == "th1" and OPT.nvByYear(2020, "cn") == "th3",
     "没写的按年代、东西方推：1970 主动红外、八十年代东方微光 / 西方一代热像、2020 三代热像")
 end
@@ -88,9 +91,10 @@ check(spot ~= nil, "找到放车的平地")
 if not spot then T.summary() return end
 
 local CASES = {
-  { vid = "type59", nv = "none", ret = "sov", night = "day", cycle = { "day" }, digital = false },   -- 老坦克：只有昼光（11-28）
-  { vid = "m60a1", nv = "none", ret = "nato", night = "day", cycle = { "day" }, digital = false },
-  { vid = "t72a", nv = "ii", ret = "lrf", night = "nv", cycle = { "day", "nv" }, digital = true },
+  -- 12-18 起每辆车开镜都能切热像（用户「部分坦克开镜按n无法进行红外视野」）：没有热像仪的按第一代的画面（th）；半夜开镜默认热像
+  { vid = "type59", nv = "none", th = "th1", ret = "sov", night = "whot", cycle = { "bhot", "day", "whot" }, digital = false },
+  { vid = "m60a1", nv = "none", th = "th1", ret = "nato", night = "whot", cycle = { "bhot", "day", "whot" }, digital = false },
+  { vid = "t72a", nv = "ii", th = "th1", ret = "lrf", night = "whot", cycle = { "bhot", "day", "nv", "whot" }, digital = true },
   { vid = "leo2a4", nv = "th1", ret = "lrf", night = "whot", cycle = { "bhot", "day", "whot" }, digital = true },
   { vid = "t90m", nv = "th3", ret = "hk", night = "whot", cycle = { "bhot", "day", "whot" }, digital = true },
 }
@@ -146,12 +150,13 @@ for i, cs in ipairs(CASES) do
       else
         check(not (beam and beam.Visible), "不是主动红外：没有探照灯圈")
       end
-      if cs.nv == "th1" then
+      if (cs.th or cs.nv) == "th1" then
         check(scan and scan.Visible and blur and blur.Enabled and math.abs(blur.Size - 3) < 0.01, "第一代热像：有扫描线、画面发糊（模糊 3）")
-        check(#T.texts(OPT.NV.th1.short[1]) > 0, "镜里写着「" .. OPT.NV.th1.short[1] .. "」")
-      elseif cs.nv == "th3" then
+        -- （原来查镜里写着「热像 1 代」：12-02 起光电模式那块提示不显示了，这一条一直不过——改查热像通道按哪一代）
+        check((st.thQ or (st.kit and st.kit.th)) == "th1", "热像通道按第一代（" .. tostring(st.thQ or (st.kit and st.kit.th)) .. "）")
+      elseif (cs.th or cs.nv) == "th3" then
         check(not (scan and scan.Visible) and not (blur and blur.Enabled), "第三代高清热像：没有扫描线、不糊")
-        check(#T.texts(OPT.NV.th3.short[1]) > 0, "镜里写着「" .. OPT.NV.th3.short[1] .. "」")
+        check((st.thQ or (st.kit and st.kit.th)) == "th3", "热像通道按第三代（" .. tostring(st.thQ or (st.kit and st.kit.th)) .. "）")
       end
       if SHOT then
         dofile(MOCK_DIR .. "/uidump.lua")(T, me, SHOT .. "/optics_" .. cs.vid .. ".json", true)
@@ -167,6 +172,13 @@ for i, cs in ipairs(CASES) do
         end
       end
       check(table.concat(seq, ",") == table.concat(cs.cycle, ","), cs.vid .. " 按 V：" .. table.concat(seq, " → ") .. "（要 " .. table.concat(cs.cycle, " → ") .. "）")
+      -- 开着镜按 N 也一样换档（12-18 用户「部分坦克开镜按n无法进行红外视野」）
+      local m0 = MODES[st.mode]
+      T.tap(Enum.KeyCode.N)
+      R.run(0.4)
+      check(MODES[st.mode] == cs.cycle[1], string.format("%s 开着镜按 N：%s → %s（要 %s）", cs.vid, tostring(m0), tostring(MODES[st.mode]), cs.cycle[1]))
+      for _ = 2, #cs.cycle do T.tap(Enum.KeyCode.N) R.run(0.3) end   -- 转回原来那一档
+      check(MODES[st.mode] == m0, "再按几下 N 转回 " .. tostring(m0))
       R.as("client", function() C.driveSetSight(false) end)
       R.run(0.3)
       check(not (blur and blur.Enabled), "退出瞄准镜：热像的模糊撤掉")
