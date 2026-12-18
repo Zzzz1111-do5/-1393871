@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2006 / 2807 条）
+-- 自动生成（tools/i18n/build.py），别手改：ja 的译文（2010 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1027,6 +1027,7 @@ return {
     ["tree.cant.rank"] = "前のランクの研究がまだ足りない",
     ["tree.crewNoPts"] = "スキルポイントが足りない",
     ["tree.done"] = "研究完了：{1}",
+    ["tree.needGround"] = "出撃編成には地上車両を最低1両残してください",
     ["tree.needRes"] = "先に研究してください",
     ["tree.notInLineup"] = "出撃編成に入っていません",
     ["tree.rp"] = "研究ポイント {1} を獲得",
@@ -1666,6 +1667,7 @@ return {
     ["wt.killOvp"] = "撃破 — 過圧",
     ["wt.killedBy"] = "{1} の {2} に撃破された",
     ["wt.killedBy2"] = "{1} に撃破された",
+    ["wt.lineupFull"] = "出撃編成が満員です",
     ["wt.m.ammo"] = "弾薬庫",
     ["wt.m.ammoH"] = "車体弾薬",
     ["wt.m.barrel"] = "砲身",
@@ -2087,6 +2089,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA（型式に諸説あり）",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3（1473 型）パルスドップラー",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5（1475 型）AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "出撃編成には地上車両を最低1両残してください",
     ["Keyboard"] = "キーボード",
     ["LASE"] = "レーザー測距",
     ["LD-2000 search / tracking radar (est.)"] = "LD-2000 捜索 / 追尾レーダー（推定）",
@@ -2105,6 +2108,7 @@ return {
     ["Light / TD"] = "軽 / 駆逐戦車",
     ["Lineup full"] = "編成満杯",
     ["Lineup is empty"] = "出撃編成が空",
+    ["Lineup is full"] = "出撃編成が満員です",
     ["Loaded, enemy spotted, hit…"] = "装填完了、敵発見、被弾…",
     ["Loading"] = "装填",
     ["Loadout"] = "兵装",
@@ -2237,6 +2241,7 @@ return {
     ["Stats"] = "性能",
     ["Strike"] = "爆撃",
     ["Suspension"] = "サスペンション",
+    ["Swap out #"] = "入れ替え #",
     ["System"] = "システム",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T 終了 · マウスで RWS を旋回 · 左クリック 射撃（12.7 mm）· ホイール 視野",
     ["TI GEN 1"] = "熱線 第 1 世代",
@@ -2258,6 +2263,7 @@ return {
     ["Thrust +3%"] = "推力 +3%",
     ["Thrust +4%"] = "推力 +4%",
     ["Thrust +5%"] = "推力 +5%",
+    ["To swap another slot, select it in the lineup below"] = "別の枠と入れ替えるには、下の編成でその車両を選んでください",
     ["Toggle switch"] = "トグルスイッチ",
     ["Too fast — wait two seconds"] = "速すぎ — 2 秒待って",
     ["Top speed "] = "最高速度 ",

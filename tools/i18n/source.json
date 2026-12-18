@@ -416,6 +416,11 @@
 "en": "Lineup allows up to {1} aircraft"
 },
 {
+"key": "tree.needGround",
+"zh": "出击阵容里至少要留一辆地面载具",
+"en": "Keep at least one ground vehicle in the lineup"
+},
+{
 "key": "tree.rp",
 "zh": "这一局挣了 {1} 研究点",
 "en": "Earned {1} research points"
@@ -16633,6 +16638,13 @@
 ]
 },
 {
+"zh": " 位：",
+"en": ": ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "；炮、弹、装甲、机动按本车",
 "en": "; gun, ammo, armour and mobility are its own",
 "files": [
@@ -16710,7 +16722,7 @@
 ]
 },
 {
-"zh": "出击阵容里最多带两个飞行单位：先移出一架",
+"zh": "出击阵容里最多带两个飞行单位",
 "en": "At most two aircraft in the lineup",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
@@ -16916,6 +16928,13 @@
 {
 "zh": "内油 ",
 "en": "Internal fuel ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "出击阵容里至少要留一辆地面载具",
+"en": "Keep at least one ground vehicle in the lineup",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17325,6 +17344,13 @@
 ]
 },
 {
+"zh": "换下第 ",
+"en": "Swap out #",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
 "zh": "加入战斗",
 "en": "TO BATTLE",
 "files": [
@@ -17355,6 +17381,13 @@
 {
 "zh": "推重比  ",
 "en": "Thrust-to-weight  ",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
+]
+},
+{
+"zh": "换别的位置：在下面的阵容里先选中那一辆",
+"en": "To swap another slot, select it in the lineup below",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/TechUI.lua"
 ]
@@ -17821,6 +17854,7 @@
 "Invalid code",
 "L  Follow missile",
 "Lineup allows up to {1} aircraft",
+"Keep at least one ground vehicle in the lineup",
 "Earned {1} research points",
 "Research it first",
 "Not owned",
@@ -20494,11 +20528,13 @@
 "Stall speed ",
 "Stall speed  ",
 "Sustained turn  ",
+"Swap out #",
 "TO BATTLE",
 "Tech tree",
 "Test drive",
 "The first spawn in the preparation phase is free; later spawns cost spawn points (SP). Each vehicle has one backup.",
 "Thrust-to-weight  ",
+"To swap another slot, select it in the lineup below",
 "Top speed ",
 "Top speed  ",
 "Traverse ",

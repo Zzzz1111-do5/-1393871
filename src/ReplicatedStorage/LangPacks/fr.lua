@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1932 / 2807 条）
+-- 自动生成（tools/i18n/build.py），别手改：fr 的译文（1936 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1006,6 +1006,7 @@ return {
     ["tree.cant.rank"] = "Recherchez d'abord plus de véhicules du rang précédent",
     ["tree.crewNoPts"] = "Pas assez de points de compétence",
     ["tree.done"] = "Recherche terminée : {1}",
+    ["tree.needGround"] = "Gardez au moins un véhicule terrestre dans l'équipe",
     ["tree.needRes"] = "Recherchez-le d'abord",
     ["tree.notInLineup"] = "Pas dans votre équipe",
     ["tree.rp"] = "{1} points de recherche gagnés",
@@ -1591,6 +1592,7 @@ return {
     ["wt.killOvp"] = "Détruit — surpression",
     ["wt.killedBy"] = "Détruit par {1} ({2})",
     ["wt.killedBy2"] = "Détruit par {1}",
+    ["wt.lineupFull"] = "L'équipe est complète",
     ["wt.m.ammo"] = "Râtelier de munitions",
     ["wt.m.ammoH"] = "Munitions de caisse",
     ["wt.m.barrel"] = "Tube",
@@ -2003,6 +2005,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (désignation contestée)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (type 1473) Doppler à impulsions",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (type 1475) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "Gardez au moins un véhicule terrestre dans l'équipe",
     ["Keyboard"] = "Clavier",
     ["LASE"] = "TÉLÉMÉTRIE",
     ["LD-2000 search / tracking radar (est.)"] = "Radar de veille / poursuite LD-2000 (est.)",
@@ -2021,6 +2024,7 @@ return {
     ["Light / TD"] = "Légers / chasseurs de chars",
     ["Lineup full"] = "Équipe complète",
     ["Lineup is empty"] = "L'équipe est vide",
+    ["Lineup is full"] = "L'équipe est complète",
     ["Loaded, enemy spotted, hit…"] = "Chargé, ennemi repéré, touché…",
     ["Loading"] = "Chargement",
     ["Loadout"] = "Armement",
@@ -2152,6 +2156,7 @@ return {
     ["Stats"] = "Caractéristiques",
     ["Strike"] = "Frappe",
     ["Suspension"] = "Suspension",
+    ["Swap out #"] = "Remplacer #",
     ["System"] = "Système",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T quitter · souris pour orienter le tourelleau · clic gauche tir (12,7 mm) · molette champ",
     ["TI GEN 1"] = "THERM 1G",
@@ -2173,6 +2178,7 @@ return {
     ["Thrust +3%"] = "Poussée +3 %",
     ["Thrust +4%"] = "Poussée +4 %",
     ["Thrust +5%"] = "Poussée +5 %",
+    ["To swap another slot, select it in the lineup below"] = "Pour un autre emplacement, sélectionnez-le dans l'équipe ci-dessous",
     ["Toggle switch"] = "Interrupteur à bascule",
     ["Too fast — wait two seconds"] = "Trop rapide — attendez deux secondes",
     ["Top speed "] = "Vitesse max. ",

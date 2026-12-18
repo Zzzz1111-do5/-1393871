@@ -111,6 +111,7 @@ add("redeem.none", "这个兑换码的载具都已经解锁了", "Everything fro
 add("redeem.bad", "兑换码不对", "Invalid code")
 add("mcam.followHint", "L  跟踪导弹", "L  Follow missile")
 add("tree.airMax", "出击阵容最多 {1} 个飞行单位", "Lineup allows up to {1} aircraft")
+add("tree.needGround", "出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup")
 add("tree.rp", "这一局挣了 {1} 研究点", "Earned {1} research points")
 add("tree.needRes", "先研究完才能买", "Research it first")
 add("tree.notOwned", "未购买", "Not owned")

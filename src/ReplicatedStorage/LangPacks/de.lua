@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：de 的译文（1917 / 2807 条）
+-- 自动生成（tools/i18n/build.py），别手改：de 的译文（1921 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1010,6 +1010,7 @@ return {
     ["tree.cant.rank"] = "Erforsche zuerst mehr Fahrzeuge des vorherigen Rangs",
     ["tree.crewNoPts"] = "Nicht genug Fertigkeitspunkte",
     ["tree.done"] = "Forschung abgeschlossen: {1}",
+    ["tree.needGround"] = "Mindestens ein Bodenfahrzeug muss in der Aufstellung bleiben",
     ["tree.needRes"] = "Zuerst erforschen",
     ["tree.notInLineup"] = "Nicht in deiner Aufstellung",
     ["tree.rp"] = "{1} Forschungspunkte erhalten",
@@ -1570,6 +1571,7 @@ return {
     ["wt.killOvp"] = "Zerstört — Überdruck",
     ["wt.killedBy"] = "Zerstört von {1} ({2})",
     ["wt.killedBy2"] = "Zerstört von {1}",
+    ["wt.lineupFull"] = "Aufstellung ist voll",
     ["wt.m.ammo"] = "Munitionslager",
     ["wt.m.ammoH"] = "Wannenmunition",
     ["wt.m.barrel"] = "Rohr",
@@ -1980,6 +1982,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA (Bezeichnung umstritten)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3 (Typ 1473) Puls-Doppler",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5 (Typ 1475) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "Mindestens ein Bodenfahrzeug muss in der Aufstellung bleiben",
     ["Keyboard"] = "Tastatur",
     ["LASE"] = "LASERN",
     ["LD-2000 search / tracking radar (est.)"] = "LD-2000 Such- / Zielverfolgungsradar (geschätzt)",
@@ -1998,6 +2001,7 @@ return {
     ["Light / TD"] = "Leicht / Jagdpanzer",
     ["Lineup full"] = "Aufstellung voll",
     ["Lineup is empty"] = "Aufstellung ist leer",
+    ["Lineup is full"] = "Aufstellung ist voll",
     ["Loaded, enemy spotted, hit…"] = "Geladen, Feind gesichtet, Treffer…",
     ["Loading"] = "Laden",
     ["Loadout"] = "Bewaffnung",
@@ -2129,6 +2133,7 @@ return {
     ["Stats"] = "Daten",
     ["Strike"] = "Angriff",
     ["Suspension"] = "Fahrwerk",
+    ["Swap out #"] = "Austauschen #",
     ["System"] = "System",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T beenden · Maus schwenkt die FLW · LMT feuern (12,7 mm) · Rad Sichtfeld",
     ["TI GEN 1"] = "WB 1. GEN",
@@ -2150,6 +2155,7 @@ return {
     ["Thrust +3%"] = "Schub +3 %",
     ["Thrust +4%"] = "Schub +4 %",
     ["Thrust +5%"] = "Schub +5 %",
+    ["To swap another slot, select it in the lineup below"] = "Für einen anderen Platz: unten in der Aufstellung auswählen",
     ["Toggle switch"] = "Kippschalter",
     ["Too fast — wait two seconds"] = "Zu schnell — warte zwei Sekunden",
     ["Top speed "] = "Höchstgeschwindigkeit ",

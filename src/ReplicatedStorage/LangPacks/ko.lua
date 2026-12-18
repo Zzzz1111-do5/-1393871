@@ -1,4 +1,4 @@
--- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2006 / 2807 条）
+-- 自动生成（tools/i18n/build.py），别手改：ko 的译文（2010 / 2810 条）
 --   k：Lang.lua 的键 → 译文；p：代码里的中英对照（G.L）→ 译文（繁中按简体原文查，别的语言按英文原文查）；缺的游戏里退回英文 / 简体
 return {
   k = {
@@ -1027,6 +1027,7 @@ return {
     ["tree.cant.rank"] = "이전 등급 연구가 아직 부족합니다",
     ["tree.crewNoPts"] = "스킬 포인트 부족",
     ["tree.done"] = "연구 완료: {1}",
+    ["tree.needGround"] = "출격 편성에 지상 차량을 최소 1대 남겨 두세요",
     ["tree.needRes"] = "먼저 연구하세요",
     ["tree.notInLineup"] = "출격 편성에 없습니다",
     ["tree.rp"] = "연구 포인트 {1} 획득",
@@ -1666,6 +1667,7 @@ return {
     ["wt.killOvp"] = "격파 — 과압",
     ["wt.killedBy"] = "{1}의 {2}에게 격파됨",
     ["wt.killedBy2"] = "{1}에게 격파됨",
+    ["wt.lineupFull"] = "출격 편성이 가득 찼습니다",
     ["wt.m.ammo"] = "탄약고",
     ["wt.m.ammoH"] = "차체 탄약",
     ["wt.m.barrel"] = "포신",
@@ -2087,6 +2089,7 @@ return {
     ["KLJ-10A AESA (designation disputed)"] = "KLJ-10A AESA(형식 이견 있음)",
     ["KLJ-3 (Type 1473) pulse-Doppler"] = "KLJ-3(1473형) 펄스 도플러",
     ["KLJ-5 (Type 1475) AESA"] = "KLJ-5(1475형) AESA",
+    ["Keep at least one ground vehicle in the lineup"] = "출격 편성에 지상 차량을 최소 1대 남겨 두세요",
     ["Keyboard"] = "키보드",
     ["LASE"] = "레이저 측거",
     ["LD-2000 search / tracking radar (est.)"] = "LD-2000 탐색 / 추적 레이더 (추정)",
@@ -2105,6 +2108,7 @@ return {
     ["Light / TD"] = "경형 / 구축전차",
     ["Lineup full"] = "편성 가득 참",
     ["Lineup is empty"] = "출격 편성이 비어 있음",
+    ["Lineup is full"] = "출격 편성이 가득 찼습니다",
     ["Loaded, enemy spotted, hit…"] = "장전 완료, 적 발견, 피격…",
     ["Loading"] = "장전",
     ["Loadout"] = "무장",
@@ -2237,6 +2241,7 @@ return {
     ["Stats"] = "성능",
     ["Strike"] = "폭격",
     ["Suspension"] = "서스펜션",
+    ["Swap out #"] = "교체 #",
     ["System"] = "시스템",
     ["T exit · mouse to slew the RWS · LMB fire (12.7 mm) · wheel FOV"] = "T 종료 · 마우스로 RWS 회전 · 좌클릭 사격(12.7 mm) · 휠 시야",
     ["TI GEN 1"] = "열상 1세대",
@@ -2258,6 +2263,7 @@ return {
     ["Thrust +3%"] = "추력 +3%",
     ["Thrust +4%"] = "추력 +4%",
     ["Thrust +5%"] = "추력 +5%",
+    ["To swap another slot, select it in the lineup below"] = "다른 칸과 교체하려면 아래 편성에서 먼저 선택하세요",
     ["Toggle switch"] = "토글 스위치",
     ["Too fast — wait two seconds"] = "너무 빠름 — 2초 기다리세요",
     ["Top speed "] = "최고 속도 ",

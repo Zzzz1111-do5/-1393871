@@ -587,7 +587,36 @@ function Tech.init(G)
     publish(P)
     save(P)
   end
-  -- 出击阵容：一个系最多 LINEUP 辆，买下的才行
+  -- 出击阵容：一个系最多 LINEUP 辆，买下的才行；至少留一辆地面车（第一辆只能出地面车，同下面读档时补起步坦克那条）
+  --   12-18 用户「已经装了的载具没法卸下」：机库阵容卡加了移出键、科技树能换下选中的那一位（TechUI.lua）。
+  --   乘员按位置记（crew[系]["1"～"5"]）——原来移出一辆，后面的车往前挪一位、换成了前一位的乘员；现在乘员跟着车走，
+  --   被移出的车的乘员挪到空着的位置上（经验、技能不丢：以后放进那一位的车用它；同读档时那段）
+  local function crewFollow(t, nat, old, new)
+    local cs = t.crew and t.crew[nat]
+    if type(cs) ~= "table" then return end
+    local out, used, frees = {}, {}, {}
+    for ni, k in ipairs(new) do
+      local oi = table.find(old, k)
+      if oi and cs[tostring(oi)] then
+        out[tostring(ni)] = cs[tostring(oi)]
+        used[oi] = true
+      end
+    end
+    -- 剩下的乘员（被移出的车的、原来空位上的）按原来的顺序排进：新放进来的车的位置、空位（从前往后；换下一辆时新车接原来那组乘员，同战雷）
+    for i = 1, LINEUP do
+      local stayed = new[i] ~= nil and table.find(old, new[i]) ~= nil
+      if not out[tostring(i)] and not stayed then table.insert(frees, i) end
+    end
+    for oi = 1, LINEUP do
+      local c = cs[tostring(oi)]
+      if c and not used[oi] then
+        local slot = table.remove(frees, 1)
+        if slot then out[tostring(slot)] = c end
+      end
+    end
+    t.crew[nat] = out
+  end
+  G.treeCrewFollow = crewFollow   -- 测试用
   G.ACT.treeLineup = function(P, nat, keys)
     local t = T(P)
     if not t or not TT.NAT[nat] or type(keys) ~= "table" then return end
@@ -603,6 +632,15 @@ function Tech.init(G)
         end
       end
     end
+    local hasGround = false
+    for _, k in ipairs(out) do if TT.byKey[k].branch == "ground" then hasGround = true end end
+    if not hasGround then
+      G.msg(P.pl, "bad", "tree.needGround")
+      publish(P)   -- 客户端先改了自己那份（移出键点了马上没）：发回原样
+      return
+    end
+    local old = t.lineup[nat] or {}
+    crewFollow(t, nat, old, out)
     t.lineup[nat] = out
     publish(P)
     save(P)

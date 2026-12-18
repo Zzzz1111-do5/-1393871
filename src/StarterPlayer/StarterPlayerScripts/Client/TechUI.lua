@@ -73,6 +73,25 @@ function TechUI.init(G)
     end
     return out
   end
+  -- 阵容里几个飞行单位 / 几辆地面车（最多两个飞行单位；至少留一辆地面车——服务器 Tech.lua treeLineup 同样拦）
+  local function lineupCount(Lk)
+    local na, ng = 0, 0
+    for _, k in ipairs(Lk) do
+      local x = TT.get(k)
+      if x and (x.branch == "air" or x.branch == "heli") then na += 1 elseif x then ng += 1 end
+    end
+    return na, ng
+  end
+  -- 改出击阵容（12-18 用户「已经装了的载具没法卸下」）：先改自己这份马上显示，再发服务器；
+  --   服务器没收（没有变化就不会发新的 Tree 属性）的话过一会儿照属性读回来
+  local function setLineup(nat, Lk)
+    tree.lineup[nat] = Lk
+    act("treeLineup", nat, Lk)
+    task.delay(2, function()
+      readTree()
+      if G.refreshLineup then G.refreshLineup() end
+    end)
+  end
   local function defOf(it) return VD.get(it.play) or AD.get(it.play) end
   -- 飞机 / 直升机存的挂载（服务器 Tech.lua treeLoad 收的：tree.load[键] = { p 照哪套预设改的, l 每个挂点, f 内油 }）：
   --   挂载表（同 AD.presetLoad）、预设键、内油；没存过按第一套预设、满内油（同服务器出击）。机库里摆的、资料卡写的、挂载编辑器打开时都按它
@@ -1177,6 +1196,7 @@ function TechUI.init(G)
   end
 
   local openTree, closeTree   -- 下面定义
+  local treeDetailAgain        -- 下面定义：科技树开着时按选中的那辆重画右边详情（阵容卡换了选中的一位，「换下第几位」跟着变）
   -- 这一辆这一局出车要什么（照服务器 WtMatch 推的 S.wt：准备阶段、第一辆免费；出过一次的是备用；备用用完、阵容满了不能出）
   local function spState(it)
     local d = defOf(it)
@@ -1457,7 +1477,48 @@ function TechUI.init(G)
           lb.MouseButton1Click:Connect(function() G.openLoadout(k2) end)
           card.MouseButton2Click:Connect(function() G.openLoadout(k2) end)
         end
-        local n1 = text(card, nm(it), UDim2.new(1, -12, 0, 18), UDim2.new(0, 4, 0, 5), TH.S.small, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
+        -- 移出（12-18 用户「已经装了的载具没法卸下」：原来只能到科技树里找到那一辆、点「移出出击阵容」）：卡片左上角一个 ×——
+        --   选中的那张一直显示，别的鼠标移上去才显示（手机上点一下选中就有）；在这一局里（阵容跟着这一局）不显示；
+        --   最后一辆地面车不移（第一辆只能出地面车），点了提示一行。移出以后后面的车往前挪，乘员跟着车走（服务器 Tech.lua crewFollow）
+        local canOut = not (G.S and (G.S.pick or G.S.inMatch))
+        if canOut then
+          local xb = Instance.new("TextButton")
+          xb.Name = "RemoveChip"
+          xb.AutoButtonColor = true
+          xb.Size, xb.Position = UDim2.fromOffset(18, 18), UDim2.fromOffset(3, 3)
+          xb.BackgroundColor3, xb.BackgroundTransparency, xb.BorderSizePixel = RGB(16, 18, 21), 0.15, 0
+          xb.Text = "×"
+          xb.TextColor3 = TH.C.MUTE
+          xb.Font = TH.F.bold
+          xb.TextSize = 15
+          xb.ZIndex = card.ZIndex + 3
+          xb.Visible = on
+          xb.Parent = card
+          TH.corner(xb, 2)
+          TH.stroke(xb, false, TH.C.LINE).Transparency = 0.6
+          local onNow = on
+          card.MouseEnter:Connect(function() xb.Visible = true end)
+          card.MouseLeave:Connect(function() xb.Visible = onNow end)
+          xb.MouseEnter:Connect(function() xb.TextColor3 = BAD end)
+          xb.MouseLeave:Connect(function() xb.TextColor3 = TH.C.MUTE end)
+          local slotX = i
+          xb.MouseButton1Click:Connect(function()
+            local L1 = table.clone(keys)
+            local x = TT.get(L1[slotX])
+            if not x then return end
+            local _, ng = lineupCount(L1)
+            if x.branch == "ground" and ng <= 1 then
+              if G.toast then G.toast(G.T and G.T("tree.needGround") or L("出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup"), "bad") end
+              return
+            end
+            table.remove(L1, slotX)
+            if selSlot > slotX or selSlot > #L1 then selSlot = math.max(1, math.min(#L1, selSlot - 1)) end
+            setLineup(tree.nat, L1)
+            refreshHangar()
+            if treeDetailAgain then treeDetailAgain() end
+          end)
+        end
+        local n1 = text(card, nm(it), canOut and UDim2.new(1, -30, 0, 18) or UDim2.new(1, -12, 0, 18), canOut and UDim2.new(0, 22, 0, 5) or UDim2.new(0, 4, 0, 5), TH.S.small, (over or lock) and FAINT or TH.C.TEXT, Enum.TextXAlignment.Right)
         n1.Name = "VehName"
         n1.ZIndex = 3
         if G.treeNuke(it) then G.nukeBadge(card, UDim2.fromOffset(6, 22)) end   -- 挂着核弹（用户 11-28 夜）
@@ -1473,6 +1534,7 @@ function TechUI.init(G)
           if selSlot ~= slotI then
             selSlot = slotI
             refreshHangar()
+            if treeDetailAgain then treeDetailAgain() end   -- 科技树开着：详情里「换下第几位」跟着换
           end
         end)
       else
@@ -2405,26 +2467,58 @@ function TechUI.init(G)
       btn(L("改装  ", "Modifications  ") .. nDone .. "/" .. nAll, false, function() openMods(it) end).Name = "ModsBtn"
       local L0 = table.clone(lineupOf(it.nat))
       local idx = table.find(L0, it.key)
+      local isAirIt = it.branch == "air" or it.branch == "heli"
+      local na, ng = lineupCount(L0)
       if idx then
-        btn(L("移出出击阵容", "Remove from lineup"), false, function()
-          table.remove(L0, idx)
-          act("treeLineup", it.nat, L0)
-        end).Name = "LineupOut"
-      elseif (it.branch == "air" or it.branch == "heli") and (function()
-          local n = 0
-          for _, k in ipairs(L0) do local x = TT.get(k) if x and (x.branch == "air" or x.branch == "heli") then n += 1 end end
-          return n >= 2
-        end)() then
-        line(L("出击阵容里最多带两个飞行单位：先移出一架", "At most two aircraft in the lineup"), 12, DIM)   -- 用户 11-25「最多两个飞行单位」
-      elseif #L0 < 5 then
+        if not isAirIt and ng <= 1 then   -- 最后一辆地面车（第一辆只能出地面车）：先放进别的地面车，或者在别的地面车上点「换下」
+          line(L("出击阵容里至少要留一辆地面载具", "Keep at least one ground vehicle in the lineup"), 12, DIM)
+        else
+          btn(L("移出出击阵容", "Remove from lineup"), false, function()
+            table.remove(L0, idx)
+            if it.nat == tree.nat and selSlot > #L0 then selSlot = math.max(1, #L0) end
+            setLineup(it.nat, L0)
+            if G.refreshLineup then G.refreshLineup() end
+            showDetail(it)
+          end).Name = "LineupOut"
+        end
+      elseif #L0 < 5 and not (isAirIt and na >= 2) then
         btn(L("放进出击阵容", "Add to lineup"), true, function()
           table.insert(L0, it.key)
-          act("treeLineup", it.nat, L0)
+          setLineup(it.nat, L0)
+          if G.refreshLineup then G.refreshLineup() end
+          showDetail(it)
         end).Name = "LineupIn"
       else
-        line(L("出击阵容已满", "Lineup is full"), 12, DIM)
+        -- 满了 / 飞行单位已经两个（用户 11-25「最多两个飞行单位」）：换下机库里选中的那一位（12-18；同战雷——车放进那一组乘员，
+        --   原来那辆下来）。选中的那一位换不了（换完飞行单位超了、或者换走的是最后一辆地面车）就挑第一个能换的位置
+        local function swapOk(i)
+          local L1 = table.clone(L0)
+          L1[i] = it.key
+          local a, g = lineupCount(L1)
+          return a <= 2 and g >= 1
+        end
+        local slot = (it.nat == tree.nat) and selSlot or 1
+        if not L0[slot] or not swapOk(slot) then
+          slot = nil
+          for i = 1, #L0 do if swapOk(i) then slot = i break end end
+        end
+        line((isAirIt and na >= 2) and L("出击阵容里最多带两个飞行单位", "At most two aircraft in the lineup") or L("出击阵容已满", "Lineup is full"), 12, DIM)
+        local out = slot and TT.get(L0[slot])
+        if out then
+          btn(L("换下第 ", "Swap out #") .. slot .. L(" 位：", ": ") .. nm(out), true, function()
+            L0[slot] = it.key
+            if it.nat == tree.nat then selSlot = slot end
+            setLineup(it.nat, L0)
+            if G.refreshLineup then G.refreshLineup() end
+            showDetail(it)
+          end).Name = "LineupSwap"
+          line(L("换别的位置：在下面的阵容里先选中那一辆", "To swap another slot, select it in the lineup below"), 11, FAINT)
+        end
       end
     end
+  end
+  treeDetailAgain = function()
+    if panel.Visible and view.sel then showDetail(TT.get(view.sel)) end
   end
   refreshTree = function()
     local N = TT.NAT[view.nat]
