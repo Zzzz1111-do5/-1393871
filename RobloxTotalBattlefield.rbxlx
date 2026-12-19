@@ -5748,7 +5748,7 @@ return { unit = { w = 0.41, h = 0.47, d = 0.075, r = 0.014, ch = 0.005 }, zTop =
 local Config = {}
 
 Config.Version = "1.0-alpha"
-Config.Build = "12-19 12:05 c952f1ef"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
+Config.Build = "12-19 12:18 1f3aca57"   -- tools/build.luau 生成地图文件 / 只换脚本的更新包时换成「构建日期 提交号」：主菜单右下、开服时的输出窗口都写着，一看就知道新脚本换没换上
 Config.SaveKey = "IslandAssault_v1"   -- DataStore 名字（改了就是新存档；游戏改过名（暗剑：登岛战 → Roblox全面大战场 → 全面大战场 / Island Assault）照旧用这个，玩家的军衔、经验不丢）
 -- 存档怎么写（Store.lua，用户 11-26「账号的载具解锁要能保留」）：gap 同一个人两次写至少隔几秒（Roblox 同一个键 6 秒才能写一次，多的排队）、
 --   auto 每隔几秒看一次存档变没变（变了就存）、closeWait 关服时最多等几秒把还没写完的写完（Roblox 给 BindToClose 30 秒）
@@ -67495,6 +67495,16 @@ function AIVeh.init(G)
           local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
           if Map.height(np.X + rx * hw, np.Z + rz * hw) < dy - 6 or Map.height(np.X - rx * hw, np.Z - rz * hw) < dy - 6
             or Map.height(fx + rx * hw, fz + rz * hw) < dy - 6 or Map.height(fx - rx * hw, fz - rz * hw) < dy - 6 then wet = true end
+        else
+          -- 从桥底下 / 桥旁边的低处往桥面那一块里开（两栖车在河里游到桥底下、车在原来桥底下的岸坡上）：桥面比这儿高一大截，上不去——
+          --   不拦的话下一步整车被摆到桥面上（凭空跳上去）
+          --   （看往前走的那一头：车头 / 车尾中间和两个角——车头一探进桥面那一块，摆车的时候那一头就照桥面的高度翘起来）
+          local fk = ((v >= 0) and 1 or -1) * (d.L or 20) * 0.45
+          local hw = (d.W or 10) * 0.5
+          local fx, fz = np.X + nl.X * fk, np.Z + nl.Z * fk
+          local g0 = math.max(Map.height(p.X, p.Z), 0) + 6
+          local dn = Map.deckAt(fx, fz) or Map.deckAt(fx - nl.Z * hw, fz + nl.X * hw) or Map.deckAt(fx + nl.Z * hw, fz - nl.X * hw)
+          if dn and dn > g0 then wet = true end
         end
       end
       if wet then
@@ -70544,7 +70554,14 @@ function Armor.init(G)
     if face.Magnitude < 0.01 then face = V(0, 0, -1) end
     face = face.Unit
     local right = V(-face.Z, 0, face.X)
-    local function gh(p) return Map.ground(p.X, p.Z) end
+    -- 两栖车在深水里浮着：车底在吃水线（同客户端 Drive.lua 的 baseAt）。原来照 Map.ground 摆——赤桥雪谷的河床比水面低十几格，
+    --   电脑开的两栖车下了河整车沉在水底下开（12-19 测出来的；阿哈加尔没有水，看不出来）
+    local draft = d.amphib and (d.hullH or d.H * 0.6) * 0.55 or nil
+    local function gh(p)
+      local g = Map.ground(p.X, p.Z)
+      if draft and g < -draft then return -draft end
+      return g
+    end
     local c = V(x, 0, z)
     local f, b = c + face * d.L * 0.4, c - face * d.L * 0.4
     local l, r = c - right * d.W * 0.4, c + right * d.W * 0.4
@@ -110180,6 +110197,14 @@ function Drive.init(G)
           local hw = d.W * 0.5 + 2.5
           local cx, cz = np.X + fwd.X * sg * d.L * 0.45, np.Z + fwd.Z * sg * d.L * 0.45
           if Map.height(cx - fwd.Z * hw, cz + fwd.X * hw) < dy - 6 or Map.height(cx + fwd.Z * hw, cz - fwd.X * hw) < dy - 6 then blocked = true end
+        else
+          -- 反过来：从桥底下 / 桥旁边的低处往桥面那一块里开（两栖车在河里游到桥底下、车在桥旁边的岸坡上）——往前走的那一头一探进去，
+          --   摆车的时候那一头就照桥面的高度翘起来。桥面比这儿高一大截就算挡住（桥头从岸上开上桥：差不多一样高，不拦）
+          local sg = math.sign(step)
+          local hw = d.W * 0.5
+          local cx, cz = np.X + fwd.X * sg * d.L * 0.45, np.Z + fwd.Z * sg * d.L * 0.45
+          local dn = Map.deckAt(cx, cz) or Map.deckAt(cx - fwd.Z * hw, cz + fwd.X * hw) or Map.deckAt(cx + fwd.Z * hw, cz - fwd.X * hw)
+          if dn and dn > math.max(h0, 0) + 6 then blocked = true end
         end
       end
       -- 坡度按地面（海里按水面）算：比约 40° 陡上不去。按前方 4 格取样——原来按这一帧走的距离算（每帧零点几格），
