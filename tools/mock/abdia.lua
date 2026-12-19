@@ -275,6 +275,120 @@ for _, spec in ipairs({ { "j20", false, "歼-20（零件拼的）" }, { "j20", t
   check(far == 0 and farCore == 0 and farEnv >= 1, string.format("%s：离镜头 700 格外不画马赫环（%d 颗）、焰芯（%d），焰身还在（%d）", label, far, farCore, farEnv))
   M.model:Destroy()
 end
+-- ⑧～⑩ 12-19 从 codex 的提交 c1e1acb4（它是在 11-27 的老代码上做的）里接过来的三点：
+--   ⑧ 零件拼的二元矢量喷口（F-22 没导入原模型）：抬头时火焰、马赫环跟着喷口的壳一起偏（原来壳偏了、火还朝正后方）
+--   ⑨ 双发各跳各的：两台发动机的相位不同，同一时刻火舌的长短不一样
+--   ⑩ 点火前沿：点着的那一下马赫环从喷口往后一颗颗亮起来（第一颗先亮、扫过时比平时亮），零点几秒后回到平时；
+--      刚收了加力马上再点（喷口还烫）没有冷着点火亮
+print("⑧ 零件拼的二元矢量喷口跟着偏")
+do
+  local M = build("f22", false)
+  pose(M, { thr = 125, clock = 1, pit = 0 })
+  local I0 = AM.plumeInfo(M)[1]
+  local f0, p0 = I0.src.CFrame.ZVector, I0.src.Position
+  pose(M, { thr = 125, clock = 1, pit = 1 })
+  local I1 = AM.plumeInfo(M)[1]
+  local f1, p1 = I1.src.CFrame.ZVector, I1.src.Position
+  local ang = math.deg(math.acos(mclamp(f0:Dot(f1), -1, 1)))
+  print(string.format("  抬头：焰身的轴偏了 %.1f°、出口挪了 %.2f 格（往%s）", ang, (p1 - p0).Magnitude, (p1.Y > p0.Y) and "上" or "下"))
+  check(ang > 15 and ang < 21, string.format("抬满杆：火焰跟着喷口的壳偏 18°（%.1f°）", ang))
+  check(p1.Y > p0.Y + 0.3, "抬头时出口往上（同喷口的壳）")
+  local ch = chains(M)[1]
+  if ch.n >= 2 then
+    local a1 = (ch.wp[ch.n] - ch.wp[1]).Unit
+    check(a1:Dot(f1) > 0.9995, "马赫环跟焰身同轴")
+  end
+  pose(M, { thr = 125, clock = 1, pit = 0 })
+  local back = math.deg(math.acos(mclamp(AM.plumeInfo(M)[1].src.CFrame.ZVector:Dot(f0), -1, 1)))
+  check(back < 0.1, "松杆回正")
+  M.model:Destroy()
+  -- 导入了原模型的照旧用原模型自己的喷口（不叠两次）
+  local Mi = build("f22", true)
+  pose(Mi, { thr = 125, clock = 1, pit = 0 })
+  local g0 = AM.plumeInfo(Mi)[1].src.CFrame.ZVector
+  pose(Mi, { thr = 125, clock = 1, pit = 1 })
+  local gi = math.deg(math.acos(mclamp(AM.plumeInfo(Mi)[1].src.CFrame.ZVector:Dot(g0), -1, 1)))
+  print(string.format("  导入了原模型的：抬头焰身偏 %.1f°（原模型自己的喷口管）", gi))
+  check(gi < 21, "导入了原模型的：没有偏两次")
+  Mi.model:Destroy()
+end
+print("⑨ 双发各跳各的")
+do
+  local M = build("j20", false)
+  pose(M, { thr = 125, clock = 1 })
+  local I = AM.plumeInfo(M)
+  check(#I == 2 and I[1].ph ~= nil and I[2].ph ~= nil and math.abs(I[1].ph - I[2].ph) > 0.5, string.format("两台发动机的相位不同（%.2f / %.2f）", I[1] and I[1].ph or -1, I[2] and I[2].ph or -1))
+  local c = { thr = 125, rpm = 105, gear = 0, spinJ = 0, pit = 0 }
+  local diff, dDia, n = 0, 0, 0
+  for _ = 1, 30 do
+    R.as("client", function() AM.pose(M, BASE, c, R.clock()) end)
+    local J = AM.plumeInfo(M)
+    diff = math.max(diff, math.abs(J[1].layers.outer.a1.Position.Z - J[2].layers.outer.a1.Position.Z))
+    if #J[1].dia > 0 and #J[2].dia > 0 then
+      dDia = math.max(dDia, math.abs(J[1].dia[1].bm.Transparency.Keypoints[1].Value - J[2].dia[1].bm.Transparency.Keypoints[1].Value))
+    end
+    n = n + 1
+    R.run(1 / 30)
+  end
+  print(string.format("  一秒里两台火舌尾巴最多差 %.2f 格、第一颗马赫环的透明度最多差 %.3f", diff, dDia))
+  check(diff > 0.2, "同一时刻两台的火舌长短不一样（不同步抖）")
+  check(dDia > 0.005, "两台的马赫环也各闪各的")
+  M.model:Destroy()
+end
+print("⑩ 点火前沿")
+do
+  local M = build("j8", false)   -- 老式涡喷：马赫环又多又亮，看得清
+  local function alphas()
+    local out = {}
+    local I = AM.plumeInfo(M)[1]
+    for k, dm in ipairs(I.dia) do out[k] = 1 - dm.bm.Transparency.Keypoints[1].Value end
+    return out, I
+  end
+  pose(M, { thr = 125, clock = 1 })
+  R.run(1)
+  local c = { thr = 125, rpm = 105, gear = 0, spinJ = 0, pit = 0 }
+  R.as("client", function() AM.pose(M, BASE, c, R.clock()) end)
+  local steady = alphas()
+  check(#steady >= 4, "夜里满加力数得出四颗以上（" .. #steady .. "）")
+  -- 收到军推、等喷口凉下来，再点
+  c.thr = 100
+  for _ = 1, 8 do R.as("client", function() AM.pose(M, BASE, c, R.clock()) end) R.run(1 / 30) end
+  check(#(alphas()) == 0, "军推：没有马赫环")
+  R.run(2)
+  c.thr = 125
+  local t0 = R.clock()
+  local first, peak1, lit = {}, 0, {}
+  for f = 0, 60 do
+    R.as("client", function() AM.pose(M, BASE, c, R.clock()) end)
+    local a, I = alphas()
+    if f == 0 then
+      first = a
+      check((I.spark or 0) > 0.99, string.format("凉透了再点：点火亮度满的（%.2f）", I.spark or -1))
+    end
+    for k = 1, #a do
+      if not lit[k] and a[k] > (steady[k] or 0) * 0.5 then lit[k] = R.clock() - t0 end
+    end
+    peak1 = math.max(peak1, a[1] or 0)
+    R.run(1 / 120)
+  end
+  local a1 = alphas()
+  print(string.format("  点着那一帧第一颗 %.2f、第四颗 %.2f；亮到一半：第一颗 %.3f 秒、第四颗 %.3f 秒；第一颗最亮 %.2f（平时 %.2f）；半秒后 %.2f",
+    first[1] or -1, first[4] or -1, lit[1] or -1, lit[4] or -1, peak1, steady[1], a1[1] or -1))
+  check((first[1] or 1) < steady[1] * 0.2 and (first[4] or 1) < 0.02, "点着的那一帧马赫环还没亮起来")
+  check(lit[1] ~= nil and lit[4] ~= nil and lit[4] > lit[1] + 0.03, "从喷口往后一颗颗亮（第四颗比第一颗晚）")
+  check(lit[4] ~= nil and lit[4] < 0.2, "0.2 秒以内扫到第四颗")
+  check(peak1 > steady[1] * 1.15, "前沿扫过时第一颗比平时亮")
+  check(math.abs((a1[1] or 0) - steady[1]) < steady[1] * 0.2, "半秒后回到平时的亮度")
+  -- 刚收了加力马上再点
+  c.thr = 100
+  R.as("client", function() AM.pose(M, BASE, c, R.clock()) end)
+  R.run(0.15)
+  c.thr = 125
+  R.as("client", function() AM.pose(M, BASE, c, R.clock()) end)
+  local _, I2 = alphas()
+  check((I2.spark or 1) < 0.5 and (I2.spark or 0) >= 0.3, string.format("熄了 0.15 秒再点：没有冷着点火亮（%.2f）", I2.spark or -1))
+  M.model:Destroy()
+end
 check(#R.errors == 0, "没有报错：" .. table.concat(R.errors, " | "))
 if OUT then print("JSON 写在 " .. OUT) end
 T.summary()

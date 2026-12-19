@@ -395,7 +395,7 @@ function AM.plumeInfo(M)
   local out = {}
   for _, P in ipairs(M.plumes or {}) do
     local o = { D = P.D, style = P.style, on = P.layers.outer.on == true, core = P.layers.core.on == true, Lv = P.Lv, src = P.src,
-      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk }
+      layers = P.layers, glow = P.glow, dia = {}, rear = P.rear, rk = P.rk, ph = P.ph, spark = P.spark, flash = P.flash }
     for _, dm in ipairs(P.dia) do
       if dm.on then table.insert(o.dia, { z = dm.z, a = dm.a, w = dm.w, wp = (dm.a0.WorldPosition + dm.a1.WorldPosition) / 2, bm = dm.bm }) end
     end
@@ -1348,6 +1348,12 @@ function AM.build(d, team, load)
           d.tvc and { hp = V(E.x, E.y, E.z - 3), ax = V(1, 0, 0), f = function(c) return -(c.pit or 0) * rad(18) end } or nil)
         box(V(E.r * 2.2, E.r * 0.9, 0.2), base * CF(0, 0, 0.05), DARK, MAT.SmoothPlastic, d.tvc and "h" or "b",
           d.tvc and { hp = V(E.x, E.y, E.z - 3), ax = V(1, 0, 0), f = function(c) return -(c.pit or 0) * rad(18) end } or nil)
+        -- 零件拼的二元矢量喷口（F-22 没导入原模型的时候）：喷口的壳绕铰链偏，热芯、加力火焰、马赫环也绕同一根铰链偏——
+        --   原来壳偏了、火还朝正后方喷（codex 12-19 的提交 c1e1acb4 里修的，照搬过来）。导入了原模型的用原模型自己的喷口（上面 NozL / NozR）
+        if d.tvc and not imp and not tvcVec then
+          local pivot = V(E.x, E.y, E.z - 3)
+          tvcVec = function(c) return CF(pivot) * CFrame.Angles(-(c.pit or 0) * rad(18), 0, 0) * CF(-pivot) end
+        end
       else
         cylZ(3.2, E.r * 2.05, base * CF(0, 0, -1.6), E.cold and skinD or RGB(86, 82, 78), MAT.Metal)
         cylZ(0.2, E.r * 1.7, base * CF(0, 0, 0.02), DARK, MAT.SmoothPlastic)
@@ -1525,6 +1531,7 @@ function AM.build(d, team, load)
             return { bm = bm, a0 = a0, a1 = a1 }
           end
           local P = { D = E.flat and r * 1.3 or r * 2, flat = E.flat, style = AM.plumeStyle(d), src = src, dia = {}, aft = aft ~= nil }   -- 二元喷口按等面积的圆：2.1r × 0.85r
+          P.ph = j * 2.39996   -- 每台发动机自己的相位（黄金角）：双发的火各跳各的（原来两台一模一样地同步抖，一看就是假的；codex 12-19 的提交里的做法）
           P.layers = { outer = strip("AbFlame", 0), mid = strip("AbFlame", 0.05), core = strip("AbCore", 0.1) }
           local gl = Instance.new("ParticleEmitter")   -- 喷口的柔光：一直待在出口、朝着镜头
           gl.Name = "AbGlow"
@@ -2467,9 +2474,15 @@ function AM.pose(M, cf, c, now, world)
         local lowQ = AM.lowQ()
         -- 点着那一下（第七十三包）：加力点火的瞬间喷口「砰」地一团白光、火舌鼓一下，零点四五秒退回去（真机点加力的那一下）；
         --   火舌从短到长是油门的事：Fly.lua 的尾焰油门用的是发动机真实的状态（转速、加力点火延时、加力级慢慢推上去），不是油门杆
-        if on and not P.wasOn then P.onT = now or 0 end
+        -- 再点火（codex 12-19 的提交里的做法）：刚收了加力、喷口还烫着又推上去，那一下没有冷着点火亮（熄了不到 0.6 秒的按比例收，最少三成）
+        if on and not P.wasOn then
+          P.onT = now or 0
+          P.spark = math.clamp(((now or 0) - (P.offT or -9)) / 0.6, 0.3, 1)
+        elseif P.wasOn and not on then
+          P.offT = now or 0
+        end
         P.wasOn = on
-        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) or 0
+        local flash = on and math.clamp(1 - ((now or 0) - (P.onT or -9)) / 0.45, 0, 1) * (P.spark or 1) or 0
         local fq = math.floor(flash * 4 + 0.5)
         local key = on and (math.floor(ab * 20 + 0.5) * 1024 + math.floor(dk * 4 + 0.5) * 128 + math.floor(hk * 4 + 0.5) * 8 + (near and 1 or 0) + (lowQ and 2 or 0) + fq * 21504) or -1
         if key ~= P.key then
@@ -2495,7 +2508,7 @@ function AM.pose(M, cf, c, now, world)
           for _, R in ipairs(P.rear) do if R.pe.Enabled then R.pe.Enabled = false end end
         end
         if on and near then   -- 近处：火舌长短抖一点（只挪尾巴那头的挂点）
-          local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D) + 0.03 * math.sin((now or 0) * 61)
+          local fl = 1 + 0.05 * math.sin((now or 0) * 37 + P.D + (P.ph or 0)) + 0.03 * math.sin((now or 0) * 61 + (P.ph or 0) * 1.7)
           for _, name in ipairs(LAYERS) do
             local B = P.layers[name]
             if B.on then B.a1.Position = V(0, 0, B.vis * 1.1 * fl) end
@@ -2503,15 +2516,26 @@ function AM.pose(M, cf, c, now, world)
           if P.light and P.light.Enabled and P.lightB then   -- 火光跟着火舌一跳一跳（±两成）
             P.light.Brightness = P.lightB * (1 + 3 * (fl - 1))
           end
-          -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖
+          -- 马赫环：每颗各闪各的（亮度 ±12%）、前后挪一点（±4% D），激波格子在抖；每台发动机相位不同（P.ph）
+          --   点火前沿（codex 12-19 的提交 c1e1acb4：马赫环是喷流里的驻波，点着的那一下一道亮峰从喷口往后扫过去）：
+          --   第 k 颗比前一颗晚 0.017 秒亮起来（0.05 秒渐显），前沿扫过的那一下比平时亮五成多、随即退回去；再点火（P.spark 小）亮得少
           local tnow = now or 0
+          local ph = P.ph or 0
+          local age = tnow - (P.onT or -9)
+          local spark = P.spark or 1
           for k, dm in ipairs(P.dia) do
             if dm.on and dm.hl then
-              local f = 0.88 + 0.12 * math.sin(tnow * 29 + k * 1.7) * math.sin(tnow * 13 + k)
-              local dz = P.D * 0.04 * math.sin(tnow * 23 + k * 2.3)
+              local f = 0.88 + 0.12 * math.sin(tnow * 29 + k * 1.7 + ph) * math.sin(tnow * 13 + k + ph * 0.6)
+              if age < 0.6 then   -- 点着以后零点几秒里才算（之后都是 1）
+                local ak = age - 0.017 * (k - 1)
+                local front = math.clamp(ak / 0.052, 0, 1)
+                front = front * front * (3 - 2 * front)
+                f = f * front * (1 + 0.57 * spark * math.exp(-math.max(ak, 0) * 18))
+              end
+              local dz = P.D * 0.04 * math.sin(tnow * 23 + k * 2.3 + ph)
               local z = dm.z + dz
               dm.a0.Position, dm.a1.Position = V(0, 0, z - dm.hl), V(0, 0, z + dm.hl)
-              local a = dm.a * (dm.vk or 1) * f
+              local a = math.min(1, dm.a * (dm.vk or 1) * f)
               dm.bm.Transparency = NumberSequence.new(1 - a)
               local C = dm.core
               if C then
