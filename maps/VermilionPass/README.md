@@ -4,9 +4,41 @@
 
 **4 × 4 公里**　·　12,800 × 12,800 studs　·　3 个据点　·　4 个出生区
 
+## 下载新版 Roblox 地图
+
+[下载 VermilionPass_Download.html](VermilionPass_Download.html?raw=1) 到电脑，用浏览器打开后点 **下载地图**。如果浏览器显示网页源码，请用 GitHub 文件页右上角的 **Download raw file** 保存为 `.html`。
+
+下载页从本公开仓库读取 12 个分卷，逐个校验，在本地生成 **`VermilionPass_Ready.rbxl`**（82,366,352 字节）。在 Roblox Studio 中用“文件 → 打开”打开这个文件。地图已包含地形、建筑、植被和碰撞，无需导入 GLB 或粘贴命令。
+
+点击“播放”后，内置客户端脚本会尝试从工程中加载建筑、植被、岩石、地表和远山的高精度模型。若设备内存或网格功能受限，会保留原生场景。已完成离线文件校验和脚本模拟，尚未在 Studio 实机测试。地图不含坦克和计分逻辑。
+
+### 六处场景预览
+
+以下图片用新版工程内的模型与贴图在 Blender 中离线渲染。实际光照、水面及可见细节取决于 Studio 和设备设置。点击图片可查看原图。
+
+[![赤桥与钟楼](Previews/VP_Start.png)](Previews/VP_Start.png)
+
+| 桥面视角 | 河谷鸟瞰 |
+| --- | --- |
+| [![驶入赤桥](Previews/VP_Arch.png)](Previews/VP_Arch.png) | [![中心河谷](Previews/VP_Hills.png)](Previews/VP_Hills.png) |
+| **西岸钟楼** | **北部工业区** |
+| [![钟楼街区](Previews/VP_Tower.png)](Previews/VP_Tower.png) | [![石拱桥和工业区](Previews/VP_Depot.png)](Previews/VP_Depot.png) |
+
+[![南部风车农场](Previews/VP_Mill.png)](Previews/VP_Mill.png)
+
+<a name="download"></a>
+
+### 其他下载方式
+
+- **Python 3.9 或更新版本**　下载 [get_map.py](get_map.py?raw=1)，在文件所在目录运行 `python get_map.py ready`。输出为 `Recovered/VermilionPass_Ready.rbxl`。已有全部分卷时可加 `--offline`。
+- **7-Zip**　在 [Roblox 目录](Roblox/) 下载 `VermilionPass_Ready.rbxl.zip.001` 到 `.012` 的全部 12 个文件，放到同一个目录，用 7-Zip 打开第一卷并解压。
+- 完整工程的 SHA-256 为 `b2a0c663f197f401d7467c0a136914f01d724fccccedc369e108c2e024841c83`。
+
+## 地图布局
+
 ![赤桥雪谷战术图。上方为北，每格 500 米。](VermilionPass_Map.jpg)
 
-## 只下载需要的文件
+## 原版场景、模型和 Blender 源文件
 
 下载 [get_map.py](get_map.py?raw=1) 并保存为同名文件。打开所在目录的终端，使用 Python 3.9 或更新版本运行下表中的一条命令。Windows 也可以把 `python` 换成 `py`。
 
@@ -15,7 +47,7 @@
 | 用 Roblox Studio 打开完整地图 | `python get_map.py place` | `VermilionPass.rbxlx` |
 | 把地图作为模型插入其他项目 | `python get_map.py model` | `VermilionPass.rbxmx` |
 | 在 Blender 编辑美术场景或查看碰撞布局 | `python get_map.py blender` | `VermilionPass_Studio.blend` |
-| 还原上述三个文件 | `python get_map.py all` | 三份文件 |
+| 还原新版与上述三个文件 | `python get_map.py all` | 四份文件 |
 
 脚本只使用 Python 标准库。它会优先读取同目录下的分卷，从本公开仓库下载缺少的分卷，核对 SHA-256 后再写入文件。已有的同名文件会保留。完整检出仓库后可用 `python get_map.py all --offline` 离线还原。
 
@@ -29,7 +61,7 @@
 | Roblox 模型 | [001](Roblox/VermilionPass.rbxmx.zip.001?raw=1) · [002](Roblox/VermilionPass.rbxmx.zip.002?raw=1) |
 | Blender 源文件 | [Blender 目录中的 001 至 023](Blender/) |
 
-## 在 Roblox Studio 中使用
+## 在 Roblox Studio 中使用原版场景和模型
 
 **单独查看地图**　直接打开还原出的 `VermilionPass.rbxlx`。场景内已有 Terrain、建筑、桥梁和环境光照，无需运行安装命令。
 
@@ -49,7 +81,7 @@ require(workspace.VermilionPass.Install)(Vector3.new(14400, 0, 0))
 
 等 Output 显示 100% 和安装完成信息后保存。确认安装成功后可以删除模型下的 Install 模块及其中的分卷数据。保留 Origin 和 Check 便于复查。
 
-**检查地面与桥梁**　两种版本均可在 Studio 编辑模式的命令栏中运行以下检查，结果显示在 Output。
+**检查地面与桥梁**　原版 .rbxlx 和 .rbxmx 支持在 Studio 编辑模式的命令栏中运行以下检查，结果显示在 Output。新版 .rbxl 无需运行这条命令。
 
 ```lua
 require(workspace.VermilionPass.Check)()
@@ -63,6 +95,6 @@ require(workspace.VermilionPass.Check)()
 
 ![赤桥雪谷美术场景的 Blender 渲染](VermilionPass_Blender.png)
 
-上图由 Blender 渲染。Roblox 版本采用简化植被、原生零件和 Terrain，实际光照与材质请在 Studio 中查看。
+上图由 Blender 渲染。原版 Roblox 场景采用简化植被、原生零件和 Terrain，实际光照与材质请在 Studio 中查看。
 
 已离线验证地形编码、零件位置、分卷还原和安装脚本的模拟执行。尚未在 Roblox Studio 中实测驾驶、帧率与多人运行。分卷和预览图的校验值见 [SHA256SUMS](SHA256SUMS)。

@@ -12,8 +12,12 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 REMOTE = ("https://raw.githubusercontent.com/Zzzz1111-do5/-1393871/"
           "refs/heads/claude/keen-heisenberg-6zzaoc/maps/VermilionPass/")
+READY_REMOTE = "https://raw.githubusercontent.com/Zzzz1111-do5/-1393871/693d49095f113c3107fe5303356d2d6006b1a3ac/maps/VermilionPass/"
+
 # 分卷前缀、分卷数、还原文件名、字节数、SHA-256
 FILES = {
+    "ready": ("Roblox/VermilionPass_Ready.rbxl.zip", 12, "VermilionPass_Ready.rbxl", 82366352,
+              "b2a0c663f197f401d7467c0a136914f01d724fccccedc369e108c2e024841c83"),
     "place": ("Roblox/VermilionPass.rbxlx.zip", 4, "VermilionPass.rbxlx", 92452708,
               "ac47de1c23fce1dc80185b07148db238f0e09d573c2b330c28c98453f5184d84"),
     "model": ("Roblox/VermilionPass.rbxmx.zip", 2, "VermilionPass.rbxmx", 56899101,
@@ -22,6 +26,18 @@ FILES = {
                 "7c1646d07422583abd24d5f46d7ff7fc526bee714da87c0c2a99cfda2d558983"),
 }
 PARTS = {
+    "Roblox/VermilionPass_Ready.rbxl.zip.001": "67c0c0bcafb9017df895e87f81e5afdbc00c548d915aff66277ba9c05cec5b14",
+    "Roblox/VermilionPass_Ready.rbxl.zip.002": "170d52d18034f78ca34be35c865fa1e7223b75031aa45e6860a6de9d9858ff28",
+    "Roblox/VermilionPass_Ready.rbxl.zip.003": "3b50876ddc589b4e92a0cc77e988c6348d79382c527f5e49458835722a3c01dd",
+    "Roblox/VermilionPass_Ready.rbxl.zip.004": "b57a74ce7f81d43ddae5d2344f6106c173e13b83340ce0bc78ce81cb76350b5b",
+    "Roblox/VermilionPass_Ready.rbxl.zip.005": "3232639de43849dcea710f50590e330ad247932ab0a0e32f25c8f43b3009b509",
+    "Roblox/VermilionPass_Ready.rbxl.zip.006": "1b041614c66669848b6743b5a6eb38d2c41f07e63319c93abbb0b22e057358e9",
+    "Roblox/VermilionPass_Ready.rbxl.zip.007": "85117d29fc3ba371cb096d40fac98e3b4113f86244c45b6e6df3bfbab285b416",
+    "Roblox/VermilionPass_Ready.rbxl.zip.008": "cb1e7ea8b73b5838ffdd2bdbac01801e20f3e1d779e26e6b38eaa6d32e576089",
+    "Roblox/VermilionPass_Ready.rbxl.zip.009": "cba969431584a942fa44d116faa6e82de23b95ffa333295af94dc43e4df4f7ff",
+    "Roblox/VermilionPass_Ready.rbxl.zip.010": "edbeb636eca66612376b277e210046ada0d236af7bdec58c132269928da20550",
+    "Roblox/VermilionPass_Ready.rbxl.zip.011": "a2deb22ffe2df83c2b38ee86ad5d2559a40ba587e98a224092d231298415b861",
+    "Roblox/VermilionPass_Ready.rbxl.zip.012": "0a2233a054194afc3151337b414e184cd4e6baf1324816fca9953b99922e3302",
     "Blender/VermilionPass_Studio.zip.001": "ef716826afe23e52bfcbbc9fee7129e217df1e27e725a6fe25fcf67a68f3530b",
     "Blender/VermilionPass_Studio.zip.002": "4e6db9ceefb5156ae3fae67f77559a68f05dde6b17d0dafff3e267469ff300dd",
     "Blender/VermilionPass_Studio.zip.003": "5f039597b5d836f2e9125b66f446329cfe1d0cb50ddbd346567d348dcebd1167",
@@ -82,7 +98,8 @@ def restore(key, output, offline):
                     if offline:
                         raise FileNotFoundError(f"离线模式缺少 {path}")
                     print("从 GitHub 下载", path, flush=True)
-                    with urllib.request.urlopen(REMOTE + path, timeout=100) as f:
+                    remote = READY_REMOTE if key == "ready" else REMOTE
+                    with urllib.request.urlopen(remote + path, timeout=100) as f:
                         data = f.read(7 * 1024 * 1024 + 1)
                 if hashlib.sha256(data).hexdigest() != PARTS[path]:
                     raise ValueError(f"分卷校验失败，请检查 {path}")
@@ -103,7 +120,7 @@ def restore(key, output, offline):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("type", nargs="?", choices=[*FILES, "all"], default="place",
-                   help="place 为完整场景，model 为模型，blender 为源文件，all 为全部")
+                   help="ready 为单文件新版，place 为原版场景，model 为模型，blender 为源文件，all 为全部")
     p.add_argument("--offline", action="store_true", help="仅读取本地分卷")
     p.add_argument("--out", type=Path, default=HERE / "Recovered", help="文件输出目录")
     args = p.parse_args()
