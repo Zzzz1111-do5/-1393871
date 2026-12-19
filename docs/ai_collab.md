@@ -1620,9 +1620,17 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     摆的时候 `CF(中心) * TURN`、`Size` 照表。`P_` 开头的（远景林块、雪山）插件改成 Precise。
     **零件每个方向最大 2048 格**：雪山的块上下跨得高的（山脚到山尖三四千格）按高度切成了几层（`build.py` step_far，名字带 `_0` / `_1`）——
     以后出别的大网格也要查这一条（超了的话 `Size` 被夹到 2048，网格被压扁）
-  - **测试**：`tools/mock/vermilionmap.lua`（数据：和 numpy 参考 3,050 点对表、桥、浅滩、出车位、散布表）、`vermilion.lua [mesh=1] [nav=1]`（开服）、
-    `vermilionclient.lua [noimp=1]`（本机画的）、`vermilionvox.lua`（写体素）。全套老测试和第九十九包逐个比过，没有新坏的
+  - **测试**：`tools/mock/vermilionmap.lua`（数据：和 numpy 参考 3,050 点对表、桥、浅滩、出车位、散布表）、`vermilion.lua [mesh=1] [nav=1]`（开服；
+    nav=1 连寻路、电脑车守桥一起测，慢）、`vermilionclient.lua [noimp=1]`（本机画的、河水声）、`vermilionvox.lua`（写体素）、`vermilionspawn.lua`
+    （出击页出生区）、`vermilionfar.lua [noimp=1]`（雪山网格和 HoggarFar 的分工）、`vermilionbridge.lua`（真人开车过三座桥，带客户端，半小时）、
+    `vermilionai.lua [min=6] [client=1]`（照正式流程排队、电脑打一局、中途炸桥，半小时）。**模拟器的射线是一个个零件挨着试的**，这张图
+    七千来个碰撞体，带客户端开车 / 有炮弹在飞的测试模拟一秒要算四到八秒，不是游戏本身慢（剖过：时间都在 rbx.lua 的 Raycast 里）。
+    **这张图地形是烘好的、开服一下就好**：`T.boot()` 还没来得及设 `G.matchOff` / `allowInfantry`，第一局就开在「匹配中」（queue）——
+    不走匹配的测试要自己把 `G.round.phase` 转成 prep（见 vermilionbridge.lua），或者干脆走匹配（vermilionai.lua：`matchJoin`）。
+    全套老测试（306 项）和第九十九包逐项比过：没过的 91 项在第九十九包里也一样没过，没有新坏的
   - **没做 / 可以接着做**：风车、水车不转（是并在一块网格里的）；两栖车过不了桥底（桥面矩形里高度就是桥面）；雪山是一片片平色（没烘贴图）；
+    桥的栏杆 / 桁架没有碰撞体（车靠「车角不探出桥边」留在桥上：Drive.lua、AIVeh.lua 各一条）；`AIAir.pickModel` 不看这一局的战斗等级
+    （一级坦克的局照样出 AH-64，老问题）；电脑车占点只算 0.35 个人（`Config.Capture.botW`），一辆车单独占一个点要两分多钟；
     河水声是风噪声滤的（没有真录音）；远景块里倒了的树还立着（并在一张网格里）；多语言只补了这张图的字
 - **B 第九十九包（12-19）**：全面大战场，用户「你把f117下载个很逼真的模型坐进去吧」「以及对应动画和武器」（后来又说「测试不用了」——没跑完整回归）——
   - **模型**：xFORTUNAx「F-117A Nighthawk - Game-Ready Jet」（Sketchfab uid `f14948348c2f4489aa91f72ce6756b54`，CC-BY 4.0，作者照参考图自己建的；
