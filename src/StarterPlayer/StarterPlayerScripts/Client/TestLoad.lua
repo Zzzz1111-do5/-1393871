@@ -367,6 +367,8 @@ function TestLoad.init(G)
     if dt and dt.on and dt.want ~= false and (dt.center == nil or (dt.queue or 0) > 0) then need(dt.queue, "far") end
     local br = G.bigRocks      -- 大石头（Client/BigRocks.lua）
     if br and br.on and (br.queue or 0) > 0 then need(br.queue, "far") end
+    local vp = G.vpView        -- 赤桥雪谷的树、岩石（Client/VermilionView.lua）：出生点身边那几块摆齐了再掀开
+    if vp and vp.on and (vp.queue or 0) > 0 then need(vp.queue, "far") end
     if G.pebbleStats then      -- 石子（Client/Pebbles.lua）
       local ok, ps = pcall(G.pebbleStats)
       if ok and ps and (ps.queue or 0) > 0 then need(ps.queue, "far") end

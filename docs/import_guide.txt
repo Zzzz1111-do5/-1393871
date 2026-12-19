@@ -56,7 +56,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
        · vermilion_flora.glb（4.5 MB，75 块）：22 种树 / 灌木各三档（近处细的、中等、远处的轮廓）、8 种岩石、电线杆——游戏照散布表把它们
          一棵棵摆出来（五万九千棵树 / 灌木 / 电线杆、两万两千块岩石）
        · vermilion_forest.glb（37 MB，543 块）：远景的林子（整个谷按 200 米一块，远处的块用它，近了换成一棵棵的）
-       · vermilion_far.glb（15 MB，324 块）：四周的雪山
+       · vermilion_far.glb（16 MB，437 块）：四周的雪山
        · vermilion_map.glb（8.5 MB，16 块）：小地图——就是你发的那张地表图切的
        插件会在画面上方提示还差哪几个文件没导；导完按 ⌘S / Ctrl+S 保存
     ③ 点「开始」就能玩。要放到线上：在同一个游戏（体验）里新建一个地点，名字里带「赤桥」或「雪谷」（英文 vermilion 也行），
@@ -87,7 +87,7 @@ local n=0 for _,r in ipairs({workspace,game:GetService("ReplicatedStorage"),game
     5) 以后想再改这张图：tools/vermilion/ 是整套转换工具（dump.py 从 .blend 取数、build.py 出数据和模型），docs/ai_collab.md 有说明
     测试：本地模拟器里跑过——开服（建筑、炸塌、炸桥、倒树、出车位、路灯、寻路改道）、客户端（一千七百多棵树的位置大小逐棵对过、
     远近分档、倒树、断桥同步、小地图）、写地形（整张图烘焙一遍 2,304 块）、地图数据，都过；全部老测试和上一包比过，没有新坏的。
-    没法在这里测的：真的 Studio 里导入这一千五百多块网格、真机上的帧率——树和岩石近处最多同时画一万来件，卡的话告诉我，
+    没法在这里测的：真的 Studio 里导入这一千七百来块网格、真机上的帧率——树和岩石近处最多同时画一万来件，卡的话告诉我，
     画多远是一个数（Client/VermilionView.lua 开头的 D0）
 
   12-19 B 第九十九包（全面大战场：F-117A「夜鹰」——逼真的原模型、整套动画、专用的弹）：

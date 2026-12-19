@@ -110,7 +110,7 @@ return function(ctx)
 			pcall(function() game:GetService("ChangeHistoryService"):SetWaypoint("FidelityFix") end)
 			print("[全面大战场] 更新包：" .. n .. " 块网格精度改好了（地形网格、大石头 Precise，别的 Automatic）。记得保存（⌘S / Ctrl+S）")
 		end
-		-- 第一百包《赤桥雪谷》的网格（一千五百多块）：都不参与碰撞（挡车挡弹的是另摆的方盒；只有石头 N_vprk… 拿网格当碰撞体）——
+		-- 第一百包《赤桥雪谷》的网格（一千七百来块）：都不参与碰撞（挡车挡弹的是另摆的方盒；只有石头 N_vprk… 拿网格当碰撞体）——
 		--   碰撞精度改成 Box（导入时默认按外形分解成凸块，白占内存、进游戏多下一份）；树的叶片是单层的面片：两面都画
 		local nb, nd = 0, 0
 		for _, root in ipairs({ workspace, ctx.RS, ctx.SS }) do

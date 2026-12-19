@@ -7116,6 +7116,161 @@
 "en": "Ahaggar"
 },
 {
+"key": "map.vermilion.name",
+"zh": "赤桥雪谷",
+"en": "VERMILION PASS"
+},
+{
+"key": "map.vermilion.mode",
+"zh": "河谷统治",
+"en": "VALLEY DOMINATION"
+},
+{
+"key": "map.vermilion.desc",
+"zh": "阿尔卑斯山里的一条河谷，4 × 4 公里，四周是雪山。河从北到南穿过谷地，只有三座桥、两处浅滩过得去：北边采石场的石拱桥、镇上的红色钢桥、南边风车旁的木栈桥，各有一个据点。桥炸得断，房子炸得塌，林子撞得倒。",
+"en": "An alpine river valley, 4 × 4 km, ringed by snow peaks. The river splits it north to south and can only be crossed at three bridges and two fords: the stone viaduct by the quarry, the red steel bridge in town and the timber causeway by the mill — each a capture zone. Bridges can be blown, houses collapse, trees go down."
+},
+{
+"key": "faction.sub@vermilion",
+"zh": "赤桥雪谷 · 河谷装甲战",
+"en": "VERMILION PASS · VALLEY ARMOR"
+},
+{
+"key": "faction.atk.role@vermilion",
+"zh": "西岸  ·  从西边的车场出发",
+"en": "WEST BANK  ·  ROLL OUT FROM THE WESTERN DEPOTS"
+},
+{
+"key": "faction.def.role@vermilion",
+"zh": "东岸  ·  从东边的车场出发",
+"en": "EAST BANK  ·  ROLL OUT FROM THE EASTERN DEPOTS"
+},
+{
+"key": "faction.atk.desc@vermilion",
+"zh": "从西岸的两处车场出发（北边的离采石场近，南边的离风车近），抢三座桥：A 北岗采石场、B 河心赤桥、C 南岸风车。占得多的一边让对面掉兵力。过河只有三座桥和两处浅滩——桥会被炸断，留心桥面。",
+"en": "Deploy from the two western depots (north is closer to the quarry, south to the mill) and fight for the three bridges: A Quarry, B Vermilion Bridge, C Mill. Whoever holds more zones drains the enemy's tickets. The river can only be crossed at the bridges and two fords — and bridges can be blown."
+},
+{
+"key": "faction.def.desc@vermilion",
+"zh": "从东岸的两处车场出发（北边的离采石场近，南边的离风车近），抢三座桥：A 北岗采石场、B 河心赤桥、C 南岸风车。占得多的一边让对面掉兵力。过河只有三座桥和两处浅滩——桥会被炸断，留心桥面。",
+"en": "Deploy from the two eastern depots (north is closer to the quarry, south to the mill) and fight for the three bridges: A Quarry, B Vermilion Bridge, C Mill. Whoever holds more zones drains the enemy's tickets. The river can only be crossed at the bridges and two fords — and bridges can be blown."
+},
+{
+"key": "point.A@vermilion",
+"zh": "A 北岗采石场",
+"en": "A Quarry Bridge"
+},
+{
+"key": "point.B@vermilion",
+"zh": "B 河心赤桥",
+"en": "B Vermilion Bridge"
+},
+{
+"key": "point.C@vermilion",
+"zh": "C 南岸风车",
+"en": "C Mill Causeway"
+},
+{
+"key": "spawn.base@vermilion",
+"zh": "本方车场",
+"en": "Home depots"
+},
+{
+"key": "spawn.redbase@vermilion",
+"zh": "西岸车场",
+"en": "West depots"
+},
+{
+"key": "spawn.af2@vermilion",
+"zh": "西侧空中出生点",
+"en": "West air spawn"
+},
+{
+"key": "spawn.camp@vermilion",
+"zh": "东岸车场",
+"en": "East depots"
+},
+{
+"key": "spawn.af3@vermilion",
+"zh": "东侧空中出生点",
+"en": "East air spawn"
+},
+{
+"key": "operation.day@vermilion",
+"zh": "赤桥雪谷",
+"en": "VERMILION PASS"
+},
+{
+"key": "stage.pass@vermilion",
+"zh": "控制三座桥",
+"en": "HOLD THE THREE BRIDGES"
+},
+{
+"key": "stage.pass.atk@vermilion",
+"zh": "占领 A、B、C",
+"en": "Capture A, B and C"
+},
+{
+"key": "stage.pass.def@vermilion",
+"zh": "占领 A、B、C",
+"en": "Capture A, B and C"
+},
+{
+"key": "stage.pass.short@vermilion",
+"zh": "三桥",
+"en": "BRIDGES"
+},
+{
+"key": "place.vermilion",
+"zh": "赤桥雪谷",
+"en": "Vermilion Pass"
+},
+{
+"key": "vp.bridgeDown",
+"zh": "{1}被炸断了",
+"en": "{1} has been destroyed"
+},
+{
+"key": "vp.bridgeUp",
+"zh": "桥修好了",
+"en": "Bridges repaired"
+},
+{
+"key": "vp.bridge.viaduct",
+"zh": "北边的石拱桥",
+"en": "The stone viaduct"
+},
+{
+"key": "vp.bridge.truss",
+"zh": "镇上的赤桥",
+"en": "The vermilion bridge"
+},
+{
+"key": "vp.bridge.causeway",
+"zh": "南边的木栈桥",
+"en": "The timber causeway"
+},
+{
+"key": "vp.bridge.viaduct.short",
+"zh": "石拱桥",
+"en": "Viaduct"
+},
+{
+"key": "vp.bridge.truss.short",
+"zh": "赤桥",
+"en": "Red bridge"
+},
+{
+"key": "vp.bridge.causeway.short",
+"zh": "木栈桥",
+"en": "Causeway"
+},
+{
+"key": "vp.ford",
+"zh": "浅滩",
+"en": "Ford"
+},
+{
 "key": "spawn.af3",
 "zh": "守方主基地机场（固定翼）",
 "en": "Main Base Airfield (jets)"
@@ -10611,9 +10766,19 @@
 "en": "GAU-8/A"
 },
 {
+"key": "aw.gbu10",
+"zh": "GBU-10",
+"en": "GBU-10"
+},
+{
 "key": "aw.gbu12",
 "zh": "GBU-12",
 "en": "GBU-12"
+},
+{
+"key": "aw.gbu27",
+"zh": "GBU-27",
+"en": "GBU-27"
 },
 {
 "key": "aw.gbu31",
@@ -10991,9 +11156,19 @@
 "en": "GAU-8/A"
 },
 {
+"key": "aws.gbu10",
+"zh": "GBU-10",
+"en": "GBU-10"
+},
+{
 "key": "aws.gbu12",
 "zh": "GBU-12",
 "en": "GBU-12"
+},
+{
+"key": "aws.gbu27",
+"zh": "GBU-27",
+"en": "GBU-27"
 },
 {
 "key": "aws.gbu31",
@@ -11366,6 +11541,21 @@
 "en": "Gunship"
 },
 {
+"key": "preset.gbu10",
+"zh": "GBU-10 激光制导炸弹",
+"en": "GBU-10 laser-guided"
+},
+{
+"key": "preset.gbu12",
+"zh": "GBU-12 激光制导炸弹",
+"en": "GBU-12 laser-guided"
+},
+{
+"key": "preset.gbu27",
+"zh": "GBU-27 钻地弹",
+"en": "GBU-27 penetrators"
+},
+{
 "key": "preset.hk",
 "zh": "猎杀",
 "en": "Hunter-killer"
@@ -11714,6 +11904,11 @@
 "key": "veh.ddg125",
 "zh": "DDG-125 驱逐舰",
 "en": "DDG-125 Destroyer"
+},
+{
+"key": "veh.f117",
+"zh": "F-117A 夜鹰",
+"en": "F-117A Nighthawk"
 },
 {
 "key": "veh.f14",
@@ -15837,6 +16032,13 @@
 ]
 },
 {
+"zh": "导入的模型",
+"en": "imported meshes",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "实例 %d · 零件 %d · 会动的 %d · 接触 %d",
 "en": "instances %d · parts %d · moving %d · contacts %d",
 "files": [
@@ -15895,6 +16097,13 @@
 {
 "zh": "网络 收 %s KB/s · 发 %s KB/s",
 "en": "network in %s KB/s · out %s KB/s",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "没导入：零件拼的",
+"en": "not imported: primitives",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -16040,6 +16249,13 @@
 ]
 },
 {
+"zh": "雪谷：树 %d 棵、岩石 %d 块、远景林块 %d、雪山 %d 块（%s，排着 %d 格）",
+"en": "valley: %d trees, %d rocks, %d forest tiles, %d mountain tiles (%s, queue %d)",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "载具摆零件 %d/帧 · 光晕亮着 %d/%d",
 "en": "vehicle parts moved %d/frame · glows %d/%d",
 "files": [
@@ -16047,8 +16263,22 @@
 ]
 },
 {
+"zh": "雪谷的树石",
+"en": "vermilion",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
 "zh": "实体画面",
 "en": "view",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
+]
+},
+{
+"zh": "等模型传到",
+"en": "waiting for meshes",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/Perf.lua"
 ]
@@ -17873,6 +18103,13 @@
 ]
 },
 {
+"zh": "北",
+"en": "North",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
 "zh": "我方兵力",
 "en": "Our tickets",
 "files": [
@@ -17896,6 +18133,20 @@
 {
 "zh": "请选择其他载具，或进入观战模式",
 "en": "Select another vehicle or spectate.",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "南",
+"en": "South",
+"files": [
+"StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
+]
+},
+{
+"zh": "出生区",
+"en": "Spawn zone",
 "files": [
 "StarterPlayer/StarterPlayerScripts/Client/WtSpawn.lua"
 ]
@@ -19228,6 +19479,35 @@
 "Hold E North Shoulder",
 "N. SHOULDER",
 "Ahaggar",
+"VERMILION PASS",
+"VALLEY DOMINATION",
+"An alpine river valley, 4 × 4 km, ringed by snow peaks. The river splits it north to south and can only be crossed at three bridges and two fords: the stone viaduct by the quarry, the red steel bridge in town and the timber causeway by the mill — each a capture zone. Bridges can be blown, houses collapse, trees go down.",
+"VERMILION PASS · VALLEY ARMOR",
+"WEST BANK  ·  ROLL OUT FROM THE WESTERN DEPOTS",
+"EAST BANK  ·  ROLL OUT FROM THE EASTERN DEPOTS",
+"Deploy from the two western depots (north is closer to the quarry, south to the mill) and fight for the three bridges: A Quarry, B Vermilion Bridge, C Mill. Whoever holds more zones drains the enemy's tickets. The river can only be crossed at the bridges and two fords — and bridges can be blown.",
+"Deploy from the two eastern depots (north is closer to the quarry, south to the mill) and fight for the three bridges: A Quarry, B Vermilion Bridge, C Mill. Whoever holds more zones drains the enemy's tickets. The river can only be crossed at the bridges and two fords — and bridges can be blown.",
+"A Quarry Bridge",
+"B Vermilion Bridge",
+"C Mill Causeway",
+"Home depots",
+"West depots",
+"West air spawn",
+"East depots",
+"East air spawn",
+"HOLD THE THREE BRIDGES",
+"Capture A, B and C",
+"BRIDGES",
+"Vermilion Pass",
+"{1} has been destroyed",
+"Bridges repaired",
+"The stone viaduct",
+"The vermilion bridge",
+"The timber causeway",
+"Viaduct",
+"Red bridge",
+"Causeway",
+"Ford",
 "DAWN ASSAULT",
 "DAYLIGHT ASSAULT",
 "DUSK ASSAULT",
@@ -19832,7 +20112,9 @@
 "Type 90-1",
 "GAU-22/A",
 "GAU-8/A",
+"GBU-10",
 "GBU-12",
+"GBU-27",
 "GBU-31",
 "GBU-32",
 "GBU-38",
@@ -19886,6 +20168,9 @@
 "Full load",
 "Close air support",
 "Gunship",
+"GBU-10 laser-guided",
+"GBU-12 laser-guided",
+"GBU-27 penetrators",
 "Hunter-killer",
 "IR missiles",
 "JDAM",
@@ -19952,6 +20237,7 @@
 "Type 3 Chi-Nu",
 "C-RAM",
 "DDG-125 Destroyer",
+"F-117A Nighthawk",
 "F-14A Tomcat",
 "F-15C Eagle",
 "F-16C Fighting Falcon",
@@ -20509,6 +20795,7 @@
 "forts",
 "fx",
 "hud",
+"imported meshes",
 "instances %d · parts %d · moving %d · contacts %d",
 "legacy (washed out)",
 "long frames %d (a frame over %d ms counts as %d ms)",
@@ -20518,6 +20805,7 @@
 "models",
 "mslcam",
 "network in %s KB/s · out %s KB/s",
+"not imported: primitives",
 "operation",
 "pebbles",
 "physics %s ms · heartbeat %s ms · memory %d MB",
@@ -20536,8 +20824,11 @@
 "tablet",
 "tacpad",
 "ui",
+"valley: %d trees, %d rocks, %d forest tiles, %d mountain tiles (%s, queue %d)",
 "vehicle parts moved %d/frame · glows %d/%d",
+"vermilion",
 "view",
+"waiting for meshes",
 " studs",
 "CHFF",
 "FLR",
@@ -20767,10 +21058,13 @@
 "Join battle",
 "Loadout presets…",
 "Mission objective",
+"North",
 "Our tickets",
 "Our zones",
 "Preparation",
 "Select another vehicle or spectate.",
+"South",
+"Spawn zone",
 "Spectate",
 "Statistics",
 "Time left",

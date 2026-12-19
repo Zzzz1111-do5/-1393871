@@ -29,7 +29,7 @@
 
 烘焙好的地形跟着地点文件存，一个文件里只能存一张图的——所以《赤桥雪谷》不和阿哈加尔共用一个文件：
 
-1. `lune run tools/build.luau --map vermilion` 出 `TotalBattlefield_VermilionPass.rbxlx`（脚本和主文件一样，多一个 Workspace 属性 `MapName = "vermilion"`）。
+1. `lune run tools/build.luau map=vermilion` 出 `TotalBattlefield_VermilionPass.rbxlx`（脚本和主文件一样，多一个 Workspace 属性 `MapName = "vermilion"`）。
 2. Studio 打开它：插件自动烘焙这张图的地形；「导入 3D」`models/vermilion/` 下的六个文件；保存。
 3. 在同一个游戏里「添加新地点」，起名「赤桥雪谷」，把这个文件发布上去。
 4. 主地点的机库里，地图那一栏会多出「赤桥雪谷」（服务器看到有这个名字的地点才列），点了传送过去；那边的存档、解锁和主地点共用。

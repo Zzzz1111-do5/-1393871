@@ -34,7 +34,8 @@ function VermilionView.init(G)
 
   -- 距离（格；乘画质系数）：tree 近 / 中两档的界（再远到这一块换成远景块为止都是轮廓）、灌木三档、小石头画多远、
   --   块什么时候换成一棵棵画（inR 以内换进来、outR 以外换回远景块）
-  local D0 = { near = 170, mid = 430, bushNear = 120, bushMid = 250, bushFar = 480, rock = 520, inR = 950, outR = 1090 }
+  --   （一棵 20 米高的树在 620 格 = 220 米外屏幕上还有八十来个像素高：再近就得是中等那一档，三十几个三角形的轮廓看得出来）
+  local D0 = { near = 200, mid = 620, bushNear = 130, bushMid = 280, bushFar = 520, rock = 560, inR = 980, outR = 1120 }
   local D = {}
   local BUDGET = 220          -- 一帧最多摆 / 收多少件
   local FALL_T, LIE = 1.3, math.rad(84)

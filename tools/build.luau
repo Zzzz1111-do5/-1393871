@@ -8,7 +8,8 @@
 --   只换脚本的更新包 ScriptsUpdate.rbxmx 两个游戏共用（模式看 Workspace 的属性，不在脚本里）
 --   第八十八包：lune run tools/build.luau --med [输出文件，默认 IronCrown.rbxlx]——第三个游戏「铁冠」（中世纪即时战斗）：
 --   Workspace 属性 GameMode = "med"、关掉流式加载（战场地形是客户端按种子写的）、地形长草叶（草场）
---   第一百包：lune run tools/build.luau --map vermilion [输出文件，默认 TotalBattlefield_VermilionPass.rbxlx]——同一个游戏的另一张图
+--   第一百包：lune run tools/build.luau map=vermilion [输出文件，默认 TotalBattlefield_VermilionPass.rbxlx]——同一个游戏的另一张图
+--   （也认 --map vermilion；Lune 0.8.9 起两杠开头的参数前面要加一个 --：lune run tools/build.luau -- --map vermilion，--rts / --med 同）
 --   《赤桥雪谷》自己的地点文件：Workspace 带字符串属性 MapName = "vermilion"（开服就开这张图，Main/init.server.lua waitMap；Studio 插件
 --   照它烘焙这张图的地形）、编辑器里的光照照这张图的白天、草叶短一点。脚本和主文件一模一样（更新包 ScriptsUpdate.rbxmx 共用，这一种不另写）
 local roblox = require("@lune/roblox")
@@ -29,6 +30,8 @@ do
 		elseif a == "--map" then
 			mapBuild = args[i + 1]
 			i += 1
+		elseif string.match(a, "^map=(%w+)$") then
+			mapBuild = string.match(a, "^map=(%w+)$")
 		elseif not outArg then outArg = a end
 		i += 1
 	end

@@ -63,6 +63,7 @@ function Round.init(G)
   local MISSION_PTS = { dom = { B = true, C = true, D = true }, conq = { C = true } }
   R.mission = "break"
   local function missionOff(id)
+    if Map.CONQUEST then return false end   -- 赤桥雪谷：图上的三个点都是统治的点（上面那张表是按阿哈加尔的 A～E 写的）
     local set = MISSION_PTS[R.mission]
     return set ~= nil and not set[id]
   end
@@ -1217,7 +1218,9 @@ function Round.init(G)
       end
     end
     -- ⑱ 这一局的任务：战雷式纯载具对战、沙海上按 突破 → 统治 → 征服 轮着来
-    if G.wtGroundOnly and G.wtGroundOnly() and Map.id == "hoggar" then
+    if Map.CONQUEST then
+      R.mission = "dom"   -- 一直是统治的图（赤桥雪谷）：界面上的任务名写「统治」
+    elseif G.wtGroundOnly and G.wtGroundOnly() and Map.id == "hoggar" then
       R.missionI = ((R.missionI or 0) % #MISSIONS) + 1
       R.mission = MISSIONS[R.missionI]
     else

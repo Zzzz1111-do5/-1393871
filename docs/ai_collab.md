@@ -1608,10 +1608,12 @@ C 的锁定界面（345b7f9）方框、型号、距离、红外导引头圈都�
     `Round.lua` 统治 / 征服的出生单子补了 `baseAir`（**修了阿哈加尔 dom / conq 任务出飞机「出生点不可用」**）；`Depots / Tech / AIVeh / AIAir`
     认 `Map.PADS` 和出生区；`WtSpawn.lua` 出生区一行（`deployVeh` 第三个参数）；`MapUI.lua` 烘好的图按 `box` 摆、桥 / 浅滩 / 出生区记号；
     `Imports.lua` `P_vpf / P_vpm` → `Imported.Terrain`，块名允许减号；`World.lua` 水面参数、旗杆位置；`LightLooks` 的 `vermilion`；
-    `TechUI.lua` 有自己地点的 extra 图列进地图栏；`tools/build.luau --map <id>`；`PluginTasks.lua` / `TerrainBake.lua` 照 `MapName` 烘焙、
+    `TechUI.lua` 有自己地点的 extra 图列进地图栏；`tools/build.luau map=<id>`；`PluginTasks.lua` / `TerrainBake.lua` 照 `MapName` 烘焙、
     雪谷的导入提示、`B_vp / P_vp / N_vp` 网格碰撞精度改 Box
-  - **模型**（`models/vermilion/`，一共 1,584 块）：颜色不用顶点色，走一张 256² 的调色板贴图（每种材质三个深浅）；每块网格的节点在包围盒中心，
-    摆的时候 `CF(中心) * TURN`、`Size` 照表。`P_` 开头的（远景林块、雪山）插件改成 Precise
+  - **模型**（`models/vermilion/`，一共 1,697 块）：颜色不用顶点色，走一张 256² 的调色板贴图（每种材质三个深浅）；每块网格的节点在包围盒中心，
+    摆的时候 `CF(中心) * TURN`、`Size` 照表。`P_` 开头的（远景林块、雪山）插件改成 Precise。
+    **零件每个方向最大 2048 格**：雪山的块上下跨得高的（山脚到山尖三四千格）按高度切成了几层（`build.py` step_far，名字带 `_0` / `_1`）——
+    以后出别的大网格也要查这一条（超了的话 `Size` 被夹到 2048，网格被压扁）
   - **测试**：`tools/mock/vermilionmap.lua`（数据：和 numpy 参考 3,050 点对表、桥、浅滩、出车位、散布表）、`vermilion.lua [mesh=1] [nav=1]`（开服）、
     `vermilionclient.lua [noimp=1]`（本机画的）、`vermilionvox.lua`（写体素）。全套老测试和第九十九包逐个比过，没有新坏的
   - **没做 / 可以接着做**：风车、水车不转（是并在一块网格里的）；两栖车过不了桥底（桥面矩形里高度就是桥面）；雪山是一片片平色（没烘贴图）；

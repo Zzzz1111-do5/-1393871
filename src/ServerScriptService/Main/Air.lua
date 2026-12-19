@@ -1845,6 +1845,10 @@ function Air.init(G)
       local A = HB.airfield
       if near(A.x, A.z, A.len * 0.6) then return true end
       if near(HB.heli.x, HB.heli.z, 260) or near(HB.camp.x, HB.camp.z, 600) then return true end
+      -- 一边不止一处出生区的图（赤桥雪谷：北、南两个车场，各有直升机位）：停在哪一处都算回了家
+      for _, Zn in ipairs(HB.zones or {}) do
+        if near(Zn.x, Zn.z, 600) then return true end
+      end
       return false
     end
     if e.team == "atk" then

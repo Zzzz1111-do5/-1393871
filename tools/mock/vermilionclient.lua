@@ -1,6 +1,6 @@
 -- 《赤桥雪谷》的客户端（模拟器）：python3 tools/mock/run.py tools/mock/vermilionclient.lua [noimp=1 不假装导入]
 --   假装导入过 models/vermilion/ 下的六个文件，开服、进一个玩家，把镜头摆到林子里：
---   ① VermilionView 用上了：树 / 岩石的原型、远景林块（谷里 400 块里近的收起来、远的摆着；谷外的一直摆着）、雪山 324 块；
+--   ① VermilionView 用上了：树 / 岩石的原型、远景林块（谷里 400 块里近的收起来、远的摆着；谷外的一直摆着）、雪山 437 块；
 --      雪山那一圈 HoggarFar 不再拼（G.farTiles）
 --   ② 一棵棵画的：近处细的、远一点中等的、再远轮廓；每棵的位置、大小照散布表（宽高各自的倍数）；岩石的位置、大小、朝向
 --   ③ 倒树：服务器说哪棵倒了本机跟着倒（转过去）、灌木压扁；自己的车撞上先在本机倒；新一局立回去
@@ -107,7 +107,8 @@ else
   local nOuter, nValley = 0, 0
   for _, t in ipairs(FL.tiles) do if t[2] == 1 then nOuter = nOuter + 1 else nValley = nValley + 1 end end
   check(st.far == nOuter and nOuter > 100, string.format("谷外山坡上的林块一直摆着（%d / %d 块）", st.far, nOuter))
-  check(st.mount == 324, "雪山 " .. tostring(st.mount) .. " 块都摆上了")
+  local FMx = R.require(RS:FindFirstChild("VermilionFar"))
+  check(st.mount == #FMx.tiles and st.mount == 437, "雪山 " .. tostring(st.mount) .. " 块都摆上了")
   local ft = C.farTiles
   check(ft ~= nil and ft.on == true, "告诉 HoggarFar：雪山这一圈归网格画（G.farTiles）")
   if ft then
@@ -167,7 +168,7 @@ do
         elseif it.fam ~= "pole" then
           lv[lvl] = lv[lvl] + 1
           -- 档和距离对得上（留一成余量）
-          if (lvl == 1 and d > 170 * 1.25) or (lvl == 3 and d < 430 * 0.8) then badLvl = badLvl + 1 end
+          if (lvl == 1 and d > 200 * 1.25) or (lvl == 3 and d < 620 * 0.8) then badLvl = badLvl + 1 end
         end
         if not NOIMP and it.fam ~= "bush" and checked < 4000 then
           checked = checked + 1

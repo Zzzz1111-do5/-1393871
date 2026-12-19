@@ -63,8 +63,9 @@ Map.PLAIN = 12
 Map.FAR = { color = Color3.fromRGB(122, 118, 108), mat = "Rock", y = -40 }
 Map.FAR_N = 14
 Map.BUILD = "VermilionBuild"
--- 固定翼在自己一侧后方、带速度朝战场飞：后方 20000 格（约 7 公里，在山上空），至少离脚下的山 1200 格
-Map.AIR_START = { back = 20000, h = 2800, hBomber = 4200, spread = 900, alt = 5600, altBomber = 7000 }
+-- 固定翼在自己一侧后方、带速度朝战场飞：后方 20000 格（约 7 公里，在山上空），至少离脚下的山 1200 格；
+--   海拔 7600 格（2700 米；轰炸机 9000）——最高的山 6737 格，出生以后一路平飞进谷，前面没有比它高的山
+Map.AIR_START = { back = 20000, h = 2800, hBomber = 4200, spread = 900, alt = 7600, altBomber = 9000 }
 function Map.farTol(x, z)
   if abs(x) < 6144 and abs(z) < 6144 then return 0 end
   return 60     -- 谷外：山是网格 / 楔形零件画的，和地形函数差一点

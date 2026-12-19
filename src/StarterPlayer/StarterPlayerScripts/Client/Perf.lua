@@ -25,6 +25,7 @@ function Perf.init(G)
     tablet = L("平板", "tablet"), tacpad = L("战术平板", "tacpad"), menu = L("菜单", "menu"), coach = L("指导", "coach"),
     daynight = L("昼夜", "daynight"), airfx = L("机动云雾", "airfx"), mslcam = L("导弹小窗", "mslcam"),
     farTerrain = L("远处地形", "farTerrain"), pebbles = L("碎石", "pebbles"), duneTiles = L("沙丘网格", "duneTiles"), bigRocks = L("大石头", "bigRocks"),
+    vermilion = L("雪谷的树石", "vermilion"),
   }
 
   local gui = Instance.new("ScreenGui")
@@ -350,6 +351,13 @@ function Perf.init(G)
       end
       if ss then bits[#bits + 1] = string.format(L("流式加载%s · 地图实例 %d · 在淡入 %d", "streaming %s · map instances %d · fading %d"), ss.on and L("开", "on") or L("关", "off"), ss.mapInst or 0, ss.fading or 0) end
       if sc then bits[#bits + 1] = string.format(L("景物 %d 件", "scenery %d"), sc.live or 0) end
+      -- 赤桥雪谷本机画的（Client/VermilionView.lua）：一棵棵画着多少、远景块、雪山；模型导入了没有（mesh / prim）
+      local vp = G.vpView
+      if vp and vp.on then
+        bits[#bits + 1] = string.format(L("雪谷：树 %d 棵、岩石 %d 块、远景林块 %d、雪山 %d 块（%s，排着 %d 格）", "valley: %d trees, %d rocks, %d forest tiles, %d mountain tiles (%s, queue %d)"),
+          vp.trees or 0, vp.rocks or 0, (vp.tiles or 0) + (vp.far or 0), vp.mount or 0,
+          (vp.mode == "mesh") and L("导入的模型", "imported meshes") or ((vp.mode == "prim") and L("没导入：零件拼的", "not imported: primitives") or L("等模型传到", "waiting for meshes")), vp.queue or 0)
+      end
       -- 卡的那几帧（一帧超过 G.MAX_DT 秒）：游戏只按 0.1 秒往前走，这里数一共多少帧（12-02：不封顶的话卡一下飞机就挪出去几公里，越卡越挪）
       if (G.longFrames or 0) > 0 then
         bits[#bits + 1] = string.format(L("长帧 %d 次（超过 %d 毫秒的一帧只按 %d 毫秒算）", "long frames %d (a frame over %d ms counts as %d ms)"),

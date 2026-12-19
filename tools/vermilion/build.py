@@ -699,9 +699,19 @@ def step_far():
             k2 = np.argmin(((rgb2[:, None, :] - mt_rgb[None, :, :]) ** 2).sum(-1), axis=1)
             UV2 = np.repeat(uvt[mt_idx[k2], 1][:, None, :], 3, axis=1)
             P = np.concatenate([P, SPa]); N = np.concatenate([N, SNa]); UV = np.concatenate([UV, UV2])
-        V, NN, U, I = weld(P, N, UV, decimals=2)
-        cc, ss = g.add('P_vpm__' + name, V, NN, U, I, gm)
-        meta.append((name, cc, ss, len(I)))
+        # Roblox 的零件每个方向最大 2048 格：这一块上下跨得比它高的（一百来块：山脚到山尖两三千格）按高度切成几层，
+        #   一层一块网格（三角形按中心的高分到层里；一片三角形最多跨三四百格，所以一层按 1600 格切）
+        lo_y, hi_y = float(P[..., 1].min()), float(P[..., 1].max())
+        nb = 1 if hi_y - lo_y <= 2000 else int(np.ceil((hi_y - lo_y) / 1600.0))
+        band = np.minimum(((P[..., 1].mean(1) - lo_y) / ((hi_y - lo_y) / nb + 1e-9)).astype(int), nb - 1)
+        for bi in range(nb):
+            sel = band == bi
+            if not sel.any(): continue
+            V, NN, U, I = weld(P[sel], N[sel], UV[sel], decimals=2)
+            nm = name if nb == 1 else '%s_%d' % (name, bi)
+            cc, ss = g.add('P_vpm__' + nm, V, NN, U, I, gm)
+            assert max(ss) <= 2048.0 + 1e-6, (nm, ss)
+            meta.append((nm, cc, ss, len(I)))
     # 第一圈：16 米一格
     st1, n1 = 44.8, 40
     for tz in range(10):

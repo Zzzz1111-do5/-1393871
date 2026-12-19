@@ -114,7 +114,7 @@ for oi, o in ipairs(META.objs) do
 end
 check(badM == 0 and solid == nCol, string.format("每件一个模型，碰撞体都挡车挡弹（%d / %d）", solid, nCol))
 if MESH then
-  check(nFake > 1500, "假装导入了 " .. nFake .. " 块网格")
+  check(nFake > 1600, "假装导入了 " .. nFake .. " 块网格")
   check(info.meshes == 626 and info.missing == 0 and meshes == 626, string.format("建筑的网格都用上了（%s 块，缺 %s）", tostring(info.meshes), tostring(info.missing)))
   check(vis == 0, "导入了模型：碰撞体全透明（看得见的 " .. vis .. " 个）")
   check(info.rockMesh == nBig, "大石头的碰撞体用的是石头自己的网格（" .. tostring(info.rockMesh) .. " 块）")
@@ -129,7 +129,14 @@ if MESH then
   local tf = imp and imp:FindFirstChild("Terrain")
   local nf = tf and tf:FindFirstChild("vpf") and tf.vpf:GetAttribute("N")
   local nm = tf and tf:FindFirstChild("vpm") and tf.vpm:GetAttribute("N")
-  check(nf == 543 and nm == 324, string.format("远景林块 543 块、雪山 324 块收进 Imported.Terrain.vpf / vpm（带着块数：%s / %s）", tostring(nf), tostring(nm)))
+  local FMx = R.require(RS:FindFirstChild("VermilionFar"))
+  check(nf == 543 and nm == #FMx.tiles and nm == 437, string.format("远景林块 543 块、雪山 437 块收进 Imported.Terrain.vpf / vpm（带着块数：%s / %s）", tostring(nf), tostring(nm)))
+  -- 零件每个方向最大 2048 格：雪山的块（原来有一百来块上下跨两三千格）都切到这以内了
+  local tooBig = 0
+  for _, t in ipairs(FMx.tiles) do
+    if math.max(t[5], t[6], t[7]) > 2048 then tooBig = tooBig + 1 end
+  end
+  check(tooBig == 0, "雪山的每一块三个方向都不超过 2048 格（超的 " .. tooBig .. " 块）")
 else
   check(info.meshes == 0 and vis == nCol, string.format("没导入模型：碰撞体自己显出来（看得见的 %d / %d）", vis, nCol))
   check(R.workspace:GetAttribute("VpFlora") == false, "告诉客户端：树的模型没导入（VpFlora = false）")
@@ -377,6 +384,13 @@ do
     check(base and air, "出生点单子里有本方车场、空中出生点（出飞机要的）")
   end
   check(G.Config.Stages and #G.Config.Stages == 1 and #G.Config.Stages[1].points == 3, "这张图只有一个阶段、三个点一直开着")
+  check(G.conquest and G.conquest() == true and G.wtMission() == "dom" and R.workspace:GetAttribute("WtMission") == "dom", "任务是统治（界面上写「统治」），不是突破")
+  local act = 0
+  for _, p in ipairs(Map.POINTS) do
+    local m = G.pointModels and G.pointModels[p.id]
+    if G.pointActive(p.id) and m and m.Parent ~= nil and m:GetAttribute("Owner") == "none" then act = act + 1 end
+  end
+  check(act == 3, "A、B、C 三个点都开着、开局都没人占（" .. act .. " 个）")
 end
 
 print("⑦ 路灯")
@@ -419,8 +433,15 @@ if NAV then
   -- 从西岸去东岸的点（C 在东岸）：得绕别的桥 / 浅滩
   local dC1 = G.navDist(west, "C")
   check(dC1 ~= nil and dC0 ~= nil and dC1 >= dC0 - 1, "到 C 还走得到（绕别的桥 / 浅滩）：" .. tostring(dC1 and math.floor(dC1)))
+  -- 三座桥都断了：两处浅滩还过得去（西岸的车到得了东岸的 C、东岸的车到得了西岸的 A）
+  G.vpBridgeCollapse(1, nil)
+  G.vpBridgeCollapse(3, nil)
+  T.runUntil(function() return G.navPatched == G.navPatches end, 6000, 0.5)
+  local wC, eA = G.navDist(west, "C"), G.navDist(east, "A")
+  check(wC ~= nil and eA ~= nil and wC >= dC0 - 1, string.format("三座桥都断了：还能从浅滩过河（西岸到 C %s、东岸到 A %s；桥好着时西岸到 C %d）",
+    tostring(wC and math.floor(wC)), tostring(eA and math.floor(eA)), math.floor(dC0)))
   G.emit("roundStart")
-  T.runUntil(function() return G.navPatched == G.navPatches end, 4000, 0.5)
+  T.runUntil(function() return G.navPatched == G.navPatches end, 6000, 0.5)
   local d2 = G.navDist(west, "B")
   check(d2 ~= nil and math.abs(d2 - d0) < 1, "修好以后又走得通（" .. tostring(d2 and math.floor(d2)) .. "）")
 end
