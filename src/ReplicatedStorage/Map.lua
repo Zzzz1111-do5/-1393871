@@ -62,10 +62,14 @@ end
 --   客户端看 ReplicatedStorage 的 MapId 属性跟着换（init.client.lua）
 Map.id = nil
 Map.ids = { "hoggar" }   -- 用户 12-01：雪山太卡删了，换成阿哈加尔（11-29 已经删了钢城、沙海、岛图）
-Map.extra = {}
+-- 载得了、但不进投票列表的图（12-19《赤桥雪谷》）：给 Workspace 设属性 MapName = "vermilion"（tools/build.luau --map vermilion 出的地点文件写好了），
+--   或者地点起名带「赤桥 / 雪谷 / vermilion」（Places.lua）就开它。不进 Map.ids：一台服务器烘焙好的地形只有一张图的
+--   （地形版本对不上要现写十几分钟），两张图各用各的地点文件
+Map.extra = { "vermilion" }
 -- 地图的尺寸（公里）、模式
 Map.info = {
   hoggar = { km = 65, mode = "assault", sea = false },   -- 「阿哈加尔」（MapHoggar）：撒哈拉（沙海、台地、火山高原），坦克打一条宽谷，飞机 65 × 65 公里
+  vermilion = { km = 4, mode = "conquest", sea = true },  -- 《赤桥雪谷》（MapVermilion）：codex 的阿尔卑斯河谷，4 × 4 公里；河面 y = 0（射线打到水面算落点）
 }
 local KEEP = { use = true, profile = true, ids = true, extra = true, id = true, info = true, clamp = true, smooth = true, lerp = true, rayGround = true,
   Zones = true, Range = true, zoneOf = true }

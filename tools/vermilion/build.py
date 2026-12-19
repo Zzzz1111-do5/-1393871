@@ -1,0 +1,740 @@
+# 《赤桥雪谷》：从 codex 的 Blender 源文件（先用 dump.py 取成中间文件）生成游戏里的数据模块和模型文件。
+#   python3 -I tools/vermilion/build.py <中间文件目录> [heights] [mat] [struct] [flora] [far] [minimap] [data]（不写步骤 = 全做）
+#   · heights → src/ReplicatedStorage/VermilionH1..H5.lua（高程：谷地 4 米一格 + 河两岸 / 镇上 2 米一格，谷外的山 16 米、50 米两档）
+#   · mat     → VermilionMat.lua（地表材质，2 米一格，按行做游程）
+#   · struct  → models/vermilion/vermilion_town.glb、vermilion_sites.glb + VermilionMeta.lua（建筑、桥、掩体：每件一块网格 + 碰撞盒）
+#   · flora   → models/vermilion/vermilion_flora.glb（树 / 岩石原型）、vermilion_forest.glb（远景林块）+ VermilionFlora.lua（散布表）
+#   · far     → models/vermilion/vermilion_far.glb（谷外的雪山）+ 元数据
+#   · minimap → models/vermilion/vermilion_map.glb（小地图：Blender 里那张 4096² 地表图切成 4 × 4 张）
+#   坐标、比例见 vplib.py；地形函数的数学见 terrain_np.py（和 MapVermilion.lua 一模一样的算法，测试拿它对数）
+import sys, os, json
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import numpy as np
+from vplib import *
+import terrain_np as TN
+
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+RS = os.path.join(ROOT, 'src', 'ReplicatedStorage')
+MODELS = os.path.join(ROOT, 'models', 'vermilion')
+CACHE = sys.argv[1]
+STEPS = set(sys.argv[2:]) or {'heights', 'mat', 'struct', 'flora', 'far', 'minimap', 'data'}
+os.makedirs(MODELS, exist_ok=True)
+HEAD = '--!optimize 2\n-- 自动生成（tools/vermilion/build.py），别手改：《赤桥雪谷》'
+
+def load_grids():
+    p = os.path.join(CACHE, 'grids.npz')
+    if not os.path.exists(p):
+        src = TN.Src(CACHE, os.path.join(CACHE, 'valley_h2.npy'))
+        np.savez_compressed(p, **TN.build_grids(src))
+    return dict(np.load(p))
+
+# ---------------------------------------------------------------- 高程
+def step_heights():
+    g = load_grids()
+    def rows(G): return [enc2(G[i]) for i in range(G.shape[0])]
+    note = ('的高程表。每行一个字符串、两个字符一个数 q（0..8463，字符表见 MapVermilion.lua 的 DEC）：\n'
+            '--   谷地（H1～H4、H5.F2）高 = %.4f + q × %.8f 格；谷外的山（H5.M、H5.FAR）高 = %.4f + q × %.8f 格。行从北到南，行内从西到东。' % (TN.V0, TN.VQ, TN.R0, TN.RQ))
+    C = rows(g['C']); F1 = rows(g['F1'])
+    lua_rows(os.path.join(RS, 'VermilionH1.lua'), HEAD + note + '\n--   这一块：谷地 4 米一格（1001 × 1001）的第 1～500 行', C[:500])
+    lua_rows(os.path.join(RS, 'VermilionH2.lua'), HEAD + note + '\n--   这一块：谷地 4 米一格的第 501～1001 行', C[500:])
+    lua_rows(os.path.join(RS, 'VermilionH3.lua'), HEAD + note + '\n--   这一块：河两岸 2 米一格（东西 ±400 米、南北通长，401 × 2001）的第 1～1000 行', F1[:1000])
+    lua_rows(os.path.join(RS, 'VermilionH4.lua'), HEAD + note + '\n--   这一块：河两岸 2 米一格的第 1001～2001 行', F1[1000:])
+    with open(os.path.join(RS, 'VermilionH5.lua'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(HEAD + note + '\n--   这一块：F2 = 镇上 2 米一格（东西 ±800 米、南北 ±400 米，801 × 401）；M = 谷外 16 米一格（±3200 米，401 × 401）；\n'
+                '--   FAR = 整片山 50 米一格（±11350 米，455 × 455）\nreturn {\n')
+        for k in ('F2', 'M', 'FAR'):
+            f.write(k + ' = {\n')
+            for r in rows(g[k]): f.write('"' + r + '",\n')
+            f.write('},\n')
+        f.write('}\n')
+    for i in range(1, 6): print('   VermilionH%d.lua %.2f MB' % (i, os.path.getsize(os.path.join(RS, 'VermilionH%d.lua' % i)) / 1e6))
+
+# ---------------------------------------------------------------- 地表材质
+MAT_NAMES = ['Grass', 'LeafyGrass', 'Ground', 'Mud', 'Sand', 'Rock', 'Slate', 'Limestone', 'Asphalt', 'Cobblestone']
+CODEX_ID = {2: 'Grass', 3: 'Slate', 6: 'Sand', 8: 'Rock', 12: 'Mud', 14: 'Ground', 16: 'Asphalt', 17: 'Cobblestone', 19: 'LeafyGrass', 21: 'Limestone'}
+
+def mat_grid():
+    """2 米一格（2000 × 2000）：行从北到南、列从西到东；值是 MAT_NAMES 的序号。codex 的材质图 1.25 米一格，取每格中心最近的那个。"""
+    Mc = np.load(os.path.join(CACHE, 'codex_m.npy'))            # [Zidx, Xidx]，Z 往南，3200 × 3200，1.25 米
+    lut = np.zeros(32, dtype=np.uint8)
+    for k, nm in CODEX_ID.items(): lut[k] = MAT_NAMES.index(nm)
+    c = ((np.arange(2000) + 0.5) * 2.0 / 1.25).astype(int)     # 这一格中心落在 codex 的哪一格
+    return lut[Mc[np.ix_(c, c)]]
+
+def step_mat():
+    M = mat_grid()
+    rows = []; runs = 0
+    for r in range(M.shape[0]):
+        row = M[r]
+        cut = np.flatnonzero(np.diff(row)) + 1
+        starts = np.concatenate([[0], cut]); ends = np.concatenate([cut, [len(row)]])
+        out = []
+        for s0, e0 in zip(starts, ends):
+            n = int(e0 - s0); m = int(row[s0])
+            while n > 0:
+                k = min(n, 846)
+                out.append(m + 10 * (k - 1)); n -= k
+        runs += len(out)
+        rows.append(enc2(out))
+    note = ('的地表材质（照 codex 的 Roblox 版那张材质图）。2 米一格、2000 × 2000；每行一个字符串，从北到南；行内是游程：\n'
+            '--   两个字符一个数 v，材质 = v % 10（' + '、'.join('%d %s' % (i, n) for i, n in enumerate(MAT_NAMES)) + '），连续 v // 10 + 1 格，从西到东')
+    lua_rows(os.path.join(RS, 'VermilionMat.lua'), HEAD + note, rows)
+    print('   VermilionMat.lua %.2f MB（%d 段）' % (os.path.getsize(os.path.join(RS, 'VermilionMat.lua')) / 1e6, runs))
+
+if 'heights' in STEPS: print('高程'); step_heights()
+if 'mat' in STEPS: print('材质'); step_mat()
+
+# ---------------------------------------------------------------- 测试对数用的参考点（tools/mock/vermilion_ref.lua）
+def step_ref():
+    G = TN.Game(load_grids())
+    rng = np.random.default_rng(20261219)
+    pts = []
+    def add(x, z): pts.append((x, z))
+    for _ in range(1200): add(rng.uniform(-5600, 5600), rng.uniform(-5600, 5600))          # 谷地
+    for _ in range(300): add(rng.uniform(-1120, 1120), rng.uniform(-5600, 5600))            # 河两岸（细表）
+    for _ in range(200): add(rng.uniform(-2240, 2240), rng.uniform(-1120, 1120))            # 镇上（细表）
+    for _ in range(500): add(rng.uniform(-9000, 9000), rng.uniform(-9000, 9000))            # 贴着谷的一圈
+    for _ in range(600): add(rng.uniform(-31780, 31780), rng.uniform(-31780, 31780))        # 整片山
+    for t in np.linspace(-5800, 5800, 60):                                                   # 接缝上
+        add(5600 + rng.uniform(-150, 150), t); add(t, -5600 + rng.uniform(-150, 150)); add(1120 + rng.uniform(-3, 3), t); add(8960 + rng.uniform(-200, 30), t)
+    for x, z in ((0, 0), (5600, 5600), (-5600, 5600), (5600.0, 0), (0, -5600.0), (31780, 31780), (-40000, 12), (1120, 1120), (-2240, -1120), (8960, 8960)): add(x, z)
+    P = np.array(pts); h = G.terrain(P[:, 0], P[:, 1])
+    with open(os.path.join(ROOT, 'tools', 'mock', 'vermilion_ref.lua'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('-- 自动生成（tools/vermilion/build.py ref）：赤桥雪谷地形函数的参考点 { x, z, 高 }——Python 那份同样的算法（terrain_np.py）算的，vermilionmap.lua 拿来对数\nreturn {\n')
+        for (x, z), hh in zip(pts, h): f.write('{%.4f,%.4f,%.4f},\n' % (x, z, hh))
+        f.write('}\n')
+    print('   vermilion_ref.lua %d 点' % len(pts))
+if 'ref' in STEPS: step_ref()
+
+# ---------------------------------------------------------------- 建筑、桥、掩体、路边的东西
+def comps(P):
+    """三角形汤按共用顶点分成连通块；返回每个三角形的块号"""
+    n = len(P)
+    key = np.round(P.reshape(-1, 3), 3)
+    uniq, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.reshape(n, 3)
+    parent = np.arange(len(uniq))
+    def find(a):
+        r = a
+        while parent[r] != r: r = parent[r]
+        while parent[a] != r: parent[a], a = r, parent[a]
+        return r
+    for t in inv:
+        a, b, c = find(t[0]), find(t[1]), find(t[2])
+        m = min(a, b, c); parent[a] = m; parent[b] = m; parent[c] = m
+    return np.array([find(t[0]) for t in inv])
+
+def tri_area(P):
+    return 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
+
+def orient(R):
+    """旋转矩阵 → Roblox 的 (rx, ry, rz)：CFrame.fromOrientation(rx, ry, rz) = Y(ry) · X(rx) · Z(rz)"""
+    rx = float(np.arcsin(np.clip(-R[1, 2], -1, 1)))
+    if abs(R[1, 2]) < 0.99999:
+        ry = float(np.arctan2(R[0, 2], R[2, 2])); rz = float(np.arctan2(R[1, 0], R[1, 1]))
+    else:
+        ry = float(np.arctan2(-R[2, 0], R[0, 0])); rz = 0.0
+    return rx, ry, rz
+
+KIND_TOP = {'bridge': 'Bridges', 'town': 'Village', 'works': 'Works', 'farm': 'Farm', 'road': 'Roadside', 'cover': 'Cover', 'depot': 'Spawns'}
+SHEEN = ('Metal', 'Glass')
+K = 0.875     # codex 的 Roblox 版 1 米 = 3.2 格，这里 2.8
+
+def is_bld(name, kind):
+    if kind == 'town': return name.startswith('home ') or name.startswith('church ') or 'Clock tower' in name
+    if kind == 'farm': return name.startswith('barn ') or name == 'C | Windmill'
+    if kind == 'works': return name.startswith('work ')
+    return False
+
+def load_struct():
+    return json.load(open(os.path.join(CACHE, 'struct.json'))), np.load(os.path.join(CACHE, 'struct.npz'))
+
+def codex_parts():
+    parts = json.load(open(os.path.join(CACHE, 'parts.json')))
+    by = {}
+    for p in parts:
+        if len(p['path']) >= 2: by.setdefault((p['path'][0], p['path'][1]), []).append(p)
+    return by
+
+def colliders_for(ps, kind):
+    """codex 那一件里参与碰撞的零件 → 碰撞体（格）。小的（窗、栏杆、表盘、细铁件）不要：车和炮弹碰的是墙、屋顶、墩、台。"""
+    out = []
+    for p in ps or []:
+        if not p['cc'] or p['cls'] == 'SpawnLocation': continue
+        s = np.array(p['size']) * K
+        d = np.sort(s)
+        if kind == 'cover' or kind == 'depot':
+            if d[1] < 1.5 or d[2] < 3: continue
+        elif d[1] < 5.0 or d[2] < 8 or s[0] * s[1] * s[2] < 120: continue
+        if p['name'] in ('window', 'lightwindow', 'rail', 'glass'): continue
+        cf = p['cf']; R = np.array(cf[3:]).reshape(3, 3)
+        rx, ry, rz = orient(R)
+        out.append({'sh': 1 if p['shape'] == 2 else 0, 'p': [cf[0] * K, cf[1] * K, cf[2] * K], 's': s.tolist(), 'r': [rx, ry, rz], 'name': p['name'], 'R': R})
+    return out
+
+def step_struct():
+    st, A = load_struct()
+    mats = json.load(open(os.path.join(CACHE, 'materials.json')))
+    pal = Palette(mats); uvt = pal.uv_table(); png = pal.png()
+    open(os.path.join(CACHE, 'palette.png'), 'wb').write(png)
+    cx = codex_parts()
+    G = TN.Game(load_grids())
+    glb = {'t': Glb(), 's': Glb()}
+    gmat = {k: g.material('VermilionPalette', png=png) for k, g in glb.items()}
+    objs = []; poles = []; nparts = 0; ncol = 0
+    for name, e in st.items():
+        kind = e['kind']
+        if kind == 'flag': continue            # 据点的旗杆、圈、字母牌游戏自己建（World.points）
+        i = e['i']
+        P = A['P%d' % i].astype(np.float64); N = A['N%d' % i].astype(np.float64); M = A['M%d' % i]
+        slot = [m.split('|')[0].strip() for m in e['mats']]
+        rbx = [m.split('|')[1].strip() for m in e['mats']]
+        keep = np.ones(len(P), dtype=bool)
+        if kind == 'road' and 'Wires' in name:
+            # 电线、瓷瓶不要；电线杆（杆 + 横担）拆出来当「撞得倒的树」（flora 那一步摆），这里只留路边的里程桩
+            for mi, s in enumerate(slot):
+                if s in ('wire', 'glass'): keep &= M != mi
+            ti = slot.index('timber'); oi = slot.index('oak')
+            Pt = P[M == ti]; lt = comps(Pt)
+            Po = P[M == oi]; lo = comps(Po)
+            arms = []
+            for l in np.unique(lo):
+                Q = Po[lo == l].reshape(-1, 3); c = Q.mean(0)
+                # 横担的长轴方向（水平面里）
+                d = Q[:, :2] - c[:2]; w, v = np.linalg.eigh(d.T @ d)
+                arms.append((c, v[:, 1]))
+            for l in np.unique(lt):
+                Q = Pt[lt == l].reshape(-1, 3)
+                c = Q.mean(0); z0, z1 = Q[:, 2].min(), Q[:, 2].max()
+                best = min(arms, key=lambda a: (a[0][0] - c[0]) ** 2 + (a[0][1] - c[1]) ** 2) if arms else None
+                yaw = 0.0
+                if best is not None and (best[0][0] - c[0]) ** 2 + (best[0][1] - c[1]) ** 2 < 4:
+                    yaw = float(np.arctan2(best[1][1], best[1][0]))      # Blender 里横担和 +x 的夹角
+                poles.append({'x': float(c[0]), 'y': float(c[1]), 'z0': float(z0), 'h': float(z1 - z0), 'yaw': yaw})
+            keep &= (M != ti) & (M != oi)
+        P, N, M = P[keep], N[keep], M[keep]
+        if len(P) == 0: continue
+        area = tri_area(P)
+        one = kind in ('cover', 'depot', 'road')          # 掩体、车场、里程桩：金属件很少，并成一块
+        cls = np.array([1 if (rbx[m] in SHEEN and not one) else 0 for m in M])
+        # 不反光那一类用哪种 Roblox 材质：按面积最多的
+        am = {}
+        for m in np.unique(M[cls == 0]): am[rbx[m]] = am.get(rbx[m], 0.0) + float(area[M == m].sum())
+        matA = max(am, key=am.get) if am else 'Concrete'
+        if matA in ('Grass', 'Rock'): matA = 'Concrete'
+        gk = 't' if kind == 'town' else 's'
+        g = glb[gk]
+        pidx = np.array([pal.names.index(m) for m in e['mats']])[M]
+        UV = np.repeat(uvt[pidx, face_shade(P)][:, None, :], 3, axis=1)
+        Pg = b2g(P); Ng = b2g_dir(N)
+        o = {'n': name, 'k': kind, 'parts': [], 'col': []}
+        oi_ = len(objs) + 1
+        for c in (0, 1):
+            sel = cls == c
+            if not sel.any(): continue
+            Pc, Nc, Uc = Pg[sel], Ng[sel], UV[sel]
+            ext = Pc.reshape(-1, 3).max(0) - Pc.reshape(-1, 3).min(0)
+            chunks = [np.ones(len(Pc), dtype=bool)]
+            if len(Pc) > 16000 or max(ext[0], ext[2]) > 1000:
+                cen = Pc.mean(1)
+                cell = 1500.0
+                gx = np.floor(cen[:, 0] / cell).astype(int); gz = np.floor(cen[:, 2] / cell).astype(int)
+                chunks = [(gx == a) & (gz == b) for a, b in sorted(set(zip(gx.tolist(), gz.tolist())))]
+                more = []
+                for ch in chunks:                      # 还是太多：按三角形序号对半切
+                    idx = np.flatnonzero(ch)
+                    while len(idx) > 16000:
+                        m2 = np.zeros(len(Pc), dtype=bool); m2[idx[:16000]] = True; more.append(m2); idx = idx[16000:]
+                    m2 = np.zeros(len(Pc), dtype=bool); m2[idx] = True; more.append(m2)
+                chunks = more
+            for ci, ch in enumerate(chunks):
+                V, NN, U, I = weld(Pc[ch], Nc[ch], Uc[ch])
+                pn = '%s%03d%s%s' % (gk, oi_, 'ab'[c], '' if len(chunks) == 1 else str(ci))
+                cen, size = g.add('B_vp%s__%s' % (gk, pn), V, NN, U, I, gmat[gk])
+                o['parts'].append((gk, pn, cen, size, matA if c == 0 else 'Metal'))
+                nparts += 1
+        o['col'] = colliders_for(cx.get((KIND_TOP[kind], name)), kind)
+        ncol += len(o['col'])
+        lo, hi = Pg.reshape(-1, 3).min(0), Pg.reshape(-1, 3).max(0)
+        o['lo'], o['hi'] = lo, hi
+        if is_bld(name, kind) and o['col']:
+            body = max(o['col'], key=lambda c: c['s'][0] * c['s'][1] * c['s'][2])
+            yaw = body['r'][1]
+            w, d = body['s'][0], body['s'][2]
+            if body['sh'] == 1: w = d = max(body['s'][1], body['s'][2])       # 圆筒（风车）：占地按直径
+            gy = min(float(G.terrain(body['p'][0], body['p'][2])), float(lo[1]) + 1.0)
+            o['bld'] = [body['p'][0], gy, body['p'][2], yaw, w, float(hi[1] - gy), d]
+        objs.append(o)
+    for k, nm in (('t', 'vermilion_town.glb'), ('s', 'vermilion_sites.glb')):
+        n, t = glb[k].save(os.path.join(MODELS, nm))
+        print('   %s：%d 块、%d 个三角形、%.1f MB' % (nm, n, t, os.path.getsize(os.path.join(MODELS, nm)) / 1e6))
+    json.dump(poles, open(os.path.join(CACHE, 'poles.json'), 'w'))
+    # 元数据
+    def f(v, nd=2): return lua_num(float(v), nd)
+    with open(os.path.join(RS, 'VermilionMeta.lua'), 'w', encoding='utf-8', newline='\n') as fo:
+        fo.write(HEAD + '里摆上去的东西（建筑、三座桥、采石场、风车农庄、掩体、车场、路边的里程桩）。\n'
+                 '--   objs[i] = { n 名字（同 Blender）, k 种类, p = { { 文件键, 块名, 中心 x, y, z, 大小 x, y, z, 材质 }… }：导入后 MeshPart 叫 B_vp<文件键>__<块名>，\n'
+                 '--     c = { { 形状（0 方块 1 圆柱）, 中心 x, y, z, 大小 x, y, z, rx, ry, rz（CFrame.fromOrientation）}… }：看不见的碰撞体（照 codex 的 Roblox 版里参与碰撞的零件，窗、栏杆这些小件不要），\n'
+                 '--     b = { x, 地面 y, z, 朝向, 宽, 高, 深 }：能炸塌的房子（Battle.lua 按它算血量、摆废墟）, lo / hi 外接盒 }\n'
+                 '--   坐标是游戏里的格（X 东、Y 上、Z 南）；文件键 t = models/vermilion/vermilion_town.glb，s = vermilion_sites.glb\nreturn { objs = {\n')
+        for o in objs:
+            fo.write('{n="%s",k="%s",p={' % (o['n'], o['k']))
+            fo.write(','.join('{"%s","%s",%s,%s,%s,%s,%s,%s,"%s"}' % (gk, pn, f(c[0]), f(c[1]), f(c[2]), f(s[0]), f(s[1]), f(s[2]), m) for gk, pn, c, s, m in o['parts']))
+            fo.write('},c={')
+            fo.write(','.join('{%d,%s,%s,%s,%s,%s,%s,%s,%s,%s}' % (c['sh'], f(c['p'][0]), f(c['p'][1]), f(c['p'][2]), f(c['s'][0]), f(c['s'][1]), f(c['s'][2]), f(c['r'][0], 4), f(c['r'][1], 4), f(c['r'][2], 4)) for c in o['col']))
+            fo.write('}')
+            if 'bld' in o: fo.write(',b={%s}' % ','.join(f(v, 3 if j == 3 else 1) for j, v in enumerate(o['bld'])))
+            fo.write(',lo={%s},hi={%s}},\n' % (','.join(f(v, 1) for v in o['lo']), ','.join(f(v, 1) for v in o['hi'])))
+        fo.write('} }\n')
+    print('   %d 件、%d 块网格、%d 个碰撞体、能炸塌的 %d 座、电线杆 %d 根；VermilionMeta.lua %.2f MB' % (len(objs), nparts, ncol, sum(1 for o in objs if 'bld' in o), len(poles), os.path.getsize(os.path.join(RS, 'VermilionMeta.lua')) / 1e6))
+
+if 'struct' in STEPS: print('建筑'); step_struct()
+
+# ---------------------------------------------------------------- 树、灌木、岩石、电线杆
+#   Blender 里是「点 + 大小 + 朝向」的散布表（几何节点照着摆 14 号集合里的原型）。游戏里：
+#   · 谷里的每一棵都进散布表 VermilionFlora.lua（撞得倒、打得断：Map.TREES），客户端按远近画三档原型（近 / 中 / 轮廓），
+#     再远的整片林子是并好的远景块（200 米一块，一棵十来个三角形）
+#   · 岩石：散布表里全有；大的（服务器摆碰撞体）挡车挡弹
+SPECIES = [  # (Blender 里的名字, 游戏里的键, 族)
+    ('Spruce 00', 'vps00', 'conifer'), ('Spruce 01', 'vps01', 'conifer'), ('Spruce 02', 'vps02', 'conifer'), ('Spruce 03', 'vps03', 'conifer'),
+    ('Larch 04', 'vpl04', 'conifer'),
+    ('Maple 05', 'vpm05', 'broad'), ('Maple 06', 'vpm06', 'broad'), ('Maple 07', 'vpm07', 'broad'), ('Maple 08', 'vpm08', 'broad'), ('Maple 09', 'vpm09', 'broad'),
+    ('Maple 10', 'vpm10', 'broad'), ('Maple 11', 'vpm11', 'broad'), ('Maple 12', 'vpm12', 'broad'), ('Maple 13', 'vpm13', 'broad'),
+    ('Poplar 14', 'vpp14', 'poplar'), ('Poplar 15', 'vpp15', 'poplar'),
+    ('Understorey 16', 'vpu16', 'bush'), ('Understorey 17', 'vpu17', 'bush'), ('Understorey 18', 'vpu18', 'bush'),
+    ('Forest edge 19', 'vpe19', 'conifer'), ('Forest edge 20', 'vpe20', 'conifer'), ('Forest edge 21', 'vpe21', 'conifer'),
+]
+TCELL = 64          # 散布表的格子（格）：同 Map.TREE_CELL、Flora.CELL
+FTILE = 560.0       # 远景块 200 米
+SINK = 0.49 * S     # 树根埋在地面下多少（Blender 里平均 0.49 米）
+
+def load_lib():
+    return json.load(open(os.path.join(CACHE, 'lib.json'))), np.load(os.path.join(CACHE, 'lib.npz'))
+
+def scat(name):
+    a = np.load(os.path.join(CACHE, 'scat_' + name.replace(' ', '_') + '.npy')).astype(np.float64)
+    return a        # x, y, z, sx, sy, sz, rx, ry, rz（Blender）
+
+def rot_b(rx, ry, rz):
+    """Blender 的 XYZ 欧拉角 → 旋转矩阵（先绕 X、再 Y、再 Z）"""
+    cx, sx, cy, sy, cz, sz = np.cos(rx), np.sin(rx), np.cos(ry), np.sin(ry), np.cos(rz), np.sin(rz)
+    Rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]); Ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]); Rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return Rz @ Ry @ Rx
+A_BG = np.array([[1.0, 0, 0], [0, 0, 1], [0, -1, 0]])      # Blender → 游戏的坐标轴
+
+def cone(n=6, skirt=0.2, tiers=1):
+    """针叶树的远景：n 边的锥（底在 skirt 高处），单位大小（高 1、底半径 0.5）；返回三角形和法线"""
+    P = []; N = []
+    for t in range(tiers):
+        z0 = skirt + (1 - skirt) * t / tiers * 0.75; z1 = skirt + (1 - skirt) * (t + 1) / tiers if tiers == 1 else min(1.0, z0 + (1 - skirt) * 0.62)
+        r = 0.5 * (1 - 0.45 * t / max(1, tiers))
+        for i in range(n):
+            a0, a1 = 2 * np.pi * i / n, 2 * np.pi * (i + 1) / n
+            p0 = np.array([r * np.cos(a0), r * np.sin(a0), z0]); p1 = np.array([r * np.cos(a1), r * np.sin(a1), z0]); p2 = np.array([0, 0, z1])
+            P.append([p0, p1, p2])
+            sl = r / (z1 - z0)
+            n0 = np.array([np.cos(a0), np.sin(a0), sl]); n1 = np.array([np.cos(a1), np.sin(a1), sl]); nm = np.array([np.cos((a0 + a1) / 2), np.sin((a0 + a1) / 2), sl])
+            N.append([n0 / np.linalg.norm(n0), n1 / np.linalg.norm(n1), nm / np.linalg.norm(nm)])
+    return np.array(P), np.array(N)
+
+def blob(n=6, z0=0.22, zm=0.6, top=1.0, r=0.5):
+    """阔叶树的远景：n 边的双锥（腰在 zm 高处）"""
+    P = []; N = []
+    for i in range(n):
+        a0, a1 = 2 * np.pi * i / n, 2 * np.pi * (i + 1) / n
+        e0 = np.array([r * np.cos(a0), r * np.sin(a0), zm]); e1 = np.array([r * np.cos(a1), r * np.sin(a1), zm])
+        for apex, flip in ((np.array([0, 0, top]), False), (np.array([0, 0, z0]), True)):
+            tri = [e0, e1, apex] if not flip else [e1, e0, apex]
+            P.append(tri)
+            nn = []
+            for p in tri:
+                v = p - np.array([0, 0, zm]); v = v / max(np.linalg.norm(v), 1e-9) if np.linalg.norm(v) > 1e-9 else np.array([0, 0, 1.0])
+                nn.append(v)
+            N.append(nn)
+    return np.array(P), np.array(N)
+
+def octa():
+    """岩石的远景：八面体（单位大小，半径 0.5）"""
+    v = [np.array(p) * 0.5 for p in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+    F = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
+    P = np.array([[v[a], v[b], v[c]] for a, b, c in F])
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return P, np.repeat(n[:, None, :], 3, axis=1)
+
+def step_flora():
+    lib, L = load_lib()
+    mats = json.load(open(os.path.join(CACHE, 'materials.json')))
+    pal = Palette(mats); uvt = pal.uv_table(); png = pal.png()
+    G = TN.Game(load_grids())
+    g = Glb(); gm = g.material('VermilionPalette', png=png, double=True)
+    def tris(name): 
+        e = lib[name]; i = e['i']
+        return L['P%d' % i].astype(np.float64), L['N%d' % i].astype(np.float64), L['M%d' % i], e['mats']
+    spec = []
+    protos = {}      # 键 → { c, s, tris }
+    def add_proto(key, P, N, M, mnames, scale, seed):
+        Pb = P * np.array(scale)
+        Nb = N / np.array(scale); Nb /= np.maximum(np.linalg.norm(Nb, axis=2, keepdims=True), 1e-12)
+        pidx = np.array([pal.names.index(m) for m in mnames])[M]
+        UV = np.repeat(uvt[pidx, face_shade(Pb * 3.0, seed)][:, None, :], 3, axis=1)
+        V, NN, U, I = weld(b2g(Pb), b2g_dir(Nb), UV)
+        c, s = g.add('N_%s__Body' % key, V, NN, U, I, gm)
+        protos[key] = {'c': c, 's': s, 'tris': len(I)}
+    # ---- 树、灌木
+    for si, (bname, key, fam) in enumerate(SPECIES):
+        a = scat(bname)
+        SX, SZ = float(a[:, 3].mean()), float(a[:, 5].mean())
+        P, N, M, mn = tris(bname + ' · lodA')
+        add_proto(key, P, N, M, mn, (SX, SX, SZ), si)
+        P2, N2, M2, mn2 = tris(bname + ' · lodB')
+        add_proto(key + '_m', P2, N2, M2, mn2, (SX, SX, SZ), si)
+        # 轮廓（codex 给视口用的那一版）：叶子换成细模型的叶色（有几种原来配的是别的颜色）
+        P3, N3, M3, mn3 = tris(bname + ' · viewport')
+        Pf, Nf, Mf, mnf = tris(bname)
+        leaf = [m for m in mnf if m.split('|')[1].strip() == 'Grass']
+        ar = tri_area(Pf); la = {m: float(ar[Mf == mnf.index(m)].sum()) for m in leaf}
+        leaf.sort(key=lambda m: -la[m])
+        k = 0; mn3b = []
+        for m in mn3:
+            if m.split('|')[1].strip() == 'Grass': mn3b.append(leaf[k % len(leaf)]); k += 1
+            else: mn3b.append(m)
+        add_proto(key + '_p', P3, N3, M3, mn3b, (SX, SX, SZ), si)
+        ext = (Pf.reshape(-1, 3).max(0) - Pf.reshape(-1, 3).min(0)) * np.array([SX, SX, SZ])
+        spec.append({'key': key, 'fam': fam, 'name': bname, 'SX': SX, 'SZ': SZ, 'h': float(Pf[..., 2].max() * SZ * S), 'w': float(max(ext[0], ext[1]) * S), 'leaf': leaf[0], 'n': len(a)})
+    # ---- 岩石（8 种，单位大小）
+    for i in range(8):
+        P, N, M, mn = tris('Dolomite %02d' % i)
+        add_proto('vprk%d' % i, P, N, M, mn, (1.0, 1.0, 1.0), 40 + i)
+    # ---- 电线杆（一根杆 + 横担，照采到的尺寸现搭：杆 0.32 米粗、10.7 米高，横担 3.4 米）
+    poles = json.load(open(os.path.join(CACHE, 'poles.json')))
+    def box(lo, hi):
+        x0, y0, z0 = lo; x1, y1, z1 = hi
+        c = [np.array(p, dtype=np.float64) for p in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
+        F = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+        P = []; N = []
+        for a, b, cc, d in F:
+            n = np.cross(c[b] - c[a], c[cc] - c[a]); n /= np.linalg.norm(n)
+            P += [[c[a], c[b], c[cc]], [c[a], c[cc], c[d]]]; N += [[n, n, n], [n, n, n]]
+        return np.array(P), np.array(N)
+    PH = float(np.median([p['h'] for p in poles])) if poles else 10.7
+    Pp, Np = box((-0.16, -0.16, 0), (0.16, 0.16, PH)); Pa, Na = box((-1.7, -0.09, PH - 1.25), (1.7, 0.09, PH - 0.97))
+    Pi = []; Ni = []
+    for dx in (-1.3, 0.0, 1.3):
+        a, b = box((dx - 0.09, -0.09, PH - 0.97), (dx + 0.09, 0.09, PH - 0.6)); Pi.append(a); Ni.append(b)
+    Pq = np.concatenate([Pp, Pa] + Pi); Nq = np.concatenate([Np, Na] + Ni)
+    Mq = np.concatenate([np.zeros(len(Pp), dtype=int), np.ones(len(Pa), dtype=int), np.full(sum(len(x) for x in Pi), 2, dtype=int)])
+    add_proto('vppole', Pq, Nq, Mq, ['timber  |  WoodPlanks', 'oak  |  WoodPlanks', 'glass  |  Glass'], (1, 1, 1), 77)
+    spec.append({'key': 'vppole', 'fam': 'pole', 'name': 'Telegraph pole', 'SX': 1.0, 'SZ': 1.0, 'h': PH * S, 'w': 3.4 * S, 'leaf': 'timber  |  WoodPlanks', 'n': len(poles)})
+    n, t = g.save(os.path.join(MODELS, 'vermilion_flora.glb'))
+    print('   vermilion_flora.glb：%d 块、%d 个三角形、%.1f MB' % (n, t, os.path.getsize(os.path.join(MODELS, 'vermilion_flora.glb')) / 1e6))
+
+    # ---- 散布表：谷里的树（每 64 格一格，一行一个字符串）
+    recs = []        # (cz, cx, 记录 dict)
+    far_trees = []   # 远景块用：(X, Y, Z, 宽, 高, 族, 叶色)
+    for si, (bname, key, fam) in enumerate(SPECIES):
+        a = scat(bname); sp = spec[si]
+        X = a[:, 0] * S; Z = -a[:, 1] * S
+        inside = (np.abs(X) < 5600) & (np.abs(Z) < 5600)
+        fx = a[:, 3] / sp['SX']; fy = a[:, 5] / sp['SZ']
+        yaw = a[:, 8]                       # Blender 里绕 z 转；游戏里绕 Y 转同一个角（A·Rz(θ)·A⁻¹ = Ry(θ)）
+        Yg = G.terrain(X, Z)
+        for j in range(len(a)):
+            if fam != 'bush':
+                yb = Yg[j] - SINK if inside[j] else a[j, 2] * S
+                far_trees.append((X[j], yb, Z[j], a[j, 3] * 0.44 * S, a[j, 5] * 1.1 * S, fam, sp['leaf'], si))
+            if inside[j]:
+                recs.append((int(np.floor(Z[j] / TCELL)), int(np.floor(X[j] / TCELL)), X[j], Z[j], si, fx[j], fy[j], yaw[j] % (2 * np.pi)))
+    pi_ = len(SPECIES)
+    for p in poles:
+        X = p['x'] * S; Z = -p['y'] * S
+        if abs(X) < 5600 and abs(Z) < 5600:
+            # 横担的方向：Blender 里和 +x 夹角 yaw → 游戏里原型的横担沿 X，绕 Y 转 yaw
+            recs.append((int(np.floor(Z / TCELL)), int(np.floor(X / TCELL)), X, Z, pi_, 1.0, p['h'] / PH, p['yaw'] % (2 * np.pi)))
+    recs.sort(key=lambda r: (r[0], r[1]))
+    NC = int(5632 / TCELL)      # ±88 格
+    rows = [''] * (2 * NC); ids = [0] * (2 * NC + 1); nrec = 0
+    cur = {}
+    for r in recs: cur.setdefault(r[0], {}).setdefault(r[1], []).append(r)
+    for cz in range(-NC, NC):
+        ids[cz + NC] = nrec
+        out = []
+        for cx in sorted(cur.get(cz, {})):
+            lst = cur[cz][cx]
+            out.append(enc2([cx + NC]) + enc2([len(lst)]))
+            for (_, _, X, Z, si, fx, fy, yaw) in lst:
+                ix = min(255, int((X - cx * TCELL) * 4)); iz = min(255, int((Z - cz * TCELL) * 4))
+                out.append(enc3([ix + 256 * iz]) + enc1([si, int(np.clip(round((fx - 0.3) / 0.02), 0, 91)), int(np.clip(round((fy - 0.3) / 0.02), 0, 91)), int(round(yaw / (2 * np.pi) * 92)) % 92]))
+            nrec += len(lst)
+        rows[cz + NC] = ''.join(out)
+    ids[2 * NC] = nrec
+    # ---- 岩石
+    rrecs = []; far_rocks = []
+    for i in range(8):
+        a = scat('Dolomite %02d' % i)
+        X = a[:, 0] * S; Z = -a[:, 1] * S; Yc = a[:, 2] * S
+        Yg = G.terrain(X, Z)
+        for j in range(len(a)):
+            Rg = A_BG @ rot_b(a[j, 6], a[j, 7], a[j, 8]) @ A_BG.T
+            rx, ry, rz = orient(Rg)
+            # 原型在游戏坐标里的三个轴 = Blender 的 (x, z, −y)：大小跟着换
+            sx, sy, sz = a[j, 3], a[j, 5], a[j, 4]
+            rrecs.append((int(np.floor(Z[j] / TCELL)), int(np.floor(X[j] / TCELL)), X[j], Z[j], i, Yc[j] - Yg[j], sx, sy, sz, rx, ry, rz))
+            if max(a[j, 3], a[j, 4]) >= 2.5: far_rocks.append((X[j], Yc[j], Z[j], Rg, np.array([a[j, 3], a[j, 4], a[j, 5]]) * S, i))
+    rrecs.sort(key=lambda r: (r[0], r[1]))
+    def qlog(v): return int(np.clip(round(np.log(max(v, 0.25) / 0.25) / np.log(1.047)), 0, 91))
+    def qang(v, lim): return int(np.clip(round((v + lim) / (2 * lim) * 91), 0, 91))
+    rrows = [''] * (2 * NC); rids = [0] * (2 * NC + 1); nr = 0
+    cur = {}
+    for r in rrecs: cur.setdefault(r[0], {}).setdefault(r[1], []).append(r)
+    for cz in range(-NC, NC):
+        rids[cz + NC] = nr
+        out = []
+        for cx in sorted(cur.get(cz, {})):
+            lst = cur[cz][cx]
+            out.append(enc2([cx + NC]) + enc2([len(lst)]))
+            for (_, _, X, Z, i, dy, sx, sy, sz, rx, ry, rz) in lst:
+                ix = min(255, int((X - cx * TCELL) * 4)); iz = min(255, int((Z - cz * TCELL) * 4))
+                out.append(enc3([ix + 256 * iz]) + enc1([i, int(np.clip(round((dy + 9.2) / 0.2), 0, 91)), qlog(sx), qlog(sy), qlog(sz), qang(rx, np.pi / 2), qang(ry, np.pi), qang(rz, np.pi)]))
+            nr += len(lst)
+        rrows[cz + NC] = ''.join(out)
+    rids[2 * NC] = nr
+    n_out = sum(1 for t in far_trees if not (abs(t[0]) < 5600 and abs(t[2]) < 5600))
+    print('   散布表：树 / 灌木 / 电线杆 %d 棵（谷外山坡上另有 %d 棵只进远景块）、岩石 %d 块' % (nrec, n_out, nr))
+
+    # ---- 远景林块（200 米一块：树一棵 6～12 个三角形，2.5 米以上的岩石一块 8 个三角形）
+    gf = Glb(); gfm = gf.material('VermilionPalette', png=png)
+    CP, CN = cone(6, 0.16); BP, BN = blob(6); OP, ON = octa()
+    PP, PN = blob(5, 0.14, 0.55, 1.0, 0.5)
+    tiles = {}
+    def tkey(X, Z):
+        # 谷里 200 米一块（近了换成一棵棵画的那一套，块要小）；谷外山坡上的 400 米一块（只有远景，块大一点、块数少）
+        if abs(X) < 5600 and abs(Z) < 5600: return (0, int(np.floor(X / FTILE)) + 10, int(np.floor(Z / FTILE)) + 10)
+        return (1, int(np.floor(X / (2 * FTILE))) + 8, int(np.floor(Z / (2 * FTILE))) + 8)
+    for (X, Y, Z, w, h, fam, leaf, si) in far_trees:
+        tiles.setdefault(tkey(X, Z), {'t': [], 'r': []})['t'].append((X, Y, Z, w, h, fam, leaf, si))
+    for rk in far_rocks:
+        tiles.setdefault(tkey(rk[0], rk[2]), {'t': [], 'r': []})['r'].append(rk)
+    tmeta = []
+    rock_mats = [lib['Dolomite %02d' % i]['mats'][0] for i in range(8)]
+    for (ring, tx, tz) in sorted(tiles):
+        T_ = tiles[(ring, tx, tz)]
+        Ps = []; Ns = []; Us = []
+        for (X, Y, Z, w, h, fam, leaf, si) in T_['t']:
+            base, bn = (CP, CN) if fam == 'conifer' else ((PP, PN) if fam == 'poplar' else (BP, BN))
+            hsh = int(abs(X * 7.3 + Z * 3.1)) 
+            ang = (hsh % 60) * np.pi / 180
+            ca, sa = np.cos(ang), np.sin(ang)
+            Pl = base * np.array([w, w, h])
+            Pr = np.stack([Pl[..., 0] * ca - Pl[..., 1] * sa, Pl[..., 0] * sa + Pl[..., 1] * ca, Pl[..., 2]], axis=-1)
+            Nl = bn / np.array([w, w, h]); Nl = Nl / np.linalg.norm(Nl, axis=-1, keepdims=True)
+            Nr = np.stack([Nl[..., 0] * ca - Nl[..., 1] * sa, Nl[..., 0] * sa + Nl[..., 1] * ca, Nl[..., 2]], axis=-1)
+            # 这里的 Pr 是「x 东、y 北、z 上」的格：换成游戏坐标
+            Pg = np.stack([Pr[..., 0] + X, Pr[..., 2] + Y, -Pr[..., 1] + Z], axis=-1)
+            Ng = np.stack([Nr[..., 0], Nr[..., 2], -Nr[..., 1]], axis=-1)
+            uv = uvt[pal.names.index(leaf), hsh % 3]
+            Ps.append(Pg); Ns.append(Ng); Us.append(np.broadcast_to(uv, (len(Pg), 3, 2)))
+        for (X, Y, Z, Rg, sz, i) in T_['r']:
+            Pl = OP * np.array([sz[0], sz[1], sz[2]])            # Blender 轴上的大小
+            Pl = np.stack([Pl[..., 0], Pl[..., 2], -Pl[..., 1]], axis=-1)      # → 游戏轴
+            Nl = ON / np.array([sz[0], sz[1], sz[2]]); Nl = np.stack([Nl[..., 0], Nl[..., 2], -Nl[..., 1]], axis=-1); Nl = Nl / np.linalg.norm(Nl, axis=-1, keepdims=True)
+            Pg = Pl @ Rg.T + np.array([X, Y, Z]); Ng = Nl @ Rg.T
+            hsh = int(abs(X * 5.7 + Z * 2.3))
+            uv = uvt[pal.names.index(rock_mats[i]), hsh % 3]
+            Ps.append(Pg); Ns.append(Ng); Us.append(np.broadcast_to(uv, (len(Pg), 3, 2)))
+        Pa = np.concatenate(Ps); Na = np.concatenate(Ns); Ua = np.concatenate(Us)
+        parts = [slice(0, len(Pa))] if len(Pa) <= 18000 else [slice(k, min(len(Pa), k + 18000)) for k in range(0, len(Pa), 18000)]
+        for k, sl in enumerate(parts):
+            V, NN, U, I = weld(Pa[sl], Na[sl], Ua[sl])
+            nm = '%s%02d_%02d%s' % ('ov'[ring == 0], tx, tz, '' if len(parts) == 1 else '_%d' % k)
+            c, s = gf.add('P_vpf__' + nm, V, NN, U, I, gfm)
+            tmeta.append((nm, ring, tx, tz, c, s, len(T_['t']), len(T_['r'])))
+    n, t = gf.save(os.path.join(MODELS, 'vermilion_forest.glb'))
+    print('   vermilion_forest.glb：%d 块、%d 个三角形、%.1f MB' % (n, t, os.path.getsize(os.path.join(MODELS, 'vermilion_forest.glb')) / 1e6))
+
+    # ---- Lua
+    def f(v, nd=2): return lua_num(float(v), nd)
+    with open(os.path.join(RS, 'VermilionFlora.lua'), 'w', encoding='utf-8', newline='\n') as fo:
+        fo.write(HEAD + '的树、灌木、电线杆、岩石（照 Blender 里的散布表，一棵不差）。\n'
+                 '--   species[i]（序号从 0 起）= { key 模型键, fam 族（conifer 针叶 / broad 阔叶 / poplar 杨树 / bush 灌木 / pole 电线杆）, h 标准大小时的高（格）, w 冠幅（格）,\n'
+                 '--     near / mid / far = { c 包围盒中心（相对树根）, s 大小, tris }：近处、中等、轮廓三档原型（models/vermilion/vermilion_flora.glb 里的 N_<键>__Body、N_<键>_m__Body、N_<键>_p__Body）}\n'
+                 '--   trees：每 64 格一格，一行（Z 方向第几格，从北往南，共 %d 行）一个字符串；行里一格一段：格的 X 序号（两个字符，从 0 起 = 第 −%d 格）、几棵（两个字符）、\n'
+                 '--     再每棵 7 个字符：位置（三个字符：格里的 x × 4 + 256 × z × 4）、种（一个字符）、宽的倍数（(q × 0.02 + 0.3)）、高的倍数、朝向（q × 2π / 92）\n'
+                 '--   treeIds[行] = 这一行第一棵的编号（从 0 起；最后多一项 = 总数）。rocks / rockIds 同样的排法，每块 11 个字符：位置、种（0～7）、\n'
+                 '--     中心比地面高多少（q × 0.2 − 9.2 格）、三个方向的大小（0.25 × 1.047^q 米）、rx / ry / rz（CFrame.fromOrientation；rx 满幅 ±90°、ry rz ±180°，91 档）\n'
+                 '--   tiles：远景林块（models/vermilion/vermilion_forest.glb 的 P_vpf__<名字>）= { 名字, 哪一圈（0 谷里 200 米一块：列 = floor(x / 560) + 10；1 谷外 400 米一块：列 = floor(x / 1120) + 8）, 列, 行, 中心 x, y, z, 大小 x, y, z }\n' % (2 * NC, NC))
+        fo.write('return {\nCELL = %d, NC = %d, SINK = %s, TILE = %s,\nspecies = {\n' % (TCELL, NC, f(SINK, 3), f(FTILE)))
+        for i, sp in enumerate(spec):
+            def pr(k):
+                p = protos[k]
+                return '{c={%s},s={%s},tris=%d}' % (','.join(f(v, 3) for v in p['c']), ','.join(f(v, 3) for v in p['s']), p['tris'])
+            k = sp['key']
+            fo.write('[%d]={key="%s",fam="%s",h=%s,w=%s,n=%d,near=%s,mid=%s,far=%s},\n' % (i, k, sp['fam'], f(sp['h']), f(sp['w']), sp['n'], pr(k), pr(k + '_m') if k + '_m' in protos else pr(k), pr(k + '_p') if k + '_p' in protos else pr(k)))
+        fo.write('},\nrockProto = {\n')
+        for i in range(8):
+            p = protos['vprk%d' % i]
+            fo.write('[%d]={key="vprk%d",c={%s},s={%s}},\n' % (i, i, ','.join(f(v, 3) for v in p['c']), ','.join(f(v, 3) for v in p['s'])))
+        fo.write('},\ntreeIds = {' + ','.join(str(v) for v in ids) + '},\nrockIds = {' + ','.join(str(v) for v in rids) + '},\ntrees = {\n')
+        for r in rows: fo.write('"' + r + '",\n')
+        fo.write('},\nrocks = {\n')
+        for r in rrows: fo.write('"' + r + '",\n')
+        fo.write('},\ntiles = {\n')
+        for (nm, ring, tx, tz, c, s, nt, nrk) in tmeta:
+            fo.write('{"%s",%d,%d,%d,%s,%s},\n' % (nm, ring, tx, tz, ','.join(f(v, 1) for v in c), ','.join(f(v, 1) for v in s)))
+        fo.write('},\n}\n')
+    print('   VermilionFlora.lua %.2f MB；远景块 %d 块' % (os.path.getsize(os.path.join(RS, 'VermilionFlora.lua')) / 1e6, len(tmeta)))
+
+if 'flora' in STEPS: print('植被'); step_flora()
+
+# ---------------------------------------------------------------- 谷外的雪山（光滑网格）
+#   照游戏里的地形函数切（看见的山就是飞机撞得到的山）：贴着谷的一圈 16 米一格（±6092.8～±8960 格，1792 格一块），
+#   再往外 128 格一格（到 ±18432 格 ≈ 6.6 公里，2048 格一块）；更远的由 Client/HoggarFar.lua 照同一个函数用楔形零件拼（在雾里）。
+#   颜色：照 Blender 里那个材质的算法（矮处林子的深绿 → 灰岩 → 按高度和坡度挂雪）一片三角形一个色，走同一张调色板
+MT_COLS = {
+    'mt_wood0': (38, 53, 41), 'mt_wood1': (58, 68, 46), 'mt_wood2': (78, 83, 51), 'mt_wood3': (98, 98, 57),
+    'mt_rock0': (53, 56, 58), 'mt_rock1': (76, 77, 75), 'mt_rock2': (100, 98, 92), 'mt_rock3': (123, 118, 108), 'mt_rock4': (146, 139, 125),
+    'mt_mix0': (70, 72, 58), 'mt_mix1': (92, 92, 72), 'mt_mix2': (112, 110, 88),
+    'mt_snow0': (222, 231, 237), 'mt_snow1': (204, 216, 226), 'mt_snow2': (178, 188, 196), 'mt_snow3': (150, 156, 158),
+}
+
+def vnoise2(x, z):
+    """和 VermilionTerrain.lua 的 vnoise 一样的值噪声（整数格点的伪随机，只用乘、取余）"""
+    def h(i, k):
+        v = (i * 7919 + k * 104729 + 1013904223) % 2147483647
+        v = (v * 48271) % 2147483647
+        v = (v * 48271) % 2147483647
+        return v / 2147483647
+    i = np.floor(x).astype(np.int64); k = np.floor(z).astype(np.int64)
+    fx = x - i; fz = z - k
+    u = fx * fx * (3 - 2 * fx); v = fz * fz * (3 - 2 * fz)
+    a, b, c, d = h(i, k), h(i + 1, k), h(i, k + 1), h(i + 1, k + 1)
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+
+def mountain_rgb(x, z, hgt, slope):
+    """这一点山的颜色（0～255）：x、z、高（格），坡度（升 / 走）"""
+    def ramp(v, a, b): return np.clip((v - a) / (b - a), 0, 1)
+    nzv = 1 / np.sqrt(1 + slope * slope)
+    n1 = vnoise2(x / 1200, z / 1200) * 0.6 + vnoise2(x / 420 + 31.7, z / 420 - 8.3) * 0.4
+    n2 = vnoise2(x / 64 + 5.1, z / 64 + 9.7)
+    hm = hgt / S
+    snow = ramp((hm + 1040 * n1 + 1210 * nzv + 468 * n2) / 4620, 0.545, 0.589)
+    # 岩石的深浅：Blender 里跟着 22 米一个周期的噪声走——山的网格一片三角形就四五十米，照搬会一片深一片浅地花；
+    #   这里换成大尺度的起伏 + 坡度（陡壁深、缓坡浅），片与片之间是连着变的
+    n3 = vnoise2(x / 700 + 11.3, z / 700 - 4.9) * 0.65 + vnoise2(x / 260 - 7.1, z / 260 + 2.3) * 0.35
+    tone = np.clip(0.62 + (n3 - 0.5) * 0.7 - np.clip(slope - 0.5, 0, 1.6) * 0.22, 0, 1)
+    rock = np.array([53, 56, 58.0]) + (np.array([146, 139, 125.0]) - np.array([53, 56, 58.0])) * tone[..., None]
+    wood = np.array([38, 53, 41.0]) + (np.array([98, 98, 57.0]) - np.array([38, 53, 41.0])) * ramp(n1, 0.32, 0.68)[..., None]
+    base = wood + (rock - wood) * ramp(hm / 1400, 0.19, 0.41)[..., None]
+    snowc = np.array([222, 231, 237.0]) - np.array([70, 74, 78.0]) * np.clip((slope - 0.6) / 1.2, 0, 1)[..., None]       # 陡的雪面暗一点（露岩）
+    return base + (snowc - base) * snow[..., None]
+
+def step_far():
+    mats = {k: {'col': [v / 255 for v in c]} for k, c in MT_COLS.items()}     # 山自己一张调色板（只有这十几个色）
+    pal = Palette(mats, shades=(0.94, 1.0, 1.06)); uvt = pal.uv_table(); png = pal.png()
+    G = TN.Game(load_grids())
+    g = Glb(); gm = g.material('VermilionMountain', png=png)
+    mt_names = sorted(MT_COLS); mt_rgb = np.array([MT_COLS[k] for k in mt_names], dtype=np.float64)
+    mt_idx = np.array([pal.names.index(k) for k in mt_names])
+    meta = []
+    def tile(name, x0, z0, step, n, lo_in, hi_out, sink_in):
+        """一块：从 (x0, z0) 起 n × n 格、每格 step；格子中心在 ±lo_in 以内的不要（里面是体素 / 细一档的网格）"""
+        xs = x0 + step * np.arange(n + 1); zs = z0 + step * np.arange(n + 1)
+        XX, ZZ = np.meshgrid(xs, zs)
+        H = G.terrain(XX, ZZ)
+        e = step * 0.5
+        gx = (G.terrain(XX + e, ZZ) - G.terrain(XX - e, ZZ)) / (2 * e); gz = (G.terrain(XX, ZZ + e) - G.terrain(XX, ZZ - e)) / (2 * e)
+        Nv = np.stack([-gx, np.ones_like(gx), -gz], axis=-1); Nv /= np.linalg.norm(Nv, axis=-1, keepdims=True)
+        if sink_in is not None:        # 压在体素那一块里的顶点沉下去（体素盖着）
+            ins = (np.abs(XX) < sink_in) & (np.abs(ZZ) < sink_in)
+            H = np.where(ins, H - 10.0, H)
+        Pv = np.stack([XX, H, ZZ], axis=-1)
+        cxs = xs[:-1] + step / 2; czs = zs[:-1] + step / 2
+        CX, CZ = np.meshgrid(cxs, czs)
+        keep = (np.maximum(np.abs(CX), np.abs(CZ)) > lo_in) & (np.maximum(np.abs(CX), np.abs(CZ)) < hi_out)
+        if not keep.any(): return
+        iz, ix = np.nonzero(keep)
+        # 每格两片三角形（按对角线两头的高差挑短的那条对角线）
+        p00 = Pv[iz, ix]; p10 = Pv[iz, ix + 1]; p01 = Pv[iz + 1, ix]; p11 = Pv[iz + 1, ix + 1]
+        n00 = Nv[iz, ix]; n10 = Nv[iz, ix + 1]; n01 = Nv[iz + 1, ix]; n11 = Nv[iz + 1, ix + 1]
+        d1 = np.abs(p00[:, 1] - p11[:, 1]); d2 = np.abs(p10[:, 1] - p01[:, 1])
+        a = d1 <= d2
+        T1 = np.where(a[:, None, None], np.stack([p00, p01, p11], 1), np.stack([p00, p01, p10], 1))
+        T2 = np.where(a[:, None, None], np.stack([p00, p11, p10], 1), np.stack([p10, p01, p11], 1))
+        M1 = np.where(a[:, None, None], np.stack([n00, n01, n11], 1), np.stack([n00, n01, n10], 1))
+        M2 = np.where(a[:, None, None], np.stack([n00, n11, n10], 1), np.stack([n10, n01, n11], 1))
+        P = np.concatenate([T1, T2]); N = np.concatenate([M1, M2])
+        # 颜色：每片三角形的中心
+        c = P.mean(1)
+        fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
+        slope = np.sqrt(np.maximum(1 - fn[:, 1] ** 2, 0)) / np.maximum(np.abs(fn[:, 1]), 1e-3)
+        rgb = mountain_rgb(c[:, 0], c[:, 2], c[:, 1], slope)
+        k = np.argmin(((rgb[:, None, :] - mt_rgb[None, :, :]) ** 2).sum(-1), axis=1)
+        UV = np.repeat(uvt[mt_idx[k], 1][:, None, :], 3, axis=1)
+        # 裙边：这一块留下来的格子的外沿往下 skirt 格（两档接缝、和体素的接缝不露缝）
+        skirt = 90.0 if step < 100 else 260.0
+        kp = np.zeros((n + 2, n + 2), dtype=bool); kp[1:-1, 1:-1] = keep
+        SP = []; SN = []
+        def edge(pa, pb, na, nb):
+            lo_a = pa - np.array([0, skirt, 0]); lo_b = pb - np.array([0, skirt, 0])
+            SP.append([pa, lo_a, pb]); SP.append([pb, lo_a, lo_b]); SN.append([na, na, nb]); SN.append([nb, na, nb])
+        for j, i in zip(iz, ix):
+            if not kp[j, i + 1]: edge(Pv[j, i + 1], Pv[j, i], Nv[j, i + 1], Nv[j, i])            # 北边
+            if not kp[j + 2, i + 1]: edge(Pv[j + 1, i], Pv[j + 1, i + 1], Nv[j + 1, i], Nv[j + 1, i + 1])   # 南边
+            if not kp[j + 1, i]: edge(Pv[j, i], Pv[j + 1, i], Nv[j, i], Nv[j + 1, i])            # 西边
+            if not kp[j + 1, i + 2]: edge(Pv[j + 1, i + 1], Pv[j, i + 1], Nv[j + 1, i + 1], Nv[j, i + 1])   # 东边
+        if SP:
+            SPa = np.array(SP); SNa = np.array(SN)
+            cs = SPa.mean(1)
+            rgb2 = mountain_rgb(cs[:, 0], cs[:, 2], cs[:, 1] + skirt * 0.5, np.full(len(cs), 0.6))
+            k2 = np.argmin(((rgb2[:, None, :] - mt_rgb[None, :, :]) ** 2).sum(-1), axis=1)
+            UV2 = np.repeat(uvt[mt_idx[k2], 1][:, None, :], 3, axis=1)
+            P = np.concatenate([P, SPa]); N = np.concatenate([N, SNa]); UV = np.concatenate([UV, UV2])
+        V, NN, U, I = weld(P, N, UV, decimals=2)
+        cc, ss = g.add('P_vpm__' + name, V, NN, U, I, gm)
+        meta.append((name, cc, ss, len(I)))
+    # 第一圈：16 米一格
+    st1, n1 = 44.8, 40
+    for tz in range(10):
+        for tx in range(10):
+            tile('a%d%d' % (tx, tz), -8960 + tx * st1 * n1, -8960 + tz * st1 * n1, st1, n1, 6092.8, 8960.0, 6144.0)
+    # 第二圈：128 格一格
+    st2, n2 = 128.0, 16
+    for tz in range(18):
+        for tx in range(18):
+            tile('b%02d_%02d' % (tx, tz), -18432 + tx * st2 * n2, -18432 + tz * st2 * n2, st2, n2, 8960.0, 18432.0, None)
+    n, t = g.save(os.path.join(MODELS, 'vermilion_far.glb'))
+    print('   vermilion_far.glb：%d 块、%d 个三角形、%.1f MB' % (n, t, os.path.getsize(os.path.join(MODELS, 'vermilion_far.glb')) / 1e6))
+    def f(v, nd=1): return lua_num(float(v), nd)
+    with open(os.path.join(RS, 'VermilionFar.lua'), 'w', encoding='utf-8', newline='\n') as fo:
+        fo.write(HEAD + '谷外的雪山网格（models/vermilion/vermilion_far.glb，零件叫 P_vpm__<名字>）：{ 名字, 中心 x, y, z, 大小 x, y, z }。\n'
+                 '--   照地形函数切的光滑网格：a 开头的一圈 16 米一格（到 ±8960 格），b 开头的 128 格一格（到 ±OUT 格）；客户端（VermilionView.lua）照这里的数摆\n'
+                 'return { OUT = 18432, tiles = {\n')
+        for (name, c, s2, nt) in meta:
+            fo.write('{"%s",%s,%s},\n' % (name, ','.join(f(v) for v in c), ','.join(f(v) for v in s2)))
+        fo.write('} }\n')
+    print('   VermilionFar.lua：%d 块' % len(meta))
+
+# ---------------------------------------------------------------- 小地图：Blender 里那张地表图
+def step_minimap():
+    from PIL import Image
+    import io
+    Image.MAX_IMAGE_PIXELS = None
+    img = Image.open(os.path.join(CACHE, 'img_ground.png')).convert('RGB')
+    assert img.size == (4096, 4096), img.size
+    g = Glb()
+    for r in range(4):
+        for c in range(4):
+            t = img.crop((c * 1024, r * 1024, (c + 1) * 1024, (r + 1) * 1024))
+            b = io.BytesIO(); t.save(b, 'JPEG', quality=92, subsampling=0)
+            key = 'vpsat%d%d' % (r, c)
+            m = g.material(key, jpg=b.getvalue(), nearest=False, rough=1.0)
+            Sz = 20.0 / GU
+            X0, Z0 = c * 50 / GU, r * 50 / GU
+            V = np.array([[X0 - Sz, 0, Z0 - Sz], [X0 + Sz, 0, Z0 - Sz], [X0 + Sz, 0, Z0 + Sz], [X0 - Sz, 0, Z0 + Sz]])
+            N = np.tile(np.array([0, 1, 0.0]), (4, 1)); U = np.array([[0, 0], [1, 0], [1, 1], [0, 1.0]])
+            g.add('N_%s__Body' % key, V, N, U, np.array([[0, 2, 1], [0, 3, 2]]), m)
+    n, t = g.save(os.path.join(MODELS, 'vermilion_map.glb'))
+    print('   vermilion_map.glb：%d 张、%.1f MB' % (n, os.path.getsize(os.path.join(MODELS, 'vermilion_map.glb')) / 1e6))
+
+if 'far' in STEPS: print('远山'); step_far()
+if 'minimap' in STEPS: print('小地图'); step_minimap()
