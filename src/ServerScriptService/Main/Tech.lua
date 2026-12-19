@@ -1036,12 +1036,16 @@ function Tech.init(G)
     local R0 = G.round
     return not (R0 and (R0.phase == "prep" or R0.phase == "battle"))
   end
-  -- 战场是不是雪山图（开服时图还没定：只剩雪山这一张就算是——马上就定成它）
+  -- 战场这张图上能不能直接试驾（开服时图还没定：只剩一张就算是——马上就定成它）。
+  --   原来只认 Config.RangeMap 那一张（那时候只有雪山图有靶道的算法）。12-19 训练场服务器的图换成赤桥雪谷（Config.RangeMap = "vermilion"）
+  --   以后，照原来的写法主地点（阿哈加尔）就不算了：开服改去建老的训练场区块（11-28 嫌卡才不建的）、试驾落到那块平地上——
+  --   阿哈加尔、赤桥雪谷都有基地和按地形挑靶道的算法（SnowRange.lua），两张都算；Config.RangeMap 只管训练场服务器开哪张
+  local ON_MAP = { hoggar = true, vermilion = true }
   local function battleSnow()
     if G.placeRole == "range" then return false end
     local id = G.mapId
     if not id and G.Map.ids and #G.Map.ids == 1 then id = G.Map.ids[1] end
-    return id ~= nil and id == (Config.RangeMap or "hoggar")
+    return id ~= nil and (ON_MAP[id] == true or id == (Config.RangeMap or "hoggar"))
   end
   G.testBattleSnow = battleSnow
   local function chooseRM()   -- 靶场、哪一种（"range" 训练场服务器 / "battle" 战场的雪山图 / "zone" 训练场区块）、好了没有

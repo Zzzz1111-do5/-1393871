@@ -18,7 +18,7 @@ Config.Mode = "wt"
 --   Config.Map 是现在这张；跟着地图变的数（阶段表）由 Config.useMap(id) 换（服务器、客户端换地图时都调）
 Config.Map = "hoggar"
 Config.MapDefault = "hoggar"
-Config.RangeMap = "hoggar"   -- 训练场服务器（Places.lua）开的那张
+Config.RangeMap = "vermilion"   -- 训练场服务器（Places.lua）开的那张；12-19 用户「训练场自动默认那个小镇地图吧」：赤桥雪谷（原来 hoggar）
 -- 选地图投票（用户 11-23：「三张地图改成投票制，进去投票选地图」）：进服在选地图界面投票（能改票）——第一票投出后 time 秒按票数最多的开（平票随机挑），
 --   在场的人都投了就再等 grace 秒（还能改）提前开；没人投：空服几秒、有人不投 MapWaitMax 秒后按 MapDefault 开
 Config.MapVote = { time = 25, grace = 3 }   -- 有人在却没人投：等他选（11-28 晚起不再进来二十秒就替人定，见 init.server.lua waitMap）

@@ -519,7 +519,7 @@ add("place.all", "大厅", "lobby")
 add("place.city", "钢城", "Steel City")
 add("place.snow", "雪山", "Snow Peaks")
 add("place.sands", "沙海", "Sea of Sand")
-add("place.here.range", "训练场服务器 · 阿哈加尔", "Test range server · Ahaggar")
+add("place.here.range", "训练场服务器 · 赤桥雪谷", "Test range server · Vermilion Pass")
 add("map.goto", "前往", "Go to")
 add("map.gotoNote", "点击前往该地图", "Click to travel to this map")
 -- 开战倒计时（用户 11-28 晚「点加入战斗就进入地图里面等着吧 等倒计时结束就开战」：WtBattle.lua）
