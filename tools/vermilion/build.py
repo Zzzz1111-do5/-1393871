@@ -999,7 +999,7 @@ def step_flora():
         rrows[cz + NC] = ''.join(out)
     rids[2 * NC] = nr
     n_out = sum(1 for t in far_trees if not (abs(t[0]) < 5600 and abs(t[2]) < 5600))
-    print('   散布表：树 / 灌木 / 电线杆 %d 棵（谷外山坡上另有 %d 棵只进远景块）、岩石 %d 块' % (nrec, n_out, nr))
+    print('   散布表：树 / 灌木 / 电线杆 %d 棵（谷外山坡上另有 %d 棵只进远景块）、岩石 %d 块（2.5 米以上进远景块的 %d 块）' % (nrec, n_out, nr, len(far_rocks)))
 
     # ---- 远景林块（200 米一块）：每棵树照散布表里自己的位置、朝向、大小摆一个低模，一块并成一个网格。
     #   谷里每块两档：细的（v…：一棵二三十片的树冠外壳 + 树干，980～3000 格用）、粗的（w…：一棵五到十五片，更远用；灌木不进）；
@@ -1045,24 +1045,26 @@ def step_flora():
             I = Fm[None, :, :] + (np.arange(n) * nv)[:, None, None]
             out.append((Pg.reshape(-1, 3), Ng.reshape(-1, 3), UV.reshape(-1, 2), I.reshape(-1, 3)))
         return out
-    def rock_mesh(rocks):
-        Ps, Ns, Us = [], [], []
+    OV = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], dtype=np.float64) * 0.5      # 八面体的六个顶点（Blender 轴）
+    OF = np.array([(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)])
+    def rock_mesh(rocks, min_size=0.0):
+        """大石头：一块一个八面体，共用顶点（六个顶点、法线朝外）。min_size：比这小的不要（格）"""
+        Vs, Ns, Us, Is = [], [], [], []; nv = 0
         for (X, Y, Z, Rg, sz, i) in rocks:
-            Pl = OP * np.array([sz[0], sz[1], sz[2]])            # Blender 轴上的大小
-            Pl = np.stack([Pl[..., 0], Pl[..., 2], -Pl[..., 1]], axis=-1)      # → 游戏轴
-            Nl = ON / np.array([sz[0], sz[1], sz[2]]); Nl = np.stack([Nl[..., 0], Nl[..., 2], -Nl[..., 1]], axis=-1); Nl = Nl / np.linalg.norm(Nl, axis=-1, keepdims=True)
-            Pg = Pl @ Rg.T + np.array([X, Y, Z]); Ng = Nl @ Rg.T
+            if max(sz[0], sz[1]) < min_size: continue
+            Pl = OV * np.array([sz[0], sz[1], sz[2]])            # Blender 轴上的大小
+            Pl = np.stack([Pl[:, 0], Pl[:, 2], -Pl[:, 1]], axis=-1)      # → 游戏轴
+            Nl = OV / np.array([sz[0], sz[1], sz[2]]); Nl = np.stack([Nl[:, 0], Nl[:, 2], -Nl[:, 1]], axis=-1); Nl = Nl / np.linalg.norm(Nl, axis=-1, keepdims=True)
             hsh = int(abs(X * 5.7 + Z * 2.3))
             uv = uvt[pal.names.index(rock_mats[i]), hsh % 3]
-            Ps.append(Pg); Ns.append(Ng); Us.append(np.broadcast_to(uv, (len(Pg), 3, 2)))
-        if not Ps: return []
-        V, NN, U, I = weld(np.concatenate(Ps), np.concatenate(Ns), np.concatenate(Us))
-        return [(V, NN, U, I)]
+            Vs.append(Pl @ Rg.T + np.array([X, Y, Z])); Ns.append(Nl @ Rg.T); Us.append(np.broadcast_to(uv, (6, 2))); Is.append(OF + nv); nv += 6
+        if not Vs: return []
+        return [(np.concatenate(Vs), np.concatenate(Ns), np.concatenate(Us), np.concatenate(Is))]
     ntri = {0: 0, 1: 0, 2: 0}
     for (ring, tx, tz) in sorted(tiles):
         T_ = tiles[(ring, tx, tz)]
         for (lvl, letter) in (((0, 'v'), (1, 'w')) if ring == 0 else ((1, 'o'),)):
-            segs = tree_mesh(T_['t'], lvl, lvl == 0) + rock_mesh(T_['r'])
+            segs = tree_mesh(T_['t'], lvl, lvl == 0) + rock_mesh(T_['r'], 0.0 if letter == 'v' else 11.0)     # 粗的那档、谷外：4 米以上的石头才要
             if not segs: continue
             # 一个网格最多 18000 个三角形、65000 个顶点：超了分成几个零件
             groups = [[]]; gt = gv = 0
